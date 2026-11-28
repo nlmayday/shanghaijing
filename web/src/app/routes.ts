@@ -1,6 +1,6 @@
 // 路由解析：纯函数。三类入口——首屏（静态打包）、世界模块与系统面板（懒加载），另有只在开发构建里出现的开发页。
 
-export const PANEL_IDS = ["demo"] as const;
+export const PANEL_IDS = ["demo", "credits"] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 
 export const DEV_PAGE_IDS = ["gallery"] as const;

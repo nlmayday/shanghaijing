@@ -1,9 +1,18 @@
 import react from "@vitejs/plugin-react";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { budgetManifest } from "./scripts/budget-plugin.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
+
+// 构建时记下资源包的构建标识；运行时清单与它不一致就提示刷新（P0-C06）。清单还没有 build 字段时为 null。
+function assetBuild(): string | null {
+  const file = fileURLToPath(new URL("public/packs/manifest.json", import.meta.url));
+  if (!existsSync(file)) return null;
+  const parsed = JSON.parse(readFileSync(file, "utf8")) as { build?: unknown };
+  return typeof parsed.build === "string" ? parsed.build : null;
+}
 
 // 开发页（样张页、世界原型调试项）只在非 production 模式的构建里出现：
 // `vite` 开发服务器与 `vite build --mode devhost`（部署到开发机）带开发页，`vite build` 不带。
@@ -13,6 +22,7 @@ export default defineConfig(({ mode }) => ({
   base: "./",
   define: {
     __SHJ_DEV_PAGES__: JSON.stringify(mode !== "production"),
+    __SHJ_ASSET_BUILD__: JSON.stringify(assetBuild()),
   },
   build: {
     target: "es2022",

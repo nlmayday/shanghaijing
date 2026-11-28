@@ -1,0 +1,28 @@
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: calc(100vh - var(--sp-6) * 3);
+  margin: 0;
+  overflow-y: auto;
+}
+
+.credits__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-border);
+}
+
+.credits__id {
+  font-family: var(--font-number);
+  font-weight: var(--fw-bold);
+}
+
+.credits__field {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+}

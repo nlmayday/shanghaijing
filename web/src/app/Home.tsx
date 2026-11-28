@@ -13,6 +13,7 @@ export function Home({ devPages }: HomeProps): ReactElement {
       <nav className="home__nav">
         <a href="#/world">{t("loc.ui.home.enter_world")}</a>
         <a href="#/panel/demo">{t("loc.ui.home.open_panel")}</a>
+        <a href="#/panel/credits">{t("loc.ui.home.open_credits")}</a>
         {devPages ? <a href="#/dev/gallery">{t("loc.ui.home.open_gallery")}</a> : null}
       </nav>
     </main>

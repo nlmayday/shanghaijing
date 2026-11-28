@@ -2,6 +2,7 @@
 export { Button, type ButtonProps } from "./Button";
 export { ConnectionIndicator } from "./ConnectionIndicator";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { Icon } from "./Icon";
 export { ItemSlot, type ItemSlotProps, type SlotItem } from "./ItemSlot";
 export { Panel, type PanelProps } from "./Panel";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar";

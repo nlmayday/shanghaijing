@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { rid, type ResourceId } from "../../assets/manifest";
 import type { ConnectionState } from "../../net/connection";
 import { t } from "../../i18n";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
@@ -192,4 +193,16 @@ export const CONNECTION_SAMPLES: readonly Pick<ConnectionState, "status" | "atte
   { status: "gave-up", attempt: 6 },
   { status: "upgrade-required", attempt: 0, copyKey: "loc.err.version_incompatible" },
   { status: "closed", attempt: 0 },
+];
+
+/** 图标样张：四类资源各若干（ID 取占位图生成器的夹具登记清单），外加一个清单里没有的 ID。 */
+export const ICON_SAMPLES: readonly { readonly group: "skill" | "equipment" | "soul" | "item" | "missing"; readonly ids: readonly ResourceId[] }[] = [
+  { group: "skill", ids: ["SKL_QMJA1_DEFAULT_ICON_V001", "SKL_QMJS2_DEFAULT_ICON_V001", "SKL_BCDA1_DEFAULT_ICON_V001", "SKL_BCDD2_DEFAULT_ICON_V001"].map(rid) },
+  { group: "equipment", ids: ["EQP_EQHSWPNQM_DEFAULT_ICON_V001", "EQP_EQHSWRIST_DEFAULT_ICON_V001"].map(rid) },
+  { group: "soul", ids: ["SOL_QIONGQI_DEFAULT_ICON_V001", "SOL_BIFANG_DEFAULT_ICON_V001"].map(rid) },
+  {
+    group: "item",
+    ids: ["EQP_MATREFHS_DEFAULT_ICON_V001", "UI_CURRENCY_SPIRITSTONE_ICON_V001", "UI_CURRENCY_SOULESSENCE_ICON_V001", "UI_CURRENCY_SOULFRAGMENT_ICON_V001"].map(rid),
+  },
+  { group: "missing", ids: [rid("SKL_NOTREGISTERED_DEFAULT_ICON_V001")] },
 ];

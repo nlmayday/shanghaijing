@@ -1,5 +1,7 @@
-import { lazy, Suspense, useSyncExternalStore, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
+import { onAssetsStale } from "../assets/runtime";
 import { t } from "../i18n";
+import { Toast } from "../ui/Toast";
 import { Home } from "./Home";
 import { resolveRoute, type DevPageId, type PanelId, type Route } from "./routes";
 
@@ -8,6 +10,7 @@ const WorldPage = lazy(() => import("../world/WorldPage"));
 
 const panels: Record<PanelId, ReturnType<typeof lazy>> = {
   demo: lazy(() => import("./panels/demo/DemoPanel")),
+  credits: lazy(() => import("./panels/credits/CreditsPanel")),
 };
 
 const devPages: Record<DevPageId, ReturnType<typeof lazy>> | null = __SHJ_DEV_PAGES__
@@ -49,10 +52,29 @@ function renderRoute(route: Route): ReactElement {
   }
 }
 
+// 资源包与客户端构建不一致时提示刷新（P0-C06）。
+function AssetStaleNotice(): ReactElement | null {
+  const [stale, setStale] = useState(false);
+  useEffect(() => onAssetsStale(() => setStale(true)), []);
+  if (!stale) return null;
+  return (
+    <div className="app-notice">
+      <Toast
+        kind="warn"
+        text={t("loc.ui.assets.stale")}
+        action={{ label: t("loc.ui.assets.refresh"), onPress: () => window.location.reload() }}
+      />
+    </div>
+  );
+}
+
 export function App(): ReactElement {
   const hash = useSyncExternalStore(subscribe, readHash);
   const route = resolveRoute(hash, devPages !== null);
   return (
-    <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>{renderRoute(route)}</Suspense>
+    <>
+      <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>{renderRoute(route)}</Suspense>
+      <AssetStaleNotice />
+    </>
   );
 }

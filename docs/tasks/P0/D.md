@@ -300,3 +300,4 @@
 - 2026-11-28 主持人（P0-S08）：Schema 校验库选定后，同时校验 `data/schema/testcase/` 的两份 Schema 与样例，以及仓库里所有 `*.testcase.yaml`、`*.loadout.yaml`，接进 `make data-check`。格式说明见 `data/schema/testcase/README.md`。
 - 2026-11-28 C 线（P0-C01）：`make check` 里的 TypeScript 步骤请调用 `pnpm -C web check`（检查规则、两套 tsconfig 的类型检查、vitest、正式构建；P0-C02 合入后同一入口还跑包体积预算），`make e2e` 调用 `pnpm -C e2e test`（P0-C12 提供）。——已在 P0-D01 接入。
 - 2026-11-28 C 线（P0-C04）：`web` 已声明 `@bufbuild/protobuf`，`web/src` 开始导入 `web/src/gen/shj`。请让 `gen-ensure` 在 `web/src/gen/shj` 缺失时也执行 `make gen`，否则已有检出（Go 与 ops 生成物都在）跑 `make check` 时 web 类型检查会因缺生成物失败。
+- 2026-11-28 C 线（P0-C06）：请在 `web/public/packs/manifest.json` 加一个顶层字段 `build`（资源包内容的哈希，任何文件变化都变）。客户端构建时记下它，运行时清单的 `build` 与之不一致就提示刷新，并用它给资源地址加版本参数，避免用到浏览器缓存里的旧图（P0-C06 测试先行第 4 条）。没有这个字段时客户端跳过检查。

@@ -117,3 +117,4 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-28 | C 线（P0-C06） | `art/map_ground/ENV_W01_DEFAULT_GROUND_V001.png` 已在 `art/` 里，但 `ASSET_LICENSES.csv` 没有这一行，`make assets` 因 ART-AT-012 失败（清单仍写出，但命令退出码非零）。请补登记 | 待处理 |

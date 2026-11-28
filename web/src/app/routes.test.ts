@@ -15,6 +15,7 @@ describe("resolveRoute", () => {
 
   it("面板路由带面板 ID", () => {
     expect(resolveRoute("#/panel/demo", false)).toEqual({ kind: "panel", panelId: "demo" });
+    expect(resolveRoute("#/panel/credits", false)).toEqual({ kind: "panel", panelId: "credits" });
   });
 
   it("未登记的面板 ID 视为未找到", () => {

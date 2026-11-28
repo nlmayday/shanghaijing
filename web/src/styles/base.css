@@ -42,3 +42,11 @@ a {
   display: flex;
   gap: var(--sp-4);
 }
+
+.app-notice {
+  position: fixed;
+  top: var(--safe-min);
+  left: 50%;
+  z-index: var(--z-toast);
+  transform: translateX(-50%);
+}

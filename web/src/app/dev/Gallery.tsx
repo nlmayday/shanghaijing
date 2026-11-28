@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { t } from "../../i18n";
-import { ConnectionIndicator } from "../../ui";
-import { CONNECTION_SAMPLES, GALLERY_CONTROLS, stateLabel } from "./gallery-samples";
+import { ConnectionIndicator, Icon } from "../../ui";
+import { CONNECTION_SAMPLES, GALLERY_CONTROLS, ICON_SAMPLES, stateLabel } from "./gallery-samples";
 import "./gallery.css";
 
 export { GALLERY_CONTROLS } from "./gallery-samples";
@@ -39,6 +39,23 @@ export default function Gallery(): ReactElement {
             </div>
           </section>
         ))}
+        <section className="gallery__control" data-sample="icons">
+          <h2 className="gallery__control-title">{t("loc.ui.gallery.icons")}</h2>
+          <div className="gallery__states">
+            {ICON_SAMPLES.map(({ group, ids }) => (
+              <div key={group} className="gallery__cell" data-icon-group={group}>
+                <span className="gallery__state-label">{t(`loc.ui.gallery.icons.${group}`)}</span>
+                <span className="gallery-row">
+                  {ids.map((id) => (
+                    <span key={id} className="gallery__icon">
+                      <Icon id={id} label={id} />
+                    </span>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
         <section className="gallery__control" data-sample="connection">
           <h2 className="gallery__control-title">{t("loc.ui.gallery.connection")}</h2>
           <div className="gallery__states">
