@@ -1,5 +1,5 @@
 {
-  "_source": "05_technology/01 §4.1 (world_runtime.tick_hz 20); 02_requirements/04 §3 (同阶标准锚点: 平均攻击100、生命2000、防御60、K100、暴击5%/150%、普攻间隔1.0秒参考、PVP系数0.90; 纯普攻PVP连续期望TTK 34.69秒, 离散仿真首击在0时刻、容差3%, DEC-2026-049); 02_requirements/05 §3.2 (攻击浮动上下10%), §2.1 (MP_REGEN 基础1.5%/秒), §6.4, §7.0, §7.0.1, §7.1, §8.1, §10.2–§10.4 (combat 与 skill 参数, 同各自包的测试数据). Status rows poison_dot, mark, flaw, sword_qi, counter, synergy copy data/config/skill/status.yaml (02_requirements/05 §7.0.1, 04 §5.1, DEC-2026-084); poison_field (target inside 毒雾, 04 §7.3) has no config row and is a test-only MARK-like row.",
+  "_source": "05_technology/01 §4.1 (world_runtime.tick_hz 20); 02_requirements/04 §3 (同阶标准锚点: 平均攻击100、生命2000、防御60、K100、暴击5%/150%、普攻间隔1.0秒参考、PVP系数0.90; 纯普攻PVP连续期望TTK 34.69秒, 离散仿真首击在0时刻、容差3%, DEC-2026-049); 02_requirements/05 §3.2 (攻击浮动上下10%), §2.1 (MP_REGEN 基础1.5%/秒), §6.4, §7.0, §7.0.1, §7.1, §8.1, §10.2–§10.4 (combat 与 skill 参数, 同各自包的测试数据). Status rows poison_dot, mark, in_poison_field (target inside 毒雾, 04 §7.3), flaw, sword_qi, counter, synergy copy data/config/skill/status.yaml (02_requirements/05 §7.0.1, 04 §5.1, DEC-2026-084, DEC-2026-086).",
   "tick_hz": 20,
   "combat": {
     "formula_version": "combat-test-v1",
@@ -20,7 +20,7 @@
       {"id": "sword_qi", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 3, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},
       {"id": "counter", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 1, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},
       {"id": "synergy", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 3, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},
-      {"id": "poison_field", "category": "MARK", "stack": "REFRESH_SAME_SOURCE", "dispel": "NONE", "end": ["EXPIRE", "LEAVE_AREA"]}
+      {"id": "in_poison_field", "category": "MARK", "stack": "REFRESH_SAME_SOURCE", "dispel": "NONE", "end": ["EXPIRE", "LEAVE_AREA"]}
     ],
     "triggers": {"max_depth": 1, "default_icd_ms": 500, "min_icd_ms": 500, "rate_per_window": 5, "rate_window_ms": 1000}
   },

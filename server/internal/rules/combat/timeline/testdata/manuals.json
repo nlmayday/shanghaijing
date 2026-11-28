@@ -47,12 +47,12 @@
       {"id": "BCD-A1", "cd_ms": 10000, "windup_ms": 450, "coef_fp": 16000, "cost": 7},
       {"id": "BCD-A3", "cd_ms": 14000, "windup_ms": 350, "coef_fp": 10000, "cost": 7},
       {"id": "BCD-D1", "cd_ms": 12000, "windup_ms": 300, "coef_fp": 21000, "cost": 9}],
-     "assume_target": ["poison_field"],
+     "assume_target": ["in_poison_field"],
      "mechanics": {
       "resources": [
-       {"status": "poison_field", "on_target": true, "duration_ms": 4000, "gains": [{"skills": ["BCD-A1"]}]},
+       {"status": "in_poison_field", "on_target": true, "duration_ms": 4000, "gains": [{"skills": ["BCD-A1"]}]},
        {"status": "poison_dot", "on_target": true, "duration_ms": 6000, "tick_interval_ms": 1000, "tick_coef_fp": 1000,
-        "gains": [{"skills": ["BCD-A0"], "require_target": "poison_field"}],
+        "gains": [{"skills": ["BCD-A0"], "require_target": "in_poison_field"}],
         "consumes": [{"skill": "BCD-D1", "mode": "ALL", "min_stacks": 3, "coef_per_stack_fp": 7000, "require": true}]}]}},
     {"name": "百草·回春", "static": 1.0, "basic": {"id": "BCD-A0", "interval_ms": 1000, "coef_fp": 10000},
      "bar": [

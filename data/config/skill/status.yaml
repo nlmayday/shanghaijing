@@ -138,6 +138,15 @@ rows:
   end_rules: [EXPIRE, CLEANSE, SOURCE_LOST]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
   super_armor_immune: false
+- id: in_poison_field
+  display_name_key: loc.status.in_poison_field.name
+  status_id: in_poison_field
+  category: MARK
+  stack_rule: REFRESH_SAME_SOURCE
+  dispel_level: NONE
+  end_rules: [EXPIRE, LEAVE_AREA]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
 - id: shield
   display_name_key: loc.status.shield.name
   status_id: shield
