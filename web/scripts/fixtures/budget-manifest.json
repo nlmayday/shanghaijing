@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "chunks": [
+    {
+      "fileName": "assets/index-a.js",
+      "isEntry": true,
+      "isDynamicEntry": false,
+      "facade": "index.html",
+      "imports": ["assets/shared-c.js"],
+      "dynamicImports": ["assets/WorldPage-b.js", "assets/DemoPanel-d.js"],
+      "modules": ["src/main.tsx", "src/app/App.tsx", "node_modules/.pnpm/react-dom@18.3.1/node_modules/react-dom/index.js"],
+      "gzipBytes": 100000
+    },
+    {
+      "fileName": "assets/shared-c.js",
+      "isEntry": false,
+      "isDynamicEntry": false,
+      "facade": null,
+      "imports": [],
+      "dynamicImports": [],
+      "modules": ["src/i18n/index.ts"],
+      "gzipBytes": 2000
+    },
+    {
+      "fileName": "assets/WorldPage-b.js",
+      "isEntry": false,
+      "isDynamicEntry": true,
+      "facade": "src/world/WorldPage.tsx",
+      "imports": ["assets/shared-c.js", "assets/pixi-e.js"],
+      "dynamicImports": [],
+      "modules": ["src/world/WorldPage.tsx"],
+      "gzipBytes": 30000
+    },
+    {
+      "fileName": "assets/pixi-e.js",
+      "isEntry": false,
+      "isDynamicEntry": false,
+      "facade": null,
+      "imports": [],
+      "dynamicImports": [],
+      "modules": ["node_modules/.pnpm/pixi.js@8.6.6/node_modules/pixi.js/lib/index.mjs"],
+      "gzipBytes": 200000
+    },
+    {
+      "fileName": "assets/DemoPanel-d.js",
+      "isEntry": false,
+      "isDynamicEntry": true,
+      "facade": "src/app/panels/demo/DemoPanel.tsx",
+      "imports": ["assets/shared-c.js"],
+      "dynamicImports": [],
+      "modules": ["src/app/panels/demo/DemoPanel.tsx"],
+      "gzipBytes": 10000
+    }
+  ]
+}

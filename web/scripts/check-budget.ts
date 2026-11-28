@@ -1,0 +1,165 @@
+// 包体积预算检查（AGENTS.md §6）。读构建时由 budget-plugin 写出的 dist/budget-manifest.json。
+// 用法：node scripts/check-budget.ts [--manifest 路径] [--config 路径]
+//
+// 计量单位是“一次加载要下载的脚本”：
+// - 首屏 = 入口分包加上它静态导入链上的全部分包；
+// - 每个懒加载入口 = 它自己加上静态导入链上的分包，减去首屏已经下载的部分。
+// 每个懒加载入口必须按源码路径落进一个登记过的类别，否则失败。
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+export interface ManifestChunk {
+  readonly fileName: string;
+  readonly isEntry: boolean;
+  readonly isDynamicEntry: boolean;
+  /** 入口对应的源码（相对 web/），入口分包为 index.html，普通共享块为 null。 */
+  readonly facade: string | null;
+  readonly imports: readonly string[];
+  readonly dynamicImports: readonly string[];
+  readonly modules: readonly string[];
+  readonly gzipBytes: number;
+}
+
+export interface BuildManifest {
+  readonly version: 1;
+  readonly chunks: readonly ManifestChunk[];
+}
+
+export interface BudgetCategory {
+  readonly id: string;
+  /** 源码路径前缀；入口分包用 "index.html"。 */
+  readonly match: readonly string[];
+  /** gzip 后字节上限；null 表示只在开发构建出现、不计预算。 */
+  readonly limitGzipBytes: number | null;
+}
+
+export interface BudgetConfig {
+  readonly categories: readonly BudgetCategory[];
+  /** 首屏加载单元里不许出现的模块路径片段。 */
+  readonly forbiddenInFirstScreen: readonly string[];
+}
+
+export interface BudgetUnit {
+  readonly name: string;
+  readonly category: string;
+  readonly chunks: readonly string[];
+  readonly gzipBytes: number;
+  readonly limitGzipBytes: number | null;
+  readonly marginBytes: number | null;
+}
+
+export interface BudgetReport {
+  readonly units: readonly BudgetUnit[];
+  readonly errors: readonly string[];
+}
+
+function staticClosure(start: string, byName: ReadonlyMap<string, ManifestChunk>): Set<string> {
+  const seen = new Set<string>();
+  const stack = [start];
+  while (stack.length > 0) {
+    const name = stack.pop();
+    if (name === undefined || seen.has(name)) continue;
+    seen.add(name);
+    for (const dep of byName.get(name)?.imports ?? []) stack.push(dep);
+  }
+  return seen;
+}
+
+function categoryOf(facade: string, config: BudgetConfig): BudgetCategory | undefined {
+  return config.categories.find((c) => c.match.some((prefix) => facade === prefix || facade.startsWith(prefix)));
+}
+
+function sumGzip(names: Iterable<string>, byName: ReadonlyMap<string, ManifestChunk>): number {
+  let total = 0;
+  for (const n of names) total += byName.get(n)?.gzipBytes ?? 0;
+  return total;
+}
+
+function makeUnit(name: string, cat: BudgetCategory, chunks: Set<string>, byName: Map<string, ManifestChunk>): BudgetUnit {
+  const gzipBytes = sumGzip(chunks, byName);
+  const limit = cat.limitGzipBytes;
+  return {
+    name,
+    category: cat.id,
+    chunks: [...chunks].sort(),
+    gzipBytes,
+    limitGzipBytes: limit,
+    marginBytes: limit === null ? null : limit - gzipBytes,
+  };
+}
+
+export function checkBudget(manifest: BuildManifest, config: BudgetConfig): BudgetReport {
+  const byName = new Map(manifest.chunks.map((c) => [c.fileName, c]));
+  const errors: string[] = [];
+  const units: BudgetUnit[] = [];
+
+  const entries = manifest.chunks.filter((c) => c.isEntry);
+  if (entries.length !== 1) errors.push(`应当恰好有一个首屏入口分包，实际 ${entries.length} 个`);
+  const firstScreen = new Set<string>();
+  for (const entry of entries) {
+    const facade = entry.facade ?? entry.fileName;
+    const cat = categoryOf(facade, config);
+    const closure = staticClosure(entry.fileName, byName);
+    closure.forEach((n) => firstScreen.add(n));
+    if (!cat) {
+      errors.push(`入口 ${facade}（${entry.fileName}）没有登记预算类别`);
+      continue;
+    }
+    units.push(makeUnit(facade, cat, closure, byName));
+    for (const name of closure) {
+      for (const mod of byName.get(name)?.modules ?? []) {
+        const hit = config.forbiddenInFirstScreen.find((f) => mod.includes(f));
+        if (hit) errors.push(`首屏分包 ${name} 含有禁止的模块 ${mod}（匹配 ${hit}）`);
+      }
+    }
+  }
+
+  for (const chunk of manifest.chunks.filter((c) => c.isDynamicEntry)) {
+    const facade = chunk.facade ?? chunk.fileName;
+    const cat = categoryOf(facade, config);
+    if (!cat) {
+      errors.push(`懒加载分包 ${facade}（${chunk.fileName}）没有登记预算类别`);
+      continue;
+    }
+    const own = new Set([...staticClosure(chunk.fileName, byName)].filter((n) => !firstScreen.has(n)));
+    units.push(makeUnit(facade, cat, own, byName));
+  }
+
+  for (const u of units) {
+    if (u.marginBytes !== null && u.marginBytes < 0) {
+      errors.push(
+        `${u.category} 分包 ${u.name}（${u.chunks.join(", ")}）gzip 后 ${u.gzipBytes} 字节，超出预算 ${-u.marginBytes} 字节`,
+      );
+    }
+  }
+  return { units, errors };
+}
+
+export function formatReport(report: BudgetReport): string {
+  const kb = (n: number): string => (n / 1024).toFixed(1);
+  const lines = report.units.map((u) => {
+    const limit = u.limitGzipBytes === null ? "不计预算" : `上限 ${kb(u.limitGzipBytes)} KB，余量 ${kb(u.marginBytes ?? 0)} KB`;
+    return `${u.category.padEnd(12)} ${kb(u.gzipBytes).padStart(7)} KB  ${limit}  ${u.name}`;
+  });
+  return ["包体积（gzip 后）：", ...lines].join("\n");
+}
+
+function argValue(flag: string, fallback: string): string {
+  const i = process.argv.indexOf(flag);
+  const v = i >= 0 ? process.argv[i + 1] : undefined;
+  return v ?? fallback;
+}
+
+function main(): void {
+  const root = new URL("..", import.meta.url);
+  const manifestPath = argValue("--manifest", fileURLToPath(new URL("dist/budget-manifest.json", root)));
+  const configPath = argValue("--config", fileURLToPath(new URL("budget.config.json", root)));
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as BuildManifest;
+  const config = JSON.parse(readFileSync(configPath, "utf8")) as BudgetConfig;
+  const report = checkBudget(manifest, config);
+  console.log(formatReport(report));
+  for (const e of report.errors) console.error(`包体积预算未通过：${e}`);
+  if (report.errors.length > 0) process.exit(1);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

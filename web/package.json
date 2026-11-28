@@ -12,7 +12,8 @@
     "lint": "eslint . && node scripts/check-styles.ts",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
+    "budget": "node scripts/check-budget.ts",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run budget"
   },
   "dependencies": {
     "react": "18.3.1",
