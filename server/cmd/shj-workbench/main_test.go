@@ -72,6 +72,18 @@ func TestServesOnConfiguredAddress(t *testing.T) {
 	if resp.StatusCode != 200 || !strings.Contains(string(body), `"configHash"`) {
 		t.Fatalf("status %d body %s", resp.StatusCode, body)
 	}
+	// 试玩清单第 2 步 on the formal configuration: crit multiplier left empty
+	// takes the configured base.
+	dmg, err := http.Post("http://"+addr.String()+"/shj.v1.CalcService/CalcDamage", "application/json", strings.NewReader(
+		`{"sceneType":"PVE","attacker":{"attackMin":"100","attackMax":"100"},"target":{"defense":"60","k":"100"},"skill":{"coefficientFp":15000,"flatDamage":"20"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ = io.ReadAll(dmg.Body)
+	dmg.Body.Close()
+	if dmg.StatusCode != 200 || !strings.Contains(string(body), `"normalDamage":"106"`) || !strings.Contains(string(body), `"critDamage":"159"`) {
+		t.Fatalf("CalcDamage on formal config: %d %s", dmg.StatusCode, body)
+	}
 	hz, err := http.Get("http://" + addr.String() + "/healthz")
 	if err != nil || hz.StatusCode != 200 {
 		t.Fatalf("healthz: %v %v", hz, err)

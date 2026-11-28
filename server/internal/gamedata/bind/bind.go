@@ -212,4 +212,4 @@ type binderSet struct {
 }
 
 // binders is filled by the per-package files as their data lands.
-var binders binderSet
+var binders = binderSet{combat: bindCombat}
