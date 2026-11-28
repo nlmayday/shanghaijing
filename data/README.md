@@ -89,6 +89,7 @@ YAML 写法限制（为了规范化哈希，第 7 节）：UTF-8 无 BOM；一�
 - `status` 只能是 `draft`、`active`、`disabled`、`deprecated`。`draft` 对象参与引用校验，但不进入运行快照的可用集合，`shj-cfg check` 单列草稿数（P0-D10）。
 - `expires_at` 可以为 `null`；`tags` 可以为空列表；其余不能为 `null`。
 - `id` 是全局引用键：小写 ASCII，`[a-z][a-z0-9_.-]*`，在同一张表内唯一，创建后不复用（删除用 `deprecated`）。不用中文名、数组下标或行号作引用。
+- **大小写规则（DEC-2026-081）**：指向配置行的 ID（表的主键和外键）一律小写 ASCII，词之间用下划线；专项里的大写对象编号（如 `QMJ-A0`、`AFF_ATK`）在配置里写成小写下划线形式（`qmj_a0`、`aff_atk`），A、B 线期望文件与工作台按此互转。枚举常量一律大写（如 `DROP`、`NORMAL_FIELD`、`SPIRIT_STONE`）。`currency_id` 这类枚举式业务键按大写，作为独立业务键（`x-unique`）而不等于 `id`；品阶 `fan`、`ling` 这类行 ID 按小写。
 - 文档字段清单里本表自己的主键（如 `skill_id`、`template_id`）照写：字符串主键必须与 `id` 相同；数字业务键（如 `realm_nodes.node_id` 的 1–20、`enhance_levels.level`）是独立字段，另须在表内唯一。
 
 ## 5. 数值类型与取整
@@ -231,11 +232,11 @@ CFG-CHK-013 在发布模式（有 `release.yaml`，或 `shj-cfg` 以发布方式
 | `pk/death_rules` | D10 | `06_data/04`§10，并入 `12`§14 的 `death_rule` | `12`§7；`08`§15.1、§16；`05_technology/01`§4.1 |
 | `pk/risk_collateral_rules` | D10 | `06_data/04`§10 | `12`§8；`08`§16.1 |
 | `eco/currencies`、`eco/tax_rules`、`eco/valuation_rules` | D10 | `06_data/04`§10.1 | `11`§2、§7.4、§7.6 |
-| `combat/builds/` 八张表 | D10 | 缺口（第 9 节） | `23`§3、§4、§5、§6、§7.3、§7.4 |
+| `combat/builds/` 十张表 | D10 | 缺口（第 9 节） | `23`§3、§4、§5、§6、§7.3、§7.4 |
 
 `commerce/monthly_pass` 与 `world/spawn_groups` 所在的域由 P0-D07 建 Schema，P0-D08、P0-D10 录入这两张表前要等 D07 交付对应 Schema，或由 D 线调整内部顺序。
 
-## 9. 构筑八表（`combat/builds/`）
+## 9. 构筑十表（`combat/builds/`）
 
 按 DEC-2026-041 归 CFG-COMBAT，放 `data/config/combat/builds/`、`data/schema/combat/builds/`。表名照 `02_requirements/23`§11.1：
 
@@ -249,14 +250,11 @@ CFG-CHK-013 在发布模式（有 `release.yaml`，或 `shj-cfg` 以发布方式
 | `source_contribution_target` | `23`§7.4（周期构成约束） |
 | `simulation_scenario` | `23`§10（周期仿真） |
 | `power_formula_version` | `23`§4.1、§4.2（战力指标与展示评分） |
+| `band_attribute_range` | `23`§6（标准属性带，DEC-2026-063） |
+| `band_ratio_limit` | `23`§6（G3/G1 比值的观察线、阻塞线与下限线，DEC-2026-063、072） |
 
-约束（`23`§11.1）：`build_recommendation` 引用技能、套装、唯一、词条、兽魂物种时用 `_id`/`_ids` 对象引用，删除或改名被 CFG-CHK-001 拦下；配置只存目标与版本，不存脱离公式的静态战力。机器字段名设计文档没有给，补齐前只建带第 4 节元数据的 Schema 骨架（ISS-053）。注意 `combat/builds/simulation_scenario` 与经济专项的仿真输入 `simulation_scenario` 同名，后者按 `06_data/04`§2.1 不进运行配置，两者无关。
+约束（`23`§11.1）：`build_recommendation` 引用技能、套装、唯一、词条、兽魂物种时用 `_id`/`_ids` 对象引用，删除或改名被 CFG-CHK-001 拦下；配置只存目标与版本，不存脱离公式的静态战力。机器字段见 `06_data/04`§5.9（DEC-2026-046、055～072）。注意 `combat/builds/simulation_scenario` 与经济专项的仿真输入 `simulation_scenario` 同名，后者按 `06_data/04`§2.1 不进运行配置，两者无关。
 
 ## 10. 缺口
 
-已登记到 `docs/tasks/ISSUES.md`，裁决前按“临时做法”执行：
-
-- **ISS-052** P0 要录数据、`06_data/04` 只列了表名或只有中文字段组的表：`realm/realms`、`class/base_stats`、`class/resource_rules`、`skill/effects`、`skill/status`、`skill/manuals`、`item/slots`、`set/sets` 与 `set/unique_items`（`21`§9 只给了四个附加字段，缺成员部位与件数阈值）、`set/effects`、`set/sources`、`affix/budgets`、`affix/exclusions`、`loot/source_filters`、`soul/soul_species`、`soul/soul_quality_rules`、`soul/soul_craft_rules`；兽魂品质池（`10`§10.2、`08`§11.1）没有对应表。
-- **ISS-053** 构筑八表没有字段清单。
-- **ISS-054** `02_requirements/04`§11 的技能字段、`10`§13.3 的怪物字段与 `06_data/04`§5.3、§8.1 名字不同、互有缺项，且不在 §2.1 映射表里。裁决前 Schema 只收 `06_data/04` 的字段。
-- **ISS-055** `soul_repair_rules` 在 `06_data/04`§2 没有归域，权威在 NPC 专项；P0 暂放 `soul/`，参数集 `SOUL-REPAIR-V1` 也放 `soul/params/`。
+ISS-052～055 已裁决（DEC-2026-046～048、055～072），字段已补进 `06_data/04`，第 8 节表里写“缺口”的各行改按 `06_data/04` 现行字段。录入中新发现的缺口登记在 `docs/tasks/ISSUES.md`，不在本文件重复。
