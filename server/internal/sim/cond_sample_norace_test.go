@@ -9,4 +9,5 @@ const (
 	condReportChars = 200
 	condCompareRuns = true
 	condDetermChars = 500
+	unifyChars      = 400
 )

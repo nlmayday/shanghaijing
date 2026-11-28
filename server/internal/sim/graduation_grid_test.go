@@ -19,7 +19,7 @@ func TestGridSourceTargetsRead(t *testing.T) {
 	}
 	for b, paths := range want {
 		for p, r := range paths {
-			if got := ci.SourceTargets[b][p]; math.Abs(got[0]-r[0]) > 1e-9 || math.Abs(got[1]-r[1]) > 1e-9 {
+			if got := ci.Grad.Cond.SourceTargets[b][p]; math.Abs(got[0]-r[0]) > 1e-9 || math.Abs(got[1]-r[1]) > 1e-9 {
 				t.Errorf("%s %s range %v, want %v", b, p, got, r)
 			}
 		}
@@ -75,7 +75,7 @@ func TestGridUniqueSupplyScales(t *testing.T) {
 	rate := func(bps int64) float64 {
 		sc := BaseGradScenario()
 		sc.TradeBPS, sc.SetChanceBPS = 0, bps
-		cw, err := newCondWorld(ci, sc, build.BandG3)
+		cw, err := newCondWorldBand(ci, sc, build.BandG3)
 		if err != nil {
 			t.Fatal(err)
 		}

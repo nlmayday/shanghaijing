@@ -113,6 +113,7 @@ type GraduationInput struct {
 	Realm      realm.Params
 	Bands      []bind.GraduationBand
 	Caps       bind.BossCaps
+	Cond       CondData // the six-condition data (DEC-2026-099: one band judgement)
 	Seed       uint64
 	Characters int64
 }
@@ -133,7 +134,11 @@ func NewGraduationInput(b bind.Bundle, src bind.Source) (GraduationInput, error)
 	if err != nil {
 		return GraduationInput{}, err
 	}
-	return GraduationInput{Loot: b.Loot.Params, Econ: b.Econ.Params, Forge: b.Forge.Params, Realm: b.Realm.Params, Bands: bands, Caps: caps}, nil
+	cond, err := readCondData(b.Loot.Params, src)
+	if err != nil {
+		return GraduationInput{}, err
+	}
+	return GraduationInput{Loot: b.Loot.Params, Econ: b.Econ.Params, Forge: b.Forge.Params, Realm: b.Realm.Params, Bands: bands, Caps: caps, Cond: cond}, nil
 }
 
 // Targets lists G1 for every realm, then G2 and G3 at their judge realms.
@@ -188,6 +193,7 @@ type CycleResult struct {
 	ShareP90Cons       float64 // materials ÷ conservative flow ÷ design P90
 	ShareMin, ShareMax float64
 	ShareWithin        bool
+	ShareSimWithin     bool    // ShareSim inside the red line (DEC-2026-099)
 	MaterialBound      float64 // share of characters bound by enhancement
 	Sources            map[string]float64
 	Slots              []SlotStat
@@ -210,7 +216,12 @@ func GraduationCycles(in GraduationInput, sc GradScenario, targets []GradTarget)
 	return out, nil
 }
 
+// runTarget runs one target: a band target (full or set) on the band
+// judgement (DEC-2026-099), the analytic single-slot target on its own.
 func runTarget(in GraduationInput, sc GradScenario, tg GradTarget) (CycleResult, error) {
+	if tg.Kind != TargetSlot {
+		return runBandTarget(in, sc, tg)
+	}
 	w, err := newGradWorld(in, sc, tg)
 	if err != nil {
 		return CycleResult{}, err

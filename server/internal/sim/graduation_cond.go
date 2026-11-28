@@ -2,17 +2,14 @@ package sim
 
 import (
 	"fmt"
-	"hash/fnv"
 	"math"
-	"runtime"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
-	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item/band"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
@@ -68,9 +65,9 @@ type condBand struct {
 	SoulXian         int // wild xian or better souls
 }
 
-// CondInput is the graduation input plus the condition data.
-type CondInput struct {
-	Grad       GraduationInput
+// CondData is the condition data of build_band and the item tables the
+// six-condition judgement reads; NewGraduationInput loads it.
+type CondData struct {
 	Apt        []aptBand
 	AffixCount [][]uint64   // by grade index: weights of 0, 1, 2, 3 affixes
 	Qual       [][]slotQual // by class index, by slot index (first manual)
@@ -83,6 +80,12 @@ type CondInput struct {
 	// SourceTargets are the 23 §7.4 path ranges (fractions) by band and
 	// path_id, from source_contribution_target.
 	SourceTargets map[build.Band]map[string][2]float64
+}
+
+// CondInput is the graduation input (with its condition data) of a
+// condition analysis run.
+type CondInput struct {
+	Grad GraduationInput
 	// Reforge lets every item turn one unqualified affix with its four
 	// reforges (07 §13), ignoring sacrifices and cost: an upper bound.
 	Reforge bool
@@ -103,16 +106,29 @@ type CondResult struct {
 	Rows         []CondRow
 }
 
-// NewCondInput reads the condition data from the snapshot.
+// NewCondInput wraps a graduation input; it reads the condition data from
+// the snapshot when the input has none.
 func NewCondInput(gin GraduationInput, src bind.Source) (CondInput, error) {
-	ci := CondInput{Grad: gin, Bands: map[build.Band]condBand{}}
+	if gin.Cond.Bands == nil {
+		cd, err := readCondData(gin.Loot, src)
+		if err != nil {
+			return CondInput{}, err
+		}
+		gin.Cond = cd
+	}
+	return CondInput{Grad: gin}, nil
+}
+
+// readCondData reads the condition data from the snapshot.
+func readCondData(p loot.Params, src bind.Source) (CondData, error) {
+	ci := CondData{Bands: map[build.Band]condBand{}}
 	for _, r := range src.ActiveRows("affix/aptitude_bands") {
 		ci.Apt = append(ci.Apt, aptBand{Min: cfgInt(r["min_bps"]), Max: cfgInt(r["max_bps"]), Weight: cfgInt(r["weight"])})
 	}
-	if err := ci.readAffixCounts(src); err != nil {
+	if err := ci.readAffixCounts(p, src); err != nil {
 		return ci, err
 	}
-	if err := ci.readQual(src); err != nil {
+	if err := ci.readQual(p, src); err != nil {
 		return ci, err
 	}
 	for _, r := range src.ActiveRows("combat/builds/build_band") {
@@ -148,8 +164,7 @@ func equivThreshold(src bind.Source) (int64, error) {
 	return int64(band.StandardAptitude) * (num.BPSScale - reserve) / num.BPSScale, nil
 }
 
-func (ci *CondInput) readAffixCounts(src bind.Source) error {
-	p := ci.Grad.Loot
+func (ci *CondData) readAffixCounts(p loot.Params, src bind.Source) error {
 	ci.AffixCount = make([][]uint64, len(p.Grades))
 	for _, r := range src.ActiveRows("affix/affix_roll_tables") {
 		for _, x := range list(r["affix_count_table"]) {
@@ -171,8 +186,7 @@ func (ci *CondInput) readAffixCounts(src bind.Source) error {
 	return nil
 }
 
-func (ci *CondInput) readQual(src bind.Source) error {
-	p := ci.Grad.Loot
+func (ci *CondData) readQual(p loot.Params, src bind.Source) error {
 	legal := map[string]int{}
 	for _, r := range src.ActiveRows("affix/affixes") {
 		for _, s := range list(r["eligible_slots"]) {
@@ -250,7 +264,7 @@ func mp(v any) map[string]any {
 }
 
 // aptShare is P(aptitude ≥ thr) of a natural item (07 §5).
-func (ci CondInput) aptShare(thr int64) float64 {
+func (ci CondData) aptShare(thr int64) float64 {
 	var tot, above float64
 	for _, b := range ci.Apt {
 		tot += float64(b.Weight)
@@ -270,40 +284,7 @@ func (ci CondInput) aptShare(thr int64) float64 {
 // condTimes is one character's hours: per equipment mask, and the soul.
 type condTimes struct {
 	items [condItemMasks]float32
-	soul  float32
-}
-
-// CondCycles runs every condition set of a band under one scenario.
-func CondCycles(ci CondInput, sc GradScenario, b build.Band) (CondResult, error) {
-	cw, err := newCondWorld(ci, sc, b)
-	if err != nil {
-		return CondResult{}, err
-	}
-	n := ci.Grad.Characters
-	if n <= 0 {
-		n = DefaultGradCharacters
-	}
-	res := make([]condTimes, n)
-	key := condKey(ci, sc, b)
-	workers := min(int64(runtime.GOMAXPROCS(0)), n)
-	var wg sync.WaitGroup
-	for k := range workers {
-		wg.Add(1)
-		go func(k int64) {
-			defer wg.Done()
-			for c := k; c < n; c += workers {
-				res[c] = cw.simulate(rng.NewGen(ci.Grad.Seed*1_000_003+uint64(c)+1, key))
-			}
-		}(k)
-	}
-	wg.Wait()
-	return cw.aggregate(res), nil
-}
-
-func condKey(ci CondInput, sc GradScenario, b build.Band) uint64 {
-	h := fnv.New64a()
-	fmt.Fprintf(h, "cond|%+v|%s|%v", sc, b, ci.Reforge)
-	return h.Sum64()
+	soul  float64
 }
 
 func (cw *condWorld) aggregate(res []condTimes) CondResult {
@@ -317,7 +298,7 @@ func (cw *condWorld) aggregate(res []condTimes) CondResult {
 				t = math.Max(t, cw.enhance)
 			}
 			if m&CondSoul != 0 {
-				t = math.Max(t, float64(r.soul))
+				t = math.Max(t, r.soul)
 			}
 			if t > cw.capH {
 				t = inf

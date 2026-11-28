@@ -10,4 +10,5 @@ const (
 	condReportChars = 20
 	condCompareRuns = false // the TargetSet comparison needs the full sample
 	condDetermChars = 100
+	unifyChars      = 100
 )

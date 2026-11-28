@@ -72,7 +72,7 @@ func sourceDeviation(shares map[string]float64, targets map[string][2]float64) f
 // gridCopy copies the parts of the input a variant may change.
 func gridCopy(ci CondInput) (CondInput, GradScenario) {
 	c := ci
-	c.Bands = cloneBands(ci.Bands)
+	c.Grad.Cond.Bands = cloneBands(ci.Grad.Cond.Bands)
 	c.Grad.Bands = slices.Clone(ci.Grad.Bands)
 	c.Grad.Loot.SetSources = slices.Clone(ci.Grad.Loot.SetSources)
 	return c, BaseGradScenario()
@@ -126,11 +126,11 @@ func runGridCell(ci CondInput, b build.Band, minTrue int, bps int64) (gridCell, 
 	sh := pathShares(gr[0].Sources)
 	s0 := sc
 	s0.TradeBPS = 0
-	cw, err := newCondWorld(c, s0, b)
+	cw, err := newCondWorldBand(c, s0, b)
 	if err != nil {
 		return gridCell{}, err
 	}
-	return gridCell{all: cr.Rows[condMasks-1], shares: sh, dev: sourceDeviation(sh, ci.SourceTargets[b]), uniques: cw.uniquePerHour()}, nil
+	return gridCell{all: cr.Rows[condMasks-1], shares: sh, dev: sourceDeviation(sh, ci.Grad.Cond.SourceTargets[b]), uniques: cw.uniquePerHour()}, nil
 }
 
 // GraduationGrid is shj-sim graduation-grid: every grid point's six
@@ -138,7 +138,7 @@ func runGridCell(ci CondInput, b build.Band, minTrue int, bps int64) (gridCell, 
 // and the hourly unique supply against the configured rate.
 func GraduationGrid(ci CondInput) (Report, error) {
 	r := Report{Command: "graduation-grid", Notes: append(condNotes(ci),
-		"网格：真套装件下限 × 精英及以上套装替换率，只在分析副本里改 build_band.min_true_set_pieces 与替换率，不动配置与规则默认值。来源占比取 graduation 模型（D14 判定）同一组参数；偏离为各路径超出 source_contribution_target 区间的百分点之和。唯一装备供给为每角色每小时自掉（交易 0%），对照替换率 10%。")}
+		"网格：真套装件下限 × 精英及以上套装替换率，只在分析副本里改 build_band.min_true_set_pieces 与替换率，不动配置与规则默认值。来源占比取 graduation 同一组参数（与六条件同一判定，DEC-2026-099）；偏离为各路径超出 source_contribution_target 区间的百分点之和。唯一装备供给为每角色每小时自掉（交易 0%），对照替换率 10%。")}
 	s := Section{Title: "参数网格（全部六条件 P50/P90 有效小时，交易 40%）",
 		Columns: []string{"band", "set_chance", "min_true", "all_p50", "all_p90", "reached", "field", "cave_elite_region", "raid_world", "trade_craft", "deviation_points", "unique_per_h", "unique_vs_10pct"}}
 	for _, b := range condBands {

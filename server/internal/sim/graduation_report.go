@@ -165,8 +165,8 @@ func gradNotes(in GraduationInput) []string {
 			n, f64(float64(sc.DailyMilliHours)/1000), pctText(sc.TradeBPS), pctText(sc.AutoShareBPS), in.Econ.Cycle.KillsPerHour,
 			f64(float64(sc.ElitePerKiloHour)/1000), f64(float64(sc.CavePerKiloHour)/1000), f64(float64(sc.RegionPerKiloHour)/1000)),
 		"掉落：每次装备抽取的部位、门派、物品等级、品阶与套装/唯一替换按 loot.Params 与 loot.GradePool 精确展开（与 loot.ResolveDeath 抽样对照测试一致）；首领共享池按 COMBAT-MATRIX-V1 的参与人数平分；自动战斗击杀按 auto_equip_draw_bps 折算且不进替换（10§10.3）。洞天首领在 G1/G2/G3 分别按黄/玄/地级品阶池；套装来源行挂在洞天首领原型 m307/m407/m507（DEC-2026-093，CAVE-BOSS-* 待 ISS-108）。",
-		fmt.Sprintf("市场简化撮合：交易参与者另有一路市场供给，强度为自掉 × 参与率 × 成交率 %s，物品与自掉同分布；武器与门派套装按“其他门派人口出售给本门派”的比例 (1−w)/(C·w) 换算为本门派可用件，来源没有本门派对应件时不成交；只买推进目标的件，按系统最低估值成交并计市场税（11§7.4、§7.6）。", pctText(sc.MarketFillBPS)),
-		"判定：G1 为当前大境界八槽中灵品及以上不少于 build_band 规定槽数（G0 过渡装填满其余槽；炼气计主线教学装门派武器、道袍）；G2 为金丹层宝品及以上不少于规定槽数且同一可用套装 4 个部位；G3 为化神层门派 6 件套或 4+3/4+2；套装部位可由等效散件（同部位宝品及以上非套装件，DEC-2026-093）顶替，计入的件中真套装件 G2 不少于 1 件、G3 不少于 4 件（DEC-2026-095、097）；强化按 F_G（econ.ForgeFlow）累计，达成小时取装备与强化两者的较晚者。词条、资质、兽魂条件与打造补位未纳入（P3 后接入），唯一装备只报告首件到达时间。",
+		fmt.Sprintf("市场简化撮合：交易参与者另有一路市场供给，强度为自掉 × 参与率 × 成交率 %s，物品与自掉同分布；武器与门派套装按“其他门派人口出售给本门派”的比例 (1−w)/(C·w) 换算为本门派可用件，来源没有本门派对应件时不成交；只买改进判定所用候选件的件，按系统最低估值成交并计市场税（11§7.4、§7.6）。", pctText(sc.MarketFillBPS)),
+		"判定（DEC-2026-099：与 graduation-conds 同一份判定 band.Stock）：build_band 六条件——套装（G2 合法 4 件、G3 6 件或 4+2，等效散件顶替，真套装件 G2 ≥ 1、G3 ≥ 4，DEC-2026-093、095、097）、品阶槽数、资质下限（只判非套装件，G3 关键四槽 1.20）、合格词条数、强化（F_G 固定小时）、兽魂（天然掉落，3 合 1 不计成本）；八槽一件一槽联合判定。每件掉落另抽资质与合格词条（07§5、§7.3）。G1 炼气计主线教学装门派武器、道袍（同品阶掉落抽资质与词条）。达成小时取装备、强化、兽魂三者的较晚者；唯一装备只报告首件到达时间；打造补位未纳入。来源与卡槽统计取达成时判定所用的八件。",
 		fmt.Sprintf("未在 %s × 目标 P50 小时内达成的角色记为“> 上限”，计入分位数。", f64(gradCapFactor)),
 	}
 }
@@ -185,7 +185,7 @@ func fmtR(v float64) string { return fmt.Sprintf("%.4f", v) }
 
 func baseSections(in GraduationInput, sc GradScenario, res []CycleResult) ([]Section, []string, error) {
 	cyc := Section{Title: "档位周期（基准场景，有效小时）", Columns: []string{"band", "realm", "p10", "p50", "p90", "p99", "target_p50", "target_p90", "p50_days", "reached", "verdict"}}
-	enh := Section{Title: "强化有效时间占比（00§9 第 4 条，F_G 口径）", Columns: []string{"band", "realm", "audit_node", "materials", "enhance_hours", "share_design_p50", "share_sim_p50", "share_p90_conservative", "redline", "within", "material_bound"}}
+	enh := Section{Title: "强化有效时间占比（00§9 第 4 条，F_G 口径；判定按仿真 P50，DEC-2026-099）", Columns: []string{"band", "realm", "audit_node", "materials", "enhance_hours", "share_design_p50", "share_sim_p50", "share_p90_conservative", "redline", "design_within", "share_sim_verdict", "material_bound"}}
 	src := Section{Title: "来源占比（计入达成的物品，对照 23§7.4 路径）", Columns: []string{"band", "realm", "source", "path", "share"}}
 	slot := Section{Title: "卡槽（每部位计入件的到达 P50 与最后完成占比）", Columns: []string{"band", "realm", "slot", "p50_hours", "last_share"}}
 	flow := Section{Title: "资源流量（每角色，达成时）", Columns: []string{"band", "realm", "resource", "minted", "consumed", "net", "market_purchase"}}
@@ -199,9 +199,9 @@ func baseSections(in GraduationInput, sc GradScenario, res []CycleResult) ([]Sec
 			review = append(review, fmt.Sprintf("%s %s 周期超出目标：P50 %s / P90 %s 小时，目标 %s / %s（%s）。", b, rl, fmtH(c.Hours.P50), fmtH(c.Hours.P90), fmtH(c.TargetP50), fmtH(c.TargetP90), v))
 		}
 		enh.Rows = append(enh.Rows, []string{b, rl, i64(int64(c.AuditNode)), i64(c.Materials), fmtR(c.EnhanceHours), fmtR(c.ShareDesign), fmtR(c.ShareSim), fmtR(c.ShareP90Cons),
-			fmtR(c.ShareMin) + "–" + fmtR(c.ShareMax), fmt.Sprint(c.ShareWithin), fmtR(c.MaterialBound)})
-		if !c.ShareWithin {
-			review = append(review, fmt.Sprintf("%s %s 强化占比 %s（P90 保守 %s）不在红线 %s–%s 内（CBT-B07）。", b, rl, fmtR(c.ShareDesign), fmtR(c.ShareP90Cons), fmtR(c.ShareMin), fmtR(c.ShareMax)))
+			fmtR(c.ShareMin) + "–" + fmtR(c.ShareMax), fmt.Sprint(c.ShareWithin), shareVerdict(c), fmtR(c.MaterialBound)})
+		if !c.ShareSimWithin {
+			review = append(review, fmt.Sprintf("%s %s 强化占比（仿真 P50）%s 不在红线 %s–%s 内，%s（DEC-2026-099，不调数）。", b, rl, fmtR(c.ShareSim), fmtR(c.ShareMin), fmtR(c.ShareMax), shareVerdictPending))
 		}
 		for k := range nSrc {
 			if s, ok := c.Sources[srcNames[k]]; ok {

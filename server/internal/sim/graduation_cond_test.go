@@ -21,7 +21,7 @@ func condInput(t *testing.T, chars int64) CondInput {
 func TestCondAptitudeShares(t *testing.T) {
 	ci := condInput(t, 10)
 	for thr, want := range map[int64]float64{11200: 0.095, 12000: 0.035, 9000: 1} {
-		if got := ci.aptShare(thr); math.Abs(got-want) > 1e-9 {
+		if got := ci.Grad.Cond.aptShare(thr); math.Abs(got-want) > 1e-9 {
 			t.Errorf("P(aptitude ≥ %d) = %.6f, want %.6f", thr, got, want)
 		}
 	}

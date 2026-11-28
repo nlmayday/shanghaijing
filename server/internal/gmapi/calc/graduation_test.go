@@ -1,6 +1,7 @@
 package calc
 
 import (
+	"math"
 	"net/http"
 	"testing"
 	"time"
@@ -28,10 +29,10 @@ func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
 }
 
 // P0-D15 毕业周期: a job; G1 per realm, G2, G3 beside the master table §5
-// targets, the enhancement share of 00 §9 item 4 (G2 node 12: 275 ÷ 40 ÷
-// 30 = 22.92%); the same input and seed hit the finished job. Since
-// DEC-2026-095 (at least two real set pieces beside the equivalent ones) the
-// G2 set-and-grade model is blocking again (DEC-2026-093 alone passed it).
+// targets, the enhancement share of 00 §9 item 4 on the simulated P50
+// (DEC-2026-099); the same input and seed hit the finished job. Since
+// DEC-2026-099 every band is judged on the six conditions: G2 is blocking,
+// and G1 (its soul condition included) is no longer asserted to pass.
 func TestCalcGraduationCycleFormal(t *testing.T) {
 	s := formalServer(t)
 	req := &pb.CalcGraduationCycleRequest{Ctx: &pb.CalcContext{Seed: 5}, VirtualCharacters: 200, DailyEffectiveMs: 7_200_000,
@@ -55,15 +56,20 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 		seen[b.GetRealmId()] = true
 	}
 	for i, b := range bands[:5] {
-		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetVerdict() != pb.Verdict_VERDICT_PASS || b.GetEffectiveMs().GetP50() <= 0 {
+		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetEffectiveMs().GetP50() <= 0 || len(b.GetSlots()) == 0 {
 			t.Errorf("G1 row %d: %+v", i, b)
 		}
 	}
 	g2 := bands[5]
 	if g2.GetBand() != pb.BuildBand_BUILD_BAND_G2 || g2.GetTargetP50Ms() != 30*3_600_000 || g2.GetTargetP90Ms() != 60*3_600_000 ||
-		g2.GetEnhancementShareBps() != 2292 || g2.GetEnhancementShareMinBps() != 1500 || g2.GetEnhancementShareMaxBps() != 3000 ||
+		g2.GetEnhancementShareMinBps() != 1500 || g2.GetEnhancementShareMaxBps() != 3000 ||
 		g2.GetVerdict() != pb.Verdict_VERDICT_BLOCKING || len(g2.GetFlows()) == 0 || len(g2.GetSources()) == 0 {
 		t.Errorf("G2 %+v", g2)
+	}
+	// DEC-2026-099: the share is judged on the simulated P50, i.e. the node
+	// 12 enhancement hours (275 ÷ 40 = 6.875) over the simulated P50.
+	if want := int32(math.Round(6.875 * msPerHour / float64(g2.GetEffectiveMs().GetP50()) * 10_000)); g2.GetEnhancementShareBps() != want {
+		t.Errorf("G2 enhancement share %d bps, want simulated %d", g2.GetEnhancementShareBps(), want)
 	}
 	var again pb.CalcGraduationCycleResponse
 	mustOK(t)(doCall(t, s, "CalcGraduationCycle", req, &again))

@@ -54,8 +54,8 @@ func TestDEC095CondRealSetPieces(t *testing.T) {
 func TestDEC095CondAptitudeFloors(t *testing.T) {
 	g2 := condWorldFor(t, build.BandG2)
 	for si, s := range g2.p.Slots {
-		if g2.req[si] != 0 {
-			t.Errorf("G2 slot %s needs aptitude level %d", s.Slot, g2.req[si])
+		if g2.req.Level[si] != 0 {
+			t.Errorf("G2 slot %s needs aptitude level %d", s.Slot, g2.req.Level[si])
 		}
 	}
 	g3 := condWorldFor(t, build.BandG3)
@@ -64,8 +64,8 @@ func TestDEC095CondAptitudeFloors(t *testing.T) {
 	}
 	for si, s := range g3.p.Slots {
 		key := slices.Contains(g3.cb.KeySlots, s.Slot)
-		if key != (g3.req[si] > 0) {
-			t.Errorf("G3 slot %s (key %v) needs aptitude level %d", s.Slot, key, g3.req[si])
+		if key != (g3.req.Level[si] > 0) {
+			t.Errorf("G3 slot %s (key %v) needs aptitude level %d", s.Slot, key, g3.req.Level[si])
 		}
 	}
 }
@@ -73,28 +73,10 @@ func TestDEC095CondAptitudeFloors(t *testing.T) {
 // The graduation model: four equivalent pieces do not meet the G2 set
 // target; one real set piece and three equivalent pieces do (DEC-2026-097).
 func TestDEC095GradRealSetPieces(t *testing.T) {
-	in := gradInput(t, 10)
-	bd, err := in.band(build.BandG2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	w, err := newGradWorld(in, BaseGradScenario(), GradTarget{Band: build.BandG2, Realm: bd.JudgeRealm, Kind: TargetSet})
-	if err != nil {
-		t.Fatal(err)
-	}
-	set, slots := classSet(t, w.p)
-	bao := baoIndex(t, w.p)
+	cw := setTargetWorld(t, build.BandG2)
 	for _, real := range []int{0, 1} {
-		ch := w.newChar(0)
-		for i, s := range slots[:4] {
-			o := gradOutcome{slot: s, class: 0, grade: bao, set: -1, unique: -1}
-			if i < real {
-				o.set = set
-			}
-			ch.offer(o, 1, srcElite)
-		}
-		if ok, _ := ch.done(); ok != (real >= 1) {
-			t.Errorf("G2 %d real + %d equivalent: set target %v", real, 4-real, ok)
+		if got := condSetChar(t, cw, real, 4-real).feasible(cw.stop); got != (real >= 1) {
+			t.Errorf("G2 %d real + %d equivalent: set target %v", real, 4-real, got)
 		}
 	}
 }

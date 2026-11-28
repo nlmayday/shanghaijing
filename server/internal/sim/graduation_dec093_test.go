@@ -39,7 +39,7 @@ func baoIndex(t *testing.T, p loot.Params) int8 {
 
 func condWorldFor(t *testing.T, b build.Band) *condWorld {
 	t.Helper()
-	cw, err := newCondWorld(condInput(t, 10), BaseGradScenario(), b)
+	cw, err := newCondWorldBand(condInput(t, 10), BaseGradScenario(), b)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,39 +84,36 @@ func TestCondSetPiecesSkipAptitude(t *testing.T) {
 	}
 }
 
-// The graduation model: loose bao pieces in class-set slots are relevant
-// to the G2 set target, but four of them alone do not meet it (DEC-2026-095:
-// at least two real set pieces).
-func TestGradEquivalentPiecesMeetSet(t *testing.T) {
+// setTargetWorld is graduation's world of a band's set review target.
+func setTargetWorld(t *testing.T, b build.Band) *condWorld {
+	t.Helper()
 	in := gradInput(t, 10)
-	bd, err := in.band(build.BandG2)
+	bd, err := in.band(b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	w, err := newGradWorld(in, BaseGradScenario(), GradTarget{Band: build.BandG2, Realm: bd.JudgeRealm, Kind: TargetSet})
+	cw, err := newCondWorld(CondInput{Grad: in}, BaseGradScenario(), GradTarget{Band: b, Realm: bd.JudgeRealm, Kind: TargetSet})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ch := w.newChar(0)
-	_, slots := classSet(t, w.p)
-	bao := baoIndex(t, w.p)
+	return cw
+}
+
+// The graduation model judges with the same stock: four equivalent loose
+// bao pieces in class-set slots do not meet the G2 set target
+// (DEC-2026-097: at least one real set piece).
+func TestGradEquivalentPiecesMeetSet(t *testing.T) {
+	cw := setTargetWorld(t, build.BandG2)
+	if cw.stop != CondSet {
+		t.Fatalf("set target stops at %s", cw.stop)
+	}
+	ch := cw.newCondChar(0)
+	_, slots := classSet(t, cw.p)
+	bao := baoIndex(t, cw.p)
 	for _, s := range slots[:4] {
-		o := gradOutcome{slot: s, class: 0, grade: bao, set: -1, unique: -1}
-		if !w.keep(o) {
-			t.Errorf("loose bao piece in slot %d is not relevant to the set target", s)
-		}
-		ch.offer(o, 1, srcElite)
+		ch.add(gradOutcome{slot: s, class: 0, grade: bao, set: -1, unique: -1}, 0, 0, true)
 	}
-	if ok, _ := ch.done(); ok {
+	if ch.feasible(cw.stop) {
 		t.Error("four loose bao pieces in class-set slots meet the G2 set target")
-	}
-	g3 := in
-	bd3, _ := g3.band(build.BandG3)
-	w3, err := newGradWorld(g3, BaseGradScenario(), GradTarget{Band: build.BandG3, Realm: bd3.JudgeRealm, Kind: TargetFull})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if o := (gradOutcome{slot: slots[0], class: 0, grade: bao, set: -1, unique: -1}); !w3.keep(o) {
-		t.Error("G3: a loose bao piece in a set slot is not relevant")
 	}
 }

@@ -93,8 +93,8 @@ func condDecompSections(ci CondInput) ([]Section, error) {
 }
 
 func condTradeSections(ci CondInput) ([]Section, error) {
-	s := Section{Title: "交易参与率（P50 有效小时）：现有判定（D14 graduation）、只判套装、全部六条件",
-		Columns: []string{"band", "trade", "d14_full_p50", "set_only_p50", "all_p50", "all_reached"}}
+	s := Section{Title: "交易参与率（P50 有效小时）：graduation（与六条件同一判定，DEC-2026-099）、只判套装、全部六条件",
+		Columns: []string{"band", "trade", "graduation_p50", "set_only_p50", "all_p50", "all_reached"}}
 	for _, b := range condBands {
 		bd, err := ci.Grad.band(b)
 		if err != nil {
@@ -131,7 +131,7 @@ func condSupplySections(ci CondInput) ([]Section, error) {
 	for _, b := range condBands {
 		sc := BaseGradScenario()
 		sc.TradeBPS = 0
-		cw, err := newCondWorld(ci, sc, b)
+		cw, err := newCondWorldBand(ci, sc, b)
 		if err != nil {
 			return nil, err
 		}
@@ -216,12 +216,12 @@ type condVariant struct {
 }
 
 func condDirectionSections(ci CondInput) ([]Section, error) {
-	s := Section{Title: "三个方向的扫描（P50/P90 有效小时；existing = D14 现有判定的条件，all = 六条件）",
+	s := Section{Title: "三个方向的扫描（P50/P90 有效小时；existing = DEC-2026-099 前 D14 判定的条件（套装、品阶、强化），all = 六条件）",
 		Columns: []string{"band", "direction", "variant", "existing_p50", "existing_p90", "all_p50", "all_p90", "all_reached"}}
 	for _, b := range condBands {
 		for _, v := range condVariants(b) {
 			c, sc := ci, BaseGradScenario()
-			c.Bands = cloneBands(ci.Bands)
+			c.Grad.Cond.Bands = cloneBands(ci.Grad.Cond.Bands)
 			c.Grad.Bands = slices.Clone(ci.Grad.Bands)
 			c.Grad.Loot.SetSources = slices.Clone(ci.Grad.Loot.SetSources)
 			v.apply(&c, &sc, b)
@@ -237,7 +237,8 @@ func condDirectionSections(ci CondInput) ([]Section, error) {
 	return []Section{s}, nil
 }
 
-// condExisting is the conditions the D14 graduation run judges.
+// condExisting is the conditions the D14 graduation run judged before
+// DEC-2026-099 (set, grade, enhancement), kept as a reference column.
 func condExisting(ci CondInput, b build.Band) CondMask {
 	m := CondSet | CondEnhance
 	if bd, err := ci.Grad.band(b); err == nil && bd.MinGradeCount > 0 {
@@ -255,9 +256,9 @@ func cloneBands(m map[build.Band]condBand) map[build.Band]condBand {
 }
 
 func setBand(c *CondInput, b build.Band, f func(*condBand)) {
-	x := c.Bands[b]
+	x := c.Grad.Cond.Bands[b]
 	f(&x)
-	c.Bands[b] = x
+	c.Grad.Cond.Bands[b] = x
 }
 
 func setMinGrade(c *CondInput, b build.Band, n int) {
