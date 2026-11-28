@@ -13,7 +13,7 @@ band superb 13000 16000
 band natural_limit 16000 18000
 # scheme scheme_id 各档权重
 scheme natural 8000 1500 450 49 1
-scheme crafted 8000 1500 450 49 0
+scheme crafted 8000 1500 450 50 0
 # count quality_id 0条 1条 2条 3条
 count fan 5000 5000 0 0
 count ling 0 6000 4000 0
