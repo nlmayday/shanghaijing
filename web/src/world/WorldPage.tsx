@@ -1,40 +1,68 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { t } from "../i18n";
+import { cssNumbers } from "../ui/css-vars";
+import { Toast } from "../ui/Toast";
 import whitebox from "./data/whitebox-qh.json";
+import type { JoystickState } from "./input/joystick";
 import { parseWhiteboxMap } from "./map";
+import type { MoverNotice } from "./movement/mover";
 import { readDocumentPalette } from "./scene/palette";
-import { createWorldScene, type WorldScene } from "./scene/world-scene";
+import { createWorldSession, type WorldSession } from "./session";
 import "./world.css";
 
 interface DebugStats {
   readonly fps: number;
   readonly units: number;
+  readonly x: number;
+  readonly y: number;
 }
 
-const DEBUG_REFRESH_MS = 500;
+const DEBUG_REFRESH_MS = 250;
+const NOTICE_MS = 2500;
+const NOTICE_COPY = { unreachable: "loc.ui.world.unreachable", "path-failed": "loc.ui.world.path_failed" } as const;
+
+type ShownNotice = Exclude<MoverNotice["kind"], "arrived">;
+
+function useNotice(): [ShownNotice | null, (n: MoverNotice) => void] {
+  const [notice, setNotice] = useState<ShownNotice | null>(null);
+  const timer = useRef(0);
+  const show = (n: MoverNotice): void => {
+    if (n.kind === "arrived") return;
+    setNotice(n.kind);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
+  };
+  return [notice, show];
+}
 
 // 世界原型（懒加载，PixiJS 只在这个分包里）。P0 只读本地假数据，不联网。
 export default function WorldPage(): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [stats, setStats] = useState<DebugStats>({ fps: 0, units: 0 });
+  const baseRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLDivElement>(null);
+  const [stats, setStats] = useState<DebugStats>({ fps: 0, units: 0, x: 0, y: 0 });
+  const [stick, setStick] = useState<JoystickState | null>(null);
   const [failed, setFailed] = useState(false);
+  const [notice, showNotice] = useNotice();
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return undefined;
-    let scene: WorldScene | null = null;
+    const base = baseRef.current;
+    const knob = knobRef.current;
+    if (!host || !base || !knob) return undefined;
+    let session: WorldSession | null = null;
     let cancelled = false;
     let timer = 0;
-    createWorldScene(host, parseWhiteboxMap(whitebox), readDocumentPalette())
+    const sizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
+    createWorldSession(host, parseWhiteboxMap(whitebox), readDocumentPalette(), sizes, { onNotice: showNotice, onJoystick: setStick })
       .then((s) => {
-        if (cancelled) {
-          s.destroy();
-          return;
-        }
-        scene = s;
+        if (cancelled) return s.destroy();
+        session = s;
         timer = window.setInterval(() => {
-          setStats({ fps: Math.round(s.app.ticker.FPS), units: s.layers.units.children.length });
+          const p = s.position();
+          setStats({ fps: Math.round(s.scene.app.ticker.FPS), units: s.scene.layers.units.children.length, x: p.x, y: p.y });
         }, DEBUG_REFRESH_MS);
+        return undefined;
       })
       .catch((err: unknown) => {
         console.error("[world] scene failed", err);
@@ -43,17 +71,39 @@ export default function WorldPage(): ReactElement {
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      scene?.destroy();
+      session?.destroy();
     };
+    // showNotice 只在挂载时取一次即可：它内部只调用 setState。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <main className="world">
       <div ref={hostRef} className="world__canvas" data-testid="world-canvas" />
-      <div className="world__debug" data-testid="world-debug">
+      <div
+        ref={baseRef}
+        className="world__stick"
+        data-active={stick?.active ?? false}
+        style={cssNumbers({
+          "--stick-x": stick?.originX ?? 0,
+          "--stick-y": stick?.originY ?? 0,
+          "--knob-x": stick?.knobX ?? 0,
+          "--knob-y": stick?.knobY ?? 0,
+        })}
+        aria-hidden="true"
+      >
+        <div ref={knobRef} className="world__knob" />
+      </div>
+      <div className="world__debug" data-testid="world-debug" data-x={stats.x.toFixed(2)} data-y={stats.y.toFixed(2)}>
         <span>{t("loc.ui.world.fps", { fps: stats.fps })}</span>
         <span>{t("loc.ui.world.units", { count: stats.units })}</span>
+        <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
       </div>
+      {notice ? (
+        <div className="world__notice">
+          <Toast kind="warn" text={t(NOTICE_COPY[notice])} />
+        </div>
+      ) : null}
       {failed ? <p className="world__error">{t("loc.ui.world.failed")}</p> : null}
       <a className="world__back" href="#/">
         {t("loc.ui.app.back_home")}

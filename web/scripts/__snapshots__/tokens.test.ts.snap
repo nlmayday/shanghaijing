@@ -55,6 +55,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--joystick-knob",
   "--lh-body",
   "--lh-tight",
+  "--px",
   "--q-bao",
   "--q-bao-border",
   "--q-bao-mark",

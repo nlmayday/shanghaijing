@@ -7,3 +7,8 @@ export type CssVars = CSSProperties & { readonly [k: `--${string}`]: CssVarRef |
 export function cssVars(vars: Readonly<Record<`--${string}`, CssVarRef>>): CssVars {
   return vars as CssVars;
 }
+
+/** 运行时算出的像素数（例如摇杆位置）作为无单位数传给样式，样式里乘 var(--px) 换成长度。 */
+export function cssNumbers(vars: Readonly<Record<`--${string}`, number>>): CssVars {
+  return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])) as CssVars;
+}

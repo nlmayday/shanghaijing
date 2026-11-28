@@ -49,3 +49,43 @@
   border-radius: var(--r-md);
   background: var(--c-scrim);
 }
+
+.world__stick {
+  position: absolute;
+  left: calc(var(--stick-x) * var(--px));
+  top: calc(var(--stick-y) * var(--px));
+  width: var(--joystick-base);
+  height: var(--joystick-base);
+  margin-left: calc(var(--joystick-base) / -2);
+  margin-top: calc(var(--joystick-base) / -2);
+  border: var(--border-thick) solid var(--c-border-strong);
+  border-radius: var(--r-pill);
+  background: var(--c-scrim);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.world__stick[data-active="true"] {
+  opacity: 0.85;
+}
+
+.world__knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--joystick-knob);
+  height: var(--joystick-knob);
+  margin-left: calc(var(--joystick-knob) / -2);
+  margin-top: calc(var(--joystick-knob) / -2);
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  transform: translate(calc(var(--knob-x) * var(--px)), calc(var(--knob-y) * var(--px)));
+}
+
+.world__notice {
+  position: absolute;
+  bottom: var(--sp-6);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

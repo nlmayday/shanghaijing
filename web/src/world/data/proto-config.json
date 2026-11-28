@@ -1,0 +1,6 @@
+{
+  "note": "P0 世界原型的本地假数据，不是正式配置。摇杆规格取 04_ux/02 §9；移动速度在正式配置录入前暂用",
+  "moveSpeedMmPerS": 5000,
+  "joystick": { "zoneWidthRatio": 0.4, "deadzoneRatio": 0.15 },
+  "pathing": { "cellSizeM": 1, "maxReplans": 3, "stuckCheckMs": 250, "arriveRadiusM": 0.2 }
+}

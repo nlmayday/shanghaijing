@@ -12,6 +12,8 @@
 :root,
 [data-viewport] {
   --u: 1px;
+  /* 运行时像素数换成长度用（calc(var(--x) * var(--px))），不随界面缩放 */
+  --px: 1px;
   --font-scale: 1;
   --font-body: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-number: ui-monospace, "SF Mono", "Roboto Mono", monospace;

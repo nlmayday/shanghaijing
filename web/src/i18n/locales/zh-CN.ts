@@ -108,6 +108,10 @@ export const zhCN = {
   "loc.ui.world.units": "单位 {count}",
   "loc.ui.world.failed": "世界画面初始化失败，请确认浏览器支持 WebGL 后刷新。",
 
+  "loc.ui.world.position": "位置 {x}, {y}",
+  "loc.ui.world.unreachable": "无法到达该位置",
+  "loc.ui.world.path_failed": "前方无路可走，已停止寻路",
+
   "loc.err.unspecified": "操作未完成：原因未知。结果以服务器记录为准，请刷新后再决定是否重试。",
   "loc.err.invalid_argument": "操作未完成：提交的内容不符合要求。未发生资产变化。请检查后重试。",
   "loc.err.not_implemented": "该功能尚未开放。未发生资产变化。",
