@@ -1,0 +1,219 @@
+package calc
+
+import (
+	"errors"
+	"math"
+	"slices"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+)
+
+// Sampling limits of SimulateLoot: the request runs inline, so its size is
+// bounded; the confidence interval is the 99% normal approximation.
+const (
+	lootMaxSamples     = 200_000
+	lootDefaultSamples = 10_000
+	lootConfidenceBPS  = 9900
+	lootZ99            = 2.5758293035489
+	genIDStride        = 64 // generation event IDs reserved per sampled death
+)
+
+// simulateLoot samples rules/loot.ResolveDeath for one monster rank and
+// node, seeded from ctx.seed (each sample is death event seed+i), and
+// compares the observed rates with the configured chances and grade pool
+// (10 §8–§10; 07 §10.1 luck published with and without luck).
+func simulateLoot(c *call, req *pb.SimulateLootRequest) (proto.Message, error) {
+	env, err := c.ready()
+	if err != nil {
+		return nil, err
+	}
+	if err := env.Bundle.Err(bind.Loot); err != nil {
+		return nil, unbound(bind.Loot, err)
+	}
+	p := env.Bundle.Loot.Params
+	ev, tp, err := lootEvent(p, req)
+	if err != nil {
+		return nil, err
+	}
+	n := req.GetSamples()
+	if n == 0 {
+		n = lootDefaultSamples
+	}
+	if n < 0 || n > lootMaxSamples {
+		return nil, invalid("samples must be 1–200000", "samples")
+	}
+	dist, err := loot.GradePool(p, ev)
+	if err != nil {
+		return nil, fromRules(err, "monster_rank", "quality_pool_id")
+	}
+	tally, err := sampleDeaths(p, ev, tp, n, c.seed, dist)
+	if err != nil {
+		return nil, err
+	}
+	resp := &pb.SimulateLootResponse{Samples: n, ConfidenceBps: lootConfidenceBPS, Estimates: tally.estimates(p, tp, dist)}
+	if resp.Luck, err = luckComparison(p, ev, dist); err != nil {
+		return nil, err
+	}
+	if req.GetCheckGenerationLegality() {
+		resp.Legality = &pb.LegalityStats{EquipmentGenerated: tally.equipment, EquipmentIllegal: tally.illegal, SoulSamples: tally.souls}
+	}
+	if env.Bundle.Econ.Err == nil {
+		resp.Hourly, err = lootHourly(p, ev, env.Bundle.Econ.Params.Trade.Baseline.KillsPerHour)
+	}
+	return resp, err
+}
+
+// lootEvent builds the death snapshot of the request; quality_pool_id picks
+// the cave of the pool rule that names it.
+func lootEvent(p loot.Params, req *pb.SimulateLootRequest) (loot.DeathEvent, loot.TierProfile, error) {
+	i := slices.IndexFunc(p.Tiers, func(t loot.TierProfile) bool { return string(t.Tier) == req.GetMonsterRank() })
+	if i < 0 {
+		return loot.DeathEvent{}, loot.TierProfile{}, invalid("unknown monster rank "+req.GetMonsterRank(), "monster_rank")
+	}
+	ev := loot.DeathEvent{Tier: p.Tiers[i].Tier, Node: build.Node(req.GetNode()), Luck: int64(req.GetLuck()), AutoBattle: req.GetAutoBattle(), Eligible: 1}
+	if len(p.Regions) > 0 {
+		ev.Region = p.Regions[0].Region
+	}
+	if id := req.GetQualityPoolId(); id != "" {
+		j := slices.IndexFunc(p.PoolSelect, func(r loot.PoolRule) bool { return r.Pool == id })
+		if j < 0 {
+			return loot.DeathEvent{}, loot.TierProfile{}, invalid("unknown quality pool "+id, "quality_pool_id")
+		}
+		ev.CaveTier = p.PoolSelect[j].CaveTier
+	}
+	return ev, p.Tiers[i], nil
+}
+
+type lootTally struct {
+	equipRolls, equipHits, soulRolls, soulHits int64
+	equipment, illegal, souls                  int64
+	grades                                     []int64
+}
+
+func sampleDeaths(p loot.Params, ev loot.DeathEvent, tp loot.TierProfile, n int64, seed uint64, dist loot.GradeDistribution) (lootTally, error) {
+	t := lootTally{grades: make([]int64, len(p.Grades))}
+	for i := range n {
+		ev.EventID = seed + uint64(i)
+		ev.GenEventIDs = ev.GenEventIDs[:0]
+		for k := range uint64(tp.EquipRolls + tp.SoulRolls) {
+			ev.GenEventIDs = append(ev.GenEventIDs, ev.EventID*genIDStride+k)
+		}
+		r, err := loot.ResolveDeath(p, ev, contract.PlatformStreams{})
+		if errors.Is(err, loot.ErrInvalidEvent) {
+			return t, invalid(err.Error(), "monster_rank", "node")
+		}
+		if err != nil {
+			return t, fromRules(err)
+		}
+		t.add(p, r, dist)
+	}
+	return t, nil
+}
+
+func (t *lootTally) add(p loot.Params, r loot.DeathResult, dist loot.GradeDistribution) {
+	for _, roll := range r.Rolls {
+		hit := len(roll.Path) > 0 && roll.Path[0].Result != ""
+		switch roll.PoolID {
+		case loot.PoolEquipment:
+			t.equipRolls++
+			if hit {
+				t.equipHits++
+			}
+		case loot.PoolSoul:
+			t.soulRolls++
+			if hit {
+				t.soulHits++
+			}
+		}
+	}
+	for _, e := range r.Equipment {
+		t.equipment++
+		gi := slices.Index(p.Grades, e.Grade)
+		if gi < 0 || dist.Weights[gi] == 0 {
+			t.illegal++
+			continue
+		}
+		t.grades[gi]++
+	}
+	t.souls += int64(len(r.Souls))
+}
+
+func (t lootTally) estimates(p loot.Params, tp loot.TierProfile, dist loot.GradeDistribution) []*pb.ProbabilityEstimate {
+	out := []*pb.ProbabilityEstimate{
+		estimate("equip.success", t.equipRolls, t.equipHits, tp.EquipChance.Float64()),
+		estimate("soul.success", t.soulRolls, t.soulHits, tp.SoulChance.Float64()),
+	}
+	var sum uint64
+	for _, w := range dist.Weights {
+		sum += w
+	}
+	for i, g := range p.Grades {
+		if sum > 0 {
+			out = append(out, estimate("equip.quality."+string(g), t.equipment-t.illegal, t.grades[i], float64(dist.Weights[i])/float64(sum)))
+		}
+	}
+	return out
+}
+
+// estimate is a binomial rate with its 99% normal-approximation interval
+// around the theoretical value.
+func estimate(id string, trials, hits int64, theory float64) *pb.ProbabilityEstimate {
+	e := &pb.ProbabilityEstimate{MetricId: id, Trials: trials, Hits: hits, TheoreticalMicro: toMicro(theory)}
+	if trials == 0 {
+		e.WithinCi = true
+		return e
+	}
+	obs := float64(hits) / float64(trials)
+	half := lootZ99*math.Sqrt(theory*(1-theory)/float64(trials)) + 1/float64(trials)
+	e.ObservedMicro, e.CiLowMicro, e.CiHighMicro = toMicro(obs), toMicro(max(theory-half, 0)), toMicro(min(theory+half, 1))
+	e.WithinCi = obs >= theory-half && obs <= theory+half
+	return e
+}
+
+func luckComparison(p loot.Params, ev loot.DeathEvent, with loot.GradeDistribution) ([]*pb.LuckComparison, error) {
+	ev.Luck = 0
+	without, err := loot.GradePool(p, ev)
+	if err != nil {
+		return nil, fromRules(err)
+	}
+	share := func(w []uint64, i int) int64 {
+		var sum uint64
+		for _, x := range w {
+			sum += x
+		}
+		if sum == 0 {
+			return 0
+		}
+		v, _ := num.MulDiv(int64(w[i]), microScale, int64(sum), num.HalfUp)
+		return v
+	}
+	out := make([]*pb.LuckComparison, 0, len(p.Grades))
+	for i, g := range p.Grades {
+		out = append(out, &pb.LuckComparison{QualityId: string(g), WithoutLuckMicro: share(without.Weights, i), WithLuckMicro: share(with.Weights, i)})
+	}
+	return out, nil
+}
+
+// lootHourly is the analytic equipment yield of an effective hour of
+// identical kills (00 §4; 23 §7.1) from loot.ExpectedEquipment.
+func lootHourly(p loot.Params, ev loot.DeathEvent, killsPerHour int64) ([]*pb.HourlyExpectation, error) {
+	if killsPerHour <= 0 {
+		return nil, nil
+	}
+	x, err := loot.ExpectedEquipment(p, ev, killsPerHour)
+	if err != nil {
+		return nil, fromRules(err)
+	}
+	out := []*pb.HourlyExpectation{{MetricId: "equip.total", PerHourMicro: toMicro(x.Total)}, {MetricId: "equip.class_weapon", PerHourMicro: toMicro(x.PerClassWeapon)}}
+	for _, s := range p.Slots {
+		out = append(out, &pb.HourlyExpectation{MetricId: "equip.slot." + string(s.Slot), PerHourMicro: toMicro(x.PerSlot[s.Slot])})
+	}
+	return out, nil
+}

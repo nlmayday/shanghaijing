@@ -3,7 +3,6 @@ package calc
 import (
 	"google.golang.org/protobuf/proto"
 
-	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
@@ -18,12 +17,12 @@ func (s *Server) routes() map[string]handler {
 
 		// Formula-library interfaces whose packages bind from config data.
 		"CalcAttributePanel": unary(func() *pb.CalcAttributePanelRequest { return &pb.CalcAttributePanelRequest{} }, calcAttributePanel),
-		"CalcSkillCost":      waitBound(func() *pb.CalcSkillCostRequest { return &pb.CalcSkillCostRequest{} }, bind.Skill),
+		"CalcSkillCost":      unary(func() *pb.CalcSkillCostRequest { return &pb.CalcSkillCostRequest{} }, calcSkillCost),
 		"GenerateEquipment":  unary(func() *pb.GenerateEquipmentRequest { return &pb.GenerateEquipmentRequest{} }, generateEquipment),
 		"CalcProductionCost": unary(func() *pb.CalcProductionCostRequest { return &pb.CalcProductionCostRequest{} }, calcProductionCost),
 		"CalcSoul":           unary(func() *pb.CalcSoulRequest { return &pb.CalcSoulRequest{} }, calcSoul),
-		"SimulateLoot":       waitBound(func() *pb.SimulateLootRequest { return &pb.SimulateLootRequest{} }, bind.Loot),
-		"CalcRewardLedger":   waitBound(func() *pb.CalcRewardLedgerRequest { return &pb.CalcRewardLedgerRequest{} }, bind.Econ),
+		"SimulateLoot":       unary(func() *pb.SimulateLootRequest { return &pb.SimulateLootRequest{} }, simulateLoot),
+		"CalcRewardLedger":   unary(func() *pb.CalcRewardLedgerRequest { return &pb.CalcRewardLedgerRequest{} }, calcRewardLedger),
 		"CalcRisk":           unary(func() *pb.CalcRiskRequest { return &pb.CalcRiskRequest{} }, calcRisk),
 
 		// Interfaces that call shj-sim, which P0-D11～D14 deliver.
@@ -40,21 +39,4 @@ func (s *Server) routes() map[string]handler {
 // INVALID_ARGUMENT) and answers NOT_IMPLEMENTED naming the task it waits for.
 func pending[Req proto.Message](newReq func() Req, why string) handler {
 	return unary(newReq, func(*call, Req) (proto.Message, error) { return nil, notImplemented(why) })
-}
-
-// waitBound answers NOT_IMPLEMENTED naming the missing table while a needed
-// package is unbound, and P0-D15 otherwise (the interface is not wired yet).
-func waitBound[Req proto.Message](newReq func() Req, pkgs ...bind.Package) handler {
-	return unary(newReq, func(c *call, _ Req) (proto.Message, error) {
-		env, err := c.ready()
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range pkgs {
-			if err := env.Bundle.Err(p); err != nil {
-				return nil, unbound(p, err)
-			}
-		}
-		return nil, notImplemented("等 P0-D15 后续合入：该接口尚未接到公式库")
-	})
 }
