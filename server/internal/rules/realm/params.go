@@ -56,4 +56,6 @@ type Params struct {
 	BareShare      BareShare
 	BaseMoveSpeed  int64        // base_move_speed_mm_s
 	BareRounding   num.Rounding // rounding of anchor × share × class ratio (ISS-064)
+
+	Cultivation CultivationParams
 }

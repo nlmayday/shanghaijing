@@ -1,0 +1,37 @@
+# 五境界修为闭合期望。出处：02_requirements/06 §6（二十节点修为表“标准有效小时”“累计小时”列）、
+# 02_requirements/00 §5（各大境界预计停留约 4/12/24/50/50 小时）、§11（最低回归“五境界修为闭合”）。
+# 小时以毫小时（1/1000 小时）记。
+# 段：segment from_node std_milli_hours cumulative_milli_hours
+segment 1 500 500
+segment 2 750 1250
+segment 3 1000 2250
+segment 4 1750 4000
+segment 5 2000 6000
+segment 6 2500 8500
+segment 7 3000 11500
+segment 8 4500 16000
+segment 9 4000 20000
+segment 10 5000 25000
+segment 11 6000 31000
+segment 12 9000 40000
+segment 13 8000 48000
+segment 14 10000 58000
+segment 15 12000 70000
+segment 16 20000 90000
+segment 17 12000 102000
+segment 18 16000 118000
+segment 19 22000 140000
+# 停留：stay realm_id milli_hours
+stay lianqi 4000
+stay zhuji 12000
+stay jindan 24000
+stay yuanying 50000
+stay huashen 50000
+# 每天 1.5 标准小时三种口径的到达天数（02_requirements/06 §6 第二张表）：
+# days mode target_milli_hours expected_days；mode = online | offline | pass
+days online 90000 60
+days online 140000 93
+days offline 90000 45
+days offline 140000 70
+days pass 90000 38
+days pass 140000 58

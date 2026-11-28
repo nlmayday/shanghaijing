@@ -38,7 +38,10 @@ func (p Params) Validate() error {
 	if err := p.validateGeneration(); err != nil {
 		return err
 	}
-	return p.validateClasses()
+	if err := p.validateClasses(); err != nil {
+		return err
+	}
+	return p.validateCultivation()
 }
 
 func (p Params) validateRealms() error {

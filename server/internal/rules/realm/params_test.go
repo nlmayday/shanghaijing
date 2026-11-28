@@ -53,9 +53,9 @@ func keyValues(t *testing.T, name string) map[string]string {
 	return out
 }
 
-// loadParams builds Params from the testdata files, the way a config loader
+// loadCore builds Params from the testdata files, the way a config loader
 // would from realm_nodes, realms and base_stats.
-func loadParams(t *testing.T) Params {
+func loadCore(t *testing.T) Params {
 	t.Helper()
 	var p Params
 	p.FormulaVersion = "REALM-TEST"

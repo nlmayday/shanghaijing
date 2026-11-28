@@ -1,0 +1,33 @@
+# 修为参数。出处：
+#   02_requirements/00 §2（普通怪 150 只贡献标准速度的 75%）、§3.3（追赶、离线、月契三个独立账户）、§3（普通怪 600r/小时）；
+#   02_requirements/06 §7（离线 15%、日上限 0.5/0.75 标准小时）、§7.1（AUTO-BATTLE-V1：90 分钟、10 秒、50%/40%/25%）、
+#   §10（追赶每节点差 10%、上限 100%、差 ≥2 生效）、§11（功法切换 15 分钟普通刷怪灵石、冷却 30 分钟）；
+#   02_requirements/20 §6（月契修为 ×1.10）。
+# 账户 ID：CULT-* 取 02_requirements/00 §3.3；普通击杀与自动战斗的账户名原文没给，这里用测试 ID。
+# cultivation_rounding：修为乘区的取整原文没写（ISS-065），测试暂用 floor。
+# 列：key value
+kills_per_std_hour 150
+normal_kill_share_bps 7500
+cultivation_rounding floor
+catchup_per_node_bps 1000
+catchup_cap_bps 10000
+catchup_min_node_diff 2
+pass_multiplier_fp 11000
+offline_rate_bps 1500
+offline_daily_cap_std_ms 1800000
+offline_pass_daily_cap_std_ms 2700000
+auto_daily_budget_ms 5400000
+auto_tick_ms 10000
+auto_cultivation_bps 5000
+auto_stone_material_bps 4000
+auto_equip_draw_bps 2500
+switch_std_stone_per_hour 600
+switch_minutes 15
+switch_cooldown_ms 1800000
+switch_rounding ceil
+account_kill CULT-NORMAL
+account_quest CULT-QUEST
+account_catchup CULT-CATCHUP
+account_pass CULT-PASS
+account_offline CULT-OFFLINE
+account_auto CULT-AUTO
