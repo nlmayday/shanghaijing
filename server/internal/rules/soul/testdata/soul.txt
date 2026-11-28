@@ -1,0 +1,82 @@
+# 兽魂参数（06_data/04 §7 soul_quality_rules、soul_species）。出处：
+#   02_requirements/08 §2（来源类别与最高品阶、本命/宗门/游侠不生成异变）、§3（soul_realm）、
+#   §5（品阶系数 G、被动预算指数）、§6（资质档、权重）、§7（六种神通与缩放）、§8（被动）、§9（异变概率与异变库）；
+#   02_requirements/11 §4（境界倍率 r，存被开方数）。
+# 物种 ID：qiongqi 穷奇、taotie 饕餮、jiuwei 九尾、kuiniu 夔牛、xuanwu 玄武、yinglong 应龙。
+# 取整：ability_rounding、passive_rounding 原文只写“结算按属性战斗专项的取整落到万分比”（DEC-2026-070），测试暂用 floor（ISS 见任务提交）。
+#
+# key value
+ability_rounding floor
+passive_rounding floor
+# 契合度上限与新实例初值（02_requirements/08 §15：范围 0–100）
+compatibility_max 100
+# grade quality_id order grade_coefficient_fp passive_budget_index mutation_rate_bps
+grade fan 1 10000 10 0
+grade ling 2 10600 13 300
+grade bao 3 11300 17 800
+grade xian 4 12200 22 1500
+grade shen 5 13200 28 2500
+# band band_id min_bps max_bps weight（左闭右开，最高档上界闭合）
+band normal 9000 9800 5000
+band good 9800 10300 3000
+band rare 10300 10700 1500
+band top 10700 11000 500
+# category source_category max_quality_id mutation_allowed(1/0)
+category NATAL bao 0
+category WILD shen 1
+category GUILD bao 0
+category RANGER bao 0
+category FUSED bao 1
+# source_type 到来源类别的缺省映射（请求没带来源类别时用）：map source_type source_category
+map DROP WILD
+map FUSE FUSED
+# realm realm_id order radicand
+realm lianqi 1 1
+realm zhuji 2 2
+realm jindan 3 4
+realm yuanying 4 8
+realm huashen 5 16
+# species species_id active_skill_id natal_selectable scaling_target windup_ms cooldown_ms range_mm radius_mm duration_ms
+species qiongqi skill_soul_qiongqi 1 DAMAGE 300 14000 4000 2000 0
+species taotie skill_soul_taotie 0 SHIELD 400 18000 5000 0 0
+species jiuwei skill_soul_jiuwei 1 NONE 300 20000 0 0 3000
+species kuiniu skill_soul_kuiniu 0 DAMAGE 800 18000 6000 2000 700
+species xuanwu skill_soul_xuanwu 1 SHIELD 300 20000 0 0 3000
+species yinglong skill_soul_yinglong 0 NONE 200 16000 5000 0 0
+# value species_id value_id kind base scales(1/0)；kind: COEFFICIENT_FP | MAX_HP_SHIELD_BPS | LIFESTEAL_BPS | DAMAGE_REDUCTION_BPS | COUNT | DURATION_MS | DISPLACEMENT_MM | DISPEL_COUNT
+value qiongqi coefficient COEFFICIENT_FP 13000 1
+value qiongqi lifesteal LIFESTEAL_BPS 1500 0
+value qiongqi dash DISPLACEMENT_MM 4000 0
+value taotie shield_buff MAX_HP_SHIELD_BPS 800 1
+value taotie shield_plain MAX_HP_SHIELD_BPS 400 1
+value taotie dispel DISPEL_COUNT 1 0
+value jiuwei phantoms COUNT 2 0
+value jiuwei phantom_duration DURATION_MS 3000 0
+value kuiniu coefficient COEFFICIENT_FP 6000 1
+value kuiniu control DURATION_MS 700 0
+value xuanwu shield MAX_HP_SHIELD_BPS 1200 1
+value xuanwu reduction DAMAGE_REDUCTION_BPS 2000 0
+value yinglong displacement DISPLACEMENT_MM 5000 0
+# passive passive_id scale_basis(NODE_ATK|NODE_HP|NODE_DEF|FLAT) value_per_point_fp condition stats allowed_species（- 表示无条件或全部物种）
+# value_per_point_fp：FLAT 为每点的属性存储单位（10000 = 1 单位）；NODE_* 为每点占节点锚点的比例（10000 = 100%）。
+passive soul_atk NODE_ATK 8 - ATK_MIN,ATK_MAX -
+passive soul_hp NODE_HP 10 - HP_MAX -
+passive soul_def NODE_DEF 8 - DEF -
+passive soul_crit FLAT 80000 - CRIT_CHANCE qiongqi,kuiniu,yinglong
+passive soul_tenacity FLAT 80000 - TENACITY xuanwu,kuiniu,jiuwei
+passive soul_mp FLAT 5000 - MP_MAX taotie,jiuwei,yinglong
+passive soul_pve FLAT 120000 TARGET_BEAST DAMAGE_BONUS -
+passive soul_heal FLAT 120000 - HEAL_BONUS,SHIELD_BONUS xuanwu,taotie,jiuwei
+# mutation mutation_id effect_id icd_ms allowed_species exclusive_with（- 表示无）
+mutation mut_hunter eff_mut_hunter 0 - -
+mutation mut_predator eff_mut_predator 0 - -
+mutation mut_resolve eff_mut_resolve 15000 - -
+mutation mut_spirit eff_mut_spirit 10000 - -
+mutation mut_blood eff_mut_blood 0 qiongqi,kuiniu -
+mutation mut_ward eff_mut_ward 0 taotie,xuanwu -
+mutation mut_vital eff_mut_vital 0 - -
+mutation mut_swift eff_mut_swift 12000 - -
+mutation mut_clear eff_mut_clear 15000 - -
+mutation mut_pack eff_mut_pack 0 - mut_lone
+mutation mut_lone eff_mut_lone 0 - mut_pack
+mutation mut_stable eff_mut_stable 0 - -
