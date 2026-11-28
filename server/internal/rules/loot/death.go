@@ -7,7 +7,6 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/soul"
 )
@@ -79,6 +78,26 @@ type Params struct {
 	StoneMin       int64 // spirit stone at least this
 	Tiers          []TierProfile
 	Realms         []RealmProfile
+
+	// Grade pools, luck, templates and replacement (P0-A10).
+	Grades        []build.Grade // grade order of every pool's weights
+	PoolTotal     uint64        // each pool's weights sum to this
+	QualityPools  []QualityPool
+	PoolSelect    []PoolRule
+	TopGrades     []build.Grade // only manually fought TopGradeTiers roll these
+	TopGradeTiers []Tier
+	Luck          LuckRule
+	LevelsPerNode int
+	LevelWeights  []uint64
+	Slots         []SlotWeight
+	WeaponSlot    build.SlotID
+	Classes       []build.ClassID
+	Templates     []TemplateDef
+	Replace       ReplaceRule
+	Sets          []SetDef
+	Uniques       []UniqueDef
+	SetSources    []SetSource
+	UniqueSources []UniqueSource
 }
 
 // Validate checks the parameters.
@@ -311,16 +330,8 @@ func pow(x float64, n int) float64 {
 	return out
 }
 
-// equipmentRequest fills the request of one successful equipment draw.
-func (p Params) equipmentRequest(ev DeathEvent, rp RealmProfile, gen, seq uint64, s contract.Streams, roll *Roll) (item.GenerateRequest, bool, error) {
-	req := item.GenerateRequest{GenEventID: gen, Node: ev.Node, Source: sourceInfo(ev), Prior: roll.Path}
-	return req, true, nil
-}
-
 // soulRequest fills the request of one successful soul draw.
 func (p Params) soulRequest(ev DeathEvent, rp RealmProfile, gen, seq uint64, s contract.Streams, roll *Roll) (soul.GenerateRequest, bool, error) {
 	req := soul.GenerateRequest{GenEventID: gen, SoulRealm: rp.Realm, Source: sourceInfo(ev), Prior: roll.Path}
 	return req, true, nil
 }
-
-func (p Params) validateExtensions() error { return nil }

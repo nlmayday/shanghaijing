@@ -44,6 +44,9 @@ type DeathEvent struct {
 	// EssenceEligible: the death happened in a qualifying cave, so cave
 	// essence is rolled (02_requirements/11 §4).
 	EssenceEligible bool
+	// CaveTier is the cave grade (HUANG, XUAN, DI, TIAN) of the death's
+	// map; empty in the field. Units inside a cave read the cave's pool.
+	CaveTier string
 	// GenEventIDs are pre-allocated instance-generation event IDs, consumed
 	// in roll order and stored with the snapshot so retries reuse them.
 	GenEventIDs []uint64

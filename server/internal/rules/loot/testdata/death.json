@@ -14,11 +14,11 @@
       {"tier": "RAID_BOSS", "equip_rolls": 4, "equip_bps": 10000, "soul_rolls": 1, "soul_bps": 5000, "material_rolls": 1, "material_bps": 10000, "material_qty": 12, "multiplier": 80, "essence_bps": 10000, "essence_qty": 10, "shared_pool": true}
     ],
     "realms": [
-      {"realm": "QI", "node_min": 1, "node_max": 4, "radicand": 1, "normal_cultivation": 10, "material": "MAT-QI"},
-      {"realm": "JI", "node_min": 5, "node_max": 8, "radicand": 2, "normal_cultivation": 20, "material": "MAT-JI"},
-      {"realm": "JIN", "node_min": 9, "node_max": 12, "radicand": 4, "normal_cultivation": 40, "material": "MAT-JIN"},
-      {"realm": "YING", "node_min": 13, "node_max": 16, "radicand": 8, "normal_cultivation": 80, "material": "MAT-YING"},
-      {"realm": "HUA", "node_min": 17, "node_max": 20, "radicand": 16, "normal_cultivation": 160, "material": "MAT-HUA"}
+      {"realm": "lianqi", "node_min": 1, "node_max": 4, "radicand": 1, "normal_cultivation": 10, "material": "MAT-QI"},
+      {"realm": "zhuji", "node_min": 5, "node_max": 8, "radicand": 2, "normal_cultivation": 20, "material": "MAT-JI"},
+      {"realm": "jindan", "node_min": 9, "node_max": 12, "radicand": 4, "normal_cultivation": 40, "material": "MAT-JIN"},
+      {"realm": "yuanying", "node_min": 13, "node_max": 16, "radicand": 8, "normal_cultivation": 80, "material": "MAT-YING"},
+      {"realm": "huashen", "node_min": 17, "node_max": 20, "radicand": 16, "normal_cultivation": 160, "material": "MAT-HUA"}
     ]
   },
   "_hand_check_source": "00 §11 '150杀手算' and §2–§4: 150 normal kills per realm. cultivation = 150×normal_cultivation; equipment = 150×2% = 3; material = 150×20%×1 = 30; spirit stone = 150 × E[floor(b×r)] with b uniform in {3,4,5}, reduced by 1 on the 2% of kills that yield equipment (ISS-003/DEC-2026-042: exact formula value, at most 600r). Per realm E: 炼气 0.98×4+0.02×3=3.98; 筑基 0.98×16/3+0.02×11/3=5.3; 金丹 0.98×8+0.02×6=7.96; 元婴 0.98×11+0.02×8=10.94; 化神 0.98×16+0.02×12=15.92.",

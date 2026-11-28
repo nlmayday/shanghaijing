@@ -1,0 +1,843 @@
+{
+ "_source": "02_requirements/10 §10.1 (装备品阶条件概率八行, 万分比整数权重; 玄级及以上普通怪最高宝品, 过滤后在剩余合法品阶内归一; 仙神仅手动战斗的合格精英及以上单位生成), §10.3 (装备等级[5i-4,5i]权重15/20/25/25/15; 八部位等权、武器后四门派等权; 等级41–80宝品以上精英及以上10%套装替换, 81以上未命中套装时5%唯一替换; 无合法专属模板时回归基础模板), §8 第6步; 02_requirements/07 §10.1 (LUCK-EQUIP-V1: 宝品权重×(1+min(0.10,0.0025L)), 增量从凡品扣, 评级封顶40, 不作用精英/首领); 02_requirements/21 §1–§2 (五系列55基础模板), §5 (七套套装成员部位), §6 (套装正式来源), §7 (八件唯一来源, 两件唯一武器属青冥). Grade, slot, realm and class IDs follow the B-line fixtures (rules/item/testdata); template codes LQ/ZJ/JD/YY/HS stand for the five series.",
+ "grades": [
+  "fan",
+  "ling",
+  "bao",
+  "xian",
+  "shen"
+ ],
+ "pool_total": 10000,
+ "quality_pools": [
+  {
+   "id": "FIELD",
+   "weights": [
+    6000,
+    3800,
+    200,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "CAVE_HUANG",
+   "weights": [
+    1000,
+    6500,
+    2500,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "CAVE_XUAN",
+   "weights": [
+    0,
+    3000,
+    6800,
+    200,
+    0
+   ]
+  },
+  {
+   "id": "CAVE_DI",
+   "weights": [
+    0,
+    1000,
+    5000,
+    4000,
+    0
+   ]
+  },
+  {
+   "id": "CAVE_TIAN",
+   "weights": [
+    0,
+    0,
+    4500,
+    5400,
+    100
+   ]
+  },
+  {
+   "id": "ELITE",
+   "weights": [
+    3000,
+    5500,
+    1500,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "REGION_BOSS",
+   "weights": [
+    0,
+    4000,
+    5500,
+    500,
+    0
+   ]
+  },
+  {
+   "id": "RAID_BOSS",
+   "weights": [
+    0,
+    0,
+    5500,
+    4300,
+    200
+   ]
+  }
+ ],
+ "pool_select": [
+  {
+   "cave": "HUANG",
+   "pool": "CAVE_HUANG"
+  },
+  {
+   "cave": "XUAN",
+   "pool": "CAVE_XUAN"
+  },
+  {
+   "cave": "DI",
+   "pool": "CAVE_DI"
+  },
+  {
+   "cave": "TIAN",
+   "pool": "CAVE_TIAN"
+  },
+  {
+   "tier": "ELITE",
+   "pool": "ELITE"
+  },
+  {
+   "tier": "REGION_BOSS",
+   "pool": "REGION_BOSS"
+  },
+  {
+   "tier": "RAID_BOSS",
+   "pool": "RAID_BOSS"
+  },
+  {
+   "pool": "FIELD"
+  }
+ ],
+ "top_grades": [
+  "xian",
+  "shen"
+ ],
+ "top_grade_tiers": [
+  "ELITE",
+  "CAVE_BOSS",
+  "REGION_BOSS",
+  "RAID_BOSS"
+ ],
+ "luck": {
+  "per_point_bps": 25,
+  "cap_bps": 1000,
+  "max_luck": 40,
+  "boosted": "bao",
+  "donor": "fan",
+  "tiers": [
+   "NORMAL",
+   "RARE"
+  ]
+ },
+ "levels_per_node": 5,
+ "level_weights": [
+  15,
+  20,
+  25,
+  25,
+  15
+ ],
+ "slots": [
+  {
+   "slot": "weapon",
+   "weight": 1
+  },
+  {
+   "slot": "robe",
+   "weight": 1
+  },
+  {
+   "slot": "crown",
+   "weight": 1
+  },
+  {
+   "slot": "bracer",
+   "weight": 1
+  },
+  {
+   "slot": "boots",
+   "weight": 1
+  },
+  {
+   "slot": "necklace",
+   "weight": 1
+  },
+  {
+   "slot": "ring",
+   "weight": 1
+  },
+  {
+   "slot": "pendant",
+   "weight": 1
+  }
+ ],
+ "weapon_slot": "weapon",
+ "classes": [
+  "sword",
+  "guard",
+  "herb",
+  "beast"
+ ],
+ "templates": [
+  {
+   "id": "EQ-LQ-WPN-QM",
+   "realm": "lianqi",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "EQ-LQ-WPN-ZY",
+   "realm": "lianqi",
+   "slot": "weapon",
+   "class": "guard"
+  },
+  {
+   "id": "EQ-LQ-WPN-BC",
+   "realm": "lianqi",
+   "slot": "weapon",
+   "class": "herb"
+  },
+  {
+   "id": "EQ-LQ-WPN-WL",
+   "realm": "lianqi",
+   "slot": "weapon",
+   "class": "beast"
+  },
+  {
+   "id": "EQ-LQ-HEAD",
+   "realm": "lianqi",
+   "slot": "crown"
+  },
+  {
+   "id": "EQ-LQ-ROBE",
+   "realm": "lianqi",
+   "slot": "robe"
+  },
+  {
+   "id": "EQ-LQ-WRIST",
+   "realm": "lianqi",
+   "slot": "bracer"
+  },
+  {
+   "id": "EQ-LQ-BOOTS",
+   "realm": "lianqi",
+   "slot": "boots"
+  },
+  {
+   "id": "EQ-LQ-NECK",
+   "realm": "lianqi",
+   "slot": "necklace"
+  },
+  {
+   "id": "EQ-LQ-RING",
+   "realm": "lianqi",
+   "slot": "ring"
+  },
+  {
+   "id": "EQ-LQ-JADE",
+   "realm": "lianqi",
+   "slot": "pendant"
+  },
+  {
+   "id": "EQ-ZJ-WPN-QM",
+   "realm": "zhuji",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "EQ-ZJ-WPN-ZY",
+   "realm": "zhuji",
+   "slot": "weapon",
+   "class": "guard"
+  },
+  {
+   "id": "EQ-ZJ-WPN-BC",
+   "realm": "zhuji",
+   "slot": "weapon",
+   "class": "herb"
+  },
+  {
+   "id": "EQ-ZJ-WPN-WL",
+   "realm": "zhuji",
+   "slot": "weapon",
+   "class": "beast"
+  },
+  {
+   "id": "EQ-ZJ-HEAD",
+   "realm": "zhuji",
+   "slot": "crown"
+  },
+  {
+   "id": "EQ-ZJ-ROBE",
+   "realm": "zhuji",
+   "slot": "robe"
+  },
+  {
+   "id": "EQ-ZJ-WRIST",
+   "realm": "zhuji",
+   "slot": "bracer"
+  },
+  {
+   "id": "EQ-ZJ-BOOTS",
+   "realm": "zhuji",
+   "slot": "boots"
+  },
+  {
+   "id": "EQ-ZJ-NECK",
+   "realm": "zhuji",
+   "slot": "necklace"
+  },
+  {
+   "id": "EQ-ZJ-RING",
+   "realm": "zhuji",
+   "slot": "ring"
+  },
+  {
+   "id": "EQ-ZJ-JADE",
+   "realm": "zhuji",
+   "slot": "pendant"
+  },
+  {
+   "id": "EQ-JD-WPN-QM",
+   "realm": "jindan",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "EQ-JD-WPN-ZY",
+   "realm": "jindan",
+   "slot": "weapon",
+   "class": "guard"
+  },
+  {
+   "id": "EQ-JD-WPN-BC",
+   "realm": "jindan",
+   "slot": "weapon",
+   "class": "herb"
+  },
+  {
+   "id": "EQ-JD-WPN-WL",
+   "realm": "jindan",
+   "slot": "weapon",
+   "class": "beast"
+  },
+  {
+   "id": "EQ-JD-HEAD",
+   "realm": "jindan",
+   "slot": "crown"
+  },
+  {
+   "id": "EQ-JD-ROBE",
+   "realm": "jindan",
+   "slot": "robe"
+  },
+  {
+   "id": "EQ-JD-WRIST",
+   "realm": "jindan",
+   "slot": "bracer"
+  },
+  {
+   "id": "EQ-JD-BOOTS",
+   "realm": "jindan",
+   "slot": "boots"
+  },
+  {
+   "id": "EQ-JD-NECK",
+   "realm": "jindan",
+   "slot": "necklace"
+  },
+  {
+   "id": "EQ-JD-RING",
+   "realm": "jindan",
+   "slot": "ring"
+  },
+  {
+   "id": "EQ-JD-JADE",
+   "realm": "jindan",
+   "slot": "pendant"
+  },
+  {
+   "id": "EQ-YY-WPN-QM",
+   "realm": "yuanying",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "EQ-YY-WPN-ZY",
+   "realm": "yuanying",
+   "slot": "weapon",
+   "class": "guard"
+  },
+  {
+   "id": "EQ-YY-WPN-BC",
+   "realm": "yuanying",
+   "slot": "weapon",
+   "class": "herb"
+  },
+  {
+   "id": "EQ-YY-WPN-WL",
+   "realm": "yuanying",
+   "slot": "weapon",
+   "class": "beast"
+  },
+  {
+   "id": "EQ-YY-HEAD",
+   "realm": "yuanying",
+   "slot": "crown"
+  },
+  {
+   "id": "EQ-YY-ROBE",
+   "realm": "yuanying",
+   "slot": "robe"
+  },
+  {
+   "id": "EQ-YY-WRIST",
+   "realm": "yuanying",
+   "slot": "bracer"
+  },
+  {
+   "id": "EQ-YY-BOOTS",
+   "realm": "yuanying",
+   "slot": "boots"
+  },
+  {
+   "id": "EQ-YY-NECK",
+   "realm": "yuanying",
+   "slot": "necklace"
+  },
+  {
+   "id": "EQ-YY-RING",
+   "realm": "yuanying",
+   "slot": "ring"
+  },
+  {
+   "id": "EQ-YY-JADE",
+   "realm": "yuanying",
+   "slot": "pendant"
+  },
+  {
+   "id": "EQ-HS-WPN-QM",
+   "realm": "huashen",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "EQ-HS-WPN-ZY",
+   "realm": "huashen",
+   "slot": "weapon",
+   "class": "guard"
+  },
+  {
+   "id": "EQ-HS-WPN-BC",
+   "realm": "huashen",
+   "slot": "weapon",
+   "class": "herb"
+  },
+  {
+   "id": "EQ-HS-WPN-WL",
+   "realm": "huashen",
+   "slot": "weapon",
+   "class": "beast"
+  },
+  {
+   "id": "EQ-HS-HEAD",
+   "realm": "huashen",
+   "slot": "crown"
+  },
+  {
+   "id": "EQ-HS-ROBE",
+   "realm": "huashen",
+   "slot": "robe"
+  },
+  {
+   "id": "EQ-HS-WRIST",
+   "realm": "huashen",
+   "slot": "bracer"
+  },
+  {
+   "id": "EQ-HS-BOOTS",
+   "realm": "huashen",
+   "slot": "boots"
+  },
+  {
+   "id": "EQ-HS-NECK",
+   "realm": "huashen",
+   "slot": "necklace"
+  },
+  {
+   "id": "EQ-HS-RING",
+   "realm": "huashen",
+   "slot": "ring"
+  },
+  {
+   "id": "EQ-HS-JADE",
+   "realm": "huashen",
+   "slot": "pendant"
+  }
+ ],
+ "replace": {
+  "set_chance_bps": 1000,
+  "unique_chance_bps": 500,
+  "set_level_min": 41,
+  "unique_level_min": 81,
+  "min_grade": "bao",
+  "tiers": [
+   "ELITE",
+   "CAVE_BOSS",
+   "REGION_BOSS",
+   "RAID_BOSS"
+  ]
+ },
+ "sets": [
+  {
+   "id": "SET-QM",
+   "class": "sword",
+   "slots": [
+    "weapon",
+    "crown",
+    "robe",
+    "bracer",
+    "boots",
+    "necklace"
+   ]
+  },
+  {
+   "id": "SET-ZY",
+   "class": "guard",
+   "slots": [
+    "weapon",
+    "crown",
+    "robe",
+    "bracer",
+    "boots",
+    "necklace"
+   ]
+  },
+  {
+   "id": "SET-BC",
+   "class": "herb",
+   "slots": [
+    "weapon",
+    "crown",
+    "robe",
+    "bracer",
+    "boots",
+    "necklace"
+   ]
+  },
+  {
+   "id": "SET-WL",
+   "class": "beast",
+   "slots": [
+    "weapon",
+    "crown",
+    "robe",
+    "bracer",
+    "boots",
+    "necklace"
+   ]
+  },
+  {
+   "id": "SET-TR",
+   "slots": [
+    "boots",
+    "necklace",
+    "ring",
+    "pendant"
+   ]
+  },
+  {
+   "id": "SET-GD",
+   "slots": [
+    "crown",
+    "robe",
+    "boots",
+    "pendant"
+   ]
+  },
+  {
+   "id": "SET-RM",
+   "slots": [
+    "crown",
+    "bracer",
+    "boots",
+    "necklace"
+   ]
+  }
+ ],
+ "uniques": [
+  {
+   "id": "UNI-SWORD-SOUL",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "UNI-SWORD-VOID",
+   "slot": "weapon",
+   "class": "sword"
+  },
+  {
+   "id": "UNI-ROBE-STILL",
+   "slot": "robe"
+  },
+  {
+   "id": "UNI-WRIST-THUNDER",
+   "slot": "bracer"
+  },
+  {
+   "id": "UNI-NECK-SPIRIT",
+   "slot": "necklace"
+  },
+  {
+   "id": "UNI-RING-THUNDER",
+   "slot": "ring"
+  },
+  {
+   "id": "UNI-JADE-HEART",
+   "slot": "pendant"
+  },
+  {
+   "id": "UNI-JADE-DRAGON",
+   "slot": "pendant"
+  }
+ ],
+ "set_sources": [
+  {
+   "source": "M304",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M305",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M308",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "CAVE-CHIYAN-RIFT",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "CAVE-KUILEI",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M404",
+   "sets": [
+    "SET-ZY",
+    "SET-WL",
+    "SET-GD",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M405",
+   "sets": [
+    "SET-ZY",
+    "SET-WL",
+    "SET-GD",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M408",
+   "sets": [
+    "SET-ZY",
+    "SET-WL",
+    "SET-GD",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "CAVE-RONGXIN",
+   "sets": [
+    "SET-ZY",
+    "SET-WL",
+    "SET-GD",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M504",
+   "sets": [
+    "SET-ZY",
+    "SET-GD"
+   ]
+  },
+  {
+   "source": "M505",
+   "sets": [
+    "SET-WL",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "M508",
+   "sets": [
+    "SET-QM",
+    "SET-ZY",
+    "SET-BC",
+    "SET-WL",
+    "SET-TR",
+    "SET-GD",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "CAVE-YUNXU",
+   "sets": [
+    "SET-QM",
+    "SET-WL",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "CAVE-HANGONG",
+   "sets": [
+    "SET-ZY",
+    "SET-BC",
+    "SET-GD"
+   ]
+  },
+  {
+   "source": "T01",
+   "sets": [
+    "SET-ZY",
+    "SET-GD"
+   ]
+  },
+  {
+   "source": "T02",
+   "sets": [
+    "SET-WL",
+    "SET-TR",
+    "SET-RM"
+   ]
+  },
+  {
+   "source": "T03",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR"
+   ]
+  },
+  {
+   "source": "T03-FIELD",
+   "sets": [
+    "SET-QM",
+    "SET-BC",
+    "SET-TR"
+   ]
+  }
+ ],
+ "unique_sources": [
+  {
+   "source": "T03-FIELD",
+   "uniques": [
+    "UNI-SWORD-SOUL",
+    "UNI-SWORD-VOID"
+   ]
+  },
+  {
+   "source": "M508",
+   "uniques": [
+    "UNI-SWORD-VOID",
+    "UNI-NECK-SPIRIT"
+   ]
+  },
+  {
+   "source": "T03",
+   "uniques": [
+    "UNI-SWORD-VOID"
+   ]
+  },
+  {
+   "source": "T01",
+   "uniques": [
+    "UNI-ROBE-STILL",
+    "UNI-JADE-HEART"
+   ]
+  },
+  {
+   "source": "CAVE-HANGONG",
+   "uniques": [
+    "UNI-ROBE-STILL",
+    "UNI-NECK-SPIRIT"
+   ]
+  },
+  {
+   "source": "M505",
+   "uniques": [
+    "UNI-WRIST-THUNDER"
+   ]
+  },
+  {
+   "source": "T02",
+   "uniques": [
+    "UNI-WRIST-THUNDER",
+    "UNI-RING-THUNDER",
+    "UNI-JADE-DRAGON"
+   ]
+  },
+  {
+   "source": "CAVE-YUNXU",
+   "uniques": [
+    "UNI-RING-THUNDER",
+    "UNI-JADE-DRAGON"
+   ]
+  }
+ ],
+ "_normal_table_source": "00 §4: 普通野外每小时150只: 成功装备3件, 凡1.80 灵1.14 宝0.06, 任意指定非武器部位0.375, 指定门派武器0.09375 (BG-07)",
+ "normal_table": {
+  "kills": 150,
+  "equipment": 3,
+  "fan": 1.8,
+  "ling": 1.14,
+  "bao": 0.06,
+  "any_slot": 0.375,
+  "class_weapon": 0.09375
+ }
+}
