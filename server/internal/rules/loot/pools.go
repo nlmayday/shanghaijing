@@ -149,7 +149,10 @@ func (p Params) validateExtensions() error {
 			return fmt.Errorf("%w: template %s slot %q", ErrInvalidParams, t.ID, t.Slot)
 		}
 	}
-	return p.validateReplace(slots)
+	if err := p.validateReplace(slots); err != nil {
+		return err
+	}
+	return p.validateSouls()
 }
 
 func (p Params) validateReplace(slots map[build.SlotID]bool) error {

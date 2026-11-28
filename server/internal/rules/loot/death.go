@@ -8,7 +8,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/soul"
 )
 
 // Errors returned by loot.
@@ -98,6 +97,15 @@ type Params struct {
 	Uniques       []UniqueDef
 	SetSources    []SetSource
 	UniqueSources []UniqueSource
+
+	// Soul pools, species and the monster table (P0-A11).
+	SoulPoolTotal       uint64
+	SoulQualityPools    []QualityPool
+	SoulPoolSelect      []PoolRule
+	Regions             []RegionSpecies
+	RareSpeciesTiers    []Tier // may yield rare species (field events always may)
+	InstanceNoSoulTiers []Tier // instance versions yield no natural soul
+	Monsters            []MonsterDef
 }
 
 // Validate checks the parameters.
@@ -226,7 +234,11 @@ func ResolveDeath(p Params, ev DeathEvent, s contract.Streams) (DeathResult, err
 			out.Equipment = append(out.Equipment, req)
 		}
 	}
-	for k := range tp.SoulRolls {
+	soulRolls := tp.SoulRolls
+	if p.soulsBlocked(ev) {
+		soulRolls = 0
+	}
+	for k := range soulRolls {
 		seq := uint64(seqSoul + k*seqStride)
 		if !chance(s, ev, seq, PoolSoul, k, tp.SoulChance, &out.Rolls) {
 			continue
@@ -328,10 +340,4 @@ func pow(x float64, n int) float64 {
 		out = num.MulF(out, x)
 	}
 	return out
-}
-
-// soulRequest fills the request of one successful soul draw.
-func (p Params) soulRequest(ev DeathEvent, rp RealmProfile, gen, seq uint64, s contract.Streams, roll *Roll) (soul.GenerateRequest, bool, error) {
-	req := soul.GenerateRequest{GenEventID: gen, SoulRealm: rp.Realm, Source: sourceInfo(ev), Prior: roll.Path}
-	return req, true, nil
 }

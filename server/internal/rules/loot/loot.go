@@ -47,6 +47,9 @@ type DeathEvent struct {
 	// CaveTier is the cave grade (HUANG, XUAN, DI, TIAN) of the death's
 	// map; empty in the field. Units inside a cave read the cave's pool.
 	CaveTier string
+	// FieldEvent: a public field event (region event, field version of a
+	// raid boss); it may yield rare species and natural souls.
+	FieldEvent bool
 	// GenEventIDs are pre-allocated instance-generation event IDs, consumed
 	// in roll order and stored with the snapshot so retries reuse them.
 	GenEventIDs []uint64
@@ -90,14 +93,12 @@ type DeathResult struct {
 // SourceRoute lists the legal sources of one template, set, unique and grade
 // (P0-A11).
 type SourceRoute struct {
+	Kind     string // RouteEquipment or RouteSoul
 	Template build.TemplateID
 	SetID    build.SetID
 	UniqueID build.UniqueID
 	Grade    build.Grade
-	Sources  []string // source types (monster tier, cave, event) that can yield it
-}
-
-// EnumerateSources returns every legal source route (P0-A11).
-func EnumerateSources(p Params) ([]SourceRoute, error) {
-	return nil, contract.NotImplemented("loot.EnumerateSources")
+	Species  build.SpeciesID // soul routes
+	Sources  []string        // monster IDs that can yield it
+	Origins  []RouteOrigin   // every monster and node that can yield it
 }

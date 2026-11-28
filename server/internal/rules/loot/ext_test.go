@@ -155,6 +155,7 @@ func extendParams(t testing.TB, p *Params) {
 		}
 		p.UniqueSources = append(p.UniqueSources, src)
 	}
+	extendSouls(t, p)
 }
 
 func testPools(t testing.TB) (Params, poolsFile) {

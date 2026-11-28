@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
@@ -209,7 +210,11 @@ func TestTierDrawCounts(t *testing.T) {
 	p, _ := testParams(t)
 	for _, tp := range p.Tiers {
 		all := resolve(t, p, death(string(tp.Tier), 1), fakeStreams{})
-		if len(all.Equipment) != tp.EquipRolls || len(all.Souls) != tp.SoulRolls {
+		wantSouls := tp.SoulRolls
+		if slices.Contains(p.InstanceNoSoulTiers, tp.Tier) {
+			wantSouls = 0 // instance version (10 §10.2); the field event version is in souls_test.go
+		}
+		if len(all.Equipment) != tp.EquipRolls || len(all.Souls) != wantSouls {
 			t.Errorf("%s all succeed: equipment %d souls %d", tp.Tier, len(all.Equipment), len(all.Souls))
 		}
 		if len(all.Materials) != 1 || all.Materials[0].Qty != tp.MaterialQty*int64(tp.MaterialRolls) {
