@@ -1,0 +1,111 @@
+# value_per_point_fp 以 1000000 为 1（ISS-096）：NODE_* 为每点占节点锚点的比例，FLAT 为每点的属性存储单位（万分比或点）。
+# 神通数值与被动值的取整按 DEC-2026-079 前的 B 线测试口径（向下取整）。SOUL_ATK 记在平均攻击，SOUL_HEAL 同时作用治疗与护盾增幅。
+table: soul_quality_rules
+sources: [02_requirements/08§2, 02_requirements/08§5, 02_requirements/08§6, 02_requirements/08§8, 02_requirements/08§9]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: soul-quality-v1
+  display_name_key: loc.soul.quality_rules.v1
+  grades:
+  - {quality_id: fan, grade_coefficient_fp: 10000, passive_budget_index: 10}
+  - {quality_id: ling, grade_coefficient_fp: 10600, passive_budget_index: 13}
+  - {quality_id: bao, grade_coefficient_fp: 11300, passive_budget_index: 17}
+  - {quality_id: xian, grade_coefficient_fp: 12200, passive_budget_index: 22}
+  - {quality_id: shen, grade_coefficient_fp: 13200, passive_budget_index: 28}
+  aptitude_bands:
+  - {band_id: normal, min_bps: 9000, max_bps: 9800, weight: 5000, display_key: loc.soul.aptitude.normal}
+  - {band_id: good, min_bps: 9800, max_bps: 10300, weight: 3000, display_key: loc.soul.aptitude.good}
+  - {band_id: rare, min_bps: 10300, max_bps: 10700, weight: 1500, display_key: loc.soul.aptitude.rare}
+  - {band_id: top, min_bps: 10700, max_bps: 11000, weight: 500, display_key: loc.soul.aptitude.top}
+  ability_value_formula: {formula: soul.ability_value, rounding: FLOOR}
+  passive_budget_formula: {formula: soul.passive_budget, rounding: FLOOR}
+  passive_affixes:
+  - passive_id: SOUL_ATK
+    stat_id: ATK_AVG
+    value_per_point_fp: 800
+    scale_basis: NODE_ATK
+    allowed_species_ids: [qiongqi, taotie, jiuwei, kuiniu, xuanwu, yinglong]
+  - passive_id: SOUL_HP
+    stat_id: HP_MAX
+    value_per_point_fp: 1000
+    scale_basis: NODE_HP
+    allowed_species_ids: [qiongqi, taotie, jiuwei, kuiniu, xuanwu, yinglong]
+  - passive_id: SOUL_DEF
+    stat_id: DEF
+    value_per_point_fp: 800
+    scale_basis: NODE_DEF
+    allowed_species_ids: [qiongqi, taotie, jiuwei, kuiniu, xuanwu, yinglong]
+  - passive_id: SOUL_CRIT
+    stat_id: CRIT_CHANCE
+    value_per_point_fp: 8000000
+    scale_basis: FLAT
+    allowed_species_ids: [qiongqi, kuiniu, yinglong]
+  - passive_id: SOUL_TENACITY
+    stat_id: TENACITY
+    value_per_point_fp: 8000000
+    scale_basis: FLAT
+    allowed_species_ids: [xuanwu, kuiniu, jiuwei]
+  - passive_id: SOUL_MP
+    stat_id: MP_MAX
+    value_per_point_fp: 500000
+    scale_basis: FLAT
+    allowed_species_ids: [taotie, jiuwei, yinglong]
+  - passive_id: SOUL_PVE
+    stat_id: DAMAGE_BONUS
+    value_per_point_fp: 12000000
+    scale_basis: FLAT
+    allowed_species_ids: [qiongqi, taotie, jiuwei, kuiniu, xuanwu, yinglong]
+  - passive_id: SOUL_HEAL
+    stat_id: HEAL_BONUS
+    value_per_point_fp: 12000000
+    scale_basis: FLAT
+    allowed_species_ids: [xuanwu, taotie, jiuwei]
+  passive_count_per_instance: 1
+  mutation_rate_bps: {fan: 0, ling: 300, bao: 800, xian: 1500, shen: 2500}
+  mutation_max_per_instance: 1
+  mutations:
+  - mutation_id: MUT_HUNTER
+    apply_effect_ids: [mut-hunter]
+  - mutation_id: MUT_PREDATOR
+    apply_effect_ids: [mut-predator]
+  - mutation_id: MUT_RESOLVE
+    apply_effect_ids: [mut-resolve]
+    icd_ms: 15000
+  - mutation_id: MUT_SPIRIT
+    apply_effect_ids: [mut-spirit]
+    icd_ms: 10000
+  - mutation_id: MUT_BLOOD
+    apply_effect_ids: [mut-blood]
+    allowed_species_ids: [qiongqi, kuiniu]
+  - mutation_id: MUT_WARD
+    apply_effect_ids: [mut-ward]
+    allowed_species_ids: [taotie, xuanwu]
+  - mutation_id: MUT_VITAL
+    apply_effect_ids: [mut-vital]
+  - mutation_id: MUT_SWIFT
+    apply_effect_ids: [mut-swift]
+    icd_ms: 12000
+  - mutation_id: MUT_CLEAR
+    apply_effect_ids: [mut-clear]
+    icd_ms: 15000
+  - mutation_id: MUT_PACK
+    apply_effect_ids: [mut-pack]
+    exclusive_with_ids: [MUT_LONE]
+  - mutation_id: MUT_LONE
+    apply_effect_ids: [mut-lone]
+    exclusive_with_ids: [MUT_PACK]
+  - mutation_id: MUT_STABLE
+    apply_effect_ids: [mut-stable]
+  no_mutation_source_categories: [NATAL, GUILD, RANGER]
+  max_quality_by_source_category: {NATAL: bao, WILD: shen, GUILD: bao, RANGER: bao, FUSED: bao}
+  natural_source_rule: XIAN_SHEN_WILD_DROP_ONLY

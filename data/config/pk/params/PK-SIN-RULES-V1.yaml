@@ -1,0 +1,45 @@
+# penalty_cap 以 r_i 为单位（500r_i、1000r_i，r_i 取角色当前大境界）。取整见 ISS-099 临时做法（向下）。
+param_set: PK-SIN-RULES-V1
+sources: [02_requirements/12§4.2, 02_requirements/12§5, 02_requirements/12§6]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: pk-sin-rules-v1
+  display_name_key: loc.param.pk_sin_rules_v1.name
+params:
+  attack_points: {type: _count, value: 5}
+  attack_repeat_window_ms: {type: _ms, value: 120000}
+  kill_points: {type: _count, value: 100}
+  realm_gap_multiplier:
+    type: _bps
+    value: {step: 2500, cap: 10000}
+  decay.interval_ms: {type: _ms, value: 180000}
+  decay.quiet_ms: {type: _ms, value: 300000}
+  decay.amount: {type: _count, value: 1}
+  decay.daily_cap: {type: _count, value: 200}
+  hunt.amount: {type: _count, value: 20}
+  hunt.daily_count: {type: _count, value: 5}
+  tier.normal.min_sin: {type: _count, value: 0}
+  tier.normal.spirit_penalty_bps: {type: _bps, value: 0}
+  tier.normal.penalty_cap: {type: _amount, value: 0}
+  tier.normal.soul_drop_rate: {type: _bps, value: 0}
+  tier.light.min_sin: {type: _count, value: 100}
+  tier.light.spirit_penalty_bps: {type: _bps, value: 0}
+  tier.light.penalty_cap: {type: _amount, value: 0}
+  tier.light.soul_drop_rate: {type: _bps, value: 0}
+  tier.mid.min_sin: {type: _count, value: 300}
+  tier.mid.spirit_penalty_bps: {type: _bps, value: 1000}
+  tier.mid.penalty_cap: {type: _amount, value: 500}
+  tier.mid.soul_drop_rate: {type: _bps, value: 0}
+  tier.heavy.min_sin: {type: _count, value: 800}
+  tier.heavy.spirit_penalty_bps: {type: _bps, value: 2000}
+  tier.heavy.penalty_cap: {type: _amount, value: 1000}
+  tier.heavy.soul_drop_rate: {type: _bps, value: 1000}

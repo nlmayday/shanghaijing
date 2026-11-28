@@ -1,0 +1,31 @@
+# 一份抵押＝最低资格品阶野生魂的系统最低估值，倍率取洞天所在区域大境界（eco/valuation_rules）。
+table: risk_collateral_rules
+sources: [02_requirements/12§8, 02_requirements/08§16.1, 02_requirements/11§7.6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- {id: collateral-huang, display_name_key: loc.pk.collateral.huang, cave_tier: HUANG, min_soul_quality: fan, eligibility: NO_ELIGIBLE_WILD_SOUL, second_active_slot: EMPTY, escrow_currency: SPIRIT_STONE,
+  units_per_entry: 1, unit_value_source: SYSTEM_MIN_VALUATION_OF_MIN_QUALITY_WILD_SOUL, no_valuation_action: DENY, escrow_account: COLLATERAL, entry_substitution_only: true, session_end_on_death: true,
+  forfeit_condition: DEATH_WITHOUT_ELIGIBLE_SOUL, forfeit_roll_rate_ref: 'param:PK-SCENE-RULES-V1/cave_huang.soul_drop_rate', forfeit_amount: ALL, forfeit_destination: SINK, no_hit_action: REFUND_ALL, safe_exit_action: REFUND_ALL,
+  death_rule_ref: death-v1, disconnect_policy: SESSION_RULES, state_machine_ref: TECH-DOMAIN-001§20.5}
+- {id: collateral-xuan, display_name_key: loc.pk.collateral.xuan, cave_tier: XUAN, min_soul_quality: ling, eligibility: NO_ELIGIBLE_WILD_SOUL, second_active_slot: EMPTY, escrow_currency: SPIRIT_STONE, units_per_entry: 1,
+  unit_value_source: SYSTEM_MIN_VALUATION_OF_MIN_QUALITY_WILD_SOUL, no_valuation_action: DENY, escrow_account: COLLATERAL, entry_substitution_only: true, session_end_on_death: true, forfeit_condition: DEATH_WITHOUT_ELIGIBLE_SOUL,
+  forfeit_roll_rate_ref: 'param:PK-SCENE-RULES-V1/cave_xuan.soul_drop_rate', forfeit_amount: ALL, forfeit_destination: SINK, no_hit_action: REFUND_ALL, safe_exit_action: REFUND_ALL, death_rule_ref: death-v1,
+  disconnect_policy: SESSION_RULES, state_machine_ref: TECH-DOMAIN-001§20.5}
+- {id: collateral-di, display_name_key: loc.pk.collateral.di, cave_tier: DI, min_soul_quality: bao, eligibility: NO_ELIGIBLE_WILD_SOUL, second_active_slot: EMPTY, escrow_currency: SPIRIT_STONE, units_per_entry: 1,
+  unit_value_source: SYSTEM_MIN_VALUATION_OF_MIN_QUALITY_WILD_SOUL, no_valuation_action: DENY, escrow_account: COLLATERAL, entry_substitution_only: true, session_end_on_death: true, forfeit_condition: DEATH_WITHOUT_ELIGIBLE_SOUL,
+  forfeit_roll_rate_ref: 'param:PK-SCENE-RULES-V1/cave_di.soul_drop_rate', forfeit_amount: ALL, forfeit_destination: SINK, no_hit_action: REFUND_ALL, safe_exit_action: REFUND_ALL, death_rule_ref: death-v1,
+  disconnect_policy: SESSION_RULES, state_machine_ref: TECH-DOMAIN-001§20.5}
+- {id: collateral-tian, display_name_key: loc.pk.collateral.tian, cave_tier: TIAN, min_soul_quality: xian, eligibility: NO_ELIGIBLE_WILD_SOUL, second_active_slot: EMPTY, escrow_currency: SPIRIT_STONE, units_per_entry: 1,
+  unit_value_source: SYSTEM_MIN_VALUATION_OF_MIN_QUALITY_WILD_SOUL, no_valuation_action: DENY, escrow_account: COLLATERAL, entry_substitution_only: true, session_end_on_death: true, forfeit_condition: DEATH_WITHOUT_ELIGIBLE_SOUL,
+  forfeit_roll_rate_ref: 'param:PK-SCENE-RULES-V1/cave_tian.soul_drop_rate', forfeit_amount: ALL, forfeit_destination: SINK, no_hit_action: REFUND_ALL, safe_exit_action: REFUND_ALL, death_rule_ref: death-v1,
+  disconnect_policy: SESSION_RULES, state_machine_ref: TECH-DOMAIN-001§20.5}

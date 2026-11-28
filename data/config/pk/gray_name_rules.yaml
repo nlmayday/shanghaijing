@@ -1,0 +1,21 @@
+table: gray_name_rules
+sources: [02_requirements/12§4.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: gray-name-v1
+  display_name_key: loc.pk.gray.v1
+  duration_ms_ref: param:PK-GRAY-NAME-RULES-V1/duration_ms
+  refresh_on_hit: true
+  self_defense_window_ms_ref: param:PK-GRAY-NAME-RULES-V1/self_defense_window_ms
+  restrictions: [NO_RECALL, NO_TELEPORT, NO_LINE_SWITCH, NO_WAREHOUSE, NO_MARKET]
+  clear_on_logout: false

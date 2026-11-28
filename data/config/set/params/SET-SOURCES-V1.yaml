@@ -1,0 +1,20 @@
+param_set: SET-SOURCES-V1
+sources: [02_requirements/10§10.3, 02_requirements/21§6, 02_requirements/21§7]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: set-sources-v1
+  display_name_key: loc.param.set_sources_v1.name
+params:
+  set_replace_rate_bps: {type: _bps, value: 1000}
+  unique_replace_rate_bps: {type: _bps, value: 500}
+  set_level_min: {type: _count, value: 41}
+  unique_level_min: {type: _count, value: 81}

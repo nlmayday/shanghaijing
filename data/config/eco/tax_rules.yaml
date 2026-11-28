@@ -1,0 +1,27 @@
+# region_tax_ref 指向 social/vein_tax_rules（P6 录入）；区域税率与宗门分成暂存参数集。
+table: tax_rules
+sources: [02_requirements/11§7.4, 02_requirements/11§7.5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: tax-v1
+  display_name_key: loc.eco.tax.v1
+  trade_tax: {rate_bps_ref: 'param:ECO-TAX-RULES-V1/trade_tax.rate_bps', rounding: FLOOR, min_tax_ref: 'param:ECO-TAX-RULES-V1/trade_tax.min_tax', payer: SELLER, destination: SINK}
+  transfer_tax:
+    rate_bps_ref: param:ECO-TAX-RULES-V1/transfer_tax.rate_bps
+    applies_to: [DIRECT_TRADE, GUILD_WAREHOUSE_WITHDRAW_BY_NON_DEPOSITOR, BOUNTY_SETTLEMENT]
+    valuation_ref: valuation-v1
+    rounding: FLOOR
+    min_tax_ref: param:ECO-TAX-RULES-V1/transfer_tax.min_tax
+    destination: SINK
+  region_tax_ref: vein-tax-v1
+  no_tax_on: [CANCEL, EXPIRE, FAILED_TRADE, REFUND_TO_OWNER]

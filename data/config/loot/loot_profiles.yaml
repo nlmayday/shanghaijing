@@ -1,0 +1,142 @@
+# 每个层级一行；成功率、材料份数、修为灵石系数没有字段，存参数集 LOOT-LOOT-PROFILES-V1（ISS-108）。洞天内单位读所在洞天的品阶池，
+# 行里的 quality_pool_ref、soul_quality_pool_id 是野外缺省；template_filter 运行时按怪物境界取 src-base-<境界>。
+table: loot_profiles
+sources: [02_requirements/10§7, 02_requirements/10§8, 02_requirements/10§9, 02_requirements/10§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: normal
+  display_name_key: loc.loot.profile.normal
+  death_roll_count: 1
+  eligibility: FIRST_HIT_OWNER
+  shared_pool: NONE
+  personal_pool: NONE
+  quality_pool_ref: field
+  template_filter: src-base-lianqi
+  luck_rule: LUCK-EQUIP-V1
+  ownership: FIRST_HIT
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: STANDARD
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul-pool-field
+  item_level_roll_id: item-level-roll-v1
+- id: rare
+  display_name_key: loc.loot.profile.rare
+  death_roll_count: 1
+  eligibility: FIRST_HIT_OWNER
+  shared_pool: NONE
+  personal_pool: NONE
+  quality_pool_ref: field
+  template_filter: src-base-lianqi
+  luck_rule: LUCK-EQUIP-V1
+  ownership: FIRST_HIT
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: STANDARD
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul-pool-field
+  item_level_roll_id: item-level-roll-v1
+- id: elite
+  display_name_key: loc.loot.profile.elite
+  death_roll_count: 1
+  eligibility: FIRST_HIT_OWNER
+  shared_pool: NONE
+  personal_pool: NONE
+  quality_pool_ref: elite
+  template_filter: src-base-lianqi
+  luck_rule: NONE
+  ownership: FIRST_HIT
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: STANDARD
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul-pool-field
+  item_level_roll_id: item-level-roll-v1
+- id: cave-boss
+  display_name_key: loc.loot.profile.cave_boss
+  death_roll_count: 1
+  eligibility: OWNER_OR_CONTRIBUTION
+  shared_pool: BOSS_SHARED
+  personal_pool: NONE
+  quality_pool_ref: cave-huang
+  template_filter: src-base-lianqi
+  luck_rule: NONE
+  ownership: CONTRIBUTION
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: FULL
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul-pool-cave-huang
+  item_level_roll_id: item-level-roll-v1
+- id: region-boss
+  display_name_key: loc.loot.profile.region_boss
+  death_roll_count: 2
+  eligibility: OWNER_OR_CONTRIBUTION
+  shared_pool: BOSS_SHARED
+  personal_pool: NONE
+  quality_pool_ref: region-boss
+  template_filter: src-base-lianqi
+  luck_rule: NONE
+  ownership: CONTRIBUTION
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: FULL
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul-pool-field
+  item_level_roll_id: item-level-roll-v1
+- id: raid-boss
+  display_name_key: loc.loot.profile.raid_boss
+  death_roll_count: 4
+  eligibility: OWNER_OR_CONTRIBUTION
+  shared_pool: BOSS_SHARED
+  personal_pool: NONE
+  quality_pool_ref: raid-boss
+  template_filter: src-base-lianqi
+  luck_rule: NONE
+  ownership: CONTRIBUTION
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: FULL
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: [EQUIPMENT_ROLLS]
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul-pool-field
+  item_level_roll_id: item-level-roll-v1

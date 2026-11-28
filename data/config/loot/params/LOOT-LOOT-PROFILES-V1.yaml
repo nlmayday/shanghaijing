@@ -1,0 +1,48 @@
+# 团队首领兽魂 50% 只对野外事件版，实例版不产天然兽魂（10§3.7）。
+param_set: LOOT-LOOT-PROFILES-V1
+sources: [02_requirements/10§9]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: loot-loot-profiles-v1
+  display_name_key: loc.param.loot_loot_profiles_v1.name
+params:
+  weekly_rare_reward_cap: {type: _count, value: 2}
+  normal.equip_bps: {type: _bps, value: 200}
+  normal.soul_bps: {type: _bps, value: 10}
+  normal.material_bps: {type: _bps, value: 2000}
+  normal.material_qty: {type: _count, value: 1}
+  normal.reward_multiplier: {type: _count, value: 1}
+  rare.equip_bps: {type: _bps, value: 3000}
+  rare.soul_bps: {type: _bps, value: 200}
+  rare.material_bps: {type: _bps, value: 10000}
+  rare.material_qty: {type: _count, value: 1}
+  rare.reward_multiplier: {type: _count, value: 5}
+  elite.equip_bps: {type: _bps, value: 3500}
+  elite.soul_bps: {type: _bps, value: 300}
+  elite.material_bps: {type: _bps, value: 10000}
+  elite.material_qty: {type: _count, value: 2}
+  elite.reward_multiplier: {type: _count, value: 8}
+  cave_boss.equip_bps: {type: _bps, value: 8000}
+  cave_boss.soul_bps: {type: _bps, value: 1200}
+  cave_boss.material_bps: {type: _bps, value: 10000}
+  cave_boss.material_qty: {type: _count, value: 4}
+  cave_boss.reward_multiplier: {type: _count, value: 20}
+  region_boss.equip_bps: {type: _bps, value: 10000}
+  region_boss.soul_bps: {type: _bps, value: 3000}
+  region_boss.material_bps: {type: _bps, value: 10000}
+  region_boss.material_qty: {type: _count, value: 8}
+  region_boss.reward_multiplier: {type: _count, value: 40}
+  raid_boss.equip_bps: {type: _bps, value: 10000}
+  raid_boss.soul_bps: {type: _bps, value: 5000}
+  raid_boss.material_bps: {type: _bps, value: 10000}
+  raid_boss.material_qty: {type: _count, value: 12}
+  raid_boss.reward_multiplier: {type: _count, value: 80}

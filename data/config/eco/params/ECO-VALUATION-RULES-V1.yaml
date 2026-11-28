@@ -1,0 +1,45 @@
+param_set: ECO-VALUATION-RULES-V1
+sources: [02_requirements/11§7.6]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: eco-valuation-rules-v1
+  display_name_key: loc.param.eco_valuation_rules_v1.name
+params:
+  base.equipment.fan: {type: _amount, value: 20}
+  base.equipment.ling: {type: _amount, value: 50}
+  base.equipment.bao: {type: _amount, value: 500}
+  base.equipment.xian: {type: _amount, value: 5000}
+  base.equipment.shen: {type: _amount, value: 50000}
+  base.soul.fan: {type: _amount, value: 1000}
+  base.soul.ling: {type: _amount, value: 3000}
+  base.soul.bao: {type: _amount, value: 9000}
+  base.soul.xian: {type: _amount, value: 27000}
+  base.soul.shen: {type: _amount, value: 81000}
+  base.refine_material.fan: {type: _amount, value: 5}
+  base.refine_material.ling: {type: _amount, value: 5}
+  base.refine_material.bao: {type: _amount, value: 5}
+  base.refine_material.xian: {type: _amount, value: 5}
+  base.refine_material.shen: {type: _amount, value: 5}
+  base.soul_fragment.fan: {type: _amount, value: 40}
+  base.soul_fragment.ling: {type: _amount, value: 40}
+  base.soul_fragment.bao: {type: _amount, value: 40}
+  base.soul_fragment.xian: {type: _amount, value: 40}
+  base.soul_fragment.shen: {type: _amount, value: 40}
+  mult.set_or_unique: {type: _count, value: 3}
+  mult.top_aptitude: {type: _count, value: 2}
+  mult.natural_limit: {type: _count, value: 10}
+  mult.enhance_invest_share: {type: _bps, value: 5000}
+  mult.top_aptitude_min_bps: {type: _bps, value: 13000}
+  mult.natural_limit_min_bps: {type: _bps, value: 16000}
+  sample.window: {type: _d, value: 7}
+  sample.min_sample: {type: _ref, value: PENDING}
+  sample.outlier_filter: {type: _ref, value: PENDING}

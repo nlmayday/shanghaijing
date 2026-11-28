@@ -1,0 +1,50 @@
+# 层级系数乘怪物强度节点的标准平均攻击 A_i（10§2）；HP、DEF 四舍五入。attack_spread_bps 是单次攻击 80%–120% 的浮动。
+param_set: MONSTER-MONSTER-TEMPLATES-V1
+sources: [02_requirements/10§2, 02_requirements/05§3.2]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: monster-monster-templates-v1
+  display_name_key: loc.param.monster_monster_templates_v1.name
+params:
+  rank.normal_melee.hp_fp: {type: _fp, value: 32000}
+  rank.normal_melee.def_fp: {type: _fp, value: 2500}
+  rank.normal_melee.atk_fp: {type: _fp, value: 4500}
+  rank.normal_melee.attack_interval_ms: {type: _ms, value: 1600}
+  rank.normal_ranged.hp_fp: {type: _fp, value: 26000}
+  rank.normal_ranged.def_fp: {type: _fp, value: 2000}
+  rank.normal_ranged.atk_fp: {type: _fp, value: 4000}
+  rank.normal_ranged.attack_interval_ms: {type: _ms, value: 1800}
+  rank.normal_heavy.hp_fp: {type: _fp, value: 42000}
+  rank.normal_heavy.def_fp: {type: _fp, value: 4000}
+  rank.normal_heavy.atk_fp: {type: _fp, value: 5000}
+  rank.normal_heavy.attack_interval_ms: {type: _ms, value: 2000}
+  rank.rare.hp_fp: {type: _fp, value: 110000}
+  rank.rare.def_fp: {type: _fp, value: 3500}
+  rank.rare.atk_fp: {type: _fp, value: 6000}
+  rank.rare.attack_interval_ms: {type: _ms, value: 1600}
+  rank.elite.hp_fp: {type: _fp, value: 200000}
+  rank.elite.def_fp: {type: _fp, value: 4500}
+  rank.elite.atk_fp: {type: _fp, value: 7500}
+  rank.elite.attack_interval_ms: {type: _ms, value: 1800}
+  rank.cave_boss.hp_fp: {type: _fp, value: 700000}
+  rank.cave_boss.def_fp: {type: _fp, value: 5000}
+  rank.cave_boss.atk_fp: {type: _fp, value: 9000}
+  rank.cave_boss.attack_interval_ms: {type: _ms, value: 2000}
+  rank.region_boss.hp_fp: {type: _fp, value: 2400000}
+  rank.region_boss.def_fp: {type: _fp, value: 5000}
+  rank.region_boss.atk_fp: {type: _fp, value: 10500}
+  rank.region_boss.attack_interval_ms: {type: _ms, value: 2000}
+  rank.team_boss.hp_fp: {type: _fp, value: 6000000}
+  rank.team_boss.def_fp: {type: _fp, value: 6000}
+  rank.team_boss.atk_fp: {type: _fp, value: 12000}
+  rank.team_boss.attack_interval_ms: {type: _ms, value: 2000}
+  attack_spread_bps: {type: _bps, value: 2000}

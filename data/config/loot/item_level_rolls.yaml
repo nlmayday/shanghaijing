@@ -1,0 +1,17 @@
+table: item_level_rolls
+sources: [02_requirements/10§10.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: item-level-roll-v1
+  display_name_key: loc.loot.item_level_roll.v1
+  level_weight: [1500, 2000, 2500, 2500, 1500]

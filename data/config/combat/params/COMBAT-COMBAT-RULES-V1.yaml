@@ -48,10 +48,10 @@ params:
   shield_rules.cap:
     type: _bps
     value: {single_permanent: 1800, single_combat: 2500, total: 4000}
-  control_dr.step_1: {type: _bps, value: 10000}
-  control_dr.step_2: {type: _bps, value: 5000}
-  control_dr.step_3: {type: _bps, value: 2500}
-  control_dr.step_4: {type: _bps, value: 0}
+  control_dr.step_1: {type: _fp, value: 10000}
+  control_dr.step_2: {type: _fp, value: 5000}
+  control_dr.step_3: {type: _fp, value: 2500}
+  control_dr.step_4: {type: _fp, value: 0}
   control_dr.reset_ms: {type: _ms, value: 8000}
   control_dr.min_effective_ms: {type: _ms, value: 100}
   interrupt.default_cast_stability.player: {type: _count, value: 1}

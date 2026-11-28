@@ -1,0 +1,28 @@
+# salvage_fragments 是 08§14 分解碎片，没有对应表（ISS-108）。
+param_set: SOUL-SOUL-WASH-RULES-V1
+sources: [02_requirements/08§13, 02_requirements/08§14]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: soul-soul-wash-rules-v1
+  display_name_key: loc.param.soul_soul_wash_rules_v1.name
+params:
+  eligible_quality:
+    type: _ids
+    value: [xian, shen]
+  max_wash_count: {type: _count, value: 3}
+  fragment_cost:
+    type: _count
+    value: {xian: 8, shen: 12}
+  spirit_stone_cost.base: {type: _amount, value: 1000}
+  salvage_fragments:
+    type: _count
+    value: {fan: 1, ling: 2, bao: 4, xian: 8, shen: 12}

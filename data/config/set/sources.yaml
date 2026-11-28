@@ -1,0 +1,134 @@
+# 四座洞天（赤炎裂谷、夔雷古台、熔心地宫、云墟天门、昆仑寒宫）的来源行随洞天怪物录入（ISS-108）。唯一只在化神等级、未命中套装时 5% 替换。
+table: sources
+sources: [02_requirements/21§6, 02_requirements/21§7, 02_requirements/10§10.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: src-chiyan-field
+  display_name_key: loc.set.source.src_chiyan_field
+  monster_ids: [m304, m305, m308]
+  set_ids: [set-qm, set-bc, set-tr, set-rm]
+  unique_ids: []
+  realm_band: jindan
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-shenjing-field
+  display_name_key: loc.set.source.src_shenjing_field
+  monster_ids: [m404, m405, m408]
+  set_ids: [set-zy, set-wl, set-gd, set-rm]
+  unique_ids: []
+  realm_band: yuanying
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-m504
+  display_name_key: loc.set.source.src_m504
+  monster_ids: [m504]
+  set_ids: [set-zy, set-gd]
+  unique_ids: []
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-m505
+  display_name_key: loc.set.source.src_m505
+  monster_ids: [m505]
+  set_ids: [set-wl, set-rm]
+  unique_ids: [uni-wrist-thunder]
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-m508
+  display_name_key: loc.set.source.src_m508
+  monster_ids: [m508]
+  set_ids: [set-qm, set-zy, set-bc, set-wl, set-tr, set-gd, set-rm]
+  unique_ids: [uni-sword-void, uni-neck-spirit]
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-t01
+  display_name_key: loc.set.source.src_t01
+  monster_ids: [t01]
+  set_ids: [set-zy, set-gd]
+  unique_ids: [uni-robe-still, uni-jade-heart]
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-t02
+  display_name_key: loc.set.source.src_t02
+  monster_ids: [t02]
+  set_ids: [set-wl, set-tr, set-rm]
+  unique_ids: [uni-wrist-thunder, uni-ring-thunder, uni-jade-dragon]
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-t03-instance
+  display_name_key: loc.set.source.src_t03_instance
+  monster_ids: [t03]
+  variant: INSTANCE
+  set_ids: [set-qm, set-bc, set-tr]
+  unique_ids: [uni-sword-void]
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src-t03-field
+  display_name_key: loc.set.source.src_t03_field
+  monster_ids: [t03]
+  variant: FIELD_EVENT
+  set_ids: [set-qm, set-bc, set-tr]
+  unique_ids: [uni-sword-soul, uni-sword-void]
+  realm_band: huashen
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE

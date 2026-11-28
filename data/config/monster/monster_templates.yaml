@@ -1,0 +1,960 @@
+# 全部为草稿：行为、技能、资源、音效、移速、碰撞在 P0 留空（P0-D10 实现说明）；behavior_tree_id 暂写 10§4 的行为编号。
+# 属性一律由 stat_formula_ref 按层级系数乘节点锚点 A 生成（参数集 MONSTER-MONSTER-TEMPLATES-V1），不手抄二十套数值。
+# 野外怪的 node_min/node_max 取所在区域的节点区间（10§3 只给区域区间）；soul_species_pool 只录 10§3 写明权重的，
+# 其余为空表示按区域池（ISS-098 临时做法）。八座洞天首领 CAVE-BOSS-* 随洞天内容录入（CFG-CHK-005 只数 40+3，见 ISS-108）。
+table: monster_templates
+sources: [02_requirements/10§2, 02_requirements/10§3, 02_requirements/10§4, 02_requirements/10§7, 02_requirements/10§9]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: m101
+  display_name_key: loc.monster.m101.name
+  status: draft
+  monster_id: m101
+  rank: NORMAL_MELEE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M101_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m102
+  display_name_key: loc.monster.m102.name
+  status: draft
+  monster_id: m102
+  rank: NORMAL_MELEE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M102_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m103
+  display_name_key: loc.monster.m103.name
+  status: draft
+  monster_id: m103
+  rank: NORMAL_RANGED
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M103_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m104
+  display_name_key: loc.monster.m104.name
+  status: draft
+  monster_id: m104
+  rank: ELITE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M104_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m105
+  display_name_key: loc.monster.m105.name
+  status: draft
+  monster_id: m105
+  rank: ELITE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e02
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M105_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m106
+  display_name_key: loc.monster.m106.name
+  status: draft
+  monster_id: m106
+  rank: RARE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01-rare
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: rare
+  asset_bundle_id: MON_M106_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m107
+  display_name_key: loc.monster.m107.name
+  status: draft
+  monster_id: m107
+  rank: CAVE_BOSS
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01-p01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: cave-boss
+  asset_bundle_id: MON_M107_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m108
+  display_name_key: loc.monster.m108.name
+  status: draft
+  monster_id: m108
+  rank: REGION_BOSS
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: w01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: region-boss
+  asset_bundle_id: MON_M108_DEFAULT_SPRITE_V001
+  node_min: 1
+  node_max: 4
+  soul_species_pool:
+  - {species_id: jiuwei, weight: 75}
+  - {species_id: qiongqi, weight: 25}
+  audio_cue_id: null
+- id: m201
+  display_name_key: loc.monster.m201.name
+  status: draft
+  monster_id: m201
+  rank: NORMAL_RANGED
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M201_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m202
+  display_name_key: loc.monster.m202.name
+  status: draft
+  monster_id: m202
+  rank: NORMAL_MELEE
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M202_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m203
+  display_name_key: loc.monster.m203.name
+  status: draft
+  monster_id: m203
+  rank: NORMAL_HEAVY
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M203_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m204
+  display_name_key: loc.monster.m204.name
+  status: draft
+  monster_id: m204
+  rank: ELITE
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M204_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m205
+  display_name_key: loc.monster.m205.name
+  status: draft
+  monster_id: m205
+  rank: ELITE
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e02
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M205_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m206
+  display_name_key: loc.monster.m206.name
+  status: draft
+  monster_id: m206
+  rank: RARE
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02-rare
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: rare
+  asset_bundle_id: MON_M206_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m207
+  display_name_key: loc.monster.m207.name
+  status: draft
+  monster_id: m207
+  rank: CAVE_BOSS
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01-p01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: cave-boss
+  asset_bundle_id: MON_M207_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m208
+  display_name_key: loc.monster.m208.name
+  status: draft
+  monster_id: m208
+  rank: REGION_BOSS
+  region_tags: [heishui]
+  realm_tags: [zhuji]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: w02
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: region-boss
+  asset_bundle_id: MON_M208_DEFAULT_SPRITE_V001
+  node_min: 5
+  node_max: 8
+  soul_species_pool:
+  - {species_id: taotie, weight: 50}
+  - {species_id: xuanwu, weight: 30}
+  - {species_id: jiuwei, weight: 20}
+  audio_cue_id: null
+- id: m301
+  display_name_key: loc.monster.m301.name
+  status: draft
+  monster_id: m301
+  rank: NORMAL_RANGED
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M301_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m302
+  display_name_key: loc.monster.m302.name
+  status: draft
+  monster_id: m302
+  rank: NORMAL_MELEE
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M302_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m303
+  display_name_key: loc.monster.m303.name
+  status: draft
+  monster_id: m303
+  rank: NORMAL_HEAVY
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M303_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m304
+  display_name_key: loc.monster.m304.name
+  status: draft
+  monster_id: m304
+  rank: ELITE
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M304_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m305
+  display_name_key: loc.monster.m305.name
+  status: draft
+  monster_id: m305
+  rank: ELITE
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M305_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m306
+  display_name_key: loc.monster.m306.name
+  status: draft
+  monster_id: m306
+  rank: RARE
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02-rare
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: rare
+  asset_bundle_id: MON_M306_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m307
+  display_name_key: loc.monster.m307.name
+  status: draft
+  monster_id: m307
+  rank: CAVE_BOSS
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01-p01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: cave-boss
+  asset_bundle_id: MON_M307_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m308
+  display_name_key: loc.monster.m308.name
+  status: draft
+  monster_id: m308
+  rank: REGION_BOSS
+  region_tags: [chiyan]
+  realm_tags: [jindan]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: w03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: region-boss
+  asset_bundle_id: MON_M308_DEFAULT_SPRITE_V001
+  node_min: 9
+  node_max: 12
+  soul_species_pool:
+  - {species_id: kuiniu, weight: 60}
+  - {species_id: qiongqi, weight: 25}
+  - {species_id: taotie, weight: 15}
+  audio_cue_id: null
+- id: m401
+  display_name_key: loc.monster.m401.name
+  status: draft
+  monster_id: m401
+  rank: NORMAL_MELEE
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M401_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m402
+  display_name_key: loc.monster.m402.name
+  status: draft
+  monster_id: m402
+  rank: NORMAL_RANGED
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M402_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m403
+  display_name_key: loc.monster.m403.name
+  status: draft
+  monster_id: m403
+  rank: NORMAL_HEAVY
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M403_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m404
+  display_name_key: loc.monster.m404.name
+  status: draft
+  monster_id: m404
+  rank: ELITE
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M404_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m405
+  display_name_key: loc.monster.m405.name
+  status: draft
+  monster_id: m405
+  rank: ELITE
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M405_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m406
+  display_name_key: loc.monster.m406.name
+  status: draft
+  monster_id: m406
+  rank: RARE
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01-rare
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: rare
+  asset_bundle_id: MON_M406_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m407
+  display_name_key: loc.monster.m407.name
+  status: draft
+  monster_id: m407
+  rank: CAVE_BOSS
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e03-p01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: cave-boss
+  asset_bundle_id: MON_M407_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m408
+  display_name_key: loc.monster.m408.name
+  status: draft
+  monster_id: m408
+  rank: REGION_BOSS
+  region_tags: [chiyan]
+  realm_tags: [yuanying]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: w04
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: region-boss
+  asset_bundle_id: MON_M408_DEFAULT_SPRITE_V001
+  node_min: 13
+  node_max: 16
+  soul_species_pool:
+  - {species_id: qiongqi, weight: 40}
+  - {species_id: kuiniu, weight: 35}
+  - {species_id: taotie, weight: 25}
+  audio_cue_id: null
+- id: m501
+  display_name_key: loc.monster.m501.name
+  status: draft
+  monster_id: m501
+  rank: NORMAL_HEAVY
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M501_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: xuanwu, weight: 70}
+  - {species_id: yinglong, weight: 30}
+  audio_cue_id: null
+- id: m502
+  display_name_key: loc.monster.m502.name
+  status: draft
+  monster_id: m502
+  rank: NORMAL_RANGED
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n02
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M502_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: yinglong, weight: 80}
+  - {species_id: xuanwu, weight: 20}
+  audio_cue_id: null
+- id: m503
+  display_name_key: loc.monster.m503.name
+  status: draft
+  monster_id: m503
+  rank: NORMAL_MELEE
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: []
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: normal
+  asset_bundle_id: MON_M503_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: yinglong, weight: 50}
+  - {species_id: xuanwu, weight: 50}
+  audio_cue_id: null
+- id: m504
+  display_name_key: loc.monster.m504.name
+  status: draft
+  monster_id: m504
+  rank: ELITE
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01-e03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M504_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: xuanwu, weight: 100}
+  audio_cue_id: null
+- id: m505
+  display_name_key: loc.monster.m505.name
+  status: draft
+  monster_id: m505
+  rank: ELITE
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e02-e03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M505_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: yinglong, weight: 100}
+  audio_cue_id: null
+- id: m506
+  display_name_key: loc.monster.m506.name
+  status: draft
+  monster_id: m506
+  rank: RARE
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01-rare
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: first-hit
+  loot_profile_id: rare
+  asset_bundle_id: MON_M506_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: qiongqi, weight: 1}
+  - {species_id: taotie, weight: 1}
+  - {species_id: jiuwei, weight: 1}
+  - {species_id: kuiniu, weight: 1}
+  - {species_id: xuanwu, weight: 1}
+  - {species_id: yinglong, weight: 1}
+  audio_cue_id: null
+- id: m507
+  display_name_key: loc.monster.m507.name
+  status: draft
+  monster_id: m507
+  rank: CAVE_BOSS
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01-g03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: cave-boss
+  asset_bundle_id: MON_M507_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: xuanwu, weight: 70}
+  - {species_id: yinglong, weight: 30}
+  audio_cue_id: null
+- id: m508
+  display_name_key: loc.monster.m508.name
+  status: draft
+  monster_id: m508
+  rank: REGION_BOSS
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: w05
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: region-boss
+  asset_bundle_id: MON_M508_DEFAULT_SPRITE_V001
+  node_min: 17
+  node_max: 20
+  soul_species_pool:
+  - {species_id: qiongqi, weight: 1}
+  - {species_id: taotie, weight: 1}
+  - {species_id: jiuwei, weight: 1}
+  - {species_id: kuiniu, weight: 1}
+  - {species_id: xuanwu, weight: 1}
+  - {species_id: yinglong, weight: 1}
+  audio_cue_id: null
+- id: t01
+  display_name_key: loc.monster.t01.name
+  status: draft
+  monster_id: t01
+  rank: TEAM_BOSS
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: t01
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: raid-boss
+  asset_bundle_id: MON_T01_DEFAULT_SPRITE_V001
+  node_min: 18
+  node_max: 20
+  soul_species_pool:
+  - {species_id: xuanwu, weight: 70}
+  - {species_id: taotie, weight: 30}
+  audio_cue_id: null
+- id: t02
+  display_name_key: loc.monster.t02.name
+  status: draft
+  monster_id: t02
+  rank: TEAM_BOSS
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: t02
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: raid-boss
+  asset_bundle_id: MON_T02_DEFAULT_SPRITE_V001
+  node_min: 18
+  node_max: 20
+  soul_species_pool:
+  - {species_id: yinglong, weight: 70}
+  - {species_id: kuiniu, weight: 30}
+  audio_cue_id: null
+- id: t03
+  display_name_key: loc.monster.t03.name
+  status: draft
+  monster_id: t03
+  rank: TEAM_BOSS
+  region_tags: [kunlun]
+  realm_tags: [huashen]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: t03
+  skill_ids: []
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: null
+  collision: null
+  contribution_rule_id: boss-contribution
+  loot_profile_id: raid-boss
+  asset_bundle_id: MON_T03_DEFAULT_SPRITE_V001
+  node_min: 19
+  node_max: 20
+  soul_species_pool:
+  - {species_id: qiongqi, weight: 70}
+  - {species_id: jiuwei, weight: 30}
+  audio_cue_id: null

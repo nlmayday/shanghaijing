@@ -1,0 +1,31 @@
+# 只写参数引用（CFG-CHK-016）。transaction_ref 的状态机节号见 ISS-097 临时做法。
+table: soul_repair_rules
+sources: [02_requirements/24§5, 02_requirements/08§15.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: soul-repair-v1
+  display_name_key: loc.soul.repair.v1
+  param_version: SOUL-REPAIR-V1
+  quality_fragment_cost: {fan: 'param:SOUL-REPAIR-V1/quality_fragment_cost.fan', ling: 'param:SOUL-REPAIR-V1/quality_fragment_cost.ling', bao: 'param:SOUL-REPAIR-V1/quality_fragment_cost.bao', xian: 'param:SOUL-REPAIR-V1/quality_fragment_cost.xian',
+    shen: 'param:SOUL-REPAIR-V1/quality_fragment_cost.shen'}
+  spirit_formula_ref: {formula: soul.repair_stone, rounding: CEIL}
+  r_source: SOUL_REALM
+  points_per_unit: param:SOUL-REPAIR-V1/points_per_unit
+  partial_unit_rounding: CEIL
+  affinity_cap: param:SOUL-REPAIR-V1/affinity_cap
+  expected_loss_cap_ratio: param:SOUL-REPAIR-V1/expected_loss_cap_ratio
+  fragment_priority: BOUND_FIRST
+  tradable_fragment_requires_opt_in: true
+  binding_behavior: NO_REBIND
+  salvage_refund: false
+  transaction_ref: TECH-DOMAIN-001§20.6

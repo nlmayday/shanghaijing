@@ -1,0 +1,22 @@
+table: soul_wash_rules
+sources: [02_requirements/08§13]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: soul-wash-v1
+  display_name_key: loc.soul.wash.v1
+  eligible_quality_ref: param:SOUL-SOUL-WASH-RULES-V1/eligible_quality
+  max_wash_count_ref: param:SOUL-SOUL-WASH-RULES-V1/max_wash_count
+  sacrifice_rule: SAME_SPECIES_SAME_QUALITY_ONE
+  fragment_cost_ref: param:SOUL-SOUL-WASH-RULES-V1/fragment_cost
+  spirit_stone_cost: {base_ref: 'param:SOUL-SOUL-WASH-RULES-V1/spirit_stone_cost.base', r_source: SOUL_REALM}
+  wash_count_kept_on_trade: true

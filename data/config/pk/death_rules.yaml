@@ -1,0 +1,16 @@
+# commit_retry_max 专项未给（ISS-097），行为草稿。
+table: death_rules
+sources: [02_requirements/12§7, 02_requirements/08§16]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- {id: death-v1, display_name_key: loc.pk.death.v1, status: draft, drop_candidate: QUALIFIED_WILD_SOUL, commit_retry_max: 1}

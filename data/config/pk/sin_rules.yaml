@@ -1,0 +1,51 @@
+table: sin_rules
+sources: [02_requirements/12§4.2, 02_requirements/12§5, 02_requirements/12§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: sin-v1
+  display_name_key: loc.pk.sin.v1
+  attack_points_ref: param:PK-SIN-RULES-V1/attack_points
+  attack_repeat_window_ms_ref: param:PK-SIN-RULES-V1/attack_repeat_window_ms
+  kill_points_ref: param:PK-SIN-RULES-V1/kill_points
+  realm_gap_multiplier_ref: param:PK-SIN-RULES-V1/realm_gap_multiplier
+  tiers:
+  - min_sin_ref: param:PK-SIN-RULES-V1/tier.normal.min_sin
+    status: NORMAL
+    restrictions: []
+    spirit_penalty_bps_ref: param:PK-SIN-RULES-V1/tier.normal.spirit_penalty_bps
+    penalty_cap_ref: param:PK-SIN-RULES-V1/tier.normal.penalty_cap
+    soul_drop_rate_ref: param:PK-SIN-RULES-V1/tier.normal.soul_drop_rate
+  - min_sin_ref: param:PK-SIN-RULES-V1/tier.light.min_sin
+    status: LIGHT
+    restrictions: [NO_WAREHOUSE, NO_MARKET, NO_TELEPORT, NO_HIGH_VALUE_MAIL]
+    spirit_penalty_bps_ref: param:PK-SIN-RULES-V1/tier.light.spirit_penalty_bps
+    penalty_cap_ref: param:PK-SIN-RULES-V1/tier.light.penalty_cap
+    soul_drop_rate_ref: param:PK-SIN-RULES-V1/tier.light.soul_drop_rate
+  - min_sin_ref: param:PK-SIN-RULES-V1/tier.mid.min_sin
+    status: MID
+    restrictions: [NO_WAREHOUSE, NO_MARKET, NO_TELEPORT, NO_HIGH_VALUE_MAIL, NO_FORGE_NPC]
+    spirit_penalty_bps_ref: param:PK-SIN-RULES-V1/tier.mid.spirit_penalty_bps
+    penalty_cap_ref: param:PK-SIN-RULES-V1/tier.mid.penalty_cap
+    soul_drop_rate_ref: param:PK-SIN-RULES-V1/tier.mid.soul_drop_rate
+  - min_sin_ref: param:PK-SIN-RULES-V1/tier.heavy.min_sin
+    status: HEAVY
+    restrictions: [NO_WAREHOUSE, NO_MARKET, NO_TELEPORT, NO_HIGH_VALUE_MAIL, NO_FORGE_NPC, WANTED]
+    spirit_penalty_bps_ref: param:PK-SIN-RULES-V1/tier.heavy.spirit_penalty_bps
+    penalty_cap_ref: param:PK-SIN-RULES-V1/tier.heavy.penalty_cap
+    soul_drop_rate_ref: param:PK-SIN-RULES-V1/tier.heavy.soul_drop_rate
+  decay:
+    interval_ms_ref: param:PK-SIN-RULES-V1/decay.interval_ms
+    amount_ref: param:PK-SIN-RULES-V1/decay.amount
+    daily_cap_ref: param:PK-SIN-RULES-V1/decay.daily_cap
+    conditions: [ONLINE, NOT_SAFE_ZONE, NOT_CAVE, NOT_GRAY, NO_ILLEGAL_DAMAGE_5MIN]
+  hunt_task_reduction: {amount_ref: 'param:PK-SIN-RULES-V1/hunt.amount', daily_count_ref: 'param:PK-SIN-RULES-V1/hunt.daily_count'}

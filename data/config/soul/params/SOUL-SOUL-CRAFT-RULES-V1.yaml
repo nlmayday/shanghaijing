@@ -1,0 +1,18 @@
+param_set: SOUL-SOUL-CRAFT-RULES-V1
+sources: [02_requirements/08§12]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: soul-soul-craft-rules-v1
+  display_name_key: loc.param.soul_soul_craft_rules_v1.name
+params:
+  base_fan: {type: _amount, value: 100}
+  base_ling: {type: _amount, value: 300}

@@ -23,9 +23,17 @@ properties:
   aggro_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   leash_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   # 毫米/秒，与属性战斗专项§2 的 MOVE_SPEED 同单位。
-  move_speed_mm_s: {$ref: ../_common/types.schema.yaml#/$defs/mm_s}
+  # P0 留空（P0-D10：怪物的行为、技能、资源字段先留空，对象标草稿）。
+  move_speed_mm_s:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/mm_s}
   # 文档没有给类型，暂写碰撞配置码。
-  collision: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # P0 留空（P0-D10：怪物的行为、技能、资源字段先留空，对象标草稿）。
+  collision:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   # 贡献规则：06_data/04 没有对应的表，暂不声明目标表。
   contribution_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   loot_profile_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: loot/loot_profiles}
@@ -49,5 +57,9 @@ properties:
         species_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: soul/soul_species}
         weight: {$ref: ../_common/types.schema.yaml#/$defs/weight}
   # 音频 ID 照 03_content/12 的 AUD_… 写法，resource_id 不含 AUD 前缀，暂用大写码。
-  audio_cue_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # P0 留空（P0-D10：怪物的行为、技能、资源字段先留空，对象标草稿）。
+  audio_cue_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
 unevaluatedProperties: false

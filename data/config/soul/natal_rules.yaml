@@ -1,0 +1,31 @@
+# 本命可选物种由 soul_species.natal_selectable 标记（穷奇、玄武、九尾）。
+table: natal_rules
+sources: [02_requirements/08§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: natal-v1
+  display_name_key: loc.soul.natal.v1
+  trial_required: true
+  initial_quality_id: fan
+  grade_by_realm:
+  - {realm_id: lianqi, quality_id: fan}
+  - {realm_id: zhuji, quality_id: ling}
+  - {realm_id: jindan, quality_id: bao}
+  - {realm_id: yuanying, quality_id: bao}
+  - {realm_id: huashen, quality_id: bao}
+  binding: PERMANENT
+  reselect:
+    scene: SAFE_ZONE
+    fee: {base: 'param:SOUL-NATAL-RULES-V1/reselect_base', r_source: CHARACTER_REALM, rounding: CEIL, currency_id: SPIRIT_STONE}
+    free_first_after_breakthrough: true
+    old_instance: NO_TRADABLE_INSTANCE

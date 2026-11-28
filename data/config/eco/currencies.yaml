@@ -1,0 +1,60 @@
+# currency_id 是大写业务键（ISS-094 临时做法）。灵粹拾取即绑定、不可交易（08§12）。
+table: currencies
+sources: [02_requirements/11§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: spirit-stone
+  display_name_key: loc.eco.currency.spirit_stone
+  currency_id: SPIRIT_STONE
+  scope: CHARACTER
+  tradable: true
+  convertible_to: []
+  amount_type: INT64
+  sources: [MONSTER_DROP, QUEST, NPC_SALE]
+  sinks: [TAX, NPC_SERVICE, FORGE, REPAIR]
+- id: xuan-jade
+  display_name_key: loc.eco.currency.xuan_jade
+  currency_id: XUAN_JADE
+  scope: ACCOUNT
+  tradable: false
+  convertible_to: []
+  amount_type: INT64
+  sources: [PAYMENT]
+  sinks: [STORE]
+- id: guild-contribution
+  display_name_key: loc.eco.currency.guild_contribution
+  currency_id: GUILD_CONTRIBUTION
+  scope: CHARACTER
+  tradable: false
+  convertible_to: []
+  amount_type: INT64
+  sources: [GUILD_ACTIVITY]
+  sinks: [GUILD_SHOP]
+- id: ranger-reputation
+  display_name_key: loc.eco.currency.ranger_reputation
+  currency_id: RANGER_REPUTATION
+  scope: CHARACTER
+  tradable: false
+  convertible_to: []
+  amount_type: INT64
+  sources: [BOUNTY]
+  sinks: [RANGER_SHOP]
+- id: soul-essence
+  display_name_key: loc.eco.currency.soul_essence
+  currency_id: SOUL_ESSENCE
+  scope: CHARACTER
+  tradable: false
+  convertible_to: []
+  amount_type: INT64
+  sources: [CAVE_DROP]
+  sinks: [SOUL_FUSE]

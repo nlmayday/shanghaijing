@@ -1,0 +1,47 @@
+# 炼器材料与兽魂碎片不分品阶，五个品阶写同一基数；材料 ceil(5×r_item)，碎片每份 40。sample.* 专项未给数值，见 ISS-108。
+table: valuation_rules
+sources: [02_requirements/11§7.6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: valuation-v1
+  display_name_key: loc.eco.valuation.v1
+  valuation: MAX(MEDIAN_7D_SAME_TEMPLATE, SYSTEM_MIN)
+  no_sample_action: USE_SYSTEM_MIN
+  system_min_table:
+  - {asset_type: EQUIPMENT, quality_id: fan, base_ref: 'param:ECO-VALUATION-RULES-V1/base.equipment.fan', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: EQUIPMENT, quality_id: ling, base_ref: 'param:ECO-VALUATION-RULES-V1/base.equipment.ling', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: EQUIPMENT, quality_id: bao, base_ref: 'param:ECO-VALUATION-RULES-V1/base.equipment.bao', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: EQUIPMENT, quality_id: xian, base_ref: 'param:ECO-VALUATION-RULES-V1/base.equipment.xian', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: EQUIPMENT, quality_id: shen, base_ref: 'param:ECO-VALUATION-RULES-V1/base.equipment.shen', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: SOUL, quality_id: fan, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul.fan', r_source: SOUL_REALM, rounding: CEIL}
+  - {asset_type: SOUL, quality_id: ling, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul.ling', r_source: SOUL_REALM, rounding: CEIL}
+  - {asset_type: SOUL, quality_id: bao, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul.bao', r_source: SOUL_REALM, rounding: CEIL}
+  - {asset_type: SOUL, quality_id: xian, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul.xian', r_source: SOUL_REALM, rounding: CEIL}
+  - {asset_type: SOUL, quality_id: shen, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul.shen', r_source: SOUL_REALM, rounding: CEIL}
+  - {asset_type: REFINE_MATERIAL, quality_id: fan, base_ref: 'param:ECO-VALUATION-RULES-V1/base.refine_material.fan', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: REFINE_MATERIAL, quality_id: ling, base_ref: 'param:ECO-VALUATION-RULES-V1/base.refine_material.ling', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: REFINE_MATERIAL, quality_id: bao, base_ref: 'param:ECO-VALUATION-RULES-V1/base.refine_material.bao', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: REFINE_MATERIAL, quality_id: xian, base_ref: 'param:ECO-VALUATION-RULES-V1/base.refine_material.xian', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: REFINE_MATERIAL, quality_id: shen, base_ref: 'param:ECO-VALUATION-RULES-V1/base.refine_material.shen', r_source: ITEM_REALM, rounding: CEIL}
+  - {asset_type: SOUL_FRAGMENT, quality_id: fan, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul_fragment.fan', r_source: NONE, rounding: CEIL}
+  - {asset_type: SOUL_FRAGMENT, quality_id: ling, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul_fragment.ling', r_source: NONE, rounding: CEIL}
+  - {asset_type: SOUL_FRAGMENT, quality_id: bao, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul_fragment.bao', r_source: NONE, rounding: CEIL}
+  - {asset_type: SOUL_FRAGMENT, quality_id: xian, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul_fragment.xian', r_source: NONE, rounding: CEIL}
+  - {asset_type: SOUL_FRAGMENT, quality_id: shen, base_ref: 'param:ECO-VALUATION-RULES-V1/base.soul_fragment.shen', r_source: NONE, rounding: CEIL}
+  equipment_multipliers: {set_or_unique_ref: 'param:ECO-VALUATION-RULES-V1/mult.set_or_unique', top_aptitude_ref: 'param:ECO-VALUATION-RULES-V1/mult.top_aptitude', natural_limit_ref: 'param:ECO-VALUATION-RULES-V1/mult.natural_limit',
+    enhance_invest_share_ref: 'param:ECO-VALUATION-RULES-V1/mult.enhance_invest_share'}
+  off_table_action: {direct_trade: DENY, non_depositor_warehouse_withdraw: DENY, market: ALLOW}
+  collateral_uses: SYSTEM_MIN_ONLY
+  sample_rule: {window_ref: 'param:ECO-VALUATION-RULES-V1/sample.window', min_sample_ref: 'param:ECO-VALUATION-RULES-V1/sample.min_sample', outlier_filter_ref: 'param:ECO-VALUATION-RULES-V1/sample.outlier_filter'}
+  valuation_version: 1
+  recheck_on_change: [TRANSFER_TAX, COLLATERAL_EXPECTED_LOSS, SOUL_REPAIR_CAP]

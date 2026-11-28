@@ -1,0 +1,45 @@
+# 每境界一个基础模板来源组（21§4）；玄级及以上洞天的普通怪最高宝品（10§10.1）。
+table: source_filters
+sources: [02_requirements/21§4, 02_requirements/10§10.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: src-base-lianqi
+  display_name_key: loc.loot.source_filter.lianqi
+  quality_caps:
+  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  binding_filter: UNBOUND
+  illegal_quality_action: REMOVE_AND_RENORMALIZE
+- id: src-base-zhuji
+  display_name_key: loc.loot.source_filter.zhuji
+  quality_caps:
+  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  binding_filter: UNBOUND
+  illegal_quality_action: REMOVE_AND_RENORMALIZE
+- id: src-base-jindan
+  display_name_key: loc.loot.source_filter.jindan
+  quality_caps:
+  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  binding_filter: UNBOUND
+  illegal_quality_action: REMOVE_AND_RENORMALIZE
+- id: src-base-yuanying
+  display_name_key: loc.loot.source_filter.yuanying
+  quality_caps:
+  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  binding_filter: UNBOUND
+  illegal_quality_action: REMOVE_AND_RENORMALIZE
+- id: src-base-huashen
+  display_name_key: loc.loot.source_filter.huashen
+  quality_caps:
+  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  binding_filter: UNBOUND
+  illegal_quality_action: REMOVE_AND_RENORMALIZE

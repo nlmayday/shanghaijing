@@ -1,0 +1,26 @@
+param_set: SOUL-REPAIR-V1
+sources: [02_requirements/24§5]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: soul-repair-v1
+  display_name_key: loc.param.soul_repair_v1.name
+params:
+  quality_fragment_cost.fan: {type: _count, value: 1}
+  quality_fragment_cost.ling: {type: _count, value: 1}
+  quality_fragment_cost.bao: {type: _count, value: 2}
+  quality_fragment_cost.xian: {type: _count, value: 3}
+  quality_fragment_cost.shen: {type: _count, value: 4}
+  points_per_unit: {type: _count, value: 10}
+  affinity_cap: {type: _count, value: 100}
+  expected_loss_cap_ratio: {type: _bps, value: 5000}
+  spirit_stone_base: {type: _amount, value: 100}
+  fragment_stone_value: {type: _amount, value: 40}

@@ -1,0 +1,27 @@
+param_set: PK-SCENE-RULES-V1
+sources: [02_requirements/12§2, 02_requirements/08§16]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: pk-scene-rules-v1
+  display_name_key: loc.param.pk_scene_rules_v1.name
+params:
+  soul_drop_max: {type: _count, value: 1}
+  safe.soul_drop_rate: {type: _bps, value: 0}
+  protected.soul_drop_rate: {type: _bps, value: 0}
+  field.soul_drop_rate: {type: _bps, value: 0}
+  cave_huang.soul_drop_rate: {type: _bps, value: 500}
+  cave_xuan.soul_drop_rate: {type: _bps, value: 1000}
+  cave_di.soul_drop_rate: {type: _bps, value: 1500}
+  cave_tian.soul_drop_rate: {type: _bps, value: 2500}
+  battlefield.soul_drop_rate: {type: _bps, value: 0}
+  tournament.soul_drop_rate: {type: _bps, value: 0}
+  duel.soul_drop_rate: {type: _bps, value: 0}

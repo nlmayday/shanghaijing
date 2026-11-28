@@ -1,0 +1,26 @@
+param_set: ECO-TAX-RULES-V1
+sources: [02_requirements/11§7.4, 02_requirements/11§7.5]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: eco-tax-rules-v1
+  display_name_key: loc.param.eco_tax_rules_v1.name
+params:
+  trade_tax.rate_bps: {type: _bps, value: 500}
+  trade_tax.min_tax: {type: _amount, value: 1}
+  transfer_tax.rate_bps: {type: _bps, value: 500}
+  transfer_tax.min_tax: {type: _amount, value: 1}
+  region_tax.rate_bps: {type: _bps, value: 800}
+  region_tax.min_tax: {type: _amount, value: 1}
+  region_tax.guild_share_bps:
+    type: _bps
+    value: [800, 600, 400, 200]
+  region_tax.right_valid_ms: {type: _ms, value: 604800000}

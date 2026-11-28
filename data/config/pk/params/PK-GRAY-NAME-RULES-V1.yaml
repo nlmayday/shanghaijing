@@ -1,0 +1,18 @@
+param_set: PK-GRAY-NAME-RULES-V1
+sources: [02_requirements/12§4.1]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+  id: pk-gray-name-rules-v1
+  display_name_key: loc.param.pk_gray_name_rules_v1.name
+params:
+  duration_ms: {type: _ms, value: 120000}
+  self_defense_window_ms: {type: _ms, value: 600000}

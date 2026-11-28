@@ -1,0 +1,27 @@
+table: soul_affinity_rules
+sources: [02_requirements/08§15, 02_requirements/08§15.1, 02_requirements/08§9.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: affinity-v1
+  display_name_key: loc.soul.affinity.v1
+  tiers:
+  - {min: 61, max: 100, state_id: NORMAL, passive_scale_bps: 10000, active_enabled: true}
+  - {min: 31, max: 60, state_id: REMIND, passive_scale_bps: 10000, active_enabled: true}
+  - {min: 1, max: 30, state_id: DANGER, passive_scale_bps: 8000, active_enabled: true}
+  - {min: 0, max: 0, state_id: SILENT, passive_scale_bps: 0, active_enabled: false}
+  death_loss:
+  - {risk_tier: HUANG, loss: 5}
+  - {risk_tier: XUAN, loss: 8}
+  - {risk_tier: DI, loss: 12}
+  - {risk_tier: TIAN, loss: 15}
+  applies_to_source_categories: [WILD, GUILD, RANGER, FUSED]

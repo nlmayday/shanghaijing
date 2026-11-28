@@ -1,0 +1,45 @@
+# 权重为百分比×100，每行合计 10000。野外稀有、精英、区域妖王、团队首领野外版读 FIELD 行（DEC-2026-065）。
+table: soul_quality_pools
+sources: [02_requirements/08§11.1, 02_requirements/10§10.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: soul-pool-field
+  display_name_key: loc.soul.pool.field
+  pool_scene: FIELD
+  quality_weights: {fan: 8500, ling: 1500, bao: 0, xian: 0, shen: 0}
+  luck_applies: false
+  version: 1
+- id: soul-pool-cave-huang
+  display_name_key: loc.soul.pool.cave_huang
+  pool_scene: CAVE_HUANG
+  quality_weights: {fan: 0, ling: 7000, bao: 3000, xian: 0, shen: 0}
+  luck_applies: false
+  version: 1
+- id: soul-pool-cave-xuan
+  display_name_key: loc.soul.pool.cave_xuan
+  pool_scene: CAVE_XUAN
+  quality_weights: {fan: 0, ling: 2000, bao: 7500, xian: 500, shen: 0}
+  luck_applies: false
+  version: 1
+- id: soul-pool-cave-di
+  display_name_key: loc.soul.pool.cave_di
+  pool_scene: CAVE_DI
+  quality_weights: {fan: 0, ling: 0, bao: 3000, xian: 7000, shen: 0}
+  luck_applies: false
+  version: 1
+- id: soul-pool-cave-tian
+  display_name_key: loc.soul.pool.cave_tian
+  pool_scene: CAVE_TIAN
+  quality_weights: {fan: 0, ling: 0, bao: 1000, xian: 8500, shen: 500}
+  luck_applies: false
+  version: 1

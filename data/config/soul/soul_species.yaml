@@ -1,0 +1,96 @@
+# 物种 id 沿用 B 线拼音（专项只有中文名）。区域 id 指向 world/regions（P1、P2 录入）。asset_prompt_ref 专项未给（ISS-096 临时做法）。
+table: soul_species
+sources: [02_requirements/08§7, 02_requirements/08§10, 02_requirements/08§11.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- id: qiongqi
+  display_name_key: loc.soul.qiongqi.name
+  species_id: qiongqi
+  active_skill_id: soul-qiongqi
+  natal_selectable: true
+  scaling_target: DAMAGE
+  role_tags: [BURST, DASH]
+  counter_tags: [SIDESTEP, ROOT, SHIELD]
+  regions:
+  - {region_id: qingqiu, rarity: COMMON}
+  - {region_id: chiyan, rarity: COMMON}
+  - {region_id: kunlun, rarity: RARE}
+  icon_asset_id: SOL_QIONGQI_DEFAULT_ICON_V001
+  asset_prompt_ref: PROMPT-PENDING
+- id: taotie
+  display_name_key: loc.soul.taotie.name
+  species_id: taotie
+  active_skill_id: soul-taotie
+  natal_selectable: false
+  scaling_target: SHIELD
+  role_tags: [SUSTAIN, DISPEL]
+  counter_tags: [KEEP_BUFF, DISTANCE]
+  regions:
+  - {region_id: heishui, rarity: COMMON}
+  - {region_id: chiyan, rarity: RARE}
+  - {region_id: kunlun, rarity: RARE}
+  icon_asset_id: SOL_TAOTIE_DEFAULT_ICON_V001
+  asset_prompt_ref: PROMPT-PENDING
+- id: jiuwei
+  display_name_key: loc.soul.jiuwei.name
+  species_id: jiuwei
+  active_skill_id: soul-jiuwei
+  natal_selectable: true
+  scaling_target: NONE
+  role_tags: [DECOY]
+  counter_tags: [AREA_ATTACK, READ_TRUE_BODY]
+  regions:
+  - {region_id: qingqiu, rarity: COMMON}
+  - {region_id: heishui, rarity: RARE}
+  - {region_id: kunlun, rarity: RARE}
+  icon_asset_id: SOL_JIUWEI_DEFAULT_ICON_V001
+  asset_prompt_ref: PROMPT-PENDING
+- id: kuiniu
+  display_name_key: loc.soul.kuiniu.name
+  species_id: kuiniu
+  active_skill_id: soul-kuiniu
+  natal_selectable: false
+  scaling_target: DAMAGE
+  role_tags: [CONTROL, INTERRUPT]
+  counter_tags: [MOVE, SUPER_ARMOR, INTERRUPT_WINDUP]
+  regions:
+  - {region_id: chiyan, rarity: COMMON}
+  - {region_id: kunlun, rarity: RARE}
+  icon_asset_id: SOL_KUINIU_DEFAULT_ICON_V001
+  asset_prompt_ref: PROMPT-PENDING
+- id: xuanwu
+  display_name_key: loc.soul.xuanwu.name
+  species_id: xuanwu
+  active_skill_id: soul-xuanwu
+  natal_selectable: true
+  scaling_target: SHIELD
+  role_tags: [DEFENSE]
+  counter_tags: [WAIT, SUSTAINED_PRESSURE, DISPEL]
+  regions:
+  - {region_id: heishui, rarity: COMMON}
+  - {region_id: kunlun, rarity: COMMON}
+  icon_asset_id: SOL_XUANWU_DEFAULT_ICON_V001
+  asset_prompt_ref: PROMPT-PENDING
+- id: yinglong
+  display_name_key: loc.soul.yinglong.name
+  species_id: yinglong
+  active_skill_id: soul-yinglong
+  natal_selectable: false
+  scaling_target: NONE
+  role_tags: [MOBILITY]
+  counter_tags: [ROOT, PREDICT_LANDING]
+  regions:
+  - {region_id: qingqiu, rarity: RARE}
+  - {region_id: kunlun, rarity: COMMON}
+  icon_asset_id: SOL_YINGLONG_DEFAULT_ICON_V001
+  asset_prompt_ref: PROMPT-PENDING
