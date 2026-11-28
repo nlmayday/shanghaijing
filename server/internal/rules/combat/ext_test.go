@@ -41,4 +41,62 @@ func extendParams(t testing.TB, p *Params) {
 	for _, f := range h.AreaFalloff {
 		p.Heal.AreaFalloff = append(p.Heal.AreaFalloff, FalloffStep{FromSeq: f.FromSeq, Factor: num.BPS(f.FactorBPS)})
 	}
+	p.Control = loadControl(t)
+}
+
+type jsonStatus struct {
+	Control struct {
+		DRStepsBPS               []int64 `json:"dr_steps_bps"`
+		DRResetMS                int64   `json:"dr_reset_ms"`
+		MinControlMS             int64   `json:"min_control_ms"`
+		InterruptibleWindupMinMS int64   `json:"interruptible_windup_min_ms"`
+		PlayerCastStability      int     `json:"player_cast_stability"`
+		BossCastStability        int     `json:"boss_cast_stability"`
+		OnInterruptMPCostBPS     int64   `json:"on_interrupt_mp_cost_bps"`
+		OnInterruptCooldownBPS   int64   `json:"on_interrupt_cooldown_bps"`
+	} `json:"control"`
+	Statuses []struct {
+		ID               string   `json:"id"`
+		Category         string   `json:"category"`
+		Stack            string   `json:"stack"`
+		Dispel           string   `json:"dispel"`
+		End              []string `json:"end"`
+		DRGroup          string   `json:"dr_group"`
+		InterruptPower   int      `json:"interrupt_power"`
+		SuperArmorImmune bool     `json:"super_armor_immune"`
+		MaxStacks        int      `json:"max_stacks"`
+		KnockbackMM      int64    `json:"knockback_distance_mm"`
+		KnockbackMS      int64    `json:"knockback_window_ms"`
+	} `json:"statuses"`
+}
+
+func loadControl(t testing.TB) ControlParams {
+	t.Helper()
+	var j jsonStatus
+	loadJSON(t, "testdata/status.json", &j)
+	c := j.Control
+	out := ControlParams{
+		DRReset:                num.Millis(c.DRResetMS),
+		MinControl:             num.Millis(c.MinControlMS),
+		InterruptibleWindupMin: num.Millis(c.InterruptibleWindupMinMS),
+		PlayerCastStability:    c.PlayerCastStability,
+		BossCastStability:      c.BossCastStability,
+		OnInterruptMPCost:      num.BPS(c.OnInterruptMPCostBPS),
+		OnInterruptCooldown:    num.BPS(c.OnInterruptCooldownBPS),
+	}
+	for _, v := range c.DRStepsBPS {
+		out.DRSteps = append(out.DRSteps, num.BPS(v))
+	}
+	for _, s := range j.Statuses {
+		d := StatusDef{
+			ID: s.ID, Category: StatusCategory(s.Category), Stack: StackRule(s.Stack), Dispel: DispelLevel(s.Dispel),
+			DRGroup: s.DRGroup, InterruptPower: s.InterruptPower, SuperArmorImmune: s.SuperArmorImmune,
+			MaxStacks: s.MaxStacks, KnockbackDistance: num.Millimetres(s.KnockbackMM), KnockbackWindow: num.Millis(s.KnockbackMS),
+		}
+		for _, e := range s.End {
+			d.EndRules = append(d.EndRules, EndRule(e))
+		}
+		out.Statuses = append(out.Statuses, d)
+	}
+	return out
 }

@@ -1,0 +1,32 @@
+{
+  "_source": "02_requirements/05 §7.0 (打断定义与默认参数: 前摇≥0.6秒可打断, 硬控与击退 interrupt_power=2, 玩家施法稳定1、首领2, 成功打断默认消耗50%灵力并进入50%基础CD), §7.0.1 (正式状态字典: 分类、默认叠加、可净化/驱散、结束规则; 击退默认1.5米、同一目标2秒内只生效一次), §7.1 (递减序列100%/50%/25%/免疫, 8秒重置), §10.2 (控制抗性最低有效时长0.10秒); 06_data/04 §5.8 (status 字段与机器码, 首发状态死亡与换图全部 REMOVE, DEC-2026-072). SCHOOL_RESOURCE rows use 剑气 (最多三层) as the sample (02_requirements/04 §5.1).",
+  "control": {
+    "dr_steps_bps": [10000, 5000, 2500, 0],
+    "dr_reset_ms": 8000,
+    "min_control_ms": 100,
+    "interruptible_windup_min_ms": 600,
+    "player_cast_stability": 1,
+    "boss_cast_stability": 2,
+    "on_interrupt_mp_cost_bps": 5000,
+    "on_interrupt_cooldown_bps": 5000
+  },
+  "statuses": [
+    {"id": "STUN", "category": "HARD_CC", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "HARD", "interrupt_power": 2, "super_armor_immune": true},
+    {"id": "KNOCKUP", "category": "HARD_CC", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "HARD", "interrupt_power": 2, "super_armor_immune": true},
+    {"id": "FEAR", "category": "HARD_CC", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "HARD", "interrupt_power": 2, "super_armor_immune": true},
+    {"id": "DAZE", "category": "HARD_CC", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "HARD", "interrupt_power": 2, "super_armor_immune": true},
+    {"id": "ROOT", "category": "ROOT", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "ROOT"},
+    {"id": "KNOCKBACK", "category": "KNOCKBACK", "stack": "NONE", "dispel": "NONE", "end": ["DISPLACEMENT_DONE", "WALL_HIT"], "interrupt_power": 2, "super_armor_immune": true, "knockback_distance_mm": 1500, "knockback_window_ms": 2000},
+    {"id": "SILENCE", "category": "BEHAVIOR_LIMIT", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "SILENCE"},
+    {"id": "DISARM", "category": "BEHAVIOR_LIMIT", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "DISARM"},
+    {"id": "SLOW", "category": "SLOW", "stack": "HIGHEST", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "LEAVE_AREA", "CLEANSE"]},
+    {"id": "ANTI_HEAL", "category": "ANTI_HEAL", "stack": "HIGHEST", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]},
+    {"id": "POISON_DOT", "category": "DOT", "stack": "REFRESH_SAME_SOURCE", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]},
+    {"id": "MARK", "category": "MARK", "stack": "REFRESH_SAME_SOURCE", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE", "SOURCE_LOST"]},
+    {"id": "SHIELD", "category": "SHIELD", "stack": "HIGHEST", "dispel": "BUFF_DISPEL_ONLY", "end": ["DEPLETED", "EXPIRE", "DISPEL"]},
+    {"id": "SUPER_ARMOR", "category": "SUPER_ARMOR", "stack": "REFRESH_SAME_SOURCE", "dispel": "NONE", "end": ["EXPIRE"]},
+    {"id": "BUFF_STAT", "category": "BUFF_STAT", "stack": "SAME_SOURCE_REFRESH_ELSE_HIGHEST", "dispel": "BUFF_DISPEL_ONLY", "end": ["EXPIRE", "DISPEL", "SOURCE_LOST"]},
+    {"id": "SWORD_QI", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 3, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},
+    {"id": "BOSS_MECHANIC", "category": "INSTANCE_MECHANIC", "stack": "SCRIPT", "dispel": "NONE", "end": ["MECHANIC_END"]}
+  ]
+}

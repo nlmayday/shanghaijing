@@ -210,6 +210,7 @@ type Params struct {
 	CritCap        num.BPS         // scene crit total cap (§4.2, §10.2)
 	Scenes         []SceneModifier // combat_rules.scene_modifiers
 	Heal           HealParams      // recovery budget, shields, lifesteal (P0-A04)
+	Control        ControlParams   // control DR, interrupts, status dictionary (P0-A05)
 }
 
 // ValidateTriggerGraph rejects trigger chains that can reach themselves (P0-A06).
