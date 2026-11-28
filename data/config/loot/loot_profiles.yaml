@@ -21,7 +21,7 @@ rows:
   shared_pool: NONE
   personal_pool: NONE
   quality_pool_ref: field
-  template_filter: src-base-lianqi
+  template_filter: src_base_lianqi
   luck_rule: LUCK-EQUIP-V1
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
@@ -33,8 +33,8 @@ rows:
   hp_scale_basis: ENTRY_COUNT
   weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
   vein_tax_right_grant: false
-  soul_quality_pool_id: soul-pool-field
-  item_level_roll_id: item-level-roll-v1
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1
 - id: rare
   display_name_key: loc.loot.profile.rare
   death_roll_count: 1
@@ -42,7 +42,7 @@ rows:
   shared_pool: NONE
   personal_pool: NONE
   quality_pool_ref: field
-  template_filter: src-base-lianqi
+  template_filter: src_base_lianqi
   luck_rule: LUCK-EQUIP-V1
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
@@ -54,8 +54,8 @@ rows:
   hp_scale_basis: ENTRY_COUNT
   weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
   vein_tax_right_grant: false
-  soul_quality_pool_id: soul-pool-field
-  item_level_roll_id: item-level-roll-v1
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1
 - id: elite
   display_name_key: loc.loot.profile.elite
   death_roll_count: 1
@@ -63,7 +63,7 @@ rows:
   shared_pool: NONE
   personal_pool: NONE
   quality_pool_ref: elite
-  template_filter: src-base-lianqi
+  template_filter: src_base_lianqi
   luck_rule: NONE
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
@@ -75,16 +75,16 @@ rows:
   hp_scale_basis: ENTRY_COUNT
   weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
   vein_tax_right_grant: false
-  soul_quality_pool_id: soul-pool-field
-  item_level_roll_id: item-level-roll-v1
-- id: cave-boss
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1
+- id: cave_boss
   display_name_key: loc.loot.profile.cave_boss
   death_roll_count: 1
   eligibility: OWNER_OR_CONTRIBUTION
   shared_pool: BOSS_SHARED
   personal_pool: NONE
-  quality_pool_ref: cave-huang
-  template_filter: src-base-lianqi
+  quality_pool_ref: cave_huang
+  template_filter: src_base_lianqi
   luck_rule: NONE
   ownership: CONTRIBUTION
   ground_expiry: PROTECT_10S_THEN_PUBLIC
@@ -96,16 +96,16 @@ rows:
   hp_scale_basis: ENTRY_COUNT
   weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
   vein_tax_right_grant: false
-  soul_quality_pool_id: soul-pool-cave-huang
-  item_level_roll_id: item-level-roll-v1
-- id: region-boss
+  soul_quality_pool_id: soul_pool_cave_huang
+  item_level_roll_id: item_level_roll_v1
+- id: region_boss
   display_name_key: loc.loot.profile.region_boss
   death_roll_count: 2
   eligibility: OWNER_OR_CONTRIBUTION
   shared_pool: BOSS_SHARED
   personal_pool: NONE
-  quality_pool_ref: region-boss
-  template_filter: src-base-lianqi
+  quality_pool_ref: region_boss
+  template_filter: src_base_lianqi
   luck_rule: NONE
   ownership: CONTRIBUTION
   ground_expiry: PROTECT_10S_THEN_PUBLIC
@@ -117,16 +117,16 @@ rows:
   hp_scale_basis: ENTRY_COUNT
   weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
   vein_tax_right_grant: false
-  soul_quality_pool_id: soul-pool-field
-  item_level_roll_id: item-level-roll-v1
-- id: raid-boss
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1
+- id: raid_boss
   display_name_key: loc.loot.profile.raid_boss
   death_roll_count: 4
   eligibility: OWNER_OR_CONTRIBUTION
   shared_pool: BOSS_SHARED
   personal_pool: NONE
-  quality_pool_ref: raid-boss
-  template_filter: src-base-lianqi
+  quality_pool_ref: raid_boss
+  template_filter: src_base_lianqi
   luck_rule: NONE
   ownership: CONTRIBUTION
   ground_expiry: PROTECT_10S_THEN_PUBLIC
@@ -138,5 +138,5 @@ rows:
   hp_scale_basis: ENTRY_COUNT
   weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
   vein_tax_right_grant: false
-  soul_quality_pool_id: soul-pool-field
-  item_level_roll_id: item-level-roll-v1
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1

@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: natal-v1
+- id: natal_v1
   display_name_key: loc.soul.natal.v1
   trial_required: true
   initial_quality_id: fan

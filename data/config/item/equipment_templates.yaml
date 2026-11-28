@@ -14,9 +14,9 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: eq-lq-wpn-qm
+- id: eq_lq_wpn_qm
   display_name_key: loc.item.eq_lq_wpn_qm.name
-  template_id: eq-lq-wpn-qm
+  template_id: eq_lq_wpn_qm
   slot_id: weapon
   series_id: qingqiu
   realm_band: lianqi
@@ -28,11 +28,11 @@ rows:
   - [21]
   - [24]
   base_epu: [5250000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNQM_DEFAULT_ICON_V001
-- id: eq-lq-wpn-zy
+- id: eq_lq_wpn_zy
   display_name_key: loc.item.eq_lq_wpn_zy.name
-  template_id: eq-lq-wpn-zy
+  template_id: eq_lq_wpn_zy
   slot_id: weapon
   series_id: qingqiu
   realm_band: lianqi
@@ -44,11 +44,11 @@ rows:
   - [21]
   - [24]
   base_epu: [5250000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNZY_DEFAULT_ICON_V001
-- id: eq-lq-wpn-bc
+- id: eq_lq_wpn_bc
   display_name_key: loc.item.eq_lq_wpn_bc.name
-  template_id: eq-lq-wpn-bc
+  template_id: eq_lq_wpn_bc
   slot_id: weapon
   series_id: qingqiu
   realm_band: lianqi
@@ -60,11 +60,11 @@ rows:
   - [21]
   - [24]
   base_epu: [5250000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNBC_DEFAULT_ICON_V001
-- id: eq-lq-wpn-wl
+- id: eq_lq_wpn_wl
   display_name_key: loc.item.eq_lq_wpn_wl.name
-  template_id: eq-lq-wpn-wl
+  template_id: eq_lq_wpn_wl
   slot_id: weapon
   series_id: qingqiu
   realm_band: lianqi
@@ -76,11 +76,11 @@ rows:
   - [21]
   - [24]
   base_epu: [5250000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNWL_DEFAULT_ICON_V001
-- id: eq-lq-robe
+- id: eq_lq_robe
   display_name_key: loc.item.eq_lq_robe.name
-  template_id: eq-lq-robe
+  template_id: eq_lq_robe
   slot_id: robe
   series_id: qingqiu
   realm_band: lianqi
@@ -92,11 +92,11 @@ rows:
   - [340, 7]
   - [404, 9]
   base_epu: [2500000, 1700000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQROBE_DEFAULT_ICON_V001
-- id: eq-lq-head
+- id: eq_lq_head
   display_name_key: loc.item.eq_lq_head.name
-  template_id: eq-lq-head
+  template_id: eq_lq_head
   slot_id: crown
   series_id: qingqiu
   realm_band: lianqi
@@ -108,11 +108,11 @@ rows:
   - [136, 5]
   - [161, 6]
   base_epu: [1000000, 1100000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQHEAD_DEFAULT_ICON_V001
-- id: eq-lq-wrist
+- id: eq_lq_wrist
   display_name_key: loc.item.eq_lq_wrist.name
-  template_id: eq-lq-wrist
+  template_id: eq_lq_wrist
   slot_id: bracer
   series_id: qingqiu
   realm_band: lianqi
@@ -124,11 +124,11 @@ rows:
   - [8, 1]
   - [9, 1]
   base_epu: [1970000, 130000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWRIST_DEFAULT_ICON_V001
-- id: eq-lq-boots
+- id: eq_lq_boots
   display_name_key: loc.item.eq_lq_boots.name
-  template_id: eq-lq-boots
+  template_id: eq_lq_boots
   slot_id: boots
   series_id: qingqiu
   realm_band: lianqi
@@ -140,11 +140,11 @@ rows:
   - [102, 6]
   - [121, 7]
   base_epu: [750000, 1350000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQBOOTS_DEFAULT_ICON_V001
-- id: eq-lq-neck
+- id: eq_lq_neck
   display_name_key: loc.item.eq_lq_neck.name
-  template_id: eq-lq-neck
+  template_id: eq_lq_neck
   slot_id: necklace
   series_id: qingqiu
   realm_band: lianqi
@@ -156,11 +156,11 @@ rows:
   - [7]
   - [9]
   base_epu: [1890000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQNECK_DEFAULT_ICON_V001
-- id: eq-lq-ring
+- id: eq_lq_ring
   display_name_key: loc.item.eq_lq_ring.name
-  template_id: eq-lq-ring
+  template_id: eq_lq_ring
   slot_id: ring
   series_id: qingqiu
   realm_band: lianqi
@@ -172,11 +172,11 @@ rows:
   - [7]
   - [9]
   base_epu: [1890000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQRING_DEFAULT_ICON_V001
-- id: eq-lq-jade
+- id: eq_lq_jade
   display_name_key: loc.item.eq_lq_jade.name
-  template_id: eq-lq-jade
+  template_id: eq_lq_jade
   slot_id: pendant
   series_id: qingqiu
   realm_band: lianqi
@@ -188,11 +188,11 @@ rows:
   - [101, 2]
   - [121, 2]
   base_epu: [750000, 720000]
-  source_group_ids: [src-base-lianqi]
+  source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQJADE_DEFAULT_ICON_V001
-- id: eq-zj-wpn-qm
+- id: eq_zj_wpn_qm
   display_name_key: loc.item.eq_zj_wpn_qm.name
-  template_id: eq-zj-wpn-qm
+  template_id: eq_zj_wpn_qm
   slot_id: weapon
   series_id: heishui
   realm_band: zhuji
@@ -204,11 +204,11 @@ rows:
   - [41]
   - [48]
   base_epu: [5250000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNQM_DEFAULT_ICON_V001
-- id: eq-zj-wpn-zy
+- id: eq_zj_wpn_zy
   display_name_key: loc.item.eq_zj_wpn_zy.name
-  template_id: eq-zj-wpn-zy
+  template_id: eq_zj_wpn_zy
   slot_id: weapon
   series_id: heishui
   realm_band: zhuji
@@ -220,11 +220,11 @@ rows:
   - [41]
   - [48]
   base_epu: [5250000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNZY_DEFAULT_ICON_V001
-- id: eq-zj-wpn-bc
+- id: eq_zj_wpn_bc
   display_name_key: loc.item.eq_zj_wpn_bc.name
-  template_id: eq-zj-wpn-bc
+  template_id: eq_zj_wpn_bc
   slot_id: weapon
   series_id: heishui
   realm_band: zhuji
@@ -236,11 +236,11 @@ rows:
   - [41]
   - [48]
   base_epu: [5250000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNBC_DEFAULT_ICON_V001
-- id: eq-zj-wpn-wl
+- id: eq_zj_wpn_wl
   display_name_key: loc.item.eq_zj_wpn_wl.name
-  template_id: eq-zj-wpn-wl
+  template_id: eq_zj_wpn_wl
   slot_id: weapon
   series_id: heishui
   realm_band: zhuji
@@ -252,11 +252,11 @@ rows:
   - [41]
   - [48]
   base_epu: [5250000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNWL_DEFAULT_ICON_V001
-- id: eq-zj-robe
+- id: eq_zj_robe
   display_name_key: loc.item.eq_zj_robe.name
-  template_id: eq-zj-robe
+  template_id: eq_zj_robe
   slot_id: robe
   series_id: heishui
   realm_band: zhuji
@@ -268,11 +268,11 @@ rows:
   - [679, 15]
   - [807, 17]
   base_epu: [2500000, 1700000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJROBE_DEFAULT_ICON_V001
-- id: eq-zj-head
+- id: eq_zj_head
   display_name_key: loc.item.eq_zj_head.name
-  template_id: eq-zj-head
+  template_id: eq_zj_head
   slot_id: crown
   series_id: heishui
   realm_band: zhuji
@@ -284,11 +284,11 @@ rows:
   - [272, 9]
   - [323, 11]
   base_epu: [1000000, 1100000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJHEAD_DEFAULT_ICON_V001
-- id: eq-zj-wrist
+- id: eq_zj_wrist
   display_name_key: loc.item.eq_zj_wrist.name
-  template_id: eq-zj-wrist
+  template_id: eq_zj_wrist
   slot_id: bracer
   series_id: heishui
   realm_band: zhuji
@@ -300,11 +300,11 @@ rows:
   - [15, 1]
   - [18, 1]
   base_epu: [1970000, 130000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWRIST_DEFAULT_ICON_V001
-- id: eq-zj-boots
+- id: eq_zj_boots
   display_name_key: loc.item.eq_zj_boots.name
-  template_id: eq-zj-boots
+  template_id: eq_zj_boots
   slot_id: boots
   series_id: heishui
   realm_band: zhuji
@@ -316,11 +316,11 @@ rows:
   - [204, 12]
   - [242, 14]
   base_epu: [750000, 1350000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJBOOTS_DEFAULT_ICON_V001
-- id: eq-zj-neck
+- id: eq_zj_neck
   display_name_key: loc.item.eq_zj_neck.name
-  template_id: eq-zj-neck
+  template_id: eq_zj_neck
   slot_id: necklace
   series_id: heishui
   realm_band: zhuji
@@ -332,11 +332,11 @@ rows:
   - [15]
   - [17]
   base_epu: [1890000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJNECK_DEFAULT_ICON_V001
-- id: eq-zj-ring
+- id: eq_zj_ring
   display_name_key: loc.item.eq_zj_ring.name
-  template_id: eq-zj-ring
+  template_id: eq_zj_ring
   slot_id: ring
   series_id: heishui
   realm_band: zhuji
@@ -348,11 +348,11 @@ rows:
   - [14]
   - [18]
   base_epu: [1890000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJRING_DEFAULT_ICON_V001
-- id: eq-zj-jade
+- id: eq_zj_jade
   display_name_key: loc.item.eq_zj_jade.name
-  template_id: eq-zj-jade
+  template_id: eq_zj_jade
   slot_id: pendant
   series_id: heishui
   realm_band: zhuji
@@ -364,11 +364,11 @@ rows:
   - [203, 6]
   - [242, 8]
   base_epu: [750000, 720000]
-  source_group_ids: [src-base-zhuji]
+  source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJJADE_DEFAULT_ICON_V001
-- id: eq-jd-wpn-qm
+- id: eq_jd_wpn_qm
   display_name_key: loc.item.eq_jd_wpn_qm.name
-  template_id: eq-jd-wpn-qm
+  template_id: eq_jd_wpn_qm
   slot_id: weapon
   series_id: chiyan
   realm_band: jindan
@@ -380,11 +380,11 @@ rows:
   - [81]
   - [96]
   base_epu: [5250000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNQM_DEFAULT_ICON_V001
-- id: eq-jd-wpn-zy
+- id: eq_jd_wpn_zy
   display_name_key: loc.item.eq_jd_wpn_zy.name
-  template_id: eq-jd-wpn-zy
+  template_id: eq_jd_wpn_zy
   slot_id: weapon
   series_id: chiyan
   realm_band: jindan
@@ -396,11 +396,11 @@ rows:
   - [81]
   - [96]
   base_epu: [5250000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNZY_DEFAULT_ICON_V001
-- id: eq-jd-wpn-bc
+- id: eq_jd_wpn_bc
   display_name_key: loc.item.eq_jd_wpn_bc.name
-  template_id: eq-jd-wpn-bc
+  template_id: eq_jd_wpn_bc
   slot_id: weapon
   series_id: chiyan
   realm_band: jindan
@@ -412,11 +412,11 @@ rows:
   - [81]
   - [96]
   base_epu: [5250000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNBC_DEFAULT_ICON_V001
-- id: eq-jd-wpn-wl
+- id: eq_jd_wpn_wl
   display_name_key: loc.item.eq_jd_wpn_wl.name
-  template_id: eq-jd-wpn-wl
+  template_id: eq_jd_wpn_wl
   slot_id: weapon
   series_id: chiyan
   realm_band: jindan
@@ -428,11 +428,11 @@ rows:
   - [81]
   - [96]
   base_epu: [5250000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNWL_DEFAULT_ICON_V001
-- id: eq-jd-robe
+- id: eq_jd_robe
   display_name_key: loc.item.eq_jd_robe.name
-  template_id: eq-jd-robe
+  template_id: eq_jd_robe
   slot_id: robe
   series_id: chiyan
   realm_band: jindan
@@ -444,11 +444,11 @@ rows:
   - [1358, 29]
   - [1615, 34]
   base_epu: [2500000, 1700000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDROBE_DEFAULT_ICON_V001
-- id: eq-jd-head
+- id: eq_jd_head
   display_name_key: loc.item.eq_jd_head.name
-  template_id: eq-jd-head
+  template_id: eq_jd_head
   slot_id: crown
   series_id: chiyan
   realm_band: jindan
@@ -460,11 +460,11 @@ rows:
   - [543, 19]
   - [646, 22]
   base_epu: [1000000, 1100000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDHEAD_DEFAULT_ICON_V001
-- id: eq-jd-wrist
+- id: eq_jd_wrist
   display_name_key: loc.item.eq_jd_wrist.name
-  template_id: eq-jd-wrist
+  template_id: eq_jd_wrist
   slot_id: bracer
   series_id: chiyan
   realm_band: jindan
@@ -476,11 +476,11 @@ rows:
   - [30, 2]
   - [36, 3]
   base_epu: [1970000, 130000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWRIST_DEFAULT_ICON_V001
-- id: eq-jd-boots
+- id: eq_jd_boots
   display_name_key: loc.item.eq_jd_boots.name
-  template_id: eq-jd-boots
+  template_id: eq_jd_boots
   slot_id: boots
   series_id: chiyan
   realm_band: jindan
@@ -492,11 +492,11 @@ rows:
   - [407, 23]
   - [484, 27]
   base_epu: [750000, 1350000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDBOOTS_DEFAULT_ICON_V001
-- id: eq-jd-neck
+- id: eq_jd_neck
   display_name_key: loc.item.eq_jd_neck.name
-  template_id: eq-jd-neck
+  template_id: eq_jd_neck
   slot_id: necklace
   series_id: chiyan
   realm_band: jindan
@@ -508,11 +508,11 @@ rows:
   - [29]
   - [35]
   base_epu: [1890000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDNECK_DEFAULT_ICON_V001
-- id: eq-jd-ring
+- id: eq_jd_ring
   display_name_key: loc.item.eq_jd_ring.name
-  template_id: eq-jd-ring
+  template_id: eq_jd_ring
   slot_id: ring
   series_id: chiyan
   realm_band: jindan
@@ -524,11 +524,11 @@ rows:
   - [30]
   - [35]
   base_epu: [1890000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDRING_DEFAULT_ICON_V001
-- id: eq-jd-jade
+- id: eq_jd_jade
   display_name_key: loc.item.eq_jd_jade.name
-  template_id: eq-jd-jade
+  template_id: eq_jd_jade
   slot_id: pendant
   series_id: chiyan
   realm_band: jindan
@@ -540,11 +540,11 @@ rows:
   - [407, 12]
   - [484, 15]
   base_epu: [750000, 720000]
-  source_group_ids: [src-base-jindan]
+  source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDJADE_DEFAULT_ICON_V001
-- id: eq-yy-wpn-qm
+- id: eq_yy_wpn_qm
   display_name_key: loc.item.eq_yy_wpn_qm.name
-  template_id: eq-yy-wpn-qm
+  template_id: eq_yy_wpn_qm
   slot_id: weapon
   series_id: rongxin
   realm_band: yuanying
@@ -556,11 +556,11 @@ rows:
   - [162]
   - [193]
   base_epu: [5250000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNQM_DEFAULT_ICON_V001
-- id: eq-yy-wpn-zy
+- id: eq_yy_wpn_zy
   display_name_key: loc.item.eq_yy_wpn_zy.name
-  template_id: eq-yy-wpn-zy
+  template_id: eq_yy_wpn_zy
   slot_id: weapon
   series_id: rongxin
   realm_band: yuanying
@@ -572,11 +572,11 @@ rows:
   - [162]
   - [193]
   base_epu: [5250000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNZY_DEFAULT_ICON_V001
-- id: eq-yy-wpn-bc
+- id: eq_yy_wpn_bc
   display_name_key: loc.item.eq_yy_wpn_bc.name
-  template_id: eq-yy-wpn-bc
+  template_id: eq_yy_wpn_bc
   slot_id: weapon
   series_id: rongxin
   realm_band: yuanying
@@ -588,11 +588,11 @@ rows:
   - [162]
   - [193]
   base_epu: [5250000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNBC_DEFAULT_ICON_V001
-- id: eq-yy-wpn-wl
+- id: eq_yy_wpn_wl
   display_name_key: loc.item.eq_yy_wpn_wl.name
-  template_id: eq-yy-wpn-wl
+  template_id: eq_yy_wpn_wl
   slot_id: weapon
   series_id: rongxin
   realm_band: yuanying
@@ -604,11 +604,11 @@ rows:
   - [162]
   - [193]
   base_epu: [5250000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNWL_DEFAULT_ICON_V001
-- id: eq-yy-robe
+- id: eq_yy_robe
   display_name_key: loc.item.eq_yy_robe.name
-  template_id: eq-yy-robe
+  template_id: eq_yy_robe
   slot_id: robe
   series_id: rongxin
   realm_band: yuanying
@@ -620,11 +620,11 @@ rows:
   - [2715, 58]
   - [3229, 69]
   base_epu: [2500000, 1700000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYROBE_DEFAULT_ICON_V001
-- id: eq-yy-head
+- id: eq_yy_head
   display_name_key: loc.item.eq_yy_head.name
-  template_id: eq-yy-head
+  template_id: eq_yy_head
   slot_id: crown
   series_id: rongxin
   realm_band: yuanying
@@ -636,11 +636,11 @@ rows:
   - [1086, 37]
   - [1292, 44]
   base_epu: [1000000, 1100000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYHEAD_DEFAULT_ICON_V001
-- id: eq-yy-wrist
+- id: eq_yy_wrist
   display_name_key: loc.item.eq_yy_wrist.name
-  template_id: eq-yy-wrist
+  template_id: eq_yy_wrist
   slot_id: bracer
   series_id: rongxin
   realm_band: yuanying
@@ -652,11 +652,11 @@ rows:
   - [61, 4]
   - [72, 5]
   base_epu: [1970000, 130000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWRIST_DEFAULT_ICON_V001
-- id: eq-yy-boots
+- id: eq_yy_boots
   display_name_key: loc.item.eq_yy_boots.name
-  template_id: eq-yy-boots
+  template_id: eq_yy_boots
   slot_id: boots
   series_id: rongxin
   realm_band: yuanying
@@ -668,11 +668,11 @@ rows:
   - [815, 46]
   - [969, 55]
   base_epu: [750000, 1350000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYBOOTS_DEFAULT_ICON_V001
-- id: eq-yy-neck
+- id: eq_yy_neck
   display_name_key: loc.item.eq_yy_neck.name
-  template_id: eq-yy-neck
+  template_id: eq_yy_neck
   slot_id: necklace
   series_id: rongxin
   realm_band: yuanying
@@ -684,11 +684,11 @@ rows:
   - [58]
   - [69]
   base_epu: [1890000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYNECK_DEFAULT_ICON_V001
-- id: eq-yy-ring
+- id: eq_yy_ring
   display_name_key: loc.item.eq_yy_ring.name
-  template_id: eq-yy-ring
+  template_id: eq_yy_ring
   slot_id: ring
   series_id: rongxin
   realm_band: yuanying
@@ -700,11 +700,11 @@ rows:
   - [59]
   - [70]
   base_epu: [1890000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYRING_DEFAULT_ICON_V001
-- id: eq-yy-jade
+- id: eq_yy_jade
   display_name_key: loc.item.eq_yy_jade.name
-  template_id: eq-yy-jade
+  template_id: eq_yy_jade
   slot_id: pendant
   series_id: rongxin
   realm_band: yuanying
@@ -716,11 +716,11 @@ rows:
   - [814, 25]
   - [968, 29]
   base_epu: [750000, 720000]
-  source_group_ids: [src-base-yuanying]
+  source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYJADE_DEFAULT_ICON_V001
-- id: eq-hs-wpn-qm
+- id: eq_hs_wpn_qm
   display_name_key: loc.item.eq_hs_wpn_qm.name
-  template_id: eq-hs-wpn-qm
+  template_id: eq_hs_wpn_qm
   slot_id: weapon
   series_id: kunlun
   realm_band: huashen
@@ -732,11 +732,11 @@ rows:
   - [324]
   - [386]
   base_epu: [5250000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNQM_DEFAULT_ICON_V001
-- id: eq-hs-wpn-zy
+- id: eq_hs_wpn_zy
   display_name_key: loc.item.eq_hs_wpn_zy.name
-  template_id: eq-hs-wpn-zy
+  template_id: eq_hs_wpn_zy
   slot_id: weapon
   series_id: kunlun
   realm_band: huashen
@@ -748,11 +748,11 @@ rows:
   - [324]
   - [386]
   base_epu: [5250000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNZY_DEFAULT_ICON_V001
-- id: eq-hs-wpn-bc
+- id: eq_hs_wpn_bc
   display_name_key: loc.item.eq_hs_wpn_bc.name
-  template_id: eq-hs-wpn-bc
+  template_id: eq_hs_wpn_bc
   slot_id: weapon
   series_id: kunlun
   realm_band: huashen
@@ -764,11 +764,11 @@ rows:
   - [324]
   - [386]
   base_epu: [5250000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNBC_DEFAULT_ICON_V001
-- id: eq-hs-wpn-wl
+- id: eq_hs_wpn_wl
   display_name_key: loc.item.eq_hs_wpn_wl.name
-  template_id: eq-hs-wpn-wl
+  template_id: eq_hs_wpn_wl
   slot_id: weapon
   series_id: kunlun
   realm_band: huashen
@@ -780,11 +780,11 @@ rows:
   - [324]
   - [386]
   base_epu: [5250000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNWL_DEFAULT_ICON_V001
-- id: eq-hs-robe
+- id: eq_hs_robe
   display_name_key: loc.item.eq_hs_robe.name
-  template_id: eq-hs-robe
+  template_id: eq_hs_robe
   slot_id: robe
   series_id: kunlun
   realm_band: huashen
@@ -796,11 +796,11 @@ rows:
   - [5431, 116]
   - [6458, 137]
   base_epu: [2500000, 1700000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSROBE_DEFAULT_ICON_V001
-- id: eq-hs-head
+- id: eq_hs_head
   display_name_key: loc.item.eq_hs_head.name
-  template_id: eq-hs-head
+  template_id: eq_hs_head
   slot_id: crown
   series_id: kunlun
   realm_band: huashen
@@ -812,11 +812,11 @@ rows:
   - [2172, 75]
   - [2583, 89]
   base_epu: [1000000, 1100000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSHEAD_DEFAULT_ICON_V001
-- id: eq-hs-wrist
+- id: eq_hs_wrist
   display_name_key: loc.item.eq_hs_wrist.name
-  template_id: eq-hs-wrist
+  template_id: eq_hs_wrist
   slot_id: bracer
   series_id: kunlun
   realm_band: huashen
@@ -828,11 +828,11 @@ rows:
   - [122, 9]
   - [145, 11]
   base_epu: [1970000, 130000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWRIST_DEFAULT_ICON_V001
-- id: eq-hs-boots
+- id: eq_hs_boots
   display_name_key: loc.item.eq_hs_boots.name
-  template_id: eq-hs-boots
+  template_id: eq_hs_boots
   slot_id: boots
   series_id: kunlun
   realm_band: huashen
@@ -844,11 +844,11 @@ rows:
   - [1629, 92]
   - [1937, 109]
   base_epu: [750000, 1350000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSBOOTS_DEFAULT_ICON_V001
-- id: eq-hs-neck
+- id: eq_hs_neck
   display_name_key: loc.item.eq_hs_neck.name
-  template_id: eq-hs-neck
+  template_id: eq_hs_neck
   slot_id: necklace
   series_id: kunlun
   realm_band: huashen
@@ -860,11 +860,11 @@ rows:
   - [117]
   - [139]
   base_epu: [1890000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSNECK_DEFAULT_ICON_V001
-- id: eq-hs-ring
+- id: eq_hs_ring
   display_name_key: loc.item.eq_hs_ring.name
-  template_id: eq-hs-ring
+  template_id: eq_hs_ring
   slot_id: ring
   series_id: kunlun
   realm_band: huashen
@@ -876,11 +876,11 @@ rows:
   - [116]
   - [138]
   base_epu: [1890000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSRING_DEFAULT_ICON_V001
-- id: eq-hs-jade
+- id: eq_hs_jade
   display_name_key: loc.item.eq_hs_jade.name
-  template_id: eq-hs-jade
+  template_id: eq_hs_jade
   slot_id: pendant
   series_id: kunlun
   realm_band: huashen
@@ -892,5 +892,5 @@ rows:
   - [1629, 48]
   - [1938, 58]
   base_epu: [750000, 720000]
-  source_group_ids: [src-base-huashen]
+  source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSJADE_DEFAULT_ICON_V001

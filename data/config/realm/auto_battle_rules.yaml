@@ -12,7 +12,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D08
 rows:
-- id: auto-battle-v1
+- id: auto_battle_v1
   display_name_key: loc.realm.auto_battle.name
   param_version: AUTO-BATTLE-V1
   account_daily_budget_ref: param:AUTO-BATTLE-V1/account_daily_budget

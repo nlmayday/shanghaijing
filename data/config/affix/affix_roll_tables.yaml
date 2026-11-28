@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: affix-roll-v1
+- id: affix_roll_v1
   display_name_key: loc.affix.roll.v1
   rule_version: AFFIX-ROLL-V1
   affix_count_table:
@@ -39,4 +39,4 @@ rows:
   - quality_id: shen
     tier_weights: [0, 0, 5000, 3500, 1500]
   family_draw: {mode: EQUAL_WEIGHT_WITHOUT_REPLACEMENT, legal_family_pool_by_slot_ref: 'col:affix/affixes/eligible_slots', exclusion_rule_ref: 'col:affix/exclusions/member_affix_ids'}
-  budget_overflow_rule_ref: affix-budget-v1
+  budget_overflow_rule_ref: affix_budget_v1

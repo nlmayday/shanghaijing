@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: fuse-fan-ling
+- id: fuse_fan_ling
   display_name_key: loc.soul.fuse.fan_ling
   from_quality_id: fan
   to_quality_id: ling
@@ -29,7 +29,7 @@ rows:
   passive_reroll: true
   mutation_inherit: false
   lineage_rule: VALUE_WEIGHTED
-- id: fuse-ling-bao
+- id: fuse_ling_bao
   display_name_key: loc.soul.fuse.ling_bao
   from_quality_id: ling
   to_quality_id: bao

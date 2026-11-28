@@ -12,7 +12,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: soul-wash-v1
+- id: soul_wash_v1
   display_name_key: loc.soul.wash.v1
   eligible_quality_ref: param:SOUL-SOUL-WASH-RULES-V1/eligible_quality
   max_wash_count_ref: param:SOUL-SOUL-WASH-RULES-V1/max_wash_count

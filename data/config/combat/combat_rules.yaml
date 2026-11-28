@@ -14,7 +14,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D08
 rows:
-- id: combat-rules-v1
+- id: combat_rules_v1
   display_name_key: loc.combat.rules.name
   formula_version: combat.v1
   step_order: [legality, geometry, attack_sample, skill_coefficient, crit, damage_bonus, vulnerability, defense, damage_reduction, scene, block, transfer, shield, hp, life_save, death, derived]

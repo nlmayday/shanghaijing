@@ -111,7 +111,7 @@ func TestParamOnlyPass(t *testing.T) {
 func TestParamOnlyLiteral(t *testing.T) {
 	f := paramOnlyFixture(t)
 	f.row("realm/auto_battle_rules", 0)["spirit_rate_ref"] = int64(5)
-	mustFail(t, f.run("CFG-CHK-016"), "CFG-CHK-016", "auto-battle-v1", "/spirit_rate_ref")
+	mustFail(t, f.run("CFG-CHK-016"), "CFG-CHK-016", "auto_battle_v1", "/spirit_rate_ref")
 }
 
 func TestParamOnlyUnresolved(t *testing.T) {

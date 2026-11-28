@@ -12,7 +12,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: affinity-v1
+- id: affinity_v1
   display_name_key: loc.soul.affinity.v1
   tiers:
   - {min: 61, max: 100, state_id: NORMAL, passive_scale_bps: 10000, active_enabled: true}

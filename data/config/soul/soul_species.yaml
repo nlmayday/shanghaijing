@@ -16,7 +16,7 @@ rows:
 - id: qiongqi
   display_name_key: loc.soul.qiongqi.name
   species_id: qiongqi
-  active_skill_id: soul-qiongqi
+  active_skill_id: soul_qiongqi
   natal_selectable: true
   scaling_target: DAMAGE
   role_tags: [BURST, DASH]
@@ -30,7 +30,7 @@ rows:
 - id: taotie
   display_name_key: loc.soul.taotie.name
   species_id: taotie
-  active_skill_id: soul-taotie
+  active_skill_id: soul_taotie
   natal_selectable: false
   scaling_target: SHIELD
   role_tags: [SUSTAIN, DISPEL]
@@ -44,7 +44,7 @@ rows:
 - id: jiuwei
   display_name_key: loc.soul.jiuwei.name
   species_id: jiuwei
-  active_skill_id: soul-jiuwei
+  active_skill_id: soul_jiuwei
   natal_selectable: true
   scaling_target: NONE
   role_tags: [DECOY]
@@ -58,7 +58,7 @@ rows:
 - id: kuiniu
   display_name_key: loc.soul.kuiniu.name
   species_id: kuiniu
-  active_skill_id: soul-kuiniu
+  active_skill_id: soul_kuiniu
   natal_selectable: false
   scaling_target: DAMAGE
   role_tags: [CONTROL, INTERRUPT]
@@ -71,7 +71,7 @@ rows:
 - id: xuanwu
   display_name_key: loc.soul.xuanwu.name
   species_id: xuanwu
-  active_skill_id: soul-xuanwu
+  active_skill_id: soul_xuanwu
   natal_selectable: true
   scaling_target: SHIELD
   role_tags: [DEFENSE]
@@ -84,7 +84,7 @@ rows:
 - id: yinglong
   display_name_key: loc.soul.yinglong.name
   species_id: yinglong
-  active_skill_id: soul-yinglong
+  active_skill_id: soul_yinglong
   natal_selectable: false
   scaling_target: NONE
   role_tags: [MOBILITY]

@@ -12,6 +12,6 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: item-level-roll-v1
+- id: item_level_roll_v1
   display_name_key: loc.loot.item_level_roll.v1
   level_weight: [1500, 2000, 2500, 2500, 1500]

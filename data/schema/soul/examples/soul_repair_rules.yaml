@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - id: soul-repair-v1
+  - id: soul_repair_v1
     display_name_key: loc.soul.repair.name
     param_version: SOUL-REPAIR-V1
     quality_fragment_cost:

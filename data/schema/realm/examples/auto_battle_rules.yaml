@@ -2,7 +2,7 @@
 table: auto_battle_rules
 sources: [02_requirements/06§7.1]
 rows:
-  - id: auto-battle-v1
+  - id: auto_battle_v1
     schema_version: 1
     content_version: 1
     status: active

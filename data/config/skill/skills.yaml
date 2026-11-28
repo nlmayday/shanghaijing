@@ -16,10 +16,10 @@ defaults:
   tags: []
   change_id: CHG-P0-D08
 rows:
-- id: qmj-a0
+- id: qmj_a0
   display_name_key: loc.skill.qmj_a0.name
   tags: []
-  skill_id: qmj-a0
+  skill_id: qmj_a0
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -78,10 +78,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_a0
-- id: qmj-a1
+- id: qmj_a1
   display_name_key: loc.skill.qmj_a1.name
   tags: [budget.high_freq_single]
-  skill_id: qmj-a1
+  skill_id: qmj_a1
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -140,10 +140,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_a1
-- id: qmj-a2
+- id: qmj_a2
   display_name_key: loc.skill.qmj_a2.name
   tags: [budget.displacement]
-  skill_id: qmj-a2
+  skill_id: qmj_a2
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -187,7 +187,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
-  apply_effect_ids: [qmj-a2-shield, qmj-a2-super-armor]
+  apply_effect_ids: [qmj_a2_shield, qmj_a2_super_armor]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -202,10 +202,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_a2
-- id: qmj-a3
+- id: qmj_a3
   display_name_key: loc.skill.qmj_a3.name
   tags: [budget.mid_aoe]
-  skill_id: qmj-a3
+  skill_id: qmj_a3
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -249,7 +249,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [qmj-a3-single-target]
+  apply_effect_ids: [qmj_a3_single_target]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -264,17 +264,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_a3
-- id: qmj-s1
+- id: qmj_s1
   display_name_key: loc.skill.qmj_s1.name
   tags: [budget.heavy_burst]
-  skill_id: qmj-s1
+  skill_id: qmj_s1
   class_owner: qmj
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.qmj_s1.name
   desc_key: loc.skill.qmj_s1.desc
   icon_id: SKL_QMJS1_DEFAULT_ICON_V001
-  route: qmj-sha
+  route: qmj_sha
   unlock_node: 3
   is_finisher: false
   cast_type: TARGETED
@@ -311,7 +311,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [qmj-s1-flaw-burst]
+  apply_effect_ids: [qmj_s1_flaw_burst]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -326,17 +326,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_s1
-- id: qmj-s2
+- id: qmj_s2
   display_name_key: loc.skill.qmj_s2.name
   tags: [budget.displacement]
-  skill_id: qmj-s2
+  skill_id: qmj_s2
   class_owner: qmj
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.qmj_s2.name
   desc_key: loc.skill.qmj_s2.desc
   icon_id: SKL_QMJS2_DEFAULT_ICON_V001
-  route: qmj-sha
+  route: qmj_sha
   unlock_node: 5
   is_finisher: true
   cast_type: TARGETED
@@ -373,7 +373,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [qmj-s2-flaw-required]
+  apply_effect_ids: [qmj_s2_flaw_required]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -388,17 +388,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_s2
-- id: qmj-q1
+- id: qmj_q1
   display_name_key: loc.skill.qmj_q1.name
   tags: [budget.mid_aoe]
-  skill_id: qmj-q1
+  skill_id: qmj_q1
   class_owner: qmj
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.qmj_q1.name
   desc_key: loc.skill.qmj_q1.desc
   icon_id: SKL_QMJQ1_DEFAULT_ICON_V001
-  route: qmj-qing
+  route: qmj_qing
   unlock_node: 3
   is_finisher: false
   cast_type: INSTANT
@@ -435,7 +435,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [qmj-q1-sword-qi, qmj-q1-single-target]
+  apply_effect_ids: [qmj_q1_sword_qi, qmj_q1_single_target]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -450,17 +450,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_q1
-- id: qmj-q2
+- id: qmj_q2
   display_name_key: loc.skill.qmj_q2.name
   tags: []
-  skill_id: qmj-q2
+  skill_id: qmj_q2
   class_owner: qmj
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.qmj_q2.name
   desc_key: loc.skill.qmj_q2.desc
   icon_id: SKL_QMJQ2_DEFAULT_ICON_V001
-  route: qmj-qing
+  route: qmj_qing
   unlock_node: 5
   is_finisher: true
   cast_type: GROUND
@@ -497,7 +497,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [qmj-q2-field]
+  apply_effect_ids: [qmj_q2_field]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -512,10 +512,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.qmj_q2
-- id: zyw-a0
+- id: zyw_a0
   display_name_key: loc.skill.zyw_a0.name
   tags: []
-  skill_id: zyw-a0
+  skill_id: zyw_a0
   class_owner: zyw
   monster_owner: null
   soul_owner: null
@@ -574,10 +574,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_a0
-- id: zyw-a1
+- id: zyw_a1
   display_name_key: loc.skill.zyw_a1.name
   tags: [budget.hard_control]
-  skill_id: zyw-a1
+  skill_id: zyw_a1
   class_owner: zyw
   monster_owner: null
   soul_owner: null
@@ -621,7 +621,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [zyw-a1-daze, zyw-a1-threat]
+  apply_effect_ids: [zyw_a1_daze, zyw_a1_threat]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -636,10 +636,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_a1
-- id: zyw-a2
+- id: zyw_a2
   display_name_key: loc.skill.zyw_a2.name
   tags: []
-  skill_id: zyw-a2
+  skill_id: zyw_a2
   class_owner: zyw
   monster_owner: null
   soul_owner: null
@@ -683,7 +683,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [zyw-a2-guard]
+  apply_effect_ids: [zyw_a2_guard]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -698,10 +698,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_a2
-- id: zyw-a3
+- id: zyw_a3
   display_name_key: loc.skill.zyw_a3.name
   tags: [budget.displacement]
-  skill_id: zyw-a3
+  skill_id: zyw_a3
   class_owner: zyw
   monster_owner: null
   soul_owner: null
@@ -745,7 +745,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [zyw-a3-super-armor]
+  apply_effect_ids: [zyw_a3_super_armor]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -760,17 +760,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_a3
-- id: zyw-j1
+- id: zyw_j1
   display_name_key: loc.skill.zyw_j1.name
   tags: [budget.defense_heal]
-  skill_id: zyw-j1
+  skill_id: zyw_j1
   class_owner: zyw
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.zyw_j1.name
   desc_key: loc.skill.zyw_j1.desc
   icon_id: SKL_ZYWJ1_DEFAULT_ICON_V001
-  route: zyw-jin
+  route: zyw_jin
   unlock_node: 3
   is_finisher: false
   cast_type: INSTANT
@@ -807,7 +807,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
-  apply_effect_ids: [zyw-j1-shield, zyw-j1-block, zyw-j1-block-reduction, zyw-j1-ally-shield]
+  apply_effect_ids: [zyw_j1_shield, zyw_j1_block, zyw_j1_block_reduction, zyw_j1_ally_shield]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -822,17 +822,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_j1
-- id: zyw-j2
+- id: zyw_j2
   display_name_key: loc.skill.zyw_j2.name
   tags: []
-  skill_id: zyw-j2
+  skill_id: zyw_j2
   class_owner: zyw
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.zyw_j2.name
   desc_key: loc.skill.zyw_j2.desc
   icon_id: SKL_ZYWJ2_DEFAULT_ICON_V001
-  route: zyw-jin
+  route: zyw_jin
   unlock_node: 5
   is_finisher: true
   cast_type: TARGETED
@@ -869,7 +869,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [zyw-j2-share]
+  apply_effect_ids: [zyw_j2_share]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -884,17 +884,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_j2
-- id: zyw-x1
+- id: zyw_x1
   display_name_key: loc.skill.zyw_x1.name
   tags: []
-  skill_id: zyw-x1
+  skill_id: zyw_x1
   class_owner: zyw
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.zyw_x1.name
   desc_key: loc.skill.zyw_x1.desc
   icon_id: SKL_ZYWX1_DEFAULT_ICON_V001
-  route: zyw-xue
+  route: zyw_xue
   unlock_node: 3
   is_finisher: false
   cast_type: INSTANT
@@ -931,7 +931,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [zyw-x1-counter-ready]
+  apply_effect_ids: [zyw_x1_counter_ready]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -946,17 +946,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_x1
-- id: zyw-x2
+- id: zyw_x2
   display_name_key: loc.skill.zyw_x2.name
   tags: []
-  skill_id: zyw-x2
+  skill_id: zyw_x2
   class_owner: zyw
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.zyw_x2.name
   desc_key: loc.skill.zyw_x2.desc
   icon_id: SKL_ZYWX2_DEFAULT_ICON_V001
-  route: zyw-xue
+  route: zyw_xue
   unlock_node: 5
   is_finisher: true
   cast_type: INSTANT
@@ -993,7 +993,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [zyw-x2-counter, zyw-x2-knockback]
+  apply_effect_ids: [zyw_x2_counter, zyw_x2_knockback]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1008,10 +1008,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.zyw_x2
-- id: bcd-a0
+- id: bcd_a0
   display_name_key: loc.skill.bcd_a0.name
   tags: []
-  skill_id: bcd-a0
+  skill_id: bcd_a0
   class_owner: bcd
   monster_owner: null
   soul_owner: null
@@ -1070,10 +1070,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_a0
-- id: bcd-a1
+- id: bcd_a1
   display_name_key: loc.skill.bcd_a1.name
   tags: [budget.mid_aoe]
-  skill_id: bcd-a1
+  skill_id: bcd_a1
   class_owner: bcd
   monster_owner: null
   soul_owner: null
@@ -1117,7 +1117,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [bcd-a1-field]
+  apply_effect_ids: [bcd_a1_field]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1132,10 +1132,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_a1
-- id: bcd-a2
+- id: bcd_a2
   display_name_key: loc.skill.bcd_a2.name
   tags: [budget.defense_heal]
-  skill_id: bcd-a2
+  skill_id: bcd_a2
   class_owner: bcd
   monster_owner: null
   soul_owner: null
@@ -1179,7 +1179,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: {formula: combat.heal, rounding: FLOOR}
   shield_formula: null
-  apply_effect_ids: [bcd-a2-heal, bcd-a2-cleanse]
+  apply_effect_ids: [bcd_a2_heal, bcd_a2_cleanse]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1194,10 +1194,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_a2
-- id: bcd-a3
+- id: bcd_a3
   display_name_key: loc.skill.bcd_a3.name
   tags: []
-  skill_id: bcd-a3
+  skill_id: bcd_a3
   class_owner: bcd
   monster_owner: null
   soul_owner: null
@@ -1241,7 +1241,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [bcd-a3-anti-heal]
+  apply_effect_ids: [bcd_a3_anti_heal]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1256,17 +1256,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_a3
-- id: bcd-d1
+- id: bcd_d1
   display_name_key: loc.skill.bcd_d1.name
   tags: [budget.heavy_burst]
-  skill_id: bcd-d1
+  skill_id: bcd_d1
   class_owner: bcd
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.bcd_d1.name
   desc_key: loc.skill.bcd_d1.desc
   icon_id: SKL_BCDD1_DEFAULT_ICON_V001
-  route: bcd-du
+  route: bcd_du
   unlock_node: 3
   is_finisher: false
   cast_type: TARGETED
@@ -1303,7 +1303,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [bcd-d1-detonate]
+  apply_effect_ids: [bcd_d1_detonate]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1318,17 +1318,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_d1
-- id: bcd-d2
+- id: bcd_d2
   display_name_key: loc.skill.bcd_d2.name
   tags: []
-  skill_id: bcd-d2
+  skill_id: bcd_d2
   class_owner: bcd
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.bcd_d2.name
   desc_key: loc.skill.bcd_d2.desc
   icon_id: SKL_BCDD2_DEFAULT_ICON_V001
-  route: bcd-du
+  route: bcd_du
   unlock_node: 5
   is_finisher: true
   cast_type: INSTANT
@@ -1365,7 +1365,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [bcd-d2-settle]
+  apply_effect_ids: [bcd_d2_settle]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1380,17 +1380,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_d2
-- id: bcd-h1
+- id: bcd_h1
   display_name_key: loc.skill.bcd_h1.name
   tags: []
-  skill_id: bcd-h1
+  skill_id: bcd_h1
   class_owner: bcd
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.bcd_h1.name
   desc_key: loc.skill.bcd_h1.desc
   icon_id: SKL_BCDH1_DEFAULT_ICON_V001
-  route: bcd-hui
+  route: bcd_hui
   unlock_node: 3
   is_finisher: false
   cast_type: GROUND
@@ -1427,7 +1427,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: {formula: combat.heal, rounding: FLOOR}
   shield_formula: null
-  apply_effect_ids: [bcd-h1-field]
+  apply_effect_ids: [bcd_h1_field]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1442,17 +1442,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_h1
-- id: bcd-h2
+- id: bcd_h2
   display_name_key: loc.skill.bcd_h2.name
   tags: []
-  skill_id: bcd-h2
+  skill_id: bcd_h2
   class_owner: bcd
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.bcd_h2.name
   desc_key: loc.skill.bcd_h2.desc
   icon_id: SKL_BCDH2_DEFAULT_ICON_V001
-  route: bcd-hui
+  route: bcd_hui
   unlock_node: 5
   is_finisher: true
   cast_type: TARGETED
@@ -1489,7 +1489,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
-  apply_effect_ids: [bcd-h2-shield, bcd-h2-heal-received]
+  apply_effect_ids: [bcd_h2_shield, bcd_h2_heal_received]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1504,10 +1504,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.bcd_h2
-- id: wly-a0
+- id: wly_a0
   display_name_key: loc.skill.wly_a0.name
   tags: []
-  skill_id: wly-a0
+  skill_id: wly_a0
   class_owner: wly
   monster_owner: null
   soul_owner: null
@@ -1566,10 +1566,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_a0
-- id: wly-a1
+- id: wly_a1
   display_name_key: loc.skill.wly_a1.name
   tags: [budget.high_freq_single]
-  skill_id: wly-a1
+  skill_id: wly_a1
   class_owner: wly
   monster_owner: null
   soul_owner: null
@@ -1628,10 +1628,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_a1
-- id: wly-a2
+- id: wly_a2
   display_name_key: loc.skill.wly_a2.name
   tags: [budget.hard_control]
-  skill_id: wly-a2
+  skill_id: wly_a2
   class_owner: wly
   monster_owner: null
   soul_owner: null
@@ -1675,7 +1675,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [wly-a2-root]
+  apply_effect_ids: [wly_a2_root]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1690,10 +1690,10 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_a2
-- id: wly-a3
+- id: wly_a3
   display_name_key: loc.skill.wly_a3.name
   tags: []
-  skill_id: wly-a3
+  skill_id: wly_a3
   class_owner: wly
   monster_owner: null
   soul_owner: null
@@ -1752,17 +1752,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_a3
-- id: wly-q1
+- id: wly_q1
   display_name_key: loc.skill.wly_q1.name
   tags: [budget.high_freq_single]
-  skill_id: wly-q1
+  skill_id: wly_q1
   class_owner: wly
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.wly_q1.name
   desc_key: loc.skill.wly_q1.desc
   icon_id: SKL_WLYQ1_DEFAULT_ICON_V001
-  route: wly-qi
+  route: wly_qi
   unlock_node: 3
   is_finisher: false
   cast_type: TARGETED
@@ -1799,7 +1799,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [wly-q1-mark]
+  apply_effect_ids: [wly_q1_mark]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1814,17 +1814,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_q1
-- id: wly-q2
+- id: wly_q2
   display_name_key: loc.skill.wly_q2.name
   tags: []
-  skill_id: wly-q2
+  skill_id: wly_q2
   class_owner: wly
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.wly_q2.name
   desc_key: loc.skill.wly_q2.desc
   icon_id: SKL_WLYQ2_DEFAULT_ICON_V001
-  route: wly-qi
+  route: wly_qi
   unlock_node: 5
   is_finisher: true
   cast_type: TARGETED
@@ -1861,7 +1861,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [wly-q2-strikes]
+  apply_effect_ids: [wly_q2_strikes]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1876,17 +1876,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_q2
-- id: wly-f1
+- id: wly_f1
   display_name_key: loc.skill.wly_f1.name
   tags: []
-  skill_id: wly-f1
+  skill_id: wly_f1
   class_owner: wly
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.wly_f1.name
   desc_key: loc.skill.wly_f1.desc
   icon_id: SKL_WLYF1_DEFAULT_ICON_V001
-  route: wly-feng
+  route: wly_feng
   unlock_node: 3
   is_finisher: false
   cast_type: GROUND
@@ -1923,7 +1923,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [wly-f1-field, wly-f1-slow]
+  apply_effect_ids: [wly_f1_field, wly_f1_slow]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -1938,17 +1938,17 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_f1
-- id: wly-f2
+- id: wly_f2
   display_name_key: loc.skill.wly_f2.name
   tags: [budget.displacement]
-  skill_id: wly-f2
+  skill_id: wly_f2
   class_owner: wly
   monster_owner: null
   soul_owner: null
   name_key: loc.skill.wly_f2.name
   desc_key: loc.skill.wly_f2.desc
   icon_id: SKL_WLYF2_DEFAULT_ICON_V001
-  route: wly-feng
+  route: wly_feng
   unlock_node: 5
   is_finisher: true
   cast_type: INSTANT
@@ -1985,7 +1985,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [wly-f2-return-point]
+  apply_effect_ids: [wly_f2_return_point]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -2000,11 +2000,11 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.wly_f2
-- id: soul-qiongqi
+- id: soul_qiongqi
   display_name_key: loc.skill.soul_qiongqi.name
   tags: []
   change_id: CHG-P0-D10
-  skill_id: soul-qiongqi
+  skill_id: soul_qiongqi
   class_owner: null
   monster_owner: null
   soul_owner: qiongqi
@@ -2048,7 +2048,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [soul-qiongqi-lifesteal]
+  apply_effect_ids: [soul_qiongqi_lifesteal]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -2063,11 +2063,11 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.soul_qiongqi
-- id: soul-taotie
+- id: soul_taotie
   display_name_key: loc.skill.soul_taotie.name
   tags: []
   change_id: CHG-P0-D10
-  skill_id: soul-taotie
+  skill_id: soul_taotie
   class_owner: null
   monster_owner: null
   soul_owner: taotie
@@ -2111,7 +2111,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
-  apply_effect_ids: [soul-taotie-shield, soul-taotie-shield-plain, soul-taotie-dispel]
+  apply_effect_ids: [soul_taotie_shield, soul_taotie_shield_plain, soul_taotie_dispel]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -2126,11 +2126,11 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.soul_taotie
-- id: soul-jiuwei
+- id: soul_jiuwei
   display_name_key: loc.skill.soul_jiuwei.name
   tags: []
   change_id: CHG-P0-D10
-  skill_id: soul-jiuwei
+  skill_id: soul_jiuwei
   class_owner: null
   monster_owner: null
   soul_owner: jiuwei
@@ -2174,7 +2174,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [soul-jiuwei-phantoms]
+  apply_effect_ids: [soul_jiuwei_phantoms]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -2189,11 +2189,11 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.soul_jiuwei
-- id: soul-kuiniu
+- id: soul_kuiniu
   display_name_key: loc.skill.soul_kuiniu.name
   tags: []
   change_id: CHG-P0-D10
-  skill_id: soul-kuiniu
+  skill_id: soul_kuiniu
   class_owner: null
   monster_owner: null
   soul_owner: kuiniu
@@ -2237,7 +2237,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [soul-kuiniu-stun]
+  apply_effect_ids: [soul_kuiniu_stun]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -2252,11 +2252,11 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.soul_kuiniu
-- id: soul-xuanwu
+- id: soul_xuanwu
   display_name_key: loc.skill.soul_xuanwu.name
   tags: []
   change_id: CHG-P0-D10
-  skill_id: soul-xuanwu
+  skill_id: soul_xuanwu
   class_owner: null
   monster_owner: null
   soul_owner: xuanwu
@@ -2300,7 +2300,7 @@ rows:
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
-  apply_effect_ids: [soul-xuanwu-shield, soul-xuanwu-guard]
+  apply_effect_ids: [soul_xuanwu_shield, soul_xuanwu_guard]
   duration_ms: null
   stack_rule: null
   dispel_tags: []
@@ -2315,11 +2315,11 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.soul_xuanwu
-- id: soul-yinglong
+- id: soul_yinglong
   display_name_key: loc.skill.soul_yinglong.name
   tags: []
   change_id: CHG-P0-D10
-  skill_id: soul-yinglong
+  skill_id: soul_yinglong
   class_owner: null
   monster_owner: null
   soul_owner: yinglong

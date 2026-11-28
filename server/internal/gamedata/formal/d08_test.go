@@ -280,7 +280,7 @@ func TestD08SkillManaAndBudget(t *testing.T) {
 	jsonFile(t, "skill", "catalog.json", &cat)
 	want := map[string]int{}
 	for i, s := range cat.Skills {
-		want[strings.ToLower(s.ID)] = i
+		want[underscore(strings.ToLower(s.ID))] = i
 	}
 	var exceptions []skill.BudgetException
 	for _, id := range strs(param(t, "param:SKILL-SKILLS-V1/budget.exceptions")) {
@@ -362,7 +362,7 @@ func TestD08ManualsAndUnlocks(t *testing.T) {
 		if str(s["class_owner"]) == "" {
 			continue
 		}
-		suffix := id[strings.LastIndex(id, "-")+1:]
+		suffix := id[strings.LastIndex(id, "_")+1:]
 		want, ok := unlock[suffix]
 		if !ok {
 			want = 3
@@ -453,7 +453,7 @@ func TestD08StepOrderSignature(t *testing.T) {
 func TestD08MatchesLineFiles(t *testing.T) {
 	nodes := byKey(t, table(t, "realm/realm_nodes"), "id")
 	for _, f := range textRows(t, "realm", "realm_nodes.txt") {
-		n := nodes[fmt.Sprintf("node-%02s", f[0])]
+		n := nodes[fmt.Sprintf("node_%02s", f[0])]
 		if n == nil {
 			t.Errorf("node %s missing", f[0])
 			continue
@@ -531,7 +531,7 @@ func matchStatusFile(t *testing.T) {
 	jsonFile(t, "combat", "status.json", &fx)
 	rows := byKey(t, table(t, "skill/status"), "id")
 	for _, w := range fx.Statuses {
-		id := strings.ToLower(w["id"].(string))
+		id := underscore(strings.ToLower(w["id"].(string)))
 		if w["category"] == "SCHOOL_RESOURCE" || w["category"] == "INSTANCE_MECHANIC" {
 			continue // the file uses sample IDs for these two categories
 		}

@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: reforge-base
+- id: reforge_base
   display_name_key: loc.prod.reforge.base
   target_type: BASE
   sacrifice_filter: SAME_SLOT_SAME_REALM_GRADE_AT_LEAST_ONE_BELOW
@@ -23,10 +23,10 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  result_pool: affix-roll-v1
+  result_pool: affix_roll_v1
   pending_ttl_ms: 86400000
   timeout_action: KEEP_OLD
-- id: reforge-set
+- id: reforge_set
   display_name_key: loc.prod.reforge.set
   target_type: SET
   sacrifice_filter: SAME_TEMPLATE
@@ -36,10 +36,10 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  result_pool: affix-roll-v1
+  result_pool: affix_roll_v1
   pending_ttl_ms: 86400000
   timeout_action: KEEP_OLD
-- id: reforge-unique
+- id: reforge_unique
   display_name_key: loc.prod.reforge.unique
   target_type: UNIQUE
   sacrifice_filter: SAME_TEMPLATE
@@ -49,6 +49,6 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  result_pool: affix-roll-v1
+  result_pool: affix_roll_v1
   pending_ttl_ms: 86400000
   timeout_action: KEEP_OLD

@@ -12,7 +12,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: salvage-lq
+- id: salvage_lq
   display_name_key: loc.prod.salvage.lianqi
   realm: lianqi
   slot_weight: col:item/slots/weight_bps
@@ -20,7 +20,7 @@ rows:
   node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
   binding_output: SAME_AS_INPUT
   entitlement_output: 0
-- id: salvage-zj
+- id: salvage_zj
   display_name_key: loc.prod.salvage.zhuji
   realm: zhuji
   slot_weight: col:item/slots/weight_bps
@@ -28,7 +28,7 @@ rows:
   node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
   binding_output: SAME_AS_INPUT
   entitlement_output: 0
-- id: salvage-jd
+- id: salvage_jd
   display_name_key: loc.prod.salvage.jindan
   realm: jindan
   slot_weight: col:item/slots/weight_bps
@@ -36,7 +36,7 @@ rows:
   node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
   binding_output: SAME_AS_INPUT
   entitlement_output: 0
-- id: salvage-yy
+- id: salvage_yy
   display_name_key: loc.prod.salvage.yuanying
   realm: yuanying
   slot_weight: col:item/slots/weight_bps
@@ -44,7 +44,7 @@ rows:
   node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
   binding_output: SAME_AS_INPUT
   entitlement_output: 0
-- id: salvage-hs
+- id: salvage_hs
   display_name_key: loc.prod.salvage.huashen
   realm: huashen
   slot_weight: col:item/slots/weight_bps

@@ -17,8 +17,8 @@ rows:
     display_name_key: loc.set.source.t03_field_event
     monster_ids: [t03]
     variant: FIELD_EVENT
-    set_ids: [set-qm, set-bc, set-tr]
-    unique_ids: [uni-sword-soul, uni-sword-void]
+    set_ids: [set_qm, set_bc, set_tr]
+    unique_ids: [uni_sword_soul, uni_sword_void]
     realm_band: huashen
     eligibility:
       min_quality_id: bao

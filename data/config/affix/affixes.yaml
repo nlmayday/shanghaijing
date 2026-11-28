@@ -165,7 +165,7 @@ rows:
   unit: BPS
   tier_values: [200, 300, 400, 500, 600]
   eligible_slots: [necklace, pendant]
-  exclusive_group: heal-shield
+  exclusive_group: heal_shield
   budget_epu: [50000, 80000, 120000, 180000, 250000]
   stack_rule: SAME_GROUP_ADD
   display_template_key: loc.affix.aff_heal.template
@@ -176,7 +176,7 @@ rows:
   unit: BPS
   tier_values: [200, 300, 400, 500, 600]
   eligible_slots: [robe, pendant]
-  exclusive_group: heal-shield
+  exclusive_group: heal_shield
   budget_epu: [50000, 80000, 120000, 180000, 250000]
   stack_rule: SAME_GROUP_ADD
   display_template_key: loc.affix.aff_shield.template
@@ -198,7 +198,7 @@ rows:
   unit: BPS
   tier_values: [200, 300, 400, 500, 600]
   eligible_slots: [weapon, bracer, ring]
-  exclusive_group: scene-damage
+  exclusive_group: scene_damage
   budget_epu: [40000, 64000, 96000, 144000, 200000]
   stack_rule: SAME_GROUP_ADD
   display_template_key: loc.affix.aff_normal_dmg.template
@@ -209,7 +209,7 @@ rows:
   unit: BPS
   tier_values: [200, 300, 400, 500, 600]
   eligible_slots: [weapon, necklace, ring]
-  exclusive_group: scene-damage
+  exclusive_group: scene_damage
   budget_epu: [50000, 80000, 120000, 180000, 250000]
   stack_rule: SAME_GROUP_ADD
   display_template_key: loc.affix.aff_elite_dmg.template
@@ -220,7 +220,7 @@ rows:
   unit: BPS
   tier_values: [150, 250, 350, 450, 550]
   eligible_slots: [weapon, necklace, ring]
-  exclusive_group: scene-damage
+  exclusive_group: scene_damage
   budget_epu: [60000, 96000, 144000, 216000, 300000]
   stack_rule: SAME_GROUP_ADD
   display_template_key: loc.affix.aff_boss_dmg.template
@@ -242,7 +242,7 @@ rows:
   unit: BPS
   tier_values: [100, 150, 200, 250, 300]
   eligible_slots: [robe, pendant]
-  exclusive_group: low-hp-save
+  exclusive_group: low_hp_save
   budget_epu: [75000, 120000, 180000, 270000, 375000]
   stack_rule: SAME_GROUP_ADD
   display_template_key: loc.affix.aff_low_hp_reduce.template

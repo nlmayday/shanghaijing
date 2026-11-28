@@ -32,12 +32,12 @@ func testClass(id string) build.ClassID {
 }
 
 // testEffect maps a set/effects ID to the B-line test effect ID:
-// set-qm-2 → qm2, uni-sword-soul → u_sword_soul.
+// set_qm_2 → qm2, uni_sword_soul → u_sword_soul.
 func testEffect(id string) string {
-	if rest, ok := strings.CutPrefix(id, "set-"); ok {
-		return strings.ReplaceAll(rest, "-", "")
+	if rest, ok := strings.CutPrefix(id, "set_"); ok {
+		return strings.ReplaceAll(rest, "_", "")
 	}
-	return "u_" + strings.ReplaceAll(strings.TrimPrefix(id, "uni-"), "-", "_")
+	return "u_" + strings.TrimPrefix(id, "uni_")
 }
 
 func underscore(id string) string { return strings.ReplaceAll(id, "-", "_") }

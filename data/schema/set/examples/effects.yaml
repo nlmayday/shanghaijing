@@ -13,16 +13,16 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - id: set-qm-2
+  - id: set_qm_2
     display_name_key: loc.set.effect.set_qm_2
-    effect_id: set-qm-2
+    effect_id: set_qm_2
     apply_effect_ids: [eff_set_qm_attack]
     budget_epu: 1100000
     pricing_rule: PERMANENT_STAT
     cd_shield_to_hp: false
-  - id: set-zy-4
+  - id: set_zy_4
     display_name_key: loc.set.effect.set_zy_4
-    effect_id: set-zy-4
+    effect_id: set_zy_4
     apply_effect_ids: [eff_set_zy_low_hp_shield]
     budget_epu: 750000
     pricing_rule: CONDITIONAL
@@ -31,9 +31,9 @@ rows:
     cooldown_group: life_saving
     group_cd_ms: 60000
     pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
-  - id: set-qm-6
+  - id: set_qm_6
     display_name_key: loc.set.effect.set_qm_6
-    effect_id: set-qm-6
+    effect_id: set_qm_6
     apply_effect_ids: [eff_set_qm_attack_speed]
     budget_epu: 406000
     pricing_rule: CONDITIONAL

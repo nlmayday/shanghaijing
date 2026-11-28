@@ -13,29 +13,29 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - id: set-qm
+  - id: set_qm
     display_name_key: loc.set.set_qm.name
-    set_id: set-qm
+    set_id: set_qm
     piece_count: 6
     member_slot_ids: [weapon, head, robe, wrist, boots, neck]
     class_id: qingming
     thresholds:
-      - {piece_count: 2, effect_id: set-qm-2}
-      - {piece_count: 4, effect_id: set-qm-4}
-      - {piece_count: 6, effect_id: set-qm-6}
+      - {piece_count: 2, effect_id: set_qm_2}
+      - {piece_count: 4, effect_id: set_qm_4}
+      - {piece_count: 6, effect_id: set_qm_6}
     reserved_budget: 2000
     min_quality_id: bao
     count_rule: {merge_across_realms: true, one_per_slot: true}
     top_threshold_realm_id: huashen
-  - id: set-tr
+  - id: set_tr
     display_name_key: loc.set.set_tr.name
-    set_id: set-tr
+    set_id: set_tr
     piece_count: 4
     member_slot_ids: [boots, neck, ring, jade]
     thresholds:
-      - {piece_count: 2, effect_id: set-tr-2}
-      - {piece_count: 3, effect_id: set-tr-3}
-      - {piece_count: 4, effect_id: set-tr-4}
+      - {piece_count: 2, effect_id: set_tr_2}
+      - {piece_count: 3, effect_id: set_tr_3}
+      - {piece_count: 4, effect_id: set_tr_4}
     reserved_budget: 2000
     min_quality_id: bao
     count_rule: {merge_across_realms: true, one_per_slot: true}

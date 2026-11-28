@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: valuation-v1
+- id: valuation_v1
   display_name_key: loc.eco.valuation.v1
   valuation: MAX(MEDIAN_7D_SAME_TEMPLATE, SYSTEM_MIN)
   no_sample_action: USE_SYSTEM_MIN

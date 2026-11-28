@@ -14,7 +14,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: soul-quality-v1
+- id: soul_quality_v1
   display_name_key: loc.soul.quality_rules.v1
   grades:
   - {quality_id: fan, grade_coefficient_fp: 10000, passive_budget_index: 10}
@@ -75,37 +75,37 @@ rows:
   mutation_max_per_instance: 1
   mutations:
   - mutation_id: MUT_HUNTER
-    apply_effect_ids: [mut-hunter]
+    apply_effect_ids: [mut_hunter]
   - mutation_id: MUT_PREDATOR
-    apply_effect_ids: [mut-predator]
+    apply_effect_ids: [mut_predator]
   - mutation_id: MUT_RESOLVE
-    apply_effect_ids: [mut-resolve]
+    apply_effect_ids: [mut_resolve]
     icd_ms: 15000
   - mutation_id: MUT_SPIRIT
-    apply_effect_ids: [mut-spirit]
+    apply_effect_ids: [mut_spirit]
     icd_ms: 10000
   - mutation_id: MUT_BLOOD
-    apply_effect_ids: [mut-blood]
+    apply_effect_ids: [mut_blood]
     allowed_species_ids: [qiongqi, kuiniu]
   - mutation_id: MUT_WARD
-    apply_effect_ids: [mut-ward]
+    apply_effect_ids: [mut_ward]
     allowed_species_ids: [taotie, xuanwu]
   - mutation_id: MUT_VITAL
-    apply_effect_ids: [mut-vital]
+    apply_effect_ids: [mut_vital]
   - mutation_id: MUT_SWIFT
-    apply_effect_ids: [mut-swift]
+    apply_effect_ids: [mut_swift]
     icd_ms: 12000
   - mutation_id: MUT_CLEAR
-    apply_effect_ids: [mut-clear]
+    apply_effect_ids: [mut_clear]
     icd_ms: 15000
   - mutation_id: MUT_PACK
-    apply_effect_ids: [mut-pack]
+    apply_effect_ids: [mut_pack]
     exclusive_with_ids: [MUT_LONE]
   - mutation_id: MUT_LONE
-    apply_effect_ids: [mut-lone]
+    apply_effect_ids: [mut_lone]
     exclusive_with_ids: [MUT_PACK]
   - mutation_id: MUT_STABLE
-    apply_effect_ids: [mut-stable]
+    apply_effect_ids: [mut_stable]
   no_mutation_source_categories: [NATAL, GUILD, RANGER]
   max_quality_by_source_category: {NATAL: bao, WILD: shen, GUILD: bao, RANGER: bao, FUSED: bao}
   natural_source_rule: XIAN_SHEN_WILD_DROP_ONLY

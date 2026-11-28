@@ -13,20 +13,20 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - id: uni-sword-void
+  - id: uni_sword_void
     display_name_key: loc.set.uni_sword_void.name
-    unique_id: uni-sword-void
+    unique_id: uni_sword_void
     slot_id: weapon
     class_id: qingming
     reserved_budget: 2000
-    effect_id: uni-sword-void
+    effect_id: uni_sword_void
     min_quality_id: bao
     realm_band: huashen
-  - id: uni-jade-heart
+  - id: uni_jade_heart
     display_name_key: loc.set.uni_jade_heart.name
-    unique_id: uni-jade-heart
+    unique_id: uni_jade_heart
     slot_id: jade
     reserved_budget: 3500
-    effect_id: uni-jade-heart
+    effect_id: uni_jade_heart
     min_quality_id: bao
     realm_band: huashen

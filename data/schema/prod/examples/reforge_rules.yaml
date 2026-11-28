@@ -23,6 +23,6 @@ rows:
       rounding:
         - {step: material, mode: CEIL}
         - {step: spirit_stone, mode: CEIL}
-    result_pool: affix-roll-v1
+    result_pool: affix_roll_v1
     pending_ttl_ms: 86400000
     timeout_action: KEEP_OLD

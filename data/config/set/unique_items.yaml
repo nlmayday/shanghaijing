@@ -14,77 +14,77 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: uni-sword-soul
+- id: uni_sword_soul
   display_name_key: loc.unique.uni_sword_soul.name
   tags: [icon.eqp_uniswordsoul_default_icon_v001]
-  unique_id: uni-sword-soul
+  unique_id: uni_sword_soul
   slot_id: weapon
   class_id: qmj
   reserved_budget: 2000
-  effect_id: uni-sword-soul
+  effect_id: uni_sword_soul
   min_quality_id: bao
   realm_band: huashen
-- id: uni-sword-void
+- id: uni_sword_void
   display_name_key: loc.unique.uni_sword_void.name
   tags: [icon.eqp_uniswordvoid_default_icon_v001]
-  unique_id: uni-sword-void
+  unique_id: uni_sword_void
   slot_id: weapon
   class_id: qmj
   reserved_budget: 2000
-  effect_id: uni-sword-void
+  effect_id: uni_sword_void
   min_quality_id: bao
   realm_band: huashen
-- id: uni-robe-still
+- id: uni_robe_still
   display_name_key: loc.unique.uni_robe_still.name
   tags: [icon.eqp_unirobestill_default_icon_v001]
-  unique_id: uni-robe-still
+  unique_id: uni_robe_still
   slot_id: robe
   reserved_budget: 2000
-  effect_id: uni-robe-still
+  effect_id: uni_robe_still
   min_quality_id: bao
   realm_band: huashen
-- id: uni-wrist-thunder
+- id: uni_wrist_thunder
   display_name_key: loc.unique.uni_wrist_thunder.name
   tags: [icon.eqp_uniwristthunder_default_icon_v001]
-  unique_id: uni-wrist-thunder
+  unique_id: uni_wrist_thunder
   slot_id: bracer
   reserved_budget: 2000
-  effect_id: uni-wrist-thunder
+  effect_id: uni_wrist_thunder
   min_quality_id: bao
   realm_band: huashen
-- id: uni-neck-spirit
+- id: uni_neck_spirit
   display_name_key: loc.unique.uni_neck_spirit.name
   tags: [icon.eqp_unineckspirit_default_icon_v001]
-  unique_id: uni-neck-spirit
+  unique_id: uni_neck_spirit
   slot_id: necklace
   reserved_budget: 2000
-  effect_id: uni-neck-spirit
+  effect_id: uni_neck_spirit
   min_quality_id: bao
   realm_band: huashen
-- id: uni-ring-thunder
+- id: uni_ring_thunder
   display_name_key: loc.unique.uni_ring_thunder.name
   tags: [icon.eqp_uniringthunder_default_icon_v001]
-  unique_id: uni-ring-thunder
+  unique_id: uni_ring_thunder
   slot_id: ring
   reserved_budget: 2000
-  effect_id: uni-ring-thunder
+  effect_id: uni_ring_thunder
   min_quality_id: bao
   realm_band: huashen
-- id: uni-jade-heart
+- id: uni_jade_heart
   display_name_key: loc.unique.uni_jade_heart.name
   tags: [icon.eqp_unijadeheart_default_icon_v001]
-  unique_id: uni-jade-heart
+  unique_id: uni_jade_heart
   slot_id: pendant
   reserved_budget: 3500
-  effect_id: uni-jade-heart
+  effect_id: uni_jade_heart
   min_quality_id: bao
   realm_band: huashen
-- id: uni-jade-dragon
+- id: uni_jade_dragon
   display_name_key: loc.unique.uni_jade_dragon.name
   tags: [icon.eqp_unijadedragon_default_icon_v001]
-  unique_id: uni-jade-dragon
+  unique_id: uni_jade_dragon
   slot_id: pendant
   reserved_budget: 2000
-  effect_id: uni-jade-dragon
+  effect_id: uni_jade_dragon
   min_quality_id: bao
   realm_band: huashen

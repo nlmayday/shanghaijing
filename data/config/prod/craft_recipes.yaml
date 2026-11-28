@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: craft-lq-weapon-fan
+- id: craft_lq_weapon_fan
   display_name_key: loc.prod.craft.craft_lq_weapon_fan
   realm: lianqi
   slot: weapon
@@ -26,8 +26,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-weapon-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_weapon_ling
   display_name_key: loc.prod.craft.craft_lq_weapon_ling
   realm: lianqi
   slot: weapon
@@ -40,8 +40,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-weapon-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_weapon_bao
   display_name_key: loc.prod.craft.craft_lq_weapon_bao
   realm: lianqi
   slot: weapon
@@ -54,8 +54,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-robe-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_robe_fan
   display_name_key: loc.prod.craft.craft_lq_robe_fan
   realm: lianqi
   slot: robe
@@ -68,8 +68,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-robe-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_robe_ling
   display_name_key: loc.prod.craft.craft_lq_robe_ling
   realm: lianqi
   slot: robe
@@ -82,8 +82,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-robe-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_robe_bao
   display_name_key: loc.prod.craft.craft_lq_robe_bao
   realm: lianqi
   slot: robe
@@ -96,8 +96,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-crown-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_crown_fan
   display_name_key: loc.prod.craft.craft_lq_crown_fan
   realm: lianqi
   slot: crown
@@ -110,8 +110,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-crown-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_crown_ling
   display_name_key: loc.prod.craft.craft_lq_crown_ling
   realm: lianqi
   slot: crown
@@ -124,8 +124,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-crown-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_crown_bao
   display_name_key: loc.prod.craft.craft_lq_crown_bao
   realm: lianqi
   slot: crown
@@ -138,8 +138,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-bracer-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_bracer_fan
   display_name_key: loc.prod.craft.craft_lq_bracer_fan
   realm: lianqi
   slot: bracer
@@ -152,8 +152,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-bracer-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_bracer_ling
   display_name_key: loc.prod.craft.craft_lq_bracer_ling
   realm: lianqi
   slot: bracer
@@ -166,8 +166,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-bracer-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_bracer_bao
   display_name_key: loc.prod.craft.craft_lq_bracer_bao
   realm: lianqi
   slot: bracer
@@ -180,8 +180,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-boots-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_boots_fan
   display_name_key: loc.prod.craft.craft_lq_boots_fan
   realm: lianqi
   slot: boots
@@ -194,8 +194,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-boots-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_boots_ling
   display_name_key: loc.prod.craft.craft_lq_boots_ling
   realm: lianqi
   slot: boots
@@ -208,8 +208,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-boots-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_boots_bao
   display_name_key: loc.prod.craft.craft_lq_boots_bao
   realm: lianqi
   slot: boots
@@ -222,8 +222,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-necklace-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_necklace_fan
   display_name_key: loc.prod.craft.craft_lq_necklace_fan
   realm: lianqi
   slot: necklace
@@ -236,8 +236,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-necklace-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_necklace_ling
   display_name_key: loc.prod.craft.craft_lq_necklace_ling
   realm: lianqi
   slot: necklace
@@ -250,8 +250,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-necklace-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_necklace_bao
   display_name_key: loc.prod.craft.craft_lq_necklace_bao
   realm: lianqi
   slot: necklace
@@ -264,8 +264,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-ring-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_ring_fan
   display_name_key: loc.prod.craft.craft_lq_ring_fan
   realm: lianqi
   slot: ring
@@ -278,8 +278,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-ring-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_ring_ling
   display_name_key: loc.prod.craft.craft_lq_ring_ling
   realm: lianqi
   slot: ring
@@ -292,8 +292,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-ring-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_ring_bao
   display_name_key: loc.prod.craft.craft_lq_ring_bao
   realm: lianqi
   slot: ring
@@ -306,8 +306,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-pendant-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_pendant_fan
   display_name_key: loc.prod.craft.craft_lq_pendant_fan
   realm: lianqi
   slot: pendant
@@ -320,8 +320,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-pendant-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_pendant_ling
   display_name_key: loc.prod.craft.craft_lq_pendant_ling
   realm: lianqi
   slot: pendant
@@ -334,8 +334,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-lq-pendant-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_lq_pendant_bao
   display_name_key: loc.prod.craft.craft_lq_pendant_bao
   realm: lianqi
   slot: pendant
@@ -348,8 +348,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-weapon-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_weapon_fan
   display_name_key: loc.prod.craft.craft_zj_weapon_fan
   realm: zhuji
   slot: weapon
@@ -362,8 +362,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-weapon-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_weapon_ling
   display_name_key: loc.prod.craft.craft_zj_weapon_ling
   realm: zhuji
   slot: weapon
@@ -376,8 +376,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-weapon-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_weapon_bao
   display_name_key: loc.prod.craft.craft_zj_weapon_bao
   realm: zhuji
   slot: weapon
@@ -390,8 +390,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-robe-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_robe_fan
   display_name_key: loc.prod.craft.craft_zj_robe_fan
   realm: zhuji
   slot: robe
@@ -404,8 +404,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-robe-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_robe_ling
   display_name_key: loc.prod.craft.craft_zj_robe_ling
   realm: zhuji
   slot: robe
@@ -418,8 +418,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-robe-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_robe_bao
   display_name_key: loc.prod.craft.craft_zj_robe_bao
   realm: zhuji
   slot: robe
@@ -432,8 +432,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-crown-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_crown_fan
   display_name_key: loc.prod.craft.craft_zj_crown_fan
   realm: zhuji
   slot: crown
@@ -446,8 +446,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-crown-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_crown_ling
   display_name_key: loc.prod.craft.craft_zj_crown_ling
   realm: zhuji
   slot: crown
@@ -460,8 +460,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-crown-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_crown_bao
   display_name_key: loc.prod.craft.craft_zj_crown_bao
   realm: zhuji
   slot: crown
@@ -474,8 +474,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-bracer-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_bracer_fan
   display_name_key: loc.prod.craft.craft_zj_bracer_fan
   realm: zhuji
   slot: bracer
@@ -488,8 +488,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-bracer-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_bracer_ling
   display_name_key: loc.prod.craft.craft_zj_bracer_ling
   realm: zhuji
   slot: bracer
@@ -502,8 +502,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-bracer-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_bracer_bao
   display_name_key: loc.prod.craft.craft_zj_bracer_bao
   realm: zhuji
   slot: bracer
@@ -516,8 +516,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-boots-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_boots_fan
   display_name_key: loc.prod.craft.craft_zj_boots_fan
   realm: zhuji
   slot: boots
@@ -530,8 +530,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-boots-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_boots_ling
   display_name_key: loc.prod.craft.craft_zj_boots_ling
   realm: zhuji
   slot: boots
@@ -544,8 +544,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-boots-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_boots_bao
   display_name_key: loc.prod.craft.craft_zj_boots_bao
   realm: zhuji
   slot: boots
@@ -558,8 +558,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-necklace-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_necklace_fan
   display_name_key: loc.prod.craft.craft_zj_necklace_fan
   realm: zhuji
   slot: necklace
@@ -572,8 +572,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-necklace-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_necklace_ling
   display_name_key: loc.prod.craft.craft_zj_necklace_ling
   realm: zhuji
   slot: necklace
@@ -586,8 +586,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-necklace-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_necklace_bao
   display_name_key: loc.prod.craft.craft_zj_necklace_bao
   realm: zhuji
   slot: necklace
@@ -600,8 +600,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-ring-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_ring_fan
   display_name_key: loc.prod.craft.craft_zj_ring_fan
   realm: zhuji
   slot: ring
@@ -614,8 +614,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-ring-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_ring_ling
   display_name_key: loc.prod.craft.craft_zj_ring_ling
   realm: zhuji
   slot: ring
@@ -628,8 +628,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-ring-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_ring_bao
   display_name_key: loc.prod.craft.craft_zj_ring_bao
   realm: zhuji
   slot: ring
@@ -642,8 +642,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-pendant-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_pendant_fan
   display_name_key: loc.prod.craft.craft_zj_pendant_fan
   realm: zhuji
   slot: pendant
@@ -656,8 +656,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-pendant-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_pendant_ling
   display_name_key: loc.prod.craft.craft_zj_pendant_ling
   realm: zhuji
   slot: pendant
@@ -670,8 +670,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-zj-pendant-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_zj_pendant_bao
   display_name_key: loc.prod.craft.craft_zj_pendant_bao
   realm: zhuji
   slot: pendant
@@ -684,8 +684,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-weapon-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_weapon_fan
   display_name_key: loc.prod.craft.craft_jd_weapon_fan
   realm: jindan
   slot: weapon
@@ -698,8 +698,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-weapon-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_weapon_ling
   display_name_key: loc.prod.craft.craft_jd_weapon_ling
   realm: jindan
   slot: weapon
@@ -712,8 +712,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-weapon-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_weapon_bao
   display_name_key: loc.prod.craft.craft_jd_weapon_bao
   realm: jindan
   slot: weapon
@@ -726,8 +726,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-robe-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_robe_fan
   display_name_key: loc.prod.craft.craft_jd_robe_fan
   realm: jindan
   slot: robe
@@ -740,8 +740,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-robe-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_robe_ling
   display_name_key: loc.prod.craft.craft_jd_robe_ling
   realm: jindan
   slot: robe
@@ -754,8 +754,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-robe-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_robe_bao
   display_name_key: loc.prod.craft.craft_jd_robe_bao
   realm: jindan
   slot: robe
@@ -768,8 +768,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-crown-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_crown_fan
   display_name_key: loc.prod.craft.craft_jd_crown_fan
   realm: jindan
   slot: crown
@@ -782,8 +782,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-crown-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_crown_ling
   display_name_key: loc.prod.craft.craft_jd_crown_ling
   realm: jindan
   slot: crown
@@ -796,8 +796,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-crown-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_crown_bao
   display_name_key: loc.prod.craft.craft_jd_crown_bao
   realm: jindan
   slot: crown
@@ -810,8 +810,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-bracer-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_bracer_fan
   display_name_key: loc.prod.craft.craft_jd_bracer_fan
   realm: jindan
   slot: bracer
@@ -824,8 +824,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-bracer-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_bracer_ling
   display_name_key: loc.prod.craft.craft_jd_bracer_ling
   realm: jindan
   slot: bracer
@@ -838,8 +838,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-bracer-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_bracer_bao
   display_name_key: loc.prod.craft.craft_jd_bracer_bao
   realm: jindan
   slot: bracer
@@ -852,8 +852,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-boots-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_boots_fan
   display_name_key: loc.prod.craft.craft_jd_boots_fan
   realm: jindan
   slot: boots
@@ -866,8 +866,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-boots-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_boots_ling
   display_name_key: loc.prod.craft.craft_jd_boots_ling
   realm: jindan
   slot: boots
@@ -880,8 +880,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-boots-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_boots_bao
   display_name_key: loc.prod.craft.craft_jd_boots_bao
   realm: jindan
   slot: boots
@@ -894,8 +894,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-necklace-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_necklace_fan
   display_name_key: loc.prod.craft.craft_jd_necklace_fan
   realm: jindan
   slot: necklace
@@ -908,8 +908,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-necklace-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_necklace_ling
   display_name_key: loc.prod.craft.craft_jd_necklace_ling
   realm: jindan
   slot: necklace
@@ -922,8 +922,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-necklace-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_necklace_bao
   display_name_key: loc.prod.craft.craft_jd_necklace_bao
   realm: jindan
   slot: necklace
@@ -936,8 +936,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-ring-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_ring_fan
   display_name_key: loc.prod.craft.craft_jd_ring_fan
   realm: jindan
   slot: ring
@@ -950,8 +950,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-ring-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_ring_ling
   display_name_key: loc.prod.craft.craft_jd_ring_ling
   realm: jindan
   slot: ring
@@ -964,8 +964,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-ring-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_ring_bao
   display_name_key: loc.prod.craft.craft_jd_ring_bao
   realm: jindan
   slot: ring
@@ -978,8 +978,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-pendant-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_pendant_fan
   display_name_key: loc.prod.craft.craft_jd_pendant_fan
   realm: jindan
   slot: pendant
@@ -992,8 +992,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-pendant-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_pendant_ling
   display_name_key: loc.prod.craft.craft_jd_pendant_ling
   realm: jindan
   slot: pendant
@@ -1006,8 +1006,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-jd-pendant-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_jd_pendant_bao
   display_name_key: loc.prod.craft.craft_jd_pendant_bao
   realm: jindan
   slot: pendant
@@ -1020,8 +1020,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-weapon-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_weapon_fan
   display_name_key: loc.prod.craft.craft_yy_weapon_fan
   realm: yuanying
   slot: weapon
@@ -1034,8 +1034,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-weapon-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_weapon_ling
   display_name_key: loc.prod.craft.craft_yy_weapon_ling
   realm: yuanying
   slot: weapon
@@ -1048,8 +1048,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-weapon-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_weapon_bao
   display_name_key: loc.prod.craft.craft_yy_weapon_bao
   realm: yuanying
   slot: weapon
@@ -1062,8 +1062,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-robe-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_robe_fan
   display_name_key: loc.prod.craft.craft_yy_robe_fan
   realm: yuanying
   slot: robe
@@ -1076,8 +1076,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-robe-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_robe_ling
   display_name_key: loc.prod.craft.craft_yy_robe_ling
   realm: yuanying
   slot: robe
@@ -1090,8 +1090,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-robe-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_robe_bao
   display_name_key: loc.prod.craft.craft_yy_robe_bao
   realm: yuanying
   slot: robe
@@ -1104,8 +1104,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-crown-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_crown_fan
   display_name_key: loc.prod.craft.craft_yy_crown_fan
   realm: yuanying
   slot: crown
@@ -1118,8 +1118,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-crown-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_crown_ling
   display_name_key: loc.prod.craft.craft_yy_crown_ling
   realm: yuanying
   slot: crown
@@ -1132,8 +1132,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-crown-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_crown_bao
   display_name_key: loc.prod.craft.craft_yy_crown_bao
   realm: yuanying
   slot: crown
@@ -1146,8 +1146,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-bracer-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_bracer_fan
   display_name_key: loc.prod.craft.craft_yy_bracer_fan
   realm: yuanying
   slot: bracer
@@ -1160,8 +1160,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-bracer-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_bracer_ling
   display_name_key: loc.prod.craft.craft_yy_bracer_ling
   realm: yuanying
   slot: bracer
@@ -1174,8 +1174,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-bracer-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_bracer_bao
   display_name_key: loc.prod.craft.craft_yy_bracer_bao
   realm: yuanying
   slot: bracer
@@ -1188,8 +1188,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-boots-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_boots_fan
   display_name_key: loc.prod.craft.craft_yy_boots_fan
   realm: yuanying
   slot: boots
@@ -1202,8 +1202,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-boots-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_boots_ling
   display_name_key: loc.prod.craft.craft_yy_boots_ling
   realm: yuanying
   slot: boots
@@ -1216,8 +1216,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-boots-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_boots_bao
   display_name_key: loc.prod.craft.craft_yy_boots_bao
   realm: yuanying
   slot: boots
@@ -1230,8 +1230,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-necklace-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_necklace_fan
   display_name_key: loc.prod.craft.craft_yy_necklace_fan
   realm: yuanying
   slot: necklace
@@ -1244,8 +1244,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-necklace-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_necklace_ling
   display_name_key: loc.prod.craft.craft_yy_necklace_ling
   realm: yuanying
   slot: necklace
@@ -1258,8 +1258,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-necklace-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_necklace_bao
   display_name_key: loc.prod.craft.craft_yy_necklace_bao
   realm: yuanying
   slot: necklace
@@ -1272,8 +1272,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-ring-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_ring_fan
   display_name_key: loc.prod.craft.craft_yy_ring_fan
   realm: yuanying
   slot: ring
@@ -1286,8 +1286,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-ring-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_ring_ling
   display_name_key: loc.prod.craft.craft_yy_ring_ling
   realm: yuanying
   slot: ring
@@ -1300,8 +1300,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-ring-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_ring_bao
   display_name_key: loc.prod.craft.craft_yy_ring_bao
   realm: yuanying
   slot: ring
@@ -1314,8 +1314,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-pendant-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_pendant_fan
   display_name_key: loc.prod.craft.craft_yy_pendant_fan
   realm: yuanying
   slot: pendant
@@ -1328,8 +1328,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-pendant-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_pendant_ling
   display_name_key: loc.prod.craft.craft_yy_pendant_ling
   realm: yuanying
   slot: pendant
@@ -1342,8 +1342,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-yy-pendant-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_yy_pendant_bao
   display_name_key: loc.prod.craft.craft_yy_pendant_bao
   realm: yuanying
   slot: pendant
@@ -1356,8 +1356,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-weapon-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_weapon_fan
   display_name_key: loc.prod.craft.craft_hs_weapon_fan
   realm: huashen
   slot: weapon
@@ -1370,8 +1370,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-weapon-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_weapon_ling
   display_name_key: loc.prod.craft.craft_hs_weapon_ling
   realm: huashen
   slot: weapon
@@ -1384,8 +1384,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-weapon-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_weapon_bao
   display_name_key: loc.prod.craft.craft_hs_weapon_bao
   realm: huashen
   slot: weapon
@@ -1398,8 +1398,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-robe-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_robe_fan
   display_name_key: loc.prod.craft.craft_hs_robe_fan
   realm: huashen
   slot: robe
@@ -1412,8 +1412,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-robe-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_robe_ling
   display_name_key: loc.prod.craft.craft_hs_robe_ling
   realm: huashen
   slot: robe
@@ -1426,8 +1426,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-robe-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_robe_bao
   display_name_key: loc.prod.craft.craft_hs_robe_bao
   realm: huashen
   slot: robe
@@ -1440,8 +1440,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-crown-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_crown_fan
   display_name_key: loc.prod.craft.craft_hs_crown_fan
   realm: huashen
   slot: crown
@@ -1454,8 +1454,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-crown-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_crown_ling
   display_name_key: loc.prod.craft.craft_hs_crown_ling
   realm: huashen
   slot: crown
@@ -1468,8 +1468,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-crown-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_crown_bao
   display_name_key: loc.prod.craft.craft_hs_crown_bao
   realm: huashen
   slot: crown
@@ -1482,8 +1482,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-bracer-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_bracer_fan
   display_name_key: loc.prod.craft.craft_hs_bracer_fan
   realm: huashen
   slot: bracer
@@ -1496,8 +1496,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-bracer-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_bracer_ling
   display_name_key: loc.prod.craft.craft_hs_bracer_ling
   realm: huashen
   slot: bracer
@@ -1510,8 +1510,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-bracer-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_bracer_bao
   display_name_key: loc.prod.craft.craft_hs_bracer_bao
   realm: huashen
   slot: bracer
@@ -1524,8 +1524,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-boots-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_boots_fan
   display_name_key: loc.prod.craft.craft_hs_boots_fan
   realm: huashen
   slot: boots
@@ -1538,8 +1538,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-boots-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_boots_ling
   display_name_key: loc.prod.craft.craft_hs_boots_ling
   realm: huashen
   slot: boots
@@ -1552,8 +1552,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-boots-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_boots_bao
   display_name_key: loc.prod.craft.craft_hs_boots_bao
   realm: huashen
   slot: boots
@@ -1566,8 +1566,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-necklace-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_necklace_fan
   display_name_key: loc.prod.craft.craft_hs_necklace_fan
   realm: huashen
   slot: necklace
@@ -1580,8 +1580,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-necklace-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_necklace_ling
   display_name_key: loc.prod.craft.craft_hs_necklace_ling
   realm: huashen
   slot: necklace
@@ -1594,8 +1594,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-necklace-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_necklace_bao
   display_name_key: loc.prod.craft.craft_hs_necklace_bao
   realm: huashen
   slot: necklace
@@ -1608,8 +1608,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-ring-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_ring_fan
   display_name_key: loc.prod.craft.craft_hs_ring_fan
   realm: huashen
   slot: ring
@@ -1622,8 +1622,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-ring-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_ring_ling
   display_name_key: loc.prod.craft.craft_hs_ring_ling
   realm: huashen
   slot: ring
@@ -1636,8 +1636,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-ring-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_ring_bao
   display_name_key: loc.prod.craft.craft_hs_ring_bao
   realm: huashen
   slot: ring
@@ -1650,8 +1650,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-pendant-fan
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_pendant_fan
   display_name_key: loc.prod.craft.craft_hs_pendant_fan
   realm: huashen
   slot: pendant
@@ -1664,8 +1664,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-pendant-ling
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_pendant_ling
   display_name_key: loc.prod.craft.craft_hs_pendant_ling
   realm: huashen
   slot: pendant
@@ -1678,8 +1678,8 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
-- id: craft-hs-pendant-bao
+  item_level_roll_id: item_level_roll_v1
+- id: craft_hs_pendant_bao
   display_name_key: loc.prod.craft.craft_hs_pendant_bao
   realm: huashen
   slot: pendant
@@ -1692,4 +1692,4 @@ rows:
     rounding:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
-  item_level_roll_id: item-level-roll-v1
+  item_level_roll_id: item_level_roll_v1

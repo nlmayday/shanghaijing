@@ -13,4 +13,4 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- {id: death-v1, display_name_key: loc.pk.death.v1, status: draft, drop_candidate: QUALIFIED_WILD_SOUL, commit_retry_max: 1}
+- {id: death_v1, display_name_key: loc.pk.death.v1, status: draft, drop_candidate: QUALIFIED_WILD_SOUL, commit_retry_max: 1}

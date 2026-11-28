@@ -18,20 +18,20 @@ rows:
   group_id: output
   member_affix_ids: [aff_atk, aff_crit, aff_crit_dmg]
   max_per_item_count: 2
-- id: heal-shield
+- id: heal_shield
   display_name_key: loc.affix.group.heal_shield
-  group_id: heal-shield
+  group_id: heal_shield
   member_affix_ids: [aff_heal, aff_shield]
   max_per_item_count: 1
   coexist_only_slot_ids: [pendant]
-- id: scene-damage
+- id: scene_damage
   display_name_key: loc.affix.group.scene_damage
-  group_id: scene-damage
+  group_id: scene_damage
   member_affix_ids: [aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
   max_per_item_count: 1
-- id: low-hp-save
+- id: low_hp_save
   display_name_key: loc.affix.group.low_hp_save
-  group_id: low-hp-save
+  group_id: low_hp_save
   member_affix_ids: [aff_low_hp_reduce]
   max_per_item_count: 1
   conflict_cooldown_groups: [save]

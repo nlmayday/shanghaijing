@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: affix-budget-v1
+- id: affix_budget_v1
   display_name_key: loc.affix.budget.v1
   set_natural_budget_epu: 30000000
   set_base_epu: 21000000

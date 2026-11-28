@@ -18,8 +18,8 @@ rows:
     class_id: qingming
     base_resource_id: mp
     base_attack_interval_ms: 800
-    basic_attack_skill_id: qmj-a0
-    active_skill_ids: [qmj-a0, qmj-a1, qmj-a2, qmj-a3, qmj-s1, qmj-s2, qmj-q1, qmj-q2]
-    manual_ids: [qmj-shafa, qmj-qingyuan]
+    basic_attack_skill_id: qmj_a0
+    active_skill_ids: [qmj_a0, qmj_a1, qmj_a2, qmj_a3, qmj_s1, qmj_s2, qmj_q1, qmj_q2]
+    manual_ids: [qmj_shafa, qmj_qingyuan]
     allowed_weapon_tags: [sword]
     starting_bundle_id: bundle_start_qingming

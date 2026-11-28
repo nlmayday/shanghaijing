@@ -14,102 +14,102 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: set-qm
+- id: set_qm
   display_name_key: loc.set.set_qm.name
   tags: [icon.eqp_setqm_default_icon_v001]
-  set_id: set-qm
+  set_id: set_qm
   piece_count: 6
   member_slot_ids: [weapon, crown, robe, bracer, boots, necklace]
   class_id: qmj
   thresholds:
-  - {piece_count: 2, effect_id: set-qm-2}
-  - {piece_count: 4, effect_id: set-qm-4}
-  - {piece_count: 6, effect_id: set-qm-6}
+  - {piece_count: 2, effect_id: set_qm_2}
+  - {piece_count: 4, effect_id: set_qm_4}
+  - {piece_count: 6, effect_id: set_qm_6}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}
   top_threshold_realm_id: huashen
-- id: set-zy
+- id: set_zy
   display_name_key: loc.set.set_zy.name
   tags: [icon.eqp_setzy_default_icon_v001]
-  set_id: set-zy
+  set_id: set_zy
   piece_count: 6
   member_slot_ids: [weapon, crown, robe, bracer, boots, necklace]
   class_id: zyw
   thresholds:
-  - {piece_count: 2, effect_id: set-zy-2}
-  - {piece_count: 4, effect_id: set-zy-4}
-  - {piece_count: 6, effect_id: set-zy-6}
+  - {piece_count: 2, effect_id: set_zy_2}
+  - {piece_count: 4, effect_id: set_zy_4}
+  - {piece_count: 6, effect_id: set_zy_6}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}
   top_threshold_realm_id: huashen
-- id: set-bc
+- id: set_bc
   display_name_key: loc.set.set_bc.name
   tags: [icon.eqp_setbc_default_icon_v001]
-  set_id: set-bc
+  set_id: set_bc
   piece_count: 6
   member_slot_ids: [weapon, crown, robe, bracer, boots, necklace]
   class_id: bcd
   thresholds:
-  - {piece_count: 2, effect_id: set-bc-2}
-  - {piece_count: 4, effect_id: set-bc-4}
-  - {piece_count: 6, effect_id: set-bc-6}
+  - {piece_count: 2, effect_id: set_bc_2}
+  - {piece_count: 4, effect_id: set_bc_4}
+  - {piece_count: 6, effect_id: set_bc_6}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}
   top_threshold_realm_id: huashen
-- id: set-wl
+- id: set_wl
   display_name_key: loc.set.set_wl.name
   tags: [icon.eqp_setwl_default_icon_v001]
-  set_id: set-wl
+  set_id: set_wl
   piece_count: 6
   member_slot_ids: [weapon, crown, robe, bracer, boots, necklace]
   class_id: wly
   thresholds:
-  - {piece_count: 2, effect_id: set-wl-2}
-  - {piece_count: 4, effect_id: set-wl-4}
-  - {piece_count: 6, effect_id: set-wl-6}
+  - {piece_count: 2, effect_id: set_wl_2}
+  - {piece_count: 4, effect_id: set_wl_4}
+  - {piece_count: 6, effect_id: set_wl_6}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}
   top_threshold_realm_id: huashen
-- id: set-tr
+- id: set_tr
   display_name_key: loc.set.set_tr.name
   tags: [icon.eqp_settr_default_icon_v001]
-  set_id: set-tr
+  set_id: set_tr
   piece_count: 4
   member_slot_ids: [boots, necklace, ring, pendant]
   thresholds:
-  - {piece_count: 2, effect_id: set-tr-2}
-  - {piece_count: 3, effect_id: set-tr-3}
-  - {piece_count: 4, effect_id: set-tr-4}
+  - {piece_count: 2, effect_id: set_tr_2}
+  - {piece_count: 3, effect_id: set_tr_3}
+  - {piece_count: 4, effect_id: set_tr_4}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}
-- id: set-gd
+- id: set_gd
   display_name_key: loc.set.set_gd.name
   tags: [icon.eqp_setgd_default_icon_v001]
-  set_id: set-gd
+  set_id: set_gd
   piece_count: 4
   member_slot_ids: [crown, robe, boots, pendant]
   thresholds:
-  - {piece_count: 2, effect_id: set-gd-2}
-  - {piece_count: 3, effect_id: set-gd-3}
-  - {piece_count: 4, effect_id: set-gd-4}
+  - {piece_count: 2, effect_id: set_gd_2}
+  - {piece_count: 3, effect_id: set_gd_3}
+  - {piece_count: 4, effect_id: set_gd_4}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}
-- id: set-rm
+- id: set_rm
   display_name_key: loc.set.set_rm.name
   tags: [icon.eqp_setrm_default_icon_v001]
-  set_id: set-rm
+  set_id: set_rm
   piece_count: 4
   member_slot_ids: [crown, bracer, boots, necklace]
   thresholds:
-  - {piece_count: 2, effect_id: set-rm-2}
-  - {piece_count: 3, effect_id: set-rm-3}
-  - {piece_count: 4, effect_id: set-rm-4}
+  - {piece_count: 2, effect_id: set_rm_2}
+  - {piece_count: 3, effect_id: set_rm_3}
+  - {piece_count: 4, effect_id: set_rm_4}
   reserved_budget: 2000
   min_quality_id: bao
   count_rule: {merge_across_realms: true, one_per_slot: true}

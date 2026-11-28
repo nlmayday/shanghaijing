@@ -30,7 +30,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M101_DEFAULT_SPRITE_V001
   node_min: 1
@@ -51,7 +51,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M102_DEFAULT_SPRITE_V001
   node_min: 1
@@ -72,7 +72,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M103_DEFAULT_SPRITE_V001
   node_min: 1
@@ -93,7 +93,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M104_DEFAULT_SPRITE_V001
   node_min: 1
@@ -114,7 +114,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M105_DEFAULT_SPRITE_V001
   node_min: 1
@@ -129,13 +129,13 @@ rows:
   region_tags: [qingqiu]
   realm_tags: [lianqi]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: n01-rare
+  behavior_tree_id: n01_rare
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M106_DEFAULT_SPRITE_V001
   node_min: 1
@@ -150,14 +150,14 @@ rows:
   region_tags: [qingqiu]
   realm_tags: [lianqi]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e01-p01
+  behavior_tree_id: e01_p01
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: cave-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: cave_boss
   asset_bundle_id: MON_M107_DEFAULT_SPRITE_V001
   node_min: 1
   node_max: 4
@@ -177,8 +177,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: region-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: region_boss
   asset_bundle_id: MON_M108_DEFAULT_SPRITE_V001
   node_min: 1
   node_max: 4
@@ -200,7 +200,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M201_DEFAULT_SPRITE_V001
   node_min: 5
@@ -221,7 +221,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M202_DEFAULT_SPRITE_V001
   node_min: 5
@@ -242,7 +242,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M203_DEFAULT_SPRITE_V001
   node_min: 5
@@ -263,7 +263,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M204_DEFAULT_SPRITE_V001
   node_min: 5
@@ -284,7 +284,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M205_DEFAULT_SPRITE_V001
   node_min: 5
@@ -299,13 +299,13 @@ rows:
   region_tags: [heishui]
   realm_tags: [zhuji]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: n02-rare
+  behavior_tree_id: n02_rare
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M206_DEFAULT_SPRITE_V001
   node_min: 5
@@ -320,14 +320,14 @@ rows:
   region_tags: [heishui]
   realm_tags: [zhuji]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e01-p01
+  behavior_tree_id: e01_p01
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: cave-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: cave_boss
   asset_bundle_id: MON_M207_DEFAULT_SPRITE_V001
   node_min: 5
   node_max: 8
@@ -347,8 +347,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: region-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: region_boss
   asset_bundle_id: MON_M208_DEFAULT_SPRITE_V001
   node_min: 5
   node_max: 8
@@ -371,7 +371,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M301_DEFAULT_SPRITE_V001
   node_min: 9
@@ -392,7 +392,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M302_DEFAULT_SPRITE_V001
   node_min: 9
@@ -413,7 +413,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M303_DEFAULT_SPRITE_V001
   node_min: 9
@@ -434,7 +434,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M304_DEFAULT_SPRITE_V001
   node_min: 9
@@ -455,7 +455,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M305_DEFAULT_SPRITE_V001
   node_min: 9
@@ -470,13 +470,13 @@ rows:
   region_tags: [chiyan]
   realm_tags: [jindan]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: n02-rare
+  behavior_tree_id: n02_rare
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M306_DEFAULT_SPRITE_V001
   node_min: 9
@@ -491,14 +491,14 @@ rows:
   region_tags: [chiyan]
   realm_tags: [jindan]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e01-p01
+  behavior_tree_id: e01_p01
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: cave-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: cave_boss
   asset_bundle_id: MON_M307_DEFAULT_SPRITE_V001
   node_min: 9
   node_max: 12
@@ -518,8 +518,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: region-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: region_boss
   asset_bundle_id: MON_M308_DEFAULT_SPRITE_V001
   node_min: 9
   node_max: 12
@@ -542,7 +542,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M401_DEFAULT_SPRITE_V001
   node_min: 13
@@ -563,7 +563,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M402_DEFAULT_SPRITE_V001
   node_min: 13
@@ -584,7 +584,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M403_DEFAULT_SPRITE_V001
   node_min: 13
@@ -605,7 +605,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M404_DEFAULT_SPRITE_V001
   node_min: 13
@@ -626,7 +626,7 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M405_DEFAULT_SPRITE_V001
   node_min: 13
@@ -641,13 +641,13 @@ rows:
   region_tags: [chiyan]
   realm_tags: [yuanying]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: n01-rare
+  behavior_tree_id: n01_rare
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M406_DEFAULT_SPRITE_V001
   node_min: 13
@@ -662,14 +662,14 @@ rows:
   region_tags: [chiyan]
   realm_tags: [yuanying]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e03-p01
+  behavior_tree_id: e03_p01
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: cave-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: cave_boss
   asset_bundle_id: MON_M407_DEFAULT_SPRITE_V001
   node_min: 13
   node_max: 16
@@ -689,8 +689,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: region-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: region_boss
   asset_bundle_id: MON_M408_DEFAULT_SPRITE_V001
   node_min: 13
   node_max: 16
@@ -713,7 +713,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M501_DEFAULT_SPRITE_V001
   node_min: 17
@@ -736,7 +736,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M502_DEFAULT_SPRITE_V001
   node_min: 17
@@ -759,7 +759,7 @@ rows:
   leash_m: 20
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M503_DEFAULT_SPRITE_V001
   node_min: 17
@@ -776,13 +776,13 @@ rows:
   region_tags: [kunlun]
   realm_tags: [huashen]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e01-e03
+  behavior_tree_id: e01_e03
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M504_DEFAULT_SPRITE_V001
   node_min: 17
@@ -798,13 +798,13 @@ rows:
   region_tags: [kunlun]
   realm_tags: [huashen]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e02-e03
+  behavior_tree_id: e02_e03
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M505_DEFAULT_SPRITE_V001
   node_min: 17
@@ -820,13 +820,13 @@ rows:
   region_tags: [kunlun]
   realm_tags: [huashen]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: n01-rare
+  behavior_tree_id: n01_rare
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: first-hit
+  contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M506_DEFAULT_SPRITE_V001
   node_min: 17
@@ -847,14 +847,14 @@ rows:
   region_tags: [kunlun]
   realm_tags: [huashen]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
-  behavior_tree_id: e01-g03
+  behavior_tree_id: e01_g03
   skill_ids: []
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: cave-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: cave_boss
   asset_bundle_id: MON_M507_DEFAULT_SPRITE_V001
   node_min: 17
   node_max: 20
@@ -876,8 +876,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: region-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: region_boss
   asset_bundle_id: MON_M508_DEFAULT_SPRITE_V001
   node_min: 17
   node_max: 20
@@ -903,8 +903,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: raid-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: raid_boss
   asset_bundle_id: MON_T01_DEFAULT_SPRITE_V001
   node_min: 18
   node_max: 20
@@ -926,8 +926,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: raid-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: raid_boss
   asset_bundle_id: MON_T02_DEFAULT_SPRITE_V001
   node_min: 18
   node_max: 20
@@ -949,8 +949,8 @@ rows:
   leash_m: 30
   move_speed_mm_s: null
   collision: null
-  contribution_rule_id: boss-contribution
-  loot_profile_id: raid-boss
+  contribution_rule_id: boss_contribution
+  loot_profile_id: raid_boss
   asset_bundle_id: MON_T03_DEFAULT_SPRITE_V001
   node_min: 19
   node_max: 20

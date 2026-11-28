@@ -14,177 +14,177 @@ defaults:
   tags: []
   change_id: CHG-P0-D08
 rows:
-- id: qmj-sha
+- id: qmj_sha
   display_name_key: loc.manual.qmj_sha.name
-  manual_id: qmj-sha
+  manual_id: qmj_sha
   class_id: qmj
-  shallow_skill_id: qmj-s1
-  finisher_skill_id: qmj-s2
+  shallow_skill_id: qmj_s1
+  finisher_skill_id: qmj_s2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [qmj-sha-lianqi]
+    effect_ids: [qmj_sha_lianqi]
   - realm_id: zhuji
-    effect_ids: [qmj-sha-zhuji]
+    effect_ids: [qmj_sha_zhuji]
   - realm_id: jindan
-    effect_ids: [qmj-sha-jindan]
+    effect_ids: [qmj_sha_jindan]
   - realm_id: yuanying
-    effect_ids: [qmj-sha-yuanying]
+    effect_ids: [qmj_sha_yuanying]
   - realm_id: huashen
-    effect_ids: [qmj-sha-huashen]
+    effect_ids: [qmj_sha_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: qmj-qing
+- id: qmj_qing
   display_name_key: loc.manual.qmj_qing.name
-  manual_id: qmj-qing
+  manual_id: qmj_qing
   class_id: qmj
-  shallow_skill_id: qmj-q1
-  finisher_skill_id: qmj-q2
+  shallow_skill_id: qmj_q1
+  finisher_skill_id: qmj_q2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [qmj-qing-lianqi]
+    effect_ids: [qmj_qing_lianqi]
   - realm_id: zhuji
-    effect_ids: [qmj-qing-zhuji]
+    effect_ids: [qmj_qing_zhuji]
   - realm_id: jindan
-    effect_ids: [qmj-qing-jindan]
+    effect_ids: [qmj_qing_jindan]
   - realm_id: yuanying
-    effect_ids: [qmj-qing-yuanying]
+    effect_ids: [qmj_qing_yuanying]
   - realm_id: huashen
-    effect_ids: [qmj-qing-huashen]
+    effect_ids: [qmj_qing_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: zyw-jin
+- id: zyw_jin
   display_name_key: loc.manual.zyw_jin.name
-  manual_id: zyw-jin
+  manual_id: zyw_jin
   class_id: zyw
-  shallow_skill_id: zyw-j1
-  finisher_skill_id: zyw-j2
+  shallow_skill_id: zyw_j1
+  finisher_skill_id: zyw_j2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [zyw-jin-lianqi]
+    effect_ids: [zyw_jin_lianqi]
   - realm_id: zhuji
-    effect_ids: [zyw-jin-zhuji]
+    effect_ids: [zyw_jin_zhuji]
   - realm_id: jindan
-    effect_ids: [zyw-jin-jindan]
+    effect_ids: [zyw_jin_jindan]
   - realm_id: yuanying
-    effect_ids: [zyw-jin-yuanying]
+    effect_ids: [zyw_jin_yuanying]
   - realm_id: huashen
-    effect_ids: [zyw-jin-huashen]
+    effect_ids: [zyw_jin_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: zyw-xue
+- id: zyw_xue
   display_name_key: loc.manual.zyw_xue.name
-  manual_id: zyw-xue
+  manual_id: zyw_xue
   class_id: zyw
-  shallow_skill_id: zyw-x1
-  finisher_skill_id: zyw-x2
+  shallow_skill_id: zyw_x1
+  finisher_skill_id: zyw_x2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [zyw-xue-lianqi]
+    effect_ids: [zyw_xue_lianqi]
   - realm_id: zhuji
-    effect_ids: [zyw-xue-zhuji]
+    effect_ids: [zyw_xue_zhuji]
   - realm_id: jindan
-    effect_ids: [zyw-xue-jindan]
+    effect_ids: [zyw_xue_jindan]
   - realm_id: yuanying
-    effect_ids: [zyw-xue-yuanying]
+    effect_ids: [zyw_xue_yuanying]
   - realm_id: huashen
-    effect_ids: [zyw-xue-huashen]
+    effect_ids: [zyw_xue_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: bcd-du
+- id: bcd_du
   display_name_key: loc.manual.bcd_du.name
-  manual_id: bcd-du
+  manual_id: bcd_du
   class_id: bcd
-  shallow_skill_id: bcd-d1
-  finisher_skill_id: bcd-d2
+  shallow_skill_id: bcd_d1
+  finisher_skill_id: bcd_d2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [bcd-du-lianqi]
+    effect_ids: [bcd_du_lianqi]
   - realm_id: zhuji
-    effect_ids: [bcd-du-zhuji]
+    effect_ids: [bcd_du_zhuji]
   - realm_id: jindan
-    effect_ids: [bcd-du-jindan]
+    effect_ids: [bcd_du_jindan]
   - realm_id: yuanying
-    effect_ids: [bcd-du-yuanying]
+    effect_ids: [bcd_du_yuanying]
   - realm_id: huashen
-    effect_ids: [bcd-du-huashen]
+    effect_ids: [bcd_du_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: bcd-hui
+- id: bcd_hui
   display_name_key: loc.manual.bcd_hui.name
-  manual_id: bcd-hui
+  manual_id: bcd_hui
   class_id: bcd
-  shallow_skill_id: bcd-h1
-  finisher_skill_id: bcd-h2
+  shallow_skill_id: bcd_h1
+  finisher_skill_id: bcd_h2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [bcd-hui-lianqi]
+    effect_ids: [bcd_hui_lianqi]
   - realm_id: zhuji
-    effect_ids: [bcd-hui-zhuji]
+    effect_ids: [bcd_hui_zhuji]
   - realm_id: jindan
-    effect_ids: [bcd-hui-jindan]
+    effect_ids: [bcd_hui_jindan]
   - realm_id: yuanying
-    effect_ids: [bcd-hui-yuanying]
+    effect_ids: [bcd_hui_yuanying]
   - realm_id: huashen
-    effect_ids: [bcd-hui-huashen]
+    effect_ids: [bcd_hui_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: wly-qi
+- id: wly_qi
   display_name_key: loc.manual.wly_qi.name
-  manual_id: wly-qi
+  manual_id: wly_qi
   class_id: wly
-  shallow_skill_id: wly-q1
-  finisher_skill_id: wly-q2
+  shallow_skill_id: wly_q1
+  finisher_skill_id: wly_q2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [wly-qi-lianqi]
+    effect_ids: [wly_qi_lianqi]
   - realm_id: zhuji
-    effect_ids: [wly-qi-zhuji]
+    effect_ids: [wly_qi_zhuji]
   - realm_id: jindan
-    effect_ids: [wly-qi-jindan]
+    effect_ids: [wly_qi_jindan]
   - realm_id: yuanying
-    effect_ids: [wly-qi-yuanying]
+    effect_ids: [wly_qi_yuanying]
   - realm_id: huashen
-    effect_ids: [wly-qi-huashen]
+    effect_ids: [wly_qi_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
     cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
-- id: wly-feng
+- id: wly_feng
   display_name_key: loc.manual.wly_feng.name
-  manual_id: wly-feng
+  manual_id: wly_feng
   class_id: wly
-  shallow_skill_id: wly-f1
-  finisher_skill_id: wly-f2
+  shallow_skill_id: wly_f1
+  finisher_skill_id: wly_f2
   passive_nodes:
   - realm_id: lianqi
-    effect_ids: [wly-feng-lianqi]
+    effect_ids: [wly_feng_lianqi]
   - realm_id: zhuji
-    effect_ids: [wly-feng-zhuji]
+    effect_ids: [wly_feng_zhuji]
   - realm_id: jindan
-    effect_ids: [wly-feng-jindan]
+    effect_ids: [wly_feng_jindan]
   - realm_id: yuanying
-    effect_ids: [wly-feng-yuanying]
+    effect_ids: [wly_feng_yuanying]
   - realm_id: huashen
-    effect_ids: [wly-feng-huashen]
+    effect_ids: [wly_feng_huashen]
   switch_rule:
     precondition: {safe_zone: true, out_of_combat: true}
     cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost

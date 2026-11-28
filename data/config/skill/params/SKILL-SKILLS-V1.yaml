@@ -44,4 +44,4 @@ params:
   budget.self_shield_max: {type: _bps, value: 1200}
   budget.exceptions:
     type: _ids
-    value: [bcd-a2, zyw-a1, wly-a2, wly-q1, bcd-d1, qmj-a2, qmj-s2, wly-f2]
+    value: [bcd_a2, zyw_a1, wly_a2, wly_q1, bcd_d1, qmj_a2, qmj_s2, wly_f2]

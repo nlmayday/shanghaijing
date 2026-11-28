@@ -13,37 +13,37 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: mat-ref-lq
+- id: mat_ref_lq
   display_name_key: loc.item.material.mat_ref_lq
-  material_id: mat-ref-lq
+  material_id: mat_ref_lq
   realm: lianqi
   binding: BOUND_IF_ANY_INPUT_BOUND
   upgrade_recipe: null
   sources: [MONSTER_DROP, SALVAGE]
-- id: mat-ref-zj
+- id: mat_ref_zj
   display_name_key: loc.item.material.mat_ref_zj
-  material_id: mat-ref-zj
+  material_id: mat_ref_zj
   realm: zhuji
   binding: BOUND_IF_ANY_INPUT_BOUND
   upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
   sources: [MONSTER_DROP, SALVAGE]
-- id: mat-ref-jd
+- id: mat_ref_jd
   display_name_key: loc.item.material.mat_ref_jd
-  material_id: mat-ref-jd
+  material_id: mat_ref_jd
   realm: jindan
   binding: BOUND_IF_ANY_INPUT_BOUND
   upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
   sources: [MONSTER_DROP, SALVAGE]
-- id: mat-ref-yy
+- id: mat_ref_yy
   display_name_key: loc.item.material.mat_ref_yy
-  material_id: mat-ref-yy
+  material_id: mat_ref_yy
   realm: yuanying
   binding: BOUND_IF_ANY_INPUT_BOUND
   upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
   sources: [MONSTER_DROP, SALVAGE]
-- id: mat-ref-hs
+- id: mat_ref_hs
   display_name_key: loc.item.material.mat_ref_hs
-  material_id: mat-ref-hs
+  material_id: mat_ref_hs
   realm: huashen
   binding: BOUND_IF_ANY_INPUT_BOUND
   upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}

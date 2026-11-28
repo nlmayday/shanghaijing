@@ -14,7 +14,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D08
 rows:
-- id: node-01
+- id: node_01
   display_name_key: loc.realm.node_01.name
   node_id: 1
   realm_id: lianqi
@@ -24,8 +24,8 @@ rows:
   base_hp: 1200
   base_defense: 30
   K: 50
-  unlock_ids: [qmj-a0, qmj-a1, zyw-a0, zyw-a1, bcd-a0, bcd-a1, wly-a0, wly-a1]
-- id: node-02
+  unlock_ids: [qmj_a0, qmj_a1, zyw_a0, zyw_a1, bcd_a0, bcd_a1, wly_a0, wly_a1]
+- id: node_02
   display_name_key: loc.realm.node_02.name
   node_id: 2
   realm_id: lianqi
@@ -35,8 +35,8 @@ rows:
   base_hp: 1427
   base_defense: 36
   K: 59
-  unlock_ids: [qmj-a2, zyw-a2, bcd-a2, wly-a2]
-- id: node-03
+  unlock_ids: [qmj_a2, zyw_a2, bcd_a2, wly_a2]
+- id: node_03
   display_name_key: loc.realm.node_03.name
   node_id: 3
   realm_id: lianqi
@@ -46,8 +46,8 @@ rows:
   base_hp: 1697
   base_defense: 42
   K: 71
-  unlock_ids: [qmj-a3, qmj-s1, qmj-q1, zyw-a3, zyw-j1, zyw-x1, bcd-a3, bcd-d1, bcd-h1, wly-a3, wly-q1, wly-f1]
-- id: node-04
+  unlock_ids: [qmj_a3, qmj_s1, qmj_q1, zyw_a3, zyw_j1, zyw_x1, bcd_a3, bcd_d1, bcd_h1, wly_a3, wly_q1, wly_f1]
+- id: node_04
   display_name_key: loc.realm.node_04.name
   node_id: 4
   realm_id: lianqi
@@ -58,7 +58,7 @@ rows:
   base_defense: 50
   K: 84
   unlock_ids: []
-- id: node-05
+- id: node_05
   display_name_key: loc.realm.node_05.name
   node_id: 5
   realm_id: zhuji
@@ -68,8 +68,8 @@ rows:
   base_hp: 2400
   base_defense: 60
   K: 100
-  unlock_ids: [qmj-s2, qmj-q2, zyw-j2, zyw-x2, bcd-d2, bcd-h2, wly-q2, wly-f2]
-- id: node-06
+  unlock_ids: [qmj_s2, qmj_q2, zyw_j2, zyw_x2, bcd_d2, bcd_h2, wly_q2, wly_f2]
+- id: node_06
   display_name_key: loc.realm.node_06.name
   node_id: 6
   realm_id: zhuji
@@ -80,7 +80,7 @@ rows:
   base_defense: 71
   K: 119
   unlock_ids: []
-- id: node-07
+- id: node_07
   display_name_key: loc.realm.node_07.name
   node_id: 7
   realm_id: zhuji
@@ -91,7 +91,7 @@ rows:
   base_defense: 85
   K: 141
   unlock_ids: []
-- id: node-08
+- id: node_08
   display_name_key: loc.realm.node_08.name
   node_id: 8
   realm_id: zhuji
@@ -102,7 +102,7 @@ rows:
   base_defense: 101
   K: 168
   unlock_ids: []
-- id: node-09
+- id: node_09
   display_name_key: loc.realm.node_09.name
   node_id: 9
   realm_id: jindan
@@ -113,7 +113,7 @@ rows:
   base_defense: 120
   K: 200
   unlock_ids: []
-- id: node-10
+- id: node_10
   display_name_key: loc.realm.node_10.name
   node_id: 10
   realm_id: jindan
@@ -124,7 +124,7 @@ rows:
   base_defense: 143
   K: 238
   unlock_ids: []
-- id: node-11
+- id: node_11
   display_name_key: loc.realm.node_11.name
   node_id: 11
   realm_id: jindan
@@ -135,7 +135,7 @@ rows:
   base_defense: 170
   K: 283
   unlock_ids: []
-- id: node-12
+- id: node_12
   display_name_key: loc.realm.node_12.name
   node_id: 12
   realm_id: jindan
@@ -146,7 +146,7 @@ rows:
   base_defense: 202
   K: 336
   unlock_ids: []
-- id: node-13
+- id: node_13
   display_name_key: loc.realm.node_13.name
   node_id: 13
   realm_id: yuanying
@@ -157,7 +157,7 @@ rows:
   base_defense: 240
   K: 400
   unlock_ids: []
-- id: node-14
+- id: node_14
   display_name_key: loc.realm.node_14.name
   node_id: 14
   realm_id: yuanying
@@ -168,7 +168,7 @@ rows:
   base_defense: 285
   K: 476
   unlock_ids: []
-- id: node-15
+- id: node_15
   display_name_key: loc.realm.node_15.name
   node_id: 15
   realm_id: yuanying
@@ -179,7 +179,7 @@ rows:
   base_defense: 339
   K: 566
   unlock_ids: []
-- id: node-16
+- id: node_16
   display_name_key: loc.realm.node_16.name
   node_id: 16
   realm_id: yuanying
@@ -190,7 +190,7 @@ rows:
   base_defense: 404
   K: 673
   unlock_ids: []
-- id: node-17
+- id: node_17
   display_name_key: loc.realm.node_17.name
   node_id: 17
   realm_id: huashen
@@ -201,7 +201,7 @@ rows:
   base_defense: 480
   K: 800
   unlock_ids: []
-- id: node-18
+- id: node_18
   display_name_key: loc.realm.node_18.name
   node_id: 18
   realm_id: huashen
@@ -212,7 +212,7 @@ rows:
   base_defense: 571
   K: 951
   unlock_ids: []
-- id: node-19
+- id: node_19
   display_name_key: loc.realm.node_19.name
   node_id: 19
   realm_id: huashen
@@ -223,7 +223,7 @@ rows:
   base_defense: 679
   K: 1131
   unlock_ids: []
-- id: node-20
+- id: node_20
   display_name_key: loc.realm.node_20.name
   node_id: 20
   realm_id: huashen

@@ -19,25 +19,25 @@ rows:
   quality_weights: {fan: 6000, ling: 3800, bao: 200, xian: 0, shen: 0}
   luck_rule_ref: LUCK-EQUIP-V1
   version: 1
-- id: cave-huang
+- id: cave_huang
   display_name_key: loc.loot.quality_pool.cave_huang
   source_type: CAVE_HUANG
   quality_weights: {fan: 1000, ling: 6500, bao: 2500, xian: 0, shen: 0}
   luck_rule_ref: NONE
   version: 1
-- id: cave-xuan
+- id: cave_xuan
   display_name_key: loc.loot.quality_pool.cave_xuan
   source_type: CAVE_XUAN
   quality_weights: {fan: 0, ling: 3000, bao: 6800, xian: 200, shen: 0}
   luck_rule_ref: NONE
   version: 1
-- id: cave-di
+- id: cave_di
   display_name_key: loc.loot.quality_pool.cave_di
   source_type: CAVE_DI
   quality_weights: {fan: 0, ling: 1000, bao: 5000, xian: 4000, shen: 0}
   luck_rule_ref: NONE
   version: 1
-- id: cave-tian
+- id: cave_tian
   display_name_key: loc.loot.quality_pool.cave_tian
   source_type: CAVE_TIAN
   quality_weights: {fan: 0, ling: 0, bao: 4500, xian: 5400, shen: 100}
@@ -49,19 +49,19 @@ rows:
   quality_weights: {fan: 3000, ling: 5500, bao: 1500, xian: 0, shen: 0}
   luck_rule_ref: NONE
   version: 1
-- id: region-boss
+- id: region_boss
   display_name_key: loc.loot.quality_pool.region_boss
   source_type: REGION_BOSS
   quality_weights: {fan: 0, ling: 4000, bao: 5500, xian: 500, shen: 0}
   luck_rule_ref: NONE
   version: 1
-- id: raid-boss
+- id: raid_boss
   display_name_key: loc.loot.quality_pool.raid_boss
   source_type: TEAM_BOSS_INSTANCE
   quality_weights: {fan: 0, ling: 0, bao: 5500, xian: 4300, shen: 200}
   luck_rule_ref: NONE
   version: 1
-- id: raid-boss-field
+- id: raid_boss_field
   display_name_key: loc.loot.quality_pool.raid_boss_field
   source_type: TEAM_BOSS_FIELD_EVENT
   quality_weights: {fan: 0, ling: 0, bao: 5500, xian: 4300, shen: 200}

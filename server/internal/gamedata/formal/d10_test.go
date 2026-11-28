@@ -175,13 +175,13 @@ func TestD10LootPools(t *testing.T) {
 	}
 	ps, _ := snap(t).ParamSet("LOOT-LOOT-PROFILES-V1")
 	for _, w := range death.Params.Tiers {
-		id := strings.ReplaceAll(strings.ToLower(w["tier"].(string)), "_", "-")
+		id := strings.ToLower(w["tier"].(string))
 		p := profiles[id]
 		if p == nil {
 			t.Errorf("profile %s missing", id)
 			continue
 		}
-		k := strings.ReplaceAll(id, "-", "_")
+		k := id
 		got := []int64{ival(t, p["death_roll_count"]), ival(t, ps.Params[k+".equip_bps"].Value), ival(t, ps.Params[k+".soul_bps"].Value),
 			ival(t, ps.Params[k+".material_bps"].Value), ival(t, ps.Params[k+".material_qty"].Value), ival(t, ps.Params[k+".reward_multiplier"].Value)}
 		exp := []int64{int64(w["equip_rolls"].(float64)), int64(w["equip_bps"].(float64)), int64(w["soul_bps"].(float64)),
@@ -265,7 +265,7 @@ func TestD10SetSources(t *testing.T) {
 	norm := func(v []string) []string {
 		out := make([]string, len(v))
 		for i, s := range v {
-			out[i] = strings.ToUpper(s)
+			out[i] = underscore(strings.ToUpper(s))
 		}
 		sort.Strings(out)
 		return slices.Compact(out)

@@ -13,31 +13,31 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: soul-pool-field
+- id: soul_pool_field
   display_name_key: loc.soul.pool.field
   pool_scene: FIELD
   quality_weights: {fan: 8500, ling: 1500, bao: 0, xian: 0, shen: 0}
   luck_applies: false
   version: 1
-- id: soul-pool-cave-huang
+- id: soul_pool_cave_huang
   display_name_key: loc.soul.pool.cave_huang
   pool_scene: CAVE_HUANG
   quality_weights: {fan: 0, ling: 7000, bao: 3000, xian: 0, shen: 0}
   luck_applies: false
   version: 1
-- id: soul-pool-cave-xuan
+- id: soul_pool_cave_xuan
   display_name_key: loc.soul.pool.cave_xuan
   pool_scene: CAVE_XUAN
   quality_weights: {fan: 0, ling: 2000, bao: 7500, xian: 500, shen: 0}
   luck_applies: false
   version: 1
-- id: soul-pool-cave-di
+- id: soul_pool_cave_di
   display_name_key: loc.soul.pool.cave_di
   pool_scene: CAVE_DI
   quality_weights: {fan: 0, ling: 0, bao: 3000, xian: 7000, shen: 0}
   luck_applies: false
   version: 1
-- id: soul-pool-cave-tian
+- id: soul_pool_cave_tian
   display_name_key: loc.soul.pool.cave_tian
   pool_scene: CAVE_TIAN
   quality_weights: {fan: 0, ling: 0, bao: 1000, xian: 8500, shen: 500}

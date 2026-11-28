@@ -17,6 +17,6 @@ meta:
 params:
   equivalent:
     type: _count
-    value: {mat-ref-lq: 1, mat-ref-zj: 5, mat-ref-jd: 25, mat-ref-yy: 125, mat-ref-hs: 625}
+    value: {mat_ref_lq: 1, mat_ref_zj: 5, mat_ref_jd: 25, mat_ref_yy: 125, mat_ref_hs: 625}
   upgrade_inputs: {type: _count, value: 5}
   upgrade_gold: {type: _amount, value: 10}

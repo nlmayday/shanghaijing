@@ -13,16 +13,16 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - id: qmj-s1
+  - id: qmj_s1
     display_name_key: loc.skill.qmj_s1.name
-    skill_id: qmj-s1
+    skill_id: qmj_s1
     class_owner: qingming
     monster_owner: null
     soul_owner: null
     name_key: loc.skill.qmj_s1.name
     desc_key: loc.skill.qmj_s1.desc
     icon_id: SKL_QMJ_S1_ICON_V001
-    route: qmj-shafa
+    route: qmj_shafa
     unlock_node: 3
     is_finisher: false
     cast_type: TARGETED
@@ -77,9 +77,9 @@ rows:
     recommendation_tags: [boss]
     risk_text_key: loc.skill.qmj_s1.risk
     combat_log_key: loc.combat_log.qmj_s1
-  - id: mon-boar-charge
+  - id: mon_boar_charge
     display_name_key: loc.skill.mon_boar_charge.name
-    skill_id: mon-boar-charge
+    skill_id: mon_boar_charge
     class_owner: null
     monster_owner: mon_boar
     soul_owner: null

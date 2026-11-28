@@ -13,7 +13,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D09
 rows:
-- id: inherit-gap-0
+- id: inherit_gap_0
   display_name_key: loc.prod.inherit.gap_0
   realm_gap: 0
   direction: SAME_OR_UP
@@ -24,7 +24,7 @@ rows:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
   binding_rule: STRICTEST_PROPAGATES
-- id: inherit-gap-1
+- id: inherit_gap_1
   display_name_key: loc.prod.inherit.gap_1
   realm_gap: 1
   direction: SAME_OR_UP
@@ -35,7 +35,7 @@ rows:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
   binding_rule: STRICTEST_PROPAGATES
-- id: inherit-gap-2
+- id: inherit_gap_2
   display_name_key: loc.prod.inherit.gap_2
   realm_gap: 2
   direction: SAME_OR_UP
@@ -46,7 +46,7 @@ rows:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
   binding_rule: STRICTEST_PROPAGATES
-- id: inherit-gap-3
+- id: inherit_gap_3
   display_name_key: loc.prod.inherit.gap_3
   realm_gap: 3
   direction: SAME_OR_UP
@@ -57,7 +57,7 @@ rows:
     - {step: material, mode: CEIL}
     - {step: stone, mode: CEIL}
   binding_rule: STRICTEST_PROPAGATES
-- id: inherit-gap-4
+- id: inherit_gap_4
   display_name_key: loc.prod.inherit.gap_4
   realm_gap: 4
   direction: SAME_OR_UP

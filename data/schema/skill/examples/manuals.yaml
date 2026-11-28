@@ -13,12 +13,12 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - id: qmj-shafa
+  - id: qmj_shafa
     display_name_key: loc.manual.qmj_shafa.name
-    manual_id: qmj-shafa
+    manual_id: qmj_shafa
     class_id: qingming
-    shallow_skill_id: qmj-s1
-    finisher_skill_id: qmj-s2
+    shallow_skill_id: qmj_s1
+    finisher_skill_id: qmj_s2
     passive_nodes:
       - {realm_id: lianqi, effect_ids: [qmj_shafa_node1]}
       - {realm_id: zhuji, effect_ids: [qmj_shafa_node2]}

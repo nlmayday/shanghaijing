@@ -17,4 +17,4 @@ rows:
 - {id: excellent, display_name_key: loc.affix.aptitude.excellent, band_id: excellent, min_bps: 10500, max_bps: 11500, weight: 1500, display_key: loc.affix.aptitude.excellent.label}
 - {id: rare, display_name_key: loc.affix.aptitude.rare, band_id: rare, min_bps: 11500, max_bps: 13000, weight: 450, display_key: loc.affix.aptitude.rare.label}
 - {id: superb, display_name_key: loc.affix.aptitude.superb, band_id: superb, min_bps: 13000, max_bps: 16000, weight: 49, display_key: loc.affix.aptitude.superb.label}
-- {id: natural-limit, display_name_key: loc.affix.aptitude.natural_limit, band_id: natural-limit, min_bps: 16000, max_bps: 18000, weight: 1, display_key: loc.affix.aptitude.natural_limit.label}
+- {id: natural_limit, display_name_key: loc.affix.aptitude.natural_limit, band_id: natural_limit, min_bps: 16000, max_bps: 18000, weight: 1, display_key: loc.affix.aptitude.natural_limit.label}

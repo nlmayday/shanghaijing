@@ -12,7 +12,7 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- id: sin-v1
+- id: sin_v1
   display_name_key: loc.pk.sin.v1
   attack_points_ref: param:PK-SIN-RULES-V1/attack_points
   attack_repeat_window_ms_ref: param:PK-SIN-RULES-V1/attack_repeat_window_ms

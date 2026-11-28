@@ -2,7 +2,7 @@
 table: affix_roll_tables
 sources: [02_requirements/07§7.3]
 rows:
-  - id: affix-roll-v1
+  - id: affix_roll_v1
     schema_version: 1
     content_version: 1
     status: draft
