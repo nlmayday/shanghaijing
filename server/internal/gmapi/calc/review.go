@@ -111,22 +111,22 @@ func fragmentItem(env *Env) (*pb.ReviewItem, error) {
 	if err != nil {
 		return nil, fromRules(err)
 	}
+	// DEC-2026-090: judged on repair alone; a short combination pays the
+	// missing fragments in spirit stone inside the tier cap, so an equipped
+	// soul is always repairable and the item meets its target.
 	var short []string
 	for _, c := range combos {
-		key := fmt.Sprintf("%s.%s.x%s.net", c.Realm, c.CaveTier, trimFloat(c.Scale))
-		it.Results = append(it.Results, &pb.ReviewValue{Key: key, Unit: "fragments_per_hour", ValueMicro: toMicro(c.Net)})
+		key := fmt.Sprintf("%s.%s.x%s.", c.Realm, c.CaveTier, trimFloat(c.Scale))
+		it.Results = append(it.Results, &pb.ReviewValue{Key: key + "net", Unit: "fragments_per_hour", ValueMicro: toMicro(c.Net)},
+			&pb.ReviewValue{Key: key + "stone_topup", Unit: "spirit_stone_per_hour", ValueMicro: toMicro(c.StoneTopUp)})
 		if !c.Balanced() {
-			it.MeetsTarget = false
-			cut := "降到 0 仍不够"
-			if c.CutOK {
-				cut = fmt.Sprintf("仙、神品每档维修碎片降到 %d 可平衡", c.CutTo)
-			}
-			short = append(short, key+"（"+cut+"）")
+			short = append(short, fmt.Sprintf("%s（灵石补足 %s/小时）", strings.TrimSuffix(key, "."), trimFloat(c.StoneTopUp)))
 		}
 	}
-	it.Recommendation = "大境界组合（70% 普通野外 + 30% 对应洞天）× 死亡率敏感性全部供给不小于需求。"
+	it.Recommendation = "只算维修（DEC-2026-090），大境界组合（70% 普通野外 + 30% 对应洞天）× 死亡率敏感性全部供给不小于维修需求；洗练需求只作参考。"
 	if len(short) > 0 {
-		it.Recommendation = "供不应求的大境界组合与死亡率倍数：" + strings.Join(short, "、") + "。建议主持人裁决碎片来源或维修碎片数。"
+		it.Recommendation = "只算维修（DEC-2026-090）碎片不足的大境界组合与死亡率倍数：" + strings.Join(short, "、") +
+			"。按 DEC-2026-090 维修时碎片不足用灵石按碎片系统估值补足、计入同档封顶，已装备的魂不会修不了；洗练需求只作参考。"
 	}
 	return it, nil
 }

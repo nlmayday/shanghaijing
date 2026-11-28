@@ -113,46 +113,32 @@ func TestFragmentCombos(t *testing.T) {
 	}
 }
 
-// The cut column: for a short combination, the largest per-unit xian and
-// shen repair fragment count that balances it (one more does not); a
-// balanced combination needs no cut.
-func TestFragmentRepairCut(t *testing.T) {
+// DEC-2026-090: whether fragments suffice is judged on repair alone;
+// washing is optional and listed for reference only. A combination short
+// for repair pays the missing fragments in spirit stone at the fragment
+// system value (soul.PayRepair).
+func TestFragmentVerdictRepairOnly(t *testing.T) {
 	in := fragmentInput(t)
 	combos, err := FragmentCombos(in)
 	if err != nil {
 		t.Fatal(err)
 	}
+	washed := false
 	for _, c := range combos {
-		if c.Balanced() {
-			if c.CutTo != -1 {
-				t.Errorf("%s ×%v balanced but cut %d", c.Realm, c.Scale, c.CutTo)
-			}
-			continue
+		if !near(c.Net, c.Supply-c.Repair) {
+			t.Errorf("%s ×%v: net %v, want supply − repair %v", c.Realm, c.Scale, c.Net, c.Supply-c.Repair)
 		}
-		if !c.CutOK {
-			at0 := netWithTopRepair(t, in, c, 0)
-			if at0 >= 0 {
-				t.Errorf("%s ×%v: no cut found but net at 0 is %v", c.Realm, c.Scale, at0)
-			}
-			continue
+		if !near(c.NetWithWash, c.Supply-c.Repair-c.Wash) {
+			t.Errorf("%s ×%v: net with wash %v, want %v", c.Realm, c.Scale, c.NetWithWash, c.Supply-c.Repair-c.Wash)
 		}
-		if netWithTopRepair(t, in, c, c.CutTo) < 0 || netWithTopRepair(t, in, c, c.CutTo+1) >= 0 {
-			t.Errorf("%s ×%v: cut %d is not the largest balancing count", c.Realm, c.Scale, c.CutTo)
+		if want := max(0, c.Repair-c.Supply) * float64(in.Cap.FragmentValue); !near(c.StoneTopUp, want) {
+			t.Errorf("%s ×%v: stone top-up %v, want %v", c.Realm, c.Scale, c.StoneTopUp, want)
 		}
+		washed = washed || c.Wash > 0
 	}
-}
-
-func netWithTopRepair(t *testing.T, in FragmentInput, c FragmentCombo, k int64) float64 {
-	t.Helper()
-	cut, err := withTopRepairFragments(in, k)
-	if err != nil {
-		t.Fatal(err)
+	if !washed {
+		t.Error("no combination has wash demand to list for reference")
 	}
-	cc, err := comboAt(cut, RealmCave{c.Realm, c.CaveTier}, c.Scale)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return cc.Net
 }
 
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-9*math.Max(1, math.Abs(b)) }
@@ -196,7 +182,7 @@ func TestFragmentReport(t *testing.T) {
 	if len(secs) != 2 || len(secs[0].Rows) != 12 {
 		t.Fatalf("sections %+v", secs)
 	}
-	for _, col := range []string{"realm", "cave", "death_scale", "supply", "demand", "net", "verdict", "xian_shen_repair_fragments_to_balance"} {
+	for _, col := range []string{"realm", "cave", "death_scale", "supply", "repair", "net", "verdict", "stone_topup_per_hour", "wash_reference"} {
 		if !containsCol(secs[0].Columns, col) {
 			t.Errorf("combo table lacks %s: %v", col, secs[0].Columns)
 		}

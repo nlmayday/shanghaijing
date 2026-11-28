@@ -1,6 +1,7 @@
 package calc
 
 import (
+	"strings"
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -61,11 +62,17 @@ func TestListReviewItemsFormal(t *testing.T) {
 	if found != 2 {
 		t.Errorf("repair-cap results %v", rc.GetResults())
 	}
+	// DEC-2026-090: judged on repair alone; a short combination pays the
+	// missing fragments in spirit stone, so each combination lists its net
+	// and its stone top-up, and the item names the rule.
 	f := items["soul-fragments"]
-	if f == nil || len(f.GetResults()) != 12 {
+	if f == nil || len(f.GetResults()) != 24 {
 		t.Fatalf("soul-fragments item %+v", f)
 	}
-	if k := f.GetResults()[0].GetKey(); k != "zhuji.HUANG.x0.5.net" {
-		t.Errorf("soul-fragments first key %q", k)
+	if k0, k1 := f.GetResults()[0].GetKey(), f.GetResults()[1].GetKey(); k0 != "zhuji.HUANG.x0.5.net" || k1 != "zhuji.HUANG.x0.5.stone_topup" {
+		t.Errorf("soul-fragments first keys %q %q", k0, k1)
+	}
+	if r := f.GetRecommendation(); !strings.Contains(r, "DEC-2026-090") || !strings.Contains(r, "灵石") || strings.Contains(r, "裁决") {
+		t.Errorf("soul-fragments recommendation %q", r)
 	}
 }

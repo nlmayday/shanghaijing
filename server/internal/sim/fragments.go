@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -40,9 +39,9 @@ type FragmentFlow struct {
 	Supply          float64 // salvaged souls × fragments by grade (08 §14)
 	Repair          float64 // deaths × worn souls × capped repair fragments of the cave's loss (08 §15; 24 §5)
 	RepairList      float64 // the same at the uncapped SOUL-REPAIR-V1 price, for reference
-	Wash            float64 // kept washable souls × wash count × wash fragments (08 §13)
-	Demand          float64
-	Net             float64
+	Wash            float64 // kept washable souls × wash count × wash fragments (08 §13), reference only
+	Demand          float64 // repair + wash, reference only
+	Net             float64 // supply − repair (DEC-2026-090)
 }
 
 // FragmentFlows lists the field and every cave tier at in.Realm.
@@ -100,7 +99,7 @@ func sceneFlow(in FragmentInput, cave string, drops float64) (FragmentFlow, erro
 		f.RepairList = f.DeathsPerHour * float64(in.EquippedSouls) * list
 	}
 	f.Demand = f.Repair + f.Wash
-	f.Net = f.Supply - f.Demand
+	f.Net = f.Supply - f.Repair
 	return f, nil
 }
 
@@ -146,6 +145,9 @@ func sceneName(cave string) string {
 
 // FragmentCombo is one major realm's typical play at one death-rate
 // multiplier: FieldShare of the hour in the field, CaveShare in its cave.
+// Whether fragments suffice is judged on repair alone (DEC-2026-090):
+// washing is optional, its pace set by supply, so Wash, Demand (repair +
+// wash) and NetWithWash are listed for reference only.
 type FragmentCombo struct {
 	Realm       build.RealmID
 	CaveTier    string
@@ -155,27 +157,23 @@ type FragmentCombo struct {
 	Repair      float64
 	RepairList  float64
 	Wash        float64
-	Demand      float64
-	Net         float64
-	CutTo       int64 // per-unit xian and shen repair fragments that balance a short combo; -1 when balanced or none does
-	CutOK       bool
-	NetAtZero   float64 // net of a short combo with xian and shen repair fragments at 0
+	Demand      float64 // repair + wash, reference
+	Net         float64 // supply − repair: the verdict
+	NetWithWash float64 // supply − repair − wash, reference
+	StoneTopUp  float64 // spirit stone per hour paying for missing repair fragments (soul.PayRepair)
 }
 
-// Balanced reports whether supply covers repair and wash demand.
+// Balanced reports whether supply covers repair demand.
 func (c FragmentCombo) Balanced() bool { return c.Net >= 0 }
 
 // FragmentCombos runs every realm combination at every death-rate
-// multiplier; for short ones it searches the repair fragment cut.
+// multiplier.
 func FragmentCombos(in FragmentInput) ([]FragmentCombo, error) {
 	var out []FragmentCombo
 	for _, rc := range in.Params.Combos {
 		for _, s := range in.Params.Sensitivity {
 			c, err := comboAt(in, rc, s)
 			if err != nil {
-				return nil, err
-			}
-			if c, err = withCut(in, c); err != nil {
 				return nil, err
 			}
 			out = append(out, c)
@@ -190,7 +188,7 @@ func comboAt(in FragmentInput, rc RealmCave, scale float64) (FragmentCombo, erro
 	if err != nil {
 		return FragmentCombo{}, err
 	}
-	c := FragmentCombo{Realm: rc.Realm, CaveTier: rc.Cave, Scale: scale, CutTo: -1}
+	c := FragmentCombo{Realm: rc.Realm, CaveTier: rc.Cave, Scale: scale}
 	found := false
 	for _, f := range flows {
 		switch f.Scene {
@@ -207,53 +205,11 @@ func comboAt(in FragmentInput, rc RealmCave, scale float64) (FragmentCombo, erro
 	mix := func(a, b float64) float64 { return fs*a + cs*b }
 	c.Supply, c.Repair, c.RepairList = mix(c.Field.Supply, c.Cave.Supply), mix(c.Field.Repair, c.Cave.Repair), mix(c.Field.RepairList, c.Cave.RepairList)
 	c.Wash, c.Demand = mix(c.Field.Wash, c.Cave.Wash), mix(c.Field.Demand, c.Cave.Demand)
-	c.Net = c.Supply - c.Demand
+	c.Net = c.Supply - c.Repair
+	c.NetWithWash = c.Net - c.Wash
+	// A missing fragment is paid at its system value inside the same tier's
+	// cap; it replaces a charged fragment one for one, so the cap never cuts
+	// the top-up (soul.PayRepair).
+	c.StoneTopUp = max(0, -c.Net) * float64(in.Cap.FragmentValue)
 	return c, nil
-}
-
-// withCut finds, for a short combination, the largest per-unit repair
-// fragment count k such that capping the top grades' (xian, shen) counts at
-// k balances it.
-func withCut(in FragmentInput, c FragmentCombo) (FragmentCombo, error) {
-	if c.Balanced() {
-		return c, nil
-	}
-	var top int64
-	for _, g := range in.Loot.TopGrades {
-		top = max(top, in.Soul.Craft.Repair.Fragments[g])
-	}
-	for k := top - 1; k >= 0; k-- {
-		cut, err := withTopRepairFragments(in, k)
-		if err != nil {
-			return c, err
-		}
-		cc, err := comboAt(cut, RealmCave{c.Realm, c.CaveTier}, c.Scale)
-		if err != nil {
-			return c, err
-		}
-		if k == 0 {
-			c.NetAtZero = cc.Net
-		}
-		if cc.Balanced() {
-			c.CutTo, c.CutOK = k, true
-			return c, nil
-		}
-	}
-	return c, nil
-}
-
-// withTopRepairFragments returns in with the top grades' per-unit repair
-// fragments capped at k (a copy; in is unchanged).
-func withTopRepairFragments(in FragmentInput, k int64) (FragmentInput, error) {
-	if k < 0 {
-		return in, fmt.Errorf("sim: repair fragments %d", k)
-	}
-	frag := maps.Clone(in.Soul.Craft.Repair.Fragments)
-	for _, g := range in.Loot.TopGrades {
-		if v, ok := frag[g]; ok {
-			frag[g] = min(v, k)
-		}
-	}
-	in.Soul.Craft.Repair.Fragments = frag
-	return in, nil
 }
