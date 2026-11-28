@@ -4,4 +4,12 @@
 
 时钟、随机源、ID、日志、指标。玩法代码只通过这里取时间和随机数。
 
+| 包 | 内容 |
+|---|---|
+| `clock` | `Clock` 接口、真实时钟、测试用假时钟；业务日计算（默认 Asia/Shanghai，05:00 切日，时区由调用方传入） |
+| `rng` | `RNG_COMBAT`、`RNG_LOOT`、`RNG_GEN` 三条确定性随机流；算法与版本号见导出常量 `Algorithm`、`AlgorithmVersion` |
+| `id` | ID 生成接口；时间有序的 64 位实现与测试用确定性序列 |
+| `log` | 基于 `log/slog` 的结构化日志；请求 ID、角色 ID、配置版本、配置哈希字段；自动脱敏密码、令牌、实名信息 |
+| `forbidcheck` | 检查 `rules/`、`world/`、`domain/` 下直接调用 `time.Now` 或导入 `math/rand` 的代码，随 `go test ./...` 进 `make check` |
+
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
