@@ -159,6 +159,13 @@ type HealInput struct {
 	Area        bool  // area heal subject to multi-caster falloff
 	SourceSeq   int   // caster order within the falloff window
 	At          num.Millis
+	// CasterInPVPCombat: the caster is in player combat state (§2.2); self
+	// heals are then halved (§6.5, DEC-2026-073).
+	CasterInPVPCombat bool
+	// TargetInPVPCombat: in CAVE the budget uses the PVP row (DEC-2026-050).
+	TargetInPVPCombat bool
+	// SelfScaleExempt: the skill row already states the PVP halving.
+	SelfScaleExempt bool
 }
 
 // HealResult fills combat.heal.applied (06_data/03 §4).
@@ -202,17 +209,7 @@ type Params struct {
 	StepOrder      []Step
 	CritCap        num.BPS         // scene crit total cap (§4.2, §10.2)
 	Scenes         []SceneModifier // combat_rules.scene_modifiers
-}
-
-// ApplyDamage applies transfer, shields and HP to a resolved hit (P0-A04).
-func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, error) {
-	return DamageApplied{}, contract.NotImplemented("combat.ApplyDamage")
-}
-
-// ResolveHeal applies scene, PVP self scaling, falloff and the five-second
-// budget, returning the updated window (P0-A04).
-func ResolveHeal(p Params, in HealInput, w RecoveryWindow) (HealResult, RecoveryWindow, error) {
-	return HealResult{}, w, contract.NotImplemented("combat.ResolveHeal")
+	Heal           HealParams      // recovery budget, shields, lifesteal (P0-A04)
 }
 
 // ValidateTriggerGraph rejects trigger chains that can reach themselves (P0-A06).

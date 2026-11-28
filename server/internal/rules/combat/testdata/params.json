@@ -1,13 +1,26 @@
 {
-  "_source": "02_requirements/05 §4 (伤害公式), §6.4 (五秒恢复预算与场景系数表), §6.5 (PVP自疗自盾50%), §10.2 (暴击率战斗上限75%), §10.3 (护盾容量); 02_requirements/04 §3 (PVP伤害场景系数0.90, DEC-2026-034); DEC-2026-050 (场景映射: CAVE=洞天/团队首领, VEIN_WAR=正式赛事, DUEL取野外PVP一行). VEIN_WAR's damage coefficient is not given separately; this fixture uses the PVP baseline 0.90.",
+  "_source": "02_requirements/05 §4 (伤害公式), §6.2 (护盾容量40%), §6.3 (多目标吸血建议首目标100%其余30%), §6.4 (五秒恢复预算与场景系数表、1秒内范围治疗来源递减), §6.5 (PVP自疗自盾50%; 正式战场恒定减半, DEC-2026-073), §10.2 (暴击率战斗上限75%), §10.3 (单个护盾战斗上限25%); 02_requirements/04 §3 (PVP伤害场景系数0.90, DEC-2026-034); DEC-2026-050 (场景映射: CAVE=洞天/团队首领, VEIN_WAR=正式赛事, DUEL取野外PVP一行). VEIN_WAR's damage coefficient is not given separately; this fixture uses the PVP baseline 0.90.",
   "formula_version": "combat-test-v1",
   "config_hash": "cfg-test",
   "crit_cap_bps": 7500,
   "scenes": [
-    {"scene": "PVE", "damage_fp": 10000, "heal_fp": 10000, "lifesteal_fp": 10000, "self_effect_fp": 10000, "recovery_cap_bps": 4000, "pvp": false},
-    {"scene": "CAVE", "damage_fp": 10000, "heal_fp": 10000, "lifesteal_fp": 10000, "self_effect_fp": 10000, "recovery_cap_bps": 3500, "pvp": false},
-    {"scene": "PVP", "damage_fp": 9000, "heal_fp": 7000, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 3000, "pvp": true},
-    {"scene": "DUEL", "damage_fp": 9000, "heal_fp": 7000, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 3000, "pvp": true},
-    {"scene": "VEIN_WAR", "damage_fp": 9000, "heal_fp": 6500, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 2500, "pvp": true}
-  ]
+    {"scene": "PVE", "damage_fp": 10000, "heal_fp": 10000, "lifesteal_fp": 10000, "self_effect_fp": 10000, "recovery_cap_bps": 4000},
+    {"scene": "CAVE", "damage_fp": 10000, "heal_fp": 10000, "lifesteal_fp": 10000, "self_effect_fp": 10000, "recovery_cap_bps": 3500},
+    {"scene": "PVP", "damage_fp": 9000, "heal_fp": 7000, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 3000},
+    {"scene": "DUEL", "damage_fp": 9000, "heal_fp": 7000, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 3000},
+    {"scene": "VEIN_WAR", "damage_fp": 9000, "heal_fp": 6500, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 2500, "always_self_scale": true}
+  ],
+  "heal": {
+    "recovery_window_ms": 5000,
+    "pvp_self_effect_fp": 5000,
+    "shield_single_cap_bps": 2500,
+    "shield_total_cap_bps": 4000,
+    "lifesteal_secondary_bps": 3000,
+    "area_falloff_window_ms": 1000,
+    "area_falloff": [
+      {"from_seq": 1, "factor_bps": 10000},
+      {"from_seq": 5, "factor_bps": 7000},
+      {"from_seq": 9, "factor_bps": 5000}
+    ]
+  }
 }

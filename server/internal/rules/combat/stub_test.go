@@ -26,14 +26,6 @@ func TestStepOrderFixed(t *testing.T) {
 // package. Replace an entry with a real test when the function is implemented.
 func TestStubsReturnNotImplemented(t *testing.T) {
 	calls := map[string]func() error{
-		"ApplyDamage": func() error {
-			_, err := ApplyDamage(Params{}, HitResult{}, TargetState{Shields: []Shield{{ID: "s"}}})
-			return err
-		},
-		"ResolveHeal": func() error {
-			_, _, err := ResolveHeal(Params{}, HealInput{Scene: ScenePVP}, RecoveryWindow{})
-			return err
-		},
 		"ValidateTriggerGraph": func() error {
 			return ValidateTriggerGraph(Params{}, []Trigger{{ID: "t"}})
 		},

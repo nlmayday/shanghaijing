@@ -1,0 +1,232 @@
+package combat
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+)
+
+// ShieldInput is one shield application (§6.2).
+type ShieldInput struct {
+	Caster            attr.Snapshot
+	Target            attr.Snapshot
+	Scene             SceneType
+	Coefficient       num.RatioFP // shield coefficient on average attack
+	Flat              int64       // fixed shield
+	MaxHPRatio        num.BPS     // share of the target's max HP
+	Kind              string      // same kind keeps the higher remaining value
+	ID                string
+	ExpiresAt         num.Millis
+	SelfCast          bool
+	CasterInPVPCombat bool // §6.5, DEC-2026-073
+	SelfScaleExempt   bool // the skill row already halves in PVP
+}
+
+// ShieldResult is the outcome of one shield application.
+type ShieldResult struct {
+	FormulaVersion     string
+	ConfigHash         string
+	CasterPanelVersion uint64
+	TargetPanelVersion uint64
+	Steps              []StepValue
+	Raw                int64 // theoretical shield, floored
+	Effective          int64 // shield value actually added
+	Clipped            int64 // removed by self scaling, caps or a stronger same-kind shield
+}
+
+// ResolveShield applies §6.2, §6.5 and §10.3:
+//
+//	S = (average attack × coefficient + flat + target max HP × ratio) × (1 + shield bonus)
+//	→ PVP self scaling → single-shield cap → same kind keeps the higher value
+//	→ total capacity (other kinds count against it; the excess is not created)
+//
+// Shields do not spend the recovery budget. The input state is not modified.
+func ResolveShield(p Params, in ShieldInput, target TargetState) (ShieldResult, TargetState, error) {
+	sc, ok := p.scene(in.Scene)
+	if !ok {
+		return ShieldResult{}, target, fmt.Errorf("%w: scene %q has no modifier row", ErrInvalidInput, in.Scene)
+	}
+	if in.Kind == "" || in.ID == "" {
+		return ShieldResult{}, target, fmt.Errorf("%w: shield needs a kind and an ID", ErrInvalidInput)
+	}
+	maxHP := get(&in.Target, attr.StatHPMax)
+	s := num.MulAddF(averageAttack(&in.Caster), in.Coefficient.Float64(), float64(in.Flat))
+	s += num.MulF(float64(maxHP), in.MaxHPRatio.Float64())
+	s = num.MulF(s, onePlus(get(&in.Caster, attr.StatShieldBonus)))
+	steps := []StepValue{{StepHealTheoretical, s}}
+	if selfScale(sc, in.SelfCast, in.CasterInPVPCombat, in.SelfScaleExempt) {
+		s = num.MulF(s, p.Heal.PVPSelfEffect.Float64())
+	}
+	steps = append(steps, StepValue{StepHealSelfScale, s})
+	raw, err := num.FloorFloat(max(steps[0].Value, 0))
+	if err != nil {
+		return ShieldResult{}, target, fmt.Errorf("%w: shield: %w", ErrInvalidInput, err)
+	}
+	amount, err := num.FloorFloat(max(s, 0))
+	if err != nil {
+		return ShieldResult{}, target, fmt.Errorf("%w: shield: %w", ErrInvalidInput, err)
+	}
+	single, _ := p.Heal.ShieldSingleCap.Apply(maxHP, num.Floor)
+	total, _ := p.Heal.ShieldTotalCap.Apply(maxHP, num.Floor)
+	amount = min(amount, single)
+
+	var others, same int64
+	out := TargetState{HP: target.HP, Shields: make([]Shield, 0, len(target.Shields)+1)}
+	for _, sh := range target.Shields {
+		if sh.Kind == in.Kind {
+			same = max(same, sh.Remaining)
+			continue
+		}
+		others += sh.Remaining
+		out.Shields = append(out.Shields, sh)
+	}
+	kept := max(same, min(amount, max(total-others, 0)))
+	added := kept - same
+	expires := in.ExpiresAt
+	id := in.ID
+	if added == 0 {
+		for _, sh := range target.Shields {
+			if sh.Kind == in.Kind && sh.Remaining == same {
+				expires, id = sh.ExpiresAt, sh.ID
+				break
+			}
+		}
+	}
+	if kept > 0 {
+		out.Shields = append(out.Shields, Shield{ID: id, Kind: in.Kind, Remaining: kept, ExpiresAt: expires})
+	}
+	steps = append(steps, StepValue{StepShieldCapacity, float64(added)})
+	return ShieldResult{
+		FormulaVersion:     p.FormulaVersion,
+		ConfigHash:         p.ConfigHash,
+		CasterPanelVersion: in.Caster.PanelVersion,
+		TargetPanelVersion: in.Target.PanelVersion,
+		Steps:              steps,
+		Raw:                raw,
+		Effective:          added,
+		Clipped:            raw - added,
+	}, out, nil
+}
+
+// ApplyDamage applies a resolved hit to the target (§4.3 after block):
+// transfer (no transfer source in P0), shields by earliest expiry, then HP.
+// HPDamage is the actual HP lost (overflow beyond current HP excluded); it
+// is what lifesteal reads (§6.3). The input state is not modified.
+func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, error) {
+	if hit.Final < 0 || target.HP < 0 {
+		return DamageApplied{}, fmt.Errorf("%w: negative damage or HP", ErrInvalidInput)
+	}
+	left := hit.Final
+	steps := []StepValue{{StepTransfer, float64(left)}}
+	shields := slices.Clone(target.Shields)
+	slices.SortStableFunc(shields, func(a, b Shield) int {
+		if a.ExpiresAt != b.ExpiresAt {
+			if a.ExpiresAt < b.ExpiresAt {
+				return -1
+			}
+			return 1
+		}
+		if a.ID < b.ID {
+			return -1
+		}
+		if a.ID > b.ID {
+			return 1
+		}
+		return 0
+	})
+	var absorbed int64
+	remaining := shields[:0]
+	for _, sh := range shields {
+		take := min(sh.Remaining, left)
+		sh.Remaining -= take
+		left -= take
+		absorbed += take
+		if sh.Remaining > 0 {
+			remaining = append(remaining, sh)
+		}
+	}
+	steps = append(steps, StepValue{StepShield, float64(left)})
+	hpLoss := min(left, target.HP)
+	hp := target.HP - hpLoss
+	steps = append(steps, StepValue{StepHP, float64(hpLoss)})
+	steps = append(steps, StepValue{StepLifeSave, float64(hpLoss)})
+	lethal := hp == 0 && hit.Final > 0
+	steps = append(steps, StepValue{StepDeath, float64(boolValue(lethal))})
+	return DamageApplied{
+		FormulaVersion: p.FormulaVersion,
+		ConfigHash:     p.ConfigHash,
+		Steps:          steps,
+		Raw:            hit.Raw,
+		Mitigated:      hit.Mitigated,
+		Shielded:       absorbed,
+		HPDamage:       hpLoss,
+		Critical:       hit.Critical,
+		Blocked:        hit.Blocked,
+		Lethal:         lethal,
+		Target:         TargetState{HP: hp, Shields: remaining},
+	}, nil
+}
+
+// LifestealInput is one lifesteal from a dealt hit (§6.3).
+type LifestealInput struct {
+	Attacker      attr.Snapshot
+	Scene         SceneType
+	HPLoss        int64 // actual HP lost by the target (DamageApplied.HPDamage)
+	Basic         bool  // basic attack: BASIC_LIFESTEAL; else SKILL_LIFESTEAL
+	Authorised    bool  // skill lifesteal needs an authorised direct skill
+	Excluded      bool  // DOT, reflect, environment or derived damage
+	TargetOrdinal int   // 0 = first target of a multi-target skill
+	Missing       int64 // attacker's missing HP
+	AttackerInPVP bool  // budget row in CAVE (DEC-2026-050)
+	At            num.Millis
+}
+
+// ResolveLifesteal applies §6.3: lifesteal = HP loss × rate × scene
+// efficiency × multi-target efficiency, floored, then the attacker's missing
+// HP and five-second budget. PVP self scaling does not apply (§6.5).
+func ResolveLifesteal(p Params, in LifestealInput, w RecoveryWindow) (HealResult, RecoveryWindow, error) {
+	sc, ok := p.scene(in.Scene)
+	if !ok {
+		return HealResult{}, w, fmt.Errorf("%w: scene %q has no modifier row", ErrInvalidInput, in.Scene)
+	}
+	rate := get(&in.Attacker, attr.StatBasicLifesteal)
+	if !in.Basic {
+		rate = get(&in.Attacker, attr.StatSkillLifesteal)
+		if !in.Authorised {
+			rate = 0
+		}
+	}
+	if in.Excluded {
+		rate = 0
+	}
+	multi := num.BPS(num.BPSScale)
+	if in.TargetOrdinal > 0 {
+		multi = p.Heal.LifestealSecondary
+	}
+	v := num.ProductF(float64(max(in.HPLoss, 0)), num.BPS(rate).Float64(), sc.Lifesteal.Float64(), multi.Float64())
+	amount, err := num.FloorFloat(max(v, 0))
+	if err != nil {
+		return HealResult{}, w, fmt.Errorf("%w: lifesteal: %w", ErrInvalidInput, err)
+	}
+	wanted := min(amount, max(in.Missing, 0))
+	granted, clipped, out, err := SpendRecovery(p, RecoveryInput{
+		Scene: in.Scene, TargetInPVPCombat: in.AttackerInPVP,
+		MaxHP: get(&in.Attacker, attr.StatHPMax), Amount: wanted, At: in.At,
+	}, w)
+	if err != nil {
+		return HealResult{}, w, err
+	}
+	return HealResult{
+		FormulaVersion:     p.FormulaVersion,
+		ConfigHash:         p.ConfigHash,
+		CasterPanelVersion: in.Attacker.PanelVersion,
+		TargetPanelVersion: in.Attacker.PanelVersion,
+		Steps:              []StepValue{{StepHealTheoretical, v}, {StepHealBudget, float64(granted)}},
+		Raw:                amount,
+		Effective:          granted,
+		Overheal:           amount - wanted,
+		BudgetClipped:      clipped,
+	}, out, nil
+}

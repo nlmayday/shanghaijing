@@ -17,7 +17,7 @@ type jsonScene struct {
 	LifestealFP    int64  `json:"lifesteal_fp"`
 	SelfEffectFP   int64  `json:"self_effect_fp"`
 	RecoveryCapBPS int64  `json:"recovery_cap_bps"`
-	PVP            bool   `json:"pvp"`
+	AlwaysSelf     bool   `json:"always_self_scale"`
 }
 
 type jsonParams struct {
@@ -52,7 +52,7 @@ func testParams(t testing.TB) Params {
 		p.Scenes = append(p.Scenes, SceneModifier{
 			Scene: SceneType(s.Scene), Damage: num.RatioFP(s.DamageFP), Heal: num.RatioFP(s.HealFP),
 			Lifesteal: num.RatioFP(s.LifestealFP), SelfEffect: num.RatioFP(s.SelfEffectFP),
-			RecoveryCap: num.BPS(s.RecoveryCapBPS), PVP: s.PVP,
+			RecoveryCap: num.BPS(s.RecoveryCapBPS), AlwaysSelfScale: s.AlwaysSelf,
 		})
 	}
 	extendParams(t, &p)
@@ -133,3 +133,6 @@ func (f *fakeStreams) Gen(_, _ uint64) rng.Stream  { return &fakeStream{high: f.
 func anchorsK(k int64) attr.NodeAnchors {
 	return attr.NodeAnchors{Node: 5, K: k, Attack: 120, HP: 2400, Defense: 60}
 }
+
+func msOf(v int64) num.Millis { return num.Millis(v) }
+func bps(v int64) num.BPS     { return num.BPS(v) }

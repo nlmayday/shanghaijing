@@ -44,7 +44,9 @@ type SceneModifier struct {
 	Lifesteal   num.RatioFP // lifesteal_efficiency_fp
 	SelfEffect  num.RatioFP // block_and_self_shield_efficiency_fp (§6.5)
 	RecoveryCap num.BPS     // five-second recovery cap, share of max HP (§6.4)
-	PVP         bool        // formal player-versus-player scene
+	// AlwaysSelfScale: formal battlefield scenes halve self heals and
+	// shields regardless of the caster's state (§6.5, DEC-2026-073).
+	AlwaysSelfScale bool
 }
 
 // Crit holds the crit terms of §4.2 for one attacker and target.
@@ -89,7 +91,7 @@ func (p Params) Validate() error {
 			}
 		}
 	}
-	return nil
+	return p.Heal.validate()
 }
 
 // stepOrder is the built-in order of §4.4.
