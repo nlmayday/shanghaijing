@@ -117,7 +117,7 @@ func (r *runState) takeHit(u *unit, t num.Millis) error {
 			for _, s := range g.OnTakeHitAfter {
 				at, ok := u.commits[s]
 				key := fmt.Sprintf("%s/%d/%s/%d", d.Status, gi, s, at)
-				if !ok || t < at || t-at > g.Window || u.windowUsed[key] {
+				if !ok || !combat.InWindow(at, g.Window, t) || u.windowUsed[key] {
 					continue
 				}
 				u.windowUsed[key] = true
@@ -181,7 +181,7 @@ func (r *runState) tickDot(u *unit, d ResourceDef, tgt *unit, t num.Millis) erro
 // It runs after the step's DOT ticks, so a tick at the expiry still lands.
 func (r *runState) expire(t num.Millis) error {
 	for _, u := range r.units {
-		if slices.ContainsFunc(u.statuses, func(s combat.ActiveStatus) bool { return s.ExpiresAt <= t }) {
+		if slices.ContainsFunc(u.statuses, func(s combat.ActiveStatus) bool { return combat.Expired(s.ExpiresAt, t) }) {
 			before := u.statuses
 			out, err := combat.EndStatuses(r.p.Combat, u.statuses, combat.EndEvent{Rule: combat.EndExpire, At: t})
 			if err != nil {
@@ -192,7 +192,7 @@ func (r *runState) expire(t num.Millis) error {
 				return err
 			}
 		}
-		u.dots = slices.DeleteFunc(u.dots, func(d dotState) bool { return d.d.ExpiresAt <= t })
+		u.dots = slices.DeleteFunc(u.dots, func(d dotState) bool { return combat.Expired(d.d.ExpiresAt, t) })
 		u.shields = combat.ExpireShields(combat.TargetState{HP: u.hp, Shields: u.shields}, t).Shields
 	}
 	return nil

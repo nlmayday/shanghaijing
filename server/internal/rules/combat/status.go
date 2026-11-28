@@ -248,7 +248,7 @@ func EndStatuses(p Params, cur []ActiveStatus, ev EndEvent) ([]ActiveStatus, err
 		ends := slices.Contains(def.EndRules, ev.Rule)
 		switch ev.Rule {
 		case EndExpire:
-			ends = ends && s.ExpiresAt <= ev.At
+			ends = ends && Expired(s.ExpiresAt, ev.At)
 		case EndSourceLost:
 			ends = ends && s.Source == ev.Source
 		}
