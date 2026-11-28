@@ -1,0 +1,65 @@
+# 参数集里一个参数的形状（data/README.md §6）：type 是后缀类型，value 按该类型约束。
+# 参数集自己的 Schema（data/schema/<域>/params/<参数集ID>.schema.yaml）逐键 $ref 这里的定义：
+#   键名带后缀时，定义必须与后缀一致（如 *_ms → ms）；键名没有后缀时，条目必须写 x-unit。
+$schema: https://json-schema.org/draft/2020-12/schema
+$defs:
+  ms:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _ms}, value: {$ref: types.schema.yaml#/$defs/ms}}
+  ttl:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _ttl}, value: {$ref: types.schema.yaml#/$defs/ttl}}
+  s:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _s}, value: {$ref: types.schema.yaml#/$defs/s}}
+  h:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _h}, value: {$ref: types.schema.yaml#/$defs/h}}
+  d:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _d}, value: {$ref: types.schema.yaml#/$defs/d}}
+  min:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _min}, value: {$ref: types.schema.yaml#/$defs/min}}
+  m:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _m}, value: {$ref: types.schema.yaml#/$defs/m}}
+  mm_s:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _mm_s}, value: {$ref: types.schema.yaml#/$defs/mm_s}}
+  bps:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _bps}, value: {$ref: types.schema.yaml#/$defs/bps}}
+  weight:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _weight}, value: {$ref: types.schema.yaml#/$defs/weight}}
+  count:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _count}, value: {$ref: types.schema.yaml#/$defs/count}}
+  amount:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _amount}, value: {$ref: types.schema.yaml#/$defs/amount}}
+  fp:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _fp}, value: {$ref: types.schema.yaml#/$defs/fp}}
+  ratio_fp:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _ratio_fp}, value: {$ref: types.schema.yaml#/$defs/fp}}
+  key:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _key}, value: {$ref: types.schema.yaml#/$defs/key}}

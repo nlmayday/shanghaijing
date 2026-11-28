@@ -12,6 +12,9 @@ properties:
   class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
   shallow_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
   finisher_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+  # 功法图标的资源 ID（P1-S02，P0 结转项）：SKL_<功法编号去下划线、转大写>_DEFAULT_ICON_V001（docs/tasks/README.md 资源 ID 一节）。
+  # P1-F01 录入；录入前可省略。
+  icon_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id, pattern: "^SKL_[A-Z0-9]+_[A-Z0-9]+_ICON_V[0-9]{3}$"}
   passive_nodes:
     type: array
     minItems: 5

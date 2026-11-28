@@ -168,6 +168,9 @@ func buildParamSets(reg *schema.Registry, snap *Snapshot, files []parsedFile) []
 	var issues []schema.Issue
 	for _, f := range files {
 		bad := reg.ValidateDocument(schema.ParamSetDocument, f.rel, f.doc)
+		if len(bad) == 0 {
+			bad = reg.ValidateParamSet(f.rel, f.doc)
+		}
 		issues = append(issues, bad...)
 		if len(bad) > 0 {
 			continue

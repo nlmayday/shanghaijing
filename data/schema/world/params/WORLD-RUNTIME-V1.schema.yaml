@@ -1,0 +1,27 @@
+# WORLD-RUNTIME-V1：世界运行工程参数（05_technology/01§4.1；ISS-039：不新开域，归 CFG-WORLD 的参数集）。
+# 参数键照技术基线§4.1 原样（world_runtime.*）。取值由 P1-D01 录入，读§4.1，不在这里抄。
+# 单位：tick_hz 是每秒循环次数（x-unit: hz；§4 后缀表没有频率后缀，按 _count 存整数，ISS-135）；
+# 其余按后缀（_ms 毫秒整数；_m 世界米，0.5 的倍数，加载时换成整数毫米）。都是直接取用的整数，不经公式，无结算取整。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [05_technology/01§4.1]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [world_runtime.tick_hz, world_runtime.snapshot_interval_ms, world_runtime.aoi_enter_radius_m,
+      world_runtime.aoi_leave_radius_m]
+    properties:
+      world_runtime.tick_hz:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: hz
+        properties: {value: {minimum: 1}}
+      world_runtime.snapshot_interval_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      world_runtime.aoi_enter_radius_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      world_runtime.aoi_leave_radius_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}

@@ -39,6 +39,7 @@ const (
 type Registry struct {
 	tables    map[string]*Table
 	documents map[string]*jsonschema.Schema
+	paramSets map[string]*ParamSetSchema
 }
 
 // Table is the schema of one configuration table.
@@ -76,7 +77,7 @@ func Load(dir string) (*Registry, error) {
 			return nil, fmt.Errorf("schema %s: %w", rel, err)
 		}
 	}
-	reg := &Registry{tables: map[string]*Table{}, documents: map[string]*jsonschema.Schema{}}
+	reg := &Registry{tables: map[string]*Table{}, documents: map[string]*jsonschema.Schema{}, paramSets: map[string]*ParamSetSchema{}}
 	meta, err := metaInfo(raws)
 	if err != nil {
 		return nil, err
@@ -84,6 +85,10 @@ func Load(dir string) (*Registry, error) {
 	var problems []string
 	for _, rel := range files {
 		if strings.HasPrefix(rel, commonDir+"/") && rel != paramSetSchema {
+			continue
+		}
+		if isParamSetSchemaFile(rel) {
+			problems = append(problems, reg.addParamSet(c, rel, raws[rel])...)
 			continue
 		}
 		sch, err := c.Compile(baseURL + rel)

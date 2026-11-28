@@ -1,0 +1,21 @@
+# 合法样例（P1-S02）：结构示范，取值不是正式数据（正式数据由 P1-D01 录入 data/config/world/params/）。
+param_set: WORLD-RUNTIME-V1
+sources: [05_technology/01§4.1]
+meta:
+  id: world-runtime-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.world.params.runtime
+  owner_role: system_design
+  effective_at: "2026-11-29T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  world_runtime.tick_hz: {type: _count, value: 10}
+  world_runtime.snapshot_interval_ms: {type: _ms, value: 30000}
+  world_runtime.aoi_enter_radius_m: {type: _m, value: 20}
+  world_runtime.aoi_leave_radius_m: {type: _m, value: 22.5}

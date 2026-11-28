@@ -40,10 +40,15 @@ properties:
       additionalProperties: false
       required: [command_class, rate_per_s, burst, action]
       properties:
-        command_class: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        # 命令类＝技术基线§8.2 表的六行，原文没有机器码，按行定草案码（P1-S02，ISS-136）：
+        # MOVE 移动意图；CAST 普攻/技能提交；PICKUP 拾取；INVENTORY 背包、仓库、穿戴；MARKET_SEARCH 市场搜索；
+        # TRADE 挂单、购买、撤单、直接交易、邮件领取、宗门仓库。未列出的命令类拒绝加载。
+        command_class: {enum: [MOVE, CAST, PICKUP, INVENTORY, MARKET_SEARCH, TRADE]}
         rate_per_s: {$ref: ../_common/types.schema.yaml#/$defs/s, x-unit: per_s}
         burst: {type: integer, minimum: 1, x-unit: count}
-        action: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        # 超限处理（§8.2“超限处理”列）：DROP 丢弃超出部分（移动意图）；REJECT 拒绝（“拒绝并提示稍后再试”的提示是客户端文案）。
+        # 频率单一信号不处罚（§8.2 末段），因此没有处罚类取值。
+        action: {enum: [DROP, REJECT]}
   rate_violation_window:
     type: object
     additionalProperties: false

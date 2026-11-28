@@ -34,6 +34,9 @@ properties:
   dr_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   interrupt_power: {type: integer, minimum: 0}
   super_armor_immune: {type: boolean}
+  # 状态图标的资源 ID（P1-S02，P0 结转项）：SKL_<状态编号去下划线、转大写>_DEFAULT_ICON_V001（docs/tasks/README.md 资源 ID 一节）。
+  # P1-F01 录入；录入前可省略。
+  icon_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id, pattern: "^SKL_[A-Z0-9]+_[A-Z0-9]+_ICON_V[0-9]{3}$"}
   # 叠层上限，单位层数（DEC-2026-081）；只有 stack_rule=LAYERS 的行有，取值读 04§5.3、§6.3、§7.3、§8.3 功法节点。
   # 必填由校验器 CFG-X-STATUS-STACKS 查（破绽、生息原文没写上限，登记 ISS 后暂空，对这两行告警）。
   max_stacks: {type: integer, minimum: 1, x-unit: layers}

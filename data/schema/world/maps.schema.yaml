@@ -2,6 +2,8 @@
 # 记号展开：spawn/respawn/extraction/portal/npc/event_refs → spawn_refs、respawn_refs、extraction_refs、portal_refs、npc_refs、event_refs。
 # 复活点与撤离点是本表的点位（§2.1“maps.extraction_refs（点位）”），其余四项指向别的表的对象。
 # bounds_m 的形状文档没有写，暂按 {min_x, min_y, max_x, max_y} 写（ISS-110）。
+# P1-S02 核对：阻挡、安全区、出生点在 §8.2 没有字段，几何放地图源文件 data/maps/<map_id>/map.yaml（P1-S05），
+# 本表用 navmesh_version 对上烘焙产物；复活点在本表 respawn_refs 与地图源文件两处都有，归属待定（ISS-137）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object

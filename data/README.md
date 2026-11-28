@@ -12,6 +12,8 @@ data/
     _common/                 公共片段：元数据、后缀类型、取整枚举、坐标对象、状态机 ID 清单
     <域>/<表>.schema.yaml    一张表一份机器 Schema
     <域>/examples/           每张表一份合法样例（P0-D04）
+    <域>/params/<参数集ID>.schema.yaml   参数集自己的 Schema（可选，第 6 节，P1-S02）
+    <域>/params/examples/    每份参数集 Schema 一份合法样例
   config/
     <域>/<表>.yaml           一张表一个文件
     <域>/<表>/*.yaml         表太大时可拆成目录，加载时合并为一张表
@@ -149,6 +151,7 @@ params:
 
 - 参数集 ID：文档已给版本名的照用（`AUTO-BATTLE-V1`、`SOUL-REPAIR-V1`、`AFFIX-ROLL-V1`、`LUCK-EQUIP-V1`）；文档没给名字的，用 `<域目录大写>-<表名大写，下划线换连字符>-V<n>`，如 `COMBAT-COMBAT-RULES-V1`。
 - 参数键：由 `xxx_ref` 字段引用时取 `xxx`；在只允许参数引用的表里由无后缀字段引用时取字段名本身。
+- **参数集 Schema（P1-S02，ISS-135）**：不被表字段引用、由代码直接读取的参数集（工程参数 `WORLD-RUNTIME-V1`、`WORLD-NET-V1`，ISS-039；登录限流 `ACCOUNT-AUTH-RATE-V1`，DEC-2026-106②）有自己的 Schema `data/schema/<域>/params/<参数集ID>.schema.yaml`，写明全部参数键与每个键的类型。规则：`properties.params` 是封闭对象（`additionalProperties: false`，必填键写 `required`）；每个键 `$ref` `_common/param_entry.schema.yaml` 里对应类型的条目；键名末段带第 5 节后缀的，条目类型必须与后缀一致，不带后缀的必须写 `x-unit`；参数集文件必须放在 Schema 所在的域。有 Schema 的参数集加载时逐键校验，缺键、多键、类型或单位不符都拒绝加载；没有 Schema 的参数集照旧只按 `_common/param_set.schema.yaml` 校验。
 - 参数集 `active` 后不改值。改值就发新版本（`-V2`），并改引用它的行；旧版本保留，供历史事件按当时的配置哈希重放。
 
 校验器解析步骤：

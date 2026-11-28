@@ -1,0 +1,30 @@
+# 登录与注册限流（DEC-2026-106②）。三维只限流不处罚；锁定期间正确密码也拒（风险 ISS-134，P8 复核）。
+# 账号：15 分钟滑动窗口内登录失败 5 次，锁定 15 分钟。设备：认证请求每分钟 10 次、突发 10。
+# IP：登录加注册合计每分钟 30 次、突发 30；注册另限每 IP 每小时 10 次。P1-B03 读取。
+param_set: ACCOUNT-AUTH-RATE-V1
+sources: [00_governance/03 DEC-2026-106, 02_requirements/15§2.2]
+meta:
+  id: account-auth-rate-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.account_auth_rate_v1.name
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-S02
+params:
+  account.fail_window_ms: {type: _ms, value: 900000}
+  account.fail_count: {type: _count, value: 5}
+  account.lockout_ms: {type: _ms, value: 900000}
+  device.rate_window_ms: {type: _ms, value: 60000}
+  device.rate_count: {type: _count, value: 10}
+  device.burst_count: {type: _count, value: 10}
+  ip.rate_window_ms: {type: _ms, value: 60000}
+  ip.rate_count: {type: _count, value: 30}
+  ip.burst_count: {type: _count, value: 30}
+  ip.register_window_ms: {type: _ms, value: 3600000}
+  ip.register_count: {type: _count, value: 10}

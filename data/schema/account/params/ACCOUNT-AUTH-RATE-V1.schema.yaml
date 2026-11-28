@@ -1,0 +1,29 @@
+# ACCOUNT-AUTH-RATE-V1：登录与注册限流（DEC-2026-106②；02_requirements/15§2.2、FR-ACC-002；05_technology/01§8）。
+# 三个维度都必填（账号、设备、IP），各有窗口、次数与突发：
+#   account.*  滑动窗口 fail_window_ms 内登录失败达到 fail_count 次后锁定 lockout_ms（锁定期间正确密码也拒，ISS-134）；
+#              账号维度按失败次数计，没有令牌桶，fail_count 即窗口内允许的突发；
+#   device.*   按客户端设备标识的认证请求令牌桶：每 rate_window_ms 补充 rate_count 次，桶容量 burst_count；
+#   ip.*       同上，登录与注册合计；注册另有窗口计数 register_window_ms / register_count（DEC 没有给突发，不设）。
+# 本参数集没有任何处罚字段（DEC-2026-106②“任何一维只限流不处罚”）。都是直接取用的整数，不经公式，无结算取整。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [00_governance/03 DEC-2026-106, 02_requirements/15§2.2]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [account.fail_window_ms, account.fail_count, account.lockout_ms,
+      device.rate_window_ms, device.rate_count, device.burst_count,
+      ip.rate_window_ms, ip.rate_count, ip.burst_count, ip.register_window_ms, ip.register_count]
+    properties:
+      account.fail_window_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      account.fail_count: {$ref: ../../_common/param_entry.schema.yaml#/$defs/count, properties: {value: {minimum: 1}}}
+      account.lockout_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      device.rate_window_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      device.rate_count: {$ref: ../../_common/param_entry.schema.yaml#/$defs/count, properties: {value: {minimum: 1}}}
+      device.burst_count: {$ref: ../../_common/param_entry.schema.yaml#/$defs/count, properties: {value: {minimum: 1}}}
+      ip.rate_window_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      ip.rate_count: {$ref: ../../_common/param_entry.schema.yaml#/$defs/count, properties: {value: {minimum: 1}}}
+      ip.burst_count: {$ref: ../../_common/param_entry.schema.yaml#/$defs/count, properties: {value: {minimum: 1}}}
+      ip.register_window_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      ip.register_count: {$ref: ../../_common/param_entry.schema.yaml#/$defs/count, properties: {value: {minimum: 1}}}

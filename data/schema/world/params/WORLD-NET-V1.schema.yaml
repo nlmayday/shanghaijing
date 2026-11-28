@@ -1,0 +1,48 @@
+# WORLD-NET-V1：网络工程参数（05_technology/01§4.1；ISS-039：归 CFG-WORLD 的参数集，含 P0 的 net.reconnect_*，DEC-2026-076）。
+# 参数键照技术基线§4.1 原样（net.*）。取值由 P1-D01 录入，读§4.1，不在这里抄。
+# 单位：_ms 毫秒整数；ws_max_frame_bytes 字节数（x-unit: bytes）；reconnect_max_attempts 次数；
+# reconnect_jitter_ratio 是比例，按定点倍率 _ratio_fp 存（10000 = 1.0，键名不改）；
+# ws_max_msgs_per_s 是每秒消息数，§4 没有速率后缀，照 anti_cheat_rules.rate_buckets[].rate_per_s 的先例
+# 按 _s 存整数、x-unit 写 per_s（ISS-135）。这些都是直接取用的整数，不经公式，无结算取整（重连抖动见 ISS-135）。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [05_technology/01§4.1]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [net.heartbeat_interval_ms, net.disconnect_timeout_ms, net.ws_max_frame_bytes, net.reconnect_base_delay_ms,
+      net.reconnect_max_delay_ms, net.reconnect_max_attempts, net.reconnect_jitter_ratio,
+      net.reconnect_handshake_timeout_ms, net.ws_max_msgs_per_s]
+    properties:
+      net.heartbeat_interval_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      net.disconnect_timeout_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      net.ws_max_frame_bytes:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: bytes
+        properties: {value: {minimum: 1}}
+      net.reconnect_base_delay_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      net.reconnect_max_delay_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      net.reconnect_max_attempts:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: attempts
+        properties: {value: {minimum: 1}}
+      net.reconnect_jitter_ratio:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ratio_fp
+        x-unit: ratio
+        properties: {value: {minimum: 0, maximum: 10000}}
+      net.reconnect_handshake_timeout_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      net.ws_max_msgs_per_s:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/s
+        x-unit: per_s
+        properties: {value: {minimum: 1}}

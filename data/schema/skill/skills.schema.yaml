@@ -82,6 +82,17 @@ properties:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
     x-continuous: true
+  # 行为模块键（P1-S02、P1-S06）：留空或 null 走通用行为；非空时必须是 content 注册表导出的键（与 effects.handler_id 同写法），
+  # 注册表存在性由配置校验检查（P1-S06 起）。
+  behavior_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 多段技能的命中次数（DEC-2026-082，02_requirements/04§8.2 WLY-Q2“连续3击”），单位次数；每击系数写 coefficient_fp。
+  # 单段技能省略。
+  hit_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1, x-unit: hits}
+  # 技能预算类别（DEC-2026-082，02_requirements/04§4.1“技能类型”列）。
+  budget_class: {enum: [HIGH_FREQ_SINGLE, MID_FREQ_AOE, MOVE_DAMAGE, HEAVY_BURST, DEFENSE_HEAL, HARD_CONTROL]}
   # 以下三项留空取 combat_rules.interrupt_rules 的缺省值（DEC-2026-071）。
   cast_stability: {type: integer, minimum: 0}
   interrupt_immune: {type: boolean}

@@ -1,0 +1,28 @@
+# 合法样例（P1-S02）：结构示范，取值不是正式数据（正式参数行在 data/config/account/params/，DEC-2026-106②）。
+param_set: ACCOUNT-AUTH-RATE-V1
+sources: [00_governance/03 DEC-2026-106]
+meta:
+  id: account-auth-rate-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.account.params.auth_rate
+  owner_role: system_design
+  effective_at: "2026-11-29T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  account.fail_window_ms: {type: _ms, value: 60000}
+  account.fail_count: {type: _count, value: 3}
+  account.lockout_ms: {type: _ms, value: 60000}
+  device.rate_window_ms: {type: _ms, value: 60000}
+  device.rate_count: {type: _count, value: 5}
+  device.burst_count: {type: _count, value: 5}
+  ip.rate_window_ms: {type: _ms, value: 60000}
+  ip.rate_count: {type: _count, value: 20}
+  ip.burst_count: {type: _count, value: 20}
+  ip.register_window_ms: {type: _ms, value: 3600000}
+  ip.register_count: {type: _count, value: 5}
