@@ -1,0 +1,190 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// coverProfile builds a coverprofile in which pkg has covered of total
+// statements (one statement per block).
+func coverProfile(pkg string, covered, total int) string {
+	var b strings.Builder
+	b.WriteString("mode: atomic\n")
+	for i := 0; i < total; i++ {
+		count := 0
+		if i < covered {
+			count = 1
+		}
+		fmt.Fprintf(&b, "%s/f.go:%d.1,%d.9 1 %d\n", pkg, i+1, i+1, count)
+	}
+	return b.String()
+}
+
+func writeFile(t *testing.T, name, content string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func run(t *testing.T, args ...string) (int, string) {
+	t.Helper()
+	var out bytes.Buffer
+	code := runMain(args, &out)
+	return code, out.String()
+}
+
+const mod = "github.com/nlmayday/shanghaijing/server"
+
+func TestCoverGate(t *testing.T) {
+	cases := []struct {
+		name     string
+		covered  int
+		wantCode int
+	}{
+		{"79 percent fails", 79, 1},
+		{"80 percent passes", 80, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p := writeFile(t, "c.out", coverProfile(mod+"/internal/rules/loot", c.covered, 100))
+			code, out := run(t, "cover", "-profile", p, "-min", "80", "-dirs", "internal/rules,internal/asset,internal/domain")
+			if code != c.wantCode {
+				t.Fatalf("exit %d, want %d; output:\n%s", code, c.wantCode, out)
+			}
+			if c.wantCode != 0 && !strings.Contains(out, "internal/rules/loot") {
+				t.Fatalf("failure does not name the package:\n%s", out)
+			}
+		})
+	}
+}
+
+func TestCoverGateIgnoresOtherDirs(t *testing.T) {
+	p := writeFile(t, "c.out", coverProfile(mod+"/internal/platform/log", 10, 100))
+	if code, out := run(t, "cover", "-profile", p, "-min", "80", "-dirs", "internal/rules"); code != 0 {
+		t.Fatalf("exit %d for a package outside the gated dirs:\n%s", code, out)
+	}
+}
+
+func TestCoverGateMergesDuplicateBlocks(t *testing.T) {
+	// The same block reported twice (once uncovered, once covered) counts once, as covered.
+	prof := "mode: atomic\n" +
+		mod + "/internal/rules/loot/f.go:1.1,1.9 1 0\n" +
+		mod + "/internal/rules/loot/f.go:1.1,1.9 1 3\n"
+	p := writeFile(t, "c.out", prof)
+	if code, out := run(t, "cover", "-profile", p, "-min", "80", "-dirs", "internal/rules"); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+}
+
+func TestCoverGateBadProfile(t *testing.T) {
+	p := writeFile(t, "c.out", "mode: atomic\nnot a line\n")
+	if code, _ := run(t, "cover", "-profile", p, "-min", "80", "-dirs", "internal/rules"); code == 0 {
+		t.Fatal("a malformed profile passed")
+	}
+	if code, _ := run(t, "cover", "-profile", filepath.Join(t.TempDir(), "missing"), "-min", "80"); code == 0 {
+		t.Fatal("a missing profile passed")
+	}
+}
+
+func TestImportsCheck(t *testing.T) {
+	code, out := run(t, "imports", "-root", "testdata/badimport")
+	if code == 0 {
+		t.Fatalf("rules importing gamedata passed:\n%s", out)
+	}
+	if !strings.Contains(out, filepath.Join("rules", "loot", "loot.go")) || !strings.Contains(out, "internal/gamedata") {
+		t.Fatalf("report does not name the file and the import:\n%s", out)
+	}
+	if code, out := run(t, "imports", "-root", "testdata/clean"); code != 0 {
+		t.Fatalf("clean tree failed:\n%s", out)
+	}
+}
+
+func TestImportsCheckLayers(t *testing.T) {
+	code, out := run(t, "imports", "-root", "testdata/badlayer")
+	if code == 0 {
+		t.Fatalf("domain importing gateway passed:\n%s", out)
+	}
+	if !strings.Contains(out, filepath.Join("domain", "bag", "bag.go")) {
+		t.Fatalf("report does not name the file:\n%s", out)
+	}
+}
+
+func TestForbidCheck(t *testing.T) {
+	for _, dir := range []string{"testdata/badforbid", "testdata/badrand"} {
+		code, out := run(t, "forbid", "-root", dir)
+		if code == 0 {
+			t.Fatalf("%s passed:\n%s", dir, out)
+		}
+		if !strings.Contains(out, filepath.Join("rules", "loot", "loot.go")) {
+			t.Fatalf("%s: report does not name the file:\n%s", dir, out)
+		}
+	}
+	if code, out := run(t, "forbid", "-root", "testdata/clean"); code != 0 {
+		t.Fatalf("clean tree failed:\n%s", out)
+	}
+}
+
+const benchOld = `goos: darwin
+goarch: arm64
+pkg: example.com/x
+BenchmarkSlow-8     	 1000000	      1000 ns/op	       0 B/op
+BenchmarkSlow-8     	 1000000	      1000 ns/op	       0 B/op
+BenchmarkFine-8     	 1000000	      2000 ns/op	       0 B/op
+BenchmarkGone-8     	 1000000	      2000 ns/op	       0 B/op
+PASS
+`
+
+const benchNew = `goos: darwin
+goarch: arm64
+pkg: example.com/x
+BenchmarkSlow-8     	 1000000	      1250 ns/op	       0 B/op
+BenchmarkSlow-8     	 1000000	      1260 ns/op	       0 B/op
+BenchmarkFine-8     	 1000000	      2200 ns/op	       0 B/op
+BenchmarkNew-8      	 1000000	      9999 ns/op	       0 B/op
+PASS
+`
+
+func TestBenchRegression(t *testing.T) {
+	old := writeFile(t, "old.txt", benchOld)
+	cur := writeFile(t, "new.txt", benchNew)
+	code, out := run(t, "bench", "-old", old, "-new", cur, "-max-slowdown", "20")
+	if code == 0 {
+		t.Fatalf("25%% slowdown passed:\n%s", out)
+	}
+	if !strings.Contains(out, "BenchmarkSlow") {
+		t.Fatalf("slow benchmark not reported:\n%s", out)
+	}
+	if strings.Contains(out, "REGRESSION BenchmarkFine") {
+		t.Fatalf("10%% slowdown reported:\n%s", out)
+	}
+}
+
+func TestBenchNoRegression(t *testing.T) {
+	old := writeFile(t, "old.txt", benchOld)
+	if code, out := run(t, "bench", "-old", old, "-new", old, "-max-slowdown", "20"); code != 0 {
+		t.Fatalf("identical results failed:\n%s", out)
+	}
+}
+
+func TestUsage(t *testing.T) {
+	if code, _ := run(t); code != 2 {
+		t.Fatalf("no subcommand: exit %d, want 2", code)
+	}
+	if code, _ := run(t, "nope"); code != 2 {
+		t.Fatalf("unknown subcommand: exit %d, want 2", code)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	code, out := run(t, "version")
+	if code != 0 || !strings.Contains(out, "commit=") {
+		t.Fatalf("version: exit %d, output %q", code, out)
+	}
+}

@@ -171,3 +171,4 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-28 | D 线（P0-D01） | `make gen` 生成的 `web/src/gen` 需要运行时依赖 `@bufbuild/protobuf`（与 `ops` 同版本 2.17.0）。请在 `web/package.json` 的 dependencies 里加上；加上之前 `make gen` 不往 `web/src/gen` 放生成物，免得 web 的类型检查失败。生成物不进 git | 待处理 |

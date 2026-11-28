@@ -35,3 +35,8 @@ coverage.html
 .claude/settings.local.json
 .laoban/
 __pycache__/
+
+# 协议生成物：make gen 产出，不进 git（proto/shj/v1/README.md）
+/server/internal/gen/pb/
+/web/src/gen/shj/
+/ops/src/gen/shj/

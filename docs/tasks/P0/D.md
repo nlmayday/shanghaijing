@@ -14,20 +14,20 @@
 
 ## 任务
 
-- [ ] **P0-D01 仓库脚手架、`make check` 与协议生成**（M；依赖 P0-S01、P0-S02、P0-S06）
+- [x] **P0-D01 仓库脚手架、`make check` 与协议生成**（M；依赖 P0-S01、P0-S02、P0-S06）
   - 依据：`AGENTS.md`§5、§6、§9、§11；`docs/tasks/README.md`§5、§6；NFR-MAINT-002、NFR-MAINT-004、NFR-MAINT-005、NFR-SEC-005
   - 测试先行：
-    - [ ] 覆盖率门槛脚本：给它一份 `rules` 包覆盖率为 79% 的报告，退出码非零；80% 时为零
-    - [ ] 导入方向检查：夹具里让 `rules` 导入 `gamedata`，检查失败并指出文件
-    - [ ] 禁用调用检查：夹具里在 `rules` 下调用 `time.Now` 或导入 `math/rand`，检查失败
-    - [ ] 基准回退检查：给两份基准结果，慢 25% 的那项被报出，慢 10% 的不报
-    - [ ] 放入一个未格式化的 Go 文件和一个有类型错误的 TypeScript 文件，`make check` 分别失败
+    - [x] 覆盖率门槛脚本：给它一份 `rules` 包覆盖率为 79% 的报告，退出码非零；80% 时为零
+    - [x] 导入方向检查：夹具里让 `rules` 导入 `gamedata`，检查失败并指出文件
+    - [x] 禁用调用检查：夹具里在 `rules` 下调用 `time.Now` 或导入 `math/rand`，检查失败
+    - [x] 基准回退检查：给两份基准结果，慢 25% 的那项被报出，慢 10% 的不报
+    - [x] 放入一个未格式化的 Go 文件和一个有类型错误的 TypeScript 文件，`make check` 分别失败
   - 实现：
-    - [ ] `Makefile` 目标：`check`、`test`、`test-offline`、`gen`、`data-check`、`design-link`、`design-check`、`assets`、`assets-report`、`sim-*`、`deploy`、`e2e`；每个目标带一行说明
-    - [ ] `make check` 依次执行：格式、`go vet`、`staticcheck`、Go 单元测试带 `-race`、覆盖率门槛（`rules`、`asset`、`domain` 三类包）、导入方向、禁用调用、TypeScript 类型检查与 vitest、包体积预算（脚本由 P0-C02 提供，提供前这一步跳过并打印提示）、基准回退
-    - [ ] `make gen`：`buf lint` 后生成 Go 代码到 `server/internal/gen`，生成 TypeScript 代码到 `web/src/gen` 与 `ops/src/gen`；只用本地插件。参考 mir3 的 `buf.yaml`、`buf.gen.yaml`
-    - [ ] `.env.example`：列出 P0-S01、P0-S07 定下的全部变量名，值留空
-    - [ ] 构建产物带版本信息（提交哈希、构建时间、配置哈希）
+    - [x] `Makefile` 目标：`check`、`test`、`test-offline`、`gen`、`data-check`、`design-link`、`design-check`、`assets`、`assets-report`、`sim-*`、`deploy`、`e2e`；每个目标带一行说明
+    - [x] `make check` 依次执行：格式、`go vet`、`staticcheck`、Go 单元测试带 `-race`、覆盖率门槛（`rules`、`asset`、`domain` 三类包）、导入方向、禁用调用、TypeScript 类型检查与 vitest、包体积预算（脚本由 P0-C02 提供，提供前这一步跳过并打印提示）、基准回退
+    - [x] `make gen`：`buf lint` 后生成 Go 代码到 `server/internal/gen`，生成 TypeScript 代码到 `web/src/gen` 与 `ops/src/gen`；只用本地插件。参考 mir3 的 `buf.yaml`、`buf.gen.yaml`
+    - [x] `.env.example`：列出 P0-S01、P0-S07 定下的全部变量名，值留空
+    - [x] 构建产物带版本信息（提交哈希、构建时间、配置哈希）
   - 完成标准：干净检出后 `make gen && make check` 通过；`make help` 列出全部目标
 
 - [ ] **P0-D02 持续集成、设计文档保护与开发机部署骨架**（M；依赖 P0-D01）
@@ -298,4 +298,4 @@
 |---|---|---|---|
 
 - 2026-11-28 主持人（P0-S08）：Schema 校验库选定后，同时校验 `data/schema/testcase/` 的两份 Schema 与样例，以及仓库里所有 `*.testcase.yaml`、`*.loadout.yaml`，接进 `make data-check`。格式说明见 `data/schema/testcase/README.md`。
-- 2026-11-28 C 线（P0-C01）：`make check` 里的 TypeScript 步骤请调用 `pnpm -C web check`（检查规则、两套 tsconfig 的类型检查、vitest、正式构建；P0-C02 合入后同一入口还跑包体积预算），`make e2e` 调用 `pnpm -C e2e test`（P0-C12 提供）。
+- 2026-11-28 C 线（P0-C01）：`make check` 里的 TypeScript 步骤请调用 `pnpm -C web check`（检查规则、两套 tsconfig 的类型检查、vitest、正式构建；P0-C02 合入后同一入口还跑包体积预算），`make e2e` 调用 `pnpm -C e2e test`（P0-C12 提供）。——已在 P0-D01 接入。

@@ -284,3 +284,4 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-28 | D 线（P0-D01） | `make check` 接入 staticcheck 后，`server/internal/rules/realm/realm.go` 的常量组 `SourceGroupBare`、`sourceIDPrefix` 报 SA9004（只有第一个常量带类型）。请给 `sourceIDPrefix` 单独声明或补类型；修好后 D 线去掉 Makefile 里临时的 `-checks 'inherit,-SA9004'` | 待处理 |
