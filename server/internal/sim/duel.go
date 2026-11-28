@@ -38,7 +38,7 @@ func Duel(e *CombatEnv, o CombatOptions) (Report, error) {
 		"p10_s", "p50_s", "p90_s", "a_mp_spent_p50", "verdict", "replay"}}
 	r := Report{Command: "duel", Notes: append([]string{coverage(fmt.Sprintf("%v × %v × %d×%d 有序对局（含镜像）", e.Matrix.Duels.Bands, e.Matrix.Duels.Ends,
 		len(e.Matrix.Manuals), len(e.Matrix.Manuals)), fmt.Sprintf("节点 %d、近身开局、上限 %s 秒", e.Ruler.Node, secs(e.Matrix.Duels.Limit)),
-		fmt.Sprintf("每格 %d 场，单双号轮换先手", o.Seeds), "资源列为 A 的灵力消耗（内核不输出剩余灵力）")}, e.gapNotes()...)}
+		fmt.Sprintf("每格 %d 场，单双号轮换先手", o.Seeds), "资源列为 A 的灵力消耗（内核不输出剩余灵力）", e.loadoutNote())}, e.gapNotes()...)}
 	counts := map[matrix.Verdict]int{}
 	for _, x := range res {
 		s.Rows = append(s.Rows, x.row())

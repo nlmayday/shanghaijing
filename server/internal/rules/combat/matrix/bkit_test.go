@@ -30,7 +30,7 @@ func TestBKitForwardsAndFails(t *testing.T) {
 	if _, err := k.Equipment(build.EquipmentInstance{EnhanceLevel: 5}); err == nil {
 		t.Error("enhance level beyond the table")
 	}
-	if _, _, err := k.Soul(build.SoulInstance{SpeciesID: "qiongqi"}, anchorsOf(t, matrixFileFor(t), 1)); err == nil {
+	if _, err := k.Soul(build.SoulInstance{SpeciesID: "qiongqi"}, anchorsOf(t, matrixFileFor(t), 1)); err == nil {
 		t.Error("soul without soul params")
 	}
 	if c, err := k.Basic("QMJ"); err != nil || c.SkillID != "QMJ-A0" {

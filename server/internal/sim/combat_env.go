@@ -13,9 +13,11 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/soul"
 )
 
 // CombatEnv is the input of the combat simulations (shj-sim matrix, duel,
@@ -26,6 +28,9 @@ type CombatEnv struct {
 	Kit    bind.TimelineKit
 	Matrix matrix.Params
 	Ruler  bind.MatrixRulerParams
+	// Loadout is what the ruler bodies wear on top of the 23 §6 equipment
+	// coefficient: affixes, sets and standard souls (DEC-2026-092).
+	Loadout bind.RulerLoadoutParams
 	// Gaps lists what the simulation leaves out because the configuration
 	// or the kernel has no field or mechanism for it.
 	Gaps []string
@@ -45,15 +50,22 @@ func NewCombatEnv(src bind.Source, b bind.Bundle) (*CombatEnv, error) {
 	if err != nil {
 		return nil, err
 	}
+	lp, lgaps, err := bind.RulerLoadouts(src)
+	if err != nil {
+		return nil, err
+	}
 	for _, p := range []bind.Package{bind.Item} {
 		if err := b.Err(p); err != nil {
 			return nil, err
 		}
 	}
-	e := &CombatEnv{Bundle: b, Kit: kit, Matrix: mp, Ruler: rp}
+	e := &CombatEnv{Bundle: b, Kit: kit, Matrix: mp, Ruler: rp, Loadout: lp}
 	e.Gaps = append(e.Gaps, mgaps...)
+	e.Gaps = append(e.Gaps, lgaps...)
 	e.Gaps = append(e.Gaps,
-		"标尺构筑按 23§6 的面板倍率装配（裸装＋装备份额×装备系数）：G2、G3 的标尺词条、套装与标准魂没有装配（兽魂神通数值分量没有配置字段；标尺词条与套装件位没有配置表），G 档比值与对局时长不含这三项",
+		"标尺装备的自然属性按 23§6 的面板倍率装配（裸装＋装备份额×装备系数），不逐件按模板生成",
+		"标准魂被动：ruler_loadout 与 build_recommendation 都没有标准魂的被动词条（08§8 每颗魂一条被动），标准魂只装主动神通，不计被动属性（ISS-124）",
+		"兽魂神通数值不随品阶×资质缩放：神通数值分量没有配置字段（SpeciesRow.Values 为空，ISS-117），神通按技能表基础值结算",
 		"G0 没有标尺（23§6），按 band_attribute_range 的 G0 下限装配（ISS-118）",
 		"多目标命中不模拟站位：范围技能按 max_targets 命中（为空时命中全部敌人），群体格的敌人都算在范围内（DEC-2026-089）；群体治疗只治疗自身",
 		"技能表没有位移字段（ISS-105），位移与机动指标为 0",
@@ -105,7 +117,10 @@ func (k bodyKit) Naked(n build.Node, class build.ClassID) ([]attr.Source, error)
 }
 
 // Equipment returns the ruler equipment of the kit's band and end.
-func (k bodyKit) Equipment(build.EquipmentInstance) ([]attr.Source, error) {
+func (k bodyKit) Equipment(inst build.EquipmentInstance) ([]attr.Source, error) {
+	if inst.Slot != rulerSlot {
+		return item.AffixSources(k.e.Bundle.Item.Params, inst.Slot, inst.Affixes)
+	}
 	bare, target, err := k.e.bodyTargets(k.node, k.class, k.role, k.band, k.end)
 	if err != nil {
 		return nil, err
@@ -116,12 +131,34 @@ func (k bodyKit) Equipment(build.EquipmentInstance) ([]attr.Source, error) {
 	return []attr.Source{src(attr.StatAtkAverage, target[0]-bare[0]), src(attr.StatHPMax, target[1]-bare[1]), src(attr.StatDef, target[2]-bare[2])}, nil
 }
 
-func (k bodyKit) Sets([]build.EquipmentInstance) ([]attr.Source, []combat.Trigger, error) {
-	return nil, nil, nil
+// Sets returns the active set thresholds of the ruler pieces (07 §9).
+func (k bodyKit) Sets(eq []build.EquipmentInstance) ([]attr.Source, []combat.Trigger, error) {
+	r, err := item.SetEffects(k.e.Bundle.Item.Params, eq)
+	if err != nil {
+		return nil, nil, err
+	}
+	return r.Sources, r.Triggers, nil
 }
 
-func (k bodyKit) Soul(build.SoulInstance, attr.NodeAnchors) ([]attr.Source, skill.Contract, error) {
-	return nil, skill.Contract{}, fmt.Errorf("sim: souls are not assembled (no ability value fields)")
+// Soul returns a standard soul's passive sources (none without a passive
+// affix), its ability in timeline form and its mutation triggers.
+func (k bodyKit) Soul(inst build.SoulInstance, wearer attr.NodeAnchors) (matrix.SoulParts, error) {
+	sp := k.e.Bundle.Soul.Params
+	var parts matrix.SoulParts
+	if inst.PassiveAffix != "" {
+		src, err := soul.PassiveSources(sp, inst, wearer)
+		if err != nil {
+			return parts, err
+		}
+		parts.Sources = src
+	}
+	c, err := soul.AbilityContract(sp, inst)
+	if err != nil {
+		return parts, err
+	}
+	parts.Ability = k.e.Kit.Contract(c)
+	parts.Triggers, err = soul.Triggers(sp, inst)
+	return parts, err
 }
 
 func (k bodyKit) Skill(id build.SkillID) (skill.Contract, error) {
@@ -244,14 +281,34 @@ const (
 	bandG1    build.Band     = "G1"
 )
 
-// fighter assembles a manual's ruler body through matrix.Assemble.
+// fighter assembles a manual's ruler body through matrix.Assemble: the
+// 23 §6 natural stats, the ruler affixes and sets of its band, and the
+// band's standard souls (DEC-2026-092).
 func (e *CombatEnv) fighter(m build.ManualID, band build.Band, end matrix.BandEnd, id string, side int) (timeline.Combatant, error) {
+	return e.assemble(m, band, end, id, side, true)
+}
+
+// rotationFighter is the 60 s dummy body: the G1 ruler on 04 §9.1 口径
+// (strict three slots, no souls and no sets).
+func (e *CombatEnv) rotationFighter(m build.ManualID, id string) (timeline.Combatant, error) {
+	return e.assemble(m, rotationBand, endMid, id, 0, false)
+}
+
+func (e *CombatEnv) assemble(m build.ManualID, band build.Band, end matrix.BandEnd, id string, side int, full bool) (timeline.Combatant, error) {
 	mk, ok := e.Kit.Manuals[m]
 	if !ok {
 		return timeline.Combatant{}, fmt.Errorf("sim: unknown manual %s", m)
 	}
-	lo := build.Loadout{Node: e.Ruler.Node, Class: mk.Class, Manual: m,
-		Equipment: []build.EquipmentInstance{{Slot: "ruler"}}}
+	lo := build.Loadout{Node: e.Ruler.Node, Class: mk.Class, Manual: m, Equipment: []build.EquipmentInstance{{Slot: rulerSlot}}}
+	if full {
+		var err error
+		if lo.Equipment, err = e.rulerEquipment(m, band); err != nil {
+			return timeline.Combatant{}, err
+		}
+		if lo.Souls, err = e.rulerSouls(m, band); err != nil {
+			return timeline.Combatant{}, err
+		}
+	}
 	for _, c := range mk.Bar {
 		lo.SkillBar = append(lo.SkillBar, c.SkillID)
 	}

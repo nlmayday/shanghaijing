@@ -27,7 +27,7 @@ func Matrix(e *CombatEnv, o CombatOptions) (Report, error) {
 	s := Section{Title: "128 格（07_qa/02§4.1）", Columns: append(append([]string{"cell", "role"}, matrixColumns...), "ttk_p90_s", "replay")}
 	r := Report{Command: "matrix", Notes: append([]string{coverage(fmt.Sprintf("%d 功法 × %v × %v × 单体/群体 %d", len(e.Matrix.Manuals), e.Matrix.Cells.Bands,
 		e.Matrix.Cells.Scenes, e.Matrix.Cells.GroupTargets), fmt.Sprintf("节点 %d", e.Ruler.Node), fmt.Sprintf("每格 1 个标尺实例 × %d 个种子", o.Seeds),
-		"PVE 单体对手 "+e.Ruler.PVESingleTier+"，群体 "+e.Ruler.PVEGroupTier)}, e.gapNotes()...)}
+		"PVE 单体对手 "+e.Ruler.PVESingleTier+"，群体 "+e.Ruler.PVEGroupTier, e.loadoutNote())}, e.gapNotes()...)}
 	for _, c := range res {
 		s.Rows = append(s.Rows, c.row())
 		if f := c.Failure(); f != "" {

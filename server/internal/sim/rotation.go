@@ -35,7 +35,7 @@ func (e *CombatEnv) rotationSetup(s runSpec) (timeline.Scenario, []timeline.Comb
 	}
 	sc := e.scenario(kindRotation, combat.ScenePVE, e.Matrix.Cells.PVELimit, 1, s.Seed)
 	sc.AssumeTarget = mk.AssumeTarget
-	a, err := e.fighter(m, rotationBand, endMid, "a", 0)
+	a, err := e.rotationFighter(m, "a")
 	if err != nil {
 		return sc, nil, err
 	}
@@ -93,7 +93,7 @@ func Rotation(e *CombatEnv, o CombatOptions) (Report, error) {
 	rp := e.Ruler.Rotation
 	ref := rows[slices.IndexFunc(rows, func(r ManualOutput) bool { return r.Manual == rp.Reference })]
 	r := Report{Command: "rotation", Notes: append([]string{coverage(fmt.Sprintf("八功法 G1 标尺、节点 %d、60 秒木桩、每功法 %d 个种子", e.Ruler.Node, o.Seeds),
-		"参照功法 "+string(rp.Reference))}, e.gapNotes()...)}
+		"参照功法 "+string(rp.Reference), "04§9.1 口径：严格 3 槽，不装标准魂与套装")}, e.gapNotes()...)}
 	s := Section{Title: "60 秒木桩持续输出（04§9、§9.1）", Columns: []string{"manual", "coef_per_s", "static", "deviation", "dps_p50", "share_of_reference", "control_60_ms", "mobility_60_mm", "verdict"}}
 	tol := e.Matrix.TableTolerance.Float64()
 	for _, x := range rows {

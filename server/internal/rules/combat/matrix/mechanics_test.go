@@ -63,8 +63,8 @@ func (k mechKit) Equipment(build.EquipmentInstance) ([]attr.Source, error) { ret
 func (k mechKit) Sets([]build.EquipmentInstance) ([]attr.Source, []combat.Trigger, error) {
 	return nil, nil, nil
 }
-func (k mechKit) Soul(build.SoulInstance, attr.NodeAnchors) ([]attr.Source, skill.Contract, error) {
-	return nil, skill.Contract{}, fmt.Errorf("%w: no souls in the mechanics kit", ErrInvalid)
+func (k mechKit) Soul(build.SoulInstance, attr.NodeAnchors) (SoulParts, error) {
+	return SoulParts{}, fmt.Errorf("%w: no souls in the mechanics kit", ErrInvalid)
 }
 
 func (k mechKit) Skill(id build.SkillID) (skill.Contract, error) {

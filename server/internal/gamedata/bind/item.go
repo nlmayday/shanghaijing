@@ -268,10 +268,16 @@ func bindSets(c *bctx, p *item.Params) error {
 	p.Pricing = item.PricingParams{FunctionalEPU: item.NewEPU(r.intRef(se+"functional_epu"), epuScale),
 		CDShieldHPRatio: num.BPS(r.intRef(se + "cd_shield_hp_ratio_bps")), LuckEPUPerRating: item.NewEPU(r.intRef(se+"luck_epu_per_rating"), epuScale),
 		Grade: build.Grade(grade), Aptitude: num.BPS(r.intRef(se + "pricing_aptitude_bps"))}
+	effects := effectsByID(c.src)
 	for _, e := range c.src.ActiveRows("set/effects") {
 		row := item.EffectRow{Effect: asString(e["id"]), Pricing: item.PricingRule(asString(e["pricing_rule"])), CooldownGroup: asString(e["cooldown_group"])}
 		if icd := intOf(e, "icd_ms"); icd > 0 {
 			row.Trigger = &item.TriggerSpec{ICD: num.Millis(icd), PVPSelfScale: asString(e["pvp_self_effect_scale_ref"]) != ""}
+		}
+		for _, id := range stringsOf(e["apply_effect_ids"]) {
+			if st, ok := permanentStat(effects[id]); ok {
+				row.Stats = append(row.Stats, st)
+			}
 		}
 		p.Effects = append(p.Effects, row)
 	}

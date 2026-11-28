@@ -18,12 +18,21 @@ type SourceKit interface {
 	Naked(node build.Node, class build.ClassID) ([]attr.Source, error)
 	Equipment(inst build.EquipmentInstance) ([]attr.Source, error)
 	Sets(equipped []build.EquipmentInstance) ([]attr.Source, []combat.Trigger, error)
-	Soul(inst build.SoulInstance, wearer attr.NodeAnchors) ([]attr.Source, skill.Contract, error)
+	Soul(inst build.SoulInstance, wearer attr.NodeAnchors) (SoulParts, error)
 	Skill(id build.SkillID) (skill.Contract, error)
 	Basic(class build.ClassID) (skill.Contract, error)
 	// Mechanics returns the manual's sect mechanics (破绽, 剑气, 反击, 毒蚀,
 	// 兽印, 协同, distance bands, …) as timeline data (P0-A14).
 	Mechanics(manual build.ManualID) (timeline.Mechanics, error)
+}
+
+// SoulParts is what one equipped soul brings (rule I4): passive sources,
+// the active ability (used only when the soul's active is enabled) and the
+// mutation triggers.
+type SoulParts struct {
+	Sources  []attr.Source
+	Ability  skill.Contract
+	Triggers []combat.Trigger
 }
 
 // Assemble turns a loadout (B-line ruler builds, P0-B12, with bare body
@@ -54,13 +63,14 @@ func Assemble(p Params, lo build.Loadout, kit SourceKit, id string, side int) (t
 	src = append(src, setSrc...)
 	var abilities []skill.Contract
 	for _, s := range lo.Souls {
-		ps, ability, err := kit.Soul(s, anchors)
+		parts, err := kit.Soul(s, anchors)
 		if err != nil {
 			return timeline.Combatant{}, fmt.Errorf("matrix: soul %s: %w", s.SpeciesID, err)
 		}
-		src = append(src, ps...)
+		src = append(src, parts.Sources...)
+		triggers = append(triggers, parts.Triggers...)
 		if s.ActiveEnabled {
-			abilities = append(abilities, ability)
+			abilities = append(abilities, parts.Ability)
 		}
 	}
 	agg, err := attr.Aggregate(p.Attr, attr.LayerCombat, src, attr.Context{PanelVersion: 1, Anchors: anchors})

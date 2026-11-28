@@ -57,13 +57,17 @@ func (k BKit) Sets(equipped []build.EquipmentInstance) ([]attr.Source, []combat.
 }
 
 // Soul implements SourceKit.
-func (k BKit) Soul(inst build.SoulInstance, wearer attr.NodeAnchors) ([]attr.Source, skill.Contract, error) {
+func (k BKit) Soul(inst build.SoulInstance, wearer attr.NodeAnchors) (SoulParts, error) {
 	src, err := soul.PassiveSources(k.Souls, inst, wearer)
 	if err != nil {
-		return nil, skill.Contract{}, err
+		return SoulParts{}, err
 	}
 	c, err := soul.AbilityContract(k.Souls, inst)
-	return src, c, err
+	if err != nil {
+		return SoulParts{}, err
+	}
+	tr, err := soul.Triggers(k.Souls, inst)
+	return SoulParts{Sources: src, Ability: c, Triggers: tr}, err
 }
 
 // Skill implements SourceKit.

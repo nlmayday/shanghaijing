@@ -250,3 +250,56 @@ func TestDEC092RulerSoul(t *testing.T) {
 		}
 	}
 }
+
+// The G3 output and kiting placement (DEC-2026-092 补充) is pinned: the
+// depth-first rule with backtracking gives the same slots on every run, and
+// the data carries exactly that assignment.
+func TestDEC092G3OutputKitePlacementPinned(t *testing.T) {
+	var order []string
+	for _, s := range table(t, "item/slots") {
+		order = append(order, str(s["id"]))
+	}
+	eligible := map[string][]string{}
+	for _, a := range table(t, "affix/affixes") {
+		eligible[str(a["id"])] = strs(a["eligible_slots"])
+	}
+	want := map[string][]string{
+		"weapon":   {"aff_atk", "aff_percent_pen", "aff_atk_speed"},
+		"bracer":   {"aff_atk", "aff_crit", "aff_atk_speed"},
+		"necklace": {"aff_atk", "aff_percent_pen", "aff_crit"},
+		"ring":     {"aff_atk", "aff_percent_pen", "aff_crit_dmg"},
+		"robe":     {"aff_hp"}, "crown": {"aff_hp"}, "boots": {"aff_hp"}, "pendant": {"aff_hp"},
+	}
+	spec := rulerAffixSpec["G3|OUTPUT_KITE"]
+	first := place(t, spec, order, eligible, 3)
+	for range 3 {
+		again := place(t, spec, order, eligible, 3)
+		for _, s := range order {
+			if !slices.Equal(first[s], again[s]) {
+				t.Fatalf("placement not reproducible on %s: %v vs %v", s, first[s], again[s])
+			}
+		}
+	}
+	data := map[string][]string{}
+	for _, r := range rulerRows(t, "AFFIX") {
+		if str(r["band_id"]) != "G3" || str(r["role_group"]) != "OUTPUT_KITE" {
+			continue
+		}
+		for _, a := range list(r["affixes"]) {
+			a := obj(a)
+			for _, s := range strs(a["slot_ids"]) {
+				data[s] = append(data[s], str(a["affix_id"]))
+			}
+		}
+	}
+	for _, s := range order {
+		for name, got := range map[string][]string{"placement": first[s], "data": data[s]} {
+			g, w := slices.Clone(got), slices.Clone(want[s])
+			sort.Strings(g)
+			sort.Strings(w)
+			if !slices.Equal(g, w) {
+				t.Errorf("G3 OUTPUT_KITE %s on %s = %v, want %v", name, s, got, want[s])
+			}
+		}
+	}
+}

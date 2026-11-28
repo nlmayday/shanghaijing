@@ -118,6 +118,13 @@ func AffixNominalCost(p Params, id build.AffixID, tier int) (EPU, error) {
 	return NewEPU(v*axisEPU, int64(share)).Mul(coef), nil
 }
 
+// AffixSources returns the stat sources of a piece's stored affixes alone
+// (the affix part of InstanceSources), for callers that supply the base
+// stats another way (the 23 §6 ruler bodies of the combat matrix).
+func AffixSources(p Params, slot build.SlotID, affixes []build.Affix) ([]attr.Source, error) {
+	return p.affixSources(slot, 0, affixes)
+}
+
 // affixSources turns stored affixes into stat sources. Attack affixes are
 // configured on attr.StatAtkAverage (DEC-2026-056).
 func (p Params) affixSources(slot build.SlotID, _ build.Node, affixes []build.Affix) ([]attr.Source, error) {

@@ -470,6 +470,31 @@ func TestGenerateRejectsBadRequests(t *testing.T) {
 	}
 }
 
+// AffixSources is exactly the affix part of InstanceSources.
+func TestAffixSourcesMatchInstanceSources(t *testing.T) {
+	p := loadParams(t)
+	inst := build.EquipmentInstance{TemplateID: "eq-hs-ring", ItemLevel: 100, Node: 20, Slot: "ring", Grade: "shen",
+		Aptitude: 10000, BaseShare: 7000, Affixes: []build.Affix{
+			{AffixID: "aff_atk", Tier: 5, Value: 40}, {AffixID: "aff_elite_dmg", Tier: 3, Value: 400}}}
+	all, err := InstanceSources(p, inst, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []attr.Source
+	for _, s := range all {
+		if s.Group == SourceGroupAffix {
+			want = append(want, s)
+		}
+	}
+	got, err := AffixSources(p, inst.Slot, inst.Affixes)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("AffixSources = %+v %v, want %+v", got, err, want)
+	}
+	if _, err := AffixSources(p, "ring", []build.Affix{{AffixID: "nope", Tier: 1}}); err == nil {
+		t.Error("unknown affix accepted")
+	}
+}
+
 // Affix stat sources go through InstanceSources with their condition tags.
 func TestInstanceSourcesIncludeAffixes(t *testing.T) {
 	p := loadParams(t)

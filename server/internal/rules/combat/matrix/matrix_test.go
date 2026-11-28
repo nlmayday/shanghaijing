@@ -239,9 +239,13 @@ func (k fakeKit) Equipment(inst build.EquipmentInstance) ([]attr.Source, error) 
 func (k fakeKit) Sets([]build.EquipmentInstance) ([]attr.Source, []combat.Trigger, error) {
 	return nil, []combat.Trigger{{ID: "set4", On: combat.TriggerOnHit, EffectID: "e"}}, nil
 }
-func (k fakeKit) Soul(inst build.SoulInstance, _ attr.NodeAnchors) ([]attr.Source, skill.Contract, error) {
-	return []attr.Source{{ID: attr.SourceID("soul." + string(inst.SpeciesID)), Stat: attr.StatCritChance, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: 100}},
-		skill.Contract{SkillID: inst.ActiveSkillID, Route: skill.RouteSoul, Cooldown: 14000, ChargeCount: 1}, nil
+func (k fakeKit) Soul(inst build.SoulInstance, _ attr.NodeAnchors) (SoulParts, error) {
+	parts := SoulParts{Sources: []attr.Source{{ID: attr.SourceID("soul." + string(inst.SpeciesID)), Stat: attr.StatCritChance, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: 100}},
+		Ability: skill.Contract{SkillID: inst.ActiveSkillID, Route: skill.RouteSoul, Cooldown: 14000, ChargeCount: 1}}
+	if inst.MutationID != "" {
+		parts.Triggers = []combat.Trigger{{ID: "soul.mutation." + string(inst.MutationID), On: combat.TriggerOnHit, EffectID: "m"}}
+	}
+	return parts, nil
 }
 func (k fakeKit) Skill(id build.SkillID) (skill.Contract, error) {
 	return skill.Contract{SkillID: id, Route: skill.RouteCore, Cooldown: 5000, ChargeCount: 1}, nil
@@ -254,8 +258,8 @@ func (k fakeKit) Basic(c build.ClassID) (skill.Contract, error) {
 }
 
 // 23 §6: assembling a sword G1 ruler gives attack, HP and defense of 1.08,
-// 1.02 and 1.03 times the anchors; skill bar, active souls and set triggers
-// are carried into the combatant.
+// 1.02 and 1.03 times the anchors; skill bar, active souls, set triggers and
+// soul mutation triggers are carried into the combatant.
 func TestAssembleSwordG1Ruler(t *testing.T) {
 	p, f := load(t)
 	a := anchorsOf(t, f, 17)
@@ -263,7 +267,7 @@ func TestAssembleSwordG1Ruler(t *testing.T) {
 		Equipment: []build.EquipmentInstance{{Slot: "weapon"}, {Slot: "robe"}},
 		Souls: []build.SoulInstance{
 			{SpeciesID: "qiongqi", ActiveSkillID: "soul-qiongqi", EquippedSlot: "NATAL", ActiveEnabled: true},
-			{SpeciesID: "kuiniu", ActiveSkillID: "soul-kuiniu", EquippedSlot: "BUILD", ActiveEnabled: true},
+			{SpeciesID: "kuiniu", ActiveSkillID: "soul-kuiniu", EquippedSlot: "BUILD", ActiveEnabled: true, MutationID: "thunder"},
 			{SpeciesID: "yinglong", ActiveSkillID: "soul-yinglong", EquippedSlot: "BUILD"},
 		}}
 	c, err := Assemble(p, lo, fakeKit{anchors: a}, "sword", 0)
@@ -276,7 +280,7 @@ func TestAssembleSwordG1Ruler(t *testing.T) {
 	if math.Abs(atk-1.08) > 0.005 || math.Abs(hp-1.02) > 0.005 || math.Abs(def-1.03) > 0.005 {
 		t.Fatalf("ratios %.4f %.4f %.4f, want 1.08 1.02 1.03", atk, hp, def)
 	}
-	if len(c.SkillBar) != 3 || len(c.SoulAbilities) != 2 || len(c.Triggers) != 1 || c.BasicAttack.SkillID != "QMJ-A0" || c.Snapshot == nil {
+	if len(c.SkillBar) != 3 || len(c.SoulAbilities) != 2 || len(c.Triggers) != 2 || c.BasicAttack.SkillID != "QMJ-A0" || c.Snapshot == nil {
 		t.Fatalf("combatant %+v", c)
 	}
 	if got := c.Panel.Stats[attr.StatCritChance].Effective; got != 300 { // three soul passives
