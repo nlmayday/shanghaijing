@@ -147,7 +147,8 @@ params:
   rotation.static.qmj_qing_fp: {type: _fp, value: 18416}
   rotation.static.zyw_jin_fp: {type: _fp, value: 13422}
   rotation.static.zyw_xue_fp: {type: _fp, value: 15190}
-  rotation.static.bcd_du_fp: {type: _fp, value: 16064}
+  # 毒经按 DEC-2026-103 重算：毒蚀动态平均 2.5 层并计入金丹节点（×1.125，作用于毒蚀与毒雾），1.6064 → 1.7077（相对杀伐 79.3%）；金丹节点内核未实现（P1-F）。
+  rotation.static.bcd_du_fp: {type: _fp, value: 17077}
   rotation.static.bcd_hui_fp: {type: _fp, value: 10000}
   rotation.static.wly_qi_fp: {type: _fp, value: 14792}
   rotation.static.wly_feng_fp: {type: _fp, value: 13622}

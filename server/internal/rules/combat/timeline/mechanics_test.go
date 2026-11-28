@@ -46,13 +46,16 @@ const (
 	manualTolerance num.BPS = 50
 	// knownDeviationTolerance bounds 毒经 and 血煞 against static (DEC-2026-080).
 	knownDeviationTolerance num.BPS = 400
+	// jindanNodeTerms is the 毒经 金丹 node share of the 04 §9.1 static
+	// value the kernel leaves out (DEC-2026-103): (1.6/10 + 0.25) × 0.125.
+	jindanNodeTerms = 0.05125
 	// dummySwing drives the take-hit mechanics (血煞反击): one hit a second.
 	dummySwing = 1000
 )
 
 // knownDeviations are the static simplifications of 04 §9.1 the dynamic
 // run departs from (DEC-2026-080, ISS-100).
-var knownDeviations = map[build.ManualID]string{"bcd_du": "dot_layers", "zyw_xue": "counters"}
+var knownDeviations = map[build.ManualID]string{"bcd_du": "jindan_node", "zyw_xue": "counters"}
 
 // formalStatuses returns the formal status rows of formal_manuals.json.
 func formalStatuses(t testing.TB) []combat.StatusDef {
@@ -141,9 +144,10 @@ func coefPerSecond(r Result, id string, attack int64, limit num.Millis) float64 
 // 16–20 s cooldowns (one cast is 1.7–2% of the total). Each bar also runs
 // the 60 s dummy in normal mode; the gap to the static value is logged for
 // the report. 毒经 and 血煞 carry known deviations of the static
-// simplifications (DEC-2026-080, ISS-100): measured +3.2% (毒经, 毒蚀
-// averages 2.5 layers) and +2.1% (血煞 against the DEC-2026-091 static
-// 1.5190, counter phase), so they are held to knownDeviationTolerance (4%)
+// simplifications or kernel gaps (DEC-2026-080, ISS-100): 毒经's static
+// 1.7077 (DEC-2026-103) counts its 金丹 node, which the kernel does not
+// implement yet (P1-F), measured −3.0%; 血煞 +2.1% (against the
+// DEC-2026-091 static 1.5190, counter phase). They are held to knownDeviationTolerance (4%)
 // against the static value. This is only a "simulation is not broken" smoke
 // check; balance is judged by gate P0-G05 against the 04 §9 target ranges
 // using the simulated values.
@@ -164,12 +168,14 @@ func TestManualsAgainstStatic(t *testing.T) {
 				if math.Abs(dev) > manualTolerance.Float64() {
 					t.Errorf("no-gap coefficient/s %.4f, static %.4f (%+.2f%%)", got, static, dev*100)
 				}
-			case "dot_layers":
-				// §9.1 counts 毒蚀 at an average of 2 layers; dynamically the
-				// layers rebuild to 3 within 3 s of each 蚀骨引 and average
-				// (0+1+2+3×9)/12 = 2.5, i.e. +0.05 coefficient/s.
-				if want := static + 0.05; math.Abs(got/want-1) > manualTolerance.Float64() {
-					t.Errorf("毒经 %.4f, want static + 0.05 = %.4f", got, want)
+			case "jindan_node":
+				// §9.1 (DEC-2026-103) counts 毒蚀 at its dynamic average of 2.5
+				// layers, which the kernel reproduces, and the 金丹 node
+				// (每层毒蚀持续伤害+5%, ×1.125 at 2.5 layers) on 毒蚀 and 毒雾,
+				// which the kernel does not implement (P1-F). Without the node
+				// the run is static − (毒雾 1.6/10 + 毒蚀 0.25) × 0.125.
+				if want := static - jindanNodeTerms; math.Abs(got/want-1) > manualTolerance.Float64() {
+					t.Errorf("毒经 %.4f, want static − 金丹 node = %.4f", got, want)
 				}
 				if math.Abs(dev) > knownDeviationTolerance.Float64() {
 					t.Errorf("毒经 %+.2f%% from static, over the known-deviation tolerance", dev*100)
