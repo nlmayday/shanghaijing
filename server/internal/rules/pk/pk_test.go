@@ -376,6 +376,26 @@ func TestQualifiedCandidatesEnumeration(t *testing.T) {
 	}
 }
 
+// B-line request (contract change a0b6211): the instance's own
+// SourceCategory decides when set; the wrapper Category is the fallback.
+func TestQualifiedCandidatesReadInstanceCategory(t *testing.T) {
+	p, _ := load(t)
+	wild := build.SoulInstance{EquippedSlot: p.BuildSlot, ActiveEnabled: true, SourceCategory: build.SoulCategoryWild}
+	if got, err := QualifiedDropCandidates(p, []SoulSlot{{Instance: wild}}); err != nil || len(got) != 1 {
+		t.Fatalf("instance category WILD without wrapper: %d candidates (%v)", len(got), err)
+	}
+	guild := wild
+	guild.SourceCategory = build.SoulCategoryGuild
+	if got, _ := QualifiedDropCandidates(p, []SoulSlot{{Instance: guild, Category: "WILD"}}); len(got) != 0 {
+		t.Fatal("wrapper category overrode the instance's GUILD category")
+	}
+	legacy := wild
+	legacy.SourceCategory = ""
+	if got, _ := QualifiedDropCandidates(p, []SoulSlot{{Instance: legacy, Category: "WILD"}}); len(got) != 1 {
+		t.Fatal("empty instance category did not fall back to the wrapper")
+	}
+}
+
 // valuer mimics econ's system minimum valuation: ceil(base × r_soul).
 type valuer struct {
 	bases map[string]int64

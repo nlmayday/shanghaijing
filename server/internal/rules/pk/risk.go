@@ -54,7 +54,9 @@ func SelectRisk(p Params, in RiskInput) (RiskRule, error) {
 	return RiskRule{Kind: RiskNone}, nil
 }
 
-// SoulSlot is an owned soul with its source category (08 §2, DEC-2026-052).
+// SoulSlot is an owned soul. Its source category is the instance's own
+// SourceCategory (DEC-2026-052); Category is only the fallback when that is
+// empty (instances created before the field existed).
 type SoulSlot struct {
 	Instance build.SoulInstance
 	Category string
@@ -72,7 +74,11 @@ func QualifiedDropCandidates(p Params, souls []SoulSlot) ([]SoulSlot, error) {
 			continue
 		}
 		active++
-		if s.Category == p.WildCategory && !s.Instance.Binding {
+		cat := string(s.Instance.SourceCategory)
+		if cat == "" {
+			cat = s.Category // legacy wrapper or parameter mapping
+		}
+		if cat == p.WildCategory && !s.Instance.Binding {
 			out = append(out, s)
 		}
 	}
