@@ -1,0 +1,25 @@
+# 洞天清单（CFG-WORLD，DEC-2026-101；06_data/04§8.2 末段）：主键为洞天地图的 map_id，列档位与所在区域大境界，
+# 以后入场条件也加在此表。PK 抵押报价按 cave_tier 读 risk_collateral_rules、按 region_realm 取估值境界（02_requirements/12§8），
+# 抵押额不录数值。world/maps 还没有洞天地图，map_id 暂用原 pk/caves 的洞天 ID（ISS-129）。
+table: caves
+sources: [06_data/04§8.2, 02_requirements/12§8, 00_governance/03#DEC-2026-101]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- {id: cave_qingqiu_moon, display_name_key: loc.world.cave.qingqiu_moon, map_id: cave_qingqiu_moon, cave_tier: HUANG, region_realm: lianqi}
+- {id: cave_heishui_marsh, display_name_key: loc.world.cave.heishui_marsh, map_id: cave_heishui_marsh, cave_tier: HUANG, region_realm: zhuji}
+- {id: cave_xuanshe, display_name_key: loc.world.cave.xuanshe, map_id: cave_xuanshe, cave_tier: XUAN, region_realm: zhuji}
+- {id: cave_chiyan_rift, display_name_key: loc.world.cave.chiyan_rift, map_id: cave_chiyan_rift, cave_tier: XUAN, region_realm: jindan}
+- {id: cave_kuilei, display_name_key: loc.world.cave.kuilei, map_id: cave_kuilei, cave_tier: DI, region_realm: jindan}
+- {id: cave_rongxin, display_name_key: loc.world.cave.rongxin, map_id: cave_rongxin, cave_tier: DI, region_realm: yuanying}
+- {id: cave_yunxu, display_name_key: loc.world.cave.yunxu, map_id: cave_yunxu, cave_tier: TIAN, region_realm: huashen}
+- {id: cave_hangong, display_name_key: loc.world.cave.hangong, map_id: cave_hangong, cave_tier: TIAN, region_realm: huashen}

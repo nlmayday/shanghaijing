@@ -1,6 +1,6 @@
-# 合法样例（P0-D04）：结构示范。
+# 合法样例（P0-D04；DEC-2026-101 迁至 CFG-WORLD）：结构示范。
 table: caves
-sources: [02_requirements/12§8]
+sources: [06_data/04§8.2]
 defaults:
   schema_version: 1
   content_version: 1
@@ -13,4 +13,4 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {id: cave_example, display_name_key: loc.pk.cave.example, cave_tier: HUANG, region_realm: lianqi}
+  - {id: cave_example, display_name_key: loc.world.cave.example, map_id: cave_example, cave_tier: HUANG, region_realm: lianqi}

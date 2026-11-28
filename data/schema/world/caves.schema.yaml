@@ -1,0 +1,17 @@
+# world/caves：洞天清单（06_data/04§2 CFG-WORLD、§8.2 末段；DEC-2026-101，原临时表 pk/caves 迁来，ISS-127）。
+# 洞天是地图，档位与所在境界是地图属性；以后洞天入场条件也加在此表。PK 抵押报价按 cave_tier 读
+# risk_collateral_rules，按 region_realm 取估值境界（02_requirements/12§8），抵押额不录数值。
+# map_id 应引用 world/maps；maps 还没有洞天地图，暂不加 x-target（ISS-129）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.2, 06_data/04§2]
+x-primary: map_id
+required: [map_id, cave_tier, region_realm]
+properties:
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 同 risk_collateral_rules 的档位。
+  cave_tier: {enum: [HUANG, XUAN, DI, TIAN]}
+  # 洞天所在区域的大境界（经济专项§7.6 倍率取它）。
+  region_realm: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+unevaluatedProperties: false

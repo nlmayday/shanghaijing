@@ -6,11 +6,13 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/pk"
 )
 
-// 12 §8: the eight PK caves are pk/caves rows (tier and region realm only);
-// the minimum qualifying soul grade and the drop rate come from
-// risk_collateral_rules and PK-SCENE-RULES-V1, never from the cave row.
+// 12 §8; DEC-2026-101: the eight PK caves are world/caves rows (CFG-WORLD,
+// keyed by map_id; tier and region realm only); the minimum qualifying soul
+// grade and the drop rate come from risk_collateral_rules and
+// PK-SCENE-RULES-V1, never from the cave row.
 func TestPKCavesBindFromFormalConfig(t *testing.T) {
-	b := Bind(formalSnapshot(t))
+	snap := formalSnapshot(t)
+	b := Bind(snap)
 	if err := b.Err(PK); err != nil {
 		t.Fatalf("pk: %v", err)
 	}
@@ -32,6 +34,18 @@ func TestPKCavesBindFromFormalConfig(t *testing.T) {
 		if got[i] != want[i] {
 			t.Errorf("cave %d: %+v, want %+v", i, got[i], want[i])
 		}
+	}
+	rows := snap.ActiveRows("world/caves")
+	if len(rows) != len(want) {
+		t.Fatalf("world/caves has %d rows, want %d", len(rows), len(want))
+	}
+	for i, r := range rows {
+		if got[i].Cave != pk.CaveID(asString(r["map_id"])) || got[i].Tier != asString(r["cave_tier"]) {
+			t.Errorf("cave %d %+v is not world/caves row %v", i, got[i], r)
+		}
+	}
+	if n := len(snap.ActiveRows("pk/caves")); n != 0 {
+		t.Errorf("temporary pk/caves still has %d rows (ISS-127)", n)
 	}
 	if err := b.PK.Params.Validate(); err != nil {
 		t.Fatal(err)
