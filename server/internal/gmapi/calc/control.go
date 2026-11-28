@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 )
 
 // maxApplications bounds apply_offsets_ms in one request.
@@ -93,7 +94,17 @@ func effectiveTenacity(env *Env, raw int64) (int64, error) {
 	if !env.Bundle.Attr.OK() {
 		return min(raw, num.BPSScale), nil
 	}
-	agg, err := attr.Aggregate(env.Bundle.Attr.Params, attr.LayerCombat, []attr.Source{{ID: "workbench", Group: "workbench", Stat: attr.StatTenacity, Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: raw}}, attr.Context{})
+	// The cap table also holds anchor-relative caps, which need some node's
+	// anchors; tenacity's cap is absolute, so the first node serves.
+	var ctx attr.Context
+	if env.Bundle.Realm.OK() && len(env.Bundle.Realm.Params.Nodes) > 0 {
+		a, err := realm.Anchors(env.Bundle.Realm.Params, env.Bundle.Realm.Params.Nodes[0].Node)
+		if err != nil {
+			return 0, fromRules(err)
+		}
+		ctx.Anchors = a
+	}
+	agg, err := attr.Aggregate(env.Bundle.Attr.Params, attr.LayerCombat, []attr.Source{{ID: "workbench", Group: "workbench", Stat: attr.StatTenacity, Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: raw}}, ctx)
 	if err != nil {
 		return 0, fromRules(err, "tenacity_bps")
 	}
