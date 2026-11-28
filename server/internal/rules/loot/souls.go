@@ -172,8 +172,9 @@ const (
 
 // RouteOrigin is one monster and node that can yield a route.
 type RouteOrigin struct {
-	Monster string
-	Node    build.Node
+	Monster    string
+	Node       build.Node
+	FieldEvent bool // the field-event version of the monster
 }
 
 type routeKey struct {
@@ -208,16 +209,14 @@ func EnumerateSources(p Params) ([]SourceRoute, error) {
 		if err != nil {
 			return nil, err
 		}
-		for n := m.NodeMin; n <= m.NodeMax; n++ {
-			ev := DeathEvent{MonsterID: m.ID, Tier: m.Tier, Node: n, Region: m.Region, CaveTier: m.CaveTier, MapID: m.MapID, FieldEvent: m.FieldEvent, Eligible: 1}
-			o := RouteOrigin{Monster: m.ID, Node: n}
-			if tp.EquipRolls > 0 && tp.EquipChance > 0 {
-				if err := p.enumerateEquipment(ev, o, add); err != nil {
-					return nil, err
-				}
-			}
-			if tp.SoulRolls > 0 && tp.SoulChance > 0 && !p.soulsBlocked(ev) {
-				if err := p.enumerateSouls(ev, o, add); err != nil {
+		versions := []bool{m.FieldEvent}
+		if !m.FieldEvent && p.hasFieldVariant(m.ID) {
+			versions = append(versions, true)
+		}
+		for _, fe := range versions {
+			for n := m.NodeMin; n <= m.NodeMax; n++ {
+				ev := DeathEvent{MonsterID: m.ID, Tier: m.Tier, Node: n, Region: m.Region, CaveTier: m.CaveTier, MapID: m.MapID, FieldEvent: fe, Eligible: 1}
+				if err := p.enumerateDeath(ev, tp, RouteOrigin{Monster: m.ID, Node: n, FieldEvent: fe}, add); err != nil {
 					return nil, err
 				}
 			}
@@ -233,6 +232,19 @@ func EnumerateSources(p Params) ([]SourceRoute, error) {
 			cmp.Compare(a.SetID, b.SetID), cmp.Compare(a.UniqueID, b.UniqueID), cmp.Compare(a.Species, b.Species))
 	})
 	return out, nil
+}
+
+// enumerateDeath adds the equipment and soul routes of one death snapshot.
+func (p Params) enumerateDeath(ev DeathEvent, tp TierProfile, o RouteOrigin, add func(routeKey, RouteOrigin)) error {
+	if tp.EquipRolls > 0 && tp.EquipChance > 0 {
+		if err := p.enumerateEquipment(ev, o, add); err != nil {
+			return err
+		}
+	}
+	if tp.SoulRolls > 0 && tp.SoulChance > 0 && !p.soulsBlocked(ev) {
+		return p.enumerateSouls(ev, o, add)
+	}
+	return nil
 }
 
 func (p Params) enumerateEquipment(ev DeathEvent, o RouteOrigin, add func(routeKey, RouteOrigin)) error {

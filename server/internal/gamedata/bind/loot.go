@@ -217,16 +217,17 @@ func bindLootReplace(c *bctx, p *loot.Params) {
 			p.Replace.UniqueLevelMin = int(sr.intRef(sr.sibling(setRef, "unique_level_min")))
 			minGrade = asString(asMap(src["eligibility"])["min_quality_id"])
 		}
+		variant := loot.Variant(asString(src["variant"]))
 		for _, m := range asList(src["monster_ids"]) {
 			if sets := stringsOf(src["set_ids"]); len(sets) > 0 {
-				ss := loot.SetSource{Source: asString(m)}
+				ss := loot.SetSource{Source: asString(m), Variant: variant}
 				for _, s := range sets {
 					ss.Sets = append(ss.Sets, build.SetID(s))
 				}
 				p.SetSources = append(p.SetSources, ss)
 			}
 			if us := stringsOf(src["unique_ids"]); len(us) > 0 {
-				uu := loot.UniqueSource{Source: asString(m)}
+				uu := loot.UniqueSource{Source: asString(m), Variant: variant}
 				for _, u := range us {
 					uu.Uniques = append(uu.Uniques, build.UniqueID(u))
 				}

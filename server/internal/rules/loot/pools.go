@@ -99,15 +99,29 @@ type UniqueDef struct {
 	Class build.ClassID
 }
 
+// Variant is a source row's version of its monster (set/sources.variant):
+// empty applies to every death, VariantInstance only outside field events,
+// VariantFieldEvent only to field-event deaths (21 §6, §7; ISS-116).
+type Variant string
+
+// Source row variants.
+const (
+	VariantAny        Variant = ""
+	VariantInstance   Variant = "INSTANCE"
+	VariantFieldEvent Variant = "FIELD_EVENT"
+)
+
 // SetSource lists the legal sets of a source (monster ID or map ID).
 type SetSource struct {
-	Source string
-	Sets   []build.SetID
+	Source  string
+	Variant Variant
+	Sets    []build.SetID
 }
 
 // UniqueSource lists the legal uniques of a source.
 type UniqueSource struct {
 	Source  string
+	Variant Variant
 	Uniques []build.UniqueID
 }
 
@@ -383,22 +397,68 @@ func chanceStep(s contract.Streams, ev DeathEvent, seq uint64, step string, c nu
 	return v < uint64(c)
 }
 
-func (p Params) sourceSets(ev DeathEvent) []build.SetID {
-	for _, s := range p.SetSources {
-		if s.Source == ev.MonsterID || (ev.MapID != "" && s.Source == ev.MapID) {
-			return s.Sets
-		}
+// matches reports whether a source row of this variant applies to the death.
+func (v Variant) matches(ev DeathEvent) bool {
+	switch v {
+	case VariantInstance:
+		return !ev.FieldEvent
+	case VariantFieldEvent:
+		return ev.FieldEvent
 	}
-	return nil
+	return true
 }
 
-func (p Params) sourceUniques(ev DeathEvent) []build.UniqueID {
-	for _, s := range p.UniqueSources {
-		if s.Source == ev.MonsterID || (ev.MapID != "" && s.Source == ev.MapID) {
-			return s.Uniques
+func sourceMatches(source string, v Variant, ev DeathEvent) bool {
+	return (source == ev.MonsterID || (ev.MapID != "" && source == ev.MapID)) && v.matches(ev)
+}
+
+// sourceSets unions every source row matching the death and its variant,
+// in configuration order without repeats (ISS-116, DEC-2026-085).
+func (p Params) sourceSets(ev DeathEvent) []build.SetID {
+	var out []build.SetID
+	for _, s := range p.SetSources {
+		if !sourceMatches(s.Source, s.Variant, ev) {
+			continue
+		}
+		for _, id := range s.Sets {
+			if !slices.Contains(out, id) {
+				out = append(out, id)
+			}
 		}
 	}
-	return nil
+	return out
+}
+
+// sourceUniques is sourceSets for uniques.
+func (p Params) sourceUniques(ev DeathEvent) []build.UniqueID {
+	var out []build.UniqueID
+	for _, s := range p.UniqueSources {
+		if !sourceMatches(s.Source, s.Variant, ev) {
+			continue
+		}
+		for _, id := range s.Uniques {
+			if !slices.Contains(out, id) {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
+}
+
+// hasFieldVariant reports whether a source row names the field-event
+// version of the monster, which reachability then enumerates as well.
+func (p Params) hasFieldVariant(monster string) bool {
+	for _, s := range p.SetSources {
+		if s.Source == monster && s.Variant == VariantFieldEvent {
+			return true
+		}
+	}
+	for _, s := range p.UniqueSources {
+		if s.Source == monster && s.Variant == VariantFieldEvent {
+			return true
+		}
+	}
+	return false
 }
 
 func (p Params) set(id build.SetID) (SetDef, bool) {
