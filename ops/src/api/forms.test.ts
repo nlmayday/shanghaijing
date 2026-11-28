@@ -19,7 +19,11 @@ const SAMPLE: Readonly<Record<FieldKind, string>> = {
   attrSources: "CRIT_CHANCE P 58%; CRIT_CHANCE C 25%",
   soulParents: "s1:fan:1.00:zhuji:WILD",
 };
-const ENUM_LISTS: Readonly<Record<string, string>> = { bands: "BUILD_BAND_G1, BUILD_BAND_G3" };
+const ENUM_LISTS: Readonly<Record<string, string>> = {
+  bands: "BUILD_BAND_G1, BUILD_BAND_G3",
+  modes: "MATRIX_MODE_PVE, MATRIX_MODE_PVP",
+  targetModes: "TARGET_MODE_SINGLE",
+};
 
 describe("表单编码成 P0-S06 请求体", () => {
   it("伤害页：试玩清单第 2 步的输入", () => {

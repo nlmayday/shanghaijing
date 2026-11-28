@@ -72,18 +72,22 @@ type Config struct {
 	Logger log.Logger
 	// Checks overrides the CFG-CHK catalogue shown by GetConfigStatus.
 	Checks []CheckInfo
+	// MatrixSeeds is the runs per cell of QueryCombatMatrix (default 200).
+	MatrixSeeds int
 }
 
 // Server is the CalcService HTTP handler.
 type Server struct {
-	envs    EnvSource
-	clock   clock.Clock
-	logger  log.Logger
-	checks  []CheckInfo
-	jobs    *jobs
-	methods map[string]handler
-	reqSeq  atomic.Uint64
-	seedSeq atomic.Uint64
+	envs        EnvSource
+	clock       clock.Clock
+	logger      log.Logger
+	checks      []CheckInfo
+	jobs        *jobs
+	combat      combatEnvs
+	matrixSeeds int
+	methods     map[string]handler
+	reqSeq      atomic.Uint64
+	seedSeq     atomic.Uint64
 }
 
 // handler decodes body, computes and returns the response message.
@@ -100,6 +104,10 @@ func New(cfg Config) *Server {
 	}
 	if s.checks == nil {
 		s.checks = DefaultChecks()
+	}
+	s.matrixSeeds = cfg.MatrixSeeds
+	if s.matrixSeeds <= 0 {
+		s.matrixSeeds = defaultMatrixSeeds
 	}
 	s.jobs = newJobs()
 	s.methods = s.routes()

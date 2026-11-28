@@ -177,7 +177,7 @@ export const PAGES: readonly PageSpec[] = [
   },
   {
     id: "matrix", method: "QueryCombatMatrix", request: QueryCombatMatrixRequestSchema, response: QueryCombatMatrixResponseSchema,
-    fields: [f("runId", "text"), f("manualIds", "textList"), f("bands", "textList"), f("flaggedOnly", "bool")],
+    fields: [f("runId", "text"), f("manualIds", "textList"), f("bands", "textList"), f("modes", "textList"), f("targetModes", "textList"), f("flaggedOnly", "bool")],
   },
   {
     id: "growth", method: "CalcGrowthTime", request: CalcGrowthTimeRequestSchema, response: CalcGrowthTimeResponseSchema,

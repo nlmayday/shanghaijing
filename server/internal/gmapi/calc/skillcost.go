@@ -25,9 +25,6 @@ func calcSkillCost(c *call, req *pb.CalcSkillCostRequest) (proto.Message, error)
 	if err := env.Bundle.Err(bind.Skill); err != nil {
 		return nil, unbound(bind.Skill, err)
 	}
-	if req.GetIncludeManualOutput() {
-		return nil, notImplemented("八功法持续输出与续航要跑技能循环：等 P0-D11（shj-sim rotation）")
-	}
 	p := env.Bundle.Skill.Params
 	skills, err := requestedSkills(p, req)
 	if err != nil {
@@ -41,6 +38,11 @@ func calcSkillCost(c *call, req *pb.CalcSkillCostRequest) (proto.Message, error)
 			return nil, err
 		}
 		resp.Skills = append(resp.Skills, out)
+	}
+	if req.GetIncludeManualOutput() {
+		if err := manualOutputs(c, env, req, resp); err != nil {
+			return nil, err
+		}
 	}
 	return resp, nil
 }

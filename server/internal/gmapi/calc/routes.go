@@ -30,8 +30,8 @@ func (s *Server) routes() map[string]handler {
 		"ListReviewItems": unary(func() *pb.ListReviewItemsRequest { return &pb.ListReviewItemsRequest{} }, listReviewItems),
 
 		// Interfaces that call shj-sim, which P0-D11～D14 deliver.
-		"CalcMatchDuration":      pending(func() *pb.CalcMatchDurationRequest { return &pb.CalcMatchDurationRequest{} }, "等 P0-D11（shj-sim duel，依赖 P0-A16 矩阵场景库）"),
-		"QueryCombatMatrix":      pending(func() *pb.QueryCombatMatrixRequest { return &pb.QueryCombatMatrixRequest{} }, "等 P0-D11（shj-sim matrix，依赖 P0-A16 矩阵场景库）"),
+		"CalcMatchDuration":      unary(func() *pb.CalcMatchDurationRequest { return &pb.CalcMatchDurationRequest{} }, calcMatchDuration),
+		"QueryCombatMatrix":      unary(func() *pb.QueryCombatMatrixRequest { return &pb.QueryCombatMatrixRequest{} }, s.queryCombatMatrix),
 		"CalcGraduationCycle":    pending(func() *pb.CalcGraduationCycleRequest { return &pb.CalcGraduationCycleRequest{} }, "等 P0-D14（shj-sim graduation）"),
 		"RecomputeWithOverrides": pending(func() *pb.RecomputeWithOverridesRequest { return &pb.RecomputeWithOverridesRequest{} }, "等 P0-D14（覆盖后的周期与经济差异由 shj-sim graduation、economy 计算）"),
 	}

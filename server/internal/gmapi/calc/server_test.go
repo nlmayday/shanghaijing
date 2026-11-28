@@ -118,8 +118,6 @@ func TestRouting(t *testing.T) {
 func TestSimulationInterfacesWaitForTheirTasks(t *testing.T) {
 	s := newTestServer(t)
 	for method, task := range map[string]string{
-		"CalcMatchDuration":      "P0-D11",
-		"QueryCombatMatrix":      "P0-D11",
 		"CalcGraduationCycle":    "P0-D14",
 		"RecomputeWithOverrides": "P0-D14",
 	} {
