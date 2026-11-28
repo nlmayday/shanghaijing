@@ -144,8 +144,20 @@ func checkCultivation(t *testing.T, c realm.CultivationParams, kv map[string]str
 			t.Errorf("%s = %s, want %s", k, v, kv[k])
 		}
 	}
-	// pass_multiplier_fp waits for commerce/monthly_pass (P0-D08 未勾项);
-	// until then the binding leaves the pass with no bonus and reports a gap.
+	// CULT-PASS ×1.10 (00 §3.3; DEC-2026-016) from commerce/monthly_pass.
+	if int64(c.PassMultiplier) != mustInt(t, kv["pass_multiplier_fp"]) {
+		t.Errorf("pass multiplier %d, want %s (commerce/monthly_pass cultivation_bonus)", c.PassMultiplier, kv["pass_multiplier_fp"])
+	}
+}
+
+// The binding reads the pass multiplier and no longer lists it as a gap.
+func TestPassMultiplierNotAGap(t *testing.T) {
+	b := Bind(formalSnapshot(t))
+	for _, g := range b.Gaps[Realm] {
+		if strings.Contains(g, "PassMultiplier") {
+			t.Errorf("realm gap still lists the pass multiplier: %s", g)
+		}
+	}
 }
 
 func equalInts(a, b []int64) bool {

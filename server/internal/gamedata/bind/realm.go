@@ -123,9 +123,16 @@ func bindCultivation(c *bctx) (realm.CultivationParams, error) {
 		Cap:         num.BPS(cr.intRef(cr.sibling(cset, "bonus_cap"))),
 		MinNodeDiff: int(cr.intRef(cr.sibling(cset, "min_node_diff"))),
 	}
-	// commerce/monthly_pass is not entered yet (P0-D08 未勾项): no bonus.
-	out.PassMultiplier = num.RatioOne
-	c.gap("realm.Cultivation.PassMultiplier：commerce/monthly_pass 未录入，按无加成（1.0）绑定")
+	// CULT-PASS: the monthly pass cultivation multiplier (00 §3.3; DEC-2026-016).
+	pass, err := oneRow(c.src, "commerce/monthly_pass")
+	if err != nil {
+		return out, err
+	}
+	pr := rowReader{res: Resolver{Src: c.src}, row: pass}
+	out.PassMultiplier = num.RatioFP(pr.ref("cultivation_bonus", "multiplier_fp_ref"))
+	if pr.err != nil {
+		return out, fmt.Errorf("commerce/monthly_pass: %w", pr.err)
+	}
 
 	if err := bindOffline(c, &out); err != nil {
 		return out, err
