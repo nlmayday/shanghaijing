@@ -127,6 +127,8 @@
   - 实现：
     - [ ] UI-HUD-001 的布局骨架；未实现的系统入口不显示
     - [ ] UI-HUD-002 目标信息
+    - [ ] HUD 图标中目标切换、设置、网络正常/弱网/断开、小地图自身/其他玩家/怪物共 8 个不用位图，用 CSS 或内联 SVG 绘制，颜色只取 tokens；安全区、死亡、复活点三个用美术图（UI_SAFEZONE_DEFAULT_ICON_V001、UI_DEATH_DEFAULT_ICON_V001、UI_RESPAWN_DEFAULT_ICON_V001，按资源 ID 从清单加载，缺图时占位）
+    - [ ] 状态与功法图标的资源 ID 规则：`SKL_<status_id 或 manual_id 去下划线>_DEFAULT_ICON_V001`
     - [ ] 小地图雏形：自身位置、可见实体点、安全区轮廓
     - [ ] 进样张页
   - 完成标准：测试通过；试玩清单第 5、9 步可完成
