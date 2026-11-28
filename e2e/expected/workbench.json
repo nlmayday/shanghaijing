@@ -1,0 +1,26 @@
+{
+  "_说明": "试玩清单（docs/tasks/P0/README.md）各步的期望数字，脚本里不再写数字。键是步骤号；已覆盖第 1、2、3、5、6 步。",
+  "step1": { "minChecks": 26, "noDataText": "该域尚无数据", "passText": "通过", "failText": "未通过" },
+  "step2": {
+    "inputs": { "attacker.attackMin": "100", "attacker.attackMax": "100", "skill.coefficientFp": "1.5", "skill.flatDamage": "20", "target.defense": "60", "target.k": "100" },
+    "pve": { "normalDamage": "106", "critDamage": "159" },
+    "pvp": { "normalDamage": "95", "critDamage": "143" },
+    "stepCount": 9
+  },
+  "step3": {
+    "inputs": { "attacker.attackMin": "100", "attacker.attackMax": "100", "skill.coefficientFp": "1", "target.defense": "800", "target.percentArmorBreakBps": "20", "target.flatArmorBreak": "40", "attacker.percentPenBps": "25", "attacker.flatPen": "100", "target.k": "100" },
+    "effectiveDefense": "350"
+  },
+  "step5": {
+    "heal": { "avgAttack": "100", "targetMaxHp": "1000", "heal.coefficientFp": "2", "heal.flatHeal": "100", "heal.healBonusBps": "20", "heal.healReceivedBps": "10", "heal.antiHealBps": "40", "heal.targetMissingHp": "1000" },
+    "theoretical": "166.32",
+    "missingHp": "100",
+    "actualWhenMissing": "100",
+    "recovery": { "events": "0@20, 1@15", "applied": ["200", "100"] }
+  },
+  "step6": {
+    "inputs": { "baseDurationMs": "1.2", "tenacityBps": "20", "applyOffsetsMs": "0 0.1 0.2 0.3" },
+    "durations": ["0.96 s", "0.48 s", "0.24 s"],
+    "lastImmune": true
+  }
+}

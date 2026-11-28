@@ -41,3 +41,5 @@ __pycache__/
 /web/src/gen/shj/
 /ops/src/gen/shj/
 /deploy/.bundle/
+/e2e/test-results/
+/e2e/playwright-report/

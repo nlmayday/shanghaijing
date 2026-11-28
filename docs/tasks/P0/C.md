@@ -158,6 +158,7 @@
   - 完成标准：测试通过；PC 上两百个单位时保持 60 帧；精灵缺失时显示占位而不是空白
 
 - [ ] **P0-C12 端到端脚本：数值工作台走查与客户端冒烟**（M；依赖 P0-D16、P0-C05、P0-C10）
+  - 进度（2026-11-29）：工作台走查已覆盖试玩清单第 1、2、3、5、6 步（`e2e/tests/workbench.spec.ts`，期望数字在 `e2e/expected/workbench.json`，各页配置哈希一致已断言），本机对 `make workbench` 加 `pnpm -C ops dev` 通过；其余步骤等 P0-D16 完成后补，客户端冒烟脚本未写。下面各项未勾，任务不勾。
   - 交付：`e2e/`
   - 依据：本阶段 `README.md` 的试玩清单；`docs/tasks/README.md`§5；NFR-MAINT-004
   - 实现：

@@ -2,5 +2,14 @@
   "name": "@shj/e2e",
   "private": true,
   "version": "0.0.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.50.1",
+    "@types/node": "22.10.5",
+    "typescript": "5.7.2"
+  }
 }
