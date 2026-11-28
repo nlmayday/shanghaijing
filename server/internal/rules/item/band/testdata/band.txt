@@ -18,8 +18,9 @@ soul_category DROP WILD
 #   grade_slots=<品阶>:<件数>；enhance=<最低强化>；qualified=<合格词条数>；key_apt / other_apt=<万分比>
 #   sets=<阈值组合>[|<阈值组合>]，组合内用 + 连接；min_set=<计入组合的真套装件下限>（DEC-2026-095）；souls=<魂数>；soul_grade=<品阶>:<颗数>；
 #   wild_grade=<品阶>:<颗数>（野生魂）；distinct_active=1；natal=1
+#   soul_stages=<境界>:<魂数>[|<境界>:<魂数>]：自该境界起的魂数（含本命），到下一段境界为止（DEC-2026-100）
 band G0 equip=same natal=1
-band G1 equip=same grade_slots=ling:3 enhance=3 qualified=3 souls=2 natal=1
+band G1 equip=same grade_slots=ling:3 enhance=3 qualified=3 souls=2 soul_stages=lianqi:1|jindan:2 natal=1
 band G2 min_realm=jindan equip=from:jindan grade_slots=bao:5 enhance=10 qualified=12 sets=4 min_set=2 souls=3 soul_grade=bao:2 distinct_active=1 natal=1
 band G3 min_realm=huashen equip=at:huashen enhance=12 qualified=16 key_apt=12000 sets=6|4+3|4+2 min_set=4 souls=3 soul_grade=bao:3 wild_grade=xian:1 distinct_active=1 natal=1
 #

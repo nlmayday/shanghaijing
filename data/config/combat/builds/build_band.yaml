@@ -1,5 +1,5 @@
 table: build_band
-sources: [02_requirements/23§3, 02_requirements/00§5, 00_governance/03#DEC-2026-095, 00_governance/03#DEC-2026-097]
+sources: [02_requirements/23§3, 02_requirements/00§5, 00_governance/03#DEC-2026-095, 00_governance/03#DEC-2026-097, 00_governance/03#DEC-2026-100]
 defaults:
   schema_version: 1
   content_version: 1
@@ -49,6 +49,9 @@ rows:
     distinct_active_required: false
     function_loop_required: false
     functional_match_count: 1
+    realm_stages:
+    - {from_realm_id: lianqi, min_equipped_count: 1, functional_match_count: 0}
+    - {from_realm_id: jindan, min_equipped_count: 2, functional_match_count: 1}
   usage_key: loc.build.band.g1.usage
 - id: g2
   display_name_key: loc.combat.builds.g2

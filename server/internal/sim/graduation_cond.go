@@ -60,7 +60,9 @@ type condBand struct {
 	KeySlots         []build.SlotID
 	KeyApt, OtherApt int64
 	Affixes          int
-	SoulOthers       int // souls beside the natal one
+	SoulOthers       int // souls beside the natal one at the target realm (newCondWorld)
+	SoulCount        int // build_band min_equipped_count, natal counted
+	SoulStages       []band.SoulStage
 	SoulBao          int // bao or better souls, natal counted
 	SoulXian         int // wild xian or better souls
 }
@@ -233,7 +235,11 @@ func readCondBand(r map[string]any) condBand {
 		cb.KeySlots = append(cb.KeySlots, build.SlotID(str(s)))
 	}
 	sr := mp(r["soul_requirement"])
-	cb.SoulOthers = max(int(cfgInt(sr["min_equipped_count"]))-1, 0)
+	cb.SoulCount = int(cfgInt(sr["min_equipped_count"]))
+	for _, x := range list(sr["realm_stages"]) {
+		st := mp(x)
+		cb.SoulStages = append(cb.SoulStages, band.SoulStage{From: build.RealmID(str(st["from_realm_id"])), Souls: int(cfgInt(st["min_equipped_count"]))})
+	}
 	for _, x := range list(sr["min_quality_souls"]) {
 		cb.SoulBao += int(cfgInt(mp(x)["min_count"]))
 	}

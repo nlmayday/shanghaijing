@@ -56,6 +56,9 @@ func newCondWorld(ci CondInput, sc GradScenario, tg GradTarget) (*condWorld, err
 	if !ok {
 		return nil, fmt.Errorf("sim: no condition data for %s", tg.Band)
 	}
+	if cb, err = stageSouls(ci.Grad, cb, tg.Realm); err != nil {
+		return nil, err
+	}
 	if len(gw.p.Sets) > band.MaxSets {
 		return nil, fmt.Errorf("sim: %d sets, at most %d", len(gw.p.Sets), band.MaxSets)
 	}
@@ -74,6 +77,20 @@ func newCondWorld(ci CondInput, sc GradScenario, tg GradTarget) (*condWorld, err
 	}
 	cw.souls, err = newSoulWorld(gw, cb)
 	return cw, err
+}
+
+// stageSouls sets the souls beside the natal one a band asks at realm,
+// through the band judgement's staging (DEC-2026-100).
+func stageSouls(in GraduationInput, cb condBand, realm build.RealmID) (condBand, error) {
+	order := make([]build.RealmID, 0, len(in.Econ.Realms))
+	for _, r := range in.Econ.Realms {
+		order = append(order, r.Realm)
+	}
+	if err := band.ValidateStages(order, cb.SoulStages); err != nil {
+		return cb, fmt.Errorf("sim: build_band: %w", err)
+	}
+	cb.SoulOthers = max(band.StagedSouls(order, cb.SoulCount, cb.SoulStages, realm)-1, 0)
+	return cb, nil
 }
 
 // setLevels turns the band's aptitude floors into levels: key slots need

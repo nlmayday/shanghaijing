@@ -77,6 +77,11 @@ func parseBand(t *testing.T, r []string) BandRule {
 			b.MinSetPieces = int(atoi(t, v))
 		case "souls":
 			b.Souls = int(atoi(t, v))
+		case "soul_stages":
+			for _, st := range strings.Split(v, "|") {
+				realm, n, _ := strings.Cut(st, ":")
+				b.SoulStages = append(b.SoulStages, SoulStage{From: build.RealmID(realm), Souls: int(atoi(t, n))})
+			}
 		case "soul_grade":
 			b.SoulGrade = gradeCount(t, v)
 		case "wild_grade":

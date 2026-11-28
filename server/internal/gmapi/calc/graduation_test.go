@@ -31,8 +31,9 @@ func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
 // P0-D15 毕业周期: a job; G1 per realm, G2, G3 beside the master table §5
 // targets, the enhancement share of 00 §9 item 4 on the simulated P50
 // (DEC-2026-099); the same input and seed hit the finished job. Since
-// DEC-2026-099 every band is judged on the six conditions: G2 is blocking,
-// and G1 (its soul condition included) is no longer asserted to pass.
+// DEC-2026-099 every band is judged on the six conditions: G2 is blocking.
+// G1 passes in every realm again since DEC-2026-100 (lianqi and zhuji ask
+// only the natal soul).
 func TestCalcGraduationCycleFormal(t *testing.T) {
 	s := formalServer(t)
 	req := &pb.CalcGraduationCycleRequest{Ctx: &pb.CalcContext{Seed: 5}, VirtualCharacters: 200, DailyEffectiveMs: 7_200_000,
@@ -56,7 +57,7 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 		seen[b.GetRealmId()] = true
 	}
 	for i, b := range bands[:5] {
-		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetEffectiveMs().GetP50() <= 0 || len(b.GetSlots()) == 0 {
+		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetVerdict() != pb.Verdict_VERDICT_PASS || b.GetEffectiveMs().GetP50() <= 0 || len(b.GetSlots()) == 0 {
 			t.Errorf("G1 row %d: %+v", i, b)
 		}
 	}

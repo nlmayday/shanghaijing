@@ -159,7 +159,7 @@ func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) ([]Condition, er
 	if len(r.SetCombos) > 0 {
 		out = append(out, cond(CondSetCombo, r.Band, bs.stock.Feasible(bs.req, ReqSet), "active thresholds %v, equivalent pieces counted, at least %d real", f.thresholds, r.MinSetPieces))
 	}
-	return append(out, p.soulConditions(r, lo.Souls)...), nil
+	return append(out, p.soulConditions(r, lo.Souls, p.RealmOrder[f.charRealm])...), nil
 }
 
 func (p Params) allSlots(f facts) bool {
@@ -207,8 +207,9 @@ func minEnhance(f facts) int {
 	return max(low, 0)
 }
 
-func (p Params) soulConditions(r BandRule, souls []build.SoulInstance) []Condition {
+func (p Params) soulConditions(r BandRule, souls []build.SoulInstance, realm build.RealmID) []Condition {
 	var out []Condition
+	need := StagedSouls(p.RealmOrder, r.Souls, r.SoulStages, realm)
 	natal, grade, wild := 0, 0, 0
 	actives := map[build.SkillID]bool{}
 	for _, s := range souls {
@@ -227,8 +228,8 @@ func (p Params) soulConditions(r BandRule, souls []build.SoulInstance) []Conditi
 	if r.Natal {
 		out = append(out, cond(CondNatal, r.Band, natal > 0, "%d natal souls", natal))
 	}
-	if r.Souls > 0 {
-		out = append(out, cond(CondSoulCount, r.Band, len(souls) >= r.Souls, "%d souls, need %d", len(souls), r.Souls))
+	if need > 0 {
+		out = append(out, cond(CondSoulCount, r.Band, len(souls) >= need, "%d souls, need %d", len(souls), need))
 	}
 	if r.SoulGrade.Count > 0 {
 		out = append(out, cond(CondSoulGrade, r.Band, grade >= r.SoulGrade.Count, "%d souls %s+", grade, r.SoulGrade.Grade))

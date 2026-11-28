@@ -60,10 +60,46 @@ type BandRule struct {
 	SetCombos      []SetCombo
 	MinSetPieces   int // real set pieces among those counted for SetCombos (DEC-2026-095)
 	Souls          int
+	SoulStages     []SoulStage // realm-staged Souls (DEC-2026-100); empty = Souls everywhere
 	SoulGrade      GradeCount
 	WildGrade      GradeCount
 	DistinctActive bool
 	Natal          bool
+}
+
+// SoulStage sets a band's equipped soul count (natal counted) from a realm
+// on, until the next stage's realm: build_band soul_requirement.realm_stages
+// (DEC-2026-100: G1 asks only the natal soul in lianqi and zhuji).
+type SoulStage struct {
+	From  build.RealmID
+	Souls int
+}
+
+// StagedSouls is the equipped soul count a band asks of a character at
+// realm: the last stage whose From is not above realm, else base. order is
+// the realm order; band.Judge and the sim soul model both call it.
+func StagedSouls(order []build.RealmID, base int, stages []SoulStage, realm build.RealmID) int {
+	at := slices.Index(order, realm)
+	out := base
+	for _, s := range stages {
+		if from := slices.Index(order, s.From); from >= 0 && from <= at {
+			out = s.Souls
+		}
+	}
+	return out
+}
+
+// ValidateStages checks that stage realms are known and strictly ascending.
+func ValidateStages(order []build.RealmID, stages []SoulStage) error {
+	last := -1
+	for _, s := range stages {
+		o := slices.Index(order, s.From)
+		if o <= last {
+			return invalid("soul stage %q unknown or out of order", s.From)
+		}
+		last = o
+	}
+	return nil
 }
 
 // Role selects the ruler affix list (02_requirements/23 §6).
@@ -147,6 +183,9 @@ func (p Params) Validate() error {
 	for i, b := range p.Bands {
 		if b.Band != build.AllBands()[i] {
 			return invalid("band %d is %q", i, b.Band)
+		}
+		if err := ValidateStages(p.RealmOrder, b.SoulStages); err != nil {
+			return fmt.Errorf("band %s: %w", b.Band, err)
 		}
 		for _, r := range []build.RealmID{b.MinRealm, b.Equip.Realm} {
 			if r != "" && p.realmOrder(r) < 0 {
