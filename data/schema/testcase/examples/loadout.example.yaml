@@ -1,0 +1,28 @@
+# 样例：节点 5 剑修，一件武器、一颗本命魂、一个状态。
+# ID 是示例，正式配置录入（P0-D08～D10）后换成真实 ID。
+kind: loadout
+id: example.sword_node5
+note: 样例装配
+test_mark: true
+class_id: sword
+node: 5
+manual_id: sword_qingming
+skill_bar: [sword_basic, sword_pojun]
+equipment:
+  - slot_id: weapon
+    template_id: sword_weapon_t5
+    item_level: 5
+    grade: ling
+    aptitude_bps: 10000
+    affixes:
+      - {affix_id: attack, tier: 3}
+    enhance_level: 0
+souls:
+  - species_id: example_species
+    grade: fan
+    aptitude_bps: 10000
+    equipped_slot: 本命槽
+    active_enabled: true
+    affinity: 100
+statuses:
+  - {status_id: example_buff, stacks: 1, duration_ms: 10000}

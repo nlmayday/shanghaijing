@@ -100,7 +100,7 @@ type EquipmentInstance struct {
 	Grade                  Grade
 	Aptitude               num.BPS // 10000 = 1.00 (aptitude_bands min/max_bps)
 	Affixes                []Affix
-	BaseShare              num.BPS // base_share; unit not fixed by the docs, see P0-B05
+	BaseShare              num.BPS // base_share, basis points (DEC-2026-053)
 	SetID                  SetID
 	UniqueID               UniqueID
 	EnhanceLevel           int

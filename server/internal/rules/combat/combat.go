@@ -72,8 +72,8 @@ type StepValue struct {
 type HitInput struct {
 	EventID       uint64 // combat event ID, seeds RNG_COMBAT
 	HitSeq        uint64
-	Attacker      attr.Panel
-	Target        attr.Panel
+	Attacker      attr.Snapshot // after ApplyConditions for this hit
+	Target        attr.Snapshot
 	TargetAnchors attr.NodeAnchors // K from the target's node (§4.1)
 	Skill         build.SkillID
 	Coefficient   num.RatioFP
@@ -87,15 +87,18 @@ type HitInput struct {
 
 // HitResult is the outcome up to and including block (P0-A03).
 type HitResult struct {
-	FormulaVersion string
-	AttackSample   float64
-	Raw            int64 // raw damage R, floored
-	Mitigated      int64 // removed by defense, reduction, scene and block
-	Critical       bool
-	Blocked        bool
-	Final          int64 // after block, before transfer and shield
-	Steps          []StepValue
-	Rolls          []contract.RollStep
+	FormulaVersion       string
+	ConfigHash           string
+	AttackerPanelVersion uint64
+	TargetPanelVersion   uint64
+	AttackSample         float64
+	Raw                  int64 // raw damage R, floored
+	Mitigated            int64 // removed by defense, reduction, scene and block
+	Critical             bool
+	Blocked              bool
+	Final                int64 // after block, before transfer and shield
+	Steps                []StepValue
+	Rolls                []contract.RollStep
 }
 
 // Shield is one active shield on a target.
@@ -115,6 +118,8 @@ type TargetState struct {
 // DamageApplied fills combat.damage.applied (06_data/03 §4).
 type DamageApplied struct {
 	FormulaVersion string
+	ConfigHash     string
+	Steps          []StepValue // transfer, shield, HP, life-save and death steps
 	Raw            int64
 	Mitigated      int64
 	Shielded       int64
@@ -139,8 +144,8 @@ type RecoveryWindow struct {
 
 // HealInput is one heal or lifesteal event.
 type HealInput struct {
-	Caster      attr.Panel
-	Target      attr.Panel
+	Caster      attr.Snapshot
+	Target      attr.Snapshot
 	Scene       SceneType
 	Base        int64 // pre-scaling amount from the skill or source
 	Coefficient num.RatioFP
@@ -153,11 +158,16 @@ type HealInput struct {
 
 // HealResult fills combat.heal.applied (06_data/03 §4).
 type HealResult struct {
-	FormulaVersion string
-	Raw            int64 // theoretical value
-	Effective      int64
-	Overheal       int64
-	BudgetClipped  int64
+	FormulaVersion     string
+	ConfigHash         string
+	CasterPanelVersion uint64
+	TargetPanelVersion uint64
+	Steps              []StepValue
+	Rolls              []contract.RollStep
+	Raw                int64 // theoretical value
+	Effective          int64
+	Overheal           int64
+	BudgetClipped      int64
 }
 
 // Trigger is a triggered effect from a skill, set, unique, passive or
@@ -183,6 +193,7 @@ type OrderKey struct {
 // the fields.
 type Params struct {
 	FormulaVersion string
+	ConfigHash     string // echoed into every result (architecture rule D2)
 	StepOrder      []Step
 }
 

@@ -1,0 +1,25 @@
+# 样例：对防御 60 的木桩放一次技能，期望伤害等于公式库结果，并检查状态。
+kind: testcase
+id: example.sword_pojun_vs_dummy
+note: 样例用例
+config:
+  config_hash: "0000000000000000000000000000000000000000000000000000000000000000"
+  formula_version: combat-v1
+  on_mismatch: warn
+arena:
+  scene_type: PVE
+  targets:
+    - {name: dummy, kind: dummy, hp: 100000, def: 60, fights_back: false, moves: false, distance_mm: 3000}
+loadout:
+  ref: loadout.example.yaml
+seed: 20261128
+controls:
+  force_crit: never
+script:
+  actions:
+    - {at_ms: 0, op: cast, skill_id: sword_pojun, target: dummy}
+    - {at_ms: 2000, op: wait}
+expect:
+  - select: {event: damage, index: 0, target: dummy, field: hp_damage}
+    equals_formula: combat.ResolveHit
+  - {status: example_buff, target: dummy, present: false}

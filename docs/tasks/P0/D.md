@@ -296,3 +296,5 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+
+- 2026-11-28 主持人（P0-S08）：Schema 校验库选定后，同时校验 `data/schema/testcase/` 的两份 Schema 与样例，以及仓库里所有 `*.testcase.yaml`、`*.loadout.yaml`，接进 `make data-check`。格式说明见 `data/schema/testcase/README.md`。

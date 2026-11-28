@@ -129,6 +129,7 @@ type StatValue struct {
 
 // Panel is an aggregated stat panel for one layer.
 type Panel struct {
+	Version        uint64 // set from Context.PanelVersion; settlements record it
 	Layer          Layer
 	FormulaVersion string
 	CapVersion     string
@@ -148,8 +149,9 @@ type NodeAnchors struct {
 
 // Context is what aggregation needs besides the sources.
 type Context struct {
-	Anchors    NodeAnchors    // node of the character, for caps
-	Conditions []ConditionTag // conditions that currently hold
+	PanelVersion uint64         // stamped on both views of the aggregation
+	Anchors      NodeAnchors    // node of the character, for caps
+	Conditions   []ConditionTag // conditions that currently hold
 }
 
 // Params are the attr parameters (cap tables, authorised independent
@@ -164,12 +166,12 @@ func (p Params) Validate() error { return contract.NotImplemented("attr.Params.V
 
 // Aggregate builds the panel of one layer from sources. For LayerCombat it
 // caps permanent sources first, then adds combat sources (§10).
-func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Panel, error) {
-	return Panel{}, contract.NotImplemented("attr.Aggregate")
+func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Aggregated, error) {
+	return Aggregated{}, contract.NotImplemented("attr.Aggregate")
 }
 
 // SampleAttack draws attack A in [ATK_MIN, ATK_MAX] from an RNG_COMBAT stream
 // (02_requirements/05 §3.2). The float is kept until the formula's floor step.
-func SampleAttack(p Params, panel Panel, s rng.Stream) (float64, error) {
+func SampleAttack(p Params, snap Snapshot, s rng.Stream) (float64, error) {
 	return 0, contract.NotImplemented("attr.SampleAttack")
 }

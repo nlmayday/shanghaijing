@@ -35,7 +35,15 @@ func TestStubsReturnNotImplemented(t *testing.T) {
 			return err
 		},
 		"SampleAttack": func() error {
-			_, err := SampleAttack(Params{}, Panel{}, rng.NewCombat(1, 1, "atk"))
+			_, err := SampleAttack(Params{}, Snapshot{}, rng.NewCombat(1, 1, "atk"))
+			return err
+		},
+		"ApplyConditions": func() error {
+			_, err := ApplyConditions(Params{}, Snapshot{}, ctx)
+			return err
+		},
+		"Collect": func() error {
+			_, err := Collect([]SourceProvider{fakeProvider{}})
 			return err
 		},
 	}

@@ -1,0 +1,83 @@
+# 装配方案（试验场 TR-05～TR-10；docs/architecture/test-range.md）。
+# 与 server/internal/rules/build.Loadout 的对应见 README.md 第 3 节。
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: shj/testcase/loadout.schema.yaml
+title: loadout
+type: object
+additionalProperties: false
+required: [kind, id, class_id, node, manual_id, skill_bar, test_mark]
+properties:
+  kind: {const: loadout}
+  id: {$ref: "#/$defs/id"}
+  note: {type: string}
+  test_mark: {const: true}            # 试验场资产一律带测试标记（TR-32）
+  standard_build:                     # 一键套用标准构筑（TR-05，P3 起）；与下面逐项内容二选一或作底稿
+    type: object
+    additionalProperties: false
+    required: [band]
+    properties:
+      band: {enum: [G0, G1, G2, G3]}
+  class_id: {$ref: "#/$defs/id"}
+  node: {type: integer, minimum: 1, maximum: 20}
+  manual_id: {$ref: "#/$defs/id"}
+  skill_bar:
+    type: array
+    items: {$ref: "#/$defs/id"}
+    maxItems: 8
+  equipment:
+    type: array
+    items: {$ref: "#/$defs/equipment"}
+  souls:
+    type: array
+    items: {$ref: "#/$defs/soul"}
+  statuses:                           # TR-09；不进 build.Loadout
+    type: array
+    items: {$ref: "#/$defs/status"}
+$defs:
+  id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
+  equipment:
+    # 只写生成输入（架构规则 I1），属性由 rules/item 推导
+    type: object
+    additionalProperties: false
+    required: [slot_id, template_id, item_level, grade, aptitude_bps]
+    properties:
+      slot_id: {$ref: "#/$defs/id"}
+      template_id: {$ref: "#/$defs/id"}
+      item_level: {type: integer, minimum: 1}
+      grade: {$ref: "#/$defs/id"}            # item/qualities 的 id
+      aptitude_bps: {type: integer, minimum: 0}
+      affixes:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [affix_id, tier]
+          properties:
+            affix_id: {$ref: "#/$defs/id"}
+            tier: {type: integer, minimum: 1, maximum: 5}
+            value: {type: integer}           # 可选；省略时按档位取标准值（P0-B04 定）
+      set_id: {$ref: "#/$defs/id"}
+      unique_id: {$ref: "#/$defs/id"}
+      enhance_level: {type: integer, minimum: 0}
+  soul:
+    type: object
+    additionalProperties: false
+    required: [species_id, grade, aptitude_bps, equipped_slot]
+    properties:
+      species_id: {$ref: "#/$defs/id"}
+      grade: {$ref: "#/$defs/id"}
+      aptitude_bps: {type: integer, minimum: 0}
+      passive_id: {$ref: "#/$defs/id"}
+      mutation_id: {$ref: "#/$defs/id"}
+      source_category: {type: string}        # 取值见 design/06_data/04（DEC-2026-052）
+      equipped_slot: {type: string}          # 同上，本命槽或构筑槽
+      active_enabled: {type: boolean}
+      affinity: {type: integer, minimum: 0}  # 契合度（TR-08）
+  status:
+    type: object
+    additionalProperties: false
+    required: [status_id]
+    properties:
+      status_id: {$ref: "#/$defs/id"}
+      stacks: {type: integer, minimum: 1}
+      duration_ms: {type: integer, minimum: 1}

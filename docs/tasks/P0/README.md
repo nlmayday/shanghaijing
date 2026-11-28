@@ -142,12 +142,12 @@ P0 不做联网玩法：没有账号、没有世界循环、没有资产。
     - [x] 连接信息的环境变量名与 `.env.example` 条目；没有网络时 `make test-offline` 跳过哪些测试
   - 完成标准：约定写进 `server/internal/persist/README.md`；B 线与 D 线确认
 
-- [ ] **P0-S08 内核架构确认与试验场用例格式**（S；依赖 P0-S04）
+- [x] **P0-S08 内核架构确认与试验场用例格式**（S；依赖 P0-S04）
   - 依据：`docs/architecture/combat-and-items.md`；`docs/architecture/test-range.md`§4；NFR-MAINT-002
   - 实现：
-    - [ ] 对照 `docs/architecture/combat-and-items.md` 复核 P0-S04 的接口：属性聚合同时产出带来源明细的面板和按属性序号排列的定长数组快照；有“来源提供者”接口；结算结果带逐步明细。缺的补进 P0-S04 的合同
-    - [ ] 定用例文件的格式与 Schema（放 `data/schema/testcase/`）：配置哈希、场地、装配、脚本、种子、期望；期望支持“等于公式库结果”这种写法
-    - [ ] 定装配方案文件的格式（门派、节点、功法、技能栏、装备实例、兽魂实例、状态），与 `rules/build` 的 `Loadout` 互相转换
+    - [x] 对照 `docs/architecture/combat-and-items.md` 复核 P0-S04 的接口：属性聚合同时产出带来源明细的面板和按属性序号排列的定长数组快照；有“来源提供者”接口；结算结果带逐步明细。缺的补进 P0-S04 的合同
+    - [x] 定用例文件的格式与 Schema（放 `data/schema/testcase/`）：配置哈希、场地、装配、脚本、种子、期望；期望支持“等于公式库结果”这种写法
+    - [x] 定装配方案文件的格式（门派、节点、功法、技能栏、装备实例、兽魂实例、状态），与 `rules/build` 的 `Loadout` 互相转换
   - 完成标准：两种文件各有一份通过 Schema 校验的样例；A、B、D、F 四条线确认
 
 ## 阶段门禁
@@ -244,5 +244,6 @@ P0 不做联网玩法：没有账号、没有世界循环、没有资产。
 
 | 日期 | 变更 | 原因 | 影响任务 |
 |---|---|---|---|
+| 2026-11-28 | P0-S08：`attr.Aggregate` 改为返回 `Aggregated`（明细面板加定长数组快照 `Snapshot`，同一版本号）；新增 `StatIndex`、`SourceProvider`、`Collect`、`ApplyConditions`；`combat.HitInput`、`HealInput` 改读 `Snapshot`；结算结果补配置哈希、面板版本与逐步明细；`SampleAttack` 改读 `Snapshot` | `docs/architecture/combat-and-items.md`§3、§5 | P0-A01、P0-A03、P0-A13，B 线的来源提供者 |
 | 2026-11-28 | 参数覆盖除 `param:` 外允许 `row:<域>/<表>/<行id>/<字段路径>` 定位表格行字段（`data/README.md`§6、`gm_calc_types.proto`） | 试玩第 20 步要覆盖的普通怪装备抽取率是表格行里的字面值，不在参数集里 | P0-D15、P0-D16 |
 | 2026-11-28 | 新增 P0-S08：对照 `docs/architecture/combat-and-items.md` 复核 P0-S04 的接口（定长数组快照、来源提供者、结算逐步明细），并定试验场用例与装配方案的文件格式 | 技能、装备穿戴和伤害计算是后面所有阶段的地基，先把结构定死；试验场与自动化测试共用一种用例文件 | P0-S04、P0-A01、P0-A03、P0-A13；P1 起的试验场任务 |

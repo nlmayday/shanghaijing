@@ -1,0 +1,139 @@
+# 试验场用例（TR-25；docs/architecture/test-range.md §4）。
+# 同一个文件在试验场页面里重放，也在持续集成里由 combattest 无头跑。
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: shj/testcase/testcase.schema.yaml
+title: testcase
+type: object
+additionalProperties: false
+required: [kind, id, config, arena, loadout, seed, expect]
+properties:
+  kind: {const: testcase}
+  id: {$ref: "#/$defs/id"}
+  note: {type: string}
+  config:
+    type: object
+    additionalProperties: false
+    required: [config_hash, formula_version]
+    properties:
+      config_hash: {type: string, pattern: "^[0-9a-f]{64}$"}   # data/README.md §7
+      formula_version: {type: string, minLength: 1}
+      on_mismatch: {enum: [warn, fail], default: warn}       # 不一致时提示；只写公式期望的用例可放心用 warn
+  arena:
+    type: object
+    additionalProperties: false
+    required: [scene_type, targets]
+    properties:
+      scene_type: {enum: [PVE, PVP, VEIN_WAR, DUEL, CAVE]}   # DEC-2026-050
+      targets:
+        type: array
+        minItems: 1
+        items: {$ref: "#/$defs/target"}
+  loadout:
+    oneOf:
+      - type: object
+        additionalProperties: false
+        required: [ref]
+        properties:
+          ref: {type: string, minLength: 1}                # 相对本文件的装配方案路径
+      - type: object
+        additionalProperties: false
+        required: [inline]
+        properties:
+          inline: {$ref: "loadout.schema.yaml"}
+  seed: {type: integer, minimum: 0}
+  controls:                                              # TR-21、TR-22
+    type: object
+    additionalProperties: false
+    properties:
+      force_crit: {enum: [always, never]}
+      invulnerable: {type: boolean}
+      infinite_resource: {type: boolean}
+      no_cooldown: {type: boolean}
+  script:
+    oneOf:
+      - type: object
+        additionalProperties: false
+        required: [actions]
+        properties:
+          actions:
+            type: array
+            minItems: 1
+            items: {$ref: "#/$defs/action"}
+      - type: object
+        additionalProperties: false
+        required: [policy, duration_ms]
+        properties:
+          policy: {enum: [priority, full_rhythm]}         # rules/combat/timeline.PolicyKind
+          duration_ms: {type: integer, minimum: 1}
+  expect:
+    type: array
+    minItems: 1
+    items: {$ref: "#/$defs/expectation"}
+$defs:
+  id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
+  target:
+    type: object
+    additionalProperties: false
+    required: [name, kind]
+    properties:
+      name: {$ref: "#/$defs/id"}                         # 脚本和期望里用它指代目标
+      kind: {enum: [dummy, monster, mirror]}             # 木桩、怪物模板、玩家镜像（TR-02、TR-03）
+      monster_id: {$ref: "#/$defs/id"}
+      loadout_ref: {type: string}                        # mirror 用
+      node: {type: integer, minimum: 1, maximum: 20}
+      hp: {type: integer, minimum: 1}
+      def: {type: integer, minimum: 0}
+      fights_back: {type: boolean}
+      moves: {type: boolean}
+      distance_mm: {type: integer, minimum: 0}
+  action:
+    type: object
+    additionalProperties: false
+    required: [at_ms, op]
+    properties:
+      at_ms: {type: integer, minimum: 0}
+      op: {enum: [cast, move, wait, apply_status]}
+      skill_id: {$ref: "#/$defs/id"}
+      target: {$ref: "#/$defs/id"}
+      to_mm: {type: integer}
+      status_id: {$ref: "#/$defs/id"}
+  select:
+    # 选中一次结算：事件类型 + 第几次（从 0 起）+ 可选的目标
+    type: object
+    additionalProperties: false
+    required: [event]
+    properties:
+      event: {enum: [damage, heal, shield, status_applied, status_expired, kill]}
+      index: {type: integer, minimum: 0}
+      target: {$ref: "#/$defs/id"}
+      field: {type: string}                              # 例 hp_damage、effective；对应结算结果字段
+  expectation:
+    oneOf:
+      - type: object                                     # 等于公式库结果：按该次结算记录的输入重算，比对字段
+        additionalProperties: false
+        required: [select, equals_formula]
+        properties:
+          select: {$ref: "#/$defs/select"}
+          equals_formula: {enum: [combat.ResolveHit, combat.ApplyDamage, combat.ResolveHeal]}
+      - type: object                                     # 具体数值
+        additionalProperties: false
+        required: [select, equals]
+        properties:
+          select: {$ref: "#/$defs/select"}
+          equals: {type: integer}
+      - type: object                                     # 范围（统计量或单次）
+        additionalProperties: false
+        required: [metric, min, max]
+        properties:
+          metric: {enum: [dps, hps, damage_taken, duration_ms, kill_time_ms]}
+          target: {$ref: "#/$defs/id"}
+          min: {type: number}
+          max: {type: number}
+      - type: object                                     # 状态断言
+        additionalProperties: false
+        required: [status, target, present]
+        properties:
+          status: {$ref: "#/$defs/id"}
+          target: {$ref: "#/$defs/id"}
+          present: {type: boolean}
+          at_ms: {type: integer, minimum: 0}
