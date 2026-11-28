@@ -9,6 +9,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
@@ -244,6 +245,9 @@ func (k fakeKit) Soul(inst build.SoulInstance, _ attr.NodeAnchors) ([]attr.Sourc
 }
 func (k fakeKit) Skill(id build.SkillID) (skill.Contract, error) {
 	return skill.Contract{SkillID: id, Route: skill.RouteCore, Cooldown: 5000, ChargeCount: 1}, nil
+}
+func (k fakeKit) Mechanics(build.ManualID) (timeline.Mechanics, error) {
+	return timeline.Mechanics{}, nil
 }
 func (k fakeKit) Basic(c build.ClassID) (skill.Contract, error) {
 	return skill.Contract{SkillID: build.SkillID(c + "-A0"), Route: skill.RouteBasic, Cooldown: 800, Coefficient: num.RatioOne, ChargeCount: 1}, nil

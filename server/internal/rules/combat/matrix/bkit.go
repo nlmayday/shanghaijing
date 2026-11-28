@@ -7,6 +7,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
@@ -24,6 +25,10 @@ type BKit struct {
 	Souls   soul.Params
 	Skills  skill.Params
 	Basics  map[build.ClassID]build.SkillID
+	// Manuals holds each manual's sect mechanics (timeline.Mechanics,
+	// 02_requirements/04 §5.3–§8.3); every assembled manual needs a row,
+	// an empty one for manuals without resource mechanics.
+	Manuals map[build.ManualID]timeline.Mechanics
 }
 
 // Anchors implements SourceKit.
@@ -77,4 +82,13 @@ func (k BKit) Basic(class build.ClassID) (skill.Contract, error) {
 		return skill.Contract{}, fmt.Errorf("%w: no basic attack for class %s", ErrInvalid, class)
 	}
 	return k.Skill(id)
+}
+
+// Mechanics implements SourceKit.
+func (k BKit) Mechanics(manual build.ManualID) (timeline.Mechanics, error) {
+	m, ok := k.Manuals[manual]
+	if !ok {
+		return timeline.Mechanics{}, fmt.Errorf("%w: no mechanics for manual %s", ErrInvalid, manual)
+	}
+	return m, nil
 }

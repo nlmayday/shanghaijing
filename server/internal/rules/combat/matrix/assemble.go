@@ -21,13 +21,16 @@ type SourceKit interface {
 	Soul(inst build.SoulInstance, wearer attr.NodeAnchors) ([]attr.Source, skill.Contract, error)
 	Skill(id build.SkillID) (skill.Contract, error)
 	Basic(class build.ClassID) (skill.Contract, error)
+	// Mechanics returns the manual's sect mechanics (破绽, 剑气, 反击, 毒蚀,
+	// 兽印, 协同, distance bands, …) as timeline data (P0-A14).
+	Mechanics(manual build.ManualID) (timeline.Mechanics, error)
 }
 
 // Assemble turns a loadout (B-line ruler builds, P0-B12, with bare body
 // P0-B01 and soul passives P0-B10) into a timeline combatant: all sources
 // aggregated into the combat-layer panel and snapshot, the skill bar, the
 // active soul abilities (natal and second active), the basic attack and
-// the set and unique triggers.
+// the set and unique triggers, and the manual's sect mechanics (P0-A14).
 func Assemble(p Params, lo build.Loadout, kit SourceKit, id string, side int) (timeline.Combatant, error) {
 	anchors, err := kit.Anchors(lo.Node)
 	if err != nil {
@@ -76,10 +79,14 @@ func Assemble(p Params, lo build.Loadout, kit SourceKit, id string, side int) (t
 		}
 		bar = append(bar, c)
 	}
+	mech, err := kit.Mechanics(lo.Manual)
+	if err != nil {
+		return timeline.Combatant{}, fmt.Errorf("matrix: mechanics %s: %w", lo.Manual, err)
+	}
 	snap := agg.Snapshot
 	return timeline.Combatant{
 		ID: id, Side: side, Loadout: lo, Panel: agg.Panel, Snapshot: &snap, Anchors: anchors,
-		BasicAttack: basic, SkillBar: bar, SoulAbilities: abilities, Triggers: triggers,
+		BasicAttack: basic, SkillBar: bar, SoulAbilities: abilities, Triggers: triggers, Mechanics: mech,
 		Policy: timeline.Policy{Kind: timeline.PolicyFullRhythm},
 	}, nil
 }
