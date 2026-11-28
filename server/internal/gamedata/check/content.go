@@ -109,6 +109,7 @@ func checkEquipment(c *Context) []Finding {
 	out = append(out, c.setThresholds()...)
 	out = append(out, c.uniqueSources()...)
 	out = append(out, c.effectPricing()...)
+	out = append(out, c.sourceReachability()...)
 	return out
 }
 

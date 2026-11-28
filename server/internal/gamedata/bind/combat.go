@@ -26,7 +26,7 @@ func bindCombat(src Source) (combat.Params, error) {
 	if err != nil {
 		return combat.Params{}, err
 	}
-	r := rowReader{res: Resolver{Src: src}, row: row}
+	r := rowReader{res: Resolver{Src: src}, row: hardDRGroup(row)}
 	p := combat.Params{FormulaVersion: r.str("formula_version"), ConfigHash: src.Hash()}
 	for _, s := range r.list("step_order") {
 		p.StepOrder = append(p.StepOrder, combat.Step(asString(s)))
@@ -68,6 +68,30 @@ func bindCombat(src Source) (combat.Params, error) {
 		RateWindow:    millisPerSecond,
 	}
 	return p, r.err
+}
+
+// drGroupHard is the hard-control group whose sequence combat.ControlParams
+// carries (02_requirements/05 §7.1).
+const drGroupHard = "HARD"
+
+// hardDRGroup returns row with control_dr reduced to the HARD group's entry
+// when control_dr is the per-group list of DEC-2026-081 (a shallow copy;
+// the snapshot row is not modified).
+func hardDRGroup(row map[string]any) map[string]any {
+	list, ok := row["control_dr"].([]any)
+	if !ok {
+		return row
+	}
+	out := make(map[string]any, len(row))
+	for k, v := range row {
+		out[k] = v
+	}
+	for _, e := range list {
+		if m := asMap(e); asString(m["dr_group"]) == drGroupHard {
+			out["control_dr"] = m
+		}
+	}
+	return out
 }
 
 // scenes reads scene_modifiers; the recovery cap is a per-scene map.

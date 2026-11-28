@@ -113,12 +113,12 @@
     - [x] CFG-CHK-021：继承方向不是“同级或向上”、打造产物节点不是“取最低”、教学装分解产出不为 0
     - [x] CFG-CHK-023：离线静修、追赶、月契修行加成没有各用独立账户
     - [x] CFG-CHK-024：系统最低估值表缺某个品阶；表外资产的直接交易动作不是拒绝
-    - [ ] 另加三项不在编号表里但设计要求在发布时拒绝的检查：触发链能回到自身（调用 P0-A06）；任一属性或单次结算可能超过安全阈值（CBT-B08）；技能预算越界且未登记例外（调用 P0-A08）——前两项已做（`CFG-X-TRIGGER-CYCLE`、`CFG-X-SAFETY`）；技能预算项未启用：配置没有预算区间表、预算类别与例外登记字段（ISS-105）
+    - [x] 另加三项不在编号表里但设计要求在发布时拒绝的检查：触发链能回到自身（调用 P0-A06）；任一属性或单次结算可能超过安全阈值（CBT-B08）；技能预算越界且未登记例外（调用 P0-A08）——前两项已做（`CFG-X-TRIGGER-CYCLE`、`CFG-X-SAFETY`）；技能预算项已启用（`CFG-X-SKILL-BUDGET`，P0-D11 绑定 SKILL-SKILLS-V1 的区间与例外，技能行缺治疗护盾占比、控制时长等输入的记为告警跳过，ISS-105）
   - 实现：
     - [x] 校验器注册表：编号、失败等级、适用的配置域、状态（生效、该域尚无数据、未启用及原因）
     - [x] `shj-cfg check`：输出人读报告和机器可读结果，阻塞级失败时退出码非零；`shj-cfg hash`；`shj-cfg doc`（把配置快照生成成参考表，供与设计文档对照）
     - [x] `make data-check` 调用 `shj-cfg check`；加载器在快照生效前调用同一注册表
-    - [ ] 来源可达与套利、定价类检查直接调用 A、B 线函数，不重写——触发链调用 P0-A06；套利（P0-B15 `arb`）与定价（P0-B06 `item.CheckEffectPricing`）已接入 `check.Binders`，`gamedata/bind`（P0-D11）提供绑定后运行；来源可达枚举（P0-A11 `loot.EnumerateSources`）未接：要先绑定 `loot.Params`，CFG-CHK-003 现在只做来源表登记与境界匹配
+    - [x] 来源可达与套利、定价类检查直接调用 A、B 线函数，不重写——触发链调用 P0-A06；套利（P0-B15 `arb`）与定价（P0-B06 `item.CheckEffectPricing`）与来源可达枚举（P0-A11 `loot.EnumerateSources`）都经 `gamedata/checkbind` 接上 `gamedata/bind`（P0-D11）；套利等 NPC 回收价参数、来源可达等 LUCK-EQUIP-V1、效果定价等定价分量字段录入后才判得出结果（见他方请求）
   - 完成标准：测试通过；`shj-cfg check` 对示例数据输出 26 行，每行有编号、状态和说明
 
 - [x] **P0-D07 其余十三个域的 Schema 与第二批配置校验（夹具驱动）**（M；依赖 P0-D06、P0-B13）
@@ -195,7 +195,7 @@
   - 交付：`server/cmd/shj-sim`、`server/internal/gamedata/bind`
   - 依据：`02_requirements/05`§13、§14；`02_requirements/04`§3.1、§9.1、§10；`02_requirements/23`§9；`07_qa/02`§4.1、§4.3；主数值表§9；DEC-2026-012、DEC-2026-037；FR-CLASS-001、FR-REALM-003
   - 测试先行：
-    - [ ] 参数绑定：从快照生成十个公式包的 `Params`，各自的 `Validate()` 通过；缺一张表时绑定失败并指出表名
+    - [ ] 参数绑定：从快照生成十个公式包的 `Params`，各自的 `Validate()` 通过；缺一张表时绑定失败并指出表名——十个包都已写绑定并与 A、B 线期望文件核对；attr、combat、realm、item、forge、soul、pk 校验通过，skill（缺 `mana.peak_window_ms`）、loot（缺 LUCK-EQUIP-V1）、econ（缺预算账户等）报 `ErrMissingParam` 等数据；未录入字段在 `Bundle.Gaps` 列出
     - [ ] 同一份公式在 `testdata` 参数与正式配置下结果一致：抽 TC-DMG-001、TC-CC-001、TC-REC-001、BG-07、BG-08 等十条在正式配置上重跑
     - [ ] 同一命令、同一种子两次生成的报告逐字节相同（生成时间一行除外）
     - [ ] 每个失败或越线的格子带重放 ID；`shj-sim replay <ID>` 重现同一条事件流水
@@ -303,3 +303,4 @@
 - 2026-11-28 C 线（P0-C06）：请在 `web/public/packs/manifest.json` 加一个顶层字段 `build`（资源包内容的哈希，任何文件变化都变）。客户端构建时记下它，运行时清单的 `build` 与之不一致就提示刷新，并用它给资源地址加版本参数，避免用到浏览器缓存里的旧图（P0-C06 测试先行第 4 条）。没有这个字段时客户端跳过检查。——已处理（manifest.json 顶层 `build`，16 位内容哈希）。
 - 2026-11-28 B 线（DEC-2026-079 测试口径）：`make check` 请在现有带 `-race` 的 Go 测试之外加一步不带 `-race` 的大样本检验，例如 `go -C server test -count=1 -run 'TestGenerateMillionSample|TestGenerationDistribution' ./internal/rules/item/ ./internal/rules/soul/`（不带 -race 约 15 秒）。原因：B04/B05 的装备生成与 B10 的兽魂生成按构建标签区分样本量，`-race` 下只跑十万件冒烟（`sample_race_test.go`），一百万件的完整分布检验只在不带 `-race` 时跑（`sample_norace_test.go`）；现在 `make check` 只跑 `-race`，完整检验不会被执行。——已处理（make check 的 check-go-norace：不带 -race 跑整个 internal/rules）。
 - 2026-11-28 D 线 P0-D06/D07 → D 线正式数据录入（P0-D08～D10，P0-D04 域的 Schema）：①CFG-CHK-017 按 Schema 上的 `x-when: {<判别字段>: [取值]}` 检查按类型必填，请给 `pk/bounty_rules.guild_public`（只对 GUILD_PUBLIC）与 `realm/breakthrough_tokens.sources[]` 的 `price_ref`、`weekly_limit_ref`（只对商店来源）加上标注（写法见 `data/schema/social/guild_warehouse_rules.schema.yaml`）；②`loot/quality_pools.source_type` 请用 `data/schema/_common/check_targets.yaml` 的九个码（ISS-104），兽魂 `monster_templates.rank` 的团队首领码用 `TEAM_BOSS`。
+- 2026-11-28 D 线 P0-D11（参数绑定）→ D 线数据：绑定缺下列参数，按建议键名加即可被读到（`server/internal/gamedata/bind`）：①`SKILL-SKILLS-V1`：`mana.hp_ratio_weight`(_count)、`mana.hard_control_per_second_fp`、`mana.displacement_per_metre_fp`、`mana.light_function_fp`、`mana.heavy_function_fp`、`mana.peak_window_ms`（04§4.1、§9.2；缺峰值窗口时 skill.Params 不能校验，挡住战斗仿真）、`displacement.max_single`、`displacement.max_finisher`(_m，05§10.3)、`cooldown.cdr_exempt_groups`（05§10.4）；`skill/skills` 缺单次位移距离、冷却组、治疗护盾占比、控制时长（ISS-105）。②新参数集 `LUCK-EQUIP-V1`（07§10.1）：`per_point_bps`、`cap_bps`、`max_luck`、`boosted_quality`、`donor_quality`(_id)、`ordinary_tiers`(层级码列表 NORMAL、RARE…)；缺它 loot.Params 不能校验，挡住掉落仿真与 CFG-CHK-003 来源可达。③`LOOT-LOOT-PROFILES-V1`：`stone_base_min`、`stone_base_max`、`stone_min`（11§4）、`<层级>.essence_bps`、`<层级>.essence_qty`、`normal.vendor_discount`、`top_grade_tiers`、`rare_species_tiers`、`instance_no_soul_tiers`（层级码同 loot_profiles 的 id 大写）。④`ECO-VALUATION-RULES-V1`：`vendor.base`、`vendor.min`、`vendor.cap`（24§7.1、DEC-2026-044；缺它 CFG-CHK-007 显示等数据）。⑤econ 的灵石来源上限与期望（00§3）、修为账户（00§3.3）、预算账户与任务子账、各境界停留时长、标准奖励向量（00§3.4）、档位周期参数（00§9、23§7）没有表或参数集，econ.Params 不能校验，CFG-CHK-015 的 `econ.CheckBundle` 不运行。⑥`set/effects` 定价分量（ISS-083、103）、`affix/affixes` 成本系数与场景条件、兽魂被动条件（SOUL_PVE 只对凶兽）、宗门魂与游侠魂的绑定状态、兽魂神通数值分量没有字段。⑦`pk/scene_rules` 全为草稿，pk.Scenes 为空。

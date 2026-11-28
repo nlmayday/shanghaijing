@@ -75,6 +75,12 @@ type Bundle struct {
 	Forge      Bound[forge.Params]
 	Soul       Bound[soul.Params]
 	Econ       Bound[econ.Params]
+	// SkillExceptions is the skill budget exception register.
+	SkillExceptions []skill.BudgetException
+	// Gaps lists, per package, parameters the configuration has no field
+	// or value for yet; the binding leaves them neutral and names them here
+	// so reports and the workbench can show them.
+	Gaps map[Package][]string
 }
 
 // Err is the binding error of p, nil when it bound.
@@ -161,24 +167,36 @@ func Bind(src Source) Bundle {
 	for _, t := range src.Tables() {
 		have[t] = true
 	}
-	b := Bundle{ConfigHash: src.Hash()}
-	b.Attr = bindOne(src, have, Attr, binders.attr)
-	b.Combat = bindOne(src, have, Combat, binders.combat)
-	b.Skill = bindOne(src, have, Skill, binders.skill)
-	b.Loot = bindOne(src, have, Loot, binders.loot)
-	b.PK = bindOne(src, have, PK, binders.pk)
-	b.Realm = bindOne(src, have, Realm, binders.realm)
-	b.Item = bindOne(src, have, Item, binders.item)
-	b.Forge = bindOne(src, have, Forge, binders.forge)
-	b.Soul = bindOne(src, have, Soul, binders.soul)
-	b.Econ = bindOne(src, have, Econ, binders.econ)
+	b := Bundle{ConfigHash: src.Hash(), Gaps: map[Package][]string{}}
+	b.Attr = bindOne(src, have, &b, Attr, binders.attr)
+	b.Combat = bindOne(src, have, &b, Combat, binders.combat)
+	b.Skill = bindOne(src, have, &b, Skill, binders.skill)
+	b.Loot = bindOne(src, have, &b, Loot, binders.loot)
+	b.PK = bindOne(src, have, &b, PK, binders.pk)
+	b.Realm = bindOne(src, have, &b, Realm, binders.realm)
+	b.Item = bindOne(src, have, &b, Item, binders.item)
+	b.Forge = bindOne(src, have, &b, Forge, binders.forge)
+	b.Soul = bindOne(src, have, &b, Soul, binders.soul)
+	b.Econ = bindOne(src, have, &b, Econ, binders.econ)
+	if b.Skill.OK() {
+		b.SkillExceptions = skillExceptions(src)
+	}
 	return b
 }
 
 // validator is satisfied by every formula package's Params.
 type validator interface{ Validate() error }
 
-func bindOne[T validator](src Source, have map[string]bool, p Package, fn func(Source) (T, error)) Bound[T] {
+// bctx is what a binder reads from and where it records gaps.
+type bctx struct {
+	src  Source
+	gaps []string
+}
+
+// gap records a parameter the configuration does not carry yet.
+func (c *bctx) gap(format string, args ...any) { c.gaps = append(c.gaps, fmt.Sprintf(format, args...)) }
+
+func bindOne[T validator](src Source, have map[string]bool, b *Bundle, p Package, fn func(*bctx) (T, error)) Bound[T] {
 	for _, rt := range RequiredTables(p) {
 		if !have[rt.Table] {
 			return Bound[T]{Err: &MissingTableError{Package: p, Table: rt.Table, Task: rt.Task}}
@@ -187,7 +205,11 @@ func bindOne[T validator](src Source, have map[string]bool, p Package, fn func(S
 	if fn == nil {
 		return Bound[T]{Err: &NotBoundError{Package: p}}
 	}
-	params, err := fn(src)
+	c := &bctx{src: src}
+	params, err := fn(c)
+	if len(c.gaps) > 0 {
+		b.Gaps[p] = c.gaps
+	}
 	if err != nil {
 		return Bound[T]{Err: fmt.Errorf("bind %s: %w", p, err)}
 	}
@@ -199,17 +221,55 @@ func bindOne[T validator](src Source, have map[string]bool, p Package, fn func(S
 
 // binderSet holds the per-package field mappings; nil means not written yet.
 type binderSet struct {
-	attr   func(Source) (attr.Params, error)
-	combat func(Source) (combat.Params, error)
-	skill  func(Source) (skill.Params, error)
-	loot   func(Source) (loot.Params, error)
-	pk     func(Source) (pk.Params, error)
-	realm  func(Source) (realm.Params, error)
-	item   func(Source) (item.Params, error)
-	forge  func(Source) (forge.Params, error)
-	soul   func(Source) (soul.Params, error)
-	econ   func(Source) (econ.Params, error)
+	attr   func(*bctx) (attr.Params, error)
+	combat func(*bctx) (combat.Params, error)
+	skill  func(*bctx) (skill.Params, error)
+	loot   func(*bctx) (loot.Params, error)
+	pk     func(*bctx) (pk.Params, error)
+	realm  func(*bctx) (realm.Params, error)
+	item   func(*bctx) (item.Params, error)
+	forge  func(*bctx) (forge.Params, error)
+	soul   func(*bctx) (soul.Params, error)
+	econ   func(*bctx) (econ.Params, error)
+}
+
+// mapped reports whether p has a field mapping.
+func mapped(p Package) bool {
+	switch p {
+	case Attr:
+		return binders.attr != nil
+	case Combat:
+		return binders.combat != nil
+	case Skill:
+		return binders.skill != nil
+	case Loot:
+		return binders.loot != nil
+	case PK:
+		return binders.pk != nil
+	case Realm:
+		return binders.realm != nil
+	case Item:
+		return binders.item != nil
+	case Forge:
+		return binders.forge != nil
+	case Soul:
+		return binders.soul != nil
+	case Econ:
+		return binders.econ != nil
+	}
+	return false
 }
 
 // binders is filled by the per-package files as their data lands.
-var binders = binderSet{combat: bindCombat}
+var binders = binderSet{
+	attr:   bindAttr,
+	combat: func(c *bctx) (combat.Params, error) { return bindCombat(c.src) },
+	skill:  bindSkill,
+	realm:  bindRealm,
+	item:   bindItem,
+	forge:  bindForge,
+	soul:   bindSoul,
+	loot:   bindLoot,
+	pk:     bindPK,
+	econ:   bindEcon,
+}

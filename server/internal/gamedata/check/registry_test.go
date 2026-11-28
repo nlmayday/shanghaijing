@@ -59,8 +59,12 @@ func TestStatusNoDataAndActive(t *testing.T) {
 
 func TestDisabledShowsReason(t *testing.T) {
 	rep := newFixture(t).use("realm/realms").report()
-	if l := line(rep, ExtraSkillBudget); l.Status != StatusDisabled || l.Reason == "" {
-		t.Fatalf("%s: %+v", ExtraSkillBudget, l)
+	if l := line(rep, "CFG-CHK-014"); l.Status != StatusDisabled || l.Reason == "" {
+		t.Fatalf("CFG-CHK-014: %+v", l)
+	}
+	rep = newFixture(t).use("skill/skills").report()
+	if l := line(rep, ExtraSkillBudget); l.Status != StatusDisabled || !strings.Contains(l.Reason, "skill.Params") {
+		t.Fatalf("%s without a binding: %+v", ExtraSkillBudget, l)
 	}
 }
 

@@ -136,12 +136,13 @@ func TestAllTablesPresentButNotMapped(t *testing.T) {
 		}
 	}
 	b := Bind(src)
-	if err := b.Err(Combat); err == nil || errors.Is(err, ErrNotBound) {
-		t.Fatalf("combat on placeholder rows: %v, want a field error", err)
-	}
 	for _, p := range Packages() {
-		if p == Combat {
-			continue // mapped: placeholder rows fail on their fields instead
+		if mapped(p) {
+			// mapped: placeholder rows fail on their fields instead
+			if err := b.Err(p); err == nil || errors.Is(err, ErrNotBound) {
+				t.Fatalf("%s on placeholder rows: %v, want a field error", p, err)
+			}
+			continue
 		}
 		if err := b.Err(p); !errors.Is(err, ErrNotBound) {
 			t.Fatalf("%s: %v, want ErrNotBound", p, err)

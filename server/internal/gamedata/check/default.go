@@ -49,8 +49,8 @@ func firstBatch() []Check {
 			"目标表没有 Schema 的引用（monster/behaviors）不检查：随 CFG-CHK-005 行为引用一起启用"),
 		numbered("CFG-CHK-002", []string{"realm", "class", "skill"}, checkCounts),
 		numbered("CFG-CHK-003", []string{"item", "affix", "set"}, checkEquipment,
-			"套装与唯一效果定价（P0-B06 item.CheckEffectPricing）：已接入，绑定 item.Params 的 gamedata/bind（P0-D11）交付前不运行",
-			"唯一装备的完整来源可达枚举（P0-A11 loot.EnumerateSources）：等 gamedata/bind 绑定 loot.Params（P0-D11）；现检查来源表登记与境界匹配"),
+			"套装与唯一效果定价（P0-B06 item.CheckEffectPricing）：已接入 gamedata/bind；set/effects 没有定价分量字段（ISS-083、ISS-103），分量录入前判不出越线",
+			"套装与唯一的来源可达枚举（P0-A11 loot.EnumerateSources）：已接入 gamedata/bind；LUCK-EQUIP-V1 参数集录入前 loot.Params 不能校验，不运行"),
 		numbered("CFG-CHK-004", []string{"soul"}, checkSouls),
 		numbered("CFG-CHK-005", []string{"monster"}, checkMonsters,
 			"怪物行为引用：P0 未启用，等怪物行为表录入（P1）",
@@ -70,7 +70,8 @@ func firstBatch() []Check {
 			Level: LevelBlocking, Run: checkSafety, Extra: true,
 			Pending: []string{"结算中间值的阈值由公式库在运行时检查（P0-A02），配置层只检查录入值"}},
 		{ID: ExtraSkillBudget, Title: "技能预算越界且未登记例外（调用 P0-A08 skill.BudgetCheck）", Level: LevelBlocking, Extra: true,
-			Disabled: "配置没有技能预算区间表、技能的预算类别与例外登记字段（ISS-105）"},
+			Domains: []string{"skill"}, Run: checkSkillBudget, Requires: requireSkill,
+			Pending: []string{"位移距离、治疗护盾占比、自盾、控制时长：技能表没有字段（ISS-105），只检查系数与冷却区间"}},
 	}
 }
 
@@ -87,7 +88,7 @@ func secondBatch() []Check {
 		{ID: "CFG-CHK-014", Title: entry("CFG-CHK-014").Title, Level: entry("CFG-CHK-014").Level,
 			Disabled: "需要运行库：历史实例、任务、订单在业务库里，由有资产数据的阶段实现"},
 		numbered("CFG-CHK-015", []string{"quest", "activity"}, checkBundles,
-			"任一分量超子账或预算上限（P0-B13 econ.CheckBundle）：等 gamedata/bind 绑定 econ.Params"),
+			"任一分量超子账或预算上限（P0-B13 econ.CheckBundle）：gamedata/bind 已绑定税、估值与回收；预算账户、任务子账、停留时长与标准奖励向量没有配置（他方请求），econ.Params 不能校验，不运行"),
 		numbered("CFG-CHK-017", nil, checkTyped,
 			"P0-D04 域的表（pk/bounty_rules.guild_public、realm/breakthrough_tokens.sources[] 的商店字段）还没有 x-when 标注"),
 		numbered("CFG-CHK-018", []string{"commerce"}, checkPaid),

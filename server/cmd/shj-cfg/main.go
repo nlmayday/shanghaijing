@@ -23,6 +23,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/check"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/checkbind"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 )
@@ -118,5 +119,5 @@ func (a app) context(c common, reg *schema.Registry, snap *gamedata.Snapshot) (*
 	if err != nil {
 		return nil, err
 	}
-	return &check.Context{Snap: snap, Schemas: reg, Targets: targets, StateMachines: machines}, nil
+	return &check.Context{Snap: snap, Schemas: reg, Targets: targets, StateMachines: machines, Binders: checkbind.Binders()}, nil
 }
