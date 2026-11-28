@@ -18,7 +18,6 @@ var _ pk.QualifyingSoulValuer = Valuer{}
 func TestStubsReturnNotImplemented(t *testing.T) {
 	eq := build.EquipmentInstance{TemplateID: "t"}
 	calls := map[string]func() error{
-		"Params.Validate": func() error { return Params{}.Validate() },
 		"Valuer.MinQualifyingSoulValuation": func() error {
 			_, err := NewValuer(Params{}).MinQualifyingSoulValuation("g", "r")
 			return err

@@ -12,15 +12,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 )
 
-// Params are the economy parameters (budget accounts, tax rates, valuation
-// table); P0-B13–B15 add the fields.
-type Params struct {
-	FormulaVersion string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("econ.Params.Validate") }
-
 // Valuer answers valuation queries with fixed parameters.
 type Valuer struct {
 	p Params

@@ -1,0 +1,57 @@
+# 奖励总账参数。出处：
+#   02_requirements/00 §2（大境界 r 以被开方数存、标准修为/有效小时）、§5（各大境界预计停留 4/12/24/50/50 小时）；
+#   §3（五项来源每小时灵石预算，单位 r；精英账户上限 80r、预期 32r）；
+#   §3.1（R_i = {0.75S/6 修为, 100r 灵石, 5 份材料, 0.5 件装备期望}，10 分钟纯普通刷怪）；
+#   §3.2（跨系统预算账户：灵石上限、材料上限；任务、活动、社会材料合计 4 份/有效小时）；
+#   §3.3（修为 25% 非普通怪子账与三个独立账户）；§3.4（任务四个子账与预留，炼气与筑基以上两档）。
+# 数量单位：灵石写 r 的整数倍；修为写标准速度 S 的万分比；材料与装备写千分之一份（milli）。
+#
+# realm realm_id radicand std_cultivation_per_hour stay_milli_hours first_node last_node
+realm lianqi 1 2000 4000 1 4
+realm zhuji 2 4000 12000 5 8
+realm jindan 4 8000 24000 9 12
+realm yuanying 8 16000 50000 13 16
+realm huashen 16 32000 50000 17 20
+#
+# stone_source id cap_r expected_r
+stone_source NORMAL 600 600
+stone_source ELITE 80 32
+stone_source QUEST 56 56
+stone_source ACTIVITY 32 32
+stone_source SOCIAL 32 32
+#
+# normal_cultivation_share_bps：150 只普通怪占标准速度的份额
+normal_cultivation_share_bps 7500
+# cult_account id cap_bps expected_bps independent(1/0)；独立账户的上限是乘区或日额度，不按 S 计，记 0
+cult_account CULT-ELITE 1200 400 0
+cult_account CULT-QUEST 600 600 0
+cult_account CULT-ACTIVITY 300 300 0
+cult_account CULT-SOCIAL 400 400 0
+cult_account CULT-CATCHUP 0 0 1
+cult_account CULT-OFFLINE 0 0 1
+cult_account CULT-PASS 0 0 1
+#
+# budget budget_id stone_cap_r cult_account material_cap_milli in_material_pool(1/0) equipment_cap_milli
+# 任务账户的材料上限按 quest_tier 两档（炼气 2 份、筑基起 3 份）取，本行记 0
+budget BUD-QUEST/CULT-QUEST 56 CULT-QUEST 0 1 0
+budget BUD-ACTIVITY/CULT-ACTIVITY 32 CULT-ACTIVITY 0 1 0
+budget BUD-SOCIAL/CULT-SOCIAL 32 CULT-SOCIAL 4000 1 0
+material_pool_cap_milli 4000
+quest_budget BUD-QUEST/CULT-QUEST
+#
+# quest_tier from_node to_node；其后 quest_sub 行属于该档：quest_sub id stone_r cult_bps material_milli reserve(1/0)
+quest_tier 1 4
+quest_sub QUEST-MAIN 24 300 1000 0
+quest_sub QUEST-SIDE 20 250 500 0
+quest_sub QUEST-TRIAL 0 0 0 0
+quest_sub QUEST-BOUNTY 0 0 0 0
+quest_sub RESERVE 12 50 500 1
+quest_tier 5 20
+quest_sub QUEST-MAIN 9 110 400 0
+quest_sub QUEST-SIDE 7 90 200 0
+quest_sub QUEST-TRIAL 2 0 500 0
+quest_sub QUEST-BOUNTY 19 375 1500 0
+quest_sub RESERVE 19 25 400 1
+#
+# r_vector cultivation_share_bps minutes stone_r material_milli equipment_milli
+r_vector 7500 10 100 5000 500
