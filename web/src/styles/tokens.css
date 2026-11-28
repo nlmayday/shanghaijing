@@ -179,6 +179,22 @@
   --z-modal: 30;
   --z-toast: 40;
 
+  /* —— 世界白盒（PixiJS 读取这些变量上色；正式美术到位后地表改用贴图） —— */
+  --world-bg: #080a0b;
+  --world-ground: #24302a;
+  --world-grid: #33433a;
+  --world-blocker: #5a4e44;
+  --world-safe: var(--risk-safe);
+  --world-spawn: #8a7a3a;
+  --world-elite: #c08a3e;
+  --world-boss: var(--risk-di);
+  --world-extract: #5fb8d0;
+  --world-portal: #9a7ad8;
+  --world-landmark: #8f8a7c;
+  --world-player: var(--rel-self);
+  --world-unit: var(--rel-monster);
+  --world-outline: #f2ede0;
+
   /* —— 视口基准（04_ux/02 §2），只给样张页与端到端脚本使用 —— */
   --viewport-mobile-w: 844px;
   --viewport-mobile-h: 390px;

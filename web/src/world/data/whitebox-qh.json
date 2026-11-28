@@ -1,0 +1,37 @@
+{
+  "id": "proto_whitebox_qh",
+  "note": "P0 世界原型的本地假数据。尺寸与图层划分参照 03_content/10 §3.1 青丘外围的白盒生产表，不是正式坐标",
+  "unit": "m",
+  "bounds": { "width": 220, "height": 220 },
+  "spawn": { "x": 24, "y": 25 },
+  "blockers": [
+    { "id": "west_cliff", "polygon": [[6, 60], [18, 62], [20, 100], [6, 104]] },
+    { "id": "north_ridge_w", "polygon": [[20, 200], [88, 196], [90, 214], [18, 216]] },
+    { "id": "north_ridge_e", "polygon": [[130, 200], [166, 196], [168, 214], [128, 214]] },
+    { "id": "south_rocks", "polygon": [[176, 6], [214, 8], [212, 36], [184, 34]] },
+    { "id": "east_cliff", "polygon": [[206, 120], [216, 118], [216, 170], [206, 168]] },
+    { "id": "test_wall", "polygon": [[40, 44], [70, 44], [70, 48], [40, 48]] }
+  ],
+  "zones": [
+    { "id": "safe_camp", "kind": "safe", "x": 28, "y": 28, "r": 18 },
+    { "id": "spawn_a", "kind": "spawn", "x": 78, "y": 60, "r": 16 },
+    { "id": "spawn_b", "kind": "spawn", "x": 88, "y": 132, "r": 18 },
+    { "id": "spawn_c", "kind": "spawn", "x": 158, "y": 132, "r": 18 },
+    { "id": "elite_1", "kind": "elite", "x": 118, "y": 72, "r": 8 },
+    { "id": "elite_2", "kind": "elite", "x": 144, "y": 172, "r": 8 },
+    { "id": "boss", "kind": "boss", "x": 184, "y": 170, "r": 14 },
+    { "id": "extract_1", "kind": "extract", "x": 48, "y": 72, "r": 5 },
+    { "id": "extract_2", "kind": "extract", "x": 112, "y": 190, "r": 5 },
+    { "id": "extract_3", "kind": "extract", "x": 194, "y": 88, "r": 5 },
+    { "id": "portal_1", "kind": "portal", "x": 52, "y": 176, "r": 5 }
+  ],
+  "landmarks": [
+    { "id": "broken_tail_stone", "x": 70, "y": 91, "heightM": 3 },
+    { "id": "moon_shrine", "x": 184, "y": 148, "heightM": 8 },
+    { "id": "fox_fire_grove", "x": 84, "y": 150, "heightM": 10 },
+    { "id": "black_rift", "x": 200, "y": 54, "heightM": 4 },
+    { "id": "hunter_camp", "x": 48, "y": 72, "heightM": 3 },
+    { "id": "tribulation_altar", "x": 36, "y": 136, "heightM": 5 },
+    { "id": "camp_gate", "x": 34, "y": 34, "heightM": 6 }
+  ]
+}

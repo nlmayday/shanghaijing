@@ -9,7 +9,6 @@ export const zhCN = {
   "loc.ui.home.enter_world": "进入世界原型",
   "loc.ui.home.open_panel": "打开示例面板",
   "loc.ui.home.open_gallery": "控件样张",
-  "loc.ui.world.placeholder": "世界原型",
   "loc.ui.panel_demo.title": "示例面板",
 
   "loc.ui.common.loading": "加载中",
@@ -104,6 +103,10 @@ export const zhCN = {
   "loc.ui.gallery.icons.soul": "兽魂",
   "loc.ui.gallery.icons.item": "物品",
   "loc.ui.gallery.icons.missing": "清单里没有的 ID（显示占位）",
+
+  "loc.ui.world.fps": "帧率 {fps}",
+  "loc.ui.world.units": "单位 {count}",
+  "loc.ui.world.failed": "世界画面初始化失败，请确认浏览器支持 WebGL 后刷新。",
 
   "loc.err.unspecified": "操作未完成：原因未知。结果以服务器记录为准，请刷新后再决定是否重试。",
   "loc.err.invalid_argument": "操作未完成：提交的内容不符合要求。未发生资产变化。请检查后重试。",

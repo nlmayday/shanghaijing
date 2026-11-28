@@ -37,6 +37,11 @@ export interface BudgetConfig {
   readonly categories: readonly BudgetCategory[];
   /** 首屏加载单元里不许出现的模块路径片段。 */
   readonly forbiddenInFirstScreen: readonly string[];
+  /**
+   * 第三方库自己懒加载的分包（如 PixiJS 的渲染器）：入口源码路径含这些片段时不单列，
+   * 算进动态引用它的那个加载单元（几种渲染器都计入，偏保守）。
+   */
+  readonly ownedDynamic?: readonly string[];
 }
 
 export interface BudgetUnit {
@@ -53,16 +58,30 @@ export interface BudgetReport {
   readonly errors: readonly string[];
 }
 
-function staticClosure(start: string, byName: ReadonlyMap<string, ManifestChunk>): Set<string> {
+function staticClosure(
+  start: string,
+  byName: ReadonlyMap<string, ManifestChunk>,
+  isOwned: (chunk: ManifestChunk | undefined) => boolean = () => false,
+): Set<string> {
   const seen = new Set<string>();
   const stack = [start];
   while (stack.length > 0) {
     const name = stack.pop();
     if (name === undefined || seen.has(name)) continue;
     seen.add(name);
-    for (const dep of byName.get(name)?.imports ?? []) stack.push(dep);
+    const chunk = byName.get(name);
+    for (const dep of chunk?.imports ?? []) stack.push(dep);
+    for (const dyn of chunk?.dynamicImports ?? []) if (isOwned(byName.get(dyn))) stack.push(dyn);
   }
   return seen;
+}
+
+/**
+ * 懒加载分包对应的源码：通常是 facade；一个分包同时是几个模块的动态入口时（例如 PixiJS 内部懒加载的模块
+ * 被合进了世界分包）facade 为空，改取分包里第一个本仓库源码模块。
+ */
+function entrySource(chunk: ManifestChunk): string {
+  return chunk.facade ?? chunk.modules.find((m) => m.startsWith("src/")) ?? chunk.fileName;
 }
 
 function categoryOf(facade: string, config: BudgetConfig): BudgetCategory | undefined {
@@ -90,6 +109,9 @@ function makeUnit(name: string, cat: BudgetCategory, chunks: Set<string>, byName
 
 export function checkBudget(manifest: BuildManifest, config: BudgetConfig): BudgetReport {
   const byName = new Map(manifest.chunks.map((c) => [c.fileName, c]));
+  const owned = config.ownedDynamic ?? [];
+  const isOwned = (c: ManifestChunk | undefined): boolean =>
+    c !== undefined && c.isDynamicEntry && owned.some((p) => (c.facade ?? "").includes(p));
   const errors: string[] = [];
   const units: BudgetUnit[] = [];
 
@@ -114,14 +136,14 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
     }
   }
 
-  for (const chunk of manifest.chunks.filter((c) => c.isDynamicEntry)) {
-    const facade = chunk.facade ?? chunk.fileName;
+  for (const chunk of manifest.chunks.filter((c) => c.isDynamicEntry && !isOwned(c))) {
+    const facade = entrySource(chunk);
     const cat = categoryOf(facade, config);
     if (!cat) {
       errors.push(`懒加载分包 ${facade}（${chunk.fileName}）没有登记预算类别`);
       continue;
     }
-    const own = new Set([...staticClosure(chunk.fileName, byName)].filter((n) => !firstScreen.has(n)));
+    const own = new Set([...staticClosure(chunk.fileName, byName, isOwned)].filter((n) => !firstScreen.has(n)));
     units.push(makeUnit(facade, cat, own, byName));
   }
 

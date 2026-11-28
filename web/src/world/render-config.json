@@ -1,0 +1,7 @@
+{
+  "note": "画面常量，docs/architecture/world-projection.md §2。只影响画面，不进玩法配置；要改走 docs/tasks/P0/README.md 的合同变更",
+  "tileHalfWidthPx": 24,
+  "tileHalfHeightPx": 12,
+  "metreHeightPx": 29.4,
+  "baseViewport": { "width": 844, "height": 390 }
+}

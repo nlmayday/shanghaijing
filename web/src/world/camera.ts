@@ -1,0 +1,75 @@
+// 视口与镜头。任何窗口都只显示基准 844×390 那么大的世界范围，整体缩放后居中、多余部分留边：
+// 窗口尺寸变化不能扩大看到的范围（04_ux/02 §2；world-projection.md §2）。
+import { BASE_VIEWPORT, screenToWorld, worldToScreen, type WorldPoint } from "./projection";
+
+export interface ViewTransform {
+  /** 逻辑像素到窗口像素的缩放。 */
+  readonly scale: number;
+  /** 世界画面在窗口里的大小与左上角。 */
+  readonly viewW: number;
+  readonly viewH: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+}
+
+export function viewTransform(width: number, height: number): ViewTransform {
+  const sx = width / BASE_VIEWPORT.width;
+  const sy = height / BASE_VIEWPORT.height;
+  const byWidth = sx <= sy;
+  const scale = byWidth ? sx : sy;
+  const viewW = byWidth ? width : BASE_VIEWPORT.width * scale;
+  const viewH = byWidth ? BASE_VIEWPORT.height * scale : height;
+  return { scale, viewW, viewH, offsetX: (width - viewW) / 2, offsetY: (height - viewH) / 2 };
+}
+
+export interface MapSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface CameraPos {
+  readonly x: number;
+  readonly y: number;
+}
+
+const HALF_W = BASE_VIEWPORT.width / 2;
+const HALF_H = BASE_VIEWPORT.height / 2;
+/** 视野矩形四角离镜头中心在世界 x、y 上的最大偏移（米）。 */
+const EXTENT = (() => {
+  const corner = screenToWorld(HALF_W, -HALF_H, 0);
+  return Math.max(Math.abs(corner.x), Math.abs(corner.y));
+})();
+
+function clampAxis(v: number, size: number): number {
+  if (size <= EXTENT * 2) return size / 2;
+  return Math.min(size - EXTENT, Math.max(EXTENT, v));
+}
+
+/** 镜头跟随目标，在地图边界处被夹住：视野四角都不超出地图。 */
+export function clampCamera(map: MapSize, target: WorldPoint): CameraPos {
+  return { x: clampAxis(target.x, map.width), y: clampAxis(target.y, map.height) };
+}
+
+/**
+ * 窗口里世界画面四角对应的世界坐标（地面），顺序：左上、右上、右下、左下。
+ * 用与渲染相同的原点与缩放反算，所以能检验“窗口变大不多显示世界”。
+ */
+export function visibleWorldCorners(cam: CameraPos, view: ViewTransform): { x: number; y: number }[] {
+  const origin = worldOrigin(cam, view);
+  const { offsetX: l, offsetY: t, viewW: w, viewH: h, scale } = view;
+  return [
+    [l, t],
+    [l + w, t],
+    [l + w, t + h],
+    [l, t + h],
+  ].map(([px = 0, py = 0]) => screenToWorld((px - origin.x) / scale, (py - origin.y) / scale, 0));
+}
+
+/** 世界容器的位置：让镜头点落在世界画面正中（窗口像素）。 */
+export function worldOrigin(cam: CameraPos, view: ViewTransform): { x: number; y: number } {
+  const c = worldToScreen(cam);
+  return {
+    x: view.offsetX + view.viewW / 2 - c.sx * view.scale,
+    y: view.offsetY + view.viewH / 2 - c.sy * view.scale,
+  };
+}

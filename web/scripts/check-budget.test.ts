@@ -97,6 +97,43 @@ describe("包体积预算", () => {
     expect(report.errors[0]).toContain("src/hud/Hud.tsx");
   });
 
+  it("PixiJS 自己懒加载的渲染器分包算进引用它的世界模块，不单列", () => {
+    const manifest = loadFixture();
+    const renderer = {
+      fileName: "assets/WebGLRenderer-r.js",
+      isEntry: false,
+      isDynamicEntry: true,
+      facade: "../node_modules/.pnpm/pixi.js@8.23.0/node_modules/pixi.js/lib/rendering/renderers/gl/WebGLRenderer.mjs",
+      imports: ["assets/pixi-e.js"],
+      dynamicImports: [],
+      modules: ["../node_modules/.pnpm/pixi.js@8.23.0/node_modules/pixi.js/lib/rendering/renderers/gl/WebGLRenderer.mjs"],
+      gzipBytes: 5000,
+    };
+    const chunks = manifest.chunks.map((c) =>
+      c.fileName === "assets/pixi-e.js" ? { ...c, dynamicImports: [renderer.fileName] } : c,
+    );
+    const withRenderer: BuildManifest = { ...manifest, chunks: [...chunks, renderer] };
+    const owned: BudgetConfig = { ...exact, ownedDynamic: ["/pixi.js@"] };
+    const report = checkBudget(withRenderer, owned);
+    expect(report.units.find((u) => u.category === "world")?.gzipBytes).toBe(235000);
+    expect(report.errors).toEqual(["world 分包 src/world/WorldPage.tsx（assets/WebGLRenderer-r.js, assets/WorldPage-b.js, assets/pixi-e.js）gzip 后 235000 字节，超出预算 5000 字节"]);
+    expect(report.units.some((u) => u.name.includes("WebGLRenderer"))).toBe(false);
+    expect(checkBudget(withRenderer, exact).errors.join("\n")).toContain("没有登记预算类别");
+  });
+
+  it("分包同时是几个模块的动态入口（facade 为空）时按其中的本仓库源码归类", () => {
+    const manifest = loadFixture();
+    const merged: BuildManifest = {
+      ...manifest,
+      chunks: manifest.chunks.map((c) =>
+        c.fileName === "assets/WorldPage-b.js" ? { ...c, facade: null, modules: ["../node_modules/x/a.js", "src/world/WorldPage.tsx"] } : c,
+      ),
+    };
+    const report = checkBudget(merged, exact);
+    expect(report.errors).toEqual([]);
+    expect(report.units.find((u) => u.category === "world")?.name).toBe("src/world/WorldPage.tsx");
+  });
+
   it("命令行：超预算退出码非零，刚好等于时为零", () => {
     const dir = mkdtempSync(join(tmpdir(), "shj-budget-"));
     const okCfg = join(dir, "ok.json");

@@ -6,5 +6,6 @@
     { "id": "dev", "match": ["src/app/dev/"], "limitGzipBytes": null }
   ],
   "forbiddenInFirstScreen": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
+  "ownedDynamic": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
   "layers": [{ "id": "net", "entry": "src/net/index.ts", "limitGzipBytes": null }]
 }

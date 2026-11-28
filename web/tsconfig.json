@@ -16,6 +16,8 @@
     "exactOptionalPropertyTypes": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "useDefineForClassFields": true,
     "skipLibCheck": true,
     "noEmit": true

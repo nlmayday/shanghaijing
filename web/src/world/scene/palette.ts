@@ -1,0 +1,37 @@
+// 世界画面的颜色只取 tokens.css 的 --world-* 变量（AGENTS.md §7），这里换成 PixiJS 要的数值。
+
+export const PALETTE_KEYS = [
+  "bg",
+  "ground",
+  "grid",
+  "blocker",
+  "safe",
+  "spawn",
+  "elite",
+  "boss",
+  "extract",
+  "portal",
+  "landmark",
+  "player",
+  "unit",
+  "outline",
+] as const;
+
+export type PaletteKey = (typeof PALETTE_KEYS)[number];
+export type Palette = Readonly<Record<PaletteKey, number>>;
+
+export function parseCssColor(value: string): number {
+  const m = /^#([0-9a-f]{6})$/iu.exec(value.trim());
+  if (!m?.[1]) throw new Error(`world palette expects #rrggbb, got "${value}"`);
+  return Number.parseInt(m[1], 16);
+}
+
+export function readPalette(read: (name: string) => string): Palette {
+  const entries = PALETTE_KEYS.map((k) => [k, parseCssColor(read(`--world-${k}`))] as const);
+  return Object.fromEntries(entries) as Palette;
+}
+
+export function readDocumentPalette(): Palette {
+  const style = getComputedStyle(document.documentElement);
+  return readPalette((name) => style.getPropertyValue(name));
+}

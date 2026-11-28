@@ -26,7 +26,7 @@ describe("构建分包", () => {
     const [main] = entry;
     if (!main) throw new Error("没有入口分包");
 
-    const world = chunks.find((c) => c.isDynamicEntry && c.facadeModuleId?.includes("/src/world/"));
+    const world = chunks.find((c) => c.isDynamicEntry && owns(c, "/src/world/WorldPage.tsx"));
     const panel = chunks.find((c) => c.isDynamicEntry && c.facadeModuleId?.includes("/src/app/panels/demo/"));
     expect(world, "世界模块分包").toBeDefined();
     expect(panel, "占位面板分包").toBeDefined();
@@ -34,6 +34,7 @@ describe("构建分包", () => {
     expect(owns(main, "/src/world/")).toBe(false);
     expect(owns(main, "/src/app/panels/")).toBe(false);
     expect(owns(main, "/src/app/dev/")).toBe(false);
+    expect(owns(main, "/pixi.js")).toBe(false);
   }, 60_000);
 
   it("测试用假服务器、假时钟和测试文件不进正式构建", async () => {
