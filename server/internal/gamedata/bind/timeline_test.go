@@ -198,6 +198,11 @@ type mechDiff struct {
 // knownMechDiffs lists every difference the comparison accepts; anything
 // else fails the test (the expectations are not adjusted to the data).
 var knownMechDiffs = map[build.ManualID][]mechDiff{
+	"wly_feng": {
+		{formal: "buff wly_f1_slow by wly_f1 status=slow target=true hit=false stat=MOVE_SPEED_BONUS kind=0 value=-3000 dur=4000 pvp=false req=",
+			testdata: "buff wly_f1_slow by wly_f1 status=slow target=true hit=false stat=MOVE_SPEED kind=2 value=-3000 dur=4000 pvp=false req=",
+			reason:   "DEC-2026-092：减速存为负的 MOVE_SPEED_BONUS，绑定不再改写成 MOVE_SPEED 比例；时间轴测试数据（A 线）仍用旧写法，待 A 线对齐后删除本条"},
+	},
 	"zyw_xue": {
 		{formal: "consume counter by zyw_a0 ALL min=1 group=5000 per=0 coefper=0 override=18000 without=0 require=false",
 			testdata: "consume counter by zyw_a0 ALL min=1 group=0 per=0 coefper=0 override=27000 without=0 require=false",

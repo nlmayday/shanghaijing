@@ -1,0 +1,50 @@
+# combat/builds/ruler_loadout：标尺构筑装配（06_data/04§5.9 DEC-2026-089 补充；DEC-2026-092）。
+# 一张表三种行，kind 区分：AFFIX（档位×职责的标尺词条与落点部位）、SET_PIECES（功法×档位的套装件位）、SOUL（档位的标准魂）。
+# 取值读构筑专项 02_requirements/23§3、§5、§6，装备专项 07§6，兽魂专项 08§6、§10。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [kind]
+properties:
+  kind: {enum: [AFFIX, SET_PIECES, SOUL]}
+  band_id: {enum: [G1, G2, G3], x-target: combat/builds/build_band, x-target-key: band_id}
+  role_group: {enum: [OUTPUT_KITE, TANK_HEAL]}
+  manual_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: skill/manuals}
+  # slot_ids 的个数等于 count，部位互不相同，且都在该词条的 eligible_slots 内（数据检查测试逐项核对）。
+  affixes:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [affix_id, count, slot_ids]
+      properties:
+        affix_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: affix/affixes}
+        count: {$ref: ../../_common/types.schema.yaml#/$defs/count, minimum: 1}
+        slot_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: item/slots}
+  sets:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [set_id, slot_ids]
+      properties:
+        set_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: set/sets}
+        slot_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: item/slots}
+  natal_quality_id: {$ref: ../../_common/types.schema.yaml#/$defs/quality_id}
+  # 本命以外的槽，顺序为第二主动、被动槽。
+  build_slot_quality_ids:
+    type: array
+    items: {$ref: ../../_common/types.schema.yaml#/$defs/quality_id}
+  # 资质 A，万分比；08§6 区间 0.90–1.10。
+  aptitude_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps_wide, minimum: 9000, maximum: 11000}
+allOf:
+  - if: {properties: {kind: {const: AFFIX}}}
+    then: {required: [band_id, role_group, affixes]}
+  - if: {properties: {kind: {const: SET_PIECES}}}
+    then: {required: [manual_id, band_id, role_group, sets]}
+  - if: {properties: {kind: {const: SOUL}}}
+    then: {required: [band_id, natal_quality_id, build_slot_quality_ids, aptitude_bps]}
+unevaluatedProperties: false

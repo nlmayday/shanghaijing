@@ -323,16 +323,12 @@ func isBuffStatus(d combat.StatusDef) bool {
 }
 
 // statBuff turns a STAT effect into a buff of the owning skill: anti-heal
-// and slows land on the target, buffs on the caster. A slow's row stores
-// its magnitude as a positive MOVE_SPEED_BONUS; the buff lowers MOVE_SPEED
-// by that share instead (MOVE_SPEED_BONUS cannot go below zero).
+// and slows land on the target, buffs on the caster. A slow is a negative
+// MOVE_SPEED_BONUS like any other negative bonus (DEC-2026-092, ISS-120).
 func statBuff(b *mechBuilder, owner build.SkillID, e effect) timeline.BuffDef {
 	cat := b.statuses[e.Status].Category
 	d := timeline.BuffDef{ID: e.ID, Skill: owner, Status: e.Status, Stat: attr.StatID(e.Stat), Value: e.Flat, Duration: e.Duration,
 		OnTarget: cat == combat.CategoryAntiHeal || cat == combat.CategorySlow, PVPSelfScale: e.PVPSelf}
-	if cat == combat.CategorySlow {
-		d.Stat, d.Kind, d.Value = attr.StatMoveSpeed, attr.KindRatio, -e.Flat
-	}
 	return d
 }
 

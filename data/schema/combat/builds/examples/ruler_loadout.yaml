@@ -1,0 +1,22 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: ruler_loadout
+sources: [02_requirements/23§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: ruler_soul_g1
+    display_name_key: loc.combat.builds.ruler_soul_g1
+    kind: SOUL
+    band_id: G1
+    natal_quality_id: bao
+    build_slot_quality_ids: [ling]
+    aptitude_bps: 10000

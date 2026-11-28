@@ -60,12 +60,12 @@ func TestISS118AreaSkillsHaveMaxTargets(t *testing.T) {
 }
 
 // TestISS118SlowSign: 05 §2.1 gives MOVE_SPEED_BONUS no sign, 04 §8.2 writes
-// "减速30%"; the effect keeps the slow amount as a positive magnitude under
-// the slow status (ISS-120).
+// "减速30%"; DEC-2026-092 stores the slow as a negative bonus (ISS-120), and
+// bind treats a negative ratio source as a reduction with no slow special case.
 func TestISS118SlowSign(t *testing.T) {
 	e := byKey(t, table(t, "skill/effects"), "id")["wly_f1_slow"]
-	if str(e["status_id"]) != "slow" || str(e["stat_id"]) != "MOVE_SPEED_BONUS" || ival(t, e["flat_value"]) != 3000 {
-		t.Errorf("wly_f1_slow = %v, want slow status, MOVE_SPEED_BONUS magnitude 3000", e)
+	if str(e["status_id"]) != "slow" || str(e["stat_id"]) != "MOVE_SPEED_BONUS" || ival(t, e["flat_value"]) != -3000 {
+		t.Errorf("wly_f1_slow = %v, want slow status, MOVE_SPEED_BONUS -3000", e)
 	}
 }
 

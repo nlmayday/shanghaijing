@@ -456,7 +456,7 @@ rows:
   status_id: slow
   duration_ms: 4000
   stat_id: MOVE_SPEED_BONUS
-  flat_value: 3000
+  flat_value: -3000
 - id: wly_f2_return_point
   display_name_key: loc.effect.wly_f2_return_point.name
   effect_id: wly_f2_return_point
