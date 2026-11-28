@@ -6,11 +6,13 @@ import (
 	"slices"
 	"sort"
 
+	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
 
 // rotationBand is the band of the 60 s dummy body: 04 §9 compares manuals
@@ -49,7 +51,22 @@ func (e *CombatEnv) rotationSetup(s runSpec) (timeline.Scenario, []timeline.Comb
 		return sc, nil, err
 	}
 	d := withStats(ms[0], map[attr.StatID]int64{attr.StatHPMax: unkillable, attr.StatDef: 0})
+	d.StartAt = e.dummyPhase(d, s.Seed, m)
 	return sc, []timeline.Combatant{a, d}, nil
+}
+
+// dummyPhase is the dummy's first swing: uniform over the step multiples of
+// one swing interval, drawn by seed from the platform combat stream, so the
+// seed average covers the take-hit phases (DEC-2026-103 ②; 04 §9.1 破阵冲
+// 60% 隐含霸体期间约每秒受击一次, a fixed phase decides it per run).
+func (e *CombatEnv) dummyPhase(d timeline.Combatant, seed uint64, m build.ManualID) num.Millis {
+	step := e.Kit.Params.Step
+	interval := skill.BasicInterval(e.Kit.Params.Skill, d.BasicAttack.Cooldown, num.BPS(d.Panel.Stats[attr.StatAttackSpeed].Effective), 0)
+	slots := uint64(interval / step)
+	if slots <= 1 {
+		return 0
+	}
+	return num.Millis(rng.NewCombat(seed, 0, "shj-sim/rotation-phase/"+string(m)).Uint64N(slots)) * step
 }
 
 // ManualOutput is one manual's 60 s dummy result.
@@ -93,7 +110,8 @@ func Rotation(e *CombatEnv, o CombatOptions) (Report, error) {
 	rp := e.Ruler.Rotation
 	ref := rows[slices.IndexFunc(rows, func(r ManualOutput) bool { return r.Manual == rp.Reference })]
 	r := Report{Command: "rotation", Notes: append([]string{coverage(fmt.Sprintf("八功法 G1 标尺、节点 %d、60 秒木桩、每功法 %d 个种子", e.Ruler.Node, o.Seeds),
-		"参照功法 "+string(rp.Reference), "04§9.1 口径：严格 3 槽，不装标准魂与套装")}, e.gapNotes()...)}
+		"参照功法 "+string(rp.Reference), "04§9.1 口径：严格 3 槽，不装标准魂与套装",
+		fmt.Sprintf("木桩挥击相位：首次挥击按种子在一个挥击间隔内均匀错开（平台随机源），系数/秒与 DPS 为 %d 个种子的平均（DEC-2026-103）", max(o.Seeds, 1)))}, e.gapNotes()...)}
 	s := Section{Title: "60 秒木桩持续输出（04§9、§9.1）", Columns: []string{"manual", "coef_per_s", "static", "deviation", "dps_p50", "share_of_reference", "control_60_ms", "mobility_60_mm", "verdict"}}
 	tol := e.Matrix.TableTolerance.Float64()
 	for _, x := range rows {

@@ -54,6 +54,10 @@ type Combatant struct {
 	// a run measures the one-way kill time of its side on the other
 	// (02_requirements/04 §3.1 "A→B"; DEC-2026-098 on DEC-2026-012).
 	Undying bool
+	// StartAt delays the combatant's first cast: it starts nothing before
+	// this time (a multiple of the step; 0 = from the start). Harnesses use
+	// it to spread a dummy's swing phase over seeds (DEC-2026-103).
+	StartAt num.Millis
 }
 
 // ScenarioKind names a scenario shape, e.g. single dummy, pack, duel; the

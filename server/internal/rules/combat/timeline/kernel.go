@@ -126,6 +126,9 @@ func newUnit(p Params, sc Scenario, c *Combatant) (*unit, error) {
 	if c.ID == "" {
 		return nil, fmt.Errorf("%w: combatant without ID", ErrInvalid)
 	}
+	if c.StartAt < 0 || c.StartAt%p.Step != 0 {
+		return nil, fmt.Errorf("%w: combatant %s StartAt %d not a non-negative multiple of the step %d", ErrInvalid, c.ID, c.StartAt, p.Step)
+	}
 	defs, err := c.Mechanics.validate(p.Combat)
 	if err != nil {
 		return nil, err
@@ -377,9 +380,10 @@ func (u *unit) casting(id build.SkillID) bool {
 // choose starts casts. Normally one cast at a time: the first ready skill by
 // policy, else the basic attack. With IgnoreWindupGaps (the static
 // comparison mode) every ready skill and the basic attack start on their
-// own with zero windup, so windups never delay anything.
+// own with zero windup, so windups never delay anything. Nothing starts
+// before the combatant's StartAt.
 func (r *runState) choose(u *unit, t num.Millis) {
-	if r.target(u) == nil {
+	if t < u.c.StartAt || r.target(u) == nil {
 		return
 	}
 	free := u.c.Policy.IgnoreWindupGaps

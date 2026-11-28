@@ -17,7 +17,7 @@ import (
 const (
 	defaultMatrixSeeds   = 200
 	defaultDuelSeeds     = 1000
-	defaultRotationSeeds = 10
+	defaultRotationSeeds = 200 // the dummy phase is drawn per seed (DEC-2026-103)
 )
 
 // combatCommands are the combat subcommands (P0-D11). They need the loaded
