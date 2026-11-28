@@ -1,0 +1,202 @@
+// 工作台计算接口的公共类型、配置状态与目录（P0-S06）。
+//
+// 归属：D 线（gm*.proto）。服务定义见 gm_calc.proto。
+//
+// 单位约定（后缀与 data/README.md §5 一致，另加两种协议专用后缀）：
+//   _bps     万分比，10000 = 100%（概率、比例属性）
+//   _fp      定点倍率，10000 = 1.0（技能系数、品阶系数、暴击倍率等）
+//   _micro   百万分之一，1000000 = 1 个所述单位；设计要求不取整的值和统计量（协议专用）
+//   _ms      毫秒；“有效小时”也用毫秒表示
+//   _mm      毫米（配置里的 _m 加载后即为毫米，data/README.md §5）
+//   _amount  灵石或材料的整数数量
+//   radicand 境界倍率的被开方数（1、2、4、8、16 对应五个大境界，P0-S03；协议专用）
+// 金额和概率不用浮点。double 只出现在战斗公式的浮点中间值上
+// （02_requirements/05 §3.2 允许结算前保留浮点），旁边同时给出取整后的整数结果。
+//
+// 配置里的字符串取值有两类（data/README.md §3、§4、§6）：
+//   对象 ID：字段名以 _id 结尾，取目标表某行 id 的原值（小写 ASCII，不加前缀）。
+//     class_id → class/classes；manual_id → skill/manuals；skill_id → skill/skills；
+//     quality_id → item/qualities（兽魂品阶同用这五个 ID）；slot_id → item/slots；
+//     template_id → item/equipment_templates；set_id → set/sets；
+//     unique_id → set/unique_items；affix_id → affix/affixes；
+//     aptitude_band_id → affix/aptitude_bands；quality_pool_id → loot/quality_pools；
+//     species_id → soul/soul_species；realm_id、soul_realm_id、region_realm_id → realm/realms；
+//     red_name_tier_id → pk/sin_rules；grotto_id → pk/risk_collateral_rules；
+//     material_id → prod/refine_material；resource_id → prod/refine_material 或 eco/currencies。
+//   枚举值：照设计文档原样大小写，如 scene_type（combat/combat_rules 的 scene_modifiers）、
+//     dr_group（combat_rules.control_dr）、stage（combat_rules.step_order）、
+//     monster_rank（monster/monster_templates.rank）、stat_id（02_requirements/05 §2.1）。
+// 可选值由 GetCatalog 列出。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 公共类型 ─────────────────────────
+
+// 每个计算请求的公共部分。
+message CalcContext {
+  // 随机种子。0 表示由服务端选取；实际使用的种子在 CalcMeta.seed 返回。
+  uint64 seed = 1;
+  // 参数覆盖，只在本次请求内生效：服务端在内存里叠加到已加载快照的副本上，
+  // 不写回 data/config，不影响其他请求，也不改变已加载快照的哈希。
+  repeated ParamOverride overrides = 2;
+  // 非空时，若服务端当前快照哈希与之不同则返回 ERROR_CODE_INVALID_ARGUMENT，
+  // 防止把不同快照的结果放在一起比较。
+  string expect_config_hash = 3;
+}
+
+// 一项参数覆盖。可覆盖的参数引用串由 GetCatalog（kind = "param"，id 为引用串）列出。
+message ParamOverride {
+  // 参数引用串，写法同 data/README.md §6：param:<参数集ID>/<参数键>，
+  // 例如 param:AUTO-BATTLE-V1/account_daily_budget。参数集文件在
+  // data/config/<域>/params/<参数集ID>.yaml；参数集或参数键不存在、参数集为
+  // deprecated 时返回 ERROR_CODE_INVALID_ARGUMENT。
+  // 只能覆盖参数集里的参数；表格行里的字面值不在本字段范围内。
+  string key = 1;
+  // 新值的 JSON 字面量，形状与该参数的 value 相同（标量、同类型列表，或以品阶等 ID
+  // 为键的映射），单位按该参数声明的后缀类型（例如 _bps 写整数）；服务端按参数的
+  // type 校验，不合法时返回 ERROR_CODE_INVALID_ARGUMENT。
+  string value = 2;
+}
+
+// 每个响应都带的审计信息。
+message CalcMeta {
+  // 快照身份（data/README.md §7）：CV-YYYYMMDD-NN，开发快照为 dev-<哈希前 12 位>。
+  string config_version = 1;
+  // 计算所用快照的哈希（64 位小写十六进制 SHA-256）。带覆盖时仍是基础快照的哈希，
+  // 覆盖项见 overrides_applied。
+  string config_hash = 2;
+  // 公式库版本（各公式包版本的汇总），明细见 components。
+  string formula_version = 3;
+  repeated ComponentVersion components = 4;
+  // 实际使用的种子；不用随机的计算也回填请求值（可为 0）。
+  uint64 seed = 5;
+  // 随机流算法版本（platform/rng，P0-S02）。
+  string rng_version = 6;
+  repeated ParamOverride overrides_applied = 7;
+  // 服务端为本次请求分配的 ID，写进访问日志。
+  string request_id = 8;
+  // 快照的校验单号 VAL-…（data/README.md §7）；未经 shj-cfg check 的快照为空。
+  string validation_id = 9;
+}
+
+message ComponentVersion {
+  // 公式包或规则版本名，例如 "combat"、"LUCK-EQUIP-V1"。
+  string name = 1;
+  string version = 2;
+}
+
+// 一个属性值。单位按 02_requirements/05 §2.1 的“存储”列：固定值为整数，比例为万分比。
+message StatValue {
+  string stat_id = 1;
+  int64 value = 2;
+}
+
+// 分位数。单位由引用它的字段名后缀决定（如 ttk_ms、days_micro）。
+message Percentiles {
+  int64 p10 = 1;
+  int64 p50 = 2;
+  int64 p90 = 3;
+  int64 p99 = 4;
+}
+
+// 一步乘法中间值（浮点中间值，02_requirements/05 §3.2）。
+message FactorStep {
+  string name = 1;
+  double factor = 2;
+  double value_after = 3;
+}
+
+// 观察线与阻塞线判定（02_requirements/00 §9；07_qa/02 §4.3）。
+enum Verdict {
+  VERDICT_UNSPECIFIED = 0;
+  VERDICT_PASS = 1;
+  VERDICT_OUTSIDE_OBSERVE = 2;
+  VERDICT_BLOCKING = 3;
+}
+
+// 构筑档位（02_requirements/23 §3）。
+enum BuildBand {
+  BUILD_BAND_UNSPECIFIED = 0;
+  BUILD_BAND_G0 = 1;
+  BUILD_BAND_G1 = 2;
+  BUILD_BAND_G2 = 3;
+  BUILD_BAND_G3 = 4;
+}
+
+// 异步任务。耗时长的计算先返回 job，结果字段为空，之后用 GetJob 取。
+// 同样的请求（含种子与覆盖）命中已有任务时直接返回它（cache_hit = true）。
+message JobInfo {
+  string job_id = 1;
+  JobState state = 2;
+  int32 progress_bps = 3;
+  bool cache_hit = 4;
+  string error_detail = 5;
+}
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  JOB_STATE_QUEUED = 1;
+  JOB_STATE_RUNNING = 2;
+  JOB_STATE_DONE = 3;
+  JOB_STATE_FAILED = 4;
+}
+
+// ───────────────────────── 配置状态与目录 ─────────────────────────
+
+message GetConfigStatusRequest {}
+
+message GetConfigStatusResponse {
+  CalcMeta meta = 1;
+  int64 loaded_at_unix_ms = 2;
+  repeated ConfigCheck checks = 3;
+  repeated ConfigDomain domains = 4;
+}
+
+message ConfigCheck {
+  // CFG-CHK-001～026（06_data/04 §13）。
+  string check_id = 1;
+  repeated string domain_ids = 2;
+  CheckState state = 3;
+  int32 error_count = 4;
+  int32 warning_count = 5;
+  string detail = 6;
+}
+
+enum CheckState {
+  CHECK_STATE_UNSPECIFIED = 0;
+  CHECK_STATE_PASS = 1;
+  CHECK_STATE_FAIL = 2;
+  // 该域尚无数据：不显示为通过。
+  CHECK_STATE_NO_DATA = 3;
+  // 本阶段只登记、不执行（如需要读运行库的 CFG-CHK-014）。
+  CHECK_STATE_DEFERRED = 4;
+}
+
+message ConfigDomain {
+  string domain_id = 1;
+  bool has_data = 2;
+  int32 table_count = 3;
+  int32 draft_object_count = 4;
+}
+
+message GetCatalogRequest {}
+
+message GetCatalogResponse {
+  CalcMeta meta = 1;
+  repeated CatalogEntry entries = 2;
+}
+
+message CatalogEntry {
+  // 类别，如 "class"、"manual"、"skill"、"quality"、"slot"、"scene_type"、
+  // "monster_rank"、"quality_pool"、"grotto"、"species"、"soul_passive"、
+  // "affix"、"template"、"set"、"unique"、"realm"、"stat"、"dr_group"、"param"。
+  string kind = 1;
+  string id = 2;
+  // 本地化键，不是显示文案。
+  string name_key = 3;
+  // 从属关系，如功法所属门派、技能所属功法。
+  string parent_id = 4;
+}

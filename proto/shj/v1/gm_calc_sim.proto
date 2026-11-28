@@ -1,0 +1,343 @@
+// 工作台计算接口：仿真与总账类（对局时长、战斗矩阵、成长时间、毕业周期、奖励总账、罪恶与抵押）。
+//
+// 归属：D 线（gm*.proto）。单位约定与 ID 写法见 gm_calc_types.proto。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/gm_calc_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 对局时长 ─────────────────────────
+
+message CalcMatchDurationRequest {
+  CalcContext ctx = 1;
+  BuildBand band = 2;
+  AttributeBandEnd band_end = 3;
+  string attacker_manual_id = 4;
+  string defender_manual_id = 5;
+  OpeningDistance opening = 6;
+  // 仿真场数；0 表示只做静态估算。
+  int32 simulations = 7;
+}
+
+// 属性带的取值端（02_requirements/04 §3.1 第 1 条；23 §6）。
+enum AttributeBandEnd {
+  ATTRIBUTE_BAND_END_UNSPECIFIED = 0;
+  ATTRIBUTE_BAND_END_ATTACK = 1;
+  ATTRIBUTE_BAND_END_MIDDLE = 2;
+  ATTRIBUTE_BAND_END_DEFENSE = 3;
+}
+
+enum OpeningDistance {
+  OPENING_DISTANCE_UNSPECIFIED = 0;
+  OPENING_DISTANCE_MELEE = 1;
+  OPENING_DISTANCE_RANGED = 2;
+}
+
+message CalcMatchDurationResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  // 静态估算的击杀时间及其算式项（04 §3.1 估算口径，浮点中间值）。
+  int64 static_estimate_ms = 3;
+  repeated FactorStep static_terms = 4;
+  Percentiles sim_ttk_ms = 5;
+  int32 attacker_win_bps = 6;
+  int32 first_mover_win_bps = 7;
+  // 结束时攻击方剩余灵力占最大灵力的比例，P50。
+  int32 resource_remaining_p50_bps = 8;
+  DurationBracket bracket = 9;
+  DurationThresholds thresholds = 10;
+  Verdict verdict = 11;
+  // 越线场次的重放 ID。
+  repeated string replay_ids = 12;
+}
+
+// 短区间与长区间（DEC-2026-012；00 §9 第 1 条）。
+enum DurationBracket {
+  DURATION_BRACKET_UNSPECIFIED = 0;
+  DURATION_BRACKET_SHORT = 1;
+  DURATION_BRACKET_LONG = 2;
+}
+
+message DurationThresholds {
+  int64 observe_min_ms = 1;
+  int64 observe_max_ms = 2;
+  // 没有下阻塞线时为 0。
+  int64 block_min_ms = 3;
+  int64 block_max_ms = 4;
+}
+
+// ───────────────────────── 战斗矩阵 ─────────────────────────
+
+message QueryCombatMatrixRequest {
+  CalcContext ctx = 1;
+  // 查询已有运行；为空时按 ctx 启动一次运行（或命中同输入同种子的已有运行）。
+  string run_id = 2;
+  // 以下为筛选条件，为空表示不筛选。
+  repeated string manual_ids = 3;
+  repeated BuildBand bands = 4;
+  repeated MatrixMode modes = 5;
+  repeated TargetMode target_modes = 6;
+  // 只返回观察线外或触及阻塞线的格子。
+  bool flagged_only = 7;
+}
+
+enum MatrixMode {
+  MATRIX_MODE_UNSPECIFIED = 0;
+  MATRIX_MODE_PVE = 1;
+  MATRIX_MODE_PVP = 2;
+}
+
+enum TargetMode {
+  TARGET_MODE_UNSPECIFIED = 0;
+  TARGET_MODE_SINGLE = 1;
+  TARGET_MODE_GROUP = 2;
+}
+
+message QueryCombatMatrixResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  string run_id = 3;
+  int32 total_cells = 4;
+  repeated MatrixCell cells = 5;
+  // 完整报告的下载地址（工作台接口下的相对路径）。
+  string report_url = 6;
+}
+
+message MatrixCell {
+  string cell_id = 1;
+  string class_id = 2;
+  string manual_id = 3;
+  BuildBand band = 4;
+  MatrixMode mode = 5;
+  TargetMode target_mode = 6;
+  int64 instances = 7;
+  int64 seeds_per_instance = 8;
+  CellMetrics metrics = 9;
+  Verdict verdict = 10;
+  // 失败或越线原因的代码；通过时为空。
+  string failure_reason = 11;
+  repeated string replay_ids = 12;
+}
+
+// 每格的九项记录（07_qa/02 §4.1；23 §4.1）。标量取全部实例与种子的 P50。
+message CellMetrics {
+  int64 dps_micro = 1;
+  int64 burst_3s = 2;
+  int64 ehp = 3;
+  int64 recovery_5s = 4;
+  int64 control_60s_ms = 5;
+  int64 mobility_60s_mm = 6;
+  repeated ResourcePoint resource_curve = 7;
+  Percentiles ttk_ms = 8;
+}
+
+message ResourcePoint {
+  int64 t_ms = 1;
+  // 灵力占最大灵力的比例。
+  int32 mp_bps = 2;
+}
+
+// ───────────────────────── 成长时间 ─────────────────────────
+
+message CalcGrowthTimeRequest {
+  CalcContext ctx = 1;
+  int64 daily_effective_ms = 2;
+  // 手动战斗占比，其余按自动战斗折算（06 §7.1）。
+  int32 manual_share_bps = 3;
+  bool offline_meditation = 4;
+  bool monthly_pass = 5;
+  // 服务器活跃角色中位节点，用于追赶加成（06 §10）；0 表示不计追赶。
+  int32 server_median_node = 6;
+  int32 target_node = 7;
+  // 虚拟角色数；0 表示只给解析结果（各分位相同）。
+  int64 virtual_characters = 8;
+}
+
+message CalcGrowthTimeResponse {
+  CalcMeta meta = 1;
+  repeated NodeArrival nodes = 2;
+}
+
+message NodeArrival {
+  int32 node = 1;
+  int64 cultivation_required = 2;
+  // 设计表的累计标准有效时长（06 §6）。
+  int64 design_cumulative_ms = 3;
+  Percentiles effective_ms = 4;
+  Percentiles days_micro = 5;
+}
+
+// ───────────────────────── 毕业周期 ─────────────────────────
+
+message CalcGraduationCycleRequest {
+  CalcContext ctx = 1;
+  // 为空表示 G1、G2、G3。
+  repeated BuildBand bands = 2;
+  int64 virtual_characters = 3;
+  int64 daily_effective_ms = 4;
+  int32 trade_participation_bps = 5;
+  PartyMode party_mode = 6;
+  int32 manual_share_bps = 7;
+}
+
+enum PartyMode {
+  PARTY_MODE_UNSPECIFIED = 0;
+  PARTY_MODE_SOLO = 1;
+  PARTY_MODE_FIXED_PARTY = 2;
+  PARTY_MODE_SECT = 3;
+}
+
+message CalcGraduationCycleResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  repeated BandCycle bands = 3;
+}
+
+message BandCycle {
+  BuildBand band = 1;
+  Percentiles effective_ms = 2;
+  // 目标 P50、P90（00 §5）。
+  int64 target_p50_ms = 3;
+  int64 target_p90_ms = 4;
+  Verdict verdict = 5;
+  // 强化有效时间占比及红线区间（00 §9 第 4 条）。
+  int32 enhancement_share_bps = 6;
+  int32 enhancement_share_min_bps = 7;
+  int32 enhancement_share_max_bps = 8;
+  repeated SourceShare sources = 9;
+  repeated SlotCompletion slots = 10;
+  repeated ResourceFlow flows = 11;
+}
+
+message SourceShare {
+  // 路径类别（23 §7.4）：野外、洞天精英、团队首领、交易打造等。
+  string source_kind = 1;
+  int32 share_bps = 2;
+  int32 target_min_bps = 3;
+  int32 target_max_bps = 4;
+}
+
+message SlotCompletion {
+  string slot_id = 1;
+  int64 p50_ms = 2;
+  // 卡槽原因代码，如部位重复、来源垄断、无成交。
+  string bottleneck = 3;
+}
+
+message ResourceFlow {
+  // 灵石或材料 ID。
+  string resource_id = 1;
+  int64 minted_amount = 2;
+  int64 consumed_amount = 3;
+  int64 net_amount = 4;
+}
+
+// ───────────────────────── 奖励总账 ─────────────────────────
+
+message CalcRewardLedgerRequest {
+  CalcContext ctx = 1;
+  string realm_id = 2;
+}
+
+message CalcRewardLedgerResponse {
+  CalcMeta meta = 1;
+  string realm_id = 2;
+  int32 realm_radicand = 3;
+  repeated LedgerLine lines = 4;
+}
+
+// 一个预算账户或子账的上限与占用，均为每有效小时（00 §3.2–§3.4）。
+message LedgerLine {
+  // 如 BUD-QUEST、QUEST-MAIN、CULT-ELITE；合计行用 parent 的 ID。
+  string account_id = 1;
+  string parent_account_id = 2;
+  LedgerResource resource = 3;
+  // 下面四个 _micro 字段的单位。
+  LedgerUnit unit = 4;
+  int64 cap_micro = 5;
+  int64 used_micro = 6;
+  int64 headroom_micro = 7;
+  bool within_cap = 8;
+  // 换算成绝对数量（灵石、修为点、材料份）后的上限与占用。
+  int64 cap_absolute_micro = 9;
+  int64 used_absolute_micro = 10;
+  repeated LedgerContribution contributions = 11;
+}
+
+enum LedgerResource {
+  LEDGER_RESOURCE_UNSPECIFIED = 0;
+  LEDGER_RESOURCE_SPIRIT_STONE = 1;
+  LEDGER_RESOURCE_CULTIVATION = 2;
+  LEDGER_RESOURCE_MATERIAL = 3;
+}
+
+enum LedgerUnit {
+  LEDGER_UNIT_UNSPECIFIED = 0;
+  // 以 r_i 为单位（如 42.75r）。
+  LEDGER_UNIT_R = 1;
+  // 以 S_i 的比例为单位（如 0.0536S）。
+  LEDGER_UNIT_S = 2;
+  // 材料份。
+  LEDGER_UNIT_PORTION = 3;
+}
+
+message LedgerContribution {
+  string source_id = 1;
+  int64 used_micro = 2;
+}
+
+// ───────────────────────── 罪恶与抵押 ─────────────────────────
+
+message CalcRiskRequest {
+  CalcContext ctx = 1;
+  int32 sin_value = 2;
+  // 角色当前节点，决定 r_i（12 §5）。
+  int32 node = 3;
+  int64 spirit_stone_balance = 4;
+  // 填写时同时计算一次攻击与击杀产生的罪恶（12 §4.2）。
+  SinEventInput sin_event = 5;
+}
+
+message SinEventInput {
+  bool illegal_attack = 1;
+  bool illegal_kill = 2;
+  // 攻击者比受害者高出的大境界数。
+  int32 realm_gap = 3;
+  // 受害者先动手，转为互斗。
+  bool mutual_fight = 4;
+}
+
+message CalcRiskResponse {
+  CalcMeta meta = 1;
+  string red_name_tier_id = 2;
+  int32 realm_radicand = 3;
+  int32 confiscation_bps = 4;
+  int64 confiscation_cap_amount = 5;
+  // 按请求余额算出的罚没额。
+  int64 confiscation_amount = 6;
+  int32 soul_drop_chance_bps = 7;
+  SinGain sin_gain = 8;
+  repeated GrottoCollateral grottos = 9;
+}
+
+message SinGain {
+  int32 attack_sin = 1;
+  int32 kill_sin_base = 2;
+  int32 realm_gap_bonus_bps = 3;
+  int32 kill_sin = 4;
+  int32 total = 5;
+}
+
+// 一座洞天的一份抵押（12 §8；11 §7.6）。
+message GrottoCollateral {
+  string grotto_id = 1;
+  string region_realm_id = 2;
+  string min_soul_quality_id = 3;
+  int64 collateral_amount = 4;
+  int32 soul_drop_rate_bps = 5;
+  // 每次死亡的期望损失（灵石）。
+  int64 expected_loss_micro = 6;
+}

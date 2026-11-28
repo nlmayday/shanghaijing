@@ -1,0 +1,353 @@
+// 工作台计算接口：物品类（装备生成、强化与生产、兽魂、掉落模拟）。
+//
+// 归属：D 线（gm*.proto）。单位约定与 ID 写法见 gm_calc_types.proto。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/gm_calc_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 生产与合成被拒绝的原因。文案在前端按枚举名查文案表。
+enum ProductionRejectReason {
+  PRODUCTION_REJECT_REASON_UNSPECIFIED = 0;
+  // 目标大境界低于源装备（DEC-2026-020；02_requirements/22 §3）。
+  PRODUCTION_REJECT_REASON_INHERIT_TARGET_REALM_LOWER = 1;
+  PRODUCTION_REJECT_REASON_SLOT_MISMATCH = 2;
+  // 套装、唯一、教学装等不能作输入或祭品。
+  PRODUCTION_REJECT_REASON_INPUT_NOT_ELIGIBLE = 3;
+  PRODUCTION_REJECT_REASON_QUALITY_NOT_ALLOWED = 4;
+  PRODUCTION_REJECT_REASON_LEVEL_OUT_OF_RANGE = 5;
+  PRODUCTION_REJECT_REASON_SPECIES_MISMATCH = 6;
+}
+
+// ───────────────────────── 装备生成 ─────────────────────────
+
+message GenerateEquipmentRequest {
+  CalcContext ctx = 1;
+  int32 node = 2;
+  string slot_id = 3;
+  string quality_id = 4;
+  // 武器时指定门派。
+  string class_id = 5;
+  // 指定模板时覆盖 slot_id / class_id 的抽取。
+  string template_id = 6;
+  // 0 表示在节点区间内按权重抽取。
+  int32 item_level = 7;
+  // 固定资质 R（1000000 = 1.00）；缺省时按 aptitude_bands 抽取。
+  optional int64 aptitude_micro = 8;
+  // 强制套装或唯一替换；为空表示不替换。
+  string set_id = 9;
+  string unique_id = 10;
+  // 强制指定的词条与档位，用于构造超预算用例。
+  repeated AffixPick forced_affixes = 11;
+}
+
+message AffixPick {
+  string affix_id = 1;
+  int32 tier = 2;
+}
+
+message GenerateEquipmentResponse {
+  CalcMeta meta = 1;
+  EquipmentPreview item = 2;
+  EquipmentBudget budget = 3;
+  // 是否触发了超预算处理（07 §7.2）及每一步调整。
+  bool over_budget_handled = 4;
+  repeated BudgetAdjustment adjustments = 5;
+  // 生成流程（07 §15）每一步用的随机流与结果。
+  repeated GenerationStep steps = 6;
+  string rule_version = 7;
+  string seed_branch = 8;
+}
+
+// 实例预览，字段取 07 §15.1 中生成阶段决定的部分。
+message EquipmentPreview {
+  string template_id = 1;
+  int32 item_level = 2;
+  int32 node = 3;
+  string slot_id = 4;
+  string quality_id = 5;
+  int64 aptitude_micro = 6;
+  string aptitude_band_id = 7;
+  repeated StatValue base_stats = 8;
+  repeated AffixRoll affixes = 9;
+  string set_id = 10;
+  string unique_id = 11;
+  int32 base_share_bps = 12;
+}
+
+message AffixRoll {
+  string affix_id = 1;
+  int32 tier = 2;
+  // 单位按该词条属性的存储单位。
+  int64 value = 3;
+  int64 epu_micro = 4;
+}
+
+// 预算复核（07 §6、§7）。EPU 不取整，用 _micro 表示。
+message EquipmentBudget {
+  int64 natural_budget_epu_micro = 1;
+  int64 base_epu_micro = 2;
+  int64 affix_epu_micro = 3;
+  int64 reserve_epu_micro = 4;
+  int64 total_epu_micro = 5;
+  bool within_budget = 6;
+}
+
+message BudgetAdjustment {
+  int32 order = 1;
+  BudgetAdjustmentAction action = 2;
+  // 受影响词条在 affixes 中的下标；降基础份额时为 -1。
+  int32 affix_index = 3;
+  // 调整前后的简述（词条 ID 与档位，或基础份额）。
+  string before = 4;
+  string after = 5;
+  int64 total_epu_after_micro = 6;
+}
+
+// 超预算处理的四种动作，顺序见 07 §7.2。
+enum BudgetAdjustmentAction {
+  BUDGET_ADJUSTMENT_ACTION_UNSPECIFIED = 0;
+  BUDGET_ADJUSTMENT_ACTION_LOWER_BASE_SHARE = 1;
+  BUDGET_ADJUSTMENT_ACTION_LOWER_AFFIX_TIER = 2;
+  BUDGET_ADJUSTMENT_ACTION_SWITCH_AFFIX_FAMILY = 3;
+  BUDGET_ADJUSTMENT_ACTION_DROP_AFFIX = 4;
+}
+
+message GenerationStep {
+  int32 order = 1;
+  string step = 2;
+  // RNG_LOOT 或 RNG_GEN（05 §3.3）；不用随机的步骤为空。
+  string rng_stream = 3;
+  int32 rng_step = 4;
+  string result = 5;
+}
+
+// ───────────────────────── 强化与生产 ─────────────────────────
+
+enum ProductionOp {
+  PRODUCTION_OP_UNSPECIFIED = 0;
+  PRODUCTION_OP_ENHANCE = 1;
+  PRODUCTION_OP_CRAFT = 2;
+  PRODUCTION_OP_REFORGE = 3;
+  PRODUCTION_OP_SALVAGE = 4;
+  PRODUCTION_OP_INHERIT = 5;
+}
+
+message CalcProductionCostRequest {
+  CalcContext ctx = 1;
+  ProductionOp op = 2;
+  int32 node = 3;
+  // 为空表示整套八部位。
+  repeated string slot_ids = 4;
+  // 强化：从 from_level 到 to_level。
+  int32 from_level = 5;
+  int32 to_level = 6;
+  // 打造的输入品阶；分解、重铸的目标品阶。
+  string quality_id = 7;
+  InheritInput inherit = 8;
+}
+
+message InheritInput {
+  int32 source_node = 1;
+  string source_slot_id = 2;
+  int32 source_enhance_level = 3;
+  int32 target_node = 4;
+  string target_slot_id = 5;
+  int32 target_enhance_level = 6;
+}
+
+message CalcProductionCostResponse {
+  CalcMeta meta = 1;
+  ProductionOp op = 2;
+  bool allowed = 3;
+  ProductionRejectReason reject_reason = 4;
+  string material_id = 5;
+  // 合计。分解时 material_amount 为产出，其余为消耗。
+  int64 material_amount = 6;
+  // 灵石基数：乘境界倍率之前的合计（如 Σ12×M）。
+  int64 spirit_stone_base_amount = 7;
+  // 实际灵石：逐件逐级按 ceil 取整后的合计（00 §7；22 §2）。
+  int64 spirit_stone_amount = 8;
+  int32 realm_radicand = 9;
+  repeated CostLine lines = 10;
+  CraftOutcome craft = 11;
+  InheritOutcome inherit = 12;
+}
+
+message CostLine {
+  string slot_id = 1;
+  // 强化目标等级；其他操作为 0。
+  int32 level = 2;
+  int64 material_amount = 3;
+  int64 spirit_stone_base_amount = 4;
+  int64 spirit_stone_amount = 5;
+}
+
+message CraftOutcome {
+  // 产物节点取投入中最低节点（22 §4.1）。
+  int32 output_node = 1;
+  repeated QualityProbability output_qualities = 2;
+}
+
+message QualityProbability {
+  string quality_id = 1;
+  int64 probability_micro = 2;
+}
+
+// 继承结果（22 §3；00 §8）。当量单位为青石砂当量。
+message InheritOutcome {
+  int32 retention_bps = 1;
+  int64 source_equivalent_amount = 2;
+  int64 transferred_equivalent_amount = 3;
+  int32 source_level_after = 4;
+  int32 target_level_after = 5;
+  int64 surplus_equivalent_amount = 6;
+}
+
+// ───────────────────────── 兽魂 ─────────────────────────
+
+message CalcSoulRequest {
+  CalcContext ctx = 1;
+  string species_id = 2;
+  string quality_id = 3;
+  // 资质 A（1000000 = 1.00）。
+  int64 aptitude_micro = 4;
+  string passive_id = 5;
+  // 装备者当前节点，用于“节点攻击/生命/防御”类被动（08 §3）。
+  int32 wearer_node = 6;
+  // 填写时同时计算合成。
+  SoulSynthesisInput synthesis = 7;
+}
+
+message SoulSynthesisInput {
+  repeated SoulParent parents = 1;
+}
+
+message SoulParent {
+  string species_id = 1;
+  string quality_id = 2;
+  int64 aptitude_micro = 3;
+  string soul_realm_id = 4;
+  // 来源类别（野生、合成、宗门、游侠、本命），决定能否作父魂（08 §12）。
+  string source_type = 5;
+}
+
+message CalcSoulResponse {
+  CalcMeta meta = 1;
+  // 品阶系数 G。
+  int32 quality_mult_fp = 2;
+  // 神通数值倍率 G × A。
+  int64 value_mult_micro = 3;
+  repeated SoulSkillValue skill_values = 4;
+  // 被动可用预算 = 品阶被动预算指数 × A（08 §6）。
+  int64 passive_budget_micro = 5;
+  SoulPassiveValue passive = 6;
+  SoulSynthesisResult synthesis = 7;
+}
+
+message SoulSkillValue {
+  // 神通的数值分量，如伤害系数、护盾比例。
+  string component = 1;
+  int64 base_micro = 2;
+  int64 scaled_micro = 3;
+  // 控制、位移等不随品阶资质成长的分量为 false（08 §5、§7）。
+  bool scales = 4;
+}
+
+message SoulPassiveValue {
+  string passive_id = 1;
+  string stat_id = 2;
+  // 不取整的被动值（08 §8）：比例属性以小数表示（1.5pp → 15000），
+  // 固定属性以点数表示（12.5 点 → 12500000）。
+  int64 value_micro = 3;
+  // 进入属性聚合的值，单位为该属性的存储单位；取整方式由 rules/soul 决定。
+  int64 resolved_value = 4;
+}
+
+message SoulSynthesisResult {
+  bool allowed = 1;
+  ProductionRejectReason reject_reason = 2;
+  string output_quality_id = 3;
+  // 灵粹与灵石消耗；灵石按父魂最高 soul_realm 的倍率 ceil（08 §12）。
+  int64 spirit_essence_amount = 4;
+  int64 spirit_stone_amount = 5;
+  int32 realm_radicand = 6;
+  string output_soul_realm_id = 7;
+  int64 aptitude_min_micro = 8;
+  int64 aptitude_max_micro = 9;
+  bool bound = 10;
+  // 用 ctx.seed 派生生成随机流（RNG_GEN）的一次实际合成结果。
+  SoulRoll seeded_roll = 11;
+}
+
+message SoulRoll {
+  int64 aptitude_micro = 1;
+  string passive_id = 2;
+  // 无异变时为空。
+  string mutation_id = 3;
+}
+
+// ───────────────────────── 掉落模拟 ─────────────────────────
+
+message SimulateLootRequest {
+  CalcContext ctx = 1;
+  string monster_rank = 2;
+  // loot/quality_pools 的行 id；为空时由 monster_rank 与区域推导。
+  string quality_pool_id = 3;
+  int32 node = 4;
+  int64 samples = 5;
+  // 寻宝幸运评级（07 §10.1 LUCK-EQUIP-V1）。
+  int32 luck = 6;
+  bool auto_battle = 7;
+  // 同时统计装备与兽魂生成的合法性。
+  bool check_generation_legality = 8;
+}
+
+message SimulateLootResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  int64 samples = 3;
+  // 置信水平，9900 = 99%。
+  int32 confidence_bps = 4;
+  repeated ProbabilityEstimate estimates = 5;
+  // 无幸运与当前幸运的最终归一化品阶概率，同时公示（07 §10.1）。
+  repeated LuckComparison luck = 6;
+  repeated HourlyExpectation hourly = 7;
+  LegalityStats legality = 8;
+}
+
+message ProbabilityEstimate {
+  // 如 "equip.success"、"equip.quality.<quality_id>"、"soul.success"。
+  string metric_id = 1;
+  int64 trials = 2;
+  int64 hits = 3;
+  int64 theoretical_micro = 4;
+  int64 observed_micro = 5;
+  int64 ci_low_micro = 6;
+  int64 ci_high_micro = 7;
+  bool within_ci = 8;
+}
+
+message LuckComparison {
+  string quality_id = 1;
+  int64 without_luck_micro = 2;
+  int64 with_luck_micro = 3;
+}
+
+message HourlyExpectation {
+  // 如“指定门派武器每小时”（23 §7.1），单位：件或份每有效小时。
+  string metric_id = 1;
+  int64 per_hour_micro = 2;
+}
+
+message LegalityStats {
+  int64 equipment_generated = 1;
+  int64 equipment_illegal = 2;
+  int64 soul_samples = 3;
+  int64 soul_illegal = 4;
+  // 非法样本的重放 ID（最多若干条）。
+  repeated string illegal_replay_ids = 5;
+}
