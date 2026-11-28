@@ -64,6 +64,9 @@ func (r *runState) land(in damageInput, hit combat.HitResult, t num.Millis) (int
 		return 0, err
 	}
 	in.to.hp, in.to.shields = dmg.Target.HP, dmg.Target.Shields
+	if in.to.c.Undying && in.to.hp <= 0 {
+		in.to.hp = stat(&in.to.snap, attr.StatHPMax) // never falls: refilled (one-way kill time)
+	}
 	in.from.bd.TotalDamage += dmg.HPDamage
 	in.from.bd.DamageBySource[string(in.skill)] += dmg.HPDamage
 	r.emit(Event{At: t, Kind: EventHit, Source: in.from.c.ID, Target: in.to.c.ID, Skill: in.skill, Hit: hit, Damage: dmg})

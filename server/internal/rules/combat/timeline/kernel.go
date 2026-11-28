@@ -322,7 +322,7 @@ func (r *runState) tick(t num.Millis) error {
 		return err
 	}
 	for _, u := range r.units {
-		if !u.dead && u.hp <= 0 {
+		if !u.dead && !u.c.Undying && u.hp <= 0 {
 			u.dead = true
 			r.emit(Event{At: t, Kind: EventDeath, Source: u.c.ID})
 		}

@@ -50,6 +50,10 @@ type Combatant struct {
 	// are folded with the scenario's conditions (attr.ApplyConditions), so
 	// scene-conditional affixes count only where they hold (BG-05).
 	Snapshot *attr.Snapshot
+	// Undying keeps the combatant in the fight at any HP: it never dies, so
+	// a run measures the one-way kill time of its side on the other
+	// (02_requirements/04 §3.1 "A→B"; DEC-2026-098 on DEC-2026-012).
+	Undying bool
 }
 
 // ScenarioKind names a scenario shape, e.g. single dummy, pack, duel; the
