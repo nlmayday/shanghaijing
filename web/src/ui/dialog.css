@@ -1,0 +1,91 @@
+.ui-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--safe-min);
+  background: var(--c-scrim);
+}
+
+.ui-dialog-scrim--inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  background: transparent;
+}
+
+.ui-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: calc(480 * var(--u));
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--sp-4);
+  background: var(--c-surface);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-panel);
+  color: var(--c-text);
+}
+
+.ui-dialog:focus {
+  outline: none;
+}
+
+.ui-dialog__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+}
+
+.ui-dialog__body {
+  font-size: var(--fs-body);
+}
+
+.ui-dialog__check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  font-size: var(--fs-risk);
+  cursor: pointer;
+}
+
+.ui-dialog__check input {
+  width: var(--sp-5);
+  height: var(--sp-5);
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.ui-dialog__phrase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-body);
+}
+
+.ui-dialog__input {
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-risk);
+}
+
+.ui-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--gap-target);
+}

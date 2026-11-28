@@ -6,8 +6,11 @@
  * 字号再乘 --font-scale（设置里的 100% / 115% / 130%）。
  * 品阶、风险、关系、伤害类型的每个颜色都配一个 -mark 形状（clip-path），界面上颜色之外必须同时显示形状或文字。
  * 具体色值是 P0 的暂定值，正式色板由美术定稿后只改本文件（见 docs/tasks/ISSUES.md）。
+ *
+ * 主块同时作用于 [data-viewport] 元素：样张页用它在一个框里按另一种视口重新计算全部尺寸。
  */
-:root {
+:root,
+[data-viewport] {
   --u: 1px;
   --font-scale: 1;
   --font-body: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -175,6 +178,12 @@
   --z-panel: 20;
   --z-modal: 30;
   --z-toast: 40;
+
+  /* —— 视口基准（04_ux/02 §2），只给样张页与端到端脚本使用 —— */
+  --viewport-mobile-w: 844px;
+  --viewport-mobile-h: 390px;
+  --viewport-pc-w: 1280px;
+  --viewport-pc-h: 720px;
 }
 
 /* PC 是同一套变量的放大：1024×576 起与 1280×720 起两档。 */
@@ -185,6 +194,10 @@
 @media (min-width: 1280px) and (min-height: 720px) {
   :root { --u: 1.333px; }
 }
+
+/* 样张页强制视口：只在框内生效。 */
+[data-viewport="mobile"] { --u: 1px; }
+[data-viewport="pc"] { --u: 1.333px; }
 
 /* 字号三档（04_ux/02 §10），由设置写 data-font-scale。 */
 :root[data-font-scale="115"] { --font-scale: 1.15; }

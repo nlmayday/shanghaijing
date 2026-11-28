@@ -1,0 +1,46 @@
+.ui-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  color: var(--c-text-dim);
+  text-align: center;
+}
+
+.ui-state--error {
+  color: var(--c-danger);
+}
+
+.ui-state--disabled {
+  color: var(--c-text-disabled);
+}
+
+.ui-state__text {
+  font-size: var(--fs-body);
+}
+
+.ui-state__skeleton {
+  width: 100%;
+  height: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-raised);
+  animation: ui-pulse calc(var(--dur-slow) * 4) ease-in-out infinite alternate;
+}
+
+.ui-state__skeleton--short {
+  width: 60%;
+}
+
+.ui-state__retry {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-4);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}

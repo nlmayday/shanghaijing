@@ -1,0 +1,74 @@
+.ui-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  font-size: var(--fs-body);
+}
+
+.ui-progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.ui-progress__value {
+  font-family: var(--font-number);
+}
+
+.ui-progress__track {
+  position: relative;
+  display: flex;
+  height: var(--sp-3);
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-bg);
+}
+
+.ui-progress__fill {
+  flex-basis: 0;
+  background: var(--c-accent);
+  transition: flex-grow var(--dur-base) var(--ease-out);
+}
+
+.ui-progress__rest {
+  flex-basis: 0;
+}
+
+.ui-progress[data-state="loading"] .ui-progress__track::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  background: var(--c-accent);
+  opacity: 0.6;
+  animation: ui-progress-indeterminate calc(var(--dur-slow) * 4) ease-in-out infinite;
+}
+
+.ui-progress[data-state="error"] .ui-progress__track {
+  border-color: var(--c-danger);
+}
+
+.ui-progress[data-state="disabled"] {
+  color: var(--c-text-disabled);
+}
+
+.ui-progress__note {
+  color: var(--c-text-dim);
+}
+
+.ui-progress[data-state="error"] .ui-progress__note {
+  color: var(--c-danger);
+}
+
+@keyframes ui-progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}

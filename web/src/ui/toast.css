@@ -1,0 +1,67 @@
+.ui-toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+}
+
+.ui-toast {
+  --toast-color: var(--c-text-dim);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-left: var(--sp-1) solid var(--toast-color);
+  border-radius: var(--r-md);
+  background: var(--c-surface-raised);
+  box-shadow: var(--sh-raised);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}
+
+.ui-toast__mark {
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--toast-color);
+  clip-path: var(--mark-shape);
+}
+
+.ui-toast__kind {
+  color: var(--toast-color);
+  font-weight: var(--fw-bold);
+}
+
+.ui-toast__text {
+  flex: 1 1 calc(160 * var(--u));
+  min-width: 0;
+}
+
+.ui-toast__action-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.ui-toast__action {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-toast__action[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-toast__reason {
+  color: var(--c-text-dim);
+}

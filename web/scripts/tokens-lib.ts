@@ -5,7 +5,7 @@ export type TokenMap = ReadonlyMap<string, string>;
 /** 取第一个顶层 `:root {}` 块（基准 844×390、默认主题）里的自定义属性。 */
 export function parseBaseTokens(css: string): TokenMap {
   const text = css.replace(/\/\*[\s\S]*?\*\//gu, "");
-  const start = text.search(/(^|\})\s*:root\s*\{/u);
+  const start = text.search(/(^|\})\s*:root\s*(,[^{]*)?\{/u);
   if (start < 0) throw new Error("tokens.css 缺少 :root 块");
   const open = text.indexOf("{", start + 1);
   const close = text.indexOf("}", open);

@@ -1,0 +1,91 @@
+.ui-slot {
+  --slot-color: var(--c-border);
+  --slot-border: solid;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border: var(--border-thick) var(--slot-border) var(--slot-color);
+  border-radius: var(--r-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-slot[data-state="empty"] {
+  border-style: dashed;
+  background: var(--c-surface);
+  cursor: default;
+}
+
+.ui-slot[data-state="loading"] {
+  animation: ui-pulse calc(var(--dur-slow) * 4) ease-in-out infinite alternate;
+  cursor: progress;
+}
+
+.ui-slot[data-state="error"] {
+  border-color: var(--c-danger);
+}
+
+.ui-slot[data-state="disabled"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-slot__icon {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.ui-slot__mark {
+  position: absolute;
+  top: var(--sp-1);
+  left: var(--sp-1);
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--slot-color);
+  clip-path: var(--mark-shape);
+}
+
+.ui-slot__count {
+  position: absolute;
+  right: var(--sp-1);
+  bottom: 0;
+  font-size: var(--fs-body);
+  font-family: var(--font-number);
+  text-shadow: var(--sh-raised);
+}
+
+.ui-slot__badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 var(--sp-1);
+  border-radius: 0 var(--r-md) 0 var(--r-sm);
+  background: var(--c-warn);
+  color: var(--c-on-accent);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+}
+
+.ui-slot__lock {
+  position: absolute;
+  left: var(--sp-1);
+  bottom: var(--sp-1);
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--c-text-dim);
+  clip-path: polygon(20% 45%, 20% 25%, 35% 5%, 65% 5%, 80% 25%, 80% 45%, 100% 45%, 100% 100%, 0 100%, 0 45%);
+}
+
+.ui-slot__error {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  background: var(--c-danger);
+  clip-path: var(--shape-triangle);
+}

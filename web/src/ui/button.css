@@ -1,0 +1,85 @@
+.ui-button-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-4);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.ui-button:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.ui-button--primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: var(--fw-bold);
+}
+
+.ui-button--danger {
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
+.ui-button--combat {
+  min-width: var(--touch-combat);
+  min-height: var(--touch-combat);
+  border-radius: var(--r-pill);
+  padding: 0;
+}
+
+.ui-button[data-state="pending"] {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.ui-button[data-state="success"] {
+  border-color: var(--c-success);
+}
+
+.ui-button[data-state="error"] {
+  border-color: var(--c-danger);
+}
+
+.ui-button[data-state="disabled"] {
+  cursor: not-allowed;
+  background: var(--c-surface);
+  border-color: var(--c-border);
+  color: var(--c-text-disabled);
+  font-weight: var(--fw-regular);
+}
+
+.ui-button__done {
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--c-success);
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+}
+
+.ui-button__note {
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}
+
+.ui-button__note--error {
+  color: var(--c-danger);
+}

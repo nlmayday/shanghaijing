@@ -1,0 +1,72 @@
+import { useEffect, useRef, type ReactElement } from "react";
+import { t } from "../i18n";
+import { useRequestIdGenerator } from "./request-context";
+import "./shared.css";
+import "./button.css";
+
+/**
+ * 服务器按钮（04_ux/01 §5）：
+ * - idle 允许一次请求；pending 禁止重复提交并保留请求 ID；
+ * - error 显示原因，重试沿用同一个请求 ID（服务端按幂等键返回原结果）；
+ * - success 之后下一次操作换新 ID；disabled 必须带原因，不发送请求。
+ */
+interface ButtonBase {
+  readonly label: string;
+  readonly onPress: (requestId: string) => void;
+  readonly variant?: "primary" | "secondary" | "danger";
+  readonly size?: "normal" | "combat";
+}
+
+export type ButtonProps = ButtonBase &
+  (
+    | { readonly state: "idle" | "pending" | "success" }
+    | { readonly state: "error"; readonly errorText: string }
+    | { readonly state: "disabled"; readonly disabledReason: string }
+  );
+
+export function Button(props: ButtonProps): ReactElement {
+  const { label, onPress, state, variant = "primary", size = "normal" } = props;
+  const nextId = useRequestIdGenerator();
+  // 当前这次操作的请求 ID 与“已发出、等待结果”的锁。用 ref：两次点击可能落在同一次渲染之前。
+  const requestId = useRef<string | null>(null);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (state === "pending") return;
+    inFlight.current = false;
+    if (state === "success" || state === "idle") requestId.current = null;
+  }, [state]);
+
+  const press = (): void => {
+    if (state === "pending" || state === "disabled" || inFlight.current) return;
+    requestId.current ??= nextId();
+    inFlight.current = true;
+    onPress(requestId.current);
+  };
+
+  const note =
+    props.state === "disabled" ? props.disabledReason : props.state === "error" ? props.errorText : null;
+
+  return (
+    <span className="ui-button-wrap">
+      <button
+        type="button"
+        className={`ui-button ui-button--${variant}${size === "combat" ? " ui-button--combat" : ""}`}
+        data-state={state}
+        data-request-id={requestId.current ?? undefined}
+        aria-busy={state === "pending"}
+        aria-disabled={state === "disabled" || state === "pending"}
+        onClick={press}
+      >
+        {state === "pending" ? <span className="ui-spinner" aria-hidden="true" /> : null}
+        {state === "success" ? <span className="ui-button__done" aria-label={t("loc.ui.common.done")} /> : null}
+        <span>{label}</span>
+      </button>
+      {note !== null ? (
+        <span className={`ui-button__note ui-button__note--${state}`} role={state === "error" ? "alert" : undefined}>
+          {note}
+        </span>
+      ) : null}
+    </span>
+  );
+}

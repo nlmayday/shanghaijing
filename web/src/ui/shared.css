@@ -1,0 +1,32 @@
+/* 控件共用：等待动画与骨架脉动。 */
+.ui-spinner {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border: var(--border-thick) solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--r-pill);
+  animation: ui-spin calc(var(--dur-slow) * 3) linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner {
+    animation: none;
+    border-right-color: currentcolor;
+    opacity: 0.6;
+  }
+}
+
+@keyframes ui-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}

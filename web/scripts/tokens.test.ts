@@ -19,7 +19,7 @@ const CATEGORY_PREFIXES: Record<string, readonly string[]> = {
   动效时长: ["dur", "ease"],
   触控尺寸: ["touch"],
 };
-const SUPPORT_PREFIXES = ["u", "font", "shape", "border", "z", "joystick"];
+const SUPPORT_PREFIXES = ["u", "font", "shape", "border", "z", "joystick", "viewport"];
 const ALL_PREFIXES = new Set([...Object.values(CATEGORY_PREFIXES).flat(), ...SUPPORT_PREFIXES]);
 const prefixOf = (n: string): string => n.slice(2).split("-")[0] ?? "";
 

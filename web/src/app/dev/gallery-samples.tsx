@@ -1,0 +1,182 @@
+import type { ReactNode } from "react";
+import { t } from "../../i18n";
+import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
+
+// 样张页的样本：每个控件五种状态各一个。新控件先加到这里（AGENTS.md §7）。
+
+export const BUTTON_STATES = ["idle", "pending", "success", "error", "disabled"] as const;
+export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as const;
+
+export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
+
+export interface GalleryControl {
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress";
+  readonly title: string;
+  readonly states: readonly SampleState[];
+  readonly render: (state: SampleState) => ReactNode;
+}
+
+const noop = (): void => undefined;
+const sword = () => ({ name: t("loc.ui.gallery.sample.sword"), quality: "bao" as const, count: 1, bound: true });
+
+function buttonSample(state: SampleState): ReactNode {
+  const label = t("loc.ui.gallery.sample.buy");
+  if (state === "error") return <Button label={label} state="error" errorText={t("loc.ui.gallery.sample.timeout")} onPress={noop} />;
+  if (state === "disabled") return <Button label={label} state="disabled" disabledReason={t("loc.ui.gallery.sample.no_stone")} onPress={noop} />;
+  if (state === "pending" || state === "success" || state === "idle") return <Button label={label} state={state} onPress={noop} />;
+  return null;
+}
+
+function panelSample(state: SampleState): ReactNode {
+  const title = t("loc.ui.gallery.sample.bag");
+  switch (state) {
+    case "loading":
+      return <Panel title={title} view="loading" onClose={noop} />;
+    case "empty":
+      return <Panel title={title} view="empty" emptyText={t("loc.ui.gallery.sample.bag_empty")} onClose={noop} />;
+    case "error":
+      return <Panel title={title} view="error" errorText={t("loc.ui.gallery.sample.load_failed")} onRetry={noop} onClose={noop} />;
+    case "disabled":
+      return <Panel title={title} view="disabled" disabledReason={t("loc.ui.gallery.sample.in_combat")} onClose={noop} />;
+    default:
+      return (
+        <Panel title={title} view="ready" onClose={noop}>
+          <p>{t("loc.ui.gallery.sample.bag_content")}</p>
+        </Panel>
+      );
+  }
+}
+
+function slotSample(state: SampleState): ReactNode {
+  switch (state) {
+    case "loading":
+    case "empty":
+      return <ItemSlot view={state} />;
+    case "error":
+      return <ItemSlot view="error" />;
+    case "disabled":
+      return <ItemSlot view="disabled" disabledReason={t("loc.ui.gallery.sample.listed")} item={{ ...sword(), locked: true }} />;
+    default:
+      return (
+        <span className="gallery-row">
+          {(["fan", "ling", "bao", "xian", "shen"] as const).map((q) => (
+            <ItemSlot key={q} view="ready" item={{ name: t("loc.ui.gallery.sample.sword"), quality: q, count: 3 }} />
+          ))}
+          <ItemSlot view="ready" item={sword()} />
+        </span>
+      );
+  }
+}
+
+function toastSample(state: SampleState): ReactNode {
+  switch (state) {
+    case "loading":
+      return <Toast kind="pending" text={t("loc.ui.gallery.sample.timeout")} />;
+    case "empty":
+      return (
+        <span className="gallery-col">
+          <ToastRegion toasts={[]} />
+          <small>{t("loc.ui.gallery.sample.toast_empty")}</small>
+        </span>
+      );
+    case "error":
+      return <Toast kind="error" text={t("loc.ui.gallery.sample.toast_error")} />;
+    case "disabled":
+      return (
+        <Toast
+          kind="warn"
+          text={t("loc.ui.gallery.sample.toast_info")}
+          action={{ label: t("loc.ui.gallery.sample.view"), onPress: noop, disabledReason: t("loc.ui.gallery.sample.in_combat") }}
+        />
+      );
+    default:
+      return (
+        <span className="gallery-col">
+          <Toast kind="info" text={t("loc.ui.gallery.sample.toast_info")} action={{ label: t("loc.ui.gallery.sample.view"), onPress: noop }} />
+          <Toast kind="success" text={t("loc.ui.gallery.sample.toast_info")} />
+        </span>
+      );
+  }
+}
+
+function confirmSample(state: SampleState): ReactNode {
+  const base = {
+    title: t("loc.ui.gallery.sample.confirm_title"),
+    inline: true,
+    onConfirm: noop,
+    onCancel: noop,
+    danger: true,
+  };
+  const body = <p>{t("loc.ui.gallery.sample.confirm_body")}</p>;
+  const ack = [t("loc.ui.gallery.sample.confirm_ack")];
+  switch (state) {
+    case "loading":
+      return <ConfirmDialog {...base} state="pending">{body}</ConfirmDialog>;
+    case "empty":
+      return <ConfirmDialog {...base} danger={false} state="idle">{<p>{t("loc.ui.gallery.sample.confirm_empty")}</p>}</ConfirmDialog>;
+    case "error":
+      return <ConfirmDialog {...base} state="error" errorText={t("loc.ui.gallery.sample.confirm_error")}>{body}</ConfirmDialog>;
+    case "disabled":
+      return <ConfirmDialog {...base} state="disabled" disabledReason={t("loc.ui.gallery.sample.confirm_locked")}>{body}</ConfirmDialog>;
+    default:
+      return (
+        <ConfirmDialog {...base} state="idle" acknowledgements={ack} confirmPhrase={t("loc.ui.gallery.sample.sword")}>
+          {body}
+        </ConfirmDialog>
+      );
+  }
+}
+
+function tabsSample(state: SampleState): ReactNode {
+  const tabs = [
+    { id: "gear", label: t("loc.ui.gallery.sample.tab_gear") },
+    { id: "soul", label: t("loc.ui.gallery.sample.tab_soul"), disabledReason: t("loc.ui.gallery.sample.tab_locked") },
+  ];
+  const common = { tabs, activeId: "gear", onChange: noop };
+  switch (state) {
+    case "loading":
+      return <Tabs {...common} view="loading" />;
+    case "empty":
+      return <Tabs {...common} view="empty" emptyText={t("loc.ui.gallery.sample.tab_empty")} />;
+    case "error":
+      return <Tabs {...common} view="error" errorText={t("loc.ui.gallery.sample.load_failed")} onRetry={noop} />;
+    case "disabled":
+      return <Tabs {...common} view="disabled" disabledReason={t("loc.ui.gallery.sample.in_combat")} />;
+    default:
+      return (
+        <Tabs {...common} view="ready">
+          <p>{t("loc.ui.gallery.sample.bag_content")}</p>
+        </Tabs>
+      );
+  }
+}
+
+function progressSample(state: SampleState): ReactNode {
+  const label = t("loc.ui.gallery.sample.exp");
+  switch (state) {
+    case "loading":
+      return <ProgressBar label={label} view="loading" />;
+    case "empty":
+      return <ProgressBar label={label} view="empty" emptyText={t("loc.ui.gallery.sample.exp_empty")} />;
+    case "error":
+      return <ProgressBar label={label} view="error" errorText={t("loc.ui.gallery.sample.load_failed")} />;
+    case "disabled":
+      return <ProgressBar label={label} view="disabled" disabledReason={t("loc.ui.gallery.sample.exp_disabled")} />;
+    default:
+      return <ProgressBar label={label} view="ready" value={1440} max={2400} />;
+  }
+}
+
+export const GALLERY_CONTROLS: readonly GalleryControl[] = [
+  { id: "button", title: t("loc.ui.gallery.control.button"), states: BUTTON_STATES, render: buttonSample },
+  { id: "panel", title: t("loc.ui.gallery.control.panel"), states: VIEW_STATES, render: panelSample },
+  { id: "item-slot", title: t("loc.ui.gallery.control.item_slot"), states: VIEW_STATES, render: slotSample },
+  { id: "toast", title: t("loc.ui.gallery.control.toast"), states: VIEW_STATES, render: toastSample },
+  { id: "confirm", title: t("loc.ui.gallery.control.confirm"), states: VIEW_STATES, render: confirmSample },
+  { id: "tabs", title: t("loc.ui.gallery.control.tabs"), states: VIEW_STATES, render: tabsSample },
+  { id: "progress", title: t("loc.ui.gallery.control.progress"), states: VIEW_STATES, render: progressSample },
+];
+
+export function stateLabel(state: SampleState): string {
+  return t(`loc.ui.gallery.state.${state}`);
+}
