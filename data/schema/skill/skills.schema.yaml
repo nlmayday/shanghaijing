@@ -56,10 +56,19 @@ properties:
   # —— 施放 ——
   cast_type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   target_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
-  range_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  # 施放距离是连续几何（06_data/04§4“除非技能明确连续几何”）；专项未给距离的技能留 null（P0-D08，ISS-101）。
+  range_m:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+    x-continuous: true
   windup_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
   commit_at_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
-  recovery_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  # 专项未给后摇时留 null（P0-D08，ISS-101）。
+  recovery_ms:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/ms}
   cooldown_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
   cancel_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   # 技能位移规则；位移上限受 02_requirements/05§10.3 约束。无位移的技能为 null。
@@ -93,21 +102,28 @@ properties:
   radius:
     oneOf:
       - {type: "null"}
-      - {$ref: ../_common/types.schema.yaml#/$defs/m}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+    x-continuous: true
   length:
     oneOf:
       - {type: "null"}
-      - {$ref: ../_common/types.schema.yaml#/$defs/m}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+    x-continuous: true
   width:
     oneOf:
       - {type: "null"}
-      - {$ref: ../_common/types.schema.yaml#/$defs/m}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+    x-continuous: true
   angle:
     oneOf:
       - {type: "null"}
       - {type: integer, minimum: 0, maximum: 360}
     x-unit: deg
-  max_targets: {type: integer, minimum: 1}
+  # 专项未给目标上限的范围技能留 null（P0-D08，ISS-101）。
+  max_targets:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 1}
   collision: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   line_of_sight: {type: boolean}
   # —— 结算 ——

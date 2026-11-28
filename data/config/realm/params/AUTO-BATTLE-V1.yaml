@@ -1,0 +1,24 @@
+# unreachable_stop 是停止原因 UNREACHABLE 的“连续30秒不可达”，表里没有对应字段（ISS-101）。
+param_set: AUTO-BATTLE-V1
+sources: [02_requirements/06§7.1]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: auto-battle-v1
+  display_name_key: loc.param.auto_battle_v1.name
+params:
+  account_daily_budget: {type: _min, value: 90}
+  settlement_tick: {type: _ms, value: 10000}
+  cultivation_rate: {type: _bps, value: 5000}
+  spirit_rate: {type: _bps, value: 4000}
+  material_rate: {type: _bps, value: 4000}
+  equipment_roll_rate: {type: _bps, value: 2500}
+  unreachable_stop: {type: _s, value: 30}

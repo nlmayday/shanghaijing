@@ -29,5 +29,10 @@ properties:
     uniqueItems: true
     items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
   # 原文只写 starting_bundle_id；目录中唯一的奖励包表是 quest/reward_bundles（06_data/04§9.2）。
-  starting_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/reward_bundles}
+  # 专项未给开局奖励包，录入前留 null（P0-D08，ISS-101）。
+  starting_bundle_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/reward_bundles
 unevaluatedProperties: false

@@ -1,0 +1,24 @@
+# cost_formula.* 是 mp_cost 统一公式的三个系数（2、2×C、0.2×CD 秒），表里没有对应字段（ISS-101）。
+param_set: CLASS-RESOURCE-RULES-V1
+sources: [02_requirements/05§2.1, 02_requirements/05§10.1, 02_requirements/04§9.2]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: class-resource-rules-v1
+  display_name_key: loc.param.class_resource_rules_v1.name
+params:
+  base_regen_bps: {type: _bps, value: 150}
+  regen_cap:
+    type: _bps
+    value: {permanent: 250, combat: 400}
+  cost_formula.base: {type: _fp, value: 20000}
+  cost_formula.per_budget: {type: _fp, value: 20000}
+  cost_formula.per_cooldown_second: {type: _fp, value: 2000}

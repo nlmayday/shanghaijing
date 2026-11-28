@@ -1,0 +1,27 @@
+# quest_rate 是 CULT-QUEST 上限占标准修为/小时的万分比（0.06S_i）；helper_rate 是助战包的 R_i 倍数（0.1R_i）。
+param_set: REALM-CULTIVATION-SOURCES-V1
+sources: [02_requirements/00§2, 02_requirements/00§3.3, 02_requirements/00§3.4, 02_requirements/06§7, 02_requirements/06§8.1]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: realm-cultivation-sources-v1
+  display_name_key: loc.param.realm_cultivation_sources_v1.name
+params:
+  kill_rate: {type: _ref, value: 'col:realm/realms/normal_kill_cultivation'}
+  kills_per_std_hour: {type: _count, value: 150}
+  normal_kill_share: {type: _bps, value: 7500}
+  quest_rate: {type: _bps, value: 600}
+  trial_rate: {type: _bps, value: 0}
+  offline_rate: {type: _bps, value: 1500}
+  daily_cap_std_hours: {type: _min, value: 30}
+  pass_daily_cap_std_hours: {type: _min, value: 45}
+  minor_rule: {type: _ref, value: ALLOWED_PERIOD_ONLY}
+  helper_rate: {type: _ratio_fp, value: 1000}

@@ -1,0 +1,20 @@
+# 切换消耗＝当前境界标准普通刷怪 15 分钟的灵石；std_stone_per_hour 是主数值表§3 的普通怪 600r/小时。乘 r 后的取整见 ISS-065。
+param_set: SKILL-MANUALS-V1
+sources: [02_requirements/06§11, 02_requirements/00§3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: skill-manuals-v1
+  display_name_key: loc.param.skill_manuals_v1.name
+params:
+  switch_rule.cost: {type: _min, value: 15}
+  switch_rule.cooldown_ms: {type: _ms, value: 1800000}
+  switch_rule.std_stone_per_hour: {type: _amount, value: 600}

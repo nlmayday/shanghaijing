@@ -1,0 +1,89 @@
+# 只写参数引用与列引用（06_data/04§5.4）。control_dr 只有一个分组字段，定身、沉默、缴械用同一序列与重置时间（05§7.1，ISS-089）。
+# 攻击上限作用于 ATK_MIN 与 ATK_MAX 的平均值，两行引用同一参数；脱战移速上限用 overflow_rule=TRUNCATE_OUT_OF_COMBAT 区分。
+table: combat_rules
+sources: [02_requirements/05§2.2, 02_requirements/05§3, 02_requirements/05§4, 02_requirements/05§6, 02_requirements/05§7, 02_requirements/05§8, 02_requirements/05§10, 02_requirements/04§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: combat-rules-v1
+  display_name_key: loc.combat.rules.name
+  formula_version: combat.v1
+  step_order: [legality, geometry, attack_sample, skill_coefficient, crit, damage_bonus, vulnerability, defense, damage_reduction, scene, block, transfer, shield, hp, life_save, death, derived]
+  defense_k_ref: col:realm/realm_nodes/K
+  crit: {base_rate_ref: 'param:COMBAT-COMBAT-RULES-V1/crit.base_rate', damage_multiplier_ref: 'param:COMBAT-COMBAT-RULES-V1/crit.damage_multiplier', resist_rule_ref: 'param:COMBAT-COMBAT-RULES-V1/crit.resist_rule'}
+  penetration_rule_ref: param:COMBAT-COMBAT-RULES-V1/penetration_rule
+  scene_modifiers:
+  - {scene_type: PVE, damage_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pve.damage_coefficient_fp', heal_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pve.heal_coefficient_fp', lifesteal_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pve.lifesteal_efficiency_fp',
+    block_and_self_shield_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pve.block_and_self_shield_efficiency_fp'}
+  - {scene_type: CAVE, damage_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.cave.damage_coefficient_fp', heal_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.cave.heal_coefficient_fp',
+    lifesteal_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.cave.lifesteal_efficiency_fp', block_and_self_shield_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.cave.block_and_self_shield_efficiency_fp'}
+  - {scene_type: PVP, damage_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pvp.damage_coefficient_fp', heal_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pvp.heal_coefficient_fp', lifesteal_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pvp.lifesteal_efficiency_fp',
+    block_and_self_shield_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.pvp.block_and_self_shield_efficiency_fp'}
+  - {scene_type: DUEL, damage_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.duel.damage_coefficient_fp', heal_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.duel.heal_coefficient_fp',
+    lifesteal_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.duel.lifesteal_efficiency_fp', block_and_self_shield_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.duel.block_and_self_shield_efficiency_fp'}
+  - {scene_type: VEIN_WAR, damage_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.vein_war.damage_coefficient_fp', heal_coefficient_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.vein_war.heal_coefficient_fp',
+    lifesteal_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.vein_war.lifesteal_efficiency_fp', block_and_self_shield_efficiency_fp_ref: 'param:COMBAT-COMBAT-RULES-V1/scene.vein_war.block_and_self_shield_efficiency_fp'}
+  recovery_budget: {window_ms_ref: 'param:COMBAT-COMBAT-RULES-V1/recovery_budget.window_ms', cap_ref: 'param:COMBAT-COMBAT-RULES-V1/recovery_budget.cap'}
+  shield_rules: {stack_rule: SAME_KIND_HIGHER_ELSE_EARLIEST_EXPIRY, cap_ref: 'param:COMBAT-COMBAT-RULES-V1/shield_rules.cap'}
+  control_dr:
+    dr_group: HARD
+    step_ratios_fp_ref: ['param:COMBAT-COMBAT-RULES-V1/control_dr.step_1', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_2', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_3', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_4']
+    reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
+  interrupt_rules:
+    interruptible_tags: []
+    mechanic_declared_interrupts: [INTERRUPT_BY_DAMAGE]
+    default_cast_stability: {player_ref: 'param:COMBAT-COMBAT-RULES-V1/interrupt.default_cast_stability.player', boss_ref: 'param:COMBAT-COMBAT-RULES-V1/interrupt.default_cast_stability.boss'}
+    default_on_interrupt: {mp_cost_ratio_bps_ref: 'param:COMBAT-COMBAT-RULES-V1/interrupt.default_on_interrupt.mp_cost_ratio_bps', cooldown_ratio_bps_ref: 'param:COMBAT-COMBAT-RULES-V1/interrupt.default_on_interrupt.cooldown_ratio_bps'}
+  aoe_falloff: {same_target_window_ms_ref: 'param:COMBAT-COMBAT-RULES-V1/aoe_falloff.same_target_window_ms', thresholds_ref: 'param:COMBAT-COMBAT-RULES-V1/aoe_falloff.thresholds'}
+  action_floor_ref: param:COMBAT-COMBAT-RULES-V1/action_floor
+  attribute_caps:
+  - {stat_id: ATK_MIN, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.attack.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.attack.combat', overflow_rule: SCALE_RADIUS_TO_AVERAGE_CAP}
+  - {stat_id: ATK_MAX, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.attack.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.attack.combat', overflow_rule: SCALE_RADIUS_TO_AVERAGE_CAP}
+  - {stat_id: HP_MAX, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.hp.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.hp.combat', overflow_rule: TRUNCATE_KEEP_CURRENT}
+  - {stat_id: DEF, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.defense.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.defense.combat', overflow_rule: TRUNCATE}
+  - {stat_id: MP_MAX, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.mp.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.mp.combat', overflow_rule: TRUNCATE_KEEP_CURRENT}
+  - {stat_id: MP_REGEN, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.mp_regen.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.mp_regen.combat', overflow_rule: TRUNCATE}
+  - {stat_id: CRIT_CHANCE, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_chance.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_chance.combat', overflow_rule: TRUNCATE}
+  - {stat_id: CRIT_RESIST, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_resist.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_resist.combat', overflow_rule: TRUNCATE}
+  - {stat_id: CRIT_MULT, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_mult.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_mult.combat', overflow_rule: TRUNCATE_MIN_100}
+  - {stat_id: CRIT_DAMAGE_REDUCE, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_damage_reduce.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.crit_damage_reduce.combat', overflow_rule: TRUNCATE}
+  - {stat_id: ATTACK_SPEED, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.attack_speed.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.attack_speed.combat', overflow_rule: TRUNCATE}
+  - {stat_id: MOVE_SPEED, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed.combat', overflow_rule: TRUNCATE}
+  - {stat_id: MOVE_SPEED_BONUS, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed_bonus.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed_bonus.combat', overflow_rule: TRUNCATE}
+  - {stat_id: MOVE_SPEED_BONUS, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed_bonus_out_of_combat.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed_bonus_out_of_combat.combat',
+    overflow_rule: TRUNCATE_OUT_OF_COMBAT}
+  - {stat_id: COOLDOWN_REDUCTION, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.cooldown_reduction.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.cooldown_reduction.combat', overflow_rule: TRUNCATE}
+  - {stat_id: PERCENT_ARMOR_BREAK, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.percent_armor_break.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.percent_armor_break.combat', overflow_rule: TRUNCATE}
+  - {stat_id: PERCENT_PEN, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.percent_pen.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.percent_pen.combat', overflow_rule: TRUNCATE}
+  - {stat_id: DAMAGE_REDUCTION, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.damage_reduction.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.damage_reduction.combat', overflow_rule: TRUNCATE}
+  - {stat_id: BLOCK_CHANCE, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.block_chance.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.block_chance.combat', overflow_rule: NO_PERMANENT_SOURCE}
+  - {stat_id: BLOCK_REDUCTION, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.block_reduction.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.block_reduction.combat', overflow_rule: NO_PERMANENT_SOURCE}
+  - {stat_id: TENACITY, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.tenacity.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.tenacity.combat', overflow_rule: TRUNCATE_MIN_100MS}
+  - {stat_id: DAMAGE_BONUS, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.damage_bonus.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.damage_bonus.combat', overflow_rule: TRUNCATE}
+  - {stat_id: VULNERABILITY, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.vulnerability.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.vulnerability.combat', overflow_rule: NO_PERMANENT_SOURCE}
+  - {stat_id: HEAL_BONUS, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.heal_bonus.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.heal_bonus.combat', overflow_rule: TRUNCATE}
+  - {stat_id: HEAL_RECEIVED, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.heal_received.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.heal_received.combat', overflow_rule: TRUNCATE}
+  - {stat_id: ANTI_HEAL, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.anti_heal.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.anti_heal.combat', overflow_rule: NO_PERMANENT_SOURCE}
+  - {stat_id: SHIELD_BONUS, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.shield_bonus.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.shield_bonus.combat', overflow_rule: TRUNCATE}
+  - {stat_id: POTION_BONUS, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.potion_bonus.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.potion_bonus.combat', overflow_rule: TRUNCATE}
+  - {stat_id: BASIC_LIFESTEAL, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.basic_lifesteal.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.basic_lifesteal.combat', overflow_rule: TRUNCATE}
+  - {stat_id: SKILL_LIFESTEAL, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.skill_lifesteal.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.skill_lifesteal.combat', overflow_rule: TRUNCATE}
+  - {stat_id: FLAT_ARMOR_BREAK, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.flat_armor_break.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.flat_armor_break.combat', overflow_rule: TRUNCATE}
+  - {stat_id: FLAT_PEN, soft_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.flat_pen.permanent', hard_cap_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.flat_pen.combat', overflow_rule: TRUNCATE}
+  rounding:
+  - {step: fixed_attribute, mode: FLOOR}
+  - {step: damage, mode: FLOOR}
+  - {step: heal, mode: FLOOR}
+  - {step: shield, mode: FLOOR}
+  - {step: dot_ticks, mode: FLOOR}
+  out_of_combat_ms: {pve_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pve', pvp_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pvp'}
+  attack_spread_bps_ref: param:COMBAT-COMBAT-RULES-V1/attack_spread_bps

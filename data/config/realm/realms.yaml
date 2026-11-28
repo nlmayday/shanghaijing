@@ -1,0 +1,20 @@
+# r_ratio_fp 以 1000000 为 1（Schema x-scale），筑基 √2、元婴 √8 取到小数点后六位。
+table: realms
+sources: [02_requirements/00§2, 02_requirements/06§5, 06_data/04§5.6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- {id: lianqi, display_name_key: loc.realm.lianqi.name, realm_id: lianqi, realm_order: 1, r_ratio_fp: 1000000, std_cultivation_per_hour: 2000, normal_kill_cultivation: 10}
+- {id: zhuji, display_name_key: loc.realm.zhuji.name, realm_id: zhuji, realm_order: 2, r_ratio_fp: 1414214, std_cultivation_per_hour: 4000, normal_kill_cultivation: 20}
+- {id: jindan, display_name_key: loc.realm.jindan.name, realm_id: jindan, realm_order: 3, r_ratio_fp: 2000000, std_cultivation_per_hour: 8000, normal_kill_cultivation: 40}
+- {id: yuanying, display_name_key: loc.realm.yuanying.name, realm_id: yuanying, realm_order: 4, r_ratio_fp: 2828427, std_cultivation_per_hour: 16000, normal_kill_cultivation: 80}
+- {id: huashen, display_name_key: loc.realm.huashen.name, realm_id: huashen, realm_order: 5, r_ratio_fp: 4000000, std_cultivation_per_hour: 32000, normal_kill_cultivation: 160}

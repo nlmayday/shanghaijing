@@ -1,0 +1,53 @@
+# MEDITATION（在线静修）专项没有给速率，暂不建行。普通击杀与自动战斗的账户名原文未给，沿用 B 线 CULT-NORMAL、CULT-AUTO。
+table: cultivation_sources
+sources: [02_requirements/06§7, 02_requirements/06§8.1, 02_requirements/00§2, 02_requirements/00§3.3, 02_requirements/00§3.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: kill
+  display_name_key: loc.realm.cultivation.kill
+  source_id: KILL
+  budget_id: CULT-NORMAL
+  rate_ref: param:REALM-CULTIVATION-SOURCES-V1/kill_rate
+  multipliers: [CULT-CATCHUP, CULT-PASS]
+- id: quest
+  display_name_key: loc.realm.cultivation.quest
+  source_id: QUEST
+  budget_id: CULT-QUEST
+  rate_ref: param:REALM-CULTIVATION-SOURCES-V1/quest_rate
+  multipliers: [CULT-CATCHUP, CULT-PASS]
+- id: trial
+  display_name_key: loc.realm.cultivation.trial
+  source_id: TRIAL
+  budget_id: CULT-QUEST
+  rate_ref: param:REALM-CULTIVATION-SOURCES-V1/trial_rate
+  multipliers: []
+- id: offline
+  display_name_key: loc.realm.cultivation.offline
+  source_id: OFFLINE
+  budget_id: CULT-OFFLINE
+  rate_ref: param:REALM-CULTIVATION-SOURCES-V1/offline_rate
+  multipliers: []
+  offline_meditation: {rate_ref: 'param:REALM-CULTIVATION-SOURCES-V1/offline_rate', daily_cap_std_hours_ref: 'param:REALM-CULTIVATION-SOURCES-V1/daily_cap_std_hours', cap_scope: ACCOUNT_PER_BUSINESS_DAY,
+    per_session_cap: NONE, budget_id: CULT-OFFLINE, catchup_applies: false, pass_daily_cap_std_hours_ref: 'param:REALM-CULTIVATION-SOURCES-V1/pass_daily_cap_std_hours', minor_rule_ref: 'param:REALM-CULTIVATION-SOURCES-V1/minor_rule'}
+- id: auto
+  display_name_key: loc.realm.cultivation.auto
+  source_id: AUTO
+  budget_id: CULT-AUTO
+  rate_ref: param:AUTO-BATTLE-V1/cultivation_rate
+  multipliers: []
+- id: helper
+  display_name_key: loc.realm.cultivation.helper
+  source_id: HELPER
+  budget_id: CULT-SOCIAL
+  rate_ref: param:REALM-CULTIVATION-SOURCES-V1/helper_rate
+  multipliers: []

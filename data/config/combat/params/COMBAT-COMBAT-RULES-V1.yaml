@@ -1,0 +1,140 @@
+# cap.attack/hp/defense/flat_* 是当前节点锚点 A/H/D 的万分比；cap.move_speed 是地面移速上限 8 米/秒（毫米/秒）。
+# 无永久面板来源的属性 permanent 记 0。VEIN_WAR 的伤害系数专项未单列，取 04§3 的 PVP 基线 0.90（ISS-101）。
+# control_dr.min_effective_ms、interrupt.interruptible_windup_min_ms、lifesteal.*、trigger.*、safety_threshold 没有对应字段，暂存（ISS-101）。
+param_set: COMBAT-COMBAT-RULES-V1
+sources: [02_requirements/05§2.2, 02_requirements/05§3.2, 02_requirements/05§4, 02_requirements/05§6, 02_requirements/05§7.0, 02_requirements/05§7.1, 02_requirements/05§8.1, 02_requirements/05§10, 02_requirements/04§3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: combat-combat-rules-v1
+  display_name_key: loc.param.combat_combat_rules_v1.name
+params:
+  crit.base_rate: {type: _bps, value: 500}
+  crit.damage_multiplier: {type: _bps, value: 15000}
+  crit.resist_rule: {type: _ref, value: SUBTRACT_AFTER_CAP}
+  penetration_rule: {type: _ref, value: ARMOR_BREAK_THEN_PENETRATION}
+  scene.pve.damage_coefficient_fp: {type: _fp, value: 10000}
+  scene.pve.heal_coefficient_fp: {type: _fp, value: 10000}
+  scene.pve.lifesteal_efficiency_fp: {type: _fp, value: 10000}
+  scene.pve.block_and_self_shield_efficiency_fp: {type: _fp, value: 10000}
+  scene.cave.damage_coefficient_fp: {type: _fp, value: 10000}
+  scene.cave.heal_coefficient_fp: {type: _fp, value: 10000}
+  scene.cave.lifesteal_efficiency_fp: {type: _fp, value: 10000}
+  scene.cave.block_and_self_shield_efficiency_fp: {type: _fp, value: 10000}
+  scene.pvp.damage_coefficient_fp: {type: _fp, value: 9000}
+  scene.pvp.heal_coefficient_fp: {type: _fp, value: 7000}
+  scene.pvp.lifesteal_efficiency_fp: {type: _fp, value: 5000}
+  scene.pvp.block_and_self_shield_efficiency_fp: {type: _fp, value: 5000}
+  scene.duel.damage_coefficient_fp: {type: _fp, value: 9000}
+  scene.duel.heal_coefficient_fp: {type: _fp, value: 7000}
+  scene.duel.lifesteal_efficiency_fp: {type: _fp, value: 5000}
+  scene.duel.block_and_self_shield_efficiency_fp: {type: _fp, value: 5000}
+  scene.vein_war.damage_coefficient_fp: {type: _fp, value: 9000}
+  scene.vein_war.heal_coefficient_fp: {type: _fp, value: 6500}
+  scene.vein_war.lifesteal_efficiency_fp: {type: _fp, value: 5000}
+  scene.vein_war.block_and_self_shield_efficiency_fp: {type: _fp, value: 5000}
+  recovery_budget.window_ms: {type: _ms, value: 5000}
+  recovery_budget.cap:
+    type: _bps
+    value: {PVE: 4000, CAVE: 3500, PVP: 3000, DUEL: 3000, VEIN_WAR: 2500}
+  shield_rules.cap:
+    type: _bps
+    value: {single_permanent: 1800, single_combat: 2500, total: 4000}
+  control_dr.step_1: {type: _bps, value: 10000}
+  control_dr.step_2: {type: _bps, value: 5000}
+  control_dr.step_3: {type: _bps, value: 2500}
+  control_dr.step_4: {type: _bps, value: 0}
+  control_dr.reset_ms: {type: _ms, value: 8000}
+  control_dr.min_effective_ms: {type: _ms, value: 100}
+  interrupt.default_cast_stability.player: {type: _count, value: 1}
+  interrupt.default_cast_stability.boss: {type: _count, value: 2}
+  interrupt.default_on_interrupt.mp_cost_ratio_bps: {type: _bps, value: 5000}
+  interrupt.default_on_interrupt.cooldown_ratio_bps: {type: _bps, value: 5000}
+  interrupt.interruptible_windup_min_ms: {type: _ms, value: 600}
+  aoe_falloff.same_target_window_ms: {type: _ms, value: 1000}
+  aoe_falloff.thresholds:
+    type: _bps
+    value: {from_1: 10000, from_5: 7000, from_9: 5000}
+  action_floor:
+    type: _ms
+    value: {min_cooldown: 500, basic_interval: 400}
+  out_of_combat_ms.pve: {type: _ms, value: 5000}
+  out_of_combat_ms.pvp: {type: _ms, value: 10000}
+  attack_spread_bps: {type: _bps, value: 1000}
+  pvp_self_effect_scale: {type: _bps, value: 5000}
+  lifesteal.secondary_target_bps: {type: _bps, value: 3000}
+  trigger.max_depth: {type: _count, value: 1}
+  trigger.default_icd_ms: {type: _ms, value: 500}
+  trigger.min_icd_ms: {type: _ms, value: 500}
+  trigger.rate_per_second: {type: _count, value: 5}
+  safety_threshold: {type: _amount, value: 9000000000000000}
+  cap.attack.permanent: {type: _bps, value: 20000}
+  cap.attack.combat: {type: _bps, value: 24000}
+  cap.hp.permanent: {type: _bps, value: 22000}
+  cap.hp.combat: {type: _bps, value: 26000}
+  cap.defense.permanent: {type: _bps, value: 22000}
+  cap.defense.combat: {type: _bps, value: 28000}
+  cap.mp.permanent: {type: _count, value: 250}
+  cap.mp.combat: {type: _count, value: 300}
+  cap.mp_regen.permanent: {type: _bps, value: 250}
+  cap.mp_regen.combat: {type: _bps, value: 400}
+  cap.crit_chance.permanent: {type: _bps, value: 5000}
+  cap.crit_chance.combat: {type: _bps, value: 7500}
+  cap.crit_resist.permanent: {type: _bps, value: 4000}
+  cap.crit_resist.combat: {type: _bps, value: 6000}
+  cap.crit_mult.permanent: {type: _bps, value: 20000}
+  cap.crit_mult.combat: {type: _bps, value: 25000}
+  cap.crit_damage_reduce.permanent: {type: _bps, value: 3000}
+  cap.crit_damage_reduce.combat: {type: _bps, value: 5000}
+  cap.attack_speed.permanent: {type: _bps, value: 5000}
+  cap.attack_speed.combat: {type: _bps, value: 10000}
+  cap.move_speed.permanent: {type: _mm_s, value: 8000}
+  cap.move_speed.combat: {type: _mm_s, value: 8000}
+  cap.move_speed_bonus.permanent: {type: _bps, value: 2000}
+  cap.move_speed_bonus.combat: {type: _bps, value: 5000}
+  cap.move_speed_bonus_out_of_combat.permanent: {type: _bps, value: 3500}
+  cap.move_speed_bonus_out_of_combat.combat: {type: _bps, value: 6000}
+  cap.cooldown_reduction.permanent: {type: _bps, value: 2000}
+  cap.cooldown_reduction.combat: {type: _bps, value: 3000}
+  cap.percent_armor_break.permanent: {type: _bps, value: 4000}
+  cap.percent_armor_break.combat: {type: _bps, value: 6000}
+  cap.percent_pen.permanent: {type: _bps, value: 4000}
+  cap.percent_pen.combat: {type: _bps, value: 6000}
+  cap.damage_reduction.permanent: {type: _bps, value: 2500}
+  cap.damage_reduction.combat: {type: _bps, value: 5000}
+  cap.block_chance.permanent: {type: _bps, value: 0}
+  cap.block_chance.combat: {type: _bps, value: 4000}
+  cap.block_reduction.permanent: {type: _bps, value: 0}
+  cap.block_reduction.combat: {type: _bps, value: 5000}
+  cap.tenacity.permanent: {type: _bps, value: 3000}
+  cap.tenacity.combat: {type: _bps, value: 6000}
+  cap.damage_bonus.permanent: {type: _bps, value: 5000}
+  cap.damage_bonus.combat: {type: _bps, value: 10000}
+  cap.vulnerability.permanent: {type: _bps, value: 0}
+  cap.vulnerability.combat: {type: _bps, value: 3000}
+  cap.heal_bonus.permanent: {type: _bps, value: 3000}
+  cap.heal_bonus.combat: {type: _bps, value: 5000}
+  cap.heal_received.permanent: {type: _bps, value: 2000}
+  cap.heal_received.combat: {type: _bps, value: 4000}
+  cap.anti_heal.permanent: {type: _bps, value: 0}
+  cap.anti_heal.combat: {type: _bps, value: 6000}
+  cap.shield_bonus.permanent: {type: _bps, value: 3000}
+  cap.shield_bonus.combat: {type: _bps, value: 5000}
+  cap.potion_bonus.permanent: {type: _bps, value: 2000}
+  cap.potion_bonus.combat: {type: _bps, value: 3000}
+  cap.basic_lifesteal.permanent: {type: _bps, value: 1000}
+  cap.basic_lifesteal.combat: {type: _bps, value: 2000}
+  cap.skill_lifesteal.permanent: {type: _bps, value: 1000}
+  cap.skill_lifesteal.combat: {type: _bps, value: 2000}
+  cap.flat_armor_break.permanent: {type: _bps, value: 3500}
+  cap.flat_armor_break.combat: {type: _bps, value: 5000}
+  cap.flat_pen.permanent: {type: _bps, value: 3500}
+  cap.flat_pen.combat: {type: _bps, value: 5000}

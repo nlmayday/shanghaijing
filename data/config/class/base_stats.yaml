@@ -1,0 +1,22 @@
+table: base_stats
+sources: [02_requirements/06§4, 02_requirements/06§4.1, 02_requirements/04§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- {id: qmj, display_name_key: loc.class.qmj.base_stats, class_id: qmj, hp_ratio_fp: 10000, attack_ratio_fp: 11000, defense_ratio_fp: 10000, base_mp: 90, move_speed_ratio_fp: 10000, bare_attack_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_attack_share_bps',
+  bare_hp_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_hp_share_bps', bare_defense_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_defense_share_bps', base_move_speed_mm_s_ref: 'param:CLASS-BASE-STATS-V1/base_move_speed_mm_s'}
+- {id: zyw, display_name_key: loc.class.zyw.base_stats, class_id: zyw, hp_ratio_fp: 12500, attack_ratio_fp: 8500, defense_ratio_fp: 12000, base_mp: 80, move_speed_ratio_fp: 9500, bare_attack_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_attack_share_bps',
+  bare_hp_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_hp_share_bps', bare_defense_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_defense_share_bps', base_move_speed_mm_s_ref: 'param:CLASS-BASE-STATS-V1/base_move_speed_mm_s'}
+- {id: bcd, display_name_key: loc.class.bcd.base_stats, class_id: bcd, hp_ratio_fp: 10000, attack_ratio_fp: 8500, defense_ratio_fp: 9000, base_mp: 125, move_speed_ratio_fp: 10000, bare_attack_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_attack_share_bps',
+  bare_hp_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_hp_share_bps', bare_defense_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_defense_share_bps', base_move_speed_mm_s_ref: 'param:CLASS-BASE-STATS-V1/base_move_speed_mm_s'}
+- {id: wly, display_name_key: loc.class.wly.base_stats, class_id: wly, hp_ratio_fp: 9000, attack_ratio_fp: 10500, defense_ratio_fp: 8500, base_mp: 110, move_speed_ratio_fp: 10500, bare_attack_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_attack_share_bps',
+  bare_hp_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_hp_share_bps', bare_defense_share_bps_ref: 'param:CLASS-BASE-STATS-V1/bare_defense_share_bps', base_move_speed_mm_s_ref: 'param:CLASS-BASE-STATS-V1/base_move_speed_mm_s'}

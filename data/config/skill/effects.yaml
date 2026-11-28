@@ -1,0 +1,1026 @@
+# STAT 效果的属性量写在 flat_value（属性自身单位，比例属性为万分比）。功法节点的层数、命中次数、阈值、返还比例等专项数值
+# 没有对应字段，暂写在 flat_value / coefficient_fp，由 handler_id 解释（ISS-101）。
+table: effects
+sources: [02_requirements/04§5.2, 02_requirements/04§5.3, 02_requirements/04§6.2, 02_requirements/04§6.3, 02_requirements/04§7.2, 02_requirements/04§7.3, 02_requirements/04§8.2, 02_requirements/04§8.3,
+  02_requirements/05§6.5, 02_requirements/05§8, 02_requirements/05§8.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: qmj-a2-shield
+  display_name_key: loc.effect.qmj_a2_shield.name
+  effect_id: qmj-a2-shield
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: shield
+  duration_ms: 3000
+  max_hp_ratio_bps: 1200
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: qmj-a2-super-armor
+  display_name_key: loc.effect.qmj_a2_super_armor.name
+  effect_id: qmj-a2-super-armor
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: super_armor
+  duration_ms: 800
+- id: qmj-a3-single-target
+  display_name_key: loc.effect.qmj_a3_single_target.name
+  effect_id: qmj-a3-single-target
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  coefficient_fp: 7000
+  handler_id: single-target-factor
+- id: qmj-s1-flaw-burst
+  display_name_key: loc.effect.qmj_s1_flaw_burst.name
+  effect_id: qmj-s1-flaw-burst
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: flaw
+  coefficient_fp: 3000
+  handler_id: consume-target-status-bonus
+- id: qmj-s2-flaw-required
+  display_name_key: loc.effect.qmj_s2_flaw_required.name
+  effect_id: qmj-s2-flaw-required
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: flaw
+  handler_id: require-target-status
+- id: qmj-q1-sword-qi
+  display_name_key: loc.effect.qmj_q1_sword_qi.name
+  effect_id: qmj-q1-sword-qi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: sword_qi
+  coefficient_fp: 8000
+  handler_id: without-status-factor
+- id: qmj-q1-single-target
+  display_name_key: loc.effect.qmj_q1_single_target.name
+  effect_id: qmj-q1-single-target
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  coefficient_fp: 7000
+  handler_id: single-target-factor
+- id: qmj-q2-field
+  display_name_key: loc.effect.qmj_q2_field.name
+  effect_id: qmj-q2-field
+  effect_kind: DAMAGE
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 3000
+  tick_interval_ms: 1000
+  coefficient_fp: 5500
+- id: zyw-a1-daze
+  display_name_key: loc.effect.zyw_a1_daze.name
+  effect_id: zyw-a1-daze
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: daze
+  duration_ms: 600
+- id: zyw-a1-threat
+  display_name_key: loc.effect.zyw_a1_threat.name
+  effect_id: zyw-a1-threat
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  coefficient_fp: 2000
+  handler_id: fixed-threat
+- id: zyw-a2-guard
+  display_name_key: loc.effect.zyw_a2_guard.name
+  effect_id: zyw-a2-guard
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: buff_stat
+  duration_ms: 3000
+  stat_id: DAMAGE_REDUCTION
+  flat_value: 2500
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: zyw-a3-super-armor
+  display_name_key: loc.effect.zyw_a3_super_armor.name
+  effect_id: zyw-a3-super-armor
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: super_armor
+  duration_ms: 600
+- id: zyw-j1-shield
+  display_name_key: loc.effect.zyw_j1_shield.name
+  effect_id: zyw-j1-shield
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: shield
+  duration_ms: 4000
+  max_hp_ratio_bps: 1200
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: zyw-j1-block
+  display_name_key: loc.effect.zyw_j1_block.name
+  effect_id: zyw-j1-block
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: buff_stat
+  duration_ms: 4000
+  stat_id: BLOCK_CHANCE
+  flat_value: 2500
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: zyw-j1-block-reduction
+  display_name_key: loc.effect.zyw_j1_block_reduction.name
+  effect_id: zyw-j1-block-reduction
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: buff_stat
+  duration_ms: 4000
+  stat_id: BLOCK_REDUCTION
+  flat_value: 3000
+- id: zyw-j1-ally-shield
+  display_name_key: loc.effect.zyw_j1_ally_shield.name
+  effect_id: zyw-j1-ally-shield
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: shield
+  duration_ms: 4000
+  max_hp_ratio_bps: 800
+- id: zyw-j2-share
+  display_name_key: loc.effect.zyw_j2_share.name
+  effect_id: zyw-j2-share
+  effect_kind: TRANSFER
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: buff_stat
+  duration_ms: 5000
+  flat_value: 2500
+- id: zyw-x1-counter-ready
+  display_name_key: loc.effect.zyw_x1_counter_ready.name
+  effect_id: zyw-x1-counter-ready
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: counter
+  duration_ms: 4000
+  coefficient_fp: 18000
+  handler_id: counter-ready
+- id: zyw-x2-counter
+  display_name_key: loc.effect.zyw_x2_counter.name
+  effect_id: zyw-x2-counter
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: counter
+  coefficient_fp: 8000
+  handler_id: without-status-factor
+- id: zyw-x2-knockback
+  display_name_key: loc.effect.zyw_x2_knockback.name
+  effect_id: zyw-x2-knockback
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: knockback
+- id: bcd-a1-field
+  display_name_key: loc.effect.bcd_a1_field.name
+  effect_id: bcd-a1-field
+  effect_kind: DAMAGE
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 4000
+  tick_interval_ms: 1000
+  coefficient_fp: 4000
+- id: bcd-a2-heal
+  display_name_key: loc.effect.bcd_a2_heal.name
+  effect_id: bcd-a2-heal
+  effect_kind: HEAL
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  coefficient_fp: 12000
+  max_hp_ratio_bps: 500
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: bcd-a2-cleanse
+  display_name_key: loc.effect.bcd_a2_cleanse.name
+  effect_id: bcd-a2-cleanse
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  flat_value: 1
+  handler_id: normal-cleanse
+- id: bcd-a3-anti-heal
+  display_name_key: loc.effect.bcd_a3_anti_heal.name
+  effect_id: bcd-a3-anti-heal
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: anti_heal
+  duration_ms: 4000
+  stat_id: ANTI_HEAL
+  flat_value: 3500
+- id: bcd-d1-detonate
+  display_name_key: loc.effect.bcd_d1_detonate.name
+  effect_id: bcd-d1-detonate
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: poison_dot
+  flat_value: 3
+  handler_id: consume-layers-per-layer
+- id: bcd-d2-settle
+  display_name_key: loc.effect.bcd_d2_settle.name
+  effect_id: bcd-d2-settle
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: poison_dot
+  coefficient_fp: 5000
+  handler_id: settle-remaining-dot
+- id: bcd-h1-field
+  display_name_key: loc.effect.bcd_h1_field.name
+  effect_id: bcd-h1-field
+  effect_kind: HEAL
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 4000
+  tick_interval_ms: 1000
+  coefficient_fp: 3500
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: bcd-h2-shield
+  display_name_key: loc.effect.bcd_h2_shield.name
+  effect_id: bcd-h2-shield
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: shield
+  max_hp_ratio_bps: 1000
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: bcd-h2-heal-received
+  display_name_key: loc.effect.bcd_h2_heal_received.name
+  effect_id: bcd-h2-heal-received
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: buff_stat
+  duration_ms: 3000
+  stat_id: HEAL_RECEIVED
+  flat_value: 1500
+- id: wly-a2-root
+  display_name_key: loc.effect.wly_a2_root.name
+  effect_id: wly-a2-root
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: root
+  duration_ms: 800
+- id: wly-q1-mark
+  display_name_key: loc.effect.wly_q1_mark.name
+  effect_id: wly-q1-mark
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: mark
+  duration_ms: 6000
+- id: wly-q2-strikes
+  display_name_key: loc.effect.wly_q2_strikes.name
+  effect_id: wly-q2-strikes
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: mark
+  flat_value: 3
+  handler_id: repeat-strikes-on-status
+- id: wly-f1-field
+  display_name_key: loc.effect.wly_f1_field.name
+  effect_id: wly-f1-field
+  effect_kind: DAMAGE
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 4000
+  tick_interval_ms: 1000
+  coefficient_fp: 2500
+- id: wly-f1-slow
+  display_name_key: loc.effect.wly_f1_slow.name
+  effect_id: wly-f1-slow
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: slow
+  duration_ms: 4000
+  stat_id: MOVE_SPEED_BONUS
+  flat_value: 3000
+- id: wly-f2-return-point
+  display_name_key: loc.effect.wly_f2_return_point.name
+  effect_id: wly-f2-return-point
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 4000
+  handler_id: return-point
+- id: qmj-sha-lianqi
+  display_name_key: loc.effect.qmj_sha_lianqi.name
+  effect_id: qmj-sha-lianqi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-sha-lianqi
+  status_id: flaw
+  duration_ms: 5000
+  flat_value: 3
+  trigger: {event: HIT}
+- id: qmj-sha-zhuji
+  display_name_key: loc.effect.qmj_sha_zhuji.name
+  effect_id: qmj-sha-zhuji
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-sha-zhuji
+  status_id: flaw
+  coefficient_fp: 2000
+  trigger: {event: HIT, condition: TARGET_HAS_FLAW}
+- id: qmj-sha-jindan
+  display_name_key: loc.effect.qmj_sha_jindan.name
+  effect_id: qmj-sha-jindan
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-sha-jindan
+  flat_value: 1000
+  trigger: {event: HIT, condition: TARGET_HAS_FLAW, icd_ms: 12000}
+- id: qmj-sha-yuanying
+  display_name_key: loc.effect.qmj_sha_yuanying.name
+  effect_id: qmj-sha-yuanying
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-sha-yuanying
+  coefficient_fp: 2500
+  flat_value: 0
+- id: qmj-sha-huashen
+  display_name_key: loc.effect.qmj_sha_huashen.name
+  effect_id: qmj-sha-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-sha-huashen
+  duration_ms: 2000
+  flat_value: 100
+  trigger: {event: HIT}
+- id: qmj-qing-lianqi
+  display_name_key: loc.effect.qmj_qing_lianqi.name
+  effect_id: qmj-qing-lianqi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-qing-lianqi
+  status_id: sword_qi
+  duration_ms: 6000
+  flat_value: 3
+  trigger: {event: HIT}
+- id: qmj-qing-zhuji
+  display_name_key: loc.effect.qmj_qing_zhuji.name
+  effect_id: qmj-qing-zhuji
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-qing-zhuji
+  status_id: sword_qi
+  coefficient_fp: 800
+- id: qmj-qing-jindan
+  display_name_key: loc.effect.qmj_qing_jindan.name
+  effect_id: qmj-qing-jindan
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-qing-jindan
+  status_id: sword_qi
+  flat_value: 800
+  trigger: {event: HIT, icd_ms: 10000}
+- id: qmj-qing-yuanying
+  display_name_key: loc.effect.qmj_qing_yuanying.name
+  effect_id: qmj-qing-yuanying
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-qing-yuanying
+  status_id: shield
+  duration_ms: 3000
+  max_hp_ratio_bps: 600
+  flat_value: 3
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+  trigger: {event: HIT, icd_ms: 12000}
+- id: qmj-qing-huashen
+  display_name_key: loc.effect.qmj_qing_huashen.name
+  effect_id: qmj-qing-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: qmj-qing-huashen
+  status_id: sword_qi
+  flat_value: 1
+- id: zyw-jin-lianqi
+  display_name_key: loc.effect.zyw_jin_lianqi.name
+  effect_id: zyw-jin-lianqi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-jin-lianqi
+  status_id: steadfast
+  max_hp_ratio_bps: 800
+  trigger: {event: TAKE_HIT}
+- id: zyw-jin-zhuji
+  display_name_key: loc.effect.zyw_jin_zhuji.name
+  effect_id: zyw-jin-zhuji
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-jin-zhuji
+  status_id: shield
+  max_hp_ratio_bps: 600
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: zyw-jin-jindan
+  display_name_key: loc.effect.zyw_jin_jindan.name
+  effect_id: zyw-jin-jindan
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-jin-jindan
+  status_id: buff_stat
+  stat_id: DAMAGE_REDUCTION
+  flat_value: 1000
+- id: zyw-jin-yuanying
+  display_name_key: loc.effect.zyw_jin_yuanying.name
+  effect_id: zyw-jin-yuanying
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-jin-yuanying
+  status_id: shield
+  coefficient_fp: 2000
+  max_hp_ratio_bps: 800
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+- id: zyw-jin-huashen
+  display_name_key: loc.effect.zyw_jin_huashen.name
+  effect_id: zyw-jin-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-jin-huashen
+  coefficient_fp: 2000
+- id: zyw-xue-lianqi
+  display_name_key: loc.effect.zyw_xue_lianqi.name
+  effect_id: zyw-xue-lianqi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-xue-lianqi
+  status_id: counter
+  duration_ms: 5000
+  trigger: {event: TAKE_HIT}
+- id: zyw-xue-zhuji
+  display_name_key: loc.effect.zyw_xue_zhuji.name
+  effect_id: zyw-xue-zhuji
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-xue-zhuji
+  status_id: counter
+  coefficient_fp: 5000
+- id: zyw-xue-jindan
+  display_name_key: loc.effect.zyw_xue_jindan.name
+  effect_id: zyw-xue-jindan
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-xue-jindan
+  status_id: counter
+  flat_value: 200
+- id: zyw-xue-yuanying
+  display_name_key: loc.effect.zyw_xue_yuanying.name
+  effect_id: zyw-xue-yuanying
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-xue-yuanying
+  status_id: counter
+  flat_value: 600
+- id: zyw-xue-huashen
+  display_name_key: loc.effect.zyw_xue_huashen.name
+  effect_id: zyw-xue-huashen
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: zyw-xue-huashen
+  status_id: buff_stat
+  stat_id: DAMAGE_REDUCTION
+  duration_ms: 2000
+  flat_value: 1000
+  trigger: {event: HIT}
+- id: bcd-du-lianqi
+  display_name_key: loc.effect.bcd_du_lianqi.name
+  effect_id: bcd-du-lianqi
+  effect_kind: DAMAGE
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: poison_dot
+  duration_ms: 6000
+  tick_interval_ms: 1000
+  coefficient_fp: 1000
+  flat_value: 3
+  trigger: {event: HIT, condition: TARGET_IN_POISON_FIELD}
+- id: bcd-du-zhuji
+  display_name_key: loc.effect.bcd_du_zhuji.name
+  effect_id: bcd-du-zhuji
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-du-zhuji
+  status_id: anti_heal
+  stat_id: ANTI_HEAL
+  flat_value: 1000
+- id: bcd-du-jindan
+  display_name_key: loc.effect.bcd_du_jindan.name
+  effect_id: bcd-du-jindan
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-du-jindan
+  status_id: poison_dot
+  coefficient_fp: 500
+- id: bcd-du-yuanying
+  display_name_key: loc.effect.bcd_du_yuanying.name
+  effect_id: bcd-du-yuanying
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-du-yuanying
+  status_id: poison_dot
+  flat_value: 800
+  trigger: {event: HIT, icd_ms: 12000}
+- id: bcd-du-huashen
+  display_name_key: loc.effect.bcd_du_huashen.name
+  effect_id: bcd-du-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-du-huashen
+  flat_value: 2000
+  trigger: {event: HIT}
+- id: bcd-hui-lianqi
+  display_name_key: loc.effect.bcd_hui_lianqi.name
+  effect_id: bcd-hui-lianqi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-hui-lianqi
+  status_id: vitality
+  duration_ms: 8000
+- id: bcd-hui-zhuji
+  display_name_key: loc.effect.bcd_hui_zhuji.name
+  effect_id: bcd-hui-zhuji
+  effect_kind: SHIELD
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-hui-zhuji
+  status_id: shield
+  max_hp_ratio_bps: 400
+  pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+  trigger: {event: HIT, condition: TARGET_HP_BELOW_30, icd_ms: 10000}
+- id: bcd-hui-jindan
+  display_name_key: loc.effect.bcd_hui_jindan.name
+  effect_id: bcd-hui-jindan
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-hui-jindan
+  coefficient_fp: 1500
+- id: bcd-hui-yuanying
+  display_name_key: loc.effect.bcd_hui_yuanying.name
+  effect_id: bcd-hui-yuanying
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-hui-yuanying
+  status_id: buff_stat
+  stat_id: DAMAGE_REDUCTION
+  duration_ms: 2000
+  flat_value: 1000
+- id: bcd-hui-huashen
+  display_name_key: loc.effect.bcd_hui_huashen.name
+  effect_id: bcd-hui-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: bcd-hui-huashen
+  status_id: vitality
+  flat_value: 100
+- id: wly-qi-lianqi
+  display_name_key: loc.effect.wly_qi_lianqi.name
+  effect_id: wly-qi-lianqi
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-qi-lianqi
+  status_id: mark
+  duration_ms: 5000
+  flat_value: 3
+  trigger: {event: HIT}
+- id: wly-qi-zhuji
+  display_name_key: loc.effect.wly_qi_zhuji.name
+  effect_id: wly-qi-zhuji
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-qi-zhuji
+  status_id: mark
+  coefficient_fp: 2000
+  trigger: {event: HIT, condition: TARGET_HAS_MARK}
+- id: wly-qi-jindan
+  display_name_key: loc.effect.wly_qi_jindan.name
+  effect_id: wly-qi-jindan
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-qi-jindan
+  status_id: synergy
+  coefficient_fp: 3000
+  flat_value: 3
+- id: wly-qi-yuanying
+  display_name_key: loc.effect.wly_qi_yuanying.name
+  effect_id: wly-qi-yuanying
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-qi-yuanying
+  flat_value: 1
+- id: wly-qi-huashen
+  display_name_key: loc.effect.wly_qi_huashen.name
+  effect_id: wly-qi-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-qi-huashen
+  status_id: synergy
+  flat_value: 600
+  trigger: {event: HIT, icd_ms: 10000}
+- id: wly-feng-lianqi
+  display_name_key: loc.effect.wly_feng_lianqi.name
+  effect_id: wly-feng-lianqi
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-feng-lianqi
+  status_id: buff_stat
+  stat_id: MOVE_SPEED_BONUS
+  duration_ms: 2000
+  flat_value: 1000
+- id: wly-feng-zhuji
+  display_name_key: loc.effect.wly_feng_zhuji.name
+  effect_id: wly-feng-zhuji
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-feng-zhuji
+  flat_value: 1000
+  trigger: {event: HIT, icd_ms: 10000}
+- id: wly-feng-jindan
+  display_name_key: loc.effect.wly_feng_jindan.name
+  effect_id: wly-feng-jindan
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-feng-jindan
+  status_id: buff_stat
+  stat_id: DAMAGE_BONUS
+  flat_value: 2000
+- id: wly-feng-yuanying
+  display_name_key: loc.effect.wly_feng_yuanying.name
+  effect_id: wly-feng-yuanying
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-feng-yuanying
+  status_id: buff_stat
+  stat_id: DAMAGE_REDUCTION
+  duration_ms: 2000
+  flat_value: 800
+- id: wly-feng-huashen
+  display_name_key: loc.effect.wly_feng_huashen.name
+  effect_id: wly-feng-huashen
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  handler_id: wly-feng-huashen
+  flat_value: 500

@@ -1,0 +1,56 @@
+# 门派 id 是专项机器码的小写（ISS-081）：qmj 青冥剑宗、zyw 镇岳武宗、bcd 百草丹谷、wly 万灵御宗。
+# starting_bundle_id 指向的奖励包专项没有给出，暂为 null（ISS-101）；武器标签用门派 id。
+table: classes
+sources: [02_requirements/04§2.1, 02_requirements/04§2.2, 02_requirements/04§5.2, 02_requirements/04§6.2, 02_requirements/04§7.2, 02_requirements/04§8.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: qmj
+  display_name_key: loc.class.qmj.name
+  class_id: qmj
+  base_resource_id: mp
+  base_attack_interval_ms: 800
+  basic_attack_skill_id: qmj-a0
+  active_skill_ids: [qmj-a0, qmj-a1, qmj-a2, qmj-a3, qmj-s1, qmj-s2, qmj-q1, qmj-q2]
+  manual_ids: [qmj-sha, qmj-qing]
+  allowed_weapon_tags: [qmj]
+  starting_bundle_id: null
+- id: zyw
+  display_name_key: loc.class.zyw.name
+  class_id: zyw
+  base_resource_id: mp
+  base_attack_interval_ms: 900
+  basic_attack_skill_id: zyw-a0
+  active_skill_ids: [zyw-a0, zyw-a1, zyw-a2, zyw-a3, zyw-j1, zyw-j2, zyw-x1, zyw-x2]
+  manual_ids: [zyw-jin, zyw-xue]
+  allowed_weapon_tags: [zyw]
+  starting_bundle_id: null
+- id: bcd
+  display_name_key: loc.class.bcd.name
+  class_id: bcd
+  base_resource_id: mp
+  base_attack_interval_ms: 1000
+  basic_attack_skill_id: bcd-a0
+  active_skill_ids: [bcd-a0, bcd-a1, bcd-a2, bcd-a3, bcd-d1, bcd-d2, bcd-h1, bcd-h2]
+  manual_ids: [bcd-du, bcd-hui]
+  allowed_weapon_tags: [bcd]
+  starting_bundle_id: null
+- id: wly
+  display_name_key: loc.class.wly.name
+  class_id: wly
+  base_resource_id: mp
+  base_attack_interval_ms: 1000
+  basic_attack_skill_id: wly-a0
+  active_skill_ids: [wly-a0, wly-a1, wly-a2, wly-a3, wly-q1, wly-q2, wly-f1, wly-f2]
+  manual_ids: [wly-qi, wly-feng]
+  allowed_weapon_tags: [wly]
+  starting_bundle_id: null

@@ -1,0 +1,47 @@
+# 技能预算建议区间、功能边界与例外登记。表里没有对应字段，暂存本参数集（ISS-101）。
+param_set: SKILL-SKILLS-V1
+sources: [02_requirements/04§4.1, 02_requirements/04§4.2, 02_requirements/04§4.3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: skill-skills-v1
+  display_name_key: loc.param.skill_skills_v1.name
+params:
+  budget.range.high_freq_single.coef_min: {type: _fp, value: 12000}
+  budget.range.high_freq_single.coef_max: {type: _fp, value: 16000}
+  budget.range.high_freq_single.cd_min: {type: _ms, value: 4000}
+  budget.range.high_freq_single.cd_max: {type: _ms, value: 7000}
+  budget.range.mid_aoe.coef_min: {type: _fp, value: 14000}
+  budget.range.mid_aoe.coef_max: {type: _fp, value: 20000}
+  budget.range.mid_aoe.cd_min: {type: _ms, value: 8000}
+  budget.range.mid_aoe.cd_max: {type: _ms, value: 12000}
+  budget.range.displacement.coef_min: {type: _fp, value: 5000}
+  budget.range.displacement.coef_max: {type: _fp, value: 12000}
+  budget.range.displacement.cd_min: {type: _ms, value: 12000}
+  budget.range.displacement.cd_max: {type: _ms, value: 18000}
+  budget.range.heavy_burst.coef_min: {type: _fp, value: 20000}
+  budget.range.heavy_burst.coef_max: {type: _fp, value: 26000}
+  budget.range.heavy_burst.cd_min: {type: _ms, value: 14000}
+  budget.range.heavy_burst.cd_max: {type: _ms, value: 24000}
+  budget.range.defense_heal.hp_min: {type: _bps, value: 800}
+  budget.range.defense_heal.hp_max: {type: _bps, value: 1800}
+  budget.range.defense_heal.cd_min: {type: _ms, value: 12000}
+  budget.range.defense_heal.cd_max: {type: _ms, value: 24000}
+  budget.range.hard_control.control_min: {type: _ms, value: 500}
+  budget.range.hard_control.control_max: {type: _ms, value: 1000}
+  budget.range.hard_control.cd_min: {type: _ms, value: 14000}
+  budget.range.hard_control.cd_max: {type: _ms, value: 22000}
+  budget.displacement_min: {type: _m, value: 4}
+  budget.displacement_max: {type: _m, value: 6}
+  budget.self_shield_max: {type: _bps, value: 1200}
+  budget.exceptions:
+    type: _ids
+    value: [bcd-a2, zyw-a1, wly-a2, wly-q1, bcd-d1, qmj-a2, qmj-s2, wly-f2]

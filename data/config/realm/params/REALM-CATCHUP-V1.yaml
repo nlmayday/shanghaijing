@@ -1,0 +1,22 @@
+# per_node_bonus、bonus_cap、min_node_diff 是 catchup.formula_ref 的输入，catchup 表没有对应字段（ISS-101）。
+param_set: REALM-CATCHUP-V1
+sources: [02_requirements/06§10]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+  id: realm-catchup-v1
+  display_name_key: loc.param.realm_catchup_v1.name
+params:
+  active_character_def: {type: _h, value: 2}
+  active_character_window: {type: _d, value: 7}
+  per_node_bonus: {type: _bps, value: 1000}
+  bonus_cap: {type: _bps, value: 10000}
+  min_node_diff: {type: _count, value: 2}

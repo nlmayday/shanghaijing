@@ -1,0 +1,228 @@
+# 门派资源态的状态 id 专项只有中文名：flaw 破绽、sword_qi 剑气、counter 反击、steadfast 坚守、vitality 生息、synergy 协同。
+table: status
+sources: [02_requirements/05§7.0, 02_requirements/05§7.0.1, 02_requirements/05§7.1, 02_requirements/04§5.1, 06_data/04§5.8]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: stun
+  display_name_key: loc.status.stun.name
+  status_id: stun
+  category: HARD_CC
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: true
+  dr_group: HARD
+  interrupt_power: 2
+- id: knockup
+  display_name_key: loc.status.knockup.name
+  status_id: knockup
+  category: HARD_CC
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: true
+  dr_group: HARD
+  interrupt_power: 2
+- id: fear
+  display_name_key: loc.status.fear.name
+  status_id: fear
+  category: HARD_CC
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: true
+  dr_group: HARD
+  interrupt_power: 2
+- id: daze
+  display_name_key: loc.status.daze.name
+  status_id: daze
+  category: HARD_CC
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: true
+  dr_group: HARD
+  interrupt_power: 2
+- id: root
+  display_name_key: loc.status.root.name
+  status_id: root
+  category: ROOT
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+  dr_group: ROOT
+  interrupt_power: 0
+- id: knockback
+  display_name_key: loc.status.knockback.name
+  status_id: knockback
+  category: KNOCKBACK
+  stack_rule: NONE
+  dispel_level: NONE
+  end_rules: [DISPLACEMENT_DONE, WALL_HIT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: true
+  interrupt_power: 2
+  knockback: {default_distance_m: 1.5, same_target_window_ms: 2000}
+- id: silence
+  display_name_key: loc.status.silence.name
+  status_id: silence
+  category: BEHAVIOR_LIMIT
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+  dr_group: SILENCE
+- id: disarm
+  display_name_key: loc.status.disarm.name
+  status_id: disarm
+  category: BEHAVIOR_LIMIT
+  stack_rule: DR_GROUP
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+  dr_group: DISARM
+- id: slow
+  display_name_key: loc.status.slow.name
+  status_id: slow
+  category: SLOW
+  stack_rule: HIGHEST
+  dispel_level: NORMAL_CLEANSE
+  end_rules: [EXPIRE, LEAVE_AREA, CLEANSE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+  interrupt_power: 0
+- id: anti_heal
+  display_name_key: loc.status.anti_heal.name
+  status_id: anti_heal
+  category: ANTI_HEAL
+  stack_rule: HIGHEST
+  dispel_level: NORMAL_CLEANSE
+  end_rules: [EXPIRE, CLEANSE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: poison_dot
+  display_name_key: loc.status.poison_dot.name
+  status_id: poison_dot
+  category: DOT
+  stack_rule: REFRESH_SAME_SOURCE
+  dispel_level: NORMAL_CLEANSE
+  end_rules: [EXPIRE, CLEANSE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: mark
+  display_name_key: loc.status.mark.name
+  status_id: mark
+  category: MARK
+  stack_rule: REFRESH_SAME_SOURCE
+  dispel_level: NORMAL_CLEANSE
+  end_rules: [EXPIRE, CLEANSE, SOURCE_LOST]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: shield
+  display_name_key: loc.status.shield.name
+  status_id: shield
+  category: SHIELD
+  stack_rule: HIGHEST
+  dispel_level: BUFF_DISPEL_ONLY
+  end_rules: [DEPLETED, EXPIRE, DISPEL]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: super_armor
+  display_name_key: loc.status.super_armor.name
+  status_id: super_armor
+  category: SUPER_ARMOR
+  stack_rule: REFRESH_SAME_SOURCE
+  dispel_level: NONE
+  end_rules: [EXPIRE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: buff_stat
+  display_name_key: loc.status.buff_stat.name
+  status_id: buff_stat
+  category: BUFF_STAT
+  stack_rule: SAME_SOURCE_REFRESH_ELSE_HIGHEST
+  dispel_level: BUFF_DISPEL_ONLY
+  end_rules: [EXPIRE, DISPEL, SOURCE_LOST]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: flaw
+  display_name_key: loc.status.flaw.name
+  status_id: flaw
+  category: SCHOOL_RESOURCE
+  stack_rule: LAYERS
+  dispel_level: NONE
+  end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: sword_qi
+  display_name_key: loc.status.sword_qi.name
+  status_id: sword_qi
+  category: SCHOOL_RESOURCE
+  stack_rule: LAYERS
+  dispel_level: NONE
+  end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: counter
+  display_name_key: loc.status.counter.name
+  status_id: counter
+  category: SCHOOL_RESOURCE
+  stack_rule: LAYERS
+  dispel_level: NONE
+  end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: steadfast
+  display_name_key: loc.status.steadfast.name
+  status_id: steadfast
+  category: SCHOOL_RESOURCE
+  stack_rule: LAYERS
+  dispel_level: NONE
+  end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: vitality
+  display_name_key: loc.status.vitality.name
+  status_id: vitality
+  category: SCHOOL_RESOURCE
+  stack_rule: LAYERS
+  dispel_level: NONE
+  end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: synergy
+  display_name_key: loc.status.synergy.name
+  status_id: synergy
+  category: SCHOOL_RESOURCE
+  stack_rule: LAYERS
+  dispel_level: NONE
+  end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false
+- id: instance_mechanic
+  display_name_key: loc.status.instance_mechanic.name
+  status_id: instance_mechanic
+  category: INSTANCE_MECHANIC
+  stack_rule: SCRIPT
+  dispel_level: NONE
+  end_rules: [MECHANIC_END]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false

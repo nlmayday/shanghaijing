@@ -1,0 +1,192 @@
+# 功法 id 专项未给机器码，按“门派-路线拼音”起名：qmj-sha 杀伐剑诀、qmj-qing 青元剑诀、zyw-jin 金刚诀、zyw-xue 血煞诀、
+# bcd-du 毒经、bcd-hui 回春经、wly-qi 契兽诀、wly-feng 御风诀。
+table: manuals
+sources: [02_requirements/04§2.1, 02_requirements/04§2.2, 02_requirements/04§5.3, 02_requirements/04§6.3, 02_requirements/04§7.3, 02_requirements/04§8.3, 02_requirements/06§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: qmj-sha
+  display_name_key: loc.manual.qmj_sha.name
+  manual_id: qmj-sha
+  class_id: qmj
+  shallow_skill_id: qmj-s1
+  finisher_skill_id: qmj-s2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [qmj-sha-lianqi]
+  - realm_id: zhuji
+    effect_ids: [qmj-sha-zhuji]
+  - realm_id: jindan
+    effect_ids: [qmj-sha-jindan]
+  - realm_id: yuanying
+    effect_ids: [qmj-sha-yuanying]
+  - realm_id: huashen
+    effect_ids: [qmj-sha-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: qmj-qing
+  display_name_key: loc.manual.qmj_qing.name
+  manual_id: qmj-qing
+  class_id: qmj
+  shallow_skill_id: qmj-q1
+  finisher_skill_id: qmj-q2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [qmj-qing-lianqi]
+  - realm_id: zhuji
+    effect_ids: [qmj-qing-zhuji]
+  - realm_id: jindan
+    effect_ids: [qmj-qing-jindan]
+  - realm_id: yuanying
+    effect_ids: [qmj-qing-yuanying]
+  - realm_id: huashen
+    effect_ids: [qmj-qing-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: zyw-jin
+  display_name_key: loc.manual.zyw_jin.name
+  manual_id: zyw-jin
+  class_id: zyw
+  shallow_skill_id: zyw-j1
+  finisher_skill_id: zyw-j2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [zyw-jin-lianqi]
+  - realm_id: zhuji
+    effect_ids: [zyw-jin-zhuji]
+  - realm_id: jindan
+    effect_ids: [zyw-jin-jindan]
+  - realm_id: yuanying
+    effect_ids: [zyw-jin-yuanying]
+  - realm_id: huashen
+    effect_ids: [zyw-jin-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: zyw-xue
+  display_name_key: loc.manual.zyw_xue.name
+  manual_id: zyw-xue
+  class_id: zyw
+  shallow_skill_id: zyw-x1
+  finisher_skill_id: zyw-x2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [zyw-xue-lianqi]
+  - realm_id: zhuji
+    effect_ids: [zyw-xue-zhuji]
+  - realm_id: jindan
+    effect_ids: [zyw-xue-jindan]
+  - realm_id: yuanying
+    effect_ids: [zyw-xue-yuanying]
+  - realm_id: huashen
+    effect_ids: [zyw-xue-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: bcd-du
+  display_name_key: loc.manual.bcd_du.name
+  manual_id: bcd-du
+  class_id: bcd
+  shallow_skill_id: bcd-d1
+  finisher_skill_id: bcd-d2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [bcd-du-lianqi]
+  - realm_id: zhuji
+    effect_ids: [bcd-du-zhuji]
+  - realm_id: jindan
+    effect_ids: [bcd-du-jindan]
+  - realm_id: yuanying
+    effect_ids: [bcd-du-yuanying]
+  - realm_id: huashen
+    effect_ids: [bcd-du-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: bcd-hui
+  display_name_key: loc.manual.bcd_hui.name
+  manual_id: bcd-hui
+  class_id: bcd
+  shallow_skill_id: bcd-h1
+  finisher_skill_id: bcd-h2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [bcd-hui-lianqi]
+  - realm_id: zhuji
+    effect_ids: [bcd-hui-zhuji]
+  - realm_id: jindan
+    effect_ids: [bcd-hui-jindan]
+  - realm_id: yuanying
+    effect_ids: [bcd-hui-yuanying]
+  - realm_id: huashen
+    effect_ids: [bcd-hui-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: wly-qi
+  display_name_key: loc.manual.wly_qi.name
+  manual_id: wly-qi
+  class_id: wly
+  shallow_skill_id: wly-q1
+  finisher_skill_id: wly-q2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [wly-qi-lianqi]
+  - realm_id: zhuji
+    effect_ids: [wly-qi-zhuji]
+  - realm_id: jindan
+    effect_ids: [wly-qi-jindan]
+  - realm_id: yuanying
+    effect_ids: [wly-qi-yuanying]
+  - realm_id: huashen
+    effect_ids: [wly-qi-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
+- id: wly-feng
+  display_name_key: loc.manual.wly_feng.name
+  manual_id: wly-feng
+  class_id: wly
+  shallow_skill_id: wly-f1
+  finisher_skill_id: wly-f2
+  passive_nodes:
+  - realm_id: lianqi
+    effect_ids: [wly-feng-lianqi]
+  - realm_id: zhuji
+    effect_ids: [wly-feng-zhuji]
+  - realm_id: jindan
+    effect_ids: [wly-feng-jindan]
+  - realm_id: yuanying
+    effect_ids: [wly-feng-yuanying]
+  - realm_id: huashen
+    effect_ids: [wly-feng-huashen]
+  switch_rule:
+    precondition: {safe_zone: true, out_of_combat: true}
+    cost_ref: param:SKILL-MANUALS-V1/switch_rule.cost
+    cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_rule.cooldown_ms
+    free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]

@@ -1,0 +1,24 @@
+table: resource_rules
+sources: [02_requirements/05§2.1, 02_requirements/04§9.2, 02_requirements/08§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D08
+rows:
+- id: mp
+  display_name_key: loc.class.resource.mp
+  resource_id: mp
+  base_regen_bps_ref: param:CLASS-RESOURCE-RULES-V1/base_regen_bps
+  regen_in_combat: true
+  regen_cap_ref: param:CLASS-RESOURCE-RULES-V1/regen_cap
+  cost_formula: {formula: skill.mp_cost, rounding: ROUND_HALF_UP}
+  basic_attack_cost: 0
+  active_skill_cost_required: true
+  soul_ability_cost: 0
