@@ -7,8 +7,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 )
 
-// DEC-2026-095 (23 §3): G2 needs at least 2 real set pieces, G3 at least
-// 4; the rest may be equivalent pieces. G2 has no aptitude condition; G3
+// DEC-2026-095 (23 §3): G2 needs real set pieces (2 under 095, 1 since
+// DEC-2026-097), G3 at least 4; the rest may be equivalent pieces. G2 has no aptitude condition; G3
 // holds only loose key-slot pieces to 1.20.
 
 // condSetChar gives a class-0 character real pieces of its class set on the
@@ -37,8 +37,8 @@ func TestDEC095CondRealSetPieces(t *testing.T) {
 		real, eq int
 		want     bool
 	}{
-		{build.BandG2, 1, 3, false},
-		{build.BandG2, 2, 2, true},
+		{build.BandG2, 0, 4, false},
+		{build.BandG2, 1, 3, true},
 		{build.BandG3, 3, 3, false},
 		{build.BandG3, 4, 2, true},
 	}
@@ -70,8 +70,8 @@ func TestDEC095CondAptitudeFloors(t *testing.T) {
 	}
 }
 
-// The graduation model: one real set piece and three equivalent pieces do
-// not meet the G2 set target; two and two do.
+// The graduation model: four equivalent pieces do not meet the G2 set
+// target; one real set piece and three equivalent pieces do (DEC-2026-097).
 func TestDEC095GradRealSetPieces(t *testing.T) {
 	in := gradInput(t, 10)
 	bd, err := in.band(build.BandG2)
@@ -84,7 +84,7 @@ func TestDEC095GradRealSetPieces(t *testing.T) {
 	}
 	set, slots := classSet(t, w.p)
 	bao := baoIndex(t, w.p)
-	for _, real := range []int{1, 2} {
+	for _, real := range []int{0, 1} {
 		ch := w.newChar(0)
 		for i, s := range slots[:4] {
 			o := gradOutcome{slot: s, class: 0, grade: bao, set: -1, unique: -1}
@@ -93,7 +93,7 @@ func TestDEC095GradRealSetPieces(t *testing.T) {
 			}
 			ch.offer(o, 1, srcElite)
 		}
-		if ok, _ := ch.done(); ok != (real >= 2) {
+		if ok, _ := ch.done(); ok != (real >= 1) {
 			t.Errorf("G2 %d real + %d equivalent: set target %v", real, 4-real, ok)
 		}
 	}

@@ -55,15 +55,15 @@ func TestGridPathShares(t *testing.T) {
 func TestGridVariantApplies(t *testing.T) {
 	ci := condInput(t, 10)
 	c, sc := gridCopy(ci)
-	gridVariant(1, 3000).apply(&c, &sc, build.BandG2)
+	gridVariant(2, 2000).apply(&c, &sc, build.BandG2)
 	bd, err := c.Grad.band(build.BandG2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bd.MinTrueSet != 1 || sc.SetChanceBPS != 3000 {
-		t.Errorf("variant gave min_true %d, set chance %d; want 1, 3000", bd.MinTrueSet, sc.SetChanceBPS)
+	if bd.MinTrueSet != 2 || sc.SetChanceBPS != 2000 {
+		t.Errorf("variant gave min_true %d, set chance %d; want 2, 2000", bd.MinTrueSet, sc.SetChanceBPS)
 	}
-	if orig, _ := ci.Grad.band(build.BandG2); orig.MinTrueSet != 2 {
+	if orig, _ := ci.Grad.band(build.BandG2); orig.MinTrueSet != 1 {
 		t.Errorf("original band changed to min_true %d", orig.MinTrueSet)
 	}
 }

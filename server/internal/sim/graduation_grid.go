@@ -18,7 +18,8 @@ import (
 var GridMinTrue = map[build.Band][]int{build.BandG2: {0, 1, 2}, build.BandG3: {2, 3, 4}}
 
 // GridSetBPS are the set replacement rates the grid tries; the first one
-// is the reference for the unique supply change (the configured 10%).
+// is the reference for the unique supply change (10%, the rate before
+// DEC-2026-097).
 var GridSetBPS = []int64{1000, 2000, 3000}
 
 // sourcePaths maps graduation sources to source_contribution_target

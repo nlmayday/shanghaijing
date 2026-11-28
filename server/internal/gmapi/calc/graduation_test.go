@@ -115,13 +115,15 @@ func TestListReviewItemsSetItems(t *testing.T) {
 	for _, it := range resp.GetItems() {
 		seen[it.GetItemId()] = it
 	}
-	for _, id := range []string{"g2-four-set", "g3-six-set"} {
+	// Current conclusions after DEC-2026-097: G2 not met, G3 met.
+	for id, meets := range map[string]bool{"g2-four-set": false, "g3-six-set": true} {
 		it := seen[id]
 		if it == nil || it.GetReportId() != "shj-sim graduation" || it.GetScope() == "" || len(it.GetInputs()) == 0 || len(it.GetResults()) == 0 || it.GetRecommendation() == "" {
 			t.Errorf("%s: %+v", id, it)
+			continue
 		}
-		if it.GetMeetsTarget() { // current conclusion (P0-D14, DEC-2026-095): not met
-			t.Errorf("%s meets its target; the current conclusion is not met", id)
+		if it.GetMeetsTarget() != meets {
+			t.Errorf("%s meets its target %v, want %v (DEC-2026-097)", id, it.GetMeetsTarget(), meets)
 		}
 	}
 	// soul-fragments lists its input scope (C12 step 19).

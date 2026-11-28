@@ -407,9 +407,10 @@ func fullCoverage(p Params) Params {
 	return q
 }
 
-// 10 §10.1 checks by fixed-seed sampling: raid boss 0.40 sets and 0.18
-// uniques per kill, region boss 0.12 and 0.054, field elite 0.525% and
-// 0.236%; raid draws are all treasure or better.
+// 10 §10.1 checks by fixed-seed sampling at the DEC-2026-097 set rate 30%:
+// raid boss 1.20 sets and 0.14 uniques per kill (4×30%, 4×70%×5%), region
+// boss 0.36 and 0.042, field elite 1.575% and 0.184%; raid draws are all
+// treasure or better.
 func TestReplacementRatesByFixedSeed(t *testing.T) {
 	p, _ := testParams(t)
 	p = fullCoverage(p)
@@ -450,8 +451,8 @@ func replacementRates(t *testing.T, p Params, seed uint64, tier string, kills, d
 		}
 	}
 	n := kills * draws
-	within99(t, tier+" sets", sets, n, pTreasure*0.10)
-	within99(t, tier+" uniques", uniques, n, pTreasure*0.90*0.05)
+	within99(t, tier+" sets", sets, n, pTreasure*0.30)
+	within99(t, tier+" uniques", uniques, n, pTreasure*0.70*0.05)
 	if low != 0 {
 		t.Errorf("raid boss produced %d items below treasure grade", low)
 	}

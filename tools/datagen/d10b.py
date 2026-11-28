@@ -49,7 +49,7 @@ def bands() -> list[dict]:
               soul_requirement=soul(True, 2, match=1), usage_key=loc("build", "band", "g1", "usage")),
         keyed("g2", band_id="G2", judge_realm_id="jindan", tier_scope="JUDGE_REALM", required_slot_count=8,
               wrong_class_weapon_allowed=False, min_quality_slot_count={"quality_id": "bao", "count": 5},
-              teaching_gear_counts=False, set_requirement="LEGAL_4_SET_OR_EQUIVALENT", min_true_set_pieces=2,
+              teaching_gear_counts=False, set_requirement="LEGAL_4_SET_OR_EQUIVALENT", min_true_set_pieces=1,  # DEC-2026-097 (was 2)
               min_qualified_affix_count=12, key_slot_ids=KEY_SLOTS, enhance_min_level=10, skill_bar_valid_required=True,
               soul_requirement=soul(True, 3, quality=[{"quality_id": "bao", "min_count": 2}], distinct=True),
               usage_key=loc("build", "band", "g2", "usage")),

@@ -7,7 +7,7 @@ import (
 
 // DEC-2026-095 data batch (23 §3 G2/G3 rows; 21 §6 补充).
 
-// G2: at least 2 real set pieces, no aptitude condition. G3: at least 4
+// G2: real set pieces (2 under 095, 1 since 097), no aptitude condition. G3: at least 4
 // real set pieces, only loose key-slot pieces at 1.20, no other-slot floor.
 func TestDEC095BandRows(t *testing.T) {
 	bands := map[string]map[string]any{}
@@ -26,11 +26,8 @@ func TestDEC095BandRows(t *testing.T) {
 	if g3["key_slot_min_aptitude_bps"] == nil || ival(t, g3["key_slot_min_aptitude_bps"]) != 12000 {
 		t.Errorf("G3 key-slot floor %v, want 12000", g3["key_slot_min_aptitude_bps"])
 	}
-	for b, want := range map[string]int64{"G2": 2, "G3": 4} {
-		if v := bands[b]["min_true_set_pieces"]; v == nil || ival(t, v) != want {
-			t.Errorf("%s min_true_set_pieces %v, want %d", b, v, want)
-		}
-	}
+	// min_true_set_pieces: DEC-2026-097 moved G2 from 2 to 1, see
+	// TestDEC097TrueSetPieces.
 }
 
 // Cave bosses drop the set pool of the realm the cave sits in (夔雷古台,

@@ -1,5 +1,5 @@
 param_set: SET-SOURCES-V1
-sources: [02_requirements/10§10.3, 02_requirements/21§6, 02_requirements/21§7]
+sources: [02_requirements/10§10.3, 02_requirements/21§6, 02_requirements/21§7, 00_governance/03#DEC-2026-097]
 meta:
   schema_version: 1
   content_version: 1
@@ -14,7 +14,7 @@ meta:
   id: set-sources-v1
   display_name_key: loc.param.set_sources_v1.name
 params:
-  set_replace_rate_bps: {type: _bps, value: 1000}
+  set_replace_rate_bps: {type: _bps, value: 3000}  # DEC-2026-097（原 1000）
   unique_replace_rate_bps: {type: _bps, value: 500}
   set_level_min: {type: _count, value: 41}
   unique_level_min: {type: _count, value: 81}

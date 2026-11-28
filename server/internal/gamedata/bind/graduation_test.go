@@ -16,7 +16,7 @@ func TestGraduationInputsFromFormalConfig(t *testing.T) {
 	}
 	want := map[build.Band]GraduationBand{
 		build.BandG1: {Band: build.BandG1, Slots: 8, MinGrade: "ling", MinGradeCount: 3, Enhance: 3, TeachingCounts: true},
-		build.BandG2: {Band: build.BandG2, JudgeRealm: "jindan", Slots: 8, MinGrade: "bao", MinGradeCount: 5, Enhance: 10, SetRule: SetRuleFour, MinTrueSet: 2},
+		build.BandG2: {Band: build.BandG2, JudgeRealm: "jindan", Slots: 8, MinGrade: "bao", MinGradeCount: 5, Enhance: 10, SetRule: SetRuleFour, MinTrueSet: 1},
 		build.BandG3: {Band: build.BandG3, JudgeRealm: "huashen", Slots: 8, Enhance: 12, SetRule: SetRuleSixOrMixed, MinTrueSet: 4},
 	}
 	got := map[build.Band]GraduationBand{}
