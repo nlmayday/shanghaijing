@@ -15,15 +15,6 @@ func TestStubsReturnNotImplemented(t *testing.T) {
 	inst := build.EquipmentInstance{TemplateID: "t"}
 	streams := contract.PlatformStreams{}
 	calls := map[string]func() error{
-		"Params.Validate": func() error { return Params{}.Validate() },
-		"EnhanceBonus": func() error {
-			_, err := EnhanceBonus(Params{}, 3)
-			return err
-		},
-		"Enhance": func() error {
-			_, err := Enhance(Params{}, EnhanceInput{Target: inst, Levels: 1})
-			return err
-		},
 		"Inherit": func() error {
 			_, err := Inherit(Params{}, InheritInput{Source: inst, Target: inst})
 			return err

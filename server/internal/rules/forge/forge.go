@@ -15,7 +15,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // ProcessType is asset.instance.transformed process_type.
@@ -95,27 +94,6 @@ type CraftInput struct {
 type SalvageInput struct {
 	RequestID id.ID
 	Target    build.EquipmentInstance
-}
-
-// Params are the production parameters (enhance_levels, inherit_rules,
-// reforge_rules, craft_recipes, refine_material, salvage_rules);
-// P0-B07–B09 add the fields.
-type Params struct {
-	FormulaVersion string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("forge.Params.Validate") }
-
-// EnhanceBonus returns the cumulative base-stat bonus of an enhance level,
-// passed to item.InstanceSources (P0-B07).
-func EnhanceBonus(p Params, level int) (num.BPS, error) {
-	return 0, contract.NotImplemented("forge.EnhanceBonus")
-}
-
-// Enhance raises an instance's enhance level (P0-B07).
-func Enhance(p Params, in EnhanceInput) (ProcessResult, error) {
-	return ProcessResult{}, contract.NotImplemented("forge.Enhance")
 }
 
 // Inherit transfers enhancement investment (P0-B08).

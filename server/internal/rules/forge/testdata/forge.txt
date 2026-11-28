@@ -1,0 +1,27 @@
+# 生产参数。出处：
+#   02_requirements/22 §1（五阶材料，每境界一种）、§2（强化 +1..+12 累计基础增幅与整套本级基准；
+#     单件 M = max(1, ceil(基准 × 部位权重 × sqrt(A_node/1600)))，灵石 = ceil(12 × M × r_item)）；
+#   02_requirements/07 §2（部位权重）；02_requirements/06 §3（节点攻击锚点）；02_requirements/00 §2（大境界 r，以被开方数存）。
+# 节点、部位权重与境界倍率在测试里从 ../realm/testdata 与 ../item/testdata 读取。
+gold_per_material 12
+node_ref_attack 1600
+min_material_per_level 1
+# level level bonus_bps set_base_cost
+level 1 200 5
+level 2 400 8
+level 3 600 12
+level 4 800 18
+level 5 1000 26
+level 6 1200 38
+level 7 1400 55
+level 8 1600 80
+level 9 1750 115
+level 10 1900 165
+level 11 2050 235
+level 12 2200 335
+# material realm_id material_id equivalent（青石砂当量，02_requirements/00 §8；22 §3）
+material lianqi mat-ref-lq 1
+material zhuji mat-ref-zj 5
+material jindan mat-ref-jd 25
+material yuanying mat-ref-yy 125
+material huashen mat-ref-hs 625
