@@ -197,12 +197,12 @@
   - 测试先行：
     - [ ] 参数绑定：从快照生成十个公式包的 `Params`，各自的 `Validate()` 通过；缺一张表时绑定失败并指出表名——十个包都已写绑定并与 A、B 线期望文件核对；attr、combat、realm、item、forge、soul、pk 校验通过，skill（缺 `mana.peak_window_ms`）、loot（缺 LUCK-EQUIP-V1）、econ（缺预算账户等）报 `ErrMissingParam` 等数据；未录入字段在 `Bundle.Gaps` 列出
     - [ ] 同一份公式在 `testdata` 参数与正式配置下结果一致：抽 TC-DMG-001、TC-CC-001、TC-REC-001、BG-07、BG-08 等十条在正式配置上重跑
-    - [ ] 同一命令、同一种子两次生成的报告逐字节相同（生成时间一行除外）
+    - [x] 同一命令、同一种子两次生成的报告逐字节相同（生成时间一行除外）——`server/cmd/shj-sim` 测试，现以 `cost` 验证；战斗类子命令等数据
     - [ ] 每个失败或越线的格子带重放 ID；`shj-sim replay <ID>` 重现同一条事件流水
-    - [ ] `--override 键=值` 只影响本次运行，报告头列出全部覆盖项
+    - [x] `--override 键=值` 只影响本次运行，报告头列出全部覆盖项（覆盖走工作台同一套私有副本，`data/config` 不变）
     - [ ] 128 格报告每格都有 `07_qa/02`§4.1 要求的九项记录；缺任何一项时生成失败
   - 实现：
-    - [ ] 公共框架：读取快照、绑定参数、种子管理、并行执行、Markdown 与 JSON 两种输出
+    - [ ] 公共框架：读取快照、绑定参数、种子管理、并行执行、Markdown 与 JSON 两种输出——除并行执行外已做（`server/internal/sim`、`server/cmd/shj-sim`）；matrix、duel、rotation、replay 被挡：skill 绑定缺 `mana.peak_window_ms`，`matrix.Params`（怪物利用率、标准玩家、时长观察线与阻塞线、对局规格）没有配置
     - [ ] `shj-sim matrix`：遍历 P0-A16 的 128 格；PVE 每格不少于 30 个合法实例，每个实例不少于 200 个种子
     - [ ] `shj-sim duel`：八功法两两有序对局，覆盖 G1、G2、G3、属性带两端、近身与远距离两种开局；每格不少于 1000 场；输出胜率、时长的 P10、P50、P90、先手胜率、资源剩余；按短区间与长区间给出通过、观察线外、触及阻塞线
     - [ ] `shj-sim rotation`：八功法 60 秒木桩的持续输出比与御兽三轴判定
@@ -231,13 +231,13 @@
   - 测试先行：
     - [ ] 交叉核对脚本：用三份夹具（脚本的 JSON 输出、公式库期望文件、配置生成值）并人为改动其中一格，脚本报出差异并同时给出三方各自的值
     - [ ] 设计文档目录不存在时，`make design-check` 给出“先执行 `make design-link`”的提示并以非零码退出，不静默通过；持续集成里该目标被跳过并写明原因
-    - [ ] `shj-sim cost` 的节点 20 整套强化、打造、重铸、分解、继承数字与 B 线期望文件一致
+    - [x] `shj-sim cost` 的节点 20 整套强化、打造、重铸、分解、继承数字与 B 线期望文件一致
     - [ ] `shj-sim ledger` 的五个大境界合计与 P0-B13 的期望一致
     - [ ] `shj-sim arbitrage` 在正式配置上报告“无正收益环”，在带人为正收益边的夹具上打印出那条环
   - 实现：
     - [ ] `make design-check`：调用 `tools/equipment_growth_validator.py --json`，不修改该脚本；失败时原样显示它的报告
     - [ ] `tools/crosscheck`：比较三方——该脚本从设计文档表格算出的值、A 与 B 线 `testdata/` 里的期望值、`shj-cfg doc` 从正式配置生成的值；覆盖成长锚点、装备基础属性、强化与生产成本、词条、品阶与资质、档位周期与构筑系数
-    - [ ] `shj-sim cost`：按节点、部位、等级输出强化、打造、重铸、分解、继承成本表
+    - [x] `shj-sim cost`：按节点、部位、等级输出强化、打造、重铸、分解、继承成本表
     - [ ] `shj-sim repair-cap`：待核项“野生凡品魂的维修上限”——调用 P0-B11 的核对函数，按系统最低估值与若干假设市价两种口径输出是否超限及建议
     - [ ] `shj-sim ledger`：各预算账户与任务子账的上限、实际占用和余量
     - [ ] `shj-sim arbitrage`：调用 `econ/arb` 并输出搜索规模与结论
