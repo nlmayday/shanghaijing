@@ -1,0 +1,5 @@
+/* 夹具：裸色值，检查必须拒绝。 */
+.a { color: #fff; }
+.b { background: rgb(0 0 0 / 50%); }
+.c { border-color: red; }
+.d { color: var(--c-text); }

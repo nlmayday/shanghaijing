@@ -298,3 +298,4 @@
 |---|---|---|---|
 
 - 2026-11-28 主持人（P0-S08）：Schema 校验库选定后，同时校验 `data/schema/testcase/` 的两份 Schema 与样例，以及仓库里所有 `*.testcase.yaml`、`*.loadout.yaml`，接进 `make data-check`。格式说明见 `data/schema/testcase/README.md`。
+- 2026-11-28 C 线（P0-C01）：`make check` 里的 TypeScript 步骤请调用 `pnpm -C web check`（检查规则、两套 tsconfig 的类型检查、vitest、正式构建；P0-C02 合入后同一入口还跑包体积预算），`make e2e` 调用 `pnpm -C e2e test`（P0-C12 提供）。

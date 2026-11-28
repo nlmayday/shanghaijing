@@ -1,0 +1,5 @@
+.a {
+  padding: 4px;
+}
+.b { width: calc(100% - 12px); }
+.c { margin: 0; }

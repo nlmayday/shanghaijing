@@ -1,0 +1,10 @@
+/* 设计 tokens。P0-C03 按 04_ux/01、04_ux/02 补全；这里先放脚手架用到的几项。 */
+:root {
+  --c-bg: #11151c;
+  --c-text: #e8e4d8;
+  --c-link: #d9b45a;
+  --sp-2: 8px;
+  --sp-4: 16px;
+  --fs-body: 14px;
+  --fs-title: 24px;
+}

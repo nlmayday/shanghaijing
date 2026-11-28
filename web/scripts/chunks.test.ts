@@ -1,0 +1,38 @@
+import { fileURLToPath } from "node:url";
+import { build, type Rollup } from "vite";
+import { describe, expect, it } from "vitest";
+
+const webRoot = fileURLToPath(new URL("..", import.meta.url));
+
+async function buildChunks(): Promise<Rollup.OutputChunk[]> {
+  const out = (await build({
+    root: webRoot,
+    configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
+    logLevel: "silent",
+    build: { write: false, emptyOutDir: false },
+  })) as Rollup.RollupOutput | Rollup.RollupOutput[];
+  const outputs = Array.isArray(out) ? out : [out];
+  return outputs.flatMap((o) => o.output.filter((c): c is Rollup.OutputChunk => c.type === "chunk"));
+}
+
+const owns = (chunk: Rollup.OutputChunk, pathPart: string): boolean =>
+  Object.keys(chunk.modules).some((id) => id.includes(pathPart));
+
+describe("构建分包", () => {
+  it("首屏入口、世界模块、面板各自独立成包", async () => {
+    const chunks = await buildChunks();
+    const entry = chunks.filter((c) => c.isEntry);
+    expect(entry).toHaveLength(1);
+    const [main] = entry;
+    if (!main) throw new Error("没有入口分包");
+
+    const world = chunks.find((c) => c.isDynamicEntry && c.facadeModuleId?.includes("/src/world/"));
+    const panel = chunks.find((c) => c.isDynamicEntry && c.facadeModuleId?.includes("/src/app/panels/demo/"));
+    expect(world, "世界模块分包").toBeDefined();
+    expect(panel, "占位面板分包").toBeDefined();
+
+    expect(owns(main, "/src/world/")).toBe(false);
+    expect(owns(main, "/src/app/panels/")).toBe(false);
+    expect(owns(main, "/src/app/dev/")).toBe(false);
+  }, 60_000);
+});
