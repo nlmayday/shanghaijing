@@ -92,8 +92,8 @@ type RVectorParams struct {
 	EquipmentMilli   int64
 }
 
-// Params are the economy parameters. Later tasks (P0-B14) add taxes and
-// valuation.
+// Params are the economy parameters: the reward ledger (P0-B13) and the
+// taxes, valuation, vendor and baseline parameters (P0-B14).
 type Params struct {
 	FormulaVersion         string
 	Realms                 []RealmRow
@@ -105,6 +105,7 @@ type Params struct {
 	QuestBudget            BudgetID
 	QuestTiers             []QuestTier
 	RVector                RVectorParams
+	Trade                  TradeParams
 }
 
 func (p Params) realm(id build.RealmID) (RealmRow, error) {

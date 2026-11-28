@@ -1,0 +1,47 @@
+# 税、系统估值、出售与基准参数。出处：
+#   02_requirements/11 §7.4（成交税 5%、区域税 8%、向下取整至少 1；宗门分成 1/2/3/4 次占领取 8/6/4/2 个百分点；税权 7 日失效）；
+#   §7.5（直接交易 5% 系统转移税，税基为 §7.6 估值）；
+#   §7.6（系统最低估值表：装备 20/50/500/5000/50000 × r_item，兽魂 1000/3000/9000/27000/81000 × r_soul，ceil；
+#         套装或唯一 ×3、极品资质 ×2、天然极限 ×10；强化灵石投入的 50%；炼器材料每份 ceil(5×r_item)；兽魂碎片每份 40）；
+#   02_requirements/07 §5（极品资质 1.30 起、天然极限 1.60 起）；
+#   02_requirements/24 §7.1（出售所得 min(2, max(1, floor(2 × 部位权重 × Q × r_item)))，DEC-2026-044）；
+#   02_requirements/11 §4、§9（普通怪基础灵石 [3,5]、单杀均值 4；每小时 150 杀；装备 2%，凡/灵/宝 60%/38%/2%；材料 20%；兽魂 0.10%）。
+# 键值行：key value
+trade_tax_rate_bps 500
+trade_tax_min 1
+transfer_tax_rate_bps 500
+transfer_tax_min 1
+region_tax_rate_bps 800
+region_tax_min 1
+region_right_valid_ms 604800000
+guild_share_bps 800 600 400 200
+equip_value fan 20
+equip_value ling 50
+equip_value bao 500
+equip_value xian 5000
+equip_value shen 50000
+soul_value fan 1000
+soul_value ling 3000
+soul_value bao 9000
+soul_value xian 27000
+soul_value shen 81000
+material_value_base 5
+soul_fragment_value 40
+set_or_unique_mult 3
+top_aptitude_mult 2
+natural_limit_mult 10
+top_aptitude_min_bps 13000
+natural_limit_min_bps 16000
+enhance_invest_share_bps 5000
+vendor_base 2
+vendor_min 1
+vendor_cap 2
+kills_per_hour 150
+normal_stone_min 3
+normal_stone_max 5
+equip_drop_bps 200
+equip_grade_bps fan 6000
+equip_grade_bps ling 3800
+equip_grade_bps bao 200
+material_drop_bps 2000
+soul_drop_bps 10
