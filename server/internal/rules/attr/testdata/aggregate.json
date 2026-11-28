@@ -1,0 +1,75 @@
+{
+  "_source": "02_requirements/05 §3.1 (固定属性聚合公式与限制), §3.2 (攻击浮动). Expected values hand-computed from floor((基础来源合计+固定修正合计)×(1+同组比例修正合计)×授权独立乘区).",
+  "params": {
+    "formula_version": "attr-test-v1",
+    "cap_version": "caps-test-v1",
+    "attack_spread_bps": 1000,
+    "authorised_multipliers": ["mult.authorised", "mult.second"]
+  },
+  "cases": [
+    {
+      "name": "fixed plus same-group ratios add",
+      "sources": [
+        {"id": "realm", "group": "base", "stat": "HP_MAX", "kind": "fixed", "raw": 1200},
+        {"id": "equip.armor", "group": "equip", "stat": "HP_MAX", "kind": "fixed", "raw": 300},
+        {"id": "soul.a", "group": "hp_pct", "stat": "HP_MAX", "kind": "ratio", "raw": 1000},
+        {"id": "set.b", "group": "hp_pct", "stat": "HP_MAX", "kind": "ratio", "raw": 500}
+      ],
+      "want": {"HP_MAX": 1725}
+    },
+    {
+      "name": "floor after ratio",
+      "sources": [
+        {"id": "realm", "group": "base", "stat": "DEF", "kind": "fixed", "raw": 30},
+        {"id": "equip.helm", "group": "equip", "stat": "DEF", "kind": "fixed", "raw": 30},
+        {"id": "soul.def", "group": "def_pct", "stat": "DEF", "kind": "ratio", "raw": 1250}
+      ],
+      "want": {"DEF": 67}
+    },
+    {
+      "name": "authorised independent multipliers multiply",
+      "sources": [
+        {"id": "realm", "group": "base", "stat": "HP_MAX", "kind": "fixed", "raw": 1000},
+        {"id": "pct", "group": "hp_pct", "stat": "HP_MAX", "kind": "ratio", "raw": 2000},
+        {"id": "m1", "group": "mult.authorised", "stat": "HP_MAX", "kind": "mult", "raw": 1000},
+        {"id": "m2", "group": "mult.second", "stat": "HP_MAX", "kind": "mult", "raw": 500}
+      ],
+      "want": {"HP_MAX": 1386}
+    },
+    {
+      "name": "ratio stat sums fixed basis points",
+      "sources": [
+        {"id": "base.crit", "group": "base", "stat": "CRIT_CHANCE", "kind": "fixed", "raw": 500},
+        {"id": "affix.crit", "group": "affix", "stat": "CRIT_CHANCE", "kind": "fixed", "raw": 300},
+        {"id": "base.mult", "group": "base", "stat": "CRIT_MULT", "kind": "fixed", "raw": 15000}
+      ],
+      "want": {"CRIT_CHANCE": 800, "CRIT_MULT": 15000}
+    },
+    {
+      "name": "negative ratio and odd floor",
+      "sources": [
+        {"id": "realm", "group": "base", "stat": "HP_MAX", "kind": "fixed", "raw": 999},
+        {"id": "pct", "group": "hp_pct", "stat": "HP_MAX", "kind": "ratio", "raw": 333},
+        {"id": "realm.def", "group": "base", "stat": "DEF", "kind": "fixed", "raw": 100},
+        {"id": "curse", "group": "def_pct", "stat": "DEF", "kind": "ratio", "raw": -3000}
+      ],
+      "want": {"HP_MAX": 1032, "DEF": 70}
+    },
+    {
+      "name": "average attack fans out and spreads by 10 percent",
+      "sources": [
+        {"id": "realm", "group": "base", "stat": "ATK_AVG", "kind": "fixed", "raw": 60},
+        {"id": "weapon", "group": "equip", "stat": "ATK_AVG", "kind": "fixed", "raw": 45}
+      ],
+      "want": {"ATK_MIN": 94, "ATK_MAX": 116}
+    },
+    {
+      "name": "unauthorised independent multiplier is rejected",
+      "sources": [
+        {"id": "realm", "group": "base", "stat": "HP_MAX", "kind": "fixed", "raw": 1000},
+        {"id": "rogue", "group": "mult.rogue", "stat": "HP_MAX", "kind": "mult", "raw": 1000}
+      ],
+      "error": "unauthorised_multiplier"
+    }
+  ]
+}

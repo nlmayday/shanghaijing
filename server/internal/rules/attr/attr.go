@@ -10,9 +10,8 @@
 package attr
 
 import (
-	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // StatID is a formal primary stat of 02_requirements/05 §2.1.
@@ -122,7 +121,8 @@ type SourceDetail struct {
 type StatValue struct {
 	Stat      StatID
 	Effective int64
-	Cap       int64
+	Cap       int64 // resolved cap of the layer; meaningful when HasCap
+	HasCap    bool
 	Overflow  int64
 	Sources   []SourceDetail
 }
@@ -154,24 +154,13 @@ type Context struct {
 	Conditions   []ConditionTag // conditions that currently hold
 }
 
-// Params are the attr parameters (cap tables, authorised independent
-// multipliers); P0-A01/A02 add the fields. Callers bind them from config.
+// Params are the attr parameters (combat_rules.attack_spread_bps_ref,
+// attribute_caps, the effect dictionary's authorised independent
+// multipliers). Callers bind them from config.
 type Params struct {
-	FormulaVersion string
-	CapVersion     string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("attr.Params.Validate") }
-
-// Aggregate builds the panel of one layer from sources. For LayerCombat it
-// caps permanent sources first, then adds combat sources (§10).
-func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Aggregated, error) {
-	return Aggregated{}, contract.NotImplemented("attr.Aggregate")
-}
-
-// SampleAttack draws attack A in [ATK_MIN, ATK_MAX] from an RNG_COMBAT stream
-// (02_requirements/05 §3.2). The float is kept until the formula's floor step.
-func SampleAttack(p Params, snap Snapshot, s rng.Stream) (float64, error) {
-	return 0, contract.NotImplemented("attr.SampleAttack")
+	FormulaVersion        string
+	CapVersion            string
+	AttackSpread          num.BPS
+	AuthorisedMultipliers []Group
+	Caps                  []StatCap
 }

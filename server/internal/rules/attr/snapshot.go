@@ -1,7 +1,5 @@
 package attr
 
-import "github.com/nlmayday/shanghaijing/server/internal/rules/contract"
-
 // StatIndex is a stat's ordinal in AllStats(). The combat hot path reads
 // panels as fixed-length arrays indexed by it (docs/architecture/
 // combat-and-items.md §3, performance note). Appending a stat to the
@@ -42,6 +40,7 @@ type Snapshot struct {
 	Layer        Layer
 	Values       [NumStats]int64
 	Conditional  []Source
+	state        *aggState // set by Aggregate; read by ApplyConditions
 }
 
 // Get returns the effective value of a stat.
@@ -96,16 +95,4 @@ type SourceProvider interface {
 	ProviderKey() ProviderKey
 	// AppendSources appends this provider's sources to dst and returns it.
 	AppendSources(dst []Source) ([]Source, error)
-}
-
-// Collect gathers the sources of all providers in a stable order (by key),
-// so that aggregation is independent of provider registration order.
-func Collect(providers []SourceProvider) ([]Source, error) {
-	return nil, contract.NotImplemented("attr.Collect")
-}
-
-// ApplyConditions folds the snapshot's conditional sources whose tags hold in
-// ctx and re-applies caps, returning the snapshot used for one settlement.
-func ApplyConditions(p Params, s Snapshot, ctx Context) (Snapshot, error) {
-	return Snapshot{}, contract.NotImplemented("attr.ApplyConditions")
 }

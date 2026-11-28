@@ -1,0 +1,337 @@
+package attr
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+)
+
+// aggState is what ApplyConditions needs to re-aggregate a snapshot: the
+// unconditional sources and the context of the original aggregation. It is
+// never modified after Aggregate returns.
+type aggState struct {
+	layer   Layer
+	anchors NodeAnchors
+	sources []Source // unconditional sources, sorted
+}
+
+// statAcc is one stat's accumulation: permanent sources and combat sources.
+type statAcc struct {
+	perm, comb acc
+}
+
+// result is one stat's outcome in the requested layer.
+type result struct {
+	permU, permC int64 // permanent layer uncapped and capped
+	combU, combC int64 // combined layer uncapped and capped (= perm for permanent)
+	value        int64 // effective value after floors and attack shaping
+	cap          int64
+	hasCap       bool
+}
+
+// Validate checks the parameters.
+func (p Params) Validate() error {
+	if p.FormulaVersion == "" || p.CapVersion == "" {
+		return fmt.Errorf("%w: formula and cap versions are required", ErrInvalidParams)
+	}
+	if p.AttackSpread < 0 || p.AttackSpread >= num.BPSScale {
+		return fmt.Errorf("%w: attack spread %d outside [0, 10000)", ErrInvalidParams, p.AttackSpread)
+	}
+	return p.validateCaps()
+}
+
+func (p Params) validateCaps() error { return nil }
+
+func (p Params) authorised(g Group) bool { return slices.Contains(p.AuthorisedMultipliers, g) }
+
+func validStat(s StatID) bool {
+	if s == StatAtkAverage {
+		return true
+	}
+	_, ok := s.Index()
+	return ok
+}
+
+func (p Params) checkSource(s Source) error {
+	switch {
+	case s.ID == "":
+		return fmt.Errorf("%w: empty source ID", ErrInvalidSource)
+	case !validStat(s.Stat):
+		return fmt.Errorf("%w: source %s: unknown stat %q", ErrInvalidSource, s.ID, s.Stat)
+	case s.Kind < KindFixed || s.Kind > KindIndependentMultiplier:
+		return fmt.Errorf("%w: source %s: invalid kind %d", ErrInvalidSource, s.ID, s.Kind)
+	case s.Layer != LayerPermanent && s.Layer != LayerCombat:
+		return fmt.Errorf("%w: source %s: invalid layer %d", ErrInvalidSource, s.ID, s.Layer)
+	case s.Kind == KindIndependentMultiplier && !p.authorised(s.Group):
+		return fmt.Errorf("%w: source %s group %q", ErrUnauthorisedMultiplier, s.ID, s.Group)
+	}
+	return nil
+}
+
+func holds(conds []ConditionTag, ctx []ConditionTag) bool {
+	for _, c := range conds {
+		if !slices.Contains(ctx, c) {
+			return false
+		}
+	}
+	return true
+}
+
+func compareSources(a, b Source) int {
+	if c := strings.Compare(string(a.ID), string(b.ID)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(string(a.Stat), string(b.Stat)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(string(a.Group), string(b.Group)); c != 0 {
+		return c
+	}
+	if a.Raw != b.Raw {
+		if a.Raw < b.Raw {
+			return -1
+		}
+		return 1
+	}
+	return int(a.Kind)*4 + int(a.Layer) - int(b.Kind)*4 - int(b.Layer)
+}
+
+// fanOut returns the panel stats a source writes to.
+func fanOut(s StatID) (StatIndex, StatIndex, bool) {
+	if s == StatAtkAverage {
+		lo, _ := StatAtkMin.Index()
+		hi, _ := StatAtkMax.Index()
+		return lo, hi, true
+	}
+	i, _ := s.Index()
+	return i, i, false
+}
+
+// Aggregate builds the panel of one layer from sources. For LayerCombat it
+// caps permanent sources first, then adds combat sources (§10).
+func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Aggregated, error) {
+	if err := p.Validate(); err != nil {
+		return Aggregated{}, err
+	}
+	if layer != LayerPermanent && layer != LayerCombat {
+		return Aggregated{}, fmt.Errorf("%w: layer %d", ErrInvalidParams, layer)
+	}
+	sorted := slices.Clone(sources)
+	slices.SortFunc(sorted, compareSources)
+	var uncond, cond []Source
+	for _, s := range sorted {
+		if err := p.checkSource(s); err != nil {
+			return Aggregated{}, err
+		}
+		if len(s.Conditions) > 0 {
+			cond = append(cond, s)
+		} else {
+			uncond = append(uncond, s)
+		}
+	}
+	res, err := p.compute(layer, sorted, ctx.Conditions, ctx.Anchors)
+	if err != nil {
+		return Aggregated{}, err
+	}
+	snap := Snapshot{
+		PanelVersion: ctx.PanelVersion,
+		Layer:        layer,
+		Conditional:  cond,
+		state:        &aggState{layer: layer, anchors: ctx.Anchors, sources: uncond},
+	}
+	for i := range res {
+		snap.Values[i] = res[i].value
+	}
+	panel := p.panel(layer, sorted, ctx, &res)
+	return Aggregated{Panel: panel, Snapshot: snap}, nil
+}
+
+// ApplyConditions folds the snapshot's conditional sources whose tags hold in
+// ctx and re-applies caps, returning the snapshot used for one settlement.
+// Caps use the anchors of the original aggregation; ctx supplies only the
+// conditions that hold now.
+func ApplyConditions(p Params, s Snapshot, ctx Context) (Snapshot, error) {
+	if len(s.Conditional) == 0 {
+		return s, nil
+	}
+	if s.state == nil {
+		return Snapshot{}, fmt.Errorf("%w: snapshot carries conditional sources but no aggregation state", ErrInvalidSource)
+	}
+	if err := p.Validate(); err != nil {
+		return Snapshot{}, err
+	}
+	all := make([]Source, 0, len(s.state.sources)+len(s.Conditional))
+	all = append(all, s.state.sources...)
+	all = append(all, s.Conditional...)
+	res, err := p.compute(s.state.layer, all, ctx.Conditions, s.state.anchors)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	out := s
+	for i := range res {
+		out.Values[i] = res[i].value
+	}
+	return out, nil
+}
+
+// compute accumulates the active sources and evaluates every stat.
+func (p Params) compute(layer Layer, src []Source, conds []ConditionTag, anchors NodeAnchors) ([NumStats]result, error) {
+	var accs [NumStats]statAcc
+	var res [NumStats]result
+	for _, s := range src {
+		if s.Layer == LayerCombat && layer == LayerPermanent {
+			continue
+		}
+		if !holds(s.Conditions, conds) {
+			continue
+		}
+		lo, hi, two := fanOut(s.Stat)
+		for _, i := range []StatIndex{lo, hi}[:1+boolInt(two)] {
+			a := &accs[i].perm
+			if s.Layer == LayerCombat {
+				a = &accs[i].comb
+			}
+			if err := a.add(s); err != nil {
+				return res, err
+			}
+		}
+	}
+	for i := range accs {
+		r, err := p.evalStat(StatIndex(i), layer, accs[i], anchors)
+		if err != nil {
+			return res, fmt.Errorf("attr: %s: %w", StatIndex(i).ID(), err)
+		}
+		res[i] = r
+	}
+	p.shapeAttack(&res)
+	return res, nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// evalStat evaluates one stat: permanent first, then the combat increment
+// added on top of the capped permanent value (§10).
+func (p Params) evalStat(i StatIndex, layer Layer, a statAcc, anchors NodeAnchors) (result, error) {
+	var r result
+	var err error
+	if r.permU, err = a.perm.eval(); err != nil {
+		return r, err
+	}
+	r.permC = r.permU
+	r.combU, r.combC = r.permU, r.permC
+	if layer == LayerCombat {
+		all, err := a.perm.merged(a.comb)
+		if err != nil {
+			return r, err
+		}
+		if r.combU, err = all.eval(); err != nil {
+			return r, err
+		}
+		if r.combC, err = num.SafeAdd(r.permC, r.combU-r.permU); err != nil {
+			return r, err
+		}
+	}
+	r.value = max(r.combC, 0)
+	return r, nil
+}
+
+// shapeAttack keeps ATK_MAX ≥ ATK_MIN ≥ 0 and, when AttackSpread is set,
+// derives the interval from the average (§3.2):
+// ATK_MIN = floor(avg × (1 − spread)), ATK_MAX = 2 × avg − ATK_MIN.
+func (p Params) shapeAttack(res *[NumStats]result) {
+	lo, _ := StatAtkMin.Index()
+	hi, _ := StatAtkMax.Index()
+	mn, mx := res[lo].value, res[hi].value
+	if p.AttackSpread > 0 {
+		// Both values are non-negative and below the safety threshold, so
+		// the sum fits; DivFloor cannot fail with a non-zero divisor.
+		avg, _ := num.DivFloor(mn+mx, 2)
+		mn, _ = num.MulDiv(avg, num.BPSScale-int64(p.AttackSpread), num.BPSScale, num.Floor)
+		mx = 2*avg - mn
+	}
+	mn = max(mn, 0)
+	mx = max(mx, mn)
+	res[lo].value, res[hi].value = mn, mx
+}
+
+// panel builds the detailed view with one audit row per source (§10.5).
+func (p Params) panel(layer Layer, src []Source, ctx Context, res *[NumStats]result) Panel {
+	stats := make(map[StatID]StatValue, NumStats)
+	for i := range res {
+		id := StatIndex(i).ID()
+		stats[id] = StatValue{Stat: id, Effective: res[i].value, Cap: res[i].cap, HasCap: res[i].hasCap, Overflow: res[i].combU - res[i].combC}
+	}
+	for _, s := range src {
+		if s.Layer == LayerCombat && layer == LayerPermanent {
+			continue
+		}
+		lo, hi, two := fanOut(s.Stat)
+		for _, i := range []StatIndex{lo, hi}[:1+boolInt(two)] {
+			id := i.ID()
+			v := stats[id]
+			v.Sources = append(v.Sources, p.detail(s, ctx, layer, &res[i]))
+			stats[id] = v
+		}
+	}
+	return Panel{
+		Version:        ctx.PanelVersion,
+		Layer:          layer,
+		FormulaVersion: p.FormulaVersion,
+		CapVersion:     p.CapVersion,
+		Stats:          stats,
+	}
+}
+
+func (p Params) detail(s Source, ctx Context, layer Layer, r *result) SourceDetail {
+	d := SourceDetail{
+		SourceID: s.ID, Group: s.Group, Raw: s.Raw, CapVersion: p.CapVersion,
+		Conditions: s.Conditions, Active: holds(s.Conditions, ctx.Conditions),
+	}
+	if !d.Active {
+		return d
+	}
+	d.Effective = s.Raw
+	return d
+}
+
+// SampleAttack draws attack A in [ATK_MIN, ATK_MAX] from an RNG_COMBAT stream
+// (02_requirements/05 §3.2): A = ATK_MIN + (ATK_MAX − ATK_MIN) × U, U ∈ [0,1).
+// It always consumes exactly one draw. The float is kept until the formula's
+// floor step.
+func SampleAttack(p Params, snap Snapshot, s rng.Stream) (float64, error) {
+	lo, _ := snap.Get(StatAtkMin)
+	hi, _ := snap.Get(StatAtkMax)
+	if lo < 0 || hi < lo {
+		return 0, fmt.Errorf("%w: attack range [%d, %d]", ErrInvalidSource, lo, hi)
+	}
+	return num.LerpF(float64(lo), float64(hi), s.Float64()), nil
+}
+
+// Collect gathers the sources of all providers in a stable order (by key),
+// so that aggregation is independent of provider registration order.
+func Collect(providers []SourceProvider) ([]Source, error) {
+	ps := slices.Clone(providers)
+	slices.SortStableFunc(ps, func(a, b SourceProvider) int {
+		ka, kb := a.ProviderKey(), b.ProviderKey()
+		if c := strings.Compare(string(ka.Kind), string(kb.Kind)); c != 0 {
+			return c
+		}
+		return strings.Compare(ka.ID, kb.ID)
+	})
+	var out []Source
+	for _, pr := range ps {
+		var err error
+		if out, err = pr.AppendSources(out); err != nil {
+			return nil, fmt.Errorf("attr: provider %s/%s: %w", pr.ProviderKey().Kind, pr.ProviderKey().ID, err)
+		}
+	}
+	return out, nil
+}
