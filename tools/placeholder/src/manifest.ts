@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { flareEntries } from "./flare.ts";
@@ -29,6 +30,8 @@ export interface ManifestEntry {
 
 export interface Manifest {
   readonly version: 1;
+  /** Content hash of the whole pack (16 hex digits); changes when any packed file changes. */
+  readonly build?: string;
   readonly entries: readonly ManifestEntry[];
 }
 
@@ -115,8 +118,8 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
     errors.push(...flare.errors);
     entries.push(...flare.entries);
   }
-  const manifest: Manifest = { version: 1, entries };
-  errors.push(...validateManifest(manifest, options.outDir, licenses));
+  errors.push(...validateManifest({ version: 1, entries }, options.outDir, licenses));
+  const manifest: Manifest = { version: 1, build: buildHash(options.outDir, entries), entries };
   mkdirSync(options.outDir, { recursive: true });
   writeFileSync(join(options.outDir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
   const used = [...new Set(entries.map((e) => e.license))].sort().flatMap((ref) => {
@@ -140,6 +143,22 @@ function scanArt(artDir: string): Map<string, string> {
     }
   }
   return found;
+}
+
+/**
+ * Hash of every listed file's content (and the Flare pack manifest, which
+ * names the hash of each sheet), so the client can tell a stale cache.
+ */
+function buildHash(outDir: string, entries: readonly ManifestEntry[]): string {
+  const flareManifest = `flare/${MANIFEST_FILE}`;
+  const files = [...entries.map((e) => e.file), ...(existsSync(join(outDir, flareManifest)) ? [flareManifest] : [])].sort();
+  const h = createHash("sha256");
+  for (const file of files) {
+    const path = join(outDir, file);
+    const content = existsSync(path) ? readFileSync(path) : Buffer.alloc(0);
+    h.update(`${file}\t${createHash("sha256").update(content).digest("hex")}\n`);
+  }
+  return h.digest("hex").slice(0, 16);
 }
 
 export interface PlaceholderReport {

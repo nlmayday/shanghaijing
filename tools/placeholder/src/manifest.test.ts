@@ -145,6 +145,21 @@ describe("buildAssets", () => {
     ]);
   });
 
+  it("stamps a build hash that changes whenever any packed file changes (C-line request for P0-C06)", async () => {
+    const { out, art, licensesFile } = setup();
+    const ids = ["SKL_QMJA1_DEFAULT_ICON_V001", "SKL_BCDD2_DEFAULT_ICON_V001"];
+    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), Buffer.from("art v1"));
+    const first = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir: null });
+    const again = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir: null });
+    expect(first.manifest.build).toMatch(/^[0-9a-f]{16}$/);
+    expect(again.manifest.build).toBe(first.manifest.build);
+    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), Buffer.from("art v2"));
+    const changed = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir: null });
+    expect(changed.manifest.build).not.toBe(first.manifest.build);
+    const written = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as Manifest;
+    expect(written.build).toBe(changed.manifest.build);
+  });
+
   it("fails when art has no row in ASSET_LICENSES.csv", async () => {
     const { out, art, licensesFile } = setup();
     writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), Buffer.from("unlicensed"));

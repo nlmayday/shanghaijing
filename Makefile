@@ -162,7 +162,8 @@ gen: ## buf lint 后由 proto 生成 Go（server/internal/gen）与 TypeScript�
 		echo "web/package.json 还没有 @bufbuild/protobuf 依赖，暂不生成 web/src/gen"; fi
 
 gen-ensure:
-	@if [ ! -d $(GO_DIR)/internal/gen/pb ] || [ ! -d ops/src/gen/shj ]; then $(MAKE) -s gen; fi
+	@if [ ! -d $(GO_DIR)/internal/gen/pb ] || [ ! -d ops/src/gen/shj ] || \
+		{ grep -q '"@bufbuild/protobuf"' web/package.json && [ ! -d web/src/gen/shj ]; }; then $(MAKE) -s gen; fi
 
 build: gen-ensure ## 构建 server/cmd 下全部程序到 server/bin，带提交哈希、构建时间、配置哈希
 	@mkdir -p $(GO_DIR)/bin
