@@ -15,7 +15,7 @@ import (
 type aggState struct {
 	layer   Layer
 	anchors NodeAnchors
-	sources []Source // unconditional sources, sorted
+	sources []Source // all sources, sorted; conditional ones are re-checked
 }
 
 // statAcc is one stat's accumulation: permanent sources and combat sources.
@@ -43,8 +43,6 @@ func (p Params) Validate() error {
 	return p.validateCaps()
 }
 
-func (p Params) validateCaps() error { return nil }
-
 func (p Params) authorised(g Group) bool { return slices.Contains(p.AuthorisedMultipliers, g) }
 
 func validStat(s StatID) bool {
@@ -67,6 +65,8 @@ func (p Params) checkSource(s Source) error {
 		return fmt.Errorf("%w: source %s: invalid layer %d", ErrInvalidSource, s.ID, s.Layer)
 	case s.Kind == KindIndependentMultiplier && !p.authorised(s.Group):
 		return fmt.Errorf("%w: source %s group %q", ErrUnauthorisedMultiplier, s.ID, s.Group)
+	case s.Layer == LayerPermanent && p.noPermanentSource(s.Stat):
+		return fmt.Errorf("%w: source %s on %s", ErrNoPermanentSource, s.ID, s.Stat)
 	}
 	return nil
 }
@@ -121,15 +121,13 @@ func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Aggregated
 	}
 	sorted := slices.Clone(sources)
 	slices.SortFunc(sorted, compareSources)
-	var uncond, cond []Source
+	var cond []Source
 	for _, s := range sorted {
 		if err := p.checkSource(s); err != nil {
 			return Aggregated{}, err
 		}
 		if len(s.Conditions) > 0 {
 			cond = append(cond, s)
-		} else {
-			uncond = append(uncond, s)
 		}
 	}
 	res, err := p.compute(layer, sorted, ctx.Conditions, ctx.Anchors)
@@ -140,7 +138,7 @@ func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Aggregated
 		PanelVersion: ctx.PanelVersion,
 		Layer:        layer,
 		Conditional:  cond,
-		state:        &aggState{layer: layer, anchors: ctx.Anchors, sources: uncond},
+		state:        &aggState{layer: layer, anchors: ctx.Anchors, sources: sorted},
 	}
 	for i := range res {
 		snap.Values[i] = res[i].value
@@ -163,10 +161,7 @@ func ApplyConditions(p Params, s Snapshot, ctx Context) (Snapshot, error) {
 	if err := p.Validate(); err != nil {
 		return Snapshot{}, err
 	}
-	all := make([]Source, 0, len(s.state.sources)+len(s.Conditional))
-	all = append(all, s.state.sources...)
-	all = append(all, s.Conditional...)
-	res, err := p.compute(s.state.layer, all, ctx.Conditions, s.state.anchors)
+	res, err := p.compute(s.state.layer, s.state.sources, ctx.Conditions, s.state.anchors)
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -181,6 +176,9 @@ func ApplyConditions(p Params, s Snapshot, ctx Context) (Snapshot, error) {
 func (p Params) compute(layer Layer, src []Source, conds []ConditionTag, anchors NodeAnchors) ([NumStats]result, error) {
 	var accs [NumStats]statAcc
 	var res [NumStats]result
+	if err := p.checkAnchors(anchors); err != nil {
+		return res, err
+	}
 	for _, s := range src {
 		if s.Layer == LayerCombat && layer == LayerPermanent {
 			continue
@@ -200,13 +198,15 @@ func (p Params) compute(layer Layer, src []Source, conds []ConditionTag, anchors
 		}
 	}
 	for i := range accs {
-		r, err := p.evalStat(StatIndex(i), layer, accs[i], anchors)
+		r, err := p.evalStat(StatIndex(i), layer, accs[i], conds, anchors)
 		if err != nil {
 			return res, fmt.Errorf("attr: %s: %w", StatIndex(i).ID(), err)
 		}
 		res[i] = r
 	}
-	p.shapeAttack(&res)
+	if err := p.shapeAttack(&res, layer, conds, anchors); err != nil {
+		return res, fmt.Errorf("attr: attack: %w", err)
+	}
 	return res, nil
 }
 
@@ -217,16 +217,16 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// evalStat evaluates one stat: permanent first, then the combat increment
-// added on top of the capped permanent value (§10).
-func (p Params) evalStat(i StatIndex, layer Layer, a statAcc, anchors NodeAnchors) (result, error) {
+// evalStat evaluates one stat: permanent value capped by the permanent cap,
+// then the combat increment added on top and capped by the combat cap (§10).
+// ATK_MIN and ATK_MAX are capped together in shapeAttack.
+func (p Params) evalStat(i StatIndex, layer Layer, a statAcc, conds []ConditionTag, anchors NodeAnchors) (result, error) {
 	var r result
 	var err error
 	if r.permU, err = a.perm.eval(); err != nil {
 		return r, err
 	}
-	r.permC = r.permU
-	r.combU, r.combC = r.permU, r.permC
+	r.combU = r.permU
 	if layer == LayerCombat {
 		all, err := a.perm.merged(a.comb)
 		if err != nil {
@@ -235,51 +235,133 @@ func (p Params) evalStat(i StatIndex, layer Layer, a statAcc, anchors NodeAnchor
 		if r.combU, err = all.eval(); err != nil {
 			return r, err
 		}
-		if r.combC, err = num.SafeAdd(r.permC, r.combU-r.permU); err != nil {
+	}
+	rule, capped := p.capRule(i.ID(), conds)
+	if i.ID() == StatAtkMin || i.ID() == StatAtkMax {
+		capped = false
+	}
+	pc, cc := r.permU, r.combU
+	if capped {
+		if pc, cc, err = layerCaps(rule, anchors); err != nil {
 			return r, err
 		}
 	}
-	r.value = max(r.combC, 0)
+	r.permC = min(r.permU, pc)
+	r.combC = r.permC
+	if layer == LayerCombat {
+		if r.combC, err = num.SafeAdd(r.permC, r.combU-r.permU); err != nil {
+			return r, err
+		}
+		r.combC = min(r.combC, cc)
+	}
+	r.value = max(r.combC, rule.Min, 0)
+	if capped {
+		r.hasCap = true
+		r.cap = pc
+		if layer == LayerCombat {
+			r.cap = cc
+		}
+	}
 	return r, nil
 }
 
-// shapeAttack keeps ATK_MAX ≥ ATK_MIN ≥ 0 and, when AttackSpread is set,
-// derives the interval from the average (§3.2):
+// capInterval scales lo and hi by the same ratio so that their average does
+// not exceed cap; the interval radius scales with it (§10.1).
+func capInterval(lo, hi, cp int64) (int64, int64, error) {
+	sum, err := num.SafeAdd(lo, hi)
+	if err != nil || sum <= 2*cp || sum <= 0 {
+		return lo, hi, err
+	}
+	nlo, err := num.MulDiv(lo, 2*cp, sum, num.Floor)
+	if err != nil {
+		return 0, 0, err
+	}
+	nhi, err := num.MulDiv(hi, 2*cp, sum, num.Floor)
+	return nlo, nhi, err
+}
+
+// shapeAttack caps the attack interval by its average (permanent first, then
+// the combat increment), keeps ATK_MAX ≥ ATK_MIN ≥ 0 and, when AttackSpread
+// is set, derives the interval from the average (§3.2):
 // ATK_MIN = floor(avg × (1 − spread)), ATK_MAX = 2 × avg − ATK_MIN.
-func (p Params) shapeAttack(res *[NumStats]result) {
-	lo, _ := StatAtkMin.Index()
+func (p Params) shapeAttack(res *[NumStats]result, layer Layer, conds []ConditionTag, anchors NodeAnchors) error {
+	li, _ := StatAtkMin.Index()
 	hi, _ := StatAtkMax.Index()
-	mn, mx := res[lo].value, res[hi].value
+	lo, up := &res[li], &res[hi]
+	lo.permC, lo.combC, up.permC, up.combC = lo.permU, lo.combU, up.permU, up.combU
+	if rule, ok := p.capRule(StatAtkAverage, conds); ok {
+		pc, cc, err := layerCaps(rule, anchors)
+		if err != nil {
+			return err
+		}
+		if lo.permC, up.permC, err = capInterval(lo.permU, up.permU, pc); err != nil {
+			return err
+		}
+		lo.combC = lo.permC + (lo.combU - lo.permU)
+		up.combC = up.permC + (up.combU - up.permU)
+		if lo.combC, up.combC, err = capInterval(lo.combC, up.combC, cc); err != nil {
+			return err
+		}
+		lo.hasCap, up.hasCap = true, true
+		lo.cap, up.cap = pc, pc
+		if layer == LayerCombat {
+			lo.cap, up.cap = cc, cc
+		}
+	}
+	mn, mx := lo.combC, up.combC
 	if p.AttackSpread > 0 {
-		// Both values are non-negative and below the safety threshold, so
-		// the sum fits; DivFloor cannot fail with a non-zero divisor.
-		avg, _ := num.DivFloor(mn+mx, 2)
-		mn, _ = num.MulDiv(avg, num.BPSScale-int64(p.AttackSpread), num.BPSScale, num.Floor)
+		avg, err := num.DivFloor(max(mn, 0)+max(mx, 0), 2)
+		if err != nil {
+			return err
+		}
+		if mn, err = num.MulDiv(avg, num.BPSScale-int64(p.AttackSpread), num.BPSScale, num.Floor); err != nil {
+			return err
+		}
 		mx = 2*avg - mn
 	}
 	mn = max(mn, 0)
-	mx = max(mx, mn)
-	res[lo].value, res[hi].value = mn, mx
+	lo.value, up.value = mn, max(mx, mn)
+	return nil
 }
 
 // panel builds the detailed view with one audit row per source (§10.5).
+// All detail rows share one backing array sized up front.
 func (p Params) panel(layer Layer, src []Source, ctx Context, res *[NumStats]result) Panel {
-	stats := make(map[StatID]StatValue, NumStats)
-	for i := range res {
-		id := StatIndex(i).ID()
-		stats[id] = StatValue{Stat: id, Effective: res[i].value, Cap: res[i].cap, HasCap: res[i].hasCap, Overflow: res[i].combU - res[i].combC}
+	var counts [NumStats]int
+	total := 0
+	for _, s := range src {
+		if s.Layer == LayerCombat && layer == LayerPermanent {
+			continue
+		}
+		lo, hi, two := fanOut(s.Stat)
+		counts[lo]++
+		total++
+		if two {
+			counts[hi]++
+			total++
+		}
+	}
+	backing := make([]SourceDetail, 0, total)
+	var rows [NumStats][]SourceDetail
+	for i := range rows {
+		rows[i] = backing[len(backing) : len(backing) : len(backing)+counts[i]]
+		backing = backing[:len(backing)+counts[i]]
 	}
 	for _, s := range src {
 		if s.Layer == LayerCombat && layer == LayerPermanent {
 			continue
 		}
 		lo, hi, two := fanOut(s.Stat)
-		for _, i := range []StatIndex{lo, hi}[:1+boolInt(two)] {
-			id := i.ID()
-			v := stats[id]
-			v.Sources = append(v.Sources, p.detail(s, ctx, layer, &res[i]))
-			stats[id] = v
+		rows[lo] = append(rows[lo], p.detail(s, ctx, &res[lo]))
+		if two {
+			rows[hi] = append(rows[hi], p.detail(s, ctx, &res[hi]))
 		}
+	}
+	stats := make(map[StatID]StatValue, NumStats)
+	for i := range res {
+		id := StatIndex(i).ID()
+		r := &res[i]
+		stats[id] = StatValue{Stat: id, Effective: r.value, Cap: r.cap, HasCap: r.hasCap, Overflow: r.combU - r.combC, Sources: rows[i]}
 	}
 	return Panel{
 		Version:        ctx.PanelVersion,
@@ -290,7 +372,7 @@ func (p Params) panel(layer Layer, src []Source, ctx Context, res *[NumStats]res
 	}
 }
 
-func (p Params) detail(s Source, ctx Context, layer Layer, r *result) SourceDetail {
+func (p Params) detail(s Source, ctx Context, r *result) SourceDetail {
 	d := SourceDetail{
 		SourceID: s.ID, Group: s.Group, Raw: s.Raw, CapVersion: p.CapVersion,
 		Conditions: s.Conditions, Active: holds(s.Conditions, ctx.Conditions),
@@ -298,7 +380,14 @@ func (p Params) detail(s Source, ctx Context, layer Layer, r *result) SourceDeta
 	if !d.Active {
 		return d
 	}
-	d.Effective = s.Raw
+	// Overflow is attributed in proportion: permanent sources share the
+	// permanent cut, combat sources share the cut of the combat increment.
+	if s.Layer == LayerPermanent {
+		d.Effective = scaleBy(s.Raw, r.permC, r.permU)
+	} else {
+		d.Effective = scaleBy(s.Raw, r.combC-r.permC, r.combU-r.permU)
+	}
+	d.Overflow = s.Raw - d.Effective
 	return d
 }
 

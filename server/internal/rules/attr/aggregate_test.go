@@ -336,11 +336,11 @@ func TestCollectStableOrder(t *testing.T) {
 }
 
 // BenchmarkAggregate: eight equipment pieces, three souls and ten temporary
-// states; P0-A01 budget is 20 µs per call.
+// states, with the full cap table; P0-A01 budget is 20 µs per call.
 func BenchmarkAggregate(b *testing.B) {
-	p := testParams(b)
+	p, anchors, _ := capFixture(b)
 	src := benchSources()
-	ctx := Context{PanelVersion: 1}
+	ctx := Context{PanelVersion: 1, Anchors: anchors}
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, err := Aggregate(p, LayerCombat, src, ctx); err != nil {
