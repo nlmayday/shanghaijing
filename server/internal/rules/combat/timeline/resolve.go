@@ -29,6 +29,17 @@ type damageInput struct {
 // records it; it returns the HP lost. DOT ticks enter through
 // combat.DotTick (periodic) and share land.
 func (r *runState) deal(in damageInput, t num.Millis) (combat.HitResult, int64, error) {
+	hit, err := r.roll(in)
+	if err != nil {
+		return combat.HitResult{}, 0, err
+	}
+	loss, err := r.land(in, hit, t)
+	return hit, loss, err
+}
+
+// roll resolves one direct hit through combat.ResolveHit against the
+// current panels without applying it.
+func (r *runState) roll(in damageInput) (combat.HitResult, error) {
 	r.hitSeq++
 	atk := in.from.snap
 	if in.group != 0 {
@@ -40,10 +51,9 @@ func (r *runState) deal(in damageInput, t num.Millis) (combat.HitResult, int64, 
 		Skill: in.skill, Coefficient: in.coef, FlatDamage: in.flat, Scene: r.sc.Scene, Blockable: in.block, CanCrit: in.canCrit,
 	}, r.s)
 	if err != nil {
-		return combat.HitResult{}, 0, fmt.Errorf("timeline: hit %s→%s: %w", in.from.c.ID, in.to.c.ID, err)
+		return combat.HitResult{}, fmt.Errorf("timeline: hit %s→%s: %w", in.from.c.ID, in.to.c.ID, err)
 	}
-	loss, err := r.land(in, hit, t)
-	return hit, loss, err
+	return hit, nil
 }
 
 // land applies a resolved hit (combat.ApplyDamage), records it and runs the
@@ -97,35 +107,108 @@ func (r *runState) lifesteal(in damageInput, loss int64, t num.Millis) error {
 	return nil
 }
 
-// resolve runs one committed hit: mechanic modifiers and consumption, the
-// damage pipeline, resource gains, cooldown rules, triggers and controls.
-func (r *runState) resolve(h pendingHit, t num.Millis) error {
-	if h.to.dead {
-		return nil
+// staged is one committed hit of a step on its way through resolveStep.
+type staged struct {
+	h      pendingHit
+	in     damageInput
+	hit    combat.HitResult
+	damage bool // the hit deals damage (coefficient or flat value)
+}
+
+// resolveStep resolves the hits committed in one step simultaneously, so
+// that the outcome does not depend on side or entity ID (DEC-2026-098):
+// every phase runs over all the step's hits before the next starts —
+//
+//  1. mechanic modifiers and consumption (each hit reads the statuses as
+//     they stood when the step's hits began, less what earlier hits of the
+//     step consumed: a status gained from a hit of this step is never
+//     consumed by another hit of the same step);
+//  2. combat.ResolveHit against the panels before any of the step's hits
+//     landed;
+//  3. ApplyDamage, take-hit gains and lifesteal (05 §4.4 up to 死亡);
+//  4. resource gains, cooldown rules and triggers (派生效果);
+//  5. controls, target buffs and self buffs.
+//
+// Within a phase hits keep their commit order; no phase reads what another
+// hit of the same phase wrote, except shields and HP of a shared target,
+// whose totals do not depend on that order.
+func (r *runState) resolveStep(hits []pendingHit, t num.Millis) error {
+	st := make([]staged, 0, len(hits))
+	for _, h := range hits {
+		if h.to.dead {
+			continue
+		}
+		s := staged{h: h, damage: h.c.Coefficient != 0 || h.c.FlatValue != 0}
+		if s.damage {
+			in, err := r.prepare(h, t)
+			if err != nil {
+				return err
+			}
+			s.in = in
+		}
+		st = append(st, s)
 	}
-	if h.c.Coefficient != 0 || h.c.FlatValue != 0 {
-		mods, err := r.mods(h, t)
-		if err != nil {
-			return err
+	for i := range st {
+		if st[i].damage {
+			hit, err := r.roll(st[i].in)
+			if err != nil {
+				return err
+			}
+			st[i].hit = hit
 		}
-		coef := h.c.Coefficient
-		if mods.coef != 0 {
-			coef = mods.coef
+	}
+	for _, s := range st {
+		if s.damage {
+			if _, err := r.land(s.in, s.hit, t); err != nil {
+				return err
+			}
 		}
-		coef, _ = coef.Mul(mods.factor, num.Floor)
-		hit, _, err := r.deal(damageInput{from: h.from, to: h.to, skill: h.c.SkillID, coef: coef, flat: h.c.FlatValue,
-			group: mods.group, canCrit: true, block: h.c.Blockable, basic: h.c.Route == skill.RouteBasic, steal: true, ordinal: h.ordinal}, t)
-		if err != nil {
-			return err
+	}
+	for _, s := range st {
+		if s.damage {
+			if err := r.afterHit(s, t); err != nil {
+				return err
+			}
 		}
-		if err := r.gain(h.from, h.to, h.c.SkillID, t); err != nil {
-			return err
-		}
-		r.cooldownRules(h.from, h.to, h.c.SkillID, t)
-		if err := r.trigger(h.from, h.to, hit, t); err != nil {
+	}
+	for _, s := range st {
+		if err := r.effects(s.h, t); err != nil {
 			return err
 		}
 	}
+	return nil
+}
+
+// prepare applies the mechanic modifiers and consumption of one hit and
+// returns its damage input.
+func (r *runState) prepare(h pendingHit, t num.Millis) (damageInput, error) {
+	mods, err := r.mods(h, t)
+	if err != nil {
+		return damageInput{}, err
+	}
+	coef := h.c.Coefficient
+	if mods.coef != 0 {
+		coef = mods.coef
+	}
+	coef, _ = coef.Mul(mods.factor, num.Floor)
+	return damageInput{from: h.from, to: h.to, skill: h.c.SkillID, coef: coef, flat: h.c.FlatValue,
+		group: mods.group, canCrit: true, block: h.c.Blockable, basic: h.c.Route == skill.RouteBasic, steal: true, ordinal: h.ordinal}, nil
+}
+
+// afterHit runs the resource gains, cooldown rules and triggers of a
+// landed hit.
+func (r *runState) afterHit(s staged, t num.Millis) error {
+	h := s.h
+	if err := r.gain(h.from, h.to, h.c.SkillID, t); err != nil {
+		return err
+	}
+	r.cooldownRules(h.from, h.to, h.c.SkillID, t)
+	return r.trigger(h.from, h.to, s.hit, t)
+}
+
+// effects applies a hit's controls, target buffs and (at its first target)
+// the caster's on-hit buffs.
+func (r *runState) effects(h pendingHit, t num.Millis) error {
 	for _, id := range h.c.ApplyEffectIDs {
 		if err := r.control(h, id, t); err != nil {
 			return err

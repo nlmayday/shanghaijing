@@ -318,10 +318,8 @@ func (r *runState) tick(t num.Millis) error {
 		}
 		u.casts = kept
 	}
-	for _, h := range hits {
-		if err := r.resolve(h, t); err != nil {
-			return err
-		}
+	if err := r.resolveStep(hits, t); err != nil {
+		return err
 	}
 	for _, u := range r.units {
 		if !u.dead && u.hp <= 0 {
