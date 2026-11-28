@@ -20,6 +20,22 @@ else
 	bad "没有设计文档目录时 design-check 退出码 ${code}，输出：${out}"
 fi
 
+# DEC-2026-088：校验脚本不进 git，找不到它时跳过该部分并提示，不让命令失败。
+# 只在有设计文档目录的开发机上演练（持续集成里没有 design/）。
+if [ -d "${root}/design" ]; then
+	set +e
+	out="$(SHJ_VALIDATOR="${tmp}/no_such_validator.py" "${root}/tools/crosscheck/design_check.sh" 2>&1)"
+	code=$?
+	set -e
+	if [ "${code}" -eq 0 ] && grep -q "跳过" <<<"${out}"; then
+		pass "找不到设计文档校验脚本时 design-check 跳过该部分、提示并以零码退出"
+	else
+		bad "找不到校验脚本时 design-check 退出码 ${code}，输出：${out}"
+	fi
+else
+	echo "skip 找不到校验脚本的演练：没有设计文档目录"
+fi
+
 if python3 -I "${root}/tools/crosscheck/test_crosscheck.py" >"${tmp}/py.log" 2>&1; then
 	pass "交叉核对脚本：改动任一格报出差异并给出三方的值"
 else
