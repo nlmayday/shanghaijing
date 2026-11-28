@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
 
 // damageInput is one hit through the single damage pipeline.
@@ -19,7 +20,9 @@ type damageInput struct {
 	group    int64 // extra output group, bps
 	canCrit  bool
 	block    bool
-	depth    int // 0 = root event, 1 = derived (05 §8.1)
+	depth    int  // 0 = root event, 1 = derived (05 §8.1)
+	basic    bool // a basic attack (basic lifesteal); ticks and derived hits never lifesteal
+	steal    bool // eligible for lifesteal
 }
 
 // deal resolves one hit, applies it and records it; it returns the HP lost.
@@ -47,8 +50,37 @@ func (r *runState) deal(in damageInput, t num.Millis) (combat.HitResult, int64, 
 	r.emit(Event{At: t, Kind: EventHit, Source: in.from.c.ID, Target: in.to.c.ID, Skill: in.skill, Hit: hit, Damage: dmg})
 	if dmg.HPDamage > 0 {
 		r.takeHit(in.to, t)
+		if in.steal {
+			if err := r.lifesteal(in, dmg.HPDamage, t); err != nil {
+				return combat.HitResult{}, 0, err
+			}
+		}
 	}
 	return hit, dmg.HPDamage, nil
+}
+
+// lifesteal heals the attacker from actual HP loss (05 §6.3).
+func (r *runState) lifesteal(in damageInput, loss int64, t num.Millis) error {
+	rate := attr.StatSkillLifesteal
+	if in.basic {
+		rate = attr.StatBasicLifesteal
+	}
+	if stat(&in.from.snap, rate) <= 0 {
+		return nil
+	}
+	u := in.from
+	res, w, err := combat.ResolveLifesteal(r.p.Combat, combat.LifestealInput{
+		Attacker: u.snap, Scene: r.sc.Scene, HPLoss: loss, Basic: in.basic, Authorised: !in.basic,
+		Missing: stat(&u.snap, attr.StatHPMax) - u.hp, AttackerInPVP: r.pvp(), At: t,
+	}, u.recovery)
+	if err != nil {
+		return err
+	}
+	u.recovery = w
+	u.hp += res.Effective
+	u.bd.TotalHealing += res.Effective
+	r.emit(Event{At: t, Kind: EventHeal, Source: u.c.ID, Target: u.c.ID, Skill: in.skill, Heal: res, Note: "lifesteal"})
+	return nil
 }
 
 // resolve runs one committed hit: mechanic modifiers and consumption, the
@@ -65,7 +97,7 @@ func (r *runState) resolve(h pendingHit, t num.Millis) error {
 		}
 		coef, _ = coef.Mul(mods.factor, num.Floor)
 		hit, _, err := r.deal(damageInput{from: h.from, to: h.to, skill: h.c.SkillID, coef: coef, flat: h.c.FlatValue,
-			group: mods.group, canCrit: true, block: h.c.Blockable}, t)
+			group: mods.group, canCrit: true, block: h.c.Blockable, basic: h.c.Route == skill.RouteBasic, steal: true}, t)
 		if err != nil {
 			return err
 		}
@@ -261,7 +293,7 @@ func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 		return err
 	}
 	h.to.ctl = st
-	r.emit(Event{At: t, Kind: EventControl, Source: h.from.c.ID, Target: h.to.c.ID, Skill: h.c.SkillID, Note: statusID + ":" + res.Reason})
+	r.emit(Event{At: t, Kind: EventControl, Source: h.from.c.ID, Target: h.to.c.ID, Skill: h.c.SkillID, Note: statusID + ":" + res.Reason, Control: res})
 	if res.Applied && res.Duration > 0 {
 		h.from.bd.ControlApplied += res.Duration
 		h.to.stunned = max(h.to.stunned, t+res.Duration)

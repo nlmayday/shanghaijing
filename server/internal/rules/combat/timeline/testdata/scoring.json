@@ -1,0 +1,16 @@
+{
+  "_source": "02_requirements/23 §4.1 (六项基础指标: DPS_60、Burst_3、EHP、Recovery_5、Control_60、Mobility_60; 治疗溢出、重复覆盖护盾、免疫目标上的控制、空放位移不计; 同时报告PVE与PVP), §4.2 (除以同节点同职责G1标准构筑基准; 单项显示范围0.50～1.80; 职责权重表; 展示评分=round(1000×Σ权重×归一化), ROUND_HALF_UP, DEC-2026-070), §4.3 (明确提升: 任一核心指标提高且其他核心指标下降不超过2%; 情景提升; 无法自动判断), §12 (BG-05、BG-06、BG-12). Role IDs follow 06_data/04 §5.9 role_weight_profile (DPS, TANK, HEAL, CONTROL).",
+  "metric_window_ms": 60000,
+  "burst_window_ms": 3000,
+  "recovery_window_ms": 5000,
+  "display_min_fp": 5000,
+  "display_max_fp": 18000,
+  "score_scale": 1000,
+  "upgrade_max_drop_bps": 200,
+  "roles": [
+    {"role": "DPS", "dps": 4500, "ehp": 2000, "recovery": 1000, "control": 1000, "mobility": 1500},
+    {"role": "TANK", "dps": 2000, "ehp": 4000, "recovery": 1500, "control": 1500, "mobility": 1000},
+    {"role": "HEAL", "dps": 2500, "ehp": 2000, "recovery": 3500, "control": 1000, "mobility": 1000},
+    {"role": "CONTROL", "dps": 3500, "ehp": 1500, "recovery": 1000, "control": 2000, "mobility": 2000}
+  ]
+}

@@ -84,10 +84,12 @@ type CooldownRule struct {
 // hits a single target; Group adds to its output group (set bonuses); Hits
 // splits its coefficient into that many hits.
 type SkillMod struct {
-	Skill        build.SkillID
-	SingleTarget num.RatioFP
-	Group        num.BPS
-	Hits         int
+	Skill           build.SkillID
+	SingleTarget    num.RatioFP
+	Group           num.BPS
+	Hits            int
+	HealCoefficient num.RatioFP // self heal on commit: average attack share
+	HealMaxHP       num.BPS     // self heal on commit: max HP share
 }
 
 // DistanceBand multiplies all damage while the scenario distance lies in
@@ -125,6 +127,8 @@ func (m Mechanics) skillMod(id build.SkillID) SkillMod {
 		if s.Hits > 1 {
 			out.Hits = s.Hits
 		}
+		out.HealCoefficient += s.HealCoefficient
+		out.HealMaxHP += s.HealMaxHP
 	}
 	return out
 }

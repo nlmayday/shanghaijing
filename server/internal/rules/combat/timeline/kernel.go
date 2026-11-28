@@ -26,6 +26,7 @@ const (
 	EventInterrupt EventKind = "interrupt" // a cast interrupted in its windup
 	EventResource  EventKind = "resource"  // a resource gained or consumed: Note "ID:+n=stacks" or "ID:-n=stacks"
 	EventShield    EventKind = "shield"    // a shield created (Shield holds the result)
+	EventHeal      EventKind = "heal"      // a heal or lifesteal (Heal holds the result)
 	EventDeath     EventKind = "death"
 )
 
@@ -50,6 +51,8 @@ type Params struct {
 	Step           num.Millis
 	Combat         combat.Params
 	Skill          skill.Params
+	Metrics        MetricParams // indicator windows (P0-A15)
+	Attr           attr.Params  // folds conditional sources of combatant snapshots
 }
 
 // Validate checks the parameters.
@@ -58,6 +61,9 @@ func (p Params) Validate() error {
 		return fmt.Errorf("%w: formula version and a positive step required", ErrInvalid)
 	}
 	if err := p.Combat.Validate(); err != nil {
+		return err
+	}
+	if err := p.Metrics.validate(); err != nil {
 		return err
 	}
 	return p.Skill.Validate()
@@ -87,6 +93,7 @@ type unit struct {
 	commits    map[build.SkillID]num.Millis // last commit time per skill (take-hit gains)
 	cdrFired   map[int]num.Millis           // last firing per cooldown rule
 	windowUsed map[string]bool              // take-hit windows already used
+	recovery   combat.RecoveryWindow
 	bd         Breakdown
 	dead       bool
 }
@@ -106,14 +113,21 @@ func stat(s *attr.Snapshot, id attr.StatID) int64 {
 	return s.Values[i]
 }
 
-func newUnit(p Params, c *Combatant) (*unit, error) {
+func newUnit(p Params, sc Scenario, c *Combatant) (*unit, error) {
 	if c.ID == "" {
 		return nil, fmt.Errorf("%w: combatant without ID", ErrInvalid)
 	}
 	if err := c.Mechanics.validate(); err != nil {
 		return nil, err
 	}
-	u := &unit{c: c, snap: snapshotOf(c.Panel), cooldowns: map[build.SkillID]num.Millis{},
+	snap := snapshotOf(c.Panel)
+	if c.Snapshot != nil {
+		var err error
+		if snap, err = attr.ApplyConditions(p.Attr, *c.Snapshot, attr.Context{Conditions: sc.Conditions}); err != nil {
+			return nil, fmt.Errorf("timeline: combatant %s conditions: %w", c.ID, err)
+		}
+	}
+	u := &unit{c: c, snap: snap, cooldowns: map[build.SkillID]num.Millis{},
 		commits: map[build.SkillID]num.Millis{}, cdrFired: map[int]num.Millis{}, windowUsed: map[string]bool{}}
 	u.hp = stat(&u.snap, attr.StatHPMax)
 	if u.hp <= 0 {
@@ -197,7 +211,7 @@ func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
 	}
 	slices.SortFunc(order, func(a, b *Combatant) int { return strings.Compare(a.ID, b.ID) })
 	for _, c := range order {
-		u, err := newUnit(p, c)
+		u, err := newUnit(p, sc, c)
 		if err != nil {
 			return Result{}, err
 		}
@@ -366,6 +380,9 @@ func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error)
 			return nil, err
 		}
 	}
+	if err := r.selfHeal(u, c, t); err != nil {
+		return nil, err
+	}
 	to := r.target(u)
 	if to == nil || (c.Coefficient == 0 && c.FlatValue == 0 && len(c.ApplyEffectIDs) == 0) {
 		return nil, nil
@@ -387,7 +404,7 @@ func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error)
 
 // selfShield applies a skill's self shield (05 §6.2, §6.5).
 func (r *runState) selfShield(u *unit, c skill.Contract, t num.Millis) error {
-	pvp := r.sc.Scene != combat.ScenePVE && r.sc.Scene != combat.SceneCave
+	pvp := r.pvp()
 	res, st, err := combat.ResolveShield(r.p.Combat, combat.ShieldInput{
 		Caster: u.snap, Target: u.snap, Scene: r.sc.Scene, MaxHPRatio: c.SelfShield,
 		Kind: string(c.SkillID), ID: fmt.Sprintf("%s@%d", c.SkillID, t), ExpiresAt: t + c.Duration,
@@ -437,7 +454,39 @@ func (r *runState) result(reason EndReason, d num.Millis, winner int) Result {
 		ReplayID: fmt.Sprintf("%s/%s/%s/%d", r.p.FormulaVersion, r.sc.RuleVersion, r.sc.ConfigHash, r.sc.Seed),
 	}
 	for _, u := range r.units {
-		out.Breakdown = append(out.Breakdown, u.bd)
+		b := u.bd
+		b.Metrics = r.metrics(u)
+		out.Breakdown = append(out.Breakdown, b)
 	}
 	return out
+}
+
+func (r *runState) pvp() bool {
+	return r.sc.Scene != combat.ScenePVE && r.sc.Scene != combat.SceneCave
+}
+
+// selfHeal applies a skill's heal on its caster (SkillMod.HealCoefficient and
+// HealMaxHP; 05 §6.1, §6.4, §6.5): overheal yields no effective heal.
+func (r *runState) selfHeal(u *unit, c skill.Contract, t num.Millis) error {
+	sm := u.c.Mechanics.skillMod(c.SkillID)
+	if sm.HealCoefficient == 0 && sm.HealMaxHP == 0 {
+		return nil
+	}
+	hpMax := stat(&u.snap, attr.StatHPMax)
+	base, err := sm.HealMaxHP.Apply(hpMax, num.Floor)
+	if err != nil {
+		return err
+	}
+	res, w, err := combat.ResolveHeal(r.p.Combat, combat.HealInput{
+		Caster: u.snap, Target: u.snap, Scene: r.sc.Scene, Base: base, Coefficient: sm.HealCoefficient,
+		Missing: hpMax - u.hp, SelfCast: true, At: t, CasterInPVPCombat: r.pvp(), TargetInPVPCombat: r.pvp(),
+	}, u.recovery)
+	if err != nil {
+		return err
+	}
+	u.recovery = w
+	u.hp += res.Effective
+	u.bd.TotalHealing += res.Effective
+	r.emit(Event{At: t, Kind: EventHeal, Source: u.c.ID, Target: u.c.ID, Skill: c.SkillID, Heal: res})
+	return nil
 }

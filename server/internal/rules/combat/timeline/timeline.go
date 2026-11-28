@@ -12,7 +12,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
@@ -47,6 +46,10 @@ type Combatant struct {
 	Triggers      []combat.Trigger // sets, uniques, passives, mutations
 	Policy        Policy
 	Mechanics     Mechanics // sect mechanics, effects of triggers (P0-A14)
+	// Snapshot, when set, replaces Panel's values: its conditional sources
+	// are folded with the scenario's conditions (attr.ApplyConditions), so
+	// scene-conditional affixes count only where they hold (BG-05).
+	Snapshot *attr.Snapshot
 }
 
 // ScenarioKind names a scenario shape, e.g. single dummy, pack, duel; the
@@ -69,6 +72,8 @@ type Scenario struct {
 	// stacks and never consumed (02_requirements/04 §9.1: "目标始终带破绽、
 	// 兽印或处于毒雾内").
 	AssumeTarget []string
+	// Conditions hold for every combatant in this scenario (scene tags).
+	Conditions []attr.ConditionTag
 }
 
 // EventKind classifies a log entry.
@@ -77,17 +82,18 @@ type EventKind string
 // Event is one entry of the event log: time, source, target, skill and the
 // intermediate values of each step.
 type Event struct {
-	At     num.Millis
-	Seq    uint64
-	Kind   EventKind
-	Source string
-	Target string
-	Skill  build.SkillID
-	Hit    combat.HitResult
-	Damage combat.DamageApplied
-	Heal   combat.HealResult
-	Shield combat.ShieldResult
-	Note   string // e.g. dropped derived trigger, interrupt reason
+	At      num.Millis
+	Seq     uint64
+	Kind    EventKind
+	Source  string
+	Target  string
+	Skill   build.SkillID
+	Hit     combat.HitResult
+	Damage  combat.DamageApplied
+	Heal    combat.HealResult
+	Shield  combat.ShieldResult
+	Control combat.ControlResult
+	Note    string // e.g. dropped derived trigger, interrupt reason
 }
 
 // EndReason says why a run ended.
@@ -135,9 +141,4 @@ type Batch struct {
 	Runs            []Result
 	Duration        Percentiles
 	FailedReplayIDs []string
-}
-
-// Metrics computes a combatant's MetricVector from a PVE and a PVP run (P0-A15).
-func Metrics(p Params, pve, pvp Result, combatantID string) (build.MetricVector, error) {
-	return build.MetricVector{}, contract.NotImplemented("timeline.Metrics")
 }
