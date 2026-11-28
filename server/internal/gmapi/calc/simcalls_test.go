@@ -39,9 +39,7 @@ func TestCalcGrowthTimeFormal(t *testing.T) {
 // P0-D15 待核项: the repair-cap item (wild fan souls 5.6 × the cap in
 // lianqi, not meeting 24 §5) and the fragment supply item.
 func TestListReviewItemsFormal(t *testing.T) {
-	s := formalServer(t)
-	var resp pb.ListReviewItemsResponse
-	mustOK(t)(doCall(t, s, "ListReviewItems", &pb.ListReviewItemsRequest{}, &resp))
+	resp := formalReviewItems(t)
 	items := map[string]*pb.ReviewItem{}
 	for _, it := range resp.GetItems() {
 		items[it.GetItemId()] = it

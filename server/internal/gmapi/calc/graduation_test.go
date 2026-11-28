@@ -3,6 +3,7 @@ package calc
 import (
 	"math"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
@@ -113,11 +114,34 @@ func TestRecomputeWithOverridesFormal(t *testing.T) {
 	}
 }
 
+var (
+	reviewOnce sync.Once
+	reviewResp *pb.ListReviewItemsResponse
+)
+
+// formalReviewItems is ListReviewItems on the formal configuration, run
+// once for the tests that read it: every call runs the same deterministic
+// graduation reviews (2000 characters), the slowest step under -race.
+func formalReviewItems(t *testing.T) *pb.ListReviewItemsResponse {
+	t.Helper()
+	s := formalServer(t)
+	reviewOnce.Do(func() {
+		var resp pb.ListReviewItemsResponse
+		if code, body := doCall(t, s, "ListReviewItems", &pb.ListReviewItemsRequest{}, &resp); code == http.StatusOK {
+			reviewResp = &resp
+		} else {
+			t.Errorf("ListReviewItems: status %d: %v", code, body)
+		}
+	})
+	if reviewResp == nil {
+		t.Fatal("ListReviewItems failed")
+	}
+	return reviewResp
+}
+
 // P0-D15 待核项: G2 four-piece and G3 six-piece join the list.
 func TestListReviewItemsSetItems(t *testing.T) {
-	s := formalServer(t)
-	var resp pb.ListReviewItemsResponse
-	mustOK(t)(doCall(t, s, "ListReviewItems", &pb.ListReviewItemsRequest{}, &resp))
+	resp := formalReviewItems(t)
 	seen := map[string]*pb.ReviewItem{}
 	for _, it := range resp.GetItems() {
 		seen[it.GetItemId()] = it

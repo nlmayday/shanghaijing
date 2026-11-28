@@ -64,7 +64,7 @@ help: ## 列出全部目标
 
 # ---------------------------------------------------------------- 检查
 
-check: gen-ensure check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover check-imports check-forbid check-ts check-size check-bench check-guard check-scripts ## 合入前的全部检查：格式、vet、staticcheck、-race 单测、rules 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试
+check: gen-ensure check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover check-imports check-forbid check-ts check-size check-bench check-guard check-scripts ## 合入前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试
 	@echo "make check: 全部通过"
 
 check-fmt: ## gofmt 格式检查
@@ -81,8 +81,8 @@ check-go-test: ## Go 单元测试，带 -race，不连开发机；覆盖率写�
 	@mkdir -p $(REPORTS)
 	$(OFFLINE_ENV) go -C $(GO_DIR) test -race -count=1 -coverprofile=../$(REPORTS)/cover.out ./...
 
-check-go-norace: ## rules 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本分布检验（//go:build !race）
-	$(OFFLINE_ENV) go -C $(GO_DIR) test -count=1 ./internal/rules/...
+check-go-norace: ## rules、sim、shj-sim 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本检验（//go:build !race；-race 下 sim、shj-sim 只跑冒烟样本）
+	$(OFFLINE_ENV) go -C $(GO_DIR) test -count=1 ./internal/rules/... ./internal/sim/... ./cmd/shj-sim/...
 
 check-cover: ## 覆盖率门槛：rules、asset、domain 每个包不低于 80%（读 reports/cover.out）
 	$(CHECK) cover -profile ../$(REPORTS)/cover.out -min $(COVER_MIN) -dirs $(COVER_DIRS)

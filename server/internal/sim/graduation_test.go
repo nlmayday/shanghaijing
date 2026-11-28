@@ -22,9 +22,9 @@ func gradInput(t *testing.T, chars int64) GraduationInput {
 }
 
 // Ten thousand virtual characters at a fixed seed give the same result
-// twice (P0-D14 测试先行 1).
+// twice (P0-D14 测试先行 1; a smoke size under -race).
 func TestGraduationDeterministic(t *testing.T) {
-	in := gradInput(t, 10_000)
+	in := gradInput(t, gradDetermChars)
 	sc := BaseGradScenario()
 	targets, err := in.Targets()
 	if err != nil {
@@ -74,7 +74,7 @@ func TestGraduationAnalyticSingleSlot(t *testing.T) {
 // the G1, G2 and G3 cycles and the stone and material flows (BG-10;
 // P0-D14 测试先行 3).
 func TestGraduationEquipDrawDiff(t *testing.T) {
-	base := gradInput(t, 2_000)
+	base := gradInput(t, gradDiffChars)
 	alt := base
 	alt.Loot.Tiers = append([]loot.TierProfile(nil), base.Loot.Tiers...)
 	for i := range alt.Loot.Tiers {
@@ -96,7 +96,7 @@ func TestGraduationEquipDrawDiff(t *testing.T) {
 			t.Errorf("diff misses %s", m)
 		}
 	}
-	if r := seen["G1.zhuji.p50_hours"]; !(r.After < r.Before) {
+	if r := seen["G1.zhuji.p50_hours"]; gradDiffDirection && !(r.After < r.Before) {
 		t.Errorf("G1 zhuji P50 %v → %v, want shorter with more drops", r.Before, r.After)
 	}
 }
@@ -136,7 +136,7 @@ func TestGraduationEnhanceShareMatchesRules(t *testing.T) {
 // The report lists every band beside its target, the enhancement shares,
 // and the two P0-G08 review conclusions.
 func TestGraduationReport(t *testing.T) {
-	in := gradInput(t, 300)
+	in := gradInput(t, gradReportChars)
 	rep, err := Graduation(in)
 	if err != nil {
 		t.Fatal(err)

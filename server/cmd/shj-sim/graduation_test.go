@@ -11,7 +11,7 @@ import (
 // deterministic reports.
 func TestD14Commands(t *testing.T) {
 	cases := map[string][]string{
-		"graduation": {"graduation", "档位周期", "-samples", "300"},
+		"graduation": {"graduation", "档位周期", "-samples", gradSamples},
 		"economy":    {"economy", "灵石账本"},
 		"conds":      {"graduation-conds", "条件拆解", "-samples", "20"},
 	}
@@ -34,7 +34,7 @@ func TestD14Commands(t *testing.T) {
 // With an override the graduation report lists the before and after of
 // every band and flow (BG-10: 装备抽取率 2% → 3%).
 func TestGraduationOverrideDiff(t *testing.T) {
-	out, code := run(t, "graduation", "-samples", "300", "-override", "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps=300")
+	out, code := run(t, "graduation", "-samples", gradSamples, "-override", "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps=300")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, out)
 	}
