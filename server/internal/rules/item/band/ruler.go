@@ -39,7 +39,8 @@ func RulerLoadout(p Params, manual build.ManualID, b build.Band, node build.Node
 	}
 	for _, s := range m.Souls[b] {
 		lo.Souls = append(lo.Souls, build.SoulInstance{SpeciesID: s.Species, ActiveSkillID: s.Skill, Grade: s.Grade,
-			Aptitude: num.BPSScale, SourceType: s.SourceType, SoulRealm: realm, ActiveEnabled: true})
+			Aptitude: num.BPSScale, SourceType: s.SourceType, SourceCategory: build.SoulCategory(p.SoulCategory[s.SourceType]),
+			SoulRealm: realm, ActiveEnabled: true})
 	}
 	return lo, nil
 }

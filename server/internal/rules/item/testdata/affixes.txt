@@ -3,7 +3,7 @@
 # axis：按节点锚点百分比取值的词条写 attack/hp/defense，档位值是锚点的万分比；其他写 -，档位值是属性存储单位
 #（万分比或整数）。吸血落在哪个属性原文没写（ISS-073），测试暂用 BASIC_LIFESTEAL。
 # 列：affix_id stat_id condition axis t1 t2 t3 t4 t5 cost_coef_fp eligible_slots
-aff_atk ATK_MIN - attack 50 80 120 180 250 10000 weapon,bracer,necklace,ring
+aff_atk ATK_AVG - attack 50 80 120 180 250 10000 weapon,bracer,necklace,ring
 aff_hp HP_MAX - hp 80 120 180 250 350 10000 crown,robe,boots,pendant
 aff_def DEF - defense 50 80 120 180 250 10000 crown,robe,bracer,boots,pendant
 aff_mp MP_MAX - - 6 9 12 16 20 8000 crown,necklace,pendant

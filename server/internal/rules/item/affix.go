@@ -118,8 +118,8 @@ func AffixNominalCost(p Params, id build.AffixID, tier int) (EPU, error) {
 	return NewEPU(v*axisEPU, int64(share)).Mul(coef), nil
 }
 
-// affixSources turns stored affixes into stat sources. Attack affixes carry
-// average attack on ATK_MIN and ATK_MAX (DEC-2026-056).
+// affixSources turns stored affixes into stat sources. Attack affixes are
+// configured on attr.StatAtkAverage (DEC-2026-056).
 func (p Params) affixSources(slot build.SlotID, _ build.Node, affixes []build.Affix) ([]attr.Source, error) {
 	var out []attr.Source
 	for i, af := range affixes {
@@ -128,9 +128,6 @@ func (p Params) affixSources(slot build.SlotID, _ build.Node, affixes []build.Af
 			return nil, err
 		}
 		stats := []attr.StatID{a.Stat}
-		if a.Stat == attr.StatAtkMin || a.Stat == attr.StatAtkMax {
-			stats = []attr.StatID{attr.StatAtkMin, attr.StatAtkMax}
-		}
 		var conds []attr.ConditionTag
 		if a.Condition != "" {
 			conds = []attr.ConditionTag{a.Condition}

@@ -25,13 +25,15 @@ func functional(c skill.Contract) SoulContractFunctional {
 		MaxTargets: c.MaxTargets, AngleDeg: c.AngleDeg, InterruptPower: c.InterruptPower}
 }
 
-// sampleCount is 1M by default; the release gate sets SHJ_SLOW_TESTS=1 for the
-// full 10M qualification samples of 02_requirements/08 §18.1.
+// sampleCount is defaultSampleSize (1M without -race, a 100k smoke run under
+// -race; see the sample_*_test.go build-tag files); the release gate sets
+// SHJ_SLOW_TESTS=1 for the full 10M qualification samples of
+// 02_requirements/08 §18.1.
 func sampleCount() int {
 	if os.Getenv("SHJ_SLOW_TESTS") == "1" {
 		return 10_000_000
 	}
-	return 1_000_000
+	return defaultSampleSize
 }
 
 // rateCheck is one observed frequency to compare with its theoretical value.
@@ -42,11 +44,15 @@ type rateCheck struct {
 }
 
 // checkRates tests all frequencies at a family-wise 99% confidence level
-// (Bonferroni: each interval at 1 − 0.01/k), so the run as a whole is a 99%
-// test rather than k separate ones.
+// (Bonferroni: each interval two-sided at 0.01/k, normal approximation), so
+// the run as a whole is a 99% test rather than k separate ones. With the
+// test data TestGenerationDistribution judges k = 109 cells (aptitude bands,
+// passives per species, mutation rate per grade, mutation choice per
+// species), z ≈ 3.91; the count is logged on every run.
 func checkRates(t *testing.T, cs []rateCheck) {
 	t.Helper()
 	z := math.Sqrt2 * math.Erfinv(1-0.01/float64(len(cs)))
+	t.Logf("%d cells judged with Bonferroni simultaneous 99%% intervals, z=%.3f", len(cs), z)
 	for _, c := range cs {
 		if c.n == 0 {
 			t.Errorf("%s: no samples", c.what)

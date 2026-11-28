@@ -5,9 +5,9 @@
 // signatures; P0-B01/B02 implement them. A-line code reads anchors (caps,
 // defense K, loot) and bare-body sources from here.
 //
-// Attack sources carry the average attack: the bare body emits the same
-// value on ATK_MIN and ATK_MAX, and attr derives the spread from the average
-// at the end of aggregation (02_requirements/05 §3.2, DEC-2026-056).
+// Attack sources carry the average attack on attr.StatAtkAverage; attr
+// expands it to ATK_MIN and ATK_MAX at the end of aggregation
+// (02_requirements/05 §3.2, DEC-2026-056).
 package realm
 
 import (
@@ -120,8 +120,7 @@ func NakedSources(p Params, node build.Node, class build.ClassID) ([]attr.Source
 		return nil, fmt.Errorf("realm: bare move speed: %w", err)
 	}
 	return []attr.Source{
-		bareSource(attr.StatAtkMin, atk),
-		bareSource(attr.StatAtkMax, atk),
+		bareSource(attr.StatAtkAverage, atk),
 		bareSource(attr.StatHPMax, hp),
 		bareSource(attr.StatDef, def),
 		bareSource(attr.StatMPMax, c.BaseMP),

@@ -183,8 +183,8 @@ func TestPassiveSources(t *testing.T) {
 	atk.PassiveAffix = "soul_atk"
 	s20, _ := PassiveSources(p, atk, n20)
 	s1, _ := PassiveSources(p, atk, attr.NodeAnchors{Node: 1, Attack: 60, HP: 1200, Defense: 30, K: 50})
-	if sum(s20, attr.StatAtkMin) != 39 || sum(s20, attr.StatAtkMax) != 39 || sum(s1, attr.StatAtkMin) != 1 {
-		t.Errorf("attack passive node20 %d node1 %d", sum(s20, attr.StatAtkMin), sum(s1, attr.StatAtkMin))
+	if sum(s20, attr.StatAtkAverage) != 39 || sum(s20, attr.StatAtkMin) != 0 || sum(s20, attr.StatAtkMax) != 0 || sum(s1, attr.StatAtkAverage) != 1 {
+		t.Errorf("attack passive node20 %d node1 %d", sum(s20, attr.StatAtkAverage), sum(s1, attr.StatAtkAverage))
 	}
 	atk.SoulRealm = "huashen"
 	if s, _ := PassiveSources(p, atk, n20); !reflect.DeepEqual(s, s20) {
@@ -258,8 +258,11 @@ func TestGenerateReplayAndFields(t *testing.T) {
 	}
 	r, err := Generate(p, GenerateRequest{GenEventID: 3, Species: "taotie", Grade: "ling", SoulRealm: "zhuji",
 		Source: build.SourceInfo{Type: "FUSE"}}, contract.PlatformStreams{})
-	if err != nil || !r.Instance.Binding {
+	if err != nil || !r.Instance.Binding || r.Instance.SourceCategory != build.SoulCategoryFused {
 		t.Errorf("fused soul via source-type mapping: %+v %v", r.Instance, err)
+	}
+	if in.SourceCategory != build.SoulCategoryWild {
+		t.Errorf("instance source category %q, want WILD", in.SourceCategory)
 	}
 }
 

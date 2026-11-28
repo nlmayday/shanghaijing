@@ -238,16 +238,16 @@ func TestInstanceSourcesWithEnhancement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sum(srcs, attr.StatAtkMin) != 386 || sum(srcs, attr.StatAtkMax) != 386 {
-		t.Errorf("+0 attack %d/%d", sum(srcs, attr.StatAtkMin), sum(srcs, attr.StatAtkMax))
+	if sum(srcs, attr.StatAtkAverage) != 386 || sum(srcs, attr.StatAtkMin) != 0 || sum(srcs, attr.StatAtkMax) != 0 {
+		t.Errorf("+0 attack avg %d min %d max %d", sum(srcs, attr.StatAtkAverage), sum(srcs, attr.StatAtkMin), sum(srcs, attr.StatAtkMax))
 	}
 	srcs, _ = InstanceSources(p, inst, 2200)
-	if sum(srcs, attr.StatAtkMin) != 471 { // round(386 × 1.22) = 471
-		t.Errorf("+12 attack %d", sum(srcs, attr.StatAtkMin))
+	if sum(srcs, attr.StatAtkAverage) != 471 { // round(386 × 1.22) = 471
+		t.Errorf("+12 attack %d", sum(srcs, attr.StatAtkAverage))
 	}
 	var enhance int64
 	for _, s := range srcs {
-		if s.Stat == attr.StatAtkMin && s.Group == SourceGroupEnhance {
+		if s.Stat == attr.StatAtkAverage && s.Group == SourceGroupEnhance {
 			enhance += s.Raw
 		}
 		if s.Kind != attr.KindFixed || s.Layer != attr.LayerPermanent || s.ID == "" {
@@ -260,15 +260,15 @@ func TestInstanceSourcesWithEnhancement(t *testing.T) {
 	robe := build.EquipmentInstance{TemplateID: "eq-lq-robe", ItemLevel: 3, Node: 1, Slot: "robe",
 		Grade: "ling", Aptitude: num.BPSScale, BaseShare: 7000}
 	srcs, _ = InstanceSources(p, robe, 0)
-	if sum(srcs, attr.StatHPMax) != 240 || sum(srcs, attr.StatDef) != 5 || sum(srcs, attr.StatAtkMin) != 0 {
+	if sum(srcs, attr.StatHPMax) != 240 || sum(srcs, attr.StatDef) != 5 || sum(srcs, attr.StatAtkAverage) != 0 {
 		t.Errorf("robe sources %+v", srcs)
 	}
 	// A lowered base share scales the base value: 138 × 65/70 = 128.14.
 	ring := build.EquipmentInstance{TemplateID: "eq-hs-ring", ItemLevel: 100, Node: 20, Slot: "ring",
 		Grade: "ling", Aptitude: num.BPSScale, BaseShare: 6500}
 	srcs, _ = InstanceSources(p, ring, 0)
-	if sum(srcs, attr.StatAtkMin) != 128 {
-		t.Errorf("ring at 65%% share attack %d", sum(srcs, attr.StatAtkMin))
+	if sum(srcs, attr.StatAtkAverage) != 128 {
+		t.Errorf("ring at 65%% share attack %d", sum(srcs, attr.StatAtkAverage))
 	}
 	if _, err := InstanceSources(p, ring, -1); err == nil {
 		t.Error("negative enhancement accepted")

@@ -169,13 +169,15 @@ func TestNakedSourcesNode5Sword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	atkMin, _ := sourceSum(srcs, attr.StatAtkMin)
-	atkMax, _ := sourceSum(srcs, attr.StatAtkMax)
+	atk, nAtk := sourceSum(srcs, attr.StatAtkAverage)
+	_, nMin := sourceSum(srcs, attr.StatAtkMin)
+	_, nMax := sourceSum(srcs, attr.StatAtkMax)
 	hp, _ := sourceSum(srcs, attr.StatHPMax)
 	def, _ := sourceSum(srcs, attr.StatDef)
-	if atkMin != 66 || atkMax != 66 || hp != 1440 || def != 30 {
-		t.Fatalf("bare = atk %d/%d hp %d def %d, want 66 1440 30", atkMin, atkMax, hp, def)
+	if atk != 66 || nAtk != 1 || nMin != 0 || nMax != 0 || hp != 1440 || def != 30 {
+		t.Fatalf("bare = atk %d (%d avg, %d min, %d max sources) hp %d def %d, want one average 66, 1440, 30", atk, nAtk, nMin, nMax, hp, def)
 	}
+	atkMin := atk
 	eq, err := StandardEquipmentShare(p, 5)
 	if err != nil {
 		t.Fatal(err)
@@ -208,7 +210,7 @@ func TestClassCoefficientOnlyOnBarePart(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			atk, _ := sourceSum(srcs, attr.StatAtkMin)
+			atk, _ := sourceSum(srcs, attr.StatAtkAverage)
 			wantAtk, _ := num.MulDiv(a.Attack*int64(p.BareShare.Attack), int64(c.AttackRatio), num.BPSScale*num.RatioScale, p.BareRounding)
 			if atk != wantAtk {
 				t.Errorf("node %d %s bare atk %d, want %d", node, c.Class, atk, wantAtk)

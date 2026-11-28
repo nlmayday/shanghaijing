@@ -94,7 +94,8 @@ func Generate(p Params, req GenerateRequest, s contract.Streams) (GenerateResult
 		SpeciesID: sp.Species, ActiveSkillID: sp.Skill.SkillID, Grade: g.Grade, Aptitude: apt,
 		PassiveAffix: passive, MutationID: mutation, Compatibility: p.CompatibilityMax,
 		Binding: cat.Bound || req.Source.Binding, SoulRealm: req.SoulRealm, SourceType: req.Source.Type,
-		SourceRegion: req.Source.Region, SourceEvent: req.Source.Event, OriginalOwner: req.Source.Owner,
+		SourceCategory: build.SoulCategory(cat.Category),
+		SourceRegion:   req.Source.Region, SourceEvent: req.Source.Event, OriginalOwner: req.Source.Owner,
 		CurrentOwner: req.Source.Owner, Lineage: append([]id.ID(nil), req.Source.Lineage...),
 	}
 	return res, nil

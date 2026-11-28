@@ -152,6 +152,11 @@ func TestSixPieceWithUniqueBG04(t *testing.T) {
 		}
 		return false
 	}
+	for _, s := range full.Sources {
+		if strings.Contains(string(s.ID), ".qm2.") && s.Stat != attr.StatAtkAverage {
+			t.Errorf("qm2 attack bonus on %s, want ATK_AVG", s.Stat)
+		}
+	}
 	if !has(res, "qm2") || !has(res, "u_sword_void") {
 		t.Errorf("effects %+v", res)
 	}

@@ -66,8 +66,7 @@ effect u_jade_dragon PERMANENT_STAT - luck:40
 #
 # 效果带来的属性来源与触发（只列测试用到的几条）：
 # effstat effect_id stat_id kind(fixed|ratio) raw condition(-)
-effstat qm2 ATK_MIN ratio 500 -
-effstat qm2 ATK_MAX ratio 500 -
+effstat qm2 ATK_AVG ratio 500 -
 effstat zy2 HP_MAX ratio 800 -
 effstat tr3 DAMAGE_BONUS fixed 1000 target_normal
 # efftrig effect_id on icd_ms pvp_self_scale(0/1)

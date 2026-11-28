@@ -192,12 +192,19 @@ type tally struct {
 	byCnt  map[build.SlotID]map[int]int
 }
 
-// One million instances with a fixed seed: count, tier, family and aptitude
-// distributions fall in the 99% confidence interval of the theory; no
+// genSampleSize instances (one million without -race, a 100k smoke run
+// under -race; see sample_*_test.go) with a fixed seed: count, tier, family
+// and aptitude distributions fall in the theory's confidence intervals; no
 // illegal slot or duplicate family (02_requirements/07 §16.1).
+//
+// Confidence intervals: 115 cells are judged together — affix count 5
+// grades × 4 counts = 20, tier 5 × 5 = 25, families Σ pool sizes 65,
+// aptitude bands 5 — with Bonferroni-corrected simultaneous 99% intervals:
+// each cell two-sided at 0.01/115 (z ≈ 3.92), normal approximation to the
+// binomial; a theoretical zero must be observed zero.
 func TestGenerateMillionSample(t *testing.T) {
 	p := loadParams(t)
-	const total = 1_000_000
+	total := genSampleSize
 	tl := tally{counts: map[build.Grade][]int{}, tiers: map[build.Grade][]int{}, fams: map[build.SlotID]map[build.AffixID]int{},
 		slotN: map[build.SlotID]int{}, bands: map[string]int{}, byCnt: map[build.SlotID]map[int]int{}}
 	for _, g := range allGrades {
@@ -278,6 +285,7 @@ func (c *ciCheck) add(label string, observed, n int, prob float64) {
 func (c *ciCheck) judge() {
 	c.t.Helper()
 	z := math.Sqrt2 * math.Erfinv(1-0.01/float64(len(c.items)))
+	c.t.Logf("%d cells judged with Bonferroni simultaneous 99%% intervals, z=%.3f", len(c.items), z)
 	for _, it := range c.items {
 		if it.prob == 0 {
 			if it.observed != 0 {
@@ -474,7 +482,10 @@ func TestInstanceSourcesIncludeAffixes(t *testing.T) {
 	}
 	var atk, elite int64
 	for _, s := range srcs {
-		if s.Group == SourceGroupAffix && s.Stat == attr.StatAtkMin {
+		if s.Group == SourceGroupAffix && (s.Stat == attr.StatAtkMin || s.Stat == attr.StatAtkMax) {
+			t.Errorf("affix attack emitted on %s, want ATK_AVG only", s.Stat)
+		}
+		if s.Group == SourceGroupAffix && s.Stat == attr.StatAtkAverage {
 			atk += s.Raw
 		}
 		if s.Group == SourceGroupAffix && s.Stat == attr.StatDamageBonus {

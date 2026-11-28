@@ -51,7 +51,9 @@ func (p Params) sacrificeOK(t, s build.EquipmentInstance) bool {
 // (AFFIX-ROLL-V1 family and tier weights) into a pending result; it never
 // raises affix count, grade or aptitude. The first reforge locks the
 // position; at most ReforgeMax attempts; sacrifice, materials and spirit
-// stone are spent whatever the player later chooses. Any bound sacrifice or
+// stone are spent whatever the player later chooses, but only after the new
+// affix has passed the budget recheck: a reroll that fits at no tier is
+// refused with nothing spent (DEC-2026-079). Any bound sacrifice or
 // material binds the target (02_requirements/07 §13; 22 §5).
 func Reforge(p Params, ip item.Params, in ReforgeInput, s contract.Streams) (ProcessResult, error) {
 	t := in.Target
@@ -74,14 +76,19 @@ func Reforge(p Params, ip item.Params, in ReforgeInput, s contract.Streams) (Pro
 	if err != nil {
 		return ProcessResult{}, err
 	}
+	// The budget is checked before anything is spent (DEC-2026-079).
+	pending, steps, err := rerollPosition(ip, t, pos-1, in.GenEventID, s)
+	if err != nil {
+		return ProcessResult{}, err
+	}
+	if pending == nil {
+		res.RejectReason, res.RNGProof = RejectReforgeBudget, steps
+		return res, nil
+	}
 	batches, reason := take(append([]MaterialAmount(nil), in.Supply...), r.Material, cost.Materials)
 	if reason != "" {
 		res.RejectReason = reason
 		return res, nil
-	}
-	pending, steps, err := rerollPosition(ip, t, pos-1, in.GenEventID, s)
-	if err != nil {
-		return ProcessResult{}, err
 	}
 	out := t
 	out.ReforgeSlot, out.ReforgeCount, out.ReforgePending = pos, t.ReforgeCount+1, pending
@@ -96,7 +103,8 @@ func Reforge(p Params, ip item.Params, in ReforgeInput, s contract.Streams) (Pro
 
 // rerollPosition draws a new family and tier for affix k, then lowers the
 // tier until the piece fits its budget; if even the lowest tier does not
-// fit, the old affix is kept (ISS-078).
+// fit it returns nil pending affixes and the reforge is refused
+// (DEC-2026-079).
 func rerollPosition(ip item.Params, t build.EquipmentInstance, k int, ev uint64, s contract.Streams) ([]build.Affix, []contract.RollStep, error) {
 	var others []build.AffixID
 	for i, a := range t.Affixes {
@@ -146,7 +154,7 @@ func fitReroll(ip item.Params, t build.EquipmentInstance, k int, fam build.Affix
 			return pending, nil
 		}
 	}
-	return slices.Clone(t.Affixes), nil
+	return nil, nil
 }
 
 // legalFamilies is the slot pool minus chosen families and families an

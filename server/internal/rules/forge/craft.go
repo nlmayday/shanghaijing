@@ -25,6 +25,10 @@ const (
 // RejectLocked refuses a piece that is locked or has a pending reforge.
 const RejectLocked = "INSTANCE_LOCKED"
 
+// RejectReforgeBudget refuses a reforge whose new affix fits the budget at
+// no tier (DEC-2026-079); nothing is spent.
+const RejectReforgeBudget = "REFORGE_OVER_BUDGET"
+
 func pickWeighted(st rng.Stream, name, pool string, weights []uint64, label func(int) string) (int, contract.RollStep, error) {
 	var total uint64
 	for _, w := range weights {

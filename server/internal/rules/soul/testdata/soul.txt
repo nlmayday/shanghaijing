@@ -59,7 +59,7 @@ value xuanwu reduction DAMAGE_REDUCTION_BPS 2000 0
 value yinglong displacement DISPLACEMENT_MM 5000 0
 # passive passive_id scale_basis(NODE_ATK|NODE_HP|NODE_DEF|FLAT) value_per_point_fp condition stats allowed_species（- 表示无条件或全部物种）
 # value_per_point_fp：FLAT 为每点的属性存储单位（10000 = 1 单位）；NODE_* 为每点占节点锚点的比例（10000 = 100%）。
-passive soul_atk NODE_ATK 8 - ATK_MIN,ATK_MAX -
+passive soul_atk NODE_ATK 8 - ATK_AVG -
 passive soul_hp NODE_HP 10 - HP_MAX -
 passive soul_def NODE_DEF 8 - DEF -
 passive soul_crit FLAT 80000 - CRIT_CHANCE qiongqi,kuiniu,yinglong

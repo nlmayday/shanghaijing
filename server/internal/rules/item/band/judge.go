@@ -238,7 +238,7 @@ func (p Params) soulConditions(r BandRule, souls []build.SoulInstance) []Conditi
 	natal, grade, wild := 0, 0, 0
 	actives := map[build.SkillID]bool{}
 	for _, s := range souls {
-		cat := p.SoulCategory[s.SourceType]
+		cat := p.soulCategory(s)
 		if cat == CategoryNatal {
 			natal++
 		}
@@ -279,4 +279,13 @@ func QualifiedInSlot(p Params, manual build.ManualID, slot build.SlotID) (int, i
 		}
 	}
 	return q, len(pool)
+}
+
+// soulCategory reads the instance's source category, falling back to the
+// source_type mapping only when the field is empty.
+func (p Params) soulCategory(s build.SoulInstance) string {
+	if s.SourceCategory != "" {
+		return string(s.SourceCategory)
+	}
+	return p.SoulCategory[s.SourceType]
 }

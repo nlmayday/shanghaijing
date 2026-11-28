@@ -266,6 +266,26 @@ func TestRulerDeterministicAndSelfConsistent(t *testing.T) {
 	}
 }
 
+// Ruler souls carry their source category, and the judgement reads the
+// instance field before the source_type mapping.
+func TestSoulCategoryFromInstance(t *testing.T) {
+	p := loadParams(t)
+	lo := ruler(t, p, "sword_shafa", build.BandG1, 5)
+	if lo.Souls[0].SourceCategory != build.SoulCategoryNatal || lo.Souls[1].SourceCategory != build.SoulCategoryWild {
+		t.Errorf("ruler soul categories %q %q", lo.Souls[0].SourceCategory, lo.Souls[1].SourceCategory)
+	}
+	for i := range lo.Souls {
+		lo.Souls[i].SourceType = "SHOP" // unmapped: only the instance field tells natal from wild
+	}
+	if r := judge(t, p, lo); r.Band != build.BandG1 {
+		t.Errorf("band %s; unmet %v", r.Band, unmet(r, build.BandG1))
+	}
+	lo.Souls[0].SourceCategory = build.SoulCategoryGuild
+	if r := judge(t, p, lo); r.Band != build.BandG0 || unmet(r, build.BandG0) == nil {
+		t.Errorf("a guild soul counted as natal: band %s", r.Band)
+	}
+}
+
 // Judge never reads numeric rulers (CBT-B09): stripping all base stats by
 // lowering the base share does not change the band.
 func TestJudgeIgnoresNumbers(t *testing.T) {

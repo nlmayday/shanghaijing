@@ -164,8 +164,8 @@ func (p Params) scaledBase(slot build.SlotID, node build.Node, grade build.Grade
 
 // InstanceSources returns an instance's stat sources: base stats (table ×
 // Q × R × base share), an enhancement entry for the bonus passed in (from
-// forge.EnhanceBonus), and affixes. Attack is emitted as equal ATK_MIN and
-// ATK_MAX sources carrying the average attack (DEC-2026-056). Base share 0
+// forge.EnhanceBonus), and affixes. Attack is emitted as one average-attack
+// source (attr.StatAtkAverage, DEC-2026-056). Base share 0
 // is read as the nominal share.
 func InstanceSources(p Params, inst build.EquipmentInstance, enhanceBonus num.BPS) ([]attr.Source, error) {
 	t, node, err := p.templateAt(inst.TemplateID, inst.ItemLevel)
@@ -202,8 +202,7 @@ func axisSources(slot build.SlotID, group attr.Group, v AxisValues) []attr.Sourc
 		out = append(out, attr.Source{ID: attr.SourceID(fmt.Sprintf("%s.%s.%s", group, slot, stat)),
 			Group: group, Stat: stat, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: raw})
 	}
-	add(attr.StatAtkMin, v.Attack)
-	add(attr.StatAtkMax, v.Attack)
+	add(attr.StatAtkAverage, v.Attack)
 	add(attr.StatHPMax, v.HP)
 	add(attr.StatDef, v.Defense)
 	return out

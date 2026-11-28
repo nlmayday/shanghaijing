@@ -96,6 +96,39 @@ func TestReforgeRules(t *testing.T) {
 	}
 }
 
+// DEC-2026-079: the budget is checked before anything is spent. When the
+// rerolled affix does not fit even at the lowest tier, the reforge is
+// refused: no material or stone is taken, the target is unchanged and no
+// attempt is used.
+func TestReforgeOverBudgetRefusedWithoutCharge(t *testing.T) {
+	p, ip := loadParams(t), loadItemParams(t)
+	target := gear(1, "eq-hs-jade", "pendant", 100, "shen")
+	target.Aptitude, target.UniqueID, target.BaseShare = 9000, "test_jade_cap", 7000
+	for _, id := range []build.AffixID{"aff_mp", "aff_potion", "aff_anti_crit"} {
+		v, err := item.AffixValue(ip, id, 3, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		target.Affixes = append(target.Affixes, build.Affix{AffixID: id, Tier: 3, Value: v})
+	}
+	for ev := uint64(1); ev <= 20; ev++ {
+		in := reforgeIn(t, p, target, ev, 3)
+		res, err := Reforge(p, ip, in, contract.PlatformStreams{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.RejectReason != RejectReforgeBudget {
+			t.Fatalf("event %d: reject %q, want %q", ev, res.RejectReason, RejectReforgeBudget)
+		}
+		if len(res.Outputs) != 0 || len(res.Costs.Materials) != 0 || res.Costs.SpiritStone != 0 {
+			t.Fatalf("event %d charged or changed something: %+v", ev, res)
+		}
+		if !reflect.DeepEqual(res.Inputs[0], target) {
+			t.Fatalf("event %d: target changed", ev)
+		}
+	}
+}
+
 // Sacrifice: base pieces need the same slot and realm and a grade at most
 // one below the target; sets and uniques need the same template; teaching
 // gear never qualifies.
@@ -116,7 +149,11 @@ func TestReforgeSacrifice(t *testing.T) {
 		{"lower node same realm", func(in *ReforgeInput) { in.Sacrifice = gear(50, "eq-hs-ring", "ring", 81, "bao") }, true},
 		{"teaching gear", func(in *ReforgeInput) { in.Sacrifice.ProgressionEntitlement = "qr-e" }, false},
 		{"set target, base sacrifice", func(in *ReforgeInput) { in.Target.SetID = "s1" }, false},
-		{"set target, same set", func(in *ReforgeInput) { in.Target.SetID = "s1"; in.Sacrifice.SetID = "s1" }, true},
+		// One affix, so the set member's 20% reserve still leaves room (DEC-2026-079 refuses over-budget rerolls).
+		{"set target, same set", func(in *ReforgeInput) {
+			in.Target.SetID, in.Sacrifice.SetID = "s1", "s1"
+			in.Target.Affixes = in.Target.Affixes[:1]
+		}, true},
 		{"unique target, other unique", func(in *ReforgeInput) { in.Target.UniqueID = "u1"; in.Sacrifice.UniqueID = "u2" }, false},
 	}
 	for _, c := range cases {
