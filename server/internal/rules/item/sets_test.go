@@ -167,7 +167,7 @@ func TestEffectPricing(t *testing.T) {
 	want := map[build.SetID][]float64{
 		"set_qm": {110, 157.7, 198.3}, "set_zy": {100, 175, 212.5}, "set_bc": {50, 73.4, 96.3},
 		// 万灵风契: 2-piece move speed priced linearly on the T5 affix (28.125),
-		// the design table writes the T4 cost 27 (ISS-074).
+		// the design table writes the T4 cost 27 (ISS-075).
 		"set_wl": {116.125, 151.8, 189.3},
 		"set_tr": {20, 53.3, 73.3}, "set_gd": {50, 75, 95}, "set_rm": {12.5, 50, 87.5},
 	}
