@@ -2,7 +2,7 @@
 # 键名与 server/internal/rules/combat/matrix/testdata/matrix.json 对应。体修与回春丹修为长区间对局（DEC-2026-012）。
 param_set: COMBAT-MATRIX-V1
 sources: [02_requirements/10§2, 02_requirements/10§2.1, 02_requirements/04§3.1, 02_requirements/04§10.2, 02_requirements/00§9, 07_qa/02§4.1, 02_requirements/23§3, 02_requirements/23§6,
-  05_technology/01§4.1]
+  05_technology/01§4.1, 02_requirements/04§9, 02_requirements/04§9.1]
 meta:
   schema_version: 1
   content_version: 1
@@ -112,3 +112,21 @@ params:
   ruler.g3.equip_atk_fp: {type: _fp, value: 20000}
   ruler.g3.equip_hp_fp: {type: _fp, value: 20000}
   ruler.g3.equip_def_fp: {type: _fp, value: 19800}
+  # 60 秒标准单体木桩（04§9）：契兽持续 DPS 为杀伐的 72%–80%，御风 65%–75%；御兽输出达到杀伐 80% 以上、
+  # 同时全职业最高机动与前二控制覆盖为三轴越界（阻塞）。
+  rotation.reference_manual: {type: _id, value: qmj_sha}
+  rotation.target.wly_qi.min_bps: {type: _bps, value: 7200}
+  rotation.target.wly_qi.max_bps: {type: _bps, value: 8000}
+  rotation.target.wly_feng.min_bps: {type: _bps, value: 6500}
+  rotation.target.wly_feng.max_bps: {type: _bps, value: 7500}
+  rotation.three_axis.output_bps: {type: _bps, value: 8000}
+  rotation.three_axis.control_rank: {type: _count, value: 2}
+  # 04§9.1 八功法静态系数/秒（严格 3 槽、满节奏、不计前摇空档，回春按标准栏丹火 1.0），仿真偏差逐条列出（DEC-2026-080）。
+  rotation.static.qmj_sha_fp: {type: _fp, value: 18983}
+  rotation.static.qmj_qing_fp: {type: _fp, value: 18416}
+  rotation.static.zyw_jin_fp: {type: _fp, value: 13422}
+  rotation.static.zyw_xue_fp: {type: _fp, value: 14479}
+  rotation.static.bcd_du_fp: {type: _fp, value: 16064}
+  rotation.static.bcd_hui_fp: {type: _fp, value: 10000}
+  rotation.static.wly_qi_fp: {type: _fp, value: 14792}
+  rotation.static.wly_feng_fp: {type: _fp, value: 13622}

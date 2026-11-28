@@ -46,10 +46,6 @@ var commands = map[string]func(bind.Bundle) (sim.Report, error){
 
 // blocked names the subcommands that cannot run yet and why.
 var blocked = map[string]string{
-	"matrix":     "等数据：skill 绑定缺 SKILL-SKILLS-V1/mana.peak_window_ms，timeline 不能校验；matrix.Params（怪物利用率、标准玩家、时长线）没有配置",
-	"duel":       "等数据：同 matrix",
-	"rotation":   "等数据：同 matrix",
-	"replay":     "等 matrix/duel：重放 ID 由战斗类子命令产生",
 	"graduation": "P0-D14 未交付；econ 绑定缺预算账户与档位周期参数",
 	"economy":    "P0-D14 未交付；econ 绑定缺预算账户",
 	"arbitrage":  "等数据：NPC 回收价参数（vendor.base、vendor.min、vendor.cap）未录入",
@@ -68,6 +64,9 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	cmd := args[0]
+	if _, ok := combatCommands[cmd]; ok {
+		return runCombat(cmd, args[1:], stdout, stderr)
+	}
 	fn, ok := commands[cmd]
 	ic, isInput := inputCommands[cmd]
 	if why, isBlocked := blocked[cmd]; isBlocked {
@@ -123,6 +122,9 @@ func names() string {
 		out = append(out, k)
 	}
 	for k := range blocked {
+		out = append(out, k)
+	}
+	for k := range combatCommands {
 		out = append(out, k)
 	}
 	sort.Strings(out)

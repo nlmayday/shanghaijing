@@ -79,4 +79,14 @@ func TestMatrixRulerBindsFromFormalConfig(t *testing.T) {
 	if lo, hi, ok := r.Range("G0", "TANK", "ATK"); !ok || lo != 8200 || hi != 10000 {
 		t.Errorf("G0 ATK range (any role) %d–%d %v", lo, hi, ok)
 	}
+	want := []RatioLimit{{Metric: "PVE_DPS", Num: "G3", Den: "G1", Observe: 16000, Block: 18000, Floor: 12000},
+		{Metric: "PVP_EHP", Num: "G3", Den: "G1", Observe: 16500, Block: 18500, Floor: 12000}}
+	if !slices.Equal(r.RatioLimits, want) {
+		t.Errorf("ratio limits %+v", r.RatioLimits)
+	}
+	rt := r.Rotation
+	if rt.Reference != "qmj_sha" || rt.Static["qmj_sha"] != 18983 || rt.Static["bcd_hui"] != 10000 || len(rt.Static) != 8 ||
+		rt.Targets["wly_qi"] != [2]num.BPS{7200, 8000} || rt.Targets["wly_feng"] != [2]num.BPS{6500, 7500} || rt.ThreeAxisOutput != 8000 || rt.ThreeAxisControlRank != 2 {
+		t.Errorf("rotation %+v", rt)
+	}
 }

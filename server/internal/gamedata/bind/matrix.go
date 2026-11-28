@@ -97,6 +97,25 @@ type MatrixRulerParams struct {
 	Ranges   []AttrRange
 	CritBase num.BPS
 	CritMult num.BPS
+	// RatioLimits are the band_ratio_limit rows (23 §6 G3/G1 lines).
+	RatioLimits []RatioLimit
+	Rotation    RotationParams
+}
+
+// RatioLimit is one band_ratio_limit row.
+type RatioLimit struct {
+	Metric                string // PVE_DPS, PVP_EHP
+	Num, Den              build.Band
+	Observe, Block, Floor num.RatioFP
+}
+
+// RotationParams are the 60 s dummy judgement inputs (04 §9, §9.1).
+type RotationParams struct {
+	Reference            build.ManualID
+	Static               map[build.ManualID]num.RatioFP // §9.1 coefficient per second
+	Targets              map[build.ManualID][2]num.BPS  // sustained DPS share of the reference, min–max
+	ThreeAxisOutput      num.BPS                        // output share above which the three-axis rule applies
+	ThreeAxisControlRank int                            // "top-N control coverage"
 }
 
 // AttrRange is one band_attribute_range row; Role "" applies to every role.
@@ -134,8 +153,23 @@ func MatrixRuler(src Source) (MatrixRulerParams, error) {
 		k := "ruler." + band
 		p.Equip[build.Band(strings.ToUpper(band))] = [3]num.RatioFP{num.RatioFP(r.int(k + ".equip_atk_fp")), num.RatioFP(r.int(k + ".equip_hp_fp")), num.RatioFP(r.int(k + ".equip_def_fp"))}
 	}
+	p.Rotation = RotationParams{Reference: build.ManualID(r.str("rotation.reference_manual")), Static: map[build.ManualID]num.RatioFP{},
+		Targets: map[build.ManualID][2]num.BPS{}, ThreeAxisOutput: num.BPS(r.int("rotation.three_axis.output_bps")),
+		ThreeAxisControlRank: int(r.int("rotation.three_axis.control_rank"))}
+	for _, m := range r.names("rotation.static.", "_fp") {
+		p.Rotation.Static[build.ManualID(m)] = num.RatioFP(r.int("rotation.static." + m + "_fp"))
+	}
+	for _, m := range r.names("rotation.target.", ".min_bps") {
+		k := "rotation.target." + m
+		p.Rotation.Targets[build.ManualID(m)] = [2]num.BPS{num.BPS(r.int(k + ".min_bps")), num.BPS(r.int(k + ".max_bps"))}
+	}
 	if err := r.err(); err != nil {
 		return p, err
+	}
+	for _, row := range src.ActiveRows("combat/builds/band_ratio_limit") {
+		p.RatioLimits = append(p.RatioLimits, RatioLimit{Metric: asString(row["metric"]), Num: build.Band(asString(row["numerator_band_id"])),
+			Den: build.Band(asString(row["denominator_band_id"])), Observe: num.RatioFP(intOf(row, "observation_fp")),
+			Block: num.RatioFP(intOf(row, "blocking_fp")), Floor: num.RatioFP(intOf(row, "floor_fp"))})
 	}
 	res := Resolver{Src: src}
 	base, err := res.Int("param:COMBAT-COMBAT-RULES-V1/crit.base_rate")

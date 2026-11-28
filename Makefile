@@ -208,7 +208,12 @@ assets-report: ## 列出资源清单里还是占位的资源
 # ---------------------------------------------------------------- 仿真
 
 sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D11）
-	@echo "make sim-combat 由 P0-D11 实现"; exit 1
+	@mkdir -p $(REPORTS)/sim
+	cd server && go build -o ../$(REPORTS)/sim/shj-sim ./cmd/shj-sim
+	@for c in matrix duel rotation; do \
+		$(REPORTS)/sim/shj-sim $$c -config data/config -seed $${SEED:-1} -out $(REPORTS)/sim/$$c.md -json $(REPORTS)/sim/$$c.json || exit 1; \
+		echo "$(REPORTS)/sim/$$c.md"; \
+	done
 
 SHJ_SIM = go -C $(GO_DIR) run ./cmd/shj-sim
 
