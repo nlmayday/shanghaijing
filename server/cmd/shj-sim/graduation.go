@@ -9,25 +9,40 @@ func init() {
 	inputCommands["graduation"] = runGraduation
 	inputCommands["economy"] = runEconomy
 	inputCommands["graduation-conds"] = runGraduationConds
+	inputCommands["graduation-grid"] = runGraduationGrid
 }
 
 // runGraduationConds is shj-sim graduation-conds: the G2/G3 condition
 // decomposition and direction scans (analysis only).
 func runGraduationConds(in simInput) (sim.Report, error) {
-	src, err := snapshotOf(in)
-	if err != nil {
-		return sim.Report{}, err
-	}
-	gin, err := sim.NewGraduationInput(in.env.Bundle, src)
-	if err != nil {
-		return sim.Report{}, err
-	}
-	gin.Seed, gin.Characters = in.seed, in.samples
-	ci, err := sim.NewCondInput(gin, src)
+	ci, err := condInputOf(in)
 	if err != nil {
 		return sim.Report{}, err
 	}
 	return sim.GraduationConds(ci)
+}
+
+// runGraduationGrid is shj-sim graduation-grid: the real set floor × set
+// replacement rate grid after DEC-2026-095 (analysis only).
+func runGraduationGrid(in simInput) (sim.Report, error) {
+	ci, err := condInputOf(in)
+	if err != nil {
+		return sim.Report{}, err
+	}
+	return sim.GraduationGrid(ci)
+}
+
+func condInputOf(in simInput) (sim.CondInput, error) {
+	src, err := snapshotOf(in)
+	if err != nil {
+		return sim.CondInput{}, err
+	}
+	gin, err := sim.NewGraduationInput(in.env.Bundle, src)
+	if err != nil {
+		return sim.CondInput{}, err
+	}
+	gin.Seed, gin.Characters = in.seed, in.samples
+	return sim.NewCondInput(gin, src)
 }
 
 // runGraduation is shj-sim graduation; with overrides it also runs the

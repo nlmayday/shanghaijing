@@ -80,6 +80,9 @@ type CondInput struct {
 	// standard-aptitude set piece minus the set reserve when R ≥ 1.00 ×
 	// (1 − reserve) (DEC-2026-093; 07 §6, §6.1, §9).
 	EquivShare float64
+	// SourceTargets are the 23 §7.4 path ranges (fractions) by band and
+	// path_id, from source_contribution_target.
+	SourceTargets map[build.Band]map[string][2]float64
 	// Reforge lets every item turn one unqualified affix with its four
 	// reforges (07 §13), ignoring sacrifices and cost: an upper bound.
 	Reforge bool
@@ -123,6 +126,7 @@ func NewCondInput(gin GraduationInput, src bind.Source) (CondInput, error) {
 		return ci, err
 	}
 	ci.EquivShare = ci.aptShare(thr)
+	ci.SourceTargets = readSourceTargets(src)
 	return ci, nil
 }
 

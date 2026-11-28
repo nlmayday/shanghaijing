@@ -121,8 +121,8 @@ func condTradeSections(ci CondInput) ([]Section, error) {
 
 // condSupply is one source kind's hourly equipment numbers for a band.
 type condSupply struct {
-	draws, bao, set float64
-	usable          []float64 // usable set pieces per class
+	draws, bao, set, uni float64
+	usable               []float64 // usable set pieces per class
 }
 
 func condSupplySections(ci CondInput) ([]Section, error) {
@@ -182,6 +182,9 @@ func (cw *condWorld) supply() map[srcKind]condSupply {
 			x.draws += p
 			if o.grade >= cw.baoIdx {
 				x.bao += p
+			}
+			if o.unique >= 0 {
+				x.uni += p
 			}
 			if o.set >= 0 {
 				x.set += p
