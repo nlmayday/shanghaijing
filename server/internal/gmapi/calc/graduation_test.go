@@ -45,6 +45,13 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 	if len(bands) != 7 || g.GetMeta().GetConfigHash() == "" {
 		t.Fatalf("%d bands, meta %v", len(bands), g.GetMeta())
 	}
+	seen := map[string]bool{}
+	for i, b := range bands {
+		if b.GetRealmId() == "" || (b.GetBand() == pb.BuildBand_BUILD_BAND_G1 && seen[b.GetRealmId()]) {
+			t.Errorf("band row %d realm_id %q missing or repeated", i, b.GetRealmId())
+		}
+		seen[b.GetRealmId()] = true
+	}
 	for i, b := range bands[:5] {
 		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetVerdict() != pb.Verdict_VERDICT_PASS || b.GetEffectiveMs().GetP50() <= 0 {
 			t.Errorf("G1 row %d: %+v", i, b)

@@ -169,7 +169,7 @@ func verdictEnum(v sim.Verdict) pb.Verdict {
 }
 
 func bandCycle(in sim.GraduationInput, c sim.CycleResult) (*pb.BandCycle, error) {
-	bc := &pb.BandCycle{Band: bandEnum[c.Target.Band],
+	bc := &pb.BandCycle{Band: bandEnum[c.Target.Band], RealmId: string(c.Target.Realm),
 		EffectiveMs: &pb.Percentiles{P10: hoursToMs(c.Hours.P10), P50: hoursToMs(c.Hours.P50), P90: hoursToMs(c.Hours.P90), P99: hoursToMs(c.Hours.P99)},
 		TargetP50Ms: hoursToMs(c.TargetP50), TargetP90Ms: hoursToMs(c.TargetP90), Verdict: verdictEnum(sim.VerdictOf(c)),
 		EnhancementShareBps: ratioBPS(c.ShareDesign), EnhancementShareMinBps: ratioBPS(c.ShareMin), EnhancementShareMaxBps: ratioBPS(c.ShareMax)}

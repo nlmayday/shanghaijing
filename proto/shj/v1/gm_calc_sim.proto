@@ -210,6 +210,8 @@ message BandCycle {
   repeated SourceShare sources = 9;
   repeated SlotCompletion slots = 10;
   repeated ResourceFlow flows = 11;
+  // 判定所在的大境界（G1 每个境界一行；G2 为金丹、G3 为化神）。
+  string realm_id = 12;
 }
 
 message SourceShare {
