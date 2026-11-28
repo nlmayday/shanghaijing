@@ -172,7 +172,8 @@ test("第 9 步：装备生成（灵品武器基础攻击；神品戒指超预�
   await choose(page, "qualityId", e.weapon.qualityId);
   await fill(page, e.weapon.inputs);
   await submit(page);
-  await expect(valueOf(page, "baseAttack")).toHaveText(e.weapon.baseAttack);
+  expect((await rowWhere(page, "baseStats", "statId", "ATK_AVG"))["value"]).toBe(e.weapon.baseAttack);
+  await recordHash(page);
 
   await choose(page, "slotId", e.ring.slotId);
   await choose(page, "qualityId", e.ring.qualityId);
