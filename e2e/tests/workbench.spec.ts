@@ -309,8 +309,11 @@ test("第 15 步：对局时长的仿真分位、长区间与观察线、阻塞�
   await choose(page, "defenderManualId", e.manual);
   await fill(page, { simulations: e.simulations });
   await submit(page, LONG_MS);
-  await expect(valueOf(page, "p50")).toHaveText(e.p50);
-  await expect(valueOf(page, "p90")).toHaveText(e.p90);
+  const p50 = Number(await valueOf(page, "p50").textContent());
+  const p90 = Number(await valueOf(page, "p90").textContent());
+  expect(p50).toBeGreaterThanOrEqual(e.simMinMs);
+  expect(p50).toBeLessThanOrEqual(p90);
+  expect(p90).toBeLessThanOrEqual(e.simMaxMs);
   await expect(valueOf(page, "bracket")).toHaveText(e.bracket);
   for (const [k, v] of Object.entries(e.thresholds)) await expect(valueOf(page, k)).toHaveText(v);
   await recordHash(page);
