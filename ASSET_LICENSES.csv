@@ -1,0 +1,6 @@
+resource_id,generation_tool_model,manual_modification,date,originality_statement
+CAND_A_SKILL_POJUN,"OpenAI built-in image_gen; model version not exposed",No,2026-11-28,"Original generated asset; no external image reference, commercial game asset, franchise, or named artist style used."
+CAND_A_EQP_QINGQIU_SWORD,"OpenAI built-in image_gen; model version not exposed",No,2026-11-28,"Original generated asset; no external image reference, commercial game asset, franchise, or named artist style used."
+CAND_A_SOUL_QIONGQI,"OpenAI built-in image_gen; model version not exposed",No,2026-11-28,"Original generated asset; no external image reference, commercial game asset, franchise, or named artist style used."
+CAND_A_PORTRAIT_SUHENG,"OpenAI built-in image_gen; model version not exposed",No,2026-11-28,"Original generated asset; no external image reference, commercial game asset, franchise, or named artist style used."
+CAND_A_SIZE_ACCEPTANCE,"FFmpeg 9.1; derived from registered P0-E01 candidates",Yes,2026-11-28,"Deterministic resize and light/dark background acceptance montage; contains only registered original generated assets."
