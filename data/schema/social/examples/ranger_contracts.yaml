@@ -1,0 +1,17 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: ranger_contracts
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "ranger_red_hunt", "display_name_key": "loc.social.ranger.red_hunt", "contract_type": "RED_HUNT", "issuer": "SYSTEM", "qualification": {"no_guild": true, "register_cooldown_after_leave_ms": 86400000}, "target_rule": "RED_NAME_HEAVY", "duration_ms": 3600000, "base_reputation": 20, "anti_abuse": {"same_target_window_ms": 86400000, "linked_account_block": true, "same_beneficiary_weekly": 3}, "reputation_weekly_cap": 500, "join_guild_action": "ABANDON_UNFINISHED", "player_currency_escrow": false, "state_machine_ref": "TECH-DOMAIN-001§20.7"}
+  - {"id": "ranger_battle_hire", "display_name_key": "loc.social.ranger.battle_hire", "contract_type": "BATTLE_HIRE", "issuer": "PUBLIC_REQUEST", "qualification": {"no_guild": true, "register_cooldown_after_leave_ms": 86400000}, "target_rule": "GUILD_DUEL_FILL", "duration_ms": 7200000, "base_reputation": 30, "anti_abuse": {"same_target_window_ms": 86400000, "linked_account_block": true, "same_beneficiary_weekly": 3}, "no_choice_of_side": true, "battle_hire_host": "GUILD_DUEL", "reputation_weekly_cap": 500, "join_guild_action": "ABANDON_UNFINISHED", "player_currency_escrow": false, "state_machine_ref": "TECH-DOMAIN-001§20.7"}

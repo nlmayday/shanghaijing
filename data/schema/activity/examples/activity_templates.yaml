@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: activity_templates
+sources: [06_data/04§11.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "act_spring", "display_name_key": "loc.activity.spring.name", "activity_id": "act_spring", "version": 1, "target_audience": "ALL_ACTIVE", "narrative_reason": "loc.activity.spring.reason", "entry": "CALENDAR", "schedule": "FIXED_WINDOW", "eligibility": "NODE_MIN_4", "gameplay": "EVENT_TASKS", "quest_or_event_refs": ["evt_fox_tide"], "scene_risk": "SAFE", "reward_bundle_ids": ["qr_mq101"], "total_budget": "param:ACTIVITY-ACTIVITY-TEMPLATES-V1/spring_budget", "per_player_cap": "param:ACTIVITY-ACTIVITY-TEMPLATES-V1/spring_cap", "probability_disclosure": "loc.activity.spring.odds", "binding": "BOUND", "anti_abuse": "LINKED_ACCOUNT_CAP", "population_scale": "NONE", "telemetry_events": ["activity.join"], "cs_faq_key": "loc.activity.spring.faq", "stop_conditions": ["BUDGET_EXHAUSTED"], "settlement": "ON_CLAIM", "reissue_rule": "MAIL_ONCE", "archive_rule": "KEEP_90D", "rollback": "REVOKE_UNCLAIMED"}

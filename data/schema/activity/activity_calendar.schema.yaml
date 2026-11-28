@@ -1,0 +1,7 @@
+# activity/activity_calendar：活动日历（06_data/04§11.1：模板版本、服务器、人群、开始/结束、冲突组、审批和公告）。§11.1 只有中文字段组，
+# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.1]
+unevaluatedProperties: false

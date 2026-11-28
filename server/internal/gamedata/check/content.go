@@ -193,6 +193,13 @@ func (c *Context) uniqueSources() []Finding {
 	if !c.loaded("set/unique_items") {
 		return nil
 	}
+	if !c.loaded("set/sources") {
+		// Sources list monsters, entered with them (P0-D10): warn in
+		// development, block at publication.
+		f := failTable(chk003, "set/sources", "set/sources has no data yet: unique sources not checked")
+		f.Blocking = c.Release
+		return []Finding{f}
+	}
 	realmsOf := map[string][]string{}
 	for _, src := range c.rows("set/sources") {
 		for _, u := range strs(list(src.Data, "unique_ids")) {

@@ -1,0 +1,39 @@
+# commerce/sku：商城商品（06_data/04§11.2；§2.1 商城专项§15 store_product：sku、region、price、content、duration、
+# limit、display、refund）。sku 即商品主键；region 是可售地区列表，price 是以地区为键的价格映射。
+# §11.2 的“未成年规则”“权益版本”“批准版本”没有机器字段名（ISS-110），补齐前 CFG-CHK-012 只检查地区、价格与退款。
+# 付费只给月契修行加成、便利和外观：本表不得出现灵石、材料、装备、兽魂、掉率、战斗字段（CFG-CHK-018）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.2, 06_data/04§2.1]
+x-primary: sku
+required: [sku, region, price, content, duration, limit, display, refund]
+properties:
+  sku: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  region:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  price:
+    type: object
+    minProperties: 1
+    propertyNames: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+    additionalProperties: {type: integer, minimum: 0, x-unit: xuan_jade}
+  # 权益内容：指向权益或外观的 ID（entitlements、cosmetics、monthly_pass）。
+  content: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1}
+  duration:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  limit:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  display: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  refund:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: commerce/refunds
+unevaluatedProperties: false

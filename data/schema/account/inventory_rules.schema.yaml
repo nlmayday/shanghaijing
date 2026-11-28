@@ -1,0 +1,41 @@
+# account/inventory_rules：背包、仓库与地面容量（06_data/04§10.1；基础功能专项§6–§7，DEC-2026-024）。
+# 免费扩容随境界突破自动生效，付费扩展叠加在免费上限之上；成就不得授予容量（CFG-CHK-022）。
+# 记号展开：ground_ttl_ms_ref{EQUIPMENT_AND_SOUL, MATERIAL} → 以这两类为键的参数引用映射。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10.1]
+required: [bag, character_warehouse, account_warehouse, achievement_grants_capacity, ground_ttl_ms_ref,
+  buyback_list_cap_ref, buyback_ttl_ref]
+properties:
+  bag: {$ref: "#/$defs/growing_capacity"}
+  character_warehouse: {$ref: "#/$defs/growing_capacity"}
+  account_warehouse:
+    type: object
+    additionalProperties: false
+    required: [base_slots_ref, paid_extension_ref]
+    properties:
+      base_slots_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      paid_extension_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  achievement_grants_capacity: {const: false}
+  ground_ttl_ms_ref:
+    type: object
+    additionalProperties: false
+    required: [EQUIPMENT_AND_SOUL, MATERIAL]
+    properties:
+      EQUIPMENT_AND_SOUL: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      MATERIAL: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  buyback_list_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  buyback_ttl_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+$defs:
+  growing_capacity:
+    type: object
+    additionalProperties: false
+    required: [base_slots_ref, breakthrough_bonus_slots_ref, breakthrough_nodes_ref, free_max_ref, paid_extension_ref]
+    properties:
+      base_slots_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      breakthrough_bonus_slots_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      breakthrough_nodes_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      free_max_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      paid_extension_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

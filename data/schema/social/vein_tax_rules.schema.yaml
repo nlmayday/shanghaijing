@@ -1,0 +1,38 @@
+# social/vein_tax_rules：灵脉税权（06_data/04§10；经济专项§7.4、社会专项§10，DEC-2026-022）。只触发一次。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [eligible_source, excluded, no_right_when, region_tax_rate_ref, tax_base, guild_share_by_consecutive_week_ref,
+  recent_cycle_window_ref, source_right_ttl_ref, expire_action, trigger, payer, max_trigger_count, owner_snapshot,
+  dissolved_owner_destination, state_machine_ref]
+properties:
+  eligible_source: {const: MONSTER_DEATH_TRADABLE_EQUIPMENT_AND_SOUL}
+  excluded: {const: [MATERIAL_STACK, QUEST_REWARD, CRAFT_OUTPUT]}
+  no_right_when: {const: [VEIN_LOCKED, VEIN_VACANT]}
+  region_tax_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  tax_base:
+    type: object
+    additionalProperties: false
+    required: [MARKET, DIRECT_TRADE]
+    properties:
+      MARKET: {const: "MAX(GROSS, SYSTEM_MIN_VALUATION)"}
+      DIRECT_TRADE: {const: VALUATION}
+  guild_share_by_consecutive_week_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 连续周期的窗口（经济专项§7.4）。
+  recent_cycle_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  source_right_ttl_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  expire_action: {const: NO_REGION_TAX}
+  trigger: {const: [FIRST_MARKET_TRADE, FIRST_DIRECT_TRADE]}
+  payer:
+    type: object
+    additionalProperties: false
+    required: [MARKET, DIRECT_TRADE]
+    properties:
+      MARKET: {const: SELLER}
+      DIRECT_TRADE: {const: TRANSFEROR}
+  max_trigger_count: {$ref: ../_common/types.schema.yaml#/$defs/count, const: 1}
+  owner_snapshot: {const: AT_ASSET_GRANT}
+  dissolved_owner_destination: {const: SINK}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.3}
+unevaluatedProperties: false

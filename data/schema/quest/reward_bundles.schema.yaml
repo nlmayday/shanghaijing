@@ -1,0 +1,55 @@
+# quest/reward_bundles：奖励包（06_data/04§9.2；§2.1 任务奖励目录 quest_reward_package、main_quest_reward）。
+# 预算相关字段缺失的资源奖励不能发布：budget_id、quest_sub_budget_id、expected_eligible_accounts、expected_claim_rate、
+# budget_vector 都必须写出，不适用时写 null，CFG-CHK-015 按奖励内容检查。
+# 子账上限只读主数值表§3.4，不在本表抄写。budget_vector 的分量名文档没有给，暂用 cultivation、spirit_stone、
+# material、equipment（§9.2“修为/灵石/材料/装备分量”，ISS-110）；item_grants、choice_groups 的结构未写，暂收对象列表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.2, 06_data/04§2.1]
+required: [cultivation_new, spirit_stone_new, material_new, equipment_expected_value, rare_asset_count, item_grants,
+  bound_policy, choice_groups, source_class, budget_id, quest_sub_budget_id, source_id, period,
+  expected_eligible_accounts, expected_claim_rate, budget_vector]
+properties:
+  cultivation_new: {type: integer, minimum: 0, x-unit: cultivation}
+  spirit_stone_new: {type: integer, minimum: 0, x-unit: spirit_stone}
+  material_new: {type: integer, minimum: 0, x-unit: material}
+  equipment_expected_value: {type: integer, minimum: 0, x-unit: r}
+  rare_asset_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
+  item_grants: {type: array, items: {type: object}}
+  bound_policy: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  choice_groups: {type: array, items: {type: object}}
+  source_class: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 预算账户，可带“/”分隔的修为账户（如 BUD-QUEST/CULT-QUEST，§9.2）。
+  budget_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/budget_code}
+  # 只对 budget_id=BUD-QUEST/CULT-QUEST 的包必填；渡劫引物包写 NONE（§9.2）。
+  quest_sub_budget_id:
+    oneOf:
+      - {type: "null"}
+      - {enum: [QUEST-MAIN, QUEST-SIDE, QUEST-TRIAL, QUEST-BOUNTY, NONE]}
+  # 来源 ID。事件参与包原文写 event_id:EVP，冒号不合 id 写法，暂写 <event_id>.evp（ISS-110）。
+  source_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  period: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  expected_eligible_accounts:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 0, x-unit: accounts}
+  expected_claim_rate:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 0, maximum: 10000, x-unit: bps}
+  budget_vector:
+    oneOf:
+      - {type: "null"}
+      - type: object
+        additionalProperties: false
+        required: [cultivation, spirit_stone, material, equipment]
+        properties:
+          cultivation: {type: integer, minimum: 0}
+          spirit_stone: {type: integer, minimum: 0}
+          material: {type: integer, minimum: 0}
+          equipment: {type: integer, minimum: 0}
+unevaluatedProperties: false

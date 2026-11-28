@@ -1,0 +1,33 @@
+# npc/offers：商品（06_data/04§9.3；§2.1 NPC 专项§11 shop_offer：offer_id、shop_id、item_id、currency、base_price、
+# r_source、realm_tier、max_realm_tier、binding、stock、limit、reset）。
+# 药品 r_source=ITEM_REALM_TIER 读自身 realm_tier 的 r_item；补差材料等读商店所在区域倍率（NPC 专项§2）。
+# 限购：limit 非空时必须写重置周期 reset（CFG-CHK-010）。周期、绑定没有取值清单，暂写大写码。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.3, 06_data/04§2.1]
+x-primary: offer_id
+required: [offer_id, shop_id, item_id, currency, base_price, r_source, binding, stock, limit, reset]
+properties:
+  offer_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  shop_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/shops}
+  item_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/item_templates}
+  currency: {$ref: ../_common/types.schema.yaml#/$defs/code_id, x-target: eco/currencies, x-target-key: currency_id}
+  base_price: {type: integer, minimum: 0, x-unit: currency}
+  r_source: {enum: [ITEM_REALM_TIER, SHOP_REGION]}
+  realm_tier: {type: integer, minimum: 1, maximum: 5}
+  max_realm_tier: {type: integer, minimum: 1, maximum: 5}
+  binding: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  stock:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 0, x-unit: count}
+  limit:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 1, x-unit: count}
+  reset:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

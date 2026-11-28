@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: monthly_pass
+sources: [06_data/04§11.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "monthly_pass_v1", "display_name_key": "loc.commerce.monthly_pass.name", "duration_ref": "param:COMMERCE-MONTHLY-PASS-V1/duration", "stack_days_ref": "param:COMMERCE-MONTHLY-PASS-V1/stack_days", "cultivation_bonus": {"multiplier_fp_ref": "param:COMMERCE-MONTHLY-PASS-V1/cultivation_multiplier_fp", "budget_id": "CULT-PASS", "applies_to": ["KILL", "QUEST"]}, "offline_daily_cap_std_hours_ref": "param:COMMERCE-MONTHLY-PASS-V1/offline_daily_cap_std_hours", "listing_cap_bonus_ref": "param:COMMERCE-MONTHLY-PASS-V1/listing_cap_bonus", "other_resource_delta": "ZERO", "refund_state": "PRO_RATA"}

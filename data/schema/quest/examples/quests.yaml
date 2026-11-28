@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: quests
+sources: [06_data/04§9.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "mq101", "display_name_key": "loc.quest.mq101.name", "quest_id": "mq101", "version": 1, "type": "MAIN", "prerequisites": [], "accept_sources": ["AUTO_ON_CREATE"], "objective_ids": ["obj_mq101_kill"], "choice_ids": [], "completion": "ALL_OBJECTIVES", "failure": "NONE", "abandon": "NOT_ALLOWED", "retry": "ALWAYS", "reward_bundle_id": "qr_mq101", "dialogue_keys": ["loc.quest.mq101.talk_1"], "world_state_effects": [], "party_share_rule": "SHARE_KILLS", "migration_rule": "KEEP_PROGRESS"}

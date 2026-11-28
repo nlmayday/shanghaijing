@@ -1,0 +1,26 @@
+# commerce/public_blessing：公共赐福（06_data/04§11.1；商城专项§8）。只允许表现资源、公告、零战力纪念进度、区域、
+# 时长和退款规则；不得出现掉率、资源、修为、伤害、幸运、首领权重等数值字段（CFG-CHK-018）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.1]
+required: [price_ref, region_scope, duration_ms_ref, daily_cap_per_region_ms_ref, stackable, refund, visual_profile_id,
+  announcement_key, memorial_progress_ref]
+properties:
+  price_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  region_scope: {const: FIELD_REGION}
+  duration_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  daily_cap_per_region_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  stackable: {const: false}
+  refund:
+    type: object
+    additionalProperties: false
+    required: [min_cover_ms_ref, pro_rata_rounding, not_started]
+    properties:
+      min_cover_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      pro_rata_rounding: {const: CEIL}
+      not_started: {const: FULL}
+  visual_profile_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  announcement_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  memorial_progress_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

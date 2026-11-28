@@ -1,0 +1,9 @@
+# data/config/cross
+
+跨服赛事与迁移（CFG-CROSS）。归属：D（`docs/tasks/README.md`§2）。Schema 在 `data/schema/cross/`（P0-D07），字段只写到 `06_data/04` 已列出的为止；没有字段清单的表是只有公共元数据的骨架，缺口见 `docs/tasks/ISSUES.md`。
+
+## 正式数据由哪个阶段录入
+
+- 后置：多服功能不排期（DEC-2026-017）。本域 Schema 只建占位，不补字段（`06_data/04`§2）
+
+阶段与需求编号见 `docs/tasks/README.md`§1；录入前先读该阶段的任务文件。

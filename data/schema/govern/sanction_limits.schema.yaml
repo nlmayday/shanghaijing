@@ -1,0 +1,18 @@
+# govern/sanction_limits：处罚时限上限（06_data/04§10；举报专项§8.1）。取值只读举报专项§8.1，超过上限的处罚请求
+# 必须被后台拒绝（CFG-CHK-026）。审批矩阵在 GM 后台 PRD，暂写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [mute_frontline_max_ms_ref, mute_max_ms_ref, auto_risk_restriction_max_ms_ref, readonly_freeze_max_ms_ref,
+  suspend_max_ms_ref, asset_freeze_max_ms_ref, asset_freeze_renew_approval, approval_matrix_ref]
+properties:
+  mute_frontline_max_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  mute_max_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  auto_risk_restriction_max_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  readonly_freeze_max_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  suspend_max_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  asset_freeze_max_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  asset_freeze_renew_approval: {const: ECON_OWNER}
+  approval_matrix_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

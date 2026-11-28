@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: public_blessing
+sources: [06_data/04§11.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "blessing_lantern", "display_name_key": "loc.commerce.blessing.lantern", "price_ref": "param:COMMERCE-PUBLIC-BLESSING-V1/price", "region_scope": "FIELD_REGION", "duration_ms_ref": "param:COMMERCE-PUBLIC-BLESSING-V1/duration_ms", "daily_cap_per_region_ms_ref": "param:COMMERCE-PUBLIC-BLESSING-V1/daily_cap_per_region_ms", "stackable": false, "refund": {"min_cover_ms_ref": "param:COMMERCE-PUBLIC-BLESSING-V1/min_cover_ms", "pro_rata_rounding": "CEIL", "not_started": "FULL"}, "visual_profile_id": "LANTERN_SKY", "announcement_key": "loc.commerce.blessing.lantern.announce", "memorial_progress_ref": "param:COMMERCE-PUBLIC-BLESSING-V1/memorial_progress"}

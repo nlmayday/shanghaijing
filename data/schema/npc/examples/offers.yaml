@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: offers
+sources: [02_requirements/24§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "offer_potion_hp_1", "display_name_key": "loc.npc.offer.potion_hp_1", "offer_id": "offer_potion_hp_1", "shop_id": "svc_potion_shop", "item_id": "item_placeholder", "currency": "SPIRIT_STONE", "base_price": 5, "r_source": "ITEM_REALM_TIER", "realm_tier": 1, "max_realm_tier": 1, "binding": "UNBOUND", "stock": null, "limit": 20, "reset": "BUSINESS_DAY"}

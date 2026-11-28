@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: vein_tax_rules
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "vein_tax_default", "display_name_key": "loc.social.vein_tax.name", "eligible_source": "MONSTER_DEATH_TRADABLE_EQUIPMENT_AND_SOUL", "excluded": ["MATERIAL_STACK", "QUEST_REWARD", "CRAFT_OUTPUT"], "no_right_when": ["VEIN_LOCKED", "VEIN_VACANT"], "region_tax_rate_ref": "param:ECO-TAX-RULES-V1/region_tax_rate_bps", "tax_base": {"MARKET": "MAX(GROSS, SYSTEM_MIN_VALUATION)", "DIRECT_TRADE": "VALUATION"}, "guild_share_by_consecutive_week_ref": "param:ECO-TAX-RULES-V1/guild_share_by_week", "recent_cycle_window_ref": "param:ECO-TAX-RULES-V1/recent_cycle_window", "source_right_ttl_ref": "param:ECO-TAX-RULES-V1/source_right_ttl", "expire_action": "NO_REGION_TAX", "trigger": ["FIRST_MARKET_TRADE", "FIRST_DIRECT_TRADE"], "payer": {"MARKET": "SELLER", "DIRECT_TRADE": "TRANSFEROR"}, "max_trigger_count": 1, "owner_snapshot": "AT_ASSET_GRANT", "dissolved_owner_destination": "SINK", "state_machine_ref": "TECH-DOMAIN-001§20.3"}

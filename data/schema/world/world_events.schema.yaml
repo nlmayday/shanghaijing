@@ -1,0 +1,41 @@
+# world/world_events：动态事件（06_data/04§11.1；§2.1 世界专项、任务专项§12 world_event）。取值只读任务专项§12。
+# participation_bundle_ref=EVP：事件参与包是一条 quest/reward_bundles 记录（source_id=event_id:EVP），照原文写常量。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.1]
+x-primary: event_id
+required: [event_id, state_machine, region_id, announce_ms_ref, duration_ms_ref, min_node, region_cooldown_ms_ref,
+  population_scale_rule, participation_bundle_ref, evp_qualification, evp_per_event_instance_cap_ref, evp_window_cap,
+  rare_pool_ref, mutex_group, restart_recovery_rule, cancel_rule]
+properties:
+  event_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 文档没有给类型，暂写状态机码。
+  state_machine: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  region_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/regions}
+  announce_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  duration_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  min_node: {const: REGION_RECOMMENDED_MIN}
+  region_cooldown_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  population_scale_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  participation_bundle_ref: {const: EVP}
+  evp_qualification:
+    type: object
+    additionalProperties: false
+    required: [min_contribution_bps_ref, key_mechanic]
+    properties:
+      min_contribution_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      key_mechanic: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  evp_per_event_instance_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  evp_window_cap:
+    type: object
+    additionalProperties: false
+    required: [window_ms_ref, count_ref]
+    properties:
+      window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      count_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  rare_pool_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  mutex_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  restart_recovery_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  cancel_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

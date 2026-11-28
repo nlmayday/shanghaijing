@@ -121,27 +121,27 @@
     - [ ] 来源可达与套利、定价类检查直接调用 A、B 线函数，不重写——触发链调用 P0-A06；套利（P0-B15 `arb`）与定价（P0-B06 `item.CheckEffectPricing`）已接入 `check.Binders`，`gamedata/bind`（P0-D11）提供绑定后运行；来源可达枚举（P0-A11 `loot.EnumerateSources`）未接：要先绑定 `loot.Params`，CFG-CHK-003 现在只做来源表登记与境界匹配
   - 完成标准：测试通过；`shj-cfg check` 对示例数据输出 26 行，每行有编号、状态和说明
 
-- [ ] **P0-D07 其余十三个域的 Schema 与第二批配置校验（夹具驱动）**（M；依赖 P0-D06、P0-B13）
+- [x] **P0-D07 其余十三个域的 Schema 与第二批配置校验（夹具驱动）**（M；依赖 P0-D06、P0-B13）
   - 依据：`06_data/04`§2、§8.2、§9、§10、§10.1、§11、§12、§16；NFR-MAINT-002
   - 范围：世界地图、任务内容、NPC 服务、社会系统、活动、商业、账号基础、成就收藏、举报处罚与反作弊、客户端体验、运营控制、跨服赛事与迁移、合规规则。校验项：CFG-CHK-008、CFG-CHK-009、CFG-CHK-010、CFG-CHK-011、CFG-CHK-012、CFG-CHK-015、CFG-CHK-017、CFG-CHK-018、CFG-CHK-019、CFG-CHK-022、CFG-CHK-025、CFG-CHK-026
   - 测试先行（每项一组通过夹具、至少一组失败夹具）：
-    - [ ] CFG-CHK-001 的任务循环部分与 CFG-CHK-008：任务前置成环、主线数量不对、同一奖励包被两条任务引用
-    - [ ] CFG-CHK-009：入口、复活点、撤离点落在地图边界外或与危险区重叠
-    - [ ] CFG-CHK-010：商品引用不存在、限购周期缺失
-    - [ ] CFG-CHK-011：本地化键或资源 ID 不存在；缺的是预警或风险文本时为阻塞级，缺的是装饰资源时为告警
-    - [ ] CFG-CHK-012：商品缺地区、未成年人规则、退款规则或批准版本
-    - [ ] CFG-CHK-018：公共赐福或付费商品带灵石、材料、掉率或战斗字段；付费修为出现月契乘区与月契离线日上限以外的来源
-    - [ ] CFG-CHK-015：奖励包缺预算账户或任务子账；任一分量超上限（调用 P0-B13）；渡劫引物包的向量不全为 0
-    - [ ] CFG-CHK-017：按类型必填的字段缺失；状态机引用解析不到
-    - [ ] CFG-CHK-019：速度窗口少于两档、自动处罚被打开
-    - [ ] CFG-CHK-022：免费容量与付费扩展重叠、挂单上限超过最大值、成就授予容量
-    - [ ] CFG-CHK-025：刷新池没有预算 ID、预算随人数缩放、实例规则缺时限或到时处理
-    - [ ] CFG-CHK-026：处罚时限超上限、标准补偿可以手填金额或含修为与灵石以外的分量
+    - [x] CFG-CHK-001 的任务循环部分与 CFG-CHK-008：任务前置成环、主线数量不对、同一奖励包被两条任务引用
+    - [x] CFG-CHK-009：入口、复活点、撤离点落在地图边界外或与危险区重叠
+    - [x] CFG-CHK-010：商品引用不存在、限购周期缺失
+    - [x] CFG-CHK-011：本地化键或资源 ID 不存在；缺的是预警或风险文本时为阻塞级，缺的是装饰资源时为告警
+    - [ ] CFG-CHK-012：商品缺地区、未成年人规则、退款规则或批准版本——地区、价格、退款已做；未成年人规则与批准版本 `sku` 没有字段名（ISS-110），未做
+    - [x] CFG-CHK-018：公共赐福或付费商品带灵石、材料、掉率或战斗字段；付费修为出现月契乘区与月契离线日上限以外的来源
+    - [ ] CFG-CHK-015：奖励包缺预算账户或任务子账；任一分量超上限（调用 P0-B13）；渡劫引物包的向量不全为 0——缺预算账户、子账、预计资格与领取率、引物包向量非 0 已做；“任一分量超上限”要调用 `econ.CheckBundle`，等 `gamedata/bind` 绑定 `econ.Params`，未做
+    - [x] CFG-CHK-017：按类型必填的字段缺失；状态机引用解析不到
+    - [x] CFG-CHK-019：速度窗口少于两档、自动处罚被打开
+    - [x] CFG-CHK-022：免费容量与付费扩展重叠、挂单上限超过最大值、成就授予容量
+    - [x] CFG-CHK-025：刷新池没有预算 ID、预算随人数缩放、实例规则缺时限或到时处理
+    - [x] CFG-CHK-026：处罚时限超上限、标准补偿可以手填金额或含修为与灵石以外的分量
   - 实现：
-    - [ ] 十三个域的机器 Schema，字段只写到 `06_data/04` 已列出的为止；跨服域按 `06_data/04`§2 的说明只建占位，不补字段
-    - [ ] 十二个校验器注册进 P0-D06 的注册表；对应域没有正式数据时状态显示“该域尚无数据”
-    - [ ] CFG-CHK-014 需要读运行库里的历史实例，只登记为“未启用：需要运行库”，由有资产数据的阶段实现
-    - [ ] 每个域写一段“正式数据由哪个阶段录入”的说明，放 `data/config/<域>/README.md`
+    - [x] 十三个域的机器 Schema，字段只写到 `06_data/04` 已列出的为止；跨服域按 `06_data/04`§2 的说明只建占位，不补字段
+    - [x] 十二个校验器注册进 P0-D06 的注册表；对应域没有正式数据时状态显示“该域尚无数据”
+    - [x] CFG-CHK-014 需要读运行库里的历史实例，只登记为“未启用：需要运行库”，由有资产数据的阶段实现
+    - [x] 每个域写一段“正式数据由哪个阶段录入”的说明，放 `data/config/<域>/README.md`
   - 完成标准：测试通过；`shj-cfg check` 的 26 行里没有“未登记”的编号
 
 - [x] **P0-D08 正式数据录入一：境界、门派、技能与状态、战斗规则**（M；依赖 P0-D05）
@@ -297,8 +297,9 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 
-- 2026-11-28 主持人（P0-S08）：Schema 校验库选定后，同时校验 `data/schema/testcase/` 的两份 Schema 与样例，以及仓库里所有 `*.testcase.yaml`、`*.loadout.yaml`，接进 `make data-check`。格式说明见 `data/schema/testcase/README.md`。
+- 2026-11-28 主持人（P0-S08）：Schema 校验库选定后，同时校验 `data/schema/testcase/` 的两份 Schema 与样例，以及仓库里所有 `*.testcase.yaml`、`*.loadout.yaml`，接进 `make data-check`。格式说明见 `data/schema/testcase/README.md`。——已在 P0-D06 接入（`shj-cfg check` 同时校验，`make data-check`）。
 - 2026-11-28 C 线（P0-C01）：`make check` 里的 TypeScript 步骤请调用 `pnpm -C web check`（检查规则、两套 tsconfig 的类型检查、vitest、正式构建；P0-C02 合入后同一入口还跑包体积预算），`make e2e` 调用 `pnpm -C e2e test`（P0-C12 提供）。——已在 P0-D01 接入。
 - 2026-11-28 C 线（P0-C04）：`web` 已声明 `@bufbuild/protobuf`，`web/src` 开始导入 `web/src/gen/shj`。请让 `gen-ensure` 在 `web/src/gen/shj` 缺失时也执行 `make gen`，否则已有检出（Go 与 ops 生成物都在）跑 `make check` 时 web 类型检查会因缺生成物失败。——已处理（gen-ensure 检查 web/src/gen/shj）。
 - 2026-11-28 C 线（P0-C06）：请在 `web/public/packs/manifest.json` 加一个顶层字段 `build`（资源包内容的哈希，任何文件变化都变）。客户端构建时记下它，运行时清单的 `build` 与之不一致就提示刷新，并用它给资源地址加版本参数，避免用到浏览器缓存里的旧图（P0-C06 测试先行第 4 条）。没有这个字段时客户端跳过检查。——已处理（manifest.json 顶层 `build`，16 位内容哈希）。
 - 2026-11-28 B 线（DEC-2026-079 测试口径）：`make check` 请在现有带 `-race` 的 Go 测试之外加一步不带 `-race` 的大样本检验，例如 `go -C server test -count=1 -run 'TestGenerateMillionSample|TestGenerationDistribution' ./internal/rules/item/ ./internal/rules/soul/`（不带 -race 约 15 秒）。原因：B04/B05 的装备生成与 B10 的兽魂生成按构建标签区分样本量，`-race` 下只跑十万件冒烟（`sample_race_test.go`），一百万件的完整分布检验只在不带 `-race` 时跑（`sample_norace_test.go`）；现在 `make check` 只跑 `-race`，完整检验不会被执行。——已处理（make check 的 check-go-norace：不带 -race 跑整个 internal/rules）。
+- 2026-11-28 D 线 P0-D06/D07 → D 线正式数据录入（P0-D08～D10，P0-D04 域的 Schema）：①CFG-CHK-017 按 Schema 上的 `x-when: {<判别字段>: [取值]}` 检查按类型必填，请给 `pk/bounty_rules.guild_public`（只对 GUILD_PUBLIC）与 `realm/breakthrough_tokens.sources[]` 的 `price_ref`、`weekly_limit_ref`（只对商店来源）加上标注（写法见 `data/schema/social/guild_warehouse_rules.schema.yaml`）；②`loot/quality_pools.source_type` 请用 `data/schema/_common/check_targets.yaml` 的九个码（ISS-104），兽魂 `monster_templates.rank` 的团队首领码用 `TEAM_BOSS`。

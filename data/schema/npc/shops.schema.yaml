@@ -1,0 +1,16 @@
+# npc/shops：NPC 服务（06_data/04§9.3；§2.1 NPC 专项§11 npc_service：service_id、type、distance、state_requirements、
+# permission、error_text）。服务类型、权限没有取值清单，暂写大写码；error_text 是文案键。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.3, 06_data/04§2.1]
+x-primary: service_id
+required: [service_id, type, distance, state_requirements, permission, error_text]
+properties:
+  service_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  distance: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  state_requirements: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  permission: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  error_text: {$ref: ../_common/types.schema.yaml#/$defs/key}
+unevaluatedProperties: false

@@ -30,7 +30,7 @@ var suffixRules = []suffixRule{
 	{suffix: "_fp", defs: []string{"fp"}},
 	{suffix: "_key", defs: []string{"key"}},
 	{suffix: "_ref", defs: []string{"param_ref", "col_ref", "object_ref", "object_id", "code_id", "state_machine_ref"}, enumOK: true},
-	{suffix: "_id", defs: []string{"object_id", "code_id", "resource_id", "quality_id"}, enumOK: true, intOK: true},
+	{suffix: "_id", defs: []string{"object_id", "code_id", "resource_id", "quality_id", "budget_code"}, enumOK: true, intOK: true},
 	{suffix: "_s", defs: []string{"s"}},
 	{suffix: "_h", defs: []string{"h"}},
 	{suffix: "_d", defs: []string{"d"}},

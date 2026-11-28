@@ -1,0 +1,39 @@
+# social/ranger_contracts：游侠委托（06_data/04§10；社会专项§13、PK 专项§11.3）。一种委托类型一行。
+# 红名追捕只在这里配置（contract_type=RED_HUNT），不得配置系统灵石赏金。
+# 按类型必填（§10 末段）：no_choice_of_side 与 battle_hire_host 只对 BATTLE_HIRE，其他类型必须留空（x-when，CFG-CHK-017）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [contract_type]
+required: [contract_type, issuer, qualification, target_rule, duration_ms, base_reputation, anti_abuse,
+  reputation_weekly_cap, join_guild_action, player_currency_escrow, state_machine_ref]
+properties:
+  contract_type: {enum: [RED_HUNT, ESCORT, BOSS_ASSIST, NEWBIE_GUARD, BATTLE_HIRE]}
+  issuer: {enum: [SYSTEM, PUBLIC_REQUEST]}
+  qualification:
+    type: object
+    additionalProperties: false
+    required: [no_guild, register_cooldown_after_leave_ms]
+    properties:
+      no_guild: {const: true}
+      register_cooldown_after_leave_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  target_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  base_reputation: {type: integer, minimum: 0, x-unit: reputation}
+  anti_abuse:
+    type: object
+    additionalProperties: false
+    required: [same_target_window_ms, linked_account_block, same_beneficiary_weekly]
+    properties:
+      same_target_window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+      linked_account_block: {type: boolean}
+      same_beneficiary_weekly: {type: integer, minimum: 0, x-unit: count}
+  no_choice_of_side: {const: true, x-when: {contract_type: [BATTLE_HIRE]}}
+  # 只在宗门约战补员，灵脉战不接受雇佣。
+  battle_hire_host: {const: GUILD_DUEL, x-when: {contract_type: [BATTLE_HIRE]}}
+  reputation_weekly_cap: {type: integer, minimum: 0, x-unit: reputation}
+  join_guild_action: {const: ABANDON_UNFINISHED}
+  player_currency_escrow: {const: false}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.7}
+unevaluatedProperties: false

@@ -1,0 +1,35 @@
+# social/guild_warehouse_rules：宗门仓库提取（06_data/04§10；社会专项§6、§7）。一个资产档位一行。
+# 按类型必填（§10 末段）：publicity_ms 只对 P3 必填，其他档位必须留空；approvers_required 只对 P2、P3。
+# 用 x-when 声明，CFG-CHK-017 按它检查。p1_daily_quota_by_role 的结构没有写，暂按职位码到参数引用的映射。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [asset_tier]
+required: [asset_tier, tier_classifier, p3_requires_leader_or_vice, self_approval, request_ttl, new_member_lock_ms,
+  cross_guild_redeposit_cooldown_ms, extraction_tax_ref, dissolution_freeze, state_machine_ref]
+properties:
+  asset_tier: {enum: [P0, P1, P2, P3]}
+  tier_classifier: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  p1_daily_quota_by_role:
+    type: object
+    additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+    x-when: {asset_tier: [P1]}
+  approvers_required:
+    type: integer
+    minimum: 1
+    x-unit: approvers
+    x-when: {asset_tier: [P2, P3]}
+  p3_requires_leader_or_vice: {const: true}
+  self_approval: {const: false}
+  publicity_ms:
+    $ref: ../_common/types.schema.yaml#/$defs/ms
+    x-when: {asset_tier: [P3]}
+  request_ttl: {$ref: ../_common/types.schema.yaml#/$defs/ttl}
+  new_member_lock_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  cross_guild_redeposit_cooldown_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  # 经济专项的提取税。
+  extraction_tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  dissolution_freeze: {const: true}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.1}
+unevaluatedProperties: false

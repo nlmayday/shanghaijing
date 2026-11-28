@@ -1,0 +1,7 @@
+# quest/objectives：任务目标（06_data/04§9.1 目标判别联合：kill、interact、collect…）。§9.1 只列了目标类型，没有字段名，
+# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.1]
+unevaluatedProperties: false

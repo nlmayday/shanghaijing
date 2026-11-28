@@ -1,0 +1,16 @@
+# npc/transport：传送路线（06_data/04§9.3；§2.1 NPC 专项§11 transport_route：origin、destination、discovery_required、
+# cost、blocked_states、spawn_id）。费用的取值读 NPC 专项，暂写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.3, 06_data/04§2.1]
+required: [origin, destination, discovery_required, cost, blocked_states, spawn_id]
+properties:
+  origin: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  destination: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  discovery_required: {type: boolean}
+  cost: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  blocked_states: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  # 落点；点位表文档没有给，暂写点位码。
+  spawn_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

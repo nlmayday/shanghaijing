@@ -1,0 +1,7 @@
+# social/guild_roles：宗门职位权限（06_data/04§10“逐权限布尔/范围定义；默认拒绝未知权限”）。§10 只有文字说明，没有字段名，
+# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+unevaluatedProperties: false

@@ -1,0 +1,17 @@
+# npc/npcs：NPC（06_data/04§9.3；§2.1 NPC 专项§11 npc_definition，字段取并集：npc_id、region、position、faction、
+# service_ids、risk_state、visual_id）。阵营、风险状态没有取值清单，暂写大写码。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.3, 06_data/04§2.1]
+x-primary: npc_id
+required: [npc_id, region, position, faction, service_ids, risk_state, visual_id]
+properties:
+  npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  region: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/regions}
+  position: {$ref: ../_common/types.schema.yaml#/$defs/position}
+  faction: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  service_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/shops}
+  risk_state: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  visual_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+unevaluatedProperties: false

@@ -1,0 +1,37 @@
+# world/maps：地图（06_data/04§8.2；§2.1 世界专项 map_template）。坐标对象用 _common 的 position、point（§8.2 末段）。
+# 记号展开：spawn/respawn/extraction/portal/npc/event_refs → spawn_refs、respawn_refs、extraction_refs、portal_refs、npc_refs、event_refs。
+# 复活点与撤离点是本表的点位（§2.1“maps.extraction_refs（点位）”），其余四项指向别的表的对象。
+# bounds_m 的形状文档没有写，暂按 {min_x, min_y, max_x, max_y} 写（ISS-110）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.2, 06_data/04§2.1]
+x-primary: map_id
+required: [map_id, region_id, scene_type, bounds_m, capacity, pk_rule_id, death_rule_id, spawn_refs, respawn_refs,
+  extraction_refs, portal_refs, npc_refs, event_refs, navmesh_version, art_bundle_id]
+properties:
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  region_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/regions}
+  # 场景类型没有取值清单，暂写大写码。
+  scene_type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  bounds_m:
+    type: object
+    additionalProperties: false
+    required: [min_x, min_y, max_x, max_y]
+    properties:
+      min_x: {$ref: ../_common/types.schema.yaml#/$defs/m}
+      min_y: {$ref: ../_common/types.schema.yaml#/$defs/m}
+      max_x: {$ref: ../_common/types.schema.yaml#/$defs/m}
+      max_y: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  capacity: {type: integer, minimum: 1, x-unit: players}
+  pk_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: pk/scene_rules}
+  death_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: pk/death_rules}
+  spawn_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/spawn_groups}
+  respawn_refs: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/point}}
+  extraction_refs: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/point}}
+  portal_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/portals}
+  npc_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/npcs}
+  event_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/world_events}
+  navmesh_version: {type: integer, minimum: 1}
+  art_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+unevaluatedProperties: false

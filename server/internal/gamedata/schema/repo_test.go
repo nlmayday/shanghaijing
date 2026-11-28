@@ -153,6 +153,22 @@ func TestRepoDomainsCovered(t *testing.T) {
 	}
 }
 
+func TestRepoAllDomainsCovered(t *testing.T) {
+	// P0-D07: all 26 domains of data/README.md §1 have at least one table schema.
+	reg := repoRegistry(t)
+	have := map[string]bool{}
+	for _, n := range reg.TableNames() {
+		have[strings.SplitN(n, "/", 2)[0]] = true
+	}
+	for _, d := range []string{"realm", "class", "skill", "combat", "item", "affix", "set", "prod", "soul", "monster", "loot",
+		"world", "pk", "quest", "npc", "eco", "social", "activity", "commerce", "account", "achieve", "govern", "ux",
+		"liveops", "cross", "compliance"} {
+		if !have[d] {
+			t.Errorf("domain %s has no table schema", d)
+		}
+	}
+}
+
 func TestPrimaryKeyEqualsID(t *testing.T) {
 	// data/README.md §4: a table's own string key (x-primary) must equal id.
 	reg := repoRegistry(t)

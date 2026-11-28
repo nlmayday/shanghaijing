@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: shops
+sources: [02_requirements/24§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "svc_potion_shop", "display_name_key": "loc.npc.svc.potion_shop", "service_id": "svc_potion_shop", "type": "SHOP", "distance": 3, "state_requirements": ["OUT_OF_COMBAT"], "permission": "ALL", "error_text": "loc.npc.error.too_far"}

@@ -1,0 +1,13 @@
+# npc/buyback：NPC 收购与回购规则（06_data/04§9.3；§2.1 NPC 专项§11 npc_buy_rule：item_filter、formula_version、
+# protection、reject_reason）。回购条目 buyback_entry 是业务数据，不进配置。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.3, 06_data/04§2.1]
+required: [item_filter, formula_version, protection, reject_reason]
+properties:
+  item_filter: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  formula_version: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
+  protection: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  reject_reason: {$ref: ../_common/types.schema.yaml#/$defs/key}
+unevaluatedProperties: false

@@ -1,0 +1,39 @@
+# activity/activity_templates：活动模板（06_data/04§11.1；活动专项§4 必填合同字段）。
+# 记号展开：activity_id、version 照原文。各字段只有名字没有结构（ISS-110），暂按：引用列表写对象 ID 列表，
+# 规则类写大写码，预算与上限写参数引用。每个资源奖励包另须满足 quest/reward_bundles 的预算必填字段（CFG-CHK-015）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.1]
+x-primary: activity_id
+required: [activity_id, version, target_audience, narrative_reason, entry, schedule, eligibility, gameplay,
+  quest_or_event_refs, scene_risk, reward_bundle_ids, total_budget, per_player_cap, probability_disclosure, binding,
+  anti_abuse, population_scale, telemetry_events, cs_faq_key, stop_conditions, settlement, reissue_rule, archive_rule,
+  rollback]
+properties:
+  activity_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  version: {type: integer, minimum: 1}
+  target_audience: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  narrative_reason: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  entry: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  schedule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  eligibility: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  gameplay: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 只引用已有任务、事件 ID（§11.1）。
+  quest_or_event_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids}
+  scene_risk: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  reward_bundle_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: quest/reward_bundles}
+  total_budget: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  per_player_cap: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  probability_disclosure: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  binding: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  anti_abuse: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  population_scale: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  telemetry_events: {$ref: ../_common/types.schema.yaml#/$defs/object_ids}
+  cs_faq_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  stop_conditions: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  settlement: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  reissue_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  archive_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  rollback: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

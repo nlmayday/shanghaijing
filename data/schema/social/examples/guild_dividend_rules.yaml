@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: guild_dividend_rules
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "dividend_default", "display_name_key": "loc.social.dividend.name", "cycle_ref": "param:SOCIAL-GUILD-DIVIDEND-RULES-V1/cycle", "split_at_receipt": true, "pool_account": "DIVIDEND_POOL", "pool_spendable": false, "no_plan_or_no_occupation": "ALL_TO_PUBLIC_FUND", "retention_bps_range": {"min_bps": 2000, "max_bps": 8000}, "member_pool_bps_range": {"min_bps": 2000, "max_bps": 8000}, "weight_formula": {"formula": "social.dividend_weight", "rounding": "FLOOR"}, "per_member_cap_bps": 1500, "cap_overflow_destination": "PUBLIC_FUND", "rounding": "FLOOR", "remainder_destination": "PUBLIC_FUND", "eligibility": {"min_membership_ms": 604800000, "require_effective_contribution": true, "exclude_frozen": true}, "plan_lock_point": "BEFORE_CYCLE_START", "retroactive_edit": false, "confirmed_after_leave": "PAY", "dissolution_freeze": true, "ledger_class": "TRANSFER", "state_machine_ref": "TECH-DOMAIN-001§20.2"}

@@ -1,0 +1,7 @@
+# cross/battle_snapshot：战斗快照。跨服域只建占位，不补字段（DEC-2026-017），
+# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§2]
+unevaluatedProperties: false

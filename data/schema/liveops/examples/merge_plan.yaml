@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: merge_plan
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "merge_s1_s2", "display_name_key": "loc.liveops.merge.s1_s2", "merge_id": "merge_s1_s2", "servers": [{"server_id": "s1", "merge_order": 1}, {"server_id": "s2", "merge_order": 2}], "target_server_id": "s1", "announce_at": "2027-06-01T00:00:00Z", "shutdown_at": "2027-06-15T00:00:00Z", "rehearsal_ids": ["reh_1", "reh_2"], "name_rules": {"character_rule_ref": "param:LIVEOPS-MERGE-PLAN-V1/character_rule", "guild_rule_ref": "param:LIVEOPS-MERGE-PLAN-V1/guild_rule"}, "market_rule": {"new_listing_stop": "BEFORE_MAINTENANCE", "active_listing": "WITHDRAW_NO_TAX"}, "history_rule": {"first_kill_and_artifact": "PREFIX_SOURCE_SERVER", "trade_history": "REMAP_READ_ONLY"}, "escrow_cutoffs": [{"object_type": "BOUNTY", "close_offset_ref": "param:LIVEOPS-MERGE-PLAN-V1/bounty_close_offset", "close_action": "REFUND_FULL_NO_FEE"}], "dividend_cutoff": {"at": "EARLY_CYCLE_END_AT_SHUTDOWN", "unpaid_destination": "GUILD_DIVIDEND_STASH"}, "warehouse_capacity_rule": {"capacity": "MAX_OF_SOURCES", "paid_extension_dedupe": true, "overflow": "WITHDRAW_ONLY"}, "id_map_rules": {"keep": "FIRST_MERGED", "remap": "LATER_MERGED", "map_table": "merge_id_map", "object_types": ["ITEM_INSTANCE", "SOUL_INSTANCE", "GUILD", "MAIL", "ORDER", "TRADE_HISTORY", "TICKET", "SANCTION"]}, "vein_policy": {"keep_open_if_any_source_open": true, "reset_occupation": true, "first_cycle_defender": "NONE"}, "expiry_extension": "SHUTDOWN_DURATION", "drain_check": "BLOCK_IF_ANY_IN_PROGRESS", "reconcile_objects": ["WALLET", "ITEM_INSTANCE"], "rollback": {"snapshot_id": "snap_pre_merge"}, "state_machine_ref": "TECH-DOMAIN-001§20.9"}

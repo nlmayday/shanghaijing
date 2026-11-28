@@ -36,19 +36,16 @@ type Targets struct {
 		Pass    string `json:"pass"`
 	} `json:"accounts"`
 	QuestTypes struct {
-		Main   string `json:"main"`
-		Side   string `json:"side"`
-		Bounty string `json:"bounty"`
-		Trial  string `json:"trial"`
+		Main string `json:"main"`
+		Side string `json:"side"`
 	} `json:"quest_types"`
-	QuestSubBudgets   []string `json:"quest_sub_budgets"`
-	QuestBudgetIDs    []string `json:"quest_budget_ids"`
-	PassCultivation   []string `json:"pass_cultivation_fields"`
-	ForbiddenPaid     []string `json:"forbidden_paid_fields"`
-	CompComponents    []string `json:"comp_components"`
-	CriticalTextKeys  []string `json:"critical_text_key_fields"`
-	MinSpeedWindows   int64    `json:"min_speed_windows"`
-	ServiceNPCMinimum int64    `json:"service_npcs"`
+	QuestSubBudgets  []string `json:"quest_sub_budgets"`
+	QuestBudgetIDs   []string `json:"quest_budget_ids"`
+	PassCultivation  []string `json:"pass_cultivation_fields"`
+	ForbiddenPaid    []string `json:"forbidden_paid_fields"`
+	CompComponents   []string `json:"comp_components"`
+	CriticalTextKeys []string `json:"critical_text_key_fields"`
+	MinSpeedWindows  int64    `json:"min_speed_windows"`
 }
 
 // Count returns a named target count or fails loudly in the finding.
@@ -72,6 +69,9 @@ type Context struct {
 	IssuingValidation bool
 	// Binders bind the snapshot to rules parameters (gamedata/bind, P0-D11).
 	Binders Binders
+	// Text is the localization and asset catalog CFG-CHK-011 needs; nil
+	// disables that check.
+	Text *TextCatalog
 }
 
 // LoadSupport reads the targets and state-machine list under schemaDir.

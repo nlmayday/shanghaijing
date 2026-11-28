@@ -17,6 +17,13 @@ counts:
   soul_abilities: 6       # 6 神通
   region_monsters: 40     # CFG-CHK-005：40 区域怪
   team_bosses: 3          # 3 团队首领
+  main_quests: 30         # CFG-CHK-008：30 主线
+  side_quests: 35         # 35 支线
+  bounty_quests: 35       # 35 悬赏（quest/bounty_template）
+  trials: 4               # 4 试炼（quest/trial_definition）
+  regions: 5              # CFG-CHK-009：五区
+  caves: 8                # 八洞天（world/instance_rules 的 CAVE 行）
+  service_npcs: 35        # CFG-CHK-010：35 服务 NPC（五区 23＋山海城 12）
 # 品阶 ID 由低到高（DEC-2026-072；item/qualities.order 有数据时以它为准）。
 qualities: [fan, ling, bao, xian, shen]
 # 顶级品阶：合成不得产出，绑定魂不得进入（06_data/04§7 阻塞校验）。
@@ -36,3 +43,22 @@ accounts:
   offline: CULT-OFFLINE
   catchup: CULT-CATCHUP
   pass: CULT-PASS
+# —— P0-D07 ——
+# CFG-CHK-008：quests.type 的主线、支线码（任务类型没有取值清单，暂用大写码）；悬赏、试炼按各自的表计数。
+quest_types:
+  main: MAIN
+  side: SIDE
+# 任务奖励包的预算账户与子账（06_data/04§9.2；CFG-CHK-015）。
+quest_budget_ids: [BUD-QUEST/CULT-QUEST]
+quest_sub_budgets: [QUEST-MAIN, QUEST-SIDE, QUEST-TRIAL, QUEST-BOUNTY]
+# CFG-CHK-018：月契里允许出现的修为字段（06_data/04§11.2）；付费内容里禁止的字段名片段（§11.1、§11.2）。
+pass_cultivation_fields: [cultivation_bonus, offline_daily_cap_std_hours_ref]
+forbidden_paid_fields: [spirit_stone, material, equipment, soul, essence, drop, luck, damage, attack, defense, crit, heal,
+  shield, boss_weight, hp_, combat, risk, pvp]
+# CFG-CHK-026：标准补偿只含 R_i 的修为与灵石分量（06_data/04§10 comp_policy）。
+comp_components: [cultivation, spirit_stone]
+# CFG-CHK-011：缺失即阻塞的预警、风险、购买与概率文本字段（06_data/04§12）。
+critical_text_key_fields: [risk_text_key, telegraph_asset, error_text, reject_reason, deny_message_keys,
+  probability_disclosure, announcement_key, display]
+# CFG-CHK-019：速度窗口至少两档（记信号、断开会话，06_data/04§10 anti_cheat_rules）。
+min_speed_windows: 2

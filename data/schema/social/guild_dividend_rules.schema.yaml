@@ -1,0 +1,48 @@
+# social/guild_dividend_rules：宗门分红（06_data/04§10；社会专项§10，DEC-2026-031）。
+# 区间字段文档没有写形状，_range 暂按 {min_bps, max_bps}。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [cycle_ref, split_at_receipt, pool_account, pool_spendable, no_plan_or_no_occupation, retention_bps_range,
+  member_pool_bps_range, weight_formula, per_member_cap_bps, cap_overflow_destination, rounding, remainder_destination,
+  eligibility, plan_lock_point, retroactive_edit, confirmed_after_leave, dissolution_freeze, ledger_class,
+  state_machine_ref]
+properties:
+  cycle_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  split_at_receipt: {const: true}
+  pool_account: {const: DIVIDEND_POOL}
+  pool_spendable: {const: false}
+  no_plan_or_no_occupation: {const: ALL_TO_PUBLIC_FUND}
+  retention_bps_range: {$ref: "#/$defs/bps_range"}
+  member_pool_bps_range: {$ref: "#/$defs/bps_range"}
+  # 文档写 weight_formula{vein_contribution_bps, cycle_contribution_bps, equal_share_bps}，但名字含 formula 的字段
+  # 按合同写 {formula, rounding}（data/README.md §5），两者冲突（ISS-110）；暂按公式字段写，三项权重留给公式参数。
+  weight_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  per_member_cap_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  cap_overflow_destination: {const: PUBLIC_FUND}
+  rounding: {const: FLOOR}
+  remainder_destination: {const: PUBLIC_FUND}
+  eligibility:
+    type: object
+    additionalProperties: false
+    required: [min_membership_ms, require_effective_contribution, exclude_frozen]
+    properties:
+      min_membership_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+      require_effective_contribution: {type: boolean}
+      exclude_frozen: {type: boolean}
+  plan_lock_point: {const: BEFORE_CYCLE_START}
+  retroactive_edit: {const: false}
+  confirmed_after_leave: {const: PAY}
+  dissolution_freeze: {const: true}
+  ledger_class: {const: TRANSFER}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.2}
+$defs:
+  bps_range:
+    type: object
+    additionalProperties: false
+    required: [min_bps, max_bps]
+    properties:
+      min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+unevaluatedProperties: false

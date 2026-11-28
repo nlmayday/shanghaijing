@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: guild_duel_rules
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "duel_default", "display_name_key": "loc.social.duel.name", "min_guild_level_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/min_guild_level", "permission": "DIPLOMACY", "mutual_confirm": true, "fee_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/fee", "fee_account": "GUILD_FUND_PUBLIC_ONLY", "fee_destination": "SINK", "schedule_within_ms_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/schedule_within_ms", "ruleset_ref": "vein_1", "daily_cap_per_guild_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/daily_cap", "pair_cooldown_ms_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/pair_cooldown_ms", "hire_fill": {"enabled": true, "fill_to_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/fill_to", "source": "REGISTERED_BATTLE_HIRE", "random": true}, "min_on_field_to_start_ref": "param:SOCIAL-GUILD-DUEL-RULES-V1/min_on_field", "forfeit_fee": "NO_REFUND", "outputs": "NONE", "death_penalty": "NONE", "state_machine_ref": "TECH-DOMAIN-001§20.11"}

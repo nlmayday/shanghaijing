@@ -1,0 +1,17 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: guild_warehouse_rules
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "gw_p1", "display_name_key": "loc.social.gw.p1", "asset_tier": "P1", "tier_classifier": "BY_VALUATION", "p1_daily_quota_by_role": {"MEMBER": "param:SOCIAL-GUILD-WAREHOUSE-RULES-V1/p1_quota.member"}, "p3_requires_leader_or_vice": true, "self_approval": false, "request_ttl": 86400000, "new_member_lock_ms": 604800000, "cross_guild_redeposit_cooldown_ms": 604800000, "extraction_tax_ref": "param:ECO-TAX-RULES-V1/extraction_tax_rate_bps", "dissolution_freeze": true, "state_machine_ref": "TECH-DOMAIN-001§20.1"}
+  - {"id": "gw_p3", "display_name_key": "loc.social.gw.p3", "asset_tier": "P3", "tier_classifier": "BY_VALUATION", "approvers_required": 2, "p3_requires_leader_or_vice": true, "self_approval": false, "publicity_ms": 86400000, "request_ttl": 172800000, "new_member_lock_ms": 604800000, "cross_guild_redeposit_cooldown_ms": 604800000, "extraction_tax_ref": "param:ECO-TAX-RULES-V1/extraction_tax_rate_bps", "dissolution_freeze": true, "state_machine_ref": "TECH-DOMAIN-001§20.1"}

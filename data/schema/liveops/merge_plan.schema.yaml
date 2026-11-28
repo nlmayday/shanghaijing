@@ -1,0 +1,102 @@
+# liveops/merge_plan：合服计划（06_data/04§10；跨服专项§12、§12.2a、§12.2b）。多服阶段设计储备，不进首发范围与发布门禁
+# （DEC-2026-017）。停止受理的提前量只写参数引用。announce_at、shutdown_at 照公共元数据写 RFC 3339 UTC。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-primary: merge_id
+required: [merge_id, servers, target_server_id, announce_at, shutdown_at, rehearsal_ids, name_rules, market_rule,
+  history_rule, escrow_cutoffs, dividend_cutoff, warehouse_capacity_rule, id_map_rules, vein_policy, expiry_extension,
+  drain_check, reconcile_objects, rollback, state_machine_ref]
+properties:
+  merge_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  servers:
+    type: array
+    minItems: 2
+    items:
+      type: object
+      additionalProperties: false
+      required: [server_id, merge_order]
+      properties:
+        server_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+        merge_order: {type: integer, minimum: 1}
+  target_server_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  announce_at: {$ref: ../_common/types.schema.yaml#/$defs/timestamp}
+  shutdown_at: {$ref: ../_common/types.schema.yaml#/$defs/timestamp}
+  # 至少两次演练。
+  rehearsal_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 2}
+  name_rules:
+    type: object
+    additionalProperties: false
+    required: [character_rule_ref, guild_rule_ref]
+    properties:
+      character_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      guild_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  market_rule:
+    type: object
+    additionalProperties: false
+    required: [new_listing_stop, active_listing]
+    properties:
+      new_listing_stop: {const: BEFORE_MAINTENANCE}
+      active_listing: {const: WITHDRAW_NO_TAX}
+  history_rule:
+    type: object
+    additionalProperties: false
+    required: [first_kill_and_artifact, trade_history]
+    properties:
+      first_kill_and_artifact: {const: PREFIX_SOURCE_SERVER}
+      trade_history: {const: REMAP_READ_ONLY}
+  escrow_cutoffs:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [object_type, close_offset_ref, close_action]
+      properties:
+        object_type: {enum: [BOUNTY, RANGER_CONTRACT, PARTY_BID, CAVE_COLLATERAL, TRIBULATION, GUILD_WAREHOUSE_REQUEST]}
+        close_offset_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        close_action: {enum: [REFUND_FULL_NO_FEE, NO_BID_THEN_NEED_ROLL, SETTLE_OR_RETURN, CANCEL_NO_REPUTATION,
+          CANCEL_FULL_REFUND, VOID_KEEP_IN_WAREHOUSE]}
+  dividend_cutoff:
+    type: object
+    additionalProperties: false
+    required: [at, unpaid_destination]
+    properties:
+      at: {const: EARLY_CYCLE_END_AT_SHUTDOWN}
+      unpaid_destination: {const: GUILD_DIVIDEND_STASH}
+  warehouse_capacity_rule:
+    type: object
+    additionalProperties: false
+    required: [capacity, paid_extension_dedupe, overflow]
+    properties:
+      capacity: {const: MAX_OF_SOURCES}
+      paid_extension_dedupe: {const: true}
+      overflow: {const: WITHDRAW_ONLY}
+  id_map_rules:
+    type: object
+    additionalProperties: false
+    required: [keep, remap, map_table, object_types]
+    properties:
+      keep: {const: FIRST_MERGED}
+      remap: {const: LATER_MERGED}
+      map_table: {const: merge_id_map}
+      object_types: {const: [ITEM_INSTANCE, SOUL_INSTANCE, GUILD, MAIL, ORDER, TRADE_HISTORY, TICKET, SANCTION]}
+  vein_policy:
+    type: object
+    additionalProperties: false
+    required: [keep_open_if_any_source_open, reset_occupation, first_cycle_defender]
+    properties:
+      keep_open_if_any_source_open: {const: true}
+      reset_occupation: {const: true}
+      first_cycle_defender: {const: NONE}
+  expiry_extension: {const: SHUTDOWN_DURATION}
+  drain_check: {const: BLOCK_IF_ANY_IN_PROGRESS}
+  reconcile_objects: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  rollback:
+    type: object
+    additionalProperties: false
+    required: [snapshot_id]
+    properties:
+      snapshot_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.9}
+unevaluatedProperties: false

@@ -1,0 +1,95 @@
+# social/vein_matches：灵脉开放、报名、轮空与攻方预选（06_data/04§10；社会专项§9.1、§9.1a、§9.3）。
+# 人数、费用、比例与周期只写参数引用。registration_deadline、bracket_publish_at、session_windows 的类型文档没有写，
+# 暂写规则码；reconcile 类常量照原文。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [vein_id, open_order, open_condition, open_effective, close_after_open, cycle_length_ref, roster_size_ref,
+  on_field_size_ref, min_on_field_to_start_ref, registration, resolution, accept_battle_hire, prelim, bracket_publish_at,
+  session_windows, withdraw_after_publish, merge_policy, state_machine_ref]
+properties:
+  vein_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  open_order: {type: integer, minimum: 1}
+  open_condition:
+    type: object
+    additionalProperties: false
+    required: [min_eligible_guilds_ref, prev_vein_open_required]
+    properties:
+      min_eligible_guilds_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      prev_vein_open_required: {const: true}
+  open_effective: {const: NEXT_CYCLE_START}
+  close_after_open: {const: false}
+  cycle_length_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  roster_size_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  on_field_size_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  min_on_field_to_start_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  registration:
+    type: object
+    additionalProperties: false
+    required: [min_guild_level_ref, eligible_member_rule_ref, fee_ref, fee_account, escrow_account, withdraw_refund_bps_ref,
+      registration_deadline, max_primary_per_cycle, defender_auto_entry, defender_fee]
+    properties:
+      min_guild_level_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      eligible_member_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      fee_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      fee_account: {const: GUILD_FUND}
+      escrow_account: {const: VEIN_ENTRY}
+      withdraw_refund_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      registration_deadline: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+      max_primary_per_cycle: {const: 1}
+      defender_auto_entry: {const: true}
+      defender_fee: {const: 0}
+  resolution:
+    type: object
+    additionalProperties: false
+    required: [no_attacker, single_registrant_no_defender, single_registrant_fee, no_registrant_no_defender, short_roster,
+      forfeit_fee, played_fee, season_points, bye_effective_contribution, defender_retained_effective_contribution,
+      vacant_grants_tax_right, aborted_match]
+    properties:
+      no_attacker: {const: DEFENDER_RETAINS}
+      single_registrant_no_defender: {const: BYE_OCCUPY}
+      single_registrant_fee: {const: REFUND_FULL}
+      no_registrant_no_defender: {const: VACANT}
+      short_roster: {const: FORFEIT}
+      forfeit_fee: {const: NO_REFUND}
+      played_fee: {const: SINK}
+      season_points:
+        type: object
+        additionalProperties: false
+        required: [defender_retained_ref, bye_occupied_ref]
+        properties:
+          defender_retained_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+          bye_occupied_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      bye_effective_contribution: {const: false}
+      defender_retained_effective_contribution: {const: false}
+      vacant_grants_tax_right: {const: false}
+      aborted_match: {const: RESCHEDULE}
+  accept_battle_hire: {const: false}
+  prelim:
+    type: object
+    additionalProperties: false
+    required: [max_entrants_ref, seeding, format, bye_priority, bye_counts_as_win, unseeded_refund,
+      max_matches_per_guild_per_day_ref, carry_over, winner_vs_defender]
+    properties:
+      max_entrants_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      seeding: {const: [RATING_28D, ACTIVE_ENTRANTS, HISTORIC_OCCUPATIONS]}
+      format: {const: SINGLE_ELIMINATION}
+      bye_priority: {const: HIGHEST_SEED}
+      bye_counts_as_win: {const: false}
+      unseeded_refund: {const: FULL}
+      max_matches_per_guild_per_day_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      carry_over: {const: NEXT_SESSION}
+      winner_vs_defender: {const: true}
+  bracket_publish_at: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  session_windows: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  withdraw_after_publish: {const: false}
+  merge_policy:
+    type: object
+    additionalProperties: false
+    required: [keep_open_if_any_source_open, first_cycle_defender]
+    properties:
+      keep_open_if_any_source_open: {const: true}
+      first_cycle_defender: {const: NONE}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.8}
+unevaluatedProperties: false

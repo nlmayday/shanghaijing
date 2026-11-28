@@ -75,4 +75,25 @@ func firstBatch() []Check {
 }
 
 // secondBatch is P0-D07.
-func secondBatch() []Check { return nil }
+func secondBatch() []Check {
+	return []Check{
+		numbered("CFG-CHK-008", []string{"quest"}, checkQuests),
+		numbered("CFG-CHK-009", []string{"world"}, checkWorld,
+			"点位与边界的形状为临时写法（ISS-110），P1 定地图数据格式后改读 data/maps"),
+		numbered("CFG-CHK-010", []string{"npc"}, checkNPCs),
+		withRequires(numbered("CFG-CHK-011", nil, checkText), requireText),
+		numbered("CFG-CHK-012", []string{"commerce"}, checkSKUs,
+			"未成年规则与批准版本：sku 没有对应字段（ISS-110），补字段后接入"),
+		{ID: "CFG-CHK-014", Title: entry("CFG-CHK-014").Title, Level: entry("CFG-CHK-014").Level,
+			Disabled: "需要运行库：历史实例、任务、订单在业务库里，由有资产数据的阶段实现"},
+		numbered("CFG-CHK-015", []string{"quest", "activity"}, checkBundles,
+			"任一分量超子账或预算上限（P0-B13 econ.CheckBundle）：等 gamedata/bind 绑定 econ.Params"),
+		numbered("CFG-CHK-017", nil, checkTyped,
+			"P0-D04 域的表（pk/bounty_rules.guild_public、realm/breakthrough_tokens.sources[] 的商店字段）还没有 x-when 标注"),
+		numbered("CFG-CHK-018", []string{"commerce"}, checkPaid),
+		numbered("CFG-CHK-019", []string{"govern"}, checkAntiCheat),
+		numbered("CFG-CHK-022", []string{"account"}, checkCapacity),
+		numbered("CFG-CHK-025", []string{"world"}, checkSpawnAndInstances),
+		numbered("CFG-CHK-026", []string{"govern", "liveops"}, checkSanctionsAndComp),
+	}
+}

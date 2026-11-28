@@ -1,0 +1,35 @@
+# social/guild_duel_rules：宗门约战（06_data/04§10；社会专项§9.4）。不产生占领、赛季积分、贡献、建设度和分红。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [min_guild_level_ref, permission, mutual_confirm, fee_ref, fee_account, fee_destination, schedule_within_ms_ref,
+  ruleset_ref, daily_cap_per_guild_ref, pair_cooldown_ms_ref, hire_fill, min_on_field_to_start_ref, forfeit_fee, outputs,
+  death_penalty, state_machine_ref]
+properties:
+  min_guild_level_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  permission: {const: DIPLOMACY}
+  mutual_confirm: {const: true}
+  fee_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  fee_account: {const: GUILD_FUND_PUBLIC_ONLY}
+  fee_destination: {const: SINK}
+  schedule_within_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 战场规则沿用 vein_matches 的名单、人数、地图、计分与加时。
+  ruleset_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: social/vein_matches}
+  daily_cap_per_guild_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  pair_cooldown_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  hire_fill:
+    type: object
+    additionalProperties: false
+    required: [enabled, fill_to_ref, source, random]
+    properties:
+      enabled: {const: true}
+      fill_to_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      source: {const: REGISTERED_BATTLE_HIRE}
+      random: {const: true}
+  min_on_field_to_start_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  forfeit_fee: {const: NO_REFUND}
+  outputs: {const: NONE}
+  death_penalty: {const: NONE}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.11}
+unevaluatedProperties: false

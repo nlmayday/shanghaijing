@@ -4,7 +4,7 @@
 #   _m → m（连续几何用 m_continuous，并写 x-continuous: true）  _mm_s → mm_s
 #   _bps → bps（可超过 100% 的用 bps_wide，可为负的用 bps_signed）  _weight → weight
 #   _count → count  _amount → amount  _fp、_ratio_fp → fp  _key → key
-#   _id → object_id / code_id / resource_id，或写 enum/const  _ids → 同上的数组
+#   _id → object_id / code_id / resource_id / budget_code，或写 enum/const  _ids → 同上的数组
 #   _ref → param_ref / col_ref / object_ref / code_id / state_machine_ref
 #   名字含 formula（formula_version 除外）→ formula
 #   带后缀的列表（如 daily_active_hours_h[]）按元素检查；带后缀的分组（如 weights_bps{dps, ehp}）按没有自己后缀的成员检查。
@@ -89,3 +89,24 @@ $defs:
     required: [fan, ling, bao, xian, shen]
     propertyNames: {enum: [fan, ling, bao, xian, shen]}
   quality_id: {enum: [fan, ling, bao, xian, shen]}
+  # 预算账户码，可带“/”分隔的修为账户（如 BUD-QUEST/CULT-QUEST，06_data/04§9.2）。
+  budget_code: {type: string, pattern: "^[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*(/[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*)?$"}
+  # 坐标对象（06_data/04§8.2 末段：position{x_m,y_m,z_m}, rotation_deg, radius_m）。
+  position:
+    type: object
+    additionalProperties: false
+    required: [x_m, y_m, z_m]
+    properties:
+      x_m: {$ref: "#/$defs/m"}
+      y_m: {$ref: "#/$defs/m"}
+      z_m: {$ref: "#/$defs/m"}
+  # 点位：坐标对象加点位 ID（白盒点位，P1 起由地图数据定格式）。
+  point:
+    type: object
+    additionalProperties: false
+    required: [point_id, position, rotation_deg, radius_m]
+    properties:
+      point_id: {$ref: "#/$defs/object_id"}
+      position: {$ref: "#/$defs/position"}
+      rotation_deg: {type: integer, minimum: 0, maximum: 359, x-unit: deg}
+      radius_m: {$ref: "#/$defs/m"}

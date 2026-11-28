@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: npcs
+sources: [02_requirements/24§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "npc_qq_guard", "display_name_key": "loc.npc.qq_guard.name", "npc_id": "npc_qq_guard", "region": "qingqiu", "position": {"x_m": 30, "y_m": 25, "z_m": 0}, "faction": "NEUTRAL", "service_ids": ["svc_potion_shop"], "risk_state": "SAFE", "visual_id": "CHR_QQGUARD_BODY_SPRITE_V001"}

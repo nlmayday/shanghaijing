@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: sanction_limits
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "sanction_limits_v1", "display_name_key": "loc.govern.sanction_limits.name", "mute_frontline_max_ms_ref": "param:GOVERN-SANCTION-LIMITS-V1/mute_frontline_max_ms", "mute_max_ms_ref": "param:GOVERN-SANCTION-LIMITS-V1/mute_max_ms", "auto_risk_restriction_max_ms_ref": "param:GOVERN-SANCTION-LIMITS-V1/auto_risk_restriction_max_ms", "readonly_freeze_max_ms_ref": "param:GOVERN-SANCTION-LIMITS-V1/readonly_freeze_max_ms", "suspend_max_ms_ref": "param:GOVERN-SANCTION-LIMITS-V1/suspend_max_ms", "asset_freeze_max_ms_ref": "param:GOVERN-SANCTION-LIMITS-V1/asset_freeze_max_ms", "asset_freeze_renew_approval": "ECON_OWNER", "approval_matrix_ref": "param:GOVERN-SANCTION-LIMITS-V1/approval_matrix"}

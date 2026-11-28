@@ -1,0 +1,25 @@
+# commerce/monthly_pass：月契（06_data/04§11.2；商城专项§6，DEC-2026-016、DEC-2026-024）。
+# 付费对修为只允许两项：独立乘区 cultivation_bonus（CULT-PASS）与离线静修日上限提高；其余分量恒为 0，
+# 本表不得出现灵石、材料、装备、兽魂、灵粹、掉率、战斗、风险或 PVP 字段（CFG-CHK-018）。取值读商城专项与主数值表§3.3。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.2]
+required: [duration_ref, stack_days_ref, cultivation_bonus, offline_daily_cap_std_hours_ref, listing_cap_bonus_ref,
+  other_resource_delta, refund_state]
+properties:
+  duration_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  stack_days_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  cultivation_bonus:
+    type: object
+    additionalProperties: false
+    required: [multiplier_fp_ref, budget_id, applies_to]
+    properties:
+      multiplier_fp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      budget_id: {const: CULT-PASS}
+      applies_to: {const: [KILL, QUEST]}
+  offline_daily_cap_std_hours_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  listing_cap_bonus_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  other_resource_delta: {const: ZERO}
+  refund_state: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

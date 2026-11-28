@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: party_bid_rules
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "party_bid_default", "display_name_key": "loc.social.party_bid.name", "eligible_quality": "bao", "lock_before_combat": true, "duration_ms": 60000, "min_increment": 10, "escrow_account": "PARTY_BID", "tax_ref": "tax_default", "proceeds_split": "EQUAL_OTHER_ELIGIBLE", "remainder": "RANDOM_ELIGIBLE_RECORDED", "no_bid_fallback": "NEED_ROLL", "state_machine_ref": "TECH-DOMAIN-001§20.6"}

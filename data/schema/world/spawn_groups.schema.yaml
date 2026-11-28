@@ -1,0 +1,34 @@
+# world/spawn_groups：刷新池（06_data/04§8.2；§2.1 世界专项 spawn_pool；预算读怪物掉落专项§7）。
+# 刷新池预算是每分线或每局的刷新次数上限，不随在场人数增减（scale_with_population=false）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.2]
+x-primary: pool_id
+required: [pool_id, map_id, monster_pool, points, alive_limit, respawn_window_ref, budget_id, budget]
+properties:
+  pool_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  monster_pool: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: monster/monster_templates}
+  points: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/point}}
+  alive_limit: {type: integer, minimum: 1, x-unit: count}
+  respawn_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  budget:
+    type: object
+    additionalProperties: false
+    required: [cap_ref, unit, on_exhausted, scale_with_population]
+    properties:
+      cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      unit: {enum: [PER_HOUR_PER_LINE, PER_RUN]}
+      on_exhausted: {const: DEFER}
+      scale_with_population: {const: false}
+  cave_room_refresh:
+    type: object
+    additionalProperties: false
+    required: [room_type, refresh_after_clear_window_ref, within_instance_limit_only]
+    properties:
+      room_type: {enum: [RESOURCE, ELITE, BOSS]}
+      refresh_after_clear_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      within_instance_limit_only: {const: true}
+unevaluatedProperties: false

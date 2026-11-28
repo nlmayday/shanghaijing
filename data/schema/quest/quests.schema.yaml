@@ -1,0 +1,33 @@
+# quest/quests：任务（06_data/04§9.1；§2.1 任务专项 quest_definition、quest_objective、quest_reward）。
+# 记号展开：quest_id/version → quest_id、version；abandon/retry → abandon、retry。
+# 任务类型、完成与失败条件等文档没有取值清单，暂写大写码；任务图不能成环（CFG-CHK-001）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§9.1, 06_data/04§2.1]
+x-primary: quest_id
+required: [quest_id, version, type, prerequisites, accept_sources, objective_ids, choice_ids, completion, failure, abandon,
+  retry, reward_bundle_id, dialogue_keys, world_state_effects, party_share_rule, migration_rule]
+properties:
+  quest_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  version: {type: integer, minimum: 1}
+  type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  prerequisites: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: quest/quests}
+  accept_sources: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  objective_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: quest/objectives}
+  # 选择项没有对应的表，暂不声明目标。
+  choice_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids}
+  completion: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  failure: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  abandon: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  retry: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  reward_bundle_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/reward_bundles
+  dialogue_keys: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/key}}
+  world_state_effects: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  party_share_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  migration_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

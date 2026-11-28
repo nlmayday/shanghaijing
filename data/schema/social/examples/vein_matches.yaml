@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: vein_matches
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "vein_1", "display_name_key": "loc.social.vein.1", "vein_id": "vein_1", "open_order": 1, "open_condition": {"min_eligible_guilds_ref": "param:SOCIAL-VEIN-MATCHES-V1/min_eligible_guilds", "prev_vein_open_required": true}, "open_effective": "NEXT_CYCLE_START", "close_after_open": false, "cycle_length_ref": "param:SOCIAL-VEIN-MATCHES-V1/cycle_length", "roster_size_ref": "param:SOCIAL-VEIN-MATCHES-V1/roster_size", "on_field_size_ref": "param:SOCIAL-VEIN-MATCHES-V1/on_field_size", "min_on_field_to_start_ref": "param:SOCIAL-VEIN-MATCHES-V1/min_on_field", "registration": {"min_guild_level_ref": "param:SOCIAL-VEIN-MATCHES-V1/min_guild_level", "eligible_member_rule_ref": "param:SOCIAL-VEIN-MATCHES-V1/eligible_member_rule", "fee_ref": "param:SOCIAL-VEIN-MATCHES-V1/fee", "fee_account": "GUILD_FUND", "escrow_account": "VEIN_ENTRY", "withdraw_refund_bps_ref": "param:SOCIAL-VEIN-MATCHES-V1/withdraw_refund_bps", "registration_deadline": "CYCLE_DAY_5", "max_primary_per_cycle": 1, "defender_auto_entry": true, "defender_fee": 0}, "resolution": {"no_attacker": "DEFENDER_RETAINS", "single_registrant_no_defender": "BYE_OCCUPY", "single_registrant_fee": "REFUND_FULL", "no_registrant_no_defender": "VACANT", "short_roster": "FORFEIT", "forfeit_fee": "NO_REFUND", "played_fee": "SINK", "season_points": {"defender_retained_ref": "param:SOCIAL-VEIN-MATCHES-V1/points.defender_retained", "bye_occupied_ref": "param:SOCIAL-VEIN-MATCHES-V1/points.bye_occupied"}, "bye_effective_contribution": false, "defender_retained_effective_contribution": false, "vacant_grants_tax_right": false, "aborted_match": "RESCHEDULE"}, "accept_battle_hire": false, "prelim": {"max_entrants_ref": "param:SOCIAL-VEIN-MATCHES-V1/max_entrants", "seeding": ["RATING_28D", "ACTIVE_ENTRANTS", "HISTORIC_OCCUPATIONS"], "format": "SINGLE_ELIMINATION", "bye_priority": "HIGHEST_SEED", "bye_counts_as_win": false, "unseeded_refund": "FULL", "max_matches_per_guild_per_day_ref": "param:SOCIAL-VEIN-MATCHES-V1/max_matches_per_day", "carry_over": "NEXT_SESSION", "winner_vs_defender": true}, "bracket_publish_at": "CYCLE_DAY_6", "session_windows": "param:SOCIAL-VEIN-MATCHES-V1/session_windows", "withdraw_after_publish": false, "merge_policy": {"keep_open_if_any_source_open": true, "first_cycle_defender": "NONE"}, "state_machine_ref": "TECH-DOMAIN-001§20.8"}

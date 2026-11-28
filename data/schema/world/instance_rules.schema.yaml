@@ -1,0 +1,26 @@
+# world/instance_rules：洞天与团队首领实例规则（06_data/04§8.2；取值读世界专项§2.1、§3.2）。
+# 门槛、人数与时限只写参数引用。entry_point_ref、respawn_point_ref 指向的点位表文档没有给，暂写点位码。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.2]
+required: [instance_type, entry_point_ref, min_node_ref, party_size_range_ref, lock_party_on_entry, time_limit_ms_ref,
+  timeout_warning_ms_ref, empty_destroy_ms_ref, on_timeout, reentry_within_limit, pvp_allowed, death_penalty,
+  respawn_point_ref, auto_battle]
+properties:
+  instance_type: {enum: [CAVE, TEAM_BOSS]}
+  entry_point_ref: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  min_node_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  party_size_range_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  lock_party_on_entry: {type: boolean}
+  time_limit_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  timeout_warning_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  empty_destroy_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 洞天＝EXTRACT_AS_SAFE；团队首领＝CLOSE。
+  on_timeout: {enum: [EXTRACT_AS_SAFE, CLOSE]}
+  reentry_within_limit: {type: boolean}
+  pvp_allowed: {type: boolean}
+  death_penalty: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  respawn_point_ref: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  auto_battle: {const: false}
+unevaluatedProperties: false

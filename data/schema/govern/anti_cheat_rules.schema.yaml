@@ -1,0 +1,57 @@
+# govern/anti_cheat_rules：反作弊（06_data/04§10；技术基线§8.1–§8.3，C3 发布）。
+# 速度窗口至少两档（记信号、断开会话），auto_punish=false（CFG-CHK-019）。
+# 记号展开：rate_buckets[].rate_per_s 是“每秒次数”，不是秒数，按原名保留并写 x-unit。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [move_speed_source_ref, move_tolerance_ratio_fp, move_bucket_window_ms, move_bucket_slack_m, lag_threshold_ms,
+  speed_windows, path_check, dash_slack_m, client_correction_m, rate_buckets, rate_violation_window,
+  signal_model_version, auto_punish]
+properties:
+  move_speed_source_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  move_tolerance_ratio_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp}
+  move_bucket_window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  move_bucket_slack_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  lag_threshold_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  speed_windows:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [window_ms, reject_count, action]
+      properties:
+        window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+        reject_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
+        action: {enum: [SIGNAL, DISCONNECT]}
+  path_check:
+    type: object
+    additionalProperties: false
+    required: [grid_m, cross_layer_via_links_only]
+    properties:
+      grid_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+      cross_layer_via_links_only: {type: boolean}
+  dash_slack_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  client_correction_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  rate_buckets:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [command_class, rate_per_s, burst, action]
+      properties:
+        command_class: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        rate_per_s: {$ref: ../_common/types.schema.yaml#/$defs/s, x-unit: per_s}
+        burst: {type: integer, minimum: 1, x-unit: count}
+        action: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  rate_violation_window:
+    type: object
+    additionalProperties: false
+    required: [window_ms, count, action]
+    properties:
+      window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+      count: {type: integer, minimum: 1, x-unit: count}
+      action: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  signal_model_version: {type: integer, minimum: 1}
+  auto_punish: {const: false}
+unevaluatedProperties: false

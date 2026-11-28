@@ -1,0 +1,23 @@
+# liveops/comp_policy：标准补偿（06_data/04§10；GM 后台 PRD§10.3）。
+# unit_reward_ref 只含 R_i 的修为与灵石分量，材料、装备和稀有资产恒为 0；manual_amount=false（CFG-CHK-026）。
+# trigger、audience_rule、entitlement_extension 没有结构，暂写规则码；idempotency 照原文常量。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [policy_id]
+required: [policy_id, trigger, audience_rule, unit_reward_ref, per_day_cap_ref, max_days_ref, entitlement_extension,
+  budget_id, manual_amount, idempotency, over_standard_approval]
+properties:
+  policy_id: {enum: [COMP-A, COMP-B, COMP-C]}
+  trigger: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  audience_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  unit_reward_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  per_day_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  max_days_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  entitlement_extension: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  budget_id: {const: BUD-COMP}
+  manual_amount: {const: false}
+  idempotency: {const: policy_id+incident_or_case_id+account_id}
+  over_standard_approval: {const: [NUMERIC_OWNER, COMPLIANCE]}
+unevaluatedProperties: false

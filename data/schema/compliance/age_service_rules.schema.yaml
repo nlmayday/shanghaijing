@@ -1,0 +1,12 @@
+# compliance/age_service_rules：年龄段服务规则（06_data/04§11.3；§2 CFG-COMPLIANCE 的 age_rules）。
+# 以 age_band 与 realname_state 为键（§11.3）；其余“地区、允许时段、时长、支付单次/月限额、依据版本和生效时间”只有中文，
+# 补齐字段名前不建（ISS-110）。两个键的取值清单文档没有给，暂写大写码。未验证和验证失败不能按成年处理。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§11.3]
+required: [age_band, realname_state]
+properties:
+  age_band: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  realname_state: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

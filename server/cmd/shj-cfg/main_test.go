@@ -200,3 +200,25 @@ func TestUsage(t *testing.T) {
 		t.Fatalf("unknown: exit %d", code)
 	}
 }
+
+func TestCheckTextCatalog(t *testing.T) {
+	root, cfg := workspace(t)
+	_, out := run(t, "check", "-config", cfg, "-schema", repoSchema, "-root", root)
+	if !regexp.MustCompile(`(?m)^CFG-CHK-011\s+未启用`).MatchString(out) {
+		t.Fatalf("CFG-CHK-011 without a catalog:\n%s", out)
+	}
+	catalog := filepath.Join(root, "text.yaml")
+	os.WriteFile(catalog, []byte("keys: []\nresources: []\n"), 0o644)
+	code, out := run(t, "check", "-config", cfg, "-schema", repoSchema, "-root", root, "-text", catalog)
+	if code != exitOK || !regexp.MustCompile(`(?m)^CFG-CHK-011\s+生效\s+告警`).MatchString(out) {
+		t.Fatalf("CFG-CHK-011 with an empty catalog, exit %d:\n%s", code, out)
+	}
+}
+
+func TestCheckHasNoUnregisteredLine(t *testing.T) {
+	root, cfg := workspace(t)
+	_, out := run(t, "check", "-config", cfg, "-schema", repoSchema, "-root", root)
+	if regexp.MustCompile(`(?m)^\s*CFG-\S+\s+未登记`).MatchString(out) {
+		t.Fatalf("unregistered line:\n%s", out)
+	}
+}

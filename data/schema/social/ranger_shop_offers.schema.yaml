@@ -1,0 +1,14 @@
+# social/ranger_shop_offers：游侠商店（06_data/04§10，ranger_contracts 的配套表）。商品一律绑定。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-primary: offer_id
+required: [offer_id, reputation_cost, bound, limit_period, max_soul_quality]
+properties:
+  offer_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  reputation_cost: {type: integer, minimum: 0, x-unit: reputation}
+  bound: {const: true}
+  limit_period: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  max_soul_quality: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+unevaluatedProperties: false

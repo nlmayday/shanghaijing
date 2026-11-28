@@ -64,6 +64,7 @@ func checkRefs(c *Context) []Finding {
 		}
 	}
 	out = append(out, c.paramRefs(chk001, false)...)
+	out = append(out, c.questCycles()...)
 	return out
 }
 

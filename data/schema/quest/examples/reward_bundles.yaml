@@ -1,0 +1,17 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: reward_bundles
+sources: [06_data/04§9.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "qr_mq101", "display_name_key": "loc.quest.reward.mq101", "cultivation_new": 300, "spirit_stone_new": 20, "material_new": 0, "equipment_expected_value": 0, "rare_asset_count": 0, "item_grants": [], "bound_policy": "BOUND", "choice_groups": [], "source_class": "QUEST", "budget_id": "BUD-QUEST/CULT-QUEST", "quest_sub_budget_id": "QUEST-MAIN", "source_id": "mq101", "period": "ONCE", "expected_eligible_accounts": 1000, "expected_claim_rate": 9000, "budget_vector": {"cultivation": 300, "spirit_stone": 20, "material": 0, "equipment": 0}}
+  - {"id": "qr_djq101", "display_name_key": "loc.quest.reward.djq101", "cultivation_new": 0, "spirit_stone_new": 0, "material_new": 0, "equipment_expected_value": 0, "rare_asset_count": 0, "item_grants": [], "bound_policy": "BOUND", "choice_groups": [], "source_class": "QUEST", "budget_id": "BUD-QUEST/CULT-QUEST", "quest_sub_budget_id": "NONE", "source_id": "djq101", "period": "ONCE", "expected_eligible_accounts": 1000, "expected_claim_rate": 9000, "budget_vector": {"cultivation": 0, "spirit_stone": 0, "material": 0, "equipment": 0}}

@@ -43,6 +43,7 @@ func (a app) runCheck(args []string) int {
 	root := fs.String("root", ".", "repository root scanned for *.testcase.yaml and *.loadout.yaml")
 	release := fs.Bool("release", false, "publication mode: CFG-CHK-013 and references into empty tables block")
 	jsonOut := fs.String("json", "", "also write the machine-readable report to this file")
+	textCatalog := fs.String("text", "", "localization keys and asset IDs ({keys: [...], resources: [...]}) for CFG-CHK-011")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -57,6 +58,12 @@ func (a app) runCheck(args []string) int {
 		return exitUsage
 	}
 	ctx.Release = *release || snap.Identity().Release
+	if *textCatalog != "" {
+		if ctx.Text, err = check.LoadTextCatalog(*textCatalog); err != nil {
+			fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+			return exitUsage
+		}
+	}
 	ctx.IssuingValidation = true
 	rep := checkReport{Report: check.Default().Run(ctx, issues)}
 	rep.Documents, err = validateDocuments(reg, *root, c.schema)

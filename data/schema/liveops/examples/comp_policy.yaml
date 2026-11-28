@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: comp_policy
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "comp_a", "display_name_key": "loc.liveops.comp.a", "policy_id": "COMP-A", "trigger": "SERVER_OUTAGE", "audience_rule": "ONLINE_DURING_INCIDENT", "unit_reward_ref": "param:LIVEOPS-COMP-POLICY-V1/unit_reward", "per_day_cap_ref": "param:LIVEOPS-COMP-POLICY-V1/per_day_cap", "max_days_ref": "param:LIVEOPS-COMP-POLICY-V1/max_days", "entitlement_extension": "EXTEND_BY_DOWNTIME", "budget_id": "BUD-COMP", "manual_amount": false, "idempotency": "policy_id+incident_or_case_id+account_id", "over_standard_approval": ["NUMERIC_OWNER", "COMPLIANCE"]}

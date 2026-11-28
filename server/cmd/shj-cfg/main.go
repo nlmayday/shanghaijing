@@ -1,6 +1,6 @@
 // Command shj-cfg checks, hashes and documents data/config (P0-D06):
 //
-//	shj-cfg check [-config data/config] [-schema data/schema] [-root .] [-release] [-json file]
+//	shj-cfg check [-config data/config] [-schema data/schema] [-root .] [-release] [-json file] [-text catalog]
 //	shj-cfg hash  [-config data/config] [-schema data/schema]
 //	shj-cfg doc   [-config data/config] [-schema data/schema] [-out file]
 //	shj-cfg version

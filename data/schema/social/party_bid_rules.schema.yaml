@@ -1,0 +1,20 @@
+# social/party_bid_rules：队内竞价（06_data/04§10；社会专项§4.3）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [eligible_quality, lock_before_combat, duration_ms, min_increment, escrow_account, tax_ref, proceeds_split,
+  remainder, no_bid_fallback, state_machine_ref]
+properties:
+  eligible_quality: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  lock_before_combat: {const: true}
+  duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  min_increment: {type: integer, minimum: 1, x-unit: spirit_stone}
+  escrow_account: {const: PARTY_BID}
+  # 市场成交税（eco/tax_rules 的 trade_tax）。
+  tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: eco/tax_rules}
+  proceeds_split: {const: EQUAL_OTHER_ELIGIBLE}
+  remainder: {const: RANDOM_ELIGIBLE_RECORDED}
+  no_bid_fallback: {const: NEED_ROLL}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.6}
+unevaluatedProperties: false

@@ -1,0 +1,17 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: instance_rules
+sources: [06_data/04§8.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "cave_huang_moon", "display_name_key": "loc.world.instance.cave_huang_moon", "instance_type": "CAVE", "entry_point_ref": "CAVE_MOON_ENTRY", "min_node_ref": "param:WORLD-INSTANCE-RULES-V1/cave_huang_min_node", "party_size_range_ref": "param:WORLD-INSTANCE-RULES-V1/cave_party_size", "lock_party_on_entry": true, "time_limit_ms_ref": "param:WORLD-INSTANCE-RULES-V1/cave_time_limit_ms", "timeout_warning_ms_ref": "param:WORLD-INSTANCE-RULES-V1/cave_timeout_warning_ms", "empty_destroy_ms_ref": "param:WORLD-INSTANCE-RULES-V1/cave_empty_destroy_ms", "on_timeout": "EXTRACT_AS_SAFE", "reentry_within_limit": false, "pvp_allowed": true, "death_penalty": "SOUL_DROP", "respawn_point_ref": "CAVE_MOON_RESPAWN", "auto_battle": false}
+  - {"id": "team_boss_xushou", "display_name_key": "loc.world.instance.team_boss_xushou", "instance_type": "TEAM_BOSS", "entry_point_ref": "XUSHOU_ARRAY_HEART", "min_node_ref": "param:WORLD-INSTANCE-RULES-V1/team_boss_min_node", "party_size_range_ref": "param:WORLD-INSTANCE-RULES-V1/team_boss_party_size", "lock_party_on_entry": true, "time_limit_ms_ref": "param:WORLD-INSTANCE-RULES-V1/team_boss_time_limit_ms", "timeout_warning_ms_ref": "param:WORLD-INSTANCE-RULES-V1/team_boss_timeout_warning_ms", "empty_destroy_ms_ref": "param:WORLD-INSTANCE-RULES-V1/team_boss_empty_destroy_ms", "on_timeout": "CLOSE", "reentry_within_limit": true, "pvp_allowed": false, "death_penalty": "NONE", "respawn_point_ref": "XUSHOU_RESPAWN", "auto_battle": false}

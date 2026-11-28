@@ -1,0 +1,16 @@
+# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+table: anti_cheat_rules
+sources: [06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "anti_cheat_v1", "display_name_key": "loc.govern.anti_cheat.name", "move_speed_source_ref": "param:GOVERN-ANTI-CHEAT-RULES-V1/move_speed_source", "move_tolerance_ratio_fp": 11000, "move_bucket_window_ms": 1000, "move_bucket_slack_m": 1.5, "lag_threshold_ms": 300, "speed_windows": [{"window_ms": 10000, "reject_count": 5, "action": "SIGNAL"}, {"window_ms": 60000, "reject_count": 20, "action": "DISCONNECT"}], "path_check": {"grid_m": 0.5, "cross_layer_via_links_only": true}, "dash_slack_m": 1, "client_correction_m": 2, "rate_buckets": [{"command_class": "CAST", "rate_per_s": 10, "burst": 20, "action": "DROP"}], "rate_violation_window": {"window_ms": 60000, "count": 30, "action": "SIGNAL"}, "signal_model_version": 1, "auto_punish": false}

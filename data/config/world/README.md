@@ -1,0 +1,11 @@
+# data/config/world
+
+世界地图（CFG-WORLD）。归属：D（`docs/tasks/README.md`§2）。Schema 在 `data/schema/world/`（P0-D07），字段只写到 `06_data/04` 已列出的为止；没有字段清单的表是只有公共元数据的骨架，缺口见 `docs/tasks/ISSUES.md`。
+
+## 正式数据由哪个阶段录入
+
+- P0-D10：`spawn_groups` 只录刷新窗口与刷新池预算（`data/README.md`§8），地图与点位引用留空
+- P1：青丘外围白盒的 `regions`、`maps`、`map_layers`、`portals` 与刷新组点位（FR-WORLD-001、FR-MAP、FR-SPAWN）；地图数据格式在 P1 定，放 `data/maps/`
+- P2：山海城、青丘外围（完整）、黑水泽；P3：赤炎山；P4：四座黄/玄级洞天的 `instance_rules`；P7：其余地图、洞天、团队首领实例与 `world_events`
+
+阶段与需求编号见 `docs/tasks/README.md`§1；录入前先读该阶段的任务文件。
