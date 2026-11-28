@@ -53,7 +53,9 @@ message ParamOverride {
   // 例如 param:AUTO-BATTLE-V1/account_daily_budget。参数集文件在
   // data/config/<域>/params/<参数集ID>.yaml；参数集或参数键不存在、参数集为
   // deprecated 时返回 ERROR_CODE_INVALID_ARGUMENT。
-  // 只能覆盖参数集里的参数；表格行里的字面值不在本字段范围内。
+  // 也可以写行字段定位 row:<域>/<表>/<行id>/<字段路径>（data/README.md §6），
+  // 覆盖表格行里的字面值，例如普通怪的装备抽取率（试玩清单第 20 步）。覆盖后的
+  // 快照必须通过全部校验器，否则返回 ERROR_CODE_INVALID_ARGUMENT。
   string key = 1;
   // 新值的 JSON 字面量，形状与该参数的 value 相同（标量、同类型列表，或以品阶等 ID
   // 为键的映射），单位按该参数声明的后缀类型（例如 _bps 写整数）；服务端按参数的
