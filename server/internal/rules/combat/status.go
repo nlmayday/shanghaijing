@@ -53,7 +53,7 @@ const (
 	StackHighest         StackRule = "HIGHEST"                          // same status keeps the highest value
 	StackRefreshSource   StackRule = "REFRESH_SAME_SOURCE"              // same source refreshes; others need authorisation
 	StackRefreshElseHigh StackRule = "SAME_SOURCE_REFRESH_ELSE_HIGHEST" // same source refreshes, other sources keep the highest
-	StackLayers          StackRule = "LAYERS"                           // adds layers up to MaxStacks and refreshes
+	StackLayers          StackRule = "LAYERS"                           // per source: adds layers up to MaxStacks and refreshes
 	StackScript          StackRule = "SCRIPT"                           // mechanic script: the incoming one replaces
 )
 
@@ -166,15 +166,7 @@ func StackStatus(p Params, cur []ActiveStatus, in ActiveStatus) ([]ActiveStatus,
 		return nil, err
 	}
 	out := slices.Clone(cur)
-	idx := -1
-	for i, s := range out {
-		if s.StatusID != in.StatusID {
-			continue
-		}
-		if s.Source == in.Source || idx < 0 {
-			idx = i
-		}
-	}
+	idx := matchStatus(out, in, def.Stack == StackLayers)
 	if idx < 0 {
 		if def.Stack == StackLayers {
 			in.Stacks = min(max(in.Stacks, 1), def.MaxStacks)
@@ -211,6 +203,23 @@ func StackStatus(p Params, cur []ActiveStatus, in ActiveStatus) ([]ActiveStatus,
 		out[idx] = in
 	}
 	return out, nil
+}
+
+// matchStatus finds the instance an incoming status stacks onto: the one from
+// the same source, else the first of the same status. LAYERS keeps one group
+// per source (DEC-2026-084), so only a same-source instance matches there.
+func matchStatus(cur []ActiveStatus, in ActiveStatus, perSource bool) int {
+	idx := -1
+	for i, s := range cur {
+		switch {
+		case s.StatusID != in.StatusID:
+		case s.Source == in.Source:
+			return i
+		case idx < 0 && !perSource:
+			idx = i
+		}
+	}
+	return idx
 }
 
 // EndEvent is something that can end statuses.

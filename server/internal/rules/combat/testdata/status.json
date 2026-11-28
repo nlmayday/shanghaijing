@@ -21,7 +21,7 @@
     {"id": "DISARM", "category": "BEHAVIOR_LIMIT", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "DISARM"},
     {"id": "SLOW", "category": "SLOW", "stack": "HIGHEST", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "LEAVE_AREA", "CLEANSE"]},
     {"id": "ANTI_HEAL", "category": "ANTI_HEAL", "stack": "HIGHEST", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]},
-    {"id": "POISON_DOT", "category": "DOT", "stack": "REFRESH_SAME_SOURCE", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]},
+    {"id": "POISON_DOT", "category": "DOT", "stack": "LAYERS", "max_stacks": 3, "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]},
     {"id": "MARK", "category": "MARK", "stack": "REFRESH_SAME_SOURCE", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE", "SOURCE_LOST"]},
     {"id": "SHIELD", "category": "SHIELD", "stack": "HIGHEST", "dispel": "BUFF_DISPEL_ONLY", "end": ["DEPLETED", "EXPIRE", "DISPEL"]},
     {"id": "SUPER_ARMOR", "category": "SUPER_ARMOR", "stack": "REFRESH_SAME_SOURCE", "dispel": "NONE", "end": ["EXPIRE"]},

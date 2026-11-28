@@ -284,16 +284,21 @@ func TestStatusCategoryRules(t *testing.T) {
 	if len(s) != 1 || s[0].Value != 4000 {
 		t.Errorf("ANTI_HEAL: %+v", s)
 	}
-	// DOT: same source refreshes duration only; another source needs authorisation.
-	s = stack(nil, ActiveStatus{StatusID: "POISON_DOT", Source: "a", Value: 10, ExpiresAt: 5000})
-	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "a", Value: 12, ExpiresAt: 7000})
-	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "b", Value: 9, ExpiresAt: 7000})
-	if len(s) != 1 || s[0].ExpiresAt != 7000 || s[0].Value != 12 {
-		t.Errorf("DOT: %+v", s)
+	// DOT (DEC-2026-084): LAYERS; the same source adds layers up to
+	// max_stacks and refreshes the expiry; another source keeps its own group.
+	s = stack(nil, ActiveStatus{StatusID: "POISON_DOT", Source: "a", Stacks: 1, ExpiresAt: 5000})
+	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "a", Stacks: 1, ExpiresAt: 7000})
+	if len(s) != 1 || s[0].Stacks != 2 || s[0].ExpiresAt != 7000 {
+		t.Errorf("DOT same-source layer: %+v", s)
 	}
-	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "b", Value: 9, ExpiresAt: 7000, MultiSource: true})
-	if len(s) != 2 {
-		t.Errorf("DOT with authorised second source: %+v", s)
+	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "a", Stacks: 1, ExpiresAt: 8000})
+	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "a", Stacks: 1, ExpiresAt: 9000})
+	if len(s) != 1 || s[0].Stacks != 3 || s[0].ExpiresAt != 9000 {
+		t.Errorf("DOT capped at max_stacks with refresh: %+v", s)
+	}
+	s = stack(s, ActiveStatus{StatusID: "POISON_DOT", Source: "b", Stacks: 1, ExpiresAt: 9500})
+	if len(s) != 2 || s[0].Stacks != 3 || s[0].ExpiresAt != 9000 || s[1].Source != "b" || s[1].Stacks != 1 {
+		t.Errorf("DOT second source keeps its own group: %+v", s)
 	}
 	// MARK: ends when its source is lost.
 	s = stack(nil, ActiveStatus{StatusID: "MARK", Source: "hunter", ExpiresAt: 9000})
@@ -339,6 +344,52 @@ func TestStatusCategoryRules(t *testing.T) {
 	}
 	if out, _ := ClearOnMapChange(p, s); len(out) != 0 {
 		t.Error("status survived a map change")
+	}
+}
+
+// DEC-2026-084 and the controller ruling: two casters layering poison on the
+// same target each keep their own group, layering to max_stacks and
+// refreshing independently; neither adds to nor overwrites the other.
+func TestLayersPerSourceGroups(t *testing.T) {
+	p := testParams(t)
+	var s []ActiveStatus
+	apply := func(src string, at num.Millis) {
+		t.Helper()
+		out, err := StackStatus(p, s, ActiveStatus{StatusID: "POISON_DOT", Source: src, Stacks: 1, ExpiresAt: at + 6000})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s = out
+	}
+	group := func(src string) ActiveStatus {
+		t.Helper()
+		var found []ActiveStatus
+		for _, a := range s {
+			if a.Source == src {
+				found = append(found, a)
+			}
+		}
+		if len(found) != 1 {
+			t.Fatalf("source %s has %d groups: %+v", src, len(found), s)
+		}
+		return found[0]
+	}
+	for i := range 4 {
+		apply("a", num.Millis(1000*i))
+		apply("b", num.Millis(1000*i+500))
+	}
+	if a := group("a"); a.Stacks != 3 || a.ExpiresAt != 9000 {
+		t.Errorf("caster a: %+v, want 3 layers expiring at 9000", a)
+	}
+	if b := group("b"); b.Stacks != 3 || b.ExpiresAt != 9500 {
+		t.Errorf("caster b: %+v, want 3 layers expiring at 9500", b)
+	}
+	apply("a", 7000)
+	if a, b := group("a"), group("b"); a.ExpiresAt != 13000 || b.ExpiresAt != 9500 || b.Stacks != 3 {
+		t.Errorf("refreshing a touched b: a %+v, b %+v", a, b)
+	}
+	if len(s) != 2 {
+		t.Errorf("groups %+v, want one per caster", s)
 	}
 }
 

@@ -543,6 +543,9 @@ func matchStatusFile(t *testing.T) {
 		if r["category"] != w["category"] || r["dispel_level"] != w["dispel"] || r["stack_rule"] != w["stack"] {
 			t.Errorf("status %s: %v/%v/%v, A-line file %v/%v/%v", id, r["category"], r["dispel_level"], r["stack_rule"], w["category"], w["dispel"], w["stack"])
 		}
+		if g, ok := w["max_stacks"]; ok && (r["max_stacks"] == nil || ival(t, r["max_stacks"]) != int64(g.(float64))) {
+			t.Errorf("status %s max_stacks %v, A-line file %v", id, r["max_stacks"], g)
+		}
 		if g, ok := w["dr_group"]; ok && r["dr_group"] != g {
 			t.Errorf("status %s dr_group %v, A-line file %v", id, r["dr_group"], g)
 		}

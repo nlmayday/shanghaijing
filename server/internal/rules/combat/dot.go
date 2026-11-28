@@ -18,6 +18,7 @@ type DotInstance struct {
 	Attacker     attr.Snapshot // locked at commit
 	Coefficient  num.RatioFP
 	Flat         int64
+	Stacks       int        // layers (LAYERS statuses); 0 counts as one layer
 	AppliedAt    num.Millis // ticks are scheduled from here
 	ExpiresAt    num.Millis
 	Interval     num.Millis
@@ -77,16 +78,18 @@ type DotTickInput struct {
 
 // DotTick resolves one tick through the single damage pipeline (rule D1)
 // with the locked attacker snapshot. Ticks are never blocked (§4.3) and do
-// not crit unless the effect allows it.
+// not crit unless the effect allows it. A layered DOT resolves one hit at
+// coefficient × layers.
 func DotTick(p Params, d DotInstance, in DotTickInput, s contract.Streams) (HitResult, error) {
+	layers := max(d.Stacks, 1) // each layer adds the per-layer coefficient (04§7.3)
 	return ResolveHit(p, HitInput{
 		EventID:       in.EventID,
 		HitSeq:        in.Seq,
 		Attacker:      d.Attacker,
 		Target:        in.Target,
 		TargetAnchors: in.TargetAnchors,
-		Coefficient:   d.Coefficient,
-		FlatDamage:    d.Flat,
+		Coefficient:   d.Coefficient * num.RatioFP(layers),
+		FlatDamage:    d.Flat * int64(layers),
 		Scene:         in.Scene,
 		Blockable:     false,
 		CanCrit:       d.CanCrit,

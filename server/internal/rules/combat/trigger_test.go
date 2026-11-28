@@ -60,6 +60,31 @@ func TestDotSnapshotRules(t *testing.T) {
 	}
 }
 
+// 04§7.3 毒蚀: each layer deals the per-layer coefficient every second, so a
+// tick resolves once at coefficient × layers (DEC-2026-084).
+func TestDotTickScalesWithStacks(t *testing.T) {
+	p := testParams(t)
+	attacker := snap(1, avgAttack(100, nil))
+	target := snap(2, map[attr.StatID]int64{attr.StatDef: 60})
+	tick := func(stacks int, coef num.RatioFP) int64 {
+		t.Helper()
+		d := NewDot("poison", "POISON_DOT", attacker, coef, 0, 0, 6000, 1000)
+		d.Stacks = stacks
+		r, err := DotTick(p, d, DotTickInput{Target: target, TargetAnchors: anchorsK(100), Scene: ScenePVE, EventID: 9, Seq: 1}, &fakeStreams{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.Final
+	}
+	one, three := tick(1, 10000), tick(3, 10000)
+	if one <= 0 || three != tick(1, 30000) {
+		t.Fatalf("1 layer %d, 3 layers %d: want 3 layers = one tick at 3 × the coefficient", one, three)
+	}
+	if tick(0, 10000) != one {
+		t.Fatal("an unset layer count must count as one layer")
+	}
+}
+
 func mustIndex(s attr.StatID) int {
 	i, _ := s.Index()
 	return int(i)
