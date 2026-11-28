@@ -160,9 +160,9 @@ func (g gradReview) conclusions(in GraduationInput) []ReviewConclusion {
 func (rv setReview) conclusion(in GraduationInput, id string) ReviewConclusion {
 	sc := BaseGradScenario()
 	c := ReviewConclusion{ID: id, ReportID: gradReportName, Meets: VerdictOf(rv.base) == VerdictPass}
-	what := "金丹层同一可用套装 4 个部位"
+	what := "金丹层同一可用套装 4 个部位（含等效散件）"
 	if rv.band == build.BandG3 {
-		what = "化神层门派 6 件套或 4+3/4+2"
+		what = "化神层门派 6 件套或 4+3/4+2（含等效散件）"
 	}
 	c.Scope = fmt.Sprintf("从进入%s起累计有效小时，只判%s（不含强化、宝品槽数、词条与兽魂）；基准场景见报告头，市场为简化撮合；目标为主数值表§5 的 %s P50/P90。",
 		rv.base.Target.Realm, what, rv.band)

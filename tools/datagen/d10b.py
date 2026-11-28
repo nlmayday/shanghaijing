@@ -160,8 +160,8 @@ def qualified(legal_by_slot: dict[str, list[str]]) -> list[dict]:
             tags = sorted({t for a in ids for t in METRICS.get(a, [])})
             row = keyed(f"{manual}_{slot}", manual_id=manual, slot_id=slot, scene="BOTH", qualified_affix_ids=ids,
                         metric_tags=tags)
-            if manual != "qmj_sha":
-                row["status"] = "draft"  # derived by the rule above, not listed in the spec
+            # All eight manuals are active: the seven derived lists passed the band
+            # reverse check (DEC-2026-083, DEC-2026-093; formal TestDEC093QualifiedReverseCheck).
             rows.append(row)
     return rows
 
@@ -338,7 +338,7 @@ def main() -> None:
           "alternate_skills 只录原文写明被替换技能的项；青冥·青元的青冥剑阵与百草·毒经的百毒归炉原文只写“须替换其中一槽”，不录。")
     table(f"{BUILDS}/qualified_affix_rule", "qualified_affix_rule", [src[0] + "§2", src[0] + "§3", "02_requirements/07§7"],
           qualified({s: legal[s] for s in slots}), CHANGE,
-          "合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致，其余七条功法为草稿。")
+          "合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致；其余七条功法经 band 判定反推核对（标尺词条全部合格、合格家族不低于合法家族 85%）后转为 active（DEC-2026-083、DEC-2026-093，ISS-111）。")
     table(f"{BUILDS}/graduation_target", "graduation_target", [src[0] + "§7.3", "02_requirements/00§5"], graduation(), CHANGE)
     table(f"{BUILDS}/source_contribution_target", "source_contribution_target", [src[0] + "§7.4"], sources(), CHANGE)
     table(f"{BUILDS}/band_attribute_range", "band_attribute_range", [src[0] + "§6"], ranges(), CHANGE)

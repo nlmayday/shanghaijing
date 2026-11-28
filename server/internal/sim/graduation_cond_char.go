@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 )
 
 const (
@@ -32,6 +33,7 @@ type condWorld struct {
 	souls    soulWorld      // the soul condition's sources
 	cnt      [][]uint64     // affix count weights by grade
 	qual     [][]slotQual   // by class, slot
+	setMask  []uint16       // member slots per set
 }
 
 func newCondWorld(ci CondInput, sc GradScenario, b build.Band) (*condWorld, error) {
@@ -55,6 +57,15 @@ func newCondWorld(ci CondInput, sc GradScenario, b build.Band) (*condWorld, erro
 		enhance: float64(gw.enh.mats) / gw.flow}
 	cw.setLevels()
 	cw.setNeeds(bd.SetRule)
+	for _, s := range gw.p.Sets {
+		var m uint16
+		for _, slot := range s.Slots {
+			if i := slices.IndexFunc(gw.p.Slots, func(x loot.SlotWeight) bool { return x.Slot == slot }); i >= 0 {
+				m |= 1 << i
+			}
+		}
+		cw.setMask = append(cw.setMask, m)
+	}
 	cw.souls, err = newSoulWorld(gw, cb)
 	return cw, err
 }
@@ -94,9 +105,12 @@ func (cw *condWorld) setNeeds(rule bind.SetRule) {
 	}
 }
 
-// rollItem draws an item's aptitude level and qualified affix count.
-func (cw *condWorld) rollItem(o gradOutcome, class int8, r *rng.Source) (int8, int8) {
+// rollItem draws an item's aptitude level and qualified affix count, and
+// whether a loose piece is an equivalent piece (DEC-2026-093: grade at
+// least the sets' minimum, aptitude at least the reserve-adjusted standard).
+func (cw *condWorld) rollItem(o gradOutcome, class int8, r *rng.Source) (int8, int8, bool) {
 	u := r.Float64()
+	eq := o.set < 0 && o.grade >= cw.baoIdx && u < cw.ci.EquivShare
 	lv := int8(0)
 	for i, p := range cw.aptCum {
 		if u < p {
@@ -118,7 +132,7 @@ func (cw *condWorld) rollItem(o gradOutcome, class int8, r *rng.Source) (int8, i
 			q++
 		}
 	}
-	return lv, int8(q)
+	return lv, int8(q), eq
 }
 
 // condChar is one character's best items per slot, aptitude level, set
@@ -128,6 +142,7 @@ type condChar struct {
 	class int8
 	best  [maxSlots][condLevels][condSetKeys][2]int8
 	any   [maxSlots][condLevels][2]int8
+	eq    [maxSlots][condLevels]int8 // equivalent loose pieces (bao or better)
 	done  [condItemMasks]float32
 	left  int
 }
@@ -140,6 +155,7 @@ func (cw *condWorld) newCondChar(class int8) *condChar {
 				ch.best[s][l][k] = [2]int8{-1, -1}
 			}
 			ch.any[s][l] = [2]int8{-1, -1}
+			ch.eq[s][l] = -1
 		}
 	}
 	for m := range ch.done {
@@ -149,10 +165,15 @@ func (cw *condWorld) newCondChar(class int8) *condChar {
 	return ch
 }
 
-// add keeps an item; it reports whether any slot table improved.
-func (ch *condChar) add(o gradOutcome, lv, q int8) bool {
+// add keeps an item; it reports whether any slot table improved. A set
+// piece meets every aptitude level: set pieces are not held to the
+// aptitude floors (DEC-2026-093).
+func (ch *condChar) add(o gradOutcome, lv, q int8, eq bool) bool {
 	if o.slot == ch.cw.weapon && o.class != ch.class {
 		return false
+	}
+	if o.set >= 0 {
+		lv = int8(len(ch.cw.aptCum))
 	}
 	key := 0
 	if o.set >= 0 && ch.cw.usableSet[ch.class][o.set] {
@@ -169,6 +190,9 @@ func (ch *condChar) add(o gradOutcome, lv, q int8) bool {
 		}
 		if q > ch.any[o.slot][l][g] {
 			ch.any[o.slot][l][g], improved = q, true
+		}
+		if eq && q > ch.eq[o.slot][l] {
+			ch.eq[o.slot][l], improved = q, true
 		}
 	}
 	return improved
@@ -238,14 +262,25 @@ func (ch *condChar) feasibleSets(nd condNeed) bool {
 	return false
 }
 
+// setCount counts the slots that can hold a piece of set s or an
+// equivalent piece standing in for one.
 func (ch *condChar) setCount(nd condNeed, s int) int {
 	n := 0
 	for si := range ch.cw.p.Slots {
-		if ch.best[si][nd.lv[si]][s+1][1] >= 0 || ch.best[si][nd.lv[si]][s+1][0] >= 0 {
+		if ch.best[si][nd.lv[si]][s+1][1] >= 0 || ch.best[si][nd.lv[si]][s+1][0] >= 0 || ch.eqQ(si, nd.lv[si], s) >= 0 {
 			n++
 		}
 	}
 	return n
+}
+
+// eqQ is the best equivalent piece of slot si standing in for set s (−1
+// none): the slot must be one of the set's member slots.
+func (ch *condChar) eqQ(si int, lv int8, s int) int8 {
+	if ch.cw.setMask[s]&(1<<si) == 0 {
+		return -1
+	}
+	return ch.eq[si][lv]
 }
 
 // freeQ is the best free choice of a slot for grade flag g (−1 none); a
@@ -311,6 +346,12 @@ func (ch *condChar) dp(nd condNeed) bool {
 					put(ca, cb+1, g, ch.best[si][lv][nd.b+1][g])
 				}
 			}
+			if nd.a >= 0 {
+				put(ca+1, cb, 1, ch.eqQ(si, lv, nd.a))
+			}
+			if nd.b >= 0 {
+				put(ca, cb+1, 1, ch.eqQ(si, lv, nd.b))
+			}
 		}
 		cur = nxt
 	}
@@ -352,8 +393,8 @@ func (cw *condWorld) simulate(r *rng.Source) condTimes {
 		}
 		improved := false
 		for _, o := range got {
-			lv, q := cw.rollItem(o, ch.class, r)
-			improved = ch.add(o, lv, q) || improved
+			lv, q, eq := cw.rollItem(o, ch.class, r)
+			improved = ch.add(o, lv, q, eq) || improved
 		}
 		if improved {
 			ch.check(t)

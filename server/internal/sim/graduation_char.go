@@ -21,6 +21,9 @@ type gradChar struct {
 	setMask  []uint16
 	setAt    [][maxSlots]float64
 	setSrc   [][maxSlots]srcKind
+	eqMask   uint16 // slots holding an equivalent loose piece (DEC-2026-093)
+	eqAt     [maxSlots]float64
+	eqSrc    [maxSlots]srcKind
 	unique   float64
 	spend    int64
 	tax      int64
@@ -61,6 +64,10 @@ func (ch *gradChar) offer(o gradOutcome, t float64, src srcKind) bool {
 	if w.need >= 0 && o.grade >= w.need && math.IsInf(ch.gradeAt[o.slot], 1) {
 		ch.gradeAt[o.slot], ch.gradeSrc[o.slot], improved = t, src, true
 	}
+	if w.equivalent(o) && ch.eqMask&(1<<o.slot) == 0 {
+		ch.eqMask |= 1 << o.slot
+		ch.eqAt[o.slot], ch.eqSrc[o.slot], improved = t, src, true
+	}
 	if o.set >= 0 && w.usableSet[ch.class][o.set] && ch.setMask[o.set]&(1<<o.slot) == 0 {
 		ch.setMask[o.set] |= 1 << o.slot
 		ch.setAt[o.set][o.slot], ch.setSrc[o.set][o.slot], improved = t, src, true
@@ -94,7 +101,7 @@ func (ch *gradChar) setOK(rule bind.SetRule) (bool, setPick) {
 	pick := setPick{set: [2]int{-1, -1}}
 	switch rule {
 	case bind.SetRuleFour:
-		for s, m := range ch.setMask {
+		for s, m := range ch.masks() {
 			if bits.OnesCount16(m) >= 4 {
 				pick.set[0], pick.mask[0] = s, m
 				return true, pick
@@ -107,15 +114,29 @@ func (ch *gradChar) setOK(rule bind.SetRule) (bool, setPick) {
 	return true, pick
 }
 
+// masks is, per set, the slots that count toward it: its own pieces plus
+// equivalent loose pieces in its member slots (DEC-2026-093; 23 §3). An
+// unusable set counts nothing.
+func (ch *gradChar) masks() []uint16 {
+	out := make([]uint16, len(ch.setMask))
+	for s, m := range ch.setMask {
+		if ch.w.usableSet[ch.class][s] {
+			out[s] = m | ch.eqMask&ch.w.setSlots[s]
+		}
+	}
+	return out
+}
+
 func (ch *gradChar) sixOrMixed() (bool, setPick) {
 	pick := setPick{set: [2]int{-1, -1}}
-	for a, ma := range ch.setMask {
+	masks := ch.masks()
+	for a, ma := range masks {
 		if bits.OnesCount16(ma) >= 6 {
 			pick.set[0], pick.mask[0] = a, ma
 			return true, pick
 		}
 	}
-	for a, ma := range ch.setMask {
+	for a, ma := range masks {
 		if bits.OnesCount16(ma) < 4 {
 			continue
 		}
@@ -123,7 +144,7 @@ func (ch *gradChar) sixOrMixed() (bool, setPick) {
 			if bits.OnesCount16(sub) != 4 {
 				continue
 			}
-			for b, mb := range ch.setMask {
+			for b, mb := range masks {
 				if b != a && bits.OnesCount16(mb&^sub) >= 2 {
 					pick.set, pick.mask = [2]int{a, b}, [2]uint16{sub, mb &^ sub}
 					return true, pick
@@ -285,11 +306,16 @@ func (ch *gradChar) result(t float64, last int8, pick setPick) charResult {
 			continue
 		}
 		for s := range ch.w.p.Slots {
-			if pick.mask[k]&(1<<s) != 0 {
-				res.slotAt[s] = ch.setAt[pick.set[k]][s]
-				res.src[ch.setSrc[pick.set[k]][s]]++
-				used |= 1 << s
+			if pick.mask[k]&(1<<s) == 0 {
+				continue
 			}
+			at, src := ch.setAt[pick.set[k]][s], ch.setSrc[pick.set[k]][s]
+			if ch.setMask[pick.set[k]]&(1<<s) == 0 {
+				at, src = ch.eqAt[s], ch.eqSrc[s] // an equivalent piece stands in
+			}
+			res.slotAt[s] = at
+			res.src[src]++
+			used |= 1 << s
 		}
 	}
 	ch.countGrades(&res, used)

@@ -106,7 +106,10 @@ func Judge(p Params, lo build.Loadout) (Result, error) {
 	}
 	res := Result{FormulaVersion: p.FormulaVersion, Band: build.BandG0, Legal: f.weaponOK}
 	for _, rule := range p.Bands {
-		conds := p.evaluate(rule, lo, f)
+		conds, err := p.evaluate(rule, lo, f)
+		if err != nil {
+			return Result{}, err
+		}
 		res.Conditions = append(res.Conditions, conds...)
 		met := true
 		for _, c := range conds {
@@ -123,7 +126,7 @@ func cond(id string, b build.Band, met bool, format string, a ...any) Condition 
 	return Condition{ID: id, Band: b, Met: met, Detail: fmt.Sprintf(format, a...)}
 }
 
-func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) []Condition {
+func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) ([]Condition, error) {
 	out := []Condition{
 		cond(CondSlotsFull, r.Band, len(f.slots) == len(p.Item.Slots) && p.allSlots(f), "%d of %d slots", len(f.slots), len(p.Item.Slots)),
 		cond(CondWeaponClass, r.Band, f.weaponOK, "class %s", lo.Class),
@@ -145,9 +148,13 @@ func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) []Condition {
 	}
 	out = append(out, p.aptitudeConditions(r, f)...)
 	if len(r.SetCombos) > 0 {
-		out = append(out, cond(CondSetCombo, r.Band, combosMatch(r.SetCombos, f.thresholds), "active thresholds %v", f.thresholds))
+		met, err := p.combosMet(r.SetCombos, lo, f)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cond(CondSetCombo, r.Band, met, "active thresholds %v, equivalent pieces counted", f.thresholds))
 	}
-	return append(out, p.soulConditions(r, lo.Souls)...)
+	return append(out, p.soulConditions(r, lo.Souls)...), nil
 }
 
 func (p Params) allSlots(f facts) bool {
@@ -195,42 +202,28 @@ func minEnhance(f facts) int {
 	return max(low, 0)
 }
 
+// aptitudeConditions judges the aptitude floors on loose pieces only: set
+// pieces are not held to them (DEC-2026-093, 23 §3).
 func (p Params) aptitudeConditions(r BandRule, f facts) []Condition {
 	var out []Condition
 	if r.KeyApt > 0 {
 		ok := true
 		for _, s := range p.KeySlots {
-			ok = ok && f.slots[s].Aptitude >= r.KeyApt
+			e := f.slots[s]
+			ok = ok && (e.SetID != "" || e.Aptitude >= r.KeyApt)
 		}
-		out = append(out, cond(CondKeyApt, r.Band, ok, "key slots ≥ %d", r.KeyApt))
+		out = append(out, cond(CondKeyApt, r.Band, ok, "loose key slots ≥ %d", r.KeyApt))
 	}
 	if r.OtherApt > 0 {
 		ok := true
 		for slot, e := range f.slots {
-			if !slices.Contains(p.KeySlots, slot) {
+			if !slices.Contains(p.KeySlots, slot) && e.SetID == "" {
 				ok = ok && e.Aptitude >= r.OtherApt
 			}
 		}
-		out = append(out, cond(CondOtherApt, r.Band, ok, "other slots ≥ %d", r.OtherApt))
+		out = append(out, cond(CondOtherApt, r.Band, ok, "other loose slots ≥ %d", r.OtherApt))
 	}
 	return out
-}
-
-// combosMatch reports whether the active thresholds cover one combination.
-func combosMatch(combos []SetCombo, active []int) bool {
-	for _, c := range combos {
-		if len(active) < len(c) {
-			continue
-		}
-		ok := true
-		for i, need := range c {
-			ok = ok && active[i] >= need
-		}
-		if ok {
-			return true
-		}
-	}
-	return false
 }
 
 func (p Params) soulConditions(r BandRule, souls []build.SoulInstance) []Condition {

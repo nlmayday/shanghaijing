@@ -12,6 +12,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/item/band"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // The condition analysis (P0-D14 G2/G3 cycle analysis) splits a band's
@@ -73,6 +75,11 @@ type CondInput struct {
 	AffixCount [][]uint64   // by grade index: weights of 0, 1, 2, 3 affixes
 	Qual       [][]slotQual // by class index, by slot index (first manual)
 	Bands      map[build.Band]condBand
+	// EquivShare is P(aptitude ≥ the equivalent-piece threshold): a loose
+	// piece's natural budget scales with R, so it matches a same-grade
+	// standard-aptitude set piece minus the set reserve when R ≥ 1.00 ×
+	// (1 − reserve) (DEC-2026-093; 07 §6, §6.1, §9).
+	EquivShare float64
 	// Reforge lets every item turn one unqualified affix with its four
 	// reforges (07 §13), ignoring sacrifices and cost: an upper bound.
 	Reforge bool
@@ -111,7 +118,30 @@ func NewCondInput(gin GraduationInput, src bind.Source) (CondInput, error) {
 	if len(ci.Apt) == 0 {
 		return ci, fmt.Errorf("sim: no aptitude bands")
 	}
+	thr, err := equivThreshold(src)
+	if err != nil {
+		return ci, err
+	}
+	ci.EquivShare = ci.aptShare(thr)
 	return ci, nil
+}
+
+// equivThreshold is the equivalent-piece aptitude threshold (bps): the
+// standard aptitude times one minus the set reserve. Every set must share
+// one reserve (07 §6.1: 20%); the model has one threshold.
+func equivThreshold(src bind.Source) (int64, error) {
+	reserve := int64(-1)
+	for _, r := range src.ActiveRows("set/sets") {
+		v := cfgInt(r["reserved_budget"])
+		if reserve >= 0 && v != reserve {
+			return 0, fmt.Errorf("sim: set reserves differ (%d, %d)", reserve, v)
+		}
+		reserve = v
+	}
+	if reserve < 0 {
+		return 0, fmt.Errorf("sim: no set reserve")
+	}
+	return int64(band.StandardAptitude) * (num.BPSScale - reserve) / num.BPSScale, nil
 }
 
 func (ci *CondInput) readAffixCounts(src bind.Source) error {
@@ -151,8 +181,8 @@ func (ci *CondInput) readQual(src bind.Source) error {
 			manual[str(r["class_id"])] = str(ms[0])
 		}
 	}
-	// Only the reference manual's rows are active (the other seven are
-	// drafts); a class without active rows reads the reference manual's.
+	// Every manual's rows are active since DEC-2026-093; a class without
+	// active rows would read the reference (first active) manual's.
 	qual, ref := map[[2]string]int{}, map[string]int{}
 	for _, r := range src.ActiveRows("combat/builds/qualified_affix_rule") {
 		n := len(list(r["qualified_affix_ids"]))

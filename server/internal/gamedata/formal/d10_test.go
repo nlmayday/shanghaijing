@@ -275,7 +275,13 @@ func TestD10SetSources(t *testing.T) {
 		if strings.HasPrefix(src, "CAVE-") {
 			continue // cave sources land with the cave monsters (ISS-108)
 		}
-		if got := norm(sets[src]); !slices.Equal(got, norm(w.Sets)) {
+		want := w.Sets
+		if dec093Jindan[src] {
+			// DEC-2026-093: the jindan pool adds 镇岳 and 万灵; the A-line
+			// fixture still has the old pool (A line request in ISSUES).
+			want = append(slices.Clone(want), "SET-ZY", "SET-WL")
+		}
+		if got := norm(sets[src]); !slices.Equal(got, norm(want)) {
 			t.Errorf("sets of %s %v, A-line %v", w.Source, got, norm(w.Sets))
 		}
 	}

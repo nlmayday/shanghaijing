@@ -29,7 +29,9 @@ func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
 
 // P0-D15 毕业周期: a job; G1 per realm, G2, G3 beside the master table §5
 // targets, the enhancement share of 00 §9 item 4 (G2 node 12: 275 ÷ 40 ÷
-// 30 = 22.92%); the same input and seed hit the finished job.
+// 30 = 22.92%); the same input and seed hit the finished job. Since
+// DEC-2026-093 (equivalent loose pieces stand in for set members) the G2
+// set-and-grade model passes; before it was blocking.
 func TestCalcGraduationCycleFormal(t *testing.T) {
 	s := formalServer(t)
 	req := &pb.CalcGraduationCycleRequest{Ctx: &pb.CalcContext{Seed: 5}, VirtualCharacters: 200, DailyEffectiveMs: 7_200_000,
@@ -60,7 +62,7 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 	g2 := bands[5]
 	if g2.GetBand() != pb.BuildBand_BUILD_BAND_G2 || g2.GetTargetP50Ms() != 30*3_600_000 || g2.GetTargetP90Ms() != 60*3_600_000 ||
 		g2.GetEnhancementShareBps() != 2292 || g2.GetEnhancementShareMinBps() != 1500 || g2.GetEnhancementShareMaxBps() != 3000 ||
-		g2.GetVerdict() != pb.Verdict_VERDICT_BLOCKING || len(g2.GetFlows()) == 0 || len(g2.GetSources()) == 0 {
+		g2.GetVerdict() != pb.Verdict_VERDICT_PASS || len(g2.GetFlows()) == 0 || len(g2.GetSources()) == 0 {
 		t.Errorf("G2 %+v", g2)
 	}
 	var again pb.CalcGraduationCycleResponse

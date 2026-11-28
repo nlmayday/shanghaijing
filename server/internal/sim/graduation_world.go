@@ -83,7 +83,9 @@ type gradWorld struct {
 	flow      float64
 	cons      float64
 	t50, t90  float64
-	keepAll   bool // condition analysis: every equipment draw is relevant
+	keepAll   bool     // condition analysis: every equipment draw is relevant
+	setSlots  []uint16 // member slots per set
+	setGrade  int8     // minimum grade of a set piece, hence of an equivalent piece
 }
 
 func newGradWorld(in GraduationInput, sc GradScenario, tg GradTarget) (*gradWorld, error) {
@@ -119,6 +121,7 @@ func newGradWorldOpt(in GraduationInput, sc GradScenario, tg GradTarget, keepAll
 		return nil, err
 	}
 	w.setClasses()
+	w.setEquivalence()
 	if err := w.setPrices(); err != nil {
 		return nil, err
 	}
@@ -187,6 +190,30 @@ func (w *gradWorld) setPrices() error {
 	return nil
 }
 
+// setEquivalence fills the set member slots and the equivalent-piece grade
+// (DEC-2026-093). The model has no aptitude: an equivalent piece needs
+// R ≥ 1.00 × (1 − 20% reserve) = 0.80, below the lowest natural aptitude
+// (07 §5: 0.90), so every loose piece of the grade qualifies; the
+// condition analysis rolls the threshold (CondInput.EquivShare).
+func (w *gradWorld) setEquivalence() {
+	w.setGrade = int8(slices.Index(w.p.Grades, w.p.Replace.MinGrade))
+	for _, s := range w.p.Sets {
+		var m uint16
+		for _, slot := range s.Slots {
+			if i := slices.IndexFunc(w.p.Slots, func(x loot.SlotWeight) bool { return x.Slot == slot }); i >= 0 {
+				m |= 1 << i
+			}
+		}
+		w.setSlots = append(w.setSlots, m)
+	}
+}
+
+// equivalent reports whether a draw is an equivalent loose piece: no set,
+// grade at least the set minimum (a lower grade has no same-grade set piece).
+func (w *gradWorld) equivalent(o gradOutcome) bool {
+	return w.setGrade >= 0 && o.set < 0 && o.grade >= w.setGrade
+}
+
 // keep is the relevance filter of the target's draws.
 func (w *gradWorld) keep(o gradOutcome) bool {
 	switch {
@@ -195,9 +222,9 @@ func (w *gradWorld) keep(o gradOutcome) bool {
 	case w.tg.Kind == TargetSlot:
 		return o.slot == w.target
 	case w.tg.Kind == TargetSet:
-		return o.set >= 0
+		return o.set >= 0 || w.equivalent(o)
 	}
-	return (w.need >= 0 && o.grade >= w.need) || (w.bd.SetRule != bind.SetRuleNone && o.set >= 0) || (w.tg.Band == build.BandG3 && o.unique >= 0)
+	return (w.need >= 0 && o.grade >= w.need) || (w.bd.SetRule != bind.SetRuleNone && (o.set >= 0 || w.equivalent(o))) || (w.tg.Band == build.BandG3 && o.unique >= 0)
 }
 
 var tierKinds = map[loot.Tier]srcKind{"NORMAL": srcField, "RARE": srcField, "ELITE": srcElite, "CAVE_BOSS": srcCave, "REGION_BOSS": srcRegion, "RAID_BOSS": srcRaid}

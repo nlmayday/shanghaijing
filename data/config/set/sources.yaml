@@ -1,6 +1,11 @@
-# 四座洞天（赤炎裂谷、夔雷古台、熔心地宫、云墟天门、昆仑寒宫）的来源行随洞天怪物录入（ISS-108）。唯一只在化神等级、未命中套装时 5% 替换。
+# 唯一只在化神等级、未命中套装时 5% 替换。
+# DEC-2026-093（21§6 补充、10§10.2 洞天首领套装替换段）：金丹层套装池补镇岳（set_zy）、万灵（set_wl），与青冥、百草同条件同比例；
+# 洞天首领按洞天品级对应境界投放套装（玄级金丹、地级元婴、天级化神），替换率同精英（同一参数引用）。
+# 八座洞天首领 CAVE-BOSS-* 未进 monster_templates（ISS-108⑥），洞天首领来源行先挂在层级为 CAVE_BOSS 的洞天首领原型上：
+# m307（赤炎，玄级→金丹池）、m407（赤炎深境，地级→元婴池）、m507（昆仑，天级→化神，云墟天门与昆仑寒宫两座天级洞天的并集＝七套）。
+# CAVE-BOSS-* 随洞天内容（P4）录入后改引用其 ID；洞天唯一来源（21§7 CAVE-BOSS-07/08）同期录入。
 table: sources
-sources: [02_requirements/21§6, 02_requirements/21§7, 02_requirements/10§10.3]
+sources: [02_requirements/21§6, 02_requirements/21§7, 02_requirements/10§10.2, 02_requirements/10§10.3, 00_governance/03#DEC-2026-093]
 defaults:
   schema_version: 1
   content_version: 1
@@ -16,7 +21,7 @@ rows:
 - id: src_chiyan_field
   display_name_key: loc.set.source.src_chiyan_field
   monster_ids: [m304, m305, m308]
-  set_ids: [set_qm, set_bc, set_tr, set_rm]
+  set_ids: [set_qm, set_bc, set_zy, set_wl, set_tr, set_rm]
   unique_ids: []
   realm_band: jindan
   eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
@@ -32,6 +37,48 @@ rows:
   set_ids: [set_zy, set_wl, set_gd, set_rm]
   unique_ids: []
   realm_band: yuanying
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src_cave_xuan
+  display_name_key: loc.set.source.src_cave_xuan
+  monster_ids: [m307]
+  set_ids: [set_qm, set_bc, set_zy, set_wl, set_tr, set_rm]
+  unique_ids: []
+  realm_band: jindan
+  change_id: CHG-P0-DEC093
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src_cave_di
+  display_name_key: loc.set.source.src_cave_di
+  monster_ids: [m407]
+  set_ids: [set_zy, set_wl, set_gd, set_rm]
+  unique_ids: []
+  realm_band: yuanying
+  change_id: CHG-P0-DEC093
+  eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
+  set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
+  unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps
+  unique_requires_set_miss: true
+  slot_filter: BY_ROLLED_SLOT
+  pick: EQUAL_WEIGHT
+  no_match_action: BASE_TEMPLATE
+- id: src_cave_tian
+  display_name_key: loc.set.source.src_cave_tian
+  monster_ids: [m507]
+  set_ids: [set_qm, set_zy, set_bc, set_wl, set_tr, set_gd, set_rm]
+  unique_ids: []
+  realm_band: huashen
+  change_id: CHG-P0-DEC093
   eligibility: {min_quality_id: bao, auto_exclusion_ref: 'col:realm/auto_battle_rules/forbidden_rewards', min_rank: ELITE}
   set_replace_rate_bps_ref: param:SET-SOURCES-V1/set_replace_rate_bps
   unique_replace_rate_bps_ref: param:SET-SOURCES-V1/unique_replace_rate_bps

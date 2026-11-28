@@ -164,9 +164,9 @@ func gradNotes(in GraduationInput) []string {
 		fmt.Sprintf("基准场景 %d 名虚拟角色：每天 %s 有效小时、固定队、交易参与率 %s、自动战斗 %s、四门派人口均等；每有效小时普通怪 %d 只（ECO-CYCLE-V1），精英 %s 只（00§3.3 每小时 1 只精英等价）、洞天首领 %s 次、区域妖王 %s 次（固定队）；团队首领按每周合格次数上限（weekly_rare_reward_cap）均匀落在每周有效小时内。",
 			n, f64(float64(sc.DailyMilliHours)/1000), pctText(sc.TradeBPS), pctText(sc.AutoShareBPS), in.Econ.Cycle.KillsPerHour,
 			f64(float64(sc.ElitePerKiloHour)/1000), f64(float64(sc.CavePerKiloHour)/1000), f64(float64(sc.RegionPerKiloHour)/1000)),
-		"掉落：每次装备抽取的部位、门派、物品等级、品阶与套装/唯一替换按 loot.Params 与 loot.GradePool 精确展开（与 loot.ResolveDeath 抽样对照测试一致）；首领共享池按 COMBAT-MATRIX-V1 的参与人数平分；自动战斗击杀按 auto_equip_draw_bps 折算且不进替换（10§10.3）。洞天首领在 G1/G2/G3 分别按黄/玄/地级品阶池（洞天怪物来源行待 ISS-108）。",
+		"掉落：每次装备抽取的部位、门派、物品等级、品阶与套装/唯一替换按 loot.Params 与 loot.GradePool 精确展开（与 loot.ResolveDeath 抽样对照测试一致）；首领共享池按 COMBAT-MATRIX-V1 的参与人数平分；自动战斗击杀按 auto_equip_draw_bps 折算且不进替换（10§10.3）。洞天首领在 G1/G2/G3 分别按黄/玄/地级品阶池；套装来源行挂在洞天首领原型 m307/m407/m507（DEC-2026-093，CAVE-BOSS-* 待 ISS-108）。",
 		fmt.Sprintf("市场简化撮合：交易参与者另有一路市场供给，强度为自掉 × 参与率 × 成交率 %s，物品与自掉同分布；武器与门派套装按“其他门派人口出售给本门派”的比例 (1−w)/(C·w) 换算为本门派可用件，来源没有本门派对应件时不成交；只买推进目标的件，按系统最低估值成交并计市场税（11§7.4、§7.6）。", pctText(sc.MarketFillBPS)),
-		"判定：G1 为当前大境界八槽中灵品及以上不少于 build_band 规定槽数（G0 过渡装填满其余槽；炼气计主线教学装门派武器、道袍）；G2 为金丹层宝品及以上不少于规定槽数且同一可用套装 4 个部位；G3 为化神层门派 6 件套或 4+3/4+2；强化按 F_G（econ.ForgeFlow）累计，达成小时取装备与强化两者的较晚者。词条、资质、兽魂条件与打造补位未纳入（P3 后接入），唯一装备只报告首件到达时间。",
+		"判定：G1 为当前大境界八槽中灵品及以上不少于 build_band 规定槽数（G0 过渡装填满其余槽；炼气计主线教学装门派武器、道袍）；G2 为金丹层宝品及以上不少于规定槽数且同一可用套装 4 个部位；G3 为化神层门派 6 件套或 4+3/4+2；套装部位可由等效散件（同部位宝品及以上非套装件，DEC-2026-093）顶替；强化按 F_G（econ.ForgeFlow）累计，达成小时取装备与强化两者的较晚者。词条、资质、兽魂条件与打造补位未纳入（P3 后接入），唯一装备只报告首件到达时间。",
 		fmt.Sprintf("未在 %s × 目标 P50 小时内达成的角色记为“> 上限”，计入分位数。", f64(gradCapFactor)),
 	}
 }
