@@ -20,7 +20,7 @@ import (
 // band.Stock; graduation reads the full six-condition row (or the set
 // condition for a TargetSet review run), graduation-conds every row.
 
-// Enhancement share verdicts on the simulated P50 (DEC-2026-099 item 2):
+// Enhancement share verdicts on max(simulated, target) P50 (DEC-2026-099 item 2, DEC-2026-102):
 // a share outside 00 §9 item 4 is not tuned here but goes to a ruling.
 const (
 	shareVerdictWithin  = "within"

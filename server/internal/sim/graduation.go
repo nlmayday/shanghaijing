@@ -189,7 +189,7 @@ type CycleResult struct {
 	AuditNode          build.Node
 	EnhanceHours       float64
 	ShareDesign        float64 // enhancement hours ÷ design P50 (CBT-B07)
-	ShareSim           float64 // enhancement hours ÷ simulated P50
+	ShareSim           float64 // enhancement hours ÷ max(simulated P50, target P50) (DEC-2026-102)
 	ShareP90Cons       float64 // materials ÷ conservative flow ÷ design P90
 	ShareMin, ShareMax float64
 	ShareWithin        bool

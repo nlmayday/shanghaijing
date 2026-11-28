@@ -185,7 +185,7 @@ func fmtR(v float64) string { return fmt.Sprintf("%.4f", v) }
 
 func baseSections(in GraduationInput, sc GradScenario, res []CycleResult) ([]Section, []string, error) {
 	cyc := Section{Title: "档位周期（基准场景，有效小时）", Columns: []string{"band", "realm", "p10", "p50", "p90", "p99", "target_p50", "target_p90", "p50_days", "reached", "verdict"}}
-	enh := Section{Title: "强化有效时间占比（00§9 第 4 条，F_G 口径；判定按仿真 P50，DEC-2026-099）", Columns: []string{"band", "realm", "audit_node", "materials", "enhance_hours", "share_design_p50", "share_sim_p50", "share_p90_conservative", "redline", "design_within", "share_sim_verdict", "material_bound"}}
+	enh := Section{Title: "强化有效时间占比（00§9 第 4 条，F_G 口径；判定分母取 max(仿真 P50, 00§5 目标 P50)，DEC-2026-099、102）", Columns: []string{"band", "realm", "audit_node", "materials", "enhance_hours", "share_design_p50", "share_sim_p50", "share_p90_conservative", "redline", "design_within", "share_sim_verdict", "material_bound"}}
 	src := Section{Title: "来源占比（计入达成的物品，对照 23§7.4 路径）", Columns: []string{"band", "realm", "source", "path", "share"}}
 	slot := Section{Title: "卡槽（每部位计入件的到达 P50 与最后完成占比）", Columns: []string{"band", "realm", "slot", "p50_hours", "last_share"}}
 	flow := Section{Title: "资源流量（每角色，达成时）", Columns: []string{"band", "realm", "resource", "minted", "consumed", "net", "market_purchase"}}
@@ -201,7 +201,7 @@ func baseSections(in GraduationInput, sc GradScenario, res []CycleResult) ([]Sec
 		enh.Rows = append(enh.Rows, []string{b, rl, i64(int64(c.AuditNode)), i64(c.Materials), fmtR(c.EnhanceHours), fmtR(c.ShareDesign), fmtR(c.ShareSim), fmtR(c.ShareP90Cons),
 			fmtR(c.ShareMin) + "–" + fmtR(c.ShareMax), fmt.Sprint(c.ShareWithin), shareVerdict(c), fmtR(c.MaterialBound)})
 		if !c.ShareSimWithin {
-			review = append(review, fmt.Sprintf("%s %s 强化占比（仿真 P50）%s 不在红线 %s–%s 内，%s（DEC-2026-099，不调数）。", b, rl, fmtR(c.ShareSim), fmtR(c.ShareMin), fmtR(c.ShareMax), shareVerdictPending))
+			review = append(review, fmt.Sprintf("%s %s 强化占比（分母 max(仿真 P50, 目标 P50)）%s 不在红线 %s–%s 内，%s（DEC-2026-099、102，不调数）。", b, rl, fmtR(c.ShareSim), fmtR(c.ShareMin), fmtR(c.ShareMax), shareVerdictPending))
 		}
 		for k := range nSrc {
 			if s, ok := c.Sources[srcNames[k]]; ok {

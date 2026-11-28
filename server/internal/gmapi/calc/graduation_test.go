@@ -73,6 +73,12 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 	if want := int32(math.Round(6.875 * msPerHour / float64(g2.GetEffectiveMs().GetP50()) * 10_000)); g2.GetEnhancementShareBps() != want {
 		t.Errorf("G2 enhancement share %d bps, want simulated %d", g2.GetEnhancementShareBps(), want)
 	}
+	// DEC-2026-102: the denominator is max(simulated P50, target P50); G1
+	// 炼气 finishes faster than its 2 h target, so 0.60 h ÷ 2 h = 3000 bps,
+	// inside the 500–3000 red line.
+	if lq := bands[0]; lq.GetEnhancementShareBps() != 3000 || lq.GetEnhancementShareBps() > lq.GetEnhancementShareMaxBps() {
+		t.Errorf("G1 %s enhancement share %d bps (max %d), want 3000", lq.GetRealmId(), lq.GetEnhancementShareBps(), lq.GetEnhancementShareMaxBps())
+	}
 	var again pb.CalcGraduationCycleResponse
 	mustOK(t)(doCall(t, s, "CalcGraduationCycle", req, &again))
 	if again.GetJob().GetJobId() != first.GetJob().GetJobId() || !again.GetJob().GetCacheHit() {

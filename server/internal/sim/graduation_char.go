@@ -244,6 +244,20 @@ func (w *gradWorld) slotStats(res []charResult, reached int) []SlotStat {
 	return out
 }
 
+// EnhanceShare is the enhancement share of 00 §9 item 4 (DEC-2026-102):
+// enhancement hours ÷ max(simulated P50, 00 §5 target P50). A band that
+// finishes faster than its target is judged on the target. It is 0 when
+// the simulated P50 is not finite (nobody reached the band).
+func EnhanceShare(enhanceHours, simP50, targetP50 float64) float64 {
+	if math.IsInf(simP50, 1) || math.IsNaN(simP50) || simP50 <= 0 {
+		return 0
+	}
+	if d := math.Max(simP50, targetP50); d > 0 {
+		return enhanceHours / d
+	}
+	return 0
+}
+
 // shares fills the enhancement shares (00 §9 item 4): at the design P50
 // (the rules' audit when the realm has an audit row) and at the simulated
 // P50.
@@ -260,8 +274,6 @@ func (w *gradWorld) shares(cr *CycleResult) {
 		cr.ShareP90Cons = float64(w.enh.mats) / w.cons / w.t90
 		cr.ShareWithin = cr.ShareDesign >= cr.ShareMin && cr.ShareDesign <= cr.ShareMax && cr.ShareP90Cons <= cr.ShareMax
 	}
-	if !math.IsInf(cr.Hours.P50, 1) && cr.Hours.P50 > 0 {
-		cr.ShareSim = cr.EnhanceHours / cr.Hours.P50
-	}
+	cr.ShareSim = EnhanceShare(cr.EnhanceHours, cr.Hours.P50, cr.TargetP50)
 	cr.ShareSimWithin = cr.ShareSim >= cr.ShareMin && cr.ShareSim <= cr.ShareMax
 }
