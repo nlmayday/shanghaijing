@@ -75,7 +75,7 @@ YAML 写法限制（为了规范化哈希，第 7 节）：UTF-8 无 BOM；一�
 | `x?` | 可选字段 | `trial_id?` |
 | `x[]`、`x[8]` | 列表；方括号里是数字时为定长 | `active_skill_ids[8]` |
 | `x{a, b}` | 嵌套对象 | `recovery_budget{window_ms_ref, cap_ref}` |
-| `x{凡,灵,宝,仙,神}` | 以品阶 ID（`item/qualities` 的 `id`）为键的映射，五个键都要有 | `quality_weights{…}` |
+| `x{fan,ling,bao,xian,shen}` | 以品阶 ID（`item/qualities` 的 `id`：`fan`、`ling`、`bao`、`xian`、`shen`，DEC-2026-072）为键的映射，五个键都要有 | `quality_weights{…}` |
 | `x(A\|B)` | 枚举，取值照文档原样 | `scene_type(PVE\|PVP\|…)` |
 | `x=VALUE` | 文档定死的常量，Schema 用 `const`，写别的值即拒绝 | `direction=SAME_OR_UP` |
 | `x{P3}`、`x(BATTLE_HIRE)` | 只对该类型必填，其他类型必须留空（`06_data/04`§10 末段） | `publicity_ms{P3}` |
