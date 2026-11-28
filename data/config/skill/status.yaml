@@ -169,6 +169,7 @@ rows:
   status_id: flaw
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
+  max_stacks: 1
   dispel_level: NONE
   end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
@@ -208,6 +209,7 @@ rows:
   status_id: vitality
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
+  max_stacks: 1
   dispel_level: NONE
   end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}

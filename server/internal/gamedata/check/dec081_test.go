@@ -84,15 +84,16 @@ func TestLayersStatusMissingMaxStacksBlocks(t *testing.T) {
 	mustFail(t, f.run(ExtraStatusStacks), ExtraStatusStacks, "sword_qi", "max_stacks")
 }
 
-func TestLayersStatusPendingRowsWarn(t *testing.T) {
+// DEC-2026-084 emptied the pending list: flaw now needs max_stacks like any
+// other LAYERS status, so a missing value blocks.
+func TestLayersStatusFlawNoLongerPending(t *testing.T) {
 	f := layersFixture(t)
 	last := lastRow(f)
 	delete(last, "max_stacks")
 	last["id"], last["status_id"] = "flaw", "flaw"
 	fs := f.run(ExtraStatusStacks)
-	mustPass(t, fs)
-	if len(fs) != 1 || fs[0].Blocking || !strings.Contains(fs[0].String(), "flaw") {
-		t.Fatalf("want one non-blocking finding for flaw, got:\n%s", findingsText(fs))
+	if len(fs) != 1 || !fs[0].Blocking || !strings.Contains(fs[0].String(), "flaw") {
+		t.Fatalf("want one blocking finding for flaw, got:\n%s", findingsText(fs))
 	}
 }
 

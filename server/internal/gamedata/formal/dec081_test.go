@@ -110,8 +110,11 @@ func TestDec081QualityPoolSource(t *testing.T) {
 }
 
 func TestDec081LayerStatusMaxStacks(t *testing.T) {
-	want := map[string]int64{"sword_qi": 3, "synergy": 3, "steadfast": 1, "counter": 1}
-	pending := map[string]bool{"flaw": true, "vitality": true}
+	// DEC-2026-084 (ISS-113): flaw and vitality are single-layer. poison_dot
+	// moving to LAYERS/3 waits on the rules/combat DOT stacking change (A line).
+	want := map[string]int64{"sword_qi": 3, "synergy": 3, "steadfast": 1, "counter": 1,
+		"flaw": 1, "vitality": 1}
+	pending := map[string]bool{}
 	for _, r := range table(t, "skill/status") {
 		id := str(r["id"])
 		if r["stack_rule"] != "LAYERS" {

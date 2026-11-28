@@ -63,4 +63,4 @@ critical_text_key_fields: [risk_text_key, telegraph_asset, error_text, reject_re
 # CFG-CHK-019：速度窗口至少两档（记信号、断开会话，06_data/04§10 anti_cheat_rules）。
 min_speed_windows: 2
 # CFG-X-STATUS-STACKS：LAYERS 状态原文没写层数上限、暂不填 max_stacks 的行，校验器只告警不报错（ISS-113）。
-status_stack_limit_pending: [flaw, vitality]
+status_stack_limit_pending: []  # DEC-2026-084：破绽、生息 1 层
