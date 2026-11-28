@@ -17,6 +17,7 @@ type catalogSkill struct {
 	CooldownMS    int64  `json:"cd_ms"`
 	WindupMS      int64  `json:"windup_ms"`
 	CoefFP        int64  `json:"coef_fp"`
+	WithoutFP     int64  `json:"without_state_fp"`
 	BudgetFP      int64  `json:"budget_fp"`
 	Mana          int64  `json:"mana"`
 	Class         string `json:"class"`
@@ -31,7 +32,7 @@ func (c catalogSkill) contract() Contract {
 	return Contract{
 		SkillID: build.SkillID(c.ID), Owner: c.Owner, Route: c.Route, IsFinisher: c.Finisher, UnlockNode: 1,
 		Windup: num.Millis(c.WindupMS), CommitAt: num.Millis(c.WindupMS), Cooldown: num.Millis(c.CooldownMS),
-		Coefficient: num.RatioFP(c.CoefFP), BudgetCoefficient: num.RatioFP(c.BudgetFP), Cost: c.Mana,
+		Coefficient: num.RatioFP(c.CoefFP), WithoutStateFactor: num.RatioFP(c.WithoutFP), BudgetCoefficient: num.RatioFP(c.BudgetFP), Cost: c.Mana,
 		BudgetClass: c.Class, MaxHPRatio: num.BPS(c.HPBPS), SelfShield: num.BPS(c.SelfShieldBPS),
 		ControlDuration: num.Millis(c.ControlMS), Displacement: num.Millimetres(c.DispMM),
 		LongDisplacement: c.Finisher && c.DispMM > 6000, MaxTargets: c.MaxTargets, ChargeCount: 1, ResourceID: "MP",
@@ -226,6 +227,7 @@ type buildsFile struct {
 			FactorFP int64  `json:"factor_fp"`
 			CastsFP  int64  `json:"casts_fp"`
 			PeriodMS int64  `json:"period_ms"`
+			Without  bool   `json:"without_state"`
 		} `json:"mods"`
 		Extras []struct {
 			Name     string `json:"name"`
@@ -277,7 +279,7 @@ func loadBuilds(t *testing.T) ([]namedBuild, buildsFile) {
 			in.Bar = append(in.Bar, build.SkillID(s))
 		}
 		for _, m := range b.Mods {
-			in.Mods = append(in.Mods, EffModifier{Skill: build.SkillID(m.Skill), DamageGroup: num.BPS(m.GroupBPS), Factor: num.RatioFP(m.FactorFP), Casts: num.RatioFP(m.CastsFP), Period: num.Millis(m.PeriodMS)})
+			in.Mods = append(in.Mods, EffModifier{Skill: build.SkillID(m.Skill), DamageGroup: num.BPS(m.GroupBPS), Factor: num.RatioFP(m.FactorFP), Casts: num.RatioFP(m.CastsFP), Period: num.Millis(m.PeriodMS), WithoutState: m.Without})
 		}
 		for _, e := range b.Extras {
 			in.Extras = append(in.Extras, EffTerm{Name: e.Name, Coefficient: num.RatioFP(e.CoefFP), Casts: num.RatioFP(e.CastsFP), Period: num.Millis(e.PeriodMS)})
@@ -322,6 +324,30 @@ func TestEightManualEfficiency(t *testing.T) {
 		if r := results[b.name].WithAttack / sha; math.Abs(r-b.ratio) > 0.0006 {
 			t.Errorf("%s: ratio %.4f, want %.3f", b.name, r, b.ratio)
 		}
+	}
+}
+
+// 04 §6.2 (DEC-2026-091): casting without the consumed state uses the skill
+// table's reduction; a skill without one cannot be cast that way.
+func TestEfficiencyWithoutState(t *testing.T) {
+	p, _ := catalogParams(t)
+	in := EfficiencyInput{Basic: "ZYW-A0", BasicInterval: 900, Bar: []build.SkillID{"ZYW-X2"}}
+	full, err := ComputeEfficiency(p, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Mods = []EffModifier{{Skill: "ZYW-X2", WithoutState: true}}
+	reduced, err := ComputeEfficiency(p, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := full.CoefPerSecond - reduced.CoefPerSecond; math.Abs(d-1.6*0.2/18) > 1e-9 {
+		t.Errorf("without counter lowers 震脉反击 by %.6f/s, want 1.6×20%%/18", d)
+	}
+	in = EfficiencyInput{Basic: "ZYW-A0", BasicInterval: 900, Bar: []build.SkillID{"ZYW-A3"},
+		Mods: []EffModifier{{Skill: "ZYW-A3", WithoutState: true}}}
+	if _, err := ComputeEfficiency(p, in); !errors.Is(err, ErrInvalidContract) {
+		t.Errorf("without_state on a skill with no reduction: %v, want ErrInvalidContract", err)
 	}
 }
 

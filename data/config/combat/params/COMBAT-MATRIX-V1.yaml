@@ -125,7 +125,7 @@ params:
   rotation.static.qmj_sha_fp: {type: _fp, value: 18983}
   rotation.static.qmj_qing_fp: {type: _fp, value: 18416}
   rotation.static.zyw_jin_fp: {type: _fp, value: 13422}
-  rotation.static.zyw_xue_fp: {type: _fp, value: 14479}
+  rotation.static.zyw_xue_fp: {type: _fp, value: 15190}
   rotation.static.bcd_du_fp: {type: _fp, value: 16064}
   rotation.static.bcd_hui_fp: {type: _fp, value: 10000}
   rotation.static.wly_qi_fp: {type: _fp, value: 14792}

@@ -1,5 +1,5 @@
 {
-  "_source": "02_requirements/04 §9.1 (八功法持续输出比验算: 严格3槽、满节奏、不计前摇空档、目标始终带破绽/兽印; 门派系数/秒、乘标准装攻击、相对杀伐; 职业套装后的比值 72.6% 与 66.0%), §9.2 (续航验算: 满节奏消耗/秒、恢复/秒、耗尽时间; 基础灵力恢复 1.5%/秒), §3 (普攻间隔); 02_requirements/06 §4.1 (基础MP, 攻击系数→标准装攻击 0.5×系数+0.5). mods carry the manual-node and mechanic terms of each §9.1 formula: damage_group_bps adds to the skill's output group (破绽+20%, 断岳+30%, 剑气3层+24%, 扑袭兽印+20%), factor_fp multiplies (单目标70%), casts_fp/period_ms override the cast rate (破军斩每14秒3次). extras are the per-second terms of §9.1 that are not a bar cast (协同、反击崩山拳、毒蚀).",
+  "_source": "02_requirements/04 §9.1 (八功法持续输出比验算: 严格3槽、满节奏、不计前摇空档、目标始终带破绽/兽印; 门派系数/秒、乘标准装攻击、相对杀伐; 职业套装后的比值 72.6% 与 66.0%), §9.2 (续航验算: 满节奏消耗/秒、恢复/秒、耗尽时间; 基础灵力恢复 1.5%/秒), §3 (普攻间隔); 02_requirements/06 §4.1 (基础MP, 攻击系数→标准装攻击 0.5×系数+0.5). mods carry the manual-node and mechanic terms of each §9.1 formula: damage_group_bps adds to the skill's output group (破绽+20%, 断岳+30%, 剑气3层+24%, 扑袭兽印+20%), factor_fp multiplies (单目标70%), casts_fp/period_ms override the cast rate (破军斩每14秒3次), without_state casts the skill on cooldown without the state it consumes, at the skill table's without_state_fp (震脉反击无反击状态仅80%, §6.2; the counters all go to the 270% 反击崩山拳, DEC-2026-091). extras are the per-second terms of §9.1 that are not a bar cast (协同、反击崩山拳、毒蚀).",
   "builds": [
     {"name": "青冥·杀伐", "basic": "QMJ-A0", "basic_interval_ms": 800, "attack_factor_fp": 10500, "base_mp": 90,
      "bar": ["QMJ-A1", "QMJ-A2", "QMJ-S1"],
@@ -14,8 +14,9 @@
      "want_coef": 1.3422, "want_with_attack": 1.2415, "want_ratio": 0.623, "want_exhaust_s": 104, "exhaust_tol_s": 0.5},
     {"name": "镇岳·血煞", "basic": "ZYW-A0", "basic_interval_ms": 900, "attack_factor_fp": 9250, "base_mp": 80,
      "bar": ["ZYW-A3", "ZYW-X1", "ZYW-X2"],
-     "extras": [{"name": "反击崩山拳·血战印", "coef_fp": 16000, "casts_fp": 10000, "period_ms": 16000}, {"name": "反击崩山拳·破阵冲霸体受击", "coef_fp": 16000, "casts_fp": 6000, "period_ms": 14000}, {"name": "反击崩山拳·震脉反击优先消耗", "coef_fp": -16000, "casts_fp": 10000, "period_ms": 18000}],
-     "want_coef": 1.4479, "want_with_attack": 1.3393, "want_ratio": 0.672, "want_exhaust_s": 184, "exhaust_tol_s": 0.5},
+     "extras": [{"name": "反击崩山拳·血战印", "coef_fp": 16000, "casts_fp": 10000, "period_ms": 16000}, {"name": "反击崩山拳·破阵冲霸体受击", "coef_fp": 16000, "casts_fp": 6000, "period_ms": 14000}],
+     "mods": [{"skill": "ZYW-X2", "without_state": true}],
+     "want_coef": 1.5190, "want_with_attack": 1.4051, "want_ratio": 0.705, "want_exhaust_s": 184, "exhaust_tol_s": 0.5},
     {"name": "百草·毒经", "basic": "BCD-A0", "basic_interval_ms": 1000, "attack_factor_fp": 9250, "base_mp": 125,
      "bar": ["BCD-A1", "BCD-A3", "BCD-D1"],
      "extras": [{"name": "毒蚀平均2层", "coef_fp": 2000, "casts_fp": 10000, "period_ms": 1000}],

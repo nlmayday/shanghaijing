@@ -11,13 +11,17 @@ import (
 // in the static efficiency (02_requirements/04 §9.1): DamageGroup adds to
 // the skill's output group, Factor multiplies independently (e.g. 70% on a
 // single target), Casts per Period overrides the cast rate (zero values mean
-// 0, ×1.0, one cast, one cooldown).
+// 0, ×1.0, one cast, one cooldown). WithoutState casts the skill at full
+// rhythm without the state it consumes, at the skill's WithoutStateFactor
+// (震脉反击 on cooldown at 80%, its counters spent elsewhere: 04 §6.2,
+// DEC-2026-091).
 type EffModifier struct {
-	Skill       build.SkillID
-	DamageGroup num.BPS
-	Factor      num.RatioFP
-	Casts       num.RatioFP
-	Period      num.Millis
+	Skill        build.SkillID
+	DamageGroup  num.BPS
+	Factor       num.RatioFP
+	Casts        num.RatioFP
+	Period       num.Millis
+	WithoutState bool
 }
 
 // EffTerm is a per-second term that is not a bar cast (coordination,
@@ -107,6 +111,18 @@ func rate(c Contract, m EffModifier) (float64, error) {
 	return orOne(m.Casts) / (float64(period) / num.MillisPerSecond), nil
 }
 
+// withoutStateFactor is the skill's WithoutStateFactor when the build casts it
+// without its consumed state, 1.0 otherwise.
+func withoutStateFactor(c Contract, m EffModifier) (float64, error) {
+	if !m.WithoutState {
+		return 1, nil
+	}
+	if c.WithoutStateFactor <= 0 {
+		return 0, fmt.Errorf("%w: %s cast without state but has no without-state factor", ErrInvalidContract, c.SkillID)
+	}
+	return c.WithoutStateFactor.Float64(), nil
+}
+
 // ComputeEfficiency is the static calculator of §9.1: basic coefficient per
 // interval (raised by set attack-speed uptime), plus each bar skill's
 // coefficient × (1 + output group) × factor × rate, plus the extra terms, all
@@ -139,8 +155,12 @@ func ComputeEfficiency(p Params, in EfficiencyInput) (Efficiency, error) {
 		if err != nil {
 			return Efficiency{}, err
 		}
+		without, err := withoutStateFactor(c, m)
+		if err != nil {
+			return Efficiency{}, err
+		}
 		group := num.BPS(num.BPSScale + int64(m.DamageGroup) + in.Set.group(id)).Float64()
-		add(string(id), num.ProductF(c.Coefficient.Float64(), group, orOne(m.Factor), r))
+		add(string(id), num.ProductF(c.Coefficient.Float64(), group, orOne(m.Factor), without, r))
 	}
 	for _, e := range in.Extras {
 		if e.Period <= 0 {

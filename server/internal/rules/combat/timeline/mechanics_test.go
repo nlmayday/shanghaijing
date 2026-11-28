@@ -253,7 +253,8 @@ func coefPerSecond(r Result, id string, attack int64, limit num.Millis) float64 
 // Each bar also runs the 60 s dummy in normal mode; the gap to the static
 // value is logged for the report. 毒经 and 血煞 carry known deviations of the
 // static simplifications (DEC-2026-080, ISS-100): measured +3.2% (毒经, 毒蚀
-// averages 2.5 layers) and +2.2% (血煞, counter phase), so they are held to
+// averages 2.5 layers) and +2.1% (血煞 against the DEC-2026-091 static 1.5190,
+// counter phase), so they are held to
 // known_deviation_tolerance_bps (4%) against the static value. This is only a
 // "simulation is not broken" smoke check; balance is judged by gate P0-G05
 // against the 04 §9 target ranges using the simulated values.
@@ -286,16 +287,13 @@ func TestManualsAgainstStatic(t *testing.T) {
 			case "counters":
 				// §9.1 assumes a hit lands in 60% of 破阵冲's 0.6 s window; the
 				// fixed-phase dummy decides this per run. Reported, not asserted.
-				// §9.1 also lets 震脉反击 consume a counter every 18 s at 160%;
-				// 04 §6.2 lets it cast without one at 80% (DEC-2026-089 fixed
-				// the test data, which had forbidden that), so the full-rhythm
-				// policy casts it on cooldown and the counter it would have
-				// taken goes to a 270% 崩山拳 instead: + 1.6 × 0.8 / 18 =
-				// +0.0711/s over static (1.6 lost, 1.6 regained by the basic).
-				// The known-deviation tolerance is held against static + 0.0711.
+				// The static value follows §9.1 as recomputed by DEC-2026-091
+				// (震脉反击 on cooldown at 80% without a counter, §6.2; every
+				// counter goes to a 270% 崩山拳). The test compares against the
+				// design table and does not derive the baseline from the result.
 				t.Logf("血煞 counters depend on the dummy's hit phase")
-				if want := m.Static + 1.6*0.8/18; math.Abs(got/want-1) > num.BPS(mf.KnownDeviationToleranceBPS).Float64() {
-					t.Errorf("血煞 %.4f, want static + 0.0711 = %.4f within the known-deviation tolerance", got, want)
+				if math.Abs(dev) > num.BPS(mf.KnownDeviationToleranceBPS).Float64() {
+					t.Errorf("血煞 %.4f, static %.4f (%+.2f%%), over the known-deviation tolerance", got, m.Static, dev*100)
 				}
 			}
 			t.Logf("%s: no-gap %.4f vs static %.4f (%+.2f%%)", m.Name, got, m.Static, dev*100)

@@ -40,7 +40,7 @@
        {"id": "zyw_j1_block", "skill": "ZYW-J1", "status": "buff_stat", "stat": "BLOCK_CHANCE", "value": 2500, "duration_ms": 4000, "pvp_self_scale": true},
        {"id": "zyw_j1_block_reduction", "skill": "ZYW-J1", "status": "buff_stat", "stat": "BLOCK_REDUCTION", "value": 3000, "duration_ms": 4000}],
       "shields": [{"after_buff": "zyw_a2_guard", "consume": "steadfast", "max_hp_bps": 600}]}},
-    {"name": "镇岳·血煞", "static": 1.4479, "known_deviation": "counters", "basic": {"id": "ZYW-A0", "interval_ms": 900, "coef_fp": 11000},
+    {"name": "镇岳·血煞", "static": 1.5190, "known_deviation": "counters", "basic": {"id": "ZYW-A0", "interval_ms": 900, "coef_fp": 11000},
      "bar": [
       {"id": "ZYW-A3", "cd_ms": 14000, "windup_ms": 200, "coef_fp": 8000, "cost": 8, "shape": "SINGLE", "max_targets": 1},
       {"id": "ZYW-X1", "cd_ms": 16000, "windup_ms": 200, "coef_fp": 0, "cost": 9},

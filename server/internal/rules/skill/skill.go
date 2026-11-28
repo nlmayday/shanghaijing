@@ -72,7 +72,11 @@ type Contract struct {
 	LineOfSight bool
 
 	// Resolution.
-	Coefficient           num.RatioFP // coefficient_fp
+	Coefficient num.RatioFP // coefficient_fp
+	// WithoutStateFactor multiplies Coefficient when the skill is cast
+	// without the state it consumes (震脉反击 without a counter: 80%,
+	// 02_requirements/04 §6.2); 0 = the skill has no such reduction.
+	WithoutStateFactor    num.RatioFP
 	FlatValue             int64
 	DamageType            string
 	FormulaVersion        string

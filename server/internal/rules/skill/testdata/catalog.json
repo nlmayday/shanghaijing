@@ -48,7 +48,7 @@
     {"id": "ZYW-J1", "owner": "ZYW", "route": "JIN", "cd_ms": 22000, "windup_ms": 400, "coef_fp": 0, "budget_fp": 50000, "mana": 16, "class": "DEFENSE_HEAL", "hp_bps": 1200, "self_shield_bps": 1200},
     {"id": "ZYW-J2", "owner": "ZYW", "route": "JIN", "finisher": true, "cd_ms": 24000, "windup_ms": 300, "coef_fp": 0, "budget_fp": 10000, "mana": 9},
     {"id": "ZYW-X1", "owner": "ZYW", "route": "XUE", "cd_ms": 16000, "windup_ms": 200, "coef_fp": 0, "budget_fp": 18000, "mana": 9},
-    {"id": "ZYW-X2", "owner": "ZYW", "route": "XUE", "finisher": true, "cd_ms": 18000, "windup_ms": 300, "coef_fp": 16000, "budget_fp": 19000, "mana": 9},
+    {"id": "ZYW-X2", "owner": "ZYW", "route": "XUE", "finisher": true, "cd_ms": 18000, "windup_ms": 300, "coef_fp": 16000, "without_state_fp": 8000, "budget_fp": 19000, "mana": 9},
     {"id": "BCD-A0", "owner": "BCD", "route": "BASIC", "cd_ms": 0, "coef_fp": 10000, "budget_fp": 0, "mana": 0},
     {"id": "BCD-A1", "owner": "BCD", "route": "CORE", "cd_ms": 10000, "windup_ms": 450, "coef_fp": 16000, "budget_fp": 16000, "mana": 7, "class": "MID_AOE"},
     {"id": "BCD-A2", "owner": "BCD", "route": "CORE", "cd_ms": 8000, "windup_ms": 400, "coef_fp": 0, "budget_fp": 25000, "mana": 9, "class": "DEFENSE_HEAL", "hp_bps": 500},
