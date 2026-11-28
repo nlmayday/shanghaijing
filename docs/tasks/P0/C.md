@@ -118,7 +118,7 @@
   - 完成标准：测试通过；状态机的每条迁移边都有测试
 
 - [ ] **P0-C09 世界原型一：米制白盒地图与镜头**（M；依赖 P0-C06）
-  - 依据：`02_requirements/09`§3；`03_content/10`§2、§3.1；`04_ux/02`§2；`05_technology/01`§7
+  - 依据：`02_requirements/09`§3；`03_content/10`§2、§3.1；`04_ux/02`§2；`05_technology/01`§7；`docs/architecture/world-projection.md`（投影公式与画面常量以它为准）
   - 测试先行：
     - [ ] 世界米坐标与屏幕像素的换算往返误差小于半个像素
     - [ ] 镜头跟随角色，在地图边界处被夹住，不显示地图外的区域
@@ -146,7 +146,7 @@
   - 完成标准：测试通过；在 844×390 触屏模拟和 PC 两种输入下都能在白盒地图上走动
 
 - [ ] **P0-C11 世界原型三：遮挡排序与占位精灵**（M；依赖 P0-C09、P0-C06）
-  - 依据：`02_requirements/09`§3.3；`03_content/13`§13；`docs/tasks/README.md`§8；NFR-PERF-003
+  - 依据：`02_requirements/09`§3.3；`03_content/13`§13；`docs/tasks/README.md`§8；NFR-PERF-003；`docs/architecture/world-projection.md`§3
   - 测试先行：
     - [ ] 排序键：按脚底位置排序，位置相同时按 ID，结果稳定
     - [ ] 角色走到高大地物后方时，判定函数返回“需要显示轮廓”

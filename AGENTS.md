@@ -11,6 +11,7 @@
 3. 任务“依据”里列的设计文档章节。读原文，不凭印象。
 4. 做战斗、装备、兽魂、技能相关的任务（A、B、F 线）前，读 [docs/architecture/combat-and-items.md](docs/architecture/combat-and-items.md)。它规定属性怎样重算、装备怎样穿戴、伤害走哪条管线、效果能用哪三种方式影响结算。与它冲突的实现不能合入。
 5. 做试验场相关的任务前，读 [docs/architecture/test-range.md](docs/architecture/test-range.md)。
+6. 做世界渲染、地图工具、地图与地标美术前，读 [docs/architecture/world-projection.md](docs/architecture/world-projection.md)。
 
 设计文档都在 `design/` 目录下（`design/00_governance` 至 `design/08_operations`），入口是 `design/README.md`。任务、代码注释和提交说明里写的 `02_requirements/05`§4 这类出处，都是相对 `design/` 的路径。`design/` 只在开发机上，不进 git。在 git worktree 里工作时它不存在，执行 `make design-link` 建立指向主检出目录的链接。
 
