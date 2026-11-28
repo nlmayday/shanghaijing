@@ -5,7 +5,7 @@
 1. 任务文件引用的需求、验收、界面编号都在设计文档里真实存在；
 2. 首发范围内的需求编号（FR/NFR）、界面编号（UI-*）和验收编号都至少落到一条任务上；
 3. 任务编号唯一，依赖引用的任务编号存在；
-4. 每条任务有“依据”和“完成标准”，服务端任务（A、B 线）有“测试先行”。
+4. 每条任务有“依据”和“完成标准”，服务端与内容任务（A、B、F 线）有“测试先行”。
 
 只用 Python 标准库。设计文档只在开发机上；没有设计文档时只做第 3、4 项。
 用法：python3 tools/task_coverage.py [--write]
@@ -39,8 +39,8 @@ RANGE_RE = re.compile(
 )
 # 通配写法：SOC-B*、TX-*、UI-GUILD-*
 WILD_RE = re.compile(r"(?<![A-Za-z0-9-])((?:[A-Z]+-)+B?)\*")
-TASK_RE = re.compile(r"^- \[[ x]\] \*\*(P\d-[A-EGS]\d{2})\s+(.+?)\*\*(.*)$")
-TASK_REF_RE = re.compile(r"(?<![A-Za-z0-9-])(P\d-[A-EGS]\d{2})(?![0-9])")
+TASK_RE = re.compile(r"^- \[[ x]\] \*\*(P\d-[A-GS]\d{2})\s+(.+?)\*\*(.*)$")
+TASK_REF_RE = re.compile(r"(?<![A-Za-z0-9-])(P\d-[A-GS]\d{2})(?![0-9])")
 
 # 不进首发范围的编号（多服阶段，DEC-2026-017）
 DEFERRED = (
@@ -125,15 +125,15 @@ def main() -> int:
         body = "\n".join(task["body"])
         text = task["title"] + task["head"] + "\n" + body
         # 合同（S）与门禁（G）任务写法较自由，只要求有内容；E 线用“验收”
-        if tid[3] in "ABCD" and "依据：" not in body:
+        if tid[3] in "ABCDF" and "依据：" not in body:
             problems.append(f"{tid} 缺“依据”（{task['file']}:{task['line']}）")
-        if tid[3] in "ABCD" and "完成标准" not in body:
+        if tid[3] in "ABCDF" and "完成标准" not in body:
             problems.append(f"{tid} 缺“完成标准”（{task['file']}:{task['line']}）")
         if tid[3] == "E" and "验收" not in body and "完成标准" not in body:
             problems.append(f"{tid} 缺“验收”（{task['file']}:{task['line']}）")
         if tid[3] in "SG" and not body.strip() and len(task["title"] + task["head"]) < 20:
             problems.append(f"{tid} 没有内容（{task['file']}:{task['line']}）")
-        if tid[3] in "AB" and "测试先行" not in body:
+        if tid[3] in "ABF" and "测试先行" not in body:
             problems.append(f"{tid} 是服务端任务但缺“测试先行”（{task['file']}:{task['line']}）")
         for dep in TASK_REF_RE.findall(task["head"]):
             if dep not in tasks:
@@ -189,16 +189,16 @@ def write_coverage(
         "",
         "## 1. 任务数",
         "",
-        "| 阶段 | A | B | C | D | E | 合同 S | 门禁 G | 合计 |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| 阶段 | A | B | C | D | E | F | 合同 S | 门禁 G | 合计 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     total: dict[str, int] = defaultdict(int)
     for phase in sorted(by_phase):
         c = by_phase[phase]
         for k, v in c.items():
             total[k] += v
-        lines.append(f"| {phase} | " + " | ".join(str(c.get(k, 0)) for k in "ABCDESG") + f" | {sum(c.values())} |")
-    lines.append("| 合计 | " + " | ".join(str(total.get(k, 0)) for k in "ABCDESG") + f" | {sum(total.values())} |")
+        lines.append(f"| {phase} | " + " | ".join(str(c.get(k, 0)) for k in "ABCDEFSG") + f" | {sum(c.values())} |")
+    lines.append("| 合计 | " + " | ".join(str(total.get(k, 0)) for k in "ABCDEFSG") + f" | {sum(total.values())} |")
 
     def table(title: str, prefixes: tuple[str, ...]) -> None:
         lines.extend(["", f"## {title}", "", "| 编号 | 任务 |", "|---|---|"])

@@ -21,13 +21,13 @@ Go 服务端，TypeScript + React + PixiJS 浏览器客户端（手机用同一�
 | P8 运营、治理与商业化 | 运营后台、举报申诉、活动、商城与月契 | 未开始 |
 | P9 上线加固 | 压测、反作弊、故障演练、手机真机、正式美术 | 未开始 |
 
-完整任务清单见 [docs/tasks/](docs/tasks/README.md)：十个阶段约 800 条任务，按五条线拆分，每条写明设计依据、要先写的测试和完成标准。需求与验收编号落到了哪些任务，见 [覆盖表](docs/tasks/COVERAGE.md)；拆任务时发现的设计问题见 [问题单](docs/tasks/ISSUES.md)。
+完整任务清单见 [docs/tasks/](docs/tasks/README.md)：十个阶段约 800 条任务，按六条线拆分，每条写明设计依据、要先写的测试和完成标准。需求与验收编号落到了哪些任务，见 [覆盖表](docs/tasks/COVERAGE.md)；拆任务时发现的设计问题见 [问题单](docs/tasks/ISSUES.md)。
 
 ## 目录
 
 | 目录 | 内容 |
 |---|---|
-| `docs/tasks/` | 分阶段任务清单，每个阶段按五条线拆分 |
+| `docs/tasks/` | 分阶段任务清单，每个阶段按六条线拆分 |
 | `proto/` | 协议定义，Go 与 TypeScript 代码由它生成 |
 | `server/` | Go 服务端：公式库、世界运行时、资产内核、各业务域 |
 | `web/` | 玩家客户端 |
