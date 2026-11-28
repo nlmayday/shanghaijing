@@ -265,6 +265,10 @@ message LedgerLine {
   int64 cap_absolute_micro = 9;
   int64 used_absolute_micro = 10;
   repeated LedgerContribution contributions = 11;
+  // 原文没有设上限（如装备分量），此时 cap_* 无意义（DEC-2026-085）。
+  bool uncapped = 12;
+  // 不计入自然预算、单列报告（如 BUD-COMP，主数值表§3.2）。
+  bool outside_natural_budget = 13;
 }
 
 enum LedgerResource {
@@ -272,6 +276,8 @@ enum LedgerResource {
   LEDGER_RESOURCE_SPIRIT_STONE = 1;
   LEDGER_RESOURCE_CULTIVATION = 2;
   LEDGER_RESOURCE_MATERIAL = 3;
+  // 装备期望件数（R_i 的装备分量，主数值表§3.1）。
+  LEDGER_RESOURCE_EQUIPMENT = 4;
 }
 
 enum LedgerUnit {
@@ -282,6 +288,8 @@ enum LedgerUnit {
   LEDGER_UNIT_S = 2;
   // 材料份。
   LEDGER_UNIT_PORTION = 3;
+  // 装备件数。
+  LEDGER_UNIT_PIECE = 4;
 }
 
 message LedgerContribution {
