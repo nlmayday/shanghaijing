@@ -1,0 +1,42 @@
+# 周期与强化占比。出处：
+#   02_requirements/00 §4（普通怪材料 30 份/小时、混合可用预期 42 份/小时；每小时 150 只、装备抽取 2%、宝品条件 2%）、
+#   §5（各大境界停留约 4/12/24/50/50 小时；G1 P50 = 停留 25%，夹在 2–8 小时，P90 = P50×2；G2 从金丹累计 30/60 小时；
+#     G3 进入化神后 120/240 小时）、§9 第 4 条（强化占 G1/G2/G3 P50 分别 5%–30%、15%–30%、10%–25%，保守 30 份对 P90
+#     复核同一上限）、§10（F_G = min(42, 60%×800r÷12r)；强化灵石每份 12r）；
+#   02_requirements/22 §2.1.1（逐档审计口径：G1 八部位 +0→+3、G2 节点 12 的 +3→+10、G3 节点 20 的 +0→+12 扣元婴
+#     节点 16 的 +0→+10 跨境界继承）；02_requirements/23 §7.1、§7.2（供给公式，至少一件概率 1−exp(−期望)）。
+# 时长以毫小时（1/1000 小时）记。
+material_expected_per_hour 42
+material_conservative_per_hour 30
+stone_budget_per_hour 800
+stone_per_material 12
+enhance_stone_share_bps 6000
+stay lianqi 4000
+stay zhuji 12000
+stay jindan 24000
+stay yuanying 50000
+stay huashen 50000
+g1_stay_share_bps 2500
+g1_min_mh 2000
+g1_max_mh 8000
+p90_factor 2
+# target band from_realm p50_mh（G2 从金丹开始累计，G3 进入化神后）
+target G2 jindan 30000
+target G3 huashen 120000
+# redline band min_bps max_bps
+redline G1 500 3000
+redline G2 1500 3000
+redline G3 1000 2500
+# audit band node from_level to_level inherit_src_node inherit_src_level（0 为不扣继承）
+audit G1 1 0 3 0 0
+audit G1 8 0 3 0 0
+audit G1 20 0 3 0 0
+audit G2 12 3 10 0 0
+audit G3 20 0 12 16 10
+# 供给
+kills_per_hour 150
+equip_draw_bps 200
+slot_count 8
+class_count 4
+bao_share_bps 200
+target_probability_bps 9000

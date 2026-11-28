@@ -106,6 +106,7 @@ type Params struct {
 	QuestTiers             []QuestTier
 	RVector                RVectorParams
 	Trade                  TradeParams
+	Cycle                  CycleParams
 }
 
 func (p Params) realm(id build.RealmID) (RealmRow, error) {

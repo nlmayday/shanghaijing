@@ -1,0 +1,17 @@
+# 期望值。出处：02_requirements/22 §2.1.1 逐档增量表；02_requirements/00 §5、§10；02_requirements/23 §7.2、§8。
+# g1 realm_id p50_mh
+g1 lianqi 2000
+g1 zhuji 3000
+g1 jindan 6000
+g1 yuanying 8000
+g1 huashen 8000
+# share band node materials p50_share_percent p90_conservative_percent（设计表保留一位小数）
+share G1 1 24 30.0 20.0
+share G1 8 25 20.8 13.9
+share G1 20 39 12.2 8.1
+share G2 12 275 22.9 15.3
+share G3 20 1082 22.5 15.0
+# 节点 20 整套 +0→+12：保守材料小时、混合预期材料小时、灵石约束小时、瓶颈
+set20 38.23 27.31 28.68 STONE
+# 供给：至少一件 90% 所需小时（23 §7.2）：指定门派武器、指定非武器部位、宝品指定非武器部位、宝品指定门派武器
+supply 24.56 6.14 307 1228
