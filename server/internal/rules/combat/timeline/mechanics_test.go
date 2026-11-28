@@ -89,10 +89,12 @@ type jsonManual struct {
 }
 
 type manualsFile struct {
-	Attack       int64        `json:"attack"`
-	HorizonMS    int64        `json:"horizon_ms"`
-	ToleranceBPS int64        `json:"tolerance_bps"`
-	Manuals      []jsonManual `json:"manuals"`
+	Attack       int64 `json:"attack"`
+	HorizonMS    int64 `json:"horizon_ms"`
+	ToleranceBPS int64 `json:"tolerance_bps"`
+	// KnownDeviationToleranceBPS bounds 毒经 and 血煞 against static (DEC-2026-080).
+	KnownDeviationToleranceBPS int64        `json:"known_deviation_tolerance_bps"`
+	Manuals                    []jsonManual `json:"manuals"`
 }
 
 func skillIDs(ss []string) []build.SkillID {
@@ -191,7 +193,11 @@ func coefPerSecond(r Result, id string, attack int64, limit num.Millis) float64 
 // 60 s window quantises 16–20 s cooldowns (one cast is 1.7–2% of the total).
 // Each bar also runs the 60 s dummy in normal mode; the gap to the static
 // value is logged for the report. 毒经 and 血煞 carry known deviations of the
-// static simplifications, checked against their documented amounts.
+// static simplifications (DEC-2026-080, ISS-100): measured +3.2% (毒经, 毒蚀
+// averages 2.5 layers) and +2.2% (血煞, counter phase), so they are held to
+// known_deviation_tolerance_bps (4%) against the static value. This is only a
+// "simulation is not broken" smoke check; balance is judged by gate P0-G05
+// against the 04 §9 target ranges using the simulated values.
 func TestManualsAgainstStatic(t *testing.T) {
 	p, f := loadKernel(t)
 	mf := loadManuals(t)
@@ -215,10 +221,16 @@ func TestManualsAgainstStatic(t *testing.T) {
 				if want := m.Static + 0.05; math.Abs(got/want-1) > num.BPS(mf.ToleranceBPS).Float64() {
 					t.Errorf("毒经 %.4f, want static + 0.05 = %.4f", got, want)
 				}
+				if math.Abs(dev) > num.BPS(mf.KnownDeviationToleranceBPS).Float64() {
+					t.Errorf("毒经 %+.2f%% from static, over the known-deviation tolerance", dev*100)
+				}
 			case "counters":
 				// §9.1 assumes a hit lands in 60% of 破阵冲's 0.6 s window; the
 				// fixed-phase dummy decides this per run. Reported, not asserted.
 				t.Logf("血煞 counters depend on the dummy's hit phase")
+				if math.Abs(dev) > num.BPS(mf.KnownDeviationToleranceBPS).Float64() {
+					t.Errorf("血煞 %+.2f%% from static, over the known-deviation tolerance", dev*100)
+				}
 			}
 			t.Logf("%s: no-gap %.4f vs static %.4f (%+.2f%%)", m.Name, got, m.Static, dev*100)
 

@@ -3,6 +3,7 @@
   "attack": 10000,
   "horizon_ms": 3600000,
   "tolerance_bps": 50,
+  "known_deviation_tolerance_bps": 400,
   "manuals": [
     {"name": "青冥·杀伐", "static": 1.8983, "basic": {"id": "QMJ-A0", "interval_ms": 800, "coef_fp": 10000},
      "bar": [
