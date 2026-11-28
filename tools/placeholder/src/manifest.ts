@@ -77,11 +77,23 @@ export interface BuildOptions {
   readonly licensesFile: string;
   /** The Flare pack built by tools/assetpack (outDir/flare), or null to leave sprites out. */
   readonly flareDir: string | null;
+  /**
+   * Strict mode (ASSETS_STRICT=1, used by the public-repo and license gates):
+   * art without an ASSET_LICENSES.csv row fails the build. Otherwise it is
+   * skipped with a warning and the placeholder stays (decision d7).
+   */
+  readonly strict?: boolean;
 }
 
 export interface BuildResult {
   readonly manifest: Manifest;
   readonly errors: string[];
+  readonly warnings: string[];
+}
+
+/** Strict only when ASSETS_STRICT=1. */
+export function strictFromEnv(env: Readonly<Record<string, string | undefined>>): boolean {
+  return env.ASSETS_STRICT === "1";
 }
 
 /**
@@ -91,9 +103,15 @@ export interface BuildResult {
  */
 export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const licenses = parseLicenses(readFileSync(options.licensesFile, "utf8"));
-  const art = options.artDir ? scanArt(options.artDir) : new Map<string, string>();
-  const ids = [...new Set([...options.ids, ...art.keys()])].sort();
   const errors: string[] = [];
+  const warnings: string[] = [];
+  const art = options.artDir ? scanArt(options.artDir) : new Map<string, string>();
+  for (const [id, path] of [...art]) {
+    if (licenses.has(id) || options.strict) continue;
+    warnings.push(`跳过未登记许可的美术图 ${id}（${path}）：ASSET_LICENSES.csv 没有这一行，先用占位`);
+    art.delete(id);
+  }
+  const ids = [...new Set([...options.ids, ...art.keys()])].sort();
   const entries: ManifestEntry[] = [];
   for (const id of ids) {
     const parsed = parseResourceId(id);
@@ -127,7 +145,7 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
     return row ? [row] : [];
   });
   writeFileSync(join(options.outDir, LICENSES_FILE), `${JSON.stringify(used, null, 2)}\n`);
-  return { manifest, errors };
+  return { manifest, errors, warnings };
 }
 
 /** Final art: art/<类别>/<资源ID>.png, skipping candidate folders (_*) and acceptance sheets. */

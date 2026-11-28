@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseLicenses } from "./licenses.ts";
-import { DEFAULT_OUT, type Manifest, type ManifestEntry, buildAssets, placeholderReport, validateManifest } from "./manifest.ts";
+import { DEFAULT_OUT, type Manifest, type ManifestEntry, buildAssets, placeholderReport, strictFromEnv, validateManifest } from "./manifest.ts";
 import { collectRegistry } from "./registry.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
@@ -160,11 +160,45 @@ describe("buildAssets", () => {
     expect(written.build).toBe(changed.manifest.build);
   });
 
-  it("fails when art has no row in ASSET_LICENSES.csv", async () => {
+  it("in strict mode fails when art has no row in ASSET_LICENSES.csv (ART-AT-012)", async () => {
     const { out, art, licensesFile } = setup();
     writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), Buffer.from("unlicensed"));
-    const result = await buildAssets({ ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null });
+    const result = await buildAssets({ ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null, strict: true });
     expect(result.errors.join("\n")).toContain("SKL_BCDD2_DEFAULT_ICON_V001");
+  });
+
+  it("by default skips unlicensed art with a warning and keeps the placeholder (decision d7)", async () => {
+    const { out, art, licensesFile } = setup();
+    writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), Buffer.from("unlicensed"));
+    mkdirSync(join(art, "landmarks"), { recursive: true });
+    writeFileSync(join(art, "landmarks", "ENV_W01_DEFAULT_GROUND_V001.png"), Buffer.from("unlicensed, not registered"));
+    const result = await buildAssets({ ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null });
+    expect(result.errors).toEqual([]);
+    expect(result.warnings.join("\n")).toContain("SKL_BCDD2_DEFAULT_ICON_V001");
+    expect(result.warnings.join("\n")).toContain("ENV_W01_DEFAULT_GROUND_V001");
+    expect(result.manifest.entries).toEqual([
+      expect.objectContaining({ id: "SKL_BCDD2_DEFAULT_ICON_V001", placeholder: true, license: "SHJ_PLACEHOLDER" }),
+    ]);
+  });
+
+  it("never scans art folders starting with an underscore", async () => {
+    const { out, art, licensesFile } = setup();
+    for (const dir of ["_wip", "_mail", "_style_candidates"]) {
+      mkdirSync(join(art, dir), { recursive: true });
+      writeFileSync(join(art, dir, "SOL_QIONGQI_DEFAULT_ICON_V001.png"), Buffer.from("wip"));
+    }
+    const result = await buildAssets({ ids: [], outDir: out, artDir: art, licensesFile, flareDir: null, strict: true });
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.manifest.entries).toEqual([]);
+  });
+});
+
+describe("strictFromEnv", () => {
+  it("is strict only when ASSETS_STRICT=1", () => {
+    expect(strictFromEnv({ ASSETS_STRICT: "1" })).toBe(true);
+    expect(strictFromEnv({ ASSETS_STRICT: "0" })).toBe(false);
+    expect(strictFromEnv({})).toBe(false);
   });
 });
 

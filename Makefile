@@ -191,7 +191,7 @@ design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR�
 
 # ---------------------------------------------------------------- 素材
 
-assets: ## 转换 Flare 素材（SHJ_FLARE_DIR 或 SHJ_REF_DIR），生成占位图与资源清单到 web/public/packs（不进 git）
+assets: ## 转换 Flare 素材、生成占位图与资源清单到 web/public/packs（不进 git）；未登记许可的美术图默认跳过并警告，ASSETS_STRICT=1 时报错
 	@if [ -n "$${SHJ_FLARE_DIR:-}$${SHJ_REF_DIR:-}" ]; then pnpm -C tools/assetpack run build:flare; \
 	else echo "没有设置 SHJ_FLARE_DIR 或 SHJ_REF_DIR：跳过 Flare 转换，只生成占位图"; fi
 	pnpm -C tools/placeholder run build
