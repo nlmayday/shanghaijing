@@ -172,7 +172,7 @@ func StackStatus(p Params, cur []ActiveStatus, in ActiveStatus) ([]ActiveStatus,
 		return nil, err
 	}
 	out := slices.Clone(cur)
-	idx := matchStatus(out, in, def.Stack == StackLayers)
+	idx := matchStatus(out, in, def.Stack == StackLayers, def.Category == CategoryBuffStat)
 	if idx < 0 {
 		if def.Stack == StackLayers {
 			in.Stacks = min(max(in.Stacks, 1), def.MaxStacks)
@@ -214,11 +214,12 @@ func StackStatus(p Params, cur []ActiveStatus, in ActiveStatus) ([]ActiveStatus,
 // matchStatus finds the instance an incoming status stacks onto: the one from
 // the same source, else the first of the same status. LAYERS keeps one group
 // per source (DEC-2026-084), so only a same-source instance matches there.
-func matchStatus(cur []ActiveStatus, in ActiveStatus, perSource bool) int {
+// BUFF_STAT compares instances of the same effect only (§7.0.1 同名).
+func matchStatus(cur []ActiveStatus, in ActiveStatus, perSource, perEffect bool) int {
 	idx := -1
 	for i, s := range cur {
 		switch {
-		case s.StatusID != in.StatusID:
+		case s.StatusID != in.StatusID || (perEffect && s.Effect != in.Effect):
 		case s.Source == in.Source:
 			return i
 		case idx < 0 && !perSource:

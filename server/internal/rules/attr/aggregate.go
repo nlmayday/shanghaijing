@@ -174,9 +174,62 @@ func ApplyConditions(p Params, s Snapshot, ctx Context) (Snapshot, error) {
 
 // WithCombatSources re-aggregates a snapshot with extra combat-layer sources
 // (the effects on an entity: buffs and debuffs, architecture §3 provider
-// "effect", rule D3 way 1). Not implemented yet (P0 kernel gaps).
+// "effect", rule D3 way 1). A snapshot from Aggregate is recomputed from its
+// own sources plus extra, with ctx's conditions and the original anchors, so
+// permanent caps come first and the combat cap bounds the sum (§10). A
+// snapshot without aggregation state (a bare panel) takes its values as the
+// permanent layer and adds extra through the same formula without caps: a
+// bare panel carries no cap table. Every extra source must be a combat
+// source. The input snapshot is not modified.
 func WithCombatSources(p Params, s Snapshot, extra []Source, ctx Context) (Snapshot, error) {
-	return s, nil
+	for _, e := range extra {
+		if err := p.checkSource(e); err != nil {
+			return Snapshot{}, err
+		}
+		if e.Layer != LayerCombat {
+			return Snapshot{}, fmt.Errorf("%w: effect source %s is not a combat source", ErrInvalidSource, e.ID)
+		}
+	}
+	if s.state == nil {
+		return bareWith(s, extra)
+	}
+	if err := p.Validate(); err != nil {
+		return Snapshot{}, err
+	}
+	src := append(slices.Clone(s.state.sources), extra...)
+	slices.SortFunc(src, compareSources)
+	res, err := p.compute(s.state.layer, src, ctx.Conditions, s.state.anchors)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	out := s
+	for i := range res {
+		out.Values[i] = res[i].value
+	}
+	return out, nil
+}
+
+// bareWith adds combat sources to a snapshot without aggregation state.
+func bareWith(s Snapshot, extra []Source) (Snapshot, error) {
+	if len(extra) == 0 {
+		return s, nil
+	}
+	src := make([]Source, 0, NumStats+len(extra))
+	for i, v := range s.Values {
+		if v != 0 {
+			src = append(src, Source{ID: "panel", Stat: StatIndex(i).ID(), Kind: KindFixed, Layer: LayerPermanent, Raw: v})
+		}
+	}
+	src = append(src, extra...)
+	res, err := Params{}.compute(LayerCombat, src, nil, NodeAnchors{})
+	if err != nil {
+		return Snapshot{}, err
+	}
+	out := s
+	for i := range res {
+		out.Values[i] = res[i].value
+	}
+	return out, nil
 }
 
 // compute accumulates the active sources and evaluates every stat.

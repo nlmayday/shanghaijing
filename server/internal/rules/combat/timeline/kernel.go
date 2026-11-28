@@ -81,7 +81,11 @@ type cast struct {
 // unit is one combatant's mutable run state; it never escapes Run.
 type unit struct {
 	c          *Combatant
-	snap       attr.Snapshot
+	snap       attr.Snapshot // current snapshot: base plus the attribute buffs held
+	base       attr.Snapshot // the combatant's own snapshot (conditional sources unfolded)
+	plain      attr.Snapshot // base folded with the scenario conditions, no buffs
+	rebuilds   uint64        // re-aggregations so far (panel version offset)
+	nodeFired  map[string]num.Millis
 	hp         int64
 	shields    []combat.Shield
 	mp, mpMax  int64 // mpScale units
@@ -126,14 +130,19 @@ func newUnit(p Params, sc Scenario, c *Combatant) (*unit, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := c.Mechanics.validateBuffs(p.Combat); err != nil {
+		return nil, err
+	}
 	snap := snapshotOf(c.Panel)
+	base := snap
 	if c.Snapshot != nil {
 		var err error
+		base = *c.Snapshot
 		if snap, err = attr.ApplyConditions(p.Attr, *c.Snapshot, attr.Context{Conditions: sc.Conditions}); err != nil {
 			return nil, fmt.Errorf("timeline: combatant %s conditions: %w", c.ID, err)
 		}
 	}
-	u := &unit{c: c, snap: snap, defs: defs, cooldowns: map[build.SkillID]num.Millis{},
+	u := &unit{c: c, snap: snap, base: base, plain: snap, defs: defs, cooldowns: map[build.SkillID]num.Millis{}, nodeFired: map[string]num.Millis{},
 		commits: map[build.SkillID]num.Millis{}, cdrFired: map[int]num.Millis{}, windowUsed: map[string]bool{}}
 	u.hp = stat(&u.snap, attr.StatHPMax)
 	if u.hp <= 0 {
@@ -166,6 +175,16 @@ type pendingHit struct {
 	from, to *unit
 	c        skill.Contract
 	seq      uint64
+	ordinal  int        // target order within the cast (0 = first target)
+	count    int        // targets the cast hits
+	cast     *castState // shared by every hit of one cast
+}
+
+// castState is what the hits of one multi-target cast share: the stacks of
+// the caster's own resources, read and consumed once at the first target
+// (剑气 consumed by 剑气回环 counts for every target it hits).
+type castState struct {
+	ownStacks map[int]int
 }
 
 func (r *runState) emit(e Event) {
@@ -410,8 +429,11 @@ func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error)
 	if err := r.selfHeal(u, c, t); err != nil {
 		return nil, err
 	}
-	to := r.target(u)
-	if to == nil || (c.Coefficient == 0 && c.FlatValue == 0 && len(c.ApplyEffectIDs) == 0) {
+	if err := r.selfBuffs(u, c.SkillID, false, t); err != nil {
+		return nil, err
+	}
+	targets := r.targets(u, c)
+	if len(targets) == 0 || (c.Coefficient == 0 && c.FlatValue == 0 && len(c.ApplyEffectIDs) == 0 && !hasTargetBuffs(u.c, c.SkillID)) {
 		return nil, nil
 	}
 	n := max(u.c.Mechanics.skillMod(c.SkillID).Hits, 1)
@@ -421,12 +443,48 @@ func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error)
 		return nil, err
 	}
 	part.Coefficient = num.RatioFP(share)
-	out := make([]pendingHit, 0, n)
-	for range n {
-		r.hitSeq++
-		out = append(out, pendingHit{from: u, to: to, c: part, seq: r.hitSeq})
+	shared := &castState{ownStacks: map[int]int{}}
+	out := make([]pendingHit, 0, n*len(targets))
+	for k, to := range targets {
+		for range n {
+			r.hitSeq++
+			out = append(out, pendingHit{from: u, to: to, c: part, seq: r.hitSeq, ordinal: k, count: len(targets), cast: shared})
+		}
 	}
-	return out, nil
+	return out, r.castShields(u, c.SkillID, len(targets), t)
+}
+
+// targets lists the living enemies a cast hits, in ID order from the first
+// (05 §4.4 "几何命中"). A skill with max_targets above one, or an area shape
+// (anything but SINGLE or NONE), hits up to max_targets enemies, every enemy
+// when max_targets is empty; others hit the first enemy. The timeline has
+// no positions: the scenario's enemies stand inside the area (a pack or a
+// group fight bunched in range, 23 §11.1).
+func (r *runState) targets(u *unit, c skill.Contract) []*unit {
+	limit := 1
+	if area(c.Shape) {
+		limit = len(r.units)
+		if c.MaxTargets > 0 {
+			limit = c.MaxTargets
+		}
+	}
+	if c.MaxTargets > 1 {
+		limit = c.MaxTargets
+	}
+	var out []*unit
+	for _, o := range r.units {
+		if o.c.Side != u.c.Side && !o.dead {
+			out = append(out, o)
+			if len(out) == limit {
+				break
+			}
+		}
+	}
+	return out
+}
+
+func area(shape string) bool {
+	return shape != "" && shape != "SINGLE" && shape != "NONE"
 }
 
 // selfShield applies a skill's self shield (05 §6.2, §6.5).

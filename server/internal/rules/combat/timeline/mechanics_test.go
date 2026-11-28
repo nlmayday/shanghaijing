@@ -286,9 +286,16 @@ func TestManualsAgainstStatic(t *testing.T) {
 			case "counters":
 				// §9.1 assumes a hit lands in 60% of 破阵冲's 0.6 s window; the
 				// fixed-phase dummy decides this per run. Reported, not asserted.
+				// §9.1 also lets 震脉反击 consume a counter every 18 s at 160%;
+				// 04 §6.2 lets it cast without one at 80% (DEC-2026-089 fixed
+				// the test data, which had forbidden that), so the full-rhythm
+				// policy casts it on cooldown and the counter it would have
+				// taken goes to a 270% 崩山拳 instead: + 1.6 × 0.8 / 18 =
+				// +0.0711/s over static (1.6 lost, 1.6 regained by the basic).
+				// The known-deviation tolerance is held against static + 0.0711.
 				t.Logf("血煞 counters depend on the dummy's hit phase")
-				if math.Abs(dev) > num.BPS(mf.KnownDeviationToleranceBPS).Float64() {
-					t.Errorf("血煞 %+.2f%% from static, over the known-deviation tolerance", dev*100)
+				if want := m.Static + 1.6*0.8/18; math.Abs(got/want-1) > num.BPS(mf.KnownDeviationToleranceBPS).Float64() {
+					t.Errorf("血煞 %.4f, want static + 0.0711 = %.4f within the known-deviation tolerance", got, want)
 				}
 			}
 			t.Logf("%s: no-gap %.4f vs static %.4f (%+.2f%%)", m.Name, got, m.Static, dev*100)

@@ -22,6 +22,7 @@ type damageInput struct {
 	depth    int  // 0 = root event, 1 = derived (05 §8.1)
 	basic    bool // a basic attack (basic lifesteal); ticks and derived hits never lifesteal
 	steal    bool // eligible for lifesteal
+	ordinal  int  // target order within a multi-target cast (lifesteal efficiency, 05 §6.3)
 }
 
 // deal resolves one direct hit through combat.ResolveHit, applies it and
@@ -60,6 +61,9 @@ func (r *runState) land(in damageInput, hit combat.HitResult, t num.Millis) (int
 		if err := r.takeHit(in.to, t); err != nil {
 			return 0, err
 		}
+		if err := r.whileBuffGains(in.to, dmg.HPDamage, t); err != nil {
+			return 0, err
+		}
 		if in.steal {
 			if err := r.lifesteal(in, dmg.HPDamage, t); err != nil {
 				return 0, err
@@ -80,7 +84,7 @@ func (r *runState) lifesteal(in damageInput, loss int64, t num.Millis) error {
 	}
 	u := in.from
 	res, w, err := combat.ResolveLifesteal(r.p.Combat, combat.LifestealInput{
-		Attacker: u.snap, Scene: r.sc.Scene, HPLoss: loss, Basic: in.basic, Authorised: !in.basic,
+		Attacker: u.snap, Scene: r.sc.Scene, HPLoss: loss, Basic: in.basic, Authorised: !in.basic, TargetOrdinal: in.ordinal,
 		Missing: stat(&u.snap, attr.StatHPMax) - u.hp, AttackerInPVP: r.pvp(), At: t,
 	}, u.recovery)
 	if err != nil {
@@ -110,7 +114,7 @@ func (r *runState) resolve(h pendingHit, t num.Millis) error {
 		}
 		coef, _ = coef.Mul(mods.factor, num.Floor)
 		hit, _, err := r.deal(damageInput{from: h.from, to: h.to, skill: h.c.SkillID, coef: coef, flat: h.c.FlatValue,
-			group: mods.group, canCrit: true, block: h.c.Blockable, basic: h.c.Route == skill.RouteBasic, steal: true}, t)
+			group: mods.group, canCrit: true, block: h.c.Blockable, basic: h.c.Route == skill.RouteBasic, steal: true, ordinal: h.ordinal}, t)
 		if err != nil {
 			return err
 		}
@@ -127,6 +131,12 @@ func (r *runState) resolve(h pendingHit, t num.Millis) error {
 			return err
 		}
 	}
+	if err := r.targetBuffs(h.from, h.to, h.c.SkillID, t); err != nil {
+		return err
+	}
+	if h.ordinal == 0 {
+		return r.selfBuffs(h.from, h.c.SkillID, true, t)
+	}
 	return nil
 }
 
@@ -140,7 +150,14 @@ func (r *runState) mods(h pendingHit, t num.Millis) (hitMods, error) {
 			if cr.Skill != h.c.SkillID {
 				continue
 			}
-			n := r.stacks(h.from, i, h.to)
+			n, later := r.stacks(h.from, i, h.to), false
+			if !d.OnTarget && h.cast != nil {
+				// the caster's own resource is read once per cast, at its first target
+				if v, ok := h.cast.ownStacks[i]; ok && h.ordinal > 0 {
+					n, later = v, true
+				}
+				h.cast.ownStacks[i] = n
+			}
 			if n < max(cr.MinStacks, 1) {
 				m.scale(cr.Without)
 				continue
@@ -152,7 +169,7 @@ func (r *runState) mods(h pendingHit, t num.Millis) (hitMods, error) {
 			case cr.CoefOverride != 0:
 				m.coef = cr.CoefOverride
 			}
-			if cr.Mode == ConsumeAll && !(d.OnTarget && r.assumed[d.Status]) {
+			if cr.Mode == ConsumeAll && !later && !(d.OnTarget && r.assumed[d.Status]) {
 				if err := r.consume(h.from, i, h.to, h.c.SkillID, n, t); err != nil {
 					return hitMods{}, err
 				}
@@ -161,8 +178,8 @@ func (r *runState) mods(h pendingHit, t num.Millis) (hitMods, error) {
 	}
 	sm := mech.skillMod(h.c.SkillID)
 	m.group += int64(sm.Group)
-	if r.sc.TargetCount <= 1 {
-		m.scale(sm.SingleTarget)
+	if h.count <= 1 {
+		m.scale(sm.SingleTarget) // the cast hit a single target (04 §5.2)
 	}
 	for _, b := range mech.Distance {
 		if r.sc.Distance >= b.Min && r.sc.Distance <= b.Max {
@@ -224,6 +241,7 @@ func (r *runState) trigger(u, target *unit, hit combat.HitResult, t num.Millis) 
 func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 	res, st, err := combat.ApplyControl(r.p.Combat, combat.ControlInput{
 		StatusID: statusID, Base: h.c.Duration, Tenacity: num.BPS(stat(&h.to.snap, attr.StatTenacity)), At: t,
+		SuperArmor: r.superArmor(h.to),
 	}, h.to.ctl)
 	if err != nil {
 		return err
@@ -264,10 +282,14 @@ func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 // interrupt judges one cast and settles its mana and cooldown (05 §7.0); a
 // failed judgement is returned, never read as "not interrupted".
 func (r *runState) interrupt(h pendingHit, cs *cast, power int, t num.Millis) (bool, error) {
-	ir, err := combat.Interrupt(r.p.Combat, combat.InterruptInput{
+	in := combat.InterruptInput{
 		Phase: phaseOf(cs), Interruptible: cs.c.Interruptible, InterruptImmune: cs.c.InterruptImmune,
 		CastStability: cs.c.CastStability, Power: power, Cost: cs.c.Cost, BaseCooldown: cs.c.Cooldown,
-	})
+	}
+	if o, ok := interruptRule(h.to.c, cs.c.SkillID); ok {
+		in.OverrideOnInterrupt, in.MPCostRatio, in.CooldownRatio = true, o.MPCost, o.Cooldown
+	}
+	ir, err := combat.Interrupt(r.p.Combat, in)
 	if err != nil {
 		return false, fmt.Errorf("timeline: interrupt %s of %s: %w", cs.c.SkillID, h.to.c.ID, err)
 	}

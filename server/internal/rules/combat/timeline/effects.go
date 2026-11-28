@@ -77,10 +77,11 @@ func (r *runState) consume(owner *unit, i int, target *unit, skillID build.Skill
 	if k := findDot(h.dots, d.Status, owner.c.ID); k >= 0 {
 		h.dots = slices.Delete(h.dots, k, k+1)
 	}
-	if ok {
-		r.emit(Event{At: t, Kind: EventResource, Source: owner.c.ID, Target: target.c.ID, Skill: skillID, Note: fmt.Sprintf("%s:-%d=0", d.Status, n)})
+	if !ok {
+		return nil
 	}
-	return nil
+	r.emit(Event{At: t, Kind: EventResource, Source: owner.c.ID, Target: target.c.ID, Skill: skillID, Note: fmt.Sprintf("%s:-%d=0", d.Status, n)})
+	return r.refundMana(owner, d.Status, n, t)
 }
 
 // gain applies the hit gains of a skill hit.
@@ -181,11 +182,15 @@ func (r *runState) tickDot(u *unit, d ResourceDef, tgt *unit, t num.Millis) erro
 func (r *runState) expire(t num.Millis) error {
 	for _, u := range r.units {
 		if slices.ContainsFunc(u.statuses, func(s combat.ActiveStatus) bool { return s.ExpiresAt <= t }) {
+			before := u.statuses
 			out, err := combat.EndStatuses(r.p.Combat, u.statuses, combat.EndEvent{Rule: combat.EndExpire, At: t})
 			if err != nil {
 				return err
 			}
 			u.statuses = out
+			if err := r.endBuffs(u, before, t); err != nil {
+				return err
+			}
 		}
 		u.dots = slices.DeleteFunc(u.dots, func(d dotState) bool { return d.d.ExpiresAt <= t })
 		u.shields = combat.ExpireShields(combat.TargetState{HP: u.hp, Shields: u.shields}, t).Shields
