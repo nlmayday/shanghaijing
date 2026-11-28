@@ -1,0 +1,39 @@
+# 设计文档：只在开发机上，不进公开仓库
+/00_governance/
+/01_product/
+/02_requirements/
+/03_content/
+/04_ux/
+/05_technology/
+/06_data/
+/07_qa/
+/08_operations/
+/archive/
+/reviews/
+/DESIGN_INDEX.md
+
+# 本机与密钥
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# 依赖与生成物
+node_modules/
+dist/
+coverage/
+*.out
+*.test
+/server/bin/
+/reports/
+/backups/
+/_reference/
+/web/public/packs/
+/ops/public/packs/
+
+# agent 本地状态
+.claude/settings.local.json
+.laoban/
