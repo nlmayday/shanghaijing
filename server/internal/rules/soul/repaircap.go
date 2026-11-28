@@ -81,3 +81,53 @@ func CappedRepairCost(p Params, inst build.SoulInstance, cat SourceCategory, poi
 	out.FragmentsWaived, out.SpiritStoneWaived = list.Fragments-out.Fragments, list.SpiritStone-out.SpiritStone
 	return out, nil
 }
+
+// RepairTierCharge is what one repair unit (tier) is paid with.
+type RepairTierCharge struct {
+	Fragments   int64 // fragments taken from the player
+	SpiritStone int64 // capped spirit stone plus the top-up for missing fragments
+}
+
+// RepairPayment is a capped repair paid from the fragments the player
+// holds: missing fragments are made up in spirit stone at the fragment
+// system value, inside the same tier's cap (DEC-2026-090).
+type RepairPayment struct {
+	CappedRepair
+	FragmentsUsed    int64
+	StoneTopUp       int64 // spirit stone paid in place of missing fragments
+	SpiritStoneTotal int64 // CappedRepair.SpiritStone + StoneTopUp
+	Tiers            []RepairTierCharge
+}
+
+// PayRepair prices a capped repair (CappedRepairCost) for a player holding
+// held fragments. Fragments are taken first, tier by tier; a tier short of
+// fragments pays each missing one at FragmentValue in spirit stone, and the
+// top-up counts against that tier's cap.
+func PayRepair(p Params, inst build.SoulInstance, cat SourceCategory, points int, b RepairCapBasis, held int64) (RepairPayment, error) {
+	if held < 0 {
+		return RepairPayment{}, fmt.Errorf("%w: held fragments %d", ErrBadInput, held)
+	}
+	c, err := CappedRepairCost(p, inst, cat, points, b)
+	if err != nil {
+		return RepairPayment{}, err
+	}
+	out := RepairPayment{CappedRepair: c, Tiers: make([]RepairTierCharge, 0, c.Units)}
+	if c.Units == 0 {
+		return out, nil
+	}
+	if b.FragmentValue <= 0 && held < c.Fragments {
+		return RepairPayment{}, fmt.Errorf("%w: %d fragments short with no fragment value to top up", ErrBadInput, c.Fragments-held)
+	}
+	frag, stone := c.Fragments/c.Units, c.SpiritStone/c.Units
+	left := held
+	for range c.Units {
+		used := min(frag, left)
+		left -= used
+		topUp := min((frag-used)*b.FragmentValue, c.UnitCap-used*b.FragmentValue-stone)
+		out.Tiers = append(out.Tiers, RepairTierCharge{Fragments: used, SpiritStone: stone + topUp})
+		out.FragmentsUsed += used
+		out.StoneTopUp += topUp
+	}
+	out.SpiritStoneTotal = c.SpiritStone + out.StoneTopUp
+	return out, nil
+}
