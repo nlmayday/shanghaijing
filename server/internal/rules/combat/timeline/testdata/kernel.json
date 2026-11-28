@@ -1,0 +1,32 @@
+{
+  "_source": "05_technology/01 §4.1 (world_runtime.tick_hz 20); 02_requirements/04 §3 (同阶标准锚点: 平均攻击100、生命2000、防御60、K100、暴击5%/150%、普攻间隔1.0秒参考、PVP系数0.90; 纯普攻PVP连续期望TTK 34.69秒, 离散仿真首击在0时刻、容差3%, DEC-2026-049); 02_requirements/05 §3.2 (攻击浮动上下10%), §2.1 (MP_REGEN 基础1.5%/秒), §6.4, §7.0, §7.0.1, §7.1, §8.1, §10.2–§10.4 (combat 与 skill 参数, 同各自包的测试数据).",
+  "tick_hz": 20,
+  "combat": {
+    "formula_version": "combat-test-v1",
+    "config_hash": "cfg-timeline",
+    "crit_cap_bps": 7500,
+    "scenes": [
+      {"scene": "PVE", "damage_fp": 10000, "heal_fp": 10000, "lifesteal_fp": 10000, "self_effect_fp": 10000, "recovery_cap_bps": 4000},
+      {"scene": "PVP", "damage_fp": 9000, "heal_fp": 7000, "lifesteal_fp": 5000, "self_effect_fp": 5000, "recovery_cap_bps": 3000}
+    ],
+    "heal": {"recovery_window_ms": 5000, "pvp_self_effect_fp": 5000, "shield_single_cap_bps": 2500, "shield_total_cap_bps": 4000, "lifesteal_secondary_bps": 3000, "area_falloff_window_ms": 1000, "area_falloff": [{"from_seq": 1, "factor_bps": 10000}, {"from_seq": 5, "factor_bps": 7000}, {"from_seq": 9, "factor_bps": 5000}]},
+    "control": {"dr_steps_bps": [10000, 5000, 2500, 0], "dr_reset_ms": 8000, "min_control_ms": 100, "interruptible_windup_min_ms": 600, "player_cast_stability": 1, "boss_cast_stability": 2, "on_interrupt_mp_cost_bps": 5000, "on_interrupt_cooldown_bps": 5000},
+    "statuses": [
+      {"id": "STUN", "category": "HARD_CC", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "HARD", "interrupt_power": 2, "super_armor_immune": true},
+      {"id": "ROOT", "category": "ROOT", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "ROOT"}
+    ],
+    "triggers": {"max_depth": 1, "default_icd_ms": 500, "min_icd_ms": 500, "rate_per_window": 5, "rate_window_ms": 1000}
+  },
+  "skill": {
+    "formula_version": "skill-test-v1",
+    "cooldown_reduction_cap_bps": 3000,
+    "min_cooldown_ms": 500,
+    "attack_speed_cap_bps": 10000,
+    "basic_interval_floor_ms": 400,
+    "max_displacement_mm": 6000,
+    "finisher_displacement_mm": 8000,
+    "max_resource": 300
+  },
+  "anchor": {"atk_min": 90, "atk_max": 110, "hp": 2000, "def": 60, "k": 100, "crit_bps": 500, "crit_mult_bps": 15000, "mp": 100, "mp_regen_bps": 150, "basic_interval_ms": 1000},
+  "ttk": {"expected_s": 34.69, "tolerance_bps": 300, "seeds": 10000}
+}

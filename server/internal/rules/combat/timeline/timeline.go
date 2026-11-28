@@ -131,21 +131,6 @@ type Batch struct {
 	FailedReplayIDs []string
 }
 
-// Params are the kernel parameters (step from world_runtime.tick_hz,
-// resource regeneration); P0-A13 adds the fields.
-type Params struct {
-	FormulaVersion string
-	Step           num.Millis
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("timeline.Params.Validate") }
-
-// Run simulates one scenario (P0-A13/A14).
-func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
-	return Result{}, contract.NotImplemented("timeline.Run")
-}
-
 // Metrics computes a combatant's MetricVector from a PVE and a PVP run (P0-A15).
 func Metrics(p Params, pve, pvp Result, combatantID string) (build.MetricVector, error) {
 	return build.MetricVector{}, contract.NotImplemented("timeline.Metrics")
