@@ -122,5 +122,6 @@ func loadParams(t testing.TB) Params {
 			t.Fatalf("soul.txt: unknown row %v", r)
 		}
 	}
+	loadCraft(t, &p)
 	return p
 }

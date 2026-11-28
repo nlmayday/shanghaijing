@@ -142,4 +142,6 @@ type Params struct {
 	CompatibilityMax int // initial and maximum compatibility
 	AbilityRounding  num.Rounding
 	PassiveRounding  num.Rounding
+
+	Craft CraftParams
 }

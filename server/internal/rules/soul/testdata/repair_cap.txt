@@ -1,0 +1,19 @@
+# 维修上限核对的外部输入（不是兽魂参数）。出处：
+#   02_requirements/11 §7.6（兽魂系统最低估值基数 ceil(基数×r_soul)；可交易兽魂碎片每份 40 灵石）；
+#   02_requirements/08 §16（黄、玄、地、天级洞天野生魂掉落概率 5%/10%/15%/25%）；
+#   02_requirements/24 §5（绑定魂按“以该品阶为最低资格的洞天”计：灵品玄级、宝品地级）。
+# valuation quality_id base
+valuation fan 1000
+valuation ling 3000
+valuation bao 9000
+valuation xian 27000
+valuation shen 81000
+# drop risk_tier rate_bps
+drop HUANG 500
+drop XUAN 1000
+drop DI 1500
+drop TIAN 2500
+fragment_value 40
+# bound_tier quality_id risk_tier：绑定魂必须不超限的格子
+bound_tier ling XUAN
+bound_tier bao DI

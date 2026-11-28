@@ -206,6 +206,3 @@ func AptitudeBandOf(p Params, a num.BPS) (string, error) {
 	}
 	return "", fmt.Errorf("%w: aptitude %d outside every band", ErrBadInput, a)
 }
-
-// validateCraft is filled in by P0-B11.
-func (p Params) validateCraft() error { return nil }
