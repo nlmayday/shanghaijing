@@ -1,5 +1,5 @@
 {
-  "_说明": "试玩清单（docs/tasks/P0/README.md）各步的期望数字，脚本里不再写数字。键是步骤号；已覆盖第 1、2、3、5、6 步。",
+  "_说明": "试玩清单（docs/tasks/P0/README.md）各步的期望数字，脚本里不再写数字。键是步骤号。带“清单值”的键是清单原文的数，工作台实测不同时对应步骤标 fixme，见 docs/tasks/P0/C.md 的 C12 进度说明。",
   "step1": { "minChecks": 26, "noDataText": "该域尚无数据", "passText": "通过", "failText": "未通过" },
   "step2": {
     "inputs": { "attacker.attackMin": "100", "attacker.attackMax": "100", "skill.coefficientFp": "1.5", "skill.flatDamage": "20", "target.defense": "60", "target.k": "100" },
@@ -10,6 +10,16 @@
   "step3": {
     "inputs": { "attacker.attackMin": "100", "attacker.attackMax": "100", "skill.coefficientFp": "1", "target.defense": "800", "target.percentArmorBreakBps": "20", "target.flatArmorBreak": "40", "attacker.percentPenBps": "25", "attacker.flatPen": "100", "target.k": "100" },
     "effectiveDefense": "350"
+  },
+  "step4": {
+    "classId": "qmj",
+    "inputs": { "node": "5", "extraSources": "CRIT_CHANCE P 58%; CRIT_CHANCE C 25%", "targetCritResistBps": "20" },
+    "stat": "CRIT_CHANCE",
+    "permanentValue": "5000",
+    "combatValue": "7500",
+    "overflow": "800",
+    "overflowMarker": "\"isOverflowRow\":true",
+    "versusTargetValue": "5500"
   },
   "step5": {
     "heal": { "avgAttack": "100", "targetMaxHp": "1000", "heal.coefficientFp": "2", "heal.flatHeal": "100", "heal.healBonusBps": "20", "heal.healReceivedBps": "10", "heal.antiHealBps": "40", "heal.targetMissingHp": "1000" },
@@ -22,5 +32,93 @@
     "inputs": { "baseDurationMs": "1.2", "tenacityBps": "20", "applyOffsetsMs": "0 0.1 0.2 0.3" },
     "durations": ["0.96 s", "0.48 s", "0.24 s"],
     "lastImmune": true
+  },
+  "step7": {
+    "classId": "qmj",
+    "inputs": { "node": "5" },
+    "bare": { "ATK_AVG": "66", "HP_MAX": "1440", "DEF": "30" },
+    "withStandardEquipment": { "ATK_MIN": "113", "ATK_MAX": "139", "atkAvg": 126, "HP_MAX": "2400", "DEF": "60" }
+  },
+  "step8": {
+    "inputs": { "skillIds": "qmj_a1", "node": "5" },
+    "mpCost": "6",
+    "formulaText": "mp = round_half_up(2 + 2 × 1.6 + 0.2 × 5 s) = 6",
+    "reference": "qmj_sha",
+    "manual": "wly_qi",
+    "withinTarget": "✓",
+    "ratioListed": "76.1%"
+  },
+  "step9": {
+    "weapon": { "slotId": "weapon", "qualityId": "ling", "inputs": { "node": "20", "aptitudeMicro": "1.00" }, "baseAttack": "386" },
+    "ring": { "slotId": "ring", "qualityId": "shen", "inputs": { "node": "20", "aptitudeMicro": "0.95", "forcedAffixes": "ATK:3, LIFESTEAL:3, PERCENT_PEN:3" } }
+  },
+  "step10": {
+    "enhance": { "op": "PRODUCTION_OP_ENHANCE", "inputs": { "node": "20", "fromLevel": "0", "toLevel": "12" }, "materialAmount": "1147", "spiritStoneBaseAmount": "13764", "spiritStoneAmount": "55056" },
+    "inherit": {
+      "op": "PRODUCTION_OP_INHERIT",
+      "slot": "weapon",
+      "inputs": { "inherit.sourceNode": "20", "inherit.sourceEnhanceLevel": "10", "inherit.targetNode": "15", "inherit.targetEnhanceLevel": "0" },
+      "rejectReason": "PRODUCTION_REJECT_REASON_INHERIT_TARGET_REALM_LOWER"
+    }
+  },
+  "step11": {
+    "soul": { "speciesId": "qiongqi", "qualityId": "shen", "inputs": { "aptitudeMicro": "1.10", "passiveId": "SOUL_CRIT", "wearerNode": "20" }, "statId": "CRIT_CHANCE", "resolvedValue": "246" },
+    "synthesis": {
+      "speciesId": "qiongqi",
+      "qualityId": "fan",
+      "inputs": { "aptitudeMicro": "1.00", "synthesis": "qiongqi:fan:1.00:zhuji:WILD; qiongqi:fan:1.00:zhuji:WILD; qiongqi:fan:1.00:zhuji:WILD" },
+      "outputQualityId": "ling",
+      "spiritStoneAmount": "142"
+    }
+  },
+  "step12": {
+    "seed": "1",
+    "qualityPoolId": "field",
+    "inputs": { "monsterRank": "NORMAL", "node": "1", "samples": "200000" },
+    "samplesListed": "1000000",
+    "equipSuccessTheory": "0.02",
+    "classWeaponPerHour": "0.09375"
+  },
+  "step13": {
+    "luck": "40",
+    "qualityPoolId": "field",
+    "inputs": { "monsterRank": "NORMAL", "node": "1", "samples": "20000" },
+    "withLuck": { "fan": "0.598", "ling": "0.38", "bao": "0.022" },
+    "withoutLuck": { "fan": "0.6", "ling": "0.38", "bao": "0.02" }
+  },
+  "step14": {
+    "sin": { "sinValue": "850", "node": "1" },
+    "redNameTierId": "HEAVY",
+    "confiscationBps": "20%",
+    "confiscationCapAmount": "1000",
+    "grottoCount": 8,
+    "firstCollateral": "1000",
+    "lastTwoCollateral": "108000"
+  },
+  "step15": {
+    "seed": "1",
+    "band": "BUILD_BAND_G1",
+    "bandEnd": "ATTRIBUTE_BAND_END_MIDDLE",
+    "manual": "zyw_jin",
+    "simulations": "200",
+    "p50": "52200",
+    "p90": "52200",
+    "bracket": "DURATION_BRACKET_LONG",
+    "thresholds": { "observeMinMs": "30 s", "observeMaxMs": "90 s", "blockMaxMs": "120 s" },
+    "staticEstimate": "50.2"
+  },
+  "step16": { "totalCells": "128" },
+  "step17": {
+    "bands": "BUILD_BAND_G1 BUILD_BAND_G2 BUILD_BAND_G3",
+    "rowsPerBand": { "BUILD_BAND_G1": 5, "BUILD_BAND_G2": 1, "BUILD_BAND_G3": 1 }
+  },
+  "step18": { "realmId": "lianqi", "stoneSourcesAccount": "STONE-SOURCES", "questUsedR": "42.75" },
+  "step19": { "itemIds": ["repair-cap", "soul-fragments", "g2-four-set", "g3-six-set"] },
+  "step20": {
+    "key": "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps",
+    "value": "300",
+    "loot": { "seed": "1", "qualityPoolId": "field", "inputs": { "monsterRank": "NORMAL", "node": "1", "samples": "20000" } },
+    "equipSuccessTheoryBase": "0.02",
+    "equipSuccessTheoryOverride": "0.03"
   }
 }
