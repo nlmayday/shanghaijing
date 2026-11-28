@@ -1,0 +1,37 @@
+# heal-shield：治疗与护盾增幅一件最多一种，玉佩上可并存；low-hp-save：低血减伤不与保命组（save）效果同件。
+table: exclusions
+sources: [02_requirements/07§7.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: output
+  display_name_key: loc.affix.group.output
+  group_id: output
+  member_affix_ids: [aff_atk, aff_crit, aff_crit_dmg]
+  max_per_item_count: 2
+- id: heal-shield
+  display_name_key: loc.affix.group.heal_shield
+  group_id: heal-shield
+  member_affix_ids: [aff_heal, aff_shield]
+  max_per_item_count: 1
+  coexist_only_slot_ids: [pendant]
+- id: scene-damage
+  display_name_key: loc.affix.group.scene_damage
+  group_id: scene-damage
+  member_affix_ids: [aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  max_per_item_count: 1
+- id: low-hp-save
+  display_name_key: loc.affix.group.low_hp_save
+  group_id: low-hp-save
+  member_affix_ids: [aff_low_hp_reduce]
+  max_per_item_count: 1
+  conflict_cooldown_groups: [save]

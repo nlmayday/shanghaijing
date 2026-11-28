@@ -1,0 +1,1695 @@
+# item_level_roll_id 指向 loot/item_level_rolls（P0-D10 录入）。
+table: craft_recipes
+sources: [02_requirements/22§4.1, 02_requirements/22§4.2, 02_requirements/07§14.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: craft-lq-weapon-fan
+  display_name_key: loc.prod.craft.craft_lq_weapon_fan
+  realm: lianqi
+  slot: weapon
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-weapon-ling
+  display_name_key: loc.prod.craft.craft_lq_weapon_ling
+  realm: lianqi
+  slot: weapon
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-weapon-bao
+  display_name_key: loc.prod.craft.craft_lq_weapon_bao
+  realm: lianqi
+  slot: weapon
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-robe-fan
+  display_name_key: loc.prod.craft.craft_lq_robe_fan
+  realm: lianqi
+  slot: robe
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-robe-ling
+  display_name_key: loc.prod.craft.craft_lq_robe_ling
+  realm: lianqi
+  slot: robe
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-robe-bao
+  display_name_key: loc.prod.craft.craft_lq_robe_bao
+  realm: lianqi
+  slot: robe
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-crown-fan
+  display_name_key: loc.prod.craft.craft_lq_crown_fan
+  realm: lianqi
+  slot: crown
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-crown-ling
+  display_name_key: loc.prod.craft.craft_lq_crown_ling
+  realm: lianqi
+  slot: crown
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-crown-bao
+  display_name_key: loc.prod.craft.craft_lq_crown_bao
+  realm: lianqi
+  slot: crown
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-bracer-fan
+  display_name_key: loc.prod.craft.craft_lq_bracer_fan
+  realm: lianqi
+  slot: bracer
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-bracer-ling
+  display_name_key: loc.prod.craft.craft_lq_bracer_ling
+  realm: lianqi
+  slot: bracer
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-bracer-bao
+  display_name_key: loc.prod.craft.craft_lq_bracer_bao
+  realm: lianqi
+  slot: bracer
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-boots-fan
+  display_name_key: loc.prod.craft.craft_lq_boots_fan
+  realm: lianqi
+  slot: boots
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-boots-ling
+  display_name_key: loc.prod.craft.craft_lq_boots_ling
+  realm: lianqi
+  slot: boots
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-boots-bao
+  display_name_key: loc.prod.craft.craft_lq_boots_bao
+  realm: lianqi
+  slot: boots
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-necklace-fan
+  display_name_key: loc.prod.craft.craft_lq_necklace_fan
+  realm: lianqi
+  slot: necklace
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-necklace-ling
+  display_name_key: loc.prod.craft.craft_lq_necklace_ling
+  realm: lianqi
+  slot: necklace
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-necklace-bao
+  display_name_key: loc.prod.craft.craft_lq_necklace_bao
+  realm: lianqi
+  slot: necklace
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-ring-fan
+  display_name_key: loc.prod.craft.craft_lq_ring_fan
+  realm: lianqi
+  slot: ring
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-ring-ling
+  display_name_key: loc.prod.craft.craft_lq_ring_ling
+  realm: lianqi
+  slot: ring
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-ring-bao
+  display_name_key: loc.prod.craft.craft_lq_ring_bao
+  realm: lianqi
+  slot: ring
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-pendant-fan
+  display_name_key: loc.prod.craft.craft_lq_pendant_fan
+  realm: lianqi
+  slot: pendant
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-pendant-ling
+  display_name_key: loc.prod.craft.craft_lq_pendant_ling
+  realm: lianqi
+  slot: pendant
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-lq-pendant-bao
+  display_name_key: loc.prod.craft.craft_lq_pendant_bao
+  realm: lianqi
+  slot: pendant
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-weapon-fan
+  display_name_key: loc.prod.craft.craft_zj_weapon_fan
+  realm: zhuji
+  slot: weapon
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-weapon-ling
+  display_name_key: loc.prod.craft.craft_zj_weapon_ling
+  realm: zhuji
+  slot: weapon
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-weapon-bao
+  display_name_key: loc.prod.craft.craft_zj_weapon_bao
+  realm: zhuji
+  slot: weapon
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-robe-fan
+  display_name_key: loc.prod.craft.craft_zj_robe_fan
+  realm: zhuji
+  slot: robe
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-robe-ling
+  display_name_key: loc.prod.craft.craft_zj_robe_ling
+  realm: zhuji
+  slot: robe
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-robe-bao
+  display_name_key: loc.prod.craft.craft_zj_robe_bao
+  realm: zhuji
+  slot: robe
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-crown-fan
+  display_name_key: loc.prod.craft.craft_zj_crown_fan
+  realm: zhuji
+  slot: crown
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-crown-ling
+  display_name_key: loc.prod.craft.craft_zj_crown_ling
+  realm: zhuji
+  slot: crown
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-crown-bao
+  display_name_key: loc.prod.craft.craft_zj_crown_bao
+  realm: zhuji
+  slot: crown
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-bracer-fan
+  display_name_key: loc.prod.craft.craft_zj_bracer_fan
+  realm: zhuji
+  slot: bracer
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-bracer-ling
+  display_name_key: loc.prod.craft.craft_zj_bracer_ling
+  realm: zhuji
+  slot: bracer
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-bracer-bao
+  display_name_key: loc.prod.craft.craft_zj_bracer_bao
+  realm: zhuji
+  slot: bracer
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-boots-fan
+  display_name_key: loc.prod.craft.craft_zj_boots_fan
+  realm: zhuji
+  slot: boots
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-boots-ling
+  display_name_key: loc.prod.craft.craft_zj_boots_ling
+  realm: zhuji
+  slot: boots
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-boots-bao
+  display_name_key: loc.prod.craft.craft_zj_boots_bao
+  realm: zhuji
+  slot: boots
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-necklace-fan
+  display_name_key: loc.prod.craft.craft_zj_necklace_fan
+  realm: zhuji
+  slot: necklace
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-necklace-ling
+  display_name_key: loc.prod.craft.craft_zj_necklace_ling
+  realm: zhuji
+  slot: necklace
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-necklace-bao
+  display_name_key: loc.prod.craft.craft_zj_necklace_bao
+  realm: zhuji
+  slot: necklace
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-ring-fan
+  display_name_key: loc.prod.craft.craft_zj_ring_fan
+  realm: zhuji
+  slot: ring
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-ring-ling
+  display_name_key: loc.prod.craft.craft_zj_ring_ling
+  realm: zhuji
+  slot: ring
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-ring-bao
+  display_name_key: loc.prod.craft.craft_zj_ring_bao
+  realm: zhuji
+  slot: ring
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-pendant-fan
+  display_name_key: loc.prod.craft.craft_zj_pendant_fan
+  realm: zhuji
+  slot: pendant
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-pendant-ling
+  display_name_key: loc.prod.craft.craft_zj_pendant_ling
+  realm: zhuji
+  slot: pendant
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-zj-pendant-bao
+  display_name_key: loc.prod.craft.craft_zj_pendant_bao
+  realm: zhuji
+  slot: pendant
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-weapon-fan
+  display_name_key: loc.prod.craft.craft_jd_weapon_fan
+  realm: jindan
+  slot: weapon
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-weapon-ling
+  display_name_key: loc.prod.craft.craft_jd_weapon_ling
+  realm: jindan
+  slot: weapon
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-weapon-bao
+  display_name_key: loc.prod.craft.craft_jd_weapon_bao
+  realm: jindan
+  slot: weapon
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-robe-fan
+  display_name_key: loc.prod.craft.craft_jd_robe_fan
+  realm: jindan
+  slot: robe
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-robe-ling
+  display_name_key: loc.prod.craft.craft_jd_robe_ling
+  realm: jindan
+  slot: robe
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-robe-bao
+  display_name_key: loc.prod.craft.craft_jd_robe_bao
+  realm: jindan
+  slot: robe
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-crown-fan
+  display_name_key: loc.prod.craft.craft_jd_crown_fan
+  realm: jindan
+  slot: crown
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-crown-ling
+  display_name_key: loc.prod.craft.craft_jd_crown_ling
+  realm: jindan
+  slot: crown
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-crown-bao
+  display_name_key: loc.prod.craft.craft_jd_crown_bao
+  realm: jindan
+  slot: crown
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-bracer-fan
+  display_name_key: loc.prod.craft.craft_jd_bracer_fan
+  realm: jindan
+  slot: bracer
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-bracer-ling
+  display_name_key: loc.prod.craft.craft_jd_bracer_ling
+  realm: jindan
+  slot: bracer
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-bracer-bao
+  display_name_key: loc.prod.craft.craft_jd_bracer_bao
+  realm: jindan
+  slot: bracer
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-boots-fan
+  display_name_key: loc.prod.craft.craft_jd_boots_fan
+  realm: jindan
+  slot: boots
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-boots-ling
+  display_name_key: loc.prod.craft.craft_jd_boots_ling
+  realm: jindan
+  slot: boots
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-boots-bao
+  display_name_key: loc.prod.craft.craft_jd_boots_bao
+  realm: jindan
+  slot: boots
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-necklace-fan
+  display_name_key: loc.prod.craft.craft_jd_necklace_fan
+  realm: jindan
+  slot: necklace
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-necklace-ling
+  display_name_key: loc.prod.craft.craft_jd_necklace_ling
+  realm: jindan
+  slot: necklace
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-necklace-bao
+  display_name_key: loc.prod.craft.craft_jd_necklace_bao
+  realm: jindan
+  slot: necklace
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-ring-fan
+  display_name_key: loc.prod.craft.craft_jd_ring_fan
+  realm: jindan
+  slot: ring
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-ring-ling
+  display_name_key: loc.prod.craft.craft_jd_ring_ling
+  realm: jindan
+  slot: ring
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-ring-bao
+  display_name_key: loc.prod.craft.craft_jd_ring_bao
+  realm: jindan
+  slot: ring
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-pendant-fan
+  display_name_key: loc.prod.craft.craft_jd_pendant_fan
+  realm: jindan
+  slot: pendant
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-pendant-ling
+  display_name_key: loc.prod.craft.craft_jd_pendant_ling
+  realm: jindan
+  slot: pendant
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-jd-pendant-bao
+  display_name_key: loc.prod.craft.craft_jd_pendant_bao
+  realm: jindan
+  slot: pendant
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-weapon-fan
+  display_name_key: loc.prod.craft.craft_yy_weapon_fan
+  realm: yuanying
+  slot: weapon
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-weapon-ling
+  display_name_key: loc.prod.craft.craft_yy_weapon_ling
+  realm: yuanying
+  slot: weapon
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-weapon-bao
+  display_name_key: loc.prod.craft.craft_yy_weapon_bao
+  realm: yuanying
+  slot: weapon
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-robe-fan
+  display_name_key: loc.prod.craft.craft_yy_robe_fan
+  realm: yuanying
+  slot: robe
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-robe-ling
+  display_name_key: loc.prod.craft.craft_yy_robe_ling
+  realm: yuanying
+  slot: robe
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-robe-bao
+  display_name_key: loc.prod.craft.craft_yy_robe_bao
+  realm: yuanying
+  slot: robe
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-crown-fan
+  display_name_key: loc.prod.craft.craft_yy_crown_fan
+  realm: yuanying
+  slot: crown
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-crown-ling
+  display_name_key: loc.prod.craft.craft_yy_crown_ling
+  realm: yuanying
+  slot: crown
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-crown-bao
+  display_name_key: loc.prod.craft.craft_yy_crown_bao
+  realm: yuanying
+  slot: crown
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-bracer-fan
+  display_name_key: loc.prod.craft.craft_yy_bracer_fan
+  realm: yuanying
+  slot: bracer
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-bracer-ling
+  display_name_key: loc.prod.craft.craft_yy_bracer_ling
+  realm: yuanying
+  slot: bracer
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-bracer-bao
+  display_name_key: loc.prod.craft.craft_yy_bracer_bao
+  realm: yuanying
+  slot: bracer
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-boots-fan
+  display_name_key: loc.prod.craft.craft_yy_boots_fan
+  realm: yuanying
+  slot: boots
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-boots-ling
+  display_name_key: loc.prod.craft.craft_yy_boots_ling
+  realm: yuanying
+  slot: boots
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-boots-bao
+  display_name_key: loc.prod.craft.craft_yy_boots_bao
+  realm: yuanying
+  slot: boots
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-necklace-fan
+  display_name_key: loc.prod.craft.craft_yy_necklace_fan
+  realm: yuanying
+  slot: necklace
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-necklace-ling
+  display_name_key: loc.prod.craft.craft_yy_necklace_ling
+  realm: yuanying
+  slot: necklace
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-necklace-bao
+  display_name_key: loc.prod.craft.craft_yy_necklace_bao
+  realm: yuanying
+  slot: necklace
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-ring-fan
+  display_name_key: loc.prod.craft.craft_yy_ring_fan
+  realm: yuanying
+  slot: ring
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-ring-ling
+  display_name_key: loc.prod.craft.craft_yy_ring_ling
+  realm: yuanying
+  slot: ring
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-ring-bao
+  display_name_key: loc.prod.craft.craft_yy_ring_bao
+  realm: yuanying
+  slot: ring
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-pendant-fan
+  display_name_key: loc.prod.craft.craft_yy_pendant_fan
+  realm: yuanying
+  slot: pendant
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-pendant-ling
+  display_name_key: loc.prod.craft.craft_yy_pendant_ling
+  realm: yuanying
+  slot: pendant
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-yy-pendant-bao
+  display_name_key: loc.prod.craft.craft_yy_pendant_bao
+  realm: yuanying
+  slot: pendant
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-weapon-fan
+  display_name_key: loc.prod.craft.craft_hs_weapon_fan
+  realm: huashen
+  slot: weapon
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-weapon-ling
+  display_name_key: loc.prod.craft.craft_hs_weapon_ling
+  realm: huashen
+  slot: weapon
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-weapon-bao
+  display_name_key: loc.prod.craft.craft_hs_weapon_bao
+  realm: huashen
+  slot: weapon
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-robe-fan
+  display_name_key: loc.prod.craft.craft_hs_robe_fan
+  realm: huashen
+  slot: robe
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-robe-ling
+  display_name_key: loc.prod.craft.craft_hs_robe_ling
+  realm: huashen
+  slot: robe
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-robe-bao
+  display_name_key: loc.prod.craft.craft_hs_robe_bao
+  realm: huashen
+  slot: robe
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-crown-fan
+  display_name_key: loc.prod.craft.craft_hs_crown_fan
+  realm: huashen
+  slot: crown
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-crown-ling
+  display_name_key: loc.prod.craft.craft_hs_crown_ling
+  realm: huashen
+  slot: crown
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-crown-bao
+  display_name_key: loc.prod.craft.craft_hs_crown_bao
+  realm: huashen
+  slot: crown
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-bracer-fan
+  display_name_key: loc.prod.craft.craft_hs_bracer_fan
+  realm: huashen
+  slot: bracer
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-bracer-ling
+  display_name_key: loc.prod.craft.craft_hs_bracer_ling
+  realm: huashen
+  slot: bracer
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-bracer-bao
+  display_name_key: loc.prod.craft.craft_hs_bracer_bao
+  realm: huashen
+  slot: bracer
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-boots-fan
+  display_name_key: loc.prod.craft.craft_hs_boots_fan
+  realm: huashen
+  slot: boots
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-boots-ling
+  display_name_key: loc.prod.craft.craft_hs_boots_ling
+  realm: huashen
+  slot: boots
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-boots-bao
+  display_name_key: loc.prod.craft.craft_hs_boots_bao
+  realm: huashen
+  slot: boots
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-necklace-fan
+  display_name_key: loc.prod.craft.craft_hs_necklace_fan
+  realm: huashen
+  slot: necklace
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-necklace-ling
+  display_name_key: loc.prod.craft.craft_hs_necklace_ling
+  realm: huashen
+  slot: necklace
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-necklace-bao
+  display_name_key: loc.prod.craft.craft_hs_necklace_bao
+  realm: huashen
+  slot: necklace
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-ring-fan
+  display_name_key: loc.prod.craft.craft_hs_ring_fan
+  realm: huashen
+  slot: ring
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-ring-ling
+  display_name_key: loc.prod.craft.craft_hs_ring_ling
+  realm: huashen
+  slot: ring
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-ring-bao
+  display_name_key: loc.prod.craft.craft_hs_ring_bao
+  realm: huashen
+  slot: ring
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-pendant-fan
+  display_name_key: loc.prod.craft.craft_hs_pendant_fan
+  realm: huashen
+  slot: pendant
+  input_grade: fan
+  count: 3
+  output_weights: {fan: 8000, ling: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-pendant-ling
+  display_name_key: loc.prod.craft.craft_hs_pendant_ling
+  realm: huashen
+  slot: pendant
+  input_grade: ling
+  count: 3
+  output_weights: {ling: 8000, bao: 2000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1
+- id: craft-hs-pendant-bao
+  display_name_key: loc.prod.craft.craft_hs_pendant_bao
+  realm: huashen
+  slot: pendant
+  input_grade: bao
+  count: 3
+  output_weights: {bao: 10000}
+  output_node: MIN_INPUT
+  cost:
+    formula: forge.craft_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  item_level_roll_id: item-level-roll-v1

@@ -1,0 +1,24 @@
+# aptitude_weights 是打造产物的资质权重（22§4.1：普通80%、优秀15%、稀有4.5%、极品0.5%、天然极限0%）。
+param_set: PROD-CRAFT-RECIPES-V1
+sources: [02_requirements/22§4.1, 02_requirements/22§4.2]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+  id: prod-craft-recipes-v1
+  display_name_key: loc.param.prod_craft_recipes_v1.name
+params:
+  q_ref_attack: {type: _count, value: 60}
+  craft_base: {type: _count, value: 20}
+  craft_gold: {type: _amount, value: 30}
+  min_material: {type: _count, value: 1}
+  aptitude_weights:
+    type: _weight
+    value: {normal: 8000, excellent: 1500, rare: 450, superb: 50, natural_limit: 0}

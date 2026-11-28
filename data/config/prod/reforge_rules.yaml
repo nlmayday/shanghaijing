@@ -1,0 +1,54 @@
+# 教学装不能作祭品（22§5）。
+table: reforge_rules
+sources: [02_requirements/22§5, 02_requirements/07§13]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: reforge-base
+  display_name_key: loc.prod.reforge.base
+  target_type: BASE
+  sacrifice_filter: SAME_SLOT_SAME_REALM_GRADE_AT_LEAST_ONE_BELOW
+  attempt_limit: 4
+  cost:
+    formula: forge.reforge_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  result_pool: affix-roll-v1
+  pending_ttl_ms: 86400000
+  timeout_action: KEEP_OLD
+- id: reforge-set
+  display_name_key: loc.prod.reforge.set
+  target_type: SET
+  sacrifice_filter: SAME_TEMPLATE
+  attempt_limit: 4
+  cost:
+    formula: forge.reforge_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  result_pool: affix-roll-v1
+  pending_ttl_ms: 86400000
+  timeout_action: KEEP_OLD
+- id: reforge-unique
+  display_name_key: loc.prod.reforge.unique
+  target_type: UNIQUE
+  sacrifice_filter: SAME_TEMPLATE
+  attempt_limit: 4
+  cost:
+    formula: forge.reforge_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  result_pool: affix-roll-v1
+  pending_ttl_ms: 86400000
+  timeout_action: KEEP_OLD

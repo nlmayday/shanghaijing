@@ -1,0 +1,22 @@
+# equivalent 是青石砂当量 1/5/25/125/625，表里没有对应字段（ISS-103）。
+param_set: PROD-REFINE-MATERIAL-V1
+sources: [02_requirements/22§1, 02_requirements/22§3, 02_requirements/00§8]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+  id: prod-refine-material-v1
+  display_name_key: loc.param.prod_refine_material_v1.name
+params:
+  equivalent:
+    type: _count
+    value: {mat-ref-lq: 1, mat-ref-zj: 5, mat-ref-jd: 25, mat-ref-yy: 125, mat-ref-hs: 625}
+  upgrade_inputs: {type: _count, value: 5}
+  upgrade_gold: {type: _amount, value: 10}

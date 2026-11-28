@@ -1,0 +1,259 @@
+# unit：ANCHOR_*_BPS 表示档位值是本节点锚点的万分比，BPS 为属性万分比，POINT 为整数点。budget_epu 是五档实际 EPU（×10000，ISS-083），
+# 非基础词条＝标称档位成本×成本系数，基础百分比词条＝实际属性量×节点单位成本（与节点无关）。
+# 成本系数与场景条件（普通怪、精英、首领、凶兽、低血）没有字段，见 ISS-103；吸血落在 BASIC_LIFESTEAL（ISS-073 临时做法）。
+table: affixes
+sources: [02_requirements/07§7, 02_requirements/07§7.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: aff_atk
+  display_name_key: loc.affix.aff_atk.name
+  affix_id: aff_atk
+  stat_id: ATK_AVG
+  unit: ANCHOR_ATTACK_BPS
+  tier_values: [50, 80, 120, 180, 250]
+  eligible_slots: [weapon, bracer, necklace, ring]
+  exclusive_group: output
+  budget_epu: [110000, 176000, 264000, 396000, 550000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_atk.template
+- id: aff_hp
+  display_name_key: loc.affix.aff_hp.name
+  affix_id: aff_hp
+  stat_id: HP_MAX
+  unit: ANCHOR_HP_BPS
+  tier_values: [80, 120, 180, 250, 350]
+  eligible_slots: [crown, robe, boots, pendant]
+  exclusive_group: null
+  budget_epu: [100000, 150000, 225000, 312500, 437500]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_hp.template
+- id: aff_def
+  display_name_key: loc.affix.aff_def.name
+  affix_id: aff_def
+  stat_id: DEF
+  unit: ANCHOR_DEFENSE_BPS
+  tier_values: [50, 80, 120, 180, 250]
+  eligible_slots: [crown, robe, bracer, boots, pendant]
+  exclusive_group: null
+  budget_epu: [50000, 80000, 120000, 180000, 250000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_def.template
+- id: aff_mp
+  display_name_key: loc.affix.aff_mp.name
+  affix_id: aff_mp
+  stat_id: MP_MAX
+  unit: POINT
+  tier_values: [6, 9, 12, 16, 20]
+  eligible_slots: [crown, necklace, pendant]
+  exclusive_group: null
+  budget_epu: [40000, 64000, 96000, 144000, 200000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_mp.template
+- id: aff_crit
+  display_name_key: loc.affix.aff_crit.name
+  affix_id: aff_crit
+  stat_id: CRIT_CHANCE
+  unit: BPS
+  tier_values: [80, 120, 160, 220, 300]
+  eligible_slots: [weapon, bracer, necklace, ring]
+  exclusive_group: output
+  budget_epu: [60000, 96000, 144000, 216000, 300000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_crit.template
+- id: aff_crit_dmg
+  display_name_key: loc.affix.aff_crit_dmg.name
+  affix_id: aff_crit_dmg
+  stat_id: CRIT_MULT
+  unit: BPS
+  tier_values: [200, 300, 450, 600, 800]
+  eligible_slots: [weapon, necklace, ring]
+  exclusive_group: output
+  budget_epu: [50000, 80000, 120000, 180000, 250000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_crit_dmg.template
+- id: aff_anti_crit
+  display_name_key: loc.affix.aff_anti_crit.name
+  affix_id: aff_anti_crit
+  stat_id: CRIT_RESIST
+  unit: BPS
+  tier_values: [100, 150, 200, 250, 300]
+  eligible_slots: [crown, robe, boots, pendant]
+  exclusive_group: null
+  budget_epu: [50000, 80000, 120000, 180000, 250000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_anti_crit.template
+- id: aff_atk_speed
+  display_name_key: loc.affix.aff_atk_speed.name
+  affix_id: aff_atk_speed
+  stat_id: ATTACK_SPEED
+  unit: BPS
+  tier_values: [100, 150, 220, 300, 400]
+  eligible_slots: [weapon, bracer]
+  exclusive_group: null
+  budget_epu: [65000, 104000, 156000, 234000, 325000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_atk_speed.template
+- id: aff_move
+  display_name_key: loc.affix.aff_move.name
+  affix_id: aff_move
+  stat_id: MOVE_SPEED_BONUS
+  unit: BPS
+  tier_values: [50, 80, 110, 150, 200]
+  eligible_slots: [boots, pendant]
+  exclusive_group: null
+  budget_epu: [75000, 120000, 180000, 270000, 375000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_move.template
+- id: aff_flat_pen
+  display_name_key: loc.affix.aff_flat_pen.name
+  affix_id: aff_flat_pen
+  stat_id: FLAT_PEN
+  unit: ANCHOR_DEFENSE_BPS
+  tier_values: [50, 80, 120, 180, 250]
+  eligible_slots: [weapon, bracer, necklace]
+  exclusive_group: null
+  budget_epu: [55000, 88000, 132000, 198000, 275000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_flat_pen.template
+- id: aff_percent_pen
+  display_name_key: loc.affix.aff_percent_pen.name
+  affix_id: aff_percent_pen
+  stat_id: PERCENT_PEN
+  unit: BPS
+  tier_values: [100, 150, 200, 280, 350]
+  eligible_slots: [weapon, necklace, ring]
+  exclusive_group: null
+  budget_epu: [75000, 120000, 180000, 270000, 375000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_percent_pen.template
+- id: aff_tenacity
+  display_name_key: loc.affix.aff_tenacity.name
+  affix_id: aff_tenacity
+  stat_id: TENACITY
+  unit: BPS
+  tier_values: [100, 150, 200, 250, 300]
+  eligible_slots: [crown, robe, boots]
+  exclusive_group: null
+  budget_epu: [65000, 104000, 156000, 234000, 325000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_tenacity.template
+- id: aff_lifesteal
+  display_name_key: loc.affix.aff_lifesteal.name
+  affix_id: aff_lifesteal
+  stat_id: BASIC_LIFESTEAL
+  unit: BPS
+  tier_values: [30, 50, 70, 100, 130]
+  eligible_slots: [weapon, ring]
+  exclusive_group: null
+  budget_epu: [80000, 128000, 192000, 288000, 400000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_lifesteal.template
+- id: aff_heal
+  display_name_key: loc.affix.aff_heal.name
+  affix_id: aff_heal
+  stat_id: HEAL_BONUS
+  unit: BPS
+  tier_values: [200, 300, 400, 500, 600]
+  eligible_slots: [necklace, pendant]
+  exclusive_group: heal-shield
+  budget_epu: [50000, 80000, 120000, 180000, 250000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_heal.template
+- id: aff_shield
+  display_name_key: loc.affix.aff_shield.name
+  affix_id: aff_shield
+  stat_id: SHIELD_BONUS
+  unit: BPS
+  tier_values: [200, 300, 400, 500, 600]
+  eligible_slots: [robe, pendant]
+  exclusive_group: heal-shield
+  budget_epu: [50000, 80000, 120000, 180000, 250000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_shield.template
+- id: aff_mp_regen
+  display_name_key: loc.affix.aff_mp_regen.name
+  affix_id: aff_mp_regen
+  stat_id: MP_REGEN
+  unit: BPS
+  tier_values: [20, 30, 40, 55, 70]
+  eligible_slots: [crown, necklace, pendant]
+  exclusive_group: null
+  budget_epu: [60000, 96000, 144000, 216000, 300000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_mp_regen.template
+- id: aff_normal_dmg
+  display_name_key: loc.affix.aff_normal_dmg.name
+  affix_id: aff_normal_dmg
+  stat_id: DAMAGE_BONUS
+  unit: BPS
+  tier_values: [200, 300, 400, 500, 600]
+  eligible_slots: [weapon, bracer, ring]
+  exclusive_group: scene-damage
+  budget_epu: [40000, 64000, 96000, 144000, 200000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_normal_dmg.template
+- id: aff_elite_dmg
+  display_name_key: loc.affix.aff_elite_dmg.name
+  affix_id: aff_elite_dmg
+  stat_id: DAMAGE_BONUS
+  unit: BPS
+  tier_values: [200, 300, 400, 500, 600]
+  eligible_slots: [weapon, necklace, ring]
+  exclusive_group: scene-damage
+  budget_epu: [50000, 80000, 120000, 180000, 250000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_elite_dmg.template
+- id: aff_boss_dmg
+  display_name_key: loc.affix.aff_boss_dmg.name
+  affix_id: aff_boss_dmg
+  stat_id: DAMAGE_BONUS
+  unit: BPS
+  tier_values: [150, 250, 350, 450, 550]
+  eligible_slots: [weapon, necklace, ring]
+  exclusive_group: scene-damage
+  budget_epu: [60000, 96000, 144000, 216000, 300000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_boss_dmg.template
+- id: aff_pve_reduce
+  display_name_key: loc.affix.aff_pve_reduce.name
+  affix_id: aff_pve_reduce
+  stat_id: DAMAGE_REDUCTION
+  unit: BPS
+  tier_values: [100, 150, 200, 250, 300]
+  eligible_slots: [robe, crown, pendant]
+  exclusive_group: null
+  budget_epu: [55000, 88000, 132000, 198000, 275000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_pve_reduce.template
+- id: aff_low_hp_reduce
+  display_name_key: loc.affix.aff_low_hp_reduce.name
+  affix_id: aff_low_hp_reduce
+  stat_id: DAMAGE_REDUCTION
+  unit: BPS
+  tier_values: [100, 150, 200, 250, 300]
+  eligible_slots: [robe, pendant]
+  exclusive_group: low-hp-save
+  budget_epu: [75000, 120000, 180000, 270000, 375000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_low_hp_reduce.template
+- id: aff_potion
+  display_name_key: loc.affix.aff_potion.name
+  affix_id: aff_potion
+  stat_id: POTION_BONUS
+  unit: BPS
+  tier_values: [200, 300, 400, 500, 600]
+  eligible_slots: [pendant, necklace]
+  exclusive_group: null
+  budget_epu: [40000, 64000, 96000, 144000, 200000]
+  stack_rule: SAME_GROUP_ADD
+  display_template_key: loc.affix.aff_potion.template

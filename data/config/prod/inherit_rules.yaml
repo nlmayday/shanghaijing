@@ -1,0 +1,70 @@
+# 目标高 2 个及以上大境界保留 70%。
+table: inherit_rules
+sources: [02_requirements/22§3, 02_requirements/07§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: inherit-gap-0
+  display_name_key: loc.prod.inherit.gap_0
+  realm_gap: 0
+  direction: SAME_OR_UP
+  retention: 9000
+  operation_cost:
+    formula: forge.inherit_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  binding_rule: STRICTEST_PROPAGATES
+- id: inherit-gap-1
+  display_name_key: loc.prod.inherit.gap_1
+  realm_gap: 1
+  direction: SAME_OR_UP
+  retention: 8000
+  operation_cost:
+    formula: forge.inherit_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  binding_rule: STRICTEST_PROPAGATES
+- id: inherit-gap-2
+  display_name_key: loc.prod.inherit.gap_2
+  realm_gap: 2
+  direction: SAME_OR_UP
+  retention: 7000
+  operation_cost:
+    formula: forge.inherit_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  binding_rule: STRICTEST_PROPAGATES
+- id: inherit-gap-3
+  display_name_key: loc.prod.inherit.gap_3
+  realm_gap: 3
+  direction: SAME_OR_UP
+  retention: 7000
+  operation_cost:
+    formula: forge.inherit_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  binding_rule: STRICTEST_PROPAGATES
+- id: inherit-gap-4
+  display_name_key: loc.prod.inherit.gap_4
+  realm_gap: 4
+  direction: SAME_OR_UP
+  retention: 7000
+  operation_cost:
+    formula: forge.inherit_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  binding_rule: STRICTEST_PROPAGATES

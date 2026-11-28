@@ -1,0 +1,20 @@
+param_set: PROD-INHERIT-RULES-V1
+sources: [02_requirements/22§3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+  id: prod-inherit-rules-v1
+  display_name_key: loc.param.prod_inherit_rules_v1.name
+params:
+  op_base: {type: _count, value: 6}
+  op_ref_attack: {type: _count, value: 60}
+  op_gold: {type: _amount, value: 50}
+  op_min: {type: _count, value: 1}

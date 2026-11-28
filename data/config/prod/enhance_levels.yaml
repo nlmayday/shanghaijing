@@ -1,0 +1,147 @@
+# 只存整套本级基准与公式；逐节点逐部位成本由公式生成（22§2.2）。累计基础增幅没有字段，存参数集（ISS-085）。
+table: enhance_levels
+sources: [02_requirements/22§2, 02_requirements/07§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: enhance-01
+  display_name_key: loc.prod.enhance.level_01
+  level: 1
+  base_cost: 5
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-02
+  display_name_key: loc.prod.enhance.level_02
+  level: 2
+  base_cost: 8
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-03
+  display_name_key: loc.prod.enhance.level_03
+  level: 3
+  base_cost: 12
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-04
+  display_name_key: loc.prod.enhance.level_04
+  level: 4
+  base_cost: 18
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-05
+  display_name_key: loc.prod.enhance.level_05
+  level: 5
+  base_cost: 26
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-06
+  display_name_key: loc.prod.enhance.level_06
+  level: 6
+  base_cost: 38
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-07
+  display_name_key: loc.prod.enhance.level_07
+  level: 7
+  base_cost: 55
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-08
+  display_name_key: loc.prod.enhance.level_08
+  level: 8
+  base_cost: 80
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-09
+  display_name_key: loc.prod.enhance.level_09
+  level: 9
+  base_cost: 115
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-10
+  display_name_key: loc.prod.enhance.level_10
+  level: 10
+  base_cost: 165
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-11
+  display_name_key: loc.prod.enhance.level_11
+  level: 11
+  base_cost: 235
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1
+- id: enhance-12
+  display_name_key: loc.prod.enhance.level_12
+  level: 12
+  base_cost: 335
+  node_formula:
+    formula: forge.enhance_cost
+    rounding:
+    - {step: material, mode: CEIL}
+    - {step: stone, mode: CEIL}
+  gold_per_material: 12
+  version: ENHANCE-V1

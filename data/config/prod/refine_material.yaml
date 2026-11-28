@@ -1,0 +1,50 @@
+# 5 份低一阶合成 1 份高一阶绑定材料，不能向下拆分。
+table: refine_material
+sources: [02_requirements/22§1, 02_requirements/00§8]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: mat-ref-lq
+  display_name_key: loc.item.material.mat_ref_lq
+  material_id: mat-ref-lq
+  realm: lianqi
+  binding: BOUND_IF_ANY_INPUT_BOUND
+  upgrade_recipe: null
+  sources: [MONSTER_DROP, SALVAGE]
+- id: mat-ref-zj
+  display_name_key: loc.item.material.mat_ref_zj
+  material_id: mat-ref-zj
+  realm: zhuji
+  binding: BOUND_IF_ANY_INPUT_BOUND
+  upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
+  sources: [MONSTER_DROP, SALVAGE]
+- id: mat-ref-jd
+  display_name_key: loc.item.material.mat_ref_jd
+  material_id: mat-ref-jd
+  realm: jindan
+  binding: BOUND_IF_ANY_INPUT_BOUND
+  upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
+  sources: [MONSTER_DROP, SALVAGE]
+- id: mat-ref-yy
+  display_name_key: loc.item.material.mat_ref_yy
+  material_id: mat-ref-yy
+  realm: yuanying
+  binding: BOUND_IF_ANY_INPUT_BOUND
+  upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
+  sources: [MONSTER_DROP, SALVAGE]
+- id: mat-ref-hs
+  display_name_key: loc.item.material.mat_ref_hs
+  material_id: mat-ref-hs
+  realm: huashen
+  binding: BOUND_IF_ANY_INPUT_BOUND
+  upgrade_recipe: {formula: forge.material_upgrade, rounding: CEIL}
+  sources: [MONSTER_DROP, SALVAGE]

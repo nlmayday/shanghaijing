@@ -1,0 +1,22 @@
+# functional_epu、luck_epu_per_rating 以 10000 为 1 EPU。定价口径的最不利实例：宝品、资质 0.90。功能效果单价见 ISS-075。
+param_set: SET-EFFECTS-V1
+sources: [02_requirements/07§9.3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+  id: set-effects-v1
+  display_name_key: loc.param.set_effects_v1.name
+params:
+  cd_shield_hp_ratio_bps: {type: _bps, value: 5000}
+  functional_epu: {type: _fp, value: 375000}
+  luck_epu_per_rating: {type: _fp, value: 10000}
+  pricing_quality: {type: _id, value: bao}
+  pricing_aptitude_bps: {type: _bps, value: 9000}

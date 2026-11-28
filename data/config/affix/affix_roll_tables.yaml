@@ -1,0 +1,42 @@
+# 权重写在表内（ISS-086 临时做法），百分比×100。
+table: affix_roll_tables
+sources: [02_requirements/07§7.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: affix-roll-v1
+  display_name_key: loc.affix.roll.v1
+  rule_version: AFFIX-ROLL-V1
+  affix_count_table:
+  - quality_id: fan
+    count_weights: [5000, 5000, 0, 0]
+  - quality_id: ling
+    count_weights: [0, 6000, 4000, 0]
+  - quality_id: bao
+    count_weights: [0, 0, 6000, 4000]
+  - quality_id: xian
+    count_weights: [0, 0, 4000, 6000]
+  - quality_id: shen
+    count_weights: [0, 0, 0, 10000]
+  affix_tier_table:
+  - quality_id: fan
+    tier_weights: [10000, 0, 0, 0, 0]
+  - quality_id: ling
+    tier_weights: [7000, 3000, 0, 0, 0]
+  - quality_id: bao
+    tier_weights: [5000, 3500, 1500, 0, 0]
+  - quality_id: xian
+    tier_weights: [0, 5000, 3500, 1500, 0]
+  - quality_id: shen
+    tier_weights: [0, 0, 5000, 3500, 1500]
+  family_draw: {mode: EQUAL_WEIGHT_WITHOUT_REPLACEMENT, legal_family_pool_by_slot_ref: 'col:affix/affixes/eligible_slots', exclusion_rule_ref: 'col:affix/exclusions/member_affix_ids'}
+  budget_overflow_rule_ref: affix-budget-v1

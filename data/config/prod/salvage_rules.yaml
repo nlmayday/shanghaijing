@@ -1,0 +1,54 @@
+table: salvage_rules
+sources: [02_requirements/22§7, 02_requirements/07§14.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: salvage-lq
+  display_name_key: loc.prod.salvage.lianqi
+  realm: lianqi
+  slot_weight: col:item/slots/weight_bps
+  grade_q: col:item/qualities/base_multiplier_fp
+  node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
+  binding_output: SAME_AS_INPUT
+  entitlement_output: 0
+- id: salvage-zj
+  display_name_key: loc.prod.salvage.zhuji
+  realm: zhuji
+  slot_weight: col:item/slots/weight_bps
+  grade_q: col:item/qualities/base_multiplier_fp
+  node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
+  binding_output: SAME_AS_INPUT
+  entitlement_output: 0
+- id: salvage-jd
+  display_name_key: loc.prod.salvage.jindan
+  realm: jindan
+  slot_weight: col:item/slots/weight_bps
+  grade_q: col:item/qualities/base_multiplier_fp
+  node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
+  binding_output: SAME_AS_INPUT
+  entitlement_output: 0
+- id: salvage-yy
+  display_name_key: loc.prod.salvage.yuanying
+  realm: yuanying
+  slot_weight: col:item/slots/weight_bps
+  grade_q: col:item/qualities/base_multiplier_fp
+  node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
+  binding_output: SAME_AS_INPUT
+  entitlement_output: 0
+- id: salvage-hs
+  display_name_key: loc.prod.salvage.huashen
+  realm: huashen
+  slot_weight: col:item/slots/weight_bps
+  grade_q: col:item/qualities/base_multiplier_fp
+  node_formula: {formula: forge.salvage_yield, rounding: FLOOR}
+  binding_output: SAME_AS_INPUT
+  entitlement_output: 0

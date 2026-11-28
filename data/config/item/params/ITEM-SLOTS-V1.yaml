@@ -1,0 +1,23 @@
+# 每节点装备等级数、整套天然预算、装备承担锚点的份额、基础值取整，表里没有对应字段（ISS-103）。
+param_set: ITEM-SLOTS-V1
+sources: [02_requirements/07§3, 02_requirements/07§6, 02_requirements/21§3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+  id: item-slots-v1
+  display_name_key: loc.param.item_slots_v1.name
+params:
+  levels_per_node: {type: _count, value: 5}
+  natural_total_epu: {type: _count, value: 3000}
+  axis_share.attack: {type: _bps, value: 5000}
+  axis_share.hp: {type: _bps, value: 4000}
+  axis_share.defense: {type: _bps, value: 5000}
+  base_rounding: {type: _ref, value: ROUND_HALF_UP}

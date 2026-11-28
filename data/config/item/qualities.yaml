@@ -1,0 +1,23 @@
+# affix_count 原文是区间，暂存上界（ISS-083）；打造最高宝品，仙神只来自掉落。
+table: qualities
+sources: [02_requirements/07§4, 02_requirements/07§14.1, 02_requirements/22§4.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- {id: fan, display_name_key: loc.item.quality.fan, quality_id: fan, order: 1, base_multiplier_fp: 8000, affix_count: 1, drop_visual: VFX_DROPFAN_DEFAULT_BEAM_V001, trade_rule: TRADABLE_UNLESS_BOUND, natural_source_rule: DROP_OR_CRAFT}
+- {id: ling, display_name_key: loc.item.quality.ling, quality_id: ling, order: 2, base_multiplier_fp: 10000, affix_count: 2, drop_visual: VFX_DROPLING_DEFAULT_BEAM_V001, trade_rule: TRADABLE_UNLESS_BOUND,
+  natural_source_rule: DROP_OR_CRAFT}
+- {id: bao, display_name_key: loc.item.quality.bao, quality_id: bao, order: 3, base_multiplier_fp: 12000, affix_count: 3, drop_visual: VFX_DROPBAO_DEFAULT_BEAM_V001, trade_rule: TRADABLE_UNLESS_BOUND, natural_source_rule: DROP_OR_CRAFT}
+- {id: xian, display_name_key: loc.item.quality.xian, quality_id: xian, order: 4, base_multiplier_fp: 14000, affix_count: 3, drop_visual: VFX_DROPXIAN_DEFAULT_BEAM_V001, trade_rule: TRADABLE_UNLESS_BOUND,
+  natural_source_rule: DROP_ONLY}
+- {id: shen, display_name_key: loc.item.quality.shen, quality_id: shen, order: 5, base_multiplier_fp: 16500, affix_count: 3, drop_visual: VFX_DROPSHEN_DEFAULT_BEAM_V001, trade_rule: TRADABLE_UNLESS_BOUND,
+  natural_source_rule: DROP_ONLY}

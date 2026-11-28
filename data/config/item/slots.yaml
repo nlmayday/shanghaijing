@@ -1,0 +1,71 @@
+# 部位 id 专项只有中文名，沿用 B 线 rules/item 的英文 id。base_epu 以 10000 为 1 EPU（x-scale）。
+table: slots
+sources: [02_requirements/07§2, 02_requirements/07§6, 02_requirements/22§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- id: weapon
+  display_name_key: loc.item.slot.weapon
+  slot_id: weapon
+  weight_bps: 2500
+  fixed_axes: [ATTACK]
+  class_restriction: CLASS_WEAPON
+  base_epu: {attack_epu: 5250000, hp_epu: 0, defense_epu: 0}
+- id: robe
+  display_name_key: loc.item.slot.robe
+  slot_id: robe
+  weight_bps: 2000
+  fixed_axes: [HP, DEFENSE]
+  class_restriction: NONE
+  base_epu: {attack_epu: 0, hp_epu: 2500000, defense_epu: 1700000}
+- id: crown
+  display_name_key: loc.item.slot.crown
+  slot_id: crown
+  weight_bps: 1000
+  fixed_axes: [HP, DEFENSE]
+  class_restriction: NONE
+  base_epu: {attack_epu: 0, hp_epu: 1000000, defense_epu: 1100000}
+- id: bracer
+  display_name_key: loc.item.slot.bracer
+  slot_id: bracer
+  weight_bps: 1000
+  fixed_axes: [ATTACK, DEFENSE]
+  class_restriction: NONE
+  base_epu: {attack_epu: 1970000, hp_epu: 0, defense_epu: 130000}
+- id: boots
+  display_name_key: loc.item.slot.boots
+  slot_id: boots
+  weight_bps: 1000
+  fixed_axes: [HP, DEFENSE]
+  class_restriction: NONE
+  base_epu: {attack_epu: 0, hp_epu: 750000, defense_epu: 1350000}
+- id: necklace
+  display_name_key: loc.item.slot.necklace
+  slot_id: necklace
+  weight_bps: 900
+  fixed_axes: [ATTACK]
+  class_restriction: NONE
+  base_epu: {attack_epu: 1890000, hp_epu: 0, defense_epu: 0}
+- id: ring
+  display_name_key: loc.item.slot.ring
+  slot_id: ring
+  weight_bps: 900
+  fixed_axes: [ATTACK]
+  class_restriction: NONE
+  base_epu: {attack_epu: 1890000, hp_epu: 0, defense_epu: 0}
+- id: pendant
+  display_name_key: loc.item.slot.pendant
+  slot_id: pendant
+  weight_bps: 700
+  fixed_axes: [HP, DEFENSE]
+  class_restriction: NONE
+  base_epu: {attack_epu: 0, hp_epu: 750000, defense_epu: 720000}

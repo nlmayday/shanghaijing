@@ -1,0 +1,20 @@
+# 区间左闭右开，最高档上界闭合（07§5）；权重为自然生成权重（百分比×100）。
+table: aptitude_bands
+sources: [02_requirements/07§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D09
+rows:
+- {id: normal, display_name_key: loc.affix.aptitude.normal, band_id: normal, min_bps: 9000, max_bps: 10500, weight: 8000, display_key: loc.affix.aptitude.normal.label}
+- {id: excellent, display_name_key: loc.affix.aptitude.excellent, band_id: excellent, min_bps: 10500, max_bps: 11500, weight: 1500, display_key: loc.affix.aptitude.excellent.label}
+- {id: rare, display_name_key: loc.affix.aptitude.rare, band_id: rare, min_bps: 11500, max_bps: 13000, weight: 450, display_key: loc.affix.aptitude.rare.label}
+- {id: superb, display_name_key: loc.affix.aptitude.superb, band_id: superb, min_bps: 13000, max_bps: 16000, weight: 49, display_key: loc.affix.aptitude.superb.label}
+- {id: natural-limit, display_name_key: loc.affix.aptitude.natural_limit, band_id: natural-limit, min_bps: 16000, max_bps: 18000, weight: 1, display_key: loc.affix.aptitude.natural_limit.label}
