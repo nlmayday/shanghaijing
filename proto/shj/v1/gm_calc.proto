@@ -1,0 +1,1383 @@
+// 数值工作台计算接口（P0-S06 定合同；P0-D15 实现，P0-D16 网页调用）。
+//
+// 归属：D 线（gm*.proto）；本文件的首版由合同任务 P0-S06 提交。
+// 传输：HTTP + JSON，只监听开发机内网端口（deploy/PORTS.md 的 18000）。
+//   路由   POST /shj.v1.CalcService/<方法名>
+//   请求体 请求消息的 protojson；响应体 响应消息的 protojson。
+//   出错   HTTP 4xx/5xx，响应体为 common.proto 的 ErrorReply。
+// 每个接口只把请求转成 server/internal/rules 或 shj-sim 库函数的调用，不含计算逻辑。
+//
+// 单位约定（与 06_data/04 §4 的后缀一致，另加两种协议专用后缀）：
+//   _bps     万分比，10000 = 100%（概率、比例属性）
+//   _fp      定点倍率，10000 = 1.0（技能系数、品阶系数、暴击倍率等）
+//   _micro   百万分之一，1000000 = 1 个所述单位；用于设计要求不取整的值和统计量
+//   _ms      毫秒；“有效小时”也用毫秒表示
+//   _mm      毫米
+//   _amount  灵石或材料的整数数量
+//   radicand 境界倍率的被开方数（1、2、4、8、16 对应五个大境界，P0-S03）
+// 金额和概率不用浮点。double 只出现在战斗公式的浮点中间值上
+// （02_requirements/05 §3.2 允许结算前保留浮点），旁边同时给出取整后的整数结果。
+//
+// 字符串 ID（class_id、manual_id、skill_id、quality_id、slot_id、scene_type 等）
+// 一律取自 data/config 的稳定 ID（表名与字段见 P0-S05 的 data/README.md），
+// 可选值由 GetCatalog 列出。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+service CalcService {
+  // 配置版本、哈希与 CFG-CHK-001～026 的校验状态（试玩清单第 1 步）。
+  rpc GetConfigStatus(GetConfigStatusRequest) returns (GetConfigStatusResponse);
+  // 表单下拉项：门派、功法、技能、品阶、部位、场景、洞天、可覆盖参数键等。
+  rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
+  // 伤害与防御处理（02_requirements/05 §4、§5）。
+  rpc CalcDamage(CalcDamageRequest) returns (CalcDamageResponse);
+  // 治疗、护盾、吸血与五秒恢复预算（02_requirements/05 §6）。
+  rpc CalcHealShield(CalcHealShieldRequest) returns (CalcHealShieldResponse);
+  // 控制时长与递减（02_requirements/05 §7.1）。
+  rpc CalcControlDuration(CalcControlDurationRequest) returns (CalcControlDurationResponse);
+  // 境界裸装、标准装备与属性上限、溢出明细（02_requirements/05 §3、§10；06 §3–§4）。
+  rpc CalcAttributePanel(CalcAttributePanelRequest) returns (CalcAttributePanelResponse);
+  // 技能灵力、效率、续航与八功法持续输出比（02_requirements/04 §4、§9）。
+  rpc CalcSkillCost(CalcSkillCostRequest) returns (CalcSkillCostResponse);
+  // 装备生成与预算复核（02_requirements/07 §4–§7、§15；21 §3）。
+  rpc GenerateEquipment(GenerateEquipmentRequest) returns (GenerateEquipmentResponse);
+  // 强化、打造、重铸、分解、继承成本（02_requirements/22）。
+  rpc CalcProductionCost(CalcProductionCostRequest) returns (CalcProductionCostResponse);
+  // 兽魂神通与被动数值、合成（02_requirements/08 §5–§8、§12）。
+  rpc CalcSoul(CalcSoulRequest) returns (CalcSoulResponse);
+  // 掉落蒙特卡洛（02_requirements/10 §9–§11；07 §10.1）。可能异步。
+  rpc SimulateLoot(SimulateLootRequest) returns (SimulateLootResponse);
+  // PVP 对局时长：静态估算与固定种子仿真（02_requirements/04 §3.1；00 §9 第 1 条）。可能异步。
+  rpc CalcMatchDuration(CalcMatchDurationRequest) returns (CalcMatchDurationResponse);
+  // 128 格战斗矩阵（07_qa/02 §4.1）。异步。
+  rpc QueryCombatMatrix(QueryCombatMatrixRequest) returns (QueryCombatMatrixResponse);
+  // 成长时间：各节点到达时间（02_requirements/06 §6、§7、§10；00 §2、§3.3）。
+  rpc CalcGrowthTime(CalcGrowthTimeRequest) returns (CalcGrowthTimeResponse);
+  // 毕业周期 G1–G3（02_requirements/23 §7、§8、§10；00 §5、§9 第 4 条）。异步。
+  rpc CalcGraduationCycle(CalcGraduationCycleRequest) returns (CalcGraduationCycleResponse);
+  // 奖励总账：预算账户与任务子账（02_requirements/00 §3）。
+  rpc CalcRewardLedger(CalcRewardLedgerRequest) returns (CalcRewardLedgerResponse);
+  // 罪恶、红名罚没与洞天抵押（02_requirements/12 §4、§5、§8）。
+  rpc CalcRisk(CalcRiskRequest) returns (CalcRiskResponse);
+  // 参数覆盖后重算，给出与基线的差异报告（试玩清单第 20 步；23 §12 BG-10）。异步。
+  rpc RecomputeWithOverrides(RecomputeWithOverridesRequest) returns (RecomputeWithOverridesResponse);
+  // 查询异步任务的进度与结果。
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+  // 待核项结论（reviews/2026-11-27_round4_fix_log.md 第四节；P0-G08）。
+  rpc ListReviewItems(ListReviewItemsRequest) returns (ListReviewItemsResponse);
+}
+
+// ───────────────────────── 公共类型 ─────────────────────────
+
+// 每个计算请求的公共部分。
+message CalcContext {
+  // 随机种子。0 表示由服务端选取；实际使用的种子在 CalcMeta.seed 返回。
+  uint64 seed = 1;
+  // 参数覆盖，只在本次请求内生效：服务端在内存里叠加到已加载快照的副本上，
+  // 不写回 data/config，不影响其他请求，也不改变已加载快照的哈希。
+  repeated ParamOverride overrides = 2;
+  // 非空时，若服务端当前快照哈希与之不同则返回 ERROR_CODE_INVALID_ARGUMENT，
+  // 防止把不同快照的结果放在一起比较。
+  string expect_config_hash = 3;
+}
+
+// 一项参数覆盖。可覆盖的键由 GetCatalog（kind = "param"）列出。
+message ParamOverride {
+  // 参数键，写法同 data/config 的参数引用（P0-S05）。
+  string key = 1;
+  // 新值的字面量，单位与写法同配置表（例如万分比写整数）；服务端按 Schema 校验。
+  string value = 2;
+}
+
+// 每个响应都带的审计信息。
+message CalcMeta {
+  string config_version = 1;
+  // 计算所用快照的哈希。带覆盖时仍是基础快照的哈希，覆盖项见 overrides_applied。
+  string config_hash = 2;
+  // 公式库版本（各公式包版本的汇总），明细见 components。
+  string formula_version = 3;
+  repeated ComponentVersion components = 4;
+  // 实际使用的种子；不用随机的计算也回填请求值（可为 0）。
+  uint64 seed = 5;
+  // 随机流算法版本（platform/rng，P0-S02）。
+  string rng_version = 6;
+  repeated ParamOverride overrides_applied = 7;
+  // 服务端为本次请求分配的 ID，写进访问日志。
+  string request_id = 8;
+}
+
+message ComponentVersion {
+  // 公式包或规则版本名，例如 "combat"、"LUCK-EQUIP-V1"。
+  string name = 1;
+  string version = 2;
+}
+
+// 一个属性值。单位按 02_requirements/05 §2.1 的“存储”列：固定值为整数，比例为万分比。
+message StatValue {
+  string stat_id = 1;
+  int64 value = 2;
+}
+
+// 分位数。单位由引用它的字段名后缀决定（如 ttk_ms、days_micro）。
+message Percentiles {
+  int64 p10 = 1;
+  int64 p50 = 2;
+  int64 p90 = 3;
+  int64 p99 = 4;
+}
+
+// 一步乘法中间值（浮点中间值，02_requirements/05 §3.2）。
+message FactorStep {
+  string name = 1;
+  double factor = 2;
+  double value_after = 3;
+}
+
+// 观察线与阻塞线判定（02_requirements/00 §9；07_qa/02 §4.3）。
+enum Verdict {
+  VERDICT_UNSPECIFIED = 0;
+  VERDICT_PASS = 1;
+  VERDICT_OUTSIDE_OBSERVE = 2;
+  VERDICT_BLOCKING = 3;
+}
+
+// 构筑档位（02_requirements/23 §3）。
+enum BuildBand {
+  BUILD_BAND_UNSPECIFIED = 0;
+  BUILD_BAND_G0 = 1;
+  BUILD_BAND_G1 = 2;
+  BUILD_BAND_G2 = 3;
+  BUILD_BAND_G3 = 4;
+}
+
+// 异步任务。耗时长的计算先返回 job，结果字段为空，之后用 GetJob 取。
+// 同样的请求（含种子与覆盖）命中已有任务时直接返回它（cache_hit = true）。
+message JobInfo {
+  string job_id = 1;
+  JobState state = 2;
+  int32 progress_bps = 3;
+  bool cache_hit = 4;
+  string error_detail = 5;
+}
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  JOB_STATE_QUEUED = 1;
+  JOB_STATE_RUNNING = 2;
+  JOB_STATE_DONE = 3;
+  JOB_STATE_FAILED = 4;
+}
+
+// 生产与合成被拒绝的原因。文案在前端按枚举名查文案表。
+enum ProductionRejectReason {
+  PRODUCTION_REJECT_REASON_UNSPECIFIED = 0;
+  // 目标大境界低于源装备（DEC-2026-020；02_requirements/22 §3）。
+  PRODUCTION_REJECT_REASON_INHERIT_TARGET_REALM_LOWER = 1;
+  PRODUCTION_REJECT_REASON_SLOT_MISMATCH = 2;
+  // 套装、唯一、教学装等不能作输入或祭品。
+  PRODUCTION_REJECT_REASON_INPUT_NOT_ELIGIBLE = 3;
+  PRODUCTION_REJECT_REASON_QUALITY_NOT_ALLOWED = 4;
+  PRODUCTION_REJECT_REASON_LEVEL_OUT_OF_RANGE = 5;
+  PRODUCTION_REJECT_REASON_SPECIES_MISMATCH = 6;
+}
+
+// ───────────────────────── 配置状态与目录 ─────────────────────────
+
+message GetConfigStatusRequest {}
+
+message GetConfigStatusResponse {
+  CalcMeta meta = 1;
+  int64 loaded_at_unix_ms = 2;
+  repeated ConfigCheck checks = 3;
+  repeated ConfigDomain domains = 4;
+}
+
+message ConfigCheck {
+  // CFG-CHK-001～026（06_data/04 §13）。
+  string check_id = 1;
+  repeated string domain_ids = 2;
+  CheckState state = 3;
+  int32 error_count = 4;
+  int32 warning_count = 5;
+  string detail = 6;
+}
+
+enum CheckState {
+  CHECK_STATE_UNSPECIFIED = 0;
+  CHECK_STATE_PASS = 1;
+  CHECK_STATE_FAIL = 2;
+  // 该域尚无数据：不显示为通过。
+  CHECK_STATE_NO_DATA = 3;
+  // 本阶段只登记、不执行（如需要读运行库的 CFG-CHK-014）。
+  CHECK_STATE_DEFERRED = 4;
+}
+
+message ConfigDomain {
+  string domain_id = 1;
+  bool has_data = 2;
+  int32 table_count = 3;
+  int32 draft_object_count = 4;
+}
+
+message GetCatalogRequest {}
+
+message GetCatalogResponse {
+  CalcMeta meta = 1;
+  repeated CatalogEntry entries = 2;
+}
+
+message CatalogEntry {
+  // 类别，如 "class"、"manual"、"skill"、"quality"、"slot"、"scene_type"、
+  // "monster_rank"、"quality_pool"、"grotto"、"species"、"soul_passive"、
+  // "affix"、"template"、"set"、"unique"、"realm"、"stat"、"dr_group"、"param"。
+  string kind = 1;
+  string id = 2;
+  // 本地化键，不是显示文案。
+  string name_key = 3;
+  // 从属关系，如功法所属门派、技能所属功法。
+  string parent_id = 4;
+}
+
+// ───────────────────────── 伤害 ─────────────────────────
+
+message CalcDamageRequest {
+  CalcContext ctx = 1;
+  // combat_rules.scene_modifiers 的场景类型，决定场景倍率与暴击上限。
+  string scene_type = 2;
+  DamageAttacker attacker = 3;
+  DamageTarget target = 4;
+  DamageSkill skill = 5;
+}
+
+// 攻击方的有效属性（已过上限；上限处理见 CalcAttributePanel）。
+message DamageAttacker {
+  int64 attack_min = 1;
+  int64 attack_max = 2;
+  // 攻击采样 U ∈ [0,1)。缺省时取区间中点，即“平均攻击”（05 §3.2）。
+  optional int64 attack_sample_u_micro = 3;
+  int32 crit_chance_bps = 4;
+  // 15000 = 150%。
+  int32 crit_mult_bps = 5;
+  int32 damage_bonus_bps = 6;
+  int32 percent_pen_bps = 7;
+  int64 flat_pen = 8;
+}
+
+message DamageTarget {
+  int64 defense = 1;
+  // 防御常数 K。缺省时取 node 的标准锚点 K（05 §4.1、§9）。
+  optional int64 k = 2;
+  int32 node = 3;
+  int32 crit_resist_bps = 4;
+  int32 crit_damage_reduce_bps = 5;
+  int32 vulnerability_bps = 6;
+  int32 damage_reduction_bps = 7;
+  int32 percent_armor_break_bps = 8;
+  int64 flat_armor_break = 9;
+  int32 block_chance_bps = 10;
+  int32 block_reduction_bps = 11;
+}
+
+message DamageSkill {
+  // 技能系数，15000 = 1.5。
+  int32 coefficient_fp = 1;
+  int64 flat_damage = 2;
+  // 不可暴击效果（05 §4.2）。
+  bool crit_disabled = 3;
+  bool blockable = 4;
+}
+
+message CalcDamageResponse {
+  CalcMeta meta = 1;
+  DefenseBreakdown defense = 2;
+  CritBreakdown crit = 3;
+  // 原始伤害 R（浮点中间值）。
+  double raw_damage = 4;
+  // 未暴击 / 暴击分支的最终 HP 伤害，按 05 §4.3 向下取整。
+  int64 normal_damage = 5;
+  int64 crit_damage = 6;
+  // 格挡成功时两个分支的结果（技能不可格挡时与上两项相同）。
+  int64 normal_blocked_damage = 7;
+  int64 crit_blocked_damage = 8;
+  // 按暴击率、格挡率加权的期望伤害，不取整。
+  double expected_damage = 9;
+  // 结算顺序（05 §4.4）每一步的中间值。
+  repeated DamageStep steps = 10;
+  // 用 ctx.seed 派生战斗随机流（RNG_COMBAT）掷出的一次实际结算。
+  DamageRoll seeded_roll = 11;
+}
+
+message DefenseBreakdown {
+  // 破甲后防御 D1、有效防御 D2、防御倍率 Mdef（05 §4.1）。
+  double after_armor_break = 1;
+  double effective_defense = 2;
+  double defense_mult = 3;
+  int64 k = 4;
+}
+
+message CritBreakdown {
+  int32 scene_cap_bps = 1;
+  int32 capped_chance_bps = 2;
+  int32 effective_chance_bps = 3;
+  // 有效暴击倍率 Mcrit（浮点中间值）。
+  double effective_mult = 4;
+}
+
+message DamageStep {
+  int32 order = 1;
+  // combat_rules.step_order 中的步骤名。
+  string stage = 2;
+  // 本步乘上的系数；只做判定的步骤为 1。
+  double factor = 3;
+  // 本步之后的累计值：未暴击分支 / 暴击分支。
+  double normal_value = 4;
+  double crit_value = 5;
+}
+
+message DamageRoll {
+  int64 attack_sample_u_micro = 1;
+  double attack_sample = 2;
+  bool crit = 3;
+  bool blocked = 4;
+  int64 final_damage = 5;
+}
+
+// ───────────────────────── 治疗与护盾 ─────────────────────────
+
+message CalcHealShieldRequest {
+  CalcContext ctx = 1;
+  string scene_type = 2;
+  int64 avg_attack = 3;
+  int64 target_max_hp = 4;
+  // 对自身施放：野外 PVP 与赛事按 05 §6.5 折减。
+  bool self_cast = 5;
+  // 以下各段可只填一部分；未填的段在响应里为空。
+  HealInput heal = 6;
+  ShieldInput shield = 7;
+  LifestealInput lifesteal = 8;
+  // 五秒恢复预算的事件序列（05 §6.4），按 offset_ms 升序。
+  repeated RecoveryEvent recovery_events = 9;
+}
+
+message HealInput {
+  int32 coefficient_fp = 1;
+  int64 flat_heal = 2;
+  int32 heal_bonus_bps = 3;
+  int32 heal_received_bps = 4;
+  int32 anti_heal_bps = 5;
+  int64 target_missing_hp = 6;
+  // 1 秒内第几个范围治疗来源（从 1 起）；0 表示单体治疗，不做来源递减。
+  int32 aoe_source_rank = 7;
+  // 当前恢复预算剩余；缺省表示窗口为空（满额）。
+  optional int64 budget_remaining = 8;
+}
+
+message ShieldInput {
+  int32 coefficient_fp = 1;
+  int64 flat_shield = 2;
+  int32 max_hp_ratio_bps = 3;
+  int32 shield_bonus_bps = 4;
+  // 目标身上已有护盾总量，用于总容量截断（05 §6.2、§10.3）。
+  int64 existing_shield_total = 5;
+}
+
+message LifestealInput {
+  // 实际 HP 损失（不含护盾吸收）。
+  int64 actual_hp_loss = 1;
+  int32 lifesteal_bps = 2;
+  // 多目标技能中的目标序号，0 为首目标。
+  int32 target_index = 3;
+}
+
+message RecoveryEvent {
+  int64 offset_ms = 1;
+  RecoveryKind kind = 2;
+  // 请求恢复量：按最大生命万分比给出；为 0 时用 amount。
+  int32 amount_max_hp_bps = 3;
+  int64 amount = 4;
+}
+
+enum RecoveryKind {
+  RECOVERY_KIND_UNSPECIFIED = 0;
+  RECOVERY_KIND_HEAL = 1;
+  RECOVERY_KIND_LIFESTEAL = 2;
+  RECOVERY_KIND_POTION = 3;
+  RECOVERY_KIND_KILL = 4;
+}
+
+message CalcHealShieldResponse {
+  CalcMeta meta = 1;
+  HealResult heal = 2;
+  ShieldResult shield = 3;
+  LifestealResult lifesteal = 4;
+  RecoveryBudgetResult recovery = 5;
+}
+
+message HealResult {
+  // 理论治疗 H（浮点中间值），及来源递减、自疗折减之后的值。
+  double theoretical = 1;
+  double after_source_falloff = 2;
+  double after_self_reduction = 3;
+  // 实际治疗，取整方式见 rules/combat。
+  int64 actual = 4;
+  HealLimit limited_by = 5;
+  repeated FactorStep steps = 6;
+}
+
+enum HealLimit {
+  HEAL_LIMIT_UNSPECIFIED = 0;
+  HEAL_LIMIT_NONE = 1;
+  HEAL_LIMIT_MISSING_HP = 2;
+  HEAL_LIMIT_RECOVERY_BUDGET = 3;
+}
+
+message ShieldResult {
+  double theoretical = 1;
+  double after_self_reduction = 2;
+  int64 single_cap = 3;
+  int64 total_capacity_cap = 4;
+  int64 generated = 5;
+  repeated FactorStep steps = 6;
+}
+
+message LifestealResult {
+  double theoretical = 1;
+  int64 actual = 2;
+  repeated FactorStep steps = 3;
+}
+
+message RecoveryBudgetResult {
+  int64 window_ms = 1;
+  int64 window_cap = 2;
+  repeated RecoveryEventResult events = 3;
+}
+
+message RecoveryEventResult {
+  int32 index = 1;
+  int64 offset_ms = 2;
+  int64 requested = 3;
+  int64 applied = 4;
+  int64 window_used_after = 5;
+  int64 window_remaining_after = 6;
+}
+
+// ───────────────────────── 控制 ─────────────────────────
+
+message CalcControlDurationRequest {
+  CalcContext ctx = 1;
+  // combat_rules.control_dr.dr_group（硬控、定身、沉默、缴械各一组）。
+  string dr_group = 2;
+  int64 base_duration_ms = 3;
+  int32 tenacity_bps = 4;
+  bool super_armor = 5;
+  // 每次施加相对第一次的时间偏移；元素个数即施加次数。
+  repeated int64 apply_offsets_ms = 6;
+}
+
+message CalcControlDurationResponse {
+  CalcMeta meta = 1;
+  // 截断到上限后的控制抗性。
+  int32 effective_tenacity_bps = 2;
+  repeated ControlApplication applications = 3;
+}
+
+message ControlApplication {
+  int32 index = 1;
+  int64 offset_ms = 2;
+  // 递减序列中的位置（从 0 起）与系数。
+  int32 dr_step = 3;
+  int32 dr_factor_bps = 4;
+  int64 duration_ms = 5;
+  bool immune = 6;
+  // 本次施加前递减已因超时重置。
+  bool dr_reset_before = 7;
+}
+
+// ───────────────────────── 属性面板 ─────────────────────────
+
+message CalcAttributePanelRequest {
+  CalcContext ctx = 1;
+  int32 node = 2;
+  string class_id = 3;
+  string manual_id = 4;
+  // 叠加该节点的标准装备（灵品、资质 1.00、+0）。
+  bool include_standard_equipment = 5;
+  // 额外来源（临时状态、手填词条等），用于演示上限与溢出。
+  repeated AttributeSourceInput extra_sources = 6;
+  // 用于计算“对该目标的有效值”（如有效暴击 = 截断后暴击 − 抗暴）。
+  int32 target_crit_resist_bps = 7;
+}
+
+message AttributeSourceInput {
+  string source_id = 1;
+  string group = 2;
+  string stat_id = 3;
+  AttributeValueKind kind = 4;
+  AttributeLayer layer = 5;
+  int64 raw_value = 6;
+  repeated string condition_tags = 7;
+}
+
+// 来源的作用方式（05 §3.1）。
+enum AttributeValueKind {
+  ATTRIBUTE_VALUE_KIND_UNSPECIFIED = 0;
+  ATTRIBUTE_VALUE_KIND_FLAT = 1;
+  ATTRIBUTE_VALUE_KIND_PERCENT = 2;
+  ATTRIBUTE_VALUE_KIND_INDEPENDENT_MULT = 3;
+}
+
+// 永久层或战斗层（05 §10）。
+enum AttributeLayer {
+  ATTRIBUTE_LAYER_UNSPECIFIED = 0;
+  ATTRIBUTE_LAYER_PERMANENT = 1;
+  ATTRIBUTE_LAYER_COMBAT = 2;
+}
+
+message CalcAttributePanelResponse {
+  CalcMeta meta = 1;
+  string cap_version = 2;
+  // 裸装值与标准装备贡献（02_requirements/06 §4）。
+  repeated StatValue bare_stats = 3;
+  repeated StatValue equipment_stats = 4;
+  // 每个属性的聚合、上限与来源明细。派生行（如平均攻击）的 stat_id 由 rules/attr 定义。
+  repeated StatLine stats = 5;
+}
+
+message StatLine {
+  string stat_id = 1;
+  int64 raw_permanent = 2;
+  int64 permanent_cap = 3;
+  int64 permanent_value = 4;
+  int64 raw_combat = 5;
+  int64 combat_cap = 6;
+  int64 combat_value = 7;
+  int64 overflow = 8;
+  // 对请求中目标的有效值；不适用时缺省。
+  optional int64 versus_target_value = 9;
+  repeated AttributeSourceDetail sources = 10;
+}
+
+// 来源审计字段（05 §10.5）。
+message AttributeSourceDetail {
+  string source_id = 1;
+  string group = 2;
+  AttributeLayer layer = 3;
+  AttributeValueKind kind = 4;
+  int64 raw_value = 5;
+  int64 effective_value = 6;
+  int64 overflow = 7;
+  // 界面上的灰色“溢出”行。
+  bool is_overflow_row = 8;
+  string cap_version = 9;
+  repeated string condition_tags = 10;
+}
+
+// ───────────────────────── 技能 ─────────────────────────
+
+message CalcSkillCostRequest {
+  CalcContext ctx = 1;
+  // 为空表示全部主动技能。
+  repeated string skill_ids = 2;
+  int32 node = 3;
+  // 同时返回八功法持续输出比与续航。
+  bool include_manual_output = 4;
+  // 输出比的参照功法；为空时用配置里的默认参照。
+  string reference_manual_id = 5;
+}
+
+message CalcSkillCostResponse {
+  CalcMeta meta = 1;
+  repeated SkillCost skills = 2;
+  repeated ManualOutput manual_outputs = 3;
+  repeated ManualSustain manual_sustains = 4;
+}
+
+message SkillCost {
+  string skill_id = 1;
+  int64 cooldown_ms = 2;
+  // 预算系数 C（04 §9.2）。
+  int32 budget_coefficient_fp = 3;
+  repeated CostTerm terms = 4;
+  int32 mp_cost = 5;
+  // 代入数值后的算式文本，仅供工作台展示。
+  string formula_text = 6;
+  // 长期伤害效率 = 攻击系数 ÷ 冷却秒（04 §4.1），单位：系数/秒。
+  int64 efficiency_micro = 7;
+  // 三秒峰值：三秒内可提交的伤害系数之和。
+  int64 burst_3s_coefficient_micro = 8;
+  bool within_budget_range = 9;
+  // 已登记的预算例外编号（04 §4.3）。
+  repeated string budget_exception_ids = 10;
+}
+
+message CostTerm {
+  // 预算项：伤害系数、治疗护盾系数、最大生命比例、控制、位移、功能标签等。
+  string term = 1;
+  int64 value_micro = 2;
+}
+
+message ManualOutput {
+  string manual_id = 1;
+  int64 coefficient_per_second_micro = 2;
+  // 乘标准装攻击之后。
+  int64 with_equipment_micro = 3;
+  int32 ratio_vs_reference_bps = 4;
+  // 目标区间；无目标的功法为 0。
+  int32 target_min_bps = 5;
+  int32 target_max_bps = 6;
+  bool within_target = 7;
+}
+
+message ManualSustain {
+  string manual_id = 1;
+  int64 mp_spend_per_second_micro = 2;
+  int64 mp_regen_per_second_micro = 3;
+  // 满节奏下灵力耗尽时间；不会耗尽时为 0。
+  int64 depletion_ms = 4;
+}
+
+// ───────────────────────── 装备生成 ─────────────────────────
+
+message GenerateEquipmentRequest {
+  CalcContext ctx = 1;
+  int32 node = 2;
+  string slot_id = 3;
+  string quality_id = 4;
+  // 武器时指定门派。
+  string class_id = 5;
+  // 指定模板时覆盖 slot_id / class_id 的抽取。
+  string template_id = 6;
+  // 0 表示在节点区间内按权重抽取。
+  int32 item_level = 7;
+  // 固定资质 R（1000000 = 1.00）；缺省时按 aptitude_bands 抽取。
+  optional int64 aptitude_micro = 8;
+  // 强制套装或唯一替换；为空表示不替换。
+  string set_id = 9;
+  string unique_id = 10;
+  // 强制指定的词条与档位，用于构造超预算用例。
+  repeated AffixPick forced_affixes = 11;
+}
+
+message AffixPick {
+  string affix_id = 1;
+  int32 tier = 2;
+}
+
+message GenerateEquipmentResponse {
+  CalcMeta meta = 1;
+  EquipmentPreview item = 2;
+  EquipmentBudget budget = 3;
+  // 是否触发了超预算处理（07 §7.2）及每一步调整。
+  bool over_budget_handled = 4;
+  repeated BudgetAdjustment adjustments = 5;
+  // 生成流程（07 §15）每一步用的随机流与结果。
+  repeated GenerationStep steps = 6;
+  string rule_version = 7;
+  string seed_branch = 8;
+}
+
+// 实例预览，字段取 07 §15.1 中生成阶段决定的部分。
+message EquipmentPreview {
+  string template_id = 1;
+  int32 item_level = 2;
+  int32 node = 3;
+  string slot_id = 4;
+  string quality_id = 5;
+  int64 aptitude_micro = 6;
+  string aptitude_band_id = 7;
+  repeated StatValue base_stats = 8;
+  repeated AffixRoll affixes = 9;
+  string set_id = 10;
+  string unique_id = 11;
+  int32 base_share_bps = 12;
+}
+
+message AffixRoll {
+  string affix_id = 1;
+  int32 tier = 2;
+  // 单位按该词条属性的存储单位。
+  int64 value = 3;
+  int64 epu_micro = 4;
+}
+
+// 预算复核（07 §6、§7）。EPU 不取整，用 _micro 表示。
+message EquipmentBudget {
+  int64 natural_budget_epu_micro = 1;
+  int64 base_epu_micro = 2;
+  int64 affix_epu_micro = 3;
+  int64 reserve_epu_micro = 4;
+  int64 total_epu_micro = 5;
+  bool within_budget = 6;
+}
+
+message BudgetAdjustment {
+  int32 order = 1;
+  BudgetAdjustmentAction action = 2;
+  // 受影响词条在 affixes 中的下标；降基础份额时为 -1。
+  int32 affix_index = 3;
+  // 调整前后的简述（词条 ID 与档位，或基础份额）。
+  string before = 4;
+  string after = 5;
+  int64 total_epu_after_micro = 6;
+}
+
+// 超预算处理的四种动作，顺序见 07 §7.2。
+enum BudgetAdjustmentAction {
+  BUDGET_ADJUSTMENT_ACTION_UNSPECIFIED = 0;
+  BUDGET_ADJUSTMENT_ACTION_LOWER_BASE_SHARE = 1;
+  BUDGET_ADJUSTMENT_ACTION_LOWER_AFFIX_TIER = 2;
+  BUDGET_ADJUSTMENT_ACTION_SWITCH_AFFIX_FAMILY = 3;
+  BUDGET_ADJUSTMENT_ACTION_DROP_AFFIX = 4;
+}
+
+message GenerationStep {
+  int32 order = 1;
+  string step = 2;
+  // RNG_LOOT 或 RNG_GEN（05 §3.3）；不用随机的步骤为空。
+  string rng_stream = 3;
+  int32 rng_step = 4;
+  string result = 5;
+}
+
+// ───────────────────────── 强化与生产 ─────────────────────────
+
+enum ProductionOp {
+  PRODUCTION_OP_UNSPECIFIED = 0;
+  PRODUCTION_OP_ENHANCE = 1;
+  PRODUCTION_OP_CRAFT = 2;
+  PRODUCTION_OP_REFORGE = 3;
+  PRODUCTION_OP_SALVAGE = 4;
+  PRODUCTION_OP_INHERIT = 5;
+}
+
+message CalcProductionCostRequest {
+  CalcContext ctx = 1;
+  ProductionOp op = 2;
+  int32 node = 3;
+  // 为空表示整套八部位。
+  repeated string slot_ids = 4;
+  // 强化：从 from_level 到 to_level。
+  int32 from_level = 5;
+  int32 to_level = 6;
+  // 打造的输入品阶；分解、重铸的目标品阶。
+  string quality_id = 7;
+  InheritInput inherit = 8;
+}
+
+message InheritInput {
+  int32 source_node = 1;
+  string source_slot_id = 2;
+  int32 source_enhance_level = 3;
+  int32 target_node = 4;
+  string target_slot_id = 5;
+  int32 target_enhance_level = 6;
+}
+
+message CalcProductionCostResponse {
+  CalcMeta meta = 1;
+  ProductionOp op = 2;
+  bool allowed = 3;
+  ProductionRejectReason reject_reason = 4;
+  string material_id = 5;
+  // 合计。分解时 material_amount 为产出，其余为消耗。
+  int64 material_amount = 6;
+  // 灵石基数：乘境界倍率之前的合计（如 Σ12×M）。
+  int64 spirit_stone_base_amount = 7;
+  // 实际灵石：逐件逐级按 ceil 取整后的合计（00 §7；22 §2）。
+  int64 spirit_stone_amount = 8;
+  int32 realm_radicand = 9;
+  repeated CostLine lines = 10;
+  CraftOutcome craft = 11;
+  InheritOutcome inherit = 12;
+}
+
+message CostLine {
+  string slot_id = 1;
+  // 强化目标等级；其他操作为 0。
+  int32 level = 2;
+  int64 material_amount = 3;
+  int64 spirit_stone_base_amount = 4;
+  int64 spirit_stone_amount = 5;
+}
+
+message CraftOutcome {
+  // 产物节点取投入中最低节点（22 §4.1）。
+  int32 output_node = 1;
+  repeated QualityProbability output_qualities = 2;
+}
+
+message QualityProbability {
+  string quality_id = 1;
+  int64 probability_micro = 2;
+}
+
+// 继承结果（22 §3；00 §8）。当量单位为青石砂当量。
+message InheritOutcome {
+  int32 retention_bps = 1;
+  int64 source_equivalent_amount = 2;
+  int64 transferred_equivalent_amount = 3;
+  int32 source_level_after = 4;
+  int32 target_level_after = 5;
+  int64 surplus_equivalent_amount = 6;
+}
+
+// ───────────────────────── 兽魂 ─────────────────────────
+
+message CalcSoulRequest {
+  CalcContext ctx = 1;
+  string species_id = 2;
+  string quality_id = 3;
+  // 资质 A（1000000 = 1.00）。
+  int64 aptitude_micro = 4;
+  string passive_id = 5;
+  // 装备者当前节点，用于“节点攻击/生命/防御”类被动（08 §3）。
+  int32 wearer_node = 6;
+  // 填写时同时计算合成。
+  SoulSynthesisInput synthesis = 7;
+}
+
+message SoulSynthesisInput {
+  repeated SoulParent parents = 1;
+}
+
+message SoulParent {
+  string species_id = 1;
+  string quality_id = 2;
+  int64 aptitude_micro = 3;
+  string soul_realm_id = 4;
+  // 来源类别（野生、合成、宗门、游侠、本命），决定能否作父魂（08 §12）。
+  string source_type = 5;
+}
+
+message CalcSoulResponse {
+  CalcMeta meta = 1;
+  // 品阶系数 G。
+  int32 quality_mult_fp = 2;
+  // 神通数值倍率 G × A。
+  int64 value_mult_micro = 3;
+  repeated SoulSkillValue skill_values = 4;
+  // 被动可用预算 = 品阶被动预算指数 × A（08 §6）。
+  int64 passive_budget_micro = 5;
+  SoulPassiveValue passive = 6;
+  SoulSynthesisResult synthesis = 7;
+}
+
+message SoulSkillValue {
+  // 神通的数值分量，如伤害系数、护盾比例。
+  string component = 1;
+  int64 base_micro = 2;
+  int64 scaled_micro = 3;
+  // 控制、位移等不随品阶资质成长的分量为 false（08 §5、§7）。
+  bool scales = 4;
+}
+
+message SoulPassiveValue {
+  string passive_id = 1;
+  string stat_id = 2;
+  // 不取整的被动值（08 §8）：比例属性以小数表示（1.5pp → 15000），
+  // 固定属性以点数表示（12.5 点 → 12500000）。
+  int64 value_micro = 3;
+  // 进入属性聚合的值，单位为该属性的存储单位；取整方式由 rules/soul 决定。
+  int64 resolved_value = 4;
+}
+
+message SoulSynthesisResult {
+  bool allowed = 1;
+  ProductionRejectReason reject_reason = 2;
+  string output_quality_id = 3;
+  // 灵粹与灵石消耗；灵石按父魂最高 soul_realm 的倍率 ceil（08 §12）。
+  int64 spirit_essence_amount = 4;
+  int64 spirit_stone_amount = 5;
+  int32 realm_radicand = 6;
+  string output_soul_realm_id = 7;
+  int64 aptitude_min_micro = 8;
+  int64 aptitude_max_micro = 9;
+  bool bound = 10;
+  // 用 ctx.seed 派生生成随机流（RNG_GEN）的一次实际合成结果。
+  SoulRoll seeded_roll = 11;
+}
+
+message SoulRoll {
+  int64 aptitude_micro = 1;
+  string passive_id = 2;
+  // 无异变时为空。
+  string mutation_id = 3;
+}
+
+// ───────────────────────── 掉落模拟 ─────────────────────────
+
+message SimulateLootRequest {
+  CalcContext ctx = 1;
+  string monster_rank = 2;
+  // quality_pools 的行（06_data/04 §6.2）；为空时由 monster_rank 与区域推导。
+  string quality_pool_id = 3;
+  int32 node = 4;
+  int64 samples = 5;
+  // 寻宝幸运评级（07 §10.1 LUCK-EQUIP-V1）。
+  int32 luck = 6;
+  bool auto_battle = 7;
+  // 同时统计装备与兽魂生成的合法性。
+  bool check_generation_legality = 8;
+}
+
+message SimulateLootResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  int64 samples = 3;
+  // 置信水平，9900 = 99%。
+  int32 confidence_bps = 4;
+  repeated ProbabilityEstimate estimates = 5;
+  // 无幸运与当前幸运的最终归一化品阶概率，同时公示（07 §10.1）。
+  repeated LuckComparison luck = 6;
+  repeated HourlyExpectation hourly = 7;
+  LegalityStats legality = 8;
+}
+
+message ProbabilityEstimate {
+  // 如 "equip.success"、"equip.quality.<quality_id>"、"soul.success"。
+  string metric_id = 1;
+  int64 trials = 2;
+  int64 hits = 3;
+  int64 theoretical_micro = 4;
+  int64 observed_micro = 5;
+  int64 ci_low_micro = 6;
+  int64 ci_high_micro = 7;
+  bool within_ci = 8;
+}
+
+message LuckComparison {
+  string quality_id = 1;
+  int64 without_luck_micro = 2;
+  int64 with_luck_micro = 3;
+}
+
+message HourlyExpectation {
+  // 如“指定门派武器每小时”（23 §7.1），单位：件或份每有效小时。
+  string metric_id = 1;
+  int64 per_hour_micro = 2;
+}
+
+message LegalityStats {
+  int64 equipment_generated = 1;
+  int64 equipment_illegal = 2;
+  int64 soul_samples = 3;
+  int64 soul_illegal = 4;
+  // 非法样本的重放 ID（最多若干条）。
+  repeated string illegal_replay_ids = 5;
+}
+
+// ───────────────────────── 对局时长 ─────────────────────────
+
+message CalcMatchDurationRequest {
+  CalcContext ctx = 1;
+  BuildBand band = 2;
+  AttributeBandEnd band_end = 3;
+  string attacker_manual_id = 4;
+  string defender_manual_id = 5;
+  OpeningDistance opening = 6;
+  // 仿真场数；0 表示只做静态估算。
+  int32 simulations = 7;
+}
+
+// 属性带的取值端（02_requirements/04 §3.1 第 1 条；23 §6）。
+enum AttributeBandEnd {
+  ATTRIBUTE_BAND_END_UNSPECIFIED = 0;
+  ATTRIBUTE_BAND_END_ATTACK = 1;
+  ATTRIBUTE_BAND_END_MIDDLE = 2;
+  ATTRIBUTE_BAND_END_DEFENSE = 3;
+}
+
+enum OpeningDistance {
+  OPENING_DISTANCE_UNSPECIFIED = 0;
+  OPENING_DISTANCE_MELEE = 1;
+  OPENING_DISTANCE_RANGED = 2;
+}
+
+message CalcMatchDurationResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  // 静态估算的击杀时间及其算式项（04 §3.1 估算口径，浮点中间值）。
+  int64 static_estimate_ms = 3;
+  repeated FactorStep static_terms = 4;
+  Percentiles sim_ttk_ms = 5;
+  int32 attacker_win_bps = 6;
+  int32 first_mover_win_bps = 7;
+  // 结束时攻击方剩余灵力占最大灵力的比例，P50。
+  int32 resource_remaining_p50_bps = 8;
+  DurationBracket bracket = 9;
+  DurationThresholds thresholds = 10;
+  Verdict verdict = 11;
+  // 越线场次的重放 ID。
+  repeated string replay_ids = 12;
+}
+
+// 短区间与长区间（DEC-2026-012；00 §9 第 1 条）。
+enum DurationBracket {
+  DURATION_BRACKET_UNSPECIFIED = 0;
+  DURATION_BRACKET_SHORT = 1;
+  DURATION_BRACKET_LONG = 2;
+}
+
+message DurationThresholds {
+  int64 observe_min_ms = 1;
+  int64 observe_max_ms = 2;
+  // 没有下阻塞线时为 0。
+  int64 block_min_ms = 3;
+  int64 block_max_ms = 4;
+}
+
+// ───────────────────────── 战斗矩阵 ─────────────────────────
+
+message QueryCombatMatrixRequest {
+  CalcContext ctx = 1;
+  // 查询已有运行；为空时按 ctx 启动一次运行（或命中同输入同种子的已有运行）。
+  string run_id = 2;
+  // 以下为筛选条件，为空表示不筛选。
+  repeated string manual_ids = 3;
+  repeated BuildBand bands = 4;
+  repeated MatrixMode modes = 5;
+  repeated TargetMode target_modes = 6;
+  // 只返回观察线外或触及阻塞线的格子。
+  bool flagged_only = 7;
+}
+
+enum MatrixMode {
+  MATRIX_MODE_UNSPECIFIED = 0;
+  MATRIX_MODE_PVE = 1;
+  MATRIX_MODE_PVP = 2;
+}
+
+enum TargetMode {
+  TARGET_MODE_UNSPECIFIED = 0;
+  TARGET_MODE_SINGLE = 1;
+  TARGET_MODE_GROUP = 2;
+}
+
+message QueryCombatMatrixResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  string run_id = 3;
+  int32 total_cells = 4;
+  repeated MatrixCell cells = 5;
+  // 完整报告的下载地址（工作台接口下的相对路径）。
+  string report_url = 6;
+}
+
+message MatrixCell {
+  string cell_id = 1;
+  string class_id = 2;
+  string manual_id = 3;
+  BuildBand band = 4;
+  MatrixMode mode = 5;
+  TargetMode target_mode = 6;
+  int64 instances = 7;
+  int64 seeds_per_instance = 8;
+  CellMetrics metrics = 9;
+  Verdict verdict = 10;
+  // 失败或越线原因的代码；通过时为空。
+  string failure_reason = 11;
+  repeated string replay_ids = 12;
+}
+
+// 每格的九项记录（07_qa/02 §4.1；23 §4.1）。标量取全部实例与种子的 P50。
+message CellMetrics {
+  int64 dps_micro = 1;
+  int64 burst_3s = 2;
+  int64 ehp = 3;
+  int64 recovery_5s = 4;
+  int64 control_60s_ms = 5;
+  int64 mobility_60s_mm = 6;
+  repeated ResourcePoint resource_curve = 7;
+  Percentiles ttk_ms = 8;
+}
+
+message ResourcePoint {
+  int64 t_ms = 1;
+  // 灵力占最大灵力的比例。
+  int32 mp_bps = 2;
+}
+
+// ───────────────────────── 成长时间 ─────────────────────────
+
+message CalcGrowthTimeRequest {
+  CalcContext ctx = 1;
+  int64 daily_effective_ms = 2;
+  // 手动战斗占比，其余按自动战斗折算（06 §7.1）。
+  int32 manual_share_bps = 3;
+  bool offline_meditation = 4;
+  bool monthly_pass = 5;
+  // 服务器活跃角色中位节点，用于追赶加成（06 §10）；0 表示不计追赶。
+  int32 server_median_node = 6;
+  int32 target_node = 7;
+  // 虚拟角色数；0 表示只给解析结果（各分位相同）。
+  int64 virtual_characters = 8;
+}
+
+message CalcGrowthTimeResponse {
+  CalcMeta meta = 1;
+  repeated NodeArrival nodes = 2;
+}
+
+message NodeArrival {
+  int32 node = 1;
+  int64 cultivation_required = 2;
+  // 设计表的累计标准有效时长（06 §6）。
+  int64 design_cumulative_ms = 3;
+  Percentiles effective_ms = 4;
+  Percentiles days_micro = 5;
+}
+
+// ───────────────────────── 毕业周期 ─────────────────────────
+
+message CalcGraduationCycleRequest {
+  CalcContext ctx = 1;
+  // 为空表示 G1、G2、G3。
+  repeated BuildBand bands = 2;
+  int64 virtual_characters = 3;
+  int64 daily_effective_ms = 4;
+  int32 trade_participation_bps = 5;
+  PartyMode party_mode = 6;
+  int32 manual_share_bps = 7;
+}
+
+enum PartyMode {
+  PARTY_MODE_UNSPECIFIED = 0;
+  PARTY_MODE_SOLO = 1;
+  PARTY_MODE_FIXED_PARTY = 2;
+  PARTY_MODE_SECT = 3;
+}
+
+message CalcGraduationCycleResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  repeated BandCycle bands = 3;
+}
+
+message BandCycle {
+  BuildBand band = 1;
+  Percentiles effective_ms = 2;
+  // 目标 P50、P90（00 §5）。
+  int64 target_p50_ms = 3;
+  int64 target_p90_ms = 4;
+  Verdict verdict = 5;
+  // 强化有效时间占比及红线区间（00 §9 第 4 条）。
+  int32 enhancement_share_bps = 6;
+  int32 enhancement_share_min_bps = 7;
+  int32 enhancement_share_max_bps = 8;
+  repeated SourceShare sources = 9;
+  repeated SlotCompletion slots = 10;
+  repeated ResourceFlow flows = 11;
+}
+
+message SourceShare {
+  // 路径类别（23 §7.4）：野外、洞天精英、团队首领、交易打造等。
+  string source_kind = 1;
+  int32 share_bps = 2;
+  int32 target_min_bps = 3;
+  int32 target_max_bps = 4;
+}
+
+message SlotCompletion {
+  string slot_id = 1;
+  int64 p50_ms = 2;
+  // 卡槽原因代码，如部位重复、来源垄断、无成交。
+  string bottleneck = 3;
+}
+
+message ResourceFlow {
+  // 灵石或材料 ID。
+  string resource_id = 1;
+  int64 minted_amount = 2;
+  int64 consumed_amount = 3;
+  int64 net_amount = 4;
+}
+
+// ───────────────────────── 奖励总账 ─────────────────────────
+
+message CalcRewardLedgerRequest {
+  CalcContext ctx = 1;
+  string realm_id = 2;
+}
+
+message CalcRewardLedgerResponse {
+  CalcMeta meta = 1;
+  string realm_id = 2;
+  int32 realm_radicand = 3;
+  repeated LedgerLine lines = 4;
+}
+
+// 一个预算账户或子账的上限与占用，均为每有效小时（00 §3.2–§3.4）。
+message LedgerLine {
+  // 如 BUD-QUEST、QUEST-MAIN、CULT-ELITE；合计行用 parent 的 ID。
+  string account_id = 1;
+  string parent_account_id = 2;
+  LedgerResource resource = 3;
+  // 下面四个 _micro 字段的单位。
+  LedgerUnit unit = 4;
+  int64 cap_micro = 5;
+  int64 used_micro = 6;
+  int64 headroom_micro = 7;
+  bool within_cap = 8;
+  // 换算成绝对数量（灵石、修为点、材料份）后的上限与占用。
+  int64 cap_absolute_micro = 9;
+  int64 used_absolute_micro = 10;
+  repeated LedgerContribution contributions = 11;
+}
+
+enum LedgerResource {
+  LEDGER_RESOURCE_UNSPECIFIED = 0;
+  LEDGER_RESOURCE_SPIRIT_STONE = 1;
+  LEDGER_RESOURCE_CULTIVATION = 2;
+  LEDGER_RESOURCE_MATERIAL = 3;
+}
+
+enum LedgerUnit {
+  LEDGER_UNIT_UNSPECIFIED = 0;
+  // 以 r_i 为单位（如 42.75r）。
+  LEDGER_UNIT_R = 1;
+  // 以 S_i 的比例为单位（如 0.0536S）。
+  LEDGER_UNIT_S = 2;
+  // 材料份。
+  LEDGER_UNIT_PORTION = 3;
+}
+
+message LedgerContribution {
+  string source_id = 1;
+  int64 used_micro = 2;
+}
+
+// ───────────────────────── 罪恶与抵押 ─────────────────────────
+
+message CalcRiskRequest {
+  CalcContext ctx = 1;
+  int32 sin_value = 2;
+  // 角色当前节点，决定 r_i（12 §5）。
+  int32 node = 3;
+  int64 spirit_stone_balance = 4;
+  // 填写时同时计算一次攻击与击杀产生的罪恶（12 §4.2）。
+  SinEventInput sin_event = 5;
+}
+
+message SinEventInput {
+  bool illegal_attack = 1;
+  bool illegal_kill = 2;
+  // 攻击者比受害者高出的大境界数。
+  int32 realm_gap = 3;
+  // 受害者先动手，转为互斗。
+  bool mutual_fight = 4;
+}
+
+message CalcRiskResponse {
+  CalcMeta meta = 1;
+  string red_name_tier_id = 2;
+  int32 realm_radicand = 3;
+  int32 confiscation_bps = 4;
+  int64 confiscation_cap_amount = 5;
+  // 按请求余额算出的罚没额。
+  int64 confiscation_amount = 6;
+  int32 soul_drop_chance_bps = 7;
+  SinGain sin_gain = 8;
+  repeated GrottoCollateral grottos = 9;
+}
+
+message SinGain {
+  int32 attack_sin = 1;
+  int32 kill_sin_base = 2;
+  int32 realm_gap_bonus_bps = 3;
+  int32 kill_sin = 4;
+  int32 total = 5;
+}
+
+// 一座洞天的一份抵押（12 §8；11 §7.6）。
+message GrottoCollateral {
+  string grotto_id = 1;
+  string region_realm_id = 2;
+  string min_soul_quality_id = 3;
+  int64 collateral_amount = 4;
+  int32 soul_drop_rate_bps = 5;
+  // 每次死亡的期望损失（灵石）。
+  int64 expected_loss_micro = 6;
+}
+
+// ───────────────────────── 参数覆盖后重算 ─────────────────────────
+
+message RecomputeWithOverridesRequest {
+  // ctx.overrides 不能为空。基线与覆盖两次计算使用同一种子。
+  CalcContext ctx = 1;
+  // 为空表示全部报告。
+  repeated ImpactReport reports = 2;
+}
+
+enum ImpactReport {
+  IMPACT_REPORT_UNSPECIFIED = 0;
+  IMPACT_REPORT_GRADUATION = 1;
+  IMPACT_REPORT_ECONOMY = 2;
+  IMPACT_REPORT_REWARD_LEDGER = 3;
+  IMPACT_REPORT_LOOT = 4;
+}
+
+message RecomputeWithOverridesResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  repeated MetricDiff diffs = 3;
+}
+
+message MetricDiff {
+  ImpactReport report = 1;
+  string metric_id = 2;
+  // 指标单位说明，如 "effective_ms"、"spirit_stone_per_hour"。
+  string unit = 3;
+  int64 baseline_micro = 4;
+  int64 override_micro = 5;
+  int64 delta_micro = 6;
+  int32 delta_bps = 7;
+}
+
+// ───────────────────────── 异步任务与待核项 ─────────────────────────
+
+message GetJobRequest {
+  string job_id = 1;
+}
+
+message GetJobResponse {
+  CalcMeta meta = 1;
+  JobInfo job = 2;
+  // 任务完成后填入对应接口的完整响应。
+  oneof result {
+    SimulateLootResponse loot = 10;
+    CalcMatchDurationResponse match_duration = 11;
+    QueryCombatMatrixResponse combat_matrix = 12;
+    CalcGraduationCycleResponse graduation = 13;
+    RecomputeWithOverridesResponse recompute = 14;
+  }
+}
+
+message ListReviewItemsRequest {}
+
+message ListReviewItemsResponse {
+  CalcMeta meta = 1;
+  repeated ReviewItem items = 2;
+}
+
+// 一条待核项的结论（P0-G08：口径、输入、结果数字、是否满足目标、建议）。
+message ReviewItem {
+  string item_id = 1;
+  // 产生该结论的 shj-sim 报告 ID 与生成时间。
+  string report_id = 2;
+  int64 generated_at_unix_ms = 3;
+  // 口径说明与建议来自报告，是工具输出的数据，不是界面文案。
+  string scope = 4;
+  repeated ReviewValue inputs = 5;
+  repeated ReviewValue results = 6;
+  bool meets_target = 7;
+  string recommendation = 8;
+}
+
+message ReviewValue {
+  string key = 1;
+  string unit = 2;
+  int64 value_micro = 3;
+}

@@ -1,0 +1,122 @@
+// 公共信封、错误码、握手与心跳。
+//
+// 归属：共享，只在合同任务里改（docs/tasks/README.md §2）。
+// P0：只供客户端网络层骨架对假服务器使用（P0-C07、P0-C08）。
+// P1（P1-S01）在此基础上加服务端 tick、负载分类和正式玩法消息。
+// 演进规则见 05_technology/01 §3 第 6 条与本目录 README.md：字段只增不改，
+// 已发布的字段编号与枚举值不复用；退役的编号用 reserved 封住。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 错误码。面向玩家的文案在客户端文案表，按错误码查（AGENTS.md §5）。
+//
+// 编号分段（新增值只能落在所属段内，由合同任务追加）：
+//   1–999      公共与传输（本文件）
+//   1000–1999  世界与战斗（A 线）
+//   2000–2999  账号、资产、经济、社会（B 线）
+//   3000–3999  GM、配置、工作台（D 线）
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  // 请求字段缺失、越界或类型不符。
+  ERROR_CODE_INVALID_ARGUMENT = 1;
+  // 接口或消息已定义但服务端尚未实现。
+  ERROR_CODE_NOT_IMPLEMENTED = 2;
+  // 协议版本或客户端构建不在服务端兼容窗口内，客户端须升级。
+  ERROR_CODE_VERSION_INCOMPATIBLE = 3;
+  // 服务端内部错误；细节只进服务端日志，不下发给玩家。
+  ERROR_CODE_INTERNAL = 4;
+}
+
+// 错误应答。WebSocket 上作为 Envelope 负载；工作台 HTTP 接口作为错误响应体。
+message ErrorReply {
+  ErrorCode code = 1;
+  // 开发者可读的说明，只用于日志与 GM 工具，不直接展示给玩家。
+  string detail = 2;
+  // 出错的请求字段路径（如 "attacker.attack_min"），可为空。
+  repeated string field_paths = 3;
+}
+
+// 所有 WebSocket 帧的外层。一帧一个 Envelope。
+//
+// 序号与确认号按连接、按方向各自计数（P1-B08、P0-C08）：
+//   seq 从 1 开始，发送方每发一帧加 1；重复或倒退的上行 seq 被服务端丢弃。
+//   ack 是本端已连续收到的对端最大 seq，0 表示尚未收到。
+message Envelope {
+  // 发送方使用的协议版本，见 ProtocolVersion。
+  uint32 protocol_version = 1;
+  uint64 seq = 2;
+  uint64 ack = 3;
+  // 请求 ID：客户端为每个命令生成，重连重发时保持不变；服务端回复原样带回。
+  // 服务端主动推送时为空。资产命令以它做幂等键（AGENTS.md §4“资产”）。
+  string request_id = 4;
+
+  // 负载。字段编号分段（新增消息只能落在所属段内）：
+  //   10–99      公共：握手、心跳、错误（本文件）
+  //   100–999    世界与战斗（A 线，world*.proto）
+  //   1000–1999  账号、资产、经济、社会（B 线）
+  //   2000–2999  GM（D 线，gm*.proto）
+  // 未使用的编号不写 reserved：reserved 一旦发布就不能删除（buf breaking FILE），
+  // 而这些段将来要启用。只有退役的字段才用 reserved 封住。
+  oneof payload {
+    HandshakeRequest handshake_request = 10;
+    HandshakeResponse handshake_response = 11;
+    Heartbeat heartbeat = 12;
+    HeartbeatAck heartbeat_ack = 13;
+    ErrorReply error = 14;
+  }
+}
+
+// 协议版本常量。客户端与服务端各自编译进当前值。
+enum ProtocolVersion {
+  PROTOCOL_VERSION_UNSPECIFIED = 0;
+  // P0 骨架版本。
+  PROTOCOL_VERSION_P0 = 1;
+}
+
+// 客户端 → 服务端：连接建立后的第一帧。
+// P1 会增加连接票据字段（P1-B07），本阶段没有账号。
+message HandshakeRequest {
+  // 客户端实现的协议版本（ProtocolVersion 的数值）。
+  uint32 protocol_version = 1;
+  // 客户端构建标识（版本号或提交哈希），用于兼容窗口判断与日志。
+  string client_build = 2;
+  // 客户端缓存的配置哈希，可为空；与服务端不一致时客户端应刷新本地缓存。
+  string config_hash = 3;
+}
+
+// 服务端 → 客户端：握手成功。版本不兼容时不发本消息，改发
+// ErrorReply（ERROR_CODE_VERSION_INCOMPATIBLE）后断开。
+message HandshakeResponse {
+  // 本连接使用的协议版本。
+  uint32 protocol_version = 1;
+  // 服务端接受的协议版本窗口（闭区间）。
+  uint32 min_protocol_version = 2;
+  uint32 max_protocol_version = 3;
+  string server_build = 4;
+  // 当前生效配置快照的哈希。
+  string config_hash = 5;
+  // 服务端时间（Unix 毫秒），供客户端估算时钟偏差，不用于玩法判定。
+  int64 server_time_unix_ms = 6;
+  // 心跳与断线参数，取自配置 net.heartbeat_interval_ms、net.disconnect_timeout_ms、
+  // net.ws_max_frame_bytes（05_technology/01 §4.1）。客户端不写死这些值。
+  int64 heartbeat_interval_ms = 7;
+  int64 disconnect_timeout_ms = 8;
+  uint32 max_frame_bytes = 9;
+  // 服务端分配的连接 ID，用于日志关联与重连。
+  string connection_id = 10;
+}
+
+// 客户端 → 服务端：心跳。按 heartbeat_interval_ms 发送。
+message Heartbeat {
+  // 客户端本地时间（Unix 毫秒），服务端原样回送，用于测往返时延。
+  int64 client_time_unix_ms = 1;
+}
+
+// 服务端 → 客户端：心跳回应。
+message HeartbeatAck {
+  int64 client_time_unix_ms = 1;
+  int64 server_time_unix_ms = 2;
+}
