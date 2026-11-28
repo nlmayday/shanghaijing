@@ -1,0 +1,89 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"net"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var repoData = filepath.Join("..", "..", "..", "data")
+
+func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+
+// 没有配置监听地址时拒绝启动，不默认监听全部网卡 (P0-D15 测试先行第 7 条).
+func TestRefusesWithoutAddress(t *testing.T) {
+	var out bytes.Buffer
+	err := run(context.Background(), nil, env(map[string]string{"SHJ_CONFIG_DIR": filepath.Join(repoData, "config")}), &out, nil)
+	if err == nil || !strings.Contains(err.Error(), "SHJ_WORKBENCH_ADDR") {
+		t.Fatalf("run without address: %v", err)
+	}
+}
+
+func TestRefusesWithoutConfigDir(t *testing.T) {
+	err := run(context.Background(), []string{"-addr", "127.0.0.1:0"}, env(nil), io.Discard, nil)
+	if err == nil || !strings.Contains(err.Error(), "SHJ_CONFIG_DIR") {
+		t.Fatalf("run without config dir: %v", err)
+	}
+}
+
+func TestRejectsMalformedAddress(t *testing.T) {
+	err := run(context.Background(), []string{"-addr", "nonsense", "-config", filepath.Join(repoData, "config")}, env(nil), io.Discard, nil)
+	if err == nil {
+		t.Fatal("malformed address accepted")
+	}
+}
+
+// The service listens only on the configured address and serves the
+// calculation routes until the context ends.
+func TestServesOnConfiguredAddress(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	addrCh := make(chan net.Addr, 1)
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, nil, env(map[string]string{
+			"SHJ_WORKBENCH_ADDR": "127.0.0.1:0",
+			"SHJ_CONFIG_DIR":     filepath.Join(repoData, "config"),
+		}), io.Discard, func(a net.Addr) { addrCh <- a })
+	}()
+	var addr net.Addr
+	select {
+	case addr = <-addrCh:
+	case err := <-done:
+		t.Fatalf("run exited: %v", err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("service did not start")
+	}
+	if host, _, _ := net.SplitHostPort(addr.String()); host != "127.0.0.1" {
+		t.Fatalf("listening on %s, want 127.0.0.1 only", addr)
+	}
+	resp, err := http.Post("http://"+addr.String()+"/shj.v1.CalcService/GetConfigStatus", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(body), `"configHash"`) {
+		t.Fatalf("status %d body %s", resp.StatusCode, body)
+	}
+	hz, err := http.Get("http://" + addr.String() + "/healthz")
+	if err != nil || hz.StatusCode != 200 {
+		t.Fatalf("healthz: %v %v", hz, err)
+	}
+	hz.Body.Close()
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("shutdown: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("service did not stop")
+	}
+}

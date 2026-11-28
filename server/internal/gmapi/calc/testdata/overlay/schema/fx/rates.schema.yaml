@@ -1,0 +1,8 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+required: [damage_fp]
+properties:
+  damage_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0, maximum: 20000}
+  rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

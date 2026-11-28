@@ -1,0 +1,22 @@
+param_set: FX-RATES-V1
+sources: [06_data/04§14]
+meta:
+  id: fx-rates-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.fx.rates.name
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-FIXTURE-1
+params:
+  base_rate:
+    type: _bps
+    value: 7500
+  windows:
+    type: _ms
+    value: [1000, 2000]

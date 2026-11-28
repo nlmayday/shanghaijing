@@ -57,7 +57,7 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link assets assets-report \
 	sim-combat sim-loot sim-growth sim-graduation sim-economy \
-	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci
+	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -215,6 +215,11 @@ sim-graduation: ## 毕业周期报告（P0-D14）
 
 sim-economy: ## 365 日经济模拟骨架报告（P0-D14）
 	@echo "make sim-economy 由 P0-D14 实现"; exit 1
+
+# ---------------------------------------------------------------- 数值工作台
+
+workbench: gen-ensure ## 本机起数值工作台计算接口（P0-D15），只监听 127.0.0.1:18000（端口见 deploy/PORTS.md）
+	SHJ_WORKBENCH_ADDR=127.0.0.1:18000 go -C $(GO_DIR) run ./cmd/shj-workbench -config ../data/config
 
 # ---------------------------------------------------------------- 开发机
 
