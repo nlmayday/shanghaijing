@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "docs" / "tasks"
+DESIGN = ROOT / "design"
 
 ID_RE = re.compile(
     r"(?<![A-Za-z0-9-])("
@@ -65,7 +66,7 @@ def family(ident: str) -> str:
 
 def design_ids() -> set[str]:
     found: set[str] = set()
-    files = [ROOT / "DESIGN_INDEX.md"] + [Path(p) for p in sorted(glob.glob(str(ROOT / "0*" / "*.md")))]
+    files = [DESIGN / "README.md"] + [Path(p) for p in sorted(glob.glob(str(DESIGN / "0*" / "*.md")))]
     for path in files:
         if path.exists():
             found.update(ID_RE.findall(path.read_text(encoding="utf-8")))

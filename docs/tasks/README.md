@@ -2,7 +2,7 @@
 
 本目录把设计文档转成可执行、可验收的任务清单。先读本文件，再读你所在阶段的 `Pn/README.md` 和你那条线的文件。
 
-- 设计文档在仓库根目录的 `00_governance` 至 `08_operations`（只在开发机上，不进 git）。任务里写的 `02_requirements/05`§4 这类引用都指向它们。
+- 设计文档在 `design/` 目录下（只在开发机上，不进 git）。任务里写的 `02_requirements/05`§4 这类引用都是相对 `design/` 的路径。
 - 所有 agent 共同遵守的规则在根目录 [AGENTS.md](../../AGENTS.md)。
 
 ## 1. 阶段

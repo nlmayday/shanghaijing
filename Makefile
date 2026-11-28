@@ -5,8 +5,7 @@ SHELL := /bin/bash
 GO_DIR := server
 
 # 设计文档与美术原图：只在主检出目录里，worktree 里用 design-link 链过来。
-DESIGN_PATHS := 00_governance 01_product 02_requirements 03_content 04_ux \
-	05_technology 06_data 07_qa 08_operations archive reviews DESIGN_INDEX.md art
+DESIGN_PATHS := design art
 
 -include .env
 export
@@ -38,7 +37,7 @@ data-check: ## 校验 data/config
 design-check: ## 设计文档、公式库期望文件、配置三方核对
 	@echo "make design-check 由 P0-D01 实现"; exit 1
 
-design-link: ## 在 git worktree 里把设计文档和 art/ 链到主检出目录
+design-link: ## 在 git worktree 里把 design/ 和 art/ 链到主检出目录
 	@main="$${SHJ_DESIGN_DIR:-$$(git worktree list --porcelain | sed -n '1s/^worktree //p')}"; \
 	if [ "$$main" = "$$(pwd -P)" ]; then echo "这里就是主检出目录，不需要链接"; exit 0; fi; \
 	for p in $(DESIGN_PATHS); do \

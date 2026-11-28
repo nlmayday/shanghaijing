@@ -10,7 +10,7 @@
 2. 你所在阶段的 `docs/tasks/Pn/README.md` 和你那条线的文件。
 3. 任务“依据”里列的设计文档章节。读原文，不凭印象。
 
-设计文档在仓库根目录的 `00_governance` 至 `08_operations`，入口是 `DESIGN_INDEX.md`。它们只在开发机上，不进 git。在 git worktree 里工作时这些目录不存在，执行 `make design-link` 建立指向主检出目录的链接（P0 提供）。
+设计文档都在 `design/` 目录下（`design/00_governance` 至 `design/08_operations`），入口是 `design/README.md`。任务、代码注释和提交说明里写的 `02_requirements/05`§4 这类出处，都是相对 `design/` 的路径。`design/` 只在开发机上，不进 git。在 git worktree 里工作时它不存在，执行 `make design-link` 建立指向主检出目录的链接。
 
 设计文档之间冲突时的裁决顺序：决策台账（`00_governance/03`）> 主数值表（`02_requirements/00`）> 各系统专项（`02_requirements/04`–`25`）> 技术、数据、测试、界面文档 > 内容文档。
 
@@ -42,6 +42,8 @@ art/                 生成的美术原图（只在开发机上，不进 git）
 deploy/              容器与部署脚本
 e2e/                 浏览器端到端测试
 docs/tasks/          任务清单
+docs/architecture/   代码架构设计（战斗与物品内核、试验场等）
+design/              设计文档库（只在开发机上，不进 git）
 ```
 
 四条代码线、一条内容线和一条美术线各有自己的目录，见 `docs/tasks/README.md` 第 2 节。**只改自己线的目录。** 需要别的线配合，在对方线文件的“他方请求”里登记。共享文件只在合同任务里改。
@@ -138,7 +140,7 @@ docs/tasks/          任务清单
 
 ## 9. 这是公开仓库
 
-- 设计文档目录（`00_governance`–`08_operations`、`archive`、`reviews`、`DESIGN_INDEX.md`）和美术原图目录 `art/` 不进 git。不要把它们 `git add -f` 进来，也不要把设计文档成段抄进代码注释、任务文件或提交说明。引用时写文档名和节号。
+- 设计文档目录 `design/` 和美术原图目录 `art/` 不进 git。不要把它们 `git add -f` 进来，也不要把设计文档成段抄进代码注释、任务文件或提交说明。引用时写文档名和节号。
 - 不提交密钥、口令、令牌、内网地址和个人信息。连接信息走环境变量，示例写在 `.env.example`。
 - 不提交生成物（`dist/`、`node_modules/`、覆盖率报告、素材包、数据库备份）。
 
