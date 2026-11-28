@@ -82,9 +82,3 @@ type SetEffectResult struct {
 	Sources  []attr.Source
 	Triggers []combat.Trigger
 }
-
-// SetEffects counts set pieces over the equipped instances and returns the
-// active set and unique effects (P0-B06).
-func SetEffects(p Params, equipped []build.EquipmentInstance) (SetEffectResult, error) {
-	return SetEffectResult{}, contract.NotImplemented("item.SetEffects")
-}

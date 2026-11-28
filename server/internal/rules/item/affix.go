@@ -177,10 +177,11 @@ func ExpectedAffixCount(p Params, g build.Grade) (float64, error) {
 
 // legalCandidates returns the slot pool minus chosen families and families
 // an exclusion group forbids next to them (02_requirements/07 §7.1).
-func legalCandidates(p Params, slot build.SlotID, chosen []build.AffixID) []build.AffixID {
+// blocked lists families a unique's cooldown group forbids (blockedFamilies).
+func legalCandidates(p Params, slot build.SlotID, chosen, blocked []build.AffixID) []build.AffixID {
 	var out []build.AffixID
 	for _, id := range p.Roll.Pools[slot] {
-		if slices.Contains(chosen, id) || p.excluded(slot, chosen, id) {
+		if slices.Contains(chosen, id) || slices.Contains(blocked, id) || p.excluded(slot, chosen, id) {
 			continue
 		}
 		out = append(out, id)

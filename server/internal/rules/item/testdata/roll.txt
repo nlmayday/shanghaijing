@@ -26,7 +26,8 @@ tier ling 7000 3000 0 0 0
 tier bao 5000 3500 1500 0 0
 tier xian 0 5000 3500 1500 0
 tier shen 0 0 5000 3500 1500
-# exclusion group_id max_per_item members coexist_only_slots（- 为无）
-exclusion output 2 aff_atk,aff_crit,aff_crit_dmg -
-exclusion heal_shield 1 aff_heal,aff_shield pendant
-exclusion scene_damage 1 aff_normal_dmg,aff_elite_dmg,aff_boss_dmg -
+# exclusion group_id max_per_item members coexist_only_slots conflict_cooldown_groups（- 为无；低血减伤不与唯一保命组同件，§7.1）
+exclusion output 2 aff_atk,aff_crit,aff_crit_dmg - -
+exclusion heal_shield 1 aff_heal,aff_shield pendant -
+exclusion scene_damage 1 aff_normal_dmg,aff_elite_dmg,aff_boss_dmg - -
+exclusion low_hp_save 1 aff_low_hp_reduce - save

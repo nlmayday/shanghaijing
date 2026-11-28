@@ -32,12 +32,13 @@ const (
 
 // generator carries one generation event.
 type generator struct {
-	p     Params
-	req   GenerateRequest
-	s     contract.Streams
-	node  build.Node
-	slot  build.SlotID
-	steps []contract.RollStep
+	p       Params
+	req     GenerateRequest
+	s       contract.Streams
+	node    build.Node
+	slot    build.SlotID
+	blocked []build.AffixID // families the unique's cooldown group forbids
+	steps   []contract.RollStep
 }
 
 // pick draws an index with probability weights[i]/Σ and records the step.
@@ -93,7 +94,7 @@ func (g *generator) affixCount() (int, error) {
 // drawFamily draws one family from the legal remainder of the slot pool;
 // ok is false when nothing legal is left.
 func (g *generator) drawFamily(step uint64, chosen []build.AffixID) (build.AffixID, bool, error) {
-	cands := legalCandidates(g.p, g.slot, chosen)
+	cands := legalCandidates(g.p, g.slot, chosen, g.blocked)
 	if len(cands) == 0 {
 		return "", false, nil
 	}
@@ -157,7 +158,11 @@ func Generate(p Params, req GenerateRequest, s contract.Streams) (GenerateResult
 	if _, err := p.quality(req.Grade); err != nil {
 		return GenerateResult{}, err
 	}
-	g := &generator{p: p, req: req, s: s, node: node, slot: t.Slot, steps: append([]contract.RollStep(nil), req.Prior...)}
+	blocked, err := p.blockedFamilies(req.UniqueID)
+	if err != nil {
+		return GenerateResult{}, err
+	}
+	g := &generator{p: p, req: req, s: s, node: node, slot: t.Slot, blocked: blocked, steps: append([]contract.RollStep(nil), req.Prior...)}
 	apt, err := g.aptitude()
 	if err != nil {
 		return GenerateResult{}, err

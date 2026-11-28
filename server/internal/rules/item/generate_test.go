@@ -77,8 +77,14 @@ func TestLegalFamilyCounts(t *testing.T) {
 			t.Errorf("slot %s pool %d, want %d", slot, got, n)
 		}
 	}
-	if len(p.Affixes) != 22 {
-		t.Errorf("%d affixes, want 22", len(p.Affixes))
+	normal := 0
+	for _, a := range p.Affixes {
+		if !a.Special {
+			normal++
+		}
+	}
+	if normal != 22 {
+		t.Errorf("%d normal affixes, want 22", normal)
 	}
 }
 
@@ -108,6 +114,9 @@ func TestAffixNominalCosts(t *testing.T) {
 		}
 	}
 	for _, a := range p.Affixes {
+		if a.Special {
+			continue
+		}
 		for tier := 1; tier <= 5; tier++ {
 			c, err := AffixNominalCost(p, a.Affix, tier)
 			if err != nil || c.Sign() <= 0 {
@@ -327,7 +336,7 @@ func familyTheory(p Params, slot build.SlotID, count int) map[build.AffixID]floa
 			}
 			return
 		}
-		cands := legalCandidates(p, slot, chosen)
+		cands := legalCandidates(p, slot, chosen, nil)
 		if len(cands) == 0 {
 			for _, c := range chosen {
 				out[c] += prob

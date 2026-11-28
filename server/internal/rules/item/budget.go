@@ -26,9 +26,12 @@ type ShareRange struct {
 // UniqueRow is the budget part of a unique_items row: its slot and the share
 // of the natural budget its unique effect reserves.
 type UniqueRow struct {
-	Unique  build.UniqueID
-	Slot    build.SlotID
-	Reserve num.BPS // reserved_budget
+	Unique   build.UniqueID
+	Slot     build.SlotID
+	Class    build.ClassID // empty = any class
+	Reserve  num.BPS       // reserved_budget
+	Effect   string        // effect_id; empty for budget-only test rows
+	MinGrade build.Grade
 }
 
 // Over-budget handling steps (06_data/04 §6.3 overflow_steps), in order.
@@ -81,6 +84,11 @@ func (p Params) reserveShare(inst build.EquipmentInstance) (num.BPS, error) {
 	if t == EquipUnique {
 		u, err := p.unique(inst.UniqueID)
 		return u.Reserve, err
+	}
+	if t == EquipSetMember {
+		if set, err := p.set(inst.SetID); err == nil {
+			return set.Reserve, nil
+		}
 	}
 	s, err := p.share(t)
 	return s.ReserveMin, err

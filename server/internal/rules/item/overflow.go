@@ -157,7 +157,11 @@ func (f *fitter) cheaper(k int) ([]build.AffixID, error) {
 		}
 	}
 	var out []build.AffixID
-	for _, id := range legalCandidates(f.p, f.slot, others) {
+	blocked, err := f.p.blockedFamilies(f.inst.UniqueID)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range legalCandidates(f.p, f.slot, others, blocked) {
 		v, err := AffixValue(f.p, id, f.minTop, f.node)
 		if err != nil {
 			return nil, err

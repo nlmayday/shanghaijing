@@ -1,0 +1,80 @@
+# 套装、唯一装备与效果定价。出处：02_requirements/07 §8（特殊被动）、§9、§9.1、§9.2（七套装与阈值效果）、
+# §9.3（三条定价规则、校验口径、定价表）、§10（八件唯一装备）；02_requirements/21 §5（成员部位）、§6（计件规则）、
+# §7（唯一部位与门派）；06_data/04 §6.5（sets、unique_items、set/effects）。
+# ID 为测试 ID。
+#
+# 定价参数：功能效果每个 37.5 EPU（§9.3 第 3 条，写作分数 375/10）；按 CD 触发的一次性护盾按盾量 50% 折常驻 HP；
+# 寻宝幸运 1 EPU/评级；校验按最不利实例：宝品、资质 0.90。
+functional_epu 375/10
+cd_shield_hp_ratio_bps 5000
+luck_epu_per_rating 1
+pricing_grade bao
+pricing_aptitude_bps 9000
+#
+# set set_id piece_count member_slots class_id(-) thresholds(件数:效果) reserved_bps min_quality top_threshold_realm(-)
+set set_qm 6 weapon,crown,robe,bracer,boots,necklace sword 2:qm2,4:qm4,6:qm6 2000 bao huashen
+set set_zy 6 weapon,crown,robe,bracer,boots,necklace guard 2:zy2,4:zy4,6:zy6 2000 bao huashen
+set set_bc 6 weapon,crown,robe,bracer,boots,necklace herb 2:bc2,4:bc4,6:bc6 2000 bao huashen
+set set_wl 6 weapon,crown,robe,bracer,boots,necklace beast 2:wl2,4:wl4,6:wl6 2000 bao huashen
+set set_tr 4 boots,necklace,ring,pendant - 2:tr2,3:tr3,4:tr4 2000 bao -
+set set_gd 4 crown,robe,boots,pendant - 2:gd2,3:gd3,4:gd4 2000 bao -
+set set_rm 4 crown,bracer,boots,necklace - 2:rm2,3:rm3,4:rm4 2000 bao -
+#
+# unique unique_id slot_id class_id(-) reserved_bps effect_id min_quality
+unique uni_sword_soul weapon sword 2000 u_sword_soul bao
+unique uni_sword_void weapon sword 2000 u_sword_void bao
+unique uni_robe_still robe - 2000 u_robe_still bao
+unique uni_wrist_thunder bracer - 2000 u_wrist_thunder bao
+unique uni_neck_spirit necklace - 2000 u_neck_spirit bao
+unique uni_ring_thunder ring - 2000 u_ring_thunder bao
+unique uni_jade_heart pendant - 3500 u_jade_heart bao
+unique uni_jade_dragon pendant - 2000 u_jade_dragon bao
+#
+# 效果：effect effect_id pricing_rule cooldown_group(-) 定价组成……
+# 组成写法：pct:<轴>:<锚点万分比>[@覆盖率]；aff:<词条>:<属性量>[@覆盖率]（按同名词条 T5 线性折算）；
+# luck:<评级>；shield:<盾量占最大生命万分比>（按 CD 触发的一次性护盾）；func（功能效果）。
+# 覆盖率与非整数属性量写成分数 a/b。
+effect qm2 PERMANENT_STAT - pct:attack:500
+effect qm4 CONDITIONAL - pct:attack:1000@2170/10000
+effect qm6 CONDITIONAL - aff:aff_atk_speed:1500@6000/18000
+effect zy2 PERMANENT_STAT - pct:hp:800
+effect zy4 CONDITIONAL save shield:1200
+effect zy6 FUNCTIONAL - func
+effect bc2 PERMANENT_STAT - aff:aff_heal:600 aff:aff_elite_dmg:600
+effect bc4 CONDITIONAL - aff:aff_low_hp_reduce:500@3/8
+effect bc6 CONDITIONAL - aff:aff_mp_regen:800@1000/15000
+effect wl2 PERMANENT_STAT - pct:attack:400 aff:aff_move:150
+effect wl4 CONDITIONAL - pct:attack:1000@1620/10000
+effect wl6 FUNCTIONAL - func
+effect tr2 PERMANENT_STAT - luck:20
+effect tr3 PERMANENT_STAT - aff:aff_normal_dmg:1000
+effect tr4 PERMANENT_STAT - luck:20
+effect gd2 PERMANENT_STAT - pct:defense:500
+effect gd3 PERMANENT_STAT - aff:aff_anti_crit:300
+effect gd4 CONDITIONAL - aff:aff_low_hp_reduce:800@3000/15000
+effect rm2 PERMANENT_STAT - aff:aff_mp:125/10
+effect rm3 FUNCTIONAL - func
+effect rm4 FUNCTIONAL - func
+effect u_sword_soul CONDITIONAL - pct:attack:1200@3500/10000
+effect u_sword_void CONDITIONAL - pct:attack:3500@5264/100000
+effect u_robe_still CONDITIONAL save shield:1200
+effect u_wrist_thunder CONDITIONAL - pct:attack:4000@6580/100000
+effect u_neck_spirit CONDITIONAL - aff:aff_mp_regen:1200@1000/30000
+effect u_ring_thunder CONDITIONAL - pct:attack:6000@500/10000
+effect u_jade_heart CONDITIONAL save func shield:600
+effect u_jade_dragon PERMANENT_STAT - luck:40
+#
+# 效果带来的属性来源与触发（只列测试用到的几条）：
+# effstat effect_id stat_id kind(fixed|ratio) raw condition(-)
+effstat qm2 ATK_MIN ratio 500 -
+effstat qm2 ATK_MAX ratio 500 -
+effstat zy2 HP_MAX ratio 800 -
+effstat tr3 DAMAGE_BONUS fixed 1000 target_normal
+# efftrig effect_id on icd_ms pvp_self_scale(0/1)
+efftrig zy4 HP_BELOW_30 60000 1
+efftrig u_robe_still HP_BELOW_30 60000 1
+efftrig u_jade_heart LETHAL_DAMAGE 60000 1
+efftrig u_sword_void SKILL_COMMIT 10000 0
+# 特殊被动（02_requirements/07 §8），不进普通词条池，只用于单件计数校验。
+special spc_chain
+special spc_kill_heal

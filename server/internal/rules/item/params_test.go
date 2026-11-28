@@ -99,6 +99,7 @@ func loadParams(t *testing.T) Params {
 	loadAffixes(t, &p)
 	loadRoll(t, &p)
 	loadBudget(t, &p)
+	loadSets(t, &p)
 	return p
 }
 
@@ -185,6 +186,9 @@ func loadRoll(t *testing.T, p *Params) {
 					row.CoexistOnly = append(row.CoexistOnly, build.SlotID(s))
 				}
 			}
+			if r[5] != "-" {
+				row.ConflictGroups = strings.Split(r[5], ",")
+			}
 			p.Exclusions = append(p.Exclusions, row)
 		default:
 			t.Fatalf("roll.txt: unknown key %s", r[0])
@@ -199,5 +203,7 @@ func cloneParams(p Params) Params {
 	p.BaseStats = append([]BaseStatRow(nil), p.BaseStats...)
 	p.Qualities = append([]QualityRow(nil), p.Qualities...)
 	p.Uniques = append([]UniqueRow(nil), p.Uniques...)
+	p.Sets = append([]SetRow(nil), p.Sets...)
+	p.Effects = append([]EffectRow(nil), p.Effects...)
 	return p
 }

@@ -26,6 +26,7 @@ type AffixRow struct {
 	Tiers     []int64           // tier_values T1..Tn
 	CostCoef  num.RatioFP
 	Slots     []build.SlotID // eligible_slots
+	Special   bool           // special passive (02_requirements/07 §8); never in a roll pool
 }
 
 // AptitudeBand is one aptitude_bands row; the last band's maximum is closed.
@@ -38,10 +39,11 @@ type AptitudeBand struct {
 // ExclusionRow is one exclusions row (06_data/04 §6.3): at most Max members
 // per item, except in CoexistOnly slots where the limit does not apply.
 type ExclusionRow struct {
-	Group       string
-	Max         int
-	Members     []build.AffixID
-	CoexistOnly []build.SlotID
+	Group          string
+	Max            int
+	Members        []build.AffixID
+	CoexistOnly    []build.SlotID
+	ConflictGroups []string // effect cooldown groups members may not sit next to
 }
 
 // RollTable is affix_roll_tables for one rule version (AFFIX-ROLL-V1).

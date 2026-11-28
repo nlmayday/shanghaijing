@@ -89,6 +89,9 @@ type Params struct {
 
 	Shares  map[EquipType]ShareRange // budgets.share_by_type
 	Uniques []UniqueRow
+	Sets    []SetRow
+	Effects []EffectRow
+	Pricing PricingParams
 }
 
 // AxisValuesBPS is one basis-point share per base axis.
@@ -165,7 +168,10 @@ func (p Params) Validate() error {
 	if err := p.validateAffixes(); err != nil {
 		return err
 	}
-	return p.validateBudget()
+	if err := p.validateBudget(); err != nil {
+		return err
+	}
+	return p.validateSets()
 }
 
 func (p Params) validateBudget() error {

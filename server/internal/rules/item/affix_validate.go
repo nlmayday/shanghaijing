@@ -14,6 +14,13 @@ func (p Params) validateAffixes() error {
 	}
 	seen := map[build.AffixID]AffixRow{}
 	for _, a := range p.Affixes {
+		if a.Special && a.Affix != "" {
+			if _, dup := seen[a.Affix]; dup {
+				return invalid("affix %q duplicated", a.Affix)
+			}
+			seen[a.Affix] = a
+			continue
+		}
 		if a.Affix == "" || a.Stat == "" || a.CostCoef <= 0 || len(a.Tiers) != len(p.TierCost) {
 			return invalid("affix %q incomplete", a.Affix)
 		}
@@ -28,7 +35,7 @@ func (p Params) validateAffixes() error {
 	for slot, pool := range p.Roll.Pools {
 		for _, id := range pool {
 			a, ok := seen[id]
-			if !ok || !slices.Contains(a.Slots, slot) {
+			if !ok || a.Special || !slices.Contains(a.Slots, slot) {
 				return invalid("pool of %s lists %q, not an affix eligible there", slot, id)
 			}
 		}
