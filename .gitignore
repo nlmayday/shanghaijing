@@ -42,5 +42,6 @@ coverage.html
 /ops/public/packs/
 
 # agent 本地状态
+.claude/worktrees/
 .claude/settings.local.json
 .laoban/
