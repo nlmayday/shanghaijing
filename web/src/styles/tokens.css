@@ -1,10 +1,205 @@
-/* 设计 tokens。P0-C03 按 04_ux/01、04_ux/02 补全；这里先放脚手架用到的几项。 */
+/*
+ * 设计 tokens：全客户端与 ops/ 共用的唯一一份样式变量（AGENTS.md §7）。
+ * 依据：04_ux/02 §2（尺寸、字号、安全边距）、§10（可访问性）；03_content/02 §1.3（门派色彩）；04_ux/01 §9。
+ *
+ * 尺寸一律写成 calc(N * var(--u))：以 844×390 横屏为基准（--u = 1px），PC 视口只放大 --u，变量本身不变。
+ * 字号再乘 --font-scale（设置里的 100% / 115% / 130%）。
+ * 品阶、风险、关系、伤害类型的每个颜色都配一个 -mark 形状（clip-path），界面上颜色之外必须同时显示形状或文字。
+ * 具体色值是 P0 的暂定值，正式色板由美术定稿后只改本文件（见 docs/tasks/ISSUES.md）。
+ */
 :root {
-  --c-bg: #11151c;
-  --c-text: #e8e4d8;
+  --u: 1px;
+  --font-scale: 1;
+  --font-body: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-number: ui-monospace, "SF Mono", "Roboto Mono", monospace;
+
+  /* —— 颜色：界面基底（暗色古铜、玄玉、丝白） —— */
+  --c-bg: #0e1113;
+  --c-surface: #171c1f;
+  --c-surface-raised: #20272b;
+  --c-border: #3b454b;
+  --c-border-strong: #5a666d;
+  --c-text: #ece6d6;
+  --c-text-dim: #a9a294;
+  --c-text-disabled: #6f6a61;
+  --c-accent: #c9a45c;
+  --c-on-accent: #14110b;
   --c-link: #d9b45a;
-  --sp-2: 8px;
-  --sp-4: 16px;
-  --fs-body: 14px;
-  --fs-title: 24px;
+  --c-focus: #f0d48a;
+  --c-danger: #e8705f;
+  --c-warn: #e6a840;
+  --c-success: #74c487;
+  --c-info: #7fb8d6;
+  --c-amount: #f0cf7a;
+  --c-scrim: rgb(5 7 8 / 72%);
+  --c-shadow: rgb(0 0 0 / 55%);
+
+  /* —— 颜色：四门派主色与辅色（03_content/02 §1.3） —— */
+  --sect-qingming-main: #2f7f86;
+  --sect-qingming-accent: #c4a35a;
+  --sect-zhenyue-main: #5c4a3a;
+  --sect-zhenyue-accent: #c08a3e;
+  --sect-baicao-main: #5ea67a;
+  --sect-baicao-accent: #c2473a;
+  --sect-wanling-main: #5fa8b0;
+  --sect-wanling-accent: #8a6a48;
+
+  /* —— 形状：颜色之外的第二标识 —— */
+  --shape-circle: circle(50%);
+  --shape-ellipse: ellipse(50% 34%);
+  --shape-square: inset(8%);
+  --shape-diamond: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --shape-triangle: polygon(50% 0, 100% 100%, 0 100%);
+  --shape-triangle-down: polygon(0 0, 100% 0, 50% 100%);
+  --shape-pentagon: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  --shape-hexagon: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  --shape-octagon: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  --shape-star: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  --shape-cross: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%);
+
+  /* —— 颜色：品阶（ID 取 item/qualities：fan ling bao xian shen） —— */
+  --q-fan: #c9c4b8;
+  --q-fan-mark: var(--shape-circle);
+  --q-fan-border: solid;
+  --q-ling: #6fc79a;
+  --q-ling-mark: var(--shape-diamond);
+  --q-ling-border: dashed;
+  --q-bao: #6aa8e8;
+  --q-bao-mark: var(--shape-hexagon);
+  --q-bao-border: double;
+  --q-xian: #b892f0;
+  --q-xian-mark: var(--shape-pentagon);
+  --q-xian-border: groove;
+  --q-shen: #f0a24a;
+  --q-shen-mark: var(--shape-star);
+  --q-shen-border: ridge;
+
+  /* —— 颜色：风险等级（安全区、普通野外、黄/玄/地/天级洞天） —— */
+  --risk-safe: #7fc8a0;
+  --risk-safe-mark: var(--shape-circle);
+  --risk-field: #d8cfa0;
+  --risk-field-mark: var(--shape-square);
+  --risk-huang: #e6c04a;
+  --risk-huang-mark: var(--shape-triangle);
+  --risk-xuan: #e8913c;
+  --risk-xuan-mark: var(--shape-diamond);
+  --risk-di: #ec6a4f;
+  --risk-di-mark: var(--shape-hexagon);
+  --risk-tian: #f0607a;
+  --risk-tian-mark: var(--shape-star);
+
+  /* —— 颜色：敌我关系（颜色 + 轮廓形状 + 名称前缀） —— */
+  --rel-self: #8fd3ff;
+  --rel-self-mark: var(--shape-circle);
+  --rel-party: #6ad48a;
+  --rel-party-mark: var(--shape-hexagon);
+  --rel-guild: #5fcfc0;
+  --rel-guild-mark: var(--shape-octagon);
+  --rel-neutral: #e6e0d0;
+  --rel-neutral-mark: var(--shape-square);
+  --rel-grey: #a8a8a8;
+  --rel-grey-mark: var(--shape-ellipse);
+  --rel-red: #ff5a4f;
+  --rel-red-mark: var(--shape-triangle-down);
+  --rel-enemy: #ff8a3c;
+  --rel-enemy-mark: var(--shape-triangle);
+  --rel-monster: #e8c06a;
+  --rel-monster-mark: var(--shape-diamond);
+
+  /* —— 颜色：伤害与恢复飘字 —— */
+  --dmg-hit: #f2ede0;
+  --dmg-hit-mark: var(--shape-circle);
+  --dmg-crit: #ffcf4a;
+  --dmg-crit-mark: var(--shape-star);
+  --dmg-dot: #b6d96a;
+  --dmg-dot-mark: var(--shape-ellipse);
+  --dmg-heal: #6fe08f;
+  --dmg-heal-mark: var(--shape-cross);
+  --dmg-shield: #9ccaf0;
+  --dmg-shield-mark: var(--shape-hexagon);
+  --dmg-taken: #ff6a5a;
+  --dmg-taken-mark: var(--shape-triangle-down);
+
+  /* —— 字号（正文最小 14，风险与金额 16） —— */
+  --fs-body: calc(14 * var(--u) * var(--font-scale));
+  --fs-risk: calc(16 * var(--u) * var(--font-scale));
+  --fs-amount: calc(16 * var(--u) * var(--font-scale));
+  --fs-title: calc(18 * var(--u) * var(--font-scale));
+  --fs-heading: calc(22 * var(--u) * var(--font-scale));
+  --fs-display: calc(28 * var(--u) * var(--font-scale));
+  --fw-regular: 400;
+  --fw-bold: 600;
+  --lh-tight: 1.2;
+  --lh-body: 1.45;
+
+  /* —— 间距、安全边距 —— */
+  --sp-1: calc(4 * var(--u));
+  --sp-2: calc(8 * var(--u));
+  --sp-3: calc(12 * var(--u));
+  --sp-4: calc(16 * var(--u));
+  --sp-5: calc(24 * var(--u));
+  --sp-6: calc(32 * var(--u));
+  --gap-target: var(--sp-2);
+  --safe-min: calc(12 * var(--u));
+
+  /* —— 圆角、描边 —— */
+  --r-sm: calc(2 * var(--u));
+  --r-md: calc(4 * var(--u));
+  --r-lg: calc(8 * var(--u));
+  --r-pill: calc(999 * var(--u));
+  --border-hairline: calc(1 * var(--u));
+  --border-thick: calc(2 * var(--u));
+
+  /* —— 阴影 —— */
+  --sh-panel: 0 calc(4 * var(--u)) calc(16 * var(--u)) var(--c-shadow);
+  --sh-raised: 0 calc(2 * var(--u)) calc(6 * var(--u)) var(--c-shadow);
+  --sh-focus: 0 0 0 var(--border-thick) var(--c-focus);
+
+  /* —— 动效 —— */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* —— 触控尺寸 —— */
+  --touch-min: calc(44 * var(--u));
+  --touch-combat: calc(56 * var(--u));
+
+  /* —— 摇杆（04_ux/02 §9：底盘直径 120，摇杆头 56；死区比例在配置里） —— */
+  --joystick-base: calc(120 * var(--u));
+  --joystick-knob: var(--touch-combat);
+
+  /* —— 层级 —— */
+  --z-world: 0;
+  --z-hud: 10;
+  --z-panel: 20;
+  --z-modal: 30;
+  --z-toast: 40;
+}
+
+/* PC 是同一套变量的放大：1024×576 起与 1280×720 起两档。 */
+@media (min-width: 1024px) and (min-height: 576px) {
+  :root { --u: 1.2px; }
+}
+
+@media (min-width: 1280px) and (min-height: 720px) {
+  :root { --u: 1.333px; }
+}
+
+/* 字号三档（04_ux/02 §10），由设置写 data-font-scale。 */
+:root[data-font-scale="115"] { --font-scale: 1.15; }
+:root[data-font-scale="130"] { --font-scale: 1.3; }
+
+/* 高对比与三套色觉方案的覆盖入口：内容在做设置界面的阶段填（P1 起）。只覆盖颜色变量，不改形状与尺寸。 */
+:root[data-contrast="high"] { --c-border: var(--c-border-strong); }
+:root[data-cvd="protan"] { /* 待填 */ }
+:root[data-cvd="deutan"] { /* 待填 */ }
+:root[data-cvd="tritan"] { /* 待填 */ }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
 }

@@ -15,7 +15,8 @@ body {
   background: var(--c-bg);
   color: var(--c-text);
   font-size: var(--fs-body);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  line-height: var(--lh-body);
 }
 
 a {
