@@ -8,6 +8,26 @@ import (
 func init() {
 	inputCommands["graduation"] = runGraduation
 	inputCommands["economy"] = runEconomy
+	inputCommands["graduation-conds"] = runGraduationConds
+}
+
+// runGraduationConds is shj-sim graduation-conds: the G2/G3 condition
+// decomposition and direction scans (analysis only).
+func runGraduationConds(in simInput) (sim.Report, error) {
+	src, err := snapshotOf(in)
+	if err != nil {
+		return sim.Report{}, err
+	}
+	gin, err := sim.NewGraduationInput(in.env.Bundle, src)
+	if err != nil {
+		return sim.Report{}, err
+	}
+	gin.Seed, gin.Characters = in.seed, in.samples
+	ci, err := sim.NewCondInput(gin, src)
+	if err != nil {
+		return sim.Report{}, err
+	}
+	return sim.GraduationConds(ci)
 }
 
 // runGraduation is shj-sim graduation; with overrides it also runs the

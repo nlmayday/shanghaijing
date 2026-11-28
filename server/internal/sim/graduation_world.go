@@ -83,14 +83,21 @@ type gradWorld struct {
 	flow      float64
 	cons      float64
 	t50, t90  float64
+	keepAll   bool // condition analysis: every equipment draw is relevant
 }
 
 func newGradWorld(in GraduationInput, sc GradScenario, tg GradTarget) (*gradWorld, error) {
+	return newGradWorldOpt(in, sc, tg, false)
+}
+
+// newGradWorldOpt is newGradWorld; keepAll makes every equipment draw
+// relevant (the condition analysis rolls aptitude and affixes itself).
+func newGradWorldOpt(in GraduationInput, sc GradScenario, tg GradTarget, keepAll bool) (*gradWorld, error) {
 	bd, err := in.band(tg.Band)
 	if err != nil {
 		return nil, err
 	}
-	w := &gradWorld{in: in, sc: sc, tg: tg, bd: bd, p: in.Loot, need: -1, target: -1}
+	w := &gradWorld{in: in, sc: sc, tg: tg, bd: bd, p: in.Loot, need: -1, target: -1, keepAll: keepAll}
 	if sc.SetChanceBPS > 0 {
 		w.p.Replace.SetChance = num.BPS(sc.SetChanceBPS)
 	}
@@ -183,6 +190,8 @@ func (w *gradWorld) setPrices() error {
 // keep is the relevance filter of the target's draws.
 func (w *gradWorld) keep(o gradOutcome) bool {
 	switch {
+	case w.keepAll:
+		return true
 	case w.tg.Kind == TargetSlot:
 		return o.slot == w.target
 	case w.tg.Kind == TargetSet:

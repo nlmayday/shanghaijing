@@ -13,6 +13,7 @@ func TestD14Commands(t *testing.T) {
 	cases := map[string][]string{
 		"graduation": {"graduation", "档位周期", "-samples", "300"},
 		"economy":    {"economy", "灵石账本"},
+		"conds":      {"graduation-conds", "条件拆解", "-samples", "20"},
 	}
 	for name, c := range cases {
 		args := append([]string{c[0], "-seed", "3"}, c[2:]...)
