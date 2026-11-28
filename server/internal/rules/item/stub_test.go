@@ -17,13 +17,8 @@ func TestGenStepsOrdered(t *testing.T) {
 // TestStubsReturnNotImplemented references every exported function of the
 // package. Replace an entry with a real test when the function is implemented.
 func TestStubsReturnNotImplemented(t *testing.T) {
-	req := GenerateRequest{GenEventID: 1, Template: "t", Grade: "g", AptitudeScheme: "natural"}
 	inst := build.EquipmentInstance{TemplateID: "t"}
 	calls := map[string]func() error{
-		"Generate": func() error {
-			_, err := Generate(Params{}, req, contract.PlatformStreams{})
-			return err
-		},
 		"SetEffects": func() error {
 			_, err := SetEffects(Params{}, []build.EquipmentInstance{inst})
 			return err

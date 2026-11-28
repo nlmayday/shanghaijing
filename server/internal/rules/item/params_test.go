@@ -96,7 +96,83 @@ func loadParams(t *testing.T) Params {
 			t.Fatalf("item.txt: unknown key %s", r[0])
 		}
 	}
+	loadAffixes(t, &p)
+	loadRoll(t, &p)
 	return p
+}
+
+func ints(t *testing.T, fs []string) []int64 {
+	out := make([]int64, len(fs))
+	for i, f := range fs {
+		out[i] = atoi(t, f)
+	}
+	return out
+}
+
+func uints(t *testing.T, fs []string) []uint64 {
+	out := make([]uint64, len(fs))
+	for i, f := range fs {
+		out[i] = uint64(atoi(t, f))
+	}
+	return out
+}
+
+func loadAffixes(t *testing.T, p *Params) {
+	t.Helper()
+	p.Roll.Pools = map[build.SlotID][]build.AffixID{}
+	for _, r := range readRows(t, "testdata/affixes.txt") {
+		row := AffixRow{Affix: build.AffixID(r[0]), Stat: attr.StatID(r[1]), Tiers: ints(t, r[4:9]),
+			CostCoef: num.RatioFP(atoi(t, r[9]))}
+		if r[2] != "-" {
+			row.Condition = attr.ConditionTag(r[2])
+		}
+		if r[3] != "-" {
+			row.Axis = AnchorAxis(r[3])
+		}
+		for _, s := range strings.Split(r[10], ",") {
+			row.Slots = append(row.Slots, build.SlotID(s))
+			p.Roll.Pools[build.SlotID(s)] = append(p.Roll.Pools[build.SlotID(s)], row.Affix)
+		}
+		p.Affixes = append(p.Affixes, row)
+	}
+}
+
+func loadRoll(t *testing.T, p *Params) {
+	t.Helper()
+	p.Roll.Count = map[build.Grade][]uint64{}
+	p.Roll.Tier = map[build.Grade][]uint64{}
+	p.AptitudeSchemes = map[AptitudeScheme][]uint64{}
+	for _, r := range readRows(t, "testdata/roll.txt") {
+		switch r[0] {
+		case "rule_version":
+			p.Roll.Version = r[1]
+		case "affix_rounding":
+			p.AffixRounding = rounding(t, r[1])
+		case "tier_cost":
+			p.TierCost = ints(t, r[1:])
+		case "band":
+			p.AptitudeBands = append(p.AptitudeBands, AptitudeBand{Band: r[1], Min: num.BPS(atoi(t, r[2])), Max: num.BPS(atoi(t, r[3]))})
+		case "scheme":
+			p.AptitudeSchemes[AptitudeScheme(r[1])] = uints(t, r[2:])
+		case "count":
+			p.Roll.Count[build.Grade(r[1])] = uints(t, r[2:])
+		case "tier":
+			p.Roll.Tier[build.Grade(r[1])] = uints(t, r[2:])
+		case "exclusion":
+			row := ExclusionRow{Group: r[1], Max: int(atoi(t, r[2]))}
+			for _, m := range strings.Split(r[3], ",") {
+				row.Members = append(row.Members, build.AffixID(m))
+			}
+			if r[4] != "-" {
+				for _, s := range strings.Split(r[4], ",") {
+					row.CoexistOnly = append(row.CoexistOnly, build.SlotID(s))
+				}
+			}
+			p.Exclusions = append(p.Exclusions, row)
+		default:
+			t.Fatalf("roll.txt: unknown key %s", r[0])
+		}
+	}
 }
 
 func cloneParams(p Params) Params {

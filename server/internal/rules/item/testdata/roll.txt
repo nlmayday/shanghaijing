@@ -1,0 +1,32 @@
+# AFFIX-ROLL-V1 与资质。出处：02_requirements/07 §5（资质档、区间、自然权重；左闭右开、最高档上界闭合）、
+# §7（标称档位成本 T1–T5 = 5/8/12/18/25 EPU）、§7.1（互斥）、§7.3（词条数量、档位权重、部位合法家族池）、
+# §14.1（打造产物不出天然极限资质）；06_data/04 §6.2、§6.3。
+# 权重为整数：百分比 × 100。
+rule_version AFFIX-ROLL-V1
+affix_rounding round_half_up
+tier_cost 5 8 12 18 25
+# band band_id min_bps max_bps（最后一档上界闭合）
+band normal 9000 10500
+band excellent 10500 11500
+band rare 11500 13000
+band superb 13000 16000
+band natural_limit 16000 18000
+# scheme scheme_id 各档权重
+scheme natural 8000 1500 450 49 1
+scheme crafted 8000 1500 450 49 0
+# count quality_id 0条 1条 2条 3条
+count fan 5000 5000 0 0
+count ling 0 6000 4000 0
+count bao 0 0 6000 4000
+count xian 0 0 4000 6000
+count shen 0 0 0 10000
+# tier quality_id T1 T2 T3 T4 T5
+tier fan 10000 0 0 0 0
+tier ling 7000 3000 0 0 0
+tier bao 5000 3500 1500 0 0
+tier xian 0 5000 3500 1500 0
+tier shen 0 0 5000 3500 1500
+# exclusion group_id max_per_item members coexist_only_slots（- 为无）
+exclusion output 2 aff_atk,aff_crit,aff_crit_dmg -
+exclusion heal_shield 1 aff_heal,aff_shield pendant
+exclusion scene_damage 1 aff_normal_dmg,aff_elite_dmg,aff_boss_dmg -

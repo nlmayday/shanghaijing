@@ -80,12 +80,6 @@ type SetEffectResult struct {
 	Triggers []combat.Trigger
 }
 
-// Generate finishes an instance: aptitude, budget, affixes and recheck, using
-// RNG_GEN steps from GenStepFirstAfterGrade (P0-B04/B05).
-func Generate(p Params, req GenerateRequest, s contract.Streams) (GenerateResult, error) {
-	return GenerateResult{}, contract.NotImplemented("item.Generate")
-}
-
 // SetEffects counts set pieces over the equipped instances and returns the
 // active set and unique effects (P0-B06).
 func SetEffects(p Params, equipped []build.EquipmentInstance) (SetEffectResult, error) {

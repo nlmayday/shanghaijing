@@ -208,12 +208,3 @@ func axisSources(slot build.SlotID, group attr.Group, v AxisValues) []attr.Sourc
 	add(attr.StatDef, v.Defense)
 	return out
 }
-
-// affixSources is filled in by P0-B04; until then instances with affixes are
-// refused rather than silently dropping stats.
-func (p Params) affixSources(slot build.SlotID, node build.Node, affixes []build.Affix) ([]attr.Source, error) {
-	if len(affixes) > 0 {
-		return nil, fmt.Errorf("%w: affix sources need the affix table (P0-B04)", ErrBadInput)
-	}
-	return nil, nil
-}

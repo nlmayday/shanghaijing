@@ -78,6 +78,14 @@ type Params struct {
 	NaturalTotal   int64         // natural standard budget of a full set, EPU
 	AxisShare      AxisValuesBPS // equipment share of the node anchors
 	BaseRounding   num.Rounding  // base value after × Q × R (round half up)
+
+	AptitudeBands   []AptitudeBand
+	AptitudeSchemes map[AptitudeScheme][]uint64 // weight per band, same order as AptitudeBands
+	Affixes         []AffixRow
+	Roll            RollTable
+	Exclusions      []ExclusionRow
+	TierCost        []int64      // tier_cost_epu T1..Tn, nominal EPU of non-base affixes
+	AffixRounding   num.Rounding // anchor-percentage affix value rounding (ISS-073)
 }
 
 // AxisValuesBPS is one basis-point share per base axis.
@@ -148,7 +156,10 @@ func (p Params) Validate() error {
 	if err := p.validateQualitiesAndTemplates(); err != nil {
 		return err
 	}
-	return p.validateBaseTable()
+	if err := p.validateBaseTable(); err != nil {
+		return err
+	}
+	return p.validateAffixes()
 }
 
 func (p Params) validateSlots() error {

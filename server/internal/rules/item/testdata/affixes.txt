@@ -1,0 +1,27 @@
+# 出处：02_requirements/07 §7（正式普通词条库：22 类词条、五档数值、允许部位、成本系数）；06_data/04 §6.3（affixes 字段）。
+# 词条 ID 取设计 ID 的小写；属性 ID 取 02_requirements/05 §2.1；条件标签是测试用名字（05 §2.4 的条件组）。
+# axis：按节点锚点百分比取值的词条写 attack/hp/defense，档位值是锚点的万分比；其他写 -，档位值是属性存储单位
+#（万分比或整数）。吸血落在哪个属性原文没写（ISS-073），测试暂用 BASIC_LIFESTEAL。
+# 列：affix_id stat_id condition axis t1 t2 t3 t4 t5 cost_coef_fp eligible_slots
+aff_atk ATK_MIN - attack 50 80 120 180 250 10000 weapon,bracer,necklace,ring
+aff_hp HP_MAX - hp 80 120 180 250 350 10000 crown,robe,boots,pendant
+aff_def DEF - defense 50 80 120 180 250 10000 crown,robe,bracer,boots,pendant
+aff_mp MP_MAX - - 6 9 12 16 20 8000 crown,necklace,pendant
+aff_crit CRIT_CHANCE - - 80 120 160 220 300 12000 weapon,bracer,necklace,ring
+aff_crit_dmg CRIT_MULT - - 200 300 450 600 800 10000 weapon,necklace,ring
+aff_anti_crit CRIT_RESIST - - 100 150 200 250 300 10000 crown,robe,boots,pendant
+aff_atk_speed ATTACK_SPEED - - 100 150 220 300 400 13000 weapon,bracer
+aff_move MOVE_SPEED_BONUS - - 50 80 110 150 200 15000 boots,pendant
+aff_flat_pen FLAT_PEN - defense 50 80 120 180 250 11000 weapon,bracer,necklace
+aff_percent_pen PERCENT_PEN - - 100 150 200 280 350 15000 weapon,necklace,ring
+aff_tenacity TENACITY - - 100 150 200 250 300 13000 crown,robe,boots
+aff_lifesteal BASIC_LIFESTEAL - - 30 50 70 100 130 16000 weapon,ring
+aff_heal HEAL_BONUS - - 200 300 400 500 600 10000 necklace,pendant
+aff_shield SHIELD_BONUS - - 200 300 400 500 600 10000 robe,pendant
+aff_mp_regen MP_REGEN - - 20 30 40 55 70 12000 crown,necklace,pendant
+aff_normal_dmg DAMAGE_BONUS target_normal - 200 300 400 500 600 8000 weapon,bracer,ring
+aff_elite_dmg DAMAGE_BONUS target_elite - 200 300 400 500 600 10000 weapon,necklace,ring
+aff_boss_dmg DAMAGE_BONUS target_boss - 150 250 350 450 550 12000 weapon,necklace,ring
+aff_pve_reduce DAMAGE_REDUCTION source_beast - 100 150 200 250 300 11000 robe,crown,pendant
+aff_low_hp_reduce DAMAGE_REDUCTION hp_below_30 - 100 150 200 250 300 15000 robe,pendant
+aff_potion POTION_BONUS - - 200 300 400 500 600 8000 pendant,necklace
