@@ -37,7 +37,7 @@ data/config/         配置表（YAML），按配置域分目录
 data/schema/         配置 Schema
 data/maps/           地图数据
 tools/               素材转换、占位图生成等工具
-art/                 生成的美术原图
+art/                 生成的美术原图（只在开发机上，不进 git）
 deploy/              容器与部署脚本
 e2e/                 浏览器端到端测试
 docs/tasks/          任务清单
@@ -131,12 +131,12 @@ docs/tasks/          任务清单
 
 - 外部素材只用许可明确的，并登记在 `ASSET_LICENSES.csv`。不使用任何商业游戏的图片、音效、数据和名称。
 - 前期占位用 Flare 的开源素材（CC-BY-SA 3.0）和工具生成的占位图。占位规则见 `docs/tasks/README.md` 第 8 节。
-- 生成的图片放 `art/`，按资源 ID 命名，同类别用同一份风格前缀提示词。
+- 生成的图片放 `art/`，按资源 ID 命名，同类别用同一份风格前缀提示词。`art/` 暂不公开，不进 git；在 git worktree 里同样用 `make design-link` 链到主检出目录。许可登记 `ASSET_LICENSES.csv` 照常进 git。
 - 从上游转换出来的素材包不进 git，由 `make assets` 生成。
 
 ## 9. 这是公开仓库
 
-- 设计文档目录（`00_governance`–`08_operations`、`archive`、`reviews`、`DESIGN_INDEX.md`）不进 git。不要把它们 `git add -f` 进来，也不要把设计文档成段抄进代码注释、任务文件或提交说明。引用时写文档名和节号。
+- 设计文档目录（`00_governance`–`08_operations`、`archive`、`reviews`、`DESIGN_INDEX.md`）和美术原图目录 `art/` 不进 git。不要把它们 `git add -f` 进来，也不要把设计文档成段抄进代码注释、任务文件或提交说明。引用时写文档名和节号。
 - 不提交密钥、口令、令牌、内网地址和个人信息。连接信息走环境变量，示例写在 `.env.example`。
 - 不提交生成物（`dist/`、`node_modules/`、覆盖率报告、素材包、数据库备份）。
 

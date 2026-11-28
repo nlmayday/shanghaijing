@@ -12,6 +12,9 @@
 /reviews/
 /DESIGN_INDEX.md
 
+# 生成的美术原图：暂不公开，只在开发机上
+/art/
+
 # 本机与密钥
 .env
 .env.*
