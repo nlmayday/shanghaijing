@@ -110,7 +110,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 16000
@@ -162,6 +162,7 @@ rows:
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: DASH
+  displacement_m: 6
   resource_id: mp
   cost: 13
   refund_rule: NONE
@@ -482,7 +483,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 0
@@ -720,6 +721,7 @@ rows:
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: DASH
+  displacement_m: 4
   resource_id: mp
   cost: 8
   refund_rule: NONE
@@ -792,7 +794,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 0
@@ -978,7 +980,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 16000
@@ -1102,7 +1104,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 0
@@ -1350,7 +1352,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 0
@@ -1660,7 +1662,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 8000
@@ -1712,6 +1714,7 @@ rows:
   cooldown_ms: 15000
   cancel_rule: DEFAULT
   movement_rule: DASH
+  displacement_m: 4.5
   resource_id: mp
   cost: 6
   refund_rule: NONE
@@ -1908,7 +1911,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 0
@@ -2023,6 +2026,7 @@ rows:
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: DASH
+  displacement_m: 4
   resource_id: mp
   cost: 0
   refund_rule: NONE
@@ -2033,7 +2037,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: STOP_AT_WALL
   line_of_sight: true
   coefficient_fp: 13000
@@ -2222,7 +2226,7 @@ rows:
   length: null
   width: null
   angle: null
-  max_targets: null
+  max_targets: 5
   collision: NONE
   line_of_sight: true
   coefficient_fp: 6000
@@ -2338,6 +2342,7 @@ rows:
   cooldown_ms: 16000
   cancel_rule: DEFAULT
   movement_rule: DASH
+  displacement_m: 5
   resource_id: mp
   cost: 0
   refund_rule: NONE

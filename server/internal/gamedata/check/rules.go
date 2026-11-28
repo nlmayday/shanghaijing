@@ -482,3 +482,20 @@ func checkStatusStacks(c *Context) []Finding {
 	}
 	return out
 }
+
+// checkMaxTargets is CFG-X-SKILL-MAX-TARGETS (DEC-2026-091): an area skill
+// (shape other than NONE and SINGLE) must give max_targets.
+func checkMaxTargets(c *Context) []Finding {
+	var out []Finding
+	for _, r := range c.rows("skill/skills") {
+		shape := str(r.Data, "shape")
+		if shape == "" || shape == "NONE" || shape == "SINGLE" {
+			continue
+		}
+		if n, ok := intv(r.Data, "max_targets"); ok && n >= 1 {
+			continue
+		}
+		out = append(out, fail(ExtraMaxTargets, r, "/max_targets", "area skill %s (shape %s) has no max_targets", rowID(r), shape))
+	}
+	return out
+}

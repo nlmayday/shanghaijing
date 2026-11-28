@@ -7,6 +7,7 @@ const (
 	ExtraSafety       = "CFG-X-SAFETY"
 	ExtraSkillBudget  = "CFG-X-SKILL-BUDGET"
 	ExtraStatusStacks = "CFG-X-STATUS-STACKS"
+	ExtraMaxTargets   = "CFG-X-SKILL-MAX-TARGETS"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -71,6 +72,8 @@ func firstBatch() []Check {
 			Pending: []string{"结算中间值的阈值由公式库在运行时检查（P0-A02），配置层只检查录入值"}},
 		{ID: ExtraStatusStacks, Title: "叠层状态（stack_rule=LAYERS）必填 max_stacks（DEC-2026-081；原文没写上限的行告警）",
 			Level: LevelBlocking, Domains: []string{"skill"}, Run: checkStatusStacks, Extra: true},
+		{ID: ExtraMaxTargets, Title: "范围类技能（shape 不是 NONE、SINGLE）必填 max_targets（DEC-2026-091）",
+			Level: LevelBlocking, Domains: []string{"skill"}, Run: checkMaxTargets, Extra: true},
 		{ID: ExtraSkillBudget, Title: "技能预算越界且未登记例外（调用 P0-A08 skill.BudgetCheck）", Level: LevelBlocking, Extra: true,
 			Domains: []string{"skill"}, Run: checkSkillBudget, Requires: requireSkill,
 			Pending: []string{"位移距离、治疗护盾占比、自盾、控制时长：技能表没有字段（ISS-105），只检查系数与冷却区间"}},

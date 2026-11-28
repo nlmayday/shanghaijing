@@ -76,6 +76,12 @@ properties:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 技能固定位移米数（DEC-2026-089，06_data/04§5.3；02_requirements/04 各技能行、05§10.3）。位移距离随目标或落点变化的技能（追魂剑、乘风返影）与无位移技能留空。
+  displacement_m:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+    x-continuous: true
   # 以下三项留空取 combat_rules.interrupt_rules 的缺省值（DEC-2026-071）。
   cast_stability: {type: integer, minimum: 0}
   interrupt_immune: {type: boolean}

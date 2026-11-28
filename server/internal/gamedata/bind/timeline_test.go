@@ -203,15 +203,6 @@ var knownMechDiffs = map[build.ManualID][]mechDiff{
 			testdata: "consume counter by zyw_a0 ALL min=1 group=0 per=0 coefper=0 override=27000 without=0 require=false",
 			reason:   "写法不同：04§6.3 筑基“在180%的基础上再提高50%输出组”；测试数据折成270%，只在没有其他输出组加成时相等"},
 	},
-	"zyw_jin": {
-		{testdata: "res steadfast target=false dur=0 tick=0/0", reason: "配置缺字段：node.zyw_jin_lianqi.skill_ids（金身诀）没有录入，坚守节点未绑定（已登记 D 线）"},
-		{testdata: "gain steadfast on take-hit while zyw_a2_guard min=800", reason: "同上，04§6.3 金刚炼气"},
-		{testdata: "shield skill= min=0 after=zyw_a2_guard consume=steadfast hp=600 dur=0 icd=0", reason: "配置缺字段：node.zyw_jin_zhuji.skill_ids（金身诀）没有录入，04§6.3 金刚筑基未绑定（已登记 D 线）"},
-	},
-	"bcd_du": {
-		{testdata: "buff bcd_du_zhuji by bcd_a3 status=anti_heal target=true hit=false stat=ANTI_HEAL kind=0 value=4500 dur=4000 pvp=false req=poison_dot",
-			reason: "配置缺字段：node.bcd_du_zhuji.skill_ids（封脉术）没有录入，04§7.3 毒经筑基未绑定（已登记 D 线）"},
-	},
 }
 
 // The mechanics bound from the formal configuration (effects, status,

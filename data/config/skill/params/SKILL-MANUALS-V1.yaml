@@ -23,6 +23,15 @@ params:
   # 04§5.3 杀伐：筑基 破军斩消耗破绽；金丹 御剑突进命中破绽目标后破军斩剩余 CD 减少。
   node.qmj_sha_zhuji.skill_ids: {type: _ids, value: [qmj_a1]}
   node.qmj_sha_jindan.skill_ids: {type: _ids, value: [qmj_a2, qmj_a1]}
+  # 04§5.3 杀伐元婴：断岳被打断时返还灵力；青元元婴：剑气回环命中 3 个以上目标获得护盾（ISS-118④，DEC-2026-089）。
+  node.qmj_sha_yuanying.skill_ids: {type: _ids, value: [qmj_s1]}
+  node.qmj_qing_yuanying.skill_ids: {type: _ids, value: [qmj_q1]}
+  # 04§6.3 金刚炼气、筑基：金身期间的坚守与金身结束后的盾；血煞化神：震脉反击命中后获得减伤；
+  # 04§7.3 毒经筑基：封脉术对有毒蚀目标的禁疗提高。
+  node.zyw_jin_lianqi.skill_ids: {type: _ids, value: [zyw_a2]}
+  node.zyw_jin_zhuji.skill_ids: {type: _ids, value: [zyw_a2]}
+  node.zyw_xue_huashen.skill_ids: {type: _ids, value: [zyw_x2]}
+  node.bcd_du_zhuji.skill_ids: {type: _ids, value: [bcd_a3]}
   # 04§5.3 青元：炼气 普攻命中获得剑气；筑基 万剑横扫消耗全部剑气。
   node.qmj_qing_lianqi.skill_ids: {type: _ids, value: [qmj_a0]}
   node.qmj_qing_zhuji.skill_ids: {type: _ids, value: [qmj_a3]}
