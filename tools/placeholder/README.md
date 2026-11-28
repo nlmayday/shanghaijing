@@ -1,0 +1,19 @@
+# tools/placeholder
+
+归属：D（P0-D03）。占位图生成、资源清单生成与校验、占位报告。`make assets` 调用 `build`，`make assets-report` 调用 `report`。
+
+## 资源清单 `web/public/packs/manifest.json`（生成物，不进 git）
+
+```json
+{ "version": 1, "entries": [
+  { "id": "SKL_QMJA1_DEFAULT_ICON_V001", "type": "icon", "file": "icons/SKL_QMJA1_DEFAULT_ICON_V001.png",
+    "width": 512, "height": 512, "placeholder": true, "license": "SHJ_PLACEHOLDER" }
+] }
+```
+
+- `id`：资源 ID，`03_content/13`§2 的命名；`file` 相对 `web/public/packs/`。
+- `type`：`icon`、`portrait`、`art`、`emblem`、`decor`、`ground`、`landmark`（单张 PNG），`sprite`、`tileset`（Flare 转换产物的 JSON，帧表格式见 `tools/assetpack/src/sprites.ts`）。
+- `placeholder`：`art/<类别>/<资源ID>.png` 存在时为 `false`，文件换成正式图。
+- `license`：`ASSET_LICENSES.csv` 的 `resource_id`；找不到时构建失败（ART-AT-012）。`web/public/packs/licenses.json` 是用到的许可行，供版权信息页。
+
+登记来源：`data/config` 里出现的全部资源 ID；正式数据录入前用 `fixtures/registry.yaml`。Flare 精灵的 ID 是 `MON_FLARE<名字>_DEFAULT_SPRITE_V001` 这一类（`src/flare.ts`），全部是占位。

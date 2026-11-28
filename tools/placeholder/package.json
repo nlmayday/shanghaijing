@@ -1,0 +1,21 @@
+{
+  "name": "@shj/placeholder",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "占位图生成、资源清单生成与校验、占位报告（P0-D03）",
+  "scripts": {
+    "build": "node src/cli.ts build",
+    "report": "node src/cli.ts report",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

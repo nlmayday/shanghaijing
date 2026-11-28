@@ -190,11 +190,13 @@ design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR�
 
 # ---------------------------------------------------------------- 素材
 
-assets: ## 从上游 Flare 素材生成资源包并生成占位图（P0-D03）
-	@echo "make assets 由 P0-D03 实现"; exit 1
+assets: ## 转换 Flare 素材（SHJ_FLARE_DIR 或 SHJ_REF_DIR），生成占位图与资源清单到 web/public/packs（不进 git）
+	@if [ -n "$${SHJ_FLARE_DIR:-}$${SHJ_REF_DIR:-}" ]; then pnpm -C tools/assetpack run build:flare; \
+	else echo "没有设置 SHJ_FLARE_DIR 或 SHJ_REF_DIR：跳过 Flare 转换，只生成占位图"; fi
+	pnpm -C tools/placeholder run build
 
-assets-report: ## 列出还是占位的资源（P0-D03）
-	@echo "make assets-report 由 P0-D03 实现"; exit 1
+assets-report: ## 列出资源清单里还是占位的资源
+	pnpm -s -C tools/placeholder run report
 
 # ---------------------------------------------------------------- 仿真
 

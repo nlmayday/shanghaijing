@@ -1,0 +1,50 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { DEFAULT_OUT, MANIFEST_FILE, type Manifest, buildAssets, placeholderReport } from "./manifest.ts";
+import { collectRegistry } from "./registry.ts";
+
+const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
+
+/**
+ *   node src/cli.ts build    占位图、正式图替换、Flare 精灵 → web/public/packs/manifest.json（make assets）
+ *   node src/cli.ts report   列出还是占位的资源（make assets-report）
+ */
+async function main(): Promise<void> {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: {
+      config: { type: "string", default: join(repoRoot, "data", "config") },
+      fixture: { type: "string", default: join(import.meta.dirname, "..", "fixtures", "registry.yaml") },
+      out: { type: "string", default: DEFAULT_OUT },
+      art: { type: "string", default: join(repoRoot, "art") },
+      licenses: { type: "string", default: join(repoRoot, "ASSET_LICENSES.csv") },
+    },
+  });
+  const out = resolve(values.out);
+  if (positionals[0] === "build") {
+    const ids = collectRegistry({ configDir: values.config, fixture: values.fixture });
+    const flareDir = join(out, "flare");
+    if (!existsSync(join(flareDir, MANIFEST_FILE))) process.stdout.write("没有 Flare 资源包（tools/assetpack 未运行），清单里不含精灵与地表\n");
+    const result = await buildAssets({ ids, outDir: out, artDir: values.art, licensesFile: values.licenses, flareDir });
+    for (const e of result.errors) process.stdout.write(`错误  ${e}\n`);
+    const report = placeholderReport(result.manifest);
+    process.stdout.write(`资源清单：${report.total} 项，其中占位 ${report.placeholders.length} 项 → ${join(out, MANIFEST_FILE)}\n`);
+    if (result.errors.length > 0) process.exitCode = 1;
+    return;
+  }
+  if (positionals[0] === "report") {
+    const file = join(out, MANIFEST_FILE);
+    if (!existsSync(file)) throw new Error("没有资源清单：先执行 make assets");
+    const report = placeholderReport(JSON.parse(readFileSync(file, "utf8")) as Manifest);
+    for (const id of report.placeholders) process.stdout.write(`占位  ${id}\n`);
+    process.stdout.write(`共 ${report.total} 项资源，${report.placeholders.length} 项是占位\n`);
+    return;
+  }
+  throw new Error("用法：cli.ts build|report");
+}
+
+main().catch((error: unknown) => {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exitCode = 1;
+});

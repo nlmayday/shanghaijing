@@ -1,0 +1,57 @@
+/**
+ * Resource IDs per 03_content/13 §2: {domain}_{object}_{variant}_{asset_type}_V{三位版本}.
+ * The asset types are the ones tools/art_check.py accepts plus the runtime
+ * kinds the Flare conversion produces (SPRITE, TILESET).
+ */
+
+export const DOMAINS = ["CHR", "SKL", "EQP", "SOL", "MON", "ENV", "VFX", "UI", "CIN"] as const;
+export type Domain = (typeof DOMAINS)[number];
+
+/** Pixel size of each asset type (03_content/13 §6.1, §13; art/STYLE.md via tools/art_check.py). */
+export const CATEGORY_SPECS = {
+  ICON: { width: 512, height: 512, kind: "icon" },
+  PORTRAIT: { width: 1024, height: 1536, kind: "portrait" },
+  ART: { width: 1536, height: 1024, kind: "art" },
+  EMBLEM: { width: 512, height: 512, kind: "emblem" },
+  DECOR: { width: 512, height: 512, kind: "decor" },
+  GROUND: { width: 1024, height: 1024, kind: "ground" },
+  LANDMARK: { width: 1024, height: 1024, kind: "landmark" },
+  SPRITE: { width: 256, height: 256, kind: "sprite" },
+  TILESET: { width: 192, height: 96, kind: "tileset" },
+} as const;
+export type AssetType = keyof typeof CATEGORY_SPECS;
+
+export interface ResourceId {
+  readonly id: string;
+  readonly domain: Domain;
+  readonly object: string;
+  readonly variant: string;
+  readonly assetType: AssetType;
+  readonly version: number;
+}
+
+const ID_RE = new RegExp(
+  `^(${DOMAINS.join("|")})_([A-Z0-9]+)_([A-Z0-9]+)_(${Object.keys(CATEGORY_SPECS).join("|")})_V(\\d{3})$`,
+);
+
+export function isResourceId(text: string): boolean {
+  return ID_RE.test(text);
+}
+
+export function parseResourceId(text: string): ResourceId | null {
+  const m = ID_RE.exec(text);
+  if (!m) return null;
+  return {
+    id: text,
+    domain: m[1] as Domain,
+    object: m[2]!,
+    variant: m[3]!,
+    assetType: m[4] as AssetType,
+    version: Number(m[5]),
+  };
+}
+
+/** Placeholders of one category share a background colour. */
+export function categoryOf(id: ResourceId): string {
+  return `${id.domain}_${id.assetType}`;
+}

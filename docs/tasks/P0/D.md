@@ -46,20 +46,20 @@
     - [x] `make deploy`、`make status`、`make logs`、`make down`
   - 完成标准：持续集成对 `main` 全绿；开发机上 PostgreSQL 与 Redis 可用，P0-B16 的集成测试能连上；仓库里搜不到任何内网地址
 
-- [ ] **P0-D03 素材转换工具移植与占位图生成器**（M；依赖 P0-D01）
+- [x] **P0-D03 素材转换工具移植与占位图生成器**（M；依赖 P0-D01）
   - 交付：`tools/assetpack`、`tools/placeholder`、`ASSET_LICENSES.csv` 的表头与 Flare 那几行
   - 依据：`docs/tasks/README.md`§8；`AGENTS.md`§8；`03_content/13`§2、§13、§15 的 ART-AT-010、ART-AT-012
   - 测试先行（vitest）：
-    - [ ] 资源清单的每个条目有资源 ID、类型、文件、尺寸、`placeholder` 标记和许可引用；缺任何一项时构建失败
-    - [ ] 占位图：同一资源 ID 两次生成的图片逐字节相同；尺寸符合类别规定；同一类别底色相同；图上有可读的资源 ID 文字
-    - [ ] 清单引用的文件全部存在；`ASSET_LICENSES.csv` 里找不到来源的素材使构建失败（ART-AT-012）
-    - [ ] 转换产物写到不被 git 跟踪的目录
-    - [ ] `make assets-report` 的占位计数与清单一致
+    - [x] 资源清单的每个条目有资源 ID、类型、文件、尺寸、`placeholder` 标记和许可引用；缺任何一项时构建失败
+    - [x] 占位图：同一资源 ID 两次生成的图片逐字节相同；尺寸符合类别规定；同一类别底色相同；图上有可读的资源 ID 文字
+    - [x] 清单引用的文件全部存在；`ASSET_LICENSES.csv` 里找不到来源的素材使构建失败（ART-AT-012）
+    - [x] 转换产物写到不被 git 跟踪的目录
+    - [x] `make assets-report` 的占位计数与清单一致
   - 实现：
-    - [ ] 从 mir3 的 `tools/assetpack` 移植 Flare 素材转换（角色、怪物、地表、特效、音效）；上游素材目录由环境变量指定，只使用 Flare
-    - [ ] 占位图生成器：读取资源登记清单里的图标资源 ID（技能、装备、兽魂、物品），生成纯色底加文字的图。正式数据录入前用夹具清单，录入后（P0-D08～P0-D10）改读 `data/config` 并重新生成
-    - [ ] 资源清单的生成与校验；`art/<类别>/<资源ID>.png` 存在时自动替换占位并把 `placeholder` 置为否
-    - [ ] `make assets`、`make assets-report`
+    - [x] 从 mir3 的 `tools/assetpack` 移植 Flare 素材转换（角色、怪物、地表、特效、音效）；上游素材目录由环境变量指定，只使用 Flare
+    - [x] 占位图生成器：读取资源登记清单里的图标资源 ID（技能、装备、兽魂、物品），生成纯色底加文字的图。正式数据录入前用夹具清单，录入后（P0-D08～P0-D10）改读 `data/config` 并重新生成
+    - [x] 资源清单的生成与校验；`art/<类别>/<资源ID>.png` 存在时自动替换占位并把 `placeholder` 置为否
+    - [x] `make assets`、`make assets-report`
   - 完成标准：`make assets` 后 P0-C06 能按 ID 取到全部已登记资源；`make assets-report` 列出当前全部为占位的资源
 
 - [ ] **P0-D04 配置约定与 P0 所用十三个域的 Schema**（M；依赖 P0-S05）

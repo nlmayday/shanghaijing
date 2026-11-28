@@ -1,0 +1,159 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { flareEntries } from "./flare.ts";
+import { type LicenseRow, parseLicenses } from "./licenses.ts";
+import { renderPlaceholder } from "./placeholder.ts";
+import { CATEGORY_SPECS, parseResourceId } from "./resource-id.ts";
+
+const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
+
+/** Generated pack root; web/public/packs is in .gitignore. */
+export const DEFAULT_OUT = resolve(repoRoot, "web", "public", "packs");
+export const MANIFEST_FILE = "manifest.json";
+export const LICENSES_FILE = "licenses.json";
+/** License reference of every generated placeholder. */
+export const PLACEHOLDER_LICENSE = "SHJ_PLACEHOLDER";
+
+/** One resource the client loads by ID (docs/tasks/README.md §8). */
+export interface ManifestEntry {
+  readonly id: string;
+  readonly type: string;
+  /** Path relative to the pack root. */
+  readonly file: string;
+  readonly width: number;
+  readonly height: number;
+  readonly placeholder: boolean;
+  /** resource_id of a row in ASSET_LICENSES.csv. */
+  readonly license: string;
+}
+
+export interface Manifest {
+  readonly version: 1;
+  readonly entries: readonly ManifestEntry[];
+}
+
+const REQUIRED: ReadonlyArray<[keyof ManifestEntry, "string" | "number" | "boolean"]> = [
+  ["id", "string"],
+  ["type", "string"],
+  ["file", "string"],
+  ["width", "number"],
+  ["height", "number"],
+  ["placeholder", "boolean"],
+  ["license", "string"],
+];
+
+/** Every problem with the manifest; empty means it may be shipped. */
+export function validateManifest(manifest: Manifest, packRoot: string, licenses: ReadonlyMap<string, LicenseRow>): string[] {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  manifest.entries.forEach((e, i) => {
+    const where = `条目 ${i}（${typeof e.id === "string" ? e.id : "无 id"}）`;
+    const record = e as unknown as Record<string, unknown>;
+    let complete = true;
+    for (const [field, kind] of REQUIRED) {
+      if (typeof record[field] !== kind || (kind === "string" && record[field] === "")) {
+        errors.push(`${where}：缺字段 ${field} 或类型不是 ${kind}`);
+        complete = false;
+      }
+    }
+    if (!complete) return;
+    if (seen.has(e.id)) errors.push(`${where}：资源 ID 重复`);
+    seen.add(e.id);
+    if (e.width <= 0 || e.height <= 0) errors.push(`${where}：尺寸必须为正`);
+    if (!existsSync(join(packRoot, e.file))) errors.push(`${where}：文件 ${e.file} 不存在`);
+    if (!licenses.has(e.license)) errors.push(`${where}：许可引用 ${e.license} 在 ASSET_LICENSES.csv 里找不到`);
+  });
+  return errors;
+}
+
+export interface BuildOptions {
+  readonly ids: readonly string[];
+  readonly outDir: string;
+  /** art/ with art/<类别>/<资源ID>.png; null or missing means no final art yet. */
+  readonly artDir: string | null;
+  readonly licensesFile: string;
+  /** The Flare pack built by tools/assetpack (outDir/flare), or null to leave sprites out. */
+  readonly flareDir: string | null;
+}
+
+export interface BuildResult {
+  readonly manifest: Manifest;
+  readonly errors: string[];
+}
+
+/**
+ * Writes placeholders (or final art, when art/ has the ID) for every
+ * registered ID, adds the Flare sprites, then the manifest and the license
+ * table, and validates the result.
+ */
+export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
+  const licenses = parseLicenses(readFileSync(options.licensesFile, "utf8"));
+  const art = options.artDir ? scanArt(options.artDir) : new Map<string, string>();
+  const ids = [...new Set([...options.ids, ...art.keys()])].sort();
+  const errors: string[] = [];
+  const entries: ManifestEntry[] = [];
+  for (const id of ids) {
+    const parsed = parseResourceId(id);
+    if (!parsed) {
+      errors.push(`不是合法资源 ID：${id}`);
+      continue;
+    }
+    const spec = CATEGORY_SPECS[parsed.assetType];
+    const file = `${spec.kind}s/${id}.png`;
+    mkdirSync(dirname(join(options.outDir, file)), { recursive: true });
+    const source = art.get(id);
+    if (source) {
+      copyFileSync(source, join(options.outDir, file));
+      entries.push({ id, type: spec.kind, file, width: spec.width, height: spec.height, placeholder: false, license: id });
+    } else {
+      writeFileSync(join(options.outDir, file), renderPlaceholder(parsed).png);
+      entries.push({ id, type: spec.kind, file, width: spec.width, height: spec.height, placeholder: true, license: PLACEHOLDER_LICENSE });
+    }
+  }
+  if (options.flareDir && existsSync(join(options.flareDir, MANIFEST_FILE))) {
+    const flare = flareEntries(options.flareDir, "flare");
+    errors.push(...flare.errors);
+    entries.push(...flare.entries);
+  }
+  const manifest: Manifest = { version: 1, entries };
+  errors.push(...validateManifest(manifest, options.outDir, licenses));
+  mkdirSync(options.outDir, { recursive: true });
+  writeFileSync(join(options.outDir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+  const used = [...new Set(entries.map((e) => e.license))].sort().flatMap((ref) => {
+    const row = licenses.get(ref);
+    return row ? [row] : [];
+  });
+  writeFileSync(join(options.outDir, LICENSES_FILE), `${JSON.stringify(used, null, 2)}\n`);
+  return { manifest, errors };
+}
+
+/** Final art: art/<类别>/<资源ID>.png, skipping candidate folders (_*) and acceptance sheets. */
+function scanArt(artDir: string): Map<string, string> {
+  const found = new Map<string, string>();
+  if (!existsSync(artDir)) return found;
+  for (const category of readdirSync(artDir).sort()) {
+    const dir = join(artDir, category);
+    if (category.startsWith("_") || category.startsWith(".") || !statSync(dir).isDirectory()) continue;
+    for (const name of readdirSync(dir).sort()) {
+      const id = name.endsWith(".png") ? name.slice(0, -4) : "";
+      if (parseResourceId(id)) found.set(id, join(dir, name));
+    }
+  }
+  return found;
+}
+
+export interface PlaceholderReport {
+  readonly total: number;
+  readonly placeholders: readonly string[];
+}
+
+/** `make assets-report`: which resources are still placeholders. */
+export function placeholderReport(manifest: Manifest): PlaceholderReport {
+  return {
+    total: manifest.entries.length,
+    placeholders: manifest.entries
+      .filter((e) => e.placeholder)
+      .map((e) => e.id)
+      .sort(),
+  };
+}
