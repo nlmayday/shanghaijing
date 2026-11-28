@@ -1,0 +1,49 @@
+{
+  "_source": "02_requirements/10 §2 (怪物层级 HP/DEF/平均攻击为节点攻击锚点的倍数、普攻周期; HP与DEF四舍五入; 单次攻击80%–120%均匀), §2.1 (基准反推: K/A≈5/6、每秒1次、暴击期望1.025、命中利用率 普通0.90 稀有精英0.75 首领0.65、首领按4人); 02_requirements/04 §3.1 (PVP时长算例: G1中金刚镜像50.2秒及其输入), §10.2 (60秒PVE、120秒PVP); 02_requirements/23 §6 (G3对G1复算: 杀伐DPS四项比值1.76、血煞EHP 1.81; 剑修G1标尺攻击/HP/防御1.08/1.02/1.03), §4.2 (职责); 07_qa/02 §4.1 (4门派×2功法×G0–G3×PVE/PVP×单体/群体=128格); 00 §9 第1条与 DEC-2026-012 (短区间观察线15–40秒、低于12或高于45阻塞; 长区间观察线30–90秒、高于120阻塞; 任一方为体修或回春丹修为长区间); 02_requirements/06 §3 (节点1、17锚点), §4 (裸装份额50%/60%/50%、剑修系数1.10/1.00/1.00).",
+  "anchors": [
+    {"node": 1, "attack": 60, "hp": 1200, "defense": 30, "k": 50},
+    {"node": 17, "attack": 960, "hp": 19200, "defense": 480, "k": 800}
+  ],
+  "monster_tiers": [
+    {"tier": "NORMAL_MELEE", "hp_fp": 32000, "def_fp": 2500, "atk_fp": 4500, "interval_ms": 1600, "util_bps": 9000, "players": 1, "want_dps_fp": 7096, "want_ttk_s": 4.5},
+    {"tier": "NORMAL_RANGED", "hp_fp": 26000, "def_fp": 2000, "atk_fp": 4000, "interval_ms": 1800, "util_bps": 9000, "players": 1, "want_dps_fp": 7440, "want_ttk_s": 3.5},
+    {"tier": "NORMAL_HEAVY", "hp_fp": 42000, "def_fp": 4000, "atk_fp": 5000, "interval_ms": 2000, "util_bps": 9000, "players": 1, "want_dps_fp": 6233, "want_ttk_s": 6.7},
+    {"tier": "RARE", "hp_fp": 110000, "def_fp": 3500, "atk_fp": 6000, "interval_ms": 1600, "util_bps": 7500, "players": 1, "want_dps_fp": 5413, "want_ttk_s": 20.3},
+    {"tier": "ELITE", "hp_fp": 200000, "def_fp": 4500, "atk_fp": 7500, "interval_ms": 1800, "util_bps": 7500, "players": 1, "want_dps_fp": 4992, "want_ttk_s": 40.1},
+    {"tier": "CAVE_BOSS", "hp_fp": 700000, "def_fp": 5000, "atk_fp": 9000, "interval_ms": 2000, "util_bps": 6500, "players": 1, "want_dps_fp": 4164, "want_ttk_s": 168},
+    {"tier": "REGION_BOSS", "hp_fp": 2400000, "def_fp": 5000, "atk_fp": 10500, "interval_ms": 2000, "util_bps": 6500, "players": 4, "want_dps_fp": 4164, "want_ttk_s": 144},
+    {"tier": "RAID_BOSS", "hp_fp": 6000000, "def_fp": 6000, "atk_fp": 12000, "interval_ms": 2000, "util_bps": 6500, "players": 4, "want_dps_fp": 3874, "want_ttk_s": 387}
+  ],
+  "monster_spread_bps": 2000,
+  "_table_tolerance_source": "P0-A16: 估算器与04 §3.1 表格逐格比较, 偏差超过1%输出到差异清单",
+  "table_tolerance_bps": 100,
+  "static_player": {"k_over_a_fp": 8333, "hits_per_second_fp": 10000, "crit_expectation_fp": 10250},
+  "manuals": [
+    {"manual": "SHA", "class": "QMJ", "role": "DPS"},
+    {"manual": "QING", "class": "QMJ", "role": "DPS"},
+    {"manual": "JIN", "class": "ZYW", "role": "TANK", "long_duel": true},
+    {"manual": "XUE", "class": "ZYW", "role": "TANK", "long_duel": true},
+    {"manual": "DU", "class": "BCD", "role": "HEAL"},
+    {"manual": "HUI", "class": "BCD", "role": "HEAL", "long_duel": true},
+    {"manual": "QI", "class": "WLY", "role": "DPS"},
+    {"manual": "FENG", "class": "WLY", "role": "CONTROL"}
+  ],
+  "cells": {"bands": ["G0", "G1", "G2", "G3"], "scenes": ["PVE", "PVP"], "group_targets": 5, "pve_limit_ms": 60000, "pvp_limit_ms": 120000},
+  "duels": {"bands": ["G1", "G2", "G3"], "ends": ["ATTACK", "MID", "DEFENSE"], "limit_ms": 120000},
+  "judge": {
+    "short": {"observe_min_ms": 15000, "observe_max_ms": 40000, "block_min_ms": 12000, "block_max_ms": 45000},
+    "long": {"observe_min_ms": 30000, "observe_max_ms": 90000, "block_min_ms": 0, "block_max_ms": 120000}
+  },
+  "pvp_example": {
+    "_note": "04 §3.1 算例 G1中 金刚镜像: 攻击0.955、HP1.174、防御1.13; 每1.0系数伤害 95.5×100/(100+67.8)×1.025×0.90; 对方平均减伤0.9433; 金刚系数/秒1.3422; 自盾按PVP 50%: 不动壁6%/22秒、镇守6%/20秒、吞灵2%/18秒",
+    "anchor_attack": 100, "anchor_hp": 2000, "anchor_defense": 60, "k": 100,
+    "attack_fp": 9550, "hp_fp": 11740, "defense_fp": 11300, "pen_bps": 0, "crit_expectation_fp": 10250, "scene_fp": 9000,
+    "coef_per_second_fp": 13422, "mitigation_fp": 9433,
+    "shields": [{"hp_bps": 600, "cd_ms": 22000}, {"hp_bps": 600, "cd_ms": 20000}, {"hp_bps": 200, "cd_ms": 18000}],
+    "want_s": 50.2
+  },
+  "g3_g1": {
+    "dps": {"rotation": [2.0245, 2.1984], "attack": [1.080, 1.678], "defense_mult": [0.6250, 0.6394], "crit": [1.0250, 1.0447], "want": 1.76},
+    "ehp": {"hp": [1.174, 1.753], "defense": [1.130, 1.719], "d_over_k": 0.6, "want": 1.81}
+  }
+}

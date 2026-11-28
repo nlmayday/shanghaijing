@@ -1,0 +1,85 @@
+package matrix
+
+import (
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+)
+
+// SourceKit supplies everything a loadout turns into (interface at the
+// consumer, AGENTS.md §5). BKit implements it with the B-line formula
+// packages; tests may use a fixture kit.
+type SourceKit interface {
+	Anchors(node build.Node) (attr.NodeAnchors, error)
+	Naked(node build.Node, class build.ClassID) ([]attr.Source, error)
+	Equipment(inst build.EquipmentInstance) ([]attr.Source, error)
+	Sets(equipped []build.EquipmentInstance) ([]attr.Source, []combat.Trigger, error)
+	Soul(inst build.SoulInstance, wearer attr.NodeAnchors) ([]attr.Source, skill.Contract, error)
+	Skill(id build.SkillID) (skill.Contract, error)
+	Basic(class build.ClassID) (skill.Contract, error)
+}
+
+// Assemble turns a loadout (B-line ruler builds, P0-B12, with bare body
+// P0-B01 and soul passives P0-B10) into a timeline combatant: all sources
+// aggregated into the combat-layer panel and snapshot, the skill bar, the
+// active soul abilities (natal and second active), the basic attack and
+// the set and unique triggers.
+func Assemble(p Params, lo build.Loadout, kit SourceKit, id string, side int) (timeline.Combatant, error) {
+	anchors, err := kit.Anchors(lo.Node)
+	if err != nil {
+		return timeline.Combatant{}, err
+	}
+	src, err := kit.Naked(lo.Node, lo.Class)
+	if err != nil {
+		return timeline.Combatant{}, fmt.Errorf("matrix: bare body: %w", err)
+	}
+	for _, e := range lo.Equipment {
+		s, err := kit.Equipment(e)
+		if err != nil {
+			return timeline.Combatant{}, fmt.Errorf("matrix: equipment %s: %w", e.Slot, err)
+		}
+		src = append(src, s...)
+	}
+	setSrc, triggers, err := kit.Sets(lo.Equipment)
+	if err != nil {
+		return timeline.Combatant{}, fmt.Errorf("matrix: sets: %w", err)
+	}
+	src = append(src, setSrc...)
+	var abilities []skill.Contract
+	for _, s := range lo.Souls {
+		ps, ability, err := kit.Soul(s, anchors)
+		if err != nil {
+			return timeline.Combatant{}, fmt.Errorf("matrix: soul %s: %w", s.SpeciesID, err)
+		}
+		src = append(src, ps...)
+		if s.ActiveEnabled {
+			abilities = append(abilities, ability)
+		}
+	}
+	agg, err := attr.Aggregate(p.Attr, attr.LayerCombat, src, attr.Context{PanelVersion: 1, Anchors: anchors})
+	if err != nil {
+		return timeline.Combatant{}, fmt.Errorf("matrix: aggregate: %w", err)
+	}
+	basic, err := kit.Basic(lo.Class)
+	if err != nil {
+		return timeline.Combatant{}, err
+	}
+	var bar []skill.Contract
+	for _, sid := range lo.SkillBar {
+		c, err := kit.Skill(sid)
+		if err != nil {
+			return timeline.Combatant{}, fmt.Errorf("matrix: skill %s: %w", sid, err)
+		}
+		bar = append(bar, c)
+	}
+	snap := agg.Snapshot
+	return timeline.Combatant{
+		ID: id, Side: side, Loadout: lo, Panel: agg.Panel, Snapshot: &snap, Anchors: anchors,
+		BasicAttack: basic, SkillBar: bar, SoulAbilities: abilities, Triggers: triggers,
+		Policy: timeline.Policy{Kind: timeline.PolicyFullRhythm},
+	}, nil
+}
