@@ -122,7 +122,7 @@
   - 完成标准：CORE-003、ITEM-001 通过；审计表能按死亡事件 ID 还原整次抽取路径
 
 - [ ] **P2-B07 穿戴、卸下与装备属性快照**（M；依赖 P2-B05）
-  - 依据：`02_requirements/07`§2、§3、§6；`02_requirements/21`§1、§3；`02_requirements/05`§3.1；`06_data/03`§5 的 `asset.instance.equipped`；FR-EQP-001、FR-EQP-002
+  - 依据：`02_requirements/07`§2、§3、§6；`02_requirements/21`§1、§3；`02_requirements/05`§3.1；`06_data/03`§5 的 `asset.instance.equipped`；FR-EQP-001、FR-EQP-002；`docs/architecture/combat-and-items.md`§3、§4
   - 测试先行：
     - [ ] 穿戴校验：门派（武器按门派，其余通用）、部位、境界节点、实例所有权、实例不在待处理或锁定的互斥状态
     - [ ] 穿戴非绑定的野外装备后仍是非绑定

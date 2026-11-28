@@ -111,7 +111,7 @@
   - 完成标准：格式说明写入 `data/maps/README.md`；附一张 20 米见方的手写样例地图及其期望烘焙结果，供 A 线和 D 线写测试
 
 - [ ] **P1-S06 技能与装备内容接口**（M；依赖 P1-S04）
-  - 依据：`05_technology/01`§3 第 3、4 条；`02_requirements/04`§11；`06_data/04`§5.3；`AGENTS.md`§4、§5；FR-CBT-002
+  - 依据：`05_technology/01`§3 第 3、4 条；`02_requirements/04`§11；`06_data/04`§5.3；`AGENTS.md`§4、§5；FR-CBT-002；`docs/architecture/combat-and-items.md`；`docs/architecture/test-range.md`
   - 目的：让技能、装备效果、兽魂神通可以交给独立的一条线（F 线）去做，不与世界和战斗的引擎代码互相改。
   - 实现（只写接口、类型和空实现）：
     - [ ] `server/internal/world/combat/api`：`SkillBehavior`（施放前校验、提交、命中、周期、结束几个时机）和 `EffectHandler`（状态与被动：挂上、到期、命中、受击、击杀等时机）

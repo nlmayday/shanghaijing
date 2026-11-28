@@ -9,6 +9,8 @@
 1. [docs/tasks/README.md](docs/tasks/README.md)：阶段、四条线、任务写法、完成标准。
 2. 你所在阶段的 `docs/tasks/Pn/README.md` 和你那条线的文件。
 3. 任务“依据”里列的设计文档章节。读原文，不凭印象。
+4. 做战斗、装备、兽魂、技能相关的任务（A、B、F 线）前，读 [docs/architecture/combat-and-items.md](docs/architecture/combat-and-items.md)。它规定属性怎样重算、装备怎样穿戴、伤害走哪条管线、效果能用哪三种方式影响结算。与它冲突的实现不能合入。
+5. 做试验场相关的任务前，读 [docs/architecture/test-range.md](docs/architecture/test-range.md)。
 
 设计文档都在 `design/` 目录下（`design/00_governance` 至 `design/08_operations`），入口是 `design/README.md`。任务、代码注释和提交说明里写的 `02_requirements/05`§4 这类出处，都是相对 `design/` 的路径。`design/` 只在开发机上，不进 git。在 git worktree 里工作时它不存在，执行 `make design-link` 建立指向主检出目录的链接。
 
@@ -74,6 +76,7 @@ design/              设计文档库（只在开发机上，不进 git）
 **数值与公式**
 
 - 数值只来自 `data/config`。代码里不写死任何玩法数值（伤害系数、概率、价格、上限、时长）。
+- 属性永远整体重算，不对属性做加减；全游戏只有一条伤害管线，每次结算留下逐步明细；装备和兽魂实例只存生成的输入，不存算好的属性（详见 `docs/architecture/combat-and-items.md`）。
 - 公式只写在 `server/internal/rules`。世界运行时和业务域调用它，不另写一份。客户端需要预览数值时向服务端取，不在 TypeScript 里重写公式。
 - 主数值表（`02_requirements/00`）是唯一数值口径。改任何常驻产出、消耗或战斗数值，都要重跑 P0 的回归和仿真。
 - 取整方式按设计文档逐处写明的 `floor`、`ceil` 或四舍五入，不能凭习惯。金额和概率不用浮点累加，用整数或定点数。

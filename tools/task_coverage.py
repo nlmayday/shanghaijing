@@ -32,11 +32,12 @@ ID_RE = re.compile(
     r"|(?:CORE|ITEM|VEIN|SEC|MERGE)-\d{3}"
     r"|(?:CBT|BASE|QUEST|PROG|ACHV|RISK|SOC|ECO|LIVE|PAY|GOV)-B\d{2}"
     r"|UI-[A-Z]+-\d{3}"
+    r"|TR-\d{2}"
     r")(?![0-9])"
 )
 # 范围写法：TX-001～TX-043、TX-001～043、SOC-B01～B11
 RANGE_RE = re.compile(
-    r"((?:[A-Z]+-)+B?)(\d{2,3})\s*[～~—–-]{1,2}\s*(?:(?:[A-Z]+-)+B?|B)?(\d{2,3})(?![0-9])"
+    r"((?:[A-Z]+-)+B?)(\d{2,3})\s*(?:[～~—–-]{1,2}|至)\s*(?:(?:[A-Z]+-)+B?|B)?(\d{2,3})(?![0-9])"
 )
 # 通配写法：SOC-B*、TX-*、UI-GUILD-*
 WILD_RE = re.compile(r"(?<![A-Za-z0-9-])((?:[A-Z]+-)+B?)\*")
@@ -54,7 +55,7 @@ DEFERRED = (
 EXAMPLES = {"FR-MKT-014", "TC-ASSET-021", "FR-XXX-001", "FR-XXX-002"}
 # 需要全部落到任务上的编号族
 MUST_COVER = (
-    "FR-", "NFR-", "UI-", "TX-", "CFG-CHK-", "TC-", "BG-", "NS-", "DISC-", "OPS-AT-",
+    "FR-", "NFR-", "UI-", "TR-", "TX-", "CFG-CHK-", "TC-", "BG-", "NS-", "DISC-", "OPS-AT-",
     "CORE-", "ITEM-", "VEIN-", "SEC-", "CBT-B", "BASE-B", "QUEST-B", "PROG-B",
     "ACHV-B", "RISK-B", "SOC-B", "ECO-B", "LIVE-B", "PAY-B", "GOV-B",
 )
@@ -70,6 +71,10 @@ def design_ids() -> set[str]:
     for path in files:
         if path.exists():
             found.update(ID_RE.findall(path.read_text(encoding="utf-8")))
+    # 试验场功能编号定义在仓库内的架构文档里
+    tr = ROOT / "docs" / "architecture" / "test-range.md"
+    if tr.exists():
+        found.update(i for i in ID_RE.findall(tr.read_text(encoding="utf-8")) if i.startswith("TR-"))
     return found - EXAMPLES
 
 
@@ -212,6 +217,7 @@ def write_coverage(
     table("2. 功能需求（FR）", ("FR-",))
     table("3. 非功能需求（NFR）", ("NFR-",))
     table("4. 界面（Screen ID）", ("UI-",))
+    table("4a. 试验场功能（TR）", ("TR-",))
     table("5. 事务与故障用例（TX）", ("TX-",))
     table("6. 配置校验（CFG-CHK）", ("CFG-CHK-",))
     table("7. 公式与构筑回归（TC、BG）", ("TC-", "BG-"))

@@ -28,6 +28,7 @@ Go 服务端，TypeScript + React + PixiJS 浏览器客户端（手机用同一�
 | 目录 | 内容 |
 |---|---|
 | `docs/tasks/` | 分阶段任务清单，每个阶段按六条线拆分 |
+| `docs/architecture/` | 代码架构设计：战斗与物品内核、试验场 |
 | `proto/` | 协议定义，Go 与 TypeScript 代码由它生成 |
 | `server/` | Go 服务端：公式库、世界运行时、资产内核、各业务域 |
 | `web/` | 玩家客户端 |
