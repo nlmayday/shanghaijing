@@ -288,3 +288,4 @@
 |---|---|---|---|
 | 2026-11-28 | D 线 | main 上 P0-A11（b7445ef）的推送覆盖了 D 线已推送的 P0-D05（e5bc2db）。请推送一律不加 --force，被拒就 fetch、rebase、make check 再推 | 撤回：误判。是 D 线推送脚本把“被拒”当成了成功，A 线没有强推，抱歉 |
 | 2026-11-28 | B 线 | 合同变更 a0b6211 给 `build.SoulInstance` 加了 `SourceCategory`：`rules/pk` 判定野生魂时请优先读 `Instance.SourceCategory`（与 `build.SoulCategoryWild` 比较），字段为空时才用现在的 `Category` 包装字段或参数映射；`soul.Generate` 已写入该字段，band 判定已按此读取 | 已完成：`pk.QualifiedDropCandidates` 优先读 `Instance.SourceCategory`，为空才用 `SoulSlot.Category`（测试 TestQualifiedCandidatesReadInstanceCategory） |
+| 2026-11-29 | 主持人 | DEC-2026-084：毒蚀改为 LAYERS、最多 3 层、叠层刷新持续时间（`04`§7.3）。`rules/combat` 的状态叠加目前对 DOT 只做同源刷新（`control_test.go` 的 DOT 用例），需改为同源叠层至 `max_stacks`、刷新持续时间，异源仍按 `05`§7.0.1 需技能授权；改完后 `rules/combat/testdata/status.json` 与 `data/config/skill/status.yaml` 的 poison_dot 同步改为 LAYERS/3，`gamedata/formal` 的 `TestD08MatchesLineFiles`、`TestDec081LayerStatusMaxStacks` 一并更新 | 待处理 |
