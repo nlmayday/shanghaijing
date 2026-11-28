@@ -233,11 +233,15 @@ sim-repair-cap: ## 兽魂维修上限核对报告（P0-D13，P0-G08 待核项）
 	@mkdir -p $(REPORTS)
 	$(SHJ_SIM) repair-cap -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-repair-cap.md -json $(CURDIR)/$(REPORTS)/sim-repair-cap.json
 
-sim-graduation: ## 毕业周期报告（P0-D14）
-	@echo "make sim-graduation 由 P0-D14 实现"; exit 1
+SIM_SAMPLES ?= 0
 
-sim-economy: ## 365 日经济模拟骨架报告（P0-D14）
-	@echo "make sim-economy 由 P0-D14 实现"; exit 1
+sim-graduation: ## 毕业周期与 G2/G3 待核项报告（P0-D14），写到 reports/sim-graduation.md、.json；门禁全量：make sim-graduation SIM_SAMPLES=1000000
+	@mkdir -p $(REPORTS)
+	$(SHJ_SIM) graduation -config $(CURDIR)/data/config -samples $(SIM_SAMPLES) -out $(CURDIR)/$(REPORTS)/sim-graduation.md -json $(CURDIR)/$(REPORTS)/sim-graduation.json
+
+sim-economy: ## 365 日经济模拟骨架基准场景与每日账本（P0-D14），写到 reports/sim-economy.md、.json
+	@mkdir -p $(REPORTS)
+	$(SHJ_SIM) economy -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-economy.md -json $(CURDIR)/$(REPORTS)/sim-economy.json
 
 # ---------------------------------------------------------------- 数值工作台
 

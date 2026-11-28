@@ -20,6 +20,7 @@ export const TEXT = {
   input: "输入",
   output: "输出",
   stateEmpty: "填写左侧输入后点击“计算”。",
+  notReached: "未达成（超过仿真上限）",
   stateLoading: "计算中…",
   stateError: "计算失败",
   stateDisabled: "该页依赖的任务尚未完成",
@@ -54,6 +55,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   growth: "成长时间",
   graduation: "毕业周期",
   ledger: "奖励总账",
+  impact: "覆盖差异",
   review: "待核项",
 };
 
@@ -173,6 +175,7 @@ export const FIELD_LABELS: Readonly<Record<string, string>> = {
   virtualCharacters: "虚拟角色数",
   dailyEffectiveMs: "每日有效小时",
   tradeParticipationBps: "交易参与率 %",
+  reports: "报告（留空为毕业周期与经济；覆盖项在页顶覆盖面板）",
   partyMode: "组队方式",
   manualShareBps: "手动战斗占比 %（留空为全部手动）",
   offlineMeditation: "离线静修满额",

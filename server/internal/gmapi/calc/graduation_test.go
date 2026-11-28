@@ -1,0 +1,111 @@
+package calc
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Minute)
+	for {
+		var resp pb.GetJobResponse
+		mustOK(t)(doCall(t, s, "GetJob", &pb.GetJobRequest{JobId: id}, &resp))
+		switch resp.GetJob().GetState() {
+		case pb.JobState_JOB_STATE_DONE:
+			return &resp
+		case pb.JobState_JOB_STATE_FAILED:
+			t.Fatalf("job failed: %s", resp.GetJob().GetErrorDetail())
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("job %s stuck in %v", id, resp.GetJob())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// P0-D15 毕业周期: a job; G1 per realm, G2, G3 beside the master table §5
+// targets, the enhancement share of 00 §9 item 4 (G2 node 12: 275 ÷ 40 ÷
+// 30 = 22.92%); the same input and seed hit the finished job.
+func TestCalcGraduationCycleFormal(t *testing.T) {
+	s := formalServer(t)
+	req := &pb.CalcGraduationCycleRequest{Ctx: &pb.CalcContext{Seed: 5}, VirtualCharacters: 200, DailyEffectiveMs: 7_200_000,
+		TradeParticipationBps: 4000, PartyMode: pb.PartyMode_PARTY_MODE_FIXED_PARTY}
+	var first pb.CalcGraduationCycleResponse
+	mustOK(t)(doCall(t, s, "CalcGraduationCycle", req, &first))
+	if first.GetJob().GetJobId() == "" || first.GetMeta().GetSeed() != 5 {
+		t.Fatalf("first reply %+v", &first)
+	}
+	done := waitJobLong(t, s, first.GetJob().GetJobId())
+	g := done.GetGraduation()
+	bands := g.GetBands()
+	if len(bands) != 7 || g.GetMeta().GetConfigHash() == "" {
+		t.Fatalf("%d bands, meta %v", len(bands), g.GetMeta())
+	}
+	for i, b := range bands[:5] {
+		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetVerdict() != pb.Verdict_VERDICT_PASS || b.GetEffectiveMs().GetP50() <= 0 {
+			t.Errorf("G1 row %d: %+v", i, b)
+		}
+	}
+	g2 := bands[5]
+	if g2.GetBand() != pb.BuildBand_BUILD_BAND_G2 || g2.GetTargetP50Ms() != 30*3_600_000 || g2.GetTargetP90Ms() != 60*3_600_000 ||
+		g2.GetEnhancementShareBps() != 2292 || g2.GetEnhancementShareMinBps() != 1500 || g2.GetEnhancementShareMaxBps() != 3000 ||
+		g2.GetVerdict() != pb.Verdict_VERDICT_BLOCKING || len(g2.GetFlows()) == 0 || len(g2.GetSources()) == 0 {
+		t.Errorf("G2 %+v", g2)
+	}
+	var again pb.CalcGraduationCycleResponse
+	mustOK(t)(doCall(t, s, "CalcGraduationCycle", req, &again))
+	if again.GetJob().GetJobId() != first.GetJob().GetJobId() || !again.GetJob().GetCacheHit() {
+		t.Errorf("same input did not hit: %+v", again.GetJob())
+	}
+	for _, bad := range []*pb.CalcGraduationCycleRequest{{VirtualCharacters: -1}, {VirtualCharacters: 2_000_000}, {DailyEffectiveMs: 1},
+		{TradeParticipationBps: 10001}, {Bands: []pb.BuildBand{pb.BuildBand_BUILD_BAND_G0}}} {
+		if code, _ := doCall(t, s, "CalcGraduationCycle", bad, &pb.CalcGraduationCycleResponse{}); code != http.StatusBadRequest {
+			t.Errorf("%+v: status %d, want 400", bad, code)
+		}
+	}
+}
+
+// P0-D15 参数覆盖后重算: the equipment draw raised to 3% shortens G1 and
+// lists the economy differences (BG-10); overrides are required.
+func TestRecomputeWithOverridesFormal(t *testing.T) {
+	s := formalServer(t)
+	req := &pb.RecomputeWithOverridesRequest{Ctx: &pb.CalcContext{Seed: 2, Overrides: []*pb.ParamOverride{{Key: "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps", Value: "300"}}}}
+	var first pb.RecomputeWithOverridesResponse
+	mustOK(t)(doCall(t, s, "RecomputeWithOverrides", req, &first))
+	done := waitJobLong(t, s, first.GetJob().GetJobId())
+	diffs := map[string]*pb.MetricDiff{}
+	for _, d := range done.GetRecompute().GetDiffs() {
+		diffs[d.GetMetricId()] = d
+	}
+	z := diffs["G1.zhuji.p50_hours"]
+	if z == nil || z.GetReport() != pb.ImpactReport_IMPACT_REPORT_GRADUATION || z.GetOverrideMicro() >= z.GetBaselineMicro() || z.GetDeltaBps() >= 0 {
+		t.Errorf("G1 zhuji diff %+v", z)
+	}
+	if e := diffs["economy.stone_minted"]; e == nil || e.GetReport() != pb.ImpactReport_IMPACT_REPORT_ECONOMY {
+		t.Errorf("economy diff %+v", e)
+	}
+	if code, _ := doCall(t, s, "RecomputeWithOverrides", &pb.RecomputeWithOverridesRequest{}, &pb.RecomputeWithOverridesResponse{}); code != http.StatusBadRequest {
+		t.Errorf("no overrides: status %d, want 400", code)
+	}
+}
+
+// P0-D15 待核项: G2 four-piece and G3 six-piece join the list.
+func TestListReviewItemsSetItems(t *testing.T) {
+	s := formalServer(t)
+	var resp pb.ListReviewItemsResponse
+	mustOK(t)(doCall(t, s, "ListReviewItems", &pb.ListReviewItemsRequest{}, &resp))
+	seen := map[string]*pb.ReviewItem{}
+	for _, it := range resp.GetItems() {
+		seen[it.GetItemId()] = it
+	}
+	for _, id := range []string{"g2-four-set", "g3-six-set"} {
+		it := seen[id]
+		if it == nil || it.GetReportId() != "shj-sim graduation" || it.GetScope() == "" || len(it.GetInputs()) == 0 || len(it.GetResults()) == 0 || it.GetRecommendation() == "" {
+			t.Errorf("%s: %+v", id, it)
+		}
+	}
+}

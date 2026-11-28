@@ -70,9 +70,9 @@ func TestJSONOutputAndBlockedCommands(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(dir, "cost.json")); err != nil || !bytes.Contains(b, []byte(`"command": "cost"`)) {
 		t.Fatalf("json %s %v", b, err)
 	}
-	out, code := run(t, "graduation")
-	if code == 0 || !strings.Contains(out, "未交付") {
-		t.Fatalf("graduation: exit %d %s", code, out)
+	out, code := run(t, "arbitrage")
+	if code != exitBlocked || !strings.Contains(out, "等数据") {
+		t.Fatalf("arbitrage: exit %d %s", code, out)
 	}
 	if _, code := run(t, "nope"); code != exitUsage {
 		t.Fatalf("unknown command exit %d", code)

@@ -114,20 +114,6 @@ func TestRouting(t *testing.T) {
 	}
 }
 
-// Interfaces that wait for shj-sim answer NOT_IMPLEMENTED and name the task.
-func TestSimulationInterfacesWaitForTheirTasks(t *testing.T) {
-	s := newTestServer(t)
-	for method, task := range map[string]string{
-		"CalcGraduationCycle":    "P0-D14",
-		"RecomputeWithOverrides": "P0-D14",
-	} {
-		code, er := post(t, s, method, []byte(`{}`), nil)
-		if code != http.StatusNotImplemented || er.GetCode() != pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED || !strings.Contains(er.GetDetail(), task) {
-			t.Errorf("%s: status %d reply %v, want 501 naming %s", method, code, er, task)
-		}
-	}
-}
-
 // An unbound formula package answers NOT_IMPLEMENTED naming the missing table.
 func TestUnboundPackageNamesTheTable(t *testing.T) {
 	s := newTestServer(t)

@@ -46,9 +46,7 @@ var commands = map[string]func(bind.Bundle) (sim.Report, error){
 
 // blocked names the subcommands that cannot run yet and why.
 var blocked = map[string]string{
-	"graduation": "P0-D14 未交付；econ 绑定缺预算账户与档位周期参数",
-	"economy":    "P0-D14 未交付；econ 绑定缺预算账户",
-	"arbitrage":  "等数据：NPC 回收价参数（vendor.base、vendor.min、vendor.cap）未录入",
+	"arbitrage": "等数据：NPC 回收价参数（vendor.base、vendor.min、vendor.cap）未录入",
 }
 
 type multi []string
@@ -100,7 +98,11 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 	}
 	var rep sim.Report
 	if isInput {
-		rep, err = ic(simInput{env: env, seed: *seed, samples: *samples, root: repoRoot(*configDir)})
+		in := simInput{env: env, seed: *seed, samples: *samples, root: repoRoot(*configDir)}
+		if len(overrides) > 0 {
+			in.base = func() (*calc.Env, error) { return loadEnv(*configDir, *schemaDir, nil) }
+		}
+		rep, err = ic(in)
 	} else {
 		rep, err = fn(env.Bundle)
 	}

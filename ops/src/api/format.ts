@@ -1,6 +1,7 @@
 // 结果显示：按 protojson 字段名的单位后缀把整数换成人读的单位（proto/shj/v1/README.md“数值与单位”）。
 // 只做单位换算，不做任何计算；数字全部来自接口响应。
 import type { JsonObject, JsonValue } from "@bufbuild/protobuf";
+import { TEXT } from "../i18n/zh";
 import { fromUnit, type Unit } from "./units";
 
 const SUFFIXES: readonly (readonly [string, Unit, string])[] = [
@@ -19,6 +20,7 @@ export function formatValue(key: string, value: JsonValue): string {
   if (typeof value === "object") return JSON.stringify(value);
   const text = String(value);
   if (!INTEGER.test(text)) return text;
+  if (text === "-1" && key.endsWith("Ms")) return TEXT.notReached; // 毕业周期：仿真上限内未达成
   for (const [suffix, unit, sign] of SUFFIXES) {
     if (key.endsWith(suffix)) return fromUnit(text, unit) + sign;
   }

@@ -11,10 +11,10 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )
 
-// listReviewItems lists the P0-G08 review items the simulations conclude so
-// far: the wild fan soul repair cap (shj-sim repair-cap) and the soul
-// fragment supply (shj-sim loot). G2 four-piece and G3 six-piece wait for
-// P0-D14 and are not listed.
+// listReviewItems lists the four P0-G08 review items: the wild fan soul
+// repair cap (shj-sim repair-cap), the soul fragment supply (shj-sim loot)
+// and the G2 four-piece and G3 six-piece cycles (shj-sim graduation, base
+// scenario at the default size).
 func listReviewItems(c *call, _ *pb.ListReviewItemsRequest) (proto.Message, error) {
 	env, err := c.ready()
 	if err != nil {
@@ -39,7 +39,31 @@ func listReviewItems(c *call, _ *pb.ListReviewItemsRequest) (proto.Message, erro
 		fi.GeneratedAtUnixMs = at
 		resp.Items = append(resp.Items, fi)
 	}
+	in, err := graduationInput(env, c.seed, 0)
+	if err != nil {
+		return resp, nil // graduation packages unbound: the other items stand
+	}
+	conc, err := sim.GraduationReviews(in)
+	if err != nil {
+		return nil, fromRules(err)
+	}
+	for _, rc := range conc {
+		it := reviewItem(rc)
+		it.GeneratedAtUnixMs = at
+		resp.Items = append(resp.Items, it)
+	}
 	return resp, nil
+}
+
+func reviewItem(rc sim.ReviewConclusion) *pb.ReviewItem {
+	it := &pb.ReviewItem{ItemId: rc.ID, ReportId: rc.ReportID, Scope: rc.Scope, MeetsTarget: rc.Meets, Recommendation: rc.Recommendation}
+	for _, v := range rc.Inputs {
+		it.Inputs = append(it.Inputs, &pb.ReviewValue{Key: v.Key, Unit: v.Unit, ValueMicro: microOf(v.Value)})
+	}
+	for _, v := range rc.Results {
+		it.Results = append(it.Results, &pb.ReviewValue{Key: v.Key, Unit: v.Unit, ValueMicro: microOf(v.Value)})
+	}
+	return it
 }
 
 func repairCapItem(env *Env) (*pb.ReviewItem, error) {

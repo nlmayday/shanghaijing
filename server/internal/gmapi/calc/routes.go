@@ -1,8 +1,6 @@
 package calc
 
 import (
-	"google.golang.org/protobuf/proto"
-
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
@@ -29,16 +27,12 @@ func (s *Server) routes() map[string]handler {
 		"CalcGrowthTime":  unary(func() *pb.CalcGrowthTimeRequest { return &pb.CalcGrowthTimeRequest{} }, calcGrowthTime),
 		"ListReviewItems": unary(func() *pb.ListReviewItemsRequest { return &pb.ListReviewItemsRequest{} }, listReviewItems),
 
-		// Interfaces that call shj-sim, which P0-D11～D14 deliver.
-		"CalcMatchDuration":      unary(func() *pb.CalcMatchDurationRequest { return &pb.CalcMatchDurationRequest{} }, calcMatchDuration),
-		"QueryCombatMatrix":      unary(func() *pb.QueryCombatMatrixRequest { return &pb.QueryCombatMatrixRequest{} }, s.queryCombatMatrix),
-		"CalcGraduationCycle":    pending(func() *pb.CalcGraduationCycleRequest { return &pb.CalcGraduationCycleRequest{} }, "等 P0-D14（shj-sim graduation）"),
-		"RecomputeWithOverrides": pending(func() *pb.RecomputeWithOverridesRequest { return &pb.RecomputeWithOverridesRequest{} }, "等 P0-D14（覆盖后的周期与经济差异由 shj-sim graduation、economy 计算）"),
-	}
-}
+		// Jobs that call shj-sim graduation and economy (P0-D14).
+		"CalcGraduationCycle":    unary(func() *pb.CalcGraduationCycleRequest { return &pb.CalcGraduationCycleRequest{} }, s.calcGraduationCycle),
+		"RecomputeWithOverrides": unary(func() *pb.RecomputeWithOverridesRequest { return &pb.RecomputeWithOverridesRequest{} }, s.recomputeWithOverrides),
 
-// pending decodes the request (so malformed bodies still get
-// INVALID_ARGUMENT) and answers NOT_IMPLEMENTED naming the task it waits for.
-func pending[Req proto.Message](newReq func() Req, why string) handler {
-	return unary(newReq, func(*call, Req) (proto.Message, error) { return nil, notImplemented(why) })
+		// Interfaces that call shj-sim combat commands (P0-D11).
+		"CalcMatchDuration": unary(func() *pb.CalcMatchDurationRequest { return &pb.CalcMatchDurationRequest{} }, calcMatchDuration),
+		"QueryCombatMatrix": unary(func() *pb.QueryCombatMatrixRequest { return &pb.QueryCombatMatrixRequest{} }, s.queryCombatMatrix),
+	}
 }

@@ -1,0 +1,9 @@
+# shj-sim economy 的基准场景（P0-D14；02_requirements/11 §11.2）。
+# 这里只写玩家行为与人口假设，不写玩法数值；掉落、强化、分解、估值与税都读 data/config。
+# 其余场景（日活 100/2000、流失回流、活动日历、门派偏差等）在 P5 补。
+id: baseline
+days: 365
+players: 500              # 日活
+daily_milli_hours: 2000   # 每人每天有效小时（毫小时）
+elite_per_kilo_hour: 1000 # 每有效小时精英击杀（千分之一只；00§3.3 每小时 1 只精英等价）
+list_share_bps: 4000      # 替换下来的装备挂市场的比例，其余直接分解

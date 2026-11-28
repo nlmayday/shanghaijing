@@ -24,7 +24,12 @@ import {
   SimulateLootRequestSchema,
   SimulateLootResponseSchema,
 } from "../gen/shj/v1/gm_calc_item_pb";
-import { ListReviewItemsRequestSchema, ListReviewItemsResponseSchema } from "../gen/shj/v1/gm_calc_pb";
+import {
+  ListReviewItemsRequestSchema,
+  ListReviewItemsResponseSchema,
+  RecomputeWithOverridesRequestSchema,
+  RecomputeWithOverridesResponseSchema,
+} from "../gen/shj/v1/gm_calc_pb";
 import {
   CalcGrowthTimeRequestSchema,
   CalcGrowthTimeResponseSchema,
@@ -196,6 +201,11 @@ export const PAGES: readonly PageSpec[] = [
   {
     id: "ledger", method: "CalcRewardLedger", request: CalcRewardLedgerRequestSchema, response: CalcRewardLedgerResponseSchema,
     fields: [f("realmId", "enum")], catalog: { realmId: "realm" },
+  },
+  {
+    // 参数覆盖前后差异（BG-10）：覆盖项取自页顶覆盖面板，基线与覆盖用同一种子（P0-D14）。
+    id: "impact", method: "RecomputeWithOverrides", request: RecomputeWithOverridesRequestSchema, response: RecomputeWithOverridesResponseSchema,
+    fields: [f("reports", "textList", ["IMPACT_REPORT_GRADUATION", "IMPACT_REPORT_ECONOMY"])],
   },
   { id: "review", method: "ListReviewItems", request: ListReviewItemsRequestSchema, response: ListReviewItemsResponseSchema, fields: [] },
 ];

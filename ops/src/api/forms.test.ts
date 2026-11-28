@@ -23,6 +23,7 @@ const ENUM_LISTS: Readonly<Record<string, string>> = {
   bands: "BUILD_BAND_G1, BUILD_BAND_G3",
   modes: "MATRIX_MODE_PVE, MATRIX_MODE_PVP",
   targetModes: "TARGET_MODE_SINGLE",
+  reports: "IMPACT_REPORT_GRADUATION, IMPACT_REPORT_ECONOMY",
 };
 
 describe("表单编码成 P0-S06 请求体", () => {
@@ -84,6 +85,19 @@ describe("表单编码成 P0-S06 请求体", () => {
     expect(body.manualShareBps).toBe(10000);
     expect(body.offlineMeditation).toBe(true);
     expect(body.targetNode).toBe(20);
+  });
+
+  it("毕业周期：档位列表与交易参与率；覆盖差异页带覆盖项", () => {
+    const body = encodeForm(pageById("graduation"), { bands: "BUILD_BAND_G2 BUILD_BAND_G3", tradeParticipationBps: "40", dailyEffectiveMs: "2" });
+    expect(body.bands).toEqual(["BUILD_BAND_G2", "BUILD_BAND_G3"]);
+    expect(body.tradeParticipationBps).toBe(4000);
+    expect(body.dailyEffectiveMs).toBe("7200000");
+    const impact = encodeForm(pageById("impact"), { reports: "IMPACT_REPORT_GRADUATION" }, {
+      seed: "1",
+      overrides: [{ key: "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps", value: "300" }],
+    });
+    expect(impact.reports).toEqual(["IMPACT_REPORT_GRADUATION"]);
+    expect(impact.ctx).toEqual({ seed: "1", overrides: [{ key: "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps", value: "300" }] });
   });
 
   it("非法输入报出字段", () => {

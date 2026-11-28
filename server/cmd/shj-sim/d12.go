@@ -18,6 +18,8 @@ type simInput struct {
 	seed    uint64
 	samples int64
 	root    string
+	// base loads the configuration without overrides (nil when the run has none).
+	base func() (*calc.Env, error)
 }
 
 // occupancyFile is the quest content input of shj-sim ledger until quest
