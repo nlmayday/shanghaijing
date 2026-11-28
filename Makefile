@@ -99,7 +99,8 @@ check-ts: ## TypeScript：web 走 pnpm -C web check；其余工作区有脚本�
 	pnpm -C web check
 	pnpm -r --filter '!@shj/web' --if-present run typecheck
 	pnpm -r --filter '!@shj/web' --if-present run lint
-	pnpm -r --filter '!@shj/web' --if-present run test
+	@# e2e 的 test 打开发机上部署的工作台，只由 make e2e 运行，不进 make check
+	pnpm -r --filter '!@shj/web' --filter '!@shj/e2e' --if-present run test
 
 check-size: ## 客户端包体积预算（P0-C02 的 budget 脚本，读 check-ts 刚构建的 web/dist）
 	@if grep -q '"budget"' web/package.json 2>/dev/null; then pnpm -C web run budget; \

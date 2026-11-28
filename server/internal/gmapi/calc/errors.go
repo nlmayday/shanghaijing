@@ -9,6 +9,11 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/forge"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/pk"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/soul"
 )
 
 // Error is a workbench error: an ErrorReply plus its HTTP status
@@ -45,6 +50,9 @@ func unbound(p bind.Package, err error) *Error {
 	if errors.As(err, &mt) {
 		return notImplemented(fmt.Sprintf("等 %s：%s 缺表 %s", mt.Task, p, mt.Table))
 	}
+	if errors.Is(err, bind.ErrMissingParam) {
+		return notImplemented(fmt.Sprintf("等数据录入：%s %v", p, err))
+	}
 	if errors.Is(err, bind.ErrNotBound) {
 		return notImplemented(fmt.Sprintf("等 P0-D11：%s 的参数绑定尚未接上", p))
 	}
@@ -58,8 +66,20 @@ func fromRules(err error, fields ...string) *Error {
 	if errors.As(err, &e) {
 		return e
 	}
-	if errors.Is(err, combat.ErrInvalidInput) || errors.Is(err, combat.ErrUnknownStatus) {
+	if errors.Is(err, combat.ErrInvalidInput) || errors.Is(err, combat.ErrUnknownStatus) || badInput(err) {
 		return invalid(err.Error(), fields...)
 	}
 	return internalErr(err.Error())
+}
+
+// badInput reports the input and unknown-ID errors of the item, production,
+// soul and realm formula packages.
+func badInput(err error) bool {
+	for _, target := range []error{forge.ErrBadInput, forge.ErrUnknown, item.ErrBadInput, item.ErrUnknown,
+		soul.ErrBadInput, soul.ErrUnknown, realm.ErrUnknown, pk.ErrInvalidInput} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	return false
 }

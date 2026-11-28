@@ -17,14 +17,14 @@ func (s *Server) routes() map[string]handler {
 		"GetJob":              unary(func() *pb.GetJobRequest { return &pb.GetJobRequest{} }, s.getJob),
 
 		// Formula-library interfaces whose packages bind from config data.
-		"CalcAttributePanel": waitBound(func() *pb.CalcAttributePanelRequest { return &pb.CalcAttributePanelRequest{} }, bind.Realm, bind.Attr),
+		"CalcAttributePanel": unary(func() *pb.CalcAttributePanelRequest { return &pb.CalcAttributePanelRequest{} }, calcAttributePanel),
 		"CalcSkillCost":      waitBound(func() *pb.CalcSkillCostRequest { return &pb.CalcSkillCostRequest{} }, bind.Skill),
-		"GenerateEquipment":  waitBound(func() *pb.GenerateEquipmentRequest { return &pb.GenerateEquipmentRequest{} }, bind.Item),
-		"CalcProductionCost": waitBound(func() *pb.CalcProductionCostRequest { return &pb.CalcProductionCostRequest{} }, bind.Forge),
-		"CalcSoul":           waitBound(func() *pb.CalcSoulRequest { return &pb.CalcSoulRequest{} }, bind.Soul),
+		"GenerateEquipment":  unary(func() *pb.GenerateEquipmentRequest { return &pb.GenerateEquipmentRequest{} }, generateEquipment),
+		"CalcProductionCost": unary(func() *pb.CalcProductionCostRequest { return &pb.CalcProductionCostRequest{} }, calcProductionCost),
+		"CalcSoul":           unary(func() *pb.CalcSoulRequest { return &pb.CalcSoulRequest{} }, calcSoul),
 		"SimulateLoot":       waitBound(func() *pb.SimulateLootRequest { return &pb.SimulateLootRequest{} }, bind.Loot),
 		"CalcRewardLedger":   waitBound(func() *pb.CalcRewardLedgerRequest { return &pb.CalcRewardLedgerRequest{} }, bind.Econ),
-		"CalcRisk":           waitBound(func() *pb.CalcRiskRequest { return &pb.CalcRiskRequest{} }, bind.PK),
+		"CalcRisk":           unary(func() *pb.CalcRiskRequest { return &pb.CalcRiskRequest{} }, calcRisk),
 
 		// Interfaces that call shj-sim, which P0-D11～D14 deliver.
 		"CalcMatchDuration":      pending(func() *pb.CalcMatchDurationRequest { return &pb.CalcMatchDurationRequest{} }, "等 P0-D11（shj-sim duel，依赖 P0-A16 矩阵场景库）"),
