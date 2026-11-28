@@ -59,6 +59,7 @@ func TestRulerMirrorsIndependentOfSide(t *testing.T) {
 				t.Run(string(band)+"/"+string(end)+"/"+string(m), func(t *testing.T) {
 					t.Parallel()
 					b, c := mirrorSwap(t, e, m, band, end, rulerSwapSeeds)
+					t.Logf("%s %s %s: side 0 wins %d, side 1 wins %d of %d seeds", band, end, m, b, c, rulerSwapSeeds)
 					if math.Abs(float64(b-c)) > z*math.Sqrt(float64(b+c)) {
 						t.Errorf("%s %s %s mirror depends on the side: side 0 wins %d seeds, side 1 %d of %d (z %.2f)", band, end, m, b, c, rulerSwapSeeds, z)
 					}
