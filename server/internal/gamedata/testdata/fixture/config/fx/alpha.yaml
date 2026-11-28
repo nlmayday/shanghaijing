@@ -1,0 +1,24 @@
+# 加载器测试夹具。
+table: alpha
+sources: [06_data/04§14]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-FIXTURE-1
+rows:
+  - id: a1
+    display_name_key: loc.fx.a1.name
+    level: 1
+    power_fp: 10000
+    rate_ref: param:FX-RATES-V1/base_rate
+  - id: a2
+    display_name_key: loc.fx.a2.name
+    level: 2
+    power_fp: 12500

@@ -1,0 +1,10 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-unique: [level]
+required: [level, power_fp]
+properties:
+  level: {type: integer, minimum: 0}
+  power_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp}
+  rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

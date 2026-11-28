@@ -30,6 +30,9 @@ const (
 	documentDir = "testcase" // non-table documents (P0-S08)
 	examplesDir = "examples"
 	schemaExt   = ".schema.yaml"
+	// ParamSetDocument names the parameter-set file schema for ValidateDocument.
+	ParamSetDocument = commonDir + "/param_set"
+	paramSetSchema   = ParamSetDocument + schemaExt
 )
 
 // Registry holds every compiled table schema and document schema.
@@ -80,7 +83,7 @@ func Load(dir string) (*Registry, error) {
 	}
 	var problems []string
 	for _, rel := range files {
-		if strings.HasPrefix(rel, commonDir+"/") {
+		if strings.HasPrefix(rel, commonDir+"/") && rel != paramSetSchema {
 			continue
 		}
 		sch, err := c.Compile(baseURL + rel)
@@ -89,7 +92,7 @@ func Load(dir string) (*Registry, error) {
 			continue
 		}
 		name := strings.TrimSuffix(rel, schemaExt)
-		if strings.HasPrefix(rel, documentDir+"/") {
+		if strings.HasPrefix(rel, documentDir+"/") || rel == paramSetSchema {
 			reg.documents[name] = sch
 			continue
 		}

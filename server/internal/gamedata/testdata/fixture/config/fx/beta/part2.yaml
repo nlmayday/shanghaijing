@@ -1,0 +1,16 @@
+table: beta
+sources: [06_data/04§14]
+rows:
+  - id: b2
+    schema_version: 1
+    content_version: 1
+    status: draft
+    display_name_key: loc.fx.b2.name
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-FIXTURE-1
+    range_m: 3

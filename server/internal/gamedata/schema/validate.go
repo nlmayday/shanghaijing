@@ -60,8 +60,9 @@ func (t *Table) ValidateDoc(file string, doc any) []Issue {
 		}
 	}
 	want := path.Base(t.Name)
-	if m["table"] != want || strings.TrimSuffix(path.Base(file), ".yaml") != want {
-		out = append(out, issue("", "/table", fmt.Sprintf("table must be %q and the file named %s.yaml", want, want)))
+	inSplitDir := path.Base(path.Dir(file)) == want // a table split into <table>/*.yaml
+	if m["table"] != want || (strings.TrimSuffix(path.Base(file), ".yaml") != want && !inSplitDir) {
+		out = append(out, issue("", "/table", fmt.Sprintf("table must be %q and the file named %s.yaml (or in a %s/ directory)", want, want, want)))
 	}
 	if src := stringList(m["sources"]); len(src) == 0 {
 		out = append(out, issue("", "/sources", "sources must list the document sections the values come from"))
@@ -236,6 +237,27 @@ func (t *Table) uniqueness(file string, rows []map[string]any) []Issue {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Row < out[j].Row })
 	return out
+}
+
+// Rows returns the rows of a parsed table file with the defaults block
+// applied. Rows that are not mappings are skipped (ValidateDoc reports them).
+func (t *Table) Rows(doc any) []map[string]any {
+	m, _ := doc.(map[string]any)
+	defaults, _ := m["defaults"].(map[string]any)
+	rows, _ := m["rows"].([]any)
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		if row, ok := r.(map[string]any); ok {
+			out = append(out, withDefaults(row, defaults))
+		}
+	}
+	return out
+}
+
+// Uniqueness checks id and x-unique keys across rows gathered from several
+// files of one table.
+func (t *Table) Uniqueness(table string, rows []map[string]any) []Issue {
+	return t.uniqueness(table, rows)
 }
 
 // ValidateDocument checks a non-table document (testcase, loadout) against

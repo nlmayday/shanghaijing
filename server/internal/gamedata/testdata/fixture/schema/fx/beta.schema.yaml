@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+required: [range_m]
+properties:
+  range_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+unevaluatedProperties: false

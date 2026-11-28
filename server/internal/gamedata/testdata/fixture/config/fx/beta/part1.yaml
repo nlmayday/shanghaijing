@@ -1,0 +1,18 @@
+# 拆成目录的表：part1、part2 合并为 fx/beta。
+table: beta
+sources: [06_data/04§14]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-FIXTURE-1
+rows:
+  - id: b1
+    display_name_key: loc.fx.b1.name
+    range_m: 1.5
