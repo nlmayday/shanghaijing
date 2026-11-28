@@ -56,7 +56,7 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 	check-imports check-forbid check-ts check-size check-bench check-selftest \
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link assets assets-report \
-	sim-combat sim-loot sim-growth sim-graduation sim-economy \
+	sim-combat sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench
 
 help: ## 列出全部目标
@@ -209,11 +209,23 @@ assets-report: ## 列出资源清单里还是占位的资源
 sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D11）
 	@echo "make sim-combat 由 P0-D11 实现"; exit 1
 
-sim-loot: ## 掉落蒙特卡洛与来源可达性报告（P0-D12）
-	@echo "make sim-loot 由 P0-D12 实现"; exit 1
+SHJ_SIM = go -C $(GO_DIR) run ./cmd/shj-sim
 
-sim-growth: ## 成长时间报告（P0-D12）
-	@echo "make sim-growth 由 P0-D12 实现"; exit 1
+sim-loot: ## 掉落蒙特卡洛、尾部池、生成合法性、来源可达性与碎片供需报告（P0-D12），写到 reports/sim-loot.md、.json
+	@mkdir -p $(REPORTS)
+	$(SHJ_SIM) loot -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-loot.md -json $(CURDIR)/$(REPORTS)/sim-loot.json
+
+sim-growth: ## 成长时间报告（P0-D12），写到 reports/sim-growth.md、.json
+	@mkdir -p $(REPORTS)
+	$(SHJ_SIM) growth -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-growth.md -json $(CURDIR)/$(REPORTS)/sim-growth.json
+
+sim-ledger: ## 奖励总账报告（P0-D13），写到 reports/sim-ledger.md、.json
+	@mkdir -p $(REPORTS)
+	$(SHJ_SIM) ledger -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-ledger.md -json $(CURDIR)/$(REPORTS)/sim-ledger.json
+
+sim-repair-cap: ## 兽魂维修上限核对报告（P0-D13，P0-G08 待核项），写到 reports/sim-repair-cap.md、.json
+	@mkdir -p $(REPORTS)
+	$(SHJ_SIM) repair-cap -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-repair-cap.md -json $(CURDIR)/$(REPORTS)/sim-repair-cap.json
 
 sim-graduation: ## 毕业周期报告（P0-D14）
 	@echo "make sim-graduation 由 P0-D14 实现"; exit 1

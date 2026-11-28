@@ -74,6 +74,14 @@ describe("表单编码成 P0-S06 请求体", () => {
     }
   });
 
+  it("成长时间：小时换算成毫秒，百分比换算成万分比", () => {
+    const body = encodeForm(pageById("growth"), { dailyEffectiveMs: "1.5", manualShareBps: "100", offlineMeditation: "true", targetNode: "20" });
+    expect(body.dailyEffectiveMs).toBe("5400000");
+    expect(body.manualShareBps).toBe(10000);
+    expect(body.offlineMeditation).toBe(true);
+    expect(body.targetNode).toBe(20);
+  });
+
   it("非法输入报出字段", () => {
     expect(() => encodeForm(pageById("damage"), { "attacker.critChanceBps": "12.345" })).toThrow(FormError);
     expect(() => encodeForm(pageById("damage"), { "target.defense": "六十" })).toThrow(FormError);

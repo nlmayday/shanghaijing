@@ -34,7 +34,7 @@ describe("工作台外壳", () => {
   it("列出全部页面，首页显示校验状态与“该域尚无数据”", async () => {
     stubServer();
     render(<App />);
-    expect(PAGES).toHaveLength(17);
+    expect(PAGES).toHaveLength(18);
     for (const p of PAGES) expect(screen.getAllByText(PAGE_TITLES[p.id] ?? p.id).length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getAllByText(TEXT.noData).length).toBeGreaterThan(0));
     expect(screen.getByTestId("config-hash").textContent).toBe("abcdef012345");

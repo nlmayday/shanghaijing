@@ -1,0 +1,64 @@
+package calc
+
+import (
+	"testing"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+// P0-D15 成长时间: 1.5 standard hours a day pure online reaches node 20 at
+// 06 §6's 140 cumulative hours in about 93 days (shj-sim growth, analytic
+// when virtual_characters is 0).
+func TestCalcGrowthTimeFormal(t *testing.T) {
+	s := formalServer(t)
+	var resp pb.CalcGrowthTimeResponse
+	mustOK(t)(doCall(t, s, "CalcGrowthTime", &pb.CalcGrowthTimeRequest{DailyEffectiveMs: 5_400_000, ManualShareBps: 10000}, &resp))
+	nodes := resp.GetNodes()
+	if len(nodes) != 19 {
+		t.Fatalf("%d nodes", len(nodes))
+	}
+	last := nodes[len(nodes)-1]
+	if last.GetNode() != 20 || last.GetDesignCumulativeMs() != 140*3_600_000 || last.GetCultivationRequired() != 704000 {
+		t.Errorf("node 20 %+v", last)
+	}
+	d := last.GetDaysMicro()
+	if d.GetP50() < 93_000_000 || d.GetP50() > 94_000_000 || d.GetP10() != d.GetP50() || d.GetP90() != d.GetP50() {
+		t.Errorf("days %+v, want P50 93–94 days, all percentiles equal (analytic)", d)
+	}
+	var sim pb.CalcGrowthTimeResponse
+	mustOK(t)(doCall(t, s, "CalcGrowthTime", &pb.CalcGrowthTimeRequest{DailyEffectiveMs: 5_400_000, ManualShareBps: 10000, OfflineMeditation: true, VirtualCharacters: 100, TargetNode: 9}, &sim))
+	if n := sim.GetNodes(); len(n) != 8 || n[7].GetNode() != 9 || n[7].GetDaysMicro().GetP10() > n[7].GetDaysMicro().GetP90() {
+		t.Errorf("target node 9: %+v", n)
+	}
+	if code, _ := doCall(t, s, "CalcGrowthTime", &pb.CalcGrowthTimeRequest{DailyEffectiveMs: 0}, &pb.CalcGrowthTimeResponse{}); code != 400 {
+		t.Errorf("zero hours: status %d, want 400", code)
+	}
+}
+
+// P0-D15 待核项: the repair-cap item (wild fan souls 5.6 × the cap in
+// lianqi, not meeting 24 §5) and the fragment supply item.
+func TestListReviewItemsFormal(t *testing.T) {
+	s := formalServer(t)
+	var resp pb.ListReviewItemsResponse
+	mustOK(t)(doCall(t, s, "ListReviewItems", &pb.ListReviewItemsRequest{}, &resp))
+	items := map[string]*pb.ReviewItem{}
+	for _, it := range resp.GetItems() {
+		items[it.GetItemId()] = it
+	}
+	rc := items["repair-cap"]
+	if rc == nil || rc.GetMeetsTarget() || rc.GetRecommendation() == "" || rc.GetScope() == "" {
+		t.Fatalf("repair-cap item %+v", rc)
+	}
+	found := false
+	for _, v := range rc.GetResults() {
+		if v.GetKey() == "fan.HUANG.lianqi.ratio" && v.GetValueMicro() == 5_600_000 {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("repair-cap results %v", rc.GetResults())
+	}
+	if f := items["soul-fragments"]; f == nil || len(f.GetResults()) == 0 {
+		t.Errorf("soul-fragments item %+v", f)
+	}
+}

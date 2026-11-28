@@ -120,10 +120,8 @@ func TestSimulationInterfacesWaitForTheirTasks(t *testing.T) {
 	for method, task := range map[string]string{
 		"CalcMatchDuration":      "P0-D11",
 		"QueryCombatMatrix":      "P0-D11",
-		"CalcGrowthTime":         "P0-D12",
 		"CalcGraduationCycle":    "P0-D14",
 		"RecomputeWithOverrides": "P0-D14",
-		"ListReviewItems":        "P0-D12",
 	} {
 		code, er := post(t, s, method, []byte(`{}`), nil)
 		if code != http.StatusNotImplemented || er.GetCode() != pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED || !strings.Contains(er.GetDetail(), task) {

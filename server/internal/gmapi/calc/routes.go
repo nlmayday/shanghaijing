@@ -25,13 +25,15 @@ func (s *Server) routes() map[string]handler {
 		"CalcRewardLedger":   unary(func() *pb.CalcRewardLedgerRequest { return &pb.CalcRewardLedgerRequest{} }, calcRewardLedger),
 		"CalcRisk":           unary(func() *pb.CalcRiskRequest { return &pb.CalcRiskRequest{} }, calcRisk),
 
+		// Interfaces that call shj-sim library functions (P0-D12, D13).
+		"CalcGrowthTime":  unary(func() *pb.CalcGrowthTimeRequest { return &pb.CalcGrowthTimeRequest{} }, calcGrowthTime),
+		"ListReviewItems": unary(func() *pb.ListReviewItemsRequest { return &pb.ListReviewItemsRequest{} }, listReviewItems),
+
 		// Interfaces that call shj-sim, which P0-D11～D14 deliver.
 		"CalcMatchDuration":      pending(func() *pb.CalcMatchDurationRequest { return &pb.CalcMatchDurationRequest{} }, "等 P0-D11（shj-sim duel，依赖 P0-A16 矩阵场景库）"),
 		"QueryCombatMatrix":      pending(func() *pb.QueryCombatMatrixRequest { return &pb.QueryCombatMatrixRequest{} }, "等 P0-D11（shj-sim matrix，依赖 P0-A16 矩阵场景库）"),
-		"CalcGrowthTime":         pending(func() *pb.CalcGrowthTimeRequest { return &pb.CalcGrowthTimeRequest{} }, "等 P0-D12（shj-sim growth）"),
 		"CalcGraduationCycle":    pending(func() *pb.CalcGraduationCycleRequest { return &pb.CalcGraduationCycleRequest{} }, "等 P0-D14（shj-sim graduation）"),
 		"RecomputeWithOverrides": pending(func() *pb.RecomputeWithOverridesRequest { return &pb.RecomputeWithOverridesRequest{} }, "等 P0-D14（覆盖后的周期与经济差异由 shj-sim graduation、economy 计算）"),
-		"ListReviewItems":        pending(func() *pb.ListReviewItemsRequest { return &pb.ListReviewItemsRequest{} }, "等 P0-D12、P0-D13、P0-D14（四条待核项的仿真结论）"),
 	}
 }
 

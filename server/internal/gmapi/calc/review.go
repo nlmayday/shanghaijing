@@ -1,0 +1,103 @@
+package calc
+
+import (
+	"fmt"
+	"strings"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/sim"
+)
+
+// listReviewItems lists the P0-G08 review items the simulations conclude so
+// far: the wild fan soul repair cap (shj-sim repair-cap) and the soul
+// fragment supply (shj-sim loot). G2 four-piece and G3 six-piece wait for
+// P0-D14 and are not listed.
+func listReviewItems(c *call, _ *pb.ListReviewItemsRequest) (proto.Message, error) {
+	env, err := c.ready()
+	if err != nil {
+		return nil, err
+	}
+	if env.Snapshot == nil {
+		return nil, notImplemented("待核项需要已加载的配置快照")
+	}
+	at := env.LoadedAt.UnixMilli()
+	resp := &pb.ListReviewItemsResponse{}
+	rc, err := repairCapItem(env)
+	if err != nil {
+		return nil, err
+	}
+	rc.GeneratedAtUnixMs = at
+	resp.Items = append(resp.Items, rc)
+	if env.Bundle.Err(bind.Loot) == nil && env.Bundle.Err(bind.Soul) == nil && env.Bundle.Err(bind.Econ) == nil {
+		fi, err := fragmentItem(env)
+		if err != nil {
+			return nil, err
+		}
+		fi.GeneratedAtUnixMs = at
+		resp.Items = append(resp.Items, fi)
+	}
+	return resp, nil
+}
+
+func repairCapItem(env *Env) (*pb.ReviewItem, error) {
+	in, err := sim.NewRepairCapInput(env.Bundle, env.Snapshot)
+	if err != nil {
+		return nil, unbound(bind.Soul, err)
+	}
+	rows, err := sim.RepairCapRows(in, 1)
+	if err != nil {
+		return nil, fromRules(err)
+	}
+	it := &pb.ReviewItem{ItemId: "repair-cap", ReportId: "shj-sim repair-cap",
+		Scope:       "一次维修单位成本 ÷（上限比例 × 洞天野生魂掉落率 × ceil(系统最低估值 × r_soul)），大于 1 为超上限（24§5）；绑定魂只核对以该品阶为最低资格的洞天。",
+		MeetsTarget: true}
+	it.Inputs = append(it.Inputs, &pb.ReviewValue{Key: "fragment_value", Unit: "spirit_stone", ValueMicro: in.FragmentValue * microScale})
+	for _, cv := range in.Caves {
+		it.Inputs = append(it.Inputs, &pb.ReviewValue{Key: "drop_rate." + cv.Tier, Unit: "ratio", ValueMicro: int64(cv.DropRate) * microPerBPS})
+	}
+	worst := int64(0)
+	for _, r := range rows {
+		it.Results = append(it.Results, &pb.ReviewValue{Key: fmt.Sprintf("%s.%s.%s.ratio", r.Grade, r.RiskTier, r.Realm), Unit: "ratio", ValueMicro: r.RatioBPS * microPerBPS})
+		if r.Over && (r.Bound || r.Grade == in.Soul.Grades[0].Grade) {
+			it.MeetsTarget = false
+		}
+		if r.Grade == in.Soul.Grades[0].Grade {
+			worst = max(worst, r.RatioBPS)
+		}
+	}
+	it.Recommendation = fmt.Sprintf("野生%s魂维修成本最高为上限的 %s 倍（系统最低估值口径）。建议主持人裁决：该品阶野生魂不可维修或单列维修价，或改按市价口径核对。", in.Soul.Grades[0].Grade, trimRatio(worst))
+	return it, nil
+}
+
+func fragmentItem(env *Env) (*pb.ReviewItem, error) {
+	it := &pb.ReviewItem{ItemId: "soul-fragments", ReportId: "shj-sim loot", Scope: sim.FragmentNote(), MeetsTarget: true}
+	base := sim.DefaultFragmentInput(env.Bundle)
+	var short []string
+	for _, d := range sim.DeathRateScenarios {
+		in := base
+		in.DeathsPerHour = d
+		flows, err := sim.FragmentFlows(in)
+		if err != nil {
+			return nil, fromRules(err)
+		}
+		for _, f := range flows {
+			key := fmt.Sprintf("%s.deaths_%s.net", f.Scene, trimFloat(d))
+			it.Results = append(it.Results, &pb.ReviewValue{Key: key, Unit: "fragments_per_hour", ValueMicro: toMicro(f.Net)})
+			if f.Net < 0 {
+				it.MeetsTarget = false
+				short = append(short, key)
+			}
+		}
+	}
+	it.Recommendation = "供不应求的场景与死亡率：" + strings.Join(short, "、") + "。建议主持人裁决碎片来源或维修碎片数。"
+	return it, nil
+}
+
+func trimRatio(bps int64) string { return trimFloat(float64(bps) / 10000) }
+
+func trimFloat(v float64) string {
+	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.4f", v), "0"), ".")
+}

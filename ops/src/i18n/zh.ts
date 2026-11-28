@@ -51,6 +51,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   risk: "风险",
   match: "对局时长",
   matrix: "战斗矩阵",
+  growth: "成长时间",
   graduation: "毕业周期",
   ledger: "奖励总账",
   review: "待核项",
@@ -171,7 +172,11 @@ export const FIELD_LABELS: Readonly<Record<string, string>> = {
   dailyEffectiveMs: "每日有效小时",
   tradeParticipationBps: "交易参与率 %",
   partyMode: "组队方式",
-  manualShareBps: "手动战斗占比 %",
+  manualShareBps: "手动战斗占比 %（留空为全部手动）",
+  offlineMeditation: "离线静修满额",
+  monthlyPass: "月契有效",
+  serverMedianNode: "服务器中位节点（追赶，0 为不计）",
+  targetNode: "目标节点（0 为全部）",
   realmId: "大境界",
 };
 

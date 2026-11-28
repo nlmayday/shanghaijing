@@ -50,13 +50,9 @@ var blocked = map[string]string{
 	"duel":       "等数据：同 matrix",
 	"rotation":   "等数据：同 matrix",
 	"replay":     "等 matrix/duel：重放 ID 由战斗类子命令产生",
-	"loot":       "等数据：loot 绑定缺参数集 LUCK-EQUIP-V1",
-	"growth":     "P0-D12 未交付",
 	"graduation": "P0-D14 未交付；econ 绑定缺预算账户与档位周期参数",
 	"economy":    "P0-D14 未交付；econ 绑定缺预算账户",
-	"ledger":     "等数据：econ 绑定缺预算账户与任务子账",
 	"arbitrage":  "等数据：NPC 回收价参数（vendor.base、vendor.min、vendor.cap）未录入",
-	"repair-cap": "P0-D13 未交付",
 }
 
 type multi []string
@@ -73,11 +69,12 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 	}
 	cmd := args[0]
 	fn, ok := commands[cmd]
+	ic, isInput := inputCommands[cmd]
 	if why, isBlocked := blocked[cmd]; isBlocked {
 		fmt.Fprintf(stderr, "shj-sim %s: %s\n", cmd, why)
 		return exitBlocked
 	}
-	if !ok {
+	if !ok && !isInput {
 		fmt.Fprintf(stderr, "shj-sim: unknown command %q; commands: %s\n", cmd, names())
 		return exitUsage
 	}
@@ -86,6 +83,7 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 	configDir := fs.String("config", "data/config", "configuration directory")
 	schemaDir := fs.String("schema", "", "schema directory (default: sibling of -config)")
 	seed := fs.Uint64("seed", 1, "random seed")
+	samples := fs.Int64("samples", 0, "sample size of Monte Carlo commands (0 = the command's default)")
 	jsonOut := fs.String("json", "", "also write the JSON report to this file")
 	mdOut := fs.String("out", "", "write the Markdown report to this file instead of stdout")
 	var overrides multi
@@ -101,7 +99,12 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
 		return exitUsage
 	}
-	rep, err := fn(env.Bundle)
+	var rep sim.Report
+	if isInput {
+		rep, err = ic(simInput{env: env, seed: *seed, samples: *samples, root: repoRoot(*configDir)})
+	} else {
+		rep, err = fn(env.Bundle)
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
 		return exitBlocked
@@ -114,6 +117,9 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 func names() string {
 	var out []string
 	for k := range commands {
+		out = append(out, k)
+	}
+	for k := range inputCommands {
 		out = append(out, k)
 	}
 	for k := range blocked {

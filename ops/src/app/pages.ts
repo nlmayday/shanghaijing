@@ -26,6 +26,8 @@ import {
 } from "../gen/shj/v1/gm_calc_item_pb";
 import { ListReviewItemsRequestSchema, ListReviewItemsResponseSchema } from "../gen/shj/v1/gm_calc_pb";
 import {
+  CalcGrowthTimeRequestSchema,
+  CalcGrowthTimeResponseSchema,
   CalcGraduationCycleRequestSchema,
   CalcGraduationCycleResponseSchema,
   CalcMatchDurationRequestSchema,
@@ -176,6 +178,13 @@ export const PAGES: readonly PageSpec[] = [
   {
     id: "matrix", method: "QueryCombatMatrix", request: QueryCombatMatrixRequestSchema, response: QueryCombatMatrixResponseSchema,
     fields: [f("runId", "text"), f("manualIds", "textList"), f("bands", "textList"), f("flaggedOnly", "bool")],
+  },
+  {
+    id: "growth", method: "CalcGrowthTime", request: CalcGrowthTimeRequestSchema, response: CalcGrowthTimeResponseSchema,
+    fields: [
+      f("dailyEffectiveMs", "hours"), f("manualShareBps", "percent"), f("offlineMeditation", "bool"), f("monthlyPass", "bool"),
+      f("serverMedianNode", "int"), f("targetNode", "int"), f("virtualCharacters", "int"),
+    ],
   },
   {
     id: "graduation", method: "CalcGraduationCycle", request: CalcGraduationCycleRequestSchema, response: CalcGraduationCycleResponseSchema,
