@@ -33,15 +33,18 @@
 
 ### 依赖 P0 提供
 
-- 公式库 `server/internal/rules/attr`、`rules/combat`、`rules/skill`：属性聚合、攻击采样、防御与暴击、最终伤害与结算顺序、护盾、冷却与普攻间隔底线、灵力消耗，以及它们的 `TC-*` 回归测试；数值类型与取整合同 `rules/num`。
-- 战斗时间轴仿真内核（P1 的战斗运行时复用其中的技能合同解释代码，不另写一份）。
-- `platform` 的时钟、三条随机流、ID、结构化日志接口，以及禁止直接调用系统时间和随机数的静态检查。
-- 26 个配置域的 Schema、配置加载器（全量校验后原子替换，记录配置哈希）、`make data-check`、CFG-CHK 各校验器。P0 已录入并校验了公式要用到的正式数据（门派、32 个技能的数值字段、境界节点、怪物数值模型等）；地图、刷新池、反作弊这些域在 P0 只有校验器和夹具，没有正式数据。
-- `proto/shj/v1/common.proto` 的公共信封、握手与心跳消息，协议生成步骤。
-- 仓库脚手架、`make check`、`make gen`、`make deploy`、`make e2e`、持续集成、开发机端口分配。
-- 持久化骨架（迁移框架、PostgreSQL 与 Redis 连接、集成测试用的临时 schema 与键前缀）。P0 没有建任何业务表。
-- 客户端脚手架、`tokens.css`、通用控件与样张页、资源清单与占位图管线、PixiJS 世界原型（本地假数据）、网络层骨架、文案表、包体积预算检查。
-- 数值工作台与部署骨架。
+以下按 P0 实际交付写明位置（P1-S00 于 2026-11-29 对照代码核对）：
+
+- 公式库 `server/internal/rules/attr`、`rules/combat`、`rules/skill`：属性聚合（`attr.Aggregate`）、攻击采样、防御与暴击、最终伤害与结算顺序（`combat.ResolveHit`、`combat.OrderKey`）、护盾、受击窗口（`combat.InWindow`、`combat.Expired`）、冷却与普攻间隔底线（`skill.FinalCooldown`、`skill.CooldownEnd`、`skill.BasicInterval`）、技能合同校验（`skill.ValidateContract`）、灵力消耗，以及它们的 `TC-*` 回归测试；数值类型与取整合同 `rules/num`。参数由 `server/internal/gamedata/bind` 从正式配置生成。
+- 战斗时间轴仿真内核 `server/internal/rules/combat/timeline`（`timeline.Run`、`timeline.Mechanics`；正式配置经 `gamedata/bind.Timeline` 绑定），矩阵装配 `rules/combat/matrix`。P1 的战斗运行时复用其中的技能合同解释与功法机制代码，不另写一份。仿真工具 `server/cmd/shj-sim` 与 `server/internal/sim`（`make sim-combat`、`sim-loot`、`sim-graduation` 等，报告写到 `reports/`）。
+- `platform` 的时钟（`platform/clock`）、三条随机流（`platform/rng`）、ID（`platform/id`）、结构化日志（`platform/log`），以及禁用调用检查（`shj-check forbid`，`make check-forbid`）与导入方向检查（`shj-check imports`，`make check-imports`）。
+- 26 个配置域的 Schema（`data/schema`）、配置加载器 `server/internal/gamedata`（全量校验后原子替换，记录配置哈希）、校验器 `gamedata/check`、命令行 `server/cmd/shj-cfg`、`make data-check`（含试验场用例与装配方案的 Schema 校验）。P0 已录入并校验了公式要用到的正式数据（门派、32 个技能的数值字段、境界节点、怪物数值模型等）。本阶段要用的域：`world/spawn_groups` 已有青丘三个池的刷新窗口与预算行（`map_id`、`points`、`alive_limit` 留空）；`world/maps`、`pk/respawn_rules`、`govern/anti_cheat_rules`、`account/names`、`account/slots` 只有 Schema 没有数据；`world_runtime`、`net` 没有 Schema（ISS-039）；`skills` 的 Schema 没有 `behavior_id`，`status`、`manuals` 的 Schema 没有 `icon_id`。
+- `proto/shj/v1/common.proto` 的公共信封（`Envelope`、`ErrorCode`、`ErrorReply`）、握手与心跳消息，协议生成步骤 `make gen`（buf，Go 生成到 `server/internal/gen`，TypeScript 生成到 `web/src/gen`、`ops/src/gen`）；`gm_calc*.proto` 是数值工作台的接口。
+- 仓库脚手架、`make check`、`make gen`、`make deploy`、`make e2e`、持续集成（`make ci`）、开发机端口分配（`deploy/PORTS.md`，18000–18999）。`make check` 的基准回退一步机制已在（`make bench`、`make bench-baseline`、`shj-check bench`，回退超过 20% 失败），但仓库里还没有 `tools/bench/baseline-<平台>.txt`，目前跳过（P1-D13 补基线）。P0 已有的基准：`rules/combat.BenchmarkResolveHit`、`rules/attr.BenchmarkAggregate`、`platform/rng.BenchmarkCombatDeriveAndDraw`、`timeline.BenchmarkDuel120s`、`timeline.BenchmarkManuals60s`、`gamedata.BenchmarkLoadAll`。
+- 持久化骨架 `server/internal/persist`（迁移框架 `migrate.go`、连接 `conn.go`、集成测试用的临时 schema 与键前缀 `persisttest`）。迁移目录只有 `00001_migration_meta.sql`，P0 没有建任何业务表。
+- 客户端脚手架、`tokens.css`、通用控件 `web/src/ui` 与样张页、资源清单与占位图管线（`tools/placeholder`、`tools/assetpack`、`make assets`）、PixiJS 世界原型 `web/src/world`（本地假数据：投影 `projection.ts`、镜头与场景镜头系数控制 `camera.ts`、`camera-zoom.ts`、白盒场景 `scene/`、摇杆与键盘输入 `input/`、0.5 米网格寻路 `movement/navgrid.ts`、画面常量 `render-config.json`）、网络层骨架 `web/src/net`（连接状态机、编解码、`request_id`、重连参数 `reconnect-policy.json`）、文案表 `web/src/i18n`、包体积预算检查（`web/budget.config.json`：首屏 120 KB、世界 350 KB、面板 40 KB，P0 世界模块实测 185.9 KB）。
+- 数值工作台（`server/cmd/shj-workbench`、`server/internal/gmapi/calc`、`ops/` 的计算页，`make workbench`）与部署骨架（`deploy/deploy.sh`）。
+- 本阶段新增的命令由任务提供：`make maps`（P1-D02）、`make run`（P1-D11）、`make range`（P1-D15）、`make load-p1`（P1-D13）、`make telemetry-tail`（P1-D10）。
 
 如果 P0 实际交付与上面不一致，在 P1-S00 里调整本阶段任务。
 
@@ -52,28 +55,32 @@
 - [ ] **P1-S00 复核本阶段任务**（S）
   - 依据：`docs/tasks/README.md`§3；P0 阶段门禁的实际结果
   - 实现：
-    - [ ] 对照 P0 实际交付的包名、接口和命令，修正本阶段各任务里的包路径与依赖
-    - [ ] 确认“范围”一节列出的需求编号都落在至少一条任务的“依据”里
-    - [ ] 复核各任务完成标准里的性能阈值（世界循环、可见范围、移动校验、伤害结算），按开发机实测改成可达到的初始值
-    - [ ] 对下面“待裁决项”逐条给出结论，需要改设计文档的登记到 `docs/tasks/ISSUES.md`，结论回写到受影响的任务
-  - 待裁决项（写任务时发现）：
-    - 境界节点 1 只解锁普攻和第一个核心技能（`02_requirements/04`§2.2），而本阶段要验证剑修全部 8 个技能和两条功法的炼气被动。任务按“解锁检查照常实现，GM 试验场提供调试用的解锁全部技能与切功法”来写（P1-A09、P1-D07）；P2 起严格按节点解锁。
-    - 登录限流只有“按账号、设备和 IP 限速”的要求（`02_requirements/15`§2.2、FR-ACC-002），没有给窗口与次数。P1-D01 需要主持人定初始值并登记为可调参数。
-    - 角色名的敏感词与冒充官方词表没有出处。P1-D01 先放一份最小词表，完整词表随内容治理在 P8 提供。
-    - 复活的恢复比例与 8 秒保护写在 `02_requirements/12`§10。本阶段只做复活位置与恢复比例，保护状态及其解除条件留到 P4（FR-RESPAWN-001）。
-    - 中国大陆服务要求实名后才能建角（`02_requirements/15`§2.1、FR-MINOR-001），实名在 P8。本阶段开发环境用直通实现（P1-B02），生产环境配置下禁止启用。
-    - 只有一个区服，UI-ACC-003（服务器选择）本阶段不做。
+    - [x] 对照 P0 实际交付的包名、接口和命令，修正本阶段各任务里的包路径与依赖
+    - [x] 确认“范围”一节列出的需求编号都落在至少一条任务的“依据”里
+    - [x] 复核各任务完成标准里的性能阈值（世界循环、可见范围、移动校验、伤害结算），按开发机实测改成可达到的初始值
+    - [x] 对下面“待裁决项”逐条给出结论，需要改设计文档的登记到 `docs/tasks/ISSUES.md`，结论回写到受影响的任务
+  - 复核结果（2026-11-29）：
+    - 范围一节 16 个功能需求与 7 个非功能需求都已落在至少一条任务的“依据”里，没有遗漏；`tools/task_coverage.py` 第 3、4 项检查通过。
+    - 性能阈值：P0 只有公式层基准（Apple M4 Pro 12 核本机实测：`rules/combat.BenchmarkResolveHit` 约 0.27 微秒、零分配；`platform/rng.BenchmarkCombatDeriveAndDraw` 约 0.18 微秒、1 次分配 112 字节；`rules/attr.BenchmarkAggregate` 约 36 微秒、10 次分配；`timeline.BenchmarkDuel120s` 约 2.6 毫秒），没有世界循环、可见范围、移动校验的实测，也没有开发机上的基准。有实测依据的两处改了：P1-A11 的零分配放宽为“不超过随机流派生的 1 次”，P1-A08 加“属性聚合只在来源变化时重算，不进 tick 热路径”。其余阈值保留原值，各任务里注明“P1 首次实测后复核”（ISS-046）；P1-D13 生成基准基线并把实测值写进负载报告，复核结果记入下面的合同变更表。
+  - 待裁决项（写任务时发现；下面的“建议”由总指挥裁决，裁决前任务按建议写）：
+    - 境界节点 1 只解锁普攻和第一个核心技能（`02_requirements/04`§2.2），而本阶段要验证剑修全部 8 个技能和两条功法的炼气被动。任务按“解锁检查照常实现，GM 试验场提供调试用的解锁全部技能与切功法”来写（P1-A09、P1-D07）；P2 起严格按节点解锁。**建议**：采纳。补两点：调试解锁只在带 GM 权限的会话与试验场实例里生效，正式构建配置可整体关闭；解锁后装配规则（3 个主动槽、最多 2 个当前功法专属主动、终式只在对应功法下装配，04§2.2）照常校验，不因调试解锁放开（ISS-006）。
+    - 登录限流只有“按账号、设备和 IP 限速”的要求（`02_requirements/15`§2.2、FR-ACC-002），没有给窗口与次数。P1-D01 需要主持人定初始值并登记为可调参数。**建议**（总指挥新定的工程初值，全部是可调参数，放账号基础域参数集 `ACCOUNT-AUTH-RATE-V1`，P1-D01 录入、P1-B03 读取）：账号维度 15 分钟滑动窗口内登录失败 5 次，之后 15 分钟内该账号的登录请求（含正确密码）都返回“尝试过于频繁”；设备维度（客户端设备标识）认证请求每分钟 10 次、突发 10；IP 维度认证请求（登录与注册合计）每分钟 30 次、突发 30，注册另限每 IP 每小时 10 次。IP 阈值有意宽于账号，避免同一出口的多名玩家互相误伤；任何一维只限流不处罚（技术基线§8“不以单 IP 直接处罚”）。另把 B03 原来缺的设备维度补上（ISS-007）。
+    - 角色名的敏感词与冒充官方词表没有出处。P1-D01 先放一份最小词表，完整词表随内容治理在 P8 提供。**建议**：采纳。最小词表只放冒充官方类（官方、客服、管理员、系统、GM 等及其常见变体）与禁用字符，放 `account/names` 配置；完整敏感词表不进公开仓库，P8 由运营后台按环境注入，名称校验管线对词表来源不做假设（ISS-007）。
+    - 复活的恢复比例与 8 秒保护写在 `02_requirements/12`§10。本阶段只做复活位置与恢复比例，保护状态及其解除条件留到 P4（FR-RESPAWN-001）。**建议**：采纳。`pk/respawn_rules` 的 Schema 把 `protection_ms_ref`、`protection_break_actions`、`anti_harassment` 定为必填，P1-D01 按 12§10 照录，运行时 P1 不读，P4 启用；FR-RESPAWN-001 在 P4 验收（P4-B、P4-C、P4-D 已列）。
+    - 中国大陆服务要求实名后才能建角（`02_requirements/15`§2.1、FR-MINOR-001），实名在 P8。本阶段开发环境用直通实现（P1-B02），生产环境配置下禁止启用。**建议**：采纳。直通实现只回答“允许建角（开发环境已跳过）”，不改写账号实名字段，`accounts` 的实名状态保持“未验证”（P1-B01 已有测试），P8 换真实现时不需要数据迁移，也不会有账号被误标为成年；直通实现只在配置环境为 dev、test 时可装配，其他环境启动失败。
+    - 只有一个区服，UI-ACC-003（服务器选择）本阶段不做。**建议**：采纳。首发单服，多服功能已后置（DEC-2026-017），UI-ACC-003 归后置的多服功能，在 COVERAGE 里改标后置（ISS-133）。
+    - （复核时新增）对局“远距离开局”的距离没有数值（ISS-118③），P1-A21、P1-D18 要用。**建议**：初值 10 米，登记为 `COMBAT-MATRIX-V1` 的可调参数：比全部门派最远施放距离（7 米）远，双方都得先接近或拉开才能出手，又远在可见范围（40 米）内。
   - P0 结转项（P0 门禁附条件关闭，DEC-2026-098、103、104、105；逐条落到任务或登记 ISSUE）：
-    - CBT-B05 验收口径按 DEC-2026-105：软克制定义、25%–75% 硬上限、每功法最多 2 条例外、例外登记在 P1 门禁报告附表、跨档只记录；远距离开局、三种地形与移动进内核（ISS-118）前只出报告不判定。高水平策略（风筝与贴身、打断前摇、躲预警）由 D 线在 shj-sim 实现，需新增或改写一条 D 线任务。
-    - G2 周期与 G2 四件套（DEC-2026-104①）：D 线新增数据调参任务，提高精英及以上宝品来源，不加暗保底；验收 G2 P50、P90 各不超过主数值表§5 目标 10%，G3 同轮复测。同一任务下调低级洞天凡品魂维修价目，使封顶前价格基本不超过上限（DEC-2026-104③）。
-    - CBT-B03 极端构筑扫描转本阶段（DEC-2026-104⑤），归 D 线。
-    - G07 毕业周期 100 万角色全量单独复测，超 30 分钟则开 D 线性能任务（DEC-2026-104⑤）。
-    - 5v5 判定标准（G05 矩阵 5v5 格目前只记录）。
-    - 地图合同（P1-S05）加场景镜头系数字段（world-projection.md，系数不低于 0.6）。
-    - 状态与功法手册的 `icon_id` 按 `SKL_<编号去下划线>_DEFAULT_ICON_V001` 规则（docs/tasks/README.md 资源 ID 一节）。
-    - 团队与站位机制、御风距离带与远距离开局（4 格重跑）、毒经金丹节点：已登记在 F.md 他方请求，F 线相应任务的“测试先行”要写进去。
-    - 回春 PVP 群体超时（矩阵 3 格阻塞，随团队治疗机制进内核后重跑）。
-    - G04 两项开发模式告警（CFG-CHK-001、013）：对应域录入时清零（DEC-2026-104④）。
+    - CBT-B05 验收口径按 DEC-2026-105：软克制定义、25%–75% 硬上限、每功法最多 2 条例外、例外登记在 P1 门禁报告附表、跨档只记录；远距离开局、三种地形与移动进内核（ISS-118）前只出报告不判定。高水平策略（风筝与贴身、打断前摇、躲预警）由 D 线在 shj-sim 实现，需新增或改写一条 D 线任务。→ 新增 P1-A21（时间轴内核加位置、移动、开局距离与地形）与 P1-D18（shj-sim 高水平策略、跨档对局与 B05 报告）；P1-G03 加 B05 报告一项。
+    - G2 周期与 G2 四件套（DEC-2026-104①）：D 线新增数据调参任务，提高精英及以上宝品来源，不加暗保底；验收 G2 P50、P90 各不超过主数值表§5 目标 10%，G3 同轮复测。同一任务下调低级洞天凡品魂维修价目，使封顶前价格基本不超过上限（DEC-2026-104③）。→ 新增 P1-D20；改的数值要回写设计文档（10§10.1、21§6、24§5），登记 ISS-130。
+    - CBT-B03 极端构筑扫描转本阶段（DEC-2026-104⑤），归 D 线。→ 新增 P1-D19。
+    - G07 毕业周期 100 万角色全量单独复测，超 30 分钟则开 D 线性能任务（DEC-2026-104⑤）。→ 并入 P1-D20 的测试先行与完成标准；超 30 分钟时主持人在本表登记并开性能任务。
+    - 5v5 判定标准（G05 矩阵 5v5 格目前只记录）。→ **建议**（待总指挥裁决）：23§9.2 只要求 5v5 重新计算、不能用 1v1 证明，没有给线。P1 只记录不判定，P1-D18 的报告给出 5v5 格的首杀用时、团灭用时、队伍胜率三列；建议的判定线待团队与站位机制进内核（P2）后启用：首杀用时 P50 不低于 12 秒（与 DEC-2026-012 短区间的阻塞下限同理，防瞬杀）、团灭用时 P90 不高于 180 秒（长区间阻塞线 120 秒的 1.5 倍，防僵持）、同档队伍胜率按 DEC-2026-105 同一框架。无设计出处，登记 ISS-131。
+    - 地图合同（P1-S05）加场景镜头系数字段（world-projection.md，系数不低于 0.6）。→ 已写进 P1-S05；P1-D02 校验，P1-D03 录 W01，P1-C08 读取。
+    - 状态与功法手册的 `icon_id` 按 `SKL_<编号去下划线>_DEFAULT_ICON_V001` 规则（docs/tasks/README.md 资源 ID 一节）。→ P1-S02 给 `status`、`manuals` 的 Schema 加 `icon_id`；P1-F01 录入；P1-E03 的资源 ID 改按此规则。
+    - 团队与站位机制、御风距离带与远距离开局（4 格重跑）、毒经金丹节点：已登记在 F.md 他方请求，F 线相应任务的“测试先行”要写进去。→ 剑修用得到的部分（位移技能按真实站位生效、多目标按真实几何命中）写进 P1-F02；御风 4 格在 P1-D18 重跑（距离带已在时间轴内核，缺的是开局距离与移动，由 P1-A21 补）；其余机制属于体修、丹修、御兽和神通的技能，本次只能改 P1 文件，转 P2-S00 写进 P2-F02、P2-F03、P2-F04 与 P3-S00 写进 P3-F03 的测试先行（F.md 他方请求的状态栏已注明）。
+    - 回春 PVP 群体超时（矩阵 3 格阻塞，随团队治疗机制进内核后重跑）。→ 群体治疗属丹修技能（P2-F03），转 P2-S00 列为 P2 门禁回归项；P1 不重跑。
+    - G04 两项开发模式告警（CFG-CHK-001、013）：对应域录入时清零（DEC-2026-104④）。→ CFG-CHK-001 的 4 条里 `pk/respawn_rules` 由 P1-D01、`world/regions` 由 P1-D03 清零，写进两条任务的完成标准；`pk/extraction_rules`（P4）、`social/vein_tax_rules`（P6）随对应阶段；CFG-CHK-013 的 `release.yaml` 最迟首次发布前清零（P8 配置发布）。
   - 完成标准：本文件“合同变更”表记录了所有调整；待裁决项都有结论；四条线文件里的依赖编号都存在
 
 - [ ] **P1-S01 协议消息：公共信封、账号、世界、GM**（M；依赖 P1-S00）
@@ -91,6 +98,7 @@
   - 实现：
     - [ ] 核对 P0 已建的 Schema 是否覆盖本阶段要用的表与字段：`world_runtime`、`net`、`anti_cheat_rules`、`maps`（范围、场景类型、阻挡、安全区、出生点、复活点、刷新池引用、导航网格版本）、`spawn_groups`、`monster_templates`（行为、仇恨与追击距离、移速、碰撞）、`respawn_rules`（本阶段只用复活位置与恢复比例）；缺的表和字段在这里补上，目录名按 `data/README.md`
     - [ ] 确认 `skills`、`classes`、`combat_rules` 的 Schema 覆盖技能合同全部运行时字段（几何、时间轴、打断、预警资源、状态引用）；缺的字段在这里补上
+    - [ ] P0 已知的缺口（P1-S00 核对）：`world_runtime`、`net` 没有 Schema，按 ISS-039 的建议建成世界地图域的参数集；`skills` 加 `behavior_id`（可空，P1-S06）；`status`、`manuals` 加 `icon_id`（按 `docs/tasks/README.md`§8 的资源 ID 规则）；账号基础域加登录限流参数集 `ACCOUNT-AUTH-RATE-V1`（窗口、次数、突发，按账号、设备、IP 三维）
     - [ ] 每个字段写单位后缀与取整方式（`06_data/04`§4）
   - 完成标准：`make data-check` 对空数据和一份最小样例通过；故意写错单位或缺字段的样例被拒绝
 
@@ -114,10 +122,11 @@
   - 完成标准：各接口有空实现，`go build ./...` 通过；`go vet` 的导入检查确认没有包依赖 `gateway`、`api`、`gmapi`
 
 - [ ] **P1-S05 地图数据格式与烘焙产物格式**（S；依赖 P1-S02）
-  - 依据：`02_requirements/09`§9；`03_content/10`§1、§2；`05_technology/01`§8.1“路径”一行；FR-MAP-001、FR-MOVE-001
+  - 依据：`02_requirements/09`§9；`03_content/10`§1、§2；`05_technology/01`§8.1“路径”一行；`docs/architecture/world-projection.md`§1、§2；FR-MAP-001、FR-MOVE-001
   - 实现：
     - [ ] 地图源文件格式 `data/maps/<地图ID>/map.yaml`：米制坐标，西南角为原点；阻挡多边形、安全区、出生点、复活点、刷新池圆、路线折线
-    - [ ] 烘焙产物格式：0.5 米导航网格（可走位图）、阻挡多边形的边表、内容哈希；服务端与客户端读同一份产物
+    - [ ] 场景镜头系数：地图级 `camera_zoom`（默认 1，不低于 0.6），以及可选的场地区域 `camera_zones[]`（圆或多边形加系数，供首领场地等使用）；只影响画面，服务端不读；同一场地所有玩家、所有设备用同一个系数（world-projection.md §2）
+    - [ ] 烘焙产物格式：0.5 米导航网格（可走位图）、阻挡多边形的边表、镜头系数原样带出、内容哈希；服务端与客户端读同一份产物
     - [ ] 规定服务端与客户端阻挡轮廓差异不超过 0.25 米的检查方法
   - 完成标准：格式说明写入 `data/maps/README.md`；附一张 20 米见方的手写样例地图及其期望烘焙结果，供 A 线和 D 线写测试
 
@@ -129,7 +138,7 @@
     - [ ] `Context`：行为模块操作世界的唯一入口。只提供按几何取目标、经公式库结算伤害治疗护盾、挂与移除状态、位移请求、生成地面区域、增减门派资源、加仇恨、发事件；不暴露世界循环的内部类型
     - [ ] 注册表：技能配置的 `behavior_id` 留空走通用行为；效果配置的 `handler_id` 留空走通用处理（`handler_id` 已在 `06_data/04` 的 `effects` 表，DEC-2026-055 起的一批裁决；`behavior_id` 补进 §5.3 `skills`）
     - [ ] F 线目录：`server/internal/content/{skill,equip,soul}/**`、`web/src/world/fx/content/**`，各放一份说明归属的 `README.md`
-    - [ ] 导入方向：`content` 只导入 `combat/api`、`rules`、`platform`；`world` 只通过注册表使用它；具体行为在 `cmd/gameserver` 装配
+    - [ ] 导入方向：`content` 只导入 `combat/api`、`rules`、`platform`；`world` 只通过注册表使用它；具体行为在 `server/cmd/shj-gameserver` 装配（P0 的程序都用 `shj-` 前缀）；导入方向规则加进 `shj-check imports`
     - [ ] `combattest` 夹具的接口：搭场景、推进时间、断言
     - [ ] 客户端表现注册接口：按配置里的表现键找表现模块，找不到用默认表现
   - 完成标准：空实现可编译；导入方向检查覆盖 `content`；A、C、D、F 四条线确认接口够用
@@ -152,9 +161,10 @@
   - 战斗：世界运行时用 TC-DMG-001、TC-PEN-001、TC-CRIT-001 的输入结算，结果与 P0 公式库逐项相同；TC-DOT-001（青冥剑阵提前离开只吃到对应跳数）、TC-CAP-003、TC-CAP-004 在运行时路径上通过。
   - 追踪矩阵里 FR-ACC-001、FR-ACC-002、FR-AOI-001、FR-CBT-003、FR-MOB-001、FR-MOB-002、FR-SPAWN-001 目前没有编号用例：以 A、B 两线任务“测试先行”里写明的行为测试为准，门禁时列出测试名清单。
   - `make e2e` 通过“试玩清单”对应的 Playwright 脚本（P1-C14），其中包含两个浏览器互相看见、合力打死同一只怪。
+  - P0 结转（DEC-2026-104、105）：CBT-B05 报告按 DEC-2026-105 出具（P1-D18），软克制例外登记在本阶段门禁报告附表，远距离开局、三种地形与移动进内核（P1-A21）之前只出报告不判定，跨档只记录；CBT-B03 极端合法构筑扫描结果（P1-D19）在硬上限内；G2 周期与凡品魂维修价目按 P1-D20 验收（G2 P50、P90 各不超过主数值表§5 目标 10%，G3 同轮复测）；5v5 格只记录（ISS-131）。
 
 - [ ] **P1-G04 性能与安全基线**
-  - `BenchmarkZoneTick`：一张地图 200 名持续移动并攻击的角色加 60 只怪，单次循环 P99 不超过 15 毫秒（预算是 50 毫秒）；连续运行 10 分钟循环无积压（NFR-PERF-001）。
+  - `BenchmarkZoneTick`：一张地图 200 名持续移动并攻击的角色加 60 只怪，单次循环 P99 不超过 15 毫秒（预算是 50 毫秒）；连续运行 10 分钟循环无积压（NFR-PERF-001）。15 毫秒是工程初值，P1 首次实测后复核（ISS-046），实测值与复核结论写进 P1-D13 的负载报告。
   - 用机器人（P1-D09）在开发机上跑 100 个角色 10 分钟：移动与技能意图受理延迟 P95 不超过 250 毫秒（NFR-LAT-001 的移动与技能部分），服务端无错误日志。
   - 抓包确认密码不以明文落库或落日志；Origin 不在白名单的连接被拒；超过 16384 字节的帧导致断开。
 
@@ -187,3 +197,23 @@
 
 | 日期 | 变更 | 原因 | 影响任务 |
 |---|---|---|---|
+| 2026-11-29 | “依赖 P0 提供”改写为 P0 实际交付的包、函数、命令与数据状态 | P1-S00 对照代码核对：时间轴内核在 `rules/combat/timeline`、仿真在 `cmd/shj-sim` 与 `internal/sim`、`spawn_groups` 已有部分数据、`world_runtime`/`net` 无 Schema、基准没有基线文件等 | 全阶段 |
+| 2026-11-29 | P1-S02 列出 P0 已知缺口：`world_runtime`、`net` 参数集，`skills.behavior_id`，`status`/`manuals` 的 `icon_id`，登录限流参数集 `ACCOUNT-AUTH-RATE-V1` | 核对 Schema；P0 结转项（icon_id 规则）；待裁决项（登录限流） | P1-S02、P1-D01、P1-F01、P1-B03 |
+| 2026-11-29 | P1-S05 地图格式加场景镜头系数 `camera_zoom` 与 `camera_zones`（不低于 0.6，默认 1），烘焙产物带出；P1-D02 校验、P1-D03 录 W01 为 1、P1-C08 读取并交给 P0 的 `camera-zoom.ts` | P0 结转项；world-projection.md §2 | P1-S05、P1-D02、P1-D03、P1-C08 |
+| 2026-11-29 | 新程序按 P0 惯例用 `shj-` 前缀：`shj-gameserver`、`shj-bot`（含 `report` 子命令，替代 `tools/loadreport`）、`shj-mapbake`（替代 `tools/mapbake`）；GM 页面放 `ops/src/arena/`；配置校验包名改为 `gamedata/check` | P0 实际的目录与命名 | P1-S06、P1-D02、P1-D08、P1-D09、P1-D11、P1-D13、P1-D06；ISS-132 |
+| 2026-11-29 | D 线拥有目录补 `server/internal/sim/**` | P0-D11 起由 D 线维护，总纲 §2 未列 | P1-D18、P1-D19、P1-D20；ISS-132 |
+| 2026-11-29 | 依赖修正：P1-D09 加 P1-D11，集成测试另依赖 P1-A05、P1-A14、P1-A15、P1-D12；P1-D11 加 P1-A17、P1-B10；P1-C14 加 P1-C04、P1-C11 与服务端 P1-A14、P1-A15、P1-B10；P1-A05 的完成标准不再等 P1-D09 | 机器人要连已装配并部署的服务、要打怪与复活；主程序要装配行为注册表与顶号；端到端脚本覆盖试玩第 1–16 步 | P1-A05、P1-C14、P1-D09、P1-D11 |
+| 2026-11-29 | 性能阈值：P1-A11 分配上限由零改为 1 次（随机流派生）；P1-A08 加“聚合只在来源变化时重算”的计数断言；其余阈值保留并注明“P1 首次实测后复核”；P1-D13 生成 `tools/bench/` 基线并在负载报告里逐项对照；P1-G04 注明 15 毫秒为工程初值 | P0 实测：`platform/rng` 派生 1 次分配、`attr.Aggregate` 约 36 微秒；没有世界层与开发机实测（ISS-046） | P1-A01、A02、A04、A06、A07、A08、A10、A11、A14、B07、B08、C08、C15、D13、G04 |
+| 2026-11-29 | 形状判定纯函数放 `rules/combat`，运行时命中（P1-A10）与时间轴内核（P1-A21）共用；P1-A09 写明复用的 `rules/skill` 函数与 `timeline.Mechanics` | 一个规则只有一份实现（AGENTS.md§4） | P1-A09、P1-A10、P1-A21 |
+| 2026-11-29 | P1-B03 补设备维度限流；登录限流初值按待裁决项建议（可调参数） | 15§2.2 要求按账号、设备和 IP 限速，原任务只有两维 | P1-B03、P1-D01 |
+| 2026-11-29 | P1-D01 的 `respawn_rules` 按 Schema 必填项照录保护时长等字段（运行时 P4 才读）；P1-D01、P1-D03 完成标准加 CFG-CHK-001 两条告警清零 | Schema 必填；P0-G04 结转（DEC-2026-104④） | P1-D01、P1-D03 |
+| 2026-11-29 | 客户端任务写明在 P0 已有模块上扩展（`web/src/net`、`state/store.ts`、`world/input`、`world/movement/navgrid.ts`、`scene/`、`budget.config.json`），重连参数取 `net.reconnect_*` | P0 实际交付；DEC-2026-076 | P1-C01、C05、C06、C07、C08、C14、C15 |
+| 2026-11-29 | 新增 P1-A21 时间轴内核：位置、移动、开局距离与地形 | CBT-B05 判定、御风 4 格重跑、高水平策略都要内核有位置与移动（DEC-2026-098、105⑥；ISS-118） | P1-A21、P1-D18 |
+| 2026-11-29 | 新增 P1-D18 shj-sim 高水平策略、远距离开局、地形与跨档，CBT-B05 报告（含 5v5 只记录、御风 4 格重跑、矩阵位移列重跑） | P0 结转（DEC-2026-098、105） | P1-D18、P1-G03 |
+| 2026-11-29 | 新增 P1-D19 CBT-B03 八功法极端合法构筑扫描 | P0 结转（DEC-2026-104⑤） | P1-D19、P1-G03 |
+| 2026-11-29 | 新增 P1-D20 G2 周期调参、低级洞天凡品魂维修价目、毕业周期全量单独复测；新数值先经主持人裁决并回写设计文档 | P0 结转（DEC-2026-104①③⑤）；ISS-130 | P1-D20、P1-G03 |
+| 2026-11-29 | P1-G03 加 P0 结转验收一项（B05 报告与例外附表、B03 扫描、G2 周期、5v5 只记录） | DEC-2026-104、105 | P1-G03 |
+| 2026-11-29 | P1-F01 加御剑突进 `displacement_m`、四个状态与两条功法手册的 `icon_id`；P1-F02 加剑修站位与位移的测试；两条任务的期望值来源写成 `shj-sim rotation` | P0 结转（DEC-2026-091、098；icon_id 规则） | P1-F01、P1-F02 |
+| 2026-11-29 | F.md 他方请求两条注明分落：剑修部分在 P1，体修、丹修、御兽技能的团队机制与毒经金丹节点由 P2-S00 写进 P2-F02～F04 测试先行，神通增益由 P3-S00 写进 P3-F03；回春 PVP 群体 3 格列为 P2 门禁回归项 | 本次复核只改 P1 文件，那些技能在 P2、P3 | P2-S00、P3-S00（提示） |
+| 2026-11-29 | P1-E03 清单缩为 9 张（8 个 HUD 图标由 C 线用 CSS/SVG 画），资源 ID 与 P1-C09、P1-F01 统一；E01、E02、E04 的 ID 示例改为已交付的写法 | 总纲 §8 资源 ID 规则；P1-C09 已定 | P1-E01～E04、P1-C09 |
+| 2026-11-29 | 待裁决项逐条给出建议，另加“远距离开局距离”一条（建议 10 米）；ISSUES 登记 ISS-130～133，并在 ISS-006、007、008、039、046、118 写复核意见 | P1-S00 实现清单 | 见各 ISSUE |
