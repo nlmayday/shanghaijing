@@ -140,7 +140,7 @@ func (e *CombatEnv) manualOutput(m build.ManualID, o CombatOptions) (ManualOutpu
 	if a, err := e.anchors(); err == nil && a.Attack > 0 {
 		x.AttackRatio = float64(x.Attack) / float64(a.Attack)
 	}
-	x.Control, x.Mobility = pct(sortedCopy(ctl), 0.5), pct(sortedCopy(mob), 0.5)
+	x.Control, x.Mobility = nearestRank(sortedCopy(ctl), 0.5), nearestRank(sortedCopy(mob), 0.5)
 	return x, nil
 }
 

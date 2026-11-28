@@ -160,10 +160,10 @@ func (e *CombatEnv) matrixCell(c matrix.Cell, o CombatOptions) (CellSummary, err
 
 func (e *CombatEnv) summarise(out *CellSummary, dps []float64, burst, rec, ctl, mob []int64, ttk []num.Millis, curve map[int]int64) {
 	sorted := sortedCopy(ttk)
-	out.TTK = [4]num.Millis{pct(sorted, 0.1), pct(sorted, 0.5), pct(sorted, 0.9), pct(sorted, 0.99)}
-	out.DPS = pct(sortedCopy(dps), 0.5)
-	out.Burst3, out.Recovery5 = pct(sortedCopy(burst), 0.5), pct(sortedCopy(rec), 0.5)
-	out.Control60, out.Mobility60 = pct(sortedCopy(ctl), 0.5), pct(sortedCopy(mob), 0.5)
+	out.TTK = [4]num.Millis{nearestRank(sorted, 0.1), nearestRank(sorted, 0.5), nearestRank(sorted, 0.9), nearestRank(sorted, 0.99)}
+	out.DPS = nearestRank(sortedCopy(dps), 0.5)
+	out.Burst3, out.Recovery5 = nearestRank(sortedCopy(burst), 0.5), nearestRank(sortedCopy(rec), 0.5)
+	out.Control60, out.Mobility60 = nearestRank(sortedCopy(ctl), 0.5), nearestRank(sortedCopy(mob), 0.5)
 	n := int((out.Cell.TimeLimit + ResourceBucket - 1) / ResourceBucket)
 	for i := range n {
 		out.Curve = append(out.Curve, curve[i]/int64(out.Runs))

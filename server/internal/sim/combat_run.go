@@ -192,8 +192,8 @@ func eventHash(r timeline.Result) string {
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 
-// pct is the nearest-rank percentile of sorted values.
-func pct[T int64 | float64 | num.Millis](sorted []T, q float64) T {
+// nearestRank is the nearest-rank percentile of sorted values.
+func nearestRank[T int64 | float64 | num.Millis](sorted []T, q float64) T {
 	if len(sorted) == 0 {
 		return 0
 	}

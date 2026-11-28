@@ -95,7 +95,7 @@ func DuelOne(e *CombatEnv, d matrix.Duel, o CombatOptions) (DuelSummary, error) 
 		return x, err
 	}
 	sorted := sortedCopy(dur)
-	x.Judgement, x.P10, x.P99, x.SpentP50 = j, pct(sorted, 0.1), pct(sorted, 0.99), pct(sortedCopy(spent), 0.5)
+	x.Judgement, x.P10, x.P99, x.SpentP50 = j, nearestRank(sorted, 0.1), nearestRank(sorted, 0.99), nearestRank(sortedCopy(spent), 0.5)
 	return x, nil
 }
 
