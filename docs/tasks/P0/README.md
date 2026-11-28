@@ -134,12 +134,12 @@ P0 不做联网玩法：没有账号、没有世界循环、没有资产。
     - [ ] 约定：参数覆盖只在请求内生效，不写回 `data/config`
   - 完成标准：`buf lint` 通过（`buf.yaml` 由本任务从参考项目 mir3 移植）；把代码生成接进 `make gen` 由 P0-D01 完成
 
-- [ ] **P0-S07 持久化与测试环境约定**（S；依赖 P0-S01）
+- [x] **P0-S07 持久化与测试环境约定**（S；依赖 P0-S01）
   - 依据：`docs/tasks/README.md`§2 末段、§5；`AGENTS.md`§11；NFR-MAINT-003
   - 实现：
-    - [ ] 迁移文件编号规则与命名（放 `server/internal/persist/migrations/`），P0 只允许出现迁移框架自己的元数据表
-    - [ ] 集成测试的临时 schema 命名、Redis 键前缀命名、清理责任
-    - [ ] 连接信息的环境变量名与 `.env.example` 条目；没有网络时 `make test-offline` 跳过哪些测试
+    - [x] 迁移文件编号规则与命名（放 `server/internal/persist/migrations/`），P0 只允许出现迁移框架自己的元数据表
+    - [x] 集成测试的临时 schema 命名、Redis 键前缀命名、清理责任
+    - [x] 连接信息的环境变量名与 `.env.example` 条目；没有网络时 `make test-offline` 跳过哪些测试
   - 完成标准：约定写进 `server/internal/persist/README.md`；B 线与 D 线确认
 
 ## 阶段门禁
