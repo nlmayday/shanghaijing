@@ -281,3 +281,28 @@ func ResolveHit(p Params, in HitInput, s contract.Streams) (HitResult, error) {
 		Rolls:                rolls,
 	}, nil
 }
+
+// ExpectedHit is the expected (unfloored) damage of one hit with crit taken
+// as its expectation and no block (02_requirements/04 §3, §3.1: damage per
+// 1.0 coefficient = attack × K/(K + D2) × crit expectation × scene):
+//
+//	(average attack × coefficient + flat) × E[crit] × (1 + damage bonus)
+//	× (1 + vulnerability) × Mdef × (1 − reduction) × scene
+func ExpectedHit(p Params, attacker, target attr.Snapshot, anchors attr.NodeAnchors, scene SceneType, coef num.RatioFP, flat int64) (float64, error) {
+	sc, ok := p.scene(scene)
+	if !ok {
+		return 0, fmt.Errorf("%w: scene %q has no modifier row", ErrInvalidInput, scene)
+	}
+	if anchors.K <= 0 {
+		return 0, fmt.Errorf("%w: target node K %d", ErrInvalidInput, anchors.K)
+	}
+	avg := float64(get(&attacker, attr.StatAtkMin)+get(&attacker, attr.StatAtkMax)) / 2
+	v := num.MulAddF(avg, coef.Float64(), float64(flat))
+	return num.ProductF(v,
+		critTerms(p.CritCap, &attacker, &target).Expected,
+		onePlus(get(&attacker, attr.StatDamageBonus)),
+		onePlus(get(&target, attr.StatVulnerability)),
+		DefenseMultiplier(anchors.K, effectiveDefense(&attacker, &target)),
+		oneMinus(get(&target, attr.StatDamageReduction)),
+		sc.Damage.Float64()), nil
+}

@@ -41,6 +41,8 @@ type Params struct {
 	CurrentManualMax      int             // skills of the current manual on the bar
 	OtherManualShallowMax int             // shallow skills of the other manual on the bar
 	Skills                []Contract      // skill table
+	Mana                  ManaParams      // mana cost formula and sustain (P0-A08)
+	Budget                BudgetParams    // suggested ranges and function limits (P0-A08)
 }
 
 // Validate checks the parameters and every skill row.
@@ -69,7 +71,10 @@ func (p Params) Validate() error {
 			}
 		}
 	}
-	return nil
+	if err := p.Mana.validate(); err != nil {
+		return err
+	}
+	return p.Budget.validate()
 }
 
 // ValidateContract checks one contract (06_data/04 §5.3): a monotonic

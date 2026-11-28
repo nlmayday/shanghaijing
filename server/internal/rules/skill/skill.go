@@ -52,6 +52,14 @@ type Contract struct {
 	// BudgetCoefficient is budget_coefficient_fp, the input of the mana cost
 	// formula (06_data/04 §5.3, DEC-2026-071).
 	BudgetCoefficient num.RatioFP
+	// BudgetClass is the 02_requirements/04 §4.1 row the skill is checked
+	// against (empty: no row applies). MaxHPRatio is its heal or shield as a
+	// share of max HP, SelfShield the part on the caster, ControlDuration its
+	// base hard control or root.
+	BudgetClass     string
+	MaxHPRatio      num.BPS
+	SelfShield      num.BPS
+	ControlDuration num.Millis
 
 	// Geometry.
 	Shape       string
