@@ -126,9 +126,31 @@ func TestRulerGapNotes(t *testing.T) {
 	if strings.Contains(notes, "没有装配") {
 		t.Errorf("stale note: %s", notes)
 	}
-	for _, want := range []string{"词条档位", "标准魂被动"} {
-		if !strings.Contains(notes, want) {
-			t.Errorf("notes lack %q:\n%s", want, notes)
+	// DEC-2026-096: ruler affix tiers and standard soul passives are assembled.
+	for _, gone := range []string{"词条档位", "标准魂被动"} {
+		if strings.Contains(notes, gone) {
+			t.Errorf("stale note %q:\n%s", gone, notes)
+		}
+	}
+}
+
+// DEC-2026-096: every standard soul carries the passive of its manual and slot.
+func TestRulerSoulsCarryPassives(t *testing.T) {
+	e := formalCombat(t)
+	want := map[build.ManualID][]build.PassiveID{"qmj_sha": {"SOUL_ATK", "SOUL_ATK", "SOUL_ATK"},
+		"bcd_du": {"SOUL_HEAL", "SOUL_HEAL", "SOUL_MP"}, "wly_feng": {"SOUL_TENACITY", "SOUL_MP", "SOUL_TENACITY"}}
+	for m, ids := range want {
+		souls, err := e.rulerSouls(m, "G3")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(souls) != len(ids) {
+			t.Fatalf("%s: %d souls, want %d", m, len(souls), len(ids))
+		}
+		for i, s := range souls {
+			if s.PassiveAffix != ids[i] {
+				t.Errorf("%s soul %d: PassiveAffix %q, want %q", m, i, s.PassiveAffix, ids[i])
+			}
 		}
 	}
 }

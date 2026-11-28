@@ -64,7 +64,6 @@ func NewCombatEnv(src bind.Source, b bind.Bundle) (*CombatEnv, error) {
 	e.Gaps = append(e.Gaps, lgaps...)
 	e.Gaps = append(e.Gaps,
 		"标尺装备的自然属性按 23§6 的面板倍率装配（裸装＋装备份额×装备系数），不逐件按模板生成",
-		"标准魂被动：ruler_loadout 与 build_recommendation 都没有标准魂的被动词条（08§8 每颗魂一条被动），标准魂只装主动神通，不计被动属性（ISS-124）",
 		"兽魂神通数值不随品阶×资质缩放：神通数值分量没有配置字段（SpeciesRow.Values 为空，ISS-117），神通按技能表基础值结算",
 		"G0 没有标尺（23§6），按 band_attribute_range 的 G0 下限装配（ISS-118）",
 		"多目标命中不模拟站位：范围技能按 max_targets 命中（为空时命中全部敌人），群体格的敌人都算在范围内（DEC-2026-089）；群体治疗只治疗自身",

@@ -77,6 +77,7 @@ func (e *CombatEnv) rulerSouls(m build.ManualID, band build.Band) ([]build.SoulI
 	if len(grades) > len(species) {
 		return nil, fmt.Errorf("sim: band %s has %d souls, the plan of %s %d", band, len(grades), m, len(species))
 	}
+	passives := row.Passives[m]
 	var out []build.SoulInstance
 	for i, g := range grades {
 		sp, err := e.soulSpecies(species[i])
@@ -86,6 +87,9 @@ func (e *CombatEnv) rulerSouls(m build.ManualID, band build.Band) ([]build.SoulI
 		inst := build.SoulInstance{SpeciesID: species[i], ActiveSkillID: sp.Skill.SkillID, Grade: g, Aptitude: row.Aptitude,
 			SoulRealm: realm, SourceType: build.SourceDrop, SourceCategory: build.SoulCategory(soul.CategoryWild),
 			EquippedSlot: string(build.SoulSlotBuild), ActiveEnabled: i < activeSouls}
+		if i < len(passives) {
+			inst.PassiveAffix = passives[i] // DEC-2026-096
+		}
 		if i == 0 {
 			inst.SourceType, inst.SourceCategory, inst.EquippedSlot = "", build.SoulCategory(soul.CategoryNatal), string(build.SoulSlotNatal)
 		}
@@ -114,7 +118,7 @@ func (e *CombatEnv) loadoutNote() string {
 			souls = append(souls, fmt.Sprintf("%s %d 颗", b, 1+len(s.Slots)))
 		}
 	}
-	return fmt.Sprintf("标尺装配（ruler_loadout）：套装件位 %d 行（功法×档位，计入常驻属性与触发）；标准魂 %s（本命与第二主动启用神通）；%s",
+	return fmt.Sprintf("标尺装配（ruler_loadout）：套装件位 %d 行（功法×档位，计入常驻属性与触发）；标准魂 %s（本命与第二主动启用神通，每颗一条被动）；%s",
 		sets, strings.Join(souls, "、"), affixes)
 }
 
