@@ -1,0 +1,24 @@
+# 寻宝幸运到装备品阶概率的唯一映射（02_requirements/07§10.1）：宝品权重×(1+min(0.10, 0.0025L))，
+# 增量从凡品扣除，评级封顶 40；只作用普通野外的普通怪与稀有怪的装备抽取（10§11；loot_profiles.luck_rule）。
+param_set: LUCK-EQUIP-V1
+sources: [02_requirements/07§10.1, 02_requirements/10§11]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10C
+  id: luck-equip-v1
+  display_name_key: loc.param.luck_equip_v1.name
+params:
+  per_point_bps: {type: _bps, value: 25}
+  cap_bps: {type: _bps, value: 1000}
+  max_luck: {type: _count, value: 40}
+  boosted_quality: {type: _ids, value: [bao]}
+  donor_quality: {type: _ids, value: [fan]}
+  ordinary_tiers: {type: _ids, value: [NORMAL, RARE]}

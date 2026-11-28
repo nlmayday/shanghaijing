@@ -1,6 +1,6 @@
 # 技能预算建议区间、功能边界与例外登记。表里没有对应字段，暂存本参数集（ISS-101）。
 param_set: SKILL-SKILLS-V1
-sources: [02_requirements/04§4.1, 02_requirements/04§4.2, 02_requirements/04§4.3]
+sources: [02_requirements/04§4.1, 02_requirements/04§4.2, 02_requirements/04§4.3, 02_requirements/04§9.2, 02_requirements/05§10.3]
 meta:
   schema_version: 1
   content_version: 1
@@ -42,6 +42,16 @@ params:
   budget.displacement_min: {type: _m, value: 4}
   budget.displacement_max: {type: _m, value: 6}
   budget.self_shield_max: {type: _bps, value: 1200}
+  # 灵力公式 mp_cost = round(2 + 2×C + 0.2×CD秒) 里 C 的功能项权重（04§9.2）与三秒峰值窗口（04§4.1）。
+  mana.hp_ratio_weight: {type: _count, value: 20}
+  mana.hard_control_per_second_fp: {type: _fp, value: 10000}
+  mana.displacement_per_metre_fp: {type: _fp, value: 1000}
+  mana.light_function_fp: {type: _fp, value: 3000}
+  mana.heavy_function_fp: {type: _fp, value: 10000}
+  mana.peak_window_ms: {type: _ms, value: 3000}
+  # 单次位移上限 6 米，明确授权的终式 8 米（05§10.3）。
+  displacement.max_single: {type: _m, value: 6}
+  displacement.max_finisher: {type: _m, value: 8}
   budget.exceptions:
     type: _ids
     value: [bcd_a2, zyw_a1, wly_a2, wly_q1, bcd_d1, qmj_a2, qmj_s2, wly_f2]

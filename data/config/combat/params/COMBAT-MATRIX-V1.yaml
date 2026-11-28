@@ -1,0 +1,91 @@
+# 战斗矩阵与 PVP 对局时长参数：怪物层级、静态标准玩家、128 格与对局规格、时长观察线与阻塞线。
+# 键名与 server/internal/rules/combat/matrix/testdata/matrix.json 对应。体修与回春丹修为长区间对局（DEC-2026-012）。
+param_set: COMBAT-MATRIX-V1
+sources: [02_requirements/10§2, 02_requirements/10§2.1, 02_requirements/04§3.1, 02_requirements/04§10.2, 02_requirements/00§9, 07_qa/02§4.1]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10C
+  id: combat-matrix-v1
+  display_name_key: loc.param.combat_matrix_v1.name
+params:
+  # 怪物层级：生命、防御、平均攻击为节点攻击锚点的倍数，普攻周期，命中利用率与对应人数（10§2、§2.1）。
+  monster.normal_melee.hp_fp: {type: _fp, value: 32000}
+  monster.normal_melee.def_fp: {type: _fp, value: 2500}
+  monster.normal_melee.atk_fp: {type: _fp, value: 4500}
+  monster.normal_melee.interval_ms: {type: _ms, value: 1600}
+  monster.normal_melee.util_bps: {type: _bps, value: 9000}
+  monster.normal_melee.players: {type: _count, value: 1}
+  monster.normal_ranged.hp_fp: {type: _fp, value: 26000}
+  monster.normal_ranged.def_fp: {type: _fp, value: 2000}
+  monster.normal_ranged.atk_fp: {type: _fp, value: 4000}
+  monster.normal_ranged.interval_ms: {type: _ms, value: 1800}
+  monster.normal_ranged.util_bps: {type: _bps, value: 9000}
+  monster.normal_ranged.players: {type: _count, value: 1}
+  monster.normal_heavy.hp_fp: {type: _fp, value: 42000}
+  monster.normal_heavy.def_fp: {type: _fp, value: 4000}
+  monster.normal_heavy.atk_fp: {type: _fp, value: 5000}
+  monster.normal_heavy.interval_ms: {type: _ms, value: 2000}
+  monster.normal_heavy.util_bps: {type: _bps, value: 9000}
+  monster.normal_heavy.players: {type: _count, value: 1}
+  monster.rare.hp_fp: {type: _fp, value: 110000}
+  monster.rare.def_fp: {type: _fp, value: 3500}
+  monster.rare.atk_fp: {type: _fp, value: 6000}
+  monster.rare.interval_ms: {type: _ms, value: 1600}
+  monster.rare.util_bps: {type: _bps, value: 7500}
+  monster.rare.players: {type: _count, value: 1}
+  monster.elite.hp_fp: {type: _fp, value: 200000}
+  monster.elite.def_fp: {type: _fp, value: 4500}
+  monster.elite.atk_fp: {type: _fp, value: 7500}
+  monster.elite.interval_ms: {type: _ms, value: 1800}
+  monster.elite.util_bps: {type: _bps, value: 7500}
+  monster.elite.players: {type: _count, value: 1}
+  monster.cave_boss.hp_fp: {type: _fp, value: 700000}
+  monster.cave_boss.def_fp: {type: _fp, value: 5000}
+  monster.cave_boss.atk_fp: {type: _fp, value: 9000}
+  monster.cave_boss.interval_ms: {type: _ms, value: 2000}
+  monster.cave_boss.util_bps: {type: _bps, value: 6500}
+  monster.cave_boss.players: {type: _count, value: 1}
+  monster.region_boss.hp_fp: {type: _fp, value: 2400000}
+  monster.region_boss.def_fp: {type: _fp, value: 5000}
+  monster.region_boss.atk_fp: {type: _fp, value: 10500}
+  monster.region_boss.interval_ms: {type: _ms, value: 2000}
+  monster.region_boss.util_bps: {type: _bps, value: 6500}
+  monster.region_boss.players: {type: _count, value: 4}
+  monster.raid_boss.hp_fp: {type: _fp, value: 6000000}
+  monster.raid_boss.def_fp: {type: _fp, value: 6000}
+  monster.raid_boss.atk_fp: {type: _fp, value: 12000}
+  monster.raid_boss.interval_ms: {type: _ms, value: 2000}
+  monster.raid_boss.util_bps: {type: _bps, value: 6500}
+  monster.raid_boss.players: {type: _count, value: 4}
+  monster.spread_bps: {type: _bps, value: 2000}
+  # 静态标准玩家（10§2.1：K/A≈5/6、每秒 1 次、暴击期望 1.025）。
+  static_player.k_over_a_fp: {type: _fp, value: 8333}
+  static_player.hits_per_second_fp: {type: _fp, value: 10000}
+  static_player.crit_expectation_fp: {type: _fp, value: 10250}
+  # 估算器与 04§3.1 表格的差异超过 1% 列入差异清单（P0-A16）。
+  table_tolerance_bps: {type: _bps, value: 100}
+  # 128 格与对局规格（07_qa/02§4.1；04§10.2 60 秒 PVE、120 秒 PVP）。
+  cells.group_targets: {type: _count, value: 5}
+  cells.pve_limit_ms: {type: _ms, value: 60000}
+  cells.pvp_limit_ms: {type: _ms, value: 120000}
+  duels.limit_ms: {type: _ms, value: 120000}
+  duels.long_manual_ids:
+    type: _ids
+    value: [zyw_jin, zyw_xue, bcd_hui]
+  # 时长观察线与阻塞线（00§9 第 1 条，DEC-2026-012）；长区间没有下阻塞线，记 0。
+  duration.short.observe_min_ms: {type: _ms, value: 15000}
+  duration.short.observe_max_ms: {type: _ms, value: 40000}
+  duration.short.block_min_ms: {type: _ms, value: 12000}
+  duration.short.block_max_ms: {type: _ms, value: 45000}
+  duration.long.observe_min_ms: {type: _ms, value: 30000}
+  duration.long.observe_max_ms: {type: _ms, value: 90000}
+  duration.long.block_min_ms: {type: _ms, value: 0}
+  duration.long.block_max_ms: {type: _ms, value: 120000}

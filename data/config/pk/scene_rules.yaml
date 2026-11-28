@@ -1,4 +1,4 @@
-# 复活与撤离规则表不在 P0 录入范围，行为草稿（respawn/extraction 引用待 P4）。普通野外只有重度红名有 10% 掉魂（PK-SIN-RULES-V1）。
+# 复活与撤离规则表不在 P0 录入范围，respawn_rule_id、extraction_rule_id 暂写占位 ID，待 P4 录入后连通（ISS-106：目标表无数据时开发模式只告警）。普通野外只有重度红名有 10% 掉魂（PK-SIN-RULES-V1）。
 table: scene_rules
 sources: [02_requirements/12§2, 02_requirements/08§15.1]
 defaults:
@@ -13,33 +13,33 @@ defaults:
   tags: []
   change_id: CHG-P0-D10
 rows:
-- {id: safe, display_name_key: loc.pk.scene.safe, status: draft, scene_type: SAFE, attack_permission: FORBIDDEN, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/safe.soul_drop_rate',
+- {id: safe, display_name_key: loc.pk.scene.safe, scene_type: SAFE, attack_permission: FORBIDDEN, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/safe.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: false,
   equip_change_in_combat: false}
-- {id: protected, display_name_key: loc.pk.scene.protected, status: draft, scene_type: PROTECTED, attack_permission: FORBIDDEN, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/protected.soul_drop_rate',
+- {id: protected, display_name_key: loc.pk.scene.protected, scene_type: PROTECTED, attack_permission: FORBIDDEN, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/protected.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: false,
   equip_change_in_combat: false}
-- {id: field, display_name_key: loc.pk.scene.field, status: draft, scene_type: FIELD, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/field.soul_drop_rate',
+- {id: field, display_name_key: loc.pk.scene.field, scene_type: FIELD, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/field.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: false,
   equip_change_in_combat: false}
-- {id: cave_huang, display_name_key: loc.pk.scene.cave_huang, status: draft, scene_type: CAVE_HUANG, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_huang.soul_drop_rate',
+- {id: cave_huang, display_name_key: loc.pk.scene.cave_huang, scene_type: CAVE_HUANG, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_huang.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: true,
   equip_change_in_combat: false}
-- {id: cave_xuan, display_name_key: loc.pk.scene.cave_xuan, status: draft, scene_type: CAVE_XUAN, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_xuan.soul_drop_rate',
+- {id: cave_xuan, display_name_key: loc.pk.scene.cave_xuan, scene_type: CAVE_XUAN, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_xuan.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: true,
   equip_change_in_combat: false}
-- {id: cave_di, display_name_key: loc.pk.scene.cave_di, status: draft, scene_type: CAVE_DI, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_di.soul_drop_rate',
+- {id: cave_di, display_name_key: loc.pk.scene.cave_di, scene_type: CAVE_DI, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_di.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: true,
   equip_change_in_combat: false}
-- {id: cave_tian, display_name_key: loc.pk.scene.cave_tian, status: draft, scene_type: CAVE_TIAN, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_tian.soul_drop_rate',
+- {id: cave_tian, display_name_key: loc.pk.scene.cave_tian, scene_type: CAVE_TIAN, attack_permission: ALLOWED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/cave_tian.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: true,
   equip_change_in_combat: false}
-- {id: battlefield, display_name_key: loc.pk.scene.battlefield, status: draft, scene_type: BATTLEFIELD, attack_permission: RULED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/battlefield.soul_drop_rate',
+- {id: battlefield, display_name_key: loc.pk.scene.battlefield, scene_type: BATTLEFIELD, attack_permission: RULED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/battlefield.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: false,
   equip_change_in_combat: false}
-- {id: tournament, display_name_key: loc.pk.scene.tournament, status: draft, scene_type: TOURNAMENT, attack_permission: RULED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/tournament.soul_drop_rate',
+- {id: tournament, display_name_key: loc.pk.scene.tournament, scene_type: TOURNAMENT, attack_permission: RULED, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/tournament.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: false,
   equip_change_in_combat: false}
-- {id: duel, display_name_key: loc.pk.scene.duel, status: draft, scene_type: DUEL, attack_permission: MUTUAL_CONSENT, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/duel.soul_drop_rate',
+- {id: duel, display_name_key: loc.pk.scene.duel, scene_type: DUEL, attack_permission: MUTUAL_CONSENT, crime_rule_id: sin_v1, death_rule_id: death_v1, soul_drop_rate_ref: 'param:PK-SCENE-RULES-V1/duel.soul_drop_rate',
   soul_drop_max_ref: 'param:PK-SCENE-RULES-V1/soul_drop_max', affinity_loss_ref: 'col:soul/soul_affinity_rules/death_loss', respawn_rule_id: respawn_pending, extraction_rule_id: extraction_pending, session_end_on_death: false,
   equip_change_in_combat: false}

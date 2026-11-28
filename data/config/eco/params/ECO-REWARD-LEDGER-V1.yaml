@@ -1,0 +1,103 @@
+# 奖励总账参数：灵石来源、修为账户、跨系统预算账户、任务子账、标准奖励向量与各境界停留小时。
+# 06_data/04 没有对应的表（ISS-114），按“文档没给名字”的规则放参数集。数量单位：灵石写 r 的整数倍；
+# 修为写标准速度 S 的万分比；材料与装备写千分之一份（milli）。键名与 server/internal/rules/econ/testdata/ledger.txt 一一对应。
+param_set: ECO-REWARD-LEDGER-V1
+sources: [02_requirements/00§2, 02_requirements/00§3, 02_requirements/00§3.1, 02_requirements/00§3.2, 02_requirements/00§3.3, 02_requirements/00§3.4, 02_requirements/00§5]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10C
+  id: eco-reward-ledger-v1
+  display_name_key: loc.param.eco_reward_ledger_v1.name
+params:
+  # 各大境界预计停留小时（00§5、§3.4 摊销口径）。
+  realm.lianqi.stay_h: {type: _h, value: 4}
+  realm.zhuji.stay_h: {type: _h, value: 12}
+  realm.jindan.stay_h: {type: _h, value: 24}
+  realm.yuanying.stay_h: {type: _h, value: 50}
+  realm.huashen.stay_h: {type: _h, value: 50}
+  # 灵石来源每小时预算，单位 r（00§3 表）；精英上限 80r、预期 32r，其余预期等于上限（合计 752r）。
+  stone_source.normal.cap_r: {type: _count, value: 600}
+  stone_source.normal.expected_r: {type: _count, value: 600}
+  stone_source.elite.cap_r: {type: _count, value: 80}
+  stone_source.elite.expected_r: {type: _count, value: 32}
+  stone_source.quest.cap_r: {type: _count, value: 56}
+  stone_source.quest.expected_r: {type: _count, value: 56}
+  stone_source.activity.cap_r: {type: _count, value: 32}
+  stone_source.activity.expected_r: {type: _count, value: 32}
+  stone_source.social.cap_r: {type: _count, value: 32}
+  stone_source.social.expected_r: {type: _count, value: 32}
+  # 修为账户（00§3.3）：普通怪占 0.75S，四个非普通来源合计 0.25S；三个独立账户不占 0.25S，也不互相借用。
+  cultivation.normal_share_bps: {type: _bps, value: 7500}
+  cultivation.cult_elite.cap_bps: {type: _bps, value: 1200}
+  cultivation.cult_elite.expected_bps: {type: _bps, value: 400}
+  cultivation.cult_quest.cap_bps: {type: _bps, value: 600}
+  cultivation.cult_quest.expected_bps: {type: _bps, value: 600}
+  cultivation.cult_activity.cap_bps: {type: _bps, value: 300}
+  cultivation.cult_activity.expected_bps: {type: _bps, value: 300}
+  cultivation.cult_social.cap_bps: {type: _bps, value: 400}
+  cultivation.cult_social.expected_bps: {type: _bps, value: 400}
+  cultivation.independent_accounts: {type: _ids, value: [cult_catchup, cult_offline, cult_pass]}
+  # 跨系统预算账户（00§3.2）：任务的材料上限按下面的任务子账两档取；任务、活动、社会合计共用 4 份/有效小时。
+  budget.quest.stone_cap_r: {type: _count, value: 56}
+  budget.quest.cultivation_account: {type: _ids, value: cult_quest}
+  budget.quest.material_cap_milli: {type: _count, value: 0}
+  budget.quest.in_material_pool: {type: _count, value: 1}
+  budget.activity.stone_cap_r: {type: _count, value: 32}
+  budget.activity.cultivation_account: {type: _ids, value: cult_activity}
+  budget.activity.material_cap_milli: {type: _count, value: 0}
+  budget.activity.in_material_pool: {type: _count, value: 1}
+  budget.social.stone_cap_r: {type: _count, value: 32}
+  budget.social.cultivation_account: {type: _ids, value: cult_social}
+  budget.social.material_cap_milli: {type: _count, value: 4000}
+  budget.social.in_material_pool: {type: _count, value: 1}
+  budget.material_pool_cap_milli: {type: _count, value: 4000}
+  quest.budget: {type: _ids, value: quest}
+  # 任务子账（00§3.4 表）：炼气（节点 1–4）与筑基至化神（节点 5–20）两档，预留不分配、任何子账不得借用。
+  quest.tier_1_4.from_node: {type: _count, value: 1}
+  quest.tier_1_4.to_node: {type: _count, value: 4}
+  quest.tier_1_4.main.stone_r: {type: _count, value: 24}
+  quest.tier_1_4.main.cultivation_bps: {type: _bps, value: 300}
+  quest.tier_1_4.main.material_milli: {type: _count, value: 1000}
+  quest.tier_1_4.side.stone_r: {type: _count, value: 20}
+  quest.tier_1_4.side.cultivation_bps: {type: _bps, value: 250}
+  quest.tier_1_4.side.material_milli: {type: _count, value: 500}
+  quest.tier_1_4.trial.stone_r: {type: _count, value: 0}
+  quest.tier_1_4.trial.cultivation_bps: {type: _bps, value: 0}
+  quest.tier_1_4.trial.material_milli: {type: _count, value: 0}
+  quest.tier_1_4.bounty.stone_r: {type: _count, value: 0}
+  quest.tier_1_4.bounty.cultivation_bps: {type: _bps, value: 0}
+  quest.tier_1_4.bounty.material_milli: {type: _count, value: 0}
+  quest.tier_1_4.reserve.stone_r: {type: _count, value: 12}
+  quest.tier_1_4.reserve.cultivation_bps: {type: _bps, value: 50}
+  quest.tier_1_4.reserve.material_milli: {type: _count, value: 500}
+  quest.tier_5_20.from_node: {type: _count, value: 5}
+  quest.tier_5_20.to_node: {type: _count, value: 20}
+  quest.tier_5_20.main.stone_r: {type: _count, value: 9}
+  quest.tier_5_20.main.cultivation_bps: {type: _bps, value: 110}
+  quest.tier_5_20.main.material_milli: {type: _count, value: 400}
+  quest.tier_5_20.side.stone_r: {type: _count, value: 7}
+  quest.tier_5_20.side.cultivation_bps: {type: _bps, value: 90}
+  quest.tier_5_20.side.material_milli: {type: _count, value: 200}
+  quest.tier_5_20.trial.stone_r: {type: _count, value: 2}
+  quest.tier_5_20.trial.cultivation_bps: {type: _bps, value: 0}
+  quest.tier_5_20.trial.material_milli: {type: _count, value: 500}
+  quest.tier_5_20.bounty.stone_r: {type: _count, value: 19}
+  quest.tier_5_20.bounty.cultivation_bps: {type: _bps, value: 375}
+  quest.tier_5_20.bounty.material_milli: {type: _count, value: 1500}
+  quest.tier_5_20.reserve.stone_r: {type: _count, value: 19}
+  quest.tier_5_20.reserve.cultivation_bps: {type: _bps, value: 25}
+  quest.tier_5_20.reserve.material_milli: {type: _count, value: 400}
+  # R_i：节点 i 的 10 分钟标准手动普通刷怪向量（00§3.1）：修为 0.75S/6、灵石 100r、材料 5 份、装备期望 0.5 件。
+  r_vector.cultivation_share_bps: {type: _bps, value: 7500}
+  r_vector.minutes: {type: _min, value: 10}
+  r_vector.stone_r: {type: _count, value: 100}
+  r_vector.material_milli: {type: _count, value: 5000}
+  r_vector.equipment_milli: {type: _count, value: 500}

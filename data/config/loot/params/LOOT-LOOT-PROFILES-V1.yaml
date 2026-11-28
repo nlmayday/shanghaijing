@@ -1,6 +1,6 @@
 # 团队首领兽魂 50% 只对野外事件版，实例版不产天然兽魂（10§3.7）。
 param_set: LOOT-LOOT-PROFILES-V1
-sources: [02_requirements/10§9]
+sources: [02_requirements/10§9, 02_requirements/10§10.1, 02_requirements/10§10.2, 02_requirements/10§11, 02_requirements/11§4, 02_requirements/08§11.2]
 meta:
   schema_version: 1
   content_version: 1
@@ -46,3 +46,27 @@ params:
   raid_boss.material_bps: {type: _bps, value: 10000}
   raid_boss.material_qty: {type: _count, value: 12}
   raid_boss.reward_multiplier: {type: _count, value: 80}
+  # 普通怪灵石基础值在 [3,5] 内均匀取整，保底 1；产出装备实例的那次击杀基础值再减 1（11§4；00§3 表下说明）。
+  stone_base_min: {type: _amount, value: 3}
+  stone_base_max: {type: _amount, value: 5}
+  stone_min: {type: _amount, value: 1}
+  normal.vendor_discount: {type: _amount, value: 1}
+  # 合格洞天灵粹：普通10%×1、稀有50%×1、精英100%×1、洞天首领100%×3、区域妖王100%×5、野外团队首领100%×10（11§4）。
+  normal.essence_bps: {type: _bps, value: 1000}
+  normal.essence_qty: {type: _count, value: 1}
+  rare.essence_bps: {type: _bps, value: 5000}
+  rare.essence_qty: {type: _count, value: 1}
+  elite.essence_bps: {type: _bps, value: 10000}
+  elite.essence_qty: {type: _count, value: 1}
+  cave_boss.essence_bps: {type: _bps, value: 10000}
+  cave_boss.essence_qty: {type: _count, value: 3}
+  region_boss.essence_bps: {type: _bps, value: 10000}
+  region_boss.essence_qty: {type: _count, value: 5}
+  raid_boss.essence_bps: {type: _bps, value: 10000}
+  raid_boss.essence_qty: {type: _count, value: 10}
+  # 仙品、神品只出自手动击杀的合格精英及以上单位（10§10.1）。
+  top_grade_tiers: {type: _ids, value: [ELITE, CAVE_BOSS, REGION_BOSS, RAID_BOSS]}
+  # 稀有物种只出现在稀有（异种）怪、区域妖王和区域事件来源（10§3 首段，08§11.2）。
+  rare_species_tiers: {type: _ids, value: [RARE, REGION_BOSS]}
+  # 团队首领副本版不生成天然兽魂（10§10.2）。
+  instance_no_soul_tiers: {type: _ids, value: [RAID_BOSS]}

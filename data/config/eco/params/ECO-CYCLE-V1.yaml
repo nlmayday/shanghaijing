@@ -1,0 +1,57 @@
+# 毕业周期与强化占比参数（供 econ.CycleParams）：材料流量、强化灵石、强化占比红线、逐档审计口径与掉落供给。
+# 各大境界停留小时在 ECO-REWARD-LEDGER-V1；G1 比例、G2/G3 的 P50 与 P90 倍数在 COMBAT-GRADUATION-TARGET-V1，不在此重复。
+# 键名与 server/internal/rules/econ/testdata/cycle.txt 对应。06_data/04 没有对应的表（ISS-114）。
+param_set: ECO-CYCLE-V1
+sources: [02_requirements/00§4, 02_requirements/00§9, 02_requirements/00§10, 02_requirements/22§2.1.1, 02_requirements/23§7.1, 02_requirements/23§7.2]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10C
+  id: eco-cycle-v1
+  display_name_key: loc.param.eco_cycle_v1.name
+params:
+  material_expected_per_hour: {type: _count, value: 42}
+  material_conservative_per_hour: {type: _count, value: 30}
+  stone_budget_per_hour: {type: _count, value: 800}
+  stone_per_material: {type: _count, value: 12}
+  enhance_stone_share_bps: {type: _bps, value: 6000}
+  p90_factor: {type: _count, value: 2}
+  redline.g1.min_bps: {type: _bps, value: 500}
+  redline.g1.max_bps: {type: _bps, value: 3000}
+  redline.g2.min_bps: {type: _bps, value: 1500}
+  redline.g2.max_bps: {type: _bps, value: 3000}
+  redline.g3.min_bps: {type: _bps, value: 1000}
+  redline.g3.max_bps: {type: _bps, value: 2500}
+  audit.g1.node_1.from_level: {type: _count, value: 0}
+  audit.g1.node_1.to_level: {type: _count, value: 3}
+  audit.g1.node_1.inherit_node: {type: _count, value: 0}
+  audit.g1.node_1.inherit_level: {type: _count, value: 0}
+  audit.g1.node_8.from_level: {type: _count, value: 0}
+  audit.g1.node_8.to_level: {type: _count, value: 3}
+  audit.g1.node_8.inherit_node: {type: _count, value: 0}
+  audit.g1.node_8.inherit_level: {type: _count, value: 0}
+  audit.g1.node_20.from_level: {type: _count, value: 0}
+  audit.g1.node_20.to_level: {type: _count, value: 3}
+  audit.g1.node_20.inherit_node: {type: _count, value: 0}
+  audit.g1.node_20.inherit_level: {type: _count, value: 0}
+  audit.g2.node_12.from_level: {type: _count, value: 3}
+  audit.g2.node_12.to_level: {type: _count, value: 10}
+  audit.g2.node_12.inherit_node: {type: _count, value: 0}
+  audit.g2.node_12.inherit_level: {type: _count, value: 0}
+  audit.g3.node_20.from_level: {type: _count, value: 0}
+  audit.g3.node_20.to_level: {type: _count, value: 12}
+  audit.g3.node_20.inherit_node: {type: _count, value: 16}
+  audit.g3.node_20.inherit_level: {type: _count, value: 10}
+  kills_per_hour: {type: _count, value: 150}
+  equip_draw_bps: {type: _bps, value: 200}
+  slot_count: {type: _count, value: 8}
+  class_count: {type: _count, value: 4}
+  bao_share_bps: {type: _bps, value: 200}
+  target_probability_bps: {type: _bps, value: 9000}

@@ -1,5 +1,5 @@
 param_set: ECO-VALUATION-RULES-V1
-sources: [02_requirements/11§7.6]
+sources: [02_requirements/11§7.6, 02_requirements/24§7.1]
 meta:
   schema_version: 1
   content_version: 1
@@ -40,6 +40,10 @@ params:
   mult.enhance_invest_share: {type: _bps, value: 5000}
   mult.top_aptitude_min_bps: {type: _bps, value: 13000}
   mult.natural_limit_min_bps: {type: _bps, value: 16000}
+  # NPC 出售所得 = min(cap, max(min, floor(base × 部位权重 × 品阶系数Q × r_item)))；封顶 2（24§7.1，DEC-2026-044）。
+  vendor.base: {type: _amount, value: 2}
+  vendor.min: {type: _amount, value: 1}
+  vendor.cap: {type: _amount, value: 2}
   sample.window: {type: _d, value: 7}
   sample.min_sample: {type: _ref, value: PENDING}
   sample.outlier_filter: {type: _ref, value: PENDING}
