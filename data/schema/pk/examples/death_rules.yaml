@@ -1,0 +1,19 @@
+# 合法样例（P0-D04）：结构示范。
+table: death_rules
+sources: [02_requirements/12§7, 05_technology/02§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: death_default
+    display_name_key: loc.pk.death.name
+    drop_candidate: QUALIFIED_WILD_SOUL
+    commit_retry_max: 3

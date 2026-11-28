@@ -1,0 +1,21 @@
+# class/base_stats：门派基础属性系数，每门派一行（06_data/04§5.7；DEC-2026-046）。
+# 取值读成长专项 02_requirements/06§4、§4.1，门派技能专项 04§3；全门派共用的值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.7]
+x-unique: [class_id]
+required: [class_id, hp_ratio_fp, attack_ratio_fp, defense_ratio_fp, base_mp, move_speed_ratio_fp,
+  bare_attack_share_bps_ref, bare_hp_share_bps_ref, bare_defense_share_bps_ref, base_move_speed_mm_s_ref]
+properties:
+  class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
+  hp_ratio_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 1}
+  attack_ratio_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 1}
+  defense_ratio_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 1}
+  base_mp: {type: integer, minimum: 0, x-unit: mp}
+  move_speed_ratio_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 1}
+  bare_attack_share_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  bare_hp_share_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  bare_defense_share_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  base_move_speed_mm_s_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

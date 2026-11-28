@@ -1,0 +1,35 @@
+# set/effects：套装阈值与唯一装备的效果定价（06_data/04§6.5，DEC-2026-046、DEC-2026-071）。取值读 07§9.1、§9.2、§9.3、§10。
+# 与 skill/effects 是两张表：本表管定价与限制，apply_effect_ids 指向 skill/effects 的效果字典行。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.5]
+x-primary: effect_id
+required: [effect_id, apply_effect_ids, budget_epu, pricing_rule, cd_shield_to_hp]
+properties:
+  effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  apply_effect_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: skill/effects
+  # 07§9.3 定价表的 EPU 列；EPU 为定点数，x-scale 10000 = 1 EPU。
+  budget_epu: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  pricing_rule: {enum: [PERMANENT_STAT, CONDITIONAL, FUNCTIONAL]}
+  coverage_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  # 按 CD 触发的一次性护盾按盾量折为常驻 HP（07§9.3 第 2 条）；为 true 时折算比例必填，只写参数引用。
+  cd_shield_to_hp: {type: boolean}
+  cd_shield_hp_ratio_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  icd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  # 共享冷却组（如保命组），与 affix/exclusions.conflict_cooldown_groups 同名。
+  cooldown_group: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  group_cd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  # 团队效果叠加规则（玄武镇山“同类团队效果取最高”）；文档未给取值表，先写机器码。
+  team_stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 野外 PVP 与正式赛事中自盾、自疗的折减（05§6.5），只写参数引用。
+  pvp_self_effect_scale_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+if:
+  properties: {cd_shield_to_hp: {const: true}}
+  required: [cd_shield_to_hp]
+then:
+  required: [cd_shield_hp_ratio_bps_ref]
+unevaluatedProperties: false

@@ -1,0 +1,32 @@
+# soul/soul_species：兽魂物种（06_data/04§7，DEC-2026-046）。神通本体是 skill/skills 中 soul_owner 非空的一行；
+# 被动的允许物种只在 soul_quality_rules.passive_affixes 维护。取值读兽魂专项§7、§10、§11.2。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+x-primary: species_id
+required: [species_id, active_skill_id, natal_selectable, scaling_target, role_tags, counter_tags, regions, icon_asset_id,
+  asset_prompt_ref]
+properties:
+  species_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  active_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+  natal_selectable: {type: boolean}
+  scaling_target: {enum: [DAMAGE, SHIELD, NONE]}
+  # 机制职责与克制标签：文档只给中文列（兽魂专项§7），机器码待定，暂用大写码。
+  role_tags: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  counter_tags: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  regions:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [region_id, rarity]
+      properties:
+        region_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/regions}
+        rarity: {enum: [COMMON, RARE]}
+        source_event_tag: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  icon_asset_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  # 资产 Prompt：各 Prompt 库未设 Prompt ID（03_content/13 末表），暂写大写码。
+  asset_prompt_ref: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

@@ -1,0 +1,26 @@
+# loot/source_filters：来源过滤（06_data/04§8.3，DEC-2026-046，文档注“暂定”）。loot_profiles.template_filter 与
+# item/equipment_templates.source_group_ids 写本表 id；本表不存怪物列表、节点区间、模板系列和顶级品阶资格（DEC-2026-071）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.3]
+required: [quality_caps, binding_filter, illegal_quality_action]
+properties:
+  quality_caps:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [cave_tier_min, rank, max_quality_id]
+      properties:
+        # 临时写法：后缀检查把 _min 当“分钟”且不收枚举，这里是洞天等级下限；检查能区分后去掉 anyOf。
+        cave_tier_min:
+          anyOf:
+            - {enum: [HUANG, XUAN, DI, TIAN]}
+        # 与 monster/monster_templates.rank 同一组码。
+        rank: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        max_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  # 文档没有给类型（怪物掉落专项§8第4步），暂写规则码。
+  binding_filter: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  illegal_quality_action: {const: REMOVE_AND_RENORMALIZE}
+unevaluatedProperties: false

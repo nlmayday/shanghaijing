@@ -1,0 +1,29 @@
+# 合法样例（P0-D04）：结构示范。
+table: breakthrough_tokens
+sources: [02_requirements/17§8]
+rows:
+  - id: token_jindan
+    schema_version: 1
+    content_version: 1
+    status: draft
+    display_name_key: loc.realm.token_jindan.name
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1
+    token_id: token_jindan
+    realm_tier: jindan
+    bind: CHARACTER
+    sources:
+      - source_type: GUILD_SHOP
+        price_ref: param:REALM-BREAKTHROUGH-TOKENS-V1/guild_price
+        weekly_limit_ref: param:REALM-BREAKTHROUGH-TOKENS-V1/guild_weekly_limit
+        unlock_node_ref: param:REALM-BREAKTHROUGH-TOKENS-V1/unlock_node
+      - source_type: QUEST
+        unlock_node_ref: param:REALM-BREAKTHROUGH-TOKENS-V1/unlock_node
+    mutual_exclusive_sources: true
+    block_if_holding_same_tier: true
+    store_sale: false

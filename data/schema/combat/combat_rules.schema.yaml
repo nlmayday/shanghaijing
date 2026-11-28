@@ -1,0 +1,146 @@
+# combat/combat_rules：战斗全局规则（06_data/04§5.4；DEC-2026-054、DEC-2026-056、DEC-2026-071）。
+# 取值只读属性战斗专项 02_requirements/05 与门派技能专项 04，本表只写参数引用和列引用（data/README.md §8）。
+# 参数集 ID 按 data/README.md §6 定为 COMBAT-COMBAT-RULES-V1。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.4]
+x-param-only: true
+required: [formula_version, step_order, defense_k_ref, crit, penetration_rule_ref, scene_modifiers, recovery_budget,
+  shield_rules, control_dr, interrupt_rules, aoe_falloff, action_floor_ref, attribute_caps, rounding,
+  out_of_combat_ms, attack_spread_bps_ref]
+properties:
+  formula_version: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
+  # 公式执行顺序的枚举列表签名（02_requirements/05§4.4；步骤名照 rules/combat 导出的 StepOrder）。
+  step_order:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      enum: [legality, geometry, attack_sample, skill_coefficient, crit, damage_bonus, vulnerability, defense,
+        damage_reduction, scene, block, transfer, shield, hp, life_save, death, derived]
+  # 原文注“节点K”：列引用 realm_nodes.K（data/README.md §6）。
+  defense_k_ref: {$ref: ../_common/types.schema.yaml#/$defs/col_ref, const: "col:realm/realm_nodes/K"}
+  crit:
+    type: object
+    additionalProperties: false
+    required: [base_rate_ref, damage_multiplier_ref, resist_rule_ref]
+    properties:
+      base_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      damage_multiplier_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      resist_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  penetration_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  scene_modifiers:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [scene_type, damage_coefficient_fp_ref, heal_coefficient_fp_ref, lifesteal_efficiency_fp_ref,
+        block_and_self_shield_efficiency_fp_ref]
+      properties:
+        scene_type: {enum: [PVE, PVP, VEIN_WAR, DUEL, CAVE]}
+        damage_coefficient_fp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        heal_coefficient_fp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        lifesteal_efficiency_fp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        block_and_self_shield_efficiency_fp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  recovery_budget:
+    type: object
+    additionalProperties: false
+    required: [window_ms_ref, cap_ref]
+    properties:
+      window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  shield_rules:
+    type: object
+    additionalProperties: false
+    required: [stack_rule, cap_ref]
+    properties:
+      # 护盾叠加规则（05§7.0.1 SHIELD“同类取高、异类按到期”）；原文没给机器码，暂用大写机器码。
+      stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+      cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  control_dr:
+    type: object
+    additionalProperties: false
+    required: [dr_group, step_ratios_fp_ref, reset_ms_ref]
+    properties:
+      dr_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+      reset_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      step_ratios_fp_ref:
+        type: array
+        minItems: 1
+        items: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  interrupt_rules:
+    type: object
+    additionalProperties: false
+    required: [interruptible_tags, mechanic_declared_interrupts, default_cast_stability, default_on_interrupt]
+    properties:
+      interruptible_tags:
+        type: array
+        uniqueItems: true
+        items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
+      # 机制显式声明的打断（如试炼聚力）；原文没给条目结构，暂用机制机器码列表。
+      mechanic_declared_interrupts: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+      default_cast_stability:
+        type: object
+        additionalProperties: false
+        required: [player_ref, boss_ref]
+        properties:
+          player_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+          boss_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      default_on_interrupt:
+        type: object
+        additionalProperties: false
+        required: [mp_cost_ratio_bps_ref, cooldown_ratio_bps_ref]
+        properties:
+          mp_cost_ratio_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+          cooldown_ratio_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  aoe_falloff:
+    type: object
+    additionalProperties: false
+    required: [same_target_window_ms_ref, thresholds_ref]
+    properties:
+      same_target_window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      thresholds_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  action_floor_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  attribute_caps:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [stat_id, soft_cap_ref, hard_cap_ref, overflow_rule]
+      properties:
+        # 属性 ID 取 02_requirements/05§2.1。
+        stat_id:
+          enum: [HP_MAX, MP_MAX, ATK_MIN, ATK_MAX, DEF, CRIT_CHANCE, CRIT_MULT, CRIT_RESIST, CRIT_DAMAGE_REDUCE,
+            ATTACK_SPEED, MOVE_SPEED, MOVE_SPEED_BONUS, COOLDOWN_REDUCTION, MP_REGEN, FLAT_PEN, PERCENT_PEN,
+            FLAT_ARMOR_BREAK, PERCENT_ARMOR_BREAK, DAMAGE_BONUS, VULNERABILITY, DAMAGE_REDUCTION, BLOCK_CHANCE,
+            BLOCK_REDUCTION, TENACITY, HEAL_BONUS, HEAL_RECEIVED, ANTI_HEAL, SHIELD_BONUS, POTION_BONUS,
+            BASIC_LIFESTEAL, SKILL_LIFESTEAL]
+        soft_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        hard_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        # 溢出规则（05§10.5）；原文没给机器码，暂用大写机器码。
+        overflow_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 原文只写“rounding”，未给形状；按公式字段的取整写法：一种方式，或按步骤列出。
+  rounding:
+    oneOf:
+      - {$ref: ../_common/types.schema.yaml#/$defs/rounding_mode}
+      - type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [step, mode]
+          properties:
+            step: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
+            mode: {$ref: ../_common/types.schema.yaml#/$defs/rounding_mode}
+  attack_spread_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 脱战时长 out_of_combat_ms{pve_ref, pvp_ref}（DEC-2026-054；05§2.2）。
+  out_of_combat_ms:
+    type: object
+    additionalProperties: false
+    required: [pve_ref, pvp_ref]
+    properties:
+      pve_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      pvp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

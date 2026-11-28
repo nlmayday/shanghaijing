@@ -1,0 +1,19 @@
+# prod/inherit_rules：强化继承（06_data/04§6.4 与 22§10 并集；DEC-2026-020）。取值读 22§3、07§12。
+# 每个境界距离一行；realm_gap 最大的一行同时适用于更大的距离（22§3“高 2 个及以上”）。
+# 目标大境界不得低于源装备（direction=SAME_OR_UP），按 realm/realms.realm_order 比较。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.4, 02_requirements/22§10]
+x-unique: [realm_gap]
+required: [realm_gap, direction, retention, operation_cost, binding_rule]
+properties:
+  realm_gap: {type: integer, minimum: 0, maximum: 4}
+  direction: {const: SAME_OR_UP}
+  # 有效投入保留率，万分比（22§3）。
+  retention: {type: integer, minimum: 0, maximum: 10000, x-unit: bps}
+  # 继承操作材料与灵石式（22§3 M_inherit 与灵石式，结算取整 CEIL）。
+  operation_cost: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # 绑定传播规则机器码（任一转入批次或操作材料绑定即目标绑定，22§3）；文档未给取值表。
+  binding_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

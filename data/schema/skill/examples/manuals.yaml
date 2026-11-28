@@ -1,0 +1,32 @@
+# 合法样例（P0-D04）：结构示范。
+table: manuals
+sources: [02_requirements/04§5.3, 02_requirements/06§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: qmj-shafa
+    display_name_key: loc.manual.qmj_shafa.name
+    manual_id: qmj-shafa
+    class_id: qingming
+    shallow_skill_id: qmj-s1
+    finisher_skill_id: qmj-s2
+    passive_nodes:
+      - {realm_id: lianqi, effect_ids: [qmj_shafa_node1]}
+      - {realm_id: zhuji, effect_ids: [qmj_shafa_node2]}
+      - {realm_id: jindan, effect_ids: [qmj_shafa_node3]}
+      - {realm_id: yuanying, effect_ids: [qmj_shafa_node4]}
+      - {realm_id: huashen, effect_ids: [qmj_shafa_node5]}
+    switch_rule:
+      precondition: {safe_zone: true, out_of_combat: true}
+      cost_ref: param:SKILL-MANUALS-V1/switch_cost
+      cooldown_ms_ref: param:SKILL-MANUALS-V1/switch_cooldown_ms
+      free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]

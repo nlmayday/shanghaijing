@@ -1,0 +1,14 @@
+# pk/gray_name_rules：灰名与正当防卫（06_data/04§10；PK专项§4.1，专项名 crime_profile 的灰名部分）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [duration_ms_ref, refresh_on_hit, self_defense_window_ms_ref, restrictions, clear_on_logout]
+properties:
+  duration_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  refresh_on_hit: {const: true}
+  self_defense_window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 限制项：文档没有给机器码（PK专项§4.1 只有中文），暂写大写码。
+  restrictions: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  clear_on_logout: {const: false}
+unevaluatedProperties: false

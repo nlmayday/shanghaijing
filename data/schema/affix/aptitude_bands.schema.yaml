@@ -1,0 +1,16 @@
+# affix/aptitude_bands：资质档（06_data/04§6.2）。取值读 07§5。
+# 资质系数 R 用万分比，最高到 1.80（18000），所以用 bps_wide；区间左闭右开、最高上界闭合（07§5）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.2]
+x-primary: band_id
+required: [band_id, min_bps, max_bps, weight, display_key]
+properties:
+  band_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_wide}
+  max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_wide}
+  # 自然生成权重（07§5 最小为 0.01%，权重按万分之一取整数）。
+  weight: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+  display_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+unevaluatedProperties: false

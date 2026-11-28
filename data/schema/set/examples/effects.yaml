@@ -1,0 +1,42 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: effects
+sources: [02_requirements/07§9.3, 02_requirements/07§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: set-qm-2
+    display_name_key: loc.set.effect.set_qm_2
+    effect_id: set-qm-2
+    apply_effect_ids: [eff_set_qm_attack]
+    budget_epu: 1100000
+    pricing_rule: PERMANENT_STAT
+    cd_shield_to_hp: false
+  - id: set-zy-4
+    display_name_key: loc.set.effect.set_zy_4
+    effect_id: set-zy-4
+    apply_effect_ids: [eff_set_zy_low_hp_shield]
+    budget_epu: 750000
+    pricing_rule: CONDITIONAL
+    cd_shield_to_hp: true
+    cd_shield_hp_ratio_bps_ref: param:SET-EFFECTS-V1/cd_shield_hp_ratio_bps
+    cooldown_group: life_saving
+    group_cd_ms: 60000
+    pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
+  - id: set-qm-6
+    display_name_key: loc.set.effect.set_qm_6
+    effect_id: set-qm-6
+    apply_effect_ids: [eff_set_qm_attack_speed]
+    budget_epu: 406000
+    pricing_rule: CONDITIONAL
+    coverage_bps: 3333
+    cd_shield_to_hp: false
+    icd_ms: 18000

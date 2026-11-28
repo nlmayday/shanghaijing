@@ -1,0 +1,64 @@
+# combat/builds/simulation_scenario：周期仿真场景（06_data/04§5.9；DEC-2026-059、DEC-2026-064）。取值读构筑专项 02_requirements/23§10；
+# 自动战斗分钟上限读成长专项 06§7.1 AUTO-BATTLE-V1。与经济专项的仿真输入 simulation_scenario 无关（06_data/04§2.1）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [virtual_character_count, class_population_share, daily_active_hours_h, group_modes, trade_participation_bps,
+  auto_per_day_min, auto_baseline_level, modeled_factors, percentiles, source_breakdown, required_outputs,
+  newcomer_server_age_d]
+properties:
+  virtual_character_count: {$ref: ../../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  class_population_share:
+    type: object
+    additionalProperties: false
+    required: [min_bps, max_bps]
+    properties:
+      min_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+      max_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+  group_modes:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [SOLO, FIXED_PARTY, GUILD]}
+  auto_baseline_level: {const: MID}
+  modeled_factors:
+    type: array
+    uniqueItems: true
+    items: {enum: [DEATH_FAILURE, DISCONNECT, SLOT_DUPLICATE, BINDING_PROPAGATION, MARKET_TAX]}
+  # 达成小时的分位点（如 50、90）。
+  percentiles:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: integer, minimum: 1, maximum: 99}
+  source_breakdown:
+    type: array
+    uniqueItems: true
+    items: {enum: [SELF_DROP, DISTRIBUTION, TRADE, CRAFT, ACTIVITY]}
+  required_outputs:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      enum: [ATTAIN_HOURS, SOURCE_SHARE, SLOT_COMPLETION, CURRENCY_FLOW, TOP_ASSET_CONCENTRATION, CLASS_POPULATION_IMPACT,
+        NEWCOMER_CATCHUP, TRADE_GAP]
+  daily_active_hours_h:
+    type: array
+    minItems: 1
+    items: {$ref: ../../_common/types.schema.yaml#/$defs/h}
+  trade_participation_bps:
+    type: array
+    minItems: 1
+    items: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+  # 自动战斗每日分钟数三档，基线取中档。
+  auto_per_day_min:
+    type: array
+    minItems: 3
+    maxItems: 3
+    items: {$ref: ../../_common/types.schema.yaml#/$defs/min}
+  newcomer_server_age_d:
+    type: array
+    minItems: 1
+    items: {$ref: ../../_common/types.schema.yaml#/$defs/d}
+unevaluatedProperties: false

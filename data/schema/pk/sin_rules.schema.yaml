@@ -1,0 +1,45 @@
+# pk/sin_rules：罪恶生成、红名档位与消减（06_data/04§10；PK专项§4.2、§5、§6，专项名 crime_profile）。
+# 数值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [attack_points_ref, attack_repeat_window_ms_ref, kill_points_ref, realm_gap_multiplier_ref, tiers, decay,
+  hunt_task_reduction]
+properties:
+  attack_points_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  attack_repeat_window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  kill_points_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  realm_gap_multiplier_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  tiers:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [min_sin_ref, status, restrictions, spirit_penalty_bps_ref, penalty_cap_ref, soul_drop_rate_ref]
+      properties:
+        min_sin_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        # 档位状态与限制项：文档没有给机器码（PK专项§5 只有中文），暂写大写码。
+        status: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        restrictions: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+        spirit_penalty_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        penalty_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        soul_drop_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  decay:
+    type: object
+    additionalProperties: false
+    required: [interval_ms_ref, amount_ref, daily_cap_ref, conditions]
+    properties:
+      interval_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      amount_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      daily_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      conditions: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  hunt_task_reduction:
+    type: object
+    additionalProperties: false
+    required: [amount_ref, daily_count_ref]
+    properties:
+      amount_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      daily_count_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

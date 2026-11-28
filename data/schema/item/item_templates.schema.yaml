@@ -1,0 +1,7 @@
+# item/item_templates：物品模板（06_data/04§2 CFG-ITEM 列名）。06_data/04§5–§11 没有字段清单
+# （§2.1 只提到 item_templates.bound_policy，未给类型与取值），补齐前只建带公共元数据的骨架（data/README.md §10）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§2]
+unevaluatedProperties: false

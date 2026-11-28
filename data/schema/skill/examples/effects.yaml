@@ -1,0 +1,44 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: effects
+sources: [02_requirements/05§8, 02_requirements/05§8.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: poison_dot_bcd_a1
+    display_name_key: loc.effect.poison_dot_bcd_a1.name
+    effect_id: poison_dot_bcd_a1
+    effect_kind: DAMAGE
+    status_id: poison_dot
+    duration_ms: 6000
+    tick_interval_ms: 1000
+    tick_count_rounding: FLOOR
+    snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+    can_crit: false
+    can_lifesteal: false
+    can_trigger: false
+    independent_multiplier: false
+    coefficient_fp: 2000
+  - id: set_shield_on_take_hit
+    display_name_key: loc.effect.set_shield_on_take_hit.name
+    effect_id: set_shield_on_take_hit
+    effect_kind: SHIELD
+    status_id: shield
+    duration_ms: 3000
+    tick_count_rounding: FLOOR
+    snapshot_on_commit: []
+    can_crit: false
+    can_lifesteal: false
+    can_trigger: false
+    trigger: {event: TAKE_HIT, chance_bps: 1500, icd_ms: 8000}
+    independent_multiplier: false
+    max_hp_ratio_bps: 600
+    pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale

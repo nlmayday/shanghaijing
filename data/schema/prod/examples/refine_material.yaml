@@ -1,0 +1,29 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: refine_material
+sources: [02_requirements/22§1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: mat-ref-lq
+    display_name_key: loc.prod.material.mat_ref_lq
+    material_id: mat-ref-lq
+    realm: lianqi
+    binding: STRICTEST_INPUT
+    upgrade_recipe: null
+    sources: [MONSTER_DROP, SALVAGE]
+  - id: mat-ref-zj
+    display_name_key: loc.prod.material.mat_ref_zj
+    material_id: mat-ref-zj
+    realm: zhuji
+    binding: STRICTEST_INPUT
+    upgrade_recipe: {formula: prod.refine_upgrade_cost, rounding: CEIL}
+    sources: [MONSTER_DROP, SALVAGE]

@@ -1,0 +1,33 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: budgets
+sources: [02_requirements/07§6, 02_requirements/07§6.1, 02_requirements/07§7.2]
+rows:
+  - id: equipment_budget
+    schema_version: 1
+    content_version: 1
+    status: draft
+    display_name_key: loc.affix.budget.name
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1
+    set_natural_budget_epu: 30000000
+    set_base_epu: 21000000
+    unit_cost_formula:
+      formula: affix.node_unit_cost
+      rounding:
+        - {step: attack, mode: ROUND_HALF_UP}
+        - {step: hp, mode: ROUND_HALF_UP}
+        - {step: defense, mode: ROUND_HALF_UP}
+    tier_cost_epu: [50000, 80000, 120000, 180000, 250000]
+    share_by_type:
+      - {equipment_type: NORMAL, base_share_min_bps: 6500, base_share_max_bps: 7500, reserve_min_bps: 0, reserve_max_bps: 0}
+      - {equipment_type: SET_MEMBER, base_share_min_bps: 6500, base_share_max_bps: 7000, reserve_min_bps: 2000,
+         reserve_max_bps: 2000}
+      - {equipment_type: UNIQUE, base_share_min_bps: 5500, base_share_max_bps: 7000, affix_share_min_bps: 0,
+         affix_share_max_bps: 2500, reserve_min_bps: 2000, reserve_max_bps: 3500}
+    unused_budget: DISCARD
+    overflow_steps: [LOWER_BASE_SHARE, DOWNGRADE_TIER_REVERSE, REROLL_CHEAPER_FAMILY, DROP_LAST_AFFIX]

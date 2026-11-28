@@ -1,0 +1,32 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: sources
+sources: [02_requirements/21§6, 02_requirements/21§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: src_t03_field_event
+    display_name_key: loc.set.source.t03_field_event
+    monster_ids: [t03]
+    variant: FIELD_EVENT
+    set_ids: [set-qm, set-bc, set-tr]
+    unique_ids: [uni-sword-soul, uni-sword-void]
+    realm_band: huashen
+    eligibility:
+      min_quality_id: bao
+      auto_exclusion_ref: col:realm/auto_battle_rules/forbidden_rewards
+      min_rank: ELITE
+    set_replace_rate_bps_ref: param:LOOT-LOOT-PROFILES-V1/set_replace_rate_bps
+    unique_replace_rate_bps_ref: param:LOOT-LOOT-PROFILES-V1/unique_replace_rate_bps
+    unique_requires_set_miss: true
+    slot_filter: BY_ROLLED_SLOT
+    pick: EQUAL_WEIGHT
+    no_match_action: BASE_TEMPLATE

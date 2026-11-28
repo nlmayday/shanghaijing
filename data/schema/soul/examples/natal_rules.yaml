@@ -1,0 +1,33 @@
+# 合法样例（P0-D04）：结构示范。
+table: natal_rules
+sources: [02_requirements/08§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: natal
+    display_name_key: loc.soul.natal.name
+    trial_required: true
+    initial_quality_id: fan
+    grade_by_realm:
+      - {realm_id: lianqi, quality_id: fan}
+      - {realm_id: zhuji, quality_id: ling}
+      - {realm_id: jindan, quality_id: bao}
+    binding: PERMANENT
+    reselect:
+      scene: SAFE_ZONE
+      fee:
+        base: param:SOUL-NATAL-RULES-V1/reselect_fee_base
+        r_source: CHARACTER_REALM
+        rounding: CEIL
+        currency_id: SPIRIT_STONE
+      free_first_after_breakthrough: true
+      old_instance: NO_TRADABLE_INSTANCE

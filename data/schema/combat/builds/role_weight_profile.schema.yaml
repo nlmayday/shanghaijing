@@ -1,0 +1,21 @@
+# combat/builds/role_weight_profile：职责权重（06_data/04§5.9；DEC-2026-059）。取值读构筑专项 02_requirements/23§4.2。
+# 每行五项合计 10000（100%），由校验器检查。role_id 是大写业务键，其他构筑表用 x-target-key: role_id 引用本表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+x-unique: [role_id]
+required: [role_id, weights_bps]
+properties:
+  role_id: {enum: [DPS, TANK, HEAL, CONTROL]}
+  weights_bps:
+    type: object
+    additionalProperties: false
+    required: [dps, ehp, recovery, control, mobility]
+    properties:
+      dps: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+      ehp: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+      recovery: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+      control: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+      mobility: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+unevaluatedProperties: false

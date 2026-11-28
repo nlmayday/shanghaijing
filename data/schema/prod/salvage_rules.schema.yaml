@@ -1,0 +1,20 @@
+# prod/salvage_rules：分解（06_data/04§6.4 与 22§10 并集）。取值读 22§7、07§14.2。
+# 按部位、品阶、绑定确定产出；强化投入不返还，产出不随强化等级变化；教学装产出为 0（entitlement_output=0）。
+# 品阶系数只在 item/qualities 维护（06_data/04§1 第 2 条），本表用列引用读取；不存逐部位逐品阶的产出格子（P0-D09）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.4, 02_requirements/22§10]
+required: [realm, slot_weight, grade_q, node_formula, binding_output, entitlement_output]
+properties:
+  realm: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  # 部位权重（22§7 式中的“部位权重”），只在 item/slots.weight_bps 维护一处，这里写列引用 col:item/slots/weight_bps。
+  slot_weight: {$ref: ../_common/types.schema.yaml#/$defs/col_ref}
+  # 品阶系数 Q，如 col:item/qualities/base_multiplier_fp。
+  grade_q: {$ref: ../_common/types.schema.yaml#/$defs/col_ref}
+  # 分解材料式（22§7 M_salvage，结算取整 FLOOR）。
+  node_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # 产出绑定规则机器码（绑定装备产绑定材料，非绑定产非绑定，22§7）；文档未给取值表。
+  binding_output: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  entitlement_output: {const: 0}
+unevaluatedProperties: false

@@ -1,0 +1,9 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+properties:
+  nested:
+    type: object
+    properties:
+      cooldown_ms: {type: integer}
+unevaluatedProperties: false

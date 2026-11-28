@@ -1,0 +1,24 @@
+# class/resource_rules：资源条规则（06_data/04§5.7；DEC-2026-046）。
+# 取值读属性战斗专项 02_requirements/05§2.1 MP_REGEN、门派技能专项 04§9.2、兽魂专项 08§7。
+# 门派资源态（破绽、剑气等）是状态，配在 skill/status，不进本表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.7]
+x-primary: resource_id
+required: [resource_id, base_regen_bps_ref, regen_in_combat, regen_cap_ref, cost_formula, basic_attack_cost,
+  active_skill_cost_required, soul_ability_cost]
+properties:
+  resource_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  base_regen_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  regen_in_combat: {const: true}
+  regen_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # mp_cost 统一公式，输入 skills.budget_coefficient_fp 与 cooldown_ms；结算取整原文“四舍五入”。
+  cost_formula:
+    $ref: ../_common/types.schema.yaml#/$defs/formula
+    properties:
+      rounding: {const: ROUND_HALF_UP}
+  basic_attack_cost: {const: 0}
+  active_skill_cost_required: {const: true}
+  soul_ability_cost: {const: 0}
+unevaluatedProperties: false

@@ -1,0 +1,30 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: direct_trade_rules
+sources: [02_requirements/11§7.5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: direct_trade_default
+    display_name_key: loc.eco.direct_trade.name
+    age_requirement: ADULT_ONLY
+    scene: SAFE_ZONE
+    same_server: true
+    require_out_of_combat: true
+    max_distance_m: 10
+    idle_timeout_ms: 60000
+    escrow_on_offer: true
+    forbid: [GIFT, NEGATIVE_PRICE, THIRD_PARTY_PAY, PREMIUM_CURRENCY, BOUND_ASSET, ESCROWED_ASSET, CROSS_SERVER]
+    no_valuation_action: MARKET_ONLY
+    tax_base: VALUATION
+    transfer_tax_ref: tax_default
+    region_tax_trigger: true
+    state_machine_ref: TECH-DOMAIN-001§7.3

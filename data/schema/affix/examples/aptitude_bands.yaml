@@ -1,0 +1,29 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: aptitude_bands
+sources: [02_requirements/07§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: normal
+    display_name_key: loc.affix.aptitude.normal.name
+    band_id: normal
+    min_bps: 9000
+    max_bps: 10500
+    weight: 8000
+    display_key: loc.affix.aptitude.normal.label
+  - id: natural_limit
+    display_name_key: loc.affix.aptitude.natural_limit.name
+    band_id: natural_limit
+    min_bps: 16000
+    max_bps: 18000
+    weight: 1
+    display_key: loc.affix.aptitude.natural_limit.label

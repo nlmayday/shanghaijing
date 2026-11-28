@@ -1,0 +1,17 @@
+# soul/soul_quality_pools：兽魂品阶条件概率（06_data/04§7，DEC-2026-046、DEC-2026-065）。每个场景恰一行；
+# loot/loot_profiles.soul_quality_pool_id 指向本表。取值读兽魂专项§11.1。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+x-unique: [pool_scene]
+required: [pool_scene, quality_weights, luck_applies, version]
+properties:
+  pool_scene: {enum: [FIELD, CAVE_HUANG, CAVE_XUAN, CAVE_DI, CAVE_TIAN]}
+  quality_weights:
+    $ref: ../_common/types.schema.yaml#/$defs/quality_map
+    additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+  luck_applies: {const: false}
+  # 与 loot/quality_pools.version 同义；文档没有给类型，暂用从 1 起的整数。
+  version: {type: integer, minimum: 1}
+unevaluatedProperties: false

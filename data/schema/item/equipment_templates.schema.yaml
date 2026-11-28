@@ -1,0 +1,52 @@
+# item/equipment_templates：基础装备模板（06_data/04§6.1；字段与模板目录 21§9 同一份）。取值读 21§2、§3、§4。
+# 模板编号照 21§2（如 EQ-LQ-WPN-QM），配置 id 用其小写（data/README.md §4）。正式名称走 display_name_key；
+# 装备等级上下限由 realm_band 推出，不另存。allowed_classes/tags 里的 tags 即公共元数据 tags（06_data/04§3），不另设字段。
+# 套装与唯一不在本表（06_data/04§6.5：set/sets、set/unique_items）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.1, 02_requirements/21§9]
+x-primary: template_id
+required: [template_id, slot_id, series_id, realm_band, allowed_classes, base_axis, base_value, base_epu,
+  source_group_ids, icon_asset_id]
+properties:
+  template_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  slot_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/slots}
+  # 模板系列（21§1：青丘、黑水、赤炎、熔心、昆仑）。目录没有系列表，只作分组键。
+  series_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 模板所属大境界；一个模板跨该境界四个成长节点（21§1）。
+  realm_band: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  # 门派武器写一个门派；通用部位写空列表（21§2“通用”）。
+  allowed_classes: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: class/classes}
+  # 基础属性轴，顺序即 base_value 每项、base_epu 的顺序；取值同 item/slots.fixed_axes。
+  base_axis:
+    type: array
+    minItems: 1
+    maxItems: 2
+    uniqueItems: true
+    items: {enum: [ATTACK, HP, DEFENSE]}
+  # 21§3：标准灵品、资质 1.00、+0 的基础值（DEC-2026-045：实例从本值读取）。
+  # 按 realm_band 内四个节点由低到高各一项，每项按 base_axis 顺序。
+  base_value:
+    type: array
+    minItems: 4
+    maxItems: 4
+    items:
+      type: array
+      minItems: 1
+      maxItems: 2
+      items: {type: integer, minimum: 0, x-unit: stat}
+  # 基础 EPU，按 base_axis 顺序（07§6 八部位标准基础 EPU 表）。EPU 为定点数，x-scale 10000 = 1 EPU。
+  base_epu:
+    type: array
+    minItems: 1
+    maxItems: 2
+    items: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  # 合法来源过滤器（06_data/04§8.3：过滤器→合法模板走本字段，写 loot/source_filters 的 id）。
+  source_group_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: loot/source_filters
+  icon_asset_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  visible_asset_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+unevaluatedProperties: false

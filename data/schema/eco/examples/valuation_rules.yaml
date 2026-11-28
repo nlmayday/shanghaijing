@@ -1,0 +1,46 @@
+# 合法样例（P0-D04）：结构示范。
+table: valuation_rules
+sources: [02_requirements/11§7.6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: valuation_default
+    display_name_key: loc.eco.valuation.name
+    valuation: "MAX(MEDIAN_7D_SAME_TEMPLATE, SYSTEM_MIN)"
+    no_sample_action: USE_SYSTEM_MIN
+    system_min_table:
+      - asset_type: SOUL
+        quality_id: fan
+        base_ref: param:ECO-VALUATION-RULES-V1/soul.fan.base
+        r_source: SOUL_REALM
+        rounding: CEIL
+      - asset_type: SOUL_FRAGMENT
+        quality_id: fan
+        base_ref: param:ECO-VALUATION-RULES-V1/soul_fragment.base
+        r_source: NONE
+        rounding: CEIL
+    equipment_multipliers:
+      set_or_unique_ref: param:ECO-VALUATION-RULES-V1/set_or_unique
+      top_aptitude_ref: param:ECO-VALUATION-RULES-V1/top_aptitude
+      natural_limit_ref: param:ECO-VALUATION-RULES-V1/natural_limit
+      enhance_invest_share_ref: param:ECO-VALUATION-RULES-V1/enhance_invest_share
+    off_table_action:
+      direct_trade: DENY
+      non_depositor_warehouse_withdraw: DENY
+      market: ALLOW
+    collateral_uses: SYSTEM_MIN_ONLY
+    sample_rule:
+      window_ref: param:ECO-VALUATION-RULES-V1/sample.window
+      min_sample_ref: param:ECO-VALUATION-RULES-V1/sample.min_sample
+      outlier_filter_ref: param:ECO-VALUATION-RULES-V1/sample.outlier_filter
+    valuation_version: 1
+    recheck_on_change: [TRANSFER_TAX, COLLATERAL_EXPECTED_LOSS, SOUL_REPAIR_CAP]

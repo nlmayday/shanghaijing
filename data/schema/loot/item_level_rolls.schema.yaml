@@ -1,0 +1,15 @@
+# loot/item_level_rolls：装备等级抽取权重（06_data/04§8.3，DEC-2026-071；怪物掉落专项§10.3第1条）。
+# loot_profiles.item_level_roll_id 与 prod/craft_recipes.item_level_roll_id 引用本表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.3]
+required: [level_weight]
+properties:
+  # 节点区间内五个装备等级由低到高的抽取权重。
+  level_weight:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+unevaluatedProperties: false

@@ -1,0 +1,19 @@
+table: paramonly
+sources: [06_data/04§10]
+rows:
+  - id: auto-battle-v1
+    schema_version: 1
+    content_version: 1
+    status: active
+    display_name_key: loc.fixture.auto.name
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [production]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-FIXTURE-1
+    param_version: AUTO-BATTLE-V1
+    daily_budget_ref: param:AUTO-BATTLE-V1/account_daily_budget
+    carry_over: false
+    units_per_entry: 1

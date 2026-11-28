@@ -1,0 +1,39 @@
+# 合法样例（P0-D04）：结构示范，引用 ID 不是正式数据。
+table: build_recommendation
+sources: [02_requirements/23§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: qmj-shafa-standard
+    display_name_key: loc.build.recommendation.qmj_shafa
+    class_id: qingming
+    manual_id: qmj-shafa
+    role_id: DPS
+    skill_ids: [qmj-a1, qmj-s1, qmj-s2]
+    alternate_skills:
+      - {skill_id: qmj-a3, replaces_skill_id: qmj-s1, scene_tag: FARM}
+    gear_plans:
+      - scene_tag: BOSS
+        set_pieces:
+          - {set_id: set_qingfeng, piece_count: 4, slot_ids: [weapon, robe, necklace, pendant]}
+        slot_preferences:
+          - {slot_id: ring, unique_ids: [unique_jianxin_ring], affix_ids: [affix_crit_chance]}
+    affix_priority:
+      - {rank: 1, affix_ids: [affix_attack]}
+      - {rank: 2, affix_ids: [affix_crit_chance, affix_crit_mult]}
+    scene_affix_additions:
+      - {scene_tag: PVP, affix_ids: [affix_tenacity]}
+    soul_plan:
+      natal_species_ids: [soul_qingluan, soul_baize]
+      second_active_species_id: soul_xuanhu
+      third_passive_species_id: soul_lingyuan
+    core_validation_key: loc.build.recommendation.qmj_shafa_check

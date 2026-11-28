@@ -1,0 +1,23 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: band_ratio_limit
+sources: [02_requirements/23§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: pve-dps-g3-g1
+    display_name_key: loc.build.band_ratio.pve_dps_g3_g1
+    metric: PVE_DPS
+    numerator_band_id: G3
+    denominator_band_id: G1
+    observation_fp: 25000
+    blocking_fp: 30000
+    floor_fp: 15000

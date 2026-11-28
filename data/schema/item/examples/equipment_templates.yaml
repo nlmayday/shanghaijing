@@ -1,0 +1,41 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: equipment_templates
+sources: [02_requirements/21§2, 02_requirements/21§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: eq-lq-wpn-qm
+    display_name_key: loc.item.eq_lq_wpn_qm.name
+    tags: [weapon]
+    template_id: eq-lq-wpn-qm
+    slot_id: weapon
+    series_id: qingqiu
+    realm_band: lianqi
+    allowed_classes: [qingming]
+    base_axis: [ATTACK]
+    base_value: [[14], [17], [21], [24]]
+    base_epu: [5250000]
+    source_group_ids: [filter_lianqi_field]
+    icon_asset_id: EQP_LQ_WPNQM_ICON_V001
+    visible_asset_id: EQP_LQ_WPNQM_SPRITE_V001
+  - id: eq-lq-robe
+    display_name_key: loc.item.eq_lq_robe.name
+    template_id: eq-lq-robe
+    slot_id: robe
+    series_id: qingqiu
+    realm_band: lianqi
+    allowed_classes: []
+    base_axis: [HP, DEFENSE]
+    base_value: [[240, 5], [286, 6], [340, 7], [404, 9]]
+    base_epu: [2500000, 1700000]
+    source_group_ids: [filter_lianqi_field]
+    icon_asset_id: EQP_LQ_ROBE_ICON_V001

@@ -1,0 +1,25 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: classes
+sources: [02_requirements/04§2.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: qingming
+    display_name_key: loc.class.qingming.name
+    class_id: qingming
+    base_resource_id: mp
+    base_attack_interval_ms: 800
+    basic_attack_skill_id: qmj-a0
+    active_skill_ids: [qmj-a0, qmj-a1, qmj-a2, qmj-a3, qmj-s1, qmj-s2, qmj-q1, qmj-q2]
+    manual_ids: [qmj-shafa, qmj-qingyuan]
+    allowed_weapon_tags: [sword]
+    starting_bundle_id: bundle_start_qingming

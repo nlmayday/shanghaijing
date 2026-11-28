@@ -1,0 +1,35 @@
+# 合法样例（P0-D04）：只有参数引用、常量与公式引用。
+table: soul_repair_rules
+sources: [02_requirements/24§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: soul-repair-v1
+    display_name_key: loc.soul.repair.name
+    param_version: SOUL-REPAIR-V1
+    quality_fragment_cost:
+      fan: param:SOUL-REPAIR-V1/quality_fragment_cost.fan
+      ling: param:SOUL-REPAIR-V1/quality_fragment_cost.ling
+      bao: param:SOUL-REPAIR-V1/quality_fragment_cost.bao
+      xian: param:SOUL-REPAIR-V1/quality_fragment_cost.xian
+      shen: param:SOUL-REPAIR-V1/quality_fragment_cost.shen
+    spirit_formula_ref: {formula: soul.repair_spirit_cost, rounding: CEIL}
+    r_source: SOUL_REALM
+    points_per_unit: param:SOUL-REPAIR-V1/points_per_unit
+    partial_unit_rounding: CEIL
+    affinity_cap: param:SOUL-REPAIR-V1/affinity_cap
+    expected_loss_cap_ratio: param:SOUL-REPAIR-V1/expected_loss_cap_ratio
+    fragment_priority: BOUND_FIRST
+    tradable_fragment_requires_opt_in: true
+    binding_behavior: NO_REBIND
+    salvage_refund: false
+    transaction_ref: TECH-DOMAIN-001§6.1

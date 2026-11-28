@@ -1,0 +1,29 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: slots
+sources: [02_requirements/07§2, 02_requirements/07§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: weapon
+    display_name_key: loc.item.slot.weapon
+    slot_id: weapon
+    weight_bps: 2500
+    fixed_axes: [ATTACK]
+    class_restriction: CLASS_WEAPON
+    base_epu: {attack_epu: 5250000, hp_epu: 0, defense_epu: 0}
+  - id: robe
+    display_name_key: loc.item.slot.robe
+    slot_id: robe
+    weight_bps: 2000
+    fixed_axes: [HP, DEFENSE]
+    class_restriction: NONE
+    base_epu: {attack_epu: 0, hp_epu: 2500000, defense_epu: 1700000}

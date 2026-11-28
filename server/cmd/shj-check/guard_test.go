@@ -73,6 +73,8 @@ func TestSecretPatterns(t *testing.T) {
 		"token budget is described in 02_requirements/05",
 		`		"secrets": runSecrets,`,
 		`	tokenizer = newTokenizerForTest`,
+		"    token_id: token_jindan",
+		"  secret_key: loc.ui.secret_hint",
 	}
 	for _, line := range good {
 		if fs := scanLine(line); len(fs) != 0 {

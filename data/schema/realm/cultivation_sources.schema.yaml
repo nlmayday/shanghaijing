@@ -1,0 +1,38 @@
+# realm/cultivation_sources：修为来源与乘区（06_data/04§5.5；DEC-2026-014/016）。
+# 离线静修是 source_id=OFFLINE 的那一行，带 offline_meditation 子对象；取值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.5]
+x-unique: [source_id]
+required: [source_id, budget_id, rate_ref, multipliers]
+properties:
+  source_id: {enum: [KILL, QUEST, TRIAL, MEDITATION, OFFLINE, AUTO, HELPER]}
+  budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  multipliers:
+    type: array
+    uniqueItems: true
+    items: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  offline_meditation:
+    type: object
+    additionalProperties: false
+    required: [rate_ref, daily_cap_std_hours_ref, cap_scope, per_session_cap, budget_id, catchup_applies,
+      pass_daily_cap_std_hours_ref, minor_rule_ref]
+    properties:
+      rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      daily_cap_std_hours_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      cap_scope: {const: ACCOUNT_PER_BUSINESS_DAY}
+      per_session_cap: {const: NONE}
+      budget_id: {const: CULT-OFFLINE}
+      catchup_applies: {const: false}
+      pass_daily_cap_std_hours_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      minor_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+# 只有 OFFLINE 行带 offline_meditation（06_data/04§10 末段：类型条件字段只对该类型必填，其他类型留空）。
+if:
+  properties: {source_id: {const: OFFLINE}}
+then:
+  required: [offline_meditation]
+else:
+  not: {required: [offline_meditation]}
+unevaluatedProperties: false

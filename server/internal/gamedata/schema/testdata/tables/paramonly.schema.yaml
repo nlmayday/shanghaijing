@@ -1,0 +1,12 @@
+# 测试夹具：只允许参数引用的表（CFG-CHK-016）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-param-only: true
+required: [param_version, daily_budget_ref, carry_over, units_per_entry]
+properties:
+  param_version: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  daily_budget_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  carry_over: {const: false}
+  units_per_entry: {const: 1}
+unevaluatedProperties: false

@@ -1,0 +1,37 @@
+# 合法样例（P0-D04）：结构示范。
+table: risk_collateral_rules
+sources: [02_requirements/12§8, 02_requirements/08§16.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: collateral_huang
+    display_name_key: loc.pk.collateral.huang
+    cave_tier: HUANG
+    min_soul_quality: fan
+    eligibility: NO_ELIGIBLE_WILD_SOUL
+    second_active_slot: EMPTY
+    escrow_currency: SPIRIT_STONE
+    units_per_entry: 1
+    unit_value_source: SYSTEM_MIN_VALUATION_OF_MIN_QUALITY_WILD_SOUL
+    no_valuation_action: DENY
+    escrow_account: COLLATERAL
+    entry_substitution_only: true
+    session_end_on_death: true
+    forfeit_condition: DEATH_WITHOUT_ELIGIBLE_SOUL
+    forfeit_roll_rate_ref: param:PK-SCENE-RULES-V1/cave_huang_soul_drop_rate
+    forfeit_amount: ALL
+    forfeit_destination: SINK
+    no_hit_action: REFUND_ALL
+    safe_exit_action: REFUND_ALL
+    death_rule_ref: death_default
+    disconnect_policy: LINGER_THEN_SETTLE
+    state_machine_ref: TECH-DOMAIN-001§20.5

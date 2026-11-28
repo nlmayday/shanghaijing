@@ -1,0 +1,93 @@
+# combat/builds/build_recommendation：八条标准构筑（06_data/04§5.9；DEC-2026-061）。取值读构筑专项 02_requirements/23§5。
+# 引用技能、套装、唯一、词条、兽魂物种一律用 _id/_ids（23§11.1），删除或改名由 CFG-CHK-001 拦下。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [class_id, manual_id, role_id, skill_ids, alternate_skills, gear_plans, affix_priority, scene_affix_additions,
+  soul_plan, core_validation_key]
+properties:
+  class_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
+  manual_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: skill/manuals}
+  role_id: {enum: [DPS, TANK, HEAL, CONTROL], x-target: combat/builds/role_weight_profile, x-target-key: role_id}
+  skill_ids:
+    $ref: ../../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 3
+    maxItems: 3
+    x-target: skill/skills
+  alternate_skills:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [skill_id, replaces_skill_id, scene_tag]
+      properties:
+        skill_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+        replaces_skill_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+        scene_tag: {enum: [FARM, BOSS, PVP, GENERAL]}
+  gear_plans:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [scene_tag, set_pieces, slot_preferences]
+      properties:
+        scene_tag: {enum: [FARM, BOSS, PVP, GENERAL]}
+        set_pieces:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [set_id, piece_count]
+            properties:
+              set_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: set/sets}
+              piece_count: {$ref: ../../_common/types.schema.yaml#/$defs/count, minimum: 1}
+              slot_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: item/slots}
+        slot_preferences:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [slot_id, unique_ids, affix_ids]
+            properties:
+              slot_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: item/slots}
+              unique_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: set/unique_items}
+              affix_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: affix/affixes}
+  # “≈”两侧写同一 rank。
+  affix_priority:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [rank, affix_ids]
+      properties:
+        rank: {type: integer, minimum: 1}
+        affix_ids:
+          $ref: ../../_common/types.schema.yaml#/$defs/object_ids
+          minItems: 1
+          x-target: affix/affixes
+  scene_affix_additions:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [scene_tag, affix_ids]
+      properties:
+        scene_tag: {enum: [FARM, BOSS, PVP, GENERAL]}
+        affix_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: affix/affixes}
+  # 本命＋第二主动＋第三槽被动；本命可多选。
+  soul_plan:
+    type: object
+    additionalProperties: false
+    required: [natal_species_ids, second_active_species_id, third_passive_species_id]
+    properties:
+      natal_species_ids:
+        $ref: ../../_common/types.schema.yaml#/$defs/object_ids
+        minItems: 1
+        x-target: soul/soul_species
+      second_active_species_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: soul/soul_species}
+      third_passive_species_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: soul/soul_species}
+  core_validation_key: {$ref: ../../_common/types.schema.yaml#/$defs/key}
+unevaluatedProperties: false

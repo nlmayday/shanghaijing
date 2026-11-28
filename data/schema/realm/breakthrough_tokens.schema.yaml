@@ -1,0 +1,37 @@
+# realm/breakthrough_tokens：渡劫引物（06_data/04§10；社会专项§8、§13；任务奖励目录§3.2）。商城不得出售。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-primary: token_id
+required: [token_id, realm_tier, bind, sources, mutual_exclusive_sources, block_if_holding_same_tier, store_sale]
+properties:
+  token_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  realm_tier: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  bind: {const: CHARACTER}
+  sources:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [source_type, unlock_node_ref]
+      properties:
+        source_type: {enum: [GUILD_SHOP, RANGER_SHOP, QUEST]}
+        price_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        weekly_limit_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        unlock_node_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      # price_ref、weekly_limit_ref 只对商店来源必填，QUEST 来源留空（06_data/04§10 末段）。
+      if:
+        properties: {source_type: {const: QUEST}}
+      then:
+        not:
+          anyOf:
+            - {required: [price_ref]}
+            - {required: [weekly_limit_ref]}
+      else:
+        required: [price_ref, weekly_limit_ref]
+  mutual_exclusive_sources: {const: true}
+  block_if_holding_same_tier: {const: true}
+  store_sale: {const: false}
+unevaluatedProperties: false

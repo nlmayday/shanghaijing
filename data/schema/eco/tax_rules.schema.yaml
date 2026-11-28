@@ -1,0 +1,39 @@
+# eco/tax_rules：成交税、转移税与免税（06_data/04§10.1；经济专项§7.4）。税率只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10.1]
+required: [trade_tax, transfer_tax, region_tax_ref, no_tax_on]
+properties:
+  trade_tax:
+    type: object
+    additionalProperties: false
+    required: [rate_bps_ref, rounding, min_tax_ref, payer, destination]
+    properties:
+      rate_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      rounding: {const: FLOOR}
+      min_tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      payer: {const: SELLER}
+      destination: {const: SINK}
+  transfer_tax:
+    type: object
+    additionalProperties: false
+    required: [rate_bps_ref, applies_to, valuation_ref, rounding, min_tax_ref, destination]
+    properties:
+      rate_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      applies_to:
+        type: array
+        uniqueItems: true
+        items: {enum: [DIRECT_TRADE, GUILD_WAREHOUSE_WITHDRAW_BY_NON_DEPOSITOR, BOUNTY_SETTLEMENT]}
+      # 文档写 valuation_ref=valuation_rules：指向 eco/valuation_rules 的一行（data/README.md §6）。
+      valuation_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: eco/valuation_rules}
+      rounding: {const: FLOOR}
+      min_tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      destination: {const: SINK}
+  # 文档写 region_tax_ref=vein_tax_rules：指向区域税规则的一行（该表在 §10，归 CFG-SOCIAL）。
+  region_tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: social/vein_tax_rules}
+  no_tax_on:
+    type: array
+    uniqueItems: true
+    items: {enum: [CANCEL, EXPIRE, FAILED_TRADE, REFUND_TO_OWNER]}
+unevaluatedProperties: false

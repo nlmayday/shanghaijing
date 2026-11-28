@@ -1,0 +1,37 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: soul_craft_rules
+sources: [02_requirements/08§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: craft_fan_to_ling
+    display_name_key: loc.soul.craft.fan_to_ling
+    from_quality_id: fan
+    to_quality_id: ling
+    parent_count: 3
+    same_species: true
+    same_quality: true
+    parent_source_categories: [WILD, FUSED]
+    essence_cost_amount: 5
+    spirit_stone_cost:
+      base: param:SOUL-SOUL-CRAFT-RULES-V1/fan_to_ling_spirit_base
+      r_source: SOUL_REALM
+    result_binding: BOUND
+    result_soul_realm: MAX_PARENT
+    aptitude:
+      base: PARENT_MEAN
+      jitter_min_bps: -200
+      jitter_max_bps: 200
+      clamp: SOUL_APTITUDE_RANGE
+    passive_reroll: true
+    mutation_inherit: false
+    lineage_rule: VALUE_WEIGHTED

@@ -1,0 +1,56 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: loot_profiles
+sources: [02_requirements/10§8, 02_requirements/10§9]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: normal_field
+    display_name_key: loc.loot.normal_field
+    death_roll_count: 1
+    eligibility: FIRST_HIT_OWNER
+    shared_pool: NONE
+    personal_pool: NORMAL_FIELD
+    quality_pool_ref: pool_normal_field
+    template_filter: filter_field
+    luck_rule: LUCK-EQUIP-V1
+    ownership: FIRST_HIT
+    ground_expiry: EQUIPMENT_AND_SOUL
+    audit_level: STANDARD
+    party_scale:
+      basis: ELIGIBLE_COUNT
+      formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+      applies_to: []
+    hp_scale_basis: ENTRY_COUNT
+    weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+    vein_tax_right_grant: true
+    soul_quality_pool_id: soul_pool_field
+    item_level_roll_id: field_default
+  - id: team_boss_instance
+    display_name_key: loc.loot.team_boss_instance
+    death_roll_count: 4
+    eligibility: CONTRIBUTION
+    shared_pool: TEAM_BOSS_SHARED
+    personal_pool: NONE
+    quality_pool_ref: pool_team_boss
+    template_filter: filter_team_boss
+    luck_rule: LUCK-EQUIP-V1
+    ownership: CONTRIBUTION
+    ground_expiry: EQUIPMENT_AND_SOUL
+    audit_level: HIGH
+    party_scale:
+      basis: ELIGIBLE_COUNT
+      formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+      applies_to: [EQUIPMENT_ROLLS, MATERIAL, CULTIVATION_POOL, SPIRIT_POOL]
+    hp_scale_basis: ENTRY_COUNT
+    weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+    vein_tax_right_grant: true
+    item_level_roll_id: field_default

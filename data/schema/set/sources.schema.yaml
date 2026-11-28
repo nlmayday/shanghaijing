@@ -1,0 +1,36 @@
+# set/sources：套装与唯一的正式来源（06_data/04§6.5，DEC-2026-067、DEC-2026-071）。取值读 21§6、§7，10§10.3。
+# 来源关系只在本表维护一处；“手动战斗”不另写布尔，引用 realm/auto_battle_rules.forbidden_rewards。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.5]
+required: [monster_ids, set_ids, unique_ids, realm_band, eligibility, set_replace_rate_bps_ref,
+  unique_replace_rate_bps_ref, unique_requires_set_miss, slot_filter, pick, no_match_action]
+properties:
+  monster_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: monster/monster_templates
+  variant: {enum: [INSTANCE, FIELD_EVENT]}
+  set_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: set/sets}
+  unique_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: set/unique_items}
+  realm_band: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  eligibility:
+    type: object
+    additionalProperties: false
+    required: [min_quality_id, auto_exclusion_ref, min_rank]
+    properties:
+      min_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+      auto_exclusion_ref:
+        $ref: ../_common/types.schema.yaml#/$defs/col_ref
+        const: col:realm/auto_battle_rules/forbidden_rewards
+      # 最低怪物层级，取值同 monster/monster_templates.rank；文档未给取值表，先写机器码。
+      min_rank: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 套装替换率与唯一替换率（10§10.3 第 3 条），只写参数引用。
+  set_replace_rate_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  unique_replace_rate_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  unique_requires_set_miss: {const: true}
+  slot_filter: {const: BY_ROLLED_SLOT}
+  pick: {const: EQUAL_WEIGHT}
+  no_match_action: {const: BASE_TEMPLATE}
+unevaluatedProperties: false

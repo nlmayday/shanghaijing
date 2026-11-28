@@ -1,0 +1,33 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: qualities
+sources: [02_requirements/07§4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: fan
+    display_name_key: loc.item.quality.fan
+    quality_id: fan
+    order: 1
+    base_multiplier_fp: 8000
+    affix_count: 1
+    drop_visual: VFX_DROP_FAN_GLOW_V001
+    trade_rule: TRADABLE
+    natural_source_rule: ANY_NATURAL
+  - id: xian
+    display_name_key: loc.item.quality.xian
+    quality_id: xian
+    order: 4
+    base_multiplier_fp: 14000
+    affix_count: 3
+    drop_visual: VFX_DROP_XIAN_GLOW_V001
+    trade_rule: TRADABLE
+    natural_source_rule: MANUAL_ELITE_OR_ABOVE

@@ -1,0 +1,19 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: role_weight_profile
+sources: [02_requirements/23§4.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: role_dps
+    display_name_key: loc.build.role.dps
+    role_id: DPS
+    weights_bps: {dps: 5000, ehp: 2000, recovery: 1000, control: 1000, mobility: 1000}

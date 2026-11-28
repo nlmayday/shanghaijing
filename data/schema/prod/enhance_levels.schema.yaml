@@ -1,0 +1,20 @@
+# prod/enhance_levels：强化等级（06_data/04§6.4 与 22§10 并集）。取值读 22§2、07§11。
+# 强化确定成功，不设失败规则字段。逐部位材料与灵石由 node_formula 按部位权重（item/slots.weight_bps）
+# 与节点攻击现算，不逐节点逐部位存成本格子（P0-D09）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.4, 02_requirements/22§10]
+x-unique: [level]
+required: [level, base_cost, node_formula, gold_per_material, version]
+properties:
+  level: {type: integer, minimum: 0, maximum: 12}
+  # 整套本级基准材料（22§2“整套本级基准”列；+0 为 0）。
+  base_cost: {type: integer, minimum: 0, x-unit: material}
+  # 单件本级材料与灵石式（22§2，结算取整 CEIL）。
+  node_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # 每份材料的灵石基数（22§2“实际灵石 = ceil(12 × M × r_item)”的 12）。
+  gold_per_material: {type: integer, minimum: 0, x-unit: spirit_stone/material}
+  # 成本公式版本。
+  version: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

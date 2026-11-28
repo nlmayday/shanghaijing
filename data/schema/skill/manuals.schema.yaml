@@ -1,0 +1,44 @@
+# skill/manuals：功法（06_data/04§5.8；DEC-2026-046、DEC-2026-054、DEC-2026-071）。
+# 取值读门派技能专项 02_requirements/04§2.1、§2.2、§5.3、§6.3、§7.3、§8.3，成长专项 06§11；切换数值只写参数引用。
+# passive_nodes 五项对应五个大境界；深层节点由 realm_id 推出，不另设字段。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.8]
+x-primary: manual_id
+required: [manual_id, class_id, shallow_skill_id, finisher_skill_id, passive_nodes, switch_rule]
+properties:
+  manual_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
+  shallow_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+  finisher_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+  passive_nodes:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items:
+      type: object
+      additionalProperties: false
+      required: [realm_id, effect_ids]
+      properties:
+        realm_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+        effect_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: skill/effects}
+  switch_rule:
+    type: object
+    additionalProperties: false
+    required: [precondition, cost_ref, cooldown_ms_ref, free_on]
+    properties:
+      precondition:
+        type: object
+        additionalProperties: false
+        required: [safe_zone, out_of_combat]
+        properties:
+          safe_zone: {const: true}
+          out_of_combat: {const: true}
+      cost_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      cooldown_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      free_on:
+        type: array
+        uniqueItems: true
+        items: {enum: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]}
+unevaluatedProperties: false

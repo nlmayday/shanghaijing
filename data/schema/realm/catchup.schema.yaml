@@ -1,0 +1,20 @@
+# realm/catchup：追赶（06_data/04§5.5；DEC-2026-015）。取值读成长专项§10。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.5]
+required: [budget_id, formula_ref, applies_to, excludes, counts_in_social_budget, active_character_def_ref]
+properties:
+  budget_id: {const: CULT-CATCHUP}
+  formula_ref: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  applies_to:
+    type: array
+    uniqueItems: true
+    items: {enum: [KILL, QUEST]}
+  excludes:
+    type: array
+    uniqueItems: true
+    items: {enum: [MEDITATION, OFFLINE]}
+  counts_in_social_budget: {const: false}
+  active_character_def_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

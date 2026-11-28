@@ -1,0 +1,32 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: unique_items
+sources: [02_requirements/21§7, 02_requirements/07§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: uni-sword-void
+    display_name_key: loc.set.uni_sword_void.name
+    unique_id: uni-sword-void
+    slot_id: weapon
+    class_id: qingming
+    reserved_budget: 2000
+    effect_id: uni-sword-void
+    min_quality_id: bao
+    realm_band: huashen
+  - id: uni-jade-heart
+    display_name_key: loc.set.uni_jade_heart.name
+    unique_id: uni-jade-heart
+    slot_id: jade
+    reserved_budget: 3500
+    effect_id: uni-jade-heart
+    min_quality_id: bao
+    realm_band: huashen

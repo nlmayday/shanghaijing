@@ -54,7 +54,7 @@ func runGuard(args []string, out io.Writer) int {
 }
 
 const (
-	credentialKey   = `[a-z0-9_.-]*(password|passwd|secret|token|api_?key)[a-z0-9_.-]*`
+	credentialKey   = `(?P<key>[a-z0-9_.-]*(password|passwd|secret|token|api_?key)[a-z0-9_.-]*)`
 	credentialValue = `[A-Za-z0-9_+/=.\-]{8,}`
 )
 
@@ -76,13 +76,39 @@ func scanLine(line string) []string {
 	if privateIPv4.MatchString(line) {
 		kinds = append(kinds, "private network address")
 	}
-	if credentialQuoted.MatchString(line) || credentialEnvYAML.MatchString(line) {
+	if credentialLiteral(line) {
 		kinds = append(kinds, "credential assigned a literal value")
 	}
 	if knownTokens.MatchString(line) {
 		kinds = append(kinds, "private key or access token")
 	}
 	return kinds
+}
+
+// referenceSuffixes mark fields that name things rather than hold secrets
+// (token_id, a secret_key localization key, …).
+var referenceSuffixes = []string{"_id", "_ids", "_ref", "_key", "_tier", "_count", "_rule"}
+
+// credentialLiteral reports a credential-like key assigned a literal value,
+// skipping keys that are references by name.
+func credentialLiteral(line string) bool {
+	for _, re := range []*regexp.Regexp{credentialQuoted, credentialEnvYAML} {
+		m := re.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		key := strings.ToLower(m[re.SubexpIndex("key")])
+		named := false
+		for _, suf := range referenceSuffixes {
+			if strings.HasSuffix(key, suf) {
+				named = true
+			}
+		}
+		if !named {
+			return true
+		}
+	}
+	return false
 }
 
 // runSecrets scans the listed files (one path per line, from -files or stdin)

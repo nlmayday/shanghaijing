@@ -1,0 +1,22 @@
+# 合法样例（P0-D04）：结构示范，引用 ID 不是正式数据。
+table: qualified_affix_rule
+sources: [02_requirements/23§2, 02_requirements/23§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: qmj-shafa-weapon-pve
+    display_name_key: loc.build.qualified.qmj_shafa_weapon_pve
+    manual_id: qmj-shafa
+    slot_id: weapon
+    scene: BOTH
+    qualified_affix_ids: [affix_attack, affix_crit_chance]
+    metric_tags: [DPS]

@@ -1,0 +1,30 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: simulation_scenario
+sources: [02_requirements/23§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: cycle-baseline
+    display_name_key: loc.build.simulation.cycle_baseline
+    virtual_character_count: 10000
+    class_population_share: {min_bps: 1500, max_bps: 3500}
+    daily_active_hours_h: [1, 2, 4]
+    group_modes: [SOLO, FIXED_PARTY, GUILD]
+    trade_participation_bps: [0, 5000, 10000]
+    auto_per_day_min: [0, 60, 120]
+    auto_baseline_level: MID
+    modeled_factors: [DEATH_FAILURE, DISCONNECT, SLOT_DUPLICATE, BINDING_PROPAGATION, MARKET_TAX]
+    percentiles: [50, 90]
+    source_breakdown: [SELF_DROP, DISTRIBUTION, TRADE, CRAFT, ACTIVITY]
+    required_outputs: [ATTAIN_HOURS, SOURCE_SHARE, SLOT_COMPLETION, CURRENCY_FLOW, TOP_ASSET_CONCENTRATION,
+      CLASS_POPULATION_IMPACT, NEWCOMER_CATCHUP, TRADE_GAP]
+    newcomer_server_age_d: [0, 30, 90]

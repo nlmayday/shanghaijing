@@ -1,0 +1,64 @@
+# affix/affix_roll_tables：词条数量、档位与家族抽取（06_data/04§6.2）。只允许规则版本 AFFIX-ROLL-V1，
+# 取值只读 07§7.3；掉落、打造和重铸共用。必须覆盖全部品阶（下面 contains）与八部位（家族池来自 affixes.eligible_slots）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.2]
+required: [rule_version, affix_count_table, affix_tier_table, family_draw, budget_overflow_rule_ref]
+$defs:
+  every_quality:
+    allOf:
+      - contains: {properties: {quality_id: {const: fan}}}
+      - contains: {properties: {quality_id: {const: ling}}}
+      - contains: {properties: {quality_id: {const: bao}}}
+      - contains: {properties: {quality_id: {const: xian}}}
+      - contains: {properties: {quality_id: {const: shen}}}
+properties:
+  rule_version: {const: AFFIX-ROLL-V1}
+  # 品阶确定后抽一次词条数量：count_weights 依次为 0 条、1 条、2 条、3 条的权重。
+  affix_count_table:
+    type: array
+    minItems: 5
+    maxItems: 5
+    $ref: "#/$defs/every_quality"
+    items:
+      type: object
+      additionalProperties: false
+      required: [quality_id, count_weights]
+      properties:
+        quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+        count_weights:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+  # 每条词条独立抽档位：tier_weights 依次为 T1..T5 的权重，品阶不允许的档位写 0。
+  affix_tier_table:
+    type: array
+    minItems: 5
+    maxItems: 5
+    $ref: "#/$defs/every_quality"
+    items:
+      type: object
+      additionalProperties: false
+      required: [quality_id, tier_weights]
+      properties:
+        quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+        tier_weights:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+  family_draw:
+    type: object
+    additionalProperties: false
+    required: [mode, legal_family_pool_by_slot_ref, exclusion_rule_ref]
+    properties:
+      mode: {const: EQUAL_WEIGHT_WITHOUT_REPLACEMENT}
+      # 部位合法家族池：列引用，如 col:affix/affixes/eligible_slots。
+      legal_family_pool_by_slot_ref: {$ref: ../_common/types.schema.yaml#/$defs/col_ref}
+      # 互斥规则（07§7.1）：列引用，如 col:affix/exclusions/member_affix_ids。
+      exclusion_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/col_ref}
+  # 超预算处理（07§7.2）：指向 affix/budgets 的一行。
+  budget_overflow_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: affix/budgets}
+unevaluatedProperties: false

@@ -1,0 +1,37 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: inherit_rules
+sources: [02_requirements/22§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: inherit_gap_0
+    display_name_key: loc.prod.inherit.gap_0
+    realm_gap: 0
+    direction: SAME_OR_UP
+    retention: 9000
+    operation_cost:
+      formula: prod.inherit_cost
+      rounding:
+        - {step: material, mode: CEIL}
+        - {step: spirit_stone, mode: CEIL}
+    binding_rule: STRICTEST_INPUT
+  - id: inherit_gap_2
+    display_name_key: loc.prod.inherit.gap_2
+    realm_gap: 2
+    direction: SAME_OR_UP
+    retention: 7000
+    operation_cost:
+      formula: prod.inherit_cost
+      rounding:
+        - {step: material, mode: CEIL}
+        - {step: spirit_stone, mode: CEIL}
+    binding_rule: STRICTEST_INPUT

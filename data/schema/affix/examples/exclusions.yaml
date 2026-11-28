@@ -1,0 +1,32 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: exclusions
+sources: [02_requirements/07§7.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: output_family
+    display_name_key: loc.affix.exclusion.output_family
+    group_id: output_family
+    member_affix_ids: [aff_atk, aff_crit, aff_crit_dmg]
+    max_per_item_count: 2
+  - id: heal_shield
+    display_name_key: loc.affix.exclusion.heal_shield
+    group_id: heal_shield
+    member_affix_ids: [aff_heal, aff_shield]
+    max_per_item_count: 2
+    coexist_only_slot_ids: [jade]
+  - id: low_hp_reduce
+    display_name_key: loc.affix.exclusion.low_hp_reduce
+    group_id: low_hp_reduce
+    member_affix_ids: [aff_low_hp_reduce]
+    max_per_item_count: 1
+    conflict_cooldown_groups: [life_saving]

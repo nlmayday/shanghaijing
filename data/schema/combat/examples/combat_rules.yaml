@@ -1,0 +1,75 @@
+# 合法样例（P0-D04）：只有参数引用、列引用、常量与机器码。
+table: combat_rules
+sources: [02_requirements/05§4, 02_requirements/05§6.4, 02_requirements/05§7, 02_requirements/05§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: combat_rules_v1
+    display_name_key: loc.combat.rules.name
+    formula_version: COMBAT-V1
+    step_order: [legality, geometry, attack_sample, skill_coefficient, crit, damage_bonus, vulnerability, defense,
+      damage_reduction, scene, block, transfer, shield, hp, life_save, death, derived]
+    defense_k_ref: col:realm/realm_nodes/K
+    crit:
+      base_rate_ref: param:COMBAT-COMBAT-RULES-V1/crit.base_rate
+      damage_multiplier_ref: param:COMBAT-COMBAT-RULES-V1/crit.damage_multiplier
+      resist_rule_ref: param:COMBAT-COMBAT-RULES-V1/crit.resist_rule
+    penetration_rule_ref: param:COMBAT-COMBAT-RULES-V1/penetration_rule
+    scene_modifiers:
+      - scene_type: PVE
+        damage_coefficient_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pve.damage_coefficient_fp
+        heal_coefficient_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pve.heal_coefficient_fp
+        lifesteal_efficiency_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pve.lifesteal_efficiency_fp
+        block_and_self_shield_efficiency_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pve.block_and_self_shield_efficiency_fp
+      - scene_type: PVP
+        damage_coefficient_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pvp.damage_coefficient_fp
+        heal_coefficient_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pvp.heal_coefficient_fp
+        lifesteal_efficiency_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pvp.lifesteal_efficiency_fp
+        block_and_self_shield_efficiency_fp_ref: param:COMBAT-COMBAT-RULES-V1/scene.pvp.block_and_self_shield_efficiency_fp
+    recovery_budget:
+      window_ms_ref: param:COMBAT-COMBAT-RULES-V1/recovery_budget.window_ms
+      cap_ref: param:COMBAT-COMBAT-RULES-V1/recovery_budget.cap
+    shield_rules:
+      stack_rule: SAME_KIND_HIGHEST
+      cap_ref: param:COMBAT-COMBAT-RULES-V1/shield.cap
+    control_dr:
+      dr_group: HARD_CC
+      step_ratios_fp_ref:
+        - param:COMBAT-COMBAT-RULES-V1/control_dr.step1_ratio_fp
+        - param:COMBAT-COMBAT-RULES-V1/control_dr.step2_ratio_fp
+        - param:COMBAT-COMBAT-RULES-V1/control_dr.step3_ratio_fp
+        - param:COMBAT-COMBAT-RULES-V1/control_dr.step4_ratio_fp
+      reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
+    interrupt_rules:
+      interruptible_tags: [heavy_burst]
+      mechanic_declared_interrupts: [TRIAL-GATHER]
+      default_cast_stability:
+        player_ref: param:COMBAT-COMBAT-RULES-V1/cast_stability.player
+        boss_ref: param:COMBAT-COMBAT-RULES-V1/cast_stability.boss
+      default_on_interrupt:
+        mp_cost_ratio_bps_ref: param:COMBAT-COMBAT-RULES-V1/on_interrupt.mp_cost_ratio_bps
+        cooldown_ratio_bps_ref: param:COMBAT-COMBAT-RULES-V1/on_interrupt.cooldown_ratio_bps
+    aoe_falloff:
+      same_target_window_ms_ref: param:COMBAT-COMBAT-RULES-V1/aoe_falloff.same_target_window_ms
+      thresholds_ref: param:COMBAT-COMBAT-RULES-V1/aoe_falloff.thresholds
+    action_floor_ref: param:COMBAT-COMBAT-RULES-V1/action_floor
+    attribute_caps:
+      - stat_id: CRIT_CHANCE
+        soft_cap_ref: param:COMBAT-COMBAT-RULES-V1/caps.crit_chance_soft
+        hard_cap_ref: param:COMBAT-COMBAT-RULES-V1/caps.crit_chance_hard
+        overflow_rule: CLAMP_AND_AUDIT
+    rounding:
+      - {step: hp, mode: FLOOR}
+    out_of_combat_ms:
+      pve_ref: param:COMBAT-COMBAT-RULES-V1/out_of_combat.pve_ms
+      pvp_ref: param:COMBAT-COMBAT-RULES-V1/out_of_combat.pvp_ms
+    attack_spread_bps_ref: param:COMBAT-COMBAT-RULES-V1/attack_spread_bps

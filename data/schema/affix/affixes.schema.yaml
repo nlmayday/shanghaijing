@@ -1,0 +1,41 @@
+# affix/affixes：正式普通词条（06_data/04§6.3）。取值读 07§7、§7.1。
+# 词条编号照 07§7（如 AFF_ATK），配置 id 用其小写（data/README.md §4）。字段 tags 即公共元数据 tags，不另设。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.3]
+x-primary: affix_id
+required: [affix_id, stat_id, unit, tier_values, eligible_slots, exclusive_group, budget_epu, stack_rule,
+  display_template_key]
+properties:
+  affix_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 属性 ID 取属性战斗专项 05§2.1（如 HP_MAX、CRIT_CHANCE）。
+  stat_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # tier_values 的单位（节点锚点百分比、百分点、固定值、最大 MP 百分比等，07§7）；文档未给取值表，先写机器码。
+  unit: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # T1..T5 五档数值，按 unit 解释；百分比与百分点写万分比整数（07§7 最小 0.3% = 30）。
+  tier_values:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items: {type: integer, minimum: 0}
+  eligible_slots:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: item/slots
+  # 所属互斥组（affix/exclusions.group_id）；不属于任何组写 null。
+  exclusive_group:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: affix/exclusions}
+  # T1..T5 各档实际 EPU（07§7：基础百分比词条按实际属性量×节点单位成本，其余为档位成本×成本系数）。
+  # EPU 为定点数，x-scale 10000 = 1 EPU。
+  budget_epu:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  # 叠加规则机器码；文档未给取值表。
+  stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  display_template_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+unevaluatedProperties: false

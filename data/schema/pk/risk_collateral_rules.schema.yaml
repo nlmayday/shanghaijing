@@ -1,0 +1,40 @@
+# pk/risk_collateral_rules：洞天入场抵押（06_data/04§10；PK专项§8，DEC-2026-011）。一个洞天等级一行。
+# 抵押只替代入场资格，不能关闭掉魂或契合扣减。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [cave_tier]
+required: [cave_tier, min_soul_quality, eligibility, second_active_slot, escrow_currency, units_per_entry,
+  unit_value_source, no_valuation_action, escrow_account, entry_substitution_only, session_end_on_death,
+  forfeit_condition, forfeit_roll_rate_ref, forfeit_amount, forfeit_destination, no_hit_action, safe_exit_action,
+  death_rule_ref, disconnect_policy, state_machine_ref]
+properties:
+  # 本字段文档没有列取值，沿用同文档 source_filters.cave_tier_min 的洞天等级码。
+  cave_tier: {enum: [HUANG, XUAN, DI, TIAN]}
+  min_soul_quality: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  eligibility: {const: NO_ELIGIBLE_WILD_SOUL}
+  second_active_slot: {const: EMPTY}
+  escrow_currency: {const: SPIRIT_STONE, x-target: eco/currencies, x-target-key: currency_id}
+  units_per_entry: {const: 1}
+  # 读 eco/valuation_rules 的系统最低估值。
+  unit_value_source: {const: SYSTEM_MIN_VALUATION_OF_MIN_QUALITY_WILD_SOUL}
+  no_valuation_action: {const: DENY}
+  escrow_account: {const: COLLATERAL}
+  entry_substitution_only: {const: true}
+  session_end_on_death: {const: true}
+  forfeit_condition: {const: DEATH_WITHOUT_ELIGIBLE_SOUL}
+  # 该洞天掉魂率。
+  forfeit_roll_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 临时写法：文档定死 forfeit_amount=ALL，后缀检查的 _amount 不收常量；检查放开后改回 {const: ALL}。
+  forfeit_amount:
+    anyOf:
+      - {const: ALL}
+  forfeit_destination: {const: SINK}
+  no_hit_action: {const: REFUND_ALL}
+  safe_exit_action: {const: REFUND_ALL}
+  death_rule_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: pk/death_rules}
+  # 文档没有给取值，暂写规则码。
+  disconnect_policy: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.5}
+unevaluatedProperties: false

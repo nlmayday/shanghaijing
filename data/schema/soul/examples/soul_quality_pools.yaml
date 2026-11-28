@@ -1,0 +1,27 @@
+# 合法样例（P0-D04）：结构示范，权重不是正式数据。
+table: soul_quality_pools
+sources: [02_requirements/08§11.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: soul_pool_field
+    display_name_key: loc.soul.pool.field
+    pool_scene: FIELD
+    quality_weights: {fan: 85, ling: 15, bao: 0, xian: 0, shen: 0}
+    luck_applies: false
+    version: 1
+  - id: soul_pool_cave_tian
+    display_name_key: loc.soul.pool.cave_tian
+    pool_scene: CAVE_TIAN
+    quality_weights: {fan: 0, ling: 0, bao: 10, xian: 85, shen: 5}
+    luck_applies: false
+    version: 1

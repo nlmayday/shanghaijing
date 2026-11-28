@@ -1,0 +1,50 @@
+# skill/effects：效果字典（06_data/04§5.8；DEC-2026-046、DEC-2026-055，不设封闭的原语枚举）。
+# 被 skills.apply_effect_ids、manuals.passive_nodes[].effect_ids、set/effects.apply_effect_ids、
+# soul_quality_rules.mutations[].apply_effect_ids 引用。取值读 02_requirements/05§3.1、§6.5、§7.0.1、§8、§8.1。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.8]
+x-primary: effect_id
+required: [effect_id, effect_kind, tick_count_rounding, snapshot_on_commit, can_crit, can_lifesteal, can_trigger,
+  independent_multiplier]
+properties:
+  effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  effect_kind: {enum: [DAMAGE, HEAL, SHIELD, STAT, TAG, TRANSFER]}
+  status_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/status}
+  duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  tick_interval_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  # 跳数 = floor(持续时间 / 跳动间隔)（05§8）。
+  tick_count_rounding: {const: FLOOR}
+  snapshot_on_commit:
+    type: array
+    uniqueItems: true
+    items: {enum: [ATTACK, DAMAGE_BONUS]}
+  can_crit: {type: boolean}
+  can_lifesteal: {type: boolean}
+  can_trigger: {type: boolean}
+  trigger:
+    type: object
+    additionalProperties: false
+    required: [event]
+    properties:
+      event: {enum: [HIT, CRIT, TAKE_HIT, KILL]}
+      chance_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      # 触发条件的写法设计文档未给，暂用大写机器码。
+      condition: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+      icd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  # 代码注册表导出的处理器键（DEC-2026-055）；留空表示通用处理。写法同公式 ID（小写点分）。
+  handler_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 独立乘区授权（05§3.1），默认 false。
+  independent_multiplier: {type: boolean}
+  # 属性 ID 取 02_requirements/05§2.1。
+  stat_id:
+    enum: [HP_MAX, MP_MAX, ATK_MIN, ATK_MAX, DEF, CRIT_CHANCE, CRIT_MULT, CRIT_RESIST, CRIT_DAMAGE_REDUCE, ATTACK_SPEED,
+      MOVE_SPEED, MOVE_SPEED_BONUS, COOLDOWN_REDUCTION, MP_REGEN, FLAT_PEN, PERCENT_PEN, FLAT_ARMOR_BREAK,
+      PERCENT_ARMOR_BREAK, DAMAGE_BONUS, VULNERABILITY, DAMAGE_REDUCTION, BLOCK_CHANCE, BLOCK_REDUCTION, TENACITY,
+      HEAL_BONUS, HEAL_RECEIVED, ANTI_HEAL, SHIELD_BONUS, POTION_BONUS, BASIC_LIFESTEAL, SKILL_LIFESTEAL]
+  coefficient_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+  flat_value: {type: integer}
+  max_hp_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  pvp_self_effect_scale_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

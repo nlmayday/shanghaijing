@@ -1,0 +1,36 @@
+# 合法样例（P0-D04）：结构示范。
+table: sin_rules
+sources: [02_requirements/12§4.2, 02_requirements/12§5, 02_requirements/12§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: sin_default
+    display_name_key: loc.pk.sin.name
+    attack_points_ref: param:PK-SIN-RULES-V1/attack_points
+    attack_repeat_window_ms_ref: param:PK-SIN-RULES-V1/attack_repeat_window_ms
+    kill_points_ref: param:PK-SIN-RULES-V1/kill_points
+    realm_gap_multiplier_ref: param:PK-SIN-RULES-V1/realm_gap_multiplier
+    tiers:
+      - min_sin_ref: param:PK-SIN-RULES-V1/heavy.min_sin
+        status: RED_HEAVY
+        restrictions: [WAREHOUSE, MARKET, TELEPORT]
+        spirit_penalty_bps_ref: param:PK-SIN-RULES-V1/heavy.spirit_penalty_bps
+        penalty_cap_ref: param:PK-SIN-RULES-V1/heavy.penalty_cap
+        soul_drop_rate_ref: param:PK-SIN-RULES-V1/heavy.soul_drop_rate
+    decay:
+      interval_ms_ref: param:PK-SIN-RULES-V1/decay.interval_ms
+      amount_ref: param:PK-SIN-RULES-V1/decay.amount
+      daily_cap_ref: param:PK-SIN-RULES-V1/decay.daily_cap
+      conditions: [ONLINE, NOT_SAFE_ZONE, NOT_CAVE, NOT_GRAY]
+    hunt_task_reduction:
+      amount_ref: param:PK-SIN-RULES-V1/hunt_task.amount
+      daily_count_ref: param:PK-SIN-RULES-V1/hunt_task.daily_count

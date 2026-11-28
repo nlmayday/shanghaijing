@@ -1,0 +1,28 @@
+# soul/soul_repair_rules：兽魂契合维修（06_data/04§10；DEC-2026-047 归 CFG-SOUL）。只允许引用参数集
+# SOUL-REPAIR-V1（NPC专项§5），表内写数字即拒绝（CFG-CHK-016）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-param-only: true
+required: [param_version, quality_fragment_cost, spirit_formula_ref, r_source, points_per_unit, partial_unit_rounding,
+  affinity_cap, expected_loss_cap_ratio, fragment_priority, tradable_fragment_requires_opt_in, binding_behavior,
+  salvage_refund, transaction_ref]
+properties:
+  param_version: {const: SOUL-REPAIR-V1}
+  quality_fragment_cost:
+    $ref: ../_common/types.schema.yaml#/$defs/quality_map
+    additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  spirit_formula_ref: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  r_source: {const: SOUL_REALM}
+  points_per_unit: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  partial_unit_rounding: {const: CEIL}
+  affinity_cap: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  expected_loss_cap_ratio: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  fragment_priority: {const: BOUND_FIRST}
+  tradable_fragment_requires_opt_in: {const: true}
+  binding_behavior: {const: NO_REBIND}
+  salvage_refund: {const: false}
+  # 维修事务合同：文档没有写到状态机节号，按 state_machine_ref 的写法引用技术状态机一节。
+  transaction_ref: {$ref: ../_common/types.schema.yaml#/$defs/state_machine_ref}
+unevaluatedProperties: false

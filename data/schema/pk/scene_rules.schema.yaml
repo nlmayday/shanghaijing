@@ -1,0 +1,26 @@
+# pk/scene_rules：场景 PK 规则（06_data/04§10；PK专项§2，专项名 scene_pvp_rule）。数值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [scene_type]
+required: [scene_type, attack_permission, crime_rule_id, death_rule_id, soul_drop_rate_ref, soul_drop_max_ref,
+  affinity_loss_ref, respawn_rule_id, extraction_rule_id, session_end_on_death, equip_change_in_combat]
+properties:
+  # 场景类型与攻击权限：文档没有给机器码（PK专项§2 只有中文行），暂写大写码。
+  scene_type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  attack_permission: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 专项名 crime_rule（crime_profile 映射到 sin_rules、gray_name_rules），暂指向 sin_rules。
+  crime_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: pk/sin_rules}
+  death_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: pk/death_rules}
+  soul_drop_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  soul_drop_max_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 引用 soul_affinity_rules.death_loss，契合度损失只存一处（DEC-2026-072）。
+  affinity_loss_ref: {$ref: ../_common/types.schema.yaml#/$defs/col_ref}
+  respawn_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: pk/respawn_rules}
+  extraction_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: pk/extraction_rules}
+  # 洞天为 true（DEC-2026-011）。
+  session_end_on_death: {type: boolean}
+  # 默认 false（DEC-2026-054；基础功能专项§6.2）。
+  equip_change_in_combat: {type: boolean}
+unevaluatedProperties: false

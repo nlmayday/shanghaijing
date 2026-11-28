@@ -1,0 +1,28 @@
+# 合法样例（P0-D04）：结构示范。
+table: graduation_target
+sources: [02_requirements/23§7.3, 02_requirements/00§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: g1-zhuji
+    display_name_key: loc.build.graduation.g1_zhuji
+    band_id: G1
+    realm_id: zhuji
+    clock_start: ENTER_REALM
+    p50_effective_min_ref: param:COMBAT-GRADUATION-TARGET-V1/g1_zhuji_p50_effective_min
+    p90_effective_min_ref: param:COMBAT-GRADUATION-TARGET-V1/g1_zhuji_p90_effective_min
+  - id: g0
+    display_name_key: loc.build.graduation.g0
+    band_id: G0
+    clock_start: ENTER_REALM
+    p50_effective_min_ref: param:COMBAT-GRADUATION-TARGET-V1/g0_p50_effective_min
+    p90_effective_min_ref: param:COMBAT-GRADUATION-TARGET-V1/g0_p90_effective_min

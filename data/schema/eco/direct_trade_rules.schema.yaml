@@ -1,0 +1,28 @@
+# eco/direct_trade_rules：双人直接交易（06_data/04§10.1；经济专项§7.5，DEC-2026-022）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10.1]
+required: [age_requirement, scene, same_server, require_out_of_combat, max_distance_m, idle_timeout_ms, escrow_on_offer,
+  forbid, no_valuation_action, tax_base, transfer_tax_ref, region_tax_trigger, state_machine_ref]
+properties:
+  # 账号实名/年龄状态为成年才可用（基础功能专项§2.1）。
+  age_requirement: {const: ADULT_ONLY}
+  scene: {const: SAFE_ZONE}
+  same_server: {const: true}
+  require_out_of_combat: {const: true}
+  max_distance_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  idle_timeout_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  escrow_on_offer: {const: true}
+  forbid:
+    type: array
+    uniqueItems: true
+    items: {enum: [GIFT, NEGATIVE_PRICE, THIRD_PARTY_PAY, PREMIUM_CURRENCY, BOUND_ASSET, ESCROWED_ASSET, CROSS_SERVER]}
+  no_valuation_action: {const: MARKET_ONLY}
+  # 转移税与区域税同一税基（经济专项§7.6 估值）。
+  tax_base: {const: VALUATION}
+  # 文档写 transfer_tax_ref=tax_rules.transfer_tax：指向 eco/tax_rules 的一行，读该行 transfer_tax。
+  transfer_tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: eco/tax_rules}
+  region_tax_trigger: {const: true}
+  state_machine_ref: {const: TECH-DOMAIN-001§7.3}
+unevaluatedProperties: false

@@ -1,0 +1,20 @@
+# set/unique_items：唯一装备（06_data/04§6.5，DEC-2026-046；模板目录 21§9 附加字段）。取值读 21§7，07§6.1、§9.3、§10。
+# 唯一编号照 21§7（如 UNI-SWORD-SOUL），配置 id 用其小写（data/README.md §4）。唯一装备不属于套装，无 set_id；
+# 来源只在 set/sources 维护（DEC-2026-067）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.5]
+x-primary: unique_id
+required: [unique_id, slot_id, reserved_budget, effect_id, min_quality_id, realm_band]
+properties:
+  unique_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  slot_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/slots}
+  # 门派武器写门派；通用部位留空。
+  class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
+  # 唯一效果预留份额，万分比（07§6.1 区间 20%–35%，§9.3）。
+  reserved_budget: {type: integer, minimum: 0, maximum: 10000, x-unit: bps}
+  effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: set/effects}
+  min_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  realm_band: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+unevaluatedProperties: false

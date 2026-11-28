@@ -1,0 +1,37 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: affixes
+sources: [02_requirements/07§7, 02_requirements/07§7.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: aff_crit
+    display_name_key: loc.affix.aff_crit.name
+    affix_id: aff_crit
+    stat_id: CRIT_CHANCE
+    unit: PERCENT_POINT
+    tier_values: [80, 120, 160, 220, 300]
+    eligible_slots: [weapon, wrist, neck, ring]
+    exclusive_group: output_family
+    budget_epu: [60000, 96000, 144000, 216000, 300000]
+    stack_rule: ADDITIVE
+    display_template_key: loc.affix.aff_crit.template
+  - id: aff_mp
+    display_name_key: loc.affix.aff_mp.name
+    affix_id: aff_mp
+    stat_id: MP_MAX
+    unit: FLAT
+    tier_values: [6, 9, 12, 16, 20]
+    eligible_slots: [head, neck, jade]
+    exclusive_group: null
+    budget_epu: [40000, 64000, 96000, 144000, 200000]
+    stack_rule: ADDITIVE
+    display_template_key: loc.affix.aff_mp.template

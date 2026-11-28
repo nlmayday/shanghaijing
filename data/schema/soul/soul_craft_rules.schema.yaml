@@ -1,0 +1,45 @@
+# soul/soul_craft_rules：兽魂合成（06_data/04§7，DEC-2026-046；兽魂专项§12）。一行一档（凡→灵、灵→宝）。
+# 灵石费 ceil(base×r_soul)：base 只读兽魂专项，表内写参数引用；字段清单没有取整字段，取整由公式库声明为 CEIL。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+x-unique: [from_quality_id]
+required: [from_quality_id, to_quality_id, parent_count, same_species, same_quality, parent_source_categories,
+  essence_cost_amount, spirit_stone_cost, result_binding, result_soul_realm, aptitude, passive_reroll, mutation_inherit,
+  lineage_rule]
+properties:
+  from_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  to_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  parent_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  same_species: {const: true}
+  same_quality: {const: true}
+  parent_source_categories:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [WILD, FUSED]}
+  # 扣 eco/currencies 的 SOUL_ESSENCE（DEC-2026-058）。
+  essence_cost_amount: {$ref: ../_common/types.schema.yaml#/$defs/amount}
+  spirit_stone_cost:
+    type: object
+    additionalProperties: false
+    required: [base, r_source]
+    properties:
+      base: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      r_source: {const: SOUL_REALM}
+  result_binding: {const: BOUND}
+  result_soul_realm: {const: MAX_PARENT}
+  aptitude:
+    type: object
+    additionalProperties: false
+    required: [base, jitter_min_bps, jitter_max_bps, clamp]
+    properties:
+      base: {const: PARENT_MEAN}
+      jitter_min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_signed}
+      jitter_max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_signed}
+      clamp: {const: SOUL_APTITUDE_RANGE}
+  passive_reroll: {const: true}
+  mutation_inherit: {const: false}
+  lineage_rule: {const: VALUE_WEIGHTED}
+unevaluatedProperties: false

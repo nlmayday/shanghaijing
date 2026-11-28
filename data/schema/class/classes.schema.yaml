@@ -1,0 +1,33 @@
+# class/classes：门派（06_data/04§5.2）。取值读门派技能专项 02_requirements/04§2.2、§5–§8。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.2]
+x-primary: class_id
+required: [class_id, base_resource_id, base_attack_interval_ms, basic_attack_skill_id, active_skill_ids, manual_ids,
+  allowed_weapon_tags, starting_bundle_id]
+properties:
+  class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # base_resource_id 是 resource_rules.resource_id 的引用目标（06_data/04§5.7）。
+  base_resource_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/resource_rules}
+  base_attack_interval_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  basic_attack_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
+  active_skill_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 8
+    maxItems: 8
+    x-target: skill/skills
+  manual_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 2
+    maxItems: 2
+    x-target: skill/manuals
+  # 武器标签的取值清单设计文档未给，暂用与元数据 tags 相同的小写标签写法。
+  allowed_weapon_tags:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
+  # 原文只写 starting_bundle_id；目录中唯一的奖励包表是 quest/reward_bundles（06_data/04§9.2）。
+  starting_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/reward_bundles}
+unevaluatedProperties: false

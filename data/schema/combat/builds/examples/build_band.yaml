@@ -1,0 +1,57 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: build_band
+sources: [02_requirements/23§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: g1
+    display_name_key: loc.build.band.g1
+    band_id: G1
+    tier_scope: CURRENT_REALM
+    required_slot_count: 8
+    wrong_class_weapon_allowed: false
+    min_quality_slot_count: {quality_id: ling, count: 3}
+    teaching_gear_counts: true
+    min_qualified_affix_count: 3
+    key_slot_ids: [weapon, robe, necklace, pendant]
+    enhance_min_level: 3
+    skill_bar_valid_required: true
+    soul_requirement:
+      natal_required: true
+      min_equipped_count: 2
+      min_quality_souls: []
+      distinct_active_required: false
+      functional_match_count: 1
+      function_loop_required: false
+    usage_key: loc.build.band.g1_usage
+  - id: g2
+    display_name_key: loc.build.band.g2
+    band_id: G2
+    judge_realm_id: jindan
+    tier_scope: JUDGE_REALM
+    required_slot_count: 8
+    wrong_class_weapon_allowed: false
+    min_quality_slot_count: {quality_id: bao, count: 5}
+    teaching_gear_counts: false
+    set_requirement: SET_4_OR_EQUIVALENT
+    min_qualified_affix_count: 12
+    key_slot_ids: [weapon, robe, necklace, pendant]
+    key_slot_min_aptitude_bps: 11200
+    enhance_min_level: 10
+    skill_bar_valid_required: true
+    soul_requirement:
+      natal_required: true
+      min_equipped_count: 3
+      min_quality_souls: [{quality_id: bao, min_count: 2}]
+      distinct_active_required: true
+      function_loop_required: false
+    usage_key: loc.build.band.g2_usage

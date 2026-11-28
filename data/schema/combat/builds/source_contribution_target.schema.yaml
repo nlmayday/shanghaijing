@@ -1,0 +1,13 @@
+# combat/builds/source_contribution_target：周期构成约束（06_data/04§5.9；DEC-2026-059）。取值读构筑专项 02_requirements/23§7.4。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [path_id, band_id, min_bps, max_bps, measure]
+properties:
+  path_id: {enum: [FIELD, CAVE_ELITE_REGION_BOSS, RAID_WORLD_EVENT, TRADE_CRAFT]}
+  band_id: {enum: [G1, G2, G3], x-target: combat/builds/build_band, x-target-key: band_id}
+  min_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+  max_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+  measure: {const: TARGET_ASSET_SOURCE_VALUE}
+unevaluatedProperties: false

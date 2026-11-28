@@ -1,0 +1,67 @@
+# combat/builds/build_band：G0–G3 构筑档位与硬条件（06_data/04§5.9；DEC-2026-041、DEC-2026-046、DEC-2026-059、DEC-2026-071）。
+# 取值读构筑专项 02_requirements/23§3。band_id 是大写业务键（机器码 G0–G3），表内唯一；
+# 其他构筑表的 band_id 写同一机器码，用 x-target + x-target-key: band_id 引用本表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+x-unique: [band_id]
+required: [band_id, tier_scope, required_slot_count, wrong_class_weapon_allowed, teaching_gear_counts,
+  min_qualified_affix_count, key_slot_ids, enhance_min_level, skill_bar_valid_required, soul_requirement, usage_key]
+properties:
+  band_id: {enum: [G0, G1, G2, G3]}
+  judge_realm_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  tier_scope: {enum: [CURRENT_REALM, JUDGE_REALM]}
+  required_slot_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+  wrong_class_weapon_allowed: {const: false}
+  # G1“教学装计入”。
+  teaching_gear_counts: {type: boolean}
+  # G2、G3 的套装条件；原文没给结构（“合法4件套或等效散件”“6件职业套或4+3/4+2混搭”），暂用大写机器码。
+  set_requirement: {$ref: ../../_common/types.schema.yaml#/$defs/code_id}
+  min_qualified_affix_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+  key_slot_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: item/slots}
+  # 资质 1.12、1.20 一类的值超过 10000，用 bps_wide。
+  key_slot_min_aptitude_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps_wide}
+  other_slot_min_aptitude_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps_wide}
+  enhance_min_level: {type: integer, minimum: 0}
+  skill_bar_valid_required: {type: boolean}
+  soul_requirement:
+    type: object
+    additionalProperties: false
+    required: [natal_required, min_equipped_count, min_quality_souls, distinct_active_required, function_loop_required]
+    properties:
+      natal_required: {type: boolean}
+      min_equipped_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+      min_quality_souls:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [quality_id, min_count]
+          properties:
+            quality_id: {$ref: ../../_common/types.schema.yaml#/$defs/quality_id}
+            min_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+      wild_quality_required:
+        type: object
+        additionalProperties: false
+        required: [quality_id, min_count]
+        properties:
+          quality_id: {$ref: ../../_common/types.schema.yaml#/$defs/quality_id}
+          min_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+      distinct_active_required: {type: boolean}
+      functional_match_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+      function_loop_required: {type: boolean}
+  usage_key: {$ref: ../../_common/types.schema.yaml#/$defs/key}
+  min_quality_slot_count:
+    type: object
+    additionalProperties: false
+    required: [quality_id, count]
+    properties:
+      quality_id: {$ref: ../../_common/types.schema.yaml#/$defs/quality_id}
+      count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
+# tier_scope=JUDGE_REALM 时按 judge_realm_id 判定（DEC-2026-071），此时 judge_realm_id 必填。
+if:
+  properties: {tier_scope: {const: JUDGE_REALM}}
+then:
+  required: [judge_realm_id]
+unevaluatedProperties: false

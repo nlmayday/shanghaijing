@@ -1,0 +1,55 @@
+# combat/builds/power_formula_version：战力指标与展示评分（06_data/04§5.9；DEC-2026-070）。取值读构筑专项 02_requirements/23§4.1–§4.3。
+# 版本号即行 id，23§11.2 埋点 power_formula_version 写此 id。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [metrics, scenes, excluded_contributions, normalization_baseline, display_clamp, display_score_formula,
+  role_weight_profile_ids, upgrade_compare]
+properties:
+  metrics:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [metric_id, formula]
+      properties:
+        # 机器码照原文大小写。
+        metric_id: {enum: [DPS_60, Burst_3, EHP, Recovery_5, Control_60, Mobility_60]}
+        window_ms: {$ref: ../../_common/types.schema.yaml#/$defs/ms}
+        formula: {$ref: ../../_common/types.schema.yaml#/$defs/formula}
+  # 所有指标同时报告 PVE 与 PVP 场景版本（23§4.1）。
+  scenes:
+    type: array
+    minItems: 2
+    uniqueItems: true
+    items: {enum: [PVE, PVP]}
+  excluded_contributions:
+    type: array
+    uniqueItems: true
+    items: {enum: [OVERHEAL, SHIELD_OVERWRITE, CC_ON_IMMUNE, EMPTY_DISPLACEMENT, SUMMON_INVALID_HIT]}
+  normalization_baseline: {const: SAME_NODE_SAME_ROLE_G1}
+  display_clamp:
+    type: object
+    additionalProperties: false
+    required: [min_fp, max_fp]
+    properties:
+      min_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp}
+      max_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp}
+  # 展示评分式，结算取整 ROUND_HALF_UP（DEC-2026-070）。
+  display_score_formula:
+    $ref: ../../_common/types.schema.yaml#/$defs/formula
+    properties:
+      rounding: {const: ROUND_HALF_UP}
+  role_weight_profile_ids:
+    $ref: ../../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: combat/builds/role_weight_profile
+  upgrade_compare:
+    type: object
+    additionalProperties: false
+    required: [other_core_metric_max_drop_bps]
+    properties:
+      other_core_metric_max_drop_bps: {$ref: ../../_common/types.schema.yaml#/$defs/bps}
+unevaluatedProperties: false

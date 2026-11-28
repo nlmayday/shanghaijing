@@ -1,0 +1,25 @@
+# item/qualities：五个品阶（06_data/04§6.2；DEC-2026-072）。取值读 07§4。
+# 品阶 ID 固定为 fan、ling、bao、xian、shen，显示名走 display_name_key。
+# 仙神装备的手动战斗、精英及以上资格只在 natural_source_rule 表达（06_data/04§8.3）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.2]
+x-primary: quality_id
+x-unique: [order]
+required: [quality_id, order, base_multiplier_fp, affix_count, drop_visual, trade_rule, natural_source_rule]
+properties:
+  quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  order: {type: integer, minimum: 1, maximum: 5}
+  # 品阶系数 Q，10000 = 1.00。
+  base_multiplier_fp:
+    $ref: ../_common/types.schema.yaml#/$defs/fp
+    minimum: 1
+  # 07§4“词条数”列的上限；逐条数量权重在 affix/affix_roll_tables（AFFIX-ROLL-V1）。
+  affix_count: {$ref: ../_common/types.schema.yaml#/$defs/count, maximum: 3}
+  # 掉落表现资源（03_content/13§2 资源 ID）。
+  drop_visual: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  # 交易规则与天然来源资格：文档未给取值表，先写机器码。
+  trade_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  natural_source_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

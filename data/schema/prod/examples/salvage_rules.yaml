@@ -1,0 +1,23 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: salvage_rules
+sources: [02_requirements/22§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: salvage_lianqi
+    display_name_key: loc.prod.salvage.lianqi
+    realm: lianqi
+    slot_weight: col:item/slots/weight_bps
+    grade_q: col:item/qualities/base_multiplier_fp
+    node_formula: {formula: prod.salvage_output, rounding: FLOOR}
+    binding_output: SAME_AS_INPUT
+    entitlement_output: 0

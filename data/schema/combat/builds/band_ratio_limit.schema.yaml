@@ -1,0 +1,15 @@
+# combat/builds/band_ratio_limit：档位间比值限制（06_data/04§5.9；DEC-2026-063、DEC-2026-072）。取值读构筑专项 02_requirements/23§6 属性带表下第一段。
+# floor_fp 是“终局追求不足”下限线。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [metric, numerator_band_id, denominator_band_id, observation_fp, blocking_fp]
+properties:
+  metric: {enum: [PVE_DPS, PVP_EHP]}
+  numerator_band_id: {enum: [G0, G1, G2, G3], x-target: combat/builds/build_band, x-target-key: band_id}
+  denominator_band_id: {enum: [G0, G1, G2, G3], x-target: combat/builds/build_band, x-target-key: band_id}
+  observation_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+  blocking_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+  floor_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+unevaluatedProperties: false

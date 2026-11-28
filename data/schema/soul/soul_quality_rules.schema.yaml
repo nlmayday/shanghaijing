@@ -1,0 +1,95 @@
+# soul/soul_quality_rules：兽魂品质、资质、被动、异变与来源上限（06_data/04§7，DEC-2026-046）。
+# 取值读兽魂专项§2、§5、§6、§8、§9、§12。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+required: [grades, aptitude_bands, ability_value_formula, passive_budget_formula, passive_affixes,
+  passive_count_per_instance, mutation_rate_bps, mutation_max_per_instance, mutations, no_mutation_source_categories,
+  max_quality_by_source_category, natural_source_rule]
+properties:
+  grades:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items:
+      type: object
+      additionalProperties: false
+      required: [quality_id, grade_coefficient_fp, passive_budget_index]
+      properties:
+        quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+        grade_coefficient_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+        passive_budget_index: {type: integer, minimum: 0, x-unit: budget_index}
+  # 与 affix/aptitude_bands 同名同构；资质是倍率（1.10 写 11000），所以用 bps_wide。
+  aptitude_bands:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [band_id, min_bps, max_bps, weight, display_key]
+      properties:
+        band_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+        min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_wide}
+        max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_wide}
+        weight: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+        display_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  ability_value_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  passive_budget_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  passive_affixes:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [passive_id, stat_id, value_per_point_fp, scale_basis, allowed_species_ids]
+      properties:
+        passive_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        stat_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        # 精度由 Schema 声明（06_data/04§7）：1000000 = 1.0，节点攻击 0.08% 写 800，固定值 0.5 写 500000。
+        value_per_point_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0, x-scale: 1000000}
+        scale_basis: {enum: [NODE_ATK, NODE_HP, NODE_DEF, FLAT]}
+        allowed_species_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: soul/soul_species}
+  passive_count_per_instance: {const: 1}
+  # 以品阶为键的分组；五个成员逐一写出，后缀检查按成员检查。
+  mutation_rate_bps:
+    $ref: ../_common/types.schema.yaml#/$defs/quality_map
+    additionalProperties: false
+    properties:
+      fan: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      ling: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      bao: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      xian: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      shen: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  mutation_max_per_instance: {const: 1}
+  mutations:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [mutation_id, apply_effect_ids]
+      properties:
+        mutation_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+        apply_effect_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: skill/effects}
+        allowed_species_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: soul/soul_species}
+        # 互斥异变的 mutation_id（兽魂专项§9.2）。
+        exclusive_with_ids: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+        icd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  no_mutation_source_categories:
+    type: array
+    uniqueItems: true
+    items: {enum: [NATAL, GUILD, RANGER]}
+  max_quality_by_source_category:
+    type: object
+    additionalProperties: false
+    required: [NATAL, WILD, GUILD, RANGER, FUSED]
+    properties:
+      NATAL: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+      WILD: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+      GUILD: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+      RANGER: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+      FUSED: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  # 文档没有给类型（“仙神供给只来自合格野外/洞天掉落”），暂写规则码。
+  natural_source_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

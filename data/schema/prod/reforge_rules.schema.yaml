@@ -1,0 +1,23 @@
+# prod/reforge_rules：重铸（06_data/04§6.4 与 22§10 并集）。取值读 22§5、07§13。
+# 教学装（progression_entitlement）不能作祭品，由校验器执行。成本由 cost 公式现算，不存成本格子（P0-D09）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.4, 02_requirements/22§10]
+required: [target_type, sacrifice_filter, attempt_limit, cost, result_pool, pending_ttl_ms, timeout_action]
+properties:
+  # 目标装备类型（基础散件与套装、唯一的祭品规则不同，22§5）；文档未给取值表，先写机器码。
+  target_type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 祭品条件机器码（22§5 祭品规则）；文档未给取值表。
+  sacrifice_filter: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 每件装备的重铸次数上限（22§5）。
+  attempt_limit: {type: integer, minimum: 1, x-unit: count}
+  # 重铸材料与灵石式（22§5 M_reforge 与灵石式，结算取整 CEIL）。
+  cost: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # 结果抽取规则：词条家族与档位权重按 AFFIX-ROLL-V1（07§13），指向 affix/affix_roll_tables 的一行。
+  result_pool: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: affix/affix_roll_tables}
+  pending_ttl_ms:
+    $ref: ../_common/types.schema.yaml#/$defs/ms
+    const: 86400000
+  timeout_action: {const: KEEP_OLD}
+unevaluatedProperties: false

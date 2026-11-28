@@ -1,0 +1,33 @@
+# 合法样例（P0-D04）：结构示范。
+table: currencies
+sources: [02_requirements/11§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: spirit_stone
+    display_name_key: loc.eco.currency.spirit_stone
+    currency_id: SPIRIT_STONE
+    scope: CHARACTER
+    tradable: true
+    convertible_to: []
+    amount_type: INT64
+    sources: [KILL, NPC_SELL]
+    sinks: [TAX, NPC_SHOP, REPAIR]
+  - id: soul_essence
+    display_name_key: loc.eco.currency.soul_essence
+    currency_id: SOUL_ESSENCE
+    scope: CHARACTER
+    tradable: false
+    convertible_to: []
+    amount_type: INT64
+    sources: [KILL]
+    sinks: [SOUL_CRAFT]

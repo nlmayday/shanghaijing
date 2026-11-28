@@ -1,0 +1,36 @@
+# eco/currencies：货币定义（06_data/04§10.1；经济专项§2，DEC-2026-058）。
+# currency_id 是文档定的大写机器码，与小写 id 不同，所以写 x-unique 而不是 x-primary。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10.1]
+x-unique: [currency_id]
+required: [currency_id, scope, tradable, convertible_to, amount_type, sources, sinks]
+properties:
+  currency_id: {enum: [SPIRIT_STONE, XUAN_JADE, GUILD_CONTRIBUTION, RANGER_REPUTATION, SOUL_ESSENCE]}
+  scope: {enum: [CHARACTER, ACCOUNT, GUILD]}
+  tradable: {type: boolean}
+  convertible_to:
+    type: array
+    uniqueItems: true
+    items: {enum: [SPIRIT_STONE, XUAN_JADE, GUILD_CONTRIBUTION, RANGER_REPUTATION, SOUL_ESSENCE]}
+    x-target: eco/currencies
+    x-target-key: currency_id
+  amount_type: {const: INT64}
+  # 来源与去向分类：文档没有给机器码清单（经济专项§2），暂写大写码。
+  sources: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  sinks: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+allOf:
+  # 玄玉与灵石互不可兑换，convertible_to 必须为空（06_data/04§10.1）。
+  - if:
+      properties: {currency_id: {enum: [SPIRIT_STONE, XUAN_JADE]}}
+    then:
+      properties: {convertible_to: {maxItems: 0}}
+  # 灵粹角色绑定、不可交易（DEC-2026-058）。
+  - if:
+      properties: {currency_id: {const: SOUL_ESSENCE}}
+    then:
+      properties:
+        scope: {const: CHARACTER}
+        tradable: {const: false}
+unevaluatedProperties: false

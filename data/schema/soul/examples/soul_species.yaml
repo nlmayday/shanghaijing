@@ -1,0 +1,46 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: soul_species
+sources: [02_requirements/08§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: qiongqi
+    display_name_key: loc.soul.qiongqi.name
+    species_id: qiongqi
+    active_skill_id: soul_qiongqi_active
+    natal_selectable: true
+    scaling_target: DAMAGE
+    role_tags: [BURST]
+    counter_tags: [SHIELD_BREAK]
+    regions:
+      - region_id: qingqiu
+        rarity: COMMON
+      - region_id: chiyan
+        rarity: COMMON
+    icon_asset_id: SOL_QIONGQI_ICON_UI_V001
+    asset_prompt_ref: ART-PROMPT-001
+  - id: yinglong
+    display_name_key: loc.soul.yinglong.name
+    species_id: yinglong
+    active_skill_id: soul_yinglong_active
+    natal_selectable: false
+    scaling_target: NONE
+    role_tags: [MOBILITY]
+    counter_tags: []
+    regions:
+      - region_id: qingqiu
+        rarity: RARE
+        source_event_tag: EVENT_VARIANT
+      - region_id: kunlun
+        rarity: COMMON
+    icon_asset_id: SOL_YINGLONG_ICON_UI_V001
+    asset_prompt_ref: ART-PROMPT-001

@@ -1,0 +1,27 @@
+# 合法样例（P0-D04）：结构示范。
+table: red_name_service_permissions
+sources: [02_requirements/12§5, 02_requirements/24§4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: red_light
+    display_name_key: loc.pk.red.light
+    tier: LIGHT
+    deny_services: [WAREHOUSE, MARKET_LIST, MARKET_BUY, TELEPORT, HIGH_VALUE_MAIL]
+    allow_services: [BASIC_POTION, SOUL_REPAIR, BASIC_BUYBACK]
+    deny_message_keys: [loc.pk.red.deny_service]
+  - id: red_mid
+    display_name_key: loc.pk.red.mid
+    tier: MID
+    deny_services: [WAREHOUSE, MARKET_LIST, MARKET_BUY, TELEPORT, HIGH_VALUE_MAIL, FORGE]
+    allow_services: [BASIC_POTION, SOUL_REPAIR, BASIC_BUYBACK]
+    deny_message_keys: [loc.pk.red.deny_service, loc.pk.red.deny_forge]

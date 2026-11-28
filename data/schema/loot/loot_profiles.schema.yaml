@@ -1,0 +1,42 @@
+# loot/loot_profiles：掉落配置（06_data/04§8.3，含 DEC-2026-046 补充字段）。执行顺序固定（DEC-2026-040）；
+# 缩放公式与每周合格稀有奖励次数只读怪物掉落专项§5、§8、§9。
+# eligibility、shared_pool、personal_pool、luck_rule、ownership、ground_expiry、audit_level 文档只给名字没给结构，
+# 暂写规则码，待补字段定义。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.3]
+required: [death_roll_count, eligibility, shared_pool, personal_pool, quality_pool_ref, template_filter, luck_rule,
+  ownership, ground_expiry, audit_level, party_scale, hp_scale_basis, weekly_rare_reward_cap_ref, vein_tax_right_grant,
+  item_level_roll_id]
+properties:
+  death_roll_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
+  eligibility: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  shared_pool: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  personal_pool: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  quality_pool_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: loot/quality_pools}
+  # 写 loot/source_filters 的 id（DEC-2026-071）。
+  template_filter: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: loot/source_filters}
+  luck_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  ownership: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  ground_expiry: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  audit_level: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  party_scale:
+    type: object
+    additionalProperties: false
+    required: [basis, formula_ref, applies_to]
+    properties:
+      basis: {const: ELIGIBLE_COUNT}
+      formula_ref: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+      applies_to:
+        type: array
+        uniqueItems: true
+        items: {enum: [EQUIPMENT_ROLLS, MATERIAL, CULTIVATION_POOL, SPIRIT_POOL]}
+  hp_scale_basis: {const: ENTRY_COUNT}
+  weekly_rare_reward_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 只对怪物死亡事件生成的可交易装备与兽魂为真（DEC-2026-022）。
+  vein_tax_right_grant: {type: boolean}
+  # 不产天然兽魂的来源（团队首领副本版、昆仑天阙）留空（DEC-2026-071）。
+  soul_quality_pool_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: soul/soul_quality_pools}
+  item_level_roll_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: loot/item_level_rolls}
+unevaluatedProperties: false

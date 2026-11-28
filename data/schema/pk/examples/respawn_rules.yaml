@@ -1,0 +1,25 @@
+# 合法样例（P0-D04）：结构示范。
+table: respawn_rules
+sources: [02_requirements/12§10, 02_requirements/12§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: respawn_default
+    display_name_key: loc.pk.respawn.name
+    respawn_point_rule: NEAREST_ACTIVE_CAMP
+    restore_bps_ref: param:PK-RESPAWN-RULES-V1/restore_bps
+    protection_ms_ref: param:PK-RESPAWN-RULES-V1/protection_ms
+    protection_break_actions: [ATTACK, CAST, PICKUP, ENTER_RISK_ZONE, CANCEL]
+    anti_harassment:
+      window_ms_ref: param:PK-RESPAWN-RULES-V1/anti_harassment.window_ms
+      kill_count_ref: param:PK-RESPAWN-RULES-V1/anti_harassment.kill_count
+      relief: FREE_SAFE_LINE_SWITCH

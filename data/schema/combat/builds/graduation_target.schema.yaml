@@ -1,0 +1,14 @@
+# combat/builds/graduation_target：正式目标周期（06_data/04§5.9；DEC-2026-064、DEC-2026-071）。取值读构筑专项 02_requirements/23§7.3；
+# 小时目标以主数值表§5 为准，只写参数引用，单位分钟。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [band_id, clock_start, p50_effective_min_ref, p90_effective_min_ref]
+properties:
+  band_id: {enum: [G0, G1, G2, G3], x-target: combat/builds/build_band, x-target-key: band_id}
+  realm_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  clock_start: {enum: [ENTER_REALM, CURRENT_REALM_STAY, SINCE_REALM]}
+  p50_effective_min_ref: {$ref: ../../_common/types.schema.yaml#/$defs/param_ref}
+  p90_effective_min_ref: {$ref: ../../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

@@ -1,0 +1,23 @@
+# prod/refine_material：五阶炼器材料（06_data/04§6.4 与 22§10 并集）。取值读 22§1。
+# 材料编号照 22§1（如 MAT-REF-LQ），配置 id 用其小写（data/README.md §4）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.4, 02_requirements/22§10]
+x-primary: material_id
+required: [material_id, realm, binding, upgrade_recipe, sources]
+properties:
+  material_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  realm: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  # 绑定规则机器码（任一绑定输入使结果绑定，22§1）；文档未给取值表。
+  binding: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 由低一阶升阶到本阶的配方（22§1：5 份低一阶合 1 份，灵石 ceil(10×r_target)）；最低阶没有升阶配方，写 null。
+  upgrade_recipe:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # 主要来源机器码（22§1“主要来源”列）；文档未给取值表。
+  sources:
+    $ref: ../_common/types.schema.yaml#/$defs/code_ids
+    minItems: 1
+unevaluatedProperties: false

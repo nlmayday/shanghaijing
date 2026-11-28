@@ -1,0 +1,58 @@
+# eco/valuation_rules：系统最低估值（06_data/04§10.1；经济专项§7.6，唯一权威）。供直接交易税、宗门仓库提取税、
+# 区域税税基和洞天抵押使用；基数与倍率只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10.1]
+required: [valuation, no_sample_action, system_min_table, equipment_multipliers, off_table_action, collateral_uses,
+  sample_rule, valuation_version, recheck_on_change]
+properties:
+  valuation: {const: "MAX(MEDIAN_7D_SAME_TEMPLATE, SYSTEM_MIN)"}
+  no_sample_action: {const: USE_SYSTEM_MIN}
+  system_min_table:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [asset_type, quality_id, base_ref, r_source, rounding]
+      properties:
+        asset_type: {enum: [EQUIPMENT, SOUL, REFINE_MATERIAL, SOUL_FRAGMENT]}
+        quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+        base_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        r_source: {enum: [ITEM_REALM, SOUL_REALM, NONE]}
+        rounding: {const: CEIL}
+  equipment_multipliers:
+    type: object
+    additionalProperties: false
+    required: [set_or_unique_ref, top_aptitude_ref, natural_limit_ref, enhance_invest_share_ref]
+    properties:
+      set_or_unique_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      top_aptitude_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      natural_limit_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      enhance_invest_share_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  off_table_action:
+    type: object
+    additionalProperties: false
+    required: [direct_trade, non_depositor_warehouse_withdraw, market]
+    properties:
+      direct_trade: {const: DENY}
+      non_depositor_warehouse_withdraw: {const: DENY}
+      market: {const: ALLOW}
+  # 抵押额只取系统最低估值，不读成交价。
+  collateral_uses: {const: SYSTEM_MIN_ONLY}
+  sample_rule:
+    type: object
+    additionalProperties: false
+    required: [window_ref, min_sample_ref, outlier_filter_ref]
+    properties:
+      window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      min_sample_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      outlier_filter_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 文档没有给类型，暂用从 1 起的整数。
+  valuation_version: {type: integer, minimum: 1}
+  recheck_on_change:
+    type: array
+    uniqueItems: true
+    items: {enum: [TRANSFER_TAX, COLLATERAL_EXPECTED_LOSS, SOUL_REPAIR_CAP]}
+unevaluatedProperties: false

@@ -1,0 +1,19 @@
+# realm/realm_nodes：二十个境界节点（06_data/04§5.1）。取值读 02_requirements/06§3、主数值表§2。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.1]
+x-unique: [node_id]
+required: [node_id, realm_id, stage_index, cultivation_required, base_attack, base_hp, base_defense, K, unlock_ids]
+properties:
+  node_id: {type: integer, minimum: 1, maximum: 20}
+  realm_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  stage_index: {type: integer, minimum: 1, maximum: 4}
+  cultivation_required: {type: integer, minimum: 0, x-unit: cultivation}
+  base_attack: {type: integer, minimum: 1}
+  base_hp: {type: integer, minimum: 1}
+  base_defense: {type: integer, minimum: 1}
+  K: {type: integer, minimum: 1}
+  unlock_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids}
+  trial_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/trial_definition}
+unevaluatedProperties: false

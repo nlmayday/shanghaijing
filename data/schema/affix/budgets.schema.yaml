@@ -1,0 +1,54 @@
+# affix/budgets：装备预算（06_data/04§6.3，DEC-2026-046、DEC-2026-071）。取值读 07§6、§6.1、§7、§7.2。
+# 基础属性整套总值只在 set_base_epu 存一处，三轴合计与逐部位分配由 item/slots.base_epu 推出。
+# EPU 为定点数（节点单位成本带小数，07§6），x-scale 10000 = 1 EPU。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.3]
+required: [set_natural_budget_epu, set_base_epu, unit_cost_formula, tier_cost_epu, share_by_type, unused_budget,
+  overflow_steps]
+properties:
+  set_natural_budget_epu: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  set_base_epu: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  # 节点单位成本式（攻击、HP、防御各一式，07§6）；多个取整点用 rounding 列表按步骤声明。
+  unit_cost_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # 非基础属性词条的标称档位成本 T1..T5（07§7）。
+  tier_cost_epu:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  # 07§6.1 预算分配表，三种装备类型各一项。普通词条区间只有唯一装备给了（UNIQUE 必填，其余留空）。
+  share_by_type:
+    type: array
+    minItems: 3
+    maxItems: 3
+    allOf:
+      - contains: {properties: {equipment_type: {const: NORMAL}}}
+      - contains: {properties: {equipment_type: {const: SET_MEMBER}}}
+      - contains: {properties: {equipment_type: {const: UNIQUE}}}
+    items:
+      type: object
+      additionalProperties: false
+      required: [equipment_type, base_share_min_bps, base_share_max_bps, reserve_min_bps, reserve_max_bps]
+      properties:
+        equipment_type: {enum: [NORMAL, SET_MEMBER, UNIQUE]}
+        base_share_min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+        base_share_max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+        affix_share_min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+        affix_share_max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+        reserve_min_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+        reserve_max_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      if:
+        properties: {equipment_type: {const: UNIQUE}}
+      then:
+        required: [affix_share_min_bps, affix_share_max_bps]
+      else:
+        not:
+          anyOf:
+            - {required: [affix_share_min_bps]}
+            - {required: [affix_share_max_bps]}
+  unused_budget: {const: DISCARD}
+  # 07§7.2 超预算处理的四步顺序。
+  overflow_steps: {const: [LOWER_BASE_SHARE, DOWNGRADE_TIER_REVERSE, REROLL_CHEAPER_FAMILY, DROP_LAST_AFFIX]}
+unevaluatedProperties: false

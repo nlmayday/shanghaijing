@@ -1,0 +1,18 @@
+# realm/breakthrough_events：渡劫事件（06_data/04§10；成长专项§8.1、技术状态机§20.10）。数值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [prepare_s_ref, event_s_ref, leave_radius_s_ref, helper_weekly_cap_ref, helper_bundle_ref, fail_refund_ref,
+  platform_ids, mutual_lock_with_trial]
+properties:
+  prepare_s_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  event_s_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  leave_radius_s_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  helper_weekly_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # helper_bundle_ref(BUD-SOCIAL)：协助奖励包，走社会预算账户。
+  helper_bundle_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_ref, x-target: quest/reward_bundles}
+  fail_refund_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  platform_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/maps}
+  mutual_lock_with_trial: {const: true}
+unevaluatedProperties: false

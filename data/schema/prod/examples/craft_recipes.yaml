@@ -1,0 +1,29 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: craft_recipes
+sources: [02_requirements/22§4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: craft_lianqi_robe_fan
+    display_name_key: loc.prod.craft.lianqi_robe_fan
+    realm: lianqi
+    slot: robe
+    input_grade: fan
+    count: 3
+    output_weights: {fan: 8000, ling: 2000}
+    output_node: MIN_INPUT
+    cost:
+      formula: prod.craft_cost
+      rounding:
+        - {step: material, mode: CEIL}
+        - {step: spirit_stone, mode: CEIL}
+    item_level_roll_id: item_level_default

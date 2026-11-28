@@ -1,0 +1,91 @@
+# 公共类型（06_data/04§4；data/README.md §5、§6）。
+# 字段名带后缀时必须引用对应类型，gamedata/schema 的检查会拒绝没引用的 Schema：
+#   _ms → ms  _ttl → ttl  _s → s  _h → h  _d → d  _min → min
+#   _m → m（连续几何用 m_continuous，并写 x-continuous: true）  _mm_s → mm_s
+#   _bps → bps（可超过 100% 的用 bps_wide，可为负的用 bps_signed）  _weight → weight
+#   _count → count  _amount → amount  _fp、_ratio_fp → fp  _key → key
+#   _id → object_id / code_id / resource_id，或写 enum/const  _ids → 同上的数组
+#   _ref → param_ref / col_ref / object_ref / code_id / state_machine_ref
+#   名字含 formula（formula_version 除外）→ formula
+#   带后缀的列表（如 daily_active_hours_h[]）按元素检查；带后缀的分组（如 weights_bps{dps, ehp}）按没有自己后缀的成员检查。
+#   任何后缀字段都可以写列引用 col_ref。
+# 引用：x-target: <域>/<表> 按目标表的 id 解析；目标以大写业务键为键时（如 build_band.band_id=G1）
+#   另写 x-target-key: <目标表字段>，按该字段解析。
+$schema: https://json-schema.org/draft/2020-12/schema
+$defs:
+  ms: {type: integer, minimum: 0, x-unit: ms}
+  ttl: {type: integer, minimum: 0, x-unit: ms}
+  s: {type: integer, minimum: 0, x-unit: s}
+  h: {type: integer, minimum: 0, x-unit: h}
+  d: {type: integer, minimum: 0, x-unit: d}
+  min: {type: integer, minimum: 0, x-unit: min}
+  m: {type: number, minimum: 0, multipleOf: 0.5, x-unit: m}
+  m_continuous: {type: number, minimum: 0, multipleOf: 0.001, x-unit: m, x-continuous: true}
+  mm_s: {type: integer, minimum: 0, x-unit: mm/s}
+  bps: {type: integer, minimum: 0, maximum: 10000, x-unit: bps}
+  bps_wide: {type: integer, minimum: 0, maximum: 100000000, x-unit: bps}
+  bps_signed: {type: integer, minimum: -10000, maximum: 10000, x-unit: bps}
+  weight: {type: integer, minimum: 0}
+  count: {type: integer, minimum: 0}
+  amount: {type: integer, minimum: 0}
+  fp: {type: integer, x-scale: 10000}
+  key: {type: string, pattern: "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"}
+  timestamp:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+  # 配置对象的 id（data/README.md §4）。
+  object_id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
+  # 文档定的机器码与业务键（大写，如 CULT-OFFLINE、SPIRIT_STONE、AFFIX-ROLL-V1）。
+  code_id: {type: string, pattern: "^[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*$"}
+  # 资源 ID（03_content/13§2）。
+  resource_id:
+    type: string
+    pattern: "^(CHR|SKL|EQP|SOL|MON|ENV|VFX|UI|CIN)_[A-Z0-9]+_[A-Z0-9]+_[A-Z]+_V[0-9]{3}$"
+  object_ids:
+    type: array
+    uniqueItems: true
+    items: {$ref: "#/$defs/object_id"}
+  code_ids:
+    type: array
+    uniqueItems: true
+    items: {$ref: "#/$defs/code_id"}
+  # 参数引用 param:<参数集ID>/<参数键>（data/README.md §6）。
+  param_ref:
+    type: string
+    pattern: "^param:[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-V[1-9][0-9]*/[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+    x-ref: param
+  # 列引用 col:<域>/<表>/<字段>。
+  col_ref:
+    type: string
+    pattern: "^col:[a-z]+(/[a-z][a-z0-9_]*)+/[A-Za-z][A-Za-z0-9_]*$"
+    x-ref: col
+  # 指向另一个配置对象的 _ref 字段，目标表写在字段上的 x-target。
+  object_ref: {$ref: "#/$defs/object_id"}
+  # 状态机引用，照文档原样（如 TECH-DOMAIN-001§20.4），按 _common/state_machines.yaml 解析。
+  state_machine_ref: {type: string, pattern: "^[A-Z][A-Z0-9-]*§[0-9.]+$"}
+  rounding_mode: {enum: [FLOOR, CEIL, ROUND_HALF_UP, BANKERS]}
+  # 公式字段：公式 ID 与结算取整（data/README.md §5）。
+  formula:
+    type: object
+    additionalProperties: false
+    required: [formula, rounding]
+    properties:
+      formula: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
+      rounding:
+        oneOf:
+          - {$ref: "#/$defs/rounding_mode"}
+          - type: array
+            minItems: 1
+            items:
+              type: object
+              additionalProperties: false
+              required: [step, mode]
+              properties:
+                step: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
+                mode: {$ref: "#/$defs/rounding_mode"}
+  # 以五个品阶 ID 为键的映射（06_data/04§6.2，DEC-2026-072）；值的类型在使用处用 additionalProperties 写。
+  quality_map:
+    type: object
+    required: [fan, ling, bao, xian, shen]
+    propertyNames: {enum: [fan, ling, bao, xian, shen]}
+  quality_id: {enum: [fan, ling, bao, xian, shen]}

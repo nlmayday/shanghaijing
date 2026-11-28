@@ -1,0 +1,44 @@
+table: fixture
+sources:
+  - 06_data/04§4
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-FIXTURE-1
+rows:
+  - id: f1
+    display_name_key: loc.fixture.f1.name
+    node_id: 1
+    window_ms: 5000
+    range_m: 2.5
+    chance_bps: 500
+    pick_weight: 7
+    stack_count: 3
+    cost_amount: 120
+    ratio_fp: 15000
+    name_key: loc.fixture.f1.label
+    damage_formula: {formula: combat.final_damage, rounding: FLOOR}
+    rate_ref: param:FIXTURE-RATES-V1/base_rate
+  - id: f2
+    display_name_key: loc.fixture.f2.name
+    node_id: 2
+    window_ms: 0
+    range_m: 0.5
+    chance_bps: 10000
+    pick_weight: 0
+    stack_count: 0
+    cost_amount: 0
+    ratio_fp: -500
+    name_key: loc.fixture.f2.label
+    damage_formula:
+      formula: combat.final_damage
+      rounding:
+        - {step: base, mode: FLOOR}
+        - {step: crit, mode: CEIL}

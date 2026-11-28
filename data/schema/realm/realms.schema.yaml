@@ -1,0 +1,18 @@
+# realm/realms：五个大境界（06_data/04§5.6）。r_ratio_fp 是无理数倍率的定点值，缩放见 x-scale。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.6]
+x-unique: [realm_order]
+x-primary: realm_id
+required: [realm_id, realm_order, r_ratio_fp, std_cultivation_per_hour, normal_kill_cultivation]
+properties:
+  realm_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  realm_order: {type: integer, minimum: 1, maximum: 5}
+  r_ratio_fp:
+    $ref: ../_common/types.schema.yaml#/$defs/fp
+    minimum: 1
+    x-scale: 1000000
+  std_cultivation_per_hour: {type: integer, minimum: 0, x-unit: cultivation/h}
+  normal_kill_cultivation: {type: integer, minimum: 0, x-unit: cultivation}
+unevaluatedProperties: false

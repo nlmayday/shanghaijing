@@ -1,0 +1,211 @@
+# skill/skills：技能（06_data/04§5.3；专项并集 DEC-2026-048、DEC-2026-060、DEC-2026-071、DEC-2026-069；
+# 同义对照 06_data/04§2.1 门派技能专项一行）。取值读 02_requirements/04§5–§8、§9.2、§11 与 05§7.0。
+#
+# 记号展开：class/monster/soul_owner → class_owner、monster_owner、soul_owner；name/desc_key → name_key、desc_key；
+# radius/length/width/angle → 同名四字段（单位见 x-unit）；cast/impact/vfx/audio_cue → cast_cue、impact_cue、vfx_cue、audio_cue。
+# 原文未带 ? 的字段都必填；对某类技能不适用的（如怪物技能没有 route、纯伤害技能没有 healing_formula）
+# 写 null，字段不能省略。三个 owner 恰有一个非空。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.3, 06_data/04§2.1]
+x-primary: skill_id
+required: [skill_id, class_owner, monster_owner, soul_owner, name_key, desc_key, icon_id, route, unlock_node, is_finisher,
+  cast_type, target_rule, range_m, windup_ms, commit_at_ms, recovery_ms, cooldown_ms, cancel_rule, movement_rule,
+  resource_id, cost, refund_rule, charge_count, budget_coefficient_fp,
+  shape, radius, length, width, angle, max_targets, collision, line_of_sight,
+  coefficient_fp, flat_value, damage_type, formula_version, hit_timing, blockable, interruptible, interrupt_power,
+  interrupt_by_damage_pct, pvp_self_effect_scale_ref, healing_formula, shield_formula,
+  apply_effect_ids, duration_ms, stack_rule, dispel_tags, DR_group,
+  telegraph_asset, cast_cue, impact_cue, vfx_cue, audio_cue, animation_event,
+  ai_tags, recommendation_tags, risk_text_key, combat_log_key]
+properties:
+  # —— 身份 ——
+  skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  class_owner:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: class/classes
+  monster_owner:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: monster/monster_templates
+  # 兽魂神通是 soul_species 的神通字段组（data/README.md §2 第 1 条）。
+  soul_owner:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: soul/soul_species
+  name_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  icon_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  # route＝功法（02_requirements/04§1“功法：同一门派内的两条战斗路线”）；普攻、核心主动、怪物与神通为 null。
+  route:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: skill/manuals
+  # unlock_node：成长节点 1–20（02_requirements/04§2.2 解锁表）；非门派技能为 null。
+  unlock_node:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 1, maximum: 20}
+  is_finisher: {type: boolean}
+  # —— 施放 ——
+  cast_type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  target_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  range_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  windup_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  commit_at_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  recovery_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  cooldown_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  cancel_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 技能位移规则；位移上限受 02_requirements/05§10.3 约束。无位移的技能为 null。
+  movement_rule:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 以下三项留空取 combat_rules.interrupt_rules 的缺省值（DEC-2026-071）。
+  cast_stability: {type: integer, minimum: 0}
+  interrupt_immune: {type: boolean}
+  on_interrupt:
+    type: object
+    additionalProperties: false
+    required: [mp_cost_ratio_bps, cooldown_ratio_bps]
+    properties:
+      mp_cost_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      cooldown_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  # —— 资源 ——
+  resource_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/resource_rules}
+  cost: {type: integer, minimum: 0, x-unit: resource}
+  refund_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # DEC-2026-069：属性战斗专项§2.3 开放技能充能之前只能为 1。
+  charge_count: {$ref: ../_common/types.schema.yaml#/$defs/count, const: 1}
+  # 门派技能专项§9.2 预算系数 C，resource_rules.cost_formula 的输入；固定普攻与非门派技能为 null。
+  budget_coefficient_fp:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+  # —— 几何 ——
+  shape: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  radius:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m}
+  length:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m}
+  width:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/m}
+  angle:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 0, maximum: 360}
+    x-unit: deg
+  max_targets: {type: integer, minimum: 1}
+  collision: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  line_of_sight: {type: boolean}
+  # —— 结算 ——
+  coefficient_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+  flat_value: {type: integer, minimum: 0}
+  damage_type:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  formula_version: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
+  hit_timing: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  blockable: {type: boolean}
+  interruptible: {type: boolean}
+  interrupt_power: {type: integer, minimum: 0}
+  # 机制声明的伤害阈值打断（02_requirements/05§7.0 interrupt_by_damage=X%）；未声明为 null。
+  interrupt_by_damage_pct:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 0, maximum: 100}
+    x-unit: percent
+  # 自疗自盾 PVP 折减（02_requirements/05§6.5）；不含自疗自盾的技能为 null。
+  pvp_self_effect_scale_ref:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  healing_formula:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  shield_formula:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  # DEC-2026-060：缺省为 1.0，只乘本技能自身伤害和对他人的治疗。
+  pve_modifier_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0, default: 10000}
+  pvp_modifier_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0, default: 10000}
+  # —— 状态 ——
+  apply_effect_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: skill/effects}
+  duration_ms:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  stack_rule:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  dispel_tags:
+    type: array
+    uniqueItems: true
+    items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
+  # 递减分组，名称与 combat_rules.control_dr.dr_group 一致；字段名照原文大写 DR。
+  DR_group:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # —— 表现 ——
+  telegraph_asset:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  cast_cue:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  impact_cue:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  vfx_cue:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  # 音频 ID 写法 AUD_{category}_{object}_{event}_{variant}_VNNN（03_content/12§13）。
+  audio_cue:
+    oneOf:
+      - {type: "null"}
+      - {type: string, pattern: "^AUD_[A-Z0-9]+_[A-Z0-9]+_[A-Z0-9]+_[A-Z0-9]+_V[0-9]{3}$"}
+  animation_event:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # —— AI/UX ——
+  ai_tags:
+    type: array
+    uniqueItems: true
+    items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
+  recommendation_tags:
+    type: array
+    uniqueItems: true
+    items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
+  risk_text_key:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/key}
+  combat_log_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+# 三个 owner 恰有一个非空。
+oneOf:
+  - properties: {class_owner: {type: string}, monster_owner: {type: "null"}, soul_owner: {type: "null"}}
+  - properties: {class_owner: {type: "null"}, monster_owner: {type: string}, soul_owner: {type: "null"}}
+  - properties: {class_owner: {type: "null"}, monster_owner: {type: "null"}, soul_owner: {type: string}}
+unevaluatedProperties: false

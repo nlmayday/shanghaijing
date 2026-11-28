@@ -1,0 +1,36 @@
+# soul/soul_affinity_rules：契合度档位与死亡扣减（06_data/04§7，DEC-2026-057；兽魂专项§15、§15.1）。
+# 契合度损失只存这一处，pk/scene_rules.affinity_loss_ref 引用 death_loss（DEC-2026-072）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+required: [tiers, death_loss, applies_to_source_categories]
+properties:
+  tiers:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [min, max, state_id, passive_scale_bps, active_enabled]
+      properties:
+        min: {type: integer, minimum: 0, maximum: 100, x-unit: affinity}
+        max: {type: integer, minimum: 0, maximum: 100, x-unit: affinity}
+        state_id: {enum: [NORMAL, REMIND, DANGER, SILENT]}
+        passive_scale_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+        active_enabled: {type: boolean}
+  death_loss:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [risk_tier, loss]
+      properties:
+        risk_tier: {enum: [HUANG, XUAN, DI, TIAN]}
+        loss: {type: integer, minimum: 0, maximum: 100, x-unit: affinity}
+  applies_to_source_categories:
+    type: array
+    uniqueItems: true
+    items: {enum: [NATAL, WILD, GUILD, RANGER, FUSED]}
+unevaluatedProperties: false

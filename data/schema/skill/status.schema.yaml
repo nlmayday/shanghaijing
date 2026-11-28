@@ -1,0 +1,51 @@
+# skill/status：状态字典（06_data/04§5.8；DEC-2026-046、DEC-2026-059、DEC-2026-071、DEC-2026-072）。
+# 取值读属性战斗专项 02_requirements/05§7.0、§7.0.1、§7.1。机器码照原文，中文只用于显示键。
+# status_id 是本表主键，须等于行 id（小写，如 STUN 写 stun，data/README.md §4）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.8]
+x-primary: status_id
+required: [status_id, category, stack_rule, dispel_level, end_rules, death_map_change, super_armor_immune]
+properties:
+  status_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  category:
+    enum: [HARD_CC, ROOT, KNOCKBACK, BEHAVIOR_LIMIT, SLOW, ANTI_HEAL, DOT, MARK, SHIELD, SUPER_ARMOR, BUFF_STAT,
+      SCHOOL_RESOURCE, INSTANCE_MECHANIC]
+  # 默认叠加规则；05§7.0.1“默认叠加”列没有给机器码，暂用大写机器码。
+  stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  dispel_level: {enum: [NONE, NORMAL_CLEANSE, BUFF_DISPEL_ONLY]}
+  end_rules:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      enum: [EXPIRE, CLEANSE, DISPEL, CONSUMED, DEPLETED, SOURCE_LOST, LEAVE_AREA, DISPLACEMENT_DONE, WALL_HIT,
+        OUT_OF_COMBAT, MECHANIC_END]
+  # 首发状态全部为 REMOVE（DEC-2026-072）。
+  death_map_change:
+    type: object
+    additionalProperties: false
+    required: [on_death, on_map_change]
+    properties:
+      on_death: {enum: [REMOVE, KEEP]}
+      on_map_change: {enum: [REMOVE, KEEP]}
+  # 递减分组，名称与 combat_rules.control_dr.dr_group 一致。
+  dr_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  interrupt_power: {type: integer, minimum: 0}
+  super_armor_immune: {type: boolean}
+  knockback:
+    type: object
+    additionalProperties: false
+    required: [default_distance_m, same_target_window_ms]
+    properties:
+      default_distance_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+      same_target_window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+# knockback 只对 category=KNOCKBACK 必填，其他分类留空（06_data/04§10 末段）。
+if:
+  properties: {category: {const: KNOCKBACK}}
+then:
+  required: [knockback]
+else:
+  not: {required: [knockback]}
+unevaluatedProperties: false

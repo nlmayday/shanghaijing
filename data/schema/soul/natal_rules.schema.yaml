@@ -1,0 +1,40 @@
+# soul/natal_rules：本命兽魂（06_data/04§7，DEC-2026-071；兽魂专项§10）。可选物种、最高品阶、不生成异变
+# 分别在 soul_species.natal_selectable、soul_quality_rules 里，本表不重复。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+required: [trial_required, initial_quality_id, grade_by_realm, binding, reselect]
+properties:
+  trial_required: {const: true}
+  initial_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  grade_by_realm:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [realm_id, quality_id]
+      properties:
+        realm_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+        quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  binding: {const: PERMANENT}
+  reselect:
+    type: object
+    additionalProperties: false
+    required: [scene, fee, free_first_after_breakthrough, old_instance]
+    properties:
+      scene: {const: SAFE_ZONE}
+      fee:
+        type: object
+        additionalProperties: false
+        required: [base, r_source, rounding, currency_id]
+        properties:
+          # base 只读兽魂专项§10，写参数引用。
+          base: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+          r_source: {const: CHARACTER_REALM}
+          rounding: {const: CEIL}
+          currency_id: {const: SPIRIT_STONE, x-target: eco/currencies, x-target-key: currency_id}
+      free_first_after_breakthrough: {const: true}
+      old_instance: {const: NO_TRADABLE_INSTANCE}
+unevaluatedProperties: false

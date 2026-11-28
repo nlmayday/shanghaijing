@@ -1,0 +1,13 @@
+# pk/death_rules：死亡规则（06_data/04§10；PK专项§7；技术状态机§11）。
+# 文档只给了两个机器字段：爆魂候选 drop_candidate 与死亡事务提交重试上限 commit_retry_max（取值见技术基线§4.1）。
+# “资产安全、次数、所有权、复活、保护”只有中文描述，没有字段名，待补；复活与保护见 pk/respawn_rules。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [drop_candidate, commit_retry_max]
+properties:
+  # 只含合格野生魂，至多 1 颗（兽魂专项§16）。
+  drop_candidate: {const: QUALIFIED_WILD_SOUL}
+  commit_retry_max: {type: integer, minimum: 1, x-unit: attempts}
+unevaluatedProperties: false

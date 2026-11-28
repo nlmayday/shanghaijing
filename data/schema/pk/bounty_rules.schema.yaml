@@ -1,0 +1,109 @@
+# pk/bounty_rules：悬赏（06_data/04§10；PK专项§11.2，宗门公共悬赏见社会专项§7.2）。一种发布方一行。
+# 红名追捕不在本表，只在 social/ranger_contracts（contract_type=RED_HUNT）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [issuer_type]
+required: [issuer_type, issuer_qualification, target_qualification, escrow_currency, escrow_account, min_amount,
+  max_amount, duration_ms, directed_warrant_duration_ms, min_contribution_bps, settlement_cap, allocation, warrant,
+  cancel_refund_bps, cancel_remainder, expire_refund, claim_tax, anti_collusion, state_machine_ref]
+properties:
+  issuer_type: {enum: [PERSONAL, GUILD_PUBLIC]}
+  guild_public:
+    type: object
+    additionalProperties: false
+    required: [permission, fund_source, case_scope, forbid_hunter, refund_to]
+    properties:
+      permission: {const: DIPLOMACY}
+      fund_source: {const: GUILD_FUND_PUBLIC_ONLY}
+      case_scope: {const: OWN_MEMBER_ILLEGAL_KILL}
+      forbid_hunter:
+        type: array
+        uniqueItems: true
+        items: {enum: [OWN_GUILD_MEMBER, LINKED_ACCOUNT]}
+      refund_to: {const: GUILD_FUND}
+  issuer_qualification:
+    type: object
+    additionalProperties: false
+    required: [case_type, case_window_ms]
+    properties:
+      case_type: {const: ILLEGAL_KILL}
+      case_window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  target_qualification:
+    type: object
+    additionalProperties: false
+    required: [min_sin]
+    properties:
+      min_sin: {type: integer, minimum: 0, x-unit: sin}
+  escrow_currency: {const: SPIRIT_STONE, x-target: eco/currencies, x-target-key: currency_id}
+  escrow_account: {const: BOUNTY}
+  min_amount: {$ref: ../_common/types.schema.yaml#/$defs/amount}
+  max_amount: {$ref: ../_common/types.schema.yaml#/$defs/amount}
+  duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  directed_warrant_duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  min_contribution_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  settlement_cap:
+    type: object
+    additionalProperties: false
+    required: [share_of_escrow_bps, absolute_cap_amount]
+    properties:
+      share_of_escrow_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+      absolute_cap_amount: {$ref: ../_common/types.schema.yaml#/$defs/amount}
+  # 算式读 PK专项§11.2。
+  allocation:
+    type: object
+    additionalProperties: false
+    required: [cap_base, insufficient_remainder, multi_bounty, multi_hunter, tax_per_recipient]
+    properties:
+      cap_base: {const: SUM_ORIGINAL_ESCROW}
+      insufficient_remainder: {const: SETTLE_ALL}
+      multi_bounty: {const: PRO_RATA_BY_REMAINING}
+      multi_hunter: {const: BY_CONTRIBUTION}
+      tax_per_recipient: {const: true}
+  warrant:
+    type: object
+    additionalProperties: false
+    required: [max_active_per_hunter_per_bounty, revoke_on]
+    properties:
+      max_active_per_hunter_per_bounty: {const: 1}
+      revoke_on:
+        type: array
+        uniqueItems: true
+        items: {enum: [CASE_VOID, SIN_ZERO, BOUNTY_END]}
+  cancel_refund_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  cancel_remainder: {const: SINK}
+  expire_refund: {const: FULL_REMAINDER}
+  claim_tax:
+    type: object
+    additionalProperties: false
+    required: [rate_ref, rounding, min_tax_ref, payer, destination, applies_to, exempt]
+    properties:
+      # 经济专项§7.4 转移税。
+      rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      rounding: {const: FLOOR}
+      min_tax_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      payer: {const: HUNTER}
+      destination: {const: SINK}
+      applies_to: {const: SETTLEMENT}
+      exempt:
+        type: array
+        uniqueItems: true
+        items: {enum: [CANCEL_REFUND, EXPIRE_REFUND, MERGE_REFUND]}
+  anti_collusion:
+    type: object
+    additionalProperties: false
+    required: [linked_account, mutual_kill_window_ms]
+    properties:
+      # 文档没有给类型，暂按“是否排除关联账号”写布尔。
+      linked_account: {type: boolean}
+      mutual_kill_window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  state_machine_ref: {const: TECH-DOMAIN-001§20.4}
+# guild_public 只对 GUILD_PUBLIC 必填，个人悬赏必须留空（06_data/04§10 末段）。
+if:
+  properties: {issuer_type: {const: GUILD_PUBLIC}}
+then:
+  required: [guild_public]
+else:
+  not: {required: [guild_public]}
+unevaluatedProperties: false

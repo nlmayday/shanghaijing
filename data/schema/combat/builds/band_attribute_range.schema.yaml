@@ -1,0 +1,20 @@
+# combat/builds/band_attribute_range：标准属性带（06_data/04§5.9；DEC-2026-063）。取值读构筑专项 02_requirements/23§6。
+# G0 不分职责（role_id 留空）；属性带是报警范围，不是达成条件。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [band_id, axis, min_fp, max_fp]
+properties:
+  band_id: {enum: [G0, G1, G2, G3], x-target: combat/builds/build_band, x-target-key: band_id}
+  role_id: {enum: [DPS, TANK, HEAL, CONTROL], x-target: combat/builds/role_weight_profile, x-target-key: role_id}
+  axis: {enum: [ATK, HP, DEF, CORE_METRIC_VS_G1]}
+  scene: {enum: [PVE, PVP]}
+  min_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+  max_fp: {$ref: ../../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+# G0 行 role_id 必须留空。
+if:
+  properties: {band_id: {const: G0}}
+then:
+  not: {required: [role_id]}
+unevaluatedProperties: false

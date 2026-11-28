@@ -1,0 +1,22 @@
+# pk/respawn_rules：复活、保护与反骚扰（06_data/04§10；PK专项§10、§12，专项名 death_rule 的复活部分）。
+# 数值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [respawn_point_rule, restore_bps_ref, protection_ms_ref, protection_break_actions, anti_harassment]
+properties:
+  # 复活点规则、解除保护的动作、反骚扰补救：文档没有给机器码，暂写大写码。
+  respawn_point_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  restore_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  protection_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  protection_break_actions: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  anti_harassment:
+    type: object
+    additionalProperties: false
+    required: [window_ms_ref, kill_count_ref, relief]
+    properties:
+      window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      kill_count_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      relief: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

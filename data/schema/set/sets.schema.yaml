@@ -1,0 +1,41 @@
+# set/sets：套装（06_data/04§6.5，DEC-2026-046、DEC-2026-071；模板目录 21§9 附加字段）。取值读 21§5、§6，07§9、§9.3。
+# 套装编号照 21§5（如 SET-QM），配置 id 用其小写（data/README.md §4）。来源只在 set/sources 维护（DEC-2026-067）。
+# 阈值累计生效；ICD、保命组等限制写在对应阈值的 set/effects 行上，套装行不另设限制字段。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.5]
+x-primary: set_id
+required: [set_id, piece_count, member_slot_ids, thresholds, reserved_budget, min_quality_id, count_rule]
+properties:
+  set_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  piece_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  member_slot_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: item/slots
+  # 职业套写门派；通用套留空（21§5“通用”）。
+  class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
+  thresholds:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [piece_count, effect_id]
+      properties:
+        piece_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+        effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: set/effects}
+  # 每件天然预算中为套装效果预留的份额，万分比（06_data/04§6.5）。
+  reserved_budget: {type: integer, minimum: 0, maximum: 10000, x-unit: bps}
+  min_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  count_rule:
+    type: object
+    additionalProperties: false
+    required: [merge_across_realms, one_per_slot]
+    properties:
+      merge_across_realms: {const: true}
+      one_per_slot: {const: true}
+  # 职业套最高阈值对实例境界的要求（21§6）；通用套留空。
+  top_threshold_realm_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+unevaluatedProperties: false

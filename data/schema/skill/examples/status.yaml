@@ -1,0 +1,37 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: status
+sources: [02_requirements/05§7.0.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: stun
+    display_name_key: loc.status.stun.name
+    status_id: stun
+    category: HARD_CC
+    stack_rule: SAME_GROUP_DR
+    dispel_level: NONE
+    end_rules: [EXPIRE]
+    death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+    dr_group: HARD_CC
+    interrupt_power: 2
+    super_armor_immune: true
+  - id: knockback
+    display_name_key: loc.status.knockback.name
+    status_id: knockback
+    category: KNOCKBACK
+    stack_rule: NO_STACK
+    dispel_level: NONE
+    end_rules: [DISPLACEMENT_DONE, WALL_HIT]
+    death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+    interrupt_power: 2
+    super_armor_immune: true
+    knockback: {default_distance_m: 1.5, same_target_window_ms: 2000}

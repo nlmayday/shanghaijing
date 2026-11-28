@@ -1,0 +1,29 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: enhance_levels
+sources: [02_requirements/22§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: enhance_00
+    display_name_key: loc.prod.enhance.level_00
+    level: 0
+    base_cost: 0
+    node_formula: {formula: prod.enhance_cost, rounding: CEIL}
+    gold_per_material: 12
+    version: PROD-ENHANCE-V1
+  - id: enhance_01
+    display_name_key: loc.prod.enhance.level_01
+    level: 1
+    base_cost: 5
+    node_formula: {formula: prod.enhance_cost, rounding: CEIL}
+    gold_per_material: 12
+    version: PROD-ENHANCE-V1

@@ -1,0 +1,34 @@
+# 合法样例（P0-D04）：只有参数引用、常量与机器码。
+table: auto_battle_rules
+sources: [02_requirements/06§7.1]
+rows:
+  - id: auto-battle-v1
+    schema_version: 1
+    content_version: 1
+    status: active
+    display_name_key: loc.realm.auto_battle.name
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [test, staging, production]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1
+    param_version: AUTO-BATTLE-V1
+    account_daily_budget_ref: param:AUTO-BATTLE-V1/account_daily_budget
+    budget_scope: ACCOUNT
+    reset: BUSINESS_DAY
+    carry_over: false
+    paid_extension: false
+    settlement_tick_ref: param:AUTO-BATTLE-V1/settlement_tick
+    cultivation_rate_ref: param:AUTO-BATTLE-V1/cultivation_rate
+    spirit_rate_ref: param:AUTO-BATTLE-V1/spirit_rate
+    material_rate_ref: param:AUTO-BATTLE-V1/material_rate
+    equipment_roll_rate_ref: param:AUTO-BATTLE-V1/equipment_roll_rate
+    fractional_roll_policy: DAILY_ACCUMULATE
+    allowed_scene: param:AUTO-BATTLE-V1/allowed_scene
+    forbidden_scene: param:AUTO-BATTLE-V1/forbidden_scene
+    forbidden_rewards: [RARE_OWNERSHIP, NATURAL_TOP_SOUL, SET, UNIQUE, QUEST_CHOICE, PVP_KILL]
+    stop_reasons: param:AUTO-BATTLE-V1/stop_reasons
+    source_class: AUTO
+    budget_id: CULT-AUTO

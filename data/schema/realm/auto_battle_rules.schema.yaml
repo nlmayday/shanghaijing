@@ -1,0 +1,43 @@
+# realm/auto_battle_rules：自动战斗（06_data/04§10）。只允许引用参数集 AUTO-BATTLE-V1（成长专项§7.1），
+# 表内写数字即拒绝（CFG-CHK-016）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-param-only: true
+required: [param_version, account_daily_budget_ref, budget_scope, reset, carry_over, paid_extension, settlement_tick_ref,
+  cultivation_rate_ref, spirit_rate_ref, material_rate_ref, equipment_roll_rate_ref, fractional_roll_policy,
+  allowed_scene, forbidden_scene, forbidden_rewards, stop_reasons, source_class, budget_id]
+properties:
+  param_version: {const: AUTO-BATTLE-V1}
+  account_daily_budget_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  budget_scope: {const: ACCOUNT}
+  reset: {const: BUSINESS_DAY}
+  carry_over: {const: false}
+  paid_extension: {const: false}
+  settlement_tick_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  cultivation_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  spirit_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  material_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  equipment_roll_rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  fractional_roll_policy: {const: DAILY_ACCUMULATE}
+  # 场景与停止原因：照成长专项§7.1 原样写机器码，或写参数引用。
+  allowed_scene:
+    oneOf:
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  forbidden_scene:
+    oneOf:
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  forbidden_rewards:
+    type: array
+    uniqueItems: true
+    items: {enum: [RARE_OWNERSHIP, NATURAL_TOP_SOUL, SET, UNIQUE, QUEST_CHOICE, PVP_KILL]}
+  stop_reasons:
+    oneOf:
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      - {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  source_class: {const: AUTO}
+  budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+unevaluatedProperties: false

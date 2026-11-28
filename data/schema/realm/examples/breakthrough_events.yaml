@@ -1,0 +1,24 @@
+# 合法样例（P0-D04）：结构示范。
+table: breakthrough_events
+sources: [02_requirements/06§8.1]
+rows:
+  - id: breakthrough_default
+    schema_version: 1
+    content_version: 1
+    status: draft
+    display_name_key: loc.realm.breakthrough.name
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1
+    prepare_s_ref: param:REALM-BREAKTHROUGH-EVENTS-V1/prepare_s
+    event_s_ref: param:REALM-BREAKTHROUGH-EVENTS-V1/event_s
+    leave_radius_s_ref: param:REALM-BREAKTHROUGH-EVENTS-V1/leave_radius_s
+    helper_weekly_cap_ref: param:REALM-BREAKTHROUGH-EVENTS-V1/helper_weekly_cap
+    helper_bundle_ref: bundle_breakthrough_helper
+    fail_refund_ref: param:REALM-BREAKTHROUGH-EVENTS-V1/fail_refund
+    platform_ids: [platform_qingqiu]
+    mutual_lock_with_trial: true

@@ -1,0 +1,32 @@
+# 合法样例（P0-D04）：结构示范。
+table: tax_rules
+sources: [02_requirements/11§7.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: tax_default
+    display_name_key: loc.eco.tax.name
+    trade_tax:
+      rate_bps_ref: param:ECO-TAX-RULES-V1/trade_tax_rate_bps
+      rounding: FLOOR
+      min_tax_ref: param:ECO-TAX-RULES-V1/trade_min_tax
+      payer: SELLER
+      destination: SINK
+    transfer_tax:
+      rate_bps_ref: param:ECO-TAX-RULES-V1/transfer_tax_rate_bps
+      applies_to: [DIRECT_TRADE, GUILD_WAREHOUSE_WITHDRAW_BY_NON_DEPOSITOR, BOUNTY_SETTLEMENT]
+      valuation_ref: valuation_default
+      rounding: FLOOR
+      min_tax_ref: param:ECO-TAX-RULES-V1/transfer_min_tax
+      destination: SINK
+    region_tax_ref: vein_tax_default
+    no_tax_on: [CANCEL, EXPIRE, FAILED_TRADE, REFUND_TO_OWNER]

@@ -1,0 +1,28 @@
+# 合法样例（P0-D04）：结构示范。
+table: scene_rules
+sources: [02_requirements/12§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: scene_cave_huang
+    display_name_key: loc.pk.scene.cave_huang
+    scene_type: CAVE_HUANG
+    attack_permission: OPEN_CONTEST
+    crime_rule_id: sin_default
+    death_rule_id: death_default
+    soul_drop_rate_ref: param:PK-SCENE-RULES-V1/cave_huang_soul_drop_rate
+    soul_drop_max_ref: param:PK-SCENE-RULES-V1/soul_drop_max
+    affinity_loss_ref: col:soul/soul_affinity_rules/death_loss
+    respawn_rule_id: respawn_default
+    extraction_rule_id: extraction_default
+    session_end_on_death: true
+    equip_change_in_combat: false

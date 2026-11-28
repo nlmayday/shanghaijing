@@ -1,0 +1,29 @@
+# item/slots：八个装备部位（06_data/04§6.1，DEC-2026-046）。取值读 07§2（权重、固定方向、职业限制）与 07§6（基础 EPU 分配）。
+# 基础合计、天然标准预算与剩余预算由 base_epu 与 weight_bps 推出，不另存；部位合法词条以 affix/affixes.eligible_slots 为准。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.1]
+x-primary: slot_id
+required: [slot_id, weight_bps, fixed_axes, class_restriction, base_epu]
+properties:
+  slot_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 部位权重（全部部位合计 10000），同时用于 07§6 部位标准预算与 22§2 强化单件成本。
+  weight_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  fixed_axes:
+    type: array
+    minItems: 1
+    maxItems: 2
+    uniqueItems: true
+    items: {enum: [ATTACK, HP, DEFENSE]}
+  class_restriction: {enum: [CLASS_WEAPON, NONE]}
+  # EPU 为定点数，x-scale 10000 = 1 EPU。
+  base_epu:
+    type: object
+    additionalProperties: false
+    required: [attack_epu, hp_epu, defense_epu]
+    properties:
+      attack_epu: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+      hp_epu: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+      defense_epu: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+unevaluatedProperties: false

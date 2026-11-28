@@ -1,0 +1,21 @@
+# 合法样例（P0-D04）：结构示范。
+table: source_filters
+sources: [02_requirements/10§8, 02_requirements/10§10.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: filter_field
+    display_name_key: loc.loot.filter.field
+    quality_caps:
+      - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+    binding_filter: NO_BOUND_TEMPLATES
+    illegal_quality_action: REMOVE_AND_RENORMALIZE

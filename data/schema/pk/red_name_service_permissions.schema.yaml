@@ -1,0 +1,41 @@
+# pk/red_name_service_permissions：红名服务权限（06_data/04§10；PK专项§5、NPC专项§4）。一档一行；
+# NPC 表的“红名权限”列由本表生成。§2 的 CFG-PK 主表清单没有列本表，按 §10 所在段落归 pk。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+x-unique: [tier]
+required: [tier, deny_services, allow_services, deny_message_keys]
+properties:
+  tier: {enum: [LIGHT, MID, HEAVY]}
+  deny_services:
+    type: array
+    uniqueItems: true
+    items: {enum: [WAREHOUSE, MARKET_LIST, MARKET_BUY, TELEPORT, HIGH_VALUE_MAIL, FORGE]}
+    # 三档共同拒绝的五项。
+    allOf:
+      - {contains: {const: WAREHOUSE}}
+      - {contains: {const: MARKET_LIST}}
+      - {contains: {const: MARKET_BUY}}
+      - {contains: {const: TELEPORT}}
+      - {contains: {const: HIGH_VALUE_MAIL}}
+  # 三档都必须保留这三项。
+  allow_services:
+    type: array
+    uniqueItems: true
+    minItems: 3
+    items: {enum: [BASIC_POTION, SOUL_REPAIR, BASIC_BUYBACK]}
+  deny_message_keys:
+    type: array
+    uniqueItems: true
+    items: {$ref: ../_common/types.schema.yaml#/$defs/key}
+# 中度与重度另拒绝 FORGE，轻度不拒绝。
+if:
+  properties: {tier: {const: LIGHT}}
+then:
+  properties:
+    deny_services: {not: {contains: {const: FORGE}}}
+else:
+  properties:
+    deny_services: {contains: {const: FORGE}}
+unevaluatedProperties: false

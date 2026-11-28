@@ -1,0 +1,33 @@
+# 每个配置对象的 12 个公共元数据键（06_data/04§3；data/README.md §4），全部必填。
+# 表的行 Schema 用 `$ref: ../_common/meta.schema.yaml` 引入，并写 `unevaluatedProperties: false`。
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+required: [id, schema_version, content_version, status, display_name_key, owner_role, effective_at,
+  expires_at, environment_scope, server_scope, tags, change_id]
+properties:
+  id: {$ref: types.schema.yaml#/$defs/object_id}
+  schema_version: {type: integer, minimum: 1}
+  content_version: {type: integer, minimum: 1}
+  status: {enum: [draft, active, disabled, deprecated]}
+  display_name_key: {$ref: types.schema.yaml#/$defs/key}
+  owner_role: {type: string, pattern: "^[a-z][a-z0-9_]*$"}
+  effective_at: {$ref: types.schema.yaml#/$defs/timestamp}
+  expires_at:
+    oneOf:
+      - {type: "null"}
+      - {$ref: types.schema.yaml#/$defs/timestamp}
+  environment_scope:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [dev, test, staging, production]}
+  server_scope:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, pattern: "^[a-z0-9][a-z0-9_-]*$"}
+  tags:
+    type: array
+    uniqueItems: true
+    items: {type: string, pattern: "^[a-z0-9][a-z0-9_.-]*$"}
+  change_id: {type: string, pattern: "^CHG-[A-Za-z0-9-]+$"}

@@ -1,0 +1,25 @@
+# affix/exclusions：词条互斥组（06_data/04§6.3，DEC-2026-046、DEC-2026-071）。取值读 07§7.1。
+# “同一装备不能出现两个相同词条 ID”对全部词条成立，由校验器统一执行，不逐组配置。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.3]
+x-primary: group_id
+required: [group_id, member_affix_ids, max_per_item_count]
+properties:
+  group_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  member_affix_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: affix/affixes
+  max_per_item_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
+  # 组内词条只允许在这些部位并存（治疗增幅与护盾增幅仅玉佩）。
+  coexist_only_slot_ids:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+    x-target: item/slots
+  # 不能与本组同件出现的冷却组（只填唯一装备保命特效所属的保命组，与 set/effects.cooldown_group 同名）。
+  conflict_cooldown_groups:
+    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    minItems: 1
+unevaluatedProperties: false

@@ -1,0 +1,25 @@
+# prod/craft_recipes：打造配方（06_data/04§6.4 与 22§10 并集；DEC-2026-071）。取值读 22§4、07§14.1。
+# 成本由 cost 公式按产物节点现算，不逐节点逐部位存成本格子（P0-D09）。教学装不能作输入（校验器执行）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§6.4, 02_requirements/22§10]
+required: [realm, slot, input_grade, count, output_weights, output_node, cost, item_level_roll_id]
+properties:
+  realm: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+  slot: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/slots}
+  # 输入品阶限定凡、灵、宝（22§4.1）。
+  input_grade: {enum: [fan, ling, bao]}
+  # 输入件数（22§4.1：3 件）。
+  count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  # 输出品阶分布：以品阶 ID 为键、抽取权重为值，只写可能产出的品阶。
+  output_weights:
+    type: object
+    minProperties: 1
+    propertyNames: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+    additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+  output_node: {const: MIN_INPUT}
+  # 打造材料与灵石式（22§4.2 M_craft 与灵石式，结算取整 CEIL）。
+  cost: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  item_level_roll_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: loot/item_level_rolls}
+unevaluatedProperties: false

@@ -1,0 +1,36 @@
+# 合法样例（P0-D04）：结构示范。
+table: cultivation_sources
+sources: [02_requirements/06§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: kill
+    display_name_key: loc.realm.cultivation.kill
+    source_id: KILL
+    budget_id: CULT-KILL
+    rate_ref: param:REALM-CULTIVATION-SOURCES-V1/kill_rate
+    multipliers: [CULT-PASS, CULT-CATCHUP]
+  - id: offline
+    display_name_key: loc.realm.cultivation.offline
+    source_id: OFFLINE
+    budget_id: CULT-OFFLINE
+    rate_ref: param:REALM-CULTIVATION-SOURCES-V1/offline_rate
+    multipliers: []
+    offline_meditation:
+      rate_ref: param:REALM-CULTIVATION-SOURCES-V1/offline_rate
+      daily_cap_std_hours_ref: param:REALM-CULTIVATION-SOURCES-V1/offline_daily_cap_std_hours
+      cap_scope: ACCOUNT_PER_BUSINESS_DAY
+      per_session_cap: NONE
+      budget_id: CULT-OFFLINE
+      catchup_applies: false
+      pass_daily_cap_std_hours_ref: param:REALM-CULTIVATION-SOURCES-V1/pass_daily_cap_std_hours
+      minor_rule_ref: param:REALM-CULTIVATION-SOURCES-V1/minor_rule

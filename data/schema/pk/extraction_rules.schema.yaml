@@ -1,0 +1,22 @@
+# pk/extraction_rules：撤离与断线（06_data/04§10；PK专项§9；点位见世界专项§9 exit_point）。数值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10]
+required: [channel_ms_ref, interrupt_causes, non_interrupt_causes, repeat_interrupt_protect_ms_ref,
+  disconnect_linger_ms_ref, linger_ai]
+properties:
+  channel_ms_ref:
+    type: object
+    additionalProperties: false
+    required: [CAVE, FIELD_RECALL]
+    properties:
+      CAVE: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      FIELD_RECALL: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 中断与不中断原因：文档没有给机器码（PK专项§9 只有中文），暂写大写码。
+  interrupt_causes: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  non_interrupt_causes: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  repeat_interrupt_protect_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  disconnect_linger_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  linger_ai: {const: DEFEND_IN_PLACE}
+unevaluatedProperties: false

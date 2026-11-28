@@ -1,0 +1,22 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: source_contribution_target
+sources: [02_requirements/23§7.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: field-g1
+    display_name_key: loc.build.source.field_g1
+    path_id: FIELD
+    band_id: G1
+    min_bps: 6000
+    max_bps: 8000
+    measure: TARGET_ASSET_SOURCE_VALUE

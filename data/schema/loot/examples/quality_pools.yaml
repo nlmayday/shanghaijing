@@ -1,0 +1,27 @@
+# 合法样例（P0-D04）：结构示范，权重不是正式数据。
+table: quality_pools
+sources: [02_requirements/10§10.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: pool_normal_field
+    display_name_key: loc.loot.pool.normal_field
+    source_type: NORMAL_FIELD
+    quality_weights: {fan: 60, ling: 38, bao: 2, xian: 0, shen: 0}
+    luck_rule_ref: LUCK-EQUIP-V1
+    version: 1
+  - id: pool_team_boss
+    display_name_key: loc.loot.pool.team_boss
+    source_type: TEAM_BOSS_INSTANCE
+    quality_weights: {fan: 0, ling: 0, bao: 55, xian: 43, shen: 2}
+    luck_rule_ref: LUCK-EQUIP-V1
+    version: 1

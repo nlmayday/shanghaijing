@@ -1,0 +1,57 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: monster_templates
+sources: [02_requirements/10§2, 02_requirements/10§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: qingqiu_fox_normal
+    display_name_key: loc.monster.qingqiu_fox.name
+    monster_id: qingqiu_fox_normal
+    rank: NORMAL
+    region_tags: [qingqiu]
+    realm_tags: [lianqi]
+    stat_formula_ref: {formula: monster.node_stats, rounding: FLOOR}
+    behavior_tree_id: bt_melee_basic
+    skill_ids: [mon_bite]
+    aggro_m: 8
+    leash_m: 20
+    move_speed_mm_s: 3000
+    collision: BODY_SMALL
+    contribution_rule_id: first_hit
+    loot_profile_id: normal_field
+    asset_bundle_id: MON_QINGQIUFOX_BODY_ATLAS_V001
+    node_min: 1
+    node_max: 2
+    soul_species_pool:
+      - {species_id: jiuwei, weight: 1}
+      - {species_id: qiongqi, weight: 1}
+    audio_cue_id: AUD_MON_QINGQIUFOX_DEATH_A_V001
+  - id: team_boss_instance
+    display_name_key: loc.monster.team_boss.name
+    monster_id: team_boss_instance
+    rank: TEAM_BOSS
+    region_tags: [kunlun]
+    realm_tags: [huashen]
+    stat_formula_ref: {formula: monster.node_stats, rounding: FLOOR}
+    behavior_tree_id: bt_team_boss
+    skill_ids: []
+    aggro_m: 30
+    leash_m: 60
+    move_speed_mm_s: 3500
+    collision: BODY_LARGE
+    contribution_rule_id: boss_contribution
+    loot_profile_id: team_boss_instance
+    asset_bundle_id: MON_TEAMBOSS_BODY_ATLAS_V001
+    node_min: 20
+    node_max: 20
+    soul_species_pool: []
+    audio_cue_id: AUD_MON_TEAMBOSS_DEATH_A_V001

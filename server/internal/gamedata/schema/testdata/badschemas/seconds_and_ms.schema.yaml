@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+properties:
+  delay_s: {$ref: ../_common/types.schema.yaml#/$defs/s}
+  delay_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+unevaluatedProperties: false

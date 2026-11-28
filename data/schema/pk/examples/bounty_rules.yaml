@@ -1,0 +1,91 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: bounty_rules
+sources: [02_requirements/12§11.2, 02_requirements/13§7.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: bounty_guild_public
+    display_name_key: loc.pk.bounty.guild_public
+    issuer_type: GUILD_PUBLIC
+    guild_public:
+      permission: DIPLOMACY
+      fund_source: GUILD_FUND_PUBLIC_ONLY
+      case_scope: OWN_MEMBER_ILLEGAL_KILL
+      forbid_hunter: [OWN_GUILD_MEMBER, LINKED_ACCOUNT]
+      refund_to: GUILD_FUND
+    issuer_qualification: {case_type: ILLEGAL_KILL, case_window_ms: 259200000}
+    target_qualification: {min_sin: 1}
+    escrow_currency: SPIRIT_STONE
+    escrow_account: BOUNTY
+    min_amount: 100
+    max_amount: 10000
+    duration_ms: 86400000
+    directed_warrant_duration_ms: 86400000
+    min_contribution_bps: 3000
+    settlement_cap: {share_of_escrow_bps: 3000, absolute_cap_amount: 10000}
+    allocation:
+      cap_base: SUM_ORIGINAL_ESCROW
+      insufficient_remainder: SETTLE_ALL
+      multi_bounty: PRO_RATA_BY_REMAINING
+      multi_hunter: BY_CONTRIBUTION
+      tax_per_recipient: true
+    warrant:
+      max_active_per_hunter_per_bounty: 1
+      revoke_on: [CASE_VOID, SIN_ZERO, BOUNTY_END]
+    cancel_refund_bps: 8000
+    cancel_remainder: SINK
+    expire_refund: FULL_REMAINDER
+    claim_tax:
+      rate_ref: param:ECO-TAX-RULES-V1/transfer_tax_rate_bps
+      rounding: FLOOR
+      min_tax_ref: param:ECO-TAX-RULES-V1/transfer_min_tax
+      payer: HUNTER
+      destination: SINK
+      applies_to: SETTLEMENT
+      exempt: [CANCEL_REFUND, EXPIRE_REFUND, MERGE_REFUND]
+    anti_collusion: {linked_account: true, mutual_kill_window_ms: 604800000}
+    state_machine_ref: TECH-DOMAIN-001§20.4
+  - id: bounty_personal
+    display_name_key: loc.pk.bounty.personal
+    issuer_type: PERSONAL
+    issuer_qualification: {case_type: ILLEGAL_KILL, case_window_ms: 259200000}
+    target_qualification: {min_sin: 1}
+    escrow_currency: SPIRIT_STONE
+    escrow_account: BOUNTY
+    min_amount: 100
+    max_amount: 10000
+    duration_ms: 86400000
+    directed_warrant_duration_ms: 86400000
+    min_contribution_bps: 3000
+    settlement_cap: {share_of_escrow_bps: 3000, absolute_cap_amount: 10000}
+    allocation:
+      cap_base: SUM_ORIGINAL_ESCROW
+      insufficient_remainder: SETTLE_ALL
+      multi_bounty: PRO_RATA_BY_REMAINING
+      multi_hunter: BY_CONTRIBUTION
+      tax_per_recipient: true
+    warrant:
+      max_active_per_hunter_per_bounty: 1
+      revoke_on: [CASE_VOID, SIN_ZERO, BOUNTY_END]
+    cancel_refund_bps: 8000
+    cancel_remainder: SINK
+    expire_refund: FULL_REMAINDER
+    claim_tax:
+      rate_ref: param:ECO-TAX-RULES-V1/transfer_tax_rate_bps
+      rounding: FLOOR
+      min_tax_ref: param:ECO-TAX-RULES-V1/transfer_min_tax
+      payer: HUNTER
+      destination: SINK
+      applies_to: SETTLEMENT
+      exempt: [CANCEL_REFUND, EXPIRE_REFUND, MERGE_REFUND]
+    anti_collusion: {linked_account: true, mutual_kill_window_ms: 604800000}
+    state_machine_ref: TECH-DOMAIN-001§20.4

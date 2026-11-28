@@ -1,0 +1,23 @@
+# soul/soul_wash_rules：兽魂洗练（06_data/04§7；兽魂专项§13）。数值只写参数引用。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§7]
+required: [eligible_quality_ref, max_wash_count_ref, sacrifice_rule, fragment_cost_ref, spirit_stone_cost,
+  wash_count_kept_on_trade]
+properties:
+  eligible_quality_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 对应实例字段 wash_count。
+  max_wash_count_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 文档没有给类型（兽魂专项§13“同物种、同品阶祭品1颗”），暂写规则码。
+  sacrifice_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  fragment_cost_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  spirit_stone_cost:
+    type: object
+    additionalProperties: false
+    required: [base_ref, r_source]
+    properties:
+      base_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      r_source: {const: SOUL_REALM}
+  wash_count_kept_on_trade: {const: true}
+unevaluatedProperties: false

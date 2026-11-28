@@ -1,0 +1,19 @@
+# 测试夹具：每种后缀各一个字段。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+required: [node_id, window_ms, range_m, chance_bps, pick_weight, stack_count, cost_amount, ratio_fp, name_key, damage_formula]
+x-unique: [node_id]
+properties:
+  node_id: {type: integer, minimum: 1, maximum: 20}
+  window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  range_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  chance_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  pick_weight: {$ref: ../_common/types.schema.yaml#/$defs/weight}
+  stack_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
+  cost_amount: {$ref: ../_common/types.schema.yaml#/$defs/amount}
+  ratio_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp}
+  name_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  damage_formula: {$ref: ../_common/types.schema.yaml#/$defs/formula}
+  rate_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+unevaluatedProperties: false

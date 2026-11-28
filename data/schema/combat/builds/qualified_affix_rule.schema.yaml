@@ -1,0 +1,17 @@
+# combat/builds/qualified_affix_rule：合格词条（06_data/04§5.9；DEC-2026-062）。取值读构筑专项 02_requirements/23§2、§3，
+# 装备专项 07§7.3。一行对应一个功法×部位×场景；qualified_affix_ids 须是该部位合法家族（affixes.eligible_slots）的子集。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§5.9]
+required: [manual_id, slot_id, scene, qualified_affix_ids]
+properties:
+  manual_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: skill/manuals}
+  slot_id: {$ref: ../../_common/types.schema.yaml#/$defs/object_id, x-target: item/slots}
+  scene: {enum: [PVE, PVP, BOTH]}
+  qualified_affix_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: affix/affixes}
+  metric_tags:
+    type: array
+    uniqueItems: true
+    items: {enum: [DPS, EHP, RECOVERY, CONTROL, MOBILITY]}
+unevaluatedProperties: false

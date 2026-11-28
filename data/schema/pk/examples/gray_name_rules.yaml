@@ -1,0 +1,22 @@
+# 合法样例（P0-D04）：结构示范。
+table: gray_name_rules
+sources: [02_requirements/12§4.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: gray_default
+    display_name_key: loc.pk.gray.name
+    duration_ms_ref: param:PK-GRAY-NAME-RULES-V1/duration_ms
+    refresh_on_hit: true
+    self_defense_window_ms_ref: param:PK-GRAY-NAME-RULES-V1/self_defense_window_ms
+    restrictions: [RECALL, TELEPORT, SWITCH_LINE, WAREHOUSE, MARKET]
+    clear_on_logout: false

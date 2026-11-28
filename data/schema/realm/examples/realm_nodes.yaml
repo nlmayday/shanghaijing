@@ -1,0 +1,38 @@
+# 合法样例（P0-D04）：结构示范，数值不是正式数据。
+table: realm_nodes
+sources: [02_requirements/06§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: node_01
+    display_name_key: loc.realm.node_01.name
+    node_id: 1
+    realm_id: lianqi
+    stage_index: 1
+    cultivation_required: 0
+    base_attack: 100
+    base_hp: 1000
+    base_defense: 50
+    K: 100
+    unlock_ids: []
+  - id: node_04
+    display_name_key: loc.realm.node_04.name
+    node_id: 4
+    realm_id: lianqi
+    stage_index: 4
+    cultivation_required: 1000
+    base_attack: 160
+    base_hp: 1600
+    base_defense: 80
+    K: 160
+    unlock_ids: [feature_auto_battle]
+    trial_id: trial_zhuji

@@ -1,0 +1,27 @@
+# 合法样例（P0-D04）：结构示范，数值与公式 ID 不是正式数据。
+table: power_formula_version
+sources: [02_requirements/23§4.1, 02_requirements/23§4.2, 02_requirements/23§4.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: power-v1
+    display_name_key: loc.build.power.v1
+    metrics:
+      - {metric_id: DPS_60, window_ms: 60000, formula: {formula: build.metric.dps_60, rounding: FLOOR}}
+      - {metric_id: EHP, formula: {formula: build.metric.ehp, rounding: FLOOR}}
+    scenes: [PVE, PVP]
+    excluded_contributions: [OVERHEAL, SHIELD_OVERWRITE, CC_ON_IMMUNE, EMPTY_DISPLACEMENT, SUMMON_INVALID_HIT]
+    normalization_baseline: SAME_NODE_SAME_ROLE_G1
+    display_clamp: {min_fp: 0, max_fp: 30000}
+    display_score_formula: {formula: build.display_score, rounding: ROUND_HALF_UP}
+    role_weight_profile_ids: [role_dps]
+    upgrade_compare: {other_core_metric_max_drop_bps: 500}

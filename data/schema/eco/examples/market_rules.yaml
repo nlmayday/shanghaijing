@@ -1,0 +1,39 @@
+# 合法样例（P0-D04）：结构示范，取值不是正式数据。
+table: market_rules
+sources: [02_requirements/11§7, 05_technology/01§4.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: market_default
+    display_name_key: loc.eco.market.name
+    trade_min_node_ref: param:ECO-MARKET-RULES-V1/trade_min_node
+    view_min_node_ref: param:ECO-MARKET-RULES-V1/view_min_node
+    tradable_filter: TRADABLE_UNBOUND_ONLY
+    listing_duration_options_ref: param:ECO-MARKET-RULES-V1/listing_duration_options
+    listing_duration_default_ref: param:ECO-MARKET-RULES-V1/listing_duration_default
+    listing_fee: NONE
+    listing_cap:
+      base_ref: param:ECO-MARKET-RULES-V1/listing_cap.base
+      breakthrough_bonus_ref: param:ECO-MARKET-RULES-V1/listing_cap.breakthrough_bonus
+      pass_bonus_ref: param:ECO-MARKET-RULES-V1/listing_cap.pass_bonus
+      max_ref: param:ECO-MARKET-RULES-V1/listing_cap.max
+    partial_fill: false
+    reserve_lease_ms: 30000
+    cancel_and_expire_destination: PENDING_CLAIM
+    pending_claim_ttl: 2592000000
+    pending_claim_expire_action: SYSTEM_MAIL
+    price_stat:
+      window_ref: param:ECO-MARKET-RULES-V1/price_stat.window
+      percentiles_ref: param:ECO-MARKET-RULES-V1/price_stat.percentiles
+      exclude_flagged: true
+    default_sort: PRICE_ASC
+    state_machine_ref: TECH-DOMAIN-001§7.1

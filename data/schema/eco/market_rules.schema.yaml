@@ -1,0 +1,43 @@
+# eco/market_rules：市场挂单与成交（06_data/04§10.1；经济专项§7，DEC-2026-024、DEC-2026-029）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§10.1]
+required: [trade_min_node_ref, view_min_node_ref, tradable_filter, listing_duration_options_ref,
+  listing_duration_default_ref, listing_fee, listing_cap, partial_fill, reserve_lease_ms, cancel_and_expire_destination,
+  pending_claim_ttl, pending_claim_expire_action, price_stat, default_sort, state_machine_ref]
+properties:
+  trade_min_node_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  view_min_node_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 文档没有给取值，暂写规则码。
+  tradable_filter: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  listing_duration_options_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  listing_duration_default_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  listing_fee: {const: NONE}
+  listing_cap:
+    type: object
+    additionalProperties: false
+    required: [base_ref, breakthrough_bonus_ref, pass_bonus_ref, max_ref]
+    properties:
+      base_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      breakthrough_bonus_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      pass_bonus_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      max_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  partial_fill: {const: false}
+  # 成交租约（技术基线§4.1；技术状态机§7.1）。
+  reserve_lease_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  cancel_and_expire_destination: {const: PENDING_CLAIM}
+  pending_claim_ttl: {$ref: ../_common/types.schema.yaml#/$defs/ttl}
+  pending_claim_expire_action: {const: SYSTEM_MAIL}
+  price_stat:
+    type: object
+    additionalProperties: false
+    required: [window_ref, percentiles_ref, exclude_flagged]
+    properties:
+      window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      percentiles_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      exclude_flagged: {const: true}
+  # 文档没有给取值，暂写排序码。
+  default_sort: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  state_machine_ref: {const: TECH-DOMAIN-001§7.1}
+unevaluatedProperties: false
