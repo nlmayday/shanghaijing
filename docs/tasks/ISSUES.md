@@ -57,3 +57,7 @@
 | ISS-049 | 无 | 税权拆成两段：P5 做状态机和计税，占领与宗门分成用默认值；P6 换成正式实现 | 已按此写任务，知悉即可 | P5-B14、P6-B12 | |
 | ISS-050 | 无 | 年龄状态、月契有效状态、关联账号判定在 P5–P7 只有接口，由 GM 开关触发，正式实现在 P8 | 知悉即可；相关公示用例在 P8 复测 | P5、P8 | |
 | ISS-051 | 无 | P8 埋点存储默认用开发机 PostgreSQL 的独立库 | 数据量大了再换 | P8-S00 | |
+| ISS-052 | `06_data/04`§2、§5–§8 | P0 要录正式数据的表只有表名或只有中文字段组，没有机器字段名：`realms`、`base_stats`、`resource_rules`、技能域 `effects`、`status`、`manuals`、`slots`、`budgets`、`exclusions`、`sets` 与 `unique_items`（`21`§9 缺成员部位与件数阈值）、套装域 `effects`、`sources`、`source_filters`、`soul_species`、`soul_quality_rules`、`soul_craft_rules`；兽魂品质池（`10`§10.2、`08`§11.1）没有对应表 | 阻塞：在 `06_data/04` 补字段清单；补齐前 Schema 只建带公共元数据的骨架，数据测试对应项标“待字段”（见 `data/README.md`§8、§10） | P0-D04、P0-D08、P0-D09、P0-D10 | |
+| ISS-053 | `02_requirements/23`§11.1、`06_data/04`§2 | 八张构筑表只有表名，没有字段清单（DEC-2026-041 只定了归属） | 阻塞：按 `23`§3、§4、§5、§7.3、§7.4、§10 的表头补字段名 | P0-D04、P0-D10 | |
+| ISS-054 | `02_requirements/04`§11、`10`§13.3、`06_data/04`§5.3、§8.1、§2.1 | 技能、怪物在专项里的“至少包含”字段与 `06_data/04` 名字不同（如 `windup`/`windup_ms`、`tier`/`rank`、`stat_profile`/`stat_formula_ref`），且互有缺项（技能 `healing_formula`、`shield_formula`、`cancel_rule`、`movement_rule`、`pve_modifier`、`pvp_modifier`；怪物 `node`、`soul_species_pool`、`spawn_pool`、`respawn_window`、`audio_id`）；§2.1 映射表没收这两处 | 补进 §2.1：用 `06_data/04` 的名字，专项多出的字段取并集；裁决前 Schema 只收 `06_data/04` 的字段 | P0-D04、P0-D08、P0-D10 | |
+| ISS-055 | `06_data/04`§2、§10；`02_requirements/24`§5 | `soul_repair_rules` 没有归入任何配置域，权威在 NPC 专项 | P0 暂放 CFG-SOUL（`data/config/soul/`），参数集 `SOUL-REPAIR-V1` 同放；裁决后再移 | P0-D04、P0-D10 | |
