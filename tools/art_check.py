@@ -83,12 +83,14 @@ def check_file(path: Path, licensed: set[str]) -> list[str]:
         if transparent:
             problems += check_alpha(rgba, need_margin=True)
     elif kind == "PORTRAIT":
+        # 两种规格：全身或半身立绘长边 1536；头像 512×512 并留 12% 安全边（如怪物头像）
+        headshot = img.size == (ICON_SIZE, ICON_SIZE)
         if not transparent:
-            problems.append("立绘必须是透明底")
+            problems.append("立绘与头像必须是透明底")
         else:
-            problems += check_alpha(rgba, need_margin=False)
-        if long_edge != PORTRAIT_LONG_EDGE:
-            problems.append(f"立绘长边应为 {PORTRAIT_LONG_EDGE}，实际 {long_edge}")
+            problems += check_alpha(rgba, need_margin=headshot)
+        if not headshot and long_edge != PORTRAIT_LONG_EDGE:
+            problems.append(f"立绘长边应为 {PORTRAIT_LONG_EDGE}（头像则为 {ICON_SIZE}×{ICON_SIZE}），实际 {img.size[0]}×{img.size[1]}")
     elif kind == "ART":
         if long_edge < ART_MIN_LONG_EDGE:
             problems.append(f"原画长边不少于 {ART_MIN_LONG_EDGE}，实际 {long_edge}")
