@@ -127,6 +127,10 @@ func cond(id string, b build.Band, met bool, format string, a ...any) Condition 
 }
 
 func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) ([]Condition, error) {
+	bs, err := p.loadoutStock(r, lo, f)
+	if err != nil {
+		return nil, err
+	}
 	out := []Condition{
 		cond(CondSlotsFull, r.Band, len(f.slots) == len(p.Item.Slots) && p.allSlots(f), "%d of %d slots", len(f.slots), len(p.Item.Slots)),
 		cond(CondWeaponClass, r.Band, f.weaponOK, "class %s", lo.Class),
@@ -137,22 +141,23 @@ func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) ([]Condition, er
 	}
 	if r.GradeSlots.Count > 0 {
 		n := p.countGrade(f, r.GradeSlots.Grade)
-		out = append(out, cond(CondGradeSlots, r.Band, n >= r.GradeSlots.Count, "%d slots %s+, need %d", n, r.GradeSlots.Grade, r.GradeSlots.Count))
+		out = append(out, cond(CondGradeSlots, r.Band, bs.stock.Feasible(bs.req, ReqGrade), "%d slots %s+, need %d", n, r.GradeSlots.Grade, r.GradeSlots.Count))
 	}
 	if r.Enhance > 0 {
 		low := minEnhance(f)
 		out = append(out, cond(CondEnhance, r.Band, low >= r.Enhance, "lowest +%d, need +%d", low, r.Enhance))
 	}
 	if r.Qualified > 0 {
-		out = append(out, cond(CondQualified, r.Band, f.qualified >= r.Qualified, "%d qualified, need %d", f.qualified, r.Qualified))
+		out = append(out, cond(CondQualified, r.Band, bs.stock.Feasible(bs.req, ReqAffix), "%d qualified, need %d", f.qualified, r.Qualified))
 	}
-	out = append(out, p.aptitudeConditions(r, f)...)
+	if r.KeyApt > 0 {
+		out = append(out, cond(CondKeyApt, r.Band, bs.stock.Feasible(bs.keyOnly, ReqApt), "loose key slots ≥ %d", r.KeyApt))
+	}
+	if r.OtherApt > 0 {
+		out = append(out, cond(CondOtherApt, r.Band, bs.stock.Feasible(bs.otherOnly, ReqApt), "other loose slots ≥ %d", r.OtherApt))
+	}
 	if len(r.SetCombos) > 0 {
-		met, err := p.combosMet(r.SetCombos, r.MinSetPieces, lo, f)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, cond(CondSetCombo, r.Band, met, "active thresholds %v, equivalent pieces counted, at least %d real", f.thresholds, r.MinSetPieces))
+		out = append(out, cond(CondSetCombo, r.Band, bs.stock.Feasible(bs.req, ReqSet), "active thresholds %v, equivalent pieces counted, at least %d real", f.thresholds, r.MinSetPieces))
 	}
 	return append(out, p.soulConditions(r, lo.Souls)...), nil
 }
@@ -200,30 +205,6 @@ func minEnhance(f facts) int {
 		}
 	}
 	return max(low, 0)
-}
-
-// aptitudeConditions judges the aptitude floors on loose pieces only: set
-// pieces are not held to them (DEC-2026-093, 23 §3).
-func (p Params) aptitudeConditions(r BandRule, f facts) []Condition {
-	var out []Condition
-	if r.KeyApt > 0 {
-		ok := true
-		for _, s := range p.KeySlots {
-			e := f.slots[s]
-			ok = ok && (e.SetID != "" || e.Aptitude >= r.KeyApt)
-		}
-		out = append(out, cond(CondKeyApt, r.Band, ok, "loose key slots ≥ %d", r.KeyApt))
-	}
-	if r.OtherApt > 0 {
-		ok := true
-		for slot, e := range f.slots {
-			if !slices.Contains(p.KeySlots, slot) && e.SetID == "" {
-				ok = ok && e.Aptitude >= r.OtherApt
-			}
-		}
-		out = append(out, cond(CondOtherApt, r.Band, ok, "other loose slots ≥ %d", r.OtherApt))
-	}
-	return out
 }
 
 func (p Params) soulConditions(r BandRule, souls []build.SoulInstance) []Condition {
