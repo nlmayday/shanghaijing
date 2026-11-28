@@ -10,7 +10,7 @@ describe("遮挡排序", () => {
   });
 
   it("排序键就是脚底投影的屏幕 y", () => {
-    expect(footKey(at("a", 2, 3))).toBe(-(2 + 3) * 12);
+    expect(footKey(at("a", 2, 3))).toBe(-(2 + 3) * 15);
   });
 
   it("位置相同时按 ID，结果稳定、与输入顺序无关", () => {
@@ -29,8 +29,8 @@ describe("遮挡排序", () => {
 
 describe("被遮挡时显示轮廓", () => {
   // 一座 8 米高、占地约 2 米的地标在 (50,50)
-  const shrine = { x: 50, y: 50, halfWidthPx: 48, heightPx: 8 * 29.4 };
-  const body = (x: number, y: number) => ({ x, y, halfWidthPx: 16, heightPx: 51 });
+  const shrine = { x: 50, y: 50, halfWidthPx: 60, heightPx: 8 * 36.75 };
+  const body = (x: number, y: number) => ({ x, y, halfWidthPx: 20, heightPx: 64 });
 
   it("角色走到高大地物后方（东北侧，被它挡住）时需要轮廓", () => {
     expect(needsOutline(body(52, 52), [shrine])).toBe(true);

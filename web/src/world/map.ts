@@ -14,6 +14,8 @@ export interface Zone {
   readonly x: number;
   readonly y: number;
   readonly r: number;
+  /** 场景镜头系数：进入该场地时镜头拉远到这个系数（world-projection.md §2）。 */
+  readonly cameraZoom?: number;
 }
 
 export interface Landmark {
@@ -28,10 +30,22 @@ export interface WhiteboxMap {
   readonly id: string;
   readonly unit: "m";
   readonly bounds: { readonly width: number; readonly height: number };
+  /** 地图默认的场景镜头系数，没写为 1。 */
+  readonly cameraZoom: number;
   readonly spawn: { readonly x: number; readonly y: number };
   readonly blockers: readonly Polygon[];
   readonly zones: readonly Zone[];
   readonly landmarks: readonly Landmark[];
+}
+
+/** 场景镜头系数下限（world-projection.md §2）。 */
+export const MIN_CAMERA_ZOOM = 0.6;
+
+function zoomOf(v: unknown, what: string): number | undefined {
+  if (v === undefined) return undefined;
+  const z = num(v, what);
+  if (z < MIN_CAMERA_ZOOM) throw new Error(`${what} must be at least ${MIN_CAMERA_ZOOM}`);
+  return z;
 }
 
 const ZONE_KINDS: readonly ZoneKind[] = ["safe", "spawn", "elite", "boss", "extract", "portal"];
@@ -91,7 +105,9 @@ function parseZone(raw: unknown, i: number, inBounds: (x: number, y: number) => 
   const r = num(z["r"], `zones[${i}].r`);
   if (r <= 0) throw new Error(`zones[${i}].r must be positive`);
   if (!inBounds(x, y)) throw new Error(`zones[${i}] centre outside bounds`);
-  return { id: str(z["id"], `zones[${i}].id`), kind, x, y, r };
+  const cameraZoom = zoomOf(z["cameraZoom"], `zones[${i}].cameraZoom`);
+  const zone = { id: str(z["id"], `zones[${i}].id`), kind, x, y, r };
+  return cameraZoom === undefined ? zone : { ...zone, cameraZoom };
 }
 
 function parseLandmark(raw: unknown, i: number, inBounds: (x: number, y: number) => boolean): Landmark {
@@ -119,6 +135,7 @@ export function parseWhiteboxMap(input: unknown): WhiteboxMap {
     id: str(raw["id"], "id"),
     unit: "m",
     bounds: { width, height },
+    cameraZoom: zoomOf(raw["cameraZoom"], "cameraZoom") ?? 1,
     spawn,
     blockers,
     zones: list(raw["zones"], "zones").map((v, i) => parseZone(v, i, inBounds)),

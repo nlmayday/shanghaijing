@@ -7,7 +7,9 @@ import { createMoveInput } from "./input/move-input";
 import type { WhiteboxMap } from "./map";
 import { createMover, type MoverNotice, type Pos } from "./movement/mover";
 import { buildNavGrid } from "./movement/navgrid";
+import { createZoomController, sceneZoomAt } from "./camera-zoom";
 import { screenToWorld, worldToScreen } from "./projection";
+import renderConfig from "./render-config.json";
 import { createEntities } from "./scene/entities";
 import { drawTargetMarker } from "./scene/markers";
 import type { Palette } from "./scene/palette";
@@ -84,16 +86,20 @@ export async function createWorldSession(
   });
 
   let last = mover.position();
+  const zoom = createZoomController(renderConfig.sceneZoomTransitionMs);
   const frame = (): void => {
     const now = performance.now();
-    mover.tick(scene.app.ticker.deltaMS, now);
+    const dt = scene.app.ticker.deltaMS;
+    mover.tick(dt, now);
     const pos = mover.position();
     const a = worldToScreen(last);
     const b = worldToScreen(pos);
     const moving = b.sx !== a.sx || b.sy !== a.sy;
     entities.movePlayer(pos.x, pos.y, moving ? { x: b.sx - a.sx, y: b.sy - a.sy } : null, now);
     entities.frame(now);
-    scene.follow(pos);
+    zoom.setTarget(sceneZoomAt(map, pos));
+    zoom.tick(dt);
+    scene.follow(pos, zoom.current());
     last = pos;
   };
   scene.app.ticker.add(frame);

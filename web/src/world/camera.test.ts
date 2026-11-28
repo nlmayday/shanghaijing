@@ -72,3 +72,27 @@ describe("镜头", () => {
     expect(screenToWorld(0, 0, 0)).toEqual({ x: 0, y: 0 });
   });
 });
+
+describe("场景镜头系数", () => {
+  const span = (corners: { x: number; y: number }[]) => Math.hypot((corners[0]?.x ?? 0) - (corners[2]?.x ?? 0), (corners[0]?.y ?? 0) - (corners[2]?.y ?? 0));
+
+  it("系数 0.6 时看到的范围是默认的 1/0.6 倍，两种视口仍相同", () => {
+    const cam = { x: 110, y: 110 };
+    const base = span(visibleWorldCorners(cam, viewTransform(844, 390)));
+    const far = span(visibleWorldCorners(cam, viewTransform(844, 390), 0.6));
+    expect(far / base).toBeCloseTo(1 / 0.6, 6);
+    const pc = visibleWorldCorners(cam, viewTransform(1280, 720), 0.6);
+    visibleWorldCorners(cam, viewTransform(844, 390), 0.6).forEach((p, i) => {
+      expect(p.x).toBeCloseTo(pc[i]?.x ?? NaN, 6);
+      expect(p.y).toBeCloseTo(pc[i]?.y ?? NaN, 6);
+    });
+  });
+
+  it("拉远后镜头仍夹在地图内", () => {
+    const cam = clampCamera(MAP, { x: 0, y: 0 }, 0.6);
+    for (const c of visibleWorldCorners(cam, viewTransform(844, 390), 0.6)) {
+      expect(c.x).toBeGreaterThanOrEqual(-1e-9);
+      expect(c.y).toBeGreaterThanOrEqual(-1e-9);
+    }
+  });
+});

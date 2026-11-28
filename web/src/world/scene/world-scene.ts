@@ -21,8 +21,8 @@ export interface WorldScene {
   readonly app: Application;
   readonly layers: WorldLayers;
   readonly palette: Palette;
-  /** 镜头跟随的世界点（会被夹在地图内）。 */
-  follow(target: WorldPoint): CameraPos;
+  /** 镜头跟随的世界点（会被夹在地图内）；zoom 是当前场景镜头系数。 */
+  follow(target: WorldPoint, zoom?: number): CameraPos;
   /** 窗口像素 → 基准逻辑像素（相对世界容器原点），给点地输入用。 */
   toLogical(clientX: number, clientY: number): { sx: number; sy: number };
   destroy(): void;
@@ -56,11 +56,12 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   layers.ground.addChild(drawGround(map, palette));
   layers.units.sortableChildren = true;
 
-  let camera: CameraPos = clampCamera(map.bounds, map.spawn);
+  let zoom = map.cameraZoom;
+  let camera: CameraPos = clampCamera(map.bounds, map.spawn, zoom);
   const layout = (): void => {
     const view = viewTransform(app.screen.width, app.screen.height);
-    const origin = worldOrigin(camera, view);
-    world.scale.set(view.scale);
+    const origin = worldOrigin(camera, view, zoom);
+    world.scale.set(view.scale * zoom);
     world.position.set(origin.x, origin.y);
     mask.clear().rect(view.offsetX, view.offsetY, view.viewW, view.viewH).fill({ color: 0xffffff });
   };
@@ -71,8 +72,9 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     app,
     layers,
     palette,
-    follow(target) {
-      camera = clampCamera(map.bounds, target);
+    follow(target, nextZoom = zoom) {
+      zoom = nextZoom;
+      camera = clampCamera(map.bounds, target, zoom);
       layout();
       return camera;
     },

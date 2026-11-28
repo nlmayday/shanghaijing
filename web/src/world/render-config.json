@@ -1,12 +1,14 @@
 {
   "note": "画面常量，docs/architecture/world-projection.md §2。只影响画面，不进玩法配置；要改走 docs/tasks/P0/README.md 的合同变更",
-  "tileHalfWidthPx": 24,
-  "tileHalfHeightPx": 12,
-  "metreHeightPx": 29.4,
+  "tileHalfWidthPx": 30,
+  "tileHalfHeightPx": 15,
+  "metreHeightPx": 36.75,
   "baseViewport": {
     "width": 844,
     "height": 390
   },
-  "flareSpriteScale": 0.39,
-  "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 29.4 ≈ 51 像素缩放"
+  "flareSpriteScale": 0.4875,
+  "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 36.75 ≈ 64 像素缩放",
+  "sceneZoomTransitionMs": 600,
+  "sceneZoomTransitionNote": "场景镜头系数切换的过渡时长（world-projection.md §2“平滑切换”），只影响画面"
 }

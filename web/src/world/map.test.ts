@@ -34,6 +34,16 @@ describe("白盒地图假数据", () => {
     expect(() => parseWhiteboxMap(m)).toThrow(/bounds/u);
   });
 
+  it("镜头系数：地图默认 1，场地可以给，不小于 0.6", () => {
+    const map = parseWhiteboxMap(whitebox);
+    expect(map.cameraZoom).toBe(1);
+    expect(map.zones.some((z) => z.cameraZoom !== undefined && z.cameraZoom < 1)).toBe(true);
+    const m = base();
+    m["zones"] = [{ id: "z", kind: "boss", x: 10, y: 10, r: 5, cameraZoom: 0.5 }];
+    expect(() => parseWhiteboxMap(m)).toThrow(/cameraZoom/u);
+    expect(() => parseWhiteboxMap({ ...base(), cameraZoom: 0.59 })).toThrow(/cameraZoom/u);
+  });
+
   it("区域圈的圆心与半径以米计，越界被拒绝", () => {
     const m = base();
     m["zones"] = [{ id: "z", kind: "safe", x: 10, y: 10, r: -1 }];

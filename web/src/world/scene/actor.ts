@@ -3,6 +3,7 @@
 import { Container, Sprite } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
+import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
 import { directionRow, FACING_CAMERA_ROW, frameIndex } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
@@ -10,6 +11,9 @@ import { drawPlayerMarker } from "./markers";
 import type { Palette } from "./palette";
 
 const OUTLINE_ALPHA = 0.45;
+/** 遮挡判断用的人体包围框：1.75 米高、左右各约 0.4 米（画面像素随投影常量换算）。 */
+const BODY_HEIGHT_PX = -worldToScreen({ x: 0, y: 0, z: 1.75 }).sy;
+const BODY_HALF_WIDTH_PX = worldCircleRadiiPx(0.4).rx;
 
 export interface Actor {
   readonly id: string;
@@ -50,8 +54,8 @@ export function createActor(id: string, layerIds: readonly ResourceId[], loader:
     id,
     node,
     ghost,
-    halfWidthPx: 16,
-    heightPx: 51,
+    halfWidthPx: BODY_HALF_WIDTH_PX,
+    heightPx: BODY_HEIGHT_PX,
     pose(timeMs, screenDir) {
       if (screenDir) row = directionRow(screenDir);
       const action = screenDir ? "run" : "stance";

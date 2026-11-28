@@ -2,6 +2,7 @@
   "id": "proto_whitebox_qh",
   "note": "P0 世界原型的本地假数据。尺寸与图层划分参照 03_content/10 §3.1 青丘外围的白盒生产表，不是正式坐标",
   "unit": "m",
+  "cameraZoom": 1,
   "bounds": { "width": 220, "height": 220 },
   "spawn": { "x": 24, "y": 25 },
   "blockers": [
@@ -19,7 +20,7 @@
     { "id": "spawn_c", "kind": "spawn", "x": 158, "y": 132, "r": 18 },
     { "id": "elite_1", "kind": "elite", "x": 118, "y": 72, "r": 8 },
     { "id": "elite_2", "kind": "elite", "x": 144, "y": 172, "r": 8 },
-    { "id": "boss", "kind": "boss", "x": 184, "y": 170, "r": 14 },
+    { "id": "boss", "kind": "boss", "x": 184, "y": 170, "r": 14, "cameraZoom": 0.75 },
     { "id": "extract_1", "kind": "extract", "x": 48, "y": 72, "r": 5 },
     { "id": "extract_2", "kind": "extract", "x": 112, "y": 190, "r": 5 },
     { "id": "extract_3", "kind": "extract", "x": 194, "y": 88, "r": 5 },

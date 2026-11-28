@@ -40,23 +40,28 @@ const EXTENT = (() => {
   return Math.max(Math.abs(corner.x), Math.abs(corner.y));
 })();
 
-function clampAxis(v: number, size: number): number {
-  if (size <= EXTENT * 2) return size / 2;
-  return Math.min(size - EXTENT, Math.max(EXTENT, v));
+function clampAxis(v: number, size: number, extent: number): number {
+  if (size <= extent * 2) return size / 2;
+  return Math.min(size - extent, Math.max(extent, v));
 }
 
-/** 镜头跟随目标，在地图边界处被夹住：视野四角都不超出地图。 */
-export function clampCamera(map: MapSize, target: WorldPoint): CameraPos {
-  return { x: clampAxis(target.x, map.width), y: clampAxis(target.y, map.height) };
+/**
+ * 镜头跟随目标，在地图边界处被夹住：视野四角都不超出地图。
+ * zoom 是场景镜头系数（world-projection.md §2，默认 1，小于 1 表示拉远、看到的范围按 1/zoom 放大）。
+ */
+export function clampCamera(map: MapSize, target: WorldPoint, zoom = 1): CameraPos {
+  const extent = EXTENT / zoom;
+  return { x: clampAxis(target.x, map.width, extent), y: clampAxis(target.y, map.height, extent) };
 }
 
 /**
  * 窗口里世界画面四角对应的世界坐标（地面），顺序：左上、右上、右下、左下。
  * 用与渲染相同的原点与缩放反算，所以能检验“窗口变大不多显示世界”。
  */
-export function visibleWorldCorners(cam: CameraPos, view: ViewTransform): { x: number; y: number }[] {
-  const origin = worldOrigin(cam, view);
-  const { offsetX: l, offsetY: t, viewW: w, viewH: h, scale } = view;
+export function visibleWorldCorners(cam: CameraPos, view: ViewTransform, zoom = 1): { x: number; y: number }[] {
+  const origin = worldOrigin(cam, view, zoom);
+  const { offsetX: l, offsetY: t, viewW: w, viewH: h } = view;
+  const scale = view.scale * zoom;
   return [
     [l, t],
     [l + w, t],
@@ -66,10 +71,11 @@ export function visibleWorldCorners(cam: CameraPos, view: ViewTransform): { x: n
 }
 
 /** 世界容器的位置：让镜头点落在世界画面正中（窗口像素）。 */
-export function worldOrigin(cam: CameraPos, view: ViewTransform): { x: number; y: number } {
+export function worldOrigin(cam: CameraPos, view: ViewTransform, zoom = 1): { x: number; y: number } {
   const c = worldToScreen(cam);
+  const scale = view.scale * zoom;
   return {
-    x: view.offsetX + view.viewW / 2 - c.sx * view.scale,
-    y: view.offsetY + view.viewH / 2 - c.sy * view.scale,
+    x: view.offsetX + view.viewW / 2 - c.sx * scale,
+    y: view.offsetY + view.viewH / 2 - c.sy * scale,
   };
 }
