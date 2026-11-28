@@ -20,13 +20,8 @@ func TestStubsReturnNotImplemented(t *testing.T) {
 	req := GenerateRequest{GenEventID: 1, Template: "t", Grade: "g", AptitudeScheme: "natural"}
 	inst := build.EquipmentInstance{TemplateID: "t"}
 	calls := map[string]func() error{
-		"Params.Validate": func() error { return Params{}.Validate() },
 		"Generate": func() error {
 			_, err := Generate(Params{}, req, contract.PlatformStreams{})
-			return err
-		},
-		"InstanceSources": func() error {
-			_, err := InstanceSources(Params{}, inst, 0)
 			return err
 		},
 		"SetEffects": func() error {

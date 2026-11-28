@@ -1,0 +1,14 @@
+# 出处：02_requirements/07 §3（每节点 5 个装备等级）、§4（品阶系数 Q）、§6（整套天然预算 3000 EPU；
+# 装备承担锚点的攻击 50%、生命 40%、防御 50%）；02_requirements/21 §3（基础值四舍五入）。
+# 键值行：key value；品阶行：quality quality_id order base_multiplier_fp
+levels_per_node 5
+natural_total_epu 3000
+axis_share_attack_bps 5000
+axis_share_hp_bps 4000
+axis_share_defense_bps 5000
+base_rounding round_half_up
+quality fan 1 8000
+quality ling 2 10000
+quality bao 3 12000
+quality xian 4 14000
+quality shen 5 16500

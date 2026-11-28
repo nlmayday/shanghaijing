@@ -19,7 +19,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // RNG_GEN steps of one equipment generation event.
@@ -81,25 +80,10 @@ type SetEffectResult struct {
 	Triggers []combat.Trigger
 }
 
-// Params are the item parameters (templates, qualities, aptitude bands,
-// AFFIX-ROLL-V1 tables, sets, uniques); P0-B03–B06 add the fields.
-type Params struct {
-	FormulaVersion string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("item.Params.Validate") }
-
 // Generate finishes an instance: aptitude, budget, affixes and recheck, using
 // RNG_GEN steps from GenStepFirstAfterGrade (P0-B04/B05).
 func Generate(p Params, req GenerateRequest, s contract.Streams) (GenerateResult, error) {
 	return GenerateResult{}, contract.NotImplemented("item.Generate")
-}
-
-// InstanceSources returns an instance's stat sources: base stats with the
-// enhancement bonus (from forge.EnhanceBonus) and affixes (P0-B03).
-func InstanceSources(p Params, inst build.EquipmentInstance, enhanceBonus num.BPS) ([]attr.Source, error) {
-	return nil, contract.NotImplemented("item.InstanceSources")
 }
 
 // SetEffects counts set pieces over the equipped instances and returns the

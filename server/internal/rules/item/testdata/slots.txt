@@ -1,0 +1,10 @@
+# 出处：02_requirements/07 §2（部位权重、职业限制）、§6（八部位标准基础 EPU 固定分配表）；06_data/04 §6.1 slots。
+# 列：slot_id weight_bps class_weapon(1/0) attack_epu hp_epu defense_epu
+weapon 2500 1 525 0 0
+robe 2000 0 0 250 170
+crown 1000 0 0 100 110
+bracer 1000 0 197 0 13
+boots 1000 0 0 75 135
+necklace 900 0 189 0 0
+ring 900 0 189 0 0
+pendant 700 0 0 75 72
