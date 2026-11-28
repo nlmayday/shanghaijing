@@ -30,7 +30,8 @@ func TestCondAptitudeShares(t *testing.T) {
 // Condition decomposition: enhancement alone is the F_G hours; adding a
 // condition never shortens a character's time (common random numbers), so
 // every percentile is monotone in the condition set; the set condition
-// alone agrees with the existing TargetSet run within 10%.
+// alone agrees with the existing TargetSet run within 5% (both models take
+// every equipment draw of a team-boss kill).
 func TestCondDecomposition(t *testing.T) {
 	ci := condInput(t, condDecompChars)
 	for _, b := range []build.Band{build.BandG2, build.BandG3} {
@@ -71,7 +72,7 @@ func TestCondDecomposition(t *testing.T) {
 		t.Fatal(err)
 	}
 	want, got := set[0].Items.P50, res.Rows[CondSet].Hours.P50
-	if math.Abs(got-want)/want > 0.10 {
+	if math.Abs(got-want)/want > 0.05 {
 		t.Errorf("G3 set-only P50 %.1f, TargetSet run %.1f", got, want)
 	}
 }

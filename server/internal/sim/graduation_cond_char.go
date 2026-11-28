@@ -414,15 +414,3 @@ func (cw *condWorld) simulate(r *rng.Source) condTimes {
 	}
 	return condTimes{items: ch.done, soul: float32(cw.souls.simulate(r, trader, cw.capH))}
 }
-
-// raidDraws is every equipment roll of one team-boss kill (raidDraw stops
-// at the first relevant one, which only matters when every draw is kept).
-func (cw *condWorld) raidDraws(r *rng.Source, out []gradOutcome) []gradOutcome {
-	opt := cw.raids[r.IntN(len(cw.raids))]
-	for range opt.rolls {
-		if opt.tab.rel > 0 && r.Float64() < opt.draw*opt.tab.rel {
-			out = append(out, opt.tab.pick(r.Float64()))
-		}
-	}
-	return out
-}

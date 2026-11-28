@@ -190,30 +190,37 @@ func (w *gradWorld) simulate(r *rng.Source) charResult {
 	}
 	nextRaid, raidN := w.raidAt(0), int64(0)
 	t := 0.0
+	var got []gradOutcome
 	for {
 		dt := inf
 		if total > 0 {
 			dt = -math.Log(1-r.Float64()) / total
 		}
-		var hit bool
-		var o gradOutcome
-		var src srcKind
 		if math.IsInf(dt, 1) && math.IsInf(nextRaid, 1) {
 			return charResult{items: inf, class: ch.class, unique: ch.unique, spend: ch.spend, tax: ch.tax}
 		}
+		got = got[:0]
+		src := srcRaid
 		if nextRaid <= t+dt {
 			t = nextRaid
 			raidN++
 			nextRaid = w.raidAt(raidN)
-			o, src, hit = w.raidDraw(r)
+			got = w.raidDraws(r, got)
 		} else {
 			t += dt
-			o, src, hit = w.streamDraw(r, ch, trader)
+			var o gradOutcome
+			var hit bool
+			if o, src, hit = w.streamDraw(r, ch, trader); hit {
+				got = append(got, o)
+			}
 		}
 		if t > w.capH {
 			return charResult{items: inf, class: ch.class, unique: ch.unique, spend: ch.spend, tax: ch.tax}
 		}
-		if hit && ch.accept(o, t, src) {
+		for _, o := range got {
+			if !ch.accept(o, t, src) {
+				continue
+			}
 			if ok, pick := ch.done(); ok {
 				return ch.result(t, o.slot, pick)
 			}
@@ -264,14 +271,16 @@ func (w *gradWorld) raidAt(n int64) float64 {
 	return (float64(week) + float64(j+1)/float64(w.raidWeek+1)) * w.weekHours
 }
 
-func (w *gradWorld) raidDraw(r *rng.Source) (gradOutcome, srcKind, bool) {
+// raidDraws appends every relevant equipment roll of one team-boss kill
+// (10 §10.1: four draws per kill, each kept on its own).
+func (w *gradWorld) raidDraws(r *rng.Source, out []gradOutcome) []gradOutcome {
 	opt := w.raids[r.IntN(len(w.raids))]
 	for range opt.rolls {
 		if opt.tab.rel > 0 && r.Float64() < opt.draw*opt.tab.rel {
-			return opt.tab.pick(r.Float64()), srcRaid, true
+			out = append(out, opt.tab.pick(r.Float64()))
 		}
 	}
-	return gradOutcome{}, srcRaid, false
+	return out
 }
 
 // streamDraw picks the source of the next Poisson event (own or market).
