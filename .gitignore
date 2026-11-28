@@ -45,3 +45,4 @@ coverage.html
 .claude/worktrees/
 .claude/settings.local.json
 .laoban/
+__pycache__/
