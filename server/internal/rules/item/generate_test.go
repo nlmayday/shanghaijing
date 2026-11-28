@@ -204,19 +204,14 @@ func TestGenerateMillionSample(t *testing.T) {
 		}
 		inst := res.Instance
 		checkLegal(t, p, inst)
-		tl.counts[grade][len(inst.Affixes)]++
-		for _, a := range inst.Affixes {
-			tl.tiers[grade][a.Tier-1]++
-			if tl.fams[slot] == nil {
-				tl.fams[slot] = map[build.AffixID]int{}
-			}
-			tl.fams[slot][a.AffixID]++
-		}
+		// Distributions are judged on the draws (seed branch), before the
+		// budget recheck may lower tiers or drop affixes (P0-B05).
+		drawn := tallyDraws(t, tl, slot, grade, res.Steps)
 		tl.slotN[slot]++
 		if tl.byCnt[slot] == nil {
 			tl.byCnt[slot] = map[int]int{}
 		}
-		tl.byCnt[slot][len(inst.Affixes)]++
+		tl.byCnt[slot][drawn]++
 		b, err := AptitudeBandOf(p, inst.Aptitude)
 		if err != nil {
 			t.Fatal(err)
@@ -228,6 +223,28 @@ func TestGenerateMillionSample(t *testing.T) {
 	checkFamilies(ci, p, tl)
 	checkBands(ci, p, tl, total)
 	ci.judge()
+}
+
+// tallyDraws counts the count, tier and family draws of one seed branch
+// and returns the number of families drawn.
+func tallyDraws(t *testing.T, tl tally, slot build.SlotID, grade build.Grade, steps []contract.RollStep) int {
+	t.Helper()
+	drawn := 0
+	if tl.fams[slot] == nil {
+		tl.fams[slot] = map[build.AffixID]int{}
+	}
+	for _, st := range steps {
+		switch st.Step {
+		case StepAffixCount:
+			tl.counts[grade][int(atoi(t, st.Result))]++
+		case StepAffixTier:
+			tl.tiers[grade][int(atoi(t, st.Result[1:]))-1]++
+		case StepAffixFamily:
+			tl.fams[slot][build.AffixID(st.Result)]++
+			drawn++
+		}
+	}
+	return drawn
 }
 
 // ciCheck collects binomial checks and judges them together with

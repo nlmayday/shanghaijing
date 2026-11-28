@@ -54,6 +54,9 @@ type BudgetRecheck struct {
 	Affix    int64    // actual affix cost
 	Reserved int64    // set or unique reservation
 	Actions  []string // over-budget handling steps applied, in order
+
+	Exact BudgetExact // exact values; the int64 fields above are thousandths of an EPU
+	Fits  bool        // Base + Affix + Reserved <= Natural
 }
 
 // GenerateResult is a generated instance and its audit trail. Instance has

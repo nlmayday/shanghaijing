@@ -98,7 +98,24 @@ func loadParams(t *testing.T) Params {
 	}
 	loadAffixes(t, &p)
 	loadRoll(t, &p)
+	loadBudget(t, &p)
 	return p
+}
+
+func loadBudget(t *testing.T, p *Params) {
+	t.Helper()
+	p.Shares = map[EquipType]ShareRange{}
+	for _, r := range readRows(t, "testdata/budget.txt") {
+		switch r[0] {
+		case "share":
+			p.Shares[EquipType(r[1])] = ShareRange{BaseMin: num.BPS(atoi(t, r[2])), BaseMax: num.BPS(atoi(t, r[3])),
+				ReserveMin: num.BPS(atoi(t, r[4])), ReserveMax: num.BPS(atoi(t, r[5]))}
+		case "unique":
+			p.Uniques = append(p.Uniques, UniqueRow{Unique: build.UniqueID(r[1]), Slot: build.SlotID(r[2]), Reserve: num.BPS(atoi(t, r[3]))})
+		default:
+			t.Fatalf("budget.txt: unknown key %s", r[0])
+		}
+	}
 }
 
 func ints(t *testing.T, fs []string) []int64 {
@@ -181,5 +198,6 @@ func cloneParams(p Params) Params {
 	p.Templates = append([]TemplateRow(nil), p.Templates...)
 	p.BaseStats = append([]BaseStatRow(nil), p.BaseStats...)
 	p.Qualities = append([]QualityRow(nil), p.Qualities...)
+	p.Uniques = append([]UniqueRow(nil), p.Uniques...)
 	return p
 }

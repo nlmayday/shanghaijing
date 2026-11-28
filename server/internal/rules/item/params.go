@@ -86,6 +86,9 @@ type Params struct {
 	Exclusions      []ExclusionRow
 	TierCost        []int64      // tier_cost_epu T1..Tn, nominal EPU of non-base affixes
 	AffixRounding   num.Rounding // anchor-percentage affix value rounding (ISS-073)
+
+	Shares  map[EquipType]ShareRange // budgets.share_by_type
+	Uniques []UniqueRow
 }
 
 // AxisValuesBPS is one basis-point share per base axis.
@@ -159,7 +162,26 @@ func (p Params) Validate() error {
 	if err := p.validateBaseTable(); err != nil {
 		return err
 	}
-	return p.validateAffixes()
+	if err := p.validateAffixes(); err != nil {
+		return err
+	}
+	return p.validateBudget()
+}
+
+func (p Params) validateBudget() error {
+	for _, t := range []EquipType{EquipNormal, EquipSetMember, EquipUnique} {
+		s, ok := p.Shares[t]
+		if !ok || s.BaseMin <= 0 || s.BaseMax < s.BaseMin || s.ReserveMax < s.ReserveMin || s.BaseMin+s.ReserveMin > num.BPSScale {
+			return invalid("share range for %s missing or inconsistent", t)
+		}
+	}
+	u := p.Shares[EquipUnique]
+	for _, row := range p.Uniques {
+		if _, err := p.slot(row.Slot); err != nil || row.Reserve < u.ReserveMin || row.Reserve > u.ReserveMax {
+			return invalid("unique %s slot %q reserve %d", row.Unique, row.Slot, row.Reserve)
+		}
+	}
+	return nil
 }
 
 func (p Params) validateSlots() error {

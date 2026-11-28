@@ -1,0 +1,11 @@
+# 预算分配与超预算处理。出处：02_requirements/07 §6.1（预算分配表：普通散件基础 65%–75%；套装成员基础
+# 65%–70%、预留 20%；唯一装备基础 55%–70%、普通词条 0–25%、唯一效果 20%–35%）、§7.2（超预算处理四步）；
+# 06_data/04 §6.3 budgets.share_by_type、overflow_steps。
+# share equipment_type base_min_bps base_max_bps reserve_min_bps reserve_max_bps
+share NORMAL 6500 7500 0 0
+share SET_MEMBER 6500 7000 2000 2000
+share UNIQUE 5500 7000 2000 3500
+# 测试用唯一装备（02_requirements/07 §7.2 的唯一玉佩用例：唯一效果取上限 35%，及阈值以内的 34%）
+# unique unique_id slot_id reserve_bps
+unique test_jade_cap pendant 3500
+unique test_jade_low pendant 3400

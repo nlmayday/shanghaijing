@@ -27,6 +27,7 @@ const (
 	StepAffixCount    = "AFFIX_COUNT"
 	StepAffixFamily   = "AFFIX_FAMILY"
 	StepAffixTier     = "AFFIX_TIER"
+	StepAffixReroll   = "AFFIX_REROLL"
 )
 
 // generator carries one generation event.
@@ -169,7 +170,7 @@ func Generate(p Params, req GenerateRequest, s contract.Streams) (GenerateResult
 	if err != nil {
 		return GenerateResult{}, err
 	}
-	share, err := p.nominalShareBPS(t.Slot)
+	share, err := p.initialShare(t.Slot, req)
 	if err != nil {
 		return GenerateResult{}, err
 	}
@@ -177,13 +178,21 @@ func Generate(p Params, req GenerateRequest, s contract.Streams) (GenerateResult
 	return finish(g, inst)
 }
 
-func (p Params) nominalShareBPS(slot build.SlotID) (num.BPS, error) {
+// initialShare is the nominal base share, capped by the type's maximum.
+func (p Params) initialShare(slot build.SlotID, req GenerateRequest) (num.BPS, error) {
 	n, err := NominalBaseShare(p, slot)
 	if err != nil {
 		return 0, err
 	}
 	v, err := n.MulInt(num.BPSScale).Round(num.HalfUp)
-	return num.BPS(v), err
+	if err != nil {
+		return 0, err
+	}
+	s, err := p.share(equipType(build.EquipmentInstance{SetID: req.SetID, UniqueID: req.UniqueID}))
+	if err != nil {
+		return 0, err
+	}
+	return min(num.BPS(v), s.BaseMax), nil
 }
 
 func (g *generator) instance(apt num.BPS, affixes []build.Affix, share num.BPS) build.EquipmentInstance {
@@ -197,8 +206,14 @@ func (g *generator) instance(apt num.BPS, affixes []build.Affix, share num.BPS) 
 	}
 }
 
-// finish stamps the audit trail on the instance.
+// finish runs the budget recheck and stamps the audit trail on the instance.
 func finish(g *generator, inst build.EquipmentInstance) (GenerateResult, error) {
-	inst.SeedBranch = slices.Clone(g.steps)
-	return GenerateResult{FormulaVersion: g.p.FormulaVersion, Instance: inst, Steps: g.steps}, nil
+	fit, err := FitBudget(g.p, inst, g.s, g.req.GenEventID)
+	if err != nil {
+		return GenerateResult{}, err
+	}
+	steps := append(g.steps, fit.Steps...)
+	out := fit.Instance
+	out.SeedBranch = slices.Clone(steps)
+	return GenerateResult{FormulaVersion: g.p.FormulaVersion, Instance: out, Budget: fit.Budget, Steps: steps}, nil
 }
