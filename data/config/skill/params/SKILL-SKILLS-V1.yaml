@@ -52,6 +52,8 @@ params:
   # 单次位移上限 6 米，明确授权的终式 8 米（05§10.3）。
   displacement.max_single: {type: _m, value: 6}
   displacement.max_finisher: {type: _m, value: 8}
+  # 默认不吃冷却缩减的冷却组：公共组、保命组、触发 ICD、消耗品（05§10.4；机器码按现有组名转大写下划线，DEC-2026-085）。
+  cooldown.cdr_exempt_groups: {type: _ids, value: [PUBLIC, SAVE, TRIGGER, CONSUMABLE]}
   budget.exceptions:
     type: _ids
     value: [bcd_a2, zyw_a1, wly_a2, wly_q1, bcd_d1, qmj_a2, qmj_s2, wly_f2]

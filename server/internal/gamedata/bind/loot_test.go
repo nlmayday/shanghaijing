@@ -3,9 +3,12 @@ package bind
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/pk"
 )
@@ -105,6 +108,25 @@ func TestLootBindsFromFormalConfig(t *testing.T) {
 	}
 }
 
+// ISS-116: set/sources rows keep their variant, so the field-event version
+// of t03 carries uni_sword_soul and the instance version does not.
+func TestLootSourcesKeepVariant(t *testing.T) {
+	b := Bind(formalSnapshot(t))
+	if err := b.Err(Loot); err != nil {
+		t.Fatalf("loot: %v", err)
+	}
+	p := b.Loot.Params
+	got := map[loot.Variant][]build.UniqueID{}
+	for _, u := range p.UniqueSources {
+		if u.Source == "t03" {
+			got[u.Variant] = u.Uniques
+		}
+	}
+	if !slices.Contains(got[loot.VariantFieldEvent], "uni_sword_soul") || slices.Contains(got[loot.VariantInstance], "uni_sword_soul") || len(got[loot.VariantInstance]) == 0 {
+		t.Errorf("t03 unique sources by variant %v", got)
+	}
+}
+
 func equalUints(a, b []uint64) bool {
 	if len(a) != len(b) {
 		return false
@@ -170,10 +192,11 @@ func TestPKBindsFromFormalConfig(t *testing.T) {
 func TestEconBindsFromFormalConfig(t *testing.T) {
 	snap := formalSnapshot(t)
 	b := Bind(snap)
-	if err := b.Err(Econ); !errors.Is(err, ErrMissingParam) {
-		t.Fatalf("econ: %v, want ErrMissingParam until budgets are entered", err)
+	if err := b.Err(Econ); err != nil {
+		t.Fatalf("econ: %v", err)
 	}
-	p, gaps, err := EconTrade(snap)
+	checkEconLedger(t, b.Econ.Params)
+	p, _, err := EconTrade(snap)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +211,44 @@ func TestEconBindsFromFormalConfig(t *testing.T) {
 	if len(p.Realms) != 5 || p.Realms[4].FirstNode != 17 || p.Realms[4].LastNode != 20 {
 		t.Errorf("realms %+v", p.Realms)
 	}
-	if len(gaps) == 0 {
-		t.Error("vendor price gap not reported")
+	if vd := p.Trade.Vendor; vd.Base != 2 || vd.Min != 1 || vd.Cap != 2 {
+		t.Errorf("vendor %+v, want base 2 min 1 cap 2 (24§7.1, DEC-2026-044)", vd)
+	}
+}
+
+// checkEconLedger compares the bound reward ledger and cycle parameters with
+// the B line's files (rules/econ/testdata/ledger.txt, cycle.txt).
+func checkEconLedger(t *testing.T, p econ.Params) {
+	t.Helper()
+	var capR, expR int64
+	for _, s := range p.StoneSources {
+		capR += s.CapR
+		expR += s.ExpectedR
+	}
+	if len(p.StoneSources) != 5 || capR != 800 || expR != 752 || p.NormalCultivationShare != 7500 {
+		t.Errorf("stone sources %+v, normal share %d", p.StoneSources, p.NormalCultivationShare)
+	}
+	if len(p.CultAccounts) != 7 || p.QuestBudget != "BUD-QUEST/CULT-QUEST" || p.MaterialPoolCapMilli != 4000 {
+		t.Errorf("accounts %+v quest budget %q pool %d", p.CultAccounts, p.QuestBudget, p.MaterialPoolCapMilli)
+	}
+	if len(p.QuestTiers) != 2 || p.QuestTiers[1].FromNode != 5 || len(p.QuestTiers[1].Subs) != 5 ||
+		!slices.Contains(p.QuestTiers[1].Subs, econ.QuestSub{ID: "QUEST-BOUNTY", StoneR: 19, Cult: 375, MaterialMilli: 1500}) ||
+		!slices.Contains(p.QuestTiers[0].Subs, econ.QuestSub{ID: "RESERVE", StoneR: 12, Cult: 50, MaterialMilli: 500, Reserve: true}) {
+		t.Errorf("quest tiers %+v", p.QuestTiers)
+	}
+	if len(p.Realms) != 5 || p.Realms[4].StayMilliHours != 50000 ||
+		p.RVector != (econ.RVectorParams{CultivationShare: 7500, Minutes: 10, StoneR: 100, MaterialMilli: 5000, EquipmentMilli: 500}) {
+		t.Errorf("realms %+v, R vector %+v", p.Realms, p.RVector)
+	}
+	c := p.Cycle
+	if c.MaterialExpected != 42 || c.StonePerMaterial != 12 || c.EnhanceStoneShare != 6000 || len(c.Audits) != 5 ||
+		len(c.Redlines) != 3 || c.Stays["zhuji"] != 12000 || c.TargetProbability != 9000 {
+		t.Errorf("cycle %+v", c)
+	}
+	if len(c.Targets) != 2 || c.Targets[0].P50 != 30000 || c.Targets[1].P50 != 120000 {
+		t.Errorf("targets %+v", c.Targets)
+	}
+	if r, err := econ.Ledger(p, "huashen"); err != nil || r.StoneCapR != 800 {
+		t.Errorf("ledger huashen %+v: %v", r, err)
 	}
 }

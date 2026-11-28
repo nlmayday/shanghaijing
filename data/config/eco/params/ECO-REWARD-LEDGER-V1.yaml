@@ -58,6 +58,12 @@ params:
   budget.social.cultivation_account: {type: _ids, value: cult_social}
   budget.social.material_cap_milli: {type: _count, value: 4000}
   budget.social.in_material_pool: {type: _count, value: 1}
+  # 永久成就（00§3.2，DEC-2026-085）：灵石、材料上限都为 0，只发展示；确需资源时占用社会账户。不挂修为账户。
+  budget.achieve.stone_cap_r: {type: _count, value: 0}
+  budget.achieve.material_cap_milli: {type: _count, value: 0}
+  budget.achieve.resource_budget: {type: _id, value: social}
+  # 事故补偿（00§3.2，DEC-2026-085）：不计入自然预算、单列，不设上限。各账户的装备分量上限没有原文，不录（报告显示“未设上限”）。
+  budget.comp.natural_budget: {type: _count, value: 0}
   budget.material_pool_cap_milli: {type: _count, value: 4000}
   quest.budget: {type: _ids, value: quest}
   # 任务子账（00§3.4 表）：炼气（节点 1–4）与筑基至化神（节点 5–20）两档，预留不分配、任何子账不得借用。

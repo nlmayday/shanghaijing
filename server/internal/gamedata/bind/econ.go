@@ -1,8 +1,6 @@
 package bind
 
 import (
-	"fmt"
-
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -22,20 +20,17 @@ const (
 	assetFragment  = "SOUL_FRAGMENT"
 )
 
-// econMissing lists the econ parameters that have no table or parameter set
-// in the configuration yet (02_requirements/00 §3, §3.3, §3.4, §9;
-// 02_requirements/24 §7.1); econ.Params cannot validate without them.
-var econMissing = []string{
-	"灵石来源上限与期望（00§3）", "修为账户上限（00§3.3）", "预算账户与任务子账（00§3.4、24§5）", "各境界预计停留时长（00§3.4）",
-	"标准奖励向量（00§3.4）", "档位周期参数（00§9、23§7）",
-}
-
+// bindEcon binds the trade parts, the reward ledger (ECO-REWARD-LEDGER-V1)
+// and the cycle parameters (ECO-CYCLE-V1).
 func bindEcon(c *bctx) (econ.Params, error) {
 	p, err := econPartial(c)
 	if err != nil {
 		return p, err
 	}
-	return p, fmt.Errorf("%w: %v", ErrMissingParam, econMissing)
+	if err := bindLedger(c, &p); err != nil {
+		return p, err
+	}
+	return p, bindCycle(c, &p)
 }
 
 // econPartial binds the parts of econ.Params the configuration carries:
