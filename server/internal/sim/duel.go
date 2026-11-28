@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -11,41 +12,55 @@ import (
 
 // DuelSummary is one ordered duel over its runs (shj-sim duel and the
 // workbench's CalcMatchDuration share it).
+//
+// Games alternate A's side: even games put A on side 0 (ID "a"), odd games
+// on side 1 (ID "b"), both on the same scenario seed, so A's win rate is
+// the average of A as either side (DEC-2026-098). Every game also runs the
+// two one-way kill times of 04 §3.1 on the same seed and sides: A→B with A
+// undying (time until B falls) and B→A with B undying. P10, P99 and the
+// Judgement are of the one-way A→B time, the DEC-2026-012 measure.
 type DuelSummary struct {
-	Duel             matrix.Duel
-	Runs             int
-	AWins, FirstWins int
-	P10, P99         num.Millis
-	Judgement        matrix.Judgement // P50, P90 and the DEC-2026-012 verdict
-	SpentP50         int64            // A's mana spent
-	Replay           string           // first timeout, else the last run
-	TimeoutReplays   []string         // at most maxListedReplays
+	Duel           matrix.Duel
+	Runs           int
+	AWins          int
+	Side0Wins      int // wins of whoever stood on side 0 (side neutrality check)
+	AsSide0        int // games with A on side 0
+	Fight, TTKBA   [3]num.Millis
+	P10, P99       num.Millis       // one-way A→B
+	Judgement      matrix.Judgement // one-way A→B P50, P90 and the DEC-2026-012 verdict
+	SpentP50       int64            // A's mana spent in the fight
+	Replay         string           // first one-way A→B timeout, else the last fight
+	TimeoutReplays []string         // one-way A→B timeouts, at most maxListedReplays
 }
 
 // Duel is shj-sim duel (P0-D11): the ordered manual pairs × bands × band
-// ends of 04 §3.1 from a near opening, with A's win rate, the first-mover
-// win rate (runs alternate who acts first), the duration P10/P50/P90
-// (timeouts count at the limit), A's mana spent and the DEC-2026-012
-// short/long verdict; and the same-band fixed-strategy win rates (CBT-B05
-// simulation part).
+// ends of 04 §3.1 from a near opening, with A's win rate (A on each side
+// half the games), the side-0 win rate, the fight duration P50/P90 (first
+// death), the one-way kill times A→B (P10/P50/P90) and B→A (P50/P90; 04
+// §3.1 "A→B"), A's mana spent and the DEC-2026-012 short/long verdict on the
+// one-way A→B time (DEC-2026-098); timeouts count at the limit. Also the
+// same-band fixed-strategy win rates (CBT-B05 simulation part).
 func Duel(e *CombatEnv, o CombatOptions) (Report, error) {
 	pairs := matrix.DuelPairs(e.Matrix)
 	res, err := parallel(o, len(pairs), func(i int) (DuelSummary, error) { return DuelOne(e, pairs[i], o) })
 	if err != nil {
 		return Report{}, err
 	}
-	s := Section{Title: "有序对局（04§3.1、DEC-2026-012）", Columns: []string{"band", "end", "a", "b", "class", "a_win_rate", "first_mover_win_rate",
-		"p10_s", "p50_s", "p90_s", "a_mp_spent_p50", "verdict", "replay"}}
+	s := Section{Title: "有序对局（04§3.1、DEC-2026-012）", Columns: []string{"band", "end", "a", "b", "class", "a_win_rate", "side0_win_rate",
+		"fight_p50_s", "fight_p90_s", "ttk_ab_p10_s", "ttk_ab_p50_s", "ttk_ab_p90_s", "ttk_ba_p50_s", "ttk_ba_p90_s", "a_mp_spent_p50", "verdict", "replay"}}
 	r := Report{Command: "duel", Notes: append([]string{coverage(fmt.Sprintf("%v × %v × %d×%d 有序对局（含镜像）", e.Matrix.Duels.Bands, e.Matrix.Duels.Ends,
 		len(e.Matrix.Manuals), len(e.Matrix.Manuals)), fmt.Sprintf("节点 %d、近身开局、上限 %s 秒", e.Ruler.Node, secs(e.Matrix.Duels.Limit)),
-		fmt.Sprintf("每格 %d 场，单双号轮换先手", o.Seeds), "资源列为 A 的灵力消耗（内核不输出剩余灵力）", e.loadoutNote())}, e.gapNotes()...)}
+		fmt.Sprintf("每格 %d 场，A 单双号轮换当 0 号与 1 号阵营（同一种子各一次），胜率为两边平均（DEC-2026-098）", o.Seeds),
+		"单向击杀时长 ttk_ab（04§3.1“A→B”）：同一种子与阵营再跑一次，A 不退场（生命归零即回满），B 照常出手，B 阵亡时刻即 A→B；ttk_ba 反之",
+		"判定（DEC-2026-012）按单向 A→B 的 P50 与 P90（DEC-2026-098）；fight 列为先死一方的对局时长，只记录",
+		"资源列为 A 的灵力消耗（内核不输出剩余灵力）", e.loadoutNote())}, e.gapNotes()...)}
 	counts := map[matrix.Verdict]int{}
 	for _, x := range res {
 		s.Rows = append(s.Rows, x.row())
 		counts[x.Judgement.Verdict]++
 		if x.Judgement.Verdict != matrix.VerdictPass {
 			d, j := x.Duel, x.Judgement
-			r.Review = append(r.Review, fmt.Sprintf("对局 %s %s %s→%s（%s）：P50 %s 秒、P90 %s 秒，%s（重放 %s）", d.Band, d.End, d.A, d.B, d.Class,
+			r.Review = append(r.Review, fmt.Sprintf("对局 %s %s %s→%s（%s）：单向 P50 %s 秒、P90 %s 秒，%s（重放 %s）", d.Band, d.End, d.A, d.B, d.Class,
 				secs(j.P50), secs(j.P90), j.Verdict, x.Replay))
 		}
 	}
@@ -58,51 +73,99 @@ func duelKey(d matrix.Duel, order string) string {
 	return fmt.Sprintf("%s/%s/%s/%s/%s", d.Band, d.End, d.A, d.B, order)
 }
 
-// DuelOne runs one ordered duel o.Seeds times; odd runs let B act first.
+// One-way suffixes of a duel key: the killer is undying (04 §3.1 "A→B").
+const (
+	oneWayAB = "ttk_ab"
+	oneWayBA = "ttk_ba"
+)
+
+// DuelOne runs one ordered duel o.Seeds times: game i uses seed i/2 with A
+// on side i%2, plus the two one-way kill times on the same seed and sides.
 func DuelOne(e *CombatEnv, d matrix.Duel, o CombatOptions) (DuelSummary, error) {
 	seeds := max(o.Seeds, 1)
 	x := DuelSummary{Duel: d, Runs: seeds}
-	var dur []num.Millis
+	var fight, ab, ba []num.Millis
 	var spent []int64
 	for i := range seeds {
-		order := "ab"
+		order, aID, aSide := "ab", "a", 0
 		if i%2 == 1 {
-			order = "ba"
+			order, aID, aSide = "ba", "b", 1
+		} else {
+			x.AsSide0++
 		}
-		spec := runSpec{Kind: kindDuel, Key: duelKey(d, order), Seed: runSeed(o.Seed, duelKey(d, ""), i)}
+		seed := runSeed(o.Seed, duelKey(d, ""), i/2)
+		spec := runSpec{Kind: kindDuel, Key: duelKey(d, order), Seed: seed}
 		res, _, err := e.run(spec)
 		if err != nil {
 			return x, err
 		}
-		if res.WinnerSide == 0 {
+		if res.WinnerSide == aSide {
 			x.AWins++
 		}
-		if (res.WinnerSide == 0 && order == "ab") || (res.WinnerSide == 1 && order == "ba") {
-			x.FirstWins++
+		if res.WinnerSide == 0 {
+			x.Side0Wins++
 		}
-		dur = append(dur, res.Duration)
-		spent = append(spent, breakdownOf(res, "a").ResourceSpent)
-		timeout := res.EndReason == timeline.EndTimeout
+		fight = append(fight, res.Duration)
+		spent = append(spent, breakdownOf(res, aID).ResourceSpent)
+		abSpec := runSpec{Kind: kindDuel, Key: duelKey(d, order) + "/" + oneWayAB, Seed: seed}
+		tab, _, err := e.run(abSpec)
+		if err != nil {
+			return x, err
+		}
+		tba, _, err := e.run(runSpec{Kind: kindDuel, Key: duelKey(d, order) + "/" + oneWayBA, Seed: seed})
+		if err != nil {
+			return x, err
+		}
+		ab, ba = append(ab, tab.Duration), append(ba, tba.Duration)
+		timeout := tab.EndReason == timeline.EndTimeout
 		if timeout && len(x.TimeoutReplays) < maxListedReplays {
-			x.TimeoutReplays = append(x.TimeoutReplays, spec.ID())
+			x.TimeoutReplays = append(x.TimeoutReplays, abSpec.ID())
 		}
-		if x.Replay == "" && (timeout || i == seeds-1) {
+		switch {
+		case x.Replay != "":
+		case timeout:
+			x.Replay = abSpec.ID()
+		case i == seeds-1:
 			x.Replay = spec.ID()
 		}
 	}
-	j, err := matrix.Judge(e.Matrix, d.Class, dur)
+	return x.judge(e, ab, ba, fight, spent)
+}
+
+// judge fills the percentiles and the DEC-2026-012 verdict on the one-way
+// A→B times.
+func (x DuelSummary) judge(e *CombatEnv, ab, ba, fight []num.Millis, spent []int64) (DuelSummary, error) {
+	j, err := matrix.Judge(e.Matrix, x.Duel.Class, ab)
 	if err != nil {
 		return x, err
 	}
-	sorted := sortedCopy(dur)
-	x.Judgement, x.P10, x.P99, x.SpentP50 = j, nearestRank(sorted, 0.1), nearestRank(sorted, 0.99), nearestRank(sortedCopy(spent), 0.5)
+	sab := sortedCopy(ab)
+	x.Judgement, x.P10, x.P99 = j, nearestRank(sab, 0.1), nearestRank(sab, 0.99)
+	x.Fight, x.TTKBA = tri(fight), tri(ba)
+	x.SpentP50 = nearestRank(sortedCopy(spent), 0.5)
 	return x, nil
+}
+
+// tri is P10, P50 and P90 (nearest rank).
+func tri(xs []num.Millis) [3]num.Millis {
+	s := sortedCopy(xs)
+	return [3]num.Millis{nearestRank(s, 0.1), nearestRank(s, 0.5), nearestRank(s, 0.9)}
 }
 
 func (x DuelSummary) row() []string {
 	d, j, n := x.Duel, x.Judgement, float64(x.Runs)
-	return []string{string(d.Band), string(d.End), string(d.A), string(d.B), string(d.Class), pctStr(float64(x.AWins) / n), pctStr(float64(x.FirstWins) / n),
-		secs(x.P10), secs(j.P50), secs(j.P90), i64(x.SpentP50), string(j.Verdict), x.Replay}
+	return []string{string(d.Band), string(d.End), string(d.A), string(d.B), string(d.Class), pctStr(float64(x.AWins) / n), pctStr(float64(x.Side0Wins) / n),
+		secs(x.Fight[1]), secs(x.Fight[2]), secs(x.P10), secs(j.P50), secs(j.P90), secs(x.TTKBA[1]), secs(x.TTKBA[2]), i64(x.SpentP50), string(j.Verdict), x.Replay}
+}
+
+// subjectOf is the measured combatant of run i of a matrix cell: PVP
+// mirrors measure side 0 and side 1 in alternate runs (DEC-2026-098), PVE
+// cells the player.
+func subjectOf(c matrix.Cell, i int) string {
+	if c.Scene != combat.ScenePVE && i%2 == 1 {
+		return "b"
+	}
+	return "a"
 }
 
 // winRates is each manual's win rate as A against the other manuals of the

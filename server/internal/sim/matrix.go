@@ -127,17 +127,19 @@ func (e *CombatEnv) matrixCell(c matrix.Cell, o CombatOptions) (CellSummary, err
 		if err != nil {
 			return out, err
 		}
-		b := breakdownOf(res, "a")
+		sub := subjectOf(c, i)
+		b := breakdownOf(res, sub)
+		me := subject(cs, sub)
 		// the fight's effective DPS: the kernel's DPS_60 divides by the
 		// full window, so a kill before 60 s would read as the target's HP
 		dps = append(dps, float64(b.TotalDamage)/(float64(max(res.Duration, 1))/num.MillisPerSecond))
 		burst, rec = append(burst, b.Metrics.Burst3), append(rec, b.Metrics.Recovery5)
 		ctl, mob = append(ctl, int64(b.Metrics.Control60)), append(mob, int64(b.Metrics.Mobility60))
 		out.EHP = b.Metrics.EHP
-		out.MPMax = cs[0].Panel.Stats[attr.StatMPMax].Effective
-		out.MPRegenPerSecond = num.MulF(float64(out.MPMax), num.BPS(cs[0].Panel.Stats[attr.StatMPRegen].Effective).Float64())
+		out.MPMax = me.Panel.Stats[attr.StatMPMax].Effective
+		out.MPRegenPerSecond = num.MulF(float64(out.MPMax), num.BPS(me.Panel.Stats[attr.StatMPRegen].Effective).Float64())
 		ttk = append(ttk, res.Duration)
-		addCurve(curve, res, cs[0])
+		addCurve(curve, res, me)
 		failed := false
 		switch {
 		case res.EndReason == timeline.EndTimeout:
@@ -182,6 +184,16 @@ func (c CellSummary) row() []string {
 	}
 	return []string{c.Cell.ID, c.Cell.Role, f1(c.DPS), i64(c.Burst3), i64(c.EHP), i64(c.Recovery5), i64(c.Control60), i64(c.Mobility60),
 		strings.Join(curve, "/"), secs(c.TTK[1]), failure, secs(c.TTK[2]), c.Replay}
+}
+
+// subject is the combatant with the given ID.
+func subject(cs []timeline.Combatant, id string) timeline.Combatant {
+	for _, c := range cs {
+		if c.ID == id {
+			return c
+		}
+	}
+	return cs[0]
 }
 
 // addCurve adds the attacker's mana spent per bucket (commits × contract

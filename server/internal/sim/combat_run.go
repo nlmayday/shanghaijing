@@ -152,24 +152,31 @@ func withStats(c timeline.Combatant, set map[attr.StatID]int64) timeline.Combata
 	return out
 }
 
-// duelSetup: key <band>/<end>/<A>/<B>/<ab|ba>; A is side 0, the order says
-// who acts first.
+// duelSetup: key <band>/<end>/<A>/<B>/<ab|ba>[/<ttk_ab|ttk_ba>]. "ab" puts
+// A on side 0 with ID "a", "ba" puts A on side 1 with ID "b" (B takes the
+// other); the kernel orders nothing by side or ID (DEC-2026-098). ttk_ab
+// makes A undying (the run is the one-way kill time A→B, 04 §3.1), ttk_ba
+// makes B undying.
 func (e *CombatEnv) duelSetup(s runSpec) (timeline.Scenario, []timeline.Combatant, error) {
 	p := strings.Split(s.Key, "/")
-	if len(p) != 5 || (p[4] != "ab" && p[4] != "ba") {
+	if (len(p) != 5 && len(p) != 6) || (p[4] != "ab" && p[4] != "ba") || (len(p) == 6 && p[5] != oneWayAB && p[5] != oneWayBA) {
 		return timeline.Scenario{}, nil, fmt.Errorf("sim: duel key %q", s.Key)
 	}
 	sc := e.scenario(kindDuel, combat.ScenePVP, e.Matrix.Duels.Limit, 1, s.Seed)
-	a, err := e.fighter(build.ManualID(p[2]), build.Band(p[0]), matrix.BandEnd(p[1]), "a", 0)
-	if err != nil {
-		return sc, nil, err
-	}
-	b, err := e.fighter(build.ManualID(p[3]), build.Band(p[0]), matrix.BandEnd(p[1]), "b", 1)
-	if err != nil {
-		return sc, nil, err
-	}
+	ids, sides := [2]string{"a", "b"}, [2]int{0, 1}
 	if p[4] == "ba" {
-		return sc, []timeline.Combatant{b, a}, nil
+		ids, sides = [2]string{"b", "a"}, [2]int{1, 0}
+	}
+	a, err := e.fighter(build.ManualID(p[2]), build.Band(p[0]), matrix.BandEnd(p[1]), ids[0], sides[0])
+	if err != nil {
+		return sc, nil, err
+	}
+	b, err := e.fighter(build.ManualID(p[3]), build.Band(p[0]), matrix.BandEnd(p[1]), ids[1], sides[1])
+	if err != nil {
+		return sc, nil, err
+	}
+	if len(p) == 6 {
+		a.Undying, b.Undying = p[5] == oneWayAB, p[5] == oneWayBA
 	}
 	return sc, []timeline.Combatant{a, b}, nil
 }

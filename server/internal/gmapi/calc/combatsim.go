@@ -113,7 +113,7 @@ func calcMatchDuration(c *call, req *pb.CalcMatchDurationRequest) (proto.Message
 	resp := &pb.CalcMatchDurationResponse{
 		SimTtkMs:         &pb.Percentiles{P10: int64(x.P10), P50: int64(x.Judgement.P50), P90: int64(x.Judgement.P90), P99: int64(x.P99)},
 		AttackerWinBps:   share(x.AWins, x.Runs),
-		FirstMoverWinBps: share(x.FirstWins, x.Runs),
+		FirstMoverWinBps: share(x.Side0Wins, x.Runs), // the kernel has no first mover: side 0 wins (DEC-2026-098)
 		Bracket:          bracket,
 		Thresholds: &pb.DurationThresholds{ObserveMinMs: int64(line.ObserveMin), ObserveMaxMs: int64(line.ObserveMax),
 			BlockMinMs: int64(line.BlockMin), BlockMaxMs: int64(line.BlockMax)},

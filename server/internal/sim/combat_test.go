@@ -183,8 +183,10 @@ func TestMatrixRecordsRequired(t *testing.T) {
 	}
 }
 
-// shj-sim duel: ordered pairs × bands × ends with win rate, duration
-// percentiles, first-mover win rate, resource and the DEC-2026-012 verdict.
+// shj-sim duel: ordered pairs × bands × ends with win rate (A on each side
+// half the games), side-0 win rate, fight duration and one-way kill time
+// percentiles (04 §3.1 A→B and B→A), resource and the DEC-2026-012 verdict
+// on the one-way A→B time (DEC-2026-098).
 func TestDuelFromFormalConfig(t *testing.T) {
 	e := formalCombat(t)
 	r, err := Duel(e, CombatOptions{Seed: 1, Seeds: 2})
@@ -195,7 +197,8 @@ func TestDuelFromFormalConfig(t *testing.T) {
 	if len(s.Rows) != 8*8*3*3 {
 		t.Fatalf("%d duels", len(s.Rows))
 	}
-	for _, c := range []string{"band", "end", "a", "b", "class", "a_win_rate", "first_mover_win_rate", "p10_s", "p50_s", "p90_s", "a_mp_spent_p50", "verdict", "replay"} {
+	for _, c := range []string{"band", "end", "a", "b", "class", "a_win_rate", "side0_win_rate", "fight_p50_s", "fight_p90_s",
+		"ttk_ab_p10_s", "ttk_ab_p50_s", "ttk_ab_p90_s", "ttk_ba_p50_s", "ttk_ba_p90_s", "a_mp_spent_p50", "verdict", "replay"} {
 		col(t, s, c)
 	}
 	v := col(t, s, "verdict")
