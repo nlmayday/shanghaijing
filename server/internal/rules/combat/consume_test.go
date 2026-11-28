@@ -48,6 +48,24 @@ func TestConsumeStatus(t *testing.T) {
 	}
 }
 
+// DEC-2026-086 (04 §7.3, 05 §7.0.1): 毒蚀 ends by being consumed (蚀骨引
+// clears its layers); a status without the CONSUMED end rule cannot be
+// consumed, whether the source holds an instance or not.
+func TestConsumeStatusNeedsConsumedEndRule(t *testing.T) {
+	p := testParams(t)
+	d, err := LookupStatus(p, "POISON_DOT")
+	if err != nil || !slices.Contains(d.EndRules, EndConsumed) {
+		t.Fatalf("POISON_DOT end rules %v (%v), want CONSUMED", d.EndRules, err)
+	}
+	cur := []ActiveStatus{{StatusID: "MARK", Source: "a", Stacks: 1, ExpiresAt: 5000}}
+	if _, _, ok, err := ConsumeStatus(p, cur, "MARK", "a"); !errors.Is(err, ErrNotConsumable) || ok {
+		t.Fatalf("consumed MARK: ok=%v err=%v", ok, err)
+	}
+	if _, _, _, err := ConsumeStatus(p, nil, "SLOW", "a"); !errors.Is(err, ErrNotConsumable) {
+		t.Fatalf("consumed absent SLOW: %v", err)
+	}
+}
+
 // 05 §6.2: a shield ends at its absolute expiry (ExpiresAt ≤ now); a zero
 // expiry never ends by time. Nothing expiring allocates nothing.
 func TestExpireShields(t *testing.T) {

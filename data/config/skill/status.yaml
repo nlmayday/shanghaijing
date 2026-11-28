@@ -126,7 +126,7 @@ rows:
   stack_rule: LAYERS
   max_stacks: 3
   dispel_level: NORMAL_CLEANSE
-  end_rules: [EXPIRE, CLEANSE]
+  end_rules: [EXPIRE, CLEANSE, CONSUMED]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
   super_armor_immune: false
 - id: mark

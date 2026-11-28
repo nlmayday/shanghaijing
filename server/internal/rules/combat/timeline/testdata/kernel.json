@@ -14,7 +14,7 @@
     "statuses": [
       {"id": "STUN", "category": "HARD_CC", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "HARD", "interrupt_power": 2, "super_armor_immune": true},
       {"id": "ROOT", "category": "ROOT", "stack": "DR_GROUP", "dispel": "NONE", "end": ["EXPIRE"], "dr_group": "ROOT"},
-      {"id": "poison_dot", "category": "DOT", "stack": "LAYERS", "max_stacks": 3, "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]},
+      {"id": "poison_dot", "category": "DOT", "stack": "LAYERS", "max_stacks": 3, "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE", "CONSUMED"]},
       {"id": "mark", "category": "MARK", "stack": "REFRESH_SAME_SOURCE", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE", "SOURCE_LOST"]},
       {"id": "flaw", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 1, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},
       {"id": "sword_qi", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 3, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},

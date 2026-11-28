@@ -12,6 +12,7 @@ import (
 var (
 	ErrUnknownStatus    = errors.New("combat: status not registered in the status dictionary")
 	ErrNothingToCleanse = errors.New("combat: no status a normal cleanse can remove")
+	ErrNotConsumable    = errors.New("combat: status has no CONSUMED end rule")
 )
 
 // StatusCategory is status.category (06_data/04 §5.8; 02_requirements/05 §7.0.1).
@@ -315,10 +316,16 @@ func LookupStatus(p Params, id string) (StatusDef, error) {
 // (a skill consuming a resource or every 毒蚀 layer, 02_requirements/04
 // §5.3, §7.3). Other sources' instances stay (DEC-2026-084). ok is false
 // when that source has no instance; the list is then returned unchanged.
-// The input list is not modified.
+// Only statuses whose dictionary row ends by CONSUMED can be consumed
+// (§7.0.1, DEC-2026-086); others return ErrNotConsumable. The input list is
+// not modified.
 func ConsumeStatus(p Params, cur []ActiveStatus, statusID, source string) (out []ActiveStatus, gone ActiveStatus, ok bool, err error) {
-	if _, err := p.Control.status(statusID); err != nil {
+	def, err := p.Control.status(statusID)
+	if err != nil {
 		return nil, ActiveStatus{}, false, err
+	}
+	if !slices.Contains(def.EndRules, EndConsumed) {
+		return nil, ActiveStatus{}, false, fmt.Errorf("%w: %s", ErrNotConsumable, statusID)
 	}
 	i := slices.IndexFunc(cur, func(s ActiveStatus) bool { return s.StatusID == statusID && s.Source == source })
 	if i < 0 {
