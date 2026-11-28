@@ -114,8 +114,9 @@ check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，�
 check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图，文件里没有内网地址、口令、令牌
 	tools/checks/guard.sh tracked
 
-check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、部署脚本演练端口
+check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、部署脚本演练端口、design-check 与交叉核对
 	tools/checks/guard_test.sh
+	tools/crosscheck/design_check_test.sh
 	deploy/deploy_test.sh
 
 hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
@@ -179,8 +180,8 @@ data-check: ## 校验 data/config（shj-cfg check：26 项 CFG-CHK、试验场�
 	@mkdir -p $(REPORTS)
 	go -C $(GO_DIR) run ./cmd/shj-cfg check -config $(CURDIR)/data/config -schema $(CURDIR)/data/schema -root $(CURDIR) -json $(CURDIR)/$(REPORTS)/data-check.json
 
-design-check: ## 设计文档、公式库期望文件、配置三方核对（P0-D13）
-	@echo "make design-check 由 P0-D13 实现"; exit 1
+design-check: ## 设计文档校验脚本与三方交叉核对（设计文档表格、公式库期望文件、配置生成值；P0-D13），报表写到 reports/design-check.md
+	tools/crosscheck/design_check.sh
 
 design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR（没写在本目录 .env 时读主检出目录的 .env）
 	@main_wt="$$(git worktree list --porcelain | sed -n '1s/^worktree //p')"; \

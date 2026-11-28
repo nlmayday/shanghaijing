@@ -30,6 +30,8 @@ var inputCommands = map[string]func(simInput) (sim.Report, error){
 	"growth":     runGrowth,
 	"ledger":     runLedger,
 	"repair-cap": runRepairCap,
+	// crossvalues is the configuration side of make design-check (tools/crosscheck).
+	"crossvalues": func(in simInput) (sim.Report, error) { return sim.CrossValues(in.env.Bundle) },
 }
 
 func repoRoot(configDir string) string {
