@@ -119,9 +119,9 @@ func calcMatchDuration(c *call, req *pb.CalcMatchDurationRequest) (proto.Message
 			BlockMinMs: int64(line.BlockMin), BlockMaxMs: int64(line.BlockMax)},
 		Verdict:   verdicts[x.Judgement.Verdict],
 		ReplayIds: x.TimeoutReplays,
-		// matrix.EstimateDuel needs the 04 §3.1 per-cell inputs (mitigation,
-		// shield PVP values); configuration carries none of them (ISS-102).
-		StaticEstimateUnavailable: true,
+	}
+	if err := staticEstimate(ce, resp, d); err != nil {
+		return nil, internalErr(err.Error())
 	}
 	if len(resp.ReplayIds) == 0 {
 		resp.ReplayIds = []string{x.Replay}

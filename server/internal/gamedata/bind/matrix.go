@@ -100,6 +100,19 @@ type MatrixRulerParams struct {
 	// RatioLimits are the band_ratio_limit rows (23 §6 G3/G1 lines).
 	RatioLimits []RatioLimit
 	Rotation    RotationParams
+	// Estimates are the 04 §3.1 table cells whose static estimator inputs
+	// are complete; a duel not listed has no static estimate (ISS-102).
+	Estimates []DuelEstimateCell
+}
+
+// DuelEstimateCell is one ordered duel cell of the 04 §3.1 table with the
+// inputs of the static estimator.
+type DuelEstimateCell struct {
+	Name               string
+	Attacker, Defender build.ManualID
+	Band               build.Band
+	End                matrix.BandEnd
+	Input              matrix.DuelEstimate
 }
 
 // RatioLimit is one band_ratio_limit row.
@@ -163,6 +176,7 @@ func MatrixRuler(src Source) (MatrixRulerParams, error) {
 		k := "rotation.target." + m
 		p.Rotation.Targets[build.ManualID(m)] = [2]num.BPS{num.BPS(r.int(k + ".min_bps")), num.BPS(r.int(k + ".max_bps"))}
 	}
+	p.Estimates = bindEstimates(r)
 	if err := r.err(); err != nil {
 		return p, err
 	}

@@ -102,6 +102,27 @@ params:
   # 对局档位与档位端（04§3.1：G1/G2/G3 × 攻/中/防；“中”为 23§6 标尺本身）。
   duels.bands: {type: _ids, value: [G1, G2, G3]}
   duels.ends: {type: _ids, value: [ATTACK, MID, DEFENSE]}
+  # 04§3.1 静态估算的输入：锚点 A100/HP2000/DEF60/K100，及表中输入齐全的格（只有 G1 中 金刚镜像，ISS-102）。
+  # 攻击 0.955、HP 1.174、防御 1.13；暴击期望 1.025；PVP 系数 0.90；金刚系数/秒 1.3422；对方平均减伤 0.9433；
+  # 自盾按 PVP 50%：不动壁 6%/22 秒、镇守 6%/20 秒、吞灵 2%/18 秒。输入不齐的格不录，工作台显示“无静态估算”。
+  estimate.anchor_attack: {type: _count, value: 100}
+  estimate.anchor_hp: {type: _count, value: 2000}
+  estimate.anchor_defense: {type: _count, value: 60}
+  estimate.k: {type: _count, value: 100}
+  estimate.g1_mid_zyw_jin_mirror.attacker: {type: _id, value: zyw_jin}
+  estimate.g1_mid_zyw_jin_mirror.defender: {type: _id, value: zyw_jin}
+  estimate.g1_mid_zyw_jin_mirror.band: {type: _id, value: G1}
+  estimate.g1_mid_zyw_jin_mirror.end: {type: _id, value: MID}
+  estimate.g1_mid_zyw_jin_mirror.attack_fp: {type: _fp, value: 9550}
+  estimate.g1_mid_zyw_jin_mirror.hp_fp: {type: _fp, value: 11740}
+  estimate.g1_mid_zyw_jin_mirror.defense_fp: {type: _fp, value: 11300}
+  estimate.g1_mid_zyw_jin_mirror.pen_bps: {type: _bps, value: 0}
+  estimate.g1_mid_zyw_jin_mirror.crit_expectation_fp: {type: _fp, value: 10250}
+  estimate.g1_mid_zyw_jin_mirror.scene_fp: {type: _fp, value: 9000}
+  estimate.g1_mid_zyw_jin_mirror.coef_per_second_fp: {type: _fp, value: 13422}
+  estimate.g1_mid_zyw_jin_mirror.mitigation_fp: {type: _fp, value: 9433}
+  estimate.g1_mid_zyw_jin_mirror.shield_hp_bps: {type: _bps, value: [600, 600, 200]}
+  estimate.g1_mid_zyw_jin_mirror.shield_cd_ms: {type: _ms, value: [22000, 20000, 18000]}
   # 标尺构筑的装备系数（攻击/HP/防御，23§6 表：品阶系数×加权资质×(1+强化增幅)）；角色总值＝裸装份额×职业系数＋装备份额×装备系数。
   ruler.g1.equip_atk_fp: {type: _fp, value: 10600}
   ruler.g1.equip_hp_fp: {type: _fp, value: 10600}

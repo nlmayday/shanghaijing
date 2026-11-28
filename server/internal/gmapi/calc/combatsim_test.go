@@ -35,8 +35,8 @@ func TestCalcMatchDurationFormal(t *testing.T) {
 		a.GetVerdict() == pb.Verdict_VERDICT_UNSPECIFIED || a.GetMeta().GetSeed() != 5 {
 		t.Fatalf("match duration %+v", &a)
 	}
-	// No cell has the complete 04 §3.1 estimator input in configuration
-	// (ISS-102: the inputs of the G1 mid 金刚 mirror are not in COMBAT-MATRIX-V1).
+	// Only the G1 mid 金刚 mirror has the complete 04 §3.1 estimator input
+	// (ISS-102); this cell (杀伐 vs 金刚) says there is no static estimate.
 	if !a.GetStaticEstimateUnavailable() || a.GetStaticEstimateMs() != 0 {
 		t.Errorf("static estimate: unavailable %v, %d ms", a.GetStaticEstimateUnavailable(), a.GetStaticEstimateMs())
 	}
