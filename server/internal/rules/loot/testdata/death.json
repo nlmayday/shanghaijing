@@ -1,0 +1,32 @@
+{
+  "_source": "02_requirements/10 §9 (基础掉落次数表: 装备、兽魂、炼器材料次数×成功率与份数、修为/灵石系数; 首领次数属于共享池), §8 (任一步没有合法候选则该次抽取为空); 02_requirements/11 §4 (普通怪基础灵石[3,5]均匀取整, 产出装备实例的那次普通怪击杀基础值减1, 灵石=floor(基础值×r_i×层级系数)且至少1, r_i取怪物强度节点所属大境界; 普通怪修为10/20/40/80/160; 合格洞天灵粹 普通10%×1、稀有50%×1、精英100%×1、洞天首领100%×3、区域妖王100%×5、团队首领总池100%×10); 00 §2 (境界、节点、r 用被开方数1/2/4/8/16表示). Material IDs are fixture names.",
+  "params": {
+    "formula_version": "loot-test-v1",
+    "stone_base_min": 3,
+    "stone_base_max": 5,
+    "stone_min": 1,
+    "tiers": [
+      {"tier": "NORMAL", "equip_rolls": 1, "equip_bps": 200, "soul_rolls": 1, "soul_bps": 10, "material_rolls": 1, "material_bps": 2000, "material_qty": 1, "multiplier": 1, "essence_bps": 1000, "essence_qty": 1, "vendor_discount": 1},
+      {"tier": "RARE", "equip_rolls": 1, "equip_bps": 3000, "soul_rolls": 1, "soul_bps": 200, "material_rolls": 1, "material_bps": 10000, "material_qty": 1, "multiplier": 5, "essence_bps": 5000, "essence_qty": 1},
+      {"tier": "ELITE", "equip_rolls": 1, "equip_bps": 3500, "soul_rolls": 1, "soul_bps": 300, "material_rolls": 1, "material_bps": 10000, "material_qty": 2, "multiplier": 8, "essence_bps": 10000, "essence_qty": 1},
+      {"tier": "CAVE_BOSS", "equip_rolls": 1, "equip_bps": 8000, "soul_rolls": 1, "soul_bps": 1200, "material_rolls": 1, "material_bps": 10000, "material_qty": 4, "multiplier": 20, "essence_bps": 10000, "essence_qty": 3, "shared_pool": true},
+      {"tier": "REGION_BOSS", "equip_rolls": 2, "equip_bps": 10000, "soul_rolls": 1, "soul_bps": 3000, "material_rolls": 1, "material_bps": 10000, "material_qty": 8, "multiplier": 40, "essence_bps": 10000, "essence_qty": 5, "shared_pool": true},
+      {"tier": "RAID_BOSS", "equip_rolls": 4, "equip_bps": 10000, "soul_rolls": 1, "soul_bps": 5000, "material_rolls": 1, "material_bps": 10000, "material_qty": 12, "multiplier": 80, "essence_bps": 10000, "essence_qty": 10, "shared_pool": true}
+    ],
+    "realms": [
+      {"realm": "QI", "node_min": 1, "node_max": 4, "radicand": 1, "normal_cultivation": 10, "material": "MAT-QI"},
+      {"realm": "JI", "node_min": 5, "node_max": 8, "radicand": 2, "normal_cultivation": 20, "material": "MAT-JI"},
+      {"realm": "JIN", "node_min": 9, "node_max": 12, "radicand": 4, "normal_cultivation": 40, "material": "MAT-JIN"},
+      {"realm": "YING", "node_min": 13, "node_max": 16, "radicand": 8, "normal_cultivation": 80, "material": "MAT-YING"},
+      {"realm": "HUA", "node_min": 17, "node_max": 20, "radicand": 16, "normal_cultivation": 160, "material": "MAT-HUA"}
+    ]
+  },
+  "_hand_check_source": "00 §11 '150杀手算' and §2–§4: 150 normal kills per realm. cultivation = 150×normal_cultivation; equipment = 150×2% = 3; material = 150×20%×1 = 30; spirit stone = 150 × E[floor(b×r)] with b uniform in {3,4,5}, reduced by 1 on the 2% of kills that yield equipment (ISS-003/DEC-2026-042: exact formula value, at most 600r). Per realm E: 炼气 0.98×4+0.02×3=3.98; 筑基 0.98×16/3+0.02×11/3=5.3; 金丹 0.98×8+0.02×6=7.96; 元婴 0.98×11+0.02×8=10.94; 化神 0.98×16+0.02×12=15.92.",
+  "hand_check": [
+    {"node": 1, "cultivation": 1500, "equipment": 3, "material": 30, "stone": 597, "cap_600r": 600},
+    {"node": 5, "cultivation": 3000, "equipment": 3, "material": 30, "stone": 795, "cap_600r": 848.528},
+    {"node": 9, "cultivation": 6000, "equipment": 3, "material": 30, "stone": 1194, "cap_600r": 1200},
+    {"node": 13, "cultivation": 12000, "equipment": 3, "material": 30, "stone": 1641, "cap_600r": 1697.056},
+    {"node": 17, "cultivation": 24000, "equipment": 3, "material": 30, "stone": 2388, "cap_600r": 2400}
+  ]
+}

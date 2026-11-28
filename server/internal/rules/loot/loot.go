@@ -41,6 +41,9 @@ type DeathEvent struct {
 	Eligible   int   // eligible participants (shared pools do not grow with it)
 	Luck       int64 // killer's luck value
 	AutoBattle bool
+	// EssenceEligible: the death happened in a qualifying cave, so cave
+	// essence is rolled (02_requirements/11 §4).
+	EssenceEligible bool
 	// GenEventIDs are pre-allocated instance-generation event IDs, consumed
 	// in roll order and stored with the snapshot so retries reuse them.
 	GenEventIDs []uint64
@@ -89,20 +92,6 @@ type SourceRoute struct {
 	UniqueID build.UniqueID
 	Grade    build.Grade
 	Sources  []string // source types (monster tier, cave, event) that can yield it
-}
-
-// Params are the loot parameters (loot_profiles, quality_pools, luck rule,
-// template pools, soul pools); P0-A09–A11 add the fields.
-type Params struct {
-	FormulaVersion string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("loot.Params.Validate") }
-
-// ResolveDeath resolves one death up to the generation handoff (P0-A09–A11).
-func ResolveDeath(p Params, ev DeathEvent, s contract.Streams) (DeathResult, error) {
-	return DeathResult{}, contract.NotImplemented("loot.ResolveDeath")
 }
 
 // EnumerateSources returns every legal source route (P0-A11).
