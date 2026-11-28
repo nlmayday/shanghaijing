@@ -15,6 +15,16 @@ async function open(page: Page, pageId: string): Promise<void> {
   await expect(page.locator(`article[data-page="${pageId}"]`)).toBeVisible();
 }
 
+/**
+ * 下拉控件在目录（catalog）加载完成前是文本框，加载完才换成 select。
+ * 先等 select 出现再选，不用固定等待（部署后首次运行目录请求较慢）。
+ */
+async function choose(page: Page, path: string, value: string): Promise<void> {
+  const select = page.locator(`select[id="f-${path}"]`);
+  await expect(select).toBeVisible();
+  await select.selectOption(value);
+}
+
 async function fill(page: Page, inputs: Record<string, string>): Promise<void> {
   for (const [path, value] of Object.entries(inputs)) {
     await field(page, path).fill(value);
@@ -65,14 +75,14 @@ test("第 2 步：伤害 PVE 与 PVP", async ({ page }) => {
   const e = expected.step2;
   await open(page, "damage");
   await fill(page, e.inputs);
-  await field(page, "sceneType").selectOption("PVE");
+  await choose(page, "sceneType", "PVE");
   await submit(page);
   await expect(valueOf(page, "normalDamage")).toHaveText(e.pve.normalDamage);
   await expect(valueOf(page, "critDamage")).toHaveText(e.pve.critDamage);
   expect(await column(page, "stage")).toHaveLength(e.stepCount);
   await recordHash(page);
 
-  await field(page, "sceneType").selectOption("PVP");
+  await choose(page, "sceneType", "PVP");
   await submit(page);
   await expect(valueOf(page, "normalDamage")).toHaveText(e.pvp.normalDamage);
   await expect(valueOf(page, "critDamage")).toHaveText(e.pvp.critDamage);
@@ -83,7 +93,7 @@ test("第 3 步：防御处理得到有效防御", async ({ page }) => {
   const e = expected.step3;
   await open(page, "damage");
   await fill(page, e.inputs);
-  await field(page, "sceneType").selectOption("PVE");
+  await choose(page, "sceneType", "PVE");
   await submit(page);
   await expect(valueOf(page, "effectiveDefense")).toHaveText(e.effectiveDefense);
   await recordHash(page);
@@ -92,7 +102,7 @@ test("第 3 步：防御处理得到有效防御", async ({ page }) => {
 test("第 5 步：治疗样例与五秒恢复预算", async ({ page }) => {
   const e = expected.step5;
   await open(page, "heal");
-  await field(page, "sceneType").selectOption("PVP");
+  await choose(page, "sceneType", "PVP");
   await fill(page, e.heal);
   await submit(page);
   await expect(valueOf(page, "theoretical")).toHaveText(e.theoretical);
@@ -103,7 +113,7 @@ test("第 5 步：治疗样例与五秒恢复预算", async ({ page }) => {
   await expect(valueOf(page, "actual")).toHaveText(e.actualWhenMissing);
 
   await open(page, "heal");
-  await field(page, "sceneType").selectOption("PVP");
+  await choose(page, "sceneType", "PVP");
   await fill(page, { avgAttack: e.heal.avgAttack, targetMaxHp: e.heal.targetMaxHp, recoveryEvents: e.recovery.events });
   await submit(page);
   expect(await column(page, "applied")).toEqual(e.recovery.applied);
@@ -113,7 +123,7 @@ test("第 5 步：治疗样例与五秒恢复预算", async ({ page }) => {
 test("第 6 步：控制递减", async ({ page }) => {
   const e = expected.step6;
   await open(page, "control");
-  await field(page, "drGroup").selectOption("HARD");
+  await choose(page, "drGroup", "HARD");
   await fill(page, e.inputs);
   await submit(page);
   const durations = await column(page, "durationMs");
