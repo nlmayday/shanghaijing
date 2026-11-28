@@ -2,6 +2,7 @@ package sim
 
 import (
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -13,16 +14,31 @@ import (
 
 func formalBundle(t *testing.T) bind.Bundle {
 	t.Helper()
-	data := filepath.Join("..", "..", "..", "data")
-	reg, err := schema.Load(filepath.Join(data, "schema"))
-	if err != nil {
-		t.Fatal(err)
+	return bind.Bind(formalSnapshot(t))
+}
+
+var (
+	formalOnce sync.Once
+	formalSnap *gamedata.Snapshot
+	formalErr  error
+)
+
+// formalSnapshot loads the formal data/config once per test binary.
+func formalSnapshot(t *testing.T) *gamedata.Snapshot {
+	t.Helper()
+	formalOnce.Do(func() {
+		data := filepath.Join("..", "..", "..", "data")
+		reg, err := schema.Load(filepath.Join(data, "schema"))
+		if err != nil {
+			formalErr = err
+			return
+		}
+		formalSnap, formalErr = (&gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC))}).Load(filepath.Join(data, "config"))
+	})
+	if formalErr != nil {
+		t.Fatal(formalErr)
 	}
-	s, err := (&gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC))}).Load(filepath.Join(data, "config"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return bind.Bind(s)
+	return formalSnap
 }
 
 func cell(t *testing.T, s Section, row, col string) string {

@@ -95,8 +95,16 @@ func TestCalcRewardLedgerFormal(t *testing.T) {
 	if l := line("QUEST-BOUNTY", stone); l.GetCapMicro() != 19_000_000 || l.GetParentAccountId() != "BUD-QUEST/CULT-QUEST" {
 		t.Errorf("QUEST-BOUNTY %+v", l)
 	}
-	if l := line("BUD-ACHIEVE", pb.LedgerResource_LEDGER_RESOURCE_MATERIAL); l.GetCapMicro() != 0 {
+	if l := line("BUD-ACHIEVE", pb.LedgerResource_LEDGER_RESOURCE_MATERIAL); l.GetCapMicro() != 0 || l.GetUncapped() {
 		t.Errorf("BUD-ACHIEVE %+v", l)
+	}
+	// DEC-2026-085, 087: the equipment component has no cap; BUD-COMP is
+	// outside the natural budget.
+	if l := line("R-EQUIPMENT", pb.LedgerResource_LEDGER_RESOURCE_EQUIPMENT); !l.GetUncapped() || l.GetUnit() != pb.LedgerUnit_LEDGER_UNIT_PIECE || l.GetUsedMicro() != 3_000_000 {
+		t.Errorf("equipment %+v", l)
+	}
+	if l := line("BUD-COMP", stone); !l.GetOutsideNaturalBudget() || !l.GetUncapped() {
+		t.Errorf("BUD-COMP %+v", l)
 	}
 	if code, _ := doCall(t, s, "CalcRewardLedger", &pb.CalcRewardLedgerRequest{RealmId: "nope"}, &pb.CalcRewardLedgerResponse{}); code != 400 {
 		t.Errorf("unknown realm: status %d, want 400", code)
