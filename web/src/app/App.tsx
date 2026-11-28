@@ -24,8 +24,8 @@ const readHash = (): string => window.location.hash;
 function NotFound(): ReactElement {
   return (
     <main className="app-message">
-      <p>{t("app.not_found")}</p>
-      <a href="#/">{t("app.back_home")}</a>
+      <p>{t("loc.ui.app.not_found")}</p>
+      <a href="#/">{t("loc.ui.app.back_home")}</a>
     </main>
   );
 }
@@ -53,6 +53,6 @@ export function App(): ReactElement {
   const hash = useSyncExternalStore(subscribe, readHash);
   const route = resolveRoute(hash, devPages !== null);
   return (
-    <Suspense fallback={<div className="app-message">{t("app.loading")}</div>}>{renderRoute(route)}</Suspense>
+    <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>{renderRoute(route)}</Suspense>
   );
 }

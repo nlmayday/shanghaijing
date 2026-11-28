@@ -5,8 +5,8 @@ import { t } from "../../i18n";
 export default function Gallery(): ReactElement {
   return (
     <main className="app-message">
-      <h2>{t("home.open_gallery")}</h2>
-      <a href="#/">{t("app.back_home")}</a>
+      <h2>{t("loc.ui.home.open_gallery")}</h2>
+      <a href="#/">{t("loc.ui.app.back_home")}</a>
     </main>
   );
 }

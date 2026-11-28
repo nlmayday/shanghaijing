@@ -1,0 +1,64 @@
+// 文案表与代码对照：文案表里有但代码没用到的键、代码里用了但文案表没有的键，都报出。
+// 用法：node scripts/check-i18n.ts
+// 代码里拼出来的键（模板串 `loc.ui.quality.${id}`）按前缀计：前缀下的键都算用到，前缀下一个键都没有算缺失。
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const KEY_PATTERN = /^loc\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/u;
+
+const LITERAL_KEY = /["'`](loc\.[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)["'`]/gu;
+const TEMPLATE_PREFIX = /`(loc\.[a-z][a-z0-9_.]*\.)\$\{/gu;
+
+export interface SourceFile {
+  readonly file: string;
+  readonly text: string;
+}
+
+export interface CopyUsageReport {
+  readonly unused: readonly string[];
+  readonly missing: readonly { readonly key: string; readonly file: string }[];
+}
+
+export function checkCopyUsage(table: Readonly<Record<string, string>>, sources: readonly SourceFile[]): CopyUsageReport {
+  const keys = Object.keys(table);
+  const used = new Set<string>();
+  const missing: { key: string; file: string }[] = [];
+  for (const { file, text } of sources) {
+    for (const m of text.matchAll(LITERAL_KEY)) {
+      const key = m[1] ?? "";
+      if (key in table) used.add(key);
+      else missing.push({ key, file });
+    }
+    for (const m of text.matchAll(TEMPLATE_PREFIX)) {
+      const prefix = m[1] ?? "";
+      const hits = keys.filter((k) => k.startsWith(prefix));
+      if (hits.length === 0) missing.push({ key: `${prefix}*`, file });
+      hits.forEach((k) => used.add(k));
+    }
+  }
+  return { unused: keys.filter((k) => !used.has(k)).sort(), missing };
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) return name === "gen" || name === "locales" ? [] : walk(full);
+    return /\.(ts|tsx)$/u.test(name) && !/\.test\.tsx?$/u.test(name) ? [full] : [];
+  });
+}
+
+async function main(): Promise<void> {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const { zhCN } = (await import("../src/i18n/locales/zh-CN.ts")) as { zhCN: Record<string, string> };
+  const badNames = Object.keys(zhCN).filter((k) => !KEY_PATTERN.test(k));
+  const sources = walk(join(root, "src")).map((f) => ({ file: relative(root, f), text: readFileSync(f, "utf8") }));
+  const report = checkCopyUsage(zhCN, sources);
+  for (const k of badNames) console.error(`文案键格式不对（应为 loc.<域>.<对象>[.<字段>]）：${k}`);
+  for (const k of report.unused) console.error(`文案表里有、代码没用到：${k}`);
+  for (const m of report.missing) console.error(`代码用了、文案表没有：${m.key}（${m.file}）`);
+  if (badNames.length + report.unused.length + report.missing.length > 0) process.exit(1);
+  console.log(`文案检查通过（${Object.keys(zhCN).length} 个键）`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

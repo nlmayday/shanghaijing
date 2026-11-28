@@ -5,8 +5,8 @@ import { t } from "../../../i18n";
 export default function DemoPanel(): ReactElement {
   return (
     <main className="app-message">
-      <h2>{t("panel.demo.title")}</h2>
-      <a href="#/">{t("app.back_home")}</a>
+      <h2>{t("loc.ui.panel_demo.title")}</h2>
+      <a href="#/">{t("loc.ui.app.back_home")}</a>
     </main>
   );
 }

@@ -5,8 +5,8 @@ import { t } from "../i18n";
 export default function WorldPage(): ReactElement {
   return (
     <main className="app-message">
-      <p>{t("world.placeholder")}</p>
-      <a href="#/">{t("app.back_home")}</a>
+      <p>{t("loc.ui.world.placeholder")}</p>
+      <a href="#/">{t("loc.ui.app.back_home")}</a>
     </main>
   );
 }
