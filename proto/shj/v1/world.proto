@@ -1,0 +1,325 @@
+// 世界会话与同步：进入世界与初始快照、重连恢复、移动意图与停步、位置纠正、
+// 实体进入与离开视野、移动批量广播与每 tick 汇总、复活、被顶号通知（P1-S01）。
+// 战斗相关消息在 world_combat.proto。
+//
+// 归属：A 线（world*.proto）。
+// 依据：05_technology/01 §3 第 1、2 条，§4、§4.1（tick_hz、aoi_*）、§8.2（移动意图限流）；
+// 02_requirements/15 §2.2（顶号）、§4（重连恢复顺序）；FR-NET-001、FR-NET-002、FR-CBT-001。
+//
+// 心跳：世界内不另设心跳，用 common.proto 的 Heartbeat / HeartbeatAck（信封 12、13）。
+// 可见性：可见集合只由服务端位置决定，协议里没有任何“视口大小、画质”字段（P1-A06）；
+// PC 与手机收到的可见实体相同。坐标与方向类型见 common_types.proto（整数毫米）。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/common_types.proto";
+import "shj/v1/world_combat.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 进入、快照与重连 ─────────────────────────
+
+// 客户端 → 服务端：收到 HandshakeResponse 后发一次，请求把票据里的角色放进世界。
+// 服务端按“鉴权、取角色在线租约、读世界态、加入地图、下发初始快照”的顺序处理（P1-B09）；
+// 成功回 WorldSnapshot（reason = ENTER，request_id 原样带回），任一步失败回 ErrorReply
+// （WORLD_MAP_UNAVAILABLE、CHARACTER_LEASE_HELD、AUTH_CHARACTER_SETTLING、UNAVAILABLE 等）。
+// 断线重连时同样发本消息；角色仍在世界中（断线滞留）则回 reason = RESUME 的快照。
+message EnterWorldRequest {
+  // 客户端已缓存的地图内容哈希，可为空；与快照里的 map_content_hash 不同时客户端须重新加载地图。
+  string map_content_hash = 1;
+}
+
+// 快照原因。
+enum SnapshotReason {
+  SNAPSHOT_REASON_UNSPECIFIED = 0;
+  // 首次进入世界（含从选角页进入、被顶号后新设备进入）。
+  SNAPSHOT_REASON_ENTER = 1;
+  // 断线重连：角色仍在原地图实例中，客户端用快照整体替换本地状态（15 §4）。
+  SNAPSHOT_REASON_RESUME = 2;
+  // 切换地图实例（传送到别的地图或试验场实例）。
+  SNAPSHOT_REASON_MAP_CHANGE = 3;
+}
+
+// 角色自身的完整状态，只出现在发给本人的快照里。
+message SelfState {
+  uint64 entity_id = 1;
+  string character_id = 2;
+  string name = 3;
+  // 门派 ID（class/classes 行 id）与当前功法 ID（skill/manuals 行 id）。
+  string class_id = 4;
+  string manual_id = 5;
+  // 境界节点序号（02_requirements/06）。
+  uint32 realm_node = 6;
+  Vec2 position = 7;
+  Direction facing = 8;
+  LifeState life_state = 9;
+  int64 respawnable_at_unix_ms = 10;
+  int64 hp = 11;
+  int64 hp_max = 12;
+  int64 mp = 13;
+  int64 mp_max = 14;
+  int64 shield_total = 15;
+  repeated ResourceValue resources = 16;
+  // 全部属性的有效值与面板版本（P1-A08）。
+  repeated StatEntry stats = 17;
+  uint64 panel_version = 18;
+  // 冷却按绝对到期时刻（存档时剩余冷却在进入时按离线时长扣减，P1-A16）。
+  repeated CooldownEntry cooldowns = 19;
+  // 主动槽装配的技能 ID，按槽位顺序；空槽为空串。普攻不占槽，单独给出。
+  repeated string equipped_skill_ids = 20;
+  string basic_attack_skill_id = 21;
+  // 已解锁可装配的技能 ID（含 GM 调试解锁，见 gm.proto UnlockSkillsRequest）。
+  repeated string unlocked_skill_ids = 22;
+  repeated EffectState effects = 23;
+  // 当前正在进行的施法，没有则不填（重连时角色可能正在前摇）。
+  CastStarted casting = 24;
+  // 当前处于战斗状态（P1-A11 的战斗状态标签）。
+  bool in_combat = 25;
+  // 当前站在安全区内。
+  bool in_safe_zone = 26;
+}
+
+// 服务端 → 客户端：进入世界、重连恢复或切换地图实例时的第一条世界下行（P1-A07）。
+// 回应 EnterWorldRequest 时 request_id 原样带回；服务端发起的切图（传送）为空。
+// 信封 server_tick 是快照所在 tick；之后的 WorldTickUpdate 从下一个 tick 起是增量。
+// 客户端收到后整体替换本地世界状态，再回 ResumeAck。
+message WorldSnapshot {
+  SnapshotReason reason = 1;
+  // 地图 ID（world/maps 行 id）、地图实例 ID（同一地图可有多个实例，如私有试验场）。
+  string map_id = 2;
+  string map_instance_id = 3;
+  // 地图烘焙产物的内容哈希（P1-S05），客户端据此判断本地地图数据是否可用。
+  string map_content_hash = 4;
+  // 世界循环频率（world_runtime.tick_hz），客户端据此把 tick 换算成时间做插值。
+  uint32 tick_hz = 5;
+  int64 server_time_unix_ms = 6;
+  SelfState self = 7;
+  // 当前可见的全部实体（不含自己）。
+  repeated EntityAppearance visible = 8;
+}
+
+// 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。
+// 服务端收到前照常推进与下发增量；确认只用于会话状态记录与排查，不阻塞世界循环。
+message ResumeAck {
+  // 已应用的快照所在 tick（快照信封的 server_tick）。
+  uint64 snapshot_tick = 1;
+}
+
+// ───────────────────────── 移动 ─────────────────────────
+
+// 客户端 → 服务端：摇杆或键盘方向移动、点地移动开始或方向改变时发送，移动中按
+// 不超过 tick_hz 的频率持续发送（§8.2 移动意图：持续不超过 tick_hz 次/秒，突发 30，超出丢弃）。
+// 服务端按权威移速、位移预算桶与阻挡校验（P1-A03–A05），不合法时回 PositionCorrection。
+// 直接移动输入（direction）取消进行中的折线移动（path）。
+message MoveIntent {
+  // 客户端移动序号，按连接递增；乱序到达的旧序号被丢弃（P1-A03）。
+  uint32 seq = 1;
+  oneof mode {
+    // 按方向持续移动。
+    Direction direction = 2;
+    // 点地移动：按折线逐段走。
+    MovePath path = 3;
+  }
+  // 客户端本地预测的当前位置。服务端把它当作“客户端提交的坐标”，一律扣位移预算并做
+  // 路径校验（P1-A04）；与权威位置偏差超过阈值时下发纠正，不单独记违规（P1-A05）。
+  Vec2 reported_position = 4;
+}
+
+// 点地移动的折线。
+message MovePath {
+  // 依次经过的路点，不含当前位置；逐段校验，任一段不合法则从该段起拒绝，
+  // 前面已合法的段照常执行（P1-A03）。路点数上限由配置给出，超出按参数非法处理。
+  repeated Vec2 waypoints = 1;
+}
+
+// 客户端 → 服务端：松开摇杆或方向键、到达点地终点时发送。计入移动意图限流桶。
+message MoveStop {
+  uint32 seq = 1;
+  Vec2 reported_position = 2;
+  // 停下时的朝向。
+  Direction facing = 3;
+}
+
+// 位置纠正原因（P1-A04、P1-A05；与埋点 security.movement.rejected 的原因一致）。
+enum CorrectionReason {
+  CORRECTION_REASON_UNSPECIFIED = 0;
+  // 单段位移超过位移预算桶余额（SEC-001）。
+  CORRECTION_REASON_BUDGET = 1;
+  // 坐标跳变（SEC-001）。
+  CORRECTION_REASON_JUMP = 2;
+  // 穿墙、穿角或终点不可站立（SEC-002）。
+  CORRECTION_REASON_BLOCKED = 3;
+  // 终点在地图范围外。
+  CORRECTION_REASON_OUT_OF_BOUNDS = 4;
+  // 距上次受理超过 1000 毫秒后的超限：只回拉，不计入违规窗口（SEC-004）。
+  CORRECTION_REASON_LAG = 5;
+  // 客户端上报位置与权威位置偏差超过阈值（表现纠正，不记违规）。
+  CORRECTION_REASON_DRIFT = 6;
+  // 前摇、后摇或控制状态期间不能移动（P1-A03）。
+  CORRECTION_REASON_ACTION_LOCKED = 7;
+  // 已死亡，不能移动。
+  CORRECTION_REASON_DEAD = 8;
+  // 服务端发起的传送（GM 传送、复活落点）。
+  CORRECTION_REASON_TELEPORT = 9;
+  // 技能位移（自身突进或被击退），不扣玩家位移预算（P1-A04）。
+  CORRECTION_REASON_DISPLACEMENT = 10;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.correction）：只发给本人。移动意图被拒、上报位置
+// 偏差过大、服务端传送或技能位移改变了自己的位置时，在该 tick 发送；客户端把本地预测
+// 位置平滑或直接拉到 position，丢弃 last_accepted_seq 之前的本地未确认输入（P1-C06）。
+message PositionCorrection {
+  Vec2 position = 1;
+  Direction facing = 2;
+  CorrectionReason reason = 3;
+  // 已受理的最大移动序号；客户端从它之后的本地输入重放预测。
+  uint32 last_accepted_seq = 4;
+}
+
+// 移动状态。
+enum MoveState {
+  MOVE_STATE_UNSPECIFIED = 0;
+  // 静止。
+  MOVE_STATE_IDLE = 1;
+  // 正常行走。
+  MOVE_STATE_WALKING = 2;
+  // 技能位移或被击退中（不受移速约束，客户端用位移表现）。
+  MOVE_STATE_DISPLACED = 3;
+}
+
+// 一个实体在本 tick 末的移动状态。
+message EntityMove {
+  uint64 entity_id = 1;
+  Vec2 position = 2;
+  Direction facing = 3;
+  MoveState state = 4;
+  // 当前权威移速（毫米/秒），供客户端外推；静止为 0。
+  uint32 speed_mm_s = 5;
+}
+
+// ───────────────────────── 可见范围 ─────────────────────────
+
+// 实体进入观察者视野时的完整外观与状态（P1-A06：进入时发完整外观与状态）。
+message EntityAppearance {
+  EntityRef ref = 1;
+  // 玩家：稳定角色 ID 与角色名；怪物与木桩为空。
+  string character_id = 2;
+  string name = 3;
+  // 玩家：门派 ID；怪物与木桩：怪物模板 ID（monster/monster_templates 行 id）。
+  string class_id = 4;
+  string template_id = 5;
+  // 外观预设 ID（account.proto CharacterAppearance.preset_id），只用于表现。
+  string appearance_preset_id = 6;
+  uint32 realm_node = 7;
+  EntityMove move = 8;
+  LifeState life_state = 9;
+  int64 hp = 10;
+  int64 hp_max = 11;
+  int64 shield_total = 12;
+  repeated EffectState effects = 13;
+  // 进入视野时正在前摇的施法，没有则不填；windup_remaining_ms 是剩余前摇。
+  CastStarted casting = 14;
+  // 站在安全区内（客户端用于目标资格提示；判定以服务端为准）。
+  bool in_safe_zone = 15;
+}
+
+// 离开视野原因。
+enum LeaveReason {
+  LEAVE_REASON_UNSPECIFIED = 0;
+  // 距离超过离开半径（world_runtime.aoi_leave_radius_m）。
+  LEAVE_REASON_OUT_OF_RANGE = 1;
+  // 怪物死亡后移除（P1-A15）。
+  LEAVE_REASON_DIED = 2;
+  // 离开地图：退出、断线滞留结束、被顶号、传送到别处。
+  LEAVE_REASON_LEFT_MAP = 3;
+  // 刷新池回收或 GM 移除。
+  LEAVE_REASON_DESPAWNED = 4;
+}
+
+// 一个实体离开观察者视野。
+message EntityLeft {
+  uint64 entity_id = 1;
+  LeaveReason reason = 2;
+}
+
+// ───────────────────────── 每 tick 汇总 ─────────────────────────
+
+// 一个世界事件。按服务端产生顺序排列，顺序确定、可重放（05_technology/01 §4）。
+message WorldEvent {
+  oneof event {
+    CastStarted cast_started = 1;
+    SkillResolved skill_resolved = 2;
+    DamageDealt damage_dealt = 3;
+    EffectApplied effect_applied = 4;
+    EffectRemoved effect_removed = 5;
+    CooldownSync cooldown_sync = 6;
+    ResourceSync resource_sync = 7;
+    AttributesSync attributes_sync = 8;
+    EntityDied entity_died = 9;
+    EntityRespawned entity_respawned = 10;
+  }
+}
+
+// 服务端 → 客户端：每个 tick 结束时按观察者汇总本 tick 的进入、离开、移动与战斗事件，
+// 合并成一帧发送；本 tick 对该观察者没有任何变化时不发（P1-A07）。信封 server_tick 即本 tick。
+// 下行预算：单连接单 tick 超过配置上限时，只截断 moves（按距离由近到远保留），
+// entered、left、events、correction 不截断。
+message WorldTickUpdate {
+  // 本 tick 进入视野的实体。
+  repeated EntityAppearance entered = 1;
+  // 本 tick 离开视野的实体。
+  repeated EntityLeft left = 2;
+  // 移动批量广播：只含本 tick 位置或移动状态发生变化的可见实体；静止实体不出现。
+  repeated EntityMove moves = 3;
+  repeated WorldEvent events = 4;
+  // 自己的位置纠正；没有则不填。
+  PositionCorrection correction = 5;
+  // moves 因下行预算被截断时为 true（客户端据此知道远处实体位置可能滞后）。
+  bool moves_truncated = 6;
+}
+
+// ───────────────────────── 复活与顶号 ─────────────────────────
+
+// 复活方式。P1 只有就近复活点（FR-RESPAWN-001 的其余方式与复活保护在 P4）。
+enum RespawnChoice {
+  RESPAWN_CHOICE_UNSPECIFIED = 0;
+  // 所在地图最近的复活点，生命与灵力按 respawn_rules 恢复（P1-A15）。
+  RESPAWN_CHOICE_NEAREST_POINT = 1;
+}
+
+// 客户端 → 服务端：角色处于可复活状态时玩家点击复活按钮发送。
+// 成功回 RespawnResult；未死亡回 ERROR_CODE_RESPAWN_NOT_DEAD，未到时刻回 RESPAWN_NOT_READY。
+message RespawnRequest {
+  RespawnChoice choice = 1;
+}
+
+// 服务端 → 客户端：复活生效的 tick 发给本人，request_id 原样带回 RespawnRequest 的。
+// 可见者另收 EntityRespawned 事件。
+message RespawnResult {
+  Vec2 position = 1;
+  Direction facing = 2;
+  int64 hp = 3;
+  int64 hp_max = 4;
+  int64 mp = 5;
+  int64 mp_max = 6;
+  LifeState life_state = 7;
+}
+
+// 被顶号原因。
+enum TakeoverReason {
+  TAKEOVER_REASON_UNSPECIFIED = 0;
+  // 同账号在其他设备登录并确认顶号（15 §2.2 第 3 步）。
+  TAKEOVER_REASON_OTHER_DEVICE = 1;
+  // 会话被吊销（客服或安全处置）。
+  TAKEOVER_REASON_SESSION_REVOKED = 2;
+}
+
+// 服务端 → 客户端：旧会话被吊销时发给旧连接，随后断开（P1-B10）。
+// 发出后服务端拒绝该连接的任何命令；客户端停止自动重连，提示“已在其他设备登录”。
+// 世界角色仍按 PK 专项保留战斗滞留（15 §2.2 第 4 步），不因断开立即离开地图。
+message SessionTakenOver {
+  TakeoverReason reason = 1;
+  // 吊销发生的服务端 Unix 毫秒。
+  int64 at_unix_ms = 2;
+}

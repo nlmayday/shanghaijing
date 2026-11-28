@@ -1,0 +1,254 @@
+// GM 调试接口：刷怪、放木桩、改属性、传送、清冷却、无敌、解锁技能与切功法（调试用）、
+// 战斗日志订阅、每秒伤害统计（P1-S01；P1-D07 实现，P1-D08 试验场页面调用）。
+//
+// 归属：D 线（gm*.proto）。
+// 依据：docs/tasks/README.md §7；05_technology/01 §3 第 2 条；DEC-2026-106①；NFR-SEC-004。
+//
+// 传输：HTTP + JSON，只监听内网地址（与 gm_calc.proto 的 CalcService 同一约定）。
+//   路由   POST /shj.v1.GmDebugService/<方法名>
+//   请求体 请求消息的 protojson；响应体 响应消息的 protojson。
+//   出错   HTTP 4xx/5xx，响应体为 common.proto 的 ErrorReply（PERMISSION_DENIED、GM_* 等）。
+//   口令   请求头带内网口令（P1-D07，口令从环境变量读）；正式的权限分级与审批在 P8。
+//   流式   SubscribeCombatLog 是服务端流：响应体按行输出 protojson（每行一个
+//          SubscribeCombatLogResponse），客户端断开即取消订阅。
+// 每个调试命令都转成命令投递到目标所在的地图循环执行，不直接改世界内存（P1-D07、P1-S04）；
+// 每次调用写一条 ops.action.executed。GM 与测试产生的数据带测试标记（AGENTS.md §4）。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/common_types.proto";
+import "shj/v1/world_combat.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+service GmDebugService {
+  // 在指定地图实例刷出怪物。
+  rpc SpawnMonster(SpawnMonsterRequest) returns (SpawnMonsterResponse);
+  // 放置木桩。
+  rpc PlaceDummy(PlaceDummyRequest) returns (PlaceDummyResponse);
+  // 改属性（作为一个 GM 属性来源参与整体重算，不对属性做加减）。
+  rpc SetAttributes(SetAttributesRequest) returns (SetAttributesResponse);
+  // 传送。
+  rpc Teleport(TeleportRequest) returns (TeleportResponse);
+  // 清空冷却。
+  rpc ClearCooldowns(ClearCooldownsRequest) returns (ClearCooldownsResponse);
+  // 无敌开关。
+  rpc SetInvincible(SetInvincibleRequest) returns (SetInvincibleResponse);
+  // 调试解锁技能（不持久，见消息注释）。
+  rpc UnlockSkills(UnlockSkillsRequest) returns (UnlockSkillsResponse);
+  // 调试切换功法（不持久，见消息注释）。
+  rpc SwitchManual(SwitchManualRequest) returns (SwitchManualResponse);
+  // 订阅逐次伤害明细（服务端流）。
+  rpc SubscribeCombatLog(SubscribeCombatLogRequest) returns (stream SubscribeCombatLogResponse);
+  // 每秒伤害统计。
+  rpc GetDamagePerSecond(GetDamagePerSecondRequest) returns (GetDamagePerSecondResponse);
+}
+
+// GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
+message GmTarget {
+  oneof target {
+    string character_id = 1;
+    GmEntityInInstance entity = 2;
+  }
+}
+
+// 地图实例里的一个实体。
+message GmEntityInInstance {
+  string map_instance_id = 1;
+  uint64 entity_id = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 在试验场页面选好模板、数量、位置后点“刷怪”时发送。
+// 失败：GM_CONFIG_ID_UNKNOWN、GM_DESTINATION_BLOCKED、WORLD_MAP_UNAVAILABLE。
+message SpawnMonsterRequest {
+  string map_instance_id = 1;
+  // 怪物模板 ID（monster/monster_templates 行 id）。
+  string template_id = 2;
+  uint32 count = 3;
+  Vec2 position = 4;
+  // 在 position 周围此半径内找合法空点散开摆放；0 表示都放在 position（不可站立则拒绝）。
+  uint32 scatter_radius_mm = 5;
+}
+
+// 服务端 → GM 页面（HTTP）：怪物已在地图循环里生成后返回。
+message SpawnMonsterResponse {
+  repeated uint64 entity_ids = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 点“放木桩”时发送（P1-A13 木桩实体）。
+message PlaceDummyRequest {
+  string map_instance_id = 1;
+  Vec2 position = 2;
+  int64 hp_max = 3;
+  int64 defense = 4;
+  // 是否还手、是否移动（test-range.md 木桩可设项）。
+  bool fights_back = 5;
+  bool moves = 6;
+}
+
+// 服务端 → GM 页面（HTTP）：木桩已生成后返回。
+message PlaceDummyResponse {
+  uint64 entity_id = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 在属性面板改值并提交时发送。
+// 只接受属性字典里的属性 ID（GM_STAT_UNKNOWN），数值越出安全范围被拒（GM_VALUE_OUT_OF_RANGE）。
+// 生效方式：作为一个 GM 属性来源，属性整体重算（docs/architecture/combat-and-items.md），不用逆运算。
+message SetAttributesRequest {
+  GmTarget target = 1;
+  repeated StatEntry overrides = 2;
+  // true：先清掉此前全部 GM 属性来源，再应用 overrides（overrides 为空即恢复原值）。
+  bool replace_all = 3;
+}
+
+// 服务端 → GM 页面（HTTP）：重算完成后返回目标的全部有效属性。
+message SetAttributesResponse {
+  repeated StatEntry stats = 1;
+  uint64 panel_version = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 点地图或输入坐标传送时发送。
+// 目的地不可站立或在地图外：GM_DESTINATION_BLOCKED。服务端传送不扣玩家位移预算，
+// 被传送的角色收到 PositionCorrection（reason = TELEPORT）或换地图时的 WorldSnapshot。
+message TeleportRequest {
+  GmTarget target = 1;
+  // 目标地图实例；为空表示当前地图实例内传送。
+  string map_instance_id = 2;
+  Vec2 position = 3;
+}
+
+// 服务端 → GM 页面（HTTP）：传送生效后返回实际落点。
+message TeleportResponse {
+  string map_instance_id = 1;
+  Vec2 position = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 点“清冷却”时发送。目标收到 CooldownSync。
+message ClearCooldownsRequest {
+  GmTarget target = 1;
+}
+
+// 服务端 → GM 页面（HTTP）：冷却已清空后返回。
+message ClearCooldownsResponse {}
+
+// GM 页面 → 服务端（HTTP）：GM 切换无敌开关时发送。无敌时伤害照常结算并记录明细，
+// 但不扣生命（便于看数值）。开关只在内存，目标离开地图即失效。
+message SetInvincibleRequest {
+  GmTarget target = 1;
+  bool enabled = 2;
+}
+
+// 服务端 → GM 页面（HTTP）：开关已生效后返回。
+message SetInvincibleResponse {
+  bool enabled = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 点“解锁全部技能”或勾选技能解锁时发送（调试用，DEC-2026-106①）。
+// 限制：
+//   - 只在带 GM 权限的会话与私有试验场实例里生效；正式构建配置可整体关闭（GM_DEBUG_DISABLED）。
+//   - 不持久：解锁状态只在内存，不写入角色持久数据；GM 会话结束（或角色离开试验场实例）即失效，
+//     之后按 unlock_node 正常校验。
+//   - 只放开“是否解锁”，装配规则照常校验（3 个主动槽、最多 2 个当前功法专属主动、
+//     终式只在对应功法下装配，04 §2.2；违反回 SKILL_LOADOUT_INVALID）。
+//   - 带解锁状态产生的战斗记录与资产打测试标记。
+message UnlockSkillsRequest {
+  GmTarget target = 1;
+  // true：解锁该门派全部技能；false：只解锁 skill_ids 列出的技能。
+  bool unlock_all = 2;
+  repeated string skill_ids = 3;
+}
+
+// 服务端 → GM 页面（HTTP）：解锁生效后返回当前全部已解锁技能（含正常解锁）。
+// 目标客户端的已解锁列表在下次 WorldSnapshot 里更新（P1 不另设推送，需要时走合同变更追加）。
+message UnlockSkillsResponse {
+  repeated string unlocked_skill_ids = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 选择功法并点“切换”时发送（调试用，DEC-2026-106①）。
+// 与 UnlockSkillsRequest 相同的限制：只在 GM 会话与试验场实例生效、不持久、会话结束即失效、
+// 不免除切功法后的装配校验、产生的战斗记录打测试标记。不收取正常切换功法的成本。
+message SwitchManualRequest {
+  GmTarget target = 1;
+  // 功法 ID（skill/manuals 行 id），须属于目标门派。
+  string manual_id = 2;
+}
+
+// 服务端 → GM 页面（HTTP）：切换生效后返回当前功法与装配。
+message SwitchManualResponse {
+  string manual_id = 1;
+  repeated string equipped_skill_ids = 2;
+}
+
+// GM 页面 → 服务端（HTTP，服务端流）：GM 打开伤害明细面板时发送，连接保持期间持续推送。
+// 明细默认不发给普通客户端，只发给有权限的会话（P1-A20）。
+message SubscribeCombatLogRequest {
+  // 只推送这些实体作为来源或目标的伤害；为空时推送 map_instance_id 内全部。
+  repeated GmTarget filters = 1;
+  string map_instance_id = 2;
+}
+
+// 一步乘区或加减项，名称照 combat_rules.step_order 的 stage（P1-A11）。
+message CombatLogStep {
+  string stage = 1;
+  // 本步的定点倍率（10000 = 1.0）；加减项为 0。
+  int64 factor_fp = 2;
+  // 本步之后的中间值（公式库允许的浮点中间值，02_requirements/05 §3.2）。
+  double value_after = 3;
+}
+
+// 一次伤害的完整明细（P1-D07：攻击采样、技能系数、暴击、各乘区、防御倍率、护盾吸收、最终伤害）。
+message CombatLogEntry {
+  uint64 event_id = 1;
+  uint64 root_event_id = 2;
+  // 结算所在的地图 tick 与服务端 Unix 毫秒。
+  uint64 tick = 3;
+  int64 at_unix_ms = 4;
+  uint64 source_entity_id = 5;
+  uint64 target_entity_id = 6;
+  string skill_id = 7;
+  string effect_id = 8;
+  // 攻击采样值（攻击下限到上限之间的抽样结果）。
+  int64 attack_sample = 9;
+  int64 coefficient_fp = 10;
+  bool critical = 11;
+  int64 crit_multiplier_fp = 12;
+  int64 defense_multiplier_fp = 13;
+  repeated CombatLogStep steps = 14;
+  int64 shield_absorbed = 15;
+  int64 hp_damage = 16;
+  // 可复现所需：公式版本、配置哈希、随机种子。
+  string formula_version = 17;
+  string config_hash = 18;
+  uint64 seed = 19;
+  // 测试标记：来源带 GM 调试状态（调试解锁、切功法、改属性、无敌）或在试验场实例内（DEC-2026-106①）。
+  bool test_marked = 20;
+  // 试验场强制暴击或强制不暴击生效（P1-A20）。
+  bool forced = 21;
+}
+
+// 服务端 → GM 页面（HTTP 流的一行）：订阅期间每有新的伤害明细就推送；无新明细时不推送。
+message SubscribeCombatLogResponse {
+  repeated CombatLogEntry entries = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 在伤害面板选定时间窗查看每秒伤害时发送。
+message GetDamagePerSecondRequest {
+  // 只统计以它为来源的伤害。
+  GmTarget source = 1;
+  // 时间窗（服务端 Unix 毫秒，左闭右开）。
+  int64 window_start_unix_ms = 2;
+  int64 window_end_unix_ms = 3;
+}
+
+// 服务端 → GM 页面（HTTP）：回应 GetDamagePerSecondRequest。
+// total_hp_damage 与战斗日志在同一时间窗内逐条 hp_damage 相加一致（P1-D07）。
+message GetDamagePerSecondResponse {
+  int64 total_hp_damage = 1;
+  int64 window_ms = 2;
+  // 每秒伤害 = total_hp_damage × 1000 / window_ms，以百万分之一为单位（_micro），向下取整。
+  int64 damage_per_second_micro = 3;
+  // 时间窗内逐秒的伤害合计，供画曲线；最后一个桶可能不满一秒。
+  repeated int64 per_second_hp_damage = 4;
+  uint32 hit_count = 5;
+}

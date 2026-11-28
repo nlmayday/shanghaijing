@@ -1,0 +1,1205 @@
+# 已发布的协议字段与枚举值台账（proto/shj/v1/README.md“演进”）。
+# 由 server/internal/gen/protocontract 的 TestPublishedLedger 读取：这里每一行在当前
+# 描述符里必须原样存在（编号、名字、类型、标签、所属 oneof 都不变）；删掉的字段
+# 必须同时以 reserved 封住编号与名字。合同任务发布新消息后用 -update 追加，不手改。
+# F <消息> <编号> <字段名> <标签> <类型> <oneof 或 ->
+# E <枚举> <编号> <值名>
+E shj.v1.AttributeBandEnd 0 ATTRIBUTE_BAND_END_UNSPECIFIED
+E shj.v1.AttributeBandEnd 1 ATTRIBUTE_BAND_END_ATTACK
+E shj.v1.AttributeBandEnd 2 ATTRIBUTE_BAND_END_MIDDLE
+E shj.v1.AttributeBandEnd 3 ATTRIBUTE_BAND_END_DEFENSE
+E shj.v1.AttributeLayer 0 ATTRIBUTE_LAYER_UNSPECIFIED
+E shj.v1.AttributeLayer 1 ATTRIBUTE_LAYER_PERMANENT
+E shj.v1.AttributeLayer 2 ATTRIBUTE_LAYER_COMBAT
+E shj.v1.AttributeValueKind 0 ATTRIBUTE_VALUE_KIND_UNSPECIFIED
+E shj.v1.AttributeValueKind 1 ATTRIBUTE_VALUE_KIND_FLAT
+E shj.v1.AttributeValueKind 2 ATTRIBUTE_VALUE_KIND_PERCENT
+E shj.v1.AttributeValueKind 3 ATTRIBUTE_VALUE_KIND_INDEPENDENT_MULT
+E shj.v1.BudgetAdjustmentAction 0 BUDGET_ADJUSTMENT_ACTION_UNSPECIFIED
+E shj.v1.BudgetAdjustmentAction 1 BUDGET_ADJUSTMENT_ACTION_LOWER_BASE_SHARE
+E shj.v1.BudgetAdjustmentAction 2 BUDGET_ADJUSTMENT_ACTION_LOWER_AFFIX_TIER
+E shj.v1.BudgetAdjustmentAction 3 BUDGET_ADJUSTMENT_ACTION_SWITCH_AFFIX_FAMILY
+E shj.v1.BudgetAdjustmentAction 4 BUDGET_ADJUSTMENT_ACTION_DROP_AFFIX
+E shj.v1.BuildBand 0 BUILD_BAND_UNSPECIFIED
+E shj.v1.BuildBand 1 BUILD_BAND_G0
+E shj.v1.BuildBand 2 BUILD_BAND_G1
+E shj.v1.BuildBand 3 BUILD_BAND_G2
+E shj.v1.BuildBand 4 BUILD_BAND_G3
+E shj.v1.CastOutcome 0 CAST_OUTCOME_UNSPECIFIED
+E shj.v1.CastOutcome 1 CAST_OUTCOME_COMMITTED
+E shj.v1.CastOutcome 2 CAST_OUTCOME_CANCELLED
+E shj.v1.CastOutcome 3 CAST_OUTCOME_INTERRUPTED
+E shj.v1.CastOutcome 4 CAST_OUTCOME_ABORTED
+E shj.v1.CheckState 0 CHECK_STATE_UNSPECIFIED
+E shj.v1.CheckState 1 CHECK_STATE_PASS
+E shj.v1.CheckState 2 CHECK_STATE_FAIL
+E shj.v1.CheckState 3 CHECK_STATE_NO_DATA
+E shj.v1.CheckState 4 CHECK_STATE_DEFERRED
+E shj.v1.CorrectionReason 0 CORRECTION_REASON_UNSPECIFIED
+E shj.v1.CorrectionReason 1 CORRECTION_REASON_BUDGET
+E shj.v1.CorrectionReason 10 CORRECTION_REASON_DISPLACEMENT
+E shj.v1.CorrectionReason 2 CORRECTION_REASON_JUMP
+E shj.v1.CorrectionReason 3 CORRECTION_REASON_BLOCKED
+E shj.v1.CorrectionReason 4 CORRECTION_REASON_OUT_OF_BOUNDS
+E shj.v1.CorrectionReason 5 CORRECTION_REASON_LAG
+E shj.v1.CorrectionReason 6 CORRECTION_REASON_DRIFT
+E shj.v1.CorrectionReason 7 CORRECTION_REASON_ACTION_LOCKED
+E shj.v1.CorrectionReason 8 CORRECTION_REASON_DEAD
+E shj.v1.CorrectionReason 9 CORRECTION_REASON_TELEPORT
+E shj.v1.DurationBracket 0 DURATION_BRACKET_UNSPECIFIED
+E shj.v1.DurationBracket 1 DURATION_BRACKET_SHORT
+E shj.v1.DurationBracket 2 DURATION_BRACKET_LONG
+E shj.v1.EffectRemoveReason 0 EFFECT_REMOVE_REASON_UNSPECIFIED
+E shj.v1.EffectRemoveReason 1 EFFECT_REMOVE_REASON_EXPIRED
+E shj.v1.EffectRemoveReason 2 EFFECT_REMOVE_REASON_DISPELLED
+E shj.v1.EffectRemoveReason 3 EFFECT_REMOVE_REASON_REPLACED
+E shj.v1.EffectRemoveReason 4 EFFECT_REMOVE_REASON_DEPLETED
+E shj.v1.EffectRemoveReason 5 EFFECT_REMOVE_REASON_HOLDER_GONE
+E shj.v1.EffectRemoveReason 6 EFFECT_REMOVE_REASON_SCENE_RULE
+E shj.v1.EntityKind 0 ENTITY_KIND_UNSPECIFIED
+E shj.v1.EntityKind 1 ENTITY_KIND_PLAYER
+E shj.v1.EntityKind 2 ENTITY_KIND_MONSTER
+E shj.v1.EntityKind 3 ENTITY_KIND_DUMMY
+E shj.v1.ErrorCode 0 ERROR_CODE_UNSPECIFIED
+E shj.v1.ErrorCode 1 ERROR_CODE_INVALID_ARGUMENT
+E shj.v1.ErrorCode 10 ERROR_CODE_PROTOCOL_VIOLATION
+E shj.v1.ErrorCode 1001 ERROR_CODE_WORLD_MAP_UNAVAILABLE
+E shj.v1.ErrorCode 1002 ERROR_CODE_WORLD_NOT_IN_MAP
+E shj.v1.ErrorCode 1003 ERROR_CODE_WORLD_BUSY
+E shj.v1.ErrorCode 1004 ERROR_CODE_WORLD_ENTITY_DEAD
+E shj.v1.ErrorCode 1005 ERROR_CODE_WORLD_ALREADY_ENTERED
+E shj.v1.ErrorCode 1006 ERROR_CODE_WORLD_TARGET_NOT_FOUND
+E shj.v1.ErrorCode 1010 ERROR_CODE_SKILL_UNKNOWN
+E shj.v1.ErrorCode 1011 ERROR_CODE_SKILL_NOT_UNLOCKED
+E shj.v1.ErrorCode 1012 ERROR_CODE_SKILL_NOT_EQUIPPED
+E shj.v1.ErrorCode 1013 ERROR_CODE_SKILL_ON_COOLDOWN
+E shj.v1.ErrorCode 1014 ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE
+E shj.v1.ErrorCode 1015 ERROR_CODE_SKILL_OUT_OF_RANGE
+E shj.v1.ErrorCode 1016 ERROR_CODE_SKILL_INVALID_TARGET
+E shj.v1.ErrorCode 1017 ERROR_CODE_SKILL_ACTION_LOCKED
+E shj.v1.ErrorCode 1018 ERROR_CODE_SKILL_NO_LINE_OF_SIGHT
+E shj.v1.ErrorCode 1019 ERROR_CODE_SKILL_IN_SAFE_ZONE
+E shj.v1.ErrorCode 1020 ERROR_CODE_SKILL_NOT_CANCELLABLE
+E shj.v1.ErrorCode 1021 ERROR_CODE_SKILL_LOADOUT_INVALID
+E shj.v1.ErrorCode 1030 ERROR_CODE_RESPAWN_NOT_DEAD
+E shj.v1.ErrorCode 1031 ERROR_CODE_RESPAWN_NOT_READY
+E shj.v1.ErrorCode 11 ERROR_CODE_FRAME_TOO_LARGE
+E shj.v1.ErrorCode 12 ERROR_CODE_RATE_ABUSE_DISCONNECTED
+E shj.v1.ErrorCode 2 ERROR_CODE_NOT_IMPLEMENTED
+E shj.v1.ErrorCode 2001 ERROR_CODE_AUTH_INVALID_CREDENTIALS
+E shj.v1.ErrorCode 2002 ERROR_CODE_AUTH_ACCOUNT_LOCKED
+E shj.v1.ErrorCode 2003 ERROR_CODE_AUTH_DEVICE_RATE_LIMITED
+E shj.v1.ErrorCode 2004 ERROR_CODE_AUTH_IP_RATE_LIMITED
+E shj.v1.ErrorCode 2005 ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED
+E shj.v1.ErrorCode 2006 ERROR_CODE_AUTH_ACCOUNT_FROZEN
+E shj.v1.ErrorCode 2007 ERROR_CODE_AUTH_REAL_NAME_REQUIRED
+E shj.v1.ErrorCode 2008 ERROR_CODE_AUTH_REAL_NAME_FAILED
+E shj.v1.ErrorCode 2009 ERROR_CODE_AUTH_REAL_NAME_REVIEW
+E shj.v1.ErrorCode 2010 ERROR_CODE_AUTH_MINOR_TIME_RESTRICTED
+E shj.v1.ErrorCode 2011 ERROR_CODE_AUTH_CHARACTER_SETTLING
+E shj.v1.ErrorCode 2012 ERROR_CODE_AUTH_SESSION_INVALID
+E shj.v1.ErrorCode 2013 ERROR_CODE_AUTH_SESSION_REVOKED
+E shj.v1.ErrorCode 2014 ERROR_CODE_AUTH_TICKET_MISSING
+E shj.v1.ErrorCode 2015 ERROR_CODE_AUTH_TICKET_EXPIRED
+E shj.v1.ErrorCode 2016 ERROR_CODE_AUTH_TICKET_USED
+E shj.v1.ErrorCode 2017 ERROR_CODE_AUTH_TICKET_INVALID
+E shj.v1.ErrorCode 2018 ERROR_CODE_AUTH_ORIGIN_REJECTED
+E shj.v1.ErrorCode 2019 ERROR_CODE_AUTH_TAKEOVER_EXPIRED
+E shj.v1.ErrorCode 2030 ERROR_CODE_ACCOUNT_NAME_LENGTH
+E shj.v1.ErrorCode 2031 ERROR_CODE_ACCOUNT_NAME_CHARSET
+E shj.v1.ErrorCode 2032 ERROR_CODE_ACCOUNT_NAME_TAKEN
+E shj.v1.ErrorCode 2033 ERROR_CODE_ACCOUNT_PASSWORD_LENGTH
+E shj.v1.ErrorCode 2034 ERROR_CODE_ACCOUNT_PASSWORD_CHARSET
+E shj.v1.ErrorCode 2040 ERROR_CODE_CHARACTER_NAME_LENGTH
+E shj.v1.ErrorCode 2041 ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR
+E shj.v1.ErrorCode 2042 ERROR_CODE_CHARACTER_NAME_SENSITIVE
+E shj.v1.ErrorCode 2043 ERROR_CODE_CHARACTER_NAME_IMPERSONATION
+E shj.v1.ErrorCode 2044 ERROR_CODE_CHARACTER_NAME_TAKEN
+E shj.v1.ErrorCode 2045 ERROR_CODE_CHARACTER_CLASS_INVALID
+E shj.v1.ErrorCode 2046 ERROR_CODE_CHARACTER_CLASS_NOT_OPEN
+E shj.v1.ErrorCode 2047 ERROR_CODE_CHARACTER_SLOTS_FULL
+E shj.v1.ErrorCode 2048 ERROR_CODE_CHARACTER_NOT_FOUND
+E shj.v1.ErrorCode 2049 ERROR_CODE_CHARACTER_ONLINE
+E shj.v1.ErrorCode 2050 ERROR_CODE_CHARACTER_LEASE_HELD
+E shj.v1.ErrorCode 3 ERROR_CODE_VERSION_INCOMPATIBLE
+E shj.v1.ErrorCode 3001 ERROR_CODE_GM_DEBUG_DISABLED
+E shj.v1.ErrorCode 3002 ERROR_CODE_GM_RANGE_ONLY
+E shj.v1.ErrorCode 3003 ERROR_CODE_GM_DESTINATION_BLOCKED
+E shj.v1.ErrorCode 3004 ERROR_CODE_GM_STAT_UNKNOWN
+E shj.v1.ErrorCode 3005 ERROR_CODE_GM_VALUE_OUT_OF_RANGE
+E shj.v1.ErrorCode 3006 ERROR_CODE_GM_CONFIG_ID_UNKNOWN
+E shj.v1.ErrorCode 4 ERROR_CODE_INTERNAL
+E shj.v1.ErrorCode 5 ERROR_CODE_UNAVAILABLE
+E shj.v1.ErrorCode 6 ERROR_CODE_MAINTENANCE
+E shj.v1.ErrorCode 7 ERROR_CODE_TIMEOUT
+E shj.v1.ErrorCode 8 ERROR_CODE_RATE_LIMITED
+E shj.v1.ErrorCode 9 ERROR_CODE_PERMISSION_DENIED
+E shj.v1.HealLimit 0 HEAL_LIMIT_UNSPECIFIED
+E shj.v1.HealLimit 1 HEAL_LIMIT_NONE
+E shj.v1.HealLimit 2 HEAL_LIMIT_MISSING_HP
+E shj.v1.HealLimit 3 HEAL_LIMIT_RECOVERY_BUDGET
+E shj.v1.ImpactReport 0 IMPACT_REPORT_UNSPECIFIED
+E shj.v1.ImpactReport 1 IMPACT_REPORT_GRADUATION
+E shj.v1.ImpactReport 2 IMPACT_REPORT_ECONOMY
+E shj.v1.ImpactReport 3 IMPACT_REPORT_REWARD_LEDGER
+E shj.v1.ImpactReport 4 IMPACT_REPORT_LOOT
+E shj.v1.JobState 0 JOB_STATE_UNSPECIFIED
+E shj.v1.JobState 1 JOB_STATE_QUEUED
+E shj.v1.JobState 2 JOB_STATE_RUNNING
+E shj.v1.JobState 3 JOB_STATE_DONE
+E shj.v1.JobState 4 JOB_STATE_FAILED
+E shj.v1.LeaveReason 0 LEAVE_REASON_UNSPECIFIED
+E shj.v1.LeaveReason 1 LEAVE_REASON_OUT_OF_RANGE
+E shj.v1.LeaveReason 2 LEAVE_REASON_DIED
+E shj.v1.LeaveReason 3 LEAVE_REASON_LEFT_MAP
+E shj.v1.LeaveReason 4 LEAVE_REASON_DESPAWNED
+E shj.v1.LedgerResource 0 LEDGER_RESOURCE_UNSPECIFIED
+E shj.v1.LedgerResource 1 LEDGER_RESOURCE_SPIRIT_STONE
+E shj.v1.LedgerResource 2 LEDGER_RESOURCE_CULTIVATION
+E shj.v1.LedgerResource 3 LEDGER_RESOURCE_MATERIAL
+E shj.v1.LedgerResource 4 LEDGER_RESOURCE_EQUIPMENT
+E shj.v1.LedgerUnit 0 LEDGER_UNIT_UNSPECIFIED
+E shj.v1.LedgerUnit 1 LEDGER_UNIT_R
+E shj.v1.LedgerUnit 2 LEDGER_UNIT_S
+E shj.v1.LedgerUnit 3 LEDGER_UNIT_PORTION
+E shj.v1.LedgerUnit 4 LEDGER_UNIT_PIECE
+E shj.v1.LifeState 0 LIFE_STATE_UNSPECIFIED
+E shj.v1.LifeState 1 LIFE_STATE_ALIVE
+E shj.v1.LifeState 2 LIFE_STATE_DYING_LOCKED
+E shj.v1.LifeState 3 LIFE_STATE_DEATH_COMPUTED
+E shj.v1.LifeState 4 LIFE_STATE_DEATH_COMMITTED
+E shj.v1.LifeState 5 LIFE_STATE_RESPAWNABLE
+E shj.v1.LifeState 6 LIFE_STATE_DEATH_COMMIT_FAILED
+E shj.v1.LifeState 7 LIFE_STATE_DEATH_REVIEW_HOLD
+E shj.v1.LifeState 8 LIFE_STATE_DEATH_VOIDED
+E shj.v1.LoginOutcome 0 LOGIN_OUTCOME_UNSPECIFIED
+E shj.v1.LoginOutcome 1 LOGIN_OUTCOME_READY
+E shj.v1.LoginOutcome 2 LOGIN_OUTCOME_TAKEOVER_REQUIRED
+E shj.v1.MatrixMode 0 MATRIX_MODE_UNSPECIFIED
+E shj.v1.MatrixMode 1 MATRIX_MODE_PVE
+E shj.v1.MatrixMode 2 MATRIX_MODE_PVP
+E shj.v1.MoveState 0 MOVE_STATE_UNSPECIFIED
+E shj.v1.MoveState 1 MOVE_STATE_IDLE
+E shj.v1.MoveState 2 MOVE_STATE_WALKING
+E shj.v1.MoveState 3 MOVE_STATE_DISPLACED
+E shj.v1.OpeningDistance 0 OPENING_DISTANCE_UNSPECIFIED
+E shj.v1.OpeningDistance 1 OPENING_DISTANCE_MELEE
+E shj.v1.OpeningDistance 2 OPENING_DISTANCE_RANGED
+E shj.v1.PartyMode 0 PARTY_MODE_UNSPECIFIED
+E shj.v1.PartyMode 1 PARTY_MODE_SOLO
+E shj.v1.PartyMode 2 PARTY_MODE_FIXED_PARTY
+E shj.v1.PartyMode 3 PARTY_MODE_SECT
+E shj.v1.PayloadClass 0 PAYLOAD_CLASS_UNSPECIFIED
+E shj.v1.PayloadClass 1 PAYLOAD_CLASS_CONTROL
+E shj.v1.PayloadClass 2 PAYLOAD_CLASS_MOVE
+E shj.v1.PayloadClass 3 PAYLOAD_CLASS_SKILL
+E shj.v1.PayloadClass 4 PAYLOAD_CLASS_WORLD_COMMAND
+E shj.v1.PayloadClass 5 PAYLOAD_CLASS_WORLD_STATE
+E shj.v1.PayloadClass 6 PAYLOAD_CLASS_NOTICE
+E shj.v1.ProductionOp 0 PRODUCTION_OP_UNSPECIFIED
+E shj.v1.ProductionOp 1 PRODUCTION_OP_ENHANCE
+E shj.v1.ProductionOp 2 PRODUCTION_OP_CRAFT
+E shj.v1.ProductionOp 3 PRODUCTION_OP_REFORGE
+E shj.v1.ProductionOp 4 PRODUCTION_OP_SALVAGE
+E shj.v1.ProductionOp 5 PRODUCTION_OP_INHERIT
+E shj.v1.ProductionRejectReason 0 PRODUCTION_REJECT_REASON_UNSPECIFIED
+E shj.v1.ProductionRejectReason 1 PRODUCTION_REJECT_REASON_INHERIT_TARGET_REALM_LOWER
+E shj.v1.ProductionRejectReason 2 PRODUCTION_REJECT_REASON_SLOT_MISMATCH
+E shj.v1.ProductionRejectReason 3 PRODUCTION_REJECT_REASON_INPUT_NOT_ELIGIBLE
+E shj.v1.ProductionRejectReason 4 PRODUCTION_REJECT_REASON_QUALITY_NOT_ALLOWED
+E shj.v1.ProductionRejectReason 5 PRODUCTION_REJECT_REASON_LEVEL_OUT_OF_RANGE
+E shj.v1.ProductionRejectReason 6 PRODUCTION_REJECT_REASON_SPECIES_MISMATCH
+E shj.v1.ProtocolVersion 0 PROTOCOL_VERSION_UNSPECIFIED
+E shj.v1.ProtocolVersion 1 PROTOCOL_VERSION_P0
+E shj.v1.ProtocolVersion 2 PROTOCOL_VERSION_P1
+E shj.v1.RealNameCheck 0 REAL_NAME_CHECK_UNSPECIFIED
+E shj.v1.RealNameCheck 1 REAL_NAME_CHECK_VERIFIED
+E shj.v1.RealNameCheck 2 REAL_NAME_CHECK_SKIPPED_DEV
+E shj.v1.RecoveryKind 0 RECOVERY_KIND_UNSPECIFIED
+E shj.v1.RecoveryKind 1 RECOVERY_KIND_HEAL
+E shj.v1.RecoveryKind 2 RECOVERY_KIND_LIFESTEAL
+E shj.v1.RecoveryKind 3 RECOVERY_KIND_POTION
+E shj.v1.RecoveryKind 4 RECOVERY_KIND_KILL
+E shj.v1.RespawnChoice 0 RESPAWN_CHOICE_UNSPECIFIED
+E shj.v1.RespawnChoice 1 RESPAWN_CHOICE_NEAREST_POINT
+E shj.v1.ShapeKind 0 SHAPE_KIND_UNSPECIFIED
+E shj.v1.ShapeKind 1 SHAPE_KIND_SINGLE
+E shj.v1.ShapeKind 2 SHAPE_KIND_CIRCLE
+E shj.v1.ShapeKind 3 SHAPE_KIND_SECTOR
+E shj.v1.ShapeKind 4 SHAPE_KIND_RECT
+E shj.v1.SnapshotReason 0 SNAPSHOT_REASON_UNSPECIFIED
+E shj.v1.SnapshotReason 1 SNAPSHOT_REASON_ENTER
+E shj.v1.SnapshotReason 2 SNAPSHOT_REASON_RESUME
+E shj.v1.SnapshotReason 3 SNAPSHOT_REASON_MAP_CHANGE
+E shj.v1.TakeoverReason 0 TAKEOVER_REASON_UNSPECIFIED
+E shj.v1.TakeoverReason 1 TAKEOVER_REASON_OTHER_DEVICE
+E shj.v1.TakeoverReason 2 TAKEOVER_REASON_SESSION_REVOKED
+E shj.v1.TargetMode 0 TARGET_MODE_UNSPECIFIED
+E shj.v1.TargetMode 1 TARGET_MODE_SINGLE
+E shj.v1.TargetMode 2 TARGET_MODE_GROUP
+E shj.v1.Verdict 0 VERDICT_UNSPECIFIED
+E shj.v1.Verdict 1 VERDICT_PASS
+E shj.v1.Verdict 2 VERDICT_OUTSIDE_OBSERVE
+E shj.v1.Verdict 3 VERDICT_BLOCKING
+F shj.v1.AffixPick 1 affix_id optional string -
+F shj.v1.AffixPick 2 tier optional int32 -
+F shj.v1.AffixRoll 1 affix_id optional string -
+F shj.v1.AffixRoll 2 tier optional int32 -
+F shj.v1.AffixRoll 3 value optional int64 -
+F shj.v1.AffixRoll 4 epu_micro optional int64 -
+F shj.v1.AttributeSourceDetail 1 source_id optional string -
+F shj.v1.AttributeSourceDetail 10 condition_tags repeated string -
+F shj.v1.AttributeSourceDetail 2 group optional string -
+F shj.v1.AttributeSourceDetail 3 layer optional shj.v1.AttributeLayer -
+F shj.v1.AttributeSourceDetail 4 kind optional shj.v1.AttributeValueKind -
+F shj.v1.AttributeSourceDetail 5 raw_value optional int64 -
+F shj.v1.AttributeSourceDetail 6 effective_value optional int64 -
+F shj.v1.AttributeSourceDetail 7 overflow optional int64 -
+F shj.v1.AttributeSourceDetail 8 is_overflow_row optional bool -
+F shj.v1.AttributeSourceDetail 9 cap_version optional string -
+F shj.v1.AttributeSourceInput 1 source_id optional string -
+F shj.v1.AttributeSourceInput 2 group optional string -
+F shj.v1.AttributeSourceInput 3 stat_id optional string -
+F shj.v1.AttributeSourceInput 4 kind optional shj.v1.AttributeValueKind -
+F shj.v1.AttributeSourceInput 5 layer optional shj.v1.AttributeLayer -
+F shj.v1.AttributeSourceInput 6 raw_value optional int64 -
+F shj.v1.AttributeSourceInput 7 condition_tags repeated string -
+F shj.v1.AttributesSync 1 stats repeated shj.v1.StatEntry -
+F shj.v1.AttributesSync 2 panel_version optional uint64 -
+F shj.v1.BandCycle 1 band optional shj.v1.BuildBand -
+F shj.v1.BandCycle 10 slots repeated shj.v1.SlotCompletion -
+F shj.v1.BandCycle 11 flows repeated shj.v1.ResourceFlow -
+F shj.v1.BandCycle 12 realm_id optional string -
+F shj.v1.BandCycle 2 effective_ms optional shj.v1.Percentiles -
+F shj.v1.BandCycle 3 target_p50_ms optional int64 -
+F shj.v1.BandCycle 4 target_p90_ms optional int64 -
+F shj.v1.BandCycle 5 verdict optional shj.v1.Verdict -
+F shj.v1.BandCycle 6 enhancement_share_bps optional int32 -
+F shj.v1.BandCycle 7 enhancement_share_min_bps optional int32 -
+F shj.v1.BandCycle 8 enhancement_share_max_bps optional int32 -
+F shj.v1.BandCycle 9 sources repeated shj.v1.SourceShare -
+F shj.v1.BudgetAdjustment 1 order optional int32 -
+F shj.v1.BudgetAdjustment 2 action optional shj.v1.BudgetAdjustmentAction -
+F shj.v1.BudgetAdjustment 3 affix_index optional int32 -
+F shj.v1.BudgetAdjustment 4 before optional string -
+F shj.v1.BudgetAdjustment 5 after optional string -
+F shj.v1.BudgetAdjustment 6 total_epu_after_micro optional int64 -
+F shj.v1.CalcAttributePanelRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcAttributePanelRequest 2 node optional int32 -
+F shj.v1.CalcAttributePanelRequest 3 class_id optional string -
+F shj.v1.CalcAttributePanelRequest 4 manual_id optional string -
+F shj.v1.CalcAttributePanelRequest 5 include_standard_equipment optional bool -
+F shj.v1.CalcAttributePanelRequest 6 extra_sources repeated shj.v1.AttributeSourceInput -
+F shj.v1.CalcAttributePanelRequest 7 target_crit_resist_bps optional int32 -
+F shj.v1.CalcAttributePanelResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcAttributePanelResponse 2 cap_version optional string -
+F shj.v1.CalcAttributePanelResponse 3 bare_stats repeated shj.v1.StatValue -
+F shj.v1.CalcAttributePanelResponse 4 equipment_stats repeated shj.v1.StatValue -
+F shj.v1.CalcAttributePanelResponse 5 stats repeated shj.v1.StatLine -
+F shj.v1.CalcContext 1 seed optional uint64 -
+F shj.v1.CalcContext 2 overrides repeated shj.v1.ParamOverride -
+F shj.v1.CalcContext 3 expect_config_hash optional string -
+F shj.v1.CalcControlDurationRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcControlDurationRequest 2 dr_group optional string -
+F shj.v1.CalcControlDurationRequest 3 base_duration_ms optional int64 -
+F shj.v1.CalcControlDurationRequest 4 tenacity_bps optional int32 -
+F shj.v1.CalcControlDurationRequest 5 super_armor optional bool -
+F shj.v1.CalcControlDurationRequest 6 apply_offsets_ms repeated int64 -
+F shj.v1.CalcControlDurationResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcControlDurationResponse 2 effective_tenacity_bps optional int32 -
+F shj.v1.CalcControlDurationResponse 3 applications repeated shj.v1.ControlApplication -
+F shj.v1.CalcDamageRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcDamageRequest 2 scene_type optional string -
+F shj.v1.CalcDamageRequest 3 attacker optional shj.v1.DamageAttacker -
+F shj.v1.CalcDamageRequest 4 target optional shj.v1.DamageTarget -
+F shj.v1.CalcDamageRequest 5 skill optional shj.v1.DamageSkill -
+F shj.v1.CalcDamageResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcDamageResponse 10 steps repeated shj.v1.DamageStep -
+F shj.v1.CalcDamageResponse 11 seeded_roll optional shj.v1.DamageRoll -
+F shj.v1.CalcDamageResponse 2 defense optional shj.v1.DefenseBreakdown -
+F shj.v1.CalcDamageResponse 3 crit optional shj.v1.CritBreakdown -
+F shj.v1.CalcDamageResponse 4 raw_damage optional double -
+F shj.v1.CalcDamageResponse 5 normal_damage optional int64 -
+F shj.v1.CalcDamageResponse 6 crit_damage optional int64 -
+F shj.v1.CalcDamageResponse 7 normal_blocked_damage optional int64 -
+F shj.v1.CalcDamageResponse 8 crit_blocked_damage optional int64 -
+F shj.v1.CalcDamageResponse 9 expected_damage optional double -
+F shj.v1.CalcGraduationCycleRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcGraduationCycleRequest 2 bands repeated shj.v1.BuildBand -
+F shj.v1.CalcGraduationCycleRequest 3 virtual_characters optional int64 -
+F shj.v1.CalcGraduationCycleRequest 4 daily_effective_ms optional int64 -
+F shj.v1.CalcGraduationCycleRequest 5 trade_participation_bps optional int32 -
+F shj.v1.CalcGraduationCycleRequest 6 party_mode optional shj.v1.PartyMode -
+F shj.v1.CalcGraduationCycleRequest 7 manual_share_bps optional int32 -
+F shj.v1.CalcGraduationCycleResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcGraduationCycleResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.CalcGraduationCycleResponse 3 bands repeated shj.v1.BandCycle -
+F shj.v1.CalcGrowthTimeRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcGrowthTimeRequest 2 daily_effective_ms optional int64 -
+F shj.v1.CalcGrowthTimeRequest 3 manual_share_bps optional int32 -
+F shj.v1.CalcGrowthTimeRequest 4 offline_meditation optional bool -
+F shj.v1.CalcGrowthTimeRequest 5 monthly_pass optional bool -
+F shj.v1.CalcGrowthTimeRequest 6 server_median_node optional int32 -
+F shj.v1.CalcGrowthTimeRequest 7 target_node optional int32 -
+F shj.v1.CalcGrowthTimeRequest 8 virtual_characters optional int64 -
+F shj.v1.CalcGrowthTimeResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcGrowthTimeResponse 2 nodes repeated shj.v1.NodeArrival -
+F shj.v1.CalcHealShieldRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcHealShieldRequest 2 scene_type optional string -
+F shj.v1.CalcHealShieldRequest 3 avg_attack optional int64 -
+F shj.v1.CalcHealShieldRequest 4 target_max_hp optional int64 -
+F shj.v1.CalcHealShieldRequest 5 self_cast optional bool -
+F shj.v1.CalcHealShieldRequest 6 heal optional shj.v1.HealInput -
+F shj.v1.CalcHealShieldRequest 7 shield optional shj.v1.ShieldInput -
+F shj.v1.CalcHealShieldRequest 8 lifesteal optional shj.v1.LifestealInput -
+F shj.v1.CalcHealShieldRequest 9 recovery_events repeated shj.v1.RecoveryEvent -
+F shj.v1.CalcHealShieldResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcHealShieldResponse 2 heal optional shj.v1.HealResult -
+F shj.v1.CalcHealShieldResponse 3 shield optional shj.v1.ShieldResult -
+F shj.v1.CalcHealShieldResponse 4 lifesteal optional shj.v1.LifestealResult -
+F shj.v1.CalcHealShieldResponse 5 recovery optional shj.v1.RecoveryBudgetResult -
+F shj.v1.CalcMatchDurationRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcMatchDurationRequest 2 band optional shj.v1.BuildBand -
+F shj.v1.CalcMatchDurationRequest 3 band_end optional shj.v1.AttributeBandEnd -
+F shj.v1.CalcMatchDurationRequest 4 attacker_manual_id optional string -
+F shj.v1.CalcMatchDurationRequest 5 defender_manual_id optional string -
+F shj.v1.CalcMatchDurationRequest 6 opening optional shj.v1.OpeningDistance -
+F shj.v1.CalcMatchDurationRequest 7 simulations optional int32 -
+F shj.v1.CalcMatchDurationResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcMatchDurationResponse 10 thresholds optional shj.v1.DurationThresholds -
+F shj.v1.CalcMatchDurationResponse 11 verdict optional shj.v1.Verdict -
+F shj.v1.CalcMatchDurationResponse 12 replay_ids repeated string -
+F shj.v1.CalcMatchDurationResponse 13 static_estimate_unavailable optional bool -
+F shj.v1.CalcMatchDurationResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.CalcMatchDurationResponse 3 static_estimate_ms optional int64 -
+F shj.v1.CalcMatchDurationResponse 4 static_terms repeated shj.v1.FactorStep -
+F shj.v1.CalcMatchDurationResponse 5 sim_ttk_ms optional shj.v1.Percentiles -
+F shj.v1.CalcMatchDurationResponse 6 attacker_win_bps optional int32 -
+F shj.v1.CalcMatchDurationResponse 7 first_mover_win_bps optional int32 -
+F shj.v1.CalcMatchDurationResponse 8 resource_remaining_p50_bps optional int32 -
+F shj.v1.CalcMatchDurationResponse 9 bracket optional shj.v1.DurationBracket -
+F shj.v1.CalcMeta 1 config_version optional string -
+F shj.v1.CalcMeta 2 config_hash optional string -
+F shj.v1.CalcMeta 3 formula_version optional string -
+F shj.v1.CalcMeta 4 components repeated shj.v1.ComponentVersion -
+F shj.v1.CalcMeta 5 seed optional uint64 -
+F shj.v1.CalcMeta 6 rng_version optional string -
+F shj.v1.CalcMeta 7 overrides_applied repeated shj.v1.ParamOverride -
+F shj.v1.CalcMeta 8 request_id optional string -
+F shj.v1.CalcMeta 9 validation_id optional string -
+F shj.v1.CalcProductionCostRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcProductionCostRequest 2 op optional shj.v1.ProductionOp -
+F shj.v1.CalcProductionCostRequest 3 node optional int32 -
+F shj.v1.CalcProductionCostRequest 4 slot_ids repeated string -
+F shj.v1.CalcProductionCostRequest 5 from_level optional int32 -
+F shj.v1.CalcProductionCostRequest 6 to_level optional int32 -
+F shj.v1.CalcProductionCostRequest 7 quality_id optional string -
+F shj.v1.CalcProductionCostRequest 8 inherit optional shj.v1.InheritInput -
+F shj.v1.CalcProductionCostResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcProductionCostResponse 10 lines repeated shj.v1.CostLine -
+F shj.v1.CalcProductionCostResponse 11 craft optional shj.v1.CraftOutcome -
+F shj.v1.CalcProductionCostResponse 12 inherit optional shj.v1.InheritOutcome -
+F shj.v1.CalcProductionCostResponse 2 op optional shj.v1.ProductionOp -
+F shj.v1.CalcProductionCostResponse 3 allowed optional bool -
+F shj.v1.CalcProductionCostResponse 4 reject_reason optional shj.v1.ProductionRejectReason -
+F shj.v1.CalcProductionCostResponse 5 material_id optional string -
+F shj.v1.CalcProductionCostResponse 6 material_amount optional int64 -
+F shj.v1.CalcProductionCostResponse 7 spirit_stone_base_amount optional int64 -
+F shj.v1.CalcProductionCostResponse 8 spirit_stone_amount optional int64 -
+F shj.v1.CalcProductionCostResponse 9 realm_radicand optional int32 -
+F shj.v1.CalcRewardLedgerRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcRewardLedgerRequest 2 realm_id optional string -
+F shj.v1.CalcRewardLedgerResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcRewardLedgerResponse 2 realm_id optional string -
+F shj.v1.CalcRewardLedgerResponse 3 realm_radicand optional int32 -
+F shj.v1.CalcRewardLedgerResponse 4 lines repeated shj.v1.LedgerLine -
+F shj.v1.CalcRiskRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcRiskRequest 2 sin_value optional int32 -
+F shj.v1.CalcRiskRequest 3 node optional int32 -
+F shj.v1.CalcRiskRequest 4 spirit_stone_balance optional int64 -
+F shj.v1.CalcRiskRequest 5 sin_event optional shj.v1.SinEventInput -
+F shj.v1.CalcRiskResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcRiskResponse 2 red_name_tier_id optional string -
+F shj.v1.CalcRiskResponse 3 realm_radicand optional int32 -
+F shj.v1.CalcRiskResponse 4 confiscation_bps optional int32 -
+F shj.v1.CalcRiskResponse 5 confiscation_cap_amount optional int64 -
+F shj.v1.CalcRiskResponse 6 confiscation_amount optional int64 -
+F shj.v1.CalcRiskResponse 7 soul_drop_chance_bps optional int32 -
+F shj.v1.CalcRiskResponse 8 sin_gain optional shj.v1.SinGain -
+F shj.v1.CalcRiskResponse 9 grottos repeated shj.v1.GrottoCollateral -
+F shj.v1.CalcSkillCostRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcSkillCostRequest 2 skill_ids repeated string -
+F shj.v1.CalcSkillCostRequest 3 node optional int32 -
+F shj.v1.CalcSkillCostRequest 4 include_manual_output optional bool -
+F shj.v1.CalcSkillCostRequest 5 reference_manual_id optional string -
+F shj.v1.CalcSkillCostResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcSkillCostResponse 2 skills repeated shj.v1.SkillCost -
+F shj.v1.CalcSkillCostResponse 3 manual_outputs repeated shj.v1.ManualOutput -
+F shj.v1.CalcSkillCostResponse 4 manual_sustains repeated shj.v1.ManualSustain -
+F shj.v1.CalcSoulRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.CalcSoulRequest 2 species_id optional string -
+F shj.v1.CalcSoulRequest 3 quality_id optional string -
+F shj.v1.CalcSoulRequest 4 aptitude_micro optional int64 -
+F shj.v1.CalcSoulRequest 5 passive_id optional string -
+F shj.v1.CalcSoulRequest 6 wearer_node optional int32 -
+F shj.v1.CalcSoulRequest 7 synthesis optional shj.v1.SoulSynthesisInput -
+F shj.v1.CalcSoulResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.CalcSoulResponse 2 quality_mult_fp optional int32 -
+F shj.v1.CalcSoulResponse 3 value_mult_micro optional int64 -
+F shj.v1.CalcSoulResponse 4 skill_values repeated shj.v1.SoulSkillValue -
+F shj.v1.CalcSoulResponse 5 passive_budget_micro optional int64 -
+F shj.v1.CalcSoulResponse 6 passive optional shj.v1.SoulPassiveValue -
+F shj.v1.CalcSoulResponse 7 synthesis optional shj.v1.SoulSynthesisResult -
+F shj.v1.CastStarted 1 root_event_id optional uint64 -
+F shj.v1.CastStarted 10 interruptible optional bool -
+F shj.v1.CastStarted 11 warning optional shj.v1.WarningShape -
+F shj.v1.CastStarted 2 caster_entity_id optional uint64 -
+F shj.v1.CastStarted 3 skill_id optional string -
+F shj.v1.CastStarted 4 cast_seq optional uint32 -
+F shj.v1.CastStarted 5 target_entity_id optional uint64 -
+F shj.v1.CastStarted 6 windup_ms optional uint32 -
+F shj.v1.CastStarted 7 commit_at_ms optional uint32 -
+F shj.v1.CastStarted 8 recovery_ms optional uint32 -
+F shj.v1.CastStarted 9 windup_remaining_ms optional uint32 -
+F shj.v1.CatalogEntry 1 kind optional string -
+F shj.v1.CatalogEntry 2 id optional string -
+F shj.v1.CatalogEntry 3 name_key optional string -
+F shj.v1.CatalogEntry 4 parent_id optional string -
+F shj.v1.CellMetrics 1 dps_micro optional int64 -
+F shj.v1.CellMetrics 2 burst_3s optional int64 -
+F shj.v1.CellMetrics 3 ehp optional int64 -
+F shj.v1.CellMetrics 4 recovery_5s optional int64 -
+F shj.v1.CellMetrics 5 control_60s_ms optional int64 -
+F shj.v1.CellMetrics 6 mobility_60s_mm optional int64 -
+F shj.v1.CellMetrics 7 resource_curve repeated shj.v1.ResourcePoint -
+F shj.v1.CellMetrics 8 ttk_ms optional shj.v1.Percentiles -
+F shj.v1.CharacterAppearance 1 preset_id optional string -
+F shj.v1.CharacterSummary 1 character_id optional string -
+F shj.v1.CharacterSummary 2 name optional string -
+F shj.v1.CharacterSummary 3 class_id optional string -
+F shj.v1.CharacterSummary 4 realm_node optional uint32 -
+F shj.v1.CharacterSummary 5 last_map_id optional string -
+F shj.v1.CharacterSummary 6 last_login_unix_ms optional int64 -
+F shj.v1.CharacterSummary 7 appearance optional shj.v1.CharacterAppearance -
+F shj.v1.CharacterSummary 8 online optional bool -
+F shj.v1.ClearCooldownsRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.CombatLogEntry 1 event_id optional uint64 -
+F shj.v1.CombatLogEntry 10 coefficient_fp optional int64 -
+F shj.v1.CombatLogEntry 11 critical optional bool -
+F shj.v1.CombatLogEntry 12 crit_multiplier_fp optional int64 -
+F shj.v1.CombatLogEntry 13 defense_multiplier_fp optional int64 -
+F shj.v1.CombatLogEntry 14 steps repeated shj.v1.CombatLogStep -
+F shj.v1.CombatLogEntry 15 shield_absorbed optional int64 -
+F shj.v1.CombatLogEntry 16 hp_damage optional int64 -
+F shj.v1.CombatLogEntry 17 formula_version optional string -
+F shj.v1.CombatLogEntry 18 config_hash optional string -
+F shj.v1.CombatLogEntry 19 seed optional uint64 -
+F shj.v1.CombatLogEntry 2 root_event_id optional uint64 -
+F shj.v1.CombatLogEntry 20 test_marked optional bool -
+F shj.v1.CombatLogEntry 21 forced optional bool -
+F shj.v1.CombatLogEntry 3 tick optional uint64 -
+F shj.v1.CombatLogEntry 4 at_unix_ms optional int64 -
+F shj.v1.CombatLogEntry 5 source_entity_id optional uint64 -
+F shj.v1.CombatLogEntry 6 target_entity_id optional uint64 -
+F shj.v1.CombatLogEntry 7 skill_id optional string -
+F shj.v1.CombatLogEntry 8 effect_id optional string -
+F shj.v1.CombatLogEntry 9 attack_sample optional int64 -
+F shj.v1.CombatLogStep 1 stage optional string -
+F shj.v1.CombatLogStep 2 factor_fp optional int64 -
+F shj.v1.CombatLogStep 3 value_after optional double -
+F shj.v1.ComponentVersion 1 name optional string -
+F shj.v1.ComponentVersion 2 version optional string -
+F shj.v1.ConfigCheck 1 check_id optional string -
+F shj.v1.ConfigCheck 2 domain_ids repeated string -
+F shj.v1.ConfigCheck 3 state optional shj.v1.CheckState -
+F shj.v1.ConfigCheck 4 error_count optional int32 -
+F shj.v1.ConfigCheck 5 warning_count optional int32 -
+F shj.v1.ConfigCheck 6 detail optional string -
+F shj.v1.ConfigDomain 1 domain_id optional string -
+F shj.v1.ConfigDomain 2 has_data optional bool -
+F shj.v1.ConfigDomain 3 table_count optional int32 -
+F shj.v1.ConfigDomain 4 draft_object_count optional int32 -
+F shj.v1.ConfirmTakeoverRequest 1 takeover_token optional string -
+F shj.v1.ConfirmTakeoverRequest 2 confirm optional bool -
+F shj.v1.ConfirmTakeoverResponse 1 session_token optional string -
+F shj.v1.ConfirmTakeoverResponse 2 session_expires_at_unix_ms optional int64 -
+F shj.v1.ControlApplication 1 index optional int32 -
+F shj.v1.ControlApplication 2 offset_ms optional int64 -
+F shj.v1.ControlApplication 3 dr_step optional int32 -
+F shj.v1.ControlApplication 4 dr_factor_bps optional int32 -
+F shj.v1.ControlApplication 5 duration_ms optional int64 -
+F shj.v1.ControlApplication 6 immune optional bool -
+F shj.v1.ControlApplication 7 dr_reset_before optional bool -
+F shj.v1.CooldownEntry 1 skill_id optional string -
+F shj.v1.CooldownEntry 2 ready_at_unix_ms optional int64 -
+F shj.v1.CooldownEntry 3 total_ms optional uint32 -
+F shj.v1.CooldownSync 1 cooldowns repeated shj.v1.CooldownEntry -
+F shj.v1.CostLine 1 slot_id optional string -
+F shj.v1.CostLine 2 level optional int32 -
+F shj.v1.CostLine 3 material_amount optional int64 -
+F shj.v1.CostLine 4 spirit_stone_base_amount optional int64 -
+F shj.v1.CostLine 5 spirit_stone_amount optional int64 -
+F shj.v1.CostTerm 1 term optional string -
+F shj.v1.CostTerm 2 value_micro optional int64 -
+F shj.v1.CraftOutcome 1 output_node optional int32 -
+F shj.v1.CraftOutcome 2 output_qualities repeated shj.v1.QualityProbability -
+F shj.v1.CreateCharacterRequest 1 request_id optional string -
+F shj.v1.CreateCharacterRequest 2 name optional string -
+F shj.v1.CreateCharacterRequest 3 class_id optional string -
+F shj.v1.CreateCharacterRequest 4 appearance optional shj.v1.CharacterAppearance -
+F shj.v1.CreateCharacterResponse 1 character optional shj.v1.CharacterSummary -
+F shj.v1.CritBreakdown 1 scene_cap_bps optional int32 -
+F shj.v1.CritBreakdown 2 capped_chance_bps optional int32 -
+F shj.v1.CritBreakdown 3 effective_chance_bps optional int32 -
+F shj.v1.CritBreakdown 4 effective_mult optional double -
+F shj.v1.DamageAttacker 1 attack_min optional int64 -
+F shj.v1.DamageAttacker 2 attack_max optional int64 -
+F shj.v1.DamageAttacker 3 attack_sample_u_micro optional int64 -
+F shj.v1.DamageAttacker 4 crit_chance_bps optional int32 -
+F shj.v1.DamageAttacker 5 crit_mult_bps optional int32 -
+F shj.v1.DamageAttacker 6 damage_bonus_bps optional int32 -
+F shj.v1.DamageAttacker 7 percent_pen_bps optional int32 -
+F shj.v1.DamageAttacker 8 flat_pen optional int64 -
+F shj.v1.DamageDealt 1 event_id optional uint64 -
+F shj.v1.DamageDealt 10 hp_damage optional int64 -
+F shj.v1.DamageDealt 11 target_hp_after optional int64 -
+F shj.v1.DamageDealt 12 target_shield_after optional int64 -
+F shj.v1.DamageDealt 13 lethal optional bool -
+F shj.v1.DamageDealt 2 root_event_id optional uint64 -
+F shj.v1.DamageDealt 3 source_entity_id optional uint64 -
+F shj.v1.DamageDealt 4 target_entity_id optional uint64 -
+F shj.v1.DamageDealt 5 skill_id optional string -
+F shj.v1.DamageDealt 6 effect_id optional string -
+F shj.v1.DamageDealt 7 damage_type optional string -
+F shj.v1.DamageDealt 8 critical optional bool -
+F shj.v1.DamageDealt 9 shield_absorbed optional int64 -
+F shj.v1.DamageRoll 1 attack_sample_u_micro optional int64 -
+F shj.v1.DamageRoll 2 attack_sample optional double -
+F shj.v1.DamageRoll 3 crit optional bool -
+F shj.v1.DamageRoll 4 blocked optional bool -
+F shj.v1.DamageRoll 5 final_damage optional int64 -
+F shj.v1.DamageSkill 1 coefficient_fp optional int32 -
+F shj.v1.DamageSkill 2 flat_damage optional int64 -
+F shj.v1.DamageSkill 3 crit_disabled optional bool -
+F shj.v1.DamageSkill 4 blockable optional bool -
+F shj.v1.DamageStep 1 order optional int32 -
+F shj.v1.DamageStep 2 stage optional string -
+F shj.v1.DamageStep 3 factor optional double -
+F shj.v1.DamageStep 4 normal_value optional double -
+F shj.v1.DamageStep 5 crit_value optional double -
+F shj.v1.DamageTarget 1 defense optional int64 -
+F shj.v1.DamageTarget 10 block_chance_bps optional int32 -
+F shj.v1.DamageTarget 11 block_reduction_bps optional int32 -
+F shj.v1.DamageTarget 2 k optional int64 -
+F shj.v1.DamageTarget 3 node optional int32 -
+F shj.v1.DamageTarget 4 crit_resist_bps optional int32 -
+F shj.v1.DamageTarget 5 crit_damage_reduce_bps optional int32 -
+F shj.v1.DamageTarget 6 vulnerability_bps optional int32 -
+F shj.v1.DamageTarget 7 damage_reduction_bps optional int32 -
+F shj.v1.DamageTarget 8 percent_armor_break_bps optional int32 -
+F shj.v1.DamageTarget 9 flat_armor_break optional int64 -
+F shj.v1.DefenseBreakdown 1 after_armor_break optional double -
+F shj.v1.DefenseBreakdown 2 effective_defense optional double -
+F shj.v1.DefenseBreakdown 3 defense_mult optional double -
+F shj.v1.DefenseBreakdown 4 k optional int64 -
+F shj.v1.Direction 1 angle_mdeg optional uint32 -
+F shj.v1.DisconnectNotice 1 code optional shj.v1.ErrorCode -
+F shj.v1.DisconnectNotice 2 detail optional string -
+F shj.v1.DurationThresholds 1 observe_min_ms optional int64 -
+F shj.v1.DurationThresholds 2 observe_max_ms optional int64 -
+F shj.v1.DurationThresholds 3 block_min_ms optional int64 -
+F shj.v1.DurationThresholds 4 block_max_ms optional int64 -
+F shj.v1.EffectApplied 1 root_event_id optional uint64 -
+F shj.v1.EffectApplied 2 effect optional shj.v1.EffectState -
+F shj.v1.EffectRemoved 1 instance_id optional uint64 -
+F shj.v1.EffectRemoved 2 target_entity_id optional uint64 -
+F shj.v1.EffectRemoved 3 reason optional shj.v1.EffectRemoveReason -
+F shj.v1.EffectState 1 instance_id optional uint64 -
+F shj.v1.EffectState 2 target_entity_id optional uint64 -
+F shj.v1.EffectState 3 source_entity_id optional uint64 -
+F shj.v1.EffectState 4 status_id optional string -
+F shj.v1.EffectState 5 stacks optional uint32 -
+F shj.v1.EffectState 6 expires_at_unix_ms optional int64 -
+F shj.v1.EffectState 7 duration_ms optional uint32 -
+F shj.v1.EffectState 8 shield_remaining optional int64 -
+F shj.v1.EnterWorldRequest 1 map_content_hash optional string -
+F shj.v1.EntityAppearance 1 ref optional shj.v1.EntityRef -
+F shj.v1.EntityAppearance 10 hp optional int64 -
+F shj.v1.EntityAppearance 11 hp_max optional int64 -
+F shj.v1.EntityAppearance 12 shield_total optional int64 -
+F shj.v1.EntityAppearance 13 effects repeated shj.v1.EffectState -
+F shj.v1.EntityAppearance 14 casting optional shj.v1.CastStarted -
+F shj.v1.EntityAppearance 15 in_safe_zone optional bool -
+F shj.v1.EntityAppearance 2 character_id optional string -
+F shj.v1.EntityAppearance 3 name optional string -
+F shj.v1.EntityAppearance 4 class_id optional string -
+F shj.v1.EntityAppearance 5 template_id optional string -
+F shj.v1.EntityAppearance 6 appearance_preset_id optional string -
+F shj.v1.EntityAppearance 7 realm_node optional uint32 -
+F shj.v1.EntityAppearance 8 move optional shj.v1.EntityMove -
+F shj.v1.EntityAppearance 9 life_state optional shj.v1.LifeState -
+F shj.v1.EntityDied 1 entity_id optional uint64 -
+F shj.v1.EntityDied 2 killer_entity_id optional uint64 -
+F shj.v1.EntityDied 3 root_event_id optional uint64 -
+F shj.v1.EntityDied 4 life_state optional shj.v1.LifeState -
+F shj.v1.EntityDied 5 respawnable_at_unix_ms optional int64 -
+F shj.v1.EntityLeft 1 entity_id optional uint64 -
+F shj.v1.EntityLeft 2 reason optional shj.v1.LeaveReason -
+F shj.v1.EntityMove 1 entity_id optional uint64 -
+F shj.v1.EntityMove 2 position optional shj.v1.Vec2 -
+F shj.v1.EntityMove 3 facing optional shj.v1.Direction -
+F shj.v1.EntityMove 4 state optional shj.v1.MoveState -
+F shj.v1.EntityMove 5 speed_mm_s optional uint32 -
+F shj.v1.EntityRef 1 entity_id optional uint64 -
+F shj.v1.EntityRef 2 kind optional shj.v1.EntityKind -
+F shj.v1.EntityRespawned 1 entity_id optional uint64 -
+F shj.v1.EntityRespawned 2 position optional shj.v1.Vec2 -
+F shj.v1.EntityRespawned 3 facing optional shj.v1.Direction -
+F shj.v1.EntityRespawned 4 hp optional int64 -
+F shj.v1.EntityRespawned 5 hp_max optional int64 -
+F shj.v1.Envelope 1 protocol_version optional uint32 -
+F shj.v1.Envelope 10 handshake_request optional shj.v1.HandshakeRequest payload
+F shj.v1.Envelope 100 enter_world_request optional shj.v1.EnterWorldRequest payload
+F shj.v1.Envelope 101 resume_ack optional shj.v1.ResumeAck payload
+F shj.v1.Envelope 102 move_intent optional shj.v1.MoveIntent payload
+F shj.v1.Envelope 103 move_stop optional shj.v1.MoveStop payload
+F shj.v1.Envelope 104 skill_submit optional shj.v1.SkillSubmit payload
+F shj.v1.Envelope 105 skill_cancel optional shj.v1.SkillCancel payload
+F shj.v1.Envelope 106 respawn_request optional shj.v1.RespawnRequest payload
+F shj.v1.Envelope 11 handshake_response optional shj.v1.HandshakeResponse payload
+F shj.v1.Envelope 12 heartbeat optional shj.v1.Heartbeat payload
+F shj.v1.Envelope 13 heartbeat_ack optional shj.v1.HeartbeatAck payload
+F shj.v1.Envelope 14 error optional shj.v1.ErrorReply payload
+F shj.v1.Envelope 15 disconnect_notice optional shj.v1.DisconnectNotice payload
+F shj.v1.Envelope 2 seq optional uint64 -
+F shj.v1.Envelope 200 world_snapshot optional shj.v1.WorldSnapshot payload
+F shj.v1.Envelope 201 world_tick_update optional shj.v1.WorldTickUpdate payload
+F shj.v1.Envelope 202 respawn_result optional shj.v1.RespawnResult payload
+F shj.v1.Envelope 203 session_taken_over optional shj.v1.SessionTakenOver payload
+F shj.v1.Envelope 3 ack optional uint64 -
+F shj.v1.Envelope 4 request_id optional string -
+F shj.v1.Envelope 5 server_tick optional uint64 -
+F shj.v1.EquipmentBudget 1 natural_budget_epu_micro optional int64 -
+F shj.v1.EquipmentBudget 2 base_epu_micro optional int64 -
+F shj.v1.EquipmentBudget 3 affix_epu_micro optional int64 -
+F shj.v1.EquipmentBudget 4 reserve_epu_micro optional int64 -
+F shj.v1.EquipmentBudget 5 total_epu_micro optional int64 -
+F shj.v1.EquipmentBudget 6 within_budget optional bool -
+F shj.v1.EquipmentPreview 1 template_id optional string -
+F shj.v1.EquipmentPreview 10 set_id optional string -
+F shj.v1.EquipmentPreview 11 unique_id optional string -
+F shj.v1.EquipmentPreview 12 base_share_bps optional int32 -
+F shj.v1.EquipmentPreview 2 item_level optional int32 -
+F shj.v1.EquipmentPreview 3 node optional int32 -
+F shj.v1.EquipmentPreview 4 slot_id optional string -
+F shj.v1.EquipmentPreview 5 quality_id optional string -
+F shj.v1.EquipmentPreview 6 aptitude_micro optional int64 -
+F shj.v1.EquipmentPreview 7 aptitude_band_id optional string -
+F shj.v1.EquipmentPreview 8 base_stats repeated shj.v1.StatValue -
+F shj.v1.EquipmentPreview 9 affixes repeated shj.v1.AffixRoll -
+F shj.v1.ErrorReply 1 code optional shj.v1.ErrorCode -
+F shj.v1.ErrorReply 2 detail optional string -
+F shj.v1.ErrorReply 3 field_paths repeated string -
+F shj.v1.FactorStep 1 name optional string -
+F shj.v1.FactorStep 2 factor optional double -
+F shj.v1.FactorStep 3 value_after optional double -
+F shj.v1.GenerateEquipmentRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.GenerateEquipmentRequest 10 unique_id optional string -
+F shj.v1.GenerateEquipmentRequest 11 forced_affixes repeated shj.v1.AffixPick -
+F shj.v1.GenerateEquipmentRequest 2 node optional int32 -
+F shj.v1.GenerateEquipmentRequest 3 slot_id optional string -
+F shj.v1.GenerateEquipmentRequest 4 quality_id optional string -
+F shj.v1.GenerateEquipmentRequest 5 class_id optional string -
+F shj.v1.GenerateEquipmentRequest 6 template_id optional string -
+F shj.v1.GenerateEquipmentRequest 7 item_level optional int32 -
+F shj.v1.GenerateEquipmentRequest 8 aptitude_micro optional int64 -
+F shj.v1.GenerateEquipmentRequest 9 set_id optional string -
+F shj.v1.GenerateEquipmentResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.GenerateEquipmentResponse 2 item optional shj.v1.EquipmentPreview -
+F shj.v1.GenerateEquipmentResponse 3 budget optional shj.v1.EquipmentBudget -
+F shj.v1.GenerateEquipmentResponse 4 over_budget_handled optional bool -
+F shj.v1.GenerateEquipmentResponse 5 adjustments repeated shj.v1.BudgetAdjustment -
+F shj.v1.GenerateEquipmentResponse 6 steps repeated shj.v1.GenerationStep -
+F shj.v1.GenerateEquipmentResponse 7 rule_version optional string -
+F shj.v1.GenerateEquipmentResponse 8 seed_branch optional string -
+F shj.v1.GenerationStep 1 order optional int32 -
+F shj.v1.GenerationStep 2 step optional string -
+F shj.v1.GenerationStep 3 rng_stream optional string -
+F shj.v1.GenerationStep 4 rng_step optional int32 -
+F shj.v1.GenerationStep 5 result optional string -
+F shj.v1.GetCatalogResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.GetCatalogResponse 2 entries repeated shj.v1.CatalogEntry -
+F shj.v1.GetConfigStatusResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.GetConfigStatusResponse 2 loaded_at_unix_ms optional int64 -
+F shj.v1.GetConfigStatusResponse 3 checks repeated shj.v1.ConfigCheck -
+F shj.v1.GetConfigStatusResponse 4 domains repeated shj.v1.ConfigDomain -
+F shj.v1.GetDamagePerSecondRequest 1 source optional shj.v1.GmTarget -
+F shj.v1.GetDamagePerSecondRequest 2 window_start_unix_ms optional int64 -
+F shj.v1.GetDamagePerSecondRequest 3 window_end_unix_ms optional int64 -
+F shj.v1.GetDamagePerSecondResponse 1 total_hp_damage optional int64 -
+F shj.v1.GetDamagePerSecondResponse 2 window_ms optional int64 -
+F shj.v1.GetDamagePerSecondResponse 3 damage_per_second_micro optional int64 -
+F shj.v1.GetDamagePerSecondResponse 4 per_second_hp_damage repeated int64 -
+F shj.v1.GetDamagePerSecondResponse 5 hit_count optional uint32 -
+F shj.v1.GetJobRequest 1 job_id optional string -
+F shj.v1.GetJobResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.GetJobResponse 10 loot optional shj.v1.SimulateLootResponse result
+F shj.v1.GetJobResponse 11 match_duration optional shj.v1.CalcMatchDurationResponse result
+F shj.v1.GetJobResponse 12 combat_matrix optional shj.v1.QueryCombatMatrixResponse result
+F shj.v1.GetJobResponse 13 graduation optional shj.v1.CalcGraduationCycleResponse result
+F shj.v1.GetJobResponse 14 recompute optional shj.v1.RecomputeWithOverridesResponse result
+F shj.v1.GetJobResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
+F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
+F shj.v1.GmTarget 1 character_id optional string target
+F shj.v1.GmTarget 2 entity optional shj.v1.GmEntityInInstance target
+F shj.v1.GrottoCollateral 1 grotto_id optional string -
+F shj.v1.GrottoCollateral 2 region_realm_id optional string -
+F shj.v1.GrottoCollateral 3 min_soul_quality_id optional string -
+F shj.v1.GrottoCollateral 4 collateral_amount optional int64 -
+F shj.v1.GrottoCollateral 5 soul_drop_rate_bps optional int32 -
+F shj.v1.GrottoCollateral 6 expected_loss_micro optional int64 -
+F shj.v1.HandshakeRequest 1 protocol_version optional uint32 -
+F shj.v1.HandshakeRequest 2 client_build optional string -
+F shj.v1.HandshakeRequest 3 config_hash optional string -
+F shj.v1.HandshakeRequest 4 connection_ticket optional string -
+F shj.v1.HandshakeResponse 1 protocol_version optional uint32 -
+F shj.v1.HandshakeResponse 10 connection_id optional string -
+F shj.v1.HandshakeResponse 11 character_id optional string -
+F shj.v1.HandshakeResponse 2 min_protocol_version optional uint32 -
+F shj.v1.HandshakeResponse 3 max_protocol_version optional uint32 -
+F shj.v1.HandshakeResponse 4 server_build optional string -
+F shj.v1.HandshakeResponse 5 config_hash optional string -
+F shj.v1.HandshakeResponse 6 server_time_unix_ms optional int64 -
+F shj.v1.HandshakeResponse 7 heartbeat_interval_ms optional int64 -
+F shj.v1.HandshakeResponse 8 disconnect_timeout_ms optional int64 -
+F shj.v1.HandshakeResponse 9 max_frame_bytes optional uint32 -
+F shj.v1.HealInput 1 coefficient_fp optional int32 -
+F shj.v1.HealInput 2 flat_heal optional int64 -
+F shj.v1.HealInput 3 heal_bonus_bps optional int32 -
+F shj.v1.HealInput 4 heal_received_bps optional int32 -
+F shj.v1.HealInput 5 anti_heal_bps optional int32 -
+F shj.v1.HealInput 6 target_missing_hp optional int64 -
+F shj.v1.HealInput 7 aoe_source_rank optional int32 -
+F shj.v1.HealInput 8 budget_remaining optional int64 -
+F shj.v1.HealResult 1 theoretical optional double -
+F shj.v1.HealResult 2 after_source_falloff optional double -
+F shj.v1.HealResult 3 after_self_reduction optional double -
+F shj.v1.HealResult 4 actual optional int64 -
+F shj.v1.HealResult 5 limited_by optional shj.v1.HealLimit -
+F shj.v1.HealResult 6 steps repeated shj.v1.FactorStep -
+F shj.v1.Heartbeat 1 client_time_unix_ms optional int64 -
+F shj.v1.HeartbeatAck 1 client_time_unix_ms optional int64 -
+F shj.v1.HeartbeatAck 2 server_time_unix_ms optional int64 -
+F shj.v1.HourlyExpectation 1 metric_id optional string -
+F shj.v1.HourlyExpectation 2 per_hour_micro optional int64 -
+F shj.v1.InheritInput 1 source_node optional int32 -
+F shj.v1.InheritInput 2 source_slot_id optional string -
+F shj.v1.InheritInput 3 source_enhance_level optional int32 -
+F shj.v1.InheritInput 4 target_node optional int32 -
+F shj.v1.InheritInput 5 target_slot_id optional string -
+F shj.v1.InheritInput 6 target_enhance_level optional int32 -
+F shj.v1.InheritOutcome 1 retention_bps optional int32 -
+F shj.v1.InheritOutcome 2 source_equivalent_amount optional int64 -
+F shj.v1.InheritOutcome 3 transferred_equivalent_amount optional int64 -
+F shj.v1.InheritOutcome 4 source_level_after optional int32 -
+F shj.v1.InheritOutcome 5 target_level_after optional int32 -
+F shj.v1.InheritOutcome 6 surplus_equivalent_amount optional int64 -
+F shj.v1.JobInfo 1 job_id optional string -
+F shj.v1.JobInfo 2 state optional shj.v1.JobState -
+F shj.v1.JobInfo 3 progress_bps optional int32 -
+F shj.v1.JobInfo 4 cache_hit optional bool -
+F shj.v1.JobInfo 5 error_detail optional string -
+F shj.v1.LedgerContribution 1 source_id optional string -
+F shj.v1.LedgerContribution 2 used_micro optional int64 -
+F shj.v1.LedgerLine 1 account_id optional string -
+F shj.v1.LedgerLine 10 used_absolute_micro optional int64 -
+F shj.v1.LedgerLine 11 contributions repeated shj.v1.LedgerContribution -
+F shj.v1.LedgerLine 12 uncapped optional bool -
+F shj.v1.LedgerLine 13 outside_natural_budget optional bool -
+F shj.v1.LedgerLine 2 parent_account_id optional string -
+F shj.v1.LedgerLine 3 resource optional shj.v1.LedgerResource -
+F shj.v1.LedgerLine 4 unit optional shj.v1.LedgerUnit -
+F shj.v1.LedgerLine 5 cap_micro optional int64 -
+F shj.v1.LedgerLine 6 used_micro optional int64 -
+F shj.v1.LedgerLine 7 headroom_micro optional int64 -
+F shj.v1.LedgerLine 8 within_cap optional bool -
+F shj.v1.LedgerLine 9 cap_absolute_micro optional int64 -
+F shj.v1.LegalityStats 1 equipment_generated optional int64 -
+F shj.v1.LegalityStats 2 equipment_illegal optional int64 -
+F shj.v1.LegalityStats 3 soul_samples optional int64 -
+F shj.v1.LegalityStats 4 soul_illegal optional int64 -
+F shj.v1.LegalityStats 5 illegal_replay_ids repeated string -
+F shj.v1.LifestealInput 1 actual_hp_loss optional int64 -
+F shj.v1.LifestealInput 2 lifesteal_bps optional int32 -
+F shj.v1.LifestealInput 3 target_index optional int32 -
+F shj.v1.LifestealResult 1 theoretical optional double -
+F shj.v1.LifestealResult 2 actual optional int64 -
+F shj.v1.LifestealResult 3 steps repeated shj.v1.FactorStep -
+F shj.v1.ListCharactersResponse 1 characters repeated shj.v1.CharacterSummary -
+F shj.v1.ListCharactersResponse 2 slot_count optional uint32 -
+F shj.v1.ListCharactersResponse 3 open_class_ids repeated string -
+F shj.v1.ListReviewItemsResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.ListReviewItemsResponse 2 items repeated shj.v1.ReviewItem -
+F shj.v1.LoginRequest 1 account_name optional string -
+F shj.v1.LoginRequest 2 password optional string -
+F shj.v1.LoginRequest 3 device_id optional string -
+F shj.v1.LoginRequest 4 client_build optional string -
+F shj.v1.LoginResponse 1 outcome optional shj.v1.LoginOutcome -
+F shj.v1.LoginResponse 2 account_id optional string -
+F shj.v1.LoginResponse 3 session_token optional string -
+F shj.v1.LoginResponse 4 session_expires_at_unix_ms optional int64 -
+F shj.v1.LoginResponse 5 takeover_token optional string -
+F shj.v1.LoginResponse 6 takeover_expires_at_unix_ms optional int64 -
+F shj.v1.LoginResponse 7 real_name_check optional shj.v1.RealNameCheck -
+F shj.v1.LuckComparison 1 quality_id optional string -
+F shj.v1.LuckComparison 2 without_luck_micro optional int64 -
+F shj.v1.LuckComparison 3 with_luck_micro optional int64 -
+F shj.v1.ManualOutput 1 manual_id optional string -
+F shj.v1.ManualOutput 2 coefficient_per_second_micro optional int64 -
+F shj.v1.ManualOutput 3 with_equipment_micro optional int64 -
+F shj.v1.ManualOutput 4 ratio_vs_reference_bps optional int32 -
+F shj.v1.ManualOutput 5 target_min_bps optional int32 -
+F shj.v1.ManualOutput 6 target_max_bps optional int32 -
+F shj.v1.ManualOutput 7 within_target optional bool -
+F shj.v1.ManualSustain 1 manual_id optional string -
+F shj.v1.ManualSustain 2 mp_spend_per_second_micro optional int64 -
+F shj.v1.ManualSustain 3 mp_regen_per_second_micro optional int64 -
+F shj.v1.ManualSustain 4 depletion_ms optional int64 -
+F shj.v1.MatrixCell 1 cell_id optional string -
+F shj.v1.MatrixCell 10 verdict optional shj.v1.Verdict -
+F shj.v1.MatrixCell 11 failure_reason optional string -
+F shj.v1.MatrixCell 12 replay_ids repeated string -
+F shj.v1.MatrixCell 2 class_id optional string -
+F shj.v1.MatrixCell 3 manual_id optional string -
+F shj.v1.MatrixCell 4 band optional shj.v1.BuildBand -
+F shj.v1.MatrixCell 5 mode optional shj.v1.MatrixMode -
+F shj.v1.MatrixCell 6 target_mode optional shj.v1.TargetMode -
+F shj.v1.MatrixCell 7 instances optional int64 -
+F shj.v1.MatrixCell 8 seeds_per_instance optional int64 -
+F shj.v1.MatrixCell 9 metrics optional shj.v1.CellMetrics -
+F shj.v1.MetricDiff 1 report optional shj.v1.ImpactReport -
+F shj.v1.MetricDiff 2 metric_id optional string -
+F shj.v1.MetricDiff 3 unit optional string -
+F shj.v1.MetricDiff 4 baseline_micro optional int64 -
+F shj.v1.MetricDiff 5 override_micro optional int64 -
+F shj.v1.MetricDiff 6 delta_micro optional int64 -
+F shj.v1.MetricDiff 7 delta_bps optional int32 -
+F shj.v1.MoveIntent 1 seq optional uint32 -
+F shj.v1.MoveIntent 2 direction optional shj.v1.Direction mode
+F shj.v1.MoveIntent 3 path optional shj.v1.MovePath mode
+F shj.v1.MoveIntent 4 reported_position optional shj.v1.Vec2 -
+F shj.v1.MovePath 1 waypoints repeated shj.v1.Vec2 -
+F shj.v1.MoveStop 1 seq optional uint32 -
+F shj.v1.MoveStop 2 reported_position optional shj.v1.Vec2 -
+F shj.v1.MoveStop 3 facing optional shj.v1.Direction -
+F shj.v1.NodeArrival 1 node optional int32 -
+F shj.v1.NodeArrival 2 cultivation_required optional int64 -
+F shj.v1.NodeArrival 3 design_cumulative_ms optional int64 -
+F shj.v1.NodeArrival 4 effective_ms optional shj.v1.Percentiles -
+F shj.v1.NodeArrival 5 days_micro optional shj.v1.Percentiles -
+F shj.v1.ParamOverride 1 key optional string -
+F shj.v1.ParamOverride 2 value optional string -
+F shj.v1.Percentiles 1 p10 optional int64 -
+F shj.v1.Percentiles 2 p50 optional int64 -
+F shj.v1.Percentiles 3 p90 optional int64 -
+F shj.v1.Percentiles 4 p99 optional int64 -
+F shj.v1.PlaceDummyRequest 1 map_instance_id optional string -
+F shj.v1.PlaceDummyRequest 2 position optional shj.v1.Vec2 -
+F shj.v1.PlaceDummyRequest 3 hp_max optional int64 -
+F shj.v1.PlaceDummyRequest 4 defense optional int64 -
+F shj.v1.PlaceDummyRequest 5 fights_back optional bool -
+F shj.v1.PlaceDummyRequest 6 moves optional bool -
+F shj.v1.PlaceDummyResponse 1 entity_id optional uint64 -
+F shj.v1.PositionCorrection 1 position optional shj.v1.Vec2 -
+F shj.v1.PositionCorrection 2 facing optional shj.v1.Direction -
+F shj.v1.PositionCorrection 3 reason optional shj.v1.CorrectionReason -
+F shj.v1.PositionCorrection 4 last_accepted_seq optional uint32 -
+F shj.v1.ProbabilityEstimate 1 metric_id optional string -
+F shj.v1.ProbabilityEstimate 2 trials optional int64 -
+F shj.v1.ProbabilityEstimate 3 hits optional int64 -
+F shj.v1.ProbabilityEstimate 4 theoretical_micro optional int64 -
+F shj.v1.ProbabilityEstimate 5 observed_micro optional int64 -
+F shj.v1.ProbabilityEstimate 6 ci_low_micro optional int64 -
+F shj.v1.ProbabilityEstimate 7 ci_high_micro optional int64 -
+F shj.v1.ProbabilityEstimate 8 within_ci optional bool -
+F shj.v1.QualityProbability 1 quality_id optional string -
+F shj.v1.QualityProbability 2 probability_micro optional int64 -
+F shj.v1.QueryCombatMatrixRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.QueryCombatMatrixRequest 2 run_id optional string -
+F shj.v1.QueryCombatMatrixRequest 3 manual_ids repeated string -
+F shj.v1.QueryCombatMatrixRequest 4 bands repeated shj.v1.BuildBand -
+F shj.v1.QueryCombatMatrixRequest 5 modes repeated shj.v1.MatrixMode -
+F shj.v1.QueryCombatMatrixRequest 6 target_modes repeated shj.v1.TargetMode -
+F shj.v1.QueryCombatMatrixRequest 7 flagged_only optional bool -
+F shj.v1.QueryCombatMatrixResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.QueryCombatMatrixResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.QueryCombatMatrixResponse 3 run_id optional string -
+F shj.v1.QueryCombatMatrixResponse 4 total_cells optional int32 -
+F shj.v1.QueryCombatMatrixResponse 5 cells repeated shj.v1.MatrixCell -
+F shj.v1.QueryCombatMatrixResponse 6 report_url optional string -
+F shj.v1.RecomputeWithOverridesRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.RecomputeWithOverridesRequest 2 reports repeated shj.v1.ImpactReport -
+F shj.v1.RecomputeWithOverridesResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.RecomputeWithOverridesResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.RecomputeWithOverridesResponse 3 diffs repeated shj.v1.MetricDiff -
+F shj.v1.RecoveryBudgetResult 1 window_ms optional int64 -
+F shj.v1.RecoveryBudgetResult 2 window_cap optional int64 -
+F shj.v1.RecoveryBudgetResult 3 events repeated shj.v1.RecoveryEventResult -
+F shj.v1.RecoveryEvent 1 offset_ms optional int64 -
+F shj.v1.RecoveryEvent 2 kind optional shj.v1.RecoveryKind -
+F shj.v1.RecoveryEvent 3 amount_max_hp_bps optional int32 -
+F shj.v1.RecoveryEvent 4 amount optional int64 -
+F shj.v1.RecoveryEventResult 1 index optional int32 -
+F shj.v1.RecoveryEventResult 2 offset_ms optional int64 -
+F shj.v1.RecoveryEventResult 3 requested optional int64 -
+F shj.v1.RecoveryEventResult 4 applied optional int64 -
+F shj.v1.RecoveryEventResult 5 window_used_after optional int64 -
+F shj.v1.RecoveryEventResult 6 window_remaining_after optional int64 -
+F shj.v1.RegisterRequest 1 request_id optional string -
+F shj.v1.RegisterRequest 2 account_name optional string -
+F shj.v1.RegisterRequest 3 password optional string -
+F shj.v1.RegisterRequest 4 device_id optional string -
+F shj.v1.RegisterRequest 5 client_build optional string -
+F shj.v1.RegisterResponse 1 account_id optional string -
+F shj.v1.ResourceFlow 1 resource_id optional string -
+F shj.v1.ResourceFlow 2 minted_amount optional int64 -
+F shj.v1.ResourceFlow 3 consumed_amount optional int64 -
+F shj.v1.ResourceFlow 4 net_amount optional int64 -
+F shj.v1.ResourcePoint 1 t_ms optional int64 -
+F shj.v1.ResourcePoint 2 mp_bps optional int32 -
+F shj.v1.ResourceSync 1 entity_id optional uint64 -
+F shj.v1.ResourceSync 2 hp optional int64 -
+F shj.v1.ResourceSync 3 hp_max optional int64 -
+F shj.v1.ResourceSync 4 mp optional int64 -
+F shj.v1.ResourceSync 5 mp_max optional int64 -
+F shj.v1.ResourceSync 6 shield_total optional int64 -
+F shj.v1.ResourceSync 7 resources repeated shj.v1.ResourceValue -
+F shj.v1.ResourceValue 1 resource_id optional string -
+F shj.v1.ResourceValue 2 value optional int64 -
+F shj.v1.ResourceValue 3 max optional int64 -
+F shj.v1.RespawnRequest 1 choice optional shj.v1.RespawnChoice -
+F shj.v1.RespawnResult 1 position optional shj.v1.Vec2 -
+F shj.v1.RespawnResult 2 facing optional shj.v1.Direction -
+F shj.v1.RespawnResult 3 hp optional int64 -
+F shj.v1.RespawnResult 4 hp_max optional int64 -
+F shj.v1.RespawnResult 5 mp optional int64 -
+F shj.v1.RespawnResult 6 mp_max optional int64 -
+F shj.v1.RespawnResult 7 life_state optional shj.v1.LifeState -
+F shj.v1.ResumeAck 1 snapshot_tick optional uint64 -
+F shj.v1.ReviewItem 1 item_id optional string -
+F shj.v1.ReviewItem 2 report_id optional string -
+F shj.v1.ReviewItem 3 generated_at_unix_ms optional int64 -
+F shj.v1.ReviewItem 4 scope optional string -
+F shj.v1.ReviewItem 5 inputs repeated shj.v1.ReviewValue -
+F shj.v1.ReviewItem 6 results repeated shj.v1.ReviewValue -
+F shj.v1.ReviewItem 7 meets_target optional bool -
+F shj.v1.ReviewItem 8 recommendation optional string -
+F shj.v1.ReviewValue 1 key optional string -
+F shj.v1.ReviewValue 2 unit optional string -
+F shj.v1.ReviewValue 3 value_micro optional int64 -
+F shj.v1.SelectCharacterRequest 1 character_id optional string -
+F shj.v1.SelectCharacterResponse 1 connection_ticket optional string -
+F shj.v1.SelectCharacterResponse 2 ticket_expires_at_unix_ms optional int64 -
+F shj.v1.SelectCharacterResponse 3 gateway_path optional string -
+F shj.v1.SelfState 1 entity_id optional uint64 -
+F shj.v1.SelfState 10 respawnable_at_unix_ms optional int64 -
+F shj.v1.SelfState 11 hp optional int64 -
+F shj.v1.SelfState 12 hp_max optional int64 -
+F shj.v1.SelfState 13 mp optional int64 -
+F shj.v1.SelfState 14 mp_max optional int64 -
+F shj.v1.SelfState 15 shield_total optional int64 -
+F shj.v1.SelfState 16 resources repeated shj.v1.ResourceValue -
+F shj.v1.SelfState 17 stats repeated shj.v1.StatEntry -
+F shj.v1.SelfState 18 panel_version optional uint64 -
+F shj.v1.SelfState 19 cooldowns repeated shj.v1.CooldownEntry -
+F shj.v1.SelfState 2 character_id optional string -
+F shj.v1.SelfState 20 equipped_skill_ids repeated string -
+F shj.v1.SelfState 21 basic_attack_skill_id optional string -
+F shj.v1.SelfState 22 unlocked_skill_ids repeated string -
+F shj.v1.SelfState 23 effects repeated shj.v1.EffectState -
+F shj.v1.SelfState 24 casting optional shj.v1.CastStarted -
+F shj.v1.SelfState 25 in_combat optional bool -
+F shj.v1.SelfState 26 in_safe_zone optional bool -
+F shj.v1.SelfState 3 name optional string -
+F shj.v1.SelfState 4 class_id optional string -
+F shj.v1.SelfState 5 manual_id optional string -
+F shj.v1.SelfState 6 realm_node optional uint32 -
+F shj.v1.SelfState 7 position optional shj.v1.Vec2 -
+F shj.v1.SelfState 8 facing optional shj.v1.Direction -
+F shj.v1.SelfState 9 life_state optional shj.v1.LifeState -
+F shj.v1.SessionTakenOver 1 reason optional shj.v1.TakeoverReason -
+F shj.v1.SessionTakenOver 2 at_unix_ms optional int64 -
+F shj.v1.SetAttributesRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.SetAttributesRequest 2 overrides repeated shj.v1.StatEntry -
+F shj.v1.SetAttributesRequest 3 replace_all optional bool -
+F shj.v1.SetAttributesResponse 1 stats repeated shj.v1.StatEntry -
+F shj.v1.SetAttributesResponse 2 panel_version optional uint64 -
+F shj.v1.SetInvincibleRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.SetInvincibleRequest 2 enabled optional bool -
+F shj.v1.SetInvincibleResponse 1 enabled optional bool -
+F shj.v1.ShieldInput 1 coefficient_fp optional int32 -
+F shj.v1.ShieldInput 2 flat_shield optional int64 -
+F shj.v1.ShieldInput 3 max_hp_ratio_bps optional int32 -
+F shj.v1.ShieldInput 4 shield_bonus_bps optional int32 -
+F shj.v1.ShieldInput 5 existing_shield_total optional int64 -
+F shj.v1.ShieldResult 1 theoretical optional double -
+F shj.v1.ShieldResult 2 after_self_reduction optional double -
+F shj.v1.ShieldResult 3 single_cap optional int64 -
+F shj.v1.ShieldResult 4 total_capacity_cap optional int64 -
+F shj.v1.ShieldResult 5 generated optional int64 -
+F shj.v1.ShieldResult 6 steps repeated shj.v1.FactorStep -
+F shj.v1.SimulateLootRequest 1 ctx optional shj.v1.CalcContext -
+F shj.v1.SimulateLootRequest 2 monster_rank optional string -
+F shj.v1.SimulateLootRequest 3 quality_pool_id optional string -
+F shj.v1.SimulateLootRequest 4 node optional int32 -
+F shj.v1.SimulateLootRequest 5 samples optional int64 -
+F shj.v1.SimulateLootRequest 6 luck optional int32 -
+F shj.v1.SimulateLootRequest 7 auto_battle optional bool -
+F shj.v1.SimulateLootRequest 8 check_generation_legality optional bool -
+F shj.v1.SimulateLootResponse 1 meta optional shj.v1.CalcMeta -
+F shj.v1.SimulateLootResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.SimulateLootResponse 3 samples optional int64 -
+F shj.v1.SimulateLootResponse 4 confidence_bps optional int32 -
+F shj.v1.SimulateLootResponse 5 estimates repeated shj.v1.ProbabilityEstimate -
+F shj.v1.SimulateLootResponse 6 luck repeated shj.v1.LuckComparison -
+F shj.v1.SimulateLootResponse 7 hourly repeated shj.v1.HourlyExpectation -
+F shj.v1.SimulateLootResponse 8 legality optional shj.v1.LegalityStats -
+F shj.v1.SinEventInput 1 illegal_attack optional bool -
+F shj.v1.SinEventInput 2 illegal_kill optional bool -
+F shj.v1.SinEventInput 3 realm_gap optional int32 -
+F shj.v1.SinEventInput 4 mutual_fight optional bool -
+F shj.v1.SinGain 1 attack_sin optional int32 -
+F shj.v1.SinGain 2 kill_sin_base optional int32 -
+F shj.v1.SinGain 3 realm_gap_bonus_bps optional int32 -
+F shj.v1.SinGain 4 kill_sin optional int32 -
+F shj.v1.SinGain 5 total optional int32 -
+F shj.v1.SkillCancel 1 cast_seq optional uint32 -
+F shj.v1.SkillCost 1 skill_id optional string -
+F shj.v1.SkillCost 10 budget_exception_ids repeated string -
+F shj.v1.SkillCost 2 cooldown_ms optional int64 -
+F shj.v1.SkillCost 3 budget_coefficient_fp optional int32 -
+F shj.v1.SkillCost 4 terms repeated shj.v1.CostTerm -
+F shj.v1.SkillCost 5 mp_cost optional int32 -
+F shj.v1.SkillCost 6 formula_text optional string -
+F shj.v1.SkillCost 7 efficiency_micro optional int64 -
+F shj.v1.SkillCost 8 burst_3s_coefficient_micro optional int64 -
+F shj.v1.SkillCost 9 within_budget_range optional bool -
+F shj.v1.SkillResolved 1 root_event_id optional uint64 -
+F shj.v1.SkillResolved 2 caster_entity_id optional uint64 -
+F shj.v1.SkillResolved 3 skill_id optional string -
+F shj.v1.SkillResolved 4 cast_seq optional uint32 -
+F shj.v1.SkillResolved 5 outcome optional shj.v1.CastOutcome -
+F shj.v1.SkillResolved 6 interrupt_reason optional string -
+F shj.v1.SkillResolved 7 hit_entity_ids repeated uint64 -
+F shj.v1.SkillSubmit 1 cast_seq optional uint32 -
+F shj.v1.SkillSubmit 2 skill_id optional string -
+F shj.v1.SkillSubmit 3 target_entity_id optional uint64 -
+F shj.v1.SkillSubmit 4 target_position optional shj.v1.Vec2 -
+F shj.v1.SkillSubmit 5 facing optional shj.v1.Direction -
+F shj.v1.SlotCompletion 1 slot_id optional string -
+F shj.v1.SlotCompletion 2 p50_ms optional int64 -
+F shj.v1.SlotCompletion 3 bottleneck optional string -
+F shj.v1.SoulParent 1 species_id optional string -
+F shj.v1.SoulParent 2 quality_id optional string -
+F shj.v1.SoulParent 3 aptitude_micro optional int64 -
+F shj.v1.SoulParent 4 soul_realm_id optional string -
+F shj.v1.SoulParent 5 source_type optional string -
+F shj.v1.SoulPassiveValue 1 passive_id optional string -
+F shj.v1.SoulPassiveValue 2 stat_id optional string -
+F shj.v1.SoulPassiveValue 3 value_micro optional int64 -
+F shj.v1.SoulPassiveValue 4 resolved_value optional int64 -
+F shj.v1.SoulRoll 1 aptitude_micro optional int64 -
+F shj.v1.SoulRoll 2 passive_id optional string -
+F shj.v1.SoulRoll 3 mutation_id optional string -
+F shj.v1.SoulSkillValue 1 component optional string -
+F shj.v1.SoulSkillValue 2 base_micro optional int64 -
+F shj.v1.SoulSkillValue 3 scaled_micro optional int64 -
+F shj.v1.SoulSkillValue 4 scales optional bool -
+F shj.v1.SoulSynthesisInput 1 parents repeated shj.v1.SoulParent -
+F shj.v1.SoulSynthesisResult 1 allowed optional bool -
+F shj.v1.SoulSynthesisResult 10 bound optional bool -
+F shj.v1.SoulSynthesisResult 11 seeded_roll optional shj.v1.SoulRoll -
+F shj.v1.SoulSynthesisResult 2 reject_reason optional shj.v1.ProductionRejectReason -
+F shj.v1.SoulSynthesisResult 3 output_quality_id optional string -
+F shj.v1.SoulSynthesisResult 4 spirit_essence_amount optional int64 -
+F shj.v1.SoulSynthesisResult 5 spirit_stone_amount optional int64 -
+F shj.v1.SoulSynthesisResult 6 realm_radicand optional int32 -
+F shj.v1.SoulSynthesisResult 7 output_soul_realm_id optional string -
+F shj.v1.SoulSynthesisResult 8 aptitude_min_micro optional int64 -
+F shj.v1.SoulSynthesisResult 9 aptitude_max_micro optional int64 -
+F shj.v1.SourceShare 1 source_kind optional string -
+F shj.v1.SourceShare 2 share_bps optional int32 -
+F shj.v1.SourceShare 3 target_min_bps optional int32 -
+F shj.v1.SourceShare 4 target_max_bps optional int32 -
+F shj.v1.SpawnMonsterRequest 1 map_instance_id optional string -
+F shj.v1.SpawnMonsterRequest 2 template_id optional string -
+F shj.v1.SpawnMonsterRequest 3 count optional uint32 -
+F shj.v1.SpawnMonsterRequest 4 position optional shj.v1.Vec2 -
+F shj.v1.SpawnMonsterRequest 5 scatter_radius_mm optional uint32 -
+F shj.v1.SpawnMonsterResponse 1 entity_ids repeated uint64 -
+F shj.v1.StatEntry 1 stat_id optional string -
+F shj.v1.StatEntry 2 value optional int64 -
+F shj.v1.StatLine 1 stat_id optional string -
+F shj.v1.StatLine 10 sources repeated shj.v1.AttributeSourceDetail -
+F shj.v1.StatLine 2 raw_permanent optional int64 -
+F shj.v1.StatLine 3 permanent_cap optional int64 -
+F shj.v1.StatLine 4 permanent_value optional int64 -
+F shj.v1.StatLine 5 raw_combat optional int64 -
+F shj.v1.StatLine 6 combat_cap optional int64 -
+F shj.v1.StatLine 7 combat_value optional int64 -
+F shj.v1.StatLine 8 overflow optional int64 -
+F shj.v1.StatLine 9 versus_target_value optional int64 -
+F shj.v1.StatValue 1 stat_id optional string -
+F shj.v1.StatValue 2 value optional int64 -
+F shj.v1.SubscribeCombatLogRequest 1 filters repeated shj.v1.GmTarget -
+F shj.v1.SubscribeCombatLogRequest 2 map_instance_id optional string -
+F shj.v1.SubscribeCombatLogResponse 1 entries repeated shj.v1.CombatLogEntry -
+F shj.v1.SwitchManualRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.SwitchManualRequest 2 manual_id optional string -
+F shj.v1.SwitchManualResponse 1 manual_id optional string -
+F shj.v1.SwitchManualResponse 2 equipped_skill_ids repeated string -
+F shj.v1.TeleportRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.TeleportRequest 2 map_instance_id optional string -
+F shj.v1.TeleportRequest 3 position optional shj.v1.Vec2 -
+F shj.v1.TeleportResponse 1 map_instance_id optional string -
+F shj.v1.TeleportResponse 2 position optional shj.v1.Vec2 -
+F shj.v1.UnlockSkillsRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.UnlockSkillsRequest 2 unlock_all optional bool -
+F shj.v1.UnlockSkillsRequest 3 skill_ids repeated string -
+F shj.v1.UnlockSkillsResponse 1 unlocked_skill_ids repeated string -
+F shj.v1.Vec2 1 x_mm optional int32 -
+F shj.v1.Vec2 2 y_mm optional int32 -
+F shj.v1.WarningShape 1 kind optional shj.v1.ShapeKind -
+F shj.v1.WarningShape 2 origin optional shj.v1.Vec2 -
+F shj.v1.WarningShape 3 facing optional shj.v1.Direction -
+F shj.v1.WarningShape 4 radius_mm optional uint32 -
+F shj.v1.WarningShape 5 length_mm optional uint32 -
+F shj.v1.WarningShape 6 width_mm optional uint32 -
+F shj.v1.WarningShape 7 angle_mdeg optional uint32 -
+F shj.v1.WarningShape 8 target_entity_id optional uint64 -
+F shj.v1.WarningShape 9 cue_id optional string -
+F shj.v1.WorldEvent 1 cast_started optional shj.v1.CastStarted event
+F shj.v1.WorldEvent 10 entity_respawned optional shj.v1.EntityRespawned event
+F shj.v1.WorldEvent 2 skill_resolved optional shj.v1.SkillResolved event
+F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
+F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
+F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
+F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
+F shj.v1.WorldEvent 7 resource_sync optional shj.v1.ResourceSync event
+F shj.v1.WorldEvent 8 attributes_sync optional shj.v1.AttributesSync event
+F shj.v1.WorldEvent 9 entity_died optional shj.v1.EntityDied event
+F shj.v1.WorldSnapshot 1 reason optional shj.v1.SnapshotReason -
+F shj.v1.WorldSnapshot 2 map_id optional string -
+F shj.v1.WorldSnapshot 3 map_instance_id optional string -
+F shj.v1.WorldSnapshot 4 map_content_hash optional string -
+F shj.v1.WorldSnapshot 5 tick_hz optional uint32 -
+F shj.v1.WorldSnapshot 6 server_time_unix_ms optional int64 -
+F shj.v1.WorldSnapshot 7 self optional shj.v1.SelfState -
+F shj.v1.WorldSnapshot 8 visible repeated shj.v1.EntityAppearance -
+F shj.v1.WorldTickUpdate 1 entered repeated shj.v1.EntityAppearance -
+F shj.v1.WorldTickUpdate 2 left repeated shj.v1.EntityLeft -
+F shj.v1.WorldTickUpdate 3 moves repeated shj.v1.EntityMove -
+F shj.v1.WorldTickUpdate 4 events repeated shj.v1.WorldEvent -
+F shj.v1.WorldTickUpdate 5 correction optional shj.v1.PositionCorrection -
+F shj.v1.WorldTickUpdate 6 moves_truncated optional bool -

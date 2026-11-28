@@ -1,0 +1,289 @@
+// 世界战斗消息：技能提交与取消、施法开始与预警、结算、伤害、效果、冷却、资源、属性、
+// 死亡与复活事件（P1-S01）。
+//
+// 归属：A 线（world*.proto）。
+// 依据：05_technology/01 §3 第 1 条（服务端权威）、§4（技能提交、伤害、状态到期、死亡可复现）、
+// §8.2（普攻/技能提交限流）；FR-CBT-001。
+//
+// 服务端权威：客户端只提交“对谁放什么技能、朝哪放”。上行消息里没有伤害、命中、暴击、
+// 冷却、资源这类结果字段（P1-A11：出现这类字段时协议解析即失败，因为根本没有）。
+// 下行事件大多不单独成帧，而是装在 world.proto 的 WorldTickUpdate.events 里，
+// 按服务端产生顺序排列；所在帧信封的 server_tick 就是事件发生的 tick。
+// 数值单位见本目录 README.md“数值与单位”：_mm 毫米、_ms 毫秒、_bps 万分比、_fp 定点倍率。
+// 时间点用服务端 Unix 毫秒（_unix_ms），客户端用握手得到的时钟偏差换算成本地时间。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/common_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 上行 ─────────────────────────
+
+// 客户端 → 服务端：玩家按下普攻或技能按钮（含指向确认后松手）时发送。
+// 限流按 PAYLOAD_CLASS_SKILL（§8.2：10 次/秒，突发 15，超限回 ERROR_CODE_RATE_LIMITED）。
+// 受理后可见者收到 CastStarted；拒绝时回 ErrorReply（SKILL_* 错误码），不扣资源（P1-A09）。
+message SkillSubmit {
+  // 客户端施法序号，按连接递增；服务端在 CastStarted、SkillResolved 里原样带回给施放者，
+  // 用于把结果对上本地按钮状态。旧序号（不大于已受理的最大值）被丢弃。
+  uint32 cast_seq = 1;
+  // 技能 ID，取 skill/skills 表行 id 原值（如 "qmj_a1"）。
+  string skill_id = 2;
+  // 单体技能的目标实体；地面或自身技能为 0。
+  uint64 target_entity_id = 3;
+  // 地面指向点（圆形落点等）；不需要时不填。
+  Vec2 target_position = 4;
+  // 扇形、矩形等方向技能的朝向；不需要时不填。服务端以此为判定朝向并原样写进预警。
+  Direction facing = 5;
+}
+
+// 客户端 → 服务端：玩家在前摇期间把技能拖到取消区或主动取消时发送。
+// 按技能 cancel_rule 处理；已过提交时刻回 ERROR_CODE_SKILL_NOT_CANCELLABLE（P1-A09）。
+// 成功时可见者收到 SkillResolved（outcome = CANCELLED）。
+message SkillCancel {
+  // 要取消的施法序号（SkillSubmit.cast_seq）。
+  uint32 cast_seq = 1;
+}
+
+// ───────────────────────── 下行事件 ─────────────────────────
+
+// 预警与命中判定的形状种类，与技能配置 shape 字段取值一一对应。
+enum ShapeKind {
+  SHAPE_KIND_UNSPECIFIED = 0;
+  // 单体：只对 target_entity_id 判定。
+  SHAPE_KIND_SINGLE = 1;
+  // 圆形：圆心 origin，半径 radius_mm。
+  SHAPE_KIND_CIRCLE = 2;
+  // 扇形：顶点 origin，朝向 facing，半径 radius_mm，张角 angle_mdeg（全角）。
+  SHAPE_KIND_SECTOR = 3;
+  // 矩形：一条短边中点在 origin，沿 facing 延伸 length_mm，宽 width_mm。
+  SHAPE_KIND_RECT = 4;
+}
+
+// 预警形状。服务端在施法开始时确定，提交时刻用完全相同的形状判定命中（P1-A10），
+// 客户端照原样画，不放大不缩小（P1-C11）。PC 与手机下发相同的值。
+message WarningShape {
+  ShapeKind kind = 1;
+  Vec2 origin = 2;
+  Direction facing = 3;
+  uint32 radius_mm = 4;
+  uint32 length_mm = 5;
+  uint32 width_mm = 6;
+  // 扇形全角，千分之一度。
+  uint32 angle_mdeg = 7;
+  // 单体技能的目标；其他形状为 0。
+  uint64 target_entity_id = 8;
+  // 预警表现资源键（技能配置的预警资源），客户端按资源清单加载；空则用默认表现。
+  string cue_id = 9;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：技能被受理、进入前摇的那个 tick 广播给
+// 施放者与其可见者；怪物施法同样发。晚进入视野的观察者在 EntityAppearance.casting 里拿到。
+// 重型神通必须带预警（AGENTS.md §4 产品红线），warning 缺省只允许出现在无预警的瞬发技能上。
+message CastStarted {
+  // 根事件 ID：本次施法的唯一 ID，后续 SkillResolved、DamageDealt、EffectApplied 用它关联。
+  uint64 root_event_id = 1;
+  uint64 caster_entity_id = 2;
+  string skill_id = 3;
+  // 施放者自己的 SkillSubmit.cast_seq；发给其他观察者时为 0。
+  uint32 cast_seq = 4;
+  uint64 target_entity_id = 5;
+  // 前摇时长、提交时刻、后摇时长（毫秒，取自技能合同 windup_ms、commit_at_ms、recovery_ms）。
+  uint32 windup_ms = 6;
+  uint32 commit_at_ms = 7;
+  uint32 recovery_ms = 8;
+  // 观察者收到时前摇还剩多少毫秒（晚进入视野时小于 windup_ms）。
+  uint32 windup_remaining_ms = 9;
+  // 本次施法能否被打断（技能配置 interruptible 及缺省规则，P1-A09）。
+  bool interruptible = 10;
+  WarningShape warning = 11;
+}
+
+// 施法结束方式。
+enum CastOutcome {
+  CAST_OUTCOME_UNSPECIFIED = 0;
+  // 到提交时刻，按形状判定并结算。
+  CAST_OUTCOME_COMMITTED = 1;
+  // 前摇期间被施放者取消。
+  CAST_OUTCOME_CANCELLED = 2;
+  // 前摇期间被打断：不结算效果，按默认规则扣一半灵力并进入一半冷却（P1-A09）。
+  CAST_OUTCOME_INTERRUPTED = 3;
+  // 施放者死亡、离开地图或目标失效等原因中止。
+  CAST_OUTCOME_ABORTED = 4;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：施法到达提交时刻、被取消、被打断或中止的
+// 那个 tick 广播给施放者与其可见者。命中产生的伤害与效果紧随其后作为独立事件。
+message SkillResolved {
+  uint64 root_event_id = 1;
+  uint64 caster_entity_id = 2;
+  string skill_id = 3;
+  uint32 cast_seq = 4;
+  CastOutcome outcome = 5;
+  // 打断原因键（与埋点 combat.skill.resolved 的 interrupt_reason 一致）；非打断为空。
+  string interrupt_reason = 6;
+  // 命中的实体，按服务端选择顺序（距离再实体 ID，P1-A10）。
+  repeated uint64 hit_entity_ids = 7;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：一次伤害结算完成的 tick 广播给来源、
+// 目标及其可见者。数值全部由服务端经公式库算出（P1-A11），客户端只显示。
+message DamageDealt {
+  // 本次伤害的事件 ID，唯一；root_event_id 关联到施法（持续伤害关联到挂上效果的那次施法）。
+  uint64 event_id = 1;
+  uint64 root_event_id = 2;
+  uint64 source_entity_id = 3;
+  uint64 target_entity_id = 4;
+  // 来源技能或效果 ID；普攻也有技能 ID。
+  string skill_id = 5;
+  string effect_id = 6;
+  // 伤害类型，取配置 damage_type 原值（DIRECT、PERSISTENT 等），客户端按它选伤害数字样式。
+  string damage_type = 7;
+  bool critical = 8;
+  // 护盾吸收量与生命伤害（非负整数，向下取整，护盾先扣，P1-A11）。
+  int64 shield_absorbed = 9;
+  int64 hp_damage = 10;
+  // 结算后的目标生命与护盾总量，供血条直接显示。
+  int64 target_hp_after = 11;
+  int64 target_shield_after = 12;
+  // 本次伤害致死。紧随其后会有 EntityDied。
+  bool lethal = 13;
+}
+
+// 效果（状态）实例的当前情况。EffectApplied 与 EntityAppearance、WorldSnapshot 共用。
+message EffectState {
+  // 效果实例 ID，同一地图实例内唯一，EffectRemoved 用它指明移除哪一个。
+  uint64 instance_id = 1;
+  uint64 target_entity_id = 2;
+  uint64 source_entity_id = 3;
+  // 状态 ID，取 skill/status 表行 id 原值；图标按该行 icon_id 从资源清单加载。
+  string status_id = 4;
+  uint32 stacks = 5;
+  // 绝对到期时刻（服务端 Unix 毫秒）；0 表示无时限（被动、光环）。
+  int64 expires_at_unix_ms = 6;
+  // 本次挂上时的总时长（毫秒），供图标画进度；无时限为 0。
+  uint32 duration_ms = 7;
+  // 护盾类效果的剩余吸收量；其他效果为 0。
+  int64 shield_remaining = 8;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：效果挂上、叠层或刷新时长的 tick 广播给
+// 目标及其可见者。
+message EffectApplied {
+  uint64 root_event_id = 1;
+  EffectState effect = 2;
+}
+
+// 效果移除原因。
+enum EffectRemoveReason {
+  EFFECT_REMOVE_REASON_UNSPECIFIED = 0;
+  // 到期。
+  EFFECT_REMOVE_REASON_EXPIRED = 1;
+  // 被驱散或解除。
+  EFFECT_REMOVE_REASON_DISPELLED = 2;
+  // 被同类效果替换。
+  EFFECT_REMOVE_REASON_REPLACED = 3;
+  // 护盾被打空或条件触发后消失。
+  EFFECT_REMOVE_REASON_DEPLETED = 4;
+  // 宿主死亡或离开地图。
+  EFFECT_REMOVE_REASON_HOLDER_GONE = 5;
+  // 进入安全区等场景规则令其失效（P1-A10）。
+  EFFECT_REMOVE_REASON_SCENE_RULE = 6;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：效果到期或被移除的 tick 广播给
+// 目标及其可见者。
+message EffectRemoved {
+  uint64 instance_id = 1;
+  uint64 target_entity_id = 2;
+  EffectRemoveReason reason = 3;
+}
+
+// 一个技能的冷却。冷却按绝对到期时刻表示（AGENTS.md §4：到期类计时存绝对时间戳）。
+message CooldownEntry {
+  string skill_id = 1;
+  // 冷却结束的服务端 Unix 毫秒；不大于当前服务端时间表示已就绪。
+  int64 ready_at_unix_ms = 2;
+  // 本次冷却总时长（毫秒），供按钮画进度。
+  uint32 total_ms = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给角色自己。技能提交、被打断进入半冷却、
+// GM 清冷却等使冷却变化的 tick 发送；列出发生变化的技能。
+message CooldownSync {
+  repeated CooldownEntry cooldowns = 1;
+}
+
+// 门派资源等额外资源的当前值。
+message ResourceValue {
+  // 资源 ID，取门派资源配置的 id 原值。
+  string resource_id = 1;
+  int64 value = 2;
+  int64 max = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：生命、灵力、护盾或门派资源变化的 tick 发送。
+// 发给本人时带全部字段；发给可见者时只带生命与护盾（血条），灵力与门派资源为 0。
+// 伤害已在 DamageDealt 里带结算后生命，同 tick 不重复发 ResourceSync。
+message ResourceSync {
+  uint64 entity_id = 1;
+  int64 hp = 2;
+  int64 hp_max = 3;
+  int64 mp = 4;
+  int64 mp_max = 5;
+  int64 shield_total = 6;
+  repeated ResourceValue resources = 7;
+}
+
+// 一个属性的有效值。属性 ID 照 02_requirements/05 §2.1 原样（ATTACK、MOVE_SPEED 等）。
+message StatEntry {
+  string stat_id = 1;
+  // 整数有效值，单位随属性：比例类为 _bps，移速为毫米/秒，其余为点数。
+  int64 value = 2;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给角色自己。属性来源变化
+// （装备、状态、GM 改属性）导致属性整体重算后的那个 tick 发送（P1-A08），列出变化的属性。
+// 客户端不自行计算属性。
+message AttributesSync {
+  repeated StatEntry stats = 1;
+  // 面板版本：每次重算加 1，客户端丢弃比已有版本旧的同步。
+  uint64 panel_version = 2;
+}
+
+// 生死状态，名称照 05_technology/02 §11 的死亡事务。P1 只用 ALIVE、DYING_LOCKED、RESPAWNABLE，
+// 状态只在内存，死亡事务与损失结算在 P4（P1-A15）。客户端把非 ALIVE 的都显示为死亡。
+enum LifeState {
+  LIFE_STATE_UNSPECIFIED = 0;
+  LIFE_STATE_ALIVE = 1;
+  LIFE_STATE_DYING_LOCKED = 2;
+  LIFE_STATE_DEATH_COMPUTED = 3;
+  LIFE_STATE_DEATH_COMMITTED = 4;
+  LIFE_STATE_RESPAWNABLE = 5;
+  LIFE_STATE_DEATH_COMMIT_FAILED = 6;
+  LIFE_STATE_DEATH_REVIEW_HOLD = 7;
+  LIFE_STATE_DEATH_VOIDED = 8;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：实体生命归零、进入死亡状态的 tick 广播给
+// 自己与可见者；同一 tick 多次致死只发一次（P1-A15）。怪物死亡后随即在 entities_left 里移除。
+message EntityDied {
+  uint64 entity_id = 1;
+  // 最后一击的来源；环境致死为 0。
+  uint64 killer_entity_id = 2;
+  uint64 root_event_id = 3;
+  LifeState life_state = 4;
+  // 可以发复活请求的服务端 Unix 毫秒（玩家）；怪物为 0。
+  int64 respawnable_at_unix_ms = 5;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：玩家复活生效的 tick 广播给可见者
+// （复活者本人另收 RespawnResult）。复活点在原可见范围外时，可见者改收 entities_left。
+message EntityRespawned {
+  uint64 entity_id = 1;
+  Vec2 position = 2;
+  Direction facing = 3;
+  int64 hp = 4;
+  int64 hp_max = 5;
+}

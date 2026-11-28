@@ -1,0 +1,51 @@
+// 公共值类型：平面坐标、方向、实体引用（P1-S01）。
+//
+// 归属：共享，只在合同任务里改（docs/tasks/README.md §2）。与 common.proto 分开，
+// 是因为 common.proto 的信封引用世界消息，世界消息又要用这些类型，放一起会循环导入。
+//
+// 坐标系（P1-S05 地图格式同此）：平面米制，地图西南角为原点，x 向东、y 向北。
+// 线上一律用整数毫米（后缀 _mm），与配置里移速的单位一致：
+//   CLASS-BASE-STATS-V1.base_move_speed_mm_s、COMBAT-COMBAT-RULES-V1.cap.move_speed.* 都是 _mm_s，
+//   配置里的 _m（如技能 range_m）加载后即为毫米（data/README.md §5）。
+// 位置不传浮点，客户端插值可在本地用浮点，回报给服务端前取整到毫米。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 平面坐标或位移，单位毫米。用作位置时取值不小于 0（地图范围内）；
+// 用作位移或差值时可以为负。int32 可表示约 ±2147 千米，远大于任何地图。
+message Vec2 {
+  int32 x_mm = 1;
+  int32 y_mm = 2;
+}
+
+// 朝向。angle_mdeg 是千分之一度，取值 [0, 360000)：0 指向 +x（东），逆时针增加
+// （90000 指向 +y，北）。施法开始消息里的预警朝向与提交时的判定朝向是同一个整数，
+// 客户端与服务端各自换算三角函数，不传浮点（P1-A10、P1-C11）。
+message Direction {
+  uint32 angle_mdeg = 1;
+}
+
+// 实体种类。
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  // 玩家角色。
+  ENTITY_KIND_PLAYER = 1;
+  // 怪物（含首领）。
+  ENTITY_KIND_MONSTER = 2;
+  // 木桩：不动、不反击（可由 GM 设定），供试验场使用（P1-A13、P1-A19）。
+  ENTITY_KIND_DUMMY = 3;
+}
+
+// 实体 ID 的写法：
+//   entity_id（uint64）是运行时 ID，由地图循环分配，同一地图实例内唯一，实例存续期间不复用；
+//   0 表示“无”。角色换地图或重连后会拿到新的 entity_id。
+//   稳定角色 ID（character_id，string）是账号域分配的持久 ID（P1-S03 的 characters 表），
+//   跨地图、跨会话不变；只有玩家实体有。
+// 热路径消息（移动批量、伤害）直接用 uint64 entity_id 字段；需要说明种类的地方用 EntityRef。
+message EntityRef {
+  uint64 entity_id = 1;
+  EntityKind kind = 2;
+}

@@ -1,23 +1,60 @@
-// 公共信封、错误码、握手与心跳。
+// 公共信封、错误码、握手、心跳与断开通知。
 //
 // 归属：共享，只在合同任务里改（docs/tasks/README.md §2）。
 // P0：只供客户端网络层骨架对假服务器使用（P0-C07、P0-C08）。
-// P1（P1-S01）在此基础上加服务端 tick、负载分类和正式玩法消息。
+// P1-S01：信封加服务端 tick（Envelope.server_tick）与负载分类（payload_class 选项）；
+// 错误码按四段扩充；世界消息接入负载（world.proto、world_combat.proto）。
+// 坐标、方向与实体引用在 common_types.proto（被世界文件引用，放这里会形成循环导入）。
 // 演进规则见 05_technology/01 §3 第 6 条与本目录 README.md：字段只增不改，
 // 已发布的字段编号与枚举值不复用；退役的编号用 reserved 封住。
 syntax = "proto3";
 
 package shj.v1;
 
+import "google/protobuf/descriptor.proto";
+import "shj/v1/world.proto";
+import "shj/v1/world_combat.proto";
+
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
+// 负载分类。网关按它选上行限流桶（05_technology/01 §8.2 的命令类），
+// 客户端与机器人按它选下行处理路径。分类是协议定义的一部分，写在
+// Envelope.payload 每个字段的 (payload_class) 选项上，不在线上传输：
+// 接收方从负载类型查描述符得到分类，不存在“发送方填错分类”的问题。
+// 新负载必须带此选项（server/internal/gen/protocontract 测试检查）。
+enum PayloadClass {
+  PAYLOAD_CLASS_UNSPECIFIED = 0;
+  // 连接控制：握手、心跳、错误、断开通知。只计入 net.ws_max_msgs_per_s 总速率。
+  PAYLOAD_CLASS_CONTROL = 1;
+  // 上行：移动意图与停步。§8.2“移动意图”桶，超限丢弃。
+  PAYLOAD_CLASS_MOVE = 2;
+  // 上行：普攻、技能提交与取消。§8.2“普攻/技能提交”桶，超限拒绝并回错误码。
+  PAYLOAD_CLASS_SKILL = 3;
+  // 上行：其他世界命令（进入世界、重连确认、复活请求）。只计入总速率。
+  PAYLOAD_CLASS_WORLD_COMMAND = 4;
+  // 下行：世界状态（初始快照、每 tick 汇总）。tick 汇总内部的移动更新可按距离截断，
+  // 战斗与死亡事件不截断（P1-A07）。
+  PAYLOAD_CLASS_WORLD_STATE = 5;
+  // 下行：一次性结果与通知（复活结果、被顶号）。不截断。
+  PAYLOAD_CLASS_NOTICE = 6;
+  // §8.2 其余命令类（拾取、背包仓库穿戴、市场搜索、交易类）在其负载加入时追加。
+}
+
+extend google.protobuf.FieldOptions {
+  // Envelope.payload 字段的负载分类。50001 在 50000–99999 自用扩展段内。
+  PayloadClass payload_class = 50001;
+}
+
 // 错误码。面向玩家的文案在客户端文案表，按错误码查（AGENTS.md §5）。
+// 每个值的注释写“谁在什么情况下返回”。
 //
 // 编号分段（新增值只能落在所属段内，由合同任务追加）：
 //   1–999      公共与传输（本文件）
-//   1000–1999  世界与战斗（A 线）
-//   2000–2999  账号、资产、经济、社会（B 线）
-//   3000–3999  GM、配置、工作台（D 线）
+//   1000–1999  世界与战斗（A 线）：WORLD_、SKILL_、RESPAWN_ 前缀
+//   2000–2999  账号、资产、经济、社会（B 线）：AUTH_、ACCOUNT_、CHARACTER_ 前缀
+//   3000–3999  GM、配置、工作台（D 线）：GM_ 前缀
+// 02_requirements/15 §2.2 列出的登录失败原因各有独立的值，不合并成“登录失败”；
+// 客户端侧的网络超时（连不上、无响应）由客户端自己判断，不需要服务端错误码。
 enum ErrorCode {
   ERROR_CODE_UNSPECIFIED = 0;
   // 请求字段缺失、越界或类型不符。
@@ -28,9 +65,158 @@ enum ErrorCode {
   ERROR_CODE_VERSION_INCOMPATIBLE = 3;
   // 服务端内部错误；细节只进服务端日志，不下发给玩家。
   ERROR_CODE_INTERNAL = 4;
+
+  // ── P1-S01 起：公共 ──
+  // 服务暂不可用：依赖（PostgreSQL、Redis）故障时明确失败，不放行（P1-B03）。
+  ERROR_CODE_UNAVAILABLE = 5;
+  // 服务器维护中（15 §2.2）。
+  ERROR_CODE_MAINTENANCE = 6;
+  // 服务端处理超时，结果以服务端记录为准（15 §2.2“网络超时”的服务端一侧）。
+  ERROR_CODE_TIMEOUT = 7;
+  // 命令类频率超限被拒绝（05_technology/01 §8.2；移动意图类超限静默丢弃，不回本码）。
+  ERROR_CODE_RATE_LIMITED = 8;
+  // 无权限：普通会话发了 GM 命令、GM 接口缺内网口令、连接为别的角色提交命令。
+  ERROR_CODE_PERMISSION_DENIED = 9;
+  // 协议违规：信封无法解析、序号非法、握手前发业务负载。随 DisconnectNotice 断开。
+  ERROR_CODE_PROTOCOL_VIOLATION = 10;
+  // 上行单帧超过 net.ws_max_frame_bytes（NFR-SEC-003）。随 DisconnectNotice 断开。
+  ERROR_CODE_FRAME_TOO_LARGE = 11;
+  // 上行总速率超 net.ws_max_msgs_per_s，或 60 秒内各类超限合计达到阈值（§8.2 末段）。
+  // 随 DisconnectNotice 断开；只断开，不处罚。
+  ERROR_CODE_RATE_ABUSE_DISCONNECTED = 12;
+
+  // ── 世界与战斗（A 线）──
+  // 地图不可用：目标地图未加载或实例已关闭（15 §2.2、§4）。角色留在选角页。
+  ERROR_CODE_WORLD_MAP_UNAVAILABLE = 1001;
+  // 角色不在任何地图循环里，命令无处投递（P1-B08）。
+  ERROR_CODE_WORLD_NOT_IN_MAP = 1002;
+  // 地图循环命令队列已满，命令被拒绝而不是阻塞（P1-A01）。客户端可稍后重试。
+  ERROR_CODE_WORLD_BUSY = 1003;
+  // 实体已死亡，伤害、治疗、移动、技能全部拒绝（P1-A15）。
+  ERROR_CODE_WORLD_ENTITY_DEAD = 1004;
+  // 本连接的角色已在世界中，重复的 EnterWorldRequest 被拒。
+  ERROR_CODE_WORLD_ALREADY_ENTERED = 1005;
+  // 命令指向的实体不存在或已离开视野。
+  ERROR_CODE_WORLD_TARGET_NOT_FOUND = 1006;
+  // 技能不存在或不属于施放者。
+  ERROR_CODE_SKILL_UNKNOWN = 1010;
+  // 技能未按 unlock_node 解锁（GM 调试解锁可放行，见 gm.proto）。
+  ERROR_CODE_SKILL_NOT_UNLOCKED = 1011;
+  // 技能未装配在主动槽。
+  ERROR_CODE_SKILL_NOT_EQUIPPED = 1012;
+  // 冷却中。
+  ERROR_CODE_SKILL_ON_COOLDOWN = 1013;
+  // 灵力或门派资源不足。
+  ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE = 1014;
+  // 目标或指向点超出施放距离。
+  ERROR_CODE_SKILL_OUT_OF_RANGE = 1015;
+  // 目标非法（友方、不可攻击、P1 的玩家对玩家）。
+  ERROR_CODE_SKILL_INVALID_TARGET = 1016;
+  // 动作锁定中：前摇、后摇、控制状态或已有主动技能在施放。
+  ERROR_CODE_SKILL_ACTION_LOCKED = 1017;
+  // 视线被阻挡（line_of_sight 技能）。
+  ERROR_CODE_SKILL_NO_LINE_OF_SIGHT = 1018;
+  // 安全区内不能向外提交技能（P1-A10）。
+  ERROR_CODE_SKILL_IN_SAFE_ZONE = 1019;
+  // 已过提交时刻或技能不可取消，取消请求被拒。
+  ERROR_CODE_SKILL_NOT_CANCELLABLE = 1020;
+  // 装配违反 04 §2.2 的规则（主动槽数、功法专属数、终式与功法对应）。调试解锁也照常校验。
+  ERROR_CODE_SKILL_LOADOUT_INVALID = 1021;
+  // 角色未死亡，复活请求被拒（P1-A15）。
+  ERROR_CODE_RESPAWN_NOT_DEAD = 1030;
+  // 尚未到可复活时刻。
+  ERROR_CODE_RESPAWN_NOT_READY = 1031;
+
+  // ── 账号与会话（B 线）──
+  // 账号或密码不正确；不区分账号不存在还是密码错（P1-B03）。
+  ERROR_CODE_AUTH_INVALID_CREDENTIALS = 2001;
+  // 尝试过于频繁：账号维度失败次数达到 ACCOUNT-AUTH-RATE-V1 阈值后的锁定期，
+  // 锁定期内正确密码也拒（DEC-2026-106②）。
+  ERROR_CODE_AUTH_ACCOUNT_LOCKED = 2002;
+  // 设备维度认证请求超限（DEC-2026-106②）。
+  ERROR_CODE_AUTH_DEVICE_RATE_LIMITED = 2003;
+  // IP 维度认证请求（登录加注册合计）超限（DEC-2026-106②）。
+  ERROR_CODE_AUTH_IP_RATE_LIMITED = 2004;
+  // 每 IP 每小时注册次数超限（DEC-2026-106②）。
+  ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED = 2005;
+  // 账号业务状态为冻结（15 §2.2）。
+  ERROR_CODE_AUTH_ACCOUNT_FROZEN = 2006;
+  // 未实名（15 §2.1、§2.2）。开发环境的实名直通只回“已跳过”，不会返回本码（DEC-2026-106⑤）。
+  ERROR_CODE_AUTH_REAL_NAME_REQUIRED = 2007;
+  // 实名验证失败（15 §2.2）。
+  ERROR_CODE_AUTH_REAL_NAME_FAILED = 2008;
+  // 实名需人工复核（15 §2.2）。
+  ERROR_CODE_AUTH_REAL_NAME_REVIEW = 2009;
+  // 未成年人非允许时段（15 §2.2）。
+  ERROR_CODE_AUTH_MINOR_TIME_RESTRICTED = 2010;
+  // 角色仍在结算（死亡、事务等），暂不能进入（15 §2.2）。
+  ERROR_CODE_AUTH_CHARACTER_SETTLING = 2011;
+  // 会话令牌无效或已过期，须重新登录。
+  ERROR_CODE_AUTH_SESSION_INVALID = 2012;
+  // 会话已被吊销（会话版本已变，例如在其他设备确认顶号）。
+  ERROR_CODE_AUTH_SESSION_REVOKED = 2013;
+  // 握手未带连接票据（P1-B07）。
+  ERROR_CODE_AUTH_TICKET_MISSING = 2014;
+  // 连接票据已过期。
+  ERROR_CODE_AUTH_TICKET_EXPIRED = 2015;
+  // 连接票据已被使用（一次性）。
+  ERROR_CODE_AUTH_TICKET_USED = 2016;
+  // 连接票据无效（伪造、属于别的账号或会话版本已变）。
+  ERROR_CODE_AUTH_TICKET_INVALID = 2017;
+  // Origin 不在白名单。升级阶段即拒绝，客户端多半收不到本码，供日志与指标用。
+  ERROR_CODE_AUTH_ORIGIN_REJECTED = 2018;
+  // 顶号确认令牌过期、已用或已取消（P1-B10）。
+  ERROR_CODE_AUTH_TAKEOVER_EXPIRED = 2019;
+  // 账号名长度越界（P1-B02，字段级：field_paths = ["account_name"]）。
+  ERROR_CODE_ACCOUNT_NAME_LENGTH = 2030;
+  // 账号名含不允许的字符。
+  ERROR_CODE_ACCOUNT_NAME_CHARSET = 2031;
+  // 账号名已被注册。
+  ERROR_CODE_ACCOUNT_NAME_TAKEN = 2032;
+  // 密码长度越界（字段级：field_paths = ["password"]）。
+  ERROR_CODE_ACCOUNT_PASSWORD_LENGTH = 2033;
+  // 密码含不允许的字符。
+  ERROR_CODE_ACCOUNT_PASSWORD_CHARSET = 2034;
+  // 角色名长度越界（P1-B05）。
+  ERROR_CODE_CHARACTER_NAME_LENGTH = 2040;
+  // 角色名含禁用字符。
+  ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR = 2041;
+  // 角色名含敏感词。
+  ERROR_CODE_CHARACTER_NAME_SENSITIVE = 2042;
+  // 角色名冒充官方。
+  ERROR_CODE_CHARACTER_NAME_IMPERSONATION = 2043;
+  // 角色名（归一化后）已被占用。
+  ERROR_CODE_CHARACTER_NAME_TAKEN = 2044;
+  // 门派不是四个合法值之一。
+  ERROR_CODE_CHARACTER_CLASS_INVALID = 2045;
+  // 门派本阶段未开放（P1 只开放剑修）。
+  ERROR_CODE_CHARACTER_CLASS_NOT_OPEN = 2046;
+  // 角色槽已满。
+  ERROR_CODE_CHARACTER_SLOTS_FULL = 2047;
+  // 角色不存在或不属于本账号（两种情况不区分）。
+  ERROR_CODE_CHARACTER_NOT_FOUND = 2048;
+  // 角色已在线：交给顶号流程（P1-B06、P1-B10）。
+  ERROR_CODE_CHARACTER_ONLINE = 2049;
+  // 角色在线租约被另一条连接持有（P1-B09）。
+  ERROR_CODE_CHARACTER_LEASE_HELD = 2050;
+
+  // ── GM 与调试（D 线）──
+  // 调试命令在当前环境配置里整体关闭（正式构建）。
+  ERROR_CODE_GM_DEBUG_DISABLED = 3001;
+  // 命令只在私有试验场实例生效，发到了普通地图（时间控制、强制暴击等，P1-A20）。
+  ERROR_CODE_GM_RANGE_ONLY = 3002;
+  // 传送目的地不可站立或在地图范围外（P1-D07）。
+  ERROR_CODE_GM_DESTINATION_BLOCKED = 3003;
+  // 属性 ID 不在属性字典里（P1-D07）。
+  ERROR_CODE_GM_STAT_UNKNOWN = 3004;
+  // 数值越出安全范围（P1-D07）。
+  ERROR_CODE_GM_VALUE_OUT_OF_RANGE = 3005;
+  // 怪物模板、技能或功法 ID 在当前配置里不存在。
+  ERROR_CODE_GM_CONFIG_ID_UNKNOWN = 3006;
 }
 
-// 错误应答。WebSocket 上作为 Envelope 负载；工作台 HTTP 接口作为错误响应体。
+// 错误应答。WebSocket 上作为 Envelope 负载；HTTP 接口（账号、GM、工作台）作为错误响应体。
+// 服务端 → 客户端：命令被拒绝时发送，request_id 原样带回被拒的那条命令。
 message ErrorReply {
   ErrorCode code = 1;
   // 开发者可读的说明，只用于日志与 GM 工具，不直接展示给玩家。
@@ -52,20 +238,42 @@ message Envelope {
   // 请求 ID：客户端为每个命令生成，重连重发时保持不变；服务端回复原样带回。
   // 服务端主动推送时为空。资产命令以它做幂等键（AGENTS.md §4“资产”）。
   string request_id = 4;
+  // 服务端 tick（P1-S01）。下行：产生本帧内容的地图循环 tick 编号，同一地图实例内
+  // 单调递增，客户端据此插值与对齐事件（P1-A07；两端“同一 tick 收到死亡消息”按它比较）；
+  // 不来自地图循环的帧（握手、账号类错误）为 0。上行：客户端已收到的最大 tick，
+  // 只用于日志与延迟排查，服务端不据此做任何判定。
+  uint64 server_tick = 5;
 
   // 负载。字段编号分段（新增消息只能落在所属段内）：
-  //   10–99      公共：握手、心跳、错误（本文件）
-  //   100–999    世界与战斗（A 线，world*.proto）
-  //   1000–1999  账号、资产、经济、社会（B 线）
-  //   2000–2999  GM（D 线，gm*.proto）
+  //   10–99      公共：握手、心跳、错误、断开（本文件）
+  //   100–999    世界与战斗（A 线，world*.proto）：100–199 上行，200–299 下行，余下待用
+  //   1000–1999  账号、资产、经济、社会（B 线）；P1 的账号接口走 HTTP（account.proto），不占本段
+  //   2000–2999  GM（D 线，gm*.proto）；P1 的 GM 接口走 HTTP（gm.proto），不占本段
+  // 每个字段必须带 (payload_class)。
   // 未使用的编号不写 reserved：reserved 一旦发布就不能删除（buf breaking FILE），
   // 而这些段将来要启用。只有退役的字段才用 reserved 封住。
   oneof payload {
-    HandshakeRequest handshake_request = 10;
-    HandshakeResponse handshake_response = 11;
-    Heartbeat heartbeat = 12;
-    HeartbeatAck heartbeat_ack = 13;
-    ErrorReply error = 14;
+    HandshakeRequest handshake_request = 10 [(payload_class) = PAYLOAD_CLASS_CONTROL];
+    HandshakeResponse handshake_response = 11 [(payload_class) = PAYLOAD_CLASS_CONTROL];
+    Heartbeat heartbeat = 12 [(payload_class) = PAYLOAD_CLASS_CONTROL];
+    HeartbeatAck heartbeat_ack = 13 [(payload_class) = PAYLOAD_CLASS_CONTROL];
+    ErrorReply error = 14 [(payload_class) = PAYLOAD_CLASS_CONTROL];
+    DisconnectNotice disconnect_notice = 15 [(payload_class) = PAYLOAD_CLASS_CONTROL];
+
+    // 世界上行（客户端 → 服务端）
+    EnterWorldRequest enter_world_request = 100 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    ResumeAck resume_ack = 101 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    MoveIntent move_intent = 102 [(payload_class) = PAYLOAD_CLASS_MOVE];
+    MoveStop move_stop = 103 [(payload_class) = PAYLOAD_CLASS_MOVE];
+    SkillSubmit skill_submit = 104 [(payload_class) = PAYLOAD_CLASS_SKILL];
+    SkillCancel skill_cancel = 105 [(payload_class) = PAYLOAD_CLASS_SKILL];
+    RespawnRequest respawn_request = 106 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+
+    // 世界下行（服务端 → 客户端）
+    WorldSnapshot world_snapshot = 200 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
+    WorldTickUpdate world_tick_update = 201 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
+    RespawnResult respawn_result = 202 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    SessionTakenOver session_taken_over = 203 [(payload_class) = PAYLOAD_CLASS_NOTICE];
   }
 }
 
@@ -74,10 +282,12 @@ enum ProtocolVersion {
   PROTOCOL_VERSION_UNSPECIFIED = 0;
   // P0 骨架版本。
   PROTOCOL_VERSION_P0 = 1;
+  // P1：连接票据、服务端 tick、世界与战斗消息（P1-S01）。
+  PROTOCOL_VERSION_P1 = 2;
 }
 
 // 客户端 → 服务端：连接建立后的第一帧。
-// P1 会增加连接票据字段（P1-B07），本阶段没有账号。
+// 首次进入与断线重连都发本消息；重连时先用会话令牌重新调用 SelectCharacter 换一张新票据。
 message HandshakeRequest {
   // 客户端实现的协议版本（ProtocolVersion 的数值）。
   uint32 protocol_version = 1;
@@ -85,6 +295,9 @@ message HandshakeRequest {
   string client_build = 2;
   // 客户端缓存的配置哈希，可为空；与服务端不一致时客户端应刷新本地缓存。
   string config_hash = 3;
+  // 一次性连接票据，由 AccountService.SelectCharacter 签发（P1-B04、P1-B07）。
+  // 票据绑定账号、角色与会话版本；缺失、过期、已用、无效各回一个 AUTH_TICKET_* 错误码后断开。
+  string connection_ticket = 4;
 }
 
 // 服务端 → 客户端：握手成功。版本不兼容时不发本消息，改发
@@ -107,16 +320,29 @@ message HandshakeResponse {
   uint32 max_frame_bytes = 9;
   // 服务端分配的连接 ID，用于日志关联与重连。
   string connection_id = 10;
+  // 本连接绑定的稳定角色 ID（来自票据）。P0 骨架为空。
+  string character_id = 11;
 }
 
 // 客户端 → 服务端：心跳。按 heartbeat_interval_ms 发送。
+// 世界内同样只用这一种心跳；连续 disconnect_timeout_ms 无任何上行即判定断线（P1-B08）。
 message Heartbeat {
   // 客户端本地时间（Unix 毫秒），服务端原样回送，用于测往返时延。
   int64 client_time_unix_ms = 1;
 }
 
-// 服务端 → 客户端：心跳回应。
+// 服务端 → 客户端：心跳回应。收到 Heartbeat 后立即发送。
+// 角色在世界中时信封的 server_tick 是所在地图的当前 tick，客户端可用它校准插值时钟。
 message HeartbeatAck {
   int64 client_time_unix_ms = 1;
   int64 server_time_unix_ms = 2;
+}
+
+// 服务端 → 客户端：服务端主动断开前的最后一帧（P1-S01）。
+// 触发：协议违规、超大帧、速率滥用、维护、会话吊销等。被顶号另发 SessionTakenOver。
+// 发送后服务端关闭连接；客户端据 code 决定是否自动重连（例如 MAINTENANCE、RATE_ABUSE_DISCONNECTED 不自动重连）。
+message DisconnectNotice {
+  ErrorCode code = 1;
+  // 开发者可读的说明，不展示给玩家。
+  string detail = 2;
 }

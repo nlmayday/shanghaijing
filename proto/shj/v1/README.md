@@ -1,6 +1,6 @@
 # proto/shj/v1
 
-归属：共享（合同任务）；`world*.proto` 归 A，`account/asset/social/econ*.proto` 归 B，`gm/config*.proto` 归 D。
+归属：共享（合同任务）；`world*.proto` 归 A，`account/asset/social/econ*.proto` 归 B，`gm/config*.proto` 归 D；`common.proto`、`common_types.proto`、`published.txt` 共享。
 
 协议定义。Go 与 TypeScript 代码由 `make gen` 生成（接线由 P0-D01 完成），生成物不进 git。`common.proto` 只在合同任务里改。
 
@@ -10,23 +10,53 @@
 
 | 文件 | 内容 | 首版 |
 |---|---|---|
-| `common.proto` | 消息信封 `Envelope`、错误码 `ErrorCode`、`ErrorReply`、握手与心跳 | P0-S06 |
+| `common.proto` | 消息信封 `Envelope`（含服务端 tick 与负载分类 `PayloadClass`）、错误码 `ErrorCode`、`ErrorReply`、握手与心跳、断开通知 | P0-S06；P1-S01 扩充 |
+| `common_types.proto` | 坐标 `Vec2`（整数毫米）、朝向 `Direction`（千分之一度）、实体引用 `EntityRef` 与 `EntityKind`（共享） | P1-S01 |
+| `account.proto` | 账号服务 `AccountService`（HTTP）：注册、登录、退出、角色列表、创建角色、选择角色换连接票据、顶号确认 | P1-S01 |
+| `world.proto` | 进入世界与快照、重连确认、移动意图与停步、位置纠正、实体进入离开视野、移动批量与每 tick 汇总、复活、被顶号通知 | P1-S01 |
+| `world_combat.proto` | 技能提交与取消、施法开始与预警形状、技能结算、伤害、效果获得与移除、冷却、资源、属性、死亡与复活事件 | P1-S01 |
+| `gm.proto` | GM 调试服务 `GmDebugService`（HTTP）：刷怪、木桩、改属性、传送、清冷却、无敌、调试解锁与切功法、战斗日志订阅、每秒伤害 | P1-S01 |
 | `gm_calc.proto` | 数值工作台服务 `CalcService`、覆盖重算、异步任务、待核项 | P0-S06 |
 | `gm_calc_types.proto` | 工作台公共类型（`CalcContext`、`CalcMeta`、`ParamOverride` 等）、配置状态与目录；单位约定与 ID 写法 | P0-S06 |
 | `gm_calc_combat.proto` | 伤害、治疗与护盾、控制、属性面板、技能 | P0-S06 |
 | `gm_calc_item.proto` | 装备生成、强化与生产、兽魂、掉落模拟 | P0-S06 |
 | `gm_calc_sim.proto` | 对局时长、战斗矩阵、成长时间、毕业周期、奖励总账、罪恶与抵押 | P0-S06 |
+| `published.txt` | 已发布字段与枚举值台账，由 `server/internal/gen/protocontract` 测试读取（见“演进”） | P1-S01 |
 
 ## 约定
 
 - 每个 `.proto` 文件不超过 800 行，超了按领域拆分。
 - 包名 `shj.v1`，全部文件共用一个 Go 包：`go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb"`。
 - `buf lint` 用 STANDARD 规则（仓库根目录 `buf.yaml`），`buf breaking` 用 FILE 规则。
-- 演进（`05_technology/01` §3 第 6 条）：字段和枚举值只增不改；已发布的编号不复用、不改语义；退役的编号用 `reserved` 封住。将来要启用的编号段只在注释里写分段，不写 `reserved`，因为 `reserved` 发布后不能删除。
+- 演进（`05_technology/01` §3 第 6 条）：见下面“演进规则”一节。
 - 枚举第 0 个值一律是 `<枚举名>_UNSPECIFIED`，表示“未填”，服务端按参数非法处理。
-- `Envelope.payload` 的编号分段：10–99 公共，100–999 世界与战斗（A），1000–1999 账号、资产、经济、社会（B），2000–2999 GM（D）。`ErrorCode` 的分段：1–999 公共，1000–1999 A，2000–2999 B，3000–3999 D。
+- `Envelope.payload` 的编号分段：10–99 公共，100–999 世界与战斗（A；100–199 上行、200–299 下行），1000–1999 账号、资产、经济、社会（B），2000–2999 GM（D）。`ErrorCode` 的分段：1–999 公共，1000–1999 A（`WORLD_`、`SKILL_`、`RESPAWN_` 前缀），2000–2999 B（`AUTH_`、`ACCOUNT_`、`CHARACTER_`），3000–3999 D（`GM_`）。
+- 负载分类：`Envelope.payload` 的每个字段带 `(payload_class)` 选项（`PayloadClass`），网关按它选 `05_technology/01` §8.2 的限流桶，客户端按它选下行处理路径。分类写在描述符里、不上线传输，接收方从负载类型查得，不信任也不需要发送方填写。
+- 服务端 tick：`Envelope.server_tick` 下行是产生该帧的地图循环 tick（同一地图实例内单调递增），上行是客户端已收到的最大 tick（只供排查）。
+- 每条线上传输的消息（信封负载、HTTP 接口的请求与响应）在注释第一句写“发送方 → 接收方：触发时机”。
+- 账号（`AccountService`）与 GM 调试（`GmDebugService`）在 P1 走 HTTP + JSON，路由 `POST /shj.v1.<服务>/<方法名>`，与工作台同一约定；会话令牌放 `Authorization` 请求头。世界消息走 WebSocket 信封。
 - 序号与确认号按连接、按方向各自计数，从 1 开始；请求 ID 由客户端生成，重连重发时不变，服务端回复原样带回。
 - 心跳间隔、断线判定时长、单帧上限由握手响应下发，取自配置，客户端不写死。
+
+## 演进规则
+
+字段只增不改，已发布的字段编号不复用（`05_technology/01` §3 第 6 条）。具体是：
+
+1. 已发布的字段与枚举值不改编号、不改名字、不改类型、不改 `repeated`/单值、不挪进或挪出 `oneof`，也不改语义。要换语义就加新字段。
+2. 新字段、新枚举值、新消息只能追加，编号落在所属分段内。
+3. 不再使用的字段不删编号：删掉字段定义时，同时用 `reserved <编号>;` 和 `reserved "<名字>";` 封住，编号和名字都不能再用。
+4. 将来要启用的编号段只在注释里写分段，不写 `reserved`（`reserved` 发布后不能删除）。
+5. 不兼容的改动只能通过升 `ProtocolVersion` 并由服务端兼容窗口强制升级，不能悄悄改已有字段。
+6. 坐标、距离一律整数毫米（`_mm`），时长毫秒（`_ms`），时间点服务端 Unix 毫秒（`_unix_ms`），朝向千分之一度（`_mdeg`）；不传浮点位置。
+
+“已发布”以 `published.txt` 为准：`server/internal/gen/protocontract` 的 `TestPublishedLedger` 逐行检查台账里的每个字段与枚举值在当前描述符中原样存在，否则必须被 `reserved` 封住；`TestLedgerCoversCurrent` 要求新加的元素也登记进台账。合同任务或线内追加字段后执行：
+
+```sh
+make gen
+go -C server test ./internal/gen/protocontract -run TestPublishedLedger -update
+```
+
+台账只追加：`-update` 保留已有的每一行、补上新元素，不会删行；改了已发布字段时旧行仍在，`TestPublishedLedger` 照样失败。同一个包里还检查信封负载的分段与分类、错误码分段、登录失败原因各有独立错误码、线上消息带发送方注释。
 
 ## 数值与单位
 
@@ -38,6 +68,8 @@
 | `_fp` | 定点倍率，10000 = 1.0 |
 | `_micro` | 百万分之一，1000000 = 1 个所述单位；用于设计要求不取整的值和统计量 |
 | `_ms` / `_mm` | 毫秒 / 毫米 |
+| `_unix_ms` | 服务端 Unix 毫秒时间点；到期类计时一律传绝对到期时刻 |
+| `_mdeg` | 千分之一度，`[0, 360000)`，0 指向 +x（东），逆时针 |
 | `_amount` | 灵石或材料的整数数量 |
 | `realm_radicand` | 境界倍率的被开方数（1、2、4、8、16） |
 

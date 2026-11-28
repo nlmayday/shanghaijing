@@ -1,0 +1,195 @@
+// 账号与角色接口：注册、登录、退出、角色列表、创建角色、选择角色并换取连接票据、顶号确认（P1-S01）。
+//
+// 归属：B 线（account*.proto）。
+// 依据：02_requirements/15 §2.2（登录与顶号、错误码独立、按账号设备 IP 限速）、§4；
+// 05_technology/02 §2（request_id 幂等、结果语义）；DEC-2026-106 ②⑤；FR-ACC-001、FR-ACC-002、FR-ROLE-001。
+//
+// 传输：HTTP + JSON（与 gm_calc.proto 的 CalcService 同一约定）。
+//   路由   POST /shj.v1.AccountService/<方法名>
+//   请求体 请求消息的 protojson；响应体 响应消息的 protojson。
+//   出错   HTTP 4xx/5xx，响应体为 common.proto 的 ErrorReply，code 取 ErrorCode 的
+//          AUTH_*、ACCOUNT_*、CHARACTER_* 与公共段。字段级错误在 field_paths 里给出字段名。
+//   会话令牌放请求头 Authorization: Bearer <令牌>，不放消息体，避免进访问日志；
+//   Register 与 Login 不需要令牌。
+// 限流（DEC-2026-106②，参数集 ACCOUNT-AUTH-RATE-V1）：账号、设备、IP 三个维度，
+//   设备维度读 device_id，IP 维度读连接的来源地址（不在消息里）。只限流不处罚。
+// 密码只在 Register、Login 的请求体里出现一次，服务端不记录、不回显（NFR-SEC-002）。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+service AccountService {
+  // 注册账号（P1-B02）。注册不自动登录。
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  // 登录（P1-B03）。旧会话在线时不直接顶号，返回 TAKEOVER_REQUIRED 等待确认（15 §2.2）。
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // 退出：会话与未用票据立即失效（P1-B04）。
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // 本账号的角色列表（P1-B06）。
+  rpc ListCharacters(ListCharactersRequest) returns (ListCharactersResponse);
+  // 创建角色（P1-B05）。按 request_id 幂等。
+  rpc CreateCharacter(CreateCharacterRequest) returns (CreateCharacterResponse);
+  // 选择角色并签发一次性连接票据（P1-B04、P1-B06）；断线重连也调用它换新票据。
+  rpc SelectCharacter(SelectCharacterRequest) returns (SelectCharacterResponse);
+  // 顶号确认或取消（P1-B10）。
+  rpc ConfirmTakeover(ConfirmTakeoverRequest) returns (ConfirmTakeoverResponse);
+}
+
+// 客户端 → 服务端（HTTP）：玩家在注册页提交账号名与密码时发送。
+// 失败：ACCOUNT_NAME_LENGTH、ACCOUNT_NAME_CHARSET、ACCOUNT_NAME_TAKEN、ACCOUNT_PASSWORD_LENGTH、
+// ACCOUNT_PASSWORD_CHARSET、AUTH_DEVICE_RATE_LIMITED、AUTH_IP_RATE_LIMITED、
+// AUTH_REGISTER_IP_RATE_LIMITED、UNAVAILABLE、MAINTENANCE。
+message RegisterRequest {
+  // 请求 ID，客户端生成，重试时不变；同一 request_id 重复提交返回第一次的结果。
+  string request_id = 1;
+  string account_name = 2;
+  string password = 3;
+  // 客户端设备标识（客户端首次启动时生成并本地保存），用于设备维度限流。
+  string device_id = 4;
+  string client_build = 5;
+}
+
+// 服务端 → 客户端（HTTP）：注册成功时返回。
+message RegisterResponse {
+  string account_id = 1;
+}
+
+// 客户端 → 服务端（HTTP）：玩家在登录页提交账号名与密码时发送。
+// 失败码（15 §2.2 每种原因独立）：AUTH_INVALID_CREDENTIALS、AUTH_ACCOUNT_LOCKED、
+// AUTH_DEVICE_RATE_LIMITED、AUTH_IP_RATE_LIMITED、AUTH_ACCOUNT_FROZEN、AUTH_REAL_NAME_REQUIRED、
+// AUTH_REAL_NAME_FAILED、AUTH_REAL_NAME_REVIEW、AUTH_MINOR_TIME_RESTRICTED、VERSION_INCOMPATIBLE、
+// MAINTENANCE、UNAVAILABLE、TIMEOUT。
+message LoginRequest {
+  string account_name = 1;
+  string password = 2;
+  string device_id = 3;
+  string client_build = 4;
+}
+
+// 登录结果。
+enum LoginOutcome {
+  LOGIN_OUTCOME_UNSPECIFIED = 0;
+  // 已建立会话，session_token 可用。
+  LOGIN_OUTCOME_READY = 1;
+  // 认证通过，但同账号旧会话仍在线：展示“旧设备仍在线”，用 takeover_token 调用
+  // ConfirmTakeover；确认前旧会话不受影响（15 §2.2 第 2 步，P1-B10）。
+  LOGIN_OUTCOME_TAKEOVER_REQUIRED = 2;
+}
+
+// 实名检查结果（DEC-2026-106⑤）。
+enum RealNameCheck {
+  REAL_NAME_CHECK_UNSPECIFIED = 0;
+  // 已通过正式实名校验。
+  REAL_NAME_CHECK_VERIFIED = 1;
+  // 开发或测试环境的直通实现：允许建角，但账号实名字段保持“未验证”，不代表已实名。
+  // 正式环境配置下直通实现不可装配，不会出现本值。
+  REAL_NAME_CHECK_SKIPPED_DEV = 2;
+}
+
+// 服务端 → 客户端（HTTP）：认证通过时返回。
+message LoginResponse {
+  LoginOutcome outcome = 1;
+  string account_id = 2;
+  // outcome = READY 时的会话令牌与过期时刻（服务端 Unix 毫秒）。
+  string session_token = 3;
+  int64 session_expires_at_unix_ms = 4;
+  // outcome = TAKEOVER_REQUIRED 时的顶号确认令牌与过期时刻；过期后须重新登录。
+  string takeover_token = 5;
+  int64 takeover_expires_at_unix_ms = 6;
+  RealNameCheck real_name_check = 7;
+}
+
+// 客户端 → 服务端（HTTP）：玩家点击退出账号时发送，会话令牌在请求头。
+message LogoutRequest {}
+
+// 服务端 → 客户端（HTTP）：退出成功（令牌已失效时同样返回成功）。
+message LogoutResponse {}
+
+// 客户端 → 服务端（HTTP）：登录成功后进入选角页、或创建角色后刷新列表时发送。
+message ListCharactersRequest {}
+
+// 角色列表里的一行（P1-B06）。不含任何“综合评分”。
+message CharacterSummary {
+  // 稳定角色 ID。
+  string character_id = 1;
+  string name = 2;
+  // 门派 ID（class/classes 行 id）。
+  string class_id = 3;
+  uint32 realm_node = 4;
+  // 最后所在地图 ID；新角色为出生地图。
+  string last_map_id = 5;
+  // 最近登录时刻（服务端 Unix 毫秒）；从未进入为 0。
+  int64 last_login_unix_ms = 6;
+  CharacterAppearance appearance = 7;
+  // 角色当前在线（别的会话或断线滞留中）。选择它会进入顶号流程。
+  bool online = 8;
+}
+
+// 外观选择。只存不参与任何战斗计算（P1-B05）。
+message CharacterAppearance {
+  // 外观预设 ID，取外观配置行 id。
+  string preset_id = 1;
+}
+
+// 服务端 → 客户端（HTTP）：回应 ListCharactersRequest。
+message ListCharactersResponse {
+  repeated CharacterSummary characters = 1;
+  // 本账号的角色槽总数。
+  uint32 slot_count = 2;
+  // 本阶段开放创建的门派 ID（P1 只有剑修）。
+  repeated string open_class_ids = 3;
+}
+
+// 客户端 → 服务端（HTTP）：玩家在创建角色页确认时发送。
+// 失败：CHARACTER_NAME_LENGTH、CHARACTER_NAME_FORBIDDEN_CHAR、CHARACTER_NAME_SENSITIVE、
+// CHARACTER_NAME_IMPERSONATION、CHARACTER_NAME_TAKEN、CHARACTER_CLASS_INVALID、
+// CHARACTER_CLASS_NOT_OPEN、CHARACTER_SLOTS_FULL、AUTH_REAL_NAME_REQUIRED、AUTH_SESSION_*。
+message CreateCharacterRequest {
+  // 请求 ID：同一 request_id 重复提交返回第一次的结果，不创建第二个角色（05_technology/02 §2）。
+  string request_id = 1;
+  string name = 2;
+  string class_id = 3;
+  CharacterAppearance appearance = 4;
+}
+
+// 服务端 → 客户端（HTTP）：角色创建成功（或同一 request_id 的重复提交）时返回。
+message CreateCharacterResponse {
+  CharacterSummary character = 1;
+}
+
+// 客户端 → 服务端（HTTP）：玩家在选角页点击进入、或断线后自动重连时发送。
+// 失败：CHARACTER_NOT_FOUND、CHARACTER_ONLINE（交顶号流程）、AUTH_CHARACTER_SETTLING、
+// WORLD_MAP_UNAVAILABLE、AUTH_SESSION_INVALID、AUTH_SESSION_REVOKED、UNAVAILABLE。
+// 断线重连时本账号自己的断线滞留角色不算 CHARACTER_ONLINE。
+message SelectCharacterRequest {
+  string character_id = 1;
+}
+
+// 服务端 → 客户端（HTTP）：选择成功时返回连接票据，客户端随即建立 WebSocket 并在
+// HandshakeRequest.connection_ticket 里提交。
+message SelectCharacterResponse {
+  // 一次性票据：用过一次即失效，过期即失效，绑定账号、角色与会话版本（P1-B04）。
+  string connection_ticket = 1;
+  int64 ticket_expires_at_unix_ms = 2;
+  // WebSocket 路径（相对当前站点，如 "/ws"）；为空时用客户端默认路径。
+  string gateway_path = 3;
+}
+
+// 客户端 → 服务端（HTTP）：Login 返回 TAKEOVER_REQUIRED 后，玩家在“旧设备仍在线”
+// 对话框里点确认或取消时发送（UI-ACC-004，P1-B10）。
+// 失败：AUTH_TAKEOVER_EXPIRED。
+message ConfirmTakeoverRequest {
+  string takeover_token = 1;
+  // true：吊销旧会话，旧连接收到 SessionTakenOver 后断开；false：取消，新会话不建立，旧会话继续。
+  bool confirm = 2;
+}
+
+// 服务端 → 客户端（HTTP）：回应 ConfirmTakeoverRequest。
+// 确认时返回新会话；新会话之后 SelectCharacter 进入世界，要等旧角色离开地图并完成存档
+// 才拿到最新世界态（15 §2.2 第 5 步）。取消时各字段为空。
+message ConfirmTakeoverResponse {
+  string session_token = 1;
+  int64 session_expires_at_unix_ms = 2;
+}
