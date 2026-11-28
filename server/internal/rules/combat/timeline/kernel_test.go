@@ -2,6 +2,7 @@ package timeline
 
 import (
 	"encoding/json"
+	"errors"
 	"math"
 	"os"
 	"reflect"
@@ -331,6 +332,23 @@ func TestHardControlInterruptsWindup(t *testing.T) {
 	}
 	if got := casts(r, "a"); len(got) > 0 && got[0] == "heavy" {
 		t.Fatalf("heavy committed again before its half cooldown: %v", got)
+	}
+}
+
+// An interrupt judgement that fails (here: a contract with a negative
+// cooldown reaching combat.Interrupt) ends the run with that error instead
+// of being read as "not interrupted".
+func TestInterruptErrorPropagates(t *testing.T) {
+	p, f := loadKernel(t)
+	a := anchorFighter(f, "a", 0)
+	a.SkillBar = []skill.Contract{{SkillID: "heavy", Route: skill.RouteCore, Windup: 1000, CommitAt: 1000, Cooldown: -1, Cost: 10, Coefficient: 30000, Interruptible: true, ChargeCount: 1}}
+	a.Policy = Policy{Kind: PolicyPriority, Priority: []build.SkillID{"heavy"}}
+	b := anchorFighter(f, "b", 1)
+	b.SkillBar = []skill.Contract{{SkillID: "stun", Route: skill.RouteCore, Windup: 200, CommitAt: 200, Cooldown: 20000, Coefficient: 1000, ApplyEffectIDs: []string{"STUN"}, Duration: 1000, ChargeCount: 1}}
+	b.Policy = Policy{Kind: PolicyPriority, Priority: []build.SkillID{"stun"}}
+	r, err := Run(p, pvp(3, 3000), []Combatant{a, b})
+	if !errors.Is(err, combat.ErrInvalidInput) {
+		t.Fatalf("interrupt failure not returned: err=%v, %d events", err, len(r.Events))
 	}
 }
 

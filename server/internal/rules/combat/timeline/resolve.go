@@ -245,7 +245,15 @@ func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 	}
 	kept := h.to.casts[:0]
 	for _, cs := range h.to.casts {
-		if cs.basic || !r.interrupt(h, cs, res.InterruptPower, t) {
+		if cs.basic {
+			kept = append(kept, cs)
+			continue
+		}
+		stopped, err := r.interrupt(h, cs, res.InterruptPower, t)
+		if err != nil {
+			return err
+		}
+		if !stopped {
 			kept = append(kept, cs)
 		}
 	}
@@ -253,18 +261,22 @@ func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 	return nil
 }
 
-// interrupt judges one cast and settles its mana and cooldown (05 §7.0).
-func (r *runState) interrupt(h pendingHit, cs *cast, power int, t num.Millis) bool {
+// interrupt judges one cast and settles its mana and cooldown (05 §7.0); a
+// failed judgement is returned, never read as "not interrupted".
+func (r *runState) interrupt(h pendingHit, cs *cast, power int, t num.Millis) (bool, error) {
 	ir, err := combat.Interrupt(r.p.Combat, combat.InterruptInput{
 		Phase: phaseOf(cs), Interruptible: cs.c.Interruptible, InterruptImmune: cs.c.InterruptImmune,
 		CastStability: cs.c.CastStability, Power: power, Cost: cs.c.Cost, BaseCooldown: cs.c.Cooldown,
 	})
-	if err != nil || !ir.Interrupted {
-		return false
+	if err != nil {
+		return false, fmt.Errorf("timeline: interrupt %s of %s: %w", cs.c.SkillID, h.to.c.ID, err)
+	}
+	if !ir.Interrupted {
+		return false, nil
 	}
 	h.to.mp -= ir.MPCost * mpScale
 	h.to.bd.ResourceSpent += ir.MPCost
 	h.to.cooldowns[cs.c.SkillID] = t + ir.Cooldown
 	r.emit(Event{At: t, Kind: EventInterrupt, Source: h.to.c.ID, Target: h.from.c.ID, Skill: cs.c.SkillID, Note: ir.Reason})
-	return true
+	return true, nil
 }
