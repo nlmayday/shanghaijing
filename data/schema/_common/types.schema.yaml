@@ -89,6 +89,8 @@ $defs:
     required: [fan, ling, bao, xian, shen]
     propertyNames: {enum: [fan, ling, bao, xian, shen]}
   quality_id: {enum: [fan, ling, bao, xian, shen]}
+  # 已登记的冷却组（02_requirements/05§10.4：公共组、保命组、触发ICD、消耗品；DEC-2026-085、087），一律大写。
+  cooldown_group: {enum: [PUBLIC, SAVE, TRIGGER, CONSUMABLE]}
   # 预算账户码，可带“/”分隔的修为账户（如 BUD-QUEST/CULT-QUEST，06_data/04§9.2）。
   budget_code: {type: string, pattern: "^[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*(/[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*)?$"}
   # 坐标对象（06_data/04§8.2 末段：position{x_m,y_m,z_m}, rotation_deg, radius_m）。

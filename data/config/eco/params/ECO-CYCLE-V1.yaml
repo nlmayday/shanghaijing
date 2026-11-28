@@ -1,8 +1,8 @@
 # 毕业周期与强化占比参数（供 econ.CycleParams）：材料流量、强化灵石、强化占比红线、逐档审计口径与掉落供给。
-# 各大境界停留小时在 ECO-REWARD-LEDGER-V1；G1 比例、G2/G3 的 P50 与 P90 倍数在 COMBAT-GRADUATION-TARGET-V1，不在此重复。
+# 各大境界停留小时在 ECO-REWARD-LEDGER-V1；G1 停留占比与夹取在此（DEC-2026-087），G2/G3 的 P50 在 COMBAT-GRADUATION-TARGET-V1（其 G1 各境界值只作核对）。
 # 键名与 server/internal/rules/econ/testdata/cycle.txt 对应。06_data/04 没有对应的表（ISS-114）。
 param_set: ECO-CYCLE-V1
-sources: [02_requirements/00§4, 02_requirements/00§9, 02_requirements/00§10, 02_requirements/22§2.1.1, 02_requirements/23§7.1, 02_requirements/23§7.2]
+sources: [02_requirements/00§4, 02_requirements/00§5, 02_requirements/00§9, 02_requirements/00§10, 02_requirements/22§2.1.1, 02_requirements/23§7.1, 02_requirements/23§7.2, 02_requirements/23§7.3]
 meta:
   schema_version: 1
   content_version: 1
@@ -23,6 +23,10 @@ params:
   stone_per_material: {type: _count, value: 12}
   enhance_stone_share_bps: {type: _bps, value: 6000}
   p90_factor: {type: _count, value: 2}
+  # G1 P50 = 各大境界停留的 25%，夹在 2–8 小时；P90 = P50 × p90_factor（00§5；23§7.3；DEC-2026-087）。
+  g1_stay_share_bps: {type: _bps, value: 2500}
+  g1_lo_min: {type: _min, value: 120}
+  g1_hi_min: {type: _min, value: 480}
   redline.g1.min_bps: {type: _bps, value: 500}
   redline.g1.max_bps: {type: _bps, value: 3000}
   redline.g2.min_bps: {type: _bps, value: 1500}

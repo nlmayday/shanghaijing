@@ -50,7 +50,7 @@ rows:
   pricing_rule: CONDITIONAL
   cd_shield_to_hp: true
   cd_shield_hp_ratio_bps_ref: param:SET-EFFECTS-V1/cd_shield_hp_ratio_bps
-  cooldown_group: save
+  cooldown_group: SAVE
   group_cd_ms: 60000
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
 - id: set_zy_6
@@ -193,7 +193,7 @@ rows:
   pricing_rule: CONDITIONAL
   cd_shield_to_hp: true
   cd_shield_hp_ratio_bps_ref: param:SET-EFFECTS-V1/cd_shield_hp_ratio_bps
-  cooldown_group: save
+  cooldown_group: SAVE
   group_cd_ms: 60000
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
 - id: uni_wrist_thunder
@@ -227,7 +227,7 @@ rows:
   pricing_rule: CONDITIONAL
   cd_shield_to_hp: true
   cd_shield_hp_ratio_bps_ref: param:SET-EFFECTS-V1/cd_shield_hp_ratio_bps
-  cooldown_group: save
+  cooldown_group: SAVE
   group_cd_ms: 60000
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
 - id: uni_jade_dragon

@@ -20,6 +20,8 @@ properties:
     x-target: item/slots
   # 不能与本组同件出现的冷却组（只填唯一装备保命特效所属的保命组，与 set/effects.cooldown_group 同名）。
   conflict_cooldown_groups:
-    $ref: ../_common/types.schema.yaml#/$defs/object_ids
+    type: array
+    items: {$ref: ../_common/types.schema.yaml#/$defs/cooldown_group}
+    uniqueItems: true
     minItems: 1
 unevaluatedProperties: false

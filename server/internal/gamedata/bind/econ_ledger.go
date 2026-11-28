@@ -193,9 +193,9 @@ func ledgerQuestTiers(r *setReader) []econ.QuestTier {
 
 // bindCycle reads ECO-CYCLE-V1 and the G2/G3 P50 of
 // COMBAT-GRADUATION-TARGET-V1 into econ.CycleParams (00 §4, §5, §9, §10;
-// 22 §2.1.1; 23 §7). Stays come from the ledger. The G1 stay share and its
-// 2–8 hour clamp have no parameter (the graduation set carries the computed
-// G1 P50 per realm), so they bind to zero and are recorded as a gap.
+// 22 §2.1.1; 23 §7). Stays come from the ledger; the G1 stay share and its
+// 2–8 hour clamp come from ECO-CYCLE-V1 so econ.G1P50 computes G1 (DEC-2026-087;
+// the graduation set's g1.<realm> values only cross-check it).
 func bindCycle(c *bctx, p *econ.Params) error {
 	r, err := newSetReader(c, cycleSet)
 	if err != nil {
@@ -206,7 +206,8 @@ func bindCycle(c *bctx, p *econ.Params) error {
 		StoneBudget: r.int("stone_budget_per_hour"), StonePerMaterial: r.int("stone_per_material"),
 		EnhanceStoneShare: num.BPS(r.int("enhance_stone_share_bps")), P90Factor: r.int("p90_factor"),
 		KillsPerHour: r.int("kills_per_hour"), EquipDraw: num.BPS(r.int("equip_draw_bps")), SlotCount: r.int("slot_count"),
-		ClassCount: r.int("class_count"), BaoShare: num.BPS(r.int("bao_share_bps")), TargetProbability: num.BPS(r.int("target_probability_bps"))}
+		ClassCount: r.int("class_count"), BaoShare: num.BPS(r.int("bao_share_bps")), TargetProbability: num.BPS(r.int("target_probability_bps")),
+		G1StayShare: num.BPS(r.int("g1_stay_share_bps")), G1Min: r.milliHours("g1_lo_min"), G1Max: r.milliHours("g1_hi_min")}
 	for _, rr := range p.Realms {
 		cy.Stays[rr.Realm] = rr.StayMilliHours
 	}
@@ -214,7 +215,6 @@ func bindCycle(c *bctx, p *econ.Params) error {
 		cy.Redlines[build.Band(strings.ToUpper(g))] = econ.Redline{Min: num.BPS(r.int("redline." + g + ".min_bps")), Max: num.BPS(r.int("redline." + g + ".max_bps"))}
 	}
 	cy.Audits = cycleAudits(r)
-	c.gap("G1 停留占比与 2–8 小时夹取（00§5）无参数：%s 只给各境界 G1 P50，econ.G1P50 按 0 绑定", graduationSet)
 	if err := r.err(); err != nil {
 		return err
 	}

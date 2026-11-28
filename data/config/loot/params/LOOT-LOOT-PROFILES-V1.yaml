@@ -1,6 +1,6 @@
 # 团队首领兽魂 50% 只对野外事件版，实例版不产天然兽魂（10§3.7）。
 param_set: LOOT-LOOT-PROFILES-V1
-sources: [02_requirements/10§9, 02_requirements/10§10.1, 02_requirements/10§10.2, 02_requirements/10§11, 02_requirements/11§4, 02_requirements/08§11.2]
+sources: [02_requirements/10§9, 02_requirements/10§10.1, 02_requirements/10§10.2, 02_requirements/10§11, 02_requirements/11§4, 02_requirements/08§11.2, 02_requirements/00§3]
 meta:
   schema_version: 1
   content_version: 1
@@ -51,6 +51,12 @@ params:
   stone_base_max: {type: _amount, value: 5}
   stone_min: {type: _amount, value: 1}
   normal.vendor_discount: {type: _amount, value: 1}
+  # 非普通层级不扣减：只对产出装备实例的那次普通怪击杀减 1（11§4；00§3；DEC-2026-087）。
+  rare.vendor_discount: {type: _amount, value: 0}
+  elite.vendor_discount: {type: _amount, value: 0}
+  cave_boss.vendor_discount: {type: _amount, value: 0}
+  region_boss.vendor_discount: {type: _amount, value: 0}
+  raid_boss.vendor_discount: {type: _amount, value: 0}
   # 合格洞天灵粹：普通10%×1、稀有50%×1、精英100%×1、洞天首领100%×3、区域妖王100%×5、野外团队首领100%×10（11§4）。
   normal.essence_bps: {type: _bps, value: 1000}
   normal.essence_qty: {type: _count, value: 1}

@@ -34,4 +34,4 @@ rows:
   group_id: low_hp_save
   member_affix_ids: [aff_low_hp_reduce]
   max_per_item_count: 1
-  conflict_cooldown_groups: [save]
+  conflict_cooldown_groups: [SAVE]

@@ -28,7 +28,7 @@ rows:
     pricing_rule: CONDITIONAL
     cd_shield_to_hp: true
     cd_shield_hp_ratio_bps_ref: param:SET-EFFECTS-V1/cd_shield_hp_ratio_bps
-    cooldown_group: life_saving
+    cooldown_group: SAVE
     group_cd_ms: 60000
     pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   - id: set_qm_6

@@ -21,7 +21,7 @@ properties:
   cd_shield_hp_ratio_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   icd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
   # 共享冷却组（如保命组），与 affix/exclusions.conflict_cooldown_groups 同名。
-  cooldown_group: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  cooldown_group: {$ref: ../_common/types.schema.yaml#/$defs/cooldown_group}
   group_cd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
   # 团队效果叠加规则（玄武镇山“同类团队效果取最高”）；文档未给取值表，先写机器码。
   team_stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
