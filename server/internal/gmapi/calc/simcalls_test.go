@@ -72,6 +72,9 @@ func TestListReviewItemsFormal(t *testing.T) {
 	if k0, k1 := f.GetResults()[0].GetKey(), f.GetResults()[1].GetKey(); k0 != "zhuji.HUANG.x0.5.net" || k1 != "zhuji.HUANG.x0.5.stone_topup" {
 		t.Errorf("soul-fragments first keys %q %q", k0, k1)
 	}
+	if r := f.GetRecommendation(); !strings.Contains(r, "元婴、化神碎片供不应求，由灵石补足；洗练进度受碎片供给限制") {
+		t.Errorf("soul-fragments recommendation lacks the design trade-off line: %q", r)
+	}
 	if r := f.GetRecommendation(); !strings.Contains(r, "DEC-2026-090") || !strings.Contains(r, "灵石") || strings.Contains(r, "裁决") {
 		t.Errorf("soul-fragments recommendation %q", r)
 	}
