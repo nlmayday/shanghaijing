@@ -7,6 +7,9 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 fail=0
+# P0-D16：测试不得改写仓库里真实的 reports/design-check.md（与 make check 其他步骤并行时别人会读到）。
+snap() { if [ -e "${root}/reports/design-check.md" ]; then cksum <"${root}/reports/design-check.md"; stat -f %m "${root}/reports/design-check.md" 2>/dev/null || stat -c %Y "${root}/reports/design-check.md"; else echo absent; fi; }
+before="$(snap)"
 pass() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
 
@@ -24,7 +27,7 @@ fi
 # 只在有设计文档目录的开发机上演练（持续集成里没有 design/）。
 if [ -d "${root}/design" ]; then
 	set +e
-	out="$(SHJ_VALIDATOR="${tmp}/no_such_validator.py" "${root}/tools/crosscheck/design_check.sh" 2>&1)"
+	out="$(SHJ_REPORTS="${tmp}/reports" SHJ_VALIDATOR="${tmp}/no_such_validator.py" "${root}/tools/crosscheck/design_check.sh" 2>&1)"
 	code=$?
 	set -e
 	if [ "${code}" -eq 0 ] && grep -q "跳过" <<<"${out}"; then
@@ -41,5 +44,10 @@ if python3 -I "${root}/tools/crosscheck/test_crosscheck.py" >"${tmp}/py.log" 2>&
 else
 	cat "${tmp}/py.log"
 	bad "交叉核对脚本测试"
+fi
+if [ "$(snap)" = "${before}" ]; then
+	pass "测试跑完后真实的 reports/design-check.md 内容与修改时间不变"
+else
+	bad "测试改写了真实的 reports/design-check.md"
 fi
 exit "${fail}"

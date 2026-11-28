@@ -3,6 +3,7 @@
 #   1. 调用 tools/equipment_growth_validator.py --json（不修改该脚本），失败时原样显示它的报告；找不到它时跳过并提示（DEC-2026-088）；
 #   2. 三方交叉核对：该脚本从设计文档表格算出的值、A 与 B 线 testdata 期望值、shj-sim crossvalues
 #      从正式配置算出的值；差异清单不为空时退出码非零。报表写到 reports/。
+# SHJ_REPORTS 可改写报表目录（测试用，默认 reports/）。
 # 设计文档目录不存在时提示先执行 make design-link 并以非零码退出（持续集成由 make ci 跳过本目标）。
 set -euo pipefail
 
@@ -22,7 +23,7 @@ if [ -z "${SHJ_VALIDATOR:-}" ] && [ ! -f "${validator}" ]; then
 	validator="${main}/tools/equipment_growth_validator.py"
 fi
 
-reports="${root}/reports"
+reports="${SHJ_REPORTS:-${root}/reports}"
 mkdir -p "${reports}"
 
 if [ -f "${validator}" ]; then
