@@ -1,0 +1,8 @@
+# 出处：02_requirements/00 §2（大境界、r 列）；02_requirements/06 §5（标准修为/有效小时、普通怪基础修为）；
+# 02_requirements/11 §4（r_i = sqrt(A_realm_first/60)，这里存被开方数）；06_data/04 §5.6（realms 字段）。
+# 列：realm_id realm_order r_radicand std_cultivation_per_hour normal_kill_cultivation
+lianqi 1 1 2000 10
+zhuji 2 2 4000 20
+jindan 3 4 8000 40
+yuanying 4 8 16000 80
+huashen 5 16 32000 160

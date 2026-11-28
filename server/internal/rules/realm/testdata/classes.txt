@@ -1,0 +1,8 @@
+# 出处：02_requirements/06 §4.1（职业裸装系数表）；06_data/04 §5.7（base_stats 字段）。
+# 门派 ID 是测试用 ID：sword 青冥剑宗、guard 镇岳武宗、herb 百草丹谷、beast 万灵御宗。
+# 系数为定点倍率，10000 = 1.00。
+# 列：class_id hp_ratio_fp attack_ratio_fp defense_ratio_fp base_mp move_speed_ratio_fp
+sword 10000 11000 10000 90 10000
+guard 12500 8500 12000 80 9500
+herb 10000 8500 9000 125 10000
+beast 9000 10500 8500 110 10500

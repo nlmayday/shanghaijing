@@ -1,0 +1,24 @@
+# 出处：02_requirements/06 §3（标准属性曲线表）、§6（二十节点修为表“所需修为”列）；06_data/04 §5.1（realm_nodes 字段）。
+# 第二来源：tools/equipment_growth_validator.py 的 parse_growth 解析出的成长表（逐格一致，2026-11-28 核对）。
+# 列：node realm_id stage_index cultivation_required attack hp defense k
+# cultivation_required 是从本节点升到下一节点所需修为；节点 20 没有下一节点，记 0。
+1 lianqi 1 1000 60 1200 30 50
+2 lianqi 2 1500 71 1427 36 59
+3 lianqi 3 2000 85 1697 42 71
+4 lianqi 4 3500 101 2018 50 84
+5 zhuji 1 8000 120 2400 60 100
+6 zhuji 2 10000 143 2854 71 119
+7 zhuji 3 12000 170 3394 85 141
+8 zhuji 4 18000 202 4036 101 168
+9 jindan 1 32000 240 4800 120 200
+10 jindan 2 40000 285 5708 143 238
+11 jindan 3 48000 339 6788 170 283
+12 jindan 4 72000 404 8073 202 336
+13 yuanying 1 128000 480 9600 240 400
+14 yuanying 2 160000 571 11416 285 476
+15 yuanying 3 192000 679 13576 339 566
+16 yuanying 4 320000 807 16145 404 673
+17 huashen 1 384000 960 19200 480 800
+18 huashen 2 512000 1142 22833 571 951
+19 huashen 3 704000 1358 27153 679 1131
+20 huashen 4 0 1615 32290 807 1345

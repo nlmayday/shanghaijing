@@ -1,0 +1,10 @@
+# 出处：02_requirements/06 §3（每四个节点翻倍）、§4（裸装承担标准锚点的份额）；
+# 02_requirements/04 §3（基础移动速度 4.5 米/秒，按 02_requirements/05 §2.1 存毫米/秒）。
+# bare_rounding：裸装拆分的取整方式原文没写（ISS-064），测试暂用 round_half_up，与锚点表的 round 一致。
+# 列：key value
+nodes_per_realm 4
+bare_attack_share_bps 5000
+bare_hp_share_bps 6000
+bare_defense_share_bps 5000
+base_move_speed_mm_s 4500
+bare_rounding round_half_up
