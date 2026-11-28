@@ -1,6 +1,8 @@
+# node.<效果ID>.skill_ids：功法节点效果作用的技能（效果表没有技能字段，ISS-101③、ISS-118），按 04§5.3–§8.3 节点原文所写技能录入，
+# 顺序有含义：单技能的节点只列该技能；“A 命中后 B 的冷却减少”列 [A, B]；“A 命中叠层、B 提供场地”列 [A, B]；协同列兽灵攻击技能。
 # 切换消耗＝当前境界标准普通刷怪 15 分钟的灵石；std_stone_per_hour 是主数值表§3 的普通怪 600r/小时。乘 r 后的取整见 ISS-065。
 param_set: SKILL-MANUALS-V1
-sources: [02_requirements/06§11, 02_requirements/00§3]
+sources: [02_requirements/06§11, 02_requirements/00§3, 02_requirements/04§5.3, 02_requirements/04§6.3, 02_requirements/04§7.3, 02_requirements/04§8.3]
 meta:
   schema_version: 1
   content_version: 1
@@ -18,3 +20,22 @@ params:
   switch_rule.cost: {type: _min, value: 15}
   switch_rule.cooldown_ms: {type: _ms, value: 1800000}
   switch_rule.std_stone_per_hour: {type: _amount, value: 600}
+  # 04§5.3 杀伐：筑基 破军斩消耗破绽；金丹 御剑突进命中破绽目标后破军斩剩余 CD 减少。
+  node.qmj_sha_zhuji.skill_ids: {type: _ids, value: [qmj_a1]}
+  node.qmj_sha_jindan.skill_ids: {type: _ids, value: [qmj_a2, qmj_a1]}
+  # 04§5.3 青元：炼气 普攻命中获得剑气；筑基 万剑横扫消耗全部剑气。
+  node.qmj_qing_lianqi.skill_ids: {type: _ids, value: [qmj_a0]}
+  node.qmj_qing_zhuji.skill_ids: {type: _ids, value: [qmj_a3]}
+  # 04§6.3 血煞：炼气 主动防御期间（金身诀生效期间或破阵冲霸体期间）受击形成反击；筑基 崩山拳消耗反击再提高输出组。
+  node.zyw_xue_lianqi.skill_ids: {type: _ids, value: [zyw_a2, zyw_a3]}
+  node.zyw_xue_zhuji.skill_ids: {type: _ids, value: [zyw_a0]}
+  # 04§7.3 毒经：炼气 丹火命中毒雾内目标叠毒蚀（毒雾由腐灵毒雾提供）。
+  node.bcd_du_lianqi.skill_ids: {type: _ids, value: [bcd_a0, bcd_a1]}
+  # 04§8.3 契兽：炼气 灵弹连续命中附兽印；筑基 灵兽扑袭命中兽印目标；金丹 兽印目标受职业兽灵攻击（扑袭、同契，04§9.1）叠协同。
+  node.wly_qi_lianqi.skill_ids: {type: _ids, value: [wly_a0]}
+  node.wly_qi_zhuji.skill_ids: {type: _ids, value: [wly_a1]}
+  node.wly_qi_jindan.skill_ids: {type: _ids, value: [wly_a1, wly_q2]}
+  # 04§8.3 御风：筑基 缚灵术命中后御风步剩余 CD 减少；金丹 与目标保持 5–8 米时伤害提高。
+  node.wly_feng_zhuji.skill_ids: {type: _ids, value: [wly_a2, wly_a3]}
+  node.wly_feng_jindan.min_m: {type: _m, value: 5}
+  node.wly_feng_jindan.max_m: {type: _m, value: 8}

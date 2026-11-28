@@ -1,7 +1,8 @@
 # 战斗矩阵与 PVP 对局时长参数：怪物层级、静态标准玩家、128 格与对局规格、时长观察线与阻塞线。
 # 键名与 server/internal/rules/combat/matrix/testdata/matrix.json 对应。体修与回春丹修为长区间对局（DEC-2026-012）。
 param_set: COMBAT-MATRIX-V1
-sources: [02_requirements/10§2, 02_requirements/10§2.1, 02_requirements/04§3.1, 02_requirements/04§10.2, 02_requirements/00§9, 07_qa/02§4.1]
+sources: [02_requirements/10§2, 02_requirements/10§2.1, 02_requirements/04§3.1, 02_requirements/04§10.2, 02_requirements/00§9, 07_qa/02§4.1, 02_requirements/23§3, 02_requirements/23§6,
+  05_technology/01§4.1]
 meta:
   schema_version: 1
   content_version: 1
@@ -89,3 +90,25 @@ params:
   duration.long.observe_max_ms: {type: _ms, value: 90000}
   duration.long.block_min_ms: {type: _ms, value: 0}
   duration.long.block_max_ms: {type: _ms, value: 120000}
+  # 时间轴步长：world_runtime.tick_hz（05_technology/01§4.1，20 次/秒）。
+  timeline.tick_hz: {type: _count, value: 20}
+  # 128 格的场景（07_qa/02§4.1：PVE/PVP × 单体/群体）。
+  cells.scenes: {type: _ids, value: [PVE, PVP]}
+  # 矩阵节点：23§6 的 G 档比值同节点比较，G3 须化神（23§3），取化神首节点 17（与 A 线 matrix.json 标尺锚点同节点）。
+  cells.node: {type: _count, value: 17}
+  # PVE 单体与群体格的对手层级：原文未给（ISS-118），暂取精英与普通近战（群体按 cells.group_targets 个）。
+  cells.pve_single_tier: {type: _id, value: elite}
+  cells.pve_group_tier: {type: _id, value: normal_melee}
+  # 对局档位与档位端（04§3.1：G1/G2/G3 × 攻/中/防；“中”为 23§6 标尺本身）。
+  duels.bands: {type: _ids, value: [G1, G2, G3]}
+  duels.ends: {type: _ids, value: [ATTACK, MID, DEFENSE]}
+  # 标尺构筑的装备系数（攻击/HP/防御，23§6 表：品阶系数×加权资质×(1+强化增幅)）；角色总值＝裸装份额×职业系数＋装备份额×装备系数。
+  ruler.g1.equip_atk_fp: {type: _fp, value: 10600}
+  ruler.g1.equip_hp_fp: {type: _fp, value: 10600}
+  ruler.g1.equip_def_fp: {type: _fp, value: 10600}
+  ruler.g2.equip_atk_fp: {type: _fp, value: 15400}
+  ruler.g2.equip_hp_fp: {type: _fp, value: 15400}
+  ruler.g2.equip_def_fp: {type: _fp, value: 15100}
+  ruler.g3.equip_atk_fp: {type: _fp, value: 20000}
+  ruler.g3.equip_hp_fp: {type: _fp, value: 20000}
+  ruler.g3.equip_def_fp: {type: _fp, value: 19800}

@@ -1,11 +1,13 @@
 package bind
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
@@ -14,11 +16,11 @@ import (
 // kept as a parameter set until the P1 contract, DEC-2026-085).
 const matrixSet = "COMBAT-MATRIX-V1"
 
-// Matrix binds matrix.Params from COMBAT-MATRIX-V1, skill/manuals and
-// combat/builds/build_band; a is the bound attribute package used to
-// aggregate assembled loadouts. Manual roles, the duel bands and band ends
-// and the matrix scenes have no field in the configuration (ISS-115) and
-// are returned as gaps; Validate does not need them.
+// Matrix binds matrix.Params from COMBAT-MATRIX-V1, skill/manuals,
+// combat/builds/build_band and build_recommendation (manual roles, 23 §4.2);
+// a is the bound attribute package used to aggregate assembled loadouts.
+// The matrix scenes (07_qa/02 §4.1) and the duel bands and band ends
+// (04 §3.1) are COMBAT-MATRIX-V1 cells.scenes, duels.bands, duels.ends.
 func Matrix(src Source, a attr.Params) (matrix.Params, []string, error) {
 	c := &bctx{src: src}
 	r, err := newSetReader(c, matrixSet)
@@ -38,14 +40,29 @@ func Matrix(src Source, a attr.Params) (matrix.Params, []string, error) {
 			Attack: num.RatioFP(r.int(k + ".atk_fp")), Interval: num.Millis(r.int(k + ".interval_ms")), Utilization: num.BPS(r.int(k + ".util_bps")), Players: r.int(k + ".players")})
 	}
 	long := stringsOf(r.ps.Params["duels.long_manual_ids"].Value)
+	roles := map[string]string{}
+	for _, b := range src.ActiveRows("combat/builds/build_recommendation") {
+		roles[asString(b["manual_id"])] = asString(b["role_id"])
+	}
 	for _, m := range src.ActiveRows("skill/manuals") {
 		id := asString(m["manual_id"])
-		p.Manuals = append(p.Manuals, matrix.ManualInfo{Manual: build.ManualID(id), Class: build.ClassID(asString(m["class_id"])), LongDuel: slices.Contains(long, id)})
+		if roles[id] == "" {
+			c.gap("build_recommendation 没有 %s 的职责", id)
+		}
+		p.Manuals = append(p.Manuals, matrix.ManualInfo{Manual: build.ManualID(id), Class: build.ClassID(asString(m["class_id"])), Role: roles[id], LongDuel: slices.Contains(long, id)})
 	}
 	for _, b := range src.ActiveRows("combat/builds/build_band") {
 		p.Cells.Bands = append(p.Cells.Bands, build.Band(asString(b["band_id"])))
 	}
-	c.gap("功法职责（23§4.2）、对局档位与档位端（攻/中/防）、矩阵场景没有配置字段（ISS-115），matrix.Params 对应部分为空")
+	for _, s := range r.strs("cells.scenes") {
+		p.Cells.Scenes = append(p.Cells.Scenes, combat.SceneType(s))
+	}
+	for _, b := range r.strs("duels.bands") {
+		p.Duels.Bands = append(p.Duels.Bands, build.Band(b))
+	}
+	for _, e := range r.strs("duels.ends") {
+		p.Duels.Ends = append(p.Duels.Ends, matrix.BandEnd(e))
+	}
 	if err := r.err(); err != nil {
 		return p, c.gaps, err
 	}
@@ -56,4 +73,90 @@ func durationLine(r *setReader, class string) matrix.DurationLine {
 	k := "duration." + class
 	return matrix.DurationLine{ObserveMin: num.Millis(r.int(k + ".observe_min_ms")), ObserveMax: num.Millis(r.int(k + ".observe_max_ms")),
 		BlockMin: num.Millis(r.int(k + ".block_min_ms")), BlockMax: num.Millis(r.int(k + ".block_max_ms"))}
+}
+
+// strs reads a list parameter; a missing key fails the binding.
+func (r *setReader) strs(key string) []string {
+	p, ok := r.ps.Params[key]
+	if !ok {
+		r.miss = append(r.miss, key)
+	}
+	return stringsOf(p.Value)
+}
+
+// MatrixRulerParams are the matrix inputs the A-line matrix.Params has no
+// field for: the matrix node, the PVE opponents, the 23 §6 ruler equipment
+// coefficients, the 23 §6 attribute bands (band_attribute_range) and the
+// base crit of 05 §2.1 that every assembled body carries.
+type MatrixRulerParams struct {
+	Node                        build.Node
+	PVESingleTier, PVEGroupTier string
+	// Equip is the ruler equipment coefficient (attack, HP, defense) per
+	// band; G0 has no ruler (23 §6).
+	Equip    map[build.Band][3]num.RatioFP
+	Ranges   []AttrRange
+	CritBase num.BPS
+	CritMult num.BPS
+}
+
+// AttrRange is one band_attribute_range row; Role "" applies to every role.
+type AttrRange struct {
+	Band     build.Band
+	Role     string
+	Axis     string // ATK, HP, DEF
+	Min, Max num.RatioFP
+}
+
+// Range returns the band's range on an axis for a role (a role row first,
+// else the band's all-role row).
+func (p MatrixRulerParams) Range(b build.Band, role, axis string) (lo, hi num.RatioFP, ok bool) {
+	for _, pass := range []string{role, ""} {
+		for _, r := range p.Ranges {
+			if r.Band == b && r.Role == pass && r.Axis == axis {
+				return r.Min, r.Max, true
+			}
+		}
+	}
+	return 0, 0, false
+}
+
+// MatrixRuler binds MatrixRulerParams from COMBAT-MATRIX-V1,
+// COMBAT-COMBAT-RULES-V1 and combat/builds/band_attribute_range.
+func MatrixRuler(src Source) (MatrixRulerParams, error) {
+	c := &bctx{src: src}
+	r, err := newSetReader(c, matrixSet)
+	if err != nil {
+		return MatrixRulerParams{}, err
+	}
+	p := MatrixRulerParams{Node: build.Node(r.int("cells.node")), PVESingleTier: strings.ToUpper(r.str("cells.pve_single_tier")),
+		PVEGroupTier: strings.ToUpper(r.str("cells.pve_group_tier")), Equip: map[build.Band][3]num.RatioFP{}}
+	for _, band := range r.names("ruler.", ".equip_atk_fp") {
+		k := "ruler." + band
+		p.Equip[build.Band(strings.ToUpper(band))] = [3]num.RatioFP{num.RatioFP(r.int(k + ".equip_atk_fp")), num.RatioFP(r.int(k + ".equip_hp_fp")), num.RatioFP(r.int(k + ".equip_def_fp"))}
+	}
+	if err := r.err(); err != nil {
+		return p, err
+	}
+	res := Resolver{Src: src}
+	base, err := res.Int("param:COMBAT-COMBAT-RULES-V1/crit.base_rate")
+	if err != nil {
+		return p, err
+	}
+	mult, err := res.Int("param:COMBAT-COMBAT-RULES-V1/crit.damage_multiplier")
+	if err != nil {
+		return p, err
+	}
+	p.CritBase, p.CritMult = num.BPS(base), num.BPS(mult)
+	for _, row := range src.ActiveRows("combat/builds/band_attribute_range") {
+		axis := asString(row["axis"])
+		if axis != "ATK" && axis != "HP" && axis != "DEF" {
+			continue // G2/G3 core-metric rows are ratios to G1, not panel bands
+		}
+		p.Ranges = append(p.Ranges, AttrRange{Band: build.Band(asString(row["band_id"])), Role: asString(row["role_id"]), Axis: axis,
+			Min: num.RatioFP(intOf(row, "min_fp")), Max: num.RatioFP(intOf(row, "max_fp"))})
+	}
+	if len(p.Ranges) == 0 {
+		return p, fmt.Errorf("combat/builds/band_attribute_range: no attribute rows")
+	}
+	return p, nil
 }
