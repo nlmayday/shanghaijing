@@ -127,28 +127,29 @@ type EquipmentInstance struct {
 
 // SoulInstance carries every field of 02_requirements/08 §3.
 type SoulInstance struct {
-	InstanceID    id.ID
-	SpeciesID     SpeciesID
-	ActiveSkillID SkillID
-	Grade         Grade
-	Aptitude      num.BPS // 10000 = 1.00
-	PassiveAffix  PassiveID
-	MutationID    MutationID // empty = none
-	Compatibility int
-	Binding       bool
-	SoulRealm     RealmID
-	SourceType    SourceType
-	SourceRegion  string
-	SourceEvent   id.ID
-	OriginalOwner id.ID
-	CurrentOwner  id.ID
-	CreatedAt     time.Time
-	Lineage       []id.ID
-	TaxState      string
-	WashCount     int
-	EquippedSlot  string // empty = not equipped; slot names per 02_requirements/08 §4
-	ActiveEnabled bool
-	Version       int64
+	InstanceID     id.ID
+	SpeciesID      SpeciesID
+	ActiveSkillID  SkillID
+	Grade          Grade
+	Aptitude       num.BPS // 10000 = 1.00
+	PassiveAffix   PassiveID
+	MutationID     MutationID // empty = none
+	Compatibility  int
+	Binding        bool
+	SoulRealm      RealmID
+	SourceType     SourceType
+	SourceRegion   string
+	SourceEvent    id.ID
+	OriginalOwner  id.ID
+	CurrentOwner   id.ID
+	CreatedAt      time.Time
+	Lineage        []id.ID
+	TaxState       string
+	WashCount      int
+	EquippedSlot   string       // "" = not equipped; otherwise a SoulSlot code (DEC-2026-059)
+	SourceCategory SoulCategory // source_category (DEC-2026-052, 059)
+	ActiveEnabled  bool
+	Version        int64
 }
 
 // Loadout is one character build (P0-S04).
