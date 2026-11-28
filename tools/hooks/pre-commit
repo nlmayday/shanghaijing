@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# 提交前检查（make hooks 安装）：设计文档、美术原图、内网地址、口令不进 git。
+exec "$(git rev-parse --show-toplevel)/tools/checks/guard.sh" staged

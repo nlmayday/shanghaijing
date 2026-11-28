@@ -1,0 +1,48 @@
+# 持续集成（P0-D02）：每次推送在 amd64 上执行 make ci——生成后无差异、离线测试、
+# 其余 make check 步骤（含设计文档保护与密钥扫描）。设计文档不在公开仓库里，design-check 跳过并写明原因。
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 设计文档保护要检查全部历史。
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: 安装 buf
+        run: |
+          BUF_VERSION=1.75.0
+          curl -sSfL -o /usr/local/bin/buf \
+            "https://github.com/bufbuild/buf/releases/download/v${BUF_VERSION}/buf-Linux-x86_64"
+          chmod +x /usr/local/bin/buf
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 记录架构
+        run: uname -m && go version
+
+      - name: make ci
+        run: make ci

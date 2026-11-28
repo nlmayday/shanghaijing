@@ -10,6 +10,14 @@ REPORTS := reports
 DESIGN_PATHS := design art
 
 # 只导出 .env 里的变量，不导出本文件的其他变量（避免每行命令都展开 $(shell ...)）。
+# 在 git worktree 里先读主检出目录的 .env，再读本目录的 .env（后者覆盖前者）。
+MAIN_WT := $(shell git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+ifneq ($(MAIN_WT),)
+ifneq ($(realpath $(MAIN_WT)),$(realpath $(CURDIR)))
+-include $(MAIN_WT)/.env
+export $(shell sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p' $(MAIN_WT)/.env 2>/dev/null)
+endif
+endif
 -include .env
 export $(shell sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p' .env 2>/dev/null)
 
@@ -35,8 +43,10 @@ LDFLAGS = -X $(BUILDINFO).commit=$(GIT_COMMIT) -X $(BUILDINFO).builtAt=$(BUILT_A
 # 集成测试连接开发机（server/internal/persist/README.md §2）。口令文件由 make deploy 生成，不进仓库。
 DB_PORT := 18432
 REDIS_PORT := 18379
-DB_PASSWORD = $$(tr -d '[:space:]' < '$(CURDIR)/deploy/.db-password')
-REDIS_PASSWORD = $$(tr -d '[:space:]' < '$(CURDIR)/deploy/.redis-password')
+# 口令文件只有一份，放在主检出目录的 deploy/ 下，各 worktree 共用（deploy/deploy.sh 同一规则）。
+SECRETS_DIR := $(if $(MAIN_WT),$(MAIN_WT),$(CURDIR))/deploy
+DB_PASSWORD = $$(tr -d '[:space:]' < '$(SECRETS_DIR)/.db-password')
+REDIS_PASSWORD = $$(tr -d '[:space:]' < '$(SECRETS_DIR)/.redis-password')
 STORE_ENV = SHJ_TEST_REQUIRE_STORES=1 \
 	SHJ_TEST_DATABASE_URL="postgres://shj:$(DB_PASSWORD)@$(SHJ_DEV_HOST):$(DB_PORT)/shj?sslmode=disable" \
 	SHJ_TEST_REDIS_URL="redis://:$(REDIS_PASSWORD)@$(SHJ_DEV_HOST):$(REDIS_PORT)/1"
@@ -47,14 +57,14 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link assets assets-report \
 	sim-combat sim-loot sim-growth sim-graduation sim-economy \
-	deploy status logs down e2e
+	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
 # ---------------------------------------------------------------- 检查
 
-check: gen-ensure check-fmt check-vet check-staticcheck check-go-test check-cover check-imports check-forbid check-ts check-size check-bench ## 合入前的全部检查：格式、vet、staticcheck、-race 单测、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退
+check: gen-ensure check-fmt check-vet check-staticcheck check-go-test check-cover check-imports check-forbid check-ts check-size check-bench check-guard check-scripts ## 合入前的全部检查：格式、vet、staticcheck、-race 单测、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试
 	@echo "make check: 全部通过"
 
 check-fmt: ## gofmt 格式检查
@@ -97,6 +107,24 @@ check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，�
 	if [ ! -f $(BENCH_BASELINE) ]; then echo "基准回退：没有 $(BENCH_BASELINE)，本步跳过（make bench-baseline 生成）"; exit 0; fi; \
 	$(MAKE) -s bench && $(CHECK) bench -old ../$(BENCH_BASELINE) -new ../$(REPORTS)/bench.txt -max-slowdown $(BENCH_MAX_SLOWDOWN)
 
+check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图，文件里没有内网地址、口令、令牌
+	tools/checks/guard.sh tracked
+
+check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、部署脚本演练端口
+	tools/checks/guard_test.sh
+	deploy/deploy_test.sh
+
+hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
+	git config core.hooksPath tools/hooks
+	@echo "已安装：git 提交前执行 tools/hooks/pre-commit"
+
+ci: ## 持续集成执行的全部步骤：生成后无差异、离线测试、其余检查、设计核对（无设计文档时跳过）
+	$(MAKE) gen
+	@if [ -n "$$(git status --porcelain)" ]; then echo "make gen 之后工作区有差异："; git status --porcelain; exit 1; fi
+	$(MAKE) test-offline
+	$(MAKE) check
+	@if [ -d design ]; then $(MAKE) design-check; else echo "design-check 跳过：持续集成里没有设计文档目录（只在开发机上，AGENTS.md §9）"; fi
+
 check-selftest: ## make check 的自检：未格式化的 Go 文件、有类型错误的 TS 文件各使检查失败
 	tools/checks/selftest.sh
 
@@ -113,7 +141,7 @@ bench-baseline: bench ## 把本次基准结果存成本平台的基线（提交�
 
 test: ## 全部测试，含连接开发机 PostgreSQL 与 Redis 的集成测试
 	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）；离线请用 make test-offline"; exit 1; }
-	@test -s '$(CURDIR)/deploy/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy，或用 make test-offline"; exit 1; }
+	@test -s '$(SECRETS_DIR)/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy，或用 make test-offline"; exit 1; }
 	@$(MAKE) -s gen-ensure
 	@$(STORE_ENV) go -C $(GO_DIR) test -race -count=1 ./...
 	pnpm -r --if-present run test
@@ -148,12 +176,16 @@ data-check: ## 校验 data/config（shj-cfg check，P0-D06）
 design-check: ## 设计文档、公式库期望文件、配置三方核对（P0-D13）
 	@echo "make design-check 由 P0-D13 实现"; exit 1
 
-design-link: ## 在 git worktree 里把 design/ 和 art/ 链到主检出目录
-	@main="$${SHJ_DESIGN_DIR:-$$(git worktree list --porcelain | sed -n '1s/^worktree //p')}"; \
-	if [ "$$main" = "$$(pwd -P)" ]; then echo "这里就是主检出目录，不需要链接"; exit 0; fi; \
+design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR（没写在本目录 .env 时读主检出目录的 .env）
+	@main_wt="$$(git worktree list --porcelain | sed -n '1s/^worktree //p')"; \
+	dir="$${SHJ_DESIGN_DIR:-}"; \
+	if [ -z "$$dir" ] && [ -f "$$main_wt/.env" ]; then dir="$$(sed -n 's/^SHJ_DESIGN_DIR=//p' "$$main_wt/.env" | tail -1)"; fi; \
+	if [ -z "$$dir" ]; then echo "没有设置 SHJ_DESIGN_DIR（设计文档所在的主检出目录），写进 .env 后再执行"; exit 1; fi; \
+	if [ ! -d "$$dir" ]; then echo "SHJ_DESIGN_DIR=$$dir 不是目录"; exit 1; fi; \
+	if [ "$$(cd "$$dir" && pwd -P)" = "$$(pwd -P)" ]; then echo "这里就是主检出目录，不需要链接"; exit 0; fi; \
 	for p in $(DESIGN_PATHS); do \
 		if [ -e "$$p" ] || [ -L "$$p" ]; then continue; fi; \
-		if [ -e "$$main/$$p" ]; then ln -s "$$main/$$p" "$$p" && echo "链接 $$p -> $$main/$$p"; fi; \
+		if [ -e "$$dir/$$p" ]; then ln -s "$$dir/$$p" "$$p" && echo "链接 $$p -> $$dir/$$p"; fi; \
 	done
 
 # ---------------------------------------------------------------- 素材
@@ -183,17 +215,20 @@ sim-economy: ## 365 日经济模拟骨架报告（P0-D14）
 
 # ---------------------------------------------------------------- 开发机
 
-deploy: ## 部署到开发机（P0-D02）
-	@echo "make deploy 由 P0-D02 实现"; exit 1
+deploy: ## 构建并部署到开发机：PostgreSQL、Redis、样张页、工作台网页与接口（端口见 deploy/PORTS.md）
+	deploy/deploy.sh up
 
-status: ## 开发机上的容器状态（P0-D02）
-	@echo "make status 由 P0-D02 实现"; exit 1
+deploy-dry-run: ## 只打印部署计划与端口，不连开发机
+	deploy/deploy.sh --dry-run
 
-logs: ## 跟踪开发机上的服务日志（P0-D02）
-	@echo "make logs 由 P0-D02 实现"; exit 1
+status: ## 开发机上的容器状态
+	deploy/deploy.sh status
 
-down: ## 停掉开发机上的栈（P0-D02）
-	@echo "make down 由 P0-D02 实现"; exit 1
+logs: ## 跟踪开发机上的服务日志
+	deploy/deploy.sh logs
+
+down: ## 停掉开发机上的栈
+	deploy/deploy.sh down
 
 e2e: ## 浏览器端到端测试（脚本由 P0-C12 编写）
 	@if grep -q '"test"' e2e/package.json 2>/dev/null; then pnpm -C e2e test; \

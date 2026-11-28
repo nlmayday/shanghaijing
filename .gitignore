@@ -40,3 +40,4 @@ __pycache__/
 /server/internal/gen/pb/
 /web/src/gen/shj/
 /ops/src/gen/shj/
+/deploy/.bundle/

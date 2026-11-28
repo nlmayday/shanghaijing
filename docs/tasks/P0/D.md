@@ -30,20 +30,20 @@
     - [x] 构建产物带版本信息（提交哈希、构建时间、配置哈希）
   - 完成标准：干净检出后 `make gen && make check` 通过；`make help` 列出全部目标
 
-- [ ] **P0-D02 持续集成、设计文档保护与开发机部署骨架**（M；依赖 P0-D01）
+- [x] **P0-D02 持续集成、设计文档保护与开发机部署骨架**（M；依赖 P0-D01）
   - 依据：`AGENTS.md`§1、§9、§10、§11；`05_technology/01`§1；NFR-SEC-004、NFR-SEC-005、NFR-MAINT-005
   - 测试先行：
-    - [ ] 在临时仓库里强行加入一个位于设计文档目录下的文件：提交前检查拒绝，持续集成里的同一检查也拒绝
-    - [ ] 文件里出现形似内网地址、口令或令牌的内容时，密钥扫描拒绝；`.env.example` 的空值不误报
-    - [ ] 在一个 git worktree 里执行 `make design-link`：设计文档目录可读；重复执行不报错；链接本身不出现在 `git status`
-    - [ ] 没有设置 `SHJ_DESIGN_DIR` 时，`make design-link` 给出明确提示并以非零码退出
-    - [ ] 部署脚本的演练模式打印出的全部端口都在 18000–18999 之间，且与 `deploy/PORTS.md` 一致
+    - [x] 在临时仓库里强行加入一个位于设计文档目录下的文件：提交前检查拒绝，持续集成里的同一检查也拒绝
+    - [x] 文件里出现形似内网地址、口令或令牌的内容时，密钥扫描拒绝；`.env.example` 的空值不误报
+    - [x] 在一个 git worktree 里执行 `make design-link`：设计文档目录可读；重复执行不报错；链接本身不出现在 `git status`
+    - [x] 没有设置 `SHJ_DESIGN_DIR` 时，`make design-link` 给出明确提示并以非零码退出
+    - [x] 部署脚本的演练模式打印出的全部端口都在 18000–18999 之间，且与 `deploy/PORTS.md` 一致
   - 实现：
-    - [ ] 持续集成：每次推送执行 `make gen` 后检查无差异、`make test-offline`、其余 `make check` 步骤、设计文档保护检查、密钥扫描；运行环境为 amd64
-    - [ ] 提交前检查的安装脚本（`make hooks`）
-    - [ ] `make design-link`：在当前工作目录建立指向 `SHJ_DESIGN_DIR` 下各设计目录的链接
-    - [ ] `deploy/compose.yaml`：PostgreSQL、Redis、静态站点，外加给工作台接口留的服务位；`deploy/deploy.sh` 读 `SHJ_DEV_HOST`，在开发机上生成口令并只保存在不进仓库的文件里。参考 mir3 的 `deploy/`
-    - [ ] `make deploy`、`make status`、`make logs`、`make down`
+    - [x] 持续集成：每次推送执行 `make gen` 后检查无差异、`make test-offline`、其余 `make check` 步骤、设计文档保护检查、密钥扫描；运行环境为 amd64
+    - [x] 提交前检查的安装脚本（`make hooks`）
+    - [x] `make design-link`：在当前工作目录建立指向 `SHJ_DESIGN_DIR` 下各设计目录的链接
+    - [x] `deploy/compose.yaml`：PostgreSQL、Redis、静态站点，外加给工作台接口留的服务位；`deploy/deploy.sh` 读 `SHJ_DEV_HOST`，在开发机上生成口令并只保存在不进仓库的文件里。参考 mir3 的 `deploy/`
+    - [x] `make deploy`、`make status`、`make logs`、`make down`
   - 完成标准：持续集成对 `main` 全绿；开发机上 PostgreSQL 与 Redis 可用，P0-B16 的集成测试能连上；仓库里搜不到任何内网地址
 
 - [ ] **P0-D03 素材转换工具移植与占位图生成器**（M；依赖 P0-D01）

@@ -1,0 +1,115 @@
+# 开发机上的《山海玄劫》栈（P0-D02）。由 deploy/deploy.sh 复制到开发机后启动；
+# 端口见 deploy/PORTS.md，口令由 deploy.sh 生成并写进开发机上本目录的 .env，不进仓库。
+name: ${COMPOSE_PROJECT_NAME:-shanghaijing}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shj
+      POSTGRES_DB: shj
+      POSTGRES_PASSWORD: ${SHJ_DB_PASSWORD:?set SHJ_DB_PASSWORD in .env}
+    # 开发机与别的栈共用，设置取小。
+    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=60"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # 本机的迁移与集成测试要连。开发机若能从外网访问，设 SHJ_DB_BIND=127.0.0.1。
+      - "${SHJ_DB_BIND:-0.0.0.0}:${SHJ_DB_PORT:-18432}:5432"
+    mem_limit: 512m
+    shm_size: 128m
+    pids_limit: 256
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shj -d shj"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # 口令由 shell 自己的 printf 写进内存里的配置文件，不出现在进程列表里。
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'requirepass %s\nmaxmemory 96mb\nmaxmemory-policy volatile-lru\nsave ""\nappendonly no\n' "$$REDIS_PASSWORD" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf
+    environment:
+      REDIS_PASSWORD: ${SHJ_REDIS_PASSWORD:?set SHJ_REDIS_PASSWORD in .env}
+      REDISCLI_AUTH: ${SHJ_REDIS_PASSWORD:?set SHJ_REDIS_PASSWORD in .env}
+    ports:
+      - "${SHJ_REDIS_BIND:-0.0.0.0}:${SHJ_REDIS_PORT:-18379}:6379"
+    mem_limit: 128m
+    pids_limit: 128
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # 数值工作台计算接口（P0-D15 交付 shj-workbench 后启用：deploy.sh 发现二进制时打开 workbench 配置组）。
+  workbench:
+    profiles: ["workbench"]
+    build:
+      context: .
+      dockerfile: workbench.Dockerfile
+    environment:
+      SHJ_WORKBENCH_ADDR: ":8000"
+      SHJ_CONFIG_DIR: /data/config
+      GOMEMLIMIT: 400MiB
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "${SHJ_WORKBENCH_BIND:-0.0.0.0}:${SHJ_WORKBENCH_PORT:-18000}:8000"
+    mem_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  # 静态站点：玩家网页与样张页（player-web），数值工作台网页（ops-web）。
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./site/web:/srv/web:ro
+      - ./site/ops:/srv/ops:ro
+    ports:
+      - "${SHJ_PLAYER_WEB_PORT:-18020}:8020"
+      - "${SHJ_OPS_WEB_PORT:-18010}:8010"
+    mem_limit: 64m
+    cpus: 1
+    pids_limit: 128
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  pgdata:
