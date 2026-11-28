@@ -2,7 +2,6 @@ package calc
 
 import (
 	"errors"
-	"math"
 	"slices"
 
 	"google.golang.org/protobuf/proto"
@@ -13,15 +12,16 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )
 
 // Sampling limits of SimulateLoot: the request runs inline, so its size is
-// bounded; the confidence interval is the 99% normal approximation.
+// bounded; the intervals are Bonferroni simultaneous 99% intervals over the
+// response's checks, the shj-sim loot convention (DEC-2026-088, DEC-2026-090).
 const (
 	lootMaxSamples     = 200_000
 	lootDefaultSamples = 10_000
 	lootConfidenceBPS  = 9900
-	lootZ99            = 2.5758293035489
 	genIDStride        = 64 // generation event IDs reserved per sampled death
 )
 
@@ -145,10 +145,17 @@ func (t *lootTally) add(p loot.Params, r loot.DeathResult, dist loot.GradeDistri
 	t.souls += int64(len(r.Souls))
 }
 
+// lootCheck is one binomial check before its interval is set.
+type lootCheck struct {
+	id           string
+	trials, hits int64
+	theory       float64
+}
+
 func (t lootTally) estimates(p loot.Params, tp loot.TierProfile, dist loot.GradeDistribution) []*pb.ProbabilityEstimate {
-	out := []*pb.ProbabilityEstimate{
-		estimate("equip.success", t.equipRolls, t.equipHits, tp.EquipChance.Float64()),
-		estimate("soul.success", t.soulRolls, t.soulHits, tp.SoulChance.Float64()),
+	checks := []lootCheck{
+		{"equip.success", t.equipRolls, t.equipHits, tp.EquipChance.Float64()},
+		{"soul.success", t.soulRolls, t.soulHits, tp.SoulChance.Float64()},
 	}
 	var sum uint64
 	for _, w := range dist.Weights {
@@ -156,24 +163,34 @@ func (t lootTally) estimates(p loot.Params, tp loot.TierProfile, dist loot.Grade
 	}
 	for i, g := range p.Grades {
 		if sum > 0 {
-			out = append(out, estimate("equip.quality."+string(g), t.equipment-t.illegal, t.grades[i], float64(dist.Weights[i])/float64(sum)))
+			checks = append(checks, lootCheck{"equip.quality." + string(g), t.equipment - t.illegal, t.grades[i], float64(dist.Weights[i]) / float64(sum)})
 		}
+	}
+	var m int64
+	for _, c := range checks {
+		if c.trials > 0 {
+			m++
+		}
+	}
+	z := sim.BonferroniZ(sim.FamilyAlpha, m)
+	out := make([]*pb.ProbabilityEstimate, 0, len(checks))
+	for _, c := range checks {
+		out = append(out, estimate(c, z))
 	}
 	return out
 }
 
-// estimate is a binomial rate with its 99% normal-approximation interval
-// around the theoretical value.
-func estimate(id string, trials, hits int64, theory float64) *pb.ProbabilityEstimate {
-	e := &pb.ProbabilityEstimate{MetricId: id, Trials: trials, Hits: hits, TheoreticalMicro: toMicro(theory)}
-	if trials == 0 {
+// estimate is a binomial rate with its interval around the theoretical
+// value: sim.BinomialCIZ at the Bonferroni z of the response's checks.
+func estimate(c lootCheck, z float64) *pb.ProbabilityEstimate {
+	e := &pb.ProbabilityEstimate{MetricId: c.id, Trials: c.trials, Hits: c.hits, TheoreticalMicro: toMicro(c.theory)}
+	if c.trials == 0 {
 		e.WithinCi = true
 		return e
 	}
-	obs := float64(hits) / float64(trials)
-	half := lootZ99*math.Sqrt(theory*(1-theory)/float64(trials)) + 1/float64(trials)
-	e.ObservedMicro, e.CiLowMicro, e.CiHighMicro = toMicro(obs), toMicro(max(theory-half, 0)), toMicro(min(theory+half, 1))
-	e.WithinCi = obs >= theory-half && obs <= theory+half
+	ci := sim.BinomialCIZ(c.trials, c.hits, c.theory, z)
+	e.ObservedMicro, e.CiLowMicro, e.CiHighMicro = toMicro(ci.Observed), toMicro(ci.Low), toMicro(ci.High)
+	e.WithinCi = ci.Within
 	return e
 }
 

@@ -1,9 +1,11 @@
 package calc
 
 import (
+	"math"
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )
 
 // 04 §9.2: every active skill gets its mana cost from the unified formula,
@@ -55,6 +57,19 @@ func TestSimulateLootFormal(t *testing.T) {
 	}
 	if success == nil || success.GetTheoreticalMicro() <= 0 {
 		t.Fatalf("equip.success %+v", success)
+	}
+	// DEC-2026-090: the interval is the shj-sim loot one, Bonferroni over the
+	// response's checks: n·p ± (z·√(n·p·(1−p)) + ½) with z = BonferroniZ(α, m).
+	var m int64
+	for _, e := range resp.GetEstimates() {
+		if e.GetTrials() > 0 {
+			m++
+		}
+	}
+	p := float64(success.GetTheoreticalMicro()) / 1e6
+	want := sim.BinomialCIZ(success.GetTrials(), success.GetHits(), p, sim.BonferroniZ(sim.FamilyAlpha, m))
+	if d := success.GetCiHighMicro() - int64(math.Round(want.High*1e6)); d < -2 || d > 2 {
+		t.Errorf("equip.success interval high %d, want %v (Bonferroni over %d checks)", success.GetCiHighMicro(), want.High, m)
 	}
 	if l := resp.GetLegality(); l.GetEquipmentIllegal() != 0 || l.GetEquipmentGenerated() == 0 {
 		t.Errorf("legality %+v", l)
