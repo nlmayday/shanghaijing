@@ -38,14 +38,24 @@ export function drawGround(map: WhiteboxMap, palette: Palette): Graphics {
   return g;
 }
 
-/** 地标：底座菱形加一根立柱，脚底在地标坐标。 */
+/** 地标占地半边长（米）：白盒里一律画成 2×2 米的方柱。 */
+export const LANDMARK_HALF_M = 1;
+
+/** 地标：等距方柱，脚底（占地中心）在原点。顶面菱形加朝镜头的两个侧面。 */
 export function drawLandmark(heightM: number, palette: Palette): Container {
   const node = new Container();
-  const base = new Graphics();
-  base.poly(flat([[-1, -1], [1, -1], [1, 1], [-1, 1]])).fill({ color: palette.landmark, alpha: 0.5 });
-  const top = worldToScreen({ x: 0, y: 0, z: heightM });
-  const pillar = new Graphics();
-  pillar.rect(-6, top.sy, 12, -top.sy).fill({ color: palette.landmark }).stroke({ width: 1, color: palette.outline, alpha: 0.4 });
-  node.addChild(base, pillar);
+  const h = LANDMARK_HALF_M;
+  const lift = (pts: readonly (readonly [number, number])[], z: number): number[] =>
+    pts.flatMap(([x, y]) => {
+      const s = worldToScreen({ x, y, z });
+      return [s.sx, s.sy];
+    });
+  const g = new Graphics();
+  // 西南侧两个面朝镜头：x=-h 面（左）与 y=-h 面（右）
+  g.poly([...lift([[-h, h], [-h, -h]], 0), ...lift([[-h, -h], [-h, h]], heightM)]).fill({ color: palette.landmark, alpha: 0.85 });
+  g.poly([...lift([[-h, -h], [h, -h]], 0), ...lift([[h, -h], [-h, -h]], heightM)]).fill({ color: palette.landmark, alpha: 0.65 });
+  g.poly(lift([[-h, -h], [h, -h], [h, h], [-h, h]], heightM)).fill({ color: palette.landmark });
+  g.stroke({ width: 1, color: palette.outline, alpha: 0.35 });
+  node.addChild(g);
   return node;
 }

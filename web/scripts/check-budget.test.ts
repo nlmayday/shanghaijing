@@ -126,7 +126,9 @@ describe("包体积预算", () => {
     const merged: BuildManifest = {
       ...manifest,
       chunks: manifest.chunks.map((c) =>
-        c.fileName === "assets/WorldPage-b.js" ? { ...c, facade: null, modules: ["../node_modules/x/a.js", "src/world/WorldPage.tsx"] } : c,
+        c.fileName === "assets/WorldPage-b.js"
+          ? { ...c, facade: null, modules: ["../node_modules/x/a.js", "src/assets/loader.ts", "src/world/data/map.json", "src/world/WorldPage.tsx"] }
+          : c,
       ),
     };
     const report = checkBudget(merged, exact);

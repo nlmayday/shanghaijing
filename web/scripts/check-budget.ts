@@ -78,10 +78,15 @@ function staticClosure(
 
 /**
  * 懒加载分包对应的源码：通常是 facade；一个分包同时是几个模块的动态入口时（例如 PixiJS 内部懒加载的模块
- * 被合进了世界分包）facade 为空，改取分包里第一个本仓库源码模块。
+ * 被合进了世界分包）facade 为空，改取分包里落在某个登记类别下、路径层级最浅的本仓库源码模块（同层优先组件）。
  */
-function entrySource(chunk: ManifestChunk): string {
-  return chunk.facade ?? chunk.modules.find((m) => m.startsWith("src/")) ?? chunk.fileName;
+function entrySource(chunk: ManifestChunk, config: BudgetConfig): string {
+  if (chunk.facade) return chunk.facade;
+  const depth = (m: string): number => m.split("/").length;
+  const candidates = chunk.modules
+    .filter((m) => m.startsWith("src/") && categoryOf(m, config) !== undefined)
+    .sort((a, b) => depth(a) - depth(b) || Number(b.endsWith(".tsx")) - Number(a.endsWith(".tsx")) || a.localeCompare(b));
+  return candidates[0] ?? chunk.modules.find((m) => m.startsWith("src/")) ?? chunk.fileName;
 }
 
 function categoryOf(facade: string, config: BudgetConfig): BudgetCategory | undefined {
@@ -137,7 +142,7 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
   }
 
   for (const chunk of manifest.chunks.filter((c) => c.isDynamicEntry && !isOwned(c))) {
-    const facade = entrySource(chunk);
+    const facade = entrySource(chunk, config);
     const cat = categoryOf(facade, config);
     if (!cat) {
       errors.push(`懒加载分包 ${facade}（${chunk.fileName}）没有登记预算类别`);

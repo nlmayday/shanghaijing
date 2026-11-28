@@ -109,6 +109,7 @@ export const zhCN = {
   "loc.ui.world.failed": "世界画面初始化失败，请确认浏览器支持 WebGL 后刷新。",
 
   "loc.ui.world.position": "位置 {x}, {y}",
+  "loc.ui.world.unit_count": "静止单位",
   "loc.ui.world.unreachable": "无法到达该位置",
   "loc.ui.world.path_failed": "前方无路可走，已停止寻路",
 

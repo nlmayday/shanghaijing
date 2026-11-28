@@ -3,5 +3,10 @@
   "tileHalfWidthPx": 24,
   "tileHalfHeightPx": 12,
   "metreHeightPx": 29.4,
-  "baseViewport": { "width": 844, "height": 390 }
+  "baseViewport": {
+    "width": 844,
+    "height": 390
+  },
+  "flareSpriteScale": 0.39,
+  "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 29.4 ≈ 51 像素缩放"
 }

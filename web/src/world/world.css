@@ -27,7 +27,17 @@
   color: var(--c-text);
   font-family: var(--font-number);
   font-size: var(--fs-body);
-  pointer-events: none;
+}
+
+.world__units {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+}
+
+.world__units input {
+  accent-color: var(--c-accent);
 }
 
 .world__error {

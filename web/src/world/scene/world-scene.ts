@@ -3,13 +3,15 @@
 import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
 import type { WhiteboxMap } from "../map";
-import { worldToScreen, type WorldPoint } from "../projection";
+import type { WorldPoint } from "../projection";
 import type { Palette } from "./palette";
-import { drawGround, drawLandmark } from "./whitebox";
+import { drawGround } from "./whitebox";
 
 export interface WorldLayers {
   readonly ground: Container;
+  /** 贴地的地物（地表装饰、掉落圈），不参与遮挡排序。 */
   readonly objects: Container;
+  /** 单位与地标：按脚底位置排序（world-projection.md §3）。 */
   readonly units: Container;
   readonly fx: Container;
   readonly debug: Container;
@@ -52,13 +54,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   world.mask = mask;
   const layers = makeLayers(world);
   layers.ground.addChild(drawGround(map, palette));
-  for (const lm of map.landmarks) {
-    const node = drawLandmark(lm.heightM, palette);
-    const p = worldToScreen(lm);
-    node.position.set(p.sx, p.sy);
-    node.label = lm.id;
-    layers.objects.addChild(node);
-  }
+  layers.units.sortableChildren = true;
 
   let camera: CameraPos = clampCamera(map.bounds, map.spawn);
   const layout = (): void => {

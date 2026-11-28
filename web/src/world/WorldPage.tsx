@@ -18,6 +18,16 @@ interface DebugStats {
 }
 
 const DEBUG_REFRESH_MS = 250;
+/** 原型页可调的静止单位数（看帧率用）：默认、上限、步长。可用 #/world?units=200 指定初值。 */
+const UNITS_DEFAULT = 20;
+const UNITS_MAX = 400;
+const UNITS_STEP = 10;
+
+function initialUnits(): number {
+  const q = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+  const n = Number(q.get("units"));
+  return Number.isInteger(n) && n >= 0 && n <= UNITS_MAX ? n : UNITS_DEFAULT;
+}
 const NOTICE_MS = 2500;
 const NOTICE_COPY = { unreachable: "loc.ui.world.unreachable", "path-failed": "loc.ui.world.path_failed" } as const;
 
@@ -44,6 +54,8 @@ export default function WorldPage(): ReactElement {
   const [stick, setStick] = useState<JoystickState | null>(null);
   const [failed, setFailed] = useState(false);
   const [notice, showNotice] = useNotice();
+  const [units, setUnits] = useState(initialUnits);
+  const sessionRef = useRef<WorldSession | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -54,13 +66,15 @@ export default function WorldPage(): ReactElement {
     let cancelled = false;
     let timer = 0;
     const sizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
-    createWorldSession(host, parseWhiteboxMap(whitebox), readDocumentPalette(), sizes, { onNotice: showNotice, onJoystick: setStick })
+    const hooks = { onNotice: showNotice, onJoystick: setStick };
+    createWorldSession(host, parseWhiteboxMap(whitebox), readDocumentPalette(), sizes, hooks, units)
       .then((s) => {
         if (cancelled) return s.destroy();
         session = s;
+        sessionRef.current = s;
         timer = window.setInterval(() => {
           const p = s.position();
-          setStats({ fps: Math.round(s.scene.app.ticker.FPS), units: s.scene.layers.units.children.length, x: p.x, y: p.y });
+          setStats({ fps: Math.round(s.scene.app.ticker.FPS), units: s.unitCount(), x: p.x, y: p.y });
         }, DEBUG_REFRESH_MS);
         return undefined;
       })
@@ -72,6 +86,7 @@ export default function WorldPage(): ReactElement {
       cancelled = true;
       window.clearInterval(timer);
       session?.destroy();
+      sessionRef.current = null;
     };
     // showNotice 只在挂载时取一次即可：它内部只调用 setState。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,6 +112,22 @@ export default function WorldPage(): ReactElement {
       <div className="world__debug" data-testid="world-debug" data-x={stats.x.toFixed(2)} data-y={stats.y.toFixed(2)}>
         <span>{t("loc.ui.world.fps", { fps: stats.fps })}</span>
         <span>{t("loc.ui.world.units", { count: stats.units })}</span>
+        <label className="world__units">
+          <span>{t("loc.ui.world.unit_count")}</span>
+          <input
+            type="range"
+            min={0}
+            max={UNITS_MAX}
+            step={UNITS_STEP}
+            value={units}
+            data-testid="world-units"
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              setUnits(n);
+              sessionRef.current?.setUnitCount(n);
+            }}
+          />
+        </label>
         <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
       </div>
       {notice ? (

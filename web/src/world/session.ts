@@ -8,9 +8,11 @@ import type { WhiteboxMap } from "./map";
 import { createMover, type MoverNotice, type Pos } from "./movement/mover";
 import { buildNavGrid } from "./movement/navgrid";
 import { screenToWorld, worldToScreen } from "./projection";
-import { drawPlayerMarker, drawTargetMarker } from "./scene/markers";
+import { createEntities } from "./scene/entities";
+import { drawTargetMarker } from "./scene/markers";
 import type { Palette } from "./scene/palette";
 import { createWorldScene } from "./scene/world-scene";
+import { getSpriteLoader } from "./sprites/sprite-loader";
 
 export interface SessionHooks {
   readonly onNotice: (notice: MoverNotice) => void;
@@ -20,6 +22,8 @@ export interface SessionHooks {
 export interface WorldSession {
   readonly scene: Awaited<ReturnType<typeof createWorldScene>>;
   position(): Pos;
+  unitCount(): number;
+  setUnitCount(n: number): void;
   destroy(): void;
 }
 
@@ -29,19 +33,28 @@ export async function createWorldSession(
   palette: Palette,
   joystickSizes: JoystickSizes,
   hooks: SessionHooks,
+  initialUnits: number,
 ): Promise<WorldSession> {
   const scene = await createWorldScene(host, map, palette);
   const store = createAuthoritativeStore<Pos, Pos>();
   store.applyServer(map.spawn, 1); // 假的“服务端快照”：出生点
-  const player = drawPlayerMarker(palette);
+  const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
+  const entities = createEntities({
+    map,
+    nav,
+    sortLayer: scene.layers.units,
+    overlay: scene.layers.fx,
+    loader: getSpriteLoader(),
+    palette,
+  });
+  entities.setUnitCount(initialUnits);
   const target = drawTargetMarker(palette);
-  scene.layers.units.addChild(player);
-  scene.layers.fx.addChild(target);
+  scene.layers.objects.addChild(target);
 
   const input = createMoveInput({ now: () => performance.now(), emit: (i) => onIntent(i) });
   const mover = createMover({
     map,
-    nav: buildNavGrid(map, protoConfig.pathing.cellSizeM),
+    nav,
     config: protoConfig,
     store,
     notify: (n) => {
@@ -70,18 +83,26 @@ export async function createWorldSession(
     onJoystick: hooks.onJoystick,
   });
 
+  let last = mover.position();
   const frame = (): void => {
-    mover.tick(scene.app.ticker.deltaMS, performance.now());
+    const now = performance.now();
+    mover.tick(scene.app.ticker.deltaMS, now);
     const pos = mover.position();
-    const p = worldToScreen(pos);
-    player.position.set(p.sx, p.sy);
+    const a = worldToScreen(last);
+    const b = worldToScreen(pos);
+    const moving = b.sx !== a.sx || b.sy !== a.sy;
+    entities.movePlayer(pos.x, pos.y, moving ? { x: b.sx - a.sx, y: b.sy - a.sy } : null, now);
+    entities.frame(now);
     scene.follow(pos);
+    last = pos;
   };
   scene.app.ticker.add(frame);
 
   return {
     scene,
     position: () => mover.position(),
+    unitCount: () => entities.unitCount(),
+    setUnitCount: (n) => entities.setUnitCount(n),
     destroy() {
       unbind();
       scene.app.ticker.remove(frame);
