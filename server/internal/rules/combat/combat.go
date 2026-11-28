@@ -191,6 +191,7 @@ type Trigger struct {
 	EffectID     string
 	MinInterval  num.Millis // internal cooldown
 	PVPSelfScale bool       // self heal or shield scaled in PVP (§6.5)
+	Emits        []string   // event kinds the effect produces (trigger graph check)
 }
 
 // OrderKey sorts same-instant events (P0-A06 documents the comparison).
@@ -211,9 +212,5 @@ type Params struct {
 	Scenes         []SceneModifier // combat_rules.scene_modifiers
 	Heal           HealParams      // recovery budget, shields, lifesteal (P0-A04)
 	Control        ControlParams   // control DR, interrupts, status dictionary (P0-A05)
-}
-
-// ValidateTriggerGraph rejects trigger chains that can reach themselves (P0-A06).
-func ValidateTriggerGraph(p Params, ts []Trigger) error {
-	return contract.NotImplemented("combat.ValidateTriggerGraph")
+	Triggers       TriggerParams   // derived trigger limits (P0-A06)
 }

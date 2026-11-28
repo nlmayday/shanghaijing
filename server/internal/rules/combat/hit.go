@@ -94,7 +94,10 @@ func (p Params) Validate() error {
 	if err := p.Heal.validate(); err != nil {
 		return err
 	}
-	return p.Control.validate()
+	if err := p.Control.validate(); err != nil {
+		return err
+	}
+	return p.Triggers.validate()
 }
 
 // stepOrder is the built-in order of §4.4.

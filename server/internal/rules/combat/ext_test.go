@@ -42,6 +42,20 @@ func extendParams(t testing.TB, p *Params) {
 		p.Heal.AreaFalloff = append(p.Heal.AreaFalloff, FalloffStep{FromSeq: f.FromSeq, Factor: num.BPS(f.FactorBPS)})
 	}
 	p.Control = loadControl(t)
+	var tr struct {
+		Triggers struct {
+			MaxDepth      int   `json:"max_depth"`
+			DefaultICDMS  int64 `json:"default_icd_ms"`
+			MinICDMS      int64 `json:"min_icd_ms"`
+			RatePerWindow int   `json:"rate_per_window"`
+			RateWindowMS  int64 `json:"rate_window_ms"`
+		} `json:"triggers"`
+	}
+	loadJSON(t, "testdata/params.json", &tr)
+	p.Triggers = TriggerParams{
+		MaxDepth: tr.Triggers.MaxDepth, DefaultICD: num.Millis(tr.Triggers.DefaultICDMS), MinICD: num.Millis(tr.Triggers.MinICDMS),
+		RatePerWindow: tr.Triggers.RatePerWindow, RateWindow: num.Millis(tr.Triggers.RateWindowMS),
+	}
 }
 
 type jsonStatus struct {

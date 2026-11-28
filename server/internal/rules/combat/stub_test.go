@@ -1,10 +1,7 @@
 package combat
 
 import (
-	"errors"
 	"testing"
-
-	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 )
 
 // TestStepOrderFixed: 02_requirements/05 §4.4 has 17 steps in a fixed order.
@@ -20,23 +17,4 @@ func TestStepOrderFixed(t *testing.T) {
 		}
 		seen[s] = true
 	}
-}
-
-// TestStubsReturnNotImplemented references every exported function of the
-// package. Replace an entry with a real test when the function is implemented.
-func TestStubsReturnNotImplemented(t *testing.T) {
-	calls := map[string]func() error{
-		"ValidateTriggerGraph": func() error {
-			return ValidateTriggerGraph(Params{}, []Trigger{{ID: "t"}})
-		},
-	}
-	for name, call := range calls {
-		if err := call(); !errors.Is(err, contract.ErrNotImplemented) {
-			t.Errorf("%s: got %v, want ErrNotImplemented", name, err)
-		}
-	}
-	_ = []SceneType{SceneVeinWar, SceneDuel, SceneCave}
-	_ = DamageApplied{Raw: 1, Mitigated: 1, Shielded: 1, HPDamage: 1, Critical: true}
-	_ = HealResult{Raw: 1, Effective: 1, Overheal: 1, BudgetClipped: 1}
-	_ = OrderKey{}
 }

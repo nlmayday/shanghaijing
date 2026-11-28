@@ -22,5 +22,7 @@
       {"from_seq": 5, "factor_bps": 7000},
       {"from_seq": 9, "factor_bps": 5000}
     ]
-  }
+  },
+  "_triggers_source": "02_requirements/05 §8.1 派生触发上限表: 深度1、同一根事件每个触发源对每个目标1次、触发源ICD默认0.5秒且不得低于0.5秒、单角色每秒5次派生结算",
+  "triggers": {"max_depth": 1, "default_icd_ms": 500, "min_icd_ms": 500, "rate_per_window": 5, "rate_window_ms": 1000}
 }
