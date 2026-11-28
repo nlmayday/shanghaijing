@@ -116,7 +116,7 @@
   - 实现（只写接口、类型和空实现）：
     - [ ] `server/internal/world/combat/api`：`SkillBehavior`（施放前校验、提交、命中、周期、结束几个时机）和 `EffectHandler`（状态与被动：挂上、到期、命中、受击、击杀等时机）
     - [ ] `Context`：行为模块操作世界的唯一入口。只提供按几何取目标、经公式库结算伤害治疗护盾、挂与移除状态、位移请求、生成地面区域、增减门派资源、加仇恨、发事件；不暴露世界循环的内部类型
-    - [ ] 注册表：技能配置加 `behavior_key`，留空走通用行为；状态与被动效果配置加 `handler_key`。把这两个字段补进 `06_data/04`§5.3 的请求登记到 `ISSUES.md`
+    - [ ] 注册表：技能配置的 `behavior_id` 留空走通用行为；效果配置的 `handler_id` 留空走通用处理（`handler_id` 已在 `06_data/04` 的 `effects` 表，DEC-2026-055 起的一批裁决；`behavior_id` 补进 §5.3 `skills`）
     - [ ] F 线目录：`server/internal/content/{skill,equip,soul}/**`、`web/src/world/fx/content/**`，各放一份说明归属的 `README.md`
     - [ ] 导入方向：`content` 只导入 `combat/api`、`rules`、`platform`；`world` 只通过注册表使用它；具体行为在 `cmd/gameserver` 装配
     - [ ] `combattest` 夹具的接口：搭场景、推进时间、断言
