@@ -58,6 +58,7 @@ type BandRule struct {
 	KeyApt         num.BPS
 	OtherApt       num.BPS
 	SetCombos      []SetCombo
+	MinSetPieces   int // real set pieces among those counted for SetCombos (DEC-2026-095)
 	Souls          int
 	SoulGrade      GradeCount
 	WildGrade      GradeCount

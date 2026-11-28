@@ -148,11 +148,11 @@ func (p Params) evaluate(r BandRule, lo build.Loadout, f facts) ([]Condition, er
 	}
 	out = append(out, p.aptitudeConditions(r, f)...)
 	if len(r.SetCombos) > 0 {
-		met, err := p.combosMet(r.SetCombos, lo, f)
+		met, err := p.combosMet(r.SetCombos, r.MinSetPieces, lo, f)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, cond(CondSetCombo, r.Band, met, "active thresholds %v, equivalent pieces counted", f.thresholds))
+		out = append(out, cond(CondSetCombo, r.Band, met, "active thresholds %v, equivalent pieces counted, at least %d real", f.thresholds, r.MinSetPieces))
 	}
 	return append(out, p.soulConditions(r, lo.Souls)...), nil
 }

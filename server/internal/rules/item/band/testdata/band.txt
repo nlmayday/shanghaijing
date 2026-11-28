@@ -1,7 +1,7 @@
 # 构筑档位与标尺构筑。出处：02_requirements/23 §2（同层装备）、§3（四级档位硬条件、关键四槽、合格词条门槛与
 # 青冥·杀伐合格家族数）、§3.1（判定捷径禁令）、§5（八条标准构筑的套装、兽魂组合）、§6（标尺构筑：品阶、资质、强化、
 # 标尺词条）、§12（BG 用例）；主数值表 §5（G1 灵品不少于 3 槽、全身 +3；G2 宝品不少于 5 槽、+10，DEC-2026-071；
-# G3 +12）；DEC-2026-013（G1 不设资质门槛；G2 按金丹层装备判定）；06_data/04 §5.9（构筑八表）。
+# G3 +12）；DEC-2026-095（G2 至少 2 件、G3 至少 4 件真套装件；G2 不设资质；G3 只判关键四槽非套装件 1.20）；DEC-2026-013（G1 不设资质门槛；G2 按金丹层装备判定）；06_data/04 §5.9（构筑八表）。
 # 门派、功法、物种、技能 ID 为测试 ID，模板与词条沿用 item 测试数据。
 #
 # realm_order 境界 ID 按序
@@ -16,12 +16,12 @@ soul_category DROP WILD
 # 档位规则：band band_id 键=值……
 #   min_realm：角色最低大境界；equip：same（同层）或 from:<境界>（该境界起、不高于角色境界）或 at:<境界>
 #   grade_slots=<品阶>:<件数>；enhance=<最低强化>；qualified=<合格词条数>；key_apt / other_apt=<万分比>
-#   sets=<阈值组合>[|<阈值组合>]，组合内用 + 连接；souls=<魂数>；soul_grade=<品阶>:<颗数>；
+#   sets=<阈值组合>[|<阈值组合>]，组合内用 + 连接；min_set=<计入组合的真套装件下限>（DEC-2026-095）；souls=<魂数>；soul_grade=<品阶>:<颗数>；
 #   wild_grade=<品阶>:<颗数>（野生魂）；distinct_active=1；natal=1
 band G0 equip=same natal=1
 band G1 equip=same grade_slots=ling:3 enhance=3 qualified=3 souls=2 natal=1
-band G2 min_realm=jindan equip=from:jindan grade_slots=bao:5 enhance=10 qualified=12 key_apt=11200 sets=4 souls=3 soul_grade=bao:2 distinct_active=1 natal=1
-band G3 min_realm=huashen equip=at:huashen enhance=12 qualified=16 key_apt=12000 other_apt=11200 sets=6|4+3|4+2 souls=3 soul_grade=bao:3 wild_grade=xian:1 distinct_active=1 natal=1
+band G2 min_realm=jindan equip=from:jindan grade_slots=bao:5 enhance=10 qualified=12 sets=4 min_set=2 souls=3 soul_grade=bao:2 distinct_active=1 natal=1
+band G3 min_realm=huashen equip=at:huashen enhance=12 qualified=16 key_apt=12000 sets=6|4+3|4+2 min_set=4 souls=3 soul_grade=bao:3 wild_grade=xian:1 distinct_active=1 natal=1
 #
 # 合格词条：qualified manual_id affix_ids（青冥·杀伐：合法家族中除灵力、治疗增幅、药品恢复外全部合格，
 # 与 23 §3 的逐槽合格家族数一致：武器 10/10、护腕 6/6、项链 8/11、戒指 8/8、道袍 7/7、头冠 6/7、靴 5/5、玉佩 8/11）

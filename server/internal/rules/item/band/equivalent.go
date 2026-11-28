@@ -50,9 +50,10 @@ func Equivalent(p Params, e build.EquipmentInstance, set build.SetID) (bool, err
 }
 
 // setMember is one slot's eligibility for a set: a piece of that set or an
-// equivalent piece, and whether it is from the set's top realm.
+// equivalent piece, whether it is a real piece of the set, and whether it
+// is from the set's top realm.
 type setMember struct {
-	mask, top uint16
+	mask, real, top uint16
 }
 
 // members finds, per set, the slots that may count toward it.
@@ -66,7 +67,9 @@ func (p Params) members(lo build.Loadout, f facts) ([]setMember, error) {
 		top := p.realmOrder(s.TopRealm)
 		for _, e := range lo.Equipment {
 			ok := e.SetID == s.Set && slices.Contains(s.Slots, e.Slot)
-			if !ok {
+			if ok {
+				out[si].real |= uint16(1) << slotIdx[e.Slot]
+			} else {
 				var err error
 				if ok, err = Equivalent(p, e, s.Set); err != nil {
 					return nil, err
@@ -114,25 +117,27 @@ func popcount(m uint16) int {
 // combosMet reports whether set pieces and equivalent pieces cover one
 // accepted combination (23 §3; DEC-2026-093): each slot counts once, toward
 // at most one set, and each equivalent piece stands in for one set member.
-func (p Params) combosMet(combos []SetCombo, lo build.Loadout, f facts) (bool, error) {
+// At least minReal of the counted pieces must be real set pieces
+// (DEC-2026-095: G2 2, G3 4).
+func (p Params) combosMet(combos []SetCombo, minReal int, lo build.Loadout, f facts) (bool, error) {
 	ms, err := p.members(lo, f)
 	if err != nil {
 		return false, err
 	}
 	for _, c := range combos {
-		if p.comboMet(c, ms) {
+		if p.comboMet(c, minReal, ms) {
 			return true, nil
 		}
 	}
 	return false, nil
 }
 
-func (p Params) comboMet(c SetCombo, ms []setMember) bool {
+func (p Params) comboMet(c SetCombo, minReal int, ms []setMember) bool {
 	sets := p.Item.Sets
 	for a := range sets {
 		full := ms[a].mask
 		for sub := full; ; sub = (sub - 1) & full {
-			if reachedWith(sets[a], ms[a], sub) >= c[0] && p.restMet(c, ms, a, sub) {
+			if reachedWith(sets[a], ms[a], sub) >= c[0] && p.restMet(c, minReal-popcount(sub&ms[a].real), ms, a, sub) {
 				return true
 			}
 			if sub == 0 {
@@ -143,13 +148,15 @@ func (p Params) comboMet(c SetCombo, ms []setMember) bool {
 	return false
 }
 
-// restMet checks the combination's second set on the slots set a left.
-func (p Params) restMet(c SetCombo, ms []setMember, a int, used uint16) bool {
+// restMet checks the combination's second set on the slots set a left,
+// with needReal real set pieces still to find.
+func (p Params) restMet(c SetCombo, needReal int, ms []setMember, a int, used uint16) bool {
 	if len(c) < 2 {
-		return true
+		return needReal <= 0
 	}
 	for b, s := range p.Item.Sets {
-		if b != a && reachedWith(s, ms[b], ms[b].mask&^used) >= c[1] {
+		left := ms[b].mask &^ used
+		if b != a && reachedWith(s, ms[b], left) >= c[1] && popcount(left&ms[b].real) >= needReal {
 			return true
 		}
 	}

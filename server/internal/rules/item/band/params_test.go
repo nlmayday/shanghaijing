@@ -73,6 +73,8 @@ func parseBand(t *testing.T, r []string) BandRule {
 				}
 				b.SetCombos = append(b.SetCombos, c)
 			}
+		case "min_set":
+			b.MinSetPieces = int(atoi(t, v))
 		case "souls":
 			b.Souls = int(atoi(t, v))
 		case "soul_grade":

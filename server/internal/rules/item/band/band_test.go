@@ -182,8 +182,9 @@ func TestG2JindanGearOnYuanying(t *testing.T) {
 	}
 }
 
-// The key-slot aptitude floor applies to G2 and G3 only.
-func TestKeyAptitudeOnlyForG2G3(t *testing.T) {
+// The key-slot aptitude floor applies to G3 only (DEC-2026-095: G2 has no
+// aptitude condition).
+func TestKeyAptitudeOnlyForG3(t *testing.T) {
 	p := loadParams(t)
 	g1 := ruler(t, p, "sword_shafa", build.BandG1, 5)
 	for i := range g1.Equipment {
@@ -192,14 +193,10 @@ func TestKeyAptitudeOnlyForG2G3(t *testing.T) {
 	if r := judge(t, p, g1); r.Band != build.BandG1 {
 		t.Errorf("G1 with aptitude 0.90: %s", r.Band)
 	}
-	g2 := ruler(t, p, "sword_shafa", build.BandG2, 12)
-	for i := range g2.Equipment {
-		if g2.Equipment[i].Slot == "necklace" {
-			g2.Equipment[i].Aptitude = 11100
-		}
-	}
-	if r := judge(t, p, g2); r.Band == build.BandG2 {
-		t.Error("G2 with a key slot below 1.12 accepted")
+	g3 := ruler(t, p, "sword_shafa", build.BandG3, 20)
+	g3.Equipment[pieceAt(t, g3, "pendant")].Aptitude = 11900 // loose key slot
+	if r := judge(t, p, g3); r.Band == build.BandG3 {
+		t.Error("G3 with a loose key slot below 1.20 accepted")
 	}
 }
 

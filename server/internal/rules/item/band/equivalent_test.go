@@ -109,8 +109,8 @@ func TestSetPieceNoAptitudeFloor(t *testing.T) {
 	if r := judge(t, p, g3); r.Band != build.BandG3 {
 		t.Errorf("G3 set pieces at 0.90: band %s; unmet %v", r.Band, unmet(r, build.BandG3))
 	}
-	g3.Equipment[pieceAt(t, g3, "ring")].Aptitude = 11100 // loose, other slot
+	g3.Equipment[pieceAt(t, g3, "pendant")].Aptitude = 11900 // loose, key slot
 	if r := judge(t, p, g3); r.Band == build.BandG3 {
-		t.Error("G3 loose ring below 1.12 accepted")
+		t.Error("G3 loose pendant below 1.20 accepted")
 	}
 }
