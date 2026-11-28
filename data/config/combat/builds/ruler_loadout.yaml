@@ -4,16 +4,18 @@
 #   （item/qualities.affix_count，宝/仙均 3），同部位不重复同一词条。套装预留（07§6.1）不再从剩余预算中扣除。
 #   分配为顺序深度优先回退（DEC-2026-092 补充）：按上述顺序逐条试剩余预算最大的部位，后续词条无处可放时回退到次大部位，
 #   结果确定可复现（formal 测试 TestDEC092RulerAffix、TestDEC092G3OutputKitePlacementPinned 锁住）。
-#   本表没有词条档位列：23§6 的 G2 为 T2、G3 为 T3 无处读取，矩阵与对局的标尺词条因此未计入（见 ISSUES）。
+#   词条档位读 affix_tier 列（G1=1、G2=2、G3=3，23§6；DEC-2026-096 关闭 ISS-124）。
 # SET_PIECES：23§5、23§6；四件套部位＝武器、头冠、护腕、项链，六件套另加道袍、靴（DEC-2026-092）；G3 的血煞、御风按 23§5 取职业套 4 件
 #   ＋归藏守心 3 件（道袍、靴、玉佩），其余六条取职业套 6 件。
 # SOUL：23§3 档位表“兽魂”列；资质取 08§6 区间 0.90–1.10 中值＝1.00（10000 bps）；本命最高宝品（08§10 本命上限）；
 #   G2 至少两颗宝品，G3 至少一颗仙品野生魂（放在第二主动槽）、其余宝品及以上（DEC-2026-092）。本命上限宝品，故 G3 的仙品不在本命槽。
 #   本命槽放本命允许的最高品阶：本命不能是野生、最高宝品（08§10），仙品野生魂放第二主动。G1 的本命宝品按矩阵节点推出：
 #   COMBAT-MATRIX-V1 cells.node＝17 是化神首节点，已过金丹突破（08§10 金丹起本命为宝品），故 G1 本命也是宝品。
-#   物种取 build_recommendation.soul_plan（本命、第二主动、第三被动）；本表与该表都没有标准魂的被动词条（08§8），矩阵不计魂被动。
+#   物种取 build_recommendation.soul_plan（本命、第二主动、第三被动）；被动 passives 按功法逐魂给出（DEC-2026-096，08§8），顺序同槽位，数值由资质与 soul 公式算：
+#   输出组取 SOUL_ATK，坦护取 SOUL_HP，治疗取 SOUL_HEAL，御风（拉扯/控制）取 SOUL_TENACITY；池里没有该类的取最近：回春第三魂应龙（无治疗增幅）、御风第二魂应龙（无韧性）取 SOUL_MP。
+#   08§8 的被动池没有移速类。
 table: ruler_loadout
-sources: [02_requirements/23§3, 02_requirements/23§5, 02_requirements/23§6, 02_requirements/07§6, 02_requirements/08§6, 02_requirements/08§10, 00_governance/03#DEC-2026-092]
+sources: [02_requirements/23§3, 02_requirements/23§5, 02_requirements/23§6, 02_requirements/07§6, 02_requirements/08§6, 02_requirements/08§10, 00_governance/03#DEC-2026-092, 00_governance/03#DEC-2026-096]
 defaults:
   schema_version: 1
   content_version: 1
@@ -30,6 +32,7 @@ rows:
   display_name_key: loc.combat.builds.ruler_affix_g2_output_kite
   kind: AFFIX
   band_id: G2
+  affix_tier: 2
   role_group: OUTPUT_KITE
   affixes:
   - {affix_id: aff_atk, count: 4, slot_ids: [weapon, bracer, necklace, ring]}
@@ -40,6 +43,7 @@ rows:
   display_name_key: loc.combat.builds.ruler_affix_g3_output_kite
   kind: AFFIX
   band_id: G3
+  affix_tier: 3
   role_group: OUTPUT_KITE
   affixes:
   - {affix_id: aff_atk, count: 4, slot_ids: [weapon, bracer, necklace, ring]}
@@ -52,6 +56,7 @@ rows:
   display_name_key: loc.combat.builds.ruler_affix_g2_tank_heal
   kind: AFFIX
   band_id: G2
+  affix_tier: 2
   role_group: TANK_HEAL
   affixes:
   - {affix_id: aff_atk, count: 4, slot_ids: [weapon, bracer, necklace, ring]}
@@ -61,6 +66,7 @@ rows:
   display_name_key: loc.combat.builds.ruler_affix_g3_tank_heal
   kind: AFFIX
   band_id: G3
+  affix_tier: 3
   role_group: TANK_HEAL
   affixes:
   - {affix_id: aff_atk, count: 4, slot_ids: [weapon, bracer, necklace, ring]}
@@ -205,6 +211,15 @@ rows:
   natal_quality_id: bao
   build_slot_quality_ids: [ling]
   aptitude_bps: 10000
+  passives:
+  - {manual_id: qmj_sha, slot_passives: [SOUL_ATK, SOUL_ATK]}
+  - {manual_id: qmj_qing, slot_passives: [SOUL_ATK, SOUL_ATK]}
+  - {manual_id: zyw_jin, slot_passives: [SOUL_HP, SOUL_HP]}
+  - {manual_id: zyw_xue, slot_passives: [SOUL_HP, SOUL_HP]}
+  - {manual_id: bcd_du, slot_passives: [SOUL_HEAL, SOUL_HEAL]}
+  - {manual_id: bcd_hui, slot_passives: [SOUL_HEAL, SOUL_HEAL]}
+  - {manual_id: wly_qi, slot_passives: [SOUL_ATK, SOUL_ATK]}
+  - {manual_id: wly_feng, slot_passives: [SOUL_TENACITY, SOUL_MP]}
 - id: ruler_soul_g2
   display_name_key: loc.combat.builds.ruler_soul_g2
   kind: SOUL
@@ -212,6 +227,15 @@ rows:
   natal_quality_id: bao
   build_slot_quality_ids: [bao, ling]
   aptitude_bps: 10000
+  passives:
+  - {manual_id: qmj_sha, slot_passives: [SOUL_ATK, SOUL_ATK, SOUL_ATK]}
+  - {manual_id: qmj_qing, slot_passives: [SOUL_ATK, SOUL_ATK, SOUL_ATK]}
+  - {manual_id: zyw_jin, slot_passives: [SOUL_HP, SOUL_HP, SOUL_HP]}
+  - {manual_id: zyw_xue, slot_passives: [SOUL_HP, SOUL_HP, SOUL_HP]}
+  - {manual_id: bcd_du, slot_passives: [SOUL_HEAL, SOUL_HEAL, SOUL_MP]}
+  - {manual_id: bcd_hui, slot_passives: [SOUL_HEAL, SOUL_HEAL, SOUL_HEAL]}
+  - {manual_id: wly_qi, slot_passives: [SOUL_ATK, SOUL_ATK, SOUL_ATK]}
+  - {manual_id: wly_feng, slot_passives: [SOUL_TENACITY, SOUL_MP, SOUL_TENACITY]}
 - id: ruler_soul_g3
   display_name_key: loc.combat.builds.ruler_soul_g3
   kind: SOUL
@@ -219,3 +243,12 @@ rows:
   natal_quality_id: bao
   build_slot_quality_ids: [xian, bao]
   aptitude_bps: 10000
+  passives:
+  - {manual_id: qmj_sha, slot_passives: [SOUL_ATK, SOUL_ATK, SOUL_ATK]}
+  - {manual_id: qmj_qing, slot_passives: [SOUL_ATK, SOUL_ATK, SOUL_ATK]}
+  - {manual_id: zyw_jin, slot_passives: [SOUL_HP, SOUL_HP, SOUL_HP]}
+  - {manual_id: zyw_xue, slot_passives: [SOUL_HP, SOUL_HP, SOUL_HP]}
+  - {manual_id: bcd_du, slot_passives: [SOUL_HEAL, SOUL_HEAL, SOUL_MP]}
+  - {manual_id: bcd_hui, slot_passives: [SOUL_HEAL, SOUL_HEAL, SOUL_HEAL]}
+  - {manual_id: wly_qi, slot_passives: [SOUL_ATK, SOUL_ATK, SOUL_ATK]}
+  - {manual_id: wly_feng, slot_passives: [SOUL_TENACITY, SOUL_MP, SOUL_TENACITY]}

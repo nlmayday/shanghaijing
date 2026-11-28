@@ -20,3 +20,5 @@ rows:
     natal_quality_id: bao
     build_slot_quality_ids: [ling]
     aptitude_bps: 10000
+    passives:
+      - {manual_id: qmj_sha, slot_passives: [SOUL_ATK, SOUL_ATK]}

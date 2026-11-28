@@ -54,14 +54,14 @@ func TestRulerLoadoutsFromFormalConfig(t *testing.T) {
 	if len(p.Plans) != 8 {
 		t.Errorf("%d soul plans, want 8", len(p.Plans))
 	}
-	// The rows carry no affix tier: every AFFIX row is a gap.
+	// Every AFFIX row carries its tier (DEC-2026-096): no gap.
 	tierGaps := 0
 	for _, g := range gaps {
 		if strings.Contains(g, "词条档位") {
 			tierGaps++
 		}
 	}
-	if out.Tier != 0 || tierGaps != 4 {
+	if out.Tier != 3 || tierGaps != 0 {
 		t.Errorf("tier %d, gaps %v", out.Tier, gaps)
 	}
 }

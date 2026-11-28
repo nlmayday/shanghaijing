@@ -61,6 +61,9 @@ type RulerSouls struct {
 	Natal    build.Grade
 	Slots    []build.Grade
 	Aptitude num.BPS
+	// Passives is each manual's standard soul passives in slot order (natal,
+	// second active, passive slot); DEC-2026-096.
+	Passives map[build.ManualID][]build.PassiveID
 }
 
 // SoulPlan is a manual's soul plan in slot order (23 §5: natal, second
@@ -200,7 +203,16 @@ func (p RulerLoadoutParams) bindSets(r map[string]any) error {
 }
 
 func (p RulerLoadoutParams) bindSoul(r map[string]any) error {
-	row := RulerSouls{Natal: build.Grade(asString(r["natal_quality_id"])), Aptitude: num.BPS(intOf(r, "aptitude_bps"))}
+	row := RulerSouls{Natal: build.Grade(asString(r["natal_quality_id"])), Aptitude: num.BPS(intOf(r, "aptitude_bps")),
+		Passives: map[build.ManualID][]build.PassiveID{}}
+	for _, raw := range asList(r["passives"]) {
+		e := asMap(raw)
+		var ids []build.PassiveID
+		for _, id := range stringsOf(e["slot_passives"]) {
+			ids = append(ids, build.PassiveID(id))
+		}
+		row.Passives[build.ManualID(asString(e["manual_id"]))] = ids
+	}
 	for _, g := range stringsOf(r["build_slot_quality_ids"]) {
 		row.Slots = append(row.Slots, build.Grade(g))
 	}
