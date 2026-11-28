@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -20,6 +21,73 @@ type Mechanics struct {
 	Skills    []SkillMod
 	Distance  []DistanceBand
 	Effects   []EffectDef // coefficients of trigger effects (Trigger.EffectID)
+	// Buffs are the status effects skills apply: attribute buffs and
+	// debuffs (金身减伤, 不动壁格挡, 封脉禁疗, 风缚减速) enter the holder's
+	// aggregation as combat sources (architecture §5 rule D3 way 1); tag
+	// statuses (霸体) are read at fixed checkpoints (way 3).
+	Buffs []BuffDef
+	// ManaRefunds, Shields and Interrupts are the manual nodes' mana
+	// returns, shields and interrupt refunds (02_requirements/04 §5.3–§8.3).
+	ManaRefunds []ManaRefundRule
+	Shields     []ShieldRule
+	Interrupts  []InterruptRule
+}
+
+// BuffDef is one status effect of a skill: when Skill commits (self) or
+// hits (OnTarget, per target hit; or OnHit for a self buff gained on hit)
+// the holder gets Status (a status dictionary row: BUFF_STAT, ANTI_HEAL,
+// SLOW, SUPER_ARMOR, …) for Duration. With Stat set, the status contributes
+// one combat source Stat += Value (Kind, default fixed) to the holder's
+// aggregation while it lasts; stacking follows the dictionary row
+// (BUFF_STAT per effect ID, HIGHEST by magnitude). PVPSelfScale applies
+// the PVP self-effect scale (combat Heal.PVPSelfEffect, 05 §6.5, 04 §6.2)
+// to a self-applied value in player combat. RequireTarget limits a target
+// buff to targets carrying that status of the owner (封脉术对有毒蚀目标).
+type BuffDef struct {
+	ID            string
+	Skill         build.SkillID
+	Status        string
+	OnTarget      bool
+	OnHit         bool
+	Stat          attr.StatID
+	Kind          attr.ValueKind
+	Value         int64
+	Duration      num.Millis
+	PVPSelfScale  bool
+	RequireTarget string
+}
+
+// ManaRefundRule: consuming at least MinStacks of the owner's Status
+// restores MaxMP (share of max MP), at most once per ICD (0 = every time).
+type ManaRefundRule struct {
+	Status    string
+	MinStacks int
+	MaxMP     num.BPS
+	ICD       num.Millis
+}
+
+// ShieldRule is a node's self shield of MaxHP (share of max HP) lasting
+// Duration (0 = until depleted), at most once per ICD. Either a commit of
+// Skill hitting at least MinTargets targets grants it (剑气回环命中3个以上),
+// or the end of the owner's buff AfterBuff while the owner holds Consume
+// grants it and consumes that status (坚守 → 金身结束后护盾).
+type ShieldRule struct {
+	Skill      build.SkillID
+	MinTargets int
+	AfterBuff  string
+	Consume    string
+	MaxHP      num.BPS
+	Duration   num.Millis
+	ICD        num.Millis
+}
+
+// InterruptRule overrides the default interrupt settlement of Skill (05
+// §7.0 on_interrupt): MPCost and Cooldown are the shares of its cost and
+// base cooldown charged (断岳元婴: no mana, 25% cooldown).
+type InterruptRule struct {
+	Skill    build.SkillID
+	MPCost   num.BPS
+	Cooldown num.BPS
 }
 
 // ResourceDef is one status the mechanics apply and read: a school resource
@@ -47,6 +115,10 @@ type ResourceDef struct {
 // consecutive hits on the same target. Take-hit gains: the owner taking
 // effective damage within Window after committing one of OnTakeHitAfter
 // adds one stack, once per window.
+//
+// WhileBuff is a take-hit gain on its own: the owner taking a hit of at
+// least MinDamage (share of max HP) of HP loss while its buff WhileBuff
+// lasts adds one stack (坚守: 金身期间受到单次超过最大HP8%的伤害).
 type GainRule struct {
 	Skills         []build.SkillID
 	HitsPerStack   int
@@ -54,6 +126,8 @@ type GainRule struct {
 	RequireTarget  string
 	OnTakeHitAfter []build.SkillID
 	Window         num.Millis
+	WhileBuff      string
+	MinDamage      num.BPS
 }
 
 // Consume modes.

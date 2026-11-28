@@ -62,6 +62,8 @@ type combatJSON struct {
 		InterruptPower   int      `json:"interrupt_power"`
 		SuperArmorImmune bool     `json:"super_armor_immune"`
 		MaxStacks        int      `json:"max_stacks"`
+		KnockbackMM      int64    `json:"knockback_distance_mm"`
+		KnockbackMS      int64    `json:"knockback_window_ms"`
 	} `json:"statuses"`
 	Triggers struct {
 		MaxDepth      int   `json:"max_depth"`
@@ -90,6 +92,8 @@ type gainJSON struct {
 	RequireTarget string   `json:"require_target"`
 	AfterSkills   []string `json:"on_take_hit_after"`
 	WindowMS      int64    `json:"window_ms"`
+	WhileBuff     string   `json:"while_buff"`
+	MinDamageBPS  int64    `json:"min_damage_bps"`
 }
 
 type consumeJSON struct {
@@ -130,6 +134,39 @@ type mechanicsJSON struct {
 		MaxMM    int64 `json:"max_mm"`
 		FactorFP int64 `json:"factor_fp"`
 	} `json:"distance"`
+	Buffs []struct {
+		ID            string `json:"id"`
+		Skill         string `json:"skill"`
+		Status        string `json:"status"`
+		OnTarget      bool   `json:"on_target"`
+		OnHit         bool   `json:"on_hit"`
+		Stat          string `json:"stat"`
+		Kind          string `json:"kind"`
+		Value         int64  `json:"value"`
+		DurationMS    int64  `json:"duration_ms"`
+		PVPSelfScale  bool   `json:"pvp_self_scale"`
+		RequireTarget string `json:"require_target"`
+	} `json:"buffs"`
+	ManaRefunds []struct {
+		Status    string `json:"status"`
+		MinStacks int    `json:"min_stacks"`
+		MaxMPBPS  int64  `json:"max_mp_bps"`
+		ICDMS     int64  `json:"icd_ms"`
+	} `json:"mana_refunds"`
+	Shields []struct {
+		Skill      string `json:"skill"`
+		MinTargets int    `json:"min_targets"`
+		AfterBuff  string `json:"after_buff"`
+		Consume    string `json:"consume"`
+		MaxHPBPS   int64  `json:"max_hp_bps"`
+		DurationMS int64  `json:"duration_ms"`
+		ICDMS      int64  `json:"icd_ms"`
+	} `json:"shields"`
+	Interrupts []struct {
+		Skill       string `json:"skill"`
+		MPCostBPS   int64  `json:"mp_cost_bps"`
+		CooldownBPS int64  `json:"cooldown_bps"`
+	} `json:"interrupts"`
 }
 
 type manualJSON struct {
@@ -148,6 +185,8 @@ type manualJSON struct {
 		Cost          int64  `json:"cost"`
 		Hits          int    `json:"hits"`
 		Interruptible bool   `json:"interruptible"`
+		MaxTargets    int    `json:"max_targets"`
+		Shape         string `json:"shape"`
 	} `json:"bar"`
 	AssumeTarget []string      `json:"assume_target"`
 	DistanceMM   int64         `json:"distance_mm"`

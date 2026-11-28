@@ -21,6 +21,8 @@ type jsonGain struct {
 	RequireTarget string   `json:"require_target"`
 	AfterSkills   []string `json:"on_take_hit_after"`
 	WindowMS      int64    `json:"window_ms"`
+	WhileBuff     string   `json:"while_buff"`
+	MinDamageBPS  int64    `json:"min_damage_bps"`
 }
 
 type jsonConsume struct {
@@ -61,6 +63,39 @@ type jsonMechanics struct {
 		MaxMM    int64 `json:"max_mm"`
 		FactorFP int64 `json:"factor_fp"`
 	} `json:"distance"`
+	Buffs []struct {
+		ID            string `json:"id"`
+		Skill         string `json:"skill"`
+		Status        string `json:"status"`
+		OnTarget      bool   `json:"on_target"`
+		OnHit         bool   `json:"on_hit"`
+		Stat          string `json:"stat"`
+		Kind          string `json:"kind"`
+		Value         int64  `json:"value"`
+		DurationMS    int64  `json:"duration_ms"`
+		PVPSelfScale  bool   `json:"pvp_self_scale"`
+		RequireTarget string `json:"require_target"`
+	} `json:"buffs"`
+	ManaRefunds []struct {
+		Status    string `json:"status"`
+		MinStacks int    `json:"min_stacks"`
+		MaxMPBPS  int64  `json:"max_mp_bps"`
+		ICDMS     int64  `json:"icd_ms"`
+	} `json:"mana_refunds"`
+	Shields []struct {
+		Skill      string `json:"skill"`
+		MinTargets int    `json:"min_targets"`
+		AfterBuff  string `json:"after_buff"`
+		Consume    string `json:"consume"`
+		MaxHPBPS   int64  `json:"max_hp_bps"`
+		DurationMS int64  `json:"duration_ms"`
+		ICDMS      int64  `json:"icd_ms"`
+	} `json:"shields"`
+	Interrupts []struct {
+		Skill       string `json:"skill"`
+		MPCostBPS   int64  `json:"mp_cost_bps"`
+		CooldownBPS int64  `json:"cooldown_bps"`
+	} `json:"interrupts"`
 }
 
 type jsonManual struct {
@@ -80,6 +115,8 @@ type jsonManual struct {
 		Cost          int64  `json:"cost"`
 		Hits          int    `json:"hits"`
 		Interruptible bool   `json:"interruptible"`
+		MaxTargets    int    `json:"max_targets"`
+		Shape         string `json:"shape"`
 	} `json:"bar"`
 	AssumeTarget    []string      `json:"assume_target"`
 	DummyIntervalMS int64         `json:"dummy_interval_ms"`
@@ -111,7 +148,8 @@ func (j jsonMechanics) mechanics(m jsonManual) Mechanics {
 			TickInterval: num.Millis(r.TickMS), TickCoef: num.RatioFP(r.TickCoefFP)}
 		for _, g := range r.Gains {
 			d.Gains = append(d.Gains, GainRule{Skills: skillIDs(g.Skills), HitsPerStack: g.HitsPerStack, Stacks: g.Stacks,
-				RequireTarget: g.RequireTarget, OnTakeHitAfter: skillIDs(g.AfterSkills), Window: num.Millis(g.WindowMS)})
+				RequireTarget: g.RequireTarget, OnTakeHitAfter: skillIDs(g.AfterSkills), Window: num.Millis(g.WindowMS),
+				WhileBuff: g.WhileBuff, MinDamage: num.BPS(g.MinDamageBPS)})
 		}
 		for _, c := range r.Consumes {
 			d.Consumes = append(d.Consumes, ConsumeRule{Skill: build.SkillID(c.Skill), Mode: c.Mode, MinStacks: c.MinStacks,
@@ -135,7 +173,29 @@ func (j jsonMechanics) mechanics(m jsonManual) Mechanics {
 	for _, d := range j.Distance {
 		out.Distance = append(out.Distance, DistanceBand{Min: num.Millimetres(d.MinMM), Max: num.Millimetres(d.MaxMM), Factor: num.RatioFP(d.FactorFP)})
 	}
+	j.nodes(&out)
 	return out
+}
+
+// nodes adds the buffs and the node mana refunds, shields and interrupt
+// rules (DEC-2026-089).
+func (j jsonMechanics) nodes(out *Mechanics) {
+	kinds := map[string]attr.ValueKind{"": attr.KindFixed, "fixed": attr.KindFixed, "ratio": attr.KindRatio}
+	for _, b := range j.Buffs {
+		out.Buffs = append(out.Buffs, BuffDef{ID: b.ID, Skill: build.SkillID(b.Skill), Status: b.Status, OnTarget: b.OnTarget, OnHit: b.OnHit,
+			Stat: attr.StatID(b.Stat), Kind: kinds[b.Kind], Value: b.Value, Duration: num.Millis(b.DurationMS), PVPSelfScale: b.PVPSelfScale,
+			RequireTarget: b.RequireTarget})
+	}
+	for _, r := range j.ManaRefunds {
+		out.ManaRefunds = append(out.ManaRefunds, ManaRefundRule{Status: r.Status, MinStacks: r.MinStacks, MaxMP: num.BPS(r.MaxMPBPS), ICD: num.Millis(r.ICDMS)})
+	}
+	for _, r := range j.Shields {
+		out.Shields = append(out.Shields, ShieldRule{Skill: build.SkillID(r.Skill), MinTargets: r.MinTargets, AfterBuff: r.AfterBuff, Consume: r.Consume,
+			MaxHP: num.BPS(r.MaxHPBPS), Duration: num.Millis(r.DurationMS), ICD: num.Millis(r.ICDMS)})
+	}
+	for _, r := range j.Interrupts {
+		out.Interrupts = append(out.Interrupts, InterruptRule{Skill: build.SkillID(r.Skill), MPCost: num.BPS(r.MPCostBPS), Cooldown: num.BPS(r.CooldownBPS)})
+	}
 }
 
 func loadManuals(t testing.TB) manualsFile {
@@ -160,7 +220,7 @@ func striker(f kernelFile, m jsonManual, a int64) Combatant {
 	for _, b := range m.Bar {
 		c.SkillBar = append(c.SkillBar, skill.Contract{SkillID: build.SkillID(b.ID), Route: skill.RouteCore, Cooldown: num.Millis(b.CooldownMS),
 			Windup: num.Millis(b.WindupMS), CommitAt: num.Millis(b.WindupMS), Coefficient: num.RatioFP(b.CoefFP), Cost: b.Cost,
-			Interruptible: b.Interruptible, ChargeCount: 1})
+			Interruptible: b.Interruptible, MaxTargets: b.MaxTargets, Shape: b.Shape, ChargeCount: 1})
 	}
 	c.Policy = Policy{Kind: PolicyFullRhythm}
 	c.Mechanics = m.Mechanics.mechanics(m)
@@ -335,7 +395,9 @@ func TestSingleTargetFactor(t *testing.T) {
 	single := run(t, p, manualScenario(m, 1000), c, woodDummy(f, m))
 	sc := manualScenario(m, 1000)
 	sc.TargetCount = 3
-	multi := run(t, p, sc, c, woodDummy(f, m))
+	d2, d3 := woodDummy(f, m), woodDummy(f, m)
+	d2.ID, d3.ID = "z2", "z3"
+	multi := run(t, p, sc, c, woodDummy(f, m), d2, d3) // three targets in the circle (DEC-2026-089)
 	h1, _ := firstHit(single, "QMJ-Q1")
 	h3, _ := firstHit(multi, "QMJ-Q1")
 	// No 剑气 on the first cast: 80% either way; single target adds 70%.

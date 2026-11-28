@@ -149,7 +149,12 @@ func (c ControlParams) status(id string) (StatusDef, error) {
 // ActiveStatus is one status instance on an entity (architecture §6). Expiry
 // is an absolute time.
 type ActiveStatus struct {
-	StatusID       string
+	StatusID string
+	// Effect is the applying effect's ID (architecture §6 效果编号). For a
+	// BUFF_STAT status it is the buff's name: §7.0.1 "同名同源刷新，同名异源
+	// 取最高" compares instances of the same effect only, so two different
+	// buffs (金身减伤, 不动壁格挡) coexist under the one dictionary row.
+	Effect         string
 	Source         string // source entity and skill or item
 	Value          int64  // magnitude compared by HIGHEST rules (slow %, shield, buff)
 	Stacks         int    // layers for LAYERS statuses

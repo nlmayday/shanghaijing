@@ -61,6 +61,8 @@ type kernelFile struct {
 			InterruptPower   int      `json:"interrupt_power"`
 			SuperArmorImmune bool     `json:"super_armor_immune"`
 			MaxStacks        int      `json:"max_stacks"`
+			KnockbackMM      int64    `json:"knockback_distance_mm"`
+			KnockbackMS      int64    `json:"knockback_window_ms"`
 		} `json:"statuses"`
 		Triggers struct {
 			MaxDepth      int   `json:"max_depth"`
@@ -131,7 +133,8 @@ func loadKernel(t testing.TB) (Params, kernelFile) {
 	}
 	for _, s := range c.Statuses {
 		d := combat.StatusDef{ID: s.ID, Category: combat.StatusCategory(s.Category), Stack: combat.StackRule(s.Stack), Dispel: combat.DispelLevel(s.Dispel),
-			DRGroup: s.DRGroup, InterruptPower: s.InterruptPower, SuperArmorImmune: s.SuperArmorImmune, MaxStacks: s.MaxStacks}
+			DRGroup: s.DRGroup, InterruptPower: s.InterruptPower, SuperArmorImmune: s.SuperArmorImmune, MaxStacks: s.MaxStacks,
+			KnockbackDistance: num.Millimetres(s.KnockbackMM), KnockbackWindow: num.Millis(s.KnockbackMS)}
 		for _, e := range s.End {
 			d.EndRules = append(d.EndRules, combat.EndRule(e))
 		}

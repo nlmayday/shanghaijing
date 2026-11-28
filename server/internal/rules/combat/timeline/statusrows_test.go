@@ -77,6 +77,9 @@ func TestManualStatusesAreConfigRows(t *testing.T) {
 		for _, r := range m.Mechanics.Resources {
 			used[r.Status] = true
 		}
+		for _, b := range m.Mechanics.Buffs {
+			used[b.Status] = true
+		}
 		for _, s := range m.AssumeTarget {
 			used[s] = true
 		}

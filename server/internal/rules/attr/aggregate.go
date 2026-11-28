@@ -172,6 +172,13 @@ func ApplyConditions(p Params, s Snapshot, ctx Context) (Snapshot, error) {
 	return out, nil
 }
 
+// WithCombatSources re-aggregates a snapshot with extra combat-layer sources
+// (the effects on an entity: buffs and debuffs, architecture §3 provider
+// "effect", rule D3 way 1). Not implemented yet (P0 kernel gaps).
+func WithCombatSources(p Params, s Snapshot, extra []Source, ctx Context) (Snapshot, error) {
+	return s, nil
+}
+
 // compute accumulates the active sources and evaluates every stat.
 func (p Params) compute(layer Layer, src []Source, conds []ConditionTag, anchors NodeAnchors) ([NumStats]result, error) {
 	var accs [NumStats]statAcc

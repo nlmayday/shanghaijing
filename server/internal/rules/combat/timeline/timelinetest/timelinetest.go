@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
@@ -113,7 +114,8 @@ func (c combatJSON) params() combat.Params {
 	}
 	for _, s := range c.Statuses {
 		d := combat.StatusDef{ID: s.ID, Category: combat.StatusCategory(s.Category), Stack: combat.StackRule(s.Stack), Dispel: combat.DispelLevel(s.Dispel),
-			DRGroup: s.DRGroup, InterruptPower: s.InterruptPower, SuperArmorImmune: s.SuperArmorImmune, MaxStacks: s.MaxStacks}
+			DRGroup: s.DRGroup, InterruptPower: s.InterruptPower, SuperArmorImmune: s.SuperArmorImmune, MaxStacks: s.MaxStacks,
+			KnockbackDistance: num.Millimetres(s.KnockbackMM), KnockbackWindow: num.Millis(s.KnockbackMS)}
 		for _, e := range s.End {
 			d.EndRules = append(d.EndRules, combat.EndRule(e))
 		}
@@ -147,7 +149,7 @@ func (m manualJSON) manual() Manual {
 	for _, b := range m.Bar {
 		out.Bar = append(out.Bar, skill.Contract{SkillID: build.SkillID(b.ID), Route: skill.RouteCore, Cooldown: num.Millis(b.CooldownMS),
 			Windup: num.Millis(b.WindupMS), CommitAt: num.Millis(b.WindupMS), Coefficient: num.RatioFP(b.CoefFP), Cost: b.Cost,
-			Interruptible: b.Interruptible, ChargeCount: 1})
+			Interruptible: b.Interruptible, MaxTargets: b.MaxTargets, Shape: b.Shape, ChargeCount: 1})
 	}
 	out.Mechanics = m.Mechanics.mechanics(m)
 	return out
@@ -160,7 +162,8 @@ func (j mechanicsJSON) mechanics(m manualJSON) timeline.Mechanics {
 			TickInterval: num.Millis(r.TickMS), TickCoef: num.RatioFP(r.TickCoefFP)}
 		for _, g := range r.Gains {
 			d.Gains = append(d.Gains, timeline.GainRule{Skills: skillIDs(g.Skills), HitsPerStack: g.HitsPerStack, Stacks: g.Stacks,
-				RequireTarget: g.RequireTarget, OnTakeHitAfter: skillIDs(g.AfterSkills), Window: num.Millis(g.WindowMS)})
+				RequireTarget: g.RequireTarget, OnTakeHitAfter: skillIDs(g.AfterSkills), Window: num.Millis(g.WindowMS),
+				WhileBuff: g.WhileBuff, MinDamage: num.BPS(g.MinDamageBPS)})
 		}
 		for _, c := range r.Consumes {
 			d.Consumes = append(d.Consumes, timeline.ConsumeRule{Skill: build.SkillID(c.Skill), Mode: c.Mode, MinStacks: c.MinStacks,
@@ -184,5 +187,27 @@ func (j mechanicsJSON) mechanics(m manualJSON) timeline.Mechanics {
 	for _, d := range j.Distance {
 		out.Distance = append(out.Distance, timeline.DistanceBand{Min: num.Millimetres(d.MinMM), Max: num.Millimetres(d.MaxMM), Factor: num.RatioFP(d.FactorFP)})
 	}
+	j.nodes(&out)
 	return out
+}
+
+// nodes adds the buffs and the node mana refunds, shields and interrupt
+// rules (DEC-2026-089).
+func (j mechanicsJSON) nodes(out *timeline.Mechanics) {
+	kinds := map[string]attr.ValueKind{"": attr.KindFixed, "fixed": attr.KindFixed, "ratio": attr.KindRatio}
+	for _, b := range j.Buffs {
+		out.Buffs = append(out.Buffs, timeline.BuffDef{ID: b.ID, Skill: build.SkillID(b.Skill), Status: b.Status, OnTarget: b.OnTarget, OnHit: b.OnHit,
+			Stat: attr.StatID(b.Stat), Kind: kinds[b.Kind], Value: b.Value, Duration: num.Millis(b.DurationMS), PVPSelfScale: b.PVPSelfScale,
+			RequireTarget: b.RequireTarget})
+	}
+	for _, r := range j.ManaRefunds {
+		out.ManaRefunds = append(out.ManaRefunds, timeline.ManaRefundRule{Status: r.Status, MinStacks: r.MinStacks, MaxMP: num.BPS(r.MaxMPBPS), ICD: num.Millis(r.ICDMS)})
+	}
+	for _, r := range j.Shields {
+		out.Shields = append(out.Shields, timeline.ShieldRule{Skill: build.SkillID(r.Skill), MinTargets: r.MinTargets, AfterBuff: r.AfterBuff, Consume: r.Consume,
+			MaxHP: num.BPS(r.MaxHPBPS), Duration: num.Millis(r.DurationMS), ICD: num.Millis(r.ICDMS)})
+	}
+	for _, r := range j.Interrupts {
+		out.Interrupts = append(out.Interrupts, timeline.InterruptRule{Skill: build.SkillID(r.Skill), MPCost: num.BPS(r.MPCostBPS), Cooldown: num.BPS(r.CooldownBPS)})
+	}
 }

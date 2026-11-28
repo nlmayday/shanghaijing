@@ -28,6 +28,8 @@ const (
 	EventShield    EventKind = "shield"    // a shield created (Shield holds the result)
 	EventHeal      EventKind = "heal"      // a heal or lifesteal (Heal holds the result)
 	EventDeath     EventKind = "death"
+	EventStatus    EventKind = "status" // a buff or debuff applied: Note "effectID:value"
+	EventMana      EventKind = "mana"   // mana restored by a node: Note "mp:+n"
 )
 
 // mpScale stores mana in units of 1e-7 MP so that per-step regeneration
@@ -202,11 +204,20 @@ func (r *runState) flush() {
 // triggers; deaths end the run. Every event time is a multiple of the step.
 // Distance only matters through Mechanics.Distance.
 func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
-	if err := p.Validate(); err != nil {
+	r, err := newRun(p, sc, cs)
+	if err != nil {
 		return Result{}, err
 	}
+	return r.loop()
+}
+
+// newRun validates the inputs and builds the run state (units in ID order).
+func newRun(p Params, sc Scenario, cs []Combatant) (*runState, error) {
+	if err := p.Validate(); err != nil {
+		return nil, err
+	}
 	if sc.TimeLimit <= 0 || len(cs) < 2 {
-		return Result{}, fmt.Errorf("%w: time limit and two combatants required", ErrInvalid)
+		return nil, fmt.Errorf("%w: time limit and two combatants required", ErrInvalid)
 	}
 	r := &runState{p: p, sc: sc, s: contract.PlatformStreams{}, assumed: map[string]bool{}, counters: map[counterKey]int{}}
 	for _, id := range sc.AssumeTarget {
@@ -220,10 +231,16 @@ func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
 	for _, c := range order {
 		u, err := newUnit(p, sc, c)
 		if err != nil {
-			return Result{}, err
+			return nil, err
 		}
 		r.units = append(r.units, u)
 	}
+	return r, nil
+}
+
+// loop advances the run step by step until a side falls or time runs out.
+func (r *runState) loop() (Result, error) {
+	p, sc := r.p, r.sc
 	for t := num.Millis(0); t <= sc.TimeLimit; t += p.Step {
 		if t > 0 {
 			r.regen()
