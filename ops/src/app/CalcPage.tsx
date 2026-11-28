@@ -50,6 +50,11 @@ export function CalcPage({ page, seed, overrides, catalog }: CalcPageProps): Rea
         <h2>{PAGE_TITLES[page.id] ?? page.id}</h2>
         <MetaBar request={ok?.request} response={ok?.response} />
       </header>
+      {page.noteKey && (
+        <p className="page-note" data-testid="page-note">
+          {TEXT[page.noteKey]}
+        </p>
+      )}
       <div className="page-body">
         {page.fields.length > 0 && (
           <form

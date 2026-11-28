@@ -109,7 +109,8 @@
     "bracket": "DURATION_BRACKET_LONG",
     "thresholds": { "observeMinMs": "30 s", "observeMaxMs": "90 s", "blockMaxMs": "120 s" },
     "staticEstimate": "50.2",
-    "noStaticEstimate": "无静态估算"
+    "noStaticEstimate": "无静态估算",
+    "noEstimateBandEnd": "ATTRIBUTE_BAND_END_DEFENSE"
   },
   "step16": { "seed": "1", "totalCells": "128" },
   "step17": {

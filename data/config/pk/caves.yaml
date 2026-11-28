@@ -1,0 +1,23 @@
+# 八座 PK 洞天，只写档位与所在区域境界（02_requirements/12§8 的次序与境界）。抵押额由 rules/pk 的公式计算，不在此录数值。
+table: caves
+sources: [02_requirements/12§8]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10
+rows:
+- {id: cave_qingqiu_moon, display_name_key: loc.pk.cave.qingqiu_moon, cave_tier: HUANG, region_realm: lianqi}
+- {id: cave_heishui_marsh, display_name_key: loc.pk.cave.heishui_marsh, cave_tier: HUANG, region_realm: zhuji}
+- {id: cave_xuanshe, display_name_key: loc.pk.cave.xuanshe, cave_tier: XUAN, region_realm: zhuji}
+- {id: cave_chiyan_rift, display_name_key: loc.pk.cave.chiyan_rift, cave_tier: XUAN, region_realm: jindan}
+- {id: cave_kuilei, display_name_key: loc.pk.cave.kuilei, cave_tier: DI, region_realm: jindan}
+- {id: cave_rongxin, display_name_key: loc.pk.cave.rongxin, cave_tier: DI, region_realm: yuanying}
+- {id: cave_yunxu, display_name_key: loc.pk.cave.yunxu, cave_tier: TIAN, region_realm: huashen}
+- {id: cave_hangong, display_name_key: loc.pk.cave.hangong, cave_tier: TIAN, region_realm: huashen}

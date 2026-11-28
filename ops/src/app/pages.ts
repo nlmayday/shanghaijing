@@ -52,6 +52,8 @@ export interface PageSpec extends FormSpec {
   readonly response: DescMessage;
   /** 选项取自 GetCatalog 的字段：字段路径 → 目录类别。 */
   readonly catalog?: Readonly<Record<string, string>>;
+  /** 页面标注：文案表里的键，显示在页头下方。 */
+  readonly noteKey?: "ledgerQuestTemporary";
 }
 
 const SCENES = ["PVE", "PVP", "VEIN_WAR", "DUEL", "CAVE"] as const;
@@ -200,7 +202,7 @@ export const PAGES: readonly PageSpec[] = [
   },
   {
     id: "ledger", method: "CalcRewardLedger", request: CalcRewardLedgerRequestSchema, response: CalcRewardLedgerResponseSchema,
-    fields: [f("realmId", "enum")], catalog: { realmId: "realm" },
+    fields: [f("realmId", "enum")], catalog: { realmId: "realm" }, noteKey: "ledgerQuestTemporary",
   },
   {
     // 参数覆盖前后差异（BG-10）：覆盖项取自页顶覆盖面板，基线与覆盖用同一种子（P0-D14）。

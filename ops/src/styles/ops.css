@@ -114,6 +114,11 @@ code,
   margin: 0 0 var(--sp-2);
 }
 
+.page-note {
+  color: var(--c-text-dim);
+  margin: 0 0 var(--sp-3);
+}
+
 .meta-bar {
   display: flex;
   flex-wrap: wrap;

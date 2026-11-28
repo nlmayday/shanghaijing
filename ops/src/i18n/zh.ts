@@ -22,6 +22,7 @@ export const TEXT = {
   stateEmpty: "填写左侧输入后点击“计算”。",
   notReached: "未达成（超过仿真上限）",
   noStaticEstimate: "无静态估算",
+  ledgerQuestTemporary: "任务子账为暂用数据",
   verdictPass: "○ 通过",
   verdictObserve: "△ 越观察线",
   verdictBlock: "✕ 触及阻塞线",

@@ -1,0 +1,13 @@
+# pk/caves：PK 洞天清单（临时表，ISS-127）。06_data/04 没有洞天清单表；P0 试玩第 14 步要列八座洞天的抵押额，
+# 只需要每座洞天的档位与所在区域境界。最低资格魂品阶、掉魂率分别读 risk_collateral_rules 与 PK-SCENE-RULES-V1，
+# 抵押额不录数值，由 02_requirements/12§8 的公式在 rules/pk 里按系统最低估值计算。地图、入口、复活点留到 P4 洞天内容。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/12§8]
+required: [cave_tier, region_realm]
+properties:
+  cave_tier: {enum: [HUANG, XUAN, DI, TIAN]}
+  # 洞天所在区域的大境界（经济专项§7.6 倍率取它）。
+  region_realm: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
+unevaluatedProperties: false

@@ -287,7 +287,6 @@ test("第 14 步：罪恶值 850 为重度红名，给出罚没比例与上限",
 });
 
 test("第 14 步（洞天抵押）：八座洞天的抵押额列表", async ({ page }) => {
-  test.fixme(true, "服务端已按 pk.Caves 逐座报价（pk.QuoteCollateral），但八座洞天（地图、所在区域境界）尚未录入配置，pk.Caves 为空表，grottos 为空（C.md C12 进度说明 #5）");
   const e = expected.step14;
   await open(page, "risk");
   await fill(page, e.sin);
@@ -325,7 +324,7 @@ test("第 15 步（静态估算标记）：缺估算输入的格明确标“无�
   await open(page, "match");
   await setSeed(page, e.seed);
   await choose(page, "band", e.band);
-  await choose(page, "bandEnd", e.bandEnd);
+  await choose(page, "bandEnd", e.noEstimateBandEnd);
   await choose(page, "attackerManualId", e.manual);
   await choose(page, "defenderManualId", e.manual);
   await fill(page, { simulations: e.simulations });
@@ -335,7 +334,6 @@ test("第 15 步（静态估算标记）：缺估算输入的格明确标“无�
 });
 
 test("第 15 步（静态估算）：静态估算约 50.2 秒", async ({ page }) => {
-  test.fixme(true, "04§3.1 金刚镜像一格的估算输入（对方平均减伤 0.9433、三个自盾的 PVP 值与冷却）不在配置里（只在 rules/combat/matrix 的测试期望文件），工作台对所有格标“无静态估算”；需要数据线把估算输入录入 COMBAT-MATRIX-V1 并绑定（C.md C12 进度说明 #6，ISS-102）");
   const e = expected.step15;
   await open(page, "match");
   await choose(page, "band", e.band);
@@ -344,7 +342,10 @@ test("第 15 步（静态估算）：静态估算约 50.2 秒", async ({ page })
   await choose(page, "defenderManualId", e.manual);
   await fill(page, { simulations: e.simulations });
   await submit(page, LONG_MS);
-  await expect(valueOf(page, "staticEstimateMs")).toContainText(e.staticEstimate);
+  // 页面显示三位小数（实算 50.158 s），清单与 04§3.1 表按一位小数写 50.2：四舍五入到一位后相等。
+  await expect(valueOf(page, "staticEstimateMs")).toHaveText(/^\d+\.\d+ s$/);
+  const seconds = Number.parseFloat((await valueOf(page, "staticEstimateMs").textContent()) ?? "");
+  expect(seconds.toFixed(1)).toBe(e.staticEstimate);
 });
 
 test("第 16 步：战斗矩阵 128 格总览", async ({ page }) => {

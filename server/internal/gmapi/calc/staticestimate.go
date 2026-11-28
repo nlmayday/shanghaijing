@@ -3,8 +3,8 @@ package calc
 import (
 	"math"
 
-	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )

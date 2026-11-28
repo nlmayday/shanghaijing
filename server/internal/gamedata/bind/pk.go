@@ -65,7 +65,11 @@ func bindPK(c *bctx) (pk.Params, error) {
 		p.Realms = append(p.Realms, pk.RealmRule{Realm: build.RealmID(asString(rr["realm_id"])), Order: int(intOf(rr, "realm_order")), Radicand: rad})
 	}
 	p.Scenes = pkScenes(c)
-	c.gap("pk.Caves：具体洞天（地图、境界）在 P1、P2 录入，P0 只有四档抵押规则，按空表绑定")
+	caves, err := pkCaves(c)
+	if err != nil {
+		return p, err
+	}
+	p.Caves = caves
 	return p, r.err
 }
 
