@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 	"testing"
 )
 
@@ -33,6 +34,27 @@ func TestBinomialCI(t *testing.T) {
 		if fmt.Sprintf("%.2f%%", 100*float64(c.hits)/float64(c.trials)) == "2.00%" && c.hits == 2_004_000 && e.Within {
 			t.Error("rounded percentage comparison would pass; the interval must not")
 		}
+	}
+}
+
+// DEC-2026-088: the Bonferroni z of m simultaneous two-sided tests at
+// family level α is Φ⁻¹(1 − α/(2m)); one test is the plain 99% z.
+func TestBonferroniZ(t *testing.T) {
+	cases := []struct {
+		m    int64
+		want float64
+	}{{1, Z99}, {157, 3.9987}, {100, 3.8906}}
+	for _, c := range cases {
+		if got := BonferroniZ(0.01, c.m); math.Abs(got-c.want) > 5e-4 {
+			t.Errorf("BonferroniZ(0.01, %d) = %v, want %v", c.m, got, c.want)
+		}
+	}
+	// A count inside the corrected interval but outside the plain one.
+	if e := BinomialCIZ(1_000_000, 20_500, 0.02, BonferroniZ(0.01, 157)); !e.Within {
+		t.Errorf("20500/1e6 at p=0.02 outside the corrected interval: %+v", e)
+	}
+	if e := BinomialCIZ(1_000_000, 20_500, 0.02, Z99); e.Within {
+		t.Errorf("20500/1e6 at p=0.02 inside the plain 99%% interval: %+v", e)
 	}
 }
 

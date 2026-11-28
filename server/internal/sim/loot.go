@@ -30,6 +30,7 @@ const (
 // LootInput is what shj-sim loot reads.
 type LootInput struct {
 	Bundle      bind.Bundle
+	Source      bind.Source // snapshot: SOUL-SLOTS-V1, SIM-FRAGMENT-V1 and cave risks of the fragment model
 	Seed        uint64
 	Samples     int64 // deaths per regular stratum
 	GenSamples  int64 // equipment instances to generate and recheck

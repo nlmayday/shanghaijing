@@ -55,7 +55,11 @@ func runLoot(in simInput) (sim.Report, error) {
 			return sim.Report{}, err
 		}
 	}
-	return sim.Loot(sim.LootInput{Bundle: in.env.Bundle, Seed: in.seed, Samples: in.samples, GenSamples: in.samples, SoulSamples: 10 * in.samples})
+	src, err := snapshotOf(in)
+	if err != nil {
+		return sim.Report{}, err
+	}
+	return sim.Loot(sim.LootInput{Bundle: in.env.Bundle, Source: src, Seed: in.seed, Samples: in.samples, GenSamples: in.samples, SoulSamples: 10 * in.samples})
 }
 
 func runGrowth(in simInput) (sim.Report, error) {

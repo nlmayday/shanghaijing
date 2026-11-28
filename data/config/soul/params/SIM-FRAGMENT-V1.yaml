@@ -1,0 +1,42 @@
+# 兽魂碎片供需模型（shj-sim loot 碎片供需表，P0-G08 待核项）的仿真假设，DEC-2026-088 补充。
+# 这些是玩家行为假设，不是游戏规则：服务端玩法代码不读本参数集，只有仿真读。
+#   death_rate_fp.<洞天>：每有效洞天小时的死亡次数 ×10000（黄 0.1、玄 0.2、地 0.3、天 0.5）；
+#   sensitivity_fp.*：死亡率敏感性倍数 ×10000（×0.5、×1、×1.5）；
+#   salvage_share_bps.<品阶>：掉落兽魂里被分解的比例（其余保留，可洗练品阶按洗练次数上限洗练）；
+#   combo.*：大境界典型玩法组合，普通野外与对应洞天的时间占比，及各大境界对应的洞天等级。
+# 会掉契合度的佩戴魂数不在这里，读 SOUL-SLOTS-V1/build_slots（08§4）。
+param_set: SIM-FRAGMENT-V1
+sources: [00_governance/03, 02_requirements/08§14, 02_requirements/08§15, 02_requirements/24§5]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-DEC088
+  id: sim-fragment-v1
+  display_name_key: loc.param.sim_fragment_v1.name
+params:
+  death_rate_fp.huang: {type: _ratio_fp, value: 1000}
+  death_rate_fp.xuan: {type: _ratio_fp, value: 2000}
+  death_rate_fp.di: {type: _ratio_fp, value: 3000}
+  death_rate_fp.tian: {type: _ratio_fp, value: 5000}
+  sensitivity_fp.low: {type: _ratio_fp, value: 5000}
+  sensitivity_fp.base: {type: _ratio_fp, value: 10000}
+  sensitivity_fp.high: {type: _ratio_fp, value: 15000}
+  salvage_share_bps.fan: {type: _bps, value: 9000}
+  salvage_share_bps.ling: {type: _bps, value: 9000}
+  salvage_share_bps.bao: {type: _bps, value: 7000}
+  salvage_share_bps.xian: {type: _bps, value: 3000}
+  salvage_share_bps.shen: {type: _bps, value: 0}
+  combo.field_share_bps: {type: _bps, value: 7000}
+  combo.cave_share_bps: {type: _bps, value: 3000}
+  combo.realms: {type: _ids, value: [zhuji, jindan, yuanying, huashen]}
+  combo.cave.zhuji: {type: _id, value: HUANG}
+  combo.cave.jindan: {type: _id, value: XUAN}
+  combo.cave.yuanying: {type: _id, value: DI}
+  combo.cave.huashen: {type: _id, value: TIAN}

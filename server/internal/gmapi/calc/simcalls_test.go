@@ -45,20 +45,27 @@ func TestListReviewItemsFormal(t *testing.T) {
 	for _, it := range resp.GetItems() {
 		items[it.GetItemId()] = it
 	}
+	// DEC-2026-088: the charged cost is capped, so the item meets 24 §5; the
+	// list-price ratio stays as a result and the capped cost is added.
 	rc := items["repair-cap"]
-	if rc == nil || rc.GetMeetsTarget() || rc.GetRecommendation() == "" || rc.GetScope() == "" {
+	if rc == nil || !rc.GetMeetsTarget() || rc.GetRecommendation() == "" || rc.GetScope() == "" {
 		t.Fatalf("repair-cap item %+v", rc)
 	}
-	found := false
+	found := 0
 	for _, v := range rc.GetResults() {
-		if v.GetKey() == "fan.HUANG.lianqi.ratio" && v.GetValueMicro() == 5_600_000 {
-			found = true
+		if (v.GetKey() == "fan.HUANG.lianqi.ratio" && v.GetValueMicro() == 5_600_000) ||
+			(v.GetKey() == "fan.HUANG.lianqi.capped_cost" && v.GetValueMicro() == 25*1_000_000) {
+			found++
 		}
 	}
-	if !found {
+	if found != 2 {
 		t.Errorf("repair-cap results %v", rc.GetResults())
 	}
-	if f := items["soul-fragments"]; f == nil || len(f.GetResults()) == 0 {
-		t.Errorf("soul-fragments item %+v", f)
+	f := items["soul-fragments"]
+	if f == nil || len(f.GetResults()) != 12 {
+		t.Fatalf("soul-fragments item %+v", f)
+	}
+	if k := f.GetResults()[0].GetKey(); k != "zhuji.HUANG.x0.5.net" {
+		t.Errorf("soul-fragments first key %q", k)
 	}
 }

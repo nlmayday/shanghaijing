@@ -42,6 +42,20 @@ func TestRepairCapRatios(t *testing.T) {
 			}
 		}
 	}
+	// DEC-2026-088: the charged cost is capped, so no row is over the cap
+	// after capping; the wild fan soul at huang in lianqi pays 25 (no
+	// fragment: one fragment's value 40 is above the cap).
+	for _, r := range rows {
+		if r.CappedOver || r.CappedCost > r.UnitCap || r.CappedCost > r.Cost {
+			t.Errorf("%s %s %s after the cap: %+v", r.Grade, r.RiskTier, r.Realm, r)
+		}
+		if r.Grade == "fan" && r.RiskTier == "HUANG" && r.Realm == "lianqi" && (r.CappedCost != 25 || r.CappedFragments != 0) {
+			t.Errorf("wild fan huang lianqi capped %+v", r)
+		}
+		if r.Bound && r.CappedCost != r.Cost {
+			t.Errorf("bound row discounted: %+v", r)
+		}
+	}
 	if fan != 5 || bound != 10 {
 		t.Errorf("fan rows %d bound rows %d, want 5 and 10", fan, bound)
 	}
@@ -69,7 +83,16 @@ func TestRepairCapReport(t *testing.T) {
 	if got := cell(t, sec, "fan HUANG lianqi", "ratio"); got != "5.6" {
 		t.Errorf("fan HUANG lianqi ratio %q", got)
 	}
-	if len(rep.Review) == 0 || !strings.Contains(strings.Join(rep.Review, "\n"), "凡品") {
+	if got := cell(t, sec, "fan HUANG lianqi", "capped_cost"); got != "25" {
+		t.Errorf("fan HUANG lianqi capped cost %q", got)
+	}
+	for _, r := range sec.Rows {
+		if cell(t, sec, r[0], "capped_over") != "false" {
+			t.Errorf("row %s over the cap after capping", r[0])
+		}
+	}
+	review := strings.Join(rep.Review, "\n")
+	if !strings.Contains(review, "封顶后无格子超限") || strings.Contains(review, "须改维修参数") {
 		t.Errorf("review %v", rep.Review)
 	}
 }

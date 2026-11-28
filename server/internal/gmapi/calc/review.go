@@ -52,47 +52,58 @@ func repairCapItem(env *Env) (*pb.ReviewItem, error) {
 		return nil, fromRules(err)
 	}
 	it := &pb.ReviewItem{ItemId: "repair-cap", ReportId: "shj-sim repair-cap",
-		Scope:       "一次维修单位成本 ÷（上限比例 × 洞天野生魂掉落率 × ceil(系统最低估值 × r_soul)），大于 1 为超上限（24§5）；绑定魂只核对以该品阶为最低资格的洞天。",
+		Scope:       "一次维修单位成本 ÷（上限比例 × 洞天野生魂掉落率 × ceil(系统最低估值 × r_soul)），大于 1 为按价目超上限（24§5）；实收按 DEC-2026-088 每档封顶（碎片按估值先占上限，再收灵石，超出免收），判定实收不超上限。",
 		MeetsTarget: true}
 	it.Inputs = append(it.Inputs, &pb.ReviewValue{Key: "fragment_value", Unit: "spirit_stone", ValueMicro: in.FragmentValue * microScale})
 	for _, cv := range in.Caves {
 		it.Inputs = append(it.Inputs, &pb.ReviewValue{Key: "drop_rate." + cv.Tier, Unit: "ratio", ValueMicro: int64(cv.DropRate) * microPerBPS})
 	}
-	worst := int64(0)
+	worst, capped := int64(0), 0
 	for _, r := range rows {
-		it.Results = append(it.Results, &pb.ReviewValue{Key: fmt.Sprintf("%s.%s.%s.ratio", r.Grade, r.RiskTier, r.Realm), Unit: "ratio", ValueMicro: r.RatioBPS * microPerBPS})
-		if r.Over && (r.Bound || r.Grade == in.Soul.Grades[0].Grade) {
+		key := fmt.Sprintf("%s.%s.%s.", r.Grade, r.RiskTier, r.Realm)
+		it.Results = append(it.Results, &pb.ReviewValue{Key: key + "ratio", Unit: "ratio", ValueMicro: r.RatioBPS * microPerBPS},
+			&pb.ReviewValue{Key: key + "capped_cost", Unit: "spirit_stone", ValueMicro: r.CappedCost * microScale})
+		if r.CappedOver {
 			it.MeetsTarget = false
+		}
+		if r.CappedCost < r.Cost {
+			capped++
 		}
 		if r.Grade == in.Soul.Grades[0].Grade {
 			worst = max(worst, r.RatioBPS)
 		}
 	}
-	it.Recommendation = fmt.Sprintf("野生%s魂维修成本最高为上限的 %s 倍（系统最低估值口径）。建议主持人裁决：该品阶野生魂不可维修或单列维修价，或改按市价口径核对。", in.Soul.Grades[0].Grade, trimRatio(worst))
+	it.Recommendation = fmt.Sprintf("按 DEC-2026-088 封顶后 %d 个格子中 %d 个按上限收取，无格子超限；野生%s魂按价目最高为上限的 %s 倍（系统最低估值口径），超出部分免收。", len(rows), capped, in.Soul.Grades[0].Grade, trimRatio(worst))
 	return it, nil
 }
 
 func fragmentItem(env *Env) (*pb.ReviewItem, error) {
-	it := &pb.ReviewItem{ItemId: "soul-fragments", ReportId: "shj-sim loot", Scope: sim.FragmentNote(), MeetsTarget: true}
-	base := sim.DefaultFragmentInput(env.Bundle)
+	in, err := sim.NewFragmentInput(env.Bundle, env.Snapshot)
+	if err != nil {
+		return nil, unbound(bind.Soul, err)
+	}
+	it := &pb.ReviewItem{ItemId: "soul-fragments", ReportId: "shj-sim loot", Scope: sim.FragmentNote(in), MeetsTarget: true}
+	combos, err := sim.FragmentCombos(in)
+	if err != nil {
+		return nil, fromRules(err)
+	}
 	var short []string
-	for _, d := range sim.DeathRateScenarios {
-		in := base
-		in.DeathsPerHour = d
-		flows, err := sim.FragmentFlows(in)
-		if err != nil {
-			return nil, fromRules(err)
-		}
-		for _, f := range flows {
-			key := fmt.Sprintf("%s.deaths_%s.net", f.Scene, trimFloat(d))
-			it.Results = append(it.Results, &pb.ReviewValue{Key: key, Unit: "fragments_per_hour", ValueMicro: toMicro(f.Net)})
-			if f.Net < 0 {
-				it.MeetsTarget = false
-				short = append(short, key)
+	for _, c := range combos {
+		key := fmt.Sprintf("%s.%s.x%s.net", c.Realm, c.CaveTier, trimFloat(c.Scale))
+		it.Results = append(it.Results, &pb.ReviewValue{Key: key, Unit: "fragments_per_hour", ValueMicro: toMicro(c.Net)})
+		if !c.Balanced() {
+			it.MeetsTarget = false
+			cut := "降到 0 仍不够"
+			if c.CutOK {
+				cut = fmt.Sprintf("仙、神品每档维修碎片降到 %d 可平衡", c.CutTo)
 			}
+			short = append(short, key+"（"+cut+"）")
 		}
 	}
-	it.Recommendation = "供不应求的场景与死亡率：" + strings.Join(short, "、") + "。建议主持人裁决碎片来源或维修碎片数。"
+	it.Recommendation = "大境界组合（70% 普通野外 + 30% 对应洞天）× 死亡率敏感性全部供给不小于需求。"
+	if len(short) > 0 {
+		it.Recommendation = "供不应求的大境界组合与死亡率倍数：" + strings.Join(short, "、") + "。建议主持人裁决碎片来源或维修碎片数。"
+	}
 	return it, nil
 }
 

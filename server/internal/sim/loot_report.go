@@ -18,8 +18,8 @@ import (
 var estimateColumns = []string{"stratum", "metric", "trials", "hits", "observed", "theory", "ci_low", "ci_high", "within"}
 
 // Loot is shj-sim loot (P0-D12; P0-G06): regular pools by monster tier,
-// realm, scene and luck with observed and theoretical rates and their 99%
-// intervals; tail pools sampled to 1000 expected hits; generation legality;
+// realm, scene and luck with observed and theoretical rates and their
+// Bonferroni simultaneous 99% intervals (DEC-2026-088); tail pools sampled to 1000 expected hits; generation legality;
 // source reachability; the 150-kill table and the fragment supply model.
 func Loot(in LootInput) (Report, error) {
 	in = in.withDefaults()
@@ -31,11 +31,15 @@ func Loot(in LootInput) (Report, error) {
 	if err != nil {
 		return r, err
 	}
-	regular, tailWanted, err := regularSection(p, res)
+	regChecks, tailWanted, err := regularChecks(p, res)
 	if err != nil {
 		return r, err
 	}
-	tail := tailSection(p, res, tailWanted, in)
+	tailChecks := tailChecks(p, res, tailWanted, in)
+	m := int64(len(regChecks) + len(tailChecks))
+	z := BonferroniZ(FamilyAlpha, m)
+	regular := Section{Title: regularTitle, Columns: estimateColumns, Rows: judgeRows(regChecks, z)}
+	tail := Section{Title: "尾部池：品阶抽取", Columns: estimateColumns, Rows: judgeRows(tailChecks, z)}
 	hand, err := Hand150(p, b.Econ.Params)
 	if err != nil {
 		return r, err
@@ -48,38 +52,44 @@ func Loot(in LootInput) (Report, error) {
 	if err != nil {
 		return r, err
 	}
-	frag, err := fragmentSection(DefaultFragmentInput(b))
+	fin, err := NewFragmentInput(b, in.Source)
+	if err != nil {
+		return r, err
+	}
+	frag, err := fragmentSections(fin)
 	if err != nil {
 		return r, err
 	}
 	r.Notes = []string{
-		fmt.Sprintf("常规池每层 %d 次死亡（固定种子，第 i 次死亡事件 ID 为层种子 + i）；比率按命中次数判定是否落在理论值的 %s 区间（n·p ± z·√(n·p·(1−p)) + ½，z = %.4f），不比较四舍五入后的百分比。", in.Samples, ConfidenceCI, Z99),
-		FragmentNote(),
+		fmt.Sprintf("常规池每层 %d 次死亡（固定种子，第 i 次死亡事件 ID 为层种子 + i）；比率按命中次数判定是否落在理论值的区间（n·p ± z·√(n·p·(1−p)) + ½），不比较四舍五入后的百分比。", in.Samples),
+		fmt.Sprintf("区间口径（DEC-2026-088）：Bonferroni 同时 %s 置信区间。常规池与尾部池共 %d 项检验，族错误率 α = %g 按项数均分，每项按 α/%d 双侧判定，z = Φ⁻¹(1 − α/(2·%d)) = %.4f（未校正的单项 99%% z 为 %.4f）；灵石均值按同一 z 判定。全部项落在区间内才算通过。", ConfidenceCI, m, FamilyAlpha, m, m, z, Z99),
+		FragmentNote(fin),
 		fmt.Sprintf("常规池里期望命中不足 %d 的品阶移到尾部池：按同一 RNG_GEN 步骤直接抽取该层品阶池，样本数放大到期望命中不少于 %d。", MinTailHits, MinTailHits),
 	}
-	summary := ciSummary(regular, tail)
-	r.Sections = []Section{summary, regular, tail, hand, legal, reach, frag}
+	summary := ciSummary(z, regular, tail)
+	r.Sections = append([]Section{summary, regular, tail, hand, legal, reach}, frag...)
 	misses := append(failures(regular, "常规池"), failures(tail, "尾部池")...)
-	if summary.Rows[0][len(summary.Rows[0])-1] != ciConsistent {
-		r.Review = append(r.Review, "区间外的项数超过抽样波动可解释的上界：")
-	} else if len(misses) > 0 {
-		r.Review = append(r.Review, fmt.Sprintf("以下 %d 项落在 99%% 区间外；项数在抽样波动可解释的范围内（见“区间判定汇总”），列出供核对：", len(misses)))
+	if len(misses) > 0 {
+		r.Review = append(r.Review, fmt.Sprintf("以下 %d 项落在 Bonferroni 同时 99%% 区间外（z = %.4f），须核对理论值或抽样：", len(misses), z))
 	}
 	r.Review = append(r.Review, misses...)
-	r.Review = append(r.Review, fragmentReview(frag)...)
+	r.Review = append(r.Review, fragmentReview(frag[0])...)
 	r.Review = append(r.Review, legalityFailures(legal)...)
 	r.Review = append(r.Review, reachFailures(reach)...)
 	return r, nil
 }
 
-const ciConsistent = "与抽样波动一致"
+// Interval conventions of the loot report (07_qa/02 §6; DEC-2026-088):
+// all metrics share one family error rate, split evenly (Bonferroni).
+const (
+	FamilyAlpha  = 0.01
+	ciAllInside  = "全部落在同时 99% 区间内"
+	regularTitle = "常规池：实测值、理论值与同时 99% 置信区间（Bonferroni）"
+)
 
-// ciSummary counts the judged metrics and those outside their interval.
-// With every theoretical value right, each metric is outside its 99%
-// interval with probability 1%, so about 1% of them are expected outside;
-// the verdict compares the count with the 99% upper bound of that
-// binomial count.
-func ciSummary(secs ...Section) Section {
+// ciSummary counts the judged metrics and those outside their
+// simultaneous interval; the report passes only with none outside.
+func ciSummary(z float64, secs ...Section) Section {
 	var m, k int64
 	for _, s := range secs {
 		for _, r := range s.Rows {
@@ -89,15 +99,28 @@ func ciSummary(secs ...Section) Section {
 			}
 		}
 	}
-	const alpha = 0.01
-	e := BinomialCI(m, k, alpha)
-	upper := e.High * float64(m)
-	verdict := ciConsistent
-	if !e.Within && float64(k) > upper {
-		verdict = "超出抽样波动"
+	verdict := ciAllInside
+	if k > 0 {
+		verdict = "有项落在区间外"
 	}
-	return Section{Title: "区间判定汇总", Columns: []string{"metrics", "outside", "expected_outside", "upper_99", "verdict"},
-		Rows: [][]string{{i64(m), i64(k), f64(float64(m) * alpha), f64(upper), verdict}}}
+	return Section{Title: "区间判定汇总", Columns: []string{"metrics", "family_alpha", "per_test_alpha", "z", "outside", "verdict"},
+		Rows: [][]string{{i64(m), f64(FamilyAlpha), f64(FamilyAlpha / float64(max(m, 1))), f64(z), i64(k), verdict}}}
+}
+
+// lootCheck is one judged metric; its row depends on the interval's z,
+// which is known once every metric is counted.
+type lootCheck func(z float64) []string
+
+func binCheck(stratum, metric string, trials, hits int64, p float64) lootCheck {
+	return func(z float64) []string { return estimateRow(stratum, metric, BinomialCIZ(trials, hits, p, z)) }
+}
+
+func judgeRows(cs []lootCheck, z float64) [][]string {
+	rows := make([][]string, 0, len(cs))
+	for _, c := range cs {
+		rows = append(rows, c(z))
+	}
+	return rows
 }
 
 // tailWant is one grade moved from the regular table to the tail table.
@@ -108,23 +131,24 @@ type tailWant struct {
 	p       float64
 }
 
-func regularSection(p loot.Params, res []stratumResult) (Section, []tailWant, error) {
-	s := Section{Title: "常规池：实测值、理论值与 99% 置信区间", Columns: estimateColumns}
+func regularChecks(p loot.Params, res []stratumResult) ([]lootCheck, []tailWant, error) {
+	var s []lootCheck
 	var tails []tailWant
 	for i, x := range res {
 		tp, _ := tierProfile(p, x.s.Ev.Tier)
-		add := func(metric string, e Estimate) { s.Rows = append(s.Rows, estimateRow(x.s.Name, metric, e)) }
-		add("equip.success", BinomialCI(x.t.equipRolls, x.t.equipHits, tp.EquipChance.Float64()))
+		name := x.s.Name
+		add := func(metric string, n, k int64, pr float64) { s = append(s, binCheck(name, metric, n, k, pr)) }
+		add("equip.success", x.t.equipRolls, x.t.equipHits, tp.EquipChance.Float64())
 		if x.t.soulRolls > 0 {
-			add("soul.success", BinomialCI(x.t.soulRolls, x.t.soulHits, tp.SoulChance.Float64()))
+			add("soul.success", x.t.soulRolls, x.t.soulHits, tp.SoulChance.Float64())
 		}
-		add("material.success", BinomialCI(x.t.matRolls, x.t.matHits, tp.MaterialChance.Float64()))
+		add("material.success", x.t.matRolls, x.t.matHits, tp.MaterialChance.Float64())
 		for gi, g := range p.Grades {
 			pe := share(x.equipDist.Weights, gi)
 			if pe > 0 && float64(x.t.equipment)*pe < MinTailHits {
 				tails = append(tails, tailWant{stratum: i, grade: gi, p: pe})
 			} else if pe > 0 || x.t.equipGrades[gi] > 0 {
-				add("equip.grade."+string(g), BinomialCI(x.t.equipment, x.t.equipGrades[gi], pe))
+				add("equip.grade."+string(g), x.t.equipment, x.t.equipGrades[gi], pe)
 			}
 			ps := share(x.soulDist, gi)
 			if x.t.soulRolls == 0 {
@@ -133,15 +157,18 @@ func regularSection(p loot.Params, res []stratumResult) (Section, []tailWant, er
 			if ps > 0 && float64(x.t.souls)*ps < MinTailHits {
 				tails = append(tails, tailWant{stratum: i, soul: true, grade: gi, p: ps})
 			} else if ps > 0 || x.t.soulGrades[gi] > 0 {
-				add("soul.grade."+string(g), BinomialCI(x.t.souls, x.t.soulGrades[gi], ps))
+				add("soul.grade."+string(g), x.t.souls, x.t.soulGrades[gi], ps)
 			}
 		}
 		exp, err := loot.ExpectedYield(p, x.s.Ev.Tier, x.s.Ev.Node, 1)
 		if err != nil {
 			return s, nil, err
 		}
-		m := x.t.stone.Judge(exp.SpiritStone)
-		s.Rows = append(s.Rows, []string{x.s.Name, "spirit_stone.mean", i64(m.N), "", f64(m.Observed), f64(m.Theory), f64(m.Low), f64(m.High), strconv.FormatBool(m.Within)})
+		stone, theory := x.t.stone, exp.SpiritStone
+		s = append(s, func(z float64) []string {
+			m := stone.JudgeZ(theory, z)
+			return []string{name, "spirit_stone.mean", i64(m.N), "", f64(m.Observed), f64(m.Theory), f64(m.Low), f64(m.High), strconv.FormatBool(m.Within)}
+		})
 	}
 	return s, tails, nil
 }
@@ -150,10 +177,10 @@ func estimateRow(stratum, metric string, e Estimate) []string {
 	return []string{stratum, metric, i64(e.Trials), i64(e.Hits), f64(e.Observed), f64(e.Theory), f64(e.Low), f64(e.High), strconv.FormatBool(e.Within)}
 }
 
-// tailSection samples the grade draw of each tail grade directly on the
+// tailChecks samples the grade draw of each tail grade directly on the
 // RNG_GEN grade step, enough draws for MinTailHits expected hits.
-func tailSection(p loot.Params, res []stratumResult, wants []tailWant, in LootInput) Section {
-	s := Section{Title: "尾部池：品阶抽取", Columns: estimateColumns}
+func tailChecks(p loot.Params, res []stratumResult, wants []tailWant, in LootInput) []lootCheck {
+	var s []lootCheck
 	streams := contract.PlatformStreams{}
 	for k, w := range wants {
 		x := res[w.stratum]
@@ -170,8 +197,7 @@ func tailSection(p loot.Params, res []stratumResult, wants []tailWant, in LootIn
 				hits++
 			}
 		}
-		e := BinomialCI(n, hits, w.p)
-		s.Rows = append(s.Rows, estimateRow(x.s.Name, fmt.Sprintf("%s.grade.%s (期望命中 %.0f)", kind, p.Grades[w.grade], float64(n)*w.p), e))
+		s = append(s, binCheck(x.s.Name, fmt.Sprintf("%s.grade.%s (期望命中 %.0f)", kind, p.Grades[w.grade], float64(n)*w.p), n, hits, w.p))
 	}
 	return s
 }
@@ -180,7 +206,7 @@ func failures(s Section, what string) []string {
 	var out []string
 	for _, r := range s.Rows {
 		if r[len(r)-1] == "false" {
-			out = append(out, fmt.Sprintf("%s %s %s：实测 %s 不在理论值 %s 的 99%% 区间 [%s, %s]", what, r[0], r[1], r[4], r[5], r[6], r[7]))
+			out = append(out, fmt.Sprintf("%s %s %s：实测 %s 不在理论值 %s 的同时 99%% 区间 [%s, %s]", what, r[0], r[1], r[4], r[5], r[6], r[7]))
 		}
 	}
 	return out

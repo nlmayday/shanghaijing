@@ -25,6 +25,19 @@ type Estimate struct {
 // BinomialCI judges hits out of trials against probability p: the hit
 // count must lie within n·p ± (z·√(n·p·(1−p)) + ½).
 func BinomialCI(trials, hits int64, p float64) Estimate {
+	return BinomialCIZ(trials, hits, p, Z99)
+}
+
+// BonferroniZ is the two-sided normal quantile of m simultaneous tests at
+// family level alpha: Φ⁻¹(1 − alpha/(2m)) (DEC-2026-088; P0-G06). With
+// m = 1 it is the plain interval's z.
+func BonferroniZ(alpha float64, m int64) float64 {
+	m = max(m, 1)
+	return math.Sqrt2 * math.Erfinv(1-alpha/float64(m))
+}
+
+// BinomialCIZ is BinomialCI with the interval's z given.
+func BinomialCIZ(trials, hits int64, p, z float64) Estimate {
 	e := Estimate{Trials: trials, Hits: hits, Theory: p}
 	if trials <= 0 {
 		e.Within = hits == 0
@@ -32,7 +45,7 @@ func BinomialCI(trials, hits int64, p float64) Estimate {
 	}
 	n := float64(trials)
 	mean := n * p
-	half := Z99*math.Sqrt(n*p*(1-p)) + 0.5
+	half := z*math.Sqrt(n*p*(1-p)) + 0.5
 	e.Observed = float64(hits) / n
 	e.Low, e.High = math.Max(mean-half, 0)/n, math.Min(mean+half, n)/n
 	e.Within = math.Abs(float64(hits)-mean) <= half
@@ -59,6 +72,11 @@ func (m *MeanEstimate) Add(x float64) {
 
 // Judge fills the observed mean and the interval around theory.
 func (m MeanEstimate) Judge(theory float64) MeanEstimate {
+	return m.JudgeZ(theory, Z99)
+}
+
+// JudgeZ is Judge with the interval's z given.
+func (m MeanEstimate) JudgeZ(theory, z float64) MeanEstimate {
 	m.Theory = theory
 	if m.N == 0 {
 		m.Within = true
@@ -67,7 +85,7 @@ func (m MeanEstimate) Judge(theory float64) MeanEstimate {
 	n := float64(m.N)
 	m.Observed = m.sum / n
 	variance := math.Max(m.sumSq/n-m.Observed*m.Observed, 0)
-	half := Z99 * math.Sqrt(variance/n)
+	half := z * math.Sqrt(variance/n)
 	m.Low, m.High = theory-half, theory+half
 	m.Within = math.Abs(m.Observed-theory) <= half+1e-12
 	return m

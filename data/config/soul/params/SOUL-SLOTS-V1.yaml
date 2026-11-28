@@ -1,0 +1,19 @@
+# 兽魂槽位（08§4）：本命槽 1 个、构筑槽 2 个。表里没有对应字段；碎片供需模型按构筑槽数计会掉契合度的佩戴魂（DEC-2026-088 补充）。
+param_set: SOUL-SLOTS-V1
+sources: [02_requirements/08§4]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-DEC088
+  id: soul-slots-v1
+  display_name_key: loc.param.soul_slots_v1.name
+params:
+  natal_slots: {type: _count, value: 1}
+  build_slots: {type: _count, value: 2}

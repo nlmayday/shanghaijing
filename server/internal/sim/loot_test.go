@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
@@ -125,13 +126,25 @@ func TestReplayAfterExtraCombatDraws(t *testing.T) {
 // unreachable or illegally reachable target.
 func TestLootReportSmall(t *testing.T) {
 	b := lootBundle(t)
-	rep, err := Loot(LootInput{Bundle: b, Seed: 7, Samples: 20_000, GenSamples: 20_000, SoulSamples: 100_000})
+	rep, err := Loot(LootInput{Bundle: b, Source: formalSnapshot(t), Seed: 7, Samples: 20_000, GenSamples: 20_000, SoulSamples: 100_000})
 	if err != nil {
 		t.Fatal(err)
 	}
+	// DEC-2026-088: every metric is judged on the Bonferroni simultaneous
+	// 99% interval (z for α = 1% / m), and all of them must lie inside.
 	sum := sectionByTitle(t, rep, "区间判定汇总")
-	if v := sum.Rows[0][len(sum.Rows[0])-1]; v != ciConsistent {
+	m, err := strconv.ParseInt(cell(t, sum, sum.Rows[0][0], "metrics"), 10, 64)
+	if err != nil || m < 100 {
+		t.Fatalf("summary metrics %v", sum.Rows)
+	}
+	if got, want := cell(t, sum, sum.Rows[0][0], "z"), f64(BonferroniZ(0.01, m)); got != want {
+		t.Errorf("summary z %s, want %s", got, want)
+	}
+	if cell(t, sum, sum.Rows[0][0], "outside") != "0" || cell(t, sum, sum.Rows[0][0], "verdict") != ciAllInside {
 		t.Errorf("interval summary %v", sum.Rows)
+	}
+	if !strings.Contains(strings.Join(rep.Notes, "\n"), "Bonferroni") {
+		t.Errorf("notes do not state the correction: %v", rep.Notes)
 	}
 	legal := sectionByTitle(t, rep, "生成合法性")
 	for _, r := range legal.Rows {
@@ -139,7 +152,7 @@ func TestLootReportSmall(t *testing.T) {
 			t.Errorf("legality %v", r)
 		}
 	}
-	for _, title := range []string{"常规池：实测值、理论值与 99% 置信区间", "尾部池：品阶抽取", "生成合法性", "来源可达性", "150 杀手算（普通怪，每有效小时）"} {
+	for _, title := range []string{regularTitle, "尾部池：品阶抽取", "生成合法性", "来源可达性", "150 杀手算（普通怪，每有效小时）"} {
 		sectionByTitle(t, rep, title)
 	}
 	reach := sectionByTitle(t, rep, "来源可达性")
@@ -154,35 +167,4 @@ func TestLootReportSmall(t *testing.T) {
 		t.Errorf("reachable counts %v", reach.Rows)
 	}
 	_ = build.Node(0)
-}
-
-// The fragment model (P0-G08 待核项“兽魂碎片的供需”): with a zero death rate
-// the only demand left is washing; without soul drops supply is 0.
-func TestFragmentModelEdges(t *testing.T) {
-	b := lootBundle(t)
-	in := DefaultFragmentInput(b)
-	in.DeathsPerHour = 0
-	rows, err := FragmentFlows(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range rows {
-		if r.Repair != 0 || r.Demand != r.Wash {
-			t.Errorf("%s with no deaths: repair %v wash %v demand %v", r.Scene, r.Repair, r.Wash, r.Demand)
-		}
-		if r.Wash <= 0 && r.TopDropsPerHour > 0 {
-			t.Errorf("%s: top souls drop but wash demand %v", r.Scene, r.Wash)
-		}
-	}
-	in = DefaultFragmentInput(b)
-	in.SoulDropScale = 0
-	rows, err = FragmentFlows(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range rows {
-		if r.Supply != 0 {
-			t.Errorf("%s with no soul drops: supply %v", r.Scene, r.Supply)
-		}
-	}
 }
