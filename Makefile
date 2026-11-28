@@ -244,5 +244,5 @@ down: ## 停掉开发机上的栈
 	deploy/deploy.sh down
 
 e2e: ## 浏览器端到端测试（脚本由 P0-C12 编写）
-	@if grep -q '"test"' e2e/package.json 2>/dev/null; then pnpm -C e2e test; \
+	@if grep -q '"e2e"' e2e/package.json 2>/dev/null; then pnpm -C e2e run e2e; \
 	else echo "e2e 还没有测试脚本（P0-C12 编写）"; exit 1; fi
