@@ -10,7 +10,6 @@ package skill
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
@@ -32,12 +31,27 @@ type Contract struct {
 	CommitAt   num.Millis      // commit_at_ms
 	Recovery   num.Millis      // recovery_ms
 	Cooldown   num.Millis      // cooldown_ms
+	// MinCooldown is the skill's own minimum cooldown (§10.4 "技能最小CD").
+	MinCooldown num.Millis
+	// CooldownGroup names a cooldown group; groups listed in
+	// Params.CDRExemptGroups (public, save, trigger, consumable) ignore
+	// cooldown reduction (§10.4).
+	CooldownGroup string
+	// Displacement is the skill's single displacement (movement_rule);
+	// LongDisplacement authorises a finisher up to the higher limit (§10.3).
+	Displacement     num.Millimetres
+	LongDisplacement bool
+	CastStability    int  // cast_stability; 0 = interrupt_rules default
+	InterruptImmune  bool // interrupt_immune
 
 	// Resource.
 	ResourceID  string
 	Cost        int64
 	RefundRule  string
 	ChargeCount int
+	// BudgetCoefficient is budget_coefficient_fp, the input of the mana cost
+	// formula (06_data/04 §5.3, DEC-2026-071).
+	BudgetCoefficient num.RatioFP
 
 	// Geometry.
 	Shape       string
@@ -67,25 +81,4 @@ type Contract struct {
 	StackRule      string
 	DispelTags     []string
 	DRGroup        string
-}
-
-// Params are the skill parameters (action floor, cooldown cap, budget
-// coefficients); P0-A07/A08 add the fields.
-type Params struct {
-	FormulaVersion string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("skill.Params.Validate") }
-
-// ValidateContract checks one contract: monotonic timeline, non-negative
-// ranges, reachable resources, displacement limits (P0-A07).
-func ValidateContract(p Params, c Contract) error {
-	return contract.NotImplemented("skill.ValidateContract")
-}
-
-// ValidateBar checks a loadout's skill bar against its class, manual and node
-// (P0-A07).
-func ValidateBar(p Params, lo build.Loadout) error {
-	return contract.NotImplemented("skill.ValidateBar")
 }

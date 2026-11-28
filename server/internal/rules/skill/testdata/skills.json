@@ -1,0 +1,27 @@
+{
+  "_source": "02_requirements/04 §2.2 (装配与解锁节点), §2.4 (战斗栏), §5.2 (青冥剑宗主动技能: 前摇、冷却、位移、系数); 02_requirements/05 §10.2 (冷却缩减战斗上限30%、攻速加成战斗上限100%), §10.3 (单次位移6米、授权终式8米), §10.4 (最终CD不低于0.50秒、普攻间隔不低于0.40秒; 公共组、保命组、触发ICD与消耗品CD不受冷却缩减); 06_data/04 §5.3 (charge_count 首发为1, DEC-2026-069). Skill rows carry only the fields the cast and bar rules read; recovery_ms and cost are fixture values for stepping and resource checks (the formal mana costs are P0-A08).",
+  "params": {
+    "formula_version": "skill-test-v1",
+    "cooldown_reduction_cap_bps": 3000,
+    "min_cooldown_ms": 500,
+    "attack_speed_cap_bps": 10000,
+    "basic_interval_floor_ms": 400,
+    "max_displacement_mm": 6000,
+    "finisher_displacement_mm": 8000,
+    "max_resource": 300,
+    "cdr_exempt_groups": ["PUBLIC", "SAVE", "TRIGGER", "CONSUMABLE"],
+    "slot_unlock_nodes": [1, 2, 3],
+    "current_manual_max": 2,
+    "other_manual_shallow_max": 1
+  },
+  "skills": [
+    {"id": "QMJ-A0", "owner": "QMJ", "route": "BASIC", "unlock_node": 1, "windup_ms": 0, "commit_at_ms": 0, "recovery_ms": 200, "cooldown_ms": 0, "range_mm": 2200, "coefficient_fp": 10000},
+    {"id": "QMJ-A1", "owner": "QMJ", "route": "CORE", "unlock_node": 1, "windup_ms": 250, "commit_at_ms": 250, "recovery_ms": 300, "cooldown_ms": 5000, "range_mm": 2500, "coefficient_fp": 16000, "cost": 6},
+    {"id": "QMJ-A2", "owner": "QMJ", "route": "CORE", "unlock_node": 2, "windup_ms": 200, "commit_at_ms": 200, "recovery_ms": 300, "cooldown_ms": 14000, "range_mm": 6000, "coefficient_fp": 7000, "cost": 10, "displacement_mm": 6000},
+    {"id": "QMJ-A3", "owner": "QMJ", "route": "CORE", "unlock_node": 3, "windup_ms": 350, "commit_at_ms": 350, "recovery_ms": 300, "cooldown_ms": 9000, "range_mm": 3500, "coefficient_fp": 18000, "cost": 9, "max_targets": 5},
+    {"id": "QMJ-S1", "owner": "QMJ", "route": "SHA", "unlock_node": 3, "windup_ms": 650, "commit_at_ms": 650, "recovery_ms": 400, "cooldown_ms": 16000, "range_mm": 2500, "coefficient_fp": 23000, "cost": 15, "interruptible": true},
+    {"id": "QMJ-S2", "owner": "QMJ", "route": "SHA", "unlock_node": 5, "finisher": true, "windup_ms": 200, "commit_at_ms": 200, "recovery_ms": 300, "cooldown_ms": 18000, "range_mm": 7000, "coefficient_fp": 11000, "cost": 12, "displacement_mm": 7000, "long_displacement": true},
+    {"id": "QMJ-Q1", "owner": "QMJ", "route": "QING", "unlock_node": 3, "windup_ms": 300, "commit_at_ms": 300, "recovery_ms": 300, "cooldown_ms": 10000, "radius_mm": 3000, "coefficient_fp": 14000, "cost": 10, "max_targets": 6},
+    {"id": "QMJ-Q2", "owner": "QMJ", "route": "QING", "unlock_node": 5, "finisher": true, "windup_ms": 800, "commit_at_ms": 800, "recovery_ms": 400, "cooldown_ms": 20000, "range_mm": 5000, "radius_mm": 2500, "coefficient_fp": 5500, "cost": 16, "interruptible": true}
+  ]
+}
