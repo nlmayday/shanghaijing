@@ -8,10 +8,20 @@ x-primary: pool_id
 required: [pool_id, map_id, monster_pool, points, alive_limit, respawn_window_ref, budget_id, budget]
 properties:
   pool_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
-  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  # P0 只录刷新窗口与预算，地图与点位留到 P1、P2（data/README.md§8）：map_id 与 alive_limit 先写 null。
+  map_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: world/maps
   monster_pool: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: monster/monster_templates}
   points: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/point}}
-  alive_limit: {type: integer, minimum: 1, x-unit: count}
+  # 10§7 只给刷新窗口与预算，没有同时在场上限（ISS-101 的先例：缺值写 null）。
+  alive_limit:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 1}
+    x-unit: count
   respawn_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   budget:

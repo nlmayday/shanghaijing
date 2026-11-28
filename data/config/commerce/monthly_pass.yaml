@@ -1,0 +1,27 @@
+# 只录修行加成与挂单上限；refund_state 取订单状态 REFUNDED（20§11），原文未写该字段的取值。
+table: monthly_pass
+sources: [02_requirements/20§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: monthly_pass
+  display_name_key: loc.commerce.monthly_pass
+  duration_ref: param:COMMERCE-MONTHLY-PASS-V1/duration
+  stack_days_ref: param:COMMERCE-MONTHLY-PASS-V1/stack_days
+  cultivation_bonus:
+    multiplier_fp_ref: param:COMMERCE-MONTHLY-PASS-V1/multiplier
+    budget_id: CULT-PASS
+    applies_to: [KILL, QUEST]
+  offline_daily_cap_std_hours_ref: param:REALM-CULTIVATION-SOURCES-V1/pass_daily_cap_std_hours
+  listing_cap_bonus_ref: param:COMMERCE-MONTHLY-PASS-V1/listing_cap_bonus
+  other_resource_delta: ZERO
+  refund_state: REFUNDED

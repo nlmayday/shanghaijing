@@ -1,0 +1,48 @@
+# 窗口写 [下限, 上限]；预算是每个普通带、每个精英点、稀有巡游、区域妖王的每小时上限，洞天项为每局轮数。
+param_set: WORLD-SPAWN-GROUPS-V1
+sources: [02_requirements/10§7]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+  id: world-spawn-groups-v1
+  display_name_key: loc.param.world_spawn_groups_v1.name
+params:
+  respawn.normal:
+    type: _ms
+    value: [8000, 12000]
+  respawn.elite:
+    type: _ms
+    value: [240000, 480000]
+  respawn.rare:
+    type: _ms
+    value: [480000, 900000]
+  respawn.cave_boss:
+    type: _ms
+    value: [900000, 1500000]
+  respawn.region_boss:
+    type: _ms
+    value: [2100000, 3600000]
+  respawn.team_boss:
+    type: _ms
+    value: [5400000, 9000000]
+  respawn.cave_resource_room:
+    type: _ms
+    value: [240000, 360000]
+  respawn.cave_elite_room:
+    type: _ms
+    value: [600000, 900000]
+  cap.normal: {type: _count, value: 1800}
+  cap.elite: {type: _count, value: 15}
+  cap.rare: {type: _count, value: 7}
+  cap.region_boss: {type: _count, value: 2}
+  cap.cave_resource_room_runs: {type: _count, value: 8}
+  cap.cave_elite_room_runs: {type: _count, value: 4}
+  cap.cave_boss_room: {type: _count, value: 2}

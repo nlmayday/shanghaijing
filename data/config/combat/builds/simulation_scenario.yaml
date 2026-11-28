@@ -1,0 +1,29 @@
+# auto_per_day_min 三档取 0、一半、全额（AUTO-BATTLE-V1 的 account_daily_budget 为 90 分钟），原文只写“手动/自动比例”。
+table: simulation_scenario
+sources: [02_requirements/23§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: cycle_v1
+  display_name_key: loc.combat.builds.cycle_v1
+  virtual_character_count: 1000000
+  class_population_share: {min_bps: 1500, max_bps: 3500}
+  daily_active_hours_h: [1, 2, 4]
+  group_modes: [SOLO, FIXED_PARTY, GUILD]
+  trade_participation_bps: [0, 4000, 8000]
+  auto_per_day_min: [0, 45, 90]
+  auto_baseline_level: MID
+  modeled_factors: [DEATH_FAILURE, DISCONNECT, SLOT_DUPLICATE, BINDING_PROPAGATION, MARKET_TAX]
+  percentiles: [10, 50, 90, 99]
+  source_breakdown: [SELF_DROP, DISTRIBUTION, TRADE, CRAFT, ACTIVITY]
+  required_outputs: [ATTAIN_HOURS, SOURCE_SHARE, SLOT_COMPLETION, CURRENCY_FLOW, TOP_ASSET_CONCENTRATION, CLASS_POPULATION_IMPACT, NEWCOMER_CATCHUP, TRADE_GAP]
+  newcomer_server_age_d: [90, 180, 365]

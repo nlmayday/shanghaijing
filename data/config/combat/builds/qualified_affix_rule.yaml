@@ -1,0 +1,519 @@
+# 合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致，其余七条功法为草稿。
+table: qualified_affix_rule
+sources: [02_requirements/23§2, 02_requirements/23§3, 02_requirements/07§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: qmj_sha_weapon
+  display_name_key: loc.combat.builds.qmj_sha_weapon
+  manual_id: qmj_sha
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+- id: qmj_sha_robe
+  display_name_key: loc.combat.builds.qmj_sha_robe
+  manual_id: qmj_sha
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+- id: qmj_sha_crown
+  display_name_key: loc.combat.builds.qmj_sha_crown
+  manual_id: qmj_sha
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+- id: qmj_sha_bracer
+  display_name_key: loc.combat.builds.qmj_sha_bracer
+  manual_id: qmj_sha
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+- id: qmj_sha_boots
+  display_name_key: loc.combat.builds.qmj_sha_boots
+  manual_id: qmj_sha
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+- id: qmj_sha_necklace
+  display_name_key: loc.combat.builds.qmj_sha_necklace
+  manual_id: qmj_sha
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+- id: qmj_sha_ring
+  display_name_key: loc.combat.builds.qmj_sha_ring
+  manual_id: qmj_sha
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+- id: qmj_sha_pendant
+  display_name_key: loc.combat.builds.qmj_sha_pendant
+  manual_id: qmj_sha
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+- id: qmj_qing_weapon
+  display_name_key: loc.combat.builds.qmj_qing_weapon
+  manual_id: qmj_qing
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: qmj_qing_robe
+  display_name_key: loc.combat.builds.qmj_qing_robe
+  manual_id: qmj_qing
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: qmj_qing_crown
+  display_name_key: loc.combat.builds.qmj_qing_crown
+  manual_id: qmj_qing
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: qmj_qing_bracer
+  display_name_key: loc.combat.builds.qmj_qing_bracer
+  manual_id: qmj_qing
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: qmj_qing_boots
+  display_name_key: loc.combat.builds.qmj_qing_boots
+  manual_id: qmj_qing
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: qmj_qing_necklace
+  display_name_key: loc.combat.builds.qmj_qing_necklace
+  manual_id: qmj_qing
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: qmj_qing_ring
+  display_name_key: loc.combat.builds.qmj_qing_ring
+  manual_id: qmj_qing
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: qmj_qing_pendant
+  display_name_key: loc.combat.builds.qmj_qing_pendant
+  manual_id: qmj_qing
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft
+- id: zyw_jin_weapon
+  display_name_key: loc.combat.builds.zyw_jin_weapon
+  manual_id: zyw_jin
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: zyw_jin_robe
+  display_name_key: loc.combat.builds.zyw_jin_robe
+  manual_id: zyw_jin
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: zyw_jin_crown
+  display_name_key: loc.combat.builds.zyw_jin_crown
+  manual_id: zyw_jin
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: zyw_jin_bracer
+  display_name_key: loc.combat.builds.zyw_jin_bracer
+  manual_id: zyw_jin
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: zyw_jin_boots
+  display_name_key: loc.combat.builds.zyw_jin_boots
+  manual_id: zyw_jin
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: zyw_jin_necklace
+  display_name_key: loc.combat.builds.zyw_jin_necklace
+  manual_id: zyw_jin
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_heal, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: zyw_jin_ring
+  display_name_key: loc.combat.builds.zyw_jin_ring
+  manual_id: zyw_jin
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: zyw_jin_pendant
+  display_name_key: loc.combat.builds.zyw_jin_pendant
+  manual_id: zyw_jin
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_heal, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft
+- id: zyw_xue_weapon
+  display_name_key: loc.combat.builds.zyw_xue_weapon
+  manual_id: zyw_xue
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: zyw_xue_robe
+  display_name_key: loc.combat.builds.zyw_xue_robe
+  manual_id: zyw_xue
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: zyw_xue_crown
+  display_name_key: loc.combat.builds.zyw_xue_crown
+  manual_id: zyw_xue
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: zyw_xue_bracer
+  display_name_key: loc.combat.builds.zyw_xue_bracer
+  manual_id: zyw_xue
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: zyw_xue_boots
+  display_name_key: loc.combat.builds.zyw_xue_boots
+  manual_id: zyw_xue
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: zyw_xue_necklace
+  display_name_key: loc.combat.builds.zyw_xue_necklace
+  manual_id: zyw_xue
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_heal, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: zyw_xue_ring
+  display_name_key: loc.combat.builds.zyw_xue_ring
+  manual_id: zyw_xue
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: zyw_xue_pendant
+  display_name_key: loc.combat.builds.zyw_xue_pendant
+  manual_id: zyw_xue
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_heal, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft
+- id: bcd_du_weapon
+  display_name_key: loc.combat.builds.bcd_du_weapon
+  manual_id: bcd_du
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: bcd_du_robe
+  display_name_key: loc.combat.builds.bcd_du_robe
+  manual_id: bcd_du
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: bcd_du_crown
+  display_name_key: loc.combat.builds.bcd_du_crown
+  manual_id: bcd_du
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: bcd_du_bracer
+  display_name_key: loc.combat.builds.bcd_du_bracer
+  manual_id: bcd_du
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: bcd_du_boots
+  display_name_key: loc.combat.builds.bcd_du_boots
+  manual_id: bcd_du
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: bcd_du_necklace
+  display_name_key: loc.combat.builds.bcd_du_necklace
+  manual_id: bcd_du
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_heal, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: bcd_du_ring
+  display_name_key: loc.combat.builds.bcd_du_ring
+  manual_id: bcd_du
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: bcd_du_pendant
+  display_name_key: loc.combat.builds.bcd_du_pendant
+  manual_id: bcd_du
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_heal, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft
+- id: bcd_hui_weapon
+  display_name_key: loc.combat.builds.bcd_hui_weapon
+  manual_id: bcd_hui
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: bcd_hui_robe
+  display_name_key: loc.combat.builds.bcd_hui_robe
+  manual_id: bcd_hui
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: bcd_hui_crown
+  display_name_key: loc.combat.builds.bcd_hui_crown
+  manual_id: bcd_hui
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: bcd_hui_bracer
+  display_name_key: loc.combat.builds.bcd_hui_bracer
+  manual_id: bcd_hui
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: bcd_hui_boots
+  display_name_key: loc.combat.builds.bcd_hui_boots
+  manual_id: bcd_hui
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: bcd_hui_necklace
+  display_name_key: loc.combat.builds.bcd_hui_necklace
+  manual_id: bcd_hui
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_heal, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: bcd_hui_ring
+  display_name_key: loc.combat.builds.bcd_hui_ring
+  manual_id: bcd_hui
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: bcd_hui_pendant
+  display_name_key: loc.combat.builds.bcd_hui_pendant
+  manual_id: bcd_hui
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_heal, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft
+- id: wly_qi_weapon
+  display_name_key: loc.combat.builds.wly_qi_weapon
+  manual_id: wly_qi
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: wly_qi_robe
+  display_name_key: loc.combat.builds.wly_qi_robe
+  manual_id: wly_qi
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: wly_qi_crown
+  display_name_key: loc.combat.builds.wly_qi_crown
+  manual_id: wly_qi
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: wly_qi_bracer
+  display_name_key: loc.combat.builds.wly_qi_bracer
+  manual_id: wly_qi
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: wly_qi_boots
+  display_name_key: loc.combat.builds.wly_qi_boots
+  manual_id: wly_qi
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: wly_qi_necklace
+  display_name_key: loc.combat.builds.wly_qi_necklace
+  manual_id: wly_qi
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: wly_qi_ring
+  display_name_key: loc.combat.builds.wly_qi_ring
+  manual_id: wly_qi
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: wly_qi_pendant
+  display_name_key: loc.combat.builds.wly_qi_pendant
+  manual_id: wly_qi
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft
+- id: wly_feng_weapon
+  display_name_key: loc.combat.builds.wly_feng_weapon
+  manual_id: wly_feng
+  slot_id: weapon
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_atk_speed, aff_flat_pen, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: wly_feng_robe
+  display_name_key: loc.combat.builds.wly_feng_robe
+  manual_id: wly_feng
+  slot_id: robe
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_shield, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: wly_feng_crown
+  display_name_key: loc.combat.builds.wly_feng_crown
+  manual_id: wly_feng
+  slot_id: crown
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_tenacity, aff_mp_regen, aff_pve_reduce]
+  metric_tags: [CONTROL, EHP, RECOVERY]
+  status: draft
+- id: wly_feng_bracer
+  display_name_key: loc.combat.builds.wly_feng_bracer
+  manual_id: wly_feng
+  slot_id: bracer
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_def, aff_crit, aff_atk_speed, aff_flat_pen, aff_normal_dmg]
+  metric_tags: [DPS, EHP]
+  status: draft
+- id: wly_feng_boots
+  display_name_key: loc.combat.builds.wly_feng_boots
+  manual_id: wly_feng
+  slot_id: boots
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_tenacity]
+  metric_tags: [CONTROL, EHP, MOBILITY]
+  status: draft
+- id: wly_feng_necklace
+  display_name_key: loc.combat.builds.wly_feng_necklace
+  manual_id: wly_feng
+  slot_id: necklace
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: wly_feng_ring
+  display_name_key: loc.combat.builds.wly_feng_ring
+  manual_id: wly_feng
+  slot_id: ring
+  scene: BOTH
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_percent_pen, aff_lifesteal, aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  metric_tags: [DPS, RECOVERY]
+  status: draft
+- id: wly_feng_pendant
+  display_name_key: loc.combat.builds.wly_feng_pendant
+  manual_id: wly_feng
+  slot_id: pendant
+  scene: BOTH
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  metric_tags: [EHP, MOBILITY, RECOVERY]
+  status: draft

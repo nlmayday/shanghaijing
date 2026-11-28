@@ -1,0 +1,99 @@
+table: build_band
+sources: [02_requirements/23§3, 02_requirements/00§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: g0
+  display_name_key: loc.combat.builds.g0
+  band_id: G0
+  tier_scope: CURRENT_REALM
+  required_slot_count: 8
+  wrong_class_weapon_allowed: false
+  teaching_gear_counts: false
+  min_qualified_affix_count: 0
+  key_slot_ids: [weapon, robe, necklace, pendant]
+  enhance_min_level: 0
+  skill_bar_valid_required: false
+  soul_requirement:
+    natal_required: true
+    min_equipped_count: 1
+    min_quality_souls: []
+    distinct_active_required: false
+    function_loop_required: false
+  usage_key: loc.build.band.g0.usage
+- id: g1
+  display_name_key: loc.combat.builds.g1
+  band_id: G1
+  tier_scope: CURRENT_REALM
+  required_slot_count: 8
+  wrong_class_weapon_allowed: false
+  min_quality_slot_count: {quality_id: ling, count: 3}
+  teaching_gear_counts: true
+  min_qualified_affix_count: 3
+  key_slot_ids: [weapon, robe, necklace, pendant]
+  enhance_min_level: 3
+  skill_bar_valid_required: true
+  soul_requirement:
+    natal_required: true
+    min_equipped_count: 2
+    min_quality_souls: []
+    distinct_active_required: false
+    function_loop_required: false
+    functional_match_count: 1
+  usage_key: loc.build.band.g1.usage
+- id: g2
+  display_name_key: loc.combat.builds.g2
+  band_id: G2
+  judge_realm_id: jindan
+  tier_scope: JUDGE_REALM
+  required_slot_count: 8
+  wrong_class_weapon_allowed: false
+  min_quality_slot_count: {quality_id: bao, count: 5}
+  teaching_gear_counts: false
+  set_requirement: LEGAL_4_SET_OR_EQUIVALENT
+  min_qualified_affix_count: 12
+  key_slot_ids: [weapon, robe, necklace, pendant]
+  key_slot_min_aptitude_bps: 11200
+  enhance_min_level: 10
+  skill_bar_valid_required: true
+  soul_requirement:
+    natal_required: true
+    min_equipped_count: 3
+    min_quality_souls:
+    - {quality_id: bao, min_count: 2}
+    distinct_active_required: true
+    function_loop_required: false
+  usage_key: loc.build.band.g2.usage
+- id: g3
+  display_name_key: loc.combat.builds.g3
+  band_id: G3
+  judge_realm_id: huashen
+  tier_scope: JUDGE_REALM
+  required_slot_count: 8
+  wrong_class_weapon_allowed: false
+  teaching_gear_counts: false
+  set_requirement: CLASS_6_SET_OR_MIXED_4_3_4_2
+  min_qualified_affix_count: 16
+  key_slot_ids: [weapon, robe, necklace, pendant]
+  key_slot_min_aptitude_bps: 12000
+  other_slot_min_aptitude_bps: 11200
+  enhance_min_level: 12
+  skill_bar_valid_required: true
+  soul_requirement:
+    natal_required: true
+    min_equipped_count: 3
+    min_quality_souls:
+    - {quality_id: bao, min_count: 3}
+    distinct_active_required: true
+    function_loop_required: true
+    wild_quality_required: {quality_id: xian, min_count: 1}
+  usage_key: loc.build.band.g3.usage

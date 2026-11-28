@@ -1,0 +1,32 @@
+table: band_attribute_range
+sources: [02_requirements/23§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- {id: g0_atk, display_name_key: loc.combat.builds.g0_atk, band_id: G0, axis: ATK, min_fp: 8200, max_fp: 10000}
+- {id: g0_hp, display_name_key: loc.combat.builds.g0_hp, band_id: G0, axis: HP, min_fp: 8200, max_fp: 10500}
+- {id: g0_def, display_name_key: loc.combat.builds.g0_def, band_id: G0, axis: DEF, min_fp: 8000, max_fp: 10500}
+- {id: g1_dps_atk, display_name_key: loc.combat.builds.g1_dps_atk, band_id: G1, role_id: DPS, axis: ATK, min_fp: 10000, max_fp: 11200}
+- {id: g1_dps_hp, display_name_key: loc.combat.builds.g1_dps_hp, band_id: G1, role_id: DPS, axis: HP, min_fp: 9200, max_fp: 10600}
+- {id: g1_dps_def, display_name_key: loc.combat.builds.g1_dps_def, band_id: G1, role_id: DPS, axis: DEF, min_fp: 9000, max_fp: 10300}
+- {id: g1_tank_atk, display_name_key: loc.combat.builds.g1_tank_atk, band_id: G1, role_id: TANK, axis: ATK, min_fp: 8800, max_fp: 10000}
+- {id: g1_tank_hp, display_name_key: loc.combat.builds.g1_tank_hp, band_id: G1, role_id: TANK, axis: HP, min_fp: 11000, max_fp: 12500}
+- {id: g1_tank_def, display_name_key: loc.combat.builds.g1_tank_def, band_id: G1, role_id: TANK, axis: DEF, min_fp: 10800, max_fp: 12000}
+- {id: g1_heal_atk, display_name_key: loc.combat.builds.g1_heal_atk, band_id: G1, role_id: HEAL, axis: ATK, min_fp: 9000, max_fp: 10000}
+- {id: g1_heal_hp, display_name_key: loc.combat.builds.g1_heal_hp, band_id: G1, role_id: HEAL, axis: HP, min_fp: 9500, max_fp: 10800}
+- {id: g1_heal_def, display_name_key: loc.combat.builds.g1_heal_def, band_id: G1, role_id: HEAL, axis: DEF, min_fp: 9000, max_fp: 10300}
+- {id: g1_control_atk, display_name_key: loc.combat.builds.g1_control_atk, band_id: G1, role_id: CONTROL, axis: ATK, min_fp: 9500, max_fp: 11000}
+- {id: g1_control_hp, display_name_key: loc.combat.builds.g1_control_hp, band_id: G1, role_id: CONTROL, axis: HP, min_fp: 9200, max_fp: 10200}
+- {id: g1_control_def, display_name_key: loc.combat.builds.g1_control_def, band_id: G1, role_id: CONTROL, axis: DEF, min_fp: 9000, max_fp: 10000}
+- {id: g2_core, display_name_key: loc.combat.builds.g2_core, band_id: G2, axis: CORE_METRIC_VS_G1, min_fp: 11500, max_fp: 14500}
+- {id: g3_core, display_name_key: loc.combat.builds.g3_core, band_id: G3, axis: CORE_METRIC_VS_G1, min_fp: 14000, max_fp: 18000}
+- {id: g3_core_pvp, display_name_key: loc.combat.builds.g3_core_pvp, band_id: G3, axis: CORE_METRIC_VS_G1, scene: PVP, min_fp: 14000, max_fp: 18500}

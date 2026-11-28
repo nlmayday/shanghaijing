@@ -1,0 +1,215 @@
+# 只录刷新窗口与预算：map_id、points、alive_limit 留到 P1、P2；洞天房组随 P4 洞天内容录入（ISS-108）。
+table: spawn_groups
+sources: [02_requirements/10§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: qingqiu_normal
+  display_name_key: loc.world.spawn.qingqiu_normal
+  pool_id: qingqiu_normal
+  map_id: null
+  monster_pool: [m101, m102, m103]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_elite
+  display_name_key: loc.world.spawn.qingqiu_elite
+  pool_id: qingqiu_elite
+  map_id: null
+  monster_pool: [m104, m105]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_rare
+  display_name_key: loc.world.spawn.qingqiu_rare
+  pool_id: qingqiu_rare
+  map_id: null
+  monster_pool: [m106]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
+  budget_id: SPAWN-RARE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_region_boss
+  display_name_key: loc.world.spawn.qingqiu_region_boss
+  pool_id: qingqiu_region_boss
+  map_id: null
+  monster_pool: [m108]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
+  budget_id: SPAWN-REGION-BOSS
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: heishui_normal
+  display_name_key: loc.world.spawn.heishui_normal
+  pool_id: heishui_normal
+  map_id: null
+  monster_pool: [m201, m202, m203]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: heishui_elite
+  display_name_key: loc.world.spawn.heishui_elite
+  pool_id: heishui_elite
+  map_id: null
+  monster_pool: [m204, m205]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: heishui_rare
+  display_name_key: loc.world.spawn.heishui_rare
+  pool_id: heishui_rare
+  map_id: null
+  monster_pool: [m206]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
+  budget_id: SPAWN-RARE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: heishui_region_boss
+  display_name_key: loc.world.spawn.heishui_region_boss
+  pool_id: heishui_region_boss
+  map_id: null
+  monster_pool: [m208]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
+  budget_id: SPAWN-REGION-BOSS
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_shan_normal
+  display_name_key: loc.world.spawn.chiyan_shan_normal
+  pool_id: chiyan_shan_normal
+  map_id: null
+  monster_pool: [m301, m302, m303]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_shan_elite
+  display_name_key: loc.world.spawn.chiyan_shan_elite
+  pool_id: chiyan_shan_elite
+  map_id: null
+  monster_pool: [m304, m305]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_shan_rare
+  display_name_key: loc.world.spawn.chiyan_shan_rare
+  pool_id: chiyan_shan_rare
+  map_id: null
+  monster_pool: [m306]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
+  budget_id: SPAWN-RARE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_shan_region_boss
+  display_name_key: loc.world.spawn.chiyan_shan_region_boss
+  pool_id: chiyan_shan_region_boss
+  map_id: null
+  monster_pool: [m308]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
+  budget_id: SPAWN-REGION-BOSS
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_deep_normal
+  display_name_key: loc.world.spawn.chiyan_deep_normal
+  pool_id: chiyan_deep_normal
+  map_id: null
+  monster_pool: [m401, m402, m403]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_deep_elite
+  display_name_key: loc.world.spawn.chiyan_deep_elite
+  pool_id: chiyan_deep_elite
+  map_id: null
+  monster_pool: [m404, m405]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_deep_rare
+  display_name_key: loc.world.spawn.chiyan_deep_rare
+  pool_id: chiyan_deep_rare
+  map_id: null
+  monster_pool: [m406]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
+  budget_id: SPAWN-RARE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_deep_region_boss
+  display_name_key: loc.world.spawn.chiyan_deep_region_boss
+  pool_id: chiyan_deep_region_boss
+  map_id: null
+  monster_pool: [m408]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
+  budget_id: SPAWN-REGION-BOSS
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: kunlun_normal
+  display_name_key: loc.world.spawn.kunlun_normal
+  pool_id: kunlun_normal
+  map_id: null
+  monster_pool: [m501, m502, m503]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: kunlun_elite
+  display_name_key: loc.world.spawn.kunlun_elite
+  pool_id: kunlun_elite
+  map_id: null
+  monster_pool: [m504, m505]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: kunlun_rare
+  display_name_key: loc.world.spawn.kunlun_rare
+  pool_id: kunlun_rare
+  map_id: null
+  monster_pool: [m506]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
+  budget_id: SPAWN-RARE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: kunlun_region_boss
+  display_name_key: loc.world.spawn.kunlun_region_boss
+  pool_id: kunlun_region_boss
+  map_id: null
+  monster_pool: [m508]
+  points: []
+  alive_limit: null
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
+  budget_id: SPAWN-REGION-BOSS
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

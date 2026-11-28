@@ -33,7 +33,7 @@ bound_soul_categories: [NATAL, GUILD, RANGER, FUSED]
 # 团队首领的怪物层级码。monster_templates.rank 尚无枚举（ISS-095），暂用此码。
 team_boss_ranks: [TEAM_BOSS]
 # loot/quality_pools 必须各恰一行的来源类型（02_requirements/10§10.1 八行；06_data/04§6.2 要求团队首领实例版与
-# 野外事件版各一行，共九行，见 ISS-108）。机器码尚未裁决（ISS-094），暂用这组大写码，录入须用同一组。
+# 野外事件版各一行，共九行，见 ISS-104）。机器码已由 DEC-2026-081 采纳，录入用同一组。
 quality_pool_source_types: [NORMAL_FIELD, CAVE_HUANG, CAVE_XUAN, CAVE_DI, CAVE_TIAN, FIELD_ELITE, REGION_BOSS,
   TEAM_BOSS_INSTANCE, TEAM_BOSS_FIELD_EVENT]
 # 系统最低估值表必须覆盖的资产类别（06_data/04§10.1 valuation_rules.system_min_table.asset_type）。

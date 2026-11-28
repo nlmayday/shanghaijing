@@ -413,10 +413,3 @@ func TestD10TaxValuation(t *testing.T) {
 		t.Errorf("off-table direct trade %v, want DENY", off["direct_trade"])
 	}
 }
-
-// TestD10SpawnWindows waits for the world/spawn_groups schema of P0-D07.
-func TestD10SpawnWindows(t *testing.T) {
-	if len(snap(t).Rows("world/spawn_groups")) == 0 {
-		t.Skip("等 P0-D07：world/spawn_groups 的 Schema 合入后录入刷新窗口与刷新池预算")
-	}
-}

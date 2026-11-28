@@ -1,0 +1,30 @@
+table: role_weight_profile
+sources: [02_requirements/23§4.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: dps
+  display_name_key: loc.combat.builds.dps
+  role_id: DPS
+  weights_bps: {dps: 4500, ehp: 2000, recovery: 1000, control: 1000, mobility: 1500}
+- id: tank
+  display_name_key: loc.combat.builds.tank
+  role_id: TANK
+  weights_bps: {dps: 2000, ehp: 4000, recovery: 1500, control: 1500, mobility: 1000}
+- id: heal
+  display_name_key: loc.combat.builds.heal
+  role_id: HEAL
+  weights_bps: {dps: 2500, ehp: 2000, recovery: 3500, control: 1000, mobility: 1000}
+- id: control
+  display_name_key: loc.combat.builds.control
+  role_id: CONTROL
+  weights_bps: {dps: 3500, ehp: 1500, recovery: 1000, control: 2000, mobility: 2000}

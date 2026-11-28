@@ -1,0 +1,308 @@
+# alternate_skills 只录原文写明被替换技能的项；青冥·青元的青冥剑阵与百草·毒经的百毒归炉原文只写“须替换其中一槽”，不录。
+table: build_recommendation
+sources: [02_requirements/23§5, 02_requirements/23§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: qmj_sha
+  display_name_key: loc.combat.builds.qmj_sha
+  class_id: qmj
+  manual_id: qmj_sha
+  role_id: DPS
+  skill_ids: [qmj_a1, qmj_a2, qmj_s1]
+  alternate_skills: []
+  gear_plans:
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_qm, piece_count: 6}
+    slot_preferences:
+    - slot_id: ring
+      unique_ids: [uni_ring_thunder]
+      affix_ids: [aff_crit]
+    - slot_id: pendant
+      unique_ids: [uni_jade_dragon]
+      affix_ids: []
+  - scene_tag: PVP
+    set_pieces:
+    - {set_id: set_qm, piece_count: 6}
+    slot_preferences:
+    - slot_id: ring
+      unique_ids: [uni_ring_thunder]
+      affix_ids: [aff_crit]
+    - slot_id: pendant
+      unique_ids: [uni_jade_heart]
+      affix_ids: []
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_atk, aff_flat_pen, aff_percent_pen]
+  - rank: 2
+    affix_ids: [aff_crit]
+  - rank: 3
+    affix_ids: [aff_crit_dmg]
+  - rank: 4
+    affix_ids: [aff_atk_speed]
+  scene_affix_additions:
+  - scene_tag: PVP
+    affix_ids: [aff_tenacity]
+  soul_plan:
+    natal_species_ids: [qiongqi]
+    second_active_species_id: kuiniu
+    third_passive_species_id: yinglong
+  core_validation_key: loc.build.qmj_sha.core_validation
+- id: qmj_qing
+  display_name_key: loc.combat.builds.qmj_qing
+  class_id: qmj
+  manual_id: qmj_qing
+  role_id: DPS
+  skill_ids: [qmj_a1, qmj_a3, qmj_q1]
+  alternate_skills: []
+  gear_plans:
+  - scene_tag: FARM
+    set_pieces:
+    - {set_id: set_qm, piece_count: 4}
+    - {set_id: set_tr, piece_count: 4}
+    slot_preferences: []
+  - scene_tag: BOSS
+    set_pieces:
+    - {set_id: set_qm, piece_count: 6}
+    slot_preferences:
+    - slot_id: pendant
+      unique_ids: []
+      affix_ids: [aff_def]
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_atk_speed]
+  - rank: 2
+    affix_ids: [aff_atk]
+  - rank: 3
+    affix_ids: [aff_normal_dmg, aff_elite_dmg]
+  - rank: 4
+    affix_ids: [aff_mp_regen]
+  - rank: 5
+    affix_ids: [aff_move]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [qiongqi]
+    second_active_species_id: yinglong
+    third_passive_species_id: jiuwei
+  core_validation_key: loc.build.qmj_qing.core_validation
+- id: zyw_jin
+  display_name_key: loc.combat.builds.zyw_jin
+  class_id: zyw
+  manual_id: zyw_jin
+  role_id: TANK
+  skill_ids: [zyw_a2, zyw_a1, zyw_j1]
+  alternate_skills:
+  - {skill_id: zyw_j2, replaces_skill_id: zyw_a1, scene_tag: GENERAL}
+  gear_plans:
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_zy, piece_count: 6}
+    slot_preferences:
+    - slot_id: pendant
+      unique_ids: [uni_jade_heart]
+      affix_ids: []
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_hp]
+  - rank: 2
+    affix_ids: [aff_def]
+  - rank: 3
+    affix_ids: [aff_anti_crit]
+  - rank: 4
+    affix_ids: [aff_tenacity]
+  - rank: 5
+    affix_ids: [aff_shield]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [xuanwu]
+    second_active_species_id: taotie
+    third_passive_species_id: kuiniu
+  core_validation_key: loc.build.zyw_jin.core_validation
+- id: zyw_xue
+  display_name_key: loc.combat.builds.zyw_xue
+  class_id: zyw
+  manual_id: zyw_xue
+  role_id: TANK
+  skill_ids: [zyw_a3, zyw_x1, zyw_x2]
+  alternate_skills: []
+  gear_plans:
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_zy, piece_count: 4}
+    - {set_id: set_gd, piece_count: 3}
+    slot_preferences: []
+  - scene_tag: BOSS
+    set_pieces:
+    - {set_id: set_zy, piece_count: 6}
+    slot_preferences: []
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_hp, aff_atk]
+  - rank: 2
+    affix_ids: [aff_tenacity]
+  - rank: 3
+    affix_ids: [aff_def]
+  - rank: 4
+    affix_ids: [aff_crit]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [xuanwu]
+    second_active_species_id: qiongqi
+    third_passive_species_id: kuiniu
+  core_validation_key: loc.build.zyw_xue.core_validation
+- id: bcd_du
+  display_name_key: loc.combat.builds.bcd_du
+  class_id: bcd
+  manual_id: bcd_du
+  role_id: HEAL
+  skill_ids: [bcd_a1, bcd_a3, bcd_d1]
+  alternate_skills: []
+  gear_plans:
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_bc, piece_count: 6}
+    slot_preferences:
+    - slot_id: ring
+      unique_ids: []
+      affix_ids: [aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+    - slot_id: pendant
+      unique_ids: []
+      affix_ids: [aff_mp]
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_atk]
+  - rank: 2
+    affix_ids: [aff_mp_regen]
+  - rank: 3
+    affix_ids: [aff_flat_pen, aff_percent_pen]
+  - rank: 4
+    affix_ids: [aff_normal_dmg, aff_elite_dmg, aff_boss_dmg]
+  - rank: 5
+    affix_ids: [aff_hp]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [jiuwei]
+    second_active_species_id: taotie
+    third_passive_species_id: yinglong
+  core_validation_key: loc.build.bcd_du.core_validation
+- id: bcd_hui
+  display_name_key: loc.combat.builds.bcd_hui
+  class_id: bcd
+  manual_id: bcd_hui
+  role_id: HEAL
+  skill_ids: [bcd_a2, bcd_h1, bcd_h2]
+  alternate_skills:
+  - {skill_id: bcd_a3, replaces_skill_id: bcd_h2, scene_tag: PVP}
+  gear_plans:
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_bc, piece_count: 6}
+    slot_preferences:
+    - slot_id: pendant
+      unique_ids: []
+      affix_ids: [aff_heal]
+  - scene_tag: PVP
+    set_pieces:
+    - {set_id: set_bc, piece_count: 4}
+    slot_preferences:
+    - slot_id: necklace
+      unique_ids: []
+      affix_ids: [aff_mp_regen]
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_heal]
+  - rank: 2
+    affix_ids: [aff_mp_regen]
+  - rank: 3
+    affix_ids: [aff_hp]
+  - rank: 4
+    affix_ids: [aff_tenacity]
+  - rank: 5
+    affix_ids: [aff_shield]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [jiuwei]
+    second_active_species_id: xuanwu
+    third_passive_species_id: taotie
+  core_validation_key: loc.build.bcd_hui.core_validation
+- id: wly_qi
+  display_name_key: loc.combat.builds.wly_qi
+  class_id: wly
+  manual_id: wly_qi
+  role_id: DPS
+  skill_ids: [wly_a1, wly_q1, wly_q2]
+  alternate_skills: []
+  gear_plans:
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_wl, piece_count: 6}
+    slot_preferences:
+    - slot_id: ring
+      unique_ids: [uni_ring_thunder]
+      affix_ids: []
+    - slot_id: pendant
+      unique_ids: [uni_jade_heart]
+      affix_ids: []
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_atk]
+  - rank: 2
+    affix_ids: [aff_crit]
+  - rank: 3
+    affix_ids: [aff_flat_pen, aff_percent_pen]
+  - rank: 4
+    affix_ids: [aff_mp_regen]
+  - rank: 5
+    affix_ids: [aff_move]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [qiongqi, jiuwei]
+    second_active_species_id: kuiniu
+    third_passive_species_id: yinglong
+  core_validation_key: loc.build.wly_qi.core_validation
+- id: wly_feng
+  display_name_key: loc.combat.builds.wly_feng
+  class_id: wly
+  manual_id: wly_feng
+  role_id: CONTROL
+  skill_ids: [wly_a2, wly_a3, wly_f1]
+  alternate_skills:
+  - {skill_id: wly_f2, replaces_skill_id: wly_f1, scene_tag: PVP}
+  gear_plans:
+  - scene_tag: PVP
+    set_pieces:
+    - {set_id: set_wl, piece_count: 4}
+    - {set_id: set_gd, piece_count: 3}
+    slot_preferences: []
+  - scene_tag: GENERAL
+    set_pieces:
+    - {set_id: set_wl, piece_count: 6}
+    slot_preferences:
+    - slot_id: pendant
+      unique_ids: [uni_jade_dragon]
+      affix_ids: []
+  affix_priority:
+  - rank: 1
+    affix_ids: [aff_move, aff_atk]
+  - rank: 2
+    affix_ids: [aff_tenacity]
+  - rank: 3
+    affix_ids: [aff_flat_pen, aff_percent_pen]
+  - rank: 4
+    affix_ids: [aff_mp_regen]
+  scene_affix_additions: []
+  soul_plan:
+    natal_species_ids: [jiuwei]
+    second_active_species_id: yinglong
+    third_passive_species_id: kuiniu
+  core_validation_key: loc.build.wly_feng.core_validation

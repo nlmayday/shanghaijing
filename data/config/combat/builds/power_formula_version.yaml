@@ -1,0 +1,42 @@
+# 公式 ID 暂取 build.power.*，公式库尚未导出；指标取整原文未写，暂记 ROUND_HALF_UP（展示评分以外）。
+table: power_formula_version
+sources: [02_requirements/23§4.1, 02_requirements/23§4.2, 02_requirements/23§4.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- id: power_v1
+  display_name_key: loc.combat.builds.power_v1
+  metrics:
+  - metric_id: DPS_60
+    formula: {formula: build.power.dps_60, rounding: ROUND_HALF_UP}
+    window_ms: 60000
+  - metric_id: Burst_3
+    formula: {formula: build.power.burst_3, rounding: ROUND_HALF_UP}
+    window_ms: 3000
+  - metric_id: EHP
+    formula: {formula: build.power.ehp, rounding: ROUND_HALF_UP}
+  - metric_id: Recovery_5
+    formula: {formula: build.power.recovery_5, rounding: ROUND_HALF_UP}
+    window_ms: 5000
+  - metric_id: Control_60
+    formula: {formula: build.power.control_60, rounding: ROUND_HALF_UP}
+    window_ms: 60000
+  - metric_id: Mobility_60
+    formula: {formula: build.power.mobility_60, rounding: ROUND_HALF_UP}
+    window_ms: 60000
+  scenes: [PVE, PVP]
+  excluded_contributions: [OVERHEAL, SHIELD_OVERWRITE, CC_ON_IMMUNE, EMPTY_DISPLACEMENT, SUMMON_INVALID_HIT]
+  normalization_baseline: SAME_NODE_SAME_ROLE_G1
+  display_clamp: {min_fp: 5000, max_fp: 18000}
+  display_score_formula: {formula: build.power.display_score, rounding: ROUND_HALF_UP}
+  role_weight_profile_ids: [dps, tank, heal, control]
+  upgrade_compare: {other_core_metric_max_drop_bps: 200}

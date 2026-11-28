@@ -1,0 +1,26 @@
+table: graduation_target
+sources: [02_requirements/23§7.3, 02_requirements/00§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- {id: g0_enter, display_name_key: loc.combat.builds.g0_enter, band_id: G0, clock_start: ENTER_REALM, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g0.p50', p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g0.p90'}
+- {id: g1_lianqi, display_name_key: loc.combat.builds.g1_lianqi, band_id: G1, realm_id: lianqi, clock_start: CURRENT_REALM_STAY, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.lianqi.p50',
+  p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.lianqi.p90'}
+- {id: g1_zhuji, display_name_key: loc.combat.builds.g1_zhuji, band_id: G1, realm_id: zhuji, clock_start: CURRENT_REALM_STAY, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.zhuji.p50', p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.zhuji.p90'}
+- {id: g1_jindan, display_name_key: loc.combat.builds.g1_jindan, band_id: G1, realm_id: jindan, clock_start: CURRENT_REALM_STAY, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.jindan.p50',
+  p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.jindan.p90'}
+- {id: g1_yuanying, display_name_key: loc.combat.builds.g1_yuanying, band_id: G1, realm_id: yuanying, clock_start: CURRENT_REALM_STAY, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.yuanying.p50',
+  p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.yuanying.p90'}
+- {id: g1_huashen, display_name_key: loc.combat.builds.g1_huashen, band_id: G1, realm_id: huashen, clock_start: CURRENT_REALM_STAY, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.huashen.p50',
+  p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g1.huashen.p90'}
+- {id: g2_jindan, display_name_key: loc.combat.builds.g2_jindan, band_id: G2, realm_id: jindan, clock_start: SINCE_REALM, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g2.p50', p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g2.p90'}
+- {id: g3_huashen, display_name_key: loc.combat.builds.g3_huashen, band_id: G3, realm_id: huashen, clock_start: ENTER_REALM, p50_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g3.p50', p90_effective_min_ref: 'param:COMBAT-GRADUATION-TARGET-V1/g3.p90'}

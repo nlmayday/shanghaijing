@@ -1,0 +1,33 @@
+# 分钟；G1 的 P50 按各大境界预计停留时间 4/12/24/50/50 小时的 25% 取 2–8 小时，即 2/3/6/8/8 小时。
+param_set: COMBAT-GRADUATION-TARGET-V1
+sources: [02_requirements/00§5, 02_requirements/23§7.3]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+  id: combat-graduation-target-v1
+  display_name_key: loc.param.combat_graduation_target_v1.name
+params:
+  g0.p50: {type: _min, value: 30}
+  g0.p90: {type: _min, value: 120}
+  g2.p50: {type: _min, value: 1800}
+  g2.p90: {type: _min, value: 3600}
+  g3.p50: {type: _min, value: 7200}
+  g3.p90: {type: _min, value: 14400}
+  g1.lianqi.p50: {type: _min, value: 120}
+  g1.lianqi.p90: {type: _min, value: 240}
+  g1.zhuji.p50: {type: _min, value: 180}
+  g1.zhuji.p90: {type: _min, value: 360}
+  g1.jindan.p50: {type: _min, value: 360}
+  g1.jindan.p90: {type: _min, value: 720}
+  g1.yuanying.p50: {type: _min, value: 480}
+  g1.yuanying.p90: {type: _min, value: 960}
+  g1.huashen.p50: {type: _min, value: 480}
+  g1.huashen.p90: {type: _min, value: 960}

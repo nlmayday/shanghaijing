@@ -1,0 +1,26 @@
+table: source_contribution_target
+sources: [02_requirements/23§7.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- {id: field_g1, display_name_key: loc.combat.builds.field_g1, path_id: FIELD, band_id: G1, min_bps: 4500, max_bps: 6500, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: field_g2, display_name_key: loc.combat.builds.field_g2, path_id: FIELD, band_id: G2, min_bps: 1000, max_bps: 2500, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: field_g3, display_name_key: loc.combat.builds.field_g3, path_id: FIELD, band_id: G3, min_bps: 0, max_bps: 1000, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: cave_elite_region_boss_g1, display_name_key: loc.combat.builds.cave_elite_region_boss_g1, path_id: CAVE_ELITE_REGION_BOSS, band_id: G1, min_bps: 1000, max_bps: 2500, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: cave_elite_region_boss_g2, display_name_key: loc.combat.builds.cave_elite_region_boss_g2, path_id: CAVE_ELITE_REGION_BOSS, band_id: G2, min_bps: 3500, max_bps: 5000, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: cave_elite_region_boss_g3, display_name_key: loc.combat.builds.cave_elite_region_boss_g3, path_id: CAVE_ELITE_REGION_BOSS, band_id: G3, min_bps: 3000, max_bps: 4500, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: raid_world_event_g1, display_name_key: loc.combat.builds.raid_world_event_g1, path_id: RAID_WORLD_EVENT, band_id: G1, min_bps: 0, max_bps: 500, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: raid_world_event_g2, display_name_key: loc.combat.builds.raid_world_event_g2, path_id: RAID_WORLD_EVENT, band_id: G2, min_bps: 1000, max_bps: 2000, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: raid_world_event_g3, display_name_key: loc.combat.builds.raid_world_event_g3, path_id: RAID_WORLD_EVENT, band_id: G3, min_bps: 2500, max_bps: 4000, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: trade_craft_g1, display_name_key: loc.combat.builds.trade_craft_g1, path_id: TRADE_CRAFT, band_id: G1, min_bps: 2000, max_bps: 3500, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: trade_craft_g2, display_name_key: loc.combat.builds.trade_craft_g2, path_id: TRADE_CRAFT, band_id: G2, min_bps: 1500, max_bps: 3000, measure: TARGET_ASSET_SOURCE_VALUE}
+- {id: trade_craft_g3, display_name_key: loc.combat.builds.trade_craft_g3, path_id: TRADE_CRAFT, band_id: G3, min_bps: 1000, max_bps: 2500, measure: TARGET_ASSET_SOURCE_VALUE}

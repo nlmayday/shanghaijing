@@ -1,0 +1,16 @@
+table: band_ratio_limit
+sources: [02_requirements/23§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P0-D10B
+rows:
+- {id: pve_dps_g3_g1, display_name_key: loc.combat.builds.pve_dps_g3_g1, metric: PVE_DPS, numerator_band_id: G3, denominator_band_id: G1, observation_fp: 16000, blocking_fp: 18000, floor_fp: 12000}
+- {id: pvp_ehp_g3_g1, display_name_key: loc.combat.builds.pvp_ehp_g3_g1, metric: PVP_EHP, numerator_band_id: G3, denominator_band_id: G1, observation_fp: 16500, blocking_fp: 18500, floor_fp: 12000}
