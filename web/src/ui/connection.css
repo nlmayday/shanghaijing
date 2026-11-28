@@ -1,0 +1,44 @@
+.ui-conn {
+  --conn-color: var(--c-text-dim);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}
+
+.ui-conn__mark {
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--conn-color);
+  clip-path: var(--mark-shape);
+}
+
+.ui-conn__spinner {
+  color: var(--conn-color);
+}
+
+.ui-conn__label {
+  color: var(--conn-color);
+}
+
+.ui-conn__detail {
+  color: var(--c-text-dim);
+}
+
+.ui-conn__retry {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}

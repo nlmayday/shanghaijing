@@ -35,4 +35,10 @@ describe("构建分包", () => {
     expect(owns(main, "/src/app/panels/")).toBe(false);
     expect(owns(main, "/src/app/dev/")).toBe(false);
   }, 60_000);
+
+  it("测试用假服务器、假时钟和测试文件不进正式构建", async () => {
+    const chunks = await buildChunks();
+    const leaked = chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => /\/src\/.*\/testing\/|\.test\.tsx?$/u.test(id));
+    expect(leaked).toEqual([]);
+  }, 60_000);
 });

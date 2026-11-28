@@ -13,3 +13,14 @@ export {
   type OutgoingFrame,
 } from "./codec";
 export { createRequestIdGenerator, sequentialRequestIds, type RequestIdGenerator } from "./request-id";
+export {
+  createConnection,
+  reconnectDelayMs,
+  TRANSITIONS,
+  type Clock,
+  type Connection,
+  type ConnectionState,
+  type ConnectionStatus,
+  type ReconnectPolicy,
+  type SocketFactory,
+} from "./connection";

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ConnectionState } from "../../net/connection";
 import { t } from "../../i18n";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
@@ -180,3 +181,15 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
 export function stateLabel(state: SampleState): string {
   return t(`loc.ui.gallery.state.${state}`);
 }
+
+/** 连接状态样张：状态机的全部状态。 */
+export const CONNECTION_SAMPLES: readonly Pick<ConnectionState, "status" | "attempt" | "copyKey">[] = [
+  { status: "idle", attempt: 0 },
+  { status: "connecting", attempt: 0 },
+  { status: "handshaking", attempt: 0 },
+  { status: "online", attempt: 0 },
+  { status: "reconnecting", attempt: 2 },
+  { status: "gave-up", attempt: 6 },
+  { status: "upgrade-required", attempt: 0, copyKey: "loc.err.version_incompatible" },
+  { status: "closed", attempt: 0 },
+];

@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { t } from "../../i18n";
-import { GALLERY_CONTROLS, stateLabel } from "./gallery-samples";
+import { ConnectionIndicator } from "../../ui";
+import { CONNECTION_SAMPLES, GALLERY_CONTROLS, stateLabel } from "./gallery-samples";
 import "./gallery.css";
 
 export { GALLERY_CONTROLS } from "./gallery-samples";
@@ -38,6 +39,16 @@ export default function Gallery(): ReactElement {
             </div>
           </section>
         ))}
+        <section className="gallery__control" data-sample="connection">
+          <h2 className="gallery__control-title">{t("loc.ui.gallery.connection")}</h2>
+          <div className="gallery__states">
+            {CONNECTION_SAMPLES.map((state) => (
+              <div key={state.status} className="gallery__cell">
+                <ConnectionIndicator state={state} onRetry={() => undefined} />
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </main>
   );

@@ -80,6 +80,16 @@ export const zhCN = {
   "loc.ui.gallery.sample.exp_empty": "尚未开始修炼",
   "loc.ui.gallery.sample.exp_disabled": "已达当前境界上限",
 
+  "loc.ui.net.idle": "未连接",
+  "loc.ui.net.connecting": "连接中",
+  "loc.ui.net.handshaking": "校验版本",
+  "loc.ui.net.online": "在线",
+  "loc.ui.net.reconnecting": "断线重连中（第 {attempt} 次）",
+  "loc.ui.net.gave_up": "连接已断开，自动重连已停止",
+  "loc.ui.net.upgrade_required": "需要更新客户端",
+  "loc.ui.net.closed": "已断开",
+  "loc.ui.gallery.connection": "连接状态（UI-HUD-009 显示部分）",
+
   "loc.err.unspecified": "操作未完成：原因未知。结果以服务器记录为准，请刷新后再决定是否重试。",
   "loc.err.invalid_argument": "操作未完成：提交的内容不符合要求。未发生资产变化。请检查后重试。",
   "loc.err.not_implemented": "该功能尚未开放。未发生资产变化。",
