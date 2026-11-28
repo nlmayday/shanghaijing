@@ -82,6 +82,9 @@ services:
     cpus: 2
     pids_limit: 256
     read_only: true
+    # 参数覆盖在临时目录里叠加配置副本后重新校验（P0-D15），不写 /data。
+    tmpfs:
+      - /tmp:size=64m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
