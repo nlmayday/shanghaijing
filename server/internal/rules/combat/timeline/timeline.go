@@ -46,6 +46,7 @@ type Combatant struct {
 	SoulAbilities []skill.Contract // from soul.AbilityContract
 	Triggers      []combat.Trigger // sets, uniques, passives, mutations
 	Policy        Policy
+	Mechanics     Mechanics // sect mechanics, effects of triggers (P0-A14)
 }
 
 // ScenarioKind names a scenario shape, e.g. single dummy, pack, duel; the
@@ -64,6 +65,10 @@ type Scenario struct {
 	TargetCount int
 	RuleVersion string
 	ConfigHash  string
+	// AssumeTarget lists target resources treated as always present at max
+	// stacks and never consumed (02_requirements/04 §9.1: "目标始终带破绽、
+	// 兽印或处于毒雾内").
+	AssumeTarget []string
 }
 
 // EventKind classifies a log entry.
@@ -81,6 +86,7 @@ type Event struct {
 	Hit    combat.HitResult
 	Damage combat.DamageApplied
 	Heal   combat.HealResult
+	Shield combat.ShieldResult
 	Note   string // e.g. dropped derived trigger, interrupt reason
 }
 

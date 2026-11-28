@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -20,9 +21,11 @@ var ErrInvalid = errors.New("timeline: invalid input")
 const (
 	EventCast      EventKind = "cast"      // a cast starts (windup begins)
 	EventCommit    EventKind = "commit"    // commit point: resource spent, cooldown started
-	EventHit       EventKind = "hit"       // one resolved hit
+	EventHit       EventKind = "hit"       // one resolved hit (skill, basic, tick or derived)
 	EventControl   EventKind = "control"   // a control applied (or blocked, see Note)
 	EventInterrupt EventKind = "interrupt" // a cast interrupted in its windup
+	EventResource  EventKind = "resource"  // a resource gained or consumed: Note "ID:+n=stacks" or "ID:-n=stacks"
+	EventShield    EventKind = "shield"    // a shield created (Shield holds the result)
 	EventDeath     EventKind = "death"
 )
 
@@ -72,13 +75,18 @@ type unit struct {
 	c          *Combatant
 	snap       attr.Snapshot
 	hp         int64
+	shields    []combat.Shield
 	mp, mpMax  int64 // mpScale units
 	regen      int64 // mpScale units per step
 	cooldowns  map[build.SkillID]num.Millis
 	basicReady num.Millis
-	cast       *cast
+	casts      []*cast
 	stunned    num.Millis // hard control ends at this time
 	ctl        combat.ControlState
+	triggers   combat.TriggerState
+	commits    map[build.SkillID]num.Millis // last commit time per skill (take-hit gains)
+	cdrFired   map[int]num.Millis           // last firing per cooldown rule
+	windowUsed map[string]bool              // take-hit windows already used
 	bd         Breakdown
 	dead       bool
 }
@@ -102,7 +110,11 @@ func newUnit(p Params, c *Combatant) (*unit, error) {
 	if c.ID == "" {
 		return nil, fmt.Errorf("%w: combatant without ID", ErrInvalid)
 	}
-	u := &unit{c: c, snap: snapshotOf(c.Panel), cooldowns: map[build.SkillID]num.Millis{}}
+	if err := c.Mechanics.validate(); err != nil {
+		return nil, err
+	}
+	u := &unit{c: c, snap: snapshotOf(c.Panel), cooldowns: map[build.SkillID]num.Millis{},
+		commits: map[build.SkillID]num.Millis{}, cdrFired: map[int]num.Millis{}, windowUsed: map[string]bool{}}
 	u.hp = stat(&u.snap, attr.StatHPMax)
 	if u.hp <= 0 {
 		return nil, fmt.Errorf("%w: combatant %s without HP", ErrInvalid, c.ID)
@@ -124,6 +136,7 @@ type runState struct {
 	seq    uint64
 	hitSeq uint64
 	s      contract.Streams
+	res    resources
 }
 
 // pendingHit is a committed hit waiting for resolution in the order key.
@@ -139,13 +152,12 @@ func (r *runState) emit(e Event) {
 	r.step = append(r.step, e)
 }
 
-// OrderKeyOf maps an event to the P0-A06 stable order key: casts and
-// commits are ClassCommit, hits, controls and interrupts ClassDamage,
-// deaths ClassDeath.
+// OrderKeyOf maps an event to the P0-A06 stable order key: casts, commits
+// and shields are ClassCommit, deaths ClassDeath, the rest ClassDamage.
 func OrderKeyOf(e Event) combat.OrderKey {
 	class := combat.ClassDamage
 	switch e.Kind {
-	case EventCast, EventCommit:
+	case EventCast, EventCommit, EventShield:
 		class = combat.ClassCommit
 	case EventDeath:
 		class = combat.ClassDeath
@@ -159,12 +171,15 @@ func (r *runState) flush() {
 	r.step = r.step[:0]
 }
 
-// Run simulates one scenario (P0-A13). Each step of Params.Step, in order:
-// idle combatants start a cast by their policy; casts advance and commit
-// (resource and cooldown at the commit point); committed hits resolve in the
-// stable event order through combat.ResolveHit and ApplyDamage, applying
-// controls and interrupts; deaths end the run. Every event time is a
-// multiple of the step. All combatants are in range (distance is P0-A14).
+// Run simulates one scenario (P0-A13, P0-A14). Each step of Params.Step, in
+// order: periodic resource ticks; idle combatants start casts by their
+// policy (one cast at a time, or with IgnoreWindupGaps every ready skill and
+// the basic attack independently); casts advance and commit (resource,
+// cooldown and self shields at the commit point); committed hits resolve in
+// the stable event order through combat.ResolveHit and ApplyDamage with the
+// mechanics' modifiers, gains, cooldown rules, controls, interrupts and
+// triggers; deaths end the run. Every event time is a multiple of the step.
+// Distance only matters through Mechanics.Distance.
 func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
 	if err := p.Validate(); err != nil {
 		return Result{}, err
@@ -172,20 +187,15 @@ func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
 	if sc.TimeLimit <= 0 || len(cs) < 2 {
 		return Result{}, fmt.Errorf("%w: time limit and two combatants required", ErrInvalid)
 	}
-	r := &runState{p: p, sc: sc, s: contract.PlatformStreams{}}
+	r := &runState{p: p, sc: sc, s: contract.PlatformStreams{}, res: resources{m: map[resKey]*resState{}, assumed: map[string]bool{}}}
+	for _, id := range sc.AssumeTarget {
+		r.res.assumed[id] = true
+	}
 	order := make([]*Combatant, len(cs))
 	for i := range cs {
 		order[i] = &cs[i]
 	}
-	slices.SortFunc(order, func(a, b *Combatant) int {
-		if a.ID < b.ID {
-			return -1
-		}
-		if a.ID > b.ID {
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(order, func(a, b *Combatant) int { return strings.Compare(a.ID, b.ID) })
 	for _, c := range order {
 		u, err := newUnit(p, c)
 		if err != nil {
@@ -218,26 +228,35 @@ func (r *runState) regen() {
 
 // tick runs one step at time t.
 func (r *runState) tick(t num.Millis) error {
+	if err := r.periodic(t); err != nil {
+		return err
+	}
 	for _, u := range r.units {
-		if !u.dead && u.cast == nil && t >= u.stunned {
+		if !u.dead && t >= u.stunned {
 			r.choose(u, t)
 		}
 	}
 	var hits []pendingHit
 	for _, u := range r.units {
-		if u.dead || u.cast == nil {
+		if u.dead {
 			continue
 		}
-		step := skill.StepCast(u.cast.c, u.cast.st, t)
-		u.cast.st = step.State
-		if step.Commit {
-			if h, ok := r.commit(u, t); ok {
-				hits = append(hits, h)
+		kept := u.casts[:0]
+		for _, cs := range u.casts {
+			step := skill.StepCast(cs.c, cs.st, t)
+			cs.st = step.State
+			if step.Commit {
+				hs, err := r.commit(u, cs, t)
+				if err != nil {
+					return err
+				}
+				hits = append(hits, hs...)
+			}
+			if !step.Done {
+				kept = append(kept, cs)
 			}
 		}
-		if step.Done {
-			u.cast = nil
-		}
+		u.casts = kept
 	}
 	for _, h := range hits {
 		if err := r.resolve(h, t); err != nil {
@@ -264,7 +283,18 @@ func (r *runState) target(u *unit) *unit {
 }
 
 func (r *runState) ready(u *unit, c skill.Contract, t num.Millis) bool {
-	return c.SkillID != "" && t >= u.cooldowns[c.SkillID] && u.mp >= c.Cost*mpScale
+	if c.SkillID == "" || t < u.cooldowns[c.SkillID] || u.mp < c.Cost*mpScale {
+		return false
+	}
+	tgt := r.target(u)
+	for _, d := range u.c.Mechanics.Resources {
+		for _, cr := range d.Consumes {
+			if cr.Skill == c.SkillID && cr.Require && r.res.stacks(d, u, tgt, t) < max(cr.MinStacks, 1) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // candidates lists the active skills in policy order.
@@ -282,110 +312,92 @@ func candidates(c *Combatant) []skill.Contract {
 	return out
 }
 
-// choose starts the first ready skill by policy, else the basic attack.
+func (u *unit) casting(id build.SkillID) bool {
+	return slices.ContainsFunc(u.casts, func(c *cast) bool { return c.c.SkillID == id })
+}
+
+// choose starts casts. Normally one cast at a time: the first ready skill by
+// policy, else the basic attack. With IgnoreWindupGaps (the static
+// comparison mode) every ready skill and the basic attack start on their
+// own with zero windup, so windups never delay anything.
 func (r *runState) choose(u *unit, t num.Millis) {
 	if r.target(u) == nil {
 		return
 	}
+	free := u.c.Policy.IgnoreWindupGaps
+	if !free && len(u.casts) > 0 {
+		return
+	}
 	for _, c := range candidates(u.c) {
-		if r.ready(u, c, t) {
-			u.cast = &cast{c: c, st: skill.StartCast(c, t)}
-			r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: c.SkillID})
+		if (free && u.casting(c.SkillID)) || !r.ready(u, c, t) {
+			continue
+		}
+		if free {
+			c.Windup, c.CommitAt = 0, 0 // the comparison mode ignores windups entirely
+		}
+		u.casts = append(u.casts, &cast{c: c, st: skill.StartCast(c, t)})
+		r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: c.SkillID})
+		if !free {
 			return
 		}
 	}
 	b := u.c.BasicAttack
-	if b.SkillID == "" || t < u.basicReady {
+	if b.SkillID == "" || t < u.basicReady || (!free && len(u.casts) > 0) || u.casting(b.SkillID) {
 		return
 	}
-	interval := skill.BasicInterval(r.p.Skill, b.Cooldown, num.BPS(stat(&u.snap, attr.StatAttackSpeed)), 0)
-	u.basicReady = t + interval
-	u.cast = &cast{c: b, st: skill.StartCast(b, t), basic: true}
+	u.basicReady = t + skill.BasicInterval(r.p.Skill, b.Cooldown, num.BPS(stat(&u.snap, attr.StatAttackSpeed)), 0)
+	u.casts = append(u.casts, &cast{c: b, st: skill.StartCast(b, t), basic: true})
 	r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: b.SkillID})
 }
 
-// commit spends the resource, starts the cooldown and queues the hit.
-func (r *runState) commit(u *unit, t num.Millis) (pendingHit, bool) {
-	c := u.cast.c
-	if !u.cast.basic {
+// commit spends the resource, starts the cooldown, applies self shields and
+// queues the hits (Mechanics SkillMod.Hits splits the coefficient).
+func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error) {
+	c := cs.c
+	if !cs.basic {
 		u.mp -= c.Cost * mpScale
 		u.bd.ResourceSpent += c.Cost
 		u.cooldowns[c.SkillID] = skill.CooldownEnd(r.p.Skill, c, num.BPS(stat(&u.snap, attr.StatCooldownReduction)), t)
 	}
+	u.commits[c.SkillID] = t
 	r.emit(Event{At: t, Kind: EventCommit, Source: u.c.ID, Skill: c.SkillID})
+	if c.SelfShield > 0 {
+		if err := r.selfShield(u, c, t); err != nil {
+			return nil, err
+		}
+	}
 	to := r.target(u)
 	if to == nil || (c.Coefficient == 0 && c.FlatValue == 0 && len(c.ApplyEffectIDs) == 0) {
-		return pendingHit{}, false
+		return nil, nil
 	}
-	r.hitSeq++
-	return pendingHit{from: u, to: to, c: c, seq: r.hitSeq}, true
+	n := max(u.c.Mechanics.skillMod(c.SkillID).Hits, 1)
+	part := c
+	share, err := num.DivFloor(int64(c.Coefficient), int64(n)) // even split of a multi-hit skill
+	if err != nil {
+		return nil, err
+	}
+	part.Coefficient = num.RatioFP(share)
+	out := make([]pendingHit, 0, n)
+	for range n {
+		r.hitSeq++
+		out = append(out, pendingHit{from: u, to: to, c: part, seq: r.hitSeq})
+	}
+	return out, nil
 }
 
-// resolve runs one hit through the single damage pipeline and applies its
-// controls.
-func (r *runState) resolve(h pendingHit, t num.Millis) error {
-	if h.to.dead {
-		return nil
-	}
-	if h.c.Coefficient != 0 || h.c.FlatValue != 0 {
-		hit, err := combat.ResolveHit(r.p.Combat, combat.HitInput{
-			EventID: r.sc.Seed, HitSeq: h.seq, Attacker: h.from.snap, Target: h.to.snap, TargetAnchors: h.to.c.Anchors,
-			Skill: h.c.SkillID, Coefficient: h.c.Coefficient, FlatDamage: h.c.FlatValue, DamageType: h.c.DamageType,
-			Scene: r.sc.Scene, Blockable: h.c.Blockable, CanCrit: true,
-		}, r.s)
-		if err != nil {
-			return fmt.Errorf("timeline: hit %s→%s: %w", h.from.c.ID, h.to.c.ID, err)
-		}
-		dmg, err := combat.ApplyDamage(r.p.Combat, hit, combat.TargetState{HP: h.to.hp})
-		if err != nil {
-			return err
-		}
-		h.to.hp = dmg.Target.HP
-		h.from.bd.TotalDamage += dmg.HPDamage
-		h.from.bd.DamageBySource[string(h.c.SkillID)] += dmg.HPDamage
-		r.emit(Event{At: t, Kind: EventHit, Source: h.from.c.ID, Target: h.to.c.ID, Skill: h.c.SkillID, Hit: hit, Damage: dmg})
-	}
-	for _, id := range h.c.ApplyEffectIDs {
-		if err := r.control(h, id, t); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// control applies one control effect of a hit and interrupts a windup.
-func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
-	res, st, err := combat.ApplyControl(r.p.Combat, combat.ControlInput{
-		StatusID: statusID, Base: h.c.Duration, Tenacity: num.BPS(stat(&h.to.snap, attr.StatTenacity)), At: t,
-	}, h.to.ctl)
+// selfShield applies a skill's self shield (05 §6.2, §6.5).
+func (r *runState) selfShield(u *unit, c skill.Contract, t num.Millis) error {
+	pvp := r.sc.Scene != combat.ScenePVE && r.sc.Scene != combat.SceneCave
+	res, st, err := combat.ResolveShield(r.p.Combat, combat.ShieldInput{
+		Caster: u.snap, Target: u.snap, Scene: r.sc.Scene, MaxHPRatio: c.SelfShield,
+		Kind: string(c.SkillID), ID: fmt.Sprintf("%s@%d", c.SkillID, t), ExpiresAt: t + c.Duration,
+		SelfCast: true, CasterInPVPCombat: pvp,
+	}, combat.TargetState{HP: u.hp, Shields: u.shields})
 	if err != nil {
 		return err
 	}
-	h.to.ctl = st
-	r.emit(Event{At: t, Kind: EventControl, Source: h.from.c.ID, Target: h.to.c.ID, Skill: h.c.SkillID, Note: statusID + ":" + res.Reason})
-	if res.Applied && res.Duration > 0 {
-		h.from.bd.ControlApplied += res.Duration
-		h.to.stunned = max(h.to.stunned, t+res.Duration)
-	}
-	cs := h.to.cast
-	if cs == nil || cs.basic || res.InterruptPower == 0 {
-		return nil
-	}
-	ir, err := combat.Interrupt(r.p.Combat, combat.InterruptInput{
-		Phase: phaseOf(cs), Interruptible: cs.c.Interruptible, InterruptImmune: cs.c.InterruptImmune,
-		CastStability: cs.c.CastStability, Power: res.InterruptPower, Cost: cs.c.Cost, BaseCooldown: cs.c.Cooldown,
-	})
-	if err != nil {
-		return err
-	}
-	if !ir.Interrupted {
-		return nil
-	}
-	h.to.mp -= ir.MPCost * mpScale
-	h.to.bd.ResourceSpent += ir.MPCost
-	h.to.cooldowns[cs.c.SkillID] = t + ir.Cooldown
-	h.to.cast = nil
-	r.emit(Event{At: t, Kind: EventInterrupt, Source: h.to.c.ID, Target: h.from.c.ID, Skill: cs.c.SkillID, Note: ir.Reason})
+	u.shields = st.Shields
+	r.emit(Event{At: t, Kind: EventShield, Source: u.c.ID, Target: u.c.ID, Skill: c.SkillID, Shield: res})
 	return nil
 }
 

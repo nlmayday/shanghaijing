@@ -1,0 +1,84 @@
+{
+  "_source": "02_requirements/04 §5.2、§6.2、§7.2、§8.2 (技能系数、冷却、前摇), §5.3、§6.3、§7.3、§8.3 (功法节点: 破绽、剑气、反击、毒蚀、兽印、协同、距离增伤、突进减破军斩CD), §9.1 (八功法系数/秒与口径: 严格3槽、满节奏、不计前摇空档、目标始终带破绽/兽印或处于毒雾内), §9.2 (灵力); 02_requirements/23 §5 (八条标准技能栏). recovery_ms is not in the design and is 0 here; normal-mode results therefore only reflect windup gaps. assume_target lists the target states §9.1 treats as always present. The 血煞 dummy hits every dummy_interval_ms to drive counters.",
+  "attack": 10000,
+  "horizon_ms": 3600000,
+  "tolerance_bps": 50,
+  "manuals": [
+    {"name": "青冥·杀伐", "static": 1.8983, "basic": {"id": "QMJ-A0", "interval_ms": 800, "coef_fp": 10000},
+     "bar": [
+      {"id": "QMJ-A1", "cd_ms": 5000, "windup_ms": 250, "coef_fp": 16000, "cost": 6},
+      {"id": "QMJ-A2", "cd_ms": 14000, "windup_ms": 200, "coef_fp": 7000, "cost": 13},
+      {"id": "QMJ-S1", "cd_ms": 16000, "windup_ms": 650, "coef_fp": 23000, "cost": 10, "interruptible": true}],
+     "assume_target": ["PO_ZHAN"],
+     "mechanics": {
+      "resources": [{"id": "PO_ZHAN", "on_target": true, "max_stacks": 1, "duration_ms": 5000,
+        "gains": [{"skills": ["QMJ-A0", "QMJ-A1", "QMJ-A2", "QMJ-S1"], "hits_per_stack": 3}],
+        "consumes": [{"skill": "QMJ-A1", "mode": "ALL", "group_bps": 2000}, {"skill": "QMJ-S1", "mode": "ALL", "group_bps": 3000}]}],
+      "cooldowns": [{"on_hit": "QMJ-A2", "require_target": "PO_ZHAN", "reduce": "QMJ-A1", "amount_ms": 1000, "icd_ms": 12000}]}},
+    {"name": "青冥·青元", "static": 1.8416, "basic": {"id": "QMJ-A0", "interval_ms": 800, "coef_fp": 10000},
+     "bar": [
+      {"id": "QMJ-A1", "cd_ms": 5000, "windup_ms": 250, "coef_fp": 16000, "cost": 6},
+      {"id": "QMJ-A3", "cd_ms": 9000, "windup_ms": 350, "coef_fp": 18000, "cost": 7},
+      {"id": "QMJ-Q1", "cd_ms": 10000, "windup_ms": 300, "coef_fp": 14000, "cost": 7}],
+     "mechanics": {
+      "resources": [{"id": "JIAN_QI", "max_stacks": 3, "duration_ms": 6000,
+        "gains": [{"skills": ["QMJ-A0"]}],
+        "consumes": [{"skill": "QMJ-A3", "mode": "ALL", "group_per_stack_bps": 800}, {"skill": "QMJ-Q1", "mode": "ALL", "min_stacks": 1, "without_fp": 8000}]}],
+      "skills": [{"skill": "QMJ-A3", "single_target_fp": 7000}, {"skill": "QMJ-Q1", "single_target_fp": 7000}]}},
+    {"name": "镇岳·金刚", "static": 1.3422, "basic": {"id": "ZYW-A0", "interval_ms": 900, "coef_fp": 11000},
+     "bar": [
+      {"id": "ZYW-A2", "cd_ms": 18000, "windup_ms": 200, "coef_fp": 0, "cost": 8},
+      {"id": "ZYW-A1", "cd_ms": 10000, "windup_ms": 400, "coef_fp": 12000, "cost": 8},
+      {"id": "ZYW-J1", "cd_ms": 22000, "windup_ms": 400, "coef_fp": 0, "cost": 16}],
+     "mechanics": {}},
+    {"name": "镇岳·血煞", "static": 1.4479, "known_deviation": "counters", "basic": {"id": "ZYW-A0", "interval_ms": 900, "coef_fp": 11000},
+     "bar": [
+      {"id": "ZYW-A3", "cd_ms": 14000, "windup_ms": 200, "coef_fp": 8000, "cost": 8},
+      {"id": "ZYW-X1", "cd_ms": 16000, "windup_ms": 200, "coef_fp": 0, "cost": 9},
+      {"id": "ZYW-X2", "cd_ms": 18000, "windup_ms": 300, "coef_fp": 16000, "cost": 9}],
+     "dummy_interval_ms": 1000,
+     "mechanics": {
+      "resources": [{"id": "FAN_JI", "max_stacks": 1, "duration_ms": 5000,
+        "gains": [{"on_take_hit_after": ["ZYW-X1"], "window_ms": 4000}, {"on_take_hit_after": ["ZYW-A3"], "window_ms": 600}],
+        "consumes": [{"skill": "ZYW-X2", "mode": "ALL", "min_stacks": 1, "without_fp": 8000, "require": true}, {"skill": "ZYW-A0", "mode": "ALL", "min_stacks": 1, "coef_override_fp": 27000}]}]}},
+    {"name": "百草·毒经", "static": 1.6064, "known_deviation": "dot_layers", "basic": {"id": "BCD-A0", "interval_ms": 1000, "coef_fp": 10000},
+     "bar": [
+      {"id": "BCD-A1", "cd_ms": 10000, "windup_ms": 450, "coef_fp": 16000, "cost": 7},
+      {"id": "BCD-A3", "cd_ms": 14000, "windup_ms": 350, "coef_fp": 10000, "cost": 7},
+      {"id": "BCD-D1", "cd_ms": 12000, "windup_ms": 300, "coef_fp": 21000, "cost": 9}],
+     "assume_target": ["FOG"],
+     "mechanics": {
+      "resources": [
+       {"id": "FOG", "on_target": true, "max_stacks": 1, "duration_ms": 4000, "gains": [{"skills": ["BCD-A1"]}]},
+       {"id": "DU_SHI", "on_target": true, "max_stacks": 3, "duration_ms": 6000, "tick_ms": 1000, "tick_coef_per_stack_fp": 1000,
+        "gains": [{"skills": ["BCD-A0"], "require_target": "FOG"}],
+        "consumes": [{"skill": "BCD-D1", "mode": "ALL", "min_stacks": 3, "coef_per_stack_fp": 7000, "require": true}]}]}},
+    {"name": "百草·回春", "static": 1.0, "basic": {"id": "BCD-A0", "interval_ms": 1000, "coef_fp": 10000},
+     "bar": [
+      {"id": "BCD-A2", "cd_ms": 8000, "windup_ms": 400, "coef_fp": 0, "cost": 9},
+      {"id": "BCD-H1", "cd_ms": 16000, "windup_ms": 500, "coef_fp": 0, "cost": 8},
+      {"id": "BCD-H2", "cd_ms": 22000, "windup_ms": 300, "coef_fp": 0, "cost": 11}],
+     "mechanics": {}},
+    {"name": "万灵·契兽", "static": 1.4792, "basic": {"id": "WLY-A0", "interval_ms": 1000, "coef_fp": 10000},
+     "bar": [
+      {"id": "WLY-A1", "cd_ms": 6000, "windup_ms": 250, "coef_fp": 12000, "cost": 6},
+      {"id": "WLY-Q1", "cd_ms": 10000, "windup_ms": 300, "coef_fp": 11000, "cost": 7},
+      {"id": "WLY-Q2", "cd_ms": 20000, "windup_ms": 650, "coef_fp": 19500, "cost": 10, "hits": 3, "interruptible": true}],
+     "assume_target": ["MARK"],
+     "mechanics": {
+      "resources": [
+       {"id": "MARK", "on_target": true, "max_stacks": 1, "duration_ms": 5000,
+        "gains": [{"skills": ["WLY-A0"], "hits_per_stack": 3}, {"skills": ["WLY-A1", "WLY-Q1"]}],
+        "consumes": [{"skill": "WLY-A1", "mode": "KEEP", "group_bps": 2000}]},
+       {"id": "XIE_TONG", "max_stacks": 3,
+        "gains": [{"skills": ["WLY-A1", "WLY-Q2"], "require_target": "MARK"}],
+        "consumes": [{"skill": "WLY-A0", "mode": "ALL", "min_stacks": 3, "group_bps": 3000}]}]}},
+    {"name": "万灵·御风", "static": 1.3622, "basic": {"id": "WLY-A0", "interval_ms": 1000, "coef_fp": 10000},
+     "bar": [
+      {"id": "WLY-A2", "cd_ms": 11000, "windup_ms": 500, "coef_fp": 8000, "cost": 7},
+      {"id": "WLY-A3", "cd_ms": 15000, "windup_ms": 200, "coef_fp": 0, "cost": 6},
+      {"id": "WLY-F1", "cd_ms": 16000, "windup_ms": 500, "coef_fp": 10000, "cost": 8}],
+     "distance_mm": 6000,
+     "mechanics": {"distance": [{"min_mm": 5000, "max_mm": 8000, "factor_fp": 12000}]}}
+  ]
+}
