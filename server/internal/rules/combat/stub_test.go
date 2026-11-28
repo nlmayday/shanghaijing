@@ -25,13 +25,7 @@ func TestStepOrderFixed(t *testing.T) {
 // TestStubsReturnNotImplemented references every exported function of the
 // package. Replace an entry with a real test when the function is implemented.
 func TestStubsReturnNotImplemented(t *testing.T) {
-	hit := HitInput{Scene: ScenePVE, Steps: StepOrder()}
 	calls := map[string]func() error{
-		"Params.Validate": func() error { return Params{}.Validate() },
-		"ResolveHit": func() error {
-			_, err := ResolveHit(Params{}, hit, contract.PlatformStreams{})
-			return err
-		},
 		"ApplyDamage": func() error {
 			_, err := ApplyDamage(Params{}, HitResult{}, TargetState{Shields: []Shield{{ID: "s"}}})
 			return err

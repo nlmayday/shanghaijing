@@ -83,6 +83,11 @@ type HitInput struct {
 	Blockable     bool
 	CanCrit       bool
 	Steps         []Step // caller's order; must match Params.StepOrder (P0-A03)
+	// StepBuf and RollBuf are optional reusable buffers: the result's Steps
+	// and Rolls are appended to them (from length zero), so a caller that
+	// keeps them resolves hits without allocating.
+	StepBuf []StepValue
+	RollBuf []contract.RollStep
 }
 
 // HitResult is the outcome up to and including block (P0-A03).
@@ -195,14 +200,8 @@ type Params struct {
 	FormulaVersion string
 	ConfigHash     string // echoed into every result (architecture rule D2)
 	StepOrder      []Step
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("combat.Params.Validate") }
-
-// ResolveHit runs the fixed order through scene and block (P0-A03).
-func ResolveHit(p Params, in HitInput, s contract.Streams) (HitResult, error) {
-	return HitResult{}, contract.NotImplemented("combat.ResolveHit")
+	CritCap        num.BPS         // scene crit total cap (§4.2, §10.2)
+	Scenes         []SceneModifier // combat_rules.scene_modifiers
 }
 
 // ApplyDamage applies transfer, shields and HP to a resolved hit (P0-A04).
