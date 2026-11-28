@@ -64,11 +64,7 @@ func metricKernel(t testing.TB) Params {
 }
 
 func plainStriker(f kernelFile) Combatant {
-	c := striker(f, jsonManual{Basic: struct {
-		ID         string `json:"id"`
-		IntervalMS int64  `json:"interval_ms"`
-		CoefFP     int64  `json:"coef_fp"`
-	}{"basic", 800, 10000}}, 10000)
+	c := striker(f, jsonManual{Basic: skill.Contract{SkillID: "basic", Route: skill.RouteBasic, Cooldown: 800, Coefficient: num.RatioOne, ChargeCount: 1}}, 10000)
 	c.Mechanics = Mechanics{}
 	return c
 }

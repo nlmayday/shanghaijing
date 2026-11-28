@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
@@ -139,6 +140,13 @@ func loadKernel(t testing.TB) (Params, kernelFile) {
 			d.EndRules = append(d.EndRules, combat.EndRule(e))
 		}
 		cp.Control.Statuses = append(cp.Control.Statuses, d)
+	}
+	// The formal rows the manuals use that kernel.json does not carry
+	// (testdata/formal_manuals.json, generated from data/config).
+	for _, s := range formalStatuses(t) {
+		if !slices.ContainsFunc(cp.Control.Statuses, func(d combat.StatusDef) bool { return d.ID == s.ID }) {
+			cp.Control.Statuses = append(cp.Control.Statuses, s)
+		}
 	}
 	tr := c.Triggers
 	cp.Triggers = combat.TriggerParams{MaxDepth: tr.MaxDepth, DefaultICD: num.Millis(tr.DefaultICDMS), MinICD: num.Millis(tr.MinICDMS), RatePerWindow: tr.RatePerWindow, RateWindow: num.Millis(tr.RateWindowMS)}

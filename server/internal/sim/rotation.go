@@ -19,11 +19,14 @@ const rotationBand build.Band = "G1"
 
 // rotationSetup: the manual's G1 ruler body as a striker (attack fixed at
 // its average, no crit, so damage ÷ attack is the coefficient; 04 §9.1
-// 口径) on a zero-defense dummy that never dies and swings at the PVE single
-// tier's interval (it drives take-hit mechanics); the dummy carries the
-// manual's assumed statuses and the scenario distance sits in the
-// manual's distance band (04 §9.1: 目标始终带破绽/兽印或处于毒雾内，御风保持
-// 5–8 米).
+// 口径; HP unlimited so the dummy never ends the run) on a zero-defense
+// dummy that never dies and swings with the PVE single tier's attack at its
+// interval. The swings must deal damage: take-hit mechanics count only
+// effective damage (04 §6.2–§6.3 血战印、破阵冲霸体受击形成反击), and a 1-point
+// swing is floored to 0 by the striker's defense (G05 alignment: 血煞
+// 1.3427 → 1.556, the timeline dummy is 1.557). The dummy carries the
+// manual's assumed statuses and the scenario distance sits in the manual's
+// distance band (04 §9.1: 目标始终带破绽/兽印或处于毒雾内，御风保持 5–8 米).
 func (e *CombatEnv) rotationSetup(s runSpec) (timeline.Scenario, []timeline.Combatant, error) {
 	m := build.ManualID(s.Key)
 	mk, ok := e.Kit.Manuals[m]
@@ -40,12 +43,12 @@ func (e *CombatEnv) rotationSetup(s runSpec) (timeline.Scenario, []timeline.Comb
 		sc.Distance = a.Mechanics.Distance[0].Min
 	}
 	avg := (a.Panel.Stats[attr.StatAtkMin].Effective + a.Panel.Stats[attr.StatAtkMax].Effective) / 2
-	a = withStats(a, map[attr.StatID]int64{attr.StatAtkMin: avg, attr.StatAtkMax: avg, attr.StatCritChance: 0})
+	a = withStats(a, map[attr.StatID]int64{attr.StatAtkMin: avg, attr.StatAtkMax: avg, attr.StatCritChance: 0, attr.StatHPMax: unkillable})
 	ms, err := e.monsters(e.Ruler.PVESingleTier, 1)
 	if err != nil {
 		return sc, nil, err
 	}
-	d := withStats(ms[0], map[attr.StatID]int64{attr.StatHPMax: unkillable, attr.StatDef: 0, attr.StatAtkMin: 1, attr.StatAtkMax: 1})
+	d := withStats(ms[0], map[attr.StatID]int64{attr.StatHPMax: unkillable, attr.StatDef: 0})
 	return sc, []timeline.Combatant{a, d}, nil
 }
 

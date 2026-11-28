@@ -88,14 +88,14 @@ func TestTimelineSettlesThroughKernel(t *testing.T) {
 func dotManual(t *testing.T, windup num.Millis) (Params, Combatant, Combatant, Scenario, string) {
 	t.Helper()
 	p, f := loadKernel(t)
-	m := manual(t, "百草·毒经")
+	m := manual(t, "bcd_du")
 	c := striker(f, m, 10000)
 	c.SkillBar = nil
 	c.BasicAttack.Cooldown = 100_000
 	c.BasicAttack.Windup, c.BasicAttack.CommitAt = windup, windup
 	dot := ""
 	for _, r := range m.Mechanics.Resources {
-		if r.TickMS > 0 {
+		if r.TickInterval > 0 {
 			dot = r.Status
 		}
 	}
@@ -149,7 +149,7 @@ func TestDotTicksFollowKernelSchedule(t *testing.T) {
 // a DOT status needs a duration and a tick interval, other statuses none.
 func TestResourceStatusFromDictionary(t *testing.T) {
 	p, f := loadKernel(t)
-	m := manual(t, "百草·毒经")
+	m := manual(t, "bcd_du")
 	cases := map[string]ResourceDef{
 		"unregistered":     {Status: "DU_SHI", OnTarget: true, Duration: 6000, TickInterval: 1000, TickCoef: 1000},
 		"dot without tick": {Status: "poison_dot", OnTarget: true, Duration: 6000},
@@ -185,7 +185,7 @@ func TestStatusMaxStacksFromDictionary(t *testing.T) {
 		p.Combat.Control.Statuses = append(p.Combat.Control.Statuses, combat.StatusDef{ID: "sword_qi", Category: combat.CategorySchoolResource,
 			Stack: combat.StackLayers, MaxStacks: 2, Dispel: combat.DispelNone, EndRules: []combat.EndRule{combat.EndExpire, combat.EndConsumed}})
 	}
-	m := manual(t, "青冥·青元")
+	m := manual(t, "qmj_qing")
 	c := striker(f, m, 10000)
 	c.SkillBar = nil
 	r := run(t, p, manualScenario(m, 6000), c, woodDummy(f, m))

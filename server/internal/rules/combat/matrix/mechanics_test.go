@@ -17,21 +17,23 @@ import (
 
 const timelineData = "../timeline/testdata"
 
-// manualNames maps the matrix manual IDs to the timeline testdata manuals
-// (02_requirements/23 §5 standard bars, 04 §5.3–§8.3 mechanics).
-var manualNames = map[build.ManualID]string{
-	"SHA": "青冥·杀伐", "QING": "青冥·青元", "JIN": "镇岳·金刚", "XUE": "镇岳·血煞",
-	"DU": "百草·毒经", "HUI": "百草·回春", "QI": "万灵·契兽", "FENG": "万灵·御风",
+// manualNames maps the matrix testdata manual IDs to the formal manuals of
+// the timeline testdata (formal_manuals.json, generated from data/config:
+// 02_requirements/23 §5 standard bars, 04 §5.3–§8.3 mechanics).
+var manualNames = map[build.ManualID]build.ManualID{
+	"SHA": "qmj_sha", "QING": "qmj_qing", "JIN": "zyw_jin", "XUE": "zyw_xue",
+	"DU": "bcd_du", "HUI": "bcd_hui", "QI": "wly_qi", "FENG": "wly_feng",
 }
 
-// mechKit is a SourceKit over the A14 timeline testdata: every manual's
-// standard bar, basic attack and sect mechanics, on the 04 §3.1 G1 mid body
+// mechKit is a SourceKit over the formal manuals of the timeline testdata:
+// every manual's standard bar, basic attack and sect mechanics, on the
+// 04 §3.1 G1 mid body
 // (attack 0.955, HP 1.174, defense 1.13 of the standard anchor; crit, MP and
 // MP regen of the anchor). No equipment, sets or souls.
 type mechKit struct {
 	anchor  timelinetest.Anchor
 	ratio   [3]num.RatioFP // attack, HP, defense over the anchor
-	manuals map[string]timelinetest.Manual
+	manuals map[build.ManualID]timelinetest.Manual
 }
 
 func (k mechKit) anchors() attr.NodeAnchors {
@@ -76,7 +78,7 @@ func (k mechKit) Skill(id build.SkillID) (skill.Contract, error) {
 
 func (k mechKit) Basic(class build.ClassID) (skill.Contract, error) {
 	for _, m := range k.manuals {
-		if strings.HasPrefix(string(m.Basic.SkillID), string(class)+"-") {
+		if strings.EqualFold(string(m.Class), string(class)) {
 			return m.Basic, nil
 		}
 	}
@@ -153,12 +155,12 @@ func TestDuelsCarrySectMechanics(t *testing.T) {
 		status   string
 		mustHave []string
 	}{
-		{"SHA", "flaw", []string{"flaw:+1=1", "QMJ-A1 flaw:-1=0"}},
-		{"QING", "sword_qi", []string{"sword_qi:+1=3", "QMJ-A3 sword_qi:-3=0"}},
+		{"SHA", "flaw", []string{"flaw:+1=1", "qmj_a1 flaw:-1=0"}},
+		{"QING", "sword_qi", []string{"sword_qi:+1=3", "qmj_a3 sword_qi:-3=0"}},
 		{"XUE", "counter", []string{"counter:+1=1"}},
-		{"DU", "poison_dot", []string{"poison_dot:+1=1", "poison_dot:+1=3", "BCD-D1 poison_dot:-3=0"}},
+		{"DU", "poison_dot", []string{"poison_dot:+1=1", "poison_dot:+1=3", "bcd_d1 poison_dot:-3=0"}},
 		{"QI", "mark", []string{"mark:+1=1"}},
-		{"QI", "synergy", []string{"synergy:+1=3", "WLY-A0 synergy:-3=0"}},
+		{"QI", "synergy", []string{"synergy:+1=3", "wly_a0 synergy:-3=0"}},
 	}
 	for _, c := range cases {
 		t.Run(string(c.manual)+"/"+c.status, func(t *testing.T) {

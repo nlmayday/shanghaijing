@@ -307,7 +307,7 @@ func manaEvents(r Result, id string) []Event {
 // a consumption of fewer layers restores nothing.
 func TestManaRefundOnConsume(t *testing.T) {
 	p, f := loadKernel(t)
-	m := manual(t, "青冥·青元")
+	m := manual(t, "qmj_qing")
 	c := striker(f, m, 10000)
 	c.Panel = panelOf(map[attr.StatID]int64{attr.StatAtkMin: 10000, attr.StatAtkMax: 10000, attr.StatHPMax: 1_000_000, attr.StatMPMax: 300, attr.StatCritMult: 15000})
 	q := c.SkillBar[2]
@@ -317,7 +317,7 @@ func TestManaRefundOnConsume(t *testing.T) {
 	r := run(t, p, manualScenario(m, 12_000), c, woodDummy(f, m))
 	full := map[num.Millis]bool{}
 	for _, e := range resourceEvents(r, "sword_qi") {
-		if e.Skill == "QMJ-Q1" && e.Note == "sword_qi:-3=0" {
+		if e.Skill == "qmj_q1" && e.Note == "sword_qi:-3=0" {
 			full[e.At] = true
 		}
 	}
@@ -386,9 +386,9 @@ func TestInterruptRefund(t *testing.T) {
 	for _, refund := range []bool{true, false} {
 		d := fixedFighter(f, "d", 0, 1, 1_000_000)
 		d.Panel = panelOf(map[attr.StatID]int64{attr.StatAtkMin: 1, attr.StatAtkMax: 1, attr.StatHPMax: 1_000_000, attr.StatMPMax: 300, attr.StatCritMult: 15000})
-		d.SkillBar = []skill.Contract{{SkillID: "QMJ-S1", Route: skill.RouteCore, Windup: 650, CommitAt: 650, Cooldown: 16000, Cost: 10, Coefficient: 23000, Interruptible: true, ChargeCount: 1}}
+		d.SkillBar = []skill.Contract{{SkillID: "qmj_s1", Route: skill.RouteCore, Windup: 650, CommitAt: 650, Cooldown: 16000, Cost: 10, Coefficient: 23000, Interruptible: true, ChargeCount: 1}}
 		if refund {
-			d.Mechanics.Interrupts = []InterruptRule{{Skill: "QMJ-S1", MPCost: 0, Cooldown: 2500}}
+			d.Mechanics.Interrupts = []InterruptRule{{Skill: "qmj_s1", MPCost: 0, Cooldown: 2500}}
 		}
 		e := fixedFighter(f, "e", 1, 1, 1_000_000)
 		e.SkillBar = []skill.Contract{{SkillID: "slam", Route: skill.RouteCore, Windup: 300, CommitAt: 300, Cooldown: 60000, Coefficient: 10000,
@@ -414,12 +414,12 @@ func TestInterruptRefund(t *testing.T) {
 // 04 §6.2 震脉反击: without a counter it still casts, at 80%.
 func TestZhenMaiWithoutCounter(t *testing.T) {
 	p, f := loadKernel(t)
-	m := manual(t, "镇岳·血煞")
+	m := manual(t, "zyw_xue")
 	m.DummyIntervalMS = 0
 	c := striker(f, m, 10000)
 	c.SkillBar = c.SkillBar[2:] // 震脉反击 only
 	c.BasicAttack = skill.Contract{}
-	h, ok := firstHit(run(t, p, manualScenario(m, 1000), c, woodDummy(f, m)), "ZYW-X2")
+	h, ok := firstHit(run(t, p, manualScenario(m, 1000), c, woodDummy(f, m)), "zyw_x2")
 	if !ok || h.Damage.HPDamage != 12800 {
 		t.Fatalf("震脉反击 without counter: hit %v for %d, want 160%% × 80%% = 12800", ok, h.Damage.HPDamage)
 	}
@@ -429,13 +429,13 @@ func TestZhenMaiWithoutCounter(t *testing.T) {
 // on an unmarked target it applies none.
 func TestPounceRefreshesOnlyMarked(t *testing.T) {
 	p, f := loadKernel(t)
-	m := manual(t, "万灵·契兽")
+	m := manual(t, "wly_qi")
 	m.AssumeTarget = nil
 	c := striker(f, m, 10000)
 	c.SkillBar = c.SkillBar[:1] // 灵兽扑袭 only
 	c.BasicAttack = skill.Contract{}
 	r := run(t, p, manualScenario(m, 7000), c, woodDummy(f, m))
-	if n := len(hitsOf(r, "WLY-A1")); n != 2 {
+	if n := len(hitsOf(r, "wly_a1")); n != 2 {
 		t.Fatalf("灵兽扑袭 hit %d times, want 2", n)
 	}
 	for _, e := range resourceEvents(r, "mark") {
@@ -449,7 +449,7 @@ func TestPounceRefreshesOnlyMarked(t *testing.T) {
 // once per 10 s.
 func TestBindingCutsStepCooldown(t *testing.T) {
 	p, f := loadKernel(t)
-	m := manual(t, "万灵·御风")
+	m := manual(t, "wly_feng")
 	c := striker(f, m, 10000)
 	step, bind := c.SkillBar[1], c.SkillBar[0]
 	c.SkillBar = []skill.Contract{step, bind}
@@ -457,7 +457,7 @@ func TestBindingCutsStepCooldown(t *testing.T) {
 	r := run(t, p, manualScenario(m, 16_000), c, woodDummy(f, m))
 	var at []num.Millis
 	for _, e := range r.Events {
-		if e.Kind == EventCast && e.Skill == "WLY-A3" {
+		if e.Kind == EventCast && e.Skill == "wly_a3" {
 			at = append(at, e.At)
 		}
 	}

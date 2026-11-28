@@ -1,10 +1,14 @@
-// Package timelinetest loads the timeline package's testdata (kernel.json:
-// combat, skill and status-dictionary parameters and the standard anchor;
-// manuals.json: the eight manuals' basic attack, standard bar and sect
-// mechanics, 02_requirements/04 §5–§8, 23 §5) for tests of other A-line
-// packages, e.g. the combat matrix. It is test support only: production
-// code never imports it. The loader mirrors timeline's own internal test
-// loader, which cannot import this package (import cycle).
+// Package timelinetest loads the timeline package's testdata for tests of
+// other packages (the combat matrix, shj-sim): kernel.json (combat, skill
+// and status-dictionary parameters and the standard anchor) and
+// formal_manuals.json, the eight manuals' basic attack, standard bar, sect
+// mechanics and 04 §9.1 static coefficient as the formal configuration binds
+// them (gamedata/bind, realm 金丹, 04 §9.1 口径). formal_manuals.json is
+// generated: gamedata/bind's TestFormalManualsGolden fails when it differs
+// from the binding and rewrites it with -update, so the tests cannot drift
+// from the configuration (rules may not import gamedata). It is test
+// support only: production code never imports it. The timeline package's
+// own internal tests read the same files (they cannot import this package).
 package timelinetest
 
 import (
@@ -29,15 +33,72 @@ type Anchor struct {
 	BasicInterval              num.Millis
 }
 
-// Manual is one manual of manuals.json as timeline inputs.
-type Manual struct {
-	Name         string
-	Static       float64 // 04 §9.1 coefficient per second
-	Basic        skill.Contract
-	Bar          []skill.Contract
-	Mechanics    timeline.Mechanics
-	AssumeTarget []string
-	Distance     num.Millimetres
+// Dummy attack and body of the A14 60 s dummy (P0-A14 测试先行): attack
+// fixed without spread or crit, effectively unlimited HP and mana, so
+// damage ÷ attack is the 04 §9.1 coefficient.
+const (
+	DummyAttack  = 10000
+	dummyHP      = 1_000_000
+	dummyMP      = 300
+	dummyMPRegen = 10000
+	dummyCritM   = 15000
+)
+
+// Striker returns the A14 striker of a manual: the standard bar at full
+// rhythm on the fixed body.
+func Striker(m Manual, noGap bool) timeline.Combatant {
+	return timeline.Combatant{ID: "a", Side: 0,
+		Panel: panelOf(map[attr.StatID]int64{attr.StatAtkMin: DummyAttack, attr.StatAtkMax: DummyAttack, attr.StatHPMax: dummyHP,
+			attr.StatMPMax: dummyMP, attr.StatMPRegen: dummyMPRegen, attr.StatCritMult: dummyCritM}),
+		Anchors:     dummyAnchors,
+		BasicAttack: m.Basic, SkillBar: m.Bar, Mechanics: m.Mechanics,
+		Policy: timeline.Policy{Kind: timeline.PolicyFullRhythm, IgnoreWindupGaps: noGap}}
+}
+
+// WoodDummy is the A14 dummy: zero defense, never dies, swings for 1 at
+// the manual's dummy interval.
+func WoodDummy(m Manual) timeline.Combatant {
+	d := timeline.Combatant{ID: "z", Side: 1, Anchors: dummyAnchors,
+		Panel:  panelOf(map[attr.StatID]int64{attr.StatHPMax: 1 << 50, attr.StatAtkMin: 1, attr.StatAtkMax: 1}),
+		Policy: timeline.Policy{Kind: timeline.PolicyPriority}}
+	if m.DummyInterval > 0 {
+		d.BasicAttack = skill.Contract{SkillID: "dummy-hit", Route: skill.RouteBasic, Cooldown: m.DummyInterval, Coefficient: num.RatioOne, ChargeCount: 1}
+	}
+	return d
+}
+
+var dummyAnchors = attr.NodeAnchors{Node: 5, K: 100, Attack: 100, HP: 2000, Defense: 100}
+
+// DummyScenario is the single-target PVE dummy scenario of a manual.
+func DummyScenario(m Manual, limit num.Millis) timeline.Scenario {
+	return timeline.Scenario{Kind: "dummy", Scene: combat.ScenePVE, TimeLimit: limit, Seed: 1, TargetCount: 1,
+		Distance: m.Distance, AssumeTarget: m.AssumeTarget, RuleVersion: "r1", ConfigHash: "cfg"}
+}
+
+// Woodpile runs a manual's standard bar on the A14 dummy for limit and
+// returns the coefficient per second; noGap is the 04 §9.1 "不计前摇空档"
+// mode.
+func Woodpile(t testing.TB, p timeline.Params, m Manual, limit num.Millis, noGap bool) float64 {
+	t.Helper()
+	r, err := timeline.Run(p, DummyScenario(m, limit), []timeline.Combatant{Striker(m, noGap), WoodDummy(m)})
+	if err != nil {
+		t.Fatalf("%s: %v", m.Name, err)
+	}
+	for _, b := range r.Breakdown {
+		if b.CombatantID == "a" {
+			return float64(b.TotalDamage) / DummyAttack / (float64(limit) / num.MillisPerSecond)
+		}
+	}
+	t.Fatalf("%s: no breakdown", m.Name)
+	return 0
+}
+
+func panelOf(vals map[attr.StatID]int64) attr.Panel {
+	stats := map[attr.StatID]attr.StatValue{}
+	for _, s := range attr.AllStats() {
+		stats[s] = attr.StatValue{Stat: s, Effective: vals[s]}
+	}
+	return attr.Panel{Version: 1, Layer: attr.LayerCombat, Stats: stats}
 }
 
 // Skill returns the basic attack or bar skill with the given ID.
@@ -65,31 +126,21 @@ func readJSON(t testing.TB, path string, v any) {
 }
 
 // Kernel returns the timeline parameters and the standard anchor of
-// dir/kernel.json (dir is the timeline testdata directory).
+// dir/kernel.json (dir is the timeline testdata directory); the status
+// dictionary also holds the formal rows the manuals use that kernel.json
+// does not carry.
 func Kernel(t testing.TB, dir string) (timeline.Params, Anchor) {
 	t.Helper()
 	var f kernelFile
 	readJSON(t, filepath.Join(dir, "kernel.json"), &f)
 	p := timeline.Params{FormulaVersion: "timeline-test-v1", Step: timeline.StepFromTickHz(f.TickHz), Combat: f.Combat.params(), Skill: f.Skill.params()}
+	p.Combat.Control.Statuses = WithStatuses(p.Combat.Control.Statuses, loadFormal(t, dir).Statuses)
 	if err := p.Validate(); err != nil {
 		t.Fatalf("timeline params invalid: %v", err)
 	}
 	a := f.Anchor
 	return p, Anchor{AtkMin: a.AtkMin, AtkMax: a.AtkMax, HP: a.HP, Def: a.Def, K: a.K, CritBPS: a.CritBPS, CritMultBPS: a.CritMultBPS,
 		MP: a.MP, MPRegenBPS: a.MPRegenBPS, BasicInterval: num.Millis(a.BasicIntervalMS)}
-}
-
-// Manuals returns the manuals of dir/manuals.json keyed by name
-// (e.g. "百草·毒经").
-func Manuals(t testing.TB, dir string) map[string]Manual {
-	t.Helper()
-	var f manualsFile
-	readJSON(t, filepath.Join(dir, "manuals.json"), &f)
-	out := map[string]Manual{}
-	for _, m := range f.Manuals {
-		out[m.Name] = m.manual()
-	}
-	return out
 }
 
 func (c combatJSON) params() combat.Params {
@@ -132,82 +183,4 @@ func (s skillJSON) params() skill.Params {
 		AttackSpeedCap: num.BPS(s.AttackSpeedCapBPS), BasicIntervalFloor: num.Millis(s.BasicIntervalFloorMS),
 		MaxDisplacement: num.Millimetres(s.MaxDisplacementMM), FinisherDisplacement: num.Millimetres(s.FinisherDisplacementMM),
 		MaxResource: s.MaxResource, SlotUnlockNodes: []build.Node{1}, CurrentManualMax: 1, Mana: skill.ManaParams{BaseRegen: 150, PeakWindow: 3000}}
-}
-
-func skillIDs(ss []string) []build.SkillID {
-	var out []build.SkillID
-	for _, s := range ss {
-		out = append(out, build.SkillID(s))
-	}
-	return out
-}
-
-func (m manualJSON) manual() Manual {
-	out := Manual{Name: m.Name, Static: m.Static, AssumeTarget: m.AssumeTarget, Distance: num.Millimetres(m.DistanceMM),
-		Basic: skill.Contract{SkillID: build.SkillID(m.Basic.ID), Route: skill.RouteBasic, Cooldown: num.Millis(m.Basic.IntervalMS),
-			Coefficient: num.RatioFP(m.Basic.CoefFP), ChargeCount: 1}}
-	for _, b := range m.Bar {
-		out.Bar = append(out.Bar, skill.Contract{SkillID: build.SkillID(b.ID), Route: skill.RouteCore, Cooldown: num.Millis(b.CooldownMS),
-			Windup: num.Millis(b.WindupMS), CommitAt: num.Millis(b.WindupMS), Coefficient: num.RatioFP(b.CoefFP), Cost: b.Cost,
-			Interruptible: b.Interruptible, MaxTargets: b.MaxTargets, Shape: b.Shape, ChargeCount: 1})
-	}
-	out.Mechanics = m.Mechanics.mechanics(m)
-	return out
-}
-
-func (j mechanicsJSON) mechanics(m manualJSON) timeline.Mechanics {
-	var out timeline.Mechanics
-	for _, r := range j.Resources {
-		d := timeline.ResourceDef{Status: r.Status, OnTarget: r.OnTarget, Duration: num.Millis(r.DurationMS),
-			TickInterval: num.Millis(r.TickMS), TickCoef: num.RatioFP(r.TickCoefFP)}
-		for _, g := range r.Gains {
-			d.Gains = append(d.Gains, timeline.GainRule{Skills: skillIDs(g.Skills), HitsPerStack: g.HitsPerStack, Stacks: g.Stacks,
-				RequireTarget: g.RequireTarget, OnTakeHitAfter: skillIDs(g.AfterSkills), Window: num.Millis(g.WindowMS),
-				WhileBuff: g.WhileBuff, MinDamage: num.BPS(g.MinDamageBPS)})
-		}
-		for _, c := range r.Consumes {
-			d.Consumes = append(d.Consumes, timeline.ConsumeRule{Skill: build.SkillID(c.Skill), Mode: c.Mode, MinStacks: c.MinStacks,
-				Group: num.BPS(c.GroupBPS), GroupPerStack: num.BPS(c.GroupPerStack), CoefPerStack: num.RatioFP(c.CoefPerStackFP),
-				CoefOverride: num.RatioFP(c.CoefOverFP), Without: num.RatioFP(c.WithoutFP), Require: c.Require})
-		}
-		out.Resources = append(out.Resources, d)
-	}
-	for _, c := range j.Cooldowns {
-		out.Cooldowns = append(out.Cooldowns, timeline.CooldownRule{OnHit: build.SkillID(c.OnHit), RequireTarget: c.RequireTarget,
-			Reduce: build.SkillID(c.Reduce), Amount: num.Millis(c.AmountMS), ICD: num.Millis(c.ICDMS)})
-	}
-	for _, s := range j.Skills {
-		out.Skills = append(out.Skills, timeline.SkillMod{Skill: build.SkillID(s.Skill), SingleTarget: num.RatioFP(s.SingleFP)})
-	}
-	for _, b := range m.Bar {
-		if b.Hits > 1 {
-			out.Skills = append(out.Skills, timeline.SkillMod{Skill: build.SkillID(b.ID), Hits: b.Hits})
-		}
-	}
-	for _, d := range j.Distance {
-		out.Distance = append(out.Distance, timeline.DistanceBand{Min: num.Millimetres(d.MinMM), Max: num.Millimetres(d.MaxMM), Factor: num.RatioFP(d.FactorFP)})
-	}
-	j.nodes(&out)
-	return out
-}
-
-// nodes adds the buffs and the node mana refunds, shields and interrupt
-// rules (DEC-2026-089).
-func (j mechanicsJSON) nodes(out *timeline.Mechanics) {
-	kinds := map[string]attr.ValueKind{"fixed": attr.KindFixed, "ratio": attr.KindRatio} // unset: the kernel default (fixed)
-	for _, b := range j.Buffs {
-		out.Buffs = append(out.Buffs, timeline.BuffDef{ID: b.ID, Skill: build.SkillID(b.Skill), Status: b.Status, OnTarget: b.OnTarget, OnHit: b.OnHit,
-			Stat: attr.StatID(b.Stat), Kind: kinds[b.Kind], Value: b.Value, Duration: num.Millis(b.DurationMS), PVPSelfScale: b.PVPSelfScale,
-			RequireTarget: b.RequireTarget})
-	}
-	for _, r := range j.ManaRefunds {
-		out.ManaRefunds = append(out.ManaRefunds, timeline.ManaRefundRule{Status: r.Status, MinStacks: r.MinStacks, MaxMP: num.BPS(r.MaxMPBPS), ICD: num.Millis(r.ICDMS)})
-	}
-	for _, r := range j.Shields {
-		out.Shields = append(out.Shields, timeline.ShieldRule{Skill: build.SkillID(r.Skill), MinTargets: r.MinTargets, AfterBuff: r.AfterBuff, Consume: r.Consume,
-			MaxHP: num.BPS(r.MaxHPBPS), Duration: num.Millis(r.DurationMS), ICD: num.Millis(r.ICDMS)})
-	}
-	for _, r := range j.Interrupts {
-		out.Interrupts = append(out.Interrupts, timeline.InterruptRule{Skill: build.SkillID(r.Skill), MPCost: num.BPS(r.MPCostBPS), Cooldown: num.BPS(r.CooldownBPS)})
-	}
 }
