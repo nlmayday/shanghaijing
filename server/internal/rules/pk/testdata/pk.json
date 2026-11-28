@@ -1,0 +1,43 @@
+{
+  "_source": "02_requirements/12 §2 (场景权限: 普通野外产生罪恶且只有重度红名死亡有掉魂风险; 洞天按争夺关系不产生普通罪恶, 掉魂5/10/15/25%; 安全区、团队首领实例、正式战场、赛事、切磋不产生罪恶、无掉落; 洞天风险与红名惩罚不叠加), §4.2 (首次非法有效攻击5点, 同一受害者120秒内不重复; 非法击杀基础100点; 每高1个境界大段击杀罪恶+25%, 最多+100%), §5 (档位0–99/100–299/300–799/800以上; 中度罚没10%上限500r_i, 重度20%上限1000r_i另有10%掉魂; r_i取角色当前大境界), §6 (在线、非安全区、非洞天、非灰名、最近5分钟无非法伤害时每3分钟减1, 每业务日最多200; 追捕任务额外减20, 每业务日最多5次), §8 (八座洞天最低资格品阶 黄凡、玄灵、地宝、天仙; 一份抵押=该品阶野生魂系统最低估值; 八座的一份依次1000、1415、4243、6000、18000、25456、108000、108000); 08 §16 (合格野生魂定义); 10 §3.6 (洞天品级与所属区域、境界); 11 §7.6 (兽魂系统最低估值基数1000/3000/9000/27000/81000, ceil(基数×r_soul)), used only by the test valuer stub.",
+  "params": {
+    "formula_version": "pk-test-v1",
+    "attack_points": 5,
+    "attack_window_ms": 120000,
+    "kill_points": 100,
+    "realm_gap_step_bps": 2500,
+    "realm_gap_cap_bps": 10000,
+    "tiers": [
+      {"min": 0, "status": "NORMAL"},
+      {"min": 100, "status": "LIGHT"},
+      {"min": 300, "status": "MID", "penalty_bps": 1000, "cap_units": 500},
+      {"min": 800, "status": "HEAVY", "penalty_bps": 2000, "cap_units": 1000, "soul_drop_bps": 1000}
+    ],
+    "decay": {"interval_ms": 180000, "quiet_ms": 300000, "amount": 1, "daily_cap": 200, "hunt_amount": 20, "hunt_daily": 5},
+    "realms": [
+      {"realm": "lianqi", "order": 1, "radicand": 1}, {"realm": "zhuji", "order": 2, "radicand": 2},
+      {"realm": "jindan", "order": 3, "radicand": 4}, {"realm": "yuanying", "order": 4, "radicand": 8},
+      {"realm": "huashen", "order": 5, "radicand": 16}
+    ],
+    "scenes": [
+      {"scene": "FIELD", "sin": true, "red_name_risk": true},
+      {"scene": "CAVE", "cave_risk": true},
+      {"scene": "SAFE"}, {"scene": "RAID_INSTANCE"}, {"scene": "BATTLEFIELD"}, {"scene": "TOURNAMENT"}, {"scene": "DUEL"}
+    ],
+    "caves": [
+      {"cave": "CAVE-QINGQIU-MOON", "tier": "HUANG", "realm": "lianqi", "min_grade": "fan", "drop_bps": 500},
+      {"cave": "CAVE-HEISHUI-MARSH", "tier": "HUANG", "realm": "zhuji", "min_grade": "fan", "drop_bps": 500},
+      {"cave": "CAVE-XUANSHE", "tier": "XUAN", "realm": "zhuji", "min_grade": "ling", "drop_bps": 1000},
+      {"cave": "CAVE-CHIYAN-RIFT", "tier": "XUAN", "realm": "jindan", "min_grade": "ling", "drop_bps": 1000},
+      {"cave": "CAVE-KUILEI", "tier": "DI", "realm": "jindan", "min_grade": "bao", "drop_bps": 1500},
+      {"cave": "CAVE-RONGXIN", "tier": "DI", "realm": "yuanying", "min_grade": "bao", "drop_bps": 1500},
+      {"cave": "CAVE-YUNXU", "tier": "TIAN", "realm": "huashen", "min_grade": "xian", "drop_bps": 2500},
+      {"cave": "CAVE-HANGONG", "tier": "TIAN", "realm": "huashen", "min_grade": "xian", "drop_bps": 2500}
+    ],
+    "wild_category": "WILD",
+    "build_slot": "BUILD",
+    "natal_slot": "NATAL"
+  },
+  "collateral": [1000, 1415, 4243, 6000, 18000, 25456, 108000, 108000],
+  "valuer_bases": {"fan": 1000, "ling": 3000, "bao": 9000, "xian": 27000, "shen": 81000}
+}

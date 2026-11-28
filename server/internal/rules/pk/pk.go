@@ -9,7 +9,6 @@ package pk
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 )
 
 // CaveID identifies a cave (02_requirements/10 §3.6).
@@ -29,18 +28,4 @@ type CollateralQuote struct {
 	Grade          build.Grade   // cave's minimum qualifying grade
 	Realm          build.RealmID // realm of the cave's region
 	Amount         int64         // spirit stones per entry
-}
-
-// Params are the pk parameters (crime, tiers, drop rates, cave entry
-// rules); P0-A12 adds the fields.
-type Params struct {
-	FormulaVersion string
-}
-
-// Validate checks the parameters.
-func (p Params) Validate() error { return contract.NotImplemented("pk.Params.Validate") }
-
-// QuoteCollateral prices one collateral share for a cave (P0-A12).
-func QuoteCollateral(p Params, cave CaveID, v QualifyingSoulValuer) (CollateralQuote, error) {
-	return CollateralQuote{}, contract.NotImplemented("pk.QuoteCollateral")
 }
