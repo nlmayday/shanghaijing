@@ -2,7 +2,6 @@ package timeline
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -25,7 +24,9 @@ type damageInput struct {
 	steal    bool // eligible for lifesteal
 }
 
-// deal resolves one hit, applies it and records it; it returns the HP lost.
+// deal resolves one direct hit through combat.ResolveHit, applies it and
+// records it; it returns the HP lost. DOT ticks enter through
+// combat.DotTick (periodic) and share land.
 func (r *runState) deal(in damageInput, t num.Millis) (combat.HitResult, int64, error) {
 	r.hitSeq++
 	atk := in.from.snap
@@ -40,23 +41,32 @@ func (r *runState) deal(in damageInput, t num.Millis) (combat.HitResult, int64, 
 	if err != nil {
 		return combat.HitResult{}, 0, fmt.Errorf("timeline: hit %s→%s: %w", in.from.c.ID, in.to.c.ID, err)
 	}
+	loss, err := r.land(in, hit, t)
+	return hit, loss, err
+}
+
+// land applies a resolved hit (combat.ApplyDamage), records it and runs the
+// take-hit gains and lifesteal; it returns the HP lost.
+func (r *runState) land(in damageInput, hit combat.HitResult, t num.Millis) (int64, error) {
 	dmg, err := combat.ApplyDamage(r.p.Combat, hit, combat.TargetState{HP: in.to.hp, Shields: in.to.shields})
 	if err != nil {
-		return combat.HitResult{}, 0, err
+		return 0, err
 	}
 	in.to.hp, in.to.shields = dmg.Target.HP, dmg.Target.Shields
 	in.from.bd.TotalDamage += dmg.HPDamage
 	in.from.bd.DamageBySource[string(in.skill)] += dmg.HPDamage
 	r.emit(Event{At: t, Kind: EventHit, Source: in.from.c.ID, Target: in.to.c.ID, Skill: in.skill, Hit: hit, Damage: dmg})
 	if dmg.HPDamage > 0 {
-		r.takeHit(in.to, t)
+		if err := r.takeHit(in.to, t); err != nil {
+			return 0, err
+		}
 		if in.steal {
 			if err := r.lifesteal(in, dmg.HPDamage, t); err != nil {
-				return combat.HitResult{}, 0, err
+				return 0, err
 			}
 		}
 	}
-	return hit, dmg.HPDamage, nil
+	return dmg.HPDamage, nil
 }
 
 // lifesteal heals the attacker from actual HP loss (05 §6.3).
@@ -90,7 +100,10 @@ func (r *runState) resolve(h pendingHit, t num.Millis) error {
 		return nil
 	}
 	if h.c.Coefficient != 0 || h.c.FlatValue != 0 {
-		mods := r.mods(h, t)
+		mods, err := r.mods(h, t)
+		if err != nil {
+			return err
+		}
 		coef := h.c.Coefficient
 		if mods.coef != 0 {
 			coef = mods.coef
@@ -101,7 +114,9 @@ func (r *runState) resolve(h pendingHit, t num.Millis) error {
 		if err != nil {
 			return err
 		}
-		r.gain(h.from, h.to, h.c.SkillID, t)
+		if err := r.gain(h.from, h.to, h.c.SkillID, t); err != nil {
+			return err
+		}
 		r.cooldownRules(h.from, h.to, h.c.SkillID, t)
 		if err := r.trigger(h.from, h.to, hit, t); err != nil {
 			return err
@@ -116,16 +131,16 @@ func (r *runState) resolve(h pendingHit, t num.Millis) error {
 }
 
 // mods applies the consume rules, skill modifiers and distance bands of a
-// hit (consuming stacks as it goes).
-func (r *runState) mods(h pendingHit, t num.Millis) hitMods {
+// hit (consuming statuses through the kernel as it goes).
+func (r *runState) mods(h pendingHit, t num.Millis) (hitMods, error) {
 	m := hitMods{factor: num.RatioOne}
 	mech := h.from.c.Mechanics
-	for _, d := range mech.Resources {
+	for i, d := range mech.Resources {
 		for _, cr := range d.Consumes {
 			if cr.Skill != h.c.SkillID {
 				continue
 			}
-			n := r.res.stacks(d, h.from, h.to, t)
+			n := r.stacks(h.from, i, h.to)
 			if n < max(cr.MinStacks, 1) {
 				m.scale(cr.Without)
 				continue
@@ -137,10 +152,10 @@ func (r *runState) mods(h pendingHit, t num.Millis) hitMods {
 			case cr.CoefOverride != 0:
 				m.coef = cr.CoefOverride
 			}
-			if cr.Mode == ConsumeAll && !(d.OnTarget && r.res.assumed[d.ID]) {
-				s := r.res.get(keyFor(d, h.from, h.to), t)
-				s.stacks, s.expires = 0, 0
-				r.emit(Event{At: t, Kind: EventResource, Source: h.from.c.ID, Target: h.to.c.ID, Skill: h.c.SkillID, Note: fmt.Sprintf("%s:-%d=0", d.ID, n)})
+			if cr.Mode == ConsumeAll && !(d.OnTarget && r.assumed[d.Status]) {
+				if err := r.consume(h.from, i, h.to, h.c.SkillID, n, t); err != nil {
+					return hitMods{}, err
+				}
 			}
 		}
 	}
@@ -154,66 +169,13 @@ func (r *runState) mods(h pendingHit, t num.Millis) hitMods {
 			m.scale(b.Factor)
 		}
 	}
-	return m
-}
-
-// addStacks adds n stacks (capped) and refreshes the duration.
-func (r *runState) addStacks(d ResourceDef, owner, target *unit, skillID build.SkillID, n int, t num.Millis) {
-	s := r.res.get(keyFor(d, owner, target), t)
-	before := s.stacks
-	s.stacks = min(s.stacks+n, d.MaxStacks)
-	if d.Duration > 0 {
-		s.expires = t + d.Duration
-	}
-	if s.stacks > before {
-		r.emit(Event{At: t, Kind: EventResource, Source: owner.c.ID, Target: target.c.ID, Skill: skillID, Note: fmt.Sprintf("%s:+%d=%d", d.ID, s.stacks-before, s.stacks)})
-	}
-}
-
-// gain applies the hit gains of a skill hit.
-func (r *runState) gain(u, target *unit, skillID build.SkillID, t num.Millis) {
-	for _, d := range u.c.Mechanics.Resources {
-		if d.OnTarget && r.res.assumed[d.ID] {
-			continue
-		}
-		for gi, g := range d.Gains {
-			if !slices.Contains(g.Skills, skillID) || (g.RequireTarget != "" && !r.res.has(u, target, g.RequireTarget, t)) {
-				continue
-			}
-			if g.HitsPerStack > 1 {
-				s := r.res.get(keyFor(d, u, target), t)
-				s.hits[gi]++
-				if s.hits[gi] < g.HitsPerStack {
-					continue
-				}
-				s.hits[gi] = 0
-			}
-			r.addStacks(d, u, target, skillID, max(g.Stacks, 1), t)
-		}
-	}
-}
-
-// takeHit applies take-hit gains: once per window opened by a commit.
-func (r *runState) takeHit(u *unit, t num.Millis) {
-	for _, d := range u.c.Mechanics.Resources {
-		for gi, g := range d.Gains {
-			for _, s := range g.OnTakeHitAfter {
-				at, ok := u.commits[s]
-				key := fmt.Sprintf("%s/%d/%s/%d", d.ID, gi, s, at)
-				if !ok || t < at || t-at > g.Window || u.windowUsed[key] {
-					continue
-				}
-				u.windowUsed[key] = true
-				r.addStacks(d, u, u, s, 1, t)
-			}
-		}
-	}
+	return m, nil
 }
 
 // cooldownRules reduces remaining cooldowns on qualifying hits.
 func (r *runState) cooldownRules(u, target *unit, skillID build.SkillID, t num.Millis) {
 	for i, cr := range u.c.Mechanics.Cooldowns {
-		if cr.OnHit != skillID || (cr.RequireTarget != "" && !r.res.has(u, target, cr.RequireTarget, t)) {
+		if cr.OnHit != skillID || (cr.RequireTarget != "" && !r.has(u, target, cr.RequireTarget)) {
 			continue
 		}
 		if last, ok := u.cdrFired[i]; ok && t < last+cr.ICD {
@@ -256,35 +218,9 @@ func (r *runState) trigger(u, target *unit, hit combat.HitResult, t num.Millis) 
 	return nil
 }
 
-// periodic resolves resource ticks (毒蚀): stacks × coefficient every
-// TickInterval, no crit, never blocked (05 §8).
-func (r *runState) periodic(t num.Millis) error {
-	for _, u := range r.units {
-		if u.dead {
-			continue
-		}
-		for _, d := range u.c.Mechanics.Resources {
-			if d.TickInterval <= 0 || t == 0 || t%d.TickInterval != 0 {
-				continue
-			}
-			for _, tgt := range r.units {
-				if tgt.c.Side == u.c.Side || tgt.dead {
-					continue
-				}
-				n := r.res.stacks(d, u, tgt, t)
-				if n == 0 {
-					continue
-				}
-				if _, _, err := r.deal(damageInput{from: u, to: tgt, skill: build.SkillID(d.ID), coef: d.TickCoefPerStack * num.RatioFP(n)}, t); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	return nil
-}
-
 // control applies one control effect of a hit and interrupts a windup.
+// Only a hard control (dictionary category HARD_CC) stops the target from
+// acting (05 §7.0.1); every applied control counts as control applied.
 func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 	res, st, err := combat.ApplyControl(r.p.Combat, combat.ControlInput{
 		StatusID: statusID, Base: h.c.Duration, Tenacity: num.BPS(stat(&h.to.snap, attr.StatTenacity)), At: t,
@@ -296,7 +232,13 @@ func (r *runState) control(h pendingHit, statusID string, t num.Millis) error {
 	r.emit(Event{At: t, Kind: EventControl, Source: h.from.c.ID, Target: h.to.c.ID, Skill: h.c.SkillID, Note: statusID + ":" + res.Reason, Control: res})
 	if res.Applied && res.Duration > 0 {
 		h.from.bd.ControlApplied += res.Duration
-		h.to.stunned = max(h.to.stunned, t+res.Duration)
+		def, err := combat.LookupStatus(r.p.Combat, statusID)
+		if err != nil {
+			return err
+		}
+		if def.Category == combat.CategoryHardCC {
+			h.to.stunned = max(h.to.stunned, t+res.Duration)
+		}
 	}
 	if res.InterruptPower == 0 {
 		return nil

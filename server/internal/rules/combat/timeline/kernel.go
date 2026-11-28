@@ -94,6 +94,9 @@ type unit struct {
 	cdrFired   map[int]num.Millis           // last firing per cooldown rule
 	windowUsed map[string]bool              // take-hit windows already used
 	recovery   combat.RecoveryWindow
+	defs       []combat.StatusDef    // status dictionary rows of Mechanics.Resources
+	statuses   []combat.ActiveStatus // statuses on this unit (the kernel's effect container)
+	dots       []dotState            // DOT instances on this unit
 	bd         Breakdown
 	dead       bool
 }
@@ -117,7 +120,8 @@ func newUnit(p Params, sc Scenario, c *Combatant) (*unit, error) {
 	if c.ID == "" {
 		return nil, fmt.Errorf("%w: combatant without ID", ErrInvalid)
 	}
-	if err := c.Mechanics.validate(); err != nil {
+	defs, err := c.Mechanics.validate(p.Combat)
+	if err != nil {
 		return nil, err
 	}
 	snap := snapshotOf(c.Panel)
@@ -127,7 +131,7 @@ func newUnit(p Params, sc Scenario, c *Combatant) (*unit, error) {
 			return nil, fmt.Errorf("timeline: combatant %s conditions: %w", c.ID, err)
 		}
 	}
-	u := &unit{c: c, snap: snap, cooldowns: map[build.SkillID]num.Millis{},
+	u := &unit{c: c, snap: snap, defs: defs, cooldowns: map[build.SkillID]num.Millis{},
 		commits: map[build.SkillID]num.Millis{}, cdrFired: map[int]num.Millis{}, windowUsed: map[string]bool{}}
 	u.hp = stat(&u.snap, attr.StatHPMax)
 	if u.hp <= 0 {
@@ -150,7 +154,9 @@ type runState struct {
 	seq    uint64
 	hitSeq uint64
 	s      contract.Streams
-	res    resources
+	// assumed lists target statuses the scenario treats as always present.
+	assumed  map[string]bool
+	counters map[counterKey]int // hits-per-stack progress of gain rules
 }
 
 // pendingHit is a committed hit waiting for resolution in the order key.
@@ -186,7 +192,8 @@ func (r *runState) flush() {
 }
 
 // Run simulates one scenario (P0-A13, P0-A14). Each step of Params.Step, in
-// order: periodic resource ticks; idle combatants start casts by their
+// order: DOT ticks (combat.DotTick), then expiry of statuses, DOTs and
+// shields; idle combatants start casts by their
 // policy (one cast at a time, or with IgnoreWindupGaps every ready skill and
 // the basic attack independently); casts advance and commit (resource,
 // cooldown and self shields at the commit point); committed hits resolve in
@@ -201,9 +208,9 @@ func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
 	if sc.TimeLimit <= 0 || len(cs) < 2 {
 		return Result{}, fmt.Errorf("%w: time limit and two combatants required", ErrInvalid)
 	}
-	r := &runState{p: p, sc: sc, s: contract.PlatformStreams{}, res: resources{m: map[resKey]*resState{}, assumed: map[string]bool{}}}
+	r := &runState{p: p, sc: sc, s: contract.PlatformStreams{}, assumed: map[string]bool{}, counters: map[counterKey]int{}}
 	for _, id := range sc.AssumeTarget {
-		r.res.assumed[id] = true
+		r.assumed[id] = true
 	}
 	order := make([]*Combatant, len(cs))
 	for i := range cs {
@@ -243,6 +250,9 @@ func (r *runState) regen() {
 // tick runs one step at time t.
 func (r *runState) tick(t num.Millis) error {
 	if err := r.periodic(t); err != nil {
+		return err
+	}
+	if err := r.expire(t); err != nil {
 		return err
 	}
 	for _, u := range r.units {
@@ -301,9 +311,9 @@ func (r *runState) ready(u *unit, c skill.Contract, t num.Millis) bool {
 		return false
 	}
 	tgt := r.target(u)
-	for _, d := range u.c.Mechanics.Resources {
+	for i, d := range u.c.Mechanics.Resources {
 		for _, cr := range d.Consumes {
-			if cr.Skill == c.SkillID && cr.Require && r.res.stacks(d, u, tgt, t) < max(cr.MinStacks, 1) {
+			if cr.Skill == c.SkillID && cr.Require && r.stacks(u, i, tgt) < max(cr.MinStacks, 1) {
 				return false
 			}
 		}
@@ -405,9 +415,13 @@ func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error)
 // selfShield applies a skill's self shield (05 §6.2, §6.5).
 func (r *runState) selfShield(u *unit, c skill.Contract, t num.Millis) error {
 	pvp := r.pvp()
+	var expires num.Millis // a contract without a duration keeps the shield until depleted
+	if c.Duration > 0 {
+		expires = t + c.Duration
+	}
 	res, st, err := combat.ResolveShield(r.p.Combat, combat.ShieldInput{
 		Caster: u.snap, Target: u.snap, Scene: r.sc.Scene, MaxHPRatio: c.SelfShield,
-		Kind: string(c.SkillID), ID: fmt.Sprintf("%s@%d", c.SkillID, t), ExpiresAt: t + c.Duration,
+		Kind: string(c.SkillID), ID: fmt.Sprintf("%s@%d", c.SkillID, t), ExpiresAt: expires,
 		SelfCast: true, CasterInPVPCombat: pvp,
 	}, combat.TargetState{HP: u.hp, Shields: u.shields})
 	if err != nil {

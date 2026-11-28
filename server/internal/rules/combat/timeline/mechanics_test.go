@@ -37,12 +37,11 @@ type jsonConsume struct {
 
 type jsonMechanics struct {
 	Resources []struct {
-		ID         string        `json:"id"`
+		Status     string        `json:"status"`
 		OnTarget   bool          `json:"on_target"`
-		MaxStacks  int           `json:"max_stacks"`
 		DurationMS int64         `json:"duration_ms"`
-		TickMS     int64         `json:"tick_ms"`
-		TickCoefFP int64         `json:"tick_coef_per_stack_fp"`
+		TickMS     int64         `json:"tick_interval_ms"`
+		TickCoefFP int64         `json:"tick_coef_fp"`
 		Gains      []jsonGain    `json:"gains"`
 		Consumes   []jsonConsume `json:"consumes"`
 	} `json:"resources"`
@@ -108,8 +107,8 @@ func skillIDs(ss []string) []build.SkillID {
 func (j jsonMechanics) mechanics(m jsonManual) Mechanics {
 	var out Mechanics
 	for _, r := range j.Resources {
-		d := ResourceDef{ID: r.ID, OnTarget: r.OnTarget, MaxStacks: r.MaxStacks, Duration: num.Millis(r.DurationMS),
-			TickInterval: num.Millis(r.TickMS), TickCoefPerStack: num.RatioFP(r.TickCoefFP)}
+		d := ResourceDef{Status: r.Status, OnTarget: r.OnTarget, Duration: num.Millis(r.DurationMS),
+			TickInterval: num.Millis(r.TickMS), TickCoef: num.RatioFP(r.TickCoefFP)}
 		for _, g := range r.Gains {
 			d.Gains = append(d.Gains, GainRule{Skills: skillIDs(g.Skills), HitsPerStack: g.HitsPerStack, Stacks: g.Stacks,
 				RequireTarget: g.RequireTarget, OnTakeHitAfter: skillIDs(g.AfterSkills), Window: num.Millis(g.WindowMS)})
@@ -275,8 +274,8 @@ func TestPoZhanCreatedAndConsumed(t *testing.T) {
 	c := striker(f, m, 10000)
 	c.SkillBar = c.SkillBar[:1] // 破军斩 only
 	r := run(t, p, manualScenario(m, 8000), c, woodDummy(f, m))
-	evs := resourceEvents(r, "PO_ZHAN")
-	if len(evs) < 2 || evs[0].Note != "PO_ZHAN:+1=1" {
+	evs := resourceEvents(r, "flaw")
+	if len(evs) < 2 || evs[0].Note != "flaw:+1=1" {
 		t.Fatalf("破绽 events %+v", evs)
 	}
 	gainedAt := evs[0].At
@@ -291,7 +290,7 @@ func TestPoZhanCreatedAndConsumed(t *testing.T) {
 	}
 	consumed := false
 	for _, e := range evs {
-		if e.Note == "PO_ZHAN:-1=0" && e.Skill == "QMJ-A1" {
+		if e.Note == "flaw:-1=0" && e.Skill == "QMJ-A1" {
 			consumed = true
 		}
 	}
@@ -307,12 +306,12 @@ func TestJianQiMaxThree(t *testing.T) {
 	c := striker(f, m, 10000)
 	c.SkillBar = nil
 	r := run(t, p, manualScenario(m, 6000), c, woodDummy(f, m))
-	for _, e := range resourceEvents(r, "JIAN_QI") {
+	for _, e := range resourceEvents(r, "sword_qi") {
 		if strings.HasSuffix(e.Note, "=4") {
 			t.Fatalf("剑气 above three layers: %+v", e)
 		}
 	}
-	if n := len(resourceEvents(r, "JIAN_QI")); n == 0 {
+	if n := len(resourceEvents(r, "sword_qi")); n == 0 {
 		t.Fatal("no 剑气 gained")
 	}
 }
@@ -357,7 +356,7 @@ func TestXueShaCounter(t *testing.T) {
 	d.BasicAttack.Cooldown = 500
 	r := run(t, p, manualScenario(m, 4000), c, d)
 	gains := 0
-	for _, e := range resourceEvents(r, "FAN_JI") {
+	for _, e := range resourceEvents(r, "counter") {
 		if strings.Contains(e.Note, ":+") {
 			gains++
 		}
@@ -381,7 +380,7 @@ func TestDuShiFullBeforeShiGuYin(t *testing.T) {
 	if h.At < 2000 || h.Damage.HPDamage != 21000 {
 		t.Fatalf("蚀骨引 at %d for %d, want after 3 layers (≥ 2 s) and 3 × 70%%", h.At, h.Damage.HPDamage)
 	}
-	evs := resourceEvents(r, "DU_SHI")
+	evs := resourceEvents(r, "poison_dot")
 	cleared := false
 	for _, e := range evs {
 		if e.Skill == "BCD-D1" && strings.HasSuffix(e.Note, "=0") {
@@ -516,5 +515,28 @@ func TestUniqueTriggerLimits(t *testing.T) {
 	// Basic hits every 0.8 s for 10 s; a 2 s ICD allows at most 6 (t = 0, 2, …, 10).
 	if derived == 0 || derived > 6 {
 		t.Fatalf("derived hits %d, want 1–6", derived)
+	}
+}
+
+// BenchmarkManuals60s: every manual's standard bar for 60 s on a dummy
+// (sect resources, status stacking and DOT ticks through the kernel).
+func BenchmarkManuals60s(b *testing.B) {
+	p, f := loadKernel(b)
+	mf := loadManuals(b)
+	type job struct {
+		sc Scenario
+		cs []Combatant
+	}
+	var jobs []job
+	for _, m := range mf.Manuals {
+		jobs = append(jobs, job{manualScenario(m, 60_000), []Combatant{striker(f, m, mf.Attack), woodDummy(f, m)}})
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		for _, j := range jobs {
+			if _, err := Run(p, j.sc, j.cs); err != nil {
+				b.Fatal(err)
+			}
+		}
 	}
 }

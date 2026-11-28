@@ -68,7 +68,8 @@ type Scenario struct {
 	TargetCount int
 	RuleVersion string
 	ConfigHash  string
-	// AssumeTarget lists target resources treated as always present at max
+	// AssumeTarget lists target statuses (status dictionary IDs of
+	// on-target Mechanics resources) treated as always present at max
 	// stacks and never consumed (02_requirements/04 §9.1: "目标始终带破绽、
 	// 兽印或处于毒雾内").
 	AssumeTarget []string

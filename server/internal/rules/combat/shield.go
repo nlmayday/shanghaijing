@@ -230,3 +230,20 @@ func ResolveLifesteal(p Params, in LifestealInput, w RecoveryWindow) (HealResult
 		BudgetClipped:      clipped,
 	}, out, nil
 }
+
+// ExpireShields removes the shields whose absolute expiry has passed
+// (ExpiresAt ≤ at; §6.2 "到时"). A zero ExpiresAt never ends by time. The
+// input state is not modified; when nothing expires it is returned as is.
+func ExpireShields(target TargetState, at num.Millis) TargetState {
+	expired := func(s Shield) bool { return s.ExpiresAt > 0 && s.ExpiresAt <= at }
+	if !slices.ContainsFunc(target.Shields, expired) {
+		return target
+	}
+	kept := make([]Shield, 0, len(target.Shields))
+	for _, s := range target.Shields {
+		if !expired(s) {
+			kept = append(kept, s)
+		}
+	}
+	return TargetState{HP: target.HP, Shields: kept}
+}

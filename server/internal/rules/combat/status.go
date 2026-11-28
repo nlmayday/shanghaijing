@@ -303,3 +303,29 @@ func Cleanse(p Params, cur []ActiveStatus) ([]ActiveStatus, ActiveStatus, error)
 	out = append(out, cur[best+1:]...)
 	return out, cur[best], nil
 }
+
+// LookupStatus returns the dictionary row of a status (§7.0.1); callers read
+// its category, stack rule and max stacks from here instead of keeping their
+// own copy.
+func LookupStatus(p Params, id string) (StatusDef, error) {
+	return p.Control.status(id)
+}
+
+// ConsumeStatus removes the instance of statusID applied by source, whole
+// (a skill consuming a resource or every 毒蚀 layer, 02_requirements/04
+// §5.3, §7.3). Other sources' instances stay (DEC-2026-084). ok is false
+// when that source has no instance; the list is then returned unchanged.
+// The input list is not modified.
+func ConsumeStatus(p Params, cur []ActiveStatus, statusID, source string) (out []ActiveStatus, gone ActiveStatus, ok bool, err error) {
+	if _, err := p.Control.status(statusID); err != nil {
+		return nil, ActiveStatus{}, false, err
+	}
+	i := slices.IndexFunc(cur, func(s ActiveStatus) bool { return s.StatusID == statusID && s.Source == source })
+	if i < 0 {
+		return cur, ActiveStatus{}, false, nil
+	}
+	out = make([]ActiveStatus, 0, len(cur)-1)
+	out = append(out, cur[:i]...)
+	out = append(out, cur[i+1:]...)
+	return out, cur[i], true, nil
+}

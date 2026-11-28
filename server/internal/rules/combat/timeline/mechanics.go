@@ -2,9 +2,11 @@ package timeline
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
@@ -20,17 +22,24 @@ type Mechanics struct {
 	Effects   []EffectDef // coefficients of trigger effects (Trigger.EffectID)
 }
 
-// ResourceDef is one stack resource (status category SCHOOL_RESOURCE, or a
-// target mark): where it lives, how it is gained and consumed.
+// ResourceDef is one status the mechanics apply and read: a school resource
+// (破绽, 剑气, 反击, 协同), a mark (兽印), an area presence (毒雾) or a DOT
+// (毒蚀). Status is its status dictionary ID (combat.ControlParams.Statuses):
+// category, stack rule and max stacks come from that row, and stacking,
+// consumption, expiry and DOT ticks go through the kernel (combat.StackStatus,
+// ConsumeStatus, EndStatuses, NewDot, RefreshDot, DotTick; architecture §5
+// rule D1, §6). Duration and the Tick fields are the applying effect's
+// duration_ms, tick_interval_ms, coefficient_fp and flat_value (per layer);
+// a DOT-category status needs both a duration and a tick interval.
 type ResourceDef struct {
-	ID               string
-	OnTarget         bool // lives on the target, per attacker; else on the owner
-	MaxStacks        int
-	Duration         num.Millis // refreshed on every gain; 0 = no expiry
-	Gains            []GainRule
-	Consumes         []ConsumeRule
-	TickInterval     num.Millis  // periodic damage interval (毒蚀)
-	TickCoefPerStack num.RatioFP // periodic damage coefficient per stack
+	Status       string
+	OnTarget     bool       // lives on the target, per attacker; else on the owner
+	Duration     num.Millis // refreshed on every gain; 0 = no expiry
+	Gains        []GainRule
+	Consumes     []ConsumeRule
+	TickInterval num.Millis  // DOT tick interval
+	TickCoef     num.RatioFP // DOT coefficient per layer
+	TickFlat     int64       // DOT flat damage per layer
 }
 
 // GainRule adds stacks. Hit gains: a hit of one of Skills (when the target
@@ -105,13 +114,22 @@ type EffectDef struct {
 	Coefficient num.RatioFP
 }
 
-func (m Mechanics) validate() error {
+// validate checks the mechanics against the status dictionary and returns
+// the dictionary row of each resource, in order.
+func (m Mechanics) validate(p combat.Params) ([]combat.StatusDef, error) {
+	defs := make([]combat.StatusDef, 0, len(m.Resources))
 	for _, r := range m.Resources {
-		if r.ID == "" || r.MaxStacks < 1 {
-			return fmt.Errorf("%w: resource %q needs an ID and max stacks", ErrInvalid, r.ID)
+		def, err := combat.LookupStatus(p, r.Status)
+		if err != nil {
+			return nil, fmt.Errorf("timeline: resource %q: %w", r.Status, err)
 		}
+		dot := def.Category == combat.CategoryDOT
+		if dot != (r.TickInterval > 0) || (dot && r.Duration <= 0) {
+			return nil, fmt.Errorf("%w: resource %q: a DOT status needs a duration and a tick interval, other statuses neither tick", ErrInvalid, r.Status)
+		}
+		defs = append(defs, def)
 	}
-	return nil
+	return defs, nil
 }
 
 func (m Mechanics) skillMod(id build.SkillID) SkillMod {
@@ -141,61 +159,84 @@ func (m Mechanics) effect(id string) (EffectDef, bool) {
 	return m.Effects[i], true
 }
 
-// resKey locates one resource instance: on-target resources are kept per
-// holder (the target) and owner (the attacker).
-type resKey struct {
-	id     string
-	holder string
-	owner  string
-}
+// never is the expiry of a status without a duration.
+const never = num.Millis(math.MaxInt64)
 
-type resState struct {
-	stacks  int
-	expires num.Millis // 0 = none
-	hits    map[int]int
-}
-
-// resources holds every resource instance of a run.
-type resources struct {
-	m       map[resKey]*resState
-	assumed map[string]bool // target resources the scenario treats as always present
-}
-
-func (rs *resources) get(k resKey, t num.Millis) *resState {
-	s, ok := rs.m[k]
-	if !ok {
-		s = &resState{hits: map[int]int{}}
-		rs.m[k] = s
+// maxStacks is the most layers a status holds: its max stacks for LAYERS,
+// one for every other stack rule.
+func maxStacks(def combat.StatusDef) int {
+	if def.Stack == combat.StackLayers {
+		return def.MaxStacks
 	}
-	if s.expires > 0 && t >= s.expires {
-		s.stacks, s.expires = 0, 0
-	}
-	return s
+	return 1
 }
 
-func keyFor(d ResourceDef, owner, target *unit) resKey {
+// counterKey locates the hits-per-stack counter of one gain rule.
+type counterKey struct {
+	status, holder, owner string
+	gain                  int
+}
+
+// dotState is a DOT instance on its holder and the ticks already resolved.
+type dotState struct {
+	d      combat.DotInstance
+	ticked int64
+}
+
+func holderOf(d ResourceDef, owner, target *unit) *unit {
 	if d.OnTarget {
-		return resKey{id: d.ID, holder: target.c.ID, owner: owner.c.ID}
+		return target
 	}
-	return resKey{id: d.ID, holder: owner.c.ID, owner: owner.c.ID}
+	return owner
 }
 
-// stacks returns the current stacks; assumed target resources are at max.
-func (rs *resources) stacks(d ResourceDef, owner, target *unit, t num.Millis) int {
-	if d.OnTarget && rs.assumed[d.ID] {
-		return d.MaxStacks
-	}
-	return rs.get(keyFor(d, owner, target), t).stacks
-}
-
-// has reports whether target carries resource id applied by owner.
-func (rs *resources) has(owner, target *unit, id string, t num.Millis) bool {
-	for _, d := range owner.c.Mechanics.Resources {
-		if d.ID == id {
-			return rs.stacks(d, owner, target, t) > 0
+func findStatus(cur []combat.ActiveStatus, id, source string) int {
+	for i := range cur {
+		if cur[i].StatusID == id && cur[i].Source == source {
+			return i
 		}
 	}
-	return target != nil && rs.assumed[id]
+	return -1
+}
+
+func findDot(cur []dotState, id, source string) int {
+	for i := range cur {
+		if cur[i].d.StatusID == id && cur[i].d.Source == source {
+			return i
+		}
+	}
+	return -1
+}
+
+// stacks returns the layers of owner's resource i on its holder; assumed
+// target resources are at max.
+func (r *runState) stacks(owner *unit, i int, target *unit) int {
+	d, def := owner.c.Mechanics.Resources[i], owner.defs[i]
+	if d.OnTarget && r.assumed[d.Status] {
+		return maxStacks(def)
+	}
+	h := holderOf(d, owner, target)
+	if h == nil {
+		return 0
+	}
+	j := findStatus(h.statuses, d.Status, owner.c.ID)
+	switch {
+	case j < 0:
+		return 0
+	case def.Stack != combat.StackLayers:
+		return 1
+	}
+	return h.statuses[j].Stacks
+}
+
+// has reports whether target carries status id applied by owner.
+func (r *runState) has(owner, target *unit, id string) bool {
+	for i, d := range owner.c.Mechanics.Resources {
+		if d.Status == id {
+			return r.stacks(owner, i, target) > 0
+		}
+	}
+	return target != nil && r.assumed[id]
 }
 
 // hitMods are the mechanic modifiers of one hit.
