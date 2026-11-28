@@ -97,20 +97,20 @@ P0 不做联网玩法：没有账号、没有世界循环、没有资产。
     - [x] 64 位安全阈值常量与溢出检查函数（`02_requirements/05`§10.1）
   - 完成标准：测试通过；包内没有未注明取整方式的除法
 
-- [ ] **P0-S04 公式库跨线接口**（M；依赖 P0-S02、P0-S03）
+- [x] **P0-S04 公式库跨线接口**（M；依赖 P0-S02、P0-S03）
   - 依据：`02_requirements/05`§2、§3、§10.5、§14；`02_requirements/07`§15；`02_requirements/10`§8；`02_requirements/23`§4；`AGENTS.md`§5
   - 测试先行：
-    - [ ] 导入方向检查：公式包只导入 `platform`、`rules/num`、`rules/build` 和其他公式包；跨线调用只能用本合同列出的函数（合同任务先提交空实现，另一条线才能编译）；任何公式包都不导入 `gamedata`、`world`、`domain`、`persist`
-    - [ ] 各包空实现能被 `go vet` 和一个“全部接口至少被引用一次”的测试覆盖
+    - [x] 导入方向检查：公式包只导入 `platform`、`rules/num`、`rules/build` 和其他公式包；跨线调用只能用本合同列出的函数（合同任务先提交空实现，另一条线才能编译）；任何公式包都不导入 `gamedata`、`world`、`domain`、`persist`
+    - [x] 各包空实现能被 `go vet` 和一个“全部接口至少被引用一次”的测试覆盖
   - 实现（只写类型、接口和返回“未实现”的空函数）：
-    - [ ] 属性：`attr.StatID`（`02_requirements/05`§2.1 的全部属性）、`attr.Source`（来源 ID、分组、属性、固定或比例或独立乘区、永久或战斗层、条件标签、原始值）、`attr.Panel`（每个属性的有效值、上限、溢出和来源明细）
-    - [ ] B 线各包向属性聚合提供来源的函数签名：`realm` 给裸装来源，`item` 给装备实例来源和套装效果，`forge` 给强化增幅，`soul` 给被动来源
-    - [ ] 掉落到生成的交接：步骤顺序固定为“资格 → 次数与成功 → 部位与基础模板、装备等级 → 品阶 → 套装或唯一替换 → 资质 → 预算 → 词条 → 复核”。`loot` 负责到“套装或唯一替换”为止：次数、成功、部位、模板、等级和替换用掉落随机流，品阶用生成随机流的第 1 步（品阶池过滤和幸运都在 `loot`）。之后把“生成请求”（模板、等级、品阶、套装或唯一 ID、资质权重方案、来源信息）交给 `item.Generate`，由它用生成随机流的后续步骤完成资质、词条和复核。打造由 `forge` 决定产物品阶后调用同一个 `item.Generate`。兽魂同理：`loot` 决定是否掉落、物种和品阶，`soul.Generate` 完成资质、被动和异变
-    - [ ] 估值接口：`pk` 包定义它需要的“最低资格魂系统估值”接口，由 `econ` 实现
-    - [ ] 时间轴仿真：`timeline.Combatant`（面板、技能栏、兽魂神通、触发效果清单）、`timeline.Policy`（出手策略）、`timeline.Scenario`（场景类型、距离、时限、种子）、`timeline.Result`（事件流水、分项指标、结束原因、重放 ID），字段覆盖 `02_requirements/05`§14 的输入与输出清单
-    - [ ] 构筑：新建只放类型的共享包 `rules/build`（归主持人，只在合同任务里改），含 `build.Loadout`（节点、门派、功法、装备实例、兽魂实例、技能栏）与 `build.MetricVector`（`02_requirements/23`§4.1 的六项指标，区分 PVE 与 PVP）。档位判定的实现在 B 线的 `rules/item/band`，指标计算的实现在 A 线的时间轴内核
-    - [ ] 约定：每个公式包有自己的 `Params` 结构和 `Validate()`；包内不读文件，参数由调用方传入
-    - [ ] 约定：伤害、治疗、掉落抽取、生产操作的返回值带上公式版本和审计字段，能填满 `06_data/03`§4、§5 中 `combat.damage.applied`、`combat.heal.applied`、`loot.roll.resolved`、`asset.instance.transformed` 的关键字段
+    - [x] 属性：`attr.StatID`（`02_requirements/05`§2.1 的全部属性）、`attr.Source`（来源 ID、分组、属性、固定或比例或独立乘区、永久或战斗层、条件标签、原始值）、`attr.Panel`（每个属性的有效值、上限、溢出和来源明细）
+    - [x] B 线各包向属性聚合提供来源的函数签名：`realm` 给裸装来源，`item` 给装备实例来源和套装效果，`forge` 给强化增幅，`soul` 给被动来源
+    - [x] 掉落到生成的交接：步骤顺序固定为“资格 → 次数与成功 → 部位与基础模板、装备等级 → 品阶 → 套装或唯一替换 → 资质 → 预算 → 词条 → 复核”。`loot` 负责到“套装或唯一替换”为止：次数、成功、部位、模板、等级和替换用掉落随机流，品阶用生成随机流的第 1 步（品阶池过滤和幸运都在 `loot`）。之后把“生成请求”（模板、等级、品阶、套装或唯一 ID、资质权重方案、来源信息）交给 `item.Generate`，由它用生成随机流的后续步骤完成资质、词条和复核。打造由 `forge` 决定产物品阶后调用同一个 `item.Generate`。兽魂同理：`loot` 决定是否掉落、物种和品阶，`soul.Generate` 完成资质、被动和异变
+    - [x] 估值接口：`pk` 包定义它需要的“最低资格魂系统估值”接口，由 `econ` 实现
+    - [x] 时间轴仿真：`timeline.Combatant`（面板、技能栏、兽魂神通、触发效果清单）、`timeline.Policy`（出手策略）、`timeline.Scenario`（场景类型、距离、时限、种子）、`timeline.Result`（事件流水、分项指标、结束原因、重放 ID），字段覆盖 `02_requirements/05`§14 的输入与输出清单
+    - [x] 构筑：新建只放类型的共享包 `rules/build`（归主持人，只在合同任务里改），含 `build.Loadout`（节点、门派、功法、装备实例、兽魂实例、技能栏）与 `build.MetricVector`（`02_requirements/23`§4.1 的六项指标，区分 PVE 与 PVP）。档位判定的实现在 B 线的 `rules/item/band`，指标计算的实现在 A 线的时间轴内核
+    - [x] 约定：每个公式包有自己的 `Params` 结构和 `Validate()`；包内不读文件，参数由调用方传入
+    - [x] 约定：伤害、治疗、掉落抽取、生产操作的返回值带上公式版本和审计字段，能填满 `06_data/03`§4、§5 中 `combat.damage.applied`、`combat.heal.applied`、`loot.roll.resolved`、`asset.instance.transformed` 的关键字段
   - 完成标准：`go build ./...` 通过；导入方向检查通过；四条线各自确认接口够用并在本文件“合同变更”里没有待处理项
 
 - [x] **P0-S05 配置合同：文件布局、表名与字段清单**（M；依赖 P0-S01）
