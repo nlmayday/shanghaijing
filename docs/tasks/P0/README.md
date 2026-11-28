@@ -248,6 +248,7 @@ P0 不做联网玩法：没有账号、没有世界循环、没有资产。
 
 | 日期 | 变更 | 原因 | 影响任务 |
 |---|---|---|---|
+| 2026-11-29 | `gm_calc_sim.proto`：`CalcMatchDurationResponse` 加 `static_estimate_unavailable`（只加字段，buf breaking 通过）；工作台接口另加 `GET /shj.v1.CalcService/report/<run_id>.json` 下载战斗矩阵完整报告（`report_url` 指向它） | 试玩第 15 步缺估算输入的格要明确标“无静态估算”（ISS-102）；第 16 步要能下载完整报告 | P0-D15、P0-D16、P0-C12 |
 | 2026-11-29 | `gm_calc_sim.proto`：`BandCycle` 加 `realm_id`（只加字段） | G1 五个境界各一行，原来只能靠顺序区分 | P0-D14、P0-D15、P0-D16 |
 | 2026-11-29 | `gm_calc_sim.proto`：`LedgerLine` 加 `uncapped`、`outside_natural_budget`，`LedgerResource` 加 `EQUIPMENT`，`LedgerUnit` 加 `PIECE`（只加字段，兼容） | 奖励总账要显示装备分量与“未设上限”“不计自然预算”（DEC-2026-085、087） | P0-D13、P0-D15、P0-D16 |
 | 2026-11-28 | P0-S08：`attr.Aggregate` 改为返回 `Aggregated`（明细面板加定长数组快照 `Snapshot`，同一版本号）；新增 `StatIndex`、`SourceProvider`、`Collect`、`ApplyConditions`；`combat.HitInput`、`HealInput` 改读 `Snapshot`；结算结果补配置哈希、面板版本与逐步明细；`SampleAttack` 改读 `Snapshot` | `docs/architecture/combat-and-items.md`§3、§5 | P0-A01、P0-A03、P0-A13，B 线的来源提供者 |

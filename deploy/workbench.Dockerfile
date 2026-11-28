@@ -3,6 +3,7 @@ FROM alpine:3.20
 
 RUN addgroup -S shj && adduser -S -G shj -H -s /sbin/nologin shj
 COPY bin/shj-workbench /usr/local/bin/shj-workbench
+COPY bin/quest_occupancy.txt /usr/local/share/shj/quest_occupancy.txt
 
 USER shj
 EXPOSE 8000

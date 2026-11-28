@@ -16,6 +16,29 @@ var repoData = filepath.Join("..", "..", "..", "data")
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 
+// The quest content items for the reward ledger: SHJ_QUEST_OCCUPANCY or
+// -quest-occupancy; in a repository checkout the B line expectation file is
+// found next to data/ (as shj-sim ledger reads it); elsewhere none.
+func TestQuestOccupancyOption(t *testing.T) {
+	cfg := filepath.Join(repoData, "config")
+	o, err := parseOptions([]string{"-addr", "127.0.0.1:0", "-config", cfg}, env(nil), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	occ, err := loadOccupancy(o)
+	if err != nil || len(occ["lianqi"]) == 0 {
+		t.Fatalf("repository default: %d lianqi items, %v", len(occ["lianqi"]), err)
+	}
+	o, _ = parseOptions([]string{"-addr", "127.0.0.1:0", "-config", t.TempDir()}, env(nil), io.Discard)
+	if occ, err := loadOccupancy(o); err != nil || occ != nil {
+		t.Fatalf("no checkout: %v, %v", occ, err)
+	}
+	o, _ = parseOptions([]string{"-addr", "127.0.0.1:0", "-config", cfg}, env(map[string]string{"SHJ_QUEST_OCCUPANCY": "/nope/quest.txt"}), io.Discard)
+	if _, err := loadOccupancy(o); err == nil {
+		t.Fatal("a named but missing file was accepted")
+	}
+}
+
 // 没有配置监听地址时拒绝启动，不默认监听全部网卡 (P0-D15 测试先行第 7 条).
 func TestRefusesWithoutAddress(t *testing.T) {
 	var out bytes.Buffer

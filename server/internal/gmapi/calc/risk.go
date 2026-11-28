@@ -6,6 +6,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/pk"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 )
@@ -57,7 +59,37 @@ func calcRisk(c *call, req *pb.CalcRiskRequest) (proto.Message, error) {
 			return nil, err
 		}
 	}
+	if resp.Grottos, err = grottoCollateral(env, pp); err != nil {
+		return nil, err
+	}
 	return resp, nil
+}
+
+// grottoCollateral quotes one collateral share per cave of pk.Caves
+// (pk.QuoteCollateral with econ.Valuer, 12 §8, 11 §7.6); the expected loss
+// per death is the cave's drop rate × the share. No caves, no rows.
+func grottoCollateral(env *Env, pp pk.Params) ([]*pb.GrottoCollateral, error) {
+	if len(pp.Caves) == 0 {
+		return nil, nil
+	}
+	if err := env.Bundle.Err(bind.Econ); err != nil {
+		return nil, unbound(bind.Econ, err)
+	}
+	v := econ.NewValuer(env.Bundle.Econ.Params)
+	out := make([]*pb.GrottoCollateral, 0, len(pp.Caves))
+	for _, c := range pp.Caves {
+		q, err := pk.QuoteCollateral(pp, c.Cave, v)
+		if err != nil {
+			return nil, fromRules(err)
+		}
+		loss, err := num.MulDiv(q.Amount*microScale, int64(c.Drop), num.BPSScale, num.Floor)
+		if err != nil {
+			return nil, internalErr(err.Error())
+		}
+		out = append(out, &pb.GrottoCollateral{GrottoId: string(c.Cave), RegionRealmId: string(c.Realm), MinSoulQualityId: string(c.MinGrade),
+			CollateralAmount: q.Amount, SoulDropRateBps: int32(c.Drop), ExpectedLossMicro: loss})
+	}
+	return out, nil
 }
 
 func sinGain(pp pk.Params, sin int64, ev *pb.SinEventInput, rid build.RealmID) (*pb.SinGain, error) {

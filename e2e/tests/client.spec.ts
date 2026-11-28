@@ -1,5 +1,5 @@
 // 客户端冒烟（P0-C12，试玩 G10）：样张页与世界原型页能打开，关键元素存在。
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
@@ -25,6 +25,80 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+interface Pos {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** 调试层的角色世界坐标（米；x 向东、y 向北，docs/architecture/world-projection.md）。 */
+async function position(page: Page): Promise<Pos> {
+  const debug = page.getByTestId("world-debug");
+  return { x: Number(await debug.getAttribute("data-x")), y: Number(await debug.getAttribute("data-y")) };
+}
+
+/** 2:1 等距投影下屏幕向右即 x − y 增大；等它比起点至少大 minGain 米。 */
+async function expectMovedScreenRight(page: Page, from: Pos, minGain: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      const p = await position(page);
+      return p.x - p.y - (from.x - from.y);
+    }, { message: "角色应朝屏幕右方移动（x − y 增大）", timeout: 10_000 })
+    .toBeGreaterThan(minGain);
+}
+
+async function openWorld(page: Page): Promise<Pos> {
+  await page.goto("/#/world?units=10");
+  await expect(page.getByTestId("world-canvas")).toBeVisible();
+  const debug = page.getByTestId("world-debug");
+  await expect(debug).toHaveAttribute("data-x", /\d/);
+  // 等首帧把角色放到位，坐标稳定后再记起点。
+  let last = await position(page);
+  await expect
+    .poll(async () => {
+      const p = await position(page);
+      const still = p.x === last.x && p.y === last.y;
+      last = p;
+      return still;
+    }, { timeout: 10_000 })
+    .toBe(true);
+  return last;
+}
+
+const MOVE_GAIN_M = 0.5;
+const DRAG_PX = 60;
+const HOLD_MS = 1_500;
+const CLICK_OFFSET_PX = 160;
+
+test.describe("世界页移动（触屏摇杆）", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
+
+  test("844×390：在左侧按下并向右拖动摇杆，角色朝屏幕右方移动", async ({ page }) => {
+    const from = await openWorld(page);
+    const box = await page.getByTestId("world-canvas").boundingBox();
+    if (!box) throw new Error("没有画布");
+    const sx = box.x + box.width * 0.15;
+    const sy = box.y + box.height * 0.6;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+    await touch("touchStart", sx, sy);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", sx + (DRAG_PX * i) / 6, sy);
+    await page.waitForTimeout(HOLD_MS);
+    await expectMovedScreenRight(page, from, MOVE_GAIN_M);
+    await touch("touchEnd", sx + DRAG_PX, sy);
+  });
+});
+
+test("1280×720：鼠标左键点角色右侧的地面，角色朝屏幕右方移动", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const from = await openWorld(page);
+  const box = await page.getByTestId("world-canvas").boundingBox();
+  if (!box) throw new Error("没有画布");
+  // 镜头跟随角色，角色在画布中央。
+  await page.mouse.click(box.x + box.width / 2 + CLICK_OFFSET_PX, box.y + box.height / 2);
+  await expectMovedScreenRight(page, from, MOVE_GAIN_M);
+});
 
 test("世界页 #/world?units=50：画布存在，调试层能读到角色位置", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });

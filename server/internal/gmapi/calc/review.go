@@ -106,7 +106,7 @@ func fragmentItem(env *Env) (*pb.ReviewItem, error) {
 	if err != nil {
 		return nil, unbound(bind.Soul, err)
 	}
-	it := &pb.ReviewItem{ItemId: "soul-fragments", ReportId: "shj-sim loot", Scope: sim.FragmentNote(in), MeetsTarget: true}
+	it := &pb.ReviewItem{ItemId: "soul-fragments", ReportId: "shj-sim loot", Scope: sim.FragmentNote(in), MeetsTarget: true, Inputs: fragmentInputs(in)}
 	combos, err := sim.FragmentCombos(in)
 	if err != nil {
 		return nil, fromRules(err)
@@ -129,6 +129,29 @@ func fragmentItem(env *Env) (*pb.ReviewItem, error) {
 			"。按 DEC-2026-090 维修时碎片不足用灵石按碎片系统估值补足、计入同档封顶，已装备的魂不会修不了；洗练需求只作参考。设计取舍：元婴、化神碎片供不应求，由灵石补足；洗练进度受碎片供给限制。"
 	}
 	return it, nil
+}
+
+// fragmentInputs lists the input scope of the fragment item, the values the
+// scope note names (SIM-FRAGMENT-V1, SOUL-SLOTS-V1, the fragment valuation).
+func fragmentInputs(in sim.FragmentInput) []*pb.ReviewValue {
+	p := in.Params
+	out := []*pb.ReviewValue{
+		{Key: "kills_per_hour", Unit: "kills_per_hour", ValueMicro: in.KillsPerHour * microScale},
+		{Key: "equipped_souls", Unit: "count", ValueMicro: int64(in.EquippedSouls) * microScale},
+		{Key: "fragment_value", Unit: "spirit_stone", ValueMicro: in.Cap.FragmentValue * microScale},
+		{Key: "field_share", Unit: "ratio", ValueMicro: microOf(p.FieldShare)},
+		{Key: "cave_share", Unit: "ratio", ValueMicro: microOf(p.CaveShare)},
+	}
+	for _, g := range in.Loot.Grades {
+		out = append(out, &pb.ReviewValue{Key: "salvage_share." + string(g), Unit: "ratio", ValueMicro: microOf(p.SalvageShare[g])})
+	}
+	for _, c := range p.Combos {
+		out = append(out, &pb.ReviewValue{Key: "death_rate." + c.Cave, Unit: "deaths_per_cave_hour", ValueMicro: microOf(p.DeathRate[c.Cave])})
+	}
+	for i, s := range p.Sensitivity {
+		out = append(out, &pb.ReviewValue{Key: fmt.Sprintf("death_scale.%d", i+1), Unit: "ratio", ValueMicro: microOf(s)})
+	}
+	return out
 }
 
 func trimRatio(bps int64) string { return trimFloat(float64(bps) / 10000) }

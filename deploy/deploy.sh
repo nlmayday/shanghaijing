@@ -104,6 +104,8 @@ if [[ -d "${root}/server/cmd/shj-workbench" ]]; then
   (cd "${root}" && make -s gen-ensure)
   (cd "${root}/server" && CGO_ENABLED=0 GOOS=linux GOARCH="${goarch}" \
     go build -trimpath -ldflags="-s -w" -o "${bundle}/bin/shj-workbench" ./cmd/shj-workbench)
+  # 任务内容录入配置前，奖励总账的任务子账读 B 线期望文件（与 shj-sim ledger 同一份，P0-D15）。
+  cp "${root}/server/internal/rules/econ/testdata/quest_occupancy.txt" "${bundle}/bin/quest_occupancy.txt"
   profiles="--profile workbench"
 fi
 

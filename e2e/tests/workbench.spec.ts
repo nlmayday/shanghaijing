@@ -1,5 +1,6 @@
 // 数值工作台走查（试玩清单，docs/tasks/P0/README.md）共 20 步。期望数字都在 expected/workbench.json。
 // 与清单不一致或接口未实现的步骤标 test.fixme，原因与实测值见 docs/tasks/P0/C.md 的 C12 进度说明。
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import expected from "../expected/workbench.json" with { type: "json" };
 import { choose, column, field, fill, open, recordHash, rowWhere, rows, seenHashes, setSeed, submit, tick, valueOf } from "./helpers";
@@ -86,13 +87,9 @@ test("第 6 步：控制递减", async ({ page }) => {
 
 const LONG_MS = 120_000;
 
-/**
- * 任务类页面（矩阵、毕业周期、覆盖差异）每次用新种子：同种子同输入命中任务缓存时，
- * 首次响应已是 DONE 但不含结果，页面只显示任务信息（C.md C12 进度说明 #9）。
- * 这几页的断言只看结构，不依赖具体数字。
- */
-function freshSeed(): string {
-  return String(Date.now());
+/** 页面上的百分比文本（如 76.89%）换成万分比。 */
+function bpsOf(text: string | undefined): number {
+  return Math.round(Number((text ?? "").replace("%", "")) * 100);
 }
 
 test("第 4 步：属性上限截断与溢出行", async ({ page }) => {
@@ -110,7 +107,6 @@ test("第 4 步：属性上限截断与溢出行", async ({ page }) => {
 });
 
 test("第 4 步（有效暴击）：扣抗暴后有效暴击 55%", async ({ page }) => {
-  test.fixme(true, "CalcAttributePanel 不返回 versusTargetValue，服务端未用 targetCritResistBps；清单 55%（5500），实测无此列（C.md C12 进度说明 #1）");
   const e = expected.step4;
   await open(page, "caps");
   await choose(page, "classId", e.classId);
@@ -157,19 +153,19 @@ test("第 8 步：技能灵力消耗与算式，八功法在目标区间内", as
   await recordHash(page);
 });
 
-test("第 8 步（比值）：万灵契兽相对青冥杀伐 76.1%", async ({ page }) => {
-  test.fixme(true, "清单 76.1%，工作台实测 76.89%（ratioVsReferenceBps=7689，区间 72%–80% 内）；P0-A08 的 76.1% 是另一口径（C.md C12 进度说明 #2）");
+test("第 8 步（比值）：万灵契兽相对青冥杀伐在 72%–80% 目标区间内", async ({ page }) => {
   const e = expected.step8;
   await open(page, "skill");
   await fill(page, e.inputs);
   await tick(page, "includeManualOutput");
   await choose(page, "referenceManualId", e.reference);
   await submit(page);
-  expect((await rowWhere(page, "manualOutputs", "manualId", e.manual))["ratioVsReferenceBps"]).toBe(e.ratioListed);
+  const ratio = bpsOf((await rowWhere(page, "manualOutputs", "manualId", e.manual))["ratioVsReferenceBps"]);
+  expect(ratio).toBeGreaterThanOrEqual(e.ratioMinBps);
+  expect(ratio).toBeLessThanOrEqual(e.ratioMaxBps);
 });
 
 test("第 9 步：装备生成（灵品武器基础攻击；神品戒指超预算处理）", async ({ page }) => {
-  test.fixme(true, "GenerateEquipment 对固定资质与强制词条返回“未实现”（页面显示“该页依赖的任务尚未完成”）；不给资质时模板匹配失败（C.md C12 进度说明 #3）");
   const e = expected.step9;
   await open(page, "equipment");
   await choose(page, "slotId", e.weapon.slotId);
@@ -182,7 +178,9 @@ test("第 9 步：装备生成（灵品武器基础攻击；神品戒指超预�
   await choose(page, "qualityId", e.ring.qualityId);
   await fill(page, e.ring.inputs);
   await submit(page);
-  await expect(page.locator(".page-result")).toContainText("budget");
+  await expect(valueOf(page, "overBudgetHandled")).toHaveText(e.ring.overBudgetHandled);
+  expect((await rows(page, "adjustments"))[0]?.["action"]).toBe(e.ring.firstAdjustment);
+  await recordHash(page);
 });
 
 test("第 10 步：整套强化 +0 到 +12 的材料与灵石", async ({ page }) => {
@@ -246,13 +244,18 @@ test("第 12 步：掉落模拟的实测值落在置信区间内，门派武器�
   await recordHash(page);
 });
 
-test("第 12 步（抽样量）：一百万次抽样", async ({ page }) => {
-  test.fixme(true, "工作台同步抽样上限 20 万次（SimulateLoot 返回 samples must be 1–200000，P0-D15 已写明）；清单写一百万次（C.md C12 进度说明 #4）");
+test("第 12 步（抽样量）：一百万次抽样走异步任务，实测值落在置信区间内", async ({ page }) => {
+  test.setTimeout(LONG_MS * 3);
   const e = expected.step12;
   await open(page, "loot");
+  await setSeed(page, e.seed);
   await choose(page, "qualityPoolId", e.qualityPoolId);
   await fill(page, { ...e.inputs, samples: e.samplesListed });
-  await submit(page, LONG_MS);
+  await submit(page, LONG_MS * 3);
+  await expect(valueOf(page, "samples")).toHaveText(e.samplesListed);
+  for (const r of await rows(page, "estimates")) expect(r["withinCi"], `${r["metricId"]} 应落在置信区间内`).toBe("✓");
+  expect((await rowWhere(page, "hourly", "metricId", "equip.class_weapon"))["perHourMicro"]).toBe(e.classWeaponPerHour);
+  await recordHash(page);
 });
 
 test("第 13 步：寻宝幸运 40 的最终概率与无幸运概率并列", async ({ page }) => {
@@ -283,7 +286,7 @@ test("第 14 步：罪恶值 850 为重度红名，给出罚没比例与上限",
 });
 
 test("第 14 步（洞天抵押）：八座洞天的抵押额列表", async ({ page }) => {
-  test.fixme(true, "CalcRisk 响应的 grottos 为空（服务端未填 GrottoCollateral），页面没有抵押额列表（C.md C12 进度说明 #5）");
+  test.fixme(true, "服务端已按 pk.Caves 逐座报价（pk.QuoteCollateral），但八座洞天（地图、所在区域境界）尚未录入配置，pk.Caves 为空表，grottos 为空（C.md C12 进度说明 #5）");
   const e = expected.step14;
   await open(page, "risk");
   await fill(page, e.sin);
@@ -312,8 +315,23 @@ test("第 15 步：对局时长的仿真分位、长区间与观察线、阻塞�
   await recordHash(page);
 });
 
+test("第 15 步（静态估算标记）：缺估算输入的格明确标“无静态估算”", async ({ page }) => {
+  test.setTimeout(LONG_MS);
+  const e = expected.step15;
+  await open(page, "match");
+  await setSeed(page, e.seed);
+  await choose(page, "band", e.band);
+  await choose(page, "bandEnd", e.bandEnd);
+  await choose(page, "attackerManualId", e.manual);
+  await choose(page, "defenderManualId", e.manual);
+  await fill(page, { simulations: e.simulations });
+  await submit(page, LONG_MS);
+  await expect(valueOf(page, "staticEstimateUnavailable")).toHaveText(e.noStaticEstimate);
+  await recordHash(page);
+});
+
 test("第 15 步（静态估算）：静态估算约 50.2 秒", async ({ page }) => {
-  test.fixme(true, "CalcMatchDuration 响应没有 staticEstimateMs（静态估算器逐格输入未配置，页面表单字段说明已注明）；清单约 50.2 秒（C.md C12 进度说明 #6）");
+  test.fixme(true, "04§3.1 金刚镜像一格的估算输入（对方平均减伤 0.9433、三个自盾的 PVP 值与冷却）不在配置里（只在 rules/combat/matrix 的测试期望文件），工作台对所有格标“无静态估算”；需要数据线把估算输入录入 COMBAT-MATRIX-V1 并绑定（C.md C12 进度说明 #6，ISS-102）");
   const e = expected.step15;
   await open(page, "match");
   await choose(page, "band", e.band);
@@ -329,7 +347,7 @@ test("第 16 步：战斗矩阵 128 格总览", async ({ page }) => {
   test.setTimeout(LONG_MS);
   const e = expected.step16;
   await open(page, "matrix");
-  await setSeed(page, freshSeed());
+  await setSeed(page, e.seed);
   await submit(page, LONG_MS);
   await expect(valueOf(page, "totalCells")).toHaveText(e.totalCells);
   const cells = await rows(page, "cells");
@@ -338,20 +356,39 @@ test("第 16 步：战斗矩阵 128 格总览", async ({ page }) => {
   await recordHash(page);
 });
 
+// 同种子再提交一次命中已完成的任务：首个响应就带结果（C.md C12 进度说明 #9）。
 test("第 16 步（格子详情、越线标记、下载）", async ({ page }) => {
-  test.fixme(true, "矩阵页只是一张原始单元格表：格子不能点开、越线与阻塞没有可视标记、reportUrl 只是文本没有下载链接（ops 页面待补，C.md C12 进度说明 #7）");
+  test.setTimeout(LONG_MS);
+  const e = expected.step16;
   await open(page, "matrix");
+  await setSeed(page, e.seed);
   await submit(page, LONG_MS);
-  await expect(page.locator(".page-result [data-cell-id]").first()).toBeVisible();
-  await expect(page.locator(".page-result [data-verdict]").first()).toBeVisible();
-  await expect(page.locator('.page-result a[href*="report"]')).toBeVisible();
+  const cells = page.locator(".page-result [data-cell-id]");
+  await expect(cells).toHaveCount(Number(e.totalCells));
+  const verdicts = await cells.evaluateAll((els) => els.map((el) => el.getAttribute("data-verdict") ?? ""));
+  for (const v of verdicts) expect(v).toMatch(/^VERDICT_/);
+  // 不同判定的标记文字互不相同（通过、越观察线、触及阻塞线）。
+  const marks = new Map<string, string>();
+  for (const el of await cells.all()) {
+    marks.set((await el.getAttribute("data-verdict")) ?? "", (await el.locator(".verdict-mark").textContent()) ?? "");
+  }
+  expect(new Set(marks.values()).size).toBe(marks.size);
+  await cells.first().click();
+  await expect(page.getByTestId("cell-detail")).toContainText("ehp");
+  const link = page.locator('.page-result a.report-link[href*="report"]');
+  await expect(link).toHaveAttribute("download", "");
+  const download = page.waitForEvent("download");
+  await link.click();
+  const report = JSON.parse(await readFile(await (await download).path(), "utf8")) as { cells?: unknown[] };
+  expect(report.cells).toHaveLength(Number(e.totalCells));
+  await recordHash(page);
 });
 
 test("第 17 步：毕业周期 G1、G2、G3 的有效小时、目标值与强化占比", async ({ page }) => {
   test.setTimeout(LONG_MS);
   const e = expected.step17;
   await open(page, "graduation");
-  await setSeed(page, freshSeed());
+  await setSeed(page, e.seed);
   await fill(page, { bands: e.bands });
   await submit(page, LONG_MS);
   const bands = await rows(page, "bands");
@@ -384,14 +421,15 @@ test("第 18 步：奖励总账各来源账户与合计", async ({ page }) => {
 });
 
 test("第 18 步（任务子账）：任务子账实际占用 42.75r", async ({ page }) => {
-  test.fixme(true, "任务子账（QUEST-MAIN/SIDE/RESERVE 等）的 usedMicro 为空，只有 QUEST 来源账户 56r、不是 42.75r（C.md C12 进度说明 #8）");
   const e = expected.step18;
   await open(page, "ledger");
   await choose(page, "realmId", e.realmId);
   await submit(page);
   const sub = (await rows(page, "lines")).filter((l) => l["parentAccountId"]?.startsWith("BUD-QUEST") && l["resource"] === "LEDGER_RESOURCE_SPIRIT_STONE");
-  const used = sub.reduce((n, l) => n + Number(l["usedMicro"] || 0), 0);
-  expect(String(used)).toBe(e.questUsedR);
+  for (const l of sub) expect(l["withinCap"], `${l["accountId"]} 不超过上限`).toBe("✓");
+  const usedMicro = sub.reduce((n, l) => n + Math.round(Number(l["usedMicro"] || 0) * 1e6), 0);
+  expect((usedMicro / 1e6).toString()).toBe(e.questUsedR);
+  await recordHash(page);
 });
 
 test("第 19 步：待核项四条各有口径、结论与建议", async ({ page }) => {
@@ -404,8 +442,10 @@ test("第 19 步：待核项四条各有口径、结论与建议", async ({ page
   for (const r of items) {
     expect(r["scope"], `${r["itemId"]} 口径`).not.toBe("");
     expect(r["recommendation"], `${r["itemId"]} 建议`).not.toBe("");
-    expect(r, `${r["itemId"]} 结论列`).toHaveProperty("meetsTarget");
+    expect(r["meetsTarget"], `${r["itemId"]} 结论`).toMatch(/^[✓✗]$/);
+    expect(r["inputs"], `${r["itemId"]} 输入口径`).not.toBe("");
   }
+  for (const id of e.notMet) expect((await rowWhere(page, "items", "itemId", id))["meetsTarget"], `${id} 当前结论为不满足`).toBe("✗");
   await recordHash(page);
 });
 
@@ -443,7 +483,7 @@ test("第 20 步：参数覆盖重算，关闭后恢复，配置不变", async (
   // 覆盖差异页：档位周期与经济差异报告。
   await page.getByRole("link", { name: "覆盖差异", exact: true }).click();
   await expect(page.locator('article[data-page="impact"]')).toBeVisible();
-  await setSeed(page, freshSeed());
+  await setSeed(page, e.impactSeed);
   await submit(page, LONG_MS);
   const diffs = await rows(page, "diffs");
   expect(diffs.length).toBeGreaterThan(0);

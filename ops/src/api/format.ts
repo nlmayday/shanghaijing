@@ -16,6 +16,7 @@ const INTEGER = /^-?\d+$/;
 /** 显示一个字段值：整数按后缀换单位，其余原样。 */
 export function formatValue(key: string, value: JsonValue): string {
   if (value === null) return "—";
+  if (key === "staticEstimateUnavailable" && value === true) return TEXT.noStaticEstimate;
   if (typeof value === "boolean") return value ? "✓" : "✗";
   if (typeof value === "object") return JSON.stringify(value);
   const text = String(value);

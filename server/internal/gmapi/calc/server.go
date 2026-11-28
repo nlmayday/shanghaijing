@@ -25,6 +25,8 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
 )
 
 const (
@@ -74,6 +76,11 @@ type Config struct {
 	Checks []CheckInfo
 	// MatrixSeeds is the runs per cell of QueryCombatMatrix (default 200).
 	MatrixSeeds int
+	// QuestOccupancy is the quest content per realm for the reward ledger's
+	// quest sub-accounts while quest content is not configured (P2, P7);
+	// shj-sim ledger reads the same B line expectation file. Nil leaves
+	// the sub-accounts' used values at 0.
+	QuestOccupancy map[build.RealmID][]econ.ContentItem
 }
 
 // Server is the CalcService HTTP handler.
@@ -85,6 +92,7 @@ type Server struct {
 	jobs        *jobs
 	combat      combatEnvs
 	matrixSeeds int
+	occupancy   map[build.RealmID][]econ.ContentItem
 	methods     map[string]handler
 	reqSeq      atomic.Uint64
 	seedSeq     atomic.Uint64
@@ -106,6 +114,7 @@ func New(cfg Config) *Server {
 		s.checks = DefaultChecks()
 	}
 	s.matrixSeeds = cfg.MatrixSeeds
+	s.occupancy = cfg.QuestOccupancy
 	if s.matrixSeeds <= 0 {
 		s.matrixSeeds = defaultMatrixSeeds
 	}
@@ -151,6 +160,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, c *call, method s
 			status, code = writeError(w, e), e.Code
 		}
 	}()
+	if isReport(r) {
+		return s.serveReport(w, r)
+	}
 	h, ok := s.methods[method]
 	if !strings.HasPrefix(r.URL.Path, routePrefix) || !ok {
 		e := notImplemented("unknown method " + r.URL.Path)

@@ -119,6 +119,9 @@ func calcMatchDuration(c *call, req *pb.CalcMatchDurationRequest) (proto.Message
 			BlockMinMs: int64(line.BlockMin), BlockMaxMs: int64(line.BlockMax)},
 		Verdict:   verdicts[x.Judgement.Verdict],
 		ReplayIds: x.TimeoutReplays,
+		// matrix.EstimateDuel needs the 04 §3.1 per-cell inputs (mitigation,
+		// shield PVP values); configuration carries none of them (ISS-102).
+		StaticEstimateUnavailable: true,
 	}
 	if len(resp.ReplayIds) == 0 {
 		resp.ReplayIds = []string{x.Replay}
@@ -159,7 +162,7 @@ func (s *Server) queryCombatMatrix(c *call, req *pb.QueryCombatMatrixRequest) (p
 			if err != nil {
 				return nil, err
 			}
-			out := &pb.QueryCombatMatrixResponse{Meta: meta, RunId: id, TotalCells: int32(len(cells))}
+			out := &pb.QueryCombatMatrixResponse{Meta: meta, RunId: id, TotalCells: int32(len(cells)), ReportUrl: reportURL(id)}
 			for _, cell := range cells {
 				out.Cells = append(out.Cells, matrixCell(cell))
 			}

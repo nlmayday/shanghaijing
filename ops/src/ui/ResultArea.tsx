@@ -40,8 +40,14 @@ function Rows({ obj }: { obj: JsonObject }): ReactNode {
   });
 }
 
+/** 布尔列：有值的格全是布尔。proto3 不输出 false，这类列的缺省格即“否”。 */
+function boolColumns(rows: readonly JsonObject[], cols: readonly string[]): ReadonlySet<string> {
+  return new Set(cols.filter((c) => rows.some((r) => r[c] !== undefined) && rows.every((r) => r[c] === undefined || typeof r[c] === "boolean")));
+}
+
 function ObjectTable({ rows }: { rows: readonly JsonObject[] }): ReactNode {
   const cols = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
+  const bools = boolColumns(rows, cols);
   return (
     <div className="table-wrap">
       <table className="result-table">
@@ -56,7 +62,7 @@ function ObjectTable({ rows }: { rows: readonly JsonObject[] }): ReactNode {
           {rows.map((r, i) => (
             <tr key={i}>
               {cols.map((c) => {
-                const v = r[c];
+                const v = r[c] ?? (bools.has(c) ? false : undefined);
                 return <td key={c}>{v === undefined ? "" : isObject(v) || Array.isArray(v) ? JSON.stringify(v) : formatValue(c, v)}</td>;
               })}
             </tr>

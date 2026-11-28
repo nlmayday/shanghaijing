@@ -65,7 +65,7 @@ func (s *Server) calcGraduationCycle(c *call, req *pb.CalcGraduationCycleRequest
 		return nil, err
 	}
 	meta := c.meta()
-	info := s.jobs.start(c.jobKey("CalcGraduationCycle", req), func(progress func(int32)) (proto.Message, error) {
+	return s.startJob(c.jobKey("CalcGraduationCycle", req), func(progress func(int32)) (proto.Message, error) {
 		resp := &pb.CalcGraduationCycleResponse{Meta: meta}
 		for i, tg := range targets {
 			res, err := sim.GraduationCycles(in, sc, []sim.GradTarget{tg})
@@ -80,8 +80,7 @@ func (s *Server) calcGraduationCycle(c *call, req *pb.CalcGraduationCycleRequest
 			progress(int32((i + 1) * num.BPSScale / len(targets)))
 		}
 		return resp, nil
-	})
-	return &pb.CalcGraduationCycleResponse{Job: info}, nil
+	}, &pb.CalcGraduationCycleResponse{}), nil
 }
 
 // jobKey identifies a job: method, snapshot, resolved seed and request.

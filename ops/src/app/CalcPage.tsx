@@ -4,6 +4,7 @@ import { callCalc, type ResultState } from "../api/client";
 import { encodeForm, FormError, type FieldSpec, type FormValues } from "../api/forms";
 import { PAGE_TITLES, TEXT, fieldLabel } from "../i18n/zh";
 import { CalcForm } from "../ui/CalcForm";
+import { MatrixView } from "../ui/MatrixView";
 import { MetaBar } from "../ui/MetaBar";
 import { activeOverrides, type OverrideState } from "../ui/OverridePanel";
 import { ResultArea } from "../ui/ResultArea";
@@ -65,7 +66,11 @@ export function CalcPage({ page, seed, overrides, catalog }: CalcPageProps): Rea
           </form>
         )}
         <section className="page-result" aria-label={TEXT.output}>
-          {page.id === "home" && ok ? <StatusView response={ok.response} /> : <ResultArea state={state} />}
+          {page.id === "home" && ok ? (
+            <StatusView response={ok.response} />
+          ) : (
+            <ResultArea state={state}>{page.id === "matrix" && ok ? <MatrixView response={ok.response} /> : null}</ResultArea>
+          )}
         </section>
       </div>
     </article>

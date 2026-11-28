@@ -1,9 +1,13 @@
 package calc
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -30,6 +34,11 @@ func TestCalcMatchDurationFormal(t *testing.T) {
 	if a.GetSimTtkMs().GetP50() <= 0 || a.GetBracket() != pb.DurationBracket_DURATION_BRACKET_LONG || a.GetThresholds().GetBlockMaxMs() != 120000 ||
 		a.GetVerdict() == pb.Verdict_VERDICT_UNSPECIFIED || a.GetMeta().GetSeed() != 5 {
 		t.Fatalf("match duration %+v", &a)
+	}
+	// No cell has the complete 04 §3.1 estimator input in configuration
+	// (ISS-102: the inputs of the G1 mid 金刚 mirror are not in COMBAT-MATRIX-V1).
+	if !a.GetStaticEstimateUnavailable() || a.GetStaticEstimateMs() != 0 {
+		t.Errorf("static estimate: unavailable %v, %d ms", a.GetStaticEstimateUnavailable(), a.GetStaticEstimateMs())
 	}
 	a.Meta, b.Meta = nil, nil
 	if !proto.Equal(&a, &b) {
@@ -79,6 +88,22 @@ func TestQueryCombatMatrixFormal(t *testing.T) {
 	m := done.GetCombatMatrix()
 	if done.GetJob().GetState() != pb.JobState_JOB_STATE_DONE || m.GetTotalCells() != 128 || len(m.GetCells()) != 128 || m.GetRunId() != id {
 		t.Fatalf("job %+v, matrix cells %d/%d", done.GetJob(), len(m.GetCells()), m.GetTotalCells())
+	}
+	// The full report downloads from report_url (GET, protojson attachment).
+	if m.GetReportUrl() != routePrefix+"report/"+id+".json" {
+		t.Fatalf("report_url %q", m.GetReportUrl())
+	}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, m.GetReportUrl(), nil))
+	var report pb.QueryCombatMatrixResponse
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Disposition"), "attachment") ||
+		protojson.Unmarshal(rec.Body.Bytes(), &report) != nil || len(report.GetCells()) != 128 {
+		t.Fatalf("report download: %d %q, %d cells", rec.Code, rec.Header().Get("Content-Disposition"), len(report.GetCells()))
+	}
+	rec = httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, routePrefix+"report/job-nope.json", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("unknown report: status %d", rec.Code)
 	}
 	c := m.GetCells()[0]
 	if c.GetMetrics().GetEhp() <= 0 || c.GetMetrics().GetTtkMs().GetP50() <= 0 || len(c.GetMetrics().GetResourceCurve()) == 0 || len(c.GetReplayIds()) == 0 ||

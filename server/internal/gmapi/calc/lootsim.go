@@ -15,13 +15,16 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )
 
-// Sampling limits of SimulateLoot: the request runs inline, so its size is
-// bounded; the intervals are Bonferroni simultaneous 99% intervals over the
-// response's checks, the shj-sim loot convention (DEC-2026-088, DEC-2026-090).
+// Sampling limits of SimulateLoot: up to lootMaxSamples the request runs
+// inline; above it, up to lootMaxJobSamples, it runs as a job (GetJob). The
+// intervals are Bonferroni simultaneous 99% intervals over the response's
+// checks, the shj-sim loot convention (DEC-2026-088, DEC-2026-090).
 const (
 	lootMaxSamples     = 200_000
+	lootMaxJobSamples  = 1_000_000
 	lootDefaultSamples = 10_000
 	lootConfidenceBPS  = 9900
+	lootProgressSteps  = 100
 	genIDStride        = 64 // generation event IDs reserved per sampled death
 )
 
@@ -29,7 +32,7 @@ const (
 // node, seeded from ctx.seed (each sample is death event seed+i), and
 // compares the observed rates with the configured chances and grade pool
 // (10 §8–§10; 07 §10.1 luck published with and without luck).
-func simulateLoot(c *call, req *pb.SimulateLootRequest) (proto.Message, error) {
+func (s *Server) simulateLoot(c *call, req *pb.SimulateLootRequest) (proto.Message, error) {
 	env, err := c.ready()
 	if err != nil {
 		return nil, err
@@ -46,26 +49,54 @@ func simulateLoot(c *call, req *pb.SimulateLootRequest) (proto.Message, error) {
 	if n == 0 {
 		n = lootDefaultSamples
 	}
-	if n < 0 || n > lootMaxSamples {
-		return nil, invalid("samples must be 1–200000", "samples")
+	if n < 0 || n > lootMaxJobSamples {
+		return nil, invalid("samples must be 1–1000000 (above 200000 as a job)", "samples")
 	}
 	dist, err := loot.GradePool(p, ev)
 	if err != nil {
 		return nil, fromRules(err, "monster_rank", "quality_pool_id")
 	}
-	tally, err := sampleDeaths(p, ev, tp, n, c.seed, dist)
+	run := lootRun{env: env, req: req, ev: ev, tp: tp, n: n, seed: c.seed, dist: dist}
+	if n <= lootMaxSamples {
+		return run.do(nil)
+	}
+	meta := c.meta()
+	return s.startJob(c.jobKey("SimulateLoot", req), func(progress func(int32)) (proto.Message, error) {
+		resp, err := run.do(progress)
+		if err != nil {
+			return nil, err
+		}
+		resp.Meta = meta
+		return resp, nil
+	}, &pb.SimulateLootResponse{}), nil
+}
+
+// lootRun is one validated SimulateLoot request.
+type lootRun struct {
+	env  *Env
+	req  *pb.SimulateLootRequest
+	ev   loot.DeathEvent
+	tp   loot.TierProfile
+	n    int64
+	seed uint64
+	dist loot.GradeDistribution
+}
+
+func (r lootRun) do(progress func(int32)) (*pb.SimulateLootResponse, error) {
+	p := r.env.Bundle.Loot.Params
+	tally, err := sampleDeaths(p, r.ev, r.tp, r.n, r.seed, r.dist, progress)
 	if err != nil {
 		return nil, err
 	}
-	resp := &pb.SimulateLootResponse{Samples: n, ConfidenceBps: lootConfidenceBPS, Estimates: tally.estimates(p, tp, dist)}
-	if resp.Luck, err = luckComparison(p, ev, dist); err != nil {
+	resp := &pb.SimulateLootResponse{Samples: r.n, ConfidenceBps: lootConfidenceBPS, Estimates: tally.estimates(p, r.tp, r.dist)}
+	if resp.Luck, err = luckComparison(p, r.ev, r.dist); err != nil {
 		return nil, err
 	}
-	if req.GetCheckGenerationLegality() {
+	if r.req.GetCheckGenerationLegality() {
 		resp.Legality = &pb.LegalityStats{EquipmentGenerated: tally.equipment, EquipmentIllegal: tally.illegal, SoulSamples: tally.souls}
 	}
-	if env.Bundle.Econ.Err == nil {
-		resp.Hourly, err = lootHourly(p, ev, env.Bundle.Econ.Params.Trade.Baseline.KillsPerHour)
+	if r.env.Bundle.Econ.Err == nil {
+		resp.Hourly, err = lootHourly(p, r.ev, r.env.Bundle.Econ.Params.Trade.Baseline.KillsPerHour)
 	}
 	return resp, err
 }
@@ -97,9 +128,13 @@ type lootTally struct {
 	grades                                     []int64
 }
 
-func sampleDeaths(p loot.Params, ev loot.DeathEvent, tp loot.TierProfile, n int64, seed uint64, dist loot.GradeDistribution) (lootTally, error) {
+func sampleDeaths(p loot.Params, ev loot.DeathEvent, tp loot.TierProfile, n int64, seed uint64, dist loot.GradeDistribution, progress func(int32)) (lootTally, error) {
 	t := lootTally{grades: make([]int64, len(p.Grades))}
+	every := max(n/lootProgressSteps, 1)
 	for i := range n {
+		if progress != nil && i%every == 0 {
+			progress(share(int(i), int(n)))
+		}
 		ev.EventID = seed + uint64(i)
 		ev.GenEventIDs = ev.GenEventIDs[:0]
 		for k := range uint64(tp.EquipRolls + tp.SoulRolls) {

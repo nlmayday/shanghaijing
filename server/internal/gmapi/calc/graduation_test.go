@@ -70,6 +70,10 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 	if again.GetJob().GetJobId() != first.GetJob().GetJobId() || !again.GetJob().GetCacheHit() {
 		t.Errorf("same input did not hit: %+v", again.GetJob())
 	}
+	// A hit on a finished job carries the result in the first reply (C12 #9).
+	if again.GetJob().GetState() != pb.JobState_JOB_STATE_DONE || len(again.GetBands()) != 7 || again.GetMeta().GetConfigHash() == "" {
+		t.Errorf("cache hit on a finished job: state %v, %d bands, meta %v", again.GetJob().GetState(), len(again.GetBands()), again.GetMeta())
+	}
 	for _, bad := range []*pb.CalcGraduationCycleRequest{{VirtualCharacters: -1}, {VirtualCharacters: 2_000_000}, {DailyEffectiveMs: 1},
 		{TradeParticipationBps: 10001}, {Bands: []pb.BuildBand{pb.BuildBand_BUILD_BAND_G0}}} {
 		if code, _ := doCall(t, s, "CalcGraduationCycle", bad, &pb.CalcGraduationCycleResponse{}); code != http.StatusBadRequest {
@@ -116,5 +120,12 @@ func TestListReviewItemsSetItems(t *testing.T) {
 		if it == nil || it.GetReportId() != "shj-sim graduation" || it.GetScope() == "" || len(it.GetInputs()) == 0 || len(it.GetResults()) == 0 || it.GetRecommendation() == "" {
 			t.Errorf("%s: %+v", id, it)
 		}
+		if it.GetMeetsTarget() { // current conclusion (P0-D14, DEC-2026-095): not met
+			t.Errorf("%s meets its target; the current conclusion is not met", id)
+		}
+	}
+	// soul-fragments lists its input scope (C12 step 19).
+	if f := seen["soul-fragments"]; f == nil || len(f.GetInputs()) == 0 {
+		t.Errorf("soul-fragments inputs: %+v", f)
 	}
 }

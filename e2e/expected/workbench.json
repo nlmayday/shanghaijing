@@ -46,11 +46,13 @@
     "reference": "qmj_sha",
     "manual": "wly_qi",
     "withinTarget": "✓",
-    "ratioListed": "76.1%"
+    "_ratio": "清单按区间判定：万灵契兽相对青冥杀伐在 72%–80% 目标区间内（静态口径 76.1%，总指挥裁决）",
+    "ratioMinBps": 7200,
+    "ratioMaxBps": 8000
   },
   "step9": {
     "weapon": { "slotId": "weapon", "qualityId": "ling", "inputs": { "node": "20", "aptitudeMicro": "1.00" }, "baseAttack": "386" },
-    "ring": { "slotId": "ring", "qualityId": "shen", "inputs": { "node": "20", "aptitudeMicro": "0.95", "forcedAffixes": "ATK:3, LIFESTEAL:3, PERCENT_PEN:3" } }
+    "ring": { "slotId": "ring", "qualityId": "shen", "inputs": { "node": "20", "aptitudeMicro": "0.95", "forcedAffixes": "aff_atk:5, aff_lifesteal:5, aff_percent_pen:5" }, "overBudgetHandled": "✓", "firstAdjustment": "BUDGET_ADJUSTMENT_ACTION_LOWER_BASE_SHARE" }
   },
   "step10": {
     "enhance": { "op": "PRODUCTION_OP_ENHANCE", "inputs": { "node": "20", "fromLevel": "0", "toLevel": "12" }, "materialAmount": "1147", "spiritStoneBaseAmount": "13764", "spiritStoneAmount": "55056" },
@@ -105,16 +107,19 @@
     "p90": "52200",
     "bracket": "DURATION_BRACKET_LONG",
     "thresholds": { "observeMinMs": "30 s", "observeMaxMs": "90 s", "blockMaxMs": "120 s" },
-    "staticEstimate": "50.2"
+    "staticEstimate": "50.2",
+    "noStaticEstimate": "无静态估算"
   },
-  "step16": { "totalCells": "128" },
+  "step16": { "seed": "1", "totalCells": "128" },
   "step17": {
+    "seed": "1",
     "bands": "BUILD_BAND_G1 BUILD_BAND_G2 BUILD_BAND_G3",
     "rowsPerBand": { "BUILD_BAND_G1": 5, "BUILD_BAND_G2": 1, "BUILD_BAND_G3": 1 }
   },
   "step18": { "realmId": "lianqi", "stoneSourcesAccount": "STONE-SOURCES", "questUsedR": "42.75" },
-  "step19": { "itemIds": ["repair-cap", "soul-fragments", "g2-four-set", "g3-six-set"] },
+  "step19": { "itemIds": ["repair-cap", "soul-fragments", "g2-four-set", "g3-six-set"], "notMet": ["g2-four-set", "g3-six-set"] },
   "step20": {
+    "impactSeed": "1",
     "key": "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps",
     "value": "300",
     "loot": { "seed": "1", "qualityPoolId": "field", "inputs": { "monsterRank": "NORMAL", "node": "1", "samples": "20000" } },

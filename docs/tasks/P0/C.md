@@ -157,7 +157,7 @@
     - [x] 原型页上可调单位数量，用来看帧率
   - 完成标准：测试通过；PC 上两百个单位时保持 60 帧；精灵缺失时显示占位而不是空白
 
-- [x] **P0-C12 端到端脚本：数值工作台走查与客户端冒烟**（M；依赖 P0-D16、P0-C05、P0-C10）
+- [ ] **P0-C12 端到端脚本：数值工作台走查与客户端冒烟**（M；依赖 P0-D16、P0-C05、P0-C10）
   - 进度（2026-11-29）：20 步全部有脚本（`e2e/tests/workbench.spec.ts`，期望数字在 `e2e/expected/workbench.json`，各页配置哈希一致已断言）；客户端冒烟在 `e2e/tests/client.spec.ts`（样张页两种视口下七个控件区块各至少五种状态；`#/world?units=50` 调试层读到角色位置）。对开发机 24 条通过、8 条 `test.fixme`。注意：开发机部署的配置哈希（bcb98f533eed）落后于当时 `main`（856a8fa89248），本机 `make workbench` 加 `pnpm -C ops dev` 同样 24 通过、8 fixme，两边一致。`fixme` 项（清单值与工作台实测不一致，或接口、页面未实现；没有改期望凑数）：
     1. 第 4 步有效暴击 55%：`CalcAttributePanel` 不返回 `versusTargetValue`、服务端没用 `targetCritResistBps`；截断（永久 5000、战斗 7500）与溢出行 800 已通过。
     2. 第 8 步契兽比值 76.1%：实测 76.89%（`ratioVsReferenceBps` 7689，在 72%–80% 内，`withinTarget` 为通过）。清单与 P0-A08 的 76.1% 口径不同，待主持人确认以哪个为准。

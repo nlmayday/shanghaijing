@@ -2,6 +2,9 @@ package calc
 
 import (
 	"math"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -76,6 +79,59 @@ func TestSimulateLootFormal(t *testing.T) {
 	}
 	if code, _ := doCall(t, s, "SimulateLoot", &pb.SimulateLootRequest{MonsterRank: "NOPE", Node: 9, Samples: 10}, &pb.SimulateLootResponse{}); code != 400 {
 		t.Errorf("unknown rank: status %d, want 400", code)
+	}
+}
+
+// Playtest step 12: above the inline limit (200000) the sampling runs as a
+// job up to one million; the result carries the samples and estimates.
+func TestSimulateLootJobAboveInlineLimit(t *testing.T) {
+	s := formalServer(t)
+	req := &pb.SimulateLootRequest{Ctx: &pb.CalcContext{Seed: 1}, MonsterRank: "NORMAL", Node: 1, Samples: 200_001}
+	var first pb.SimulateLootResponse
+	mustOK(t)(doCall(t, s, "SimulateLoot", req, &first))
+	if first.GetJob().GetJobId() == "" {
+		t.Fatalf("200001 samples did not start a job: %+v", first.GetJob())
+	}
+	done := waitJobLong(t, s, first.GetJob().GetJobId()).GetLoot()
+	if done.GetSamples() != 200_001 || len(done.GetEstimates()) == 0 || done.GetMeta().GetConfigHash() == "" {
+		t.Fatalf("job result samples %d estimates %d meta %v", done.GetSamples(), len(done.GetEstimates()), done.GetMeta())
+	}
+	for _, n := range []int64{1_000_001, -1} {
+		req.Samples = n
+		if code, _ := doCall(t, s, "SimulateLoot", req, &pb.SimulateLootResponse{}); code != 400 {
+			t.Errorf("%d samples: status %d, want 400", n, code)
+		}
+	}
+}
+
+// Playtest step 18: with the quest content items (B line expectation file
+// until quest content is configured, as shj-sim ledger reads it) the 炼气
+// quest sub-accounts occupy 42.75r per effective hour (00 §3.4).
+func TestCalcRewardLedgerQuestOccupancy(t *testing.T) {
+	f, err := os.Open(filepath.Join("..", "..", "rules", "econ", "testdata", "quest_occupancy.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	occ, err := sim.ParseQuestOccupancy(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	formal := formalServer(t)
+	s := New(Config{Envs: formal.envs, Clock: formal.clock, QuestOccupancy: occ})
+	var resp pb.CalcRewardLedgerResponse
+	mustOK(t)(doCall(t, s, "CalcRewardLedger", &pb.CalcRewardLedgerRequest{RealmId: "lianqi"}, &resp))
+	var used int64
+	for _, l := range resp.GetLines() {
+		if strings.HasPrefix(l.GetParentAccountId(), "BUD-QUEST") && l.GetResource() == pb.LedgerResource_LEDGER_RESOURCE_SPIRIT_STONE {
+			used += l.GetUsedMicro()
+			if !l.GetWithinCap() {
+				t.Errorf("%s over its cap: %+v", l.GetAccountId(), l)
+			}
+		}
+	}
+	if used != 42_750_000 {
+		t.Fatalf("quest sub-accounts used %d micro r, want 42.75r", used)
 	}
 }
 

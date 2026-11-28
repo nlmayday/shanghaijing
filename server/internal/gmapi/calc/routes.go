@@ -19,7 +19,7 @@ func (s *Server) routes() map[string]handler {
 		"GenerateEquipment":  unary(func() *pb.GenerateEquipmentRequest { return &pb.GenerateEquipmentRequest{} }, generateEquipment),
 		"CalcProductionCost": unary(func() *pb.CalcProductionCostRequest { return &pb.CalcProductionCostRequest{} }, calcProductionCost),
 		"CalcSoul":           unary(func() *pb.CalcSoulRequest { return &pb.CalcSoulRequest{} }, calcSoul),
-		"SimulateLoot":       unary(func() *pb.SimulateLootRequest { return &pb.SimulateLootRequest{} }, simulateLoot),
+		"SimulateLoot":       unary(func() *pb.SimulateLootRequest { return &pb.SimulateLootRequest{} }, s.simulateLoot),
 		"CalcRewardLedger":   unary(func() *pb.CalcRewardLedgerRequest { return &pb.CalcRewardLedgerRequest{} }, calcRewardLedger),
 		"CalcRisk":           unary(func() *pb.CalcRiskRequest { return &pb.CalcRiskRequest{} }, calcRisk),
 

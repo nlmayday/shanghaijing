@@ -73,6 +73,7 @@ services:
     environment:
       SHJ_WORKBENCH_ADDR: ":8000"
       SHJ_CONFIG_DIR: /data/config
+      SHJ_QUEST_OCCUPANCY: /usr/local/share/shj/quest_occupancy.txt
       GOMEMLIMIT: 400MiB
     volumes:
       - ./data:/data:ro

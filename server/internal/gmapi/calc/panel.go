@@ -9,6 +9,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 )
 
@@ -86,7 +87,30 @@ func calcAttributePanel(c *call, req *pb.CalcAttributePanelRequest) (proto.Messa
 		return nil, fromAttr(err)
 	}
 	resp.Stats = statLines(ap, sources, perm.Panel, comb.Panel)
+	if req.GetTargetCritResistBps() > 0 {
+		if err := versusTarget(env, resp.Stats, comb.Snapshot, int64(req.GetTargetCritResistBps())); err != nil {
+			return nil, err
+		}
+	}
 	return resp, nil
+}
+
+// versusTarget fills the crit chance against a target with the request's crit
+// resist: combat.CritTerms (02_requirements/05 §4.2) on the combat snapshot.
+func versusTarget(env *Env, lines []*pb.StatLine, snap attr.Snapshot, resistBps int64) error {
+	if err := env.Bundle.Err(bind.Combat); err != nil {
+		return unbound(bind.Combat, err)
+	}
+	var target attr.Snapshot
+	i, _ := attr.StatCritResist.Index()
+	target.Values[i] = resistBps
+	chance := int64(combat.CritTerms(env.Bundle.Combat.Params, snap, target).Chance)
+	for _, l := range lines {
+		if l.GetStatId() == string(attr.StatCritChance) {
+			l.VersusTargetValue = proto.Int64(chance)
+		}
+	}
+	return nil
 }
 
 func extraSources(in []*pb.AttributeSourceInput) ([]attr.Source, error) {

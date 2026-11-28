@@ -52,6 +52,8 @@ message CalcMatchDurationResponse {
   Verdict verdict = 11;
   // 越线场次的重放 ID。
   repeated string replay_ids = 12;
+  // 该格没有 04 §3.1 静态估算的完整输入（ISS-102），static_estimate_ms 不适用：无静态估算。
+  bool static_estimate_unavailable = 13;
 }
 
 // 短区间与长区间（DEC-2026-012；00 §9 第 1 条）。

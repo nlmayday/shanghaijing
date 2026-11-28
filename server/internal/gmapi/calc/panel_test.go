@@ -75,3 +75,24 @@ func TestCalcAttributePanelRejects(t *testing.T) {
 		}
 	}
 }
+
+// Playtest step 4: permanent crit 58% and combat crit 25% on node 5 青冥, the
+// target resists 20%: combat value cut at 7500, minus the resist = 5500
+// (02_requirements/05 §4.2, §10).
+func TestCalcAttributePanelVersusTarget(t *testing.T) {
+	s := formalServer(t)
+	var resp pb.CalcAttributePanelResponse
+	src := func(id string, layer pb.AttributeLayer, raw int64) *pb.AttributeSourceInput {
+		return &pb.AttributeSourceInput{SourceId: id, Group: id, StatId: "CRIT_CHANCE", Kind: pb.AttributeValueKind_ATTRIBUTE_VALUE_KIND_FLAT, Layer: layer, RawValue: raw}
+	}
+	req := &pb.CalcAttributePanelRequest{Node: 5, ClassId: "qmj", TargetCritResistBps: 2000, ExtraSources: []*pb.AttributeSourceInput{
+		src("p", pb.AttributeLayer_ATTRIBUTE_LAYER_PERMANENT, 5800), src("c", pb.AttributeLayer_ATTRIBUTE_LAYER_COMBAT, 2500)}}
+	mustOK(t)(doCall(t, s, "CalcAttributePanel", req, &resp))
+	l := statLine(&resp, "CRIT_CHANCE")
+	if l == nil || l.VersusTargetValue == nil || l.GetVersusTargetValue() != 5500 {
+		t.Fatalf("CRIT_CHANCE versus target: %+v", l)
+	}
+	if hp := statLine(&resp, "HP_MAX"); hp.VersusTargetValue != nil {
+		t.Fatalf("HP_MAX has versus target %d", hp.GetVersusTargetValue())
+	}
+}

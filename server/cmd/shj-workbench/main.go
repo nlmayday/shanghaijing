@@ -2,7 +2,7 @@
 // (P0-D15; proto/shj/v1/gm_calc.proto): POST /shj.v1.CalcService/<method>
 // with protojson bodies, plus GET /healthz.
 //
-//	shj-workbench [-addr host:port] [-config dir] [-schema dir]
+//	shj-workbench [-addr host:port] [-config dir] [-schema dir] [-quest-occupancy file]
 //
 // The listen address comes from -addr or SHJ_WORKBENCH_ADDR and has no
 // default: without one the service refuses to start rather than listen on
@@ -48,7 +48,7 @@ func main() {
 }
 
 type options struct {
-	addr, configDir, schemaDir string
+	addr, configDir, schemaDir, occupancy string
 }
 
 func parseOptions(args []string, getenv func(string) string, stderr io.Writer) (options, error) {
@@ -58,6 +58,7 @@ func parseOptions(args []string, getenv func(string) string, stderr io.Writer) (
 	fs.StringVar(&o.addr, "addr", getenv("SHJ_WORKBENCH_ADDR"), "listen address host:port (env SHJ_WORKBENCH_ADDR; required)")
 	fs.StringVar(&o.configDir, "config", getenv("SHJ_CONFIG_DIR"), "data/config directory (env SHJ_CONFIG_DIR; required)")
 	fs.StringVar(&o.schemaDir, "schema", getenv("SHJ_SCHEMA_DIR"), "data/schema directory (env SHJ_SCHEMA_DIR; default: sibling of -config)")
+	fs.StringVar(&o.occupancy, "quest-occupancy", getenv("SHJ_QUEST_OCCUPANCY"), "quest content items for the reward ledger (env SHJ_QUEST_OCCUPANCY; default: the repository expectation file when present)")
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
@@ -94,13 +95,20 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	envs := calc.LoadSnapshotEnvs(loader, o.configDir, bind.Bind, clk)
 	base, _ := envs.Base()
 	logStart(ctx, logger, base)
+	occ, err := loadOccupancy(o)
+	if err != nil {
+		return err
+	}
+	if occ == nil {
+		logger.Warn(ctx, "workbench.quest_occupancy.absent", slog.String("detail", "奖励总账的任务子账实际占用为 0"))
+	}
 
 	ln, err := net.Listen("tcp", o.addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", o.addr, err)
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/shj.v1.CalcService/", calc.New(calc.Config{Envs: envs, Clock: clk, Logger: logger}))
+	mux.Handle("/shj.v1.CalcService/", calc.New(calc.Config{Envs: envs, Clock: clk, Logger: logger, QuestOccupancy: occ}))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok\n") })
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 	if ready != nil {

@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
@@ -51,6 +52,25 @@ func (j *jobs) start(key string, run jobRun) *pb.JobInfo {
 	j.byID[id] = jb
 	go j.run(jb, run)
 	return proto.Clone(jb.info).(*pb.JobInfo)
+}
+
+// startJob starts (or finds) the job for key and returns the method's reply:
+// empty with its job field set while the job runs; on a hit on a finished job,
+// a copy of the result with the job field set, so the first reply already
+// carries it (C12 #9).
+func (s *Server) startJob(key string, run jobRun, empty proto.Message) proto.Message {
+	info := s.jobs.start(key, run)
+	out := empty
+	if info.GetState() == pb.JobState_JOB_STATE_DONE {
+		if _, result, ok := s.jobs.get(info.GetJobId()); ok && result != nil {
+			out = proto.Clone(result)
+		}
+	}
+	m := out.ProtoReflect()
+	if fd := m.Descriptor().Fields().ByName("job"); fd != nil {
+		m.Set(fd, protoreflect.ValueOfMessage(info.ProtoReflect()))
+	}
+	return out
 }
 
 func (j *jobs) run(jb *job, run jobRun) {

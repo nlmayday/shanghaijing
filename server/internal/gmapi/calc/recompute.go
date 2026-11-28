@@ -42,7 +42,7 @@ func (s *Server) recomputeWithOverrides(c *call, req *pb.RecomputeWithOverridesR
 	}
 	meta := c.meta()
 	seed := c.seed
-	info := s.jobs.start(c.jobKey("RecomputeWithOverrides", req), func(progress func(int32)) (proto.Message, error) {
+	return s.startJob(c.jobKey("RecomputeWithOverrides", req), func(progress func(int32)) (proto.Message, error) {
 		resp := &pb.RecomputeWithOverridesResponse{Meta: meta}
 		if slices.Contains(reports, pb.ImpactReport_IMPACT_REPORT_GRADUATION) {
 			d, err := graduationDiffs(base, alt, seed)
@@ -60,8 +60,7 @@ func (s *Server) recomputeWithOverrides(c *call, req *pb.RecomputeWithOverridesR
 			resp.Diffs = append(resp.Diffs, d...)
 		}
 		return resp, nil
-	})
-	return &pb.RecomputeWithOverridesResponse{Job: info}, nil
+	}, &pb.RecomputeWithOverridesResponse{}), nil
 }
 
 func graduationDiffs(base, alt *Env, seed uint64) ([]*pb.MetricDiff, error) {

@@ -27,9 +27,6 @@ func generateEquipment(c *call, req *pb.GenerateEquipmentRequest) (proto.Message
 	if err := env.Bundle.Err(bind.Item); err != nil {
 		return nil, unbound(bind.Item, err)
 	}
-	if req.AptitudeMicro != nil || len(req.GetForcedAffixes()) > 0 {
-		return nil, notImplemented("固定资质与强制词条：rules/item 的生成入口不接受，需公式库提供构造接口")
-	}
 	p := env.Bundle.Item.Params
 	tpl, level, err := pickTemplate(p, req)
 	if err != nil {
@@ -41,7 +38,88 @@ func generateEquipment(c *call, req *pb.GenerateEquipmentRequest) (proto.Message
 	if err != nil {
 		return nil, fromRules(err, "template_id", "quality_id", "set_id", "unique_id")
 	}
+	if req.AptitudeMicro != nil || len(req.GetForcedAffixes()) > 0 {
+		if res, err = construct(p, req, res, c.seed); err != nil {
+			return nil, err
+		}
+	}
 	return equipmentResponse(p, res, c.seed)
+}
+
+// construct rebuilds a generated instance with the requested aptitude and
+// forced affixes (values from item.AffixValue), resets the base share to the
+// generation's initial share and reruns the over-budget handling
+// (item.FitBudget, 02_requirements/07 §7.2). The drawn steps are kept.
+func construct(p item.Params, req *pb.GenerateEquipmentRequest, res item.GenerateResult, seed uint64) (item.GenerateResult, error) {
+	inst := res.Instance
+	if req.AptitudeMicro != nil {
+		if req.GetAptitudeMicro() <= 0 || req.GetAptitudeMicro()%microPerBPS != 0 {
+			return res, invalid("aptitude_micro must be a positive multiple of 100", "aptitude_micro")
+		}
+		inst.Aptitude = num.BPS(req.GetAptitudeMicro() / microPerBPS)
+		if _, err := item.AptitudeBandOf(p, inst.Aptitude); err != nil {
+			return res, invalid(err.Error(), "aptitude_micro")
+		}
+	}
+	if len(req.GetForcedAffixes()) > 0 {
+		affixes, err := forcedAffixes(p, req.GetForcedAffixes(), inst.Node)
+		if err != nil {
+			return res, err
+		}
+		inst.Affixes = affixes
+		if err := item.CheckInstanceRules(p, inst); err != nil {
+			return res, invalid(err.Error(), "forced_affixes")
+		}
+	}
+	share, err := initialShare(p, inst)
+	if err != nil {
+		return res, err
+	}
+	inst.BaseShare = share
+	fit, err := item.FitBudget(p, inst, contract.PlatformStreams{}, seed)
+	if err != nil {
+		return res, fromRules(err, "forced_affixes", "aptitude_micro")
+	}
+	return item.GenerateResult{FormulaVersion: res.FormulaVersion, Instance: fit.Instance, Budget: fit.Budget,
+		Steps: append(slices.Clone(res.Steps), fit.Steps...)}, nil
+}
+
+func forcedAffixes(p item.Params, picks []*pb.AffixPick, node build.Node) ([]build.Affix, error) {
+	out := make([]build.Affix, 0, len(picks))
+	for _, f := range picks {
+		id := build.AffixID(f.GetAffixId())
+		v, err := item.AffixValue(p, id, int(f.GetTier()), node)
+		if err != nil {
+			return nil, invalid(err.Error(), "forced_affixes")
+		}
+		out = append(out, build.Affix{AffixID: id, Tier: int(f.GetTier()), Value: v})
+	}
+	return out, nil
+}
+
+// initialShare is the generation's starting base share: the slot's nominal
+// share capped by the equipment type's maximum (as item.Generate starts).
+func initialShare(p item.Params, inst build.EquipmentInstance) (num.BPS, error) {
+	n, err := item.NominalBaseShare(p, inst.Slot)
+	if err != nil {
+		return 0, fromRules(err)
+	}
+	v, err := n.MulInt(num.BPSScale).Round(num.HalfUp)
+	if err != nil {
+		return 0, internalErr(err.Error())
+	}
+	t := item.EquipNormal
+	switch {
+	case inst.UniqueID != "":
+		t = item.EquipUnique
+	case inst.SetID != "":
+		t = item.EquipSetMember
+	}
+	sr, ok := p.Shares[t]
+	if !ok {
+		return 0, internalErr("no share range for " + string(t))
+	}
+	return min(num.BPS(v), sr.BaseMax), nil
 }
 
 // pickTemplate resolves the template: the requested one, or the template of
@@ -76,7 +154,7 @@ func pickTemplate(p item.Params, req *pb.GenerateEquipmentRequest) (item.Templat
 			}
 		case t.Realm != realm || string(t.Slot) != req.GetSlotId():
 			continue
-		case len(t.Classes) > 0 && !slices.Contains(t.Classes, build.ClassID(req.GetClassId())):
+		case req.GetClassId() != "" && len(t.Classes) > 0 && !slices.Contains(t.Classes, build.ClassID(req.GetClassId())):
 			continue
 		}
 		return t, level, nil

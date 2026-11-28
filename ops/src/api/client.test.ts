@@ -51,6 +51,32 @@ describe("计算接口客户端", () => {
     expect(progress).toEqual([1000, 5000]);
   });
 
+  it("命中缓存：首个响应已是 DONE 但不含结果时，再用 GetJob 取一次结果", async () => {
+    const replies = [
+      reply(200, { meta: { configHash: "ab" }, job: { jobId: "job-9", state: "JOB_STATE_DONE", cacheHit: true } }),
+      reply(200, { job: { jobId: "job-9", state: "JOB_STATE_DONE" }, combatMatrix: { totalCells: 128 } }),
+    ];
+    const bodies: string[] = [];
+    const fetcher: Fetcher = async (_i, init) => {
+      bodies.push(String(init.body));
+      return replies.shift() ?? reply(500, {});
+    };
+    const r = await callCalc("QueryCombatMatrix", {}, { fetcher, sleep: async () => undefined });
+    expect(r).toEqual({ kind: "ok", request: {}, response: { totalCells: 128 } });
+    expect(bodies.slice(1)).toEqual(['{"jobId":"job-9"}']);
+  });
+
+  it("命中缓存且首个响应已带结果时直接用它", async () => {
+    const body = { meta: { configHash: "ab" }, job: { jobId: "job-9", state: "JOB_STATE_DONE", cacheHit: true }, totalCells: 128 };
+    const calls: string[] = [];
+    const fetcher: Fetcher = async (input) => {
+      calls.push(String(input));
+      return reply(200, body);
+    };
+    expect(await callCalc("QueryCombatMatrix", {}, { fetcher })).toEqual({ kind: "ok", request: {}, response: body });
+    expect(calls).toHaveLength(1);
+  });
+
   it("任务失败进错误状态", async () => {
     const replies = [reply(200, { job: { jobId: "j", state: "JOB_STATE_QUEUED" } }), reply(200, { job: { jobId: "j", state: "JOB_STATE_FAILED", errorDetail: "boom" } })];
     const fetcher: Fetcher = async () => replies.shift() ?? reply(500, {});

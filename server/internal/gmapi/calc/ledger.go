@@ -27,7 +27,8 @@ var ledgerUnits = map[string]pb.LedgerUnit{
 }
 
 // calcRewardLedger lists the budget accounts of a realm per effective hour
-// (00 §3–§3.4) through sim.LedgerLines (econ.Ledger). No reward bundle or
+// (00 §3–§3.4) through sim.LedgerLines (econ.Ledger); the quest sub-accounts
+// use Config.QuestOccupancy when given (econ.QuestOccupancy). No reward bundle or
 // quest content is configured yet, so the used value of an account is its
 // expected value where the design gives one and 0 otherwise. The equipment
 // component and BUD-COMP have no cap (DEC-2026-085, 087).
@@ -39,7 +40,7 @@ func calcRewardLedger(c *call, req *pb.CalcRewardLedgerRequest) (proto.Message, 
 	if err := env.Bundle.Err(bind.Econ); err != nil {
 		return nil, unbound(bind.Econ, err)
 	}
-	in := sim.LedgerInput{Params: env.Bundle.Econ.Params}
+	in := sim.LedgerInput{Params: env.Bundle.Econ.Params, Occupancy: c.srv.occupancy}
 	if env.Snapshot != nil {
 		if in.Notes, err = bind.BudgetNotes(env.Snapshot); err != nil {
 			return nil, unbound(bind.Econ, err)

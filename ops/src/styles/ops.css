@@ -280,3 +280,60 @@ select:focus,
 .check-check_state_deferred {
   color: var(--c-text-dim);
 }
+
+/* 战斗矩阵总览：判定用颜色、边框线型加文字标记区分（通过、越观察线、触及阻塞线）。 */
+.matrix-view {
+  margin-bottom: var(--sp-4);
+}
+
+.report-link {
+  display: inline-block;
+  margin-bottom: var(--sp-3);
+  color: var(--c-link);
+}
+
+.matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(120 * var(--u)), 1fr));
+  gap: var(--sp-1);
+}
+
+.matrix-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--sp-1) var(--sp-2);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  border: var(--border-hairline) solid var(--c-border);
+  border-left-width: var(--sp-1);
+  border-radius: var(--r-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.matrix-cell[data-verdict="VERDICT_PASS"] {
+  border-left-color: var(--c-success);
+}
+
+.matrix-cell[data-verdict="VERDICT_OUTSIDE_OBSERVE"] {
+  border-left-color: var(--c-warn);
+  border-style: dashed;
+}
+
+.matrix-cell[data-verdict="VERDICT_BLOCKING"] {
+  border-left-color: var(--c-danger);
+  background: var(--c-surface);
+}
+
+.matrix-cell[aria-pressed="true"] {
+  outline: var(--border-hairline) solid var(--c-focus);
+}
+
+.cell-detail {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+}
