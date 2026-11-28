@@ -71,6 +71,7 @@ type InheritInput struct {
 	RequestID id.ID
 	Source    build.EquipmentInstance
 	Target    build.EquipmentInstance
+	Supply    []MaterialAmount // operation materials offered (target realm), binding matters
 }
 
 // ReforgeInput rerolls Target's affixes using Sacrifice.
@@ -94,11 +95,6 @@ type CraftInput struct {
 type SalvageInput struct {
 	RequestID id.ID
 	Target    build.EquipmentInstance
-}
-
-// Inherit transfers enhancement investment (P0-B08).
-func Inherit(p Params, in InheritInput) (ProcessResult, error) {
-	return ProcessResult{}, contract.NotImplemented("forge.Inherit")
 }
 
 // Reforge rerolls affixes with the item generation tables (P0-B09).

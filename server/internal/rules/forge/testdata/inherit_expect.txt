@@ -1,0 +1,10 @@
+# 出处：02_requirements/22 §8（节点 20 单次继承成本：继承材料、灵石，化神 r=4）。
+# 列：slot materials stone
+weapon 8 1600
+robe 7 1400
+crown 4 800
+bracer 4 800
+boots 4 800
+necklace 3 600
+ring 3 600
+pendant 3 600

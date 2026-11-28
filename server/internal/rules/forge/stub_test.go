@@ -15,10 +15,6 @@ func TestStubsReturnNotImplemented(t *testing.T) {
 	inst := build.EquipmentInstance{TemplateID: "t"}
 	streams := contract.PlatformStreams{}
 	calls := map[string]func() error{
-		"Inherit": func() error {
-			_, err := Inherit(Params{}, InheritInput{Source: inst, Target: inst})
-			return err
-		},
 		"Reforge": func() error {
 			_, err := Reforge(Params{}, item.Params{}, ReforgeInput{Target: inst, Sacrifice: inst}, streams)
 			return err

@@ -25,3 +25,11 @@ material zhuji mat-ref-zj 5
 material jindan mat-ref-jd 25
 material yuanying mat-ref-yy 125
 material huashen mat-ref-hs 625
+# 继承。出处：02_requirements/22 §3（保留率：同大境界 90%、高一个 80%、高两个及以上 70%；操作成本
+#   M = max(1, ceil(6 × 部位权重 × sqrt(A_target/60)))，灵石 = ceil(50 × r_target × M)）；02_requirements/00 §8；DEC-2026-020。
+# inherit_retention 依次为境界差 0、1、2 及以上
+inherit_retention 9000 8000 7000
+inherit_op_base 6
+inherit_op_ref_attack 60
+inherit_op_gold 50
+inherit_op_min 1
