@@ -1,4 +1,4 @@
-# 合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致；其余七条功法经 band 判定反推核对（标尺词条全部合格、合格家族不低于合法家族 85%）后转为 active（DEC-2026-083、DEC-2026-093，ISS-111）。
+# 合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致；其余七条功法经 band 判定反推核对（标尺词条全部合格、合格家族不低于合法家族 85%）后转为 active（DEC-2026-083、DEC-2026-093，ISS-111）；镇岳两条坦克功法不计治疗增幅（DEC-2026-095）。
 table: qualified_affix_rule
 sources: [02_requirements/23§2, 02_requirements/23§3, 02_requirements/07§7]
 defaults:
@@ -165,7 +165,7 @@ rows:
   manual_id: zyw_jin
   slot_id: necklace
   scene: BOTH
-  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_heal, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
   metric_tags: [DPS, RECOVERY]
 - id: zyw_jin_ring
   display_name_key: loc.combat.builds.zyw_jin_ring
@@ -179,7 +179,7 @@ rows:
   manual_id: zyw_jin
   slot_id: pendant
   scene: BOTH
-  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_heal, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
   metric_tags: [EHP, MOBILITY, RECOVERY]
 - id: zyw_xue_weapon
   display_name_key: loc.combat.builds.zyw_xue_weapon
@@ -221,7 +221,7 @@ rows:
   manual_id: zyw_xue
   slot_id: necklace
   scene: BOTH
-  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_heal, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
+  qualified_affix_ids: [aff_atk, aff_crit, aff_crit_dmg, aff_flat_pen, aff_percent_pen, aff_mp_regen, aff_elite_dmg, aff_boss_dmg]
   metric_tags: [DPS, RECOVERY]
 - id: zyw_xue_ring
   display_name_key: loc.combat.builds.zyw_xue_ring
@@ -235,7 +235,7 @@ rows:
   manual_id: zyw_xue
   slot_id: pendant
   scene: BOTH
-  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_heal, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
+  qualified_affix_ids: [aff_hp, aff_def, aff_anti_crit, aff_move, aff_shield, aff_mp_regen, aff_pve_reduce, aff_low_hp_reduce]
   metric_tags: [EHP, MOBILITY, RECOVERY]
 - id: bcd_du_weapon
   display_name_key: loc.combat.builds.bcd_du_weapon

@@ -29,6 +29,7 @@ type condWorld struct {
 	needs    [][2]int       // set options: pieces of set A, of set B
 	setSlots []int          // slots per set
 	gNeed    int            // grade-count condition
+	tNeed    int            // real set pieces among the counted (DEC-2026-095)
 	enhance  float64        // enhancement hours at F_G
 	souls    soulWorld      // the soul condition's sources
 	cnt      [][]uint64     // affix count weights by grade
@@ -53,10 +54,15 @@ func newCondWorld(ci CondInput, sc GradScenario, b build.Band) (*condWorld, erro
 		return nil, fmt.Errorf("sim: %d sets, at most %d", len(gw.p.Sets), condSetKeys-1)
 	}
 	cw := &condWorld{gradWorld: gw, ci: ci, cb: cb, cnt: ci.AffixCount, qual: ci.Qual,
-		baoIdx: int8(slices.Index(gw.p.Grades, gw.p.Replace.MinGrade)), gNeed: bd.MinGradeCount,
+		baoIdx: int8(slices.Index(gw.p.Grades, gw.p.Replace.MinGrade)), gNeed: bd.MinGradeCount, tNeed: bd.MinTrueSet,
 		enhance: float64(gw.enh.mats) / gw.flow}
 	cw.setLevels()
 	cw.setNeeds(bd.SetRule)
+	for _, n := range cw.needs {
+		if s := (n[0] + 1) * (n[1] + 1) * (cw.gNeed + 1) * (cw.tNeed + 1); s > condStates {
+			return nil, fmt.Errorf("sim: %s condition needs %d states, at most %d", b, s, condStates)
+		}
+	}
 	for _, s := range gw.p.Sets {
 		var m uint16
 		for _, slot := range s.Slots {
@@ -212,7 +218,7 @@ func (ch *condChar) check(t float64) {
 type condNeed struct {
 	lv           [maxSlots]int8
 	a, b, na, nb int
-	g, q         int
+	g, q, t      int // grade slots, qualified affixes, real set pieces
 }
 
 func (ch *condChar) feasible(m CondMask) bool {
@@ -232,6 +238,7 @@ func (ch *condChar) feasible(m CondMask) bool {
 	if m&CondSet == 0 || len(ch.cw.needs) == 0 {
 		return ch.dp(nd)
 	}
+	nd.t = ch.cw.tNeed
 	return ch.feasibleSets(nd)
 }
 
@@ -309,53 +316,58 @@ func (ch *condChar) precheck(nd condNeed) bool {
 }
 
 // dp assigns one item per slot: set A, set B or free, maximising qualified
-// affixes over (pieces of A, pieces of B, grade slots), each capped at its
-// need.
+// affixes over (pieces of A, pieces of B, grade slots, real set pieces),
+// each capped at its need; an equivalent piece counts toward its set but
+// not as a real piece (DEC-2026-095).
 func (ch *condChar) dp(nd condNeed) bool {
-	da, db, dg := nd.na+1, nd.nb+1, nd.g+1
-	size := da * db * dg
+	da, db, dg, dt := nd.na+1, nd.nb+1, nd.g+1, nd.t+1
+	size := da * db * dg * dt
 	var cur, nxt [condStates]int16
 	for i := range size {
 		cur[i] = -1
 	}
 	cur[0] = 0
 	for si := range ch.cw.p.Slots {
-		lv := nd.lv[si]
 		for i := range size {
 			nxt[i] = -1
 		}
 		for i := range size {
-			v := cur[i]
-			if v < 0 {
-				continue
-			}
-			ca, cb, cg := i/(db*dg), i/dg%db, i%dg
-			put := func(na, nb, g int, q int8) {
-				if q < 0 {
-					return
-				}
-				j := (min(na, nd.na)*db+min(nb, nd.nb))*dg + min(cg+g, nd.g)
-				nxt[j] = max(nxt[j], v+int16(q))
-			}
-			for g := range 2 {
-				put(ca, cb, g, ch.freeQ(si, lv, g))
-				if nd.a >= 0 {
-					put(ca+1, cb, g, ch.best[si][lv][nd.a+1][g])
-				}
-				if nd.b >= 0 {
-					put(ca, cb+1, g, ch.best[si][lv][nd.b+1][g])
-				}
-			}
-			if nd.a >= 0 {
-				put(ca+1, cb, 1, ch.eqQ(si, lv, nd.a))
-			}
-			if nd.b >= 0 {
-				put(ca, cb+1, 1, ch.eqQ(si, lv, nd.b))
+			if cur[i] >= 0 {
+				ch.dpStep(nd, si, i, cur[i], &nxt)
 			}
 		}
 		cur = nxt
 	}
 	return cur[size-1] >= int16(nd.q)
+}
+
+// dpStep extends state i (value v) by every choice for slot si.
+func (ch *condChar) dpStep(nd condNeed, si, i int, v int16, nxt *[condStates]int16) {
+	db, dg, dt := nd.nb+1, nd.g+1, nd.t+1
+	lv := nd.lv[si]
+	ca, cb, cg, ct := i/(db*dg*dt), i/(dg*dt)%db, i/dt%dg, i%dt
+	put := func(na, nb, g, t int, q int8) {
+		if q < 0 {
+			return
+		}
+		j := ((min(na, nd.na)*db+min(nb, nd.nb))*dg+min(cg+g, nd.g))*dt + min(t, nd.t)
+		nxt[j] = max(nxt[j], v+int16(q))
+	}
+	for g := range 2 {
+		put(ca, cb, g, ct, ch.freeQ(si, lv, g))
+		if nd.a >= 0 {
+			put(ca+1, cb, g, ct+1, ch.best[si][lv][nd.a+1][g])
+		}
+		if nd.b >= 0 {
+			put(ca, cb+1, g, ct+1, ch.best[si][lv][nd.b+1][g])
+		}
+	}
+	if nd.a >= 0 {
+		put(ca+1, cb, 1, ct, ch.eqQ(si, lv, nd.a))
+	}
+	if nd.b >= 0 {
+		put(ca, cb+1, 1, ct, ch.eqQ(si, lv, nd.b))
+	}
 }
 
 // simulate plays one character's equipment and souls until every

@@ -18,6 +18,8 @@ properties:
   teaching_gear_counts: {type: boolean}
   # G2、G3 的套装条件；原文没给结构（“合法4件套或等效散件”“6件职业套或4+3/4+2混搭”），暂用大写机器码。
   set_requirement: {$ref: ../../_common/types.schema.yaml#/$defs/code_id}
+  # 计入套装组合的真套装件下限，其余可由等效散件顶替（DEC-2026-095）。
+  min_true_set_pieces: {$ref: ../../_common/types.schema.yaml#/$defs/count}
   min_qualified_affix_count: {$ref: ../../_common/types.schema.yaml#/$defs/count}
   key_slot_ids: {$ref: ../../_common/types.schema.yaml#/$defs/object_ids, x-target: item/slots}
   # 资质 1.12、1.20 一类的值超过 10000，用 bps_wide。

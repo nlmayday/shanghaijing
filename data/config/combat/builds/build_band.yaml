@@ -1,5 +1,5 @@
 table: build_band
-sources: [02_requirements/23§3, 02_requirements/00§5]
+sources: [02_requirements/23§3, 02_requirements/00§5, 00_governance/03#DEC-2026-095]
 defaults:
   schema_version: 1
   content_version: 1
@@ -60,9 +60,9 @@ rows:
   min_quality_slot_count: {quality_id: bao, count: 5}
   teaching_gear_counts: false
   set_requirement: LEGAL_4_SET_OR_EQUIVALENT
+  min_true_set_pieces: 2
   min_qualified_affix_count: 12
   key_slot_ids: [weapon, robe, necklace, pendant]
-  key_slot_min_aptitude_bps: 11200
   enhance_min_level: 10
   skill_bar_valid_required: true
   soul_requirement:
@@ -82,10 +82,10 @@ rows:
   wrong_class_weapon_allowed: false
   teaching_gear_counts: false
   set_requirement: CLASS_6_SET_OR_MIXED_4_3_4_2
+  min_true_set_pieces: 4
   min_qualified_affix_count: 16
   key_slot_ids: [weapon, robe, necklace, pendant]
   key_slot_min_aptitude_bps: 12000
-  other_slot_min_aptitude_bps: 11200
   enhance_min_level: 12
   skill_bar_valid_required: true
   soul_requirement:

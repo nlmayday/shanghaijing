@@ -49,14 +49,14 @@ def bands() -> list[dict]:
               soul_requirement=soul(True, 2, match=1), usage_key=loc("build", "band", "g1", "usage")),
         keyed("g2", band_id="G2", judge_realm_id="jindan", tier_scope="JUDGE_REALM", required_slot_count=8,
               wrong_class_weapon_allowed=False, min_quality_slot_count={"quality_id": "bao", "count": 5},
-              teaching_gear_counts=False, set_requirement="LEGAL_4_SET_OR_EQUIVALENT", min_qualified_affix_count=12,
-              key_slot_ids=KEY_SLOTS, key_slot_min_aptitude_bps=11200, enhance_min_level=10, skill_bar_valid_required=True,
+              teaching_gear_counts=False, set_requirement="LEGAL_4_SET_OR_EQUIVALENT", min_true_set_pieces=2,
+              min_qualified_affix_count=12, key_slot_ids=KEY_SLOTS, enhance_min_level=10, skill_bar_valid_required=True,
               soul_requirement=soul(True, 3, quality=[{"quality_id": "bao", "min_count": 2}], distinct=True),
               usage_key=loc("build", "band", "g2", "usage")),
         keyed("g3", band_id="G3", judge_realm_id="huashen", tier_scope="JUDGE_REALM", required_slot_count=8,
               wrong_class_weapon_allowed=False, teaching_gear_counts=False,
-              set_requirement="CLASS_6_SET_OR_MIXED_4_3_4_2", min_qualified_affix_count=16, key_slot_ids=KEY_SLOTS,
-              key_slot_min_aptitude_bps=12000, other_slot_min_aptitude_bps=11200, enhance_min_level=12,
+              set_requirement="CLASS_6_SET_OR_MIXED_4_3_4_2", min_true_set_pieces=4, min_qualified_affix_count=16,
+              key_slot_ids=KEY_SLOTS, key_slot_min_aptitude_bps=12000, enhance_min_level=12,
               skill_bar_valid_required=True,
               soul_requirement=soul(True, 3, quality=[{"quality_id": "bao", "min_count": 3}],
                                     wild={"quality_id": "xian", "min_count": 1}, distinct=True, loop=True),
@@ -140,8 +140,9 @@ def recommendations() -> list[dict]:
 # ---------------------------------------------------------------- qualified affixes (23§2 definition)
 # Families excluded because they have no measurable positive contribution to
 # the five metrics: mana pool and potion for everyone, healing amplification
-# for output and control builds. Reproduces the qingming-shafa counts in 23§3.
-EXCLUDED = {"DPS": {"aff_mp", "aff_potion", "aff_heal"}, "TANK": {"aff_mp", "aff_potion"},
+# for output, control and tank builds (tank: DEC-2026-095). Reproduces the
+# qingming-shafa counts in 23§3.
+EXCLUDED = {"DPS": {"aff_mp", "aff_potion", "aff_heal"}, "TANK": {"aff_mp", "aff_potion", "aff_heal"},
             "HEAL": {"aff_mp", "aff_potion"}, "CONTROL": {"aff_mp", "aff_potion", "aff_heal"}}
 METRICS = {  # affix -> metric tags (23§4.1)
     "aff_atk": ["DPS"], "aff_crit": ["DPS"], "aff_crit_dmg": ["DPS"], "aff_atk_speed": ["DPS"], "aff_flat_pen": ["DPS"],
@@ -338,7 +339,7 @@ def main() -> None:
           "alternate_skills 只录原文写明被替换技能的项；青冥·青元的青冥剑阵与百草·毒经的百毒归炉原文只写“须替换其中一槽”，不录。")
     table(f"{BUILDS}/qualified_affix_rule", "qualified_affix_rule", [src[0] + "§2", src[0] + "§3", "02_requirements/07§7"],
           qualified({s: legal[s] for s in slots}), CHANGE,
-          "合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致；其余七条功法经 band 判定反推核对（标尺词条全部合格、合格家族不低于合法家族 85%）后转为 active（DEC-2026-083、DEC-2026-093，ISS-111）。")
+          "合格清单按“对五项指标有可测正贡献”推出（排除规则见 tools/datagen/d10b.py）；青冥·杀伐八槽的合格数与 23§3 的示例一致；其余七条功法经 band 判定反推核对（标尺词条全部合格、合格家族不低于合法家族 85%）后转为 active（DEC-2026-083、DEC-2026-093，ISS-111）；镇岳两条坦克功法不计治疗增幅（DEC-2026-095）。")
     table(f"{BUILDS}/graduation_target", "graduation_target", [src[0] + "§7.3", "02_requirements/00§5"], graduation(), CHANGE)
     table(f"{BUILDS}/source_contribution_target", "source_contribution_target", [src[0] + "§7.4"], sources(), CHANGE)
     table(f"{BUILDS}/band_attribute_range", "band_attribute_range", [src[0] + "§6"], ranges(), CHANGE)

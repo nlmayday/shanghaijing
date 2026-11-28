@@ -96,22 +96,29 @@ type setPick struct {
 
 // setOK checks the band's set rule over the usable sets (23 §3; 00 §5):
 // four pieces of one set, or six of one set or four of one and two (or
-// three) of another in other slots.
+// three) of another in other slots; at least MinTrueSet of the counted
+// pieces are real set pieces (DEC-2026-095).
 func (ch *gradChar) setOK(rule bind.SetRule) (bool, setPick) {
 	pick := setPick{set: [2]int{-1, -1}}
+	need := ch.w.bd.MinTrueSet
 	switch rule {
 	case bind.SetRuleFour:
 		for s, m := range ch.masks() {
-			if bits.OnesCount16(m) >= 4 {
+			if bits.OnesCount16(m) >= 4 && ch.realIn(s, m) >= need {
 				pick.set[0], pick.mask[0] = s, m
 				return true, pick
 			}
 		}
 		return false, pick
 	case bind.SetRuleSixOrMixed:
-		return ch.sixOrMixed()
+		return ch.sixOrMixed(need)
 	}
 	return true, pick
+}
+
+// realIn counts the real pieces of set s in mask m.
+func (ch *gradChar) realIn(s int, m uint16) int {
+	return bits.OnesCount16(m & ch.setMask[s])
 }
 
 // masks is, per set, the slots that count toward it: its own pieces plus
@@ -127,11 +134,11 @@ func (ch *gradChar) masks() []uint16 {
 	return out
 }
 
-func (ch *gradChar) sixOrMixed() (bool, setPick) {
+func (ch *gradChar) sixOrMixed(need int) (bool, setPick) {
 	pick := setPick{set: [2]int{-1, -1}}
 	masks := ch.masks()
 	for a, ma := range masks {
-		if bits.OnesCount16(ma) >= 6 {
+		if bits.OnesCount16(ma) >= 6 && min(ch.realIn(a, ma), 6) >= need {
 			pick.set[0], pick.mask[0] = a, ma
 			return true, pick
 		}
@@ -145,7 +152,7 @@ func (ch *gradChar) sixOrMixed() (bool, setPick) {
 				continue
 			}
 			for b, mb := range masks {
-				if b != a && bits.OnesCount16(mb&^sub) >= 2 {
+				if b != a && bits.OnesCount16(mb&^sub) >= 2 && ch.realIn(a, sub)+ch.realIn(b, mb&^sub) >= need {
 					pick.set, pick.mask = [2]int{a, b}, [2]uint16{sub, mb &^ sub}
 					return true, pick
 				}

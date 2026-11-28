@@ -28,6 +28,7 @@ type GraduationBand struct {
 	MinGradeCount  int
 	Enhance        int
 	SetRule        SetRule
+	MinTrueSet     int // real set pieces among the counted ones (DEC-2026-095)
 	TeachingCounts bool
 }
 
@@ -37,7 +38,7 @@ func GraduationBands(src Source) ([]GraduationBand, error) {
 	for _, r := range src.ActiveRows("combat/builds/build_band") {
 		g := GraduationBand{Band: build.Band(asString(r["band_id"])), JudgeRealm: build.RealmID(asString(r["judge_realm_id"])),
 			Slots: int(intOf(r, "required_slot_count")), Enhance: int(intOf(r, "enhance_min_level")),
-			SetRule: SetRule(asString(r["set_requirement"])), TeachingCounts: r["teaching_gear_counts"] == true}
+			SetRule: SetRule(asString(r["set_requirement"])), MinTrueSet: int(intOf(r, "min_true_set_pieces")), TeachingCounts: r["teaching_gear_counts"] == true}
 		if q := asMap(r["min_quality_slot_count"]); q != nil {
 			g.MinGrade, g.MinGradeCount = build.Grade(asString(q["quality_id"])), int(intOf(q, "count"))
 		}

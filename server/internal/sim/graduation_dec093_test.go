@@ -47,7 +47,8 @@ func condWorldFor(t *testing.T, b build.Band) *condWorld {
 }
 
 // Eight loose bao pieces at the top aptitude level and many qualified
-// affixes meet the G2 set condition through equivalent pieces.
+// affixes meet every condition but the set: DEC-2026-095 needs at least two
+// real set pieces beside the equivalent pieces.
 func TestCondEquivalentPiecesMeetSet(t *testing.T) {
 	cw := condWorldFor(t, build.BandG2)
 	ch := cw.newCondChar(0)
@@ -55,11 +56,11 @@ func TestCondEquivalentPiecesMeetSet(t *testing.T) {
 	for s := range cw.p.Slots {
 		ch.add(gradOutcome{slot: int8(s), class: 0, grade: bao, set: -1, unique: -1}, top, 3, true)
 	}
-	if !ch.feasible(CondSet) {
-		t.Error("eight loose bao pieces do not meet the G2 set condition")
+	if ch.feasible(CondSet) {
+		t.Error("eight loose bao pieces meet the G2 set condition without real set pieces")
 	}
-	if !ch.feasible(CondSet | CondApt | CondGrade | CondAffix) {
-		t.Error("eight loose bao pieces at top aptitude do not meet set+apt+grade+affix")
+	if !ch.feasible(CondApt | CondGrade | CondAffix) {
+		t.Error("eight loose bao pieces at top aptitude do not meet apt+grade+affix")
 	}
 }
 
@@ -83,8 +84,9 @@ func TestCondSetPiecesSkipAptitude(t *testing.T) {
 	}
 }
 
-// The graduation model: four loose bao pieces in class-set slots meet the
-// G2 set target.
+// The graduation model: loose bao pieces in class-set slots are relevant
+// to the G2 set target, but four of them alone do not meet it (DEC-2026-095:
+// at least two real set pieces).
 func TestGradEquivalentPiecesMeetSet(t *testing.T) {
 	in := gradInput(t, 10)
 	bd, err := in.band(build.BandG2)
@@ -105,8 +107,8 @@ func TestGradEquivalentPiecesMeetSet(t *testing.T) {
 		}
 		ch.offer(o, 1, srcElite)
 	}
-	if ok, _ := ch.done(); !ok {
-		t.Error("four loose bao pieces in class-set slots do not meet the G2 set target")
+	if ok, _ := ch.done(); ok {
+		t.Error("four loose bao pieces in class-set slots meet the G2 set target")
 	}
 	g3 := in
 	bd3, _ := g3.band(build.BandG3)

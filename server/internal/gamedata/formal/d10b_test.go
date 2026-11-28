@@ -47,9 +47,10 @@ func TestD10BuildBands(t *testing.T) {
 	if q := obj(bands["G2"]["min_quality_slot_count"]); q["quality_id"] != "bao" || ival(t, q["count"]) != 5 {
 		t.Errorf("G2 min_quality_slot_count %v, want 5 bao (DEC-2026-071)", q)
 	}
-	if ival(t, bands["G2"]["key_slot_min_aptitude_bps"]) != 11200 || ival(t, bands["G3"]["key_slot_min_aptitude_bps"]) != 12000 ||
-		ival(t, bands["G3"]["other_slot_min_aptitude_bps"]) != 11200 {
-		t.Errorf("aptitude floors differ from 23§3")
+	// Aptitude floors per DEC-2026-095: G2 none, G3 key slots 1.20 only
+	// (formal TestDEC095BandRows).
+	if ival(t, bands["G3"]["key_slot_min_aptitude_bps"]) != 12000 {
+		t.Errorf("G3 key-slot aptitude floor differs from 23§3")
 	}
 	if bands["G2"]["judge_realm_id"] != "jindan" || bands["G3"]["judge_realm_id"] != "huashen" {
 		t.Errorf("judge realms %v/%v, want jindan/huashen", bands["G2"]["judge_realm_id"], bands["G3"]["judge_realm_id"])

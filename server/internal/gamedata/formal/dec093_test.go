@@ -43,8 +43,8 @@ func TestDEC093JindanSectSets(t *testing.T) {
 	}
 }
 
-// Cave bosses get set source rows by cave grade: 玄 → jindan, 地 → yuanying,
-// 天 → huashen, at the elite replacement rate. CAVE-BOSS-* are not in
+// Cave bosses get set source rows by the realm the cave sits in (DEC-2026-095;
+// formal TestDEC095CaveBossSetsByRealm), at the elite replacement rate. CAVE-BOSS-* are not in
 // monster_templates yet (ISS-108 ⑥), so the rows sit on the rank CAVE_BOSS
 // prototypes m307 (赤炎, 玄), m407 (赤炎深境, 地) and m507 (昆仑, 天).
 func TestDEC093CaveBossSets(t *testing.T) {
