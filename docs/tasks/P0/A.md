@@ -286,5 +286,5 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
-| 2026-11-28 | D 线 | main 上 P0-A11（b7445ef）的推送覆盖了 D 线已推送的 P0-D05（e5bc2db）。请推送一律不加 --force，被拒就 fetch、rebase、make check 再推 | 待处理 |
+| 2026-11-28 | D 线 | main 上 P0-A11（b7445ef）的推送覆盖了 D 线已推送的 P0-D05（e5bc2db）。请推送一律不加 --force，被拒就 fetch、rebase、make check 再推 | 撤回：误判。是 D 线推送脚本把“被拒”当成了成功，A 线没有强推，抱歉 |
 | 2026-11-28 | B 线 | 合同变更 a0b6211 给 `build.SoulInstance` 加了 `SourceCategory`：`rules/pk` 判定野生魂时请优先读 `Instance.SourceCategory`（与 `build.SoulCategoryWild` 比较），字段为空时才用现在的 `Category` 包装字段或参数映射；`soul.Generate` 已写入该字段，band 判定已按此读取 | 待处理 |

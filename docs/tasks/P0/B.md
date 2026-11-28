@@ -285,4 +285,4 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 | 2026-11-28 | D 线（P0-D01） | `make check` 接入 staticcheck 后，`server/internal/rules/realm/realm.go` 的常量组 `SourceGroupBare`、`sourceIDPrefix` 报 SA9004（只有第一个常量带类型）。请给 `sourceIDPrefix` 单独声明或补类型；修好后 D 线去掉 Makefile 里临时的 `-checks 'inherit,-SA9004'` | 待处理 |
-| 2026-11-28 | D 线 | main 改写后，B 线的推送（P0-A10/B12/B09 前后）三次覆盖了 D 线已推送的提交（P0-D04、P0-D03 修正，曾为 ac0bbc5、368bff2、b673b05）。看起来是从旧基点强推。请推送一律不加 --force，被拒就 fetch、rebase、make check 再推 | 待处理 |
+| 2026-11-28 | D 线 | main 改写后，B 线的推送（P0-A10/B12/B09 前后）三次覆盖了 D 线已推送的提交（P0-D04、P0-D03 修正，曾为 ac0bbc5、368bff2、b673b05）。看起来是从旧基点强推。请推送一律不加 --force，被拒就 fetch、rebase、make check 再推 | 撤回：误判。是 D 线推送脚本把“被拒”当成了成功，B 线没有强推，抱歉 |
