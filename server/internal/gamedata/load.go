@@ -50,11 +50,34 @@ type parsedFile struct {
 }
 
 // Load parses, validates and snapshots every file under dir. Nothing is
-// returned unless the whole directory is valid (06_data/04§14).
+// returned unless the whole directory is valid and every validator passes
+// (06_data/04§14).
 func (l *Loader) Load(dir string) (*Snapshot, error) {
-	files, err := configFiles(dir)
+	snap, issues, err := l.Build(dir)
 	if err != nil {
 		return nil, err
+	}
+	if len(issues) > 0 {
+		return nil, &LoadError{Issues: issues}
+	}
+	for _, v := range l.Validators {
+		issues = append(issues, v(snap)...)
+	}
+	if len(issues) > 0 {
+		return nil, &LoadError{Issues: issues}
+	}
+	return snap, nil
+}
+
+// Build parses and checks every file under dir against its schema and
+// returns the snapshot together with every problem found; validators are not
+// run. The snapshot holds every row that parsed, valid or not, so reports
+// (shj-cfg check) can run all checks on it. Only an unreadable directory is
+// an error; such a snapshot must never be installed when issues is not empty.
+func (l *Loader) Build(dir string) (*Snapshot, []schema.Issue, error) {
+	files, err := configFiles(dir)
+	if err != nil {
+		return nil, nil, err
 	}
 	var issues []schema.Issue
 	hashes := map[string]string{}
@@ -86,19 +109,11 @@ func (l *Loader) Load(dir string) (*Snapshot, error) {
 	snap := &Snapshot{tables: map[string]*tableData{}, paramSets: map[string]ParamSet{}}
 	issues = append(issues, l.buildTables(snap, tables, hashes)...)
 	issues = append(issues, buildParamSets(l.Schemas, snap, params)...)
+	snap.paramUses = l.paramUses(snap)
 	id, idIssues := l.identity(release, hashLines(hashes))
 	issues = append(issues, idIssues...)
 	snap.identity = id
-	if len(issues) > 0 {
-		return nil, &LoadError{Issues: issues}
-	}
-	for _, v := range l.Validators {
-		issues = append(issues, v(snap)...)
-	}
-	if len(issues) > 0 {
-		return nil, &LoadError{Issues: issues}
-	}
-	return snap, nil
+	return snap, issues, nil
 }
 
 // tableFor maps a file to its table: <dir>/<stem> when that table exists,
@@ -125,7 +140,11 @@ func (l *Loader) buildTables(snap *Snapshot, tables map[string][]parsedFile, has
 		fileHashes := map[string]string{}
 		for _, p := range parts {
 			issues = append(issues, tb.ValidateDoc(p.rel, p.doc)...)
-			td.rows = append(td.rows, tb.Rows(p.doc)...)
+			rows := tb.Rows(p.doc)
+			td.rows = append(td.rows, rows...)
+			for range rows {
+				td.rowFiles = append(td.rowFiles, p.rel)
+			}
 			td.files = append(td.files, p.rel)
 			fileHashes[p.rel] = hashes[p.rel]
 		}
@@ -203,6 +222,7 @@ func (l *Loader) identity(release any, hash string) (Identity, []schema.Issue) {
 	id.ConfigVersion, _ = m["config_version"].(string)
 	id.EffectiveAt, _ = m["effective_at"].(string)
 	id.ChangeID, _ = m["change_id"].(string)
+	id.ValidationID, _ = m["validation_id"].(string)
 	id.ApprovalIDs = toStrings(m["approval_ids"])
 	return id, nil
 }

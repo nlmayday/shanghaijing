@@ -1,0 +1,166 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/check"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+)
+
+// document kinds: file suffix -> document schema (P0-S08).
+var documentKinds = map[string]string{
+	".testcase.yaml": "testcase/testcase",
+	".loadout.yaml":  "testcase/loadout",
+}
+
+// skipDirs are never scanned for documents.
+var skipDirs = map[string]bool{"node_modules": true, "dist": true, "design": true, "art": true, "reports": true}
+
+// Document is one validated test-range document.
+type Document struct {
+	File     string          `json:"file"`
+	Kind     string          `json:"kind"`
+	Findings []check.Finding `json:"findings"`
+}
+
+type checkReport struct {
+	check.Report
+	Blocking     bool       `json:"blocking"`
+	ValidationID string     `json:"validation_id,omitempty"`
+	Documents    []Document `json:"documents"`
+}
+
+func (a app) runCheck(args []string) int {
+	var c common
+	fs := a.flags("check", &c)
+	root := fs.String("root", ".", "repository root scanned for *.testcase.yaml and *.loadout.yaml")
+	release := fs.Bool("release", false, "publication mode: CFG-CHK-013 and references into empty tables block")
+	jsonOut := fs.String("json", "", "also write the machine-readable report to this file")
+	if err := fs.Parse(args); err != nil {
+		return exitUsage
+	}
+	reg, snap, issues, err := a.build(c)
+	if err != nil {
+		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+		return exitUsage
+	}
+	ctx, err := a.context(c, reg, snap)
+	if err != nil {
+		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+		return exitUsage
+	}
+	ctx.Release = *release || snap.Identity().Release
+	ctx.IssuingValidation = true
+	rep := checkReport{Report: check.Default().Run(ctx, issues)}
+	rep.Documents, err = validateDocuments(reg, *root, c.schema)
+	if err != nil {
+		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+		return exitUsage
+	}
+	rep.Blocking = rep.Report.Blocking() || documentsFail(rep.Documents)
+	if !rep.Blocking {
+		rep.ValidationID = fmt.Sprintf("VAL-%s-%s", snap.Hash()[:12], a.clock.Now().UTC().Format("20060102T150405Z"))
+	}
+	a.printCheck(rep)
+	if *jsonOut != "" {
+		b, err := json.MarshalIndent(rep, "", "  ")
+		if err == nil {
+			err = os.WriteFile(*jsonOut, append(b, '\n'), 0o644)
+		}
+		if err != nil {
+			fmt.Fprintf(a.out, "shj-cfg check: write %s: %v\n", *jsonOut, err)
+			return exitUsage
+		}
+	}
+	if rep.Blocking {
+		return exitFail
+	}
+	return exitOK
+}
+
+func (a app) printCheck(rep checkReport) {
+	rep.Report.WriteText(a.out)
+	fmt.Fprintf(a.out, "\n试验场用例与装配方案：%d 份\n", len(rep.Documents))
+	for _, d := range rep.Documents {
+		for _, f := range d.Findings {
+			fmt.Fprintf(a.out, "  [阻塞] %s\n", f)
+		}
+	}
+	if rep.Blocking {
+		fmt.Fprintln(a.out, "\n结果：有阻塞级失败")
+		return
+	}
+	fmt.Fprintf(a.out, "\n结果：通过\nvalidation_id: %s\n", rep.ValidationID)
+}
+
+func documentsFail(ds []Document) bool {
+	for _, d := range ds {
+		if len(d.Findings) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// validateDocuments checks the two examples under <schema>/testcase/examples
+// and every *.testcase.yaml / *.loadout.yaml under root against the document
+// schemas (P0-S08).
+func validateDocuments(reg *schema.Registry, root, schemaDir string) ([]Document, error) {
+	files := map[string]string{
+		filepath.Join(schemaDir, "testcase", "examples", "testcase.example.yaml"): "testcase/testcase",
+		filepath.Join(schemaDir, "testcase", "examples", "loadout.example.yaml"):  "testcase/loadout",
+	}
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if p != root && (strings.HasPrefix(d.Name(), ".") || skipDirs[d.Name()]) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		for suffix, kind := range documentKinds {
+			if strings.HasSuffix(d.Name(), suffix) {
+				files[p] = kind
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan %s: %w", root, err)
+	}
+	paths := make([]string, 0, len(files))
+	for p := range files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	out := make([]Document, 0, len(paths))
+	for _, p := range paths {
+		out = append(out, validateDocument(reg, p, files[p]))
+	}
+	return out, nil
+}
+
+func validateDocument(reg *schema.Registry, path, kind string) Document {
+	d := Document{File: filepath.ToSlash(path), Kind: kind, Findings: []check.Finding{}}
+	src, err := os.ReadFile(path)
+	if err == nil {
+		var doc any
+		if doc, err = yamlx.Parse(src); err == nil {
+			for _, is := range reg.ValidateDocument(kind, d.File, doc) {
+				d.Findings = append(d.Findings, check.Finding{Check: "TESTCASE", File: is.File, Path: is.Path, Message: is.Message, Blocking: true})
+			}
+			return d
+		}
+	}
+	d.Findings = append(d.Findings, check.Finding{Check: "TESTCASE", File: d.File, Message: err.Error(), Blocking: true})
+	return d
+}

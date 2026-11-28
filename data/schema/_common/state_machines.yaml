@@ -1,0 +1,34 @@
+# 状态机 ID 清单：state_machine_ref 照文档原样写，CFG-CHK-017 按本清单解析（data/README.md §6）。
+# 每项是 05_technology/02（TECH-DOMAIN-001）里一个有状态机或事务合同的节。新增状态机先在那里写，再登记到这里。
+sources: [05_technology/02§5–§16, 05_technology/02§20]
+state_machines:
+  - TECH-DOMAIN-001§5.1     # 地面掉落与拾取
+  - TECH-DOMAIN-001§6.1     # 装备生产通用状态机
+  - TECH-DOMAIN-001§6.2
+  - TECH-DOMAIN-001§6.3
+  - TECH-DOMAIN-001§6.4
+  - TECH-DOMAIN-001§6.5
+  - TECH-DOMAIN-001§6.6
+  - TECH-DOMAIN-001§7.1     # 挂单
+  - TECH-DOMAIN-001§7.2     # 成交
+  - TECH-DOMAIN-001§7.3     # 双人直接交易
+  - TECH-DOMAIN-001§8       # NPC 购买、出售与回购
+  - TECH-DOMAIN-001§9       # 邮件附件与奖励领取
+  - TECH-DOMAIN-001§10      # 任务进度与奖励
+  - TECH-DOMAIN-001§11      # 死亡与风险结算
+  - TECH-DOMAIN-001§12      # 洞天进入与撤离
+  - TECH-DOMAIN-001§13      # 商业订单与权益
+  - TECH-DOMAIN-001§14      # GM 补偿与资产恢复
+  - TECH-DOMAIN-001§15      # 配置发布
+  - TECH-DOMAIN-001§16      # 跨服、合服与迁移
+  - TECH-DOMAIN-001§20.1    # 宗门仓库 P2/P3 提取审批
+  - TECH-DOMAIN-001§20.2    # 宗门分红结算
+  - TECH-DOMAIN-001§20.3    # 灵脉税权
+  - TECH-DOMAIN-001§20.4    # 悬赏托管
+  - TECH-DOMAIN-001§20.5    # 洞天抵押
+  - TECH-DOMAIN-001§20.6    # 队内竞价
+  - TECH-DOMAIN-001§20.7    # 游侠委托与雇佣
+  - TECH-DOMAIN-001§20.8    # 灵脉开放、报名、轮空与攻方预选
+  - TECH-DOMAIN-001§20.9    # 合服托管收口与 ID 映射
+  - TECH-DOMAIN-001§20.10   # 自愿野外渡劫
+  - TECH-DOMAIN-001§20.11   # 宗门约战

@@ -17,6 +17,7 @@ type Snapshot struct {
 	identity  Identity
 	tables    map[string]*tableData
 	paramSets map[string]ParamSet
+	paramUses []ParamUse
 	drafts    int
 }
 
@@ -33,9 +34,10 @@ type Identity struct {
 }
 
 type tableData struct {
-	hash  string
-	files []string // config-relative paths, in merge order
-	rows  []map[string]any
+	hash     string
+	files    []string // config-relative paths, in merge order
+	rows     []map[string]any
+	rowFiles []string // file of each row
 }
 
 // ParamSet is one parameter set file (data/README.md §6).

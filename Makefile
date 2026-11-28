@@ -174,8 +174,9 @@ build: gen-ensure ## 构建 server/cmd 下全部程序到 server/bin，带提交
 
 # ---------------------------------------------------------------- 配置与设计核对
 
-data-check: ## 校验 data/config（shj-cfg check，P0-D06）
-	@echo "make data-check 由 P0-D06 实现"; exit 1
+data-check: ## 校验 data/config（shj-cfg check：26 项 CFG-CHK、试验场用例与装配方案；阻塞级失败时退出码非零）
+	@mkdir -p $(REPORTS)
+	go -C $(GO_DIR) run ./cmd/shj-cfg check -config $(CURDIR)/data/config -schema $(CURDIR)/data/schema -root $(CURDIR) -json $(CURDIR)/$(REPORTS)/data-check.json
 
 design-check: ## 设计文档、公式库期望文件、配置三方核对（P0-D13）
 	@echo "make design-check 由 P0-D13 实现"; exit 1

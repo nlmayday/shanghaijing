@@ -1,0 +1,38 @@
+# CFG-CHK 校验目标（P0-D06、P0-D07）：06_data/04§16 与各节写定的数量和代码集合。
+# 校验器只从这里读这些目标，代码里不写死。改动须与设计文档同步，并在提交说明写出处。
+sources: [06_data/04§16, 06_data/04§5–§11, 02_requirements/10§10.1]
+counts:
+  classes: 4              # CFG-CHK-002：4 门派
+  manuals_per_class: 2    # 每门派 2 功法（06_data/04§5.2）
+  manuals: 8              # 8 功法
+  active_skills: 32       # 32 技能（四门派各 8 主动，06_data/04§5.2 active_skill_ids[8]）
+  realms: 5               # 5 境界
+  realm_nodes: 20         # 20 节点
+  nodes_per_realm: 4      # 每大境界 4 节点（06_data/04§5.1）
+  slots: 8                # CFG-CHK-003：8 部位
+  equipment_templates: 55 # 55 模板
+  sets: 7                 # 7 套装
+  unique_items: 8         # 8 唯一
+  soul_species: 6         # CFG-CHK-004：6 兽魂
+  soul_abilities: 6       # 6 神通
+  region_monsters: 40     # CFG-CHK-005：40 区域怪
+  team_bosses: 3          # 3 团队首领
+# 品阶 ID 由低到高（DEC-2026-072；item/qualities.order 有数据时以它为准）。
+qualities: [fan, ling, bao, xian, shen]
+# 顶级品阶：合成不得产出，绑定魂不得进入（06_data/04§7 阻塞校验）。
+top_qualities: [xian, shen]
+# 绑定的兽魂来源类别：本命永久绑定、宗门魂与游侠魂绑定、合成魂固定绑定（02_requirements/08§2、§10、§12）。
+bound_soul_categories: [NATAL, GUILD, RANGER, FUSED]
+# 团队首领的怪物层级码。monster_templates.rank 尚无枚举（ISS-095），暂用此码。
+team_boss_ranks: [TEAM_BOSS]
+# loot/quality_pools 必须各恰一行的来源类型（02_requirements/10§10.1 八行；06_data/04§6.2 要求团队首领实例版与
+# 野外事件版各一行，共九行，见 ISS-104）。机器码尚未裁决（ISS-094），暂用这组大写码，录入须用同一组。
+quality_pool_source_types: [NORMAL_FIELD, CAVE_HUANG, CAVE_XUAN, CAVE_DI, CAVE_TIAN, FIELD_ELITE, REGION_BOSS,
+  TEAM_BOSS_INSTANCE, TEAM_BOSS_FIELD_EVENT]
+# 系统最低估值表必须覆盖的资产类别（06_data/04§10.1 valuation_rules.system_min_table.asset_type）。
+valuation_asset_types: [EQUIPMENT, SOUL, REFINE_MATERIAL, SOUL_FRAGMENT]
+# 修为的三个独立账户（06_data/04§5.5、§11.2；CFG-CHK-023）。
+accounts:
+  offline: CULT-OFFLINE
+  catchup: CULT-CATCHUP
+  pass: CULT-PASS
