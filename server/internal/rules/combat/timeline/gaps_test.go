@@ -223,7 +223,8 @@ func TestWallBlockSources(t *testing.T) {
 // 04 §7.2 封脉术: 4 s of 35% anti-heal on the target as a combat source of
 // the target; the 毒经 foundation node raises it to 45% on targets carrying
 // 毒蚀 (HIGHEST keeps the larger). 04 §8.2 风缚场: 30% slow, likewise a
-// source of the target (MOVE_SPEED ratio).
+// source of the target: a negative MOVE_SPEED_BONUS (DEC-2026-092) that
+// lowers the effective move speed.
 func TestTargetDebuffSources(t *testing.T) {
 	p, f := loadKernel(t)
 	a := fixedFighter(f, "a", 0, 1000, 1_000_000)
@@ -231,7 +232,7 @@ func TestTargetDebuffSources(t *testing.T) {
 	a.Mechanics.Buffs = []BuffDef{
 		{ID: "bcd_a3_anti_heal", Skill: "seal", Status: "anti_heal", OnTarget: true, Stat: attr.StatAntiHeal, Value: 3500, Duration: 4000},
 		{ID: "bcd_du_zhuji", Skill: "seal", Status: "anti_heal", OnTarget: true, Stat: attr.StatAntiHeal, Value: 4500, Duration: 4000, RequireTarget: "poison_dot"},
-		{ID: "wly_f1_slow", Skill: "seal", Status: "slow", OnTarget: true, Stat: attr.StatMoveSpeed, Kind: attr.KindRatio, Value: -3000, Duration: 4000},
+		{ID: "wly_f1_slow", Skill: "seal", Status: "slow", OnTarget: true, Stat: attr.StatMoveSpeedBonus, Value: -3000, Duration: 4000},
 	}
 	z := dummies(f, 1)[0]
 	r := started(t, p, pve(5000), a, z)
@@ -240,11 +241,11 @@ func TestTargetDebuffSources(t *testing.T) {
 	if v := stat(&u.snap, attr.StatAntiHeal); v != 3500 {
 		t.Errorf("anti-heal %d on a target without 毒蚀, want 3500", v)
 	}
-	if v := stat(&u.snap, attr.StatMoveSpeed); v != 3500 {
+	if v := attr.EffectiveMoveSpeed(u.snap); v != 3500 {
 		t.Errorf("move speed %d under the slow, want 5000 × 70%% = 3500", v)
 	}
 	stepUntil(t, r, 4100)
-	if v, m := stat(&u.snap, attr.StatAntiHeal), stat(&u.snap, attr.StatMoveSpeed); v != 0 || m != 5000 {
+	if v, m := stat(&u.snap, attr.StatAntiHeal), attr.EffectiveMoveSpeed(u.snap); v != 0 || m != 5000 {
 		t.Errorf("after 4 s anti-heal %d move speed %d, want 0 and 5000", v, m)
 	}
 	sc := pve(5000)

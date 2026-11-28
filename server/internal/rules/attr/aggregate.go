@@ -314,7 +314,7 @@ func (p Params) evalStat(i StatIndex, layer Layer, a statAcc, conds []ConditionT
 		}
 		r.combC = min(r.combC, cc)
 	}
-	r.value = max(r.combC, rule.Min, 0)
+	r.value = max(r.combC, statFloor(i, rule.Min))
 	if capped {
 		r.hasCap = true
 		r.cap = pc

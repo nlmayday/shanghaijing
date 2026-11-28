@@ -73,7 +73,7 @@ func (r *runState) metrics(u *unit) build.MetricSet {
 	out.Burst3 = maxWindow(hits, mp.BurstWindow)
 	out.Recovery5 = maxWindow(rec, mp.RecoveryWindow)
 	gain, _ := num.MulDiv(stat(&u.snap, attr.StatMoveSpeed)*stat(&u.snap, attr.StatMoveSpeedBonus), int64(mp.Window), num.BPSScale*num.MillisPerSecond, num.Floor)
-	out.Mobility60 += num.Millimetres(gain)
+	out.Mobility60 = max(out.Mobility60+num.Millimetres(gain), 0) // a slow (negative bonus) never makes it negative
 	out.EHP = r.ehp(u)
 	return out
 }
