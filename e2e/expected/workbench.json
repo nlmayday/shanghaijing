@@ -119,7 +119,7 @@
     "rowsPerBand": { "BUILD_BAND_G1": 5, "BUILD_BAND_G2": 1, "BUILD_BAND_G3": 1 }
   },
   "step18": { "realmId": "lianqi", "stoneSourcesAccount": "STONE-SOURCES", "questUsedR": "42.75" },
-  "step19": { "itemIds": ["repair-cap", "soul-fragments", "g2-four-set", "g3-six-set"], "notMet": ["g2-four-set", "g3-six-set"] },
+  "step19": { "itemIds": ["repair-cap", "soul-fragments", "g2-four-set", "g3-six-set"], "notMet": ["g2-four-set"] },
   "step20": {
     "impactSeed": "1",
     "key": "param:LOOT-LOOT-PROFILES-V1/normal.equip_bps",
