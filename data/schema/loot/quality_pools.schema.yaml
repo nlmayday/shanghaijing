@@ -1,14 +1,17 @@
 # loot/quality_pools：装备品阶条件概率（06_data/04§6.2；怪物掉落专项§10.1，DEC-2026-019）。
-# source_type 与专项§10.1 的行一一对应（含野外精英、区域妖王、团队首领实例版与野外事件版各一行）；
-# 专项没有给这些行的机器码，暂写大写码。每个 loot_profiles 通过 quality_pool_ref 指向一行。
+# pool_source 与专项§10.1 的行一一对应（含野外精英、区域妖王、团队首领实例版与野外事件版各一行）；
+# 机器码由 DEC-2026-081 定为九个大写码。每个 loot_profiles 通过 quality_pool_ref 指向一行。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§6.2]
-x-unique: [source_type]
-required: [source_type, quality_weights, luck_rule_ref, version]
+x-unique: [pool_source]
+required: [pool_source, quality_weights, luck_rule_ref, version]
 properties:
-  source_type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # DEC-2026-081：原名 source_type，与装备实例的 source_type 同名不同值域，改名；九个机器码各一行。
+  pool_source:
+    enum: [NORMAL_FIELD, CAVE_HUANG, CAVE_XUAN, CAVE_DI, CAVE_TIAN, FIELD_ELITE, REGION_BOSS, TEAM_BOSS_INSTANCE,
+      TEAM_BOSS_FIELD_EVENT]
   quality_weights:
     $ref: ../_common/types.schema.yaml#/$defs/quality_map
     additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/weight}

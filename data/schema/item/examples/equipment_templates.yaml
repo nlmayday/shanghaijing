@@ -23,7 +23,6 @@ rows:
     allowed_classes: [qingming]
     base_axis: [ATTACK]
     base_value: [[14], [17], [21], [24]]
-    base_epu: [5250000]
     source_group_ids: [filter_lianqi_field]
     icon_asset_id: EQP_LQ_WPNQM_ICON_V001
     visible_asset_id: EQP_LQ_WPNQM_SPRITE_V001
@@ -36,6 +35,5 @@ rows:
     allowed_classes: []
     base_axis: [HP, DEFENSE]
     base_value: [[240, 5], [286, 6], [340, 7], [404, 9]]
-    base_epu: [2500000, 1700000]
     source_group_ids: [filter_lianqi_field]
     icon_asset_id: EQP_LQ_ROBE_ICON_V001

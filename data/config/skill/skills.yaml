@@ -59,7 +59,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -121,7 +121,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -183,7 +183,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
@@ -245,7 +245,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -307,7 +307,7 @@ rows:
   blockable: true
   interruptible: true
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -369,7 +369,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -431,7 +431,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -493,7 +493,7 @@ rows:
   blockable: false
   interruptible: true
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -555,7 +555,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -617,7 +617,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 2
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -679,7 +679,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: null
@@ -741,7 +741,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -803,7 +803,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
@@ -865,7 +865,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -927,7 +927,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -989,7 +989,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 2
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1051,7 +1051,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1113,7 +1113,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1175,7 +1175,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: {formula: combat.heal, rounding: FLOOR}
   shield_formula: null
@@ -1237,7 +1237,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1299,7 +1299,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1361,7 +1361,7 @@ rows:
   blockable: false
   interruptible: true
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1423,7 +1423,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: {formula: combat.heal, rounding: FLOOR}
   shield_formula: null
@@ -1485,7 +1485,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
@@ -1547,7 +1547,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1609,7 +1609,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1671,7 +1671,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1733,7 +1733,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1795,7 +1795,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1857,7 +1857,7 @@ rows:
   blockable: true
   interruptible: true
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1919,7 +1919,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -1981,7 +1981,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -2044,7 +2044,7 @@ rows:
   blockable: true
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -2107,7 +2107,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
@@ -2170,7 +2170,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -2233,7 +2233,7 @@ rows:
   blockable: true
   interruptible: true
   interrupt_power: 2
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
@@ -2296,7 +2296,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   healing_formula: null
   shield_formula: {formula: combat.shield, rounding: FLOOR}
@@ -2359,7 +2359,7 @@ rows:
   blockable: false
   interruptible: false
   interrupt_power: 0
-  interrupt_by_damage_pct: null
+  interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null

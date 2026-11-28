@@ -224,6 +224,7 @@ func (l *Loader) identity(release any, hash string) (Identity, []schema.Issue) {
 	id.ChangeID, _ = m["change_id"].(string)
 	id.ValidationID, _ = m["validation_id"].(string)
 	id.ApprovalIDs = toStrings(m["approval_ids"])
+	id.ChangeLevels = toStrings(m["change_levels"])
 	return id, nil
 }
 

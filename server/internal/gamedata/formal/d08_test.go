@@ -557,17 +557,19 @@ func matchStatusFile(t *testing.T) {
 		}
 	}
 	rules := table(t, "combat/combat_rules")[0]
-	dr := obj(rules["control_dr"])
-	var steps []int64
-	for _, ref := range list(dr["step_ratios_fp_ref"]) {
-		steps = append(steps, paramNum(t, ref))
-	}
 	var want []int64
 	for _, v := range fx.Control["dr_steps_bps"].([]any) {
 		want = append(want, int64(v.(float64)))
 	}
-	if !slices.Equal(steps, want) || paramNum(t, dr["reset_ms_ref"]) != int64(fx.Control["dr_reset_ms"].(float64)) {
-		t.Errorf("control DR %v reset %d, A-line file %v %v", steps, paramNum(t, dr["reset_ms_ref"]), want, fx.Control["dr_reset_ms"])
+	for _, raw := range list(rules["control_dr"]) { // one row per dr_group, same sequence (05§7.1)
+		dr := obj(raw)
+		var steps []int64
+		for _, ref := range list(dr["step_ratios_fp_ref"]) {
+			steps = append(steps, paramNum(t, ref))
+		}
+		if !slices.Equal(steps, want) || paramNum(t, dr["reset_ms_ref"]) != int64(fx.Control["dr_reset_ms"].(float64)) {
+			t.Errorf("control DR %v %v reset %d, A-line file %v %v", dr["dr_group"], steps, paramNum(t, dr["reset_ms_ref"]), want, fx.Control["dr_reset_ms"])
+		}
 	}
 	ir := obj(rules["interrupt_rules"])
 	cs, oi := obj(ir["default_cast_stability"]), obj(ir["default_on_interrupt"])

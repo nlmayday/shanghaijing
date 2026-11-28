@@ -27,7 +27,6 @@ rows:
   - [17]
   - [21]
   - [24]
-  base_epu: [5250000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNQM_DEFAULT_ICON_V001
 - id: eq_lq_wpn_zy
@@ -43,7 +42,6 @@ rows:
   - [17]
   - [21]
   - [24]
-  base_epu: [5250000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNZY_DEFAULT_ICON_V001
 - id: eq_lq_wpn_bc
@@ -59,7 +57,6 @@ rows:
   - [17]
   - [21]
   - [24]
-  base_epu: [5250000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNBC_DEFAULT_ICON_V001
 - id: eq_lq_wpn_wl
@@ -75,7 +72,6 @@ rows:
   - [17]
   - [21]
   - [24]
-  base_epu: [5250000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWPNWL_DEFAULT_ICON_V001
 - id: eq_lq_robe
@@ -91,7 +87,6 @@ rows:
   - [286, 6]
   - [340, 7]
   - [404, 9]
-  base_epu: [2500000, 1700000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQROBE_DEFAULT_ICON_V001
 - id: eq_lq_head
@@ -107,7 +102,6 @@ rows:
   - [114, 4]
   - [136, 5]
   - [161, 6]
-  base_epu: [1000000, 1100000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQHEAD_DEFAULT_ICON_V001
 - id: eq_lq_wrist
@@ -123,7 +117,6 @@ rows:
   - [6, 1]
   - [8, 1]
   - [9, 1]
-  base_epu: [1970000, 130000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQWRIST_DEFAULT_ICON_V001
 - id: eq_lq_boots
@@ -139,7 +132,6 @@ rows:
   - [86, 5]
   - [102, 6]
   - [121, 7]
-  base_epu: [750000, 1350000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQBOOTS_DEFAULT_ICON_V001
 - id: eq_lq_neck
@@ -155,7 +147,6 @@ rows:
   - [6]
   - [7]
   - [9]
-  base_epu: [1890000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQNECK_DEFAULT_ICON_V001
 - id: eq_lq_ring
@@ -171,7 +162,6 @@ rows:
   - [7]
   - [7]
   - [9]
-  base_epu: [1890000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQRING_DEFAULT_ICON_V001
 - id: eq_lq_jade
@@ -187,7 +177,6 @@ rows:
   - [85, 2]
   - [101, 2]
   - [121, 2]
-  base_epu: [750000, 720000]
   source_group_ids: [src_base_lianqi]
   icon_asset_id: EQP_EQLQJADE_DEFAULT_ICON_V001
 - id: eq_zj_wpn_qm
@@ -203,7 +192,6 @@ rows:
   - [34]
   - [41]
   - [48]
-  base_epu: [5250000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNQM_DEFAULT_ICON_V001
 - id: eq_zj_wpn_zy
@@ -219,7 +207,6 @@ rows:
   - [34]
   - [41]
   - [48]
-  base_epu: [5250000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNZY_DEFAULT_ICON_V001
 - id: eq_zj_wpn_bc
@@ -235,7 +222,6 @@ rows:
   - [34]
   - [41]
   - [48]
-  base_epu: [5250000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNBC_DEFAULT_ICON_V001
 - id: eq_zj_wpn_wl
@@ -251,7 +237,6 @@ rows:
   - [34]
   - [41]
   - [48]
-  base_epu: [5250000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWPNWL_DEFAULT_ICON_V001
 - id: eq_zj_robe
@@ -267,7 +252,6 @@ rows:
   - [571, 12]
   - [679, 15]
   - [807, 17]
-  base_epu: [2500000, 1700000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJROBE_DEFAULT_ICON_V001
 - id: eq_zj_head
@@ -283,7 +267,6 @@ rows:
   - [228, 8]
   - [272, 9]
   - [323, 11]
-  base_epu: [1000000, 1100000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJHEAD_DEFAULT_ICON_V001
 - id: eq_zj_wrist
@@ -299,7 +282,6 @@ rows:
   - [13, 1]
   - [15, 1]
   - [18, 1]
-  base_epu: [1970000, 130000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJWRIST_DEFAULT_ICON_V001
 - id: eq_zj_boots
@@ -315,7 +297,6 @@ rows:
   - [171, 10]
   - [204, 12]
   - [242, 14]
-  base_epu: [750000, 1350000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJBOOTS_DEFAULT_ICON_V001
 - id: eq_zj_neck
@@ -331,7 +312,6 @@ rows:
   - [12]
   - [15]
   - [17]
-  base_epu: [1890000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJNECK_DEFAULT_ICON_V001
 - id: eq_zj_ring
@@ -347,7 +327,6 @@ rows:
   - [13]
   - [14]
   - [18]
-  base_epu: [1890000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJRING_DEFAULT_ICON_V001
 - id: eq_zj_jade
@@ -363,7 +342,6 @@ rows:
   - [172, 5]
   - [203, 6]
   - [242, 8]
-  base_epu: [750000, 720000]
   source_group_ids: [src_base_zhuji]
   icon_asset_id: EQP_EQZJJADE_DEFAULT_ICON_V001
 - id: eq_jd_wpn_qm
@@ -379,7 +357,6 @@ rows:
   - [68]
   - [81]
   - [96]
-  base_epu: [5250000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNQM_DEFAULT_ICON_V001
 - id: eq_jd_wpn_zy
@@ -395,7 +372,6 @@ rows:
   - [68]
   - [81]
   - [96]
-  base_epu: [5250000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNZY_DEFAULT_ICON_V001
 - id: eq_jd_wpn_bc
@@ -411,7 +387,6 @@ rows:
   - [68]
   - [81]
   - [96]
-  base_epu: [5250000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNBC_DEFAULT_ICON_V001
 - id: eq_jd_wpn_wl
@@ -427,7 +402,6 @@ rows:
   - [68]
   - [81]
   - [96]
-  base_epu: [5250000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWPNWL_DEFAULT_ICON_V001
 - id: eq_jd_robe
@@ -443,7 +417,6 @@ rows:
   - [1142, 24]
   - [1358, 29]
   - [1615, 34]
-  base_epu: [2500000, 1700000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDROBE_DEFAULT_ICON_V001
 - id: eq_jd_head
@@ -459,7 +432,6 @@ rows:
   - [457, 16]
   - [543, 19]
   - [646, 22]
-  base_epu: [1000000, 1100000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDHEAD_DEFAULT_ICON_V001
 - id: eq_jd_wrist
@@ -475,7 +447,6 @@ rows:
   - [26, 2]
   - [30, 2]
   - [36, 3]
-  base_epu: [1970000, 130000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDWRIST_DEFAULT_ICON_V001
 - id: eq_jd_boots
@@ -491,7 +462,6 @@ rows:
   - [342, 19]
   - [407, 23]
   - [484, 27]
-  base_epu: [750000, 1350000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDBOOTS_DEFAULT_ICON_V001
 - id: eq_jd_neck
@@ -507,7 +477,6 @@ rows:
   - [25]
   - [29]
   - [35]
-  base_epu: [1890000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDNECK_DEFAULT_ICON_V001
 - id: eq_jd_ring
@@ -523,7 +492,6 @@ rows:
   - [24]
   - [30]
   - [35]
-  base_epu: [1890000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDRING_DEFAULT_ICON_V001
 - id: eq_jd_jade
@@ -539,7 +507,6 @@ rows:
   - [342, 11]
   - [407, 12]
   - [484, 15]
-  base_epu: [750000, 720000]
   source_group_ids: [src_base_jindan]
   icon_asset_id: EQP_EQJDJADE_DEFAULT_ICON_V001
 - id: eq_yy_wpn_qm
@@ -555,7 +522,6 @@ rows:
   - [137]
   - [162]
   - [193]
-  base_epu: [5250000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNQM_DEFAULT_ICON_V001
 - id: eq_yy_wpn_zy
@@ -571,7 +537,6 @@ rows:
   - [137]
   - [162]
   - [193]
-  base_epu: [5250000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNZY_DEFAULT_ICON_V001
 - id: eq_yy_wpn_bc
@@ -587,7 +552,6 @@ rows:
   - [137]
   - [162]
   - [193]
-  base_epu: [5250000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNBC_DEFAULT_ICON_V001
 - id: eq_yy_wpn_wl
@@ -603,7 +567,6 @@ rows:
   - [137]
   - [162]
   - [193]
-  base_epu: [5250000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWPNWL_DEFAULT_ICON_V001
 - id: eq_yy_robe
@@ -619,7 +582,6 @@ rows:
   - [2283, 49]
   - [2715, 58]
   - [3229, 69]
-  base_epu: [2500000, 1700000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYROBE_DEFAULT_ICON_V001
 - id: eq_yy_head
@@ -635,7 +597,6 @@ rows:
   - [913, 31]
   - [1086, 37]
   - [1292, 44]
-  base_epu: [1000000, 1100000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYHEAD_DEFAULT_ICON_V001
 - id: eq_yy_wrist
@@ -651,7 +612,6 @@ rows:
   - [51, 4]
   - [61, 4]
   - [72, 5]
-  base_epu: [1970000, 130000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYWRIST_DEFAULT_ICON_V001
 - id: eq_yy_boots
@@ -667,7 +627,6 @@ rows:
   - [685, 39]
   - [815, 46]
   - [969, 55]
-  base_epu: [750000, 1350000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYBOOTS_DEFAULT_ICON_V001
 - id: eq_yy_neck
@@ -683,7 +642,6 @@ rows:
   - [49]
   - [58]
   - [69]
-  base_epu: [1890000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYNECK_DEFAULT_ICON_V001
 - id: eq_yy_ring
@@ -699,7 +657,6 @@ rows:
   - [49]
   - [59]
   - [70]
-  base_epu: [1890000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYRING_DEFAULT_ICON_V001
 - id: eq_yy_jade
@@ -715,7 +672,6 @@ rows:
   - [685, 20]
   - [814, 25]
   - [968, 29]
-  base_epu: [750000, 720000]
   source_group_ids: [src_base_yuanying]
   icon_asset_id: EQP_EQYYJADE_DEFAULT_ICON_V001
 - id: eq_hs_wpn_qm
@@ -731,7 +687,6 @@ rows:
   - [273]
   - [324]
   - [386]
-  base_epu: [5250000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNQM_DEFAULT_ICON_V001
 - id: eq_hs_wpn_zy
@@ -747,7 +702,6 @@ rows:
   - [273]
   - [324]
   - [386]
-  base_epu: [5250000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNZY_DEFAULT_ICON_V001
 - id: eq_hs_wpn_bc
@@ -763,7 +717,6 @@ rows:
   - [273]
   - [324]
   - [386]
-  base_epu: [5250000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNBC_DEFAULT_ICON_V001
 - id: eq_hs_wpn_wl
@@ -779,7 +732,6 @@ rows:
   - [273]
   - [324]
   - [386]
-  base_epu: [5250000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWPNWL_DEFAULT_ICON_V001
 - id: eq_hs_robe
@@ -795,7 +747,6 @@ rows:
   - [4567, 97]
   - [5431, 116]
   - [6458, 137]
-  base_epu: [2500000, 1700000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSROBE_DEFAULT_ICON_V001
 - id: eq_hs_head
@@ -811,7 +762,6 @@ rows:
   - [1827, 63]
   - [2172, 75]
   - [2583, 89]
-  base_epu: [1000000, 1100000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSHEAD_DEFAULT_ICON_V001
 - id: eq_hs_wrist
@@ -827,7 +777,6 @@ rows:
   - [102, 7]
   - [122, 9]
   - [145, 11]
-  base_epu: [1970000, 130000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSWRIST_DEFAULT_ICON_V001
 - id: eq_hs_boots
@@ -843,7 +792,6 @@ rows:
   - [1370, 77]
   - [1629, 92]
   - [1937, 109]
-  base_epu: [750000, 1350000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSBOOTS_DEFAULT_ICON_V001
 - id: eq_hs_neck
@@ -859,7 +807,6 @@ rows:
   - [98]
   - [117]
   - [139]
-  base_epu: [1890000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSNECK_DEFAULT_ICON_V001
 - id: eq_hs_ring
@@ -875,7 +822,6 @@ rows:
   - [98]
   - [116]
   - [138]
-  base_epu: [1890000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSRING_DEFAULT_ICON_V001
 - id: eq_hs_jade
@@ -891,6 +837,5 @@ rows:
   - [1369, 42]
   - [1629, 48]
   - [1938, 58]
-  base_epu: [750000, 720000]
   source_group_ids: [src_base_huashen]
   icon_asset_id: EQP_EQHSJADE_DEFAULT_ICON_V001

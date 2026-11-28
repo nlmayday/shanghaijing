@@ -1,4 +1,4 @@
-# source_type 机器码暂用大写（ISS-094，与 _common/check_targets.yaml 同一组）；团队首领实例版与野外事件版各一行；权重为百分比×100，每行合计 10000。
+# pool_source 机器码暂用大写（ISS-094，与 _common/check_targets.yaml 同一组）；团队首领实例版与野外事件版各一行；权重为百分比×100，每行合计 10000。
 table: quality_pools
 sources: [02_requirements/10§10.1, DEC-2026-019]
 defaults:
@@ -15,55 +15,55 @@ defaults:
 rows:
 - id: field
   display_name_key: loc.loot.quality_pool.field
-  source_type: NORMAL_FIELD
+  pool_source: NORMAL_FIELD
   quality_weights: {fan: 6000, ling: 3800, bao: 200, xian: 0, shen: 0}
   luck_rule_ref: LUCK-EQUIP-V1
   version: 1
 - id: cave_huang
   display_name_key: loc.loot.quality_pool.cave_huang
-  source_type: CAVE_HUANG
+  pool_source: CAVE_HUANG
   quality_weights: {fan: 1000, ling: 6500, bao: 2500, xian: 0, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: cave_xuan
   display_name_key: loc.loot.quality_pool.cave_xuan
-  source_type: CAVE_XUAN
+  pool_source: CAVE_XUAN
   quality_weights: {fan: 0, ling: 3000, bao: 6800, xian: 200, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: cave_di
   display_name_key: loc.loot.quality_pool.cave_di
-  source_type: CAVE_DI
+  pool_source: CAVE_DI
   quality_weights: {fan: 0, ling: 1000, bao: 5000, xian: 4000, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: cave_tian
   display_name_key: loc.loot.quality_pool.cave_tian
-  source_type: CAVE_TIAN
+  pool_source: CAVE_TIAN
   quality_weights: {fan: 0, ling: 0, bao: 4500, xian: 5400, shen: 100}
   luck_rule_ref: NONE
   version: 1
 - id: elite
   display_name_key: loc.loot.quality_pool.elite
-  source_type: FIELD_ELITE
+  pool_source: FIELD_ELITE
   quality_weights: {fan: 3000, ling: 5500, bao: 1500, xian: 0, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: region_boss
   display_name_key: loc.loot.quality_pool.region_boss
-  source_type: REGION_BOSS
+  pool_source: REGION_BOSS
   quality_weights: {fan: 0, ling: 4000, bao: 5500, xian: 500, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: raid_boss
   display_name_key: loc.loot.quality_pool.raid_boss
-  source_type: TEAM_BOSS_INSTANCE
+  pool_source: TEAM_BOSS_INSTANCE
   quality_weights: {fan: 0, ling: 0, bao: 5500, xian: 4300, shen: 200}
   luck_rule_ref: NONE
   version: 1
 - id: raid_boss_field
   display_name_key: loc.loot.quality_pool.raid_boss_field
-  source_type: TEAM_BOSS_FIELD_EVENT
+  pool_source: TEAM_BOSS_FIELD_EVENT
   quality_weights: {fan: 0, ling: 0, bao: 5500, xian: 4300, shen: 200}
   luck_rule_ref: NONE
   version: 1

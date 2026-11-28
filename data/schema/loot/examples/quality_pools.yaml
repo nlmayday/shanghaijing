@@ -15,13 +15,13 @@ defaults:
 rows:
   - id: pool_normal_field
     display_name_key: loc.loot.pool.normal_field
-    source_type: NORMAL_FIELD
+    pool_source: NORMAL_FIELD
     quality_weights: {fan: 60, ling: 38, bao: 2, xian: 0, shen: 0}
     luck_rule_ref: LUCK-EQUIP-V1
     version: 1
   - id: pool_team_boss
     display_name_key: loc.loot.pool.team_boss
-    source_type: TEAM_BOSS_INSTANCE
+    pool_source: TEAM_BOSS_INSTANCE
     quality_weights: {fan: 0, ling: 0, bao: 55, xian: 43, shen: 2}
     luck_rule_ref: LUCK-EQUIP-V1
     version: 1

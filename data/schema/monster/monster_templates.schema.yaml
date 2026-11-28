@@ -1,5 +1,5 @@
 # monster/monster_templates：怪物模板（06_data/04§8.1），并入 §2.1 映射表与 §8.1“专项并集”的
-# 怪物掉落专项§13.3 独有字段 node_min、node_max、soul_species_pool、audio_cue_id（DEC-2026-048、DEC-2026-068）。
+# 怪物掉落专项§13.3 独有字段 node_lo、node_hi、soul_species_pool、audio_cue_id（DEC-2026-048、DEC-2026-068）。
 # 刷新关系与刷新窗口不进本表，只在 world/spawn_groups（DEC-2026-067）。取值读怪物掉落专项§2、§3。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
@@ -7,7 +7,7 @@ type: object
 x-sources: [06_data/04§8.1, 06_data/04§2.1]
 x-primary: monster_id
 required: [monster_id, rank, region_tags, realm_tags, stat_formula_ref, behavior_tree_id, skill_ids, aggro_m, leash_m,
-  move_speed_mm_s, collision, contribution_rule_id, loot_profile_id, asset_bundle_id, node_min, node_max,
+  move_speed_mm_s, collision, contribution_rule_id, loot_profile_id, asset_bundle_id, node_lo, node_hi,
   soul_species_pool, audio_cue_id]
 properties:
   monster_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
@@ -39,13 +39,9 @@ properties:
   loot_profile_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: loot/loot_profiles}
   asset_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
   # 强度节点区间，对应 realm/realm_nodes.node_id（1–20）；单值时两者相等（DEC-2026-068）。
-  # 临时写法：后缀检查把 _min 当“分钟”（DEC-2026-064），node_min 是区间下限，不是分钟；
-  # 这里用只有一个枚举分支的 anyOf 写出 1–20，检查能区分后改回 {type: integer, minimum: 1, maximum: 20}。
-  node_min:
-    anyOf:
-      - {enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]}
-    x-unit: node
-  node_max: {type: integer, minimum: 1, maximum: 20, x-unit: node}
+  # DEC-2026-081：原名 node_lo、node_hi，_min 后缀定为分钟，区间端点改用 _lo、_hi。
+  node_lo: {type: integer, minimum: 1, maximum: 20, x-unit: node}
+  node_hi: {type: integer, minimum: 1, maximum: 20, x-unit: node}
   # 不产天然兽魂的模板写空列表。
   soul_species_pool:
     type: array

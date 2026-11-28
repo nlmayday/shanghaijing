@@ -48,7 +48,7 @@ func TestIdentityDevSnapshotDoesNotBlock(t *testing.T) {
 func releaseFixture(t *testing.T) *fixture {
 	f := newFixture(t).use("realm/realms")
 	f.release = map[string]any{"config_version": "CV-20261128-01", "effective_at": "2026-11-28T00:00:00Z",
-		"change_id": "CHG-1", "approval_ids": []any{"APR-1", "APR-2"}}
+		"change_id": "CHG-1", "approval_ids": []any{"APR-1", "APR-2"}, "change_levels": []any{"C1"}}
 	return f
 }
 
@@ -131,7 +131,7 @@ func poolCoverageFixture(t *testing.T) *fixture {
 	f := newFixture(t).use("affix/affix_roll_tables", "affix/affixes", "item/slots")
 	_, tg, _ := repo(t)
 	f.gen("loot/quality_pools", "pool", len(tg.QualityPoolSourceTypes), func(i int, r map[string]any) {
-		r["source_type"] = tg.QualityPoolSourceTypes[i]
+		r["pool_source"] = tg.QualityPoolSourceTypes[i]
 	})
 	f.row("affix/affixes", 0)["eligible_slots"] = []any{"weapon", "robe"}
 	return f
@@ -149,7 +149,7 @@ func TestPoolCoverageMissingSourceType(t *testing.T) {
 
 func TestPoolCoverageDuplicateSourceType(t *testing.T) {
 	f := poolCoverageFixture(t)
-	f.row("loot/quality_pools", 1)["source_type"] = "NORMAL_FIELD"
+	f.row("loot/quality_pools", 1)["pool_source"] = "NORMAL_FIELD"
 	mustFail(t, f.run("CFG-CHK-020"), "CFG-CHK-020", "NORMAL_FIELD", "2 rows")
 }
 

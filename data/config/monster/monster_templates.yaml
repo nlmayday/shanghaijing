@@ -1,6 +1,6 @@
 # 全部为草稿：行为、技能、资源、音效、移速、碰撞在 P0 留空（P0-D10 实现说明）；behavior_tree_id 暂写 10§4 的行为编号。
 # 属性一律由 stat_formula_ref 按层级系数乘节点锚点 A 生成（参数集 MONSTER-MONSTER-TEMPLATES-V1），不手抄二十套数值。
-# 野外怪的 node_min/node_max 取所在区域的节点区间（10§3 只给区域区间）；soul_species_pool 只录 10§3 写明权重的，
+# 野外怪的 node_lo/node_hi 取所在区域的节点区间（10§3 只给区域区间）；soul_species_pool 只录 10§3 写明权重的，
 # 其余为空表示按区域池（ISS-098 临时做法）。八座洞天首领 CAVE-BOSS-* 随洞天内容录入（CFG-CHK-005 只数 40+3，见 ISS-108）。
 table: monster_templates
 sources: [02_requirements/10§2, 02_requirements/10§3, 02_requirements/10§4, 02_requirements/10§7, 02_requirements/10§9]
@@ -33,8 +33,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M101_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m102
@@ -54,8 +54,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M102_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m103
@@ -75,8 +75,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M103_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m104
@@ -96,8 +96,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M104_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m105
@@ -117,8 +117,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M105_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m106
@@ -138,8 +138,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M106_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m107
@@ -159,8 +159,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M107_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
 - id: m108
@@ -180,8 +180,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M108_DEFAULT_SPRITE_V001
-  node_min: 1
-  node_max: 4
+  node_lo: 1
+  node_hi: 4
   soul_species_pool:
   - {species_id: jiuwei, weight: 75}
   - {species_id: qiongqi, weight: 25}
@@ -203,8 +203,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M201_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m202
@@ -224,8 +224,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M202_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m203
@@ -245,8 +245,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M203_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m204
@@ -266,8 +266,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M204_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m205
@@ -287,8 +287,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M205_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m206
@@ -308,8 +308,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M206_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m207
@@ -329,8 +329,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M207_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool: []
   audio_cue_id: null
 - id: m208
@@ -350,8 +350,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M208_DEFAULT_SPRITE_V001
-  node_min: 5
-  node_max: 8
+  node_lo: 5
+  node_hi: 8
   soul_species_pool:
   - {species_id: taotie, weight: 50}
   - {species_id: xuanwu, weight: 30}
@@ -374,8 +374,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M301_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m302
@@ -395,8 +395,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M302_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m303
@@ -416,8 +416,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M303_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m304
@@ -437,8 +437,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M304_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m305
@@ -458,8 +458,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M305_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m306
@@ -479,8 +479,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M306_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m307
@@ -500,8 +500,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M307_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool: []
   audio_cue_id: null
 - id: m308
@@ -521,8 +521,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M308_DEFAULT_SPRITE_V001
-  node_min: 9
-  node_max: 12
+  node_lo: 9
+  node_hi: 12
   soul_species_pool:
   - {species_id: kuiniu, weight: 60}
   - {species_id: qiongqi, weight: 25}
@@ -545,8 +545,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M401_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m402
@@ -566,8 +566,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M402_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m403
@@ -587,8 +587,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M403_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m404
@@ -608,8 +608,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M404_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m405
@@ -629,8 +629,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M405_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m406
@@ -650,8 +650,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M406_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m407
@@ -671,8 +671,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M407_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool: []
   audio_cue_id: null
 - id: m408
@@ -692,8 +692,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M408_DEFAULT_SPRITE_V001
-  node_min: 13
-  node_max: 16
+  node_lo: 13
+  node_hi: 16
   soul_species_pool:
   - {species_id: qiongqi, weight: 40}
   - {species_id: kuiniu, weight: 35}
@@ -716,8 +716,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M501_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: xuanwu, weight: 70}
   - {species_id: yinglong, weight: 30}
@@ -739,8 +739,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M502_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: yinglong, weight: 80}
   - {species_id: xuanwu, weight: 20}
@@ -762,8 +762,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M503_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: yinglong, weight: 50}
   - {species_id: xuanwu, weight: 50}
@@ -785,8 +785,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M504_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: xuanwu, weight: 100}
   audio_cue_id: null
@@ -807,8 +807,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M505_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: yinglong, weight: 100}
   audio_cue_id: null
@@ -829,8 +829,8 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M506_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: qiongqi, weight: 1}
   - {species_id: taotie, weight: 1}
@@ -856,8 +856,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M507_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: xuanwu, weight: 70}
   - {species_id: yinglong, weight: 30}
@@ -879,8 +879,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M508_DEFAULT_SPRITE_V001
-  node_min: 17
-  node_max: 20
+  node_lo: 17
+  node_hi: 20
   soul_species_pool:
   - {species_id: qiongqi, weight: 1}
   - {species_id: taotie, weight: 1}
@@ -906,8 +906,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
   asset_bundle_id: MON_T01_DEFAULT_SPRITE_V001
-  node_min: 18
-  node_max: 20
+  node_lo: 18
+  node_hi: 20
   soul_species_pool:
   - {species_id: xuanwu, weight: 70}
   - {species_id: taotie, weight: 30}
@@ -929,8 +929,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
   asset_bundle_id: MON_T02_DEFAULT_SPRITE_V001
-  node_min: 18
-  node_max: 20
+  node_lo: 18
+  node_hi: 20
   soul_species_pool:
   - {species_id: yinglong, weight: 70}
   - {species_id: kuiniu, weight: 30}
@@ -952,8 +952,8 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
   asset_bundle_id: MON_T03_DEFAULT_SPRITE_V001
-  node_min: 19
-  node_max: 20
+  node_lo: 19
+  node_hi: 20
   soul_species_pool:
   - {species_id: qiongqi, weight: 70}
   - {species_id: jiuwei, weight: 30}

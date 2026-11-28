@@ -46,6 +46,9 @@ type Targets struct {
 	CompComponents   []string `json:"comp_components"`
 	CriticalTextKeys []string `json:"critical_text_key_fields"`
 	MinSpeedWindows  int64    `json:"min_speed_windows"`
+	// StatusStackLimitPending lists LAYERS statuses whose source text gives no
+	// layer limit yet (ISS-113): reported as warnings, not errors.
+	StatusStackLimitPending []string `json:"status_stack_limit_pending"`
 }
 
 // Count returns a named target count or fails loudly in the finding.

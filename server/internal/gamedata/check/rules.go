@@ -126,7 +126,7 @@ func filteredSum(p gamedata.Row, w, cp map[string]any, order []string) []Finding
 		return nil
 	}
 	return []Finding{fail(chk006, p, "/quality_pool_ref", "loot profile %s: pool %s has no weight at or below %s after the %s/%s cap",
-		rowID(p), str(p.Data, "quality_pool_ref"), maxQ, str(cp, "rank"), str(cp, "cave_tier_min"))}
+		rowID(p), str(p.Data, "quality_pool_ref"), maxQ, str(cp, "rank"), str(cp, "cave_tier_lo"))}
 }
 
 var (
@@ -161,9 +161,7 @@ func checkIdentity(c *Context) []Finding {
 	if !changeIDRE.MatchString(id.ChangeID) {
 		bad("change_id", "change_id %q missing or not CHG-…", id.ChangeID)
 	}
-	if len(id.ApprovalIDs) == 0 {
-		bad("approval_ids", "approval_ids empty")
-	}
+	out = append(out, checkApprovals(row, id)...)
 	switch m := validationIDRE.FindStringSubmatch(id.ValidationID); {
 	case id.ValidationID == "" && c.IssuingValidation:
 	case id.ValidationID == "":
@@ -224,7 +222,7 @@ func checkPoolCoverage(c *Context) []Finding {
 	if c.loaded("loot/quality_pools") {
 		n := map[string]int{}
 		for _, r := range c.rows("loot/quality_pools") {
-			n[str(r.Data, "source_type")]++
+			n[str(r.Data, "pool_source")]++
 		}
 		for _, st := range c.Targets.QualityPoolSourceTypes {
 			switch n[st] {
@@ -436,4 +434,51 @@ func unsafeValues(v any, at string) []string {
 		return out
 	}
 	return nil
+}
+
+var changeLevels = []string{"C0", "C1", "C2", "C3", "C4"}
+
+// checkApprovals is the approval part of CFG-CHK-013: change_levels lists
+// C0–C4, and a release with C3 or C4 needs at least two approval_ids
+// (06_data/04§13, DEC-2026-081).
+func checkApprovals(row gamedata.Row, id gamedata.Identity) []Finding {
+	var out []Finding
+	need := 1
+	if len(id.ChangeLevels) == 0 {
+		out = append(out, fail(chk013, row, "/change_levels", "change_levels missing: list the change levels C0–C4 of this release"))
+	}
+	for _, l := range id.ChangeLevels {
+		switch {
+		case !slices.Contains(changeLevels, l):
+			out = append(out, fail(chk013, row, "/change_levels", "change level %q is not one of %v", l, changeLevels))
+		case l == "C3" || l == "C4":
+			need = 2
+		}
+	}
+	if len(id.ApprovalIDs) < need {
+		out = append(out, fail(chk013, row, "/approval_ids", "%d approval_ids, a release with change levels %v needs at least %d", len(id.ApprovalIDs), id.ChangeLevels, need))
+	}
+	return out
+}
+
+// checkStatusStacks is CFG-X-STATUS-STACKS: every skill/status row with
+// stack_rule=LAYERS gives max_stacks. Rows whose source text has no limit
+// (Targets.StatusStackLimitPending, ISS-113) only warn.
+func checkStatusStacks(c *Context) []Finding {
+	var out []Finding
+	for _, r := range c.rows("skill/status") {
+		if str(r.Data, "stack_rule") != "LAYERS" {
+			continue
+		}
+		if n, ok := intv(r.Data, "max_stacks"); ok && n >= 1 {
+			continue
+		}
+		f := fail(ExtraStatusStacks, r, "/max_stacks", "LAYERS status %s has no max_stacks", rowID(r))
+		if slices.Contains(c.Targets.StatusStackLimitPending, rowID(r)) {
+			f.Blocking = false
+			f.Message += " (source text gives no limit yet, ISS-113)"
+		}
+		out = append(out, f)
+	}
+	return out
 }

@@ -15,7 +15,7 @@ required: [skill_id, class_owner, monster_owner, soul_owner, name_key, desc_key,
   resource_id, cost, refund_rule, charge_count, budget_coefficient_fp,
   shape, radius, length, width, angle, max_targets, collision, line_of_sight,
   coefficient_fp, flat_value, damage_type, formula_version, hit_timing, blockable, interruptible, interrupt_power,
-  interrupt_by_damage_pct, pvp_self_effect_scale_ref, healing_formula, shield_formula,
+  interrupt_by_damage_bps, pvp_self_effect_scale_ref, healing_formula, shield_formula,
   apply_effect_ids, duration_ms, stack_rule, dispel_tags, DR_group,
   telegraph_asset, cast_cue, impact_cue, vfx_cue, audio_cue, animation_event,
   ai_tags, recommendation_tags, risk_text_key, combat_log_key]
@@ -138,12 +138,12 @@ properties:
   blockable: {type: boolean}
   interruptible: {type: boolean}
   interrupt_power: {type: integer, minimum: 0}
-  # 机制声明的伤害阈值打断（02_requirements/05§7.0 interrupt_by_damage=X%）；未声明为 null。
-  interrupt_by_damage_pct:
+  # 机制声明的伤害阈值打断（02_requirements/05§7.0 interrupt_by_damage=X%），万分比，专项写“X%”按 100=1% 折算
+  # （DEC-2026-081，原名 interrupt_by_damage_pct）；未声明为 null。
+  interrupt_by_damage_bps:
     oneOf:
       - {type: "null"}
-      - {type: integer, minimum: 0, maximum: 100}
-    x-unit: percent
+      - {$ref: ../_common/types.schema.yaml#/$defs/bps}
   # 自疗自盾 PVP 折减（02_requirements/05§6.5）；不含自疗自盾的技能为 null。
   pvp_self_effect_scale_ref:
     oneOf:

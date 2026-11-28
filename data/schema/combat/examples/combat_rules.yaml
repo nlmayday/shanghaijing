@@ -42,13 +42,13 @@ rows:
       stack_rule: SAME_KIND_HIGHEST
       cap_ref: param:COMBAT-COMBAT-RULES-V1/shield.cap
     control_dr:
-      dr_group: HARD_CC
-      step_ratios_fp_ref:
-        - param:COMBAT-COMBAT-RULES-V1/control_dr.step1_ratio_fp
-        - param:COMBAT-COMBAT-RULES-V1/control_dr.step2_ratio_fp
-        - param:COMBAT-COMBAT-RULES-V1/control_dr.step3_ratio_fp
-        - param:COMBAT-COMBAT-RULES-V1/control_dr.step4_ratio_fp
-      reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
+      - dr_group: HARD
+        step_ratios_fp_ref:
+          - param:COMBAT-COMBAT-RULES-V1/control_dr.step1_ratio_fp
+          - param:COMBAT-COMBAT-RULES-V1/control_dr.step2_ratio_fp
+          - param:COMBAT-COMBAT-RULES-V1/control_dr.step3_ratio_fp
+          - param:COMBAT-COMBAT-RULES-V1/control_dr.step4_ratio_fp
+        reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
     interrupt_rules:
       interruptible_tags: [heavy_burst]
       mechanic_declared_interrupts: [TRIAL-GATHER]

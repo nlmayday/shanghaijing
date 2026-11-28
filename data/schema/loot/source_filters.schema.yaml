@@ -11,12 +11,10 @@ properties:
     items:
       type: object
       additionalProperties: false
-      required: [cave_tier_min, rank, max_quality_id]
+      required: [cave_tier_lo, rank, max_quality_id]
       properties:
-        # 临时写法：后缀检查把 _min 当“分钟”且不收枚举，这里是洞天等级下限；检查能区分后去掉 anyOf。
-        cave_tier_min:
-          anyOf:
-            - {enum: [HUANG, XUAN, DI, TIAN]}
+        # 洞天等级区间下限（DEC-2026-081：原名 cave_tier_min）。
+        cave_tier_lo: {enum: [HUANG, XUAN, DI, TIAN]}
         # 与 monster/monster_templates.rank 同一组码。
         rank: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
         max_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}

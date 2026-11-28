@@ -29,6 +29,8 @@ type Identity struct {
 	ChangeID      string   `json:"change_id"`
 	ValidationID  string   `json:"validation_id"`
 	ApprovalIDs   []string `json:"approval_ids"`
+	// ChangeLevels lists the change levels C0–C4 of the release (DEC-2026-081).
+	ChangeLevels []string `json:"change_levels"`
 	// Release is true when data/config/release.yaml was present.
 	Release bool `json:"release"`
 }

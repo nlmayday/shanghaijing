@@ -7,7 +7,7 @@ $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§6.1, 02_requirements/21§9]
 x-primary: template_id
-required: [template_id, slot_id, series_id, realm_band, allowed_classes, base_axis, base_value, base_epu,
+required: [template_id, slot_id, series_id, realm_band, allowed_classes, base_axis, base_value,
   source_group_ids, icon_asset_id]
 properties:
   template_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
@@ -18,7 +18,7 @@ properties:
   realm_band: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
   # 门派武器写一个门派；通用部位写空列表（21§2“通用”）。
   allowed_classes: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: class/classes}
-  # 基础属性轴，顺序即 base_value 每项、base_epu 的顺序；取值同 item/slots.fixed_axes。
+  # 基础属性轴，顺序即 base_value 每项的顺序；取值同 item/slots.fixed_axes。
   base_axis:
     type: array
     minItems: 1
@@ -36,12 +36,7 @@ properties:
       minItems: 1
       maxItems: 2
       items: {type: integer, minimum: 0, x-unit: stat}
-  # 基础 EPU，按 base_axis 顺序（07§6 八部位标准基础 EPU 表）。EPU 为定点数，x-scale 10000 = 1 EPU。
-  base_epu:
-    type: array
-    minItems: 1
-    maxItems: 2
-    items: {type: integer, minimum: 0, x-unit: EPU, x-scale: 10000}
+  # 基础 EPU 不在本表：只以 item/slots.base_epu 为准（DEC-2026-083）。
   # 合法来源过滤器（06_data/04§8.3：过滤器→合法模板走本字段，写 loot/source_filters 的 id）。
   source_group_ids:
     $ref: ../_common/types.schema.yaml#/$defs/object_ids

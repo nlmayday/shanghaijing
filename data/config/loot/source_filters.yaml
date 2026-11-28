@@ -16,30 +16,30 @@ rows:
 - id: src_base_lianqi
   display_name_key: loc.loot.source_filter.lianqi
   quality_caps:
-  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  - {cave_tier_lo: XUAN, rank: NORMAL, max_quality_id: bao}
   binding_filter: UNBOUND
   illegal_quality_action: REMOVE_AND_RENORMALIZE
 - id: src_base_zhuji
   display_name_key: loc.loot.source_filter.zhuji
   quality_caps:
-  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  - {cave_tier_lo: XUAN, rank: NORMAL, max_quality_id: bao}
   binding_filter: UNBOUND
   illegal_quality_action: REMOVE_AND_RENORMALIZE
 - id: src_base_jindan
   display_name_key: loc.loot.source_filter.jindan
   quality_caps:
-  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  - {cave_tier_lo: XUAN, rank: NORMAL, max_quality_id: bao}
   binding_filter: UNBOUND
   illegal_quality_action: REMOVE_AND_RENORMALIZE
 - id: src_base_yuanying
   display_name_key: loc.loot.source_filter.yuanying
   quality_caps:
-  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  - {cave_tier_lo: XUAN, rank: NORMAL, max_quality_id: bao}
   binding_filter: UNBOUND
   illegal_quality_action: REMOVE_AND_RENORMALIZE
 - id: src_base_huashen
   display_name_key: loc.loot.source_filter.huashen
   quality_caps:
-  - {cave_tier_min: XUAN, rank: NORMAL, max_quality_id: bao}
+  - {cave_tier_lo: XUAN, rank: NORMAL, max_quality_id: bao}
   binding_filter: UNBOUND
   illegal_quality_action: REMOVE_AND_RENORMALIZE

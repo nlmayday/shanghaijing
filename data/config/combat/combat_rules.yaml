@@ -1,4 +1,4 @@
-# 只写参数引用与列引用（06_data/04§5.4）。control_dr 只有一个分组字段，定身、沉默、缴械用同一序列与重置时间（05§7.1，ISS-089）。
+# 只写参数引用与列引用（06_data/04§5.4）。control_dr 按 dr_group 列四行（HARD、ROOT、SILENCE、DISARM），同一序列与重置时间（05§7.1，DEC-2026-081）。
 # 攻击上限作用于 ATK_MIN 与 ATK_MAX 的平均值，两行引用同一参数；脱战移速上限用 overflow_rule=TRUNCATE_OUT_OF_COMBAT 区分。
 table: combat_rules
 sources: [02_requirements/05§2.2, 02_requirements/05§3, 02_requirements/05§4, 02_requirements/05§6, 02_requirements/05§7, 02_requirements/05§8, 02_requirements/05§10, 02_requirements/04§3]
@@ -35,7 +35,16 @@ rows:
   recovery_budget: {window_ms_ref: 'param:COMBAT-COMBAT-RULES-V1/recovery_budget.window_ms', cap_ref: 'param:COMBAT-COMBAT-RULES-V1/recovery_budget.cap'}
   shield_rules: {stack_rule: SAME_KIND_HIGHER_ELSE_EARLIEST_EXPIRY, cap_ref: 'param:COMBAT-COMBAT-RULES-V1/shield_rules.cap'}
   control_dr:
-    dr_group: HARD
+  - dr_group: HARD
+    step_ratios_fp_ref: ['param:COMBAT-COMBAT-RULES-V1/control_dr.step_1', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_2', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_3', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_4']
+    reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
+  - dr_group: ROOT
+    step_ratios_fp_ref: ['param:COMBAT-COMBAT-RULES-V1/control_dr.step_1', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_2', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_3', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_4']
+    reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
+  - dr_group: SILENCE
+    step_ratios_fp_ref: ['param:COMBAT-COMBAT-RULES-V1/control_dr.step_1', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_2', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_3', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_4']
+    reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
+  - dr_group: DISARM
     step_ratios_fp_ref: ['param:COMBAT-COMBAT-RULES-V1/control_dr.step_1', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_2', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_3', 'param:COMBAT-COMBAT-RULES-V1/control_dr.step_4']
     reset_ms_ref: param:COMBAT-COMBAT-RULES-V1/control_dr.reset_ms
   interrupt_rules:

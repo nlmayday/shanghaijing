@@ -174,7 +174,8 @@ params:
 | `effective_at` | 发布清单 | RFC 3339 UTC；开发快照取加载时间 |
 | `change_id` | 发布清单 | `CHG-` 开头（`06_data/04`§3 的示例格式） |
 | `validation_id` | `shj-cfg check` 通过后生成 | `VAL-<哈希前 12 位>-<YYYYMMDDTHHMMSSZ>`，对应的校验报告必须写着同一个 `config_hash` |
-| `approval_ids` | 发布清单 | 审批单号列表；含 C3、C4 级改动（`06_data/04`§13）时至少两个 |
+| `change_levels` | 发布清单 | 本次发布含的改动等级列表，取值 `C0`–`C4`（`06_data/04`§13，DEC-2026-081）；发布模式必填 |
+| `approval_ids` | 发布清单 | 审批单号列表；`change_levels` 含 C3 或 C4 时至少两个，否则至少一个 |
 
 `approval_ids` 来自 CFG-CHK-013 的“approval”，`06_data/04`§1 没有给字段名，本合同定名。
 
@@ -187,7 +188,7 @@ params:
 
 P0-D05 测试里“改一个字节哈希不同”按值的字节理解：改注释或空白不改变哈希，这是有意的。
 
-CFG-CHK-013 在发布模式（有 `release.yaml`，或 `shj-cfg` 以发布方式运行）下是阻塞级：缺 `config_hash`、`change_id`、`validation_id` 或应有的 `approval_ids` 即失败。开发模式（`make data-check`、单元测试）没有发布清单，报告“开发快照”，不阻塞。
+CFG-CHK-013 在发布模式（有 `release.yaml`，或 `shj-cfg` 以发布方式运行）下是阻塞级：缺 `config_hash`、`change_id`、`validation_id`、`change_levels` 或应有数量的 `approval_ids` 即失败。开发模式（`make data-check`、单元测试）没有发布清单，报告“开发快照”，不阻塞。
 
 快照身份的去向：加载器的快照对象（P0-D05）、结构化日志的配置哈希字段（P0-S02）、工作台响应（P0-S06）、构建产物版本信息（P0-D01），以及之后各阶段事件里记录的配置哈希（`06_data/04`§1 第 5 条）。
 

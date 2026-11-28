@@ -136,7 +136,7 @@ func TestD10Monsters(t *testing.T) {
 		if m["status"] != "draft" {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
-		lo, hi := ival(t, m["node_min"]), ival(t, m["node_max"])
+		lo, hi := ival(t, m["node_lo"]), ival(t, m["node_hi"])
 		if lo < 1 || hi > 20 || lo > hi {
 			t.Errorf("monster %s node range %d–%d", id, lo, hi)
 		}
@@ -219,7 +219,7 @@ func checkPools(t *testing.T, tb, pkg, file, field string, n int) {
 		t.Errorf("%s has %d rows, want %d", tb, len(rows), n)
 	}
 	for _, r := range rows {
-		id := str(r["source_type"]) + str(r["pool_scene"])
+		id := str(r["pool_source"]) + str(r["pool_scene"])
 		if k, ok := poolKey[id]; ok {
 			id = k
 		}

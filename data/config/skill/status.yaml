@@ -1,4 +1,5 @@
 # 门派资源态的状态 id 专项只有中文名：flaw 破绽、sword_qi 剑气、counter 反击、steadfast 坚守、vitality 生息、synergy 协同。
+# max_stacks 取 02_requirements/04 功法节点：剑气 3、协同 3、坚守 1；反击原文“不叠层”取 1；破绽、生息原文没写上限，暂空（ISS-113）。
 table: status
 sources: [02_requirements/05§7.0, 02_requirements/05§7.0.1, 02_requirements/05§7.1, 02_requirements/04§5.1, 06_data/04§5.8]
 defaults:
@@ -177,6 +178,7 @@ rows:
   status_id: sword_qi
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
+  max_stacks: 3
   dispel_level: NONE
   end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
@@ -186,6 +188,7 @@ rows:
   status_id: counter
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
+  max_stacks: 1
   dispel_level: NONE
   end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
@@ -195,6 +198,7 @@ rows:
   status_id: steadfast
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
+  max_stacks: 1
   dispel_level: NONE
   end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
@@ -213,6 +217,7 @@ rows:
   status_id: synergy
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
+  max_stacks: 3
   dispel_level: NONE
   end_rules: [EXPIRE, CONSUMED, OUT_OF_COMBAT]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}

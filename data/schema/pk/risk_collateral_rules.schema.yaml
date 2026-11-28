@@ -10,7 +10,7 @@ required: [cave_tier, min_soul_quality, eligibility, second_active_slot, escrow_
   forfeit_condition, forfeit_roll_rate_ref, forfeit_amount, forfeit_destination, no_hit_action, safe_exit_action,
   death_rule_ref, disconnect_policy, state_machine_ref]
 properties:
-  # 本字段文档没有列取值，沿用同文档 source_filters.cave_tier_min 的洞天等级码。
+  # 本字段文档没有列取值，沿用同文档 source_filters.cave_tier_lo 的洞天等级码。
   cave_tier: {enum: [HUANG, XUAN, DI, TIAN]}
   min_soul_quality: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
   eligibility: {const: NO_ELIGIBLE_WILD_SOUL}

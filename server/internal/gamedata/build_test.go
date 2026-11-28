@@ -59,6 +59,7 @@ effective_at: "2026-11-28T00:00:00Z"
 change_id: CHG-1
 validation_id: VAL-abc
 approval_ids: [APR-1, APR-2]
+change_levels: [C1]
 `), 0o644)
 	snap, err := loader(t, sch).Load(cfg)
 	if err != nil {

@@ -59,17 +59,22 @@ properties:
       # 护盾叠加规则（05§7.0.1 SHIELD“同类取高、异类按到期”）；原文没给机器码，暂用大写机器码。
       stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
       cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 按递减分组的列表（DEC-2026-081）：HARD（眩晕、击飞、恐惧、震慑）、ROOT、SILENCE、DISARM 各一行，
+  # 出处 05§7.1；dr_group 与 skill/status.dr_group 同值域。
   control_dr:
-    type: object
-    additionalProperties: false
-    required: [dr_group, step_ratios_fp_ref, reset_ms_ref]
-    properties:
-      dr_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
-      reset_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
-      step_ratios_fp_ref:
-        type: array
-        minItems: 1
-        items: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [dr_group, step_ratios_fp_ref, reset_ms_ref]
+      properties:
+        dr_group: {enum: [HARD, ROOT, SILENCE, DISARM]}
+        reset_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+        step_ratios_fp_ref:
+          type: array
+          minItems: 1
+          items: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   interrupt_rules:
     type: object
     additionalProperties: false
@@ -121,19 +126,17 @@ properties:
         hard_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
         # 溢出规则（05§10.5）；原文没给机器码，暂用大写机器码。
         overflow_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
-  # 原文只写“rounding”，未给形状；按公式字段的取整写法：一种方式，或按步骤列出。
+  # 按步骤的取整列表（DEC-2026-081）：step 取公式库导出的取整点名。
   rounding:
-    oneOf:
-      - {$ref: ../_common/types.schema.yaml#/$defs/rounding_mode}
-      - type: array
-        minItems: 1
-        items:
-          type: object
-          additionalProperties: false
-          required: [step, mode]
-          properties:
-            step: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
-            mode: {$ref: ../_common/types.schema.yaml#/$defs/rounding_mode}
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [step, mode]
+      properties:
+        step: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
+        mode: {$ref: ../_common/types.schema.yaml#/$defs/rounding_mode}
   attack_spread_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # 脱战时长 out_of_combat_ms{pve_ref, pvp_ref}（DEC-2026-054；05§2.2）。
   out_of_combat_ms:

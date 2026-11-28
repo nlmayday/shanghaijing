@@ -34,6 +34,9 @@ properties:
   dr_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   interrupt_power: {type: integer, minimum: 0}
   super_armor_immune: {type: boolean}
+  # 叠层上限，单位层数（DEC-2026-081）；只有 stack_rule=LAYERS 的行有，取值读 04§5.3、§6.3、§7.3、§8.3 功法节点。
+  # 必填由校验器 CFG-X-STATUS-STACKS 查（破绽、生息原文没写上限，登记 ISS 后暂空，对这两行告警）。
+  max_stacks: {type: integer, minimum: 1, x-unit: layers}
   knockback:
     type: object
     additionalProperties: false
@@ -48,4 +51,11 @@ then:
   required: [knockback]
 else:
   not: {required: [knockback]}
+# max_stacks 只属于 LAYERS 状态。
+allOf:
+  - if:
+      not:
+        properties: {stack_rule: {const: LAYERS}}
+    then:
+      properties: {max_stacks: false}
 unevaluatedProperties: false

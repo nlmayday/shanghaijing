@@ -29,8 +29,8 @@ rows:
     contribution_rule_id: first_hit
     loot_profile_id: normal_field
     asset_bundle_id: MON_QINGQIUFOX_BODY_ATLAS_V001
-    node_min: 1
-    node_max: 2
+    node_lo: 1
+    node_hi: 2
     soul_species_pool:
       - {species_id: jiuwei, weight: 1}
       - {species_id: qiongqi, weight: 1}
@@ -51,7 +51,7 @@ rows:
     contribution_rule_id: boss_contribution
     loot_profile_id: team_boss_instance
     asset_bundle_id: MON_TEAMBOSS_BODY_ATLAS_V001
-    node_min: 20
-    node_max: 20
+    node_lo: 20
+    node_hi: 20
     soul_species_pool: []
     audio_cue_id: AUD_MON_TEAMBOSS_DEATH_A_V001

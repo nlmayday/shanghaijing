@@ -22,7 +22,7 @@ var suffixRules = []suffixRule{
 	{suffix: "_ids", defs: []string{"object_id", "code_id", "resource_id", "quality_id", "object_ids", "code_ids"}, enumOK: true, itemsOnly: true},
 	{suffix: "_ttl", defs: []string{"ttl", "ms"}},
 	{suffix: "_ms", defs: []string{"ms"}},
-	{suffix: "_min", defs: []string{"min"}, enumOK: true, intOK: true}, // also a lower bound (node_min, cave_tier_min; ISSUES)
+	{suffix: "_min", defs: []string{"min"}},
 	{suffix: "_bps", defs: []string{"bps", "bps_wide", "bps_signed"}},
 	{suffix: "_weight", defs: []string{"weight"}},
 	{suffix: "_count", defs: []string{"count"}},
