@@ -28,6 +28,15 @@ expect() {
 expect pass check-fmt "干净的 Go 代码通过格式检查"
 expect pass check-ts "干净的 TypeScript 通过类型检查"
 
+# 非 race 构建的大样本检验（//go:build !race）也要在 make check 里跑。
+plan="$(make -n check 2>/dev/null)"
+if grep -E 'go -C server test .*\./internal/rules/\.\.\.' <<<"${plan}" | grep -vq -- '-race'; then
+  echo "ok   make check 含不带 -race 的 rules 测试"
+else
+  echo "FAIL make check 没有不带 -race 的 rules 测试"
+  fail=1
+fi
+
 printf 'package main\nfunc  zzSelftest( ) {}\n' > "${bad_go}"
 expect fail check-fmt "未格式化的 Go 文件使格式检查失败"
 rm -f "${bad_go}"
