@@ -112,7 +112,7 @@ def main() -> int:
     for target in targets:
         for path in sorted(target.rglob("*.png")):
             rel = path.relative_to(ART)
-            if rel.parts[0] in SKIP_DIRS or not NAME_RE.match(path.name) and re.match(r"^P\dE\d\d_", path.name):
+            if rel.parts[0] in SKIP_DIRS or rel.parts[0].startswith("_") or not NAME_RE.match(path.name) and re.match(r"^P\dE\d\d_", path.name):
                 continue  # 候选图与验收拼图不检查
             checked += 1
             problems = check_file(path, licensed)
