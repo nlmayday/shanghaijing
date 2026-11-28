@@ -180,7 +180,7 @@ func (j jsonMechanics) mechanics(m jsonManual) Mechanics {
 // nodes adds the buffs and the node mana refunds, shields and interrupt
 // rules (DEC-2026-089).
 func (j jsonMechanics) nodes(out *Mechanics) {
-	kinds := map[string]attr.ValueKind{"": attr.KindFixed, "fixed": attr.KindFixed, "ratio": attr.KindRatio}
+	kinds := map[string]attr.ValueKind{"fixed": attr.KindFixed, "ratio": attr.KindRatio} // unset: the kernel default (fixed)
 	for _, b := range j.Buffs {
 		out.Buffs = append(out.Buffs, BuffDef{ID: b.ID, Skill: build.SkillID(b.Skill), Status: b.Status, OnTarget: b.OnTarget, OnHit: b.OnHit,
 			Stat: attr.StatID(b.Stat), Kind: kinds[b.Kind], Value: b.Value, Duration: num.Millis(b.DurationMS), PVPSelfScale: b.PVPSelfScale,

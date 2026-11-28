@@ -294,7 +294,8 @@ func (k TimelineKit) mechanics(src Source, b Bundle, m map[string]any, mk *Manua
 
 // cloneMechanics deep-copies the slices a later realm's nodes append to.
 func cloneMechanics(m timeline.Mechanics) timeline.Mechanics {
-	out := timeline.Mechanics{Cooldowns: slices.Clone(m.Cooldowns), Skills: slices.Clone(m.Skills), Distance: slices.Clone(m.Distance), Effects: slices.Clone(m.Effects)}
+	out := timeline.Mechanics{Cooldowns: slices.Clone(m.Cooldowns), Skills: slices.Clone(m.Skills), Distance: slices.Clone(m.Distance), Effects: slices.Clone(m.Effects),
+		Buffs: slices.Clone(m.Buffs), ManaRefunds: slices.Clone(m.ManaRefunds), Shields: slices.Clone(m.Shields), Interrupts: slices.Clone(m.Interrupts)}
 	for _, r := range m.Resources {
 		r.Gains, r.Consumes = slices.Clone(r.Gains), slices.Clone(r.Consumes)
 		out.Resources = append(out.Resources, r)

@@ -1,5 +1,5 @@
 {
-  "_source": "02_requirements/04 §5.2、§6.2、§7.2、§8.2 (技能系数、冷却、前摇), §5.3、§6.3、§7.3、§8.3 (功法节点: 破绽、剑气、反击、毒蚀、兽印、协同、距离增伤、突进减破军斩CD), §9.1 (八功法系数/秒与口径: 严格3槽、满节奏、不计前摇空档、目标始终带破绽/兽印或处于毒雾内), §9.2 (灵力); 02_requirements/23 §5 (八条标准技能栏). Shapes and max_targets follow 04 §5.2–§8.2 (an area without max_targets hits every target); buffs, mana_refunds, shields and interrupts are the skill status effects and manual nodes of DEC-2026-089 (04 §5.2–§8.3: 霸体, 金身减伤, 不动壁格挡, 封脉禁疗, 风缚减速, 节点回蓝、护盾、打断返还); 震脉反击 casts without a counter at 80% (04 §6.2), 灵兽扑袭 refreshes 兽印 only on marked targets (04 §8.3 契兽筑基), 缚灵术 cuts 御风步 by 1 s once per 10 s (04 §8.3 御风筑基). recovery_ms is not in the design and is 0 here; normal-mode results therefore only reflect windup gaps. assume_target lists the target states §9.1 treats as always present. The 血煞 dummy hits every dummy_interval_ms to drive counters. Each resource names a status dictionary row (testdata/kernel.json statuses): stack rule and max stacks come from there; 毒蚀 (poison_dot) duration, tick interval and per-layer coefficient are the applying effect's duration_ms, tick_interval_ms and coefficient_fp (04 §7.3).",
+  "_source": "02_requirements/04 §5.2、§6.2、§7.2、§8.2 (技能系数、冷却、前摇), §5.3、§6.3、§7.3、§8.3 (功法节点: 破绽、剑气、反击、毒蚀、兽印、协同、距离增伤、突进减破军斩CD), §9.1 (八功法系数/秒与口径: 严格3槽、满节奏、不计前摇空档、目标始终带破绽/兽印或处于毒雾内), §9.2 (灵力); 02_requirements/23 §5 (八条标准技能栏). Shapes and max_targets follow 04 §5.2–§8.2 (an area without max_targets hits every target); buffs, mana_refunds and shields are the skill status effects and the nodes through 金丹 of DEC-2026-089 (04 §5.2–§8.3: 霸体, 金身减伤, 不动壁格挡, 封脉禁疗与毒经筑基, 风缚减速, 青元金丹回蓝, 金刚炼气坚守与筑基护盾); 震脉反击 casts without a counter at 80% (04 §6.2), 灵兽扑袭 refreshes 兽印 only on marked targets (04 §8.3 契兽筑基), 缚灵术 cuts 御风步 by 1 s once per 10 s (04 §8.3 御风筑基). recovery_ms is not in the design and is 0 here; normal-mode results therefore only reflect windup gaps. assume_target lists the target states §9.1 treats as always present. The 血煞 dummy hits every dummy_interval_ms to drive counters. Each resource names a status dictionary row (testdata/kernel.json statuses): stack rule and max stacks come from there; 毒蚀 (poison_dot) duration, tick interval and per-layer coefficient are the applying effect's duration_ms, tick_interval_ms and coefficient_fp (04 §7.3).",
   "attack": 10000,
   "horizon_ms": 3600000,
   "tolerance_bps": 50,
@@ -13,7 +13,6 @@
      "assume_target": ["flaw"],
      "mechanics": {
       "buffs": [{"id": "qmj_a2_super_armor", "skill": "QMJ-A2", "status": "super_armor", "duration_ms": 800}],
-      "interrupts": [{"skill": "QMJ-S1", "mp_cost_bps": 0, "cooldown_bps": 2500}],
       "resources": [{"status": "flaw", "on_target": true, "duration_ms": 5000,
         "gains": [{"skills": ["QMJ-A0", "QMJ-A1", "QMJ-A2", "QMJ-S1"], "hits_per_stack": 3}],
         "consumes": [{"skill": "QMJ-A1", "mode": "ALL", "group_bps": 2000}, {"skill": "QMJ-S1", "mode": "ALL", "group_bps": 3000}]}],
@@ -25,7 +24,6 @@
       {"id": "QMJ-Q1", "cd_ms": 10000, "windup_ms": 300, "coef_fp": 14000, "cost": 7, "shape": "CIRCLE", "max_targets": 6}],
      "mechanics": {
       "mana_refunds": [{"status": "sword_qi", "min_stacks": 3, "max_mp_bps": 800, "icd_ms": 10000}],
-      "shields": [{"skill": "QMJ-Q1", "min_targets": 3, "max_hp_bps": 600, "duration_ms": 3000, "icd_ms": 12000}],
       "resources": [{"status": "sword_qi", "duration_ms": 6000,
         "gains": [{"skills": ["QMJ-A0"]}],
         "consumes": [{"skill": "QMJ-A3", "mode": "ALL", "group_per_stack_bps": 800}, {"skill": "QMJ-Q1", "mode": "ALL", "min_stacks": 1, "without_fp": 8000}]}],
@@ -49,10 +47,7 @@
       {"id": "ZYW-X2", "cd_ms": 18000, "windup_ms": 300, "coef_fp": 16000, "cost": 9, "shape": "CIRCLE"}],
      "dummy_interval_ms": 1000,
      "mechanics": {
-      "buffs": [
-       {"id": "zyw_a3_super_armor", "skill": "ZYW-A3", "status": "super_armor", "duration_ms": 600},
-       {"id": "zyw_xue_huashen", "skill": "ZYW-X2", "status": "buff_stat", "on_hit": true, "stat": "DAMAGE_REDUCTION", "value": 1000, "duration_ms": 2000}],
-      "mana_refunds": [{"status": "counter", "min_stacks": 1, "max_mp_bps": 600}],
+      "buffs": [{"id": "zyw_a3_super_armor", "skill": "ZYW-A3", "status": "super_armor", "duration_ms": 600}],
       "resources": [{"status": "counter", "duration_ms": 5000,
         "gains": [{"on_take_hit_after": ["ZYW-X1"], "window_ms": 4000}, {"on_take_hit_after": ["ZYW-A3"], "window_ms": 600}],
         "consumes": [{"skill": "ZYW-X2", "mode": "ALL", "min_stacks": 1, "without_fp": 8000}, {"skill": "ZYW-A0", "mode": "ALL", "min_stacks": 1, "coef_override_fp": 27000}]}]}},
@@ -66,7 +61,6 @@
       "buffs": [
        {"id": "bcd_a3_anti_heal", "skill": "BCD-A3", "status": "anti_heal", "on_target": true, "stat": "ANTI_HEAL", "value": 3500, "duration_ms": 4000},
        {"id": "bcd_du_zhuji", "skill": "BCD-A3", "status": "anti_heal", "on_target": true, "stat": "ANTI_HEAL", "value": 4500, "duration_ms": 4000, "require_target": "poison_dot"}],
-      "mana_refunds": [{"status": "poison_dot", "min_stacks": 3, "max_mp_bps": 800, "icd_ms": 12000}],
       "resources": [
        {"status": "in_poison_field", "on_target": true, "duration_ms": 4000, "gains": [{"skills": ["BCD-A1"]}]},
        {"status": "poison_dot", "on_target": true, "duration_ms": 6000, "tick_interval_ms": 1000, "tick_coef_fp": 1000,
@@ -77,7 +71,7 @@
       {"id": "BCD-A2", "cd_ms": 8000, "windup_ms": 400, "coef_fp": 0, "cost": 9},
       {"id": "BCD-H1", "cd_ms": 16000, "windup_ms": 500, "coef_fp": 0, "cost": 8},
       {"id": "BCD-H2", "cd_ms": 22000, "windup_ms": 300, "coef_fp": 0, "cost": 11}],
-     "mechanics": {}},
+     "mechanics": {"buffs": [{"id": "bcd_h2_heal_received", "skill": "BCD-H2", "status": "buff_stat", "stat": "HEAL_RECEIVED", "value": 1500, "duration_ms": 3000}]}},
     {"name": "万灵·契兽", "static": 1.4792, "basic": {"id": "WLY-A0", "interval_ms": 1000, "coef_fp": 10000},
      "bar": [
       {"id": "WLY-A1", "cd_ms": 6000, "windup_ms": 250, "coef_fp": 12000, "cost": 6},
@@ -85,7 +79,6 @@
       {"id": "WLY-Q2", "cd_ms": 20000, "windup_ms": 650, "coef_fp": 19500, "cost": 10, "hits": 3, "interruptible": true}],
      "assume_target": ["mark"],
      "mechanics": {
-      "mana_refunds": [{"status": "synergy", "min_stacks": 3, "max_mp_bps": 600, "icd_ms": 10000}],
       "resources": [
        {"status": "mark", "on_target": true, "duration_ms": 5000,
         "gains": [{"skills": ["WLY-A0"], "hits_per_stack": 3}, {"skills": ["WLY-Q1"]}, {"skills": ["WLY-A1"], "require_target": "mark"}],

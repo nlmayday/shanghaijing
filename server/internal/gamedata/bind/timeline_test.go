@@ -132,6 +132,9 @@ func mechRules(m timeline.Mechanics, keep map[build.SkillID]bool, conv func(buil
 			for _, s := range ids(g.OnTakeHitAfter) {
 				out = append(out, fmt.Sprintf("gain %s on take-hit after %s window=%d", r.Status, s, g.Window))
 			}
+			if g.WhileBuff != "" {
+				out = append(out, fmt.Sprintf("gain %s on take-hit while %s min=%d", r.Status, g.WhileBuff, g.MinDamage))
+			}
 		}
 		for _, c := range r.Consumes {
 			if s := conv(c.Skill); keep[s] {
@@ -153,6 +156,34 @@ func mechRules(m timeline.Mechanics, keep map[build.SkillID]bool, conv func(buil
 	for _, d := range m.Distance {
 		out = append(out, fmt.Sprintf("distance %d-%d factor=%d", d.Min, d.Max, d.Factor))
 	}
+	out = append(out, nodeRules(m, keep, conv)...)
+	sort.Strings(out)
+	return out
+}
+
+// nodeRules renders the buffs and node rules of DEC-2026-089, sorted
+// together with the other lines.
+func nodeRules(m timeline.Mechanics, keep map[build.SkillID]bool, conv func(build.SkillID) build.SkillID) []string {
+	var out []string
+	for _, b := range m.Buffs {
+		if keep[conv(b.Skill)] {
+			out = append(out, fmt.Sprintf("buff %s by %s status=%s target=%v hit=%v stat=%s kind=%d value=%d dur=%d pvp=%v req=%s",
+				b.ID, conv(b.Skill), b.Status, b.OnTarget, b.OnHit, b.Stat, b.Kind, b.Value, b.Duration, b.PVPSelfScale, b.RequireTarget))
+		}
+	}
+	for _, r := range m.ManaRefunds {
+		out = append(out, fmt.Sprintf("mana on %s min=%d mp=%d icd=%d", r.Status, r.MinStacks, r.MaxMP, r.ICD))
+	}
+	for _, s := range m.Shields {
+		if s.Skill == "" || keep[conv(s.Skill)] {
+			out = append(out, fmt.Sprintf("shield skill=%s min=%d after=%s consume=%s hp=%d dur=%d icd=%d", conv(s.Skill), s.MinTargets, s.AfterBuff, s.Consume, s.MaxHP, s.Duration, s.ICD))
+		}
+	}
+	for _, r := range m.Interrupts {
+		if keep[conv(r.Skill)] {
+			out = append(out, fmt.Sprintf("interrupt %s mp=%d cd=%d", conv(r.Skill), r.MPCost, r.Cooldown))
+		}
+	}
 	sort.Strings(out)
 	return out
 }
@@ -168,20 +199,18 @@ type mechDiff struct {
 // else fails the test (the expectations are not adjusted to the data).
 var knownMechDiffs = map[build.ManualID][]mechDiff{
 	"zyw_xue": {
-		{formal: "consume counter by zyw_x2 ALL min=1 group=0 per=0 coefper=0 override=0 without=8000 require=false",
-			testdata: "consume counter by zyw_x2 ALL min=1 group=0 per=0 coefper=0 override=0 without=8000 require=true",
-			reason:   "测试数据错：04§6.2 震脉反击“无反击状态仅80%”，不是不能施放"},
 		{formal: "consume counter by zyw_a0 ALL min=1 group=5000 per=0 coefper=0 override=18000 without=0 require=false",
 			testdata: "consume counter by zyw_a0 ALL min=1 group=0 per=0 coefper=0 override=27000 without=0 require=false",
 			reason:   "写法不同：04§6.3 筑基“在180%的基础上再提高50%输出组”；测试数据折成270%，只在没有其他输出组加成时相等"},
 	},
-	"wly_qi": {
-		{formal: "gain mark by wly_a1 hps=0 stacks=0 req=mark", testdata: "gain mark by wly_a1 hps=0 stacks=0 req=",
-			reason: "测试数据简化：04§8.3 筑基“灵兽扑袭命中兽印目标……刷新兽印一次”，只刷新已带兽印的目标"},
+	"zyw_jin": {
+		{testdata: "res steadfast target=false dur=0 tick=0/0", reason: "配置缺字段：node.zyw_jin_lianqi.skill_ids（金身诀）没有录入，坚守节点未绑定（已登记 D 线）"},
+		{testdata: "gain steadfast on take-hit while zyw_a2_guard min=800", reason: "同上，04§6.3 金刚炼气"},
+		{testdata: "shield skill= min=0 after=zyw_a2_guard consume=steadfast hp=600 dur=0 icd=0", reason: "配置缺字段：node.zyw_jin_zhuji.skill_ids（金身诀）没有录入，04§6.3 金刚筑基未绑定（已登记 D 线）"},
 	},
-	"wly_feng": {
-		{formal: "cooldown wly_a2→wly_a3 req= amount=1000 icd=10000",
-			reason: "测试数据省略：04§8.3 筑基缚灵术命中后御风步剩余 CD 减 1 秒；御风步无伤害，04§9.1 不计"},
+	"bcd_du": {
+		{testdata: "buff bcd_du_zhuji by bcd_a3 status=anti_heal target=true hit=false stat=ANTI_HEAL kind=0 value=4500 dur=4000 pvp=false req=poison_dot",
+			reason: "配置缺字段：node.bcd_du_zhuji.skill_ids（封脉术）没有录入，04§7.3 毒经筑基未绑定（已登记 D 线）"},
 	},
 }
 

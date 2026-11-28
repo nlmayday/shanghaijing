@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
@@ -19,6 +20,8 @@ type effect struct {
 	Coef, Flat, MaxHP         int64
 	Event, Condition          string
 	ICD                       num.Millis
+	Stat                      string // stat_id of a STAT effect
+	PVPSelf                   bool   // pvp_self_effect_scale_ref set (05 §6.5, 04 §6.2)
 }
 
 func effectsByID(src Source) map[string]effect {
@@ -28,7 +31,8 @@ func effectsByID(src Source) map[string]effect {
 		e := effect{ID: asString(r["effect_id"]), Kind: asString(r["effect_kind"]), Status: asString(r["status_id"]),
 			Handler: asString(r["handler_id"]), Duration: num.Millis(intOf(r, "duration_ms")), Tick: num.Millis(intOf(r, "tick_interval_ms")),
 			Coef: intOf(r, "coefficient_fp"), Flat: intOf(r, "flat_value"), MaxHP: intOf(r, "max_hp_ratio_bps"),
-			Event: asString(tr["event"]), Condition: asString(tr["condition"]), ICD: num.Millis(intOf(tr, "icd_ms"))}
+			Event: asString(tr["event"]), Condition: asString(tr["condition"]), ICD: num.Millis(intOf(tr, "icd_ms")),
+			Stat: asString(r["stat_id"]), PVPSelf: asString(r["pvp_self_effect_scale_ref"]) != ""}
 		out[e.ID] = e
 	}
 	return out
@@ -286,8 +290,10 @@ func applySkillEffect(b *mechBuilder, x mechCtx, e effect) error {
 		b.m.Skills = append(b.m.Skills, timeline.SkillMod{Skill: x.owner, HealCoefficient: num.RatioFP(e.Coef * ticks(e)), HealMaxHP: num.BPS(e.MaxHP)})
 	case e.Handler == "" && (e.Kind == "SHIELD" || e.Kind == "DAMAGE" || isControl(b.statuses[e.Status])):
 		// self shields, field damage and controls go into the contract
+	case e.Handler == "" && e.Kind == "STAT" && e.Stat != "" && isBuffStatus(b.statuses[e.Status]):
+		b.m.Buffs = append(b.m.Buffs, statBuff(b, x.owner, e))
 	case e.Kind == "TAG" && e.Handler == "" && b.statuses[e.Status].Category == combat.CategorySuperArmor:
-		b.skip(e, "霸体不改变木桩与对局结算（内核不读霸体）")
+		b.m.Buffs = append(b.m.Buffs, timeline.BuffDef{ID: e.ID, Skill: x.owner, Status: e.Status, Duration: e.Duration})
 	default:
 		b.skip(e, "内核没有对应机制")
 	}
@@ -302,8 +308,32 @@ func applyNodeEffect(b *mechBuilder, x mechCtx, e effect) error {
 	if e.Handler == "" && e.Kind == "DAMAGE" && b.statuses[e.Status].Category == combat.CategoryDOT && e.Event == "HIT" {
 		return dotOnHit(b, x, e)
 	}
-	b.skip(e, "功法节点的灵力返还、护盾、减伤、前摇缩短、打断返还等内核没有对应机制")
+	b.skip(e, "功法节点的队友减伤、承山护分担护盾、盾破减伤、前摇缩短、乘风返影等内核没有对应机制")
 	return nil
+}
+
+// isBuffStatus: the statuses whose STAT effect is an attribute source of
+// its holder (05 §7.0.1 BUFF_STAT, ANTI_HEAL, SLOW; DEC-2026-089).
+func isBuffStatus(d combat.StatusDef) bool {
+	switch d.Category {
+	case combat.CategoryBuffStat, combat.CategoryAntiHeal, combat.CategorySlow:
+		return true
+	}
+	return false
+}
+
+// statBuff turns a STAT effect into a buff of the owning skill: anti-heal
+// and slows land on the target, buffs on the caster. A slow's row stores
+// its magnitude as a positive MOVE_SPEED_BONUS; the buff lowers MOVE_SPEED
+// by that share instead (MOVE_SPEED_BONUS cannot go below zero).
+func statBuff(b *mechBuilder, owner build.SkillID, e effect) timeline.BuffDef {
+	cat := b.statuses[e.Status].Category
+	d := timeline.BuffDef{ID: e.ID, Skill: owner, Status: e.Status, Stat: attr.StatID(e.Stat), Value: e.Flat, Duration: e.Duration,
+		OnTarget: cat == combat.CategoryAntiHeal || cat == combat.CategorySlow, PVPSelfScale: e.PVPSelf}
+	if cat == combat.CategorySlow {
+		d.Stat, d.Kind, d.Value = attr.StatMoveSpeed, attr.KindRatio, -e.Flat
+	}
+	return d
 }
 
 // ticks is the tick count of a periodic effect, floor(duration / interval)
