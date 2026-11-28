@@ -33,3 +33,29 @@ inherit_op_base 6
 inherit_op_ref_attack 60
 inherit_op_gold 50
 inherit_op_min 1
+# 打造、重铸、分解、材料升阶。出处：02_requirements/22 §1（5 份低一阶合成 1 份高一阶绑定材料，灵石 ceil(10×r_target)）、
+#   §4.1（三件同部位同大境界同品阶基础散件；凡→凡80/灵20，灵→灵80/宝20，宝→宝100；产物节点取最低；资质不含天然极限）、
+#   §4.2（M = max(1, ceil(20×权重×sqrt(A/60)))，灵石 ceil(30×M×r)）、§5（M = max(1, ceil(8×权重×sqrt(A/60)))，灵石 ceil(100×M×r)，单件 4 次）、
+#   §7（M = max(1, floor(5×权重×Q×sqrt(A/60)))，教学装为 0）；02_requirements/10 §10.3（节点内五个装备等级权重 15/20/25/25/15）；07 §4（品阶系数 Q）。
+craft_q_ref_attack 60
+craft_base 20
+craft_gold 30
+reforge_base 8
+reforge_gold 100
+reforge_max 4
+salvage_base 5
+craft_min_material 1
+upgrade_inputs 5
+upgrade_gold 10
+craft_aptitude_scheme crafted
+level_weights 1500 2000 2500 2500 1500
+# grade grade_id order q_fp
+grade fan 1 8000
+grade ling 2 10000
+grade bao 3 12000
+grade xian 4 14000
+grade shen 5 16500
+# recipe input_grade count 输出 grade:weight …
+recipe fan 3 fan:8000 ling:2000
+recipe ling 3 ling:8000 bao:2000
+recipe bao 3 bao:10000

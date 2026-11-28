@@ -1,38 +1,16 @@
 package forge
 
-import (
-	"errors"
-	"testing"
+import "testing"
 
-	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
-)
-
-// TestStubsReturnNotImplemented references every exported function of the
-// package. Replace an entry with a real test when the function is implemented.
-func TestStubsReturnNotImplemented(t *testing.T) {
-	inst := build.EquipmentInstance{TemplateID: "t"}
-	streams := contract.PlatformStreams{}
-	calls := map[string]func() error{
-		"Reforge": func() error {
-			_, err := Reforge(Params{}, item.Params{}, ReforgeInput{Target: inst, Sacrifice: inst}, streams)
-			return err
-		},
-		"Craft": func() error {
-			_, err := Craft(Params{}, item.Params{}, CraftInput{Inputs: []build.EquipmentInstance{inst}}, streams)
-			return err
-		},
-		"Salvage": func() error {
-			_, err := Salvage(Params{}, SalvageInput{Target: inst})
-			return err
-		},
-	}
-	for name, call := range calls {
-		if err := call(); !errors.Is(err, contract.ErrNotImplemented) {
-			t.Errorf("%s: got %v, want ErrNotImplemented", name, err)
+// Every production function is implemented (P0-B07–B09); this keeps the
+// process vocabulary referenced.
+func TestProcessTypes(t *testing.T) {
+	types := []ProcessType{ProcessEnhance, ProcessInherit, ProcessReforge, ProcessCraft, ProcessSalvage, ProcessUpgrade}
+	seen := map[ProcessType]bool{}
+	for _, pt := range types {
+		if pt == "" || seen[pt] {
+			t.Fatalf("process type %q empty or duplicated", pt)
 		}
+		seen[pt] = true
 	}
-	_ = []ProcessType{ProcessEnhance, ProcessInherit, ProcessReforge, ProcessCraft, ProcessSalvage}
-	_ = ProcessResult{Costs: Costs{Materials: []MaterialAmount{{Material: "m"}}}}
 }

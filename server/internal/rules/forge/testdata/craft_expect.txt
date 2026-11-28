@@ -1,0 +1,54 @@
+# 出处：02_requirements/22 §4.2（二十节点整套八部位各打造 1 次：材料、灵石基数）。
+# 列：craft node materials stone_base
+craft 1 21 630
+craft 2 26 780
+craft 3 28 840
+craft 4 30 900
+craft 5 31 930
+craft 6 36 1080
+craft 7 39 1170
+craft 8 41 1230
+craft 9 41 1230
+craft 10 47 1410
+craft 11 51 1530
+craft 12 56 1680
+craft 13 61 1830
+craft 14 67 2010
+craft 15 71 2130
+craft 16 78 2340
+craft 17 82 2460
+craft 18 90 2700
+craft 19 99 2970
+craft 20 108 3240
+# 出处：02_requirements/22 §5（二十节点八部位各重铸 1 次：材料、灵石基数）。
+# 列：reforge node materials stone_base
+reforge 1 10 1000
+reforge 2 11 1100
+reforge 3 11 1100
+reforge 4 15 1500
+reforge 5 17 1700
+reforge 6 18 1800
+reforge 7 18 1800
+reforge 8 19 1900
+reforge 9 20 2000
+reforge 10 21 2100
+reforge 11 21 2100
+reforge 12 26 2600
+reforge 13 28 2800
+reforge 14 29 2900
+reforge 15 30 3000
+reforge 16 32 3200
+reforge 17 36 3600
+reforge 18 39 3900
+reforge 19 41 4100
+reforge 20 46 4600
+# 出处：02_requirements/22 §6（节点 20 逐部位打造、重铸材料与灵石基数，凡/灵/宝/仙/神分解）。
+# 列：node20 slot craft craft_base reforge reforge_base fan ling bao xian shen
+node20 weapon 26 780 11 1100 5 6 7 9 10
+node20 robe 21 630 9 900 4 5 6 7 8
+node20 crown 11 330 5 500 2 2 3 3 4
+node20 bracer 11 330 5 500 2 2 3 3 4
+node20 boots 11 330 5 500 2 2 3 3 4
+node20 necklace 10 300 4 400 1 2 2 3 3
+node20 ring 10 300 4 400 1 2 2 3 3
+node20 pendant 8 240 3 300 1 1 2 2 2

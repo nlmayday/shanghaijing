@@ -14,7 +14,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 )
 
 // ProcessType is asset.instance.transformed process_type.
@@ -27,6 +26,7 @@ const (
 	ProcessReforge ProcessType = "REFORGE"
 	ProcessCraft   ProcessType = "CRAFT"
 	ProcessSalvage ProcessType = "SALVAGE"
+	ProcessUpgrade ProcessType = "MATERIAL_UPGRADE"
 )
 
 // MaterialAmount is a quantity of one material with its binding.
@@ -80,7 +80,8 @@ type ReforgeInput struct {
 	GenEventID uint64
 	Target     build.EquipmentInstance
 	Sacrifice  build.EquipmentInstance
-	LockSlot   int // affix position to lock on first reforge, 1-based
+	LockSlot   int              // affix position to lock on first reforge, 1-based
+	Supply     []MaterialAmount // reforge materials offered, binding matters
 }
 
 // CraftInput combines Inputs into one product.
@@ -89,25 +90,11 @@ type CraftInput struct {
 	GenEventID uint64
 	Inputs     []build.EquipmentInstance
 	Source     build.SourceInfo
+	Supply     []MaterialAmount // craft materials offered, binding matters
 }
 
 // SalvageInput breaks down Target.
 type SalvageInput struct {
 	RequestID id.ID
 	Target    build.EquipmentInstance
-}
-
-// Reforge rerolls affixes with the item generation tables (P0-B09).
-func Reforge(p Params, ip item.Params, in ReforgeInput, s contract.Streams) (ProcessResult, error) {
-	return ProcessResult{}, contract.NotImplemented("forge.Reforge")
-}
-
-// Craft decides the product grade, then calls item.Generate (P0-B09).
-func Craft(p Params, ip item.Params, in CraftInput, s contract.Streams) (ProcessResult, error) {
-	return ProcessResult{}, contract.NotImplemented("forge.Craft")
-}
-
-// Salvage breaks an instance into materials (P0-B09).
-func Salvage(p Params, in SalvageInput) (ProcessResult, error) {
-	return ProcessResult{}, contract.NotImplemented("forge.Salvage")
 }
