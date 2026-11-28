@@ -1,0 +1,124 @@
+// 协议编解码与信封（05_technology/01 §4.1、§7；common.proto）。纯函数，不碰套接字。
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
+import {
+  EnvelopeSchema,
+  ErrorCode,
+  ProtocolVersion,
+  type Envelope,
+} from "../gen/shj/v1/common_pb";
+import type { CopyKey } from "../i18n";
+import { errorCopyKey } from "../i18n/errors";
+
+/** 本客户端实现的协议版本。 */
+export const CLIENT_PROTOCOL_VERSION: number = ProtocolVersion.P0;
+
+export type Payload = Envelope["payload"];
+/** 有内容的负载（发出去的每一帧都必须有）。 */
+export type KnownPayload = Exclude<Payload, { case: undefined }>;
+
+export interface OutgoingFrame {
+  readonly seq: bigint;
+  readonly ack: bigint;
+  readonly requestId: string;
+  readonly payload: KnownPayload;
+}
+
+export type EncodeResult =
+  | { readonly ok: true; readonly bytes: Uint8Array }
+  | { readonly ok: false; readonly error: "frame-too-large"; readonly size: number; readonly limit: number };
+
+/** 编码一帧。超过单帧上限（握手下发的 max_frame_bytes）时拒绝发送，不截断。 */
+export function encodeEnvelope(frame: OutgoingFrame, maxFrameBytes: number): EncodeResult {
+  const message = create(EnvelopeSchema, {
+    protocolVersion: CLIENT_PROTOCOL_VERSION,
+    seq: frame.seq,
+    ack: frame.ack,
+    requestId: frame.requestId,
+    payload: frame.payload,
+  });
+  const bytes = toBinary(EnvelopeSchema, message);
+  if (bytes.length > maxFrameBytes) {
+    return { ok: false, error: "frame-too-large", size: bytes.length, limit: maxFrameBytes };
+  }
+  return { ok: true, bytes };
+}
+
+export interface DecodedFrame {
+  readonly envelope: Envelope & { readonly payload: KnownPayload };
+}
+
+export interface DecodeStats {
+  readonly unknown: number;
+  readonly malformed: number;
+}
+
+export interface Decoder {
+  /** 解出一帧；未知消息类型与损坏的帧返回 null 并计数，从不抛异常。 */
+  decode(bytes: Uint8Array): DecodedFrame | null;
+  stats(): DecodeStats;
+}
+
+export function createDecoder(): Decoder {
+  let unknown = 0;
+  let malformed = 0;
+  return {
+    decode(bytes) {
+      let envelope: Envelope;
+      try {
+        envelope = fromBinary(EnvelopeSchema, bytes);
+      } catch {
+        malformed += 1;
+        return null;
+      }
+      if (envelope.payload.case === undefined) {
+        // 服务端比客户端新：负载编号本客户端不认识（字段只增不改，旧客户端丢弃即可）。
+        unknown += 1;
+        return null;
+      }
+      return { envelope: envelope as DecodedFrame["envelope"] };
+    },
+    stats: () => ({ unknown, malformed }),
+  };
+}
+
+/** 握手下发的连接参数，取自服务端配置，客户端不写死（common.proto HandshakeResponse）。 */
+export interface ConnectionParams {
+  readonly heartbeatIntervalMs: number;
+  readonly disconnectTimeoutMs: number;
+  readonly maxFrameBytes: number;
+}
+
+export type HandshakeOutcome =
+  | {
+      readonly status: "ok";
+      readonly params: ConnectionParams;
+      readonly connectionId: string;
+      readonly configHash: string;
+    }
+  | { readonly status: "upgrade-required"; readonly copyKey: CopyKey }
+  | { readonly status: "failed"; readonly copyKey: CopyKey };
+
+const UPGRADE: HandshakeOutcome = { status: "upgrade-required", copyKey: "loc.err.version_incompatible" };
+const BAD_REPLY: HandshakeOutcome = { status: "failed", copyKey: "loc.err.unspecified" };
+
+/** 判定握手结果：服务端回的第一帧负载。 */
+export function evaluateHandshake(payload: Payload): HandshakeOutcome {
+  if (payload.case === "error") {
+    if (payload.value.code === ErrorCode.VERSION_INCOMPATIBLE) return UPGRADE;
+    return { status: "failed", copyKey: errorCopyKey(payload.value.code) };
+  }
+  if (payload.case !== "handshakeResponse") return BAD_REPLY;
+  const r = payload.value;
+  if (CLIENT_PROTOCOL_VERSION < r.minProtocolVersion || CLIENT_PROTOCOL_VERSION > r.maxProtocolVersion) return UPGRADE;
+  const params: ConnectionParams = {
+    heartbeatIntervalMs: Number(r.heartbeatIntervalMs),
+    disconnectTimeoutMs: Number(r.disconnectTimeoutMs),
+    maxFrameBytes: r.maxFrameBytes,
+  };
+  const valid =
+    params.heartbeatIntervalMs > 0 &&
+    params.disconnectTimeoutMs > params.heartbeatIntervalMs &&
+    params.maxFrameBytes > 0;
+  if (!valid) return BAD_REPLY;
+  return { status: "ok", params, connectionId: r.connectionId, configHash: r.configHash };
+}

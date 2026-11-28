@@ -12,7 +12,7 @@
     "lint": "eslint . && node scripts/check-styles.ts && node scripts/check-i18n.ts",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "budget": "node scripts/check-budget.ts",
+    "budget": "node scripts/check-budget.ts && node scripts/measure-layers.ts",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run budget"
   },
   "dependencies": {
