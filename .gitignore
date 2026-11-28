@@ -1,19 +1,19 @@
 # 设计文档：只在开发机上，不进公开仓库
-/00_governance/
-/01_product/
-/02_requirements/
-/03_content/
-/04_ux/
-/05_technology/
-/06_data/
-/07_qa/
-/08_operations/
-/archive/
-/reviews/
+/00_governance
+/01_product
+/02_requirements
+/03_content
+/04_ux
+/05_technology
+/06_data
+/07_qa
+/08_operations
+/archive
+/reviews
 /DESIGN_INDEX.md
 
 # 生成的美术原图：暂不公开，只在开发机上
-/art/
+/art
 
 # 本机与密钥
 .env
@@ -29,6 +29,8 @@ node_modules/
 dist/
 coverage/
 *.out
+*.coverprofile
+coverage.html
 *.test
 /server/bin/
 /reports/

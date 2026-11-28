@@ -59,14 +59,14 @@ P0 不做联网玩法：没有账号、没有世界循环、没有资产。
     - `02_requirements/24`§7.1 说精英及以上来源的散件出售价“每件不超过 2 灵石”，按同一公式化神神品武器是 3 灵石。
   - 完成标准：`ISSUES.md` 里上述五条都有结论；本目录文件里没有悬空的节号或编号
 
-- [ ] **P0-S01 仓库骨架与工具链版本**（S；依赖 P0-S00）
+- [x] **P0-S01 仓库骨架与工具链版本**（S；依赖 P0-S00）
   - 依据：`AGENTS.md`§2、§9、§11；`05_technology/01`§1；NFR-MAINT-005、NFR-SEC-005
   - 实现：
-    - [ ] 建立 `AGENTS.md`§2 的全部顶层目录，每个目录放一份说明归属线的 `README.md`
-    - [ ] 定 Go 模块路径与 Go 版本（`server/go.mod`）、Node 与 pnpm 版本（`.node-version`、根 `package.json` 的工作区：`web`、`ops`、`e2e`、`tools/*`）
-    - [ ] `.gitignore`：设计文档目录（`00_governance`～`08_operations`、`archive`、`reviews`、`DESIGN_INDEX.md`）、生成物、`.env`、素材包、覆盖率报告
-    - [ ] 定环境变量名：`SHJ_DEV_HOST`（开发机）、`SHJ_REF_DIR`（参考项目）、`SHJ_DESIGN_DIR`（设计文档主检出目录）；定开发机端口段 18000–18999 的分配表（网页、工作台接口、游戏服、PostgreSQL、Redis 各一个），写进 `deploy/PORTS.md`
-    - [ ] 空的 `Makefile`，列出 `AGENTS.md`§11 的全部目标名，目标体由 P0-D01 填
+    - [x] 建立 `AGENTS.md`§2 的全部顶层目录，每个目录放一份说明归属线的 `README.md`
+    - [x] 定 Go 模块路径与 Go 版本（`server/go.mod`）、Node 与 pnpm 版本（`.node-version`、根 `package.json` 的工作区：`web`、`ops`、`e2e`、`tools/*`）
+    - [x] `.gitignore`：设计文档目录（`00_governance`～`08_operations`、`archive`、`reviews`、`DESIGN_INDEX.md`）、生成物、`.env`、素材包、覆盖率报告
+    - [x] 定环境变量名：`SHJ_DEV_HOST`（开发机）、`SHJ_REF_DIR`（参考项目）、`SHJ_DESIGN_DIR`（设计文档主检出目录）；定开发机端口段 18000–18999 的分配表（网页、工作台接口、游戏服、PostgreSQL、Redis 各一个），写进 `deploy/PORTS.md`
+    - [x] 空的 `Makefile`，列出 `AGENTS.md`§11 的全部目标名，目标体由 P0-D01 填
   - 完成标准：`cd server && go build ./...` 通过；`pnpm install` 通过；`git status` 不显示任何设计文档
 
 - [ ] **P0-S02 `platform`：时钟、三条随机流、ID、日志接口**（M；依赖 P0-S01）
