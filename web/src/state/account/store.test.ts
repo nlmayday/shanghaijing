@@ -1,0 +1,348 @@
+import { create } from "@bufbuild/protobuf";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  CharacterSummarySchema,
+  ConfirmTakeoverResponseSchema,
+  CreateCharacterResponseSchema,
+  ListCharactersResponseSchema,
+  LoginOutcome,
+  LoginResponseSchema,
+  LogoutResponseSchema,
+  RegisterResponseSchema,
+  SelectCharacterResponseSchema,
+} from "../../gen/shj/v1/account_pb";
+import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import type { AccountClient, Result } from "./client";
+import { makeAccountError } from "./errors";
+import { createAccountStore, type SessionStorageLike } from "./store";
+
+const TOK = "SECRET-TOKEN";
+const ok = <T,>(value: T): Result<T> => ({ ok: true, value });
+const fail = <T,>(code: ErrorCode): Result<T> => ({ ok: false, error: makeAccountError(code, [], false) });
+
+function memoryStorage(): SessionStorageLike & { readonly data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+function fakeClient(over: Partial<AccountClient> = {}): AccountClient {
+  return {
+    register: async () => ok(create(RegisterResponseSchema, { accountId: "a1" })),
+    login: async () =>
+      ok(
+        create(LoginResponseSchema, {
+          outcome: LoginOutcome.READY,
+          accountId: "a1",
+          sessionToken: TOK,
+          sessionExpiresAtUnixMs: 9_000_000n,
+        }),
+      ),
+    logout: async () => ok(create(LogoutResponseSchema, {})),
+    listCharacters: async () =>
+      ok(
+        create(ListCharactersResponseSchema, {
+          characters: [create(CharacterSummarySchema, { characterId: "c1", name: "甲" })],
+          slotCount: 3,
+          openClassIds: ["sword"],
+        }),
+      ),
+    createCharacter: async () =>
+      ok(create(CreateCharacterResponseSchema, { character: create(CharacterSummarySchema, { characterId: "c2" }) })),
+    selectCharacter: async () =>
+      ok(create(SelectCharacterResponseSchema, { connectionTicket: "TICKET", ticketExpiresAtUnixMs: 5n, gatewayPath: "/ws" })),
+    confirmTakeover: async () =>
+      ok(create(ConfirmTakeoverResponseSchema, { sessionToken: "NEW-TOKEN", sessionExpiresAtUnixMs: 9_500_000n })),
+    ...over,
+  };
+}
+
+function mk(over: Partial<AccountClient> = {}, storage?: SessionStorageLike) {
+  let n = 0;
+  return createAccountStore({
+    client: fakeClient(over),
+    now: () => 1_000_000,
+    ...(storage ? { storage } : {}),
+    newRequestId: () => `req-${(n += 1)}`,
+  });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("账号状态层：登录与注册", () => {
+  it("注册成功不建立会话", async () => {
+    const s = mk();
+    expect(await s.register("a", "b")).toBe(true);
+    expect(s.get().session.status).toBe("anonymous");
+    expect(s.get().operation).toEqual({ status: "done", action: "register" });
+  });
+
+  it("登录成功建立会话，过期时间转为数字毫秒", async () => {
+    const s = mk();
+    expect(await s.login("a", "b")).toBe(true);
+    expect(s.get().session).toEqual({
+      status: "authenticated",
+      accountId: "a1",
+      token: TOK,
+      expiresAtMs: 9_000_000,
+    });
+  });
+
+  it("登录失败：会话保持匿名，操作状态带错误状态", async () => {
+    const s = mk({ login: async () => fail(ErrorCode.AUTH_INVALID_CREDENTIALS) });
+    expect(await s.login("a", "b")).toBe(false);
+    expect(s.get().session.status).toBe("anonymous");
+    const op = s.get().operation;
+    expect(op.status === "failed" && op.error.kind).toBe("invalid-credentials");
+  });
+
+  it("需要顶号：进入 takeover-pending，不建立会话；确认后得到新会话", async () => {
+    const s = mk({
+      login: async () =>
+        ok(
+          create(LoginResponseSchema, {
+            outcome: LoginOutcome.TAKEOVER_REQUIRED,
+            accountId: "a1",
+            takeoverToken: "TK",
+            takeoverExpiresAtUnixMs: 2_000_000n,
+          }),
+        ),
+    });
+    await s.login("a", "b");
+    expect(s.get().session).toMatchObject({ status: "takeover-pending", takeoverToken: "TK" });
+    expect(await s.confirmTakeover(true)).toBe(true);
+    expect(s.get().session).toMatchObject({ status: "authenticated", token: "NEW-TOKEN", expiresAtMs: 9_500_000 });
+  });
+
+  it("取消顶号：回到匿名", async () => {
+    const s = mk({
+      login: async () =>
+        ok(create(LoginResponseSchema, { outcome: LoginOutcome.TAKEOVER_REQUIRED, accountId: "a1", takeoverToken: "TK" })),
+      confirmTakeover: async () => ok(create(ConfirmTakeoverResponseSchema, {})),
+    });
+    await s.login("a", "b");
+    expect(await s.confirmTakeover(false)).toBe(true);
+    expect(s.get().session.status).toBe("anonymous");
+  });
+
+  it("顶号确认过期：回到匿名并报 takeover-expired", async () => {
+    const s = mk({
+      login: async () =>
+        ok(create(LoginResponseSchema, { outcome: LoginOutcome.TAKEOVER_REQUIRED, accountId: "a1", takeoverToken: "TK" })),
+      confirmTakeover: async () => fail(ErrorCode.AUTH_TAKEOVER_EXPIRED),
+    });
+    await s.login("a", "b");
+    expect(await s.confirmTakeover(true)).toBe(false);
+    expect(s.get().session.status).toBe("anonymous");
+    const op = s.get().operation;
+    expect(op.status === "failed" && op.error.kind).toBe("takeover-expired");
+  });
+});
+
+describe("账号状态层：重复点击", () => {
+  it("登录等待期间重复调用只发一次请求，且得到同一结果", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const login = vi.fn(async () => {
+      await gate;
+      return fakeClient().login("a", "b");
+    });
+    const s = mk({ login });
+    const p1 = s.login("a", "b");
+    const p2 = s.login("a", "b");
+    const p3 = s.login("a", "b");
+    expect(s.get().operation).toEqual({ status: "pending", action: "login" });
+    release();
+    expect(await Promise.all([p1, p2, p3])).toEqual([true, true, true]);
+    expect(login).toHaveBeenCalledTimes(1);
+  });
+
+  it("完成之后可以再次发起", async () => {
+    const login = vi.fn(async () => fail<never>(ErrorCode.AUTH_INVALID_CREDENTIALS));
+    const s = mk({ login });
+    await s.login("a", "b");
+    await s.login("a", "b");
+    expect(login).toHaveBeenCalledTimes(2);
+  });
+
+  it("创建角色重复点击只发一次；失败重试沿用同一 request_id", async () => {
+    const ids: (string | undefined)[] = [];
+    let first = true;
+    const createCharacter: AccountClient["createCharacter"] = async (_i, requestId) => {
+      ids.push(requestId);
+      if (first) {
+        first = false;
+        return { ok: false, error: makeAccountError(ErrorCode.TIMEOUT, [], true) };
+      }
+      return ok(create(CreateCharacterResponseSchema, { character: create(CharacterSummarySchema, { characterId: "c2" }) }));
+    };
+    const s = mk({ createCharacter });
+    await s.login("a", "b");
+    const input = { name: "n", classId: "sword", presetId: "p" };
+    const [x, y] = await Promise.all([s.createCharacter(input), s.createCharacter(input)]);
+    expect([x, y]).toEqual([false, false]);
+    expect(ids).toHaveLength(1);
+    expect(await s.createCharacter(input)).toBe(true);
+    expect(ids[1]).toBe(ids[0]);
+  });
+});
+
+describe("账号状态层：角色列表与选择", () => {
+  it("刷新角色列表得到 ready 状态", async () => {
+    const s = mk();
+    await s.login("a", "b");
+    expect(await s.refreshCharacters()).toBe(true);
+    const r = s.get().roster;
+    expect(r.status === "ready" && r.characters.map((c) => c.characterId)).toEqual(["c1"]);
+    expect(r.status === "ready" && r.slotCount).toBe(3);
+    expect(r.status === "ready" && r.openClassIds).toEqual(["sword"]);
+  });
+
+  it("创建角色成功后角色列表追加新角色", async () => {
+    const s = mk();
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    expect(await s.createCharacter({ name: "n", classId: "sword", presetId: "p" })).toBe(true);
+    const r = s.get().roster;
+    expect(r.status === "ready" && r.characters.map((c) => c.characterId)).toEqual(["c1", "c2"]);
+  });
+
+  it("创建角色失败带字段错误状态，列表不变", async () => {
+    const s = mk({ createCharacter: async () => fail(ErrorCode.CHARACTER_NAME_TAKEN) });
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    expect(await s.createCharacter({ name: "n", classId: "sword", presetId: "p" })).toBe(false);
+    const op = s.get().operation;
+    expect(op.status === "failed" && op.error.kind).toBe("name-taken");
+    const r = s.get().roster;
+    expect(r.status === "ready" && r.characters).toHaveLength(1);
+  });
+
+  it("选择角色得到一次性连接票据，takeTicket 取走后清除", async () => {
+    const s = mk();
+    await s.login("a", "b");
+    expect(await s.selectCharacter("c1")).toBe(true);
+    expect(s.get().pendingTicket?.ticket).toBe("TICKET");
+    expect(s.takeTicket()).toEqual({ ticket: "TICKET", expiresAtMs: 5, gatewayPath: "/ws" });
+    expect(s.get().pendingTicket).toBeNull();
+    expect(s.takeTicket()).toBeNull();
+  });
+
+  it("选择角色遇到 CHARACTER_ONLINE：失败状态为 character，会话保留", async () => {
+    const s = mk({ selectCharacter: async () => fail(ErrorCode.CHARACTER_ONLINE) });
+    await s.login("a", "b");
+    expect(await s.selectCharacter("c1")).toBe(false);
+    expect(s.get().session.status).toBe("authenticated");
+  });
+
+  it("会话失效类错误清空会话、角色列表与票据", async () => {
+    const s = mk({ listCharacters: async () => fail(ErrorCode.AUTH_SESSION_REVOKED) });
+    await s.login("a", "b");
+    expect(await s.refreshCharacters()).toBe(false);
+    expect(s.get().session.status).toBe("anonymous");
+    expect(s.get().roster.status).toBe("idle");
+    const op = s.get().operation;
+    expect(op.status === "failed" && op.error.kind).toBe("session-expired");
+  });
+
+  it("未登录时需要会话的操作不发请求，直接得到 session-expired", async () => {
+    const list = vi.fn(fakeClient().listCharacters);
+    const s = mk({ listCharacters: list });
+    expect(await s.refreshCharacters()).toBe(false);
+    expect(list).not.toHaveBeenCalled();
+  });
+});
+
+describe("账号状态层：退出", () => {
+  it("退出清空会话与角色列表；请求失败时本地同样清空", async () => {
+    const s = mk({ logout: async () => fail(ErrorCode.UNAVAILABLE) });
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    await s.logout();
+    expect(s.get().session.status).toBe("anonymous");
+    expect(s.get().roster.status).toBe("idle");
+  });
+});
+
+describe("账号状态层：令牌只在内存与会话存储", () => {
+  it("登录后令牌写入会话存储；退出后删除", async () => {
+    const storage = memoryStorage();
+    const s = mk({}, storage);
+    await s.login("a", "b");
+    expect([...storage.data.values()].join("|")).toContain("SECRET-TOKEN");
+    await s.logout();
+    expect(storage.data.size).toBe(0);
+  });
+
+  it("不写 localStorage", async () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("localStorage", { setItem, getItem: vi.fn(), removeItem: vi.fn() });
+    const s = mk();
+    await s.login("a", "b");
+    await s.logout();
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("restore 从会话存储恢复未过期会话；过期或损坏的丢弃", () => {
+    const fresh = memoryStorage();
+    fresh.setItem("shj.account.session", JSON.stringify({ accountId: "a1", token: "T", expiresAtMs: 2_000_000 }));
+    const a = mk({}, fresh);
+    a.restore();
+    expect(a.get().session).toMatchObject({ status: "authenticated", token: "T" });
+
+    const stale = memoryStorage();
+    stale.setItem("shj.account.session", JSON.stringify({ accountId: "a1", token: "T", expiresAtMs: 10 }));
+    const b = mk({}, stale);
+    b.restore();
+    expect(b.get().session.status).toBe("anonymous");
+    expect(stale.data.size).toBe(0);
+
+    const bad = memoryStorage();
+    bad.setItem("shj.account.session", "{oops");
+    const c = mk({}, bad);
+    c.restore();
+    expect(c.get().session.status).toBe("anonymous");
+  });
+
+  it("顶号确认令牌只在内存，不进会话存储", async () => {
+    const storage = memoryStorage();
+    const s = mk(
+      { login: async () => ok(create(LoginResponseSchema, { outcome: LoginOutcome.TAKEOVER_REQUIRED, accountId: "a1", takeoverToken: "TK-SECRET" })) },
+      storage,
+    );
+    await s.login("a", "b");
+    expect([...storage.data.values()].join("|")).not.toContain("TK-SECRET");
+  });
+
+  it("日志与埋点快照不含令牌、票据和密码；状态层不调用 console", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m));
+    const s = mk();
+    await s.login("alice", "pw-secret");
+    await s.selectCharacter("c1");
+    const dump = JSON.stringify(s.redacted());
+    for (const secret of ["SECRET-TOKEN", "TICKET", "pw-secret"]) expect(dump).not.toContain(secret);
+    expect(dump).toContain("authenticated");
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("账号状态层：订阅", () => {
+  it("状态变化通知订阅者，退订后不再通知", async () => {
+    const s = mk();
+    const fn = vi.fn();
+    const off = s.subscribe(fn);
+    await s.login("a", "b");
+    expect(fn).toHaveBeenCalled();
+    const n = fn.mock.calls.length;
+    off();
+    await s.logout();
+    expect(fn.mock.calls.length).toBe(n);
+  });
+});

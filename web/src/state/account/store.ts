@@ -1,0 +1,310 @@
+import { LoginOutcome, type CharacterSummary } from "../../gen/shj/v1/account_pb";
+import type { AccountClient, CreateCharacterInput } from "./client";
+import { makeAccountError, type AccountError } from "./errors";
+import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import type { Result } from "./client";
+
+export type SessionState =
+  | { readonly status: "anonymous" }
+  | { readonly status: "authenticated"; readonly accountId: string; readonly token: string; readonly expiresAtMs: number }
+  | {
+      readonly status: "takeover-pending";
+      readonly accountId: string;
+      readonly takeoverToken: string;
+      readonly takeoverExpiresAtMs: number;
+    };
+
+export type RosterState =
+  | { readonly status: "idle" }
+  | { readonly status: "loading" }
+  | {
+      readonly status: "ready";
+      readonly characters: readonly CharacterSummary[];
+      readonly slotCount: number;
+      readonly openClassIds: readonly string[];
+    }
+  | { readonly status: "error"; readonly error: AccountError };
+
+export type AccountAction = "register" | "login" | "logout" | "list" | "create" | "select" | "takeover";
+
+export type OperationState =
+  | { readonly status: "idle" }
+  | { readonly status: "pending"; readonly action: AccountAction }
+  | { readonly status: "failed"; readonly action: AccountAction; readonly error: AccountError }
+  | { readonly status: "done"; readonly action: AccountAction };
+
+export interface PendingTicket {
+  readonly ticket: string;
+  readonly expiresAtMs: number;
+  readonly gatewayPath: string;
+}
+
+export interface AccountState {
+  readonly session: SessionState;
+  readonly roster: RosterState;
+  readonly operation: OperationState;
+  /** 最近一次选角换到的连接票据；一次性，交给网络层后即清除。 */
+  readonly pendingTicket: PendingTicket | null;
+}
+
+export interface SessionStorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface AccountStoreDeps {
+  readonly client: AccountClient;
+  readonly now: () => number;
+  readonly storage?: SessionStorageLike;
+  readonly newRequestId: () => string;
+}
+
+export interface AccountStore {
+  get(): AccountState;
+  subscribe(listener: () => void): () => void;
+  restore(): void;
+  register(accountName: string, password: string): Promise<boolean>;
+  login(accountName: string, password: string): Promise<boolean>;
+  logout(): Promise<void>;
+  refreshCharacters(): Promise<boolean>;
+  createCharacter(input: CreateCharacterInput): Promise<boolean>;
+  selectCharacter(characterId: string): Promise<boolean>;
+  confirmTakeover(confirm: boolean): Promise<boolean>;
+  takeTicket(): PendingTicket | null;
+  /** 给埋点与日志用的快照：不含任何令牌。 */
+  redacted(): Record<string, unknown>;
+}
+
+const INITIAL: AccountState = {
+  session: { status: "anonymous" },
+  roster: { status: "idle" },
+  operation: { status: "idle" },
+  pendingTicket: null,
+};
+
+/** 会话存储里只放会话令牌；顶号确认令牌与连接票据只在内存。 */
+const STORAGE_KEY = "shj.account.session";
+
+const SESSION_ENDED: ReadonlySet<string> = new Set(["session-expired"]);
+
+interface StoredSession {
+  readonly accountId: string;
+  readonly token: string;
+  readonly expiresAtMs: number;
+}
+
+function parseStored(raw: string | null): StoredSession | null {
+  if (raw === null) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<StoredSession>;
+    if (typeof v.accountId === "string" && typeof v.token === "string" && typeof v.expiresAtMs === "number") {
+      return { accountId: v.accountId, token: v.token, expiresAtMs: v.expiresAtMs };
+    }
+  } catch {
+    // 损坏的存储视为没有
+  }
+  return null;
+}
+
+export function createAccountStore(deps: AccountStoreDeps): AccountStore {
+  let state: AccountState = INITIAL;
+  const listeners = new Set<() => void>();
+  const inflight = new Map<AccountAction, Promise<boolean>>();
+  let createAttempt: { readonly key: string; readonly requestId: string } | null = null;
+
+  const commit = (patch: Partial<AccountState>): void => {
+    state = Object.freeze({ ...state, ...patch });
+    listeners.forEach((fn) => fn());
+  };
+
+  const persist = (session: SessionState): void => {
+    try {
+      if (session.status === "authenticated") {
+        const v: StoredSession = { accountId: session.accountId, token: session.token, expiresAtMs: session.expiresAtMs };
+        deps.storage?.setItem(STORAGE_KEY, JSON.stringify(v));
+      } else {
+        deps.storage?.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // 会话存储不可用时只留内存
+    }
+  };
+
+  const setSession = (session: SessionState): void => {
+    persist(session);
+    commit({ session });
+  };
+
+  const clearAll = (): void => {
+    createAttempt = null;
+    persist({ status: "anonymous" });
+    commit({ session: { status: "anonymous" }, roster: INITIAL.roster, pendingTicket: null });
+  };
+
+  const fail = (action: AccountAction, error: AccountError): false => {
+    if (SESSION_ENDED.has(error.kind) || (action === "takeover" && error.kind === "takeover-expired")) {
+      if (action === "takeover") setSession({ status: "anonymous" });
+      else clearAll();
+    }
+    commit({ operation: { status: "failed", action, error } });
+    return false;
+  };
+
+  const token = (): string | null => (state.session.status === "authenticated" ? state.session.token : null);
+
+  /** 同一动作在等待期间重复调用，共用同一次请求。 */
+  const run = (action: AccountAction, task: () => Promise<boolean>): Promise<boolean> => {
+    const existing = inflight.get(action);
+    if (existing) return existing;
+    commit({ operation: { status: "pending", action } });
+    const p = task().finally(() => inflight.delete(action));
+    inflight.set(action, p);
+    return p;
+  };
+
+  const needSession = (action: AccountAction): boolean => {
+    if (token() !== null) return true;
+    fail(action, makeAccountError(ErrorCode.AUTH_SESSION_INVALID, [], false));
+    return false;
+  };
+
+  const done = (action: AccountAction): true => {
+    commit({ operation: { status: "done", action } });
+    return true;
+  };
+
+  const applyResult = <T,>(action: AccountAction, r: Result<T>, onOk: (v: T) => void): boolean => {
+    if (!r.ok) return fail(action, r.error);
+    onOk(r.value);
+    return done(action);
+  };
+
+  const store: AccountStore = {
+    get: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    restore() {
+      let stored: StoredSession | null = null;
+      try {
+        stored = parseStored(deps.storage?.getItem(STORAGE_KEY) ?? null);
+      } catch {
+        stored = null;
+      }
+      if (stored && stored.expiresAtMs > deps.now()) {
+        commit({ session: { status: "authenticated", ...stored } });
+      } else {
+        persist({ status: "anonymous" });
+      }
+    },
+    register: (name, password) =>
+      run("register", async () => applyResult("register", await deps.client.register(name, password), () => undefined)),
+    login: (name, password) =>
+      run("login", async () =>
+        applyResult("login", await deps.client.login(name, password), (r) => {
+          if (r.outcome === LoginOutcome.TAKEOVER_REQUIRED) {
+            setSession({
+              status: "takeover-pending",
+              accountId: r.accountId,
+              takeoverToken: r.takeoverToken,
+              takeoverExpiresAtMs: Number(r.takeoverExpiresAtUnixMs),
+            });
+          } else {
+            setSession({
+              status: "authenticated",
+              accountId: r.accountId,
+              token: r.sessionToken,
+              expiresAtMs: Number(r.sessionExpiresAtUnixMs),
+            });
+          }
+        }),
+      ),
+    async logout() {
+      await run("logout", async () => {
+        if (token() !== null) await deps.client.logout();
+        clearAll();
+        return done("logout");
+      });
+    },
+    refreshCharacters: () =>
+      run("list", async () => {
+        if (!needSession("list")) return false;
+        commit({ roster: { status: "loading" } });
+        const r = await deps.client.listCharacters();
+        if (!r.ok) {
+          const failed = fail("list", r.error);
+          if (state.session.status === "authenticated") commit({ roster: { status: "error", error: r.error } });
+          return failed;
+        }
+        return applyResult("list", r, (v) =>
+          commit({
+            roster: { status: "ready", characters: v.characters, slotCount: v.slotCount, openClassIds: v.openClassIds },
+          }),
+        );
+      }),
+    createCharacter: (input) =>
+      run("create", async () => {
+        if (!needSession("create")) return false;
+        const key = `${input.name}\u0000${input.classId}\u0000${input.presetId}`;
+        // 同一份输入失败后重试沿用 request_id，服务端按它幂等。
+        const attempt = createAttempt?.key === key ? createAttempt : { key, requestId: deps.newRequestId() };
+        createAttempt = attempt;
+        const r = await deps.client.createCharacter(input, attempt.requestId);
+        if (r.ok || !r.error.transport) createAttempt = null;
+        return applyResult("create", r, (v) => {
+          const prev = state.roster.status === "ready" ? state.roster : null;
+          if (prev && v.character) commit({ roster: { ...prev, characters: [...prev.characters, v.character] } });
+        });
+      }),
+    selectCharacter: (characterId) =>
+      run("select", async () => {
+        if (!needSession("select")) return false;
+        return applyResult("select", await deps.client.selectCharacter(characterId), (v) =>
+          commit({
+            pendingTicket: {
+              ticket: v.connectionTicket,
+              expiresAtMs: Number(v.ticketExpiresAtUnixMs),
+              gatewayPath: v.gatewayPath,
+            },
+          }),
+        );
+      }),
+    confirmTakeover: (confirm) =>
+      run("takeover", async () => {
+        const s = state.session;
+        if (s.status !== "takeover-pending") return fail("takeover", makeAccountError(ErrorCode.AUTH_TAKEOVER_EXPIRED, [], false));
+        return applyResult("takeover", await deps.client.confirmTakeover(s.takeoverToken, confirm), (v) => {
+          if (confirm && v.sessionToken !== "") {
+            setSession({
+              status: "authenticated",
+              accountId: s.accountId,
+              token: v.sessionToken,
+              expiresAtMs: Number(v.sessionExpiresAtUnixMs),
+            });
+          } else {
+            setSession({ status: "anonymous" });
+          }
+        });
+      }),
+    takeTicket() {
+      const t = state.pendingTicket;
+      if (t) commit({ pendingTicket: null });
+      return t;
+    },
+    redacted() {
+      const { session, roster, operation, pendingTicket } = state;
+      return {
+        session: session.status === "anonymous" ? { status: session.status } : { status: session.status, accountId: session.accountId },
+        roster: roster.status === "ready" ? { status: roster.status, count: roster.characters.length } : { status: roster.status },
+        operation:
+          operation.status === "failed"
+            ? { status: operation.status, action: operation.action, code: operation.error.code, kind: operation.error.kind }
+            : operation,
+        hasTicket: pendingTicket !== null,
+      };
+    },
+  };
+  return store;
+}
