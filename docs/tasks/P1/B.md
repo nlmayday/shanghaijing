@@ -175,4 +175,5 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-29 | C 线（P1-C03，DEC-2026-117） | 实现同源 `GET /healthz`：200 正常、503 维护、其他视为不可用；与 P1-G02 健康检查合一，返回构建号与配置哈希，不返回主机名、内网地址、依赖服务细节与错误堆栈；版本校验只比协议版本号，`client_build` 只记日志不拒绝登录 | 待处理 |
 | 2026-11-29 | C 线（P1-C01，c5a6e93） | 网关对接口径，B07/B08/B09 实现时按此写测试：① 版本窗口含 P1（协议版本 2）；② EnterWorldRequest、RespawnRequest 的应答回带同一 request_id；③ SkillSubmit 失败以带同一 request_id 的 ErrorReply 返回；④ DisconnectNotice 先作为一帧发出再关连接，“可重连”类断开后网关须立即接受新票据；⑤ 心跳应答由客户端网络层自己消费；⑥ AUTH_TICKET_* 不视为会话丢失（客户端换新票据重连），AUTH_SESSION_INVALID/REVOKED/TAKEOVER_EXPIRED 与 SessionTakenOver 视为会话丢失 | 待处理 |
