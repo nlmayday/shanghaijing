@@ -115,14 +115,20 @@ describe("注册成功后自动登录失败", () => {
     fireEvent.click(screen.getByRole("tab", { name: t("loc.ui.login.tab_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
-    await act(async () => {
+    act(() => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
     });
     expect(screen.getByRole("tab", { name: t("loc.ui.login.tab_login") }).getAttribute("aria-selected")).toBe("true");
     expect((screen.getByLabelText(t("loc.ui.login.account")) as HTMLInputElement).value).toBe("alice");
     expect(screen.getByRole("status").textContent).toContain(t("loc.ui.login.registered_please_login"));
     expect(screen.queryByRole("alert")).toBeNull();
     await submit();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
     expect(registers).toBe(1);
     expect(logins).toBe(2);
   });
