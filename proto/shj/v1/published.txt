@@ -81,6 +81,7 @@ E shj.v1.ErrorCode 1018 ERROR_CODE_SKILL_NO_LINE_OF_SIGHT
 E shj.v1.ErrorCode 1019 ERROR_CODE_SKILL_IN_SAFE_ZONE
 E shj.v1.ErrorCode 1020 ERROR_CODE_SKILL_NOT_CANCELLABLE
 E shj.v1.ErrorCode 1021 ERROR_CODE_SKILL_LOADOUT_INVALID
+E shj.v1.ErrorCode 1022 ERROR_CODE_SKILL_CONDITION_UNMET
 E shj.v1.ErrorCode 1030 ERROR_CODE_RESPAWN_NOT_DEAD
 E shj.v1.ErrorCode 1031 ERROR_CODE_RESPAWN_NOT_READY
 E shj.v1.ErrorCode 11 ERROR_CODE_FRAME_TOO_LARGE
@@ -483,6 +484,7 @@ F shj.v1.CharacterSummary 6 last_login_unix_ms optional int64 -
 F shj.v1.CharacterSummary 7 appearance optional shj.v1.CharacterAppearance -
 F shj.v1.CharacterSummary 8 online optional bool -
 F shj.v1.ClearCooldownsRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.CloseRangeRequest 1 map_instance_id optional string -
 F shj.v1.CombatLogEntry 1 event_id optional uint64 -
 F shj.v1.CombatLogEntry 10 coefficient_fp optional int64 -
 F shj.v1.CombatLogEntry 11 critical optional bool -
@@ -898,6 +900,9 @@ F shj.v1.NodeArrival 2 cultivation_required optional int64 -
 F shj.v1.NodeArrival 3 design_cumulative_ms optional int64 -
 F shj.v1.NodeArrival 4 effective_ms optional shj.v1.Percentiles -
 F shj.v1.NodeArrival 5 days_micro optional shj.v1.Percentiles -
+F shj.v1.OpenRangeRequest 1 map_id optional string -
+F shj.v1.OpenRangeResponse 1 map_instance_id optional string -
+F shj.v1.OpenRangeResponse 2 idle_expire_unix_ms optional int64 -
 F shj.v1.ParamOverride 1 key optional string -
 F shj.v1.ParamOverride 2 value optional string -
 F shj.v1.Percentiles 1 p10 optional int64 -

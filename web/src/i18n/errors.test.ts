@@ -11,6 +11,8 @@ describe("错误码到文案键", () => {
     for (const code of allCodes) {
       const key = errorCopyKey(code);
       expect(key, ErrorCode[code]).toMatch(/^loc\.err\./u);
+      // A known code must have its own entry, not the fallback for unknown codes.
+      expect(key, ErrorCode[code]).not.toBe("loc.err.unknown");
       expect(zhCN[key], key).toBeTruthy();
     }
   });

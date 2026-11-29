@@ -124,7 +124,7 @@ type EffectHandler interface {
 }
 
 // RejectReason is why a behaviour refused a cast; the kernel maps it to a
-// SKILL_* error code for the client.
+// SKILL_* error code for the client (world/combat.RejectCode).
 type RejectReason string
 
 // Reject reasons.
@@ -132,9 +132,8 @@ const (
 	RejectInvalidTarget        RejectReason = "INVALID_TARGET"
 	RejectInsufficientResource RejectReason = "INSUFFICIENT_RESOURCE"
 	RejectOutOfRange           RejectReason = "OUT_OF_RANGE"
-	// RejectConditionUnmet: a mechanism precondition failed (追魂剑 without
-	// 破绽). No dedicated error code exists yet; the kernel reports
-	// SKILL_INVALID_TARGET until one is added (P1-S06 note to A and C).
+	// RejectConditionUnmet: a target or self mechanism precondition failed
+	// (追魂剑 without 破绽); reported as SKILL_CONDITION_UNMET (DEC-2026-110).
 	RejectConditionUnmet RejectReason = "CONDITION_UNMET"
 )
 

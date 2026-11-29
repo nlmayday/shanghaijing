@@ -16,7 +16,7 @@
 | `gateway.WorldSessions` | `gateway` | `world.Service` | `Join(ctx, port.JoinRequest) (port.JoinResult, error)`；`Leave(ctx, CharacterID, ConnID, LeaveReason) (LeaveResult, error)`；`ForceLeave(ctx, CharacterID, LeaveReason) (LeaveResult, error)` | 进入、离开、被顶号强制离开的编排（B 调 A；P1-B09–B11、P1-A16）。三者都阻塞调用方的连接协程，不阻塞循环；`Leave` 只在连接仍绑定该角色时生效，`ForceLeave` 不看连接；离开都先快照、存档完成再返回 |
 | `port.Downlink` | `world/port` | `gateway.Conns` | `Send(ConnID, Outbound) error`；`Disconnect(ConnID, pb.ErrorCode, detail)` | 循环向连接下发；不得阻塞，慢客户端队列满即断开（P1-B07）；违规断开会话（P1-A04） |
 | `port.StateStore` | `world/port` | `persist.WorldStateStore` | `Load(ctx, CharacterID) (CharacterState, found bool, error)`；`Save(ctx, CharacterState) (applied bool, error)` | 角色世界态读写（`persist/README.md`§5.6）。只在循环外调用：`Load` 在 `Join` 的调用方协程，`Save` 在存档工作协程；无行与数据库错误区分；旧快照不覆盖新快照 |
-| `gmapi.WorldDebugger` | `gmapi` | `world.Service` | `SpawnMonster`、`PlaceDummy`、`SetAttributes`、`Teleport`、`ClearCooldowns`、`SetInvincible`、`UnlockSkills`、`SwitchManual`：`(ctx, port.GMCaller, *pb.XxxRequest) (*pb.XxxResponse, error)`；`SubscribeCombatLog(ctx, GMCaller, req, sink func(*pb.SubscribeCombatLogResponse) error) error` | GM 调试命令，`world` 一律转成调试命令投递到目标地图循环（P1-D07）；每秒伤害由 `gmapi` 从日志算，不进本接口 |
+| `gmapi.WorldDebugger` | `gmapi` | `world.Service` | `SpawnMonster`、`PlaceDummy`、`SetAttributes`、`Teleport`、`ClearCooldowns`、`SetInvincible`、`UnlockSkills`、`SwitchManual`，以及开关私有试验场的 `OpenRange`、`CloseRange`（DEC-2026-110）：`(ctx, port.GMCaller, *pb.XxxRequest) (*pb.XxxResponse, error)`；`SubscribeCombatLog(ctx, GMCaller, req, sink func(*pb.SubscribeCombatLogResponse) error) error` | GM 调试命令，`world` 一律转成调试命令投递到目标地图循环（P1-D07）；每秒伤害由 `gmapi` 从日志算，不进本接口 |
 | `telemetry.Emitter` | `telemetry` | `telemetry.Nop`（P1-D10 换成正式实现） | `Emit(telemetry.Event) error` | 埋点发送，不阻塞。`Event` 由产生方填，`Envelope` 由 D 线补全事件 ID、环境、构建、配置哈希 |
 
 错误：玩家可见的失败返回 `*port.Error{Code, Detail}`，调用方用 `port.CodeOf(err)` 取错误码；没有码的错误一律按 `INTERNAL`。空实现返回包着 `errors.ErrUnsupported` 的错误。
@@ -95,7 +95,7 @@ P2 起才用（P1 不调用）：`ResolveHeal`、`SpendRecovery`、`ResolveLifes
 
 | 名字 | 说明 | 实现方 |
 |---|---|---|
-| `SkillBehavior` | `Validate`（施放前，返回 `*Rejection` 拒绝）、`OnCommit`、`OnHit(target)`（取代该目标的通用结算，调 `ctx.SettleDefault` 保留）、`OnTick(tick)`、`OnEnd(outcome)` | F 线 `content/`；`api.BaseSkill` 是只做通用结算的基座 |
+| `SkillBehavior` | `Validate`（施放前，返回 `*Rejection` 拒绝；原因经 `world/combat.RejectCode` 映射成 `SKILL_*` 错误码，条件不满足为 `SKILL_CONDITION_UNMET`，DEC-2026-110）、`OnCommit`、`OnHit(target)`（取代该目标的通用结算，调 `ctx.SettleDefault` 保留）、`OnTick(tick)`、`OnEnd(outcome)` | F 线 `content/`；`api.BaseSkill` 是只做通用结算的基座 |
 | `EffectHandler` | `OnApply`、`OnTick`、`OnExpire(reason)`、`OnHit`、`OnTakeHit`、`OnKill`、`Sources(inst, buf) []attr.Source`（规则 D3 第 1 种） | F 线；`api.BaseEffect` 为空基座 |
 | `Context` | 读：`Now`、`Self`、`Position`、`Alive`、`Stacks`、`HasTag`、`Skill`、`Effect`；取目标：`Targets(TargetQuery, buf)`；结算：`SettleDefault`、`Damage`、`Shield`、`Heal`（P2）；状态：`ApplyEffect`、`RemoveStatus`、`AddSchoolResource`；`Displace`（`ErrDestinationBlocked`，SEC-003）、`SpawnZone`、`AddThreat`、`Emit` | A 线内核（P1-A17）；`combattest` 用同一实现 |
 | `Registry` | `RegisterSkill(BehaviorID, …)`、`RegisterEffect(HandlerID, …)`（空键、空值、重复键报错）、`Skill`、`Effect`（空键不命中 = 走通用）、`SkillKeys`、`EffectKeys`（配置校验用） | 本任务已实现；`cmd/shj-gameserver` 装配后交给 `world.Deps.Behaviors` |

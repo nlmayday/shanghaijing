@@ -107,6 +107,16 @@ func (*Service) SwitchManual(context.Context, port.GMCaller, *pb.SwitchManualReq
 	return nil, stub("SwitchManual")
 }
 
+// OpenRange implements gmapi.WorldDebugger.
+func (*Service) OpenRange(context.Context, port.GMCaller, *pb.OpenRangeRequest) (*pb.OpenRangeResponse, error) {
+	return nil, stub("OpenRange")
+}
+
+// CloseRange implements gmapi.WorldDebugger.
+func (*Service) CloseRange(context.Context, port.GMCaller, *pb.CloseRangeRequest) (*pb.CloseRangeResponse, error) {
+	return nil, stub("CloseRange")
+}
+
 // SubscribeCombatLog implements gmapi.WorldDebugger.
 func (*Service) SubscribeCombatLog(context.Context, port.GMCaller, *pb.SubscribeCombatLogRequest, func(*pb.SubscribeCombatLogResponse) error) error {
 	return stub("SubscribeCombatLog")

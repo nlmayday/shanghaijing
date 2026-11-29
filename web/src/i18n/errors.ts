@@ -35,6 +35,7 @@ const ERROR_COPY: Readonly<Record<ErrorCode, CopyKey>> = {
   [ErrorCode.SKILL_IN_SAFE_ZONE]: "loc.err.skill_in_safe_zone",
   [ErrorCode.SKILL_NOT_CANCELLABLE]: "loc.err.skill_not_cancellable",
   [ErrorCode.SKILL_LOADOUT_INVALID]: "loc.err.skill_loadout_invalid",
+  [ErrorCode.SKILL_CONDITION_UNMET]: "loc.err.skill_condition_unmet",
   [ErrorCode.RESPAWN_NOT_DEAD]: "loc.err.respawn_not_dead",
   [ErrorCode.RESPAWN_NOT_READY]: "loc.err.respawn_not_ready",
   [ErrorCode.AUTH_INVALID_CREDENTIALS]: "loc.err.auth_invalid_credentials",

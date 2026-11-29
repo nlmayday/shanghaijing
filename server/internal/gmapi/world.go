@@ -25,6 +25,11 @@ type WorldDebugger interface {
 	SetInvincible(ctx context.Context, by port.GMCaller, req *pb.SetInvincibleRequest) (*pb.SetInvincibleResponse, error)
 	UnlockSkills(ctx context.Context, by port.GMCaller, req *pb.UnlockSkillsRequest) (*pb.UnlockSkillsResponse, error)
 	SwitchManual(ctx context.Context, by port.GMCaller, req *pb.SwitchManualRequest) (*pb.SwitchManualResponse, error)
+	// OpenRange starts a private test-range instance owned by the caller's
+	// GM session; CloseRange stops one the same session opened (DEC-2026-110,
+	// P1-A19). Everything inside carries the test mark (DEC-2026-106①).
+	OpenRange(ctx context.Context, by port.GMCaller, req *pb.OpenRangeRequest) (*pb.OpenRangeResponse, error)
+	CloseRange(ctx context.Context, by port.GMCaller, req *pb.CloseRangeRequest) (*pb.CloseRangeResponse, error)
 	// SubscribeCombatLog streams log entries to sink until ctx ends or sink
 	// returns an error. sink runs outside the map loop (the loop exports
 	// entries to a buffered channel and drops for slow subscribers, counting

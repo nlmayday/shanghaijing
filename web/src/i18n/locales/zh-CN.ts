@@ -178,6 +178,7 @@ export const zhCN = {
   "loc.err.skill_in_safe_zone": "安全区内不能施放攻击技能。",
   "loc.err.skill_not_cancellable": "技能已生效，无法取消。",
   "loc.err.skill_loadout_invalid": "技能装配不符合规则。",
+  "loc.err.skill_condition_unmet": "施放条件未满足。",
   "loc.err.respawn_not_dead": "角色未倒下，无需复活。",
   "loc.err.respawn_not_ready": "还不能复活，请稍候。",
   "loc.err.auth_invalid_credentials": "账号或密码不正确。",

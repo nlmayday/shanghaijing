@@ -14,10 +14,9 @@ describe("技能被拒的原因文案", () => {
     expect(skillErrorText(999_999)).toBe(lookupCopy("loc.err.unknown"));
   });
 
-  it("SKILL_CONDITION_UNMET（DEC-2026-110①）的码还没进生成代码：现在用 SKILL_INVALID_TARGET 兜底；码进生成代码后改用它", () => {
-    // 这条测试在码合入生成代码时会失败，提醒把 skill-failure.ts 里 CONDITION_UNMET 分支的文案换成
-    // loc.err.skill_condition_unmet，并把本测试改成断言该码得到这条文案。
-    expect("SKILL_CONDITION_UNMET" in ErrorCode).toBe(false);
+  it("条件不满足（SKILL_CONDITION_UNMET，DEC-2026-110①）与目标非法是两种提示，各用自己的文案", () => {
+    expect(skillErrorText(ErrorCode.SKILL_CONDITION_UNMET)).toBe(lookupCopy("loc.err.skill_condition_unmet"));
     expect(skillErrorText(ErrorCode.SKILL_INVALID_TARGET)).toBe("无法对该目标施放。");
+    expect(skillErrorText(ErrorCode.SKILL_CONDITION_UNMET)).not.toBe(skillErrorText(ErrorCode.SKILL_INVALID_TARGET));
   });
 });

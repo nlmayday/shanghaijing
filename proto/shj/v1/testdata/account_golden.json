@@ -127,6 +127,10 @@
         "number": 1021
       },
       {
+        "name": "ERROR_CODE_SKILL_CONDITION_UNMET",
+        "number": 1022
+      },
+      {
         "name": "ERROR_CODE_RESPAWN_NOT_DEAD",
         "number": 1030
       },
@@ -996,6 +1000,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_SKILL_LOADOUT_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_CONDITION_UNMET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_CONDITION_UNMET"
       }
     },
     {

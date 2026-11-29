@@ -39,7 +39,27 @@ var p1Contract = map[string][]string{
 		"ClearCooldownsRequest", "SetInvincibleRequest", "UnlockSkillsRequest",
 		"SwitchManualRequest", "SubscribeCombatLogRequest", "SubscribeCombatLogResponse",
 		"GetDamagePerSecondRequest", "GetDamagePerSecondResponse",
+		// DEC-2026-110: private test-range instances (P1-A19).
+		"OpenRangeRequest", "OpenRangeResponse", "CloseRangeRequest", "CloseRangeResponse",
 	},
+}
+
+// DEC-2026-110: a cast refused because a target or self condition is not met
+// has its own code, next after SKILL_LOADOUT_INVALID (1021).
+func TestSkillConditionUnmetCode(t *testing.T) {
+	if n, ok := pb.ErrorCode_value["ERROR_CODE_SKILL_CONDITION_UNMET"]; !ok || n != 1022 {
+		t.Fatalf("ERROR_CODE_SKILL_CONDITION_UNMET = %d (present %v), want 1022", n, ok)
+	}
+}
+
+// DEC-2026-110: GmDebugService exposes opening and closing a private range.
+func TestGmRangeRPCs(t *testing.T) {
+	sd := (&pb.SpawnMonsterRequest{}).ProtoReflect().Descriptor().ParentFile().Services().ByName("GmDebugService")
+	for _, m := range []string{"OpenRange", "CloseRange"} {
+		if sd.Methods().ByName(protoreflect.Name(m)) == nil {
+			t.Errorf("GmDebugService.%s missing", m)
+		}
+	}
 }
 
 func TestP1ContractMessagesExist(t *testing.T) {

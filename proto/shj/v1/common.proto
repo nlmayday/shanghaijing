@@ -122,6 +122,8 @@ enum ErrorCode {
   ERROR_CODE_SKILL_NOT_CANCELLABLE = 1020;
   // 装配违反 04 §2.2 的规则（主动槽数、功法专属数、终式与功法对应）。调试解锁也照常校验。
   ERROR_CODE_SKILL_LOADOUT_INVALID = 1021;
+  // 目标或自身的机制条件不满足（如追魂剑要求目标带破绽），施放被拒，不扣资源、不进冷却（DEC-2026-110）。
+  ERROR_CODE_SKILL_CONDITION_UNMET = 1022;
   // 角色未死亡，复活请求被拒（P1-A15）。
   ERROR_CODE_RESPAWN_NOT_DEAD = 1030;
   // 尚未到可复活时刻。

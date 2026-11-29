@@ -43,6 +43,10 @@ service GmDebugService {
   rpc SubscribeCombatLog(SubscribeCombatLogRequest) returns (stream SubscribeCombatLogResponse);
   // 每秒伤害统计。
   rpc GetDamagePerSecond(GetDamagePerSecondRequest) returns (GetDamagePerSecondResponse);
+  // 开一张私有试验场实例（DEC-2026-110，P1-A19）。
+  rpc OpenRange(OpenRangeRequest) returns (OpenRangeResponse);
+  // 关闭自己开的私有试验场实例（DEC-2026-110，P1-A19）。
+  rpc CloseRange(CloseRangeRequest) returns (CloseRangeResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -252,3 +256,30 @@ message GetDamagePerSecondResponse {
   repeated int64 per_second_hp_damage = 4;
   uint32 hit_count = 5;
 }
+
+// GM 页面 → 服务端（HTTP）：GM 在试验场页面点“开私有试验场”时发送（DEC-2026-110，P1-A19，TR-01）。
+// 只在 GM 会话可用：实例归属发起的 GM 会话，别的会话看不见、进不去；会话结束或空闲超时
+// （配置的试验场空闲时长）即销毁。实例里产生的一切（战斗记录、击杀、资产）按 DEC-2026-106① 带测试标记，
+// 不产生正式掉落和修为，死亡没有任何损失。
+// 失败：GM_DEBUG_DISABLED、PERMISSION_DENIED、GM_CONFIG_ID_UNKNOWN、WORLD_MAP_UNAVAILABLE。
+message OpenRangeRequest {
+  // 试验场地图配置 ID（maps 行 id）；空表示默认试验场地图（平地）。
+  string map_id = 1;
+}
+
+// 服务端 → GM 页面（HTTP）：实例的地图循环已启动后返回。之后的刷怪、放木桩、传送等命令用此实例 ID。
+message OpenRangeResponse {
+  string map_instance_id = 1;
+  // 空闲销毁的绝对时间（Unix 毫秒）；实例内每次 GM 命令或角色操作都会顺延。
+  int64 idle_expire_unix_ms = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 点“关闭试验场”时发送（DEC-2026-110）。只能关闭本 GM 会话开的实例；
+// 实例里的怪物与木桩随实例销毁；角色如何离开实例由 P1-A19 实现时定。
+// 失败：GM_RANGE_ONLY（目标不是试验场实例）、PERMISSION_DENIED（不是本会话的实例）、WORLD_MAP_UNAVAILABLE。
+message CloseRangeRequest {
+  string map_instance_id = 1;
+}
+
+// 服务端 → GM 页面（HTTP）：实例已销毁后返回。
+message CloseRangeResponse {}
