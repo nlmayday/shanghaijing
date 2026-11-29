@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import type { HudMapShape, HudView } from "../app/panels/hud/hud-types";
-import { t } from "../i18n";
+import { IDLE_LINK, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
+import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { cssNumbers } from "../ui/css-vars";
 import { Toast } from "../ui/Toast";
@@ -9,9 +9,13 @@ import type { JoystickState } from "./input/joystick";
 import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
 import { takeHandoff, type WorldHandoff } from "./handoff";
+import netConfig from "./net-config.json";
+import { describeError } from "../net";
 import { renderHudIcon } from "./hud-icon";
-import { mapShapeOf, netLevelOf, readHudView } from "./hud-source";
+import { mapShapeOf, readHudView, readNet } from "./hud-source";
 import type { BakedMap } from "./predict";
+import { watchReenter } from "./reenter";
+import { createRespawnController, type RespawnController } from "./respawn";
 import { readDocumentPalette } from "./scene/palette";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import "./world.css";
@@ -49,7 +53,11 @@ const NOTICE_MS = 2500;
 interface HudWiring {
   readonly read: () => HudView;
   readonly map: HudMapShape;
+  readonly respawn: () => void;
+  readonly retryNet: () => void;
 }
+
+const BACK_TO_LOGIN_HASH = "#/";
 const NOTICE_COPY = {
   unreachable: "loc.ui.world.unreachable",
   "path-failed": "loc.ui.world.path_failed",
@@ -82,6 +90,7 @@ export default function WorldPage(): ReactElement {
   const [units, setUnits] = useState(initialUnits);
   const [zones, setZones] = useState(true);
   const [hud, setHud] = useState<HudWiring | null>(null);
+  const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
   const subscribeHud = useCallback((refresh: () => void): (() => void) => {
@@ -89,6 +98,7 @@ export default function WorldPage(): ReactElement {
     return () => refreshers.current.delete(refresh);
   }, []);
   const sessionRef = useRef<WorldSession | null>(null);
+  const respawnRef = useRef<RespawnController | null>(null);
   const feedRef = useRef<WorldFeed | null>(null);
   // 交接只能取一次；StrictMode 的“卸载再挂载”要能拿到同一份，所以放在 ref 里，真正的拆除延后到确认不再挂载。
   const handoffRef = useRef<WorldHandoff | null | undefined>(undefined);
@@ -110,6 +120,7 @@ export default function WorldPage(): ReactElement {
     let feed: WorldFeed | null = null;
     let cancelled = false;
     let timer = 0;
+    let stopReenter: (() => void) | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -130,10 +141,26 @@ export default function WorldPage(): ReactElement {
         session = s;
         sessionRef.current = s;
         const net = source.kind === "net" ? source.handoff.net : null;
-        const readNet = (): HudView["net"] => (net === null ? "ok" : netLevelOf(net.getState().status));
+        if (net !== null) {
+          const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);
+          respawnRef.current = respawn;
+          stopReenter = watchReenter({
+            net,
+            mapContentHash: () => active.store.get().mapContentHash,
+            onRejected: (code) => setReenterFailure(lookupCopy(describeError(code).copyKey)),
+          });
+        }
+        const readExt = () => ({
+          link: net === null ? IDLE_LINK : readNet(net.getState(), netConfig.weakRttMs).link,
+          respawn: respawnRef.current?.ui() ?? { pending: false, failure: null },
+          serverUnixMs: active.store.serverUnixMs(performance.now()),
+        });
+        const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         setHud({
           map: mapShapeOf(bake),
-          read: () => readHudView(active.store.get(), s.selected(), s.position(), readNet()),
+          read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
+          respawn: () => respawnRef.current?.request(),
+          retryNet: () => net?.retry(),
         });
         timer = window.setInterval(() => {
           const p = s.position();
@@ -148,6 +175,9 @@ export default function WorldPage(): ReactElement {
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      stopReenter?.();
+      respawnRef.current?.dispose();
+      respawnRef.current = null;
       session?.destroy();
       sessionRef.current = null;
       setHud(null);
@@ -228,6 +258,11 @@ export default function WorldPage(): ReactElement {
             map={hud.map}
             renderIcon={renderHudIcon}
             onCycleTarget={() => sessionRef.current?.cycleTarget()}
+            onRespawn={hud.respawn}
+            onRetryNet={hud.retryNet}
+            onBackToLogin={() => {
+              window.location.hash = BACK_TO_LOGIN_HASH;
+            }}
             telemetry={telemetry}
             now={() => performance.now()}
           />
@@ -236,6 +271,11 @@ export default function WorldPage(): ReactElement {
       {notice ? (
         <div className="world__notice">
           <Toast kind="warn" text={t(NOTICE_COPY[notice])} />
+        </div>
+      ) : null}
+      {reenterFailure !== null ? (
+        <div className="world__notice">
+          <Toast kind="warn" text={reenterFailure} />
         </div>
       ) : null}
       {failed ? <p className="world__error">{t("loc.ui.world.failed")}</p> : null}

@@ -17,6 +17,15 @@ export type UiEvent =
       readonly error_code: number;
     }
   | { readonly name: "character.creation.started"; readonly entry: string; readonly platform: string; readonly client_event_id: string }
+  | {
+      readonly name: "client.network.changed";
+      readonly from: "ok" | "weak" | "reconnecting" | "down";
+      readonly to: "ok" | "weak" | "reconnecting" | "down";
+      readonly rtt_ms: number | null;
+      /** 丢包率：客户端暂时测不到，上报 null（见 ISSUES：client.network.changed 的 loss 字段来源）。 */
+      readonly loss: number | null;
+      readonly reconnect: number;
+    }
   | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean };
 
 export interface UiTelemetry {

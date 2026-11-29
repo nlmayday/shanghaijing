@@ -4,7 +4,7 @@ import type { ConnectionState } from "../../net/connection";
 import { t } from "../../i18n";
 import { th } from "../../i18n/hud";
 import { createCharacterSample, rosterSample, takeoverSample } from "./gallery-roster-samples";
-import { hudSample } from "./gallery-hud-samples";
+import { deathSample, hudSample, netStatusSample } from "./gallery-hud-samples";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
@@ -16,7 +16,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -188,6 +188,8 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "create-character", title: t("loc.ui.gallery.control.create_character"), states: VIEW_STATES, render: createCharacterSample },
   { id: "takeover", title: t("loc.ui.gallery.control.takeover"), states: VIEW_STATES, render: takeoverSample },
   { id: "hud", title: th("loc.ui.hud.gallery_title"), states: VIEW_STATES, render: hudSample },
+  { id: "death", title: th("loc.ui.hud.gallery_death_title"), states: BUTTON_STATES, render: deathSample },
+  { id: "net-status", title: th("loc.ui.hud.gallery_net_title"), states: VIEW_STATES, render: netStatusSample },
 ];
 
 export function stateLabel(state: SampleState): string {

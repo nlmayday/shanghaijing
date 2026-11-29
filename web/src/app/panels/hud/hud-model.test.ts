@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isResourceId } from "../../../assets/manifest";
 import { setCopyReporter } from "../../../i18n";
 import { th } from "../../../i18n/hud";
-import { HUD_ICONS, manualIconId, realmNodeLabel, sameHudView, statusIconId, targetDisplayName } from "./hud-model";
-import { EMPTY_HUD_VIEW, type HudView } from "./hud-types";
+import { HUD_ICONS, manualIconId, realmNodeLabel, respawnButtonOf, sameHudView, skillLockReason, statusIconId, targetDisplayName } from "./hud-model";
+import { EMPTY_HUD_VIEW, type HudDeath, type HudView } from "./hud-types";
 
 describe("图标资源 ID", () => {
   it("状态与功法图标：SKL_<ID 去下划线大写>_DEFAULT_ICON_V001", () => {
@@ -76,5 +76,50 @@ describe("视图比较（避免无变化时重渲染）", () => {
     expect(sameHudView(base, { ...moved, dots: [] })).toBe(false);
     const hit = moved.target === null ? null : { ...moved.target, hp: 4 };
     expect(sameHudView(base, { ...moved, target: hit })).toBe(false);
+  });
+});
+
+describe("复活按钮状态（P1-C12）", () => {
+  const READY_DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null };
+
+  it("可用：服务端放行、网络正常、没有进行中的请求", () => {
+    expect(respawnButtonOf(READY_DEATH, "ok")).toEqual({ state: "idle" });
+    expect(respawnButtonOf(READY_DEATH, "weak")).toEqual({ state: "idle" });
+  });
+
+  it("等待：请求已发出，等服务端结果", () => {
+    expect(respawnButtonOf({ ...READY_DEATH, pending: true }, "ok")).toEqual({ state: "pending" });
+  });
+
+  it("错误：带上服务端拒绝的原因，可以再点", () => {
+    expect(respawnButtonOf({ ...READY_DEATH, failure: "还不能复活" }, "ok")).toEqual({ state: "error", errorText: "还不能复活" });
+  });
+
+  it("禁用（倒计时）：说明还要几秒；服务端没放行也要说明", () => {
+    expect(respawnButtonOf({ ...READY_DEATH, remainingSec: 3, canRespawn: false }, "ok")).toEqual({
+      state: "disabled",
+      disabledReason: th("loc.ui.hud.death.countdown", { seconds: 3 }),
+    });
+    expect(respawnButtonOf({ ...READY_DEATH, canRespawn: false }, "ok")).toEqual({
+      state: "disabled",
+      disabledReason: th("loc.ui.hud.death.not_ready"),
+    });
+  });
+
+  it("禁用（网络）：重连中或已断开时不能复活，优先于其他状态", () => {
+    const reason = { state: "disabled", disabledReason: th("loc.ui.hud.death.offline") };
+    expect(respawnButtonOf(READY_DEATH, "reconnecting")).toEqual(reason);
+    expect(respawnButtonOf({ ...READY_DEATH, pending: true }, "down")).toEqual(reason);
+  });
+});
+
+describe("技能键的网络禁用（P1-C12，供 P1-C10 的技能区使用）", () => {
+  it("重连中、已断开：禁用并给出原因", () => {
+    expect(skillLockReason("reconnecting")).toBe(th("loc.ui.hud.skill.net_locked"));
+    expect(skillLockReason("down")).toBe(th("loc.ui.hud.skill.net_locked"));
+  });
+  it("正常与弱网：不禁用", () => {
+    expect(skillLockReason("ok")).toBeUndefined();
+    expect(skillLockReason("weak")).toBeUndefined();
   });
 });

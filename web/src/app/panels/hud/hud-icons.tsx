@@ -15,7 +15,7 @@ export function NetIcon({ level }: { readonly level: NetLevel }): ReactElement {
   return (
     <svg className="hud-icon hud-icon--net" data-level={level} viewBox="0 0 20 16" aria-hidden="true" focusable="false">
       {BARS.map((bar, i) => (
-        <rect key={bar.x} className={i < filledCount ? "hud-icon__solid" : "hud-icon__hollow"} x={bar.x} y={15 - bar.h} width={4} height={bar.h} rx={1} />
+        <rect key={bar.x} className={i < filledCount ? "hud-icon__solid" : level === "reconnecting" ? "hud-icon__dashed" : "hud-icon__hollow"} x={bar.x} y={15 - bar.h} width={4} height={bar.h} rx={1} />
       ))}
       {level === "down" ? <line className="hud-icon__slash" x1={1} y1={1} x2={19} y2={15} /> : null}
     </svg>

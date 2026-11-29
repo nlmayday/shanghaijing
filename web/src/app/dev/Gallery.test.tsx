@@ -9,7 +9,7 @@ describe("样张页", () => {
   it("十四个控件与界面各列出五种状态", () => {
     const { container } = render(<Gallery />);
     expect(GALLERY_CONTROLS.map((c) => c.id).sort()).toEqual(
-      ["button", "confirm", "create-character", "hud", "item-slot", "login", "panel", "progress", "roster", "startup-check", "tabs", "takeover", "text-field", "toast"].sort(),
+      ["button", "confirm", "create-character", "death", "hud", "item-slot", "login", "net-status", "panel", "progress", "roster", "startup-check", "tabs", "takeover", "text-field", "toast"].sort(),
     );
     for (const control of GALLERY_CONTROLS) {
       const cells = container.querySelectorAll(`[data-control="${control.id}"] [data-sample-state]`);
@@ -20,9 +20,11 @@ describe("样张页", () => {
   });
 
   it("显示状态覆盖加载、空、正常、错误、禁用；按钮按服务器按钮五态", () => {
-    const button = GALLERY_CONTROLS.find((c) => c.id === "button");
-    expect(button?.states).toEqual(["idle", "pending", "success", "error", "disabled"]);
-    for (const c of GALLERY_CONTROLS.filter((x) => x.id !== "button")) {
+    // 按钮和死亡复活界面（核心是复活按钮）用服务器按钮五态。
+    for (const id of ["button", "death"]) {
+      expect(GALLERY_CONTROLS.find((c) => c.id === id)?.states, id).toEqual(["idle", "pending", "success", "error", "disabled"]);
+    }
+    for (const c of GALLERY_CONTROLS.filter((x) => x.id !== "button" && x.id !== "death")) {
       expect(c.states, c.id).toEqual(["loading", "empty", "ready", "error", "disabled"]);
     }
   });

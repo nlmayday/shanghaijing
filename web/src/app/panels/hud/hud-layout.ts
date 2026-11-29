@@ -13,6 +13,8 @@ export interface HudRect {
   readonly h: number;
   /** 常驻的可点按钮（必须不小于 44×44）。 */
   readonly interactive: boolean;
+  /** 只在特定状态出现（如断线横幅），不算常驻，不计入常态遮挡与中央区域检查。 */
+  readonly transient?: boolean;
 }
 
 export const HUD_LAYOUT: readonly HudRect[] = [
@@ -24,6 +26,7 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "minimap", anchor: "top-right", x: 12, y: 12, w: 96, h: 96, interactive: false },
   { id: "settings", anchor: "top-right", x: 12, y: 112, w: 44, h: 44, interactive: true },
   { id: "net", anchor: "top-right", x: 60, y: 112, w: 48, h: 44, interactive: false },
+  { id: "net-banner", anchor: "top-center", x: 0, y: 84, w: 232, h: 44, interactive: true, transient: true },
 ];
 
 export interface PlacedRect {

@@ -1,36 +1,69 @@
 // 世界侧给 HUD 取数：把状态层、选中目标与自身位置整理成 HUD 的展示数据（P1-C09）。
 // HUD 自己不引用状态层与协议；这里是唯一的转换点。
-import type {
-  HudDot,
-  HudMapShape,
-  HudSelf,
-  HudStatus,
-  HudTarget,
-  HudTargetKind,
-  HudView,
-  HudZone,
-  NetLevel,
+import { ErrorCode } from "../gen/shj/v1/common_pb";
+import {
+  IDLE_LINK,
+  type HudDeath,
+  type HudDot,
+  type HudLink,
+  type HudMapShape,
+  type HudSelf,
+  type HudStatus,
+  type HudTarget,
+  type HudTargetKind,
+  type HudView,
+  type HudZone,
+  type NetLevel,
 } from "../app/panels/hud/hud-types";
-import type { ConnectionStatus } from "../net/connection";
+import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, type EffectState } from "../gen/shj/v1/world_combat_pb";
 import type { SelfStatus, WorldEntity, WorldState } from "../state/world";
 import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
 import type { BakedMap } from "./predict";
 
-/** 先按连接状态粗分：在线正常；连接中、重连中弱网；其余断开。真实延迟留给 UI-HUD-009（P1-C12）。 */
-export function netLevelOf(status: ConnectionStatus): NetLevel {
+/** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
+export function netLevelOf(status: ConnectionStatus, rttMs: number | undefined, weakRttMs: number): NetLevel {
   switch (status) {
     case "online":
-      return "ok";
+      return rttMs !== undefined && rttMs >= weakRttMs ? "weak" : "ok";
     case "connecting":
     case "handshaking":
     case "reconnecting":
-      return "weak";
+      return "reconnecting";
     default:
       return "down";
   }
 }
+
+export interface HudNet {
+  readonly level: NetLevel;
+  readonly link: HudLink;
+}
+
+/** 连接状态 → HUD 的网络展示数据。顶号（会话被吊销）与其他会话失效分开，文案不同。 */
+export function readNet(state: Pick<ConnectionState, "status" | "attempt" | "rttMs" | "errorCode">, weakRttMs: number): HudNet {
+  const lost = state.status === "session-lost" ? (state.errorCode === ErrorCode.AUTH_SESSION_REVOKED ? "taken-over" : "session-ended") : null;
+  return {
+    level: netLevelOf(state.status, state.rttMs, weakRttMs),
+    link: { rttMs: state.rttMs ?? null, attempt: state.attempt, lost, canRetry: state.status === "gave-up" },
+  };
+}
+
+/** 复活请求的界面状态（world/respawn.ts 维护）。 */
+export interface RespawnUi {
+  readonly pending: boolean;
+  readonly failure: string | null;
+}
+
+export interface HudExtras {
+  readonly link: HudLink;
+  readonly respawn: RespawnUi;
+  /** 服务端 Unix 毫秒的估计；未知为 null（倒计时按 0 算）。 */
+  readonly serverUnixMs: number | null;
+}
+
+const NO_EXTRAS: HudExtras = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: null };
 
 export interface Metres {
   readonly x: number;
@@ -102,10 +135,25 @@ function dotsOf(entities: ReadonlyMap<bigint, WorldEntity>): readonly HudDot[] {
   return dots;
 }
 
-export function readHudView(state: WorldState, selected: bigint | null, self: Metres, net: NetLevel): HudView {
+const MS_PER_S = 1000;
+
+/** 倒下后的复活界面数据：倒计时与放行都取服务端下发的时刻和状态，客户端不套任何复活规则。 */
+function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
+  if (s.lifeState === LifeState.ALIVE) return null;
+  const left = ext.serverUnixMs === null || s.respawnableAtUnixMs === 0 ? 0 : Math.max(0, s.respawnableAtUnixMs - ext.serverUnixMs);
+  const remainingSec = Math.ceil(left / MS_PER_S);
+  return {
+    remainingSec,
+    canRespawn: s.lifeState === LifeState.RESPAWNABLE && remainingSec === 0,
+    pending: ext.respawn.pending,
+    failure: ext.respawn.failure,
+  };
+}
+
+export function readHudView(state: WorldState, selected: bigint | null, self: Metres, net: NetLevel, ext: HudExtras = NO_EXTRAS): HudView {
   const selfPos = { x: round1(self.x), y: round1(self.y) };
   if (state.self === null) {
-    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, dots: [], canCycle: false };
+    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, dots: [], canCycle: false, link: ext.link, death: null };
   }
   const picked = selected === null ? undefined : state.entities.get(selected);
   const me = selfOf(state.self);
@@ -117,6 +165,8 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     selfPos,
     dots: dotsOf(state.entities),
     canCycle: me.alive && cycleCandidates(state).length > 0,
+    link: ext.link,
+    death: deathOf(state.self, ext),
   };
 }
 

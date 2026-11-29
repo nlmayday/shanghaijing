@@ -2,11 +2,13 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
-import { EntityAppearanceSchema, MoveState, SelfStateSchema, type EntityAppearance } from "../gen/shj/v1/world_pb";
+import { EntityAppearanceSchema, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
 import { snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
+import { ErrorCode } from "../gen/shj/v1/common_pb";
 import type { ConnectionStatus } from "../net/connection";
-import { cycleCandidates, mapShapeOf, netLevelOf, pickCycleTarget, readHudView } from "./hud-source";
+import { IDLE_LINK, type NetLevel } from "../app/panels/hud/hud-types";
+import { cycleCandidates, mapShapeOf, netLevelOf, pickCycleTarget, readHudView, readNet } from "./hud-source";
 import { parseBakedMap } from "./predict/bake-map";
 import { readSampleJson } from "./predict/testing";
 
@@ -33,7 +35,7 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -44,6 +46,7 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         realmNode: 3,
         position: { xMm: 5000, yMm: 6000 },
         lifeState: self.life ?? LifeState.ALIVE,
+        respawnableAtUnixMs: BigInt(self.respawnableAt ?? 0),
         hp: 80n,
         hpMax: 100n,
         mp: 40n,
@@ -60,20 +63,118 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
 
 const AT = { x: 5, y: 6 };
 
-describe("网络三态：先按连接状态粗分", () => {
-  const cases: readonly [ConnectionStatus, "ok" | "weak" | "down"][] = [
-    ["online", "ok"],
-    ["connecting", "weak"],
-    ["handshaking", "weak"],
-    ["reconnecting", "weak"],
-    ["idle", "down"],
-    ["closed", "down"],
-    ["gave-up", "down"],
-    ["session-lost", "down"],
-    ["upgrade-required", "down"],
+describe("网络四态（UI-HUD-009）：连接状态与延迟", () => {
+  const WEAK = 300;
+  const cases: readonly [ConnectionStatus, number | undefined, NetLevel][] = [
+    ["online", undefined, "ok"],
+    ["online", 40, "ok"],
+    ["online", WEAK - 1, "ok"],
+    ["online", WEAK, "weak"],
+    ["online", 900, "weak"],
+    ["connecting", undefined, "reconnecting"],
+    ["handshaking", undefined, "reconnecting"],
+    ["reconnecting", undefined, "reconnecting"],
+    ["idle", undefined, "down"],
+    ["closed", undefined, "down"],
+    ["gave-up", undefined, "down"],
+    ["session-lost", undefined, "down"],
+    ["upgrade-required", undefined, "down"],
   ];
-  it.each(cases)("%s → %s", (status, level) => {
-    expect(netLevelOf(status)).toBe(level);
+  it.each(cases)("%s rtt=%s → %s", (status, rtt, level) => {
+    expect(netLevelOf(status, rtt, WEAK)).toBe(level);
+  });
+
+  it("readNet：延迟、重连次数、手动重试与顶号原因都来自连接状态", () => {
+    expect(readNet({ status: "online", attempt: 0, rttMs: 42 }, WEAK)).toEqual({
+      level: "ok",
+      link: { rttMs: 42, attempt: 0, lost: null, canRetry: false },
+    });
+    expect(readNet({ status: "reconnecting", attempt: 2 }, WEAK)).toMatchObject({ level: "reconnecting", link: { rttMs: null, attempt: 2 } });
+    expect(readNet({ status: "gave-up", attempt: 4 }, WEAK)).toMatchObject({ level: "down", link: { canRetry: true, lost: null } });
+    expect(readNet({ status: "session-lost", attempt: 0, errorCode: ErrorCode.AUTH_SESSION_REVOKED }, WEAK)).toMatchObject({
+      level: "down",
+      link: { lost: "taken-over", canRetry: false },
+    });
+    expect(readNet({ status: "session-lost", attempt: 0, errorCode: ErrorCode.AUTH_SESSION_INVALID }, WEAK).link.lost).toBe("session-ended");
+  });
+});
+
+describe("readHudView：死亡复活界面（UI-HUD-006）", () => {
+  const DIED_AT = 1_000_000;
+  const dead = (life: LifeState, respawnableAt: number) =>
+    world([], { life, respawnableAt });
+  const ext = (serverUnixMs: number, respawn = { pending: false, failure: null as string | null }) => ({
+    link: IDLE_LINK,
+    respawn,
+    serverUnixMs,
+  });
+
+  it("活着时 death 为空", () => {
+    expect(readHudView(world([]), null, AT, "ok", ext(DIED_AT)).death).toBeNull();
+  });
+
+  it("倒下后按服务端的可复活时刻倒计时，向上取整到秒；未到时不放行", () => {
+    const state = dead(LifeState.RESPAWNABLE, DIED_AT + 2500);
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT)).death).toEqual({ remainingSec: 3, canRespawn: false, pending: false, failure: null });
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT + 2000)).death?.remainingSec).toBe(1);
+  });
+
+  it("到时且状态为可复活才放行；濒死锁定中即使到时也不放行", () => {
+    expect(readHudView(dead(LifeState.RESPAWNABLE, DIED_AT), null, AT, "ok", ext(DIED_AT + 1)).death).toMatchObject({ remainingSec: 0, canRespawn: true });
+    expect(readHudView(dead(LifeState.DYING_LOCKED, DIED_AT), null, AT, "ok", ext(DIED_AT + 1)).death).toMatchObject({ remainingSec: 0, canRespawn: false });
+  });
+
+  it("等待与失败原因由复活控制器给出，原样带进视图", () => {
+    const state = dead(LifeState.RESPAWNABLE, DIED_AT);
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT, { pending: true, failure: null })).death?.pending).toBe(true);
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT, { pending: false, failure: "还不能复活" })).death?.failure).toBe("还不能复活");
+  });
+
+  it("服务端没给可复活时刻（0）时只看状态", () => {
+    expect(readHudView(dead(LifeState.RESPAWNABLE, 0), null, AT, "ok", ext(DIED_AT)).death).toMatchObject({ remainingSec: 0, canRespawn: true });
+  });
+});
+
+describe("重连成功后界面与新快照一致（P1-C12）", () => {
+  it("同一个状态层收到重连后的新快照：生命、灵力、冷却、位置整体换成快照里的值，旧的死亡状态消失", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(
+      snapshotEnvelope(100, [], {
+        self: create(SelfStateSchema, {
+          entityId: 1n,
+          name: "青锋",
+          lifeState: LifeState.RESPAWNABLE,
+          respawnableAtUnixMs: 999_000n,
+          hp: 0n,
+          hpMax: 100n,
+          mp: 3n,
+          mpMax: 50n,
+          cooldowns: [{ skillId: "skl_a", readyAtUnixMs: 1_001_000n, totalMs: 3000 }],
+        }),
+      }),
+      0,
+    );
+    expect(readHudView(store.get(), null, AT, "ok").death).not.toBeNull();
+    store.applyEnvelope(
+      snapshotEnvelope(500, [], {
+        reason: SnapshotReason.RESUME,
+        self: create(SelfStateSchema, {
+          entityId: 1n,
+          name: "青锋",
+          lifeState: LifeState.ALIVE,
+          hp: 66n,
+          hpMax: 100n,
+          mp: 21n,
+          mpMax: 50n,
+          cooldowns: [{ skillId: "skl_a", readyAtUnixMs: 1_009_000n, totalMs: 3000 }],
+        }),
+      }),
+      10,
+    );
+    const view = readHudView(store.get(), null, AT, "ok");
+    expect(view.self).toMatchObject({ hp: 66, mp: 21, alive: true });
+    expect(view.death).toBeNull();
+    expect(store.get().self?.cooldowns.get("skl_a")).toEqual({ readyAtUnixMs: 1_009_000, totalMs: 3000 });
   });
 });
 
@@ -104,7 +205,7 @@ describe("readHudView：自身状态", () => {
   it("没有快照：连接正常是加载中，断开是错误", () => {
     const empty = createWorldStore(TEST_PARAMS).get();
     expect(readHudView(empty, null, AT, "ok").phase).toBe("loading");
-    expect(readHudView(empty, null, AT, "weak").phase).toBe("loading");
+    expect(readHudView(empty, null, AT, "reconnecting").phase).toBe("loading");
     expect(readHudView(empty, null, AT, "down").phase).toBe("error");
     expect(readHudView(empty, null, AT, "ok").self).toBeNull();
   });

@@ -74,6 +74,8 @@ export interface ConnectionState {
   readonly nextAttemptAt?: number;
   readonly params?: ConnectionParams;
   readonly connectionId?: string;
+  /** 最近一次心跳往返时延（毫秒）；上线前和重连后为空。更新不触发订阅，使用方轮询 getState()。 */
+  readonly rttMs?: number;
 }
 
 /** 全部合法迁移边。测试逐条走到。 */
@@ -326,6 +328,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
     const { payload, requestId } = frame.envelope;
     switch (payload.case) {
       case "heartbeatAck":
+        // 心跳确认原样带回发送时刻：往返时延 = 现在 - 发送时刻。不走 setState，避免每次心跳都通知订阅方。
+        state = { ...state, rttMs: Math.max(0, clock.now() - Number(payload.value.clientTimeUnixMs)) };
         return true;
       case "disconnectNotice":
         handleCode(payload.value.code);

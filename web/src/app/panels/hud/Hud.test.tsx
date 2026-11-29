@@ -10,7 +10,7 @@ import { th } from "../../../i18n/hud";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
 import { HUD_LAYOUT } from "./hud-layout";
-import { EMPTY_HUD_VIEW, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
+import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
 
 const ICON = (id: string) => ({ id, type: "icon", file: `icons/${id}.png`, width: 64, height: 64, placeholder: true, license: "SHJ_PLACEHOLDER" });
 const manifest = parseManifest({
@@ -62,14 +62,19 @@ const READY: HudView = {
   selfPos: { x: 10, y: 10 },
   dots: [],
   canCycle: true,
+  link: IDLE_LINK,
+  death: null,
 };
 
 function show(initial: HudView, over: Partial<HudProps> = {}) {
   let current = initial;
   const read = vi.fn(() => current);
   const onCycleTarget = vi.fn();
+  const onRespawn = vi.fn();
+  const onRetryNet = vi.fn();
+  const onBackToLogin = vi.fn();
   const renderIcon: HudProps["renderIcon"] = (id, label) => <Icon id={id} label={label} />;
-  const props: HudProps = { read, map: MAP, renderIcon, onCycleTarget, telemetry: createBufferedTelemetry(), now: () => 1000, ...over };
+  const props: HudProps = { read, map: MAP, renderIcon, onCycleTarget, onRespawn, onRetryNet, onBackToLogin, telemetry: createBufferedTelemetry(), now: () => 1000, ...over };
   const commits = vi.fn();
   const view = render(
     <AssetProvider loader={loader()}>
@@ -80,7 +85,7 @@ function show(initial: HudView, over: Partial<HudProps> = {}) {
   );
   return {
     ...view,
-    props: { ...props, read, onCycleTarget },
+    props: { ...props, read, onCycleTarget, onRespawn, onRetryNet, onBackToLogin },
     commits,
     set: (next: HudView) => {
       current = next;
@@ -237,6 +242,7 @@ describe("控件：目标切换、设置、网络", () => {
   it.each([
     ["ok", "loc.ui.hud.net.ok"],
     ["weak", "loc.ui.hud.net.weak"],
+    ["reconnecting", "loc.ui.hud.net.reconnecting"],
     ["down", "loc.ui.hud.net.down"],
   ] as const)("网络 %s 有各自的图形与文案", (net, key) => {
     show({ ...READY, net });
@@ -360,5 +366,183 @@ describe("埋点", () => {
     h.set({ ...READY, target: { ...TARGET, hp: 10 } });
     h.tick(100);
     expect(count()).toBe(2);
+  });
+});
+
+const link = (over: Partial<HudLink>): HudLink => ({ ...IDLE_LINK, ...over });
+const DEAD_SELF = { ...READY.self!, hp: 0, alive: false };
+const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null };
+const dead = (death: Partial<HudDeath> = {}, over: Partial<HudView> = {}): HudView => ({
+  ...READY,
+  self: DEAD_SELF,
+  canCycle: false,
+  death: { ...DEATH, ...death },
+  ...over,
+});
+
+describe("UI-HUD-006 死亡与复活", () => {
+  it("活着时不显示死亡界面", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-death")).toBeNull();
+  });
+
+  it("倒下后显示复活点与“本阶段没有死亡损失”，复活点旁有复活图标", () => {
+    show(dead());
+    const panel = screen.getByTestId("hud-death");
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(within(panel).getByText(th("loc.ui.hud.death.title"))).toBeTruthy();
+    const point = within(panel).getByTestId("hud-death-point");
+    expect(point.textContent).toContain(th("loc.ui.hud.death.point"));
+    expect(within(point).getByRole("img", { name: th("loc.ui.hud.death.point") })).toBeTruthy();
+    expect(within(panel).getByTestId("hud-death-no-loss").textContent).toBe(th("loc.ui.hud.death.no_loss"));
+  });
+
+  it("复活按钮可用：点一次发一次复活意图", () => {
+    const h = show(dead());
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.death.respawn") });
+    expect(btn.getAttribute("data-state")).toBe("idle");
+    fireEvent.click(btn);
+    expect(h.props.onRespawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("复活按钮等待中：请求已发出时不能重复提交", () => {
+    const h = show(dead({ pending: true }));
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.death.respawn") });
+    expect(btn.getAttribute("data-state")).toBe("pending");
+    expect(btn.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(btn);
+    expect(h.props.onRespawn).not.toHaveBeenCalled();
+  });
+
+  it("复活按钮错误：显示服务端拒绝的原因，仍可再点", () => {
+    const h = show(dead({ failure: "还不能复活" }));
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.death.respawn") });
+    expect(btn.getAttribute("data-state")).toBe("error");
+    expect(screen.getByRole("alert").textContent).toBe("还不能复活");
+    fireEvent.click(btn);
+    expect(h.props.onRespawn).toHaveBeenCalledTimes(1);
+  });
+
+  it("复活按钮禁用（倒计时）：显示还剩几秒，点击不发意图；倒计时走完后可用", () => {
+    const h = show(dead({ remainingSec: 3, canRespawn: false }));
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.death.respawn") });
+    expect(btn.getAttribute("data-state")).toBe("disabled");
+    expect(screen.getByText(th("loc.ui.hud.death.countdown", { seconds: 3 }))).toBeTruthy();
+    fireEvent.click(btn);
+    expect(h.props.onRespawn).not.toHaveBeenCalled();
+    h.set(dead({ remainingSec: 0, canRespawn: true }));
+    h.tick(100);
+    expect(screen.getByRole("button", { name: th("loc.ui.hud.death.respawn") }).getAttribute("data-state")).toBe("idle");
+  });
+
+  it("复活按钮禁用（断网）：重连中说明原因，不发意图", () => {
+    const h = show(dead({}, { net: "reconnecting", link: link({ attempt: 1 }) }));
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.death.respawn") });
+    expect(btn.getAttribute("data-state")).toBe("disabled");
+    expect(screen.getByText(th("loc.ui.hud.death.offline"))).toBeTruthy();
+    fireEvent.click(btn);
+    expect(h.props.onRespawn).not.toHaveBeenCalled();
+  });
+
+  it("复活生效（展示数据里不再有 death）后界面消失", () => {
+    const h = show(dead());
+    h.set(READY);
+    h.tick(100);
+    expect(screen.queryByTestId("hud-death")).toBeNull();
+  });
+});
+
+describe("UI-HUD-009 网络状态", () => {
+  it("正常与弱网：图标旁显示真实延迟，没有横幅", () => {
+    show({ ...READY, link: link({ rttMs: 42 }) });
+    expect(screen.getByTestId("hud-net-rtt").textContent).toBe(th("loc.ui.hud.net.rtt", { ms: 42 }));
+    expect(screen.queryByTestId("hud-net-banner")).toBeNull();
+    cleanup();
+    show({ ...READY, net: "weak", link: link({ rttMs: 420 }) });
+    expect(screen.getByTestId("hud-net-rtt").textContent).toBe(th("loc.ui.hud.net.rtt", { ms: 420 }));
+    expect(screen.queryByTestId("hud-net-banner")).toBeNull();
+  });
+
+  it("没测到延迟时不显示数字", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-net-rtt")).toBeNull();
+  });
+
+  it("重连中：横幅显示第几次重连，没有重试按钮", () => {
+    show({ ...READY, net: "reconnecting", link: link({ attempt: 2 }) });
+    const banner = screen.getByTestId("hud-net-banner");
+    expect(banner.getAttribute("role")).toBe("status");
+    expect(banner.textContent).toContain(th("loc.ui.hud.net.banner_reconnecting", { attempt: 2 }));
+    expect(within(banner).queryByRole("button")).toBeNull();
+  });
+
+  it("已断开且自动重连已放弃：横幅带重试按钮，点击调用重试", () => {
+    const h = show({ ...READY, net: "down", link: link({ canRetry: true, attempt: 6 }) });
+    const banner = screen.getByTestId("hud-net-banner");
+    expect(banner.textContent).toContain(th("loc.ui.hud.net.banner_down"));
+    fireEvent.click(within(banner).getByRole("button", { name: th("loc.ui.hud.net.retry") }));
+    expect(h.props.onRetryNet).toHaveBeenCalledTimes(1);
+  });
+
+  it("已断开但不能重试（例如版本不兼容）：只说明状态", () => {
+    show({ ...READY, net: "down", link: link({ canRetry: false }) });
+    expect(within(screen.getByTestId("hud-net-banner")).queryByRole("button")).toBeNull();
+  });
+
+  it("恢复在线后横幅消失", () => {
+    const h = show({ ...READY, net: "reconnecting", link: link({ attempt: 1 }) });
+    h.set({ ...READY, link: link({ rttMs: 30 }) });
+    h.tick(100);
+    expect(screen.queryByTestId("hud-net-banner")).toBeNull();
+  });
+
+  it("网络档位变化时发 client.network.changed（from、to、rtt、重连次数）；loss 暂无来源，上报 null", () => {
+    const telemetry = createBufferedTelemetry();
+    const h = show(READY, { telemetry });
+    h.set({ ...READY, net: "reconnecting", link: link({ attempt: 1 }) });
+    h.tick(100);
+    h.set({ ...READY, net: "ok", link: link({ rttMs: 55 }) });
+    h.tick(100);
+    const events = telemetry.recent().filter((e) => e.name === "client.network.changed");
+    expect(events).toEqual([
+      { name: "client.network.changed", from: "ok", to: "reconnecting", rtt_ms: null, loss: null, reconnect: 1 },
+      { name: "client.network.changed", from: "reconnecting", to: "ok", rtt_ms: 55, loss: null, reconnect: 0 },
+    ]);
+  });
+
+  it("死亡界面与网络横幅出现时各发一次界面打开事件", () => {
+    const telemetry = createBufferedTelemetry();
+    const h = show(dead(), { telemetry });
+    h.set(dead({}, { net: "reconnecting", link: link({ attempt: 1 }) }));
+    h.tick(100);
+    h.tick(100);
+    const opened = telemetry.recent().flatMap((e) => (e.name === "ui.screen.opened" ? [e.screen_id] : []));
+    expect(opened.filter((id) => id === "UI-HUD-006")).toHaveLength(1);
+    expect(opened.filter((id) => id === "UI-HUD-009")).toHaveLength(1);
+  });
+});
+
+describe("被顶号与登录失效", () => {
+  it("被顶号：显示“已在其他设备登录”，只有返回登录一个出口", () => {
+    const h = show({ ...READY, net: "down", link: link({ lost: "taken-over" }) });
+    const box = screen.getByTestId("hud-lost");
+    expect(box.getAttribute("role")).toBe("alertdialog");
+    expect(within(box).getByText(th("loc.ui.hud.net.taken_over"))).toBeTruthy();
+    expect(within(box).getByText(th("loc.ui.hud.net.taken_over_hint"))).toBeTruthy();
+    expect(within(box).queryByRole("button", { name: th("loc.ui.hud.net.retry") })).toBeNull();
+    fireEvent.click(within(box).getByRole("button", { name: th("loc.ui.hud.net.back_login") }));
+    expect(h.props.onBackToLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it("登录失效：另一段文案，同样回登录页", () => {
+    show({ ...READY, net: "down", link: link({ lost: "session-ended" }) });
+    expect(within(screen.getByTestId("hud-lost")).getByText(th("loc.ui.hud.net.session_ended"))).toBeTruthy();
+  });
+
+  it("被顶号时不再显示普通断线横幅与死亡界面，避免两层互相遮挡", () => {
+    show(dead({}, { net: "down", link: link({ lost: "taken-over" }) }));
+    expect(screen.queryByTestId("hud-net-banner")).toBeNull();
+    expect(screen.queryByTestId("hud-death")).toBeNull();
+    expect(screen.getByTestId("hud-lost")).toBeTruthy();
   });
 });

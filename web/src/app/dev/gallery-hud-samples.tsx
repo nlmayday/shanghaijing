@@ -3,7 +3,9 @@ import { t } from "../../i18n";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
 import { Icon } from "../../ui";
 import Hud from "../panels/hud/Hud";
-import { EMPTY_HUD_VIEW, type HudMapShape, type HudView } from "../panels/hud/hud-types";
+import { DeathPanel } from "../panels/hud/DeathPanel";
+import { LostDialog, NetBadge, NetBanner } from "../panels/hud/NetStatus";
+import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudMapShape, type HudView } from "../panels/hud/hud-types";
 import type { SampleState } from "./gallery-samples";
 
 // 世界 HUD 样张：五种状态各一个（加载、空、正常、错误、禁用=自身倒下）。数据是写死的示例，不连世界。
@@ -53,7 +55,39 @@ export function hudSample(state: SampleState): ReactNode {
   const view = viewFor(state);
   return (
     <div className="gallery-screen gallery-screen--hud">
-      <Hud read={() => view} map={MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} telemetry={telemetry} now={() => 0} />
+      <Hud read={() => view} map={MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
     </div>
   );
+}
+
+const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string) => <Icon id={id} label={label} />;
+const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null };
+
+// UI-HUD-006 死亡与复活样张：按钮的五种状态（可用、等待、成功、错误、禁用=倒计时）。
+export function deathSample(state: SampleState): ReactNode {
+  const death: HudDeath =
+    state === "pending"
+      ? { ...DEATH, pending: true }
+      : state === "error"
+        ? { ...DEATH, failure: t("loc.err.respawn_not_ready") }
+        : state === "disabled"
+          ? { remainingSec: 5, canRespawn: false, pending: false, failure: null }
+          : DEATH;
+  return <DeathPanel death={death} net="ok" icon={renderIcon} onRespawn={noop} inline {...(state === "success" ? { preview: "success" as const } : {})} />;
+}
+
+// UI-HUD-009 网络状态样张：加载=重连中，空=正常（带延迟），正常=弱网，错误=已断开可重试，禁用=被顶号。
+export function netStatusSample(state: SampleState): ReactNode {
+  switch (state) {
+    case "loading":
+      return <NetBanner level="reconnecting" link={{ ...IDLE_LINK, attempt: 2 }} onRetry={noop} />;
+    case "empty":
+      return <NetBadge level="ok" link={{ ...IDLE_LINK, rttMs: 48 }} />;
+    case "error":
+      return <NetBanner level="down" link={{ ...IDLE_LINK, attempt: 6, canRetry: true }} onRetry={noop} />;
+    case "disabled":
+      return <LostDialog lost="taken-over" onBackToLogin={noop} inline />;
+    default:
+      return <NetBadge level="weak" link={{ ...IDLE_LINK, rttMs: 420 }} />;
+  }
 }

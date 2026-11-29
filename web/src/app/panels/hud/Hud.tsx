@@ -3,11 +3,13 @@ import { th } from "../../../i18n/hud";
 import { cssNumbers } from "../../../ui/css-vars";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
-import { CycleIcon, NetIcon, SettingsIcon } from "./hud-icons";
+import { CycleIcon, SettingsIcon } from "./hud-icons";
 import { rectById } from "./hud-layout";
 import { HUD_ICONS } from "./hud-model";
 import type { HudIconRenderer, HudMapShape, HudView } from "./hud-types";
 import { MiniMap } from "./MiniMap";
+import { DeathPanel } from "./DeathPanel";
+import { LostDialog, NetBadge, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
 import { SelfFrame } from "./SelfFrame";
 import { StatusIcons } from "./StatusIcons";
@@ -25,6 +27,12 @@ export interface HudProps {
   /** 位图图标渲染（安全区、死亡、状态图标），由世界页注入。 */
   readonly renderIcon: HudIconRenderer;
   readonly onCycleTarget: () => void;
+  /** 点复活：发一次复活意图。结果与失败原因随展示数据回来（HudDeath）。 */
+  readonly onRespawn: () => void;
+  /** 自动重连放弃后，玩家点“重试连接”。 */
+  readonly onRetryNet: () => void;
+  /** 被顶号或登录失效后回登录页。 */
+  readonly onBackToLogin: () => void;
   readonly telemetry: UiTelemetry;
   readonly now: () => number;
 }
@@ -44,10 +52,9 @@ function cycleReason(view: HudView): string | undefined {
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、技能、聊天等）不显示；技能区由 P1-C10 加。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, telemetry, now }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onRespawn, onRetryNet, onBackToLogin, telemetry, now }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
-  const net = th(`loc.ui.hud.net.${view.net}`);
   const reason = cycleReason(view);
   return (
     <div className="hud" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
@@ -82,10 +89,20 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, t
         <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />
       </Slot>
       <Slot id="net">
-        <div className="hud-net" data-testid="hud-net" data-level={view.net} role="status" aria-label={net} title={net}>
-          <NetIcon level={view.net} />
-        </div>
+        <NetBadge level={view.net} link={view.link} />
       </Slot>
+      {view.link.lost !== null ? (
+        <LostDialog lost={view.link.lost} onBackToLogin={onBackToLogin} />
+      ) : (
+        <>
+          {view.net === "reconnecting" || view.net === "down" ? (
+            <Slot id="net-banner">
+              <NetBanner level={view.net} link={view.link} onRetry={onRetryNet} />
+            </Slot>
+          ) : null}
+          {view.death !== null ? <DeathPanel death={view.death} net={view.net} icon={renderIcon} onRespawn={onRespawn} /> : null}
+        </>
+      )}
     </div>
   );
 }

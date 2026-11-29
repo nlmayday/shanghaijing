@@ -4,6 +4,7 @@ import {
   DisconnectNoticeSchema,
   ErrorCode,
   ErrorReplySchema,
+  HeartbeatAckSchema,
   HeartbeatSchema,
   type Envelope,
   ProtocolVersion,
@@ -536,5 +537,51 @@ describe("状态事件", () => {
   it("状态机的每条迁移边都有测试走到", async () => {
     const declared = TRANSITIONS.map(([from, to]) => `${from}->${to}`).sort();
     expect([...observed].sort()).toEqual(declared);
+  });
+});
+
+describe("往返时延（P1-C12，UI-HUD-009）", () => {
+  const ackOf = (clientTimeUnixMs: number) => ({
+    case: "heartbeatAck" as const,
+    value: create(HeartbeatAckSchema, { clientTimeUnixMs: BigInt(clientTimeUnixMs) }),
+  });
+
+  it("心跳确认带回客户端发送时刻，往返时延 = 收到确认的本地时刻 - 该时刻；上线之前没有值", async () => {
+    const { conn, server, clock, step } = setup();
+    server.ackHeartbeats = false;
+    expect(conn.getState().rttMs).toBeUndefined();
+    conn.connect();
+    await step();
+    expect(conn.getState().rttMs).toBeUndefined();
+    await step(SERVER.heartbeatIntervalMs);
+    const sentAt = clock.now();
+    await step(60);
+    server.push(ackOf(sentAt));
+    expect(conn.getState()).toMatchObject({ status: "online", rttMs: 60 });
+  });
+
+  it("时钟倒退或确认异常时不出现负数；断线重连后旧值清空", async () => {
+    const { conn, server, clock, step } = setup();
+    server.ackHeartbeats = false;
+    conn.connect();
+    await step();
+    server.push(ackOf(clock.now() + 5000));
+    expect(conn.getState().rttMs).toBe(0);
+    server.drop();
+    expect(conn.getState().rttMs).toBeUndefined();
+  });
+
+  it("更新时延不触发状态订阅（HUD 轮询读取，不靠通知）", async () => {
+    const { conn, server, clock, step } = setup();
+    server.ackHeartbeats = false;
+    conn.connect();
+    await step();
+    let notified = 0;
+    conn.subscribe(() => {
+      notified += 1;
+    });
+    server.push(ackOf(clock.now() - 40));
+    expect(conn.getState().rttMs).toBe(40);
+    expect(notified).toBe(0);
   });
 });

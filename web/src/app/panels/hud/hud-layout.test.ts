@@ -32,8 +32,9 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 describe("布局规格", () => {
-  it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络与设置", () => {
-    expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(["minimap", "net", "safe-zone", "self", "self-status", "settings", "target", "target-cycle"].sort());
+  it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络与设置；网络横幅是临时元素", () => {
+    expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(["minimap", "net", "net-banner", "safe-zone", "self", "self-status", "settings", "target", "target-cycle"].sort());
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id)).toEqual(["net-banner"]);
   });
 
   it("placeRects 把锚点偏移换算成绝对矩形", () => {
@@ -54,7 +55,11 @@ describe("布局规格", () => {
 });
 
 describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
-  const placed = placeRects(HUD_LAYOUT, w);
+  // 临时元素（网络横幅）只在断线时出现，不算常驻。
+  const placed = placeRects(
+    HUD_LAYOUT.filter((r) => r.transient !== true),
+    w,
+  );
 
   it("常态遮挡面积不超过屏幕的 35%", () => {
     expect(placed.length).toBeGreaterThan(0);
@@ -79,11 +84,20 @@ describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
 describe("触控目标", () => {
   it("可点的元素都不小于 44×44", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
-    expect(clickable.map((r) => r.id).sort()).toEqual(["settings", "target-cycle"]);
+    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "settings", "target-cycle"]);
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
     }
+  });
+
+  it("临时的网络横幅在屏幕内，高度不小于 44（带重试按钮），不压住其他元素", () => {
+    const all = placeRects(HUD_LAYOUT, 844);
+    const banner = all.find((r) => r.id === "net-banner")!;
+    expect(banner.left).toBeGreaterThanOrEqual(0);
+    expect(banner.right).toBeLessThanOrEqual(844);
+    expect(banner.bottom - banner.top).toBeGreaterThanOrEqual(TOUCH_MIN);
+    for (const other of all.filter((r) => r.id !== "net-banner")) expect(intersects(banner, other), other.id).toBe(false);
   });
 
   it("元素之间不重叠", () => {

@@ -4,6 +4,8 @@ import type { HudView } from "./hud-types";
 
 export const HUD_SCREEN_ID = "UI-HUD-001";
 export const TARGET_SCREEN_ID = "UI-HUD-002";
+export const DEATH_SCREEN_ID = "UI-HUD-006";
+export const NET_SCREEN_ID = "UI-HUD-009";
 
 // 埋点接到内存缓冲（同 C03）：进入世界发一次 UI-HUD-001；首次读到数据后发 loaded；每选中一个新目标发一次 UI-HUD-002。
 export function useHudTelemetry(telemetry: UiTelemetry, now: () => number, view: HudView): void {
@@ -32,4 +34,37 @@ export function useHudTelemetry(telemetry: UiTelemetry, now: () => number, view:
     // now 与 telemetry 在 HUD 生命周期内不变。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetId]);
+
+  // 死亡界面（UI-HUD-006）、网络横幅（UI-HUD-009）每次出现发一次打开与加载事件。
+  const dead = view.death !== null;
+  const bannerShown = view.link.lost === null && (view.net === "reconnecting" || view.net === "down");
+  const wasDead = useRef(false);
+  const wasBanner = useRef(false);
+  useEffect(() => {
+    if (dead && !wasDead.current) emitScreen(telemetry, now, DEATH_SCREEN_ID, "death");
+    wasDead.current = dead;
+    // now 与 telemetry 在 HUD 生命周期内不变。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dead]);
+  useEffect(() => {
+    if (bannerShown && !wasBanner.current) emitScreen(telemetry, now, NET_SCREEN_ID, "network");
+    wasBanner.current = bannerShown;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bannerShown]);
+
+  // 网络档位变化：client.network.changed。丢包率客户端测不到，上报 null。
+  const lastNet = useRef(view.net);
+  useEffect(() => {
+    if (lastNet.current !== view.net) {
+      telemetry.emit({ name: "client.network.changed", from: lastNet.current, to: view.net, rtt_ms: view.link.rttMs, loss: null, reconnect: view.link.attempt });
+      lastNet.current = view.net;
+    }
+    // 只在档位变化时发；rtt 与次数取变化那一刻的值。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.net]);
+}
+
+function emitScreen(telemetry: UiTelemetry, now: () => number, screenId: string, entry: string): void {
+  telemetry.emit({ name: "ui.screen.opened", screen_id: screenId, entry, navigation_id: `nav-${now()}` });
+  telemetry.emit({ name: "ui.screen.loaded", screen_id: screenId, load_ms: 0, state: "ready", cache: "none" });
 }

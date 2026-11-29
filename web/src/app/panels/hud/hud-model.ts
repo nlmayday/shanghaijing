@@ -1,8 +1,8 @@
 // HUD 的纯函数：图标资源 ID、名称文案、视图比较。
 import { isResourceId, rid, type ResourceId } from "../../../assets/manifest";
 import { lookupCopy } from "../../../i18n";
-import { hasHudCopy, lookupHudCopy } from "../../../i18n/hud";
-import type { HudTarget, HudView } from "./hud-types";
+import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
+import type { HudDeath, HudTarget, HudView, NetLevel } from "./hud-types";
 
 export const HUD_ICONS = {
   safeZone: rid("UI_SAFEZONE_DEFAULT_ICON_V001"),
@@ -54,4 +54,27 @@ function sameData(a: unknown, b: unknown): boolean {
 
 export function sameHudView(a: HudView, b: HudView): boolean {
   return sameData(a, b);
+}
+
+/** 复活按钮的状态，对应通用服务器按钮的 idle、pending、error、disabled（success 只在复活生效的一瞬，界面随即消失）。 */
+export type RespawnButtonState =
+  | { readonly state: "idle" }
+  | { readonly state: "pending" }
+  | { readonly state: "error"; readonly errorText: string }
+  | { readonly state: "disabled"; readonly disabledReason: string };
+
+export function respawnButtonOf(death: HudDeath, net: NetLevel): RespawnButtonState {
+  if (net === "reconnecting" || net === "down") return { state: "disabled", disabledReason: th("loc.ui.hud.death.offline") };
+  if (death.pending) return { state: "pending" };
+  if (death.failure !== null) return { state: "error", errorText: death.failure };
+  if (!death.canRespawn) {
+    const reason = death.remainingSec > 0 ? th("loc.ui.hud.death.countdown", { seconds: death.remainingSec }) : th("loc.ui.hud.death.not_ready");
+    return { state: "disabled", disabledReason: reason };
+  }
+  return { state: "idle" };
+}
+
+/** 技能键的网络禁用原因：重连中、已断开时不能提交技能；弱网照常可用。 */
+export function skillLockReason(net: NetLevel): string | undefined {
+  return net === "reconnecting" || net === "down" ? th("loc.ui.hud.skill.net_locked") : undefined;
 }

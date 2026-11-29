@@ -307,6 +307,13 @@
   stroke-width: 1.5;
 }
 
+.hud-icon__dashed {
+  fill: none;
+  stroke: currentcolor;
+  stroke-dasharray: 2 2;
+  stroke-width: 1.5;
+}
+
 .hud-icon__slash {
   stroke: currentcolor;
   stroke-width: 2;
@@ -328,6 +335,21 @@
 }
 
 .hud-net[data-level="weak"] {
+  color: var(--c-warn);
+}
+
+.hud-net {
+  flex-direction: column;
+  gap: 0;
+}
+
+.hud-net__rtt {
+  font-size: var(--fs-risk);
+  font-family: var(--font-number);
+  line-height: var(--lh-tight);
+}
+
+.hud-net[data-level="reconnecting"] {
   color: var(--c-warn);
 }
 
@@ -380,4 +402,97 @@
 .hud-map__self .hud-map__self-core {
   fill: var(--rel-self);
   stroke: none;
+}
+
+/* 网络横幅（UI-HUD-009）：断线时才出现，在目标框下方 */
+.hud-banner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-warn);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  color: var(--c-warn);
+  pointer-events: auto;
+}
+
+.hud-banner[data-level="down"] {
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
+/* 死亡界面与被顶号框：盖在世界上的居中卡片 */
+.hud-death,
+.hud-lost {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--safe-min);
+  background: var(--c-scrim);
+  pointer-events: auto;
+}
+
+.hud-death--inline,
+.hud-lost--inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  background: transparent;
+}
+
+.hud-death__card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: calc(280 * var(--u));
+  max-width: 100%;
+  padding: var(--sp-4);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--sh-panel);
+}
+
+.hud-death__title,
+.hud-death__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.hud-death__title {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+}
+
+.hud-death__row--quiet {
+  color: var(--c-text-dim);
+}
+
+.hud-death__icon {
+  display: inline-block;
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.hud-death__icon .ui-icon {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 样张页里横幅就地显示需要有尺寸 */
+.gallery-screen .hud-banner {
+  width: calc(232 * var(--u));
+  height: calc(44 * var(--u));
 }

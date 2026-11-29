@@ -6,7 +6,33 @@ import type { ResourceId } from "../../../assets/manifest";
 /** 位图图标由世界页注入：HUD 分包自己不引用资源加载器（见 world/hud-icon.tsx）。 */
 export type HudIconRenderer = (id: ResourceId, label: string) => ReactElement;
 
-export type NetLevel = "ok" | "weak" | "down";
+/** 正常、弱网（延迟过高）、重连中（自动重连进行中）、已断开（已放弃、被顶号、登录失效等）。 */
+export type NetLevel = "ok" | "weak" | "reconnecting" | "down";
+
+/** 连接被服务端终止、必须回登录页的原因：被其他设备顶号；会话失效。 */
+export type HudLost = "taken-over" | "session-ended";
+
+export interface HudLink {
+  /** 最近一次心跳往返时延（毫秒）；没有测到为空。 */
+  readonly rttMs: number | null;
+  /** 当前连续重连次数；在线时为 0。 */
+  readonly attempt: number;
+  readonly lost: HudLost | null;
+  /** 自动重连已放弃，可由玩家手动重试。 */
+  readonly canRetry: boolean;
+}
+
+/** 死亡界面（UI-HUD-006）的展示数据：只有服务端下发的时刻与结果，客户端不算复活规则。 */
+export interface HudDeath {
+  /** 离可复活还剩的整秒数（向上取整）；0 表示可以点复活。 */
+  readonly remainingSec: number;
+  /** 服务端已放行复活（状态为可复活且到时）。 */
+  readonly canRespawn: boolean;
+  /** 复活请求已发出，等服务端结果。 */
+  readonly pending: boolean;
+  /** 上一次复活请求失败的原因（已是玩家文案）；没有失败为空。 */
+  readonly failure: string | null;
+}
 
 export interface HudStatus {
   /** 状态 ID（skill/status 表行 id）；图标按资源 ID 规则取。 */
@@ -60,6 +86,9 @@ export interface HudView {
   readonly dots: readonly HudDot[];
   /** 视野内是否有可切换的目标（目标切换按钮的可用性）。 */
   readonly canCycle: boolean;
+  readonly link: HudLink;
+  /** 自己已倒下时有值，活着为空。 */
+  readonly death: HudDeath | null;
 }
 
 /** 小地图的静态形状（米）：地图尺寸与安全区轮廓。 */
@@ -73,6 +102,8 @@ export interface HudMapShape {
   readonly safeZones: readonly HudZone[];
 }
 
+export const IDLE_LINK: HudLink = { rttMs: null, attempt: 0, lost: null, canRetry: false };
+
 export const EMPTY_HUD_VIEW: HudView = {
   phase: "loading",
   self: null,
@@ -81,4 +112,6 @@ export const EMPTY_HUD_VIEW: HudView = {
   selfPos: { x: 0, y: 0 },
   dots: [],
   canCycle: false,
+  link: IDLE_LINK,
+  death: null,
 };
