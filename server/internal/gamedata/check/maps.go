@@ -50,7 +50,42 @@ func checkMapRefs(c *Context) []Finding {
 	for _, r := range c.rows("world/maps") {
 		out = append(out, c.mapRow(r)...)
 	}
-	return out
+	return append(out, c.newCharacterSpawn()...)
+}
+
+// newCharacterSpawnSet is the parameter set naming the map and the player
+// spawn point a new character first enters (ISS-154).
+const newCharacterSpawnSet = "NEW-CHARACTER-SPAWN-V1"
+
+// newCharacterSpawn checks that the new-character spawn names a real map
+// and one of its spawn_points.
+func (c *Context) newCharacterSpawn() []Finding {
+	ps, ok := c.Snap.ParamSet(newCharacterSpawnSet)
+	if !ok || ps.Status == "deprecated" || ps.Status == "disabled" {
+		return nil
+	}
+	file := "world/params/" + newCharacterSpawnSet + ".yaml"
+	bad := func(path, format string, args ...any) []Finding {
+		return []Finding{{Check: ExtraMapRefs, File: file, Row: newCharacterSpawnSet, Path: path,
+			Message: fmt.Sprintf(format, args...), Blocking: true}}
+	}
+	value := func(key string) string { s, _ := ps.Params[key].Value.(string); return s }
+	mapID, point := value("new_character_spawn.map_id"), value("new_character_spawn.spawn_point_id")
+	if strings.HasPrefix(mapID, mapsrc.TestPrefix) {
+		return bad("/params/new_character_spawn.map_id", "map %s is a test sample (%s prefix); configuration may not use it", mapID, mapsrc.TestPrefix)
+	}
+	m, ok := c.Maps.Map(mapID)
+	if !ok {
+		return bad("/params/new_character_spawn.map_id", "map %s has no source file data/maps/%s/%s", mapID, mapID, mapsrc.SourceFile)
+	}
+	kind, ok := m.Kind(point)
+	switch {
+	case !ok:
+		return bad("/params/new_character_spawn.spawn_point_id", "map point %s not found in %s", point, m.File)
+	case kind != "spawn_points":
+		return bad("/params/new_character_spawn.spawn_point_id", "map object %s is %s, new_character_spawn wants spawn_points", point, kind)
+	}
+	return nil
 }
 
 func (c *Context) mapRef(r gamedata.Row, ref schema.Ref) []Finding {

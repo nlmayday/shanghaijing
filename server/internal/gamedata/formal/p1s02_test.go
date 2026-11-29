@@ -1,6 +1,64 @@
 package formal
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// ISS-154: the new-character spawn is a map and a player spawn point of that
+// map, by ID only (DEC-2026-107); data-check resolves them (CFG-X-MAP-REFS).
+func TestISS154NewCharacterSpawnFormal(t *testing.T) {
+	got := paramSetOf(t, "NEW-CHARACTER-SPAWN-V1")
+	want := map[string]string{"new_character_spawn.map_id": "w01", "new_character_spawn.spawn_point_id": "spawn_qh"}
+	if len(got) != len(want) {
+		t.Errorf("%d keys, want %d: %v", len(got), len(want), got)
+	}
+	for k, v := range want {
+		if s, ok := got[k].(string); !ok || s != v {
+			t.Errorf("%s = %v, want %s", k, got[k], v)
+		}
+	}
+}
+
+// ISS-150: account name and password lengths and the Argon2id parameters.
+func TestISS150PasswordFormal(t *testing.T) {
+	got := paramSetOf(t, "ACCOUNT-PASSWORD-V1")
+	want := map[string]int64{
+		"account_name.chars_min_count": 4, "account_name.chars_max_count": 20,
+		"password.chars_min_count": 8, "password.chars_max_count": 64,
+		"argon2.memory_bytes": 19922944, "argon2.time_count": 2, "argon2.threads_count": 1,
+		"argon2.salt_bytes": 16, "argon2.key_bytes": 32,
+	}
+	if len(got) != len(want) {
+		t.Errorf("%d keys, want %d", len(got), len(want))
+	}
+	for k, v := range want {
+		if n, ok := got[k].(int64); !ok || n != v {
+			t.Errorf("%s = %v, want %d", k, got[k], v)
+		}
+	}
+}
+
+// ISS-151②: web/src/world/predict/predict-config.json holds a temporary copy
+// of anti_cheat_rules.client_correction_m; remove this test with the copy once
+// the handshake delivers the threshold.
+func TestISS151PredictCorrectionThresholdMatches(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "web", "src", "world", "predict", "predict-config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p map[string]any
+	if err := json.Unmarshal(b, &p); err != nil {
+		t.Fatal(err)
+	}
+	want := milli(t, antiCheatRow(t)["client_correction_m"])
+	f, ok := p["correctionThresholdMm"].(float64)
+	if !ok || int64(f) != want {
+		t.Errorf("predict-config.json correctionThresholdMm = %v, anti_cheat_rules.client_correction_m = %d mm", p["correctionThresholdMm"], want)
+	}
+}
 
 // DEC-2026-108: session, connection-ticket and takeover lifetimes.
 func TestDEC108SessionFormal(t *testing.T) {

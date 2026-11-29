@@ -144,3 +144,39 @@ func TestMapChecksNeedMaps(t *testing.T) {
 		}
 	}
 }
+
+// ISS-154: the new-character spawn parameter set names a map and one of its
+// player spawn points; data-check resolves both in the map source.
+
+func spawnFixture(t *testing.T, mapID, point string) *fixture {
+	f := mapFixture(t)
+	f.paramSet("world", "NEW-CHARACTER-SPAWN-V1", map[string]any{
+		"new_character_spawn.map_id":         p("_id", mapID),
+		"new_character_spawn.spawn_point_id": p("_id", point),
+	})
+	return f
+}
+
+func TestNewCharacterSpawnResolves(t *testing.T) {
+	fs := runMaps(spawnFixture(t, "fx_square", "spawn_main"), mapSet(t, nil), ExtraMapRefs)
+	if len(fs) != 0 {
+		t.Fatalf("unexpected findings:\n%s", findingsText(fs))
+	}
+}
+
+func TestNewCharacterSpawnRejected(t *testing.T) {
+	cases := []struct {
+		name, mapID, point string
+		want               []string
+	}{
+		{"map without a source file", "fx_missing", "spawn_main", []string{"fx_missing", "data/maps"}},
+		{"test sample map", "test_s05_square", "spawn_main", []string{"test_s05_square", "test_"}},
+		{"point not in the map", "fx_square", "spawn_nowhere", []string{"spawn_nowhere", "not found"}},
+		{"respawn point as spawn point", "fx_square", "respawn_camp", []string{"respawn_camp", "respawn_points", "spawn_points"}},
+		{"spawn circle as spawn point", "fx_square", "pool_a", []string{"pool_a", "spawn_circles", "spawn_points"}},
+	}
+	for _, c := range cases {
+		fs := runMaps(spawnFixture(t, c.mapID, c.point), mapSet(t, nil), ExtraMapRefs)
+		t.Run(c.name, func(t *testing.T) { mustFail(t, fs, ExtraMapRefs, c.want...) })
+	}
+}

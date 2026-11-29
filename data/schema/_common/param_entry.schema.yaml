@@ -71,6 +71,10 @@ $defs:
     type: object
     required: [type, value]
     properties: {type: {const: _ratio_fp}, value: {$ref: types.schema.yaml#/$defs/fp}}
+  id:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _id}, value: {$ref: types.schema.yaml#/$defs/object_id}}
   key:
     type: object
     required: [type, value]

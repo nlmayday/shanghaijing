@@ -1,0 +1,19 @@
+# 合法样例（ISS-154）：结构示范，取值不是正式数据（正式参数行在 data/config/world/params/）。
+param_set: NEW-CHARACTER-SPAWN-V1
+sources: [docs/tasks/ISSUES.md ISS-154]
+meta:
+  id: new-character-spawn-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.world.params.new_character_spawn
+  owner_role: system_design
+  effective_at: "2026-11-29T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  new_character_spawn.map_id: {type: _id, value: example_map}
+  new_character_spawn.spawn_point_id: {type: _id, value: example_spawn}

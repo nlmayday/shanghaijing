@@ -1,0 +1,15 @@
+# NEW-CHARACTER-SPAWN-V1：新角色第一次进入世界的地图与出生点（ISS-154 裁决；P1-B09 首次进图读取）。
+# 只写引用，不写坐标（DEC-2026-107）：map_id 是 world/maps 的地图，spawn_point_id 是该地图源文件
+# （data/maps/<map_id>/map.yaml）里 spawn_points 的 ID。shj-cfg check 的 CFG-X-MAP-REFS 核对地图与点位存在、
+# 点位类型是 spawn_points、地图不是 test_ 样例。两个键都必填。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [docs/tasks/ISSUES.md ISS-154, 00_governance/03 DEC-2026-107]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [new_character_spawn.map_id, new_character_spawn.spawn_point_id]
+    properties:
+      new_character_spawn.map_id: {$ref: ../../_common/param_entry.schema.yaml#/$defs/id}
+      new_character_spawn.spawn_point_id: {$ref: ../../_common/param_entry.schema.yaml#/$defs/id}
