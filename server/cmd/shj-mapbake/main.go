@@ -1,0 +1,215 @@
+// Command shj-mapbake bakes map sources (P1-D02; data/maps/README.md §4,
+// §5): for each data/maps/<map_id>/map.yaml it validates the map schema, runs
+// the geometry and level-design checks and writes
+//
+//	<out>/<map_id>/map.bake.json   bake product (server and client read it)
+//	<out>/<map_id>/map.probes.json boundary probes (README §5.1)
+//	<out>/<map_id>/map.debug.svg   white-box debug picture
+//
+// Usage:
+//
+//	shj-mapbake [-maps data/maps] [-out dist/maps] [-config data/config]
+//	            [-schema data/schema] [-distance auto|on|off] [map_id ...]
+//
+// Without map IDs every map is baked. Distance rules come from the
+// WORLD-MAP-RULES-V1 parameter set; -distance auto (default) switches them
+// off for test_ sample maps only. A map that fails loses its old outputs, so
+// nothing stale is left to load. Probe segments of a map are taken from its
+// expected.probes.json when present (names and end points; blocked is
+// recomputed). Exit status: 0 all baked, 1 some map rejected, 2 usage or
+// setup error.
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapbake"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
+)
+
+const (
+	exitOK       = 0
+	exitRejected = 1
+	exitUsage    = 2
+)
+
+func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
+
+type options struct {
+	maps, out, config, schema, distance string
+	ids                                 []string
+}
+
+func parse(args []string, out io.Writer) (options, error) {
+	fs := flag.NewFlagSet("shj-mapbake", flag.ContinueOnError)
+	fs.SetOutput(out)
+	var o options
+	fs.StringVar(&o.maps, "maps", "data/maps", "map source directory")
+	fs.StringVar(&o.out, "out", "dist/maps", "output directory")
+	fs.StringVar(&o.config, "config", "data/config", "configuration directory (distance rules)")
+	fs.StringVar(&o.schema, "schema", "data/schema", "schema directory")
+	fs.StringVar(&o.distance, "distance", "auto", "distance rules: auto (off for test_ maps), on, off")
+	if err := fs.Parse(args); err != nil {
+		return o, err
+	}
+	switch o.distance {
+	case "auto", "on", "off":
+	default:
+		return o, fmt.Errorf("-distance must be auto, on or off, not %q", o.distance)
+	}
+	o.ids = fs.Args()
+	return o, nil
+}
+
+func run(args []string, out io.Writer) int {
+	o, err := parse(args, out)
+	if err != nil {
+		fmt.Fprintln(out, "shj-mapbake:", err)
+		return exitUsage
+	}
+	reg, rules, err := setup(o)
+	if err != nil {
+		fmt.Fprintln(out, "shj-mapbake:", err)
+		return exitUsage
+	}
+	ids := o.ids
+	if len(ids) == 0 {
+		if ids, err = allMaps(o.maps); err != nil {
+			fmt.Fprintln(out, "shj-mapbake:", err)
+			return exitUsage
+		}
+	}
+	code := exitOK
+	for _, id := range ids {
+		hash, err := bakeOne(o, reg, rules, id)
+		if err != nil {
+			fmt.Fprintf(out, "shj-mapbake: %s: %v\n", id, err)
+			code = exitRejected
+			if rmErr := removeOutputs(o.out, id); rmErr != nil {
+				fmt.Fprintf(out, "shj-mapbake: %s: %v\n", id, rmErr)
+			}
+			continue
+		}
+		fmt.Fprintf(out, "shj-mapbake: %s baked, content_hash %s\n", id, hash)
+	}
+	return code
+}
+
+func setup(o options) (*schema.Registry, mapbake.Rules, error) {
+	reg, err := schema.Load(o.schema)
+	if err != nil {
+		return nil, mapbake.Rules{}, err
+	}
+	snap, err := (&gamedata.Loader{Schemas: reg}).Load(o.config)
+	if err != nil {
+		return nil, mapbake.Rules{}, fmt.Errorf("configuration: %w", err)
+	}
+	ps, ok := snap.ParamSet(mapbake.RulesParamSet)
+	if !ok {
+		return nil, mapbake.Rules{}, fmt.Errorf("configuration has no parameter set %s", mapbake.RulesParamSet)
+	}
+	rules, err := mapbake.RulesFromParams(ps)
+	return reg, rules, err
+}
+
+func allMaps(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("map sources: %w", err)
+	}
+	var ids []string
+	for _, e := range entries {
+		if _, err := os.Stat(filepath.Join(dir, e.Name(), mapsrc.SourceFile)); e.IsDir() && err == nil {
+			ids = append(ids, e.Name())
+		}
+	}
+	sort.Strings(ids)
+	return ids, nil
+}
+
+func bakeOne(o options, reg *schema.Registry, rules mapbake.Rules, id string) (string, error) {
+	dir := filepath.Join(o.maps, id)
+	src, err := os.ReadFile(filepath.Join(dir, mapsrc.SourceFile))
+	if err != nil {
+		return "", err
+	}
+	if err := validate(reg, filepath.Join(dir, mapsrc.SourceFile), src, id); err != nil {
+		return "", err
+	}
+	segs, err := segments(dir)
+	if err != nil {
+		return "", err
+	}
+	rules.Distance = o.distance == "on" || (o.distance == "auto" && !strings.HasPrefix(id, mapsrc.TestPrefix))
+	res, err := mapbake.Bake(src, rules, segs)
+	if err != nil {
+		return "", err
+	}
+	outDir := filepath.Join(o.out, id)
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return "", err
+	}
+	for name, data := range map[string][]byte{mapbake.BakeFile: res.Bake, mapbake.ProbesFile: res.Probes, mapbake.DebugFile: res.Debug} {
+		if err := writeAtomic(filepath.Join(outDir, name), data); err != nil {
+			return "", err
+		}
+	}
+	return contentHash(res.Bake), nil
+}
+
+func validate(reg *schema.Registry, file string, src []byte, id string) error {
+	doc, err := parseYAML(src)
+	if err != nil {
+		return err
+	}
+	issues := reg.ValidateDocument(schema.MapDocument, filepath.ToSlash(file), doc)
+	if root, _ := doc.(map[string]any); root["map_id"] != id {
+		issues = append(issues, schema.Issue{Check: mapsrc.CheckSource, File: filepath.ToSlash(file), Path: "/map_id",
+			Message: fmt.Sprintf("map_id %v differs from its directory %s", root["map_id"], id)})
+	}
+	if len(issues) == 0 {
+		return nil
+	}
+	lines := make([]string, len(issues))
+	for i, is := range issues {
+		lines[i] = is.String()
+	}
+	return errors.New("schema:\n" + strings.Join(lines, "\n"))
+}
+
+func segments(dir string) ([]mapbake.SegmentSpec, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, mapsrc.ExpectedProb))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return mapbake.SegmentsFromProbes(raw)
+}
+
+func writeAtomic(path string, data []byte) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+func removeOutputs(out, id string) error {
+	for _, name := range []string{mapbake.BakeFile, mapbake.ProbesFile, mapbake.DebugFile} {
+		if err := os.Remove(filepath.Join(out, id, name)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
+}

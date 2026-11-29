@@ -1,0 +1,20 @@
+# 地图烘焙的距离类规则（shj-mapbake，P1-D02）。Schema：data/schema/world/params/WORLD-MAP-RULES-V1.schema.yaml。
+# 出生圆到安全区边缘、阻挡到主环路的下限取自 03_content/10§6（§7 第 7、10 项同口径）。
+param_set: WORLD-MAP-RULES-V1
+sources: [03_content/10§6, 03_content/10§7]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D02
+  id: world-map-rules-v1
+  display_name_key: loc.param.world_map_rules_v1.name
+params:
+  map_rules.spawn_circle_safe_zone_gap_m: {type: _m, value: 18}
+  map_rules.blocker_main_loop_gap_m: {type: _m, value: 4}

@@ -1,0 +1,19 @@
+# 合法样例（P1-D02）：结构示范，取值不是正式数据（正式数据在 data/config/world/params/WORLD-MAP-RULES-V1.yaml）。
+param_set: WORLD-MAP-RULES-V1
+sources: [03_content/10§6]
+meta:
+  id: world-map-rules-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.world.params.map_rules
+  owner_role: system_design
+  effective_at: "2026-11-29T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  map_rules.spawn_circle_safe_zone_gap_m: {type: _m, value: 10}
+  map_rules.blocker_main_loop_gap_m: {type: _m, value: 2.5}

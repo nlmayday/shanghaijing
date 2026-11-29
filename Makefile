@@ -55,7 +55,7 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 .PHONY: help check check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest \
 	test test-offline gen gen-ensure build bench bench-baseline \
-	data-check design-check design-link assets assets-report \
+	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench
 
@@ -194,6 +194,9 @@ design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR�
 		if [ -e "$$p" ] || [ -L "$$p" ]; then continue; fi; \
 		if [ -e "$$dir/$$p" ]; then ln -s "$$dir/$$p" "$$p" && echo "链接 $$p -> $$dir/$$p"; fi; \
 	done
+
+maps: ## 烘焙全部地图（shj-mapbake）：data/maps/<id>/map.yaml → dist/maps/<id>/ 的 map.bake.json、map.probes.json、map.debug.svg（不进 git）；test_ 样例地图不跑距离类规则
+	go -C $(GO_DIR) run ./cmd/shj-mapbake -maps $(CURDIR)/data/maps -out $(CURDIR)/dist/maps -config $(CURDIR)/data/config -schema $(CURDIR)/data/schema
 
 # ---------------------------------------------------------------- 素材
 

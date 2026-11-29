@@ -1,0 +1,254 @@
+package mapbake
+
+import (
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+)
+
+// Pt is a point in integer millimetres.
+type Pt struct{ X, Y int64 }
+
+// Circle is a circle in integer millimetres.
+type Circle struct {
+	C Pt
+	R int64
+}
+
+// Shape is a circle or a polygon (as written in the source).
+type Shape struct {
+	Circle  *Circle
+	Polygon []Pt
+}
+
+// Zone is a camera zone.
+type Zone struct {
+	ID    string
+	Shape Shape
+	Zoom  any // int64 or yamlx.Decimal, carried to the product as written
+}
+
+// Blocker is an L1 blocker polygon as written.
+type Blocker struct {
+	ID      string
+	Polygon []Pt
+}
+
+// SafeZone is a safe zone.
+type SafeZone struct {
+	ID                                    string
+	Shape                                 Shape
+	ProjectileRule, SummonRule, NoticeKey string
+}
+
+// Spot is a player spawn or respawn point.
+type Spot struct {
+	ID          string
+	Circle      Circle
+	RotationDeg int64
+}
+
+// SpawnCircle is a spawn pool circle.
+type SpawnCircle struct {
+	ID      string
+	Circle  Circle
+	Enabled bool
+}
+
+// Route is a polyline.
+type Route struct {
+	ID      string
+	Type    string
+	Points  []Pt
+	Enabled bool
+}
+
+// Marker is any other point-like object.
+type Marker struct {
+	ID      string
+	Type    string
+	Circle  Circle
+	Enabled bool
+}
+
+// Map is a parsed map source in millimetres (data/maps/README.md §2).
+type Map struct {
+	ID             string
+	NavmeshVersion int64
+	Size           Pt
+	SourceHash     string
+	CameraZoom     any // nil when not written
+	CameraZones    []Zone
+	Blockers       []Blocker
+	SafeZones      []SafeZone
+	SpawnPoints    []Spot
+	RespawnPoints  []Spot
+	SpawnCircles   []SpawnCircle
+	Routes         []Route
+	Markers        []Marker
+}
+
+// MainLoopRoute is the route type the blocker distance rule applies to.
+const MainLoopRoute = "MAIN_LOOP"
+
+// Parse reads a map source. It expects a source that passed the map schema
+// (shj-mapbake validates it first) and reports shape errors with their path.
+func Parse(src []byte) (*Map, error) {
+	doc, err := yamlx.Parse(src)
+	if err != nil {
+		return nil, err
+	}
+	root, ok := doc.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("map source is not a mapping")
+	}
+	p := &parser{}
+	m := &Map{SourceHash: gamedata.TreeHash(doc), CameraZoom: root["camera_zoom"]}
+	m.ID = p.str(root, "map_id", "")
+	m.NavmeshVersion = p.int(root, "navmesh_version", "")
+	size, _ := root["size_m"].(map[string]any)
+	m.Size = Pt{p.mm(size, "x_m", "size_m"), p.mm(size, "y_m", "size_m")}
+	for _, o := range p.list(root, "camera_zones") {
+		m.CameraZones = append(m.CameraZones, Zone{ID: p.id(o), Shape: p.shape(o), Zoom: o["zoom"]})
+	}
+	for _, o := range p.list(root, "blockers") {
+		m.Blockers = append(m.Blockers, Blocker{ID: p.id(o), Polygon: p.points(o["polygon"], p.id(o))})
+	}
+	for _, o := range p.list(root, "safe_zones") {
+		id := p.id(o)
+		m.SafeZones = append(m.SafeZones, SafeZone{ID: id, Shape: p.shape(o),
+			ProjectileRule: p.str(o, "projectile_rule", id), SummonRule: p.str(o, "summon_rule", id),
+			NoticeKey: p.str(o, "enter_exit_notice_key", id)})
+	}
+	m.SpawnPoints = p.spots(root, "spawn_points")
+	m.RespawnPoints = p.spots(root, "respawn_points")
+	for _, o := range p.list(root, "spawn_circles") {
+		m.SpawnCircles = append(m.SpawnCircles, SpawnCircle{ID: p.id(o), Circle: p.circle(o, p.id(o)), Enabled: enabled(o)})
+	}
+	for _, o := range p.list(root, "routes") {
+		id := p.id(o)
+		m.Routes = append(m.Routes, Route{ID: id, Type: p.str(o, "route_type", id), Points: p.points(o["points"], id), Enabled: enabled(o)})
+	}
+	for _, o := range p.list(root, "markers") {
+		id := p.id(o)
+		m.Markers = append(m.Markers, Marker{ID: id, Type: p.str(o, "marker_type", id), Circle: p.circle(o, id), Enabled: enabled(o)})
+	}
+	if p.err != nil {
+		return nil, fmt.Errorf("map source %s: %w", m.ID, p.err)
+	}
+	return m, nil
+}
+
+// parser keeps the first shape error.
+type parser struct{ err error }
+
+func (p *parser) fail(at, format string, args ...any) {
+	if p.err == nil {
+		if at != "" {
+			format = at + ": " + format
+		}
+		p.err = fmt.Errorf(format, args...)
+	}
+}
+
+func (p *parser) list(root map[string]any, key string) []map[string]any {
+	raw, _ := root[key].([]any)
+	out := make([]map[string]any, 0, len(raw))
+	for i, it := range raw {
+		o, ok := it.(map[string]any)
+		if !ok {
+			p.fail(fmt.Sprintf("%s[%d]", key, i), "not a mapping")
+			continue
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+func (p *parser) id(o map[string]any) string {
+	id, ok := o["id"].(string)
+	if !ok || id == "" {
+		p.fail("", "object without id")
+	}
+	return id
+}
+
+func (p *parser) str(o map[string]any, key, at string) string {
+	s, ok := o[key].(string)
+	if !ok {
+		p.fail(at, "%s missing or not a string", key)
+	}
+	return s
+}
+
+func (p *parser) int(o map[string]any, key, at string) int64 {
+	n, ok := o[key].(int64)
+	if !ok {
+		p.fail(at, "%s missing or not an integer", key)
+	}
+	return n
+}
+
+func (p *parser) mm(o map[string]any, key, at string) int64 {
+	n, ok := mapsrc.MM(o[key])
+	if !ok {
+		p.fail(at, "%s missing or not a metre value with at most three decimals", key)
+	}
+	return n
+}
+
+func (p *parser) circle(o map[string]any, at string) Circle {
+	return Circle{C: Pt{p.mm(o, "x_m", at), p.mm(o, "y_m", at)}, R: p.mm(o, "radius_m", at)}
+}
+
+func (p *parser) shape(o map[string]any) Shape {
+	id, _ := o["id"].(string)
+	if c, ok := o["circle"].(map[string]any); ok {
+		cc := p.circle(c, id)
+		return Shape{Circle: &cc}
+	}
+	if _, ok := o["polygon"]; ok {
+		return Shape{Polygon: p.points(o["polygon"], id)}
+	}
+	p.fail(id, "neither circle nor polygon")
+	return Shape{}
+}
+
+func (p *parser) points(v any, at string) []Pt {
+	raw, ok := v.([]any)
+	if !ok {
+		p.fail(at, "point list missing")
+		return nil
+	}
+	out := make([]Pt, 0, len(raw))
+	for i, it := range raw {
+		xy, ok := it.([]any)
+		if !ok || len(xy) != 2 {
+			p.fail(at, "point %d is not [x, y]", i)
+			continue
+		}
+		x, okx := mapsrc.MM(xy[0])
+		y, oky := mapsrc.MM(xy[1])
+		if !okx || !oky {
+			p.fail(at, "point %d is not in metres with at most three decimals", i)
+		}
+		out = append(out, Pt{x, y})
+	}
+	return out
+}
+
+func (p *parser) spots(root map[string]any, key string) []Spot {
+	var out []Spot
+	for _, o := range p.list(root, key) {
+		id := p.id(o)
+		out = append(out, Spot{ID: id, Circle: p.circle(o, id), RotationDeg: p.int(o, "rotation_deg", id)})
+	}
+	return out
+}
+
+func enabled(o map[string]any) bool {
+	b, ok := o["enabled"].(bool)
+	return !ok || b
+}

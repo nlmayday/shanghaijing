@@ -1,0 +1,21 @@
+# WORLD-MAP-RULES-V1：地图烘焙的距离类规则（P1-D02，shj-mapbake 直接读取，不被表字段引用）。
+# 依据：03_content/10§6、§7（取值读原文，不在这里抄）。
+# 单位：_m 世界米，0.5 的倍数，读入后换成整数毫米；都是直接比较的下限，不经公式，无取整。
+# test_ 样例地图默认不跑这些规则（data/maps/README.md §7；P1-S05 合同变更）。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [03_content/10§6, 03_content/10§7]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [map_rules.spawn_circle_safe_zone_gap_m, map_rules.blocker_main_loop_gap_m]
+    properties:
+      # 怪物出生圆边缘到安全区边缘的最小距离。
+      map_rules.spawn_circle_safe_zone_gap_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 阻挡多边形到主环路的最小距离。
+      map_rules.blocker_main_loop_gap_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
