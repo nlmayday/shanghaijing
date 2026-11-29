@@ -15,15 +15,15 @@
 
 ## 任务
 
-- [ ] **P1-B01 账号与角色表迁移**（S；依赖 P1-S03）
+- [x] **P1-B01 账号与角色表迁移**（S；依赖 P1-S03）
   - 依据：`02_requirements/15`§2.1、§3.1、§15；`05_technology/02`§1.1；FR-ACC-001、FR-ROLE-001、NFR-MAINT-003
   - 测试先行：
-    - [ ] `persist/migrations`：从空库执行全部迁移成功；再执行一次无变化
-    - [ ] 归一化角色名唯一约束：并发插入两个相同归一化名，只有一个成功
-    - [ ] `accounts` 的实名状态默认值是“未验证”，不是“成年”
+    - [x] `persist/migrations`：从空库执行全部迁移成功；再执行一次无变化
+    - [x] 归一化角色名唯一约束：并发插入两个相同归一化名，只有一个成功
+    - [x] `accounts` 的实名状态默认值是“未验证”，不是“成年”
   - 实现：
-    - [ ] 迁移文件：`accounts`、`account_credentials`、`characters`、`character_names`、`character_world_state`
-    - [ ] 对应的仓储接口与 PostgreSQL 实现（按 ID 查、按账号列角色、创建、更新会话版本）
+    - [x] 迁移文件：`accounts`、`account_credentials`、`characters`、`character_names`、`character_world_state`
+    - [x] 对应的仓储接口与 PostgreSQL 实现（按 ID 查、按账号列角色、创建、更新会话版本）
   - 完成标准：迁移测试通过；每张表的字段在 `persist/README.md` 里有一行说明
 
 - [ ] **P1-B02 注册与密码哈希**（S；依赖 P1-B01、P1-S01）
