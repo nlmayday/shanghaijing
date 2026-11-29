@@ -1,0 +1,22 @@
+# 区域（CFG-WORLD）。06_data/04 没有 regions 的字段清单，只录带公共元数据的行（ISS-142）。
+# 五个区域 ID：前三个沿用 soul/soul_species 的区域引用；赤炎深境没有现成 ID，暂写 chiyan_deep（ISS-142）。山海城不是区域。
+# P1 只有青丘外围有地图（world/maps 的 w01）；其余四行只为让引用与 CFG-CHK-009 的“五区”计数成立，对应地图 P2 起录入。
+table: regions
+sources: [06_data/04§2, 02_requirements/09§3, 03_content/10§3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D03
+rows:
+- {id: qingqiu, display_name_key: loc.world.region.qingqiu}
+- {id: heishui, display_name_key: loc.world.region.heishui}
+- {id: chiyan, display_name_key: loc.world.region.chiyan}
+- {id: chiyan_deep, display_name_key: loc.world.region.chiyan_deep}
+- {id: kunlun, display_name_key: loc.world.region.kunlun}

@@ -1,0 +1,35 @@
+# 世界地图（CFG-WORLD）。坐标与几何只在 data/maps/<map_id>/map.yaml（DEC-2026-107③），本表只写 map_id 与点位 ID。
+# P1-D03 录入青丘外围白盒 w01（03_content/10§3.1）。capacity、art_bundle_id 没有原文取值，白盒占位，见 ISS-142。
+# 撤离点、区域出口本阶段未启用：extraction_refs、portal_refs 留空，位置已录在地图源文件里（enabled: false）。
+# spawn_refs 先指向青丘普通池；P1-D04 补该池的 map_id 与点位。
+table: maps
+sources: [06_data/04§8.2, 03_content/10§3.1, 02_requirements/09§3.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D03
+rows:
+- id: w01
+  display_name_key: loc.world.map.w01
+  map_id: w01
+  region_id: qingqiu
+  scene_type: FIELD
+  bounds_m: {min_x: 0, min_y: 0, max_x: 220, max_y: 220}
+  capacity: 150
+  pk_rule_id: field
+  death_rule_id: death_v1
+  spawn_refs: [qingqiu_normal]
+  respawn_refs: [respawn_qh]
+  extraction_refs: []
+  portal_refs: []
+  npc_refs: []
+  event_refs: []
+  navmesh_version: 1
+  art_bundle_id: ENV_QINGQIU_OUTER_ATLAS_V001

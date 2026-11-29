@@ -1,0 +1,50 @@
+# W01 青丘外围白盒地图（P1-D03）。坐标与几何只在本文件；配置只引用点位 ID（DEC-2026-107）。格式见 data/maps/README.md。
+# 取值出处：03_content/10§3.1 白盒坐标表（ID 转小写下划线）；表里没给的半径、朝向见 docs/tasks/ISSUES.md 的 ISS-142（白盒占位）。
+# P1 启用：营地安全区、出生点、复活点、三环路、三个普通池、五块阻挡。其余对象只录位置，enabled: false，P2 及以后启用。
+map_id: w01
+format_version: 1
+navmesh_version: 1
+sources: [03_content/10§3.1, 02_requirements/09§3.1]
+size_m: {x_m: 220, y_m: 220}
+camera_zoom: 1
+blockers:
+  - {id: blk_qh_1, polygon: [[6, 60], [18, 62], [20, 100], [6, 104]]}
+  - {id: blk_qh_2, polygon: [[20, 200], [88, 196], [90, 214], [18, 216]]}
+  - {id: blk_qh_3, polygon: [[130, 200], [166, 196], [168, 214], [128, 214]]}
+  - {id: blk_qh_4, polygon: [[176, 6], [214, 8], [212, 36], [184, 34]]}
+  - {id: blk_qh_5, polygon: [[206, 120], [216, 118], [216, 170], [206, 168]]}
+safe_zones:
+  - {id: safe_qh, circle: {x_m: 28, y_m: 28, radius_m: 18}, projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
+    enter_exit_notice_key: loc.world.safe_zone.qh_camp}
+spawn_points:
+  - {id: spawn_qh, x_m: 24, y_m: 25, radius_m: 2, rotation_deg: 0}
+respawn_points:
+  - {id: respawn_qh, x_m: 31, y_m: 27, radius_m: 2, rotation_deg: 0}
+spawn_circles:
+  - {id: sp_qh_a, x_m: 78, y_m: 60, radius_m: 16}
+  - {id: sp_qh_b, x_m: 88, y_m: 132, radius_m: 18}
+  - {id: sp_qh_c, x_m: 158, y_m: 132, radius_m: 18}
+routes:
+  - {id: loop_qh_grass, route_type: MAIN_LOOP, points: [[42, 35], [86, 30], [112, 58], [78, 82], [45, 68]]}
+  - {id: loop_qh_fox, route_type: MAIN_LOOP, points: [[78, 82], [58, 128], [92, 168], [132, 146], [126, 96]]}
+  - {id: loop_qh_shrine, route_type: MAIN_LOOP, points: [[126, 96], [168, 72], [196, 108], [176, 166], [132, 146]]}
+  - {id: rare_qh_m106, route_type: PATROL, enabled: false, points: [[58, 112], [84, 158], [128, 152], [154, 116], [118, 88]]}
+markers:
+  # 区域出口：本阶段只标位置，不可通行。
+  - {id: gate_qh_city, marker_type: GATE, x_m: 14, y_m: 38, radius_m: 5, enabled: false}
+  - {id: gate_qh_bs, marker_type: GATE, x_m: 202, y_m: 54, radius_m: 5, enabled: false}
+  - {id: el_qh_1, marker_type: ELITE, x_m: 118, y_m: 72, radius_m: 8, enabled: false}
+  - {id: el_qh_2, marker_type: ELITE, x_m: 144, y_m: 172, radius_m: 8, enabled: false}
+  - {id: boss_qh, marker_type: BOSS_ARENA, x_m: 184, y_m: 170, radius_m: 14, enabled: false}
+  - {id: cave_qh_moon, marker_type: CAVE_ENTRANCE, x_m: 52, y_m: 176, radius_m: 5, enabled: false}
+  - {id: ex_qh_1, marker_type: EXTRACTION, x_m: 48, y_m: 72, radius_m: 5, enabled: false}
+  - {id: ex_qh_2, marker_type: EXTRACTION, x_m: 112, y_m: 190, radius_m: 5, enabled: false}
+  - {id: ex_qh_3, marker_type: EXTRACTION, x_m: 194, y_m: 88, radius_m: 5, enabled: false}
+  - {id: dj_qh, marker_type: TRIBULATION, x_m: 36, y_m: 136, radius_m: 20, enabled: false}
+  # 地标发现半径 8 m（03_content/10§6）。
+  - {id: lm_qh_duanwei, marker_type: LANDMARK, x_m: 70, y_m: 91, radius_m: 8, enabled: false}
+  - {id: lm_qh_guci, marker_type: LANDMARK, x_m: 184, y_m: 148, radius_m: 8, enabled: false}
+  - {id: lm_qh_huohuolin, marker_type: LANDMARK, x_m: 84, y_m: 150, radius_m: 8, enabled: false}
+  - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false}
+  - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: false}
+  - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}
