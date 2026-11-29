@@ -29,11 +29,21 @@ export function drawGround(map: WhiteboxMap, palette: Palette): Graphics {
   for (let y = GRID_STEP_M; y < h; y += GRID_STEP_M) g.poly(flat([[0, y], [w, y]]), false);
   g.stroke({ width: 1, color: palette.grid, alpha: 0.8 });
   for (const b of map.blockers) g.poly(flat(b.polygon)).fill({ color: palette.blocker }).stroke({ width: 1, color: palette.outline, alpha: 0.25 });
+  return g;
+}
+
+/** 玩法区域的调试色（安全区、刷怪带等）。画在调试层，可整体开关。 */
+export function drawZones(map: WhiteboxMap, palette: Palette): Graphics {
+  const g = new Graphics();
   for (const z of map.zones) {
     const c = worldToScreen(z);
     const { rx, ry } = worldCircleRadiiPx(z.r);
     const color = palette[ZONE_COLOR[z.kind]];
     g.ellipse(c.sx, c.sy, rx, ry).fill({ color, alpha: 0.14 }).stroke({ width: 2, color, alpha: 0.7 });
+  }
+  for (const z of map.zonePolygons) {
+    const color = palette[ZONE_COLOR[z.kind]];
+    g.poly(flat(z.polygon)).fill({ color, alpha: 0.14 }).stroke({ width: 2, color, alpha: 0.7 });
   }
   return g;
 }

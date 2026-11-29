@@ -1,116 +1,129 @@
-// 世界原型的装配：场景 + 输入 + 本地预测移动 + 镜头跟随。P0 只读本地假数据。
-import { createAuthoritativeStore } from "../state/store";
-import protoConfig from "./data/proto-config.json";
-import { bindDom } from "./input/bind-dom";
-import { createJoystick, type JoystickSizes, type JoystickState } from "./input/joystick";
-import { createMoveInput } from "./input/move-input";
-import type { WhiteboxMap } from "./map";
-import { createMover, type MoverNotice, type Pos } from "./movement/mover";
-import { buildNavGrid } from "./movement/navgrid";
+// 世界会话的装配：烘焙地图 + 世界数据源（状态层）→ 预测、输入、场景显示、镜头跟随。
+// 逻辑部分在 assemble.ts（不含 PixiJS，有单元测试）；这里只把它接到 PixiJS 场景与浏览器事件上。
+import { createWorldController, type ControllerNotice } from "./assemble";
 import { createZoomController, sceneZoomAt } from "./camera-zoom";
-import { screenToWorld, worldToScreen } from "./projection";
+import protoConfig from "./data/proto-config.json";
+import type { WorldFeed } from "./feed";
+import { bindDom } from "./input/bind-dom";
+import combatConfig from "./input/combat-config.json";
+import { createJoystick, type JoystickSizes, type JoystickState } from "./input/joystick";
+import { pickEntity } from "./input/pick";
+import { buildNavGrid } from "./movement/navgrid";
+import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predict";
+import { screenToWorld } from "./projection";
 import renderConfig from "./render-config.json";
-import { createEntities } from "./scene/entities";
-import { drawTargetMarker } from "./scene/markers";
 import type { Palette } from "./scene/palette";
+import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
 
+export type SessionNotice = ControllerNotice | "map-mismatch";
+
 export interface SessionHooks {
-  readonly onNotice: (notice: MoverNotice) => void;
+  readonly onNotice: (notice: SessionNotice) => void;
   readonly onJoystick: (state: JoystickState) => void;
+}
+
+export interface SessionDeps {
+  readonly bake: BakedMap;
+  readonly feed: WorldFeed;
+  readonly palette: Palette;
+  readonly joystickSizes: JoystickSizes;
+  readonly hooks: SessionHooks;
 }
 
 export interface WorldSession {
   readonly scene: Awaited<ReturnType<typeof createWorldScene>>;
-  position(): Pos;
+  /** 自己的预测位置（米）。 */
+  position(): { x: number; y: number };
+  /** 当前显示的实体个数（含自己）。 */
   unitCount(): number;
-  setUnitCount(n: number): void;
+  setZonesVisible(visible: boolean): void;
+  corrections(): readonly CorrectionRecord[];
   destroy(): void;
 }
 
-export async function createWorldSession(
-  host: HTMLElement,
-  map: WhiteboxMap,
-  palette: Palette,
-  joystickSizes: JoystickSizes,
-  hooks: SessionHooks,
-  initialUnits: number,
-): Promise<WorldSession> {
+export async function createWorldSession(host: HTMLElement, deps: SessionDeps): Promise<WorldSession> {
+  const { bake, feed, palette, hooks } = deps;
+  const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
+  const map = whiteboxFromBake(bake, spawn);
   const scene = await createWorldScene(host, map, palette);
-  const store = createAuthoritativeStore<Pos, Pos>();
-  store.applyServer(map.spawn, 1); // 假的“服务端快照”：出生点
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
-  const entities = createEntities({
-    map,
+  const now = (): number => performance.now();
+
+  const controller = createWorldController({
+    store: feed.store,
+    bake,
     nav,
+    sendIntent: (p) => feed.sendIntent(p),
+    now,
+    notify: hooks.onNotice,
+    onCombatChange: () => undefined,
+  });
+  const entities = createWorldEntities({
+    map,
+    store: feed.store,
     sortLayer: scene.layers.units,
+    objectLayer: scene.layers.objects,
     overlay: scene.layers.fx,
     loader: getSpriteLoader(),
     palette,
   });
-  entities.setUnitCount(initialUnits);
-  const target = drawTargetMarker(palette);
-  scene.layers.objects.addChild(target);
-
-  const input = createMoveInput({ now: () => performance.now(), emit: (i) => onIntent(i) });
-  const mover = createMover({
-    map,
-    nav,
-    config: protoConfig,
-    store,
-    notify: (n) => {
-      input.clearTarget();
-      target.visible = false;
-      hooks.onNotice(n);
-    },
-  });
-  function onIntent(intent: Parameters<typeof mover.apply>[0]): void {
-    if (intent.kind === "target") {
-      const p = worldToScreen(intent);
-      target.position.set(p.sx, p.sy);
-      target.visible = true;
-    } else target.visible = false;
-    mover.apply(intent);
-  }
 
   const unbind = bindDom({
     host,
-    input,
-    joystick: createJoystick(protoConfig.joystick, joystickSizes),
+    input: controller.moveInput,
+    joystick: createJoystick(protoConfig.joystick, deps.joystickSizes),
     toWorld: (cx, cy) => {
       const l = scene.toLogical(cx, cy);
       return screenToWorld(l.sx, l.sy, 0);
     },
     onJoystick: hooks.onJoystick,
+    combat: {
+      pick: (cx, cy) => {
+        const l = scene.toLogical(cx, cy);
+        return pickEntity(entities.pickCandidates(), l, combatConfig.pickBox);
+      },
+      attackKeys: combatConfig.attackKeys,
+      clickEntity: (id) => controller.combat.clickEntity(id),
+      attackKey: () => controller.combat.attackKey(),
+      cancelTarget: () => controller.combat.cancelTarget(),
+      directMove: () => controller.combat.directMove(),
+    },
   });
 
-  let last = mover.position();
   const zoom = createZoomController(renderConfig.sceneZoomTransitionMs);
+  const home = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
+  let position = home;
+  let mismatchReported = false;
+
   const frame = (): void => {
-    const now = performance.now();
+    const t = now();
     const dt = scene.app.ticker.deltaMS;
-    mover.tick(dt, now);
-    const pos = mover.position();
-    const a = worldToScreen(last);
-    const b = worldToScreen(pos);
-    const moving = b.sx !== a.sx || b.sy !== a.sy;
-    entities.movePlayer(pos.x, pos.y, moving ? { x: b.sx - a.sx, y: b.sy - a.sy } : null, now);
-    entities.frame(now);
-    zoom.setTarget(sceneZoomAt(map, pos));
+    controller.frame(dt, t);
+    const state = feed.store.get();
+    if (!mismatchReported && state.phase === "ready" && state.mapContentHash !== bake.contentHash) {
+      mismatchReported = true;
+      hooks.onNotice("map-mismatch");
+    }
+    const view = controller.selfView(t);
+    if (view) position = { x: view.x, y: view.y };
+    entities.frame(t, view, controller.combat.state().selected);
+    zoom.setTarget(sceneZoomAt(map, position));
     zoom.tick(dt);
-    scene.follow(pos, zoom.current());
-    last = pos;
+    scene.follow(position, zoom.current());
   };
   scene.app.ticker.add(frame);
 
   return {
     scene,
-    position: () => mover.position(),
-    unitCount: () => entities.unitCount(),
-    setUnitCount: (n) => entities.setUnitCount(n),
+    position: () => position,
+    unitCount: () => entities.visibleCount(),
+    setZonesVisible: (v) => scene.setZonesVisible(v),
+    corrections: () => controller.corrections(),
     destroy() {
       unbind();
+      controller.destroy();
       scene.app.ticker.remove(frame);
       scene.destroy();
     },

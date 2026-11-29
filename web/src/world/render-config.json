@@ -9,6 +9,11 @@
   },
   "flareSpriteScale": 0.4875,
   "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 36.75 ≈ 64 像素缩放",
+  "overheadNote": "头顶名字与生命条的画面尺寸（基准像素），只影响画面",
+  "labelFontPx": 11,
+  "hpBarWidthPx": 36,
+  "hpBarHeightPx": 4,
+  "overheadGapPx": 3,
   "sceneZoomTransitionMs": 600,
   "sceneZoomTransitionNote": "场景镜头系数切换的过渡时长（world-projection.md §2“平滑切换”），只影响画面"
 }

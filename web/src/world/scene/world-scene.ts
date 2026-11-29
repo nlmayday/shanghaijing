@@ -5,7 +5,7 @@ import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../came
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
 import type { Palette } from "./palette";
-import { drawGround } from "./whitebox";
+import { drawGround, drawZones } from "./whitebox";
 
 export interface WorldLayers {
   readonly ground: Container;
@@ -23,6 +23,8 @@ export interface WorldScene {
   readonly palette: Palette;
   /** 镜头跟随的世界点（会被夹在地图内）；zoom 是当前场景镜头系数。 */
   follow(target: WorldPoint, zoom?: number): CameraPos;
+  /** 玩法区域调试色（安全区、刷怪带）开关。 */
+  setZonesVisible(visible: boolean): void;
   /** 窗口像素 → 基准逻辑像素（相对世界容器原点），给点地输入用。 */
   toLogical(clientX: number, clientY: number): { sx: number; sy: number };
   destroy(): void;
@@ -54,6 +56,9 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   world.mask = mask;
   const layers = makeLayers(world);
   layers.ground.addChild(drawGround(map, palette));
+  // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
+  const zones = drawZones(map, palette);
+  layers.objects.addChild(zones);
   layers.units.sortableChildren = true;
 
   let zoom = map.cameraZoom;
@@ -77,6 +82,9 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
       camera = clampCamera(map.bounds, target, zoom);
       layout();
       return camera;
+    },
+    setZonesVisible(visible) {
+      zones.visible = visible;
     },
     toLogical(clientX, clientY) {
       const rect = app.canvas.getBoundingClientRect();

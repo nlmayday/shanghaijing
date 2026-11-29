@@ -139,7 +139,10 @@ export const zhCN = {
   "loc.ui.world.failed": "世界画面初始化失败，请确认浏览器支持 WebGL 后刷新。",
 
   "loc.ui.world.position": "位置 {x}, {y}",
-  "loc.ui.world.unit_count": "静止单位",
+  "loc.ui.world.unit_count": "模拟怪物",
+  "loc.ui.world.zones": "区域调试色",
+  "loc.ui.world.simulated": "模拟数据源",
+  "loc.ui.world.map_mismatch": "地图数据版本与服务器不一致，请刷新页面。",
   "loc.ui.world.unreachable": "无法到达该位置",
   "loc.ui.world.path_failed": "前方无路可走，已停止寻路",
 

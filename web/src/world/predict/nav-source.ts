@@ -1,8 +1,8 @@
 // 寻路数据源：把烘焙产物的阻挡边表还原成 P0 navgrid.ts 吃的多边形（米）。
 // 寻路只为生成意图；站立与穿越的最终判定仍是 bake-map.ts 的整数边表，路径要用 verifyPath 复核。
-import type { WhiteboxMap } from "../map";
+import type { Shape, WhiteboxMap, Zone, ZoneKind } from "../map";
 import { isSegmentBlocked } from "./bake-map";
-import type { BakedMap } from "./bake-types";
+import type { BakedArea, BakedMap, BakedShape } from "./bake-types";
 
 const MM_PER_M = 1000;
 
@@ -11,12 +11,26 @@ export function whiteboxFromBake(map: BakedMap, spawnMm: { xMm: number; yMm: num
     id: map.mapId,
     unit: "m",
     bounds: { width: map.widthMm / MM_PER_M, height: map.heightMm / MM_PER_M },
-    cameraZoom: 1,
+    cameraZoom: map.cameraZoom,
     spawn: { x: spawnMm.xMm / MM_PER_M, y: spawnMm.yMm / MM_PER_M },
     blockers: map.blockers.map((b) => ({ id: b.id, polygon: b.edges.map((e) => [e[0] / MM_PER_M, e[1] / MM_PER_M] as const) })),
-    zones: [],
+    zones: [...circles(map.safeZones, "safe"), ...circles(map.spawnCircles, "spawn")],
+    cameraZones: map.cameraZones.map((z) => ({ id: z.id, zoom: z.zoom, shape: shapeM(z.shape) })),
+    zonePolygons: map.safeZones.flatMap((z) => (z.shape.kind === "polygon" ? [{ id: z.id, kind: "safe" as const, polygon: polygonM(z.shape.pointsMm) }] : [])),
     landmarks: [],
   };
+}
+
+const polygonM = (pts: readonly (readonly [number, number])[]): (readonly [number, number])[] => pts.map(([x, y]) => [x / MM_PER_M, y / MM_PER_M] as const);
+
+function shapeM(s: BakedShape): Shape {
+  return s.kind === "circle"
+    ? { kind: "circle", x: s.xMm / MM_PER_M, y: s.yMm / MM_PER_M, r: s.radiusMm / MM_PER_M }
+    : { kind: "polygon", points: polygonM(s.pointsMm) };
+}
+
+function circles(areas: readonly BakedArea[], kind: ZoneKind): Zone[] {
+  return areas.flatMap((a) => (a.shape.kind === "circle" ? [{ id: a.id, kind, x: a.shape.xMm / MM_PER_M, y: a.shape.yMm / MM_PER_M, r: a.shape.radiusMm / MM_PER_M }] : []));
 }
 
 /** 从 from 起依次经过路点，每一段都不被挡才算通过（整数毫米边表判定）。 */

@@ -196,6 +196,10 @@
   --world-player: var(--rel-self);
   --world-unit: var(--rel-monster);
   --world-outline: #f2ede0;
+  --world-hp-fill: var(--dmg-taken);
+  --world-hp-back: #1a1512;
+  --world-label: var(--c-text);
+  --world-select: #ffe27a;
 
   /* —— 视口基准（04_ux/02 §2），只给样张页与端到端脚本使用 —— */
   --viewport-mobile-w: 844px;

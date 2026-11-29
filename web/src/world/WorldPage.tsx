@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { t } from "../i18n";
 import { cssNumbers } from "../ui/css-vars";
 import { Toast } from "../ui/Toast";
-import whitebox from "./data/whitebox-qh.json";
+import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
-import { parseWhiteboxMap } from "./map";
-import type { MoverNotice } from "./movement/mover";
+import { loadBake } from "./load-bake";
+import { createMockFeed } from "./mock-feed";
 import { readDocumentPalette } from "./scene/palette";
-import { createWorldSession, type WorldSession } from "./session";
+import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import "./world.css";
 
 interface DebugStats {
@@ -17,8 +17,10 @@ interface DebugStats {
   readonly y: number;
 }
 
+/** P1 只有青丘外围一张图。 */
+const MAP_ID = "w01";
 const DEBUG_REFRESH_MS = 250;
-/** 原型页可调的静止单位数（看帧率用）：默认、上限、步长。可用 #/world?units=200 指定初值。 */
+/** 模拟源的怪物数（看帧率用）：默认、上限、步长。可用 #/world?units=200 指定初值。 */
 const UNITS_DEFAULT = 20;
 const UNITS_MAX = 400;
 const UNITS_STEP = 10;
@@ -29,23 +31,25 @@ function initialUnits(): number {
   return Number.isInteger(n) && n >= 0 && n <= UNITS_MAX ? n : UNITS_DEFAULT;
 }
 const NOTICE_MS = 2500;
-const NOTICE_COPY = { unreachable: "loc.ui.world.unreachable", "path-failed": "loc.ui.world.path_failed" } as const;
+const NOTICE_COPY = {
+  unreachable: "loc.ui.world.unreachable",
+  "path-failed": "loc.ui.world.path_failed",
+  "map-mismatch": "loc.ui.world.map_mismatch",
+} as const satisfies Record<SessionNotice, string>;
 
-type ShownNotice = Exclude<MoverNotice["kind"], "arrived">;
-
-function useNotice(): [ShownNotice | null, (n: MoverNotice) => void] {
-  const [notice, setNotice] = useState<ShownNotice | null>(null);
+function useNotice(): [SessionNotice | null, (n: SessionNotice) => void] {
+  const [notice, setNotice] = useState<SessionNotice | null>(null);
   const timer = useRef(0);
-  const show = (n: MoverNotice): void => {
-    if (n.kind === "arrived") return;
-    setNotice(n.kind);
+  const show = (n: SessionNotice): void => {
+    setNotice(n);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
   };
   return [notice, show];
 }
 
-// 世界原型（懒加载，PixiJS 只在这个分包里）。P0 只读本地假数据，不联网。
+// 世界模块（懒加载，PixiJS 只在这个分包里）。数据源：服务端世界下行接入前用模拟源（createMockFeed），
+// 它走与真实下行相同的状态层入口。
 export default function WorldPage(): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
@@ -55,7 +59,9 @@ export default function WorldPage(): ReactElement {
   const [failed, setFailed] = useState(false);
   const [notice, showNotice] = useNotice();
   const [units, setUnits] = useState(initialUnits);
+  const [zones, setZones] = useState(true);
   const sessionRef = useRef<WorldSession | null>(null);
+  const feedRef = useRef<WorldFeed | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -63,12 +69,16 @@ export default function WorldPage(): ReactElement {
     const knob = knobRef.current;
     if (!host || !base || !knob) return undefined;
     let session: WorldSession | null = null;
+    let feed: WorldFeed | null = null;
     let cancelled = false;
     let timer = 0;
-    const sizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
+    const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = { onNotice: showNotice, onJoystick: setStick };
-    createWorldSession(host, parseWhiteboxMap(whitebox), readDocumentPalette(), sizes, hooks, units)
-      .then((s) => {
+    loadBake(MAP_ID)
+      .then(async (bake) => {
+        feed = createMockFeed(bake, units);
+        feedRef.current = feed;
+        const s = await createWorldSession(host, { bake, feed, palette: readDocumentPalette(), joystickSizes, hooks });
         if (cancelled) return s.destroy();
         session = s;
         sessionRef.current = s;
@@ -86,7 +96,9 @@ export default function WorldPage(): ReactElement {
       cancelled = true;
       window.clearInterval(timer);
       session?.destroy();
+      feed?.dispose();
       sessionRef.current = null;
+      feedRef.current = null;
     };
     // showNotice 只在挂载时取一次即可：它内部只调用 setState。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,11 +136,24 @@ export default function WorldPage(): ReactElement {
             onChange={(e) => {
               const n = Number(e.target.value);
               setUnits(n);
-              sessionRef.current?.setUnitCount(n);
+              feedRef.current?.setMonsterCount?.(n);
+            }}
+          />
+        </label>
+        <label className="world__units">
+          <span>{t("loc.ui.world.zones")}</span>
+          <input
+            type="checkbox"
+            checked={zones}
+            data-testid="world-zones"
+            onChange={(e) => {
+              setZones(e.target.checked);
+              sessionRef.current?.setZonesVisible(e.target.checked);
             }}
           />
         </label>
         <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
+        <span>{t("loc.ui.world.simulated")}</span>
       </div>
       {notice ? (
         <div className="world__notice">

@@ -11,6 +11,26 @@ export interface BakedBlocker {
   readonly edges: readonly Edge[];
 }
 
+/** 烘焙产物里的区域形状（整数毫米）：圆或逆时针多边形。 */
+export type BakedShape =
+  | { readonly kind: "circle"; readonly xMm: number; readonly yMm: number; readonly radiusMm: number }
+  | { readonly kind: "polygon"; readonly pointsMm: readonly (readonly [number, number])[] };
+
+export interface BakedArea {
+  readonly id: string;
+  readonly shape: BakedShape;
+}
+
+export interface BakedCameraZone extends BakedArea {
+  readonly zoom: number;
+}
+
+export interface BakedSpawnPoint {
+  readonly id: string;
+  readonly xMm: number;
+  readonly yMm: number;
+}
+
 export interface BakedMap {
   readonly mapId: string;
   readonly navmeshVersion: number;
@@ -23,4 +43,11 @@ export interface BakedMap {
   /** 自南向北，每行一个字符串；"." 可走，"#" 不可走。只用来寻路，不用来判定站立。 */
   readonly walkable: readonly string[];
   readonly blockers: readonly BakedBlocker[];
+  /** 地图默认的场景镜头系数（原样小数，没写为 1）。 */
+  readonly cameraZoom: number;
+  readonly cameraZones: readonly BakedCameraZone[];
+  readonly safeZones: readonly BakedArea[];
+  /** 只含启用的刷怪圈。 */
+  readonly spawnCircles: readonly BakedArea[];
+  readonly spawnPoints: readonly BakedSpawnPoint[];
 }

@@ -18,6 +18,25 @@ export interface Zone {
   readonly cameraZoom?: number;
 }
 
+/** 区域形状：圆或多边形，单位米。 */
+export type Shape =
+  | { readonly kind: "circle"; readonly x: number; readonly y: number; readonly r: number }
+  | { readonly kind: "polygon"; readonly points: readonly (readonly [number, number])[] };
+
+/** 烘焙产物里的镜头区：进入其形状时镜头系数切到 zoom。 */
+export interface CameraZone {
+  readonly id: string;
+  readonly zoom: number;
+  readonly shape: Shape;
+}
+
+/** 画调试色用的多边形区域（安全区等；圆形的放在 zones 里）。 */
+export interface ZonePolygon {
+  readonly id: string;
+  readonly kind: ZoneKind;
+  readonly polygon: readonly (readonly [number, number])[];
+}
+
 export interface Landmark {
   readonly id: string;
   readonly x: number;
@@ -35,6 +54,9 @@ export interface WhiteboxMap {
   readonly spawn: { readonly x: number; readonly y: number };
   readonly blockers: readonly Polygon[];
   readonly zones: readonly Zone[];
+  /** 烘焙产物的镜头区；白盒假数据没有（用 zones 的 cameraZoom）。 */
+  readonly cameraZones: readonly CameraZone[];
+  readonly zonePolygons: readonly ZonePolygon[];
   readonly landmarks: readonly Landmark[];
 }
 
@@ -139,6 +161,8 @@ export function parseWhiteboxMap(input: unknown): WhiteboxMap {
     spawn,
     blockers,
     zones: list(raw["zones"], "zones").map((v, i) => parseZone(v, i, inBounds)),
+    cameraZones: [],
+    zonePolygons: [],
     landmarks: list(raw["landmarks"], "landmarks").map((v, i) => parseLandmark(v, i, inBounds)),
   };
 }

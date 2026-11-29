@@ -1,0 +1,196 @@
+// 模拟世界源：没有服务端时（A 线世界循环未部署）给世界页喂一份“服务端快照”与每 tick 的移动增量，
+// 走的是与真实下行完全相同的状态层入口（applyEnvelope），所以插值、预测、选怪全都经过真实代码。
+// 怪物只做确定性的随机游走，不响应攻击意图；不产生任何权威结果。
+import { create } from "@bufbuild/protobuf";
+import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
+import { EntityKind, EntityRefSchema } from "../gen/shj/v1/common_types_pb";
+import { LifeState } from "../gen/shj/v1/world_combat_pb";
+import {
+  EntityAppearanceSchema,
+  EntityLeftSchema,
+  EntityMoveSchema,
+  LeaveReason,
+  MoveState,
+  SelfStateSchema,
+  SnapshotReason,
+  WorldSnapshotSchema,
+  WorldTickUpdateSchema,
+  type EntityAppearance,
+  type EntityMove,
+} from "../gen/shj/v1/world_pb";
+import { createDefaultWorldStore } from "../state/world";
+import protoConfig from "./data/proto-config.json";
+import type { WorldFeed } from "./feed";
+import { isStandable, MOVE_SPEED_STAT, type BakedMap } from "./predict";
+
+const TICK_HZ = 20;
+const MONSTER_SPEED_MM_S = 1500;
+const MONSTER_HP = 100n;
+const SELF_ID = 1n;
+const FIRST_MONSTER_ID = 1000n;
+const TEMPLATES = ["m101", "m102", "m103"] as const;
+const SEED = 20261129;
+const TURN_PERMILLE = 20;
+const MM_PER_S = 1000;
+const FULL_TURN_MDEG = 360_000;
+const PERMILLE = 1000;
+const BASIC_ATTACK_SKILL = "qmj_a1";
+
+interface Monster {
+  readonly id: bigint;
+  readonly template: string;
+  x: number;
+  y: number;
+  angleMdeg: number;
+}
+
+function lcg(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 0x1_0000_0000;
+  };
+}
+
+const ref = (id: bigint) => create(EntityRefSchema, { entityId: id, kind: EntityKind.MONSTER });
+
+function appearanceOf(m: Monster): EntityAppearance {
+  return create(EntityAppearanceSchema, {
+    ref: ref(m.id),
+    name: m.template,
+    templateId: m.template,
+    move: moveOf(m, MoveState.IDLE),
+    lifeState: LifeState.ALIVE,
+    hp: MONSTER_HP,
+    hpMax: MONSTER_HP,
+  });
+}
+
+function moveOf(m: Monster, state: MoveState): EntityMove {
+  return create(EntityMoveSchema, {
+    entityId: m.id,
+    position: { xMm: Math.round(m.x), yMm: Math.round(m.y) },
+    facing: { angleMdeg: Math.round(m.angleMdeg) },
+    state,
+    speedMmS: state === MoveState.IDLE ? 0 : MONSTER_SPEED_MM_S,
+  });
+}
+
+export function createMockFeed(bake: BakedMap, initialMonsters: number): WorldFeed {
+  const store = createDefaultWorldStore();
+  const rand = lcg(SEED);
+  const monsters = new Map<bigint, Monster>();
+  let nextId = FIRST_MONSTER_ID;
+  let tick = 1;
+  let pendingEntered: Monster[] = [];
+  let pendingLeft: bigint[] = [];
+
+  const spawnPoint = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
+
+  const place = (): Monster | null => {
+    const circles = bake.spawnCircles.flatMap((c) => (c.shape.kind === "circle" ? [c.shape] : []));
+    for (let tries = 0; tries < 40; tries += 1) {
+      const c = circles.length > 0 ? circles[Math.floor(rand() * circles.length)] : undefined;
+      const centre = c ?? { xMm: spawnPoint.xMm, yMm: spawnPoint.yMm, radiusMm: 12000 };
+      const r = Math.sqrt(rand()) * centre.radiusMm;
+      const a = rand() * Math.PI * 2;
+      const x = centre.xMm + Math.cos(a) * r;
+      const y = centre.yMm + Math.sin(a) * r;
+      if (!isStandable(bake, Math.round(x), Math.round(y))) continue;
+      const id = nextId;
+      nextId += 1n;
+      return { id, template: TEMPLATES[Number(id) % TEMPLATES.length] ?? "m101", x, y, angleMdeg: rand() * FULL_TURN_MDEG };
+    }
+    return null;
+  };
+
+  const add = (n: number): Monster[] => {
+    const made: Monster[] = [];
+    for (let i = 0; i < n; i += 1) {
+      const m = place();
+      if (m) {
+        monsters.set(m.id, m);
+        made.push(m);
+      }
+    }
+    return made;
+  };
+
+  const envelope = (payload: Envelope["payload"]): Envelope => create(EnvelopeSchema, { serverTick: BigInt(tick), payload });
+
+  const start = (): void => {
+    const visible = add(initialMonsters).map(appearanceOf);
+    const self = create(SelfStateSchema, {
+      entityId: SELF_ID,
+      characterId: "mock-character",
+      name: "mock",
+      classId: "qmj",
+      position: { xMm: spawnPoint.xMm, yMm: spawnPoint.yMm },
+      facing: { angleMdeg: 0 },
+      lifeState: LifeState.ALIVE,
+      hp: 100n,
+      hpMax: 100n,
+      mp: 50n,
+      mpMax: 50n,
+      stats: [{ statId: MOVE_SPEED_STAT, value: BigInt(protoConfig.moveSpeedMmPerS) }],
+      basicAttackSkillId: BASIC_ATTACK_SKILL,
+    });
+    const snapshot = create(WorldSnapshotSchema, {
+      reason: SnapshotReason.ENTER,
+      mapId: bake.mapId,
+      mapInstanceId: "mock-instance",
+      mapContentHash: bake.contentHash,
+      tickHz: TICK_HZ,
+      serverTimeUnixMs: BigInt(Date.now()),
+      self,
+      visible,
+    });
+    store.applyEnvelope(envelope({ case: "worldSnapshot", value: snapshot }), performance.now());
+  };
+
+  const step = (m: Monster): EntityMove => {
+    if (rand() * PERMILLE < TURN_PERMILLE) m.angleMdeg = rand() * FULL_TURN_MDEG;
+    const rad = (m.angleMdeg / FULL_TURN_MDEG) * Math.PI * 2;
+    const d = MONSTER_SPEED_MM_S / TICK_HZ;
+    const nx = m.x + Math.cos(rad) * d;
+    const ny = m.y + Math.sin(rad) * d;
+    if (isStandable(bake, Math.round(nx), Math.round(ny))) {
+      m.x = nx;
+      m.y = ny;
+      return moveOf(m, MoveState.WALKING);
+    }
+    m.angleMdeg = rand() * FULL_TURN_MDEG;
+    return moveOf(m, MoveState.IDLE);
+  };
+
+  const onTick = (): void => {
+    tick += 1;
+    const entered = pendingEntered.map(appearanceOf);
+    const left = pendingLeft.map((id) => create(EntityLeftSchema, { entityId: id, reason: LeaveReason.OUT_OF_RANGE }));
+    pendingEntered = [];
+    pendingLeft = [];
+    const moves = [...monsters.values()].map(step);
+    const update = create(WorldTickUpdateSchema, { entered, left, moves });
+    store.applyEnvelope(envelope({ case: "worldTickUpdate", value: update }), performance.now());
+  };
+
+  start();
+  const timer = setInterval(onTick, MM_PER_S / TICK_HZ);
+
+  return {
+    store,
+    simulated: true,
+    sendIntent: () => undefined,
+    setMonsterCount(n) {
+      const want = Math.max(0, Math.floor(n));
+      const have = monsters.size;
+      if (want > have) pendingEntered = [...pendingEntered, ...add(want - have)];
+      else {
+        const drop = [...monsters.keys()].slice(want);
+        drop.forEach((id) => monsters.delete(id));
+        pendingLeft = [...pendingLeft, ...drop];
+      }
+    },
+    dispose: () => clearInterval(timer),
+  };
+}

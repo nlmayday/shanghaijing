@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { budgetManifest } from "./scripts/budget-plugin.ts";
+import { bakedMaps } from "./scripts/maps-plugin.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -18,7 +19,7 @@ function assetBuild(): string | null {
 // `vite` 开发服务器与 `vite build --mode devhost`（部署到开发机）带开发页，`vite build` 不带。
 export default defineConfig(({ mode }) => ({
   root,
-  plugins: [react(), budgetManifest(root)],
+  plugins: [react(), budgetManifest(root), bakedMaps(root)],
   base: "./",
   define: {
     __SHJ_DEV_PAGES__: JSON.stringify(mode !== "production"),

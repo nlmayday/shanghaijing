@@ -1,6 +1,6 @@
 // 烘焙产物 map.bake.json 的客户端读取与判定（data/maps/README.md §4、§4.5）。
 // 站立与穿越判定全用整数毫米和边表，与服务端同一条规则；网格只给寻路用。
-import type { BakedBlocker, BakedMap, Edge } from "./bake-types";
+import type { BakedArea, BakedBlocker, BakedMap, Edge } from "./bake-types";
 
 type Raw = Record<string, unknown>;
 
@@ -42,6 +42,40 @@ function parseBlocker(raw: unknown, i: number): BakedBlocker {
   return { id: str(field(o, "id", what), `${what}.id`), minX: bbox[0] ?? 0, minY: bbox[1] ?? 0, maxX: bbox[2] ?? 0, maxY: bbox[3] ?? 0, edges };
 }
 
+function requiredNumber(v: unknown, what: string): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`bake: ${what} is not a number`);
+  return v;
+}
+
+function optionalNumber(v: unknown, what: string): number | undefined {
+  return v === undefined ? undefined : requiredNumber(v, what);
+}
+
+function optionalList(o: Raw, key: string): readonly unknown[] {
+  return key in o ? list(o[key], key) : [];
+}
+
+/** `{id, circle_mm | polygon_mm}` 的区域。 */
+function parseArea(raw: unknown, what: string): BakedArea {
+  const o = obj(raw, what);
+  const id = str(field(o, "id", what), `${what}.id`);
+  if ("circle_mm" in o) {
+    const c = obj(o["circle_mm"], `${what}.circle_mm`);
+    return { id, shape: { kind: "circle", xMm: int(c["x_mm"], `${what}.x_mm`), yMm: int(c["y_mm"], `${what}.y_mm`), radiusMm: int(c["radius_mm"], `${what}.radius_mm`) } };
+  }
+  const pointsMm = list(field(o, "polygon_mm", what), `${what}.polygon_mm`).map((p, k) => {
+    const q = list(p, `${what}.polygon_mm[${k}]`);
+    return [int(q[0], `${what}.polygon_mm[${k}][0]`), int(q[1], `${what}.polygon_mm[${k}][1]`)] as const;
+  });
+  return { id, shape: { kind: "polygon", pointsMm } };
+}
+
+function parseSpawnCircle(raw: unknown, i: number): BakedArea {
+  const what = `spawn_circles[${i}]`;
+  const o = obj(raw, what);
+  return { id: str(o["id"], `${what}.id`), shape: { kind: "circle", xMm: int(o["x_mm"], `${what}.x_mm`), yMm: int(o["y_mm"], `${what}.y_mm`), radiusMm: int(o["radius_mm"], `${what}.radius_mm`) } };
+}
+
 /** 解析烘焙产物。结构不对抛错，错误信息带字段路径；不退回任何默认地图。 */
 export function parseBakedMap(raw: unknown): BakedMap {
   const o = obj(raw, "bake");
@@ -60,6 +94,17 @@ export function parseBakedMap(raw: unknown): BakedMap {
     rows: int(field(grid, "rows", "grid"), "grid.rows"),
     walkable,
     blockers: list(field(o, "blockers", "bake"), "blockers").map(parseBlocker),
+    cameraZoom: optionalNumber(o["camera_zoom"], "camera_zoom") ?? 1,
+    cameraZones: optionalList(o, "camera_zones").map((z, i) => ({ ...parseArea(z, `camera_zones[${i}]`), zoom: requiredNumber(obj(z, "zone")["zoom"], `camera_zones[${i}].zoom`) })),
+    safeZones: optionalList(o, "safe_zones").map((z, i) => parseArea(z, `safe_zones[${i}]`)),
+    spawnCircles: optionalList(o, "spawn_circles")
+      .filter((z) => obj(z, "spawn_circle")["enabled"] !== false)
+      .map((z, i) => parseSpawnCircle(z, i)),
+    spawnPoints: optionalList(o, "spawn_points").map((z, i) => ({
+      id: str(obj(z, `spawn_points[${i}]`)["id"], `spawn_points[${i}].id`),
+      xMm: int(obj(z, "spawn_point")["x_mm"], `spawn_points[${i}].x_mm`),
+      yMm: int(obj(z, "spawn_point")["y_mm"], `spawn_points[${i}].y_mm`),
+    })),
   };
 }
 

@@ -15,6 +15,10 @@ export const PALETTE_KEYS = [
   "player",
   "unit",
   "outline",
+  "hp-fill",
+  "hp-back",
+  "label",
+  "select",
 ] as const;
 
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
