@@ -107,6 +107,8 @@ func TestSimulateLootJobAboveInlineLimit(t *testing.T) {
 // Playtest step 18: with the quest content items (B line expectation file
 // until quest content is configured, as shj-sim ledger reads it) the 炼气
 // quest sub-accounts occupy 42.75r per effective hour (00 §3.4).
+// 配置快照测试 (P1-D21): the 42.75r is the expectation file's sum at this
+// configuration.
 func TestCalcRewardLedgerQuestOccupancy(t *testing.T) {
 	f, err := os.Open(filepath.Join("..", "..", "rules", "econ", "testdata", "quest_occupancy.txt"))
 	if err != nil {
@@ -131,18 +133,23 @@ func TestCalcRewardLedgerQuestOccupancy(t *testing.T) {
 		}
 	}
 	if used != 42_750_000 {
-		t.Fatalf("quest sub-accounts used %d micro r, want 42.75r", used)
+		t.Fatalf("quest sub-accounts used %d micro r, want 42.75r (%s)", used, configSnapshotHint)
 	}
 }
 
+// configSnapshotHint marks a configuration snapshot expectation.
+const configSnapshotHint = "配置快照测试：改配置时同步更新本期望"
+
 // 00 §3–§3.4 at huashen (r = 4): sources cap 800r, the quest sub-accounts of
 // the node 5–20 tier, BUD-ACHIEVE with 0 caps (DEC-2026-085).
+// 配置快照测试 (P1-D21): the caps and used amounts are the master table's
+// values in the current configuration.
 func TestCalcRewardLedgerFormal(t *testing.T) {
 	s := formalServer(t)
 	var resp pb.CalcRewardLedgerResponse
 	mustOK(t)(doCall(t, s, "CalcRewardLedger", &pb.CalcRewardLedgerRequest{RealmId: "huashen"}, &resp))
 	if resp.GetRealmRadicand() != 16 || resp.GetRealmId() != "huashen" {
-		t.Fatalf("ledger %+v", &resp)
+		t.Fatalf("ledger %+v (%s)", &resp, configSnapshotHint)
 	}
 	line := func(id string, res pb.LedgerResource) *pb.LedgerLine {
 		for _, l := range resp.GetLines() {
@@ -155,24 +162,24 @@ func TestCalcRewardLedgerFormal(t *testing.T) {
 	}
 	stone := pb.LedgerResource_LEDGER_RESOURCE_SPIRIT_STONE
 	if l := line("NORMAL", stone); l.GetCapMicro() != 600_000_000 || l.GetCapAbsoluteMicro() != 2_400_000_000 || l.GetUnit() != pb.LedgerUnit_LEDGER_UNIT_R {
-		t.Errorf("NORMAL %+v", l)
+		t.Errorf("NORMAL %+v (%s)", l, configSnapshotHint)
 	}
 	if l := line("STONE-SOURCES", stone); l.GetCapMicro() != 800_000_000 || l.GetUsedMicro() != 752_000_000 {
-		t.Errorf("source total %+v", l)
+		t.Errorf("source total %+v (%s)", l, configSnapshotHint)
 	}
 	if l := line("CULT-QUEST", pb.LedgerResource_LEDGER_RESOURCE_CULTIVATION); l.GetCapMicro() != 60_000 || l.GetCapAbsoluteMicro() != 1_920_000_000 {
-		t.Errorf("CULT-QUEST %+v", l)
+		t.Errorf("CULT-QUEST %+v (%s)", l, configSnapshotHint)
 	}
 	if l := line("QUEST-BOUNTY", stone); l.GetCapMicro() != 19_000_000 || l.GetParentAccountId() != "BUD-QUEST/CULT-QUEST" {
-		t.Errorf("QUEST-BOUNTY %+v", l)
+		t.Errorf("QUEST-BOUNTY %+v (%s)", l, configSnapshotHint)
 	}
 	if l := line("BUD-ACHIEVE", pb.LedgerResource_LEDGER_RESOURCE_MATERIAL); l.GetCapMicro() != 0 || l.GetUncapped() {
-		t.Errorf("BUD-ACHIEVE %+v", l)
+		t.Errorf("BUD-ACHIEVE %+v (%s)", l, configSnapshotHint)
 	}
 	// DEC-2026-085, 087: the equipment component has no cap; BUD-COMP is
 	// outside the natural budget.
 	if l := line("R-EQUIPMENT", pb.LedgerResource_LEDGER_RESOURCE_EQUIPMENT); !l.GetUncapped() || l.GetUnit() != pb.LedgerUnit_LEDGER_UNIT_PIECE || l.GetUsedMicro() != 3_000_000 {
-		t.Errorf("equipment %+v", l)
+		t.Errorf("equipment %+v (%s)", l, configSnapshotHint)
 	}
 	if l := line("BUD-COMP", stone); !l.GetOutsideNaturalBudget() || !l.GetUncapped() {
 		t.Errorf("BUD-COMP %+v", l)

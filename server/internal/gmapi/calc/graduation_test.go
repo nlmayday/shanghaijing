@@ -1,13 +1,15 @@
 package calc
 
 import (
-	"math"
 	"net/http"
 	"sync"
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )
 
 func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
@@ -31,10 +33,10 @@ func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
 
 // P0-D15 毕业周期: a job; G1 per realm, G2, G3 beside the master table §5
 // targets, the enhancement share of 00 §9 item 4 on the simulated P50
-// (DEC-2026-099); the same input and seed hit the finished job. Since
-// DEC-2026-099 every band is judged on the six conditions: G2 is blocking.
-// G1 passes in every realm again since DEC-2026-100 (lianqi and zhuji ask
-// only the natal soul).
+// (DEC-2026-099, DEC-2026-102); the same input and seed hit the finished
+// job. P1-D21: the verdicts and shares are not pinned but computed from the
+// current configuration (each row's verdict from its own percentiles and
+// targets; the G1 炼气 and G2 rows equal shj-sim run on the same input).
 func TestCalcGraduationCycleFormal(t *testing.T) {
 	s := formalServer(t)
 	req := &pb.CalcGraduationCycleRequest{Ctx: &pb.CalcContext{Seed: 5}, VirtualCharacters: 200, DailyEffectiveMs: 7_200_000,
@@ -56,29 +58,19 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 			t.Errorf("band row %d realm_id %q missing or repeated", i, b.GetRealmId())
 		}
 		seen[b.GetRealmId()] = true
+		if want := verdictOfRow(b); b.GetVerdict() != want {
+			t.Errorf("band row %d %s verdict %v, want %v from its percentiles and targets", i, b.GetRealmId(), b.GetVerdict(), want)
+		}
 	}
 	for i, b := range bands[:5] {
-		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetVerdict() != pb.Verdict_VERDICT_PASS || b.GetEffectiveMs().GetP50() <= 0 || len(b.GetSlots()) == 0 {
+		if b.GetBand() != pb.BuildBand_BUILD_BAND_G1 || b.GetEffectiveMs().GetP50() <= 0 || len(b.GetSlots()) == 0 {
 			t.Errorf("G1 row %d: %+v", i, b)
 		}
 	}
-	g2 := bands[5]
-	if g2.GetBand() != pb.BuildBand_BUILD_BAND_G2 || g2.GetTargetP50Ms() != 30*3_600_000 || g2.GetTargetP90Ms() != 60*3_600_000 ||
-		g2.GetEnhancementShareMinBps() != 1500 || g2.GetEnhancementShareMaxBps() != 3000 ||
-		g2.GetVerdict() != pb.Verdict_VERDICT_BLOCKING || len(g2.GetFlows()) == 0 || len(g2.GetSources()) == 0 {
+	if g2 := bands[5]; g2.GetBand() != pb.BuildBand_BUILD_BAND_G2 || len(g2.GetFlows()) == 0 || len(g2.GetSources()) == 0 {
 		t.Errorf("G2 %+v", g2)
 	}
-	// DEC-2026-099: the share is judged on the simulated P50, i.e. the node
-	// 12 enhancement hours (275 ÷ 40 = 6.875) over the simulated P50.
-	if want := int32(math.Round(6.875 * msPerHour / float64(g2.GetEffectiveMs().GetP50()) * 10_000)); g2.GetEnhancementShareBps() != want {
-		t.Errorf("G2 enhancement share %d bps, want simulated %d", g2.GetEnhancementShareBps(), want)
-	}
-	// DEC-2026-102: the denominator is max(simulated P50, target P50); G1
-	// 炼气 finishes faster than its 2 h target, so 0.60 h ÷ 2 h = 3000 bps,
-	// inside the 500–3000 red line.
-	if lq := bands[0]; lq.GetEnhancementShareBps() != 3000 || lq.GetEnhancementShareBps() > lq.GetEnhancementShareMaxBps() {
-		t.Errorf("G1 %s enhancement share %d bps (max %d), want 3000", lq.GetRealmId(), lq.GetEnhancementShareBps(), lq.GetEnhancementShareMaxBps())
-	}
+	assertRowsFromConfig(t, req, map[int]*pb.BandCycle{0: bands[0], 5: bands[5]})
 	var again pb.CalcGraduationCycleResponse
 	mustOK(t)(doCall(t, s, "CalcGraduationCycle", req, &again))
 	if again.GetJob().GetJobId() != first.GetJob().GetJobId() || !again.GetJob().GetCacheHit() {
@@ -92,6 +84,56 @@ func TestCalcGraduationCycleFormal(t *testing.T) {
 		{TradeParticipationBps: 10001}, {Bands: []pb.BuildBand{pb.BuildBand_BUILD_BAND_G0}}} {
 		if code, _ := doCall(t, s, "CalcGraduationCycle", bad, &pb.CalcGraduationCycleResponse{}); code != http.StatusBadRequest {
 			t.Errorf("%+v: status %d, want 400", bad, code)
+		}
+	}
+}
+
+// verdictOfRow is 00 §5's verdict of a row: P50 over its target blocks, P90
+// over is observed, otherwise it passes (a band not reached is over).
+func verdictOfRow(b *pb.BandCycle) pb.Verdict {
+	over := func(v, target int64) bool { return v == notReachedMs || v > target }
+	switch {
+	case over(b.GetEffectiveMs().GetP50(), b.GetTargetP50Ms()):
+		return pb.Verdict_VERDICT_BLOCKING
+	case over(b.GetEffectiveMs().GetP90(), b.GetTargetP90Ms()):
+		return pb.Verdict_VERDICT_OUTSIDE_OBSERVE
+	}
+	return pb.Verdict_VERDICT_PASS
+}
+
+// assertRowsFromConfig runs shj-sim graduation on the job's input for the
+// given target rows and expects the job's rows to equal them: targets,
+// percentiles, enhancement share and red line, verdict, sources and flows
+// all follow the current configuration.
+func assertRowsFromConfig(t *testing.T, req *pb.CalcGraduationCycleRequest, rows map[int]*pb.BandCycle) {
+	t.Helper()
+	env, err := formalEnvs.Base()
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := graduationInput(env, req.GetCtx().GetSeed(), req.GetVirtualCharacters())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc, err := gradScenario(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets, err := in.Targets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, got := range rows {
+		res, err := sim.GraduationCycles(in, sc, targets[i:i+1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := bandCycle(in, res[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !proto.Equal(got, want) {
+			t.Errorf("row %d (%s %s):\n got %v\nwant %v (shj-sim on the current configuration)", i, targets[i].Band, targets[i].Realm, got, want)
 		}
 	}
 }
@@ -152,19 +194,30 @@ func TestListReviewItemsSetItems(t *testing.T) {
 	for _, it := range resp.GetItems() {
 		seen[it.GetItemId()] = it
 	}
-	// Current conclusions after DEC-2026-112 (P1-D20): G2 and G3 both met.
-	for id, meets := range map[string]bool{"g2-four-set": true, "g3-six-set": true} {
+	// P1-D21: whether each item meets its target follows from its own base
+	// P50 and P90 against the §5 targets it lists, not a pinned conclusion.
+	for _, id := range []string{"g2-four-set", "g3-six-set"} {
 		it := seen[id]
 		if it == nil || it.GetReportId() != "shj-sim graduation" || it.GetScope() == "" || len(it.GetInputs()) == 0 || len(it.GetResults()) == 0 || it.GetRecommendation() == "" {
 			t.Errorf("%s: %+v", id, it)
 			continue
 		}
+		in, res := reviewValues(it.GetInputs()), reviewValues(it.GetResults())
+		meets := res["p50"] <= in["target_p50"] && res["p90"] <= in["target_p90"]
 		if it.GetMeetsTarget() != meets {
-			t.Errorf("%s meets its target %v, want %v (DEC-2026-112)", id, it.GetMeetsTarget(), meets)
+			t.Errorf("%s meets its target %v, want %v (P50 %d / P90 %d against %d / %d micro h)", id, it.GetMeetsTarget(), meets, res["p50"], res["p90"], in["target_p50"], in["target_p90"])
 		}
 	}
 	// soul-fragments lists its input scope (C12 step 19).
 	if f := seen["soul-fragments"]; f == nil || len(f.GetInputs()) == 0 {
 		t.Errorf("soul-fragments inputs: %+v", f)
 	}
+}
+
+func reviewValues(vs []*pb.ReviewValue) map[string]int64 {
+	out := map[string]int64{}
+	for _, v := range vs {
+		out[v.GetKey()] = v.GetValueMicro()
+	}
+	return out
 }
