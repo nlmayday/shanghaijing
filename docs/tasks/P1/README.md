@@ -83,7 +83,7 @@
     - G04 两项开发模式告警（CFG-CHK-001、013）：对应域录入时清零（DEC-2026-104④）。→ CFG-CHK-001 的 4 条里 `pk/respawn_rules` 由 P1-D01、`world/regions` 由 P1-D03 清零，写进两条任务的完成标准；`pk/extraction_rules`（P4）、`social/vein_tax_rules`（P6）随对应阶段；CFG-CHK-013 的 `release.yaml` 最迟首次发布前清零（P8 配置发布）。
   - 完成标准：本文件“合同变更”表记录了所有调整；待裁决项都有结论；四条线文件里的依赖编号都存在
 
-- [ ] **P1-S01 协议消息：公共信封、账号、世界、GM**（M；依赖 P1-S00）
+- [x] **P1-S01 协议消息：公共信封、账号、世界、GM**（M；依赖 P1-S00）
   - 依据：`05_technology/01`§3 第 6 条、§4、§8.2；`05_technology/02`§2；`02_requirements/15`§2.2、§4；FR-NET-001、FR-NET-002、FR-CBT-001、NFR-SEC-003
   - 实现：
     - [ ] `proto/shj/v1/common.proto`：在 P0 的公共信封上增加服务端 tick 与负载分类；扩充错误码枚举；增加坐标与方向类型（建议用毫米整数，与 `MOVE_SPEED` 的单位一致）、实体 ID 类型
@@ -219,3 +219,4 @@
 | 2026-11-29 | 待裁决项逐条给出建议，另加“远距离开局距离”一条（建议 10 米）；ISSUES 登记 ISS-130～133，并在 ISS-006、007、008、039、046、118 写复核意见 | P1-S00 实现清单 | 见各 ISSUE |
 | 2026-11-29 | DEC-2026-106 回写：待裁决项的“建议”改为“已裁决”；补充条件落到测试先行（GM 解锁不持久且带测试标记、实名直通正式配置拒绝装配、登录限流参数值、远距离开局 6/10/14 米敏感性对比、5v5 拟定标准）；ISSUES 新登记 ISS-134 | DEC-2026-106 | P1-A09、P1-A21、P1-B02、P1-B03、P1-D01、P1-D07、P1-D18；ISS-006、007、039、118、131、133、134 |
 | 2026-11-29 | 新增参数集 Schema 机制：`data/schema/<域>/params/<参数集ID>.schema.yaml`，按键引用 `_common/param_entry.schema.yaml`，加载时逐键校验（缺键、多键、类型或单位不符拒绝）；规则写入 data/README.md §1、§6（5a74d2a） | P0 参数集只按通用形状校验，代码直读的参数集缺键也能加载 | P1-D01 及以后所有新增参数集；ISS-135 |
+| 2026-11-29 | P1-S01 协议（48cd168）：账号与 GM 走 HTTP + JSON（AccountService、GmDebugService，照 CalcService 惯例），信封 B 段与 GM 段 P1 不用；负载分类用 `(payload_class)` 选项按负载类型查，不上线传；公共类型拆到 `common_types.proto`、战斗消息拆到 `world_combat.proto`（避免循环引用）；坐标 `Vec2{x_mm,y_mm}`、朝向 `angle_mdeg`；已发布字段台账 `proto/shj/v1/published.txt` 由测试锁定；为编译新增错误码文案进 `web/src/i18n`（69 条，C 线复核措辞） | 协议循环引用、与 P1-B02/D07 的 HTTP 接口一致 | P1-B02、P1-B03、P1-D07、P1-C 线界面文案、P1-S04 |
