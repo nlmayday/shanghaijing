@@ -45,11 +45,12 @@ const (
 
 // Config is the account service's runtime configuration.
 type Config struct {
-	Env      Environment
-	Argon2   Argon2Params
-	Policy   CredentialPolicy
-	RealName RealNameChecker
-	Session  SessionParams
+	Env        Environment
+	Argon2     Argon2Params
+	Policy     CredentialPolicy
+	RealName   RealNameChecker
+	Session    SessionParams
+	Characters CharacterRules
 }
 
 // Deps are the service's collaborators.
@@ -83,7 +84,10 @@ func (c Config) validate() error {
 	if c.RealName == nil {
 		return errors.New("account: no real-name checker assembled")
 	}
-	return c.Session.Validate()
+	if err := c.Session.Validate(); err != nil {
+		return err
+	}
+	return c.Characters.Validate()
 }
 
 // NewService validates the configuration and wires the service.

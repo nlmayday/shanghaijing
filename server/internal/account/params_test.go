@@ -2,6 +2,7 @@ package account_test
 
 import (
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 	"time"
@@ -43,5 +44,9 @@ func TestFormalParams(t *testing.T) {
 	sp, err := account.BindSessionParams(snap)
 	if err != nil || sp != sessionParams {
 		t.Errorf("session params %+v %v, want %+v", sp, err, sessionParams)
+	}
+	cr, err := account.BindCharacterRules(snap, nil)
+	if err != nil || !reflect.DeepEqual(cr, charRules) {
+		t.Errorf("character rules %+v %v, want %+v", cr, err, charRules)
 	}
 }

@@ -37,6 +37,17 @@ var authRate = bind.AuthRate{
 
 var sessionParams = account.SessionParams{SessionTTLMs: 604800000, TicketTTLMs: 60000, TakeoverTTLMs: 120000}
 
+// charRules is account/names, account/slots, class/classes and the first
+// realm node as entered in data/config (TestFormalParams checks it).
+var charRules = account.CharacterRules{
+	Names: account.NameRules{MinChars: 2, MaxChars: 8, Normalization: "NFKC", AllowedScripts: []string{"HAN"},
+		ForbiddenCls:  []string{"CONTROL", "WHITESPACE", "ZERO_WIDTH", "PUNCTUATION", "SYMBOL"},
+		Impersonation: []string{"官方", "客服", "管理员", "系统", "GM", "运营", "管理"}},
+	SlotCount:   4,
+	Classes:     map[string]bool{"qmj": true, "zyw": false, "bcd": false, "wly": false},
+	InitialNode: 1,
+}
+
 type stack struct {
 	svc  *account.Service
 	clk  *clock.Fake
@@ -84,11 +95,12 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 	rs := authredis.New(rdb, f.Prefix, authRate)
 	db := accountdb.New(f.Pool)
 	svc, err := account.NewService(account.Config{
-		Env:      account.EnvTest,
-		Argon2:   account.Argon2Params{MemoryKiB: 64, Time: 1, Threads: 1, SaltBytes: 16, KeyBytes: 32},
-		Policy:   account.CredentialPolicy{NameMinChars: 4, NameMaxChars: 20, PasswordMinChars: 8, PasswordMaxChars: 64},
-		RealName: rn,
-		Session:  sessionParams,
+		Env:        account.EnvTest,
+		Argon2:     account.Argon2Params{MemoryKiB: 64, Time: 1, Threads: 1, SaltBytes: 16, KeyBytes: 32},
+		Policy:     account.CredentialPolicy{NameMinChars: 4, NameMaxChars: 20, PasswordMinChars: 8, PasswordMaxChars: 64},
+		RealName:   rn,
+		Session:    sessionParams,
+		Characters: charRules,
 	}, account.Deps{Accounts: db, Characters: db, Limiter: rs, Sessions: rs, IDs: ids, Clock: clk, Log: logger})
 	if err != nil {
 		t.Fatal(err)

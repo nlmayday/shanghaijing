@@ -28,7 +28,24 @@ type fakeBackend struct {
 	takeoverErr error
 	gotLogout   string
 	logoutErr   error
+	authErr     error
+	gotToken    string
+	gotCreate   account.CreateCharacterInput
+	created     account.Character
+	createErr   error
 }
+
+func (f *fakeBackend) Authenticate(_ context.Context, token string) (account.Principal, error) {
+	f.gotToken = token
+	return account.Principal{AccountID: 5}, f.authErr
+}
+
+func (f *fakeBackend) CreateCharacter(_ context.Context, p account.Principal, in account.CreateCharacterInput) (account.Character, error) {
+	f.gotCreate = in
+	return f.created, f.createErr
+}
+
+func (f *fakeBackend) InitialRealmNode() int { return 1 }
 
 func (f *fakeBackend) Logout(_ context.Context, token string) error {
 	f.gotLogout = token

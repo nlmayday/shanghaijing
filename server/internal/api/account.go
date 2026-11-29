@@ -36,6 +36,9 @@ type AccountBackend interface {
 	Login(ctx context.Context, in account.LoginInput) (account.LoginResult, error)
 	ConfirmTakeover(ctx context.Context, takeoverToken string, confirm bool) (account.IssuedSession, error)
 	Logout(ctx context.Context, sessionToken string) error
+	Authenticate(ctx context.Context, sessionToken string) (account.Principal, error)
+	CreateCharacter(ctx context.Context, p account.Principal, in account.CreateCharacterInput) (account.Character, error)
+	InitialRealmNode() int
 }
 
 // AccountServer routes the account service methods.
@@ -57,6 +60,7 @@ func NewAccountServer(backend AccountBackend, logger log.Logger, ip ClientIPFunc
 		"Login":           s.login,
 		"ConfirmTakeover": s.confirmTakeover,
 		"Logout":          s.logout,
+		"CreateCharacter": s.createCharacter,
 	}
 	return s
 }
