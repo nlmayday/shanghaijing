@@ -33,6 +33,10 @@ type fakeBackend struct {
 	gotCreate   account.CreateCharacterInput
 	created     account.Character
 	createErr   error
+	roster      account.Roster
+	listErr     error
+	gotSelect   int64
+	selectErr   error
 }
 
 func (f *fakeBackend) Authenticate(_ context.Context, token string) (account.Principal, error) {
@@ -46,6 +50,15 @@ func (f *fakeBackend) CreateCharacter(_ context.Context, p account.Principal, in
 }
 
 func (f *fakeBackend) InitialRealmNode() int { return 1 }
+
+func (f *fakeBackend) ListCharacters(context.Context, account.Principal) (account.Roster, error) {
+	return f.roster, f.listErr
+}
+
+func (f *fakeBackend) SelectCharacter(_ context.Context, _ account.Principal, id int64) (account.IssuedTicket, error) {
+	f.gotSelect = id
+	return account.IssuedTicket{Ticket: "tkt", ExpiresAtMs: 77}, f.selectErr
+}
 
 func (f *fakeBackend) Logout(_ context.Context, token string) error {
 	f.gotLogout = token

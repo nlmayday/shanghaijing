@@ -84,3 +84,11 @@ func (m *memSessions) TakeTicket(_ context.Context, h string) (TicketRecord, boo
 	delete(m.tickets, h)
 	return r, ok, m.err
 }
+
+// memLeases is an in-memory LeaseReader.
+type memLeases struct{ held map[int64]string }
+
+func (m *memLeases) CharacterLease(_ context.Context, id int64) (string, bool, error) {
+	h, ok := m.held[id]
+	return h, ok, nil
+}

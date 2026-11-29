@@ -59,6 +59,7 @@ type Deps struct {
 	Characters Characters
 	Limiter    AuthLimiter
 	Sessions   SessionStore
+	Leases     LeaseReader
 	IDs        id.Generator
 	Clock      clock.Clock
 	Log        log.Logger
@@ -95,7 +96,7 @@ func NewService(cfg Config, d Deps) (*Service, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
-	if d.Accounts == nil || d.Characters == nil || d.Limiter == nil || d.Sessions == nil ||
+	if d.Accounts == nil || d.Characters == nil || d.Limiter == nil || d.Sessions == nil || d.Leases == nil ||
 		d.IDs == nil || d.Clock == nil || d.Log == nil {
 		return nil, errors.New("account: missing dependency")
 	}

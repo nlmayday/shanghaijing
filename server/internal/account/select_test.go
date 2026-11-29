@@ -1,0 +1,82 @@
+package account
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+// The roster lists class, realm node, last map and last login of the
+// session's own characters only, with slot count and open classes.
+func TestListCharacters(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	mine, err := create(h, alicePrincipal, "青云", "qmj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := create(h, Principal{AccountID: 2}, "白鹤", "qmj"); err != nil {
+		t.Fatal(err)
+	}
+	login := t0.Add(time.Hour)
+	c := h.chars.chars[mine.ID]
+	c.LastLoginAt, c.LastMapID = &login, "w01"
+	h.chars.chars[mine.ID] = c
+	r, err := h.svc.ListCharacters(ctx, alicePrincipal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Characters) != 1 || r.SlotCount != 4 || len(r.OpenClasses) != 1 || r.OpenClasses[0] != "qmj" {
+		t.Fatalf("roster %+v", r)
+	}
+	v := r.Characters[0]
+	if v.ID != mine.ID || v.ClassID != "qmj" || v.RealmNode != 1 || v.LastMapID != "w01" || !v.LastLoginAt.Equal(login) || v.Online {
+		t.Errorf("card %+v", v)
+	}
+	h.leases.held[mine.ID] = Lease{Node: "n1", Conn: "c1", SessionVersion: 0}.String()
+	r, _ = h.svc.ListCharacters(ctx, alicePrincipal)
+	if !r.Characters[0].Online {
+		t.Error("online flag not set")
+	}
+}
+
+// Selecting: own character gets a ticket; someone else's is not found; a
+// character online in another session goes to the takeover flow; one held
+// by this same session (reconnect) is selected.
+func TestSelectCharacter(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	mine, _ := create(h, alicePrincipal, "青云", "qmj")
+	theirs, _ := create(h, Principal{AccountID: 2}, "白鹤", "qmj")
+	if tk, err := h.svc.SelectCharacter(ctx, alicePrincipal, mine.ID); err != nil || tk.Ticket == "" {
+		t.Errorf("select own: %+v %v", tk, err)
+	}
+	_, err := h.svc.SelectCharacter(ctx, alicePrincipal, theirs.ID)
+	wantErr(t, "other account", err, pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND)
+	_, err = h.svc.SelectCharacter(ctx, alicePrincipal, 999)
+	wantErr(t, "missing", err, pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND)
+
+	h.leases.held[mine.ID] = Lease{Node: "n1", Conn: "c7", SessionVersion: 3}.String()
+	_, err = h.svc.SelectCharacter(ctx, Principal{AccountID: 1, SessionVersion: 4}, mine.ID)
+	wantErr(t, "online elsewhere", err, pb.ErrorCode_ERROR_CODE_CHARACTER_ONLINE)
+	if _, err := h.svc.SelectCharacter(ctx, Principal{AccountID: 1, SessionVersion: 3}, mine.ID); err != nil {
+		t.Errorf("reconnect in same session: %v", err)
+	}
+}
+
+func TestParseLease(t *testing.T) {
+	l, err := ParseLease("node-1:conn:9:12")
+	if err != nil || l.Node != "node-1" || l.Conn != "conn:9" || l.SessionVersion != 12 {
+		t.Errorf("%+v %v", l, err)
+	}
+	for _, bad := range []string{"", "x", "a:b", ":b:1", "a::1", "a:b:x"} {
+		if _, err := ParseLease(bad); err == nil {
+			t.Errorf("%q parsed", bad)
+		}
+	}
+	if s := (Lease{Node: "n", Conn: "c", SessionVersion: 2}).String(); s != "n:c:2" {
+		t.Errorf("format %q", s)
+	}
+}

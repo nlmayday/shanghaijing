@@ -108,6 +108,7 @@ type harness struct {
 	chars    *memCharacters
 	limiter  *fakeLimiter
 	sessions *memSessions
+	leases   *memLeases
 	clk      *clock.Fake
 	logs     *bytes.Buffer
 	events   *recEvents
@@ -116,14 +117,15 @@ type harness struct {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	h := &harness{accts: newMemAccounts(), chars: newMemCharacters(), limiter: &fakeLimiter{},
-		sessions: newMemSessions(), clk: clock.NewFake(t0), logs: &bytes.Buffer{}, events: &recEvents{}}
+		sessions: newMemSessions(), leases: &memLeases{held: map[int64]string{}},
+		clk: clock.NewFake(t0), logs: &bytes.Buffer{}, events: &recEvents{}}
 	logger := log.New(h.logs, slog.LevelDebug)
 	rn, err := NewDevPassthrough(context.Background(), EnvTest, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
 	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules},
-		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions,
+		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions, Leases: h.leases,
 			IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})
 	if err != nil {
 		t.Fatal(err)
