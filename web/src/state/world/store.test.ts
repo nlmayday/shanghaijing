@@ -1,0 +1,250 @@
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import {
+  CooldownSyncSchema,
+  EntityDiedSchema,
+  LifeState,
+  ResourceSyncSchema,
+  AttributesSyncSchema,
+  DamageDealtSchema,
+} from "../../gen/shj/v1/world_combat_pb";
+import {
+  CorrectionReason,
+  EntityLeftSchema,
+  LeaveReason,
+  MoveState,
+  PositionCorrectionSchema,
+  RespawnResultSchema,
+  SnapshotReason,
+  WorldEventSchema,
+} from "../../gen/shj/v1/world_pb";
+import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
+import { createWorldStore } from "./store";
+import { appearance, move, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
+
+const ev = (event: MessageInitShape<typeof WorldEventSchema>) => create(WorldEventSchema, event);
+
+describe("初始快照", () => {
+  it("应用后实体表与快照一致，自身状态完整", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    expect(store.get().phase).toBe("empty");
+    expect(store.applyEnvelope(snapshotEnvelope(100, [appearance(7n, 1000, 2000), appearance(8n, -500, 30)]), 0)).toBe(true);
+    const s = store.get();
+    expect(s.phase).toBe("ready");
+    expect(s.mapId).toBe("map_qh");
+    expect(s.tickHz).toBe(20);
+    expect(s.serverTick).toBe(100);
+    expect([...s.entities.keys()].sort()).toEqual([7n, 8n]);
+    expect(s.entities.get(7n)?.position).toEqual({ xMm: 1000, yMm: 2000 });
+    expect(s.entities.get(8n)?.hp).toBe(100);
+    expect(s.self?.position).toEqual({ xMm: 5000, yMm: 6000 });
+    expect(s.self?.hp).toBe(80);
+    expect(s.self?.mpMax).toBe(50);
+    expect(s.self?.cooldowns.get("skl_a")).toEqual({ readyAtUnixMs: 1_003_000, totalMs: 3000 });
+    expect(s.self?.effects).toHaveLength(1);
+  });
+
+  it("订阅者在每次应用后收到通知，取消订阅后不再收到", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    let n = 0;
+    const off = store.subscribe(() => (n += 1));
+    store.applyEnvelope(snapshotEnvelope(1, []), 0);
+    off();
+    store.applyEnvelope(snapshotEnvelope(2, []), 0);
+    expect(n).toBe(1);
+  });
+
+  it("快照之前到达的增量被忽略", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    expect(store.applyEnvelope(updateEnvelope(5, { entered: [appearance(7n)] }), 0)).toBe(false);
+    expect(store.get().entities.size).toBe(0);
+  });
+});
+
+describe("增量批量", () => {
+  it("进入、离开、移动后实体表正确", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n), appearance(8n)]), 0);
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        entered: [appearance(9n, 300, 400)],
+        left: [create(EntityLeftSchema, { entityId: 8n, reason: LeaveReason.OUT_OF_RANGE })],
+        moves: [move(7n, 1500, 0, MoveState.WALKING, 4000, 45000), move(404n, 1, 1)],
+      }),
+      50,
+    );
+    const s = store.get();
+    expect([...s.entities.keys()].sort()).toEqual([7n, 9n]);
+    expect(s.entities.get(7n)).toMatchObject({
+      position: { xMm: 1500, yMm: 0 },
+      facingMdeg: 45000,
+      moveState: MoveState.WALKING,
+      speedMmS: 4000,
+    });
+    expect(s.entities.get(9n)?.position).toEqual({ xMm: 300, yMm: 400 });
+    expect(s.serverTick).toBe(101);
+    expect(s.movesTruncated).toBe(false);
+  });
+
+  it("moves_truncated 被记录；旧 tick 或重复 tick 的增量被忽略", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    store.applyEnvelope(updateEnvelope(101, { movesTruncated: true, moves: [move(7n, 10, 0)] }), 50);
+    expect(store.get().movesTruncated).toBe(true);
+    expect(store.applyEnvelope(updateEnvelope(101, { moves: [move(7n, 999, 0)] }), 60)).toBe(false);
+    expect(store.applyEnvelope(updateEnvelope(99, { moves: [move(7n, 999, 0)] }), 60)).toBe(false);
+    expect(store.get().entities.get(7n)?.position.xMm).toBe(10);
+  });
+
+  it("事件：伤害后生命、死亡、资源与冷却同步、属性按面板版本取新", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        events: [
+          ev({ event: { case: "damageDealt", value: create(DamageDealtSchema, { targetEntityId: 7n, targetHpAfter: 40n, targetShieldAfter: 5n }) } }),
+          ev({ event: { case: "resourceSync", value: create(ResourceSyncSchema, { entityId: SELF_ID, hp: 70n, hpMax: 100n, mp: 30n, mpMax: 50n }) } }),
+          ev({ event: { case: "cooldownSync", value: create(CooldownSyncSchema, { cooldowns: [{ skillId: "skl_b", readyAtUnixMs: 1_009_000n, totalMs: 9000 }] }) } }),
+          ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 3n, stats: [{ statId: "ATTACK", value: 12n }] }) } }),
+        ],
+      }),
+      50,
+    );
+    let s = store.get();
+    expect(s.entities.get(7n)).toMatchObject({ hp: 40, shieldTotal: 5 });
+    expect(s.self).toMatchObject({ hp: 70, mp: 30 });
+    expect(s.self?.cooldowns.get("skl_b")?.readyAtUnixMs).toBe(1_009_000);
+    expect(s.self?.cooldowns.get("skl_a")).toBeDefined();
+    expect(s.self?.stats.get("ATTACK")).toBe(12);
+    store.applyEnvelope(
+      updateEnvelope(102, {
+        events: [
+          ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 2n, stats: [{ statId: "ATTACK", value: 1n }] }) } }),
+          ev({ event: { case: "entityDied", value: create(EntityDiedSchema, { entityId: 7n, lifeState: LifeState.DEATH_COMMITTED }) } }),
+        ],
+      }),
+      100,
+    );
+    s = store.get();
+    expect(s.self?.stats.get("ATTACK")).toBe(12);
+    expect(s.entities.get(7n)?.lifeState).toBe(LifeState.DEATH_COMMITTED);
+  });
+
+  it("位置纠正更新自身权威位置并记录原因", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, []), 0);
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        correction: create(PositionCorrectionSchema, {
+          position: { xMm: 7, yMm: 8 },
+          facing: { angleMdeg: 1000 },
+          reason: CorrectionReason.BLOCKED,
+          lastAcceptedSeq: 12,
+        }),
+      }),
+      50,
+    );
+    const self = store.get().self;
+    expect(self?.position).toEqual({ xMm: 7, yMm: 8 });
+    expect(self?.lastCorrection).toMatchObject({ reason: CorrectionReason.BLOCKED, lastAcceptedSeq: 12, tick: 101 });
+  });
+});
+
+describe("重连", () => {
+  it("新快照整表替换，不残留旧实体，也不残留旧插值历史", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n), appearance(8n)]), 0);
+    store.applyEnvelope(updateEnvelope(101, { moves: [move(7n, 100, 0)] }), 50);
+    store.applyEnvelope(snapshotEnvelope(500, [appearance(8n, 9, 9), appearance(10n)], { reason: SnapshotReason.RESUME }), 5000);
+    const s = store.get();
+    expect([...s.entities.keys()].sort((a, b) => Number(a - b))).toEqual([8n, 10n]);
+    expect(s.entities.get(8n)?.position).toEqual({ xMm: 9, yMm: 9 });
+    expect(s.snapshotReason).toBe(SnapshotReason.RESUME);
+    expect(s.serverTick).toBe(500);
+    expect(store.sampleEntity(7n, 5000)).toBeNull();
+  });
+
+  it("重连快照的 tick 小于旧 tick（服务端重启）也照样接受", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(900, [appearance(7n)]), 0);
+    expect(store.applyEnvelope(snapshotEnvelope(10, [appearance(8n)]), 100)).toBe(true);
+    expect([...store.get().entities.keys()]).toEqual([8n]);
+    expect(store.get().serverTick).toBe(10);
+  });
+});
+
+describe("插值", () => {
+  function setup() {
+    const store = createWorldStore(TEST_PARAMS);
+    // 快照 tick 100 在本地 1000ms 到达；tick 间隔 50ms。
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n, 0, 0)]), 1000);
+    store.applyEnvelope(updateEnvelope(101, { moves: [move(7n, 1000, 0, MoveState.WALKING, 20000)] }), 1050);
+    store.applyEnvelope(updateEnvelope(102, { moves: [move(7n, 2000, 0, MoveState.WALKING, 20000)] }), 1100);
+    return store;
+  }
+
+  it("渲染延后两个 tick：中间时刻是两帧之间的线性插值", () => {
+    const store = setup();
+    // 本地 1125 ≈ tick 102.5，渲染 tick 100.5，位于 tick100(0) 与 tick101(1000) 中点。
+    expect(store.sampleEntity(7n, 1125)?.position).toEqual({ xMm: 500, yMm: 0 });
+    expect(store.sampleEntity(7n, 1125)?.extrapolated).toBe(false);
+    // 渲染 tick 101.25：1000 + 250
+    expect(store.sampleEntity(7n, 1125 + 37.5)?.position.xMm).toBe(1250);
+  });
+
+  it("插值不改实体表里的权威值", () => {
+    const store = setup();
+    store.sampleEntity(7n, 1125);
+    expect(store.get().entities.get(7n)?.position).toEqual({ xMm: 2000, yMm: 0 });
+  });
+
+  it("缺帧时按移速短时外推，并有上限", () => {
+    const store = setup();
+    // 渲染 tick 103（超出最新帧 1 tick = 50ms）：2000 + 20000*0.05
+    const near = store.sampleEntity(7n, 1100 + 150);
+    expect(near?.position.xMm).toBe(3000);
+    expect(near?.extrapolated).toBe(true);
+    // 很久没有新帧：最多外推 250ms = 5000mm
+    expect(store.sampleEntity(7n, 1100 + 5000)?.position.xMm).toBe(7000);
+  });
+
+  it("离开的实体取不到位置；未知实体取不到位置", () => {
+    const store = setup();
+    store.applyEnvelope(updateEnvelope(103, { left: [create(EntityLeftSchema, { entityId: 7n })] }), 1150);
+    expect(store.sampleEntity(7n, 1200)).toBeNull();
+    expect(store.sampleEntity(99n, 1200)).toBeNull();
+  });
+
+  it("sampleAll 覆盖全部可见实体", () => {
+    const store = setup();
+    store.applyEnvelope(updateEnvelope(103, { entered: [appearance(8n, 5, 5)] }), 1150);
+    expect([...store.sampleAll(1200).keys()].sort()).toEqual([7n, 8n]);
+  });
+});
+
+describe("复活结果", () => {
+  it("RespawnResult 更新自身权威位置与生命", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, []), 0);
+    const result = create(RespawnResultSchema, {
+      position: { xMm: 1, yMm: 2 },
+      hp: 90n,
+      hpMax: 100n,
+      mp: 10n,
+      mpMax: 50n,
+      lifeState: LifeState.ALIVE,
+    });
+    const env = create(EnvelopeSchema, { serverTick: 101n, payload: { case: "respawnResult", value: result } });
+    expect(store.applyEnvelope(env, 10)).toBe(true);
+    expect(store.get().self).toMatchObject({ position: { xMm: 1, yMm: 2 }, hp: 90, mp: 10 });
+  });
+});
+
+describe("服务端时间", () => {
+  it("serverUnixMs 由快照的服务端时间与 tick 推进估计", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, []), 1000);
+    expect(store.serverUnixMs(1000)).toBe(1_000_000);
+    expect(store.serverUnixMs(1500)).toBe(1_000_500);
+  });
+});

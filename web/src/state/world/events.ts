@@ -1,0 +1,153 @@
+// 世界事件对状态的更新。事件按服务端顺序逐个应用；这里只把服务端给的结果写进状态，
+// 不计算伤害、冷却或属性（AGENTS.md §4、§6）。
+import type { WorldEvent } from "../../gen/shj/v1/world_pb";
+import { LifeState, type CastStarted, type EffectState } from "../../gen/shj/v1/world_combat_pb";
+import { MoveState } from "../../gen/shj/v1/world_pb";
+import { poseSample, toPosition } from "./convert";
+import type { PoseOp } from "./ops";
+import type { SelfStatus, WorldEntity, WorldState } from "./types";
+
+export interface Reduced {
+  readonly state: WorldState;
+  readonly ops: readonly PoseOp[];
+}
+
+/** 自己与其他实体共有的战斗相关字段。 */
+interface Combatant {
+  readonly lifeState: LifeState;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly shieldTotal: number;
+  readonly effects: readonly EffectState[];
+  readonly casting: CastStarted | null;
+}
+
+/** 对指定实体（可能是自己）套用补丁；找不到返回原状态。 */
+function patch(state: WorldState, id: bigint, p: Partial<Combatant>, selfOnly?: Partial<SelfStatus>): WorldState {
+  if (state.self && state.self.entityId === id) {
+    return { ...state, self: { ...state.self, ...p, ...selfOnly } };
+  }
+  const e = state.entities.get(id);
+  if (!e) return state;
+  return { ...state, entities: new Map(state.entities).set(id, { ...e, ...p }) };
+}
+
+function combatantOf(state: WorldState, id: bigint): Combatant | null {
+  if (state.self && state.self.entityId === id) return state.self;
+  return state.entities.get(id) ?? null;
+}
+
+function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
+  const none = (s: WorldState): Reduced => ({ state: s, ops: [] });
+  const body = ev.event;
+  switch (body.case) {
+    case "castStarted":
+      return none(patch(state, body.value.casterEntityId, { casting: body.value }));
+    case "skillResolved": {
+      const { casterEntityId, rootEventId } = body.value;
+      const cur = combatantOf(state, casterEntityId)?.casting;
+      return none(cur && cur.rootEventId === rootEventId ? patch(state, casterEntityId, { casting: null }) : state);
+    }
+    case "damageDealt":
+      return none(
+        patch(state, body.value.targetEntityId, {
+          hp: Number(body.value.targetHpAfter),
+          shieldTotal: Number(body.value.targetShieldAfter),
+        }),
+      );
+    case "effectApplied": {
+      const fx = body.value.effect;
+      if (!fx) return none(state);
+      const cur = combatantOf(state, fx.targetEntityId);
+      if (!cur) return none(state);
+      const effects = [...cur.effects.filter((x) => x.instanceId !== fx.instanceId), fx];
+      return none(patch(state, fx.targetEntityId, { effects }));
+    }
+    case "effectRemoved": {
+      const cur = combatantOf(state, body.value.targetEntityId);
+      if (!cur) return none(state);
+      const effects = cur.effects.filter((x) => x.instanceId !== body.value.instanceId);
+      return none(patch(state, body.value.targetEntityId, { effects }));
+    }
+    case "resourceSync":
+      return none(resourceSync(state, body.value));
+    case "cooldownSync": {
+      if (!state.self) return none(state);
+      const cooldowns = new Map(state.self.cooldowns);
+      for (const c of body.value.cooldowns) {
+        cooldowns.set(c.skillId, { readyAtUnixMs: Number(c.readyAtUnixMs), totalMs: c.totalMs });
+      }
+      return none({ ...state, self: { ...state.self, cooldowns } });
+    }
+    case "attributesSync": {
+      const version = Number(body.value.panelVersion);
+      if (!state.self || version < state.self.panelVersion) return none(state);
+      const stats = new Map(state.self.stats);
+      for (const s of body.value.stats) stats.set(s.statId, Number(s.value));
+      return none({ ...state, self: { ...state.self, stats, panelVersion: version } });
+    }
+    case "entityDied":
+      return none(
+        patch(
+          state,
+          body.value.entityId,
+          { lifeState: body.value.lifeState, casting: null },
+          { respawnableAtUnixMs: Number(body.value.respawnableAtUnixMs) },
+        ),
+      );
+    case "entityRespawned":
+      return respawned(state, body.value, tick);
+    default:
+      return none(state);
+  }
+}
+
+function resourceSync(
+  state: WorldState,
+  r: { entityId: bigint; hp: bigint; hpMax: bigint; mp: bigint; mpMax: bigint; shieldTotal: bigint; resources: readonly { resourceId: string; value: bigint; max: bigint }[] },
+): WorldState {
+  const base = { hp: Number(r.hp), hpMax: Number(r.hpMax), shieldTotal: Number(r.shieldTotal) };
+  if (state.self && state.self.entityId === r.entityId) {
+    const resources = new Map(r.resources.map((x) => [x.resourceId, { value: Number(x.value), max: Number(x.max) }]));
+    return patch(state, r.entityId, base, { mp: Number(r.mp), mpMax: Number(r.mpMax), resources });
+  }
+  return patch(state, r.entityId, base);
+}
+
+function respawned(
+  state: WorldState,
+  r: { entityId: bigint; position?: { xMm: number; yMm: number } | undefined; facing?: { angleMdeg: number } | undefined; hp: bigint; hpMax: bigint },
+  tick: number,
+): Reduced {
+  const e: WorldEntity | undefined = state.entities.get(r.entityId);
+  if (!e) return { state, ops: [] };
+  const next: WorldEntity = {
+    ...e,
+    position: toPosition(r.position),
+    facingMdeg: r.facing?.angleMdeg ?? e.facingMdeg,
+    moveState: MoveState.IDLE,
+    speedMmS: 0,
+    lifeState: LifeState.ALIVE,
+    hp: Number(r.hp),
+    hpMax: Number(r.hpMax),
+    casting: null,
+  };
+  // 复活是瞬移：丢掉旧位置历史，避免从尸体位置滑过去。
+  return {
+    state: { ...state, entities: new Map(state.entities).set(e.id, next) },
+    ops: [
+      { kind: "drop", id: e.id },
+      { kind: "push", id: e.id, sample: poseSample(tick, next) },
+    ],
+  };
+}
+
+export function applyEvents(state: WorldState, events: readonly WorldEvent[], tick: number): Reduced {
+  return events.reduce<Reduced>(
+    (acc, ev) => {
+      const r = applyOne(acc.state, ev, tick);
+      return { state: r.state, ops: [...acc.ops, ...r.ops] };
+    },
+    { state, ops: [] },
+  );
+}

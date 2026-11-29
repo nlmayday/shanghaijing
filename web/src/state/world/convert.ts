@@ -1,0 +1,105 @@
+// 协议消息 → 状态层数据。只做字段搬运与类型收窄（bigint → number），不做任何玩法计算。
+import type { EntityMove } from "../../gen/shj/v1/world_pb";
+import type { EntityAppearance, SelfState, WorldSnapshot } from "../../gen/shj/v1/world_pb";
+import { LifeState } from "../../gen/shj/v1/world_combat_pb";
+import { EntityKind } from "../../gen/shj/v1/common_types_pb";
+import { MoveState } from "../../gen/shj/v1/world_pb";
+import type { PoseSample } from "./interpolation";
+import type { PositionMm, SelfStatus, WorldEntity, WorldState } from "./types";
+
+const ORIGIN: PositionMm = { xMm: 0, yMm: 0 };
+
+export const toPosition = (v: { xMm: number; yMm: number } | undefined): PositionMm =>
+  v ? { xMm: v.xMm, yMm: v.yMm } : ORIGIN;
+
+export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
+  if (!a.ref || a.ref.entityId === 0n) return null;
+  return {
+    id: a.ref.entityId,
+    kind: a.ref.kind ?? EntityKind.UNSPECIFIED,
+    characterId: a.characterId,
+    name: a.name,
+    classId: a.classId,
+    templateId: a.templateId,
+    appearancePresetId: a.appearancePresetId,
+    realmNode: a.realmNode,
+    position: toPosition(a.move?.position),
+    facingMdeg: a.move?.facing?.angleMdeg ?? 0,
+    moveState: a.move?.state ?? MoveState.IDLE,
+    speedMmS: a.move?.speedMmS ?? 0,
+    lifeState: a.lifeState,
+    hp: Number(a.hp),
+    hpMax: Number(a.hpMax),
+    shieldTotal: Number(a.shieldTotal),
+    effects: a.effects,
+    casting: a.casting ?? null,
+    inSafeZone: a.inSafeZone,
+  };
+}
+
+export function poseSample(tick: number, e: Pick<WorldEntity, "position" | "facingMdeg" | "moveState" | "speedMmS">): PoseSample {
+  return { tick, position: e.position, facingMdeg: e.facingMdeg, moveState: e.moveState, speedMmS: e.speedMmS };
+}
+
+export function moveToEntityPatch(m: EntityMove): Pick<WorldEntity, "position" | "facingMdeg" | "moveState" | "speedMmS"> {
+  return {
+    position: toPosition(m.position),
+    facingMdeg: m.facing?.angleMdeg ?? 0,
+    moveState: m.state,
+    speedMmS: m.speedMmS,
+  };
+}
+
+export function selfFromProto(s: SelfState): SelfStatus {
+  return {
+    entityId: s.entityId,
+    characterId: s.characterId,
+    name: s.name,
+    classId: s.classId,
+    manualId: s.manualId,
+    realmNode: s.realmNode,
+    position: toPosition(s.position),
+    facingMdeg: s.facing?.angleMdeg ?? 0,
+    lifeState: s.lifeState === LifeState.UNSPECIFIED ? LifeState.ALIVE : s.lifeState,
+    respawnableAtUnixMs: Number(s.respawnableAtUnixMs),
+    hp: Number(s.hp),
+    hpMax: Number(s.hpMax),
+    mp: Number(s.mp),
+    mpMax: Number(s.mpMax),
+    shieldTotal: Number(s.shieldTotal),
+    resources: new Map(s.resources.map((r) => [r.resourceId, { value: Number(r.value), max: Number(r.max) }])),
+    stats: new Map(s.stats.map((e) => [e.statId, Number(e.value)])),
+    panelVersion: Number(s.panelVersion),
+    cooldowns: new Map(s.cooldowns.map((c) => [c.skillId, { readyAtUnixMs: Number(c.readyAtUnixMs), totalMs: c.totalMs }])),
+    equippedSkillIds: s.equippedSkillIds,
+    basicAttackSkillId: s.basicAttackSkillId,
+    unlockedSkillIds: s.unlockedSkillIds,
+    effects: s.effects,
+    casting: s.casting ?? null,
+    inCombat: s.inCombat,
+    inSafeZone: s.inSafeZone,
+    lastCorrection: null,
+  };
+}
+
+/** 初始快照 → 完整世界状态（整表替换，不保留任何旧内容）。 */
+export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState {
+  const entities = new Map<bigint, WorldEntity>();
+  const selfId = snap.self?.entityId;
+  for (const a of snap.visible) {
+    const e = entityFromAppearance(a);
+    if (e && e.id !== selfId) entities.set(e.id, e);
+  }
+  return {
+    phase: "ready",
+    mapId: snap.mapId,
+    mapInstanceId: snap.mapInstanceId,
+    mapContentHash: snap.mapContentHash,
+    snapshotReason: snap.reason,
+    tickHz: snap.tickHz,
+    serverTick: tick,
+    movesTruncated: false,
+    entities,
+    self: snap.self ? selfFromProto(snap.self) : null,
+  };
+}

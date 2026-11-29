@@ -8,5 +8,8 @@
   ],
   "forbiddenInFirstScreen": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
   "ownedDynamic": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
-  "layers": [{ "id": "net", "entry": "src/net/index.ts", "limitGzipBytes": null }]
+  "layers": [
+    { "id": "net", "entry": "src/net/index.ts", "limitGzipBytes": null },
+    { "id": "world-state", "entry": "src/state/world/index.ts", "limitGzipBytes": null }
+  ]
 }

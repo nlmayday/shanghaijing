@@ -1,0 +1,114 @@
+// 世界状态层的数据形状。实体表只存服务端下发的权威数据；坐标是整数毫米，方向是千分之一度。
+// 本文件不含逻辑。插值得到的位置（RenderPose）是表现层结果，不回写实体表。
+import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
+import type { CastStarted, EffectState, LifeState } from "../../gen/shj/v1/world_combat_pb";
+import type { CorrectionReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
+
+export interface PositionMm {
+  readonly xMm: number;
+  readonly yMm: number;
+}
+
+/** 其他玩家、怪物、木桩。自己不在实体表里，见 SelfStatus。 */
+export interface WorldEntity {
+  readonly id: bigint;
+  readonly kind: EntityKind;
+  readonly characterId: string;
+  readonly name: string;
+  readonly classId: string;
+  readonly templateId: string;
+  readonly appearancePresetId: string;
+  readonly realmNode: number;
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+  readonly moveState: MoveState;
+  readonly speedMmS: number;
+  readonly lifeState: LifeState;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly shieldTotal: number;
+  readonly effects: readonly EffectState[];
+  readonly casting: CastStarted | null;
+  readonly inSafeZone: boolean;
+}
+
+export interface CooldownState {
+  /** 冷却结束的服务端 Unix 毫秒（绝对时刻）。 */
+  readonly readyAtUnixMs: number;
+  readonly totalMs: number;
+}
+
+export interface PositionCorrectionState {
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+  readonly reason: CorrectionReason;
+  readonly lastAcceptedSeq: number;
+  /** 收到该纠正的服务端 tick；C06 据此判断是否是新的纠正。 */
+  readonly tick: number;
+}
+
+export interface SelfStatus {
+  readonly entityId: bigint;
+  readonly characterId: string;
+  readonly name: string;
+  readonly classId: string;
+  readonly manualId: string;
+  readonly realmNode: number;
+  /** 最近一次服务端确认的位置（快照、复活、位置纠正）。本地预测不在这里。 */
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+  readonly lifeState: LifeState;
+  readonly respawnableAtUnixMs: number;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly mp: number;
+  readonly mpMax: number;
+  readonly shieldTotal: number;
+  readonly resources: ReadonlyMap<string, { readonly value: number; readonly max: number }>;
+  readonly stats: ReadonlyMap<string, number>;
+  readonly panelVersion: number;
+  readonly cooldowns: ReadonlyMap<string, CooldownState>;
+  readonly equippedSkillIds: readonly string[];
+  readonly basicAttackSkillId: string;
+  readonly unlockedSkillIds: readonly string[];
+  readonly effects: readonly EffectState[];
+  readonly casting: CastStarted | null;
+  readonly inCombat: boolean;
+  readonly inSafeZone: boolean;
+  readonly lastCorrection: PositionCorrectionState | null;
+}
+
+export type WorldPhase = "empty" | "ready";
+
+export interface WorldState {
+  readonly phase: WorldPhase;
+  readonly mapId: string;
+  readonly mapInstanceId: string;
+  readonly mapContentHash: string;
+  readonly snapshotReason: SnapshotReason;
+  /** 世界循环频率，来自快照。 */
+  readonly tickHz: number;
+  /** 已应用的最新服务端 tick。 */
+  readonly serverTick: number;
+  /** 最近一帧 moves 被下行预算截断：远处实体位置可能滞后。 */
+  readonly movesTruncated: boolean;
+  readonly entities: ReadonlyMap<bigint, WorldEntity>;
+  readonly self: SelfStatus | null;
+}
+
+/** 表现层用的插值结果，整数毫米。 */
+export interface RenderPose {
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+  /** true 表示超出最新一帧，位置是短时外推的。 */
+  readonly extrapolated: boolean;
+}
+
+export interface WorldParams {
+  /** 渲染比最新服务端 tick 晚几个 tick（约两个同步间隔）。 */
+  readonly interpolationDelayTicks: number;
+  readonly maxExtrapolationMs: number;
+  readonly maxSamplesPerEntity: number;
+  /** 时钟偏移估计向上调整的平滑系数（千分比）；向下（网络变快）立即采纳。 */
+  readonly clockRiseSmoothingPermille: number;
+}

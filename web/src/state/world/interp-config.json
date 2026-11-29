@@ -1,0 +1,7 @@
+{
+  "note": "世界状态层的表现参数（05_technology/01 §4、§7）：只影响画面，不影响权威状态。tick_hz 不在这里，由 WorldSnapshot 下发。",
+  "interpolationDelayTicks": 2,
+  "maxExtrapolationMs": 250,
+  "maxSamplesPerEntity": 8,
+  "clockRiseSmoothingPermille": 50
+}
