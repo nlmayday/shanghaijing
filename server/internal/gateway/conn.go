@@ -1,62 +1,75 @@
 package gateway
 
 import (
-	"bufio"
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"strconv"
 	"sync"
 	"time"
 
+	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
+// errFrameTooLarge marks an upstream message over net.ws_max_frame_bytes.
+var errFrameTooLarge = errors.New("gateway: frame exceeds net.ws_max_frame_bytes")
+
+// errTextFrame marks a text message; only binary envelopes are accepted.
+var errTextFrame = errors.New("gateway: text frames are not accepted")
+
 // conn is one WebSocket connection. The read loop runs in run(); writes go
-// through a bounded queue drained by the write loop.
+// through a bounded queue drained by the write loop, which alone writes to
+// and closes the socket, so a DisconnectNotice always goes out as a frame
+// before the close.
 type conn struct {
-	g      *Gateway
-	nc     net.Conn
-	br     *bufio.Reader
+	g    *Gateway
+	ws   *websocket.Conn
+	out  chan []byte // encoded envelopes
+	done chan struct{}
+	once sync.Once
+
+	infoMu sync.Mutex
 	info   ConnInfo
-	out    chan []byte // encoded frames
-	done   chan struct{}
-	once   sync.Once
-	seq    uint64 // downstream envelope seq, write side only via send
-	seqMu  sync.Mutex
+
+	seqMu sync.Mutex
+	seq   uint64 // downstream envelope seq
+
+	// Set once by close, read by the write loop after done is closed.
 	reason string
+	status websocket.StatusCode
 }
 
-func newConn(g *Gateway, nc net.Conn, br *bufio.Reader, id string) *conn {
-	return &conn{g: g, nc: nc, br: br, info: ConnInfo{ConnID: id},
+func newConn(g *Gateway, ws *websocket.Conn, id string) *conn {
+	return &conn{g: g, ws: ws, info: ConnInfo{ConnID: id},
 		out: make(chan []byte, g.cfg.SendQueue), done: make(chan struct{})}
 }
 
-func (c *conn) ctx() context.Context {
-	return context.Background()
+func (c *conn) ctx() context.Context { return context.Background() }
+
+func (c *conn) identity() ConnInfo {
+	c.infoMu.Lock()
+	defer c.infoMu.Unlock()
+	return c.info
 }
 
 func (c *conn) attrs() []slog.Attr {
-	return []slog.Attr{slog.String("conn_id", c.info.ConnID), slog.Int64("account_id", c.info.AccountID),
-		slog.Int64("character_id", c.info.CharacterID)}
-}
-
-func (c *conn) deadline() {
-	_ = c.nc.SetReadDeadline(c.g.clk.Now().Add(time.Duration(c.g.cfg.Net.DisconnectTimeout) * time.Millisecond))
+	ci := c.identity()
+	return []slog.Attr{slog.String("conn_id", ci.ConnID), slog.Int64("account_id", ci.AccountID),
+		slog.Int64("character_id", ci.CharacterID)}
 }
 
 func (c *conn) run() {
 	go c.writeLoop()
-	r := &wsReader{r: c.br, maxSize: c.g.cfg.Net.MaxFrameBytes, pong: c.pong}
-	defer c.close(reasonPeerGone)
+	defer c.close(reasonPeerGone, websocket.StatusGoingAway)
 	handshaken := false
 	for {
-		c.deadline()
-		msg, err := r.next()
+		msg, err := c.readMessage()
 		if err != nil {
 			c.readFailed(err)
 			return
@@ -81,8 +94,33 @@ func (c *conn) run() {
 			c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonRebind, "connection already bound")
 			return
 		}
-		c.g.cfg.OnEnvelope(c.info, env)
+		c.g.cfg.OnEnvelope(c.identity(), env)
 	}
+}
+
+// readMessage reads one binary message of at most net.ws_max_frame_bytes
+// (fragments counted together). The library's own limit is disabled so the
+// gateway can send its DisconnectNotice before closing; at most limit+1
+// bytes are ever buffered.
+func (c *conn) readMessage() ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(c.g.cfg.Net.DisconnectTimeout)*time.Millisecond)
+	defer cancel()
+	typ, r, err := c.ws.Reader(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if typ != websocket.MessageBinary {
+		return nil, errTextFrame
+	}
+	limit := c.g.cfg.Net.MaxFrameBytes
+	msg, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(msg)) > limit {
+		return nil, errFrameTooLarge
+	}
+	return msg, nil
 }
 
 func (c *conn) readFailed(err error) {
@@ -90,14 +128,24 @@ func (c *conn) readFailed(err error) {
 	case errors.Is(err, errFrameTooLarge):
 		c.g.log.Warn(c.ctx(), "security: frame too large", c.attrs()...)
 		c.disconnect(pb.ErrorCode_ERROR_CODE_FRAME_TOO_LARGE, reasonTooLarge, "frame too large")
-	case errors.Is(err, errProtocol), errors.Is(err, errTextFrame):
-		c.g.log.Warn(c.ctx(), "security: websocket protocol violation", c.attrs()...)
+	case errors.Is(err, errTextFrame):
+		c.g.log.Warn(c.ctx(), "security: text frame", c.attrs()...)
 		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, err.Error())
-	case errors.Is(err, errPeerClosed):
-		c.close(reasonPeerClosed)
+	case websocket.CloseStatus(err) != -1:
+		c.close(reasonPeerClosed, websocket.StatusNormalClosure)
+	case peerGone(err):
+		c.close(reasonPeerGone, websocket.StatusGoingAway)
 	default:
-		c.close(reasonPeerGone)
+		// The library refused the frame (unmasked, reserved bits, bad
+		// opcode, fragmented control frame, ...).
+		c.g.log.Warn(c.ctx(), "security: websocket protocol violation", append(c.attrs(), slog.String("error", err.Error()))...)
+		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "websocket protocol violation")
 	}
+}
+
+func peerGone(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) ||
+		errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
 }
 
 // handshake checks the protocol version and redeems the ticket.
@@ -107,27 +155,30 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "first frame must be HandshakeRequest")
 		return false
 	}
-	c.info.ClientBuild = req.GetClientBuild()
+	connID := c.identity().ConnID
 	if v := req.GetProtocolVersion(); v < MinProtocolVersion || v > MaxProtocolVersion {
 		c.g.log.Info(c.ctx(), "handshake: protocol version incompatible",
-			slog.String("conn_id", c.info.ConnID), slog.Uint64("protocol_version", uint64(v)), slog.String("client_build", req.GetClientBuild()))
+			slog.String("conn_id", connID), slog.Uint64("protocol_version", uint64(v)), slog.String("client_build", req.GetClientBuild()))
 		c.reject(env, pb.ErrorCode_ERROR_CODE_VERSION_INCOMPATIBLE, reasonVersion)
 		return false
 	}
 	claims, err := c.g.tickets.RedeemTicket(c.ctx(), req.GetConnectionTicket())
 	if err != nil {
 		code := account.CodeOf(err)
-		c.g.log.Info(c.ctx(), "handshake: ticket refused", slog.String("conn_id", c.info.ConnID), slog.String("code", code.String()))
+		c.g.log.Info(c.ctx(), "handshake: ticket refused", slog.String("conn_id", connID), slog.String("code", code.String()))
 		c.reject(env, code, reasonTicket)
 		return false
 	}
+	c.infoMu.Lock()
 	c.info.AccountID, c.info.CharacterID, c.info.SessionVersion = claims.AccountID, claims.CharacterID, claims.SessionVersion
+	c.info.ClientBuild = req.GetClientBuild()
+	c.infoMu.Unlock()
 	n := c.g.cfg.Net
 	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_HandshakeResponse{HandshakeResponse: &pb.HandshakeResponse{
 		ProtocolVersion: req.GetProtocolVersion(), MinProtocolVersion: MinProtocolVersion, MaxProtocolVersion: MaxProtocolVersion,
 		ServerBuild: c.g.cfg.ServerBuild, ConfigHash: c.g.cfg.ConfigHash, ServerTimeUnixMs: c.g.clk.Now().UnixMilli(),
 		HeartbeatIntervalMs: int64(n.HeartbeatInterval), DisconnectTimeoutMs: int64(n.DisconnectTimeout),
-		MaxFrameBytes: uint32(n.MaxFrameBytes), ConnectionId: c.info.ConnID,
+		MaxFrameBytes: uint32(n.MaxFrameBytes), ConnectionId: connID,
 		CharacterId: strconv.FormatInt(claims.CharacterID, 10),
 	}}})
 	c.g.log.Info(c.ctx(), "handshake accepted", append(c.attrs(), slog.String("client_build", req.GetClientBuild()))...)
@@ -137,25 +188,26 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 // reject answers a failed handshake with an ErrorReply and closes.
 func (c *conn) reject(env *pb.Envelope, code pb.ErrorCode, reason string) {
 	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_Error{Error: &pb.ErrorReply{Code: code}}})
-	c.closeWith(reason, closePolicy)
+	c.close(reason, websocket.StatusPolicyViolation)
 }
 
-// disconnect sends a DisconnectNotice as a frame, then closes.
+// disconnect queues a DisconnectNotice, then closes: the write loop sends
+// the notice as a frame before the close frame.
 func (c *conn) disconnect(code pb.ErrorCode, reason, detail string) {
 	c.send(&pb.Envelope{Payload: &pb.Envelope_DisconnectNotice{DisconnectNotice: &pb.DisconnectNotice{Code: code, Detail: detail}}})
-	status := closePolicy
+	status := websocket.StatusPolicyViolation
 	switch code {
 	case pb.ErrorCode_ERROR_CODE_FRAME_TOO_LARGE:
-		status = closeTooBig
+		status = websocket.StatusMessageTooBig
 	case pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION:
-		status = closeProtocol
+		status = websocket.StatusProtocolError
 	}
-	c.closeWith(reason, status)
+	c.close(reason, status)
 }
 
 // send encodes an envelope and queues it; a full queue disconnects the
-// connection as too slow.
-func (c *conn) send(env *pb.Envelope) {
+// connection as too slow. It reports whether the envelope was queued.
+func (c *conn) send(env *pb.Envelope) bool {
 	c.seqMu.Lock()
 	c.seq++
 	env.Seq = c.seq
@@ -164,78 +216,87 @@ func (c *conn) send(env *pb.Envelope) {
 	b, err := proto.Marshal(env)
 	if err != nil {
 		c.g.log.Error(c.ctx(), "encode envelope", slog.String("error", err.Error()))
-		return
+		return false
 	}
-	c.enqueue(appendFrame(nil, opBinary, b))
-}
-
-// enqueue queues an encoded frame; a full queue disconnects the client as
-// too slow.
-func (c *conn) enqueue(frame []byte) {
 	select {
 	case <-c.done:
-	case c.out <- frame:
+		return false
+	default:
+	}
+	select {
+	case c.out <- b:
+		return true
 	default:
 		c.g.log.Warn(c.ctx(), "slow client: send queue full", c.attrs()...)
-		c.close(reasonSlow)
+		c.close(reasonSlow, websocket.StatusPolicyViolation)
+		return false
 	}
-}
-
-func (c *conn) pong(p []byte) error {
-	c.enqueue(appendFrame(nil, opPong, p))
-	return nil
 }
 
 func (c *conn) writeLoop() {
 	for {
 		select {
-		case f := <-c.out:
-			if !c.write(f) {
-				c.close(reasonPeerGone)
+		case b := <-c.out:
+			if reason, ok := c.write(b); !ok {
+				c.close(reason, websocket.StatusGoingAway)
+				_ = c.ws.CloseNow()
 				return
 			}
 		case <-c.done:
-			c.drain()
+			c.finish()
 			return
 		}
 	}
 }
 
-func (c *conn) write(f []byte) bool {
-	_ = c.nc.SetWriteDeadline(c.g.clk.Now().Add(time.Duration(c.g.cfg.Net.DisconnectTimeout) * time.Millisecond))
-	if _, err := c.nc.Write(f); err != nil {
-		return false
+// write sends one message within Config.WriteTimeout. On timeout the
+// reason is recorded before the socket is torn down, so the read loop's
+// resulting error cannot claim the disconnect first.
+func (c *conn) write(b []byte) (string, bool) {
+	timer := time.AfterFunc(c.g.cfg.WriteTimeout, func() {
+		c.g.log.Warn(c.ctx(), "slow client: write timeout", c.attrs()...)
+		c.close(reasonWriteTimeout, websocket.StatusPolicyViolation)
+		_ = c.ws.CloseNow()
+	})
+	err := c.ws.Write(context.Background(), websocket.MessageBinary, b)
+	if !timer.Stop() {
+		return reasonWriteTimeout, false
 	}
-	c.g.stats.BytesOut.Add(int64(len(f)))
-	return true
+	if err != nil {
+		return reasonPeerGone, false
+	}
+	c.g.stats.BytesOut.Add(int64(len(b)))
+	return "", true
 }
 
-// drain flushes queued frames (the final notice) before the socket closes.
-func (c *conn) drain() {
+// finish flushes the queued frames (the final notice) and closes the
+// socket with the recorded status. A slow client gets no flush.
+func (c *conn) finish() {
+	if c.reason == reasonSlow {
+		_ = c.ws.CloseNow()
+		return
+	}
 	for {
 		select {
-		case f := <-c.out:
-			if !c.write(f) {
-				_ = c.nc.Close()
+		case b := <-c.out:
+			if _, ok := c.write(b); !ok {
+				_ = c.ws.CloseNow()
 				return
 			}
 		default:
-			_ = c.nc.Close()
+			_ = c.ws.Close(c.status, c.reason)
 			return
 		}
 	}
 }
 
-func (c *conn) closeWith(reason string, status int) {
-	c.enqueue(appendFrame(nil, opClose, closePayload(status, reason)))
-	c.close(reason)
-}
-
-func (c *conn) close(reason string) {
+// close records the reason once and wakes the write loop.
+func (c *conn) close(reason string, status websocket.StatusCode) {
 	c.once.Do(func() {
-		c.reason = reason
+		c.reason, c.status = reason, status
 		c.g.stats.disconnect(reason)
 		c.g.stats.Connections.Add(-1)
+		c.g.conns.Delete(c.identity().ConnID)
 		close(c.done)
 		c.g.log.Info(c.ctx(), "connection closed", append(c.attrs(), slog.String("reason", reason))...)
 	})

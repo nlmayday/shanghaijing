@@ -7,16 +7,17 @@ import (
 
 // Disconnect reasons recorded in the metrics and logs.
 const (
-	reasonOrigin      = "origin_rejected"
-	reasonTicket      = "ticket_refused"
-	reasonVersion     = "version_incompatible"
-	reasonTooLarge    = "frame_too_large"
-	reasonBadEnvelope = "invalid_envelope"
-	reasonProtocol    = "protocol_violation"
-	reasonRebind      = "rebind_attempt"
-	reasonSlow        = "send_queue_full"
-	reasonPeerClosed  = "peer_closed"
-	reasonPeerGone    = "peer_gone"
+	reasonOrigin       = "origin_rejected"
+	reasonTicket       = "ticket_refused"
+	reasonVersion      = "version_incompatible"
+	reasonTooLarge     = "frame_too_large"
+	reasonBadEnvelope  = "invalid_envelope"
+	reasonProtocol     = "protocol_violation"
+	reasonRebind       = "rebind_attempt"
+	reasonSlow         = "send_queue_full"
+	reasonPeerClosed   = "peer_closed"
+	reasonPeerGone     = "peer_gone"
+	reasonWriteTimeout = "write_timeout"
 )
 
 // Stats are the gateway's connection metrics (NFR-OBS-002): open

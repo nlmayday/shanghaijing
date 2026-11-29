@@ -2,9 +2,13 @@
 // Origin allow-list, the opening handshake with a one-time connection
 // ticket, frame-size limit, Protobuf envelope decoding, the protocol
 // version window, per-connection read and write goroutines with a bounded
-// send queue, and connection metrics. Sequencing, heartbeats, rate limits
-// and command delivery to the map loops arrive with P1-B08 on the P1-S04
-// interfaces.
+// send queue and a write timeout, and connection metrics. Sequencing,
+// heartbeats, rate limits and command delivery to the map loops arrive with
+// P1-B08 on the P1-S04 interfaces.
+//
+// The WebSocket protocol itself (RFC 6455 framing, masking, control frames,
+// the close handshake) is github.com/coder/websocket; this package only
+// adds the game's policy on top of it.
 package gateway
 
 import (
@@ -14,7 +18,11 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
+
+	"github.com/coder/websocket"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
@@ -30,6 +38,13 @@ const (
 	MinProtocolVersion = uint32(pb.ProtocolVersion_PROTOCOL_VERSION_P1)
 	MaxProtocolVersion = uint32(pb.ProtocolVersion_PROTOCOL_VERSION_P1)
 )
+
+// ErrUnknownConn is returned by Send for a connection that is not open.
+var ErrUnknownConn = errors.New("gateway: unknown or closed connection")
+
+// ErrNotQueued is returned by Send when the envelope could not be queued
+// (the connection is closing, or its queue was full and it was dropped).
+var ErrNotQueued = errors.New("gateway: envelope not queued")
 
 // TicketRedeemer consumes connection tickets (account.Service).
 type TicketRedeemer interface {
@@ -51,11 +66,15 @@ type Config struct {
 	// AllowedOrigins are the exact Origin values accepted (scheme://host[:port]).
 	AllowedOrigins []string
 	Net            bind.WorldNet // WORLD-NET-V1
-	// SendQueue is the per-connection outbound queue length; a client that
-	// lets it fill is disconnected as too slow.
-	SendQueue   int
-	ServerBuild string
-	ConfigHash  string
+	// SendQueue is the per-connection outbound queue length (runtime
+	// configuration, suggested 256); a client that lets it fill is
+	// disconnected as too slow.
+	SendQueue int
+	// WriteTimeout bounds one downstream write; a client that cannot take a
+	// message within it is disconnected.
+	WriteTimeout time.Duration
+	ServerBuild  string
+	ConfigHash   string
 	// OnEnvelope receives each decoded upstream envelope after the
 	// handshake, with the connection's identity. P1-B08 replaces it with
 	// command delivery to the map loops.
@@ -70,12 +89,13 @@ type Gateway struct {
 	log     log.Logger
 	origins map[string]bool
 	seq     atomic.Uint64
+	conns   sync.Map // conn ID → *conn
 	stats   Stats
 }
 
 // New validates the configuration.
 func New(cfg Config, tickets TicketRedeemer, clk clock.Clock, logger log.Logger) (*Gateway, error) {
-	if len(cfg.AllowedOrigins) == 0 || cfg.Net.MaxFrameBytes <= 0 || cfg.SendQueue <= 0 ||
+	if len(cfg.AllowedOrigins) == 0 || cfg.Net.MaxFrameBytes <= 0 || cfg.SendQueue <= 0 || cfg.WriteTimeout <= 0 ||
 		cfg.Net.DisconnectTimeout <= 0 || cfg.Net.HeartbeatInterval <= 0 {
 		return nil, errors.New("gateway: incomplete configuration")
 	}
@@ -87,10 +107,12 @@ func New(cfg Config, tickets TicketRedeemer, clk clock.Clock, logger log.Logger)
 	}
 	origins := make(map[string]bool, len(cfg.AllowedOrigins))
 	for _, o := range cfg.AllowedOrigins {
-		origins[strings.ToLower(strings.TrimSuffix(o, "/"))] = true
+		origins[normOrigin(o)] = true
 	}
 	return &Gateway{cfg: cfg, tickets: tickets, clk: clk, log: logger, origins: origins}, nil
 }
+
+func normOrigin(o string) string { return strings.ToLower(strings.TrimSuffix(o, "/")) }
 
 // Stats returns the connection metrics.
 func (g *Gateway) Stats() *Stats { return &g.stats }
@@ -100,8 +122,22 @@ func (g *Gateway) originAllowed(r *http.Request) bool {
 	return o != "" && g.origins[strings.ToLower(o)]
 }
 
+// Send queues a downstream envelope on an open connection. A full queue
+// disconnects the client as too slow.
+func (g *Gateway) Send(connID string, env *pb.Envelope) error {
+	v, ok := g.conns.Load(connID)
+	if !ok {
+		return ErrUnknownConn
+	}
+	if !v.(*conn).send(env) {
+		return ErrNotQueued
+	}
+	return nil
+}
+
 // ServeHTTP upgrades GET /ws (or wherever it is mounted) to a WebSocket.
-// A missing or foreign Origin is refused before the upgrade.
+// A missing or foreign Origin is refused before the upgrade with the
+// AUTH_ORIGIN_REJECTED code; the library performs the RFC 6455 handshake.
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !g.originAllowed(r) {
 		g.stats.disconnect(reasonOrigin)
@@ -109,17 +145,18 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, pb.ErrorCode_ERROR_CODE_AUTH_ORIGIN_REJECTED.String(), http.StatusForbidden)
 		return
 	}
-	key, ok := validUpgrade(r)
-	if !ok {
-		http.Error(w, "websocket upgrade required", http.StatusBadRequest)
-		return
-	}
-	nc, rw, err := upgrade(w, key)
+	// The exact allow-list above already decided; the library's own check
+	// is given the same list as a second line of defence.
+	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: g.cfg.AllowedOrigins})
 	if err != nil {
 		g.log.Warn(r.Context(), "websocket upgrade failed", slog.String("error", err.Error()))
 		return
 	}
-	c := newConn(g, nc, rw.Reader, fmt.Sprintf("c%d", g.seq.Add(1)))
+	// The gateway enforces net.ws_max_frame_bytes itself so it can send a
+	// DisconnectNotice first (conn.readMessage).
+	ws.SetReadLimit(-1)
+	c := newConn(g, ws, fmt.Sprintf("c%d", g.seq.Add(1)))
+	g.conns.Store(c.info.ConnID, c)
 	g.stats.Connections.Add(1)
 	go c.run()
 }

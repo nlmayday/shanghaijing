@@ -17,6 +17,30 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
+// Raw RFC 6455 opcodes for the hand-rolled test client. It must be able to
+// send frames a conforming library never would (unmasked, oversized, text)
+// to exercise the gateway's refusals.
+const (
+	opContinuation = 0x0
+	opText         = 0x1
+	opBinary       = 0x2
+	opClose        = 0x8
+	opPing         = 0x9
+	opPong         = 0xA
+)
+
+// Close status codes the tests expect (RFC 6455 §7.4.1).
+const (
+	wantCloseProtocol = 1002
+	wantCloseTooBig   = 1009
+)
+
+func maskBytes(p []byte, key [4]byte) {
+	for i := range p {
+		p[i] ^= key[i&3]
+	}
+}
+
 // wsClient is a minimal test client: masked frames out, unmasked in.
 type wsClient struct {
 	t  *testing.T
@@ -50,25 +74,36 @@ func dial(t *testing.T, addr, origin string) (*wsClient, *http.Response) {
 }
 
 func (c *wsClient) writeFrame(fin bool, opcode byte, payload []byte) error {
+	return c.writeRaw(fin, true, opcode, payload)
+}
+
+// writeRaw writes one frame, masked or (illegally) unmasked.
+func (c *wsClient) writeRaw(fin, masked bool, opcode byte, payload []byte) error {
 	b0 := opcode
 	if fin {
 		b0 |= 0x80
 	}
 	hdr := []byte{b0}
+	var mbit byte
+	if masked {
+		mbit = 0x80
+	}
 	n := len(payload)
 	switch {
 	case n < 126:
-		hdr = append(hdr, 0x80|byte(n))
+		hdr = append(hdr, mbit|byte(n))
 	case n <= 0xFFFF:
-		hdr = append(hdr, 0x80|126, byte(n>>8), byte(n))
+		hdr = append(hdr, mbit|126, byte(n>>8), byte(n))
 	default:
-		hdr = append(hdr, 0x80|127)
+		hdr = append(hdr, mbit|127)
 		hdr = binary.BigEndian.AppendUint64(hdr, uint64(n))
 	}
-	mask := [4]byte{1, 2, 3, 4}
-	hdr = append(hdr, mask[:]...)
 	body := append([]byte(nil), payload...)
-	unmask(body, mask)
+	if masked {
+		mask := [4]byte{1, 2, 3, 4}
+		hdr = append(hdr, mask[:]...)
+		maskBytes(body, mask)
+	}
 	_, err := c.nc.Write(append(hdr, body...))
 	return err
 }
@@ -136,7 +171,9 @@ func (c *wsClient) readEnvelope() *pb.Envelope {
 	}
 }
 
-// expectClosed reads until the close frame and then EOF.
+// expectClosed reads until the close frame, answers it as a conforming
+// client does, and then expects the connection to end. It returns the
+// close status code.
 func (c *wsClient) expectClosed() (code int) {
 	c.t.Helper()
 	for {
@@ -147,8 +184,12 @@ func (c *wsClient) expectClosed() (code int) {
 			}
 			return code
 		}
-		if op == opClose && len(p) >= 2 {
-			code = int(binary.BigEndian.Uint16(p))
+		if op == opClose && code == 0 {
+			code = -1
+			if len(p) >= 2 {
+				code = int(binary.BigEndian.Uint16(p))
+				_ = c.writeFrame(true, opClose, p[:2])
+			}
 		}
 	}
 }

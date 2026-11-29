@@ -76,7 +76,10 @@ type fixture struct {
 	recv *received
 }
 
-func newFixture(t *testing.T) *fixture {
+func newFixture(t *testing.T) *fixture { return newTunedFixture(t, nil) }
+
+// newTunedFixture lets a test adjust the configuration before New.
+func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 	t.Helper()
 	tickets := &fakeTickets{
 		claims: map[string]account.TicketClaims{
@@ -92,13 +95,18 @@ func newFixture(t *testing.T) *fixture {
 		},
 	}
 	f := &fixture{logs: &syncBuf{}, recv: &received{got: make(chan struct{}, 16)}}
-	g, err := New(Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, ServerBuild: "srv-1", ConfigHash: "cfg-1",
+	cfg := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: 2 * time.Second,
+		ServerBuild: "srv-1", ConfigHash: "cfg-1",
 		OnEnvelope: func(ci ConnInfo, env *pb.Envelope) {
 			f.recv.mu.Lock()
 			f.recv.envs = append(f.recv.envs, ci)
 			f.recv.mu.Unlock()
 			f.recv.got <- struct{}{}
-		}}, tickets, clock.System{}, log.New(f.logs, slog.LevelDebug))
+		}}
+	if tune != nil {
+		tune(&cfg)
+	}
+	g, err := New(cfg, tickets, clock.System{}, log.New(f.logs, slog.LevelDebug))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +207,7 @@ func TestOversizedFrameDisconnects(t *testing.T) {
 	if n := c.readEnvelope().GetDisconnectNotice(); n.GetCode() != pb.ErrorCode_ERROR_CODE_FRAME_TOO_LARGE {
 		t.Errorf("notice %v", n)
 	}
-	if code := c.expectClosed(); code != closeTooBig {
+	if code := c.expectClosed(); code != wantCloseTooBig {
 		t.Errorf("close code %d", code)
 	}
 	// Fragments that add up past the limit count as one message.
@@ -252,46 +260,6 @@ func TestVersionIncompatible(t *testing.T) {
 	if c.readEnvelope().GetHandshakeResponse() == nil {
 		t.Error("ticket was spent by the refused handshakes")
 	}
-}
-
-// Pings are answered; text frames and unmasked frames are protocol
-// violations; metrics count connections, bytes and reasons.
-func TestFramingAndStats(t *testing.T) {
-	f := newFixture(t)
-	c := f.connect(t, "good")
-	c.readEnvelope()
-	_ = c.writeFrame(true, opPing, []byte("hi"))
-	op, p, err := c.readFrame()
-	if err != nil || op != opPong || string(p) != "hi" {
-		t.Errorf("pong %d %q %v", op, p, err)
-	}
-	_ = c.writeFrame(true, opText, []byte("{}"))
-	if n := c.readEnvelope().GetDisconnectNotice(); n.GetCode() != pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION {
-		t.Errorf("text frame: %v", n)
-	}
-	c.expectClosed()
-	waitFor(t, func() bool { return f.g.Stats().Connections.Load() == 0 })
-	st := f.g.Stats()
-	if st.BytesIn.Load() == 0 || st.BytesOut.Load() == 0 || st.Disconnects()[reasonProtocol] != 1 {
-		t.Errorf("stats in %d out %d reasons %v", st.BytesIn.Load(), st.BytesOut.Load(), st.Disconnects())
-	}
-}
-
-// A client that stops reading is disconnected once its send queue fills.
-func TestSlowClientDisconnected(t *testing.T) {
-	f := newFixture(t)
-	c := f.connect(t, "good")
-	c.readEnvelope()
-	// Flood pings without reading the pongs: the queue (8) and the socket
-	// buffers fill and the connection is dropped as too slow.
-	big := bytes.Repeat([]byte("p"), 125)
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) && f.g.Stats().Disconnects()[reasonSlow] == 0 {
-		if err := c.writeFrame(true, opPing, big); err != nil {
-			break
-		}
-	}
-	waitFor(t, func() bool { return f.g.Stats().Disconnects()[reasonSlow] == 1 })
 }
 
 func waitFor(t *testing.T, cond func() bool) {
