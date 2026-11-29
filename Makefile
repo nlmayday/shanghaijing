@@ -56,7 +56,7 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 	check-imports check-forbid check-ts check-size check-bench check-selftest \
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets assets-report \
-	sim-combat sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
+	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench
 
 help: ## 列出全部目标
@@ -217,6 +217,12 @@ sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D
 		$(REPORTS)/sim/shj-sim $$c -config data/config -seed $${SEED:-1} -out $(REPORTS)/sim/$$c.md -json $(REPORTS)/sim/$$c.json || exit 1; \
 		echo "$(REPORTS)/sim/$$c.md"; \
 	done
+
+sim-extreme: ## CBT-B03 八功法极端合法构筑 G3/G1 扫描（P1-D19），写到 reports/sim/extreme.md、.json
+	@mkdir -p $(REPORTS)/sim
+	cd server && go build -o ../$(REPORTS)/sim/shj-sim ./cmd/shj-sim
+	$(REPORTS)/sim/shj-sim extreme -config data/config -seed $${SEED:-1} -out $(REPORTS)/sim/extreme.md -json $(REPORTS)/sim/extreme.json
+	@echo "$(REPORTS)/sim/extreme.md"
 
 SHJ_SIM = go -C $(GO_DIR) run ./cmd/shj-sim
 

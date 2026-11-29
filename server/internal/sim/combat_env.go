@@ -34,6 +34,10 @@ type CombatEnv struct {
 	// Gaps lists what the simulation leaves out because the configuration
 	// or the kernel has no field or mechanism for it.
 	Gaps []string
+	// Extreme is what the CBT-B03 extreme scan reads besides the above
+	// (P1-D19); extremeErr is its binding error, reported by the scan only.
+	Extreme    extremeParams
+	extremeErr error
 }
 
 // NewCombatEnv binds the combat simulation input.
@@ -60,6 +64,7 @@ func NewCombatEnv(src bind.Source, b bind.Bundle) (*CombatEnv, error) {
 		}
 	}
 	e := &CombatEnv{Bundle: b, Kit: kit, Matrix: mp, Ruler: rp, Loadout: lp}
+	e.Extreme, e.extremeErr = bindExtreme(src, e.ratioLimit("PVE_DPS").Num)
 	e.Gaps = append(e.Gaps, mgaps...)
 	e.Gaps = append(e.Gaps, lgaps...)
 	e.Gaps = append(e.Gaps,

@@ -18,6 +18,7 @@ const (
 	defaultMatrixSeeds   = 200
 	defaultDuelSeeds     = 1000
 	defaultRotationSeeds = 200 // the dummy phase is drawn per seed (DEC-2026-103)
+	defaultExtremeSeeds  = 200 // PVE runs per extreme build, as the G3/G1 scan (P1-D19)
 )
 
 // combatCommands are the combat subcommands (P0-D11). They need the loaded
@@ -32,12 +33,15 @@ var combatCommands = map[string]struct {
 	"rotation": {defaultRotationSeeds, func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) {
 		return sim.Rotation(e, o)
 	}},
+	"extreme": {defaultExtremeSeeds, func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) {
+		return sim.Extreme(e, o)
+	}},
 	"replay": {1, func(e *sim.CombatEnv, _ sim.CombatOptions, id string) (sim.Report, error) { return sim.Replay(e, id) }},
 }
 
 // runCombat runs a combat subcommand:
 //
-//	shj-sim matrix|duel|rotation [flags] [-seeds n] [-workers n]
+//	shj-sim matrix|duel|rotation|extreme [flags] [-seeds n] [-workers n]
 //	shj-sim replay <ID> [flags]
 func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 	spec := combatCommands[cmd]

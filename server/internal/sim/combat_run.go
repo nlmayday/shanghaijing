@@ -56,6 +56,8 @@ func (e *CombatEnv) setup(s runSpec) (timeline.Scenario, []timeline.Combatant, e
 		return e.duelSetup(s)
 	case kindRotation:
 		return e.rotationSetup(s)
+	case kindExtreme:
+		return e.extremeSetup(s)
 	}
 	return timeline.Scenario{}, nil, fmt.Errorf("sim: unknown run kind %q", s.Kind)
 }
