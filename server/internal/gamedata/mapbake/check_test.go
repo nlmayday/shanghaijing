@@ -166,6 +166,46 @@ func TestRespawnUnreachable(t *testing.T) {
 	}
 }
 
+// reachIssue finds a CheckReach issue naming both points.
+func reachIssue(is []Issue, a, b string) bool {
+	for _, i := range is {
+		if i.Check == CheckReach && ((i.Object == a && strings.Contains(i.Message, b)) || (i.Object == b && strings.Contains(i.Message, a))) {
+			return true
+		}
+	}
+	return false
+}
+
+// DEC-2026-111②: every spawn and respawn point reaches every other one, not
+// only the first spawn point; a failure names both points.
+func TestSpawnAndRespawnPointsPairwise(t *testing.T) {
+	split := "blockers:\n  - {id: blk_split, polygon: [[0, 30], [60, 30], [60, 32], [0, 32]]}"
+	t.Run("every pair is reported", func(t *testing.T) {
+		src := edit(t, baseMap, "blockers:", split)
+		src = edit(t, src, "respawn_camp, x_m: 8, y_m: 4", "respawn_camp, x_m: 50, y_m: 50")
+		src = edit(t, src, "respawn_points:", "  - {id: spawn_side, x_m: 9, y_m: 9, radius_m: 1, rotation_deg: 0}\nrespawn_points:")
+		is := Check(mustParse(t, src), Rules{})
+		for _, pair := range [][2]string{{"spawn_main", "respawn_camp"}, {"spawn_side", "respawn_camp"}} {
+			if !reachIssue(is, pair[0], pair[1]) {
+				t.Errorf("want %s naming %s and %s, got %v", CheckReach, pair[0], pair[1], is)
+			}
+		}
+		if reachIssue(is, "spawn_main", "spawn_side") {
+			t.Errorf("spawn_main and spawn_side are connected, got %v", is)
+		}
+	})
+	t.Run("respawn points without a spawn point", func(t *testing.T) {
+		src := edit(t, baseMap, "blockers:", split)
+		src = edit(t, src, "  - {id: spawn_main, x_m: 6, y_m: 6, radius_m: 1, rotation_deg: 0}\n", "")
+		src = edit(t, src, "\nspawn_points:\n", "\nspawn_points: []\n")
+		src = edit(t, src, "respawn_points:", "respawn_points:\n  - {id: respawn_north, x_m: 50, y_m: 50, radius_m: 1, rotation_deg: 0}")
+		is := Check(mustParse(t, src), Rules{})
+		if !reachIssue(is, "respawn_camp", "respawn_north") {
+			t.Errorf("want %s naming respawn_camp and respawn_north, got %v", CheckReach, is)
+		}
+	})
+}
+
 func TestDistanceRulesCanBeSwitchedOff(t *testing.T) {
 	cases := []struct{ from, to string }{
 		{"pool_a, x_m: 40, y_m: 40", "pool_a, x_m: 25, y_m: 25"},

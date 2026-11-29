@@ -83,30 +83,41 @@ func meets(a, b map[int]bool) bool {
 	return false
 }
 
-// reach: every respawn point, further spawn point and enabled spawn circle
-// is reachable from the first spawn point; every enabled spawn circle has a
-// path to a camp safe zone (a safe zone holding a player spawn point).
+// reach (DEC-2026-111②): every two player spawn and respawn points reach
+// each other on the grid, a failure naming both; every enabled spawn circle
+// is reachable from a spawn point and has a path to a camp safe zone (a safe
+// zone holding a player spawn point, DEC-2026-111③). Points that are not
+// standable are already reported by points and skipped here.
 func (c *checker) reach(g *geom, gr *grid) {
-	if len(c.m.SpawnPoints) == 0 {
-		return
-	}
 	label := gr.components()
-	origin := c.m.SpawnPoints[0]
-	from := gr.entry(g, label, origin.Circle.C)
-	reached := func(id string, p Pt) {
-		if g.standable(p) && !meets(gr.entry(g, label, p), from) {
-			c.add(CheckReach, id, "unreachable from spawn point %s", origin.ID)
+	type entered struct {
+		id    string
+		comps map[int]bool
+	}
+	var pts []entered
+	fromSpawn := map[int]bool{}
+	for i, s := range append(append([]Spot(nil), c.m.SpawnPoints...), c.m.RespawnPoints...) {
+		if !g.standable(s.Circle.C) {
+			continue
+		}
+		comps := gr.entry(g, label, s.Circle.C)
+		pts = append(pts, entered{s.ID, comps})
+		if i < len(c.m.SpawnPoints) {
+			for k := range comps {
+				fromSpawn[k] = true
+			}
 		}
 	}
-	for _, s := range c.m.SpawnPoints[1:] {
-		reached(s.ID, s.Circle.C)
-	}
-	for _, s := range c.m.RespawnPoints {
-		reached(s.ID, s.Circle.C)
+	for i := range pts {
+		for j := i + 1; j < len(pts); j++ {
+			if !meets(pts[i].comps, pts[j].comps) {
+				c.add(CheckReach, pts[j].id, "%s and %s cannot reach each other", pts[i].id, pts[j].id)
+			}
+		}
 	}
 	for _, s := range c.m.SpawnCircles {
-		if s.Enabled {
-			reached(s.ID, s.Circle.C)
+		if len(c.m.SpawnPoints) > 0 && s.Enabled && g.standable(s.Circle.C) && !meets(gr.entry(g, label, s.Circle.C), fromSpawn) {
+			c.add(CheckReach, s.ID, "unreachable from every spawn point")
 		}
 	}
 	c.campPaths(g, gr, label)

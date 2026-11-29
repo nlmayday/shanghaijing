@@ -36,7 +36,7 @@ const (
 	CheckGeometry    = "MAP-GEOMETRY"     // polygon validity and bounds
 	CheckCamera      = "MAP-CAMERA"       // scene zoom and camera zones
 	CheckPoint       = "MAP-POINT"        // a point lies in a blocker
-	CheckReach       = "MAP-REACH"        // a point is unreachable from the spawn point
+	CheckReach       = "MAP-REACH"        // two spawn/respawn points, or a pool, cannot be reached
 	CheckCampPath    = "MAP-CAMP-PATH"    // a spawn circle has no path to the camp safe zone
 	CheckSpawnSafe   = "MAP-SPAWN-SAFE"   // spawn circle edge too close to a safe zone edge
 	CheckBlockerLoop = "MAP-BLOCKER-LOOP" // blocker too close to a main loop route
