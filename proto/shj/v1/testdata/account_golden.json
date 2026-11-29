@@ -1,0 +1,1303 @@
+{
+  "note": "由 server/internal/gen/protogolden 生成，不手改（DEC-2026-118①）。json 是 Go protojson.Marshal 的输出；accepts 是 protojson 也接受、解码结果与 json 相同的写法；rejects 是 protojson 拒绝的输入。enums 列出账号消息用到的枚举。",
+  "enums": {
+    "shj.v1.ErrorCode": [
+      {
+        "name": "ERROR_CODE_UNSPECIFIED",
+        "number": 0
+      },
+      {
+        "name": "ERROR_CODE_INVALID_ARGUMENT",
+        "number": 1
+      },
+      {
+        "name": "ERROR_CODE_NOT_IMPLEMENTED",
+        "number": 2
+      },
+      {
+        "name": "ERROR_CODE_VERSION_INCOMPATIBLE",
+        "number": 3
+      },
+      {
+        "name": "ERROR_CODE_INTERNAL",
+        "number": 4
+      },
+      {
+        "name": "ERROR_CODE_UNAVAILABLE",
+        "number": 5
+      },
+      {
+        "name": "ERROR_CODE_MAINTENANCE",
+        "number": 6
+      },
+      {
+        "name": "ERROR_CODE_TIMEOUT",
+        "number": 7
+      },
+      {
+        "name": "ERROR_CODE_RATE_LIMITED",
+        "number": 8
+      },
+      {
+        "name": "ERROR_CODE_PERMISSION_DENIED",
+        "number": 9
+      },
+      {
+        "name": "ERROR_CODE_PROTOCOL_VIOLATION",
+        "number": 10
+      },
+      {
+        "name": "ERROR_CODE_FRAME_TOO_LARGE",
+        "number": 11
+      },
+      {
+        "name": "ERROR_CODE_RATE_ABUSE_DISCONNECTED",
+        "number": 12
+      },
+      {
+        "name": "ERROR_CODE_WORLD_MAP_UNAVAILABLE",
+        "number": 1001
+      },
+      {
+        "name": "ERROR_CODE_WORLD_NOT_IN_MAP",
+        "number": 1002
+      },
+      {
+        "name": "ERROR_CODE_WORLD_BUSY",
+        "number": 1003
+      },
+      {
+        "name": "ERROR_CODE_WORLD_ENTITY_DEAD",
+        "number": 1004
+      },
+      {
+        "name": "ERROR_CODE_WORLD_ALREADY_ENTERED",
+        "number": 1005
+      },
+      {
+        "name": "ERROR_CODE_WORLD_TARGET_NOT_FOUND",
+        "number": 1006
+      },
+      {
+        "name": "ERROR_CODE_SKILL_UNKNOWN",
+        "number": 1010
+      },
+      {
+        "name": "ERROR_CODE_SKILL_NOT_UNLOCKED",
+        "number": 1011
+      },
+      {
+        "name": "ERROR_CODE_SKILL_NOT_EQUIPPED",
+        "number": 1012
+      },
+      {
+        "name": "ERROR_CODE_SKILL_ON_COOLDOWN",
+        "number": 1013
+      },
+      {
+        "name": "ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE",
+        "number": 1014
+      },
+      {
+        "name": "ERROR_CODE_SKILL_OUT_OF_RANGE",
+        "number": 1015
+      },
+      {
+        "name": "ERROR_CODE_SKILL_INVALID_TARGET",
+        "number": 1016
+      },
+      {
+        "name": "ERROR_CODE_SKILL_ACTION_LOCKED",
+        "number": 1017
+      },
+      {
+        "name": "ERROR_CODE_SKILL_NO_LINE_OF_SIGHT",
+        "number": 1018
+      },
+      {
+        "name": "ERROR_CODE_SKILL_IN_SAFE_ZONE",
+        "number": 1019
+      },
+      {
+        "name": "ERROR_CODE_SKILL_NOT_CANCELLABLE",
+        "number": 1020
+      },
+      {
+        "name": "ERROR_CODE_SKILL_LOADOUT_INVALID",
+        "number": 1021
+      },
+      {
+        "name": "ERROR_CODE_RESPAWN_NOT_DEAD",
+        "number": 1030
+      },
+      {
+        "name": "ERROR_CODE_RESPAWN_NOT_READY",
+        "number": 1031
+      },
+      {
+        "name": "ERROR_CODE_AUTH_INVALID_CREDENTIALS",
+        "number": 2001
+      },
+      {
+        "name": "ERROR_CODE_AUTH_ACCOUNT_LOCKED",
+        "number": 2002
+      },
+      {
+        "name": "ERROR_CODE_AUTH_DEVICE_RATE_LIMITED",
+        "number": 2003
+      },
+      {
+        "name": "ERROR_CODE_AUTH_IP_RATE_LIMITED",
+        "number": 2004
+      },
+      {
+        "name": "ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED",
+        "number": 2005
+      },
+      {
+        "name": "ERROR_CODE_AUTH_ACCOUNT_FROZEN",
+        "number": 2006
+      },
+      {
+        "name": "ERROR_CODE_AUTH_REAL_NAME_REQUIRED",
+        "number": 2007
+      },
+      {
+        "name": "ERROR_CODE_AUTH_REAL_NAME_FAILED",
+        "number": 2008
+      },
+      {
+        "name": "ERROR_CODE_AUTH_REAL_NAME_REVIEW",
+        "number": 2009
+      },
+      {
+        "name": "ERROR_CODE_AUTH_MINOR_TIME_RESTRICTED",
+        "number": 2010
+      },
+      {
+        "name": "ERROR_CODE_AUTH_CHARACTER_SETTLING",
+        "number": 2011
+      },
+      {
+        "name": "ERROR_CODE_AUTH_SESSION_INVALID",
+        "number": 2012
+      },
+      {
+        "name": "ERROR_CODE_AUTH_SESSION_REVOKED",
+        "number": 2013
+      },
+      {
+        "name": "ERROR_CODE_AUTH_TICKET_MISSING",
+        "number": 2014
+      },
+      {
+        "name": "ERROR_CODE_AUTH_TICKET_EXPIRED",
+        "number": 2015
+      },
+      {
+        "name": "ERROR_CODE_AUTH_TICKET_USED",
+        "number": 2016
+      },
+      {
+        "name": "ERROR_CODE_AUTH_TICKET_INVALID",
+        "number": 2017
+      },
+      {
+        "name": "ERROR_CODE_AUTH_ORIGIN_REJECTED",
+        "number": 2018
+      },
+      {
+        "name": "ERROR_CODE_AUTH_TAKEOVER_EXPIRED",
+        "number": 2019
+      },
+      {
+        "name": "ERROR_CODE_ACCOUNT_NAME_LENGTH",
+        "number": 2030
+      },
+      {
+        "name": "ERROR_CODE_ACCOUNT_NAME_CHARSET",
+        "number": 2031
+      },
+      {
+        "name": "ERROR_CODE_ACCOUNT_NAME_TAKEN",
+        "number": 2032
+      },
+      {
+        "name": "ERROR_CODE_ACCOUNT_PASSWORD_LENGTH",
+        "number": 2033
+      },
+      {
+        "name": "ERROR_CODE_ACCOUNT_PASSWORD_CHARSET",
+        "number": 2034
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NAME_LENGTH",
+        "number": 2040
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR",
+        "number": 2041
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NAME_SENSITIVE",
+        "number": 2042
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NAME_IMPERSONATION",
+        "number": 2043
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NAME_TAKEN",
+        "number": 2044
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_CLASS_INVALID",
+        "number": 2045
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_CLASS_NOT_OPEN",
+        "number": 2046
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_SLOTS_FULL",
+        "number": 2047
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NOT_FOUND",
+        "number": 2048
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_ONLINE",
+        "number": 2049
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_LEASE_HELD",
+        "number": 2050
+      },
+      {
+        "name": "ERROR_CODE_GM_DEBUG_DISABLED",
+        "number": 3001
+      },
+      {
+        "name": "ERROR_CODE_GM_RANGE_ONLY",
+        "number": 3002
+      },
+      {
+        "name": "ERROR_CODE_GM_DESTINATION_BLOCKED",
+        "number": 3003
+      },
+      {
+        "name": "ERROR_CODE_GM_STAT_UNKNOWN",
+        "number": 3004
+      },
+      {
+        "name": "ERROR_CODE_GM_VALUE_OUT_OF_RANGE",
+        "number": 3005
+      },
+      {
+        "name": "ERROR_CODE_GM_CONFIG_ID_UNKNOWN",
+        "number": 3006
+      }
+    ],
+    "shj.v1.LoginOutcome": [
+      {
+        "name": "LOGIN_OUTCOME_UNSPECIFIED",
+        "number": 0
+      },
+      {
+        "name": "LOGIN_OUTCOME_READY",
+        "number": 1
+      },
+      {
+        "name": "LOGIN_OUTCOME_TAKEOVER_REQUIRED",
+        "number": 2
+      }
+    ],
+    "shj.v1.RealNameCheck": [
+      {
+        "name": "REAL_NAME_CHECK_UNSPECIFIED",
+        "number": 0
+      },
+      {
+        "name": "REAL_NAME_CHECK_VERIFIED",
+        "number": 1
+      },
+      {
+        "name": "REAL_NAME_CHECK_SKIPPED_DEV",
+        "number": 2
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "RegisterRequest/empty",
+      "type": "shj.v1.RegisterRequest",
+      "json": {},
+      "accepts": [
+        {
+          "requestId": "",
+          "accountName": null
+        }
+      ],
+      "rejects": [
+        {
+          "accountName": 5
+        },
+        {
+          "noSuchField": "x"
+        }
+      ]
+    },
+    {
+      "name": "RegisterRequest/full",
+      "type": "shj.v1.RegisterRequest",
+      "json": {
+        "requestId": "req-0001",
+        "accountName": "云游 子",
+        "password": "口令 示例",
+        "deviceId": "dev-0001",
+        "clientBuild": "build-2026.11"
+      },
+      "accepts": [
+        {
+          "request_id": "req-0001",
+          "account_name": "云游 子",
+          "password": "口令 示例",
+          "device_id": "dev-0001",
+          "client_build": "build-2026.11"
+        }
+      ]
+    },
+    {
+      "name": "RegisterResponse/empty",
+      "type": "shj.v1.RegisterResponse",
+      "json": {}
+    },
+    {
+      "name": "RegisterResponse/full",
+      "type": "shj.v1.RegisterResponse",
+      "json": {
+        "accountId": "acc-0001"
+      },
+      "accepts": [
+        {
+          "account_id": "acc-0001"
+        }
+      ]
+    },
+    {
+      "name": "LoginRequest/empty",
+      "type": "shj.v1.LoginRequest",
+      "json": {}
+    },
+    {
+      "name": "LoginRequest/full",
+      "type": "shj.v1.LoginRequest",
+      "json": {
+        "accountName": "云游 子",
+        "password": "口令 示例",
+        "deviceId": "dev-0001",
+        "clientBuild": "build-2026.11"
+      }
+    },
+    {
+      "name": "LoginResponse/empty",
+      "type": "shj.v1.LoginResponse",
+      "json": {},
+      "accepts": [
+        {
+          "outcome": "LOGIN_OUTCOME_UNSPECIFIED",
+          "sessionExpiresAtUnixMs": "0",
+          "realNameCheck": 0
+        },
+        {
+          "outcome": null,
+          "sessionToken": null,
+          "takeoverExpiresAtUnixMs": 0
+        }
+      ],
+      "rejects": [
+        {
+          "outcome": "NOT_A_VALUE"
+        },
+        {
+          "sessionExpiresAtUnixMs": "abc"
+        },
+        {
+          "sessionExpiresAtUnixMs": 1.5
+        },
+        {
+          "outcome": true
+        },
+        []
+      ]
+    },
+    {
+      "name": "LoginResponse/ready-verified",
+      "type": "shj.v1.LoginResponse",
+      "json": {
+        "outcome": "LOGIN_OUTCOME_READY",
+        "accountId": "acc-0001",
+        "sessionToken": "会话 令牌",
+        "sessionExpiresAtUnixMs": "1764400000000",
+        "realNameCheck": "REAL_NAME_CHECK_VERIFIED"
+      },
+      "accepts": [
+        {
+          "outcome": 1,
+          "accountId": "acc-0001",
+          "sessionToken": "会话 令牌",
+          "sessionExpiresAtUnixMs": 1764400000000,
+          "realNameCheck": 1
+        },
+        {
+          "outcome": "LOGIN_OUTCOME_READY",
+          "account_id": "acc-0001",
+          "session_token": "会话 令牌",
+          "session_expires_at_unix_ms": "1764400000000",
+          "real_name_check": "REAL_NAME_CHECK_VERIFIED"
+        }
+      ]
+    },
+    {
+      "name": "LoginResponse/takeover-skipped-dev",
+      "type": "shj.v1.LoginResponse",
+      "json": {
+        "outcome": "LOGIN_OUTCOME_TAKEOVER_REQUIRED",
+        "accountId": "acc-0001",
+        "takeoverToken": "顶号 令牌",
+        "takeoverExpiresAtUnixMs": "1764400060000",
+        "realNameCheck": "REAL_NAME_CHECK_SKIPPED_DEV"
+      },
+      "accepts": [
+        {
+          "outcome": 2,
+          "accountId": "acc-0001",
+          "takeoverToken": "顶号 令牌",
+          "takeoverExpiresAtUnixMs": "1764400060000",
+          "realNameCheck": 2
+        }
+      ]
+    },
+    {
+      "name": "LoginResponse/all-fields-big-int64",
+      "type": "shj.v1.LoginResponse",
+      "json": {
+        "outcome": "LOGIN_OUTCOME_READY",
+        "accountId": "acc-0001",
+        "sessionToken": "会话 令牌",
+        "sessionExpiresAtUnixMs": "9223372036854775807",
+        "takeoverToken": "顶号 令牌",
+        "takeoverExpiresAtUnixMs": "-1",
+        "realNameCheck": "REAL_NAME_CHECK_VERIFIED"
+      }
+    },
+    {
+      "name": "LoginResponse/unknown-enum-number",
+      "type": "shj.v1.LoginResponse",
+      "json": {
+        "outcome": 77
+      }
+    },
+    {
+      "name": "LogoutRequest/empty",
+      "type": "shj.v1.LogoutRequest",
+      "json": {}
+    },
+    {
+      "name": "LogoutResponse/empty",
+      "type": "shj.v1.LogoutResponse",
+      "json": {}
+    },
+    {
+      "name": "ListCharactersRequest/empty",
+      "type": "shj.v1.ListCharactersRequest",
+      "json": {}
+    },
+    {
+      "name": "ListCharactersResponse/empty",
+      "type": "shj.v1.ListCharactersResponse",
+      "json": {},
+      "accepts": [
+        {
+          "characters": [],
+          "openClassIds": null,
+          "slotCount": 0
+        }
+      ],
+      "rejects": [
+        {
+          "characters": {}
+        },
+        {
+          "slotCount": -1
+        },
+        {
+          "slotCount": "x"
+        }
+      ]
+    },
+    {
+      "name": "ListCharactersResponse/full",
+      "type": "shj.v1.ListCharactersResponse",
+      "json": {
+        "characters": [
+          {
+            "characterId": "chr-0001",
+            "name": "云游 子",
+            "classId": "sword",
+            "realmNode": 4294967295,
+            "lastMapId": "w01",
+            "lastLoginUnixMs": "1764400000000",
+            "appearance": {
+              "presetId": "default"
+            },
+            "online": true
+          },
+          {
+            "characterId": "chr-0002",
+            "name": "云游 子",
+            "classId": "sword",
+            "realmNode": 4294967295,
+            "lastMapId": "w01",
+            "lastLoginUnixMs": "1764400000000",
+            "appearance": {}
+          },
+          {}
+        ],
+        "slotCount": 4,
+        "openClassIds": [
+          "sword",
+          "spear"
+        ]
+      },
+      "accepts": [
+        {
+          "characters": [
+            {
+              "characterId": "chr-0001",
+              "name": "云游 子",
+              "classId": "sword",
+              "realmNode": "4294967295",
+              "lastMapId": "w01",
+              "lastLoginUnixMs": 1764400000000,
+              "appearance": {
+                "preset_id": "default"
+              },
+              "online": true
+            },
+            {
+              "character_id": "chr-0002",
+              "name": "云游 子",
+              "class_id": "sword",
+              "realm_node": 4294967295,
+              "last_map_id": "w01",
+              "last_login_unix_ms": "1764400000000",
+              "appearance": {},
+              "online": false
+            },
+            {
+              "appearance": null
+            }
+          ],
+          "slot_count": "4",
+          "open_class_ids": [
+            "sword",
+            "spear"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CreateCharacterRequest/empty",
+      "type": "shj.v1.CreateCharacterRequest",
+      "json": {}
+    },
+    {
+      "name": "CreateCharacterRequest/full",
+      "type": "shj.v1.CreateCharacterRequest",
+      "json": {
+        "requestId": "req-0001",
+        "name": "云游 子",
+        "classId": "sword",
+        "appearance": {
+          "presetId": "default"
+        }
+      }
+    },
+    {
+      "name": "CreateCharacterRequest/empty-appearance",
+      "type": "shj.v1.CreateCharacterRequest",
+      "json": {
+        "name": "云游 子",
+        "appearance": {}
+      }
+    },
+    {
+      "name": "CreateCharacterResponse/empty",
+      "type": "shj.v1.CreateCharacterResponse",
+      "json": {}
+    },
+    {
+      "name": "CreateCharacterResponse/full",
+      "type": "shj.v1.CreateCharacterResponse",
+      "json": {
+        "character": {
+          "characterId": "chr-0001",
+          "name": "云游 子",
+          "classId": "sword",
+          "realmNode": 4294967295,
+          "lastMapId": "w01",
+          "lastLoginUnixMs": "1764400000000",
+          "appearance": {
+            "presetId": "default"
+          }
+        }
+      },
+      "rejects": [
+        {
+          "character": "chr-0001"
+        },
+        {
+          "character": {
+            "online": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SelectCharacterRequest/empty",
+      "type": "shj.v1.SelectCharacterRequest",
+      "json": {}
+    },
+    {
+      "name": "SelectCharacterRequest/full",
+      "type": "shj.v1.SelectCharacterRequest",
+      "json": {
+        "characterId": "chr-0001"
+      }
+    },
+    {
+      "name": "SelectCharacterResponse/empty",
+      "type": "shj.v1.SelectCharacterResponse",
+      "json": {}
+    },
+    {
+      "name": "SelectCharacterResponse/full",
+      "type": "shj.v1.SelectCharacterResponse",
+      "json": {
+        "connectionTicket": "连接 票据",
+        "ticketExpiresAtUnixMs": "1764400000000",
+        "gatewayPath": "/ws"
+      }
+    },
+    {
+      "name": "ConfirmTakeoverRequest/empty",
+      "type": "shj.v1.ConfirmTakeoverRequest",
+      "json": {},
+      "accepts": [
+        {
+          "takeoverToken": "",
+          "confirm": false
+        }
+      ],
+      "rejects": [
+        {
+          "confirm": "true"
+        },
+        {
+          "confirm": 1
+        }
+      ]
+    },
+    {
+      "name": "ConfirmTakeoverRequest/full",
+      "type": "shj.v1.ConfirmTakeoverRequest",
+      "json": {
+        "takeoverToken": "顶号 令牌",
+        "confirm": true
+      }
+    },
+    {
+      "name": "ConfirmTakeoverResponse/empty",
+      "type": "shj.v1.ConfirmTakeoverResponse",
+      "json": {}
+    },
+    {
+      "name": "ConfirmTakeoverResponse/full",
+      "type": "shj.v1.ConfirmTakeoverResponse",
+      "json": {
+        "sessionToken": "会话 令牌",
+        "sessionExpiresAtUnixMs": "1764400000000"
+      }
+    },
+    {
+      "name": "ErrorReply/empty",
+      "type": "shj.v1.ErrorReply",
+      "json": {},
+      "accepts": [
+        {
+          "code": "ERROR_CODE_UNSPECIFIED",
+          "fieldPaths": []
+        },
+        {
+          "code": 0,
+          "detail": null
+        }
+      ],
+      "rejects": [
+        {
+          "code": "AUTH_INVALID_CREDENTIALS"
+        },
+        {
+          "fieldPaths": "name"
+        },
+        {
+          "fieldPaths": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ErrorReply/full",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_TAKEN",
+        "detail": "name taken",
+        "fieldPaths": [
+          "name",
+          "appearance.preset_id"
+        ]
+      },
+      "accepts": [
+        {
+          "code": 2044,
+          "detail": "name taken",
+          "field_paths": [
+            "name",
+            "appearance.preset_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ErrorReply/unknown-code-number",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": 99999
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_INVALID_ARGUMENT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_INVALID_ARGUMENT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_NOT_IMPLEMENTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_NOT_IMPLEMENTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_VERSION_INCOMPATIBLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_VERSION_INCOMPATIBLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_INTERNAL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_INTERNAL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_UNAVAILABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_UNAVAILABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_MAINTENANCE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_MAINTENANCE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_TIMEOUT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_TIMEOUT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RATE_LIMITED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RATE_LIMITED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_PERMISSION_DENIED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_PERMISSION_DENIED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_PROTOCOL_VIOLATION",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_PROTOCOL_VIOLATION"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_FRAME_TOO_LARGE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_FRAME_TOO_LARGE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RATE_ABUSE_DISCONNECTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RATE_ABUSE_DISCONNECTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_MAP_UNAVAILABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_MAP_UNAVAILABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_NOT_IN_MAP",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_NOT_IN_MAP"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_BUSY",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_BUSY"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_ENTITY_DEAD",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_ENTITY_DEAD"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_ALREADY_ENTERED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_ALREADY_ENTERED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_TARGET_NOT_FOUND",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_TARGET_NOT_FOUND"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_UNKNOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_UNKNOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_NOT_UNLOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_NOT_UNLOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_NOT_EQUIPPED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_NOT_EQUIPPED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_ON_COOLDOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_ON_COOLDOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_OUT_OF_RANGE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_INVALID_TARGET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_INVALID_TARGET"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_ACTION_LOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_ACTION_LOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_NO_LINE_OF_SIGHT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_NO_LINE_OF_SIGHT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_IN_SAFE_ZONE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_IN_SAFE_ZONE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_NOT_CANCELLABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_NOT_CANCELLABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_LOADOUT_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_LOADOUT_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RESPAWN_NOT_DEAD",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RESPAWN_NOT_DEAD"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RESPAWN_NOT_READY",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RESPAWN_NOT_READY"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_INVALID_CREDENTIALS",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_INVALID_CREDENTIALS"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_ACCOUNT_LOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_ACCOUNT_LOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_DEVICE_RATE_LIMITED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_DEVICE_RATE_LIMITED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_IP_RATE_LIMITED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_IP_RATE_LIMITED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_ACCOUNT_FROZEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_ACCOUNT_FROZEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_REAL_NAME_REQUIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_REAL_NAME_REQUIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_REAL_NAME_FAILED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_REAL_NAME_FAILED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_REAL_NAME_REVIEW",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_REAL_NAME_REVIEW"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_MINOR_TIME_RESTRICTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_MINOR_TIME_RESTRICTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_CHARACTER_SETTLING",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_CHARACTER_SETTLING"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_SESSION_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_SESSION_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_SESSION_REVOKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_SESSION_REVOKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_TICKET_MISSING",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_TICKET_MISSING"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_TICKET_EXPIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_TICKET_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_TICKET_USED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_TICKET_USED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_TICKET_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_TICKET_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_ORIGIN_REJECTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_ORIGIN_REJECTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_TAKEOVER_EXPIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_TAKEOVER_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_NAME_LENGTH",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_NAME_LENGTH"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_NAME_CHARSET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_NAME_CHARSET"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_NAME_TAKEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_NAME_TAKEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_PASSWORD_LENGTH",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_PASSWORD_LENGTH"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_PASSWORD_CHARSET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_PASSWORD_CHARSET"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_LENGTH",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_LENGTH"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_SENSITIVE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_SENSITIVE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_IMPERSONATION",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_IMPERSONATION"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_TAKEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_TAKEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_CLASS_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_CLASS_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_CLASS_NOT_OPEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_CLASS_NOT_OPEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_SLOTS_FULL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_SLOTS_FULL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NOT_FOUND",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NOT_FOUND"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_ONLINE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_ONLINE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_LEASE_HELD",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_LEASE_HELD"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_DEBUG_DISABLED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_DEBUG_DISABLED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_RANGE_ONLY",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_RANGE_ONLY"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_DESTINATION_BLOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_DESTINATION_BLOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_STAT_UNKNOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_STAT_UNKNOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_VALUE_OUT_OF_RANGE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_VALUE_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_CONFIG_ID_UNKNOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_CONFIG_ID_UNKNOWN"
+      }
+    }
+  ]
+}
