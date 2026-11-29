@@ -1,0 +1,21 @@
+# 会话、连接票据、顶号确认的有效期（DEC-2026-108⑤）。会话 7 天，连接票据 60 秒，顶号确认 120 秒。
+# 在线租约不在此：复用 WORLD-NET-V1 的 net.disconnect_timeout_ms，心跳续期。P1-B04、P1-B09、P1-B10 读取。
+param_set: ACCOUNT-SESSION-V1
+sources: [00_governance/03 DEC-2026-108]
+meta:
+  id: account-session-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.account_session_v1.name
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-S03
+params:
+  session.ttl_ms: {type: _ms, value: 604800000}
+  ticket.ttl_ms: {type: _ms, value: 60000}
+  takeover.ttl_ms: {type: _ms, value: 120000}

@@ -1,0 +1,15 @@
+# ACCOUNT-SESSION-V1：会话、连接票据、顶号确认的有效期（DEC-2026-108⑤；persist README §6）。
+# 三个键都必填，单位毫秒，直接取用，不经公式。在线租约不在此：复用 WORLD-NET-V1 的 net.disconnect_timeout_ms，
+# 按 net.heartbeat_interval_ms 续期。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [00_governance/03 DEC-2026-108, 05_technology/02§1.1]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [session.ttl_ms, ticket.ttl_ms, takeover.ttl_ms]
+    properties:
+      session.ttl_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      ticket.ttl_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}
+      takeover.ttl_ms: {$ref: ../../_common/param_entry.schema.yaml#/$defs/ms, properties: {value: {minimum: 1}}}

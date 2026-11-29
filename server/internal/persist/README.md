@@ -44,14 +44,14 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 
 ## 5. P1 表结构草案（P1-S03）
 
-主持人合同草案，B 线据此写迁移（P1-B01、P1-B04、P1-B05、P1-B09）。依据：`02_requirements/15`§2.1、§3.1、§3.3、§4、§15；`05_technology/02`§1.1；`08_operations/03`§5.1（实名状态码）；DEC-2026-106⑤。缺口与待确认的草案码见 ISS-138、ISS-139；B 线按本草案先写，裁决后的改动以新迁移追加。
+主持人合同草案，B 线据此写迁移（P1-B01、P1-B04、P1-B05、P1-B09）。依据：`02_requirements/15`§2.1、§3.1、§3.3、§4、§15；`05_technology/02`§1.1；`08_operations/03`§5.1（实名状态码）；DEC-2026-106⑤。ISS-138、ISS-139 已由 DEC-2026-108 裁决，结论已并入下文，出入清单见文末 §7。
 
 ### 5.1 通用约定
 
 - 迁移编号（接 `00001`）：`00002_accounts.sql`、`00003_account_credentials.sql`、`00004_characters.sql`、`00005_character_names.sql`、`00006_character_world_state.sql`，一表一个迁移，按外键依赖排序。B 线要合并或拆分时先在 `docs/tasks/P1/README.md` 合同变更表登记。
 - ID：`bigint`，由 `platform/id` 在应用侧生成（正整数，`CHECK (… > 0)`），表上不设序列或默认值。
 - 时间：审计时间（`created_at` 等）与到期时间都用 `timestamptz`，取值由应用从 `platform/clock` 传入，不写 `DEFAULT now()`，以便假时钟测试。到期类一律存**绝对到期时间戳**，不存剩余秒数（`AGENTS.md`§4；`05_technology/02`§1.1“进度与规则态”一行）。
-- 状态列：`text` 加 `CHECK (col IN (…))`，取大写机器码。实名状态码取自 `08_operations/03`§5.1；其余状态码是本草案按 `15`§2.1、§3.3 的中文状态名定的草案码（`05_technology/02` 没有账号与角色状态机），待 ISS-138 确认。新增状态值写新迁移改 `CHECK`。
+- 状态列：`text` 加 `CHECK (col IN (…))`，取大写机器码。实名状态码取自 `08_operations/03`§5.1；其余状态码按 `15`§2.1、§3.3 的中文状态名定码；`05_technology/02` 没有账号与角色状态机，DEC-2026-108① 确认沿用（见 §7）。新增状态值写新迁移改 `CHECK`。
 - 配置引用列（门派、地图）存配置行 `id` 的 `text`，不建外键，由应用按已加载的配置版本校验。
 - 玩法数值（角色槽上限、回收期天数、名称保留天数等）不写进 `CHECK`，从配置读；表上只约束非负、非空这类结构性条件。
 - 外键默认 `ON DELETE RESTRICT`：账号和角色永不物理删除，删除和注销只改状态（`15`§3.3“历史、处罚和高价值资产审计使用ID保留”）。
@@ -61,20 +61,21 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 | 列 | 类型与约束 | 说明 |
 |---|---|---|
 | `account_id` | `bigint PRIMARY KEY` | 稳定内部账号 ID（15§2.1） |
-| `auth_state` | `text NOT NULL DEFAULT 'UNAUTHENTICATED'`，`CHECK IN ('UNAUTHENTICATED','AUTHENTICATING','AUTHENTICATED')` | 认证状态：未认证、认证中、已认证（草案码）。P1 用户名密码注册成功即写 `AUTHENTICATED` |
+| `auth_state` | `text NOT NULL DEFAULT 'UNAUTHENTICATED'`，`CHECK IN ('UNAUTHENTICATED','AUTHENTICATING','AUTHENTICATED')` | 认证状态：未认证、认证中、已认证（DEC-2026-108① 确认）。P1 用户名密码注册成功即写 `AUTHENTICATED` |
 | `realname_state` | `text NOT NULL DEFAULT 'UNVERIFIED'`，`CHECK IN ('UNVERIFIED','VERIFYING','ADULT','MINOR','VERIFY_FAILED','REVIEW_REQUIRED')` | 实名/年龄状态，码取 08_operations/03§5.1。**默认未验证**；P1 实名直通不改写此列（DEC-2026-106⑤） |
-| `age_band` | `text NULL`，P1 加 `CHECK (age_band IS NULL)` | 年龄段，取值未定义（ISS-138②）。P1 只允许 `NULL`（=未知，不按成年处理），值域定了再写迁移放开 |
+| `age_band` | `text NULL`，P1 加 `CHECK (age_band IS NULL)` | 年龄段。P1 只允许 `NULL`（=未知，不按成年处理）；取值与未成年保护并入 P8 合规（DEC-2026-108②，ISS-141，同属 ISS-035、ISS-050 的 P8 范围），值域定了再写迁移放开 |
 | `realname_rule_version` | `text NULL` | 实名规则版本（15§15），P8 写 |
-| `status` | `text NOT NULL DEFAULT 'NORMAL'`，`CHECK IN ('NORMAL','RESTRICTED','FROZEN','DELETION_COOLDOWN','DELETED')` | 业务状态：正常、临时限制、冻结、注销冷静期、已注销（草案码） |
+| `status` | `text NOT NULL DEFAULT 'NORMAL'`，`CHECK IN ('NORMAL','RESTRICTED','FROZEN','BANNED')` | 认证与业务状态：正常、临时限制、冻结、封禁。**不表达删除**：注销冷静期与已注销只看 `deletion_state`（DEC-2026-108③）。`RESTRICTED` 为 15§2.1 的“临时限制”，DEC 列的“正常、冻结、封禁”之外保留，见 §7 |
 | `restriction_scope` | `text[] NOT NULL DEFAULT '{}'` | 受限功能列表（15§2.1、§15）；P1 不写 |
 | `restriction_expire_at` | `timestamptz NULL` | 限制到期绝对时间（15§15 `restriction_expire`）；P1 不写 |
 | `session_version` | `bigint NOT NULL DEFAULT 0`，`CHECK (session_version >= 0)` | 会话版本。吊销、顶号、退出时 `+1`；Redis 里的值只是缓存（P1-B04） |
-| `deletion_state` | `text NOT NULL DEFAULT 'NONE'`，`CHECK IN ('NONE','COOLDOWN','DELETED')` | 删除状态（草案码）。与 `status` 的注销两态重叠，关系待 ISS-138③；P1 不写 |
+| `deletion_state` | `text NOT NULL DEFAULT 'NONE'`，`CHECK IN ('NONE','PENDING','DELETED')` | 删除状态，**唯一**表达删除的列：`NONE` 未申请，`PENDING` 注销冷静期，`DELETED` 已注销（DEC-2026-108③）。冻结期间申请注销时 `status` 保持 `FROZEN`；P1 不写 |
 | `deletion_expire_at` | `timestamptz NULL` | 注销冷静期结束的绝对时间（15§2.3 的 30 日从配置读）；P1 不写 |
 | `created_at` / `updated_at` | `timestamptz NOT NULL` | |
 
 - 索引：主键即可，登录按凭据查（5.3）。
-- 15§15 的 `auth_methods` 由 `account_credentials` 表达；`minor_playtime_ref`、`minor_spend_ref` 与 15§2.1 冻结所带的“到期时间、永久标记、安全原因”在实名防沉迷（P8）与处罚系统落地时由新迁移加，P1 不建（ISS-138④）。
+- 登录判定：`status` 与 `deletion_state` **两者都查**，`status = 'NORMAL'`（或按受限范围放行的 `RESTRICTED`）且 `deletion_state = 'NONE'` 才放行；`PENDING` 的登录语义（取消注销入口）由 P8 注销任务定，P1 不写该值。
+- 15§15 的 `auth_methods` 由 `account_credentials` 表达；`minor_playtime_ref`、`minor_spend_ref` 与 15§2.1 冻结所带的“到期时间、永久标记、安全原因”在实名防沉迷（P8）与处罚系统落地时由新迁移加，P1 不建（DEC-2026-108④）。
 - 谁写：`account`（注册建行；会话版本 `+1`）。谁读：`account`（登录、业务状态判定）、`api`（选角时的实名与业务状态门槛）。
 
 ### 5.3 `account_credentials`（00003）
@@ -103,7 +104,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 | `class_id` | `text NOT NULL` | 门派，配置 `class/classes` 的 `id`（`qmj`、`zyw`、`bcd`、`wly`） |
 | `display_name` | `text NOT NULL` | 当前显示名（原样，未归一化）；唯一性由 `character_names` 保证 |
 | `appearance` | `jsonb NOT NULL` | 外观：体型/性别表现、基础脸型、发型、肤色（15§3.1），键名与取值由 P1-B05 按配置定；只存，不参与任何战斗计算 |
-| `lifecycle` | `text NOT NULL DEFAULT 'ACTIVE'`，`CHECK IN ('ACTIVE','PENDING_DELETE','PURGED')` | 生命周期：正常、回收期（删除后 7 日内可恢复）、永久删除（草案码，15§3.3）。P1 只写 `ACTIVE` |
+| `lifecycle` | `text NOT NULL DEFAULT 'ACTIVE'`，`CHECK IN ('ACTIVE','PENDING_DELETE','PURGED')` | 生命周期：正常、回收期（删除后 7 日内可恢复）、永久删除（15§3.3；DEC-2026-108① 确认沿用）。P1 只写 `ACTIVE` |
 | `delete_requested_at` | `timestamptz NULL` | 发起删除时间（“30 日内最多 3 次”统计用）；P1 不写 |
 | `purge_at` | `timestamptz NULL`，`CHECK (lifecycle <> 'PENDING_DELETE' OR purge_at IS NOT NULL)` | 回收期结束的绝对时间；P1 不写 |
 | `create_request_id` | `text NOT NULL` | 建角请求的 `request_id`（公共信封）；同一请求重复提交返回首次结果（P1-B05） |
@@ -111,7 +112,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 | `created_at` / `updated_at` | `timestamptz NOT NULL` | |
 
 - 约束与索引：`UNIQUE (account_id, create_request_id)`；部分唯一索引 `UNIQUE (account_id, slot) WHERE lifecycle = 'ACTIVE'`（回收期角色保留原槽号以便恢复，但不占槽，15§3.3“没有空槽时先释放一个槽位”）；`INDEX (account_id)`。
-- 选角卡要的“境界节点、红名状态”不在本表：境界与红名属进度与规则态，P1 没有表（ISS-139①）；“最后所在地图”读 `character_world_state`。
+- 选角卡要的“境界节点、红名状态”不在本表：境界与红名属进度与规则态，P1 没有表（DEC-2026-108：角色卡显示配置初始阶段，ISS-139①）；“最后所在地图”读 `character_world_state`。
 - 谁写：建角事务（与 `character_names` 同一事务，P1-B05）；进入世界编排写 `last_login_at`。谁读：角色列表与选择（P1-B06）、进入世界编排（P1-B09）。
 
 ### 5.5 `character_names`（00005）
@@ -125,7 +126,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 | `release_at` | `timestamptz NULL` | 保留到期的绝对时间。`NULL` = 当前在用；永久删除后置为删除时间加保留期（15§3.3 的 30 日从配置读），到期后由清理任务删行。P1 不写 |
 
 - 索引：`INDEX (character_id)`。一个角色同时只有一行 `release_at IS NULL`（应用保证；改名在以后阶段，届时旧名行写 `release_at`）。
-- 曾用名审计（15§3.4“审计保留全部曾用名”、15§15 `name_history`）不靠本表，本表行在保留期满后会删除；改名功能落地时另建历史表（ISS-139②）。
+- 曾用名审计（15§3.4“审计保留全部曾用名”、15§15 `name_history`）不靠本表，本表行在保留期满后会删除；改名功能落地时另建历史表（DEC-2026-108，ISS-139②）。
 - 建角事务：先插 `characters` 再插本表；本表主键冲突即“名称已被占用”，整个事务回滚（P1-B01 并发测试、P1-B05）。
 - 谁写：建角事务。谁读：名称校验（唯一性查询）。
 
@@ -147,7 +148,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 - 保存：整行覆盖的 upsert，旧快照不覆盖新快照（P1-B09）：`INSERT … ON CONFLICT (character_id) DO UPDATE SET … WHERE character_world_state.snapshot_at < EXCLUDED.snapshot_at`。
 - 没有行 = 角色从未进入世界：进入世界编排按配置的新角色出生点、满生命满灵力进入（满值由世界运行时按属性算），首次快照时建行；建角事务不建本行。数据库出错与“没有行”必须区分，前者进入失败（P1-B09）。
 - 快照时机：周期快照（`WORLD-RUNTIME-V1` 的 `world_runtime.snapshot_interval_ms`）、登出与换图快照（05_technology/02§1.1）。写库在地图循环外的工作协程执行（P1-S04），热路径不碰数据库。
-- 世界态里的“状态”（增益减益）、读条、仇恨 P1 不存，登出与崩溃后不恢复（ISS-139③）。生死状态与灰名、罪恶计时属进度与规则态，以后随各自领域事务入库，不进本表；与本表冲突时以数据库已提交事实为准（05_technology/02§1.1 失败回滚第 3 条）。
+- 世界态里的“状态”（增益减益）、读条、仇恨 P1 不存，登出、崩溃与断线重连后都不恢复战斗态（DEC-2026-108，ISS-139③）。生死状态与灰名、罪恶计时属进度与规则态，以后随各自领域事务入库，不进本表；与本表冲突时以数据库已提交事实为准（05_technology/02§1.1 失败回滚第 3 条）。
 - 谁写：`persist` 实现 A 线定义的世界态保存接口（P1-S04、P1-B09），由世界运行时的存档协程调用。谁读：进入世界编排、断线重连（P1-B11）、角色列表的“最后所在地图”（P1-B06）。
 
 ## 6. Redis 键约定（P1-S03）
@@ -169,12 +170,12 @@ Redis 只放会话、连接票据、角色在线租约和限流计数，**可丢
 
 | 类别 | 键模板 | 类型与值 | TTL 来源 | 写 / 读 |
 |---|---|---|---|---|
-| 会话 | `{P}sess:<token_h>` | Hash：`account_id`、`session_version`、`device_h`、`created_ms` | 会话有效期：参数集缺键，待 ISS-138⑤ | 写：登录（`account`）；读：带令牌的 HTTP 接口、换票据、重连 |
+| 会话 | `{P}sess:<token_h>` | Hash：`account_id`、`session_version`、`device_h`、`created_ms` | `ACCOUNT-SESSION-V1` 的 `session.ttl_ms` | 写：登录（`account`）；读：带令牌的 HTTP 接口、换票据、重连 |
 | 账号当前会话 | `{P}acct:<account_id>:sess` | String：当前会话的 `token_h` | 同会话 | 写：登录、退出、吊销；读：顶号检查（同一账号只允许 1 个权威会话，15§2.2） |
 | 会话版本缓存 | `{P}acct:<account_id>:sv` | String：`accounts.session_version` 十进制 | 同会话 | 写：登录与吊销时（先提交 PostgreSQL 再写缓存）；读：令牌与票据校验 |
-| 顶号确认 | `{P}takeover:<takeover_h>` | Hash：`account_id`、`device_h`、`session_version`（签发时读到的版本）、`issued_ms` | 顶号确认有效期：参数集缺键，待 ISS-138⑤ | 写：登录结果为 `LOGIN_OUTCOME_TAKEOVER_REQUIRED` 时；取出并删除：`ConfirmTakeover`（确认或取消都删） |
-| 连接票据 | `{P}tkt:<ticket_h>` | Hash：`account_id`、`character_id`、`session_version`、`token_h`、`issued_ms` | 票据有效期：参数集缺键，待 ISS-138⑤ | 写：选角成功（P1-B06）；取出并删除：网关握手（P1-B07） |
-| 角色在线租约 | `{P}lease:char:<character_id>` | String：持有者标识 `<node_id>:<conn_id>:<session_version>` | 建议 `WORLD-NET-V1` 的 `net.disconnect_timeout_ms`（待 ISS-138⑤ 确认）；心跳续期 | 写：进入世界（`SET NX PX`）、心跳续期、离开释放；读：进入世界、顶号检查 |
+| 顶号确认 | `{P}takeover:<takeover_h>` | Hash：`account_id`、`device_h`、`session_version`（签发时读到的版本）、`issued_ms` | `ACCOUNT-SESSION-V1` 的 `takeover.ttl_ms` | 写：登录结果为 `LOGIN_OUTCOME_TAKEOVER_REQUIRED` 时；取出并删除：`ConfirmTakeover`（确认或取消都删） |
+| 连接票据 | `{P}tkt:<ticket_h>` | Hash：`account_id`、`character_id`、`session_version`、`token_h`、`issued_ms` | `ACCOUNT-SESSION-V1` 的 `ticket.ttl_ms` | 写：选角成功（P1-B06）；取出并删除：网关握手（P1-B07） |
+| 角色在线租约 | `{P}lease:char:<character_id>` | String：持有者标识 `<node_id>:<conn_id>:<session_version>` | 复用 `WORLD-NET-V1` 的 `net.disconnect_timeout_ms`（DEC-2026-108⑤），心跳续期 | 写：进入世界（`SET NX PX`）、心跳续期、离开释放；读：进入世界、顶号检查 |
 | 账号在线角色 | `{P}lease:acct:<account_id>` | String：在线的 `character_id` | 与角色租约同设、同续、同释放 | 写：同上；读：登录时“旧设备仍在线”判断（P1-B10） |
 | 限流：账号失败窗口 | `{P}rl:acct:fail:<login_h>` | ZSET：分数为失败时刻毫秒，成员为时刻加随机后缀 | `ACCOUNT-AUTH-RATE-V1` 的 `account.fail_window_ms` | 写：登录失败；读：登录前检查 |
 | 限流：账号锁定 | `{P}rl:acct:lock:<login_h>` | String：锁定结束的 Unix 毫秒 | `account.lockout_ms` | 写：窗口内失败数达到 `account.fail_count`；读：登录前检查（锁定期内正确密码也拒，ISS-134） |
@@ -211,3 +212,18 @@ Redis 整库丢失（重启、清空、切换）时：
 | 限流计数 | 计数归零 | 不重建；只是限流放宽一个窗口，没有资产后果 |
 
 PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事实来源，任何 Redis 键都不能作为恢复这些数据的依据。
+
+## 7. 状态码出入清单（DEC-2026-108①）
+
+核对对象：`05_technology/02` 全文状态机（§5.1 起各节）。结果：**`05_technology/02` 没有账号认证、业务、删除或角色生命周期的状态机**（只有会话与限流的存放位置、角色锁序资源类型 10），实名状态码在 `08_operations/03`§5.1。故下表“05/02 码”一栏为“无”，按 DEC 的“名称与迁移一致照用”处理：草案码保留，仅按 DEC-2026-108③ 改删除相关值。
+
+| 列 | 草案码 | 05/02 码 | 处理 |
+|---|---|---|---|
+| `accounts.auth_state` | `UNAUTHENTICATED`、`AUTHENTICATING`、`AUTHENTICATED` | 无 | 照用 |
+| `accounts.realname_state` | 取自 `08_operations/03`§5.1 | 无（05/02 不涉及） | 照用 |
+| `accounts.status` | `NORMAL`、`RESTRICTED`、`FROZEN`、`DELETION_COOLDOWN`、`DELETED` | 无 | 去掉 `DELETION_COOLDOWN`、`DELETED`；新增 `BANNED`（封禁，DEC③）；`RESTRICTED` 保留（15§2.1 临时限制，DEC 未提，待总指挥确认可否并入 `FROZEN`） |
+| `accounts.deletion_state` | `NONE`、`COOLDOWN`、`DELETED` | 无 | `COOLDOWN` 改名 `PENDING`（DEC③） |
+| `characters.lifecycle` | `ACTIVE`、`PENDING_DELETE`、`PURGED` | 无 | 照用 |
+| `accounts.age_band` | 仅 `NULL` | 无 | 不变，取值并入 P8 合规 |
+
+补充约束：`restriction_scope`、`restriction_expire_at` 为 `RESTRICTED` 所用，P1 不写；冻结详情与未成年保护引用字段延后 P8（DEC④）。

@@ -1,0 +1,20 @@
+# 合法样例（DEC-2026-108）：结构示范，取值不是正式数据（正式参数行在 data/config/account/params/）。
+param_set: ACCOUNT-SESSION-V1
+sources: [00_governance/03 DEC-2026-108]
+meta:
+  id: account-session-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.account.params.session
+  owner_role: system_design
+  effective_at: "2026-11-29T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  session.ttl_ms: {type: _ms, value: 3600000}
+  ticket.ttl_ms: {type: _ms, value: 30000}
+  takeover.ttl_ms: {type: _ms, value: 60000}

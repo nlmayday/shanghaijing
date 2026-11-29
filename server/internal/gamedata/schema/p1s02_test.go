@@ -20,6 +20,7 @@ var p1s02Sets = []struct {
 	{"world", "WORLD-RUNTIME-V1", 4},
 	{"world", "WORLD-NET-V1", 9},
 	{"account", "ACCOUNT-AUTH-RATE-V1", 11},
+	{"account", "ACCOUNT-SESSION-V1", 3},
 }
 
 func paramExample(t *testing.T, domain, id string) (string, map[string]any) {
