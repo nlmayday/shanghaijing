@@ -4,8 +4,10 @@ import { createWorldController, type ControllerNotice } from "./assemble";
 import { createZoomController, sceneZoomAt } from "./camera-zoom";
 import protoConfig from "./data/proto-config.json";
 import type { WorldFeed } from "./feed";
+import { pickCycleTarget } from "./hud-source";
 import { bindDom } from "./input/bind-dom";
 import combatConfig from "./input/combat-config.json";
+import type { CombatInputState } from "./input/combat-input";
 import { createJoystick, type JoystickSizes, type JoystickState } from "./input/joystick";
 import { pickEntity } from "./input/pick";
 import { buildNavGrid } from "./movement/navgrid";
@@ -22,6 +24,8 @@ export type SessionNotice = ControllerNotice | "map-mismatch";
 export interface SessionHooks {
   readonly onNotice: (notice: SessionNotice) => void;
   readonly onJoystick: (state: JoystickState) => void;
+  /** 选中、追击状态变化（HUD 借此立刻刷新目标框）。 */
+  readonly onCombatChange: (state: CombatInputState) => void;
 }
 
 export interface SessionDeps {
@@ -36,6 +40,10 @@ export interface WorldSession {
   readonly scene: Awaited<ReturnType<typeof createWorldScene>>;
   /** 自己的预测位置（米）。 */
   position(): { x: number; y: number };
+  /** 当前选中的目标实体 ID。 */
+  selected(): bigint | null;
+  /** 目标切换：按离自己由近到远轮换，只选中不追击。 */
+  cycleTarget(): void;
   /** 当前显示的实体个数（含自己）。 */
   unitCount(): number;
   setZonesVisible(visible: boolean): void;
@@ -58,7 +66,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     sendIntent: (p) => feed.sendIntent(p),
     now,
     notify: hooks.onNotice,
-    onCombatChange: () => undefined,
+    onCombatChange: hooks.onCombatChange,
   });
   const entities = createWorldEntities({
     map,
@@ -118,6 +126,11 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   return {
     scene,
     position: () => position,
+    selected: () => controller.combat.state().selected,
+    cycleTarget() {
+      const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected);
+      if (id !== null) controller.combat.select(id);
+    },
     unitCount: () => entities.visibleCount(),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     corrections: () => controller.corrections(),

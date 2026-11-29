@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import type { HudMapShape, HudView } from "../app/panels/hud/hud-types";
 import { t } from "../i18n";
+import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { cssNumbers } from "../ui/css-vars";
 import { Toast } from "../ui/Toast";
 import type { WorldFeed } from "./feed";
@@ -7,10 +9,15 @@ import type { JoystickState } from "./input/joystick";
 import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
 import { takeHandoff, type WorldHandoff } from "./handoff";
+import { renderHudIcon } from "./hud-icon";
+import { mapShapeOf, netLevelOf, readHudView } from "./hud-source";
 import type { BakedMap } from "./predict";
 import { readDocumentPalette } from "./scene/palette";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import "./world.css";
+
+/** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
+const Hud = lazy(() => import("../app/panels/hud/Hud"));
 
 interface DebugStats {
   readonly fps: number;
@@ -38,6 +45,11 @@ function initialUnits(): number {
   return Number.isInteger(n) && n >= 0 && n <= UNITS_MAX ? n : UNITS_DEFAULT;
 }
 const NOTICE_MS = 2500;
+
+interface HudWiring {
+  readonly read: () => HudView;
+  readonly map: HudMapShape;
+}
 const NOTICE_COPY = {
   unreachable: "loc.ui.world.unreachable",
   "path-failed": "loc.ui.world.path_failed",
@@ -69,6 +81,13 @@ export default function WorldPage(): ReactElement {
   const [notice, showNotice] = useNotice();
   const [units, setUnits] = useState(initialUnits);
   const [zones, setZones] = useState(true);
+  const [hud, setHud] = useState<HudWiring | null>(null);
+  const refreshers = useRef(new Set<() => void>());
+  const telemetry = useMemo(() => createBufferedTelemetry(), []);
+  const subscribeHud = useCallback((refresh: () => void): (() => void) => {
+    refreshers.current.add(refresh);
+    return () => refreshers.current.delete(refresh);
+  }, []);
   const sessionRef = useRef<WorldSession | null>(null);
   const feedRef = useRef<WorldFeed | null>(null);
   // 交接只能取一次；StrictMode 的“卸载再挂载”要能拿到同一份，所以放在 ref 里，真正的拆除延后到确认不再挂载。
@@ -92,7 +111,11 @@ export default function WorldPage(): ReactElement {
     let cancelled = false;
     let timer = 0;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
-    const hooks = { onNotice: showNotice, onJoystick: setStick };
+    const hooks = {
+      onNotice: showNotice,
+      onJoystick: setStick,
+      onCombatChange: () => refreshers.current.forEach((refresh) => refresh()),
+    };
     const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
     loadBake(mapId)
       .then(async (bake) => {
@@ -100,11 +123,18 @@ export default function WorldPage(): ReactElement {
         else if (loadMock !== null) feed = await loadMock(bake, units);
         else throw new Error("no feed source");
         feedRef.current = feed;
+        const active = feed;
         setSimulated(feed.simulated);
         const s = await createWorldSession(host, { bake, feed, palette: readDocumentPalette(), joystickSizes, hooks });
         if (cancelled) return s.destroy();
         session = s;
         sessionRef.current = s;
+        const net = source.kind === "net" ? source.handoff.net : null;
+        const readNet = (): HudView["net"] => (net === null ? "ok" : netLevelOf(net.getState().status));
+        setHud({
+          map: mapShapeOf(bake),
+          read: () => readHudView(active.store.get(), s.selected(), s.position(), readNet()),
+        });
         timer = window.setInterval(() => {
           const p = s.position();
           setStats({ fps: Math.round(s.scene.app.ticker.FPS), units: s.unitCount(), x: p.x, y: p.y });
@@ -120,6 +150,7 @@ export default function WorldPage(): ReactElement {
       window.clearInterval(timer);
       session?.destroy();
       sessionRef.current = null;
+      setHud(null);
       feedRef.current = null;
       if (source.kind === "mock") {
         feed?.dispose();
@@ -189,6 +220,19 @@ export default function WorldPage(): ReactElement {
         <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
         {simulated ? <span>{t("loc.ui.world.simulated")}</span> : null}
       </div>
+      {hud ? (
+        <Suspense fallback={null}>
+          <Hud
+            read={hud.read}
+            subscribe={subscribeHud}
+            map={hud.map}
+            renderIcon={renderHudIcon}
+            onCycleTarget={() => sessionRef.current?.cycleTarget()}
+            telemetry={telemetry}
+            now={() => performance.now()}
+          />
+        </Suspense>
+      ) : null}
       {notice ? (
         <div className="world__notice">
           <Toast kind="warn" text={t(NOTICE_COPY[notice])} />

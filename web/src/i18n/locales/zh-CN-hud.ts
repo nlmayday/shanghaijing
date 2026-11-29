@@ -1,0 +1,36 @@
+// 世界 HUD 与怪物名的文案表（P1-C09）。单独成表，随 HUD 分包懒加载，不进首屏。
+// 键名规则同 zh-CN.ts；怪物名 loc.monster.<模板 ID>.name 与怪物配置表的 display_name_key 同一套写法。
+export const zhCNHud = {
+  "loc.ui.hud.gallery_title": "界面 UI-HUD-001、UI-HUD-002 世界 HUD",
+  "loc.ui.hud.label": "世界界面",
+  "loc.ui.hud.self.label": "自身状态",
+  "loc.ui.hud.self.hp": "生命",
+  "loc.ui.hud.self.mp": "灵力",
+  "loc.ui.hud.self.shield": "护盾 {value}",
+  "loc.ui.hud.self.dead": "已倒下",
+  "loc.ui.hud.safe_zone": "安全区",
+  "loc.ui.hud.loading": "角色状态加载中",
+  "loc.ui.hud.error": "角色状态不可用，请检查网络",
+  "loc.ui.hud.target.label": "目标信息",
+  "loc.ui.hud.target.empty": "未选中目标",
+  "loc.ui.hud.target.distance": "距离 {meters} 米",
+  "loc.ui.hud.target.hp": "生命",
+  "loc.ui.hud.target.shield": "护盾 {value}",
+  "loc.ui.hud.target.relation.hostile": "敌对",
+  "loc.ui.hud.target.relation.unattackable": "不可攻击",
+  "loc.ui.hud.target.cycle": "切换目标",
+  "loc.ui.hud.target.cycle_none": "视野内没有可选目标",
+  "loc.ui.hud.target.cycle_dead": "已倒下，无法切换目标",
+  "loc.ui.hud.settings": "设置",
+  "loc.ui.hud.settings_disabled": "设置面板未开放",
+  "loc.ui.hud.net.ok": "网络正常",
+  "loc.ui.hud.net.weak": "网络较差",
+  "loc.ui.hud.net.down": "网络已断开",
+  "loc.ui.hud.minimap.label": "小地图",
+  "loc.monster.m101.name": "青丘狐灵",
+  "loc.monster.m102.name": "山魈",
+  "loc.monster.m103.name": "黑水幼蛇",
+  "loc.monster.dummy.name": "木桩",
+} as const;
+
+export type ZhCNHud = typeof zhCNHud;

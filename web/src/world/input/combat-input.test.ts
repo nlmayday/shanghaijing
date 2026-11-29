@@ -173,3 +173,41 @@ describe("其他玩家", () => {
     expect(s.input.state()).toEqual({ selected: OTHER, chasing: false });
   });
 });
+
+describe("纯选中 select(id)", () => {
+  it("选中后只发选中变化，不追击不攻击不移动", () => {
+    const s = setup();
+    expect(s.input.select(MON)).toBe(true);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: false });
+    expect(s.states.at(-1)).toEqual({ selected: MON, chasing: false });
+    expect(s.attacks).toHaveLength(0);
+    expect(s.moves).toHaveLength(0);
+  });
+
+  it("对已选中的怪再调用 select 不会进入追击（区别于 clickEntity）", () => {
+    const s = setup();
+    s.input.select(MON);
+    s.input.select(MON);
+    expect(s.input.state().chasing).toBe(false);
+  });
+
+  it("切到别的目标时取消正在进行的追击", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.clickEntity(MON);
+    expect(s.input.state().chasing).toBe(true);
+    expect(s.input.select(OTHER)).toBe(true);
+    expect(s.input.state()).toEqual({ selected: OTHER, chasing: false });
+    expect(s.stops()).toBeGreaterThan(0);
+  });
+
+  it("不存在或已死亡的实体不能选中，原选中不变", () => {
+    const s = setup();
+    s.input.select(MON);
+    s.put(12n, EntityKind.MONSTER, 500, LifeState.DEATH_COMMITTED);
+    expect(s.input.select(99n)).toBe(false);
+    expect(s.input.select(12n)).toBe(false);
+    expect(s.input.state().selected).toBe(MON);
+  });
+});

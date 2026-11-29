@@ -1,0 +1,383 @@
+/* 世界 HUD（P1-C09）。位置与尺寸由 hud-layout.ts 的规格经 --hx/--hy/--hw/--hh 传入，单位是设计单位 u。 */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  color: var(--c-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+}
+
+.hud__slot {
+  position: absolute;
+  top: calc(var(--hy) * var(--u));
+  width: calc(var(--hw) * var(--u));
+  height: calc(var(--hh) * var(--u));
+}
+
+.hud__slot[data-anchor="top-left"] {
+  left: calc(var(--hx) * var(--u));
+}
+
+.hud__slot[data-anchor="top-right"] {
+  right: calc(var(--hx) * var(--u));
+}
+
+.hud__slot[data-anchor="top-center"] {
+  left: calc(50% + var(--hx) * var(--u));
+  margin-left: calc(var(--hw) * var(--u) / -2);
+}
+
+/* 框体：自身与目标共用 */
+.hud-self,
+.hud-target {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+}
+
+.hud-self--note,
+.hud-target--empty {
+  justify-content: center;
+  color: var(--c-text-dim);
+}
+
+.hud-self--error {
+  color: var(--c-danger);
+}
+
+.hud-self__head,
+.hud-target__head,
+.hud-target__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.hud-self__name,
+.hud-target__name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--fw-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-self__realm {
+  margin-left: auto;
+  color: var(--c-text-dim);
+  white-space: nowrap;
+}
+
+.hud-self__dead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+  color: var(--c-danger);
+  white-space: nowrap;
+}
+
+.hud-self__dead-icon {
+  display: inline-block;
+  width: var(--sp-4);
+  height: var(--sp-4);
+}
+
+.hud-self[data-alive="false"] {
+  border-color: var(--c-danger);
+}
+
+/* 数值条 */
+.hud-bar {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: var(--sp-4);
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-bg);
+}
+
+.hud-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--c-danger);
+  transition: width var(--dur-base) var(--ease-out);
+}
+
+.hud-bar[data-kind="mp"] .hud-bar__fill {
+  background: var(--c-info);
+}
+
+.hud-bar__text {
+  position: relative;
+  padding: 0 var(--sp-2);
+  font-family: var(--font-number);
+  text-shadow: 0 0 var(--sp-1) var(--c-shadow);
+}
+
+.hud-bar__shield {
+  position: relative;
+  margin-left: auto;
+  padding: 0 var(--sp-2);
+  color: var(--dmg-shield);
+  text-shadow: 0 0 var(--sp-1) var(--c-shadow);
+  white-space: nowrap;
+}
+
+/* 目标框 */
+.hud-target__rank:empty {
+  display: none;
+}
+
+.hud-target__relation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+  color: var(--rel-monster);
+  white-space: nowrap;
+}
+
+.hud-target[data-relation="unattackable"] .hud-target__relation {
+  color: var(--rel-grey);
+}
+
+.hud-target__mark {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: currentcolor;
+  clip-path: var(--shape-diamond);
+}
+
+.hud-target[data-relation="unattackable"] .hud-target__mark {
+  clip-path: var(--shape-ellipse);
+}
+
+.hud-target__distance {
+  font-family: var(--font-number);
+  color: var(--c-text-dim);
+  white-space: nowrap;
+}
+
+/* 状态图标：深色底板 */
+.hud-status-row {
+  display: flex;
+  gap: var(--sp-1);
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-status {
+  position: relative;
+  display: inline-flex;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+
+.hud-status .ui-icon {
+  min-width: 0;
+  min-height: 0;
+}
+
+.hud-status__stacks {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  text-shadow: 0 0 var(--sp-1) var(--c-shadow);
+}
+
+/* 自身状态行（槽里没有框体，图标自带底板） */
+[data-testid="hud-slot-self-status"] .hud-status-row {
+  margin: 0;
+}
+
+/* 安全区标识：文字加图标 */
+.hud-safe {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--risk-safe);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  color: var(--risk-safe);
+  white-space: nowrap;
+}
+
+.hud-safe__icon {
+  display: inline-block;
+  width: var(--sp-4);
+  height: var(--sp-4);
+}
+
+.hud-safe .ui-icon,
+.hud-self__dead-icon .ui-icon {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 按钮：44×44 的槽整个可点 */
+.hud-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud-button:focus-visible {
+  box-shadow: var(--sh-focus);
+  outline: none;
+}
+
+.hud-button[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.hud-reason {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: var(--z-toast);
+  margin-top: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  white-space: nowrap;
+}
+
+.hud-icon {
+  width: var(--sp-5);
+  height: var(--sp-5);
+}
+
+.hud-icon__line {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.hud-icon__teeth {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-dasharray: 3 3.05;
+}
+
+.hud-icon__solid {
+  fill: currentcolor;
+}
+
+.hud-icon__hollow {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.hud-icon__slash {
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* 网络三态 */
+.hud-net {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  color: var(--c-success);
+}
+
+.hud-net[data-level="weak"] {
+  color: var(--c-warn);
+}
+
+.hud-net[data-level="down"] {
+  color: var(--c-danger);
+}
+
+.hud-icon--net {
+  width: var(--sp-5);
+}
+
+/* 小地图 */
+.hud-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+}
+
+.hud-map__ground {
+  fill: var(--world-ground);
+  opacity: 0.55;
+}
+
+.hud-map__safe {
+  fill: none;
+  stroke: var(--risk-safe);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.hud-map__player {
+  fill: var(--rel-neutral);
+}
+
+.hud-map__monster {
+  fill: var(--rel-monster);
+}
+
+.hud-map__self circle {
+  fill: none;
+  stroke: var(--rel-self);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.hud-map__self .hud-map__self-core {
+  fill: var(--rel-self);
+  stroke: none;
+}

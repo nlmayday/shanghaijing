@@ -13,13 +13,14 @@
   inset: 0;
 }
 
+/* 调试面板放左下（HUD 占上边与两侧上角，中央留给世界）。 */
 .world__debug {
   position: absolute;
-  top: var(--safe-min);
-  right: var(--safe-min);
+  bottom: var(--safe-min);
+  left: var(--safe-min);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--sp-1);
   padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-md);
@@ -48,9 +49,10 @@
   text-align: center;
 }
 
+/* 开发用的返回链接放在 HUD 下方的左侧，避开自身状态框。 */
 .world__back {
   position: absolute;
-  top: var(--safe-min);
+  top: calc(var(--safe-min) + 140 * var(--u));
   left: var(--safe-min);
   display: inline-flex;
   align-items: center;

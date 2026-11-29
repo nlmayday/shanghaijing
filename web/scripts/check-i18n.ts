@@ -54,7 +54,13 @@ function walk(dir: string): string[] {
 
 async function main(): Promise<void> {
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const { zhCN } = (await import("../src/i18n/locales/zh-CN.ts")) as { zhCN: Record<string, string> };
+  const { zhCN: main } = (await import("../src/i18n/locales/zh-CN.ts")) as { zhCN: Record<string, string> };
+  // 随分包懒加载的单独文案表（HUD）与主表合并检查：键不能重名，用没用到一起算。
+  const { zhCNHud } = (await import("../src/i18n/locales/zh-CN-hud.ts")) as { zhCNHud: Record<string, string> };
+  const dup = Object.keys(zhCNHud).filter((k) => k in main);
+  for (const k of dup) console.error(`文案键在两张表里重名：${k}`);
+  if (dup.length > 0) process.exit(1);
+  const zhCN = { ...main, ...zhCNHud };
   const badNames = Object.keys(zhCN).filter((k) => !KEY_PATTERN.test(k));
   const sources = walk(join(root, "src")).map((f) => ({ file: relative(root, f), text: readFileSync(f, "utf8") }));
   const report = checkCopyUsage(zhCN, sources);

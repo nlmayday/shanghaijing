@@ -50,6 +50,8 @@ export interface CombatInput {
   clickEntity(id: bigint): void;
   /** 攻击键：对已选中的怪物进入追击。 */
   attackKey(): void;
+  /** 纯选中（目标切换按钮用）：不追击、不攻击；目标不存在或已死亡返回 false。 */
+  select(id: bigint): boolean;
   /** 右键：只取消目标（含追击）。 */
   cancelTarget(): void;
   /** 玩家做了直接移动输入（摇杆、键盘、点地）：取消追击，保留选中。 */
@@ -120,6 +122,15 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       if (selected !== id) endChase(true);
       selected = id;
       publish();
+    },
+    select(id) {
+      if (!targetOf(id)) return false;
+      if (selected !== id) {
+        endChase(true);
+        selected = id;
+        publish();
+      }
+      return true;
     },
     attackKey: startChase,
     cancelTarget() {

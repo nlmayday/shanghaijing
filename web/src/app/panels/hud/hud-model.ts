@@ -1,0 +1,57 @@
+// HUD 的纯函数：图标资源 ID、名称文案、视图比较。
+import { isResourceId, rid, type ResourceId } from "../../../assets/manifest";
+import { lookupCopy } from "../../../i18n";
+import { hasHudCopy, lookupHudCopy } from "../../../i18n/hud";
+import type { HudTarget, HudView } from "./hud-types";
+
+export const HUD_ICONS = {
+  safeZone: rid("UI_SAFEZONE_DEFAULT_ICON_V001"),
+  death: rid("UI_DEATH_DEFAULT_ICON_V001"),
+  respawn: rid("UI_RESPAWN_DEFAULT_ICON_V001"),
+} as const;
+
+/** 通用占位：ID 写法不合规时用，保证调用方永远拿到合法资源 ID。 */
+const FALLBACK_ICON = rid("SKL_UNKNOWN_DEFAULT_ICON_V001");
+
+function skillIconId(rawId: string): ResourceId {
+  const id = `SKL_${rawId.replace(/_/gu, "").toUpperCase()}_DEFAULT_ICON_V001`;
+  return isResourceId(id) ? id : FALLBACK_ICON;
+}
+
+/** 状态图标：`SKL_<status_id 去下划线大写>_DEFAULT_ICON_V001`。 */
+export const statusIconId = skillIconId;
+/** 功法图标：`SKL_<manual_id 去下划线大写>_DEFAULT_ICON_V001`。 */
+export const manualIconId = skillIconId;
+
+export function realmNodeLabel(node: number): string {
+  return lookupCopy(`loc.realm.node_${String(node).padStart(2, "0")}.name`);
+}
+
+const reportedMonsters = new Set<string>();
+
+/** 怪物名取文案表 `loc.monster.<模板 ID>.name`；没有文案时显示模板 ID，并只上报一次。 */
+export function targetDisplayName(target: Pick<HudTarget, "kind" | "name" | "templateId">): string {
+  if (target.kind === "player") return target.name;
+  const key = target.kind === "dummy" ? "loc.monster.dummy.name" : `loc.monster.${target.templateId}.name`;
+  if (hasHudCopy(key)) return lookupHudCopy(key);
+  if (!reportedMonsters.has(target.templateId)) {
+    reportedMonsters.add(target.templateId);
+    // 走 lookup 的缺失上报通道。
+    lookupHudCopy(key);
+  }
+  return target.templateId;
+}
+
+/** 展示数据全是普通对象与数组：结构比较即可。 */
+function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  return ka.every((k) => sameData((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+export function sameHudView(a: HudView, b: HudView): boolean {
+  return sameData(a, b);
+}

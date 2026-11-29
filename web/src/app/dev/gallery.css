@@ -104,6 +104,13 @@
   width: 100%;
 }
 
+/* 世界 HUD 样张：HUD 铺满样张框，框要有视口那么高。 */
+.gallery-screen--hud {
+  height: calc(390 * var(--u));
+  overflow: hidden;
+  background: var(--world-bg);
+}
+
 .gallery-screen .acct-screen {
   height: auto;
   min-height: calc(200 * var(--u));
