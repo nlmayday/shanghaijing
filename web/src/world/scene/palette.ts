@@ -1,5 +1,7 @@
 // 世界画面的颜色只取 tokens.css 的 --world-* 变量（AGENTS.md §7），这里换成 PixiJS 要的数值。
 
+import type { FloaterKind } from "./damage-floaters";
+
 export const PALETTE_KEYS = [
   "bg",
   "ground",
@@ -33,6 +35,19 @@ export function parseCssColor(value: string): number {
 export function readPalette(read: (name: string) => string): Palette {
   const entries = PALETTE_KEYS.map((k) => [k, parseCssColor(read(`--world-${k}`))] as const);
   return Object.fromEntries(entries) as Palette;
+}
+
+export type DamagePalette = Readonly<Record<FloaterKind, number>>;
+
+/** 伤害数字五种样式的颜色（tokens 的 --dmg-*）。 */
+export function readDamagePalette(read: (name: string) => string): DamagePalette {
+  const color = (kind: FloaterKind): number => parseCssColor(read(`--dmg-${kind}`));
+  return { hit: color("hit"), crit: color("crit"), dot: color("dot"), taken: color("taken"), shield: color("shield") };
+}
+
+export function readDocumentDamagePalette(): DamagePalette {
+  const style = getComputedStyle(document.documentElement);
+  return readDamagePalette((name) => style.getPropertyValue(name));
 }
 
 export function readDocumentPalette(): Palette {

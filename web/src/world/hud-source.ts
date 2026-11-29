@@ -23,6 +23,7 @@ import type { SelfStatus, WorldEntity, WorldState } from "../state/world";
 import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
 import { readSkillBar, type SkillUi } from "./hud-skills";
 import type { BakedMap } from "./predict";
+import { orderStatuses } from "./status-order";
 
 /** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
 export function netLevelOf(status: ConnectionStatus, rttMs: number | undefined, weakRttMs: number): NetLevel {
@@ -82,7 +83,7 @@ const toMetres = (mm: number): number => Math.round((mm / MM_PER_M) * TENTH) / T
 const round1 = (m: number): number => Math.round(m * TENTH) / TENTH;
 
 function statusesOf(effects: readonly EffectState[]): readonly HudStatus[] {
-  return effects.map((e) => ({ statusId: e.statusId, stacks: e.stacks }));
+  return orderStatuses(effects.map((e) => ({ statusId: e.statusId, stacks: e.stacks })));
 }
 
 function selfOf(s: SelfStatus): HudSelf {

@@ -19,10 +19,20 @@ import { buildNavGrid } from "./movement/navgrid";
 import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predict";
 import { screenToWorld } from "./projection";
 import renderConfig from "./render-config.json";
-import type { Palette } from "./scene/palette";
+import type { DamagePalette, Palette } from "./scene/palette";
+import { floatersOf } from "./scene/damage-floaters";
+import { createDamageLayer } from "./scene/damage-layer";
+import type { DamageFact } from "./scene/damage-floaters";
+import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
+import { telegraphGeometry } from "./scene/telegraph-geometry";
+import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
+import { telegraphVisibleEvent } from "./telegraph-report";
+import type { UiTelemetry } from "../telemetry/ui-events";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
+
+const MM_PER_M = 1000;
 
 export type SessionNotice = ControllerNotice | "map-mismatch";
 
@@ -37,8 +47,14 @@ export interface SessionDeps {
   readonly bake: BakedMap;
   readonly feed: WorldFeed;
   readonly palette: Palette;
+  /** 伤害数字五种样式的颜色（tokens 的 --dmg-*）。 */
+  readonly damagePalette: DamagePalette;
   readonly joystickSizes: JoystickSizes;
   readonly hooks: SessionHooks;
+  /** combat.telegraph.visible 等战斗表现埋点的出口。 */
+  readonly telemetry: UiTelemetry;
+  /** 单向网络延迟估计（毫秒），预警显示时长据此扣减；未知返回 0。 */
+  readonly latencyMs: () => number;
 }
 
 export interface WorldSession {
@@ -91,6 +107,20 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   });
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
+  const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette);
+  const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette);
+  const telegraphs = createTelegraphTracker();
+  // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
+  const pendingDamage: DamageFact[] = [];
+  const offDamage = feed.subscribeDownlink((m) => {
+    const { payload } = m.envelope;
+    if (payload.case !== "worldTickUpdate") return;
+    for (const ev of payload.value.events) {
+      if (ev.event.case !== "damageDealt") continue;
+      const d = ev.event.value;
+      pendingDamage.push({ targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
+    }
+  });
   let position = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
   const toWorldPoint = (clientX: number, clientY: number): { x: number; y: number } => {
     const l = scene.toLogical(clientX, clientY);
@@ -131,6 +161,35 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
 
   let mismatchReported = false;
 
+  // 实体此刻的世界位置（米）：自己取预测位置，其他取插值结果。
+  const positionOf = (id: bigint, nowMs: number): { x: number; y: number } | null => {
+    const self = feed.store.get().self;
+    if (self !== null && self.entityId === id) return position;
+    const pose = feed.store.sampleEntity(id, nowMs);
+    const mm = pose?.position ?? feed.store.get().entities.get(id)?.position;
+    return mm === undefined ? null : { x: mm.xMm / MM_PER_M, y: mm.yMm / MM_PER_M };
+  };
+
+  // 预警与伤害数字：预警紧接 tracker.update 同一帧画出，visible 埋点据此才算“实际渲染”。
+  const presentCombatFx = (state: ReturnType<typeof feed.store.get>, t: number): void => {
+    const sources: CastSource[] = [...state.entities.values()].map((e) => ({ entityId: e.id, casting: e.casting }));
+    if (state.self !== null) sources.push({ entityId: state.self.entityId, casting: state.self.casting });
+    const update = telegraphs.update(sources, state.self?.entityId ?? null, t, deps.latencyMs());
+    const draws: TelegraphDraw[] = [];
+    for (const v of update.views) {
+      const target = v.shape.targetEntityId === 0n ? null : positionOf(v.shape.targetEntityId, t);
+      const geometry = telegraphGeometry(v.shape, target);
+      if (geometry !== null) draws.push({ geometry, hostile: v.hostile, progress: v.progress });
+    }
+    telegraphLayer.show(draws);
+    for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
+    for (const fact of pendingDamage.splice(0)) {
+      const at = positionOf(fact.targetId, t);
+      if (at !== null) damageLayer.spawn(floatersOf(fact, state.self?.entityId ?? null), at, t);
+    }
+    damageLayer.frame(t);
+  };
+
   const frame = (): void => {
     const t = now();
     const dt = scene.app.ticker.deltaMS;
@@ -143,6 +202,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     const view = controller.selfView(t);
     if (view) position = { x: view.x, y: view.y };
     entities.frame(t, view, controller.combat.state().selected);
+    presentCombatFx(state, t);
     zoom.setTarget(sceneZoomAt(map, position));
     zoom.tick(dt);
     scene.follow(position, zoom.current());
@@ -176,6 +236,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     corrections: () => controller.corrections(),
     destroy() {
       unbind();
+      offDamage();
+      telegraphLayer.destroy();
+      damageLayer.destroy();
       aimLayer.destroy();
       controller.destroy();
       scene.app.ticker.remove(frame);

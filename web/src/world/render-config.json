@@ -15,5 +15,29 @@
   "hpBarHeightPx": 4,
   "overheadGapPx": 3,
   "sceneZoomTransitionMs": 600,
-  "sceneZoomTransitionNote": "场景镜头系数切换的过渡时长（world-projection.md §2“平滑切换”），只影响画面"
+  "sceneZoomTransitionNote": "场景镜头系数切换的过渡时长（world-projection.md §2“平滑切换”），只影响画面",
+  "telegraph": {
+    "note": "预警表现参数（P1-C11），只影响画面：形状、朝向、尺寸一律取服务端下发值，不在这里放大或缩小。fillAlphaStart/Peak：填充透明度随前摇进度由起点升到峰值（低画质固定取 fillAlphaLow）；hatch*：敌方预警的斜纹（形状纹理，不只靠颜色）；singleRingRadiusM：单体预警在目标脚下画的标记圈半径；fpsBand*：combat.telegraph.visible 的帧率分档阈值（工程初值，口径见 ISSUES）",
+    "fillAlphaStart": 0.18,
+    "fillAlphaPeak": 0.5,
+    "fillAlphaLow": 0.4,
+    "lineWidthPx": 3,
+    "hatchSpacingPx": 12,
+    "hatchWidthPx": 2,
+    "hatchAlpha": 0.55,
+    "singleRingRadiusM": 0.9,
+    "fpsBandHigh": 50,
+    "fpsBandMid": 30
+  },
+  "damageNumbers": {
+    "note": "伤害数字表现参数（P1-C11），只影响画面。lifetimeMs 存活时长；risePx 上升像素；driftPx 横向漂移最大像素（方向由本地表现随机决定）；fontPx、critFontPx 字号；critPopScale 暴击起始放大倍数；maxActive 同时存在上限（超出时最旧的先消失）；headOffsetM 起点高于脚底的米数",
+    "lifetimeMs": 900,
+    "risePx": 48,
+    "driftPx": 18,
+    "fontPx": 14,
+    "critFontPx": 20,
+    "critPopScale": 1.6,
+    "maxActive": 48,
+    "headOffsetM": 1.75
+  }
 }

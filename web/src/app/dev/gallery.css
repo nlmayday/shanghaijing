@@ -115,3 +115,54 @@
   height: auto;
   min-height: calc(200 * var(--u));
 }
+
+/* UI-HUD-005 预警、伤害数字与效果图标样张 */
+.gallery-screen--fx {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: var(--world-bg);
+}
+
+.fx-svg {
+  width: 100%;
+  max-height: calc(240 * var(--u));
+}
+
+.fx-shape--hostile { --fx-color: var(--world-boss); }
+.fx-shape--own { --fx-color: var(--world-select); }
+
+.fx-shape__fill { fill: var(--fx-color); }
+
+.fx-shape__line {
+  fill: none;
+  stroke: var(--fx-color);
+  stroke-width: var(--sp-1);
+}
+
+.fx-shape__hatch {
+  stroke: var(--fx-color);
+  stroke-opacity: 0.55;
+  stroke-width: calc(2 * var(--u));
+}
+
+.fx-note {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.fx-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin: 0;
+  font-family: var(--font-number);
+  font-weight: bold;
+}
+
+.fx-number--hit { color: var(--dmg-hit); }
+.fx-number--crit { color: var(--dmg-crit); font-size: var(--fs-risk); }
+.fx-number--dot { color: var(--dmg-dot); }
+.fx-number--taken { color: var(--dmg-taken); }
+.fx-number--shield { color: var(--dmg-shield); }

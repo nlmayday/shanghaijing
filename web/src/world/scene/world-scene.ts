@@ -14,6 +14,10 @@ export interface WorldLayers {
   /** 单位与地标：按脚底位置排序（world-projection.md §3）。 */
   readonly units: Container;
   readonly fx: Container;
+  /** 伤害数字（P1-C11）。 */
+  readonly damage: Container;
+  /** 地面预警（P1-C11）：高于单位与伤害数字，轮廓与填充半透明，不挡住下面的角色。 */
+  readonly telegraph: Container;
   readonly debug: Container;
 }
 
@@ -30,13 +34,24 @@ export interface WorldScene {
   destroy(): void;
 }
 
-function makeLayers(world: Container): WorldLayers {
+/** 图层从下到上的顺序。预警在角色、怪物、伤害数字之上（04_ux/01：预警不被角色遮住）。 */
+export const LAYER_ORDER = ["ground", "objects", "units", "fx", "damage", "telegraph", "debug"] as const;
+
+export function makeLayers(world: Container): WorldLayers {
   const make = (label: string): Container => {
     const c = new Container({ label });
     world.addChild(c);
     return c;
   };
-  return { ground: make("ground"), objects: make("objects"), units: make("units"), fx: make("fx"), debug: make("debug") };
+  return {
+    ground: make("ground"),
+    objects: make("objects"),
+    units: make("units"),
+    fx: make("fx"),
+    damage: make("damage"),
+    telegraph: make("telegraph"),
+    debug: make("debug"),
+  };
 }
 
 export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, palette: Palette): Promise<WorldScene> {

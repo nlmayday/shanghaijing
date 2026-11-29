@@ -26,6 +26,16 @@ export type UiEvent =
       readonly loss: number | null;
       readonly reconnect: number;
     }
+  | {
+      readonly name: "combat.telegraph.visible";
+      readonly skill_id: string;
+      /** 服务端施法根事件 ID（十进制字符串），用来关联服务端的施放事件。 */
+      readonly root_event_id: string;
+      readonly visible_ms: number;
+      /** 遮挡比例：客户端暂时测不到，上报 null（见 ISSUES：combat.telegraph.visible 的口径）。 */
+      readonly occlusion_ratio: number | null;
+      readonly fps_band: "high" | "mid" | "low";
+    }
   | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean };
 
 export interface UiTelemetry {

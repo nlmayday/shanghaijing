@@ -16,7 +16,7 @@ import { mapShapeOf, readHudView, readNet } from "./hud-source";
 import type { BakedMap } from "./predict";
 import { watchReenter } from "./reenter";
 import { createRespawnController, type RespawnController } from "./respawn";
-import { readDocumentPalette } from "./scene/palette";
+import { readDocumentDamagePalette, readDocumentPalette } from "./scene/palette";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import "./world.css";
 
@@ -136,7 +136,18 @@ export default function WorldPage(): ReactElement {
         feedRef.current = feed;
         const active = feed;
         setSimulated(feed.simulated);
-        const s = await createWorldSession(host, { bake, feed, palette: readDocumentPalette(), joystickSizes, hooks });
+        const netNow = source.kind === "net" ? source.handoff.net : null;
+        const s = await createWorldSession(host, {
+          bake,
+          feed,
+          palette: readDocumentPalette(),
+          damagePalette: readDocumentDamagePalette(),
+          joystickSizes,
+          hooks,
+          telemetry,
+          // 单向延迟取往返的一半；没有测到就按 0，预警显示时间不扣减。
+          latencyMs: () => (netNow?.getState().rttMs ?? 0) / 2,
+        });
         if (cancelled) return s.destroy();
         session = s;
         sessionRef.current = s;

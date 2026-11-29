@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import config from "../render-config.json";
+import { driftOf, floaterPose, floatersOf, type DamageFact } from "./damage-floaters";
+
+const SELF = 1n;
+const fact = (over: Partial<DamageFact> = {}): DamageFact => ({
+  targetId: 9n,
+  critical: false,
+  damageType: "DIRECT",
+  shieldAbsorbed: 0n,
+  hpDamage: 120n,
+  ...over,
+});
+
+describe("伤害数字：只显示服务端结算结果", () => {
+  it("普通伤害：数字就是服务端的生命伤害，不做任何换算", () => {
+    expect(floatersOf(fact({ hpDamage: 1234n }), SELF)).toEqual([{ kind: "hit", text: "1234" }]);
+  });
+
+  it("暴击：单独样式，文字带感叹号作为第二标识", () => {
+    const [f] = floatersOf(fact({ critical: true }), SELF);
+    expect(f?.kind).toBe("crit");
+    expect(f?.text).toBe("120!");
+  });
+
+  it("护盾吸收：单独一个数字，括号标识；生命伤害为 0 时只有护盾数字", () => {
+    expect(floatersOf(fact({ shieldAbsorbed: 50n, hpDamage: 0n }), SELF)).toEqual([{ kind: "shield", text: "(50)" }]);
+  });
+
+  it("护盾吸收一部分、生命受伤一部分：两个数字", () => {
+    const kinds = floatersOf(fact({ shieldAbsorbed: 30n, hpDamage: 70n }), SELF).map((f) => f.kind);
+    expect(kinds).toEqual(["shield", "hit"]);
+  });
+
+  it("自己受伤用受击色；持续伤害用持续色；暴击优先于其他", () => {
+    expect(floatersOf(fact({ targetId: SELF }), SELF)[0]?.kind).toBe("taken");
+    expect(floatersOf(fact({ damageType: "PERSISTENT" }), SELF)[0]?.kind).toBe("dot");
+    expect(floatersOf(fact({ targetId: SELF, critical: true }), SELF)[0]?.kind).toBe("crit");
+  });
+
+  it("全部为 0（完全免疫或空结算）不出数字", () => {
+    expect(floatersOf(fact({ hpDamage: 0n, shieldAbsorbed: 0n }), SELF)).toEqual([]);
+  });
+
+  it("飘动方向只来自注入的本地随机源，幅度不超过配置上限", () => {
+    const max = config.damageNumbers.driftPx;
+    expect(driftOf(() => 0, max)).toBe(-max);
+    expect(driftOf(() => 0.5, max)).toBeCloseTo(0, 9);
+    expect(driftOf(() => 0.999999, max)).toBeLessThanOrEqual(max);
+  });
+
+  it("动画：向上飘、渐隐、到时间消失；暴击起始放大后回落", () => {
+    const life = config.damageNumbers.lifetimeMs;
+    const start = floaterPose("hit", 0, 10)!;
+    const mid = floaterPose("hit", life / 2, 10)!;
+    expect(mid.dy).toBeLessThan(start.dy);
+    expect(Math.abs(mid.dx)).toBeGreaterThan(0);
+    expect(mid.alpha).toBeLessThanOrEqual(start.alpha);
+    expect(floaterPose("hit", life, 10)).toBeNull();
+    const crit0 = floaterPose("crit", 0, 0)!;
+    expect(crit0.scale).toBeCloseTo(config.damageNumbers.critPopScale, 9);
+    expect(floaterPose("crit", life * 0.9, 0)!.scale).toBeLessThan(crit0.scale);
+    expect(floaterPose("hit", 0, 0)!.scale).toBe(1);
+  });
+});

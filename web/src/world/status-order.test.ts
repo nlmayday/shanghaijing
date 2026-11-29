@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { orderStatuses, PRIORITY_STATUS_IDS } from "./status-order";
+
+const s = (statusId: string, stacks = 1): { statusId: string; stacks: number } => ({ statusId, stacks });
+
+describe("状态图标顺序", () => {
+  it("护盾、霸体、破绽、剑气排在前面，其余保持服务端顺序", () => {
+    expect(PRIORITY_STATUS_IDS).toEqual(["shield", "super_armor", "flaw", "sword_qi"]);
+    const out = orderStatuses([s("slow"), s("sword_qi", 3), s("poison_dot"), s("shield"), s("flaw")]);
+    expect(out.map((x) => x.statusId)).toEqual(["shield", "flaw", "sword_qi", "slow", "poison_dot"]);
+  });
+
+  it("层数原样保留，不改输入数组", () => {
+    const input = [s("sword_qi", 3), s("shield")];
+    const out = orderStatuses(input);
+    expect(out.find((x) => x.statusId === "sword_qi")?.stacks).toBe(3);
+    expect(input[0]?.statusId).toBe("sword_qi");
+  });
+
+  it("没有状态返回空", () => {
+    expect(orderStatuses([])).toEqual([]);
+  });
+});
