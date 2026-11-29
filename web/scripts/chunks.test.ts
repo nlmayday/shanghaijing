@@ -37,6 +37,18 @@ describe("构建分包", () => {
     expect(owns(main, "/pixi.js")).toBe(false);
   }, 60_000);
 
+  it("模拟世界源不进正式构建；进入世界的装配与 protobuf 运行时不进首屏（P1-C16）", async () => {
+    const chunks = await buildChunks();
+    expect(chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => id.includes("/src/world/mock-feed"))).toEqual([]);
+    const main = chunks.find((c) => c.isEntry);
+    if (!main) throw new Error("没有入口分包");
+    expect(owns(main, "/src/world/enter-session")).toBe(false);
+    expect(owns(main, "/@bufbuild/protobuf/")).toBe(false);
+    expect(owns(main, "/src/gen/")).toBe(false);
+    const enter = chunks.find((c) => owns(c, "/src/world/enter-session.ts"));
+    expect(enter, "进入世界装配分包").toBeDefined();
+  }, 60_000);
+
   it("测试用假服务器、假时钟和测试文件不进正式构建", async () => {
     const chunks = await buildChunks();
     const leaked = chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => /\/src\/.*\/testing\/|\.test\.tsx?$/u.test(id));

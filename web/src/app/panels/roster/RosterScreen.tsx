@@ -13,7 +13,7 @@ export interface RosterScreenProps {
   /** 正在换连接票据的角色 ID。 */
   readonly selectingId: string | null;
   /** 上一次进入失败的角色与原因：该角色卡显示恢复入口。 */
-  readonly enterFailure: { readonly characterId: string; readonly error: AccountError } | null;
+  readonly enterFailure: { readonly characterId: string; readonly error: Pick<AccountError, "copyKey"> } | null;
   readonly onEnter: (characterId: string) => void;
   readonly onCreate: () => void;
   readonly onRetry: () => void;
@@ -31,7 +31,7 @@ function formatLogin(ms: number): string {
 interface CardProps {
   readonly character: CharacterSummary;
   readonly selectingId: string | null;
-  readonly failure: AccountError | null;
+  readonly failure: Pick<AccountError, "copyKey"> | null;
   readonly onEnter: (characterId: string) => void;
 }
 

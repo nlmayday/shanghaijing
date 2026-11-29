@@ -5,7 +5,9 @@ import { Toast } from "../ui/Toast";
 import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
 import { loadBake } from "./load-bake";
-import { createMockFeed } from "./mock-feed";
+import { resolveFeedSource } from "./feed-source";
+import { takeHandoff, type WorldHandoff } from "./handoff";
+import type { BakedMap } from "./predict";
 import { readDocumentPalette } from "./scene/palette";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import "./world.css";
@@ -17,7 +19,12 @@ interface DebugStats {
   readonly y: number;
 }
 
-/** P1 只有青丘外围一张图。 */
+/** 模拟源只在开发构建里存在：正式构建时开关是常量 false，这个动态导入连同模拟源整块被丢弃。 */
+const loadMock = __SHJ_DEV_PAGES__
+  ? (bake: BakedMap, count: number): Promise<WorldFeed> => import("./mock-feed").then((m) => m.createMockFeed(bake, count))
+  : null;
+
+/** 没有快照可用时的默认地图；P1 只有青丘外围一张图。 */
 const MAP_ID = "w01";
 const DEBUG_REFRESH_MS = 250;
 /** 模拟源的怪物数（看帧率用）：默认、上限、步长。可用 #/world?units=200 指定初值。 */
@@ -48,8 +55,8 @@ function useNotice(): [SessionNotice | null, (n: SessionNotice) => void] {
   return [notice, show];
 }
 
-// 世界模块（懒加载，PixiJS 只在这个分包里）。数据源：服务端世界下行接入前用模拟源（createMockFeed），
-// 它走与真实下行相同的状态层入口。
+// 世界模块（懒加载，PixiJS 只在这个分包里）。数据源：从选角“进入”交接来的真实下行（同一个 NetClient，
+// 首个快照已入状态层）；没有交接时只有开发构建可以用模拟源，正式构建提示回选角页（P1-C16）。
 export default function WorldPage(): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
@@ -57,27 +64,43 @@ export default function WorldPage(): ReactElement {
   const [stats, setStats] = useState<DebugStats>({ fps: 0, units: 0, x: 0, y: 0 });
   const [stick, setStick] = useState<JoystickState | null>(null);
   const [failed, setFailed] = useState(false);
+  const [noSession, setNoSession] = useState(false);
+  const [simulated, setSimulated] = useState(false);
   const [notice, showNotice] = useNotice();
   const [units, setUnits] = useState(initialUnits);
   const [zones, setZones] = useState(true);
   const sessionRef = useRef<WorldSession | null>(null);
   const feedRef = useRef<WorldFeed | null>(null);
+  // 交接只能取一次；StrictMode 的“卸载再挂载”要能拿到同一份，所以放在 ref 里，真正的拆除延后到确认不再挂载。
+  const handoffRef = useRef<WorldHandoff | null | undefined>(undefined);
+  const teardownRef = useRef(0);
 
   useEffect(() => {
     const host = hostRef.current;
     const base = baseRef.current;
     const knob = knobRef.current;
     if (!host || !base || !knob) return undefined;
+    window.clearTimeout(teardownRef.current);
+    if (handoffRef.current === undefined) handoffRef.current = takeHandoff();
+    const source = resolveFeedSource(handoffRef.current, loadMock !== null);
+    if (source.kind === "none") {
+      setNoSession(true);
+      return undefined;
+    }
     let session: WorldSession | null = null;
     let feed: WorldFeed | null = null;
     let cancelled = false;
     let timer = 0;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = { onNotice: showNotice, onJoystick: setStick };
-    loadBake(MAP_ID)
+    const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
+    loadBake(mapId)
       .then(async (bake) => {
-        feed = createMockFeed(bake, units);
+        if (source.kind === "net") feed = source.handoff.feed;
+        else if (loadMock !== null) feed = await loadMock(bake, units);
+        else throw new Error("no feed source");
         feedRef.current = feed;
+        setSimulated(feed.simulated);
         const s = await createWorldSession(host, { bake, feed, palette: readDocumentPalette(), joystickSizes, hooks });
         if (cancelled) return s.destroy();
         session = s;
@@ -96,9 +119,18 @@ export default function WorldPage(): ReactElement {
       cancelled = true;
       window.clearInterval(timer);
       session?.destroy();
-      feed?.dispose();
       sessionRef.current = null;
       feedRef.current = null;
+      if (source.kind === "mock") {
+        feed?.dispose();
+      } else {
+        const { net, feed: netFeed } = source.handoff;
+        teardownRef.current = window.setTimeout(() => {
+          netFeed.dispose();
+          net.disconnect();
+          handoffRef.current = null;
+        }, 0);
+      }
     };
     // showNotice 只在挂载时取一次即可：它内部只调用 setState。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,22 +156,24 @@ export default function WorldPage(): ReactElement {
       <div className="world__debug" data-testid="world-debug" data-x={stats.x.toFixed(2)} data-y={stats.y.toFixed(2)}>
         <span>{t("loc.ui.world.fps", { fps: stats.fps })}</span>
         <span>{t("loc.ui.world.units", { count: stats.units })}</span>
-        <label className="world__units">
-          <span>{t("loc.ui.world.unit_count")}</span>
-          <input
-            type="range"
-            min={0}
-            max={UNITS_MAX}
-            step={UNITS_STEP}
-            value={units}
-            data-testid="world-units"
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setUnits(n);
-              feedRef.current?.setMonsterCount?.(n);
-            }}
-          />
-        </label>
+        {simulated ? (
+          <label className="world__units">
+            <span>{t("loc.ui.world.unit_count")}</span>
+            <input
+              type="range"
+              min={0}
+              max={UNITS_MAX}
+              step={UNITS_STEP}
+              value={units}
+              data-testid="world-units"
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                setUnits(n);
+                feedRef.current?.setMonsterCount?.(n);
+              }}
+            />
+          </label>
+        ) : null}
         <label className="world__units">
           <span>{t("loc.ui.world.zones")}</span>
           <input
@@ -153,7 +187,7 @@ export default function WorldPage(): ReactElement {
           />
         </label>
         <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
-        <span>{t("loc.ui.world.simulated")}</span>
+        {simulated ? <span>{t("loc.ui.world.simulated")}</span> : null}
       </div>
       {notice ? (
         <div className="world__notice">
@@ -161,6 +195,11 @@ export default function WorldPage(): ReactElement {
         </div>
       ) : null}
       {failed ? <p className="world__error">{t("loc.ui.world.failed")}</p> : null}
+      {noSession ? (
+        <p className="world__error" data-testid="world-no-session">
+          {t("loc.ui.world.no_session")}
+        </p>
+      ) : null}
       <a className="world__back" href="#/">
         {t("loc.ui.app.back_home")}
       </a>

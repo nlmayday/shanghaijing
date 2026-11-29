@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
+import type { CopyKey } from "../../../i18n";
 import type { AccountError, AccountStore } from "../../../state/account";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import { CREATE_SCREEN_ID, CreateCharacterScreen } from "./CreateCharacterScreen";
@@ -10,14 +11,16 @@ export interface RosterPanelProps {
   readonly store: AccountStore;
   readonly telemetry: UiTelemetry;
   readonly now: () => number;
-  /** 换到连接票据后调用：上层据此进入世界。 */
-  readonly onEntered: () => void;
+  /** 换到连接票据后调用：上层完成握手、进入世界并收到首个快照后返回；失败带文案键，回选角页提示。 */
+  readonly onEnterWorld: (characterId: string) => Promise<EnterOutcome>;
 }
+
+export type EnterOutcome = { readonly ok: true } | { readonly ok: false; readonly copyKey: CopyKey };
 
 type View = "roster" | "create";
 interface EnterFailure {
   readonly characterId: string;
-  readonly error: AccountError;
+  readonly error: Pick<AccountError, "copyKey">;
 }
 
 function failedError(store: AccountStore, action: string): AccountError | null {
@@ -26,7 +29,7 @@ function failedError(store: AccountStore, action: string): AccountError | null {
 }
 
 // 登录之后的内容：顶号确认（UI-ACC-004）、角色选择（UI-ROLE-001）与角色创建（UI-ROLE-002）。
-export default function RosterPanel({ store, telemetry, now, onEntered }: RosterPanelProps): ReactElement {
+export default function RosterPanel({ store, telemetry, now, onEnterWorld }: RosterPanelProps): ReactElement {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [view, setView] = useState<View>("roster");
   const [selectingId, setSelectingId] = useState<string | null>(null);
@@ -63,16 +66,19 @@ export default function RosterPanel({ store, telemetry, now, onEntered }: Roster
     async (characterId: string): Promise<void> => {
       setSelectingId(characterId);
       setEnterFailure(null);
+      // 等待状态一直保持到进入世界完成：取票据、握手、进入请求、首个快照。
       const ok = await store.selectCharacter(characterId);
-      setSelectingId(null);
       if (ok) {
-        onEntered();
+        const outcome = await onEnterWorld(characterId);
+        setSelectingId(null);
+        if (!outcome.ok) setEnterFailure({ characterId, error: { copyKey: outcome.copyKey } });
         return;
       }
+      setSelectingId(null);
       const error = failedError(store, "select");
       if (error !== null) setEnterFailure({ characterId, error });
     },
-    [store, onEntered],
+    [store, onEnterWorld],
   );
 
   if (session.status === "takeover-pending") {

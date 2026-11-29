@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from "react";
 import { t } from "../../i18n";
 import { AccountFlow } from "./AccountFlow";
+import { enterWorldFlow } from "./enter-world";
 import { browserOrientation, OrientationGuard } from "./OrientationGuard";
 import { StartupCheckView } from "./StartupCheckView";
 import type { AccountServices } from "./services";
@@ -10,9 +11,6 @@ import type { AccountServices } from "./services";
 const RosterPanel = lazy(() => import("../panels/roster/RosterPanel"));
 const loadServices = (): Promise<AccountServices> => import("./services").then((m) => m.getAccountServices());
 
-const enterWorld = (): void => {
-  window.location.hash = "#/world";
-};
 
 type Loaded = { readonly status: "loading" } | { readonly status: "failed" } | { readonly status: "ready"; readonly services: AccountServices };
 
@@ -42,11 +40,11 @@ export function AccountEntry(): ReactElement {
       </OrientationGuard>
     );
   }
-  const { store, probes, telemetry, now } = loaded.services;
+  const { store, probes, telemetry, now, baseUrl, clientBuild } = loaded.services;
   return (
     <AccountFlow store={store} probes={probes} telemetry={telemetry} now={now} orientation={orientation}>
       <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>
-        <RosterPanel store={store} telemetry={telemetry} now={now} onEntered={enterWorld} />
+        <RosterPanel store={store} telemetry={telemetry} now={now} onEnterWorld={(characterId) => enterWorldFlow({ store, characterId, baseUrl, clientBuild, now })} />
       </Suspense>
     </AccountFlow>
   );

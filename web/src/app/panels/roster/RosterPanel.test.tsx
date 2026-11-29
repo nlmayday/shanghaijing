@@ -14,7 +14,7 @@ import { ErrorCode } from "../../../gen/shj/v1/common_pb";
 import { t } from "../../../i18n";
 import { createAccountStore, makeAccountError, type AccountClient, type CreateCharacterInput, type Result } from "../../../state/account";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
-import RosterPanel from "./RosterPanel";
+import RosterPanel, { type EnterOutcome } from "./RosterPanel";
 import { character } from "./test-helpers";
 
 afterEach(cleanup);
@@ -34,6 +34,7 @@ interface Script {
   readonly outcome?: LoginOutcome;
   readonly characters?: ReturnType<typeof character>[];
   readonly create?: (n: number) => Promise<Result<ReturnType<typeof create<typeof CreateCharacterResponseSchema>>>>;
+  readonly enter?: (n: number) => Promise<EnterOutcome>;
   readonly select?: (n: number) => Promise<Result<ReturnType<typeof create<typeof SelectCharacterResponseSchema>>>>;
 }
 
@@ -85,8 +86,9 @@ async function setup(script: Script = {}) {
   const store = createAccountStore({ client, now: () => 1000, newRequestId: () => `req-${(n += 1)}` });
   await store.login("alice", PW);
   const telemetry = createBufferedTelemetry();
-  const onEntered = vi.fn();
-  render(<RosterPanel store={store} telemetry={telemetry} now={() => 5} onEntered={onEntered} />);
+  let nEnter = 0;
+  const onEntered = vi.fn(async (): Promise<EnterOutcome> => (script.enter ? script.enter((nEnter += 1)) : { ok: true }));
+  render(<RosterPanel store={store} telemetry={telemetry} now={() => 5} onEnterWorld={onEntered} />);
   return { store, calls, telemetry, onEntered };
 }
 
@@ -174,7 +176,36 @@ describe("进入世界与恢复入口", () => {
     await press(await screen.findByRole("button", { name: t("loc.ui.role.enter") }));
     expect(calls.selects).toEqual(["c1"]);
     expect(store.get().pendingTicket?.ticket).toBe("ticket-const");
+    expect(onEntered).toHaveBeenCalledWith("c1");
     expect(onEntered).toHaveBeenCalledTimes(1);
+  });
+
+  it("换到票据后连接或进入世界失败：回到选角，显示该错误的文案和恢复入口，不重复建角；点恢复重新换票据再试", async () => {
+    const { calls, onEntered } = await setup({
+      characters: [character()],
+      enter: async (n) => (n === 1 ? { ok: false, copyKey: "loc.err.world_map_unavailable" } : { ok: true }),
+    });
+    await press(await screen.findByRole("button", { name: t("loc.ui.role.enter") }));
+    await waitFor(() => expect(within(screen.getByTestId("role-card-c1")).getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable")));
+    expect(calls.creates).toHaveLength(0);
+    await press(within(screen.getByTestId("role-card-c1")).getByRole("button", { name: t("loc.ui.role.recover") }));
+    expect(calls.selects).toEqual(["c1", "c1"]);
+    expect(onEntered).toHaveBeenCalledTimes(2);
+  });
+
+  it("连接与进入世界期间进入按钮保持等待状态，不能重复提交", async () => {
+    let release: (o: EnterOutcome) => void = () => undefined;
+    const { onEntered } = await setup({ characters: [character()], enter: () => new Promise<EnterOutcome>((r) => (release = r)) });
+    fireEvent.click(await screen.findByRole("button", { name: t("loc.ui.role.enter") }));
+    await tick();
+    expect(onEntered).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.enter") }));
+    await tick();
+    expect(onEntered).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      release({ ok: true });
+      await tick();
+    });
   });
 
   it("创建成功但进入地图失败：回到选角，显示恢复入口；点恢复只重试进入，不再创建", async () => {

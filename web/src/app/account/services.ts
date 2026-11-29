@@ -8,6 +8,9 @@ export interface AccountServices {
   readonly probes: StartupProbes;
   readonly telemetry: UiTelemetry;
   readonly now: () => number;
+  /** 进入世界用：接口地址（空为同源）与客户端构建标识。 */
+  readonly baseUrl: string;
+  readonly clientBuild: string;
 }
 
 /** 接口地址：构建时由 VITE_SHJ_API_BASE 给出，默认与页面同源。 */
@@ -34,6 +37,8 @@ export function getAccountServices(): AccountServices {
     }),
     telemetry: createBufferedTelemetry(),
     now: () => Date.now(),
+    baseUrl,
+    clientBuild,
   };
   return services;
 }
