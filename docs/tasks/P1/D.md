@@ -274,6 +274,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-29 | C 线（P1-C06） | 客户端预测的表现副本 `web/src/world/predict/predict-config.json` 的 `correctionThresholdMm`（1000）取自 `govern/anti_cheat_rules.yaml` 的 `client_correction_m`（1 米），请 D 线在 `formal` 核对测试里加这一项的一致性检查（同 `reconnect-policy.json` 的做法）；服务端若以后能下发该阈值，客户端改为取下发值（ISS-151②） | 待办 |
 
 - [x] **P1-D21 毕业周期全量仿真提速与结论型测试改造**（M；依赖 P1-D20）
   - 依据：DEC-2026-104⑤（百万角色全量 30 分钟内）；`docs/tasks/P1/proposal-d20.md`“第二步正式复测”（单独计时 38 分 26 秒，P0 为 27 分 3 秒）；总指挥 2026-11-29 指示
