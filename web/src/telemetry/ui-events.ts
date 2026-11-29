@@ -1,0 +1,37 @@
+// 界面埋点（06_data/03 §9）。事件字段用 snake_case，与事件目录一致；screen_id、action_id 是产品定义的稳定 ID。
+export type UiEvent =
+  | { readonly name: "ui.screen.opened"; readonly screen_id: string; readonly entry: string; readonly navigation_id: string }
+  | {
+      readonly name: "ui.screen.loaded";
+      readonly screen_id: string;
+      readonly load_ms: number;
+      readonly state: "ready" | "error" | "disabled";
+      readonly cache: "none";
+    }
+  | { readonly name: "ui.action.submitted"; readonly screen_id: string; readonly action_id: string; readonly request_id: string }
+  | {
+      readonly name: "ui.action.resulted";
+      readonly action_id: string;
+      readonly request_id: string;
+      readonly result: "ok" | "error";
+      readonly error_code: number;
+    }
+  | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean };
+
+export interface UiTelemetry {
+  emit(event: UiEvent): void;
+}
+
+export const noopTelemetry: UiTelemetry = { emit: () => undefined };
+
+/** 事件缓冲：埋点上报通道接入前，开发时可从这里读到最近的事件。 */
+export function createBufferedTelemetry(limit = 200): UiTelemetry & { readonly recent: () => readonly UiEvent[] } {
+  const buf: UiEvent[] = [];
+  return {
+    emit(event) {
+      buf.push(event);
+      if (buf.length > limit) buf.shift();
+    },
+    recent: () => [...buf],
+  };
+}

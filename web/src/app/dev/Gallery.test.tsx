@@ -6,10 +6,10 @@ import Gallery, { GALLERY_CONTROLS } from "./Gallery";
 afterEach(cleanup);
 
 describe("样张页", () => {
-  it("七个控件各列出五种状态", () => {
+  it("十个控件与界面各列出五种状态", () => {
     const { container } = render(<Gallery />);
     expect(GALLERY_CONTROLS.map((c) => c.id).sort()).toEqual(
-      ["button", "confirm", "item-slot", "panel", "progress", "tabs", "toast"].sort(),
+      ["button", "confirm", "item-slot", "login", "panel", "progress", "startup-check", "tabs", "text-field", "toast"].sort(),
     );
     for (const control of GALLERY_CONTROLS) {
       const cells = container.querySelectorAll(`[data-control="${control.id}"] [data-sample-state]`);

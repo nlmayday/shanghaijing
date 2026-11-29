@@ -12,3 +12,5 @@ export {
   type SessionState,
   type SessionStorageLike,
 } from "./store";
+export { browserDeviceId, createDeviceId, DEVICE_ID_KEY, type DeviceIdDeps, type DeviceIdStorage } from "./device-id";
+export { createAccountStoreWiring, type AccountWiringOptions } from "./wiring";

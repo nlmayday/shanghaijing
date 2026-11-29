@@ -9,5 +9,6 @@ export { ProgressBar, type ProgressBarProps } from "./ProgressBar";
 export { RequestIdProvider, useRequestIdGenerator } from "./request-context";
 export { StateView } from "./StateView";
 export { Tabs, type TabDef, type TabsProps } from "./Tabs";
+export { TextField, type TextFieldProps } from "./TextField";
 export { Toast, ToastRegion, type ToastKind, type ToastProps } from "./Toast";
 export type { QualityId, ViewKind, ViewState } from "./types";

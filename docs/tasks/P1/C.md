@@ -43,17 +43,17 @@
     - [x] 接口客户端（HTTP）
   - 完成标准：测试通过
 
-- [ ] **P1-C03 启动检查与登录、注册界面**（M；依赖 P1-C02）
+- [x] **P1-C03 启动检查与登录、注册界面**（M；依赖 P1-C02）
   - 依据：`04_ux/02`§4.1 的 UI-ACC-001、UI-ACC-002、§7；`04_ux/01`§5；`06_data/03`§9；FR-ACC-001、FR-ACC-002、NFR-UX-001、NFR-UX-003
   - 测试先行（vitest，组件测试）：
-    - [ ] 登录页五种状态：加载、空、正常、错误、禁用；“账号或密码不正确”“尝试过于频繁”“账号冻结”“服务维护”“版本不兼容”各有独立文案
-    - [ ] 设备 ID：localStorage 键 `shj.device_id` 存 `crypto.randomUUID()`，首次生成后复用；localStorage 读写抛错时退回本次会话内存 ID，登录照常、不报错（DEC-2026-115）；接上 P1-C02 注入的 `deviceId()`
-    - [ ] 竖屏时只显示旋转提示
+    - [x] 登录页五种状态：加载、空、正常、错误、禁用；“账号或密码不正确”“尝试过于频繁”“账号冻结”“服务维护”“版本不兼容”各有独立文案
+    - [x] 设备 ID：localStorage 键 `shj.device_id` 存 `crypto.randomUUID()`，首次生成后复用；localStorage 读写抛错时退回本次会话内存 ID，登录照常、不报错（DEC-2026-115）；接上 P1-C02 注入的 `deviceId()`
+    - [x] 竖屏时只显示旋转提示
   - 实现：
-    - [ ] UI-ACC-001：检查构建版本与资源清单、服务状态；失败可重试
-    - [ ] UI-ACC-002：登录与注册表单（实名资格一栏本阶段显示“开发环境已跳过”）
-    - [ ] 发 `ui.screen.opened`、`ui.screen.loaded`、`ui.action.submitted`、`ui.action.resulted`、`ui.error.presented`
-    - [ ] 两个界面进样张页
+    - [x] UI-ACC-001：检查构建版本与资源清单、服务状态；失败可重试
+    - [x] UI-ACC-002：登录与注册表单（实名资格一栏本阶段显示“开发环境已跳过”）
+    - [x] 发 `ui.screen.opened`、`ui.screen.loaded`、`ui.action.submitted`、`ui.action.resulted`、`ui.error.presented`
+    - [x] 两个界面进样张页
   - 完成标准：测试通过；首屏脚本 gzip 后不超过 120 KB；试玩清单第 1、2 步可完成
 
 - [ ] **P1-C04 角色选择、角色创建与顶号确认**（M；依赖 P1-C03）

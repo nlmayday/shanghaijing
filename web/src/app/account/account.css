@@ -1,0 +1,94 @@
+/* 启动检查、登录注册、旋转提示：只用 tokens。844×390 横屏下整屏放得下，不出现滚动条。 */
+.acct-screen {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  height: 100%;
+  padding: var(--safe-min);
+  overflow: auto;
+}
+
+.acct-title {
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--sp-1);
+}
+
+.acct-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: calc(360 * var(--u));
+  padding: var(--sp-4);
+  background: var(--c-surface);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-panel);
+}
+
+.acct-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.acct-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 0;
+  font-size: var(--fs-risk);
+  color: var(--c-text-dim);
+}
+
+.acct-row__value {
+  color: var(--c-info);
+}
+
+.acct-error {
+  margin: 0;
+  font-size: var(--fs-risk);
+  color: var(--c-danger);
+}
+
+.acct-note {
+  margin: 0;
+  text-align: center;
+  color: var(--c-text-dim);
+}
+
+.acct-rotate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  height: 100%;
+  padding: var(--safe-min);
+  text-align: center;
+  font-size: var(--fs-heading);
+}
+
+.acct-rotate__icon {
+  width: calc(48 * var(--u));
+  height: calc(80 * var(--u));
+  border: var(--border-thick) solid var(--c-text);
+  border-radius: var(--r-md);
+  animation: acct-turn calc(var(--dur-slow) * 6) ease-in-out infinite alternate;
+}
+
+@keyframes acct-turn {
+  to {
+    transform: rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-rotate__icon {
+    animation: none;
+  }
+}

@@ -96,3 +96,15 @@
   width: var(--touch-combat);
   height: var(--touch-combat);
 }
+
+/* 界面样张：缩在样张格里，不撑满整屏。 */
+.gallery-screen {
+  position: relative;
+  min-height: calc(200 * var(--u));
+  width: 100%;
+}
+
+.gallery-screen .acct-screen {
+  height: auto;
+  min-height: calc(200 * var(--u));
+}

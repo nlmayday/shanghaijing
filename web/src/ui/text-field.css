@@ -1,0 +1,56 @@
+.ui-textfield {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.ui-textfield__label {
+  font-size: var(--fs-risk);
+  color: var(--c-text-dim);
+}
+
+.ui-textfield__input {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+
+.ui-textfield__input:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.ui-textfield__input::placeholder {
+  color: var(--c-text-disabled);
+}
+
+.ui-textfield[data-view="error"] .ui-textfield__input {
+  border-color: var(--c-danger);
+}
+
+.ui-textfield[data-view="loading"] .ui-textfield__input {
+  animation: ui-pulse calc(var(--dur-slow) * 4) ease-in-out infinite alternate;
+}
+
+.ui-textfield[data-view="disabled"] .ui-textfield__input {
+  color: var(--c-text-disabled);
+  border-color: var(--c-border);
+}
+
+.ui-textfield__note {
+  font-size: var(--fs-risk);
+}
+
+.ui-textfield__note--error {
+  color: var(--c-danger);
+}
+
+.ui-textfield__note--disabled {
+  color: var(--c-text-disabled);
+}

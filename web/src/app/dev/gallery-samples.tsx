@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { rid, type ResourceId } from "../../assets/manifest";
 import type { ConnectionState } from "../../net/connection";
 import { t } from "../../i18n";
+import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
 // 样张页的样本：每个控件五种状态各一个。新控件先加到这里（AGENTS.md §7）。
@@ -12,7 +13,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -177,6 +178,9 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "confirm", title: t("loc.ui.gallery.control.confirm"), states: VIEW_STATES, render: confirmSample },
   { id: "tabs", title: t("loc.ui.gallery.control.tabs"), states: VIEW_STATES, render: tabsSample },
   { id: "progress", title: t("loc.ui.gallery.control.progress"), states: VIEW_STATES, render: progressSample },
+  { id: "text-field", title: t("loc.ui.gallery.control.text_field"), states: VIEW_STATES, render: textFieldSample },
+  { id: "startup-check", title: t("loc.ui.gallery.control.startup_check"), states: VIEW_STATES, render: startupSample },
+  { id: "login", title: t("loc.ui.gallery.control.login"), states: VIEW_STATES, render: loginSample },
 ];
 
 export function stateLabel(state: SampleState): string {

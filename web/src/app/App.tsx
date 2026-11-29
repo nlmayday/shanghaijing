@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactEl
 import { onAssetsStale } from "../assets/runtime";
 import { t } from "../i18n";
 import { Toast } from "../ui/Toast";
-import { Home } from "./Home";
+import { AccountEntry } from "./account/AccountEntry";
 import { resolveRoute, type DevPageId, type PanelId, type Route } from "./routes";
 
 // 世界模块与每个系统面板各自懒加载成独立分包；开发页只在开发构建里打包。
@@ -36,7 +36,7 @@ function NotFound(): ReactElement {
 function renderRoute(route: Route): ReactElement {
   switch (route.kind) {
     case "home":
-      return <Home devPages={devPages !== null} />;
+      return <AccountEntry devPages={devPages !== null} />;
     case "world":
       return <WorldPage />;
     case "panel": {

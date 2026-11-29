@@ -20,6 +20,7 @@ const INTERACTIVE = [
   ".ui-panel__close",
   ".ui-dialog__check",
   ".ui-dialog__input",
+  ".ui-textfield__input",
   ".ui-toast__action",
   ".ui-state__retry",
   ".ui-conn__retry",

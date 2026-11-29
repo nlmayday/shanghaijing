@@ -5,3 +5,8 @@ declare const __SHJ_DEV_PAGES__: boolean;
 
 /** 构建时常量：资源包构建标识，没有时为 null。见 vite.config.ts。 */
 declare const __SHJ_ASSET_BUILD__: string | null;
+
+interface ImportMetaEnv {
+  /** 账号接口地址；不设置则与页面同源。 */
+  readonly VITE_SHJ_API_BASE?: string;
+}
