@@ -1,7 +1,8 @@
-import { LoginOutcome, type CharacterSummary } from "../../gen/shj/v1/account_pb";
+import type { CharacterSummary } from "../../gen/shj/v1/account_pb";
+import { LoginOutcome } from "../../protocol/enums";
 import type { AccountClient, CreateCharacterInput } from "./client";
 import { makeAccountError, type AccountError } from "./errors";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../protocol/enums";
 import type { Result } from "./client";
 
 export type SessionState =

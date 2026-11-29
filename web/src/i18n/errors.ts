@@ -1,4 +1,4 @@
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../protocol/enums";
 import type { CopyKey } from "./index";
 
 // 服务端错误码 → 文案键。面向玩家的文案只在客户端（AGENTS.md §5）。

@@ -1,29 +1,33 @@
-import { create, fromJson, toJson, type DescMessage, type JsonValue, type MessageInitShape, type MessageShape } from "@bufbuild/protobuf";
 import type { RequestIdGenerator } from "../../net";
-import {
-  ConfirmTakeoverRequestSchema,
-  ConfirmTakeoverResponseSchema,
-  CreateCharacterRequestSchema,
-  CreateCharacterResponseSchema,
-  ListCharactersRequestSchema,
-  ListCharactersResponseSchema,
-  LoginRequestSchema,
-  LoginResponseSchema,
-  LogoutRequestSchema,
-  LogoutResponseSchema,
-  RegisterRequestSchema,
-  RegisterResponseSchema,
-  SelectCharacterRequestSchema,
-  SelectCharacterResponseSchema,
-  type ConfirmTakeoverResponse,
-  type CreateCharacterResponse,
-  type ListCharactersResponse,
-  type LoginResponse,
-  type LogoutResponse,
-  type RegisterResponse,
-  type SelectCharacterResponse,
+import type {
+  ConfirmTakeoverResponse,
+  CreateCharacterResponse,
+  ListCharactersResponse,
+  LoginResponse,
+  LogoutResponse,
+  RegisterResponse,
+  SelectCharacterResponse,
 } from "../../gen/shj/v1/account_pb";
-import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/common_pb";
+import {
+  CharacterAppearanceSpec,
+  ConfirmTakeoverRequestSpec,
+  ConfirmTakeoverResponseSpec,
+  CreateCharacterRequestSpec,
+  CreateCharacterResponseSpec,
+  ErrorReplySpec,
+  ListCharactersRequestSpec,
+  ListCharactersResponseSpec,
+  LoginRequestSpec,
+  LoginResponseSpec,
+  LogoutRequestSpec,
+  LogoutResponseSpec,
+  RegisterRequestSpec,
+  RegisterResponseSpec,
+  SelectCharacterRequestSpec,
+  SelectCharacterResponseSpec,
+} from "../../protocol/account-json";
+import { ErrorCode } from "../../protocol/enums";
+import { createMessage, decodeMessage, encodeMessage, type MessageInit, type MessageSpec } from "../../protocol/json-codec";
 import { makeAccountError, type AccountError } from "./errors";
 
 export type Result<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: AccountError };
@@ -64,22 +68,22 @@ function statusFallback(status: number): ErrorCode {
   return status === 503 ? ErrorCode.UNAVAILABLE : ErrorCode.INTERNAL;
 }
 
-async function readJson(res: Response): Promise<JsonValue | undefined> {
+async function readJson(res: Response): Promise<unknown> {
   try {
-    return (await res.json()) as JsonValue;
+    return (await res.json()) as unknown;
   } catch {
     return undefined;
   }
 }
 
 export function createAccountClient(deps: AccountClientDeps): AccountClient {
-  async function call<I extends DescMessage, O extends DescMessage>(
+  async function call<I, O>(
     method: string,
-    reqSchema: I,
-    resSchema: O,
-    init: MessageInitShape<I>,
+    reqSpec: MessageSpec<I>,
+    resSpec: MessageSpec<O>,
+    init: MessageInit<I>,
     authed: boolean,
-  ): Promise<Result<MessageShape<O>>> {
+  ): Promise<Result<O>> {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (authed) {
       const token = deps.getToken();
@@ -90,7 +94,7 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
       res = await deps.fetch(`${deps.baseUrl}/${SERVICE}/${method}`, {
         method: "POST",
         headers,
-        body: JSON.stringify(toJson(reqSchema, create(reqSchema, init))),
+        body: JSON.stringify(encodeMessage(reqSpec, createMessage(reqSpec, init))),
       });
     } catch {
       // 不透传底层异常文本，避免把请求内容带进日志。
@@ -100,7 +104,7 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
     if (!res.ok) return { ok: false, error: parseFailure(res.status, body) };
     if (body === undefined) return { ok: false, error: transportError(ErrorCode.UNAVAILABLE) };
     try {
-      return { ok: true, value: fromJson(resSchema, body) };
+      return { ok: true, value: decodeMessage(resSpec, body) };
     } catch {
       return { ok: false, error: transportError(ErrorCode.UNAVAILABLE) };
     }
@@ -108,7 +112,7 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
 
   return {
     register: (accountName, password) =>
-      call("Register", RegisterRequestSchema, RegisterResponseSchema, {
+      call("Register", RegisterRequestSpec, RegisterResponseSpec, {
         requestId: deps.requestIds(),
         accountName,
         password,
@@ -116,32 +120,32 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
         clientBuild: deps.clientBuild,
       }, false),
     login: (accountName, password) =>
-      call("Login", LoginRequestSchema, LoginResponseSchema, {
+      call("Login", LoginRequestSpec, LoginResponseSpec, {
         accountName,
         password,
         deviceId: deps.deviceId(),
         clientBuild: deps.clientBuild,
       }, false),
-    logout: () => call("Logout", LogoutRequestSchema, LogoutResponseSchema, {}, true),
-    listCharacters: () => call("ListCharacters", ListCharactersRequestSchema, ListCharactersResponseSchema, {}, true),
+    logout: () => call("Logout", LogoutRequestSpec, LogoutResponseSpec, {}, true),
+    listCharacters: () => call("ListCharacters", ListCharactersRequestSpec, ListCharactersResponseSpec, {}, true),
     createCharacter: (input, requestId) =>
-      call("CreateCharacter", CreateCharacterRequestSchema, CreateCharacterResponseSchema, {
+      call("CreateCharacter", CreateCharacterRequestSpec, CreateCharacterResponseSpec, {
         requestId: requestId ?? deps.requestIds(),
         name: input.name,
         classId: input.classId,
-        appearance: { presetId: input.presetId },
+        appearance: createMessage(CharacterAppearanceSpec, { presetId: input.presetId }),
       }, true),
     selectCharacter: (characterId) =>
-      call("SelectCharacter", SelectCharacterRequestSchema, SelectCharacterResponseSchema, { characterId }, true),
+      call("SelectCharacter", SelectCharacterRequestSpec, SelectCharacterResponseSpec, { characterId }, true),
     confirmTakeover: (takeoverToken, confirm) =>
-      call("ConfirmTakeover", ConfirmTakeoverRequestSchema, ConfirmTakeoverResponseSchema, { takeoverToken, confirm }, false),
+      call("ConfirmTakeover", ConfirmTakeoverRequestSpec, ConfirmTakeoverResponseSpec, { takeoverToken, confirm }, false),
   };
 }
 
-function parseFailure(status: number, body: JsonValue | undefined): AccountError {
+function parseFailure(status: number, body: unknown): AccountError {
   if (body !== undefined) {
     try {
-      const reply = fromJson(ErrorReplySchema, body);
+      const reply = decodeMessage(ErrorReplySpec, body);
       if (reply.code !== ErrorCode.UNSPECIFIED) return makeAccountError(reply.code, reply.fieldPaths, false);
     } catch {
       // 落到按状态码归类

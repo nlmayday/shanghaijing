@@ -28,6 +28,21 @@ export default tseslint.config(
     },
   },
   {
+    // 登录前必下的代码不带 protobuf 运行时（DEC-2026-118①）：生成代码只许 import type，
+    // 编解码走 src/protocol 的手写 JSON。运行时随世界模块懒加载。
+    files: ["src/app/account/**", "src/app/panels/roster/**", "src/state/account/**", "src/protocol/**", "src/i18n/**"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/**/test-helpers.ts", "src/protocol/testing/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "@bufbuild/protobuf", allowTypeImports: true, message: "登录前分包不带 protobuf 运行时（DEC-2026-118①）" }],
+          patterns: [{ group: ["**/gen/shj/**"], allowTypeImports: true, message: "生成代码只许 import type；常量用 src/protocol/enums.ts" }],
+        },
+      ],
+    },
+  },
+  {
     // 文案表本身可以写中文。
     files: ["src/i18n/locales/**"],
     rules: { "shj/no-cjk-literal": "off" },

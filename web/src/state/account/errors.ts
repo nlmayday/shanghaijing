@@ -1,4 +1,4 @@
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../protocol/enums";
 import type { CopyKey } from "../../i18n";
 import { errorCopyKey } from "../../i18n/errors";
 
