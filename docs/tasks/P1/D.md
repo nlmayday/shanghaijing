@@ -275,6 +275,7 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 | 2026-11-29 | C 线（P1-C06） | 客户端预测的表现副本 `web/src/world/predict/predict-config.json` 的 `correctionThresholdMm`（1000）取自 `govern/anti_cheat_rules.yaml` 的 `client_correction_m`（1 米），请 D 线在 `formal` 核对测试里加这一项的一致性检查（同 `reconnect-policy.json` 的做法）；服务端若以后能下发该阈值，客户端改为取下发值（ISS-151②） | 待办 |
+| 2026-11-29 | B 线（P1-B03） | 账号接口按客户端 IP 限流（ACCOUNT-AUTH-RATE-V1）。经 nginx 转发时：① `deploy/nginx.conf` 给 `/shj.v1.AccountService/`（及以后的 `/ws`）加 `proxy_set_header X-Real-IP $remote_addr;`；② `shj-gameserver` 装配 `api.NewAccountServer` 时传 `api.TrustedProxyIP(<nginx 所在网段>)`，否则所有玩家共用 nginx 的地址、IP 维度一起被限；③ 装配 `account.NewService` 时：环境取 `account.ParseEnvironment`，实名直通只用 `account.NewDevPassthrough`（正式环境会返回错误，必须让进程拒绝启动），Argon2 参数与账号名密码长度见 ISS-150，会话参数用 `account.BindSessionParams`，限流参数用 `bind.BindAuthRate`，Redis 前缀 `shj:<env>:`（persist/README.md §6.1） | 待处理 |
 
 - [x] **P1-D21 毕业周期全量仿真提速与结论型测试改造**（M；依赖 P1-D20）
   - 依据：DEC-2026-104⑤（百万角色全量 30 分钟内）；`docs/tasks/P1/proposal-d20.md`“第二步正式复测”（单独计时 38 分 26 秒，P0 为 27 分 3 秒）；总指挥 2026-11-29 指示

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -99,26 +100,107 @@ func (r *recEvents) named(name string) []Event {
 	return out
 }
 
+var testSession = SessionParams{SessionTTLMs: 604800000, TicketTTLMs: 60000, TakeoverTTLMs: 120000}
+
 type harness struct {
-	svc    *Service
-	accts  *memAccounts
-	clk    *clock.Fake
-	logs   *bytes.Buffer
-	events *recEvents
+	svc      *Service
+	accts    *memAccounts
+	chars    *memCharacters
+	limiter  *fakeLimiter
+	sessions *memSessions
+	clk      *clock.Fake
+	logs     *bytes.Buffer
+	events   *recEvents
 }
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	h := &harness{accts: newMemAccounts(), clk: clock.NewFake(t0), logs: &bytes.Buffer{}, events: &recEvents{}}
+	h := &harness{accts: newMemAccounts(), chars: newMemCharacters(), limiter: &fakeLimiter{},
+		sessions: newMemSessions(), clk: clock.NewFake(t0), logs: &bytes.Buffer{}, events: &recEvents{}}
 	logger := log.New(h.logs, slog.LevelDebug)
 	rn, err := NewDevPassthrough(context.Background(), EnvTest, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn},
-		Deps{Accounts: h.accts, IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})
+	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession},
+		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions,
+			IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return h
+}
+
+// memCharacters is an in-memory Characters for unit tests.
+type memCharacters struct {
+	mu    sync.Mutex
+	chars map[int64]Character
+	names map[string]int64
+}
+
+func newMemCharacters() *memCharacters {
+	return &memCharacters{chars: map[int64]Character{}, names: map[string]int64{}}
+}
+
+func (m *memCharacters) CreateCharacter(_ context.Context, c Character, nameNorm string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, o := range m.chars {
+		if o.AccountID == c.AccountID && o.CreateRequestID == c.CreateRequestID {
+			return ErrDuplicateRequest
+		}
+		if o.AccountID == c.AccountID && o.Slot == c.Slot {
+			return ErrSlotTaken
+		}
+	}
+	if _, ok := m.names[nameNorm]; ok {
+		return ErrNameTaken
+	}
+	if c.Lifecycle == "" {
+		c.Lifecycle = LifecycleActive
+	}
+	m.chars[c.ID] = c
+	m.names[nameNorm] = c.ID
+	return nil
+}
+
+func (m *memCharacters) CharacterByID(_ context.Context, id int64) (Character, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c, ok := m.chars[id]
+	if !ok {
+		return c, ErrNotFound
+	}
+	return c, nil
+}
+
+func (m *memCharacters) CharacterByRequest(_ context.Context, accountID int64, req string) (Character, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, c := range m.chars {
+		if c.AccountID == accountID && c.CreateRequestID == req {
+			return c, nil
+		}
+	}
+	return Character{}, ErrNotFound
+}
+
+func (m *memCharacters) CharactersByAccount(_ context.Context, accountID int64) ([]Character, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []Character
+	for _, c := range m.chars {
+		if c.AccountID == accountID {
+			out = append(out, c)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Slot < out[j].Slot })
+	return out, nil
+}
+
+func (m *memCharacters) NameTaken(_ context.Context, nameNorm string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.names[nameNorm]
+	return ok, nil
 }

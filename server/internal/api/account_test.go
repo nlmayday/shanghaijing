@@ -20,6 +20,22 @@ import (
 type fakeBackend struct {
 	gotRegister account.RegisterInput
 	regErr      error
+	gotLogin    account.LoginInput
+	login       account.LoginResult
+	loginErr    error
+	gotTakeover string
+	gotConfirm  bool
+	takeoverErr error
+}
+
+func (f *fakeBackend) Login(_ context.Context, in account.LoginInput) (account.LoginResult, error) {
+	f.gotLogin = in
+	return f.login, f.loginErr
+}
+
+func (f *fakeBackend) ConfirmTakeover(_ context.Context, token string, confirm bool) (account.IssuedSession, error) {
+	f.gotTakeover, f.gotConfirm = token, confirm
+	return account.IssuedSession{}, f.takeoverErr
 }
 
 func (f *fakeBackend) Register(_ context.Context, in account.RegisterInput) (int64, error) {

@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -38,7 +39,8 @@ func (NopEvents) Emit(context.Context, Event) {}
 const (
 	EventSessionAuthenticated = "account.session.authenticated"
 	authMethodPwd             = "PASSWORD"
-	riskAllow                 = "ALLOW"
+	// riskAllow: the request passed the three rate dimensions (ISS-150④).
+	riskAllow = "ALLOW"
 )
 
 // Config is the account service's runtime configuration.
@@ -47,37 +49,50 @@ type Config struct {
 	Argon2   Argon2Params
 	Policy   CredentialPolicy
 	RealName RealNameChecker
+	Session  SessionParams
 }
 
 // Deps are the service's collaborators.
 type Deps struct {
-	Accounts Accounts
-	IDs      id.Generator
-	Clock    clock.Clock
-	Log      log.Logger
-	Events   Events
-	Random   io.Reader // crypto/rand.Reader when nil
+	Accounts   Accounts
+	Characters Characters
+	Limiter    AuthLimiter
+	Sessions   SessionStore
+	IDs        id.Generator
+	Clock      clock.Clock
+	Log        log.Logger
+	Events     Events
+	Random     io.Reader // crypto/rand.Reader when nil
 }
 
-// Service implements registration (P1-B02) and, in later tasks, login,
-// sessions and characters.
+// Service implements registration, login, sessions and characters.
 type Service struct {
-	cfg Config
-	d   Deps
+	cfg       Config
+	d         Deps
+	dummyHash string
+	verify    func(password, phc string) (bool, error)
+}
+
+func (c Config) validate() error {
+	if err := c.Argon2.Validate(); err != nil {
+		return err
+	}
+	if err := c.Policy.Validate(); err != nil {
+		return err
+	}
+	if c.RealName == nil {
+		return errors.New("account: no real-name checker assembled")
+	}
+	return c.Session.Validate()
 }
 
 // NewService validates the configuration and wires the service.
 func NewService(cfg Config, d Deps) (*Service, error) {
-	if err := cfg.Argon2.Validate(); err != nil {
+	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
-	if err := cfg.Policy.Validate(); err != nil {
-		return nil, err
-	}
-	if cfg.RealName == nil {
-		return nil, errors.New("account: no real-name checker assembled")
-	}
-	if d.Accounts == nil || d.IDs == nil || d.Clock == nil || d.Log == nil {
+	if d.Accounts == nil || d.Characters == nil || d.Limiter == nil || d.Sessions == nil ||
+		d.IDs == nil || d.Clock == nil || d.Log == nil {
 		return nil, errors.New("account: missing dependency")
 	}
 	if d.Events == nil {
@@ -86,7 +101,20 @@ func NewService(cfg Config, d Deps) (*Service, error) {
 	if d.Random == nil {
 		d.Random = rand.Reader
 	}
-	return &Service{cfg: cfg, d: d}, nil
+	// The dummy hash makes a login for a missing account cost the same
+	// Argon2id work as a real one (P1-B03).
+	dummy, err := HashPassword("", cfg.Argon2, d.Random)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{cfg: cfg, d: d, dummyHash: dummy, verify: VerifyPassword}, nil
+}
+
+// salt is a random member suffix for sliding-window entries.
+func (s *Service) salt() string {
+	b := make([]byte, 8)
+	_, _ = io.ReadFull(s.d.Random, b)
+	return hex.EncodeToString(b)
 }
 
 // RegisterInput is a registration request. Password is never logged.
@@ -99,9 +127,18 @@ type RegisterInput struct {
 	RemoteIP    string
 }
 
-// Register validates the name and password, stores an Argon2id hash and
-// creates the account. It does not log in.
+// Register checks the rate limits, validates the name and password, stores
+// an Argon2id hash and creates the account. It does not log in.
 func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error) {
+	keys := authKeys("", in.DeviceID, in.RemoteIP)
+	v, err := s.d.Limiter.CheckRegister(ctx, keys, s.salt(), s.d.Clock.Now().UnixMilli())
+	if err != nil {
+		return 0, unavailable(err)
+	}
+	if v != VerdictAllowed {
+		s.d.Log.Info(ctx, "register rate limited", slog.Int("verdict", int(v)), log.RequestID(in.RequestID))
+		return 0, verdictError(v)
+	}
 	ident, err := s.cfg.Policy.NormalizeAccountName(in.AccountName)
 	if err != nil {
 		return 0, err

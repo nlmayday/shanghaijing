@@ -33,6 +33,8 @@ const maxBodyBytes = 16 << 10
 // AccountBackend is what the HTTP layer needs from the account service.
 type AccountBackend interface {
 	Register(ctx context.Context, in account.RegisterInput) (int64, error)
+	Login(ctx context.Context, in account.LoginInput) (account.LoginResult, error)
+	ConfirmTakeover(ctx context.Context, takeoverToken string, confirm bool) (account.IssuedSession, error)
 }
 
 // AccountServer routes the account service methods.
@@ -43,18 +45,6 @@ type AccountServer struct {
 	methods map[string]func(*http.Request, []byte) (proto.Message, error)
 }
 
-// ClientIPFunc returns the client address of a request.
-type ClientIPFunc func(*http.Request) string
-
-// RemoteAddrIP is the client address without any proxy header.
-func RemoteAddrIP(r *http.Request) string {
-	host := r.RemoteAddr
-	if i := strings.LastIndexByte(host, ':'); i >= 0 {
-		host = host[:i]
-	}
-	return strings.Trim(host, "[]")
-}
-
 // NewAccountServer wires the routes.
 func NewAccountServer(backend AccountBackend, logger log.Logger, ip ClientIPFunc) *AccountServer {
 	if ip == nil {
@@ -62,7 +52,9 @@ func NewAccountServer(backend AccountBackend, logger log.Logger, ip ClientIPFunc
 	}
 	s := &AccountServer{backend: backend, log: logger, ip: ip}
 	s.methods = map[string]func(*http.Request, []byte) (proto.Message, error){
-		"Register": s.register,
+		"Register":        s.register,
+		"Login":           s.login,
+		"ConfirmTakeover": s.confirmTakeover,
 	}
 	return s
 }
