@@ -1,0 +1,69 @@
+// 移动预测的数据形状。坐标一律是整数毫米（与协议、烘焙产物一致），方向是千分之一度（0 朝东，逆时针增加）。
+import type { CorrectionReason } from "../../gen/shj/v1/world_pb";
+import type { PositionMm } from "../../state/world/types";
+
+export interface PredictConfig {
+  /** 预测位置与权威位置偏差超过它直接回到权威位置，否则平滑收敛。 */
+  readonly correctionThresholdMm: number;
+  readonly smoothMs: number;
+  /** 单次推进的时间上限，防止切后台回来一步跨过大段距离。 */
+  readonly maxStepMs: number;
+  readonly arriveRadiusMm: number;
+  readonly debugLogSize: number;
+}
+
+/** 输入层产出的移动指令（世界坐标，方向为单位向量）。 */
+export type MoveCommand =
+  | { readonly kind: "direction"; readonly dx: number; readonly dy: number }
+  | { readonly kind: "path"; readonly waypoints: readonly PositionMm[] }
+  | { readonly kind: "stop" };
+
+/** 要发给服务端的移动消息，由 wire.ts 转成协议负载。seq 按连接递增。 */
+export type OutgoingMove =
+  | { readonly kind: "direction"; readonly seq: number; readonly angleMdeg: number; readonly reported: PositionMm }
+  | { readonly kind: "path"; readonly seq: number; readonly waypoints: readonly PositionMm[]; readonly reported: PositionMm }
+  | { readonly kind: "stop"; readonly seq: number; readonly facingMdeg: number; readonly reported: PositionMm };
+
+export type PredictNotice = "arrived" | "blocked";
+
+export interface CorrectionInput {
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+  readonly reason: CorrectionReason;
+  readonly lastAcceptedSeq: number;
+  readonly tick: number;
+}
+
+export interface CorrectionRecord {
+  readonly tick: number;
+  readonly reason: CorrectionReason;
+  /** 纠正到来时预测位置与权威位置的距离。 */
+  readonly errorMm: number;
+  readonly action: "snap" | "smooth";
+  readonly lastAcceptedSeq: number;
+  /** 被确认而丢弃的未确认输入个数。 */
+  readonly dropped: number;
+}
+
+export interface PredictView {
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+}
+
+export interface Predictor {
+  /** 用权威位置重置（进入世界、重连快照、复活）。 */
+  reset(position: PositionMm, facingMdeg: number): void;
+  setSpeed(mmPerS: number): void;
+  /** 前摇、动作锁定、死亡期间为 true：不预测位移，也不向服务端发移动意图。 */
+  setLocked(locked: boolean, nowMs: number): void;
+  setTickHz(tickHz: number): void;
+  apply(command: MoveCommand, nowMs: number): void;
+  tick(dtMs: number, nowMs: number): void;
+  onCorrection(c: CorrectionInput, nowMs: number): void;
+  /** 此刻应渲染的自身位置（含纠正后的平滑偏移）。 */
+  view(nowMs: number): PredictView;
+  /** 未被服务端确认的移动消息个数。 */
+  pendingCount(): number;
+  /** 最近的位置纠正记录（新的在后），供调试面板显示原因码。 */
+  corrections(): readonly CorrectionRecord[];
+}

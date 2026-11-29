@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+import { CorrectionReason } from "../../gen/shj/v1/world_pb";
+import { parseBakedMap } from "./bake-map";
+import config from "./predict-config.json";
+import { createPredictor } from "./predictor";
+import { readSampleJson } from "./testing";
+import type { OutgoingMove, PredictConfig, PredictNotice } from "./types";
+
+const map = parseBakedMap(readSampleJson("expected.bake.json"));
+const cfg: PredictConfig = config;
+const SPEED = 4500;
+const STEP_MS = 50;
+
+function setup(start = { xMm: 4000, yMm: 7000 }) {
+  const sent: OutgoingMove[] = [];
+  const notices: PredictNotice[] = [];
+  const p = createPredictor({ map, config: cfg, send: (m) => sent.push(m), notify: (n) => notices.push(n) });
+  p.reset(start, 0);
+  p.setSpeed(SPEED);
+  p.setTickHz(20);
+  let now = 0;
+  const run = (ms: number): void => {
+    for (let t = 0; t < ms; t += STEP_MS) {
+      now += STEP_MS;
+      p.tick(STEP_MS, now);
+    }
+  };
+  return { p, sent, notices, run, now: () => now };
+}
+
+const correction = (xMm: number, yMm: number, reason: CorrectionReason, lastAcceptedSeq = 0, tick = 10) => ({
+  position: { xMm, yMm },
+  facingMdeg: 0,
+  reason,
+  lastAcceptedSeq,
+  tick,
+});
+
+describe("按权威移速预测", () => {
+  it("朝东走 1 秒，位移等于移速", () => {
+    const { p, run, now } = setup({ xMm: 1000, yMm: 7000 });
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(1000);
+    const v = p.view(now());
+    expect(Math.abs(v.position.xMm - (1000 + SPEED))).toBeLessThanOrEqual(2);
+    expect(v.position.yMm).toBe(7000);
+  });
+
+  it("发出带序号和上报位置的方向意图，移动中按 tick 频率重发，不超过 tickHz", () => {
+    const { p, sent, run } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    expect(sent[0]).toMatchObject({ kind: "direction", seq: 1, angleMdeg: 0, reported: { xMm: 4000, yMm: 7000 } });
+    run(1000);
+    expect(sent.length).toBeGreaterThan(5);
+    expect(sent.length).toBeLessThanOrEqual(21);
+    expect(sent.map((m) => m.seq)).toEqual(sent.map((_, i) => i + 1));
+  });
+
+  it("停止指令发 stop 并不再移动", () => {
+    const { p, sent, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    p.apply({ kind: "stop" }, now());
+    const at = p.view(now()).position;
+    run(500);
+    expect(p.view(now()).position).toEqual(at);
+    expect(sent[sent.length - 1]).toMatchObject({ kind: "stop" });
+  });
+
+  it("速度为 0（还没有属性）时不预测", () => {
+    const { p, run, now } = setup();
+    p.setSpeed(0);
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    expect(p.view(now()).position).toEqual({ xMm: 4000, yMm: 7000 });
+  });
+});
+
+describe("与服务端相同的阻挡", () => {
+  it("朝墙走，本地停在墙前，不进入也不压边", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(3000);
+    const x = p.view(now()).position.xMm;
+    expect(x).toBeLessThan(8000);
+    expect(x).toBeGreaterThan(7900);
+  });
+
+  it("点地路径被挡时停下并通知", () => {
+    const { p, run, notices } = setup();
+    p.apply({ kind: "path", waypoints: [{ xMm: 16000, yMm: 7000 }] }, 0);
+    run(3000);
+    expect(notices).toEqual(["blocked"]);
+  });
+
+  it("点地路径走完发 stop 并通知到达", () => {
+    const { p, sent, run, notices, now } = setup();
+    p.apply({ kind: "path", waypoints: [{ xMm: 6000, yMm: 7000 }] }, 0);
+    expect(sent[0]).toMatchObject({ kind: "path", seq: 1 });
+    run(1000);
+    expect(notices).toEqual(["arrived"]);
+    expect(sent[sent.length - 1]).toMatchObject({ kind: "stop" });
+    expect(Math.abs(p.view(now()).position.xMm - 6000)).toBeLessThanOrEqual(cfg.arriveRadiusMm);
+  });
+});
+
+describe("前摇与动作锁定", () => {
+  it("锁定期间不预测移动也不发意图，解锁后继续", () => {
+    const { p, sent, run, now } = setup();
+    p.setLocked(true, 0);
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    expect(p.view(now()).position).toEqual({ xMm: 4000, yMm: 7000 });
+    expect(sent).toEqual([]);
+    p.setLocked(false, now());
+    expect(sent).toHaveLength(1);
+    run(500);
+    expect(p.view(now()).position.xMm).toBeGreaterThan(5000);
+  });
+});
+
+describe("对账", () => {
+  it("确认后丢弃已确认的输入", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(300);
+    const before = p.pendingCount();
+    expect(before).toBeGreaterThan(2);
+    p.onCorrection(correction(5000, 7000, CorrectionReason.DRIFT, 2), now());
+    expect(p.pendingCount()).toBe(before - 2);
+    expect(p.corrections()[0]).toMatchObject({ dropped: 2 });
+  });
+
+  it("偏差在阈值内：位置立即对齐权威，画面平滑收敛", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    const shown = p.view(now()).position;
+    const auth = { xMm: shown.xMm - 400, yMm: shown.yMm };
+    p.onCorrection(correction(auth.xMm, auth.yMm, CorrectionReason.DRIFT), now());
+    expect(p.view(now()).position.xMm).toBe(shown.xMm); // 刚收到时画面不跳
+    const mid = p.view(now() + cfg.smoothMs / 2).position.xMm;
+    expect(mid).toBeLessThan(shown.xMm);
+    expect(mid).toBeGreaterThan(auth.xMm);
+    expect(p.view(now() + cfg.smoothMs).position.xMm).toBe(auth.xMm);
+    expect(p.corrections()[0]).toMatchObject({ action: "smooth", reason: CorrectionReason.DRIFT });
+  });
+
+  it("偏差超过阈值：直接回到权威位置", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    const shown = p.view(now()).position;
+    p.onCorrection(correction(shown.xMm - 3000, shown.yMm, CorrectionReason.DRIFT), now());
+    expect(p.view(now()).position).toEqual({ xMm: shown.xMm - 3000, yMm: shown.yMm });
+    expect(p.corrections()[0]).toMatchObject({ action: "snap" });
+  });
+
+  it("带原因的纠正（被挡）：直接回到权威位置并取消点地路径", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "path", waypoints: [{ xMm: 6000, yMm: 7000 }] }, 0);
+    run(100);
+    const shown = p.view(now()).position;
+    p.onCorrection(correction(shown.xMm - 100, 7000, CorrectionReason.BLOCKED), now());
+    expect(p.view(now()).position).toEqual({ xMm: shown.xMm - 100, yMm: 7000 });
+    run(1000);
+    expect(p.view(now()).position).toEqual({ xMm: shown.xMm - 100, yMm: 7000 });
+  });
+
+  it("纠正后方向移动从权威位置继续", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(300);
+    p.onCorrection(correction(4000, 7000, CorrectionReason.TELEPORT), now());
+    run(500);
+    const x = p.view(now() + cfg.smoothMs).position.xMm;
+    expect(Math.abs(x - (4000 + SPEED / 2))).toBeLessThanOrEqual(2);
+  });
+
+  it("模拟 80 毫秒延迟走 1 分钟：每次对账都只是平滑，没有硬回拉", () => {
+    const { p, run, now } = setup({ xMm: 2000, yMm: 2000 });
+    const lagMm = Math.round((SPEED * 80) / 1000);
+    let dir = 1;
+    p.apply({ kind: "direction", dx: dir, dy: 0 }, 0);
+    for (let i = 0; i < 60; i += 1) {
+      run(1000);
+      const here = p.view(now()).position;
+      if (i % 5 === 4) {
+        p.onCorrection(correction(here.xMm - dir * lagMm, here.yMm, CorrectionReason.DRIFT, 0, i), now());
+      }
+      const x = p.view(now()).position.xMm;
+      if (x > 6000 || x < 1500) {
+        dir = -dir;
+        p.apply({ kind: "direction", dx: dir, dy: 0 }, now());
+      }
+    }
+    expect(p.corrections()).toHaveLength(12);
+    expect(p.corrections().every((c) => c.action === "smooth" && c.errorMm <= lagMm + 5)).toBe(true);
+  });
+
+  it("纠正记录保留原因码，数量有上限", () => {
+    const { p, now } = setup();
+    for (let i = 0; i < cfg.debugLogSize + 5; i += 1) {
+      p.onCorrection(correction(4000, 7000, CorrectionReason.LAG, 0, i), now());
+    }
+    const log = p.corrections();
+    expect(log).toHaveLength(cfg.debugLogSize);
+    expect(log[log.length - 1]).toMatchObject({ reason: CorrectionReason.LAG, tick: cfg.debugLogSize + 4 });
+  });
+});
