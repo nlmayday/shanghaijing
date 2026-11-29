@@ -185,6 +185,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-29 | D 线（P1-D19） | `rules/item` 导出单件合法性校验（如 `item.ValidateInstance(p, inst, class)`：词条池、重复、互斥组与唯一件冷却组冲突、条数与档位在品阶权重范围内、数值与档位表一致、套装与唯一件的部位职业品阶下限，外加现有 `CheckInstanceRules` 与 `Recheck`），以及生成时的初始基础份额（现为私有 `initialShare`）。`sim` 的极端构筑扫描目前在 `server/internal/sim/extreme_check.go`、`extreme_gen.go` 按配置自行核对这几项，导出后改调 `rules/item`，删去 sim 里的副本 | 待处理 |
 | 2026-11-29 | C 线（P1-C04，DEC-2026-118⑤） | 选角时角色在线要区分原因：同账号在别的设备在线 → 返回需顶号确认（走与登录 TAKEOVER_REQUIRED 相同的确认流程）；本账号刚断线、角色仍在在线租约内 → 直接接回（按重连处理，不要求确认、不等待）。B10 的返回需带能区分这两种情况的原因码（必要时走协议增量），C 线按原因分支 | 待处理 |
 | 2026-11-29 | C 线（P1-C03，DEC-2026-117） | 实现同源 `GET /healthz`：200 正常、503 维护、其他视为不可用；与 P1-G02 健康检查合一，返回构建号与配置哈希，不返回主机名、内网地址、依赖服务细节与错误堆栈；版本校验只比协议版本号，`client_build` 只记日志不拒绝登录 | 待处理 |
 | 2026-11-29 | C 线（P1-C01，c5a6e93） | 网关对接口径，B07/B08/B09 实现时按此写测试：① 版本窗口含 P1（协议版本 2）；② EnterWorldRequest、RespawnRequest 的应答回带同一 request_id；③ SkillSubmit 失败以带同一 request_id 的 ErrorReply 返回；④ DisconnectNotice 先作为一帧发出再关连接，“可重连”类断开后网关须立即接受新票据；⑤ 心跳应答由客户端网络层自己消费；⑥ AUTH_TICKET_* 不视为会话丢失（客户端换新票据重连），AUTH_SESSION_INVALID/REVOKED/TAKEOVER_EXPIRED 与 SessionTakenOver 视为会话丢失 | 待处理 |
