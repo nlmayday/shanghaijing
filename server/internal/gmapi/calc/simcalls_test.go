@@ -36,8 +36,8 @@ func TestCalcGrowthTimeFormal(t *testing.T) {
 	}
 }
 
-// P0-D15 待核项: the repair-cap item (wild fan souls 5.6 × the cap in
-// lianqi, not meeting 24 §5) and the fragment supply item.
+// P0-D15 待核项: the repair-cap item (wild fan souls 0.96 × the cap in
+// lianqi after DEC-2026-112, within 24 §5) and the fragment supply item.
 func TestListReviewItemsFormal(t *testing.T) {
 	resp := formalReviewItems(t)
 	items := map[string]*pb.ReviewItem{}
@@ -52,8 +52,8 @@ func TestListReviewItemsFormal(t *testing.T) {
 	}
 	found := 0
 	for _, v := range rc.GetResults() {
-		if (v.GetKey() == "fan.HUANG.lianqi.ratio" && v.GetValueMicro() == 5_600_000) ||
-			(v.GetKey() == "fan.HUANG.lianqi.capped_cost" && v.GetValueMicro() == 25*1_000_000) {
+		if (v.GetKey() == "fan.HUANG.lianqi.ratio" && v.GetValueMicro() == 960_000) ||
+			(v.GetKey() == "fan.HUANG.lianqi.capped_cost" && v.GetValueMicro() == 24*1_000_000) {
 			found++
 		}
 	}
