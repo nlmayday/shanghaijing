@@ -31,6 +31,8 @@ export interface BudgetCategory {
   readonly match: readonly string[];
   /** gzip 后字节上限；null 表示只在开发构建出现、不计预算。 */
   readonly limitGzipBytes: number | null;
+  /** 上限的来历（JSON 不能写注释）。 */
+  readonly note?: string;
 }
 
 export interface BudgetConfig {
@@ -42,6 +44,18 @@ export interface BudgetConfig {
    * 算进动态引用它的那个加载单元（几种渲染器都计入，偏保守）。
    */
   readonly ownedDynamic?: readonly string[];
+  /** 首屏 + 登录前必下分包的合计检查（DEC-2026-118③）。 */
+  readonly preLogin?: PreLoginBudget;
+}
+
+export interface PreLoginBudget {
+  /** 计入合计的类别：首屏与登录前必下的懒加载分包。 */
+  readonly categories: readonly string[];
+  readonly limitGzipBytes: number;
+  /** 这些分包里不许出现的模块路径片段。 */
+  readonly forbidden: readonly string[];
+  /** 上限的来历（JSON 不能写注释）。 */
+  readonly note?: string;
 }
 
 export interface BudgetUnit {
@@ -112,6 +126,33 @@ function makeUnit(name: string, cat: BudgetCategory, chunks: Set<string>, byName
   };
 }
 
+export const PRE_LOGIN_NAME = "首屏 + 登录前必下";
+
+/** 首屏与登录前必下分包的合计（共享块只算一次），并检查其中没有禁止的模块（DEC-2026-118③）。 */
+function preLoginUnit(
+  budget: PreLoginBudget,
+  units: readonly BudgetUnit[],
+  byName: ReadonlyMap<string, ManifestChunk>,
+  errors: string[],
+): BudgetUnit {
+  const chunks = new Set(units.filter((u) => budget.categories.includes(u.category)).flatMap((u) => u.chunks));
+  for (const name of chunks) {
+    for (const mod of byName.get(name)?.modules ?? []) {
+      const hit = budget.forbidden.find((f) => mod.includes(f));
+      if (hit) errors.push(`登录前分包 ${name} 含有禁止的模块 ${mod}（匹配 ${hit}）`);
+    }
+  }
+  const gzipBytes = sumGzip(chunks, byName);
+  return {
+    name: PRE_LOGIN_NAME,
+    category: "pre-login",
+    chunks: [...chunks].sort(),
+    gzipBytes,
+    limitGzipBytes: budget.limitGzipBytes,
+    marginBytes: budget.limitGzipBytes - gzipBytes,
+  };
+}
+
 export function checkBudget(manifest: BuildManifest, config: BudgetConfig): BudgetReport {
   const byName = new Map(manifest.chunks.map((c) => [c.fileName, c]));
   const owned = config.ownedDynamic ?? [];
@@ -151,6 +192,8 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
     const own = new Set([...staticClosure(chunk.fileName, byName, isOwned)].filter((n) => !firstScreen.has(n)));
     units.push(makeUnit(facade, cat, own, byName));
   }
+
+  if (config.preLogin) units.push(preLoginUnit(config.preLogin, units, byName, errors));
 
   for (const u of units) {
     if (u.marginBytes !== null && u.marginBytes < 0) {

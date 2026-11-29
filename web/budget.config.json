@@ -3,11 +3,22 @@
     { "id": "first-screen", "match": ["index.html"], "limitGzipBytes": 122880 },
     { "id": "world", "match": ["src/world/"], "limitGzipBytes": 358400 },
     { "id": "panel", "match": ["src/app/panels/"], "limitGzipBytes": 40960 },
-    { "id": "session", "match": ["src/app/account/services.ts"], "limitGzipBytes": 49152 },
+    {
+      "id": "session",
+      "match": ["src/app/account/services.ts"],
+      "limitGzipBytes": 7885,
+      "note": "DEC-2026-118③：去掉 protobuf 运行时后实测 6267 字节（6.1 KB）×1.25，向上取整到 7.7 KB"
+    },
     { "id": "dev", "match": ["src/app/dev/"], "limitGzipBytes": null }
   ],
   "forbiddenInFirstScreen": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
   "ownedDynamic": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
+  "preLogin": {
+    "categories": ["first-screen", "session"],
+    "limitGzipBytes": 81920,
+    "forbidden": ["/@bufbuild/protobuf/", "src/gen/"],
+    "note": "DEC-2026-117⑥、118③：首屏 + 登录前必下分包合计目标 80 KB；protobuf 运行时只随世界模块懒加载"
+  },
   "layers": [
     { "id": "net", "entry": "src/net/index.ts", "limitGzipBytes": null },
     { "id": "world-state", "entry": "src/state/world/index.ts", "limitGzipBytes": null }

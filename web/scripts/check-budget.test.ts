@@ -152,3 +152,64 @@ describe("包体积预算", () => {
     expect(bad.stderr).toContain("src/world/WorldPage.tsx");
   });
 });
+
+// DEC-2026-118③：首屏 + 登录前必下分包（session 类别）合计上限，且都不含 protobuf 运行时与生成代码。
+describe("登录前下载合计", () => {
+  const servicesChunk = {
+    fileName: "assets/services-s.js",
+    isEntry: false,
+    isDynamicEntry: true,
+    facade: "src/app/account/services.ts",
+    imports: ["assets/shared-c.js"],
+    dynamicImports: [],
+    modules: ["src/app/account/services.ts", "src/protocol/json-codec.ts"],
+    gzipBytes: 5000,
+  };
+  const withServices = (extraModules: readonly string[] = []): BuildManifest => {
+    const manifest = loadFixture();
+    return { ...manifest, chunks: [...manifest.chunks, { ...servicesChunk, modules: [...servicesChunk.modules, ...extraModules] }] };
+  };
+  const preLoginConfig = (limit: number): BudgetConfig => ({
+    ...exact,
+    categories: [...exact.categories, { id: "session", match: ["src/app/account/services.ts"], limitGzipBytes: 5000 }],
+    preLogin: { categories: ["first-screen", "session"], limitGzipBytes: limit, forbidden: ["/@bufbuild/protobuf/", "src/gen/"] },
+  });
+  const runtime = "node_modules/.pnpm/@bufbuild+protobuf@2.17.0/node_modules/@bufbuild/protobuf/dist/esm/from-json.js";
+
+  it("合计 = 首屏 + session 分包（共享块只算一次），刚好等于上限时通过", () => {
+    const report = checkBudget(withServices(), preLoginConfig(107000));
+    expect(report.errors).toEqual([]);
+    const unit = report.units.find((u) => u.category === "pre-login");
+    expect(unit?.gzipBytes).toBe(107000);
+    expect(unit?.marginBytes).toBe(0);
+    expect(unit?.chunks).toEqual(["assets/index-a.js", "assets/services-s.js", "assets/shared-c.js"]);
+  });
+
+  it("超出 1 字节时失败并写明是登录前合计", () => {
+    const report = checkBudget(withServices(), preLoginConfig(106999));
+    expect(report.errors).toHaveLength(1);
+    expect(report.errors[0]).toContain("首屏 + 登录前必下");
+  });
+
+  it("登录前分包含 protobuf 运行时或生成代码时失败", () => {
+    const report = checkBudget(withServices([runtime, "src/gen/shj/v1/common_pb.ts"]), preLoginConfig(107000));
+    expect(report.errors.join("\n")).toContain(runtime);
+    expect(report.errors.join("\n")).toContain("src/gen/shj/v1/common_pb.ts");
+  });
+
+  it("世界分包里的 protobuf 运行时不算登录前", () => {
+    const manifest = withServices();
+    const tainted: BuildManifest = {
+      ...manifest,
+      chunks: manifest.chunks.map((c) => (c.fileName === "assets/WorldPage-b.js" ? { ...c, modules: [...c.modules, runtime] } : c)),
+    };
+    expect(checkBudget(tainted, preLoginConfig(107000)).errors).toEqual([]);
+  });
+
+  it("仓库预算：登录前合计上限 80 KB，禁止 protobuf 运行时与生成代码", () => {
+    const real = JSON.parse(readFileSync(fileURLToPath(new URL("../budget.config.json", import.meta.url)), "utf8")) as BudgetConfig;
+    expect(real.preLogin?.limitGzipBytes).toBe(80 * 1024);
+    expect(real.preLogin?.categories).toEqual(["first-screen", "session"]);
+    expect(real.preLogin?.forbidden).toEqual(expect.arrayContaining(["/@bufbuild/protobuf/", "src/gen/"]));
+  });
+});
