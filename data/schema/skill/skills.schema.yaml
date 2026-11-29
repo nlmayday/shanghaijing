@@ -205,10 +205,12 @@ properties:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   # —— 表现 ——
+  # 预警引用客户端特效注册表条目（小写 fx_…，DEC-2026-114、ISS-160）；VFX_… 资源 ID 是待 P1-F03 替换的旧写法。
   telegraph_asset:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+      - {type: string, pattern: "^fx_[a-z0-9_]+$"}
   cast_cue:
     oneOf:
       - {type: "null"}

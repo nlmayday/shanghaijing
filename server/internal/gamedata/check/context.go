@@ -79,6 +79,9 @@ type Context struct {
 	// Maps are the map sources under data/maps (P1-S05); nil disables the
 	// map checks (the runtime loader does not read map sources).
 	Maps *mapsrc.Set
+	// Scope is the stage scope list (P1-D06); nil means no scope: count and
+	// resource checks run on every object.
+	Scope *Scope
 }
 
 // LoadSupport reads the targets and state-machine list under schemaDir.

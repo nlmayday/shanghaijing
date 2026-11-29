@@ -61,6 +61,9 @@ func run(t *testing.T, args ...string) (int, string) {
 	t.Helper()
 	var out bytes.Buffer
 	app := app{clock: clock.NewFake(time.Date(2026, 11, 28, 4, 0, 0, 0, time.UTC)), out: &out}
+	if len(args) > 0 && args[0] == "check" {
+		args = append(args[:len(args):len(args)], "-scope", "none") // the workspace holds none of the stage's objects
+	}
 	code := app.run(args)
 	return code, out.String()
 }
@@ -134,7 +137,7 @@ func TestCheckJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &rep); err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.Results) != 34 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
+	if len(rep.Results) != 37 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
 		t.Fatalf("report %+v", rep)
 	}
 	if len(rep.Documents) < 2 {

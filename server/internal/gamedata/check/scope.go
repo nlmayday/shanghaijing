@@ -1,0 +1,263 @@
+package check
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// Scope is the stage scope list (P1-D06): the maps, monsters, skills and
+// resources a stage has switched on. Count-type checks and the resource check
+// run on these objects; what lies outside is reported as "尚无数据", never
+// as passed.
+type Scope struct {
+	Stage     string     `json:"stage"`
+	Classes   []string   `json:"classes"`
+	Maps      []ScopeMap `json:"maps"`
+	Monsters  []string   `json:"monsters"`
+	Skills    []string   `json:"skills"`
+	Resources []string   `json:"resources"`
+}
+
+// ScopeMap is one enabled map with the navmesh version and the content hash
+// of its bake product, pinned together.
+type ScopeMap struct {
+	ID              string `json:"id"`
+	NavmeshVersion  int64  `json:"navmesh_version"`
+	BakeContentHash string `json:"bake_content_hash"`
+}
+
+// ScopeFile is the stage scope list under data/schema.
+const ScopeFile = "_common/stage_scope.yaml"
+
+// LoadScope reads the stage scope list; a missing file is no scope (nil).
+func LoadScope(schemaDir string) (*Scope, error) {
+	return LoadScopeFile(filepath.Join(schemaDir, ScopeFile))
+}
+
+// LoadScopeFile reads a stage scope list from a path; a missing file is no
+// scope (nil).
+func LoadScopeFile(p string) (*Scope, error) {
+	if _, err := os.Stat(p); os.IsNotExist(err) {
+		return nil, nil
+	}
+	var s Scope
+	if err := readJSONish(p, &s); err != nil {
+		return nil, err
+	}
+	if s.Stage == "" {
+		return nil, fmt.Errorf("%s: stage is empty", p)
+	}
+	return &s, nil
+}
+
+// ScopeTextCatalog is the CFG-CHK-011 catalog of a stage: its resource list,
+// and no localization key list (the client text table is not exported yet).
+func ScopeTextCatalog(s *Scope) *TextCatalog {
+	tc := &TextCatalog{Resources: map[string]bool{}}
+	for _, r := range s.Resources {
+		tc.Resources[r] = true
+	}
+	return tc
+}
+
+func (s *Scope) hasMap(id string) bool {
+	return slices.ContainsFunc(s.Maps, func(m ScopeMap) bool { return m.ID == id })
+}
+
+// covers reports whether the stage scope list speaks about a table's rows at
+// all, and whether the row is in scope.
+func (s *Scope) covers(table string, d map[string]any) (covered, in bool) {
+	switch table {
+	case "skill/skills":
+		return true, slices.Contains(s.Skills, str(d, "id"))
+	case "monster/monster_templates":
+		return true, slices.Contains(s.Monsters, str(d, "id"))
+	case "world/maps":
+		return true, s.hasMap(str(d, "map_id"))
+	case "world/spawn_groups":
+		return true, s.hasMap(str(d, "map_id"))
+	}
+	return false, false
+}
+
+func requireScope(c *Context) string {
+	if c.Scope == nil {
+		return "未加载阶段范围清单（data/schema/" + ScopeFile + "）"
+	}
+	return ""
+}
+
+var resourceIDPattern = regexp.MustCompile(`^(CHR|SKL|EQP|SOL|MON|ENV|VFX|UI|CIN)_[A-Z0-9]+_[A-Z0-9]+_[A-Z]+_V[0-9]{3}$`)
+var hashPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// checkStageScope is CFG-X-STAGE-SCOPE: every object the list names exists in
+// its table, no ID repeats, skill owners and spawn pools stay inside the list,
+// resource IDs and map pins are well formed.
+func checkStageScope(c *Context) []Finding {
+	s := c.Scope
+	var out []Finding
+	out = append(out, c.scopeIDs("class/classes", "classes", s.Classes, "id")...)
+	out = append(out, c.scopeIDs("skill/skills", "skills", s.Skills, "id")...)
+	out = append(out, c.scopeIDs("monster/monster_templates", "monsters", s.Monsters, "id")...)
+	mapIDs := make([]string, len(s.Maps))
+	for i, m := range s.Maps {
+		mapIDs[i] = m.ID
+		if !hashPattern.MatchString(m.BakeContentHash) {
+			out = append(out, failTable(ExtraStageScope, "stage_scope", "maps[%s].bake_content_hash %q is not a 64-digit lowercase hex SHA-256", m.ID, m.BakeContentHash))
+		}
+	}
+	out = append(out, c.scopeIDs("world/maps", "maps", mapIDs, "map_id")...)
+	out = append(out, c.scopeOwners()...)
+	seen := map[string]bool{}
+	for _, r := range s.Resources {
+		switch {
+		case !resourceIDPattern.MatchString(r):
+			out = append(out, failTable(ExtraStageScope, "stage_scope", "resources: %s is not a resource ID", r))
+		case seen[r]:
+			out = append(out, failTable(ExtraStageScope, "stage_scope", "resources: duplicate %s", r))
+		}
+		seen[r] = true
+	}
+	return out
+}
+
+// scopeIDs checks one list against its table: unique, and present when the
+// table has data.
+func (c *Context) scopeIDs(table, list string, ids []string, key string) []Finding {
+	var out []Finding
+	have := map[string]bool{}
+	for _, r := range c.Snap.TableRows(table) {
+		have[str(r.Data, key)] = true
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		switch {
+		case seen[id]:
+			out = append(out, failTable(ExtraStageScope, table, "stage scope %s: duplicate %s", list, id))
+		case c.loaded(table) && !have[id]:
+			out = append(out, failTable(ExtraStageScope, table, "stage scope %s: %s not found in %s", list, id, table))
+		}
+		seen[id] = true
+	}
+	return out
+}
+
+// scopeOwners keeps in-scope skills and spawn pools inside the list.
+func (c *Context) scopeOwners() []Finding {
+	s := c.Scope
+	var out []Finding
+	for _, r := range c.rows("skill/skills") {
+		if !slices.Contains(s.Skills, rowID(r)) {
+			continue
+		}
+		if o := str(r.Data, "class_owner"); o != "" && !slices.Contains(s.Classes, o) {
+			out = append(out, fail(ExtraStageScope, r, "/class_owner", "skill %s: class_owner %s is not in the stage scope classes", rowID(r), o))
+		}
+		if o := str(r.Data, "monster_owner"); o != "" && !slices.Contains(s.Monsters, o) {
+			out = append(out, fail(ExtraStageScope, r, "/monster_owner", "skill %s: monster_owner %s is not in the stage scope monsters", rowID(r), o))
+		}
+	}
+	for _, r := range c.rows("world/spawn_groups") {
+		if !s.hasMap(str(r.Data, "map_id")) {
+			continue
+		}
+		for _, m := range strs(list(r.Data, "monster_pool")) {
+			if !slices.Contains(s.Monsters, m) {
+				out = append(out, fail(ExtraStageScope, r, "/monster_pool", "spawn group %s on in-scope map %s names monster %s which is not in the stage scope", rowID(r), str(r.Data, "map_id"), m))
+			}
+		}
+	}
+	return out
+}
+
+// countNoData builds the "尚无数据" lines of a count-type check.
+func (c *Context) countNoData(table, label string, inScope func(map[string]any) bool) string {
+	total, in := 0, 0
+	for _, r := range c.rows(table) {
+		total++
+		if inScope(r.Data) {
+			in++
+		}
+	}
+	if total == in {
+		return ""
+	}
+	return fmt.Sprintf("%s：范围内 %d/%d，其余 %d 个尚无本阶段运行时数据（%s）", label, in, total, total-in, table)
+}
+
+func lines(ss ...string) []string {
+	var out []string
+	for _, s := range ss {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (c *Context) inList(l []string) func(map[string]any) bool {
+	return func(d map[string]any) bool { return slices.Contains(l, str(d, "id")) }
+}
+
+// noDataCounts is the 尚无数据 note of CFG-CHK-002.
+func noDataCounts(c *Context) []string {
+	return lines(
+		c.countNoData("class/classes", "门派", c.inList(c.Scope.Classes)),
+		c.countNoData("skill/skills", "技能", c.inList(c.Scope.Skills)),
+	)
+}
+
+// noDataMonsters is the 尚无数据 note of CFG-CHK-005.
+func noDataMonsters(c *Context) []string {
+	return lines(c.countNoData("monster/monster_templates", "怪物", c.inList(c.Scope.Monsters)))
+}
+
+// noDataWorld is the 尚无数据 note of CFG-CHK-009: regions and maps the stage
+// has not entered.
+func noDataWorld(c *Context) []string {
+	have := map[string]bool{}
+	for _, m := range c.rows("world/maps") {
+		if c.Scope.hasMap(str(m.Data, "map_id")) {
+			have[str(m.Data, "region_id")] = true
+		}
+	}
+	var out []string
+	for _, r := range c.rows("world/regions") {
+		if !have[rowID(r)] {
+			out = append(out, fmt.Sprintf("区域 %s：没有范围内的地图，点位与重叠检查尚无数据", rowID(r)))
+		}
+	}
+	for _, m := range c.rows("world/maps") {
+		if !c.Scope.hasMap(str(m.Data, "map_id")) {
+			out = append(out, fmt.Sprintf("地图 %s：不在范围清单内，点位与重叠检查尚无数据", str(m.Data, "map_id")))
+		}
+	}
+	return out
+}
+
+// noDataText is the 尚无数据 note of CFG-CHK-011: tables the list does not
+// cover are not checked.
+func noDataText(c *Context) []string {
+	var domains []string
+	tables := 0
+	for _, name := range c.Snap.Tables() {
+		if covered, _ := c.Scope.covers(name, nil); !covered && len(c.Snap.TableRows(name)) > 0 {
+			tables++
+			if d := domainOf(name); !slices.Contains(domains, d) {
+				domains = append(domains, d)
+			}
+		}
+	}
+	if tables == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("%d 张表（配置域 %s）不在范围清单内，资源引用尚无数据；文案键等客户端文案表导出后再检查", tables, strings.Join(domains, "、"))}
+}
+
+// scopedNoDataRefs moves CFG-CHK-001's "target domain has no data" warnings
+// out of the findings and into the 尚无数据 lines (they are not failures).
+func scopedNoDataRefs(f Finding) bool { return strings.Contains(f.Message, "which has no data yet") }

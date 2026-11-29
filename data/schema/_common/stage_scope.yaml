@@ -1,0 +1,48 @@
+# 阶段范围清单（P1-D06）：本阶段已启用的门派、地图、怪物、技能与资源。
+# 受版本控制。校验器读它来决定数量类校验和资源校验的范围（CFG-X-STAGE-SCOPE、CFG-X-MAP-BAKE、CFG-CHK-011）；
+# 清单外的对象，报告里写“尚无数据”，不算通过。进入新阶段、启用新对象时在同一个提交里改这里。
+# maps[].navmesh_version 与 bake_content_hash 成对固定：地图几何一改，烘焙产物哈希就变，
+# 必须同时把 navmesh_version 加一并更新哈希，否则 CFG-X-MAP-BAKE 拒绝。
+# 哈希取自 make maps 的输出（shj-mapbake 打印的 content_hash）。
+sources: [docs/tasks/P1/D.md P1-D06, 06_data/04§14、§16、§17]
+stage: P1
+classes: [qmj]
+maps:
+  - id: w01
+    navmesh_version: 1
+    bake_content_hash: 2eecaa9e7f327333aa2aa770560d591311d7e9432e548717e2cfcf30e8abce72
+monsters: [m101, m102, m103]
+skills:
+  - qmj_a0
+  - qmj_a1
+  - qmj_a2
+  - qmj_a3
+  - qmj_s1
+  - qmj_s2
+  - qmj_q1
+  - qmj_q2
+  - n01_bite
+  - n01_punch
+  - n02_venom
+# 预警形状不出图（DEC-2026-114），不在此登记；VFX_…_TELEGRAPH_… 旧写法待 P1-F03 改为 fx_telegraph_*。
+resources:
+  - SKL_QMJA0_DEFAULT_ICON_V001
+  - SKL_QMJA1_DEFAULT_ICON_V001
+  - SKL_QMJA2_DEFAULT_ICON_V001
+  - SKL_QMJA3_DEFAULT_ICON_V001
+  - SKL_QMJS1_DEFAULT_ICON_V001
+  - SKL_QMJS2_DEFAULT_ICON_V001
+  - SKL_QMJQ1_DEFAULT_ICON_V001
+  - SKL_QMJQ2_DEFAULT_ICON_V001
+  - SKL_N01BITE_DEFAULT_ICON_V001
+  - SKL_N01PUNCH_DEFAULT_ICON_V001
+  - SKL_N02VENOM_DEFAULT_ICON_V001
+  - MON_M101_DEFAULT_SPRITE_V001
+  - MON_M102_DEFAULT_SPRITE_V001
+  - MON_M103_DEFAULT_SPRITE_V001
+  - MON_TESTDUMMY_DEFAULT_SPRITE_V001
+  - CHR_QMJ_DEFAULT_SPRITE_V001
+  - ENV_QINGQIU_OUTER_ATLAS_V001
+  - UI_SAFEZONE_DEFAULT_ICON_V001
+  - UI_DEATH_DEFAULT_ICON_V001
+  - UI_RESPAWN_DEFAULT_ICON_V001

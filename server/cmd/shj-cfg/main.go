@@ -121,5 +121,9 @@ func (a app) context(c common, reg *schema.Registry, snap *gamedata.Snapshot) (*
 	if err != nil {
 		return nil, err
 	}
-	return &check.Context{Snap: snap, Schemas: reg, Targets: targets, StateMachines: machines, Binders: checkbind.Binders()}, nil
+	scope, err := check.LoadScope(c.schema)
+	if err != nil {
+		return nil, err
+	}
+	return &check.Context{Snap: snap, Schemas: reg, Targets: targets, StateMachines: machines, Binders: checkbind.Binders(), Scope: scope}, nil
 }

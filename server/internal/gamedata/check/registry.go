@@ -82,6 +82,12 @@ type Check struct {
 	Pending []string
 	// Extra marks the checks outside the numbered catalog (P0-D06).
 	Extra bool
+	// Scoped lists what lies outside the stage scope and has no data yet
+	// (P1-D06); called only when a stage scope list is loaded.
+	Scoped func(*Context) []string
+	// NoDataFinding picks the findings that are not failures but "尚无数据"
+	// notes once a stage scope list is loaded.
+	NoDataFinding func(Finding) bool
 }
 
 // Registry holds the checks in report order.
@@ -118,12 +124,15 @@ func (r *Registry) Get(id string) (Check, bool) {
 
 // Result is one line of the report.
 type Result struct {
-	ID       string    `json:"id"`
-	Title    string    `json:"title"`
-	Level    Level     `json:"level"`
-	Status   Status    `json:"status"`
-	Reason   string    `json:"reason,omitempty"`
-	Pending  []string  `json:"pending,omitempty"`
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Level   Level    `json:"level"`
+	Status  Status   `json:"status"`
+	Reason  string   `json:"reason,omitempty"`
+	Pending []string `json:"pending,omitempty"`
+	// NoData lists what lies outside the stage scope: reported as 尚无数据,
+	// never as passed (P1-D06).
+	NoData   []string  `json:"no_data,omitempty"`
 	Extra    bool      `json:"extra,omitempty"`
 	Findings []Finding `json:"findings"`
 }
@@ -198,11 +207,35 @@ func (r *Registry) runOne(ctx *Context, c Check, pre []Finding) Result {
 			res.Findings = append(res.Findings, c.Run(ctx)...)
 		}
 	}
+	if res.Status == StatusActive && ctx.Scope != nil {
+		res.NoData = scopeNotes(ctx, c, &res)
+	}
 	res.Findings = dedupe(res.Findings)
 	if res.Findings == nil {
 		res.Findings = []Finding{}
 	}
 	return res
+}
+
+// scopeNotes collects the 尚无数据 lines of a check under a stage scope list,
+// moving the findings the check marks as such out of res.Findings.
+func scopeNotes(ctx *Context, c Check, res *Result) []string {
+	var notes []string
+	if c.Scoped != nil {
+		notes = append(notes, c.Scoped(ctx)...)
+	}
+	if c.NoDataFinding != nil {
+		kept := res.Findings[:0:0]
+		for _, f := range res.Findings {
+			if !f.Blocking && c.NoDataFinding(f) {
+				notes = append(notes, f.String())
+				continue
+			}
+			kept = append(kept, f)
+		}
+		res.Findings = kept
+	}
+	return notes
 }
 
 func dedupe(fs []Finding) []Finding {

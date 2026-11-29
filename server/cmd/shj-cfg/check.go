@@ -45,6 +45,7 @@ func (a app) runCheck(args []string) int {
 	release := fs.Bool("release", false, "publication mode: CFG-CHK-013 and references into empty tables block")
 	jsonOut := fs.String("json", "", "also write the machine-readable report to this file")
 	textCatalog := fs.String("text", "", "localization keys and asset IDs ({keys: [...], resources: [...]}) for CFG-CHK-011")
+	scopeFile := fs.String("scope", "", "stage scope list (default <schema>/"+check.ScopeFile+"; \"none\" runs without a scope)")
 	mapsDir := fs.String("maps", "", "map sources (default <root>/data/maps; data/maps/README.md)")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
@@ -59,12 +60,25 @@ func (a app) runCheck(args []string) int {
 		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
 		return exitUsage
 	}
+	switch *scopeFile {
+	case "":
+	case "none":
+		ctx.Scope = nil
+	default:
+		if ctx.Scope, err = check.LoadScopeFile(*scopeFile); err != nil {
+			fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+			return exitUsage
+		}
+	}
 	ctx.Release = *release || snap.Identity().Release
 	if *textCatalog != "" {
 		if ctx.Text, err = check.LoadTextCatalog(*textCatalog); err != nil {
 			fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
 			return exitUsage
 		}
+	}
+	if ctx.Text == nil && ctx.Scope != nil {
+		ctx.Text = check.ScopeTextCatalog(ctx.Scope) // the stage's resource list; no key list yet
 	}
 	if *mapsDir == "" {
 		*mapsDir = filepath.Join(*root, "data", "maps")

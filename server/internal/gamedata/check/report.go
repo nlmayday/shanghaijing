@@ -23,6 +23,8 @@ func (r Result) Outcome() string {
 		return fmt.Sprintf("告警%d", warn)
 	case r.Status != StatusActive:
 		return "—"
+	case len(r.NoData) > 0:
+		return "范围内通过"
 	}
 	return "通过"
 }
@@ -64,6 +66,9 @@ func (rep Report) WriteText(w io.Writer) {
 		fmt.Fprintf(w, "%s%-13s %s %-7s %s\n", prefix, r.ID, pad(string(r.Status), 13), r.Outcome(), r.Describe())
 		for _, p := range r.Pending {
 			fmt.Fprintf(w, "      待启用：%s\n", p)
+		}
+		for _, n := range r.NoData {
+			fmt.Fprintf(w, "      尚无数据：%s\n", n)
 		}
 	}
 	if len(rep.Schema) > 0 {
