@@ -40,6 +40,12 @@
     - [x] 注册接口（HTTP）；实名校验留成接口，开发环境注入直通实现并打一条醒目的启动日志，仅 dev、test 环境可装配直通实现；直通实现只回答“允许（开发环境已跳过）”，不改写账号实名字段（DEC-2026-106⑤）
     - [x] 发 `account.session.authenticated`（`new_account=true`）
   - 完成标准：测试通过；新增的第三方依赖只有 Argon2 实现，提交说明写明理由
+  - 跟进（ISS-150 裁决 2026-11-29）：
+    - [x] 账号名 4–20 位 `[A-Za-z0-9_]`、按小写判重；密码 8–64 位可打印 ASCII（含空格）
+    - [x] 新参数集 `ACCOUNT-PASSWORD-V1`（长度与 Argon2id 参数，Schema 逐键校验），正式值 m=19 MiB、t=2、p=1；`account.BindPasswordParams` 读取
+    - [x] PHC 哈希串自带参数；登录成功时发现旧参数即按新参数重算并比较旧值后写回
+    - [x] 全局哈希并发上限 `HashConcurrency` 与排队超时 `HashWait`（运行配置），超时返回 `UNAVAILABLE`，不计登录失败
+    - [x] 退出登录会话版本加一（persist/README §6.3 已与 §5.2 对齐），集成测试断言版本递增
 
 - [x] **P1-B03 登录、限流与错误码**（M；依赖 P1-B02）
   - 依据：`02_requirements/15`§2.2；`05_technology/01`§8、§8.2 首段；`04_ux/02`§4.1 的 UI-ACC-002；FR-ACC-001、FR-ACC-002、NFR-SEC-002
@@ -113,6 +119,10 @@
     - [x] 信封编解码；连接上下文带账号 ID、角色 ID、会话版本
     - [x] 连接数、收发字节、断开原因指标
   - 完成标准：测试通过；`BenchmarkEnvelopeDecode` 单次不超过 1 微秒（工程初值，P1 首次实测后复核）
+  - 跟进（主持人裁决 2026-11-29）：
+    - [x] 手写的 RFC 6455 子集删除，协议层改用 `github.com/coder/websocket` v1.8.15（AGENTS.md §5 允许 WebSocket 依赖；原派工说明的“只准加 Argon2”是笔误）
+    - [x] 保留原行为测试（Origin、票据、版本、帧上限、非法信封、ping、close、DisconnectNotice 先发帧再关）；读帧上限由网关自己执行以保证先发通知
+    - [x] 新增运行配置 `WriteTimeout`（单次写超时即断开），`SendQueue`（建议 256）队列长度、写超时、读帧上限各有测试；`Gateway.Send` 供 B08 下发
 
 - [ ] **P1-B08 网关：序号、心跳、频率限制与命令投递**（M；依赖 P1-B07、P1-S04）
   - 依据：`05_technology/01`§4.1、§8.2、§8.3；`06_data/03`§11 的 `security.rate.limited`、`security.cheat.signal`；`06_data/04`§10 的 `anti_cheat_rules.rate_buckets`；FR-NET-001、FR-CBT-001、NFR-SEC-003
