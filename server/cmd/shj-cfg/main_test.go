@@ -134,7 +134,7 @@ func TestCheckJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &rep); err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.Results) != 33 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
+	if len(rep.Results) != 34 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
 		t.Fatalf("report %+v", rep)
 	}
 	if len(rep.Documents) < 2 {
