@@ -102,12 +102,12 @@
     - [ ] 每个字段写单位后缀与取整方式（`06_data/04`§4）
   - 完成标准：`make data-check` 对空数据和一份最小样例通过；故意写错单位或缺字段的样例被拒绝
 
-- [ ] **P1-S03 数据库表与 Redis 键**（S；依赖 P1-S00）
+- [x] **P1-S03 数据库表与 Redis 键**（S；依赖 P1-S00）
   - 依据：`02_requirements/15`§2.1、§3.1、§15；`05_technology/02`§1.1 表中“世界态”“会话与限流”两行；FR-ACC-001、FR-ROLE-001、NFR-SEC-005
   - 实现：
-    - [ ] 分配迁移编号并写出表结构草案交 B 线落地：`accounts`（含认证状态、实名状态、年龄段、业务状态、会话版本、删除状态字段）、`account_credentials`、`characters`（稳定角色 ID、门派、外观、角色槽、生命周期状态）、`character_names`（归一化名称唯一）、`character_world_state`（位置、生命、灵力、冷却到期时间戳、所在地图、存档时间）
-    - [ ] Redis 键约定：会话、连接票据、角色在线租约、限流计数；写明每类键的过期时间来源和“丢失后如何重建”
-    - [ ] 冷却等计时一律存绝对到期时间戳
+    - [x] 分配迁移编号并写出表结构草案交 B 线落地：`accounts`（含认证状态、实名状态、年龄段、业务状态、会话版本、删除状态字段）、`account_credentials`、`characters`（稳定角色 ID、门派、外观、角色槽、生命周期状态）、`character_names`（归一化名称唯一）、`character_world_state`（位置、生命、灵力、冷却到期时间戳、所在地图、存档时间）
+    - [x] Redis 键约定：会话、连接票据、角色在线租约、限流计数；写明每类键的过期时间来源和“丢失后如何重建”
+    - [x] 冷却等计时一律存绝对到期时间戳
   - 完成标准：表结构草案与键约定写入 `server/internal/persist/README.md`；B 线据此写迁移
 
 - [ ] **P1-S04 跨线 Go 接口**（M；依赖 P1-S01）
@@ -220,3 +220,4 @@
 | 2026-11-29 | DEC-2026-106 回写：待裁决项的“建议”改为“已裁决”；补充条件落到测试先行（GM 解锁不持久且带测试标记、实名直通正式配置拒绝装配、登录限流参数值、远距离开局 6/10/14 米敏感性对比、5v5 拟定标准）；ISSUES 新登记 ISS-134 | DEC-2026-106 | P1-A09、P1-A21、P1-B02、P1-B03、P1-D01、P1-D07、P1-D18；ISS-006、007、039、118、131、133、134 |
 | 2026-11-29 | 新增参数集 Schema 机制：`data/schema/<域>/params/<参数集ID>.schema.yaml`，按键引用 `_common/param_entry.schema.yaml`，加载时逐键校验（缺键、多键、类型或单位不符拒绝）；规则写入 data/README.md §1、§6（5a74d2a） | P0 参数集只按通用形状校验，代码直读的参数集缺键也能加载 | P1-D01 及以后所有新增参数集；ISS-135 |
 | 2026-11-29 | P1-S01 协议（48cd168）：账号与 GM 走 HTTP + JSON（AccountService、GmDebugService，照 CalcService 惯例），信封 B 段与 GM 段 P1 不用；负载分类用 `(payload_class)` 选项按负载类型查，不上线传；公共类型拆到 `common_types.proto`、战斗消息拆到 `world_combat.proto`（避免循环引用）；坐标 `Vec2{x_mm,y_mm}`、朝向 `angle_mdeg`；已发布字段台账 `proto/shj/v1/published.txt` 由测试锁定；为编译新增错误码文案进 `web/src/i18n`（69 条，C 线复核措辞） | 协议循环引用、与 P1-B02/D07 的 HTTP 接口一致 | P1-B02、P1-B03、P1-D07、P1-C 线界面文案、P1-S04 |
+| 2026-11-29 | P1-S03 表结构草案与 Redis 键约定写入 `server/internal/persist/README.md`§5、§6：迁移编号 `00002`–`00006` 一表一个；状态列用草案码；`character_world_state` 不由建角事务建行（无行 = 首次进入，用出生点）；冷却存到期 Unix 毫秒；限流账号维按登录标识哈希计数；会话、票据有效期缺参数，在线租约 TTL 建议取 `net.disconnect_timeout_ms` | 设计缺状态机器码、`age_band` 值域、会话与票据有效期参数，境界与红名、曾用名、状态快照无表 | P1-B01、P1-B03、P1-B04、P1-B05、P1-B06、P1-B09、P1-B10、P1-D01；ISS-138、ISS-139 |
