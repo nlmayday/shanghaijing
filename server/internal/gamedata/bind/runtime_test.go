@@ -1,22 +1,95 @@
 package bind
 
 import (
-	"errors"
-	"strings"
 	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
-// P1-S02 contract: the runtime bindings compile and report that P1-D01 has
-// not filled them in yet.
-func TestRuntimeBindingsNotBoundYet(t *testing.T) {
-	errs := map[string]error{}
-	_, errs[WorldRuntimeSet] = BindWorldRuntime(nil)
-	_, errs[WorldNetSet] = BindWorldNet(nil)
-	_, errs[AuthRateSet] = BindAuthRate(nil)
-	_, errs[AntiCheatTable] = BindAntiCheat(nil)
-	for name, err := range errs {
-		if !errors.Is(err, ErrNotBound) || !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), taskP1D01) {
-			t.Errorf("%s: %v", name, err)
-		}
+// stubSource has no tables and no parameter sets.
+type stubSource struct{}
+
+func (stubSource) Hash() string                              { return "stub" }
+func (stubSource) Tables() []string                          { return nil }
+func (stubSource) ActiveRows(string) []map[string]any        { return nil }
+func (stubSource) ParamSet(string) (gamedata.ParamSet, bool) { return gamedata.ParamSet{}, false }
+
+// P1-D01: the runtime bindings read the formal configuration.
+func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
+	snap := formalSnapshot(t)
+
+	rt, err := BindWorldRuntime(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (WorldRuntime{TickHz: 20, SnapshotInterval: 60000, AOIEnterRadius: 40000, AOILeaveRadius: 44000}); rt != want {
+		t.Errorf("world runtime %+v, want %+v", rt, want)
+	}
+
+	nt, err := BindWorldNet(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantNet := WorldNet{
+		HeartbeatInterval: 5000, DisconnectTimeout: 15000, MaxFrameBytes: 16384,
+		ReconnectBaseDelay: 1000, ReconnectMaxDelay: 15000, ReconnectMaxTries: 6,
+		ReconnectJitter: num.RatioFP(5000), ReconnectHandshake: 10000, MaxMessagesPerSec: 60,
+	}
+	if nt != wantNet {
+		t.Errorf("net %+v, want %+v", nt, wantNet)
+	}
+
+	ar, err := BindAuthRate(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantAuth := AuthRate{
+		AccountFailWindow: 900000, AccountFailCount: 5, AccountLockout: 900000,
+		Device:           RateDimension{Window: 60000, Count: 10, Burst: 10},
+		IP:               RateDimension{Window: 60000, Count: 30, Burst: 30},
+		IPRegisterWindow: 3600000, IPRegisterCount: 10,
+	}
+	if ar != wantAuth {
+		t.Errorf("auth rate %+v, want %+v", ar, wantAuth)
+	}
+
+	ac, err := BindAntiCheat(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ac.MoveTolerance != 11000 || ac.MoveBucketWindow != 1000 || ac.MoveBucketSlack != 500 || ac.LagThreshold != 1000 {
+		t.Errorf("movement bucket %+v", ac)
+	}
+	if len(ac.SpeedWindows) != 2 || ac.SpeedWindows[0] != (SpeedWindow{Window: 10000, RejectCount: 3, Action: "SIGNAL"}) ||
+		ac.SpeedWindows[1] != (SpeedWindow{Window: 60000, RejectCount: 10, Action: "DISCONNECT"}) {
+		t.Errorf("speed windows %+v", ac.SpeedWindows)
+	}
+	if ac.PathGrid != 500 || !ac.CrossLayerLinksOnly || ac.DashSlack != 500 || ac.ClientCorrection != 1000 {
+		t.Errorf("path %+v", ac)
+	}
+	if len(ac.RateBuckets) != 6 || ac.RateBuckets[0] != (RateBucket{CommandClass: "MOVE", RatePerSec: 20, Burst: 30, Action: "DROP"}) {
+		t.Errorf("rate buckets %+v", ac.RateBuckets)
+	}
+	if ac.RateViolation.Window != 60000 || ac.RateViolation.RejectCount != 100 || ac.RateViolation.Action == "" {
+		t.Errorf("rate violation %+v", ac.RateViolation)
+	}
+	if ac.SignalModelVersion < 1 || ac.MoveSpeedSourceRef == "" {
+		t.Errorf("identity %+v", ac)
+	}
+}
+
+func TestRuntimeBindingsRejectMissingData(t *testing.T) {
+	if _, err := BindWorldRuntime(stubSource{}); err == nil {
+		t.Error("world runtime bound without data")
+	}
+	if _, err := BindWorldNet(stubSource{}); err == nil {
+		t.Error("net bound without data")
+	}
+	if _, err := BindAuthRate(stubSource{}); err == nil {
+		t.Error("auth rate bound without data")
+	}
+	if _, err := BindAntiCheat(stubSource{}); err == nil {
+		t.Error("anti cheat bound without data")
 	}
 }

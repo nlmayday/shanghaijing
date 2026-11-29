@@ -1,0 +1,26 @@
+# 角色名规则（02_requirements/15§3.1；DEC-2026-106③）。2–8 个汉字，Unicode 归一化后校验。
+# 最小词表只含冒充官方类词（DEC 点名：官方、客服、管理员、系统、GM；另加运营、管理两个同类词）与禁用字符类。
+# 完整敏感词表按环境注入，不进公开仓库。字段名与未给出的取值见 docs/tasks/ISSUES.md ISS-143。
+table: names
+sources: [02_requirements/15§3.1, 00_governance/03 DEC-2026-106]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D01
+rows:
+  - id: account_names_v1
+    display_name_key: loc.account.names.v1
+    name_min_chars: 2
+    name_max_chars: 8
+    unicode_normalization: NFKC
+    allowed_scripts: [HAN]
+    forbidden_char_classes: [CONTROL, WHITESPACE, ZERO_WIDTH, PUNCTUATION, SYMBOL]
+    impersonation_words: ["官方", "客服", "管理员", "系统", "GM", "运营", "管理"]
+    full_wordlist_source: ENVIRONMENT

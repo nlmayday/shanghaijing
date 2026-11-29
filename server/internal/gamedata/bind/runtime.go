@@ -1,6 +1,7 @@
 package bind
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -8,14 +9,12 @@ import (
 
 // Parameter sets and tables of the P1 runtime (P1-S02 Schema; ISS-039,
 // DEC-2026-106②). The structs are the load shape the world loop, gateway and
-// account service read; the Bind* entries are empty until P1-D01 enters the
-// data and fills them in.
+// account service read; the Bind* entries read the data P1-D01 entered.
 const (
 	WorldRuntimeSet = "WORLD-RUNTIME-V1"
 	WorldNetSet     = "WORLD-NET-V1"
 	AuthRateSet     = "ACCOUNT-AUTH-RATE-V1"
 	AntiCheatTable  = "govern/anti_cheat_rules"
-	taskP1D01       = "P1-D01"
 )
 
 // WorldRuntime is WORLD-RUNTIME-V1 (05_technology/01§4.1).
@@ -90,26 +89,166 @@ type AntiCheat struct {
 	SignalModelVersion  int64
 }
 
-func notBound(what string) error {
-	return fmt.Errorf("%s: %w (entered and bound by %s)", what, ErrNotBound, taskP1D01)
+// paramReader reads the keys of one parameter set, keeping the first error.
+type paramReader struct {
+	res Resolver
+	set string
+	err error
 }
 
-// BindWorldRuntime binds WORLD-RUNTIME-V1. Empty until P1-D01.
+func (p *paramReader) ref(key string) string { return "param:" + p.set + "/" + key }
+
+func (p *paramReader) fail(err error) {
+	if p.err == nil {
+		p.err = err
+	}
+}
+
+func (p *paramReader) int(key string) int64 {
+	v, err := p.res.Int(p.ref(key))
+	if err != nil {
+		p.fail(err)
+	}
+	return v
+}
+
+func (p *paramReader) millis(key string) num.Millis {
+	v, err := p.res.Millis(p.ref(key))
+	if err != nil {
+		p.fail(err)
+	}
+	return num.Millis(v)
+}
+
+func (p *paramReader) metres(key string) num.Millimetres {
+	v, err := p.res.Value(p.ref(key))
+	if err != nil {
+		p.fail(err)
+		return 0
+	}
+	mm, err := metresToMillimetres(v)
+	if err != nil {
+		p.fail(fmt.Errorf("%s: %w", p.ref(key), err))
+	}
+	return num.Millimetres(mm)
+}
+
+func (p *paramReader) done() error {
+	if p.err != nil {
+		return fmt.Errorf("bind %s: %w", p.set, p.err)
+	}
+	return nil
+}
+
+func newParamReader(src Source, set string) *paramReader {
+	return &paramReader{res: Resolver{Src: src}, set: set}
+}
+
+// BindWorldRuntime binds WORLD-RUNTIME-V1.
 func BindWorldRuntime(src Source) (WorldRuntime, error) {
-	return WorldRuntime{}, notBound(WorldRuntimeSet)
+	p := newParamReader(src, WorldRuntimeSet)
+	out := WorldRuntime{
+		TickHz:           p.int("world_runtime.tick_hz"),
+		SnapshotInterval: p.millis("world_runtime.snapshot_interval_ms"),
+		AOIEnterRadius:   p.metres("world_runtime.aoi_enter_radius_m"),
+		AOILeaveRadius:   p.metres("world_runtime.aoi_leave_radius_m"),
+	}
+	if err := p.done(); err != nil {
+		return WorldRuntime{}, err
+	}
+	if out.TickHz < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
+		return WorldRuntime{}, fmt.Errorf("bind %s: tick_hz %d, AOI radii %d..%d mm", WorldRuntimeSet, out.TickHz, out.AOIEnterRadius, out.AOILeaveRadius)
+	}
+	return out, nil
 }
 
-// BindWorldNet binds WORLD-NET-V1. Empty until P1-D01.
+// BindWorldNet binds WORLD-NET-V1.
 func BindWorldNet(src Source) (WorldNet, error) {
-	return WorldNet{}, notBound(WorldNetSet)
+	p := newParamReader(src, WorldNetSet)
+	out := WorldNet{
+		HeartbeatInterval:  p.millis("net.heartbeat_interval_ms"),
+		DisconnectTimeout:  p.millis("net.disconnect_timeout_ms"),
+		MaxFrameBytes:      p.int("net.ws_max_frame_bytes"),
+		ReconnectBaseDelay: p.millis("net.reconnect_base_delay_ms"),
+		ReconnectMaxDelay:  p.millis("net.reconnect_max_delay_ms"),
+		ReconnectMaxTries:  p.int("net.reconnect_max_attempts"),
+		ReconnectJitter:    num.RatioFP(p.int("net.reconnect_jitter_bps")),
+		ReconnectHandshake: p.millis("net.reconnect_handshake_timeout_ms"),
+		MaxMessagesPerSec:  p.int("net.ws_max_msgs_per_s"),
+	}
+	if err := p.done(); err != nil {
+		return WorldNet{}, err
+	}
+	return out, nil
 }
 
-// BindAuthRate binds ACCOUNT-AUTH-RATE-V1. Empty until P1-D01.
+// BindAuthRate binds ACCOUNT-AUTH-RATE-V1.
 func BindAuthRate(src Source) (AuthRate, error) {
-	return AuthRate{}, notBound(AuthRateSet)
+	p := newParamReader(src, AuthRateSet)
+	out := AuthRate{
+		AccountFailWindow: p.millis("account.fail_window_ms"),
+		AccountFailCount:  p.int("account.fail_count"),
+		AccountLockout:    p.millis("account.lockout_ms"),
+		Device: RateDimension{Window: p.millis("device.rate_window_ms"), Count: p.int("device.rate_count"),
+			Burst: p.int("device.burst_count")},
+		IP: RateDimension{Window: p.millis("ip.rate_window_ms"), Count: p.int("ip.rate_count"),
+			Burst: p.int("ip.burst_count")},
+		IPRegisterWindow: p.millis("ip.register_window_ms"),
+		IPRegisterCount:  p.int("ip.register_count"),
+	}
+	if err := p.done(); err != nil {
+		return AuthRate{}, err
+	}
+	return out, nil
 }
 
-// BindAntiCheat binds govern/anti_cheat_rules. Empty until P1-D01.
+// BindAntiCheat binds govern/anti_cheat_rules.
 func BindAntiCheat(src Source) (AntiCheat, error) {
-	return AntiCheat{}, notBound(AntiCheatTable)
+	row, err := oneRow(src, AntiCheatTable)
+	if err != nil {
+		return AntiCheat{}, err
+	}
+	rd := &rowReader{res: Resolver{Src: src}, row: row}
+	pc := asMap(row["path_check"])
+	out := AntiCheat{
+		MoveSpeedSourceRef:  rd.str("move_speed_source_ref"),
+		MoveTolerance:       num.RatioFP(intOf(row, "move_tolerance_ratio_fp")),
+		MoveBucketWindow:    num.Millis(intOf(row, "move_bucket_window_ms")),
+		MoveBucketSlack:     rowMetres(rd, row["move_bucket_slack_m"], "move_bucket_slack_m"),
+		LagThreshold:        num.Millis(intOf(row, "lag_threshold_ms")),
+		PathGrid:            rowMetres(rd, pc["grid_m"], "path_check.grid_m"),
+		CrossLayerLinksOnly: pc["cross_layer_via_links_only"] == true,
+		DashSlack:           rowMetres(rd, row["dash_slack_m"], "dash_slack_m"),
+		ClientCorrection:    rowMetres(rd, row["client_correction_m"], "client_correction_m"),
+		SignalModelVersion:  intOf(row, "signal_model_version"),
+	}
+	for _, w := range rd.list("speed_windows") {
+		wm := asMap(w)
+		out.SpeedWindows = append(out.SpeedWindows, SpeedWindow{
+			Window: num.Millis(intOf(wm, "window_ms")), RejectCount: intOf(wm, "reject_count"), Action: asString(wm["action"])})
+	}
+	for _, b := range rd.list("rate_buckets") {
+		bm := asMap(b)
+		out.RateBuckets = append(out.RateBuckets, RateBucket{CommandClass: asString(bm["command_class"]),
+			RatePerSec: intOf(bm, "rate_per_s"), Burst: intOf(bm, "burst"), Action: asString(bm["action"])})
+	}
+	if rv := asMap(rd.at("rate_violation_window")); rv != nil {
+		out.RateViolation = SpeedWindow{Window: num.Millis(intOf(rv, "window_ms")), RejectCount: intOf(rv, "count"),
+			Action: asString(rv["action"])}
+	}
+	if rd.err != nil {
+		return AntiCheat{}, fmt.Errorf("bind %s: %w", AntiCheatTable, rd.err)
+	}
+	if len(out.SpeedWindows) == 0 || len(out.RateBuckets) == 0 {
+		return AntiCheat{}, errors.New("bind " + AntiCheatTable + ": speed_windows and rate_buckets must not be empty")
+	}
+	return out, nil
+}
+
+func rowMetres(rd *rowReader, v any, name string) num.Millimetres {
+	mm, err := metresToMillimetres(v)
+	if err != nil {
+		rd.fail(fmt.Errorf("%s: %w", name, err))
+	}
+	return num.Millimetres(mm)
 }

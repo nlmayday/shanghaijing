@@ -1,8 +1,8 @@
 {
-  "note": "客户端重连节奏，暂定值，见 docs/tasks/ISSUES.md ISS-071",
+  "note": "客户端重连节奏，取值与 data/config/world/params/WORLD-NET-V1.yaml 的 net.reconnect_* 一致，由 server/internal/gamedata/formal/p1d01_test.go 核对（P1-D01）",
   "baseDelayMs": 1000,
   "maxDelayMs": 15000,
   "maxAttempts": 6,
-  "jitterRatio": 0.5,
+  "jitterBps": 5000,
   "handshakeTimeoutMs": 10000
 }

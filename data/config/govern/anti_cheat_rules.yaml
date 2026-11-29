@@ -1,0 +1,42 @@
+# 反作弊移动与限流（05_technology/01§8.1、§8.2；06_data/04§10）。C3 高风险配置：改值走变更单，重跑移动、位移技能与弱网回归。
+# 速度窗口两档（10 秒 3 次记信号、60 秒 10 次断开会话），auto_punish=false（CFG-CHK-019）。
+# 命令类六行与超限处理码见 ISS-136、DEC-2026-107②；P1 只用其中一部分，其余照§8.2 一并录入。
+# 位移预算补充量向下取整到毫米（DEC-2026-107①）。设计未给的值（signal_model_version、rate_violation_window.action 的码、
+# move_speed_source_ref 的指向）见 docs/tasks/ISSUES.md ISS-143。
+table: anti_cheat_rules
+sources: [05_technology/01§8.1, 05_technology/01§8.2, 06_data/04§10]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D01
+rows:
+  - id: anti_cheat_v1
+    display_name_key: loc.govern.anti_cheat.v1
+    move_speed_source_ref: 'param:COMBAT-COMBAT-RULES-V1/cap.move_speed.combat'
+    move_tolerance_ratio_fp: 11000
+    move_bucket_window_ms: 1000
+    move_bucket_slack_m: 0.5
+    lag_threshold_ms: 1000
+    speed_windows:
+      - {window_ms: 10000, reject_count: 3, action: SIGNAL}
+      - {window_ms: 60000, reject_count: 10, action: DISCONNECT}
+    path_check: {grid_m: 0.5, cross_layer_via_links_only: true}
+    dash_slack_m: 0.5
+    client_correction_m: 1
+    rate_buckets:
+      - {command_class: MOVE, rate_per_s: 20, burst: 30, action: DROP}
+      - {command_class: CAST, rate_per_s: 10, burst: 15, action: REJECT}
+      - {command_class: PICKUP, rate_per_s: 10, burst: 20, action: REJECT}
+      - {command_class: INVENTORY, rate_per_s: 10, burst: 20, action: REJECT}
+      - {command_class: MARKET_SEARCH, rate_per_s: 2, burst: 5, action: REJECT}
+      - {command_class: TRADE, rate_per_s: 2, burst: 5, action: REJECT}
+    rate_violation_window: {window_ms: 60000, count: 100, action: SIGNAL_AND_DISCONNECT}
+    signal_model_version: 1
+    auto_punish: false

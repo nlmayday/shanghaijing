@@ -1,0 +1,28 @@
+# 网络工程参数，取值照 05_technology/01§4.1 初始值表（含 P0 的 net.reconnect_*，DEC-2026-076）。
+# net.reconnect_jitter_bps 是 §4.1 的 net.reconnect_jitter_ratio（0.5）按 DEC-2026-107 改成万分比。
+# web/src/net/reconnect-policy.json 与本文件由 formal/p1d01_test.go 核对。
+param_set: WORLD-NET-V1
+sources: [05_technology/01§4.1]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D01
+  id: world-net-v1
+  display_name_key: loc.param.world_net_v1.name
+params:
+  net.heartbeat_interval_ms: {type: _ms, value: 5000}
+  net.disconnect_timeout_ms: {type: _ms, value: 15000}
+  net.ws_max_frame_bytes: {type: _bytes, value: 16384}
+  net.reconnect_base_delay_ms: {type: _ms, value: 1000}
+  net.reconnect_max_delay_ms: {type: _ms, value: 15000}
+  net.reconnect_max_attempts: {type: _count, value: 6}
+  net.reconnect_jitter_bps: {type: _bps, value: 5000}
+  net.reconnect_handshake_timeout_ms: {type: _ms, value: 10000}
+  net.ws_max_msgs_per_s: {type: _per_s, value: 60}

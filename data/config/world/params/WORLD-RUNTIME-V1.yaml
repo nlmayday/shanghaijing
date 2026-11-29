@@ -1,0 +1,21 @@
+# 世界运行工程参数，取值照 05_technology/01§4.1 初始值表；压测后只能经变更单调整。Schema：data/schema/world/params/WORLD-RUNTIME-V1.schema.yaml。
+param_set: WORLD-RUNTIME-V1
+sources: [05_technology/01§4.1]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D01
+  id: world-runtime-v1
+  display_name_key: loc.param.world_runtime_v1.name
+params:
+  world_runtime.tick_hz: {type: _hz, value: 20}
+  world_runtime.snapshot_interval_ms: {type: _ms, value: 60000}
+  world_runtime.aoi_enter_radius_m: {type: _m, value: 40}
+  world_runtime.aoi_leave_radius_m: {type: _m, value: 44}

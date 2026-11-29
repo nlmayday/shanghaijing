@@ -1,7 +1,30 @@
-# account/names：命名规则。06_data/04§5–§11 没有字段清单，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# account/names：角色名规则（02_requirements/15§3.1；DEC-2026-106③）。
+# 06_data/04 没有本表字段清单，字段名为草案（ISS-143）：长度、归一化、允许字符集、禁用字符类、冒充官方最小词表。
+# 完整敏感词表按环境注入、不进公开仓库（full_wordlist_source=ENVIRONMENT），本表只放冒充官方类词与禁用字符类。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [02_requirements/15§3.1, 00_governance/03 DEC-2026-106]
+required: [name_min_chars, name_max_chars, unicode_normalization, allowed_scripts, forbidden_char_classes,
+  impersonation_words, full_wordlist_source]
+properties:
+  name_min_chars: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  name_max_chars: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  unicode_normalization: {enum: [NFC, NFKC]}
+  allowed_scripts:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [HAN]}
+  forbidden_char_classes:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [CONTROL, WHITESPACE, ZERO_WIDTH, PUNCTUATION, SYMBOL]}
+  impersonation_words:
+    type: array
+    uniqueItems: true
+    maxItems: 20
+    items: {type: string, minLength: 1, maxLength: 8}
+  full_wordlist_source: {const: ENVIRONMENT}
 unevaluatedProperties: false

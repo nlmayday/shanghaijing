@@ -2,12 +2,14 @@
 import type { Clock, ReconnectPolicy, SocketFactory, TimerId } from "./connection";
 import policy from "./reconnect-policy.json";
 
-/** 重连节奏。设计文档没有给出这组值，暂定见 docs/tasks/ISSUES.md（ISS 号见 reconnect-policy.json 的 note）。 */
+const BPS_SCALE = 10000;
+
+/** 重连节奏。取值与 WORLD-NET-V1 的 net.reconnect_* 一致（P1-D01），抖动按万分比存、这里换成比例。 */
 export const RECONNECT_POLICY: ReconnectPolicy = {
   baseDelayMs: policy.baseDelayMs,
   maxDelayMs: policy.maxDelayMs,
   maxAttempts: policy.maxAttempts,
-  jitterRatio: policy.jitterRatio,
+  jitterRatio: policy.jitterBps / BPS_SCALE,
   handshakeTimeoutMs: policy.handshakeTimeoutMs,
 };
 

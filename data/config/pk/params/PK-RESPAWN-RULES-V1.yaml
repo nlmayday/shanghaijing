@@ -1,0 +1,21 @@
+# 复活与反骚扰参数，取值照 02_requirements/12§10、§12。P1 只读 restore_bps；保护与反骚扰运行时 P4 读（DEC-2026-106④）。
+param_set: PK-RESPAWN-RULES-V1
+sources: [02_requirements/12§10, 02_requirements/12§12]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D01
+  id: pk-respawn-rules-v1
+  display_name_key: loc.param.pk_respawn_rules_v1.name
+params:
+  restore_bps: {type: _bps, value: 5000}
+  protection_ms: {type: _ms, value: 8000}
+  anti_harassment.window_ms: {type: _ms, value: 1800000}
+  anti_harassment.kill_count: {type: _count, value: 3}

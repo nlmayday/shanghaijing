@@ -1,7 +1,11 @@
-# account/slots：角色栏位。06_data/04§5–§11 没有字段清单，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# account/slots：角色槽（02_requirements/15§3.1：每个服务器默认 4 个角色槽，最大 8 个）。
+# 06_data/04 没有本表字段清单，字段名为草案（ISS-143）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [02_requirements/15§3.1]
+required: [default_slots_count, max_slots_count]
+properties:
+  default_slots_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  max_slots_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
 unevaluatedProperties: false

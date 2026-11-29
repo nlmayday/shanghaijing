@@ -1,0 +1,19 @@
+# 角色槽（02_requirements/15§3.1）：每个服务器默认 4 个，最大 8 个。
+table: slots
+sources: [02_requirements/15§3.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-29T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P1-D01
+rows:
+  - id: account_slots_v1
+    display_name_key: loc.account.slots.v1
+    default_slots_count: 4
+    max_slots_count: 8
