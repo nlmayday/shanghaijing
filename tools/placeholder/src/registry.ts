@@ -30,6 +30,46 @@ export function collectRegistry(options: RegistryOptions): string[] {
   return [...found].sort();
 }
 
+/** A resource ID of ours drawn from a converted Flare sprite while it is a placeholder (docs/tasks/README.md §8). */
+export interface FlareAlias {
+  readonly id: string;
+  /** Sprite JSON path inside the Flare pack, e.g. `sprites/enemies/goblin.json`. */
+  readonly path: string;
+}
+
+export interface Extras {
+  readonly ids: string[];
+  readonly aliases: FlareAlias[];
+}
+
+/** Resources no config row refers to yet (HUD art, the dummy, the player sprite) and the Flare mapping of sprites. */
+export function loadExtras(file: string): Extras {
+  if (!existsSync(file)) return { ids: [], aliases: [] };
+  const doc = (parseYaml(readFileSync(file, "utf8")) ?? {}) as { ids?: unknown; flare_sprites?: unknown };
+  const ids = new Set<string>();
+  const check = (id: unknown): string => {
+    if (typeof id !== "string" || !isResourceId(id)) throw new Error(`${file}: 不是合法资源 ID：${String(id)}`);
+    return id;
+  };
+  if (doc.ids !== undefined) {
+    if (!Array.isArray(doc.ids)) throw new Error(`${file}: ids 必须是列表`);
+    for (const id of doc.ids) ids.add(check(id));
+  }
+  const aliases: FlareAlias[] = [];
+  const map = doc.flare_sprites;
+  if (map !== undefined) {
+    if (typeof map !== "object" || map === null || Array.isArray(map)) throw new Error(`${file}: flare_sprites 必须是 ID 到路径的映射`);
+    for (const [id, path] of Object.entries(map)) {
+      if (typeof path !== "string" || !path.startsWith("sprites/") || !path.endsWith(".json")) {
+        throw new Error(`${file}: ${id} 的 Flare 路径应为 sprites/<组>/<名>.json`);
+      }
+      aliases.push({ id: check(id), path });
+      ids.add(id);
+    }
+  }
+  return { ids: [...ids].sort(), aliases };
+}
+
 function yamlFiles(dir: string): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir).sort()) {

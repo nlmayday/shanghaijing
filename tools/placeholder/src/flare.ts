@@ -63,7 +63,7 @@ export function flareEntries(flareDir: string, prefix: string): { entries: Manif
 }
 
 /** Largest frame of a converted sprite: frames are [x, y, w, h, originX, originY]. */
-function frameSize(file: string): { width: number; height: number } {
+export function frameSize(file: string): { width: number; height: number } {
   const sprite = JSON.parse(readFileSync(file, "utf8")) as SpriteJson;
   let width = 0;
   let height = 0;

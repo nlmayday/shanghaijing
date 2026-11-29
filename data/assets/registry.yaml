@@ -1,0 +1,19 @@
+# 资源清单增量（P1-D14）：配置里还没有引用、但本阶段客户端要用的资源，以及精灵到 Flare 素材的映射。
+# 读取者：tools/placeholder（make assets）。配置里出现的资源 ID 由它自己扫 data/config 收集，不必写在这里。
+# 剑修 8 个技能图标与怪物精灵 ID 已在 data/config 里，随配置自动登记；缺图的由占位图工具按资源 ID 生成。
+# 预警形状不出图（DEC-2026-114）：预警圈、范围指示由客户端按世界坐标画，引用特效注册表的 fx_telegraph_* 条目，这里不登记。
+ids:
+  # P1-C09 的 HUD 位图图标（另外 8 个 HUD 图标用 CSS 或内联 SVG）。
+  - UI_SAFEZONE_DEFAULT_ICON_V001
+  - UI_DEATH_DEFAULT_ICON_V001
+  - UI_RESPAWN_DEFAULT_ICON_V001
+# 精灵映射到转换后的 Flare 素材（占位，P9 统一替换）。每个 ID 在 ASSET_LICENSES.csv 有自己的一行。
+# 路径是 make assets 生成的 Flare 包里的 sprites/<组>/<名>.json；Flare 包不存在时退回生成的占位图。
+# 木桩没有配置行，资源 ID 暂定 MON_TESTDUMMY_DEFAULT_SPRITE_V001（ISS-149）。
+# 剑修角色是分层精灵，这里映射男性基础身体层；换装层由客户端用 CHR_FLAREMALE_<层名>_SPRITE_V001 另行叠加。
+flare_sprites:
+  MON_M101_DEFAULT_SPRITE_V001: sprites/enemies/goblin_runner.json
+  MON_M102_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json
+  MON_M103_DEFAULT_SPRITE_V001: sprites/enemies/skeleton_archer.json
+  MON_TESTDUMMY_DEFAULT_SPRITE_V001: sprites/enemies/boulder.json
+  CHR_QMJ_DEFAULT_SPRITE_V001: sprites/avatar/male/default_chest.json

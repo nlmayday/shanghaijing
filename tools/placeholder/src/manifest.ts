@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { flareEntries } from "./flare.ts";
+import { flareEntries, frameSize as spriteSize } from "./flare.ts";
 import { type LicenseRow, parseLicenses } from "./licenses.ts";
 import { renderPlaceholder } from "./placeholder.ts";
+import type { FlareAlias } from "./registry.ts";
 import { CATEGORY_SPECS, parseResourceId } from "./resource-id.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
@@ -83,6 +84,8 @@ export interface BuildOptions {
    * skipped with a warning and the placeholder stays (decision d7).
    */
   readonly strict?: boolean;
+  /** Sprites of ours that borrow a converted Flare sprite; each needs its own ASSET_LICENSES.csv row. */
+  readonly aliases?: readonly FlareAlias[];
 }
 
 export interface BuildResult {
@@ -113,6 +116,7 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   }
   const ids = [...new Set([...options.ids, ...art.keys()])].sort();
   const entries: ManifestEntry[] = [];
+  const aliasById = new Map((options.aliases ?? []).map((a) => [a.id, a]));
   for (const id of ids) {
     const parsed = parseResourceId(id);
     if (!parsed) {
@@ -120,6 +124,11 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
       continue;
     }
     const spec = CATEGORY_SPECS[parsed.assetType];
+    const alias = aliasEntry(id, aliasById.get(id), options.flareDir, art.has(id));
+    if (alias) {
+      entries.push(alias);
+      continue;
+    }
     const file = `${spec.kind}s/${id}.png`;
     mkdirSync(dirname(join(options.outDir, file)), { recursive: true });
     const source = art.get(id);
@@ -146,6 +155,18 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   });
   writeFileSync(join(options.outDir, LICENSES_FILE), `${JSON.stringify(used, null, 2)}\n`);
   return { manifest, errors, warnings };
+}
+
+/**
+ * A sprite of ours drawn from a converted Flare sprite: only while there is no
+ * final art and the Flare pack has the file; otherwise null and the generated
+ * placeholder stays. The licence is the ID's own ASSET_LICENSES.csv row.
+ */
+function aliasEntry(id: string, alias: FlareAlias | undefined, flareDir: string | null, hasArt: boolean): ManifestEntry | null {
+  if (!alias || hasArt || !flareDir || !existsSync(join(flareDir, alias.path))) return null;
+  const size = spriteSize(join(flareDir, alias.path));
+  if (size.width <= 0 || size.height <= 0) return null;
+  return { id, type: "sprite", file: `flare/${alias.path}`, width: size.width, height: size.height, placeholder: true, license: id };
 }
 
 /** Final art: art/<类别>/<资源ID>.png, skipping candidate folders (_*) and acceptance sheets. */
