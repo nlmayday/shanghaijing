@@ -5,6 +5,8 @@ import { Icon } from "../../ui";
 import Hud from "../panels/hud/Hud";
 import { DeathPanel } from "../panels/hud/DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "../panels/hud/NetStatus";
+import { SkillBar } from "../panels/hud/SkillBar";
+import { EMPTY_SKILL_BAR, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
 import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudMapShape, type HudView } from "../panels/hud/hud-types";
 import type { SampleState } from "./gallery-samples";
 
@@ -55,7 +57,7 @@ export function hudSample(state: SampleState): ReactNode {
   const view = viewFor(state);
   return (
     <div className="gallery-screen gallery-screen--hud">
-      <Hud read={() => view} map={MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
+      <Hud read={() => view} map={MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
     </div>
   );
 }
@@ -90,4 +92,57 @@ export function netStatusSample(state: SampleState): ReactNode {
     default:
       return <NetBadge level="weak" link={{ ...IDLE_LINK, rttMs: 420 }} />;
   }
+}
+
+const skill = (skillId: string, slot: HudSkill["slot"], name: string, over: Partial<HudSkill> = {}): HudSkill => ({
+  skillId,
+  slot,
+  name,
+  aimKind: "direction",
+  shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },
+  rangeM: 2.5,
+  unlocked: true,
+  cooldownLeftMs: 0,
+  cooldownTotalMs: 5000,
+  resourceShort: false,
+  noTarget: false,
+  outOfRange: false,
+  ...over,
+});
+
+const SKILL_BAR: HudSkillBar = {
+  ...EMPTY_SKILL_BAR,
+  skills: [
+    skill("qmj_a0", "basic", t("loc.skill.qmj_a0.name"), { aimKind: "target", shape: { kind: "single" }, cooldownTotalMs: 0 }),
+    skill("qmj_a1", "s1", t("loc.skill.qmj_a1.name"), { cooldownLeftMs: 2300 }),
+    skill("qmj_a2", "s2", t("loc.skill.qmj_a2.name"), { shape: { kind: "dash", lengthM: 6 }, resourceShort: true }),
+    skill("qmj_q2", "s3", t("loc.skill.qmj_q2.name"), { aimKind: "ground", shape: { kind: "circle", radiusM: 2.5 }, unlocked: false }),
+  ],
+};
+
+// UI-HUD-003 技能区样张：加载、空（未装配）、正常（含冷却、资源不足、未解锁三种禁用）、错误（服务端拒绝与等待）、禁用（网络中断）。
+export function skillBarSample(state: SampleState): ReactNode {
+  const props = { phase: "ready", net: "ok", alive: true, bar: SKILL_BAR, icon: renderIcon, onCast: noop, onAim: noop } as const;
+  let body: ReactNode;
+  switch (state) {
+    case "loading":
+      body = <SkillBar {...props} phase="loading" bar={EMPTY_SKILL_BAR} />;
+      break;
+    case "empty":
+      body = <SkillBar {...props} bar={EMPTY_SKILL_BAR} />;
+      break;
+    case "error":
+      body = <SkillBar {...props} bar={{ ...SKILL_BAR, pendingSkillId: "qmj_a1", failure: { skillId: "qmj_a0", text: t("loc.err.skill_out_of_range"), n: 1 } }} />;
+      break;
+    case "disabled":
+      body = <SkillBar {...props} net="down" />;
+      break;
+    default:
+      body = <SkillBar {...props} />;
+  }
+  return (
+    <div className="gallery-screen gallery-screen--hud">
+      <div className="hud">{body}</div>
+    </div>
+  );
 }

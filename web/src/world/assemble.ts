@@ -3,11 +3,16 @@
 import { create } from "@bufbuild/protobuf";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, SkillSubmitSchema } from "../gen/shj/v1/world_combat_pb";
+import type { DownlinkMessage } from "../net";
 import type { KnownPayload } from "../net/codec";
 import type { WorldStore } from "../state/world";
 import type { PositionMm } from "../state/world/types";
 import combatConfig from "./input/combat-config.json";
 import { createCombatInput, type CombatInput, type CombatInputState } from "./input/combat-input";
+import { createSkillInput, type SkillInput } from "./input/skill-input";
+import { skillDisplayOf } from "./skill-display";
+import { skillErrorText } from "./skill-failure";
+import { lookupCopy } from "../i18n";
 import { createMoveInput, type MoveInput, type MoveIntent } from "./input/move-input";
 import type { NavGrid } from "./movement/navgrid";
 import protoConfig from "./data/proto-config.json";
@@ -28,7 +33,9 @@ export interface WorldControllerDeps {
   readonly store: WorldStore;
   readonly bake: BakedMap;
   readonly nav: NavGrid;
-  readonly sendIntent: (payload: KnownPayload) => void;
+  readonly sendIntent: (payload: KnownPayload) => string;
+  /** 订阅下行，技能输入据此结束等待、识别被拒；没有下行的数据源可不传。 */
+  readonly subscribeDownlink?: (listener: (message: DownlinkMessage) => void) => () => void;
   readonly now: () => number;
   readonly notify: (notice: ControllerNotice) => void;
   readonly onCombatChange: (state: CombatInputState) => void;
@@ -44,6 +51,8 @@ export interface SelfView {
 export interface WorldController {
   readonly moveInput: MoveInput;
   readonly combat: CombatInput;
+  /** 技能键（门派主动）的施放意图与等待、被拒状态。 */
+  readonly skills: SkillInput;
   frame(dtMs: number, nowMs: number): void;
   selfView(nowMs: number): SelfView | null;
   corrections(): readonly CorrectionRecord[];
@@ -74,6 +83,11 @@ function createPathPlanner(deps: WorldControllerDeps, predictor: Predictor): Pat
 export function createWorldController(deps: WorldControllerDeps): WorldController {
   const { store } = deps;
   let castSeq = 0;
+  /** 普攻与技能键共用的施法序号源：按连接递增，服务端丢弃旧序号。 */
+  const nextCastSeq = (): number => {
+    castSeq = (castSeq + 1) >>> 0;
+    return castSeq;
+  };
   let lastTarget: { x: number; y: number } | null = null;
   let replans = 0;
 
@@ -141,18 +155,41 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     stopMove: () => predictor.apply({ kind: "stop" }, deps.now()),
     attack: (intent) => {
       if (intent.skillId === "") return;
-      castSeq = (castSeq + 1) >>> 0;
       deps.sendIntent({
         case: "skillSubmit",
-        value: create(SkillSubmitSchema, { castSeq, skillId: intent.skillId, targetEntityId: intent.targetEntityId }),
+        value: create(SkillSubmitSchema, { castSeq: nextCastSeq(), skillId: intent.skillId, targetEntityId: intent.targetEntityId }),
       });
     },
     onChange: deps.onCombatChange,
   });
 
+  const skills = createSkillInput({
+    pendingTimeoutMs: combatConfig.skillPendingTimeoutMs,
+    nextCastSeq,
+    send: (p) => deps.sendIntent(p),
+    subscribeDownlink: (l) => deps.subscribeDownlink?.(l) ?? (() => undefined),
+    selfPosition: (): PositionMm => predictor.view(deps.now()).position,
+    selfFacingMdeg: () => predictor.view(deps.now()).facingMdeg,
+    target: () => {
+      const id = combat.state().selected;
+      const e = id === null ? undefined : store.get().entities.get(id);
+      return e === undefined ? null : { id: e.id, position: e.position };
+    },
+    display: skillDisplayOf,
+    copyOfError: skillErrorText,
+    timeoutText: () => lookupCopy("loc.err.timeout"),
+    noTargetText: () => lookupCopy("loc.err.skill_invalid_target"),
+    schedule: (fn, ms) => {
+      const id = setTimeout(fn, ms);
+      return () => clearTimeout(id);
+    },
+    onChange: () => deps.onCombatChange(combat.state()),
+  });
+
   return {
     moveInput,
     combat,
+    skills,
     frame(dtMs, nowMs) {
       predictor.tick(dtMs, nowMs);
       combat.tick(nowMs);
@@ -163,6 +200,9 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       return { x: v.position.xMm / MM_PER_M, y: v.position.yMm / MM_PER_M, facingMdeg: v.facingMdeg };
     },
     corrections: () => predictor.corrections(),
-    destroy: unbindPredictor,
+    destroy() {
+      skills.dispose();
+      unbindPredictor();
+    },
   };
 }

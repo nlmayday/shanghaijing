@@ -19,6 +19,10 @@ export interface CombatBindings {
   readonly attackKeys: readonly string[];
   readonly clickEntity: (id: bigint) => void;
   readonly attackKey: () => void;
+  /** 三个门派技能键的键位（按技能位顺序）。 */
+  readonly skillKeys: readonly string[];
+  /** 技能快捷键按下一次调用一次；pointer 是鼠标最后的窗口位置，没动过鼠标为 null。 */
+  readonly skillKey: (index: number, pointer: { readonly x: number; readonly y: number } | null) => void;
   readonly cancelTarget: () => void;
   /** 任何直接移动输入发生时调用（取消追击）。 */
   readonly directMove: () => void;
@@ -26,6 +30,7 @@ export interface CombatBindings {
 
 export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: DomBindings): () => void {
   let mouseLeft = false;
+  let pointer: { x: number; y: number } | null = null;
 
   const down = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
@@ -55,6 +60,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
 
   const move = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
+      pointer = { x: e.clientX, y: e.clientY };
       if (mouseLeft) input.pointerMove(toWorld(e.clientX, e.clientY));
       return;
     }
@@ -85,6 +91,13 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
     if (combat?.attackKeys.includes(e.code)) {
       e.preventDefault();
       if (e.type === "keydown" && !e.repeat) combat.attackKey();
+      return;
+    }
+    const skillIndex = combat?.skillKeys.indexOf(e.code) ?? -1;
+    if (combat && skillIndex >= 0) {
+      e.preventDefault();
+      // 一次按下只发一次意图：按住产生的重复事件和松开都忽略。
+      if (e.type === "keydown" && !e.repeat) combat.skillKey(skillIndex, pointer);
       return;
     }
     if (combat && e.type === "keydown" && isMoveKey(e.code)) combat.directMove();

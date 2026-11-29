@@ -15,11 +15,13 @@ import {
   type HudZone,
   type NetLevel,
 } from "../app/panels/hud/hud-types";
+import { EMPTY_SKILL_BAR } from "../app/panels/hud/skill-types";
 import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, type EffectState } from "../gen/shj/v1/world_combat_pb";
 import type { SelfStatus, WorldEntity, WorldState } from "../state/world";
 import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
+import { readSkillBar, type SkillUi } from "./hud-skills";
 import type { BakedMap } from "./predict";
 
 /** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
@@ -61,8 +63,11 @@ export interface HudExtras {
   readonly respawn: RespawnUi;
   /** 服务端 Unix 毫秒的估计；未知为 null（倒计时按 0 算）。 */
   readonly serverUnixMs: number | null;
+  /** 技能输入层的等待与失败状态（world/input/skill-input.ts）。 */
+  readonly skills?: SkillUi;
 }
 
+const NO_SKILL_UI: SkillUi = { pendingSkillId: null, failure: null };
 const NO_EXTRAS: HudExtras = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: null };
 
 export interface Metres {
@@ -153,7 +158,7 @@ function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
 export function readHudView(state: WorldState, selected: bigint | null, self: Metres, net: NetLevel, ext: HudExtras = NO_EXTRAS): HudView {
   const selfPos = { x: round1(self.x), y: round1(self.y) };
   if (state.self === null) {
-    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, dots: [], canCycle: false, link: ext.link, death: null };
+    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, dots: [], canCycle: false, link: ext.link, death: null, skillBar: EMPTY_SKILL_BAR };
   }
   const picked = selected === null ? undefined : state.entities.get(selected);
   const me = selfOf(state.self);
@@ -167,6 +172,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     canCycle: me.alive && cycleCandidates(state).length > 0,
     link: ext.link,
     death: deathOf(state.self, ext),
+    skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
   };
 }
 

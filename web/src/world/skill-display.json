@@ -1,0 +1,14 @@
+{
+  "note": "占位：技能的指向方式、形状尺寸、施放距离与耗费应由服务端下发（ISS-158），客户端不读 data/config。下发前这里放剑修 8 个技能的同值副本，只用于技能区显示与指向预览；服务端仍对距离、耗费、条件做最终判定。下发后删除本文件，改读下发值。",
+  "fallback": { "aimKind": "target", "shape": { "kind": "single" }, "rangeM": 2.2, "cost": 0, "resourceId": "mp" },
+  "skills": {
+    "qmj_a0": { "aimKind": "target", "shape": { "kind": "single" }, "rangeM": 2.2, "cost": 0, "resourceId": "mp" },
+    "qmj_a1": { "aimKind": "direction", "shape": { "kind": "sector", "radiusM": 2.5, "angleDeg": 90 }, "rangeM": 2.5, "cost": 6, "resourceId": "mp" },
+    "qmj_a2": { "aimKind": "direction", "shape": { "kind": "dash", "lengthM": 6 }, "rangeM": 6, "cost": 13, "resourceId": "mp" },
+    "qmj_a3": { "aimKind": "direction", "shape": { "kind": "sector", "radiusM": 3.5, "angleDeg": 90 }, "rangeM": 3.5, "cost": 7, "resourceId": "mp" },
+    "qmj_s1": { "aimKind": "target", "shape": { "kind": "single" }, "rangeM": 2.2, "cost": 10, "resourceId": "mp" },
+    "qmj_s2": { "aimKind": "target", "shape": { "kind": "single" }, "rangeM": 7, "cost": 9, "resourceId": "mp" },
+    "qmj_q1": { "aimKind": "self", "shape": { "kind": "circle", "radiusM": 3 }, "rangeM": 0, "cost": 7, "resourceId": "mp" },
+    "qmj_q2": { "aimKind": "ground", "shape": { "kind": "circle", "radiusM": 2.5 }, "rangeM": 5, "cost": 9, "resourceId": "mp" }
+  }
+}

@@ -1,13 +1,16 @@
 // 世界数据源：状态层 + 意图出口。真实源接网络层下行；模拟源（mock-feed.ts）只在没有服务端时给页面自查用。
 import type { KnownPayload } from "../net/codec";
-import type { NetClient } from "../net";
+import type { DownlinkMessage, NetClient } from "../net";
 import { bindWorldStore, createDefaultWorldStore, type WorldStore } from "../state/world";
 
 export interface WorldFeed {
   readonly store: WorldStore;
   /** 是否为本地模拟（调试面板据此标注）。 */
   readonly simulated: boolean;
-  sendIntent(payload: KnownPayload): void;
+  /** 发送意图；返回请求 ID（移动类意图没有，返回空串），ErrorReply 用它对上被拒的意图。 */
+  sendIntent(payload: KnownPayload): string;
+  /** 订阅下行（技能的等待与被拒要看 CastStarted、ErrorReply）；模拟源没有下行，返回空取消函数。 */
+  subscribeDownlink(listener: (message: DownlinkMessage) => void): () => void;
   /** 只有模拟源支持：调整可见怪物数，用来看帧率。 */
   setMonsterCount?(n: number): void;
   dispose(): void;
@@ -19,9 +22,8 @@ export function createNetFeed(net: Pick<NetClient, "subscribeDownlink" | "sendIn
   return {
     store,
     simulated: false,
-    sendIntent: (payload) => {
-      net.sendIntent(payload);
-    },
+    sendIntent: (payload) => net.sendIntent(payload),
+    subscribeDownlink: (listener) => net.subscribeDownlink(listener),
     dispose: off,
   };
 }

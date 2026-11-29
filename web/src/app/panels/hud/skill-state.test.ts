@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { th } from "../../../i18n/hud";
+import { skillKeyState, type SkillStateContext } from "./skill-state";
+import type { HudSkill } from "./skill-types";
+
+const SKILL: HudSkill = {
+  skillId: "qmj_a1",
+  slot: "s1",
+  name: "破军斩",
+  aimKind: "direction",
+  shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },
+  rangeM: 2.5,
+  unlocked: true,
+  cooldownLeftMs: 0,
+  cooldownTotalMs: 5000,
+  resourceShort: false,
+  noTarget: false,
+  outOfRange: false,
+};
+const CTX: SkillStateContext = { net: "ok", casting: false, pendingSkillId: null, alive: true };
+
+describe("技能键状态（UI-HUD-003）", () => {
+  it("可用：没有任何限制时 ready，没有原因", () => {
+    expect(skillKeyState(SKILL, CTX)).toEqual({ kind: "ready" });
+  });
+
+  it("弱网照常可用", () => {
+    expect(skillKeyState(SKILL, { ...CTX, net: "weak" }).kind).toBe("ready");
+  });
+
+  const disabled: readonly [string, HudSkill, Partial<SkillStateContext>, string][] = [
+    ["未解锁", { ...SKILL, unlocked: false }, {}, "locked"],
+    ["冷却中", { ...SKILL, cooldownLeftMs: 2300 }, {}, "cooldown"],
+    ["资源不足", { ...SKILL, resourceShort: true }, {}, "no-resource"],
+    ["超距", { ...SKILL, outOfRange: true }, {}, "out-of-range"],
+    ["缺目标", { ...SKILL, aimKind: "target", noTarget: true }, {}, "no-target"],
+    ["动作锁定", SKILL, { casting: true }, "action-locked"],
+    ["重连中", SKILL, { net: "reconnecting" }, "net-locked"],
+    ["已断开", SKILL, { net: "down" }, "net-locked"],
+    ["已倒下", SKILL, { alive: false }, "dead"],
+  ];
+
+  it.each(disabled)("%s：状态正确且有非空原因", (_name, skill, ctx, kind) => {
+    const s = skillKeyState(skill, { ...CTX, ...ctx });
+    expect(s.kind).toBe(kind);
+    expect(s.reason?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("冷却原因带向上取整的剩余秒数", () => {
+    expect(skillKeyState({ ...SKILL, cooldownLeftMs: 2300 }, CTX).reason).toBe(th("loc.ui.hud.skill.cooldown", { seconds: 3 }));
+  });
+
+  it("网络锁定的原因就是 skillLockReason 的文案", () => {
+    expect(skillKeyState(SKILL, { ...CTX, net: "down" }).reason).toBe(th("loc.ui.hud.skill.net_locked"));
+  });
+
+  it("等待服务端结果：只有被提交的那个键处于 pending，别的键不受影响", () => {
+    expect(skillKeyState(SKILL, { ...CTX, pendingSkillId: "qmj_a1" })).toEqual({ kind: "pending" });
+    expect(skillKeyState(SKILL, { ...CTX, pendingSkillId: "qmj_a2" }).kind).toBe("ready");
+  });
+
+  it("多个限制同时存在时，按未解锁、网络、倒下、等待、动作锁定、冷却、缺目标、超距、资源的顺序给原因", () => {
+    const all: HudSkill = { ...SKILL, unlocked: false, cooldownLeftMs: 1000, resourceShort: true, outOfRange: true, noTarget: true };
+    expect(skillKeyState(all, { ...CTX, net: "down", casting: true, alive: false }).kind).toBe("locked");
+    expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, net: "down", casting: true, alive: false }).kind).toBe("net-locked");
+    expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, casting: true, alive: false }).kind).toBe("dead");
+    expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, casting: true }).kind).toBe("action-locked");
+    expect(skillKeyState({ ...all, unlocked: true }, CTX).kind).toBe("cooldown");
+    expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0 }, CTX).kind).toBe("no-target");
+    expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0, noTarget: false }, CTX).kind).toBe("out-of-range");
+    expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0, noTarget: false, outOfRange: false }, CTX).kind).toBe("no-resource");
+  });
+});

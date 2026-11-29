@@ -154,6 +154,7 @@ export default function WorldPage(): ReactElement {
           link: net === null ? IDLE_LINK : readNet(net.getState(), netConfig.weakRttMs).link,
           respawn: respawnRef.current?.ui() ?? { pending: false, failure: null },
           serverUnixMs: active.store.serverUnixMs(performance.now()),
+          skills: s.skillUi(),
         });
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         setHud({
@@ -258,6 +259,8 @@ export default function WorldPage(): ReactElement {
             map={hud.map}
             renderIcon={renderHudIcon}
             onCycleTarget={() => sessionRef.current?.cycleTarget()}
+            onCast={(cast) => sessionRef.current?.castSkill(cast)}
+            onAimPreview={(preview) => sessionRef.current?.previewAim(preview)}
             onRespawn={hud.respawn}
             onRetryNet={hud.retryNet}
             onBackToLogin={() => {

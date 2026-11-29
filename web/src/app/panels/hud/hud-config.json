@@ -1,8 +1,10 @@
 {
-  "note": "HUD 表现参数，非玩法数值。pollMs：状态层到 HUD 的轮询间隔；reasonMs：禁用原因提示的停留时间；statusIconMax：状态图标最多显示个数；mark*Ratio：小地图标记大小占地图长边的比例",
+  "note": "HUD 表现参数，非玩法数值。pollMs：状态层到 HUD 的轮询间隔；reasonMs：禁用原因提示的停留时间；statusIconMax：状态图标最多显示个数；aimThresholdPx：拖出多少像素进入指向（04_ux/02 §9 的 24 px）；aimMaxPx：拖到多远算满程（落点类技能的落点距离按它折算，工程初值，UX 未给）；mark*Ratio：小地图标记大小占地图长边的比例",
   "pollMs": 100,
   "reasonMs": 2500,
   "statusIconMax": 4,
+  "aimThresholdPx": 24,
+  "aimMaxPx": 96,
   "markRatio": 0.05,
   "markSelfRatio": 0.065
 }

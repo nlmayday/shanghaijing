@@ -24,7 +24,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)]) {
     store,
     bake,
     nav,
-    sendIntent: (p) => sent.push(p),
+    sendIntent: (p) => (sent.push(p), `req-${sent.length}`),
     now: () => t,
     notify: (n) => notices.push(n),
     onCombatChange: () => undefined,
@@ -105,6 +105,27 @@ describe("世界装配：状态层、预测器与输入", () => {
     const seqs = sent.flatMap((p) => (p.case === "skillSubmit" ? [p.value.castSeq] : []));
     expect(seqs.length).toBeGreaterThanOrEqual(2);
     expect(seqs[1]).toBe((seqs[0] ?? 0) + 1);
+  });
+
+  it("技能键与普攻共用同一个 castSeq 序号源，技能意图带技能 ID 与目标", () => {
+    const { c, sent, step } = setup([appearance(7n, 5500, 6000)]);
+    c.combat.clickEntity(7n);
+    c.combat.attackKey();
+    step(10);
+    c.skills.cast("qmj_s2", { dir: null, fraction: 0 });
+    const submits = sent.flatMap((p) => (p.case === "skillSubmit" ? [p.value] : []));
+    expect(submits.map((s) => s.skillId)).toEqual(["qmj_a1", "qmj_s2"]);
+    expect(submits[1]?.castSeq).toBe((submits[0]?.castSeq ?? 0) + 1);
+    expect(submits[1]?.targetEntityId).toBe(7n);
+    expect(c.skills.ui().pendingSkillId).toBe("qmj_s2");
+  });
+
+  it("技能意图的朝向用自己的预测位置算：方向技能没有拖拽且有目标时朝向目标", () => {
+    const { c, sent } = setup([appearance(7n, 5000, 9000)]);
+    c.combat.clickEntity(7n);
+    c.skills.cast("qmj_a1", { dir: null, fraction: 0 });
+    const s = sent.find((p) => p.case === "skillSubmit");
+    expect(s?.case === "skillSubmit" ? s.value.facing?.angleMdeg : -1).toBe(90000);
   });
 
   it("点到其他玩家只选中，不产生攻击意图", () => {

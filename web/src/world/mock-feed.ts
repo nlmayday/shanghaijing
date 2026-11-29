@@ -180,7 +180,8 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number): WorldFe
   return {
     store,
     simulated: true,
-    sendIntent: () => undefined,
+    sendIntent: () => "",
+    subscribeDownlink: () => () => undefined,
     setMonsterCount(n) {
       const want = Math.max(0, Math.floor(n));
       const have = monsters.size;

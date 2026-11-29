@@ -5,6 +5,11 @@ import { createZoomController, sceneZoomAt } from "./camera-zoom";
 import protoConfig from "./data/proto-config.json";
 import type { WorldFeed } from "./feed";
 import { pickCycleTarget } from "./hud-source";
+import { classSkillIdAt, type SkillUi } from "./hud-skills";
+import type { AimPreview, SkillCast } from "../app/panels/hud/skill-types";
+import { keyboardAim, previewGeometry, toWorldAim } from "./input/skill-aim";
+import { createAimPreviewLayer } from "./scene/aim-preview";
+import { skillDisplayOf } from "./skill-display";
 import { bindDom } from "./input/bind-dom";
 import combatConfig from "./input/combat-config.json";
 import type { CombatInputState } from "./input/combat-input";
@@ -44,6 +49,12 @@ export interface WorldSession {
   selected(): bigint | null;
   /** 目标切换：按离自己由近到远轮换，只选中不追击。 */
   cycleTarget(): void;
+  /** 技能键：普攻键走追击，其余提交施放意图。 */
+  castSkill(cast: SkillCast): void;
+  /** 指向期间在地面画预览；null 或取消区上清除。 */
+  previewAim(preview: AimPreview | null): void;
+  /** 技能的等待与被拒状态（HUD 技能区显示用）。 */
+  skillUi(): SkillUi;
   /** 当前显示的实体个数（含自己）。 */
   unitCount(): number;
   setZonesVisible(visible: boolean): void;
@@ -64,6 +75,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     bake,
     nav,
     sendIntent: (p) => feed.sendIntent(p),
+    subscribeDownlink: (l) => feed.subscribeDownlink(l),
     now,
     notify: hooks.onNotice,
     onCombatChange: hooks.onCombatChange,
@@ -77,6 +89,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     loader: getSpriteLoader(),
     palette,
   });
+
+  const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
+  let position = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
+  const toWorldPoint = (clientX: number, clientY: number): { x: number; y: number } => {
+    const l = scene.toLogical(clientX, clientY);
+    return screenToWorld(l.sx, l.sy, 0);
+  };
 
   const unbind = bindDom({
     host,
@@ -93,6 +112,14 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         return pickEntity(entities.pickCandidates(), l, combatConfig.pickBox);
       },
       attackKeys: combatConfig.attackKeys,
+      skillKeys: combatConfig.skillKeys,
+      skillKey: (index, pointer) => {
+        const self = feed.store.get().self;
+        const id = self === null ? undefined : classSkillIdAt(self, index);
+        if (id === undefined) return;
+        const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, skillDisplayOf(id).rangeM);
+        controller.skills.cast(id, aim);
+      },
       clickEntity: (id) => controller.combat.clickEntity(id),
       attackKey: () => controller.combat.attackKey(),
       cancelTarget: () => controller.combat.cancelTarget(),
@@ -101,8 +128,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   });
 
   const zoom = createZoomController(renderConfig.sceneZoomTransitionMs);
-  const home = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
-  let position = home;
+
   let mismatchReported = false;
 
   const frame = (): void => {
@@ -131,11 +157,26 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected);
       if (id !== null) controller.combat.select(id);
     },
+    castSkill(cast) {
+      const self = feed.store.get().self;
+      if (self === null) return;
+      if (cast.skillId === self.basicAttackSkillId) controller.combat.attackKey();
+      else controller.skills.cast(cast.skillId, toWorldAim(cast.aim));
+    },
+    previewAim(preview) {
+      if (preview === null || preview.cancel) {
+        aimLayer.show(null);
+        return;
+      }
+      aimLayer.show(previewGeometry(skillDisplayOf(preview.skillId), position, toWorldAim({ kind: "drag", ...preview })));
+    },
+    skillUi: () => controller.skills.ui(),
     unitCount: () => entities.visibleCount(),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     corrections: () => controller.corrections(),
     destroy() {
       unbind();
+      aimLayer.destroy();
       controller.destroy();
       scene.app.ticker.remove(frame);
       scene.destroy();

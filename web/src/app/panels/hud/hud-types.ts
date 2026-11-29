@@ -2,6 +2,7 @@
 // 这样 HUD 分包不会把世界模块拖进来。位置单位是米，生命等数值是服务端下发的原值。
 import type { ReactElement } from "react";
 import type { ResourceId } from "../../../assets/manifest";
+import { EMPTY_SKILL_BAR, type HudSkillBar } from "./skill-types";
 
 /** 位图图标由世界页注入：HUD 分包自己不引用资源加载器（见 world/hud-icon.tsx）。 */
 export type HudIconRenderer = (id: ResourceId, label: string) => ReactElement;
@@ -89,6 +90,8 @@ export interface HudView {
   readonly link: HudLink;
   /** 自己已倒下时有值，活着为空。 */
   readonly death: HudDeath | null;
+  /** 技能区（UI-HUD-003）。 */
+  readonly skillBar: HudSkillBar;
 }
 
 /** 小地图的静态形状（米）：地图尺寸与安全区轮廓。 */
@@ -114,4 +117,5 @@ export const EMPTY_HUD_VIEW: HudView = {
   canCycle: false,
   link: IDLE_LINK,
   death: null,
+  skillBar: EMPTY_SKILL_BAR,
 };

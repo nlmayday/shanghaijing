@@ -10,6 +10,7 @@ import { th } from "../../../i18n/hud";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
 import { HUD_LAYOUT } from "./hud-layout";
+import { EMPTY_SKILL_BAR, type HudSkill } from "./skill-types";
 import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
 
 const ICON = (id: string) => ({ id, type: "icon", file: `icons/${id}.png`, width: 64, height: 64, placeholder: true, license: "SHJ_PLACEHOLDER" });
@@ -64,17 +65,20 @@ const READY: HudView = {
   canCycle: true,
   link: IDLE_LINK,
   death: null,
+  skillBar: EMPTY_SKILL_BAR,
 };
 
 function show(initial: HudView, over: Partial<HudProps> = {}) {
   let current = initial;
   const read = vi.fn(() => current);
   const onCycleTarget = vi.fn();
+  const onCast = vi.fn();
+  const onAimPreview = vi.fn();
   const onRespawn = vi.fn();
   const onRetryNet = vi.fn();
   const onBackToLogin = vi.fn();
   const renderIcon: HudProps["renderIcon"] = (id, label) => <Icon id={id} label={label} />;
-  const props: HudProps = { read, map: MAP, renderIcon, onCycleTarget, onRespawn, onRetryNet, onBackToLogin, telemetry: createBufferedTelemetry(), now: () => 1000, ...over };
+  const props: HudProps = { read, map: MAP, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry: createBufferedTelemetry(), now: () => 1000, ...over };
   const commits = vi.fn();
   const view = render(
     <AssetProvider loader={loader()}>
@@ -85,7 +89,7 @@ function show(initial: HudView, over: Partial<HudProps> = {}) {
   );
   return {
     ...view,
-    props: { ...props, read, onCycleTarget, onRespawn, onRetryNet, onBackToLogin },
+    props: { ...props, read, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin },
     commits,
     set: (next: HudView) => {
       current = next;
@@ -544,5 +548,73 @@ describe("被顶号与登录失效", () => {
     expect(screen.queryByTestId("hud-net-banner")).toBeNull();
     expect(screen.queryByTestId("hud-death")).toBeNull();
     expect(screen.getByTestId("hud-lost")).toBeTruthy();
+  });
+});
+
+const SKILL: HudSkill = {
+  skillId: "qmj_a1",
+  slot: "s1",
+  name: "破军斩",
+  aimKind: "direction",
+  shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },
+  rangeM: 2.5,
+  unlocked: true,
+  cooldownLeftMs: 0,
+  cooldownTotalMs: 5000,
+  resourceShort: false,
+  noTarget: false,
+  outOfRange: false,
+};
+const WITH_SKILLS: HudView = { ...READY, skillBar: { ...EMPTY_SKILL_BAR, skills: [{ ...SKILL, skillId: "qmj_a0", slot: "basic", name: "御剑普攻", aimKind: "target" }, SKILL] } };
+
+describe("UI-HUD-003 技能区接入 HUD", () => {
+  it("技能键在右下角的格子里，不在中央区域，没有药品与神通位", () => {
+    show(WITH_SKILLS);
+    expect(screen.getByTestId("hud-slot-skill-basic").getAttribute("data-anchor")).toBe("bottom-right");
+    expect(within(screen.getByTestId("hud-slot-skill-1")).getByRole("button", { name: "破军斩" })).toBeTruthy();
+    expect(screen.queryByTestId("hud-slot-skill-2")).toBeNull();
+  });
+
+  it("重连中所有技能键禁用并说明原因；重连成功后恢复，不再显示禁用原因", () => {
+    const h = show(WITH_SKILLS);
+    h.set({ ...WITH_SKILLS, net: "reconnecting" });
+    h.tick(100);
+    for (const id of ["qmj_a0", "qmj_a1"]) expect(screen.getByTestId(`skill-key-${id}`).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByTestId("skill-key-qmj_a1"), { detail: 0 });
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.net_locked"));
+    expect(h.props.onCast).not.toHaveBeenCalled();
+    h.set({ ...WITH_SKILLS, net: "down" });
+    h.tick(100);
+    expect(screen.getByTestId("skill-key-qmj_a1").getAttribute("data-state")).toBe("net-locked");
+    h.set(WITH_SKILLS);
+    h.tick(100);
+    expect(screen.getByTestId("skill-key-qmj_a1").getAttribute("data-state")).toBe("ready");
+  });
+
+  it("重连成功后冷却显示与新快照里的到期时间一致（以新的展示数据为准，不沿用断线前的倒计时）", () => {
+    const cooling = (leftMs: number): HudView => ({ ...WITH_SKILLS, skillBar: { ...WITH_SKILLS.skillBar, skills: [WITH_SKILLS.skillBar.skills[0]!, { ...SKILL, cooldownLeftMs: leftMs }] } });
+    const h = show(cooling(4000));
+    expect(screen.getByTestId("skill-cd-qmj_a1").textContent).toBe("4");
+    h.set({ ...cooling(4000), net: "reconnecting" });
+    h.tick(100);
+    expect(screen.getByTestId("skill-key-qmj_a1").getAttribute("data-state")).toBe("net-locked");
+    // 重连后新快照里这个技能还剩 1.5 秒。
+    h.set(cooling(1500));
+    h.tick(100);
+    expect(screen.getByTestId("skill-cd-qmj_a1").textContent).toBe("2");
+    h.set(cooling(0));
+    h.tick(100);
+    expect(screen.queryByTestId("skill-cd-qmj_a1")).toBeNull();
+  });
+
+  it("按键的施放意图与指向预览原样交给世界侧", () => {
+    const h = show(WITH_SKILLS);
+    fireEvent.click(screen.getByTestId("skill-key-qmj_a1"), { detail: 0 });
+    expect(h.props.onCast).toHaveBeenCalledWith({ skillId: "qmj_a1", aim: { kind: "quick" } });
+  });
+
+  it("加载中显示技能加载提示，没有技能键", () => {
+    show(EMPTY_HUD_VIEW);
+    expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.loading"));
   });
 });

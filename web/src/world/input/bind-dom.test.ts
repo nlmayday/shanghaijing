@@ -15,6 +15,8 @@ function setup(pick: bigint | null) {
     attackKeys: ["Space"],
     clickEntity: (id) => calls.push(`click:${id}`),
     attackKey: () => calls.push("attack"),
+    skillKeys: ["Digit1", "Digit2", "Digit3"],
+    skillKey: (index, pointer) => calls.push(`skill:${index}:${pointer === null ? "none" : `${pointer.x},${pointer.y}`}`),
     cancelTarget: () => calls.push("cancel"),
     directMove: () => calls.push("direct"),
   };
@@ -59,3 +61,47 @@ describe("DOM 输入接选怪", () => {
     s.unbind();
   });
 });
+
+describe("DOM 输入接技能快捷键（一次输入一次意图）", () => {
+  const key = (type: "keydown" | "keyup", code: string, repeat = false): KeyboardEvent => {
+    const e = new KeyboardEvent(type, { code, repeat, cancelable: true });
+    window.dispatchEvent(e);
+    return e;
+  };
+
+  it("按下一次只发一次意图，按住的重复事件和松开都不发", () => {
+    const s = setup(null);
+    key("keydown", "Digit2");
+    key("keydown", "Digit2", true);
+    key("keydown", "Digit2", true);
+    key("keyup", "Digit2");
+    expect(s.calls).toEqual(["skill:1:none"]);
+    s.unbind();
+  });
+
+  it("三个键对应三个技能位；别的按键不触发", () => {
+    const s = setup(null);
+    key("keydown", "Digit1");
+    key("keydown", "Digit3");
+    key("keydown", "Digit9");
+    expect(s.calls).toEqual(["skill:0:none", "skill:2:none"]);
+    s.unbind();
+  });
+
+  it("鼠标指向：带上鼠标最后的位置，供方向与落点类技能指向", () => {
+    const s = setup(null);
+    s.host.dispatchEvent(Object.assign(new Event("pointermove", { bubbles: true }), { pointerType: "mouse", pointerId: 1, clientX: 40, clientY: 50 }));
+    key("keydown", "Digit1");
+    expect(s.calls).toEqual(["skill:0:40,50"]);
+    s.unbind();
+  });
+
+  it("技能键拦截默认行为，解绑后不再响应", () => {
+    const s = setup(null);
+    expect(key("keydown", "Digit1").defaultPrevented).toBe(true);
+    s.unbind();
+    key("keydown", "Digit1");
+    expect(s.calls).toEqual(["skill:0:none"]);
+  });
+});
+

@@ -1,0 +1,273 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { th } from "../../../i18n/hud";
+import config from "./hud-config.json";
+import { SkillBar, type SkillBarProps } from "./SkillBar";
+import { EMPTY_SKILL_BAR, type AimPreview, type HudSkill, type HudSkillBar, type SkillCast } from "./skill-types";
+
+// jsdom 没有 PointerEvent：用带 clientX/clientY 的 MouseEvent 子类顶替。
+class FakePointerEvent extends MouseEvent {
+  readonly pointerId: number;
+  readonly pointerType: string;
+  constructor(type: string, init: MouseEventInit & { pointerId?: number; pointerType?: string } = {}) {
+    super(type, { bubbles: true, cancelable: true, ...init });
+    this.pointerId = init.pointerId ?? 1;
+    this.pointerType = init.pointerType ?? "touch";
+  }
+}
+
+const base = (over: Partial<HudSkill>): HudSkill => ({
+  skillId: "qmj_a1",
+  slot: "s1",
+  name: "破军斩",
+  aimKind: "direction",
+  shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },
+  rangeM: 2.5,
+  unlocked: true,
+  cooldownLeftMs: 0,
+  cooldownTotalMs: 0,
+  resourceShort: false,
+  noTarget: false,
+  outOfRange: false,
+  ...over,
+});
+
+const SKILLS: readonly HudSkill[] = [
+  base({ skillId: "qmj_a0", slot: "basic", aimKind: "target", shape: { kind: "single" }, name: "御剑普攻" }),
+  base({}),
+  base({ skillId: "qmj_a2", slot: "s2", name: "御剑突进", shape: { kind: "dash", lengthM: 6 } }),
+  base({ skillId: "qmj_q2", slot: "s3", name: "青冥剑阵", aimKind: "ground", shape: { kind: "circle", radiusM: 2.5 } }),
+];
+const BAR: HudSkillBar = { ...EMPTY_SKILL_BAR, skills: SKILLS };
+
+function show(over: Partial<SkillBarProps> = {}) {
+  const casts: SkillCast[] = [];
+  const aims: (AimPreview | null)[] = [];
+  const props: SkillBarProps = {
+    bar: BAR,
+    phase: "ready",
+    net: "ok",
+    alive: true,
+    icon: (_id, label) => <span aria-label={label} role="img" />,
+    onCast: (c) => casts.push(c),
+    onAim: (p) => aims.push(p),
+    ...over,
+  };
+  const view = render(<SkillBar {...props} />);
+  return { ...view, casts, aims, props, update: (next: Partial<SkillBarProps>) => view.rerender(<SkillBar {...{ ...props, ...next }} />) };
+}
+
+// 拖满程的像素（hud-config.json 的 aimMaxPx）；jsdom 里 --u 取不到，按 1 处理。
+const AIM_MAX = config.aimMaxPx;
+const key = (id: string): HTMLElement => screen.getByTestId(`skill-key-${id}`);
+const pointer = (el: Element, type: string, x: number, y: number): void => {
+  act(() => {
+    el.dispatchEvent(new FakePointerEvent(type, { clientX: x, clientY: y }));
+  });
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("PointerEvent", FakePointerEvent);
+  // 取消区的屏幕位置：x 300–380、y 0–80。
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const inCancel = this.getAttribute("data-testid") === "skill-cancel";
+    return { x: 0, y: 0, left: inCancel ? 300 : 0, top: 0, right: inCancel ? 380 : 56, bottom: inCancel ? 80 : 56, width: 56, height: 56, toJSON: () => ({}) };
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("UI-HUD-003 技能区：按钮与状态", () => {
+  it("显示普攻键和三个门派技能键，按钮名是技能名，没有药品与神通位", () => {
+    show();
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["御剑普攻", "破军斩", "御剑突进", "青冥剑阵"]);
+    expect(screen.getByTestId("hud-skillbar").getAttribute("aria-label")).toBe(th("loc.ui.hud.skill.label"));
+    for (const id of ["qmj_a0", "qmj_a1", "qmj_a2", "qmj_q2"]) expect(key(id).getAttribute("data-state")).toBe("ready");
+  });
+
+  it("冷却中：显示向上取整的剩余秒数，键被标为禁用；点它显示原因，不提交", () => {
+    const h = show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ cooldownLeftMs: 2300, cooldownTotalMs: 5000 })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("cooldown");
+    expect(key("qmj_a1").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("skill-cd-qmj_a1").textContent).toBe("3");
+    pointer(key("qmj_a1"), "pointerdown", 10, 10);
+    pointer(key("qmj_a1"), "pointerup", 10, 10);
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.cooldown", { seconds: 3 }));
+    expect(h.casts).toEqual([]);
+  });
+
+  it("冷却读数随展示数据更新；就绪后恢复可用", () => {
+    const h = show({ bar: { ...BAR, skills: [base({ cooldownLeftMs: 2300, cooldownTotalMs: 5000 })] } });
+    h.update({ bar: { ...BAR, skills: [base({ cooldownLeftMs: 900, cooldownTotalMs: 5000 })] } });
+    expect(screen.getByTestId("skill-cd-qmj_a1").textContent).toBe("1");
+    h.update({ bar: { ...BAR, skills: [base({})] } });
+    expect(screen.queryByTestId("skill-cd-qmj_a1")).toBeNull();
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
+  });
+
+  const reasons: readonly [string, Partial<HudSkill>, Partial<SkillBarProps>, string][] = [
+    ["资源不足", { resourceShort: true }, {}, th("loc.ui.hud.skill.no_resource")],
+    ["超距", { outOfRange: true }, {}, th("loc.ui.hud.skill.out_of_range")],
+    ["缺目标", { noTarget: true }, {}, th("loc.ui.hud.skill.no_target")],
+    ["未解锁", { unlocked: false }, {}, th("loc.ui.hud.skill.locked")],
+    ["动作锁定", {}, { bar: { ...BAR, skills: [base({})], casting: true } }, th("loc.ui.hud.skill.action_locked")],
+    ["已倒下", {}, { alive: false }, th("loc.ui.hud.skill.dead")],
+  ];
+  it.each(reasons)("%s：键禁用，点按显示原因，不提交", (_n, skill, props, text) => {
+    const h = show({ bar: { ...BAR, skills: [base(skill)] }, ...props });
+    expect(key("qmj_a1").getAttribute("aria-disabled")).toBe("true");
+    pointer(key("qmj_a1"), "pointerdown", 10, 10);
+    pointer(key("qmj_a1"), "pointerup", 10, 10);
+    expect(screen.getByTestId("hud-reason").textContent).toBe(text);
+    expect(h.casts).toEqual([]);
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(screen.queryByTestId("hud-reason")).toBeNull();
+  });
+
+  it("重连中与已断开：所有技能键禁用，原因是 skillLockReason 的文案；恢复后可用", () => {
+    const h = show({ net: "reconnecting" });
+    for (const id of ["qmj_a0", "qmj_a1", "qmj_a2", "qmj_q2"]) {
+      expect(key(id).getAttribute("aria-disabled")).toBe("true");
+      expect(key(id).getAttribute("data-state")).toBe("net-locked");
+    }
+    pointer(key("qmj_a1"), "pointerdown", 1, 1);
+    pointer(key("qmj_a1"), "pointerup", 1, 1);
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.net_locked"));
+    h.update({ net: "down" });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("net-locked");
+    h.update({ net: "ok" });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
+    expect(h.casts).toEqual([]);
+  });
+});
+
+describe("UI-HUD-003 技能区：按下、拖拽指向与取消区", () => {
+  it("点一下（没拖出 24 像素）：提交默认指向的意图，一次只提交一次", () => {
+    const h = show();
+    pointer(key("qmj_a1"), "pointerdown", 100, 100);
+    pointer(key("qmj_a1"), "pointermove", 100, 124);
+    pointer(key("qmj_a1"), "pointerup", 100, 124);
+    // 浏览器随后补发的 click（detail 为 1）不能再提交一次。
+    fireEvent.click(key("qmj_a1"), { detail: 1 });
+    expect(h.casts).toEqual([{ skillId: "qmj_a1", aim: { kind: "quick" } }]);
+    expect(h.aims.every((a) => a === null)).toBe(true);
+  });
+
+  it("按住拖出超过 24 像素进入指向：持续给世界层预览向量；松手提交带方向的意图", () => {
+    const h = show();
+    pointer(key("qmj_a1"), "pointerdown", 100, 100);
+    pointer(key("qmj_a1"), "pointermove", 100, 130);
+    expect(h.aims.at(-1)).toEqual({ skillId: "qmj_a1", dxPx: 0, dyPx: 30, lengthPx: 30, fraction: 30 / AIM_MAX, cancel: false });
+    pointer(key("qmj_a1"), "pointermove", 140, 160);
+    pointer(key("qmj_a1"), "pointerup", 140, 160);
+    expect(h.casts).toEqual([{ skillId: "qmj_a1", aim: { kind: "drag", dxPx: 40, dyPx: 60, lengthPx: Math.hypot(40, 60), fraction: Math.hypot(40, 60) / AIM_MAX } }]);
+    expect(h.aims.at(-1)).toBeNull();
+  });
+
+  it("指向期间显示取消区；松手后取消区消失", () => {
+    show();
+    expect(screen.getByTestId("skill-cancel").getAttribute("data-active")).toBe("false");
+    pointer(key("qmj_a1"), "pointerdown", 100, 100);
+    pointer(key("qmj_a1"), "pointermove", 100, 140);
+    expect(screen.getByTestId("skill-cancel").getAttribute("data-active")).toBe("true");
+    pointer(key("qmj_a1"), "pointerup", 100, 140);
+    expect(screen.getByTestId("skill-cancel").getAttribute("data-active")).toBe("false");
+  });
+
+  it("拖入取消区松手：不提交、不进入等待或冷却", () => {
+    const h = show();
+    pointer(key("qmj_a1"), "pointerdown", 340, 200);
+    pointer(key("qmj_a1"), "pointermove", 340, 100);
+    pointer(key("qmj_a1"), "pointermove", 340, 40);
+    expect(h.aims.at(-1)).toMatchObject({ cancel: true });
+    expect(screen.getByTestId("skill-cancel").getAttribute("data-hover")).toBe("true");
+    pointer(key("qmj_a1"), "pointerup", 340, 40);
+    expect(h.casts).toEqual([]);
+    expect(h.aims.at(-1)).toBeNull();
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
+    expect(key("qmj_a1").getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("系统取消了这次触摸（pointercancel）：不提交", () => {
+    const h = show();
+    pointer(key("qmj_a1"), "pointerdown", 100, 100);
+    pointer(key("qmj_a1"), "pointermove", 100, 150);
+    pointer(key("qmj_a1"), "pointercancel", 100, 150);
+    expect(h.casts).toEqual([]);
+    expect(h.aims.at(-1)).toBeNull();
+  });
+
+  it("单体技能不进入指向：拖动也按点按提交", () => {
+    const h = show();
+    pointer(key("qmj_a0"), "pointerdown", 100, 100);
+    pointer(key("qmj_a0"), "pointermove", 100, 180);
+    pointer(key("qmj_a0"), "pointerup", 100, 180);
+    expect(h.casts).toEqual([{ skillId: "qmj_a0", aim: { kind: "quick" } }]);
+    expect(h.aims).toEqual([]);
+  });
+
+  it("键盘激活（回车或空格触发的 click）：一次只提交一次", () => {
+    const h = show();
+    fireEvent.click(key("qmj_a1"), { detail: 0 });
+    expect(h.casts).toEqual([{ skillId: "qmj_a1", aim: { kind: "quick" } }]);
+  });
+
+  it("禁用的键不进入指向", () => {
+    const h = show({ net: "down" });
+    pointer(key("qmj_a1"), "pointerdown", 100, 100);
+    pointer(key("qmj_a1"), "pointermove", 100, 180);
+    pointer(key("qmj_a1"), "pointerup", 100, 180);
+    expect(h.casts).toEqual([]);
+    expect(h.aims).toEqual([]);
+  });
+});
+
+describe("UI-HUD-003 技能区：等待与服务端拒绝", () => {
+  it("提交后处于等待：键标为 busy、不再接受点按；结果回来后恢复", () => {
+    const h = show({ bar: { ...BAR, pendingSkillId: "qmj_a1" } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("pending");
+    expect(key("qmj_a1").getAttribute("aria-busy")).toBe("true");
+    pointer(key("qmj_a1"), "pointerdown", 1, 1);
+    pointer(key("qmj_a1"), "pointerup", 1, 1);
+    expect(h.casts).toEqual([]);
+    expect(key("qmj_a2").getAttribute("data-state")).toBe("ready");
+    h.update({ bar: BAR });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
+    expect(key("qmj_a1").getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("服务端拒绝：按钮恢复并显示原因，几秒后消失；同样的原因再来一次重新显示", () => {
+    const h = show({ bar: { ...BAR, failure: { skillId: "qmj_a1", text: "技能冷却中。", n: 1 } } });
+    expect(screen.getByTestId("hud-reason").textContent).toBe("技能冷却中。");
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(screen.queryByTestId("hud-reason")).toBeNull();
+    h.update({ bar: { ...BAR, failure: { skillId: "qmj_a1", text: "技能冷却中。", n: 2 } } });
+    expect(screen.getByTestId("hud-reason").textContent).toBe("技能冷却中。");
+  });
+});
+
+describe("UI-HUD-003 技能区：加载、空与图标", () => {
+  it("加载中：只显示加载提示，没有技能键", () => {
+    show({ phase: "loading", bar: EMPTY_SKILL_BAR });
+    expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.loading"));
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("没有装配技能：提示尚未装配", () => {
+    show({ bar: EMPTY_SKILL_BAR });
+    expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.empty"));
+  });
+
+  it("技能图标由注入的渲染函数按资源 ID 提供", () => {
+    const icon = vi.fn((_id: string, label: string) => <span role="img" aria-label={`图标:${label}`} />);
+    show({ icon });
+    expect(icon.mock.calls.map((c) => c[0])).toContain("SKL_QMJA1_DEFAULT_ICON_V001");
+  });
+});

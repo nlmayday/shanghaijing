@@ -1,0 +1,130 @@
+/* 技能区（UI-HUD-003，P1-C10）。位置与尺寸由 hud-layout.ts 的规格经 .hud__slot 传入，键填满格子（不小于 56×56）。 */
+.hud-skill {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-thick) solid var(--c-border-strong);
+  border-radius: var(--r-pill);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font-family: var(--font-number);
+  font-size: var(--fs-heading);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud-skill:focus-visible {
+  box-shadow: var(--sh-focus);
+  outline: none;
+}
+
+.hud-skill .ui-icon {
+  width: 70%;
+  height: 70%;
+}
+
+.hud-skill[data-state="ready"] {
+  border-color: var(--c-accent);
+}
+
+.hud-skill[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.hud-skill[aria-disabled="true"] .ui-icon {
+  opacity: 0.45;
+}
+
+/* 冷却遮罩：按剩余比例（--cd，0 到 1）从顶部起顺时针消退；数字叠在中央。 */
+.hud-skill[data-state="cooldown"]::before {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(var(--c-scrim) calc(var(--cd) * 1turn), transparent 0);
+  content: "";
+}
+
+.hud-skill__cd {
+  position: absolute;
+  color: var(--c-text);
+  font-weight: var(--fw-bold);
+}
+
+/* 等待服务端结果：转圈，按钮不再接受点按。 */
+.hud-skill__wait {
+  position: absolute;
+  inset: var(--sp-1);
+  border: var(--border-thick) solid var(--c-border);
+  border-top-color: var(--c-accent);
+  border-radius: var(--r-pill);
+  animation: hud-skill-spin var(--dur-slow) linear infinite;
+}
+
+@keyframes hud-skill-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-skill__wait {
+    animation: none;
+  }
+}
+
+/* 取消区：只在拖拽指向期间可见；拖入时高亮。 */
+.hud-skill-cancel {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-1);
+  border: var(--border-thick) dashed var(--c-danger);
+  border-radius: var(--r-pill);
+  background: var(--c-scrim);
+  color: var(--c-danger);
+  font-size: var(--fs-body);
+  text-align: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hud-skill-cancel[data-active="true"] {
+  visibility: visible;
+}
+
+.hud-skill-cancel[data-hover="true"] {
+  background: var(--c-danger);
+  color: var(--c-on-accent);
+}
+
+.hud-skill-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  text-align: center;
+}
+
+.hud-reason--above {
+  top: auto;
+  right: 0;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: var(--sp-1);
+}

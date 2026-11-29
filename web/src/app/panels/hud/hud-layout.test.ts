@@ -32,9 +32,11 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 describe("布局规格", () => {
-  it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络与设置；网络横幅是临时元素", () => {
-    expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(["minimap", "net", "net-banner", "safe-zone", "self", "self-status", "settings", "target", "target-cycle"].sort());
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id)).toEqual(["net-banner"]);
+  it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络、设置与技能区；网络横幅和取消区是临时元素", () => {
+    expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
+      ["minimap", "net", "net-banner", "safe-zone", "self", "self-status", "settings", "skill-basic", "skill-cancel", "skill-1", "skill-2", "skill-3", "target", "target-cycle"].sort(),
+    );
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "skill-cancel"]);
   });
 
   it("placeRects 把锚点偏移换算成绝对矩形", () => {
@@ -43,13 +45,16 @@ describe("布局规格", () => {
         { id: "a", anchor: "top-left", x: 10, y: 20, w: 30, h: 40, interactive: false },
         { id: "b", anchor: "top-right", x: 5, y: 6, w: 50, h: 60, interactive: false },
         { id: "c", anchor: "top-center", x: -10, y: 2, w: 100, h: 10, interactive: true },
+        { id: "d", anchor: "bottom-right", x: 7, y: 8, w: 20, h: 30, interactive: true },
       ],
       800,
+      400,
     );
     expect(placed).toEqual([
       { id: "a", left: 10, top: 20, right: 40, bottom: 60, interactive: false },
       { id: "b", left: 745, top: 6, right: 795, bottom: 66, interactive: false },
       { id: "c", left: 340, top: 2, right: 440, bottom: 12, interactive: true },
+      { id: "d", left: 773, top: 362, right: 793, bottom: 392, interactive: true },
     ]);
   });
 });
@@ -59,6 +64,7 @@ describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
   const placed = placeRects(
     HUD_LAYOUT.filter((r) => r.transient !== true),
     w,
+    h,
   );
 
   it("常态遮挡面积不超过屏幕的 35%", () => {
@@ -84,7 +90,7 @@ describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
 describe("触控目标", () => {
   it("可点的元素都不小于 44×44", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
-    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "settings", "target-cycle"]);
+    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "settings", "skill-basic", "skill-cancel", "skill-1", "skill-2", "skill-3", "target-cycle"].sort());
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
@@ -92,7 +98,7 @@ describe("触控目标", () => {
   });
 
   it("临时的网络横幅在屏幕内，高度不小于 44（带重试按钮），不压住其他元素", () => {
-    const all = placeRects(HUD_LAYOUT, 844);
+    const all = placeRects(HUD_LAYOUT, 844, 390);
     const banner = all.find((r) => r.id === "net-banner")!;
     expect(banner.left).toBeGreaterThanOrEqual(0);
     expect(banner.right).toBeLessThanOrEqual(844);
@@ -100,8 +106,24 @@ describe("触控目标", () => {
     for (const other of all.filter((r) => r.id !== "net-banner")) expect(intersects(banner, other), other.id).toBe(false);
   });
 
+  it("关键战斗键（技能键）不小于 56×56，取消区不小于 56×56（04_ux/02 §9）", () => {
+    for (const id of ["skill-basic", "skill-1", "skill-2", "skill-3", "skill-cancel"]) {
+      const r = HUD_LAYOUT.find((x) => x.id === id)!;
+      expect(r.w, id).toBeGreaterThanOrEqual(56);
+      expect(r.h, id).toBeGreaterThanOrEqual(56);
+    }
+  });
+
+  it("取消区在技能区上方，且不与任何技能键重叠", () => {
+    const all = placeRects(HUD_LAYOUT, 844, 390);
+    const cancel = all.find((r) => r.id === "skill-cancel")!;
+    for (const k of all.filter((r) => r.id.startsWith("skill-") && r.id !== "skill-cancel")) {
+      expect(cancel.bottom, k.id).toBeLessThanOrEqual(k.top);
+    }
+  });
+
   it("元素之间不重叠", () => {
-    const placed = placeRects(HUD_LAYOUT, 844);
+    const placed = placeRects(HUD_LAYOUT, 844, 390);
     for (const a of placed) {
       for (const b of placed) {
         if (a.id < b.id) expect(intersects(a, b), `${a.id} × ${b.id}`).toBe(false);

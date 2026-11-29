@@ -1,16 +1,17 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
-import { cssNumbers } from "../../../ui/css-vars";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
 import { CycleIcon, SettingsIcon } from "./hud-icons";
-import { rectById } from "./hud-layout";
+import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
 import type { HudIconRenderer, HudMapShape, HudView } from "./hud-types";
 import { MiniMap } from "./MiniMap";
 import { DeathPanel } from "./DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
+import { SkillBar } from "./SkillBar";
+import type { AimPreview, SkillCast } from "./skill-types";
 import { SelfFrame } from "./SelfFrame";
 import { StatusIcons } from "./StatusIcons";
 import { TargetFrame } from "./TargetFrame";
@@ -27,6 +28,10 @@ export interface HudProps {
   /** 位图图标渲染（安全区、死亡、状态图标），由世界页注入。 */
   readonly renderIcon: HudIconRenderer;
   readonly onCycleTarget: () => void;
+  /** 玩家按下技能键（点按，或拖出指向后松手）：世界侧换成施放意图。 */
+  readonly onCast: (cast: SkillCast) => void;
+  /** 指向期间的预览（取消区与松手后为 null），世界侧据此在地面画预览。 */
+  readonly onAimPreview: (preview: AimPreview | null) => void;
   /** 点复活：发一次复活意图。结果与失败原因随展示数据回来（HudDeath）。 */
   readonly onRespawn: () => void;
   /** 自动重连放弃后，玩家点“重试连接”。 */
@@ -37,22 +42,13 @@ export interface HudProps {
   readonly now: () => number;
 }
 
-function Slot({ id, children }: { readonly id: string; readonly children: ReactNode }): ReactElement {
-  const r = rectById(id);
-  return (
-    <div className="hud__slot" data-testid={`hud-slot-${id}`} data-anchor={r.anchor} style={cssNumbers({ "--hx": r.x, "--hy": r.y, "--hw": r.w, "--hh": r.h })}>
-      {children}
-    </div>
-  );
-}
-
 function cycleReason(view: HudView): string | undefined {
   if (view.self !== null && !view.self.alive) return th("loc.ui.hud.target.cycle_dead");
   return view.canCycle ? undefined : th("loc.ui.hud.target.cycle_none");
 }
 
-// UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、技能、聊天等）不显示；技能区由 P1-C10 加。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onRespawn, onRetryNet, onBackToLogin, telemetry, now }: HudProps): ReactElement {
+// UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -88,6 +84,7 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
       <Slot id="settings">
         <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />
       </Slot>
+      <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={view.self?.alive ?? true} icon={renderIcon} onCast={onCast} onAim={onAimPreview} />
       <Slot id="net">
         <NetBadge level={view.net} link={view.link} />
       </Slot>
