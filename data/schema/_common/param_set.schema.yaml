@@ -23,5 +23,5 @@ properties:
       properties:
         type:
           enum: [_ms, _ttl, _s, _h, _d, _min, _m, _mm_s, _bps, _weight, _count, _amount, _fp, _ratio_fp,
-            _key, _id, _ids, _ref]
+            _key, _id, _ids, _ref, _per_s, _hz, _bytes]
         value: {}

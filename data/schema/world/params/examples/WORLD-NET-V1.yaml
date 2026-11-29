@@ -17,10 +17,10 @@ meta:
 params:
   net.heartbeat_interval_ms: {type: _ms, value: 4000}
   net.disconnect_timeout_ms: {type: _ms, value: 12000}
-  net.ws_max_frame_bytes: {type: _count, value: 8192}
+  net.ws_max_frame_bytes: {type: _bytes, value: 8192}
   net.reconnect_base_delay_ms: {type: _ms, value: 500}
   net.reconnect_max_delay_ms: {type: _ms, value: 8000}
   net.reconnect_max_attempts: {type: _count, value: 3}
-  net.reconnect_jitter_ratio: {type: _ratio_fp, value: 2500}
+  net.reconnect_jitter_bps: {type: _bps, value: 2500}
   net.reconnect_handshake_timeout_ms: {type: _ms, value: 5000}
-  net.ws_max_msgs_per_s: {type: _s, value: 30}
+  net.ws_max_msgs_per_s: {type: _per_s, value: 30}

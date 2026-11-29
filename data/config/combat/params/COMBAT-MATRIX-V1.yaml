@@ -91,7 +91,7 @@ params:
   duration.long.block_min_ms: {type: _ms, value: 0}
   duration.long.block_max_ms: {type: _ms, value: 120000}
   # 时间轴步长：world_runtime.tick_hz（05_technology/01§4.1，20 次/秒）。
-  timeline.tick_hz: {type: _count, value: 20}
+  timeline.tick_hz: {type: _hz, value: 20}
   # 128 格的场景（07_qa/02§4.1：PVE/PVP × 单体/群体）。
   cells.scenes: {type: _ids, value: [PVE, PVP]}
   # 矩阵节点：23§6 的 G 档比值同节点比较，G3 须化神（23§3），取化神首节点 17（与 A 线 matrix.json 标尺锚点同节点）。

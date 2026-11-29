@@ -1,6 +1,6 @@
 # govern/anti_cheat_rules：反作弊（06_data/04§10；技术基线§8.1–§8.3，C3 发布）。
 # 速度窗口至少两档（记信号、断开会话），auto_punish=false（CFG-CHK-019）。
-# 记号展开：rate_buckets[].rate_per_s 是“每秒次数”，不是秒数，按原名保留并写 x-unit。
+# 记号展开：rate_buckets[].rate_per_s 是“每秒次数”，按 06_data/04§4 的速率后缀 _per_s 存整数（DEC-2026-107）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
@@ -44,7 +44,7 @@ properties:
         # MOVE 移动意图；CAST 普攻/技能提交；PICKUP 拾取；INVENTORY 背包、仓库、穿戴；MARKET_SEARCH 市场搜索；
         # TRADE 挂单、购买、撤单、直接交易、邮件领取、宗门仓库。未列出的命令类拒绝加载。
         command_class: {enum: [MOVE, CAST, PICKUP, INVENTORY, MARKET_SEARCH, TRADE]}
-        rate_per_s: {$ref: ../_common/types.schema.yaml#/$defs/s, x-unit: per_s}
+        rate_per_s: {$ref: ../_common/types.schema.yaml#/$defs/per_s}
         burst: {type: integer, minimum: 1, x-unit: count}
         # 超限处理（§8.2“超限处理”列）：DROP 丢弃超出部分（移动意图）；REJECT 拒绝（“拒绝并提示稍后再试”的提示是客户端文案）。
         # 频率单一信号不处罚（§8.2 末段），因此没有处罚类取值。

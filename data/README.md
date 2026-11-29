@@ -103,8 +103,11 @@ YAML 写法限制（为了规范化哈希，第 7 节）：UTF-8 无 BOM；一�
 | `_ms`、`_ttl` | 毫秒，int64 | 非负；同一含义不能再有秒字段 |
 | `_s`、`_h` | 秒、小时，整数 | 只用于专项本身以秒、小时定义的长时限；同一含义不能再有 `_ms` 字段 |
 | `_m` | 世界米 | YAML 里写十进制数，最多三位小数，加载时换成整数毫米（P0-S03 的毫米距离类型）；必须是 0.5 的倍数，Schema 标 `x-continuous: true` 的连续几何字段除外 |
-| `_mm_s` | 毫米每秒，整数 | `06_data/04`§8.1 的 `move_speed_mm_s` |
-| `_bps` | 万分比，整数 | 100 = 1%；概率字段 0–10000 |
+| `_mm_s`、`_mm_per_s` | 毫米每秒，整数 | `06_data/04`§8.1 的 `move_speed_mm_s`；`skills.projectile_speed_mm_per_s`（DEC-2026-107） |
+| `_per_s` | 速率，次每秒，整数 | 如 `anti_cheat_rules.rate_buckets[].rate_per_s`、`net.ws_max_msgs_per_s`（DEC-2026-107） |
+| `_hz` | 频率，整数 | 如 `world_runtime.tick_hz`（DEC-2026-107） |
+| `_bytes` | 字节，整数 | 如 `net.ws_max_frame_bytes`（DEC-2026-107） |
+| `_bps` | 万分比，整数 | 100 = 1%；概率字段 0–10000；比例一律用它（0.5 录 5000，DEC-2026-107） |
 | `_weight` | 抽取权重，非负整数 | 条件过滤后的池总和按表定义校验 |
 | `_count` | 非负整数 | |
 | `_amount` | 货币或材料数量，int64 | |

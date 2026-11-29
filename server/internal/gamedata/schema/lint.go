@@ -17,6 +17,10 @@ type suffixRule struct {
 }
 
 var suffixRules = []suffixRule{
+	{suffix: "_mm_per_s", defs: []string{"mm_s"}}, // speed in mm/s (DEC-2026-107: skills.projectile_speed_mm_per_s)
+	{suffix: "_per_s", defs: []string{"per_s"}},   // rate, times per second (DEC-2026-107)
+	{suffix: "_bytes", defs: []string{"bytes"}},   // DEC-2026-107
+	{suffix: "_hz", defs: []string{"hz"}},         // DEC-2026-107
 	{suffix: "_ratio_fp", defs: []string{"fp"}},
 	{suffix: "_mm_s", defs: []string{"mm_s"}},
 	{suffix: "_ids", defs: []string{"object_id", "code_id", "resource_id", "quality_id", "object_ids", "code_ids"}, enumOK: true, itemsOnly: true},
@@ -84,6 +88,9 @@ func lintProperties(path string, props map[string]any) []string {
 			out = append(out, fmt.Sprintf("%s: %s", joinPath(path, name), msg))
 		}
 		for _, suf := range timeSuffixes {
+			if strings.HasSuffix(name, "_per_s") {
+				break // a rate, not a duration
+			}
 			if base, ok := strings.CutSuffix(name, suf); ok && base != "" {
 				if other, dup := bases[base]; dup {
 					out = append(out, fmt.Sprintf("%s: %s and %s give the same quantity in two units", path, other, name))

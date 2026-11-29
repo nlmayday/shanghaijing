@@ -1,7 +1,8 @@
 # 公共类型（06_data/04§4；data/README.md §5、§6）。
 # 字段名带后缀时必须引用对应类型，gamedata/schema 的检查会拒绝没引用的 Schema：
 #   _ms → ms  _ttl → ttl  _s → s  _h → h  _d → d  _min → min
-#   _m → m（连续几何用 m_continuous，并写 x-continuous: true）  _mm_s → mm_s
+#   _m → m（连续几何用 m_continuous，并写 x-continuous: true）  _mm_s、_mm_per_s → mm_s
+#   _per_s → per_s（速率，次/秒）  _hz → hz（频率）  _bytes → bytes（字节）（DEC-2026-107）
 #   _bps → bps（可超过 100% 的用 bps_wide，可为负的用 bps_signed）  _weight → weight
 #   _count → count  _amount → amount  _fp、_ratio_fp → fp  _key → key
 #   _id → object_id / code_id / resource_id / budget_code，或写 enum/const  _ids → 同上的数组
@@ -22,6 +23,10 @@ $defs:
   m: {type: number, minimum: 0, multipleOf: 0.5, x-unit: m}
   m_continuous: {type: number, minimum: 0, multipleOf: 0.001, x-unit: m, x-continuous: true}
   mm_s: {type: integer, minimum: 0, x-unit: mm/s}
+  # DEC-2026-107：速率、频率、字节。比例一律用 bps（0.5 录 5000）。
+  per_s: {type: integer, minimum: 0, x-unit: per_s}
+  hz: {type: integer, minimum: 0, x-unit: hz}
+  bytes: {type: integer, minimum: 0, x-unit: bytes}
   bps: {type: integer, minimum: 0, maximum: 10000, x-unit: bps}
   bps_wide: {type: integer, minimum: 0, maximum: 100000000, x-unit: bps}
   bps_signed: {type: integer, minimum: -10000, maximum: 10000, x-unit: bps}

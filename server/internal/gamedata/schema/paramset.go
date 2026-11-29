@@ -22,6 +22,7 @@ var paramSetIDPattern = regexp.MustCompile(`^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-V[1-9][
 var paramDefs = map[string]bool{
 	"ms": true, "ttl": true, "s": true, "h": true, "d": true, "min": true, "m": true, "mm_s": true,
 	"bps": true, "weight": true, "count": true, "amount": true, "fp": true, "ratio_fp": true, "key": true,
+	"per_s": true, "hz": true, "bytes": true, // DEC-2026-107
 }
 
 // ParamSetSchema is the schema of one parameter set,

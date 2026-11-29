@@ -82,6 +82,14 @@ properties:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
     x-continuous: true
+  # 投射物飞行速度（DEC-2026-107④，06_data/04§5.3），毫米每秒；空表示瞬间命中。
+  # “行为类型为投射物”的判据取 collision=PROJECTILE（技能表没有行为类型字段，collision 是最接近的判据，ISS-137）：
+  # 只对 PROJECTILE 必填，其他碰撞类型必须留空（x-when，CFG-CHK-017）。
+  projectile_speed_mm_per_s:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/mm_s, minimum: 1}
+    x-when: {collision: [PROJECTILE]}
   # 行为模块键（P1-S02、P1-S06）：留空或 null 走通用行为；非空时必须是 content 注册表导出的键（与 effects.handler_id 同写法），
   # 注册表存在性由配置校验检查（P1-S06 起）。
   behavior_id:

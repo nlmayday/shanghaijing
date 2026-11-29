@@ -35,6 +35,18 @@ $defs:
     type: object
     required: [type, value]
     properties: {type: {const: _mm_s}, value: {$ref: types.schema.yaml#/$defs/mm_s}}
+  per_s:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _per_s}, value: {$ref: types.schema.yaml#/$defs/per_s}}
+  hz:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _hz}, value: {$ref: types.schema.yaml#/$defs/hz}}
+  bytes:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _bytes}, value: {$ref: types.schema.yaml#/$defs/bytes}}
   bps:
     type: object
     required: [type, value]

@@ -13,7 +13,7 @@ import (
 
 func p1s02Params(f *fixture) {
 	f.paramSet("world", "WORLD-RUNTIME-V1", map[string]any{
-		"world_runtime.tick_hz":              p("_count", int64(20)),
+		"world_runtime.tick_hz":              p("_hz", int64(20)),
 		"world_runtime.snapshot_interval_ms": p("_ms", int64(60000)),
 		"world_runtime.aoi_enter_radius_m":   p("_m", int64(40)),
 		"world_runtime.aoi_leave_radius_m":   p("_m", int64(44)),

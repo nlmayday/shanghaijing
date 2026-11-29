@@ -141,6 +141,8 @@ func sameType(a, b string) bool {
 			return "_ms"
 		case "_ratio_fp":
 			return "_fp"
+		case "_mm_per_s":
+			return "_mm_s"
 		}
 		return s
 	}
