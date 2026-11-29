@@ -1,0 +1,160 @@
+package api
+
+import (
+	"errors"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+)
+
+// Context is a behaviour module's only way to act on the world (P1-S06).
+// The kernel (P1-A17) implements it over the map loop; combattest (P1-A18)
+// drives the same implementation. Each method maps to one kernel capability:
+// geometry targeting, settlement through the formula library, statuses,
+// displacement requests, ground zones, school resources, threat, events.
+type Context interface {
+	// Now is the map loop's current server time.
+	Now() num.Millis
+	// Self is the caster for a SkillBehavior and the holder for an
+	// EffectHandler.
+	Self() EntityID
+
+	// Position and Alive read entity state; ok is false for an entity not in
+	// this map instance.
+	Position(e EntityID) (pos Vec2, ok bool)
+	Alive(e EntityID) bool
+	// Stacks is the current layer count of status s on e (0: absent).
+	Stacks(e EntityID, s StatusID) int
+	// HasTag reports a kernel tag on e (super armour, in combat, ...).
+	HasTag(e EntityID, t Tag) bool
+
+	// Skill and Effect read configuration rows; modules take every number
+	// from here.
+	Skill(id SkillID) (SkillDef, bool)
+	Effect(id EffectID) (EffectDef, bool)
+
+	// Targets appends to buf the entities matching q, in the kernel's stable
+	// order (distance, then entity ID), at most q.Max, and returns it.
+	Targets(q TargetQuery, buf []EntityID) []EntityID
+
+	// SettleDefault runs the generic settlement of the current cast on one
+	// target: the skill row's damage, then its apply_effect_ids. BaseSkill's
+	// OnHit calls it; a module overriding OnHit calls it to keep the generic
+	// part.
+	SettleDefault(target EntityID) (DamageReport, error)
+	// Damage, Shield and Heal settle the configuration row named by spec.From
+	// through the single pipeline (rule D1) and return its detail (rule D2).
+	Damage(spec DamageSpec) (DamageReport, error)
+	Shield(spec ShieldSpec) (ShieldReport, error)
+	Heal(spec HealSpec) (HealReport, error) // P2: P1 kernels return ErrUnsupported
+
+	// ApplyEffect applies an effects row (its status, duration, stacking
+	// from configuration) to spec.Target; RemoveStatus removes s from e and
+	// reports whether it was present.
+	ApplyEffect(spec EffectSpec) error
+	RemoveStatus(e EntityID, s StatusID) (bool, error)
+	// AddSchoolResource adds delta layers (negative consumes) of a
+	// SCHOOL_RESOURCE status on e, within status.max_stacks, and returns
+	// the new count (破绽, 剑气; 06_data/04 §5.6).
+	AddSchoolResource(e EntityID, s StatusID, delta int) (int, error)
+
+	// Displace asks the kernel to move spec.Mover by the current skill's
+	// movement_rule. The path and destination are checked like any move: a
+	// blocked or unstandable destination fails with ErrDestinationBlocked and
+	// nothing moves (SEC-003).
+	Displace(spec DisplaceSpec) (DisplaceResult, error)
+	// SpawnZone creates a persistent ground zone ticking spec.Effect; the
+	// first tick is one interval after spawning (TC-DOT-001).
+	SpawnZone(spec ZoneSpec) (ZoneID, error)
+	// AddThreat adds threat from source on a monster holder; non-monster
+	// holders ignore it.
+	AddThreat(holder, source EntityID, amount int64)
+	// Emit publishes a combat event (combat.effect.applied, ...) to the
+	// event stream, combat log and telemetry.
+	Emit(ev Event)
+}
+
+// ErrDestinationBlocked: a displacement's path or destination is not
+// standable (SEC-003).
+var ErrDestinationBlocked = errors.New("api: displacement destination blocked")
+
+// SettleRef names the configuration row a settlement uses: exactly one of
+// Skill or Effect is set. Coefficient, flat value, damage type, crit and
+// block flags all come from that row (rule D3: no numbers from modules).
+type SettleRef struct {
+	Skill  SkillID
+	Effect EffectID
+}
+
+// DamageSpec settles one damage hit on Target.
+type DamageSpec struct {
+	Target EntityID
+	From   SettleRef
+}
+
+// ShieldSpec grants the shield of From to Target.
+type ShieldSpec struct {
+	Target EntityID
+	From   SettleRef
+}
+
+// HealSpec heals Target by From.
+type HealSpec struct {
+	Target EntityID
+	From   SettleRef
+}
+
+// EffectSpec applies one effects row.
+type EffectSpec struct {
+	Target EntityID
+	Effect EffectID
+}
+
+// DisplaceSpec requests a skill displacement. Toward is the aimed point;
+// Target is set for DASH_TO_TARGET rules.
+type DisplaceSpec struct {
+	Mover  EntityID
+	Toward Vec2
+	Target EntityID
+}
+
+// DisplaceResult is where the mover ended.
+type DisplaceResult struct {
+	From, To Vec2
+	Distance num.Millimetres
+}
+
+// ZoneSpec spawns a ground zone of Shape ticking Effect.
+type ZoneSpec struct {
+	Shape  Shape
+	Effect EffectID
+}
+
+// DamageReport is the full detail of one hit (copies; rule D2).
+type DamageReport struct {
+	Target  EntityID
+	Hit     combat.HitResult
+	Applied combat.DamageApplied
+}
+
+// ShieldReport is the detail of one shield application.
+type ShieldReport struct {
+	Target EntityID
+	Result combat.ShieldResult
+}
+
+// HealReport is the detail of one heal.
+type HealReport struct {
+	Target EntityID
+	Result combat.HealResult
+}
+
+// Event is a combat event a module publishes. Name is a registered event
+// name (06_data/03 §4, e.g. "combat.effect.applied").
+type Event struct {
+	Name    string
+	Subject EntityID
+	Ref     SettleRef
+	Status  StatusID
+	Stacks  int
+}

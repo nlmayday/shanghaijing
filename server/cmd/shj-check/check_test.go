@@ -116,6 +116,23 @@ func TestImportsCheckLayers(t *testing.T) {
 	}
 }
 
+// P1-S06: content imports only combat/api, rules and platform, and only cmd
+// imports content.
+func TestImportsCheckContent(t *testing.T) {
+	code, out := run(t, "imports", "-root", "testdata/badcontent")
+	if code == 0 {
+		t.Fatalf("content importing world internals passed:\n%s", out)
+	}
+	for _, want := range []string{
+		filepath.Join("content", "skill", "skill.go") + ":3:8: content-import: example.com/fixture/internal/world/zone",
+		filepath.Join("world", "world.go") + ":3:8: content-user: example.com/fixture/internal/content/skill",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("report lacks %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestForbidCheck(t *testing.T) {
 	for _, dir := range []string{"testdata/badforbid", "testdata/badrand"} {
 		code, out := run(t, "forbid", "-root", dir)

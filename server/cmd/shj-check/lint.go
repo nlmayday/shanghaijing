@@ -21,8 +21,9 @@ import (
 // "谁也不依赖 gateway、api、gmapi"). Only cmd and the package itself may.
 var edgePackages = []string{"internal/gateway", "internal/api", "internal/gmapi"}
 
-// runImports checks the import direction: the formula library rules
-// (platform/importcheck) plus the edge-layer rule above.
+// runImports checks the import direction: the formula library rules and
+// the content rules (platform/importcheck, P0-S04 and P1-S06) plus the
+// edge-layer rule above.
 func runImports(args []string, out io.Writer) int {
 	root, ok := parseRoot("imports", args, out)
 	if !ok {
@@ -40,6 +41,14 @@ func runImports(args []string, out io.Writer) int {
 	}
 	lines := make([]string, 0, len(vs))
 	for _, v := range vs {
+		lines = append(lines, v.String())
+	}
+	cvs, err := importcheck.CheckContentTree(root, importcheck.DefaultContentConfig(modPath))
+	if err != nil {
+		fmt.Fprintf(out, "imports: %v\n", err)
+		return exitUsage
+	}
+	for _, v := range cvs {
 		lines = append(lines, v.String())
 	}
 	layer, err := checkEdgeImports(root, modPath)

@@ -27,7 +27,7 @@ const (
 )
 
 // DefaultDirs are the gameplay directories, relative to the server module root.
-var DefaultDirs = []string{"internal/rules", "internal/world", "internal/domain"}
+var DefaultDirs = []string{"internal/rules", "internal/world", "internal/domain", "internal/content"}
 
 // wallClockFuncs are the time package functions that read the current time.
 var wallClockFuncs = map[string]bool{"Now": true, "Since": true, "Until": true}

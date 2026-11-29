@@ -21,6 +21,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -30,6 +31,9 @@ type Deps struct {
 	Downlink  port.Downlink
 	Store     port.StateStore
 	Telemetry telemetry.Emitter
+	// Behaviors holds the content modules (P1-S06); the world reaches
+	// content only through it.
+	Behaviors *api.Registry
 }
 
 // Service is the world runtime facade.

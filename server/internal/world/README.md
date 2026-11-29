@@ -88,3 +88,21 @@ P2 起才用（P1 不调用）：`ResolveHeal`、`SpendRecovery`、`ResolveLifes
 ### 2.6 不在调用面内
 
 `combat.ExpectedHit`、`skill.ComputeEfficiency`、`ManaSustain`、`SkillStatic`、`BudgetCheck`、`BudgetCoefficient` 与 `rules/combat/matrix`、`rules/{loot,item,forge,soul,econ,realm,pk}`：工作台、仿真与 P2 以后的业务域用。运行时需要新的公式时，先在 `rules` 加（A 线），再加进本表。
+
+## 3. 内容接口（P1-S06）
+
+`world/combat/api` 是 F 线行为模块接入内核的唯一接口（`docs/architecture/combat-and-items.md`§5–§7）。它只导入 `rules`，不含世界循环的任何类型。
+
+| 名字 | 说明 | 实现方 |
+|---|---|---|
+| `SkillBehavior` | `Validate`（施放前，返回 `*Rejection` 拒绝）、`OnCommit`、`OnHit(target)`（取代该目标的通用结算，调 `ctx.SettleDefault` 保留）、`OnTick(tick)`、`OnEnd(outcome)` | F 线 `content/`；`api.BaseSkill` 是只做通用结算的基座 |
+| `EffectHandler` | `OnApply`、`OnTick`、`OnExpire(reason)`、`OnHit`、`OnTakeHit`、`OnKill`、`Sources(inst, buf) []attr.Source`（规则 D3 第 1 种） | F 线；`api.BaseEffect` 为空基座 |
+| `Context` | 读：`Now`、`Self`、`Position`、`Alive`、`Stacks`、`HasTag`、`Skill`、`Effect`；取目标：`Targets(TargetQuery, buf)`；结算：`SettleDefault`、`Damage`、`Shield`、`Heal`（P2）；状态：`ApplyEffect`、`RemoveStatus`、`AddSchoolResource`；`Displace`（`ErrDestinationBlocked`，SEC-003）、`SpawnZone`、`AddThreat`、`Emit` | A 线内核（P1-A17）；`combattest` 用同一实现 |
+| `Registry` | `RegisterSkill(BehaviorID, …)`、`RegisterEffect(HandlerID, …)`（空键、空值、重复键报错）、`Skill`、`Effect`（空键不命中 = 走通用）、`SkillKeys`、`EffectKeys`（配置校验用） | 本任务已实现；`cmd/shj-gameserver` 装配后交给 `world.Deps.Behaviors` |
+| `combattest.Fixture` | 搭场景（`Caster`、`Dummy`、`Monster`）、推进时间（`Cast`、`Move`、`Advance`）、观察（`HP`、`MP`、`Position`、`Stacks`、`CooldownEnd`、`Hits`、`Events`）、断言（`AssertFormula`、`AssertStacks`、`AssertPosition`、`RunCase`） | A 线 P1-A18；目前 `New` 直接让测试失败 |
+
+结算规格只带 `SettleRef`（技能行或效果行），系数、固定值、伤害类型、可否暴击都由内核从配置读；结果是副本，改了不影响世界（规则 D3）。`Context` 与传入钩子的值只在调用期间有效。
+
+导入方向（`shj-check imports`，`platform/importcheck` 的真实目录测试）：`content` 只导入标准库、`world/combat/api`、`rules`、`platform` 与 `content` 内的包，测试另可导入 `combattest`；`internal/` 下 `content` 以外的包都不能导入 `content`，只有 `cmd` 能。`shj-check forbid` 覆盖 `content`。
+
+客户端表现注册接口在 `web/src/world/fx/`：`types.ts`（`FxCue`、`FxModule<Stage>`、`FxLoader`、`FxRegistry`）、`registry.ts`（`createFxRegistry(loaders, fallback, onLoadError)`：按表现键懒加载，找不到或加载失败用默认表现，每个键只加载一次）。

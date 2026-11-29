@@ -114,6 +114,7 @@ func TestCheckDirsFixtureTree(t *testing.T) {
 	}
 	sort.Strings(got)
 	want := []string{
+		"internal/content/skill/now.go:" + RuleTimeNow,
 		"internal/domain/market/since.go:" + RuleTimeNow,
 		"internal/rules/combat/rand.go:" + RuleMathRand,
 		"internal/world/alias.go:" + RuleTimeNow,

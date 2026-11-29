@@ -130,17 +130,17 @@
     - [ ] 规定服务端与客户端阻挡轮廓差异不超过 0.25 米的检查方法
   - 完成标准：格式说明写入 `data/maps/README.md`；附一张 20 米见方的手写样例地图及其期望烘焙结果，供 A 线和 D 线写测试
 
-- [ ] **P1-S06 技能与装备内容接口**（M；依赖 P1-S04）
+- [x] **P1-S06 技能与装备内容接口**（M；依赖 P1-S04）
   - 依据：`05_technology/01`§3 第 3、4 条；`02_requirements/04`§11；`06_data/04`§5.3；`AGENTS.md`§4、§5；FR-CBT-002；`docs/architecture/combat-and-items.md`；`docs/architecture/test-range.md`
   - 目的：让技能、装备效果、兽魂神通可以交给独立的一条线（F 线）去做，不与世界和战斗的引擎代码互相改。
   - 实现（只写接口、类型和空实现）：
-    - [ ] `server/internal/world/combat/api`：`SkillBehavior`（施放前校验、提交、命中、周期、结束几个时机）和 `EffectHandler`（状态与被动：挂上、到期、命中、受击、击杀等时机）
-    - [ ] `Context`：行为模块操作世界的唯一入口。只提供按几何取目标、经公式库结算伤害治疗护盾、挂与移除状态、位移请求、生成地面区域、增减门派资源、加仇恨、发事件；不暴露世界循环的内部类型
-    - [ ] 注册表：技能配置的 `behavior_id` 留空走通用行为；效果配置的 `handler_id` 留空走通用处理（`handler_id` 已在 `06_data/04` 的 `effects` 表，DEC-2026-055 起的一批裁决；`behavior_id` 补进 §5.3 `skills`）
-    - [ ] F 线目录：`server/internal/content/{skill,equip,soul}/**`、`web/src/world/fx/content/**`，各放一份说明归属的 `README.md`
-    - [ ] 导入方向：`content` 只导入 `combat/api`、`rules`、`platform`；`world` 只通过注册表使用它；具体行为在 `server/cmd/shj-gameserver` 装配（P0 的程序都用 `shj-` 前缀）；导入方向规则加进 `shj-check imports`
-    - [ ] `combattest` 夹具的接口：搭场景、推进时间、断言
-    - [ ] 客户端表现注册接口：按配置里的表现键找表现模块，找不到用默认表现
+    - [x] `server/internal/world/combat/api`：`SkillBehavior`（施放前校验、提交、命中、周期、结束几个时机）和 `EffectHandler`（状态与被动：挂上、到期、命中、受击、击杀等时机）
+    - [x] `Context`：行为模块操作世界的唯一入口。只提供按几何取目标、经公式库结算伤害治疗护盾、挂与移除状态、位移请求、生成地面区域、增减门派资源、加仇恨、发事件；不暴露世界循环的内部类型
+    - [x] 注册表：技能配置的 `behavior_id` 留空走通用行为；效果配置的 `handler_id` 留空走通用处理（`handler_id` 已在 `06_data/04` 的 `effects` 表，DEC-2026-055 起的一批裁决；`behavior_id` 补进 §5.3 `skills`）
+    - [x] F 线目录：`server/internal/content/{skill,equip,soul}/**`、`web/src/world/fx/content/**`，各放一份说明归属的 `README.md`
+    - [x] 导入方向：`content` 只导入 `combat/api`、`rules`、`platform`；`world` 只通过注册表使用它；具体行为在 `server/cmd/shj-gameserver` 装配（P0 的程序都用 `shj-` 前缀）；导入方向规则加进 `shj-check imports`
+    - [x] `combattest` 夹具的接口：搭场景、推进时间、断言
+    - [x] 客户端表现注册接口：按配置里的表现键找表现模块，找不到用默认表现
   - 完成标准：空实现可编译；导入方向检查覆盖 `content`；A、C、D、F 四条线确认接口够用
 
 ## 阶段门禁
@@ -231,3 +231,4 @@
 | 2026-11-29 | 新增 P1-C16 进入世界装配（选角 → 票据 → WebSocket → `EnterWorldRequest` → `createNetFeed`），排在 P1-C09 之前；模拟数据源只在开发开关下可用 | P1-C08 发现账号分包没有把 `NetClient` 交给世界模块（ISS-155①），原任务清单里没有这一步 | P1-C08、P1-C09、P1-C14 |
 | 2026-11-29 | 新建 `server/internal/rules/geom`（无依赖纯几何包，归共享合同），统一 `mapbake` 与 `world/mapdata` 的站立和线段判定，两边删掉各自的副本；安全区边界算在区内（data/maps/README.md §4.5） | P1-A02 发现重复实现 | P1-D02、P1-A02、P1-A05、P1-A10 |
 | 2026-11-29 | P1-S04 跨线接口：参数与返回的值类型集中在 `world/port`（`gateway`、`gmapi`、`persist` 引用它，`world` 不导入任何边缘包）；进入与离开编排接口 `WorldSessions` 放 `gateway`（`api` 不能被导入，B 线若把编排放 `api` 就在 `api` 里声明同形接口）；`Leave` 只在连接仍绑定时生效，顶号用 `ForceLeave`；世界态 `Load` 在 `Join` 内由世界侧调用（B 线不另读）；GM 接口按 gm.proto 逐方法、带 `port.GMCaller`，每秒伤害由 `gmapi` 从日志算，不进接口；`telemetry.Emitter` 放 `telemetry`（全体共用同一 `Event`，不按使用方各抄一份）；空实现返回 `errors.ErrUnsupported`；公式库调用面写在 `server/internal/world/README.md`§2 | 避免 world 依赖边缘包；B09 写法二选一；DEC-2026-106① | P1-A01、A04、A16、A19、B07–B11、D07、D10、D11 |
+| 2026-11-29 | P1-S06 内容接口：结算规格只带 `SettleRef`（技能行或效果行），模块不传数字；`SkillBehavior.OnHit` 取代该目标的通用结算（`ctx.SettleDefault` 保留），`api.BaseSkill`/`BaseEffect` 供嵌入；`EffectHandler` 加 `OnTick` 与 `Sources`（规则 D3 第 1 种）；注册表在 `api` 里直接实现（空键、空值、重复键报错，无全局注册、不在 `init` 注册，各内容包导出 `Register(*api.Registry) error`），P1-A17 只做通用行为与上下文；`content` 可导入 `content` 内的包，测试另可导入 `combattest`，`cmd/**` 都能导入 `content`（不限于 `shj-gameserver`，试验场与仿真程序也要装配）；`shj-check forbid` 加 `content`；拒绝原因 `CONDITION_UNMET` 暂无错误码，先报 `SKILL_INVALID_TARGET`；`combattest.New` 在 P1-A18 前直接让测试失败；客户端表现接口 `web/src/world/fx/{types,registry}.ts`，表现模块按 `Stage` 泛型接收画布 | 规则 D3；内容测试不能对空夹具通过 | P1-A17、A18、C15、F02、F03、D11 |

@@ -87,10 +87,10 @@ check-go-norace: ## rules、sim、shj-sim、mapbake 包不带 -race 再跑一遍
 check-cover: ## 覆盖率门槛：rules、asset、domain 每个包不低于 80%（读 reports/cover.out）
 	$(CHECK) cover -profile ../$(REPORTS)/cover.out -min $(COVER_MIN) -dirs $(COVER_DIRS)
 
-check-imports: ## 导入方向：公式库只依赖标准库、platform 与公式库；谁也不依赖 gateway、api、gmapi
+check-imports: ## 导入方向：公式库只依赖标准库、platform 与公式库；content 只依赖 combat/api、rules、platform，只有 cmd 导入 content；谁也不依赖 gateway、api、gmapi
 	$(CHECK) imports -root .
 
-check-forbid: ## 禁用调用：rules、world、domain 不直接调用 time.Now、不导入 math/rand
+check-forbid: ## 禁用调用：rules、world、domain、content 不直接调用 time.Now、不导入 math/rand
 	$(CHECK) forbid -root .
 
 check-ts: ## TypeScript：web 走 pnpm -C web check；其余工作区有脚本时跑类型检查、lint、vitest
