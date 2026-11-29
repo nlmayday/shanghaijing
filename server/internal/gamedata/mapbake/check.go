@@ -17,6 +17,7 @@ func Check(m *Map, r Rules) []Issue {
 	c := &checker{m: m}
 	c.geometry()
 	c.camera()
+	c.probeNames()
 	if len(c.issues) > 0 {
 		return c.issues
 	}
@@ -154,6 +155,18 @@ func selfIntersection(poly []Pt) (int, int, bool) {
 		}
 	}
 	return 0, 0, false
+}
+
+// probeNames: probe segment names are unique within the map (they key the
+// probe comparisons of README §5).
+func (c *checker) probeNames() {
+	seen := map[string]bool{}
+	for _, s := range c.m.ProbeSegments {
+		if seen[s.Name] {
+			c.add(CheckProbe, s.Name, "probe segment name repeats")
+		}
+		seen[s.Name] = true
+	}
 }
 
 func (c *checker) camera() {

@@ -1,9 +1,54 @@
 package mapbake
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
+
+// DEC-2026-111①: probe segments come from the map source; blocked is
+// computed by the baker.
+func TestProbeSegmentsFromSource(t *testing.T) {
+	src := baseMap + `probe_segments:
+  - {name: through_wall, a: [28, 15], b: [42, 15]}
+  - {name: clear_south, a: [28, 5], b: [42, 5]}
+`
+	res, err := Bake([]byte(src), Rules{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p struct {
+		Segments []struct {
+			Name    string   `json:"name"`
+			A       [2]int64 `json:"a_mm"`
+			B       [2]int64 `json:"b_mm"`
+			Blocked bool     `json:"blocked"`
+		} `json:"segments"`
+	}
+	if err := json.Unmarshal(res.Probes, &p); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Segments) != 2 {
+		t.Fatalf("%d probe segments, want 2 from the source", len(p.Segments))
+	}
+	s0, s1 := p.Segments[0], p.Segments[1]
+	if s0.Name != "through_wall" || s0.A != [2]int64{28000, 15000} || s0.B != [2]int64{42000, 15000} || !s0.Blocked {
+		t.Errorf("segment 0 %+v", s0)
+	}
+	if s1.Name != "clear_south" || s1.Blocked {
+		t.Errorf("segment 1 %+v", s1)
+	}
+}
+
+func TestProbeSegmentNamesUnique(t *testing.T) {
+	src := baseMap + `probe_segments:
+  - {name: twice, a: [28, 15], b: [42, 15]}
+  - {name: twice, a: [28, 5], b: [42, 5]}
+`
+	if is := Check(mustParse(t, src), Rules{}); !hasIssue(is, CheckProbe, "twice") {
+		t.Fatalf("want MAP-PROBE on twice, got %v", is)
+	}
+}
 
 // P1-D02 test-first list: geometry, points, reachability and distance rules.
 // baseMap is a 60 m square that passes every check with distance rules on;

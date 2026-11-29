@@ -14,9 +14,9 @@
 // Without map IDs every map is baked. Distance rules come from the
 // WORLD-MAP-RULES-V1 parameter set; -distance auto (default) switches them
 // off for test_ sample maps only. A map that fails loses its old outputs, so
-// nothing stale is left to load. Probe segments of a map are taken from its
-// expected.probes.json when present (names and end points; blocked is
-// recomputed). Exit status: 0 all baked, 1 some map rejected, 2 usage or
+// nothing stale is left to load. Probe segments come from the map source's
+// probe_segments (DEC-2026-111①); expected.probes.json is never read. Exit
+// status: 0 all baked, 1 some map rejected, 2 usage or
 // setup error.
 package main
 
@@ -145,12 +145,8 @@ func bakeOne(o options, reg *schema.Registry, rules mapbake.Rules, id string) (s
 	if err := validate(reg, filepath.Join(dir, mapsrc.SourceFile), src, id); err != nil {
 		return "", err
 	}
-	segs, err := segments(dir)
-	if err != nil {
-		return "", err
-	}
 	rules.Distance = o.distance == "on" || (o.distance == "auto" && !strings.HasPrefix(id, mapsrc.TestPrefix))
-	res, err := mapbake.Bake(src, rules, segs)
+	res, err := mapbake.Bake(src, rules)
 	if err != nil {
 		return "", err
 	}
@@ -184,17 +180,6 @@ func validate(reg *schema.Registry, file string, src []byte, id string) error {
 		lines[i] = is.String()
 	}
 	return errors.New("schema:\n" + strings.Join(lines, "\n"))
-}
-
-func segments(dir string) ([]mapbake.SegmentSpec, error) {
-	raw, err := os.ReadFile(filepath.Join(dir, mapsrc.ExpectedProb))
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return mapbake.SegmentsFromProbes(raw)
 }
 
 func writeAtomic(path string, data []byte) error {

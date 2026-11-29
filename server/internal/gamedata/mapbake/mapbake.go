@@ -40,6 +40,7 @@ const (
 	CheckCampPath    = "MAP-CAMP-PATH"    // a spawn circle has no path to the camp safe zone
 	CheckSpawnSafe   = "MAP-SPAWN-SAFE"   // spawn circle edge too close to a safe zone edge
 	CheckBlockerLoop = "MAP-BLOCKER-LOOP" // blocker too close to a main loop route
+	CheckProbe       = "MAP-PROBE"        // probe segment names repeat
 )
 
 // Rules are the distance rules. Distance false skips the distance-type
@@ -104,10 +105,10 @@ type Result struct {
 	Debug  []byte // map.debug.svg
 }
 
-// Bake parses a map source, checks it and produces the three outputs. segs
-// are the hand-picked probe segments (README §5.1); their blocked values are
-// computed, not trusted. Issues come back as *IssuesError.
-func Bake(src []byte, rules Rules, segs []SegmentSpec) (*Result, error) {
+// Bake parses a map source, checks it and produces the three outputs. The
+// probe segments come from the source (DEC-2026-111①). Issues come back as
+// *IssuesError.
+func Bake(src []byte, rules Rules) (*Result, error) {
 	m, err := Parse(src)
 	if err != nil {
 		return nil, err
@@ -115,5 +116,5 @@ func Bake(src []byte, rules Rules, segs []SegmentSpec) (*Result, error) {
 	if issues := Check(m, rules); len(issues) > 0 {
 		return nil, &IssuesError{MapID: m.ID, Issues: issues}
 	}
-	return &Result{Map: m, Bake: Product(m), Probes: Probes(m, segs), Debug: DebugSVG(m)}, nil
+	return &Result{Map: m, Bake: Product(m), Probes: Probes(m), Debug: DebugSVG(m)}, nil
 }

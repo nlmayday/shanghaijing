@@ -28,23 +28,14 @@ func readFile(t *testing.T, p string) []byte {
 	return b
 }
 
-func sampleSegments(t *testing.T) []SegmentSpec {
-	t.Helper()
-	segs, err := SegmentsFromProbes(readFile(t, filepath.Join(sampleDir, "expected.probes.json")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(segs) != 7 {
-		t.Fatalf("sample probe segments: %d, want 7", len(segs))
-	}
-	return segs
-}
-
 func TestSampleBakesToExpected(t *testing.T) {
 	src := readFile(t, filepath.Join(sampleDir, "map.yaml"))
-	res, err := Bake(src, Rules{}, sampleSegments(t))
+	res, err := Bake(src, Rules{})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if n := len(res.Map.ProbeSegments); n != 7 {
+		t.Fatalf("sample probe segments: %d, want 7", n)
 	}
 	for _, c := range []struct {
 		name string
@@ -55,7 +46,7 @@ func TestSampleBakesToExpected(t *testing.T) {
 			t.Errorf("%s differs at byte %d (got %d bytes, want %d)", c.name, firstDiff(c.got, want), len(c.got), len(want))
 		}
 	}
-	again, err := Bake(src, Rules{}, sampleSegments(t))
+	again, err := Bake(src, Rules{})
 	if err != nil {
 		t.Fatal(err)
 	}

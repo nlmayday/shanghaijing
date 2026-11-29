@@ -67,11 +67,11 @@ type baked struct {
 func bakeW01(t *testing.T) baked {
 	t.Helper()
 	src := readFile(t, filepath.Join(w01Dir, "map.yaml"))
-	res, err := Bake(src, formalRules(t), nil)
+	res, err := Bake(src, formalRules(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := Bake(src, formalRules(t), nil)
+	again, err := Bake(src, formalRules(t))
 	if err != nil || !bytes.Equal(res.Bake, again.Bake) {
 		t.Fatalf("w01 does not bake reproducibly: %v", err)
 	}

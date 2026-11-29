@@ -3,6 +3,7 @@ package schema
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
@@ -26,6 +27,42 @@ func TestMapSourceSchema(t *testing.T) {
 	}
 	if _, ok := reg.Table(MapDocument); ok {
 		t.Error("the map source schema must not be a configuration table")
+	}
+}
+
+// DEC-2026-111①: probe_segments is an optional list of named segments with
+// two end points in metres.
+func TestMapSourceSchemaProbeSegments(t *testing.T) {
+	reg := repoRegistry(t)
+	src, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "data", "maps", "test_s05_square", "map.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := string(src)
+	if i := strings.Index(base, "\nprobe_segments:"); i >= 0 {
+		base = base[:i+1]
+	}
+	cases := []struct {
+		name, seg string
+		ok        bool
+	}{
+		{"valid", "{name: s1, a: [1, 2.5], b: [3, 4]}", true},
+		{"missing b", "{name: s1, a: [1, 2]}", false},
+		{"extra key", "{name: s1, a: [1, 2], b: [3, 4], blocked: true}", false},
+		{"negative coordinate", "{name: s1, a: [-1, 2], b: [3, 4]}", false},
+		{"bad name", "{name: S1, a: [1, 2], b: [3, 4]}", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			doc, err := yamlx.Parse([]byte(base + "probe_segments:\n  - " + c.seg + "\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			is := reg.ValidateDocument(MapDocument, "m/map.yaml", doc)
+			if (len(is) == 0) != c.ok {
+				t.Fatalf("valid=%v, want %v:\n%s", len(is) == 0, c.ok, issuesText(is))
+			}
+		})
 	}
 }
 

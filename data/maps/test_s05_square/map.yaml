@@ -1,5 +1,5 @@
 # P1-S05 样例地图：20 米见方，手写，供 A 线（world/mapdata）、C 线（客户端预测）与 D 线（shj-mapbake）写测试。
-# 格式见 data/maps/README.md。期望烘焙结果：expected.bake.json；阻挡轮廓一致性探针：expected.probes.json。
+# 格式见 data/maps/README.md。期望烘焙结果：expected.bake.json；阻挡轮廓一致性探针：expected.probes.json（由本文件生成，含下面的 probe_segments）。
 # test_ 前缀的地图只作测试样例，配置不能引用（data-check 拒绝）。距离类规则（出生点距安全边界 18 米等）不适用于本图。
 map_id: test_s05_square
 format_version: 1
@@ -31,3 +31,12 @@ routes:
 markers:
   - {id: extract_n, marker_type: EXTRACTION, x_m: 10, y_m: 18, radius_m: 1.5}
   - {id: elite_e, marker_type: ELITE, x_m: 17, y_m: 18, radius_m: 1.5, enabled: false}
+# 手选探针线段（README §5.1，DEC-2026-111）：覆盖穿过、擦角、贴边平行、端点落在边上，以及畅通的对照。blocked 由烘焙工具算。
+probe_segments:
+  - {name: crosses, a: [6, 7], b: [14, 7]}
+  - {name: grazes_corner, a: [7, 5], b: [9, 3]}
+  - {name: runs_along_edge, a: [8, 3], b: [8, 11]}
+  - {name: ends_on_edge, a: [6, 7], b: [8, 7]}
+  - {name: clear_west, a: [7.5, 3], b: [7.5, 11]}
+  - {name: clear_hypotenuse, a: [15, 16], b: [19, 12]}
+  - {name: crosses_hypotenuse, a: [15, 13], b: [17, 15]}

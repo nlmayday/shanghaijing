@@ -88,6 +88,7 @@ type Map struct {
 	SpawnCircles   []SpawnCircle
 	Routes         []Route
 	Markers        []Marker
+	ProbeSegments  []SegmentSpec // hand-picked probe segments (README §5.1)
 }
 
 // MainLoopRoute is the route type the blocker distance rule applies to.
@@ -134,6 +135,13 @@ func Parse(src []byte) (*Map, error) {
 	for _, o := range p.list(root, "markers") {
 		id := p.id(o)
 		m.Markers = append(m.Markers, Marker{ID: id, Type: p.str(o, "marker_type", id), Circle: p.circle(o, id), Enabled: enabled(o)})
+	}
+	for i, o := range p.list(root, "probe_segments") {
+		at := fmt.Sprintf("probe_segments[%d]", i)
+		ends := p.points([]any{o["a"], o["b"]}, at)
+		if len(ends) == 2 {
+			m.ProbeSegments = append(m.ProbeSegments, SegmentSpec{Name: p.str(o, "name", at), A: ends[0], B: ends[1]})
+		}
 	}
 	if p.err != nil {
 		return nil, fmt.Errorf("map source %s: %w", m.ID, p.err)

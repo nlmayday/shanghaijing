@@ -98,6 +98,18 @@ properties:
         marker_type: {enum: [GATE, EXTRACTION, ELITE, BOSS_ARENA, CAVE_ENTRANCE, TRIBULATION, LANDMARK, NPC, INTERACT]}
         enabled: {type: boolean}
       unevaluatedProperties: false
+  # 手选探针线段（data/maps/README.md §5.1，DEC-2026-111①）：名称在本列表内唯一（shj-mapbake 检查），两端点米制。
+  # blocked 不写在这里，由烘焙工具按 README §4.5 算出写进 map.probes.json。
+  probe_segments:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, a, b]
+      properties:
+        name: {$ref: "#/$defs/id"}
+        a: {$ref: "#/$defs/vertex"}
+        b: {$ref: "#/$defs/vertex"}
 $defs:
   id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
   coord: {type: number, minimum: 0, multipleOf: 0.001, x-unit: m}

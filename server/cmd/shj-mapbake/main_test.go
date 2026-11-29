@@ -127,6 +127,45 @@ func TestSchemaFailureRejected(t *testing.T) {
 	}
 }
 
+// DEC-2026-111①: probe segments come from map.yaml; expected.probes.json is
+// a result to compare against, never an input.
+func TestProbeSegmentsReadFromSource(t *testing.T) {
+	maps, out := fixture(t, nil)
+	if err := os.Remove(filepath.Join(maps, "test_s05_square", "expected.probes.json")); err != nil {
+		t.Fatal(err)
+	}
+	if code, msg := bake(t, maps, out, "test_s05_square"); code != 0 {
+		t.Fatalf("exit %d\n%s", code, msg)
+	}
+	g, err := os.ReadFile(filepath.Join(out, "test_s05_square", "map.probes.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(g), `"name":`); n != 7 {
+		t.Errorf("%d probe segments without expected.probes.json, want 7 from map.yaml", n)
+	}
+}
+
+// A stale expected probes file must not leak its segments into the output.
+func TestExpectedProbesNotAnInput(t *testing.T) {
+	maps, out := fixture(t, nil)
+	p := filepath.Join(maps, "test_s05_square", "expected.probes.json")
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, bytes.ReplaceAll(raw, []byte(`"name":"crosses"`), []byte(`"name":"stale_name"`)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, msg := bake(t, maps, out, "test_s05_square"); code != 0 {
+		t.Fatalf("exit %d\n%s", code, msg)
+	}
+	g, _ := os.ReadFile(filepath.Join(out, "test_s05_square", "map.probes.json"))
+	if bytes.Contains(g, []byte("stale_name")) || !bytes.Contains(g, []byte(`"name":"crosses"`)) {
+		t.Error("segments were taken from expected.probes.json instead of map.yaml")
+	}
+}
+
 func TestUsageErrors(t *testing.T) {
 	maps, out := fixture(t, nil)
 	if code, _ := bake(t, maps, out, "no_such_map"); code == 0 {
