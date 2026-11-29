@@ -417,6 +417,24 @@
    "MaxStacks": 0,
    "KnockbackDistance": 0,
    "KnockbackWindow": 0
+  },
+  {
+   "ID": "snake_venom",
+   "Category": "DOT",
+   "Stack": "REFRESH_SAME_SOURCE",
+   "Dispel": "NORMAL_CLEANSE",
+   "EndRules": [
+    "EXPIRE",
+    "CLEANSE"
+   ],
+   "KeepOnDeath": false,
+   "KeepOnMapChange": false,
+   "DRGroup": "",
+   "InterruptPower": 0,
+   "SuperArmorImmune": false,
+   "MaxStacks": 0,
+   "KnockbackDistance": 0,
+   "KnockbackWindow": 0
   }
  ],
  "Manuals": [

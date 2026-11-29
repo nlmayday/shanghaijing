@@ -25,7 +25,7 @@ rows:
   capacity: 150
   pk_rule_id: field
   death_rule_id: death_v1
-  spawn_refs: [qingqiu_normal]
+  spawn_refs: [qingqiu_a_normal, qingqiu_b_normal, qingqiu_c_normal]
   respawn_refs: [respawn_qh]
   extraction_refs: []
   portal_refs: []

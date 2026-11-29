@@ -247,3 +247,13 @@ rows:
   end_rules: [MECHANIC_END]
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
   super_armor_immune: false
+# 黑水幼蛇的毒（P1-D04）：可驱散；叠加规则设计未写，暂取同源刷新（ISS-148）。
+- id: snake_venom
+  display_name_key: loc.status.snake_venom.name
+  status_id: snake_venom
+  category: DOT
+  stack_rule: REFRESH_SAME_SOURCE
+  dispel_level: NORMAL_CLEANSE
+  end_rules: [EXPIRE, CLEANSE]
+  death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
+  super_armor_immune: false

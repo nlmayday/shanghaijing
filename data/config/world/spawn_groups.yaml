@@ -1,4 +1,4 @@
-# 只录刷新窗口与预算：map_id、points、alive_limit 留到 P1、P2；洞天房组随 P4 洞天内容录入（ISS-108）。
+# P1-D04：青丘三个普通带（SP-QH-A/B/C）已补 map_id、points、alive_limit、return_radius_m；其余池的 map_id、points、alive_limit 留到 P2；洞天房组随 P4 洞天内容录入（ISS-108）。
 table: spawn_groups
 sources: [02_requirements/10§7]
 defaults:
@@ -13,13 +13,36 @@ defaults:
   tags: []
   change_id: CHG-P0-D10B
 rows:
-- id: qingqiu_normal
-  display_name_key: loc.world.spawn.qingqiu_normal
-  pool_id: qingqiu_normal
-  map_id: null
-  monster_pool: [m101, m102, m103]
-  points: []
-  alive_limit: null
+- id: qingqiu_a_normal
+  display_name_key: loc.world.spawn.qingqiu_a_normal
+  pool_id: qingqiu_a_normal
+  map_id: w01
+  monster_pool: [m101, m102]
+  points: [sp_qh_a]
+  alive_limit: 12
+  return_radius_m: 20
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_b_normal
+  display_name_key: loc.world.spawn.qingqiu_b_normal
+  pool_id: qingqiu_b_normal
+  map_id: w01
+  monster_pool: [m101, m103]
+  points: [sp_qh_b]
+  alive_limit: 12
+  return_radius_m: 20
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_c_normal
+  display_name_key: loc.world.spawn.qingqiu_c_normal
+  pool_id: qingqiu_c_normal
+  map_id: w01
+  monster_pool: [m102, m103]
+  points: [sp_qh_c]
+  alive_limit: 12
+  return_radius_m: 20
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

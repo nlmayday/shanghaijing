@@ -306,9 +306,11 @@ func TestD10SpawnWindows(t *testing.T) {
 			t.Errorf("%s has an empty monster pool", id)
 		}
 	}
+	// 03_content/10§5.1 "每个普通带": Qingqiu has three normal bands (P1-D04), the other four areas one.
+	wantPools := map[string]int{"normal": 7, "elite": 5, "rare": 5, "region_boss": 5}
 	for k := range budget {
-		if kinds[k] != 5 {
-			t.Errorf("%d %s pools, want one per map area (5)", kinds[k], k)
+		if kinds[k] != wantPools[k] {
+			t.Errorf("%d %s pools, want %d", kinds[k], k, wantPools[k])
 		}
 	}
 }

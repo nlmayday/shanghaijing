@@ -23,6 +23,8 @@ properties:
       - {type: "null"}
       - {type: integer, minimum: 1}
     x-unit: count
+  # 回巢半径（03_content/10§5.1，P1-D04）：怪物离开刷新点超过它就回巢；只有已启用的池写。
+  return_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   respawn_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   budget:

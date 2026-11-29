@@ -1756,3 +1756,18 @@ rows:
   coefficient_fp: 5000
   handler_id: silent_passive_keep
   change_id: CHG-P0-D10
+# 黑水幼蛇的毒（P1-D04，02_requirements/10§4：10%/秒×3，可驱散）；系数按怪物平均攻击的 10% 每跳，3 跳。
+- id: n02_venom_dot
+  display_name_key: loc.effect.n02_venom_dot.name
+  effect_id: n02_venom_dot
+  effect_kind: DAMAGE
+  status_id: snake_venom
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 3000
+  tick_interval_ms: 1000
+  coefficient_fp: 1000
