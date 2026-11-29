@@ -1,5 +1,7 @@
 package mapdata
 
+import "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+
 // Spatial index of the blocker edge table: a uniform bucket grid, each
 // bucket listing the blockers whose bounding box and the edges whose
 // bounding box touch it (closed boxes). A point or segment only looks at
@@ -81,7 +83,7 @@ func (m *Map) Standable(p Point) bool {
 	b := ix.bucket(p.Y, ix.rows)*ix.cols + ix.bucket(p.X, ix.cols)
 	for _, bi := range ix.blockItems[ix.blockStart[b]:ix.blockStart[b+1]] {
 		blk := &m.blockers[bi]
-		if inBox(p, blk.min, blk.max) && insideOrOn(blk.polygon, p) {
+		if geom.InBox(p, blk.min, blk.max) && geom.InsideOrOn(blk.polygon, p) {
 			return false
 		}
 	}
@@ -96,7 +98,7 @@ func (m *Map) SegmentBlocked(a, b Point) bool {
 	if !m.Standable(a) || !m.Standable(b) {
 		return true
 	}
-	lo, hi := Point{min(a.X, b.X), min(a.Y, b.Y)}, Point{max(a.X, b.X), max(a.Y, b.Y)}
+	lo, hi := pt(min(a.X, b.X), min(a.Y, b.Y)), pt(max(a.X, b.X), max(a.Y, b.Y))
 	ix := &m.index
 	c0, r0, c1, r1 := ix.span(lo, hi)
 	for r := r0; r <= r1; r++ {
@@ -107,7 +109,7 @@ func (m *Map) SegmentBlocked(a, b Point) bool {
 				if e.max.X < lo.X || e.min.X > hi.X || e.max.Y < lo.Y || e.min.Y > hi.Y {
 					continue
 				}
-				if segmentsTouch(a, b, e.a, e.b) {
+				if geom.SegmentsTouch(a, b, e.a, e.b) {
 					return true
 				}
 			}

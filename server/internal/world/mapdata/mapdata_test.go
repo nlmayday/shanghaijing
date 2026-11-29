@@ -112,6 +112,10 @@ func TestSafeZones(t *testing.T) {
 		{"just outside the circle", mapdata.Point{X: 17000, Y: 6001}, ""},
 		{"inside the polygon", mapdata.Point{X: 3000, Y: 3000}, "safe_camp"},
 		{"outside the polygon", mapdata.Point{X: 6001, Y: 3000}, ""},
+		{"on the polygon edge", mapdata.Point{X: 6000, Y: 3000}, "safe_camp"},
+		{"on the polygon vertex", mapdata.Point{X: 6000, Y: 6000}, "safe_camp"},
+		{"on the south edge", mapdata.Point{X: 3000, Y: 1000}, "safe_camp"},
+		{"1 mm outside the south edge", mapdata.Point{X: 3000, Y: 999}, ""},
 	}
 	for _, c := range cases {
 		z, ok := m.SafeZoneAt(c.p)

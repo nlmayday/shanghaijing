@@ -2,6 +2,7 @@ package mapbake
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	rgeom "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // Format versions and grid cell of data/maps/README.md §4.
@@ -32,7 +33,7 @@ func newGrid(m *Map, g *geom) *grid {
 }
 
 func cellCentre(c, r int) Pt {
-	return Pt{int64(c)*cellMM + cellMM/2, int64(r)*cellMM + cellMM/2}
+	return pt(int64(c)*cellMM+cellMM/2, int64(r)*cellMM+cellMM/2)
 }
 
 func (gr *grid) rowStrings() []any {
@@ -84,7 +85,7 @@ func ptTree(p Pt) any { return []any{p.X, p.Y} }
 
 func polyTree(poly []Pt) []any {
 	out := make([]any, len(poly))
-	for i, p := range ccw(poly) {
+	for i, p := range rgeom.CCW(poly) {
 		out[i] = ptTree(p)
 	}
 	return out
@@ -107,14 +108,14 @@ func shapeInto(o map[string]any, s Shape) map[string]any {
 func blockersTree(m *Map) []any {
 	out := make([]any, 0, len(m.Blockers))
 	for _, b := range m.Blockers {
-		poly := ccw(b.Polygon)
+		poly := rgeom.CCW(b.Polygon)
 		edges := make([]any, len(poly))
 		lo, hi := poly[0], poly[0]
 		for i, a := range poly {
 			c := poly[(i+1)%len(poly)]
 			edges[i] = []any{a.X, a.Y, c.X, c.Y}
-			lo = Pt{min(lo.X, a.X), min(lo.Y, a.Y)}
-			hi = Pt{max(hi.X, a.X), max(hi.Y, a.Y)}
+			lo = pt(min(lo.X, a.X), min(lo.Y, a.Y))
+			hi = pt(max(hi.X, a.X), max(hi.Y, a.Y))
 		}
 		out = append(out, map[string]any{"id": b.ID, "bbox_mm": []any{lo.X, lo.Y, hi.X, hi.Y}, "edges_mm": edges})
 	}

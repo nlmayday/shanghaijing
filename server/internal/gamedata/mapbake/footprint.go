@@ -1,5 +1,7 @@
 package mapbake
 
+import rgeom "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+
 // Footprint objects occupy ground with a building body, so they must leave
 // play space free (docs/architecture/world-projection.md §4: extraction
 // channel circles, NPC stands and landing points are not to be covered by a
@@ -20,7 +22,7 @@ type namedCircle struct {
 
 func circlesOverlap(a, b Circle) bool {
 	sum := a.R + b.R
-	return dist2(a.C, b.C) < sum*sum
+	return rgeom.Dist2(a.C, b.C) < sum*sum
 }
 
 // footprints: no enabled footprint overlaps play space or another footprint.

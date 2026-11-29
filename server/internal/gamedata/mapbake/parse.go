@@ -6,10 +6,14 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+	rgeom "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // Pt is a point in integer millimetres.
-type Pt struct{ X, Y int64 }
+type Pt = rgeom.Pt
+
+// pt builds a Pt; Pt is declared in another package, so literals are keyed.
+func pt(x, y int64) Pt { return Pt{X: x, Y: y} }
 
 // Circle is a circle in integer millimetres.
 type Circle struct {
@@ -114,7 +118,7 @@ func Parse(src []byte) (*Map, error) {
 	m.ID = p.str(root, "map_id", "")
 	m.NavmeshVersion = p.int(root, "navmesh_version", "")
 	size, _ := root["size_m"].(map[string]any)
-	m.Size = Pt{p.mm(size, "x_m", "size_m"), p.mm(size, "y_m", "size_m")}
+	m.Size = pt(p.mm(size, "x_m", "size_m"), p.mm(size, "y_m", "size_m"))
 	for _, o := range p.list(root, "camera_zones") {
 		m.CameraZones = append(m.CameraZones, Zone{ID: p.id(o), Shape: p.shape(o), Zoom: o["zoom"]})
 	}
@@ -212,7 +216,7 @@ func (p *parser) mm(o map[string]any, key, at string) int64 {
 }
 
 func (p *parser) circle(o map[string]any, at string) Circle {
-	return Circle{C: Pt{p.mm(o, "x_m", at), p.mm(o, "y_m", at)}, R: p.mm(o, "radius_m", at)}
+	return Circle{C: pt(p.mm(o, "x_m", at), p.mm(o, "y_m", at)), R: p.mm(o, "radius_m", at)}
 }
 
 func (p *parser) shape(o map[string]any) Shape {
@@ -246,7 +250,7 @@ func (p *parser) points(v any, at string) []Pt {
 		if !okx || !oky {
 			p.fail(at, "point %d is not in metres with at most three decimals", i)
 		}
-		out = append(out, Pt{x, y})
+		out = append(out, pt(x, y))
 	}
 	return out
 }

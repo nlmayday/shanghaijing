@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+	rgeom "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // minZoomHundredths is the scene-zoom floor of world-projection.md §2 (0.6)
@@ -48,7 +49,7 @@ func (c *checker) inMap(p Pt) bool {
 }
 
 func (c *checker) circleInMap(ci Circle) bool {
-	return c.inMap(Pt{ci.C.X - ci.R, ci.C.Y - ci.R}) && c.inMap(Pt{ci.C.X + ci.R, ci.C.Y + ci.R})
+	return c.inMap(pt(ci.C.X-ci.R, ci.C.Y-ci.R)) && c.inMap(pt(ci.C.X+ci.R, ci.C.Y+ci.R))
 }
 
 // geometry: polygons are simple and closed, every vertex, circle and point
@@ -125,7 +126,7 @@ func (c *checker) polygon(check, id string, poly []Pt) {
 			return
 		}
 	}
-	if area2(poly) == 0 {
+	if rgeom.Area2(poly) == 0 {
 		c.add(check, id, "polygon is not closed: it has zero area")
 		return
 	}
@@ -143,15 +144,15 @@ func selfIntersection(poly []Pt) (int, int, bool) {
 			cc, d := poly[j], poly[(j+1)%n]
 			switch {
 			case j == i+1: // shares b: folds back when c-b points back along a-b
-				if cross(a, b, d) == 0 && dot(sub(b, a), sub(d, b)) < 0 {
+				if rgeom.Cross(a, b, d) == 0 && rgeom.Dot(rgeom.Sub(b, a), rgeom.Sub(d, b)) < 0 {
 					return i, j, true
 				}
 			case i == 0 && j == n-1: // shares a
-				if cross(cc, a, b) == 0 && dot(sub(a, cc), sub(b, a)) < 0 {
+				if rgeom.Cross(cc, a, b) == 0 && rgeom.Dot(rgeom.Sub(a, cc), rgeom.Sub(b, a)) < 0 {
 					return i, j, true
 				}
 			default:
-				if segmentsTouch(a, b, cc, d) {
+				if rgeom.SegmentsTouch(a, b, cc, d) {
 					return i, j, true
 				}
 			}
@@ -233,9 +234,9 @@ func (c *checker) spawnSafeGap(gap int64) {
 			ok := false
 			if z.Shape.Circle != nil {
 				sum := need + z.Shape.Circle.R
-				ok = dist2(s.Circle.C, z.Shape.Circle.C) >= sum*sum
+				ok = rgeom.Dist2(s.Circle.C, z.Shape.Circle.C) >= sum*sum
 			} else {
-				ok = polyDistAtLeast(z.Shape.Polygon, s.Circle.C, need)
+				ok = rgeom.PolyDistAtLeast(z.Shape.Polygon, s.Circle.C, need)
 			}
 			if !ok {
 				c.add(CheckSpawnSafe, s.ID, "edge is closer than %d mm to safe zone %s", gap, z.ID)
@@ -258,13 +259,13 @@ func (c *checker) blockerLoopGap(gap int64) {
 
 func routeClear(poly, route []Pt, gap int64) bool {
 	for _, p := range route {
-		if insideOrOn(poly, p) {
+		if rgeom.InsideOrOn(poly, p) {
 			return false
 		}
 	}
 	for i := 0; i+1 < len(route); i++ {
 		for j, a := range poly {
-			if !segSegDistAtLeast(route[i], route[i+1], a, poly[(j+1)%len(poly)], gap) {
+			if !rgeom.SegSegDistAtLeast(route[i], route[i+1], a, poly[(j+1)%len(poly)], gap) {
 				return false
 			}
 		}

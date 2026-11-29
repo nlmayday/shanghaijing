@@ -230,8 +230,8 @@ func TestStandable(t *testing.T) {
 		p    Pt
 		want bool
 	}{
-		{Pt{29999, 15000}, true}, {Pt{30000, 15000}, false}, {Pt{35000, 15000}, false},
-		{Pt{30000, 10000}, false}, {Pt{0, 0}, true}, {Pt{60000, 60000}, true}, {Pt{60001, 1}, false}, {Pt{-1, 5}, false},
+		{pt(29999, 15000), true}, {pt(30000, 15000), false}, {pt(35000, 15000), false},
+		{pt(30000, 10000), false}, {pt(0, 0), true}, {pt(60000, 60000), true}, {pt(60001, 1), false}, {pt(-1, 5), false},
 	}
 	for _, c := range cases {
 		if got := g.standable(c.p); got != c.want {

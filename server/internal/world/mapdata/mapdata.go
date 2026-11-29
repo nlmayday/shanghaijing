@@ -9,11 +9,20 @@
 // loops; its queries do not allocate.
 package mapdata
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+)
 
 // Point is a position in integer millimetres, x east, y north, origin at
-// the south-west corner (docs/architecture/world-projection.md §1).
-type Point struct{ X, Y int64 }
+// the south-west corner (docs/architecture/world-projection.md §1). It is
+// the point type of rules/geom, whose predicates answer every judgement.
+type Point = geom.Pt
+
+// pt builds a Point; Point is declared in another package, so literals are
+// keyed.
+func pt(x, y int64) Point { return Point{X: x, Y: y} }
 
 // Load and configuration errors; test with errors.Is.
 var (
@@ -146,10 +155,10 @@ func (m *Map) SafeZoneAt(p Point) (SafeZone, bool) {
 	for i := range m.safe {
 		s := &m.safe[i]
 		if s.circle {
-			if dist2(p, s.center) <= s.radius*s.radius {
+			if geom.InCircle(s.center, s.radius, p) {
 				return s.zone, true
 			}
-		} else if insideOrOn(s.polygon, p) {
+		} else if geom.InsideOrOn(s.polygon, p) {
 			return s.zone, true
 		}
 	}

@@ -48,7 +48,7 @@ func edgeProbes(g *geom, id string, poly []Pt) []any {
 				name string
 				sgn  float64
 			}{{"out", 1}, {"in", -1}} {
-				p := Pt{int64(math.Round(bx + side.sgn*probeMM*nx)), int64(math.Round(by + side.sgn*probeMM*ny))}
+				p := pt(int64(math.Round(bx+side.sgn*probeMM*nx)), int64(math.Round(by+side.sgn*probeMM*ny)))
 				out = append(out, map[string]any{"blocker_id": id, "edge": int64(e), "k": int64(k), "side": side.name,
 					"x_mm": p.X, "y_mm": p.Y, "standable": g.standable(p)})
 			}

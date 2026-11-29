@@ -110,7 +110,7 @@ func Load(bake []byte, opt Options) (*Map, error) {
 	if f.NavmeshVersion != opt.Scene.NavmeshVersion {
 		return nil, fmt.Errorf("%w: map %s bake %d, configuration %d", ErrNavmeshVersion, f.MapID, f.NavmeshVersion, opt.Scene.NavmeshVersion)
 	}
-	m := &Map{scene: opt.Scene, size: Point{f.Size.X, f.Size.Y}}
+	m := &Map{scene: opt.Scene, size: pt(f.Size.X, f.Size.Y)}
 	if err := m.buildGrid(&f); err != nil {
 		return nil, err
 	}
@@ -197,15 +197,15 @@ func (m *Map) buildBlockers(f *bakeFile) error {
 			if e[2] != next[0] || e[3] != next[1] {
 				return fmt.Errorf("%w: blocker %s edge %d does not meet edge %d", ErrBakeFormat, b.ID, i, (i+1)%n)
 			}
-			a, c := Point{e[0], e[1]}, Point{e[2], e[3]}
+			a, c := pt(e[0], e[1]), pt(e[2], e[3])
 			blk.polygon[i] = a
 			m.edges = append(m.edges, edge{a: a, b: c,
-				min: Point{min(a.X, c.X), min(a.Y, c.Y)}, max: Point{max(a.X, c.X), max(a.Y, c.Y)}})
+				min: pt(min(a.X, c.X), min(a.Y, c.Y)), max: pt(max(a.X, c.X), max(a.Y, c.Y))})
 		}
 		blk.min, blk.max = blk.polygon[0], blk.polygon[0]
 		for _, p := range blk.polygon {
-			blk.min = Point{min(blk.min.X, p.X), min(blk.min.Y, p.Y)}
-			blk.max = Point{max(blk.max.X, p.X), max(blk.max.Y, p.Y)}
+			blk.min = pt(min(blk.min.X, p.X), min(blk.min.Y, p.Y))
+			blk.max = pt(max(blk.max.X, p.X), max(blk.max.Y, p.Y))
 		}
 		m.blockers = append(m.blockers, blk)
 	}
@@ -217,10 +217,10 @@ func (m *Map) buildSafeZones(f *bakeFile) error {
 		s := safeShape{zone: SafeZone{ID: z.ID, ProjectileRule: z.ProjectileRule, SummonRule: z.SummonRule, NoticeKey: z.NoticeKey}}
 		switch {
 		case z.Circle != nil:
-			s.circle, s.center, s.radius = true, Point{z.Circle.X, z.Circle.Y}, z.Circle.R
+			s.circle, s.center, s.radius = true, pt(z.Circle.X, z.Circle.Y), z.Circle.R
 		case len(z.Polygon) >= 3:
 			for _, p := range z.Polygon {
-				s.polygon = append(s.polygon, Point{p[0], p[1]})
+				s.polygon = append(s.polygon, pt(p[0], p[1]))
 			}
 		default:
 			return fmt.Errorf("%w: safe zone %s has neither a circle nor a polygon", ErrBakeFormat, z.ID)
@@ -234,15 +234,15 @@ func (m *Map) buildPoints(f *bakeFile) {
 	spots := func(in []spotFile) []Spot {
 		out := make([]Spot, len(in))
 		for i, s := range in {
-			out[i] = Spot{ID: s.ID, Center: Point{s.X, s.Y}, RadiusMM: s.R, RotationDeg: s.RotationDeg}
+			out[i] = Spot{ID: s.ID, Center: pt(s.X, s.Y), RadiusMM: s.R, RotationDeg: s.RotationDeg}
 		}
 		return out
 	}
 	m.spawnPoints, m.respawnPoints = spots(f.SpawnPoints), spots(f.RespawnPoints)
 	for _, c := range f.SpawnCircles {
-		m.spawnCircles = append(m.spawnCircles, Circle{ID: c.ID, Center: Point{c.X, c.Y}, RadiusMM: c.R, Enabled: c.Enabled})
+		m.spawnCircles = append(m.spawnCircles, Circle{ID: c.ID, Center: pt(c.X, c.Y), RadiusMM: c.R, Enabled: c.Enabled})
 	}
 	for _, mk := range f.Markers {
-		m.markers = append(m.markers, Marker{ID: mk.ID, Type: mk.Type, Center: Point{mk.X, mk.Y}, RadiusMM: mk.R, Enabled: mk.Enabled})
+		m.markers = append(m.markers, Marker{ID: mk.ID, Type: mk.Type, Center: pt(mk.X, mk.Y), RadiusMM: mk.R, Enabled: mk.Enabled})
 	}
 }

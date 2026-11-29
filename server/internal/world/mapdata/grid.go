@@ -26,7 +26,7 @@ func (g *Grid) Walkable(c, r int) bool {
 
 // Centre is the centre of cell (c, r).
 func (g *Grid) Centre(c, r int) Point {
-	return Point{int64(c)*g.cellMM + g.cellMM/2, int64(r)*g.cellMM + g.cellMM/2}
+	return pt(int64(c)*g.cellMM+g.cellMM/2, int64(r)*g.cellMM+g.cellMM/2)
 }
 
 // CellOf is the cell containing p, clamped to the grid (the north and east

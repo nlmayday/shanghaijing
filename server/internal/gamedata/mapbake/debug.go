@@ -32,7 +32,7 @@ func DebugSVG(m *Map) []byte {
 	for i, ok := range gr.walk {
 		if !ok {
 			c := cellCentre(i%gr.cols, i/gr.cols)
-			d.rect(Pt{c.X - cellMM/2, c.Y + cellMM/2}, cellMM, svgBlocked, 0.35)
+			d.rect(pt(c.X-cellMM/2, c.Y+cellMM/2), cellMM, svgBlocked, 0.35)
 		}
 	}
 	for _, z := range m.CameraZones {
