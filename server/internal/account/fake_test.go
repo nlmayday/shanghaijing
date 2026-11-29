@@ -1,0 +1,124 @@
+package account
+
+import (
+	"bytes"
+	"context"
+	"log/slog"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+)
+
+var t0 = time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
+
+// Cheap parameters for tests; production values come from configuration.
+var testArgon2 = Argon2Params{MemoryKiB: 64, Time: 1, Threads: 1, SaltBytes: 16, KeyBytes: 32}
+
+var testPolicy = CredentialPolicy{NameMinChars: 4, NameMaxChars: 20, PasswordMinChars: 8, PasswordMaxChars: 64}
+
+// memAccounts is an in-memory Accounts for unit tests.
+type memAccounts struct {
+	mu    sync.Mutex
+	accts map[int64]Account
+	creds map[string]Credential
+}
+
+func newMemAccounts() *memAccounts {
+	return &memAccounts{accts: map[int64]Account{}, creds: map[string]Credential{}}
+}
+
+func (m *memAccounts) CreateAccount(_ context.Context, a Account, c Credential) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.creds[c.Method+"/"+c.Identifier]; ok {
+		return ErrIdentifierTaken
+	}
+	a.RealnameState, a.Status, a.DeletionState = RealnameUnverified, StatusNormal, DeletionNone
+	m.accts[a.ID] = a
+	m.creds[c.Method+"/"+c.Identifier] = c
+	return nil
+}
+
+func (m *memAccounts) AccountByID(_ context.Context, id int64) (Account, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a, ok := m.accts[id]
+	if !ok {
+		return a, ErrNotFound
+	}
+	return a, nil
+}
+
+func (m *memAccounts) CredentialByIdentifier(_ context.Context, method, ident string) (Credential, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c, ok := m.creds[method+"/"+ident]
+	if !ok {
+		return c, ErrNotFound
+	}
+	return c, nil
+}
+
+func (m *memAccounts) BumpSessionVersion(_ context.Context, accountID, expected int64, now time.Time) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a, ok := m.accts[accountID]
+	if !ok || a.SessionVersion != expected {
+		return 0, ErrStaleSessionVersion
+	}
+	a.SessionVersion++
+	a.UpdatedAt = now
+	m.accts[accountID] = a
+	return a.SessionVersion, nil
+}
+
+type recEvents struct {
+	mu     sync.Mutex
+	events []Event
+}
+
+func (r *recEvents) Emit(_ context.Context, e Event) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.events = append(r.events, e)
+}
+
+func (r *recEvents) named(name string) []Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []Event
+	for _, e := range r.events {
+		if e.Name == name {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+type harness struct {
+	svc    *Service
+	accts  *memAccounts
+	clk    *clock.Fake
+	logs   *bytes.Buffer
+	events *recEvents
+}
+
+func newHarness(t *testing.T) *harness {
+	t.Helper()
+	h := &harness{accts: newMemAccounts(), clk: clock.NewFake(t0), logs: &bytes.Buffer{}, events: &recEvents{}}
+	logger := log.New(h.logs, slog.LevelDebug)
+	rn, err := NewDevPassthrough(context.Background(), EnvTest, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn},
+		Deps{Accounts: h.accts, IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
