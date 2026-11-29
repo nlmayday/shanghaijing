@@ -110,15 +110,15 @@
     - [x] 冷却等计时一律存绝对到期时间戳
   - 完成标准：表结构草案与键约定写入 `server/internal/persist/README.md`；B 线据此写迁移
 
-- [ ] **P1-S04 跨线 Go 接口**（M；依赖 P1-S01）
+- [x] **P1-S04 跨线 Go 接口**（M；依赖 P1-S01）
   - 依据：`AGENTS.md`§5 的依赖方向；`05_technology/01`§3 第 2 条；`05_technology/02`§1.1“命令投递”
   - 实现：
-    - [ ] 网关到世界：`gateway` 里定义“把一条已鉴权的上行命令投递到角色所在地图循环”的接口，由 `world` 实现；`world` 里定义“向某个连接下发消息”的接口，由 `gateway` 实现
-    - [ ] 世界到存档：`world` 里定义角色世界状态的读取与保存接口，由 B 线在 `persist` 实现；保存只允许在循环外执行
-    - [ ] 进入与离开世界的编排接口（B 线调用 A 线）：角色加入地图、离开地图、被顶号时强制离开
-    - [ ] GM 到世界：`gmapi` 里定义调试命令接口，由 `world` 实现；调试命令同样走命令队列
-    - [ ] 埋点：事件信封结构与发送接口（空实现），由 D 线在 `telemetry` 实现
-    - [ ] 写一份 P0 公式库调用面清单：世界运行时允许调用哪些函数、输入输出类型
+    - [x] 网关到世界：`gateway` 里定义“把一条已鉴权的上行命令投递到角色所在地图循环”的接口，由 `world` 实现；`world` 里定义“向某个连接下发消息”的接口，由 `gateway` 实现
+    - [x] 世界到存档：`world` 里定义角色世界状态的读取与保存接口，由 B 线在 `persist` 实现；保存只允许在循环外执行
+    - [x] 进入与离开世界的编排接口（B 线调用 A 线）：角色加入地图、离开地图、被顶号时强制离开
+    - [x] GM 到世界：`gmapi` 里定义调试命令接口，由 `world` 实现；调试命令同样走命令队列
+    - [x] 埋点：事件信封结构与发送接口（空实现），由 D 线在 `telemetry` 实现
+    - [x] 写一份 P0 公式库调用面清单：世界运行时允许调用哪些函数、输入输出类型
   - 完成标准：各接口有空实现，`go build ./...` 通过；`go vet` 的导入检查确认没有包依赖 `gateway`、`api`、`gmapi`
 
 - [x] **P1-S05 地图数据格式与烘焙产物格式**（S；依赖 P1-S02）
@@ -230,3 +230,4 @@
 | 2026-11-29 | DEC-2026-118①③④ 落地：账号客户端改为手写 protojson 编解码（`web/src/protocol`，生成类型只 `import type`；枚举常量表 `enums.ts` 由 `web/scripts/gen-proto-enums.ts` 从金样例生成，成员类型取生成枚举）；金样例 `proto/shj/v1/testdata/account_golden.json` 由 `server/internal/gen/protogolden` 用 `protojson.Marshal` 生成并由测试锁定，改 proto 使样例变化时 Go 测试失败，按提示 `-update` 后 TS 端逐条双向对照；protobuf 运行时只留在世界侧（`src/net`、`src/state/world`），eslint 禁止登录前代码值导入生成代码与运行时；`budget.config.json` session 上限 7885 字节（实测 6267 ×1.25，取整到 7.7 KB），新增 `preLogin`：首屏 + session 合计 ≤ 80 KB 且不含运行时与生成代码，实测 57.2 + 6.1 = 63.3 KB（原 57.2 + 40.0 = 97.2 KB）；建角门派说明去掉“攻击距离”“操作复杂度”两项及其文案键（ISS-147） | DEC-2026-117⑥ 首屏目标；DEC-2026-118 | P1-C02、P1-C03、P1-C04；B 线账号接口（P1-B02–B06、B10）按 protojson 默认选项输出；ErrorCode 拆文件（118②）排在 P1-S04/S06 后 |
 | 2026-11-29 | 新增 P1-C16 进入世界装配（选角 → 票据 → WebSocket → `EnterWorldRequest` → `createNetFeed`），排在 P1-C09 之前；模拟数据源只在开发开关下可用 | P1-C08 发现账号分包没有把 `NetClient` 交给世界模块（ISS-155①），原任务清单里没有这一步 | P1-C08、P1-C09、P1-C14 |
 | 2026-11-29 | 新建 `server/internal/rules/geom`（无依赖纯几何包，归共享合同），统一 `mapbake` 与 `world/mapdata` 的站立和线段判定，两边删掉各自的副本；安全区边界算在区内（data/maps/README.md §4.5） | P1-A02 发现重复实现 | P1-D02、P1-A02、P1-A05、P1-A10 |
+| 2026-11-29 | P1-S04 跨线接口：参数与返回的值类型集中在 `world/port`（`gateway`、`gmapi`、`persist` 引用它，`world` 不导入任何边缘包）；进入与离开编排接口 `WorldSessions` 放 `gateway`（`api` 不能被导入，B 线若把编排放 `api` 就在 `api` 里声明同形接口）；`Leave` 只在连接仍绑定时生效，顶号用 `ForceLeave`；世界态 `Load` 在 `Join` 内由世界侧调用（B 线不另读）；GM 接口按 gm.proto 逐方法、带 `port.GMCaller`，每秒伤害由 `gmapi` 从日志算，不进接口；`telemetry.Emitter` 放 `telemetry`（全体共用同一 `Event`，不按使用方各抄一份）；空实现返回 `errors.ErrUnsupported`；公式库调用面写在 `server/internal/world/README.md`§2 | 避免 world 依赖边缘包；B09 写法二选一；DEC-2026-106① | P1-A01、A04、A16、A19、B07–B11、D07、D10、D11 |

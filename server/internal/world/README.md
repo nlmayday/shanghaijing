@@ -5,3 +5,86 @@
 世界运行时：zone、移动、可见范围、战斗、AI、刷新。每张地图单写者。
 
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
+
+## 1. 跨线接口（P1-S04）
+
+接口定义在使用方（`AGENTS.md`§5）。参数与返回的值类型都在 `world/port`，所以 `world` 不导入 `gateway`、`api`、`gmapi`。
+
+| 接口 | 定义在 | 实现方 | 方法 | 用途 |
+|---|---|---|---|---|
+| `gateway.CommandRouter` | `gateway` | `world.Service` | `Deliver(port.Command) error` | 已鉴权的上行命令按角色投递到所在地图循环；不阻塞，队列满回 `WORLD_BUSY`，不在地图回 `WORLD_NOT_IN_MAP`（P1-B08、P1-A01） |
+| `gateway.WorldSessions` | `gateway` | `world.Service` | `Join(ctx, port.JoinRequest) (port.JoinResult, error)`；`Leave(ctx, CharacterID, ConnID, LeaveReason) (LeaveResult, error)`；`ForceLeave(ctx, CharacterID, LeaveReason) (LeaveResult, error)` | 进入、离开、被顶号强制离开的编排（B 调 A；P1-B09–B11、P1-A16）。三者都阻塞调用方的连接协程，不阻塞循环；`Leave` 只在连接仍绑定该角色时生效，`ForceLeave` 不看连接；离开都先快照、存档完成再返回 |
+| `port.Downlink` | `world/port` | `gateway.Conns` | `Send(ConnID, Outbound) error`；`Disconnect(ConnID, pb.ErrorCode, detail)` | 循环向连接下发；不得阻塞，慢客户端队列满即断开（P1-B07）；违规断开会话（P1-A04） |
+| `port.StateStore` | `world/port` | `persist.WorldStateStore` | `Load(ctx, CharacterID) (CharacterState, found bool, error)`；`Save(ctx, CharacterState) (applied bool, error)` | 角色世界态读写（`persist/README.md`§5.6）。只在循环外调用：`Load` 在 `Join` 的调用方协程，`Save` 在存档工作协程；无行与数据库错误区分；旧快照不覆盖新快照 |
+| `gmapi.WorldDebugger` | `gmapi` | `world.Service` | `SpawnMonster`、`PlaceDummy`、`SetAttributes`、`Teleport`、`ClearCooldowns`、`SetInvincible`、`UnlockSkills`、`SwitchManual`：`(ctx, port.GMCaller, *pb.XxxRequest) (*pb.XxxResponse, error)`；`SubscribeCombatLog(ctx, GMCaller, req, sink func(*pb.SubscribeCombatLogResponse) error) error` | GM 调试命令，`world` 一律转成调试命令投递到目标地图循环（P1-D07）；每秒伤害由 `gmapi` 从日志算，不进本接口 |
+| `telemetry.Emitter` | `telemetry` | `telemetry.Nop`（P1-D10 换成正式实现） | `Emit(telemetry.Event) error` | 埋点发送，不阻塞。`Event` 由产生方填，`Envelope` 由 D 线补全事件 ID、环境、构建、配置哈希 |
+
+错误：玩家可见的失败返回 `*port.Error{Code, Detail}`，调用方用 `port.CodeOf(err)` 取错误码；没有码的错误一律按 `INTERNAL`。空实现返回包着 `errors.ErrUnsupported` 的错误。
+
+编译期断言：`world.Service` 满足 `gateway`、`gmapi` 接口的断言放在 `gateway/contract_test.go`、`gmapi/contract_test.go`（`world` 不能导入它们）；`persist`、`gateway`、`telemetry` 的断言在各自实现文件里。
+
+## 2. 公式库调用面（P1-S04）
+
+世界运行时只通过下表的函数用 P0 公式库，不另写公式（`AGENTS.md`§4）。参数结构由 `gamedata/bind` 从正式配置生成：`bind.Bind(src)` 得 `Bundle`（含 `attr.Params`、`combat.Params`、`skill.Params`），`bind.Timeline(src, b)` 得时间轴机制，`bind.BindWorldRuntime`、`BindWorldNet`、`BindAntiCheat` 得世界参数集。随机一律经 `contract.Streams`（线上传 `contract.PlatformStreams{}`），时间一律是 `num.Millis`（服务端毫秒）。
+
+数值类型（`rules/num`）：`Millis`（毫秒）、`Millimetres`（毫米）、`BPS`（万分比）、`RatioFP`（定点倍率）、`Rounding`（取整方式）。表中未列出的类型都在所列包内。
+
+### 2.1 属性（`rules/attr`）
+
+| 函数 | 输入 | 输出 | 何时调用 |
+|---|---|---|---|
+| `Collect(providers []SourceProvider)` | 实体的全部来源提供者 | `[]Source, error` | 属性待重算的实体，每步最多一次（规则 A1） |
+| `Aggregate(p Params, layer Layer, sources []Source, ctx Context)` | 参数、层（永久/战斗）、来源、境界与场景上下文 | `Aggregated, error`（带来源明细的 `Panel` 与定长 `Snapshot`） | 同上；先永久层后战斗层（规则 A2） |
+| `WithCombatSources(p, s Snapshot, extra []Source, ctx)` | 永久层快照、战斗来源 | `Snapshot, error` | 只有战斗来源变化时 |
+| `ApplyConditions(p, s Snapshot, ctx)` | 快照与本次结算的条件标签 | `Snapshot, error` | 每次结算前，条件来源按当时标签计入（规则 A4） |
+| `FollowMax(current, newMax int64)` | 当前值、新上限 | `int64` | 面板替换时当前生命、灵力跟随上限，只此一处（规则 A3） |
+| `EffectiveMoveSpeed(s Snapshot)` | 快照 | `int64`（毫米/秒） | 移动预算与路径校验（P1-A04、A05） |
+
+### 2.2 伤害、护盾、持续伤害（`rules/combat`）
+
+| 函数 | 输入 | 输出 | 何时调用 |
+|---|---|---|---|
+| `StepOrder()` | — | `[]Step` | 装配时与 `Params.StepOrder` 核对 |
+| `ResolveHit(p Params, in HitInput, s contract.Streams)` | 攻防快照、技能系数与固定值、伤害类型、场景、可格挡、可暴击、步骤顺序、可复用缓冲 | `HitResult, error`（逐步明细、随机记录、面板与公式版本、配置哈希） | 一切直接命中（规则 D1） |
+| `ApplyDamage(p, hit HitResult, target TargetState)` | 命中结果、目标生命与护盾 | `DamageApplied, error` | 紧接 `ResolveHit` |
+| `ResolveShield(p, in ShieldInput, target TargetState)` | 施放者与目标快照、系数、固定值、最大生命比例、种类、到期时间 | `ShieldResult, TargetState, error` | 护盾（P1 护盾、单盾上限） |
+| `ExpireShields(target TargetState, at Millis)` | 目标状态、当前时间 | `TargetState` | 每步效果到期阶段 |
+| `NewDot(source, statusID, attacker Snapshot, coef RatioFP, flat, appliedAt, duration, interval Millis)` | 挂上时快照的攻击方 | `DotInstance` | 挂持续伤害（幼蛇毒、剑阵区域） |
+| `RefreshDot(old, fresh DotInstance)` | — | `DotInstance, error` | 同源重复挂上 |
+| `DotInstance.TicksUntil(t)`、`TotalTicks()` | — | `int64` | 跳数按 `floor` 计（TC-DOT-001） |
+| `DotTick(p, d DotInstance, in DotTickInput, s Streams)` | 本跳目标快照与场景 | `HitResult, error` | 每跳，随后 `ApplyDamage` |
+| `CompareOrder(a, b OrderKey)`、`SortEvents([]OrderKey)` | 同刻事件键 | 顺序 | 同一步内事件稳定排序（可重放） |
+| `InWindow(start, length, t)`、`Expired(end, t)` | 毫秒 | `bool` | 受击窗口与到期判定 |
+
+### 2.3 状态与打断（`rules/combat`）
+
+| 函数 | 输入 | 输出 | 何时调用 |
+|---|---|---|---|
+| `LookupStatus(p, id string)` | 状态 ID | `StatusDef, error` | 挂状态前查定义 |
+| `StackStatus(p, cur []ActiveStatus, in ActiveStatus)` | 现有状态、新状态 | `[]ActiveStatus, error` | 挂上、叠层、刷新（护盾、霸体、破绽、剑气） |
+| `ConsumeStatus(p, cur, statusID, source string)` | — | `out, gone, ok, error` | 消耗门派资源态（断岳消耗破绽） |
+| `EndStatuses(p, cur, ev EndEvent)` | 结束事件（到期、脱战等） | `[]ActiveStatus, error` | 每步效果到期、脱战 |
+| `ClearOnDeath(p, cur)`、`ClearOnMapChange(p, cur)` | — | `[]ActiveStatus, error` | 死亡、换图 |
+| `DefaultInterruptible(p, windup Millis, basic, notInterruptedByHits bool)` | 前摇 | `bool` | 施放开始判可否打断 |
+| `InterruptPowerOf(p, statusID)`、`Interrupt(p, in InterruptInput)` | — | `int`；`InterruptResult, error` | 前摇段受到打断 |
+
+P2 起才用（P1 不调用）：`ResolveHeal`、`SpendRecovery`、`ResolveLifesteal`、`ApplyControl`、`Cleanse`、`EvaluateTriggers`、`ValidateTriggers`、`ValidateTriggerGraph`。
+
+### 2.4 技能（`rules/skill`）
+
+| 函数 | 输入 | 输出 | 何时调用 |
+|---|---|---|---|
+| `ValidateContract(p Params, c Contract)` | 技能合同 | `error` | 配置装载时 |
+| `ValidateBar(p, lo build.Loadout)` | 技能栏 | `error` | 进入世界、GM 解锁或切功法后 |
+| `StartCast(c Contract, at Millis)`、`StepCast(c, st CastState, now Millis)`、`InterruptCast(st, now)` | 合同、施放状态 | `CastState`；`CastStep`；`CastState, bool` | 施放状态机的阶段推进（P1-A09） |
+| `ManaCost(p, c)` | — | `int64, error` | 提交点扣灵力 |
+| `FinalCooldown(p, c, reduction BPS)`、`CooldownEnd(p, c, reduction, commitAt Millis)`、`CooldownReady(end, now)` | — | `Millis`；`Millis`；`bool` | 提交点开冷却；冷却存绝对到期 |
+| `BasicInterval(p, base Millis, attackSpeed BPS, animationFloor Millis)` | — | `Millis` | 普攻间隔底线 |
+
+### 2.5 功法机制（`rules/combat/timeline`）
+
+运行时复用 `timeline.Mechanics`（由 `bind.Timeline` 绑定）描述的门派资源、技能修正与触发效果，按同样的数据解释破绽、剑气等机制（P1-A09、P1-A21），不另写一份。`timeline.Run`、`Metrics` 是仿真入口，运行时不调用。
+
+### 2.6 不在调用面内
+
+`combat.ExpectedHit`、`skill.ComputeEfficiency`、`ManaSustain`、`SkillStatic`、`BudgetCheck`、`BudgetCoefficient` 与 `rules/combat/matrix`、`rules/{loot,item,forge,soul,econ,realm,pk}`：工作台、仿真与 P2 以后的业务域用。运行时需要新的公式时，先在 `rules` 加（A 线），再加进本表。
