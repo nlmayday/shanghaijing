@@ -56,6 +56,7 @@ func DebugSVG(m *Map) []byte {
 	for _, mk := range m.Markers {
 		d.circle(mk.ID+" "+mk.Type, mk.Circle, colourIf(mk.Enabled, svgPoint))
 	}
+	d.flushLabels()
 	d.b.WriteString("</svg>\n")
 	return []byte(d.b.String())
 }
@@ -74,8 +75,9 @@ func px(mm int64) string {
 }
 
 type svg struct {
-	b strings.Builder
-	h int64 // map height in mm: y flips so north is up
+	b      strings.Builder
+	h      int64 // map height in mm: y flips so north is up
+	labels []svgLabel
 }
 
 func (d *svg) xy(p Pt) string { return px(p.X) + "," + px(d.h-p.Y) }
@@ -85,10 +87,78 @@ func (d *svg) rect(topLeft Pt, side int64, fill string, op float64) {
 		px(topLeft.X), px(d.h-topLeft.Y), px(side), px(side), fill, op)
 }
 
+// label queues a label at a map point; flushLabels places them all.
 func (d *svg) label(text string, at Pt, colour string) {
-	fmt.Fprintf(&d.b, `<text x="%s" y="%s" font-size="10" fill="%s">%s</text>`+"\n",
-		px(at.X), px(d.h-at.Y), colour, html.EscapeString(text))
+	d.labels = append(d.labels, svgLabel{text: text, x: pxF(at.X), y: pxF(d.h - at.Y), colour: colour})
 }
+
+// Label layout: 10 px font, boxes estimated at labelCharPx per character
+// and labelLinePx high (a little larger than the glyphs, so placed labels
+// never touch). A label that collides with one already placed tries the
+// offsets of labelOffset in turn and, once moved, gets a leader line back
+// to its anchor. The order is the drawing order, so the picture is
+// deterministic.
+const (
+	labelCharPx = 6.0
+	labelLinePx = 12.0
+	labelTries  = 24
+)
+
+type svgLabel struct {
+	text, colour string
+	x, y         float64 // anchor in picture pixels; text baseline-left sits here unmoved
+}
+
+type pxBox struct{ minX, minY, maxX, maxY float64 }
+
+func (a pxBox) overlaps(b pxBox) bool {
+	return a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
+}
+
+func labelBoxAt(text string, x, y float64) pxBox {
+	return pxBox{x, y - labelLinePx, x + labelCharPx*float64(len(text)), y}
+}
+
+// labelOffset alternates below and above the anchor, one line further each
+// time: 0, +1, -1, +2, -2, ... lines.
+func labelOffset(i int) float64 {
+	step := float64((i + 1) / 2)
+	if i%2 == 0 {
+		step = -step
+	}
+	return step * labelLinePx
+}
+
+func (d *svg) flushLabels() {
+	var placed []pxBox
+	for _, l := range d.labels {
+		y := l.y
+		box := labelBoxAt(l.text, l.x, y)
+		for i := 1; i <= labelTries && collides(box, placed); i++ {
+			y = l.y + labelOffset(i)
+			box = labelBoxAt(l.text, l.x, y)
+		}
+		placed = append(placed, box)
+		if y != l.y {
+			fmt.Fprintf(&d.b, `<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="0.8"/>`+"\n",
+				l.x, l.y, l.x, y-labelLinePx/2, l.colour)
+		}
+		fmt.Fprintf(&d.b, `<text x="%.1f" y="%.1f" font-size="10" fill="%s">%s</text>`+"\n",
+			l.x, y, l.colour, html.EscapeString(l.text))
+	}
+}
+
+func collides(b pxBox, placed []pxBox) bool {
+	for _, p := range placed {
+		if b.overlaps(p) {
+			return true
+		}
+	}
+	return false
+}
+
+// pxF converts millimetres to picture pixels as a float (label layout only).
+func pxF(mm int64) float64 { return float64(mm*svgPxPerM) / 1000 }
 
 func (d *svg) shape(id string, s Shape, colour string, dashed bool) {
 	dash := ""
