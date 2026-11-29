@@ -16,5 +16,7 @@ const (
 	gradDetermChars   = 300
 	gradReportChars   = 30
 	gradDiffChars     = 300
+	equivChars        = 200 // P1-D21 report equivalence
+	equivCondChars    = 100
 	gradDiffDirection = false
 )

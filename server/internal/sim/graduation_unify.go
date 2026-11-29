@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -45,10 +46,11 @@ type condOutcome struct {
 }
 
 // simulate plays one character's equipment until the stop mask holds or
-// the cap passes, then (full targets) its souls.
-func (cw *condWorld) simulate(r *rng.Source) condOutcome {
+// the cap passes, then (full targets) its souls; scratch (nil: none) is
+// a character to reuse.
+func (cw *condWorld) simulate(r *rng.Source, scratch *condChar) condOutcome {
 	class, _ := r.WeightedPick(cw.classW)
-	ch := cw.newCondChar(int8(class))
+	ch := cw.charFor(scratch, int8(class))
 	gc := &gradChar{w: cw.gradWorld, class: int8(class)}
 	trader := cw.sc.TradeBPS > 0 && r.Uint64N(10_000) < uint64(cw.sc.TradeBPS)
 	total := cw.ownRate
@@ -58,29 +60,28 @@ func (cw *condWorld) simulate(r *rng.Source) condOutcome {
 	cw.teach(ch, r)
 	nextRaid, raidN := cw.raidAt(0), int64(0)
 	t := 0.0
-	var got []gradOutcome
 	for math.IsInf(float64(ch.done[cw.stop]), 1) {
 		dt := inf
 		if total > 0 {
 			dt = -math.Log(1-r.Float64()) / total
 		}
-		got = got[:0]
+		ch.got = ch.got[:0]
 		src := srcRaid
 		if nextRaid <= t+dt {
 			t, raidN = nextRaid, raidN+1
 			nextRaid = cw.raidAt(raidN)
-			got = cw.raidDraws(r, got)
+			ch.got = cw.raidDraws(r, ch.got)
 		} else {
 			t += dt
 			if o, s, hit := cw.streamDraw(r, gc, trader); hit {
-				got, src = append(got, o), s
+				ch.got, src = append(ch.got, o), s
 			}
 		}
 		if t > cw.capH {
 			break
 		}
 		improved := false
-		for _, o := range got {
+		for _, o := range ch.got {
 			lv, q, eq := cw.rollItem(o, ch.class, r)
 			improved = ch.offer(o, lv, q, eq, t, src) || improved
 		}
@@ -93,6 +94,15 @@ func (cw *condWorld) simulate(r *rng.Source) condOutcome {
 		soul = cw.souls.simulate(r, trader, cw.capH)
 	}
 	return condOutcome{times: condTimes{items: ch.done, soul: soul}, res: ch.result(soul)}
+}
+
+// charFor is a new character of class, in scratch when there is one.
+func (cw *condWorld) charFor(scratch *condChar, class int8) *condChar {
+	if scratch == nil {
+		return cw.newCondChar(class)
+	}
+	cw.resetCondChar(scratch, class)
+	return scratch
 }
 
 // offer keeps an item and its unique, paying for a market item that
@@ -163,7 +173,11 @@ func (ch *condChar) result(soul float64) charResult {
 	return res
 }
 
-// run plays n characters in parallel on one random stream key.
+// run plays n characters in parallel on one random stream key. Each
+// character's stream depends only on its index, so the workers take the
+// next character as they finish (P1-D21: G3 characters differ widely in
+// length) and reuse one character each; the reference path (refJudge)
+// keeps the fixed interleaving and a new character per run.
 func (cw *condWorld) run() []condOutcome {
 	n := cw.ci.Grad.Characters
 	if n <= 0 {
@@ -171,14 +185,26 @@ func (cw *condWorld) run() []condOutcome {
 	}
 	out := make([]condOutcome, n)
 	key := condKey(cw.ci, cw.sc, cw.tg)
+	gen := func(c int64) *rng.Source { return rng.NewGen(cw.ci.Grad.Seed*1_000_003+uint64(c)+1, key) }
 	workers := min(int64(runtime.GOMAXPROCS(0)), n)
+	var next atomic.Int64
 	var wg sync.WaitGroup
 	for k := range workers {
 		wg.Add(1)
 		go func(k int64) {
 			defer wg.Done()
-			for c := k; c < n; c += workers {
-				out[c] = cw.simulate(rng.NewGen(cw.ci.Grad.Seed*1_000_003+uint64(c)+1, key))
+			if cw.ci.Grad.refJudge {
+				for c := k; c < n; c += workers {
+					out[c] = cw.simulate(gen(c), nil)
+				}
+				return
+			}
+			var scratch *condChar
+			for c := next.Add(1) - 1; c < n; c = next.Add(1) - 1 {
+				if scratch == nil {
+					scratch = cw.newCondChar(0)
+				}
+				out[c] = cw.simulate(gen(c), scratch)
 			}
 		}(k)
 	}
@@ -221,6 +247,7 @@ func runBandTarget(in GraduationInput, sc GradScenario, tg GradTarget) (CycleRes
 	if err != nil {
 		return CycleResult{}, err
 	}
+	cw.stopOnly = true
 	out := cw.run()
 	res := make([]charResult, len(out))
 	for i, o := range out {

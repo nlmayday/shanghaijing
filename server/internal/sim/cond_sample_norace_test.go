@@ -15,5 +15,7 @@ const (
 	gradDetermChars   = 10_000
 	gradReportChars   = 300
 	gradDiffChars     = 2_000
+	equivChars        = 20_000 // P1-D21 report equivalence
+	equivCondChars    = 2_000
 	gradDiffDirection = true // G1 zhuji shorter with more drops needs the full sample
 )

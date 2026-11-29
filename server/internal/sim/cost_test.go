@@ -12,7 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 )
 
-func formalBundle(t *testing.T) bind.Bundle {
+func formalBundle(t testing.TB) bind.Bundle {
 	t.Helper()
 	return bind.Bind(formalSnapshot(t))
 }
@@ -24,7 +24,7 @@ var (
 )
 
 // formalSnapshot loads the formal data/config once per test binary.
-func formalSnapshot(t *testing.T) *gamedata.Snapshot {
+func formalSnapshot(t testing.TB) *gamedata.Snapshot {
 	t.Helper()
 	formalOnce.Do(func() {
 		data := filepath.Join("..", "..", "..", "data")

@@ -118,6 +118,7 @@ type entry struct {
 var none = entry{q: -1, ref: -1}
 
 // Stock is the best candidate pieces per slot, aptitude level and role.
+// It is not safe for concurrent use: Assign keeps its DP trail in it.
 type Stock struct {
 	lay    Layout
 	levels int
@@ -125,6 +126,7 @@ type Stock struct {
 	set    []entry // slot, level, set, grade, top
 	eq     []entry // slot, level, set, grade, top
 	free   []entry // slot, level, grade
+	trail  [][maxStates]step
 }
 
 // NewStock returns an empty stock.
@@ -135,12 +137,18 @@ func NewStock(lay Layout) (*Stock, error) {
 	s := &Stock{lay: lay, levels: lay.Levels + 1, sets: len(lay.Sets)}
 	n := lay.Slots * s.levels * max(s.sets, 1) * 4
 	s.set, s.eq, s.free = make([]entry, n), make([]entry, n), make([]entry, lay.Slots*s.levels*2)
+	s.Reset()
+	return s, nil
+}
+
+// Reset empties the stock for reuse (P1-D21: a graduation worker reuses
+// one stock for all its characters instead of allocating one each).
+func (s *Stock) Reset() {
 	for _, t := range [][]entry{s.set, s.eq, s.free} {
 		for i := range t {
 			t[i] = none
 		}
 	}
-	return s, nil
 }
 
 func (s *Stock) roleIdx(slot, lv, set, g, top int) int {

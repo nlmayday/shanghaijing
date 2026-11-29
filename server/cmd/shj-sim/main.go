@@ -83,6 +83,7 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 	samples := fs.Int64("samples", 0, "sample size of Monte Carlo commands (0 = the command's default)")
 	jsonOut := fs.String("json", "", "also write the JSON report to this file")
 	mdOut := fs.String("out", "", "write the Markdown report to this file instead of stdout")
+	cpuProf := fs.String("cpuprofile", "", "write a CPU profile of the run to this file")
 	var overrides multi
 	fs.Var(&overrides, "override", "key=value parameter override for this run only (repeatable)")
 	if err := fs.Parse(args[1:]); err != nil {
@@ -91,6 +92,12 @@ func runMain(args []string, stdout, stderr io.Writer) int {
 	if *schemaDir == "" {
 		*schemaDir = filepath.Join(filepath.Dir(*configDir), "schema")
 	}
+	stop, err := startCPUProfile(*cpuProf, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
+		return exitUsage
+	}
+	defer stop()
 	env, err := loadEnv(*configDir, *schemaDir, overrides)
 	if err != nil {
 		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)

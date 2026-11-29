@@ -29,6 +29,7 @@ type condWorld struct {
 	enhance  float64          // enhancement hours at F_G
 	souls    soulWorld        // the soul condition's sources
 	stop     CondMask         // equipment mask that ends a character's run
+	stopOnly bool             // graduation: only the stop mask's hour is read (P1-D21)
 }
 
 // bandTarget is a band's full target at its judge realm.
@@ -179,6 +180,7 @@ type condChar struct {
 	unique float64
 	spend  int64
 	tax    int64
+	got    []gradOutcome // the draws of one event (scratch)
 }
 
 func (cw *condWorld) newCondChar(class int8) *condChar {
@@ -186,12 +188,20 @@ func (cw *condWorld) newCondChar(class int8) *condChar {
 	if err != nil {
 		panic(err) // the layout was checked by newCondWorld
 	}
-	ch := &condChar{cw: cw, class: class, stock: st, left: condItemMasks - 1, unique: inf}
+	ch := &condChar{stock: st}
+	cw.resetCondChar(ch, class)
+	return ch
+}
+
+// resetCondChar makes ch a new character of class, keeping its stock and
+// slices' memory (P1-D21: a worker reuses one character).
+func (cw *condWorld) resetCondChar(ch *condChar, class int8) {
+	ch.stock.Reset()
+	*ch = condChar{cw: cw, class: class, stock: ch.stock, log: ch.log[:0], got: ch.got[:0], left: condItemMasks - 1, unique: inf}
 	for m := range ch.done {
 		ch.done[m] = float32(inf)
 	}
 	ch.done[0] = 0
-	return ch
 }
 
 // add keeps an item at hour 0 from the field (tests).
@@ -231,12 +241,46 @@ func (ch *condChar) feasible(m CondMask) bool {
 	return ch.stock.Feasible(ch.cw.req, band.Conds(m&(condItemMasks-1)))
 }
 
-// check records every open equipment mask that now holds.
+// check records every open equipment mask that now holds. Dropping a
+// condition only relaxes the judgement, so a mask with an open (now
+// failing) sub-mask fails too and is not asked (P1-D21); masks go in
+// ascending order, so every sub-mask is settled first. Graduation
+// (stopOnly) asks only the single conditions inside the stop mask and the
+// stop mask itself. The reference path (refJudge) asks every open mask.
 func (ch *condChar) check(t float64) {
+	cw := ch.cw
 	for m := CondMask(1); m < condItemMasks; m++ {
-		if math.IsInf(float64(ch.done[m]), 1) && ch.feasible(m) {
+		if !ch.open(m) || (!cw.ci.Grad.refJudge && ch.skip(m)) {
+			continue
+		}
+		if ch.feasible(m) {
 			ch.done[m] = float32(t)
 			ch.left--
 		}
 	}
+}
+
+func (ch *condChar) open(m CondMask) bool { return math.IsInf(float64(ch.done[m]), 1) }
+
+// skip reports whether mask m need not be judged now: graduation does not
+// read it, or a judged sub-mask of it fails.
+func (ch *condChar) skip(m CondMask) bool {
+	single := m&(m-1) == 0
+	if !ch.cw.stopOnly {
+		for b := m; b != 0; b &= b - 1 {
+			if sub := m &^ (b & -b); sub != 0 && ch.open(sub) {
+				return true
+			}
+		}
+		return false
+	}
+	if m != ch.cw.stop {
+		return !single || m&ch.cw.stop == 0
+	}
+	for b := m; b != 0 && !single; b &= b - 1 {
+		if ch.open(b & -b) {
+			return true
+		}
+	}
+	return false
 }

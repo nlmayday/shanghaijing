@@ -116,6 +116,9 @@ type GraduationInput struct {
 	Cond       CondData // the six-condition data (DEC-2026-099: one band judgement)
 	Seed       uint64
 	Characters int64
+	// refJudge selects the reference judgement path (tests, P1-D21): every
+	// equipment mask judged after every improvement, without pruning.
+	refJudge bool
 }
 
 // NewGraduationInput collects the inputs from the bound packages and the

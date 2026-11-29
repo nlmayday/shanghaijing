@@ -13,6 +13,9 @@ type need struct {
 	g, q, t    int
 }
 
+// solve searches with the feasibility DP alone and, when a choice is
+// wanted, reruns the winning DP once with its trail (P1-D21: the trail of
+// every failed combination was allocated and thrown away).
 func (s *Stock) solve(req Requirement, c Conds, track bool) ([]int32, bool) {
 	nd := need{a: -1, b: -1}
 	if c&ReqApt != 0 {
@@ -32,25 +35,28 @@ func (s *Stock) solve(req Requirement, c Conds, track bool) ([]int32, bool) {
 	}
 	nd.t = req.MinReal
 	for _, combo := range req.Combos {
-		if refs, ok := s.solveCombo(nd, combo, track); ok {
-			return refs, true
+		if s.solveCombo(&nd, combo) {
+			if !track {
+				return nil, true
+			}
+			return s.dp(nd, true)
 		}
 	}
 	return nil, false
 }
 
 // solveCombo tries every set A for the combination's first want and every
-// other set B for its second.
-func (s *Stock) solveCombo(nd need, combo SetCombo, track bool) ([]int32, bool) {
+// other set B for its second; on success nd is the need that holds.
+func (s *Stock) solveCombo(nd *need, combo SetCombo) bool {
 	for a := range s.sets {
 		var ok bool
-		if nd.a, nd.na, nd.topA, ok = s.setRole(nd, a, combo[0]); !ok {
+		if nd.a, nd.na, nd.topA, ok = s.setRole(*nd, a, combo[0]); !ok {
 			continue
 		}
 		if len(combo) == 1 {
 			nd.b, nd.nb, nd.topB = -1, 0, 0
-			if refs, ok := s.dp(nd, track); ok {
-				return refs, true
+			if _, ok := s.dp(*nd, false); ok {
+				return true
 			}
 			continue
 		}
@@ -58,14 +64,14 @@ func (s *Stock) solveCombo(nd need, combo SetCombo, track bool) ([]int32, bool) 
 			if b == a {
 				continue
 			}
-			if nd.b, nd.nb, nd.topB, ok = s.setRole(nd, b, combo[1]); ok {
-				if refs, ok := s.dp(nd, track); ok {
-					return refs, true
+			if nd.b, nd.nb, nd.topB, ok = s.setRole(*nd, b, combo[1]); ok {
+				if _, ok := s.dp(*nd, false); ok {
+					return true
 				}
 			}
 		}
 	}
-	return nil, false
+	return false
 }
 
 // setRole is set i asked for want pieces: its piece count, top-realm
@@ -144,7 +150,11 @@ func (s *Stock) dp(nd need, track bool) ([]int32, bool) {
 	var cur, nxt [maxStates]int16
 	var trail [][maxStates]step
 	if track {
-		trail = make([][maxStates]step, s.lay.Slots)
+		// Every state the backtrack reads was written in this run.
+		if s.trail == nil {
+			s.trail = make([][maxStates]step, s.lay.Slots)
+		}
+		trail = s.trail
 	}
 	for i := range size {
 		cur[i] = -1
