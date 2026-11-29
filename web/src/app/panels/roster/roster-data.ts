@@ -11,12 +11,11 @@ export const NAME_RULES = { minChars: 2, maxChars: 8 } as const;
 /** 外观预设：本阶段没有外观配置（ISS-153），创建请求固定带这个默认值。 */
 export const DEFAULT_APPEARANCE_PRESET = "default";
 
+/** 门派说明只有定位与团队作用：攻击距离、操作复杂度的分级设计未给，先不显示（ISS-147，DEC-2026-118④）。 */
 export interface ClassView {
   readonly id: string;
   readonly name: string;
   readonly role: string;
-  readonly range: string;
-  readonly complexity: string;
   readonly team: string;
 }
 
@@ -25,8 +24,6 @@ export function classView(id: string): ClassView {
     id,
     name: lookupCopy(`loc.class.${id}.name`),
     role: lookupCopy(`loc.class.${id}.role`),
-    range: lookupCopy(`loc.class.${id}.range`),
-    complexity: lookupCopy(`loc.class.${id}.complexity`),
     team: lookupCopy(`loc.class.${id}.team`),
   };
 }

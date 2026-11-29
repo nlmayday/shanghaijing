@@ -29,16 +29,20 @@ const typeName = (v: string): void => {
 const submitButton = (): HTMLElement => screen.getByRole("button", { name: t("loc.ui.role.create_submit") });
 
 describe("UI-ROLE-002 门派说明", () => {
-  it("四个门派各显示定位、攻击距离、操作复杂度与团队作用", () => {
+  it("四个门派各显示定位与团队作用，不显示攻击距离与操作复杂度（DEC-2026-118④）", () => {
     show();
     for (const id of CLASS_IDS) {
       const card = screen.getByTestId(`class-card-${id}`);
-      for (const field of ["name", "role", "range", "complexity", "team"] as const) {
+      for (const field of ["name", "role", "team"] as const) {
         expect(within(card).getByText(t(`loc.class.${id}.${field}`))).toBeTruthy();
       }
-      for (const label of ["role", "range", "complexity", "team"] as const) {
+      for (const label of ["role", "team"] as const) {
         expect(within(card).getByText(t(`loc.ui.role.field.${label}`))).toBeTruthy();
       }
+      for (const hidden of ["攻击距离", "操作复杂度"]) {
+        expect(within(card).queryByText(hidden)).toBeNull();
+      }
+      expect(card.querySelectorAll(".class-card__row")).toHaveLength(2);
     }
   });
 

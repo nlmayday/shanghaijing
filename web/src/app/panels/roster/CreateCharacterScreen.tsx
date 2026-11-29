@@ -17,7 +17,7 @@ export interface CreateCharacterScreenProps {
 }
 
 const NAME_KINDS: ReadonlySet<string> = new Set(["validation", "name-taken"]);
-const FIELDS = ["role", "range", "complexity", "team"] as const;
+const FIELDS = ["role", "team"] as const;
 
 interface ClassCardProps {
   readonly view: ClassView;

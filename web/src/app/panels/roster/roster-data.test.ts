@@ -18,14 +18,24 @@ describe("门派与名称规则与配置一致", () => {
     expect(NAME_RULES).toEqual({ minChars: min, maxChars: max });
   });
 
-  it("每个门派有名称、定位、攻击距离、操作复杂度、团队作用五条文案", () => {
+  it("每个门派有名称、定位、团队作用三条文案", () => {
     for (const id of CLASS_IDS) {
-      for (const field of ["name", "role", "range", "complexity", "team"]) {
+      for (const field of ["name", "role", "team"]) {
         expect(hasCopy(`loc.class.${id}.${field}`), `${id}.${field}`).toBe(true);
       }
       const v = classView(id);
-      expect(new Set([v.role, v.range, v.complexity, v.team]).size).toBe(4);
+      expect(new Set([v.role, v.team]).size).toBe(2);
     }
+  });
+
+  it("攻击距离、操作复杂度的分级设计未给，不编文案（ISS-147，DEC-2026-118④）", () => {
+    for (const id of CLASS_IDS) {
+      for (const field of ["range", "complexity"]) {
+        expect(hasCopy(`loc.class.${id}.${field}`), `${id}.${field}`).toBe(false);
+      }
+      expect(Object.keys(classView(id)).sort()).toEqual(["id", "name", "role", "team"]);
+    }
+    for (const label of ["range", "complexity"]) expect(hasCopy(`loc.ui.role.field.${label}`)).toBe(false);
   });
 
   it("每个境界节点都有名称", () => {
