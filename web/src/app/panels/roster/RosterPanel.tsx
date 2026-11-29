@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
+import type { AccountError, AccountStore } from "../../../state/account";
+import type { UiTelemetry } from "../../../telemetry/ui-events";
+import { CREATE_SCREEN_ID, CreateCharacterScreen } from "./CreateCharacterScreen";
+import { ROSTER_SCREEN_ID, RosterScreen } from "./RosterScreen";
+import { DEFAULT_APPEARANCE_PRESET } from "./roster-data";
+import { TAKEOVER_SCREEN_ID, TakeoverDialog } from "./TakeoverDialog";
+
+export interface RosterPanelProps {
+  readonly store: AccountStore;
+  readonly telemetry: UiTelemetry;
+  readonly now: () => number;
+  /** 换到连接票据后调用：上层据此进入世界。 */
+  readonly onEntered: () => void;
+}
+
+type View = "roster" | "create";
+interface EnterFailure {
+  readonly characterId: string;
+  readonly error: AccountError;
+}
+
+function failedError(store: AccountStore, action: string): AccountError | null {
+  const op = store.get().operation;
+  return op.status === "failed" && op.action === action ? op.error : null;
+}
+
+// 登录之后的内容：顶号确认（UI-ACC-004）、角色选择（UI-ROLE-001）与角色创建（UI-ROLE-002）。
+export default function RosterPanel({ store, telemetry, now, onEntered }: RosterPanelProps): ReactElement {
+  const state = useSyncExternalStore(store.subscribe, store.get);
+  const [view, setView] = useState<View>("roster");
+  const [selectingId, setSelectingId] = useState<string | null>(null);
+  const [enterFailure, setEnterFailure] = useState<EnterFailure | null>(null);
+  const [staleCreateError, setStaleCreateError] = useState<AccountError | null>(null);
+  const { session, roster, operation } = state;
+  const screen = session.status === "takeover-pending" ? TAKEOVER_SCREEN_ID : view === "create" ? CREATE_SCREEN_ID : ROSTER_SCREEN_ID;
+
+  useEffect(() => {
+    if (session.status === "authenticated" && roster.status === "idle") void store.refreshCharacters();
+  }, [session.status, roster.status, store]);
+
+  useEffect(() => {
+    telemetry.emit({ name: "ui.screen.opened", screen_id: screen, entry: "login", navigation_id: `nav-${now()}` });
+    telemetry.emit({ name: "ui.screen.loaded", screen_id: screen, load_ms: 0, state: "ready", cache: "none" });
+    // 只在界面切换时发一次。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
+
+  const openCreate = useCallback((): void => {
+    setStaleCreateError(failedError(store, "create"));
+    telemetry.emit({ name: "character.creation.started", entry: "roster", platform: "web", client_event_id: `ce-${now()}` });
+    setView("create");
+  }, [store, telemetry, now]);
+
+  const create = useCallback(
+    async (input: { readonly name: string; readonly classId: string }): Promise<void> => {
+      if (await store.createCharacter({ ...input, presetId: DEFAULT_APPEARANCE_PRESET })) setView("roster");
+    },
+    [store],
+  );
+
+  const enter = useCallback(
+    async (characterId: string): Promise<void> => {
+      setSelectingId(characterId);
+      setEnterFailure(null);
+      const ok = await store.selectCharacter(characterId);
+      setSelectingId(null);
+      if (ok) {
+        onEntered();
+        return;
+      }
+      const error = failedError(store, "select");
+      if (error !== null) setEnterFailure({ characterId, error });
+    },
+    [store, onEntered],
+  );
+
+  if (session.status === "takeover-pending") {
+    const pending = operation.status === "pending" && operation.action === "takeover";
+    return (
+      <TakeoverDialog
+        pending={pending}
+        error={failedError(store, "takeover")}
+        onConfirm={() => void store.confirmTakeover(true)}
+        onCancel={() => void store.confirmTakeover(false)}
+      />
+    );
+  }
+
+  if (view === "create") {
+    const error = failedError(store, "create");
+    return (
+      <CreateCharacterScreen
+        openClassIds={roster.status === "ready" ? roster.openClassIds : []}
+        pending={operation.status === "pending" && operation.action === "create"}
+        error={error === staleCreateError ? null : error}
+        onSubmit={(input) => void create(input)}
+        onBack={() => setView("roster")}
+      />
+    );
+  }
+
+  return (
+    <RosterScreen
+      roster={roster}
+      selectingId={selectingId}
+      enterFailure={enterFailure}
+      onEnter={(id) => void enter(id)}
+      onCreate={openCreate}
+      onRetry={() => void store.refreshCharacters()}
+      onLogout={() => void store.logout()}
+    />
+  );
+}

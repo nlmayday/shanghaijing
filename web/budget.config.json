@@ -3,6 +3,7 @@
     { "id": "first-screen", "match": ["index.html"], "limitGzipBytes": 122880 },
     { "id": "world", "match": ["src/world/"], "limitGzipBytes": 358400 },
     { "id": "panel", "match": ["src/app/panels/"], "limitGzipBytes": 40960 },
+    { "id": "session", "match": ["src/app/account/services.ts"], "limitGzipBytes": 49152 },
     { "id": "dev", "match": ["src/app/dev/"], "limitGzipBytes": null }
   ],
   "forbiddenInFirstScreen": ["/pixi.js/", "/pixi.js@", "/@pixi/"],

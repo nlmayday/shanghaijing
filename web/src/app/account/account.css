@@ -73,6 +73,21 @@
   font-size: var(--fs-heading);
 }
 
+.acct-content {
+  height: 100%;
+}
+
+.acct-content--hidden {
+  visibility: hidden;
+}
+
+.acct-rotate--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  background: var(--c-bg);
+}
+
 .acct-rotate__icon {
   width: calc(48 * var(--u));
   height: calc(80 * var(--u));

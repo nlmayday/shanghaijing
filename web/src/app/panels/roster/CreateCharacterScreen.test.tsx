@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ErrorCode } from "../../../gen/shj/v1/common_pb";
+import { t } from "../../../i18n";
+import { makeAccountError } from "../../../state/account";
+import { CreateCharacterScreen, type CreateCharacterScreenProps } from "./CreateCharacterScreen";
+import { CLASS_IDS } from "./roster-data";
+
+afterEach(cleanup);
+
+function show(over: Partial<CreateCharacterScreenProps> = {}) {
+  const props: CreateCharacterScreenProps = {
+    openClassIds: ["qmj"],
+    pending: false,
+    error: null,
+    onSubmit: vi.fn(),
+    onBack: vi.fn(),
+    ...over,
+  };
+  const view = render(<CreateCharacterScreen {...props} />);
+  return { props, view };
+}
+
+const nameField = (): HTMLInputElement => screen.getByLabelText(t("loc.ui.role.name_label")) as HTMLInputElement;
+const typeName = (v: string): void => {
+  fireEvent.change(nameField(), { target: { value: v } });
+};
+const submitButton = (): HTMLElement => screen.getByRole("button", { name: t("loc.ui.role.create_submit") });
+
+describe("UI-ROLE-002 门派说明", () => {
+  it("四个门派各显示定位、攻击距离、操作复杂度与团队作用", () => {
+    show();
+    for (const id of CLASS_IDS) {
+      const card = screen.getByTestId(`class-card-${id}`);
+      for (const field of ["name", "role", "range", "complexity", "team"] as const) {
+        expect(within(card).getByText(t(`loc.class.${id}.${field}`))).toBeTruthy();
+      }
+      for (const label of ["role", "range", "complexity", "team"] as const) {
+        expect(within(card).getByText(t(`loc.ui.role.field.${label}`))).toBeTruthy();
+      }
+    }
+  });
+
+  it("只开放的门派可选；其余禁用并说明“本阶段未开放”", () => {
+    show({ openClassIds: ["qmj"] });
+    const open = screen.getByRole("radio", { name: new RegExp(t("loc.class.qmj.name"), "u") });
+    expect(open.getAttribute("aria-checked")).toBe("true");
+    for (const id of ["zyw", "bcd", "wly"]) {
+      const card = screen.getByTestId(`class-card-${id}`);
+      const radio = within(card).getByRole("radio");
+      expect(radio.getAttribute("aria-disabled")).toBe("true");
+      expect(within(card).getByText(t("loc.ui.role.class_not_open"))).toBeTruthy();
+      fireEvent.click(radio);
+      expect(radio.getAttribute("aria-checked")).toBe("false");
+    }
+  });
+
+  it("开放名单由服务端给出：名单里多一个门派，它就可选，不写死剑修", () => {
+    show({ openClassIds: ["qmj", "bcd"] });
+    const radio = within(screen.getByTestId("class-card-bcd")).getByRole("radio");
+    expect(radio.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(radio);
+    expect(radio.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("没有任何开放门派：提交禁用并说明原因", () => {
+    show({ openClassIds: [] });
+    typeName("甲乙");
+    expect(submitButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.role.need_class"))).toBeTruthy();
+  });
+});
+
+describe("UI-ROLE-002 名称输入", () => {
+  it("1 个字：即时提示名称长度不合法，但不拦截提交（以服务端为准）", () => {
+    const { props } = show();
+    typeName("甲");
+    expect(screen.getByRole("alert").textContent).toContain("名称长度不合法");
+    fireEvent.click(submitButton());
+    expect(props.onSubmit).toHaveBeenCalledWith({ name: "甲", classId: "qmj" });
+  });
+
+  it("2 个字：没有即时提示", () => {
+    show();
+    typeName("甲乙");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("名称为空：提交禁用并说明原因", () => {
+    const { props } = show();
+    expect(submitButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.role.need_name"))).toBeTruthy();
+    fireEvent.click(submitButton());
+    expect(props.onSubmit).not.toHaveBeenCalled();
+  });
+
+  const serverCases: readonly [ErrorCode, string][] = [
+    [ErrorCode.CHARACTER_NAME_TAKEN, "loc.err.character_name_taken"],
+    [ErrorCode.CHARACTER_NAME_SENSITIVE, "loc.err.character_name_sensitive"],
+    [ErrorCode.CHARACTER_NAME_FORBIDDEN_CHAR, "loc.err.character_name_forbidden_char"],
+    [ErrorCode.CHARACTER_NAME_IMPERSONATION, "loc.err.character_name_impersonation"],
+    [ErrorCode.CHARACTER_NAME_LENGTH, "loc.err.character_name_length"],
+  ];
+  it.each(serverCases)("服务端返回 %i：名称框下显示对应文案", (code, key) => {
+    show({ error: makeAccountError(code, [], false) });
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.textContent).toContain(t(key as "loc.err.character_name_taken"));
+  });
+
+  it("名称改动后服务端错误不再显示，避免提示过期", () => {
+    show({ error: makeAccountError(ErrorCode.CHARACTER_NAME_TAKEN, [], false) });
+    expect(screen.getByRole("alert").textContent).toContain(t("loc.err.character_name_taken"));
+    typeName("甲乙丙");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("非名称类错误（角色槽满）显示在表单底部", () => {
+    show({ error: makeAccountError(ErrorCode.CHARACTER_SLOTS_FULL, [], false) });
+    expect(screen.getByRole("alert").textContent).toContain(t("loc.err.character_slots_full"));
+  });
+});
+
+describe("UI-ROLE-002 提交与返回", () => {
+  it("提交中：按钮进行中，重复点击不再提交", async () => {
+    const { props, view } = show();
+    typeName("甲乙");
+    await act(async () => {
+      fireEvent.click(submitButton());
+    });
+    expect(props.onSubmit).toHaveBeenCalledTimes(1);
+    view.rerender(<CreateCharacterScreen {...props} pending />);
+    expect(submitButton().getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(submitButton());
+    expect(props.onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("返回回到角色选择", () => {
+    const { props } = show();
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.create_back") }));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+});

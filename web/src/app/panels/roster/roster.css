@@ -1,0 +1,164 @@
+/* 角色选择与创建：844×390 横屏下整屏放得下；只用 tokens。 */
+.role-screen,
+.create-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  height: 100%;
+  padding: var(--safe-min);
+  overflow: auto;
+}
+
+.role-screen__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.role-screen__title {
+  margin: 0;
+  font-size: var(--fs-heading);
+}
+
+.role-screen__logout {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.role-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(180 * var(--u)), 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-card,
+.role-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: calc(160 * var(--u));
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-panel);
+}
+
+.role-slot--empty {
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.role-card__name {
+  margin: 0;
+  font-size: var(--fs-title);
+}
+
+.role-card__tag {
+  align-self: flex-start;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-warn);
+  color: var(--c-on-accent);
+  font-size: var(--fs-risk);
+}
+
+.role-card__line {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--c-info);
+}
+
+.role-card__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-1) var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-risk);
+  color: var(--c-text-dim);
+}
+
+.role-card__facts dd {
+  margin: 0;
+  color: var(--c-text);
+}
+
+.role-card__error {
+  margin: 0;
+  font-size: var(--fs-risk);
+  color: var(--c-danger);
+}
+
+.class-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.class-card__radio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  height: 100%;
+  min-height: var(--touch-min);
+  padding: var(--sp-2);
+  text-align: left;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-risk);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.class-card__radio[aria-checked="true"] {
+  border-color: var(--c-accent);
+  border-width: var(--border-thick);
+}
+
+.class-card__radio[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.class-card__name {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+
+.class-card__row {
+  display: flex;
+  flex-direction: column;
+}
+
+.class-card__label {
+  color: var(--c-text-dim);
+}
+
+.class-card__closed {
+  color: var(--c-warn);
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: calc(360 * var(--u));
+}

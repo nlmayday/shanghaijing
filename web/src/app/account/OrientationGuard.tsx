@@ -29,16 +29,20 @@ interface OrientationGuardProps {
   readonly children: ReactNode;
 }
 
-// 竖屏时只显示旋转提示，不继续任何操作。
+// 竖屏时在上面盖一层旋转提示，内容保持挂载（保留已输入的内容）但用 visibility 隐藏（不可聚焦、不可点击）。
 export function OrientationGuard({ source, children }: OrientationGuardProps): ReactElement {
   const portrait = useSyncExternalStore(source.subscribe, source.portrait);
-  if (portrait) {
-    return (
-      <main className="acct-rotate" role="status">
-        <span className="acct-rotate__icon" aria-hidden="true" />
-        <p>{t("loc.ui.orientation.rotate")}</p>
-      </main>
-    );
-  }
-  return <>{children}</>;
+  return (
+    <>
+      <div className={portrait ? "acct-content acct-content--hidden" : "acct-content"} aria-hidden={portrait ? "true" : undefined}>
+        {children}
+      </div>
+      {portrait ? (
+        <main className="acct-rotate acct-rotate--overlay" role="status">
+          <span className="acct-rotate__icon" aria-hidden="true" />
+          <p>{t("loc.ui.orientation.rotate")}</p>
+        </main>
+      ) : null}
+    </>
+  );
 }

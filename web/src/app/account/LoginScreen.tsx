@@ -13,16 +13,23 @@ interface LoginScreenProps {
   readonly now: () => number;
 }
 
-const AUTH_ACTIONS: ReadonlySet<AccountAction> = new Set(["login", "register"]);
+const AUTH_ACTIONS: ReadonlySet<AccountAction> = new Set(["login", "register", "takeover"]);
 const ACTION_IDS: Readonly<Record<AuthMode, string>> = { login: "account.login", register: "account.register" };
 /** 这两类错误再试也没用：整体禁用提交，直到玩家切换标签或刷新。 */
 const BLOCKING: ReadonlySet<string> = new Set(["maintenance", "version"]);
 /** 冻结与版本不兼容玩家自己无法恢复。 */
 const UNRECOVERABLE: ReadonlySet<string> = new Set(["frozen", "version"]);
 
-async function authenticate(store: AccountStore, s: LoginSubmit): Promise<boolean> {
-  if (s.mode === "register" && !(await store.register(s.accountName, s.password))) return false;
-  return store.login(s.accountName, s.password);
+interface AuthOutcome {
+  readonly ok: boolean;
+  /** 本次提交里注册已成功（之后的登录可能失败）。 */
+  readonly registered: boolean;
+}
+
+async function authenticate(store: AccountStore, s: LoginSubmit): Promise<AuthOutcome> {
+  const registered = s.mode === "register";
+  if (registered && !(await store.register(s.accountName, s.password))) return { ok: false, registered: false };
+  return { ok: await store.login(s.accountName, s.password), registered };
 }
 
 // UI-ACC-002：把登录表单接到账号状态层，并发界面埋点。
@@ -30,6 +37,7 @@ export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactE
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [mode, setMode] = useState<AuthMode>("login");
   const [dismissed, setDismissed] = useState<AccountError | null>(null);
+  const [registeredNotice, setRegisteredNotice] = useState(false);
   const opened = useRef(now());
 
   useEffect(() => {
@@ -58,8 +66,16 @@ export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactE
     async (s: LoginSubmit): Promise<void> => {
       const action_id = ACTION_IDS[s.mode];
       telemetry.emit({ name: "ui.action.submitted", screen_id: LOGIN_SCREEN_ID, action_id, request_id: s.requestId });
-      const ok = await authenticate(store, s);
+      setRegisteredNotice(false);
+      const outcome = await authenticate(store, s);
+      const ok = outcome.ok;
       const after = store.get().operation;
+      if (outcome.registered && !ok) {
+        // 注册已成功，只是自动登录没成功：切到登录页，账号名保留，提示请登录。
+        setMode("login");
+        setRegisteredNotice(true);
+        if (after.status === "failed") setDismissed(after.error);
+      }
       const code = !ok && after.status === "failed" ? after.error.code : 0;
       telemetry.emit({ name: "ui.action.resulted", action_id, request_id: s.requestId, result: ok ? "ok" : "error", error_code: code });
     },
@@ -68,6 +84,7 @@ export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactE
 
   const changeMode = (next: AuthMode): void => {
     setDismissed(failure);
+    setRegisteredNotice(false);
     setMode(next);
   };
 
@@ -81,6 +98,7 @@ export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactE
           onModeChange={changeMode}
           pending={pending}
           error={error}
+          notice={registeredNotice ? t("loc.ui.login.registered_please_login") : null}
           blockedReason={error !== null && BLOCKING.has(error.kind) ? t("loc.ui.login.blocked") : null}
           onSubmit={(s) => void submit(s)}
         />

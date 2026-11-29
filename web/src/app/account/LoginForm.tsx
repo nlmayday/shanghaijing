@@ -20,6 +20,8 @@ export interface LoginFormProps {
   readonly initial?: { readonly accountName: string; readonly password: string };
   readonly pending: boolean;
   readonly error: AccountError | null;
+  /** 非错误的提示（例如“注册成功，请登录”）。 */
+  readonly notice?: string | null;
   /** 有原因即整体不能提交（服务维护、版本不兼容）。 */
   readonly blockedReason: string | null;
   readonly onSubmit: (submit: LoginSubmit) => void;
@@ -97,6 +99,11 @@ export function LoginForm(props: LoginFormProps): ReactElement {
           <span>{t("loc.ui.login.real_name_label")}</span>
           <span className="acct-row__value">{t("loc.ui.login.real_name_skipped")}</span>
         </p>
+        {props.notice != null ? (
+          <p className="acct-note" role="status">
+            {props.notice}
+          </p>
+        ) : null}
         {error !== null ? (
           <p className="acct-error" role="alert">
             {lookupCopy(error.copyKey)}

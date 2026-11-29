@@ -36,7 +36,7 @@ function NotFound(): ReactElement {
 function renderRoute(route: Route): ReactElement {
   switch (route.kind) {
     case "home":
-      return <AccountEntry devPages={devPages !== null} />;
+      return <AccountEntry />;
     case "world":
       return <WorldPage />;
     case "panel": {

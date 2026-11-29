@@ -65,34 +65,51 @@ function mount(p: StartupProbes, o: OrientationSource = orientation(false)) {
 }
 
 describe("竖屏", () => {
-  it("竖屏时只显示旋转提示，不渲染子内容", () => {
+  it("竖屏时显示覆盖提示层，子内容不卸载但被隐藏", () => {
     render(
       <OrientationGuard source={orientation(true)}>
         <p>表单内容</p>
       </OrientationGuard>,
     );
-    expect(screen.getByText(t("loc.ui.orientation.rotate"))).toBeTruthy();
-    expect(screen.queryByText("表单内容")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(t("loc.ui.orientation.rotate"));
+    const content = screen.getByText("表单内容");
+    expect(content.closest("[aria-hidden='true']")).not.toBeNull();
   });
 
-  it("转成横屏后显示内容，再转回竖屏又只剩提示", () => {
-    const o = orientation(true);
+  it("横屏时没有提示层，内容可见", () => {
     render(
-      <OrientationGuard source={o}>
+      <OrientationGuard source={orientation(false)}>
         <p>表单内容</p>
       </OrientationGuard>,
     );
-    act(() => o.set(false));
-    expect(screen.getByText("表单内容")).toBeTruthy();
     expect(screen.queryByText(t("loc.ui.orientation.rotate"))).toBeNull();
-    act(() => o.set(true));
-    expect(screen.queryByText("表单内容")).toBeNull();
+    expect(screen.getByText("表单内容").closest("[aria-hidden='true']")).toBeNull();
   });
 
-  it("整个启动流程在竖屏下只显示旋转提示", () => {
-    mount(probes([{ assets: "ok", service: "ok" }]), orientation(true));
+  it("横竖屏来回切换：已输入的内容保留", () => {
+    const o = orientation(false);
+    render(
+      <OrientationGuard source={o}>
+        <input aria-label="账号" defaultValue="" />
+      </OrientationGuard>,
+    );
+    fireEvent.change(screen.getByLabelText("账号"), { target: { value: "alice" } });
+    act(() => o.set(true));
     expect(screen.getByText(t("loc.ui.orientation.rotate"))).toBeTruthy();
-    expect(screen.queryByLabelText(t("loc.ui.login.account"))).toBeNull();
+    act(() => o.set(false));
+    expect((screen.getByLabelText("账号") as HTMLInputElement).value).toBe("alice");
+    expect(screen.queryByText(t("loc.ui.orientation.rotate"))).toBeNull();
+  });
+
+  it("登录表单输入后转竖屏再转回，账号名仍在", async () => {
+    const o = orientation(false);
+    mount(probes([{ assets: "ok", service: "ok" }]), o);
+    const field = (await screen.findByLabelText(t("loc.ui.login.account"))) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "alice" } });
+    act(() => o.set(true));
+    expect(screen.getByText(t("loc.ui.orientation.rotate"))).toBeTruthy();
+    act(() => o.set(false));
+    expect((screen.getByLabelText(t("loc.ui.login.account")) as HTMLInputElement).value).toBe("alice");
   });
 });
 

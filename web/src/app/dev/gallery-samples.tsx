@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { rid, type ResourceId } from "../../assets/manifest";
 import type { ConnectionState } from "../../net/connection";
 import { t } from "../../i18n";
+import { createCharacterSample, rosterSample, takeoverSample } from "./gallery-roster-samples";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
@@ -13,7 +14,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -181,6 +182,9 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "text-field", title: t("loc.ui.gallery.control.text_field"), states: VIEW_STATES, render: textFieldSample },
   { id: "startup-check", title: t("loc.ui.gallery.control.startup_check"), states: VIEW_STATES, render: startupSample },
   { id: "login", title: t("loc.ui.gallery.control.login"), states: VIEW_STATES, render: loginSample },
+  { id: "roster", title: t("loc.ui.gallery.control.roster"), states: VIEW_STATES, render: rosterSample },
+  { id: "create-character", title: t("loc.ui.gallery.control.create_character"), states: VIEW_STATES, render: createCharacterSample },
+  { id: "takeover", title: t("loc.ui.gallery.control.takeover"), states: VIEW_STATES, render: takeoverSample },
 ];
 
 export function stateLabel(state: SampleState): string {

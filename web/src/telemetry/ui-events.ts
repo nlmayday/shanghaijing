@@ -16,6 +16,7 @@ export type UiEvent =
       readonly result: "ok" | "error";
       readonly error_code: number;
     }
+  | { readonly name: "character.creation.started"; readonly entry: string; readonly platform: string; readonly client_event_id: string }
   | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean };
 
 export interface UiTelemetry {

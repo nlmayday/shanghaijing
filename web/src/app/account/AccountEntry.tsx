@@ -1,18 +1,53 @@
-import type { ReactElement } from "react";
-import { Home } from "../Home";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from "react";
+import { t } from "../../i18n";
 import { AccountFlow } from "./AccountFlow";
-import { getAccountServices } from "./services";
+import { browserOrientation, OrientationGuard } from "./OrientationGuard";
+import { StartupCheckView } from "./StartupCheckView";
+import type { AccountServices } from "./services";
 
-interface AccountEntryProps {
-  readonly devPages: boolean;
-}
+// 登录之后的内容（顶号确认、选角、创建）是单独的面板分包；账号服务（HTTP 客户端、协议运行时、状态层）
+// 是单独的会话分包。两者都不进首屏脚本：首屏只含启动检查、登录表单与它们的控件。
+const RosterPanel = lazy(() => import("../panels/roster/RosterPanel"));
+const loadServices = (): Promise<AccountServices> => import("./services").then((m) => m.getAccountServices());
 
-// 首屏入口：启动检查 → 登录或注册 → 登录后的内容（选角界面由 P1-C04 接入，之前先显示原有首页）。
-export function AccountEntry({ devPages }: AccountEntryProps): ReactElement {
-  const { store, probes, telemetry, now, orientation } = getAccountServices();
+const enterWorld = (): void => {
+  window.location.hash = "#/world";
+};
+
+type Loaded = { readonly status: "loading" } | { readonly status: "failed" } | { readonly status: "ready"; readonly services: AccountServices };
+
+// 首屏入口：加载会话分包 → 启动检查 → 登录或注册 → 顶号确认与选角。
+export function AccountEntry(): ReactElement {
+  const orientation = useMemo(() => browserOrientation(), []);
+  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setLoaded({ status: "loading" });
+    loadServices().then(
+      (services) => live && setLoaded({ status: "ready", services }),
+      () => live && setLoaded({ status: "failed" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  if (loaded.status !== "ready") {
+    const state = loaded.status === "failed" ? ({ step: "failed", kind: "assets" } as const) : ({ step: "checking" } as const);
+    return (
+      <OrientationGuard source={orientation}>
+        <StartupCheckView state={state} onRetry={() => setAttempt((n) => n + 1)} onReload={() => window.location.reload()} />
+      </OrientationGuard>
+    );
+  }
+  const { store, probes, telemetry, now } = loaded.services;
   return (
     <AccountFlow store={store} probes={probes} telemetry={telemetry} now={now} orientation={orientation}>
-      <Home devPages={devPages} />
+      <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>
+        <RosterPanel store={store} telemetry={telemetry} now={now} onEntered={enterWorld} />
+      </Suspense>
     </AccountFlow>
   );
 }

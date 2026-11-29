@@ -97,6 +97,54 @@ describe("登录页错误文案", () => {
   });
 });
 
+describe("注册成功后自动登录失败", () => {
+  it("切到登录页、账号名已填、提示注册成功请登录，且不再重复注册", async () => {
+    let registers = 0;
+    let logins = 0;
+    setup({
+      register: async () => {
+        registers += 1;
+        return { ok: true, value: create(RegisterResponseSchema, { accountId: "a1" }) } as never;
+      },
+      login: async () => {
+        logins += 1;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return fail(ErrorCode.UNAVAILABLE);
+      },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: t("loc.ui.login.tab_register") }));
+    fill("alice", PW);
+    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
+    });
+    expect(screen.getByRole("tab", { name: t("loc.ui.login.tab_login") }).getAttribute("aria-selected")).toBe("true");
+    expect((screen.getByLabelText(t("loc.ui.login.account")) as HTMLInputElement).value).toBe("alice");
+    expect(screen.getByRole("status").textContent).toContain(t("loc.ui.login.registered_please_login"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await submit();
+    expect(registers).toBe(1);
+    expect(logins).toBe(2);
+  });
+});
+
+describe("顶号确认过期后回到登录页", () => {
+  it("显示“确认已过期，请重新登录”", async () => {
+    const client = {
+      login: async () => ({
+        ok: true,
+        value: create(LoginResponseSchema, { outcome: LoginOutcome.TAKEOVER_REQUIRED, accountId: "a1", takeoverToken: "tk-const", takeoverExpiresAtUnixMs: 9_000_000n }),
+      }),
+      confirmTakeover: async () => fail(ErrorCode.AUTH_TAKEOVER_EXPIRED),
+    } as unknown as AccountClient;
+    const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
+    await store.login("alice", PW);
+    await store.confirmTakeover(true);
+    render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} />);
+    expect(screen.getByRole("alert").textContent).toContain(t("loc.err.auth_takeover_expired"));
+  });
+});
+
 describe("登录页提交与埋点", () => {
   it("登录成功：会话建立，事件顺序为 opened、loaded、submitted、resulted", async () => {
     const { store, telemetry } = setup({});

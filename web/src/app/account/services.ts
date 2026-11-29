@@ -1,14 +1,12 @@
 import { MANIFEST_FILE, PACK_BASE } from "../../assets/runtime";
 import { createAccountStoreWiring, type AccountStore } from "../../state/account";
 import { createBufferedTelemetry, type UiTelemetry } from "../../telemetry/ui-events";
-import { browserOrientation, type OrientationSource } from "./OrientationGuard";
 import { createBrowserProbes, type StartupProbes } from "./startup";
 
 export interface AccountServices {
   readonly store: AccountStore;
   readonly probes: StartupProbes;
   readonly telemetry: UiTelemetry;
-  readonly orientation: OrientationSource;
   readonly now: () => number;
 }
 
@@ -35,7 +33,6 @@ export function getAccountServices(): AccountServices {
       expectedBuild: __SHJ_ASSET_BUILD__,
     }),
     telemetry: createBufferedTelemetry(),
-    orientation: browserOrientation(),
     now: () => Date.now(),
   };
   return services;
