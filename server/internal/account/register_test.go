@@ -99,7 +99,7 @@ func TestRegisterFieldValidation(t *testing.T) {
 		{"名字名字", testPw, pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_CHARSET, "account_name"},
 		{"gooduser", "short7!", pb.ErrorCode_ERROR_CODE_ACCOUNT_PASSWORD_LENGTH, "password"},
 		{"gooduser", strings.Repeat("p", 65), pb.ErrorCode_ERROR_CODE_ACCOUNT_PASSWORD_LENGTH, "password"},
-		{"gooduser", "has space 123", pb.ErrorCode_ERROR_CODE_ACCOUNT_PASSWORD_CHARSET, "password"},
+		{"gooduser", "has\ttab 123", pb.ErrorCode_ERROR_CODE_ACCOUNT_PASSWORD_CHARSET, "password"},
 		{"gooduser", "密码密码密码密码", pb.ErrorCode_ERROR_CODE_ACCOUNT_PASSWORD_CHARSET, "password"},
 	}
 	for _, c := range cases {

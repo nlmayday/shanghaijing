@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"strconv"
+	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
@@ -51,6 +52,13 @@ type Config struct {
 	RealName   RealNameChecker
 	Session    SessionParams
 	Characters CharacterRules
+	// HashConcurrency caps simultaneous Argon2id computations (runtime
+	// configuration, suggested: the number of CPU cores), so a login surge
+	// cannot exhaust memory (m × concurrency).
+	HashConcurrency int
+	// HashWait is how long a request queues for a hashing slot before it
+	// fails with UNAVAILABLE.
+	HashWait time.Duration
 }
 
 // Deps are the service's collaborators.
@@ -73,6 +81,7 @@ type Service struct {
 	d         Deps
 	dummyHash string
 	verify    func(password, phc string) (bool, error)
+	gate      *hashGate
 }
 
 func (c Config) validate() error {
@@ -84,6 +93,9 @@ func (c Config) validate() error {
 	}
 	if c.RealName == nil {
 		return errors.New("account: no real-name checker assembled")
+	}
+	if c.HashConcurrency < 1 || c.HashWait <= 0 {
+		return fmt.Errorf("account: bad hash gate (concurrency %d, wait %s)", c.HashConcurrency, c.HashWait)
 	}
 	if err := c.Session.Validate(); err != nil {
 		return err
@@ -112,7 +124,8 @@ func NewService(cfg Config, d Deps) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{cfg: cfg, d: d, dummyHash: dummy, verify: VerifyPassword}, nil
+	return &Service{cfg: cfg, d: d, dummyHash: dummy, verify: VerifyPassword,
+		gate: newHashGate(cfg.HashConcurrency, cfg.HashWait)}, nil
 }
 
 // salt is a random member suffix for sliding-window entries.
@@ -151,7 +164,10 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error)
 	if err := s.cfg.Policy.CheckPassword(in.Password); err != nil {
 		return 0, err
 	}
-	hash, err := HashPassword(in.Password, s.cfg.Argon2, s.d.Random)
+	hash, err := s.hash(ctx, in.Password)
+	if CodeOf(err) == pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
+		return 0, err
+	}
 	if err != nil {
 		return 0, fmt.Errorf("account: register: %w", err)
 	}

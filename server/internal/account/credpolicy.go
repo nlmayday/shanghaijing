@@ -9,13 +9,13 @@ import (
 )
 
 // CredentialPolicy bounds the account name and password (NFR-SEC-002: every
-// client field is checked for length and charset). The design gives no
-// values (ISS-150); they are runtime configuration and the provisional
-// values live in the assembly, not here.
+// client field is checked for length and charset). The bounds come from
+// ACCOUNT-PASSWORD-V1 (BindPasswordParams; ISS-150 ruling: names 4–20,
+// passwords 8–64).
 //
-// Charsets (provisional, ISS-150): an account name is ASCII letters, digits
-// and underscore, compared case-insensitively; a password is printable ASCII
-// without space (0x21–0x7E).
+// Charsets (ISS-150 ruling): an account name is ASCII letters, digits and
+// underscore, compared case-insensitively (stored lower case); a password is
+// printable ASCII, space included (0x20–0x7E).
 type CredentialPolicy struct {
 	NameMinChars     int
 	NameMaxChars     int
@@ -35,7 +35,7 @@ func nameChar(r rune) bool {
 	return r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
 }
 
-func passwordChar(r rune) bool { return r >= 0x21 && r <= 0x7e }
+func passwordChar(r rune) bool { return r >= 0x20 && r <= 0x7e }
 
 // NormalizeAccountName checks the account name and returns the login
 // identifier stored in account_credentials (lower case).

@@ -173,3 +173,32 @@ func TestRepositoryRoundTrip(t *testing.T) {
 		t.Errorf("stale bump: %v", err)
 	}
 }
+
+// UpdateSecretHash replaces the hash only while it still equals the one the
+// caller verified (rehash on login, ISS-150), so a concurrent password
+// change is never overwritten.
+func TestUpdateSecretHashComparesOldValue(t *testing.T) {
+	t.Parallel()
+	f := persisttest.New(t)
+	s := New(f.Pool)
+	ctx := context.Background()
+	newAccount(t, s, 1, "alice")
+	c, err := s.CredentialByIdentifier(ctx, account.MethodPwd, "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const newer = "$argon2id$v=19$m=2,t=2,p=1$c2FsdA$aGFzaA"
+	ok, err := s.UpdateSecretHash(ctx, c.ID, c.SecretHash, newer, t0.Add(time.Minute))
+	if err != nil || !ok {
+		t.Fatalf("update %v %v", ok, err)
+	}
+	if got, _ := s.CredentialByIdentifier(ctx, account.MethodPwd, "alice"); got.SecretHash != newer || !got.UpdatedAt.Equal(t0.Add(time.Minute)) {
+		t.Errorf("stored %+v", got)
+	}
+	if ok, err := s.UpdateSecretHash(ctx, c.ID, c.SecretHash, "$argon2id$x", t0); err != nil || ok {
+		t.Errorf("stale update %v %v", ok, err)
+	}
+	if got, _ := s.CredentialByIdentifier(ctx, account.MethodPwd, "alice"); got.SecretHash != newer {
+		t.Errorf("stale update overwrote: %q", got.SecretHash)
+	}
+}

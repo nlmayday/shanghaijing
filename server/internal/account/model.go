@@ -90,6 +90,9 @@ type Accounts interface {
 	// BumpSessionVersion sets session_version = expected+1 when it still
 	// equals expected; ErrStaleSessionVersion otherwise.
 	BumpSessionVersion(ctx context.Context, accountID, expected int64, now time.Time) (int64, error)
+	// UpdateSecretHash replaces a credential's hash only while it still
+	// equals oldHash (rehash on login); false when it no longer does.
+	UpdateSecretHash(ctx context.Context, credentialID int64, oldHash, newHash string, now time.Time) (bool, error)
 }
 
 // Characters is the character and name repository.

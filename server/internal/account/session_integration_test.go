@@ -120,8 +120,17 @@ func TestLogoutKillsSessionAndTickets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	before, err := s.db.AccountByID(ctx, res.AccountID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := s.svc.Logout(ctx, res.Session.Token); err != nil {
 		t.Fatal(err)
+	}
+	// persist/README §5.2 and §6.3: logout bumps the session version, so
+	// every older token of the account is dead too.
+	if after, err := s.db.AccountByID(ctx, res.AccountID); err != nil || after.SessionVersion != before.SessionVersion+1 {
+		t.Errorf("session version %d → %d (%v)", before.SessionVersion, after.SessionVersion, err)
 	}
 	_, err = s.svc.Authenticate(ctx, res.Session.Token)
 	if c := account.CodeOf(err); c != pb.ErrorCode_ERROR_CODE_AUTH_SESSION_INVALID && c != pb.ErrorCode_ERROR_CODE_AUTH_SESSION_REVOKED {

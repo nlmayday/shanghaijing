@@ -194,7 +194,7 @@ Redis 只放会话、连接票据、角色在线租约和限流计数，**可丢
 ### 6.3 会话、票据与租约的校验
 
 - 会话有效 = `sess:<token_h>` 存在，且其中 `session_version` 等于 `acct:<account_id>:sv`（缓存缺失时从 `accounts.session_version` 重载）。吊销 = PostgreSQL 里 `session_version + 1` 提交后更新 `sv` 缓存，并删除旧 `sess` 与 `acct:<account_id>:sess`；即使删除失败，版本不符也会拒绝旧令牌。
-- 票据一次性：握手时用 `GETDEL` 或等价 Lua 原子取出并删除，取不到即“票据已用或已过期”。取出后再校验：会话 `sess:<token_h>` 仍在、`session_version` 与当前一致、票据里的角色属于该账号。退出只删会话，未用票据随之失效，不必逐个删票据。
+- 票据一次性：握手时用 `GETDEL` 或等价 Lua 原子取出并删除，取不到即“票据已用或已过期”。取出后再校验：会话 `sess:<token_h>` 仍在、`session_version` 与当前一致、票据里的角色属于该账号。退出按 §5.2 处理，等同吊销：`session_version + 1` 提交后更新 `sv` 缓存并删除当前会话，本账号的所有旧令牌与未用票据一并失效，不必逐个删票据（主持人裁决，以 §5.2 为准）。
 - 顶号确认：`takeover_token` 一次性，确认时原子取出并删除；吊销旧会话用 `UPDATE accounts SET session_version = session_version + 1 WHERE account_id = $1 AND session_version = $2`（`$2` 为确认记录里的版本），影响 0 行即“已被别的设备抢先确认或旧会话已变”，返回 `AUTH_TAKEOVER_EXPIRED`。两台新设备同时确认只有一个成功（P1-B10）。取消只删确认记录，旧会话不受影响。
 - 租约：`SET NX PX` 取得；续期与释放都用“值等于自己的持有者标识才 `PEXPIRE` / `DEL`”的 Lua，防止误续、误删别人的租约。同一角色同一时间只有一个持有者（P1-B09）。续期间隔取心跳间隔 `net.heartbeat_interval_ms`，必须小于租约 TTL。
 

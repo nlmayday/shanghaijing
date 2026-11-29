@@ -101,6 +101,10 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 		RealName:   rn,
 		Session:    sessionParams,
 		Characters: charRules,
+		// Runtime: one slot per CPU in production; the tests run many
+		// logins in parallel, so allow plenty.
+		HashConcurrency: 64,
+		HashWait:        10 * time.Second,
 	}, account.Deps{Accounts: db, Characters: db, Limiter: rs, Sessions: rs, Leases: rs, IDs: ids, Clock: clk, Log: logger})
 	if err != nil {
 		t.Fatal(err)

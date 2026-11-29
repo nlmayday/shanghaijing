@@ -137,19 +137,25 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginResult, error)
 func (s *Service) authenticate(ctx context.Context, ident, password string) (Account, error) {
 	cred, err := s.d.Accounts.CredentialByIdentifier(ctx, MethodPwd, ident)
 	if errors.Is(err, ErrNotFound) {
-		_, _ = s.verify(password, s.dummyHash)
+		if _, gerr := s.check(ctx, password, s.dummyHash); CodeOf(gerr) == pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
+			return Account{}, gerr
+		}
 		return Account{}, invalidCredentials()
 	}
 	if err != nil {
 		return Account{}, unavailable(err)
 	}
-	ok, err := s.verify(password, cred.SecretHash)
+	ok, err := s.check(ctx, password, cred.SecretHash)
+	if CodeOf(err) == pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
+		return Account{}, err
+	}
 	if err != nil {
 		return Account{}, fmt.Errorf("account: verify %d: %w", cred.AccountID, err)
 	}
 	if !ok {
 		return Account{}, invalidCredentials()
 	}
+	s.rehash(ctx, cred, password)
 	acct, err := s.d.Accounts.AccountByID(ctx, cred.AccountID)
 	if err != nil {
 		return Account{}, unavailable(err)

@@ -77,6 +77,19 @@ func (m *memAccounts) BumpSessionVersion(_ context.Context, accountID, expected 
 	return a.SessionVersion, nil
 }
 
+func (m *memAccounts) UpdateSecretHash(_ context.Context, credID int64, oldHash, newHash string, now time.Time) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for k, c := range m.creds {
+		if c.ID == credID && c.SecretHash == oldHash {
+			c.SecretHash, c.UpdatedAt = newHash, now
+			m.creds[k] = c
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 type recEvents struct {
 	mu     sync.Mutex
 	events []Event
@@ -124,7 +137,8 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules},
+	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules,
+		HashConcurrency: 4, HashWait: time.Second},
 		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions, Leases: h.leases,
 			IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})
 	if err != nil {

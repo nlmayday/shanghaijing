@@ -133,6 +133,17 @@ func (s *Store) BumpSessionVersion(ctx context.Context, accountID, expected int6
 	return v, nil
 }
 
+// UpdateSecretHash replaces a credential's hash while it still equals
+// oldHash (rehash on login); false when it no longer does.
+func (s *Store) UpdateSecretHash(ctx context.Context, credentialID int64, oldHash, newHash string, now time.Time) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE account_credentials SET secret_hash = $3, updated_at = $4
+		WHERE credential_id = $1 AND secret_hash = $2 AND revoked_at IS NULL`, credentialID, oldHash, newHash, now)
+	if err != nil {
+		return false, fmt.Errorf("accountdb: update secret hash %d: %w", credentialID, err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 // CreateCharacter inserts the character and claims its name in one
 // transaction (README §5.5).
 func (s *Store) CreateCharacter(ctx context.Context, c account.Character, nameNorm string) error {

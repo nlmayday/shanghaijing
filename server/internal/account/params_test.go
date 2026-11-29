@@ -45,6 +45,16 @@ func TestFormalParams(t *testing.T) {
 	if err != nil || sp != sessionParams {
 		t.Errorf("session params %+v %v, want %+v", sp, err, sessionParams)
 	}
+	// ACCOUNT-PASSWORD-V1 (ISS-150 ruling): OWASP Argon2id floor m=19 MiB,
+	// t=2, p=1; names 4–20, passwords 8–64.
+	pp, err := account.BindPasswordParams(snap)
+	want := account.PasswordParams{
+		Argon2: account.Argon2Params{MemoryKiB: 19 * 1024, Time: 2, Threads: 1, SaltBytes: 16, KeyBytes: 32},
+		Policy: account.CredentialPolicy{NameMinChars: 4, NameMaxChars: 20, PasswordMinChars: 8, PasswordMaxChars: 64},
+	}
+	if err != nil || pp != want {
+		t.Errorf("password params %+v %v, want %+v", pp, err, want)
+	}
 	cr, err := account.BindCharacterRules(snap, nil)
 	if err != nil || !reflect.DeepEqual(cr, charRules) {
 		t.Errorf("character rules %+v %v, want %+v", cr, err, charRules)
