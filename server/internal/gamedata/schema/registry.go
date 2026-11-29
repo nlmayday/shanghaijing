@@ -28,8 +28,12 @@ const baseURL = "https://shj.invalid/schema/"
 const (
 	commonDir   = "_common"
 	documentDir = "testcase" // non-table documents (P0-S08)
+	mapsDir     = "maps"     // map source document (P1-S05)
 	examplesDir = "examples"
 	schemaExt   = ".schema.yaml"
+	// MapDocument names the map source schema data/schema/maps/map.schema.yaml
+	// (data/maps/README.md, P1-S05) for ValidateDocument.
+	MapDocument = "maps/map"
 	// ParamSetDocument names the parameter-set file schema for ValidateDocument.
 	ParamSetDocument = commonDir + "/param_set"
 	paramSetSchema   = ParamSetDocument + schemaExt
@@ -97,7 +101,7 @@ func Load(dir string) (*Registry, error) {
 			continue
 		}
 		name := strings.TrimSuffix(rel, schemaExt)
-		if strings.HasPrefix(rel, documentDir+"/") || rel == paramSetSchema {
+		if strings.HasPrefix(rel, documentDir+"/") || strings.HasPrefix(rel, mapsDir+"/") || rel == paramSetSchema {
 			reg.documents[name] = sch
 			continue
 		}

@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -81,21 +82,23 @@ func worldFixture(t *testing.T) *fixture {
 	return newFixture(t).use("world/maps", "world/spawn_groups", "world/instance_rules")
 }
 
+// Points come from the map sources (DEC-2026-107③); maps_test.go builds a
+// fixture pointing world/maps and world/spawn_groups at the fx_square copy
+// of the sample map.
+
 func TestWorldPointsPass(t *testing.T) {
 	mustPass(t, worldFixture(t).run("CFG-CHK-009"))
+	mustPass(t, runMaps(mapFixture(t), mapSet(t, nil), "CFG-CHK-009"))
 }
 
 func TestWorldPointOutsideBounds(t *testing.T) {
-	f := worldFixture(t)
-	f.row("world/maps", 0)["respawn_refs"].([]any)[0].(map[string]any)["position"].(map[string]any)["x_m"] = int64(500)
-	mustFail(t, f.run("CFG-CHK-009"), "CFG-CHK-009", "qq_respawn_1", "bounds")
+	set := mapSet(t, func(s string) string { return strings.Replace(s, "x_m: 4, y_m: 2,", "x_m: 25, y_m: 2,", 1) })
+	mustFail(t, runMaps(mapFixture(t), set, "CFG-CHK-009"), "CFG-CHK-009", "respawn_camp", "bounds")
 }
 
 func TestWorldExtractionOverlapsSpawn(t *testing.T) {
-	f := worldFixture(t)
-	pos := f.row("world/maps", 0)["extraction_refs"].([]any)[0].(map[string]any)["position"].(map[string]any)
-	pos["x_m"], pos["y_m"] = int64(205), int64(150)
-	mustFail(t, f.run("CFG-CHK-009"), "CFG-CHK-009", "qq_exit_1", "qq_fox_east_1")
+	set := mapSet(t, func(s string) string { return strings.Replace(s, "x_m: 10, y_m: 18,", "x_m: 5, y_m: 15,", 1) })
+	mustFail(t, runMaps(mapFixture(t), set, "CFG-CHK-009"), "CFG-CHK-009", "extract_n", "pool_a")
 }
 
 func npcFixture(t *testing.T) *fixture {

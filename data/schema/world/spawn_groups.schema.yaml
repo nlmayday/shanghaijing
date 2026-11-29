@@ -15,7 +15,8 @@ properties:
       - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
     x-target: world/maps
   monster_pool: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: monster/monster_templates}
-  points: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/point}}
+  # 刷怪圆的 ID，指向 map_id 那张地图的 spawn_circles；坐标只在地图源文件（DEC-2026-107③，x-map-ref，CFG-X-MAP-REFS）。
+  points: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-map-ref: spawn_circles}
   # 10§7 只给刷新窗口与预算，没有同时在场上限（ISS-101 的先例：缺值写 null）。
   alive_limit:
     oneOf:

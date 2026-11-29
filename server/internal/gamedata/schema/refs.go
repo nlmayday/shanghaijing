@@ -15,6 +15,9 @@ const (
 	RefParam        RefKind = "param"  // param:<set>/<key>
 	RefColumn       RefKind = "column" // col:<domain>/<table>/<field>
 	RefStateMachine RefKind = "state"  // state_machine_ref, resolved against the state-machine list
+	// RefMap is a map point or area ID (x-map-ref: <object kind>), resolved
+	// in the map source of the row's map_id (data/maps/README.md §6).
+	RefMap RefKind = "map"
 )
 
 // Prefixes of parameter and column references.
@@ -51,8 +54,13 @@ func walkRefs(sch map[string]any, v any, at, field string, out *[]Ref) {
 	case []any:
 		items, _ := sch["items"].(map[string]any)
 		target, key := targetOf(sch)
+		mapKind := mapKindOf(sch)
 		for i, e := range x {
 			p := fmt.Sprintf("%s/%d", at, i)
+			if s, ok := e.(string); ok && mapKind != "" {
+				*out = append(*out, Ref{Path: p, Field: field, Kind: RefMap, Target: mapKind, Value: s})
+				continue
+			}
 			if s, ok := e.(string); ok && target != "" && !hasPrefix(s) {
 				*out = append(*out, Ref{Path: p, Field: field, Kind: RefObject, Target: target, TargetKey: key, Value: s})
 				continue
@@ -86,6 +94,9 @@ func stringRef(sch map[string]any, s, at, field string) []Ref {
 	if sch == nil {
 		return nil
 	}
+	if kind := mapKindOf(sch); kind != "" {
+		return []Ref{{Path: at, Field: field, Kind: RefMap, Target: kind, Value: s}}
+	}
 	if target, key := targetOf(sch); target != "" {
 		return []Ref{{Path: at, Field: field, Kind: RefObject, Target: target, TargetKey: key, Value: s}}
 	}
@@ -106,6 +117,15 @@ func targetOf(sch map[string]any) (string, string) {
 	target, _ := sch["x-target"].(string)
 	key, _ := sch["x-target-key"].(string)
 	return target, key
+}
+
+// mapKindOf returns the x-map-ref object kind of a field schema, or "".
+func mapKindOf(sch map[string]any) string {
+	if sch == nil {
+		return ""
+	}
+	k, _ := sch["x-map-ref"].(string)
+	return k
 }
 
 // anyDef reports whether sch or one of its oneOf/anyOf alternatives refers

@@ -1,13 +1,13 @@
 package check
 
 import (
-	"fmt"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
-	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
 )
 
 const (
@@ -104,52 +104,25 @@ func checkQuests(c *Context) []Finding {
 	return out
 }
 
-// mm converts a metre value (int64 or decimal) to millimetres.
-func mm(v any) (int64, bool) {
-	switch x := v.(type) {
-	case int64:
-		return x * 1000, true
-	case yamlx.Decimal:
-		s := string(x)
-		neg := strings.HasPrefix(s, "-")
-		s = strings.TrimPrefix(s, "-")
-		whole, frac, _ := strings.Cut(s, ".")
-		frac = (frac + "000")[:3]
-		var n int64
-		if _, err := fmt.Sscan(whole+frac, &n); err != nil {
-			return 0, false
-		}
-		if neg {
-			n = -n
-		}
-		return n, true
+// mapCircles resolves point IDs in the map source of mapID; unknown IDs
+// are CFG-X-MAP-REFS findings, not repeated here.
+func (c *Context) mapCircles(mapID string, ids []string) map[string]mapsrc.Circle {
+	out := map[string]mapsrc.Circle{}
+	m, ok := c.Maps.Map(mapID)
+	if !ok {
+		return out
 	}
-	return 0, false
-}
-
-type point struct {
-	id      string
-	x, y, r int64
-}
-
-func pointsOf(v []any) []point {
-	var out []point
-	for _, e := range v {
-		m, _ := e.(map[string]any)
-		pos := obj(m, "position")
-		x, okx := mm(pos["x_m"])
-		y, oky := mm(pos["y_m"])
-		r, _ := mm(m["radius_m"])
-		if okx && oky {
-			out = append(out, point{id: str(m, "point_id"), x: x, y: y, r: r})
+	for _, id := range ids {
+		if ci, ok := m.Circle(id); ok {
+			out[id] = ci
 		}
 	}
 	return out
 }
 
-// checkWorld is CFG-CHK-009: region and cave counts; respawn and extraction
-// points lie inside their map's bounds and do not overlap the monster spawn
-// points of that map.
+// checkWorld is CFG-CHK-009: region and cave counts; with the map sources
+// loaded (shj-cfg check), respawn and extraction points lie inside their map
+// and do not overlap the monster spawn circles configured for that map.
 func checkWorld(c *Context) []Finding {
 	var out []Finding
 	if c.loaded("world/regions") {
@@ -164,30 +137,59 @@ func checkWorld(c *Context) []Finding {
 		}
 		out = append(out, c.countTarget(chk009, "world/instance_rules", "caves", caves)...)
 	}
-	spawns := map[string][]point{}
-	for _, g := range c.rows("world/spawn_groups") {
-		spawns[str(g.Data, "map_id")] = append(spawns[str(g.Data, "map_id")], pointsOf(list(g.Data, "points"))...)
+	if c.Maps == nil {
+		return out
 	}
 	for _, m := range c.rows("world/maps") {
-		b := obj(m.Data, "bounds_m")
-		minX, _ := mm(b["min_x"])
-		minY, _ := mm(b["min_y"])
-		maxX, _ := mm(b["max_x"])
-		maxY, _ := mm(b["max_y"])
-		for _, field := range []string{"respawn_refs", "extraction_refs"} {
-			for _, p := range pointsOf(list(m.Data, field)) {
-				if p.x < minX || p.x > maxX || p.y < minY || p.y > maxY {
-					out = append(out, fail(chk009, m, "/"+field, "point %s lies outside the map bounds", p.id))
-				}
-				for _, s := range spawns[str(m.Data, "map_id")] {
-					dx, dy, rr := p.x-s.x, p.y-s.y, p.r+s.r
-					if dx*dx+dy*dy < rr*rr {
-						out = append(out, fail(chk009, m, "/"+field, "point %s overlaps monster spawn point %s", p.id, s.id))
-					}
+		out = append(out, c.mapPoints(m)...)
+	}
+	return out
+}
+
+func (c *Context) mapPoints(m gamedata.Row) []Finding {
+	var out []Finding
+	mapID := str(m.Data, "map_id")
+	src, ok := c.Maps.Map(mapID)
+	if !ok {
+		return nil
+	}
+	spawns := map[string]mapsrc.Circle{}
+	for _, g := range c.rows("world/spawn_groups") {
+		if str(g.Data, "map_id") == mapID {
+			for id, ci := range c.mapCircles(mapID, strs(list(g.Data, "points"))) {
+				spawns[id] = ci
+			}
+		}
+	}
+	for _, field := range []string{"respawn_refs", "extraction_refs"} {
+		ids := strs(list(m.Data, field))
+		pts := c.mapCircles(mapID, ids)
+		for _, id := range ids {
+			p, ok := pts[id]
+			if !ok {
+				continue
+			}
+			if p.X < 0 || p.Y < 0 || p.X > src.SizeMM[0] || p.Y > src.SizeMM[1] {
+				out = append(out, fail(chk009, m, "/"+field, "point %s lies outside the map bounds", id))
+			}
+			for _, sid := range sortedIDs(spawns) {
+				s := spawns[sid]
+				dx, dy, rr := p.X-s.X, p.Y-s.Y, p.R+s.R
+				if dx*dx+dy*dy < rr*rr {
+					out = append(out, fail(chk009, m, "/"+field, "point %s overlaps monster spawn point %s", id, sid))
 				}
 			}
 		}
 	}
+	return out
+}
+
+func sortedIDs(m map[string]mapsrc.Circle) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
 	return out
 }
 

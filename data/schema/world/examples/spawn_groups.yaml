@@ -13,4 +13,4 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "qq_fox_east", "display_name_key": "loc.world.spawn.qq_fox_east", "pool_id": "qq_fox_east", "map_id": "qingqiu_outer", "monster_pool": ["qingqiu_fox_normal"], "points": [{"point_id": "qq_fox_east_1", "position": {"x_m": 200, "y_m": 150, "z_m": 0}, "rotation_deg": 0, "radius_m": 8}], "alive_limit": 12, "respawn_window_ref": "param:WORLD-SPAWN-GROUPS-V1/normal_respawn_window", "budget_id": "SPAWN-QQ-FOX", "budget": {"cap_ref": "param:WORLD-SPAWN-GROUPS-V1/normal_cap", "unit": "PER_HOUR_PER_LINE", "on_exhausted": "DEFER", "scale_with_population": false}}
+  - {"id": "qq_fox_east", "display_name_key": "loc.world.spawn.qq_fox_east", "pool_id": "qq_fox_east", "map_id": "qingqiu_outer", "monster_pool": ["qingqiu_fox_normal"], "points": ["qq_fox_east_1"], "alive_limit": 12, "respawn_window_ref": "param:WORLD-SPAWN-GROUPS-V1/normal_respawn_window", "budget_id": "SPAWN-QQ-FOX", "budget": {"cap_ref": "param:WORLD-SPAWN-GROUPS-V1/normal_cap", "unit": "PER_HOUR_PER_LINE", "on_exhausted": "DEFER", "scale_with_population": false}}

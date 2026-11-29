@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
 )
@@ -75,6 +76,9 @@ type Context struct {
 	// Text is the localization and asset catalog CFG-CHK-011 needs; nil
 	// disables that check.
 	Text *TextCatalog
+	// Maps are the map sources under data/maps (P1-S05); nil disables the
+	// map checks (the runtime loader does not read map sources).
+	Maps *mapsrc.Set
 }
 
 // LoadSupport reads the targets and state-machine list under schemaDir.

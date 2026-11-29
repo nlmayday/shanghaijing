@@ -134,7 +134,7 @@ func TestCheckJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &rep); err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.Results) != 31 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
+	if len(rep.Results) != 33 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
 		t.Fatalf("report %+v", rep)
 	}
 	if len(rep.Documents) < 2 {
@@ -220,5 +220,27 @@ func TestCheckHasNoUnregisteredLine(t *testing.T) {
 	_, out := run(t, "check", "-config", cfg, "-schema", repoSchema, "-root", root)
 	if regexp.MustCompile(`(?m)^\s*CFG-\S+\s+未登记`).MatchString(out) {
 		t.Fatalf("unregistered line:\n%s", out)
+	}
+}
+
+// P1-S05: check reads the map sources under <root>/data/maps.
+func TestCheckValidatesMapSources(t *testing.T) {
+	root, cfg := workspace(t)
+	sample := filepath.Join("..", "..", "..", "data", "maps", "test_s05_square", "map.yaml")
+	dst := filepath.Join(root, "data", "maps", "test_s05_square", "map.yaml")
+	copyFile(t, sample, dst)
+	if code, out := run(t, "check", "-config", cfg, "-schema", repoSchema, "-root", root); code != exitOK || !strings.Contains(out, "CFG-X-MAP-SOURCE 生效") {
+		t.Fatalf("sample map rejected or not checked, exit %d:\n%s", code, out)
+	}
+	b, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, bytes.Replace(b, []byte("id: pool_a"), []byte("id: blk_wall"), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out := run(t, "check", "-config", cfg, "-schema", repoSchema, "-root", root)
+	if code != exitFail || !strings.Contains(out, "blk_wall") {
+		t.Fatalf("duplicate map object ID accepted, exit %d:\n%s", code, out)
 	}
 }

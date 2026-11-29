@@ -32,7 +32,7 @@ func TestReportHas26NumberedLinesAndExtras(t *testing.T) {
 		}
 		numbered++
 	}
-	if numbered != 26 || extra != 5 {
+	if numbered != 26 || extra != 7 { // 5 rule extras + the two map checks (P1-S05)
 		t.Fatalf("%d numbered lines, %d extra", numbered, extra)
 	}
 }

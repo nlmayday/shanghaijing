@@ -1,0 +1,33 @@
+# P1-S05 样例地图：20 米见方，手写，供 A 线（world/mapdata）、C 线（客户端预测）与 D 线（shj-mapbake）写测试。
+# 格式见 data/maps/README.md。期望烘焙结果：expected.bake.json；阻挡轮廓一致性探针：expected.probes.json。
+# test_ 前缀的地图只作测试样例，配置不能引用（data-check 拒绝）。距离类规则（出生点距安全边界 18 米等）不适用于本图。
+map_id: test_s05_square
+format_version: 1
+navmesh_version: 1
+sources: [docs/tasks/P1/README.md P1-S05]
+size_m: {x_m: 20, y_m: 20}
+# camera_zoom 故意不写：烘焙产物按 1 写入。
+camera_zones:
+  - {id: cz_arena, circle: {x_m: 5, y_m: 15, radius_m: 4}, zoom: 0.75}
+  - {id: cz_east, polygon: [[13, 0], [20, 0], [20, 8], [13, 8]], zoom: 0.6}
+blockers:
+  # 轴对齐矩形，顶点在 0.5 米格线上：网格与多边形完全重合。
+  - {id: blk_wall, polygon: [[8, 4], [12, 4], [12, 10], [8, 10]]}
+  # 直角三角形，故意按顺时针写：烘焙改成逆时针（保留首顶点、其余倒序）。斜边上有格心，按“边界算阻挡”标为不可走。
+  - {id: blk_rock, polygon: [[14, 12], [14, 16], [18, 12]]}
+safe_zones:
+  - {id: safe_camp, polygon: [[1, 1], [6, 1], [6, 6], [1, 6]], projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
+    enter_exit_notice_key: loc.world.safe_zone.camp}
+  - {id: safe_shrine, circle: {x_m: 17, y_m: 4, radius_m: 2}, projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
+    enter_exit_notice_key: loc.world.safe_zone.shrine}
+spawn_points:
+  - {id: spawn_main, x_m: 3.5, y_m: 3.5, radius_m: 1, rotation_deg: 45}
+respawn_points:
+  - {id: respawn_camp, x_m: 4, y_m: 2, radius_m: 1, rotation_deg: 90}
+spawn_circles:
+  - {id: pool_a, x_m: 4, y_m: 15, radius_m: 2.5}
+routes:
+  - {id: route_main, route_type: MAIN_LOOP, points: [[3.5, 6.5], [3.5, 12], [10, 12], [10, 17]]}
+markers:
+  - {id: extract_n, marker_type: EXTRACTION, x_m: 10, y_m: 18, radius_m: 1.5}
+  - {id: elite_e, marker_type: ELITE, x_m: 17, y_m: 18, radius_m: 1.5, enabled: false}

@@ -20,7 +20,8 @@ data/
     <域>/params/<参数集ID>.yaml   参数集（第 6 节）
     <域>/README.md           本域正式数据由哪个阶段录入（P0-D07）
     release.yaml             发布清单（第 7 节），开发时可以没有
-  maps/                      地图数据（P1 起定格式）
+  maps/                      地图源文件 <map_id>/map.yaml 与烘焙产物格式（P1-S05，见 data/maps/README.md）；
+                             其 Schema 在 schema/maps/map.schema.yaml（不是配置表，不进配置快照）
 ```
 
 目录名 = 域 ID 去掉 `CFG-` 后转小写。26 个域（`06_data/04`§2）：

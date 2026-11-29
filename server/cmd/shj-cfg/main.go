@@ -1,6 +1,6 @@
 // Command shj-cfg checks, hashes and documents data/config (P0-D06):
 //
-//	shj-cfg check [-config data/config] [-schema data/schema] [-root .] [-release] [-json file] [-text catalog]
+//	shj-cfg check [-config data/config] [-schema data/schema] [-root .] [-maps dir] [-release] [-json file] [-text catalog]
 //	shj-cfg hash  [-config data/config] [-schema data/schema]
 //	shj-cfg doc   [-config data/config] [-schema data/schema] [-out file]
 //	shj-cfg version
@@ -8,7 +8,9 @@
 // check loads the configuration, runs the CFG-CHK registry (the same one
 // gamedata.Loader runs before a snapshot takes effect) and prints one line per
 // catalog id; it also validates the test-range documents (*.testcase.yaml,
-// *.loadout.yaml under -root and the examples in data/schema/testcase). A
+// *.loadout.yaml under -root and the examples in data/schema/testcase) and
+// the map sources under -maps (default <root>/data/maps), whose points and
+// areas configuration references are resolved in (P1-S05). A
 // passing run prints the validation_id for the release manifest.
 //
 // Exit codes: 0 pass, 1 a blocking failure, 2 usage or input error.

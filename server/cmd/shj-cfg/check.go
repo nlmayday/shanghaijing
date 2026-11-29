@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/check"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
 )
@@ -44,6 +45,7 @@ func (a app) runCheck(args []string) int {
 	release := fs.Bool("release", false, "publication mode: CFG-CHK-013 and references into empty tables block")
 	jsonOut := fs.String("json", "", "also write the machine-readable report to this file")
 	textCatalog := fs.String("text", "", "localization keys and asset IDs ({keys: [...], resources: [...]}) for CFG-CHK-011")
+	mapsDir := fs.String("maps", "", "map sources (default <root>/data/maps; data/maps/README.md)")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -63,6 +65,13 @@ func (a app) runCheck(args []string) int {
 			fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
 			return exitUsage
 		}
+	}
+	if *mapsDir == "" {
+		*mapsDir = filepath.Join(*root, "data", "maps")
+	}
+	if ctx.Maps, err = mapsrc.Load(reg, *mapsDir); err != nil {
+		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+		return exitUsage
 	}
 	ctx.IssuingValidation = true
 	rep := checkReport{Report: check.Default().Run(ctx, issues)}

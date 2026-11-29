@@ -1,0 +1,147 @@
+# 地图源文件 data/maps/<map_id>/map.yaml（P1-S05；格式说明 data/maps/README.md §2）。
+# 不是配置表：没有公共元数据，不进配置快照与 config_hash；由 shj-cfg check 的 CFG-X-MAP-SOURCE 校验。
+# 依据：02_requirements/09§9；03_content/10§1、§2；06_data/04§8.2 末段（DEC-2026-107③）；world-projection.md §1、§2。
+# 坐标：米，x 向东、y 向北，原点西南角；最多三位小数（毫米），读入后换成整数毫米。
+# 对象 ID 在整张地图内唯一（跨类型），Schema 只管单项写法，唯一性由 CFG-X-MAP-SOURCE 检查。
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+additionalProperties: false
+required: [map_id, format_version, navmesh_version, sources, size_m, blockers, safe_zones, spawn_points, respawn_points,
+  spawn_circles, routes]
+properties:
+  map_id: {$ref: "#/$defs/id"}
+  format_version: {const: 1}
+  # 几何（阻挡、范围）改动就加一；配置 world/maps.navmesh_version 必须等于它（CFG-X-MAP-REFS）。
+  navmesh_version: {type: integer, minimum: 1}
+  sources:
+    type: array
+    minItems: 1
+    items: {type: string, minLength: 1}
+  size_m:
+    type: object
+    additionalProperties: false
+    required: [x_m, y_m]
+    properties:
+      x_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.5}
+      y_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.5}
+  # 场景镜头系数（world-projection.md §2）：只影响画面，服务端不读。默认 1，不低于 0.6。
+  camera_zoom: {$ref: "#/$defs/zoom"}
+  camera_zones:
+    type: array
+    items:
+      $ref: "#/$defs/shape"
+      type: object
+      required: [id, zoom]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        zoom: {$ref: "#/$defs/zoom"}
+      unevaluatedProperties: false
+  blockers:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, polygon]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        polygon: {$ref: "#/$defs/polygon"}
+  # DEC-2026-082 的 safe_zones 归到地图名下（DEC-2026-107③）；zone_id 即 id。
+  # projectile_rule、summon_rule：02_requirements/09§3.1“任何攻击、投射物、召唤物和持续区域进入安全区立即失效”，草案码。
+  safe_zones:
+    type: array
+    items:
+      $ref: "#/$defs/shape"
+      type: object
+      required: [id, projectile_rule, summon_rule, enter_exit_notice_key]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        projectile_rule: {enum: [VOID_ON_ENTER]}
+        summon_rule: {enum: [VOID_ON_ENTER]}
+        enter_exit_notice_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+      unevaluatedProperties: false
+  spawn_points: {type: array, items: {$ref: "#/$defs/facing_point"}}
+  respawn_points: {type: array, items: {$ref: "#/$defs/facing_point"}}
+  spawn_circles:
+    type: array
+    items:
+      $ref: "#/$defs/circle"
+      type: object
+      required: [id]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        enabled: {type: boolean}
+      unevaluatedProperties: false
+  routes:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, route_type, points]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        # 草案码：MAIN_LOOP 主环路（03_content/10 的三环路等）、PATROL 巡线、PATH 其他路径。
+        route_type: {enum: [MAIN_LOOP, PATROL, PATH]}
+        points:
+          type: array
+          minItems: 2
+          items: {$ref: "#/$defs/vertex"}
+        enabled: {type: boolean}
+  # 其他点位，类型取自 03_content/10 的对象类别（草案码）。
+  markers:
+    type: array
+    items:
+      $ref: "#/$defs/circle"
+      type: object
+      required: [id, marker_type]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        marker_type: {enum: [GATE, EXTRACTION, ELITE, BOSS_ARENA, CAVE_ENTRANCE, TRIBULATION, LANDMARK, NPC, INTERACT]}
+        enabled: {type: boolean}
+      unevaluatedProperties: false
+$defs:
+  id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
+  coord: {type: number, minimum: 0, multipleOf: 0.001, x-unit: m}
+  zoom: {type: number, minimum: 0.6, multipleOf: 0.01}
+  vertex:
+    type: array
+    prefixItems: [{$ref: "#/$defs/coord"}, {$ref: "#/$defs/coord"}]
+    minItems: 2
+    maxItems: 2
+  polygon:
+    type: array
+    minItems: 3
+    items: {$ref: "#/$defs/vertex"}
+  circle:
+    type: object
+    required: [x_m, y_m, radius_m]
+    properties:
+      x_m: {$ref: "#/$defs/coord"}
+      y_m: {$ref: "#/$defs/coord"}
+      radius_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.001, x-unit: m}
+  # 圆或多边形，二选一。
+  shape:
+    type: object
+    oneOf:
+      - required: [circle]
+        not: {required: [polygon]}
+      - required: [polygon]
+        not: {required: [circle]}
+    properties:
+      circle:
+        type: object
+        additionalProperties: false
+        required: [x_m, y_m, radius_m]
+        properties:
+          x_m: {$ref: "#/$defs/coord"}
+          y_m: {$ref: "#/$defs/coord"}
+          radius_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.001, x-unit: m}
+      polygon: {$ref: "#/$defs/polygon"}
+  facing_point:
+    $ref: "#/$defs/circle"
+    type: object
+    required: [id, rotation_deg]
+    properties:
+      id: {$ref: "#/$defs/id"}
+      # 0 朝东，逆时针增加。
+      rotation_deg: {type: integer, minimum: 0, maximum: 359, x-unit: deg}
+    unevaluatedProperties: false

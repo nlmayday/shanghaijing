@@ -1,7 +1,196 @@
-# data/maps
+# data/maps：地图源文件与烘焙产物格式
 
-归属：D。
+归属：D。本文件是合同任务 P1-S05 的交付物，规定地图源文件 `data/maps/<地图ID>/map.yaml` 的写法、烘焙产物的格式，以及服务端与客户端阻挡轮廓一致的检查方法。改本文件走阶段 `README.md` 的“合同变更”。
 
-地图数据。
+依据：`02_requirements/09`§9；`03_content/10`§1、§2；`05_technology/01`§8.1“路径”一行；`06_data/04`§8.2 末段（DEC-2026-107）；`docs/architecture/world-projection.md`§1、§2。本文件只写结构，取值读设计文档原文。
 
-归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
+谁用它：P1-D02 写烘焙工具 `shj-mapbake`，P1-D03 录青丘外围 W01，P1-A02 在服务端加载烘焙产物，P1-C07、P1-C08 在客户端预测与渲染时加载同一份产物。
+
+## 1. 目录
+
+```text
+data/maps/
+  README.md                      本文件
+  <地图ID>/map.yaml              地图源文件（手写或由白盒坐标表录入），进 git
+  test_s05_square/               P1-S05 样例地图（20 米见方）
+    map.yaml
+    expected.bake.json           期望烘焙结果（逐字节）
+    expected.probes.json         阻挡轮廓一致性探针（第 5 节）
+dist/maps/<地图ID>/              make maps 的输出（P1-D02），不进 git
+  map.bake.json                  烘焙产物
+  map.probes.json                探针
+```
+
+- 地图 ID 就是配置 `world/maps` 的 `map_id`，按 `data/README.md`§4 小写（DEC-2026-081）：白盒坐标表的 `W01` 在这里是 `w01`，目录是 `data/maps/w01/`。
+- `test_` 开头的地图是测试样例，只供测试读；配置里任何字段引用它都被 data-check 拒绝。
+- Schema：`data/schema/maps/map.schema.yaml`。`make data-check` 校验每个地图源文件（第 2.5 节）以及配置对地图点位、区域的引用（第 6 节）。
+
+## 2. 地图源文件 `map.yaml`
+
+YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、无锚点别名、无重复键、键是字符串）。
+
+### 2.1 坐标
+
+- 单位米，`x` 向东、`y` 向北，原点在地图西南角（world-projection.md §1）。地图范围是 `[0, size_m.x_m] × [0, size_m.y_m]`，外沿本身是不可越界的边界，不另画阻挡（`03_content/10`§1）。
+- 坐标写十进制数，最多三位小数（精确到毫米），不能为负；读入时换成整数毫米，之后一切判定都用整数毫米。`size_m` 必须是 0.5 的倍数（网格要铺满）。
+- 点：`[x, y]`。多边形：顶点列表 `[[x1, y1], [x2, y2], …]`，至少 3 个顶点，按顺序首尾相连，**不重复写首顶点**；顺时针、逆时针都可以，烘焙时统一成逆时针。圆：`{x_m, y_m, radius_m}`。
+- 设计文档白盒表的 `ID(x,y,r)` 对应点位对象的 `x_m`、`y_m`、`radius_m`；`BLK-ID[(x1,y1),…]` 对应 `blockers` 的一项，ID 转小写下划线（`BLK-QH-01` → `blk_qh_01`）。
+
+### 2.2 顶层字段
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `map_id` | 是 | 与目录名相同 |
+| `format_version` | 是 | 本格式的版本，现为 `1` |
+| `navmesh_version` | 是 | 正整数。几何（阻挡、地图范围）一改就加一；配置 `world/maps.navmesh_version` 必须等于它（第 6 节） |
+| `sources` | 是 | 取值出处（文档编号与节号），同配置文件 |
+| `size_m` | 是 | `{x_m, y_m}`，地图东西、南北的长度 |
+| `camera_zoom` | 否 | 场景镜头系数，默认 `1`，不低于 `0.6`，两位小数（第 3 节） |
+| `camera_zones` | 否 | 场地镜头区域（第 3 节） |
+| `blockers` | 是 | 阻挡多边形（L1） |
+| `safe_zones` | 是 | 安全区 |
+| `spawn_points` | 是 | 玩家出生点 |
+| `respawn_points` | 是 | 复活点 |
+| `spawn_circles` | 是 | 刷新池圆（L3），`world/spawn_groups.points` 引用它 |
+| `routes` | 是 | 路线折线 |
+| `markers` | 否 | 其他点位：出口、撤离点、精英点、妖王场地、洞天入口、渡劫台、地标、NPC 站位、交互点 |
+
+没有的对象写空列表。表里没列的键一律拒绝。
+
+### 2.3 对象
+
+每个对象都有 `id`：小写 ASCII，`[a-z][a-z0-9_.-]*`，**在整张地图内唯一**（跨所有类型，DEC-2026-107③）。配置只写 `map_id` 加这个 ID，坐标和几何只写在这里。
+
+| 列表 | 字段 | 说明 |
+|---|---|---|
+| `blockers[]` | `id`、`polygon` | 内部为 L1 不可通行区（墙、深水、悬崖、炉体） |
+| `safe_zones[]` | `id`、`polygon` 或 `circle`（二选一）、`projectile_rule`、`summon_rule`、`enter_exit_notice_key` | DEC-2026-082 的 `safe_zones` 归到地图名下（DEC-2026-107③）；原字段 `zone_id` 即这里的 `id`。`projectile_rule`、`summon_rule` 现只有 `VOID_ON_ENTER`（`09`§3.1“任何攻击、投射物、召唤物和持续区域进入安全区立即失效”，草案码）；`enter_exit_notice_key` 是本地化键 |
+| `spawn_points[]` | `id`、`x_m`、`y_m`、`radius_m`、`rotation_deg` | 玩家出生点；`rotation_deg` 为 0–359 的整数，0 朝东、逆时针增加（与协议 `Direction` 同一约定，`proto/shj/v1/common_types.proto`） |
+| `respawn_points[]` | 同上 | 复活点 |
+| `spawn_circles[]` | `id`、`x_m`、`y_m`、`radius_m`、`enabled?` | 刷新池的刷怪圆 |
+| `routes[]` | `id`、`route_type`、`points`（至少 2 个点）、`enabled?` | `route_type`：`MAIN_LOOP` 主环路、`PATROL` 巡线、`PATH` 其他路径（草案码） |
+| `markers[]` | `id`、`marker_type`、`x_m`、`y_m`、`radius_m`、`enabled?` | `marker_type`：`GATE` 区域出口、`EXTRACTION` 撤离点、`ELITE` 精英点、`BOSS_ARENA` 妖王场地、`CAVE_ENTRANCE` 洞天入口、`TRIBULATION` 渡劫台、`LANDMARK` 地标、`NPC` NPC 站位、`INTERACT` 交互点（草案码，取自 `03_content/10` 的对象类别） |
+| `camera_zones[]` | `id`、`polygon` 或 `circle`、`zoom` | 第 3 节 |
+
+`enabled` 默认 `true`。写 `false` 的对象只录位置、本阶段不启用（P1-D03 的精英点、稀有巡线等），烘焙照样带出，运行时不使用。
+
+### 2.4 类型名
+
+跨表校验和烘焙产物用列表名作对象类型：`blockers`、`safe_zones`、`spawn_points`、`respawn_points`、`spawn_circles`、`routes`、`camera_zones`；`markers` 按 `marker_type` 细分为 `markers/<marker_type>`，如 `markers/EXTRACTION`。
+
+### 2.5 data-check 检查什么
+
+`make data-check`（`shj-cfg check`）对每个 `data/maps/*/map.yaml`：
+
+1. 通过 Schema（必填、类型、多余键、坐标精度、`camera_zoom ≥ 0.6`）；
+2. `map_id` 等于目录名；
+3. 对象 ID 在整张地图内唯一；
+4. 目录里有 `expected.bake.json`、`expected.probes.json` 时：其 `source_hash` 等于本源文件的哈希，`content_hash` 与文件内容一致，文件是规范 JSON（改了源文件忘了更新期望文件即失败）。
+
+几何本身的检查（多边形自相交、顶点越界、点位落在阻挡里、可达性、距离规则）由烘焙工具做（P1-D02）。
+
+## 3. 场景镜头系数
+
+只影响画面，服务端不读（world-projection.md §2）。
+
+- `camera_zoom`：地图级系数，默认 `1`，不低于 `0.6`，最多两位小数。
+- `camera_zones[]`：场地区域（首领场地等），每项一个圆或多边形加系数 `zoom`（同样不低于 `0.6`）。角色脚底位置落在某个区域内（含边界）时用该区域的系数；同时落在几个区域里时取列表里靠前的那个；都不在时用 `camera_zoom`。区域不能越出地图范围（P1-D02 检查）。
+- 同一场地所有玩家、所有设备用同一个系数，玩家不能自己拉远；切换在 `sceneZoomTransitionMs` 内平滑过渡（客户端渲染常量）。
+
+## 4. 烘焙产物 `map.bake.json`
+
+由 `shj-mapbake` 从 `map.yaml` 生成，服务端（P1-A02）与客户端（P1-C07、P1-C08）读同一份文件，谁也不再读源文件。
+
+### 4.1 文件格式
+
+规范 JSON（`data/README.md`§7 第 1 条的写法：键按 UTF-8 字节序、无多余空白、整数十进制），末尾一个换行。同一源文件烘焙两次，输出逐字节相同。产物里除 `camera_zoom` 与 `camera_zones[].zoom`（原样带出的小数）外全是整数毫米、字符串和布尔。
+
+### 4.2 字段
+
+| 字段 | 内容 |
+|---|---|
+| `bake_format` | 本格式版本，现为 `1` |
+| `map_id`、`navmesh_version` | 照抄源文件 |
+| `source_hash` | 源文件哈希：按 `data/README.md`§7 第 1、2 条，把 `map.yaml` 解析后的树写成规范 JSON 再取 SHA-256（64 位小写十六进制）。注释和缩进不影响它 |
+| `size_mm` | `{x_mm, y_mm}` |
+| `grid` | 导航网格，见 4.3 |
+| `blockers[]` | 阻挡边表，见 4.4 |
+| `camera_zoom` | 源文件的值；没写为 `1` |
+| `camera_zones[]` | `{id, zoom, circle_mm: {x_mm, y_mm, radius_mm}}` 或 `{id, zoom, polygon_mm: [[x, y], …]}` |
+| `safe_zones[]` | `{id, circle_mm 或 polygon_mm, projectile_rule, summon_rule, enter_exit_notice_key}` |
+| `spawn_points[]`、`respawn_points[]` | `{id, x_mm, y_mm, radius_mm, rotation_deg}` |
+| `spawn_circles[]` | `{id, x_mm, y_mm, radius_mm, enabled}` |
+| `routes[]` | `{id, route_type, enabled, points_mm: [[x, y], …]}` |
+| `markers[]` | `{id, marker_type, enabled, x_mm, y_mm, radius_mm}` |
+| `content_hash` | 去掉 `content_hash` 键后整份产物的规范 JSON 的 SHA-256 |
+
+- 所有列表保持源文件里的顺序；`enabled` 一律写出（默认 `true`）。
+- 所有多边形（`polygon_mm` 和阻挡）都转成逆时针：源文件是顺时针时保留首顶点、其余顶点倒序。
+- 米换毫米是十进制精确换算（`3.5` → `3500`），不经浮点。
+- 加载时必须重算 `content_hash`，并在能拿到源文件时（开发环境、测试、data-check）核对 `source_hash`；任一不符拒绝加载，不退回旧产物（P1-A02）。
+
+### 4.3 导航网格（0.5 米可走位图）
+
+- 格边长 `cell_mm = 500`；`cols = size_mm.x_mm / 500`，`rows = size_mm.y_mm / 500`。格 `(c, r)` 覆盖 `[500c, 500c+500) × [500r, 500r+500)` 毫米，格心 `(500c+250, 500r+250)`。
+- `grid.walkable` 是 `rows` 个字符串，第 `r` 个字符串是第 `r` 行（**自南向北**，第 0 行贴着南边），其中第 `c` 个字符是格 `(c, r)`：`.` 可走，`#` 不可走。直接打开文件看，图是上下颠倒的。
+- 一格可走，当且仅当格心按 4.5 的判定可站立。
+- 网格只用来寻路（A*、可达性、怪物导航）。“能不能站在这里”“这一步能不能走”的最终判定一律用 4.4 的边表按 4.5 算，不用网格；网格上找到的路径要用边表逐段复核（`05_technology/01`§8.1）。
+
+### 4.4 阻挡边表
+
+`blockers[]` 每项：`{id, bbox_mm: [min_x, min_y, max_x, max_y], edges_mm: [[x1, y1, x2, y2], …]}`。第 `i` 条边从逆时针第 `i` 个顶点连到第 `i+1` 个（最后一条回到第 0 个），所以多边形内部在每条边的左侧。地图外沿不在边表里，按 4.5 单独判定。
+
+### 4.5 判定（服务端与客户端必须一样）
+
+全部用整数毫米，不用浮点：
+
+- **可站立**：点在地图范围内（`0 ≤ x ≤ x_mm`、`0 ≤ y ≤ y_mm`），并且不在任何阻挡多边形的内部或边上。内部按奇偶规则：从点向东的射线与边相交奇数次为内部；对边 `(a, b)`，当 `(a.y > p.y) ≠ (b.y > p.y)` 时，若 `(p.x − a.x)(b.y − a.y)` 与 `(p.y − a.y)(b.x − a.x)` 比较满足“点在交点西侧”（`b.y > a.y` 时前者小于后者，否则前者大于后者）则翻转一次。点在某条边上（叉积为 0 且在两端点的包围盒内）直接算不可站立。
+- **线段被挡**：两端点有一个不可站立，或线段与任一阻挡边相交；相交包含擦过顶点、与边共线重叠、端点落在边上（边界算阻挡）。
+- 坐标最大约 22 万毫米，叉积在 int64 内不会溢出。
+
+## 5. 服务端与客户端阻挡轮廓差异不超过 0.25 米的检查方法
+
+`03_content/10`§2 对 L1 阻挡要求“服务端与客户端轮廓差异不超过 0.25m”。两端用同一份烘焙产物、同一条判定，检查分三步：
+
+1. **同一份数据**：两端加载同一个 `map.bake.json` 并各自重算 `content_hash`，与文件里的值一致（P1-A02、P1-C07 的加载测试）。边表一致，轮廓差异按定义为 0。
+2. **同一条判定（探针）**：烘焙工具对每张地图另写 `map.probes.json`；样例地图的期望值是 `expected.probes.json`。服务端（Go）与客户端（TypeScript）各写一个测试，加载产物，对每个探针点算“可站立”、对每条探针线段算“被挡”，结果必须与文件逐条相同。探针在每条阻挡边两侧 0.25 米、沿边每 0.25 米一对，任一端的判定轮廓偏出 0.25 米都会让某个探针翻转。
+3. **画出来的轮廓**：客户端画在屏幕上的阻挡轮廓（白盒调试层，以及以后美术交付的碰撞轮廓）与边表之间的双向豪斯多夫距离不超过 250 毫米：把两条轮廓各按每 250 毫米取点，取每点到另一条轮廓的最短距离，两个方向的最大值都不超过 250 毫米。白盒直接按边表画，距离为 0；美术轮廓由 E 线交付时按此检查。
+
+导航网格不受 0.25 米约束：它只用于寻路，斜边处的阶梯最多偏出半格对角线（约 0.354 米），所以第 4.3 节规定最终判定只用边表。
+
+### 5.1 探针文件 `map.probes.json`
+
+规范 JSON，末尾一个换行：
+
+| 字段 | 内容 |
+|---|---|
+| `map_id`、`source_hash` | 同烘焙产物 |
+| `probe_mm` | `250` |
+| `points[]` | `{blocker_id, edge, k, side, x_mm, y_mm, standable}` |
+| `segments[]` | `{name, a_mm: [x, y], b_mm: [x, y], blocked}` |
+
+`points` 的生成：按阻挡顺序、边的顺序（4.4 的逆时针编号），边从 `A` 到 `B`、长 `L = √(dx² + dy²)`（双精度），对 `k = 1, 2, …` 只要 `250k ≤ L − 250`：基点 `A + (B − A)·(250k / L)`，外法向 `(dy, −dx) / L`；`side=out` 点为基点加 250 毫米外法向，`side=in` 点为基点减 250 毫米外法向，两个坐标各自四舍五入到整毫米（0.5 远离零进位，同 Go `math.Round`）。`standable` 按 4.5 算，不预设：内侧点通常不可站立、外侧点通常可站立，靠近别的阻挡或地图外沿时以判定为准。离顶点不足 0.25 米的位置不取探针（凹角处两侧都可能在阻挡里）。
+
+`segments` 是手挑的线段：样例地图覆盖穿过、擦角、贴边平行、端点落在边上，以及畅通的对照（P1-A02 的四种情况）。
+
+## 6. 配置与地图源文件的对应（DEC-2026-107③）
+
+配置只写 `map_id` 和点位、区域 ID，Schema 在字段上用 `x-map-ref: <对象类型>` 声明，ID 按同一行的 `map_id` 到那张地图里找：
+
+| 配置字段 | 对象类型 |
+|---|---|
+| `world/maps.respawn_refs[]` | `respawn_points` |
+| `world/maps.extraction_refs[]` | `markers/EXTRACTION` |
+| `world/spawn_groups.points[]` | `spawn_circles` |
+
+data-check 的 `CFG-X-MAP-REFS`：引用的 ID 必须存在、类型匹配，所在行的 `map_id` 不为空且有地图源文件，不是 `test_` 样例；`world/maps` 的每一行必须有对应的地图源文件，`navmesh_version` 相等，`bounds_m` 等于 `{min_x: 0, min_y: 0, max_x: size_m.x_m, max_y: size_m.y_m}`。以后别的表要引用点位，照样在 Schema 上加 `x-map-ref`。
+
+CFG-CHK-009 的点位部分（复活点、撤离点在地图范围内，且不与该图刷新池的刷怪圆重叠，`06_data/04`§8.2 末段）同样按 ID 到地图源文件取坐标。两项检查都只在 `shj-cfg check` 读入 `data/maps` 时运行；游戏服的配置加载器不读地图源文件，跳过它们（它读烘焙产物，第 4.2 节）。
+
+`world/instance_rules.entry_point_ref`、`respawn_point_ref` 指向哪类点位文档未定（`06_data/04`§8.2 DEC-2026-082 段“待确认”），该表也没有 `map_id`；P4 录洞天时再接入（ISS-140）。
+
+## 7. 样例地图 `test_s05_square`
+
+20 米见方，手写。两块阻挡：轴对齐矩形 `blk_wall`（顶点在格线上，网格与多边形重合）与故意按顺时针写的直角三角形 `blk_rock`（烘焙后逆时针；斜边上有 8 个格心，按“边界算阻挡”标为不可走）；多边形安全区 `safe_camp` 与圆形安全区 `safe_shrine`；出生点、复活点、刷新池圆、主环路各一；撤离点与一个未启用的精英点；不写 `camera_zoom`（产物按 1 写入）、两块镜头区域（圆、多边形各一）。
+
+期望结果：`expected.bake.json`（40×40 网格，不可走 132 格：矩形 8×12 格、三角形 36 格）与 `expected.probes.json`（254 个探针点、7 条探针线段）。D 线的 `shj-mapbake` 对它的输出必须与期望文件逐字节相同（P1-D02）；A 线、C 线用它写加载、判定与寻路测试。本图很小，距离类规则（普通怪出生点距安全边界 18 米等，`09`§3.1）不适用，烘焙工具的这类阈值要能按地图或参数关掉。

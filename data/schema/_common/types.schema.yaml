@@ -99,6 +99,7 @@ $defs:
   # 预算账户码，可带“/”分隔的修为账户（如 BUD-QUEST/CULT-QUEST，06_data/04§9.2）。
   budget_code: {type: string, pattern: "^[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*(/[A-Z][A-Z0-9_]*(-[A-Z0-9_]+)*)?$"}
   # 坐标对象（06_data/04§8.2 末段：position{x_m,y_m,z_m}, rotation_deg, radius_m）。
+  # 地图点位与区域的坐标只在地图源文件 data/maps/<map_id>/map.yaml（DEC-2026-107③），配置只写点位 ID（x-map-ref）。
   position:
     type: object
     additionalProperties: false
@@ -107,13 +108,3 @@ $defs:
       x_m: {$ref: "#/$defs/m"}
       y_m: {$ref: "#/$defs/m"}
       z_m: {$ref: "#/$defs/m"}
-  # 点位：坐标对象加点位 ID（白盒点位，P1 起由地图数据定格式）。
-  point:
-    type: object
-    additionalProperties: false
-    required: [point_id, position, rotation_deg, radius_m]
-    properties:
-      point_id: {$ref: "#/$defs/object_id"}
-      position: {$ref: "#/$defs/position"}
-      rotation_deg: {type: integer, minimum: 0, maximum: 359, x-unit: deg}
-      radius_m: {$ref: "#/$defs/m"}

@@ -83,6 +83,15 @@ func writeCanonString(b *strings.Builder, s string) {
 	b.WriteByte('"')
 }
 
+// CanonicalJSON serializes a parsed YAML or JSON tree (yamlx values) per
+// data/README.md §7 step 1. Map sources and bake products reuse it
+// (data/maps/README.md §4).
+func CanonicalJSON(v any) []byte { return canonicalJSON(v) }
+
+// TreeHash is the SHA-256 of a tree's canonical JSON, lowercase hex
+// (data/README.md §7 step 2).
+func TreeHash(v any) string { return sha256Hex(canonicalJSON(v)) }
+
 func sha256Hex(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])

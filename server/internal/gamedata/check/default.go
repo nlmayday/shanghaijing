@@ -8,6 +8,10 @@ const (
 	ExtraSkillBudget  = "CFG-X-SKILL-BUDGET"
 	ExtraStatusStacks = "CFG-X-STATUS-STACKS"
 	ExtraMaxTargets   = "CFG-X-SKILL-MAX-TARGETS"
+	// ExtraMapSource and ExtraMapRefs: map source files and configuration
+	// references to their points and areas (P1-S05, DEC-2026-107③).
+	ExtraMapSource = "CFG-X-MAP-SOURCE"
+	ExtraMapRefs   = "CFG-X-MAP-REFS"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -85,7 +89,7 @@ func secondBatch() []Check {
 	return []Check{
 		numbered("CFG-CHK-008", []string{"quest"}, checkQuests),
 		numbered("CFG-CHK-009", []string{"world"}, checkWorld,
-			"点位与边界的形状为临时写法（ISS-110），P1 定地图数据格式后改读 data/maps"),
+			"点位越界与重叠：坐标在地图源文件（DEC-2026-107③），只在 shj-cfg check 读入 data/maps 时检查；运行时加载器跳过"),
 		numbered("CFG-CHK-010", []string{"npc"}, checkNPCs),
 		withRequires(numbered("CFG-CHK-011", nil, checkText), requireText),
 		numbered("CFG-CHK-012", []string{"commerce"}, checkSKUs,
@@ -101,5 +105,9 @@ func secondBatch() []Check {
 		numbered("CFG-CHK-022", []string{"account"}, checkCapacity),
 		numbered("CFG-CHK-025", []string{"world"}, checkSpawnAndInstances),
 		numbered("CFG-CHK-026", []string{"govern", "liveops"}, checkSanctionsAndComp),
+		{ID: ExtraMapSource, Title: "地图源文件：Schema、map_id 与目录名、地图内 ID 唯一、样例期望文件的哈希（data/maps/README.md §2.5）",
+			Level: LevelBlocking, Run: checkMapSources, Requires: requireMaps, Extra: true},
+		{ID: ExtraMapRefs, Title: "配置引用的地图点位与区域存在且类型匹配，maps 行与地图源文件一致（DEC-2026-107③；data/maps/README.md §6）",
+			Level: LevelBlocking, Run: checkMapRefs, Requires: requireMaps, Extra: true},
 	}
 }
