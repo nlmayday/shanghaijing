@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -40,6 +42,7 @@ type stack struct {
 	clk  *clock.Fake
 	f    *persisttest.Fixture
 	logs *syncBuffer
+	db   *accountdb.Store
 }
 
 // syncBuffer is a goroutine-safe log sink.
@@ -90,7 +93,28 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &stack{svc: svc, clk: clk, f: f, logs: logs}
+	return &stack{svc: svc, clk: clk, f: f, logs: logs, db: db}
+}
+
+func itoa(v int64) string { return strconv.FormatInt(v, 10) }
+
+// flushPrefix deletes every key of the test prefix (except the fixture's
+// own marker), as if Redis had lost its data.
+func (s *stack) flushPrefix(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	it := s.f.Redis.Scan(ctx, 0, s.f.Prefix+"*", 200).Iterator()
+	for key := range it.Vals(ctx) {
+		if strings.HasSuffix(key, "__created") {
+			continue
+		}
+		if err := s.f.Redis.Del(ctx, key).Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := it.Err(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (s *stack) register(t *testing.T, name, dev, ip string) error {

@@ -35,6 +35,7 @@ type AccountBackend interface {
 	Register(ctx context.Context, in account.RegisterInput) (int64, error)
 	Login(ctx context.Context, in account.LoginInput) (account.LoginResult, error)
 	ConfirmTakeover(ctx context.Context, takeoverToken string, confirm bool) (account.IssuedSession, error)
+	Logout(ctx context.Context, sessionToken string) error
 }
 
 // AccountServer routes the account service methods.
@@ -55,6 +56,7 @@ func NewAccountServer(backend AccountBackend, logger log.Logger, ip ClientIPFunc
 		"Register":        s.register,
 		"Login":           s.login,
 		"ConfirmTakeover": s.confirmTakeover,
+		"Logout":          s.logout,
 	}
 	return s
 }

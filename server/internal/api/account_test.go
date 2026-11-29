@@ -26,6 +26,13 @@ type fakeBackend struct {
 	gotTakeover string
 	gotConfirm  bool
 	takeoverErr error
+	gotLogout   string
+	logoutErr   error
+}
+
+func (f *fakeBackend) Logout(_ context.Context, token string) error {
+	f.gotLogout = token
+	return f.logoutErr
 }
 
 func (f *fakeBackend) Login(_ context.Context, in account.LoginInput) (account.LoginResult, error) {
