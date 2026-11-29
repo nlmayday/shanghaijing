@@ -150,6 +150,7 @@ rows:
 - id: shield
   display_name_key: loc.status.shield.name
   status_id: shield
+  icon_id: SKL_SHIELD_DEFAULT_ICON_V001
   category: SHIELD
   stack_rule: HIGHEST
   dispel_level: BUFF_DISPEL_ONLY
@@ -159,6 +160,7 @@ rows:
 - id: super_armor
   display_name_key: loc.status.super_armor.name
   status_id: super_armor
+  icon_id: SKL_SUPERARMOR_DEFAULT_ICON_V001
   category: SUPER_ARMOR
   stack_rule: REFRESH_SAME_SOURCE
   dispel_level: NONE
@@ -177,6 +179,7 @@ rows:
 - id: flaw
   display_name_key: loc.status.flaw.name
   status_id: flaw
+  icon_id: SKL_FLAW_DEFAULT_ICON_V001
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
   max_stacks: 1
@@ -187,6 +190,7 @@ rows:
 - id: sword_qi
   display_name_key: loc.status.sword_qi.name
   status_id: sword_qi
+  icon_id: SKL_SWORDQI_DEFAULT_ICON_V001
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
   max_stacks: 3

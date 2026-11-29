@@ -23,3 +23,4 @@ rows:
     manual_ids: [qmj_shafa, qmj_qingyuan]
     allowed_weapon_tags: [sword]
     starting_bundle_id: bundle_start_qingming
+    creatable_this_phase: true

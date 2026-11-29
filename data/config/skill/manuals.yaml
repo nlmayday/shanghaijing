@@ -17,6 +17,7 @@ rows:
 - id: qmj_sha
   display_name_key: loc.manual.qmj_sha.name
   manual_id: qmj_sha
+  icon_id: SKL_QMJSHA_DEFAULT_ICON_V001
   class_id: qmj
   shallow_skill_id: qmj_s1
   finisher_skill_id: qmj_s2
@@ -39,6 +40,7 @@ rows:
 - id: qmj_qing
   display_name_key: loc.manual.qmj_qing.name
   manual_id: qmj_qing
+  icon_id: SKL_QMJQING_DEFAULT_ICON_V001
   class_id: qmj
   shallow_skill_id: qmj_q1
   finisher_skill_id: qmj_q2

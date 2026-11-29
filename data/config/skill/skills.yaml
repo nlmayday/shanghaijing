@@ -34,7 +34,7 @@ rows:
   range_m: 2.2
   windup_ms: 0
   commit_at_ms: 0
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 0
   cancel_rule: DEFAULT
   movement_rule: null
@@ -96,7 +96,7 @@ rows:
   range_m: 2.5
   windup_ms: 250
   commit_at_ms: 250
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 5000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -109,7 +109,7 @@ rows:
   radius: 2.5
   length: null
   width: null
-  angle: null
+  angle: 90
   max_targets: 5
   collision: NONE
   line_of_sight: true
@@ -158,7 +158,7 @@ rows:
   range_m: 6
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: DASH
@@ -221,7 +221,7 @@ rows:
   range_m: 3.5
   windup_ms: 350
   commit_at_ms: 350
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 9000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -234,7 +234,7 @@ rows:
   radius: 3.5
   length: null
   width: null
-  angle: null
+  angle: 90
   max_targets: 5
   collision: NONE
   line_of_sight: true
@@ -283,7 +283,7 @@ rows:
   range_m: null
   windup_ms: 650
   commit_at_ms: 650
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 16000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -317,7 +317,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: VFX_QMJS1_TELEGRAPH_GROUND_V001
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -345,7 +345,7 @@ rows:
   range_m: 7
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 18000
   cancel_rule: DEFAULT
   movement_rule: DASH_TO_TARGET
@@ -407,7 +407,7 @@ rows:
   range_m: 0
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 10000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -469,7 +469,7 @@ rows:
   range_m: 5
   windup_ms: 800
   commit_at_ms: 800
-  recovery_ms: null
+  recovery_ms: 0
   cooldown_ms: 20000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -503,7 +503,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: VFX_QMJQ2_TELEGRAPH_GROUND_V001
   cast_cue: null
   impact_cue: null
   vfx_cue: null

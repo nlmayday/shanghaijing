@@ -5,7 +5,7 @@ type: object
 x-sources: [06_data/04§5.2]
 x-primary: class_id
 required: [class_id, base_resource_id, base_attack_interval_ms, basic_attack_skill_id, active_skill_ids, manual_ids,
-  allowed_weapon_tags, starting_bundle_id]
+  allowed_weapon_tags, starting_bundle_id, creatable_this_phase]
 properties:
   class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   # base_resource_id 是 resource_rules.resource_id 的引用目标（06_data/04§5.7）。
@@ -35,4 +35,6 @@ properties:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
     x-target: quest/reward_bundles
+  # 本阶段可创建（P1-F01）：新建角色只能选为真的门派；P1 只有剑修（qmj）为真，后续阶段开放门派时改此值。
+  creatable_this_phase: {type: boolean}
 unevaluatedProperties: false

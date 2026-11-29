@@ -10,6 +10,10 @@ export const KEY_PATTERN = /^loc\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/u;
 const LITERAL_KEY = /["'`](loc\.[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)["'`]/gu;
 const TEMPLATE_PREFIX = /`(loc\.[a-z][a-z0-9_.]*\.)\$\{/gu;
 
+// 配置内容文案（门派、技能、状态、功法）由 data/config 里的 name_key、desc_key 引用，代码里不出现字面键，不按“没用到”报。
+// 它们是否被配置引用由服务端的配置测试检查（P1-F01）。
+const CONFIG_DOMAINS = ["loc.class.", "loc.skill.", "loc.status.", "loc.manual.", "loc.effect."];
+
 export interface SourceFile {
   readonly file: string;
   readonly text: string;
@@ -37,7 +41,7 @@ export function checkCopyUsage(table: Readonly<Record<string, string>>, sources:
       hits.forEach((k) => used.add(k));
     }
   }
-  return { unused: keys.filter((k) => !used.has(k)).sort(), missing };
+  return { unused: keys.filter((k) => !used.has(k) && !CONFIG_DOMAINS.some((d) => k.startsWith(d))).sort(), missing };
 }
 
 function walk(dir: string): string[] {

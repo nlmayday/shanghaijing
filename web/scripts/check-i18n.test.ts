@@ -17,6 +17,13 @@ describe("文案表与代码对照", () => {
     expect(r.missing).toEqual([]);
   });
 
+  it("配置内容文案（loc.skill 等）由配置引用，代码里没有字面键也不报没用到", () => {
+    const r = checkCopyUsage({ ...table, "loc.skill.qmj_a1.name": "破军斩", "loc.class.qmj.name": "青冥剑宗" }, [
+      { file: "src/a.tsx", text: '"loc.ui.home.title" "loc.ui.home.unused" `loc.ui.quality.${id}`' },
+    ]);
+    expect(r.unused).toEqual([]);
+  });
+
   it("代码用了但文案表没有：报出并指出文件", () => {
     const r = checkCopyUsage(table, [
       { file: "src/a.tsx", text: 't("loc.ui.home.title"); t("loc.ui.home.subtitle"); `loc.ui.quality.${q}` "loc.ui.home.unused"' },

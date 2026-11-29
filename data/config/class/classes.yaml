@@ -24,6 +24,7 @@ rows:
   manual_ids: [qmj_sha, qmj_qing]
   allowed_weapon_tags: [qmj]
   starting_bundle_id: null
+  creatable_this_phase: true
 - id: zyw
   display_name_key: loc.class.zyw.name
   class_id: zyw
@@ -34,6 +35,7 @@ rows:
   manual_ids: [zyw_jin, zyw_xue]
   allowed_weapon_tags: [zyw]
   starting_bundle_id: null
+  creatable_this_phase: false
 - id: bcd
   display_name_key: loc.class.bcd.name
   class_id: bcd
@@ -44,6 +46,7 @@ rows:
   manual_ids: [bcd_du, bcd_hui]
   allowed_weapon_tags: [bcd]
   starting_bundle_id: null
+  creatable_this_phase: false
 - id: wly
   display_name_key: loc.class.wly.name
   class_id: wly
@@ -54,3 +57,4 @@ rows:
   manual_ids: [wly_qi, wly_feng]
   allowed_weapon_tags: [wly]
   starting_bundle_id: null
+  creatable_this_phase: false
