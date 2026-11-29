@@ -90,6 +90,12 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 
 几何本身的检查（多边形自相交、顶点越界、点位落在阻挡里、可达性、距离规则）由烘焙工具做（P1-D02）。可达性按 DEC-2026-111②：0.5 米网格八邻接、斜走不切角，地图内所有出生点、复活点两两可达，失败时报出两个点的 ID；`enabled: false` 的对象只做边界检查（DEC-2026-111④）。
 
+占地检查（`MAP-FOOTPRINT`，所有地图都做，只看 `enabled` 的对象）：依据 `docs/architecture/world-projection.md` §4“需要留出玩法空间的地方不要被建筑主体占住”。
+
+- 占地对象：`markers` 里 `marker_type` 为 `LANDMARK`（地标）、`TRIBULATION`（渡劫台）、`BOSS_ARENA`（妖王场地）的点位，占地范围取它的圆。
+- 玩法空间：刷新圆（`spawn_circles`）、撤离读条圈（`markers/EXTRACTION`）、NPC 站位（`markers/NPC`）、出生点与复活点（`spawn_points`、`respawn_points`，取各自的圆）。
+- 占地对象的圆不得与任何玩法空间的圆重叠，两个占地对象的圆之间也不得重叠；圆心距小于两半径之和算重叠，恰好相切不算。失败时报出两个对象 ID。
+
 距离类规则（参数集 `world/params/WORLD-MAP-RULES-V1`，`test_` 地图默认关闭）：
 
 | 规则 | 检查 | 参数 |

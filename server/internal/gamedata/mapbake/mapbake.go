@@ -50,6 +50,7 @@ const (
 	CheckProbe       = "MAP-PROBE"        // probe segment names repeat
 	CheckCampWalk    = "MAP-CAMP-WALK"    // nearest pool too long a walk from a spawn point
 	CheckExtractWalk = "MAP-EXTRACT-WALK" // nearest extraction point too long a walk from a pool
+	CheckFootprint   = "MAP-FOOTPRINT"    // a footprint object overlaps play space or another footprint
 )
 
 // Rules are the distance rules. Distance false skips the distance-type

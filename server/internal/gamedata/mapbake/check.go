@@ -23,6 +23,7 @@ func Check(m *Map, r Rules) []Issue {
 	}
 	g := newGeom(m)
 	c.points(g)
+	c.footprints()
 	gr := newGrid(m, g)
 	c.reach(g, gr)
 	if r.Distance {
