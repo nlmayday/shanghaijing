@@ -174,7 +174,7 @@ func TestLuck(t *testing.T) {
 	}
 	ev := elite("M304", 10)
 	ev.Luck = 40
-	if d, _ := GradePool(p, ev); d.Weights[2] != 1500 || d.Weights[0] != 3000 {
+	if d, _ := GradePool(p, ev); d.Weights[2] != 5000 || d.Weights[0] != 0 {
 		t.Fatalf("luck changed the elite pool: %v", d.Weights)
 	}
 }
@@ -409,8 +409,8 @@ func fullCoverage(p Params) Params {
 
 // 10 §10.1 checks by fixed-seed sampling at the DEC-2026-097 set rate 30%:
 // raid boss 1.20 sets and 0.14 uniques per kill (4×30%, 4×70%×5%), region
-// boss 0.36 and 0.042, field elite 1.575% and 0.184%; raid draws are all
-// treasure or better.
+// boss 0.54 and 0.063, field elite 5.25% and 0.6125% (elite and region boss
+// grade weights per DEC-2026-112); raid draws are all treasure or better.
 func TestReplacementRatesByFixedSeed(t *testing.T) {
 	p, _ := testParams(t)
 	p = fullCoverage(p)
@@ -422,7 +422,7 @@ func TestReplacementRatesByFixedSeed(t *testing.T) {
 		kills     int
 		draws     int
 		pTreasure float64
-	}{{"RAID_BOSS", 250_000, 4, 1}, {"REGION_BOSS", 500_000, 2, 0.60}, {"ELITE", 1_000_000, 1, 0.35 * 0.15}}
+	}{{"RAID_BOSS", 250_000, 4, 1}, {"REGION_BOSS", 500_000, 2, 0.90}, {"ELITE", 1_000_000, 1, 0.35 * 0.50}}
 	for i, c := range cases {
 		t.Run(c.tier, func(t *testing.T) {
 			t.Parallel()

@@ -46,13 +46,15 @@ rows:
 - id: elite
   display_name_key: loc.loot.quality_pool.elite
   pool_source: FIELD_ELITE
-  quality_weights: {fan: 3000, ling: 5500, bao: 1500, xian: 0, shen: 0}
+  # DEC-2026-112①：原 3000/5500/1500/0/0（P1-D20 方案 K）。
+  quality_weights: {fan: 0, ling: 5000, bao: 5000, xian: 0, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: region_boss
   display_name_key: loc.loot.quality_pool.region_boss
   pool_source: REGION_BOSS
-  quality_weights: {fan: 0, ling: 4000, bao: 5500, xian: 500, shen: 0}
+  # DEC-2026-112①：原 0/4000/5500/500/0（P1-D20 方案 K）。
+  quality_weights: {fan: 0, ling: 1000, bao: 8500, xian: 500, shen: 0}
   luck_rule_ref: NONE
   version: 1
 - id: raid_boss
