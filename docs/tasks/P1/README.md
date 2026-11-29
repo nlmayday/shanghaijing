@@ -121,7 +121,7 @@
     - [ ] 写一份 P0 公式库调用面清单：世界运行时允许调用哪些函数、输入输出类型
   - 完成标准：各接口有空实现，`go build ./...` 通过；`go vet` 的导入检查确认没有包依赖 `gateway`、`api`、`gmapi`
 
-- [ ] **P1-S05 地图数据格式与烘焙产物格式**（S；依赖 P1-S02）
+- [x] **P1-S05 地图数据格式与烘焙产物格式**（S；依赖 P1-S02）
   - 依据：`02_requirements/09`§9；`03_content/10`§1、§2；`05_technology/01`§8.1“路径”一行；`docs/architecture/world-projection.md`§1、§2；FR-MAP-001、FR-MOVE-001
   - 实现：
     - [ ] 地图源文件格式 `data/maps/<地图ID>/map.yaml`：米制坐标，西南角为原点；阻挡多边形、安全区、出生点、复活点、刷新池圆、路线折线
@@ -221,3 +221,4 @@
 | 2026-11-29 | 新增参数集 Schema 机制：`data/schema/<域>/params/<参数集ID>.schema.yaml`，按键引用 `_common/param_entry.schema.yaml`，加载时逐键校验（缺键、多键、类型或单位不符拒绝）；规则写入 data/README.md §1、§6（5a74d2a） | P0 参数集只按通用形状校验，代码直读的参数集缺键也能加载 | P1-D01 及以后所有新增参数集；ISS-135 |
 | 2026-11-29 | P1-S01 协议（48cd168）：账号与 GM 走 HTTP + JSON（AccountService、GmDebugService，照 CalcService 惯例），信封 B 段与 GM 段 P1 不用；负载分类用 `(payload_class)` 选项按负载类型查，不上线传；公共类型拆到 `common_types.proto`、战斗消息拆到 `world_combat.proto`（避免循环引用）；坐标 `Vec2{x_mm,y_mm}`、朝向 `angle_mdeg`；已发布字段台账 `proto/shj/v1/published.txt` 由测试锁定；为编译新增错误码文案进 `web/src/i18n`（69 条，C 线复核措辞） | 协议循环引用、与 P1-B02/D07 的 HTTP 接口一致 | P1-B02、P1-B03、P1-D07、P1-C 线界面文案、P1-S04 |
 | 2026-11-29 | P1-S03 表结构草案与 Redis 键约定写入 `server/internal/persist/README.md`§5、§6：迁移编号 `00002`–`00006` 一表一个；状态列用草案码；`character_world_state` 不由建角事务建行（无行 = 首次进入，用出生点）；冷却存到期 Unix 毫秒；限流账号维按登录标识哈希计数；会话、票据有效期缺参数，在线租约 TTL 建议取 `net.disconnect_timeout_ms` | 设计缺状态机器码、`age_band` 值域、会话与票据有效期参数，境界与红名、曾用名、状态快照无表 | P1-B01、P1-B03、P1-B04、P1-B05、P1-B06、P1-B09、P1-B10、P1-D01；ISS-138、ISS-139 |
+| 2026-11-29 | P1-S05（22e381f）：地图目录与 `map_id` 按 DEC-2026-081 小写，W01 的源文件为 `data/maps/w01/map.yaml`（原文写 `W01/`）；烘焙产物 `dist/maps/<id>/map.bake.json`，最终判定用边表、网格只用于寻路（对角线最大约 0.354 米误差）；0.25 米检查按 data/maps/README.md §5 的探针文件；样例地图 `test_s05_square`，D02 的出生距离类阈值需能对 `test_` 地图关闭；配置不得引用 `test_` 地图 | DEC-2026-081 ID 小写规则；样例地图尺寸小于正式地图阈值 | P1-D02、P1-D03、P1-A 线移动与可见范围任务、P1-C08 |
