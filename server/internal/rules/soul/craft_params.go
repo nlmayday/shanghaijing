@@ -28,9 +28,12 @@ type AffinityTier struct {
 
 // RepairParams is SOUL-REPAIR-V1 (02_requirements/24 §5).
 type RepairParams struct {
-	PointsPerUnit        int
-	StoneBase            int64 // per unit, × r_soul
-	Cap                  int   // affinity_cap
+	PointsPerUnit int
+	StoneBase     int64 // per unit, × r_soul
+	// StoneBaseByGrade overrides StoneBase for the listed grades (凡品 24,
+	// DEC-2026-112); grades not listed use StoneBase.
+	StoneBaseByGrade     map[build.Grade]int64
+	Cap                  int // affinity_cap
 	ExpectedLossCapRatio num.BPS
 	Fragments            map[build.Grade]int64 // quality_fragment_cost per unit
 }

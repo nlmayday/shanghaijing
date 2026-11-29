@@ -14,7 +14,7 @@ meta:
   id: soul-repair-v1
   display_name_key: loc.param.soul_repair_v1.name
 params:
-  quality_fragment_cost.fan: {type: _count, value: 1}
+  quality_fragment_cost.fan: {type: _count, value: 0}  # DEC-2026-112（原 1）
   quality_fragment_cost.ling: {type: _count, value: 1}
   quality_fragment_cost.bao: {type: _count, value: 2}
   quality_fragment_cost.xian: {type: _count, value: 3}
@@ -23,4 +23,5 @@ params:
   affinity_cap: {type: _count, value: 100}
   expected_loss_cap_ratio: {type: _bps, value: 5000}
   spirit_stone_base: {type: _amount, value: 100}
+  spirit_stone_base.fan: {type: _amount, value: 24}  # 凡品专用每档灵石系数，DEC-2026-112
   fragment_stone_value: {type: _amount, value: 40}

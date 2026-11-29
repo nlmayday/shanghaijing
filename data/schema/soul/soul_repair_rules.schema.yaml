@@ -13,6 +13,11 @@ properties:
   quality_fragment_cost:
     $ref: ../_common/types.schema.yaml#/$defs/quality_map
     additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 按品阶覆盖每档灵石系数（24§5，DEC-2026-112）；未列出的品阶用参数集的 spirit_stone_base。
+  quality_spirit_stone_base:
+    type: object
+    propertyNames: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+    additionalProperties: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   spirit_formula_ref: {$ref: ../_common/types.schema.yaml#/$defs/formula}
   r_source: {const: SOUL_REALM}
   points_per_unit: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}

@@ -2,7 +2,7 @@
 # soul_affinity_rules、natal_rules；§10 soul_repair_rules）。出处：
 #   02_requirements/08 §10（本命品阶随境界、重选费 ceil(300×r)、突破后首次免费）、§12（合成）、§13（洗练）、
 #   §14（分解碎片）、§15（契合度四段）、§15.1（死亡扣减）、§9.2（守元）；
-#   02_requirements/24 §5（SOUL-REPAIR-V1：每 10 点一档、按品阶碎片、ceil(100×r_soul) 灵石、上限 100、费用不超过条件掉魂期望损失的 50%）；
+#   02_requirements/24 §5（SOUL-REPAIR-V1：每 10 点一档、按品阶碎片、凡品 ceil(24×r_soul)、灵品及以上 ceil(100×r_soul) 灵石、上限 100、费用不超过条件掉魂期望损失的 50%；DEC-2026-112）；
 #   02_requirements/11 §5.3。
 # fuse from_quality to_quality parent_count essence stone_base jitter_min_bps jitter_max_bps parent_categories
 fuse fan ling 3 5 100 -200 200 WILD,FUSED
@@ -32,12 +32,14 @@ death_loss HUANG 5
 death_loss XUAN 8
 death_loss DI 12
 death_loss TIAN 15
-# repair：points_per_unit、stone_base、affinity_cap、expected_loss_cap_ratio_bps；repair_fragment quality_id fragments
+# repair：points_per_unit、stone_base、affinity_cap、expected_loss_cap_ratio_bps；repair_fragment quality_id fragments；
+# repair_stone_base_grade quality_id base：按品阶覆盖 stone_base（DEC-2026-112）
 repair_points_per_unit 10
 repair_stone_base 100
+repair_stone_base_grade fan 24
 repair_affinity_cap 100
 repair_expected_loss_cap_ratio_bps 5000
-repair_fragment fan 1
+repair_fragment fan 0
 repair_fragment ling 1
 repair_fragment bao 2
 repair_fragment xian 3

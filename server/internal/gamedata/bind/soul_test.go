@@ -104,6 +104,12 @@ func checkSoulCraft(t *testing.T, c soul.CraftParams) {
 		if c.SalvageFragments[g] != mustInt(t, kv["salvage "+string(g)][2]) || c.Repair.Fragments[g] != mustInt(t, kv["repair_fragment "+string(g)][2]) {
 			t.Errorf("fragments of %s: salvage %d repair %d", g, c.SalvageFragments[g], c.Repair.Fragments[g])
 		}
+		// Per-grade repair stone base (DEC-2026-112): only grades listed in
+		// the fixture override the shared base.
+		got, ok := c.Repair.StoneBaseByGrade[g]
+		if w := kv["repair_stone_base_grade "+string(g)]; (w != nil) != ok || (ok && got != mustInt(t, w[2])) {
+			t.Errorf("repair stone base of %s: %d (set %v), fixture %v", g, got, ok, w)
+		}
 	}
 	if int64(c.StablePassiveScale) != mustInt(t, kv["stable_passive_scale_bps"][1]) || configID(string(c.StableMutation)) != kv["stable_mutation"][1] {
 		t.Errorf("stable %s %d", c.StableMutation, c.StablePassiveScale)

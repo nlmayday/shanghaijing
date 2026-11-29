@@ -281,11 +281,19 @@ func TestRepairCost(t *testing.T) {
 	if r.Units != 6 || r.Fragments != 24 || r.SpiritStone != 1200 || r.CompatibilityAfter != 100 {
 		t.Errorf("repair %+v", r)
 	}
+	// 凡品: no fragment and ceil(24 × 1.415) = 34 stone (DEC-2026-112);
+	// 灵品 keeps 1 fragment and ceil(100 × 1.415) = 142.
 	inst.Grade, inst.SoulRealm, inst.Compatibility = "fan", "zhuji", 95
 	r, _ = RepairCost(p, inst, CategoryWild, 3)
-	if r.Units != 1 || r.Fragments != 1 || r.SpiritStone != 142 || r.CompatibilityAfter != 98 {
+	if r.Units != 1 || r.Fragments != 0 || r.SpiritStone != 34 || r.CompatibilityAfter != 98 {
 		t.Errorf("partial repair %+v", r)
 	}
+	inst.Grade = "ling"
+	r, _ = RepairCost(p, inst, CategoryWild, 3)
+	if r.Units != 1 || r.Fragments != 1 || r.SpiritStone != 142 || r.CompatibilityAfter != 98 {
+		t.Errorf("partial ling repair %+v", r)
+	}
+	inst.Grade = "fan"
 	inst.Compatibility = 100
 	r, _ = RepairCost(p, inst, CategoryWild, 10)
 	if r.Units != 0 || r.SpiritStone != 0 {

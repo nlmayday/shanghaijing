@@ -42,16 +42,19 @@ func TestRepairUnitCap(t *testing.T) {
 func TestCappedRepairCost(t *testing.T) {
 	p := loadParams(t)
 	fan := build.SoulInstance{Grade: "fan", SoulRealm: "lianqi", Compatibility: 85}
+	ling := build.SoulInstance{Grade: "ling", SoulRealm: "lianqi", Compatibility: 85}
 	cases := []struct {
 		name                            string
 		inst                            build.SoulInstance
 		basis                           RepairCapBasis
 		frag, stone, fragWaived, stWaiv int64
 	}{
+		// Wild fan at huang: 24 stone per unit ≤ cap 25, nothing waived (DEC-2026-112).
+		{"wild fan at system minimum", fan, RepairCapBasis{Valuation: 1000, DropRate: 500, FragmentValue: 40}, 0, 48, 0, 0},
 		// Cap 25 < one fragment (40): no fragment charged, 25 stone; 2 units.
-		{"wild fan at system minimum", fan, RepairCapBasis{Valuation: 1000, DropRate: 500, FragmentValue: 40}, 0, 50, 2, 150},
-		// Cap 75: one fragment (40) first, then 35 stone per unit.
-		{"wild fan at 3× valuation", fan, RepairCapBasis{Valuation: 3000, DropRate: 500, FragmentValue: 40}, 2, 70, 0, 130},
+		{"cap below one fragment", ling, RepairCapBasis{Valuation: 1000, DropRate: 500, FragmentValue: 40}, 0, 50, 2, 150},
+		// Wild ling at huang, cap 75: one fragment (40) first, then 35 stone per unit.
+		{"wild ling at huang", ling, RepairCapBasis{Valuation: 3000, DropRate: 500, FragmentValue: 40}, 2, 70, 0, 130},
 		// Bound ling at xuan: 140 ≤ 150, nothing waived.
 		{"bound ling", build.SoulInstance{Grade: "ling", SoulRealm: "lianqi", Compatibility: 85},
 			RepairCapBasis{Valuation: 3000, DropRate: 1000, FragmentValue: 40}, 2, 200, 0, 0},
@@ -85,9 +88,8 @@ func TestCappedRepairCost(t *testing.T) {
 func TestPayRepairStoneTopUp(t *testing.T) {
 	p := loadParams(t)
 	ling := build.SoulInstance{Grade: "ling", SoulRealm: "lianqi", Compatibility: 85}
-	fan := build.SoulInstance{Grade: "fan", SoulRealm: "lianqi", Compatibility: 85}
 	boundLing := RepairCapBasis{Valuation: 3000, DropRate: 1000, FragmentValue: 40}
-	fan3x := RepairCapBasis{Valuation: 3000, DropRate: 500, FragmentValue: 40}
+	wildLingHuang := RepairCapBasis{Valuation: 3000, DropRate: 500, FragmentValue: 40}
 	cases := []struct {
 		name               string
 		inst               build.SoulInstance
@@ -100,9 +102,9 @@ func TestPayRepairStoneTopUp(t *testing.T) {
 		{"enough fragments", ling, boundLing, 5, 2, 0, 200, []RepairTierCharge{{1, 100}, {1, 100}}},
 		{"one fragment short", ling, boundLing, 1, 1, 40, 240, []RepairTierCharge{{1, 100}, {0, 140}}},
 		{"no fragments", ling, boundLing, 0, 0, 80, 280, []RepairTierCharge{{0, 140}, {0, 140}}},
-		// Wild fan at 3× valuation: cap 75 = 1 fragment (40) + 35 stone; the
+		// Wild ling at huang: cap 75 = 1 fragment (40) + 35 stone; the
 		// top-up fills each tier exactly to its cap.
-		{"capped, no fragments", fan, fan3x, 0, 0, 80, 150, []RepairTierCharge{{0, 75}, {0, 75}}},
+		{"capped, no fragments", ling, wildLingHuang, 0, 0, 80, 150, []RepairTierCharge{{0, 75}, {0, 75}}},
 	}
 	for _, c := range cases {
 		r, err := PayRepair(p, c.inst, CategoryWild, 15, c.basis, c.held)

@@ -98,7 +98,9 @@ type RepairResult struct {
 
 // RepairCost prices restoring up to points of compatibility with
 // SOUL-REPAIR-V1: every started unit of points costs grade fragments and
-// ceil(base × r_soul) spirit stone; compatibility never exceeds the cap.
+// ceil(base × r_soul) spirit stone, base being the grade's own stone base
+// when it has one (凡品, DEC-2026-112) and StoneBase otherwise;
+// compatibility never exceeds the cap.
 func RepairCost(p Params, inst build.SoulInstance, cat SourceCategory, points int) (RepairResult, error) {
 	r := p.Craft.Repair
 	if !slices.Contains(p.Craft.AffinityCategories, cat) {
@@ -113,12 +115,20 @@ func RepairCost(p Params, inst build.SoulInstance, cat SourceCategory, points in
 	if err != nil {
 		return RepairResult{}, err
 	}
-	per, err := p.realmFee(inst.SoulRealm, r.StoneBase)
+	per, err := p.realmFee(inst.SoulRealm, r.stoneBase(inst.Grade))
 	if err != nil {
 		return RepairResult{}, err
 	}
 	return RepairResult{FormulaVersion: p.FormulaVersion, Units: units, Fragments: units * frag,
 		SpiritStone: units * per, CompatibilityAfter: inst.Compatibility + points}, nil
+}
+
+// stoneBase is the per-unit spirit stone base of grade g before × r_soul.
+func (r RepairParams) stoneBase(g build.Grade) int64 {
+	if b, ok := r.StoneBaseByGrade[g]; ok {
+		return b
+	}
+	return r.StoneBase
 }
 
 // Fraction is an exact non-negative ratio Num/Den.
@@ -175,7 +185,7 @@ func RepairCapCheck(p Params, in RepairCapInput) ([]RepairCapRow, error) {
 
 func (p Params) capRow(in RepairCapInput, g build.Grade, tier string, realm RealmRow) (RepairCapRow, error) {
 	r := p.Craft.Repair
-	stone, err := realm.Radicand.Scale(r.StoneBase, p.Craft.FeeRounding)
+	stone, err := realm.Radicand.Scale(r.stoneBase(g), p.Craft.FeeRounding)
 	if err != nil {
 		return RepairCapRow{}, err
 	}

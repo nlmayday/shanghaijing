@@ -120,6 +120,12 @@ func bindRepair(c *bctx, cp *soul.CraftParams) error {
 	for g, ref := range asMap(row["quality_fragment_cost"]) {
 		cp.Repair.Fragments[build.Grade(g)] = r.intRef(asString(ref))
 	}
+	if over := asMap(row["quality_spirit_stone_base"]); len(over) > 0 {
+		cp.Repair.StoneBaseByGrade = map[build.Grade]int64{}
+		for g, ref := range over {
+			cp.Repair.StoneBaseByGrade[build.Grade(g)] = r.intRef(asString(ref))
+		}
+	}
 	mode, err := roundingOf(row, "spirit_formula_ref")
 	if err != nil {
 		return err

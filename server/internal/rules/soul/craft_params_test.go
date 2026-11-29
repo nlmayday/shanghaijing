@@ -28,7 +28,7 @@ func loadCraft(t testing.TB, p *Params) {
 	t.Helper()
 	c := CraftParams{WashFragments: map[build.Grade]int64{}, SalvageFragments: map[build.Grade]int64{},
 		DeathLoss: map[string]int{}, NatalGrades: map[build.RealmID]build.Grade{},
-		Repair: RepairParams{Fragments: map[build.Grade]int64{}}}
+		Repair: RepairParams{Fragments: map[build.Grade]int64{}, StoneBaseByGrade: map[build.Grade]int64{}}}
 	for _, r := range readRows(t, "testdata/craft.txt") {
 		v := func(i int) int64 { return atoi(t, r[i]) }
 		switch r[0] {
@@ -60,6 +60,8 @@ func loadCraft(t testing.TB, p *Params) {
 			c.Repair.PointsPerUnit = int(v(1))
 		case "repair_stone_base":
 			c.Repair.StoneBase = v(1)
+		case "repair_stone_base_grade":
+			c.Repair.StoneBaseByGrade[build.Grade(r[1])] = v(2)
 		case "repair_affinity_cap":
 			c.Repair.Cap = int(v(1))
 		case "repair_expected_loss_cap_ratio_bps":

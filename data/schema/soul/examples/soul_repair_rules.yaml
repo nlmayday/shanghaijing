@@ -22,6 +22,8 @@ rows:
       bao: param:SOUL-REPAIR-V1/quality_fragment_cost.bao
       xian: param:SOUL-REPAIR-V1/quality_fragment_cost.xian
       shen: param:SOUL-REPAIR-V1/quality_fragment_cost.shen
+    quality_spirit_stone_base:
+      fan: param:SOUL-REPAIR-V1/spirit_stone_base.fan
     spirit_formula_ref: {formula: soul.repair_spirit_cost, rounding: CEIL}
     r_source: SOUL_REALM
     points_per_unit: param:SOUL-REPAIR-V1/points_per_unit
