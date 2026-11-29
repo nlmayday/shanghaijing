@@ -1,18 +1,20 @@
 // 连接与重连状态机（05_technology/01 §4.1、§7；04_ux/02 §7）。
-// 纯逻辑：套接字、时钟、随机源都通过接口注入，测试用假服务器与假时钟。
+// 纯逻辑：套接字、时钟、随机源、票据来源都通过接口注入，测试用假服务器与假时钟。
 // 心跳间隔、断线判定时长、单帧上限只取握手下发值；重连节奏取注入的策略，不写死。
 import { create } from "@bufbuild/protobuf";
-import { HandshakeRequestSchema, HeartbeatSchema } from "../gen/shj/v1/common_pb";
+import { ErrorCode, HandshakeRequestSchema, HeartbeatSchema, PayloadClass } from "../gen/shj/v1/common_pb";
 import type { CopyKey } from "../i18n";
 import {
   CLIENT_PROTOCOL_VERSION,
   createDecoder,
   encodeEnvelope,
   evaluateHandshake,
+  payloadClassOf,
   type ConnectionParams,
   type DecodedFrame,
   type KnownPayload,
 } from "./codec";
+import { describeError, disconnectAction } from "./errors";
 import type { RequestIdGenerator } from "./request-id";
 
 export type TimerId = number & { readonly __timer: unique symbol };
@@ -56,6 +58,7 @@ export type ConnectionStatus =
   | "online"
   | "reconnecting"
   | "gave-up"
+  | "session-lost"
   | "upgrade-required"
   | "closed";
 
@@ -65,6 +68,8 @@ export interface ConnectionState {
   readonly attempt: number;
   /** 最近一次失败的文案键。 */
   readonly copyKey?: CopyKey;
+  /** 最近一次失败的服务端错误码。 */
+  readonly errorCode?: number;
   /** 重连中：下一次尝试的时间。 */
   readonly nextAttemptAt?: number;
   readonly params?: ConnectionParams;
@@ -77,19 +82,25 @@ export const TRANSITIONS: readonly (readonly [ConnectionStatus, ConnectionStatus
   ["connecting", "handshaking"],
   ["connecting", "reconnecting"],
   ["connecting", "gave-up"],
+  ["connecting", "session-lost"],
   ["handshaking", "online"],
   ["handshaking", "reconnecting"],
   ["handshaking", "gave-up"],
   ["handshaking", "upgrade-required"],
+  ["handshaking", "session-lost"],
   ["online", "reconnecting"],
+  ["online", "upgrade-required"],
+  ["online", "session-lost"],
   ["reconnecting", "connecting"],
   ["gave-up", "connecting"],
+  ["session-lost", "connecting"],
   ["closed", "connecting"],
   ["connecting", "closed"],
   ["handshaking", "closed"],
   ["online", "closed"],
   ["reconnecting", "closed"],
   ["gave-up", "closed"],
+  ["session-lost", "closed"],
 ];
 
 const ALLOWED = new Set(TRANSITIONS.map(([a, b]) => `${a}->${b}`));
@@ -107,25 +118,46 @@ export interface ConnectionDeps {
   readonly policy: ReconnectPolicy;
   readonly requestIds: RequestIdGenerator;
   readonly clientBuild: string;
+  /** 每次建立连接前取一张新的一次性票据；null 表示会话已失效，抛错表示暂时取不到。 */
+  readonly acquireTicket: () => Promise<string | null>;
+  /** 请求多久没有响应算“未知”；缺省取握手下发的断线判定时长。 */
+  readonly requestTimeoutMs?: number;
 }
+
+/**
+ * 请求状态：queued 离线排队；inflight 已发出等响应；unknown 超时或断线，结果未知；
+ * queried 上层已查询过结果、允许重试；done 已收到响应；none 不跟踪或不认识。
+ */
+export type RequestStatus = "queued" | "inflight" | "unknown" | "queried" | "done" | "none";
+export type RequestIssue = "frame-too-large" | "offline";
 
 export interface Connection {
   connect(): void;
   disconnect(): void;
   retry(): void;
-  /** 发起请求：离线时排队；断线未确认的在重连后用同一 ID 重发一次。返回请求 ID。 */
-  request(payload: KnownPayload): string;
+  /**
+   * 发送一条上行消息，返回请求 ID（不带请求 ID 的移动类返回空串）。按负载分类处理：
+   * 移动与连接控制类只在线时发，不排队、不跟踪；技能类带请求 ID 以便对上错误回复，也只在线时发；
+   * 其余命令类离线排队，发出后跟踪结果，超时或断线变“未知”，不自动重发。
+   */
+  send(payload: KnownPayload): string;
+  requestStatus(id: string): RequestStatus;
+  /** 上层查询过未知请求的结果后调用；只有“未知”的请求能标记。 */
+  markQueried(id: string): boolean;
+  /** 只有已标记查询的请求允许重试；沿用同一请求 ID，服务端按它幂等。 */
+  retryUnknown(id: string): boolean;
   getState(): ConnectionState;
   subscribe(listener: (state: ConnectionState) => void): () => void;
   onResponse(listener: (requestId: string, frame: DecodedFrame) => void): () => void;
   onPush(listener: (frame: DecodedFrame) => void): () => void;
-  onRequestError(listener: (requestId: string, error: "frame-too-large") => void): () => void;
+  onUnknown(listener: (requestId: string) => void): () => void;
+  onRequestError(listener: (requestId: string, error: RequestIssue) => void): () => void;
 }
 
-interface Pending {
+interface Entry {
   readonly payload: KnownPayload;
-  /** 已在哪个连接代次上发出过。 */
-  sentOn: number;
+  state: "queued" | "inflight" | "unknown" | "queried";
+  timer: TimerId | null;
 }
 
 const COMPLETED_MEMORY = 512;
@@ -141,6 +173,13 @@ function listeners<A extends unknown[]>() {
   };
 }
 
+const detail = (copyKey?: CopyKey, errorCode?: number) => ({
+  ...(copyKey === undefined ? {} : { copyKey }),
+  ...(errorCode === undefined ? {} : { errorCode }),
+});
+
+type SendResult = "sent" | "too-large" | "no-socket";
+
 export function createConnection(deps: ConnectionDeps): Connection {
   const { clock, policy } = deps;
   let state: ConnectionState = { status: "idle", attempt: 0 };
@@ -150,13 +189,14 @@ export function createConnection(deps: ConnectionDeps): Connection {
   let ack = 0n;
   let timers: TimerId[] = [];
   let watchdog: TimerId | null = null;
-  const pending = new Map<string, Pending>();
+  const entries = new Map<string, Entry>();
   const completed: string[] = [];
   const decoder = createDecoder();
   const stateListeners = listeners<[ConnectionState]>();
   const responseListeners = listeners<[string, DecodedFrame]>();
   const pushListeners = listeners<[DecodedFrame]>();
-  const errorListeners = listeners<[string, "frame-too-large"]>();
+  const unknownListeners = listeners<[string]>();
+  const errorListeners = listeners<[string, RequestIssue]>();
 
   const setState = (next: ConnectionState): void => {
     if (next.status !== state.status && !ALLOWED.has(`${state.status}->${next.status}`)) {
@@ -177,45 +217,75 @@ export function createConnection(deps: ConnectionDeps): Connection {
     watchdog = null;
   };
 
+  const markUnknown = (id: string): void => {
+    const entry = entries.get(id);
+    if (!entry || entry.state !== "inflight") return;
+    if (entry.timer !== null) clock.clearTimeout(entry.timer);
+    entry.timer = null;
+    entry.state = "unknown";
+    unknownListeners.emit(id);
+  };
+
   const teardown = (): void => {
     clearTimers();
     generation += 1;
     socket?.close();
     socket = null;
+    // 连接没了：已发出未响应的请求结果未知，重连后不重发。
+    for (const id of [...entries.keys()]) markUnknown(id);
   };
 
-  const sendFrame = (payload: KnownPayload, requestId: string, limit: number): boolean => {
-    if (!socket) return false;
+  const sendFrame = (payload: KnownPayload, requestId: string, limit: number): SendResult => {
+    if (!socket) return "no-socket";
     const encoded = encodeEnvelope({ seq: seq + 1n, ack, requestId, payload }, limit);
-    if (!encoded.ok) return false;
+    if (!encoded.ok) return "too-large";
     seq += 1n;
     socket.send(encoded.bytes);
-    return true;
+    return "sent";
   };
+
+  const requestTimeout = (): number => deps.requestTimeoutMs ?? state.params?.disconnectTimeoutMs ?? 0;
 
   const flushPending = (): void => {
     const limit = state.params?.maxFrameBytes ?? 0;
-    for (const [id, p] of pending) {
-      if (p.sentOn === generation) continue;
-      if (sendFrame(p.payload, id, limit)) p.sentOn = generation;
-      else {
-        pending.delete(id);
+    for (const [id, entry] of entries) {
+      if (entry.state !== "queued") continue;
+      const result = sendFrame(entry.payload, id, limit);
+      if (result === "sent") {
+        entry.state = "inflight";
+        entry.timer = clock.setTimeout(() => markUnknown(id), requestTimeout());
+      } else if (result === "too-large") {
+        entries.delete(id);
         errorListeners.emit(id, "frame-too-large");
       }
     }
   };
 
-  const fail = (copyKey?: CopyKey): void => {
+  const fail = (copyKey?: CopyKey, errorCode?: number): void => {
     teardown();
     const attempt = state.attempt + 1;
-    const base = copyKey === undefined ? {} : { copyKey };
+    const info = detail(copyKey, errorCode);
     if (attempt > policy.maxAttempts) {
-      setState({ status: "gave-up", attempt, ...base });
+      setState({ status: "gave-up", attempt, ...info });
       return;
     }
     const delay = reconnectDelayMs(policy, attempt, deps.random);
-    setState({ status: "reconnecting", attempt, nextAttemptAt: clock.now() + delay, ...base });
+    setState({ status: "reconnecting", attempt, nextAttemptAt: clock.now() + delay, ...info });
     later(delay, () => open());
+  };
+
+  const stop = (status: "upgrade-required" | "session-lost", copyKey: CopyKey, errorCode?: number): void => {
+    teardown();
+    setState({ status, attempt: state.attempt, ...detail(copyKey, errorCode) });
+  };
+
+  /** 握手错误与断开通知的统一处理：版本不兼容与会话失效停止重连，其余带原因重连。 */
+  const handleCode = (code: number): void => {
+    const copyKey = describeError(code).copyKey;
+    const action = disconnectAction(code);
+    if (action === "upgrade") stop("upgrade-required", copyKey, code);
+    else if (action === "session-lost") stop("session-lost", copyKey, code);
+    else fail(copyKey, code);
   };
 
   const armWatchdog = (): void => {
@@ -236,15 +306,9 @@ export function createConnection(deps: ConnectionDeps): Connection {
 
   const onHandshake = (frame: DecodedFrame): void => {
     const outcome = evaluateHandshake(frame.envelope.payload);
-    if (outcome.status === "upgrade-required") {
-      teardown();
-      setState({ status: "upgrade-required", attempt: state.attempt, copyKey: outcome.copyKey });
-      return;
-    }
-    if (outcome.status === "failed") {
-      fail(outcome.copyKey);
-      return;
-    }
+    if (outcome.status === "upgrade-required") return stop("upgrade-required", outcome.copyKey);
+    if (outcome.status === "session-lost") return stop("session-lost", outcome.copyKey, outcome.errorCode);
+    if (outcome.status === "failed") return fail(outcome.copyKey, outcome.errorCode);
     clearTimers();
     setState({ status: "online", attempt: 0, params: outcome.params, connectionId: outcome.connectionId });
     armWatchdog();
@@ -257,6 +321,27 @@ export function createConnection(deps: ConnectionDeps): Connection {
     if (completed.length > COMPLETED_MEMORY) completed.shift();
   };
 
+  /** 连接控制类下行在这里消化；返回 true 表示不再交给上层。 */
+  const consumeControl = (frame: DecodedFrame): boolean => {
+    const { payload, requestId } = frame.envelope;
+    switch (payload.case) {
+      case "heartbeatAck":
+        return true;
+      case "disconnectNotice":
+        handleCode(payload.value.code);
+        return true;
+      case "sessionTakenOver":
+        stop("session-lost", describeError(ErrorCode.AUTH_SESSION_REVOKED).copyKey, ErrorCode.AUTH_SESSION_REVOKED);
+        return true;
+      case "error":
+        if (requestId !== "" || disconnectAction(payload.value.code) === "reconnect") return false;
+        handleCode(payload.value.code);
+        return true;
+      default:
+        return false;
+    }
+  };
+
   const onFrame = (frame: DecodedFrame): void => {
     const { envelope } = frame;
     if (envelope.seq > ack) ack = envelope.seq;
@@ -265,35 +350,37 @@ export function createConnection(deps: ConnectionDeps): Connection {
       return;
     }
     armWatchdog();
+    if (consumeControl(frame)) return;
     const id = envelope.requestId;
     if (id === "") {
       pushListeners.emit(frame);
       return;
     }
     if (completed.includes(id)) return; // 重复响应只处理一次
-    pending.delete(id);
+    const entry = entries.get(id);
+    if (entry?.timer) clock.clearTimeout(entry.timer);
+    entries.delete(id);
     remember(id);
     responseListeners.emit(id, frame);
   };
 
-  const sendHandshake = (gen: number): void => {
+  const sendHandshake = (gen: number, ticket: string): void => {
     setState({ ...state, status: "handshaking" });
-    const hs = create(HandshakeRequestSchema, { protocolVersion: CLIENT_PROTOCOL_VERSION, clientBuild: deps.clientBuild });
+    const hs = create(HandshakeRequestSchema, {
+      protocolVersion: CLIENT_PROTOCOL_VERSION,
+      clientBuild: deps.clientBuild,
+      connectionTicket: ticket,
+    });
     sendFrame({ case: "handshakeRequest", value: hs }, "", Number.MAX_SAFE_INTEGER);
     later(policy.handshakeTimeoutMs, () => {
       if (gen === generation && state.status === "handshaking") fail();
     });
   };
 
-  function open(): void {
-    teardown();
-    const gen = generation;
-    seq = 0n;
-    ack = 0n;
-    setState({ status: "connecting", attempt: state.attempt });
+  const openSocket = (gen: number, ticket: string): void => {
     socket = deps.socket.open(deps.url, {
       onOpen: () => {
-        if (gen === generation) sendHandshake(gen);
+        if (gen === generation) sendHandshake(gen, ticket);
       },
       onMessage: (bytes) => {
         if (gen !== generation) return;
@@ -304,11 +391,39 @@ export function createConnection(deps: ConnectionDeps): Connection {
         if (gen === generation) fail();
       },
     });
+  };
+
+  function open(): void {
+    teardown();
+    const gen = generation;
+    seq = 0n;
+    ack = 0n;
+    setState({ status: "connecting", attempt: state.attempt });
+    // 一次性票据：每次连接都取新的，旧票据不复用。
+    Promise.resolve()
+      .then(() => deps.acquireTicket())
+      .then(
+        (ticket) => {
+          if (gen !== generation) return;
+          if (ticket === null) stop("session-lost", describeError(ErrorCode.AUTH_SESSION_INVALID).copyKey, ErrorCode.AUTH_SESSION_INVALID);
+          else openSocket(gen, ticket);
+        },
+        () => {
+          if (gen === generation) fail(describeError(ErrorCode.UNAVAILABLE).copyKey, ErrorCode.UNAVAILABLE);
+        },
+      );
   }
+
+  const sendUntracked = (payload: KnownPayload, id: string): string => {
+    const result = state.status === "online" ? sendFrame(payload, id, state.params?.maxFrameBytes ?? 0) : "no-socket";
+    if (result === "no-socket") errorListeners.emit(id, "offline");
+    if (result === "too-large") errorListeners.emit(id, "frame-too-large");
+    return id;
+  };
 
   return {
     connect() {
-      if (state.status === "idle" || state.status === "closed") open();
+      if (state.status === "idle" || state.status === "closed" || state.status === "session-lost") open();
     },
     retry() {
       if (state.status !== "gave-up") return;
@@ -320,16 +435,38 @@ export function createConnection(deps: ConnectionDeps): Connection {
       teardown();
       setState({ status: "closed", attempt: 0 });
     },
-    request(payload) {
+    send(payload) {
+      const cls = payloadClassOf(payload.case);
+      if (cls === PayloadClass.MOVE || cls === PayloadClass.CONTROL) return sendUntracked(payload, "");
       const id = deps.requestIds();
-      pending.set(id, { payload, sentOn: -1 });
+      if (cls === PayloadClass.SKILL) return sendUntracked(payload, id);
+      entries.set(id, { payload, state: "queued", timer: null });
       if (state.status === "online") flushPending();
       return id;
+    },
+    requestStatus(id) {
+      const entry = entries.get(id);
+      if (entry) return entry.state;
+      return completed.includes(id) ? "done" : "none";
+    },
+    markQueried(id) {
+      const entry = entries.get(id);
+      if (entry?.state !== "unknown") return false;
+      entry.state = "queried";
+      return true;
+    },
+    retryUnknown(id) {
+      const entry = entries.get(id);
+      if (entry?.state !== "queried") return false;
+      entry.state = "queued";
+      if (state.status === "online") flushPending();
+      return true;
     },
     getState: () => state,
     subscribe: stateListeners.add,
     onResponse: responseListeners.add,
     onPush: pushListeners.add,
+    onUnknown: unknownListeners.add,
     onRequestError: errorListeners.add,
   };
 }

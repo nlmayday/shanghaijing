@@ -1,16 +1,27 @@
 // 协议编解码与信封（05_technology/01 §4.1、§7；common.proto）。纯函数，不碰套接字。
-import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, getOption, toBinary } from "@bufbuild/protobuf";
 import {
   EnvelopeSchema,
-  ErrorCode,
+  payload_class,
+  PayloadClass,
   ProtocolVersion,
   type Envelope,
 } from "../gen/shj/v1/common_pb";
 import type { CopyKey } from "../i18n";
 import { errorCopyKey } from "../i18n/errors";
+import { disconnectAction } from "./errors";
 
 /** 本客户端实现的协议版本。 */
-export const CLIENT_PROTOCOL_VERSION: number = ProtocolVersion.P0;
+export const CLIENT_PROTOCOL_VERSION: number = ProtocolVersion.P1;
+
+const CLASS_BY_CASE: ReadonlyMap<string, PayloadClass> = new Map(
+  EnvelopeSchema.oneofs.flatMap((o) => o.fields).map((f) => [f.localName, getOption(f, payload_class)] as const),
+);
+
+/** 负载分类：从协议描述符的 payload_class 选项查，不在线上传输。 */
+export function payloadClassOf(payloadCase: KnownPayload["case"]): PayloadClass {
+  return CLASS_BY_CASE.get(payloadCase) ?? PayloadClass.UNSPECIFIED;
+}
 
 export type Payload = Envelope["payload"];
 /** 有内容的负载（发出去的每一帧都必须有）。 */
@@ -96,7 +107,8 @@ export type HandshakeOutcome =
       readonly configHash: string;
     }
   | { readonly status: "upgrade-required"; readonly copyKey: CopyKey }
-  | { readonly status: "failed"; readonly copyKey: CopyKey };
+  | { readonly status: "session-lost"; readonly copyKey: CopyKey; readonly errorCode: number }
+  | { readonly status: "failed"; readonly copyKey: CopyKey; readonly errorCode?: number };
 
 const UPGRADE: HandshakeOutcome = { status: "upgrade-required", copyKey: "loc.err.version_incompatible" };
 const BAD_REPLY: HandshakeOutcome = { status: "failed", copyKey: "loc.err.unspecified" };
@@ -104,8 +116,12 @@ const BAD_REPLY: HandshakeOutcome = { status: "failed", copyKey: "loc.err.unspec
 /** 判定握手结果：服务端回的第一帧负载。 */
 export function evaluateHandshake(payload: Payload): HandshakeOutcome {
   if (payload.case === "error") {
-    if (payload.value.code === ErrorCode.VERSION_INCOMPATIBLE) return UPGRADE;
-    return { status: "failed", copyKey: errorCopyKey(payload.value.code) };
+    const { code } = payload.value;
+    const action = disconnectAction(code);
+    if (action === "upgrade") return UPGRADE;
+    const copyKey = errorCopyKey(code);
+    if (action === "session-lost") return { status: "session-lost", copyKey, errorCode: code };
+    return { status: "failed", copyKey, errorCode: code };
   }
   if (payload.case !== "handshakeResponse") return BAD_REPLY;
   const r = payload.value;

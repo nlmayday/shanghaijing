@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 describe("连接状态指示（UI-HUD-009 的显示部分）", () => {
   it("每种状态都有文字与形状标识，不只靠颜色", () => {
-    const statuses = ["idle", "connecting", "handshaking", "online", "reconnecting", "gave-up", "upgrade-required", "closed"] as const;
+    const statuses = ["idle", "connecting", "handshaking", "online", "reconnecting", "gave-up", "upgrade-required", "session-lost", "closed"] as const;
     for (const status of statuses) {
       const { container, unmount } = render(<ConnectionIndicator state={{ status, attempt: 2 }} onRetry={() => undefined} />);
       const el = container.querySelector("[data-connection]") as HTMLElement;

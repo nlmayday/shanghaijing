@@ -86,6 +86,7 @@ export const zhCN = {
   "loc.ui.net.reconnecting": "断线重连中（第 {attempt} 次）",
   "loc.ui.net.gave_up": "连接已断开，自动重连已停止",
   "loc.ui.net.upgrade_required": "需要更新客户端",
+  "loc.ui.net.session_lost": "登录已失效，请重新登录",
   "loc.ui.net.closed": "已断开",
   "loc.ui.gallery.connection": "连接状态（UI-HUD-009 显示部分）",
 

@@ -7,9 +7,10 @@ import {
   ErrorReplySchema,
   HandshakeResponseSchema,
   HeartbeatSchema,
+  PayloadClass,
   ProtocolVersion,
 } from "../gen/shj/v1/common_pb";
-import { CLIENT_PROTOCOL_VERSION, createDecoder, encodeEnvelope, evaluateHandshake } from "./codec";
+import { CLIENT_PROTOCOL_VERSION, createDecoder, encodeEnvelope, evaluateHandshake, payloadClassOf } from "./codec";
 
 const heartbeat = (ms: bigint) => ({ case: "heartbeat" as const, value: create(HeartbeatSchema, { clientTimeUnixMs: ms }) });
 
@@ -64,10 +65,12 @@ describe("信封编解码", () => {
   });
 });
 
+const P1: number = ProtocolVersion.P1;
+
 describe("握手结果", () => {
   const response = (min: number, max: number) =>
     create(HandshakeResponseSchema, {
-      protocolVersion: ProtocolVersion.P0,
+      protocolVersion: ProtocolVersion.P1,
       minProtocolVersion: min,
       maxProtocolVersion: max,
       heartbeatIntervalMs: 5000n,
@@ -78,7 +81,7 @@ describe("握手结果", () => {
     });
 
   it("兼容：进入在线并带上服务端下发的心跳与帧上限", () => {
-    const r = evaluateHandshake({ case: "handshakeResponse", value: response(1, 1) });
+    const r = evaluateHandshake({ case: "handshakeResponse", value: response(P1, P1) });
     expect(r).toEqual({
       status: "ok",
       params: { heartbeatIntervalMs: 5000, disconnectTimeoutMs: 15000, maxFrameBytes: 16384 },
@@ -96,17 +99,30 @@ describe("握手结果", () => {
   });
 
   it("服务端窗口不含本客户端版本：同样需要升级", () => {
-    expect(evaluateHandshake({ case: "handshakeResponse", value: response(2, 3) }).status).toBe("upgrade-required");
+    expect(evaluateHandshake({ case: "handshakeResponse", value: response(P1 + 1, P1 + 2) }).status).toBe("upgrade-required");
   });
 
   it("其他错误：握手失败，文案键取错误码映射", () => {
     const err = create(ErrorReplySchema, { code: ErrorCode.INTERNAL });
-    expect(evaluateHandshake({ case: "error", value: err })).toEqual({ status: "failed", copyKey: "loc.err.internal" });
+    expect(evaluateHandshake({ case: "error", value: err })).toEqual({ status: "failed", copyKey: "loc.err.internal", errorCode: ErrorCode.INTERNAL });
   });
 
   it("握手参数缺失或非法（为 0）时视为失败，不用默认值顶替", () => {
-    const bad = response(1, 1);
+    const bad = response(P1, P1);
     bad.heartbeatIntervalMs = 0n;
     expect(evaluateHandshake({ case: "handshakeResponse", value: bad }).status).toBe("failed");
+  });
+});
+
+describe("负载分类", () => {
+  it("分类取自协议描述符的 payload_class 选项，不上线传输", () => {
+    expect(payloadClassOf("heartbeat")).toBe(PayloadClass.CONTROL);
+    expect(payloadClassOf("disconnectNotice")).toBe(PayloadClass.CONTROL);
+    expect(payloadClassOf("moveIntent")).toBe(PayloadClass.MOVE);
+    expect(payloadClassOf("moveStop")).toBe(PayloadClass.MOVE);
+    expect(payloadClassOf("skillSubmit")).toBe(PayloadClass.SKILL);
+    expect(payloadClassOf("enterWorldRequest")).toBe(PayloadClass.WORLD_COMMAND);
+    expect(payloadClassOf("worldTickUpdate")).toBe(PayloadClass.WORLD_STATE);
+    expect(payloadClassOf("sessionTakenOver")).toBe(PayloadClass.NOTICE);
   });
 });

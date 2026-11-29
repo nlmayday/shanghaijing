@@ -18,6 +18,7 @@ const LOOK: Record<ConnectionStatus, { color: CssVarRef; mark: CssVarRef | "spin
   reconnecting: { color: "var(--c-warn)", mark: "spinner" },
   "gave-up": { color: "var(--c-danger)", mark: "var(--shape-triangle-down)" },
   "upgrade-required": { color: "var(--c-danger)", mark: "var(--shape-triangle)" },
+  "session-lost": { color: "var(--c-danger)", mark: "var(--shape-triangle)" },
   closed: { color: "var(--c-text-dim)", mark: "var(--shape-square)" },
 };
 
@@ -29,6 +30,8 @@ function label(state: ConnectionIndicatorProps["state"]): string {
       return t("loc.ui.net.gave_up");
     case "upgrade-required":
       return t("loc.ui.net.upgrade_required");
+    case "session-lost":
+      return t("loc.ui.net.session_lost");
     default:
       return t(`loc.ui.net.${state.status}`);
   }
@@ -37,7 +40,7 @@ function label(state: ConnectionIndicatorProps["state"]): string {
 // 连接状态指示：P0 只是显示部分的样张，UI-HUD-009 的完整实现（延迟、退出、断线滞留）在 P1。
 export function ConnectionIndicator({ state, onRetry }: ConnectionIndicatorProps): ReactElement {
   const look = LOOK[state.status];
-  const detail = state.status === "upgrade-required" && state.copyKey ? lookupCopy(state.copyKey) : null;
+  const detail = (state.status === "upgrade-required" || state.status === "session-lost") && state.copyKey ? lookupCopy(state.copyKey) : null;
   return (
     <div className="ui-conn" data-connection={state.status} role="status" style={cssVars({ "--conn-color": look.color })}>
       {look.mark === "spinner" ? (

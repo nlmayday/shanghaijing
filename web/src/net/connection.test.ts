@@ -1,6 +1,16 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { ErrorReplySchema, HeartbeatSchema } from "../gen/shj/v1/common_pb";
+import {
+  DisconnectNoticeSchema,
+  ErrorCode,
+  ErrorReplySchema,
+  HeartbeatSchema,
+  type Envelope,
+  ProtocolVersion,
+} from "../gen/shj/v1/common_pb";
+import { EnterWorldRequestSchema, MoveIntentSchema, RespawnRequestSchema, SessionTakenOverSchema, TakeoverReason } from "../gen/shj/v1/world_pb";
+import { SkillSubmitSchema } from "../gen/shj/v1/world_combat_pb";
+import { CLIENT_PROTOCOL_VERSION } from "./codec";
 import { createConnection, reconnectDelayMs, TRANSITIONS, type ConnectionStatus, type ReconnectPolicy } from "./connection";
 import { createFakeClock } from "./testing/fake-clock";
 import { createFakeServer } from "./testing/fake-server";
@@ -10,11 +20,36 @@ import { sequentialRequestIds } from "./request-id";
 const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096 };
 const POLICY: ReconnectPolicy = { baseDelayMs: 500, maxDelayMs: 4000, maxAttempts: 3, jitterRatio: 0.5, handshakeTimeoutMs: 2000 };
 
+const REQUEST_TIMEOUT_MS = 2500;
 const observed = new Set<string>();
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 6; i += 1) await Promise.resolve();
+}
+
+/** 每次返回新的一次性票据：t-1、t-2……；改 mode 可模拟取票失败或会话已失效。 */
+function ticketSource() {
+  const issued: string[] = [];
+  const source = {
+    mode: "ok" as "ok" | "expired-session" | "transport-error",
+    issued,
+    acquire: async (): Promise<string | null> => {
+      if (source.mode === "expired-session") return null;
+      if (source.mode === "transport-error") throw new Error("ticket request failed");
+      const t = `t-${issued.length + 1}`;
+      issued.push(t);
+      return t;
+    },
+  };
+  return source;
+}
+
+const handshakeOf = (e: Envelope | undefined) => (e?.payload.case === "handshakeRequest" ? e.payload.value : undefined);
 
 function setup(random: () => number = () => 0.5) {
   const clock = createFakeClock(1_000_000);
   const server = createFakeServer(SERVER);
+  const tickets = ticketSource();
   const conn = createConnection({
     url: "ws://fake",
     socket: server,
@@ -23,6 +58,8 @@ function setup(random: () => number = () => 0.5) {
     policy: POLICY,
     requestIds: sequentialRequestIds("q"),
     clientBuild: "test",
+    acquireTicket: tickets.acquire,
+    requestTimeoutMs: REQUEST_TIMEOUT_MS,
   });
   const statuses: ConnectionStatus[] = [conn.getState().status];
   conn.subscribe((s) => {
@@ -30,102 +67,105 @@ function setup(random: () => number = () => 0.5) {
     if (prev !== s.status) observed.add(`${prev}->${s.status}`);
     statuses.push(s.status);
   });
-  const step = (ms = 0): void => {
+  const step = async (ms = 0): Promise<void> => {
+    await settle();
     server.flush();
     clock.advance(ms);
+    await settle();
     server.flush();
+    await settle();
   };
-  return { clock, server, conn, statuses, step };
+  return { clock, server, conn, statuses, step, tickets };
 }
 
 const heartbeat = () => ({ case: "heartbeat" as const, value: create(HeartbeatSchema, { clientTimeUnixMs: 1n }) });
 
 describe("连接状态迁移", () => {
-  it("未连接 → 连接中 → 握手 → 在线 → 断线重连 → 连接中 → 握手 → 在线", () => {
+  it("未连接 → 连接中 → 握手 → 在线 → 断线重连 → 连接中 → 握手 → 在线", async () => {
     const { conn, server, statuses, step } = setup();
     conn.connect();
-    step();
+    await step();
     expect(conn.getState().status).toBe("online");
     server.drop();
     expect(conn.getState().status).toBe("reconnecting");
-    step(POLICY.maxDelayMs);
+    await step(POLICY.maxDelayMs);
     expect(statuses).toEqual(["idle", "connecting", "handshaking", "online", "reconnecting", "connecting", "handshaking", "online"]);
   });
 
-  it("握手发送本客户端协议版本与构建号", () => {
+  it("握手发送本客户端协议版本与构建号", async () => {
     const { conn, server, step } = setup();
     conn.connect();
-    step();
+    await step();
     const hs = server.received[0];
     expect(hs?.payload.case).toBe("handshakeRequest");
     expect(hs?.seq).toBe(1n);
   });
 
-  it("连不上：逐次重试，超过上限进入已放弃并等待用户操作；用户重试后重新连接", () => {
+  it("连不上：逐次重试，超过上限进入已放弃并等待用户操作；用户重试后重新连接", async () => {
     const { conn, server, step } = setup();
     server.nextConnect = "refuse";
     conn.connect();
-    step();
+    await step();
     expect(conn.getState()).toMatchObject({ status: "reconnecting", attempt: 1 });
-    for (let i = 0; i < POLICY.maxAttempts; i += 1) step(POLICY.maxDelayMs);
+    for (let i = 0; i < POLICY.maxAttempts; i += 1) await step(POLICY.maxDelayMs);
     expect(conn.getState().status).toBe("gave-up");
-    step(60_000);
+    await step(60_000);
     expect(conn.getState().status).toBe("gave-up");
     server.nextConnect = "accept";
     conn.retry();
-    step();
+    await step();
     expect(conn.getState()).toMatchObject({ status: "online", attempt: 0 });
   });
 
-  it("握手失败或超时都转入重连；握手阶段重试耗尽进入已放弃", () => {
+  it("握手失败或超时都转入重连；握手阶段重试耗尽进入已放弃", async () => {
     const { conn, server, step } = setup();
     server.handshake = "error";
     conn.connect();
-    step();
+    await step();
     expect(conn.getState()).toMatchObject({ status: "reconnecting", copyKey: "loc.err.internal" });
     server.handshake = "silent";
-    step(POLICY.maxDelayMs);
+    await step(POLICY.maxDelayMs);
     expect(conn.getState().status).toBe("handshaking");
-    step(POLICY.handshakeTimeoutMs);
+    await step(POLICY.handshakeTimeoutMs);
     expect(conn.getState().status).toBe("reconnecting");
-    step(POLICY.maxDelayMs);
-    step(POLICY.handshakeTimeoutMs);
-    step(POLICY.maxDelayMs);
-    step(POLICY.handshakeTimeoutMs);
+    await step(POLICY.maxDelayMs);
+    await step(POLICY.handshakeTimeoutMs);
+    await step(POLICY.maxDelayMs);
+    await step(POLICY.handshakeTimeoutMs);
     expect(conn.getState().status).toBe("gave-up");
   });
 
-  it("版本不兼容：进入需要升级，不再自动重连", () => {
+  it("版本不兼容：进入需要升级，不再自动重连", async () => {
     const { conn, server, step } = setup();
     server.handshake = "incompatible";
     conn.connect();
-    step(60_000);
+    await step(60_000);
     expect(conn.getState()).toMatchObject({ status: "upgrade-required", copyKey: "loc.err.version_incompatible" });
     expect(server.connections).toBe(1);
   });
 
-  it("用户主动断开后不自动重连；之后可以重新连接", () => {
+  it("用户主动断开后不自动重连；之后可以重新连接", async () => {
     const { conn, server, step } = setup();
     conn.connect();
-    step();
+    await step();
     conn.disconnect();
     expect(conn.getState().status).toBe("closed");
-    step(60_000);
+    await step(60_000);
     expect(conn.getState().status).toBe("closed");
     expect(server.connections).toBe(1);
     conn.connect();
-    step();
+    await step();
     expect(conn.getState().status).toBe("online");
   });
 
-  it("任何阶段都可以主动断开", () => {
+  it("任何阶段都可以主动断开", async () => {
     for (const reach of ["connecting", "handshaking", "reconnecting", "gave-up"] as const) {
       const { conn, server, step } = setup();
       if (reach === "handshaking") server.handshake = "silent";
       if (reach === "reconnecting" || reach === "gave-up") server.nextConnect = "refuse";
       conn.connect();
-      if (reach !== "connecting") step();
-      if (reach === "gave-up") for (let i = 0; i < POLICY.maxAttempts; i += 1) step(POLICY.maxDelayMs);
+      if (reach !== "connecting") await step();
+      if (reach === "gave-up") for (let i = 0; i < POLICY.maxAttempts; i += 1) await step(POLICY.maxDelayMs);
       expect(conn.getState().status).toBe(reach);
       conn.disconnect();
       expect(conn.getState().status).toBe("closed");
@@ -134,36 +174,36 @@ describe("连接状态迁移", () => {
 });
 
 describe("心跳与断线判定", () => {
-  it("心跳间隔取握手下发值", () => {
+  it("心跳间隔取握手下发值", async () => {
     const { conn, server, step } = setup();
     conn.connect();
-    step();
+    await step();
     const count = () => server.received.filter((e) => e.payload.case === "heartbeat").length;
-    step(SERVER.heartbeatIntervalMs - 1);
+    await step(SERVER.heartbeatIntervalMs - 1);
     expect(count()).toBe(0);
-    step(1);
+    await step(1);
     expect(count()).toBe(1);
-    step(SERVER.heartbeatIntervalMs * 3);
+    await step(SERVER.heartbeatIntervalMs * 3);
     expect(count()).toBe(4);
   });
 
-  it("超过判定时长没有任何下行即视为断线；期间有下行则不断", () => {
+  it("超过判定时长没有任何下行即视为断线；期间有下行则不断", async () => {
     const { conn, server, step } = setup();
     server.ackHeartbeats = false;
     conn.connect();
-    step();
-    step(SERVER.disconnectTimeoutMs - 500);
+    await step();
+    await step(SERVER.disconnectTimeoutMs - 500);
     server.push(heartbeat());
-    step(SERVER.disconnectTimeoutMs - 1);
+    await step(SERVER.disconnectTimeoutMs - 1);
     expect(conn.getState().status).toBe("online");
-    step(1);
+    await step(1);
     expect(conn.getState().status).toBe("reconnecting");
     expect(server.isOpen()).toBe(false);
   });
 });
 
 describe("重连间隔", () => {
-  it("逐次加长、带抖动、有上限", () => {
+  it("逐次加长、带抖动、有上限", async () => {
     const delays = (r: number) => [1, 2, 3, 4, 5, 6].map((n) => reconnectDelayMs(POLICY, n, () => r));
     expect(delays(0)).toEqual([250, 500, 1000, 2000, 2000, 2000]);
     expect(delays(1)).toEqual([500, 1000, 2000, 4000, 4000, 4000]);
@@ -176,73 +216,324 @@ describe("重连间隔", () => {
   });
 });
 
-describe("未确认请求", () => {
-  it("断线时未收到响应的请求，重连后用同一个请求 ID 重发一次；重复响应只处理一次", () => {
+describe("请求与未知结果", () => {
+  const worldCommand = () => ({ case: "respawnRequest" as const, value: create(RespawnRequestSchema, {}) });
+
+  it("响应按请求 ID 配对；重复响应只处理一次", async () => {
+    const { conn, server, step } = setup();
+    const responses: string[] = [];
+    conn.onResponse((id) => responses.push(id));
+    await step();
+    conn.connect();
+    await step();
+    const id = conn.send(worldCommand());
+    expect(id).toBe("q-1");
+    expect(conn.requestStatus(id)).toBe("inflight");
+    server.push(heartbeat(), id);
+    server.push(heartbeat(), id);
+    expect(responses).toEqual([id]);
+    expect(conn.requestStatus(id)).toBe("done");
+  });
+
+  it("超时没有响应：状态为未知，发出事件，不自动重发", async () => {
+    const { conn, server, step } = setup();
+    const unknown: string[] = [];
+    conn.onUnknown((id) => unknown.push(id));
+    conn.connect();
+    await step();
+    server.ackHeartbeats = true;
+    const id = conn.send(worldCommand());
+    await step(REQUEST_TIMEOUT_MS - 1);
+    expect(conn.requestStatus(id)).toBe("inflight");
+    await step(1);
+    expect(conn.requestStatus(id)).toBe("unknown");
+    expect(unknown).toEqual([id]);
+    await step(60_000);
+    expect(server.received.filter((e) => e.requestId === id)).toHaveLength(1);
+  });
+
+  it("未知结果必须先查询：未标记已查询时不允许重试；标记后重试沿用同一请求 ID", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    const id = conn.send(worldCommand());
+    await step(REQUEST_TIMEOUT_MS);
+    expect(conn.retryUnknown(id)).toBe(false);
+    expect(server.received.filter((e) => e.requestId === id)).toHaveLength(1);
+    expect(conn.markQueried(id)).toBe(true);
+    expect(conn.requestStatus(id)).toBe("queried");
+    expect(conn.retryUnknown(id)).toBe(true);
+    expect(server.received.filter((e) => e.requestId === id)).toHaveLength(2);
+    expect(conn.requestStatus(id)).toBe("inflight");
+  });
+
+  it("未知期间迟到的响应照常交付，状态变为已完成", async () => {
     const { conn, server, step } = setup();
     const responses: string[] = [];
     conn.onResponse((id) => responses.push(id));
     conn.connect();
-    step();
-    const id = conn.request({ case: "error", value: create(ErrorReplySchema, {}) });
-    expect(id).toBe("q-1");
-    server.drop();
-    step(POLICY.maxDelayMs);
-    expect(conn.getState().status).toBe("online");
-    const sends = server.received.filter((e) => e.requestId === "q-1");
-    expect(sends).toHaveLength(2);
-    expect(sends[1]?.seq).toBeGreaterThan(0n);
-    step(POLICY.maxDelayMs); // 再过一段时间也不会多发
-    expect(server.received.filter((e) => e.requestId === "q-1")).toHaveLength(2);
-    server.push(heartbeat(), "q-1");
-    server.push(heartbeat(), "q-1");
-    expect(responses).toEqual(["q-1"]);
+    await step();
+    const id = conn.send(worldCommand());
+    await step(REQUEST_TIMEOUT_MS);
+    server.push(heartbeat(), id);
+    expect(responses).toEqual([id]);
+    expect(conn.requestStatus(id)).toBe("done");
   });
 
-  it("已确认的请求重连后不再重发", () => {
+  it("断线时已发出未响应的请求变为未知，重连后不重发", async () => {
+    const { conn, server, step } = setup();
+    const unknown: string[] = [];
+    conn.onUnknown((id) => unknown.push(id));
+    conn.connect();
+    await step();
+    const id = conn.send(worldCommand());
+    server.drop();
+    expect(unknown).toEqual([id]);
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState().status).toBe("online");
+    expect(server.received.filter((e) => e.requestId === id)).toHaveLength(1);
+    expect(conn.requestStatus(id)).toBe("unknown");
+  });
+
+  it("已确认的请求断线后不受影响", async () => {
     const { conn, server, step } = setup();
     conn.connect();
-    step();
-    const id = conn.request(heartbeat());
+    await step();
+    const id = conn.send(worldCommand());
     server.push(heartbeat(), id);
     server.drop();
-    step(POLICY.maxDelayMs);
+    await step(POLICY.maxDelayMs);
     expect(server.received.filter((e) => e.requestId === id)).toHaveLength(1);
+    expect(conn.requestStatus(id)).toBe("done");
   });
 
-  it("每个连接的序号从 1 开始，确认号回报已收到的最大下行序号", () => {
+  it("每个连接的序号从 1 开始，确认号回报已收到的最大下行序号", async () => {
     const { conn, server, step } = setup();
     conn.connect();
-    step();
+    await step();
     server.push(heartbeat());
     server.push(heartbeat());
-    conn.request(heartbeat());
+    conn.send(worldCommand());
     const last = server.received[server.received.length - 1];
     expect(last?.seq).toBe(2n);
     expect(last?.ack).toBe(3n); // 握手响应 + 两次推送
   });
 
-  it("离线时发起的请求排队，上线后发出", () => {
+  it("离线时发起的请求排队，上线后发出", async () => {
     const { conn, server, step } = setup();
-    const id = conn.request(heartbeat());
+    const id = conn.send(worldCommand());
     conn.connect();
-    step();
+    await step();
     expect(server.received.filter((e) => e.requestId === id)).toHaveLength(1);
   });
 });
 
+describe("连接票据与重连", () => {
+  it("握手带上连接票据与 P1 协议版本；每次重连用新票据，旧票据不复用", async () => {
+    const { conn, server, step, tickets } = setup();
+    conn.connect();
+    await step();
+    server.drop();
+    await step(POLICY.maxDelayMs);
+    const hellos = server.received.map(handshakeOf).filter((h) => h !== undefined);
+    expect(hellos.map((h) => h?.connectionTicket)).toEqual(["t-1", "t-2"]);
+    expect(hellos[0]?.protocolVersion).toBe(CLIENT_PROTOCOL_VERSION);
+    expect(CLIENT_PROTOCOL_VERSION).toBe(ProtocolVersion.P1);
+    expect(tickets.issued).toEqual(["t-1", "t-2"]);
+  });
+
+  it("取不到票据且会话已失效：停止重连，进入会话失效，回登录页", async () => {
+    const { conn, server, step, tickets } = setup();
+    conn.connect();
+    await step();
+    tickets.mode = "expired-session";
+    server.drop();
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState()).toMatchObject({ status: "session-lost", copyKey: "loc.err.auth_session_invalid" });
+    await step(60_000);
+    expect(server.connections).toBe(1);
+  });
+
+  it("取票接口临时失败：按重连策略退避重试", async () => {
+    const { conn, step, tickets } = setup();
+    tickets.mode = "transport-error";
+    conn.connect();
+    await step();
+    expect(conn.getState()).toMatchObject({ status: "reconnecting", attempt: 1 });
+    tickets.mode = "ok";
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState().status).toBe("online");
+  });
+
+  it("握手被判会话失效或被顶号：停止重连，进入会话失效", async () => {
+    for (const code of [ErrorCode.AUTH_SESSION_INVALID, ErrorCode.AUTH_SESSION_REVOKED, ErrorCode.AUTH_TAKEOVER_EXPIRED]) {
+      const { conn, server, step } = setup();
+      server.handshake = "error";
+      server.handshakeErrorCode = code;
+      conn.connect();
+      await step(60_000);
+      expect(conn.getState().status).toBe("session-lost");
+      expect(conn.getState().errorCode).toBe(code);
+      expect(server.connections).toBe(1);
+    }
+  });
+
+  it("票据过期或已用：不算会话失效，换新票据继续重连", async () => {
+    const { conn, server, step, tickets } = setup();
+    server.handshake = "error";
+    server.handshakeErrorCode = ErrorCode.AUTH_TICKET_USED;
+    conn.connect();
+    await step();
+    expect(conn.getState()).toMatchObject({ status: "reconnecting", copyKey: "loc.err.auth_ticket_used" });
+    server.handshake = "ok";
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState().status).toBe("online");
+    expect(tickets.issued).toEqual(["t-1", "t-2"]);
+  });
+
+  it("会话失效后用户重新登录，可再次连接；也可以关闭", async () => {
+    const { conn, step, tickets } = setup();
+    tickets.mode = "expired-session";
+    conn.connect();
+    await step();
+    expect(conn.getState().status).toBe("session-lost");
+    tickets.mode = "ok";
+    conn.connect();
+    await step();
+    expect(conn.getState().status).toBe("online");
+    const second = setup();
+    second.tickets.mode = "expired-session";
+    second.conn.connect();
+    await second.step();
+    second.conn.disconnect();
+    expect(second.conn.getState().status).toBe("closed");
+  });
+});
+
+describe("下行的断开通知与错误", () => {
+  it("版本不兼容的断开通知：停止重连，显示更新提示", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    server.push({ case: "disconnectNotice", value: create(DisconnectNoticeSchema, { code: ErrorCode.VERSION_INCOMPATIBLE }) });
+    expect(conn.getState()).toMatchObject({ status: "upgrade-required", copyKey: "loc.err.version_incompatible" });
+    await step(60_000);
+    expect(server.connections).toBe(1);
+  });
+
+  it("在线时收到无请求 ID 的版本不兼容错误，同样停止重连", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    server.push({ case: "error", value: create(ErrorReplySchema, { code: ErrorCode.VERSION_INCOMPATIBLE }) });
+    expect(conn.getState().status).toBe("upgrade-required");
+  });
+
+  it("会话类断开通知与被顶号通知：停止重连，进入会话失效", async () => {
+    const a = setup();
+    a.conn.connect();
+    await a.step();
+    a.server.push({ case: "disconnectNotice", value: create(DisconnectNoticeSchema, { code: ErrorCode.AUTH_SESSION_REVOKED }) });
+    expect(a.conn.getState()).toMatchObject({ status: "session-lost", copyKey: "loc.err.auth_session_revoked" });
+
+    const b = setup();
+    b.conn.connect();
+    await b.step();
+    b.server.push({
+      case: "sessionTakenOver",
+      value: create(SessionTakenOverSchema, { reason: TakeoverReason.OTHER_DEVICE }),
+    });
+    expect(b.conn.getState()).toMatchObject({ status: "session-lost", copyKey: "loc.err.auth_session_revoked" });
+    await b.step(60_000);
+    expect(b.server.connections).toBe(1);
+  });
+
+  it("其他断开通知（如限流断开）：带文案键与错误码进入重连", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    server.push({ case: "disconnectNotice", value: create(DisconnectNoticeSchema, { code: ErrorCode.RATE_ABUSE_DISCONNECTED }) });
+    expect(conn.getState()).toMatchObject({
+      status: "reconnecting",
+      copyKey: "loc.err.rate_abuse_disconnected",
+      errorCode: ErrorCode.RATE_ABUSE_DISCONNECTED,
+    });
+  });
+
+  it("心跳确认只用来续期，不当作业务下行交给上层", async () => {
+    const { conn, step } = setup();
+    const pushes: string[] = [];
+    conn.onPush((f) => pushes.push(f.envelope.payload.case));
+    conn.connect();
+    await step(SERVER.heartbeatIntervalMs * 2);
+    expect(pushes).toEqual([]);
+  });
+});
+
+describe("按负载分类发送", () => {
+  const move = () => ({ case: "moveIntent" as const, value: create(MoveIntentSchema, {}) });
+  const skill = () => ({ case: "skillSubmit" as const, value: create(SkillSubmitSchema, {}) });
+
+  it("移动意图：不带请求 ID，不跟踪结果；离线时丢弃，不在重连后补发过期的方向", async () => {
+    const { conn, server, step } = setup();
+    const issues: string[] = [];
+    conn.onRequestError((_id, kind) => issues.push(kind));
+    expect(conn.send(move())).toBe("");
+    expect(issues).toEqual(["offline"]);
+    conn.connect();
+    await step();
+    conn.send(move());
+    await step(REQUEST_TIMEOUT_MS * 4);
+    const moves = server.received.filter((e) => e.payload.case === "moveIntent");
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.requestId).toBe("");
+    expect(conn.getState().status).toBe("online");
+  });
+
+  it("技能提交：带请求 ID 以便对上错误回复，但不排队、不进入未知状态", async () => {
+    const { conn, server, step } = setup();
+    const responses: string[] = [];
+    conn.onResponse((id) => responses.push(id));
+    conn.connect();
+    await step();
+    const id = conn.send(skill());
+    expect(id).not.toBe("");
+    await step(REQUEST_TIMEOUT_MS * 2);
+    expect(conn.requestStatus(id)).toBe("none");
+    server.push({ case: "error", value: create(ErrorReplySchema, { code: ErrorCode.SKILL_ON_COOLDOWN }) }, id);
+    expect(responses).toEqual([id]);
+    server.drop();
+    await step(POLICY.maxDelayMs);
+    expect(server.received.filter((e) => e.requestId === id)).toHaveLength(1);
+  });
+
+  it("超过握手下发的单帧上限：不发送并通知上层", async () => {
+    const { conn, server, step } = setup();
+    const issues: [string, string][] = [];
+    conn.onRequestError((id, kind) => issues.push([id, kind]));
+    conn.connect();
+    await step();
+    const big = { case: "enterWorldRequest" as const, value: create(EnterWorldRequestSchema, { mapContentHash: "x".repeat(SERVER.maxFrameBytes) }) };
+    const before = server.received.length;
+    const id = conn.send(big);
+    expect(issues).toEqual([[id, "frame-too-large"]]);
+    expect(server.received.length).toBe(before);
+  });
+});
+
 describe("状态事件", () => {
-  it("状态变化对外发出事件，可以退订", () => {
+  it("状态变化对外发出事件，可以退订", async () => {
     const { conn, step } = setup();
     const seen: ConnectionStatus[] = [];
     const off = conn.subscribe((s) => seen.push(s.status));
     conn.connect();
-    step();
+    await step();
     off();
     conn.disconnect();
     expect(seen).toEqual(["connecting", "handshaking", "online"]);
   });
 
-  it("状态机的每条迁移边都有测试走到", () => {
+  it("状态机的每条迁移边都有测试走到", async () => {
     const declared = TRANSITIONS.map(([from, to]) => `${from}->${to}`).sort();
     expect([...observed].sort()).toEqual(declared);
   });

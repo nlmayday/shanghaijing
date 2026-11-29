@@ -6,6 +6,7 @@ import {
   ErrorReplySchema,
   HandshakeResponseSchema,
   HeartbeatAckSchema,
+  ProtocolVersion,
   type Envelope,
 } from "../../gen/shj/v1/common_pb";
 import type { KnownPayload } from "../codec";
@@ -23,6 +24,8 @@ export interface FakeServer extends SocketFactory {
   /** 下一次连接：refuse 表示连不上。 */
   nextConnect: "accept" | "refuse";
   handshake: HandshakeMode;
+  /** handshake 为 error 时回的错误码。 */
+  handshakeErrorCode: ErrorCode;
   /** 是否自动回心跳确认。 */
   ackHeartbeats: boolean;
   readonly received: Envelope[];
@@ -47,7 +50,7 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
   const send = (payload: KnownPayload, requestId = ""): void => {
     if (!current?.open) return;
     seq += 1n;
-    const env = create(EnvelopeSchema, { protocolVersion: 1, seq, ack: 0n, requestId, payload });
+    const env = create(EnvelopeSchema, { protocolVersion: ProtocolVersion.P1, seq, ack: 0n, requestId, payload });
     current.handlers.onMessage(toBinary(EnvelopeSchema, env));
   };
 
@@ -57,9 +60,9 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
       send({
         case: "handshakeResponse",
         value: create(HandshakeResponseSchema, {
-          protocolVersion: 1,
-          minProtocolVersion: 1,
-          maxProtocolVersion: 1,
+          protocolVersion: ProtocolVersion.P1,
+          minProtocolVersion: ProtocolVersion.P1,
+          maxProtocolVersion: ProtocolVersion.P1,
           heartbeatIntervalMs: BigInt(options.heartbeatIntervalMs),
           disconnectTimeoutMs: BigInt(options.disconnectTimeoutMs),
           maxFrameBytes: options.maxFrameBytes,
@@ -69,13 +72,14 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
       });
       return;
     }
-    const code = server.handshake === "incompatible" ? ErrorCode.VERSION_INCOMPATIBLE : ErrorCode.INTERNAL;
+    const code = server.handshake === "incompatible" ? ErrorCode.VERSION_INCOMPATIBLE : server.handshakeErrorCode;
     send({ case: "error", value: create(ErrorReplySchema, { code }) });
   };
 
   const server: FakeServer = {
     nextConnect: "accept",
     handshake: "ok",
+    handshakeErrorCode: ErrorCode.INTERNAL,
     ackHeartbeats: true,
     received,
     get connections() {
