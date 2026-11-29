@@ -17,3 +17,5 @@ meta:
 params:
   map_rules.spawn_circle_safe_zone_gap_m: {type: _m, value: 10}
   map_rules.blocker_main_loop_gap_m: {type: _m, value: 2.5}
+  map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 30000}
+  map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 50000}

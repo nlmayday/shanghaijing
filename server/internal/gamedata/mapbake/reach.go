@@ -53,23 +53,31 @@ func (gr *grid) neighbours(i int) []int {
 	return out
 }
 
-// entry lists the components a standable point can step into: its own cell
-// when walkable, otherwise any walkable neighbour cell whose centre it
-// reaches in a straight unblocked line (a point beside a slanted edge may sit
-// in a blocked cell).
-func (gr *grid) entry(g *geom, label []int, p Pt) map[int]bool {
-	out := map[int]bool{}
+// entryCells lists the walkable cells a standable point can step into: its
+// own cell when walkable, otherwise any walkable neighbour cell whose centre
+// it reaches in a straight unblocked line (a point beside a slanted edge may
+// sit in a blocked cell).
+func (gr *grid) entryCells(g *geom, p Pt) []int {
 	c, r := int(min(p.X/cellMM, int64(gr.cols-1))), int(min(p.Y/cellMM, int64(gr.rows-1)))
 	if gr.ok(c, r) {
-		out[label[r*gr.cols+c]] = true
-		return out
+		return []int{r*gr.cols + c}
 	}
+	var out []int
 	for dr := -1; dr <= 1; dr++ {
 		for dc := -1; dc <= 1; dc++ {
 			if gr.ok(c+dc, r+dr) && !g.blocked(p, cellCentre(c+dc, r+dr)) {
-				out[label[(r+dr)*gr.cols+c+dc]] = true
+				out = append(out, (r+dr)*gr.cols+c+dc)
 			}
 		}
+	}
+	return out
+}
+
+// entry lists the components of the cells entryCells finds.
+func (gr *grid) entry(g *geom, label []int, p Pt) map[int]bool {
+	out := map[int]bool{}
+	for _, i := range gr.entryCells(g, p) {
+		out[label[i]] = true
 	}
 	return out
 }

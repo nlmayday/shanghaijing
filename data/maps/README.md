@@ -90,6 +90,17 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 
 几何本身的检查（多边形自相交、顶点越界、点位落在阻挡里、可达性、距离规则）由烘焙工具做（P1-D02）。可达性按 DEC-2026-111②：0.5 米网格八邻接、斜走不切角，地图内所有出生点、复活点两两可达，失败时报出两个点的 ID；`enabled: false` 的对象只做边界检查（DEC-2026-111④）。
 
+距离类规则（参数集 `world/params/WORLD-MAP-RULES-V1`，`test_` 地图默认关闭）：
+
+| 规则 | 检查 | 参数 |
+|---|---|---|
+| `MAP-SPAWN-SAFE` | 启用刷新圆边缘到每个安全区边缘不小于下限 | `map_rules.spawn_circle_safe_zone_gap_m`（`03_content/10`§6） |
+| `MAP-BLOCKER-LOOP` | 阻挡多边形到启用主环路不小于下限 | `map_rules.blocker_main_loop_gap_m`（`03_content/10`§6） |
+| `MAP-CAMP-WALK` | 每个出生点到最近的启用刷新圆圆心的步行时间不超过上限 | `map_rules.camp_to_pool_walk_max_ms`（`02_requirements/09`§3.1） |
+| `MAP-EXTRACT-WALK` | 每个启用刷新圆圆心到最近的启用撤离点的步行时间不超过上限 | `map_rules.pool_to_extraction_walk_max_ms`（`02_requirements/09`§3.1） |
+
+步行时间在导航网格上量：与可达性同一套走法，正交一步 500 毫米、斜走一步 707 毫米，格心到格心；步行距离（毫米）×1000 ≤ 上限（毫秒）× `CLASS-BASE-STATS-V1.base_move_speed_mm_s` 即通过。地图没有启用的刷新圆（或撤离点）时，对应规则无可量之物，不报。
+
 ## 3. 场景镜头系数
 
 只影响画面，服务端不读（world-projection.md §2）。

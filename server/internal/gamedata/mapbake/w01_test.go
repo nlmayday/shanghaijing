@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"container/heap"
 	"encoding/json"
+	"fmt"
 	"math"
+	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
@@ -18,14 +21,60 @@ import (
 
 var w01Dir = filepath.Join("..", "..", "..", "..", "data", "maps", "w01")
 
-const (
-	// 02_requirements/09§3.1: camp to the first spawn belt within 35 s, the
-	// farthest spawn point to the nearest extraction point within 55 s.
-	campToPoolSeconds   = 35
-	poolToExtractSecond = 55
-	// CLASS-BASE-STATS-V1 base_move_speed_mm_s.
-	walkSpeedMMPerSecond = 4500
-)
+// walkLimits are the walking-time limits of 02_requirements/09§3.1 and the
+// walking speed they are measured at, all read from configuration.
+type walkLimits struct {
+	campToPoolMS, poolToExtractMS, speedMMPerS int64
+}
+
+func paramInt(t *testing.T, snap *gamedata.Snapshot, set, key string) int64 {
+	t.Helper()
+	ps, ok := snap.ParamSet(set)
+	if !ok {
+		t.Fatalf("parameter set %s missing", set)
+	}
+	p, ok := ps.Params[key]
+	if !ok {
+		t.Fatalf("%s: parameter %s missing", set, key)
+	}
+	v, ok := p.Value.(int64)
+	if !ok || v <= 0 {
+		t.Fatalf("%s: parameter %s = %v, want a positive integer", set, key, p.Value)
+	}
+	return v
+}
+
+// repoSnap caches the repository configuration snapshot (read only).
+var repoSnap struct {
+	once sync.Once
+	snap *gamedata.Snapshot
+	err  error
+}
+
+func repoSnapshot(t *testing.T) *gamedata.Snapshot {
+	t.Helper()
+	repoSnap.once.Do(func() {
+		reg, err := schema.Load(repoSchema)
+		if err != nil {
+			repoSnap.err = err
+			return
+		}
+		repoSnap.snap, repoSnap.err = (&gamedata.Loader{Schemas: reg}).Load(repoConfig)
+	})
+	if repoSnap.err != nil {
+		t.Fatal(repoSnap.err)
+	}
+	return repoSnap.snap
+}
+
+func readWalkLimits(t *testing.T, snap *gamedata.Snapshot) walkLimits {
+	t.Helper()
+	return walkLimits{
+		campToPoolMS:    paramInt(t, snap, RulesParamSet, "map_rules.camp_to_pool_walk_max_ms"),
+		poolToExtractMS: paramInt(t, snap, RulesParamSet, "map_rules.pool_to_extraction_walk_max_ms"),
+		speedMMPerS:     paramInt(t, snap, "CLASS-BASE-STATS-V1", "base_move_speed_mm_s"),
+	}
+}
 
 type bakedCircle struct {
 	ID      string `json:"id"`
@@ -64,22 +113,39 @@ type baked struct {
 	ContentHash   string        `json:"content_hash"`
 }
 
+// w01Baked caches the w01 bake: every w01 test reads the same product, and
+// baking a 220 m map with the walking-time rules is slow under -race.
+var w01Baked struct {
+	once sync.Once
+	b    baked
+	err  error
+}
+
 func bakeW01(t *testing.T) baked {
 	t.Helper()
-	src := readFile(t, filepath.Join(w01Dir, "map.yaml"))
-	res, err := Bake(src, formalRules(t))
-	if err != nil {
-		t.Fatal(err)
+	rules := formalRules(t)
+	w01Baked.once.Do(func() {
+		src, err := os.ReadFile(filepath.Join(w01Dir, "map.yaml"))
+		if err != nil {
+			w01Baked.err = err
+			return
+		}
+		res, err := Bake(src, rules)
+		if err != nil {
+			w01Baked.err = err
+			return
+		}
+		again, err := Bake(src, rules)
+		if err != nil || !bytes.Equal(res.Bake, again.Bake) {
+			w01Baked.err = fmt.Errorf("w01 does not bake reproducibly: %v", err)
+			return
+		}
+		w01Baked.err = json.Unmarshal(res.Bake, &w01Baked.b)
+	})
+	if w01Baked.err != nil {
+		t.Fatal(w01Baked.err)
 	}
-	again, err := Bake(src, formalRules(t))
-	if err != nil || !bytes.Equal(res.Bake, again.Bake) {
-		t.Fatalf("w01 does not bake reproducibly: %v", err)
-	}
-	var b baked
-	if err := json.Unmarshal(res.Bake, &b); err != nil {
-		t.Fatal(err)
-	}
-	return b
+	return w01Baked.b
 }
 
 func TestW01BakesWithDistanceRules(t *testing.T) {
@@ -151,6 +217,7 @@ func TestW01SpawnAndRespawnPointsReachEachOther(t *testing.T) {
 }
 
 func TestW01WalkingTimeLimits(t *testing.T) {
+	lim := readWalkLimits(t, repoSnapshot(t))
 	b := bakeW01(t)
 	g := newWalkGrid(b)
 	sp := b.SpawnPoints[0]
@@ -165,8 +232,8 @@ func TestW01WalkingTimeLimits(t *testing.T) {
 			nearest = v
 		}
 	}
-	if limit := int64(campToPoolSeconds * walkSpeedMMPerSecond); nearest > limit {
-		t.Errorf("camp to nearest pool: %d mm walk, limit %d mm (%d s)", nearest, limit, campToPoolSeconds)
+	if limit := lim.campToPoolMS * lim.speedMMPerS / 1000; nearest > limit {
+		t.Errorf("camp to nearest pool: %d mm walk, limit %d mm (%d ms)", nearest, limit, lim.campToPoolMS)
 	}
 	for _, pool := range b.SpawnCircles {
 		pd := g.distances(pool.X, pool.Y)
@@ -178,34 +245,37 @@ func TestW01WalkingTimeLimits(t *testing.T) {
 				}
 			}
 		}
-		if limit := int64(poolToExtractSecond * walkSpeedMMPerSecond); best > limit {
-			t.Errorf("pool %s to nearest extraction point: %d mm, limit %d mm (%d s)", pool.ID, best, limit, poolToExtractSecond)
+		if limit := lim.poolToExtractMS * lim.speedMMPerS / 1000; best > limit {
+			t.Errorf("pool %s to nearest extraction point: %d mm, limit %d mm (%d ms)", pool.ID, best, limit, lim.poolToExtractMS)
 		}
 	}
 }
 
+// Every pool edge keeps the WORLD-MAP-RULES-V1 gap from the camp edge
+// (03_content/10§6). The camp is the safe zone holding the spawn point
+// (DEC-2026-111③); its circle is read from the w01 source.
 func TestW01PoolsKeepFromTheCamp(t *testing.T) {
-	b := bakeW01(t)
-	// safe_qh is a circle at (28, 28) m, radius 18 m (03_content/10§3.1); every
-	// pool edge stays 18 m clear of its edge (03_content/10§6).
-	const cx, cy, cr, gap = 28000, 28000, 18000, 18000
-	for _, p := range b.SpawnCircles {
-		d := math.Hypot(float64(p.X-cx), float64(p.Y-cy)) - float64(p.R) - cr
-		if d < gap {
+	gap := formalRules(t).SpawnSafeGapMM
+	m := mustParse(t, string(readFile(t, filepath.Join(w01Dir, "map.yaml"))))
+	var camp *Circle
+	for _, z := range m.SafeZones {
+		if z.Shape.Circle != nil && len(m.SpawnPoints) > 0 && shapeContains(z.Shape, m.SpawnPoints[0].Circle.C) {
+			camp = z.Shape.Circle
+		}
+	}
+	if camp == nil {
+		t.Fatal("w01 has no circular camp safe zone holding its spawn point")
+	}
+	for _, p := range m.SpawnCircles {
+		d := math.Hypot(float64(p.Circle.C.X-camp.C.X), float64(p.Circle.C.Y-camp.C.Y)) - float64(p.Circle.R) - float64(camp.R)
+		if d < float64(gap) {
 			t.Errorf("%s edge is %.0f mm from the camp edge, need %d", p.ID, d, gap)
 		}
 	}
 }
 
 func TestW01ConfigRowsResolve(t *testing.T) {
-	reg, err := schema.Load(repoSchema)
-	if err != nil {
-		t.Fatal(err)
-	}
-	snap, err := (&gamedata.Loader{Schemas: reg}).Load(repoConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
+	snap := repoSnapshot(t)
 	var row map[string]any
 	for _, r := range snap.Rows("world/maps") {
 		if r["map_id"] == "w01" {

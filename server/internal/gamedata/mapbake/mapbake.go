@@ -24,11 +24,18 @@ const (
 	DebugFile  = "map.debug.svg"
 )
 
-// RulesParamSet is the parameter set holding the distance rules, and its keys.
+// RulesParamSet is the parameter set holding the distance rules, and its
+// keys; ClassParamSet holds the walking speed the walking-time limits are
+// measured at.
 const (
 	RulesParamSet      = "WORLD-MAP-RULES-V1"
 	paramSpawnSafeGap  = "map_rules.spawn_circle_safe_zone_gap_m"
 	paramBlockerLoopGM = "map_rules.blocker_main_loop_gap_m"
+	paramCampToPoolMS  = "map_rules.camp_to_pool_walk_max_ms"
+	paramPoolToExtract = "map_rules.pool_to_extraction_walk_max_ms"
+	ClassParamSet      = "CLASS-BASE-STATS-V1"
+	paramWalkSpeedMMPS = "base_move_speed_mm_s"
+	msPerSecond        = 1000
 )
 
 // Check labels of the issues Check reports.
@@ -41,22 +48,28 @@ const (
 	CheckSpawnSafe   = "MAP-SPAWN-SAFE"   // spawn circle edge too close to a safe zone edge
 	CheckBlockerLoop = "MAP-BLOCKER-LOOP" // blocker too close to a main loop route
 	CheckProbe       = "MAP-PROBE"        // probe segment names repeat
+	CheckCampWalk    = "MAP-CAMP-WALK"    // nearest pool too long a walk from a spawn point
+	CheckExtractWalk = "MAP-EXTRACT-WALK" // nearest extraction point too long a walk from a pool
 )
 
 // Rules are the distance rules. Distance false skips the distance-type
-// checks (sample maps are too small for them, data/maps/README.md §7).
+// checks, walking-time limits included (sample maps are too small for them,
+// data/maps/README.md §7).
 type Rules struct {
-	Distance         bool
-	SpawnSafeGapMM   int64
-	BlockerLoopGapMM int64
+	Distance            bool
+	SpawnSafeGapMM      int64
+	BlockerLoopGapMM    int64
+	CampToPoolWalkMS    int64 // 02_requirements/09§3.1
+	PoolToExtractWalkMS int64 // 02_requirements/09§3.1
+	WalkSpeedMMPerS     int64 // CLASS-BASE-STATS-V1 base_move_speed_mm_s
 }
 
-// RulesFromParams reads the distance rules from WORLD-MAP-RULES-V1, with
-// Distance on.
-func RulesFromParams(ps gamedata.ParamSet) (Rules, error) {
+// RulesFromParams reads the distance rules from WORLD-MAP-RULES-V1 and the
+// walking speed from CLASS-BASE-STATS-V1, with Distance on.
+func RulesFromParams(rules, class gamedata.ParamSet) (Rules, error) {
 	r := Rules{Distance: true}
 	for key, dst := range map[string]*int64{paramSpawnSafeGap: &r.SpawnSafeGapMM, paramBlockerLoopGM: &r.BlockerLoopGapMM} {
-		p, ok := ps.Params[key]
+		p, ok := rules.Params[key]
 		if !ok {
 			return Rules{}, fmt.Errorf("%s: parameter %s missing", RulesParamSet, key)
 		}
@@ -65,6 +78,27 @@ func RulesFromParams(ps gamedata.ParamSet) (Rules, error) {
 			return Rules{}, fmt.Errorf("%s: parameter %s is not a positive metre value", RulesParamSet, key)
 		}
 		*dst = mm
+	}
+	ints := []struct {
+		set  gamedata.ParamSet
+		name string
+		key  string
+		dst  *int64
+	}{
+		{rules, RulesParamSet, paramCampToPoolMS, &r.CampToPoolWalkMS},
+		{rules, RulesParamSet, paramPoolToExtract, &r.PoolToExtractWalkMS},
+		{class, ClassParamSet, paramWalkSpeedMMPS, &r.WalkSpeedMMPerS},
+	}
+	for _, it := range ints {
+		p, ok := it.set.Params[it.key]
+		if !ok {
+			return Rules{}, fmt.Errorf("%s: parameter %s missing", it.name, it.key)
+		}
+		v, ok := p.Value.(int64)
+		if !ok || v <= 0 {
+			return Rules{}, fmt.Errorf("%s: parameter %s is not a positive integer", it.name, it.key)
+		}
+		*it.dst = v
 	}
 	return r, nil
 }

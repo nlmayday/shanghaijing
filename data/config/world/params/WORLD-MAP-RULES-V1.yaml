@@ -1,7 +1,8 @@
 # 地图烘焙的距离类规则（shj-mapbake，P1-D02）。Schema：data/schema/world/params/WORLD-MAP-RULES-V1.schema.yaml。
 # 出生圆到安全区边缘、阻挡到主环路的下限取自 03_content/10§6（§7 第 7、10 项同口径）。
+# 步行时间上限取自 02_requirements/09§3.1（营地到首个刷怪带、刷怪点到最近撤离点），按 CLASS-BASE-STATS-V1 的 base_move_speed_mm_s 换算成距离。
 param_set: WORLD-MAP-RULES-V1
-sources: [03_content/10§6, 03_content/10§7]
+sources: [03_content/10§6, 03_content/10§7, 02_requirements/09§3.1]
 meta:
   schema_version: 1
   content_version: 1
@@ -18,3 +19,5 @@ meta:
 params:
   map_rules.spawn_circle_safe_zone_gap_m: {type: _m, value: 18}
   map_rules.blocker_main_loop_gap_m: {type: _m, value: 4}
+  map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 35000}
+  map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 55000}

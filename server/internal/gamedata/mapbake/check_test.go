@@ -80,7 +80,8 @@ markers:
   - {id: extract_n, marker_type: EXTRACTION, x_m: 30, y_m: 55, radius_m: 1.5}
 `
 
-var onRules = Rules{Distance: true, SpawnSafeGapMM: 18000, BlockerLoopGapMM: 4000}
+var onRules = Rules{Distance: true, SpawnSafeGapMM: 18000, BlockerLoopGapMM: 4000,
+	CampToPoolWalkMS: 35000, PoolToExtractWalkMS: 55000, WalkSpeedMMPerS: 4500}
 
 func edit(t *testing.T, s, from, to string) string {
 	t.Helper()

@@ -48,6 +48,7 @@
     - [x] 输出一张调试图（阻挡、安全区、刷新池、路线叠加），供白盒走查
   - 完成标准：测试通过；`make maps` 在干净检出上可重复执行
   - 交付说明：距离类阈值放参数集 `world/params/WORLD-MAP-RULES-V1`（出生圆到安全区边缘 18 米、阻挡到主环路 4 米，`03_content/10`§6），`-distance auto` 对 `test_` 地图关闭；可达性用 0.5 米网格八邻接、斜走不切角，起点为第一个出生点，“营地”指含出生点的安全区；探针线段（README §5.1“手挑”）源文件格式里没有位置，烘焙时取该地图目录下 `expected.probes.json` 的线段名与端点、重算 `blocked`，没有该文件时为空列表；调试图为 `dist/maps/<id>/map.debug.svg`
+  - 跟进（DEC-2026-111）：探针线段写在源文件 `probe_segments[]`（名称、两端点 a/b，米），烘焙工具从它算 `blocked`，`expected.probes.json` 只作比对的期望结果、不再读；可达性改为所有出生点、复活点两两可达，失败报两个点 ID；`enabled: false` 的对象只做边界检查；新增步行时间规则 `MAP-CAMP-WALK`、`MAP-EXTRACT-WALK`（参数 `map_rules.camp_to_pool_walk_max_ms`、`map_rules.pool_to_extraction_walk_max_ms`，`02_requirements/09`§3.1，按 `CLASS-BASE-STATS-V1.base_move_speed_mm_s` 换算）
 
 - [x] **P1-D03 青丘外围白盒地图数据**（M；依赖 P1-D02）
   - 依据：`03_content/10`§3.1、§5.1；`02_requirements/09`§3.1、§4.1；FR-MAP-001、FR-WORLD-001

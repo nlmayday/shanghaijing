@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
-	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 )
 
 // P1-D02: the sample map of P1-S05 bakes to its expected files byte for byte.
@@ -79,31 +78,38 @@ func TestSampleFailsWithDistanceRules(t *testing.T) {
 
 func formalRules(t *testing.T) Rules {
 	t.Helper()
-	reg, err := schema.Load(repoSchema)
-	if err != nil {
-		t.Fatal(err)
-	}
-	snap, err := (&gamedata.Loader{Schemas: reg}).Load(repoConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
+	snap := repoSnapshot(t)
 	ps, ok := snap.ParamSet(RulesParamSet)
 	if !ok {
 		t.Fatalf("parameter set %s missing", RulesParamSet)
 	}
-	r, err := RulesFromParams(ps)
+	class, ok := snap.ParamSet(ClassParamSet)
+	if !ok {
+		t.Fatalf("parameter set %s missing", ClassParamSet)
+	}
+	r, err := RulesFromParams(ps, class)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.Distance || r.SpawnSafeGapMM <= 0 || r.BlockerLoopGapMM <= 0 {
+	if !r.Distance || r.SpawnSafeGapMM <= 0 || r.BlockerLoopGapMM <= 0 || r.CampToPoolWalkMS <= 0 ||
+		r.PoolToExtractWalkMS <= 0 || r.WalkSpeedMMPerS <= 0 {
 		t.Fatalf("rules %+v", r)
 	}
 	return r
 }
 
 func TestRulesFromParamsRejectsMissing(t *testing.T) {
-	if _, err := RulesFromParams(gamedata.ParamSet{ID: RulesParamSet, Params: map[string]gamedata.Param{}}); err == nil {
+	empty := func(id string) gamedata.ParamSet {
+		return gamedata.ParamSet{ID: id, Params: map[string]gamedata.Param{}}
+	}
+	if _, err := RulesFromParams(empty(RulesParamSet), empty(ClassParamSet)); err == nil {
 		t.Fatal("missing parameters accepted")
+	}
+	full := gamedata.ParamSet{ID: RulesParamSet, Params: map[string]gamedata.Param{
+		paramSpawnSafeGap: {Type: "_m", Value: int64(18)}, paramBlockerLoopGM: {Type: "_m", Value: int64(4)},
+		paramCampToPoolMS: {Type: "_ms", Value: int64(1)}, paramPoolToExtract: {Type: "_ms", Value: int64(1)}}}
+	if _, err := RulesFromParams(full, empty(ClassParamSet)); err == nil || !strings.Contains(err.Error(), paramWalkSpeedMMPS) {
+		t.Fatalf("missing walking speed: %v", err)
 	}
 }
 

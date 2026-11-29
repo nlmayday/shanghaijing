@@ -23,10 +23,12 @@ func Check(m *Map, r Rules) []Issue {
 	}
 	g := newGeom(m)
 	c.points(g)
-	c.reach(g, newGrid(m, g))
+	gr := newGrid(m, g)
+	c.reach(g, gr)
 	if r.Distance {
 		c.spawnSafeGap(r.SpawnSafeGapMM)
 		c.blockerLoopGap(r.BlockerLoopGapMM)
+		c.walkTimes(g, gr, r)
 	}
 	return c.issues
 }

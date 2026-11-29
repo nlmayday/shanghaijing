@@ -91,8 +91,12 @@ type Map struct {
 	ProbeSegments  []SegmentSpec // hand-picked probe segments (README §5.1)
 }
 
-// MainLoopRoute is the route type the blocker distance rule applies to.
-const MainLoopRoute = "MAIN_LOOP"
+// MainLoopRoute is the route type the blocker distance rule applies to;
+// ExtractionMarker the marker type the walking-time rule measures to.
+const (
+	MainLoopRoute    = "MAIN_LOOP"
+	ExtractionMarker = "EXTRACTION"
+)
 
 // Parse reads a map source. It expects a source that passed the map schema
 // (shj-mapbake validates it first) and reports shape errors with their path.

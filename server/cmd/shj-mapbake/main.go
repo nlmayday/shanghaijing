@@ -11,8 +11,9 @@
 //	shj-mapbake [-maps data/maps] [-out dist/maps] [-config data/config]
 //	            [-schema data/schema] [-distance auto|on|off] [map_id ...]
 //
-// Without map IDs every map is baked. Distance rules come from the
-// WORLD-MAP-RULES-V1 parameter set; -distance auto (default) switches them
+// Without map IDs every map is baked. Distance rules, walking-time limits
+// included, come from the WORLD-MAP-RULES-V1 parameter set (walking speed
+// from CLASS-BASE-STATS-V1); -distance auto (default) switches them
 // off for test_ sample maps only. A map that fails loses its old outputs, so
 // nothing stale is left to load. Probe segments come from the map source's
 // probe_segments (DEC-2026-111①); expected.probes.json is never read. Exit
@@ -117,7 +118,11 @@ func setup(o options) (*schema.Registry, mapbake.Rules, error) {
 	if !ok {
 		return nil, mapbake.Rules{}, fmt.Errorf("configuration has no parameter set %s", mapbake.RulesParamSet)
 	}
-	rules, err := mapbake.RulesFromParams(ps)
+	class, ok := snap.ParamSet(mapbake.ClassParamSet)
+	if !ok {
+		return nil, mapbake.Rules{}, fmt.Errorf("configuration has no parameter set %s", mapbake.ClassParamSet)
+	}
+	rules, err := mapbake.RulesFromParams(ps, class)
 	return reg, rules, err
 }
 

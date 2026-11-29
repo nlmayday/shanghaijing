@@ -1,15 +1,17 @@
 # WORLD-MAP-RULES-V1：地图烘焙的距离类规则（P1-D02，shj-mapbake 直接读取，不被表字段引用）。
-# 依据：03_content/10§6、§7（取值读原文，不在这里抄）。
-# 单位：_m 世界米，0.5 的倍数，读入后换成整数毫米；都是直接比较的下限，不经公式，无取整。
+# 依据：03_content/10§6、§7；02_requirements/09§3.1（取值读原文，不在这里抄）。
+# 单位：_m 世界米，0.5 的倍数，读入后换成整数毫米，是直接比较的下限；_ms 毫秒，是步行时间上限：
+# 网格步行距离（毫米）×1000 ≤ 上限 × CLASS-BASE-STATS-V1.base_move_speed_mm_s 即通过，整数比较，无取整。
 # test_ 样例地图默认不跑这些规则（data/maps/README.md §7；P1-S05 合同变更）。
 $schema: https://json-schema.org/draft/2020-12/schema
-x-sources: [03_content/10§6, 03_content/10§7]
+x-sources: [03_content/10§6, 03_content/10§7, 02_requirements/09§3.1]
 type: object
 properties:
   params:
     type: object
     additionalProperties: false
-    required: [map_rules.spawn_circle_safe_zone_gap_m, map_rules.blocker_main_loop_gap_m]
+    required: [map_rules.spawn_circle_safe_zone_gap_m, map_rules.blocker_main_loop_gap_m, map_rules.camp_to_pool_walk_max_ms,
+      map_rules.pool_to_extraction_walk_max_ms]
     properties:
       # 怪物出生圆边缘到安全区边缘的最小距离。
       map_rules.spawn_circle_safe_zone_gap_m:
@@ -18,4 +20,12 @@ properties:
       # 阻挡多边形到主环路的最小距离。
       map_rules.blocker_main_loop_gap_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 每个出生点到最近的启用刷新圆（圆心）的步行时间上限（09§3.1“营地与首个刷怪带步行不超过35秒”）。
+      map_rules.camp_to_pool_walk_max_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {exclusiveMinimum: 0}}
+      # 每个启用刷新圆（圆心）到最近的启用撤离点的步行时间上限（09§3.1“最远刷怪点到最近撤离点步行不超过55秒”）。
+      map_rules.pool_to_extraction_walk_max_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
         properties: {value: {exclusiveMinimum: 0}}
