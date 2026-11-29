@@ -1,0 +1,8 @@
+{
+  "note": "表现与交互参数，非玩法数值。attackRangeMm 的正式来源见 ISSUES ISS-152，下发前为占位",
+  "repathDistanceMm": 1000,
+  "resubmitMs": 300,
+  "attackKeys": ["Space", "KeyJ"],
+  "pickBox": { "halfWidthPx": 22, "heightPx": 64 },
+  "placeholderAttackRangeMm": 2000
+}

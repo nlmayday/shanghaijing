@@ -1,0 +1,175 @@
+import { describe, expect, it } from "vitest";
+import { EntityKind } from "../../gen/shj/v1/common_types_pb";
+import { LifeState } from "../../gen/shj/v1/world_combat_pb";
+import type { PositionMm } from "../../state/world/types";
+import { createCombatInput, type AttackIntent, type CombatInputState, type Targetable } from "./combat-input";
+
+const MON = 10n;
+const OTHER = 11n;
+const RANGE = 2000;
+
+function setup() {
+  const entities = new Map<bigint, Targetable>();
+  const put = (id: bigint, kind: EntityKind, x: number, life = LifeState.ALIVE): void => {
+    entities.set(id, { id, kind, lifeState: life, position: { xMm: x, yMm: 0 } });
+  };
+  put(MON, EntityKind.MONSTER, 10000);
+  put(OTHER, EntityKind.PLAYER, 3000);
+  let self: PositionMm = { xMm: 0, yMm: 0 };
+  let busy = false;
+  const moves: PositionMm[] = [];
+  const attacks: AttackIntent[] = [];
+  const states: CombatInputState[] = [];
+  let stops = 0;
+  const input = createCombatInput({
+    config: { repathDistanceMm: 1000, resubmitMs: 500 },
+    entities: () => entities,
+    selfPosition: () => self,
+    isSelfBusy: () => busy,
+    basicAttackSkillId: () => "basic",
+    attackRangeMm: () => RANGE,
+    monsterKind: EntityKind.MONSTER,
+    aliveState: LifeState.ALIVE,
+    moveTo: (p) => moves.push(p),
+    stopMove: () => (stops += 1),
+    attack: (a) => attacks.push(a),
+    onChange: (s) => states.push(s),
+  });
+  return {
+    input, entities, moves, attacks, states, put,
+    stops: () => stops,
+    setSelf: (p: PositionMm) => (self = p),
+    setBusy: (b: boolean) => (busy = b),
+  };
+}
+
+describe("选怪与追击", () => {
+  it("点一次怪只选中，不追击也不攻击", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: false });
+    expect(s.moves).toHaveLength(0);
+    expect(s.attacks).toHaveLength(0);
+  });
+
+  it("再点同一只怪进入追击，走到合法距离后提交普攻", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    expect(s.input.state().chasing).toBe(true);
+    expect(s.moves).toEqual([{ xMm: 10000, yMm: 0 }]);
+    expect(s.attacks).toHaveLength(0);
+    s.setSelf({ xMm: 8500, yMm: 0 });
+    s.input.tick(100);
+    expect(s.stops()).toBe(1);
+    expect(s.attacks).toEqual([{ skillId: "basic", targetEntityId: MON }]);
+  });
+
+  it("攻击键对已选中的怪进入追击", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    expect(s.input.state().chasing).toBe(true);
+  });
+
+  it("没有选中时攻击键不动作", () => {
+    const s = setup();
+    s.input.attackKey();
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: null, chasing: false });
+    expect(s.moves).toHaveLength(0);
+  });
+
+  it("距离内按间隔重复提交，施法中不提交", () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.input.tick(200);
+    expect(s.attacks).toHaveLength(1);
+    s.setBusy(true);
+    s.input.tick(600);
+    expect(s.attacks).toHaveLength(1);
+    s.setBusy(false);
+    s.input.tick(700);
+    expect(s.attacks).toHaveLength(2);
+  });
+
+  it("目标移动超过阈值才重发追击路径", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.put(MON, EntityKind.MONSTER, 10500);
+    s.input.tick(50);
+    expect(s.moves).toHaveLength(1);
+    s.put(MON, EntityKind.MONSTER, 12000);
+    s.input.tick(100);
+    expect(s.moves).toHaveLength(2);
+  });
+
+  it("目标死亡时取消追击与选中", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.put(MON, EntityKind.MONSTER, 10000, LifeState.DEATH_COMMITTED);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: null, chasing: false });
+    expect(s.stops()).toBe(1);
+  });
+
+  it("目标离开视野时取消追击与选中", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.entities.delete(MON);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: null, chasing: false });
+  });
+
+  it("玩家直接移动取消追击，保留选中，且不去停掉玩家自己的移动", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.input.directMove();
+    s.input.tick(50);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: false });
+    expect(s.stops()).toBe(0);
+    expect(s.attacks).toHaveLength(0);
+  });
+
+  it("右键只取消目标，并停止追击移动", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.cancelTarget();
+    expect(s.input.state()).toEqual({ selected: null, chasing: false });
+    expect(s.stops()).toBe(1);
+  });
+});
+
+describe("其他玩家", () => {
+  it("点到其他玩家只选中，再点、攻击键都不追击不攻击", () => {
+    const s = setup();
+    s.setSelf({ xMm: 2900, yMm: 0 });
+    s.input.clickEntity(OTHER);
+    s.input.clickEntity(OTHER);
+    s.input.attackKey();
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: OTHER, chasing: false });
+    expect(s.attacks).toHaveLength(0);
+    expect(s.moves).toHaveLength(0);
+  });
+
+  it("从怪切到另一个实体时结束追击", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.clickEntity(OTHER);
+    expect(s.input.state()).toEqual({ selected: OTHER, chasing: false });
+  });
+});

@@ -9,22 +9,45 @@ export interface DomBindings {
   /** 窗口像素 → 世界米坐标（地面）。 */
   readonly toWorld: (clientX: number, clientY: number) => Vec;
   readonly onJoystick: (state: JoystickState) => void;
+  /** 选怪与追击（可选）。 */
+  readonly combat?: CombatBindings;
 }
 
-export function bindDom({ host, input, joystick, toWorld, onJoystick }: DomBindings): () => void {
+export interface CombatBindings {
+  /** 窗口坐标换成实体 ID；没点到实体返回 null。 */
+  readonly pick: (clientX: number, clientY: number) => bigint | null;
+  readonly attackKeys: readonly string[];
+  readonly clickEntity: (id: bigint) => void;
+  readonly attackKey: () => void;
+  readonly cancelTarget: () => void;
+  /** 任何直接移动输入发生时调用（取消追击）。 */
+  readonly directMove: () => void;
+}
+
+export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: DomBindings): () => void {
   let mouseLeft = false;
 
   const down = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
       if (e.button === 0) {
+        const hit = combat?.pick(e.clientX, e.clientY) ?? null;
+        if (combat && hit !== null) {
+          combat.clickEntity(hit);
+          return;
+        }
+        combat?.directMove();
         mouseLeft = true;
         host.setPointerCapture(e.pointerId);
         input.pointerDown("left", toWorld(e.clientX, e.clientY));
-      } else if (e.button === 2) input.pointerDown("right", toWorld(e.clientX, e.clientY));
+      } else if (e.button === 2) {
+        combat?.cancelTarget();
+        input.pointerDown("right", toWorld(e.clientX, e.clientY));
+      }
       return;
     }
     const rect = host.getBoundingClientRect();
     if (joystick.press(e.pointerId, e.clientX - rect.left, e.clientY - rect.top, rect.width)) {
+      combat?.directMove();
       host.setPointerCapture(e.pointerId);
       onJoystick(joystick.state());
     }
@@ -59,6 +82,12 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick }: DomBindi
   };
 
   const key = (e: KeyboardEvent): void => {
+    if (combat?.attackKeys.includes(e.code)) {
+      e.preventDefault();
+      if (e.type === "keydown" && !e.repeat) combat.attackKey();
+      return;
+    }
+    if (combat && e.type === "keydown" && isMoveKey(e.code)) combat.directMove();
     if (e.repeat || !isMoveKey(e.code)) return;
     e.preventDefault();
     if (e.type === "keydown") input.keyDown(e.code);
