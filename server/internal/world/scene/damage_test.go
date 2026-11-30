@@ -2,6 +2,7 @@ package scene_test
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
@@ -84,6 +86,15 @@ func TestSceneSettlesDamage(t *testing.T) {
 	if d.RootEventId != res.RootEventId || d.EventId == 0 || d.SourceEntityId != uint64(r.pl.ID) || d.TargetEntityId != uint64(r.dummy.ID) ||
 		d.SkillId != "qmj_a0" || d.DamageType != "DIRECT" || d.HpDamage != want.Final || d.TargetHpAfter != r.dummy.Combat.HP || d.Critical != want.Critical {
 		t.Fatalf("DamageDealt %v", d)
+	}
+	// Rolls the runtime did not derive (DEC-2026-135①: chance 0) keep their
+	// step, value and stream name without algorithm or draws.
+	want.Rolls = slices.Clone(want.Rolls)
+	for i := range want.Rolls {
+		if len(*log) == 1 && i < len((*log)[0].Hit.Rolls) && (*log)[0].Hit.Rolls[i].Stream.Algorithm == "" {
+			s := want.Rolls[i].Stream
+			want.Rolls[i].Stream = rng.Audit{Purpose: s.Purpose, EventID: s.EventID, Seq: s.Seq, Tag: s.Tag}
+		}
 	}
 	if len(*log) != 1 || !reflect.DeepEqual((*log)[0].Hit, want) {
 		t.Fatalf("debug log %+v, want hit %+v", *log, want)

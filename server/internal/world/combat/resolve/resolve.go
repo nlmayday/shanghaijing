@@ -78,6 +78,8 @@ type Resolver struct {
 	steps []combat.StepValue
 	rolls []contract.RollStep
 	buf   combat.ApplyBuf
+	// lazy derives the crit and block streams on demand (DEC-2026-135①).
+	lazy lazyStreams
 }
 
 // New returns a resolver over validated parameters.
@@ -88,7 +90,7 @@ func New(cfg Config) (*Resolver, error) {
 	if err := cfg.Combat.Validate(); err != nil {
 		return nil, fmt.Errorf("resolve: %w", err)
 	}
-	return &Resolver{cfg: cfg}, nil
+	return &Resolver{cfg: cfg, lazy: lazyStreams{inner: cfg.Streams}}, nil
 }
 
 // Params are the combat parameters the resolver settles with.
@@ -112,11 +114,12 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 		return Detail{}, err
 	}
 	c := in.Contract
+	r.lazy.reset(!c.Blockable)
 	hit, err := combat.ResolveHit(r.cfg.Combat, combat.HitInput{
 		EventID: in.EventID, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
 		Skill: c.SkillID, Coefficient: c.Coefficient, FlatDamage: c.FlatValue, DamageType: c.DamageType,
 		Scene: in.Scene, Blockable: c.Blockable, CanCrit: true, StepBuf: r.steps, RollBuf: r.rolls,
-	}, r.cfg.Streams)
+	}, &r.lazy)
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
 	}

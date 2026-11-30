@@ -83,6 +83,9 @@ func ent(id entity.ID, k int64, stats map[attr.StatID]int64) *entity.Entity {
 // tcSkill is the §5 sample skill: coefficient 1.5, flat 20.
 var tcSkill = skill.Contract{SkillID: "tc_dmg", Coefficient: 15000, FlatValue: 20, DamageType: "DIRECT"}
 
+// tcBlockable is tcSkill made blockable (the block stream can matter).
+var tcBlockable = skill.Contract{SkillID: "tc_dmg", Coefficient: 15000, FlatValue: 20, DamageType: "DIRECT", Blockable: true}
+
 // tcAttacker has average attack 100 (ATK_MIN = ATK_MAX) and 150% crit
 // multiplier; extra stats added.
 func tcAttacker(extra map[attr.StatID]int64) *entity.Entity {
@@ -121,9 +124,18 @@ func mustResolve(t *testing.T, r *resolve.Resolver, in resolve.Input) resolve.De
 }
 
 // sameAsFormula compares a runtime detail with the formula library's
-// result for the same input, step by step.
+// result for the same input, step by step. A roll the runtime did not need
+// to derive (DEC-2026-135①: chance 0 or an unblockable hit) has the same
+// step, value and stream name but no algorithm and no draws in its audit.
 func sameAsFormula(t *testing.T, d resolve.Detail, hit combat.HitResult, app combat.DamageApplied) {
 	t.Helper()
+	hit.Rolls = slices.Clone(hit.Rolls)
+	for i := range hit.Rolls {
+		if i < len(d.Hit.Rolls) && d.Hit.Rolls[i].Stream.Algorithm == "" {
+			s := hit.Rolls[i].Stream
+			hit.Rolls[i].Stream = rng.Audit{Purpose: s.Purpose, EventID: s.EventID, Seq: s.Seq, Tag: s.Tag}
+		}
+	}
 	if !reflect.DeepEqual(d.Hit, hit) {
 		t.Fatalf("runtime hit differs from the formula library:\n got %+v\nwant %+v", d.Hit, hit)
 	}
@@ -255,8 +267,9 @@ func TestResolveStepOrder(t *testing.T) {
 func TestResolveCombatStreams(t *testing.T) {
 	r := newResolver(t, nil)
 	mk := func(seq uint64) resolve.Input {
-		return resolve.Input{EventID: 42, HitSeq: seq, Attacker: ent(1, 100, map[attr.StatID]int64{attr.StatAtkMin: 80, attr.StatAtkMax: 120, attr.StatCritMult: 15000}),
-			Target: ent(2, 100, nil), Contract: &tcSkill, Scene: combat.ScenePVE}
+		return resolve.Input{EventID: 42, HitSeq: seq, Attacker: ent(1, 100, map[attr.StatID]int64{attr.StatAtkMin: 80, attr.StatAtkMax: 120,
+			attr.StatCritMult: 15000, attr.StatCritChance: 2000}),
+			Target: ent(2, 100, map[attr.StatID]int64{attr.StatBlockChance: 1000}), Contract: &tcBlockable, Scene: combat.ScenePVE}
 	}
 	a := mustResolve(t, r, mk(1)).Clone()
 	b := mustResolve(t, r, mk(1)).Clone()
@@ -339,26 +352,65 @@ func (h *heldStreams) Combat(uint64, uint64, string) rng.Stream { h.n++; return 
 func (h *heldStreams) Loot(uint64, uint64) rng.Stream           { return h.s[0] }
 func (h *heldStreams) Gen(uint64, uint64) rng.Stream            { return h.s[0] }
 
-// The hot path allocates nothing but the random stream derivations
-// (platform/rng returns each derived stream on the heap): with streams
-// that do not allocate, a settlement allocates nothing.
-func TestResolveAllocations(t *testing.T) {
-	cs := &countingStreams{}
-	r := newResolver(t, cs)
-	in := resolve.Input{EventID: 1, HitSeq: 1, Attacker: tcAttacker(nil), Target: ent(2, 100, map[attr.StatID]int64{attr.StatDef: 60}), Contract: &tcSkill, Scene: combat.ScenePVE}
-	in.Target.Combat.Shields = make([]combat.Shield, 0, 2)
-	mustResolve(t, r, in)
-	before := cs.n
-	allocs := testing.AllocsPerRun(200, func() {
-		in.Target.Combat.HP = 100_000
-		if _, err := r.Resolve(in); err != nil {
-			t.Fatal(err)
+// On-demand derivation (DEC-2026-135①) gives exactly what always deriving
+// the three streams gives: over 200 hits with and without crit and block
+// chances the runtime's damage, crit and block match the formula library
+// on eager platform streams, and an underived roll keeps its stream name.
+func TestOnDemandStreamsMatchEager(t *testing.T) {
+	r := newResolver(t, nil)
+	for _, c := range []struct {
+		crit, block int64
+		ct          *skill.Contract
+	}{{0, 0, &tcSkill}, {2000, 0, &tcSkill}, {0, 3000, &tcSkill}, {2000, 3000, &tcBlockable}} {
+		for seq := uint64(1); seq <= 200; seq++ {
+			in := resolve.Input{EventID: 9, HitSeq: seq, Attacker: tcAttacker(map[attr.StatID]int64{attr.StatAtkMin: 80, attr.StatCritChance: c.crit}),
+				Target: ent(2, 1_000_000, map[attr.StatID]int64{attr.StatDef: 60, attr.StatBlockChance: c.block}), Contract: c.ct, Scene: combat.ScenePVE}
+			hit, app := direct(t, in, 1_000_000)
+			d := mustResolve(t, r, in)
+			if d.Hit.Final != hit.Final || d.Hit.Critical != hit.Critical || d.Hit.Blocked != hit.Blocked || d.Applied.HPDamage != app.HPDamage {
+				t.Fatalf("crit %d block %d seq %d: runtime %+v, eager %+v", c.crit, c.block, seq, d.Hit, hit)
+			}
+			for i, roll := range d.Hit.Rolls {
+				if roll.Stream.Tag != hit.Rolls[i].Stream.Tag || roll.Stream.EventID != 9 || roll.Value != hit.Rolls[i].Value {
+					t.Fatalf("roll %d: %+v vs %+v", i, roll, hit.Rolls[i])
+				}
+			}
 		}
-	})
-	per := (cs.n - before) / 201
-	if allocs != float64(per) || per != 3 {
-		t.Fatalf("%v allocations per hit, %d stream derivations: want exactly one per derivation", allocs, per)
 	}
+}
+
+// The hot path allocates nothing but the random stream derivations
+// (platform/rng returns each derived stream on the heap): at most 3 per hit
+// (attack, crit, block; DEC-2026-135①), and the crit and block streams only
+// when their chance can decide the hit. With streams that do not allocate,
+// a settlement allocates nothing. A new stream must update this count.
+func TestResolveAllocations(t *testing.T) {
+	for _, c := range []struct {
+		name          string
+		crit, block   int64
+		derived, want int
+	}{{"no crit chance, no block chance", 0, 0, 1, 1}, {"crit chance", 2000, 0, 2, 2}, {"crit and block chance", 2000, 1000, 3, 3}} {
+		cs := &countingStreams{}
+		r := newResolver(t, cs)
+		in := resolve.Input{EventID: 1, HitSeq: 1, Attacker: tcAttacker(map[attr.StatID]int64{attr.StatCritChance: c.crit}),
+			Target: ent(2, 100, map[attr.StatID]int64{attr.StatDef: 60, attr.StatBlockChance: c.block}), Contract: &tcBlockable, Scene: combat.ScenePVE}
+		in.Target.Combat.Shields = make([]combat.Shield, 0, 2)
+		mustResolve(t, r, in)
+		before := cs.n
+		allocs := testing.AllocsPerRun(200, func() {
+			in.Target.Combat.HP = 100_000
+			if _, err := r.Resolve(in); err != nil {
+				t.Fatal(err)
+			}
+		})
+		per := (cs.n - before) / 201
+		if allocs != float64(c.want) || per != c.derived {
+			t.Fatalf("%s: %v allocations, %d stream derivations per hit; want %d and %d", c.name, allocs, per, c.want, c.derived)
+		}
+	}
+	in := resolve.Input{EventID: 1, HitSeq: 1, Attacker: tcAttacker(map[attr.StatID]int64{attr.StatCritChance: 2000}),
+		Target: ent(2, 100, map[attr.StatID]int64{attr.StatDef: 60, attr.StatBlockChance: 1000}), Contract: &tcBlockable, Scene: combat.ScenePVE}
+	in.Target.Combat.Shields = make([]combat.Shield, 0, 2)
 	hs := &heldStreams{s: [3]*rng.Source{rng.NewCombat(1, 1, "a"), rng.NewCombat(1, 1, "b"), rng.NewCombat(1, 1, "c")}}
 	r2 := newResolver(t, hs)
 	mustResolve(t, r2, in)
