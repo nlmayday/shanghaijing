@@ -97,6 +97,7 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 			"expired": &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_TICKET_EXPIRED},
 			"used":    &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_TICKET_USED},
 			"junk":    &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_TICKET_INVALID},
+			"revoked": &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_SESSION_REVOKED},
 		},
 	}
 	calls := &callLog{}

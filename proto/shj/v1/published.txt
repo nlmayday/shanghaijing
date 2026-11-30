@@ -793,12 +793,15 @@ F shj.v1.HandshakeRequest 1 protocol_version optional uint32 -
 F shj.v1.HandshakeRequest 2 client_build optional string -
 F shj.v1.HandshakeRequest 3 config_hash optional string -
 F shj.v1.HandshakeRequest 4 connection_ticket optional string -
+F shj.v1.HandshakeRequest 5 resume_connection_id optional string -
 F shj.v1.HandshakeResponse 1 protocol_version optional uint32 -
 F shj.v1.HandshakeResponse 10 connection_id optional string -
 F shj.v1.HandshakeResponse 11 character_id optional string -
 F shj.v1.HandshakeResponse 12 request_timeout_ms optional int64 -
 F shj.v1.HandshakeResponse 13 correction_threshold_mm optional int64 -
 F shj.v1.HandshakeResponse 14 path_max_points optional uint32 -
+F shj.v1.HandshakeResponse 15 resume_last_seq optional uint64 -
+F shj.v1.HandshakeResponse 16 resume_seq_known optional bool -
 F shj.v1.HandshakeResponse 2 min_protocol_version optional uint32 -
 F shj.v1.HandshakeResponse 3 max_protocol_version optional uint32 -
 F shj.v1.HandshakeResponse 4 server_build optional string -

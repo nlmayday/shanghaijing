@@ -121,6 +121,10 @@ message HandshakeRequest {
   // 一次性连接票据，由 AccountService.SelectCharacter 签发（P1-B04、P1-B07）。
   // 票据绑定账号、角色与会话版本；缺失、过期、已用、无效各回一个 AUTH_TICKET_* 错误码后断开。
   string connection_ticket = 4;
+  // 断线重连时填上一条连接的 connection_id（取自它的 HandshakeResponse），首次进入为空（P1-B11）。
+  // 服务端据此在握手响应里告知上一条连接已处理到的上行序号；上一条连接若仍未被判定断线，
+  // 先关闭它并等旧角色离开存档。只认同一账号、同一角色、会话版本不高于本票据的连接。
+  string resume_connection_id = 5;
 }
 
 // 服务端 → 客户端：握手成功。版本不兼容时不发本消息，改发
@@ -155,6 +159,14 @@ message HandshakeResponse {
   // 折线移动意图最多几个路点（DEC-2026-129）：客户端按它把长路径分段提交。取自配置
   // anti_cheat_rules.path_max_points；0 表示配置未给出、不限制（上行单帧仍受 max_frame_bytes 约束）。
   uint32 path_max_points = 14;
+  // 断线重连（P1-B11，15 §4）：resume_connection_id 所指连接已处理的最大上行 seq。
+  // resume_seq_known = false 表示服务端不知道（没给、记录已过期或不属于本角色），客户端把
+  // 未收到回应的命令都按“结果未知”处理，先查询再决定，绝不自动重发（DEC-2026-116）。
+  // 已知时：seq 不大于它的命令已被处理（结果以服务端状态为准），大于它的从未到达，可以原
+  // request_id 重发；上一条连接在断开前 request_timeout_ms 内投递过的 request_id 被新连接重发时，
+  // 服务端丢弃不再执行。记录保留 disconnect_timeout_ms。
+  uint64 resume_last_seq = 15;
+  bool resume_seq_known = 16;
 }
 
 // 客户端 → 服务端：心跳。按 heartbeat_interval_ms 发送。

@@ -40,9 +40,14 @@ func (s *storeSessions) Join(ctx context.Context, req port.JoinRequest) (port.Jo
 		return port.JoinResult{}, port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_MAP_UNAVAILABLE, "no spawn in this double")
 	}
 	s.last = st
+	var cds []*pb.CooldownEntry
+	for _, cd := range st.Cooldowns {
+		cds = append(cds, &pb.CooldownEntry{SkillId: cd.Key, ReadyAtUnixMs: cd.ExpiresUnixMs})
+	}
 	return port.JoinResult{Instance: port.MapInstanceID(st.Map + "#1"), Snapshot: &pb.WorldSnapshot{
 		Reason: pb.SnapshotReason_SNAPSHOT_REASON_ENTER, MapId: string(st.Map),
-		Self: &pb.SelfState{Name: req.Profile.Name, Position: &pb.Vec2{XMm: st.PosXMM, YMm: st.PosYMM}, Hp: st.HP, Mp: st.MP}}}, nil
+		Self: &pb.SelfState{Name: req.Profile.Name, Position: &pb.Vec2{XMm: st.PosXMM, YMm: st.PosYMM}, Hp: st.HP, Mp: st.MP,
+			Cooldowns: cds}}}, nil
 }
 
 func (s *storeSessions) Leave(ctx context.Context, _ port.CharacterID, _ port.ConnID, _ port.LeaveReason) (port.LeaveResult, error) {

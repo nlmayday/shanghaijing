@@ -200,18 +200,26 @@ func TestEnterWorldFailureReleasesLease(t *testing.T) {
 	}
 }
 
-// One character's lease is held by one connection at a time.
+// One character's lease is held by one connection at a time: a lease held
+// elsewhere refuses the entry; on this node a newer connection of the
+// same session replaces the older one first (P1-B11), so the lease then
+// names the newer connection only.
 func TestLeaseHeldByOneConnection(t *testing.T) {
 	f := newFixture(t)
 	c1, _ := f.handshaken(t, "good")
-	c2, _ := f.handshaken(t, "good2") // same character 701
 	c1.sendEnvelope(enterEnv(2))
 	if c1.readEnvelope().GetWorldSnapshot() == nil {
 		t.Fatal("first connection did not enter")
 	}
+	c2, id2 := f.handshaken(t, "good2") // same character 701
 	c2.sendEnvelope(enterEnv(2))
-	if e := c2.readEnvelope(); e.GetError().GetCode() != pb.ErrorCode_ERROR_CODE_CHARACTER_LEASE_HELD {
-		t.Errorf("second connection %v", e)
+	readUntil(t, c1, func(e *pb.Envelope) bool { return e.GetDisconnectNotice() != nil })
+	c1.expectClosed()
+	if c2.readEnvelope().GetWorldSnapshot() == nil {
+		t.Fatal("second connection did not enter")
+	}
+	if h, _ := f.leases.holder(701); h != "node-1:"+id2+":2" {
+		t.Errorf("lease holder %q", h)
 	}
 }
 

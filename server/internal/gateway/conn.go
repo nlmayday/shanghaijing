@@ -66,6 +66,12 @@ type conn struct {
 	revoked atomic.Bool
 	// leaveReason is the port.LeaveReason given to the world on close.
 	leaveReason atomic.Uint32
+	// sent are the commands delivered within net.request_timeout_ms, dupes
+	// the request IDs the previous connection delivered, resumeStartMs the
+	// reconnect handshake time (P1-B11); read loop only.
+	sent          []sentCommand
+	dupes         map[string]struct{}
+	resumeStartMs int64
 
 	// Set once by close, read by the write loop after done is closed.
 	reason string
@@ -207,6 +213,9 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 	if err != nil {
 		code := account.CodeOf(err)
 		c.g.log.Info(c.ctx(), "handshake: ticket refused", slog.String("conn_id", connID), slog.String("code", code.String()))
+		if req.GetResumeConnectionId() != "" {
+			c.reconnectRefused(code)
+		}
 		c.reject(env, code, reasonTicket)
 		return false
 	}
@@ -216,6 +225,11 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 	c.infoMu.Unlock()
 	c.limits = newConnLimits(c.g.rules, c.g.cfg.Net.MaxMessagesPerSec)
 	c.lastSeq.Store(env.GetSeq())
+	var resumeSeq uint64
+	var resumeKnown bool
+	if prev := req.GetResumeConnectionId(); prev != "" {
+		resumeSeq, resumeKnown = c.resumeFrom(prev)
+	}
 	n := c.g.cfg.Net
 	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_HandshakeResponse{HandshakeResponse: &pb.HandshakeResponse{
 		ProtocolVersion: req.GetProtocolVersion(), MinProtocolVersion: MinProtocolVersion, MaxProtocolVersion: MaxProtocolVersion,
@@ -224,7 +238,7 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 		MaxFrameBytes: uint32(n.MaxFrameBytes), ConnectionId: connID,
 		CharacterId:      strconv.FormatInt(claims.CharacterID, 10),
 		RequestTimeoutMs: int64(n.RequestTimeout), CorrectionThresholdMm: int64(c.g.cfg.CorrectionThreshold),
-		PathMaxPoints: c.g.cfg.PathMaxPoints,
+		PathMaxPoints: c.g.cfg.PathMaxPoints, ResumeLastSeq: resumeSeq, ResumeSeqKnown: resumeKnown,
 	}}})
 	c.g.log.Info(c.ctx(), "handshake accepted", append(c.attrs(), slog.String("client_build", req.GetClientBuild()))...)
 	return true
@@ -362,6 +376,7 @@ func (c *conn) close(reason string, status websocket.StatusCode) {
 // it (otherwise Leave is a no-op), then the online lease is released.
 func (c *conn) leaveWorld() {
 	<-c.readDone
+	c.recordForResume()
 	ci := c.identity()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(c.g.cfg.Net.DisconnectTimeout)*time.Millisecond)
 	defer cancel()

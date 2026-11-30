@@ -25,4 +25,6 @@ WebSocket 接入。协议层（RFC 6455 握手、掩码、分片、控制帧、�
 
 顶号（P1-B10）：`Gateway.EndOlderSessions(账号, 版本, 原因)` 实现 `account.ConnectionEnder`，由账号服务在确认顶号（或登录取代选角页上的旧会话）后调用。本节点该账号会话版本低于给定值的连接（含已关闭、角色还在离开中的）先置“已吊销”——此后读到的任何帧都不处理——再下发 `SessionTakenOver{reason, at_unix_ms}` 作为最后一帧并关闭；角色以 `LeaveTakeover`（原因为 `SESSION_REVOKED` 时 `LeaveRevoked`）离开地图、最后存档、释放租约后，调用才返回，至多等 `net.request_timeout_ms`。别的节点上的连接够不着，P1 单服。战斗滞留 60 秒在 P4，P1 旧角色立即离开。
 
+断线重连（P1-B11，`reconnect.go`）：客户端用会话令牌换新票据，新连接的 `HandshakeRequest.resume_connection_id` 填上一条连接的 ID。握手时若上一连接仍开着（尚未判定断线）先以 `DisconnectNotice{CHARACTER_LEASE_HELD}` 关闭、等它离开存档；然后读它留下的记录（同账号同角色才认）：`HandshakeResponse.resume_last_seq`/`resume_seq_known` 告诉客户端上一连接处理到哪个上行 seq，上一连接断开前 `net.request_timeout_ms` 内投递过的 `request_id` 被新连接重发时丢弃不执行。记录保留 `net.disconnect_timeout_ms`，只在本进程内存。`EnterWorldRequest` 先关闭同账号的其他连接（本会话的旧连接、被取代会话的连接）并等其离开，再取租约、`Join`（从最近存档加入，不恢复战斗态）。`ResumeAck` 由网关消费，记重连完成数与耗时（`Stats.Reconnects`、`ReconnectsCompleted`、`ReconnectMsTotal`、`ReconnectFailures()`、`ResumeDuplicates`）并写结构化日志，不投递世界。
+
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。

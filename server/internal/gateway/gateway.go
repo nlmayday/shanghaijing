@@ -126,7 +126,10 @@ type Gateway struct {
 	// leaving holds closed connections whose character is still leaving
 	// the world, so a takeover can wait for them too (P1-B10).
 	leaving sync.Map // conn ID → *conn
-	stats   Stats
+	// resume keeps closed connections' last seq and recent request IDs for
+	// their reconnecting successor (P1-B11).
+	resume resumeBook
+	stats  Stats
 }
 
 // New validates the configuration.

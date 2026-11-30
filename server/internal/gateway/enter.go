@@ -42,6 +42,12 @@ func (c *conn) enterWorld(env *pb.Envelope) {
 		return
 	}
 	ci := c.identity()
+	// One connection per account in the world: older connections of this
+	// session (a drop not yet detected) and of superseded sessions are
+	// closed and their characters leave with a final save first (P1-B11).
+	if err := c.g.replaceConns(ci, func(ConnInfo) bool { return true }); err != nil {
+		c.g.log.Warn(c.ctx(), "enter world: older connection still leaving", append(c.attrs(), slog.String("error", err.Error()))...)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), c.g.requestTimeout())
 	defer cancel()
 	ok, err := c.g.d.Leases.AcquireLease(ctx, ci.CharacterID, ci.AccountID, c.holder(), c.g.leaseTTL())

@@ -34,15 +34,8 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 		return true
 	}
 	c.lastSeq.Store(env.GetSeq())
-	switch p := env.GetPayload().(type) {
-	case *pb.Envelope_Heartbeat:
-		c.send(&pb.Envelope{Payload: &pb.Envelope_HeartbeatAck{HeartbeatAck: &pb.HeartbeatAck{
-			ClientTimeUnixMs: p.Heartbeat.GetClientTimeUnixMs(), ServerTimeUnixMs: now}}})
-		return c.renewLease()
-	case *pb.Envelope_EnterWorldRequest:
-		// Enter-world orchestration runs here, not in the map loop (P1-B09).
-		c.enterWorld(env)
-		return !c.closing()
+	if handled, alive := c.session(env, now); handled {
+		return alive
 	}
 	class := payloadClassOf(env)
 	switch class {
@@ -52,6 +45,11 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "payload not accepted upstream")
 		return false
 	}
+	if _, dup := c.dupes[env.GetRequestId()]; dup && env.GetRequestId() != "" {
+		// Already delivered by the previous connection (P1-B11).
+		c.g.stats.ResumeDuplicates.Add(1)
+		return true
+	}
 	if bucket, ok := payloadBucket[class]; ok {
 		if admitted, alive := c.admit(bucket, env, now); !admitted {
 			return alive
@@ -59,6 +57,28 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 	}
 	c.deliver(env, class, now)
 	return true
+}
+
+// session handles the payloads the gateway itself answers: heartbeats,
+// world entry and the reconnect acknowledgement. handled is false for
+// anything else.
+func (c *conn) session(env *pb.Envelope, now int64) (handled, alive bool) {
+	switch p := env.GetPayload().(type) {
+	case *pb.Envelope_Heartbeat:
+		c.send(&pb.Envelope{Payload: &pb.Envelope_HeartbeatAck{HeartbeatAck: &pb.HeartbeatAck{
+			ClientTimeUnixMs: p.Heartbeat.GetClientTimeUnixMs(), ServerTimeUnixMs: now}}})
+		return true, c.renewLease()
+	case *pb.Envelope_ResumeAck:
+		// The client applied the snapshot: the last step of a reconnect
+		// (15 §4), recorded here, not a world command (P1-B11).
+		c.resumeAck(env, now)
+		return true, true
+	case *pb.Envelope_EnterWorldRequest:
+		// Enter-world orchestration runs here, not in the map loop (P1-B09).
+		c.enterWorld(env)
+		return true, !c.closing()
+	}
+	return false, true
 }
 
 // admit takes a token from the command-class bucket. Over the limit it
@@ -97,6 +117,7 @@ func (c *conn) deliver(env *pb.Envelope, class pb.PayloadClass, now int64) {
 	err := c.g.d.Router.Deliver(port.Command{Character: port.CharacterID(ci.CharacterID), Conn: port.ConnID(ci.ConnID),
 		SessionVersion: ci.SessionVersion, Envelope: env, ReceivedUnixMs: now})
 	if err == nil {
+		c.noteDelivered(env, class, now)
 		return
 	}
 	c.g.stats.Undeliverable.Add(1)

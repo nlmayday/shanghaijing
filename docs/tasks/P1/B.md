@@ -170,19 +170,20 @@
   - 完成标准：测试通过；试玩清单第 16 步可完成
   - 完成说明：登录在 `lease:acct` 有值时回 `TAKEOVER_REQUIRED` 与一次性顶号令牌（`takeover:<h>`，TTL `takeover.ttl_ms`），不建会话、旧会话不动；没有在线角色时登录直接就绪，并以会话版本加一取代之前的会话（一个账号一个权威会话，15§2.2）。`ConfirmTakeover` 只认消息体令牌（DEC-2026-115），确认与取消都消费令牌；确认按令牌记下的版本比较加一（两台同时确认只有一个成功，另一个 `AUTH_TAKEOVER_EXPIRED`），删旧会话，经 `account.ConnectionEnder`（`gateway.Gateway.EndOlderSessions`，装配用 `account.ConnectionEnderFunc` 解开互相依赖）向旧连接发 `SessionTakenOver{OTHER_DEVICE}` 后关闭、此后不再处理它的任何帧，等旧角色以 `LeaveTakeover` 离开并存档、释放租约（至多 `net.request_timeout_ms`）后才签发新会话。选角：本会话自己的租约直接签票（接回，DEC-118⑤）；被取代的旧会话的租约先经网关清理，仍在则回 `AUTH_CHARACTER_SETTLING`；账号服务不再回 `CHARACTER_ONLINE`。没有协议改动。ISS-157④ 由 `TestConfirmTakeoverRevokesOldSession`、`TestTakeoverOnDevStores` 证明。A16 未合入，端到端用 `storeSessions` 替身
 
-- [ ] **P1-B11 断线重连**（M；依赖 P1-B09）
+- [x] **P1-B11 断线重连**（M；依赖 P1-B09）
   - 依据：`02_requirements/15`§4；`05_technology/01`§3 第 7 条、§4.1 的 `net.disconnect_timeout_ms`；`04_ux/02`§4.2 的 UI-HUD-009；FR-NET-001、FR-NET-002、NFR-REL-006
   - 测试先行：
-    - [ ] 连接断开后会话仍有效：客户端用会话令牌换新票据并重连，按“认证、角色租约、场景是否仍在、权威快照、客户端确认”的顺序恢复
-    - [ ] 重连后拿到完整快照：位置、生命、灵力、冷却到期时间与断线前的权威状态一致
-    - [ ] 断线期间角色已离开地图：重连时重新加入，位置来自最近存档
-    - [ ] 旧连接还没被判定断线时新连接到达：旧连接被关闭，不出现一个角色两条连接
-    - [ ] 会话已过期或被吊销：重连被拒并要求重新登录
-    - [ ] 重连前已发出但没收到回应的上行命令：按上行序号判断是否已处理，不重复执行
+    - [x] 连接断开后会话仍有效：客户端用会话令牌换新票据并重连，按“认证、角色租约、场景是否仍在、权威快照、客户端确认”的顺序恢复
+    - [x] 重连后拿到完整快照：位置、生命、灵力、冷却到期时间与断线前的权威状态一致
+    - [x] 断线期间角色已离开地图：重连时重新加入，位置来自最近存档
+    - [x] 旧连接还没被判定断线时新连接到达：旧连接被关闭，不出现一个角色两条连接
+    - [x] 会话已过期或被吊销：重连被拒并要求重新登录
+    - [x] 重连前已发出但没收到回应的上行命令：按上行序号判断是否已处理，不重复执行
   - 实现：
-    - [ ] 重连接口与恢复编排；每连接保存最后处理的上行序号
-    - [ ] 重连次数、耗时与失败原因写指标和结构化日志（NFR-OBS-002 的“重连”一项）；`world.session.entered` 由 A 线在加入地图时统一发，本任务不重复发
+    - [x] 重连接口与恢复编排；每连接保存最后处理的上行序号
+    - [x] 重连次数、耗时与失败原因写指标和结构化日志（NFR-OBS-002 的“重连”一项）；`world.session.entered` 由 A 线在加入地图时统一发，本任务不重复发
   - 完成标准：测试通过；试玩清单第 15 步可完成
+  - 完成说明：协议只增（`published.txt` 追加）：`HandshakeRequest.resume_connection_id = 5`（上一条连接的 `connection_id`），`HandshakeResponse.resume_last_seq = 15`、`resume_seq_known = 16`。恢复顺序：票据鉴权 → 握手带上一连接 ID 时，若它仍开着（未判定断线）先以 `DisconnectNotice{CHARACTER_LEASE_HELD}` 关闭并等它离开存档、释放租约，再读它留下的记录（最后处理的上行 seq、断开前 `net.request_timeout_ms` 内投递过的 `request_id`，保留 `net.disconnect_timeout_ms`，只认同账号同角色）→ `EnterWorldRequest`：同账号其他连接（本会话旧连接、被取代会话的连接）先关闭等离开，再取租约、`Join` 从最近存档加入、下发快照（不恢复战斗态）→ 客户端 `ResumeAck` 由网关消费（记完成数与耗时、写日志，不投递世界）。新连接重发上一连接已投递的 `request_id` 时丢弃不执行（`Stats.ResumeDuplicates`）。指标：`Stats.Reconnects`、`ReconnectsCompleted`、`ReconnectMsTotal`、`ReconnectFailures()`（按错误码）。会话过期或吊销时换票（`SelectCharacter`）或握手（`RedeemTicket`）回 `AUTH_SESSION_INVALID`/`REVOKED`。A16 未合入，端到端 `TestReconnectOnDevStores` 用 `storeSessions` 替身
 
 ## 他方请求
 
