@@ -278,6 +278,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-30 | 主持人（P1-D22 跟进） | `make check-main` 开头先确保环境与 main 同步：`make gen`（生成代码是否过期可按 proto 哈希判断）与 `pnpm install --frozen-lockfile`（node_modules 缺失或锁文件变化时），避免主检出目录生成代码或依赖过期造成假失败（2026-11-30 首次 check-main 因此误报 6 步） | 待处理 |
 | 2026-11-30 | A 线（P1-A14） | 怪物行为参数缺配置键，请在 `MONSTER-MONSTER-TEMPLATES-V1`（或新参数集）加：`threat.decay_bps`（200，每间隔衰减，10§4）、`threat.decay_interval_ms`（1000）、`threat.switch_hysteresis_bps`（1000，10§4）、`leash.out_of_zone_ms`（3000，10§4）、`leash.stuck_ms`（3000，占位，设计未给）、`ai.repath_interval_ms`（500，占位）、`ai.decisions_per_tick`（64，占位），Schema、样例、正式数据与 `bind` 同步；A 线现用 `ai.DefaultRules` 同值，键到 main 后改读配置 | 待处理 |
 | 2026-11-30 | A 线（P1-A10） | `server/internal/telemetry/events.yaml` 登记 `combat.counter.performed`（producer world，subject character，可选测试标记）：`telegraph_root_id` int（施法根事件 ID）、`counter_type` string（P1 只有 `DODGE`）、`success` bool、`entity_id` int（躲开的实体，怪物没有角色主体时用它）；另：`combat.skill.cast_submitted` 由玩家与怪物共用的施放机发出（P1-A14 起怪物也发，`Character` 为 0），subject 请同 `combat.skill.resolved` 改为 none 或允许缺主体 | 已完成：`combat.counter.performed` 按所列字段登记（`counter_type` 枚举 DODGE），subject 取 none（怪物也会躲，靠 `entity_id`）；`combat.skill.cast_submitted` subject 改为 none |
 | 2026-11-30 | A 线（P1-A13） | ①`WORLD-SPAWN-GROUPS-V1` 加出生点参数键（09§6 第 2 条与 P1-A13“不在安全区边界规定距离内”）：建议 `placement.clearance_m`（与玩家、怪物的最小间距，A13 占位 1 米）、`placement.safe_zone_margin_m`（离安全区最小距离，占位 5 米）；设计没有给值，需主持人或设计定数，A 线到时改读配置；②`monster_templates` 的 m101–m103 仍为 draft，运行时 `ActiveRows` 取不到，P1-A16 正式装配刷新池前需转为 active（或裁定 P1 允许 draft 模板进运行时） | 待处理 |
