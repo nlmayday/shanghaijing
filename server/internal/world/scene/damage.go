@@ -80,6 +80,15 @@ func (s *Scene) settle(t zone.Tick, e *entity.Entity, o *cast.Outcome) {
 func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail) {
 	s.fight.damageSeq++
 	a := &d.Applied
+	atk, _ := s.ents.Get(d.Attacker)
+	tgt, _ := s.ents.Get(d.Target)
+	marked = marked || gmMarked(atk) || gmMarked(tgt)
+	if tgt != nil && tgt.Invincible {
+		// GM invincibility: the hit settled and is logged in full, the
+		// target keeps its HP (P1-D07).
+		tgt.Combat.HP = d.HPAfter + a.HPDamage
+		a.Lethal = false
+	}
 	s.Emit(t, wsync.Event{Subject: d.Target, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_DamageDealt{DamageDealt: &pb.DamageDealt{
 		EventId: s.fight.damageSeq, RootEventId: root, SourceEntityId: uint64(d.Attacker), TargetEntityId: uint64(d.Target),
 		SkillId: string(d.Skill), DamageType: d.DamageType, Critical: a.Critical, ShieldAbsorbed: a.Shielded, HpDamage: a.HPDamage,
@@ -92,6 +101,9 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 			telemetry.Int("target_entity", int64(d.Target)), telemetry.String("map_id", s.cfg.MapID)}})
 	if s.cfg.DamageLog != nil {
 		s.cfg.DamageLog(d)
+	}
+	if s.cfg.CombatLog != nil {
+		s.cfg.CombatLog(t, d, marked || s.cfg.TestRange)
 	}
 	s.lethal(d)
 }

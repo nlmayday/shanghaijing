@@ -100,6 +100,8 @@ func (s *Scene) SetNode(t zone.Tick, e *entity.Entity, node build.Node) {
 // EndGMSession closes every debug unlock the GM session opened in this
 // map; the persistent manual and bar apply again at once.
 func (s *Scene) EndGMSession(t zone.Tick, session string) {
+	s.begin(t)
+	s.endGMState(t, session)
 	if s.cfg.Skills == nil {
 		return
 	}

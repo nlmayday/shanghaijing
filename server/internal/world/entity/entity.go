@@ -144,6 +144,14 @@ type Entity struct {
 	// SnapAt is when the player's world state was last exported for saving
 	// (join or periodic snapshot, P1-A16).
 	SnapAt num.Millis
+	// Invincible: GM SetInvincible (P1-D07); hits settle and are logged but
+	// take no HP. Memory only, gone when the entity leaves the map.
+	Invincible bool
+	// GMDebug is the GM session whose debug commands changed this entity
+	// (spawned it, set attributes, invincibility, unlocks): its settlements
+	// carry the test mark and EndGMSession clears the state
+	// (DEC-2026-106①).
+	GMDebug string
 	// SentLocks are the move locks last told to the player (MoveLockSync).
 	SentLocks uint8
 	// SkillView is the player's skill bar as last built by the scene

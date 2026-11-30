@@ -109,7 +109,7 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 		return port.JoinResult{}, err
 	}
 	s.mu.Lock()
-	s.present[req.Character] = &presence{in: in, joinedAt: o.at}
+	s.present[req.Character] = &presence{in: in, entity: o.j.Entity.ID, joinedAt: o.at}
 	s.mu.Unlock()
 	s.bindCharacter(req.Character, in.z)
 	return port.JoinResult{Instance: in.id, Snapshot: o.j.Snapshot}, nil

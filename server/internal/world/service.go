@@ -27,6 +27,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -73,6 +74,7 @@ type instance struct {
 // presence is a character between Join and Leave.
 type presence struct {
 	in       *instance
+	entity   entity.ID
 	joinedAt int64 // server Unix ms
 }
 
@@ -130,7 +132,7 @@ func NewService(deps Deps) (*Service, error) {
 func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	in := &instance{id: instanceID(id), mapID: id, logs: newLogHub()}
 	sc, err := s.deps.Runtime.newScene(id, seed, sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
-		snapshots: s.queueSnapshot, damageLog: in.logs.publisher(in)})
+		snapshots: s.queueSnapshot, combatLog: in.logs.publisher()})
 	if err != nil {
 		return fmt.Errorf("world: map %s: %w", id, err)
 	}
@@ -148,7 +150,7 @@ type sceneOutputs struct {
 	telemetry telemetry.Emitter
 	downlink  port.Downlink
 	snapshots func(port.CharacterState)
-	damageLog func(*resolve.Detail)
+	combatLog func(zone.Tick, *resolve.Detail, bool)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

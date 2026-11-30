@@ -76,6 +76,11 @@ type Config struct {
 	// DamageLog receives every settlement's full detail (the debug output
 	// for P1-D07); the detail is valid only during the call (Clone it).
 	DamageLog func(*resolve.Detail)
+	// CombatLog receives every settlement with its tick and test mark (GM
+	// debug state on either side or a test range, DEC-2026-106①), for the
+	// GM combat log stream (P1-D07); the detail is valid only during the
+	// call.
+	CombatLog func(t zone.Tick, d *resolve.Detail, marked bool)
 	// Spawner runs the map's spawn pools in the death phase (P1-A13); nil
 	// spawns nothing.
 	Spawner *spawn.Spawner
@@ -112,7 +117,9 @@ type Scene struct {
 	syncer   *wsync.Syncer
 	events   []wsync.Event
 	corr     []wsync.Correction
-	attrs    *attrs.Aggregator
+	// gmCorr are this tick's GM teleport corrections (P1-D07).
+	gmCorr []wsync.Correction
+	attrs  *attrs.Aggregator
 	// attrErrs counts failed panel recomputations (P1-A08).
 	attrErrs uint64
 	// regenAt is the time of the last regeneration; regenSeen is false
@@ -356,7 +363,8 @@ func (s *Scene) sync(t zone.Tick) {
 	if s.syncer == nil {
 		return
 	}
-	s.corr = s.corr[:0]
+	s.corr = append(s.corr[:0], s.gmCorr...)
+	s.gmCorr = s.gmCorr[:0]
 	for _, rep := range s.reports {
 		if c := s.Correction(rep); c != nil {
 			s.corr = append(s.corr, wsync.Correction{Entity: rep.Entity, Msg: c})

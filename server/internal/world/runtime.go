@@ -247,7 +247,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 		AOI:  aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
 		Sync: wsync.Config{MapID: string(id), Instance: string(instanceID(id)), ContentHash: mr.in.ContentHash, TickHz: uint32(r.rt.TickHz), BudgetBytes: r.budget},
 		Attr: &attrP, Skills: cast.New(r.book, cast.Config{DebugUnlock: r.debug}),
-		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, DamageLog: out.damageLog,
+		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog,
 		Spawner: sp, AI: brain, Respawn: &respawn,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 	})

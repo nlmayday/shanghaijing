@@ -197,6 +197,8 @@ type harness struct {
 	rt    *Runtime
 }
 
+func newFakeClock() *clock.Fake { return clock.NewFake(epoch) }
+
 func newHarness(t *testing.T, store *memStore, at time.Time) *harness {
 	t.Helper()
 	rt := formalRuntime(t, Options{})
