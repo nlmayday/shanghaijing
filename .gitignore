@@ -25,6 +25,7 @@ coverage.html
 *.test
 /server/bin/
 /reports/
+/var/
 /backups/
 /_reference/
 /web/public/packs/

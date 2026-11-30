@@ -57,7 +57,8 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
-	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench
+	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
+	telemetry-tail
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -198,6 +199,12 @@ design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR�
 
 maps: ## 烘焙全部地图（shj-mapbake）：data/maps/<id>/map.yaml → dist/maps/<id>/ 的 map.bake.json、map.probes.json、map.debug.svg（不进 git）；test_ 样例地图不跑距离类规则
 	go -C $(GO_DIR) run ./cmd/shj-mapbake -maps $(CURDIR)/data/maps -out $(CURDIR)/dist/maps -config $(CURDIR)/data/config -schema $(CURDIR)/data/schema
+
+telemetry-tail: ## 查看最近的埋点事件（P1-D10）：读 SHJ_TELEMETRY_DIR（默认 var/telemetry）最新一天的落盘文件，按发生时间排序；N=条数（默认 20），EVENT=只看某个事件名
+	@dir="$${SHJ_TELEMETRY_DIR:-var/telemetry}"; \
+	day=$$(ls -1 "$$dir" 2>/dev/null | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$$' | sort | tail -n 1); \
+	if [ -z "$$day" ]; then echo "没有落盘文件：$$dir"; exit 0; fi; \
+	cat "$$dir/$$day/"$${EVENT:-*}.jsonl 2>/dev/null | sort | tail -n "$${N:-20}"
 
 # ---------------------------------------------------------------- 素材
 

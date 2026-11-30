@@ -1,0 +1,267 @@
+# 事件登记清单（P1-D10）。只有登记过的事件能落盘；字段名、类型、是否必填都按这里校验，
+# 多出、缺少、类型不符的事件被拒绝并计数。
+#
+# 出处：06_data/03 §1（命名与四类事件）、§2（信封）、§3、§4、§9、§11 的事件目录；
+#       字段取值的落地写法见 docs/tasks/P1/README.md 合同变更（P1-A04⑥、P1-B08②、DEC-2026-130①）
+#       与 C03、C04 的界面事件（web/src/telemetry/ui-events.ts）。
+# 演进：新增可选字段是小版本，改语义、类型、删枚举是大版本（06_data/03 §13），
+#       改动时同步 schema_version；生产者与这里不一致的事件会被拒绝，所以先改这里再改生产者。
+#
+# 每个事件：
+#   type      BUSINESS | DOMAIN | TELEMETRY | AUDIT（06_data/03 §1）；TELEMETRY 在队列满时可丢弃并计数，其余三类不丢
+#   producer  world（地图循环，必须带 server_tick）| service（服务端其他进程）| client（客户端上报，经会话校验）
+#   subject   character（必须带稳定角色 ID）| account（必须带账号）| none（系统事件，业务字段里带主体）
+#   fields    字段名 → kind（string | int | bool | float），optional 表示可缺省，enum 限定字符串取值
+# 字段名不得含口令、令牌、实名、聊天正文类词（加载时校验）。
+registry_version: 1
+events:
+  # ---- 账号会话与角色创建（06_data/03 §3）----
+  - name: account.session.authenticated
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: account
+    fields:
+      auth_method: {kind: string}
+      new_account: {kind: bool}
+      risk_result: {kind: string}
+  - name: character.creation.started
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      entry: {kind: string}
+      platform: {kind: string}
+      client_event_id: {kind: string}
+  - name: character.creation.completed
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      class_id: {kind: string}
+      name_result: {kind: string}
+      # P1 不发初始物品（P1 README“明确不做”），生产者填空值，按缺省处理
+      initial_bundle_id: {kind: string, optional: true}
+
+  # ---- 世界会话（06_data/03 §3）----
+  - name: world.session.entered
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: character
+    fields:
+      map_id: {kind: string}
+      spawn_id: {kind: string}
+      queue_ms: {kind: int}
+  - name: world.session.ended
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: character
+    fields:
+      duration_s: {kind: int}
+      effective_s: {kind: int}
+      exit_reason: {kind: string}
+
+  # ---- 战斗（06_data/03 §4）----
+  - name: combat.skill.cast_submitted
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: character
+    fields:
+      skill_id: {kind: string}
+      cast_seq: {kind: int}
+      resource_before: {kind: int}
+      target_type: {kind: string}
+  - name: combat.skill.resolved
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    # 玩家与怪物共用施放状态机（P1-A09），怪物施法没有角色主体
+    subject: none
+    fields:
+      skill_id: {kind: string}
+      cast_seq: {kind: int}
+      hit_count: {kind: int}
+      effective: {kind: bool}
+      interrupt_reason: {kind: string, optional: true}
+  - name: combat.effect.applied
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: none
+    fields:
+      effect_id: {kind: string}
+      # 来源与目标的实体 ID
+      source: {kind: int}
+      target: {kind: int}
+      duration_ms: {kind: int}
+      stack_before: {kind: int}
+      stack_after: {kind: int}
+  - name: combat.damage.applied
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: none
+    fields:
+      formula_version: {kind: string}
+      raw: {kind: int}
+      mitigated: {kind: int}
+      shielded: {kind: int}
+      hp_damage: {kind: int}
+      critical: {kind: bool}
+      skill_id: {kind: string, optional: true}
+      effect_id: {kind: string, optional: true}
+      source_entity: {kind: int, optional: true}
+      target_entity: {kind: int, optional: true}
+      map_id: {kind: string, optional: true}
+  - name: combat.telegraph.visible
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      skill_id: {kind: string}
+      root_event_id: {kind: string}
+      visible_ms: {kind: int}
+      # 客户端暂时测不到，上报 null 即缺省
+      occlusion_ratio: {kind: float, optional: true}
+      fps_band: {kind: string, enum: [high, mid, low]}
+
+  # ---- 界面、性能与网络（06_data/03 §9）----
+  - name: ui.screen.opened
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      screen_id: {kind: string}
+      entry: {kind: string}
+      navigation_id: {kind: string}
+  - name: ui.screen.loaded
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      screen_id: {kind: string}
+      load_ms: {kind: int}
+      state: {kind: string, enum: [ready, error, disabled]}
+      cache: {kind: string}
+  - name: ui.action.submitted
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      screen_id: {kind: string}
+      action_id: {kind: string}
+      request_id: {kind: string}
+  - name: ui.action.resulted
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      action_id: {kind: string}
+      request_id: {kind: string}
+      result: {kind: string, enum: [ok, error]}
+      error_code: {kind: int}
+  - name: ui.error.presented
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      error_code: {kind: int}
+      recoverable: {kind: bool}
+      retry_shown: {kind: bool}
+  - name: client.network.changed
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      from: {kind: string, enum: [ok, weak, reconnecting, down]}
+      to: {kind: string, enum: [ok, weak, reconnecting, down]}
+      rtt_ms: {kind: int, optional: true}
+      loss: {kind: float, optional: true}
+      reconnect: {kind: int}
+  - name: client.performance.sampled
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      # 06_data/03 §9：采样率、设备档位（信封）与是否前台必填
+      sample_rate: {kind: float}
+      foreground: {kind: bool}
+      scene: {kind: string}
+      fps_p50: {kind: float}
+      fps_low1: {kind: float}
+      memory_mb: {kind: int, optional: true}
+      thermal: {kind: string, optional: true}
+      battery_pct: {kind: int, optional: true}
+
+  # ---- 安全（06_data/03 §11）----
+  - name: security.movement.rejected
+    type: AUDIT
+    schema_version: 1
+    producer: world
+    subject: character
+    fields:
+      # P1-A04⑥：BUDGET 记 SPEED，OUT_OF_BOUNDS 记 BLOCKED
+      reason: {kind: string, enum: [SPEED, BLOCKED, JUMP, LAG]}
+      # 位置为“x,y”毫米，米值为三位小数，都按字符串
+      from_pos: {kind: string}
+      to_pos: {kind: string}
+      allowed_m: {kind: string}
+      actual_m: {kind: string}
+      dt_ms: {kind: int}
+      map_id: {kind: string}
+  - name: security.rate.limited
+    type: AUDIT
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      # P1-B08②：window_count 取 60 秒违规窗口内的命中数，limit 取该类突发上限
+      command_class: {kind: string}
+      window_count: {kind: int}
+      limit: {kind: int}
+      action: {kind: string}
+  - name: security.cheat.signal
+    type: AUDIT
+    schema_version: 1
+    # 地图循环（A04、A07，带 tick）与网关（B08，不带 tick）都发，按 service 校验
+    producer: service
+    subject: character
+    fields:
+      # SPEED（A04 速度窗口）、LAG_COMP（DEC-2026-130① 延迟补偿）、RATE（B08 令牌桶）
+      signal_types: {kind: string, enum: [SPEED, LAG_COMP, RATE]}
+      model_version: {kind: int}
+      action: {kind: string, enum: [OBSERVE, DISCONNECT, REVIEW]}
+      rewind_ms: {kind: int, optional: true}
+      map_id: {kind: string, optional: true}
+      # P1 没有风险评分，不填（P1-B08②）
+      score_before: {kind: int, optional: true}
+      score_after: {kind: int, optional: true}
+
+  # ---- 后台操作（06_data/03 §11）----
+  - name: ops.action.executed
+    type: AUDIT
+    schema_version: 1
+    producer: service
+    subject: none
+    fields:
+      request: {kind: string}
+      operator: {kind: string}
+      operation: {kind: string}
+      target: {kind: string}
+      result: {kind: string, enum: [SUCCESS, REJECTED, FAILED]}
+      reason_code: {kind: string, optional: true}
+      before_hash: {kind: string, optional: true}
+      after_hash: {kind: string, optional: true}

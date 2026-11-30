@@ -128,20 +128,21 @@
     - [ ] 机器人账号带固定前缀，埋点里标记为测试来源，不进入正式统计
   - 完成标准：测试通过；100 个机器人在开发机运行 10 分钟无异常退出
 
-- [ ] **P1-D10 埋点发送接口与本地落盘**（M；依赖 P1-S04）
+- [x] **P1-D10 埋点发送接口与本地落盘**（M；依赖 P1-S04）
   - 依据：`06_data/03`§1、§2、§3、§4、§9、§11、§13；`06_data/01`§3；NFR-OBS-001、NFR-OBS-004、NFR-OBS-005
   - 测试先行：
-    - [ ] `telemetry`：服务端事件自动补全信封（事件 ID、环境、构建版本、配置哈希、发生时间、服务端 tick）；缺少“全体必填”字段的事件被拒并计数
-    - [ ] 世界进程产生的事件必须带服务端 tick；有角色主体的事件必须带稳定角色 ID
-    - [ ] 事件名不在已登记清单里时拒绝；同一事件名的字段集合与登记不一致时拒绝
-    - [ ] 落盘：按日期与事件类型分文件追加写，每行一个事件；进程被杀后已返回成功的事件都在文件里
-    - [ ] 写盘在世界循环之外；队列满时丢弃遥测类事件并计数，业务与审计类事件不丢
-    - [ ] 客户端上报接口：校验会话，限制单次批量大小，丢弃含禁用字段的事件
+    - [x] `telemetry`：服务端事件自动补全信封（事件 ID、环境、构建版本、配置哈希、发生时间、服务端 tick）；缺少“全体必填”字段的事件被拒并计数
+    - [x] 世界进程产生的事件必须带服务端 tick；有角色主体的事件必须带稳定角色 ID
+    - [x] 事件名不在已登记清单里时拒绝；同一事件名的字段集合与登记不一致时拒绝
+    - [x] 落盘：按日期与事件类型分文件追加写，每行一个事件；进程被杀后已返回成功的事件都在文件里
+    - [x] 写盘在世界循环之外；队列满时丢弃遥测类事件并计数，业务与审计类事件不丢
+    - [x] 客户端上报接口：校验会话，限制单次批量大小，丢弃含禁用字段的事件
   - 实现：
-    - [ ] 事件登记清单（一份受版本控制的文件）：本阶段登记账号会话、角色创建、世界会话、战斗、UI、网络、安全、后台操作各事件
-    - [ ] `server/internal/telemetry`：发送接口实现、落盘、客户端上报接口
-    - [ ] `make telemetry-tail` 查看最近事件
+    - [x] 事件登记清单（一份受版本控制的文件）：本阶段登记账号会话、角色创建、世界会话、战斗、UI、网络、安全、后台操作各事件
+    - [x] `server/internal/telemetry`：发送接口实现、落盘、客户端上报接口
+    - [x] `make telemetry-tail` 查看最近事件
   - 完成标准：测试通过；试玩一遍后落盘文件里能查到 `world.session.entered`、`combat.damage.applied`、`security.movement.rejected`、`ui.screen.loaded`
+  - 交付说明：登记清单 `server/internal/telemetry/events.yaml`（21 个事件，字段按 P1-A04⑥、P1-B08②、DEC-2026-130①、C03/C04 现有写法登记，`security.cheat.signal` 的 SPEED/LAG_COMP/RATE 靠可选字段并存）；`telemetry.Sink`（`Emit` 不阻塞只入队，`EmitSync`/`Flush` 返回时已写进文件；TELEMETRY 队列满丢弃计数，其余三类独立队列、满了返回 `ReasonSaturated` 不静默丢）；账号只落 HMAC 匿名 ID（`SHJ_TELEMETRY_ANON_KEY`）；客户端上报 `POST /telemetry/v1/client-events`（Bearer 会话、批量上限、禁用字段整条丢弃，格式见 `ingest.go`），`SessionVerifier` 由 D11 装配账号服务实现；账号包 `map[string]any` 事件经 `telemetry.FieldsFromMap` 适配（D11），`account_id`/`character_id` 字段由适配层提到 `Event.Account`/`Character`。完成标准里“试玩一遍后落盘文件能查到”待 D11 装配后验证
 
 - [ ] **P1-D11 游戏服务主程序装配**（S；依赖 P1-A16、P1-A17、P1-B10、P1-B11、P1-D07、P1-D10）
   - 依据：`05_technology/01`§2、§6；`06_data/04`§14；NFR-MAINT-005、NFR-OBS-001、NFR-SEC-005

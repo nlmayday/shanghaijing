@@ -1,0 +1,173 @@
+package telemetry
+
+import (
+	"strings"
+	"testing"
+)
+
+func mustRegistry(t *testing.T) *Registry {
+	t.Helper()
+	r, err := DefaultRegistry()
+	if err != nil {
+		t.Fatalf("DefaultRegistry: %v", err)
+	}
+	return r
+}
+
+// TestP1D10RegisteredEvents: the P1 events of every producer line are
+// registered (account sessions, character creation, world sessions,
+// combat, UI, network, security, back-office).
+func TestP1D10RegisteredEvents(t *testing.T) {
+	r := mustRegistry(t)
+	want := []string{
+		"account.session.authenticated", "character.creation.started", "character.creation.completed",
+		"world.session.entered", "world.session.ended",
+		"combat.skill.cast_submitted", "combat.skill.resolved", "combat.effect.applied",
+		"combat.damage.applied", "combat.telegraph.visible",
+		"ui.screen.opened", "ui.screen.loaded", "ui.action.submitted", "ui.action.resulted", "ui.error.presented",
+		"client.network.changed", "client.performance.sampled",
+		"security.movement.rejected", "security.rate.limited", "security.cheat.signal",
+		"ops.action.executed",
+	}
+	for _, n := range want {
+		if _, ok := r.Lookup(n); !ok {
+			t.Errorf("event %s not registered", n)
+		}
+	}
+	if got := len(r.Names()); got != len(want) {
+		t.Errorf("Names() = %d events, want %d", got, len(want))
+	}
+	if r.Version() < 1 {
+		t.Errorf("registry version %d", r.Version())
+	}
+}
+
+// producerShapes are the events other lines already emit, with their exact
+// field sets (P1-A04⑥, P1-B08②, DEC-2026-130①, B05, C03, C04).
+func producerShapes() []Event {
+	char := int64(7)
+	nowMs := testNow.UnixMilli()
+	mv := Event{Name: "security.movement.rejected", Class: ClassAudit, OccurredUnixMs: nowMs, ServerTick: 3, Character: char,
+		Fields: []Field{String("reason", "SPEED"), String("from_pos", "1,2"), String("to_pos", "3,4"),
+			String("allowed_m", "1.000"), String("actual_m", "2.500"), Int("dt_ms", 50), String("map_id", "w01")}}
+	speed := Event{Name: "security.cheat.signal", Class: ClassAudit, OccurredUnixMs: nowMs, ServerTick: 3, Character: char,
+		Fields: []Field{String("signal_types", "SPEED"), Int("model_version", 1), String("action", "OBSERVE"), String("map_id", "w01")}}
+	lag := Event{Name: "security.cheat.signal", Class: ClassAudit, OccurredUnixMs: nowMs, ServerTick: 3, Character: char,
+		Fields: []Field{String("signal_types", "LAG_COMP"), Int("rewind_ms", 120), Int("model_version", 1),
+			String("action", "OBSERVE"), String("map_id", "w01")}}
+	rate := Event{Name: "security.cheat.signal", Class: ClassAudit, OccurredUnixMs: nowMs, Character: char, Account: 2,
+		Fields: []Field{String("signal_types", "RATE"), Int("model_version", 1), String("action", "DISCONNECT")}}
+	limited := Event{Name: "security.rate.limited", Class: ClassAudit, OccurredUnixMs: nowMs, Character: char, Account: 2,
+		Fields: []Field{String("command_class", "MOVE"), Int("window_count", 4), Int("limit", 30), String("action", "DROP")}}
+	auth := Event{Name: "account.session.authenticated", OccurredUnixMs: nowMs, Account: 2,
+		Fields: []Field{String("auth_method", "PASSWORD"), Bool("new_account", false), String("risk_result", "ALLOW")}}
+	created := Event{Name: "character.creation.completed", OccurredUnixMs: nowMs, Account: 2, Character: char,
+		Fields: []Field{String("class_id", "sword"), String("name_result", "PASS")}}
+	started := Event{Name: "character.creation.started", OccurredUnixMs: nowMs, Account: 2,
+		Fields: []Field{String("entry", "roster"), String("platform", "web"), String("client_event_id", "ce-1")}}
+	loaded := Event{Name: "ui.screen.loaded", OccurredUnixMs: nowMs, Account: 2,
+		Fields: []Field{String("screen_id", "SCR-LOGIN"), Int("load_ms", 120), String("state", "ready"), String("cache", "none")}}
+	// P1-A09 (world/scene/cast.go): monsters cast too, so resolved has no
+	// character subject; the producer's Class is not what decides.
+	submitted := Event{Name: "combat.skill.cast_submitted", Class: ClassTelemetry, OccurredUnixMs: nowMs, ServerTick: 3, Character: char,
+		Fields: []Field{String("skill_id", "jx_s1"), Int("cast_seq", 1), Int("resource_before", 100), String("target_type", "ENEMY")}}
+	resolved := Event{Name: "combat.skill.resolved", Class: ClassTelemetry, OccurredUnixMs: nowMs, ServerTick: 3,
+		Fields: []Field{String("skill_id", "jx_s1"), Int("cast_seq", 1), Int("hit_count", 0), Bool("effective", true),
+			String("interrupt_reason", "")}}
+	return []Event{mv, speed, lag, rate, limited, auth, created, started, loaded, submitted, resolved}
+}
+
+func TestP1D10ProducerShapesPass(t *testing.T) {
+	r := mustRegistry(t)
+	for _, ev := range producerShapes() {
+		if err := r.Validate(&ev); err != nil {
+			t.Errorf("%s %v: %v", ev.Name, ev.Fields[0], err)
+		}
+	}
+}
+
+func TestP1D10ValidateRefusals(t *testing.T) {
+	r := mustRegistry(t)
+	base := producerShapes()[0] // security.movement.rejected, world, character
+	cases := []struct {
+		name   string
+		mutate func(e *Event)
+		want   Reason
+	}{
+		{"unregistered name", func(e *Event) { e.Name = "security.movement.teleported" }, ReasonUnregistered},
+		{"missing required field", func(e *Event) { e.Fields = e.Fields[1:] }, ReasonFields},
+		{"extra field", func(e *Event) { e.Fields = append(e.Fields, String("speed", "9")) }, ReasonFields},
+		{"duplicate field", func(e *Event) { e.Fields = append(e.Fields, String("map_id", "w02")) }, ReasonFields},
+		{"wrong kind", func(e *Event) { e.Fields[5] = String("dt_ms", "50") }, ReasonFields},
+		{"enum value", func(e *Event) { e.Fields[0] = String("reason", "BUDGET") }, ReasonFields},
+		{"world event without tick", func(e *Event) { e.ServerTick = 0 }, ReasonTick},
+		{"character event without character", func(e *Event) { e.Character = 0 }, ReasonSubject},
+		{"schema version differs", func(e *Event) { e.SchemaVersion = 9 }, ReasonFields},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ev := base
+			ev.Fields = append([]Field(nil), base.Fields...)
+			c.mutate(&ev)
+			if got := ReasonOf(r.Validate(&ev)); got != c.want {
+				t.Fatalf("reason %q, want %q", got, c.want)
+			}
+		})
+	}
+	acct := producerShapes()[5]
+	acct.Account = 0
+	if got := ReasonOf(r.Validate(&acct)); got != ReasonSubject {
+		t.Errorf("account event without account: reason %q, want subject", got)
+	}
+}
+
+func TestP1D10LoadRegistryChecks(t *testing.T) {
+	head := "registry_version: 1\nevents:\n"
+	ev := func(name, fields string) string {
+		return "  - name: " + name + "\n    type: DOMAIN\n    schema_version: 1\n    producer: service\n    subject: none\n    fields:\n" + fields
+	}
+	ok := ev("a.b.done", "      x: {kind: int}\n")
+	if _, err := LoadRegistry([]byte(head + ok)); err != nil {
+		t.Fatalf("valid registry refused: %v", err)
+	}
+	bad := map[string]string{
+		"password field":   ev("a.b.done", "      password: {kind: string}\n"),
+		"token field":      ev("a.b.done", "      session_token: {kind: string}\n"),
+		"real name field":  ev("a.b.done", "      real_name: {kind: string}\n"),
+		"chat text field":  ev("a.b.done", "      chat_text: {kind: string}\n"),
+		"duplicate event":  ok + ok,
+		"bad name":         ev("Login", "      x: {kind: int}\n"),
+		"two-part name":    ev("a.done", "      x: {kind: int}\n"),
+		"unknown kind":     ev("a.b.done", "      x: {kind: blob}\n"),
+		"enum on int":      ev("a.b.done", "      x: {kind: int, enum: [A]}\n"),
+		"unknown type":     strings.Replace(ok, "DOMAIN", "METRIC", 1),
+		"unknown producer": strings.Replace(ok, "service", "robot", 1),
+		"unknown subject":  strings.Replace(ok, "subject: none", "subject: guild", 1),
+		"no version":       strings.Replace(ok, "schema_version: 1", "schema_version: 0", 1),
+		"unknown key":      strings.Replace(ok, "type: DOMAIN", "type: DOMAIN\n    owner: d", 1),
+	}
+	for name, body := range bad {
+		if _, err := LoadRegistry([]byte(head + body)); err == nil {
+			t.Errorf("%s: registry accepted", name)
+		}
+	}
+}
+
+func TestP1D10FieldsFromMap(t *testing.T) {
+	fs, err := FieldsFromMap(map[string]any{"b": true, "a": "x", "n": 3, "m": int64(4), "f": 0.5, "z": nil})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Field{String("a", "x"), Bool("b", true), Float("f", 0.5), Int("m", 4), Int("n", 3)}
+	if len(fs) != len(want) {
+		t.Fatalf("got %v, want %v", fs, want)
+	}
+	for i := range want {
+		if fs[i] != want[i] {
+			t.Errorf("field %d = %+v, want %+v", i, fs[i], want[i])
+		}
+	}
+	if _, err := FieldsFromMap(map[string]any{"x": []int{1}}); err == nil {
+		t.Error("slice value accepted")
+	}
+}
