@@ -9,12 +9,15 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -58,6 +61,18 @@ type Config struct {
 	// TestRange marks a private test range instance (P1-A19): casts there
 	// carry the test mark and debug unlocks count for any session.
 	TestRange bool
+	// Resolver settles the hits of committed casts (P1-A11); nil resolves
+	// no damage.
+	Resolver *resolve.Resolver
+	// Session is the player combat state windows (combat_rules
+	// out_of_combat_ms, P1-A11); nil keeps no combat state.
+	Session *session.Rules
+	// CombatScene is the scene modifier row of hits that do not involve
+	// two players (combat_rules.scene_modifiers); empty is PVE.
+	CombatScene combat.SceneType
+	// DamageLog receives every settlement's full detail (the debug output
+	// for P1-D07); the detail is valid only during the call (Clone it).
+	DamageLog func(*resolve.Detail)
 }
 
 // Scene implements zone.Stepper.
@@ -82,6 +97,8 @@ type Scene struct {
 	// before the first tick.
 	regenAt   num.Millis
 	regenSeen bool
+	// fight is the damage and combat state bookkeeping (P1-A11).
+	fight fightState
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -279,6 +296,8 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.movement(t)
 	case zone.PhaseTimeline:
 		s.timeline(t)
+	case zone.PhaseEffects:
+		s.effects(t)
 	case zone.PhaseSync:
 		s.lockSync(t)
 		s.sync(t)

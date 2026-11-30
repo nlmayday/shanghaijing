@@ -197,6 +197,7 @@ func (s *Scene) submit(t zone.Tick, cmd *port.Command, e *entity.Entity, in *pb.
 		s.reply(t, cmd, e, code)
 		return
 	}
+	s.engaged(t, e)
 	s.emitTelemetry(t, e, eventCastSubmitted,
 		telemetry.String("skill_id", in.GetSkillId()), telemetry.Int("cast_seq", int64(req.Seq)),
 		telemetry.Int("resource_before", mp), telemetry.String("target_type", e.Cast.Contract.TargetRule))
@@ -246,6 +247,9 @@ func (s *Scene) timeline(t zone.Tick) {
 		o := m.Step(s, e, t.At)
 		if o.Commit && !o.Cast.Basic {
 			s.cooldownSync(t, e, o.Cast.Skill)
+		}
+		if o.Commit {
+			s.settle(t, e, &o)
 		}
 		s.dodges(t, &o)
 		if o.End {

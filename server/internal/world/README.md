@@ -21,6 +21,8 @@
 | `port` | 跨线值类型与接口（P1-S04） |
 | `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |
 | `combat/hit` | 命中几何与目标合法性（P1-A10）：`Hostile`（玩家对玩家 P1 不可攻击）、施法开始定下 `WarningShape`、提交时用同一形状（`ShapeOf` → `rules/combat.Shape`）按权威位置判定、按距离再实体 ID 选目标 |
+| `combat/resolve` | 伤害结算（P1-A11）：从双方面板、目标节点锚点与技能合同组装 `combat.ResolveHit`，`combat.ApplyDamageInto` 护盾先扣再扣生命并写回；`Detail` 带逐步明细、随机记录、面板与公式版本、配置哈希；随机种子为（施法根事件 ID、命中序、用途标签）；自身零分配 |
+| `combat/session` | 玩家战斗状态（P1-A11，05§2.2）：`combat_rules.out_of_combat_ms` 的 5 秒与 10 秒窗口，`Engage`、`Expire`、`In` |
 | `combat/cast` | 技能施放状态机（P1-A09）：`Book` 取 `bind.TimelineKit` 的合同与功法机制（与时间轴内核同一份），`Machine` 玩家怪物共用，校验、前摇、提交（扣灵力、记冷却绝对到期）、后摇、取消、打断（`combat.Interrupt`）、中止；调试解锁只在会话内存、需构建开关且 GM 会话或试验场（DEC-2026-106①）；技能显示数据 `SkillDisplay` |
 
 ## 1. 跨线接口（P1-S04）
@@ -67,7 +69,7 @@
 |---|---|---|---|
 | `StepOrder()` | — | `[]Step` | 装配时与 `Params.StepOrder` 核对 |
 | `ResolveHit(p Params, in HitInput, s contract.Streams)` | 攻防快照、技能系数与固定值、伤害类型、场景、可格挡、可暴击、步骤顺序、可复用缓冲 | `HitResult, error`（逐步明细、随机记录、面板与公式版本、配置哈希） | 一切直接命中（规则 D1） |
-| `ApplyDamage(p, hit HitResult, target TargetState)` | 命中结果、目标生命与护盾 | `DamageApplied, error` | 紧接 `ResolveHit` |
+| `ApplyDamage(p, hit HitResult, target TargetState)`、`ApplyDamageInto(…, buf *ApplyBuf)` | 命中结果、目标生命与护盾（可复用缓冲） | `DamageApplied, error` | 紧接 `ResolveHit`；世界运行时用带缓冲的版本（P1-A11） |
 | `ResolveShield(p, in ShieldInput, target TargetState)` | 施放者与目标快照、系数、固定值、最大生命比例、种类、到期时间 | `ShieldResult, TargetState, error` | 护盾（P1 护盾、单盾上限） |
 | `ExpireShields(target TargetState, at Millis)` | 目标状态、当前时间 | `TargetState` | 每步效果到期阶段 |
 | `NewDot(source, statusID, attacker Snapshot, coef RatioFP, flat, appliedAt, duration, interval Millis)` | 挂上时快照的攻击方 | `DotInstance` | 挂持续伤害（幼蛇毒、剑阵区域） |

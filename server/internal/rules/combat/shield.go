@@ -110,32 +110,28 @@ func ResolveShield(p Params, in ShieldInput, target TargetState) (ShieldResult, 
 	}, out, nil
 }
 
-// ApplyDamage applies a resolved hit to the target (§4.3 after block):
-// transfer (no transfer source in P0), shields by earliest expiry, then HP.
-// HPDamage is the actual HP lost (overflow beyond current HP excluded); it
-// is what lifesteal reads (§6.3). The input state is not modified.
-func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, error) {
+// ApplyBuf holds reusable buffers for ApplyDamageInto. The result's Steps
+// and Target.Shields are built in them, so they stay valid until the next
+// call with the same buffer.
+type ApplyBuf struct {
+	Steps   []StepValue
+	Shields []Shield
+}
+
+// ApplyDamageInto is ApplyDamage building its result in buf (nil: fresh
+// slices). The target's shields must not live in buf.
+func ApplyDamageInto(p Params, hit HitResult, target TargetState, buf *ApplyBuf) (DamageApplied, error) {
 	if hit.Final < 0 || target.HP < 0 {
 		return DamageApplied{}, fmt.Errorf("%w: negative damage or HP", ErrInvalidInput)
 	}
+	var local ApplyBuf
+	if buf == nil {
+		buf = &local
+	}
 	left := hit.Final
-	steps := []StepValue{{StepTransfer, float64(left)}}
-	shields := slices.Clone(target.Shields)
-	slices.SortStableFunc(shields, func(a, b Shield) int {
-		if a.ExpiresAt != b.ExpiresAt {
-			if a.ExpiresAt < b.ExpiresAt {
-				return -1
-			}
-			return 1
-		}
-		if a.ID < b.ID {
-			return -1
-		}
-		if a.ID > b.ID {
-			return 1
-		}
-		return 0
-	})
+	steps := append(buf.Steps[:0], StepValue{StepTransfer, float64(left)})
+	shields := append(buf.Shields[:0], target.Shields...)
+	slices.SortStableFunc(shields, compareShieldExpiry)
 	var absorbed int64
 	remaining := shields[:0]
 	for _, sh := range shields {
@@ -154,6 +150,7 @@ func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, er
 	steps = append(steps, StepValue{StepLifeSave, float64(hpLoss)})
 	lethal := hp == 0 && hit.Final > 0
 	steps = append(steps, StepValue{StepDeath, float64(boolValue(lethal))})
+	buf.Steps, buf.Shields = steps, shields
 	return DamageApplied{
 		FormulaVersion: p.FormulaVersion,
 		ConfigHash:     p.ConfigHash,
@@ -167,6 +164,31 @@ func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, er
 		Lethal:         lethal,
 		Target:         TargetState{HP: hp, Shields: remaining},
 	}, nil
+}
+
+// compareShieldExpiry orders shields by earliest expiry, then ID.
+func compareShieldExpiry(a, b Shield) int {
+	if a.ExpiresAt != b.ExpiresAt {
+		if a.ExpiresAt < b.ExpiresAt {
+			return -1
+		}
+		return 1
+	}
+	if a.ID < b.ID {
+		return -1
+	}
+	if a.ID > b.ID {
+		return 1
+	}
+	return 0
+}
+
+// ApplyDamage applies a resolved hit to the target (§4.3 after block):
+// transfer (no transfer source in P0), shields by earliest expiry, then HP.
+// HPDamage is the actual HP lost (overflow beyond current HP excluded); it
+// is what lifesteal reads (§6.3). The input state is not modified.
+func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, error) {
+	return ApplyDamageInto(p, hit, target, nil)
 }
 
 // LifestealInput is one lifesteal from a dealt hit (§6.3).

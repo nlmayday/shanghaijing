@@ -1,0 +1,140 @@
+package scene
+
+import (
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// Telemetry events of damage and the combat state (06_data/03 §4).
+const (
+	eventDamage         = "combat.damage.applied"
+	eventSessionStarted = "combat.session.started"
+	eventSessionEnded   = "combat.session.ended"
+	// endOutOfCombat is the end_reason of a session that timed out.
+	endOutOfCombat = "OUT_OF_COMBAT"
+)
+
+// fightState is the scene's damage and combat state bookkeeping.
+type fightState struct {
+	damageSeq  uint64 // DamageDealt.event_id
+	sessionSeq uint64 // combat_id
+	// errs counts settlements the formula library refused (bad panels);
+	// they deal no damage.
+	errs uint64
+}
+
+// SettleErrors is the number of hits the formula library refused.
+func (s *Scene) SettleErrors() uint64 { return s.fight.errs }
+
+// InCombat reports whether player e is in combat now (05 §2.2): the
+// query recovery, gear changes, line changes and duels use.
+func (s *Scene) InCombat(e *entity.Entity) bool {
+	return s.cfg.Session != nil && s.cfg.Session.In(&e.Combat.State, s.at)
+}
+
+// combatScene is the scene modifier row of a hit: PVP between two
+// players, the map's row otherwise.
+func (s *Scene) combatScene(a, b *entity.Entity) combat.SceneType {
+	switch {
+	case a.Kind == entity.Player && b.Kind == entity.Player:
+		return combat.ScenePVP
+	case s.cfg.CombatScene != "":
+		return s.cfg.CombatScene
+	}
+	return combat.ScenePVE
+}
+
+// settle resolves the hits of a cast that crossed its commit point, in
+// selection order: hit i of the cast is hit sequence i+1 of the cast's
+// root event (the RNG_COMBAT seed). Both sides of every hit engage.
+func (s *Scene) settle(t zone.Tick, e *entity.Entity, o *cast.Outcome) {
+	c := &o.Cast
+	for i, id := range c.Hits {
+		tgt, ok := s.ents.Get(id)
+		if !ok {
+			continue
+		}
+		s.engage(t, e, tgt)
+		s.engage(t, tgt, e)
+		if s.cfg.Resolver == nil || !resolve.Deals(&c.Contract) {
+			continue
+		}
+		d, err := s.cfg.Resolver.Resolve(resolve.Input{EventID: c.Root, HitSeq: uint64(i + 1), Attacker: e, Target: tgt,
+			Contract: &c.Contract, Scene: s.combatScene(e, tgt)})
+		if err != nil {
+			s.fight.errs++
+			continue
+		}
+		s.damaged(t, c.Root, c.TestMarked, &d)
+	}
+}
+
+// damaged publishes one settlement: DamageDealt to the target and whoever
+// sees it, combat.damage.applied, and the full detail to the debug log.
+func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail) {
+	s.fight.damageSeq++
+	a := &d.Applied
+	s.Emit(t, wsync.Event{Subject: d.Target, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_DamageDealt{DamageDealt: &pb.DamageDealt{
+		EventId: s.fight.damageSeq, RootEventId: root, SourceEntityId: uint64(d.Attacker), TargetEntityId: uint64(d.Target),
+		SkillId: string(d.Skill), DamageType: d.DamageType, Critical: a.Critical, ShieldAbsorbed: a.Shielded, HpDamage: a.HPDamage,
+		TargetHpAfter: d.HPAfter, TargetShieldAfter: d.ShieldAfter, Lethal: a.Lethal}}}})
+	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: eventDamage, Class: telemetry.ClassDomain, OccurredUnixMs: int64(t.At),
+		ServerTick: t.Seq, TestMarked: marked || s.cfg.TestRange, Fields: []telemetry.Field{
+			telemetry.String("formula_version", a.FormulaVersion), telemetry.Int("raw", a.Raw), telemetry.Int("mitigated", a.Mitigated),
+			telemetry.Int("shielded", a.Shielded), telemetry.Int("hp_damage", a.HPDamage), telemetry.Bool("critical", a.Critical),
+			telemetry.String("skill_id", string(d.Skill)), telemetry.Int("source_entity", int64(d.Attacker)),
+			telemetry.Int("target_entity", int64(d.Target)), telemetry.String("map_id", s.cfg.MapID)}})
+	if s.cfg.DamageLog != nil {
+		s.cfg.DamageLog(d)
+	}
+}
+
+// engaged records a cast submitted on a hostile target as a combat event
+// of its caster (05 §2.2: casting a skill on a hostile target).
+func (s *Scene) engaged(t zone.Tick, e *entity.Entity) {
+	if e.Cast.Target == 0 {
+		return
+	}
+	if tgt, ok := s.ents.Get(e.Cast.Target); ok {
+		s.engage(t, e, tgt)
+	}
+}
+
+// engage records a qualifying combat event of player e against other and
+// announces a new session. Monsters keep no player combat state (their
+// leash is the monster rules', P1-A14).
+func (s *Scene) engage(t zone.Tick, e, other *entity.Entity) {
+	if s.cfg.Session == nil || e.Kind != entity.Player {
+		return
+	}
+	id := s.fight.sessionSeq + 1
+	if !s.cfg.Session.Engage(&e.Combat.State, t.At, other.Kind == entity.Player, id) {
+		return
+	}
+	s.fight.sessionSeq = id
+	s.emitTelemetryMarked(t, e, false, eventSessionStarted,
+		telemetry.Int("combat_id", int64(id)), telemetry.String("scene_type", string(s.combatScene(e, other))))
+}
+
+// effects is the effect phase: players whose out-of-combat window passed
+// leave combat (combat.session.ended).
+func (s *Scene) effects(t zone.Tick) {
+	if s.cfg.Session == nil {
+		return
+	}
+	for _, e := range s.ents.All() {
+		if !e.Combat.State.Active {
+			continue
+		}
+		if end, ok := s.cfg.Session.Expire(&e.Combat.State, t.At); ok {
+			s.emitTelemetryMarked(t, e, false, eventSessionEnded, telemetry.Int("combat_id", int64(end.Session)),
+				telemetry.Int("duration_ms", int64(end.Duration)), telemetry.String("end_reason", endOutOfCombat))
+		}
+	}
+}

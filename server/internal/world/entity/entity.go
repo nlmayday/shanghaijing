@@ -62,6 +62,20 @@ type Combat struct {
 	Shields   []combat.Shield
 	Interval  num.Millis // monsters: basic attack interval (02_requirements/10 §2)
 	Cooldowns []Cooldown
+	// State is the player combat state tag (02_requirements/05 §2.2,
+	// P1-A11); world/combat/session maintains it.
+	State CombatState
+}
+
+// CombatState is the player combat state (05 §2.2, DEC-2026-054): Active
+// from the first qualifying event until the out-of-combat window after
+// Last passes. PVP: a player took part since it began (longer window).
+type CombatState struct {
+	Active  bool
+	Session uint64     // combat_id of the current session
+	Since   num.Millis // first event of the session
+	Last    num.Millis // latest qualifying event
+	PVP     bool
 }
 
 // Profile is what other players see of an entity (EntityAppearance).

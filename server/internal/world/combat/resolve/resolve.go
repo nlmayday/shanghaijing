@@ -1,0 +1,151 @@
+// Package resolve settles damage on the map loop through the formula
+// library (P1-A11; architecture rules D1, D2, D5): it assembles
+// combat.ResolveHit's input from the two entities' panels and the skill
+// contract, applies the result with combat.ApplyDamageInto (shields
+// first, then HP) and writes the target's HP and shields back. There is
+// no other damage arithmetic in the world: every multiplier is the
+// formula library's. Random draws come only from RNG_COMBAT streams seeded
+// by (combat event ID, hit sequence, use tag) through contract.Streams.
+package resolve
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+)
+
+// ErrInvalidInput: a hit without attacker, target or skill contract.
+var ErrInvalidInput = errors.New("resolve: invalid input")
+
+// Config wires a resolver.
+type Config struct {
+	Combat combat.Params // bind.Bundle.Combat, validated
+	Attr   attr.Params   // for conditional sources (rule A4)
+	// Streams hands out RNG_COMBAT; nil is contract.PlatformStreams.
+	Streams contract.Streams
+}
+
+// Input is one hit.
+type Input struct {
+	// EventID is the combat event (the cast's root event); HitSeq the hit's
+	// ordinal within it, from 1. Together with the use tag they seed
+	// RNG_COMBAT (05 §3.3), so replaying an event replays its draws.
+	EventID, HitSeq  uint64
+	Attacker, Target *entity.Entity
+	// Contract is the skill row the hit settles: coefficient, flat value,
+	// damage type and blockability come from it (rule D3: no numbers from
+	// elsewhere).
+	Contract *skill.Contract
+	Scene    combat.SceneType
+}
+
+// Detail is the full record of one settlement (rule D2): every step's
+// intermediate value, the rolls, panel and formula versions and the
+// config hash. The step and roll slices live in the resolver's buffers
+// and are valid until its next call; Clone keeps a copy.
+type Detail struct {
+	EventID, HitSeq  uint64
+	Attacker, Target entity.ID
+	Skill            build.SkillID
+	DamageType       string
+	Scene            combat.SceneType
+	Hit              combat.HitResult
+	Applied          combat.DamageApplied
+	// HPAfter and ShieldAfter are the target's HP and total shield after
+	// the hit.
+	HPAfter, ShieldAfter int64
+}
+
+// Clone returns a copy that owns its step and roll slices.
+func (d Detail) Clone() Detail {
+	d.Hit.Steps = slices.Clone(d.Hit.Steps)
+	d.Hit.Rolls = slices.Clone(d.Hit.Rolls)
+	d.Applied.Steps = slices.Clone(d.Applied.Steps)
+	d.Applied.Target.Shields = slices.Clone(d.Applied.Target.Shields)
+	return d
+}
+
+// Resolver settles hits for one map loop.
+type Resolver struct {
+	cfg   Config
+	steps []combat.StepValue
+	rolls []contract.RollStep
+	buf   combat.ApplyBuf
+}
+
+// New returns a resolver over validated parameters.
+func New(cfg Config) (*Resolver, error) {
+	if cfg.Streams == nil {
+		cfg.Streams = contract.PlatformStreams{}
+	}
+	if err := cfg.Combat.Validate(); err != nil {
+		return nil, fmt.Errorf("resolve: %w", err)
+	}
+	return &Resolver{cfg: cfg}, nil
+}
+
+// Params are the combat parameters the resolver settles with.
+func (r *Resolver) Params() combat.Params { return r.cfg.Combat }
+
+// Deals reports whether a skill row deals damage (coefficient or flat
+// value); others resolve no hit.
+func Deals(c *skill.Contract) bool { return c.Coefficient != 0 || c.FlatValue != 0 }
+
+// Resolve settles one hit and writes the target's HP and shields.
+func (r *Resolver) Resolve(in Input) (Detail, error) {
+	if in.Attacker == nil || in.Target == nil || in.Contract == nil {
+		return Detail{}, fmt.Errorf("%w: attacker, target and skill contract required", ErrInvalidInput)
+	}
+	atk, err := r.conditioned(in.Attacker)
+	if err != nil {
+		return Detail{}, err
+	}
+	tgt, err := r.conditioned(in.Target)
+	if err != nil {
+		return Detail{}, err
+	}
+	c := in.Contract
+	hit, err := combat.ResolveHit(r.cfg.Combat, combat.HitInput{
+		EventID: in.EventID, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
+		Skill: c.SkillID, Coefficient: c.Coefficient, FlatDamage: c.FlatValue, DamageType: c.DamageType,
+		Scene: in.Scene, Blockable: c.Blockable, CanCrit: true, StepBuf: r.steps, RollBuf: r.rolls,
+	}, r.cfg.Streams)
+	if err != nil {
+		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
+	}
+	r.steps, r.rolls = hit.Steps, hit.Rolls
+	t := &in.Target.Combat
+	app, err := combat.ApplyDamageInto(r.cfg.Combat, hit, combat.TargetState{HP: t.HP, Shields: t.Shields}, &r.buf)
+	if err != nil {
+		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
+	}
+	t.HP = app.Target.HP
+	t.Shields = append(t.Shields[:0], app.Target.Shields...)
+	var shield int64
+	for _, s := range t.Shields {
+		shield += s.Remaining
+	}
+	return Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
+		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, Applied: app, HPAfter: t.HP, ShieldAfter: shield}, nil
+}
+
+// conditioned folds e's conditional sources in for this settlement (rule
+// A4). P1 panels carry none, so this returns the panel as it is; the
+// condition tags of the moment arrive with the effects that need them.
+func (r *Resolver) conditioned(e *entity.Entity) (attr.Snapshot, error) {
+	if len(e.Stats.Conditional) == 0 {
+		return e.Stats, nil
+	}
+	s, err := attr.ApplyConditions(r.cfg.Attr, e.Stats, attr.Context{PanelVersion: e.Stats.PanelVersion, Anchors: e.Attrs.Anchors()})
+	if err != nil {
+		return attr.Snapshot{}, fmt.Errorf("resolve: entity %d conditions: %w", e.ID, err)
+	}
+	return s, nil
+}

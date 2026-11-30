@@ -166,22 +166,23 @@
   - 完成标准：测试通过；`BenchmarkHitFan5` 单次不超过 3 微秒（工程初值，P1 首次实测后复核）
   - 交付说明：形状判定在 `rules/combat.Shape.Contains`（单体、圆形、扇形、矩形；平面整数毫米坐标，与协议同单位；朝向千分之一度、0 为 +x、逆时针；边界算在内；单体 `Radius` 为 0 即配置未给距离时不限，ISS-163；扇形角度用一次 `math.Atan2` 取整到千分之一度后整数比较，矩形用长度 2^14 的整数朝向向量做点积叉积，尺寸上限 100 米），P1-A21 的时间轴内核调同一函数。`world/combat/hit`：`Hostile`（05§4.4 第一步：玩家打怪物与木桩、怪物打玩家，玩家对玩家 P1 固定不可攻击，怪物不打怪物，不打自己与非存活）；`Warning` 在施法开始时按合同与施放者位置、朝向、目标或落点定下 `WarningShape`（单体半径取 `range_m` 并带目标 ID，圆形以落点、目标或自身为心，扇形、矩形以施放者为顶点，`cue_id` 取 `telegraph_asset`；`shape: NONE` 没有预警）；`ShapeOf` 把预警转回 `rules/combat.Shape`，提交时就用这个形状判定，与广播的预警逐字段相同；`Select` 按距离再按实体 ID 选，取 `max_targets` 个（单体 1 个，0 为不限），复用缓冲零分配。施放机：`CastStarted.warning` 即 `Casting.Warning`；前摇大于 0 的施法开始时记下预警内的合法目标，提交时按当时权威位置重判，命中写进 `Casting.Hits`（`SkillResolved.hit_entity_ids` 与埋点 `hit_count`），开始时在预警内、提交时已离开且仍存活的目标各发一条 `combat.counter.performed`（`telegraph_root_id`、`counter_type=DODGE`、`success=true`、`entity_id`）；安全区（`World.InSafeZone`，场景从地图的 `InSafeZone` 取，边界算区内）内的施放者提交有命中区域或指向目标的技能回 `SKILL_IN_SAFE_ZONE`，指向安全区内的目标回 `SKILL_INVALID_TARGET`，站在安全区内的目标提交时不被命中；持续区域进入安全区失效随 P1-A17 的地面区域实现。实测（开发本机，负载均值约 40）：`BenchmarkHitFan5`（10 个候选、扇形内 8 个取 5 个）约 0.17 微秒、零分配
 
-- [ ] **P1-A11 伤害结算接入公式库**（M；依赖 P1-A10）
+- [x] **P1-A11 伤害结算接入公式库**（M；依赖 P1-A10）
   - 依据：`02_requirements/05`§3.2、§3.3、§4、§5；`06_data/03`§4；FR-CBT-001
   - 测试先行：
-    - [ ] 玩家战斗状态标签：按 `02_requirements/05`§2.2 的条件进入；连续 5 秒无事件脱战，与玩家交战过的为 10 秒，时长读配置（DEC-2026-054）
-    - [ ] 用 TC-DMG-001 的输入在运行时结算一次普通命中和一次暴击命中，得到 106 与 159
-    - [ ] 用 TC-PEN-001、TC-CRIT-001 的输入结算，结果与公式库逐项相同
-    - [ ] 结算顺序与 `combat_rules.step_order` 一致；运行时不出现公式库以外的乘区
-    - [ ] 战斗随机只用 `RNG_COMBAT`，种子由战斗事件 ID、命中序号、用途标签派生；同一事件重放结果相同
-    - [ ] 护盾先于生命扣除；生命伤害为非负整数、向下取整
-    - [ ] 客户端提交里出现伤害数值字段时协议解析即失败（协议里根本没有这个字段）
+    - [x] 玩家战斗状态标签：按 `02_requirements/05`§2.2 的条件进入；连续 5 秒无事件脱战，与玩家交战过的为 10 秒，时长读配置（DEC-2026-054）
+    - [x] 用 TC-DMG-001 的输入在运行时结算一次普通命中和一次暴击命中，得到 106 与 159
+    - [x] 用 TC-PEN-001、TC-CRIT-001 的输入结算，结果与公式库逐项相同
+    - [x] 结算顺序与 `combat_rules.step_order` 一致；运行时不出现公式库以外的乘区
+    - [x] 战斗随机只用 `RNG_COMBAT`，种子由战斗事件 ID、命中序号、用途标签派生；同一事件重放结果相同
+    - [x] 护盾先于生命扣除；生命伤害为非负整数、向下取整
+    - [x] 客户端提交里出现伤害数值字段时协议解析即失败（协议里根本没有这个字段）
   - 实现：
-    - [ ] 战斗状态标签的维护与查询接口，供回血、换装、换线、切磋等规则使用
-    - [ ] `world/combat/resolve`：组装公式库的输入，调用，写回生命与护盾
-    - [ ] 发 `combat.damage.applied`（公式版本、原始值、减免、护盾吸收、生命伤害、是否暴击）与 `combat.session.started`、`combat.session.ended`
-    - [ ] 逐次伤害明细的调试输出口（给 P1-D07）
+    - [x] 战斗状态标签的维护与查询接口，供回血、换装、换线、切磋等规则使用
+    - [x] `world/combat/resolve`：组装公式库的输入，调用，写回生命与护盾
+    - [x] 发 `combat.damage.applied`（公式版本、原始值、减免、护盾吸收、生命伤害、是否暴击）与 `combat.session.started`、`combat.session.ended`
+    - [x] 逐次伤害明细的调试输出口（给 P1-D07）
   - 完成标准：测试通过；`world/combat/resolve` 的 `BenchmarkResolveHit` 单次不超过 5 微秒（公式部分 `rules/combat.BenchmarkResolveHit` P0 实测约 0.27 微秒、零分配）；内存分配不超过 1 次，即战斗随机流派生的那一次（`platform/rng.BenchmarkCombatDeriveAndDraw` P0 实测 1 次、112 字节；要做到零分配须改 `platform/rng`，走合同变更）
+  - 交付说明：`world/combat/resolve`：`Resolver.Resolve(Input)` 从攻防双方的 `Stats`（有条件来源时先 `attr.ApplyConditions`，P1 面板没有）、目标的节点锚点 `K`、技能合同的 `coefficient_fp`、`flat_value`、`damage_type`、`blockable` 组装 `combat.ResolveHit` 的输入（可暴击恒为真，与时间轴内核同），再 `combat.ApplyDamageInto`（新增于 `rules/combat`：`ApplyDamage` 的带缓冲版本，结果与之逐字段相同，`ApplyDamage` 改为调用它）护盾按最早到期先扣、再扣生命，写回目标的 `Combat.HP` 与 `Combat.Shields`；运行时没有公式库以外的乘区。`Detail` 是一次结算的全部明细（`HitResult` 攻击采样到格挡、`DamageApplied` 转移到死亡的逐步值、三条随机记录、双方面板版本、公式版本、配置哈希、结算后生命与护盾总量），步骤与随机记录在结算器的复用缓冲里，`Clone` 留存。随机：`EventID` 取施法根事件 ID，`HitSeq` 取该施法命中序（从 1 起，按 A10 的选取顺序），经 `contract.Streams` 派生 `RNG_COMBAT`（`atk`、`crit`、`block`）。`world/combat/session`：玩家战斗状态（05§2.2，DEC-2026-054），`RulesFrom` 读 `combat_rules.out_of_combat_ms`（5000、10000 毫秒），`Engage` 进入或延长，期间与玩家交战过的窗口改为 10 秒，`Expire` 在“最后事件 + 窗口”时刻起脱战（半开区间，同 `combat.Expired`），`In` 供回血、换装、换线、切磋查询；状态存 `entity.Combat.State`（`entity.CombatState`）。`world/scene`：`Config.Resolver`、`Session`、`CombatScene`（非玩家对玩家的场景行，空为 PVE；两名玩家之间为 PVP）、`DamageLog`（逐次明细调试输出口，给 P1-D07）；技能时间轴阶段过提交点即按命中顺序结算，每次发 `DamageDealt`（`Subject` 为目标，目标与可见者收到；`event_id` 场景内递增，`root_event_id` 为施法根事件）、埋点 `combat.damage.applied`（已登记的字段：`formula_version`、`raw`、`mitigated`、`shielded`、`hp_damage`、`critical`、`skill_id`、`source_entity`、`target_entity`、`map_id`）；指向敌对目标的施放受理时施放者进入战斗，每次命中双方（玩家）进入战斗，新会话发 `combat.session.started`（`combat_id`、`scene_type`），效果阶段到期发 `combat.session.ended`（`combat_id`、`duration_ms`、`end_reason=OUT_OF_COMBAT`）；`Scene.InCombat` 查询，`SettleErrors` 计数被公式库拒绝的结算（如目标没有节点锚点）。生命归零只置 `Lethal`，死亡判定归 P1-A15。测试：TC-DMG-001 在运行时普通 106、暴击 159（真实随机流，取首个不暴击与暴击的事件 ID），TC-PEN-001（有效防御 350）、TC-CRIT-001（300 个事件，暴击 170、普通 106）与 `combat.ResolveHit`+`ApplyDamage` 逐项相同；记录的步骤等于配置 `step_order` 的第 3 至 16 步（合法性、几何由 A10 的选取完成，P1 无派生）；随机记录的流为 `RNG_COMBAT`、事件 ID、命中序与三个用途标签，同一事件重放逐字段相同；护盾先扣（护盾 50 + 生命 56）、生命不为负；上行消息（技能、移动、复活、进图、握手、心跳）递归没有伤害、生命、暴击、治疗、护盾字段，带 `damage` 的 `SkillSubmit` JSON 解析失败；场景内普攻提交后木桩生命恰好减少公式库给出的值。分配：结算器自身零分配（不分配的随机流下 `AllocsPerRun` 为 0），用 `contract.PlatformStreams` 时每次 3 次分配，恰为攻击、暴击、格挡三条流的派生各 1 次（`platform/rng` 派生把流放在堆上），测试按“分配数 = 派生数 = 3”断言；任务原文“不超过 1 次”按一次命中只派生一条流估算，与公式库每次命中派生三条不符，见合同变更（降到 0 需要 `platform/rng` 增加不分配的派生入口）。实测（开发本机）：`BenchmarkResolveHit` 约 0.6 微秒、336 字节、3 次分配
 
 - [ ] **P1-A13 怪物实例与刷新池**（M；依赖 P1-A08、P1-D04）
   - 依据：`02_requirements/10`§2、§7；`02_requirements/09`§6；`03_content/10`§5.1；`06_data/04`§8.2 的 `spawn_groups`；FR-MOB-001、FR-SPAWN-001
