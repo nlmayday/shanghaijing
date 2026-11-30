@@ -65,8 +65,11 @@ const (
 // A07): Reason maps to PositionCorrection.reason, LastAccepted to
 // last_accepted_seq.
 type Result struct {
-	Outcome      Outcome
-	Reason       pb.CorrectionReason
+	Outcome Outcome
+	Reason  pb.CorrectionReason
+	// Code is the error returned to the sender when the intent is
+	// malformed (PROTOCOL_VIOLATION for too many waypoints, DEC-2026-129).
+	Code         pb.ErrorCode
 	RejectedFrom int // first rejected waypoint index (Partial)
 	LastAccepted uint32
 }
@@ -169,6 +172,51 @@ func (m *Mover) Stop(seq, facing uint32) Result {
 	m.halt()
 	m.facing = facing % MaxFacing
 	return m.result(Accepted, 0, 0)
+}
+
+// IsStale reports whether seq is not newer than one already seen (the
+// intent would be dropped). It changes nothing.
+func (m *Mover) IsStale(seq uint32) bool { return seq <= m.seen }
+
+// Turns reports whether a direction intent along angleMdeg changes the
+// motion (anything but repeating the current direction).
+func (m *Mover) Turns(angleMdeg uint32) bool {
+	return m.mode != walkDirection || m.facing != angleMdeg%MaxFacing
+}
+
+// Rebase stops the entity and puts it at p, where the client started its
+// new motion (the guard's adoption, P1-A04); the intent applied next
+// starts from there.
+func (m *Mover) Rebase(p geom.Pt) {
+	m.halt()
+	m.pos = p
+}
+
+// FastForward runs the current motion for ms more at once (the time a
+// rebased leg was rewound, P1-A04), without moving the step clock.
+func (m *Mover) FastForward(ms num.Millis, speed int64, terr Terrain, lock Lock) {
+	if ms <= 0 {
+		return
+	}
+	at := m.lastAt
+	m.lastAt = at - ms
+	m.Step(at, speed, terr, lock)
+}
+
+// Clock is the server time the position was last stepped to.
+func (m *Mover) Clock() num.Millis { return m.lastAt }
+
+// Refuse handles a malformed intent (too many waypoints, DEC-2026-129②):
+// nothing of it is applied, the entity stops, and code goes back to the
+// sender. The sequence number is used up without advancing LastAccepted.
+func (m *Mover) Refuse(seq uint32, code pb.ErrorCode) Result {
+	if m.stale(seq) {
+		return Result{Outcome: Stale, LastAccepted: m.accepted}
+	}
+	m.halt()
+	r := m.result(Rejected, 0, 0)
+	r.Code = code
+	return r
 }
 
 // Direction handles a direction MoveIntent: walk on along angleMdeg until

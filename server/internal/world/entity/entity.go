@@ -47,6 +47,8 @@ type Entity struct {
 	Template  string           // monster or dummy template ID
 	// Move holds the authoritative position, facing and motion.
 	Move move.Mover
+	// Guard checks the player's client-submitted coordinates (P1-A04).
+	Guard move.Guard
 	// Stats is the current attribute snapshot (P1-A08 keeps it current);
 	// the move speed is read from it, never from the client.
 	Stats  attr.Snapshot

@@ -253,14 +253,28 @@ func TestFullQueueIsBusy(t *testing.T) {
 	}
 }
 
+// DEC-2026-129②: the queue capacity comes from WORLD-RUNTIME-V1
+// (world_runtime.zone_queue_cap), not a code constant.
+func TestQueueCapFromConfig(t *testing.T) {
+	rt := formalRuntime(t)
+	rt.ZoneQueueCap = 7
+	z, err := zone.New(zone.ConfigFrom(rt), clock.NewFake(epoch), nopStepper{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := z.Metrics(); m.QueueCap != 7 {
+		t.Fatalf("queue capacity %d, want 7 from world_runtime.zone_queue_cap", m.QueueCap)
+	}
+}
+
 func TestNewRejectsBadConfig(t *testing.T) {
 	clk := clock.NewFake(epoch)
-	for _, cfg := range []zone.Config{{TickHz: 0}, {TickHz: 20, QueueCap: -1}} {
+	for _, cfg := range []zone.Config{{TickHz: 0, QueueCap: 8}, {TickHz: 20, QueueCap: -1}, {TickHz: 20}} {
 		if _, err := zone.New(cfg, clk, nopStepper{}); err == nil {
 			t.Fatalf("config %+v accepted", cfg)
 		}
 	}
-	if _, err := zone.New(zone.Config{TickHz: 20}, nil, nopStepper{}); err == nil {
+	if _, err := zone.New(zone.Config{TickHz: 20, QueueCap: 8}, nil, nopStepper{}); err == nil {
 		t.Fatal("nil clock accepted")
 	}
 }

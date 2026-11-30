@@ -23,6 +23,9 @@ type WorldRuntime struct {
 	SnapshotInterval num.Millis
 	AOIEnterRadius   num.Millimetres
 	AOILeaveRadius   num.Millimetres
+	// ZoneQueueCap is world_runtime.zone_queue_cap, the command queue
+	// capacity of one map loop (placeholder, DEC-2026-129).
+	ZoneQueueCap int64
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -86,11 +89,14 @@ type AntiCheat struct {
 	SpeedWindows        []SpeedWindow
 	PathGrid            num.Millimetres
 	CrossLayerLinksOnly bool
-	DashSlack           num.Millimetres
-	ClientCorrection    num.Millimetres
-	RateBuckets         []RateBucket
-	RateViolation       SpeedWindow
-	SignalModelVersion  int64
+	// PathMaxPoints bounds a MovePath's waypoints (placeholder,
+	// DEC-2026-129).
+	PathMaxPoints      int64
+	DashSlack          num.Millimetres
+	ClientCorrection   num.Millimetres
+	RateBuckets        []RateBucket
+	RateViolation      SpeedWindow
+	SignalModelVersion int64
 }
 
 // paramReader reads the keys of one parameter set, keeping the first error.
@@ -156,11 +162,12 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		SnapshotInterval: p.millis("world_runtime.snapshot_interval_ms"),
 		AOIEnterRadius:   p.metres("world_runtime.aoi_enter_radius_m"),
 		AOILeaveRadius:   p.metres("world_runtime.aoi_leave_radius_m"),
+		ZoneQueueCap:     p.int("world_runtime.zone_queue_cap"),
 	}
 	if err := p.done(); err != nil {
 		return WorldRuntime{}, err
 	}
-	if out.TickHz < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
+	if out.TickHz < 1 || out.ZoneQueueCap < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
 		return WorldRuntime{}, fmt.Errorf("bind %s: tick_hz %d, AOI radii %d..%d mm", WorldRuntimeSet, out.TickHz, out.AOIEnterRadius, out.AOILeaveRadius)
 	}
 	return out, nil
@@ -227,6 +234,7 @@ func BindAntiCheat(src Source) (AntiCheat, error) {
 		LagThreshold:        num.Millis(intOf(row, "lag_threshold_ms")),
 		PathGrid:            rowMetres(rd, pc["grid_m"], "path_check.grid_m"),
 		CrossLayerLinksOnly: pc["cross_layer_via_links_only"] == true,
+		PathMaxPoints:       intOf(row, "path_max_points"),
 		DashSlack:           rowMetres(rd, row["dash_slack_m"], "dash_slack_m"),
 		ClientCorrection:    rowMetres(rd, row["client_correction_m"], "client_correction_m"),
 		SignalModelVersion:  intOf(row, "signal_model_version"),
@@ -248,8 +256,8 @@ func BindAntiCheat(src Source) (AntiCheat, error) {
 	if rd.err != nil {
 		return AntiCheat{}, fmt.Errorf("bind %s: %w", AntiCheatTable, rd.err)
 	}
-	if len(out.SpeedWindows) == 0 || len(out.RateBuckets) == 0 {
-		return AntiCheat{}, errors.New("bind " + AntiCheatTable + ": speed_windows and rate_buckets must not be empty")
+	if len(out.SpeedWindows) == 0 || len(out.RateBuckets) == 0 || out.PathMaxPoints < 1 {
+		return AntiCheat{}, errors.New("bind " + AntiCheatTable + ": speed_windows and rate_buckets must not be empty, path_max_points at least 1")
 	}
 	return out, nil
 }

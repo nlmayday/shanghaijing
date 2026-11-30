@@ -59,21 +59,22 @@
   - 完成标准：测试通过；移动意图处理路径上没有浮点累加误差导致的漂移（走 1000 段后与解析解相差不超过 1 毫米）
   - 交付说明：`world/entity` 是实体表（玩家、怪物、木桩共用 `Entity`：位置朝向与运动在 `Move`，属性快照 `Stats`，动作状态 `Action`，`Alive`），ID 递增不复用，遍历按 ID 顺序，同一角色在一张图里只有一个；`Lock()` 按 DEC-2026-120① 由存活与动作状态得出（非存活 `DEAD`，前摇与动作锁定 `ACTION_LOCKED`）。`world/move` 的 `Mover` 处理方向、折线、停步三种意图：序号不新于已见的丢弃（`Stale`），被拒的意图也占用序号但不推进 `LastAccepted`；锁定时意图被拒并停下，运动中被锁也立即停下（取消折线，`04_ux/01`§6.1）；停步任何状态都受理；折线从权威位置逐段查（出界 `OUT_OF_BOUNDS`，终点不可站立或穿阻挡 `BLOCKED`），合法前缀照走（`Partial` 带首个被拒路点下标）；方向输入取消折线，重复同一方向不重起一段。取整：距离按微米累计（移速毫米/秒 × 毫秒，精确），每段长度取微米四舍五入，坐标由段起点加向量乘距离除以段长、各轴四舍五入到毫米，段终点就是路点本身；方向只在受理意图时用一次 `math.Sincos` 整数化成长度约 2^24 的向量，朝向用一次 `math.Atan2`，都不累加。`world/scene` 实现 `zone.Stepper`：命令阶段解出 `MoveIntent`/`MoveStop` 交给该角色的实体（不在本图的角色、没有模式的意图丢弃），移动阶段按 ID 顺序以 `Entity.Speed()`（`attr.EffectiveMoveSpeed`）推进到 tick 时刻；每条意图的结果留在 `Reports()` 给 A05、A07 下发纠正。`reported_position` 本任务不用（A04、A05）。实测（开发本机）：`BenchmarkSceneMovement200`（200 个实体的移动阶段）约 6.6 微秒、零分配
 
-- [ ] **P1-A04 位移预算桶**（M；依赖 P1-A03）
+- [x] **P1-A04 位移预算桶**（M；依赖 P1-A03）
   - 依据：`05_technology/01`§8.1“位移预算”“速度累计”“速度持续”“传送”四行；`06_data/04`§10 的 `anti_cheat_rules`；`06_data/03`§11；FR-MOVE-001、FR-MOVE-002
   - 测试先行：
-    - [ ] 单段位移超过桶内余额：该段被拒并回拉到最近权威位置，发 `security.movement.rejected`（SEC-001）
-    - [ ] 攒包 800 毫秒后一次性提交等量位移：不拒绝；攒包后一次性提交超过桶上限的位移：超出的那段被拒（SEC-001）
-    - [ ] 坐标跳变：按位移预算校验，原因记 `JUMP`（SEC-001）
-    - [ ] 每段都试图多拿一次固定余量：余量只在桶上限里算一次，长时间平均速度不超过补充速率（SEC-007）
-    - [ ] 距上次受理超过 1000 毫秒后的超限：只回拉，原因记 `LAG`，不计入违规窗口（SEC-004）
-    - [ ] 模拟 300 毫秒延迟、8% 丢包正常移动 10 分钟（假时钟）：非 `LAG` 拒绝为 0，不产生信号（SEC-004）
-    - [ ] 10 秒窗口内非 `LAG` 拒绝达到配置次数：发 `security.cheat.signal`；60 秒窗口达到配置次数：请求断开会话，不封禁
+    - [x] 单段位移超过桶内余额：该段被拒并回拉到最近权威位置，发 `security.movement.rejected`（SEC-001）
+    - [x] 攒包 800 毫秒后一次性提交等量位移：不拒绝；攒包后一次性提交超过桶上限的位移：超出的那段被拒（SEC-001）
+    - [x] 坐标跳变：按位移预算校验，原因记 `JUMP`（SEC-001）
+    - [x] 每段都试图多拿一次固定余量：余量只在桶上限里算一次，长时间平均速度不超过补充速率（SEC-007）
+    - [x] 距上次受理超过 1000 毫秒后的超限：只回拉，原因记 `LAG`，不计入违规窗口（SEC-004）
+    - [x] 模拟 300 毫秒延迟、8% 丢包正常移动 10 分钟（假时钟）：非 `LAG` 拒绝为 0，不产生信号（SEC-004）
+    - [x] 10 秒窗口内非 `LAG` 拒绝达到配置次数：发 `security.cheat.signal`；60 秒窗口达到配置次数：请求断开会话，不封禁
   - 实现：
-    - [ ] 每角色一个预算桶，按服务端时间补充；补充倍率、桶上限时间窗、一次性余量都读 `anti_cheat_rules`
-    - [ ] 违规窗口计数与两档处置；断开会话通过 P1-S04 的接口通知网关
-    - [ ] 服务端发起的传送和技能位移不扣玩家预算，客户端提交的坐标一律扣
+    - [x] 每角色一个预算桶，按服务端时间补充；补充倍率、桶上限时间窗、一次性余量都读 `anti_cheat_rules`
+    - [x] 违规窗口计数与两档处置；断开会话通过 P1-S04 的接口通知网关
+    - [x] 服务端发起的传送和技能位移不扣玩家预算，客户端提交的坐标一律扣
   - 完成标准：SEC-001、SEC-004、SEC-007 对应测试通过；`BenchmarkMoveValidate` 单次不超过 2 微秒（工程初值，P1 首次实测后复核）
+  - 交付说明：`world/move` 的 `Budget`（桶）与 `Guard`（每个玩家一份，`Entity.Guard`），参数由 `move.GuardRulesFrom(bind.AntiCheat, tick_hz)` 全部取自 `anti_cheat_rules`。桶上限 = 权威移速 × `move_tolerance_ratio_fp` × `move_bucket_window_ms`（向下取整到毫米）+ `move_bucket_slack_m` 一次；补充按服务端时间，每次向下取整到毫米、不足 1 毫米的余数留到下次（DEC-2026-107①，长期不少给）；权威移速取实体的 `attr.EffectiveMoveSpeed`（已含 `cap.move_speed.*` 封顶，DEC-2026-129①）。上报位置（`MoveIntent`/`MoveStop` 的 `reported_position`）查两样：①预算桶走客户端自己的轨迹——上一个受理的上报点到本点是一段客户端提交的位移，超余额拒绝并回拉（超满桶记 `JUMP`，否则 `BUDGET`，距上次受理超 `lag_threshold_ms` 记 `LAG` 不计违规）；②与权威近 2×`lag_threshold_ms` 的轨迹（每 tick 一点连成折线）比偏差，超 `client_correction_m` 发 `DRIFT` 纠正（不计违规，A05 补阻挡）。上报从不直接改权威位置；只在“改变运动”（换向、停步、折线）且上报点落在权威轨迹上、回溯不超过 `lag_threshold_ms` 时，新的一段从该点起并立刻补跑回溯的时长（`Verdict.Adopt`/`Rewind`，否则两边路径平行漂移、每次纠正后循环）。纠正或服务端放置后，客户端在收到前仍沿旧轨迹上报：最近 4 个纠正点都可作上报段起点，一个往返内不重复发 `DRIFT`。服务端放置走 `scene.Place`（传送、复活、技能位移），不扣预算。非 `LAG` 拒绝进两档窗口：10 秒 3 次发 `security.cheat.signal`（`action=OBSERVE`，同一窗口跨度内只发一次），60 秒 10 次再发一条 `action=DISCONNECT` 并经 `port.Downlink.Disconnect` 断开（码暂用 `RATE_ABUSE_DISCONNECTED`，见合同变更），不封禁。`security.movement.rejected` 字段：`reason`（`BUDGET` 记 `SPEED`，`OUT_OF_BOUNDS` 记 `BLOCKED`）、`from_pos`/`to_pos`（“x,y” 毫米）、`allowed_m`/`actual_m`（三位小数米）、`dt_ms`、`map_id`。折线超 `path_max_points` 整条拒绝、不移动、`Result.Code = PROTOCOL_VIOLATION`，暂不计信号（DEC-2026-129）。`zone.Config.QueueCap` 改读 `world_runtime.zone_queue_cap`，`DefaultQueueCap` 删除。弱网测试按 P1-C06 预测器的发包方式（变向即发、走动中每 tick 重发、收到纠正即对齐）：300 毫秒单程、8% 丢包（重传一个往返，队头阻塞），10 分钟；`-race` 跑 1 个种子，非 race 跑 8 个，另以 100 个种子手工验证均为 0。实测（开发本机，负载均值约 40）：`BenchmarkMoveValidate` 约 0.6 微秒、零分配；接受与拒绝路径零分配有测试
 
 - [ ] **P1-A05 路径与阻挡校验、位置纠正**（S；依赖 P1-A02、P1-A04）
   - 依据：`05_technology/01`§8.1“路径”“表现纠正”两行；`02_requirements/09`§9 末段；FR-MOVE-002

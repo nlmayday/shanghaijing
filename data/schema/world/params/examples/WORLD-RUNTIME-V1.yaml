@@ -19,3 +19,5 @@ params:
   world_runtime.snapshot_interval_ms: {type: _ms, value: 30000}
   world_runtime.aoi_enter_radius_m: {type: _m, value: 20}
   world_runtime.aoi_leave_radius_m: {type: _m, value: 22.5}
+  # 占位，设计未给（DEC-2026-129）。
+  world_runtime.zone_queue_cap: {type: _count, value: 1024}

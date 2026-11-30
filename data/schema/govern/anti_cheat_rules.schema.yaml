@@ -6,7 +6,7 @@ $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§10]
 required: [move_speed_source_ref, move_tolerance_ratio_fp, move_bucket_window_ms, move_bucket_slack_m, lag_threshold_ms,
-  speed_windows, path_check, dash_slack_m, client_correction_m, rate_buckets, rate_violation_window,
+  speed_windows, path_check, path_max_points, dash_slack_m, client_correction_m, rate_buckets, rate_violation_window,
   signal_model_version, auto_punish]
 properties:
   move_speed_source_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
@@ -31,6 +31,8 @@ properties:
     properties:
       grid_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
       cross_layer_via_links_only: {type: boolean}
+  # 点地移动一条 MovePath 的路点数上限（个）。占位，设计未给（DEC-2026-129）；超出整条意图按 PROTOCOL_VIOLATION 拒绝。
+  path_max_points: {type: integer, minimum: 1, x-unit: count}
   dash_slack_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   client_correction_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   rate_buckets:

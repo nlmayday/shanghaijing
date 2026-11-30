@@ -13,7 +13,7 @@
 | `zone` | 地图循环（P1-A01）：每个地图实例一个 `Zone`，有界命令队列（满了回 `WORLD_BUSY`，不阻塞投递方），按 `world_runtime.tick_hz` 推进；tick 内顺序固定为命令、移动、技能时间轴、效果到期、AI、死亡、同步，由 `Stepper` 实现；只经 `platform/clock` 取时间 |
 | `scene` | 一张图的世界状态（P1-A03 起）：实现 `zone.Stepper`，命令阶段处理移动意图，移动阶段推进全部实体；后续阶段（时间轴、效果、AI、死亡、同步）在这里接入 |
 | `entity` | 实体表（P1-A03）：玩家、怪物、木桩共用，ID 递增、按 ID 顺序遍历；移动锁定由存活与动作状态得出（DEC-2026-120①） |
-| `move` | 移动意图与权威位置（P1-A03）：方向、折线、停步；序号去重；整数毫米、距离按微米精确累计，不漂移；移速只取 `attr.EffectiveMoveSpeed` |
+| `move` | 移动意图与权威位置（P1-A03）：方向、折线、停步；序号去重；整数毫米、距离按微米精确累计，不漂移；移速只取 `attr.EffectiveMoveSpeed`。上报位置检查（P1-A04）：位移预算桶 `Budget`、每玩家 `Guard`（预算、偏差、转向点采纳、两档违规窗口），参数 `GuardRulesFrom(anti_cheat_rules)` |
 | `mapdata`、`mapdata/nav` | 地图烘焙产物加载、站立与线段判定、安全区与点位查询、寻路（P1-A02） |
 | `port` | 跨线值类型与接口（P1-S04） |
 | `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |

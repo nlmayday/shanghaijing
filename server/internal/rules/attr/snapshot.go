@@ -40,6 +40,10 @@ type Snapshot struct {
 	Layer        Layer
 	Values       [NumStats]int64
 	Conditional  []Source
+	// MoveSpeedCap is the resolved MOVE_SPEED cap of the layer
+	// (cap.move_speed.*), 0 when the panel carries no cap table. The
+	// effective move speed is capped by it after the bonus (DEC-2026-129①).
+	MoveSpeedCap int64
 	state        *aggState // set by Aggregate; read by ApplyConditions
 }
 

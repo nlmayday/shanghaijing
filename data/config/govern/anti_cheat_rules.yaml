@@ -28,6 +28,7 @@ rows:
       - {window_ms: 10000, reject_count: 3, action: SIGNAL}
       - {window_ms: 60000, reject_count: 10, action: DISCONNECT}
     path_check: {grid_m: 0.5, cross_layer_via_links_only: true}
+    path_max_points: 32 # 占位，设计未给（DEC-2026-129）
     dash_slack_m: 0.5
     client_correction_m: 1
     rate_buckets:

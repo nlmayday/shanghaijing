@@ -23,7 +23,7 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (WorldRuntime{TickHz: 20, SnapshotInterval: 60000, AOIEnterRadius: 40000, AOILeaveRadius: 44000}); rt != want {
+	if want := (WorldRuntime{TickHz: 20, SnapshotInterval: 60000, AOIEnterRadius: 40000, AOILeaveRadius: 44000, ZoneQueueCap: 1024}); rt != want {
 		t.Errorf("world runtime %+v, want %+v", rt, want)
 	}
 
@@ -65,6 +65,9 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 	if len(ac.SpeedWindows) != 2 || ac.SpeedWindows[0] != (SpeedWindow{Window: 10000, RejectCount: 3, Action: "SIGNAL"}) ||
 		ac.SpeedWindows[1] != (SpeedWindow{Window: 60000, RejectCount: 10, Action: "DISCONNECT"}) {
 		t.Errorf("speed windows %+v", ac.SpeedWindows)
+	}
+	if ac.PathMaxPoints != 32 {
+		t.Errorf("path_max_points %d, want 32 (DEC-2026-129 placeholder)", ac.PathMaxPoints)
 	}
 	if ac.PathGrid != 500 || !ac.CrossLayerLinksOnly || ac.DashSlack != 500 || ac.ClientCorrection != 1000 {
 		t.Errorf("path %+v", ac)

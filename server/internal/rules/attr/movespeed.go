@@ -22,15 +22,23 @@ func statFloor(i StatIndex, rowMin int64) int64 {
 	return max(rowMin, 0)
 }
 
+// moveSpeedIndex is MOVE_SPEED's ordinal.
+var moveSpeedIndex, _ = StatMoveSpeed.Index()
+
 // EffectiveMoveSpeed is the move speed after the move speed bonus
 // (02_requirements/05 §2.1: MOVE_SPEED_BONUS 作用于基础移动速度):
-// MOVE_SPEED × (1 + MOVE_SPEED_BONUS), floored, never below zero.
+// MOVE_SPEED × (1 + MOVE_SPEED_BONUS), floored, never below zero, then
+// capped by the layer's MOVE_SPEED cap (cap.move_speed.*, the 8 m/s ground
+// cap of §10.2; DEC-2026-129①) when the snapshot carries one.
 func EffectiveMoveSpeed(s Snapshot) int64 {
 	speed, _ := s.Get(StatMoveSpeed)
 	bonus, _ := s.Get(StatMoveSpeedBonus)
 	v, err := num.MulDiv(speed, num.BPSScale+max(bonus, MinMoveSpeedBonus), num.BPSScale, num.Floor)
 	if err != nil {
 		return 0
+	}
+	if s.MoveSpeedCap > 0 {
+		v = min(v, s.MoveSpeedCap)
 	}
 	return max(v, 0)
 }

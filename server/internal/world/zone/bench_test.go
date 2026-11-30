@@ -11,7 +11,7 @@ import (
 // after the first P1 measurement, ISS-046).
 func BenchmarkZoneTickEmpty(b *testing.B) {
 	clk := &manualClock{now: epoch}
-	z, err := zone.New(zone.Config{TickHz: 20}, clk, nopStepper{})
+	z, err := zone.New(zone.Config{TickHz: 20, QueueCap: 1024}, clk, nopStepper{})
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func BenchmarkZoneTickEmpty(b *testing.B) {
 // The empty tick allocates nothing (完成标准, checked in make check).
 func TestZoneTickEmptyAllocs(t *testing.T) {
 	clk := &manualClock{now: epoch}
-	z, err := zone.New(zone.Config{TickHz: 20}, clk, nopStepper{})
+	z, err := zone.New(zone.Config{TickHz: 20, QueueCap: 1024}, clk, nopStepper{})
 	if err != nil {
 		t.Fatal(err)
 	}

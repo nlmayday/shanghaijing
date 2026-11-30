@@ -40,8 +40,8 @@ func dir(seq, angle uint32) *pb.MoveIntent {
 // authoritative position in the movement phase (P1-A03 via P1-A01).
 func TestIntentsThroughLoop(t *testing.T) {
 	clk := clock.NewFake(epoch)
-	sc := scene.New(flat{})
-	z, err := zone.New(zone.Config{TickHz: 20}, clk, sc)
+	sc := scene.New(flat{}, scene.Config{})
+	z, err := zone.New(zone.Config{TickHz: 20, QueueCap: 1024}, clk, sc)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -31,10 +31,11 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 4 {
-		t.Errorf("%d keys, want 4: %v", len(got), got)
+	if len(got) != 5 {
+		t.Errorf("%d keys, want 5: %v", len(got), got)
 	}
-	ints := map[string]int64{"world_runtime.tick_hz": 20, "world_runtime.snapshot_interval_ms": 60000}
+	ints := map[string]int64{"world_runtime.tick_hz": 20, "world_runtime.snapshot_interval_ms": 60000,
+		"world_runtime.zone_queue_cap": 1024}
 	for k, v := range ints {
 		if n, ok := got[k].(int64); !ok || n != v {
 			t.Errorf("%s = %v, want %d", k, got[k], v)
@@ -89,6 +90,9 @@ func TestP1D01AntiCheatRules(t *testing.T) {
 	if ival(t, r["move_tolerance_ratio_fp"]) != 11000 || ival(t, r["move_bucket_window_ms"]) != 1000 ||
 		milli(t, r["move_bucket_slack_m"]) != 500 || ival(t, r["lag_threshold_ms"]) != 1000 {
 		t.Errorf("movement budget bucket: %v", r)
+	}
+	if ival(t, r["path_max_points"]) != 32 {
+		t.Errorf("path_max_points %v, want 32 (DEC-2026-129 placeholder)", r["path_max_points"])
 	}
 	if milli(t, r["dash_slack_m"]) != 500 || milli(t, r["client_correction_m"]) != 1000 {
 		t.Errorf("dash slack %v correction %v", r["dash_slack_m"], r["client_correction_m"])

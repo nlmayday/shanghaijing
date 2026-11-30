@@ -47,3 +47,41 @@ func TestNegativeMoveSpeedBonus(t *testing.T) {
 		t.Errorf("bare panel under a 30%% slow: %d, want 5000 × 70%% = 3500", v)
 	}
 }
+
+// DEC-2026-129①: the effective move speed is MOVE_SPEED × (1 + bonus),
+// then capped by the MOVE_SPEED cap of the snapshot's layer
+// (cap.move_speed.*); the stat-level MOVE_SPEED cap stays. A slow is not
+// affected by the cap.
+func TestEffectiveMoveSpeedCapped(t *testing.T) {
+	p := Params{FormulaVersion: "f1", CapVersion: "c1", Caps: []StatCap{
+		{Stat: StatMoveSpeed, Basis: CapAbsolute, Permanent: 8000, Combat: 8000},
+		{Stat: StatMoveSpeedBonus, Basis: CapAbsolute, Permanent: 2000, Combat: 6000},
+	}}
+	for _, c := range []struct {
+		base, bonus, want int64
+	}{
+		{5000, 6000, 8000},  // 5000 × 160% = 8000, unchanged
+		{6000, 6000, 8000},  // 6000 × 160% = 9600, capped at 8000
+		{6000, -3000, 4200}, // slow: 6000 × 70% = 4200, below the cap
+		{9000, 0, 8000},     // stat-level cap still holds
+	} {
+		src := []Source{
+			{ID: "body", Stat: StatMoveSpeed, Kind: KindFixed, Layer: LayerPermanent, Raw: c.base},
+			{ID: "buff", Stat: StatMoveSpeedBonus, Kind: KindFixed, Layer: LayerCombat, Raw: c.bonus},
+		}
+		agg, err := Aggregate(p, LayerCombat, src, Context{PanelVersion: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := EffectiveMoveSpeed(agg.Snapshot); v != c.want {
+			t.Errorf("base %d bonus %d: effective %d, want %d", c.base, c.bonus, v, c.want)
+		}
+		got, err := WithCombatSources(p, agg.Snapshot, nil, Context{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := EffectiveMoveSpeed(got); v != c.want {
+			t.Errorf("base %d bonus %d after WithCombatSources: %d, want %d", c.base, c.bonus, v, c.want)
+		}
+	}
+}

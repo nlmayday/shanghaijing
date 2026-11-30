@@ -143,6 +143,9 @@ func Aggregate(p Params, layer Layer, sources []Source, ctx Context) (Aggregated
 	for i := range res {
 		snap.Values[i] = res[i].value
 	}
+	if r := res[moveSpeedIndex]; r.hasCap {
+		snap.MoveSpeedCap = r.cap
+	}
 	panel := p.panel(layer, sorted, ctx, &res)
 	return Aggregated{Panel: panel, Snapshot: snap}, nil
 }

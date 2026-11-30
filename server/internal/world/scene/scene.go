@@ -7,6 +7,8 @@ package scene
 import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -19,22 +21,52 @@ type MoveReport struct {
 	Character port.CharacterID
 	Entity    entity.ID
 	Result    move.Result
+	// Check is the verdict on the intent's reported position (P1-A04).
+	Check move.Verdict
+}
+
+// Config wires a scene's movement checks and outputs.
+type Config struct {
+	// MapID names the map in security events.
+	MapID string
+	// Guard enables the client-coordinate checks for players (P1-A04);
+	// nil disables them.
+	Guard *move.GuardRules
+	// Telemetry receives security events; nil discards them.
+	Telemetry telemetry.Emitter
+	// Downlink is asked to disconnect a session (speed window); nil skips.
+	Downlink port.Downlink
 }
 
 // Scene implements zone.Stepper.
 type Scene struct {
+	cfg     Config
 	ents    *entity.Table
 	terrain move.Terrain
 	reports []MoveReport
 	tick    uint64
-	wps     []geom.Pt // reused polyline buffer
+	at      num.Millis // time of the current tick
+	wps     []geom.Pt  // reused polyline buffer
 }
 
 var _ zone.Stepper = (*Scene)(nil)
 
 // New returns a scene over terrain with an empty entity table.
-func New(terrain move.Terrain) *Scene {
-	return &Scene{ents: entity.NewTable(), terrain: terrain}
+func New(terrain move.Terrain, cfg Config) *Scene {
+	if cfg.Telemetry == nil {
+		cfg.Telemetry = telemetry.Nop{}
+	}
+	return &Scene{cfg: cfg, ents: entity.NewTable(), terrain: terrain}
+}
+
+// Place moves e to p on the server's initiative (teleport, respawn, skill
+// displacement): the player's displacement budget is not charged and the
+// client's reports from the old place are not violations (P1-A04).
+func (s *Scene) Place(e *entity.Entity, p geom.Pt) {
+	e.Move.Place(p)
+	if s.cfg.Guard != nil && e.Guard.Ready() {
+		e.Guard.Placed(s.cfg.Guard, p, s.at)
+	}
 }
 
 // Entities is the scene's entity table.
@@ -48,6 +80,7 @@ func (s *Scene) Reports() []MoveReport { return s.reports }
 func (s *Scene) begin(t zone.Tick) {
 	if t.Seq != s.tick {
 		s.tick = t.Seq
+		s.at = t.At
 		s.reports = s.reports[:0]
 	}
 }
@@ -60,25 +93,63 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if !ok {
 		return
 	}
-	var r move.Result
+	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
 	switch p := cmd.Envelope.GetPayload().(type) {
 	case *pb.Envelope_MoveIntent:
-		if p.MoveIntent.GetMode() == nil {
+		in := p.MoveIntent
+		if in.GetMode() == nil {
 			return // neither direction nor path: malformed, dropped
 		}
-		r = s.intent(e, p.MoveIntent)
+		turns := in.GetPath() != nil || e.Move.Turns(in.GetDirection().GetAngleMdeg())
+		rep.Check = s.checkReported(t, cmd, e, in.GetSeq(), in.GetReportedPosition(), turns)
+		rep.Result = s.intent(e, in)
+		s.catchUp(e, rep.Check)
 	case *pb.Envelope_MoveStop:
-		r = e.Move.Stop(p.MoveStop.GetSeq(), p.MoveStop.GetFacing().GetAngleMdeg())
+		st := p.MoveStop
+		rep.Check = s.checkReported(t, cmd, e, st.GetSeq(), st.GetReportedPosition(), true)
+		rep.Result = e.Move.Stop(st.GetSeq(), st.GetFacing().GetAngleMdeg())
 	default:
 		return
 	}
-	s.reports = append(s.reports, MoveReport{Character: cmd.Character, Entity: e.ID, Result: r})
+	s.reports = append(s.reports, rep)
+}
+
+// catchUp runs a leg started at an adopted turn point for the time the
+// server rewound to reach it, so the authority loses no time, and records
+// where that leaves it.
+func (s *Scene) catchUp(e *entity.Entity, v move.Verdict) {
+	if !v.Adopt || v.Rewind <= 0 {
+		return
+	}
+	e.Move.FastForward(v.Rewind, e.Speed(), s.terrain, e.Lock())
+	e.Guard.Record(e.Move.Pos(), e.Move.Clock())
+}
+
+// checkReported checks a non-stale intent's reported position and, when
+// the guard adopts the client's turn point, starts the motion there.
+// Locked entities do not move, so their turn points are not adopted.
+func (s *Scene) checkReported(t zone.Tick, cmd *port.Command, e *entity.Entity, seq uint32, at *pb.Vec2, turns bool) move.Verdict {
+	if at == nil || e.Move.IsStale(seq) {
+		return move.Verdict{}
+	}
+	v := s.check(t, cmd, e, geom.Pt{X: int64(at.GetXMm()), Y: int64(at.GetYMm())}, turns && e.Lock() == move.Free)
+	if v.Adopt {
+		e.Move.Rebase(v.To)
+	}
+	return v
 }
 
 func (s *Scene) intent(e *entity.Entity, in *pb.MoveIntent) move.Result {
 	if path := in.GetPath(); path != nil {
+		wps := path.GetWaypoints()
+		// DEC-2026-129②: over path_max_points the whole intent is refused
+		// as malformed. Not an anti-cheat signal until the client's path
+		// simplification ships (C line); then count it here.
+		if s.cfg.Guard != nil && len(wps) > s.cfg.Guard.PathMaxPoints {
+			return e.Move.Refuse(in.GetSeq(), pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION)
+		}
 		s.wps = s.wps[:0]
-		for _, w := range path.GetWaypoints() {
+		for _, w := range wps {
 			s.wps = append(s.wps, geom.Pt{X: int64(w.GetXMm()), Y: int64(w.GetYMm())})
 		}
 		return e.Move.Path(in.GetSeq(), s.wps, s.terrain, e.Lock())
@@ -88,7 +159,7 @@ func (s *Scene) intent(e *entity.Entity, in *pb.MoveIntent) move.Result {
 
 // Phase implements zone.Stepper. P1-A03 fills the movement phase: every
 // entity advances to the tick's time at its authoritative speed, in ID
-// order.
+// order; a checked player's new position joins its recent path (P1-A04).
 func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	s.begin(t)
 	if p != zone.PhaseMovement {
@@ -96,5 +167,8 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	}
 	for _, e := range s.ents.All() {
 		e.Move.Step(t.At, e.Speed(), s.terrain, e.Lock())
+		if e.Guard.Ready() {
+			e.Guard.Record(e.Move.Pos(), t.At)
+		}
 	}
 }

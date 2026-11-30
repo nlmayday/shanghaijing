@@ -21,25 +21,20 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
-// DefaultQueueCap is the command queue capacity per map loop. It is an
-// engineering bound, not a gameplay value: at net.ws_max_msgs_per_s = 60
-// per connection one tick (20 Hz) brings at most 3 commands per player, so
-// 1024 slots hold a full tick for about 340 players, above a P1 map's load.
-// Recorded in the P1 contract-change table; move it to WORLD-RUNTIME-V1 if
-// load tests need it tunable.
-const DefaultQueueCap = 1024
-
 // Config is a zone's loop configuration.
 type Config struct {
 	// TickHz is world_runtime.tick_hz (WORLD-RUNTIME-V1).
 	TickHz int64
-	// QueueCap bounds the command queue; 0 means DefaultQueueCap.
+	// QueueCap bounds the command queue: world_runtime.zone_queue_cap
+	// (WORLD-RUNTIME-V1, placeholder 1024, DEC-2026-129). At
+	// net.ws_max_msgs_per_s = 60 one 20 Hz tick brings at most 3 commands
+	// per player, so 1024 slots hold a full tick for about 340 players.
 	QueueCap int
 }
 
 // ConfigFrom builds a Config from the bound WORLD-RUNTIME-V1 set.
 func ConfigFrom(rt bind.WorldRuntime) Config {
-	return Config{TickHz: rt.TickHz, QueueCap: DefaultQueueCap}
+	return Config{TickHz: rt.TickHz, QueueCap: int(rt.ZoneQueueCap)}
 }
 
 // Zone is one map instance's loop.
@@ -62,11 +57,8 @@ func New(cfg Config, clk clock.Clock, s Stepper) (*Zone, error) {
 	if clk == nil || s == nil {
 		return nil, fmt.Errorf("zone: nil clock or stepper")
 	}
-	if cfg.QueueCap < 0 {
-		return nil, fmt.Errorf("zone: queue capacity %d", cfg.QueueCap)
-	}
-	if cfg.QueueCap == 0 {
-		cfg.QueueCap = DefaultQueueCap
+	if cfg.QueueCap < 1 {
+		return nil, fmt.Errorf("zone: queue capacity %d, want at least 1", cfg.QueueCap)
 	}
 	origin := clk.Now()
 	return &Zone{

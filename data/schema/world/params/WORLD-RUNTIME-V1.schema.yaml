@@ -10,7 +10,7 @@ properties:
     type: object
     additionalProperties: false
     required: [world_runtime.tick_hz, world_runtime.snapshot_interval_ms, world_runtime.aoi_enter_radius_m,
-      world_runtime.aoi_leave_radius_m]
+      world_runtime.aoi_leave_radius_m, world_runtime.zone_queue_cap]
     properties:
       world_runtime.tick_hz:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/hz
@@ -24,3 +24,8 @@ properties:
       world_runtime.aoi_leave_radius_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m
         properties: {value: {exclusiveMinimum: 0}}
+      # 每张地图循环的命令队列容量（条）。占位，设计未给（DEC-2026-129）；压测后经变更单调整。
+      world_runtime.zone_queue_cap:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: commands
+        properties: {value: {minimum: 1}}
