@@ -46,7 +46,19 @@ type Map struct {
 	SourceHash     string   // data/maps/README.md §4.2
 	kinds          map[string]string
 	circles        map[string]Circle
+	nameKeys       []NameKey
 }
+
+// NameKey is a respawn point's optional text key (DEC-2026-131②).
+type NameKey struct {
+	ID   string // respawn point ID
+	Path string // JSON pointer of the name_key in map.yaml
+	Key  string
+}
+
+// RespawnNameKeys lists the name_key of every respawn point that has one, in
+// source order.
+func (m *Map) RespawnNameKeys() []NameKey { return m.nameKeys }
 
 // Kind returns the object kind of an ID (data/maps/README.md §2.4).
 func (m *Map) Kind(id string) (string, bool) {
@@ -152,11 +164,14 @@ func index(root map[string]any, file string) *Map {
 	m.SizeMM[1], _ = MM(size["y_m"])
 	for _, sec := range sections {
 		items, _ := root[sec].([]any)
-		for _, it := range items {
+		for i, it := range items {
 			o, _ := it.(map[string]any)
 			id, _ := o["id"].(string)
 			if id == "" {
 				continue
+			}
+			if k, ok := o["name_key"].(string); ok && sec == "respawn_points" {
+				m.nameKeys = append(m.nameKeys, NameKey{ID: id, Path: fmt.Sprintf("/respawn_points/%d/name_key", i), Key: k})
 			}
 			if _, dup := m.kinds[id]; !dup {
 				m.kinds[id] = kindOf(sec, o)

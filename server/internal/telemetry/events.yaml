@@ -130,6 +130,30 @@ events:
       source_entity: {kind: int, optional: true}
       target_entity: {kind: int, optional: true}
       map_id: {kind: string, optional: true}
+  # P1-A11：战斗会话。result、winner_side、participants、build_snapshot_id P1 不填，登记为可选；
+  # scene_type 取场景修正行（PVE、PVP 等）；end_reason P1 只有 OUT_OF_COMBAT，死亡结束随 P1-A15。
+  - name: combat.session.started
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: character
+    fields:
+      # 地图内递增的会话 ID
+      combat_id: {kind: int}
+      scene_type: {kind: string}
+  - name: combat.session.ended
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: character
+    fields:
+      combat_id: {kind: int}
+      duration_ms: {kind: int}
+      end_reason: {kind: string}
+      result: {kind: string, optional: true}
+      winner_side: {kind: string, optional: true}
+      participants: {kind: string, optional: true}
+      build_snapshot_id: {kind: string, optional: true}
   - name: combat.telegraph.visible
     type: TELEMETRY
     schema_version: 1

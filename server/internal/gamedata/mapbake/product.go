@@ -144,6 +144,9 @@ func spotsTree(spots []Spot) []any {
 	for _, s := range spots {
 		o := circleTree(s.Circle)
 		o["id"], o["rotation_deg"] = s.ID, s.RotationDeg
+		if s.NameKey != "" {
+			o["name_key"] = s.NameKey
+		}
 		out = append(out, o)
 	}
 	return out

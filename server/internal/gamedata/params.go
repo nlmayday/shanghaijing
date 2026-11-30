@@ -116,3 +116,9 @@ func (l *Loader) paramUses(snap *Snapshot) []ParamUse {
 	}
 	return out
 }
+
+// EmptyLootProfileID is the explicit empty loot placeholder of P1 (DEC-2026-135②):
+// the monsters that use it drop nothing until P2 fills in their loot. The loot
+// binding skips the profile and its monsters; CFG-CHK-005 warns on it in
+// development and blocks it at publication.
+const EmptyLootProfileID = "loot_profile_p1_none"

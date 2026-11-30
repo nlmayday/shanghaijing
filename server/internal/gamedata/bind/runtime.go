@@ -26,6 +26,16 @@ type WorldRuntime struct {
 	// ZoneQueueCap is world_runtime.zone_queue_cap, the command queue
 	// capacity of one map loop (placeholder, DEC-2026-129).
 	ZoneQueueCap int64
+	// SpawnClearance, SpawnSafeZoneMargin and SpawnMaxAttempts are
+	// world_runtime.spawn_clearance_m, spawn_safe_zone_margin_m and
+	// spawn_max_attempts: the spawn-point placement constants of P1-A13
+	// (placeholders, design gives no value; DEC-2026-135).
+	SpawnClearance      num.Millimetres
+	SpawnSafeZoneMargin num.Millimetres
+	SpawnMaxAttempts    int64
+	// DownlinkTickBudgetBytes is world_runtime.downlink_tick_budget_bytes:
+	// per-connection downlink byte limit of one tick (placeholder, P1-A07).
+	DownlinkTickBudgetBytes int64
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -163,12 +173,21 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		AOIEnterRadius:   p.metres("world_runtime.aoi_enter_radius_m"),
 		AOILeaveRadius:   p.metres("world_runtime.aoi_leave_radius_m"),
 		ZoneQueueCap:     p.int("world_runtime.zone_queue_cap"),
+
+		SpawnClearance:          p.metres("world_runtime.spawn_clearance_m"),
+		SpawnSafeZoneMargin:     p.metres("world_runtime.spawn_safe_zone_margin_m"),
+		SpawnMaxAttempts:        p.int("world_runtime.spawn_max_attempts"),
+		DownlinkTickBudgetBytes: p.int("world_runtime.downlink_tick_budget_bytes"),
 	}
 	if err := p.done(); err != nil {
 		return WorldRuntime{}, err
 	}
 	if out.TickHz < 1 || out.ZoneQueueCap < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
 		return WorldRuntime{}, fmt.Errorf("bind %s: tick_hz %d, AOI radii %d..%d mm", WorldRuntimeSet, out.TickHz, out.AOIEnterRadius, out.AOILeaveRadius)
+	}
+	if out.SpawnMaxAttempts < 1 || out.DownlinkTickBudgetBytes < 1 || out.SpawnClearance < 0 || out.SpawnSafeZoneMargin < 0 {
+		return WorldRuntime{}, fmt.Errorf("bind %s: spawn attempts %d, clearance %d mm, safe zone margin %d mm, downlink budget %d bytes",
+			WorldRuntimeSet, out.SpawnMaxAttempts, out.SpawnClearance, out.SpawnSafeZoneMargin, out.DownlinkTickBudgetBytes)
 	}
 	return out, nil
 }

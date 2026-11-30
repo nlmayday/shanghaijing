@@ -23,7 +23,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"account.session.authenticated", "character.creation.started", "character.creation.completed",
 		"world.session.entered", "world.session.ended",
 		"combat.skill.cast_submitted", "combat.skill.resolved", "combat.counter.performed", "combat.effect.applied",
-		"combat.damage.applied", "combat.telegraph.visible",
+		"combat.damage.applied", "combat.session.started", "combat.session.ended", "combat.telegraph.visible",
 		"ui.screen.opened", "ui.screen.loaded", "ui.action.submitted", "ui.action.resulted", "ui.error.presented",
 		"client.network.changed", "client.performance.sampled",
 		"security.movement.rejected", "security.rate.limited", "security.cheat.signal",

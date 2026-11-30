@@ -10,7 +10,8 @@ properties:
     type: object
     additionalProperties: false
     required: [world_runtime.tick_hz, world_runtime.snapshot_interval_ms, world_runtime.aoi_enter_radius_m,
-      world_runtime.aoi_leave_radius_m, world_runtime.zone_queue_cap]
+      world_runtime.aoi_leave_radius_m, world_runtime.zone_queue_cap, world_runtime.spawn_clearance_m,
+      world_runtime.spawn_safe_zone_margin_m, world_runtime.spawn_max_attempts, world_runtime.downlink_tick_budget_bytes]
     properties:
       world_runtime.tick_hz:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/hz
@@ -28,4 +29,19 @@ properties:
       world_runtime.zone_queue_cap:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/count
         x-unit: commands
+        properties: {value: {minimum: 1}}
+      # 玩家出生点放置（P1-A13）：与玩家、怪物的最小间距、离安全区最小距离（米，可为 0）与最多尝试次数。占位，设计未给（DEC-2026-135）。
+      world_runtime.spawn_clearance_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {minimum: 0}}
+      world_runtime.spawn_safe_zone_margin_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {minimum: 0}}
+      world_runtime.spawn_max_attempts:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: attempts
+        properties: {value: {minimum: 1}}
+      # 单连接单 tick 下行字节上限（P1-A07）。占位，设计未给；压测后经变更单调整。
+      world_runtime.downlink_tick_budget_bytes:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/bytes
         properties: {value: {minimum: 1}}

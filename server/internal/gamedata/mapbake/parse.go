@@ -52,6 +52,8 @@ type Spot struct {
 	ID          string
 	Circle      Circle
 	RotationDeg int64
+	// NameKey is the optional text key of a respawn point (DEC-2026-131②).
+	NameKey string
 }
 
 // SpawnCircle is a spawn pool circle.
@@ -259,7 +261,8 @@ func (p *parser) spots(root map[string]any, key string) []Spot {
 	var out []Spot
 	for _, o := range p.list(root, key) {
 		id := p.id(o)
-		out = append(out, Spot{ID: id, Circle: p.circle(o, id), RotationDeg: p.int(o, "rotation_deg", id)})
+		nameKey, _ := o["name_key"].(string) // respawn points only; Schema checks the type
+		out = append(out, Spot{ID: id, Circle: p.circle(o, id), RotationDeg: p.int(o, "rotation_deg", id), NameKey: nameKey})
 	}
 	return out
 }

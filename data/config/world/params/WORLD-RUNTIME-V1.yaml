@@ -21,3 +21,9 @@ params:
   world_runtime.aoi_leave_radius_m: {type: _m, value: 44}
   # 占位，设计未给（DEC-2026-129）。
   world_runtime.zone_queue_cap: {type: _count, value: 1024}
+  # 占位，设计未给（DEC-2026-135）：玩家出生点放置（P1-A13）。与玩家、怪物的最小间距 1 米；离安全区至少 5 米；找不到合格点时最多尝试 32 次。
+  world_runtime.spawn_clearance_m: {type: _m, value: 1}
+  world_runtime.spawn_safe_zone_margin_m: {type: _m, value: 5}
+  world_runtime.spawn_max_attempts: {type: _count, value: 32}
+  # 占位，设计未给（P1-A07）：单连接单 tick 下行字节上限。
+  world_runtime.downlink_tick_budget_bytes: {type: _bytes, value: 2048}

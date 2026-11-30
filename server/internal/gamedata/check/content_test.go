@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -223,4 +224,30 @@ func TestMonstersLootProfileMissing(t *testing.T) {
 	f := monstersFixture(t)
 	f.row("monster/monster_templates", 3)["loot_profile_id"] = "nope"
 	mustFail(t, f.run("CFG-CHK-005"), "CFG-CHK-005", "mon3", "nope")
+}
+
+// DEC-2026-135②: a monster on the empty P1 loot placeholder warns in
+// development and blocks at publication.
+func TestMonstersEmptyLootPlaceholder(t *testing.T) {
+	f := monstersFixture(t)
+	f.row("monster/monster_templates", 3)["loot_profile_id"] = EmptyLootProfileID
+	f.rows("loot/loot_profiles")[0]["id"] = EmptyLootProfileID
+	ctx := f.context()
+	fs := checkMonsters(ctx)
+	mustFail(t, fs, "CFG-CHK-005", "mon3", "loot_profile_p1_none", "P2")
+	for _, fd := range fs {
+		if strings.Contains(fd.String(), EmptyLootProfileID) && fd.Blocking {
+			t.Errorf("development finding blocks: %s", fd)
+		}
+	}
+	ctx.Release = true
+	blocked := false
+	for _, fd := range checkMonsters(ctx) {
+		if strings.Contains(fd.String(), EmptyLootProfileID) && fd.Blocking {
+			blocked = true
+		}
+	}
+	if !blocked {
+		t.Error("release mode does not block the placeholder")
+	}
 }

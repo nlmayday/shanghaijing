@@ -31,17 +31,21 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 5 {
-		t.Errorf("%d keys, want 5: %v", len(got), got)
+	if len(got) != 9 {
+		t.Errorf("%d keys, want 9: %v", len(got), got)
 	}
+	// The last four keys are placeholders, design gives no value: the A13
+	// spawn placement constants (DEC-2026-135) and the downlink budget (P1-A07).
 	ints := map[string]int64{"world_runtime.tick_hz": 20, "world_runtime.snapshot_interval_ms": 60000,
-		"world_runtime.zone_queue_cap": 1024}
+		"world_runtime.zone_queue_cap": 1024, "world_runtime.spawn_max_attempts": 32,
+		"world_runtime.downlink_tick_budget_bytes": 2048}
 	for k, v := range ints {
 		if n, ok := got[k].(int64); !ok || n != v {
 			t.Errorf("%s = %v, want %d", k, got[k], v)
 		}
 	}
-	metres := map[string]int64{"world_runtime.aoi_enter_radius_m": 40000, "world_runtime.aoi_leave_radius_m": 44000}
+	metres := map[string]int64{"world_runtime.aoi_enter_radius_m": 40000, "world_runtime.aoi_leave_radius_m": 44000,
+		"world_runtime.spawn_clearance_m": 1000, "world_runtime.spawn_safe_zone_margin_m": 5000}
 	for k, v := range metres {
 		if got[k] == nil || milli(t, got[k]) != v {
 			t.Errorf("%s = %v, want %d mm", k, got[k], v)

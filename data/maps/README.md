@@ -67,7 +67,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `blockers[]` | `id`、`polygon` | 内部为 L1 不可通行区（墙、深水、悬崖、炉体） |
 | `safe_zones[]` | `id`、`polygon` 或 `circle`（二选一）、`projectile_rule`、`summon_rule`、`enter_exit_notice_key` | DEC-2026-082 的 `safe_zones` 归到地图名下（DEC-2026-107③）；原字段 `zone_id` 即这里的 `id`。`projectile_rule`、`summon_rule` 现只有 `VOID_ON_ENTER`（`09`§3.1“任何攻击、投射物、召唤物和持续区域进入安全区立即失效”，草案码）；`enter_exit_notice_key` 是本地化键 |
 | `spawn_points[]` | `id`、`x_m`、`y_m`、`radius_m`、`rotation_deg` | 玩家出生点；`rotation_deg` 为 0–359 的整数，0 朝东、逆时针增加（与协议 `Direction` 同一约定，`proto/shj/v1/common_types.proto`） |
-| `respawn_points[]` | 同上 | 复活点 |
+| `respawn_points[]` | 同上，另有可选 `name_key` | 复活点。`name_key`（DEC-2026-131②，合同变更）是复活点名称的本地化键，写法同其他文案键（小写、带点，如 `loc.world.respawn.respawn_qh`）；没写时客户端回退“就近复活点”。烘焙产物原样带出（没写则没有该键）；`make data-check` 在有文案表时核对键存在（CFG-X-MAP-REFS） |
 | `spawn_circles[]` | `id`、`x_m`、`y_m`、`radius_m`、`enabled?` | 刷新池的刷怪圆 |
 | `routes[]` | `id`、`route_type`、`points`（至少 2 个点）、`enabled?` | `route_type`：`MAIN_LOOP` 主环路、`PATROL` 巡线、`PATH` 其他路径（草案码） |
 | `markers[]` | `id`、`marker_type`、`x_m`、`y_m`、`radius_m`、`enabled?` | `marker_type`：`GATE` 区域出口、`EXTRACTION` 撤离点、`ELITE` 精英点、`BOSS_ARENA` 妖王场地、`CAVE_ENTRANCE` 洞天入口、`TRIBULATION` 渡劫台、`LANDMARK` 地标、`NPC` NPC 站位、`INTERACT` 交互点（草案码，取自 `03_content/10` 的对象类别） |
@@ -136,7 +136,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `camera_zoom` | 源文件的值；没写为 `1` |
 | `camera_zones[]` | `{id, zoom, circle_mm: {x_mm, y_mm, radius_mm}}` 或 `{id, zoom, polygon_mm: [[x, y], …]}` |
 | `safe_zones[]` | `{id, circle_mm 或 polygon_mm, projectile_rule, summon_rule, enter_exit_notice_key}` |
-| `spawn_points[]`、`respawn_points[]` | `{id, x_mm, y_mm, radius_mm, rotation_deg}` |
+| `spawn_points[]`、`respawn_points[]` | `{id, x_mm, y_mm, radius_mm, rotation_deg}`；复活点源文件写了 `name_key` 时多一个 `name_key`（字符串），没写则没有 |
 | `spawn_circles[]` | `{id, x_mm, y_mm, radius_mm, enabled}` |
 | `routes[]` | `{id, route_type, enabled, points_mm: [[x, y], …]}` |
 | `markers[]` | `{id, marker_type, enabled, x_mm, y_mm, radius_mm}` |

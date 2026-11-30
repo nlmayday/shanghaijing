@@ -276,6 +276,9 @@ func (c *Context) abilities(species []gamedata.Row) []Finding {
 
 // checkMonsters is CFG-CHK-005: region monsters and team bosses (by rank)
 // and loot profile references. Behaviour and map references are pending.
+// EmptyLootProfileID is the explicit empty loot placeholder of P1 (DEC-2026-135②).
+const EmptyLootProfileID = gamedata.EmptyLootProfileID
+
 func checkMonsters(c *Context) []Finding {
 	if !c.loaded("monster/monster_templates") {
 		return nil
@@ -294,6 +297,13 @@ func checkMonsters(c *Context) []Finding {
 		}
 		if p := str(m.Data, "loot_profile_id"); !profiles[p] {
 			out = append(out, fail(chk005, m, "/loot_profile_id", "monster %s: loot profile %q not found", rowID(m), p))
+		}
+		if str(m.Data, "loot_profile_id") == EmptyLootProfileID {
+			// Empty drops until P2 fills them in: warn in development, block
+			// at publication (DEC-2026-135②; not decided by stage number).
+			f := fail(chk005, m, "/loot_profile_id", "monster %s: loot profile %s is the empty placeholder, P2 fills in the drops (DEC-2026-135)", rowID(m), EmptyLootProfileID)
+			f.Blocking = c.Release
+			out = append(out, f)
 		}
 	}
 	out = append(out, c.countTarget(chk005, "monster/monster_templates", "region_monsters", region)...)

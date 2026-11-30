@@ -112,6 +112,37 @@ func hasIssue(is []Issue, check, obj string) bool {
 	return false
 }
 
+// DEC-2026-131②: a respawn point's optional name_key reaches the product;
+// without one the product has no name_key (existing hashes stay).
+func TestRespawnNameKeyInProduct(t *testing.T) {
+	names := func(src string) []string {
+		res, err := Bake([]byte(src), Rules{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var p struct {
+			Respawn []map[string]any `json:"respawn_points"`
+		}
+		if err := json.Unmarshal(res.Bake, &p); err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, r := range p.Respawn {
+			if k, ok := r["name_key"]; ok {
+				out = append(out, k.(string))
+			}
+		}
+		return out
+	}
+	if got := names(baseMap); len(got) != 0 {
+		t.Errorf("no name_key in source, product has %v", got)
+	}
+	src := edit(t, baseMap, "{id: respawn_camp,", "{id: respawn_camp, name_key: loc.map.fx.respawn_camp,")
+	if got := names(src); len(got) != 1 || got[0] != "loc.map.fx.respawn_camp" {
+		t.Errorf("product name keys %v, want [loc.map.fx.respawn_camp]", got)
+	}
+}
+
 func TestBaseMapClean(t *testing.T) {
 	m := mustParse(t, baseMap)
 	if is := Check(m, onRules); len(is) != 0 {

@@ -66,6 +66,41 @@ func TestMapSourceSchemaProbeSegments(t *testing.T) {
 	}
 }
 
+// DEC-2026-131②: respawn_points take an optional name_key (a text key);
+// spawn_points do not.
+func TestMapSourceSchemaRespawnNameKey(t *testing.T) {
+	reg := repoRegistry(t)
+	src, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "data", "maps", "test_s05_square", "map.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const line = "{id: respawn_camp, x_m: 4, y_m: 2, radius_m: 1, rotation_deg: 90}"
+	if !strings.Contains(string(src), line) {
+		t.Fatalf("sample map has no line %s", line)
+	}
+	cases := []struct {
+		name, repl string
+		ok         bool
+	}{
+		{"valid", "{id: respawn_camp, name_key: loc.map.fx.respawn_camp, x_m: 4, y_m: 2, radius_m: 1, rotation_deg: 90}", true},
+		{"absent", line, true},
+		{"uppercase key", "{id: respawn_camp, name_key: Loc.Map, x_m: 4, y_m: 2, radius_m: 1, rotation_deg: 90}", false},
+		{"not a string", "{id: respawn_camp, name_key: 5, x_m: 4, y_m: 2, radius_m: 1, rotation_deg: 90}", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			doc, err := yamlx.Parse([]byte(strings.Replace(string(src), line, c.repl, 1)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			is := reg.ValidateDocument(MapDocument, "m/map.yaml", doc)
+			if (len(is) == 0) != c.ok {
+				t.Fatalf("valid=%v, want %v:\n%s", len(is) == 0, c.ok, issuesText(is))
+			}
+		})
+	}
+}
+
 func TestMapRefsDeclared(t *testing.T) {
 	reg := repoRegistry(t)
 	cases := []struct {

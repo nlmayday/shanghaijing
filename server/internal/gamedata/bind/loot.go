@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -64,6 +65,9 @@ func bindLootTiers(c *bctx, p *loot.Params, opt optParams) error {
 	r := rowReader{res: Resolver{Src: c.src}, row: map[string]any{}}
 	ref := "param:" + lootSet + "/"
 	for _, row := range c.src.ActiveRows("loot/loot_profiles") {
+		if asString(row["id"]) == gamedata.EmptyLootProfileID {
+			continue // drops nothing until P2 (DEC-2026-135②): not a loot tier
+		}
 		id := configKey(asString(row["id"]))
 		rolls := int(intOf(row, "death_roll_count"))
 		t := loot.TierProfile{
@@ -294,10 +298,18 @@ func bindLootSouls(c *bctx, p *loot.Params, opt optParams) {
 // (behaviour and assets left empty), so draft rows are read for the
 // simulation inputs and reported as a gap.
 func lootMonsters(c *bctx) []loot.MonsterDef {
-	rows := c.src.ActiveRows("monster/monster_templates")
+	var rows []map[string]any
+	for _, r := range c.src.ActiveRows("monster/monster_templates") {
+		// Monsters on the empty placeholder drop nothing (DEC-2026-135②): no
+		// tier, no source of any item.
+		if asString(r["loot_profile_id"]) != gamedata.EmptyLootProfileID {
+			rows = append(rows, r)
+		}
+	}
 	if rs, ok := c.src.(rowSource); ok && len(rows) == 0 {
 		for _, r := range rs.Rows("monster/monster_templates") {
-			if s := asString(r["status"]); s == "active" || s == "draft" {
+			s := asString(r["status"])
+			if (s == "active" || s == "draft") && asString(r["loot_profile_id"]) != gamedata.EmptyLootProfileID {
 				rows = append(rows, r)
 			}
 		}

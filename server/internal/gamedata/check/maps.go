@@ -50,7 +50,27 @@ func checkMapRefs(c *Context) []Finding {
 	for _, r := range c.rows("world/maps") {
 		out = append(out, c.mapRow(r)...)
 	}
+	out = append(out, c.respawnNameKeys()...)
 	return append(out, c.newCharacterSpawn()...)
+}
+
+// respawnNameKeys checks every respawn point's name_key against the text
+// catalog (DEC-2026-131②). Without a catalog (no -text) nothing is checked.
+func (c *Context) respawnNameKeys() []Finding {
+	if c.Text == nil || c.Text.Keys == nil {
+		return nil
+	}
+	var out []Finding
+	for _, id := range c.Maps.IDs() {
+		m, _ := c.Maps.Map(id)
+		for _, nk := range m.RespawnNameKeys() {
+			if !c.Text.Keys[nk.Key] {
+				out = append(out, Finding{Check: ExtraMapRefs, File: m.File, Row: nk.ID, Path: nk.Path, Blocking: true,
+					Message: fmt.Sprintf("respawn point %s name_key %s not in the localization table", nk.ID, nk.Key)})
+			}
+		}
+	}
+	return out
 }
 
 // newCharacterSpawnSet is the parameter set naming the map and the player

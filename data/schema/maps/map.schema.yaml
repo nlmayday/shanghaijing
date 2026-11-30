@@ -60,7 +60,7 @@ properties:
         enter_exit_notice_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
       unevaluatedProperties: false
   spawn_points: {type: array, items: {$ref: "#/$defs/facing_point"}}
-  respawn_points: {type: array, items: {$ref: "#/$defs/facing_point"}}
+  respawn_points: {type: array, items: {$ref: "#/$defs/respawn_point"}}
   spawn_circles:
     type: array
     items:
@@ -156,4 +156,14 @@ $defs:
       id: {$ref: "#/$defs/id"}
       # 0 朝东，逆时针增加。
       rotation_deg: {type: integer, minimum: 0, maximum: 359, x-unit: deg}
+    unevaluatedProperties: false
+  # 复活点：facing_point 加可选 name_key（DEC-2026-131②），文案键；没写时客户端回退“就近复活点”。
+  respawn_point:
+    $ref: "#/$defs/circle"
+    type: object
+    required: [id, rotation_deg]
+    properties:
+      id: {$ref: "#/$defs/id"}
+      rotation_deg: {type: integer, minimum: 0, maximum: 359, x-unit: deg}
+      name_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
     unevaluatedProperties: false

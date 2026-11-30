@@ -119,6 +119,28 @@ rows:
   vein_tax_right_grant: false
   soul_quality_pool_id: soul_pool_field
   item_level_roll_id: item_level_roll_v1
+# P2 填写，DEC-2026-135：P1 青丘三种普通怪（m101–m103）的空掉落占位，一次也不掷。CFG-CHK-005 引用它时开发告警、发布阻塞。
+- id: loot_profile_p1_none
+  display_name_key: loc.loot.profile.p1_none
+  death_roll_count: 0
+  eligibility: FIRST_HIT_OWNER
+  shared_pool: NONE
+  personal_pool: NONE
+  quality_pool_ref: field
+  template_filter: src_base_lianqi
+  luck_rule: NONE
+  ownership: FIRST_HIT
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  audit_level: STANDARD
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1
 - id: raid_boss
   display_name_key: loc.loot.profile.raid_boss
   death_roll_count: 4

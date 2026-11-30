@@ -133,7 +133,8 @@ func TestD10Monsters(t *testing.T) {
 				t.Errorf("monster %s stores %s directly", id, k)
 			}
 		}
-		if m["status"] != "draft" {
+		// m101–m103 are active since DEC-2026-135② (see p1d04_test.go).
+		if m["status"] != "draft" && !slices.Contains([]string{"m101", "m102", "m103"}, id) {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
 		lo, hi := ival(t, m["node_lo"]), ival(t, m["node_hi"])
@@ -170,6 +171,8 @@ func TestD10LootPools(t *testing.T) {
 	}
 	jsonFile(t, "loot", "death.json", &death)
 	profiles := byKey(t, table(t, "loot/loot_profiles"), "id")
+	// Six tiers plus the empty P1 placeholder loot_profile_p1_none (DEC-2026-135②).
+	delete(profiles, "loot_profile_p1_none")
 	if len(profiles) != 6 {
 		t.Fatalf("%d loot profiles, want 6", len(profiles))
 	}

@@ -19,7 +19,8 @@ safe_zones:
 spawn_points:
   - {id: spawn_qh, x_m: 24, y_m: 25, radius_m: 2, rotation_deg: 0}
 respawn_points:
-  - {id: respawn_qh, x_m: 31, y_m: 27, radius_m: 2, rotation_deg: 0}
+  # 名称取 09 的区域营地名“青丘驿”；设计没有单列复活点的叫法，占位（DEC-2026-131②）。
+  - {id: respawn_qh, name_key: loc.world.respawn.respawn_qh, x_m: 31, y_m: 27, radius_m: 2, rotation_deg: 0}
 spawn_circles:
   - {id: sp_qh_a, x_m: 78, y_m: 60, radius_m: 16}
   - {id: sp_qh_b, x_m: 88, y_m: 132, radius_m: 18}

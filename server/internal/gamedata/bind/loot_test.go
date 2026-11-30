@@ -98,7 +98,9 @@ func TestLootBindsFromFormalConfig(t *testing.T) {
 	if len(p.PoolSelect) != len(pools.Select) || len(p.TopGrades) != len(pools.TopGrades) {
 		t.Errorf("pool select %d (want %d), top grades %v (want %v)", len(p.PoolSelect), len(pools.Select), p.TopGrades, pools.TopGrades)
 	}
-	if len(p.Monsters) != 43 || len(p.Regions) != 4 || len(p.SetSources) == 0 || p.Replace.SetChance != 3000 {
+	// 43 templates minus m101–m103, which use the empty loot placeholder and
+	// drop nothing until P2 (DEC-2026-135②).
+	if len(p.Monsters) != 40 || len(p.Regions) != 4 || len(p.SetSources) == 0 || p.Replace.SetChance != 3000 {
 		t.Errorf("monsters %d regions %d set sources %d replace %+v", len(p.Monsters), len(p.Regions), len(p.SetSources), p.Replace)
 	}
 	probe := p

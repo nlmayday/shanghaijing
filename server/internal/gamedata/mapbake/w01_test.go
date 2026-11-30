@@ -83,6 +83,7 @@ type bakedCircle struct {
 	R       int64  `json:"radius_mm"`
 	Enabled bool   `json:"enabled"`
 	Type    string `json:"marker_type"`
+	NameKey string `json:"name_key"`
 }
 
 type bakedID struct {
@@ -160,6 +161,28 @@ func TestW01BakesWithDistanceRules(t *testing.T) {
 		t.Fatalf("camera_zoom %v, want 1 (no big arena in the white box)", b.Zoom)
 	}
 	t.Logf("w01 content_hash %s", b.ContentHash)
+}
+
+// DEC-2026-131②: the Qingqiu respawn point carries a name key, and the client
+// text table has it.
+func TestW01RespawnPointNameKey(t *testing.T) {
+	b := bakeW01(t)
+	var key string
+	for _, p := range b.RespawnPoints {
+		if p.ID == "respawn_qh" {
+			key = p.NameKey
+		}
+	}
+	if key == "" {
+		t.Fatal("respawn_qh has no name_key in the bake")
+	}
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "web", "src", "i18n", "locales", "zh-CN.ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(text, []byte(`"`+key+`":`)) {
+		t.Errorf("zh-CN.ts has no text for %s", key)
+	}
 }
 
 func TestW01HasTheWhiteBoxObjects(t *testing.T) {

@@ -61,6 +61,28 @@ func mapFixture(t *testing.T) *fixture {
 	return f
 }
 
+// DEC-2026-131②: a respawn point's name_key must be in the text catalog.
+func TestMapRespawnNameKeyInTextCatalog(t *testing.T) {
+	const key = "loc.map.fx.respawn_camp"
+	set := mapSet(t, func(s string) string {
+		return strings.Replace(s, "{id: respawn_camp,", "{id: respawn_camp, name_key: "+key+",", 1)
+	})
+	run := func(keys map[string]bool) []Finding {
+		f := mapFixture(t)
+		ctx := f.context()
+		ctx.Maps = set
+		ctx.Text = &TextCatalog{Keys: keys, Resources: map[string]bool{}}
+		c, _ := Default().Get(ExtraMapRefs)
+		return c.Run(ctx)
+	}
+	mustFail(t, run(map[string]bool{}), ExtraMapRefs, "name_key", key, "respawn_camp")
+	for _, fd := range run(map[string]bool{key: true}) {
+		if strings.Contains(fd.String(), "name_key") {
+			t.Errorf("key present but finding: %s", fd)
+		}
+	}
+}
+
 func runMaps(f *fixture, set *mapsrc.Set, id string) []Finding {
 	f.t.Helper()
 	ctx := f.context()

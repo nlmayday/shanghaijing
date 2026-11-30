@@ -277,6 +277,29 @@ func TestP1D04PoolReferences(t *testing.T) {
 	}
 }
 
+// DEC-2026-135②: M101-M103 are active so the spawner needs no draft branch;
+// their loot profile is the explicit empty placeholder, filled in P2.
+func TestDEC135QingqiuTemplatesActiveWithEmptyLoot(t *testing.T) {
+	rows := monsterRows(t)
+	profiles := byKey(t, table(t, "loot/loot_profiles"), "id")
+	none, ok := profiles["loot_profile_p1_none"]
+	if !ok {
+		t.Fatal("loot profile loot_profile_p1_none missing")
+	}
+	if n, _ := none["death_roll_count"].(int64); n != 0 {
+		t.Errorf("loot_profile_p1_none death_roll_count %v, want 0 (drops nothing)", none["death_roll_count"])
+	}
+	for _, w := range p1d04Monsters {
+		r := rows[w.id]
+		if str(r["status"]) != "active" {
+			t.Errorf("%s status %v, want active", w.id, r["status"])
+		}
+		if str(r["loot_profile_id"]) != "loot_profile_p1_none" {
+			t.Errorf("%s loot_profile_id %v, want loot_profile_p1_none", w.id, r["loot_profile_id"])
+		}
+	}
+}
+
 // Drops stay empty this phase and say so (the checker lets them pass).
 func TestP1D04LootLeftForP2(t *testing.T) {
 	rows := monsterRows(t)
