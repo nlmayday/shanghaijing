@@ -1529,7 +1529,7 @@
      "IsFinisher": false,
      "CastType": "TARGETED",
      "TargetRule": "ENEMY",
-     "Range": 0,
+     "Range": 2200,
      "Windup": 650,
      "CommitAt": 650,
      "Recovery": 0,

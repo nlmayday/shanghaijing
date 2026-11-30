@@ -280,7 +280,7 @@ rows:
   is_finisher: false
   cast_type: TARGETED
   target_rule: ENEMY
-  range_m: null
+  range_m: 2.2 # 占位，设计未给（DEC-2026-133）：同普攻 qmj_a0
   windup_ms: 650
   commit_at_ms: 650
   recovery_ms: 0
