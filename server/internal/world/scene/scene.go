@@ -15,6 +15,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
@@ -42,6 +43,9 @@ type Config struct {
 	// AOI is the view geometry (world_runtime.aoi_*_radius_m, map size,
 	// P1-A06); a zero Enter disables views.
 	AOI aoi.Config
+	// Sync is the downlink assembly (P1-A07); its Downlink is taken from
+	// the field above, and syncing is off without one.
+	Sync wsync.Config
 }
 
 // Scene implements zone.Stepper.
@@ -56,6 +60,9 @@ type Scene struct {
 	views   *aoi.AOI
 	objs    []aoi.Object // reused view input
 	changes []aoi.Event
+	syncer  *wsync.Syncer
+	events  []wsync.Event
+	corr    []wsync.Correction
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -72,6 +79,15 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 			return nil, fmt.Errorf("scene: %w", err)
 		}
 		s.views = v
+	}
+	if cfg.Downlink != nil {
+		sc := cfg.Sync
+		sc.Downlink = cfg.Downlink
+		sy, err := wsync.New(sc)
+		if err != nil {
+			return nil, fmt.Errorf("scene: %w", err)
+		}
+		s.syncer = sy
 	}
 	return s, nil
 }
@@ -135,7 +151,16 @@ func (s *Scene) begin(t zone.Tick) {
 		s.at = t.At
 		s.reports = s.reports[:0]
 		s.changes = s.changes[:0]
+		s.events = s.events[:0]
 	}
+}
+
+// Emit queues a combat or death event for this tick's downlink (P1-A07):
+// it goes to whoever sees the subject and to the subject, or only to the
+// subject when private. Events are never cut by the downlink budget.
+func (s *Scene) Emit(t zone.Tick, ev wsync.Event) {
+	s.begin(t)
+	s.events = append(s.events, ev)
 }
 
 // Command implements zone.Stepper: move intents of the sending character's
@@ -156,7 +181,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 		turns := in.GetPath() != nil || e.Move.Turns(in.GetDirection().GetAngleMdeg())
 		rep.Check = s.checkReported(t, cmd, e, in.GetSeq(), in.GetReportedPosition(), turns)
 		rep.Result = s.intent(e, in)
-		s.catchUp(e, rep.Check)
+		s.catchUp(t, e, rep.Check)
 	case *pb.Envelope_MoveStop:
 		st := p.MoveStop
 		rep.Check = s.checkReported(t, cmd, e, st.GetSeq(), st.GetReportedPosition(), true)
@@ -169,11 +194,13 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 
 // catchUp runs a leg started at an adopted turn point for the time the
 // server rewound to reach it, so the authority loses no time, and records
-// where that leaves it.
-func (s *Scene) catchUp(e *entity.Entity, v move.Verdict) {
+// where that leaves it. Every use is recorded as a light cheat signal
+// with the rewound milliseconds, observe only (DEC-2026-130①).
+func (s *Scene) catchUp(t zone.Tick, e *entity.Entity, v move.Verdict) {
 	if !v.Adopt || v.Rewind <= 0 {
 		return
 	}
+	s.lagCompensated(t, e, v.Rewind)
 	e.Move.FastForward(v.Rewind, e.Speed(), s.terrain, e.Lock())
 	e.Guard.Record(e.Move.Pos(), e.Move.Clock())
 }
@@ -219,21 +246,52 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	case zone.PhaseMovement:
 		s.movement(t)
 	case zone.PhaseSync:
-		s.sync()
+		s.sync(t)
 	}
 }
 
 // sync updates the views from the positions after every phase that moves
-// entities: players observe, everyone can be seen (P1-A06).
-func (s *Scene) sync() {
-	if s.views == nil {
+// entities: players observe, everyone can be seen (P1-A06); then it sends
+// each player its frame (P1-A07).
+func (s *Scene) sync(t zone.Tick) {
+	if s.views != nil {
+		s.objs = s.objs[:0]
+		for _, e := range s.ents.All() {
+			s.objs = append(s.objs, aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: e.Kind == entity.Player})
+		}
+		s.changes = s.views.Update(s.objs)
+	}
+	if s.syncer == nil {
 		return
 	}
-	s.objs = s.objs[:0]
-	for _, e := range s.ents.All() {
-		s.objs = append(s.objs, aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: e.Kind == entity.Player})
+	s.corr = s.corr[:0]
+	for _, rep := range s.reports {
+		if c := s.Correction(rep); c != nil {
+			s.corr = append(s.corr, wsync.Correction{Entity: rep.Entity, Msg: c})
+		}
 	}
-	s.changes = s.views.Update(s.objs)
+	s.syncer.Flush(s.syncTick(t.Seq, t.At, true))
+}
+
+func (s *Scene) syncTick(seq uint64, at num.Millis, full bool) wsync.Tick {
+	in := wsync.Tick{Seq: seq, At: at, Entities: s.ents}
+	if s.views != nil {
+		in.Views = s.views
+	}
+	if full {
+		in.Changes, in.Corrections, in.Events = s.changes, s.corr, s.events
+	}
+	return in
+}
+
+// Snapshot is player e's full world state as of the latest sync phase
+// (P1-A07), for the join reply (P1-A16); nil when the scene does not sync.
+// Entities added since that phase are not in its visible list yet.
+func (s *Scene) Snapshot(e *entity.Entity, reason pb.SnapshotReason) *pb.WorldSnapshot {
+	if s.syncer == nil {
+		return nil
+	}
+	return s.syncer.Snapshot(s.syncTick(s.tick, s.at, false), e, reason)
 }
 
 func (s *Scene) movement(t zone.Tick) {

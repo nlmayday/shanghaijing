@@ -5,6 +5,7 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -62,6 +63,18 @@ func (s *Scene) signal(t zone.Tick, e *entity.Entity, action string) {
 		telemetry.String("signal_types", "SPEED"),
 		telemetry.Int("model_version", s.cfg.Guard.SignalModel),
 		telemetry.String("action", action),
+		telemetry.String("map_id", s.cfg.MapID))
+}
+
+// lagCompensated records one use of the lag compensation (DEC-2026-130①):
+// signal_types LAG_COMP with the rewound milliseconds, action OBSERVE, no
+// window count and no disconnect. The cap stays lag_threshold_ms.
+func (s *Scene) lagCompensated(t zone.Tick, e *entity.Entity, rewind num.Millis) {
+	s.emit(t, e, eventCheatSignal,
+		telemetry.String("signal_types", "LAG_COMP"),
+		telemetry.Int("rewind_ms", int64(rewind)),
+		telemetry.Int("model_version", s.cfg.Guard.SignalModel),
+		telemetry.String("action", "OBSERVE"),
 		telemetry.String("map_id", s.cfg.MapID))
 }
 

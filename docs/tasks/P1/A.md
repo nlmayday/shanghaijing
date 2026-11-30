@@ -102,17 +102,18 @@
   - 完成标准：测试通过；`BenchmarkAOI200` 200 个移动实体更新一次不超过 2 毫秒（工程初值，P1 首次实测后复核）
   - 交付说明：`world/aoi` 的 `AOI`：格子边长取离开半径，观察者周围 3×3 格即全部候选；判定用整数毫米平方距离，边界含在内（恰在进入半径上即进入，恰在离开半径上仍可见），已可见的目标在离开半径内保留、未可见的要进入半径内才进入；观察者看不见自己。`Update(objs)`（按 ID 有序）重算全部视野，返回本次变化（按观察者、目标 ID 排序，`Enter` 区分进入与离开）；不在 `objs` 里的目标从所有视野离开，消失的观察者直接丢弃视野不发事件；`Visible(id)` 取当前视野。热身后零分配。`world/scene`：`Config.AOI`（半径取 `WORLD-RUNTIME-V1` 的 `aoi_enter_radius_m`/`aoi_leave_radius_m`，加地图尺寸；零值不启用），同步阶段用移动后的权威位置更新，玩家是观察者，怪物与木桩只被看见；`ViewChanges()` 交给 A07 组 `entered`（完整外观与状态）与 `entities_left`，`Visible(e)` 供 A07 快照。`scene.New` 改为返回错误（视野参数非法时）。协议里客户端上行（`Envelope` 100–199 号负载及其内含消息、`HandshakeRequest`）没有窗口、分辨率、画质、视距类字段，有测试锁定。网格与两两暴力比对：200 实体随机走 1000 tick（非 race；`-race` 下 100 tick），事件与视野逐一相同。实测（开发本机，高负载）：`BenchmarkAOI200`（200 个观察者全部移动）约 54–108 微秒、零分配
 
-- [ ] **P1-A07 状态同步与下行消息预算**（M；依赖 P1-A06、P1-S01）
+- [x] **P1-A07 状态同步与下行消息预算**（M；依赖 P1-A06、P1-S01）
   - 依据：`05_technology/01`§4；`05_technology/02`§1.1“世界态”一行；FR-AOI-001、FR-NET-002
   - 测试先行：
-    - [ ] 进入世界后的第一条下行是完整快照：自身属性、位置、冷却到期时间、可见实体
-    - [ ] 每个 tick 只广播发生变化的实体；静止实体不产生移动消息
-    - [ ] 移动广播带服务端 tick，客户端可据此插值
-    - [ ] 单连接单 tick 下行超过配置上限时，移动更新按距离由近到远截断，战斗与死亡消息不截断
+    - [x] 进入世界后的第一条下行是完整快照：自身属性、位置、冷却到期时间、可见实体
+    - [x] 每个 tick 只广播发生变化的实体；静止实体不产生移动消息
+    - [x] 移动广播带服务端 tick，客户端可据此插值
+    - [x] 单连接单 tick 下行超过配置上限时，移动更新按距离由近到远截断，战斗与死亡消息不截断
   - 实现：
-    - [ ] `world/sync`：按观察者汇总本 tick 的移动、进入、离开、战斗事件，合并成一个下行包
-    - [ ] 下行预算读配置
+    - [x] `world/sync`：按观察者汇总本 tick 的移动、进入、离开、战斗事件，合并成一个下行包
+    - [x] 下行预算读配置（配置暂无该键，用占位常量，见合同变更与 D 线他方请求）
   - 完成标准：测试通过；200 名角色聚在 40 米内时，单 tick 汇总与编码总耗时不超过 5 毫秒（基准测试；工程初值，P1 首次实测后复核）
+  - 交付说明：`world/sync` 的 `Syncer` 由 `scene` 在同步阶段调用（`scene.Config.Downlink` 非空即启用，参数在 `scene.Config.Sync`），帧只经 `port.Downlink.Send` 发出，`Send` 失败只计数（`Dropped()`）。每个玩家（`Entity.Conn` 非空）第一次同步收到 `WorldSnapshot`（`reason=ENTER`，自身属性 31 项、位置朝向、生命灵力与上限、冷却绝对到期时间与总时长、面板版本、当前视野内全部实体的完整外观），该 tick 不再发增量；之后每 tick 至多一帧 `WorldTickUpdate`，没有变化不发。信封 `server_tick` 取 tick 序号，快照与增量同一基准，每连接每 tick 一帧故严格递增（C05 ①②）。移动广播：实体的位置、朝向、状态（运动中 `WALKING`、否则 `IDLE`）、移速（仅运动中）与上次广播不同才发，停步后恰发一次 `IDLE`（C05 ③）；观察者看不见自己，`moves` 不含自己；本 tick 进入视野的实体只发外观（外观里带移动）不重复发移动；视野外瞬移由 A06 的离开事件发 `entities_left`（C05 ④）。战斗与死亡事件经 `scene.Emit(sync.Event)` 进入：看得见主体或本 tick 看着它离开的观察者与主体本人收到，`Private` 只给主体。纠正取本 tick 各移动报告的 `scene.Correction`。预算：单连接单 tick 的 `WorldTickUpdate` 编码字节上限，`entered`、`left`、`events`、`correction` 先算且不截断，剩下的字节按距离由近到远（同距按 ID）装 `moves`，装不下的置 `moves_truncated` 并记在该观察者的待发表里，下一 tick 以当时状态补发（防止远处实体停步后位置永久滞后）；键缺失，用 `sync.PlaceholderBudgetBytes = 2048`（约 75 条移动、20 tick/秒约 40 KB/秒）。同一 tick 的多帧共享同一实体的 `EntityMove`、`EntityAppearance`（每实体每 tick 各建一次），接收方只编码不修改（protobuf 编码并发只读安全）。`scene.Snapshot(e, reason)` 供 A16 进图回包。顺带：DEC-2026-130① 延迟补偿每用一次发 `security.cheat.signal`（`signal_types=LAG_COMP`、`rewind_ms`、`action=OBSERVE`，不计窗口、不断开），A04 弱网测试改为断言“除 `LAG_COMP` 外无信号”；`Makefile` 的 `check-go-norace` 加 `world/aoi`、`world/scene`（A04 弱网 10 分钟 8 种子、A06 网格对照 1000 tick 进 `make check`，D 线同意由 A 线代做）。移动锁定标记（DEC-2026-120①）协议里没有字段，已列给协议任务 b。实测（开发本机 Apple M4 Pro，负载均值 12–17）：`BenchmarkSync200`（200 名玩家在 40 米内全部移动，每观察者 199 个候选，含移动推进与视野更新约 0.1 毫秒，含逐帧 `proto.Marshal`）约 3.7–4.7 毫秒、每帧约 2049 字节、1603 次分配
 
 - [ ] **P1-A08 战斗实体与属性聚合接入**（S；依赖 P1-A03）
   - 依据：`02_requirements/05`§2、§3.1、§10；`02_requirements/06`§3、§4、§4.1；`02_requirements/10`§2；FR-CBT-001、FR-MOB-001
@@ -312,7 +313,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
-| 2026-11-29 | C 线（P1-C05，120c750） | 世界下行口径，A06/A07/A15/A16 实现时按此写测试：① 快照里 self 与实体位置以同一 `server_tick` 为基准，`moves` 不含自己（自身位置只经快照、复活结果、纠正更新）；② `WorldTickUpdate` 信封 `server_tick` 严格递增（客户端丢弃不递增的增量）；③ 实体停止时最后发一次 `state=IDLE` 的移动；④ 复活点在视野外时发 `entities_left`，视野内复活按瞬移；⑤ `RespawnResult` 只发本人，`server_tick` 不要求递增 | 待处理 |
+| 2026-11-29 | C 线（P1-C05，120c750） | 世界下行口径，A06/A07/A15/A16 实现时按此写测试：① 快照里 self 与实体位置以同一 `server_tick` 为基准，`moves` 不含自己（自身位置只经快照、复活结果、纠正更新）；② `WorldTickUpdate` 信封 `server_tick` 严格递增（客户端丢弃不递增的增量）；③ 实体停止时最后发一次 `state=IDLE` 的移动；④ 复活点在视野外时发 `entities_left`，视野内复活按瞬移；⑤ `RespawnResult` 只发本人，`server_tick` 不要求递增 | ①–④ 已按此实现并有测试（P1-A07，`world/sync`）；⑤ 归 P1-A15 |
 | 2026-11-29 | C 线（P1-C07，ISS-152） | 客户端追击要知道自身普攻的合法距离：请在 `SelfState`（或进图握手）下发普攻技能的 `range_mm`（取自技能表，同一份数据），P1-A09 之前定字段；客户端在此之前用占位 2000 毫米，服务端距离校验不受影响 | 待办 |
 | 2026-11-29 | C 线（P1-C09，ISS-156） | 目标框要显示怪物层级（普通、精英、首领），客户端不镜像配置表也不读 `data/config`：请在 `EntityAppearance` 下发 `rank`（取自怪物模板的层级字段，枚举或字符串由协议任务定），归 S04/S06 之后的协议任务；下发前目标框不显示层级，位置已留出 | 待处理 |
 | 2026-11-29 | C 线（P1-C10，ISS-159） | 技能区要显示与预览技能，客户端不读 `data/config`：请在 `SelfState`（或进图握手）按装配与解锁的技能下发每个技能的 `aim_kind`（目标、方向、落点、自身）、`shape` 与尺寸（`radius_mm`、`angle_mdeg`、`length_mm`、`width_mm`，与 `WarningShape` 同口径）、`range_mm`、耗费与资源种类；P1-A09 之前定字段。下发前客户端用 `web/src/world/skill-display.json` 的占位副本；另请把 `SKILL_CONDITION_UNMET` 随 s/P1-S04-S06 合入 main | 待办 |

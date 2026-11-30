@@ -1,0 +1,160 @@
+package sync
+
+import (
+	"slices"
+	"strconv"
+
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+)
+
+// entState is one entity in this tick, with its shared messages built on
+// first use.
+type entState struct {
+	e       *entity.Entity
+	key     moveKey
+	changed bool
+	move    *pb.EntityMove
+	moveSz  int // encoded size as a repeated field, tag included
+	app     *pb.EntityAppearance
+	appSz   int
+}
+
+// fieldSize is the encoded size of an embedded message of n bytes in a
+// field numbered 1..15 (one-byte tag, length prefix, body).
+func fieldSize(n int) int { return 1 + protowire.SizeVarint(uint64(n)) + n }
+
+// find returns this tick's state of entity id, nil when it is gone.
+func (s *Syncer) find(id aoi.ID) *entState {
+	i, ok := slices.BinarySearchFunc(s.cur, entity.ID(id), func(st entState, id entity.ID) int {
+		switch {
+		case st.e.ID < id:
+			return -1
+		case st.e.ID > id:
+			return 1
+		}
+		return 0
+	})
+	if !ok {
+		return nil
+	}
+	return &s.cur[i]
+}
+
+func (st *entState) moveMsg() *pb.EntityMove {
+	if st.move == nil {
+		st.move = &pb.EntityMove{
+			EntityId: uint64(st.e.ID),
+			Position: &pb.Vec2{XMm: int32(st.key.pos.X), YMm: int32(st.key.pos.Y)},
+			Facing:   &pb.Direction{AngleMdeg: st.key.facing},
+			State:    st.key.state,
+			SpeedMmS: st.key.speed,
+		}
+		st.moveSz = fieldSize(proto.Size(st.move))
+	}
+	return st.move
+}
+
+func (st *entState) appearance() *pb.EntityAppearance {
+	if st.app == nil {
+		e := st.e
+		st.app = &pb.EntityAppearance{
+			Ref:                &pb.EntityRef{EntityId: uint64(e.ID), Kind: kindOf(e.Kind)},
+			Name:               e.Profile.Name,
+			ClassId:            e.Profile.ClassID,
+			TemplateId:         e.Template,
+			AppearancePresetId: e.Profile.Appearance,
+			Move:               st.moveMsg(),
+			LifeState:          lifeOf(e),
+			Hp:                 e.Combat.HP,
+			HpMax:              stat(e, attr.StatHPMax),
+		}
+		if e.Kind == entity.Player {
+			st.app.CharacterId = strconv.FormatInt(int64(e.Character), 10)
+		}
+		st.appSz = fieldSize(proto.Size(st.app))
+	}
+	return st.app
+}
+
+// Snapshot is the full world state of player e at tick t (WorldSnapshot):
+// own stats, position, resources and cooldown expiries, and the entities
+// it currently sees, all at the tick's positions. P1-A16 hands the same
+// message to the join caller (and sets reason RESUME on reconnects).
+func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *pb.WorldSnapshot {
+	snap := &pb.WorldSnapshot{
+		Reason:           reason,
+		MapId:            s.cfg.MapID,
+		MapInstanceId:    s.cfg.Instance,
+		MapContentHash:   s.cfg.ContentHash,
+		TickHz:           s.cfg.TickHz,
+		ServerTimeUnixMs: int64(t.At),
+		Self:             selfState(e),
+	}
+	if t.Views == nil {
+		return snap
+	}
+	for _, id := range t.Views.Visible(aoi.ID(e.ID)) {
+		if st := s.find(id); st != nil {
+			snap.Visible = append(snap.Visible, st.appearance())
+		}
+	}
+	return snap
+}
+
+func selfState(e *entity.Entity) *pb.SelfState {
+	p := e.Move.Pos()
+	self := &pb.SelfState{
+		EntityId:     uint64(e.ID),
+		CharacterId:  strconv.FormatInt(int64(e.Character), 10),
+		Name:         e.Profile.Name,
+		ClassId:      e.Profile.ClassID,
+		Position:     &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)},
+		Facing:       &pb.Direction{AngleMdeg: e.Move.Facing()},
+		LifeState:    lifeOf(e),
+		Hp:           e.Combat.HP,
+		HpMax:        stat(e, attr.StatHPMax),
+		Mp:           e.Combat.MP,
+		MpMax:        stat(e, attr.StatMPMax),
+		PanelVersion: e.Stats.PanelVersion,
+	}
+	for i, id := range attr.AllStats() {
+		self.Stats = append(self.Stats, &pb.StatEntry{StatId: string(id), Value: e.Stats.Values[i]})
+	}
+	for _, c := range e.Combat.Cooldowns {
+		self.Cooldowns = append(self.Cooldowns, &pb.CooldownEntry{SkillId: c.Skill,
+			ReadyAtUnixMs: int64(c.ReadyAt), TotalMs: uint32(c.Total)})
+	}
+	return self
+}
+
+func stat(e *entity.Entity, id attr.StatID) int64 {
+	v, _ := e.Stats.Get(id)
+	return v
+}
+
+func kindOf(k entity.Kind) pb.EntityKind {
+	switch k {
+	case entity.Player:
+		return pb.EntityKind_ENTITY_KIND_PLAYER
+	case entity.Monster:
+		return pb.EntityKind_ENTITY_KIND_MONSTER
+	case entity.Dummy:
+		return pb.EntityKind_ENTITY_KIND_DUMMY
+	}
+	return pb.EntityKind_ENTITY_KIND_UNSPECIFIED
+}
+
+// lifeOf maps the entity's liveness; the death state machine (P1-A15)
+// refines the non-alive states.
+func lifeOf(e *entity.Entity) pb.LifeState {
+	if e.Alive {
+		return pb.LifeState_LIFE_STATE_ALIVE
+	}
+	return pb.LifeState_LIFE_STATE_DEATH_COMMITTED
+}

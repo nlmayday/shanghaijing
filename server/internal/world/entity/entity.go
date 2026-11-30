@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
@@ -39,12 +40,39 @@ const (
 	ActionLocked         // action-locked by a control state
 )
 
+// Cooldown is one running cooldown as an absolute expiry (AGENTS.md §4:
+// expiries are timestamps, never remaining seconds).
+type Cooldown struct {
+	Skill   string
+	ReadyAt num.Millis // server Unix ms when the skill is ready again
+	Total   num.Millis // full length of this cooldown, for the button
+}
+
+// Combat is the entity's combat state besides its stats (P1-A07 sends it,
+// P1-A08 keeps it current).
+type Combat struct {
+	HP, MP    int64
+	Cooldowns []Cooldown
+}
+
+// Profile is what other players see of an entity (EntityAppearance).
+type Profile struct {
+	Name       string
+	ClassID    string // players: classes.id
+	Appearance string // appearance preset ID
+}
+
 // Entity is one entity of a map.
 type Entity struct {
 	ID        ID
 	Kind      Kind
 	Character port.CharacterID // players only
-	Template  string           // monster or dummy template ID
+	// Conn is the player's connection the sync phase sends to (P1-A07);
+	// empty sends nothing. P1-A16 binds it on join.
+	Conn     port.ConnID
+	Template string // monster or dummy template ID
+	Profile  Profile
+	Combat   Combat
 	// Move holds the authoritative position, facing and motion.
 	Move move.Mover
 	// Guard checks the player's client-submitted coordinates (P1-A04).

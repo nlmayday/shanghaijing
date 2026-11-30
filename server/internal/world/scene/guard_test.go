@@ -246,6 +246,20 @@ func TestSceneTurnStartsAtClientPoint(t *testing.T) {
 	if r.pl.Move.Pos() != pt(start+3500, start+1750) {
 		t.Fatalf("after the turn tick at %v, want 300 ms rewound + 50 ms north of the turn point", r.pl.Move.Pos())
 	}
+	// DEC-2026-130①: every use of the lag compensation records a light
+	// signal with the rewound milliseconds; observe only, no disconnect.
+	sig := r.ev.named("security.cheat.signal")
+	if len(sig) != 1 || field(sig[0], "signal_types").Str != "LAG_COMP" || field(sig[0], "rewind_ms").Int != 300 ||
+		field(sig[0], "action").Str != "OBSERVE" || len(r.dl.disconnects) != 0 {
+		t.Fatalf("lag compensation signals %+v disconnects %v", sig, r.dl.disconnects)
+	}
+	r.seq++
+	r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: &pb.MoveIntent{Seq: r.seq,
+		Mode:             &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: 0}},
+		ReportedPosition: &pb.Vec2{XMm: int32(r.pl.Move.Pos().X), YMm: int32(r.pl.Move.Pos().Y)}}}})
+	if n := len(r.ev.named("security.cheat.signal")); n != 1 {
+		t.Fatalf("a turn without rewind recorded a signal (%d)", n)
+	}
 }
 
 // The checks allocate nothing on the accepted path (hot path, AGENTS.md §5).

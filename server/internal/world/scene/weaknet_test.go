@@ -6,6 +6,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 )
 
@@ -114,7 +115,9 @@ func runWeakNetwork(t *testing.T, seed uint64) weakRun {
 			}
 		}
 	}
-	if sig := r.ev.named("security.cheat.signal"); len(sig) != 0 || len(r.dl.disconnects) != 0 {
+	// Lag-compensation records (DEC-2026-130①, LAG_COMP) are expected on a
+	// slow link; no window signal may result.
+	if sig := windowSignals(r.ev); len(sig) != 0 || len(r.dl.disconnects) != 0 {
 		t.Fatalf("seed %#x: signals %d disconnects %d", seed, len(sig), len(r.dl.disconnects))
 	}
 	return res
@@ -175,4 +178,15 @@ func (c *client) apply(at geom.Pt) {
 		c.local++
 		c.mv.Direction(c.local, c.facing, move.Free)
 	}
+}
+
+// windowSignals are the cheat signals other than lag-compensation records.
+func windowSignals(ev *events) []telemetry.Event {
+	var out []telemetry.Event
+	for _, e := range ev.named("security.cheat.signal") {
+		if field(e, "signal_types").Str != "LAG_COMP" {
+			out = append(out, e)
+		}
+	}
+	return out
 }

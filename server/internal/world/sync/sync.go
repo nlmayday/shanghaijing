@@ -1,0 +1,216 @@
+// Package sync turns one tick of a map's world state into downstream
+// frames (P1-A07): the first frame a player gets is a full WorldSnapshot;
+// after that, one WorldTickUpdate per tick with the view enters and
+// leaves, the moves of entities that changed, the combat events and the
+// player's own position correction, only when something changed. Frames
+// go out through port.Downlink and never block the loop. Runs on the map
+// loop only.
+//
+// World downlink rules agreed with the client (C line, P1-C05): self and
+// entities share one server_tick base; moves never contain the observer
+// itself (its position comes from snapshots, respawn results and
+// corrections); WorldTickUpdate server_tick rises strictly per connection
+// (one frame per tick); a stopping entity sends one last IDLE move; an
+// entity jumping out of view (respawn) leaves through entities_left.
+//
+// Frames of one tick share their immutable sub-messages (one EntityMove
+// and one EntityAppearance per entity per tick): receivers only encode
+// them and must not modify them.
+package sync
+
+import (
+	"fmt"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// PlaceholderBudgetBytes is the per-connection, per-tick downstream budget
+// used while the configuration has no key for it (placeholder, design
+// gives no value; registered with the D line, see the P1 contract changes).
+const PlaceholderBudgetBytes = 2048
+
+// Config wires a syncer.
+type Config struct {
+	MapID       string
+	Instance    string
+	ContentHash string
+	TickHz      uint32
+	// BudgetBytes caps one connection's WorldTickUpdate per tick; only
+	// moves are cut to fit (nearest first). 0 uses PlaceholderBudgetBytes.
+	BudgetBytes int
+	Downlink    port.Downlink
+}
+
+// Views is the view state after the tick's sync-phase update (aoi.AOI).
+type Views interface {
+	Visible(aoi.ID) []aoi.ID
+}
+
+// Event is one combat or death event of the tick. Observers who see
+// Subject (or saw it leave this tick) get it, and Subject itself if it is
+// a player; Private events go to Subject only. Events are never cut.
+type Event struct {
+	Subject entity.ID
+	Private bool
+	Msg     *pb.WorldEvent
+}
+
+// Correction is a position correction for a player this tick.
+type Correction struct {
+	Entity entity.ID
+	Msg    *pb.PositionCorrection
+}
+
+// Tick is the input of one flush.
+type Tick struct {
+	Seq         uint64
+	At          num.Millis // server Unix ms of the tick
+	Entities    *entity.Table
+	Views       Views // nil: nobody sees anybody
+	Changes     []aoi.Event
+	Corrections []Correction
+	Events      []Event
+}
+
+// moveKey is what a move broadcast says about an entity.
+type moveKey struct {
+	pos    geom.Pt
+	facing uint32
+	state  pb.MoveState
+	speed  uint32
+}
+
+type lastState struct {
+	key  moveKey
+	seen uint64
+}
+
+// observer is what one player's connection has been sent.
+type observer struct {
+	snapped bool
+	pending []entity.ID // moves cut by the budget, resent next tick (ID order)
+	seen    uint64
+}
+
+// Syncer keeps what each entity last broadcast and what each connection
+// has been sent.
+type Syncer struct {
+	cfg     Config
+	last    map[entity.ID]lastState
+	obs     map[entity.ID]*observer
+	cur     []entState // this tick's entities, ID order
+	evSize  []int
+	cands   []cand
+	keys    []uint64 // cut: distance-ordered candidate keys
+	kept    []bool   // cut: candidates sent this tick
+	dropped uint64
+}
+
+// New returns a syncer.
+func New(cfg Config) (*Syncer, error) {
+	if cfg.Downlink == nil {
+		return nil, fmt.Errorf("sync: no downlink")
+	}
+	if cfg.BudgetBytes < 0 {
+		return nil, fmt.Errorf("sync: negative budget %d", cfg.BudgetBytes)
+	}
+	if cfg.BudgetBytes == 0 {
+		cfg.BudgetBytes = PlaceholderBudgetBytes
+	}
+	return &Syncer{cfg: cfg, last: map[entity.ID]lastState{}, obs: map[entity.ID]*observer{}}, nil
+}
+
+// Dropped counts frames the downlink refused (unknown or closing conn).
+func (s *Syncer) Dropped() uint64 { return s.dropped }
+
+// Flush sends this tick's frames: a snapshot to players not yet given one,
+// otherwise the tick update when anything changed for them.
+func (s *Syncer) Flush(t Tick) {
+	if t.Entities == nil {
+		return
+	}
+	s.scan(t)
+	s.sizeEvents(t.Events)
+	ci := 0
+	for _, e := range t.Entities.All() {
+		lo := ci
+		for lo < len(t.Changes) && t.Changes[lo].Observer < aoi.ID(e.ID) {
+			lo++
+		}
+		hi := lo
+		for hi < len(t.Changes) && t.Changes[hi].Observer == aoi.ID(e.ID) {
+			hi++
+		}
+		ci = hi
+		if e.Kind != entity.Player || e.Conn == "" {
+			continue
+		}
+		s.flushPlayer(t, e, t.Changes[lo:hi])
+	}
+	s.sweep(t.Seq)
+}
+
+func (s *Syncer) flushPlayer(t Tick, e *entity.Entity, chg []aoi.Event) {
+	o := s.obs[e.ID]
+	if o == nil {
+		o = &observer{}
+		s.obs[e.ID] = o
+	}
+	o.seen = t.Seq
+	if !o.snapped {
+		o.snapped = true
+		o.pending = o.pending[:0]
+		snap := s.Snapshot(t, e, pb.SnapshotReason_SNAPSHOT_REASON_ENTER)
+		s.send(e.Conn, &pb.Envelope{ServerTick: t.Seq, Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: snap}})
+		return
+	}
+	if u := s.update(t, e, o, chg); u != nil {
+		s.send(e.Conn, &pb.Envelope{ServerTick: t.Seq, Payload: &pb.Envelope_WorldTickUpdate{WorldTickUpdate: u}})
+	}
+}
+
+func (s *Syncer) send(c port.ConnID, env *pb.Envelope) {
+	if err := s.cfg.Downlink.Send(c, port.Outbound{Envelope: env}); err != nil {
+		s.dropped++
+	}
+}
+
+// scan records every entity's move state and whether it changed since its
+// last broadcast; a new entity counts as changed.
+func (s *Syncer) scan(t Tick) {
+	s.cur = s.cur[:0]
+	for _, e := range t.Entities.All() {
+		k := keyOf(e)
+		l, ok := s.last[e.ID]
+		s.last[e.ID] = lastState{key: k, seen: t.Seq}
+		s.cur = append(s.cur, entState{e: e, key: k, changed: !ok || l.key != k})
+	}
+}
+
+// sweep forgets entities and observers gone from the map.
+func (s *Syncer) sweep(seq uint64) {
+	for id, l := range s.last {
+		if l.seen != seq {
+			delete(s.last, id)
+		}
+	}
+	for id, o := range s.obs {
+		if o.seen != seq {
+			delete(s.obs, id)
+		}
+	}
+}
+
+func keyOf(e *entity.Entity) moveKey {
+	k := moveKey{pos: e.Move.Pos(), facing: e.Move.Facing(), state: pb.MoveState_MOVE_STATE_IDLE}
+	if e.Move.Moving() {
+		k.state = pb.MoveState_MOVE_STATE_WALKING
+		k.speed = uint32(e.Speed())
+	}
+	return k
+}
