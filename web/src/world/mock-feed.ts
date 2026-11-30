@@ -184,6 +184,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number): WorldFe
     subscribeDownlink: () => () => undefined,
     // 模拟源没有握手，也不下发纠正。
     correctionThresholdMm: () => null,
+    pathMaxPoints: () => 0,
     setMonsterCount(n) {
       const want = Math.max(0, Math.floor(n));
       const have = monsters.size;

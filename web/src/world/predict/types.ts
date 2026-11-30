@@ -7,6 +7,8 @@ export interface PredictConfig {
   /** 单次推进的时间上限，防止切后台回来一步跨过大段距离。 */
   readonly maxStepMs: number;
   readonly arriveRadiusMm: number;
+  /** 点地路径简化时，中间点偏离直线不超过它就算共线（毫米）。 */
+  readonly collinearEpsMm: number;
   readonly debugLogSize: number;
 }
 

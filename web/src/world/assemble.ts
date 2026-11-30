@@ -20,6 +20,7 @@ import {
   bindPredictor,
   createPredictor,
   DEFAULT_PREDICT_CONFIG,
+  simplifyPath,
   toPayload,
   verifyPath,
   type BakedMap,
@@ -36,6 +37,8 @@ export interface WorldControllerDeps {
   readonly sendIntent: (payload: KnownPayload) => string;
   /** 纠偏阈值（毫米），取握手下发值；没有握手为 null（WorldFeed.correctionThresholdMm）。 */
   readonly correctionThresholdMm: () => number | null;
+  /** 折线移动意图的路点数上限，取握手下发值（WorldFeed.pathMaxPoints）；0 表示不限。 */
+  readonly pathMaxPoints: () => number;
   /** 订阅下行，技能输入据此结束等待、识别被拒；没有下行的数据源可不传。 */
   readonly subscribeDownlink?: (listener: (message: DownlinkMessage) => void) => () => void;
   readonly now: () => number;
@@ -74,8 +77,10 @@ function createPathPlanner(deps: WorldControllerDeps, predictor: Predictor): Pat
       const from = predictor.view(deps.now()).position;
       const path = deps.nav.findPath({ x: from.xMm / MM_PER_M, y: from.yMm / MM_PER_M }, { x: xM, y: yM });
       if (!path || path.length === 0) return false;
-      const waypoints = path.map((p) => ({ xMm: Math.round(p.x * MM_PER_M), yMm: Math.round(p.y * MM_PER_M) }));
-      if (!verifyPath(deps.bake, from, waypoints)) return false;
+      const raw = path.map((p) => ({ xMm: Math.round(p.x * MM_PER_M), yMm: Math.round(p.y * MM_PER_M) }));
+      // 提交前拉直并去掉共线点（DEC-2026-129 补充）；分段由预测器按握手下发的上限处理。
+      const waypoints = simplifyPath(deps.bake, from, raw, DEFAULT_PREDICT_CONFIG.collinearEpsMm);
+      if (waypoints.length === 0 || !verifyPath(deps.bake, from, waypoints)) return false;
       predictor.apply({ kind: "path", waypoints }, deps.now());
       return true;
     },
@@ -97,6 +102,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     map: deps.bake,
     config: DEFAULT_PREDICT_CONFIG,
     correctionThresholdMm: deps.correctionThresholdMm,
+    pathMaxPoints: deps.pathMaxPoints,
     send: (m) => deps.sendIntent(toPayload(m)),
     notify: (n) => onPredictNotice(n),
   });

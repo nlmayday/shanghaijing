@@ -19,6 +19,8 @@ export interface PredictorDeps {
    * 取握手下发值（DEC-2026-120②），每次纠正时读，重连后的新值即时生效；null（没有握手）时一律直接回位。
    */
   readonly correctionThresholdMm: () => number | null;
+  /** 握手下发的折线最多路点数（DEC-2026-129）；0 表示不限；不传按不限。每次提交时读，重连后的新值即时生效。 */
+  readonly pathMaxPoints?: () => number;
   readonly send: (message: OutgoingMove) => void;
   readonly notify?: (notice: PredictNotice) => void;
 }
@@ -26,7 +28,8 @@ export interface PredictorDeps {
 type Mode =
   | { readonly kind: "idle" }
   | { readonly kind: "direction"; readonly angleMdeg: number; readonly ux: number; readonly uy: number }
-  | { readonly kind: "path"; waypoints: PositionMm[] };
+  /** waypoints 是本地要走的全部剩余路点；segLeft 是已提交给服务端的当前段里还没走到的点数。 */
+  | { readonly kind: "path"; waypoints: PositionMm[]; segLeft: number };
 
 /** 这些纠正说明本地路径已不成立：取消点地路径。 */
 const CANCELS_PATH: ReadonlySet<CorrectionReason> = new Set([
@@ -72,7 +75,10 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       const angleMdeg = mode.angleMdeg;
       emit((s) => ({ kind: "direction", seq: s, angleMdeg, reported }), nowMs);
     } else if (mode.kind === "path") {
-      const waypoints = [...mode.waypoints];
+      // 提交点数受握手下发的 path_max_points 限制，0 或没有给出视为不限（DEC-2026-129）。
+      const limit = deps.pathMaxPoints?.() ?? 0;
+      const waypoints = limit > 0 ? mode.waypoints.slice(0, limit) : [...mode.waypoints];
+      mode.segLeft = waypoints.length;
       emit((s) => ({ kind: "path", seq: s, waypoints, reported }), nowMs);
     }
   };
@@ -102,8 +108,12 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       }
       moveTo(next);
       left -= Math.min(d, left);
-      if (arrive) m.waypoints.shift();
-      else left = 0;
+      if (arrive) {
+        m.waypoints.shift();
+        m.segLeft -= 1;
+        // 当前段走完、还有剩余路点：从此刻位置接着发下一段，不发 stop，服务端不会回拉。
+        if (m.segLeft <= 0 && m.waypoints.length > 0 && !locked) sendMode(nowMs);
+      } else left = 0;
     }
     if (m.waypoints.length === 0) {
       mode = { kind: "idle" };
@@ -162,7 +172,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
         mode = { kind: "direction", angleMdeg, ux: u.x, uy: u.y };
       } else {
         if (command.waypoints.length === 0) return;
-        mode = { kind: "path", waypoints: [...command.waypoints] };
+        mode = { kind: "path", waypoints: [...command.waypoints], segLeft: 0 };
       }
       if (!locked) sendMode(nowMs);
     },

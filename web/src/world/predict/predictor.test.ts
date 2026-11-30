@@ -241,3 +241,54 @@ describe("对账", () => {
     expect(log[log.length - 1]).toMatchObject({ reason: CorrectionReason.LAG, tick: cfg.debugLogSize + 4 });
   });
 });
+
+describe("路径分段提交（DEC-2026-129 补充）", () => {
+  const route = [5000, 5500, 6000, 6500, 7000].map((xMm) => ({ xMm, yMm: 7000 }));
+
+  function segmented(maxPoints: number) {
+    const sent: OutgoingMove[] = [];
+    const p = createPredictor({ map, config: cfg, correctionThresholdMm: () => HANDSHAKE_THRESHOLD_MM, pathMaxPoints: () => maxPoints, send: (m) => sent.push(m) });
+    p.reset({ xMm: 4000, yMm: 7000 }, 0);
+    p.setSpeed(SPEED);
+    let now = 0;
+    const run = (ms: number): void => {
+      for (let t = 0; t < ms; t += STEP_MS) {
+        now += STEP_MS;
+        p.tick(STEP_MS, now);
+      }
+    };
+    return { p, sent, run, now: () => now };
+  }
+
+  const pathLens = (sent: readonly OutgoingMove[]): number[] => sent.flatMap((m) => (m.kind === "path" ? [m.waypoints.length] : []));
+
+  it("超过上限时先发前 N 点，每段不超过 N", () => {
+    const { p, sent } = segmented(2);
+    p.apply({ kind: "path", waypoints: route }, 0);
+    expect(pathLens(sent)).toEqual([2]);
+  });
+
+  it("走完一段后接着发下一段，中间不发 stop，最后发 stop", () => {
+    const { p, sent, run, now } = segmented(2);
+    p.apply({ kind: "path", waypoints: route }, 0);
+    run(3000);
+    expect(pathLens(sent)).toEqual([2, 2, 1]);
+    expect(sent.slice(0, -1).some((m) => m.kind === "stop")).toBe(false);
+    expect(sent[sent.length - 1]).toMatchObject({ kind: "stop" });
+    expect(Math.abs(p.view(now()).position.xMm - 7000)).toBeLessThanOrEqual(cfg.arriveRadiusMm);
+  });
+
+  it("衔接段的第一个点是上一段的下一个路点，不回拉", () => {
+    const { p, sent, run } = segmented(2);
+    p.apply({ kind: "path", waypoints: route }, 0);
+    run(3000);
+    const second = sent.filter((m) => m.kind === "path")[1];
+    expect(second?.kind === "path" && second.waypoints[0]).toEqual({ xMm: 6000, yMm: 7000 });
+  });
+
+  it("上限为 0 视为不限，一次发完", () => {
+    const { p, sent } = segmented(0);
+    p.apply({ kind: "path", waypoints: route }, 0);
+    expect(pathLens(sent)).toEqual([5]);
+  });
+});

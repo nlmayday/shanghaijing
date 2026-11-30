@@ -6,6 +6,7 @@ export { bindPredictor, isMoveLocked, MOVE_SPEED_STAT } from "./bind";
 export { isSegmentBlocked, isStandable, parseBakedMap } from "./bake-map";
 export type { BakedMap } from "./bake-types";
 export { verifyPath, whiteboxFromBake } from "./nav-source";
+export { simplifyPath } from "./path-simplify";
 export { createPredictor, type PredictorDeps } from "./predictor";
 export type * from "./types";
 export { toPayload } from "./wire";
@@ -15,5 +16,6 @@ export const DEFAULT_PREDICT_CONFIG: PredictConfig = {
   smoothMs: params.smoothMs,
   maxStepMs: params.maxStepMs,
   arriveRadiusMm: params.arriveRadiusMm,
+  collinearEpsMm: params.collinearEpsMm,
   debugLogSize: params.debugLogSize,
 };

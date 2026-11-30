@@ -3,5 +3,6 @@
   "smoothMs": 150,
   "maxStepMs": 100,
   "arriveRadiusMm": 100,
+  "collinearEpsMm": 10,
   "debugLogSize": 32
 }

@@ -92,6 +92,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     nav,
     sendIntent: (p) => feed.sendIntent(p),
     correctionThresholdMm: () => feed.correctionThresholdMm(),
+    pathMaxPoints: () => feed.pathMaxPoints(),
     subscribeDownlink: (l) => feed.subscribeDownlink(l),
     now,
     notify: hooks.onNotice,

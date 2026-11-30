@@ -35,6 +35,16 @@ describe("真实数据源的纠偏阈值（DEC-2026-120②）", () => {
     feed.dispose();
   });
 
+  it("折线路点上限取握手下发值，没握手为 0（不限）", () => {
+    const params = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096, requestTimeoutMs: 2500, correctionThresholdMm: 750, pathMaxPoints: 12 };
+    const online = createNetFeed(netWith({ status: "online", attempt: 0, params }));
+    expect(online.pathMaxPoints()).toBe(12);
+    online.dispose();
+    const connecting = createNetFeed(netWith({ status: "connecting", attempt: 0 }));
+    expect(connecting.pathMaxPoints()).toBe(0);
+    connecting.dispose();
+  });
+
   it("还没握手时没有值", () => {
     const feed = createNetFeed(netWith({ status: "connecting", attempt: 0 }));
     expect(feed.correctionThresholdMm()).toBeNull();

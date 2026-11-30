@@ -13,6 +13,8 @@ export interface WorldFeed {
   subscribeDownlink(listener: (message: DownlinkMessage) => void): () => void;
   /** 本地预测的纠偏阈值（毫米），取当前连接握手下发的值（DEC-2026-120②）；没有握手（模拟源、尚未连上）为 null。 */
   correctionThresholdMm(): number | null;
+  /** 折线移动意图的路点数上限，取当前连接握手下发的 path_max_points（DEC-2026-129）；0 表示不限（模拟源、尚未连上也是 0）。 */
+  pathMaxPoints(): number;
   /** 只有模拟源支持：调整可见怪物数，用来看帧率。 */
   setMonsterCount?(n: number): void;
   dispose(): void;
@@ -27,6 +29,7 @@ export function createNetFeed(net: Pick<NetClient, "subscribeDownlink" | "sendIn
     sendIntent: (payload) => net.sendIntent(payload),
     subscribeDownlink: (listener) => net.subscribeDownlink(listener),
     correctionThresholdMm: () => net.getState().params?.correctionThresholdMm ?? null,
+    pathMaxPoints: () => net.getState().params?.pathMaxPoints ?? 0,
     dispose: off,
   };
 }

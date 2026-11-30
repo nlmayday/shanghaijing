@@ -16,7 +16,7 @@ import { TEST_SKILLS } from "./testing/skill-displays";
 const bake = parseBakedMap(readSampleJson("expected.bake.json"));
 const nav = buildNavGrid(whiteboxFromBake(bake, { xMm: 5000, yMm: 6000 }), 0.5);
 
-function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly MessageInitShape<typeof SkillDisplaySchema>[] = TEST_SKILLS) {
+function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly MessageInitShape<typeof SkillDisplaySchema>[] = TEST_SKILLS, pathMaxPoints = 0) {
   const store = createWorldStore(TEST_PARAMS);
   const sent: KnownPayload[] = [];
   const notices: ControllerNotice[] = [];
@@ -27,6 +27,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     nav,
     sendIntent: (p) => (sent.push(p), `req-${sent.length}`),
     correctionThresholdMm: () => 1000,
+    pathMaxPoints: () => pathMaxPoints,
     now: () => t,
     notify: (n) => notices.push(n),
     onCombatChange: () => undefined,
@@ -85,6 +86,31 @@ describe("世界装配：状态层、预测器与输入", () => {
     c.moveInput.pointerUp("left");
     c.moveInput.pointerDown("left", { x: 10, y: 7 }); // 墙内
     expect(notices).toEqual(["unreachable"]);
+  });
+
+  it("点地寻路提交前简化：路点数不多于寻路原始结果，终点不变", () => {
+    const { c, sent, step } = setup();
+    const raw = nav.findPath({ x: 5, y: 6 }, { x: 15, y: 7 });
+    c.moveInput.pointerDown("left", { x: 15, y: 7 });
+    step(50);
+    const first = sent.find((p) => p.case === "moveIntent");
+    const mode = first?.case === "moveIntent" ? first.value.mode : undefined;
+    const pts = mode?.case === "path" ? mode.value.waypoints : [];
+    expect(pts.length).toBeGreaterThan(0);
+    expect(pts.length).toBeLessThanOrEqual(raw?.length ?? 0);
+    expect(pts[pts.length - 1]).toMatchObject({ xMm: 15000, yMm: 7000 });
+  });
+
+  it("握手下发 path_max_points 时分段提交：每条路径意图不超限，走到终点", () => {
+    const { c, sent, step } = setup([], TEST_SKILLS, 1);
+    c.moveInput.pointerDown("left", { x: 15, y: 7 });
+    c.moveInput.pointerUp("left");
+    for (let i = 0; i < 600; i += 1) step(50);
+    const lens = sent.flatMap((p) => (p.case === "moveIntent" && p.value.mode.case === "path" ? [p.value.mode.value.waypoints.length] : []));
+    expect(lens.length).toBeGreaterThan(0);
+    expect(Math.max(...lens)).toBeLessThanOrEqual(1);
+    const v = c.selfView(0);
+    expect(Math.hypot((v?.x ?? 0) - 15, (v?.y ?? 0) - 7)).toBeLessThan(0.3);
   });
 
   it("点超距怪物：第一次只选中，第二次追击，走到合法距离后提交普攻", () => {
