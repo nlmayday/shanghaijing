@@ -17,12 +17,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
 // Deps are Service's collaborators, wired by cmd/shj-gameserver (P1-D11).
@@ -39,6 +41,9 @@ type Deps struct {
 // Service is the world runtime facade.
 type Service struct {
 	deps Deps
+	// routes maps a character to the loop of the map it is in. Join and
+	// Leave (P1-A16) bind and unbind; Deliver only reads.
+	routes sync.Map // port.CharacterID -> *zone.Zone
 }
 
 // NewService returns a Service using deps.
@@ -49,7 +54,24 @@ func stub(method string) error {
 }
 
 // Deliver queues cmd on the character's map loop (gateway.CommandRouter).
-func (*Service) Deliver(port.Command) error { return stub("Deliver") }
+// It never blocks: a full queue is WORLD_BUSY, a character in no map
+// WORLD_NOT_IN_MAP.
+func (s *Service) Deliver(cmd port.Command) error {
+	v, ok := s.routes.Load(cmd.Character)
+	if !ok {
+		return port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, "character %d is in no map", cmd.Character)
+	}
+	return v.(*zone.Zone).Post(cmd)
+}
+
+// bindCharacter routes c's commands to z (called by Join, P1-A16).
+func (s *Service) bindCharacter(c port.CharacterID, z *zone.Zone) { s.routes.Store(c, z) }
+
+// unbindCharacter stops routing c to z; a later binding to another loop is
+// left alone (called by Leave, P1-A16).
+func (s *Service) unbindCharacter(c port.CharacterID, z *zone.Zone) {
+	s.routes.CompareAndDelete(c, z)
+}
 
 // Join adds a character to its map (gateway.WorldSessions).
 func (*Service) Join(context.Context, port.JoinRequest) (port.JoinResult, error) {

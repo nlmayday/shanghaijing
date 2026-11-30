@@ -20,7 +20,7 @@ func TestServiceStubsReportUnsupported(t *testing.T) {
 	_, openErr := s.OpenRange(ctx, port.GMCaller{}, nil)
 	_, closeErr := s.CloseRange(ctx, port.GMCaller{}, nil)
 	for name, err := range map[string]error{
-		"Deliver": s.Deliver(port.Command{}), "Join": joinErr, "Leave": leaveErr,
+		"Join": joinErr, "Leave": leaveErr,
 		"ForceLeave": forceErr, "Teleport": gmErr, "OpenRange": openErr, "CloseRange": closeErr,
 	} {
 		if !errors.Is(err, errors.ErrUnsupported) {

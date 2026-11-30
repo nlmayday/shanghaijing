@@ -6,6 +6,15 @@
 
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
 
+## 0. 包
+
+| 包 | 内容 |
+|---|---|
+| `zone` | 地图循环（P1-A01）：每个地图实例一个 `Zone`，有界命令队列（满了回 `WORLD_BUSY`，不阻塞投递方），按 `world_runtime.tick_hz` 推进；tick 内顺序固定为命令、移动、技能时间轴、效果到期、AI、死亡、同步，由 `Stepper` 实现；只经 `platform/clock` 取时间 |
+| `mapdata`、`mapdata/nav` | 地图烘焙产物加载、站立与线段判定、安全区与点位查询、寻路（P1-A02） |
+| `port` | 跨线值类型与接口（P1-S04） |
+| `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |
+
 ## 1. 跨线接口（P1-S04）
 
 接口定义在使用方（`AGENTS.md`§5）。参数与返回的值类型都在 `world/port`，所以 `world` 不导入 `gateway`、`api`、`gmapi`。
