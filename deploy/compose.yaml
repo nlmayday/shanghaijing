@@ -115,5 +115,52 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # 游戏服（P1-D12）：deploy.sh 先用同一镜像执行 `migrate`，成功后才 up 切换版本。玩家经 web 服务的
+  # nginx 同源访问（/shj.v1.AccountService/、/ws、/telemetry/、/healthz）；两个端口都只绑开发机回环，
+  # GM 页面经 ops-web 的内网入口转到 8040。口令、密钥与连接串只来自开发机上的 .env，不进镜像。
+  gameserver:
+    build:
+      context: .
+      dockerfile: gameserver.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SHJ_ENV: dev
+      SHJ_DATABASE_URL: postgres://shj:${SHJ_DB_PASSWORD:?set SHJ_DB_PASSWORD in .env}@postgres:5432/shj?sslmode=disable
+      SHJ_REDIS_URL: redis://:${SHJ_REDIS_PASSWORD:?set SHJ_REDIS_PASSWORD in .env}@redis:6379/0
+      SHJ_ALLOWED_ORIGINS: ${SHJ_ALLOWED_ORIGINS:?set SHJ_ALLOWED_ORIGINS in .env}
+      SHJ_GM_KEY: ${SHJ_GM_KEY:?set SHJ_GM_KEY in .env}
+      SHJ_TELEMETRY_ANON_KEY: ${SHJ_TELEMETRY_ANON_KEY:?set SHJ_TELEMETRY_ANON_KEY in .env}
+      SHJ_TELEMETRY_DIR: /var/lib/shj/telemetry
+      SHJ_GAME_ADDR: ":8030"
+      SHJ_CONFIG_DIR: /data/config
+      SHJ_NODE_ID: ${COMPOSE_PROJECT_NAME:-shanghaijing}
+      SHJ_ID_NODE: "1"
+      # 只有 nginx（compose 网络）和开发机回环能直连 8030，信任私有网段（private：RFC 1918 与 IPv6 ULA）带来的 X-Real-IP。
+      SHJ_TRUSTED_PROXIES: private
+      GOMEMLIMIT: 400MiB
+    volumes:
+      - ./data:/data:ro
+      - telemetry:/var/lib/shj/telemetry
+    ports:
+      - "127.0.0.1:${SHJ_GAMESERVER_PORT:-18030}:8030"
+      - "127.0.0.1:${SHJ_GM_PORT:-18040}:8040"
+    mem_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # 停机时让在线角色离开并存档（shj-gameserver 每段宽限 15 秒）。
+    stop_grace_period: 45s
+    restart: unless-stopped
+    logging: *logging
+
 volumes:
   pgdata:
+  telemetry:

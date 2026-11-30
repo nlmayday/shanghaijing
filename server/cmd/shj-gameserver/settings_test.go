@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -143,6 +144,37 @@ func TestP1D11DevelopmentAssembles(t *testing.T) {
 	}
 	if !p.debugUnlock || p.gmDisabled {
 		t.Errorf("development: debug unlock %v, GM disabled %v", p.debugUnlock, p.gmDisabled)
+	}
+}
+
+// SHJ_TRUSTED_PROXIES=private trusts the private ranges (RFC 1918, IPv6
+// unique-local) a Docker network uses, so compose need not spell subnets;
+// public peers stay untrusted (P1-D12).
+func TestP1D12TrustedProxiesPrivate(t *testing.T) {
+	env := devEnv(t)
+	env["SHJ_TRUSTED_PROXIES"] = "private"
+	s, err := loadSettings(getenvOf(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trusted := func(a netip.Addr) bool {
+		for _, p := range s.trustedProxies {
+			if p.Contains(a) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, a := range []netip.Addr{netip.AddrFrom4([4]byte{10, 1, 2, 3}), netip.AddrFrom4([4]byte{172, 18, 0, 5}),
+		netip.AddrFrom4([4]byte{192, 168, 9, 9}), netip.MustParseAddr("fd00::1")} {
+		if !trusted(a) {
+			t.Errorf("%s not trusted", a)
+		}
+	}
+	for _, a := range []netip.Addr{netip.AddrFrom4([4]byte{8, 8, 8, 8}), netip.AddrFrom4([4]byte{172, 32, 0, 1})} {
+		if trusted(a) {
+			t.Errorf("%s trusted", a)
+		}
 	}
 }
 

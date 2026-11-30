@@ -43,6 +43,17 @@ const (
 	minAnonKeyBytes     = 16
 )
 
+// trustPrivate in SHJ_TRUSTED_PROXIES stands for privatePrefixes: the
+// RFC 1918 ranges and IPv6 unique-local addresses a container network uses.
+const trustPrivate = "private"
+
+var privatePrefixes = []netip.Prefix{
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{10, 0, 0, 0}), 8),
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{172, 16, 0, 0}), 12),
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{192, 168, 0, 0}), 16),
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{0xfc}), 7),
+}
+
 // settings is the validated process environment.
 type settings struct {
 	env             account.Environment
@@ -174,6 +185,10 @@ func parseRuntime(s *settings, getenv func(string) string) error {
 	}
 	for _, raw := range strings.Split(getenv(envTrustedProxies), ",") {
 		if raw = strings.TrimSpace(raw); raw == "" {
+			continue
+		}
+		if raw == trustPrivate {
+			s.trustedProxies = append(s.trustedProxies, privatePrefixes...)
 			continue
 		}
 		p, err := netip.ParsePrefix(raw)

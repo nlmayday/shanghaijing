@@ -1,4 +1,6 @@
-# 镜像里只放预先编译好的二进制。
+# 镜像里只放预先编译好的二进制与游戏服入口脚本。
 *
 !bin/
 !bin/shj-workbench
+!bin/shj-gameserver
+!gameserver-entry.sh

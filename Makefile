@@ -354,7 +354,7 @@ workbench: gen-ensure ## 本机起数值工作台计算接口（P0-D15），只�
 
 # ---------------------------------------------------------------- 开发机
 
-deploy: ## 构建并部署到开发机：PostgreSQL、Redis、样张页、工作台网页与接口（端口见 deploy/PORTS.md）
+deploy: ## 构建并部署到开发机：PostgreSQL、Redis、游戏服（先迁移，失败不切换版本）、玩家网页与样张页、工作台与 GM 页面，最后跑 deploy/smoke.sh（端口见 deploy/PORTS.md）
 	deploy/deploy.sh up
 
 deploy-dry-run: ## 只打印部署计划与端口，不连开发机

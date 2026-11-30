@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# P0-D02 的脚本测试：部署脚本的演练模式打印出的全部端口都在 18000–18999 之间，
-# 且与 deploy/PORTS.md 的 P0 行一致（同一端口、同一服务）。演练模式不连开发机。
+# P0-D02、P1-D12 的脚本测试：部署脚本的演练模式打印出的全部端口都在 18000–18999 之间，
+# 且与 deploy/PORTS.md 的 P0、P1 行一致（同一端口、同一服务）；部署步骤先迁移、迁移成功才切换版本；
+# nginx 与 compose 的安全要点（X-Real-IP、WebSocket 升级头、GM 端口只绑回环）。演练模式不连开发机。
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,14 +20,59 @@ while read -r port _; do
   if (( port < 18000 || port > 18999 )); then bad "端口 ${port} 不在 18000–18999"; fi
 done <<<"${printed}"
 
-# PORTS.md 的 P0 行：| 端口 | 服务（含 `key` 标记） | P0 |
-expected="$(sed -n 's/^| *\([0-9]*\) *|.*<!-- *\([a-z-]*\) *-->.*| *P0 *|$/\1 \2/p' "${root}/deploy/PORTS.md" | sort)"
-if [[ -z "${expected}" ]]; then bad "PORTS.md 里没有带服务键的 P0 行"; fi
+# PORTS.md 的 P0、P1 行：| 端口 | 服务（含 `key` 标记） | P0 或 P1 |
+expected="$(sed -n 's/^| *\([0-9]*\) *|.*<!-- *\([a-z-]*\) *-->.*| *P[01] *|$/\1 \2/p' "${root}/deploy/PORTS.md" | sort)"
+if [[ -z "${expected}" ]]; then bad "PORTS.md 里没有带服务键的 P0、P1 行"; fi
 if [[ "${printed}" == "${expected}" ]]; then
-  pass "演练端口与 PORTS.md 的 P0 行一致"
+  pass "演练端口与 PORTS.md 的 P0、P1 行一致"
 else
   bad "演练端口与 PORTS.md 不一致"
   diff <(echo "${printed}") <(echo "${expected}") || true
+fi
+for key in gameserver gm-api; do
+  if grep -q " ${key}\$" <<<"${printed}"; then pass "演练打印 ${key} 端口"; else bad "演练没有打印 ${key} 端口（P1-D12）"; fi
+done
+
+# 部署步骤（P1-D12）：演练模式按执行顺序打印 step 行；迁移先于切换版本，冒烟在最后。
+steps="$(sed -n 's/^step \([a-z-]*\)$/\1/p' <<<"${out}" | tr '\n' ' ')"
+if [[ "${steps}" == "build sync stores migrate up smoke " ]]; then
+  pass "部署步骤：构建、同步、起存储、迁移、切换、冒烟"
+else
+  bad "部署步骤顺序是「${steps}」，应为「build sync stores migrate up smoke 」"
+fi
+# 迁移失败必须在切换前退出：deploy.sh 里迁移命令失败时 exit，且出现在 up 之前。
+mig_line="$(grep -n 'run --rm .*gameserver migrate' "${root}/deploy/deploy.sh" | head -1 | cut -d: -f1 || true)"
+up_line="$(grep -n 'compose .*up -d --build' "${root}/deploy/deploy.sh" | tail -1 | cut -d: -f1 || true)"
+if [[ -n "${mig_line}" && -n "${up_line}" ]] && (( mig_line < up_line )) &&
+   sed -n "${mig_line},$((mig_line + 3))p" "${root}/deploy/deploy.sh" | grep -q 'exit 1'; then
+  pass "迁移在切换版本之前执行，失败即退出"
+else
+  bad "deploy.sh 没有在 up 之前执行迁移并在失败时退出"
+fi
+
+# nginx：账号接口与网关带 X-Real-IP（IP 限流，P1-B03），/ws 透传升级头。
+nginx="${root}/deploy/nginx.conf"
+for loc in '/shj.v1.AccountService/' '/ws' '/telemetry/' '/healthz'; do
+  if grep -q "location [=^~ ]*${loc}" "${nginx}"; then pass "nginx 转发 ${loc}"; else bad "nginx 没有转发 ${loc}"; fi
+done
+if grep -q 'proxy_set_header X-Real-IP \$remote_addr' "${nginx}"; then pass "nginx 带 X-Real-IP"; else bad "nginx 没有带 X-Real-IP"; fi
+if grep -q 'proxy_set_header Upgrade \$http_upgrade' "${nginx}" && grep -q 'proxy_set_header Connection' "${nginx}"; then
+  pass "nginx 透传 WebSocket 升级头"
+else
+  bad "nginx 没有透传 Upgrade/Connection"
+fi
+# compose：GM 端口与游戏服直连端口只绑回环（NFR-SEC-004），密钥只从 .env 来。
+compose="${root}/deploy/compose.yaml"
+if grep -q '"127.0.0.1:${SHJ_GM_PORT' "${compose}"; then pass "GM 端口只绑回环"; else bad "compose 的 GM 端口没有只绑 127.0.0.1"; fi
+if grep -q 'SHJ_GM_KEY: ${SHJ_GM_KEY:?' "${compose}" && grep -q 'SHJ_TELEMETRY_ANON_KEY: ${SHJ_TELEMETRY_ANON_KEY:?' "${compose}"; then
+  pass "GM 口令与埋点密钥从开发机 .env 注入"
+else
+  bad "compose 没有从 .env 注入 SHJ_GM_KEY、SHJ_TELEMETRY_ANON_KEY"
+fi
+if [[ -x "${root}/deploy/smoke.sh" ]] && ! SHJ_DEV_HOST= "${root}/deploy/smoke.sh" >/dev/null 2>&1; then
+  pass "冒烟脚本存在，没有 SHJ_DEV_HOST 时拒绝"
+else
+  bad "deploy/smoke.sh 不存在或没有 SHJ_DEV_HOST 时没有拒绝"
 fi
 
 # 第二套栈整体偏移 100（PORTS.md 末段）
