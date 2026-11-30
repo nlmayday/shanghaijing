@@ -6,6 +6,7 @@ import type { Envelope } from "../../gen/shj/v1/common_pb";
 import { createServerClock } from "./clock";
 import { poseSample, stateFromSnapshot } from "./convert";
 import { createInterpolationBuffers } from "./interpolation";
+import type { WorldTickUpdate } from "../../gen/shj/v1/world_pb";
 import type { PoseOp } from "./ops";
 import { applyRespawnResult, applyTickUpdate } from "./update";
 import type { RenderPose, WorldParams, WorldState } from "./types";
@@ -15,14 +16,24 @@ export interface WorldStore {
   subscribe(listener: () => void): () => void;
   /**
    * 应用一帧世界下行。localNowMs 是本地到达时刻，用于估计服务端时间。
-   * 返回 true 表示状态已变化；快照之前的增量、旧 tick 或重复 tick 的增量返回 false。
+   * 返回 true 表示状态已变化；快照之前的增量（先缓存，快照到达后应用）、旧 tick 或重复 tick 的增量返回 false。
    */
   applyEnvelope(envelope: Envelope, localNowMs: number): boolean;
   /** 某实体此刻应渲染的位置（落后最新帧约两个 tick 的插值）。没有数据返回 null。 */
+  /** 快照前到达的增量缓存状况：buffered 为当前缓存条数，dropped 为因超上限被丢的累计条数。 */
+  pendingUpdates(): { readonly buffered: number; readonly dropped: number };
+  /** 重连时调用：清空缓存与丢弃计数。 */
+  clearPending(): void;
   sampleEntity(id: bigint, localNowMs: number): RenderPose | null;
   sampleAll(localNowMs: number): ReadonlyMap<bigint, RenderPose>;
   /** 服务端 Unix 毫秒的估计，用于把绝对到期时刻（冷却、效果）换算成倒计时。 */
   serverUnixMs(localNowMs: number): number;
+}
+
+interface PendingUpdate {
+  readonly tick: number;
+  readonly update: WorldTickUpdate;
+  readonly localNowMs: number;
 }
 
 const EMPTY_STATE: WorldState = Object.freeze({
@@ -65,11 +76,41 @@ export function createWorldStore(params: WorldParams): WorldStore {
     const next = stateFromSnapshot(snap, tick);
     const ops: PoseOp[] = [...next.entities.values()].map((e) => ({ kind: "push", id: e.id, sample: poseSample(tick, e) }));
     commit(next, ops);
+    drainPending();
     return true;
   };
 
+  // 快照前到达的增量：按 tick 升序、同 tick 只留一份；超上限丢 tick 最小的。
+  let pending: PendingUpdate[] = [];
+  let droppedPending = 0;
+
+  const bufferUpdate = (entry: PendingUpdate): void => {
+    if (pending.some((p) => p.tick === entry.tick)) return;
+    pending = [...pending, entry].sort((a, b) => a.tick - b.tick);
+    if (pending.length > params.maxPendingUpdates) {
+      pending = pending.slice(pending.length - params.maxPendingUpdates);
+      droppedPending += 1;
+    }
+  };
+
+  const drainPending = (): void => {
+    const queued = pending;
+    pending = [];
+    for (const p of queued) {
+      if (p.tick <= state.serverTick) continue;
+      clock.observe(p.tick, p.localNowMs);
+      const r = applyTickUpdate(state, p.update, p.tick);
+      commit(r.state, r.ops);
+    }
+  };
+
   const applyDelta = (envelope: Envelope, localNowMs: number): boolean => {
-    if (state.phase !== "ready") return false;
+    if (state.phase !== "ready") {
+      if (envelope.payload.case === "worldTickUpdate") {
+        bufferUpdate({ tick: Number(envelope.serverTick), update: envelope.payload.value, localNowMs });
+      }
+      return false;
+    }
     const tick = Number(envelope.serverTick);
     if (envelope.payload.case === "respawnResult") {
       commit(applyRespawnResult(state, envelope.payload.value), []);
@@ -90,6 +131,11 @@ export function createWorldStore(params: WorldParams): WorldStore {
     },
     applyEnvelope: (envelope, localNowMs) =>
       envelope.payload.case === "worldSnapshot" ? applySnapshot(envelope, localNowMs) : applyDelta(envelope, localNowMs),
+    pendingUpdates: () => ({ buffered: pending.length, dropped: droppedPending }),
+    clearPending() {
+      pending = [];
+      droppedPending = 0;
+    },
     sampleEntity: (id, localNowMs) => buffers.sample(id, renderTick(localNowMs)),
     sampleAll(localNowMs) {
       const tick = renderTick(localNowMs);

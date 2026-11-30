@@ -121,4 +121,6 @@ export interface WorldParams {
   readonly maxSamplesPerEntity: number;
   /** 时钟偏移估计向上调整的平滑系数（千分比）；向下（网络变快）立即采纳。 */
   readonly clockRiseSmoothingPermille: number;
+  /** 进图快照之前最多缓存多少个增量；超出时丢 tick 最小的并计数。 */
+  readonly maxPendingUpdates: number;
 }

@@ -6,11 +6,15 @@ import type { NetClient } from "../../net";
 import type { WorldStore } from "./store";
 
 export function bindWorldStore(
-  net: Pick<NetClient, "subscribeDownlink" | "sendIntent">,
+  net: Pick<NetClient, "subscribeDownlink" | "sendIntent"> & Partial<Pick<NetClient, "subscribeState">>,
   store: WorldStore,
   now: () => number,
 ): () => void {
-  return net.subscribeDownlink((message) => {
+  // 重连时清空快照前缓存：旧连接上缓存的增量与新连接的快照无关。
+  const offState = net.subscribeState?.((s) => {
+    if (s.status === "reconnecting") store.clearPending();
+  });
+  const offDownlink = net.subscribeDownlink((message) => {
     const { envelope } = message;
     const applied = store.applyEnvelope(envelope, now());
     if (applied && envelope.payload.case === "worldSnapshot") {
@@ -20,4 +24,8 @@ export function bindWorldStore(
       });
     }
   });
+  return () => {
+    offState?.();
+    offDownlink();
+  };
 }

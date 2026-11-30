@@ -248,3 +248,58 @@ describe("服务端时间", () => {
     expect(store.serverUnixMs(1500)).toBe(1_000_500);
   });
 });
+
+describe("快照前到达的增量", () => {
+  const entered = (store: ReturnType<typeof createWorldStore>) => [...store.get().entities.keys()].sort();
+
+  it("更新先于快照到达：快照后看得到更新里进入的实体", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    expect(store.applyEnvelope(updateEnvelope(101, { entered: [appearance(9n, 300, 400)] }), 0)).toBe(false);
+    expect(store.pendingUpdates().buffered).toBe(1);
+    expect(store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 10)).toBe(true);
+    expect(entered(store)).toEqual([7n, 9n]);
+    expect(store.get().serverTick).toBe(101);
+    expect(store.get().entities.get(9n)?.position).toEqual({ xMm: 300, yMm: 400 });
+    expect(store.pendingUpdates().buffered).toBe(0);
+  });
+
+  it("tick 不大于快照 tick 的被丢弃，其余按 tick 顺序应用（乱序到达）", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(updateEnvelope(103, { moves: [move(9n, 3000, 0)] }), 0);
+    store.applyEnvelope(updateEnvelope(99, { entered: [appearance(5n)] }), 0);
+    store.applyEnvelope(updateEnvelope(100, { entered: [appearance(6n)] }), 0);
+    store.applyEnvelope(updateEnvelope(101, { entered: [appearance(9n, 100, 0)] }), 0);
+    store.applyEnvelope(updateEnvelope(102, { moves: [move(9n, 2000, 0)] }), 0);
+    store.applyEnvelope(snapshotEnvelope(100, []), 10);
+    expect(entered(store)).toEqual([9n]);
+    expect(store.get().entities.get(9n)?.position).toEqual({ xMm: 3000, yMm: 0 });
+    expect(store.get().serverTick).toBe(103);
+  });
+
+  it("缓存超上限时丢 tick 最小的并计数", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    for (const t of [106, 101, 105, 102, 104, 103]) {
+      store.applyEnvelope(updateEnvelope(t, { entered: [appearance(BigInt(t))] }), 0);
+    }
+    expect(store.pendingUpdates()).toEqual({ buffered: 4, dropped: 2 });
+    store.applyEnvelope(snapshotEnvelope(100, []), 10);
+    expect(entered(store)).toEqual([103n, 104n, 105n, 106n]);
+    expect(store.pendingUpdates()).toEqual({ buffered: 0, dropped: 2 });
+  });
+
+  it("同 tick 重复到达只缓存一份", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(updateEnvelope(101, { entered: [appearance(9n)] }), 0);
+    store.applyEnvelope(updateEnvelope(101, { entered: [appearance(9n)] }), 0);
+    expect(store.pendingUpdates().buffered).toBe(1);
+  });
+
+  it("clearPending 清空缓存与计数，之后的快照不再应用旧增量", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    for (const t of [101, 102, 103, 104, 105]) store.applyEnvelope(updateEnvelope(t, { entered: [appearance(BigInt(t))] }), 0);
+    store.clearPending();
+    expect(store.pendingUpdates()).toEqual({ buffered: 0, dropped: 0 });
+    store.applyEnvelope(snapshotEnvelope(100, []), 10);
+    expect(entered(store)).toEqual([]);
+  });
+});

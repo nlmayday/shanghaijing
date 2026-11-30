@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DownlinkMessage, NetClient } from "../../net";
+import type { ConnectionState, DownlinkMessage, NetClient } from "../../net";
 import { bindWorldStore } from "./bind";
 import { createWorldStore } from "./store";
 import { appearance, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
@@ -66,5 +66,28 @@ describe("接到网络层下行", () => {
     expect(net.listeners()).toBe(0);
     net.emit(push(snapshotEnvelope(5, [])));
     expect(store.get().phase).toBe("empty");
+  });
+});
+
+describe("重连清空快照前缓存", () => {
+  it("连接状态进入 reconnecting 时清空缓存", () => {
+    const net = fakeNet();
+    const stateListeners = new Set<(s: ConnectionState) => void>();
+    const store = createWorldStore(TEST_PARAMS);
+    bindWorldStore(
+      {
+        ...net,
+        subscribeState(l) {
+          stateListeners.add(l);
+          return () => stateListeners.delete(l);
+        },
+      },
+      store,
+      () => 0,
+    );
+    net.emit(push(updateEnvelope(101, { entered: [appearance(9n)] })));
+    expect(store.pendingUpdates().buffered).toBe(1);
+    stateListeners.forEach((l) => l({ status: "reconnecting", attempt: 1 }));
+    expect(store.pendingUpdates().buffered).toBe(0);
   });
 });

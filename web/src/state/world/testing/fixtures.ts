@@ -21,6 +21,7 @@ export const TEST_PARAMS: WorldParams = {
   maxExtrapolationMs: 250,
   maxSamplesPerEntity: 8,
   clockRiseSmoothingPermille: 50,
+  maxPendingUpdates: 4,
 };
 
 export const SELF_ID = 1n;

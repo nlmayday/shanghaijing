@@ -13,6 +13,7 @@ export const DEFAULT_WORLD_PARAMS: WorldParams = {
   maxExtrapolationMs: params.maxExtrapolationMs,
   maxSamplesPerEntity: params.maxSamplesPerEntity,
   clockRiseSmoothingPermille: params.clockRiseSmoothingPermille,
+  maxPendingUpdates: params.maxPendingUpdates,
 };
 
 export function createDefaultWorldStore(): WorldStore {

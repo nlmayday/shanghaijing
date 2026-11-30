@@ -3,5 +3,6 @@
   "interpolationDelayTicks": 2,
   "maxExtrapolationMs": 250,
   "maxSamplesPerEntity": 8,
-  "clockRiseSmoothingPermille": 50
+  "clockRiseSmoothingPermille": 50,
+  "maxPendingUpdates": 64
 }
