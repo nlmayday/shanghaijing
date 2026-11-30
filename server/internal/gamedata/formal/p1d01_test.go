@@ -31,8 +31,19 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 9 {
-		t.Errorf("%d keys, want 9: %v", len(got), got)
+	if len(got) != 15 {
+		t.Errorf("%d keys, want 15: %v", len(got), got)
+	}
+	// Monster AI (DEC-2026-136①): the first three are design values (10§4:
+	// aggro decay 2% per second, switch hysteresis 10%, leash return after 3 s);
+	// stuck detection, repath interval and the per-tick decision budget are
+	// placeholders, design gives no value.
+	for k, v := range map[string]int64{"world_runtime.aggro_decay_per_s_bps": 200, "world_runtime.aggro_hysteresis_bps": 1000,
+		"world_runtime.leash_return_ms": 3000, "world_runtime.stuck_detect_ms": 3000, "world_runtime.repath_interval_ms": 500,
+		"world_runtime.ai_decision_budget_per_tick": 64} {
+		if n, ok := got[k].(int64); !ok || n != v {
+			t.Errorf("%s = %v, want %d", k, got[k], v)
+		}
 	}
 	// The last four keys are placeholders, design gives no value: the A13
 	// spawn placement constants (DEC-2026-135) and the downlink budget (P1-A07).

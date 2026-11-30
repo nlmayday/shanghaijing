@@ -26,3 +26,10 @@ params:
   world_runtime.spawn_safe_zone_margin_m: {type: _m, value: 5}
   world_runtime.spawn_max_attempts: {type: _count, value: 32}
   world_runtime.downlink_tick_budget_bytes: {type: _bytes, value: 2048}
+  # 怪物 AI（DEC-2026-136①）；后三项占位，设计未给。
+  world_runtime.aggro_decay_per_s_bps: {type: _bps, value: 200}
+  world_runtime.aggro_hysteresis_bps: {type: _bps, value: 1000}
+  world_runtime.leash_return_ms: {type: _ms, value: 3000}
+  world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
+  world_runtime.repath_interval_ms: {type: _ms, value: 500}
+  world_runtime.ai_decision_budget_per_tick: {type: _count, value: 64}

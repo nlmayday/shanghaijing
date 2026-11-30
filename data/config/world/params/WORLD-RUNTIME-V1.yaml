@@ -27,3 +27,11 @@ params:
   world_runtime.spawn_max_attempts: {type: _count, value: 32}
   # 占位，设计未给（P1-A07）：单连接单 tick 下行字节上限。
   world_runtime.downlink_tick_budget_bytes: {type: _bytes, value: 2048}
+  # 怪物 AI（DEC-2026-136①）。设计值，02_requirements/10§4：仇恨每秒衰减 2%、当前目标 10% 迟滞保护、离开合法战区 3 秒后回位。
+  world_runtime.aggro_decay_per_s_bps: {type: _bps, value: 200}
+  world_runtime.aggro_hysteresis_bps: {type: _bps, value: 1000}
+  world_runtime.leash_return_ms: {type: _ms, value: 3000}
+  # 占位，设计未给（DEC-2026-136①）：卡住判定、重寻路间隔、每 tick 的 AI 决策预算。
+  world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
+  world_runtime.repath_interval_ms: {type: _ms, value: 500}
+  world_runtime.ai_decision_budget_per_tick: {type: _count, value: 64}

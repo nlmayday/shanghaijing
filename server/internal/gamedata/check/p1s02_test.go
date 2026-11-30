@@ -13,15 +13,21 @@ import (
 
 func p1s02Params(f *fixture) {
 	f.paramSet("world", "WORLD-RUNTIME-V1", map[string]any{
-		"world_runtime.tick_hz":                    p("_hz", int64(20)),
-		"world_runtime.snapshot_interval_ms":       p("_ms", int64(60000)),
-		"world_runtime.aoi_enter_radius_m":         p("_m", int64(40)),
-		"world_runtime.aoi_leave_radius_m":         p("_m", int64(44)),
-		"world_runtime.zone_queue_cap":             p("_count", int64(1024)),
-		"world_runtime.spawn_clearance_m":          p("_m", int64(1)),
-		"world_runtime.spawn_safe_zone_margin_m":   p("_m", int64(5)),
-		"world_runtime.spawn_max_attempts":         p("_count", int64(32)),
-		"world_runtime.downlink_tick_budget_bytes": p("_bytes", int64(2048)),
+		"world_runtime.tick_hz":                     p("_hz", int64(20)),
+		"world_runtime.snapshot_interval_ms":        p("_ms", int64(60000)),
+		"world_runtime.aoi_enter_radius_m":          p("_m", int64(40)),
+		"world_runtime.aoi_leave_radius_m":          p("_m", int64(44)),
+		"world_runtime.zone_queue_cap":              p("_count", int64(1024)),
+		"world_runtime.spawn_clearance_m":           p("_m", int64(1)),
+		"world_runtime.spawn_safe_zone_margin_m":    p("_m", int64(5)),
+		"world_runtime.spawn_max_attempts":          p("_count", int64(32)),
+		"world_runtime.downlink_tick_budget_bytes":  p("_bytes", int64(2048)),
+		"world_runtime.aggro_decay_per_s_bps":       p("_bps", int64(200)),
+		"world_runtime.aggro_hysteresis_bps":        p("_bps", int64(1000)),
+		"world_runtime.leash_return_ms":             p("_ms", int64(3000)),
+		"world_runtime.stuck_detect_ms":             p("_ms", int64(3000)),
+		"world_runtime.repath_interval_ms":          p("_ms", int64(500)),
+		"world_runtime.ai_decision_budget_per_tick": p("_count", int64(64)),
 	})
 	f.paramSet("account", "ACCOUNT-AUTH-RATE-V1", map[string]any{
 		"account.fail_window_ms": p("_ms", int64(900000)), "account.fail_count": p("_count", int64(5)),

@@ -17,8 +17,9 @@ var p1s02Sets = []struct {
 	domain, id string
 	keys       int
 }{
-	{"world", "WORLD-RUNTIME-V1", 9}, // + zone_queue_cap (DEC-2026-129), spawn placement x3 (DEC-2026-135), downlink budget
-	{"world", "WORLD-NET-V1", 10},    // DEC-2026-116 net.request_timeout_ms
+	{"world", "WORLD-RUNTIME-V1", 15}, // + monster AI x6 (DEC-2026-136①)
+	//// + zone_queue_cap (DEC-2026-129), spawn placement x3 (DEC-2026-135), downlink budget
+	{"world", "WORLD-NET-V1", 10}, // DEC-2026-116 net.request_timeout_ms
 	{"account", "ACCOUNT-AUTH-RATE-V1", 11},
 	{"account", "ACCOUNT-SESSION-V1", 3},
 	{"account", "ACCOUNT-PASSWORD-V1", 9},

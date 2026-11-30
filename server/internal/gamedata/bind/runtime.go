@@ -36,6 +36,17 @@ type WorldRuntime struct {
 	// DownlinkTickBudgetBytes is world_runtime.downlink_tick_budget_bytes:
 	// per-connection downlink byte limit of one tick (placeholder, P1-A07).
 	DownlinkTickBudgetBytes int64
+	// Monster AI (DEC-2026-136①). AggroDecayPerSec (world_runtime.aggro_decay_per_s_bps,
+	// 2% a second), AggroHysteresis (aggro_hysteresis_bps, 10%) and LeashReturn
+	// (leash_return_ms, 3 s) are design values of 02_requirements/10§4;
+	// StuckDetect (stuck_detect_ms), RepathInterval (repath_interval_ms) and
+	// AIDecisionBudget (ai_decision_budget_per_tick) are placeholders.
+	AggroDecayPerSec num.BPS
+	AggroHysteresis  num.BPS
+	LeashReturn      num.Millis
+	StuckDetect      num.Millis
+	RepathInterval   num.Millis
+	AIDecisionBudget int64
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -178,12 +189,23 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		SpawnSafeZoneMargin:     p.metres("world_runtime.spawn_safe_zone_margin_m"),
 		SpawnMaxAttempts:        p.int("world_runtime.spawn_max_attempts"),
 		DownlinkTickBudgetBytes: p.int("world_runtime.downlink_tick_budget_bytes"),
+
+		AggroDecayPerSec: num.BPS(p.int("world_runtime.aggro_decay_per_s_bps")),
+		AggroHysteresis:  num.BPS(p.int("world_runtime.aggro_hysteresis_bps")),
+		LeashReturn:      p.millis("world_runtime.leash_return_ms"),
+		StuckDetect:      p.millis("world_runtime.stuck_detect_ms"),
+		RepathInterval:   p.millis("world_runtime.repath_interval_ms"),
+		AIDecisionBudget: p.int("world_runtime.ai_decision_budget_per_tick"),
 	}
 	if err := p.done(); err != nil {
 		return WorldRuntime{}, err
 	}
 	if out.TickHz < 1 || out.ZoneQueueCap < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
 		return WorldRuntime{}, fmt.Errorf("bind %s: tick_hz %d, AOI radii %d..%d mm", WorldRuntimeSet, out.TickHz, out.AOIEnterRadius, out.AOILeaveRadius)
+	}
+	if out.LeashReturn < 1 || out.StuckDetect < 1 || out.RepathInterval < 1 || out.AIDecisionBudget < 1 ||
+		out.AggroDecayPerSec > 10000 || out.AggroHysteresis > 10000 {
+		return WorldRuntime{}, fmt.Errorf("bind %s: monster AI parameters out of range: %+v", WorldRuntimeSet, out)
 	}
 	if out.SpawnMaxAttempts < 1 || out.DownlinkTickBudgetBytes < 1 || out.SpawnClearance < 0 || out.SpawnSafeZoneMargin < 0 {
 		return WorldRuntime{}, fmt.Errorf("bind %s: spawn attempts %d, clearance %d mm, safe zone margin %d mm, downlink budget %d bytes",

@@ -24,7 +24,8 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := (WorldRuntime{TickHz: 20, SnapshotInterval: 60000, AOIEnterRadius: 40000, AOILeaveRadius: 44000, ZoneQueueCap: 1024,
-		SpawnClearance: 1000, SpawnSafeZoneMargin: 5000, SpawnMaxAttempts: 32, DownlinkTickBudgetBytes: 2048}); rt != want {
+		SpawnClearance: 1000, SpawnSafeZoneMargin: 5000, SpawnMaxAttempts: 32, DownlinkTickBudgetBytes: 2048,
+		AggroDecayPerSec: 200, AggroHysteresis: 1000, LeashReturn: 3000, StuckDetect: 3000, RepathInterval: 500, AIDecisionBudget: 64}); rt != want {
 		t.Errorf("world runtime %+v, want %+v", rt, want)
 	}
 
