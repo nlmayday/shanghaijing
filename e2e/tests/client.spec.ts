@@ -112,3 +112,24 @@ test("世界页 #/world?units=50：画布存在，调试层能读到角色位置
   expect(Number.isFinite(x), "角色 x 坐标").toBe(true);
   expect(Number.isFinite(y), "角色 y 坐标").toBe(true);
 });
+
+// P1-D12 部署实测：技能区五格是 bottom-right 锚点，样式缺这条规则时格子落到左上角被自身框盖住。
+// 样张页技能区“正常”状态里，普攻键要可见，且整格落在 HUD 画面的右下四分之一内（世界页用同一套 HUD 样式）。
+for (const vp of VIEWPORTS) {
+  test(`样张页 ${vp.name}：技能区普攻键在右下角`, async ({ page }) => {
+    await page.setViewportSize(vp.size);
+    await page.goto("/#/dev/gallery");
+    await page.getByRole("button", { name: vp.name, exact: true }).click();
+    const sample = page.locator('[data-control="skill-bar"] [data-sample-state="ready"]');
+    const screen = sample.locator(".gallery-screen--hud");
+    const slot = sample.getByTestId("hud-slot-skill-basic");
+    await expect(slot.locator("[data-testid^='skill-key-']")).toBeVisible();
+    const s = await screen.boundingBox();
+    const b = await slot.boundingBox();
+    if (!s || !b) throw new Error("没有 HUD 画面或普攻格");
+    expect(b.x, "普攻格左边在画面右半").toBeGreaterThan(s.x + s.width / 2);
+    expect(b.y, "普攻格上边在画面下半").toBeGreaterThan(s.y + s.height / 2);
+    expect(b.x + b.width, "普攻格不出右边").toBeLessThanOrEqual(s.x + s.width + 1);
+    expect(b.y + b.height, "普攻格不出下边").toBeLessThanOrEqual(s.y + s.height + 1);
+  });
+}

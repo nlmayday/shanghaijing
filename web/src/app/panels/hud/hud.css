@@ -29,6 +29,13 @@
   margin-left: calc(var(--hw) * var(--u) / -2);
 }
 
+/* 技能区：x、y 是离右边、下边的距离（hud-layout.ts placeRects 同口径）。 */
+.hud__slot[data-anchor="bottom-right"] {
+  top: auto;
+  right: calc(var(--hx) * var(--u));
+  bottom: calc(var(--hy) * var(--u));
+}
+
 /* 框体：自身与目标共用 */
 .hud-self,
 .hud-target {
