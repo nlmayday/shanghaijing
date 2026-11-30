@@ -1,0 +1,148 @@
+// Package entity is a map's entity table (P1-A03): players, monsters and
+// training dummies share one entity type with position, facing, move speed
+// and action state (05_technology/01 §3 第 3 条: players and monsters share
+// the movement, damage, skill and status contracts). Only the map loop
+// touches a table.
+package entity
+
+import (
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/world/move"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// ID is a map-local entity ID (EntityRef.entity_id), assigned in increasing
+// order by the table and never reused within a map instance.
+type ID uint64
+
+// Kind is what an entity is.
+type Kind uint8
+
+// Entity kinds (EntityKind in common_types.proto).
+const (
+	Player Kind = iota + 1
+	Monster
+	Dummy
+)
+
+// Action is the entity's action state as far as movement cares
+// (DEC-2026-120①). The cast state machine (P1-A09) and control states
+// (P1-A11) set it.
+type Action uint8
+
+// Action states.
+const (
+	ActionFree    Action = iota
+	ActionCasting        // in a skill windup
+	ActionLocked         // action-locked by a control state
+)
+
+// Entity is one entity of a map.
+type Entity struct {
+	ID        ID
+	Kind      Kind
+	Character port.CharacterID // players only
+	Template  string           // monster or dummy template ID
+	// Move holds the authoritative position, facing and motion.
+	Move move.Mover
+	// Stats is the current attribute snapshot (P1-A08 keeps it current);
+	// the move speed is read from it, never from the client.
+	Stats  attr.Snapshot
+	Action Action
+	Alive  bool
+}
+
+// Speed is the authoritative move speed in mm/s (attr.EffectiveMoveSpeed).
+func (e *Entity) Speed() int64 { return attr.EffectiveMoveSpeed(e.Stats) }
+
+// Lock is the movement lock of the entity's current state.
+func (e *Entity) Lock() move.Lock {
+	switch {
+	case !e.Alive:
+		return move.Dead
+	case e.Action == ActionCasting:
+		return move.Casting
+	case e.Action == ActionLocked:
+		return move.Locked
+	default:
+		return move.Free
+	}
+}
+
+// Table holds a map's entities. Iteration is in ID order, so every pass
+// over the table is deterministic.
+type Table struct {
+	byID   map[ID]*Entity
+	byChar map[port.CharacterID]*Entity
+	order  []*Entity // ascending ID
+	last   ID
+}
+
+// NewTable returns an empty table.
+func NewTable() *Table {
+	return &Table{byID: map[ID]*Entity{}, byChar: map[port.CharacterID]*Entity{}}
+}
+
+// Add inserts e with the next ID and returns the stored entity. A player
+// whose character is already in the table is refused.
+func (t *Table) Add(e Entity) (*Entity, error) {
+	if e.Kind == Player {
+		if e.Character <= 0 {
+			return nil, fmt.Errorf("entity: player without character ID")
+		}
+		if _, dup := t.byChar[e.Character]; dup {
+			return nil, fmt.Errorf("entity: character %d already in map", e.Character)
+		}
+	}
+	t.last++
+	e.ID = t.last
+	p := &e
+	t.byID[p.ID] = p
+	t.order = append(t.order, p)
+	if p.Kind == Player {
+		t.byChar[p.Character] = p
+	}
+	return p, nil
+}
+
+// Get returns the entity with id.
+func (t *Table) Get(id ID) (*Entity, bool) {
+	e, ok := t.byID[id]
+	return e, ok
+}
+
+// ByCharacter returns the player entity of character c.
+func (t *Table) ByCharacter(c port.CharacterID) (*Entity, bool) {
+	e, ok := t.byChar[c]
+	return e, ok
+}
+
+// Remove deletes the entity with id and reports whether it was there.
+func (t *Table) Remove(id ID) bool {
+	e, ok := t.byID[id]
+	if !ok {
+		return false
+	}
+	delete(t.byID, id)
+	if e.Kind == Player {
+		delete(t.byChar, e.Character)
+	}
+	for i, x := range t.order {
+		if x == e {
+			copy(t.order[i:], t.order[i+1:])
+			t.order[len(t.order)-1] = nil
+			t.order = t.order[:len(t.order)-1]
+			break
+		}
+	}
+	return true
+}
+
+// Len is the number of entities.
+func (t *Table) Len() int { return len(t.order) }
+
+// All returns the entities in ID order. The slice is the table's own and
+// is valid until the next Add or Remove; callers must not modify it.
+func (t *Table) All() []*Entity { return t.order }
