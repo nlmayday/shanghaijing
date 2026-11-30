@@ -33,7 +33,7 @@ func (s *Scene) check(t zone.Tick, cmd *port.Command, e *entity.Entity, rep geom
 	if !e.Guard.Ready() {
 		e.Guard.Init(rules, e.Move.Pos(), t.At, e.Speed())
 	}
-	v := e.Guard.Check(rules, t.At, e.Speed(), e.Move.Pos(), rep, turns)
+	v := e.Guard.Check(rules, t.At, e.Speed(), e.Move.Pos(), rep, turns, s.terrain)
 	if !v.Rejected {
 		return v
 	}

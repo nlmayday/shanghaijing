@@ -95,7 +95,7 @@ func newGuard(t *testing.T) (*move.Guard, *move.GuardRules) {
 // is charged.
 func TestGuardWithinCorrection(t *testing.T) {
 	g, r := newGuard(t)
-	v := g.Check(r, 50, speed, home, east(900), false)
+	v := g.Check(r, 50, speed, home, east(900), false, open)
 	if v.Reason != 0 || v.Rejected || g.Balance() != 5100 {
 		t.Fatalf("verdict %+v balance %d", v, g.Balance())
 	}
@@ -105,10 +105,10 @@ func TestGuardWithinCorrection(t *testing.T) {
 // the authoritative position.
 func TestGuardSegmentOverBalanceRejected(t *testing.T) {
 	g, r := newGuard(t)
-	if v := g.Check(r, 50, speed, home, east(4000), false); v.Reason != reasonDrift || v.Rejected || g.Balance() != 2000 {
+	if v := g.Check(r, 50, speed, home, east(4000), false, open); v.Reason != reasonDrift || v.Rejected || g.Balance() != 2000 {
 		t.Fatalf("4 m within a 6 m bucket: %+v balance %d", v, g.Balance())
 	}
-	v := g.Check(r, 60, speed, home, east(6500), false)
+	v := g.Check(r, 60, speed, home, east(6500), false, open)
 	if v.Reason != reasonBudget || !v.Rejected || !v.Violation {
 		t.Fatalf("2.5 m over a 2 m balance: %+v", v)
 	}
@@ -124,14 +124,14 @@ func TestGuardSegmentOverBalanceRejected(t *testing.T) {
 func TestGuardHeldPackets(t *testing.T) {
 	g, r := newGuard(t)
 	for k := int64(1); k <= 16; k++ { // 16 × 250 mm = 4 m = 800 ms at 5 m/s
-		if v := g.Check(r, 800, speed, home, east(250*k), false); v.Rejected {
+		if v := g.Check(r, 800, speed, home, east(250*k), false, open); v.Rejected {
 			t.Fatalf("held packet %d (%d mm): %+v", k, 250*k, v)
 		}
 	}
 	g, r = newGuard(t)
 	var first int64
 	for k := int64(1); k <= 28; k++ { // up to 7 m, beyond the 6 m cap
-		v := g.Check(r, 800, speed, home, east(250*k), false)
+		v := g.Check(r, 800, speed, home, east(250*k), false, open)
 		if v.Rejected && first == 0 {
 			first = 250 * k
 		}
@@ -148,7 +148,7 @@ func TestGuardHeldPackets(t *testing.T) {
 // SEC-001: a coordinate jump beyond a full bucket is JUMP.
 func TestGuardJump(t *testing.T) {
 	g, r := newGuard(t)
-	v := g.Check(r, 50, speed, home, east(20_000), false)
+	v := g.Check(r, 50, speed, home, east(20_000), false, open)
 	if v.Reason != reasonJump || !v.Rejected || !v.Violation {
 		t.Fatalf("20 m jump: %+v", v)
 	}
@@ -158,13 +158,13 @@ func TestGuardJump(t *testing.T) {
 // report is LAG: pulled back, not counted.
 func TestGuardLag(t *testing.T) {
 	g, r := newGuard(t)
-	g.Check(r, 100, speed, home, home, false) // accepted at 100
-	v := g.Check(r, 1200, speed, home, east(20_000), false)
+	g.Check(r, 100, speed, home, home, false, open) // accepted at 100
+	v := g.Check(r, 1200, speed, home, east(20_000), false, open)
 	if v.Reason != reasonLag || !v.Rejected || v.Violation || v.SinceAccept != 1100 {
 		t.Fatalf("after 1100 ms: %+v", v)
 	}
-	g.Check(r, 1300, speed, home, home, false)
-	if v := g.Check(r, 1400, speed, home, east(20_000), false); v.Reason != reasonJump {
+	g.Check(r, 1300, speed, home, home, false, open)
+	if v := g.Check(r, 1400, speed, home, east(20_000), false, open); v.Reason != reasonJump {
 		t.Fatalf("100 ms after an accepted report: %+v", v)
 	}
 }
@@ -177,7 +177,7 @@ func TestGuardComparesRecentPath(t *testing.T) {
 	for k := int64(1); k <= 20; k++ { // walk east 250 mm per tick for 1 s
 		g.Record(east(250*k), num.Millis(50*k))
 	}
-	if v := g.Check(r, 1000, speed, home, east(2000), false); v.Reason != 0 {
+	if v := g.Check(r, 1000, speed, home, east(2000), false, open); v.Reason != 0 {
 		t.Fatalf("report 600 ms behind: %+v", v)
 	}
 }
@@ -187,10 +187,10 @@ func TestGuardComparesRecentPath(t *testing.T) {
 func TestGuardDriftChargedOnce(t *testing.T) {
 	g, r := newGuard(t)
 	off := geom.Pt{X: home.X, Y: home.Y + 3000}
-	if v := g.Check(r, 50, speed, home, off, false); v.Reason != reasonDrift || g.Balance() != 3000 {
+	if v := g.Check(r, 50, speed, home, off, false, open); v.Reason != reasonDrift || g.Balance() != 3000 {
 		t.Fatalf("3 m drift: %+v balance %d", v, g.Balance())
 	}
-	if v := g.Check(r, 100, speed, home, off, false); v.Reason != 0 || g.Balance() != 3000+275 {
+	if v := g.Check(r, 100, speed, home, off, false, open); v.Reason != 0 || g.Balance() != 3000+275 {
 		t.Fatalf("same drift before the correction arrives: %+v balance %d", v, g.Balance())
 	}
 }
@@ -201,13 +201,13 @@ func TestGuardServerPlacementNotCharged(t *testing.T) {
 	g, r := newGuard(t)
 	far := geom.Pt{X: 500_000, Y: 500_000}
 	g.Placed(r, far, 100)
-	if v := g.Check(r, 150, speed, home, home, false); v.Rejected || g.Balance() != 6000 {
+	if v := g.Check(r, 150, speed, home, home, false, open); v.Rejected || g.Balance() != 6000 {
 		t.Fatalf("old place after a teleport: %+v balance %d", v, g.Balance())
 	}
-	if v := g.Check(r, 400, speed, home, far, false); v.Reason != 0 {
+	if v := g.Check(r, 400, speed, home, far, false, open); v.Reason != 0 {
 		t.Fatalf("client at the new place: %+v", v)
 	}
-	if v := g.Check(r, 450, speed, home, home, false); v.Reason != reasonJump {
+	if v := g.Check(r, 450, speed, home, home, false, open); v.Reason != reasonJump {
 		t.Fatalf("back at the old place after following: %+v", v)
 	}
 }
@@ -219,8 +219,8 @@ func TestGuardSpeedWindows(t *testing.T) {
 	var signals, disconnects []int
 	for k := 1; k <= 10; k++ {
 		now := num.Millis(k * 4000)
-		g.Check(r, now-100, speed, home, home, false) // keeps the last acceptance recent
-		v := g.Check(r, now, speed, home, east(20_000), false)
+		g.Check(r, now-100, speed, home, home, false, open) // keeps the last acceptance recent
+		v := g.Check(r, now, speed, home, east(20_000), false, open)
 		if !v.Violation {
 			t.Fatalf("jump %d not a violation: %+v", k, v)
 		}
@@ -246,7 +246,7 @@ func TestGuardSpeedWindows(t *testing.T) {
 func walked(t *testing.T) (*move.Guard, *move.GuardRules) {
 	g, r := newGuard(t)
 	for k := int64(1); k <= 30; k++ {
-		g.Check(r, num.Millis(50*k), speed, east(250*(k-1)), east(250*k), false)
+		g.Check(r, num.Millis(50*k), speed, east(250*(k-1)), east(250*k), false, open)
 		g.Record(east(250*k), num.Millis(50*k))
 	}
 	return g, r
@@ -276,13 +276,13 @@ func TestGuardAdoptsTurnPoint(t *testing.T) {
 		{"turn 0.6 m beside the path", geom.Pt{X: home.X + 6000, Y: home.Y + 600}, true, true, 300},
 	} {
 		g, r := walked(t)
-		v := g.Check(r, 1500, speed, at, c.rep, c.change)
+		v := g.Check(r, 1500, speed, at, c.rep, c.change, open)
 		if v.Adopt != c.adopt || v.Rewind != c.rewind || v.Reason != 0 {
 			t.Errorf("%s: %+v", c.name, v)
 		}
 	}
 	g, r := walked(t)
-	if v := g.Check(r, 1500, speed, at, geom.Pt{X: home.X + 6000, Y: home.Y + 3000}, true); v.Adopt || v.Reason != reasonDrift {
+	if v := g.Check(r, 1500, speed, at, geom.Pt{X: home.X + 6000, Y: home.Y + 3000}, true, open); v.Adopt || v.Reason != reasonDrift {
 		t.Errorf("turn 3 m off the path: %+v", v)
 	}
 }

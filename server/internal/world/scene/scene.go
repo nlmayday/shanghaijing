@@ -100,6 +100,27 @@ func (s *Scene) Visible(e *entity.Entity) []aoi.ID {
 	return s.views.Visible(aoi.ID(e.ID))
 }
 
+// Correction is the PositionCorrection a move report calls for, or nil
+// (P1-A05): the reason, the authoritative position and facing, and
+// last_accepted_seq (DEC-2026-120③). A07 sends it to the player.
+func (s *Scene) Correction(rep MoveReport) *pb.PositionCorrection {
+	reason := rep.Check.Reason
+	if reason == 0 && (rep.Result.Outcome == move.Rejected || rep.Result.Outcome == move.Partial) {
+		reason = rep.Result.Reason
+	}
+	e, ok := s.ents.Get(rep.Entity)
+	if reason == 0 || !ok {
+		return nil
+	}
+	p := e.Move.Pos()
+	return &pb.PositionCorrection{
+		Position:        &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)},
+		Facing:          &pb.Direction{AngleMdeg: e.Move.Facing()},
+		Reason:          reason,
+		LastAcceptedSeq: rep.Result.LastAccepted,
+	}
+}
+
 // Entities is the scene's entity table.
 func (s *Scene) Entities() *entity.Table { return s.ents }
 

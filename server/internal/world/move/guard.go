@@ -40,7 +40,11 @@ import (
 // at the claim and runs the rewound time at once (Verdict.Adopt, Rewind):
 // the client turned there one latency ago; starting anywhere else leaves
 // the two paths parallel and drifting. The claim already went through the
-// budget, so adoption costs nothing more.
+// budget and the path check, so adoption costs nothing more.
+//
+// After the budget a claimed segment is checked against the map (P1-A05):
+// outside it is OUT_OF_BOUNDS, through or into a blocker BLOCKED, both
+// rejections counted like the budget's.
 //
 // Non-LAG rejections enter the speed windows; reaching a window's count
 // raises a signal or a disconnect request, never a ban (auto_punish=false).
@@ -155,8 +159,9 @@ func (g *Guard) Balance() int64 { return g.budget.Balance() }
 
 // Check validates a client-submitted coordinate rep at server time now with
 // the entity's authoritative speed (mm/s) and authoritative position pos.
-// change says the intent changes the motion.
-func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.Pt, change bool) Verdict {
+// change says the intent changes the motion. terr is the map the claimed
+// segment is checked against (P1-A05); nil skips that check.
+func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.Pt, change bool, terr Terrain) Verdict {
 	g.budget.Refill(r.Budget, now, speed)
 	if g.state != inSync && now >= g.stateUntil {
 		g.state = inSync
@@ -168,21 +173,47 @@ func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.
 		}
 	}
 	seg := ceilSqrt(seg2)
-	if seg > g.budget.Balance() {
-		v := Verdict{From: from, To: rep, Allowed: g.budget.Balance(), Actual: seg, SinceAccept: now - g.lastAccept}
-		return g.reject(r, now, speed, pos, v)
+	v := Verdict{From: from, To: rep, Allowed: g.budget.Balance(), Actual: seg, SinceAccept: now - g.lastAccept}
+	if seg > v.Allowed {
+		return g.reject(r, now, speed, pos, v, 0)
+	}
+	near, d2, at := g.path.nearest(rep)
+	if reason := pathReason(terr, from, near, rep); reason != 0 {
+		return g.reject(r, now, speed, pos, v, reason)
 	}
 	g.budget.TrySpend(seg)
 	g.claim, g.lastAccept = rep, now
 	if chosen >= 0 {
 		g.anchors.taken(chosen)
 	}
-	return g.deviation(r, pos, rep, change, now)
+	return g.deviation(r, pos, rep, change, now, near, d2, at)
 }
 
-// deviation compares an accepted claim with the authority's recent path.
-func (g *Guard) deviation(r *GuardRules, pos, rep geom.Pt, change bool, now num.Millis) Verdict {
-	near, d2, at := g.path.nearest(rep)
+// pathReason checks a claimed segment against the map after the budget
+// (05_technology/01 §8.1 “路径”, P1-A05): a claim outside the map is
+// OUT_OF_BOUNDS; one inside a blocker, or reached from neither the previous
+// claim nor the nearest authoritative point without touching a blocker,
+// is BLOCKED. Allowing either start keeps a claim just past a corner the
+// client walked round (whose chord from the previous claim may clip the
+// corner) from counting as cutting it.
+func pathReason(terr Terrain, from, near, rep geom.Pt) pb.CorrectionReason {
+	if terr == nil {
+		return 0
+	}
+	size := terr.Size()
+	switch {
+	case rep.X < 0 || rep.Y < 0 || rep.X > size.X || rep.Y > size.Y:
+		return pb.CorrectionReason_CORRECTION_REASON_OUT_OF_BOUNDS
+	case !terr.Standable(rep) || (terr.SegmentBlocked(from, rep) && terr.SegmentBlocked(near, rep)):
+		return pb.CorrectionReason_CORRECTION_REASON_BLOCKED
+	}
+	return 0
+}
+
+// deviation compares an accepted claim with the authority's recent path
+// (near is its nearest point, d2 the squared distance, at the server time
+// the authority was there).
+func (g *Guard) deviation(r *GuardRules, pos, rep geom.Pt, change bool, now num.Millis, near geom.Pt, d2 int64, at num.Millis) Verdict {
 	if d2 <= r.Correction*r.Correction {
 		if g.state == afterPlacement {
 			g.state = inSync
@@ -201,9 +232,13 @@ func (g *Guard) deviation(r *GuardRules, pos, rep geom.Pt, change bool, now num.
 	return Verdict{Reason: pb.CorrectionReason_CORRECTION_REASON_DRIFT, From: near, To: rep, Actual: ceilSqrt(d2)}
 }
 
-func (g *Guard) reject(r *GuardRules, now num.Millis, speed int64, pos geom.Pt, v Verdict) Verdict {
+// reject rejects a claimed segment and pulls the player back: for reason
+// (a path check), or when 0 for the budget (LAG, JUMP or BUDGET).
+func (g *Guard) reject(r *GuardRules, now num.Millis, speed int64, pos geom.Pt, v Verdict, reason pb.CorrectionReason) Verdict {
 	v.Rejected = true
 	switch {
+	case reason != 0:
+		v.Reason = reason
 	case v.SinceAccept > r.Lag:
 		v.Reason = pb.CorrectionReason_CORRECTION_REASON_LAG
 	case v.Actual > r.Budget.Cap(speed):

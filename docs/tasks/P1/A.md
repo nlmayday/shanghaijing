@@ -76,17 +76,18 @@
   - 完成标准：SEC-001、SEC-004、SEC-007 对应测试通过；`BenchmarkMoveValidate` 单次不超过 2 微秒（工程初值，P1 首次实测后复核）
   - 交付说明：`world/move` 的 `Budget`（桶）与 `Guard`（每个玩家一份，`Entity.Guard`），参数由 `move.GuardRulesFrom(bind.AntiCheat, tick_hz)` 全部取自 `anti_cheat_rules`。桶上限 = 权威移速 × `move_tolerance_ratio_fp` × `move_bucket_window_ms`（向下取整到毫米）+ `move_bucket_slack_m` 一次；补充按服务端时间，每次向下取整到毫米、不足 1 毫米的余数留到下次（DEC-2026-107①，长期不少给）；权威移速取实体的 `attr.EffectiveMoveSpeed`（已含 `cap.move_speed.*` 封顶，DEC-2026-129①）。上报位置（`MoveIntent`/`MoveStop` 的 `reported_position`）查两样：①预算桶走客户端自己的轨迹——上一个受理的上报点到本点是一段客户端提交的位移，超余额拒绝并回拉（超满桶记 `JUMP`，否则 `BUDGET`，距上次受理超 `lag_threshold_ms` 记 `LAG` 不计违规）；②与权威近 2×`lag_threshold_ms` 的轨迹（每 tick 一点连成折线）比偏差，超 `client_correction_m` 发 `DRIFT` 纠正（不计违规，A05 补阻挡）。上报从不直接改权威位置；只在“改变运动”（换向、停步、折线）且上报点落在权威轨迹上、回溯不超过 `lag_threshold_ms` 时，新的一段从该点起并立刻补跑回溯的时长（`Verdict.Adopt`/`Rewind`，否则两边路径平行漂移、每次纠正后循环）。纠正或服务端放置后，客户端在收到前仍沿旧轨迹上报：最近 4 个纠正点都可作上报段起点，一个往返内不重复发 `DRIFT`。服务端放置走 `scene.Place`（传送、复活、技能位移），不扣预算。非 `LAG` 拒绝进两档窗口：10 秒 3 次发 `security.cheat.signal`（`action=OBSERVE`，同一窗口跨度内只发一次），60 秒 10 次再发一条 `action=DISCONNECT` 并经 `port.Downlink.Disconnect` 断开（码暂用 `RATE_ABUSE_DISCONNECTED`，见合同变更），不封禁。`security.movement.rejected` 字段：`reason`（`BUDGET` 记 `SPEED`，`OUT_OF_BOUNDS` 记 `BLOCKED`）、`from_pos`/`to_pos`（“x,y” 毫米）、`allowed_m`/`actual_m`（三位小数米）、`dt_ms`、`map_id`。折线超 `path_max_points` 整条拒绝、不移动、`Result.Code = PROTOCOL_VIOLATION`，暂不计信号（DEC-2026-129）。`zone.Config.QueueCap` 改读 `world_runtime.zone_queue_cap`，`DefaultQueueCap` 删除。弱网测试按 P1-C06 预测器的发包方式（变向即发、走动中每 tick 重发、收到纠正即对齐）：300 毫秒单程、8% 丢包（重传一个往返，队头阻塞），10 分钟；`-race` 跑 1 个种子，非 race 跑 8 个，另以 100 个种子手工验证均为 0。实测（开发本机，负载均值约 40）：`BenchmarkMoveValidate` 约 0.6 微秒、零分配；接受与拒绝路径零分配有测试
 
-- [ ] **P1-A05 路径与阻挡校验、位置纠正**（S；依赖 P1-A02、P1-A04）
+- [x] **P1-A05 路径与阻挡校验、位置纠正**（S；依赖 P1-A02、P1-A04）
   - 依据：`05_technology/01`§8.1“路径”“表现纠正”两行；`02_requirements/09`§9 末段；FR-MOVE-002
   - 测试先行：
-    - [ ] 沿阻挡多边形边缘贴边走：不误判（SEC-002）
-    - [ ] 穿角、穿墙：拒绝并回拉，原因记 `BLOCKED`（SEC-002）
-    - [ ] 终点在地图范围外：拒绝
-    - [ ] 客户端上报位置与权威位置偏差超过配置阈值：下发位置纠正，不单独记违规
+    - [x] 沿阻挡多边形边缘贴边走：不误判（SEC-002）
+    - [x] 穿角、穿墙：拒绝并回拉，原因记 `BLOCKED`（SEC-002）
+    - [x] 终点在地图范围外：拒绝
+    - [x] 客户端上报位置与权威位置偏差超过配置阈值：下发位置纠正，不单独记违规
   - 实现：
-    - [ ] 每段位移先过预算桶，再做线段与阻挡相交检测
-    - [ ] 位置纠正消息带原因码，供客户端显示与排查
+    - [x] 每段位移先过预算桶，再做线段与阻挡相交检测
+    - [x] 位置纠正消息带原因码，供客户端显示与排查
   - 完成标准：SEC-002 对应测试通过。P1-D09 的机器人“非法移动”套件里穿墙、穿角两项在 D09 完成时回归，不阻塞本任务勾选
+  - 交付说明：`move.Guard.Check` 多一个地图参数（`move.Terrain`，场景传自己的地图），预算通过后再查线段：上报点出图记 `OUT_OF_BOUNDS`，在阻挡内或从上一个受理的上报点与从权威轨迹最近点出发都碰阻挡记 `BLOCKED`（两个起点任一可达即放行，避免客户端绕过拐角时两次上报的弦切到角被误判），两者都是拒绝、计入违规窗口、回拉；不扣预算。阻挡判定用 `mapdata` 的边表规则（贴边、擦顶点、沿边都算碰，`rules/geom`），与客户端预测同一条规则。意图本身的折线逐段检查沿用 A03（`OUT_OF_BOUNDS`、`BLOCKED`、合法前缀照走）。偏差超 `client_correction_m` 发 `DRIFT`（A04 已实现，不计违规、不发拒绝事件）。纠正消息：`scene.Correction(MoveReport)` 给出 `PositionCorrection`（原因码取上报检查的原因，没有则取意图被拒或部分受理的原因；位置与朝向取权威当前值；`last_accepted_seq`，DEC-2026-120③），没有要纠正的返回空，A07 负责下发。测试：w01 的 `blk_qh_1` 东边外侧 100 毫米贴边走 38 米不误判；过其 (20,100) 顶点的切角记 `BLOCKED`；0.2 米薄墙穿越记 `BLOCKED`；出图记 `OUT_OF_BOUNDS`；四种纠正消息（`JUMP`、`DRIFT` 不发事件、`ACTION_LOCKED`、受理无纠正）。实测（开发本机）：`BenchmarkMoveValidate`（含地图检查）约 0.2–0.6 微秒、零分配
 
 - [x] **P1-A06 可见范围**（M；依赖 P1-A03）
   - 依据：`05_technology/01`§4.1 的 `aoi_enter_radius_m`、`aoi_leave_radius_m`；`02_requirements/09`§3.3；`04_ux/02`§2 末段、§9；FR-AOI-001、NFR-CAP-001
