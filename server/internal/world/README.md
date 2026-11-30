@@ -17,6 +17,7 @@
 | `aoi` | 可见范围（P1-A06）：均匀网格（边长取离开半径），进入、离开半径滞回，整数毫米；每个观察者一份有序可见集合，`Update` 返回进入与离开事件 |
 | `mapdata`、`mapdata/nav` | 地图烘焙产物加载、站立与线段判定、安全区与点位查询、寻路（P1-A02） |
 | `sync` | 下行汇总（P1-A07）：首帧完整快照，之后每 tick 按观察者合并进入、离开、变化实体的移动、战斗事件与位置纠正成一帧，经 `port.Downlink` 发出；单连接单 tick 字节预算只截移动（由近到远），截掉的下一 tick 补发 |
+| `attrs` | 属性聚合接入（P1-A08）：实体来源变化时整体重算（先永久层后战斗层），当前生命灵力经 `attr.FollowMax` 跟随；提供者 `Realm`（裸装加基础暴击与灵力恢复）、`GM`；怪物面板 `Monster`（`matrix.MonsterPanel`）；`Calls()` 计数供“来源不变不聚合”断言 |
 | `port` | 跨线值类型与接口（P1-S04） |
 | `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |
 
@@ -53,6 +54,9 @@
 | `ApplyConditions(p, s Snapshot, ctx)` | 快照与本次结算的条件标签 | `Snapshot, error` | 每次结算前，条件来源按当时标签计入（规则 A4） |
 | `FollowMax(current, newMax int64)` | 当前值、新上限 | `int64` | 面板替换时当前生命、灵力跟随上限，只此一处（规则 A3） |
 | `EffectiveMoveSpeed(s Snapshot)` | 快照 | `int64`（毫米/秒） | 移动预算与路径校验（P1-A04、A05） |
+| `RegenMP(mp, mpMax, regenBPS, elapsed, carry)` | 当前与上限灵力、`MP_REGEN`、经过毫秒、余数 | 新灵力、新余数 | 每 tick 效果阶段（P1-A08） |
+| `realm.Anchors(p, node)`、`realm.NakedSources(p, node, class)` | 境界参数、节点、门派 | 锚点；裸装来源 | 角色进图、突破时换 `attrs.Realm`（P1-A08） |
+| `matrix.MonsterPanel(p, tier, anchors)` | 怪物层级与节点锚点 | 生命、防御、攻击上下限、普攻周期 | 怪物生成（P1-A08、A13） |
 
 ### 2.2 伤害、护盾、持续伤害（`rules/combat`）
 

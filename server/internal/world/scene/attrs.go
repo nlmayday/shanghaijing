@@ -1,0 +1,77 @@
+package scene
+
+import (
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// AttrCalls is the number of attribute aggregations so far (P1-A08: none
+// while no entity's sources change).
+func (s *Scene) AttrCalls() uint64 {
+	if s.attrs == nil {
+		return 0
+	}
+	return s.attrs.Calls()
+}
+
+// AttrErrors counts failed recomputations; the entity keeps its previous
+// panel and stays stale, so the next tick retries.
+func (s *Scene) AttrErrors() uint64 { return s.attrErrs }
+
+// refresh recomputes the panels whose sources changed, once per tick
+// before movement, and tells each player which of its stats changed.
+func (s *Scene) refresh(t zone.Tick) {
+	if s.attrs == nil {
+		return
+	}
+	for _, e := range s.ents.All() {
+		if !e.Attrs.Dirty() {
+			continue
+		}
+		old := e.Stats.Values
+		if _, err := s.attrs.Refresh(e); err != nil {
+			s.attrErrs++
+			continue
+		}
+		if e.Kind == entity.Player {
+			s.attrSync(t, e, &old)
+		}
+	}
+}
+
+// attrSync emits AttributesSync with the changed stats to the player only.
+func (s *Scene) attrSync(t zone.Tick, e *entity.Entity, old *[attr.NumStats]int64) {
+	msg := &pb.AttributesSync{PanelVersion: e.Stats.PanelVersion}
+	for i, id := range attr.AllStats() {
+		if v := e.Stats.Values[i]; v != old[i] {
+			msg.Stats = append(msg.Stats, &pb.StatEntry{StatId: string(id), Value: v})
+		}
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
+		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_AttributesSync{AttributesSync: msg}}})
+}
+
+// regen restores mana by MP_REGEN for the time since the previous tick
+// (02_requirements/05 §2.1, regen_in_combat true), living entities only.
+func (s *Scene) regen(t zone.Tick) {
+	elapsed := t.At - s.regenAt
+	if !s.regenSeen {
+		elapsed = 0
+	}
+	s.regenAt, s.regenSeen = t.At, true
+	if elapsed <= 0 {
+		return
+	}
+	mpMax, _ := attr.StatMPMax.Index()
+	rate, _ := attr.StatMPRegen.Index()
+	for _, e := range s.ents.All() {
+		if !e.Alive {
+			continue
+		}
+		c := &e.Combat
+		c.MP, c.MPCarry = attr.RegenMP(c.MP, e.Stats.Values[mpMax], e.Stats.Values[rate], elapsed, c.MPCarry)
+	}
+}

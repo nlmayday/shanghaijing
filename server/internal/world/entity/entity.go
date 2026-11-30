@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -48,10 +49,17 @@ type Cooldown struct {
 	Total   num.Millis // full length of this cooldown, for the button
 }
 
-// Combat is the entity's combat state besides its stats (P1-A07 sends it,
-// P1-A08 keeps it current).
+// Combat is the entity's combat component besides its stats (P1-A08):
+// current HP and MP, shields, the basic attack interval and the cooldown
+// table. Current HP and MP follow their maxima only through
+// attr.FollowMax when the panel is replaced (rule A3).
 type Combat struct {
-	HP, MP    int64
+	HP, MP int64
+	// MPCarry is the regeneration below one MP carried to the next tick
+	// (attr.RegenMP units).
+	MPCarry   int64
+	Shields   []combat.Shield
+	Interval  num.Millis // monsters: basic attack interval (02_requirements/10 §2)
 	Cooldowns []Cooldown
 }
 
@@ -77,8 +85,11 @@ type Entity struct {
 	Move move.Mover
 	// Guard checks the player's client-submitted coordinates (P1-A04).
 	Guard move.Guard
-	// Stats is the current attribute snapshot (P1-A08 keeps it current);
-	// the move speed is read from it, never from the client.
+	// Attrs are the attribute providers behind Stats (P1-A08).
+	Attrs Attributes
+	// Stats is the combat-layer snapshot, replaced whole by world/attrs
+	// when Attrs change; the move speed is read from it, never from the
+	// client.
 	Stats  attr.Snapshot
 	Action Action
 	Alive  bool

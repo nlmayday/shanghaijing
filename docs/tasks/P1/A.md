@@ -115,18 +115,19 @@
   - 完成标准：测试通过；200 名角色聚在 40 米内时，单 tick 汇总与编码总耗时不超过 5 毫秒（基准测试；工程初值，P1 首次实测后复核）
   - 交付说明：`world/sync` 的 `Syncer` 由 `scene` 在同步阶段调用（`scene.Config.Downlink` 非空即启用，参数在 `scene.Config.Sync`），帧只经 `port.Downlink.Send` 发出，`Send` 失败只计数（`Dropped()`）。每个玩家（`Entity.Conn` 非空）第一次同步收到 `WorldSnapshot`（`reason=ENTER`，自身属性 31 项、位置朝向、生命灵力与上限、冷却绝对到期时间与总时长、面板版本、当前视野内全部实体的完整外观），该 tick 不再发增量；之后每 tick 至多一帧 `WorldTickUpdate`，没有变化不发。信封 `server_tick` 取 tick 序号，快照与增量同一基准，每连接每 tick 一帧故严格递增（C05 ①②）。移动广播：实体的位置、朝向、状态（运动中 `WALKING`、否则 `IDLE`）、移速（仅运动中）与上次广播不同才发，停步后恰发一次 `IDLE`（C05 ③）；观察者看不见自己，`moves` 不含自己；本 tick 进入视野的实体只发外观（外观里带移动）不重复发移动；视野外瞬移由 A06 的离开事件发 `entities_left`（C05 ④）。战斗与死亡事件经 `scene.Emit(sync.Event)` 进入：看得见主体或本 tick 看着它离开的观察者与主体本人收到，`Private` 只给主体。纠正取本 tick 各移动报告的 `scene.Correction`。预算：单连接单 tick 的 `WorldTickUpdate` 编码字节上限，`entered`、`left`、`events`、`correction` 先算且不截断，剩下的字节按距离由近到远（同距按 ID）装 `moves`，装不下的置 `moves_truncated` 并记在该观察者的待发表里，下一 tick 以当时状态补发（防止远处实体停步后位置永久滞后）；键缺失，用 `sync.PlaceholderBudgetBytes = 2048`（约 75 条移动、20 tick/秒约 40 KB/秒）。同一 tick 的多帧共享同一实体的 `EntityMove`、`EntityAppearance`（每实体每 tick 各建一次），接收方只编码不修改（protobuf 编码并发只读安全）。`scene.Snapshot(e, reason)` 供 A16 进图回包。顺带：DEC-2026-130① 延迟补偿每用一次发 `security.cheat.signal`（`signal_types=LAG_COMP`、`rewind_ms`、`action=OBSERVE`，不计窗口、不断开），A04 弱网测试改为断言“除 `LAG_COMP` 外无信号”；`Makefile` 的 `check-go-norace` 加 `world/aoi`、`world/scene`（A04 弱网 10 分钟 8 种子、A06 网格对照 1000 tick 进 `make check`，D 线同意由 A 线代做）。移动锁定标记（DEC-2026-120①）协议里没有字段，已列给协议任务 b。实测（开发本机 Apple M4 Pro，负载均值 12–17）：`BenchmarkSync200`（200 名玩家在 40 米内全部移动，每观察者 199 个候选，含移动推进与视野更新约 0.1 毫秒，含逐帧 `proto.Marshal`）约 3.7–4.7 毫秒、每帧约 2049 字节、1603 次分配
 
-- [ ] **P1-A08 战斗实体与属性聚合接入**（S；依赖 P1-A03）
+- [x] **P1-A08 战斗实体与属性聚合接入**（S；依赖 P1-A03）
   - 依据：`02_requirements/05`§2、§3.1、§10；`02_requirements/06`§3、§4、§4.1；`02_requirements/10`§2；FR-CBT-001、FR-MOB-001
   - 测试先行：
-    - [ ] 节点 1 的剑修裸装：攻击、生命、防御、灵力、移速等于 `rules/attr` 按成长专项拆分公式算出的值（期望值由测试调用公式库得到，不手写）
-    - [ ] 怪物属性：给定强度节点和层级，生命、防御、攻击、普攻周期由怪物数值模型公式得到
-    - [ ] 最大生命下降时当前生命保留绝对值并截断（TC-HP-001 的输入）
-    - [ ] GM 改属性后重新聚合，不用逆运算
+    - [x] 节点 1 的剑修裸装：攻击、生命、防御、灵力、移速等于 `rules/attr` 按成长专项拆分公式算出的值（期望值由测试调用公式库得到，不手写）
+    - [x] 怪物属性：给定强度节点和层级，生命、防御、攻击、普攻周期由怪物数值模型公式得到
+    - [x] 最大生命下降时当前生命保留绝对值并截断（TC-HP-001 的输入）
+    - [x] GM 改属性后重新聚合，不用逆运算
   - 实现：
-    - [ ] 战斗实体组件：当前生命、当前灵力、护盾列表、动作状态、冷却表
-    - [ ] 属性来源列表与聚合缓存；来源变化时重算（`attr.Aggregate` P0 实测约 36 微秒、10 次分配，不能每 tick 调用）
-    - [ ] 灵力按 `MP_REGEN` 每秒恢复
+    - [x] 战斗实体组件：当前生命、当前灵力、护盾列表、动作状态、冷却表
+    - [x] 属性来源列表与聚合缓存；来源变化时重算（`attr.Aggregate` P0 实测约 36 微秒、10 次分配，不能每 tick 调用）
+    - [x] 灵力按 `MP_REGEN` 每秒恢复
   - 完成标准：测试通过；TC-HP-001 在运行时路径上通过；聚合调用次数计数器断言：来源不变时推进 100 个 tick，`attr.Aggregate` 调用 0 次
+  - 交付说明：`entity.Entity` 加 `Attrs`（`entity.Attributes`：来源提供者表按 `ProviderKey` 替换、节点锚点、可选基础面板、待重算标记、面板版本、永久层明细 `Panel`）与战斗组件 `Combat`（当前生命、灵力、灵力余数 `MPCarry`、护盾 `[]combat.Shield`、普攻周期 `Interval`、冷却表；动作状态沿用 `Entity.Action`）。改提供者只置待重算；`world/attrs.Aggregator.Refresh` 对待重算的实体 `attr.Collect` 后先聚合永久层（存 `Attrs.Panel`）再聚合战斗层（整体替换 `Entity.Stats`），版本加 1，当前生命、灵力只经 `attr.FollowMax` 跟随新上限（规则 A3）；`Calls()` 计数 `attr.Aggregate` 与 `attr.WithCombatSources` 调用。`scene.Config.Attr` 非空即启用：每 tick 在移动阶段开头重算一次（同 tick 移动即用新移速；效果阶段挂上的来源下一 tick 生效），玩家重算后只给本人发 `AttributesSync`（变化的属性与面板版本）；效果阶段按 `MP_REGEN` 回灵力（活着的实体，按距上一 tick 的毫秒数，`attr.RegenMP` 新增到公式库：万分比×毫秒为单位的余数精确结转，满了丢余数，与时间轴同口径）。提供者：`attrs.Realm`（`realm.NakedSources` 裸装加基础暴击、暴击倍率、灵力恢复 150，即 `attrs.Base`，`attrs.BaseFrom` 从 `crit.base_rate`、`crit.damage_multiplier` 与 `resource_rules.base_regen_bps_ref` 读，与 `sim` 的 `bodyKit.Naked` 同值）、`attrs.GM`（GM 改属性，键 `effect/gm`，清除即 `Drop`）。怪物：`attrs.Monster` 由 `matrix.MonsterPanel`（10§2）给出生命、防御、攻击上下限与普攻周期，作为实体的基础面板（`SetBase`），之后的战斗来源经 `attr.WithCombatSources` 叠加；怪物移速不在模型里，由 A13 按模板给。`attrs.Fill` 供新生实体满血满灵力。测试：剑修（`qmj`）节点 1 战斗层 7 项等于测试里 `attr.Aggregate(NakedSources+基础)` 的结果，且生命、防御、灵力、移速等于裸装来源原值；怪物 `NORMAL_MELEE`、`ELITE` 节点 3 等于 `MonsterPanel`；TC-HP-001（40000→30000→40000，当前 35000 → 30000 → 30000）；GM 加防御后清除，面板逐项回到原值、版本 3；场景内来源不变 100 tick 聚合 0 次，GM 改动当 tick 重算并发 `AttributesSync`；场景内 10 秒回灵力 13（90×1.5%×10 向下取整），死亡不回
 
 - [ ] **P1-A09 技能施放状态机**（M；依赖 P1-A08、P1-S02）
   - 依据：`02_requirements/04`§2.2、§11；`02_requirements/05`§7.0、§10.4；`06_data/04`§5.3；`05_technology/01`§8.2“普攻/技能提交”一行；FR-CBT-001、FR-CBT-002

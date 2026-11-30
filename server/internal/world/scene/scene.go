@@ -8,10 +8,12 @@ import (
 	"fmt"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
+	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -46,6 +48,9 @@ type Config struct {
 	// Sync is the downlink assembly (P1-A07); its Downlink is taken from
 	// the field above, and syncing is off without one.
 	Sync wsync.Config
+	// Attr is the attribute parameters (bind.Bundle.Attr) the scene
+	// recomputes panels with (P1-A08); nil leaves Stats as set by hand.
+	Attr *attr.Params
 }
 
 // Scene implements zone.Stepper.
@@ -63,6 +68,13 @@ type Scene struct {
 	syncer  *wsync.Syncer
 	events  []wsync.Event
 	corr    []wsync.Correction
+	attrs   *attrs.Aggregator
+	// attrErrs counts failed panel recomputations (P1-A08).
+	attrErrs uint64
+	// regenAt is the time of the last regeneration; regenSeen is false
+	// before the first tick.
+	regenAt   num.Millis
+	regenSeen bool
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -88,6 +100,13 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 			return nil, fmt.Errorf("scene: %w", err)
 		}
 		s.syncer = sy
+	}
+	if cfg.Attr != nil {
+		ag, err := attrs.New(*cfg.Attr)
+		if err != nil {
+			return nil, fmt.Errorf("scene: %w", err)
+		}
+		s.attrs = ag
 	}
 	return s, nil
 }
@@ -244,7 +263,10 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	s.begin(t)
 	switch p {
 	case zone.PhaseMovement:
+		s.refresh(t)
 		s.movement(t)
+	case zone.PhaseEffects:
+		s.regen(t)
 	case zone.PhaseSync:
 		s.sync(t)
 	}
