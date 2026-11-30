@@ -18,6 +18,7 @@
 | `mapdata`、`mapdata/nav` | 地图烘焙产物加载、站立与线段判定、安全区与点位查询、寻路（P1-A02） |
 | `sync` | 下行汇总（P1-A07）：首帧完整快照，之后每 tick 按观察者合并进入、离开、变化实体的移动、战斗事件与位置纠正成一帧，经 `port.Downlink` 发出；单连接单 tick 字节预算只截移动（由近到远），截掉的下一 tick 补发 |
 | `attrs` | 属性聚合接入（P1-A08）：实体来源变化时整体重算（先永久层后战斗层），当前生命灵力经 `attr.FollowMax` 跟随；提供者 `Realm`（裸装加基础暴击与灵力恢复）、`GM`；怪物面板 `Monster`（`matrix.MonsterPanel`）；`Calls()` 计数供“来源不变不聚合”断言 |
+| `spawn` | 怪物刷新池（P1-A13）：`PoolsFrom`（`spawn_groups`）、`TemplatesFrom`（`monster_templates`）；`Spawner.Step` 补到存活上限、死亡后按 `RNG_GEN` 在刷新窗口内重生、每小时预算用尽延到下一整点、出生点取刷新圆内合法空点；`Factory` 按模板层级、节点、移速建怪物（`attrs.Monster`）与木桩 |
 | `port` | 跨线值类型与接口（P1-S04） |
 | `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |
 | `combat/hit` | 命中几何与目标合法性（P1-A10）：`Hostile`（玩家对玩家 P1 不可攻击）、施法开始定下 `WarningShape`、提交时用同一形状（`ShapeOf` → `rules/combat.Shape`）按权威位置判定、按距离再实体 ID 选目标 |

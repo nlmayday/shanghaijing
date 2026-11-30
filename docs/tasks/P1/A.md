@@ -184,19 +184,20 @@
   - 完成标准：测试通过；`world/combat/resolve` 的 `BenchmarkResolveHit` 单次不超过 5 微秒（公式部分 `rules/combat.BenchmarkResolveHit` P0 实测约 0.27 微秒、零分配）；内存分配不超过 1 次，即战斗随机流派生的那一次（`platform/rng.BenchmarkCombatDeriveAndDraw` P0 实测 1 次、112 字节；要做到零分配须改 `platform/rng`，走合同变更）
   - 交付说明：`world/combat/resolve`：`Resolver.Resolve(Input)` 从攻防双方的 `Stats`（有条件来源时先 `attr.ApplyConditions`，P1 面板没有）、目标的节点锚点 `K`、技能合同的 `coefficient_fp`、`flat_value`、`damage_type`、`blockable` 组装 `combat.ResolveHit` 的输入（可暴击恒为真，与时间轴内核同），再 `combat.ApplyDamageInto`（新增于 `rules/combat`：`ApplyDamage` 的带缓冲版本，结果与之逐字段相同，`ApplyDamage` 改为调用它）护盾按最早到期先扣、再扣生命，写回目标的 `Combat.HP` 与 `Combat.Shields`；运行时没有公式库以外的乘区。`Detail` 是一次结算的全部明细（`HitResult` 攻击采样到格挡、`DamageApplied` 转移到死亡的逐步值、三条随机记录、双方面板版本、公式版本、配置哈希、结算后生命与护盾总量），步骤与随机记录在结算器的复用缓冲里，`Clone` 留存。随机：`EventID` 取施法根事件 ID，`HitSeq` 取该施法命中序（从 1 起，按 A10 的选取顺序），经 `contract.Streams` 派生 `RNG_COMBAT`（`atk`、`crit`、`block`）。`world/combat/session`：玩家战斗状态（05§2.2，DEC-2026-054），`RulesFrom` 读 `combat_rules.out_of_combat_ms`（5000、10000 毫秒），`Engage` 进入或延长，期间与玩家交战过的窗口改为 10 秒，`Expire` 在“最后事件 + 窗口”时刻起脱战（半开区间，同 `combat.Expired`），`In` 供回血、换装、换线、切磋查询；状态存 `entity.Combat.State`（`entity.CombatState`）。`world/scene`：`Config.Resolver`、`Session`、`CombatScene`（非玩家对玩家的场景行，空为 PVE；两名玩家之间为 PVP）、`DamageLog`（逐次明细调试输出口，给 P1-D07）；技能时间轴阶段过提交点即按命中顺序结算，每次发 `DamageDealt`（`Subject` 为目标，目标与可见者收到；`event_id` 场景内递增，`root_event_id` 为施法根事件）、埋点 `combat.damage.applied`（已登记的字段：`formula_version`、`raw`、`mitigated`、`shielded`、`hp_damage`、`critical`、`skill_id`、`source_entity`、`target_entity`、`map_id`）；指向敌对目标的施放受理时施放者进入战斗，每次命中双方（玩家）进入战斗，新会话发 `combat.session.started`（`combat_id`、`scene_type`），效果阶段到期发 `combat.session.ended`（`combat_id`、`duration_ms`、`end_reason=OUT_OF_COMBAT`）；`Scene.InCombat` 查询，`SettleErrors` 计数被公式库拒绝的结算（如目标没有节点锚点）。生命归零只置 `Lethal`，死亡判定归 P1-A15。测试：TC-DMG-001 在运行时普通 106、暴击 159（真实随机流，取首个不暴击与暴击的事件 ID），TC-PEN-001（有效防御 350）、TC-CRIT-001（300 个事件，暴击 170、普通 106）与 `combat.ResolveHit`+`ApplyDamage` 逐项相同；记录的步骤等于配置 `step_order` 的第 3 至 16 步（合法性、几何由 A10 的选取完成，P1 无派生）；随机记录的流为 `RNG_COMBAT`、事件 ID、命中序与三个用途标签，同一事件重放逐字段相同；护盾先扣（护盾 50 + 生命 56）、生命不为负；上行消息（技能、移动、复活、进图、握手、心跳）递归没有伤害、生命、暴击、治疗、护盾字段，带 `damage` 的 `SkillSubmit` JSON 解析失败；场景内普攻提交后木桩生命恰好减少公式库给出的值。分配：结算器自身零分配（不分配的随机流下 `AllocsPerRun` 为 0），用 `contract.PlatformStreams` 时每次 3 次分配，恰为攻击、暴击、格挡三条流的派生各 1 次（`platform/rng` 派生把流放在堆上），测试按“分配数 = 派生数 = 3”断言；任务原文“不超过 1 次”按一次命中只派生一条流估算，与公式库每次命中派生三条不符，见合同变更（降到 0 需要 `platform/rng` 增加不分配的派生入口）。实测（开发本机）：`BenchmarkResolveHit` 约 0.6 微秒、336 字节、3 次分配
 
-- [ ] **P1-A13 怪物实例与刷新池**（M；依赖 P1-A08、P1-D04）
+- [x] **P1-A13 怪物实例与刷新池**（M；依赖 P1-A08、P1-D04）
   - 依据：`02_requirements/10`§2、§7；`02_requirements/09`§6；`03_content/10`§5.1；`06_data/04`§8.2 的 `spawn_groups`；FR-MOB-001、FR-SPAWN-001
   - 测试先行：
-    - [ ] 刷新池启动后补到存活上限，不超过
-    - [ ] 怪物死亡后在刷新窗口内（用固定种子）重新生成，时刻落在窗口上下限之间
-    - [ ] 出生点从池内合法空点里选：不与玩家、其他怪重叠，不在安全区边界规定距离内
-    - [ ] 池预算耗尽后延后刷新，不超发；预算不随在场人数变化
-    - [ ] 同一池不出现两只怪叠在同一点
+    - [x] 刷新池启动后补到存活上限，不超过
+    - [x] 怪物死亡后在刷新窗口内（用固定种子）重新生成，时刻落在窗口上下限之间
+    - [x] 出生点从池内合法空点里选：不与玩家、其他怪重叠，不在安全区边界规定距离内
+    - [x] 池预算耗尽后延后刷新，不超发；预算不随在场人数变化
+    - [x] 同一池不出现两只怪叠在同一点
   - 实现：
-    - [ ] `world/spawn`：按 `spawn_groups` 建池，记录存活数、下次刷新时刻、本小时已用预算
-    - [ ] 怪物模板实例化：属性走 P1-A08
-    - [ ] 木桩实体（不动、不反击、生命可设），供 GM 试验场使用
+    - [x] `world/spawn`：按 `spawn_groups` 建池，记录存活数、下次刷新时刻、本小时已用预算
+    - [x] 怪物模板实例化：属性走 P1-A08
+    - [x] 木桩实体（不动、不反击、生命可设），供 GM 试验场使用
   - 完成标准：测试通过；三条普通带同时运行 1 小时（假时钟）无超发、无泄漏实体
+  - 交付说明：`world/spawn`：`PoolsFrom(src, mapID, map)` 读 `spawn_groups` 中该图的行（`monster_pool`、`points` 经地图源刷新圆、`alive_limit`、`return_radius_m`、`respawn_window_ref`、`budget.cap_ref`；预算只接受 `DEFER`、`PER_HOUR_PER_LINE`、不随人数缩放），`TemplatesFrom(rows)` 读 `monster_templates`（`rank`、`node_lo`、`move_speed_mm_s`、`display_name_key`；行集合由调用方给，见合同变更：m101–m103 仍是 draft）。`Spawner.Step(now, 实体表)`：首步把每个池补到存活上限；池内怪物死亡（`Alive` 为假或已不在表中）即从表中移除并按 `RNG_GEN` 在 `[下限, 上限]` 均匀取刷新延迟；到期的刷新在本时钟小时预算内生成，预算用尽延到下一小时整点（DEFER），在场人数不影响；始终“存活 + 待刷新 = 存活上限”。出生点在池的刷新圆内随机取（`RNG_GEN`，每个池按生成事件计数派生，地图实例 `Seed` 区分），要求可站立、离安全区不小于 `SafeMargin`（新增 `mapdata.Map.NearSafeZone`，圆与多边形精确距离）、与任何存活实体相距不小于 `Clearance`，取不到本步不刷、下步再试。`Factory.Monster`：节点取 `node_lo` 的锚点，`attrs.Monster` 按模板 `rank` 给模型面板（作基础面板并设为 `Stats`、满血），`MOVE_SPEED` 取模板 `move_speed_mm_s`（他方请求“怪物移速按模板设置”），`Profile.Rank` 取模板 `rank`、`Profile.Name` 取文案键（他方请求“生成怪物时从模板填 Profile.Rank”），`Combat.Interval` 取模型普攻周期，`entity.Home`（池、出生点、回位半径）给 P1-A14；`Factory.Dummy`：木桩不动（移速 0）、不反击（无技能与 AI）、生命可设、带节点锚点，供 P1-A19。`world/scene`：`Config.Spawner` 在死亡阶段调用。测试：首步补到 12 只、之后不超；固定种子下 20 次死亡的重生时刻都在死亡后 8–12 秒（按 tick 取整），延迟各不相同；出生点在圆内、可站立、不在安全区 5 米内、不与玩家和其他怪重叠（同池无两只同点）；预算 5、上限 3、每只生成即击杀，每小时恰 5 只、余下延到下一小时，60 名玩家在场结果相同；w01 三个普通带的池参数与正式配置一致，m101 的层级、移速、面板与模型一致；w01 三条普通带同跑 1 小时（假时钟，每秒击杀一只，非 race 步骤；race 下跑 2 分钟）每 tick 校验无超上限、无超预算、实体表只含存活的池内怪物、累计生成数与击杀数相符
 
 - [ ] **P1-A14 怪物行为：仇恨、追击、技能与回位**（M；依赖 P1-A13、P1-A11）
   - 依据：`02_requirements/10`§4 的 N01、N02 两行与仇恨段落；FR-MOB-002、FR-CBT-003
@@ -322,5 +323,5 @@
 | 2026-11-30 | 协议任务 b（1230245，DEC-2026-128b） | 新字段由 A 线填值：A09 随做——`EntityAppearance.rank`（world/sync/build.go）、`SelfState.move_locks` 与 `WorldEvent.move_lock_sync` 的施法/非存活/硬控原因、`PositionCorrection.server_tick`（world/scene/scene.go 组装处），以及 `SelfState.skills`（SkillDisplay，含 range_mm）；A15 填 `SelfState.respawn_point_name_key` 与发给死者本人的 `EntityDied.respawn_point_name_key`。A09 合入前客户端把 range_mm=0 当“距离未知”、不做超距提示、普攻不追击 | A09 部分已完成（a/P1-A09）；A15 部分待办 |
 | 2026-11-29 | C 线（P1-C05，120c750） | 世界下行口径，A06/A07/A15/A16 实现时按此写测试：① 快照里 self 与实体位置以同一 `server_tick` 为基准，`moves` 不含自己（自身位置只经快照、复活结果、纠正更新）；② `WorldTickUpdate` 信封 `server_tick` 严格递增（客户端丢弃不递增的增量）；③ 实体停止时最后发一次 `state=IDLE` 的移动；④ 复活点在视野外时发 `entities_left`，视野内复活按瞬移；⑤ `RespawnResult` 只发本人，`server_tick` 不要求递增 | ①–④ 已按此实现并有测试（P1-A07，`world/sync`）；⑤ 归 P1-A15 |
 | 2026-11-29 | C 线（P1-C07，ISS-152） | 客户端追击要知道自身普攻的合法距离：请在 `SelfState`（或进图握手）下发普攻技能的 `range_mm`（取自技能表，同一份数据），P1-A09 之前定字段；客户端在此之前用占位 2000 毫米，服务端距离校验不受影响 | 已完成（a/P1-A09，`SelfState.skills` 普攻行的 `range_mm`） |
-| 2026-11-29 | C 线（P1-C09，ISS-156） | 目标框要显示怪物层级（普通、精英、首领），客户端不镜像配置表也不读 `data/config`：请在 `EntityAppearance` 下发 `rank`（取自怪物模板的层级字段，枚举或字符串由协议任务定），归 S04/S06 之后的协议任务；下发前目标框不显示层级，位置已留出 | 已完成（a/P1-A09 按 `Profile.Rank` 填值；A13 生成怪物时从模板填 `Profile.Rank`） |
+| 2026-11-29 | C 线（P1-C09，ISS-156） | 目标框要显示怪物层级（普通、精英、首领），客户端不镜像配置表也不读 `data/config`：请在 `EntityAppearance` 下发 `rank`（取自怪物模板的层级字段，枚举或字符串由协议任务定），归 S04/S06 之后的协议任务；下发前目标框不显示层级，位置已留出 | 已完成（a/P1-A09 按 `Profile.Rank` 填值；a/P1-A13 生成怪物时从模板填 `Profile.Rank`，移速取模板 `move_speed_mm_s`） |
 | 2026-11-29 | C 线（P1-C10，ISS-159） | 技能区要显示与预览技能，客户端不读 `data/config`：请在 `SelfState`（或进图握手）按装配与解锁的技能下发每个技能的 `aim_kind`（目标、方向、落点、自身）、`shape` 与尺寸（`radius_mm`、`angle_mdeg`、`length_mm`、`width_mm`，与 `WarningShape` 同口径）、`range_mm`、耗费与资源种类；P1-A09 之前定字段。下发前客户端用 `web/src/world/skill-display.json` 的占位副本；另请把 `SKILL_CONDITION_UNMET` 随 s/P1-S04-S06 合入 main | 已完成（a/P1-A09 填 `SelfState.skills`；`qmj_s1` 的 `range_m` 仍为 null，见 ISS-163） |

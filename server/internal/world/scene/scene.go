@@ -21,6 +21,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
@@ -73,6 +74,9 @@ type Config struct {
 	// DamageLog receives every settlement's full detail (the debug output
 	// for P1-D07); the detail is valid only during the call (Clone it).
 	DamageLog func(*resolve.Detail)
+	// Spawner runs the map's spawn pools in the death phase (P1-A13); nil
+	// spawns nothing.
+	Spawner *spawn.Spawner
 }
 
 // Scene implements zone.Stepper.
@@ -298,6 +302,10 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.timeline(t)
 	case zone.PhaseEffects:
 		s.effects(t)
+	case zone.PhaseDeath:
+		if s.cfg.Spawner != nil {
+			s.cfg.Spawner.Step(t.At, s.ents)
+		}
 	case zone.PhaseSync:
 		s.lockSync(t)
 		s.sync(t)

@@ -11,6 +11,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -78,6 +79,15 @@ type CombatState struct {
 	PVP     bool
 }
 
+// Home is where a pool monster was born (P1-A13): its spawn pool, birth
+// point and the pool's return radius (spawn_groups.return_radius_m) the
+// monster AI leashes to (P1-A14). Empty for others.
+type Home struct {
+	Pool         string
+	Pos          geom.Pt
+	ReturnRadius num.Millimetres
+}
+
 // Profile is what other players see of an entity (EntityAppearance).
 type Profile struct {
 	Name       string
@@ -97,8 +107,10 @@ type Entity struct {
 	// empty sends nothing. P1-A16 binds it on join.
 	Conn     port.ConnID
 	Template string // monster or dummy template ID
-	Profile  Profile
-	Combat   Combat
+	// Home is a pool monster's spawn pool and birth point (P1-A13).
+	Home    Home
+	Profile Profile
+	Combat  Combat
 	// Move holds the authoritative position, facing and motion.
 	Move move.Mover
 	// Guard checks the player's client-submitted coordinates (P1-A04).
