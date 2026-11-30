@@ -84,10 +84,13 @@ type LoginInput struct {
 	RemoteIP    string
 }
 
-// LoginResult is a successful login.
+// LoginResult is a successful authentication: Session is set when
+// Outcome is LoginReady, Takeover when it is LoginTakeoverRequired.
 type LoginResult struct {
 	AccountID int64
+	Outcome   LoginOutcome
 	Session   IssuedSession
+	Takeover  IssuedTakeover
 	RealName  RealNameResult
 }
 
@@ -120,6 +123,12 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginResult, error)
 	if err != nil {
 		return LoginResult{}, fmt.Errorf("account: real-name check: %w", err)
 	}
+	if tk, online, err := s.takeoverIfOnline(ctx, acct, keys.DeviceHash); err != nil || online {
+		return LoginResult{AccountID: acct.ID, Outcome: LoginTakeoverRequired, Takeover: tk, RealName: rn}, err
+	}
+	if acct, err = s.replaceSession(ctx, acct); err != nil {
+		return LoginResult{}, err
+	}
 	sess, err := s.issueSession(ctx, acct, keys.DeviceHash)
 	if err != nil {
 		return LoginResult{}, err
@@ -128,7 +137,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginResult, error)
 		"auth_method": authMethodPwd, "new_account": false, "risk_result": riskAllow,
 		"account_id": strconv.FormatInt(acct.ID, 10),
 	}})
-	return LoginResult{AccountID: acct.ID, Session: sess, RealName: rn}, nil
+	return LoginResult{AccountID: acct.ID, Outcome: LoginReady, Session: sess, RealName: rn}, nil
 }
 
 // authenticate verifies the password. A missing account still costs one
@@ -177,11 +186,4 @@ func admissible(a Account) error {
 		return failf(pb.ErrorCode_ERROR_CODE_AUTH_ACCOUNT_FROZEN, "", "account %s", a.Status)
 	}
 	return fmt.Errorf("account: unknown status %q of %d", a.Status, a.ID)
-}
-
-// ConfirmTakeover confirms or cancels a takeover. Login never asks for one
-// before P1-B10 adds the online check, so no confirmation record exists and
-// every token is expired.
-func (s *Service) ConfirmTakeover(_ context.Context, _ string, _ bool) (IssuedSession, error) {
-	return IssuedSession{}, failf(pb.ErrorCode_ERROR_CODE_AUTH_TAKEOVER_EXPIRED, "takeover_token", "no takeover pending")
 }

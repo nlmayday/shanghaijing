@@ -97,3 +97,20 @@ func TestTrustedProxyClientIP(t *testing.T) {
 		t.Errorf("ipv6 canonical form: %q", got)
 	}
 }
+
+// A login that finds the account online answers TAKEOVER_REQUIRED with the
+// takeover token and expiry and no session token (P1-B10).
+func TestLoginTakeoverRequiredHTTP(t *testing.T) {
+	b := &fakeBackend{login: account.LoginResult{AccountID: 7, Outcome: account.LoginTakeoverRequired,
+		Takeover: account.IssuedTakeover{Token: "tko", ExpiresAtMs: 55}}}
+	s := NewAccountServer(b, log.Discard(), nil)
+	rec := post(t, s, "Login", `{"accountName":"alice","password":"pw","deviceId":"d2"}`)
+	var resp pb.LoginResponse
+	if err := protojson.Unmarshal(rec.Body.Bytes(), &resp); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("%d %v", rec.Code, err)
+	}
+	if resp.GetOutcome() != pb.LoginOutcome_LOGIN_OUTCOME_TAKEOVER_REQUIRED || resp.GetTakeoverToken() != "tko" ||
+		resp.GetTakeoverExpiresAtUnixMs() != 55 || resp.GetSessionToken() != "" || resp.GetSessionExpiresAtUnixMs() != 0 {
+		t.Errorf("resp %v", &resp)
+	}
+}

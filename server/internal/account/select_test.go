@@ -42,9 +42,7 @@ func TestListCharacters(t *testing.T) {
 	}
 }
 
-// Selecting: own character gets a ticket; someone else's is not found; a
-// character online in another session goes to the takeover flow; one held
-// by this same session (reconnect) is selected.
+// Selecting: own character gets a ticket; someone else's is not found.
 func TestSelectCharacter(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
@@ -58,12 +56,7 @@ func TestSelectCharacter(t *testing.T) {
 	_, err = h.svc.SelectCharacter(ctx, alicePrincipal, 999)
 	wantErr(t, "missing", err, pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND)
 
-	h.leases.held[mine.ID] = Lease{Node: "n1", Conn: "c7", SessionVersion: 3}.String()
-	_, err = h.svc.SelectCharacter(ctx, Principal{AccountID: 1, SessionVersion: 4}, mine.ID)
-	wantErr(t, "online elsewhere", err, pb.ErrorCode_ERROR_CODE_CHARACTER_ONLINE)
-	if _, err := h.svc.SelectCharacter(ctx, Principal{AccountID: 1, SessionVersion: 3}, mine.ID); err != nil {
-		t.Errorf("reconnect in same session: %v", err)
-	}
+	// Leased characters: TestSelectWhileLeased (P1-B10).
 }
 
 func TestParseLease(t *testing.T) {

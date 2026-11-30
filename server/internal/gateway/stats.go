@@ -23,6 +23,7 @@ const (
 	reasonRateTotal    = "rate_total_exceeded" // over net.ws_max_msgs_per_s
 	reasonRateAbuse    = "rate_abuse"          // rate_violation_window reached
 	reasonLeaseLost    = "lease_lost"          // the online lease is held by another connection
+	reasonTakeover     = "session_taken_over"  // a newer session of the account took over (P1-B10)
 )
 
 // Stats are the gateway's connection metrics (NFR-OBS-002): open

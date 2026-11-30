@@ -19,6 +19,10 @@ const (
 // upstream seq, control payloads, the command-class bucket, delivery to
 // the character's map loop. It reports whether the read loop continues.
 func (c *conn) upstream(env *pb.Envelope) bool {
+	if c.revoked.Load() || c.closing() {
+		// Taken over or closing: nothing more is processed (P1-B10).
+		return false
+	}
 	now := c.g.clk.Now().UnixMilli()
 	if !c.limits.total.allow(now) {
 		c.g.log.Warn(c.ctx(), "security: upstream total rate exceeded", c.attrs()...)

@@ -164,3 +164,40 @@ func (s *Store) TakeTicket(ctx context.Context, ticketHash string) (account.Tick
 		SessionVersion: f.int("session_version"), TokenHash: m["token_h"], IssuedMs: f.int("issued_ms")}
 	return rec, f.err == nil, f.err
 }
+
+func (s *Store) takeoverKey(takeoverHash string) string { return s.key("takeover", takeoverHash) }
+
+// PutTakeover writes takeover:<h> (README §6.2).
+func (s *Store) PutTakeover(ctx context.Context, takeoverHash string, rec account.TakeoverRecord, ttlMs int64) error {
+	_, err := s.rdb.TxPipelined(ctx, func(p redis.Pipeliner) error {
+		k := s.takeoverKey(takeoverHash)
+		p.HSet(ctx, k, "account_id", rec.AccountID, "device_h", rec.DeviceHash,
+			"session_version", rec.SessionVersion, "issued_ms", rec.IssuedMs)
+		p.PExpire(ctx, k, msDuration(ttlMs))
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("authredis: put takeover: %w", err)
+	}
+	return nil
+}
+
+// TakeTakeover reads and deletes takeover:<h> atomically (confirm and
+// cancel both consume it); ok is false when it was used or expired.
+func (s *Store) TakeTakeover(ctx context.Context, takeoverHash string) (account.TakeoverRecord, bool, error) {
+	raw, err := takeHash.Run(ctx, s.rdb, []string{s.takeoverKey(takeoverHash)}).StringSlice()
+	if err != nil {
+		return account.TakeoverRecord{}, false, fmt.Errorf("authredis: take takeover: %w", err)
+	}
+	if len(raw) == 0 {
+		return account.TakeoverRecord{}, false, nil
+	}
+	m := make(map[string]string, len(raw)/2)
+	for i := 0; i+1 < len(raw); i += 2 {
+		m[raw[i]] = raw[i+1]
+	}
+	f := &fieldReader{m: m}
+	rec := account.TakeoverRecord{AccountID: f.int("account_id"), DeviceHash: m["device_h"],
+		SessionVersion: f.int("session_version"), IssuedMs: f.int("issued_ms")}
+	return rec, f.err == nil, f.err
+}

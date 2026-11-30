@@ -68,11 +68,14 @@ type Deps struct {
 	Limiter    AuthLimiter
 	Sessions   SessionStore
 	Leases     LeaseReader
-	IDs        id.Generator
-	Clock      clock.Clock
-	Log        log.Logger
-	Events     Events
-	Random     io.Reader // crypto/rand.Reader when nil
+	// Connections ends the world connections of superseded sessions
+	// (gateway.Gateway, wired through ConnectionEnderFunc; P1-B10).
+	Connections ConnectionEnder
+	IDs         id.Generator
+	Clock       clock.Clock
+	Log         log.Logger
+	Events      Events
+	Random      io.Reader // crypto/rand.Reader when nil
 }
 
 // Service implements registration, login, sessions and characters.
@@ -109,7 +112,7 @@ func NewService(cfg Config, d Deps) (*Service, error) {
 		return nil, err
 	}
 	if d.Accounts == nil || d.Characters == nil || d.Limiter == nil || d.Sessions == nil || d.Leases == nil ||
-		d.IDs == nil || d.Clock == nil || d.Log == nil {
+		d.Connections == nil || d.IDs == nil || d.Clock == nil || d.Log == nil {
 		return nil, errors.New("account: missing dependency")
 	}
 	if d.Events == nil {

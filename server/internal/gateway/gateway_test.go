@@ -89,6 +89,7 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 		claims: map[string]account.TicketClaims{
 			"good":  {AccountID: 7, CharacterID: 701, SessionVersion: 2},
 			"good2": {AccountID: 7, CharacterID: 701, SessionVersion: 2},
+			"good3": {AccountID: 7, CharacterID: 702, SessionVersion: 3},
 			"other": {AccountID: 8, CharacterID: 801, SessionVersion: 1},
 		},
 		errs: map[string]error{

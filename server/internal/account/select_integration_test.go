@@ -65,5 +65,6 @@ func TestRosterAndSelectOnStores(t *testing.T) {
 		t.Error("online flag")
 	}
 	_, err = s.svc.SelectCharacter(ctx, alice, c.ID)
-	wantCode(t, "online elsewhere", err, pb.ErrorCode_ERROR_CODE_CHARACTER_ONLINE)
+	// Not this session's lease and nothing on this node ends it (P1-B10).
+	wantCode(t, "leased by another session", err, pb.ErrorCode_ERROR_CODE_AUTH_CHARACTER_SETTLING)
 }

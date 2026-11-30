@@ -123,6 +123,9 @@ type Gateway struct {
 	origins map[string]bool
 	seq     atomic.Uint64
 	conns   sync.Map // conn ID → *conn
+	// leaving holds closed connections whose character is still leaving
+	// the world, so a takeover can wait for them too (P1-B10).
+	leaving sync.Map // conn ID → *conn
 	stats   Stats
 }
 

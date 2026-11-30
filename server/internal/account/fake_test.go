@@ -122,6 +122,7 @@ type harness struct {
 	limiter  *fakeLimiter
 	sessions *memSessions
 	leases   *memLeases
+	ender    *recEnder
 	clk      *clock.Fake
 	logs     *bytes.Buffer
 	events   *recEvents
@@ -130,7 +131,7 @@ type harness struct {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	h := &harness{accts: newMemAccounts(), chars: newMemCharacters(), limiter: &fakeLimiter{},
-		sessions: newMemSessions(), leases: &memLeases{held: map[int64]string{}},
+		sessions: newMemSessions(), leases: &memLeases{held: map[int64]string{}, acct: map[int64]int64{}}, ender: &recEnder{},
 		clk: clock.NewFake(t0), logs: &bytes.Buffer{}, events: &recEvents{}}
 	logger := log.New(h.logs, slog.LevelDebug)
 	rn, err := NewDevPassthrough(context.Background(), EnvTest, logger)
@@ -139,7 +140,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules,
 		HashConcurrency: 4, HashWait: time.Second},
-		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions, Leases: h.leases,
+		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions, Leases: h.leases, Connections: h.ender,
 			IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})
 	if err != nil {
 		t.Fatal(err)

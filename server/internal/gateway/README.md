@@ -23,4 +23,6 @@ WebSocket 接入。协议层（RFC 6455 握手、掩码、分片、控制帧、�
 
 进入世界（P1-B09）：`EnterWorldRequest` 不进地图循环，由连接的读协程编排——连接已由票据鉴权；取在线租约（`LeaseStore.AcquireLease`，持有者 `<Config.NodeID>:<连接 ID>:<会话版本>`，TTL 取 `net.disconnect_timeout_ms`）→ 读角色行（`CharacterReader`，组 `port.Profile`）→ `WorldSessions.Join`（世界态由世界侧在 `Join` 内读，P1-S04）→ 下发初始 `WorldSnapshot`（带同一 `request_id`）。任一步失败释放租约并回该步的错误码（Redis 或数据库不可用 `UNAVAILABLE`、租约被占 `CHARACTER_LEASE_HELD`、角色不属于本账号 `CHARACTER_NOT_FOUND`、`Join` 的码原样），连接保持，玩家留在选角页；重复进入回 `WORLD_ALREADY_ENTERED`。每个心跳续期租约，续期发现租约归了别人即以 `CHARACTER_LEASE_HELD` 断开；连接关闭时等读协程退出，先 `Leave`（最后一次存档），再释放租约。断线重连不恢复战斗态（ISS-139），重连编排见 P1-B11。
 
+顶号（P1-B10）：`Gateway.EndOlderSessions(账号, 版本, 原因)` 实现 `account.ConnectionEnder`，由账号服务在确认顶号（或登录取代选角页上的旧会话）后调用。本节点该账号会话版本低于给定值的连接（含已关闭、角色还在离开中的）先置“已吊销”——此后读到的任何帧都不处理——再下发 `SessionTakenOver{reason, at_unix_ms}` 作为最后一帧并关闭；角色以 `LeaveTakeover`（原因为 `SESSION_REVOKED` 时 `LeaveRevoked`）离开地图、最后存档、释放租约后，调用才返回，至多等 `net.request_timeout_ms`。别的节点上的连接够不着，P1 单服。战斗滞留 60 秒在 P4，P1 旧角色立即离开。
+
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。

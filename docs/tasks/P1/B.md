@@ -156,18 +156,19 @@
   - 完成标准：测试通过；A 线 P1-A16 的集成测试能用这套实现跑通
   - 完成说明：编排在 `gateway`（`enter.go`）：`Deps` 新增 `Leases`（`authredis.Store`）与 `Characters`（`accountdb.Store`），`Config.NodeID` 必填；“读世界态”按 P1-S04 在 `WorldSessions.Join` 内由世界侧调用，编排不另读，数据库故障由 `Join` 回 `UNAVAILABLE`；`persist.WorldStateStore` 与 `persist.RetryingStateStore` 供 A16 的存档协程装配。A16 未完成，端到端集成测试 `TestEnterWorldOnDevStores` 用测试替身 `storeSessions`（在 `Join` 内经真实 `StateStore` 读档、`Leave` 存档）连开发机 PostgreSQL 与 Redis 跑通；A16 完成后改用 `world.Service`
 
-- [ ] **P1-B10 顶号**（S；依赖 P1-B09）
+- [x] **P1-B10 顶号**（S；依赖 P1-B09）
   - 依据：`02_requirements/15`§2.2 的五步；`04_ux/02`§4.1 的 UI-ACC-004；FR-NET-001
   - 测试先行：
-    - [ ] 旧会话在线时新设备登录：返回“旧设备仍在线”，未确认前旧会话不受影响
-    - [ ] 确认后：旧会话被吊销，旧连接收到“已在其他设备登录”并断开，旧连接之后的任何命令被拒
-    - [ ] 新会话在旧角色离开地图并完成存档后才进入，拿到的是最新世界态
-    - [ ] 取消确认：新会话不建立，旧会话继续
-    - [ ] 两台新设备同时确认顶号：只有一个成功
+    - [x] 旧会话在线时新设备登录：返回“旧设备仍在线”，未确认前旧会话不受影响
+    - [x] 确认后：旧会话被吊销，旧连接收到“已在其他设备登录”并断开，旧连接之后的任何命令被拒
+    - [x] 新会话在旧角色离开地图并完成存档后才进入，拿到的是最新世界态
+    - [x] 取消确认：新会话不建立，旧会话继续
+    - [x] 两台新设备同时确认顶号：只有一个成功
   - 实现：
-    - [ ] 登录时检查在线租约；确认接口；吊销旧会话并等待世界侧离开完成
-    - [ ] 文件头注释写明：战斗滞留 60 秒的规则在 P4 实现，P1 旧角色立即离开
+    - [x] 登录时检查在线租约；确认接口；吊销旧会话并等待世界侧离开完成
+    - [x] 文件头注释写明：战斗滞留 60 秒的规则在 P4 实现，P1 旧角色立即离开
   - 完成标准：测试通过；试玩清单第 16 步可完成
+  - 完成说明：登录在 `lease:acct` 有值时回 `TAKEOVER_REQUIRED` 与一次性顶号令牌（`takeover:<h>`，TTL `takeover.ttl_ms`），不建会话、旧会话不动；没有在线角色时登录直接就绪，并以会话版本加一取代之前的会话（一个账号一个权威会话，15§2.2）。`ConfirmTakeover` 只认消息体令牌（DEC-2026-115），确认与取消都消费令牌；确认按令牌记下的版本比较加一（两台同时确认只有一个成功，另一个 `AUTH_TAKEOVER_EXPIRED`），删旧会话，经 `account.ConnectionEnder`（`gateway.Gateway.EndOlderSessions`，装配用 `account.ConnectionEnderFunc` 解开互相依赖）向旧连接发 `SessionTakenOver{OTHER_DEVICE}` 后关闭、此后不再处理它的任何帧，等旧角色以 `LeaveTakeover` 离开并存档、释放租约（至多 `net.request_timeout_ms`）后才签发新会话。选角：本会话自己的租约直接签票（接回，DEC-118⑤）；被取代的旧会话的租约先经网关清理，仍在则回 `AUTH_CHARACTER_SETTLING`；账号服务不再回 `CHARACTER_ONLINE`。没有协议改动。ISS-157④ 由 `TestConfirmTakeoverRevokesOldSession`、`TestTakeoverOnDevStores` 证明。A16 未合入，端到端用 `storeSessions` 替身
 
 - [ ] **P1-B11 断线重连**（M；依赖 P1-B09）
   - 依据：`02_requirements/15`§4；`05_technology/01`§3 第 7 条、§4.1 的 `net.disconnect_timeout_ms`；`04_ux/02`§4.2 的 UI-HUD-009；FR-NET-001、FR-NET-002、NFR-REL-006
@@ -188,7 +189,7 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 | 2026-11-29 | D 线（P1-D19） | `rules/item` 导出单件合法性校验（如 `item.ValidateInstance(p, inst, class)`：词条池、重复、互斥组与唯一件冷却组冲突、条数与档位在品阶权重范围内、数值与档位表一致、套装与唯一件的部位职业品阶下限，外加现有 `CheckInstanceRules` 与 `Recheck`），以及生成时的初始基础份额（现为私有 `initialShare`）。`sim` 的极端构筑扫描目前在 `server/internal/sim/extreme_check.go`、`extreme_gen.go` 按配置自行核对这几项，导出后改调 `rules/item`，删去 sim 里的副本 | 待处理 |
-| 2026-11-29 | C 线（P1-C04，DEC-2026-118⑤） | 选角时角色在线要区分原因：同账号在别的设备在线 → 返回需顶号确认（走与登录 TAKEOVER_REQUIRED 相同的确认流程）；本账号刚断线、角色仍在在线租约内 → 直接接回（按重连处理，不要求确认、不等待）。B10 的返回需带能区分这两种情况的原因码（必要时走协议增量），C 线按原因分支 | 待处理 |
+| 2026-11-29 | C 线（P1-C04，DEC-2026-118⑤） | 选角时角色在线要区分原因：同账号在别的设备在线 → 返回需顶号确认（走与登录 TAKEOVER_REQUIRED 相同的确认流程）；本账号刚断线、角色仍在在线租约内 → 直接接回（按重连处理，不要求确认、不等待）。B10 的返回需带能区分这两种情况的原因码（必要时走协议增量），C 线按原因分支 | 已处理（P1-B10，不改协议）：一个账号只有一个权威会话，同账号别的设备在线在登录时就回 `TAKEOVER_REQUIRED`，选角时不会遇到；选角遇到本会话自己的租约直接签票（接回）；被本会话取代、尚未离开完的旧会话回 `AUTH_CHARACTER_SETTLING`（稍后重试）。C 线口径登记在 C.md 他方请求 |
 | 2026-11-29 | C 线（P1-C03，DEC-2026-117） | 实现同源 `GET /healthz`：200 正常、503 维护、其他视为不可用；与 P1-G02 健康检查合一，返回构建号与配置哈希，不返回主机名、内网地址、依赖服务细节与错误堆栈；版本校验只比协议版本号，`client_build` 只记日志不拒绝登录 | 待处理 |
 | 2026-11-29 | C 线（P1-C01，c5a6e93） | 网关对接口径，B07/B08/B09 实现时按此写测试：① 版本窗口含 P1（协议版本 2）；② EnterWorldRequest、RespawnRequest 的应答回带同一 request_id；③ SkillSubmit 失败以带同一 request_id 的 ErrorReply 返回；④ DisconnectNotice 先作为一帧发出再关连接，“可重连”类断开后网关须立即接受新票据；⑤ 心跳应答由客户端网络层自己消费；⑥ AUTH_TICKET_* 不视为会话丢失（客户端换新票据重连），AUTH_SESSION_INVALID/REVOKED/TAKEOVER_EXPIRED 与 SessionTakenOver 视为会话丢失 | 待处理 |
 | 2026-11-29 | C 线（P1-C09，ISS-156） | 目标框要显示怪物层级（普通、精英、首领），客户端不镜像配置表也不读 `data/config`：请在 `EntityAppearance` 下发 `rank`（取自怪物模板的层级字段，枚举或字符串由协议任务定），归 S04/S06 之后的协议任务；下发前目标框不显示层级，位置已留出 | 待处理 |

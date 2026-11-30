@@ -58,6 +58,14 @@ type conn struct {
 	// readDone is closed when the read loop has returned, so leaving the
 	// world never races an enter still in progress.
 	readDone chan struct{}
+	// left is closed once the connection has fully left the world (final
+	// save done, lease released), or at close when it was never bound.
+	left chan struct{}
+	// revoked is set when the session was taken over: nothing more from
+	// this connection is processed (P1-B10).
+	revoked atomic.Bool
+	// leaveReason is the port.LeaveReason given to the world on close.
+	leaveReason atomic.Uint32
 
 	// Set once by close, read by the write loop after done is closed.
 	reason string
@@ -65,8 +73,11 @@ type conn struct {
 }
 
 func newConn(g *Gateway, ws *websocket.Conn, id string) *conn {
-	return &conn{g: g, ws: ws, info: ConnInfo{ConnID: id},
-		out: make(chan []byte, g.cfg.SendQueue), done: make(chan struct{}), readDone: make(chan struct{})}
+	c := &conn{g: g, ws: ws, info: ConnInfo{ConnID: id},
+		out: make(chan []byte, g.cfg.SendQueue), done: make(chan struct{}), readDone: make(chan struct{}),
+		left: make(chan struct{})}
+	c.leaveReason.Store(uint32(port.LeaveDisconnect))
+	return c
 }
 
 func (c *conn) ctx() context.Context { return context.Background() }
@@ -337,7 +348,10 @@ func (c *conn) close(reason string, status websocket.StatusCode) {
 		if c.identity().CharacterID != 0 {
 			// close may run on a map loop (port.Downlink) or the write
 			// loop: leaving blocks on the final save, so it runs apart.
+			c.g.leaving.Store(c.identity().ConnID, c)
 			go c.leaveWorld()
+		} else {
+			close(c.left)
 		}
 	})
 }
@@ -351,7 +365,10 @@ func (c *conn) leaveWorld() {
 	ci := c.identity()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(c.g.cfg.Net.DisconnectTimeout)*time.Millisecond)
 	defer cancel()
-	_, err := c.g.d.Sessions.Leave(ctx, port.CharacterID(ci.CharacterID), port.ConnID(ci.ConnID), port.LeaveDisconnect)
+	defer close(c.left)
+	defer c.g.leaving.Delete(ci.ConnID)
+	reason := port.LeaveReason(c.leaveReason.Load())
+	_, err := c.g.d.Sessions.Leave(ctx, port.CharacterID(ci.CharacterID), port.ConnID(ci.ConnID), reason)
 	if err != nil && port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
 		c.g.log.Warn(c.ctx(), "leave world failed", append(c.attrs(), slog.String("error", err.Error()))...)
 	}

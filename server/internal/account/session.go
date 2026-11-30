@@ -108,6 +108,11 @@ type SessionStore interface {
 	SetSessionVersion(ctx context.Context, accountID, version, ttlMs int64) error
 	PutTicket(ctx context.Context, ticketHash string, rec TicketRecord, ttlMs int64) error
 	TakeTicket(ctx context.Context, ticketHash string) (TicketRecord, bool, error)
+	// PutTakeover and TakeTakeover keep the one-time takeover
+	// confirmations (README §6.2 takeover:<takeover_h>); Take reads and
+	// deletes atomically.
+	PutTakeover(ctx context.Context, takeoverHash string, rec TakeoverRecord, ttlMs int64) error
+	TakeTakeover(ctx context.Context, takeoverHash string) (TakeoverRecord, bool, error)
 }
 
 // tokenBytes is the entropy of tokens and tickets (README §6.1: not less
@@ -284,12 +289,26 @@ const maxRevokeAttempts = 3
 // the current session deleted. Even if the Redis steps fail the version
 // mismatch rejects old tokens once the cache expires or is reloaded.
 func (s *Service) Revoke(ctx context.Context, accountID int64) error {
+	v, err := s.bumpVersion(ctx, accountID)
+	if err != nil {
+		return err
+	}
+	if err := s.dropSessions(ctx, accountID, v); err != nil {
+		return err
+	}
+	s.d.Log.Info(ctx, "account sessions revoked", slog.Int64("account_id", accountID), slog.Int64("session_version", v))
+	return nil
+}
+
+// bumpVersion increments accounts.session_version by compare-and-set,
+// retrying against concurrent revocations; it returns the new version.
+func (s *Service) bumpVersion(ctx context.Context, accountID int64) (int64, error) {
 	var v int64
 	var err error
 	for range maxRevokeAttempts {
 		a, aerr := s.d.Accounts.AccountByID(ctx, accountID)
 		if aerr != nil {
-			return unavailable(aerr)
+			return 0, unavailable(aerr)
 		}
 		v, err = s.d.Accounts.BumpSessionVersion(ctx, accountID, a.SessionVersion, s.d.Clock.Now())
 		if !errors.Is(err, ErrStaleSessionVersion) {
@@ -297,18 +316,25 @@ func (s *Service) Revoke(ctx context.Context, accountID int64) error {
 		}
 	}
 	if err != nil {
+		return 0, unavailable(err)
+	}
+	return v, nil
+}
+
+// dropSessions follows a committed version bump: the cache gets the new
+// version and the account's current session is deleted.
+func (s *Service) dropSessions(ctx context.Context, accountID, version int64) error {
+	if err := s.d.Sessions.SetSessionVersion(ctx, accountID, version, s.cfg.Session.SessionTTLMs); err != nil {
 		return unavailable(err)
 	}
-	if err := s.d.Sessions.SetSessionVersion(ctx, accountID, v, s.cfg.Session.SessionTTLMs); err != nil {
+	h, ok, err := s.d.Sessions.CurrentSession(ctx, accountID)
+	if err != nil {
 		return unavailable(err)
 	}
-	if h, ok, err := s.d.Sessions.CurrentSession(ctx, accountID); err != nil {
-		return unavailable(err)
-	} else if ok {
+	if ok {
 		if err := s.d.Sessions.DeleteSession(ctx, h, accountID); err != nil {
 			return unavailable(err)
 		}
 	}
-	s.d.Log.Info(ctx, "account sessions revoked", slog.Int64("account_id", accountID), slog.Int64("session_version", v))
 	return nil
 }

@@ -33,6 +33,19 @@ func (s *Store) CharacterLease(ctx context.Context, characterID int64) (string, 
 	return v, true, nil
 }
 
+// AccountLease reads lease:acct:<id>, the account's online character;
+// ok is false when none is held.
+func (s *Store) AccountLease(ctx context.Context, accountID int64) (int64, bool, error) {
+	v, err := s.rdb.Get(ctx, s.acctLeaseKey(accountID)).Int64()
+	if err == redis.Nil {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("authredis: account lease: %w", err)
+	}
+	return v, true, nil
+}
+
 // AcquireLease takes the character's online lease for holder (README §6.2:
 // SET NX PX) and sets lease:acct:<account_id> to the character with the
 // same TTL. acquired is false when another holder has it.

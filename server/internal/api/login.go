@@ -32,13 +32,20 @@ func (s *AccountServer) login(r *http.Request, body []byte) (proto.Message, erro
 	if err != nil {
 		return nil, err
 	}
-	return &pb.LoginResponse{
+	out := &pb.LoginResponse{
 		Outcome:                pb.LoginOutcome_LOGIN_OUTCOME_READY,
 		AccountId:              strconv.FormatInt(res.AccountID, 10),
 		SessionToken:           res.Session.Token,
 		SessionExpiresAtUnixMs: res.Session.ExpiresAtMs,
 		RealNameCheck:          realNameCheck(res.RealName),
-	}, nil
+	}
+	if res.Outcome == account.LoginTakeoverRequired {
+		// The old device is still online (P1-B10): no session yet.
+		out.Outcome = pb.LoginOutcome_LOGIN_OUTCOME_TAKEOVER_REQUIRED
+		out.SessionToken, out.SessionExpiresAtUnixMs = "", 0
+		out.TakeoverToken, out.TakeoverExpiresAtUnixMs = res.Takeover.Token, res.Takeover.ExpiresAtMs
+	}
+	return out, nil
 }
 
 // confirmTakeover reads the takeover token from the body only; the
