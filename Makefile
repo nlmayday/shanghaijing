@@ -52,7 +52,20 @@ STORE_ENV = SHJ_TEST_REQUIRE_STORES=1 \
 	SHJ_TEST_REDIS_URL="redis://:$(REDIS_PASSWORD)@$(SHJ_DEV_HOST):$(REDIS_PORT)/1"
 OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQUIRE_STORES
 
-.PHONY: help check check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
+# P1-D22：离线单测使用 Go 测试缓存。Go 只跟踪 server/ 以内的文件，测试读的 data/、proto/ 等
+# 不进缓存键，所以把这些文件的内容哈希作为链接参数传进去（tools/checks/data_stamp.sh），
+# 内容一变缓存就失效。连开发机的 make test 仍带 -count=1。
+STAMP_LDFLAGS = -ldflags "-X shj.testInputsStamp=$$(tools/checks/data_stamp.sh)"
+# 不带 -race 再跑一遍的包（check-go-norace）：目录相对 server/。
+NORACE_DIRS := internal/rules internal/sim cmd/shj-sim internal/gamedata/mapbake internal/world/aoi internal/world/scene
+NORACE_PKGS := $(addprefix ./,$(addsuffix /...,$(NORACE_DIRS)))
+
+# 检查的并行与日志（tools/checks/step.sh）：每个步骤的输出单独写到 CHECK_LOG_DIR/<步骤>.log。
+CHECK_LOG_DIR := $(REPORTS)/check-logs
+STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
+
+.PHONY: help check check-quick check-main check-go-lint check-go-tests check-web check-misc \
+	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest \
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets assets-report \
@@ -65,8 +78,62 @@ help: ## 列出全部目标
 
 # ---------------------------------------------------------------- 检查
 
-check: gen-ensure check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover check-imports check-forbid check-ts check-size check-bench check-guard check-scripts ## 合入前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试
+check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）
+	@mkdir -p $(CHECK_LOG_DIR) && rm -f $(CHECK_LOG_DIR)/*.log $(CHECK_LOG_DIR)/summary.tsv
+	@rc=0; \
+	$(MAKE) -s -k -j4 check-go-lint check-go-tests check-web check-misc || rc=1; \
+	$(STEP) check-bench $(MAKE) -s check-bench || rc=1; \
+	tools/checks/summary.sh $(CHECK_LOG_DIR) || rc=1; \
+	if [ $$rc -ne 0 ]; then echo "make check: 失败"; exit 1; fi
 	@echo "make check: 全部通过"
+
+# 并行的四组（每组内顺序执行，一步失败不挡同组其余步骤；cover 依赖 go-test 的 cover.out，go-test 失败就跳过）。
+check-go-lint:
+	@rc=0; for t in fmt vet staticcheck imports forbid; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+
+check-go-tests:
+	@rc=0; $(STEP) check-go-test $(MAKE) -s check-go-test || rc=1; \
+	$(STEP) check-go-norace $(MAKE) -s check-go-norace || rc=1; \
+	if [ $$rc -eq 0 ]; then $(STEP) check-cover $(MAKE) -s check-cover || rc=1; fi; exit $$rc
+
+check-web:
+	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+
+check-misc:
+	@rc=0; for t in guard scripts; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+
+# ---- 日常检查：只查改动涉及的部分（DEC-2026-134）。范围由 shj-check scope 算（server/cmd/shj-check/scope.go）。
+# SINCE：上一次完整检查通过时的提交（变基后填变基前的 origin/main），范围＝自己的改动＋新进来的改动；
+# 新进来的提交动了 proto/、server/internal/platform/、server/internal/rules/、server/go.mod、Makefile、
+# web/budget.config.json 时，check-quick 自动改跑完整 make check。
+check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，导入方向、禁用调用、gofmt、guard 总跑；SINCE=<提交> 指定起点
+	@tools/checks/quick.sh
+
+check-main: ## 兜底：在 main 上跑全量检查（主持人约每合入 5 个提交跑一次，失败立即停合入先修）
+	@branch="$$(git rev-parse --abbrev-ref HEAD)"; \
+	if [ "$$branch" != "main" ] && [ -z "$${CHECK_MAIN_ANY_BRANCH:-}" ]; then \
+		echo "check-main 只在 main 上跑，当前分支是 $$branch（确要在别处跑：CHECK_MAIN_ANY_BRANCH=1）"; exit 1; fi
+	@$(MAKE) check
+
+# quick 的三组并行目标，范围由 quick.sh 通过变量传进来：GO_ALL（1＝全部包）、GO_PKGS、GO_NORACE。
+GO_TARGET = $(if $(filter 1,$(GO_ALL)),./...,$(GO_PKGS))
+
+check-quick-fast:
+	@rc=0; for t in fmt imports forbid guard; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+
+check-quick-go:
+	@rc=0; \
+	$(STEP) check-vet go -C $(GO_DIR) vet $(GO_TARGET) || rc=1; \
+	$(STEP) check-staticcheck $(STATICCHECK) $(GO_TARGET) || rc=1; \
+	$(STEP) check-go-test $(OFFLINE_ENV) go -C $(GO_DIR) test -race $(STAMP_LDFLAGS) $(GO_TARGET) || rc=1; \
+	norace="$(if $(filter 1,$(GO_ALL)),$(NORACE_PKGS),$(GO_NORACE))"; \
+	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) go -C $(GO_DIR) test $(STAMP_LDFLAGS) $$norace || rc=1; fi; exit $$rc
+
+check-quick-web:
+	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+
+check-cache-safety: ## 缓存安全检查：Go 测试缓存对读取的文件与环境变量是否失效，数据戳是否覆盖测试读的 server/ 以外的文件（P1-D22）
+	tools/checks/cache_safety.sh
 
 check-fmt: ## gofmt 格式检查
 	@unformatted="$$(cd $(GO_DIR) && gofmt -l .)"; \
@@ -78,13 +145,12 @@ check-vet: ## go vet
 check-staticcheck: ## staticcheck（版本固定在 server/go.mod 的 tool 段）
 	$(STATICCHECK) ./...
 
-check-go-test: ## Go 单元测试，带 -race，不连开发机；覆盖率写到 reports/cover.out
+check-go-test: ## Go 单元测试，带 -race，不连开发机，用 Go 测试缓存（外部输入由数据戳进缓存键，见 STAMP_LDFLAGS）；覆盖率写到 reports/cover.out
 	@mkdir -p $(REPORTS)
-	$(OFFLINE_ENV) go -C $(GO_DIR) test -race -count=1 -coverprofile=../$(REPORTS)/cover.out ./...
+	$(OFFLINE_ENV) go -C $(GO_DIR) test -race $(STAMP_LDFLAGS) -coverprofile=../$(REPORTS)/cover.out ./...
 
 check-go-norace: ## rules、sim、shj-sim、mapbake、world/aoi、world/scene 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本检验（//go:build !race；-race 下 sim、shj-sim、world 只跑冒烟样本；world/aoi 网格对照 1000 tick、world/scene 弱网 8 种子）
-	$(OFFLINE_ENV) go -C $(GO_DIR) test -count=1 ./internal/rules/... ./internal/sim/... ./cmd/shj-sim/... ./internal/gamedata/mapbake/... \
-		./internal/world/aoi/... ./internal/world/scene/...
+	$(OFFLINE_ENV) go -C $(GO_DIR) test $(STAMP_LDFLAGS) $(NORACE_PKGS)
 
 check-cover: ## 覆盖率门槛：rules、asset、domain 每个包不低于 80%（读 reports/cover.out）
 	$(CHECK) cover -profile ../$(REPORTS)/cover.out -min $(COVER_MIN) -dirs $(COVER_DIRS)
@@ -116,7 +182,8 @@ check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，�
 check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图，文件里没有内网地址、口令、令牌
 	tools/checks/guard.sh tracked
 
-check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、部署脚本演练端口、design-check 与交叉核对
+check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、部署脚本演练端口、design-check 与交叉核对、测试缓存安全
+	tools/checks/cache_safety.sh
 	tools/checks/guard_test.sh
 	tools/crosscheck/design_check_test.sh
 	deploy/deploy_test.sh

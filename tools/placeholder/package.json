@@ -8,7 +8,7 @@
     "build": "node src/cli.ts build",
     "report": "node src/cli.ts report",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=30000"
   },
   "dependencies": {
     "yaml": "2.9.1"

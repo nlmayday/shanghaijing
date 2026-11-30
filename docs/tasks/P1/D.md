@@ -305,15 +305,17 @@
   - 完成标准：百万全量单独运行不超过 30 分钟；等价性测试通过；结论型测试改造完成；`make check` 通过。本任务不阻塞其他任务
   - 结果：百万全量独占单独计时 7 分 4 秒（优化前 38 分 26 秒），2 万、10 万、100 万报告与优化前除生成时间外逐字节相同；剖析、各优化项、等价性测试与结论型测试改造清单见 `docs/tasks/P1/perf-d21.md`
 
-- [ ] **P1-D22 检查提速**（S；高优先级；依赖无）
+- [x] **P1-D22 检查提速**（S；高优先级；依赖无）
   - 依据：DEC-2026-134；AGENTS.md §3 第 5 步、§10
   - 测试先行：
-    - [ ] 缓存安全：离线单测读取的环境变量与输入文件都进入 Go 测试缓存键（改一个被读的配置文件或环境变量后，相关包的测试不命中缓存——写成脚本化检查）
-    - [ ] `make check-quick` 的范围计算：给定改动文件列表，算出的 Go 包集合包含改动包与依赖它们的包；只改 web 时不跑 Go 单测、只改 Go 时不跑前端；秒级检查（导入方向、禁用调用、gofmt、guard）总跑
+    - [x] 缓存安全：离线单测读取的环境变量与输入文件都进入 Go 测试缓存键（改一个被读的配置文件或环境变量后，相关包的测试不命中缓存——写成脚本化检查）
+    - [x] `make check-quick` 的范围计算：给定改动文件列表，算出的 Go 包集合包含改动包与依赖它们的包；只改 web 时不跑 Go 单测、只改 Go 时不跑前端；秒级检查（导入方向、禁用调用、gofmt、guard）总跑
   - 实现：
-    - [ ] check-go-test 离线单测去掉 `-count=1`；连开发机的集成测试仍强制重跑
-    - [ ] `make check` 的 Go 与 TS 两大块并行，日志按目标分开，失败时能看出是哪一步
-    - [ ] 新增 `make check-quick`（相对 origin/main）与 `make check-main`（在 main 上跑全量）
-    - [ ] 报告：改前改后完整检查冷缓存、热缓存墙钟时间，check-quick 典型时间
+    - [x] check-go-test 离线单测去掉 `-count=1`；连开发机的集成测试仍强制重跑
+    - [x] `make check` 的 Go 与 TS 两大块并行，日志按目标分开，失败时能看出是哪一步
+    - [x] 新增 `make check-quick`（相对 origin/main）与 `make check-main`（在 main 上跑全量）
+    - [x] 报告：改前改后完整检查冷缓存、热缓存墙钟时间，check-quick 典型时间
   - 完成标准：上述测试通过；`make check` 结果与改前等价（同一提交上两者都通过，失败用例相同）；文档同步（AGENTS.md 第 3 节第 5 步与第 10 节按 DEC-2026-134 改，用户已于 2026-11-30 确认）
+  - 落地记录：Go 只跟踪 `server/` 以内的文件，测试读的 `data/`、`proto/`、`.env.example`（gmapi 测试）与 web 两份公用数据不进测试缓存键，实测改 `data/config` 后缓存照样命中；所以用这些文件的内容哈希（`tools/checks/data_stamp.sh`）作 `-ldflags -X` 传给 `go test`，缓存安全检查 `tools/checks/cache_safety.sh`（并入 `check-scripts`）含源码扫描，新测试读 `server/` 以外的文件而没进数据戳会失败；范围计算 `shj-check scope`（`server/cmd/shj-check/scope.go`）；`make check-quick SINCE=<变基前的 origin/main>`；时间对比见合入说明
 
+；并行后 `tools/placeholder` 的 vitest 在 CPU 紧张时撞 5 秒默认超时（`p1d14.test.ts` 的 build 约 6.5 秒），脚本改为 `vitest run --testTimeout=30000`

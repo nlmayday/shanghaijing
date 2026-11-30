@@ -57,7 +57,7 @@ design/              设计文档库（只在开发机上，不进 git）
 2. 读“依据”里的设计章节。
 3. 先写“测试先行”里的测试，运行，确认它们失败。
 4. 写实现，让测试通过。
-5. 运行 `make check`。
+5. 检查（DEC-2026-134）：开发中随时跑 `make check-quick`（只查相对 `origin/main` 的改动范围，秒级到分钟级）；**推送前跑一次完整 `make check`**。变基到最新 `main` 之后**只跑** `make check-quick SINCE=<变基前的 origin/main 提交>`（范围＝自己的改动＋新进来的改动）；仅当新进来的提交动了 `proto/`、`server/internal/platform/`、`server/internal/rules/`、`server/go.mod`、`Makefile`、`web/budget.config.json` 时才重跑完整 `make check`（`check-quick` 发现这种情况会自动改跑完整检查）。
 6. 提交并合入 `main`，勾掉任务。
 7. 发现设计文档有矛盾或缺口：不改设计文档，不自己发明规则，在 `docs/tasks/ISSUES.md` 登记，先做不受影响的部分。
 
@@ -151,7 +151,8 @@ design/              设计文档库（只在开发机上，不进 git）
 ## 10. Git
 
 - 主干开发。每条任务在短分支上做，分支名 `<线>/<任务编号>`，例如 `a/P1-A04`。并行工作时每个 agent 用自己的 git worktree。
-- 合入前变基到最新 `main`，`make check` 通过，再快进合入并推送。
+- 合入前变基到最新 `main`，按 §3 第 5 步检查（完整 `make check` 在推送前跑一次；变基后只跑 `make check-quick SINCE=<变基前的 origin/main 提交>`，新进来的提交动了共享代码时才重跑完整检查），再快进合入并推送。
+- 兜底：主持人约每合入 5 个提交在 `main` 上跑一次 `make check-main`（全量检查）。失败就停止合入，先修。
 - 提交信息格式 `<type>(<范围>): <任务编号> <说明>`，type 用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`ci`。例如 `feat(world): P1-A04 位移预算桶与路径校验`。
 - 不改写已推送的历史，不强推 `main`。
 

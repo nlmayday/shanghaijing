@@ -1,0 +1,100 @@
+package main
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// testGraph: platform <- rules <- world <- aoi <- cmd/tool; rules <- domain.
+func testGraph() []pkgInfo {
+	return []pkgInfo{
+		{Dir: ".", Deps: nil},
+		{Dir: "internal/platform", Deps: nil},
+		{Dir: "internal/rules", Deps: []string{"internal/platform"}},
+		{Dir: "internal/rules/attr", Deps: []string{"internal/rules"}},
+		{Dir: "internal/world", Deps: []string{"internal/rules"}},
+		{Dir: "internal/world/aoi", Deps: []string{"internal/world"}},
+		{Dir: "internal/domain", Deps: []string{"internal/rules"}},
+		{Dir: "cmd/tool", Deps: []string{"internal/world/aoi"}},
+	}
+}
+
+func scopeOf(changed, incoming string) scopeResult {
+	return computeScope(strings.Fields(changed), strings.Fields(incoming), testGraph(), []string{"internal/rules", "internal/world/aoi"})
+}
+
+func TestScopeGoPackagesIncludeDependents(t *testing.T) {
+	r := scopeOf("server/internal/world/mover.go", "")
+	want := []string{"./cmd/tool", "./internal/world", "./internal/world/aoi"}
+	if !reflect.DeepEqual(r.GoPkgs, want) {
+		t.Fatalf("GoPkgs = %v, want %v", r.GoPkgs, want)
+	}
+	if r.GoAll || r.Web || r.Full {
+		t.Fatalf("unexpected flags: %+v", r)
+	}
+	if !reflect.DeepEqual(r.NoRace, []string{"./internal/world/aoi"}) {
+		t.Fatalf("NoRace = %v", r.NoRace)
+	}
+}
+
+func TestScopeTestdataBelongsToOwningPackage(t *testing.T) {
+	r := scopeOf("server/internal/domain/testdata/x.yaml", "")
+	if !reflect.DeepEqual(r.GoPkgs, []string{"./internal/domain"}) {
+		t.Fatalf("GoPkgs = %v", r.GoPkgs)
+	}
+}
+
+func TestScopeOnlyWebSkipsGo(t *testing.T) {
+	r := scopeOf("web/src/ui/Button.tsx", "")
+	if len(r.GoPkgs) != 0 || r.GoAll || !r.Web {
+		t.Fatalf("web-only change: %+v", r)
+	}
+}
+
+func TestScopeOnlyGoSkipsWeb(t *testing.T) {
+	r := scopeOf("server/internal/domain/bag.go", "")
+	if r.Web || len(r.GoPkgs) == 0 {
+		t.Fatalf("go-only change: %+v", r)
+	}
+}
+
+func TestScopeDocsOnlyIsEmpty(t *testing.T) {
+	r := scopeOf("docs/tasks/P1/D.md AGENTS.md", "")
+	if len(r.GoPkgs) != 0 || r.GoAll || r.Web || r.Full {
+		t.Fatalf("docs-only change: %+v", r)
+	}
+}
+
+func TestScopeDataAndProtoWiden(t *testing.T) {
+	if r := scopeOf("data/config/skill/skills.yaml", ""); !r.GoAll || r.Web {
+		t.Fatalf("data change: %+v", r)
+	}
+	if r := scopeOf("proto/shj/v1/world.proto", ""); !r.GoAll || !r.Web {
+		t.Fatalf("proto change: %+v", r)
+	}
+	if r := scopeOf("server/go.mod", ""); !r.GoAll {
+		t.Fatalf("go.mod change: %+v", r)
+	}
+}
+
+func TestScopeFullOnlyFromIncomingTriggers(t *testing.T) {
+	for _, f := range []string{"proto/shj/v1/a.proto", "server/internal/platform/clock/c.go", "server/internal/rules/attr/a.go",
+		"server/go.mod", "Makefile", "web/budget.config.json"} {
+		if r := scopeOf("", f); !r.Full {
+			t.Errorf("incoming %s should require the full check", f)
+		}
+	}
+	if r := scopeOf("server/internal/rules/attr/a.go", "server/internal/world/a.go web/src/a.ts"); r.Full {
+		t.Errorf("own rules change must not trigger Full: %+v", r)
+	}
+}
+
+func TestScopePrintsAssignments(t *testing.T) {
+	var out strings.Builder
+	printScope(&out, scopeResult{GoPkgs: []string{"./a", "./b"}, Web: true})
+	want := "GO_ALL=0\nGO_PKGS=./a ./b\nGO_NORACE=\nWEB=1\nFULL=0\n"
+	if out.String() != want {
+		t.Fatalf("printScope = %q, want %q", out.String(), want)
+	}
+}

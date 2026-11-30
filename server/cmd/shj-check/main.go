@@ -7,6 +7,7 @@
 //	shj-check bench   -old base.txt -new cur.txt [-max-slowdown 20]
 //	shj-check guard   [-paths list|-]      design and art paths must not be committed
 //	shj-check secrets [-files list|-]      internal addresses, passwords, tokens
+//	shj-check scope   [-files list|-] [-incoming list] [-norace dirs]   what make check-quick has to run
 //	shj-check version
 //
 // Exit codes: 0 pass, 1 check failed, 2 usage or input error.
@@ -43,6 +44,7 @@ func runMain(args []string, out io.Writer) int {
 		"bench":   runBench,
 		"guard":   runGuard,
 		"secrets": runSecrets,
+		"scope":   runScope,
 		"version": func([]string, io.Writer) int { fmt.Fprintln(out, buildinfo.Get()); return exitOK },
 	}
 	cmd, ok := cmds[args[0]]
@@ -55,5 +57,5 @@ func runMain(args []string, out io.Writer) int {
 }
 
 func usage(out io.Writer) {
-	fmt.Fprintln(out, "usage: shj-check cover|imports|forbid|bench|guard|secrets|version [flags]")
+	fmt.Fprintln(out, "usage: shj-check cover|imports|forbid|bench|guard|secrets|scope|version [flags]")
 }
