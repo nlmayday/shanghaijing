@@ -10,4 +10,15 @@ WebSocket 接入。协议层（RFC 6455 握手、掩码、分片、控制帧、�
 - 所有写和关闭只由写协程做，断开通知总在关闭帧之前；
 - 握手响应下发心跳间隔、断线判定时长、单帧上限、请求超时（`net.request_timeout_ms`，DEC-2026-116）与纠偏阈值（`Config.CorrectionThreshold`，取 `bind.AntiCheat.ClientCorrection`，DEC-2026-120②）与折线路点上限（`Config.PathMaxPoints`，`anti_cheat_rules.path_max_points`，DEC-2026-129；0 表示未配置、不限制），装配方从配置填，`New` 拒绝请求超时不小于断线时长或纠偏阈值为 0 的配置。
 
+上行（P1-B08），握手后每帧按此顺序处理：
+
+1. 总速率：每连接令牌桶，速率与突发都取 `net.ws_max_msgs_per_s`，超出以 `RATE_ABUSE_DISCONNECTED` 断开；
+2. 序号：`seq` 必须大于已受理的最大值，重复或倒退的帧丢弃并计入 `Stats.SeqDropped`；下行信封的 `ack` 填已受理的最大上行序号；
+3. 心跳：回 `HeartbeatAck`（原样带回客户端时间、附服务端时间），不投递世界；连续 `net.disconnect_timeout_ms` 没有任何上行即按 `heartbeat_lost` 断开；
+4. 负载分类：从负载类型的描述符读 `(payload_class)`，上行只接受 MOVE、SKILL、WORLD_COMMAND，其余（下行负载、控制负载）按协议违规断开；
+5. 命令类令牌桶：MOVE → `anti_cheat_rules.rate_buckets` 的 `MOVE`，SKILL → `CAST`，参数与超限处理（`DROP` 静默丢弃、`REJECT` 回带同一 `request_id` 的 `RATE_LIMITED`）都读配置；每次命中发 `security.rate.limited`（`command_class`、`window_count` = 60 秒窗口内命中数、`limit` = 突发上限、`action`）；各类命中在 `rate_violation_window` 内合计达到 `count` 时发 `security.cheat.signal`（`signal_types=RATE`、`model_version`、`action=DISCONNECT`）并断开，不做其他处罚；
+6. 投递：`CommandRouter.Deliver`（不阻塞），拒绝时回带同一 `request_id` 的错误码（`WORLD_NOT_IN_MAP`、`WORLD_BUSY`），移动意图不回、只计数。
+
+桶按连接建立：一条连接只绑定一个角色，在线租约保证一个角色只有一条连接，所以等同 §8.2 的“按角色”。绑定了角色的连接无论因何关闭，都另起协程调用 `WorldSessions.Leave(角色, 连接, LeaveDisconnect)`（离开要等最后一次存档，不能占用地图循环或写协程）。`Gateway` 实现 `port.Downlink`（`Send`、`Disconnect`）。
+
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。

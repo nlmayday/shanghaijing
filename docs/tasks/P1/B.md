@@ -124,21 +124,22 @@
     - [x] 保留原行为测试（Origin、票据、版本、帧上限、非法信封、ping、close、DisconnectNotice 先发帧再关）；读帧上限由网关自己执行以保证先发通知
     - [x] 新增运行配置 `WriteTimeout`（单次写超时即断开），`SendQueue`（建议 256）队列长度、写超时、读帧上限各有测试；`Gateway.Send` 供 B08 下发
 
-- [ ] **P1-B08 网关：序号、心跳、频率限制与命令投递**（M；依赖 P1-B07、P1-S04）
+- [x] **P1-B08 网关：序号、心跳、频率限制与命令投递**（M；依赖 P1-B07、P1-S04）
   - 依据：`05_technology/01`§4.1、§8.2、§8.3；`06_data/03`§11 的 `security.rate.limited`、`security.cheat.signal`；`06_data/04`§10 的 `anti_cheat_rules.rate_buckets`；FR-NET-001、FR-CBT-001、NFR-SEC-003
   - 测试先行：
-    - [ ] 上行序号必须递增：重复或倒退的序号被丢弃并计数
-    - [ ] 心跳：连续三个心跳间隔没有任何上行即判定断线，通知世界让角色离开
-    - [ ] 上行总速率超过 `net.ws_max_msgs_per_s`：断开
-    - [ ] 移动意图类超过持续速率与突发上限：超出部分丢弃；普攻与技能提交类超限：拒绝并回错误码（SEC-005 的两类）
-    - [ ] 60 秒内各类超限合计达到配置次数：发 `security.cheat.signal(signal_types=RATE)` 并断开，不做其他处罚（SEC-005）
-    - [ ] 每次限流命中发 `security.rate.limited`
-    - [ ] 命令按连接上的角色 ID 投递到其所在地图循环；角色不在任何地图时返回错误码
+    - [x] 上行序号必须递增：重复或倒退的序号被丢弃并计数
+    - [x] 心跳：连续三个心跳间隔没有任何上行即判定断线，通知世界让角色离开
+    - [x] 上行总速率超过 `net.ws_max_msgs_per_s`：断开
+    - [x] 移动意图类超过持续速率与突发上限：超出部分丢弃；普攻与技能提交类超限：拒绝并回错误码（SEC-005 的两类）
+    - [x] 60 秒内各类超限合计达到配置次数：发 `security.cheat.signal(signal_types=RATE)` 并断开，不做其他处罚（SEC-005）
+    - [x] 每次限流命中发 `security.rate.limited`
+    - [x] 命令按连接上的角色 ID 投递到其所在地图循环；角色不在任何地图时返回错误码
   - 实现：
-    - [ ] 每连接的序号窗口与心跳计时
-    - [ ] 每角色、每命令类的令牌桶，阈值读 `anti_cheat_rules`
-    - [ ] 通过 P1-S04 的接口投递命令
+    - [x] 每连接的序号窗口与心跳计时
+    - [x] 每角色、每命令类的令牌桶，阈值读 `anti_cheat_rules`
+    - [x] 通过 P1-S04 的接口投递命令
   - 完成标准：SEC-005 中移动与技能两类的测试通过；`BenchmarkRateLimit` 单次不超过 200 纳秒（工程初值，P1 首次实测后复核）
+  - 完成说明：`Gateway.New(cfg, Deps)` 依赖 `CommandRouter`、`WorldSessions`、`telemetry.Emitter`；`Config.AntiCheat` 装配方填 `bind.BindAntiCheat`（缺 MOVE 或 CAST 桶、动作不是 DROP/REJECT、违规窗口为 0 时拒绝装配）；`Gateway` 取代原 `Conns` 空实现，实现 `port.Downlink`；`BenchmarkRateLimit` 实测约 4 纳秒、零分配。口径见 `server/internal/gateway/README.md`
 
 - [ ] **P1-B09 进入世界编排与世界态存档**（M；依赖 P1-B06、P1-B08、P1-S04）
   - 依据：`02_requirements/15`§4；`05_technology/02`§1.1“世界态”一行与失败回滚第 3 条；`05_technology/01`§4.1；`06_data/03`§3；FR-NET-001、FR-NET-002、NFR-REL-003

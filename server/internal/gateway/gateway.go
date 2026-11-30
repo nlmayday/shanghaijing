@@ -30,6 +30,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // Protocol window the server accepts (common.proto ProtocolVersion; the
@@ -84,15 +86,30 @@ type Config struct {
 	WriteTimeout time.Duration
 	ServerBuild  string
 	ConfigHash   string
-	// OnEnvelope receives each decoded upstream envelope after the
-	// handshake, with the connection's identity. P1-B08 replaces it with
-	// command delivery to the map loops.
-	OnEnvelope func(ConnInfo, *pb.Envelope)
+	// AntiCheat is govern/anti_cheat_rules: the command-class token buckets
+	// (rate_buckets: MOVE and CAST are required in P1) and the 60-second
+	// violation window (P1-B08).
+	AntiCheat bind.AntiCheat
 }
 
-// Gateway accepts WebSocket connections.
+// Deps are the gateway's collaborators.
+type Deps struct {
+	Tickets TicketRedeemer
+	// Router delivers authenticated commands to the map loops (P1-S04).
+	Router CommandRouter
+	// Sessions is the enter / leave orchestration (P1-S04): a bound
+	// connection that ends leaves its map.
+	Sessions  WorldSessions
+	Telemetry telemetry.Emitter
+	Clock     clock.Clock
+	Log       log.Logger
+}
+
+// Gateway accepts WebSocket connections. It implements port.Downlink.
 type Gateway struct {
 	cfg     Config
+	d       Deps
+	rules   rateRules
 	tickets TicketRedeemer
 	clk     clock.Clock
 	log     log.Logger
@@ -103,7 +120,7 @@ type Gateway struct {
 }
 
 // New validates the configuration.
-func New(cfg Config, tickets TicketRedeemer, clk clock.Clock, logger log.Logger) (*Gateway, error) {
+func New(cfg Config, d Deps) (*Gateway, error) {
 	if len(cfg.AllowedOrigins) == 0 || cfg.Net.MaxFrameBytes <= 0 || cfg.SendQueue <= 0 || cfg.WriteTimeout <= 0 ||
 		cfg.Net.DisconnectTimeout <= 0 || cfg.Net.HeartbeatInterval <= 0 {
 		return nil, errors.New("gateway: incomplete configuration")
@@ -112,17 +129,21 @@ func New(cfg Config, tickets TicketRedeemer, clk clock.Clock, logger log.Logger)
 		return nil, fmt.Errorf("gateway: request timeout %d ms must be in (0, %d) and correction threshold %d mm positive",
 			cfg.Net.RequestTimeout, cfg.Net.DisconnectTimeout, cfg.CorrectionThreshold)
 	}
-	if tickets == nil || clk == nil || logger == nil {
-		return nil, errors.New("gateway: missing dependency")
+	if cfg.Net.MaxMessagesPerSec <= 0 {
+		return nil, errors.New("gateway: net.ws_max_msgs_per_s must be positive")
 	}
-	if cfg.OnEnvelope == nil {
-		cfg.OnEnvelope = func(ConnInfo, *pb.Envelope) {}
+	rules, err := newRateRules(cfg.AntiCheat)
+	if err != nil {
+		return nil, err
+	}
+	if d.Tickets == nil || d.Router == nil || d.Sessions == nil || d.Telemetry == nil || d.Clock == nil || d.Log == nil {
+		return nil, errors.New("gateway: missing dependency")
 	}
 	origins := make(map[string]bool, len(cfg.AllowedOrigins))
 	for _, o := range cfg.AllowedOrigins {
 		origins[normOrigin(o)] = true
 	}
-	return &Gateway{cfg: cfg, tickets: tickets, clk: clk, log: logger, origins: origins}, nil
+	return &Gateway{cfg: cfg, d: d, rules: rules, tickets: d.Tickets, clk: d.Clock, log: d.Log, origins: origins}, nil
 }
 
 func normOrigin(o string) string { return strings.ToLower(strings.TrimSuffix(o, "/")) }
@@ -135,17 +156,27 @@ func (g *Gateway) originAllowed(r *http.Request) bool {
 	return o != "" && g.origins[strings.ToLower(o)]
 }
 
-// Send queues a downstream envelope on an open connection. A full queue
-// disconnects the client as too slow.
-func (g *Gateway) Send(connID string, env *pb.Envelope) error {
-	v, ok := g.conns.Load(connID)
+var _ port.Downlink = (*Gateway)(nil)
+
+// Send queues a downstream frame on an open connection (port.Downlink). It
+// never blocks: a full queue disconnects the client as too slow.
+func (g *Gateway) Send(connID port.ConnID, out port.Outbound) error {
+	v, ok := g.conns.Load(string(connID))
 	if !ok {
 		return ErrUnknownConn
 	}
-	if !v.(*conn).send(env) {
+	if out.Envelope == nil || !v.(*conn).send(out.Envelope) {
 		return ErrNotQueued
 	}
 	return nil
+}
+
+// Disconnect sends DisconnectNotice{code, detail} and closes the connection
+// (port.Downlink). Unknown connections are ignored.
+func (g *Gateway) Disconnect(connID port.ConnID, code pb.ErrorCode, detail string) {
+	if v, ok := g.conns.Load(string(connID)); ok {
+		v.(*conn).disconnect(code, reasonWorld, detail)
+	}
 }
 
 // ServeHTTP upgrades GET /ws (or wherever it is mounted) to a WebSocket.

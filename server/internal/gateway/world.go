@@ -3,17 +3,14 @@
 //
 //   - CommandRouter and WorldSessions are declared here, where they are
 //     used, and implemented by world.Service.
-//   - Conns implements the world's port.Downlink.
+//   - Gateway implements the world's port.Downlink.
 //
 // Nobody imports gateway except cmd (AGENTS.md §5; shj-check imports).
 package gateway
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
-	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -43,17 +40,3 @@ type WorldSessions interface {
 	// waits for it before the new session joins (P1-B10).
 	ForceLeave(ctx context.Context, c port.CharacterID, reason port.LeaveReason) (port.LeaveResult, error)
 }
-
-// Conns is the connection table. It implements port.Downlink; P1-B07
-// replaces this empty implementation.
-type Conns struct{}
-
-var _ port.Downlink = (*Conns)(nil)
-
-// Send implements port.Downlink.
-func (*Conns) Send(conn port.ConnID, _ port.Outbound) error {
-	return fmt.Errorf("gateway: send to %s: %w (P1-S04 stub)", conn, errors.ErrUnsupported)
-}
-
-// Disconnect implements port.Downlink.
-func (*Conns) Disconnect(port.ConnID, pb.ErrorCode, string) {}

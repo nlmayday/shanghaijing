@@ -2,15 +2,12 @@ package gateway
 
 import (
 	"errors"
-	"io"
-	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
-	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
-	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // handshaken connects with a good ticket and returns the client and the
@@ -101,13 +98,13 @@ func TestClientClose(t *testing.T) {
 func TestSendDelivers(t *testing.T) {
 	f := newFixture(t)
 	c, id := f.handshaken(t, "good")
-	if err := f.g.Send(id, bigEnvelope(10)); err != nil {
+	if err := f.g.Send(port.ConnID(id), port.Outbound{Envelope: bigEnvelope(10)}); err != nil {
 		t.Fatal(err)
 	}
 	if n := c.readEnvelope().GetDisconnectNotice(); n.GetDetail() != strings.Repeat("x", 10) {
 		t.Errorf("delivered %v", n)
 	}
-	if err := f.g.Send("nope", bigEnvelope(1)); !errors.Is(err, ErrUnknownConn) {
+	if err := f.g.Send("nope", port.Outbound{Envelope: bigEnvelope(1)}); !errors.Is(err, ErrUnknownConn) {
 		t.Errorf("unknown conn: %v", err)
 	}
 }
@@ -135,7 +132,7 @@ func TestSlowClientDisconnected(t *testing.T) {
 	_, id := f.handshaken(t, "good")
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) && f.g.Stats().Disconnects()[reasonSlow] == 0 {
-		if err := f.g.Send(id, bigEnvelope(64<<10)); err != nil {
+		if err := f.g.Send(port.ConnID(id), port.Outbound{Envelope: bigEnvelope(64 << 10)}); err != nil {
 			break
 		}
 	}
@@ -148,7 +145,7 @@ func TestWriteTimeoutDisconnects(t *testing.T) {
 	f := newTunedFixture(t, func(c *Config) { c.SendQueue = 256; c.WriteTimeout = 300 * time.Millisecond })
 	_, id := f.handshaken(t, "good")
 	for range 32 {
-		if err := f.g.Send(id, bigEnvelope(1<<20)); err != nil {
+		if err := f.g.Send(port.ConnID(id), port.Outbound{Envelope: bigEnvelope(1 << 20)}); err != nil {
 			break
 		}
 	}
@@ -162,20 +159,20 @@ func TestWriteTimeoutDisconnects(t *testing.T) {
 // timeout (DEC-2026-116) and a missing correction threshold (DEC-2026-120②).
 func TestNewRequiresHandshakeTimeouts(t *testing.T) {
 	base := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: time.Second,
-		CorrectionThreshold: testCorrection}
+		CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat}
 	cases := map[string]func(*Config){
 		"no request timeout":        func(c *Config) { c.Net.RequestTimeout = 0 },
 		"request equals disconnect": func(c *Config) { c.Net.RequestTimeout = c.Net.DisconnectTimeout },
 		"request above disconnect":  func(c *Config) { c.Net.RequestTimeout = c.Net.DisconnectTimeout + 1 },
 		"no correction threshold":   func(c *Config) { c.CorrectionThreshold = 0 },
 	}
-	if _, err := New(base, &fakeTickets{}, clock.System{}, log.New(io.Discard, slog.LevelError)); err != nil {
+	if _, err := New(base, quietDeps()); err != nil {
 		t.Fatalf("valid configuration refused: %v", err)
 	}
 	for name, mutate := range cases {
 		cfg := base
 		mutate(&cfg)
-		if _, err := New(cfg, &fakeTickets{}, clock.System{}, log.New(io.Discard, slog.LevelError)); err == nil {
+		if _, err := New(cfg, quietDeps()); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
@@ -183,8 +180,7 @@ func TestNewRequiresHandshakeTimeouts(t *testing.T) {
 
 // New refuses a missing write timeout.
 func TestNewRequiresWriteTimeout(t *testing.T) {
-	_, err := New(Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8}, &fakeTickets{},
-		clock.System{}, log.New(io.Discard, slog.LevelError))
+	_, err := New(Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, AntiCheat: testAntiCheat}, quietDeps())
 	if err == nil {
 		t.Error("accepted")
 	}

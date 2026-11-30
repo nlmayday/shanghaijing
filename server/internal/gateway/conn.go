@@ -8,6 +8,7 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -15,10 +16,14 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // errFrameTooLarge marks an upstream message over net.ws_max_frame_bytes.
 var errFrameTooLarge = errors.New("gateway: frame exceeds net.ws_max_frame_bytes")
+
+// errHeartbeatLost marks net.disconnect_timeout_ms without any upstream.
+var errHeartbeatLost = errors.New("gateway: no upstream within net.disconnect_timeout_ms")
 
 // errTextFrame marks a text message; only binary envelopes are accepted.
 var errTextFrame = errors.New("gateway: text frames are not accepted")
@@ -39,6 +44,13 @@ type conn struct {
 
 	seqMu sync.Mutex
 	seq   uint64 // downstream envelope seq
+
+	// lastSeq is the highest upstream seq accepted (written by the read
+	// loop, read by send for the downstream ack).
+	lastSeq atomic.Uint64
+	// limits is the rate state, created at the handshake; only the read
+	// loop touches it.
+	limits *connLimits
 
 	// Set once by close, read by the write loop after done is closed.
 	reason string
@@ -94,7 +106,9 @@ func (c *conn) run() {
 			c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonRebind, "connection already bound")
 			return
 		}
-		c.g.cfg.OnEnvelope(c.identity(), env)
+		if !c.upstream(env) {
+			return
+		}
 	}
 }
 
@@ -107,6 +121,11 @@ func (c *conn) readMessage() ([]byte, error) {
 	defer cancel()
 	typ, r, err := c.ws.Reader(ctx)
 	if err != nil {
+		if ctx.Err() != nil {
+			// No upstream at all for net.disconnect_timeout_ms (three
+			// heartbeat intervals): the client is gone (P1-B08).
+			return nil, errHeartbeatLost
+		}
 		return nil, err
 	}
 	if typ != websocket.MessageBinary {
@@ -125,6 +144,9 @@ func (c *conn) readMessage() ([]byte, error) {
 
 func (c *conn) readFailed(err error) {
 	switch {
+	case errors.Is(err, errHeartbeatLost):
+		c.g.log.Info(c.ctx(), "heartbeat lost", c.attrs()...)
+		c.close(reasonHeartbeat, websocket.StatusGoingAway)
 	case errors.Is(err, errFrameTooLarge):
 		c.g.log.Warn(c.ctx(), "security: frame too large", c.attrs()...)
 		c.disconnect(pb.ErrorCode_ERROR_CODE_FRAME_TOO_LARGE, reasonTooLarge, "frame too large")
@@ -173,6 +195,8 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 	c.info.AccountID, c.info.CharacterID, c.info.SessionVersion = claims.AccountID, claims.CharacterID, claims.SessionVersion
 	c.info.ClientBuild = req.GetClientBuild()
 	c.infoMu.Unlock()
+	c.limits = newConnLimits(c.g.rules, c.g.cfg.Net.MaxMessagesPerSec)
+	c.lastSeq.Store(env.GetSeq())
 	n := c.g.cfg.Net
 	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_HandshakeResponse{HandshakeResponse: &pb.HandshakeResponse{
 		ProtocolVersion: req.GetProtocolVersion(), MinProtocolVersion: MinProtocolVersion, MaxProtocolVersion: MaxProtocolVersion,
@@ -213,6 +237,7 @@ func (c *conn) send(env *pb.Envelope) bool {
 	c.seqMu.Lock()
 	c.seq++
 	env.Seq = c.seq
+	env.Ack = c.lastSeq.Load()
 	env.ProtocolVersion = MaxProtocolVersion
 	c.seqMu.Unlock()
 	b, err := proto.Marshal(env)
@@ -301,5 +326,23 @@ func (c *conn) close(reason string, status websocket.StatusCode) {
 		c.g.conns.Delete(c.identity().ConnID)
 		close(c.done)
 		c.g.log.Info(c.ctx(), "connection closed", append(c.attrs(), slog.String("reason", reason))...)
+		if c.identity().CharacterID != 0 {
+			// close may run on a map loop (port.Downlink) or the write
+			// loop: leaving blocks on the final save, so it runs apart.
+			go c.leaveWorld()
+		}
 	})
+}
+
+// leaveWorld tells the world a bound connection ended (P1-B08 heartbeat
+// loss and every other close): the character leaves its map if this
+// connection is still the one bound to it; otherwise Leave is a no-op.
+func (c *conn) leaveWorld() {
+	ci := c.identity()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(c.g.cfg.Net.DisconnectTimeout)*time.Millisecond)
+	defer cancel()
+	_, err := c.g.d.Sessions.Leave(ctx, port.CharacterID(ci.CharacterID), port.ConnID(ci.ConnID), port.LeaveDisconnect)
+	if err != nil && port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
+		c.g.log.Warn(c.ctx(), "leave world failed", append(c.attrs(), slog.String("error", err.Error()))...)
+	}
 }

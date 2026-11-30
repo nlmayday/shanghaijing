@@ -1,0 +1,114 @@
+package gateway
+
+import (
+	"log/slog"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// Telemetry events of the gateway (06_data/03 §11; 05_technology/01 §8.3).
+const (
+	evRateLimited = "security.rate.limited"
+	evCheatSignal = "security.cheat.signal"
+)
+
+// upstream handles one decoded envelope after the handshake (P1-B08), in
+// this order: the connection's total rate (net.ws_max_msgs_per_s), the
+// upstream seq, control payloads, the command-class bucket, delivery to
+// the character's map loop. It reports whether the read loop continues.
+func (c *conn) upstream(env *pb.Envelope) bool {
+	now := c.g.clk.Now().UnixMilli()
+	if !c.limits.total.allow(now) {
+		c.g.log.Warn(c.ctx(), "security: upstream total rate exceeded", c.attrs()...)
+		c.disconnect(pb.ErrorCode_ERROR_CODE_RATE_ABUSE_DISCONNECTED, reasonRateTotal, "net.ws_max_msgs_per_s exceeded")
+		return false
+	}
+	if env.GetSeq() <= c.lastSeq.Load() {
+		c.g.stats.SeqDropped.Add(1)
+		return true
+	}
+	c.lastSeq.Store(env.GetSeq())
+	if p, ok := env.GetPayload().(*pb.Envelope_Heartbeat); ok {
+		c.send(&pb.Envelope{Payload: &pb.Envelope_HeartbeatAck{HeartbeatAck: &pb.HeartbeatAck{
+			ClientTimeUnixMs: p.Heartbeat.GetClientTimeUnixMs(), ServerTimeUnixMs: now}}})
+		return true
+	}
+	class := payloadClassOf(env)
+	switch class {
+	case pb.PayloadClass_PAYLOAD_CLASS_MOVE, pb.PayloadClass_PAYLOAD_CLASS_SKILL, pb.PayloadClass_PAYLOAD_CLASS_WORLD_COMMAND:
+	default:
+		c.g.log.Warn(c.ctx(), "security: payload not accepted upstream", append(c.attrs(), slog.String("class", class.String()))...)
+		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "payload not accepted upstream")
+		return false
+	}
+	if bucket, ok := payloadBucket[class]; ok {
+		if admitted, alive := c.admit(bucket, env, now); !admitted {
+			return alive
+		}
+	}
+	c.deliver(env, class, now)
+	return true
+}
+
+// admit takes a token from the command-class bucket. Over the limit it
+// emits security.rate.limited, counts the hit in the violation window and
+// drops (DROP) or rejects (REJECT) the command; reaching the window's count
+// emits security.cheat.signal(RATE) and disconnects, nothing more (SEC-005:
+// rate limiting only, no penalty).
+func (c *conn) admit(bucket string, env *pb.Envelope, now int64) (admitted, alive bool) {
+	if c.limits.buckets[bucket].allow(now) {
+		return true, true
+	}
+	spec := c.limits.specs[bucket]
+	c.g.stats.RateLimited.Add(1)
+	inWindow, tripped := c.limits.violation.hit(now)
+	c.emit(evRateLimited, env, now, telemetry.String("command_class", bucket), telemetry.Int("window_count", inWindow),
+		telemetry.Int("limit", spec.burst), telemetry.String("action", spec.action))
+	if tripped {
+		c.emit(evCheatSignal, env, now, telemetry.String("signal_types", "RATE"),
+			telemetry.Int("model_version", c.g.cfg.AntiCheat.SignalModelVersion), telemetry.String("action", "DISCONNECT"))
+		c.g.log.Warn(c.ctx(), "security: rate violation window reached", append(c.attrs(), slog.Int64("hits", inWindow))...)
+		c.disconnect(pb.ErrorCode_ERROR_CODE_RATE_ABUSE_DISCONNECTED, reasonRateAbuse, "rate violation window reached")
+		return false, false
+	}
+	if spec.action == actionReject {
+		c.reply(env, pb.ErrorCode_ERROR_CODE_RATE_LIMITED)
+	}
+	return false, true
+}
+
+// deliver hands the command to the character's map loop through the
+// CommandRouter, which never blocks. A refusal (WORLD_NOT_IN_MAP,
+// WORLD_BUSY) is answered with the request_id, except for move intents,
+// which are dropped like any stale move.
+func (c *conn) deliver(env *pb.Envelope, class pb.PayloadClass, now int64) {
+	ci := c.identity()
+	err := c.g.d.Router.Deliver(port.Command{Character: port.CharacterID(ci.CharacterID), Conn: port.ConnID(ci.ConnID),
+		SessionVersion: ci.SessionVersion, Envelope: env, ReceivedUnixMs: now})
+	if err == nil {
+		return
+	}
+	c.g.stats.Undeliverable.Add(1)
+	if class != pb.PayloadClass_PAYLOAD_CLASS_MOVE {
+		c.reply(env, port.CodeOf(err))
+	}
+}
+
+// reply answers an upstream envelope with an ErrorReply carrying its
+// request_id.
+func (c *conn) reply(env *pb.Envelope, code pb.ErrorCode) {
+	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_Error{Error: &pb.ErrorReply{Code: code}}})
+}
+
+// emit sends a security event about this connection's character. The
+// emitter never blocks; a refused event is logged, never fatal.
+func (c *conn) emit(name string, env *pb.Envelope, now int64, fields ...telemetry.Field) {
+	ci := c.identity()
+	ev := telemetry.Event{Name: name, Class: telemetry.ClassAudit, OccurredUnixMs: now, Character: ci.CharacterID,
+		Account: ci.AccountID, RequestID: env.GetRequestId(), Fields: fields}
+	if err := c.g.d.Telemetry.Emit(ev); err != nil {
+		c.g.log.Warn(c.ctx(), "telemetry: event refused", append(c.attrs(), slog.String("event", name), slog.String("error", err.Error()))...)
+	}
+}

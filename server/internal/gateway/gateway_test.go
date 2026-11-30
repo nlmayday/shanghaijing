@@ -67,17 +67,14 @@ func (s *syncBuf) String() string {
 	return s.b.String()
 }
 
-type received struct {
-	mu   sync.Mutex
-	envs []ConnInfo
-	got  chan struct{}
-}
-
 type fixture struct {
-	g    *Gateway
-	addr string
-	logs *syncBuf
-	recv *received
+	g        *Gateway
+	addr     string
+	logs     *syncBuf
+	router   *fakeRouter
+	sessions *fakeSessions
+	events   *fakeEmitter
+	clk      *clock.Fake // frozen unless a test advances it: buckets refill only on Advance
 }
 
 func newFixture(t *testing.T) *fixture { return newTunedFixture(t, nil) }
@@ -98,19 +95,15 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 			"junk":    &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_TICKET_INVALID},
 		},
 	}
-	f := &fixture{logs: &syncBuf{}, recv: &received{got: make(chan struct{}, 16)}}
+	f := &fixture{logs: &syncBuf{}, router: newFakeRouter(), sessions: &fakeSessions{}, events: &fakeEmitter{},
+		clk: clock.NewFake(time.Date(2026, 11, 30, 8, 0, 0, 0, time.UTC))}
 	cfg := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: 2 * time.Second,
-		ServerBuild: "srv-1", ConfigHash: "cfg-1", CorrectionThreshold: testCorrection,
-		OnEnvelope: func(ci ConnInfo, env *pb.Envelope) {
-			f.recv.mu.Lock()
-			f.recv.envs = append(f.recv.envs, ci)
-			f.recv.mu.Unlock()
-			f.recv.got <- struct{}{}
-		}}
+		ServerBuild: "srv-1", ConfigHash: "cfg-1", CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat}
 	if tune != nil {
 		tune(&cfg)
 	}
-	g, err := New(cfg, tickets, clock.System{}, log.New(f.logs, slog.LevelDebug))
+	g, err := New(cfg, Deps{Tickets: tickets, Router: f.router, Sessions: f.sessions, Telemetry: f.events, Clock: f.clk,
+		Log: log.New(f.logs, slog.LevelDebug)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,15 +188,13 @@ func TestHandshakeBindsCharacter(t *testing.T) {
 	}
 	c.sendEnvelope(moveEnv(2))
 	select {
-	case <-f.recv.got:
+	case <-f.router.got:
 	case <-time.After(3 * time.Second):
 		t.Fatal("envelope not delivered")
 	}
-	f.recv.mu.Lock()
-	ci := f.recv.envs[0]
-	f.recv.mu.Unlock()
-	if ci.CharacterID != 701 || ci.AccountID != 7 || ci.SessionVersion != 2 || ci.ClientBuild != "test-build" {
-		t.Errorf("conn info %+v", ci)
+	cmd := f.router.commands()[0]
+	if cmd.Character != 701 || cmd.SessionVersion != 2 || string(cmd.Conn) != resp.GetConnectionId() || cmd.Envelope.GetMoveIntent() == nil {
+		t.Errorf("command %+v", cmd)
 	}
 	// A second handshake trying to bind another character is refused.
 	c.sendEnvelope(handshakeEnv("other", 2))
@@ -211,10 +202,8 @@ func TestHandshakeBindsCharacter(t *testing.T) {
 		t.Errorf("rebind: %v", n)
 	}
 	c.expectClosed()
-	f.recv.mu.Lock()
-	defer f.recv.mu.Unlock()
-	if len(f.recv.envs) != 1 {
-		t.Errorf("%d envelopes delivered", len(f.recv.envs))
+	if n := len(f.router.commands()); n != 1 {
+		t.Errorf("%d envelopes delivered", n)
 	}
 }
 

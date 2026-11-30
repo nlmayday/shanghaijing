@@ -18,6 +18,10 @@ const (
 	reasonPeerClosed   = "peer_closed"
 	reasonPeerGone     = "peer_gone"
 	reasonWriteTimeout = "write_timeout"
+	reasonWorld        = "world_disconnect"    // the world asked (port.Downlink.Disconnect)
+	reasonHeartbeat    = "heartbeat_lost"      // no upstream for net.disconnect_timeout_ms
+	reasonRateTotal    = "rate_total_exceeded" // over net.ws_max_msgs_per_s
+	reasonRateAbuse    = "rate_abuse"          // rate_violation_window reached
 )
 
 // Stats are the gateway's connection metrics (NFR-OBS-002): open
@@ -26,8 +30,15 @@ type Stats struct {
 	Connections atomic.Int64
 	BytesIn     atomic.Int64
 	BytesOut    atomic.Int64
-	mu          sync.Mutex
-	reasons     map[string]int64
+	// SeqDropped counts upstream frames dropped for a repeated or
+	// backwards seq (P1-B08).
+	SeqDropped atomic.Int64
+	// RateLimited counts command-class bucket hits (dropped or rejected).
+	RateLimited atomic.Int64
+	// Undeliverable counts commands the world refused (not in map, busy).
+	Undeliverable atomic.Int64
+	mu            sync.Mutex
+	reasons       map[string]int64
 }
 
 func (s *Stats) disconnect(reason string) {
