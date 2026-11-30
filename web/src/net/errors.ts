@@ -21,6 +21,8 @@ const SESSION_CODES: ReadonlySet<number> = new Set([
   ErrorCode.AUTH_SESSION_INVALID,
   ErrorCode.AUTH_SESSION_REVOKED,
   ErrorCode.AUTH_TAKEOVER_EXPIRED,
+  // 本会话的新连接取代了这条连接（同一会话开了两个页面）：自动重连会让两个页面互相顶替（P1-B11、DEC-2026-132）。
+  ErrorCode.CHARACTER_LEASE_HELD,
 ]);
 
 /**

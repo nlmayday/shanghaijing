@@ -21,7 +21,7 @@ describe("服务端错误码映射", () => {
 describe("断开与握手错误的处理方式", () => {
   it("版本不兼容：升级；会话失效、吊销、顶号过期：会话失效；其余：重连", () => {
     expect(disconnectAction(ErrorCode.VERSION_INCOMPATIBLE)).toBe("upgrade");
-    for (const c of [ErrorCode.AUTH_SESSION_INVALID, ErrorCode.AUTH_SESSION_REVOKED, ErrorCode.AUTH_TAKEOVER_EXPIRED]) {
+    for (const c of [ErrorCode.AUTH_SESSION_INVALID, ErrorCode.AUTH_SESSION_REVOKED, ErrorCode.AUTH_TAKEOVER_EXPIRED, ErrorCode.CHARACTER_LEASE_HELD]) {
       expect(disconnectAction(c)).toBe("session-lost");
     }
     for (const c of [ErrorCode.AUTH_TICKET_USED, ErrorCode.AUTH_TICKET_EXPIRED, ErrorCode.MAINTENANCE, ErrorCode.INTERNAL, UNKNOWN_CODE]) {

@@ -18,6 +18,8 @@ export type HandshakeMode = "ok" | "incompatible" | "error" | "silent";
 export interface FakeServer extends SocketFactory {
   /** 下一次连接：refuse 表示连不上。 */
   nextConnect: "accept" | "refuse";
+  /** 握手响应里的断线重连字段（P1-B11）：上一连接已处理的最大上行 seq。 */
+  resume: { known: boolean; lastSeq: bigint };
   handshake: HandshakeMode;
   /** handshake 为 error 时回的错误码。 */
   handshakeErrorCode: ErrorCode;
@@ -64,6 +66,8 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
           requestTimeoutMs: BigInt(options.requestTimeoutMs),
           correctionThresholdMm: BigInt(options.correctionThresholdMm),
           connectionId: `conn-${connections}`,
+          resumeSeqKnown: server.resume.known,
+          resumeLastSeq: server.resume.lastSeq,
           configHash: "cfg",
         }),
       });
@@ -75,6 +79,7 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
 
   const server: FakeServer = {
     nextConnect: "accept",
+    resume: { known: false, lastSeq: 0n },
     handshake: "ok",
     handshakeErrorCode: ErrorCode.INTERNAL,
     ackHeartbeats: true,

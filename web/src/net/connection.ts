@@ -127,9 +127,10 @@ export interface ConnectionDeps {
 
 /**
  * 请求状态：queued 离线排队；inflight 已发出等响应；unknown 超时或断线，结果未知；
- * queried 上层已查询过结果、允许重试；done 已收到响应；none 不跟踪或不认识。
+ * queried 上层已查询过结果、允许重试（重连后服务端确认从未收到的命令也在此状态）；
+ * processed 重连后服务端确认已处理（结果看快照与后续下行，不可重发）；done 已收到响应；none 不跟踪或不认识。
  */
-export type RequestStatus = "queued" | "inflight" | "unknown" | "queried" | "done" | "none";
+export type RequestStatus = "queued" | "inflight" | "unknown" | "queried" | "processed" | "done" | "none";
 export type RequestIssue = "frame-too-large" | "offline";
 
 export interface Connection {
@@ -157,8 +158,10 @@ export interface Connection {
 
 interface Entry {
   readonly payload: KnownPayload;
-  state: "queued" | "inflight" | "unknown" | "queried";
+  state: "queued" | "inflight" | "unknown" | "queried" | "processed";
   timer: TimerId | null;
+  /** 最近一次发出时在那条连接上的上行 seq；重连握手时按服务端回的 resume_last_seq 对账后清空。 */
+  sentSeq: bigint | null;
 }
 
 const COMPLETED_MEMORY = 512;
@@ -188,6 +191,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
   let socket: SocketHandle | null = null;
   let seq = 0n;
   let ack = 0n;
+  /** 最近一次握手成功的连接 ID；下次握手作为 resume_connection_id（P1-B11）。连不上的中间尝试不改它。 */
+  let lastConnectionId = "";
   let timers: TimerId[] = [];
   let watchdog: TimerId | null = null;
   const entries = new Map<string, Entry>();
@@ -255,6 +260,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
       const result = sendFrame(entry.payload, id, limit);
       if (result === "sent") {
         entry.state = "inflight";
+        entry.sentSeq = seq;
         entry.timer = clock.setTimeout(() => markUnknown(id), requestTimeout());
       } else if (result === "too-large") {
         entries.delete(id);
@@ -306,12 +312,28 @@ export function createConnection(deps: ConnectionDeps): Connection {
     });
   };
 
+  /**
+   * 重连握手后按服务端回的 resume 字段对账上一连接上“结果未知”的命令（P1-B11）：
+   * 已知时，seq 不大于 resume_last_seq 的已被处理（processed），更大的从未到达（queried，允许原 request_id 重发）；
+   * 不知道时全部保持 unknown（DEC-2026-116 不自动重发）。对账一次后清掉旧连接的 seq。
+   */
+  const reconcileResume = (known: boolean, lastSeq: bigint): void => {
+    for (const entry of entries.values()) {
+      if (known && entry.state === "unknown" && entry.sentSeq !== null) {
+        entry.state = entry.sentSeq <= lastSeq ? "processed" : "queried";
+      }
+      entry.sentSeq = null;
+    }
+  };
+
   const onHandshake = (frame: DecodedFrame): void => {
     const outcome = evaluateHandshake(frame.envelope.payload);
     if (outcome.status === "upgrade-required") return stop("upgrade-required", outcome.copyKey);
     if (outcome.status === "session-lost") return stop("session-lost", outcome.copyKey, outcome.errorCode);
     if (outcome.status === "failed") return fail(outcome.copyKey, outcome.errorCode);
     clearTimers();
+    reconcileResume(outcome.resumeSeqKnown, outcome.resumeLastSeq);
+    lastConnectionId = outcome.connectionId;
     setState({ status: "online", attempt: 0, params: outcome.params, connectionId: outcome.connectionId });
     armWatchdog();
     heartbeatLoop(generation, outcome.params.heartbeatIntervalMs);
@@ -374,6 +396,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
       protocolVersion: CLIENT_PROTOCOL_VERSION,
       clientBuild: deps.clientBuild,
       connectionTicket: ticket,
+      resumeConnectionId: lastConnectionId,
     });
     sendFrame({ case: "handshakeRequest", value: hs }, "", Number.MAX_SAFE_INTEGER);
     later(policy.handshakeTimeoutMs, () => {
@@ -444,7 +467,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
       if (cls === PayloadClass.MOVE || cls === PayloadClass.CONTROL) return sendUntracked(payload, "");
       const id = deps.requestIds();
       if (cls === PayloadClass.SKILL) return sendUntracked(payload, id);
-      entries.set(id, { payload, state: "queued", timer: null });
+      entries.set(id, { payload, state: "queued", timer: null, sentSeq: null });
       if (state.status === "online") flushPending();
       return id;
     },

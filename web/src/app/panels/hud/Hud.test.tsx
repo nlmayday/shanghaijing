@@ -550,6 +550,14 @@ describe("被顶号与登录失效", () => {
     expect(h.props.onBackToLogin).toHaveBeenCalledTimes(1);
   });
 
+  it("同一会话在另一个窗口连接：提示已在另一个窗口连接，不自动重连", () => {
+    show({ ...READY, net: "down", link: link({ lost: "other-window" }) });
+    const box = screen.getByTestId("hud-lost");
+    expect(within(box).getByText(th("loc.ui.hud.net.other_window"))).toBeTruthy();
+    expect(within(box).getByText(th("loc.ui.hud.net.other_window_hint"))).toBeTruthy();
+    expect(within(box).queryByRole("button", { name: th("loc.ui.hud.net.retry") })).toBeNull();
+  });
+
   it("登录失效：另一段文案，同样回登录页", () => {
     show({ ...READY, net: "down", link: link({ lost: "session-ended" }) });
     expect(within(screen.getByTestId("hud-lost")).getByText(th("loc.ui.hud.net.session_ended"))).toBeTruthy();

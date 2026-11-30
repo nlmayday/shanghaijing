@@ -301,6 +301,54 @@ describe("请求与未知结果", () => {
     expect(conn.requestStatus(id)).toBe("done");
   });
 
+  describe("断线重连的上一连接衔接（P1-B11）", () => {
+    const seqOf = (server: ReturnType<typeof setup>["server"], id: string): bigint =>
+      server.received.find((e) => e.requestId === id)?.seq ?? 0n;
+
+    it("首次握手不带 resume_connection_id，重连带上一条连接的 connection_id，连不上的中间尝试不改变它", async () => {
+      const { conn, server, step } = setup();
+      conn.connect();
+      await step();
+      server.drop();
+      server.nextConnect = "refuse";
+      await step(POLICY.maxDelayMs);
+      server.nextConnect = "accept";
+      await step(POLICY.maxDelayMs);
+      expect(conn.getState().status).toBe("online");
+      const hs = server.received.filter((e) => e.payload.case === "handshakeRequest").map(handshakeOf);
+      expect(hs.map((h) => h?.resumeConnectionId)).toEqual(["", "conn-1"]);
+    });
+
+    it("服务端已知：seq 不大于 resume_last_seq 的命令按已处理对待，更大的从未到达、允许原 request_id 重发", async () => {
+      const { conn, server, step } = setup();
+      conn.connect();
+      await step();
+      const a = conn.send(worldCommand());
+      const b = conn.send(worldCommand());
+      server.resume = { known: true, lastSeq: seqOf(server, a) };
+      server.drop();
+      await step(POLICY.maxDelayMs);
+      expect(conn.requestStatus(a)).toBe("processed");
+      expect(conn.requestStatus(b)).toBe("queried");
+      expect(conn.retryUnknown(a)).toBe(false);
+      expect(conn.retryUnknown(b)).toBe(true);
+      expect(server.received.filter((e) => e.requestId === a)).toHaveLength(1);
+      expect(server.received.filter((e) => e.requestId === b)).toHaveLength(2);
+    });
+
+    it("服务端不知道：全部按结果未知处理，不自动重发", async () => {
+      const { conn, server, step } = setup();
+      conn.connect();
+      await step();
+      const a = conn.send(worldCommand());
+      server.resume = { known: false, lastSeq: 0n };
+      server.drop();
+      await step(POLICY.maxDelayMs);
+      expect(conn.requestStatus(a)).toBe("unknown");
+      expect(server.received.filter((e) => e.requestId === a)).toHaveLength(1);
+    });
+  });
+
   it("每个连接的序号从 1 开始，确认号回报已收到的最大下行序号", async () => {
     const { conn, server, step } = setup();
     conn.connect();
@@ -440,6 +488,16 @@ describe("下行的断开通知与错误", () => {
     expect(b.conn.getState()).toMatchObject({ status: "session-lost", copyKey: "loc.err.auth_session_revoked" });
     await b.step(60_000);
     expect(b.server.connections).toBe(1);
+  });
+
+  it("角色租约被本会话的新连接取代（CHARACTER_LEASE_HELD）：不自动重连，进入会话失效并带错误码", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    server.push({ case: "disconnectNotice", value: create(DisconnectNoticeSchema, { code: ErrorCode.CHARACTER_LEASE_HELD }) });
+    expect(conn.getState()).toMatchObject({ status: "session-lost", errorCode: ErrorCode.CHARACTER_LEASE_HELD });
+    await step(60_000);
+    expect(server.connections).toBe(1);
   });
 
   it("其他断开通知（如限流断开）：带文案键与错误码进入重连", async () => {

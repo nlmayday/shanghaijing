@@ -49,10 +49,15 @@ interface LostDialogProps {
   readonly inline?: boolean;
 }
 
-// 被顶号、登录失效：连接已被服务端终止，不再重连，只能回登录页。
+function lostCopy(lost: NonNullable<HudLink["lost"]>): { readonly title: string; readonly hint: string } {
+  if (lost === "taken-over") return { title: th("loc.ui.hud.net.taken_over"), hint: th("loc.ui.hud.net.taken_over_hint") };
+  if (lost === "other-window") return { title: th("loc.ui.hud.net.other_window"), hint: th("loc.ui.hud.net.other_window_hint") };
+  return { title: th("loc.ui.hud.net.session_ended"), hint: th("loc.ui.hud.net.session_ended_hint") };
+}
+
+// 被顶号、登录失效、在另一个窗口连接：连接已被服务端终止，不再重连，只能回登录页。
 export function LostDialog({ lost, onBackToLogin, inline = false }: LostDialogProps): ReactElement {
-  const title = lost === "taken-over" ? th("loc.ui.hud.net.taken_over") : th("loc.ui.hud.net.session_ended");
-  const hint = lost === "taken-over" ? th("loc.ui.hud.net.taken_over_hint") : th("loc.ui.hud.net.session_ended_hint");
+  const { title, hint } = lostCopy(lost);
   return (
     <div className={`hud-lost${inline ? " hud-lost--inline" : ""}`} data-testid="hud-lost" role="alertdialog" aria-label={title}>
       <div className="hud-death__card">

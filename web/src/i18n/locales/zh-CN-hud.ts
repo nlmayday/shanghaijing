@@ -41,6 +41,8 @@ export const zhCNHud = {
   "loc.ui.hud.net.retry": "重试连接",
   "loc.ui.hud.net.taken_over": "已在其他设备登录",
   "loc.ui.hud.net.taken_over_hint": "此账号刚在另一台设备登录，这台设备的连接已断开。",
+  "loc.ui.hud.net.other_window": "已在另一个窗口连接",
+  "loc.ui.hud.net.other_window_hint": "此账号的这个角色已在另一个窗口进入游戏，这个窗口的连接已断开。",
   "loc.ui.hud.net.session_ended": "登录已失效",
   "loc.ui.hud.net.session_ended_hint": "登录已过期或被注销，请重新登录。",
   "loc.ui.hud.net.back_login": "返回登录",

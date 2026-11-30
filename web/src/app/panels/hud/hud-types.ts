@@ -10,8 +10,8 @@ export type HudIconRenderer = (id: ResourceId, label: string) => ReactElement;
 /** 正常、弱网（延迟过高）、重连中（自动重连进行中）、已断开（已放弃、被顶号、登录失效等）。 */
 export type NetLevel = "ok" | "weak" | "reconnecting" | "down";
 
-/** 连接被服务端终止、必须回登录页的原因：被其他设备顶号；会话失效。 */
-export type HudLost = "taken-over" | "session-ended";
+/** 连接被服务端终止、必须回登录页的原因：被其他设备顶号；会话失效；同一会话在另一个窗口连接（连接被新连接取代）。 */
+export type HudLost = "taken-over" | "session-ended" | "other-window";
 
 export interface HudLink {
   /** 最近一次心跳往返时延（毫秒）；没有测到为空。 */

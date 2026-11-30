@@ -111,6 +111,9 @@ export type HandshakeOutcome =
       readonly params: ConnectionParams;
       readonly connectionId: string;
       readonly configHash: string;
+      /** 断线重连（P1-B11）：服务端是否知道上一连接已处理到哪个 seq，以及那个 seq。 */
+      readonly resumeSeqKnown: boolean;
+      readonly resumeLastSeq: bigint;
     }
   | { readonly status: "upgrade-required"; readonly copyKey: CopyKey }
   | { readonly status: "session-lost"; readonly copyKey: CopyKey; readonly errorCode: number }
@@ -148,5 +151,5 @@ export function evaluateHandshake(payload: Payload): HandshakeOutcome {
     params.requestTimeoutMs < params.disconnectTimeoutMs &&
     params.correctionThresholdMm > 0;
   if (!valid) return BAD_REPLY;
-  return { status: "ok", params, connectionId: r.connectionId, configHash: r.configHash };
+  return { status: "ok", params, connectionId: r.connectionId, configHash: r.configHash, resumeSeqKnown: r.resumeSeqKnown, resumeLastSeq: r.resumeLastSeq };
 }

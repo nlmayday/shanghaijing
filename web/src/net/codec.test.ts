@@ -90,7 +90,17 @@ describe("握手结果", () => {
       },
       connectionId: "c1",
       configHash: "h",
+      resumeSeqKnown: false,
+      resumeLastSeq: 0n,
     });
+  });
+
+  it("重连字段：服务端已知上一连接已处理的 seq 时原样带出", () => {
+    const value = response(P1, P1);
+    value.resumeSeqKnown = true;
+    value.resumeLastSeq = 42n;
+    const r = evaluateHandshake({ case: "handshakeResponse", value });
+    expect(r.status === "ok" && [r.resumeSeqKnown, r.resumeLastSeq]).toEqual([true, 42n]);
   });
 
   it("服务端回 VERSION_INCOMPATIBLE：需要升级，并给出文案键", () => {

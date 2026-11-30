@@ -99,6 +99,7 @@ describe("网络四态（UI-HUD-009）：连接状态与延迟", () => {
       link: { lost: "taken-over", canRetry: false },
     });
     expect(readNet({ status: "session-lost", attempt: 0, errorCode: ErrorCode.AUTH_SESSION_INVALID }, WEAK).link.lost).toBe("session-ended");
+    expect(readNet({ status: "session-lost", attempt: 0, errorCode: ErrorCode.CHARACTER_LEASE_HELD }, WEAK).link.lost).toBe("other-window");
   });
 });
 

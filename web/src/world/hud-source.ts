@@ -5,6 +5,7 @@ import {
   IDLE_LINK,
   type HudDeath,
   type HudDot,
+  type HudLost,
   type HudLink,
   type HudMapShape,
   type HudRank,
@@ -46,9 +47,15 @@ export interface HudNet {
   readonly link: HudLink;
 }
 
+function lostReason(code: number | undefined): HudLost {
+  if (code === ErrorCode.AUTH_SESSION_REVOKED) return "taken-over";
+  if (code === ErrorCode.CHARACTER_LEASE_HELD) return "other-window";
+  return "session-ended";
+}
+
 /** 连接状态 → HUD 的网络展示数据。顶号（会话被吊销）与其他会话失效分开，文案不同。 */
 export function readNet(state: Pick<ConnectionState, "status" | "attempt" | "rttMs" | "errorCode">, weakRttMs: number): HudNet {
-  const lost = state.status === "session-lost" ? (state.errorCode === ErrorCode.AUTH_SESSION_REVOKED ? "taken-over" : "session-ended") : null;
+  const lost = state.status === "session-lost" ? lostReason(state.errorCode) : null;
   return {
     level: netLevelOf(state.status, state.rttMs, weakRttMs),
     link: { rttMs: state.rttMs ?? null, attempt: state.attempt, lost, canRetry: state.status === "gave-up" },
