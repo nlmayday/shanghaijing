@@ -1,10 +1,12 @@
-// 公共信封、错误码、握手、心跳与断开通知。
+// 公共信封、握手、心跳与断开通知（错误码在 errors.proto）。
 //
 // 归属：共享，只在合同任务里改（docs/tasks/README.md §2）。
 // P0：只供客户端网络层骨架对假服务器使用（P0-C07、P0-C08）。
 // P1-S01：信封加服务端 tick（Envelope.server_tick）与负载分类（payload_class 选项）；
 // 错误码按四段扩充；世界消息接入负载（world.proto、world_combat.proto）。
 // 坐标、方向与实体引用在 common_types.proto（被世界文件引用，放这里会形成循环导入）。
+// 错误码 ErrorCode 与错误应答 ErrorReply 在 errors.proto（DEC-2026-118②）：本文件引用全部世界消息，
+// 只要错误码的代码（账号客户端、HTTP 错误响应）不应被连带引入。
 // 演进规则见 05_technology/01 §3 第 6 条与本目录 README.md：字段只增不改，
 // 已发布的字段编号与枚举值不复用；退役的编号用 reserved 封住。
 syntax = "proto3";
@@ -12,6 +14,7 @@ syntax = "proto3";
 package shj.v1;
 
 import "google/protobuf/descriptor.proto";
+import "shj/v1/errors.proto";
 import "shj/v1/world.proto";
 import "shj/v1/world_combat.proto";
 
@@ -43,188 +46,6 @@ enum PayloadClass {
 extend google.protobuf.FieldOptions {
   // Envelope.payload 字段的负载分类。50001 在 50000–99999 自用扩展段内。
   PayloadClass payload_class = 50001;
-}
-
-// 错误码。面向玩家的文案在客户端文案表，按错误码查（AGENTS.md §5）。
-// 每个值的注释写“谁在什么情况下返回”。
-//
-// 编号分段（新增值只能落在所属段内，由合同任务追加）：
-//   1–999      公共与传输（本文件）
-//   1000–1999  世界与战斗（A 线）：WORLD_、SKILL_、RESPAWN_ 前缀
-//   2000–2999  账号、资产、经济、社会（B 线）：AUTH_、ACCOUNT_、CHARACTER_ 前缀
-//   3000–3999  GM、配置、工作台（D 线）：GM_ 前缀
-// 02_requirements/15 §2.2 列出的登录失败原因各有独立的值，不合并成“登录失败”；
-// 客户端侧的网络超时（连不上、无响应）由客户端自己判断，不需要服务端错误码。
-enum ErrorCode {
-  ERROR_CODE_UNSPECIFIED = 0;
-  // 请求字段缺失、越界或类型不符。
-  ERROR_CODE_INVALID_ARGUMENT = 1;
-  // 接口或消息已定义但服务端尚未实现。
-  ERROR_CODE_NOT_IMPLEMENTED = 2;
-  // 协议版本或客户端构建不在服务端兼容窗口内，客户端须升级。
-  ERROR_CODE_VERSION_INCOMPATIBLE = 3;
-  // 服务端内部错误；细节只进服务端日志，不下发给玩家。
-  ERROR_CODE_INTERNAL = 4;
-
-  // ── P1-S01 起：公共 ──
-  // 服务暂不可用：依赖（PostgreSQL、Redis）故障时明确失败，不放行（P1-B03）。
-  ERROR_CODE_UNAVAILABLE = 5;
-  // 服务器维护中（15 §2.2）。
-  ERROR_CODE_MAINTENANCE = 6;
-  // 服务端处理超时，结果以服务端记录为准（15 §2.2“网络超时”的服务端一侧）。
-  ERROR_CODE_TIMEOUT = 7;
-  // 命令类频率超限被拒绝（05_technology/01 §8.2；移动意图类超限静默丢弃，不回本码）。
-  ERROR_CODE_RATE_LIMITED = 8;
-  // 无权限：普通会话发了 GM 命令、GM 接口缺内网口令、连接为别的角色提交命令。
-  ERROR_CODE_PERMISSION_DENIED = 9;
-  // 协议违规：信封无法解析、序号非法、握手前发业务负载。随 DisconnectNotice 断开。
-  ERROR_CODE_PROTOCOL_VIOLATION = 10;
-  // 上行单帧超过 net.ws_max_frame_bytes（NFR-SEC-003）。随 DisconnectNotice 断开。
-  ERROR_CODE_FRAME_TOO_LARGE = 11;
-  // 上行总速率超 net.ws_max_msgs_per_s，或 60 秒内各类超限合计达到阈值（§8.2 末段）。
-  // 随 DisconnectNotice 断开；只断开，不处罚。
-  ERROR_CODE_RATE_ABUSE_DISCONNECTED = 12;
-
-  // ── 世界与战斗（A 线）──
-  // 地图不可用：目标地图未加载或实例已关闭（15 §2.2、§4）。角色留在选角页。
-  ERROR_CODE_WORLD_MAP_UNAVAILABLE = 1001;
-  // 角色不在任何地图循环里，命令无处投递（P1-B08）。
-  ERROR_CODE_WORLD_NOT_IN_MAP = 1002;
-  // 地图循环命令队列已满，命令被拒绝而不是阻塞（P1-A01）。客户端可稍后重试。
-  ERROR_CODE_WORLD_BUSY = 1003;
-  // 实体已死亡，伤害、治疗、移动、技能全部拒绝（P1-A15）。
-  ERROR_CODE_WORLD_ENTITY_DEAD = 1004;
-  // 本连接的角色已在世界中，重复的 EnterWorldRequest 被拒。
-  ERROR_CODE_WORLD_ALREADY_ENTERED = 1005;
-  // 命令指向的实体不存在或已离开视野。
-  ERROR_CODE_WORLD_TARGET_NOT_FOUND = 1006;
-  // 技能不存在或不属于施放者。
-  ERROR_CODE_SKILL_UNKNOWN = 1010;
-  // 技能未按 unlock_node 解锁（GM 调试解锁可放行，见 gm.proto）。
-  ERROR_CODE_SKILL_NOT_UNLOCKED = 1011;
-  // 技能未装配在主动槽。
-  ERROR_CODE_SKILL_NOT_EQUIPPED = 1012;
-  // 冷却中。
-  ERROR_CODE_SKILL_ON_COOLDOWN = 1013;
-  // 灵力或门派资源不足。
-  ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE = 1014;
-  // 目标或指向点超出施放距离。
-  ERROR_CODE_SKILL_OUT_OF_RANGE = 1015;
-  // 目标非法（友方、不可攻击、P1 的玩家对玩家）。
-  ERROR_CODE_SKILL_INVALID_TARGET = 1016;
-  // 动作锁定中：前摇、后摇、控制状态或已有主动技能在施放。
-  ERROR_CODE_SKILL_ACTION_LOCKED = 1017;
-  // 视线被阻挡（line_of_sight 技能）。
-  ERROR_CODE_SKILL_NO_LINE_OF_SIGHT = 1018;
-  // 安全区内不能向外提交技能（P1-A10）。
-  ERROR_CODE_SKILL_IN_SAFE_ZONE = 1019;
-  // 已过提交时刻或技能不可取消，取消请求被拒。
-  ERROR_CODE_SKILL_NOT_CANCELLABLE = 1020;
-  // 装配违反 04 §2.2 的规则（主动槽数、功法专属数、终式与功法对应）。调试解锁也照常校验。
-  ERROR_CODE_SKILL_LOADOUT_INVALID = 1021;
-  // 目标或自身的机制条件不满足（如追魂剑要求目标带破绽），施放被拒，不扣资源、不进冷却（DEC-2026-110）。
-  ERROR_CODE_SKILL_CONDITION_UNMET = 1022;
-  // 角色未死亡，复活请求被拒（P1-A15）。
-  ERROR_CODE_RESPAWN_NOT_DEAD = 1030;
-  // 尚未到可复活时刻。
-  ERROR_CODE_RESPAWN_NOT_READY = 1031;
-
-  // ── 账号与会话（B 线）──
-  // 账号或密码不正确；不区分账号不存在还是密码错（P1-B03）。
-  ERROR_CODE_AUTH_INVALID_CREDENTIALS = 2001;
-  // 尝试过于频繁：账号维度失败次数达到 ACCOUNT-AUTH-RATE-V1 阈值后的锁定期，
-  // 锁定期内正确密码也拒（DEC-2026-106②）。
-  ERROR_CODE_AUTH_ACCOUNT_LOCKED = 2002;
-  // 设备维度认证请求超限（DEC-2026-106②）。
-  ERROR_CODE_AUTH_DEVICE_RATE_LIMITED = 2003;
-  // IP 维度认证请求（登录加注册合计）超限（DEC-2026-106②）。
-  ERROR_CODE_AUTH_IP_RATE_LIMITED = 2004;
-  // 每 IP 每小时注册次数超限（DEC-2026-106②）。
-  ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED = 2005;
-  // 账号业务状态为冻结（15 §2.2）。
-  ERROR_CODE_AUTH_ACCOUNT_FROZEN = 2006;
-  // 未实名（15 §2.1、§2.2）。开发环境的实名直通只回“已跳过”，不会返回本码（DEC-2026-106⑤）。
-  ERROR_CODE_AUTH_REAL_NAME_REQUIRED = 2007;
-  // 实名验证失败（15 §2.2）。
-  ERROR_CODE_AUTH_REAL_NAME_FAILED = 2008;
-  // 实名需人工复核（15 §2.2）。
-  ERROR_CODE_AUTH_REAL_NAME_REVIEW = 2009;
-  // 未成年人非允许时段（15 §2.2）。
-  ERROR_CODE_AUTH_MINOR_TIME_RESTRICTED = 2010;
-  // 角色仍在结算（死亡、事务等），暂不能进入（15 §2.2）。
-  ERROR_CODE_AUTH_CHARACTER_SETTLING = 2011;
-  // 会话令牌无效或已过期，须重新登录。
-  ERROR_CODE_AUTH_SESSION_INVALID = 2012;
-  // 会话已被吊销（会话版本已变，例如在其他设备确认顶号）。
-  ERROR_CODE_AUTH_SESSION_REVOKED = 2013;
-  // 握手未带连接票据（P1-B07）。
-  ERROR_CODE_AUTH_TICKET_MISSING = 2014;
-  // 连接票据已过期。
-  ERROR_CODE_AUTH_TICKET_EXPIRED = 2015;
-  // 连接票据已被使用（一次性）。
-  ERROR_CODE_AUTH_TICKET_USED = 2016;
-  // 连接票据无效（伪造、属于别的账号或会话版本已变）。
-  ERROR_CODE_AUTH_TICKET_INVALID = 2017;
-  // Origin 不在白名单。升级阶段即拒绝，客户端多半收不到本码，供日志与指标用。
-  ERROR_CODE_AUTH_ORIGIN_REJECTED = 2018;
-  // 顶号确认令牌过期、已用或已取消（P1-B10）。
-  ERROR_CODE_AUTH_TAKEOVER_EXPIRED = 2019;
-  // 账号名长度越界（P1-B02，字段级：field_paths = ["account_name"]）。
-  ERROR_CODE_ACCOUNT_NAME_LENGTH = 2030;
-  // 账号名含不允许的字符。
-  ERROR_CODE_ACCOUNT_NAME_CHARSET = 2031;
-  // 账号名已被注册。
-  ERROR_CODE_ACCOUNT_NAME_TAKEN = 2032;
-  // 密码长度越界（字段级：field_paths = ["password"]）。
-  ERROR_CODE_ACCOUNT_PASSWORD_LENGTH = 2033;
-  // 密码含不允许的字符。
-  ERROR_CODE_ACCOUNT_PASSWORD_CHARSET = 2034;
-  // 角色名长度越界（P1-B05）。
-  ERROR_CODE_CHARACTER_NAME_LENGTH = 2040;
-  // 角色名含禁用字符。
-  ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR = 2041;
-  // 角色名含敏感词。
-  ERROR_CODE_CHARACTER_NAME_SENSITIVE = 2042;
-  // 角色名冒充官方。
-  ERROR_CODE_CHARACTER_NAME_IMPERSONATION = 2043;
-  // 角色名（归一化后）已被占用。
-  ERROR_CODE_CHARACTER_NAME_TAKEN = 2044;
-  // 门派不是四个合法值之一。
-  ERROR_CODE_CHARACTER_CLASS_INVALID = 2045;
-  // 门派本阶段未开放（P1 只开放剑修）。
-  ERROR_CODE_CHARACTER_CLASS_NOT_OPEN = 2046;
-  // 角色槽已满。
-  ERROR_CODE_CHARACTER_SLOTS_FULL = 2047;
-  // 角色不存在或不属于本账号（两种情况不区分）。
-  ERROR_CODE_CHARACTER_NOT_FOUND = 2048;
-  // 角色已在线：交给顶号流程（P1-B06、P1-B10）。
-  ERROR_CODE_CHARACTER_ONLINE = 2049;
-  // 角色在线租约被另一条连接持有（P1-B09）。
-  ERROR_CODE_CHARACTER_LEASE_HELD = 2050;
-
-  // ── GM 与调试（D 线）──
-  // 调试命令在当前环境配置里整体关闭（正式构建）。
-  ERROR_CODE_GM_DEBUG_DISABLED = 3001;
-  // 命令只在私有试验场实例生效，发到了普通地图（时间控制、强制暴击等，P1-A20）。
-  ERROR_CODE_GM_RANGE_ONLY = 3002;
-  // 传送目的地不可站立或在地图范围外（P1-D07）。
-  ERROR_CODE_GM_DESTINATION_BLOCKED = 3003;
-  // 属性 ID 不在属性字典里（P1-D07）。
-  ERROR_CODE_GM_STAT_UNKNOWN = 3004;
-  // 数值越出安全范围（P1-D07）。
-  ERROR_CODE_GM_VALUE_OUT_OF_RANGE = 3005;
-  // 怪物模板、技能或功法 ID 在当前配置里不存在。
-  ERROR_CODE_GM_CONFIG_ID_UNKNOWN = 3006;
-}
-
-// 错误应答。WebSocket 上作为 Envelope 负载；HTTP 接口（账号、GM、工作台）作为错误响应体。
-// 服务端 → 客户端：命令被拒绝时发送，request_id 原样带回被拒的那条命令。
-message ErrorReply {
-  ErrorCode code = 1;
-  // 开发者可读的说明，只用于日志与 GM 工具，不直接展示给玩家。
-  string detail = 2;
-  // 出错的请求字段路径（如 "attacker.attack_min"），可为空。
-  repeated string field_paths = 3;
 }
 
 // 所有 WebSocket 帧的外层。一帧一个 Envelope。
@@ -324,6 +145,16 @@ message HandshakeResponse {
   string connection_id = 10;
   // 本连接绑定的稳定角色 ID（来自票据）。P0 骨架为空。
   string character_id = 11;
+  // 请求超时（DEC-2026-116）：已发出的命令多久没有回复，客户端标为“结果未知”，
+  // 先查询再决定是否重试，绝不自动重发。取自配置 net.request_timeout_ms，小于 disconnect_timeout_ms。
+  int64 request_timeout_ms = 12;
+  // 本地预测的纠偏阈值（DEC-2026-120②）：收到 PositionCorrection 时，预测位置与权威位置
+  // 的偏差不超过它则平滑收敛，超过则直接回到权威位置。取自配置 anti_cheat_rules.client_correction_m，
+  // 换算为毫米。只影响画面，不影响权威状态。
+  int64 correction_threshold_mm = 13;
+  // 折线移动意图最多几个路点（DEC-2026-129）：客户端按它把长路径分段提交。取自配置
+  // anti_cheat_rules.path_max_points；0 表示配置未给出、不限制（上行单帧仍受 max_frame_bytes 约束）。
+  uint32 path_max_points = 14;
 }
 
 // 客户端 → 服务端：心跳。按 heartbeat_interval_ms 发送。

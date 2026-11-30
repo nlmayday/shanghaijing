@@ -1,7 +1,7 @@
 // 进入世界：连接握手 → EnterWorldRequest → 首个快照；成功后交接给世界页。
 // 任何一步失败都关闭连接、释放数据源并带错误码返回，由选角页提示；不在这里重试，也不碰建角接口。
 import { create } from "@bufbuild/protobuf";
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { EnterWorldRequestSchema } from "../gen/shj/v1/world_pb";
 import type { CopyKey } from "../i18n";
 import { describeError, type Clock, type ConnectionState, type NetClient } from "../net";

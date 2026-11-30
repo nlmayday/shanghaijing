@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { t } from "../../i18n";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { makeAccountError, type RosterState } from "../../state/account";
 import { CreateCharacterScreen } from "../panels/roster/CreateCharacterScreen";
 import { RosterScreen } from "../panels/roster/RosterScreen";

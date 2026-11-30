@@ -29,6 +29,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // Protocol window the server accepts (common.proto ProtocolVersion; the
@@ -66,6 +67,14 @@ type Config struct {
 	// AllowedOrigins are the exact Origin values accepted (scheme://host[:port]).
 	AllowedOrigins []string
 	Net            bind.WorldNet // WORLD-NET-V1
+	// CorrectionThreshold is anti_cheat_rules.client_correction_m
+	// (bind.AntiCheat.ClientCorrection), sent in the handshake so the client's
+	// movement prediction does not keep its own copy (DEC-2026-120②).
+	CorrectionThreshold num.Millimetres
+	// PathMaxPoints is anti_cheat_rules.path_max_points, the most waypoints
+	// a path move intent may carry (DEC-2026-129); 0 means not configured
+	// and is sent as "no limit".
+	PathMaxPoints uint32
 	// SendQueue is the per-connection outbound queue length (runtime
 	// configuration, suggested 256); a client that lets it fill is
 	// disconnected as too slow.
@@ -98,6 +107,10 @@ func New(cfg Config, tickets TicketRedeemer, clk clock.Clock, logger log.Logger)
 	if len(cfg.AllowedOrigins) == 0 || cfg.Net.MaxFrameBytes <= 0 || cfg.SendQueue <= 0 || cfg.WriteTimeout <= 0 ||
 		cfg.Net.DisconnectTimeout <= 0 || cfg.Net.HeartbeatInterval <= 0 {
 		return nil, errors.New("gateway: incomplete configuration")
+	}
+	if cfg.Net.RequestTimeout <= 0 || cfg.Net.RequestTimeout >= cfg.Net.DisconnectTimeout || cfg.CorrectionThreshold <= 0 {
+		return nil, fmt.Errorf("gateway: request timeout %d ms must be in (0, %d) and correction threshold %d mm positive",
+			cfg.Net.RequestTimeout, cfg.Net.DisconnectTimeout, cfg.CorrectionThreshold)
 	}
 	if tickets == nil || clk == nil || logger == nil {
 		return nil, errors.New("gateway: missing dependency")

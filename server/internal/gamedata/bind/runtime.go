@@ -36,6 +36,10 @@ type WorldNet struct {
 	ReconnectJitter    num.RatioFP
 	ReconnectHandshake num.Millis
 	MaxMessagesPerSec  int64
+	// RequestTimeout is net.request_timeout_ms (DEC-2026-116): how long a sent
+	// request waits for its answer before the client marks it unknown; below
+	// DisconnectTimeout.
+	RequestTimeout num.Millis
 }
 
 // RateDimension is one token-bucket dimension of ACCOUNT-AUTH-RATE-V1.
@@ -175,9 +179,14 @@ func BindWorldNet(src Source) (WorldNet, error) {
 		ReconnectJitter:    num.RatioFP(p.int("net.reconnect_jitter_bps")),
 		ReconnectHandshake: p.millis("net.reconnect_handshake_timeout_ms"),
 		MaxMessagesPerSec:  p.int("net.ws_max_msgs_per_s"),
+		RequestTimeout:     p.millis("net.request_timeout_ms"),
 	}
 	if err := p.done(); err != nil {
 		return WorldNet{}, err
+	}
+	if out.RequestTimeout < 1 || out.RequestTimeout >= out.DisconnectTimeout {
+		return WorldNet{}, fmt.Errorf("bind %s: net.request_timeout_ms %d must be in [1, net.disconnect_timeout_ms %d) (DEC-2026-116)",
+			WorldNetSet, out.RequestTimeout, out.DisconnectTimeout)
 	}
 	return out, nil
 }

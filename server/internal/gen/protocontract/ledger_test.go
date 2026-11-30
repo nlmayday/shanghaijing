@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -30,6 +31,8 @@ const ledgerHeader = `# 已发布的协议字段与枚举值台账（proto/shj/v
 # 必须同时以 reserved 封住编号与名字。合同任务发布新消息后用 -update 追加，不手改。
 # F <消息> <编号> <字段名> <标签> <类型> <oneof 或 ->
 # E <枚举> <编号> <值名>
+# T <顶层消息或枚举> <声明它的文件>：类型所在文件（DEC-2026-118②）。F、E 行只增不删；
+# T 行不涉及线上格式，类型换文件后 -update 改写它的 T 行，换文件在评审里可见。
 `
 
 // shjFiles returns every registered file of package shj.v1, sorted by path.
@@ -84,6 +87,26 @@ func collectEnum(ed protoreflect.EnumDescriptor, out *[]string) {
 	}
 }
 
+// typeLines lists the declaring file of every top-level message and enum
+// ("T <type> <file>"). Unlike F and E lines they are not append-only: a type
+// may move between files of the package without any wire change, and -update
+// rewrites its T line so the move shows up in review (DEC-2026-118②).
+func typeLines() []string {
+	var out []string
+	for _, fd := range shjFiles() {
+		file := strings.TrimPrefix(fd.Path(), pkgPrefix)
+		for i := 0; i < fd.Messages().Len(); i++ {
+			out = append(out, fmt.Sprintf("T %s %s", fd.Messages().Get(i).FullName(), file))
+		}
+		for i := 0; i < fd.Enums().Len(); i++ {
+			out = append(out, fmt.Sprintf("T %s %s", fd.Enums().Get(i).FullName(), file))
+		}
+	}
+	return out
+}
+
+func isTypeLine(l string) bool { return strings.HasPrefix(l, "T ") }
+
 // currentLedger lists every field and enum value of package shj.v1.
 func currentLedger() []string {
 	var out []string
@@ -95,6 +118,7 @@ func currentLedger() []string {
 			collectEnum(fd.Enums().Get(i), &out)
 		}
 	}
+	out = append(out, typeLines()...)
 	sort.Strings(out)
 	return out
 }
@@ -116,10 +140,15 @@ func readLedgerIfExists() []string {
 	return parseLedger(raw)
 }
 
+// mergeLedger keeps every published F and E line and adds the current ones;
+// T lines come from current only (see typeLines).
 func mergeLedger(published, current []string) []string {
 	seen := make(map[string]bool, len(published)+len(current))
 	var out []string
 	for _, l := range append(append([]string{}, published...), current...) {
+		if isTypeLine(l) && !slices.Contains(current, l) {
+			continue
+		}
 		if !seen[l] {
 			seen[l] = true
 			out = append(out, l)
@@ -188,6 +217,9 @@ func TestPublishedLedger(t *testing.T) {
 		t.Fatal("published ledger is empty")
 	}
 	for _, l := range published {
+		if isTypeLine(l) {
+			continue // TestTypeFilesLedger
+		}
 		if !have[l] && !retired(l) {
 			t.Errorf("published element changed or removed without reserved: %q", l)
 		}

@@ -14,7 +14,7 @@ export type GoldenEnums = Readonly<Record<string, readonly GoldenEnumValue[]>>;
 
 /** 生成文件引用的枚举：金样例里的全名 → 生成类型所在模块。 */
 const SOURCES: readonly (readonly [fullName: string, module: string])[] = [
-  ["shj.v1.ErrorCode", "../gen/shj/v1/common_pb"],
+  ["shj.v1.ErrorCode", "../gen/shj/v1/errors_pb"],
   ["shj.v1.LoginOutcome", "../gen/shj/v1/account_pb"],
   ["shj.v1.RealNameCheck", "../gen/shj/v1/account_pb"],
 ];

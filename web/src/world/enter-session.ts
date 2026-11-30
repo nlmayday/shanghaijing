@@ -1,6 +1,6 @@
 // 选角“进入”的装配：票据来源、网关地址、浏览器网络客户端，然后走 enterWorld。
 // 本模块和它引用的网络层、世界状态层都在世界分包里，点“进入”时才加载。
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { describeError, type Clock, type NetClient } from "../net";
 import { browserClock, createBrowserNetClient, type BrowserNetClientOptions } from "../net/browser";
 import type { AccountState, PendingTicket } from "../state/account";

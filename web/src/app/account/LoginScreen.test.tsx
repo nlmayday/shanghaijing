@@ -3,7 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LoginOutcome, LoginResponseSchema, RegisterResponseSchema } from "../../gen/shj/v1/account_pb";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { t } from "../../i18n";
 import {
   createAccountStore,

@@ -2,7 +2,7 @@
 // proto/shj/v1/gm_calc*.proto). Every method turns a request into calls of
 // server/internal/rules and holds no formula of its own. Requests and
 // responses are protojson over POST /shj.v1.CalcService/<method>; errors are
-// common.proto ErrorReply with a 4xx/5xx status.
+// errors.proto ErrorReply with a 4xx/5xx status.
 package calc
 
 import (

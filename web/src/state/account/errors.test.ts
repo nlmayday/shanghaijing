@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { hasCopy } from "../../i18n";
 import { classifyError, makeAccountError, type FailureKind } from "./errors";
 

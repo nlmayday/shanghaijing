@@ -54,6 +54,7 @@ func TestP1D01WorldNetKeys(t *testing.T) {
 		"net.heartbeat_interval_ms": 5000, "net.disconnect_timeout_ms": 15000, "net.ws_max_frame_bytes": 16384,
 		"net.reconnect_base_delay_ms": 1000, "net.reconnect_max_delay_ms": 15000, "net.reconnect_max_attempts": 6,
 		"net.reconnect_jitter_bps": 5000, "net.reconnect_handshake_timeout_ms": 10000, "net.ws_max_msgs_per_s": 60,
+		"net.request_timeout_ms": 10000, // DEC-2026-116
 	}
 	if len(got) != len(want) {
 		t.Errorf("%d keys, want %d: %v", len(got), len(want), got)

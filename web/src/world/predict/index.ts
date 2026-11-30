@@ -12,7 +12,6 @@ export { toPayload } from "./wire";
 
 /** 表现参数的默认值（predict-config.json）。 */
 export const DEFAULT_PREDICT_CONFIG: PredictConfig = {
-  correctionThresholdMm: params.correctionThresholdMm,
   smoothMs: params.smoothMs,
   maxStepMs: params.maxStepMs,
   arriveRadiusMm: params.arriveRadiusMm,

@@ -12,7 +12,7 @@ properties:
     additionalProperties: false
     required: [net.heartbeat_interval_ms, net.disconnect_timeout_ms, net.ws_max_frame_bytes, net.reconnect_base_delay_ms,
       net.reconnect_max_delay_ms, net.reconnect_max_attempts, net.reconnect_jitter_bps,
-      net.reconnect_handshake_timeout_ms, net.ws_max_msgs_per_s]
+      net.reconnect_handshake_timeout_ms, net.ws_max_msgs_per_s, net.request_timeout_ms]
     properties:
       net.heartbeat_interval_ms:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
@@ -41,4 +41,9 @@ properties:
         properties: {value: {minimum: 1}}
       net.ws_max_msgs_per_s:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/per_s
+        properties: {value: {minimum: 1}}
+      # DEC-2026-116：已发未答的请求多久标“未知”。须小于 net.disconnect_timeout_ms，两键比较由 data-check
+      # CFG-X-NET-TIMEOUTS 做（JSON Schema 不能比较两个键）；由握手下发，客户端不写死。
+      net.request_timeout_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
         properties: {value: {minimum: 1}}

@@ -179,7 +179,9 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 		ServerBuild: c.g.cfg.ServerBuild, ConfigHash: c.g.cfg.ConfigHash, ServerTimeUnixMs: c.g.clk.Now().UnixMilli(),
 		HeartbeatIntervalMs: int64(n.HeartbeatInterval), DisconnectTimeoutMs: int64(n.DisconnectTimeout),
 		MaxFrameBytes: uint32(n.MaxFrameBytes), ConnectionId: connID,
-		CharacterId: strconv.FormatInt(claims.CharacterID, 10),
+		CharacterId:      strconv.FormatInt(claims.CharacterID, 10),
+		RequestTimeoutMs: int64(n.RequestTimeout), CorrectionThresholdMm: int64(c.g.cfg.CorrectionThreshold),
+		PathMaxPoints: c.g.cfg.PathMaxPoints,
 	}}})
 	c.g.log.Info(c.ctx(), "handshake accepted", append(c.attrs(), slog.String("client_build", req.GetClientBuild()))...)
 	return true

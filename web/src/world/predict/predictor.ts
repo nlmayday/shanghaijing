@@ -14,6 +14,11 @@ import type { CorrectionInput, CorrectionRecord, MoveCommand, OutgoingMove, Pred
 export interface PredictorDeps {
   readonly map: BakedMap;
   readonly config: PredictConfig;
+  /**
+   * 纠偏阈值（毫米）：预测位置与权威位置偏差超过它直接回到权威位置，否则平滑收敛。
+   * 取握手下发值（DEC-2026-120②），每次纠正时读，重连后的新值即时生效；null（没有握手）时一律直接回位。
+   */
+  readonly correctionThresholdMm: () => number | null;
   readonly send: (message: OutgoingMove) => void;
   readonly notify?: (notice: PredictNotice) => void;
 }
@@ -175,7 +180,8 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       const before = pending.length;
       pending = pending.filter((s) => s > c.lastAcceptedSeq);
       const errorMm = Math.round(Math.hypot(pos.x - c.position.xMm, pos.y - c.position.yMm));
-      const smooth = c.reason === CorrectionReason.DRIFT && errorMm <= config.correctionThresholdMm;
+      const threshold = deps.correctionThresholdMm();
+      const smooth = c.reason === CorrectionReason.DRIFT && threshold !== null && errorMm <= threshold;
       const shown = view(nowMs).position;
       pos = { x: c.position.xMm, y: c.position.yMm };
       facing = c.facingMdeg;

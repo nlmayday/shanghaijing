@@ -1,15 +1,8 @@
 import { create, toBinary } from "@bufbuild/protobuf";
 import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
 import { describe, expect, it } from "vitest";
-import {
-  EnvelopeSchema,
-  ErrorCode,
-  ErrorReplySchema,
-  HandshakeResponseSchema,
-  HeartbeatSchema,
-  PayloadClass,
-  ProtocolVersion,
-} from "../gen/shj/v1/common_pb";
+import { EnvelopeSchema, HandshakeResponseSchema, HeartbeatSchema, PayloadClass, ProtocolVersion } from "../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { CLIENT_PROTOCOL_VERSION, createDecoder, encodeEnvelope, evaluateHandshake, payloadClassOf } from "./codec";
 
 const heartbeat = (ms: bigint) => ({ case: "heartbeat" as const, value: create(HeartbeatSchema, { clientTimeUnixMs: ms }) });
@@ -76,15 +69,25 @@ describe("握手结果", () => {
       heartbeatIntervalMs: 5000n,
       disconnectTimeoutMs: 15000n,
       maxFrameBytes: 16384,
+      requestTimeoutMs: 10000n,
+      correctionThresholdMm: 1000n,
+      pathMaxPoints: 16,
       connectionId: "c1",
       configHash: "h",
     });
 
-  it("兼容：进入在线并带上服务端下发的心跳与帧上限", () => {
+  it("兼容：进入在线并带上服务端下发的心跳、帧上限、请求超时、纠偏阈值与路点上限", () => {
     const r = evaluateHandshake({ case: "handshakeResponse", value: response(P1, P1) });
     expect(r).toEqual({
       status: "ok",
-      params: { heartbeatIntervalMs: 5000, disconnectTimeoutMs: 15000, maxFrameBytes: 16384 },
+      params: {
+        heartbeatIntervalMs: 5000,
+        disconnectTimeoutMs: 15000,
+        maxFrameBytes: 16384,
+        requestTimeoutMs: 10000,
+        correctionThresholdMm: 1000,
+        pathMaxPoints: 16,
+      },
       connectionId: "c1",
       configHash: "h",
     });
@@ -111,6 +114,27 @@ describe("握手结果", () => {
     const bad = response(P1, P1);
     bad.heartbeatIntervalMs = 0n;
     expect(evaluateHandshake({ case: "handshakeResponse", value: bad }).status).toBe("failed");
+  });
+
+  it("折线路点上限为 0 表示配置未给出、不限制，握手照常成功（DEC-2026-129）", () => {
+    const r = response(P1, P1);
+    r.pathMaxPoints = 0;
+    const out = evaluateHandshake({ case: "handshakeResponse", value: r });
+    expect(out.status === "ok" && out.params.pathMaxPoints).toBe(0);
+  });
+
+  it("请求超时缺失、不小于断线时长，或纠偏阈值缺失时视为失败（DEC-2026-116、120②）", () => {
+    const cases: ((r: ReturnType<typeof response>) => void)[] = [
+      (r) => (r.requestTimeoutMs = 0n),
+      (r) => (r.requestTimeoutMs = r.disconnectTimeoutMs),
+      (r) => (r.requestTimeoutMs = r.disconnectTimeoutMs + 1n),
+      (r) => (r.correctionThresholdMm = 0n),
+    ];
+    for (const mutate of cases) {
+      const bad = response(P1, P1);
+      mutate(bad);
+      expect(evaluateHandshake({ case: "handshakeResponse", value: bad }).status).toBe("failed");
+    }
   });
 });
 

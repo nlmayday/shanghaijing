@@ -23,7 +23,11 @@ import (
 const testOrigin = "https://play.example.test"
 
 // WORLD-NET-V1 shape with a small frame limit for the tests.
-var testNet = bind.WorldNet{HeartbeatInterval: 5000, DisconnectTimeout: 15000, MaxFrameBytes: 1024, MaxMessagesPerSec: 60}
+var testNet = bind.WorldNet{HeartbeatInterval: 5000, DisconnectTimeout: 15000, MaxFrameBytes: 1024, MaxMessagesPerSec: 60,
+	RequestTimeout: 10000}
+
+// testCorrection is anti_cheat_rules.client_correction_m in millimetres.
+const testCorrection = 1000
 
 // fakeTickets maps ticket strings to claims or errors.
 type fakeTickets struct {
@@ -96,7 +100,7 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 	}
 	f := &fixture{logs: &syncBuf{}, recv: &received{got: make(chan struct{}, 16)}}
 	cfg := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: 2 * time.Second,
-		ServerBuild: "srv-1", ConfigHash: "cfg-1",
+		ServerBuild: "srv-1", ConfigHash: "cfg-1", CorrectionThreshold: testCorrection,
 		OnEnvelope: func(ci ConnInfo, env *pb.Envelope) {
 			f.recv.mu.Lock()
 			f.recv.envs = append(f.recv.envs, ci)
@@ -159,6 +163,15 @@ func TestTicketRefusals(t *testing.T) {
 	}
 }
 
+// DEC-2026-129: a configured path point limit goes out in the handshake.
+func TestHandshakeSendsPathMaxPoints(t *testing.T) {
+	f := newTunedFixture(t, func(c *Config) { c.PathMaxPoints = 16 })
+	c := f.connect(t, "good")
+	if resp := c.readEnvelope().GetHandshakeResponse(); resp.GetPathMaxPoints() != 16 {
+		t.Fatalf("handshake path_max_points %d, want 16", resp.GetPathMaxPoints())
+	}
+}
+
 // A good ticket binds the connection: the response carries the character,
 // the heartbeat and frame parameters and the protocol window; every later
 // frame is delivered with that identity only.
@@ -170,6 +183,15 @@ func TestHandshakeBindsCharacter(t *testing.T) {
 		resp.GetMaxFrameBytes() != 1024 || resp.GetMinProtocolVersion() != 2 || resp.GetMaxProtocolVersion() != 2 ||
 		resp.GetConfigHash() != "cfg-1" || resp.GetConnectionId() == "" {
 		t.Fatalf("handshake response %v", resp)
+	}
+	// DEC-2026-116, DEC-2026-120②: request timeout and correction threshold come from configuration.
+	if resp.GetRequestTimeoutMs() != 10000 || resp.GetCorrectionThresholdMm() != testCorrection {
+		t.Fatalf("handshake request_timeout_ms %d correction_threshold_mm %d, want 10000 and %d",
+			resp.GetRequestTimeoutMs(), resp.GetCorrectionThresholdMm(), testCorrection)
+	}
+	// DEC-2026-129: no anti_cheat_rules.path_max_points configured yet → 0 (no limit).
+	if resp.GetPathMaxPoints() != 0 {
+		t.Fatalf("handshake path_max_points %d without configuration, want 0", resp.GetPathMaxPoints())
 	}
 	c.sendEnvelope(moveEnv(2))
 	select {

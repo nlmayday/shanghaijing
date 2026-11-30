@@ -5,7 +5,7 @@ import { EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import { EntityAppearanceSchema, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
 import { snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { ConnectionStatus } from "../net/connection";
 import { IDLE_LINK, type NetLevel } from "../app/panels/hud/hud-types";
 import { cycleCandidates, mapShapeOf, netLevelOf, pickCycleTarget, readHudView, readNet } from "./hud-source";

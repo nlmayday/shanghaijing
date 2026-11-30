@@ -7,7 +7,7 @@
 // 传输：HTTP + JSON（与 gm_calc.proto 的 CalcService 同一约定）。
 //   路由   POST /shj.v1.AccountService/<方法名>
 //   请求体 请求消息的 protojson；响应体 响应消息的 protojson。
-//   出错   HTTP 4xx/5xx，响应体为 common.proto 的 ErrorReply，code 取 ErrorCode 的
+//   出错   HTTP 4xx/5xx，响应体为 errors.proto 的 ErrorReply，code 取 ErrorCode 的
 //          AUTH_*、ACCOUNT_*、CHARACTER_* 与公共段。字段级错误在 field_paths 里给出字段名。
 //   会话令牌放请求头 Authorization: Bearer <令牌>，不放消息体，避免进访问日志；
 //   Register 与 Login 不需要令牌。

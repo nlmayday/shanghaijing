@@ -34,6 +34,8 @@ export interface WorldControllerDeps {
   readonly bake: BakedMap;
   readonly nav: NavGrid;
   readonly sendIntent: (payload: KnownPayload) => string;
+  /** 纠偏阈值（毫米），取握手下发值；没有握手为 null（WorldFeed.correctionThresholdMm）。 */
+  readonly correctionThresholdMm: () => number | null;
   /** 订阅下行，技能输入据此结束等待、识别被拒；没有下行的数据源可不传。 */
   readonly subscribeDownlink?: (listener: (message: DownlinkMessage) => void) => () => void;
   readonly now: () => number;
@@ -94,6 +96,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
   const predictor: Predictor = createPredictor({
     map: deps.bake,
     config: DEFAULT_PREDICT_CONFIG,
+    correctionThresholdMm: deps.correctionThresholdMm,
     send: (m) => deps.sendIntent(toPayload(m)),
     notify: (n) => onPredictNotice(n),
   });

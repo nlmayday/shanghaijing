@@ -4,7 +4,7 @@
 // 传输：HTTP + JSON，只监听开发机内网端口（deploy/PORTS.md 的 18000）。
 //   路由   POST /shj.v1.CalcService/<方法名>
 //   请求体 请求消息的 protojson；响应体 响应消息的 protojson。
-//   出错   HTTP 4xx/5xx，响应体为 common.proto 的 ErrorReply。
+//   出错   HTTP 4xx/5xx，响应体为 errors.proto 的 ErrorReply。
 // 每个接口只把请求转成 server/internal/rules 或 shj-sim 库函数的调用，不含计算逻辑。
 //
 // 文件划分：本文件放服务定义、覆盖重算、异步任务与待核项；公共类型、单位约定与

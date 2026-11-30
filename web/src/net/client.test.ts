@@ -1,13 +1,13 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { MoveIntentSchema, RespawnRequestSchema } from "../gen/shj/v1/world_pb";
 import { createNetClient } from "./client";
 import { sequentialRequestIds } from "./request-id";
 import { createFakeClock } from "./testing/fake-clock";
 import { createFakeServer } from "./testing/fake-server";
 
-const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096 };
+const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096, requestTimeoutMs: 2500, correctionThresholdMm: 1000 };
 const TICKET = "ticket-fixture";
 
 async function settle(): Promise<void> {
@@ -77,8 +77,8 @@ describe("网络层对上层的三个接口", () => {
     client.connect();
     await step();
     expect(states).toEqual(["connecting", "handshaking", "online"]);
-    const id = client.sendIntent(respawn());
-    await step(SERVER.disconnectTimeoutMs - 1);
+    const id = client.sendIntent(respawn()); // 未知判定取握手下发的请求超时（DEC-2026-116）
+    await step(SERVER.requestTimeoutMs - 1);
     expect(issues).toEqual([]);
     await step(1);
     expect(issues).toEqual([`unknown:${id}`]);

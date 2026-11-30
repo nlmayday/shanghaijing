@@ -1,6 +1,7 @@
 # 网络工程参数，取值照 05_technology/01§4.1 初始值表（含 P0 的 net.reconnect_*，DEC-2026-076）。
 # net.reconnect_jitter_bps 是 §4.1 的 net.reconnect_jitter_ratio（0.5）按 DEC-2026-107 改成万分比。
 # web/src/net/reconnect-policy.json 与本文件由 formal/p1d01_test.go 核对。
+# net.request_timeout_ms 由 DEC-2026-116 新增（§4.1 未列）：请求未答多久标“未知”，须小于 net.disconnect_timeout_ms（data-check CFG-X-NET-TIMEOUTS），由握手下发。
 param_set: WORLD-NET-V1
 sources: [05_technology/01§4.1]
 meta:
@@ -26,3 +27,4 @@ params:
   net.reconnect_jitter_bps: {type: _bps, value: 5000}
   net.reconnect_handshake_timeout_ms: {type: _ms, value: 10000}
   net.ws_max_msgs_per_s: {type: _per_s, value: 60}
+  net.request_timeout_ms: {type: _ms, value: 10000}

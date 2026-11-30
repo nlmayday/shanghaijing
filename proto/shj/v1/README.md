@@ -1,6 +1,6 @@
 # proto/shj/v1
 
-归属：共享（合同任务）；`world*.proto` 归 A，`account/asset/social/econ*.proto` 归 B，`gm/config*.proto` 归 D；`common.proto`、`common_types.proto`、`published.txt` 共享。
+归属：共享（合同任务）；`world*.proto` 归 A，`account/asset/social/econ*.proto` 归 B，`gm/config*.proto` 归 D；`common.proto`、`errors.proto`、`common_types.proto`、`published.txt` 共享。
 
 协议定义。Go 与 TypeScript 代码由 `make gen` 生成（接线由 P0-D01 完成），生成物不进 git。`common.proto` 只在合同任务里改。
 
@@ -10,7 +10,8 @@
 
 | 文件 | 内容 | 首版 |
 |---|---|---|
-| `common.proto` | 消息信封 `Envelope`（含服务端 tick 与负载分类 `PayloadClass`）、错误码 `ErrorCode`、`ErrorReply`、握手与心跳、断开通知 | P0-S06；P1-S01 扩充 |
+| `common.proto` | 消息信封 `Envelope`（含服务端 tick 与负载分类 `PayloadClass`）、握手与心跳、断开通知 | P0-S06；P1-S01 扩充 |
+| `errors.proto` | 错误码 `ErrorCode`、错误应答 `ErrorReply`；不导入任何文件，只要错误码的代码不连带引入信封与世界消息 | DEC-2026-118② 从 `common.proto` 拆出，编号不变 |
 | `common_types.proto` | 坐标 `Vec2`（整数毫米）、朝向 `Direction`（千分之一度）、实体引用 `EntityRef` 与 `EntityKind`（共享） | P1-S01 |
 | `account.proto` | 账号服务 `AccountService`（HTTP）：注册、登录、退出、角色列表、创建角色、选择角色换连接票据、顶号确认 | P1-S01 |
 | `world.proto` | 进入世界与快照、重连确认、移动意图与停步、位置纠正、实体进入离开视野、移动批量与每 tick 汇总、复活、被顶号通知 | P1-S01 |
@@ -36,7 +37,7 @@
 - 每条线上传输的消息（信封负载、HTTP 接口的请求与响应）在注释第一句写“发送方 → 接收方：触发时机”。
 - 账号（`AccountService`）与 GM 调试（`GmDebugService`）在 P1 走 HTTP + JSON，路由 `POST /shj.v1.<服务>/<方法名>`，与工作台同一约定；会话令牌放 `Authorization` 请求头。世界消息走 WebSocket 信封。
 - 序号与确认号按连接、按方向各自计数，从 1 开始；请求 ID 由客户端生成，重连重发时不变，服务端回复原样带回。
-- 心跳间隔、断线判定时长、单帧上限由握手响应下发，取自配置，客户端不写死。
+- 心跳间隔、断线判定时长、单帧上限、请求超时（DEC-2026-116）、本地预测纠偏阈值（DEC-2026-120②）、折线路点上限（DEC-2026-129）由握手响应下发，取自配置，客户端不写死。
 
 ## 演进规则
 
@@ -56,7 +57,7 @@ make gen
 go -C server test ./internal/gen/protocontract -run TestPublishedLedger -update
 ```
 
-台账只追加：`-update` 保留已有的每一行、补上新元素，不会删行；改了已发布字段时旧行仍在，`TestPublishedLedger` 照样失败。同一个包里还检查信封负载的分段与分类、错误码分段、登录失败原因各有独立错误码、线上消息带发送方注释。
+台账只追加：`-update` 保留已有的每一行 `F`、`E`、补上新元素，不会删行；改了已发布字段时旧行仍在，`TestPublishedLedger` 照样失败。`T` 行记录每个顶层消息与枚举声明在哪个文件（DEC-2026-118②）：类型在同一 package 内换文件不改线上格式，`F`、`E` 行不变，但生成代码的导入路径会变，所以 `TestTypeFilesLedger` 要求换文件后执行 `-update`，`-update` 改写该类型的 `T` 行，换文件在评审里可见。同一个包里还检查信封负载的分段与分类、错误码分段、登录失败原因各有独立错误码、线上消息带发送方注释。
 
 ## 数值与单位
 

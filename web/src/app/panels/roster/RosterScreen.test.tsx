@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ErrorCode } from "../../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { t } from "../../../i18n";
 import { makeAccountError, type RosterState } from "../../../state/account";
 import { RosterScreen, type RosterScreenProps } from "./RosterScreen";

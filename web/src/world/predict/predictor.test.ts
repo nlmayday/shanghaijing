@@ -11,10 +11,19 @@ const cfg: PredictConfig = config;
 const SPEED = 4500;
 const STEP_MS = 50;
 
-function setup(start = { xMm: 4000, yMm: 7000 }) {
+/** 握手下发的纠偏阈值（DEC-2026-120②），测试里取正式配置的 1 米。 */
+const HANDSHAKE_THRESHOLD_MM = 1000;
+
+function setup(start = { xMm: 4000, yMm: 7000 }, threshold: () => number | null = () => HANDSHAKE_THRESHOLD_MM) {
   const sent: OutgoingMove[] = [];
   const notices: PredictNotice[] = [];
-  const p = createPredictor({ map, config: cfg, send: (m) => sent.push(m), notify: (n) => notices.push(n) });
+  const p = createPredictor({
+    map,
+    config: cfg,
+    correctionThresholdMm: threshold,
+    send: (m) => sent.push(m),
+    notify: (n) => notices.push(n),
+  });
   p.reset(start, 0);
   p.setSpeed(SPEED);
   p.setTickHz(20);
@@ -154,6 +163,30 @@ describe("对账", () => {
     p.onCorrection(correction(shown.xMm - 3000, shown.yMm, CorrectionReason.DRIFT), now());
     expect(p.view(now()).position).toEqual({ xMm: shown.xMm - 3000, yMm: shown.yMm });
     expect(p.corrections()[0]).toMatchObject({ action: "snap" });
+  });
+
+  it("阈值取自握手下发值：同样 400 毫米的偏差，阈值 300 时直接回拉，阈值 1000 时平滑", () => {
+    let threshold = 300;
+    const { p, run, now } = setup(undefined, () => threshold);
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    let shown = p.view(now()).position;
+    p.onCorrection(correction(shown.xMm - 400, shown.yMm, CorrectionReason.DRIFT), now());
+    expect(p.corrections().at(-1)).toMatchObject({ action: "snap" });
+    threshold = 1000; // 重连后握手下发了新值
+    run(500);
+    shown = p.view(now()).position;
+    p.onCorrection(correction(shown.xMm - 400, shown.yMm, CorrectionReason.DRIFT), now());
+    expect(p.corrections().at(-1)).toMatchObject({ action: "smooth" });
+  });
+
+  it("还没有握手值（模拟数据源）：不猜阈值，直接回到权威位置", () => {
+    const { p, run, now } = setup(undefined, () => null);
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(500);
+    const shown = p.view(now()).position;
+    p.onCorrection(correction(shown.xMm - 10, shown.yMm, CorrectionReason.DRIFT), now());
+    expect(p.corrections().at(-1)).toMatchObject({ action: "snap" });
   });
 
   it("带原因的纠正（被挡）：直接回到权威位置并取消点地路径", () => {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderEnums } from "../../scripts/gen-proto-enums";
 import { LoginOutcome as PbLoginOutcome, RealNameCheck as PbRealNameCheck } from "../gen/shj/v1/account_pb";
-import { ErrorCode as PbErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode as PbErrorCode } from "../gen/shj/v1/errors_pb";
 import {
   ERROR_CODE_PREFIX,
   ErrorCode,

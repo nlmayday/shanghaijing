@@ -17,6 +17,7 @@ import (
 // p1Contract lists, per file, the messages P1-S01 promises to the four lines.
 var p1Contract = map[string][]string{
 	"common.proto":       {"Envelope", "DisconnectNotice"},
+	"errors.proto":       {"ErrorReply"}, // DEC-2026-118②
 	"common_types.proto": {"Vec2", "Direction", "EntityRef"},
 	"account.proto": {
 		"RegisterRequest", "RegisterResponse", "LoginRequest", "LoginResponse",
@@ -81,7 +82,7 @@ func TestP1ContractMessagesExist(t *testing.T) {
 // declaring the payload message (proto/shj/v1/README.md).
 func segment(file string) (lo, hi protoreflect.FieldNumber) {
 	switch {
-	case file == "common.proto":
+	case file == "common.proto", file == "errors.proto":
 		return 10, 99
 	case strings.HasPrefix(file, "world"):
 		return 100, 999

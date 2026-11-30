@@ -3,7 +3,7 @@
 import { fromJson, type DescMessage, type JsonValue as PbJsonValue } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import * as accountPb from "../gen/shj/v1/account_pb";
-import { ErrorReplySchema } from "../gen/shj/v1/common_pb";
+import { ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { ACCOUNT_SPECS, CharacterAppearanceSpec, CreateCharacterRequestSpec, LoginResponseSpec } from "./account-json";
 import { createMessage, decodeMessage, encodeMessage, ProtocolJsonError, type MessageSpec } from "./json-codec";
 import { loadGolden } from "./testing/golden";

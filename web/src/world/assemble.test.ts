@@ -25,6 +25,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)]) {
     bake,
     nav,
     sendIntent: (p) => (sent.push(p), `req-${sent.length}`),
+    correctionThresholdMm: () => 1000,
     now: () => t,
     notify: (n) => notices.push(n),
     onCombatChange: () => undefined,

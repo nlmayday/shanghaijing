@@ -1,7 +1,7 @@
 // 由 scripts/gen-proto-enums.ts 从 proto/shj/v1/testdata/account_golden.json 生成，不手改（DEC-2026-118①）。
 // 账号客户端用这里的常量，不引 protobuf 运行时；类型就是 protobuf-es 生成的枚举类型。
 import type { LoginOutcome as PbLoginOutcome, RealNameCheck as PbRealNameCheck } from "../gen/shj/v1/account_pb";
-import type { ErrorCode as PbErrorCode } from "../gen/shj/v1/common_pb";
+import type { ErrorCode as PbErrorCode } from "../gen/shj/v1/errors_pb";
 
 export type ErrorCode = PbErrorCode;
 export const ERROR_CODE_PREFIX = "ERROR_CODE_";

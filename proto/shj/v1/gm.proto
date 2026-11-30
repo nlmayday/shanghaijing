@@ -7,7 +7,7 @@
 // 传输：HTTP + JSON，只监听内网地址（与 gm_calc.proto 的 CalcService 同一约定）。
 //   路由   POST /shj.v1.GmDebugService/<方法名>
 //   请求体 请求消息的 protojson；响应体 响应消息的 protojson。
-//   出错   HTTP 4xx/5xx，响应体为 common.proto 的 ErrorReply（PERMISSION_DENIED、GM_* 等）。
+//   出错   HTTP 4xx/5xx，响应体为 errors.proto 的 ErrorReply（PERMISSION_DENIED、GM_* 等）。
 //   口令   请求头带内网口令（P1-D07，口令从环境变量读）；正式的权限分级与审批在 P8。
 //   流式   SubscribeCombatLog 是服务端流：响应体按行输出 protojson（每行一个
 //          SubscribeCombatLogResponse），客户端断开即取消订阅。

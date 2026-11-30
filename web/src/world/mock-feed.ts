@@ -182,6 +182,8 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number): WorldFe
     simulated: true,
     sendIntent: () => "",
     subscribeDownlink: () => () => undefined,
+    // 模拟源没有握手，也不下发纠正。
+    correctionThresholdMm: () => null,
     setMonsterCount(n) {
       const want = Math.max(0, Math.floor(n));
       const have = monsters.size;

@@ -1,7 +1,7 @@
 // 复活请求的界面状态（P1-C12）：发请求、等结果、失败时给出原因。
 // 复活结果本身（位置、生命、灵力）由状态层从 RespawnResult 写入；这里只管按钮的等待与失败显示。
 import { create } from "@bufbuild/protobuf";
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { RespawnChoice, RespawnRequestSchema } from "../gen/shj/v1/world_pb";
 import type { NetClient } from "../net";
 import type { RespawnUi } from "./hud-source";

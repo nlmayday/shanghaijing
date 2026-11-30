@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it } from "vitest";
-import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { createNetClient } from "../net/client";
 import { createFakeClock } from "../net/testing/fake-clock";
 import { createFakeServer } from "../net/testing/fake-server";
@@ -10,7 +10,7 @@ import { enterWorld, type EnterWorldResult } from "./enter";
 import { createNetFeed } from "./feed";
 import { hasHandoff, takeHandoff } from "./handoff";
 
-const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096 };
+const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096, requestTimeoutMs: 2500, correctionThresholdMm: 1000 };
 const POLICY = { baseDelayMs: 500, maxDelayMs: 4000, maxAttempts: 3, jitterRatio: 0, handshakeTimeoutMs: 2000 };
 const TIMEOUT_MS = 8000;
 

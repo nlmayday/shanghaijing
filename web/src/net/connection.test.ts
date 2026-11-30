@@ -1,14 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import {
-  DisconnectNoticeSchema,
-  ErrorCode,
-  ErrorReplySchema,
-  HeartbeatAckSchema,
-  HeartbeatSchema,
-  type Envelope,
-  ProtocolVersion,
-} from "../gen/shj/v1/common_pb";
+import { DisconnectNoticeSchema, HeartbeatAckSchema, HeartbeatSchema, type Envelope, ProtocolVersion } from "../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { EnterWorldRequestSchema, MoveIntentSchema, RespawnRequestSchema, SessionTakenOverSchema, TakeoverReason } from "../gen/shj/v1/world_pb";
 import { SkillSubmitSchema } from "../gen/shj/v1/world_combat_pb";
 import { CLIENT_PROTOCOL_VERSION } from "./codec";
@@ -18,10 +11,11 @@ import { createFakeServer } from "./testing/fake-server";
 import { sequentialRequestIds } from "./request-id";
 
 // 服务端握手下发的参数故意不用 05_technology/01 §4.1 的初始值，证明客户端没有写死。
-const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096 };
+const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096, requestTimeoutMs: 2500, correctionThresholdMm: 1000 };
 const POLICY: ReconnectPolicy = { baseDelayMs: 500, maxDelayMs: 4000, maxAttempts: 3, jitterRatio: 0.5, handshakeTimeoutMs: 2000 };
 
-const REQUEST_TIMEOUT_MS = 2500;
+/** 握手下发的请求超时（DEC-2026-116），小于断线判定时长。 */
+const REQUEST_TIMEOUT_MS = SERVER.requestTimeoutMs;
 const observed = new Set<string>();
 
 async function settle(): Promise<void> {
@@ -60,7 +54,6 @@ function setup(random: () => number = () => 0.5) {
     requestIds: sequentialRequestIds("q"),
     clientBuild: "test",
     acquireTicket: tickets.acquire,
-    requestTimeoutMs: REQUEST_TIMEOUT_MS,
   });
   const statuses: ConnectionStatus[] = [conn.getState().status];
   conn.subscribe((s) => {

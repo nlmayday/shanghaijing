@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { t } from "../../i18n";
 import { makeAccountError } from "../../state/account";
 import { TextField } from "../../ui";

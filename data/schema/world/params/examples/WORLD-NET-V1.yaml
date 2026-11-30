@@ -24,3 +24,4 @@ params:
   net.reconnect_jitter_bps: {type: _bps, value: 2500}
   net.reconnect_handshake_timeout_ms: {type: _ms, value: 5000}
   net.ws_max_msgs_per_s: {type: _per_s, value: 30}
+  net.request_timeout_ms: {type: _ms, value: 8000}

@@ -35,6 +35,7 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 		HeartbeatInterval: 5000, DisconnectTimeout: 15000, MaxFrameBytes: 16384,
 		ReconnectBaseDelay: 1000, ReconnectMaxDelay: 15000, ReconnectMaxTries: 6,
 		ReconnectJitter: num.RatioFP(5000), ReconnectHandshake: 10000, MaxMessagesPerSec: 60,
+		RequestTimeout: 10000, // DEC-2026-116
 	}
 	if nt != wantNet {
 		t.Errorf("net %+v, want %+v", nt, wantNet)

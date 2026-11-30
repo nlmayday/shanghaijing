@@ -1,8 +1,9 @@
 // 连接与重连状态机（05_technology/01 §4.1、§7；04_ux/02 §7）。
 // 纯逻辑：套接字、时钟、随机源、票据来源都通过接口注入，测试用假服务器与假时钟。
-// 心跳间隔、断线判定时长、单帧上限只取握手下发值；重连节奏取注入的策略，不写死。
+// 心跳间隔、断线判定时长、单帧上限、请求超时只取握手下发值；重连节奏取注入的策略，不写死。
 import { create } from "@bufbuild/protobuf";
-import { ErrorCode, HandshakeRequestSchema, HeartbeatSchema, PayloadClass } from "../gen/shj/v1/common_pb";
+import { HandshakeRequestSchema, HeartbeatSchema, PayloadClass } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { CopyKey } from "../i18n";
 import {
   CLIENT_PROTOCOL_VERSION,
@@ -122,8 +123,6 @@ export interface ConnectionDeps {
   readonly clientBuild: string;
   /** 每次建立连接前取一张新的一次性票据；null 表示会话已失效，抛错表示暂时取不到。 */
   readonly acquireTicket: () => Promise<string | null>;
-  /** 请求多久没有响应算“未知”；缺省取握手下发的断线判定时长。 */
-  readonly requestTimeoutMs?: number;
 }
 
 /**
@@ -246,7 +245,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
     return "sent";
   };
 
-  const requestTimeout = (): number => deps.requestTimeoutMs ?? state.params?.disconnectTimeoutMs ?? 0;
+  /** 请求多久没有响应算“未知”：只取握手下发的 request_timeout_ms（DEC-2026-116），不以断线时长兜底。 */
+  const requestTimeout = (): number => state.params?.requestTimeoutMs ?? 0;
 
   const flushPending = (): void => {
     const limit = state.params?.maxFrameBytes ?? 0;

@@ -18,7 +18,7 @@ var p1s02Sets = []struct {
 	keys       int
 }{
 	{"world", "WORLD-RUNTIME-V1", 4},
-	{"world", "WORLD-NET-V1", 9},
+	{"world", "WORLD-NET-V1", 10}, // DEC-2026-116 net.request_timeout_ms
 	{"account", "ACCOUNT-AUTH-RATE-V1", 11},
 	{"account", "ACCOUNT-SESSION-V1", 3},
 	{"account", "ACCOUNT-PASSWORD-V1", 9},

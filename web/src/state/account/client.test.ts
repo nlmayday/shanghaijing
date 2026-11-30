@@ -8,7 +8,7 @@ import {
   RegisterResponseSchema,
   SelectCharacterResponseSchema,
 } from "../../gen/shj/v1/account_pb";
-import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
 import { sequentialRequestIds } from "../../net";
 import { createAccountClient } from "./client";
 

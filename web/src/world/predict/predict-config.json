@@ -1,6 +1,5 @@
 {
-  "note": "本地移动预测的表现参数（P1-C06）：只影响画面，不影响权威状态。correctionThresholdMm 是 anti_cheat_rules.client_correction_m（1 米）的客户端副本，服务端尚无下发通道，登记在 D.md 他方请求；移速不在这里，取自自身属性 MOVE_SPEED，tick 频率取自快照。",
-  "correctionThresholdMm": 1000,
+  "note": "本地移动预测的表现参数（P1-C06）：只影响画面，不影响权威状态。纠偏阈值不在这里，取握手下发的 correction_threshold_mm（DEC-2026-120②）；移速不在这里，取自自身属性 MOVE_SPEED，tick 频率取自快照。",
   "smoothMs": 150,
   "maxStepMs": 100,
   "arriveRadiusMm": 100,

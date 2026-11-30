@@ -1,11 +1,11 @@
 package formal
 
-import (
-	"encoding/json"
-	"os"
-	"path/filepath"
-	"testing"
-)
+import "testing"
+
+// ISS-151② / DEC-2026-120②: the predict-config.json copy of
+// anti_cheat_rules.client_correction_m is gone; the gateway sends the bound
+// value in the handshake (gateway TestHandshakeBindsCharacter), and
+// TestP1D01AntiCheatRules still pins client_correction_m to 1000 mm.
 
 // ISS-154: the new-character spawn is a map and a player spawn point of that
 // map, by ID only (DEC-2026-107); data-check resolves them (CFG-X-MAP-REFS).
@@ -38,25 +38,6 @@ func TestISS150PasswordFormal(t *testing.T) {
 		if n, ok := got[k].(int64); !ok || n != v {
 			t.Errorf("%s = %v, want %d", k, got[k], v)
 		}
-	}
-}
-
-// ISS-151②: web/src/world/predict/predict-config.json holds a temporary copy
-// of anti_cheat_rules.client_correction_m; remove this test with the copy once
-// the handshake delivers the threshold.
-func TestISS151PredictCorrectionThresholdMatches(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "web", "src", "world", "predict", "predict-config.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var p map[string]any
-	if err := json.Unmarshal(b, &p); err != nil {
-		t.Fatal(err)
-	}
-	want := milli(t, antiCheatRow(t)["client_correction_m"])
-	f, ok := p["correctionThresholdMm"].(float64)
-	if !ok || int64(f) != want {
-		t.Errorf("predict-config.json correctionThresholdMm = %v, anti_cheat_rules.client_correction_m = %d mm", p["correctionThresholdMm"], want)
 	}
 }
 

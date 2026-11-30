@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { CastStartedSchema, SkillResolvedSchema, CastOutcome } from "../../gen/shj/v1/world_combat_pb";
 import { WorldEventSchema, WorldTickUpdateSchema } from "../../gen/shj/v1/world_pb";
 import type { DownlinkMessage } from "../../net";

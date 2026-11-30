@@ -1,14 +1,7 @@
 // 测试用假服务器：实现 SocketFactory，按脚本回握手、记录收到的帧、可以随时断开。不进正式构建。
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import {
-  EnvelopeSchema,
-  ErrorCode,
-  ErrorReplySchema,
-  HandshakeResponseSchema,
-  HeartbeatAckSchema,
-  ProtocolVersion,
-  type Envelope,
-} from "../../gen/shj/v1/common_pb";
+import { EnvelopeSchema, HandshakeResponseSchema, HeartbeatAckSchema, ProtocolVersion, type Envelope } from "../../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
 import type { KnownPayload } from "../codec";
 import type { SocketFactory, SocketHandlers } from "../connection";
 
@@ -16,6 +9,8 @@ export interface FakeServerOptions {
   readonly heartbeatIntervalMs: number;
   readonly disconnectTimeoutMs: number;
   readonly maxFrameBytes: number;
+  readonly requestTimeoutMs: number;
+  readonly correctionThresholdMm: number;
 }
 
 export type HandshakeMode = "ok" | "incompatible" | "error" | "silent";
@@ -66,6 +61,8 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
           heartbeatIntervalMs: BigInt(options.heartbeatIntervalMs),
           disconnectTimeoutMs: BigInt(options.disconnectTimeoutMs),
           maxFrameBytes: options.maxFrameBytes,
+          requestTimeoutMs: BigInt(options.requestTimeoutMs),
+          correctionThresholdMm: BigInt(options.correctionThresholdMm),
           connectionId: `conn-${connections}`,
           configHash: "cfg",
         }),

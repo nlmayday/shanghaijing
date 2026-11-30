@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { createNetClient } from "../net/client";
 import { sequentialRequestIds } from "../net/request-id";
 import { createFakeClock } from "../net/testing/fake-clock";
@@ -103,7 +103,7 @@ describe("连接票据来源", () => {
 });
 
 describe("从选角进入", () => {
-  const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096 };
+  const SERVER = { heartbeatIntervalMs: 1000, disconnectTimeoutMs: 3000, maxFrameBytes: 4096, requestTimeoutMs: 2500, correctionThresholdMm: 1000 };
   const POLICY = { baseDelayMs: 500, maxDelayMs: 4000, maxAttempts: 3, jitterRatio: 0, handshakeTimeoutMs: 2000 };
 
   function setup(pending: PendingTicket | null) {

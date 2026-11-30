@@ -97,6 +97,12 @@ export interface ConnectionParams {
   readonly heartbeatIntervalMs: number;
   readonly disconnectTimeoutMs: number;
   readonly maxFrameBytes: number;
+  /** 已发未答的请求多久标“未知”（DEC-2026-116），小于 disconnectTimeoutMs。 */
+  readonly requestTimeoutMs: number;
+  /** 本地预测的纠偏阈值，毫米（DEC-2026-120②，anti_cheat_rules.client_correction_m）。 */
+  readonly correctionThresholdMm: number;
+  /** 折线移动意图最多几个路点（DEC-2026-129，anti_cheat_rules.path_max_points）；0 表示不限制。供路径分段提交使用。 */
+  readonly pathMaxPoints: number;
 }
 
 export type HandshakeOutcome =
@@ -130,11 +136,17 @@ export function evaluateHandshake(payload: Payload): HandshakeOutcome {
     heartbeatIntervalMs: Number(r.heartbeatIntervalMs),
     disconnectTimeoutMs: Number(r.disconnectTimeoutMs),
     maxFrameBytes: r.maxFrameBytes,
+    requestTimeoutMs: Number(r.requestTimeoutMs),
+    correctionThresholdMm: Number(r.correctionThresholdMm),
+    pathMaxPoints: r.pathMaxPoints,
   };
   const valid =
     params.heartbeatIntervalMs > 0 &&
     params.disconnectTimeoutMs > params.heartbeatIntervalMs &&
-    params.maxFrameBytes > 0;
+    params.maxFrameBytes > 0 &&
+    params.requestTimeoutMs > 0 &&
+    params.requestTimeoutMs < params.disconnectTimeoutMs &&
+    params.correctionThresholdMm > 0;
   if (!valid) return BAD_REPLY;
   return { status: "ok", params, connectionId: r.connectionId, configHash: r.configHash };
 }

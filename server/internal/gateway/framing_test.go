@@ -158,6 +158,29 @@ func TestWriteTimeoutDisconnects(t *testing.T) {
 	}
 }
 
+// New refuses a request timeout that is missing or not below the disconnect
+// timeout (DEC-2026-116) and a missing correction threshold (DEC-2026-120②).
+func TestNewRequiresHandshakeTimeouts(t *testing.T) {
+	base := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: time.Second,
+		CorrectionThreshold: testCorrection}
+	cases := map[string]func(*Config){
+		"no request timeout":        func(c *Config) { c.Net.RequestTimeout = 0 },
+		"request equals disconnect": func(c *Config) { c.Net.RequestTimeout = c.Net.DisconnectTimeout },
+		"request above disconnect":  func(c *Config) { c.Net.RequestTimeout = c.Net.DisconnectTimeout + 1 },
+		"no correction threshold":   func(c *Config) { c.CorrectionThreshold = 0 },
+	}
+	if _, err := New(base, &fakeTickets{}, clock.System{}, log.New(io.Discard, slog.LevelError)); err != nil {
+		t.Fatalf("valid configuration refused: %v", err)
+	}
+	for name, mutate := range cases {
+		cfg := base
+		mutate(&cfg)
+		if _, err := New(cfg, &fakeTickets{}, clock.System{}, log.New(io.Discard, slog.LevelError)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
 // New refuses a missing write timeout.
 func TestNewRequiresWriteTimeout(t *testing.T) {
 	_, err := New(Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8}, &fakeTickets{},

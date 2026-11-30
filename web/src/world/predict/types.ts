@@ -3,8 +3,6 @@ import type { CorrectionReason } from "../../gen/shj/v1/world_pb";
 import type { PositionMm } from "../../state/world/types";
 
 export interface PredictConfig {
-  /** 预测位置与权威位置偏差超过它直接回到权威位置，否则平滑收敛。 */
-  readonly correctionThresholdMm: number;
   readonly smoothMs: number;
   /** 单次推进的时间上限，防止切后台回来一步跨过大段距离。 */
   readonly maxStepMs: number;

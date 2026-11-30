@@ -11,12 +11,14 @@ export interface WorldFeed {
   sendIntent(payload: KnownPayload): string;
   /** 订阅下行（技能的等待与被拒要看 CastStarted、ErrorReply）；模拟源没有下行，返回空取消函数。 */
   subscribeDownlink(listener: (message: DownlinkMessage) => void): () => void;
+  /** 本地预测的纠偏阈值（毫米），取当前连接握手下发的值（DEC-2026-120②）；没有握手（模拟源、尚未连上）为 null。 */
+  correctionThresholdMm(): number | null;
   /** 只有模拟源支持：调整可见怪物数，用来看帧率。 */
   setMonsterCount?(n: number): void;
   dispose(): void;
 }
 
-export function createNetFeed(net: Pick<NetClient, "subscribeDownlink" | "sendIntent">): WorldFeed {
+export function createNetFeed(net: Pick<NetClient, "subscribeDownlink" | "sendIntent" | "getState">): WorldFeed {
   const store = createDefaultWorldStore();
   const off = bindWorldStore(net, store, () => performance.now());
   return {
@@ -24,6 +26,7 @@ export function createNetFeed(net: Pick<NetClient, "subscribeDownlink" | "sendIn
     simulated: false,
     sendIntent: (payload) => net.sendIntent(payload),
     subscribeDownlink: (listener) => net.subscribeDownlink(listener),
+    correctionThresholdMm: () => net.getState().params?.correctionThresholdMm ?? null,
     dispose: off,
   };
 }

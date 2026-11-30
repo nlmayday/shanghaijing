@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { zhCN } from "./locales/zh-CN";
 import { errorCopyKey } from "./errors";
 
 const allCodes = Object.values(ErrorCode).filter((v): v is ErrorCode => typeof v === "number");
 
 describe("错误码到文案键", () => {
-  it("覆盖 common.proto 的全部错误码，且每个键都在文案表里", () => {
+  it("覆盖 errors.proto 的全部错误码，且每个键都在文案表里", () => {
     expect(allCodes.length).toBeGreaterThanOrEqual(5);
     for (const code of allCodes) {
       const key = errorCopyKey(code);

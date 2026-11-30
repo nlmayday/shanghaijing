@@ -10,7 +10,7 @@ import {
   LoginResponseSchema,
   SelectCharacterResponseSchema,
 } from "../../../gen/shj/v1/account_pb";
-import { ErrorCode } from "../../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { t } from "../../../i18n";
 import { createAccountStore, makeAccountError, type AccountClient, type CreateCharacterInput, type Result } from "../../../state/account";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";

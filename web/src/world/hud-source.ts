@@ -1,6 +1,6 @@
 // 世界侧给 HUD 取数：把状态层、选中目标与自身位置整理成 HUD 的展示数据（P1-C09）。
 // HUD 自己不引用状态层与协议；这里是唯一的转换点。
-import { ErrorCode } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import {
   IDLE_LINK,
   type HudDeath,

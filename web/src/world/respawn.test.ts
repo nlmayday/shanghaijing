@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it, vi } from "vitest";
-import { EnvelopeSchema, ErrorCode, ErrorReplySchema } from "../gen/shj/v1/common_pb";
+import { EnvelopeSchema } from "../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { RespawnChoice, RespawnResultSchema } from "../gen/shj/v1/world_pb";
 import type { DownlinkMessage, IntentIssue } from "../net";
 import type { KnownPayload } from "../net/codec";

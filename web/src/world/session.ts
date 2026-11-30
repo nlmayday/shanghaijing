@@ -91,6 +91,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     bake,
     nav,
     sendIntent: (p) => feed.sendIntent(p),
+    correctionThresholdMm: () => feed.correctionThresholdMm(),
     subscribeDownlink: (l) => feed.subscribeDownlink(l),
     now,
     notify: hooks.onNotice,

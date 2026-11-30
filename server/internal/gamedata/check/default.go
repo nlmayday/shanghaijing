@@ -19,6 +19,8 @@ const (
 	ExtraStageScope     = "CFG-X-STAGE-SCOPE"
 	ExtraSkillTelegraph = "CFG-X-SKILL-TELEGRAPH"
 	ExtraMapBake        = "CFG-X-MAP-BAKE"
+	// ExtraNetTimeouts: net.request_timeout_ms below net.disconnect_timeout_ms (DEC-2026-116).
+	ExtraNetTimeouts = "CFG-X-NET-TIMEOUTS"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -130,5 +132,7 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Run: checkMapBake, Requires: requireBake, Extra: true},
 		{ID: ExtraMapRefs, Title: "配置引用的地图点位与区域存在且类型匹配，maps 行与地图源文件一致（DEC-2026-107③；data/maps/README.md §6）",
 			Level: LevelBlocking, Run: checkMapRefs, Requires: requireMaps, Extra: true},
+		{ID: ExtraNetTimeouts, Title: "网络参数：请求超时 net.request_timeout_ms 小于断线判定 net.disconnect_timeout_ms（DEC-2026-116）",
+			Level: LevelBlocking, Domains: []string{"world"}, Run: checkNetTimeouts, Extra: true},
 	}
 }

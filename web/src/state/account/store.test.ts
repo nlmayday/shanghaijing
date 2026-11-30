@@ -11,7 +11,7 @@ import {
   RegisterResponseSchema,
   SelectCharacterResponseSchema,
 } from "../../gen/shj/v1/account_pb";
-import { ErrorCode } from "../../gen/shj/v1/common_pb";
+import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import type { AccountClient, Result } from "./client";
 import { makeAccountError } from "./errors";
 import { createAccountStore, type SessionStorageLike } from "./store";

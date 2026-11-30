@@ -1,6 +1,6 @@
 // 账号接口（AccountService，HTTP + JSON）消息的字段表（DEC-2026-118①）。
 // 只用 import type 引生成类型，不把 protobuf 运行时带进登录前的分包。
-// 字段表与 proto/shj/v1/account.proto、common.proto 的对照由 account-json.test.ts 读金样例检查。
+// 字段表与 proto/shj/v1/account.proto、errors.proto 的对照由 account-json.test.ts 读金样例检查。
 import type {
   CharacterAppearance,
   CharacterSummary,
@@ -19,7 +19,7 @@ import type {
   SelectCharacterRequest,
   SelectCharacterResponse,
 } from "../gen/shj/v1/account_pb";
-import type { ErrorReply } from "../gen/shj/v1/common_pb";
+import type { ErrorReply } from "../gen/shj/v1/errors_pb";
 import {
   ERROR_CODE_PREFIX,
   ErrorCode,
