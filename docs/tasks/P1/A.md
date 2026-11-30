@@ -313,6 +313,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-30 | 主持人（DEC-2026-131） | A09 另做：新增 `WorldEvent.self_skills_changed`（完整 skills 列表，协议增量、published.txt 追加），GM 解锁、切功法、境界节点解锁等任何改变已装配技能的操作都发；客户端整体替换技能栏并删掉 range_mm=0“距离未知”的过渡分支（A09 合入时一并改 web/ 或登记 C 线）。A15 读地图源 `respawn_points.name_key` 填复活点名称键 | 待处理 |
 | 2026-11-30 | 协议任务 b（1230245，DEC-2026-128b） | 新字段由 A 线填值：A09 随做——`EntityAppearance.rank`（world/sync/build.go）、`SelfState.move_locks` 与 `WorldEvent.move_lock_sync` 的施法/非存活/硬控原因、`PositionCorrection.server_tick`（world/scene/scene.go 组装处），以及 `SelfState.skills`（SkillDisplay，含 range_mm）；A15 填 `SelfState.respawn_point_name_key` 与发给死者本人的 `EntityDied.respawn_point_name_key`。A09 合入前客户端把 range_mm=0 当“距离未知”、不做超距提示、普攻不追击 | 待处理 |
 | 2026-11-29 | C 线（P1-C05，120c750） | 世界下行口径，A06/A07/A15/A16 实现时按此写测试：① 快照里 self 与实体位置以同一 `server_tick` 为基准，`moves` 不含自己（自身位置只经快照、复活结果、纠正更新）；② `WorldTickUpdate` 信封 `server_tick` 严格递增（客户端丢弃不递增的增量）；③ 实体停止时最后发一次 `state=IDLE` 的移动；④ 复活点在视野外时发 `entities_left`，视野内复活按瞬移；⑤ `RespawnResult` 只发本人，`server_tick` 不要求递增 | ①–④ 已按此实现并有测试（P1-A07，`world/sync`）；⑤ 归 P1-A15 |
 | 2026-11-29 | C 线（P1-C07，ISS-152） | 客户端追击要知道自身普攻的合法距离：请在 `SelfState`（或进图握手）下发普攻技能的 `range_mm`（取自技能表，同一份数据），P1-A09 之前定字段；客户端在此之前用占位 2000 毫米，服务端距离校验不受影响 | 待办 |
