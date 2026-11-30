@@ -159,12 +159,14 @@ func TestWriteTimeoutDisconnects(t *testing.T) {
 // timeout (DEC-2026-116) and a missing correction threshold (DEC-2026-120②).
 func TestNewRequiresHandshakeTimeouts(t *testing.T) {
 	base := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: time.Second,
-		CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat}
+		CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat, NodeID: "node-1"}
 	cases := map[string]func(*Config){
 		"no request timeout":        func(c *Config) { c.Net.RequestTimeout = 0 },
 		"request equals disconnect": func(c *Config) { c.Net.RequestTimeout = c.Net.DisconnectTimeout },
 		"request above disconnect":  func(c *Config) { c.Net.RequestTimeout = c.Net.DisconnectTimeout + 1 },
 		"no correction threshold":   func(c *Config) { c.CorrectionThreshold = 0 },
+		"no node id":                func(c *Config) { c.NodeID = "" },
+		"node id with colon":        func(c *Config) { c.NodeID = "a:b" },
 	}
 	if _, err := New(base, quietDeps()); err != nil {
 		t.Fatalf("valid configuration refused: %v", err)

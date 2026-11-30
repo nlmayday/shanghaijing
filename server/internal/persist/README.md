@@ -149,7 +149,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 - 没有行 = 角色从未进入世界：进入世界编排按配置的新角色出生点、满生命满灵力进入（满值由世界运行时按属性算），首次快照时建行；建角事务不建本行。数据库出错与“没有行”必须区分，前者进入失败（P1-B09）。
 - 快照时机：周期快照（`WORLD-RUNTIME-V1` 的 `world_runtime.snapshot_interval_ms`）、登出与换图快照（05_technology/02§1.1）。写库在地图循环外的工作协程执行（P1-S04），热路径不碰数据库。
 - 世界态里的“状态”（增益减益）、读条、仇恨 P1 不存，登出、崩溃与断线重连后都不恢复战斗态（DEC-2026-108，ISS-139③）。生死状态与灰名、罪恶计时属进度与规则态，以后随各自领域事务入库，不进本表；与本表冲突时以数据库已提交事实为准（05_technology/02§1.1 失败回滚第 3 条）。
-- 谁写：`persist` 实现 A 线定义的世界态保存接口（P1-S04、P1-B09），由世界运行时的存档协程调用。谁读：进入世界编排、断线重连（P1-B11）、角色列表的“最后所在地图”（P1-B06）。
+- 谁写：`persist` 实现 A 线定义的世界态保存接口（P1-S04、P1-B09），由世界运行时的存档协程调用。实现是 `persist.WorldStateStore`（一条 upsert 语句即一个事务；`snapshot_at` 相等或更旧都不覆盖，`applied=false`；冷却按快照时刻剔除已到期项，读出按键排序）；存档协程应包一层 `persist.RetryingStateStore`（运行配置 `SaveRetry{Attempts, Backoff}`：失败按线性退避重试，每次失败记告警日志，用尽后记错误日志并累加 `Failures` 供告警；`Load` 不重试，进入世界在数据库故障时直接失败）。谁读：进入世界编排、断线重连（P1-B11）、角色列表的“最后所在地图”（P1-B06）。
 
 ## 6. Redis 键约定（P1-S03）
 
@@ -196,7 +196,7 @@ Redis 只放会话、连接票据、角色在线租约和限流计数，**可丢
 - 会话有效 = `sess:<token_h>` 存在，且其中 `session_version` 等于 `acct:<account_id>:sv`（缓存缺失时从 `accounts.session_version` 重载）。吊销 = PostgreSQL 里 `session_version + 1` 提交后更新 `sv` 缓存，并删除旧 `sess` 与 `acct:<account_id>:sess`；即使删除失败，版本不符也会拒绝旧令牌。
 - 票据一次性：握手时用 `GETDEL` 或等价 Lua 原子取出并删除，取不到即“票据已用或已过期”。取出后再校验：会话 `sess:<token_h>` 仍在、`session_version` 与当前一致、票据里的角色属于该账号。退出按 §5.2 处理，等同吊销：`session_version + 1` 提交后更新 `sv` 缓存并删除当前会话，本账号的所有旧令牌与未用票据一并失效，不必逐个删票据（主持人裁决，以 §5.2 为准）。
 - 顶号确认：`takeover_token` 一次性，确认时原子取出并删除；吊销旧会话用 `UPDATE accounts SET session_version = session_version + 1 WHERE account_id = $1 AND session_version = $2`（`$2` 为确认记录里的版本），影响 0 行即“已被别的设备抢先确认或旧会话已变”，返回 `AUTH_TAKEOVER_EXPIRED`。两台新设备同时确认只有一个成功（P1-B10）。取消只删确认记录，旧会话不受影响。
-- 租约：`SET NX PX` 取得；续期与释放都用“值等于自己的持有者标识才 `PEXPIRE` / `DEL`”的 Lua，防止误续、误删别人的租约。同一角色同一时间只有一个持有者（P1-B09）。续期间隔取心跳间隔 `net.heartbeat_interval_ms`，必须小于租约 TTL。
+- 租约：`SET NX PX` 取得；续期与释放都用“值等于自己的持有者标识才 `PEXPIRE` / `DEL`”的 Lua，防止误续、误删别人的租约。同一角色同一时间只有一个持有者（P1-B09）。续期间隔取心跳间隔 `net.heartbeat_interval_ms`，必须小于租约 TTL。`authredis.Store` 的 `AcquireLease`、`RenewLease`、`ReleaseLease` 三个 Lua 脚本同时维护 `lease:acct:<account_id>`（同设、同续；释放时只在它仍指向本角色时删除）；续期发现键不存在即按 §6.4 以原持有者 `SET` 回来。
 
 ### 6.4 丢失后如何重建
 

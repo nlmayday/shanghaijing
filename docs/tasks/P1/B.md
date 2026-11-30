@@ -141,19 +141,20 @@
   - 完成标准：SEC-005 中移动与技能两类的测试通过；`BenchmarkRateLimit` 单次不超过 200 纳秒（工程初值，P1 首次实测后复核）
   - 完成说明：`Gateway.New(cfg, Deps)` 依赖 `CommandRouter`、`WorldSessions`、`telemetry.Emitter`；`Config.AntiCheat` 装配方填 `bind.BindAntiCheat`（缺 MOVE 或 CAST 桶、动作不是 DROP/REJECT、违规窗口为 0 时拒绝装配）；`Gateway` 取代原 `Conns` 空实现，实现 `port.Downlink`；`BenchmarkRateLimit` 实测约 4 纳秒、零分配。口径见 `server/internal/gateway/README.md`
 
-- [ ] **P1-B09 进入世界编排与世界态存档**（M；依赖 P1-B06、P1-B08、P1-S04）
+- [x] **P1-B09 进入世界编排与世界态存档**（M；依赖 P1-B06、P1-B08、P1-S04）
   - 依据：`02_requirements/15`§4；`05_technology/02`§1.1“世界态”一行与失败回滚第 3 条；`05_technology/01`§4.1；`06_data/03`§3；FR-NET-001、FR-NET-002、NFR-REL-003
   - 测试先行：
-    - [ ] 进入顺序：鉴权、取角色在线租约、读世界态、加入地图、下发初始快照；任一步失败都释放租约并返回对应错误码
-    - [ ] 同一角色的租约同时只能被一条连接持有
-    - [ ] 存档接口实现：保存与读取位置、生命、灵力、冷却到期时间戳、所在地图；保存是整行覆盖且带存档时间，旧快照不会覆盖新快照
-    - [ ] 数据库暂时不可用时进入世界明确失败，不用空数据进入
-    - [ ] 地图不可用时返回“地图不可用”，角色留在选角页
+    - [x] 进入顺序：鉴权、取角色在线租约、读世界态、加入地图、下发初始快照；任一步失败都释放租约并返回对应错误码
+    - [x] 同一角色的租约同时只能被一条连接持有
+    - [x] 存档接口实现：保存与读取位置、生命、灵力、冷却到期时间戳、所在地图；保存是整行覆盖且带存档时间，旧快照不会覆盖新快照
+    - [x] 数据库暂时不可用时进入世界明确失败，不用空数据进入
+    - [x] 地图不可用时返回“地图不可用”，角色留在选角页
   - 实现：
-    - [ ] `api` 或 `gateway` 里的进入世界编排（调用 A 线的加入地图接口）
-    - [ ] `persist` 里实现 A 线定义的世界态存取接口；写库在循环外的工作协程执行，失败重试并告警
-    - [ ] 租约带过期时间并由心跳续期；租约 TTL 复用 `WORLD-NET-V1` 的 `net.disconnect_timeout_ms`（DEC-2026-108）；断线重连不恢复战斗态（ISS-139）
+    - [x] `api` 或 `gateway` 里的进入世界编排（调用 A 线的加入地图接口）
+    - [x] `persist` 里实现 A 线定义的世界态存取接口；写库在循环外的工作协程执行，失败重试并告警
+    - [x] 租约带过期时间并由心跳续期；租约 TTL 复用 `WORLD-NET-V1` 的 `net.disconnect_timeout_ms`（DEC-2026-108）；断线重连不恢复战斗态（ISS-139）
   - 完成标准：测试通过；A 线 P1-A16 的集成测试能用这套实现跑通
+  - 完成说明：编排在 `gateway`（`enter.go`）：`Deps` 新增 `Leases`（`authredis.Store`）与 `Characters`（`accountdb.Store`），`Config.NodeID` 必填；“读世界态”按 P1-S04 在 `WorldSessions.Join` 内由世界侧调用，编排不另读，数据库故障由 `Join` 回 `UNAVAILABLE`；`persist.WorldStateStore` 与 `persist.RetryingStateStore` 供 A16 的存档协程装配。A16 未完成，端到端集成测试 `TestEnterWorldOnDevStores` 用测试替身 `storeSessions`（在 `Join` 内经真实 `StateStore` 读档、`Leave` 存档）连开发机 PostgreSQL 与 Redis 跑通；A16 完成后改用 `world.Service`
 
 - [ ] **P1-B10 顶号**（S；依赖 P1-B09）
   - 依据：`02_requirements/15`§2.2 的五步；`04_ux/02`§4.1 的 UI-ACC-004；FR-NET-001

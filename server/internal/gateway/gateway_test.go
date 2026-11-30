@@ -68,13 +68,16 @@ func (s *syncBuf) String() string {
 }
 
 type fixture struct {
-	g        *Gateway
-	addr     string
-	logs     *syncBuf
-	router   *fakeRouter
-	sessions *fakeSessions
-	events   *fakeEmitter
-	clk      *clock.Fake // frozen unless a test advances it: buckets refill only on Advance
+	g          *Gateway
+	addr       string
+	logs       *syncBuf
+	router     *fakeRouter
+	sessions   *fakeSessions
+	events     *fakeEmitter
+	calls      *callLog
+	leases     *fakeLeases
+	characters *fakeCharacters
+	clk        *clock.Fake // frozen unless a test advances it: buckets refill only on Advance
 }
 
 func newFixture(t *testing.T) *fixture { return newTunedFixture(t, nil) }
@@ -95,14 +98,18 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 			"junk":    &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_TICKET_INVALID},
 		},
 	}
-	f := &fixture{logs: &syncBuf{}, router: newFakeRouter(), sessions: &fakeSessions{}, events: &fakeEmitter{},
-		clk: clock.NewFake(time.Date(2026, 11, 30, 8, 0, 0, 0, time.UTC))}
+	calls := &callLog{}
+	f := &fixture{logs: &syncBuf{}, router: newFakeRouter(), sessions: &fakeSessions{log: calls}, events: &fakeEmitter{},
+		clk: clock.NewFake(time.Date(2026, 11, 30, 8, 0, 0, 0, time.UTC)), calls: calls,
+		leases: &fakeLeases{log: calls, holders: map[int64]string{}}, characters: &fakeCharacters{log: calls}}
 	cfg := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: 2 * time.Second,
-		ServerBuild: "srv-1", ConfigHash: "cfg-1", CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat}
+		ServerBuild: "srv-1", ConfigHash: "cfg-1", CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat,
+		NodeID: "node-1"}
 	if tune != nil {
 		tune(&cfg)
 	}
-	g, err := New(cfg, Deps{Tickets: tickets, Router: f.router, Sessions: f.sessions, Telemetry: f.events, Clock: f.clk,
+	g, err := New(cfg, Deps{Tickets: tickets, Router: f.router, Sessions: f.sessions, Leases: f.leases,
+		Characters: f.characters, Telemetry: f.events, Clock: f.clk,
 		Log: log.New(f.logs, slog.LevelDebug)})
 	if err != nil {
 		t.Fatal(err)

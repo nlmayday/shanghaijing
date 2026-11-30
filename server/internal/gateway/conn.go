@@ -51,6 +51,13 @@ type conn struct {
 	// limits is the rate state, created at the handshake; only the read
 	// loop touches it.
 	limits *connLimits
+	// entered is set once the character joined its map through this
+	// connection; leased while this connection holds the online lease.
+	entered atomic.Bool
+	leased  atomic.Bool
+	// readDone is closed when the read loop has returned, so leaving the
+	// world never races an enter still in progress.
+	readDone chan struct{}
 
 	// Set once by close, read by the write loop after done is closed.
 	reason string
@@ -59,7 +66,7 @@ type conn struct {
 
 func newConn(g *Gateway, ws *websocket.Conn, id string) *conn {
 	return &conn{g: g, ws: ws, info: ConnInfo{ConnID: id},
-		out: make(chan []byte, g.cfg.SendQueue), done: make(chan struct{})}
+		out: make(chan []byte, g.cfg.SendQueue), done: make(chan struct{}), readDone: make(chan struct{})}
 }
 
 func (c *conn) ctx() context.Context { return context.Background() }
@@ -78,6 +85,7 @@ func (c *conn) attrs() []slog.Attr {
 
 func (c *conn) run() {
 	go c.writeLoop()
+	defer close(c.readDone)
 	defer c.close(reasonPeerGone, websocket.StatusGoingAway)
 	handshaken := false
 	for {
@@ -335,14 +343,22 @@ func (c *conn) close(reason string, status websocket.StatusCode) {
 }
 
 // leaveWorld tells the world a bound connection ended (P1-B08 heartbeat
-// loss and every other close): the character leaves its map if this
-// connection is still the one bound to it; otherwise Leave is a no-op.
+// loss and every other close), after the read loop has returned: the
+// character leaves its map if this connection is still the one bound to
+// it (otherwise Leave is a no-op), then the online lease is released.
 func (c *conn) leaveWorld() {
+	<-c.readDone
 	ci := c.identity()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(c.g.cfg.Net.DisconnectTimeout)*time.Millisecond)
 	defer cancel()
 	_, err := c.g.d.Sessions.Leave(ctx, port.CharacterID(ci.CharacterID), port.ConnID(ci.ConnID), port.LeaveDisconnect)
 	if err != nil && port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
 		c.g.log.Warn(c.ctx(), "leave world failed", append(c.attrs(), slog.String("error", err.Error()))...)
+	}
+	// The final snapshot is saved (or the save failed and was logged):
+	// only now may another connection take the character (P1-B10 waits
+	// for this).
+	if c.leased.Load() {
+		c.releaseLease()
 	}
 }

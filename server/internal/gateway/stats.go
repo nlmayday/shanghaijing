@@ -22,6 +22,7 @@ const (
 	reasonHeartbeat    = "heartbeat_lost"      // no upstream for net.disconnect_timeout_ms
 	reasonRateTotal    = "rate_total_exceeded" // over net.ws_max_msgs_per_s
 	reasonRateAbuse    = "rate_abuse"          // rate_violation_window reached
+	reasonLeaseLost    = "lease_lost"          // the online lease is held by another connection
 )
 
 // Stats are the gateway's connection metrics (NFR-OBS-002): open

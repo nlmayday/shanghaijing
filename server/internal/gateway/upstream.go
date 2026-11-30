@@ -30,10 +30,15 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 		return true
 	}
 	c.lastSeq.Store(env.GetSeq())
-	if p, ok := env.GetPayload().(*pb.Envelope_Heartbeat); ok {
+	switch p := env.GetPayload().(type) {
+	case *pb.Envelope_Heartbeat:
 		c.send(&pb.Envelope{Payload: &pb.Envelope_HeartbeatAck{HeartbeatAck: &pb.HeartbeatAck{
 			ClientTimeUnixMs: p.Heartbeat.GetClientTimeUnixMs(), ServerTimeUnixMs: now}}})
-		return true
+		return c.renewLease()
+	case *pb.Envelope_EnterWorldRequest:
+		// Enter-world orchestration runs here, not in the map loop (P1-B09).
+		c.enterWorld(env)
+		return !c.closing()
 	}
 	class := payloadClassOf(env)
 	switch class {

@@ -21,4 +21,6 @@ WebSocket 接入。协议层（RFC 6455 握手、掩码、分片、控制帧、�
 
 桶按连接建立：一条连接只绑定一个角色，在线租约保证一个角色只有一条连接，所以等同 §8.2 的“按角色”。绑定了角色的连接无论因何关闭，都另起协程调用 `WorldSessions.Leave(角色, 连接, LeaveDisconnect)`（离开要等最后一次存档，不能占用地图循环或写协程）。`Gateway` 实现 `port.Downlink`（`Send`、`Disconnect`）。
 
+进入世界（P1-B09）：`EnterWorldRequest` 不进地图循环，由连接的读协程编排——连接已由票据鉴权；取在线租约（`LeaseStore.AcquireLease`，持有者 `<Config.NodeID>:<连接 ID>:<会话版本>`，TTL 取 `net.disconnect_timeout_ms`）→ 读角色行（`CharacterReader`，组 `port.Profile`）→ `WorldSessions.Join`（世界态由世界侧在 `Join` 内读，P1-S04）→ 下发初始 `WorldSnapshot`（带同一 `request_id`）。任一步失败释放租约并回该步的错误码（Redis 或数据库不可用 `UNAVAILABLE`、租约被占 `CHARACTER_LEASE_HELD`、角色不属于本账号 `CHARACTER_NOT_FOUND`、`Join` 的码原样），连接保持，玩家留在选角页；重复进入回 `WORLD_ALREADY_ENTERED`。每个心跳续期租约，续期发现租约归了别人即以 `CHARACTER_LEASE_HELD` 断开；连接关闭时等读协程退出，先 `Leave`（最后一次存档），再释放租约。断线重连不恢复战斗态（ISS-139），重连编排见 P1-B11。
+
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。

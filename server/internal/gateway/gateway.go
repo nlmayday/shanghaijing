@@ -86,6 +86,9 @@ type Config struct {
 	WriteTimeout time.Duration
 	ServerBuild  string
 	ConfigHash   string
+	// NodeID names this game server process in online leases
+	// ("<node_id>:<conn_id>:<session_version>", persist/README.md §6.2).
+	NodeID string
 	// AntiCheat is govern/anti_cheat_rules: the command-class token buckets
 	// (rate_buckets: MOVE and CAST are required in P1) and the 60-second
 	// violation window (P1-B08).
@@ -99,10 +102,14 @@ type Deps struct {
 	Router CommandRouter
 	// Sessions is the enter / leave orchestration (P1-S04): a bound
 	// connection that ends leaves its map.
-	Sessions  WorldSessions
-	Telemetry telemetry.Emitter
-	Clock     clock.Clock
-	Log       log.Logger
+	Sessions WorldSessions
+	// Leases holds the characters' online leases (P1-B09).
+	Leases LeaseStore
+	// Characters reads the character row for the joining entity's profile.
+	Characters CharacterReader
+	Telemetry  telemetry.Emitter
+	Clock      clock.Clock
+	Log        log.Logger
 }
 
 // Gateway accepts WebSocket connections. It implements port.Downlink.
@@ -136,7 +143,11 @@ func New(cfg Config, d Deps) (*Gateway, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d.Tickets == nil || d.Router == nil || d.Sessions == nil || d.Telemetry == nil || d.Clock == nil || d.Log == nil {
+	if cfg.NodeID == "" || strings.Contains(cfg.NodeID, ":") {
+		return nil, fmt.Errorf("gateway: node id %q must be non-empty without ':'", cfg.NodeID)
+	}
+	if d.Tickets == nil || d.Router == nil || d.Sessions == nil || d.Leases == nil || d.Characters == nil ||
+		d.Telemetry == nil || d.Clock == nil || d.Log == nil {
 		return nil, errors.New("gateway: missing dependency")
 	}
 	origins := make(map[string]bool, len(cfg.AllowedOrigins))

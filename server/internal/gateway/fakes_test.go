@@ -73,6 +73,7 @@ type leaveCall struct {
 
 // fakeSessions records leaves; Join answers with joinErr or a snapshot.
 type fakeSessions struct {
+	log     *callLog // optional
 	mu      sync.Mutex
 	joins   []port.JoinRequest
 	leaves  []leaveCall
@@ -80,6 +81,7 @@ type fakeSessions struct {
 }
 
 func (s *fakeSessions) Join(_ context.Context, req port.JoinRequest) (port.JoinResult, error) {
+	s.note("join")
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.joins = append(s.joins, req)
@@ -91,6 +93,7 @@ func (s *fakeSessions) Join(_ context.Context, req port.JoinRequest) (port.JoinR
 }
 
 func (s *fakeSessions) Leave(_ context.Context, c port.CharacterID, conn port.ConnID, r port.LeaveReason) (port.LeaveResult, error) {
+	s.note("leave")
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.leaves = append(s.leaves, leaveCall{Character: c, Conn: conn, Reason: r})
@@ -102,6 +105,18 @@ func (s *fakeSessions) ForceLeave(_ context.Context, c port.CharacterID, r port.
 	defer s.mu.Unlock()
 	s.leaves = append(s.leaves, leaveCall{Character: c, Reason: r, Force: true})
 	return port.LeaveResult{Saved: true}, nil
+}
+
+func (s *fakeSessions) note(call string) {
+	if s.log != nil {
+		s.log.add(call)
+	}
+}
+
+func (s *fakeSessions) joinCalls() []port.JoinRequest {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]port.JoinRequest(nil), s.joins...)
 }
 
 func (s *fakeSessions) leaveCalls() []leaveCall {
@@ -146,6 +161,8 @@ func fieldOf(ev telemetry.Event, key string) (telemetry.Field, bool) {
 
 // quietDeps are dependencies for New-only tests.
 func quietDeps() Deps {
-	return Deps{Tickets: &fakeTickets{}, Router: newFakeRouter(), Sessions: &fakeSessions{}, Telemetry: telemetry.Nop{},
+	calls := &callLog{}
+	return Deps{Tickets: &fakeTickets{}, Router: newFakeRouter(), Sessions: &fakeSessions{},
+		Leases: &fakeLeases{log: calls, holders: map[int64]string{}}, Characters: &fakeCharacters{log: calls}, Telemetry: telemetry.Nop{},
 		Clock: clock.System{}, Log: log.New(io.Discard, slog.LevelError)}
 }
