@@ -22,7 +22,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 	want := []string{
 		"account.session.authenticated", "character.creation.started", "character.creation.completed",
 		"world.session.entered", "world.session.ended",
-		"combat.skill.cast_submitted", "combat.skill.resolved", "combat.effect.applied",
+		"combat.skill.cast_submitted", "combat.skill.resolved", "combat.counter.performed", "combat.effect.applied",
 		"combat.damage.applied", "combat.telegraph.visible",
 		"ui.screen.opened", "ui.screen.loaded", "ui.action.submitted", "ui.action.resulted", "ui.error.presented",
 		"client.network.changed", "client.performance.sampled",
@@ -74,7 +74,12 @@ func producerShapes() []Event {
 	resolved := Event{Name: "combat.skill.resolved", Class: ClassTelemetry, OccurredUnixMs: nowMs, ServerTick: 3,
 		Fields: []Field{String("skill_id", "jx_s1"), Int("cast_seq", 1), Int("hit_count", 0), Bool("effective", true),
 			String("interrupt_reason", "")}}
-	return []Event{mv, speed, lag, rate, limited, auth, created, started, loaded, submitted, resolved}
+	// P1-A10: monster casts and dodges carry no character.
+	monsterCast := Event{Name: "combat.skill.cast_submitted", OccurredUnixMs: nowMs, ServerTick: 3,
+		Fields: []Field{String("skill_id", "m_bite"), Int("cast_seq", 2), Int("resource_before", 0), String("target_type", "ENEMY")}}
+	counter := Event{Name: "combat.counter.performed", Class: ClassTelemetry, OccurredUnixMs: nowMs, ServerTick: 3,
+		Fields: []Field{Int("telegraph_root_id", 99), String("counter_type", "DODGE"), Bool("success", true), Int("entity_id", 5)}}
+	return []Event{mv, speed, lag, rate, limited, auth, created, started, loaded, submitted, resolved, monsterCast, counter}
 }
 
 func TestP1D10ProducerShapesPass(t *testing.T) {

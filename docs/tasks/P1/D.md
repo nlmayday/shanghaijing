@@ -143,7 +143,7 @@
     - [x] `server/internal/telemetry`：发送接口实现、落盘、客户端上报接口
     - [x] `make telemetry-tail` 查看最近事件
   - 完成标准：测试通过；试玩一遍后落盘文件里能查到 `world.session.entered`、`combat.damage.applied`、`security.movement.rejected`、`ui.screen.loaded`
-  - 交付说明：登记清单 `server/internal/telemetry/events.yaml`（21 个事件，字段按 P1-A04⑥、P1-B08②、DEC-2026-130①、C03/C04 现有写法登记，`security.cheat.signal` 的 SPEED/LAG_COMP/RATE 靠可选字段并存）；`telemetry.Sink`（`Emit` 不阻塞只入队，`EmitSync`/`Flush` 返回时已写进文件；TELEMETRY 队列满丢弃计数，其余三类独立队列、满了返回 `ReasonSaturated` 不静默丢）；账号只落 HMAC 匿名 ID（`SHJ_TELEMETRY_ANON_KEY`）；客户端上报 `POST /telemetry/v1/client-events`（Bearer 会话、批量上限、禁用字段整条丢弃，格式见 `ingest.go`），`SessionVerifier` 由 D11 装配账号服务实现；账号包 `map[string]any` 事件经 `telemetry.FieldsFromMap` 适配（D11），`account_id`/`character_id` 字段由适配层提到 `Event.Account`/`Character`。完成标准里“试玩一遍后落盘文件能查到”待 D11 装配后验证
+  - 交付说明：登记清单 `server/internal/telemetry/events.yaml`（22 个事件，含 A10 请求的 `combat.counter.performed`，字段按 P1-A04⑥、P1-B08②、DEC-2026-130①、C03/C04 现有写法登记，`security.cheat.signal` 的 SPEED/LAG_COMP/RATE 靠可选字段并存）；`telemetry.Sink`（`Emit` 不阻塞只入队，`EmitSync`/`Flush` 返回时已写进文件；TELEMETRY 队列满丢弃计数，其余三类独立队列、满了返回 `ReasonSaturated` 不静默丢）；账号只落 HMAC 匿名 ID（`SHJ_TELEMETRY_ANON_KEY`）；客户端上报 `POST /telemetry/v1/client-events`（Bearer 会话、批量上限、禁用字段整条丢弃，格式见 `ingest.go`），`SessionVerifier` 由 D11 装配账号服务实现；账号包 `map[string]any` 事件经 `telemetry.FieldsFromMap` 适配（D11），`account_id`/`character_id` 字段由适配层提到 `Event.Account`/`Character`。完成标准里“试玩一遍后落盘文件能查到”待 D11 装配后验证
 
 - [ ] **P1-D11 游戏服务主程序装配**（S；依赖 P1-A16、P1-A17、P1-B10、P1-B11、P1-D07、P1-D10）
   - 依据：`05_technology/01`§2、§6；`06_data/04`§14；NFR-MAINT-005、NFR-OBS-001、NFR-SEC-005
@@ -278,7 +278,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
-| 2026-11-30 | A 线（P1-A10） | `server/internal/telemetry/events.yaml` 登记 `combat.counter.performed`（producer world，subject character，可选测试标记）：`telegraph_root_id` int（施法根事件 ID）、`counter_type` string（P1 只有 `DODGE`）、`success` bool、`entity_id` int（躲开的实体，怪物没有角色主体时用它）；另：`combat.skill.cast_submitted` 由玩家与怪物共用的施放机发出（P1-A14 起怪物也发，`Character` 为 0），subject 请同 `combat.skill.resolved` 改为 none 或允许缺主体 | 待处理 |
+| 2026-11-30 | A 线（P1-A10） | `server/internal/telemetry/events.yaml` 登记 `combat.counter.performed`（producer world，subject character，可选测试标记）：`telegraph_root_id` int（施法根事件 ID）、`counter_type` string（P1 只有 `DODGE`）、`success` bool、`entity_id` int（躲开的实体，怪物没有角色主体时用它）；另：`combat.skill.cast_submitted` 由玩家与怪物共用的施放机发出（P1-A14 起怪物也发，`Character` 为 0），subject 请同 `combat.skill.resolved` 改为 none 或允许缺主体 | 已完成：`combat.counter.performed` 按所列字段登记（`counter_type` 枚举 DODGE），subject 取 none（怪物也会躲，靠 `entity_id`）；`combat.skill.cast_submitted` subject 改为 none |
 | 2026-11-30 | A 线（P1-A08 合同变更③） | 角色基础暴击、暴击倍率、灵力恢复三条来源 `world/attrs.Realm` 与 `sim.bodyKit.Naked` 各写一份：收进 `rules/realm.CharacterSources`（`realm.BaseStats`），两边改调同一函数，`attrs.Base` 改为 `realm.BaseStats` 的别名 | 已由 A 线代做（a/P1-A09），等价性：`shj-sim matrix -seed 1` 报告除生成时间外逐字节相同，world 属性面板测试不变；请 D 线复核 |
 | 2026-11-30 | 主持人（DEC-2026-131） | 地图源 `respawn_points` 加可选 `name_key`（文案键，小写下划线；合同变更，Schema 与 data/maps/README.md 同步），w01 的 `respawn_qh` 录名称键并加文案；data-check 校验文案键存在 | 待处理 |
 | 2026-11-29 | C 线（P1-C06） | 客户端预测的表现副本 `web/src/world/predict/predict-config.json` 的 `correctionThresholdMm`（1000）取自 `govern/anti_cheat_rules.yaml` 的 `client_correction_m`（1 米），请 D 线在 `formal` 核对测试里加这一项的一致性检查（同 `reconnect-policy.json` 的做法）；服务端若以后能下发该阈值，客户端改为取下发值（ISS-151②） | 已完成（89ec2c8：`formal` 的 `TestISS151PredictCorrectionThresholdMatches`；握手下发后随副本一起删） |

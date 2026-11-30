@@ -70,7 +70,8 @@ events:
     type: DOMAIN
     schema_version: 1
     producer: world
-    subject: character
+    # 玩家与怪物共用施放机（P1-A10 请求：P1-A14 起怪物也发，没有角色主体）
+    subject: none
     fields:
       skill_id: {kind: string}
       cast_seq: {kind: int}
@@ -101,6 +102,17 @@ events:
       duration_ms: {kind: int}
       stack_before: {kind: int}
       stack_after: {kind: int}
+  - name: combat.counter.performed
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    # P1-A10：躲开预警的可以是怪物，没有角色主体时靠 entity_id
+    subject: none
+    fields:
+      telegraph_root_id: {kind: int}
+      counter_type: {kind: string, enum: [DODGE]}
+      success: {kind: bool}
+      entity_id: {kind: int}
   - name: combat.damage.applied
     type: DOMAIN
     schema_version: 1
