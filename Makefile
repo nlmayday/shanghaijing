@@ -37,7 +37,8 @@ BENCH_MAX_SLOWDOWN := 20
 BUILDINFO := github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo
 GIT_COMMIT = $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 BUILT_AT = $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-CONFIG_HASH = $(shell if [ -d $(GO_DIR)/cmd/shj-cfg ]; then go -C $(GO_DIR) run ./cmd/shj-cfg hash -dir ../data/config 2>/dev/null || echo unknown; else echo unknown; fi)
+# shj-cfg hash 第一行是 "config_hash <哈希>"；取不到（配置不合法、工具缺失）时写 unknown。
+CONFIG_HASH = $(shell h=$$(go -C $(GO_DIR) run ./cmd/shj-cfg hash -config $(CURDIR)/data/config -schema $(CURDIR)/data/schema 2>/dev/null | sed -n 's/^config_hash //p'); echo $${h:-unknown})
 LDFLAGS = -X $(BUILDINFO).commit=$(GIT_COMMIT) -X $(BUILDINFO).builtAt=$(BUILT_AT) -X $(BUILDINFO).configHash=$(CONFIG_HASH)
 
 # 集成测试连接开发机（server/internal/persist/README.md §2）。口令文件由 make deploy 生成，不进仓库。
@@ -71,7 +72,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
-	telemetry-tail
+	telemetry-tail run
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -242,6 +243,25 @@ gen-ensure:
 build: gen-ensure ## 构建 server/cmd 下全部程序到 server/bin，带提交哈希、构建时间、配置哈希
 	@mkdir -p $(GO_DIR)/bin
 	go -C $(GO_DIR) build -trimpath -ldflags "$(LDFLAGS)" -o bin/ ./cmd/...
+
+# 本机游戏服（P1-D11）的运行目录：GM 口令与埋点密钥没写在 .env 时生成在这里（/var/ 不进 git）。
+RUN_DIR := var/run
+
+run: build ## 本机起游戏服（P1-D11）：连开发机的 PostgreSQL 与 Redis，先执行迁移；玩家端口 127.0.0.1:18030（账号接口、/ws、埋点上报、/healthz），GM 端口 127.0.0.1:18040；Ctrl-C 让在线角色离开并存档后退出
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@test -s '$(SECRETS_DIR)/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy"; exit 1; }
+	@mkdir -p $(RUN_DIR) && umask 077 && for f in gm-key anon-key; do \
+		[ -s $(RUN_DIR)/$$f ] || openssl rand -hex 24 > $(RUN_DIR)/$$f; done
+	@export SHJ_ENV="$${SHJ_ENV:-dev}" \
+		SHJ_DATABASE_URL="$${SHJ_DATABASE_URL:-postgres://shj:$(DB_PASSWORD)@$(SHJ_DEV_HOST):$(DB_PORT)/shj?sslmode=disable}" \
+		SHJ_REDIS_URL="$${SHJ_REDIS_URL:-redis://:$(REDIS_PASSWORD)@$(SHJ_DEV_HOST):$(REDIS_PORT)/0}" \
+		SHJ_ALLOWED_ORIGINS="$${SHJ_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}" \
+		SHJ_GM_KEY="$${SHJ_GM_KEY:-$$(cat $(RUN_DIR)/gm-key)}" \
+		SHJ_TELEMETRY_ANON_KEY="$${SHJ_TELEMETRY_ANON_KEY:-$$(cat $(RUN_DIR)/anon-key)}" \
+		SHJ_TELEMETRY_DIR="$${SHJ_TELEMETRY_DIR:-var/telemetry}" \
+		SHJ_GAME_ADDR="$${SHJ_GAME_ADDR:-127.0.0.1:18030}" SHJ_GM_ADDR="$${SHJ_GM_ADDR:-127.0.0.1:18040}" \
+		SHJ_CONFIG_DIR="$(CURDIR)/data/config" SHJ_NODE_ID="$${SHJ_NODE_ID:-local}" SHJ_ID_NODE="$${SHJ_ID_NODE:-2}"; \
+		$(GO_DIR)/bin/shj-gameserver migrate && exec $(GO_DIR)/bin/shj-gameserver serve
 
 # ---------------------------------------------------------------- 配置与设计核对
 

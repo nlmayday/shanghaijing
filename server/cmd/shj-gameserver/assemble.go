@@ -1,0 +1,171 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"sync"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
+	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/gateway"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
+	"github.com/nlmayday/shanghaijing/server/internal/persist"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/authredis"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// stores are the opened PostgreSQL pool and Redis client; prefix is the
+// Redis key prefix ("shj:<env>:", persist/README.md §6.1).
+type stores struct {
+	pool   *pgxpool.Pool
+	rdb    *redis.Client
+	prefix string
+}
+
+// app is the assembled process.
+type app struct {
+	p       *prepared
+	log     log.Logger
+	clk     clock.Clock
+	sink    *telemetry.Sink
+	world   *world.Service
+	account *account.Service
+	gateway *gateway.Gateway
+	gm      *gmapi.DebugServer
+	tracked *trackedSessions
+	health  *health
+}
+
+// laterDownlink breaks the gateway / world cycle: the world is built with
+// it, the gateway is set once it exists (P1-A16 assembly note ⑦).
+type laterDownlink struct {
+	mu sync.RWMutex
+	gw *gateway.Gateway
+}
+
+func (d *laterDownlink) set(g *gateway.Gateway) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.gw = g
+}
+
+func (d *laterDownlink) get() *gateway.Gateway {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return d.gw
+}
+
+func (d *laterDownlink) Send(c port.ConnID, out port.Outbound) error {
+	g := d.get()
+	if g == nil {
+		return gateway.ErrUnknownConn
+	}
+	return g.Send(c, out)
+}
+
+func (d *laterDownlink) Disconnect(c port.ConnID, code pb.ErrorCode, detail string) {
+	if g := d.get(); g != nil {
+		g.Disconnect(c, code, detail)
+	}
+}
+
+// endOlderSessions is the account service's view of the gateway takeover
+// (account.ConnectionEnderFunc over gateway.EndOlderSessions, P1-B10).
+func (d *laterDownlink) endOlderSessions(ctx context.Context, accountID, version int64, reason pb.TakeoverReason) error {
+	g := d.get()
+	if g == nil {
+		return nil
+	}
+	return g.EndOlderSessions(ctx, accountID, version, reason)
+}
+
+// behaviors registers the content modules (P1-S06, P1-A17): each content
+// package exports Register(*api.Registry) error and is added here as it
+// lands; skills without a behavior_id use the generic behavior.
+func behaviors() (*api.Registry, error) {
+	reg := api.NewRegistry()
+	for _, register := range []func(*api.Registry) error{} {
+		if err := register(reg); err != nil {
+			return nil, fmt.Errorf("content registry: %w", err)
+		}
+	}
+	return reg, nil
+}
+
+// assemble wires telemetry, world, account, gateway and the GM interface.
+func assemble(p *prepared, st stores, logger log.Logger) (*app, error) {
+	a := &app{p: p, log: logger, clk: clock.System{}}
+	ids, err := id.NewSnowflake(a.clk, p.s.idNode, id.DefaultEpoch)
+	if err != nil {
+		return nil, err
+	}
+	if a.sink, err = newSink(p, a.clk, ids, logger); err != nil {
+		return nil, err
+	}
+	if err := a.wire(st, ids); err != nil {
+		_ = a.sink.Close()
+		return nil, err
+	}
+	return a, nil
+}
+
+func newSink(p *prepared, clk clock.Clock, ids id.Generator, logger log.Logger) (*telemetry.Sink, error) {
+	reg, err := telemetry.DefaultRegistry()
+	if err != nil {
+		return nil, err
+	}
+	hash := p.configHash
+	return telemetry.NewSink(telemetry.SinkConfig{Dir: p.s.telemetryDir, Registry: reg, Clock: clk, IDs: ids, Log: logger,
+		Environment: string(p.s.env), ServerID: p.s.nodeID, RegionID: p.s.regionID, Build: buildinfo.Get().Commit,
+		ConfigHash: func() string { return hash }, AnonKey: p.s.anonKey,
+		TelemetryQueue: telemetryQueue, CriticalQueue: criticalQueue})
+}
+
+func (a *app) wire(st stores, ids id.Generator) error {
+	db, rs := accountdb.New(st.pool), authredis.New(st.rdb, st.prefix, a.p.authRate)
+	saves, err := persist.NewRetryingStateStore(persist.NewWorldStateStore(st.pool, a.clk), saveRetry, a.log)
+	if err != nil {
+		return err
+	}
+	reg, err := behaviors()
+	if err != nil {
+		return err
+	}
+	dl := &laterDownlink{}
+	if a.world, err = world.NewService(world.Deps{Clock: a.clk, Downlink: dl, Store: saves, Telemetry: a.sink, Log: a.log,
+		Behaviors: reg, Runtime: a.p.runtime}); err != nil {
+		return err
+	}
+	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,
+		Sessions: rs, Leases: rs, Connections: account.ConnectionEnderFunc(dl.endOlderSessions), IDs: ids,
+		Clock: a.clk, Log: a.log, Events: accountEvents{out: a.sink, clk: a.clk, log: a.log}}); err != nil {
+		return err
+	}
+	a.tracked = newTrackedSessions(a.world)
+	if a.gateway, err = gateway.New(a.gatewayConfig(), gateway.Deps{Tickets: a.account, Router: a.world,
+		Sessions: a.tracked, Leases: rs, Characters: db, Telemetry: a.sink, Clock: a.clk, Log: a.log}); err != nil {
+		return err
+	}
+	dl.set(a.gateway)
+	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
+		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled})
+	return err
+}
+
+func (a *app) gatewayConfig() gateway.Config {
+	ac := a.p.antiCheat
+	return gateway.Config{AllowedOrigins: a.p.s.origins, Net: a.p.net, CorrectionThreshold: ac.ClientCorrection,
+		PathMaxPoints: uint32(ac.PathMaxPoints), SendQueue: sendQueue, WriteTimeout: writeTimeout,
+		ServerBuild: buildinfo.Get().Commit, ConfigHash: a.p.configHash, NodeID: a.p.s.nodeID, AntiCheat: ac}
+}

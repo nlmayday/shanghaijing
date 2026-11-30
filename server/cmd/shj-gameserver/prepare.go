@@ -1,0 +1,114 @@
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/world"
+)
+
+// prepared is everything assembled from files and the environment before
+// any store is contacted: a process that cannot assemble stops here.
+type prepared struct {
+	s             settings
+	snap          *gamedata.Snapshot
+	configHash    string
+	configVersion string
+	mapIDs        []string
+	runtime       *world.Runtime
+	accountCfg    account.Config
+	authRate      bind.AuthRate
+	net           bind.WorldNet
+	antiCheat     bind.AntiCheat
+	// debugUnlock and gmDisabled follow the environment: formal
+	// environments get neither GM debug unlocks nor GM debug commands
+	// (DEC-2026-106①, P1-D07).
+	debugUnlock bool
+	gmDisabled  bool
+}
+
+// prepare validates the environment policies, loads and binds the
+// configuration, bakes the maps and assembles the world runtime.
+func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, error) {
+	p := &prepared{s: s, debugUnlock: !s.env.Formal(), gmDisabled: s.env.Formal()}
+	// Environment policies first: they need no configuration.
+	words, err := account.LoadSensitiveWords(s.env, s.getenv)
+	if err != nil {
+		return nil, err
+	}
+	realName, err := account.NewDevPassthrough(ctx, s.env, logger)
+	if err != nil {
+		return nil, err
+	}
+	if p.snap, err = loadConfig(s); err != nil {
+		return nil, err
+	}
+	p.configHash, p.configVersion = p.snap.Hash(), p.snap.Version()
+	if err := p.bindAccount(words, realName); err != nil {
+		return nil, err
+	}
+	if err := p.bindNetwork(); err != nil {
+		return nil, err
+	}
+	maps, err := loadMaps(s.mapsDir, p.snap)
+	if err != nil {
+		return nil, err
+	}
+	inputs := make([]world.MapInput, 0, len(maps))
+	for _, m := range maps {
+		inputs = append(inputs, m.input)
+		p.mapIDs = append(p.mapIDs, m.id)
+	}
+	if p.runtime, err = world.Assemble(p.snap, world.Options{Maps: inputs, DebugUnlock: p.debugUnlock}); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+func loadConfig(s settings) (*gamedata.Snapshot, error) {
+	reg, err := schema.Load(s.schemaDir)
+	if err != nil {
+		return nil, fmt.Errorf("加载 Schema %s：%w", s.schemaDir, err)
+	}
+	snap, err := (&gamedata.Loader{Schemas: reg, Clock: clock.System{}}).Load(s.configDir)
+	if err != nil {
+		return nil, fmt.Errorf("配置校验失败（%s）：%w", s.configDir, err)
+	}
+	return snap, nil
+}
+
+func (p *prepared) bindAccount(words []string, realName account.RealNameChecker) error {
+	pw, err := account.BindPasswordParams(p.snap)
+	if err != nil {
+		return err
+	}
+	sess, err := account.BindSessionParams(p.snap)
+	if err != nil {
+		return err
+	}
+	rules, err := account.BindCharacterRules(p.snap, words)
+	if err != nil {
+		return err
+	}
+	if p.authRate, err = bind.BindAuthRate(p.snap); err != nil {
+		return err
+	}
+	p.accountCfg = account.Config{Env: p.s.env, Argon2: pw.Argon2, Policy: pw.Policy, RealName: realName, Session: sess,
+		Characters: rules, HashConcurrency: p.s.hashConcurrency, HashWait: hashWait}
+	return nil
+}
+
+func (p *prepared) bindNetwork() error {
+	var err error
+	if p.net, err = bind.BindWorldNet(p.snap); err != nil {
+		return err
+	}
+	p.antiCheat, err = bind.BindAntiCheat(p.snap)
+	return err
+}
