@@ -9,6 +9,7 @@ import {
   MoveLockSyncSchema,
   PositionCorrectionSchema,
   RespawnResultSchema,
+  SelfSkillsChangedSchema,
   SelfStateSchema,
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
@@ -30,6 +31,31 @@ describe("协议任务 b 字段进状态层", () => {
   it("快照的技能显示数据按技能 ID 存进自身状态", () => {
     const store = withSelf({ skills: [create(SkillDisplaySchema, { skillId: "qmj_a0", rangeMm: 9100 })] });
     expect(store.get().self?.skills.get("qmj_a0")?.rangeMm).toBe(9100);
+  });
+
+  it("SelfSkillsChanged 整体替换技能显示数据、技能栏、普攻、已解锁与功法（DEC-2026-131）", () => {
+    const store = withSelf({
+      manualId: "m_old",
+      basicAttackSkillId: "qmj_a1",
+      equippedSkillIds: ["qmj_s1"],
+      unlockedSkillIds: ["qmj_s1"],
+      skills: [create(SkillDisplaySchema, { skillId: "qmj_s1", rangeMm: 3000 }), create(SkillDisplaySchema, { skillId: "qmj_a1", rangeMm: 2000 })],
+    });
+    const changed = create(SelfSkillsChangedSchema, {
+      manualId: "m_new",
+      basicAttackSkillId: "qmj_a2",
+      equippedSkillIds: ["qmj_s2", "qmj_s3"],
+      unlockedSkillIds: ["qmj_s2", "qmj_s3"],
+      skills: [create(SkillDisplaySchema, { skillId: "qmj_s2", rangeMm: 0 }), create(SkillDisplaySchema, { skillId: "qmj_s3", rangeMm: 7000 })],
+    });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "selfSkillsChanged", value: changed } })] }), 10);
+    const self = store.get().self;
+    expect(self?.manualId).toBe("m_new");
+    expect(self?.basicAttackSkillId).toBe("qmj_a2");
+    expect(self?.equippedSkillIds).toEqual(["qmj_s2", "qmj_s3"]);
+    expect(self?.unlockedSkillIds).toEqual(["qmj_s2", "qmj_s3"]);
+    expect([...(self?.skills.keys() ?? [])]).toEqual(["qmj_s2", "qmj_s3"]);
+    expect(self?.skills.get("qmj_s2")?.rangeMm).toBe(0);
   });
 
   it("怪物层级随外观进实体表", () => {
