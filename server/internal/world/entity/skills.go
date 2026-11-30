@@ -72,6 +72,10 @@ type Casting struct {
 	// Warning is the warning shape fixed at the start; the commit judges
 	// hits with exactly this shape (P1-A10). Shared, read only.
 	Warning *pb.WarningShape
+	// Watched are the targets inside the warning at the start; Hits the
+	// targets hit at the commit point, in selection order (P1-A10).
+	Watched []ID
+	Hits    []ID
 }
 
 // CommitAt is the absolute commit time of the cast.

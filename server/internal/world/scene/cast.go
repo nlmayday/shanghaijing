@@ -18,6 +18,9 @@ import (
 const (
 	eventCastSubmitted = "combat.skill.cast_submitted"
 	eventCastResolved  = "combat.skill.resolved"
+	eventCounter       = "combat.counter.performed"
+	// counterDodge is the counter_type of leaving a warning in time.
+	counterDodge = "DODGE"
 )
 
 var _ cast.World = (*Scene)(nil)
@@ -32,6 +35,19 @@ func (s *Scene) TestRange() bool { return s.cfg.TestRange }
 // Stacks implements cast.World. Statuses arrive with P1-A11; until then
 // no entity holds any.
 func (s *Scene) Stacks(owner, holder *entity.Entity, status string) int { return 0 }
+
+// All implements cast.World.
+func (s *Scene) All() []*entity.Entity { return s.ents.All() }
+
+// safeZones is the map's safe zone query (mapdata.Map implements it).
+type safeZones interface{ InSafeZone(geom.Pt) bool }
+
+// InSafeZone implements cast.World: the map's safe zones, boundary
+// included; a terrain without safe zones has none.
+func (s *Scene) InSafeZone(p geom.Pt) bool {
+	z, ok := s.terrain.(safeZones)
+	return ok && z.InSafeZone(p)
+}
 
 // SetLoadout gives player e its loadout (join, tests) and builds its skill
 // view without telling the client (the snapshot carries it).
@@ -227,10 +243,11 @@ func (s *Scene) timeline(t zone.Tick) {
 			}
 			continue
 		}
-		o := m.Step(e, t.At)
+		o := m.Step(s, e, t.At)
 		if o.Commit && !o.Cast.Basic {
 			s.cooldownSync(t, e, o.Cast.Skill)
 		}
+		s.dodges(t, &o)
 		if o.End {
 			s.resolved(t, e, o)
 		}
@@ -241,15 +258,34 @@ func (s *Scene) timeline(t zone.Tick) {
 // and its onlookers, and records combat.skill.resolved.
 func (s *Scene) resolved(t zone.Tick, e *entity.Entity, o cast.Outcome) {
 	c := &o.Cast
+	var hits []uint64
+	for _, id := range c.Hits {
+		hits = append(hits, uint64(id))
+	}
 	msg := func(seq uint32) *pb.WorldEvent {
 		return &pb.WorldEvent{Event: &pb.WorldEvent_SkillResolved{SkillResolved: &pb.SkillResolved{RootEventId: c.Root,
-			CasterEntityId: uint64(e.ID), SkillId: string(c.Skill), CastSeq: seq, Outcome: o.Result, InterruptReason: o.Reason}}}
+			CasterEntityId: uint64(e.ID), SkillId: string(c.Skill), CastSeq: seq, Outcome: o.Result, InterruptReason: o.Reason,
+			HitEntityIds: hits}}}
 	}
 	s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: msg(c.Seq)})
 	s.Emit(t, wsync.Event{Subject: e.ID, Others: true, Msg: msg(0)})
 	s.emitTelemetryMarked(t, e, c.TestMarked, eventCastResolved,
-		telemetry.String("skill_id", string(c.Skill)), telemetry.Int("cast_seq", int64(c.Seq)), telemetry.Int("hit_count", 0),
+		telemetry.String("skill_id", string(c.Skill)), telemetry.Int("cast_seq", int64(c.Seq)), telemetry.Int("hit_count", int64(len(c.Hits))),
 		telemetry.Bool("effective", o.Result == pb.CastOutcome_CAST_OUTCOME_COMMITTED), telemetry.String("interrupt_reason", o.Reason))
+}
+
+// dodges records each target that left the warning before the commit
+// point as a successful counter (combat.counter.performed, server part).
+func (s *Scene) dodges(t zone.Tick, o *cast.Outcome) {
+	for _, id := range o.Dodged {
+		d, ok := s.ents.Get(id)
+		if !ok {
+			continue
+		}
+		s.emitTelemetryMarked(t, d, o.Cast.TestMarked, eventCounter,
+			telemetry.Int("telegraph_root_id", int64(o.Cast.Root)), telemetry.String("counter_type", counterDodge),
+			telemetry.Bool("success", true), telemetry.Int("entity_id", int64(id)))
+	}
 }
 
 // cooldownSync tells the player its new cooldown of skill.

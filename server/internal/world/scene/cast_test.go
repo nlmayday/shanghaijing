@@ -82,13 +82,18 @@ type castRig struct {
 
 func newCastRig(t *testing.T, cfg cast.Config, sceneCfg scene.Config) *castRig {
 	t.Helper()
+	return newCastRigOn(t, flat{}, cfg, sceneCfg)
+}
+
+func newCastRigOn(t *testing.T, terr move.Terrain, cfg cast.Config, sceneCfg scene.Config) *castRig {
+	t.Helper()
 	bk, _, _ := combatKit(t)
 	r := &castRig{fr: &frames{}, ev: &events{}}
 	sceneCfg.Skills = cast.New(bk, cfg)
 	sceneCfg.Downlink, sceneCfg.Telemetry = r.fr, r.ev
 	sceneCfg.AOI = aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}}
 	sceneCfg.Sync = wsync.Config{MapID: "w01", TickHz: 20}
-	r.sc = newScene(t, flat{}, sceneCfg)
+	r.sc = newScene(t, terr, sceneCfg)
 	add := func(e entity.Entity) *entity.Entity {
 		e.Alive = true
 		p, err := r.sc.Entities().Add(e)

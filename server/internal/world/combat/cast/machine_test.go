@@ -37,17 +37,17 @@ func TestCastPhasesFollowContract(t *testing.T) {
 	if !c.Cast.Active || c.Cast.State.Phase != skill.PhaseWindup || c.Action != entity.ActionCasting {
 		t.Fatalf("after submit: %+v action %d", c.Cast, c.Action)
 	}
-	if o := m.Step(c, t0+k.CommitAt-1); o.Commit || o.End || c.Cast.State.Phase != skill.PhaseWindup {
+	if o := m.Step(w, c, t0+k.CommitAt-1); o.Commit || o.End || c.Cast.State.Phase != skill.PhaseWindup {
 		t.Fatalf("before commit: %+v", o)
 	}
-	o := m.Step(c, t0+k.CommitAt)
+	o := m.Step(w, c, t0+k.CommitAt)
 	if !o.Commit || o.End || c.Cast.State.Phase != skill.PhaseRecovery {
 		t.Fatalf("at commit %d: %+v phase %s", k.CommitAt, o, c.Cast.State.Phase)
 	}
-	if o := m.Step(c, t0+k.CommitAt+k.Recovery-1); o.End {
+	if o := m.Step(w, c, t0+k.CommitAt+k.Recovery-1); o.End {
 		t.Fatalf("recovery ended early: %+v", o)
 	}
-	o = m.Step(c, t0+k.CommitAt+k.Recovery)
+	o = m.Step(w, c, t0+k.CommitAt+k.Recovery)
 	if !o.End || o.Result != pb.CastOutcome_CAST_OUTCOME_COMMITTED || c.Cast.Active || c.Action != entity.ActionFree {
 		t.Fatalf("at end: %+v active %v action %d", o, c.Cast.Active, c.Action)
 	}
@@ -115,7 +115,7 @@ func TestCooldownAtCommitWithFloors(t *testing.T) {
 	}
 	en, _ := bk.Entry("qmj_s1")
 	at := t0 + en.Contract.CommitAt
-	m.Step(c, at)
+	m.Step(w, c, at)
 	cd, ok := c.Combat.CooldownOf("qmj_s1")
 	want := skill.CooldownEnd(p, en.Contract, 9000, at)
 	if !ok || cd.ReadyAt != want || cd.Total != want-at {
@@ -136,7 +136,7 @@ func TestCooldownAtCommitWithFloors(t *testing.T) {
 	if gap != skill.BasicInterval(p, b.Contract.Cooldown, 1_000_000, 0) || gap < p.BasicIntervalFloor {
 		t.Errorf("basic interval %d, floor %d", gap, p.BasicIntervalFloor)
 	}
-	m.Step(c, at+50)
+	m.Step(w, c, at+50)
 	if code := m.Submit(w, c, target(3, "qmj_a0"), at+100); code != pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN {
 		t.Errorf("basic attack inside its interval: %v", code)
 	}
@@ -164,7 +164,7 @@ func TestCancel(t *testing.T) {
 	m2 := cast.New(bk2, debugOn)
 	w, c, _ = rig(t, 3, "qmj_s1")
 	_ = m2.Submit(w, c, target(5, "qmj_s1"), t0)
-	m2.Step(c, t0+650)
+	m2.Step(w, c, t0+650)
 	if _, code := m2.Cancel(c, 5, t0+700); code != pb.ErrorCode_ERROR_CODE_SKILL_NOT_CANCELLABLE {
 		t.Errorf("cancel after commit: %v", code)
 	}
@@ -203,7 +203,7 @@ func TestInterrupt(t *testing.T) {
 	if o, _ := m.Interrupt(c, 2, t0+200); o.End || c.Combat.MP != 90-mpCost {
 		t.Errorf("second interrupt counted: %+v mp %d", o, c.Combat.MP)
 	}
-	if o := m.Step(c, t0+650); o.Commit {
+	if o := m.Step(w, c, t0+650); o.Commit {
 		t.Error("interrupted cast committed")
 	}
 }

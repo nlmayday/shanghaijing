@@ -150,20 +150,21 @@
   - 完成标准：测试通过；用同一技能配置跑运行时和 P0 仿真内核（`timeline.Run`），60 秒木桩的事件时刻序列一致
   - 交付说明：`world/combat/cast`：`Book`（`NewBook(src, bundle, bind.Timeline 的 kit)`）的技能合同直接取 `TimelineKit` 的 `ManualKit.Skills`（与时间轴内核同一份解释，普攻冷却即门派基础普攻间隔），其余行（怪物、神通）经 `kit.Contract`；功法机制 `Mechanics(manual, node)` 即 `kit.MechanicsAt`；技能显示数据 `SkillDisplay` 名称、图标、`movement_rule` 取技能行，距离、形状、尺寸、耗费、冷却取合同。`Machine` 玩家与怪物共用：`Submit` 依次校验存活、`cast_seq`（不新于已受理的回 `PROTOCOL_VIOLATION`）、技能存在（`SKILL_UNKNOWN`）、本门派且已解锁（`SKILL_NOT_UNLOCKED`）、已装配（`SKILL_NOT_EQUIPPED`，普攻不占槽）、无施法且非动作锁定（`SKILL_ACTION_LOCKED`）、冷却（普攻按 `BasicReady`）、灵力（`SKILL_INSUFFICIENT_RESOURCE`）、`Mechanics` 的 `Require` 资源（`SKILL_CONDITION_UNMET`，层数经 `World.Stacks`，A11 前恒为 0）、目标（指向类要存活的他人，`SKILL_INVALID_TARGET`）与距离（中心距 ≤ `range_m`，含边界；落点类量落点，`SKILL_OUT_OF_RANGE`；`range_m` 为 null 即 0 时不校验，见 ISS-163），拒绝不改任何状态；受理即 `skill.StartCast`，普攻按 `skill.BasicInterval` 记下次可用；`Step` 用 `skill.StepCast`，过提交点扣灵力、`skill.CooldownEnd` 记绝对到期；`Cancel` 按 `cancel_rule`（`DEFAULT`/`BEFORE_COMMIT` 前摇可取消，`NONE` 不可，提交后与其他序号回 `SKILL_NOT_CANCELLABLE`，ISS-163）；`Interrupt` 走 `combat.Interrupt`（`Mechanics.Interrupts` 覆盖默认比例），成功即结束施法、扣一半灵力、进入一半冷却，施法已结束故迟到的打断不再扣；`Abort` 用于死亡与离图。前摇加后摇为 0 的瞬发不置 `ActionCasting`（不打断移动），其余施法期间（前摇与后摇）锁定移动。可否打断取技能行 `interruptible`，测试核对剑修 8 技能与 `combat.DefaultInterruptible` 一致（断岳、青冥剑阵为真）。调试解锁（DEC-2026-106①）：`entity.Loadout.Debug` 只在会话内存，`Persistent()` 去掉它；只在 `Config.DebugUnlock`（正式构建关）且会话有 GM 权限（`Entity.GMSession`）或在试验场实例（`scene.Config.TestRange`）时生效；`Equip` 在调试解锁下照常调 `skill.ValidateBar`（槽位按最高槽位节点、解锁按调试范围放开，第 4 槽、他功法终式仍拒），`SwitchManual` 只改会话内功法，`CloseDebug`/`scene.EndGMSession` 立即回到持久的功法与技能栏；带调试解锁或在试验场的施法 `Casting.TestMarked`，埋点 `TestMarked`。`world/scene`：`SkillSubmit`/`SkillCancel` 命令进施放机，拒绝回带原 `request_id` 的 `ErrorReply`；施法开始给本人发带 `cast_seq` 的 `CastStarted`、给可见者发 `cast_seq=0` 的一份（`sync.Event.Others`），结束同样发 `SkillResolved`，提交时给本人发 `CooldownSync`；埋点 `combat.skill.cast_submitted`（`skill_id`、`cast_seq`、`resource_before`、`target_type`）与 `combat.skill.resolved`（`hit_count` 由 A10 填、`effective`、`interrupt_reason`）；技能时间轴阶段按实体顺序推进施法，非存活中止；灵力恢复改在每个 tick 开头（命令之前）结算，与时间轴内核先回灵后选技能同序。协议任务 b 的填值：`SelfState.skills`、`equipped_skill_ids`、`basic_attack_skill_id`、`unlocked_skill_ids`、`manual_id`、`realm_node`（取 `Entity.SkillView`，由场景在装配变化时重建）、`SelfState.casting`、`EntityAppearance.casting`（`windup_remaining_ms` 按观察时刻）、`SelfState.move_locks` 与 `WorldEvent.move_lock_sync`（施法、非存活、硬控三种原因，原因集合变化的 tick 只发本人）、`EntityAppearance.rank`（`Profile.Rank` 取 `monster_templates.rank`，玩家与木桩不填）、`PositionCorrection.server_tick`；新增 `WorldEvent.self_skills_changed = 12`（`SelfSkillsChanged`：`skills` 1、`equipped_skill_ids` 2、`basic_attack_skill_id` 3、`unlocked_skill_ids` 4、`manual_id` 5，`published.txt` 只追加），`scene.UnlockSkills`、`Equip`、`SwitchManual`、`SetNode`、`EndGMSession` 改变视图时发。与时间轴一致：节点 3 剑修按 `qmj_a1`、`qmj_a2`、`qmj_a3` 优先、其间普攻，60 秒木桩（末段灵力受限），运行时与 `timeline.Run` 的施法与提交时刻逐条相同（190 条）。`world.Service` 的 GM 接口（`UnlockSkills`、`SwitchManual`）仍是空实现，调度到地图循环随 P1-A16/D07 接 `scene` 的同名方法
 
-- [ ] **P1-A10 命中几何、目标合法性与预警**（M；依赖 P1-A09、P1-A02）
+- [x] **P1-A10 命中几何、目标合法性与预警**（M；依赖 P1-A09、P1-A02）
   - 依据：`02_requirements/04`§4.2；`02_requirements/05`§4.4 的前两步；`02_requirements/09`§3.1 末段、§3.3；`04_ux/02`§9；FR-CBT-001、FR-CBT-003
   - 测试先行：
-    - [ ] 单体、扇形、圆形、矩形四种形状：边界内、边界上、边界外各一例
-    - [ ] 目标上限：扇形内有 8 个目标而上限为 5 时只命中 5 个，选择顺序固定（按距离再按实体 ID）
-    - [ ] 命中在提交时刻按当时的权威位置判定；前摇期间走出范围的目标不被命中
-    - [ ] 施法开始消息里的预警形状、朝向、尺寸与提交时用于判定的形状完全相同
-    - [ ] 安全区内的玩家不能向外提交技能；攻击、持续区域进入安全区即失效
-    - [ ] 玩家对玩家：P1 固定判为不可攻击
+    - [x] 单体、扇形、圆形、矩形四种形状：边界内、边界上、边界外各一例
+    - [x] 目标上限：扇形内有 8 个目标而上限为 5 时只命中 5 个，选择顺序固定（按距离再按实体 ID）
+    - [x] 命中在提交时刻按当时的权威位置判定；前摇期间走出范围的目标不被命中
+    - [x] 施法开始消息里的预警形状、朝向、尺寸与提交时用于判定的形状完全相同
+    - [x] 安全区内的玩家不能向外提交技能；攻击、持续区域进入安全区即失效
+    - [x] 玩家对玩家：P1 固定判为不可攻击
   - 实现：
-    - [ ] 形状判定的纯函数放 `rules/combat`（平面米制坐标），`world/combat/hit` 与时间轴内核（P1-A21）调用同一份，不各写一份
-    - [ ] 施法开始时向可见者广播预警（形状、前摇剩余时间），带根事件 ID
-    - [ ] 发 `combat.counter.performed` 的服务端部分：目标在预警窗口内离开范围记一次有效躲避
+    - [x] 形状判定的纯函数放 `rules/combat`（平面米制坐标），`world/combat/hit` 与时间轴内核（P1-A21）调用同一份，不各写一份
+    - [x] 施法开始时向可见者广播预警（形状、前摇剩余时间），带根事件 ID
+    - [x] 发 `combat.counter.performed` 的服务端部分：目标在预警窗口内离开范围记一次有效躲避
   - 完成标准：测试通过；`BenchmarkHitFan5` 单次不超过 3 微秒（工程初值，P1 首次实测后复核）
+  - 交付说明：形状判定在 `rules/combat.Shape.Contains`（单体、圆形、扇形、矩形；平面整数毫米坐标，与协议同单位；朝向千分之一度、0 为 +x、逆时针；边界算在内；单体 `Radius` 为 0 即配置未给距离时不限，ISS-163；扇形角度用一次 `math.Atan2` 取整到千分之一度后整数比较，矩形用长度 2^14 的整数朝向向量做点积叉积，尺寸上限 100 米），P1-A21 的时间轴内核调同一函数。`world/combat/hit`：`Hostile`（05§4.4 第一步：玩家打怪物与木桩、怪物打玩家，玩家对玩家 P1 固定不可攻击，怪物不打怪物，不打自己与非存活）；`Warning` 在施法开始时按合同与施放者位置、朝向、目标或落点定下 `WarningShape`（单体半径取 `range_m` 并带目标 ID，圆形以落点、目标或自身为心，扇形、矩形以施放者为顶点，`cue_id` 取 `telegraph_asset`；`shape: NONE` 没有预警）；`ShapeOf` 把预警转回 `rules/combat.Shape`，提交时就用这个形状判定，与广播的预警逐字段相同；`Select` 按距离再按实体 ID 选，取 `max_targets` 个（单体 1 个，0 为不限），复用缓冲零分配。施放机：`CastStarted.warning` 即 `Casting.Warning`；前摇大于 0 的施法开始时记下预警内的合法目标，提交时按当时权威位置重判，命中写进 `Casting.Hits`（`SkillResolved.hit_entity_ids` 与埋点 `hit_count`），开始时在预警内、提交时已离开且仍存活的目标各发一条 `combat.counter.performed`（`telegraph_root_id`、`counter_type=DODGE`、`success=true`、`entity_id`）；安全区（`World.InSafeZone`，场景从地图的 `InSafeZone` 取，边界算区内）内的施放者提交有命中区域或指向目标的技能回 `SKILL_IN_SAFE_ZONE`，指向安全区内的目标回 `SKILL_INVALID_TARGET`，站在安全区内的目标提交时不被命中；持续区域进入安全区失效随 P1-A17 的地面区域实现。实测（开发本机，负载均值约 40）：`BenchmarkHitFan5`（10 个候选、扇形内 8 个取 5 个）约 0.17 微秒、零分配
 
 - [ ] **P1-A11 伤害结算接入公式库**（M；依赖 P1-A10）
   - 依据：`02_requirements/05`§3.2、§3.3、§4、§5；`06_data/03`§4；FR-CBT-001

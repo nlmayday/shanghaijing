@@ -65,6 +65,10 @@ func (w *world) Entity(id entity.ID) (*entity.Entity, bool) {
 }
 func (w *world) TestRange() bool                                   { return w.rng }
 func (w *world) Stacks(owner, holder *entity.Entity, s string) int { return w.stacks }
+func (w *world) All() []*entity.Entity {
+	return []*entity.Entity{w.ents[casterID], w.ents[dummyID]}
+}
+func (w *world) InSafeZone(geom.Pt) bool { return false }
 
 const (
 	casterID = entity.ID(1)

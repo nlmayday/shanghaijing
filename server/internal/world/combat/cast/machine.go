@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 )
 
@@ -28,6 +29,11 @@ type World interface {
 	// Stacks is the layers of owner's status on holder (P1-A11; the
 	// mechanics' required resources read it). holder may be nil.
 	Stacks(owner, holder *entity.Entity, status string) int
+	// All lists the map's entities in ID order (hit candidates).
+	All() []*entity.Entity
+	// InSafeZone reports a point inside a safe zone, boundary included
+	// (09 §3.1).
+	InSafeZone(p geom.Pt) bool
 }
 
 // Request is one SkillSubmit.
@@ -53,13 +59,18 @@ type Outcome struct {
 	Reason string
 	// Cast is the cast as it stood (valid after it ended).
 	Cast entity.Casting
+	// Dodged lists the targets that stood in the warning at the start and
+	// left it by the commit point (combat.counter.performed, P1-A10).
+	Dodged []entity.ID
 }
 
 // Machine runs the casts of one map.
 type Machine struct {
-	book *Book
-	cfg  Config
-	root uint64
+	book  *Book
+	cfg   Config
+	root  uint64
+	cands []hit.Cand // reused hit candidates
+	picks []hit.Cand // reused selection
 }
 
 // New returns a machine over book.
@@ -92,6 +103,9 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	}
 	if code := m.ready(w, e, en, r, now); code != 0 {
 		return code
+	}
+	if offensive(en) && w.InSafeZone(e.Move.Pos()) {
+		return pb.ErrorCode_ERROR_CODE_SKILL_IN_SAFE_ZONE
 	}
 	tgt, code := m.aim(w, e, en, r)
 	if code != 0 {
@@ -160,7 +174,7 @@ func (m *Machine) aim(w World, e *entity.Entity, en *Entry, r Request) (entity.I
 	switch aimKinds[k.TargetRule] {
 	case pb.SkillAimKind_SKILL_AIM_KIND_TARGET:
 		t, ok := w.Entity(r.Target)
-		if !ok || !t.Alive || t.ID == e.ID {
+		if !ok || !hit.Hostile(e, t) || w.InSafeZone(t.Move.Pos()) {
 			return 0, pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET
 		}
 		if !within(e.Move.Pos(), t.Move.Pos(), k.Range) {
@@ -176,6 +190,12 @@ func (m *Machine) aim(w World, e *entity.Entity, en *Entry, r Request) (entity.I
 		}
 	}
 	return 0, 0
+}
+
+// offensive reports a skill that reaches others: a hit area or a target.
+// Players inside a safe zone cannot cast those out of it (09 §3.1).
+func offensive(en *Entry) bool {
+	return en.Contract.Shape != "NONE" || aimKinds[en.Contract.TargetRule] == pb.SkillAimKind_SKILL_AIM_KIND_TARGET
 }
 
 // within reports a distance of at most rng (0 = not limited); the edge
@@ -195,9 +215,19 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	if r.HasFacing {
 		facing = r.Facing
 	}
+	var target *entity.Entity
+	if tgt != 0 {
+		target, _ = w.Entity(tgt)
+	}
+	warn := hit.Warning(k, en.Telegraph, e.Move.Pos(), facing, target, r.Point, aimKinds[k.TargetRule])
 	e.Cast = entity.Casting{Active: true, Basic: en.Basic, Skill: k.SkillID, Seq: r.Seq, Root: m.root,
 		State: skill.StartCast(k, now), Contract: k, Target: tgt, Point: r.Point, Facing: facing,
-		Interruptible: k.Interruptible, TestMarked: m.testMarked(w, e)}
+		Interruptible: k.Interruptible, TestMarked: m.testMarked(w, e), Warning: warn}
+	if warn != nil && k.CommitAt > 0 {
+		for _, c := range m.inside(w, e, warn, 0) {
+			e.Cast.Watched = append(e.Cast.Watched, c.ID)
+		}
+	}
 	if e.Kind == entity.Player {
 		e.CastSeq = r.Seq
 	}
@@ -219,7 +249,7 @@ func (m *Machine) testMarked(w World, e *entity.Entity) bool {
 
 // Step advances e's cast to now with skill.StepCast: at the commit point it
 // spends the cost and records the cooldown end (05 §10.4).
-func (m *Machine) Step(e *entity.Entity, now num.Millis) Outcome {
+func (m *Machine) Step(w World, e *entity.Entity, now num.Millis) Outcome {
 	if !e.Cast.Active {
 		return Outcome{}
 	}
@@ -233,6 +263,9 @@ func (m *Machine) Step(e *entity.Entity, now num.Millis) Outcome {
 		at := c.CommitAt()
 		end := skill.CooldownEnd(m.book.skill, k, num.BPS(stat(e, attr.StatCooldownReduction)), at)
 		e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: end, Total: end - at})
+	}
+	if st.Commit {
+		out.Dodged = m.commitHits(w, e)
 	}
 	if st.Done {
 		out.End, out.Result = true, pb.CastOutcome_CAST_OUTCOME_COMMITTED

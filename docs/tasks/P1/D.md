@@ -277,6 +277,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-30 | A 线（P1-A10） | `server/internal/telemetry/events.yaml` 登记 `combat.counter.performed`（producer world，subject character，可选测试标记）：`telegraph_root_id` int（施法根事件 ID）、`counter_type` string（P1 只有 `DODGE`）、`success` bool、`entity_id` int（躲开的实体，怪物没有角色主体时用它）；另：`combat.skill.cast_submitted` 由玩家与怪物共用的施放机发出（P1-A14 起怪物也发，`Character` 为 0），subject 请同 `combat.skill.resolved` 改为 none 或允许缺主体 | 待处理 |
 | 2026-11-30 | A 线（P1-A08 合同变更③） | 角色基础暴击、暴击倍率、灵力恢复三条来源 `world/attrs.Realm` 与 `sim.bodyKit.Naked` 各写一份：收进 `rules/realm.CharacterSources`（`realm.BaseStats`），两边改调同一函数，`attrs.Base` 改为 `realm.BaseStats` 的别名 | 已由 A 线代做（a/P1-A09），等价性：`shj-sim matrix -seed 1` 报告除生成时间外逐字节相同，world 属性面板测试不变；请 D 线复核 |
 | 2026-11-30 | 主持人（DEC-2026-131） | 地图源 `respawn_points` 加可选 `name_key`（文案键，小写下划线；合同变更，Schema 与 data/maps/README.md 同步），w01 的 `respawn_qh` 录名称键并加文案；data-check 校验文案键存在 | 待处理 |
 | 2026-11-29 | C 线（P1-C06） | 客户端预测的表现副本 `web/src/world/predict/predict-config.json` 的 `correctionThresholdMm`（1000）取自 `govern/anti_cheat_rules.yaml` 的 `client_correction_m`（1 米），请 D 线在 `formal` 核对测试里加这一项的一致性检查（同 `reconnect-policy.json` 的做法）；服务端若以后能下发该阈值，客户端改为取下发值（ISS-151②） | 已完成（89ec2c8：`formal` 的 `TestISS151PredictCorrectionThresholdMatches`；握手下发后随副本一起删） |

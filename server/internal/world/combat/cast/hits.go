@@ -1,0 +1,54 @@
+package cast
+
+import (
+	"slices"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+)
+
+// inside lists the legal targets of e inside warn now, in the stable order
+// (distance, entity ID), at most limit (0 = all): hostile to e, alive, not
+// standing in a safe zone (09 §3.1: attacks entering a safe zone fail).
+// The slice is reused by the next call.
+func (m *Machine) inside(w World, e *entity.Entity, warn *pb.WarningShape, limit int) []hit.Cand {
+	m.cands = m.cands[:0]
+	for _, o := range w.All() {
+		if hit.Hostile(e, o) && !w.InSafeZone(o.Move.Pos()) {
+			m.cands = append(m.cands, hit.Cand{ID: o.ID, Pos: o.Move.Pos()})
+		}
+	}
+	m.picks = hit.Select(hit.ShapeOf(warn), entity.ID(warn.TargetEntityId), m.cands, limit, m.picks)
+	return m.picks
+}
+
+// commitHits judges the cast's hits at the commit point with exactly its
+// warning shape on the positions of now (P1-A10), records them on the
+// cast and returns the watched targets that left the warning.
+func (m *Machine) commitHits(w World, e *entity.Entity) []entity.ID {
+	c := &e.Cast
+	if c.Warning == nil {
+		return nil
+	}
+	limit := c.Contract.MaxTargets
+	if c.Warning.Kind == pb.ShapeKind_SHAPE_KIND_SINGLE {
+		limit = 1
+	}
+	for _, p := range m.inside(w, e, c.Warning, limit) {
+		c.Hits = append(c.Hits, p.ID)
+	}
+	if len(c.Watched) == 0 {
+		return nil
+	}
+	in := m.inside(w, e, c.Warning, 0)
+	var dodged []entity.ID
+	for _, id := range c.Watched {
+		if !slices.ContainsFunc(in, func(p hit.Cand) bool { return p.ID == id }) {
+			if t, ok := w.Entity(id); ok && t.Alive {
+				dodged = append(dodged, id)
+			}
+		}
+	}
+	return dodged
+}

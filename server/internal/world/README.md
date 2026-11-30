@@ -20,6 +20,7 @@
 | `attrs` | 属性聚合接入（P1-A08）：实体来源变化时整体重算（先永久层后战斗层），当前生命灵力经 `attr.FollowMax` 跟随；提供者 `Realm`（裸装加基础暴击与灵力恢复）、`GM`；怪物面板 `Monster`（`matrix.MonsterPanel`）；`Calls()` 计数供“来源不变不聚合”断言 |
 | `port` | 跨线值类型与接口（P1-S04） |
 | `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |
+| `combat/hit` | 命中几何与目标合法性（P1-A10）：`Hostile`（玩家对玩家 P1 不可攻击）、施法开始定下 `WarningShape`、提交时用同一形状（`ShapeOf` → `rules/combat.Shape`）按权威位置判定、按距离再实体 ID 选目标 |
 | `combat/cast` | 技能施放状态机（P1-A09）：`Book` 取 `bind.TimelineKit` 的合同与功法机制（与时间轴内核同一份），`Machine` 玩家怪物共用，校验、前摇、提交（扣灵力、记冷却绝对到期）、后摇、取消、打断（`combat.Interrupt`）、中止；调试解锁只在会话内存、需构建开关且 GM 会话或试验场（DEC-2026-106①）；技能显示数据 `SkillDisplay` |
 
 ## 1. 跨线接口（P1-S04）
@@ -75,6 +76,7 @@
 | `DotTick(p, d DotInstance, in DotTickInput, s Streams)` | 本跳目标快照与场景 | `HitResult, error` | 每跳，随后 `ApplyDamage` |
 | `CompareOrder(a, b OrderKey)`、`SortEvents([]OrderKey)` | 同刻事件键 | 顺序 | 同一步内事件稳定排序（可重放） |
 | `InWindow(start, length, t)`、`Expired(end, t)` | 毫秒 | `bool` | 受击窗口与到期判定 |
+| `Shape.Contains(p)` | 单体、圆形、扇形、矩形（整数毫米、千分之一度） | `bool`（边界算内） | 提交时命中判定（P1-A10）；时间轴内核 P1-A21 同调 |
 
 ### 2.3 状态与打断（`rules/combat`）
 
