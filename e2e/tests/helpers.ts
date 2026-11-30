@@ -25,9 +25,13 @@ export async function choose(page: Page, path: string, value: string): Promise<v
   await select.selectOption(value);
 }
 
+/** 掉落页等的目录字段：目录加载后是下拉（ops/src/app/pages.ts 的 catalog），用 choose 选，不能 fill。 */
+const CATALOG_FIELDS: ReadonlySet<string> = new Set(["monsterRank"]);
+
 export async function fill(page: Page, inputs: Record<string, string>): Promise<void> {
   for (const [path, value] of Object.entries(inputs)) {
-    await field(page, path).fill(value);
+    if (CATALOG_FIELDS.has(path)) await choose(page, path, value);
+    else await field(page, path).fill(value);
   }
 }
 

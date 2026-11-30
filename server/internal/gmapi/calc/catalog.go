@@ -5,6 +5,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
@@ -70,14 +71,12 @@ func (s *Server) getCatalog(c *call, _ *pb.GetCatalogRequest) (proto.Message, er
 			add(ct.kind, id, nameKey, parent)
 		}
 	}
-	ranks := map[string]bool{}
-	for _, r := range snap.ActiveRows("monster/monster_templates") {
-		if rank, ok := r["rank"].(string); ok {
-			ranks[rank] = true
+	// monster_rank 是掉落层级（loot 参数集的 Tiers，SimulateLoot 按它取行），不是怪物模板的
+	// 细分层级（NORMAL_MELEE 等）。
+	if env.Bundle.Err(bind.Loot) == nil {
+		for _, tp := range env.Bundle.Loot.Params.Tiers {
+			add("monster_rank", string(tp.Tier), "", "")
 		}
-	}
-	for _, rank := range sortedKeys(ranks) {
-		add("monster_rank", rank, "", "")
 	}
 	for _, id := range snap.ParamSetIDs() {
 		ps, _ := snap.ParamSet(id)

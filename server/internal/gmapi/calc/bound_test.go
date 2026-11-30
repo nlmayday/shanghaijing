@@ -188,3 +188,29 @@ func TestCalcRewardLedgerFormal(t *testing.T) {
 		t.Errorf("unknown realm: status %d, want 400", code)
 	}
 }
+
+// monster_rank 目录项必须是掉落层级（SimulateLoot 能接受的取值），而不是怪物模板的细分层级
+// （NORMAL_MELEE 等）：工作台掉落页的下拉从这里取值。
+func TestCatalogMonsterRankIsLootTier(t *testing.T) {
+	s := formalServer(t)
+	var cat pb.GetCatalogResponse
+	mustOK(t)(doCall(t, s, "GetCatalog", &pb.GetCatalogRequest{}, &cat))
+	has := map[string]bool{}
+	var ranks []string
+	for _, e := range cat.GetEntries() {
+		if e.GetKind() == "monster_rank" {
+			has[e.GetId()] = true
+			ranks = append(ranks, e.GetId())
+		}
+	}
+	for _, want := range []string{"NORMAL", "RARE", "ELITE", "CAVE_BOSS", "REGION_BOSS", "RAID_BOSS"} {
+		if !has[want] {
+			t.Errorf("目录缺掉落层级 %s：%v", want, ranks)
+		}
+	}
+	for _, r := range ranks {
+		var resp pb.SimulateLootResponse
+		req := &pb.SimulateLootRequest{Ctx: &pb.CalcContext{Seed: 7}, MonsterRank: r, Node: 1, Samples: 100}
+		mustOK(t)(doCall(t, s, "SimulateLoot", req, &resp))
+	}
+}

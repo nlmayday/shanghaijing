@@ -450,7 +450,10 @@ test("第 19 步：待核项四条各有口径、结论与建议", async ({ page
     expect(r["meetsTarget"], `${r["itemId"]} 结论`).toMatch(/^[✓✗]$/);
     expect(r["inputs"], `${r["itemId"]} 输入口径`).not.toBe("");
   }
-  for (const id of e.notMet) expect((await rowWhere(page, "items", "itemId", id))["meetsTarget"], `${id} 当前结论为不满足`).toBe("✗");
+  // P1-D20（DEC-2026-112）调整品阶权重后，G2 四件套基准格满足目标（P50 21.01 / P90 41.28 对 30 / 60）。
+  for (const [id, want] of Object.entries(e.meets)) {
+    expect((await rowWhere(page, "items", "itemId", id))["meetsTarget"], `${id} 当前结论`).toBe(want);
+  }
   await recordHash(page);
 });
 

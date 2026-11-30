@@ -51,7 +51,9 @@ async function openWorld(page: Page): Promise<Pos> {
   await page.goto("/#/world?units=10");
   await expect(page.getByTestId("world-canvas")).toBeVisible();
   const debug = page.getByTestId("world-debug");
-  await expect(debug).toHaveAttribute("data-x", /\d/);
+  // 世界会话（烘焙地图加载、场景创建）是异步建立的，建好之前调试层停在初值 0.00, 0.00（P1-C08 起）；
+  // 此时点击或拖动没有输入绑定，坐标“稳定”也不代表已就绪。等到出现出生点坐标。
+  await expect(debug).not.toHaveAttribute("data-x", "0.00", { timeout: 20_000 });
   // 等首帧把角色放到位，坐标稳定后再记起点。
   let last = await position(page);
   await expect
@@ -78,7 +80,8 @@ test.describe("世界页移动（触屏摇杆）", () => {
     const box = await page.getByTestId("world-canvas").boundingBox();
     if (!box) throw new Error("没有画布");
     const sx = box.x + box.width * 0.15;
-    const sy = box.y + box.height * 0.6;
+    // 左下是调试面板（P1-C09 起会拦下触摸），摇杆区取其上方的空地。
+    const sy = box.y + box.height * 0.4;
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
