@@ -27,7 +27,7 @@ LICENSES = ROOT / "ASSET_LICENSES.csv"
 
 NAME_RE = re.compile(
     r"^(?P<id>[A-Z]{2,4}_[A-Z0-9]+_[A-Z0-9]+_"
-    r"(?P<type>ICON|ART|PORTRAIT|EMBLEM|DECOR|GROUND|LANDMARK)_V(?P<ver>\d{3}))\.png$"
+    r"(?P<type>ICON|ART|PORTRAIT|BUST|EMBLEM|DECOR|GROUND|LANDMARK)_V(?P<ver>\d{3}))\.png$"
 )
 ICON_SIZE = 512
 SAFE_MARGIN_RATIO = 0.12  # 03_content/13：12% 安全边
@@ -91,6 +91,14 @@ def check_file(path: Path, licensed: set[str]) -> list[str]:
             problems += check_alpha(rgba, need_margin=headshot)
         if not headshot and long_edge != PORTRAIT_LONG_EDGE:
             problems.append(f"立绘长边应为 {PORTRAIT_LONG_EDGE}（头像则为 {ICON_SIZE}×{ICON_SIZE}），实际 {img.size[0]}×{img.size[1]}")
+    elif kind == "BUST":
+        # NPC 半身立绘（docs/tasks/P2/E.md P2-E06）：透明底，长边 1536
+        if not transparent:
+            problems.append("半身立绘必须是透明底")
+        else:
+            problems += check_alpha(rgba, need_margin=False)
+        if long_edge != PORTRAIT_LONG_EDGE:
+            problems.append(f"半身立绘长边应为 {PORTRAIT_LONG_EDGE}，实际 {img.size[0]}×{img.size[1]}")
     elif kind == "ART":
         if long_edge < ART_MIN_LONG_EDGE:
             problems.append(f"原画长边不少于 {ART_MIN_LONG_EDGE}，实际 {long_edge}")
