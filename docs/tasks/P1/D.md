@@ -89,21 +89,22 @@
   - 完成标准：CFG-CHK-001 全量通过；CFG-CHK-009、CFG-CHK-011 对范围清单内的对象通过，报告里对未录入的区域显示“尚无数据”而不是通过
   - 交付说明：阶段范围清单是 `data/schema/_common/stage_scope.yaml`（门派、地图、怪物、技能、资源；地图条目带 `navmesh_version` 与烘焙产物 `bake_content_hash`，成对固定）。新增三条校验：CFG-X-STAGE-SCOPE（清单里的对象在配置里存在、不重复、技能归属与刷新池怪物都在清单内、资源 ID 合法）、CFG-X-SKILL-TELEGRAPH（预警条目 fx_telegraph_circle/sector/line 与 shape 一致并带齐几何字段，`VFX_…` 旧写法告警并标“待 P1-F03”，缺口见 ISS-160）、CFG-X-MAP-BAKE（范围内地图烘焙无问题，含出生点、复活点两两可达，版本与产物哈希同清单一致；几何一改哈希就变，须同时升 `navmesh_version` 并更新清单）。数量类校验（CFG-CHK-002、005、009）与 CFG-CHK-011 按清单运行：报告里“结果”显示“范围内通过”，范围外对象逐条列“尚无数据”；CFG-CHK-001 指向空表的两条告警也移到“尚无数据”。CFG-CHK-011 在没有 `-text` 时用清单的资源表，文案键等客户端文案表导出后再检查（该行仍标待启用）。DEC-2026-107 的“弹速必填”已由 CFG-CHK-017 的 x-when 覆盖（dec107_test），本任务不重复
 
-- [ ] **P1-D07 GM 调试接口第一版**（M；依赖 P1-S01、P1-S04）
+- [x] **P1-D07 GM 调试接口第一版**（M；依赖 P1-S01、P1-S04）
   - 依据：`docs/tasks/README.md`§7 的 P1 一行；`02_requirements/02`§4；`06_data/03`§11 的 `ops.action.executed`；NFR-SEC-004
   - 测试先行：
-    - [ ] `gmapi`：刷怪、放木桩、改属性、传送、清冷却、无敌、解锁技能与切功法，每个接口都转成调试命令投递到地图循环，不直接改世界内存
-    - [ ] 传送目的地不可站立时被拒
-    - [ ] 改属性只接受属性字典里的属性 ID，数值越出安全范围被拒
-    - [ ] 解锁技能与切功法：解锁状态只存在于 GM 会话与试验场实例，不写入角色持久数据，GM 会话结束即失效；带解锁状态产生的战斗记录与资产带测试标记（DEC-2026-106①，与 P1-A09 同一规则）
-    - [ ] 没带内网口令的请求被拒；监听地址是公网地址时进程拒绝启动
-    - [ ] 每次调用写一条 `ops.action.executed`（操作、目标、结果）
-    - [ ] 战斗日志订阅：按角色过滤，逐条给出攻击采样、技能系数、暴击、各乘区、防御倍率、护盾吸收、最终伤害
-    - [ ] 每秒伤害统计：给定时间窗内的伤害总和除以时长，与日志逐条相加一致
+    - [x] `gmapi`：刷怪、放木桩、改属性、传送、清冷却、无敌、解锁技能与切功法，每个接口都转成调试命令投递到地图循环，不直接改世界内存
+    - [x] 传送目的地不可站立时被拒
+    - [x] 改属性只接受属性字典里的属性 ID，数值越出安全范围被拒
+    - [x] 解锁技能与切功法：解锁状态只存在于 GM 会话与试验场实例，不写入角色持久数据，GM 会话结束即失效；带解锁状态产生的战斗记录与资产带测试标记（DEC-2026-106①，与 P1-A09 同一规则）
+    - [x] 没带内网口令的请求被拒；监听地址是公网地址时进程拒绝启动
+    - [x] 每次调用写一条 `ops.action.executed`（操作、目标、结果）
+    - [x] 战斗日志订阅：按角色过滤，逐条给出攻击采样、技能系数、暴击、各乘区、防御倍率、护盾吸收、最终伤害
+    - [x] 每秒伤害统计：给定时间窗内的伤害总和除以时长，与日志逐条相加一致
   - 实现：
-    - [ ] `server/internal/gmapi`：HTTP 接口与日志的流式推送
-    - [ ] 口令从环境变量读，示例写在 `.env.example`
+    - [x] `server/internal/gmapi`：HTTP 接口与日志的流式推送
+    - [x] 口令从环境变量读，示例写在 `.env.example`
   - 完成标准：测试通过；正式的权限分级与审批在 P8 实现，本任务文件头注释写明
+  - 交付说明：`gmapi.DebugServer`（`POST /shj.v1.GmDebugService/<方法>`，protojson；日志流按行输出）。请求头 `X-Shj-Gm-Key`（口令，`SHJ_GM_KEY`，至少 16 字符，常数时间比较）、`X-Shj-Gm-Session`、`X-Shj-Gm-Operator`（同一会话换操作者回 PERMISSION_DENIED）、可选 `X-Request-Id`；`gmapi.Listen`/`CheckListenAddr` 只接受回环、RFC 1918、IPv6 ULA 与 `localhost`，`0.0.0.0`、`::`、空主机、公网地址与其他主机名一律拒绝启动；`DebugConfig.Disabled` 正式构建整体关闭（GM_DEBUG_DISABLED）。调试状态挂在 GM 会话上，会话空闲 `SessionIdle` 后 `Sweep` 通知 world 清掉（`SessionEnder`，有日志流的会话不过期）；每次调用与每次会话结束写一条带测试标记的 `ops.action.executed`（request、operator、operation、target、result、reason_code）。每秒伤害由 gmapi 从订阅过的日志算（按 event_id 去重，保留 `LogRetention` 条），时间窗左闭右开、最长 1 小时，逐秒桶之和等于总和。world 侧实现与 `EndGMSession`、`ResolveTarget` 已登记 A 线他方请求；本任务测试用 world 替身。装配（D11）：`KeyFromEnv(os.Getenv)`、`Listen(GM 地址)`、`go srv.Run(ctx, 间隔)`
 
 - [ ] **P1-D08 GM 试验场页面第一版**（M；依赖 P1-D07）
   - 依据：`docs/tasks/README.md`§7；`AGENTS.md`§7 末条
