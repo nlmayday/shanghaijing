@@ -12,6 +12,7 @@ package spawn
 import (
 	"fmt"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -21,9 +22,8 @@ import (
 // hourMs is the length of the budget bucket (PER_HOUR_PER_LINE).
 const hourMs num.Millis = 3_600_000
 
-// Placement holds the spawn point rules configuration does not carry yet
-// (09 §6 第 2 条 and the safe-zone distance of P1-A13; see the contract
-// change): engineering placeholders until D line adds the keys.
+// Placement holds the spawn point rules (09 §6 第 2 条 and the safe-zone
+// distance of P1-A13), read from WORLD-RUNTIME-V1 (DEC-2026-135①).
 type Placement struct {
 	// Clearance: no other living entity within this distance.
 	Clearance num.Millimetres
@@ -33,9 +33,11 @@ type Placement struct {
 	Attempts int
 }
 
-// DefaultPlacement is the placeholder placement (1 m clearance, 5 m from
-// safe zones, 32 tries).
-var DefaultPlacement = Placement{Clearance: 1000, SafeMargin: 5000, Attempts: 32}
+// PlacementFrom reads world_runtime.spawn_clearance_m,
+// spawn_safe_zone_margin_m and spawn_max_attempts.
+func PlacementFrom(rt bind.WorldRuntime) Placement {
+	return Placement{Clearance: rt.SpawnClearance, SafeMargin: rt.SpawnSafeZoneMargin, Attempts: int(rt.SpawnMaxAttempts)}
+}
 
 // Space is the map geometry placement checks (mapdata.Map implements it).
 type Space interface {
@@ -83,8 +85,8 @@ func New(cfg Config) (*Spawner, error) {
 	if cfg.Space == nil || cfg.Builder == nil {
 		return nil, fmt.Errorf("%w: space and builder required", ErrConfig)
 	}
-	if cfg.Placement.Attempts <= 0 {
-		cfg.Placement = DefaultPlacement
+	if pl := cfg.Placement; pl.Attempts <= 0 || pl.Clearance < 0 || pl.SafeMargin < 0 {
+		return nil, fmt.Errorf("%w: placement %+v", ErrConfig, pl)
 	}
 	s := &Spawner{cfg: cfg}
 	for i, p := range cfg.Pools {

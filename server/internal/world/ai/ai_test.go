@@ -3,7 +3,9 @@ package ai_test
 import (
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
@@ -32,11 +34,33 @@ func (host) Abort(*entity.Entity)              {}
 func (host) Engaged(_, _ *entity.Entity)       {}
 func (host) Place(e *entity.Entity, p geom.Pt) { e.Move.Place(p) }
 
+// testRules are the AI parameters of the unit tests (the values
+// WORLD-RUNTIME-V1 carries today).
+var testRules = ai.Rules{
+	Threat:    combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
+	OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64,
+}
+
+// RulesFrom maps the WORLD-RUNTIME-V1 keys (per-second decay) and rejects
+// unusable values.
+func TestRulesFrom(t *testing.T) {
+	rt := bind.WorldRuntime{AggroDecayPerSec: 200, AggroHysteresis: 1000, LeashReturn: 3000, StuckDetect: 3000,
+		RepathInterval: 500, AIDecisionBudget: 64}
+	r, err := ai.RulesFrom(rt)
+	if err != nil || r != testRules {
+		t.Fatalf("rules %+v %v", r, err)
+	}
+	rt.AIDecisionBudget = 0
+	if _, err := ai.RulesFrom(rt); err == nil {
+		t.Fatal("zero budget accepted")
+	}
+}
+
 func TestRulesValidate(t *testing.T) {
-	if err := ai.DefaultRules.Validate(); err != nil {
+	if err := testRules.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	r := ai.DefaultRules
+	r := testRules
 	r.Budget = 0
 	if _, err := ai.New(r, flat{}, nil); err == nil {
 		t.Fatal("zero budget accepted")
@@ -46,7 +70,7 @@ func TestRulesValidate(t *testing.T) {
 // With a budget of 2 decisions a tick, four monsters that each see a
 // player are pulled two per tick, round robin.
 func TestDecisionBudget(t *testing.T) {
-	r := ai.DefaultRules
+	r := testRules
 	r.Budget = 2
 	b, err := ai.New(r, flat{}, nil)
 	if err != nil {

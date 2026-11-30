@@ -143,7 +143,7 @@ func TestMonsterFromTemplate(t *testing.T) {
 // nothing but living pool monsters.
 func runBands(t *testing.T, d num.Millis) {
 	m, pools, tpl, f := w01Spawn(t)
-	sp, err := spawn.New(spawn.Config{Pools: pools, Templates: tpl, Space: m, Builder: f, Seed: 1})
+	sp, err := spawn.New(spawn.Config{Pools: pools, Templates: tpl, Space: m, Builder: f, Placement: spawn.Placement{Clearance: 1000, SafeMargin: 5000, Attempts: 32}, Seed: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

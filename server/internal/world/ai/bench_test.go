@@ -16,7 +16,7 @@ import (
 // that keep 6 m ahead of them (P1-A14 completion: under 2 ms a tick, an
 // engineering initial value).
 func BenchmarkChase60(b *testing.B) {
-	br, err := ai.New(ai.DefaultRules, flat{}, nil)
+	br, err := ai.New(testRules, flat{}, nil)
 	if err != nil {
 		b.Fatal(err)
 	}

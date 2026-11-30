@@ -49,6 +49,16 @@ func (v views) Visible(id aoi.ID) []aoi.ID { return v[id] }
 
 const speed = 5000
 
+// testBudget is WORLD-RUNTIME-V1's downlink_tick_budget_bytes today.
+const testBudget = 2048
+
+// A syncer needs the configured budget: no code default.
+func TestBudgetRequired(t *testing.T) {
+	if _, err := wsync.New(wsync.Config{MapID: "w01", TickHz: 20, Downlink: &sent{}}); err == nil {
+		t.Fatal("syncer without a budget accepted")
+	}
+}
+
 func statIndex(s attr.StatID) attr.StatIndex {
 	i, _ := s.Index()
 	return i
@@ -128,7 +138,7 @@ func update(t *testing.T, env *pb.Envelope) *pb.WorldTickUpdate {
 // position, cooldown expiries and the visible entities, at the same
 // server_tick as the entities (C05 ①).
 func TestFirstFrameIsSnapshot(t *testing.T) {
-	w := newWorld(t, 0)
+	w := newWorld(t, testBudget)
 	pl := w.add(entity.Player, 1, 100_000, 100_000)
 	pl.Combat.Cooldowns = []entity.Cooldown{{Skill: "sk_a", ReadyAt: w.at + 4000, Total: 6000}}
 	mob := w.add(entity.Monster, 0, 110_000, 100_000)
@@ -177,7 +187,7 @@ func TestFirstFrameIsSnapshot(t *testing.T) {
 // the player's own motion is not in moves (C05 ①), the stop is sent once
 // as IDLE (C05 ③), and server_tick rises strictly (C05 ②).
 func TestOnlyChangesBroadcast(t *testing.T) {
-	w := newWorld(t, 0)
+	w := newWorld(t, testBudget)
 	pl := w.add(entity.Player, 1, 100_000, 100_000)
 	mob := w.add(entity.Monster, 0, 110_000, 100_000)
 	still := w.add(entity.Monster, 0, 90_000, 100_000)
@@ -222,7 +232,7 @@ func TestOnlyChangesBroadcast(t *testing.T) {
 // Entering sends the full appearance (not also a move), leaving sends the
 // removal; a correction alone makes a frame.
 func TestEnterLeaveAndCorrection(t *testing.T) {
-	w := newWorld(t, 0)
+	w := newWorld(t, testBudget)
 	pl := w.add(entity.Player, 1, 100_000, 100_000)
 	w.step(nil, nil, nil)
 	w.dl.take("c1")
@@ -256,7 +266,7 @@ func TestEnterLeaveAndCorrection(t *testing.T) {
 // Events go to whoever sees the subject and to the subject; private ones
 // only to the subject.
 func TestEventAudience(t *testing.T) {
-	w := newWorld(t, 0)
+	w := newWorld(t, testBudget)
 	a := w.add(entity.Player, 1, 100_000, 100_000)
 	b := w.add(entity.Player, 2, 105_000, 100_000)
 	w.add(entity.Player, 3, 400_000, 100_000)
@@ -380,7 +390,7 @@ func one(t *testing.T, fr []*pb.Envelope) *pb.Envelope {
 // A player whose join reply already carried the snapshot (P1-A16) is not
 // sent a second one: its first frame is the tick update with what it sees.
 func TestMarkSnappedSkipsSecondSnapshot(t *testing.T) {
-	w := newWorld(t, 0)
+	w := newWorld(t, testBudget)
 	pl := w.add(entity.Player, 1, 100_000, 100_000)
 	mob := w.add(entity.Monster, 0, 110_000, 100_000)
 	w.sy.MarkSnapped(pl.ID)

@@ -58,7 +58,7 @@ func BenchmarkSync200(b *testing.B) {
 		b.Fatal(err)
 	}
 	enc := &encoder{}
-	sy, err := wsync.New(wsync.Config{MapID: "w01", TickHz: 20, Downlink: enc})
+	sy, err := wsync.New(wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: testBudget, Downlink: enc})
 	if err != nil {
 		b.Fatal(err)
 	}

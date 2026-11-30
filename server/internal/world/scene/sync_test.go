@@ -37,7 +37,7 @@ func TestSceneSyncPhase(t *testing.T) {
 	fr := &frames{}
 	sc := newScene(t, flat{}, scene.Config{MapID: "w01", Guard: guardRules(t), Downlink: fr,
 		AOI:  aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}},
-		Sync: wsync.Config{MapID: "w01", TickHz: 20}})
+		Sync: wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: 2048}})
 	i, _ := attr.StatMoveSpeed.Index()
 	add := func(e entity.Entity) *entity.Entity {
 		e.Alive = true

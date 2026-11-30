@@ -1,0 +1,35 @@
+package world
+
+import (
+	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
+	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
+)
+
+// The formal wiring reads the spawn placement, the downlink budget and the
+// monster AI parameters from WORLD-RUNTIME-V1 (DEC-2026-135①, 136①), not
+// from code constants.
+func TestRuntimeReadsWorldRuntimeKeys(t *testing.T) {
+	rt := formalRuntime(t, Options{})
+	if rt.place != (spawn.Placement{Clearance: 1000, SafeMargin: 5000, Attempts: 32}) {
+		t.Errorf("placement %+v", rt.place)
+	}
+	if rt.budget != 2048 {
+		t.Errorf("downlink budget %d", rt.budget)
+	}
+	want := ai.Rules{Threat: combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
+		OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64}
+	if rt.aiRules != want {
+		t.Errorf("ai rules %+v, want %+v", rt.aiRules, want)
+	}
+	// Spawn pools take the active templates (m101–m103 active since
+	// DEC-2026-135②) and respawn points carry their name keys (A15).
+	if _, ok := rt.tpls["m101"]; !ok {
+		t.Error("active m101 template missing")
+	}
+	if rp := rt.maps["w01"].in.Map.RespawnPoints(); len(rp) == 0 || rp[0].NameKey != "loc.world.respawn.respawn_qh" {
+		t.Errorf("respawn points %+v", rp)
+	}
+}

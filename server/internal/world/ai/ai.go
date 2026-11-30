@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -40,16 +41,23 @@ type Rules struct {
 	Budget int
 }
 
-// DefaultRules are placeholders until the D line adds parameter keys:
-// the threat decay (2%/s), hysteresis (10%) and the 3 s out of the legal
-// zone are 02_requirements/10 §4's values; the stuck time, repath interval
-// and decision budget are not in the design (engineering placeholders).
-var DefaultRules = Rules{
-	Threat:    combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
-	OutOfZone: 3000,
-	Stuck:     3000,
-	Repath:    500,
-	Budget:    64,
+// perSecond is the decay interval of a per-second decay rate
+// (aggro_decay_per_s_bps): a unit, not a tunable.
+const perSecond num.Millis = 1000
+
+// RulesFrom reads the rules from WORLD-RUNTIME-V1 (DEC-2026-136①): the
+// threat decay, hysteresis and leash return are 02_requirements/10 §4's
+// values; stuck detection, repath interval and decision budget are
+// placeholders the configuration carries.
+func RulesFrom(rt bind.WorldRuntime) (Rules, error) {
+	r := Rules{
+		Threat:    combat.ThreatParams{DecayBPS: rt.AggroDecayPerSec, DecayInterval: perSecond, SwitchBPS: rt.AggroHysteresis},
+		OutOfZone: rt.LeashReturn,
+		Stuck:     rt.StuckDetect,
+		Repath:    rt.RepathInterval,
+		Budget:    int(rt.AIDecisionBudget),
+	}
+	return r, r.Validate()
 }
 
 // Validate rejects rules the AI cannot run with.

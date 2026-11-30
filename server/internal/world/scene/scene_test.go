@@ -31,6 +31,9 @@ var epoch = time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
 
 func newScene(tb testing.TB, terr move.Terrain, cfg scene.Config) *scene.Scene {
 	tb.Helper()
+	if cfg.Sync.BudgetBytes == 0 {
+		cfg.Sync.BudgetBytes = 2048 // WORLD-RUNTIME-V1 downlink_tick_budget_bytes today
+	}
 	sc, err := scene.New(terr, cfg)
 	if err != nil {
 		tb.Fatal(err)

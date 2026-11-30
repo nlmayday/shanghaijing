@@ -80,7 +80,7 @@ func (d *laterDownlink) Disconnect(c port.ConnID, code pb.ErrorCode, detail stri
 
 // devWorld is the real world runtime on w01 (formal configuration, map
 // baked in process) over store, ticking on the system clock until the test
-// ends. Spawn pools use the draft m101–m103 rows (DEC-2026-135②).
+// ends.
 func devWorld(t *testing.T, store port.StateStore, dl port.Downlink) *world.Service {
 	t.Helper()
 	data := filepath.Join("..", "..", "..", "data")
@@ -108,8 +108,7 @@ func devWorld(t *testing.T, store port.StateStore, dl port.Downlink) *world.Serv
 	if err != nil {
 		t.Fatal(err)
 	}
-	rt, err := world.Assemble(snap, world.Options{Maps: []world.MapInput{{Map: m}},
-		TemplateRows: snap.Rows("monster/monster_templates")})
+	rt, err := world.Assemble(snap, world.Options{Maps: []world.MapInput{{Map: m}}})
 	if err != nil {
 		t.Fatal(err)
 	}

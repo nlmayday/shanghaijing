@@ -44,19 +44,9 @@ type MapInput struct {
 // Options are the assembly choices that are not configuration.
 type Options struct {
 	Maps []MapInput
-	// TemplateRows are the monster_templates rows spawn pools may use; nil
-	// takes the active rows (DEC-2026-135②: the spawner reads no drafts;
-	// tests may pass draft rows explicitly).
-	TemplateRows []map[string]any
 	// DebugUnlock allows GM debug unlocks (formal builds: false,
 	// DEC-2026-106①).
 	DebugUnlock bool
-	// Placement overrides the spawn point placeholders (zero: the
-	// spawn.DefaultPlacement placeholders until WORLD-RUNTIME-V1 has keys).
-	Placement spawn.Placement
-	// DownlinkBudget overrides the per-tick downlink budget (0: the
-	// sync placeholder until WORLD-RUNTIME-V1 has the key).
-	DownlinkBudget int
 }
 
 // Runtime is the formally wired world: every map's scene configuration
@@ -77,6 +67,7 @@ type Runtime struct {
 	tpls     map[string]spawn.Template
 	place    spawn.Placement
 	budget   int
+	aiRules  ai.Rules
 	spawnMap port.MapID
 	spawnPt  string
 	maps     map[port.MapID]*mapRuntime
@@ -92,8 +83,7 @@ type mapRuntime struct {
 
 // Assemble wires the runtime from the configuration.
 func Assemble(src bind.Source, opt Options) (*Runtime, error) {
-	r := &Runtime{hash: src.Hash(), debug: opt.DebugUnlock, place: opt.Placement, budget: opt.DownlinkBudget,
-		maps: map[port.MapID]*mapRuntime{}}
+	r := &Runtime{hash: src.Hash(), debug: opt.DebugUnlock, maps: map[port.MapID]*mapRuntime{}}
 	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
@@ -112,6 +102,10 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 func (r *Runtime) bindRules(src bind.Source, _ Options) error {
 	var err error
 	if r.rt, err = bind.BindWorldRuntime(src); err != nil {
+		return err
+	}
+	r.place, r.budget = spawn.PlacementFrom(r.rt), int(r.rt.DownlinkTickBudgetBytes)
+	if r.aiRules, err = ai.RulesFrom(r.rt); err != nil {
 		return err
 	}
 	ac, err := bind.BindAntiCheat(src)
@@ -201,12 +195,9 @@ func intOf(v any) (int64, bool) {
 }
 
 func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
-	rows := opt.TemplateRows
-	if rows == nil {
-		rows = src.ActiveRows(monsterTemplates)
-	}
+	// Active rows only: the spawner reads no drafts (DEC-2026-135②).
 	var err error
-	if r.tpls, err = spawn.TemplatesFrom(rows); err != nil {
+	if r.tpls, err = spawn.TemplatesFrom(src.ActiveRows(monsterTemplates)); err != nil {
 		return err
 	}
 	for _, in := range opt.Maps {
@@ -240,7 +231,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 	if err != nil {
 		return nil, err
 	}
-	brain, err := ai.New(ai.DefaultRules, m, nav.NewFinder(mr.mesh))
+	brain, err := ai.New(r.aiRules, m, nav.NewFinder(mr.mesh))
 	if err != nil {
 		return nil, err
 	}

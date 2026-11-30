@@ -29,11 +29,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
-// PlaceholderBudgetBytes is the per-connection, per-tick downstream budget
-// used while the configuration has no key for it (placeholder, design
-// gives no value; registered with the D line, see the P1 contract changes).
-const PlaceholderBudgetBytes = 2048
-
 // Config wires a syncer.
 type Config struct {
 	MapID       string
@@ -41,7 +36,8 @@ type Config struct {
 	ContentHash string
 	TickHz      uint32
 	// BudgetBytes caps one connection's WorldTickUpdate per tick; only
-	// moves are cut to fit (nearest first). 0 uses PlaceholderBudgetBytes.
+	// moves are cut to fit (nearest first). Required:
+	// world_runtime.downlink_tick_budget_bytes.
 	BudgetBytes int
 	Downlink    port.Downlink
 }
@@ -132,11 +128,8 @@ func New(cfg Config) (*Syncer, error) {
 	if cfg.Downlink == nil {
 		return nil, fmt.Errorf("sync: no downlink")
 	}
-	if cfg.BudgetBytes < 0 {
-		return nil, fmt.Errorf("sync: negative budget %d", cfg.BudgetBytes)
-	}
-	if cfg.BudgetBytes == 0 {
-		cfg.BudgetBytes = PlaceholderBudgetBytes
+	if cfg.BudgetBytes <= 0 {
+		return nil, fmt.Errorf("sync: budget %d, want world_runtime.downlink_tick_budget_bytes", cfg.BudgetBytes)
 	}
 	return &Syncer{cfg: cfg, last: map[entity.ID]lastState{}, obs: map[entity.ID]*observer{}}, nil
 }

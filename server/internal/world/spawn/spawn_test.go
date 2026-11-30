@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -41,6 +42,19 @@ func testPool() spawn.Pool {
 	return p
 }
 
+// testPlacement is WORLD-RUNTIME-V1's current placement (1 m, 5 m, 32).
+var testPlacement = spawn.PlacementFrom(bind.WorldRuntime{SpawnClearance: 1000, SpawnSafeZoneMargin: 5000, SpawnMaxAttempts: 32})
+
+// A spawner without placement rules is refused (no code default).
+func TestPlacementRequired(t *testing.T) {
+	if testPlacement != (spawn.Placement{Clearance: 1000, SafeMargin: 5000, Attempts: 32}) {
+		t.Fatalf("placement %+v", testPlacement)
+	}
+	if _, err := spawn.New(spawn.Config{Templates: templates, Space: field{}, Builder: builder{}}); !errors.Is(err, spawn.ErrConfig) {
+		t.Fatalf("no placement: %v", err)
+	}
+}
+
 var templates = map[string]spawn.Template{
 	"m101": {ID: "m101", Rank: "NORMAL_MELEE", Node: 1, MoveSpeed: 3000},
 	"m102": {ID: "m102", Rank: "NORMAL_MELEE", Node: 1, MoveSpeed: 3000},
@@ -48,7 +62,7 @@ var templates = map[string]spawn.Template{
 
 func newSpawner(t *testing.T, pools ...spawn.Pool) *spawn.Spawner {
 	t.Helper()
-	s, err := spawn.New(spawn.Config{Pools: pools, Templates: templates, Space: field{}, Builder: builder{}, Seed: 7})
+	s, err := spawn.New(spawn.Config{Pools: pools, Templates: templates, Space: field{}, Builder: builder{}, Placement: testPlacement, Seed: 7})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,10 +158,10 @@ func TestSpawnPointsLegal(t *testing.T) {
 		if !geom.InCircle(p.Circles[0].Center, p.Circles[0].RadiusMM, pos) || !(field{}).Standable(pos) {
 			t.Fatalf("monster at %v outside the circle or blocked", pos)
 		}
-		if pos.X <= safeEdge+int64(spawn.DefaultPlacement.SafeMargin) {
+		if pos.X <= safeEdge+int64(testPlacement.SafeMargin) {
 			t.Fatalf("monster at %v within the safe-zone margin", pos)
 		}
-		c := int64(spawn.DefaultPlacement.Clearance)
+		c := int64(testPlacement.Clearance)
 		if geom.Dist2(pos, player.Move.Pos()) < c*c {
 			t.Fatalf("monster at %v on the player", pos)
 		}
@@ -197,12 +211,12 @@ func TestBudgetDefers(t *testing.T) {
 func TestNewRejectsBadPools(t *testing.T) {
 	p := testPool()
 	p.Monsters = []string{"nope"}
-	if _, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: builder{}}); !errors.Is(err, spawn.ErrConfig) {
+	if _, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: builder{}, Placement: testPlacement}); !errors.Is(err, spawn.ErrConfig) {
 		t.Fatalf("unknown template accepted: %v", err)
 	}
 	p = testPool()
 	p.AliveLimit = 0
-	if _, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: builder{}}); !errors.Is(err, spawn.ErrConfig) {
+	if _, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: builder{}, Placement: testPlacement}); !errors.Is(err, spawn.ErrConfig) {
 		t.Fatalf("pool without limit accepted: %v", err)
 	}
 }

@@ -22,6 +22,13 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
+// testAIRules are the AI parameters of these tests (WORLD-RUNTIME-V1's
+// current values).
+var testAIRules = ai.Rules{
+	Threat:    combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
+	OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64,
+}
+
 // aiRig is a scene with the cast machine, the resolver, the combat state
 // and the monster AI: a swordsman (character 9) at (start, start), a
 // second player (character 8) far away, and one monster whose home is
@@ -70,7 +77,7 @@ func newAIRig(t *testing.T, o aiOpts) *aiRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	brain, err := ai.New(ai.DefaultRules, o.terr, o.pather)
+	brain, err := ai.New(testAIRules, o.terr, o.pather)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +86,7 @@ func newAIRig(t *testing.T, o aiOpts) *aiRig {
 	r.sc = newScene(t, o.terr, scene.Config{MapID: "w01", Skills: cast.New(bk, cast.Config{}), Resolver: res, Session: &rules,
 		AI: brain, Downlink: r.fr, Telemetry: &events{},
 		AOI:       aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}},
-		Sync:      wsync.Config{MapID: "w01", TickHz: 20},
+		Sync:      wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: 2048},
 		DamageLog: func(d *resolve.Detail) { r.log = append(r.log, d.Clone()) }})
 	add := func(e entity.Entity) *entity.Entity {
 		e.Alive = true
@@ -203,7 +210,7 @@ func TestMobThreat(t *testing.T) {
 	}
 	h0, _ := threatOf(r.mob, r.pl.ID)
 	r.ticks(20)
-	if h, _ := threatOf(r.mob, r.pl.ID); h != combat.DecayThreat(ai.DefaultRules.Threat, h0, 1) {
+	if h, _ := threatOf(r.mob, r.pl.ID); h != combat.DecayThreat(testAIRules.Threat, h0, 1) {
 		t.Fatalf("threat %d one second after %d", h, h0)
 	}
 

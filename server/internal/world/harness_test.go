@@ -67,16 +67,11 @@ func formalWorld(tb testing.TB) (*gamedata.Snapshot, *mapdata.Map) {
 	return f.snap, f.w01
 }
 
-// formalRuntime is the formally wired runtime on w01. Spawn pools use the
-// draft m101–m103 rows passed explicitly (DEC-2026-135②: they turn active
-// in the D line data batch).
+// formalRuntime is the formally wired runtime on w01 (active templates).
 func formalRuntime(tb testing.TB, opt Options) *Runtime {
 	tb.Helper()
 	snap, w01 := formalWorld(tb)
 	opt.Maps = []MapInput{{Map: w01, ContentHash: "w01-hash"}}
-	if opt.TemplateRows == nil {
-		opt.TemplateRows = snap.Rows("monster/monster_templates")
-	}
 	r, err := Assemble(snap, opt)
 	if err != nil {
 		tb.Fatal(err)
