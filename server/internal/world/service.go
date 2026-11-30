@@ -1,6 +1,6 @@
 // Package world is the world runtime's entry point (A line). Service owns
-// the map loops; P1-S04 fixes its contract and gives an empty
-// implementation that P1-A01, P1-A16 and P1-A19 replace.
+// the map loops (P1-A01), the enter and leave orchestration and the world
+// state save workers (P1-A16).
 //
 // Service implements, without importing their packages (AGENTS.md §5):
 //
@@ -17,40 +17,204 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
+	"sync/atomic"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// Engineering sizes of the save path (not gameplay values).
+const (
+	// saveQueueCap bounds the exported snapshots waiting for a save worker;
+	// a full queue drops the snapshot (counted) and the next interval
+	// exports again.
+	saveQueueCap = 4096
+	// saveWorkers is the number of save worker goroutines.
+	saveWorkers = 2
 )
 
 // Deps are Service's collaborators, wired by cmd/shj-gameserver (P1-D11).
 type Deps struct {
-	Clock     clock.Clock
-	Downlink  port.Downlink
+	Clock    clock.Clock
+	Downlink port.Downlink
+	// Store reads and writes world state; the save workers and leaves use
+	// it, so production wraps it in persist.RetryingStateStore (P1-B09).
 	Store     port.StateStore
 	Telemetry telemetry.Emitter
+	// Log receives save failures (alerts) and loop errors; nil discards.
+	Log log.Logger
 	// Behaviors holds the content modules (P1-S06); the world reaches
 	// content only through it.
 	Behaviors *api.Registry
+	// Runtime is the formally wired configuration (Assemble); nil runs no
+	// map, so every join is WORLD_MAP_UNAVAILABLE.
+	Runtime *Runtime
+}
+
+// instance is one running map loop and its scene.
+type instance struct {
+	id    port.MapInstanceID
+	mapID port.MapID
+	z     *zone.Zone
+	sc    *scene.Scene
+	// logs are the combat log subscribers of this instance (P1-D07).
+	logs *logHub
+}
+
+// presence is a character between Join and Leave.
+type presence struct {
+	in       *instance
+	joinedAt int64 // server Unix ms
+}
+
+// Metrics are the save path counters.
+type Metrics struct {
+	// SnapshotsDropped counts periodic snapshots refused by a full save
+	// queue.
+	SnapshotsDropped int64
+	// Saved counts successful saves; SaveFailures saves that failed after
+	// the store's retries (alerted in the log).
+	Saved        int64
+	SaveFailures int64
 }
 
 // Service is the world runtime facade.
 type Service struct {
 	deps Deps
 	// routes maps a character to the loop of the map it is in. Join and
-	// Leave (P1-A16) bind and unbind; Deliver only reads.
-	routes sync.Map // port.CharacterID -> *zone.Zone
+	// Leave bind and unbind; Deliver only reads.
+	routes    sync.Map // port.CharacterID -> *zone.Zone
+	instances map[port.MapID]*instance
+	byID      map[port.MapInstanceID]*instance
+	mu        sync.Mutex
+	present   map[port.CharacterID]*presence
+	saves     chan port.CharacterState
+	dropped   atomic.Int64
+	saved     atomic.Int64
+	failures  atomic.Int64
 }
 
-// NewService returns a Service using deps.
-func NewService(deps Deps) *Service { return &Service{deps: deps} }
+// NewService builds one instance per map of deps.Runtime.
+func NewService(deps Deps) (*Service, error) {
+	if deps.Telemetry == nil {
+		deps.Telemetry = telemetry.Nop{}
+	}
+	if deps.Log == nil {
+		deps.Log = log.Discard()
+	}
+	s := &Service{deps: deps, instances: map[port.MapID]*instance{}, byID: map[port.MapInstanceID]*instance{},
+		present: map[port.CharacterID]*presence{}, saves: make(chan port.CharacterState, saveQueueCap)}
+	if deps.Runtime == nil {
+		return s, nil
+	}
+	if deps.Clock == nil || deps.Downlink == nil {
+		return nil, errors.New("world: service: nil clock or downlink")
+	}
+	for i, id := range deps.Runtime.order {
+		if err := s.addInstance(id, uint64(i+1)); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
+}
 
-func stub(method string) error {
-	return fmt.Errorf("world.Service.%s: %w (P1-S04 stub)", method, errors.ErrUnsupported)
+func (s *Service) addInstance(id port.MapID, seed uint64) error {
+	in := &instance{id: instanceID(id), mapID: id, logs: newLogHub()}
+	sc, err := s.deps.Runtime.newScene(id, seed, sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
+		snapshots: s.queueSnapshot, damageLog: in.logs.publisher(in)})
+	if err != nil {
+		return fmt.Errorf("world: map %s: %w", id, err)
+	}
+	z, err := zone.New(s.deps.Runtime.zoneConfig(), s.deps.Clock, sc)
+	if err != nil {
+		return fmt.Errorf("world: map %s: %w", id, err)
+	}
+	in.sc, in.z = sc, z
+	s.instances[id], s.byID[in.id] = in, in
+	return nil
+}
+
+// sceneOutputs are what a scene hands out of the loop.
+type sceneOutputs struct {
+	telemetry telemetry.Emitter
+	downlink  port.Downlink
+	snapshots func(port.CharacterState)
+	damageLog func(*resolve.Detail)
+}
+
+// Run runs every map loop on a real ticker and the save workers until ctx
+// ends.
+func (s *Service) Run(ctx context.Context) error {
+	var wg sync.WaitGroup
+	for _, in := range s.instances {
+		wg.Add(1)
+		go func(z *zone.Zone) {
+			defer wg.Done()
+			_ = z.RunTicker(ctx)
+		}(in.z)
+	}
+	s.runSavers(ctx)
+	wg.Wait()
+	return ctx.Err()
+}
+
+// runSavers drains exported snapshots into the store until ctx ends.
+func (s *Service) runSavers(ctx context.Context) {
+	var wg sync.WaitGroup
+	for range saveWorkers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case st := <-s.saves:
+					_ = s.save(ctx, st)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+// queueSnapshot is the scenes' Snapshots output: it never blocks the loop.
+func (s *Service) queueSnapshot(st port.CharacterState) {
+	select {
+	case s.saves <- st:
+	default:
+		s.dropped.Add(1)
+	}
+}
+
+// save writes st; a failure after the store's retries is counted and
+// logged as an error for alerting (P1-B09 "失败重试并告警").
+func (s *Service) save(ctx context.Context, st port.CharacterState) error {
+	if s.deps.Store == nil {
+		return errors.New("world: no state store")
+	}
+	if _, err := s.deps.Store.Save(ctx, st); err != nil {
+		s.failures.Add(1)
+		s.deps.Log.Error(ctx, "world state save failed", slog.Int64("character_id", int64(st.Character)),
+			slog.Int64("snapshot_unix_ms", st.SnapshotUnixMs), slog.String("error", err.Error()))
+		return err
+	}
+	s.saved.Add(1)
+	return nil
+}
+
+// Metrics returns the save path counters. Safe for concurrent use.
+func (s *Service) Metrics() Metrics {
+	return Metrics{SnapshotsDropped: s.dropped.Load(), Saved: s.saved.Load(), SaveFailures: s.failures.Load()}
 }
 
 // Deliver queues cmd on the character's map loop (gateway.CommandRouter).
@@ -64,82 +228,44 @@ func (s *Service) Deliver(cmd port.Command) error {
 	return v.(*zone.Zone).Post(cmd)
 }
 
-// bindCharacter routes c's commands to z (called by Join, P1-A16).
+// bindCharacter routes c's commands to z.
 func (s *Service) bindCharacter(c port.CharacterID, z *zone.Zone) { s.routes.Store(c, z) }
 
 // unbindCharacter stops routing c to z; a later binding to another loop is
-// left alone (called by Leave, P1-A16).
+// left alone.
 func (s *Service) unbindCharacter(c port.CharacterID, z *zone.Zone) {
 	s.routes.CompareAndDelete(c, z)
 }
 
-// Join adds a character to its map (gateway.WorldSessions).
-func (*Service) Join(context.Context, port.JoinRequest) (port.JoinResult, error) {
-	return port.JoinResult{}, stub("Join")
-}
+// task states of onLoop.
+const (
+	taskPending int32 = iota
+	taskStarted
+	taskAbandoned
+)
 
-// Leave removes a character bound to conn (gateway.WorldSessions).
-func (*Service) Leave(context.Context, port.CharacterID, port.ConnID, port.LeaveReason) (port.LeaveResult, error) {
-	return port.LeaveResult{}, stub("Leave")
-}
-
-// ForceLeave removes a character regardless of its connection
-// (gateway.WorldSessions).
-func (*Service) ForceLeave(context.Context, port.CharacterID, port.LeaveReason) (port.LeaveResult, error) {
-	return port.LeaveResult{}, stub("ForceLeave")
-}
-
-// SpawnMonster implements gmapi.WorldDebugger.
-func (*Service) SpawnMonster(context.Context, port.GMCaller, *pb.SpawnMonsterRequest) (*pb.SpawnMonsterResponse, error) {
-	return nil, stub("SpawnMonster")
-}
-
-// PlaceDummy implements gmapi.WorldDebugger.
-func (*Service) PlaceDummy(context.Context, port.GMCaller, *pb.PlaceDummyRequest) (*pb.PlaceDummyResponse, error) {
-	return nil, stub("PlaceDummy")
-}
-
-// SetAttributes implements gmapi.WorldDebugger.
-func (*Service) SetAttributes(context.Context, port.GMCaller, *pb.SetAttributesRequest) (*pb.SetAttributesResponse, error) {
-	return nil, stub("SetAttributes")
-}
-
-// Teleport implements gmapi.WorldDebugger.
-func (*Service) Teleport(context.Context, port.GMCaller, *pb.TeleportRequest) (*pb.TeleportResponse, error) {
-	return nil, stub("Teleport")
-}
-
-// ClearCooldowns implements gmapi.WorldDebugger.
-func (*Service) ClearCooldowns(context.Context, port.GMCaller, *pb.ClearCooldownsRequest) (*pb.ClearCooldownsResponse, error) {
-	return nil, stub("ClearCooldowns")
-}
-
-// SetInvincible implements gmapi.WorldDebugger.
-func (*Service) SetInvincible(context.Context, port.GMCaller, *pb.SetInvincibleRequest) (*pb.SetInvincibleResponse, error) {
-	return nil, stub("SetInvincible")
-}
-
-// UnlockSkills implements gmapi.WorldDebugger.
-func (*Service) UnlockSkills(context.Context, port.GMCaller, *pb.UnlockSkillsRequest) (*pb.UnlockSkillsResponse, error) {
-	return nil, stub("UnlockSkills")
-}
-
-// SwitchManual implements gmapi.WorldDebugger.
-func (*Service) SwitchManual(context.Context, port.GMCaller, *pb.SwitchManualRequest) (*pb.SwitchManualResponse, error) {
-	return nil, stub("SwitchManual")
-}
-
-// OpenRange implements gmapi.WorldDebugger.
-func (*Service) OpenRange(context.Context, port.GMCaller, *pb.OpenRangeRequest) (*pb.OpenRangeResponse, error) {
-	return nil, stub("OpenRange")
-}
-
-// CloseRange implements gmapi.WorldDebugger.
-func (*Service) CloseRange(context.Context, port.GMCaller, *pb.CloseRangeRequest) (*pb.CloseRangeResponse, error) {
-	return nil, stub("CloseRange")
-}
-
-// SubscribeCombatLog implements gmapi.WorldDebugger.
-func (*Service) SubscribeCombatLog(context.Context, port.GMCaller, *pb.SubscribeCombatLogRequest, func(*pb.SubscribeCombatLogResponse) error) error {
-	return stub("SubscribeCombatLog")
+// onLoop runs fn on z's loop and waits for its result. If ctx ends before
+// the loop picked it up, fn never runs; once started, onLoop waits for it
+// (one tick at most).
+func onLoop[T any](ctx context.Context, z *zone.Zone, fn func(zone.Tick) T) (T, error) {
+	var state atomic.Int32
+	out := make(chan T, 1)
+	err := z.Exec(func(t zone.Tick) {
+		if state.CompareAndSwap(taskPending, taskStarted) {
+			out <- fn(t)
+		}
+	})
+	var zero T
+	if err != nil {
+		return zero, err
+	}
+	select {
+	case v := <-out:
+		return v, nil
+	case <-ctx.Done():
+		if state.CompareAndSwap(taskPending, taskAbandoned) {
+			return zero, port.Errorf(pb.ErrorCode_ERROR_CODE_UNAVAILABLE, "map loop did not answer: %v", ctx.Err())
+		}
+		return <-out, nil
+	}
 }

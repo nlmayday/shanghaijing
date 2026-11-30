@@ -376,3 +376,20 @@ func one(t *testing.T, fr []*pb.Envelope) *pb.Envelope {
 	}
 	return fr[0]
 }
+
+// A player whose join reply already carried the snapshot (P1-A16) is not
+// sent a second one: its first frame is the tick update with what it sees.
+func TestMarkSnappedSkipsSecondSnapshot(t *testing.T) {
+	w := newWorld(t, 0)
+	pl := w.add(entity.Player, 1, 100_000, 100_000)
+	mob := w.add(entity.Monster, 0, 110_000, 100_000)
+	w.sy.MarkSnapped(pl.ID)
+	w.step(see(w, pl, mob), nil, nil)
+	fr := w.dl.take("c1")
+	if len(fr) != 1 || fr[0].GetWorldSnapshot() != nil {
+		t.Fatalf("frames %v, want one tick update", fr)
+	}
+	if u := update(t, fr[0]); len(u.GetEntered()) != 1 {
+		t.Fatalf("entered %v", u.GetEntered())
+	}
+}

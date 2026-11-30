@@ -84,6 +84,13 @@ type Config struct {
 	// Respawn is the respawn rules (pk/respawn_rules, P1-A15); nil refuses
 	// respawn requests.
 	Respawn *death.Rules
+	// SnapshotInterval is world_runtime.snapshot_interval_ms (P1-A16): each
+	// player's world state is exported to Snapshots this long after its
+	// previous export; 0 or a nil Snapshots exports none periodically.
+	SnapshotInterval num.Millis
+	// Snapshots receives exported world states on the loop; it must not
+	// block (the world's save workers write them outside the loop).
+	Snapshots func(port.CharacterState)
 }
 
 // Scene implements zone.Stepper.
@@ -94,14 +101,18 @@ type Scene struct {
 	reports []MoveReport
 	tick    uint64
 	at      num.Millis // time of the current tick
-	wps     []geom.Pt  // reused polyline buffer
-	views   *aoi.AOI
-	objs    []aoi.Object // reused view input
-	changes []aoi.Event
-	syncer  *wsync.Syncer
-	events  []wsync.Event
-	corr    []wsync.Correction
-	attrs   *attrs.Aggregator
+	// prevTick and prevAt are the previous tick's: the join snapshot is the
+	// state as of that tick's sync (P1-A16).
+	prevTick uint64
+	prevAt   num.Millis
+	wps      []geom.Pt // reused polyline buffer
+	views    *aoi.AOI
+	objs     []aoi.Object // reused view input
+	changes  []aoi.Event
+	syncer   *wsync.Syncer
+	events   []wsync.Event
+	corr     []wsync.Correction
+	attrs    *attrs.Aggregator
 	// attrErrs counts failed panel recomputations (P1-A08).
 	attrErrs uint64
 	// regenAt is the time of the last regeneration; regenSeen is false
@@ -208,6 +219,7 @@ func (s *Scene) Reports() []MoveReport { return s.reports }
 // begin resets per-tick output when t is a new tick.
 func (s *Scene) begin(t zone.Tick) {
 	if t.Seq != s.tick {
+		s.prevTick, s.prevAt = s.tick, s.at
 		s.tick = t.Seq
 		s.at = t.At
 		s.reports = s.reports[:0]
@@ -326,6 +338,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	case zone.PhaseSync:
 		s.lockSync(t)
 		s.sync(t)
+		s.periodicSnapshots(t)
 	}
 }
 

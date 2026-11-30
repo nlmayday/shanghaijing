@@ -27,7 +27,10 @@ func TestDeliverRoutesToMapLoop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := NewService(Deps{Clock: clk})
+	s, err := NewService(Deps{Clock: clk})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if code := port.CodeOf(s.Deliver(port.Command{Character: 5})); code != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
 		t.Fatalf("unbound: %v", code)
 	}

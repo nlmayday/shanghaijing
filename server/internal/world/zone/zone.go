@@ -42,6 +42,7 @@ type Zone struct {
 	clk      clock.Clock
 	step     Stepper
 	queue    chan port.Command
+	tasks    chan func(Tick)
 	interval time.Duration
 	origin   time.Time
 	originMs int64
@@ -65,6 +66,7 @@ func New(cfg Config, clk clock.Clock, s Stepper) (*Zone, error) {
 		clk:      clk,
 		step:     s,
 		queue:    make(chan port.Command, cfg.QueueCap),
+		tasks:    make(chan func(Tick), cfg.QueueCap),
 		interval: time.Second / time.Duration(cfg.TickHz),
 		origin:   origin,
 		originMs: origin.UnixMilli(),
@@ -81,6 +83,21 @@ func (z *Zone) Interval() time.Duration { return z.interval }
 func (z *Zone) Post(cmd port.Command) error {
 	select {
 	case z.queue <- cmd:
+		return nil
+	default:
+		z.m.rejected.Add(1)
+		return errBusy
+	}
+}
+
+// Exec queues fn to run on the loop at the start of the next tick, before
+// that tick's commands (P1-A16: join, leave, snapshot and GM debug
+// commands, which are not player envelopes). Tasks run in arrival order.
+// It never blocks: a full task queue is WORLD_BUSY. Safe for concurrent
+// use.
+func (z *Zone) Exec(fn func(Tick)) error {
+	select {
+	case z.tasks <- fn:
 		return nil
 	default:
 		z.m.rejected.Add(1)
@@ -116,6 +133,9 @@ func (z *Zone) Pump() int {
 func (z *Zone) runTick(start time.Time) {
 	t := Tick{Seq: z.next, At: z.tickAt(z.next)}
 	z.next++
+	for n := len(z.tasks); n > 0; n-- {
+		(<-z.tasks)(t)
+	}
 	for n := len(z.queue); n > 0; n-- {
 		cmd := <-z.queue
 		z.step.Command(t, &cmd)

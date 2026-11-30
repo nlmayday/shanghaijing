@@ -141,6 +141,18 @@ func New(cfg Config) (*Syncer, error) {
 	return &Syncer{cfg: cfg, last: map[entity.ID]lastState{}, obs: map[entity.ID]*observer{}}, nil
 }
 
+// MarkSnapped records that player id has been given its snapshot outside
+// the flush (the join reply, P1-A16), so the next flush sends updates only.
+func (s *Syncer) MarkSnapped(id entity.ID) {
+	o := s.obs[id]
+	if o == nil {
+		o = &observer{}
+		s.obs[id] = o
+	}
+	o.snapped = true
+	o.pending = o.pending[:0]
+}
+
 // Dropped counts frames the downlink refused (unknown or closing conn).
 func (s *Syncer) Dropped() uint64 { return s.dropped }
 

@@ -230,20 +230,21 @@
   - 完成标准：测试通过；试玩清单第 14 步可完成
   - 交付说明：`world/death`：状态名照 `05_technology/02`§11（`entity.LifeState`：`ALIVE`、`DYING_LOCKED`、`DEATH_COMPUTED`、`DEATH_COMMITTED`、`RESPAWNABLE` 及提交失败分支三态），`Legal` 是合同的迁移表；`Lock` 在结算把生命打到 0 时（`scene.damaged` 之后，A11 只置 `Lethal`）把实体置 `DYING_LOCKED`、`Alive` 假，此后同 tick 的命中选取（`hit.Hostile`）、结算（`settle`、弹道落地、持续伤害跳）、移动（`move.Dead`）、施法（`WORLD_ENTITY_DEAD`）全部拒绝，第二次致死不再锁、不再出死亡事件；死亡阶段 `Settle` 走 `DEATH_COMPUTED`→`DEATH_COMMITTED`（P1 无事务），玩家再到 `RESPAWNABLE`（P1 无复活等待，`respawnable_at` = 死亡时刻），中止施法、清护盾与持续伤害，发 `EntityDied`（本人那份带 `respawn_point_name_key`，可见者那份为空；怪物 `DEATH_COMMITTED`）；`RulesFrom` 读 `pk/respawn_rules` 的 `respawn_default`（`NEAREST_ACTIVE_CAMP`、`restore_bps_ref` 5000），保护字段照录不读。复活：`RespawnRequest` 存活回 `RESPAWN_NOT_DEAD`、未到可复活回 `RESPAWN_NOT_READY`；到所在地图离死亡位置最近的复活点（`mapdata.Spot`，同距取源顺序第一个），生命与灵力按 `attr.RestoreShare`（新增于 `rules/attr`：上限 × bps ÷ 10000 向下取整，至少 1）恢复，`scene.Place` 不扣位移预算，`RespawnResult` 只发本人（带原 `request_id`，`server_tick` 取本 tick），仍看得见的可见者收 `EntityRespawned`（`wsync.Event.SeenOnly`：本 tick 看着它离开的不收），复活点在视野外的可见者收 `entities_left`（C05 ④⑤）。复活点名称键：`mapdata.Spot.NameKey` 读烘焙产物 `respawn_points[].name_key`，D 线未加字段前为空，客户端回退“就近复活点”。`SelfState` 非存活时填 `life_state`、`respawnable_at_unix_ms`、`respawn_point_name_key`；`wsync.LifeOf` 按状态机映射 `LifeState`。怪物：尸体不保留，死亡阶段由场景从实体表移除（刷新器随后按“已不在表中”安排重生），`EntityLeft.reason` 为 `LEAVE_REASON_DIED`（`wsync.Tick.Gone`）。`world/death` 文件头写明死亡事务、损失结算、复活保护在 P4。测试：致死后 `RESPAWNABLE`、本人与可见者两份 `EntityDied`、快照自身状态、之后移动与施法被拒、不再是合法目标；同 tick 两次致死只一次死亡；复活到最近复活点、生命 50%、灵力 50%、只发本人、可见者收 `EntityRespawned`，复活点在视野外时可见者只收离开；存活请求复活被拒；怪物死亡后离开实体表、可见者收 `EntityDied` 与原因为 `DIED` 的离开；状态迁移表、配置读取（5000）、`RestoreShare` 取整
 
-- [ ] **P1-A16 进入与离开世界、世界态快照**（M；依赖 P1-A07、P1-S04；集成测试依赖 P1-B09）
+- [x] **P1-A16 进入与离开世界、世界态快照**（M；依赖 P1-A07、P1-S04；集成测试依赖 P1-B09）
   - 依据：`05_technology/02`§1.1“世界态”一行与失败回滚第 3 条；`05_technology/01`§4.1 的 `snapshot_interval_ms`；`02_requirements/15`§4；`06_data/03`§3；FR-NET-001、FR-NET-002
   - 测试先行：
-    - [ ] 进入世界：从存档读出位置、生命、灵力、冷却到期时间戳；新角色落在出生点
-    - [ ] 冷却按绝对到期时间恢复：存档时还剩 10 秒的冷却，离线 4 秒后进入，剩 6 秒；离线 20 秒后进入，已就绪
-    - [ ] 存档位置不可站立（地图改过）时落到最近复活点
-    - [ ] 周期快照：到间隔时把角色世界态交给存档接口，循环本身不等待写库
-    - [ ] 离开世界（主动退出、断线、被顶号）：先出一份快照再移除实体
-    - [ ] 重连：同一角色再次进入时拿到与离开时一致的位置、生命、冷却
-    - [ ] 循环崩溃后重启：角色回到最近一次快照，不早于一个快照间隔
+    - [x] 进入世界：从存档读出位置、生命、灵力、冷却到期时间戳；新角色落在出生点
+    - [x] 冷却按绝对到期时间恢复：存档时还剩 10 秒的冷却，离线 4 秒后进入，剩 6 秒；离线 20 秒后进入，已就绪
+    - [x] 存档位置不可站立（地图改过）时落到最近复活点
+    - [x] 周期快照：到间隔时把角色世界态交给存档接口，循环本身不等待写库
+    - [x] 离开世界（主动退出、断线、被顶号）：先出一份快照再移除实体
+    - [x] 重连：同一角色再次进入时拿到与离开时一致的位置、生命、冷却
+    - [x] 循环崩溃后重启：角色回到最近一次快照，不早于一个快照间隔
   - 实现：
-    - [ ] 加入与离开地图的命令；快照导出为不可变结构后投递到循环外
-    - [ ] 发 `world.session.entered`、`world.session.ended`
+    - [x] 加入与离开地图的命令；快照导出为不可变结构后投递到循环外
+    - [x] 发 `world.session.entered`、`world.session.ended`
   - 完成标准：测试通过（集成测试连真实 PostgreSQL）；试玩清单第 15 步可完成
+  - 交付说明：`world.Assemble(src, Options)` 是正式装配（`Runtime`）：每张图一份 `scene.Config`——`cast.New`（`Options.DebugUnlock`，正式构建关）、`resolve.New`、`session.RulesFrom`（`Session`）、`CombatScene` 取 PVE、`ai.New(ai.DefaultRules, 地图, nav.NewFinder(每图一份 nav.Mesh))`、`spawn.New`（池取 `PoolsFrom`，模板默认取 `ActiveRows`，DEC-2026-135② 不加读草稿分支，测试显式传草稿行）、`death.RulesFrom`、`move.GuardRulesFrom`、AOI 与同步参数取 `WORLD-RUNTIME-V1`、`SnapshotInterval` 取 `snapshot_interval_ms`；新角色出生点由世界侧读 `NEW-CHARACTER-SPAWN-V1`（B09 说明）。`world.NewService(Deps)` 每张图一个实例（`<map>#1`），`Run(ctx)` 跑各图循环与 2 个存档工作者。`zone.Exec(fn)` 是循环任务队列（与命令队列同容量，不阻塞，满了回 `WORLD_BUSY`），任务在 tick 开头、命令之前按到达顺序执行；`Join`/`Leave`/GM 调试都经它进循环，调用方等结果（ctx 先结束且任务未开始则不执行）。`Join`：调用方协程里 `Store.Load`（数据库错误回 `UNAVAILABLE`，不按“无行”处理）→ 存档所在图（无行用出生图，图不在运行回 `WORLD_MAP_UNAVAILABLE`）→ 循环里 `scene.Join`：有存档恢复位置、生命、灵力（不超上限）和仍未到期的冷却（绝对到期时间；`total_ms` 取当前减冷却后的技能冷却），存档位置不可站立或存档生命为 0（死着离开）落最近复活点（后者按复活比例恢复），无存档落出生点满血满灵；属性当场聚合；P1 不存境界、功法与技能栏，进图用初始节点（最低节点，DEC-2026-108）、门派第一个功法、能装配的已解锁技能（合同变更）；回包快照取上一 tick 同步时的状态（`server_tick` 早于下一帧增量，C05②），并 `sync.Syncer.MarkSnapped` 让同步阶段不再发快照（A07⑤）；绑定路由；已在世界回 `WORLD_ALREADY_ENTERED`。`Leave` 只在连接仍绑定时生效，否则 `WORLD_NOT_IN_MAP`（B10/B11 的迟到离开）；`ForceLeave` 不看连接；都在循环里先导出最终快照、中止施法、移除实体（可见者收 `LEFT_MAP` 离开），再解绑路由，在调用方协程存档后返回（存档失败回 `UNAVAILABLE`、`Saved` 假）。周期快照：同步阶段对上次导出满 `snapshot_interval_ms` 的玩家导出不可变 `port.CharacterState`（冷却按键排序、剔除已到期），非阻塞投进存档队列（满了丢弃计数，下一间隔再导），存档工作者调 `Store.Save`；`Deps.Store` 由装配包 `persist.RetryingStateStore`（重试与告警日志在装饰器里），世界侧对重试后仍失败的存档再记错误日志并计入 `Metrics().SaveFailures`。埋点：`world.session.entered`（`map_id`、`spawn_id`：出生点或复活点，恢复存档位置时为空、`queue_ms` 恒 0）、`world.session.ended`（`duration_s`、`effective_s`：P1 无活跃采样取全程、`exit_reason`：`LOGOUT`/`DISCONNECT`/`TAKEOVER`/`REVOKED`/`VIOLATION`），带 `server_tick`。`ResumeAck` 由网关消费（B11④），世界不处理。B09 的端到端集成测试 `TestEnterWorldOnDevStores` 改用真实 `world.Service`（正式配置、w01、`RetryingStateStore`，连开发机 PostgreSQL 与 Redis）；顶号与重连的集成测试仍用 `storeSessions` 替身（依赖其固定位移的最终快照）
 
 - [ ] **P1-A17 行为注册表、通用行为与战斗上下文**（M；依赖 P1-A11、P1-S06）
   - 依据：`02_requirements/04`§11；`02_requirements/05`§4.4、§6.2、§7.0.1、§8、§10.3；`05_technology/01`§8.1“位移技能”一行；FR-CBT-002、FR-MOVE-002；`docs/architecture/combat-and-items.md`§5–§7

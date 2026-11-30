@@ -141,6 +141,9 @@ type Entity struct {
 	// GMSession: the player's session has GM permission (debug unlocks
 	// count only there or in a test range, DEC-2026-106①).
 	GMSession bool
+	// SnapAt is when the player's world state was last exported for saving
+	// (join or periodic snapshot, P1-A16).
+	SnapAt num.Millis
 	// SentLocks are the move locks last told to the player (MoveLockSync).
 	SentLocks uint8
 	// SkillView is the player's skill bar as last built by the scene
