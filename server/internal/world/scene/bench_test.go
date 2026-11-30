@@ -15,7 +15,7 @@ import (
 // walkingScene has n entities walking in different directions.
 func walkingScene(tb testing.TB, n int) *scene.Scene {
 	tb.Helper()
-	sc := scene.New(flat{}, scene.Config{})
+	sc := newScene(tb, flat{}, scene.Config{})
 	i, _ := attr.StatMoveSpeed.Index()
 	for k := 0; k < n; k++ {
 		e := entity.Entity{Kind: entity.Monster, Alive: true,

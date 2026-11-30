@@ -5,10 +5,13 @@
 package scene
 
 import (
+	"fmt"
+
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -36,6 +39,9 @@ type Config struct {
 	Telemetry telemetry.Emitter
 	// Downlink is asked to disconnect a session (speed window); nil skips.
 	Downlink port.Downlink
+	// AOI is the view geometry (world_runtime.aoi_*_radius_m, map size,
+	// P1-A06); a zero Enter disables views.
+	AOI aoi.Config
 }
 
 // Scene implements zone.Stepper.
@@ -47,16 +53,27 @@ type Scene struct {
 	tick    uint64
 	at      num.Millis // time of the current tick
 	wps     []geom.Pt  // reused polyline buffer
+	views   *aoi.AOI
+	objs    []aoi.Object // reused view input
+	changes []aoi.Event
 }
 
 var _ zone.Stepper = (*Scene)(nil)
 
 // New returns a scene over terrain with an empty entity table.
-func New(terrain move.Terrain, cfg Config) *Scene {
+func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 	if cfg.Telemetry == nil {
 		cfg.Telemetry = telemetry.Nop{}
 	}
-	return &Scene{cfg: cfg, ents: entity.NewTable(), terrain: terrain}
+	s := &Scene{cfg: cfg, ents: entity.NewTable(), terrain: terrain}
+	if cfg.AOI.Enter != 0 {
+		v, err := aoi.New(cfg.AOI)
+		if err != nil {
+			return nil, fmt.Errorf("scene: %w", err)
+		}
+		s.views = v
+	}
+	return s, nil
 }
 
 // Place moves e to p on the server's initiative (teleport, respawn, skill
@@ -67,6 +84,20 @@ func (s *Scene) Place(e *entity.Entity, p geom.Pt) {
 	if s.cfg.Guard != nil && e.Guard.Ready() {
 		e.Guard.Placed(s.cfg.Guard, p, s.at)
 	}
+}
+
+// ViewChanges are the view enters and leaves of the latest sync phase, in
+// observer then target order (P1-A06; A07 turns them into entered and
+// entities_left). The slice is reused by the next tick.
+func (s *Scene) ViewChanges() []aoi.Event { return s.changes }
+
+// Visible is a player's current view (entity IDs in order), nil without
+// views. The slice is valid until the next sync phase.
+func (s *Scene) Visible(e *entity.Entity) []aoi.ID {
+	if s.views == nil {
+		return nil
+	}
+	return s.views.Visible(aoi.ID(e.ID))
 }
 
 // Entities is the scene's entity table.
@@ -82,6 +113,7 @@ func (s *Scene) begin(t zone.Tick) {
 		s.tick = t.Seq
 		s.at = t.At
 		s.reports = s.reports[:0]
+		s.changes = s.changes[:0]
 	}
 }
 
@@ -162,9 +194,28 @@ func (s *Scene) intent(e *entity.Entity, in *pb.MoveIntent) move.Result {
 // order; a checked player's new position joins its recent path (P1-A04).
 func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	s.begin(t)
-	if p != zone.PhaseMovement {
+	switch p {
+	case zone.PhaseMovement:
+		s.movement(t)
+	case zone.PhaseSync:
+		s.sync()
+	}
+}
+
+// sync updates the views from the positions after every phase that moves
+// entities: players observe, everyone can be seen (P1-A06).
+func (s *Scene) sync() {
+	if s.views == nil {
 		return
 	}
+	s.objs = s.objs[:0]
+	for _, e := range s.ents.All() {
+		s.objs = append(s.objs, aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: e.Kind == entity.Player})
+	}
+	s.changes = s.views.Update(s.objs)
+}
+
+func (s *Scene) movement(t zone.Tick) {
 	for _, e := range s.ents.All() {
 		e.Move.Step(t.At, e.Speed(), s.terrain, e.Lock())
 		if e.Guard.Ready() {

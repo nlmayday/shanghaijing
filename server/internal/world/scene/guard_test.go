@@ -104,7 +104,7 @@ const start = 100_000
 func newRig(t testing.TB, terr move.Terrain) *rig {
 	t.Helper()
 	r := &rig{ev: &events{}, dl: &downlink{}}
-	r.sc = scene.New(terr, scene.Config{MapID: "w01", Guard: guardRules(t), Telemetry: r.ev, Downlink: r.dl})
+	r.sc = newScene(t, terr, scene.Config{MapID: "w01", Guard: guardRules(t), Telemetry: r.ev, Downlink: r.dl})
 	e := entity.Entity{Kind: entity.Player, Character: 9, Alive: true,
 		Move: move.NewMover(geom.Pt{X: start, Y: start}, 0, 0)}
 	i, _ := attr.StatMoveSpeed.Index()

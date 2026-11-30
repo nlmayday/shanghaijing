@@ -9,6 +9,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -28,6 +29,15 @@ func (flat) SegmentBlocked(_, _ geom.Pt) bool { return false }
 
 var epoch = time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
 
+func newScene(tb testing.TB, terr move.Terrain, cfg scene.Config) *scene.Scene {
+	tb.Helper()
+	sc, err := scene.New(terr, cfg)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return sc
+}
+
 func moveCmd(c port.CharacterID, in *pb.MoveIntent) port.Command {
 	return port.Command{Character: c, Envelope: &pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: in}}}
 }
@@ -36,11 +46,18 @@ func dir(seq, angle uint32) *pb.MoveIntent {
 	return &pb.MoveIntent{Seq: seq, Mode: &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: angle}}}
 }
 
+// A bad view geometry is refused.
+func TestNewRejectsBadAOI(t *testing.T) {
+	if _, err := scene.New(flat{}, scene.Config{AOI: aoi.Config{Enter: 44_000, Leave: 40_000, Size: geom.Pt{X: 1, Y: 1}}}); err == nil {
+		t.Fatal("enter radius above leave radius accepted")
+	}
+}
+
 // Move intents travel the command queue to the map loop and become the
 // authoritative position in the movement phase (P1-A03 via P1-A01).
 func TestIntentsThroughLoop(t *testing.T) {
 	clk := clock.NewFake(epoch)
-	sc := scene.New(flat{}, scene.Config{})
+	sc := newScene(t, flat{}, scene.Config{})
 	z, err := zone.New(zone.Config{TickHz: 20, QueueCap: 1024}, clk, sc)
 	if err != nil {
 		t.Fatal(err)
