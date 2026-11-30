@@ -72,7 +72,7 @@ func (st *entState) appearance() *pb.EntityAppearance {
 			TemplateId:         e.Template,
 			AppearancePresetId: e.Profile.Appearance,
 			Move:               st.moveMsg(),
-			LifeState:          lifeOf(e),
+			LifeState:          LifeOf(e),
 			Hp:                 e.Combat.HP,
 			HpMax:              stat(e, attr.StatHPMax),
 			Casting:            CastStarted(e, st.at, false),
@@ -120,7 +120,7 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		ClassId:      e.Profile.ClassID,
 		Position:     &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)},
 		Facing:       &pb.Direction{AngleMdeg: e.Move.Facing()},
-		LifeState:    lifeOf(e),
+		LifeState:    LifeOf(e),
 		Hp:           e.Combat.HP,
 		HpMax:        stat(e, attr.StatHPMax),
 		Mp:           e.Combat.MP,
@@ -129,6 +129,9 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		Casting:      CastStarted(e, at, true),
 		MoveLocks:    LockReasons(e.MoveLocks()),
 		RealmNode:    uint32(e.Skills.Node),
+	}
+	if !e.Alive {
+		self.RespawnableAtUnixMs, self.RespawnPointNameKey = int64(e.Death.RespawnableAt), e.Death.PointKey
 	}
 	if v := e.SkillView; v != nil {
 		self.Skills, self.EquippedSkillIds, self.BasicAttackSkillId = v.Skills, v.EquippedSkillIds, v.BasicAttackSkillId
@@ -161,11 +164,25 @@ func kindOf(k entity.Kind) pb.EntityKind {
 	return pb.EntityKind_ENTITY_KIND_UNSPECIFIED
 }
 
-// lifeOf maps the entity's liveness; the death state machine (P1-A15)
-// refines the non-alive states.
-func lifeOf(e *entity.Entity) pb.LifeState {
-	if e.Alive {
+// LifeOf is the entity's death state machine state (05_technology/02
+// §11, P1-A15); an entity marked not alive outside the machine counts as
+// DEATH_COMMITTED.
+func LifeOf(e *entity.Entity) pb.LifeState {
+	switch {
+	case e.Alive:
 		return pb.LifeState_LIFE_STATE_ALIVE
+	case e.Life == entity.LifeAlive:
+		return pb.LifeState_LIFE_STATE_DEATH_COMMITTED
 	}
-	return pb.LifeState_LIFE_STATE_DEATH_COMMITTED
+	return lifeStates[e.Life]
+}
+
+var lifeStates = map[entity.LifeState]pb.LifeState{
+	entity.LifeDyingLocked:       pb.LifeState_LIFE_STATE_DYING_LOCKED,
+	entity.LifeDeathComputed:     pb.LifeState_LIFE_STATE_DEATH_COMPUTED,
+	entity.LifeDeathCommitted:    pb.LifeState_LIFE_STATE_DEATH_COMMITTED,
+	entity.LifeRespawnable:       pb.LifeState_LIFE_STATE_RESPAWNABLE,
+	entity.LifeDeathCommitFailed: pb.LifeState_LIFE_STATE_DEATH_COMMIT_FAILED,
+	entity.LifeDeathReviewHold:   pb.LifeState_LIFE_STATE_DEATH_REVIEW_HOLD,
+	entity.LifeDeathVoided:       pb.LifeState_LIFE_STATE_DEATH_VOIDED,
 }

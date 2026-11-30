@@ -93,6 +93,7 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 	if s.cfg.DamageLog != nil {
 		s.cfg.DamageLog(d)
 	}
+	s.lethal(d)
 }
 
 // engaged records a cast submitted on a hostile target as a combat event

@@ -127,6 +127,10 @@ type Entity struct {
 	Stats  attr.Snapshot
 	Action Action
 	Alive  bool
+	// Life is the death state machine's state; Death the latest death
+	// (P1-A15). Alive is false exactly when Life is not LifeAlive.
+	Life  LifeState
+	Death Death
 	// Skills is a player's loadout; Cast its cast in progress (P1-A09).
 	Skills Loadout
 	Cast   Casting

@@ -59,6 +59,7 @@
 | `ApplyConditions(p, s Snapshot, ctx)` | 快照与本次结算的条件标签 | `Snapshot, error` | 每次结算前，条件来源按当时标签计入（规则 A4） |
 | `FollowMax(current, newMax int64)` | 当前值、新上限 | `int64` | 面板替换时当前生命、灵力跟随上限，只此一处（规则 A3） |
 | `EffectiveMoveSpeed(s Snapshot)` | 快照 | `int64`（毫米/秒） | 移动预算与路径校验（P1-A04、A05） |
+| `RestoreShare(full int64, bps BPS)` | 上限、恢复比例 | `int64`（向下取整，至少 1） | 复活恢复生命与灵力（P1-A15） |
 | `RegenMP(mp, mpMax, regenBPS, elapsed, carry)` | 当前与上限灵力、`MP_REGEN`、经过毫秒、余数 | 新灵力、新余数 | 每 tick 效果阶段（P1-A08） |
 | `realm.Anchors(p, node)`、`realm.NakedSources(p, node, class)` | 境界参数、节点、门派 | 锚点；裸装来源 | 角色进图、突破时换 `attrs.Realm`（P1-A08） |
 | `realm.CharacterSources(p, node, class, base)` | 境界参数、节点、门派、基础暴击与灵力恢复 | 裸装加三条基础来源 | `attrs.Realm` 与 `sim` 同调（P1-A09 收拢） |

@@ -36,7 +36,7 @@ func (s *Syncer) update(t Tick, e *entity.Entity, o *observer, chg []aoi.Event) 
 		vis = t.Views.Visible(aoi.ID(e.ID))
 	}
 	u := &pb.WorldTickUpdate{}
-	fixed := s.viewChanges(u, chg)
+	fixed := s.viewChanges(u, chg, t.Gone)
 	for i, ev := range t.Events {
 		if audience(ev, e.ID, vis, chg) {
 			u.Events = append(u.Events, ev.Msg)
@@ -59,11 +59,11 @@ func (s *Syncer) update(t Tick, e *entity.Entity, o *observer, chg []aoi.Event) 
 }
 
 // viewChanges fills entered and left and returns their encoded size.
-func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event) int {
+func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event, gone []Gone) int {
 	size := 0
 	for _, c := range chg {
 		if !c.Enter {
-			l := &pb.EntityLeft{EntityId: uint64(c.Target), Reason: pb.LeaveReason_LEAVE_REASON_OUT_OF_RANGE}
+			l := &pb.EntityLeft{EntityId: uint64(c.Target), Reason: leaveReason(entity.ID(c.Target), gone)}
 			u.Left = append(u.Left, l)
 			size += fieldSize(proto.Size(l))
 			continue
@@ -74,6 +74,17 @@ func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event) int {
 		}
 	}
 	return size
+}
+
+// leaveReason is why id left a view: its record among the entities gone
+// this tick, out of range otherwise.
+func leaveReason(id entity.ID, gone []Gone) pb.LeaveReason {
+	for _, g := range gone {
+		if g.ID == id {
+			return g.Reason
+		}
+	}
+	return pb.LeaveReason_LEAVE_REASON_OUT_OF_RANGE
 }
 
 // audience reports whether observer obs gets event ev: the subject itself,
@@ -87,6 +98,9 @@ func audience(ev Event, obs entity.ID, vis []aoi.ID, chg []aoi.Event) bool {
 	}
 	if _, ok := slices.BinarySearch(vis, aoi.ID(ev.Subject)); ok {
 		return true
+	}
+	if ev.SeenOnly {
+		return false
 	}
 	for _, c := range chg {
 		if !c.Enter && c.Target == aoi.ID(ev.Subject) {

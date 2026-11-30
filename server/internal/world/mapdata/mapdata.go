@@ -40,6 +40,9 @@ type Spot struct {
 	Center      Point
 	RadiusMM    int64
 	RotationDeg int64 // 0 east, counter-clockwise
+	// NameKey is a respawn point's display name key; empty when the map
+	// source gives none (the client shows the generic 就近复活点).
+	NameKey string
 }
 
 // Circle is a spawn pool circle (world/spawn_groups.points refers to it).

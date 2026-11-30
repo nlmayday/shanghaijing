@@ -19,6 +19,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
+	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -80,6 +81,9 @@ type Config struct {
 	Spawner *spawn.Spawner
 	// AI runs the monsters in the AI phase (P1-A14); nil leaves them idle.
 	AI *ai.Brain
+	// Respawn is the respawn rules (pk/respawn_rules, P1-A15); nil refuses
+	// respawn requests.
+	Respawn *death.Rules
 }
 
 // Scene implements zone.Stepper.
@@ -106,6 +110,12 @@ type Scene struct {
 	regenSeen bool
 	// fight is the damage and combat state bookkeeping (P1-A11).
 	fight fightState
+	// dead and gone are this tick's dead monsters and the entities that
+	// left the map with their reasons (P1-A15); deathErrs counts refused
+	// death transitions.
+	dead      []entity.ID
+	gone      []wsync.Gone
+	deathErrs uint64
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -203,6 +213,7 @@ func (s *Scene) begin(t zone.Tick) {
 		s.reports = s.reports[:0]
 		s.changes = s.changes[:0]
 		s.events = s.events[:0]
+		s.gone = s.gone[:0]
 		s.regen(t)
 	}
 }
@@ -223,7 +234,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if !ok {
 		return
 	}
-	if s.skillCommand(t, cmd, e) {
+	if s.skillCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
@@ -308,6 +319,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	case zone.PhaseAI:
 		s.mobs()
 	case zone.PhaseDeath:
+		s.deaths(t)
 		if s.cfg.Spawner != nil {
 			s.cfg.Spawner.Step(t.At, s.ents)
 		}
@@ -346,7 +358,7 @@ func (s *Scene) syncTick(seq uint64, at num.Millis, full bool) wsync.Tick {
 		in.Views = s.views
 	}
 	if full {
-		in.Changes, in.Corrections, in.Events = s.changes, s.corr, s.events
+		in.Changes, in.Corrections, in.Events, in.Gone = s.changes, s.corr, s.events, s.gone
 	}
 	return in
 }

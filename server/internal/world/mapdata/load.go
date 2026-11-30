@@ -83,6 +83,9 @@ type spotFile struct {
 	ID string `json:"id"`
 	circleMM
 	RotationDeg int64 `json:"rotation_deg"`
+	// NameKey is a respawn point's display name key (name_key, DEC-2026-131;
+	// absent until the map format carries it).
+	NameKey string `json:"name_key"`
 }
 
 // Load verifies a bake product map.bake.json and builds the Map. It fails,
@@ -234,7 +237,7 @@ func (m *Map) buildPoints(f *bakeFile) {
 	spots := func(in []spotFile) []Spot {
 		out := make([]Spot, len(in))
 		for i, s := range in {
-			out[i] = Spot{ID: s.ID, Center: pt(s.X, s.Y), RadiusMM: s.R, RotationDeg: s.RotationDeg}
+			out[i] = Spot{ID: s.ID, Center: pt(s.X, s.Y), RadiusMM: s.R, RotationDeg: s.RotationDeg, NameKey: s.NameKey}
 		}
 		return out
 	}

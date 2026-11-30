@@ -60,7 +60,18 @@ type Event struct {
 	// Others: the event goes to the observers only, not to Subject (the
 	// subject gets its own copy, e.g. CastStarted with its cast_seq).
 	Others bool
-	Msg    *pb.WorldEvent
+	// SeenOnly: only observers that still see the subject after this
+	// tick's view update get it, not those that saw it leave (a respawn
+	// out of view is a leave instead, C05 ④).
+	SeenOnly bool
+	Msg      *pb.WorldEvent
+}
+
+// Gone is an entity that left the map this tick and why (EntityLeft
+// reason, P1-A15); entities gone without a record left out of range.
+type Gone struct {
+	ID     entity.ID
+	Reason pb.LeaveReason
 }
 
 // Correction is a position correction for a player this tick.
@@ -71,9 +82,11 @@ type Correction struct {
 
 // Tick is the input of one flush.
 type Tick struct {
-	Seq         uint64
-	At          num.Millis // server Unix ms of the tick
-	Entities    *entity.Table
+	Seq      uint64
+	At       num.Millis // server Unix ms of the tick
+	Entities *entity.Table
+	// Gone are the entities removed this tick with their leave reasons.
+	Gone        []Gone
 	Views       Views // nil: nobody sees anybody
 	Changes     []aoi.Event
 	Corrections []Correction
