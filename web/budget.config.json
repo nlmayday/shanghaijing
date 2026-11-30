@@ -9,6 +9,12 @@
       "limitGzipBytes": 7885,
       "note": "DEC-2026-118③：去掉 protobuf 运行时后实测 6267 字节（6.1 KB）×1.25，向上取整到 7.7 KB"
     },
+    {
+      "id": "telemetry",
+      "match": ["src/telemetry/boot.ts"],
+      "limitGzipBytes": 10240,
+      "note": "P1-C13：埋点上报分包，登录后懒加载，不计入首屏、登录前与世界模块预算；上限为工程初值"
+    },
     { "id": "dev", "match": ["src/app/dev/"], "limitGzipBytes": null }
   ],
   "forbiddenInFirstScreen": ["/pixi.js/", "/pixi.js@", "/@pixi/"],

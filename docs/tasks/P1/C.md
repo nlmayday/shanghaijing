@@ -182,17 +182,17 @@
     - [x] 进样张页
   - 完成标准：测试通过；试玩清单第 14、15 步可完成（测试已通过，全部 vitest 与 `make check`；试玩清单第 14、15 步待 A 线世界循环与 D12 部署后在浏览器里验证，未勾。完成说明：①往返时延来自 net 层心跳确认（`ConnectionState.rttMs`，更新不触发订阅，HUD 轮询读），弱网阈值 `world/net-config.json` 的 `weakRttMs`=300 为工程初值（ISS-156⑥ 已登记由 UX 定）；②`netLevelOf` 改四态，连接中与握手中算重连中；③重连后 `world/reenter.ts` 在“掉线后再上线”时重发 `EnterWorldRequest`（带当前地图哈希），服务端回 RESUME 快照由状态层整体替换，被拒时提示错误码文案；“重连后冷却与新快照一致”这一条测的是状态层替换后读到的值，HUD 上的冷却显示随 P1-C10；④“重连中禁用技能键”：技能区在 P1-C10，本任务提供 `skillLockReason(net)`，C10 接入后才有按钮可禁用，该条的按钮侧断言随 C10 补；⑤复活：`world/respawn.ts` 管发请求、等待、失败原因，结果未知时先标记已查询再沿用原请求 ID 重试；复活按钮用通用服务器按钮五态，样张页「death」「net-status」；⑥被顶号与登录失效只跳 `#/` 登录页，不主动注销令牌；⑦`client.network.changed` 的 loss 上报 null、UI-HUD-006 复活点名称固定，见 ISS-157；⑧包体积：首屏 57.3 KB 不变，首屏加登录前 63.9 KB 不变，HUD 分包 4.0 → 5.4 KB，世界分包 218.0 → 231.0 KB，进入装配分包 40.4 → 39.2 KB）
 
-- [ ] **P1-C13 客户端埋点发送**（S；依赖 P1-D10）
+- [x] **P1-C13 客户端埋点发送**（S；依赖 P1-D10）
   - 依据：`06_data/03`§1、§2、§9；`04_ux/02`§12；NFR-OBS-001、NFR-OBS-004
   - 测试先行（vitest）：
-    - [ ] 事件带标准信封里客户端能填的字段（事件名、版本、会话、平台、输入方式、构建版本）
-    - [ ] 批量发送；发送失败丢弃并计数，不阻塞界面
-    - [ ] 事件内容里不出现密码、令牌、聊天正文
-    - [ ] `screen_id`、`action_id` 用稳定标识，不用按钮中文
+    - [x] 事件带标准信封里客户端能填的字段（事件名、版本、会话、平台、输入方式、构建版本）
+    - [x] 批量发送；发送失败丢弃并计数，不阻塞界面
+    - [x] 事件内容里不出现密码、令牌、聊天正文
+    - [x] `screen_id`、`action_id` 用稳定标识，不用按钮中文
   - 实现：
-    - [ ] `web/src/telemetry/`：队列、批量、采样率
-    - [ ] `client.performance.sampled`（帧率分位、内存、场景）按采样率上报
-  - 完成标准：测试通过；D 线本地落盘文件里能查到本阶段各界面的 `ui.screen.loaded`
+    - [x] `web/src/telemetry/`：队列、批量、采样率
+    - [x] `client.performance.sampled`（帧率分位、内存、场景）按采样率上报
+  - 完成标准：测试通过；D 线本地落盘文件里能查到本阶段各界面的 `ui.screen.loaded`（测试已通过；落盘文件里的核对待 D11 部署后，未勾。完成说明：①发送器 `telemetry/sender.ts`，按 `POST /telemetry/v1/client-events` 的请求体（事件名、`schema_version`=1、`occurred_at_ms`、`platform`、`device_tier`、`input_type`、`fields`）；会话由服务端从 Bearer 令牌得到、构建版本不在服务端接受的信封里（服务端 `DisallowUnknownFields`），所以这两项客户端不填；②只发 `events.yaml` 登记为 `producer: client` 的 9 个事件，名单与登记清单有测试对照，不在清单里的丢弃并计数；字段名含口令、令牌、实名、聊天类词，或字符串值含当前会话令牌的事件丢弃并计数；`screen_id`、`action_id` 只收 ASCII 稳定标识；③批量上限与请求体上限在 `telemetry/telemetry-config.json`（maxBatch 50、maxBodyBytes 16384，工程初值，服务端 `IngestConfig` 由 D11 装配时给定，需不小于这两个值，见他方请求）；失败整批丢弃并计数，之后按指数退避（2 秒起，上限 60 秒）；没有会话令牌时事件留在队列（上限 500，超出丢最旧），拿到令牌后补发；④`client.performance.sampled` 由 `telemetry/perf.ts` 每 30 秒按帧间隔算 `fps_p50`、`fps_low1`（最慢 1% 帧）并带堆内存（浏览器没有则 null），按事件采样率 0.1 上报，接在世界会话帧循环里；⑤上报接线 `telemetry/boot.ts` 懒加载（单独分包 2.1 KB，新增预算类别 `telemetry` 上限 10 KB），账号会话分包与世界页各自用动态 import 接入；界面事件缓冲新增 `subscribe`；⑥包体积：首屏 57.3 → 57.4 KB，首屏加登录前 63.9 → 64.5 KB，session 分包 6.9 → 7.1 KB（余量 0.6 KB））
 
 - [ ] **P1-C14 试玩清单的端到端脚本与包体积检查**（M；依赖 P1-C04、P1-C11、P1-C12、P1-D12；服务端依赖 P1-A14、P1-A15、P1-B10）
   - 依据：`docs/tasks/README.md`§5；`docs/tasks/P1/README.md`“试玩清单”；`AGENTS.md`§6；NFR-MAINT-004

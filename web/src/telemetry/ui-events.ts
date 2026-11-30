@@ -36,6 +36,15 @@ export type UiEvent =
       readonly occlusion_ratio: number | null;
       readonly fps_band: "high" | "mid" | "low";
     }
+  | {
+      readonly name: "client.performance.sampled";
+      readonly sample_rate: number;
+      readonly foreground: boolean;
+      readonly scene: string;
+      readonly fps_p50: number;
+      readonly fps_low1: number;
+      readonly memory_mb: number | null;
+    }
   | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean };
 
 export interface UiTelemetry {
@@ -45,13 +54,22 @@ export interface UiTelemetry {
 export const noopTelemetry: UiTelemetry = { emit: () => undefined };
 
 /** 事件缓冲：埋点上报通道接入前，开发时可从这里读到最近的事件。 */
-export function createBufferedTelemetry(limit = 200): UiTelemetry & { readonly recent: () => readonly UiEvent[] } {
+export function createBufferedTelemetry(limit = 200): UiTelemetry & {
+  readonly recent: () => readonly UiEvent[];
+  readonly subscribe: (listener: (event: UiEvent) => void) => () => void;
+} {
   const buf: UiEvent[] = [];
+  const listeners = new Set<(event: UiEvent) => void>();
   return {
     emit(event) {
       buf.push(event);
       if (buf.length > limit) buf.shift();
+      listeners.forEach((l) => l(event));
     },
     recent: () => [...buf],
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
   };
 }

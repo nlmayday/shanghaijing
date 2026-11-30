@@ -93,6 +93,19 @@ export default function WorldPage(): ReactElement {
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
+  useEffect(() => {
+    // 世界页的事件并入账号会话建立的上报通道；直接打开世界页而没有账号会话时只留在本地缓冲。
+    let off = (): void => undefined;
+    let live = true;
+    void import("../telemetry/boot").then((m) => {
+      const sender = m.activeUploader();
+      if (live && sender !== null) off = m.forwardEvents(telemetry, sender);
+    }, () => undefined);
+    return () => {
+      live = false;
+      off();
+    };
+  }, [telemetry]);
   const subscribeHud = useCallback((refresh: () => void): (() => void) => {
     refreshers.current.add(refresh);
     return () => refreshers.current.delete(refresh);

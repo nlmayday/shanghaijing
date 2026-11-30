@@ -1,0 +1,11 @@
+{
+  "note": "客户端埋点上报参数，非玩法数值。批量与体积上限须不大于服务端 IngestConfig（P1-D11 装配时给定，暂用工程初值，见 C.md P1-C13 完成说明）；采样率按事件名，缺省 1",
+  "maxBatch": 50,
+  "maxBodyBytes": 16384,
+  "flushIntervalMs": 5000,
+  "queueLimit": 500,
+  "backoffBaseMs": 2000,
+  "backoffMaxMs": 60000,
+  "sampleRates": { "client.performance.sampled": 0.1 },
+  "perfIntervalMs": 30000
+}

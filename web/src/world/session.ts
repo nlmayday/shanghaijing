@@ -31,6 +31,16 @@ import type { UiTelemetry } from "../telemetry/ui-events";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
+import { createPerfSampler } from "../telemetry/perf";
+import telemetryConfig from "../telemetry/telemetry-config.json";
+
+const BYTES_PER_MB = 1024 * 1024;
+
+/** 浏览器给得出已用堆内存时返回兆字节（非标准接口，没有就是 null）。 */
+function heapMb(): number | null {
+  const mem = (performance as Performance & { readonly memory?: { readonly usedJSHeapSize: number } }).memory;
+  return mem === undefined ? null : Math.round(mem.usedJSHeapSize / BYTES_PER_MB);
+}
 
 const MM_PER_M = 1000;
 
@@ -192,9 +202,19 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     damageLayer.frame(t);
   };
 
+  const perf = createPerfSampler({
+    intervalMs: telemetryConfig.perfIntervalMs,
+    scene: "world",
+    sampleRate: telemetryConfig.sampleRates["client.performance.sampled"],
+    foreground: () => document.visibilityState === "visible",
+    memoryMb: heapMb,
+    emit: (e) => deps.telemetry.emit(e),
+  });
+
   const frame = (): void => {
     const t = now();
     const dt = scene.app.ticker.deltaMS;
+    perf.frame(dt, t);
     controller.frame(dt, t);
     const state = feed.store.get();
     if (!mismatchReported && state.phase === "ready" && state.mapContentHash !== bake.contentHash) {

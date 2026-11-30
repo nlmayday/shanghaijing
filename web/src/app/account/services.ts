@@ -27,15 +27,25 @@ export function getAccountServices(): AccountServices {
   const baseUrl = apiBase();
   const clientBuild = __SHJ_ASSET_BUILD__ ?? "dev";
   const call: typeof fetch = (input, init) => fetch(input, init);
+  const store = createAccountStoreWiring({ baseUrl, clientBuild, fetch: call });
+  const telemetry = createBufferedTelemetry();
+  // 上报模块懒加载，不进首屏与登录前分包；登录前缓冲的事件拿到会话后补发。
+  void import("../../telemetry/boot").then((m) => {
+    const token = (): string | null => {
+      const s = store.get().session;
+      return s.status === "authenticated" ? s.token : null;
+    };
+    m.forwardEvents(telemetry, m.startClientTelemetry({ baseUrl, getToken: token }));
+  }, () => undefined);
   services = {
-    store: createAccountStoreWiring({ baseUrl, clientBuild, fetch: call }),
+    store,
     probes: createBrowserProbes({
       fetch: call,
       baseUrl,
       manifestUrl: `${PACK_BASE}${MANIFEST_FILE}`,
       expectedBuild: __SHJ_ASSET_BUILD__,
     }),
-    telemetry: createBufferedTelemetry(),
+    telemetry,
     now: () => Date.now(),
     baseUrl,
     clientBuild,
