@@ -1,0 +1,292 @@
+package scene
+
+import (
+	"slices"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// Telemetry events of the cast state machine (06_data/03).
+const (
+	eventCastSubmitted = "combat.skill.cast_submitted"
+	eventCastResolved  = "combat.skill.resolved"
+)
+
+var _ cast.World = (*Scene)(nil)
+
+// Entity implements cast.World.
+func (s *Scene) Entity(id entity.ID) (*entity.Entity, bool) { return s.ents.Get(id) }
+
+// TestRange implements cast.World: the scene is a private test range
+// instance (P1-A19).
+func (s *Scene) TestRange() bool { return s.cfg.TestRange }
+
+// Stacks implements cast.World. Statuses arrive with P1-A11; until then
+// no entity holds any.
+func (s *Scene) Stacks(owner, holder *entity.Entity, status string) int { return 0 }
+
+// SetLoadout gives player e its loadout (join, tests) and builds its skill
+// view without telling the client (the snapshot carries it).
+func (s *Scene) SetLoadout(e *entity.Entity, lo entity.Loadout) {
+	e.Skills = lo
+	e.SkillView = s.skillView(e)
+}
+
+// UnlockSkills opens a GM debug unlock for e (gm UnlockSkills,
+// DEC-2026-106①) and returns the skills e may now equip.
+func (s *Scene) UnlockSkills(t zone.Tick, e *entity.Entity, gm port.GMCaller, all bool, ids []build.SkillID) []build.SkillID {
+	if s.cfg.Skills == nil {
+		return nil
+	}
+	s.cfg.Skills.OpenDebug(e, gm.SessionID, all, ids)
+	s.skillsChanged(t, e)
+	return s.cfg.Skills.UnlockedSkills(s, e)
+}
+
+// Equip sets e's active bar (0 or the error code).
+func (s *Scene) Equip(t zone.Tick, e *entity.Entity, bar []build.SkillID) pb.ErrorCode {
+	if s.cfg.Skills == nil {
+		return pb.ErrorCode_ERROR_CODE_INTERNAL
+	}
+	code := s.cfg.Skills.Equip(s, e, bar)
+	if code == 0 {
+		s.skillsChanged(t, e)
+	}
+	return code
+}
+
+// SwitchManual is the GM debug manual switch (gm SwitchManual).
+func (s *Scene) SwitchManual(t zone.Tick, e *entity.Entity, gm port.GMCaller, manual build.ManualID) pb.ErrorCode {
+	if s.cfg.Skills == nil {
+		return pb.ErrorCode_ERROR_CODE_INTERNAL
+	}
+	code := s.cfg.Skills.SwitchManual(s, e, gm.SessionID, manual)
+	if code == 0 {
+		s.skillsChanged(t, e)
+	}
+	return code
+}
+
+// SetNode changes e's realm node (breakthrough unlocks skills).
+func (s *Scene) SetNode(t zone.Tick, e *entity.Entity, node build.Node) {
+	e.Skills.Node = node
+	s.skillsChanged(t, e)
+}
+
+// EndGMSession closes every debug unlock the GM session opened in this
+// map; the persistent manual and bar apply again at once.
+func (s *Scene) EndGMSession(t zone.Tick, session string) {
+	if s.cfg.Skills == nil {
+		return
+	}
+	for _, e := range s.ents.All() {
+		if s.cfg.Skills.CloseDebug(e, session) {
+			s.skillsChanged(t, e)
+		}
+	}
+}
+
+// Interrupt applies an interrupt event of power to e's cast (P1-A11's
+// controls call it).
+func (s *Scene) Interrupt(t zone.Tick, e *entity.Entity, power int) error {
+	if s.cfg.Skills == nil {
+		return nil
+	}
+	o, err := s.cfg.Skills.Interrupt(e, power, t.At)
+	if err != nil || !o.End {
+		return err
+	}
+	s.cooldownSync(t, e, o.Cast.Skill)
+	s.resolved(t, e, o)
+	return nil
+}
+
+// skillView is e's current skill bar view; nil without the machine.
+func (s *Scene) skillView(e *entity.Entity) *pb.SelfSkillsChanged {
+	m := s.cfg.Skills
+	if m == nil || e.Kind != entity.Player {
+		return nil
+	}
+	v := &pb.SelfSkillsChanged{Skills: m.Displays(s, e), BasicAttackSkillId: string(e.Skills.Basic), ManualId: string(m.Manual(e))}
+	for _, id := range m.Bar(e) {
+		v.EquippedSkillIds = append(v.EquippedSkillIds, string(id))
+	}
+	for _, id := range m.UnlockedSkills(s, e) {
+		v.UnlockedSkillIds = append(v.UnlockedSkillIds, string(id))
+	}
+	return v
+}
+
+// skillsChanged rebuilds e's view and, when it differs, sends it to the
+// player (DEC-2026-131).
+func (s *Scene) skillsChanged(t zone.Tick, e *entity.Entity) {
+	v := s.skillView(e)
+	if v == nil || sameView(v, e.SkillView) {
+		return
+	}
+	e.SkillView = v
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
+		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_SelfSkillsChanged{SelfSkillsChanged: v}}})
+}
+
+func sameView(a, b *pb.SelfSkillsChanged) bool {
+	if b == nil || len(a.Skills) != len(b.Skills) {
+		return false
+	}
+	for i := range a.Skills {
+		if a.Skills[i] != b.Skills[i] {
+			return false
+		}
+	}
+	return a.ManualId == b.ManualId && a.BasicAttackSkillId == b.BasicAttackSkillId &&
+		slices.Equal(a.EquippedSkillIds, b.EquippedSkillIds) && slices.Equal(a.UnlockedSkillIds, b.UnlockedSkillIds)
+}
+
+// skillCommand handles SkillSubmit and SkillCancel; it reports whether
+// cmd was one.
+func (s *Scene) skillCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) bool {
+	switch p := cmd.Envelope.GetPayload().(type) {
+	case *pb.Envelope_SkillSubmit:
+		if s.cfg.Skills != nil {
+			s.submit(t, cmd, e, p.SkillSubmit)
+		}
+	case *pb.Envelope_SkillCancel:
+		if s.cfg.Skills != nil {
+			s.cancel(t, cmd, e, p.SkillCancel.GetCastSeq())
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+func (s *Scene) submit(t zone.Tick, cmd *port.Command, e *entity.Entity, in *pb.SkillSubmit) {
+	req := cast.Request{Seq: in.GetCastSeq(), Skill: build.SkillID(in.GetSkillId()), Target: entity.ID(in.GetTargetEntityId())}
+	if p := in.GetTargetPosition(); p != nil {
+		req.Point, req.HasPoint = geom.Pt{X: int64(p.GetXMm()), Y: int64(p.GetYMm())}, true
+	}
+	if f := in.GetFacing(); f != nil {
+		req.Facing, req.HasFacing = f.GetAngleMdeg(), true
+	}
+	mp := e.Combat.MP
+	if code := s.cfg.Skills.Submit(s, e, req, t.At); code != 0 {
+		s.reply(t, cmd, e, code)
+		return
+	}
+	s.emitTelemetry(t, e, eventCastSubmitted,
+		telemetry.String("skill_id", in.GetSkillId()), telemetry.Int("cast_seq", int64(req.Seq)),
+		telemetry.Int("resource_before", mp), telemetry.String("target_type", e.Cast.Contract.TargetRule))
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
+		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{CastStarted: wsync.CastStarted(e, t.At, true)}}})
+	s.Emit(t, wsync.Event{Subject: e.ID, Others: true,
+		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{CastStarted: wsync.CastStarted(e, t.At, false)}}})
+}
+
+func (s *Scene) cancel(t zone.Tick, cmd *port.Command, e *entity.Entity, seq uint32) {
+	o, code := s.cfg.Skills.Cancel(e, seq, t.At)
+	if code != 0 {
+		s.reply(t, cmd, e, code)
+		return
+	}
+	s.resolved(t, e, o)
+}
+
+// reply answers a refused command with an ErrorReply carrying its
+// request ID (the player-facing text is the client's).
+func (s *Scene) reply(t zone.Tick, cmd *port.Command, e *entity.Entity, code pb.ErrorCode) {
+	if s.cfg.Downlink == nil || e.Conn == "" {
+		return
+	}
+	_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: cmd.Envelope.GetRequestId(), ServerTick: t.Seq,
+		Payload: &pb.Envelope_Error{Error: &pb.ErrorReply{Code: code}}}})
+}
+
+// timeline steps every cast to the tick's time in entity order: the
+// commit point spends and starts the cooldown, the end resolves; a caster
+// no longer alive aborts its cast.
+func (s *Scene) timeline(t zone.Tick) {
+	m := s.cfg.Skills
+	if m == nil {
+		return
+	}
+	for _, e := range s.ents.All() {
+		if !e.Cast.Active {
+			continue
+		}
+		if !e.Alive {
+			if o, ok := m.Abort(e); ok {
+				s.resolved(t, e, o)
+			}
+			continue
+		}
+		o := m.Step(e, t.At)
+		if o.Commit && !o.Cast.Basic {
+			s.cooldownSync(t, e, o.Cast.Skill)
+		}
+		if o.End {
+			s.resolved(t, e, o)
+		}
+	}
+}
+
+// resolved announces the end of a cast to the caster (with its cast_seq)
+// and its onlookers, and records combat.skill.resolved.
+func (s *Scene) resolved(t zone.Tick, e *entity.Entity, o cast.Outcome) {
+	c := &o.Cast
+	msg := func(seq uint32) *pb.WorldEvent {
+		return &pb.WorldEvent{Event: &pb.WorldEvent_SkillResolved{SkillResolved: &pb.SkillResolved{RootEventId: c.Root,
+			CasterEntityId: uint64(e.ID), SkillId: string(c.Skill), CastSeq: seq, Outcome: o.Result, InterruptReason: o.Reason}}}
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: msg(c.Seq)})
+	s.Emit(t, wsync.Event{Subject: e.ID, Others: true, Msg: msg(0)})
+	s.emitTelemetryMarked(t, e, c.TestMarked, eventCastResolved,
+		telemetry.String("skill_id", string(c.Skill)), telemetry.Int("cast_seq", int64(c.Seq)), telemetry.Int("hit_count", 0),
+		telemetry.Bool("effective", o.Result == pb.CastOutcome_CAST_OUTCOME_COMMITTED), telemetry.String("interrupt_reason", o.Reason))
+}
+
+// cooldownSync tells the player its new cooldown of skill.
+func (s *Scene) cooldownSync(t zone.Tick, e *entity.Entity, id build.SkillID) {
+	if e.Kind != entity.Player {
+		return
+	}
+	cd, ok := e.Combat.CooldownOf(string(id))
+	if !ok {
+		return
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CooldownSync{CooldownSync: &pb.CooldownSync{
+		Cooldowns: []*pb.CooldownEntry{{SkillId: cd.Skill, ReadyAtUnixMs: int64(cd.ReadyAt), TotalMs: uint32(cd.Total)}}}}}})
+}
+
+func (s *Scene) emitTelemetry(t zone.Tick, e *entity.Entity, name string, fields ...telemetry.Field) {
+	s.emitTelemetryMarked(t, e, e.Cast.TestMarked, name, fields...)
+}
+
+func (s *Scene) emitTelemetryMarked(t zone.Tick, e *entity.Entity, marked bool, name string, fields ...telemetry.Field) {
+	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: name, Class: telemetry.ClassTelemetry, OccurredUnixMs: int64(t.At),
+		ServerTick: t.Seq, Character: int64(e.Character), TestMarked: marked || s.cfg.TestRange, Fields: fields})
+}
+
+// lockSync tells each player its move locks when they changed since the
+// last time (DEC-2026-120①); the snapshot carries the current set.
+func (s *Scene) lockSync(t zone.Tick) {
+	for _, e := range s.ents.All() {
+		if e.Kind != entity.Player {
+			continue
+		}
+		l := e.MoveLocks()
+		if l == e.SentLocks {
+			continue
+		}
+		e.SentLocks = l
+		s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_MoveLockSync{
+			MoveLockSync: &pb.MoveLockSync{Reasons: wsync.LockReasons(l)}}}})
+	}
+}

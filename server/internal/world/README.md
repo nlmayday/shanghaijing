@@ -20,6 +20,7 @@
 | `attrs` | 属性聚合接入（P1-A08）：实体来源变化时整体重算（先永久层后战斗层），当前生命灵力经 `attr.FollowMax` 跟随；提供者 `Realm`（裸装加基础暴击与灵力恢复）、`GM`；怪物面板 `Monster`（`matrix.MonsterPanel`）；`Calls()` 计数供“来源不变不聚合”断言 |
 | `port` | 跨线值类型与接口（P1-S04） |
 | `combat`、`combat/api` | 内容接口与拒绝码映射（P1-S06） |
+| `combat/cast` | 技能施放状态机（P1-A09）：`Book` 取 `bind.TimelineKit` 的合同与功法机制（与时间轴内核同一份），`Machine` 玩家怪物共用，校验、前摇、提交（扣灵力、记冷却绝对到期）、后摇、取消、打断（`combat.Interrupt`）、中止；调试解锁只在会话内存、需构建开关且 GM 会话或试验场（DEC-2026-106①）；技能显示数据 `SkillDisplay` |
 
 ## 1. 跨线接口（P1-S04）
 
@@ -56,6 +57,7 @@
 | `EffectiveMoveSpeed(s Snapshot)` | 快照 | `int64`（毫米/秒） | 移动预算与路径校验（P1-A04、A05） |
 | `RegenMP(mp, mpMax, regenBPS, elapsed, carry)` | 当前与上限灵力、`MP_REGEN`、经过毫秒、余数 | 新灵力、新余数 | 每 tick 效果阶段（P1-A08） |
 | `realm.Anchors(p, node)`、`realm.NakedSources(p, node, class)` | 境界参数、节点、门派 | 锚点；裸装来源 | 角色进图、突破时换 `attrs.Realm`（P1-A08） |
+| `realm.CharacterSources(p, node, class, base)` | 境界参数、节点、门派、基础暴击与灵力恢复 | 裸装加三条基础来源 | `attrs.Realm` 与 `sim` 同调（P1-A09 收拢） |
 | `matrix.MonsterPanel(p, tier, anchors)` | 怪物层级与节点锚点 | 生命、防御、攻击上下限、普攻周期 | 怪物生成（P1-A08、A13） |
 
 ### 2.2 伤害、护盾、持续伤害（`rules/combat`）

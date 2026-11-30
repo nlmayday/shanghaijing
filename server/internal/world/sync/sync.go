@@ -57,7 +57,10 @@ type Views interface {
 type Event struct {
 	Subject entity.ID
 	Private bool
-	Msg     *pb.WorldEvent
+	// Others: the event goes to the observers only, not to Subject (the
+	// subject gets its own copy, e.g. CastStarted with its cast_seq).
+	Others bool
+	Msg    *pb.WorldEvent
 }
 
 // Correction is a position correction for a player this tick.
@@ -188,7 +191,7 @@ func (s *Syncer) scan(t Tick) {
 		k := keyOf(e)
 		l, ok := s.last[e.ID]
 		s.last[e.ID] = lastState{key: k, seen: t.Seq}
-		s.cur = append(s.cur, entState{e: e, key: k, changed: !ok || l.key != k})
+		s.cur = append(s.cur, entState{e: e, key: k, changed: !ok || l.key != k, at: t.At})
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 )
@@ -23,6 +24,7 @@ type entState struct {
 	moveSz  int // encoded size as a repeated field, tag included
 	app     *pb.EntityAppearance
 	appSz   int
+	at      num.Millis // tick time (casting remainders)
 }
 
 // fieldSize is the encoded size of an embedded message of n bytes in a
@@ -73,6 +75,8 @@ func (st *entState) appearance() *pb.EntityAppearance {
 			LifeState:          lifeOf(e),
 			Hp:                 e.Combat.HP,
 			HpMax:              stat(e, attr.StatHPMax),
+			Casting:            CastStarted(e, st.at, false),
+			Rank:               rankOf(e.Profile.Rank),
 		}
 		if e.Kind == entity.Player {
 			st.app.CharacterId = strconv.FormatInt(int64(e.Character), 10)
@@ -94,7 +98,7 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 		MapContentHash:   s.cfg.ContentHash,
 		TickHz:           s.cfg.TickHz,
 		ServerTimeUnixMs: int64(t.At),
-		Self:             selfState(e),
+		Self:             selfState(e, t.At),
 	}
 	if t.Views == nil {
 		return snap
@@ -107,7 +111,7 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 	return snap
 }
 
-func selfState(e *entity.Entity) *pb.SelfState {
+func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 	p := e.Move.Pos()
 	self := &pb.SelfState{
 		EntityId:     uint64(e.ID),
@@ -122,6 +126,13 @@ func selfState(e *entity.Entity) *pb.SelfState {
 		Mp:           e.Combat.MP,
 		MpMax:        stat(e, attr.StatMPMax),
 		PanelVersion: e.Stats.PanelVersion,
+		Casting:      CastStarted(e, at, true),
+		MoveLocks:    LockReasons(e.MoveLocks()),
+		RealmNode:    uint32(e.Skills.Node),
+	}
+	if v := e.SkillView; v != nil {
+		self.Skills, self.EquippedSkillIds, self.BasicAttackSkillId = v.Skills, v.EquippedSkillIds, v.BasicAttackSkillId
+		self.UnlockedSkillIds, self.ManualId = v.UnlockedSkillIds, v.ManualId
 	}
 	for i, id := range attr.AllStats() {
 		self.Stats = append(self.Stats, &pb.StatEntry{StatId: string(id), Value: e.Stats.Values[i]})

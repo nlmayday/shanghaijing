@@ -56,6 +56,8 @@ func (s *Scene) attrSync(t zone.Tick, e *entity.Entity, old *[attr.NumStats]int6
 
 // regen restores mana by MP_REGEN for the time since the previous tick
 // (02_requirements/05 §2.1, regen_in_combat true), living entities only.
+// It runs when a tick begins, before its commands, as the timeline
+// kernel restores before its casts (P1-A09 runtime and kernel agree).
 func (s *Scene) regen(t zone.Tick) {
 	elapsed := t.At - s.regenAt
 	if !s.regenSeen {

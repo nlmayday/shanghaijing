@@ -129,25 +129,26 @@
   - 完成标准：测试通过；TC-HP-001 在运行时路径上通过；聚合调用次数计数器断言：来源不变时推进 100 个 tick，`attr.Aggregate` 调用 0 次
   - 交付说明：`entity.Entity` 加 `Attrs`（`entity.Attributes`：来源提供者表按 `ProviderKey` 替换、节点锚点、可选基础面板、待重算标记、面板版本、永久层明细 `Panel`）与战斗组件 `Combat`（当前生命、灵力、灵力余数 `MPCarry`、护盾 `[]combat.Shield`、普攻周期 `Interval`、冷却表；动作状态沿用 `Entity.Action`）。改提供者只置待重算；`world/attrs.Aggregator.Refresh` 对待重算的实体 `attr.Collect` 后先聚合永久层（存 `Attrs.Panel`）再聚合战斗层（整体替换 `Entity.Stats`），版本加 1，当前生命、灵力只经 `attr.FollowMax` 跟随新上限（规则 A3）；`Calls()` 计数 `attr.Aggregate` 与 `attr.WithCombatSources` 调用。`scene.Config.Attr` 非空即启用：每 tick 在移动阶段开头重算一次（同 tick 移动即用新移速；效果阶段挂上的来源下一 tick 生效），玩家重算后只给本人发 `AttributesSync`（变化的属性与面板版本）；效果阶段按 `MP_REGEN` 回灵力（活着的实体，按距上一 tick 的毫秒数，`attr.RegenMP` 新增到公式库：万分比×毫秒为单位的余数精确结转，满了丢余数，与时间轴同口径）。提供者：`attrs.Realm`（`realm.NakedSources` 裸装加基础暴击、暴击倍率、灵力恢复 150，即 `attrs.Base`，`attrs.BaseFrom` 从 `crit.base_rate`、`crit.damage_multiplier` 与 `resource_rules.base_regen_bps_ref` 读，与 `sim` 的 `bodyKit.Naked` 同值）、`attrs.GM`（GM 改属性，键 `effect/gm`，清除即 `Drop`）。怪物：`attrs.Monster` 由 `matrix.MonsterPanel`（10§2）给出生命、防御、攻击上下限与普攻周期，作为实体的基础面板（`SetBase`），之后的战斗来源经 `attr.WithCombatSources` 叠加；怪物移速不在模型里，由 A13 按模板给。`attrs.Fill` 供新生实体满血满灵力。测试：剑修（`qmj`）节点 1 战斗层 7 项等于测试里 `attr.Aggregate(NakedSources+基础)` 的结果，且生命、防御、灵力、移速等于裸装来源原值；怪物 `NORMAL_MELEE`、`ELITE` 节点 3 等于 `MonsterPanel`；TC-HP-001（40000→30000→40000，当前 35000 → 30000 → 30000）；GM 加防御后清除，面板逐项回到原值、版本 3；场景内来源不变 100 tick 聚合 0 次，GM 改动当 tick 重算并发 `AttributesSync`；场景内 10 秒回灵力 13（90×1.5%×10 向下取整），死亡不回
 
-- [ ] **P1-A09 技能施放状态机**（M；依赖 P1-A08、P1-S02）
+- [x] **P1-A09 技能施放状态机**（M；依赖 P1-A08、P1-S02）
   - 依据：`02_requirements/04`§2.2、§11；`02_requirements/05`§7.0、§10.4；`06_data/04`§5.3；`05_technology/01`§8.2“普攻/技能提交”一行；FR-CBT-001、FR-CBT-002
   - 测试先行：
-    - [ ] 状态迁移：空闲、前摇、提交、后摇、空闲；每一步的时刻等于技能合同的 `windup_ms`、`commit_at_ms`、`recovery_ms`
-    - [ ] 资源不足、冷却中、超距、目标非法、动作锁定中：拒绝并返回各自的错误码，不扣资源
-    - [ ] 冷却在提交时记录结束时刻；最终冷却与普攻间隔不低于底线（TC-CAP-003、TC-CAP-004 的输入）
-    - [ ] 前摇期间取消：按技能的取消规则处理；提交后不能取消
-    - [ ] 可打断技能在前摇期间收到足够强度的打断事件：不结算效果，按默认规则扣一半灵力并进入一半冷却；同一施法只接受第一个打断
-    - [ ] 前摇不足 0.6 秒的技能默认不可打断；断岳、青冥剑阵默认可打断
-    - [ ] 同一实体同一时刻只有一个主动技能在施放
-    - [ ] 未解锁的技能（按 `unlock_node`）被拒绝；调试解锁开关打开后放行，但只对带 GM 权限的会话与试验场实例放行：普通会话、正式构建配置下开关打开也被拒绝
-    - [ ] 调试解锁后装配规则照常校验：第 4 个主动槽、超过 2 个当前功法专属主动、终式在非对应功法下装配都被拒绝（04§2.2，DEC-2026-106①）
-    - [ ] 解锁状态不写入角色持久数据（保存再加载角色后仍按节点解锁）；GM 会话结束后解锁立即失效，后续施放被拒绝
-    - [ ] 带解锁状态产生的战斗记录与资产带测试标记（DEC-2026-106①）
+    - [x] 状态迁移：空闲、前摇、提交、后摇、空闲；每一步的时刻等于技能合同的 `windup_ms`、`commit_at_ms`、`recovery_ms`
+    - [x] 资源不足、冷却中、超距、目标非法、动作锁定中：拒绝并返回各自的错误码，不扣资源
+    - [x] 冷却在提交时记录结束时刻；最终冷却与普攻间隔不低于底线（TC-CAP-003、TC-CAP-004 的输入）
+    - [x] 前摇期间取消：按技能的取消规则处理；提交后不能取消
+    - [x] 可打断技能在前摇期间收到足够强度的打断事件：不结算效果，按默认规则扣一半灵力并进入一半冷却；同一施法只接受第一个打断
+    - [x] 前摇不足 0.6 秒的技能默认不可打断；断岳、青冥剑阵默认可打断
+    - [x] 同一实体同一时刻只有一个主动技能在施放
+    - [x] 未解锁的技能（按 `unlock_node`）被拒绝；调试解锁开关打开后放行，但只对带 GM 权限的会话与试验场实例放行：普通会话、正式构建配置下开关打开也被拒绝
+    - [x] 调试解锁后装配规则照常校验：第 4 个主动槽、超过 2 个当前功法专属主动、终式在非对应功法下装配都被拒绝（04§2.2，DEC-2026-106①）
+    - [x] 解锁状态不写入角色持久数据（保存再加载角色后仍按节点解锁）；GM 会话结束后解锁立即失效，后续施放被拒绝
+    - [x] 带解锁状态产生的战斗记录与资产带测试标记（DEC-2026-106①）
   - 实现：
-    - [ ] `world/combat/cast`：数据驱动的施放状态机，玩家与怪物共用
-    - [ ] 与 P0 时间轴仿真内核共用技能合同的解释代码：合同校验与冷却用 `rules/skill`（`ValidateContract`、`CooldownEnd`、`FinalCooldown`、`BasicInterval`），功法机制读 `timeline.Mechanics`（由 `gamedata/bind.Timeline` 从正式配置生成）；需要从 `timeline` 内部提出可复用的函数时在本线内重构，不复制
-    - [ ] 发 `combat.skill.cast_submitted`、`combat.skill.resolved`（带 `interrupt_reason`）
+    - [x] `world/combat/cast`：数据驱动的施放状态机，玩家与怪物共用
+    - [x] 与 P0 时间轴仿真内核共用技能合同的解释代码：合同校验与冷却用 `rules/skill`（`ValidateContract`、`CooldownEnd`、`FinalCooldown`、`BasicInterval`），功法机制读 `timeline.Mechanics`（由 `gamedata/bind.Timeline` 从正式配置生成）；需要从 `timeline` 内部提出可复用的函数时在本线内重构，不复制
+    - [x] 发 `combat.skill.cast_submitted`、`combat.skill.resolved`（带 `interrupt_reason`）
   - 完成标准：测试通过；用同一技能配置跑运行时和 P0 仿真内核（`timeline.Run`），60 秒木桩的事件时刻序列一致
+  - 交付说明：`world/combat/cast`：`Book`（`NewBook(src, bundle, bind.Timeline 的 kit)`）的技能合同直接取 `TimelineKit` 的 `ManualKit.Skills`（与时间轴内核同一份解释，普攻冷却即门派基础普攻间隔），其余行（怪物、神通）经 `kit.Contract`；功法机制 `Mechanics(manual, node)` 即 `kit.MechanicsAt`；技能显示数据 `SkillDisplay` 名称、图标、`movement_rule` 取技能行，距离、形状、尺寸、耗费、冷却取合同。`Machine` 玩家与怪物共用：`Submit` 依次校验存活、`cast_seq`（不新于已受理的回 `PROTOCOL_VIOLATION`）、技能存在（`SKILL_UNKNOWN`）、本门派且已解锁（`SKILL_NOT_UNLOCKED`）、已装配（`SKILL_NOT_EQUIPPED`，普攻不占槽）、无施法且非动作锁定（`SKILL_ACTION_LOCKED`）、冷却（普攻按 `BasicReady`）、灵力（`SKILL_INSUFFICIENT_RESOURCE`）、`Mechanics` 的 `Require` 资源（`SKILL_CONDITION_UNMET`，层数经 `World.Stacks`，A11 前恒为 0）、目标（指向类要存活的他人，`SKILL_INVALID_TARGET`）与距离（中心距 ≤ `range_m`，含边界；落点类量落点，`SKILL_OUT_OF_RANGE`；`range_m` 为 null 即 0 时不校验，见 ISS-163），拒绝不改任何状态；受理即 `skill.StartCast`，普攻按 `skill.BasicInterval` 记下次可用；`Step` 用 `skill.StepCast`，过提交点扣灵力、`skill.CooldownEnd` 记绝对到期；`Cancel` 按 `cancel_rule`（`DEFAULT`/`BEFORE_COMMIT` 前摇可取消，`NONE` 不可，提交后与其他序号回 `SKILL_NOT_CANCELLABLE`，ISS-163）；`Interrupt` 走 `combat.Interrupt`（`Mechanics.Interrupts` 覆盖默认比例），成功即结束施法、扣一半灵力、进入一半冷却，施法已结束故迟到的打断不再扣；`Abort` 用于死亡与离图。前摇加后摇为 0 的瞬发不置 `ActionCasting`（不打断移动），其余施法期间（前摇与后摇）锁定移动。可否打断取技能行 `interruptible`，测试核对剑修 8 技能与 `combat.DefaultInterruptible` 一致（断岳、青冥剑阵为真）。调试解锁（DEC-2026-106①）：`entity.Loadout.Debug` 只在会话内存，`Persistent()` 去掉它；只在 `Config.DebugUnlock`（正式构建关）且会话有 GM 权限（`Entity.GMSession`）或在试验场实例（`scene.Config.TestRange`）时生效；`Equip` 在调试解锁下照常调 `skill.ValidateBar`（槽位按最高槽位节点、解锁按调试范围放开，第 4 槽、他功法终式仍拒），`SwitchManual` 只改会话内功法，`CloseDebug`/`scene.EndGMSession` 立即回到持久的功法与技能栏；带调试解锁或在试验场的施法 `Casting.TestMarked`，埋点 `TestMarked`。`world/scene`：`SkillSubmit`/`SkillCancel` 命令进施放机，拒绝回带原 `request_id` 的 `ErrorReply`；施法开始给本人发带 `cast_seq` 的 `CastStarted`、给可见者发 `cast_seq=0` 的一份（`sync.Event.Others`），结束同样发 `SkillResolved`，提交时给本人发 `CooldownSync`；埋点 `combat.skill.cast_submitted`（`skill_id`、`cast_seq`、`resource_before`、`target_type`）与 `combat.skill.resolved`（`hit_count` 由 A10 填、`effective`、`interrupt_reason`）；技能时间轴阶段按实体顺序推进施法，非存活中止；灵力恢复改在每个 tick 开头（命令之前）结算，与时间轴内核先回灵后选技能同序。协议任务 b 的填值：`SelfState.skills`、`equipped_skill_ids`、`basic_attack_skill_id`、`unlocked_skill_ids`、`manual_id`、`realm_node`（取 `Entity.SkillView`，由场景在装配变化时重建）、`SelfState.casting`、`EntityAppearance.casting`（`windup_remaining_ms` 按观察时刻）、`SelfState.move_locks` 与 `WorldEvent.move_lock_sync`（施法、非存活、硬控三种原因，原因集合变化的 tick 只发本人）、`EntityAppearance.rank`（`Profile.Rank` 取 `monster_templates.rank`，玩家与木桩不填）、`PositionCorrection.server_tick`；新增 `WorldEvent.self_skills_changed = 12`（`SelfSkillsChanged`：`skills` 1、`equipped_skill_ids` 2、`basic_attack_skill_id` 3、`unlocked_skill_ids` 4、`manual_id` 5，`published.txt` 只追加），`scene.UnlockSkills`、`Equip`、`SwitchManual`、`SetNode`、`EndGMSession` 改变视图时发。与时间轴一致：节点 3 剑修按 `qmj_a1`、`qmj_a2`、`qmj_a3` 优先、其间普攻，60 秒木桩（末段灵力受限），运行时与 `timeline.Run` 的施法与提交时刻逐条相同（190 条）。`world.Service` 的 GM 接口（`UnlockSkills`、`SwitchManual`）仍是空实现，调度到地图循环随 P1-A16/D07 接 `scene` 的同名方法
 
 - [ ] **P1-A10 命中几何、目标合法性与预警**（M；依赖 P1-A09、P1-A02）
   - 依据：`02_requirements/04`§4.2；`02_requirements/05`§4.4 的前两步；`02_requirements/09`§3.1 末段、§3.3；`04_ux/02`§9；FR-CBT-001、FR-CBT-003
@@ -314,9 +315,9 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
-| 2026-11-30 | 主持人（DEC-2026-131） | A09 另做：新增 `WorldEvent.self_skills_changed`（完整 skills 列表，协议增量、published.txt 追加），GM 解锁、切功法、境界节点解锁等任何改变已装配技能的操作都发；客户端整体替换技能栏并删掉 range_mm=0“距离未知”的过渡分支（A09 合入时一并改 web/ 或登记 C 线）。A15 读地图源 `respawn_points.name_key` 填复活点名称键 | 待处理 |
-| 2026-11-30 | 协议任务 b（1230245，DEC-2026-128b） | 新字段由 A 线填值：A09 随做——`EntityAppearance.rank`（world/sync/build.go）、`SelfState.move_locks` 与 `WorldEvent.move_lock_sync` 的施法/非存活/硬控原因、`PositionCorrection.server_tick`（world/scene/scene.go 组装处），以及 `SelfState.skills`（SkillDisplay，含 range_mm）；A15 填 `SelfState.respawn_point_name_key` 与发给死者本人的 `EntityDied.respawn_point_name_key`。A09 合入前客户端把 range_mm=0 当“距离未知”、不做超距提示、普攻不追击 | 待处理 |
+| 2026-11-30 | 主持人（DEC-2026-131） | A09 另做：新增 `WorldEvent.self_skills_changed`（完整 skills 列表，协议增量、published.txt 追加），GM 解锁、切功法、境界节点解锁等任何改变已装配技能的操作都发；客户端整体替换技能栏并删掉 range_mm=0“距离未知”的过渡分支（A09 合入时一并改 web/ 或登记 C 线）。A15 读地图源 `respawn_points.name_key` 填复活点名称键 | A09 部分已完成（a/P1-A09）：`self_skills_changed = 12` 与五处发送、web 删去 `rangeKnown` 分支；客户端收到该事件整体替换技能栏已登记 C 线；A15 部分待办 |
+| 2026-11-30 | 协议任务 b（1230245，DEC-2026-128b） | 新字段由 A 线填值：A09 随做——`EntityAppearance.rank`（world/sync/build.go）、`SelfState.move_locks` 与 `WorldEvent.move_lock_sync` 的施法/非存活/硬控原因、`PositionCorrection.server_tick`（world/scene/scene.go 组装处），以及 `SelfState.skills`（SkillDisplay，含 range_mm）；A15 填 `SelfState.respawn_point_name_key` 与发给死者本人的 `EntityDied.respawn_point_name_key`。A09 合入前客户端把 range_mm=0 当“距离未知”、不做超距提示、普攻不追击 | A09 部分已完成（a/P1-A09）；A15 部分待办 |
 | 2026-11-29 | C 线（P1-C05，120c750） | 世界下行口径，A06/A07/A15/A16 实现时按此写测试：① 快照里 self 与实体位置以同一 `server_tick` 为基准，`moves` 不含自己（自身位置只经快照、复活结果、纠正更新）；② `WorldTickUpdate` 信封 `server_tick` 严格递增（客户端丢弃不递增的增量）；③ 实体停止时最后发一次 `state=IDLE` 的移动；④ 复活点在视野外时发 `entities_left`，视野内复活按瞬移；⑤ `RespawnResult` 只发本人，`server_tick` 不要求递增 | ①–④ 已按此实现并有测试（P1-A07，`world/sync`）；⑤ 归 P1-A15 |
-| 2026-11-29 | C 线（P1-C07，ISS-152） | 客户端追击要知道自身普攻的合法距离：请在 `SelfState`（或进图握手）下发普攻技能的 `range_mm`（取自技能表，同一份数据），P1-A09 之前定字段；客户端在此之前用占位 2000 毫米，服务端距离校验不受影响 | 待办 |
-| 2026-11-29 | C 线（P1-C09，ISS-156） | 目标框要显示怪物层级（普通、精英、首领），客户端不镜像配置表也不读 `data/config`：请在 `EntityAppearance` 下发 `rank`（取自怪物模板的层级字段，枚举或字符串由协议任务定），归 S04/S06 之后的协议任务；下发前目标框不显示层级，位置已留出 | 待处理 |
-| 2026-11-29 | C 线（P1-C10，ISS-159） | 技能区要显示与预览技能，客户端不读 `data/config`：请在 `SelfState`（或进图握手）按装配与解锁的技能下发每个技能的 `aim_kind`（目标、方向、落点、自身）、`shape` 与尺寸（`radius_mm`、`angle_mdeg`、`length_mm`、`width_mm`，与 `WarningShape` 同口径）、`range_mm`、耗费与资源种类；P1-A09 之前定字段。下发前客户端用 `web/src/world/skill-display.json` 的占位副本；另请把 `SKILL_CONDITION_UNMET` 随 s/P1-S04-S06 合入 main | 待办 |
+| 2026-11-29 | C 线（P1-C07，ISS-152） | 客户端追击要知道自身普攻的合法距离：请在 `SelfState`（或进图握手）下发普攻技能的 `range_mm`（取自技能表，同一份数据），P1-A09 之前定字段；客户端在此之前用占位 2000 毫米，服务端距离校验不受影响 | 已完成（a/P1-A09，`SelfState.skills` 普攻行的 `range_mm`） |
+| 2026-11-29 | C 线（P1-C09，ISS-156） | 目标框要显示怪物层级（普通、精英、首领），客户端不镜像配置表也不读 `data/config`：请在 `EntityAppearance` 下发 `rank`（取自怪物模板的层级字段，枚举或字符串由协议任务定），归 S04/S06 之后的协议任务；下发前目标框不显示层级，位置已留出 | 已完成（a/P1-A09 按 `Profile.Rank` 填值；A13 生成怪物时从模板填 `Profile.Rank`） |
+| 2026-11-29 | C 线（P1-C10，ISS-159） | 技能区要显示与预览技能，客户端不读 `data/config`：请在 `SelfState`（或进图握手）按装配与解锁的技能下发每个技能的 `aim_kind`（目标、方向、落点、自身）、`shape` 与尺寸（`radius_mm`、`angle_mdeg`、`length_mm`、`width_mm`，与 `WarningShape` 同口径）、`range_mm`、耗费与资源种类；P1-A09 之前定字段。下发前客户端用 `web/src/world/skill-display.json` 的占位副本；另请把 `SKILL_CONDITION_UNMET` 随 s/P1-S04-S06 合入 main | 已完成（a/P1-A09 填 `SelfState.skills`；`qmj_s1` 的 `range_m` 仍为 null，见 ISS-163） |

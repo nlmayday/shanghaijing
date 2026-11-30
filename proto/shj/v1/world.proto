@@ -206,6 +206,17 @@ message MoveLockSync {
   repeated MoveLockReason reasons = 1;
 }
 
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给角色自己。已装配或已解锁的技能、功法变化
+// （GM 调试解锁与切功法、装配、境界节点解锁）的那个 tick 发送（DEC-2026-131，P1-A09）。
+// 字段与 SelfState 同名字段同义，都是变化后的完整值；客户端整体替换技能栏。
+message SelfSkillsChanged {
+  repeated SkillDisplay skills = 1;
+  repeated string equipped_skill_ids = 2;
+  string basic_attack_skill_id = 3;
+  repeated string unlocked_skill_ids = 4;
+  string manual_id = 5;
+}
+
 // 移动状态。
 enum MoveState {
   MOVE_STATE_UNSPECIFIED = 0;
@@ -303,6 +314,7 @@ message WorldEvent {
     EntityDied entity_died = 9;
     EntityRespawned entity_respawned = 10;
     MoveLockSync move_lock_sync = 11;
+    SelfSkillsChanged self_skills_changed = 12;
   }
 }
 

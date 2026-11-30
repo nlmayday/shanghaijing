@@ -11,14 +11,9 @@ import (
 )
 
 // Base is the base stats every character carries besides the bare body
-// (02_requirements/05 §2.1): crit rate and multiplier
-// (COMBAT-COMBAT-RULES-V1 crit.*) and MP_REGEN (class resource_rules
-// base_regen_bps). Same values as the simulator's bare body (sim.bodyKit).
-type Base struct {
-	CritRate num.BPS
-	CritMult num.BPS
-	MPRegen  num.BPS
-}
+// (realm.BaseStats: crit rate and multiplier, MP_REGEN). The simulator's
+// bare body uses the same realm.CharacterSources.
+type Base = realm.BaseStats
 
 // Realm is the realm-and-class provider: the bare body of a class at a
 // node (realm.NakedSources, 02_requirements/06 §4, §4.1) plus Base. It
@@ -39,18 +34,11 @@ func (Realm) ProviderKey() attr.ProviderKey {
 
 // AppendSources implements attr.SourceProvider.
 func (r Realm) AppendSources(dst []attr.Source) ([]attr.Source, error) {
-	src, err := realm.NakedSources(r.Params, r.Node, r.Class)
+	src, err := realm.CharacterSources(r.Params, r.Node, r.Class, r.Base)
 	if err != nil {
 		return dst, fmt.Errorf("attrs: realm: %w", err)
 	}
-	return append(append(dst, src...),
-		baseSource("base.crit", attr.StatCritChance, int64(r.Base.CritRate)),
-		baseSource("base.crit_mult", attr.StatCritMult, int64(r.Base.CritMult)),
-		baseSource("base.mp_regen", attr.StatMPRegen, int64(r.Base.MPRegen))), nil
-}
-
-func baseSource(id string, s attr.StatID, v int64) attr.Source {
-	return attr.Source{ID: attr.SourceID(id), Stat: s, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: v}
+	return append(dst, src...), nil
 }
 
 // GM is the GM attribute override (gm SetAttributes, P1-D07): its sources

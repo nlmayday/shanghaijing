@@ -1,0 +1,329 @@
+package cast
+
+import (
+	"fmt"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+)
+
+// Config is the machine's build configuration.
+type Config struct {
+	// DebugUnlock allows GM debug unlocks at all; formal builds turn it
+	// off and every debug unlock is ignored (DEC-2026-106①).
+	DebugUnlock bool
+}
+
+// World is what the machine reads of the map (the scene implements it).
+type World interface {
+	Entity(id entity.ID) (*entity.Entity, bool)
+	// TestRange reports a private test range instance (P1-A19).
+	TestRange() bool
+	// Stacks is the layers of owner's status on holder (P1-A11; the
+	// mechanics' required resources read it). holder may be nil.
+	Stacks(owner, holder *entity.Entity, status string) int
+}
+
+// Request is one SkillSubmit.
+type Request struct {
+	Seq       uint32
+	Skill     build.SkillID
+	Target    entity.ID
+	Point     geom.Pt
+	HasPoint  bool
+	Facing    uint32
+	HasFacing bool
+}
+
+// Outcome is what happened to a cast in one call.
+type Outcome struct {
+	// Commit: the commit point was crossed (resource spent, cooldown
+	// started); the caller resolves the hits.
+	Commit bool
+	// End: the cast is over; Result says how.
+	End    bool
+	Result pb.CastOutcome
+	// Reason is the interrupt reason (combat.skill.resolved).
+	Reason string
+	// Cast is the cast as it stood (valid after it ended).
+	Cast entity.Casting
+}
+
+// Machine runs the casts of one map.
+type Machine struct {
+	book *Book
+	cfg  Config
+	root uint64
+}
+
+// New returns a machine over book.
+func New(book *Book, cfg Config) *Machine { return &Machine{book: book, cfg: cfg} }
+
+// Book is the machine's skill table.
+func (m *Machine) Book() *Book { return m.book }
+
+// Submit validates r and, when every check passes, starts the cast on e
+// (e.Cast); it returns 0 or the SKILL_* (or WORLD_*) error code. A
+// rejection changes nothing. Checks in order: caster alive, sequence,
+// skill known, unlocked, equipped, action free, cooldown, resource,
+// mechanic condition, target and range (05 §4.4's first steps are A10's).
+func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) pb.ErrorCode {
+	switch {
+	case !e.Alive:
+		return pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD
+	case e.Kind == entity.Player && r.Seq <= e.CastSeq:
+		return pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION
+	}
+	en, ok := m.book.Entry(r.Skill)
+	if !ok {
+		return pb.ErrorCode_ERROR_CODE_SKILL_UNKNOWN
+	}
+	if code := m.usable(w, e, en); code != 0 {
+		return code
+	}
+	if e.Cast.Active || e.Action != entity.ActionFree {
+		return pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED
+	}
+	if code := m.ready(w, e, en, r, now); code != 0 {
+		return code
+	}
+	tgt, code := m.aim(w, e, en, r)
+	if code != 0 {
+		return code
+	}
+	m.start(w, e, en, r, tgt, now)
+	return 0
+}
+
+// usable checks ownership, unlock and the bar.
+func (m *Machine) usable(w World, e *entity.Entity, en *Entry) pb.ErrorCode {
+	if e.Kind != entity.Player {
+		if en.Contract.Owner != e.Template {
+			return pb.ErrorCode_ERROR_CODE_SKILL_NOT_UNLOCKED
+		}
+		return 0
+	}
+	id := en.Contract.SkillID
+	if !m.Unlocked(w, e, id) {
+		return pb.ErrorCode_ERROR_CODE_SKILL_NOT_UNLOCKED
+	}
+	if !en.Basic && !contains(m.Bar(e), id) {
+		return pb.ErrorCode_ERROR_CODE_SKILL_NOT_EQUIPPED
+	}
+	return 0
+}
+
+// ready checks the cooldown, the resource and the mechanics' required
+// resources (timeline.Mechanics ConsumeRule.Require, as the kernel does).
+func (m *Machine) ready(w World, e *entity.Entity, en *Entry, r Request, now num.Millis) pb.ErrorCode {
+	k := en.Contract
+	if en.Basic {
+		if now < e.BasicReady {
+			return pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN
+		}
+	} else if cd, ok := e.Combat.CooldownOf(string(k.SkillID)); ok && !skill.CooldownReady(cd.ReadyAt, now) {
+		return pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN
+	}
+	if !en.Basic && e.Combat.MP < k.Cost {
+		return pb.ErrorCode_ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE
+	}
+	var tgt *entity.Entity
+	if r.Target != 0 {
+		tgt, _ = w.Entity(r.Target)
+	}
+	mech := m.book.Mechanics(m.Manual(e), e.Skills.Node)
+	for _, d := range mech.Resources {
+		holder := e
+		if d.OnTarget {
+			holder = tgt
+		}
+		for _, cr := range d.Consumes {
+			if cr.Skill == k.SkillID && cr.Require && w.Stacks(e, holder, d.Status) < max(cr.MinStacks, 1) {
+				return pb.ErrorCode_ERROR_CODE_SKILL_CONDITION_UNMET
+			}
+		}
+	}
+	return 0
+}
+
+// aim checks the target rule and the range: a targeted skill needs a
+// living other entity within range_m; a ground skill a point within it.
+// A range of 0 (not configured, ISS-101) is not checked.
+func (m *Machine) aim(w World, e *entity.Entity, en *Entry, r Request) (entity.ID, pb.ErrorCode) {
+	k := en.Contract
+	switch aimKinds[k.TargetRule] {
+	case pb.SkillAimKind_SKILL_AIM_KIND_TARGET:
+		t, ok := w.Entity(r.Target)
+		if !ok || !t.Alive || t.ID == e.ID {
+			return 0, pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET
+		}
+		if !within(e.Move.Pos(), t.Move.Pos(), k.Range) {
+			return 0, pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE
+		}
+		return t.ID, 0
+	case pb.SkillAimKind_SKILL_AIM_KIND_GROUND:
+		if !r.HasPoint {
+			return 0, pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET
+		}
+		if !within(e.Move.Pos(), r.Point, k.Range) {
+			return 0, pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE
+		}
+	}
+	return 0, 0
+}
+
+// within reports a distance of at most rng (0 = not limited); the edge
+// counts as inside.
+func within(a, b geom.Pt, rng num.Millimetres) bool {
+	if rng <= 0 {
+		return true
+	}
+	dx, dy := a.X-b.X, a.Y-b.Y
+	return dx*dx+dy*dy <= int64(rng)*int64(rng)
+}
+
+func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt entity.ID, now num.Millis) {
+	k := en.Contract
+	m.root++
+	facing := e.Move.Facing()
+	if r.HasFacing {
+		facing = r.Facing
+	}
+	e.Cast = entity.Casting{Active: true, Basic: en.Basic, Skill: k.SkillID, Seq: r.Seq, Root: m.root,
+		State: skill.StartCast(k, now), Contract: k, Target: tgt, Point: r.Point, Facing: facing,
+		Interruptible: k.Interruptible, TestMarked: m.testMarked(w, e)}
+	if e.Kind == entity.Player {
+		e.CastSeq = r.Seq
+	}
+	if en.Basic {
+		e.BasicReady = now + skill.BasicInterval(m.book.skill, k.Cooldown, num.BPS(stat(e, attr.StatAttackSpeed)), 0)
+	}
+	// An instant cast (no windup, no recovery) ends in this tick's timeline
+	// phase and does not stop the caster's movement.
+	if k.CommitAt+k.Recovery > 0 {
+		e.Action = entity.ActionCasting
+	}
+}
+
+// testMarked: the cast relies on an open debug unlock or runs in a test
+// range (DEC-2026-106①, TR-32).
+func (m *Machine) testMarked(w World, e *entity.Entity) bool {
+	return w.TestRange() || m.DebugActive(w, e)
+}
+
+// Step advances e's cast to now with skill.StepCast: at the commit point it
+// spends the cost and records the cooldown end (05 §10.4).
+func (m *Machine) Step(e *entity.Entity, now num.Millis) Outcome {
+	if !e.Cast.Active {
+		return Outcome{}
+	}
+	c := &e.Cast
+	st := skill.StepCast(c.Contract, c.State, now)
+	c.State = st.State
+	out := Outcome{Commit: st.Commit}
+	if st.Commit && !c.Basic {
+		k := c.Contract
+		e.Combat.MP = max(e.Combat.MP-k.Cost, 0)
+		at := c.CommitAt()
+		end := skill.CooldownEnd(m.book.skill, k, num.BPS(stat(e, attr.StatCooldownReduction)), at)
+		e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: end, Total: end - at})
+	}
+	if st.Done {
+		out.End, out.Result = true, pb.CastOutcome_CAST_OUTCOME_COMMITTED
+		m.finish(e, &out)
+	} else {
+		out.Cast = *c
+	}
+	return out
+}
+
+func (m *Machine) finish(e *entity.Entity, out *Outcome) {
+	out.Cast = e.Cast
+	e.Cast = entity.Casting{}
+	if e.Action == entity.ActionCasting {
+		e.Action = entity.ActionFree
+	}
+}
+
+// Cancel cancels e's cast seq during its windup by the skill's
+// cancel_rule; nothing is spent. After the commit point, for another
+// sequence or under cancel_rule NONE it returns SKILL_NOT_CANCELLABLE.
+func (m *Machine) Cancel(e *entity.Entity, seq uint32, now num.Millis) (Outcome, pb.ErrorCode) {
+	c := &e.Cast
+	if !c.Active || c.Seq != seq || c.State.Committed {
+		return Outcome{}, pb.ErrorCode_ERROR_CODE_SKILL_NOT_CANCELLABLE
+	}
+	if en, ok := m.book.Entry(c.Skill); !ok || en.Cancel != CancelBeforeCommit {
+		return Outcome{}, pb.ErrorCode_ERROR_CODE_SKILL_NOT_CANCELLABLE
+	}
+	out := Outcome{End: true, Result: pb.CastOutcome_CAST_OUTCOME_CANCELLED}
+	m.finish(e, &out)
+	return out, 0
+}
+
+// Interrupt judges an interrupt event of power against e's cast
+// (combat.Interrupt, 05 §7.0): an interrupted windup does not resolve,
+// spends the interrupt share of its cost and enters the interrupt share of
+// its base cooldown (timeline.Mechanics InterruptRule overrides the
+// default ratios). The cast ends, so a later event finds nothing.
+func (m *Machine) Interrupt(e *entity.Entity, power int, now num.Millis) (Outcome, error) {
+	c := &e.Cast
+	if !c.Active || c.Basic {
+		return Outcome{}, nil
+	}
+	k := c.Contract
+	phase := combat.PhaseWindup
+	if c.State.Committed {
+		phase = combat.PhaseCommitted
+	}
+	in := combat.InterruptInput{Phase: phase, Interruptible: c.Interruptible, InterruptImmune: k.InterruptImmune,
+		CastStability: k.CastStability, Boss: false, Power: power, Cost: k.Cost, BaseCooldown: k.Cooldown}
+	for _, o := range m.book.Mechanics(m.Manual(e), e.Skills.Node).Interrupts {
+		if o.Skill == k.SkillID {
+			in.OverrideOnInterrupt, in.MPCostRatio, in.CooldownRatio = true, o.MPCost, o.Cooldown
+		}
+	}
+	ir, err := combat.Interrupt(m.book.combat, in)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("cast: interrupt %s: %w", k.SkillID, err)
+	}
+	if !ir.Interrupted {
+		return Outcome{}, nil
+	}
+	e.Combat.MP = max(e.Combat.MP-ir.MPCost, 0)
+	e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: now + ir.Cooldown, Total: ir.Cooldown})
+	out := Outcome{End: true, Result: pb.CastOutcome_CAST_OUTCOME_INTERRUPTED, Reason: ir.Reason}
+	m.finish(e, &out)
+	return out, nil
+}
+
+// Abort ends e's cast without effect (death, leaving the map) and reports
+// whether there was one.
+func (m *Machine) Abort(e *entity.Entity) (Outcome, bool) {
+	if !e.Cast.Active {
+		return Outcome{}, false
+	}
+	out := Outcome{End: true, Result: pb.CastOutcome_CAST_OUTCOME_ABORTED}
+	m.finish(e, &out)
+	return out, true
+}
+
+func stat(e *entity.Entity, id attr.StatID) int64 {
+	v, _ := e.Stats.Get(id)
+	return v
+}
+
+func contains(s []build.SkillID, id build.SkillID) bool {
+	for _, x := range s {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}

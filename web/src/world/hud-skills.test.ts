@@ -6,6 +6,7 @@ import { CooldownSyncSchema } from "../gen/shj/v1/world_combat_pb";
 import { createWorldStore } from "../state/world";
 import { appearance, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
 import { readSkillBar, type SkillBarInput } from "./hud-skills";
+import { attackRangeMmOf } from "./skill-display";
 
 // 服务端在 SelfState.skills 下发的技能显示数据（DEC-2026-121、ISS-159）。
 const SKILLS = [
@@ -152,11 +153,17 @@ describe("技能区展示数据（世界侧）", () => {
     expect(bar[2]?.shape).toEqual({ kind: "dash", lengthM: 6 });
   });
 
-  it("单体技能未下发距离（0，或没有该技能的数据）时不提示超距，交服务端判定", () => {
+  it("服务端下发的距离照用，0 不再当作未知（DEC-2026-131）；没有该技能的数据时不提示超距", () => {
     const skills = SKILLS.map((d) => (d.skillId === "qmj_s2" ? create(SkillDisplaySchema, { ...d, rangeMm: 0 }) : d)).filter((d) => d.skillId !== "qmj_a0");
     const bar = readSkillBar(build({ skills }, [appearance(8n, 40000, 6000)]).get(), { ...INPUT, selected: 8n }).skills;
     expect(bar[0]?.outOfRange).toBe(false);
-    expect(bar[3]?.outOfRange).toBe(false);
+    expect(bar[3]?.outOfRange).toBe(true);
+  });
+
+  it("普攻追击距离取下发的 range_mm；0 就是 0", () => {
+    const zero = SKILLS.map((d) => (d.skillId === "qmj_a0" ? create(SkillDisplaySchema, { ...d, rangeMm: 0 }) : d));
+    expect(attackRangeMmOf(build({ skills: zero }).get().self, "qmj_a0")).toBe(0);
+    expect(attackRangeMmOf(build().get().self, "qmj_a0")).toBe(2200);
   });
 
   it("施法中（前摇或后摇）标记 casting，已倒下时没有目标可言", () => {

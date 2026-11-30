@@ -55,7 +55,7 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
     cooldownTotalMs: cd.total,
     resourceShort: d.cost > 0 && resourceOf(self, d.resourceId) < d.cost,
     noTarget: needsTarget && target === undefined,
-    outOfRange: needsTarget && d.rangeKnown && target !== undefined && distM > d.rangeM,
+    outOfRange: needsTarget && target !== undefined && distM > d.rangeM,
   };
 }
 

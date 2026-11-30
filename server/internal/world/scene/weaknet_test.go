@@ -120,6 +120,14 @@ func runWeakNetwork(t *testing.T, seed uint64) weakRun {
 	if sig := windowSignals(r.ev); len(sig) != 0 || len(r.dl.disconnects) != 0 {
 		t.Fatalf("seed %#x: signals %d disconnects %d", seed, len(sig), len(r.dl.disconnects))
 	}
+	// Every compensation stays within the configured rewind limit
+	// (anti_cheat_rules.lag_threshold_ms, DEC-2026-130①).
+	limit := int64(guardRules(t).Lag)
+	for _, e := range r.ev.named("security.cheat.signal") {
+		if field(e, "signal_types").Str == "LAG_COMP" && field(e, "rewind_ms").Int > limit {
+			t.Fatalf("seed %#x: LAG_COMP rewind %d ms above the %d ms limit", seed, field(e, "rewind_ms").Int, limit)
+		}
+	}
 	return res
 }
 

@@ -80,7 +80,7 @@ func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event) int {
 // and for public events whoever sees the subject or saw it leave now.
 func audience(ev Event, obs entity.ID, vis []aoi.ID, chg []aoi.Event) bool {
 	if ev.Subject == obs {
-		return true
+		return !ev.Others
 	}
 	if ev.Private {
 		return false

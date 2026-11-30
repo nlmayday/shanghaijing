@@ -1,0 +1,124 @@
+package entity
+
+import (
+	"slices"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+)
+
+// Loadout is what a player can cast (P1-A09): class, manual, realm node,
+// basic attack and active bar. Class, Manual, Node and Bar are the
+// persistent inputs; Debug is session state and never saved.
+type Loadout struct {
+	Class  build.ClassID
+	Manual build.ManualID
+	Node   build.Node
+	Basic  build.SkillID
+	Bar    []build.SkillID
+	Debug  DebugUnlock
+}
+
+// DebugUnlock is a GM debug unlock (DEC-2026-106①): it lives only as long
+// as the GM session that opened it, is never persisted, and only counts on
+// a GM session or in a test range instance. Manual and Bar override the
+// persistent ones while it is open (GM 切功法、装配).
+type DebugUnlock struct {
+	Session string // GM session that opened it; empty = closed
+	All     bool
+	Skills  []build.SkillID
+	Manual  build.ManualID
+	Bar     []build.SkillID
+	HasBar  bool
+}
+
+// Open reports whether a debug unlock is open.
+func (d DebugUnlock) Open() bool { return d.Session != "" }
+
+// Unlocks reports whether the open debug unlock covers id.
+func (d DebugUnlock) Unlocks(id build.SkillID) bool {
+	return d.Open() && (d.All || slices.Contains(d.Skills, id))
+}
+
+// Persistent is the loadout without its session state: what a save keeps.
+func (l Loadout) Persistent() Loadout {
+	l.Debug = DebugUnlock{}
+	l.Bar = slices.Clone(l.Bar)
+	return l
+}
+
+// Casting is the entity's cast in progress (P1-A09); Active is false when
+// there is none. One active skill at a time per entity.
+type Casting struct {
+	Active bool
+	Basic  bool
+	Skill  build.SkillID
+	Seq    uint32 // the caster's SkillSubmit.cast_seq
+	Root   uint64 // root event ID of this cast
+	State  skill.CastState
+	// Contract is the cast's skill contract, fixed at the start.
+	Contract skill.Contract
+	Target   ID
+	Point    geom.Pt // ground point
+	Facing   uint32  // millidegrees
+	// Interruptible is the contract's interruptible flag for this cast.
+	Interruptible bool
+	// TestMarked: the cast relies on a debug unlock or runs in a test
+	// range; its records carry the test mark (DEC-2026-106①).
+	TestMarked bool
+	// Warning is the warning shape fixed at the start; the commit judges
+	// hits with exactly this shape (P1-A10). Shared, read only.
+	Warning *pb.WarningShape
+}
+
+// CommitAt is the absolute commit time of the cast.
+func (c *Casting) CommitAt() num.Millis { return c.State.StartedAt + c.Contract.CommitAt }
+
+// EndAt is the absolute end of the cast's recovery.
+func (c *Casting) EndAt() num.Millis { return c.CommitAt() + c.Contract.Recovery }
+
+// MoveLock reasons as bits (MoveLockReason in world.proto).
+const (
+	LockCasting uint8 = 1 << iota
+	LockNotAlive
+	LockHardControl
+)
+
+// MoveLocks is the set of reasons the entity cannot move (DEC-2026-120①).
+func (e *Entity) MoveLocks() uint8 {
+	var l uint8
+	if !e.Alive {
+		l |= LockNotAlive
+	}
+	if e.Action == ActionCasting {
+		l |= LockCasting
+	}
+	if e.Action == ActionLocked {
+		l |= LockHardControl
+	}
+	return l
+}
+
+// CooldownOf returns the running cooldown of skill id.
+func (c *Combat) CooldownOf(id string) (Cooldown, bool) {
+	for _, x := range c.Cooldowns {
+		if x.Skill == id {
+			return x, true
+		}
+	}
+	return Cooldown{}, false
+}
+
+// SetCooldown records cd, replacing the skill's previous one.
+func (c *Combat) SetCooldown(cd Cooldown) {
+	for i := range c.Cooldowns {
+		if c.Cooldowns[i].Skill == cd.Skill {
+			c.Cooldowns[i] = cd
+			return
+		}
+	}
+	c.Cooldowns = append(c.Cooldowns, cd)
+}

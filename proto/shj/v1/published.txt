@@ -1043,6 +1043,11 @@ F shj.v1.SelectCharacterRequest 1 character_id optional string -
 F shj.v1.SelectCharacterResponse 1 connection_ticket optional string -
 F shj.v1.SelectCharacterResponse 2 ticket_expires_at_unix_ms optional int64 -
 F shj.v1.SelectCharacterResponse 3 gateway_path optional string -
+F shj.v1.SelfSkillsChanged 1 skills repeated shj.v1.SkillDisplay -
+F shj.v1.SelfSkillsChanged 2 equipped_skill_ids repeated string -
+F shj.v1.SelfSkillsChanged 3 basic_attack_skill_id optional string -
+F shj.v1.SelfSkillsChanged 4 unlocked_skill_ids repeated string -
+F shj.v1.SelfSkillsChanged 5 manual_id optional string -
 F shj.v1.SelfState 1 entity_id optional uint64 -
 F shj.v1.SelfState 10 respawnable_at_unix_ms optional int64 -
 F shj.v1.SelfState 11 hp optional int64 -
@@ -1240,6 +1245,7 @@ F shj.v1.WarningShape 9 cue_id optional string -
 F shj.v1.WorldEvent 1 cast_started optional shj.v1.CastStarted event
 F shj.v1.WorldEvent 10 entity_respawned optional shj.v1.EntityRespawned event
 F shj.v1.WorldEvent 11 move_lock_sync optional shj.v1.MoveLockSync event
+F shj.v1.WorldEvent 12 self_skills_changed optional shj.v1.SelfSkillsChanged event
 F shj.v1.WorldEvent 2 skill_resolved optional shj.v1.SkillResolved event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
@@ -1454,6 +1460,7 @@ T shj.v1.ReviewItem gm_calc.proto
 T shj.v1.ReviewValue gm_calc.proto
 T shj.v1.SelectCharacterRequest account.proto
 T shj.v1.SelectCharacterResponse account.proto
+T shj.v1.SelfSkillsChanged world.proto
 T shj.v1.SelfState world.proto
 T shj.v1.SessionTakenOver world.proto
 T shj.v1.SetAttributesRequest gm.proto

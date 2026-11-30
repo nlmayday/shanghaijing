@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -51,6 +52,12 @@ type Config struct {
 	// Attr is the attribute parameters (bind.Bundle.Attr) the scene
 	// recomputes panels with (P1-A08); nil leaves Stats as set by hand.
 	Attr *attr.Params
+	// Skills is the cast state machine (P1-A09); nil ignores skill
+	// commands.
+	Skills *cast.Machine
+	// TestRange marks a private test range instance (P1-A19): casts there
+	// carry the test mark and debug unlocks count for any session.
+	TestRange bool
 }
 
 // Scene implements zone.Stepper.
@@ -153,6 +160,7 @@ func (s *Scene) Correction(rep MoveReport) *pb.PositionCorrection {
 		Facing:          &pb.Direction{AngleMdeg: e.Move.Facing()},
 		Reason:          reason,
 		LastAcceptedSeq: rep.Result.LastAccepted,
+		ServerTick:      s.tick,
 	}
 }
 
@@ -171,6 +179,7 @@ func (s *Scene) begin(t zone.Tick) {
 		s.reports = s.reports[:0]
 		s.changes = s.changes[:0]
 		s.events = s.events[:0]
+		s.regen(t)
 	}
 }
 
@@ -188,6 +197,9 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	s.begin(t)
 	e, ok := s.ents.ByCharacter(cmd.Character)
 	if !ok {
+		return
+	}
+	if s.skillCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
@@ -265,9 +277,10 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	case zone.PhaseMovement:
 		s.refresh(t)
 		s.movement(t)
-	case zone.PhaseEffects:
-		s.regen(t)
+	case zone.PhaseTimeline:
+		s.timeline(t)
 	case zone.PhaseSync:
+		s.lockSync(t)
 		s.sync(t)
 	}
 }

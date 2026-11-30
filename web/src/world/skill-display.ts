@@ -10,10 +10,8 @@ export interface SkillDisplay {
   readonly nameKey: string;
   readonly aimKind: SkillAimKind;
   readonly shape: SkillShape;
-  /** 施放距离（米）；未知为 0。 */
+  /** 施放距离（米），照服务端下发值（DEC-2026-131：0 不再表示未知）；没有该技能的数据时为无穷大。 */
   readonly rangeM: number;
-  /** 服务端给了指向类技能的施放距离（range_mm 大于 0）。未知时不做超距提示，交服务端判定。 */
-  readonly rangeKnown: boolean;
   readonly cost: number;
   readonly resourceId: string;
 }
@@ -56,15 +54,14 @@ export function displayFromProto(d: ProtoSkillDisplay): SkillDisplay {
     aimKind: aimOf(d.aimKind),
     shape: shapeOf(d),
     rangeM: d.rangeMm / MM_PER_M,
-    rangeKnown: d.rangeMm > 0,
     cost: Number(d.cost),
     resourceId: d.resourceId,
   };
 }
 
-/** 服务端没下发该技能的数据：按单体处理，距离与耗费未知（不提示），由服务端判定。 */
+/** 服务端没下发该技能的数据：按单体处理，不限距离、耗费为 0（不提示），由服务端判定。 */
 function unknownDisplay(skillId: string): SkillDisplay {
-  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: 0, rangeKnown: false, cost: 0, resourceId: "" };
+  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "" };
 }
 
 /** 从自身状态取一个技能的显示数据。 */
@@ -73,8 +70,7 @@ export function skillDisplayOf(self: Pick<SelfStatus, "skills"> | null, skillId:
   return d === undefined ? unknownDisplay(skillId) : displayFromProto(d);
 }
 
-/** 普攻追击用的合法距离（毫米）：未下发时为无穷大，即不追击直接提交，由服务端判定超距。 */
+/** 普攻追击用的合法距离（毫米），取下发的 range_mm；没有该技能的数据时为无穷大（不追击直接提交）。 */
 export function attackRangeMmOf(self: Pick<SelfStatus, "skills"> | null, skillId: string): number {
-  const d = skillDisplayOf(self, skillId);
-  return d.rangeKnown ? d.rangeM * MM_PER_M : Number.POSITIVE_INFINITY;
+  return skillDisplayOf(self, skillId).rangeM * MM_PER_M;
 }

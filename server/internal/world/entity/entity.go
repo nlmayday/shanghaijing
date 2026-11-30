@@ -8,6 +8,7 @@ package entity
 import (
 	"fmt"
 
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -68,6 +69,9 @@ type Profile struct {
 	Name       string
 	ClassID    string // players: classes.id
 	Appearance string // appearance preset ID
+	// Rank is a monster's monster_templates.rank (EntityAppearance.rank);
+	// empty for players and dummies.
+	Rank string
 }
 
 // Entity is one entity of a map.
@@ -93,6 +97,22 @@ type Entity struct {
 	Stats  attr.Snapshot
 	Action Action
 	Alive  bool
+	// Skills is a player's loadout; Cast its cast in progress (P1-A09).
+	Skills Loadout
+	Cast   Casting
+	// CastSeq is the highest accepted SkillSubmit.cast_seq.
+	CastSeq uint32
+	// BasicReady is when the next basic attack may start (05 §10.4).
+	BasicReady num.Millis
+	// GMSession: the player's session has GM permission (debug unlocks
+	// count only there or in a test range, DEC-2026-106①).
+	GMSession bool
+	// SentLocks are the move locks last told to the player (MoveLockSync).
+	SentLocks uint8
+	// SkillView is the player's skill bar as last built by the scene
+	// (SelfState skills and bar fields, SelfSkillsChanged); shared, read
+	// only.
+	SkillView *pb.SelfSkillsChanged
 }
 
 // Speed is the authoritative move speed in mm/s (attr.EffectiveMoveSpeed).

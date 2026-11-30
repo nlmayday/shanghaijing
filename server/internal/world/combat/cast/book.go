@@ -1,0 +1,150 @@
+// Package cast is the data-driven skill cast state machine shared by
+// players and monsters (P1-A09; architecture §7): validation, windup,
+// commit (resource and cooldown), recovery, cancel and interrupt. It reads
+// the same skill contracts and sect mechanics as the timeline kernel
+// (bind.TimelineKit: ManualKit.Skills, timeline.Mechanics) and steps casts
+// with rules/skill; nothing here branches on a skill ID. Every method runs
+// on the map loop.
+package cast
+
+import (
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+)
+
+// CancelRule is a skill's cancel_rule (02_requirements/04 §11).
+type CancelRule uint8
+
+// Cancel rules. DEFAULT and BEFORE_COMMIT let the caster cancel during the
+// windup (nothing is spent before the commit point); NONE never.
+const (
+	CancelBeforeCommit CancelRule = iota + 1
+	CancelNever
+)
+
+func cancelRuleOf(v string) (CancelRule, error) {
+	switch v {
+	case "DEFAULT", "BEFORE_COMMIT":
+		return CancelBeforeCommit, nil
+	case "NONE":
+		return CancelNever, nil
+	}
+	return 0, fmt.Errorf("cast: unknown cancel_rule %q", v)
+}
+
+// Entry is one skill as the runtime casts it.
+type Entry struct {
+	// Contract is the timeline contract of the skill (bind.TimelineKit:
+	// for a class basic attack, Cooldown is the class base interval).
+	Contract skill.Contract
+	Basic    bool
+	Cancel   CancelRule
+	// Telegraph is the warning cue key (telegraph_asset, DEC-2026-114).
+	Telegraph string
+	// Display is the skill's SkillDisplay (shared, read only).
+	Display *pb.SkillDisplay
+}
+
+// Book is the skill table of a map: entries by skill ID and the sect
+// mechanics by manual and realm.
+type Book struct {
+	entries map[build.SkillID]*Entry
+	basics  map[build.ClassID]build.SkillID
+	skill   skill.Params
+	combat  combat.Params
+	realm   realm.Params
+	kit     bind.TimelineKit
+}
+
+// NewBook builds the book from the configuration: b must have bound attr,
+// combat, skill and realm, kit is bind.Timeline of the same source.
+func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error) {
+	for _, p := range []bind.Package{bind.Combat, bind.Skill, bind.Realm} {
+		if err := b.Err(p); err != nil {
+			return nil, fmt.Errorf("cast: book: %w", err)
+		}
+	}
+	bk := &Book{entries: map[build.SkillID]*Entry{}, basics: map[build.ClassID]build.SkillID{},
+		skill: b.Skill.Params, combat: b.Combat.Params, realm: b.Realm.Params, kit: kit}
+	contracts := map[build.SkillID]skill.Contract{}
+	for _, c := range b.Skill.Params.Skills {
+		contracts[c.SkillID] = kit.Contract(c)
+	}
+	for _, mk := range kit.Manuals {
+		for id, c := range mk.Skills {
+			contracts[id] = c
+		}
+		bk.basics[mk.Class] = mk.Basic.SkillID
+	}
+	rows := map[string]map[string]any{}
+	for _, r := range src.ActiveRows("skill/skills") {
+		rows[str(r["id"])] = r
+	}
+	for id, c := range contracts {
+		row, ok := rows[string(id)]
+		if !ok {
+			return nil, fmt.Errorf("cast: book: skill %s has no skill/skills row", id)
+		}
+		e, err := entryOf(c, row)
+		if err != nil {
+			return nil, fmt.Errorf("cast: book: %s: %w", id, err)
+		}
+		e.Basic = c.Route == skill.RouteBasic
+		bk.entries[id] = e
+	}
+	return bk, nil
+}
+
+func entryOf(c skill.Contract, row map[string]any) (*Entry, error) {
+	cancel, err := cancelRuleOf(str(row["cancel_rule"]))
+	if err != nil {
+		return nil, err
+	}
+	d, err := displayOf(c, row)
+	if err != nil {
+		return nil, err
+	}
+	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d}, nil
+}
+
+// Entry returns the skill's entry.
+func (b *Book) Entry(id build.SkillID) (*Entry, bool) {
+	e, ok := b.entries[id]
+	return e, ok
+}
+
+// Basic is the class's basic attack.
+func (b *Book) Basic(c build.ClassID) build.SkillID { return b.basics[c] }
+
+// Skill is the skill parameters.
+func (b *Book) Skill() skill.Params { return b.skill }
+
+// Combat is the combat parameters.
+func (b *Book) Combat() combat.Params { return b.combat }
+
+// Mechanics are the sect mechanics of a manual at a node (the same
+// timeline.Mechanics the timeline kernel reads); empty when the manual or
+// node has none (monsters).
+func (b *Book) Mechanics(m build.ManualID, node build.Node) timeline.Mechanics {
+	a, err := realm.Anchors(b.realm, node)
+	if err != nil {
+		return timeline.Mechanics{}
+	}
+	mech, err := b.kit.MechanicsAt(m, a.Realm)
+	if err != nil {
+		return timeline.Mechanics{}
+	}
+	return mech
+}
+
+func str(v any) string {
+	s, _ := v.(string)
+	return s
+}

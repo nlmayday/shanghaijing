@@ -107,17 +107,9 @@ func (k bodyKit) Anchors(n build.Node) (attr.NodeAnchors, error) {
 // character carries (05 §2.1: COMBAT-COMBAT-RULES-V1 crit, class
 // resource_rules base regen).
 func (k bodyKit) Naked(n build.Node, class build.ClassID) ([]attr.Source, error) {
-	src, err := realm.NakedSources(k.e.Bundle.Realm.Params, n, class)
-	if err != nil {
-		return nil, err
-	}
-	base := func(id string, s attr.StatID, v int64) attr.Source {
-		return attr.Source{ID: attr.SourceID(id), Stat: s, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: v}
-	}
-	return append(src,
-		base("base.crit", attr.StatCritChance, int64(k.e.Ruler.CritBase)),
-		base("base.crit_mult", attr.StatCritMult, int64(k.e.Ruler.CritMult)),
-		base("base.mp_regen", attr.StatMPRegen, int64(k.e.Bundle.Skill.Params.Mana.BaseRegen))), nil
+	return realm.CharacterSources(k.e.Bundle.Realm.Params, n, class, realm.BaseStats{
+		CritRate: num.BPS(k.e.Ruler.CritBase), CritMult: num.BPS(k.e.Ruler.CritMult), MPRegen: k.e.Bundle.Skill.Params.Mana.BaseRegen,
+	})
 }
 
 // Equipment returns the ruler equipment of the kit's band and end.
