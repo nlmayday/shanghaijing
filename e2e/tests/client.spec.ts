@@ -48,7 +48,7 @@ async function expectMovedScreenRight(page: Page, from: Pos, minGain: number): P
 }
 
 async function openWorld(page: Page): Promise<Pos> {
-  await page.goto("/#/world?units=10");
+  await page.goto("/#/world?units=10&debug=1");
   await expect(page.getByTestId("world-canvas")).toBeVisible();
   const debug = page.getByTestId("world-debug");
   // 世界会话（烘焙地图加载、场景创建）是异步建立的，建好之前调试层停在初值 0.00, 0.00（P1-C08 起）；
@@ -103,9 +103,18 @@ test("1280×720：鼠标左键点角色右侧的地面，角色朝屏幕右方�
   await expectMovedScreenRight(page, from, MOVE_GAIN_M);
 });
 
-test("世界页 #/world?units=50：画布存在，调试层能读到角色位置", async ({ page }) => {
+test("世界页默认不显示调试面板，Ctrl+反引号可切换", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto("/#/world?units=50");
+  await page.goto("/#/world?units=10");
+  await expect(page.getByTestId("world-canvas")).toBeVisible();
+  await expect(page.getByTestId("world-debug")).toHaveCount(0);
+  await page.keyboard.press("Control+Backquote");
+  await expect(page.getByTestId("world-debug")).toBeVisible();
+});
+
+test("世界页 #/world?units=50&debug=1：画布存在，调试层能读到角色位置", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/#/world?units=50&debug=1");
   await expect(page.getByTestId("world-canvas")).toBeVisible();
   await expect(page.getByTestId("world-units")).toHaveValue("50");
   const debug = page.getByTestId("world-debug");

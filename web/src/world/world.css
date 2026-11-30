@@ -13,11 +13,18 @@
   inset: 0;
 }
 
-/* 调试面板放左下（HUD 占上边与两侧上角，中央留给世界）。 */
+/* 调试面板（仅开发构建、?debug=1 或 Ctrl+` 时出现）放在底部，摇杆区（左侧 --dbg-left-ratio）与技能区之间。
+   变量与公式见 debug-layout.ts。 */
 .world__debug {
   position: absolute;
   bottom: var(--safe-min);
-  left: var(--safe-min);
+  left: calc(var(--dbg-left-ratio) * 100% + var(--sp-2));
+  max-width: min(
+    calc(var(--dbg-max-width) * var(--u)),
+    calc((1 - var(--dbg-left-ratio)) * 100% - var(--dbg-right-reserve) * var(--u) - var(--sp-2))
+  );
+  max-height: calc(var(--dbg-max-height) * var(--u));
+  overflow: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

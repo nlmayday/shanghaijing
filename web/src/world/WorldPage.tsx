@@ -4,6 +4,8 @@ import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { cssNumbers } from "../ui/css-vars";
 import { Toast } from "../ui/Toast";
+import { debugRequested, isDebugHotkey } from "./debug-mode";
+import type { DebugStats } from "./DebugPanel";
 import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
 import { loadBake } from "./load-bake";
@@ -23,12 +25,8 @@ import "./world.css";
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
 const Hud = lazy(() => import("../app/panels/hud/Hud"));
 
-interface DebugStats {
-  readonly fps: number;
-  readonly units: number;
-  readonly x: number;
-  readonly y: number;
-}
+/** 调试面板只在开发构建里存在：正式构建时开关是常量 false，这个动态导入连同面板整块被丢弃。 */
+const DebugPanel = __SHJ_DEV_PAGES__ ? lazy(() => import("./DebugPanel")) : null;
 
 /** 模拟源只在开发构建里存在：正式构建时开关是常量 false，这个动态导入连同模拟源整块被丢弃。 */
 const loadMock = __SHJ_DEV_PAGES__
@@ -37,7 +35,6 @@ const loadMock = __SHJ_DEV_PAGES__
 
 /** 没有快照可用时的默认地图；P1 只有青丘外围一张图。 */
 const MAP_ID = "w01";
-const DEBUG_REFRESH_MS = 250;
 /** 模拟源的怪物数（看帧率用）：默认、上限、步长。可用 #/world?units=200 指定初值。 */
 const UNITS_DEFAULT = 20;
 const UNITS_MAX = 400;
@@ -81,7 +78,8 @@ export default function WorldPage(): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
-  const [stats, setStats] = useState<DebugStats>({ fps: 0, units: 0, x: 0, y: 0 });
+  const [probe, setProbe] = useState<(() => DebugStats) | null>(null);
+  const [debugOn, setDebugOn] = useState(() => __SHJ_DEV_PAGES__ && debugRequested(window.location.hash, window.location.search));
   const [stick, setStick] = useState<JoystickState | null>(null);
   const [failed, setFailed] = useState(false);
   const [noSession, setNoSession] = useState(false);
@@ -110,6 +108,14 @@ export default function WorldPage(): ReactElement {
     refreshers.current.add(refresh);
     return () => refreshers.current.delete(refresh);
   }, []);
+  useEffect(() => {
+    if (!__SHJ_DEV_PAGES__) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (isDebugHotkey(e)) setDebugOn((on) => !on);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const sessionRef = useRef<WorldSession | null>(null);
   const respawnRef = useRef<RespawnController | null>(null);
   const feedRef = useRef<WorldFeed | null>(null);
@@ -132,7 +138,6 @@ export default function WorldPage(): ReactElement {
     let session: WorldSession | null = null;
     let feed: WorldFeed | null = null;
     let cancelled = false;
-    let timer = 0;
     let stopReenter: (() => void) | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
@@ -187,10 +192,12 @@ export default function WorldPage(): ReactElement {
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
         });
-        timer = window.setInterval(() => {
-          const p = s.position();
-          setStats({ fps: Math.round(s.scene.app.ticker.FPS), units: s.unitCount(), x: p.x, y: p.y });
-        }, DEBUG_REFRESH_MS);
+        if (__SHJ_DEV_PAGES__) {
+          setProbe(() => () => {
+            const p = s.position();
+            return { fps: Math.round(s.scene.app.ticker.FPS), units: s.unitCount(), x: p.x, y: p.y };
+          });
+        }
         return undefined;
       })
       .catch((err: unknown) => {
@@ -199,7 +206,6 @@ export default function WorldPage(): ReactElement {
       });
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
       stopReenter?.();
       respawnRef.current?.dispose();
       respawnRef.current = null;
@@ -239,42 +245,26 @@ export default function WorldPage(): ReactElement {
       >
         <div ref={knobRef} className="world__knob" />
       </div>
-      <div className="world__debug" data-testid="world-debug" data-x={stats.x.toFixed(2)} data-y={stats.y.toFixed(2)}>
-        <span>{t("loc.ui.world.fps", { fps: stats.fps })}</span>
-        <span>{t("loc.ui.world.units", { count: stats.units })}</span>
-        {simulated ? (
-          <label className="world__units">
-            <span>{t("loc.ui.world.unit_count")}</span>
-            <input
-              type="range"
-              min={0}
-              max={UNITS_MAX}
-              step={UNITS_STEP}
-              value={units}
-              data-testid="world-units"
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                setUnits(n);
-                feedRef.current?.setMonsterCount?.(n);
-              }}
-            />
-          </label>
-        ) : null}
-        <label className="world__units">
-          <span>{t("loc.ui.world.zones")}</span>
-          <input
-            type="checkbox"
-            checked={zones}
-            data-testid="world-zones"
-            onChange={(e) => {
-              setZones(e.target.checked);
-              sessionRef.current?.setZonesVisible(e.target.checked);
+      {DebugPanel !== null && debugOn ? (
+        <Suspense fallback={null}>
+          <DebugPanel
+            probe={probe}
+            simulated={simulated}
+            units={units}
+            unitsMax={UNITS_MAX}
+            unitsStep={UNITS_STEP}
+            onUnits={(n) => {
+              setUnits(n);
+              feedRef.current?.setMonsterCount?.(n);
+            }}
+            zones={zones}
+            onZones={(visible) => {
+              setZones(visible);
+              sessionRef.current?.setZonesVisible(visible);
             }}
           />
-        </label>
-        <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
-        {simulated ? <span>{t("loc.ui.world.simulated")}</span> : null}
-      </div>
+        </Suspense>
+      ) : null}
       {hud ? (
         <Suspense fallback={null}>
           <Hud
