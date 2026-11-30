@@ -120,11 +120,48 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
 	}
-	r.steps, r.rolls = hit.Steps, hit.Rolls
-	t := &in.Target.Combat
-	app, err := combat.ApplyDamageInto(r.cfg.Combat, hit, combat.TargetState{HP: t.HP, Shields: t.Shields}, &r.buf)
+	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
+		DamageType: c.DamageType, Scene: in.Scene, Hit: hit}, in.Target)
+}
+
+// TickInput is one tick of a damage-over-time effect on Target: the
+// instance (attacker snapshot locked when applied), its source entity and
+// skill for the detail, and the tick's RNG_COMBAT seed.
+type TickInput struct {
+	EventID, HitSeq uint64
+	Dot             *combat.DotInstance
+	Attacker        entity.ID
+	Skill           build.SkillID
+	Target          *entity.Entity
+	Scene           combat.SceneType
+}
+
+// Tick settles one DOT tick through the same pipeline (combat.DotTick,
+// then ApplyDamage) and writes the target's HP and shields.
+func (r *Resolver) Tick(in TickInput) (Detail, error) {
+	if in.Dot == nil || in.Target == nil {
+		return Detail{}, fmt.Errorf("%w: DOT and target required", ErrInvalidInput)
+	}
+	tgt, err := r.conditioned(in.Target)
 	if err != nil {
-		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
+		return Detail{}, err
+	}
+	hit, err := combat.DotTick(r.cfg.Combat, *in.Dot, combat.DotTickInput{Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
+		Scene: in.Scene, EventID: in.EventID, Seq: in.HitSeq}, r.cfg.Streams)
+	if err != nil {
+		return Detail{}, fmt.Errorf("resolve: DOT %s %d→%d: %w", in.Dot.StatusID, in.Attacker, in.Target.ID, err)
+	}
+	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker, Target: in.Target.ID, Skill: in.Skill,
+		Scene: in.Scene, Hit: hit}, in.Target)
+}
+
+// apply lands d.Hit on target (shields first, then HP) and completes d.
+func (r *Resolver) apply(d Detail, target *entity.Entity) (Detail, error) {
+	r.steps, r.rolls = d.Hit.Steps, d.Hit.Rolls
+	t := &target.Combat
+	app, err := combat.ApplyDamageInto(r.cfg.Combat, d.Hit, combat.TargetState{HP: t.HP, Shields: t.Shields}, &r.buf)
+	if err != nil {
+		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", d.Skill, d.Attacker, d.Target, err)
 	}
 	t.HP = app.Target.HP
 	t.Shields = append(t.Shields[:0], app.Target.Shields...)
@@ -132,8 +169,8 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	for _, s := range t.Shields {
 		shield += s.Remaining
 	}
-	return Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
-		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, Applied: app, HPAfter: t.HP, ShieldAfter: shield}, nil
+	d.Applied, d.HPAfter, d.ShieldAfter = app, t.HP, shield
+	return d, nil
 }
 
 // conditioned folds e's conditional sources in for this settlement (rule

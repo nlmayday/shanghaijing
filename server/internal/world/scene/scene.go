@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
@@ -77,6 +78,8 @@ type Config struct {
 	// Spawner runs the map's spawn pools in the death phase (P1-A13); nil
 	// spawns nothing.
 	Spawner *spawn.Spawner
+	// AI runs the monsters in the AI phase (P1-A14); nil leaves them idle.
+	AI *ai.Brain
 }
 
 // Scene implements zone.Stepper.
@@ -302,6 +305,8 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.timeline(t)
 	case zone.PhaseEffects:
 		s.effects(t)
+	case zone.PhaseAI:
+		s.mobs()
 	case zone.PhaseDeath:
 		if s.cfg.Spawner != nil {
 			s.cfg.Spawner.Step(t.At, s.ents)

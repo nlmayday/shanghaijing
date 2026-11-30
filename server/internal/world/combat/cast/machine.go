@@ -137,6 +137,9 @@ func (m *Machine) usable(w World, e *entity.Entity, en *Entry) pb.ErrorCode {
 // resources (timeline.Mechanics ConsumeRule.Require, as the kernel does).
 func (m *Machine) ready(w World, e *entity.Entity, en *Entry, r Request, now num.Millis) pb.ErrorCode {
 	k := en.Contract
+	if e.Kind != entity.Player && now < e.BasicReady {
+		return pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN // the monster attack interval (10 §2)
+	}
 	if en.Basic {
 		if now < e.BasicReady {
 			return pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN
@@ -230,6 +233,11 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	}
 	if e.Kind == entity.Player {
 		e.CastSeq = r.Seq
+	}
+	if e.Kind != entity.Player && e.Combat.Interval > 0 {
+		// A monster strikes once per attack interval of its rank (10 §2;
+		// its skills carry cooldown 0, ISS-148).
+		e.BasicReady = now + e.Combat.Interval
 	}
 	if en.Basic {
 		e.BasicReady = now + skill.BasicInterval(m.book.skill, k.Cooldown, num.BPS(stat(e, attr.StatAttackSpeed)), 0)

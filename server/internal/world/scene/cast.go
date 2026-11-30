@@ -256,6 +256,7 @@ func (s *Scene) timeline(t zone.Tick) {
 			s.resolved(t, e, o)
 		}
 	}
+	s.flights(t)
 }
 
 // resolved announces the end of a cast to the caster (with its cast_seq)

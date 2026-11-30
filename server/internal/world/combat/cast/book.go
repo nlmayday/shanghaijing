@@ -50,6 +50,11 @@ type Entry struct {
 	Telegraph string
 	// Display is the skill's SkillDisplay (shared, read only).
 	Display *pb.SkillDisplay
+	// ProjectileSpeed is projectile_speed_mm_per_s of a PROJECTILE skill:
+	// its hits land after the flight (P1-A14); 0 lands at the commit.
+	ProjectileSpeed int64
+	// Dots are the damage-over-time effects it applies to what it hits.
+	Dots []DotDef
 }
 
 // Book is the skill table of a map: entries by skill ID and the sect
@@ -87,6 +92,10 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 	for _, r := range src.ActiveRows("skill/skills") {
 		rows[str(r["id"])] = r
 	}
+	effects := map[string]map[string]any{}
+	for _, r := range src.ActiveRows("skill/effects") {
+		effects[str(r["id"])] = r
+	}
 	for id, c := range contracts {
 		row, ok := rows[string(id)]
 		if !ok {
@@ -97,6 +106,7 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 			return nil, fmt.Errorf("cast: book: %s: %w", id, err)
 		}
 		e.Basic = c.Route == skill.RouteBasic
+		e.Dots, e.ProjectileSpeed = dotDefs(row, effects), projectileSpeed(c.Collision, row)
 		bk.entries[id] = e
 	}
 	return bk, nil

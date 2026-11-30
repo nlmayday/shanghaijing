@@ -27,6 +27,8 @@ type fightState struct {
 	// errs counts settlements the formula library refused (bad panels);
 	// they deal no damage.
 	errs uint64
+	// shots are the projectiles in flight (P1-A14).
+	shots []shot
 }
 
 // SettleErrors is the number of hits the formula library refused.
@@ -52,26 +54,24 @@ func (s *Scene) combatScene(a, b *entity.Entity) combat.SceneType {
 
 // settle resolves the hits of a cast that crossed its commit point, in
 // selection order: hit i of the cast is hit sequence i+1 of the cast's
-// root event (the RNG_COMBAT seed). Both sides of every hit engage.
+// root event (the RNG_COMBAT seed). Both sides of every hit engage. A
+// projectile skill launches its hits instead; they settle on landing.
 func (s *Scene) settle(t zone.Tick, e *entity.Entity, o *cast.Outcome) {
 	c := &o.Cast
+	var speed int64
+	if en := s.entry(&c.Contract); en != nil {
+		speed = en.ProjectileSpeed
+	}
 	for i, id := range c.Hits {
 		tgt, ok := s.ents.Get(id)
-		if !ok {
+		if !ok || !tgt.Alive || tgt.Returning() {
+			continue // a monster walking home takes no damage (10 §4)
+		}
+		if speed > 0 {
+			s.launch(e, tgt, c, uint64(i+1), speed)
 			continue
 		}
-		s.engage(t, e, tgt)
-		s.engage(t, tgt, e)
-		if s.cfg.Resolver == nil || !resolve.Deals(&c.Contract) {
-			continue
-		}
-		d, err := s.cfg.Resolver.Resolve(resolve.Input{EventID: c.Root, HitSeq: uint64(i + 1), Attacker: e, Target: tgt,
-			Contract: &c.Contract, Scene: s.combatScene(e, tgt)})
-		if err != nil {
-			s.fight.errs++
-			continue
-		}
-		s.damaged(t, c.Root, c.TestMarked, &d)
+		s.hit(t, e, tgt, &c.Contract, c.Root, uint64(i+1), c.TestMarked)
 	}
 }
 
@@ -125,6 +125,7 @@ func (s *Scene) engage(t zone.Tick, e, other *entity.Entity) {
 // effects is the effect phase: players whose out-of-combat window passed
 // leave combat (combat.session.ended).
 func (s *Scene) effects(t zone.Tick) {
+	s.dotTicks(t)
 	if s.cfg.Session == nil {
 		return
 	}

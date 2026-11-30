@@ -33,6 +33,10 @@ type Template struct {
 	Node build.Node
 	// MoveSpeed is move_speed_mm_s.
 	MoveSpeed int64
+	// Aggro and Leash are aggro_m and leash_m (P1-A14).
+	Aggro, Leash num.Millimetres
+	// Skill is the first of skill_ids, the monster's attack (10 §4).
+	Skill build.SkillID
 }
 
 // TemplatesFrom parses monster_templates rows. The caller chooses the row
@@ -48,7 +52,15 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 		}
 		speed, _ := r["move_speed_mm_s"].(int64)
 		name, _ := r["display_name_key"].(string)
-		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), MoveSpeed: speed}
+		aggro, _ := r["aggro_m"].(int64)
+		leash, _ := r["leash_m"].(int64)
+		var skill build.SkillID
+		if ids, _ := r["skill_ids"].([]any); len(ids) > 0 {
+			s, _ := ids[0].(string)
+			skill = build.SkillID(s)
+		}
+		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), MoveSpeed: speed,
+			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skill: skill}
 	}
 	return out, nil
 }

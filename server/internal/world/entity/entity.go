@@ -59,8 +59,10 @@ type Combat struct {
 	HP, MP int64
 	// MPCarry is the regeneration below one MP carried to the next tick
 	// (attr.RegenMP units).
-	MPCarry   int64
-	Shields   []combat.Shield
+	MPCarry int64
+	Shields []combat.Shield
+	// Dots are the damage-over-time effects on the entity (P1-A14).
+	Dots      []Dot
 	Interval  num.Millis // monsters: basic attack interval (02_requirements/10 §2)
 	Cooldowns []Cooldown
 	// State is the player combat state tag (02_requirements/05 §2.2,
@@ -108,7 +110,9 @@ type Entity struct {
 	Conn     port.ConnID
 	Template string // monster or dummy template ID
 	// Home is a pool monster's spawn pool and birth point (P1-A13).
-	Home    Home
+	Home Home
+	// Mob is a monster's AI component (P1-A14).
+	Mob     Mob
 	Profile Profile
 	Combat  Combat
 	// Move holds the authoritative position, facing and motion.

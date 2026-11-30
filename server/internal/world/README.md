@@ -77,6 +77,7 @@
 | `RefreshDot(old, fresh DotInstance)` | — | `DotInstance, error` | 同源重复挂上 |
 | `DotInstance.TicksUntil(t)`、`TotalTicks()` | — | `int64` | 跳数按 `floor` 计（TC-DOT-001） |
 | `DotTick(p, d DotInstance, in DotTickInput, s Streams)` | 本跳目标快照与场景 | `HitResult, error` | 每跳，随后 `ApplyDamage` |
+| `ThreatOfDamage(hpDamage)`、`DecayThreat(p ThreatParams, h, n)`、`TakesOver(p, cur, cand)` | 有效生命伤害、衰减间隔数、当前与候选仇恨 | `int64`、`bool` | 怪物仇恨（10§4，P1-A14；治疗、承伤、固定仇恨项 P2） |
 | `CompareOrder(a, b OrderKey)`、`SortEvents([]OrderKey)` | 同刻事件键 | 顺序 | 同一步内事件稳定排序（可重放） |
 | `InWindow(start, length, t)`、`Expired(end, t)` | 毫秒 | `bool` | 受击窗口与到期判定 |
 | `Shape.Contains(p)` | 单体、圆形、扇形、矩形（整数毫米、千分之一度） | `bool`（边界算内） | 提交时命中判定（P1-A10）；时间轴内核 P1-A21 同调 |
