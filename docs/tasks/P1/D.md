@@ -321,3 +321,12 @@
   - 落地记录：Go 只跟踪 `server/` 以内的文件，测试读的 `data/`、`proto/`、`.env.example`（gmapi 测试）与 web 两份公用数据不进测试缓存键，实测改 `data/config` 后缓存照样命中；所以用这些文件的内容哈希（`tools/checks/data_stamp.sh`）作 `-ldflags -X` 传给 `go test`，缓存安全检查 `tools/checks/cache_safety.sh`（并入 `check-scripts`）含源码扫描，新测试读 `server/` 以外的文件而没进数据戳会失败；范围计算 `shj-check scope`（`server/cmd/shj-check/scope.go`）；`make check-quick SINCE=<变基前的 origin/main>`；时间对比见合入说明
 
 ；并行后 `tools/placeholder` 的 vitest 在 CPU 紧张时撞 5 秒默认超时（`p1d14.test.ts` 的 build 约 6.5 秒），脚本改为 `vitest run --testTimeout=30000`
+
+- [ ] **P1-D23 收藏尾部压缩：资质边际递减与神品系数拟定**（M；依赖 P1-D12；不阻塞 P1 试玩）
+  - 依据：DEC-2026-137；ISS-158；`docs/tasks/P1/gate-CBT-B03.md`；`02_requirements/23`§1、§6；`02_requirements/07`（资质与品阶系数章节）；`02_requirements/05`§10；RISK-BAL-001；ISS-130 流程
+  - 第一步（只出报告，不改配置）：对资质 1.30 以上的边际递减系数 k（有效倍率＝1.30＋(资质−1.30)×k）与神品系数（现 1.65）给出保守、激进两套拟定值，交总指挥裁决；每套写明对 make sim-extreme 的 top_max、high_floor 与极品资质领先百分比的影响
+  - 第二步（裁决并回写设计文档后）：
+    - 测试先行：top_max（神品＋资质 1.80）八功法全部回到 CBT-B03 硬上限内；high_floor 结果逐项不变；极品资质（1.30–1.80）相对稀有档的领先百分比写进报告且大于 0
+    - 实现：公式在 rules/item（或现有资质系数所在包），参数进配置；05§10 绝对上限保留
+  - 完成标准：make sim-extreme 报告满足上述三条；make check 通过
+
