@@ -98,8 +98,10 @@ services:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./site/web:/srv/web:ro
       - ./site/ops:/srv/ops:ro
+      - ${SHJ_TLS_DIR:?set SHJ_TLS_DIR in .env}/site:/etc/nginx/tls:ro
     ports:
       - "${SHJ_PLAYER_WEB_PORT:-18020}:8020"
+      - "${SHJ_PLAYER_TLS_PORT:-18021}:8021"
       - "${SHJ_OPS_WEB_PORT:-18010}:8010"
     mem_limit: 64m
     cpus: 1

@@ -7,6 +7,7 @@
 | 18000 | 数值工作台计算接口（HTTP + JSON，`gmapi`）<!-- workbench-api --> | P0 |
 | 18010 | 数值工作台与 GM 页面（`ops/`）<!-- ops-web --> | P0 |
 | 18020 | 玩家网页与客户端样张页（`web/`）<!-- player-web --> | P0 |
+| 18021 | 玩家网页的 https/wss 入口（与 18020 同一站点，内网 CA 证书，DEC-2026-138）；P1 试玩仍走 18020 的 http/ws<!-- player-web-tls --> | P1 |
 | 18030 | 游戏服玩家端口（账号接口、WebSocket 网关、埋点上报、健康接口）；只绑开发机回环，玩家经 18020 的 nginx 同源访问<!-- gameserver --> | P1 |
 | 18040 | GM 调试接口（`gmapi`）；只绑开发机回环，GM 页面经 18010 的内网入口访问<!-- gm-api --> | P1 |
 | 18432 | PostgreSQL<!-- postgres --> | P0 |

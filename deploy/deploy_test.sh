@@ -35,10 +35,10 @@ done
 
 # 部署步骤（P1-D12）：演练模式按执行顺序打印 step 行；迁移先于切换版本，冒烟在最后。
 steps="$(sed -n 's/^step \([a-z-]*\)$/\1/p' <<<"${out}" | tr '\n' ' ')"
-if [[ "${steps}" == "build sync stores migrate up smoke " ]]; then
-  pass "部署步骤：构建、同步、起存储、迁移、切换、冒烟"
+if [[ "${steps}" == "build sync tls stores migrate up smoke " ]]; then
+  pass "部署步骤：构建、同步、证书、起存储、迁移、切换、冒烟"
 else
-  bad "部署步骤顺序是「${steps}」，应为「build sync stores migrate up smoke 」"
+  bad "部署步骤顺序是「${steps}」，应为「build sync tls stores migrate up smoke 」"
 fi
 # 迁移失败必须在切换前退出：deploy.sh 里迁移命令失败时 exit，且出现在 up 之前。
 mig_line="$(grep -n 'run --rm .*gameserver migrate' "${root}/deploy/deploy.sh" | head -1 | cut -d: -f1 || true)"
@@ -61,6 +61,19 @@ if grep -q 'proxy_set_header Upgrade \$http_upgrade' "${nginx}" && grep -q 'prox
 else
   bad "nginx 没有透传 Upgrade/Connection"
 fi
+# TLS（DEC-2026-138）：nginx 在 PORTS.md 登记的端口上同时提供 https/wss，原 http/ws 不变；
+# 证书由内网 CA 在开发机签发，CA 私钥只在开发机、不挂进容器、不进仓库。
+if grep -Eq 'listen +8021 +ssl' "${nginx}" && grep -q 'ssl_certificate ' "${nginx}" && grep -q 'ssl_certificate_key ' "${nginx}"; then
+  pass "nginx 有 TLS server 块"
+else
+  bad "nginx 没有 8021 的 TLS server 块（DEC-2026-138）"
+fi
+if [[ "$(grep -c 'listen 8020;' "${nginx}")" == 1 ]]; then pass "nginx 仍保留 http 8020"; else bad "nginx 的 http 8020 不见了"; fi
+if grep -q 'player-web-tls' "${root}/deploy/PORTS.md"; then pass "PORTS.md 登记了 TLS 端口"; else bad "PORTS.md 没有 player-web-tls"; fi
+if grep -q 'ca\.key' "${root}/deploy/compose.yaml" "${nginx}"; then bad "CA 私钥出现在 compose 或 nginx 配置里"; else pass "CA 私钥不挂进容器"; fi
+if grep -q 'ensure_tls\|step tls' "${root}/deploy/deploy.sh" && grep -q 'ca.key' "${root}/deploy/deploy.sh"; then pass "deploy.sh 有幂等的证书步骤"; else bad "deploy.sh 没有证书步骤"; fi
+if ls "${root}"/deploy | grep -Eq '\.(key|pem)$'; then bad "deploy/ 下出现了私钥文件"; else pass "deploy/ 下没有私钥文件"; fi
+if grep -q 'https://' "${root}/deploy/smoke.sh" && grep -q 'wss\|player_tls' "${root}/deploy/smoke.sh"; then pass "冒烟脚本检查 https 与 wss"; else bad "冒烟脚本没有 https/wss 检查"; fi
 # compose：GM 端口与游戏服直连端口只绑回环（NFR-SEC-004），密钥只从 .env 来。
 compose="${root}/deploy/compose.yaml"
 if grep -q '"127.0.0.1:${SHJ_GM_PORT' "${compose}"; then pass "GM 端口只绑回环"; else bad "compose 的 GM 端口没有只绑 127.0.0.1"; fi

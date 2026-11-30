@@ -8,6 +8,8 @@
 # SHJ_STACK（第几套并行栈，默认 0，每套端口整体偏移 100，见 deploy/PORTS.md）；
 # SHJ_DEPLOY_GOARCH（开发机架构，默认 arm64）；SHJ_DEPLOY_EXTRA_ORIGINS（玩家站点的其他 Origin，逗号分隔，
 # 例如开发机的主机名或 https 入口）。
+# TLS（DEC-2026-138）：内网 CA 与服务器证书在开发机上生成（SHJ_TLS_DIR_REMOTE，默认开发机用户目录下的
+# .shj-tls，在部署目录之外）；CA 私钥与证书私钥不离开开发机，nginx 只挂服务器证书目录。
 # 口令与密钥在本机生成一次，存在不进仓库的 deploy/.db-password、.redis-password、.gm-key、
 # .telemetry-anon-key，经 ssh 标准输入写进开发机上的 .env，不出现在命令行、镜像和临时文件里。
 set -euo pipefail
@@ -26,6 +28,7 @@ host="${SHJ_DEV_HOST:-}"
 remote_dir="${SHJ_REMOTE_DIR:-work/shanghaijing}"
 stack="${SHJ_STACK:-0}"
 goarch="${SHJ_DEPLOY_GOARCH:-arm64}"
+tls_dir_name="${SHJ_TLS_DIR_REMOTE:-.shj-tls}"
 remote_path_prefix="${SHJ_REMOTE_PATH_PREFIX:-/opt/homebrew/bin:/usr/local/bin}"
 extra_origins="${SHJ_DEPLOY_EXTRA_ORIGINS:-}"
 
@@ -41,6 +44,7 @@ require_plain SHJ_DEV_HOST "${host}" '^[A-Za-z0-9][A-Za-z0-9._@-]*$'
 require_plain SHJ_REMOTE_DIR "${remote_dir}" '^[A-Za-z0-9._][A-Za-z0-9._/-]*$'
 require_plain SHJ_STACK "${stack}" '^[0-9]$'
 require_plain SHJ_DEPLOY_GOARCH "${goarch}" '^(arm64|amd64)$'
+require_plain SHJ_TLS_DIR_REMOTE "${tls_dir_name}" '^[A-Za-z0-9._][A-Za-z0-9._/-]*$'
 require_plain SHJ_REMOTE_PATH_PREFIX "${remote_path_prefix}" '^[A-Za-z0-9._/:-]+$'
 if [[ -n "${extra_origins}" ]]; then
   require_plain SHJ_DEPLOY_EXTRA_ORIGINS "${extra_origins}" '^[A-Za-z0-9.:/,_-]+$'
@@ -48,7 +52,7 @@ fi
 
 # 端口：deploy/PORTS.md 的 P0、P1 行。服务键与 PORTS.md 的 <!-- 键 --> 一一对应。
 offset=$((stack * 100))
-port_keys=(workbench-api ops-web player-web gameserver gm-api postgres redis)
+port_keys=(workbench-api ops-web player-web player-web-tls gameserver gm-api postgres redis)
 # macOS 自带 bash 3.2，没有关联数组，用 case。
 port() {
   local base
@@ -56,6 +60,7 @@ port() {
     workbench-api) base=18000 ;;
     ops-web) base=18010 ;;
     player-web) base=18020 ;;
+    player-web-tls) base=18021 ;;
     gameserver) base=18030 ;;
     gm-api) base=18040 ;;
     postgres) base=18432 ;;
@@ -76,7 +81,7 @@ bundle="${root}/deploy/.bundle"
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 remote_env="export PATH='${remote_path_prefix}':\$PATH; cd '${remote_dir}'"
 # 部署步骤，按执行顺序（deploy_test.sh 核对：迁移先于切换版本）。
-steps=(build sync stores migrate up smoke)
+steps=(build sync tls stores migrate up smoke)
 
 if ((dry_run)); then
   echo "host ${host}"
@@ -147,6 +152,47 @@ rsync -az -- "${root}/deploy/compose.yaml" "${root}/deploy/nginx.conf" "${root}/
   "${root}/deploy/gameserver.Dockerfile" "${root}/deploy/gameserver-entry.sh" "${host}:${remote_dir}/"
 rsync -az -- "${root}/deploy/dockerignore" "${host}:${remote_dir}/.dockerignore"
 
+# ---- step tls：幂等。开发机上没有证书（或证书不覆盖当前地址、不足 30 天到期）才生成，否则跳过。
+echo "[deploy] 检查开发机上的内网 CA 与服务器证书"
+# 脚本放进变量再经标准输入送到开发机（macOS 自带 bash 3.2 解析不了 $(...) 里的带引号 heredoc）。
+read -r -d '' tls_script <<'REMOTE' || true
+set -euo pipefail
+dir_name="$1"; name="$2"
+base="${HOME}/${dir_name}"
+umask 077
+mkdir -p "${base}/ca" "${base}/site"
+ca_key="${base}/ca/ca.key"; ca_crt="${base}/ca/ca.crt"
+site_crt="${base}/site/server.crt"; site_key="${base}/site/server.key"
+if [ ! -s "${ca_key}" ] || [ ! -s "${ca_crt}" ]; then
+  openssl genrsa -out "${ca_key}" 4096 2>/dev/null
+  openssl req -x509 -new -key "${ca_key}" -sha256 -days 3650 -subj "/O=shj-dev/CN=shj-dev internal CA" -out "${ca_crt}"
+  rm -f "${site_crt}" "${site_key}" "${base}/site/name"
+  echo "[tls] 生成内网 CA" >&2
+fi
+if [ -s "${site_crt}" ] && [ -s "${site_key}" ] && [ "$(cat "${base}/site/name" 2>/dev/null || true)" = "${name}" ] &&
+   openssl x509 -in "${site_crt}" -noout -checkend 2592000 >/dev/null; then
+  echo "[tls] 服务器证书已存在，跳过" >&2
+else
+  case "${name}" in
+    *[!0-9.]*) san="DNS:${name}" ;;
+    *) san="IP:${name}" ;;
+  esac
+  ext="$(mktemp "${base}/ext.XXXXXX")"
+  csr="$(mktemp "${base}/csr.XXXXXX")"
+  printf 'subjectAltName=%s,DNS:localhost,IP:127.0.0.1\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' "${san}" > "${ext}"
+  openssl genrsa -out "${site_key}" 2048 2>/dev/null
+  openssl req -new -key "${site_key}" -subj "/O=shj-dev/CN=${name}" -out "${csr}"
+  openssl x509 -req -in "${csr}" -CA "${ca_crt}" -CAkey "${ca_key}" -CAcreateserial -days 397 -sha256 -extfile "${ext}" -out "${site_crt}" 2>/dev/null
+  rm -f "${ext}" "${csr}"
+  printf '%s' "${name}" > "${base}/site/name"
+  chmod 600 "${site_key}"; chmod 644 "${site_crt}"
+  echo "[tls] 签发服务器证书（${name}）" >&2
+fi
+printf '%s\n' "${base}"
+REMOTE
+tls_dir="$(printf '%s\n' "${tls_script}" | "${SSH[@]}" -- "${host}" bash -s -- "${tls_dir_name}" "${host##*@}")"
+require_plain "开发机 TLS 目录" "${tls_dir}" '^/[A-Za-z0-9._/-]+$'
+
 # 口令文件只有一份：主检出目录的 deploy/ 下，各 worktree 共用。开发机上的数据库卷用第一次的口令
 # 初始化，换一份口令就连不上了，所以绝不能每个 worktree 各生成一份。
 main_wt="$(git -C "${root}" worktree list --porcelain | sed -n '1s/^worktree //p')"
@@ -162,9 +208,9 @@ secret() {
   fi
   tr -d '[:space:]' < "${file}"
 }
-origins="http://${host##*@}:$(port player-web)"
+origins="http://${host##*@}:$(port player-web),https://${host##*@}:$(port player-web-tls)"
 if [[ -n "${extra_origins}" ]]; then origins="${origins},${extra_origins}"; fi
-managed='COMPOSE_PROJECT_NAME|SHJ_DB_PASSWORD|SHJ_REDIS_PASSWORD|SHJ_GM_KEY|SHJ_TELEMETRY_ANON_KEY|SHJ_ALLOWED_ORIGINS|SHJ_DB_PORT|SHJ_REDIS_PORT|SHJ_WORKBENCH_PORT|SHJ_OPS_WEB_PORT|SHJ_PLAYER_WEB_PORT|SHJ_GAMESERVER_PORT|SHJ_GM_PORT'
+managed='COMPOSE_PROJECT_NAME|SHJ_DB_PASSWORD|SHJ_REDIS_PASSWORD|SHJ_GM_KEY|SHJ_TELEMETRY_ANON_KEY|SHJ_ALLOWED_ORIGINS|SHJ_DB_PORT|SHJ_REDIS_PORT|SHJ_WORKBENCH_PORT|SHJ_OPS_WEB_PORT|SHJ_PLAYER_WEB_PORT|SHJ_GAMESERVER_PORT|SHJ_GM_PORT|SHJ_PLAYER_TLS_PORT|SHJ_TLS_DIR'
 {
   printf 'COMPOSE_PROJECT_NAME=%s\n' "${project}"
   printf 'SHJ_DB_PASSWORD=%s\n' "$(secret .db-password)"
@@ -175,6 +221,7 @@ managed='COMPOSE_PROJECT_NAME|SHJ_DB_PASSWORD|SHJ_REDIS_PASSWORD|SHJ_GM_KEY|SHJ_
   printf 'SHJ_DB_PORT=%s\nSHJ_REDIS_PORT=%s\n' "$(port postgres)" "$(port redis)"
   printf 'SHJ_WORKBENCH_PORT=%s\nSHJ_OPS_WEB_PORT=%s\nSHJ_PLAYER_WEB_PORT=%s\n' "$(port workbench-api)" "$(port ops-web)" "$(port player-web)"
   printf 'SHJ_GAMESERVER_PORT=%s\nSHJ_GM_PORT=%s\n' "$(port gameserver)" "$(port gm-api)"
+  printf 'SHJ_PLAYER_TLS_PORT=%s\nSHJ_TLS_DIR=%s\n' "$(port player-web-tls)" "${tls_dir}"
 } | "${SSH[@]}" -- "${host}" "umask 077 && cd '${remote_dir}' && touch .env && { grep -v -E '^(${managed})=' .env || true; cat; } > .env.next && mv .env.next .env"
 
 # ---- step stores
@@ -220,5 +267,6 @@ if ! SHJ_DEV_HOST="${host}" SHJ_STACK="${stack}" "${root}/deploy/smoke.sh"; then
   echo "[deploy] 冒烟没有通过，用 make logs 查看" >&2
   exit 1
 fi
+echo "[deploy] 玩家网页 https/wss 入口 https://${host##*@}:$(port player-web-tls)/（内网 CA，P1 试玩仍走 http/ws）"
 echo "[deploy] 就绪：玩家网页 http://${host##*@}:$(port player-web)/  工作台与 GM 页面 http://${host##*@}:$(port ops-web)/"
 echo "[deploy] PostgreSQL ${host##*@}:$(port postgres)  Redis ${host##*@}:$(port redis)"

@@ -3,9 +3,11 @@
 #   1. 健康接口经 nginx 返回 200、构建号与配置哈希，不含主机地址
 #   2. 登录页可取
 #   3. WebSocket 握手（/ws，带玩家站点 Origin）返回 101
-#   4. GM 端口与游戏服直连端口从本机（开发机以外）不可达
+#   4. https 健康接口与 wss 握手 101（DEC-2026-138，内网 CA；http/ws 仍可用）
+#   5. GM 端口与游戏服直连端口从本机（开发机以外）不可达
 #
-# 环境变量：SHJ_DEV_HOST（必填）；SHJ_STACK（第几套并行栈，默认 0，端口整体偏移 100）。
+# 环境变量：SHJ_DEV_HOST（必填）；SHJ_DEV_CA_CERT（开发机内网 CA 的公钥文件，设了就按它校验证书，
+# 没设用 curl -k 只验证连得通）；SHJ_STACK（第几套并行栈，默认 0，端口整体偏移 100）。
 set -euo pipefail
 
 host="${SHJ_DEV_HOST:-}"
@@ -23,7 +25,11 @@ offset=$((stack * 100))
 player=$((18020 + offset))
 game=$((18030 + offset))
 gm=$((18040 + offset))
+player_tls=$((18021 + offset))
 site="http://${host}:${player}"
+tls_site="https://${host}:${player_tls}"
+tls_verify=(-k)
+if [[ -n "${SHJ_DEV_CA_CERT:-}" ]]; then tls_verify=(--cacert "${SHJ_DEV_CA_CERT}"); fi
 
 fail=0
 pass() { echo "[smoke] ok   $1"; }
@@ -44,6 +50,18 @@ ws_code="$(curl -s -o /dev/null -w '%{http_code}' -m 3 --http1.1 \
   -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: c2hqLXNtb2tlLWtleS0wMQ==' \
   "${site}/ws" || true)"
 if [[ "${ws_code}" == 101 ]]; then pass "WebSocket 握手 101"; else bad "WebSocket 握手返回 ${ws_code}，应为 101"; fi
+
+tls_health="$(curl -sS -m 5 "${tls_verify[@]}" "${tls_site}/healthz" || true)"
+if [[ "${tls_health}" == *'"status":"ok"'* && "${tls_health}" == *'"build":'* ]]; then
+  pass "https 健康接口可达"
+else
+  bad "https 健康接口不可达：${tls_health:-无响应}"
+fi
+wss_code="$(curl -s -o /dev/null -w '%{http_code}' -m 3 --http1.1 "${tls_verify[@]}" \
+  -H "Origin: ${tls_site}" -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: c2hqLXNtb2tlLWtleS0wMg==' \
+  "${tls_site}/ws" || true)"
+if [[ "${wss_code}" == 101 ]]; then pass "wss 握手 101"; else bad "wss 握手返回 ${wss_code}，应为 101"; fi
 
 for p in "${gm}" "${game}"; do
   if curl -s -o /dev/null -m 3 "http://${host}:${p}/" 2>/dev/null; then
