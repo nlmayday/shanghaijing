@@ -34,9 +34,10 @@ interface StoreScript {
 }
 
 function fakeStore(script: StoreScript) {
-  const log = { selects: [] as string[], takes: 0 };
+  const log = { selects: [] as string[], takes: 0, timeouts: [] as number[] };
   let failure: ReturnType<typeof makeAccountError> | null = null;
   const store: TicketStoreLike = {
+    noteRequestTimeoutMs: (ms) => void log.timeouts.push(ms),
     get: () =>
       ({
         session: { status: "anonymous" },
@@ -150,6 +151,12 @@ describe("从选角进入", () => {
     await s.step();
     expect(s.result()).toMatchObject({ ok: false, code: ErrorCode.UNAVAILABLE });
     expect(s.urls).toEqual([]);
+  });
+
+  it("握手成功后把 request_timeout_ms 交给账号层，选角重试上限据此计算", async () => {
+    const s = setup(ticket("tk-1"));
+    await s.step();
+    expect(s.log.timeouts).toContain(2500);
   });
 
   it("用票据里的网关路径连接，握手带票据，收到快照后交接", async () => {

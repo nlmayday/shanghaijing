@@ -1,0 +1,8 @@
+{
+  "note": "选角遇到 AUTH_CHARACTER_SETTLING 的自动重试节奏（DEC-2026-132），非玩法数值。总等待上限 = request_timeout_ms × budgetFactor；request_timeout_ms 取最近一次握手下发值，进入世界前还没握手过时用 fallbackRequestTimeoutMs（与 data/config/world/params/WORLD-NET-V1.yaml 的 net.request_timeout_ms 一致）。",
+  "baseDelayMs": 500,
+  "growthFactor": 2,
+  "maxDelayMs": 4000,
+  "budgetFactor": 2,
+  "fallbackRequestTimeoutMs": 10000
+}

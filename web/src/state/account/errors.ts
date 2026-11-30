@@ -18,6 +18,8 @@ export type FailureKind =
   | "validation"
   | "name-taken"
   | "character"
+  /** 选角时旧会话的角色一直没退出完，自动重试到上限仍未成功。 */
+  | "settling-timeout"
   | "other";
 
 export interface AccountError {
@@ -69,6 +71,17 @@ const KINDS: Readonly<Partial<Record<ErrorCode, FailureKind>>> = {
 
 export function classifyError(code: ErrorCode): FailureKind {
   return KINDS[code] ?? "other";
+}
+
+/** 选角重试到上限后的提示：角色正在退出，请稍后再试。 */
+export function settlingTimeoutError(): AccountError {
+  return {
+    code: ErrorCode.AUTH_CHARACTER_SETTLING,
+    kind: "settling-timeout",
+    copyKey: "loc.err.auth_character_settling_timeout",
+    fieldPaths: [],
+    transport: false,
+  };
 }
 
 export function makeAccountError(code: ErrorCode, fieldPaths: readonly string[], transport: boolean): AccountError {

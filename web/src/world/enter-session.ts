@@ -23,6 +23,7 @@ export interface TicketStoreLike {
   get(): AccountState;
   selectCharacter(characterId: string): Promise<boolean>;
   takeTicket(): PendingTicket | null;
+  noteRequestTimeoutMs?(ms: number): void;
 }
 
 /**
@@ -71,6 +72,13 @@ export function enterFromRoster(options: EnterFromRosterOptions): Promise<EnterW
     clientBuild: options.clientBuild,
     acquireTicket: createTicketSource(options.store, options.characterId, options.now, config.ticketRefreshMarginMs),
   });
+  // 每次握手成功（含重连）都把 request_timeout_ms 交给账号层，选角自动重试的总等待上限按它算（DEC-2026-132）。
+  const noteTimeout = options.store.noteRequestTimeoutMs;
+  if (noteTimeout !== undefined) {
+    net.subscribeState((s) => {
+      if (s.params) noteTimeout(s.params.requestTimeoutMs);
+    });
+  }
   return enterWorld({
     net,
     characterId: options.characterId,

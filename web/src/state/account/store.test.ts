@@ -10,6 +10,7 @@ import {
   LogoutResponseSchema,
   RegisterResponseSchema,
   SelectCharacterResponseSchema,
+  type SelectCharacterResponse,
 } from "../../gen/shj/v1/account_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import type { AccountClient, Result } from "./client";
@@ -240,6 +241,88 @@ describe("账号状态层：角色列表与选择", () => {
     await s.login("a", "b");
     expect(await s.selectCharacter("c1")).toBe(false);
     expect(s.get().session.status).toBe("authenticated");
+  });
+
+  describe("选角遇到 AUTH_CHARACTER_SETTLING（DEC-2026-132）", () => {
+    const ticket = () =>
+      ok(create(SelectCharacterResponseSchema, { connectionTicket: "TICKET", ticketExpiresAtUnixMs: 5n, gatewayPath: "/ws" }));
+
+    function settlingStore(replies: () => Result<SelectCharacterResponse>, requestTimeoutMs?: number) {
+      const delays: number[] = [];
+      let calls = 0;
+      const s = createAccountStore({
+        client: fakeClient({
+          selectCharacter: async () => {
+            calls += 1;
+            return replies();
+          },
+        }),
+        now: () => 1_000_000,
+        newRequestId: () => "req",
+        sleep: async (ms) => void delays.push(ms),
+        ...(requestTimeoutMs === undefined ? {} : { requestTimeoutMs: () => requestTimeoutMs }),
+      });
+      return { s, delays, calls: () => calls };
+    }
+
+    it("稍后自动重试，间隔递增，成功后拿到票据", async () => {
+      let n = 0;
+      const { s, delays } = settlingStore(() => ((n += 1) <= 3 ? fail(ErrorCode.AUTH_CHARACTER_SETTLING) : ticket()));
+      await s.login("a", "b");
+      expect(await s.selectCharacter("c1")).toBe(true);
+      expect(delays).toHaveLength(3);
+      expect(delays[1]).toBeGreaterThan(delays[0] as number);
+      expect(delays[2]).toBeGreaterThanOrEqual(delays[1] as number);
+      expect(s.get().pendingTicket?.ticket).toBe("TICKET");
+    });
+
+    it("重试期间操作状态一直是进行中", async () => {
+      let n = 0;
+      let during: string | null = null;
+      const delays: number[] = [];
+      const s = createAccountStore({
+        client: fakeClient({ selectCharacter: async () => ((n += 1) === 1 ? fail(ErrorCode.AUTH_CHARACTER_SETTLING) : ticket()) }),
+        now: () => 1_000_000,
+        newRequestId: () => "req",
+        sleep: async (ms) => {
+          delays.push(ms);
+          during = s.get().operation.status;
+        },
+      });
+      await s.login("a", "b");
+      await s.selectCharacter("c1");
+      expect(during).toBe("pending");
+    });
+
+    it("总等待不超过 request_timeout_ms 的两倍，超时提示角色正在退出并停止重试", async () => {
+      const { s, delays, calls } = settlingStore(() => fail(ErrorCode.AUTH_CHARACTER_SETTLING), 1000);
+      await s.login("a", "b");
+      expect(await s.selectCharacter("c1")).toBe(false);
+      const total = delays.reduce((a, b) => a + b, 0);
+      expect(total).toBeLessThanOrEqual(2000);
+      expect(total).toBeGreaterThan(0);
+      expect(calls()).toBe(delays.length + 1);
+      const op = s.get().operation;
+      expect(op.status === "failed" && op.error.kind).toBe("settling-timeout");
+      expect(op.status === "failed" && op.error.copyKey).toBe("loc.err.auth_character_settling_timeout");
+      expect(s.get().session.status).toBe("authenticated");
+    });
+
+    it("握手后记下的 request_timeout_ms 立即生效", async () => {
+      const { s, delays } = settlingStore(() => fail(ErrorCode.AUTH_CHARACTER_SETTLING));
+      s.noteRequestTimeoutMs(500);
+      await s.login("a", "b");
+      await s.selectCharacter("c1");
+      expect(delays.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1000);
+    });
+
+    it("其他错误不重试", async () => {
+      const { s, delays, calls } = settlingStore(() => fail(ErrorCode.CHARACTER_ONLINE));
+      await s.login("a", "b");
+      expect(await s.selectCharacter("c1")).toBe(false);
+      expect(delays).toEqual([]);
+      expect(calls()).toBe(1);
+    });
   });
 
   it("会话失效类错误清空会话、角色列表与票据", async () => {

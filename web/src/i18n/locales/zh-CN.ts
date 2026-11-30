@@ -192,6 +192,7 @@ export const zhCN = {
   "loc.err.auth_real_name_review": "实名信息需要人工复核，请耐心等待结果。",
   "loc.err.auth_minor_time_restricted": "当前不在未成年人可游戏时段。",
   "loc.err.auth_character_settling": "角色仍在结算中，请稍后再进入。",
+  "loc.err.auth_character_settling_timeout": "角色正在退出，请稍后再试。",
   "loc.err.auth_session_invalid": "登录已失效，请重新登录。",
   "loc.err.auth_session_revoked": "账号已在其他设备登录，请重新登录。",
   "loc.err.auth_ticket_missing": "进入凭证缺失，请返回选角重新进入。",

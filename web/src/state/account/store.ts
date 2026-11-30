@@ -1,7 +1,8 @@
-import type { CharacterSummary } from "../../gen/shj/v1/account_pb";
+import type { CharacterSummary, SelectCharacterResponse } from "../../gen/shj/v1/account_pb";
 import { LoginOutcome } from "../../protocol/enums";
 import type { AccountClient, CreateCharacterInput } from "./client";
-import { makeAccountError, type AccountError } from "./errors";
+import { makeAccountError, settlingTimeoutError, type AccountError } from "./errors";
+import settlingConfig from "./settling-config.json";
 import { ErrorCode } from "../../protocol/enums";
 import type { Result } from "./client";
 
@@ -59,6 +60,10 @@ export interface AccountStoreDeps {
   readonly now: () => number;
   readonly storage?: SessionStorageLike;
   readonly newRequestId: () => string;
+  /** 重试间隔的等待；测试里替换成不真等的版本。 */
+  readonly sleep?: (ms: number) => Promise<void>;
+  /** 握手下发的 request_timeout_ms；不传则用 noteRequestTimeoutMs 记下的值，都没有用配置里的默认。 */
+  readonly requestTimeoutMs?: () => number | null;
 }
 
 export interface AccountStore {
@@ -70,7 +75,10 @@ export interface AccountStore {
   logout(): Promise<void>;
   refreshCharacters(): Promise<boolean>;
   createCharacter(input: CreateCharacterInput): Promise<boolean>;
+  /** 选角；遇到 AUTH_CHARACTER_SETTLING 自动重试（有上限）。选角不触发顶号确认，顶号只走登录返回的 TAKEOVER_REQUIRED。 */
   selectCharacter(characterId: string): Promise<boolean>;
+  /** 记下握手下发的 request_timeout_ms，之后的选角重试上限按它算。 */
+  noteRequestTimeoutMs(ms: number): void;
   confirmTakeover(confirm: boolean): Promise<boolean>;
   takeTicket(): PendingTicket | null;
   /** 给埋点与日志用的快照：不含任何令牌。 */
@@ -86,6 +94,9 @@ const INITIAL: AccountState = {
 
 /** 会话存储里只放会话令牌；顶号确认令牌与连接票据只在内存。 */
 const STORAGE_KEY = "shj.account.session";
+
+const SETTLING = settlingConfig;
+const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const SESSION_ENDED: ReadonlySet<string> = new Set(["session-expired"]);
 
@@ -113,6 +124,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
   const listeners = new Set<() => void>();
   const inflight = new Map<AccountAction, Promise<boolean>>();
   let createAttempt: { readonly key: string; readonly requestId: string } | null = null;
+  let knownRequestTimeoutMs: number | null = null;
 
   const commit = (patch: Partial<AccountState>): void => {
     state = Object.freeze({ ...state, ...patch });
@@ -179,6 +191,29 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     if (!r.ok) return fail(action, r.error);
     onOk(r.value);
     return done(action);
+  };
+
+  const sleep = deps.sleep ?? defaultSleep;
+
+  /**
+   * 旧会话的角色还没退出完（AUTH_CHARACTER_SETTLING）：间隔递增地自动重试，
+   * 总等待不超过 request_timeout_ms 的两倍；到上限仍不行就报“角色正在退出”，不无限重试（DEC-2026-132）。
+   * 等待期间操作状态保持进行中。
+   */
+  const selectWithSettlingRetry = async (characterId: string): Promise<Result<SelectCharacterResponse>> => {
+    const timeoutMs = deps.requestTimeoutMs?.() ?? knownRequestTimeoutMs ?? SETTLING.fallbackRequestTimeoutMs;
+    const budgetMs = timeoutMs * SETTLING.budgetFactor;
+    let waited = 0;
+    let delay: number = SETTLING.baseDelayMs;
+    for (;;) {
+      const r = await deps.client.selectCharacter(characterId);
+      if (r.ok || r.error.code !== ErrorCode.AUTH_CHARACTER_SETTLING) return r;
+      const step = Math.min(delay, budgetMs - waited);
+      if (step <= 0) return { ok: false, error: settlingTimeoutError() };
+      await sleep(step);
+      waited += step;
+      delay = Math.min(delay * SETTLING.growthFactor, SETTLING.maxDelayMs);
+    }
   };
 
   const store: AccountStore = {
@@ -259,10 +294,13 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
           if (prev && v.character) commit({ roster: { ...prev, characters: [...prev.characters, v.character] } });
         });
       }),
+    noteRequestTimeoutMs(ms) {
+      if (Number.isFinite(ms) && ms > 0) knownRequestTimeoutMs = ms;
+    },
     selectCharacter: (characterId) =>
       run("select", async () => {
         if (!needSession("select")) return false;
-        return applyResult("select", await deps.client.selectCharacter(characterId), (v) =>
+        return applyResult("select", await selectWithSettlingRetry(characterId), (v) =>
           commit({
             pendingTicket: {
               ticket: v.connectionTicket,
