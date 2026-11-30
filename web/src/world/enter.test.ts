@@ -139,6 +139,22 @@ describe("进入世界", () => {
     expect(s.net.getState().status).toBe("closed");
   });
 
+  it.each([ErrorCode.WORLD_MAP_UNAVAILABLE, ErrorCode.CHARACTER_LEASE_HELD, ErrorCode.UNAVAILABLE])(
+    "进入失败（%i）后服务端按 B09 保持连接，由客户端主动关闭：套接字关闭、不重连、数据源释放",
+    async (code) => {
+      const s = setup();
+      s.run();
+      await s.step();
+      s.server.push({ case: "error", value: create(ErrorReplySchema, { code }) }, s.enterRequestId());
+      await s.step();
+      expect(s.result()).toMatchObject({ ok: false, code });
+      expect(s.server.isOpen()).toBe(false);
+      await s.step(POLICY.maxDelayMs * 2);
+      expect(s.server.connections).toBe(1);
+      expect(hasHandoff()).toBe(false);
+    },
+  );
+
   it("超时没有快照：失败并关闭连接；迟到的快照不再产生交接", async () => {
     const s = setup();
     s.run();
