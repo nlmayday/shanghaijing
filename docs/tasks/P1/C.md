@@ -232,6 +232,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-11-30 | A 线（可见范围修复 a7b3bc3 的遗留） | 客户端在收到进图快照之前到达的 WorldTickUpdate 不要丢弃：先缓存，快照到达后丢掉 server_tick 不大于快照 tick 的，其余按序应用（同 tick 内先于本人进入的实体、同 tick 刷出的怪物否则会丢失“进入”）。配测试（乱序到达：更新先于快照） | 待处理 |
 | 2026-11-30 | 主持人（DEC-2026-132） | 选角收到 AUTH_CHARACTER_SETTLING 时自动重试须有上限：间隔递增，总等待不超过握手下发 request_timeout_ms 的两倍，超时提示“角色正在退出，请稍后再试”（文案键），不得无限重试；收到 DisconnectNotice{CHARACTER_LEASE_HELD} 不自动重连；顶号确认只走登录返回的 TAKEOVER_REQUIRED，选角不再触发顶号确认（替代 DEC-2026-118⑤ 原方案）。配测试 | 已完成（9d1b50b） |
 | 2026-11-30 | B 线（P1-B11） | 断线重连的客户端配合（协议只增，世界侧走 protobuf 运行时，不影响登录前包）：①重连握手在 `HandshakeRequest.resume_connection_id` 填上一条连接的 `connection_id`（来自它的 `HandshakeResponse`）；②握手响应 `resume_seq_known = true` 时，上一连接上 seq 不大于 `resume_last_seq` 的命令已被服务端处理（结果看快照与后续下行），大于它的从未到达、可用原 `request_id` 重发；`false` 时全部按“结果未知”处理（DEC-2026-116 不自动重发）；③`ResumeAck` 照发，由网关记录，不进世界；④`DisconnectNotice{CHARACTER_LEASE_HELD}` 表示本会话的新连接已取代这条连接（例如同一会话开了两个页面），不要自动重连，否则两个页面会互相顶替 | 已完成（00afe47） |
 | 2026-11-30 | B 线（P1-B10） | 顶号与选角的服务端口径（不改协议）：①登录回 `TAKEOVER_REQUIRED` 时只有顶号令牌、没有会话令牌，确认成功返回新会话，取消返回空体；确认要等旧角色离开并存档，可能耗时到 `request_timeout_ms`，确认按钮期间保持“处理中”；②选角不再回 `CHARACTER_ONLINE`：本会话自己的断线角色直接给票据（按重连处理），`AUTH_CHARACTER_SETTLING` 表示被取代的旧会话还没离开完，稍后自动重试即可；③没有在线角色时再次登录会取代之前的会话，旧设备在选角页的下一次请求得到 `AUTH_SESSION_INVALID`/`REVOKED`，按会话丢失回登录页 | 已完成（9d1b50b） |
