@@ -1,0 +1,8 @@
+{
+  "note": "默认表现的画法参数，非玩法数值：预警与判定范围的尺寸来自事件，这里只给没有尺寸时的显示兜底",
+  "flashRadiusMm": 1500,
+  "flashMs": 200,
+  "projectileMsPerMeter": 40,
+  "projectileMinMs": 80,
+  "projectileMaxMs": 600
+}

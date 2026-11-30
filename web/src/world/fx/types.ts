@@ -29,6 +29,22 @@ export interface FxCue {
   readonly facingMdeg?: number;
   /** Total duration for telegraphs and zones, from the cast event. */
   readonly durationMs?: number;
+  /** Hit geometry from the server warning shape, millimetres and millidegrees (P1-C15). */
+  readonly area?: FxArea;
+  /** Where a travelling cast ends (target position), if the event gives one. */
+  readonly targetPoint?: FxPointMm;
+  /** True when the source is not the player's own character. */
+  readonly hostile?: boolean;
+  /** Colour token name from the skill's warning parameters; absent means the default by hostility. */
+  readonly colorToken?: string;
+}
+
+/** Shape sizes of a cue; which fields matter depends on the shape. */
+export interface FxArea {
+  readonly radiusMm?: number;
+  readonly angleMdeg?: number;
+  readonly lengthMm?: number;
+  readonly widthMm?: number;
 }
 
 /**

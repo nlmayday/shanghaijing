@@ -212,4 +212,14 @@ describe("登录前下载合计", () => {
     expect(real.preLogin?.categories).toEqual(["first-screen", "session"]);
     expect(real.preLogin?.forbidden).toEqual(expect.arrayContaining(["/@bufbuild/protobuf/", "src/gen/"]));
   });
+
+  it("仓库预算：门派表现分包单独一类，上限 60 KB，排在世界类之前（先匹配先得）", () => {
+    const real = JSON.parse(readFileSync(fileURLToPath(new URL("../budget.config.json", import.meta.url)), "utf8")) as BudgetConfig;
+    const ids = real.categories.map((c) => c.id);
+    const fx = real.categories.find((c) => c.id === "fx-content");
+    expect(fx?.match).toEqual(["src/world/fx/content/"]);
+    expect(fx?.limitGzipBytes).toBe(60 * 1024);
+    expect(ids.indexOf("fx-content")).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf("fx-content")).toBeLessThan(ids.indexOf("world"));
+  });
 });

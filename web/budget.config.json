@@ -1,6 +1,12 @@
 {
   "categories": [
     { "id": "first-screen", "match": ["index.html"], "limitGzipBytes": 122880 },
+    {
+      "id": "fx-content",
+      "match": ["src/world/fx/content/"],
+      "limitGzipBytes": 61440,
+      "note": "P1-C15：每个门派的表现分包不超过 60 KB（gzip 后，工程初值，P1 首次实测后复核）；不计入世界模块预算，须排在 world 之前"
+    },
     { "id": "world", "match": ["src/world/"], "limitGzipBytes": 358400 },
     { "id": "panel", "match": ["src/app/panels/"], "limitGzipBytes": 40960 },
     {
