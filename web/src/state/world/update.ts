@@ -39,7 +39,8 @@ function applyCorrection(state: WorldState, u: WorldTickUpdate, tick: number): W
   if (!c || !state.self) return state;
   const position = toPosition(c.position);
   const facingMdeg = c.facing?.angleMdeg ?? state.self.facingMdeg;
-  const lastCorrection = { position, facingMdeg, reason: c.reason, lastAcceptedSeq: c.lastAcceptedSeq, tick };
+  const positionTick = c.serverTick === 0n ? tick : Number(c.serverTick);
+  const lastCorrection = { position, facingMdeg, reason: c.reason, lastAcceptedSeq: c.lastAcceptedSeq, tick, positionTick };
   return { ...state, self: { ...state.self, position, facingMdeg, lastCorrection } };
 }
 
@@ -65,6 +66,7 @@ export function applyRespawnResult(state: WorldState, r: RespawnResult): WorldSt
       mpMax: Number(r.mpMax),
       lifeState: r.lifeState,
       casting: null,
+      respawnPointNameKey: "",
     },
   };
 }

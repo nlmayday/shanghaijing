@@ -59,7 +59,7 @@ describe("视图比较（避免无变化时重渲染）", () => {
     ...EMPTY_HUD_VIEW,
     phase: "ready",
     dots: [{ x: 1, y: 2, kind: "monster" }],
-    target: { id: "7", kind: "monster", name: "", templateId: "m101", hp: 5, hpMax: 9, shield: 0, distanceM: 3.2, statuses: [{ statusId: "flaw", stacks: 1 }] },
+    target: { id: "7", kind: "monster", name: "", templateId: "m101", hp: 5, hpMax: 9, shield: 0, distanceM: 3.2, statuses: [{ statusId: "flaw", stacks: 1 }], rank: null },
   };
   const copy = (): HudView => JSON.parse(JSON.stringify(base)) as HudView;
 
@@ -80,7 +80,7 @@ describe("视图比较（避免无变化时重渲染）", () => {
 });
 
 describe("复活按钮状态（P1-C12）", () => {
-  const READY_DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null };
+  const READY_DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "" };
 
   it("可用：服务端放行、网络正常、没有进行中的请求", () => {
     expect(respawnButtonOf(READY_DEATH, "ok")).toEqual({ state: "idle" });

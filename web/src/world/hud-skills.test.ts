@@ -1,18 +1,26 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { CastStartedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
+import { CastStartedSchema, LifeState, ShapeKind, SkillAimKind, SkillDisplaySchema, SkillMovement } from "../gen/shj/v1/world_combat_pb";
 import { SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import { CooldownSyncSchema } from "../gen/shj/v1/world_combat_pb";
 import { createWorldStore } from "../state/world";
 import { appearance, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
 import { readSkillBar, type SkillBarInput } from "./hud-skills";
-import { skillDisplayOf } from "./skill-display";
+
+// 服务端在 SelfState.skills 下发的技能显示数据（DEC-2026-121、ISS-159）。
+const SKILLS = [
+  { skillId: "qmj_a0", nameKey: "loc.skill.qmj_a0.name", aimKind: SkillAimKind.TARGET, shape: ShapeKind.SINGLE, rangeMm: 2200, resourceId: "mp", cost: 0n },
+  { skillId: "qmj_a1", nameKey: "loc.skill.qmj_a1.name", aimKind: SkillAimKind.DIRECTION, shape: ShapeKind.SECTOR, radiusMm: 2500, angleMdeg: 90000, rangeMm: 2500, resourceId: "mp", cost: 6n },
+  { skillId: "qmj_a2", aimKind: SkillAimKind.DIRECTION, movement: SkillMovement.DASH, shape: ShapeKind.SINGLE, rangeMm: 6000, resourceId: "mp", cost: 13n },
+  { skillId: "qmj_s2", aimKind: SkillAimKind.TARGET, movement: SkillMovement.DASH_TO_TARGET, shape: ShapeKind.SINGLE, rangeMm: 7000, resourceId: "mp", cost: 9n },
+].map((d) => create(SkillDisplaySchema, d));
 
 interface SelfOver {
   readonly mp?: bigint;
   readonly casting?: boolean;
   readonly life?: LifeState;
   readonly cooldowns?: readonly { skillId: string; readyAtUnixMs: bigint; totalMs: number }[];
+  readonly skills?: typeof SKILLS;
 }
 
 function build(over: SelfOver = {}, monsters = [appearance(7n, 6500, 6000)]) {
@@ -33,6 +41,7 @@ function build(over: SelfOver = {}, monsters = [appearance(7n, 6500, 6000)]) {
         basicAttackSkillId: "qmj_a0",
         equippedSkillIds: ["qmj_a1", "qmj_a2", "qmj_s2", ""],
         unlockedSkillIds: ["qmj_a0", "qmj_a1", "qmj_s2"],
+        skills: [...(over.skills ?? SKILLS)],
         cooldowns: over.cooldowns ? [...over.cooldowns] : [{ skillId: "qmj_a1", readyAtUnixMs: 1_003_000n, totalMs: 5000 }],
         casting: over.casting ? create(CastStartedSchema, { rootEventId: 1n, casterEntityId: 1n, skillId: "qmj_a3", castSeq: 1 }) : undefined,
       }),
@@ -115,7 +124,7 @@ describe("技能区展示数据（世界侧）", () => {
   });
 
   it("资源不足：灵力低于技能耗费时标记（耗费来自下发的技能数据，不在这里写）", () => {
-    const cost = skillDisplayOf("qmj_s2").cost;
+    const cost = 9;
     const skills = readSkillBar(build({ mp: BigInt(cost - 1) }).get(), INPUT).skills;
     // mp = 耗费 − 1：耗费更大的 a2、s2 不足，耗费更小的普攻与 a1 够用。
     expect(skills.map((s) => s.resourceShort)).toEqual([false, false, true, true]);
@@ -133,6 +142,21 @@ describe("技能区展示数据（世界侧）", () => {
     expect(far[0]?.outOfRange).toBe(true);
     expect(far[3]?.outOfRange).toBe(true);
     expect(far[1]?.outOfRange).toBe(false);
+  });
+
+  it("距离、形状与耗费取服务端下发值（米 = 毫米 / 1000），不用客户端占位", () => {
+    const skills = SKILLS.map((d) => (d.skillId === "qmj_s2" ? create(SkillDisplaySchema, { ...d, rangeMm: 9100, cost: 45n }) : d));
+    const bar = readSkillBar(build({ skills }, [appearance(8n, 13000, 6000)]).get(), { ...INPUT, selected: 8n }).skills;
+    expect(bar[3]).toMatchObject({ skillId: "qmj_s2", rangeM: 9.1, outOfRange: false, resourceShort: true });
+    expect(bar[1]?.shape).toEqual({ kind: "sector", radiusM: 2.5, angleDeg: 90 });
+    expect(bar[2]?.shape).toEqual({ kind: "dash", lengthM: 6 });
+  });
+
+  it("单体技能未下发距离（0，或没有该技能的数据）时不提示超距，交服务端判定", () => {
+    const skills = SKILLS.map((d) => (d.skillId === "qmj_s2" ? create(SkillDisplaySchema, { ...d, rangeMm: 0 }) : d)).filter((d) => d.skillId !== "qmj_a0");
+    const bar = readSkillBar(build({ skills }, [appearance(8n, 40000, 6000)]).get(), { ...INPUT, selected: 8n }).skills;
+    expect(bar[0]?.outOfRange).toBe(false);
+    expect(bar[3]?.outOfRange).toBe(false);
   });
 
   it("施法中（前摇或后摇）标记 casting，已倒下时没有目标可言", () => {

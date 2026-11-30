@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { Button } from "../../../ui/Button";
-import { HUD_ICONS, respawnButtonOf } from "./hud-model";
+import { HUD_ICONS, respawnButtonOf, respawnPointText } from "./hud-model";
 import type { HudDeath, HudIconRenderer, NetLevel } from "./hud-types";
 
 interface DeathPanelProps {
@@ -15,10 +15,11 @@ interface DeathPanelProps {
   readonly preview?: "success";
 }
 
-// UI-HUD-006 死亡与复活。P1 只有就近复活点，且没有死亡损失；损失明细与保护状态两栏留到 P4。
+// UI-HUD-006 死亡与复活。复活点名称取服务端下发的文案键（ISS-157），没给时显示“就近复活点”；P1 没有死亡损失，损失明细与保护状态两栏留到 P4。
 // 复活点位置、恢复比例与保护时长都由服务端结算，这里只显示结果，不做任何复活规则的计算。
 export function DeathPanel({ death, net, icon, onRespawn, inline = false, preview }: DeathPanelProps): ReactElement {
   const button = respawnButtonOf(death, net);
+  const point = respawnPointText(death.pointNameKey);
   return (
     <div className={`hud-death${inline ? " hud-death--inline" : ""}`} data-testid="hud-death" role="dialog" aria-label={th("loc.ui.hud.death.label")}>
       <div className="hud-death__card">
@@ -28,7 +29,7 @@ export function DeathPanel({ death, net, icon, onRespawn, inline = false, previe
         </p>
         <p className="hud-death__row" data-testid="hud-death-point">
           <span className="hud-death__icon">{icon(HUD_ICONS.respawn, th("loc.ui.hud.death.point"))}</span>
-          <span>{th("loc.ui.hud.death.point")}</span>
+          <span>{point}</span>
         </p>
         <p className="hud-death__row hud-death__row--quiet" data-testid="hud-death-no-loss">
           {th("loc.ui.hud.death.no_loss")}

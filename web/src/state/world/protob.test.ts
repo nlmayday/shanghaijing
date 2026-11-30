@@ -1,0 +1,65 @@
+// DEC-2026-128 协议任务 b 的下发字段进状态层：技能显示数据、移动锁定、怪物层级、复活点名称、纠正所在 tick。
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import { EntityDiedSchema, LifeState, SkillDisplaySchema } from "../../gen/shj/v1/world_combat_pb";
+import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
+import {
+  MonsterRank,
+  MoveLockReason,
+  MoveLockSyncSchema,
+  PositionCorrectionSchema,
+  RespawnResultSchema,
+  SelfStateSchema,
+  WorldEventSchema,
+} from "../../gen/shj/v1/world_pb";
+import { createWorldStore } from "./index";
+import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
+
+const ev = (event: MessageInitShape<typeof WorldEventSchema>) => create(WorldEventSchema, event);
+
+function withSelf(init: MessageInitShape<typeof SelfStateSchema>, visible = [appearance(7n)]) {
+  const store = createWorldStore(TEST_PARAMS);
+  store.applyEnvelope(
+    snapshotEnvelope(100, visible, { self: create(SelfStateSchema, { entityId: SELF_ID, lifeState: LifeState.ALIVE, ...init }) }),
+    0,
+  );
+  return store;
+}
+
+describe("协议任务 b 字段进状态层", () => {
+  it("快照的技能显示数据按技能 ID 存进自身状态", () => {
+    const store = withSelf({ skills: [create(SkillDisplaySchema, { skillId: "qmj_a0", rangeMm: 9100 })] });
+    expect(store.get().self?.skills.get("qmj_a0")?.rangeMm).toBe(9100);
+  });
+
+  it("怪物层级随外观进实体表", () => {
+    const monster = { ...appearance(7n), rank: MonsterRank.ELITE };
+    const store = withSelf({}, [monster]);
+    expect(store.get().entities.get(7n)?.rank).toBe(MonsterRank.ELITE);
+  });
+
+  it("移动锁定：快照给初值，MoveLockSync 整体替换，空表示解除", () => {
+    const store = withSelf({ moveLocks: [MoveLockReason.HARD_CONTROL] });
+    expect(store.get().self?.moveLocks).toEqual([MoveLockReason.HARD_CONTROL]);
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "moveLockSync", value: create(MoveLockSyncSchema, { reasons: [] }) } })] }), 10);
+    expect(store.get().self?.moveLocks).toEqual([]);
+  });
+
+  it("复活点名称：死亡事件写入、快照恢复、复活后清空", () => {
+    const store = withSelf({ lifeState: LifeState.RESPAWNABLE, respawnPointNameKey: "loc.respawn.qh.name" });
+    expect(store.get().self?.respawnPointNameKey).toBe("loc.respawn.qh.name");
+    store.applyEnvelope(create(EnvelopeSchema, { serverTick: 101n, payload: { case: "respawnResult", value: create(RespawnResultSchema, { lifeState: LifeState.ALIVE }) } }), 10);
+    expect(store.get().self?.respawnPointNameKey).toBe("");
+    const died = create(EntityDiedSchema, { entityId: SELF_ID, lifeState: LifeState.DYING_LOCKED, respawnPointNameKey: "loc.respawn.b.name" });
+    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "entityDied", value: died } })] }), 20);
+    expect(store.get().self?.respawnPointNameKey).toBe("loc.respawn.b.name");
+  });
+
+  it("纠正记下位置所在的权威 tick（纠正自带的 server_tick，不是收到时的帧 tick）", () => {
+    const store = withSelf({});
+    const correction = create(PositionCorrectionSchema, { position: { xMm: 1, yMm: 2 }, lastAcceptedSeq: 3, serverTick: 95n });
+    store.applyEnvelope(updateEnvelope(101, { correction }), 10);
+    expect(store.get().self?.lastCorrection?.positionTick).toBe(95);
+    expect(store.get().self?.lastCorrection?.tick).toBe(101);
+  });
+});

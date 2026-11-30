@@ -42,6 +42,19 @@ export function targetDisplayName(target: Pick<HudTarget, "kind" | "name" | "tem
   return target.templateId;
 }
 
+const reportedPoints = new Set<string>();
+
+/** 复活点一行：服务端给了名称文案键且文案表里有，显示该名称；否则显示通用的“就近复活点”，缺文案只上报一次。 */
+export function respawnPointText(nameKey: string): string {
+  if (nameKey === "") return th("loc.ui.hud.death.point");
+  if (hasHudCopy(nameKey)) return th("loc.ui.hud.death.point_named", { name: lookupHudCopy(nameKey) });
+  if (!reportedPoints.has(nameKey)) {
+    reportedPoints.add(nameKey);
+    lookupHudCopy(nameKey);
+  }
+  return th("loc.ui.hud.death.point");
+}
+
 /** 展示数据全是普通对象与数组：结构比较即可。 */
 function sameData(a: unknown, b: unknown): boolean {
   if (a === b) return true;

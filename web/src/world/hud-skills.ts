@@ -38,7 +38,7 @@ function resourceOf(self: SelfStatus, resourceId: string): number {
 }
 
 function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: SkillSlot, input: SkillBarInput): HudSkill {
-  const d = skillDisplayOf(skillId);
+  const d = skillDisplayOf(self, skillId);
   const cd = cooldownLeft(self, skillId, input.serverUnixMs);
   const target = input.selected === null ? undefined : state.entities.get(input.selected);
   const needsTarget = d.aimKind === "target";
@@ -46,7 +46,7 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
   return {
     skillId,
     slot,
-    name: lookupCopy(`loc.skill.${skillId}.name`),
+    name: lookupCopy(d.nameKey !== "" ? d.nameKey : `loc.skill.${skillId}.name`),
     aimKind: d.aimKind,
     shape: d.shape,
     rangeM: d.rangeM,
@@ -55,7 +55,7 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
     cooldownTotalMs: cd.total,
     resourceShort: d.cost > 0 && resourceOf(self, d.resourceId) < d.cost,
     noTarget: needsTarget && target === undefined,
-    outOfRange: needsTarget && target !== undefined && distM > d.rangeM,
+    outOfRange: needsTarget && d.rangeKnown && target !== undefined && distM > d.rangeM,
   };
 }
 

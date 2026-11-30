@@ -33,6 +33,8 @@ export interface HudDeath {
   readonly pending: boolean;
   /** 上一次复活请求失败的原因（已是玩家文案）；没有失败为空。 */
   readonly failure: string | null;
+  /** 复活点显示名的文案键（服务端下发，ISS-157）；空串时显示通用的“就近复活点”。 */
+  readonly pointNameKey: string;
 }
 
 export interface HudStatus {
@@ -56,6 +58,9 @@ export interface HudSelf {
 
 export type HudTargetKind = "monster" | "player" | "dummy";
 
+/** 目标框显示的怪物层级（DEC-2026-124③）；三种普通（近战、远程、重甲）都显示为普通。 */
+export type HudRank = "normal" | "rare" | "elite" | "cave_boss" | "region_boss" | "team_boss";
+
 export interface HudTarget {
   readonly id: string;
   readonly kind: HudTargetKind;
@@ -68,6 +73,8 @@ export interface HudTarget {
   /** 离自己的距离，米，保留一位小数。 */
   readonly distanceM: number;
   readonly statuses: readonly HudStatus[];
+  /** 怪物层级；玩家、木桩与服务端未给时为空。 */
+  readonly rank: HudRank | null;
 }
 
 export interface HudDot {

@@ -181,6 +181,19 @@ E shj.v1.LoginOutcome 2 LOGIN_OUTCOME_TAKEOVER_REQUIRED
 E shj.v1.MatrixMode 0 MATRIX_MODE_UNSPECIFIED
 E shj.v1.MatrixMode 1 MATRIX_MODE_PVE
 E shj.v1.MatrixMode 2 MATRIX_MODE_PVP
+E shj.v1.MonsterRank 0 MONSTER_RANK_UNSPECIFIED
+E shj.v1.MonsterRank 1 MONSTER_RANK_NORMAL_MELEE
+E shj.v1.MonsterRank 2 MONSTER_RANK_NORMAL_RANGED
+E shj.v1.MonsterRank 3 MONSTER_RANK_NORMAL_HEAVY
+E shj.v1.MonsterRank 4 MONSTER_RANK_RARE
+E shj.v1.MonsterRank 5 MONSTER_RANK_ELITE
+E shj.v1.MonsterRank 6 MONSTER_RANK_CAVE_BOSS
+E shj.v1.MonsterRank 7 MONSTER_RANK_REGION_BOSS
+E shj.v1.MonsterRank 8 MONSTER_RANK_TEAM_BOSS
+E shj.v1.MoveLockReason 0 MOVE_LOCK_REASON_UNSPECIFIED
+E shj.v1.MoveLockReason 1 MOVE_LOCK_REASON_CASTING
+E shj.v1.MoveLockReason 2 MOVE_LOCK_REASON_NOT_ALIVE
+E shj.v1.MoveLockReason 3 MOVE_LOCK_REASON_HARD_CONTROL
 E shj.v1.MoveState 0 MOVE_STATE_UNSPECIFIED
 E shj.v1.MoveState 1 MOVE_STATE_IDLE
 E shj.v1.MoveState 2 MOVE_STATE_WALKING
@@ -230,6 +243,17 @@ E shj.v1.ShapeKind 1 SHAPE_KIND_SINGLE
 E shj.v1.ShapeKind 2 SHAPE_KIND_CIRCLE
 E shj.v1.ShapeKind 3 SHAPE_KIND_SECTOR
 E shj.v1.ShapeKind 4 SHAPE_KIND_RECT
+E shj.v1.ShapeKind 5 SHAPE_KIND_NONE
+E shj.v1.SkillAimKind 0 SKILL_AIM_KIND_UNSPECIFIED
+E shj.v1.SkillAimKind 1 SKILL_AIM_KIND_TARGET
+E shj.v1.SkillAimKind 2 SKILL_AIM_KIND_DIRECTION
+E shj.v1.SkillAimKind 3 SKILL_AIM_KIND_GROUND
+E shj.v1.SkillAimKind 4 SKILL_AIM_KIND_SELF
+E shj.v1.SkillMovement 0 SKILL_MOVEMENT_UNSPECIFIED
+E shj.v1.SkillMovement 1 SKILL_MOVEMENT_NONE
+E shj.v1.SkillMovement 2 SKILL_MOVEMENT_DASH
+E shj.v1.SkillMovement 3 SKILL_MOVEMENT_DASH_TO_TARGET
+E shj.v1.SkillMovement 4 SKILL_MOVEMENT_RETURN_POINT
 E shj.v1.SnapshotReason 0 SNAPSHOT_REASON_UNSPECIFIED
 E shj.v1.SnapshotReason 1 SNAPSHOT_REASON_ENTER
 E shj.v1.SnapshotReason 2 SNAPSHOT_REASON_RESUME
@@ -634,6 +658,7 @@ F shj.v1.EntityAppearance 12 shield_total optional int64 -
 F shj.v1.EntityAppearance 13 effects repeated shj.v1.EffectState -
 F shj.v1.EntityAppearance 14 casting optional shj.v1.CastStarted -
 F shj.v1.EntityAppearance 15 in_safe_zone optional bool -
+F shj.v1.EntityAppearance 16 rank optional shj.v1.MonsterRank -
 F shj.v1.EntityAppearance 2 character_id optional string -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
@@ -647,6 +672,7 @@ F shj.v1.EntityDied 2 killer_entity_id optional uint64 -
 F shj.v1.EntityDied 3 root_event_id optional uint64 -
 F shj.v1.EntityDied 4 life_state optional shj.v1.LifeState -
 F shj.v1.EntityDied 5 respawnable_at_unix_ms optional int64 -
+F shj.v1.EntityDied 6 respawn_point_name_key optional string -
 F shj.v1.EntityLeft 1 entity_id optional uint64 -
 F shj.v1.EntityLeft 2 reason optional shj.v1.LeaveReason -
 F shj.v1.EntityMove 1 entity_id optional uint64 -
@@ -896,6 +922,7 @@ F shj.v1.MoveIntent 1 seq optional uint32 -
 F shj.v1.MoveIntent 2 direction optional shj.v1.Direction mode
 F shj.v1.MoveIntent 3 path optional shj.v1.MovePath mode
 F shj.v1.MoveIntent 4 reported_position optional shj.v1.Vec2 -
+F shj.v1.MoveLockSync 1 reasons repeated shj.v1.MoveLockReason -
 F shj.v1.MovePath 1 waypoints repeated shj.v1.Vec2 -
 F shj.v1.MoveStop 1 seq optional uint32 -
 F shj.v1.MoveStop 2 reported_position optional shj.v1.Vec2 -
@@ -925,6 +952,7 @@ F shj.v1.PositionCorrection 1 position optional shj.v1.Vec2 -
 F shj.v1.PositionCorrection 2 facing optional shj.v1.Direction -
 F shj.v1.PositionCorrection 3 reason optional shj.v1.CorrectionReason -
 F shj.v1.PositionCorrection 4 last_accepted_seq optional uint32 -
+F shj.v1.PositionCorrection 5 server_tick optional uint64 -
 F shj.v1.ProbabilityEstimate 1 metric_id optional string -
 F shj.v1.ProbabilityEstimate 2 trials optional int64 -
 F shj.v1.ProbabilityEstimate 3 hits optional int64 -
@@ -1031,6 +1059,9 @@ F shj.v1.SelfState 23 effects repeated shj.v1.EffectState -
 F shj.v1.SelfState 24 casting optional shj.v1.CastStarted -
 F shj.v1.SelfState 25 in_combat optional bool -
 F shj.v1.SelfState 26 in_safe_zone optional bool -
+F shj.v1.SelfState 27 skills repeated shj.v1.SkillDisplay -
+F shj.v1.SelfState 28 move_locks repeated shj.v1.MoveLockReason -
+F shj.v1.SelfState 29 respawn_point_name_key optional string -
 F shj.v1.SelfState 3 name optional string -
 F shj.v1.SelfState 4 class_id optional string -
 F shj.v1.SelfState 5 manual_id optional string -
@@ -1095,6 +1126,20 @@ F shj.v1.SkillCost 6 formula_text optional string -
 F shj.v1.SkillCost 7 efficiency_micro optional int64 -
 F shj.v1.SkillCost 8 burst_3s_coefficient_micro optional int64 -
 F shj.v1.SkillCost 9 within_budget_range optional bool -
+F shj.v1.SkillDisplay 1 skill_id optional string -
+F shj.v1.SkillDisplay 10 width_mm optional uint32 -
+F shj.v1.SkillDisplay 11 angle_mdeg optional uint32 -
+F shj.v1.SkillDisplay 12 resource_id optional string -
+F shj.v1.SkillDisplay 13 cost optional int64 -
+F shj.v1.SkillDisplay 14 cooldown_ms optional uint32 -
+F shj.v1.SkillDisplay 2 name_key optional string -
+F shj.v1.SkillDisplay 3 icon_id optional string -
+F shj.v1.SkillDisplay 4 aim_kind optional shj.v1.SkillAimKind -
+F shj.v1.SkillDisplay 5 movement optional shj.v1.SkillMovement -
+F shj.v1.SkillDisplay 6 range_mm optional uint32 -
+F shj.v1.SkillDisplay 7 shape optional shj.v1.ShapeKind -
+F shj.v1.SkillDisplay 8 radius_mm optional uint32 -
+F shj.v1.SkillDisplay 9 length_mm optional uint32 -
 F shj.v1.SkillResolved 1 root_event_id optional uint64 -
 F shj.v1.SkillResolved 2 caster_entity_id optional uint64 -
 F shj.v1.SkillResolved 3 skill_id optional string -
@@ -1191,6 +1236,7 @@ F shj.v1.WarningShape 8 target_entity_id optional uint64 -
 F shj.v1.WarningShape 9 cue_id optional string -
 F shj.v1.WorldEvent 1 cast_started optional shj.v1.CastStarted event
 F shj.v1.WorldEvent 10 entity_respawned optional shj.v1.EntityRespawned event
+F shj.v1.WorldEvent 11 move_lock_sync optional shj.v1.MoveLockSync event
 F shj.v1.WorldEvent 2 skill_resolved optional shj.v1.SkillResolved event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
@@ -1359,7 +1405,10 @@ T shj.v1.ManualSustain gm_calc_combat.proto
 T shj.v1.MatrixCell gm_calc_sim.proto
 T shj.v1.MatrixMode gm_calc_sim.proto
 T shj.v1.MetricDiff gm_calc.proto
+T shj.v1.MonsterRank world.proto
 T shj.v1.MoveIntent world.proto
+T shj.v1.MoveLockReason world.proto
+T shj.v1.MoveLockSync world.proto
 T shj.v1.MovePath world.proto
 T shj.v1.MoveState world.proto
 T shj.v1.MoveStop world.proto
@@ -1415,8 +1464,11 @@ T shj.v1.SimulateLootRequest gm_calc_item.proto
 T shj.v1.SimulateLootResponse gm_calc_item.proto
 T shj.v1.SinEventInput gm_calc_sim.proto
 T shj.v1.SinGain gm_calc_sim.proto
+T shj.v1.SkillAimKind world_combat.proto
 T shj.v1.SkillCancel world_combat.proto
 T shj.v1.SkillCost gm_calc_combat.proto
+T shj.v1.SkillDisplay world_combat.proto
+T shj.v1.SkillMovement world_combat.proto
 T shj.v1.SkillResolved world_combat.proto
 T shj.v1.SkillSubmit world_combat.proto
 T shj.v1.SlotCompletion gm_calc_sim.proto

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { skillDisplayOf } from "../skill-display";
+import { testDisplayOf } from "../testing/skill-displays";
 import { keyboardAim, previewGeometry, toWorldAim } from "./skill-aim";
 
 describe("技能指向换算", () => {
@@ -27,13 +27,13 @@ describe("技能指向换算", () => {
   });
 
   it("预览：扇形技能画在自己脚下，朝拖拽方向，尺寸取技能数据", () => {
-    const g = previewGeometry(skillDisplayOf("qmj_a1"), { x: 10, y: 20 }, { dir: { x: 0, y: 1 }, fraction: 1 })!;
+    const g = previewGeometry(testDisplayOf("qmj_a1"), { x: 10, y: 20 }, { dir: { x: 0, y: 1 }, fraction: 1 })!;
     expect(g.closed).toBe(true);
     expect(g.points[0]).toEqual({ x: 10, y: 20 });
   });
 
   it("预览：落点技能的圆画在 自己 + 方向 × 距离 × 比例 处", () => {
-    const g = previewGeometry(skillDisplayOf("qmj_q2"), { x: 10, y: 20 }, { dir: { x: 1, y: 0 }, fraction: 0.5 })!;
+    const g = previewGeometry(testDisplayOf("qmj_q2"), { x: 10, y: 20 }, { dir: { x: 1, y: 0 }, fraction: 0.5 })!;
     const cx = g.points.reduce((s, p) => s + p.x, 0) / g.points.length;
     const cy = g.points.reduce((s, p) => s + p.y, 0) / g.points.length;
     expect(cx).toBeCloseTo(12.5, 6);
@@ -41,7 +41,7 @@ describe("技能指向换算", () => {
   });
 
   it("预览：单体技能没有预览；没有方向时不画", () => {
-    expect(previewGeometry(skillDisplayOf("qmj_s2"), { x: 0, y: 0 }, { dir: { x: 1, y: 0 }, fraction: 1 })).toBeNull();
-    expect(previewGeometry(skillDisplayOf("qmj_a1"), { x: 0, y: 0 }, { dir: null, fraction: 0 })).toBeNull();
+    expect(previewGeometry(testDisplayOf("qmj_s2"), { x: 0, y: 0 }, { dir: { x: 1, y: 0 }, fraction: 1 })).toBeNull();
+    expect(previewGeometry(testDisplayOf("qmj_a1"), { x: 0, y: 0 }, { dir: null, fraction: 0 })).toBeNull();
   });
 });

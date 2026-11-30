@@ -1,49 +1,80 @@
+// 技能的显示与指向数据：只把服务端在 SelfState.skills 下发的值（DEC-2026-121、ISS-159）换成米与界面用的种类，
+// 客户端不读 data/config，也不留数值副本；距离、耗费、条件仍由服务端最终判定。
 import type { SkillAimKind, SkillShape } from "../app/panels/hud/skill-types";
-import table from "./skill-display.json";
+import { ShapeKind, SkillAimKind as ProtoAimKind, SkillMovement, type SkillDisplay as ProtoSkillDisplay } from "../gen/shj/v1/world_combat_pb";
+import type { SelfStatus } from "../state/world";
 
-/** 技能的显示与指向数据。正式来源是服务端下发（ISS-158），下发前用 skill-display.json 的占位。 */
 export interface SkillDisplay {
   readonly skillId: string;
+  /** 技能名文案键；服务端没给时为空串。 */
+  readonly nameKey: string;
   readonly aimKind: SkillAimKind;
   readonly shape: SkillShape;
+  /** 施放距离（米）；未知为 0。 */
   readonly rangeM: number;
+  /** 服务端给了指向类技能的施放距离（range_mm 大于 0）。未知时不做超距提示，交服务端判定。 */
+  readonly rangeKnown: boolean;
   readonly cost: number;
   readonly resourceId: string;
 }
 
-interface RawDisplay {
-  readonly aimKind: string;
-  readonly shape: { readonly kind: string; readonly radiusM?: number; readonly angleDeg?: number; readonly lengthM?: number; readonly widthM?: number };
-  readonly rangeM: number;
-  readonly cost: number;
-  readonly resourceId: string;
+const MM_PER_M = 1000;
+const MDEG_PER_DEG = 1000;
+
+function aimOf(kind: ProtoAimKind): SkillAimKind {
+  switch (kind) {
+    case ProtoAimKind.DIRECTION:
+      return "direction";
+    case ProtoAimKind.GROUND:
+      return "ground";
+    case ProtoAimKind.SELF:
+      return "self";
+    default:
+      return "target";
+  }
 }
 
-const AIM_KINDS: readonly string[] = ["target", "direction", "ground", "self"];
-
-function shapeOf(raw: RawDisplay["shape"]): SkillShape {
-  switch (raw.kind) {
-    case "circle":
-      return { kind: "circle", radiusM: raw.radiusM ?? 0 };
-    case "sector":
-      return { kind: "sector", radiusM: raw.radiusM ?? 0, angleDeg: raw.angleDeg ?? 0 };
-    case "rect":
-      return { kind: "rect", lengthM: raw.lengthM ?? 0, widthM: raw.widthM ?? 0 };
-    case "dash":
-      return { kind: "dash", lengthM: raw.lengthM ?? 0 };
+function shapeOf(d: ProtoSkillDisplay): SkillShape {
+  if (d.movement === SkillMovement.DASH) return { kind: "dash", lengthM: d.rangeMm / MM_PER_M };
+  switch (d.shape) {
+    case ShapeKind.CIRCLE:
+      return { kind: "circle", radiusM: d.radiusMm / MM_PER_M };
+    case ShapeKind.SECTOR:
+      return { kind: "sector", radiusM: d.radiusMm / MM_PER_M, angleDeg: d.angleMdeg / MDEG_PER_DEG };
+    case ShapeKind.RECT:
+      return { kind: "rect", lengthM: d.lengthMm / MM_PER_M, widthM: d.widthMm / MM_PER_M };
     default:
       return { kind: "single" };
   }
 }
 
-function displayOf(skillId: string, raw: RawDisplay): SkillDisplay {
-  const aimKind = AIM_KINDS.includes(raw.aimKind) ? (raw.aimKind as SkillAimKind) : "target";
-  return { skillId, aimKind, shape: shapeOf(raw.shape), rangeM: raw.rangeM, cost: raw.cost, resourceId: raw.resourceId };
+/** 服务端下发的一条技能显示数据 → 界面用的形状（米、度）。 */
+export function displayFromProto(d: ProtoSkillDisplay): SkillDisplay {
+  return {
+    skillId: d.skillId,
+    nameKey: d.nameKey,
+    aimKind: aimOf(d.aimKind),
+    shape: shapeOf(d),
+    rangeM: d.rangeMm / MM_PER_M,
+    rangeKnown: d.rangeMm > 0,
+    cost: Number(d.cost),
+    resourceId: d.resourceId,
+  };
 }
 
-const SKILLS: Readonly<Record<string, RawDisplay>> = table.skills;
+/** 服务端没下发该技能的数据：按单体处理，距离与耗费未知（不提示），由服务端判定。 */
+function unknownDisplay(skillId: string): SkillDisplay {
+  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: 0, rangeKnown: false, cost: 0, resourceId: "" };
+}
 
-/** 取技能的显示数据；表里没有的技能用兜底值（单体、占位距离），服务端仍会校验。 */
-export function skillDisplayOf(skillId: string): SkillDisplay {
-  return displayOf(skillId, SKILLS[skillId] ?? table.fallback);
+/** 从自身状态取一个技能的显示数据。 */
+export function skillDisplayOf(self: Pick<SelfStatus, "skills"> | null, skillId: string): SkillDisplay {
+  const d = self?.skills.get(skillId);
+  return d === undefined ? unknownDisplay(skillId) : displayFromProto(d);
+}
+
+/** 普攻追击用的合法距离（毫米）：未下发时为无穷大，即不追击直接提交，由服务端判定超距。 */
+export function attackRangeMmOf(self: Pick<SelfStatus, "skills"> | null, skillId: string): number {
+  const d = skillDisplayOf(self, skillId);
+  return d.rangeKnown ? d.rangeM * MM_PER_M : Number.POSITIVE_INFINITY;
 }

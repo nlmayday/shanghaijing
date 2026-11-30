@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
-import { EntityAppearanceSchema, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
+import { EntityAppearanceSchema, MonsterRank, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
 import { snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
@@ -19,6 +19,7 @@ interface Over {
   readonly life?: LifeState;
   readonly hp?: bigint;
   readonly shield?: bigint;
+  readonly rank?: MonsterRank;
 }
 
 function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAppearance {
@@ -32,10 +33,11 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
     hpMax: 100n,
     shieldTotal: over.shield ?? 0n,
     effects: [create(EffectStateSchema, { instanceId: 5n, targetEntityId: id, statusId: "flaw", stacks: 2 })],
+    rank: over.rank ?? MonsterRank.UNSPECIFIED,
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -53,6 +55,7 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         mpMax: 50n,
         shieldTotal: 7n,
         inSafeZone: self.safe ?? false,
+        respawnPointNameKey: self.pointKey ?? "",
         effects: [create(EffectStateSchema, { instanceId: 9n, targetEntityId: 1n, statusId: "sword_qi", stacks: 3 })],
       }),
     }),
@@ -115,7 +118,7 @@ describe("readHudView：死亡复活界面（UI-HUD-006）", () => {
 
   it("倒下后按服务端的可复活时刻倒计时，向上取整到秒；未到时不放行", () => {
     const state = dead(LifeState.RESPAWNABLE, DIED_AT + 2500);
-    expect(readHudView(state, null, AT, "ok", ext(DIED_AT)).death).toEqual({ remainingSec: 3, canRespawn: false, pending: false, failure: null });
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT)).death).toEqual({ remainingSec: 3, canRespawn: false, pending: false, failure: null, pointNameKey: "" });
     expect(readHudView(state, null, AT, "ok", ext(DIED_AT + 2000)).death?.remainingSec).toBe(1);
   });
 
@@ -128,6 +131,11 @@ describe("readHudView：死亡复活界面（UI-HUD-006）", () => {
     const state = dead(LifeState.RESPAWNABLE, DIED_AT);
     expect(readHudView(state, null, AT, "ok", ext(DIED_AT, { pending: true, failure: null })).death?.pending).toBe(true);
     expect(readHudView(state, null, AT, "ok", ext(DIED_AT, { pending: false, failure: "还不能复活" })).death?.failure).toBe("还不能复活");
+  });
+
+  it("复活点名称文案键取服务端下发值（ISS-157），不在客户端写死", () => {
+    const state = world([], { life: LifeState.RESPAWNABLE, pointKey: "loc.respawn_point.respawn_qh.name" });
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT)).death?.pointNameKey).toBe("loc.respawn_point.respawn_qh.name");
   });
 
   it("服务端没给可复活时刻（0）时只看状态", () => {
@@ -225,7 +233,19 @@ describe("readHudView：目标框", () => {
       shield: 4,
       distanceM: 5,
       statuses: [{ statusId: "flaw", stacks: 2 }],
+      rank: null,
     });
+  });
+
+  it("怪物层级取服务端下发的 rank（DEC-2026-124③）：三种普通归为“普通”，玩家与木桩没有层级", () => {
+    const state = world([
+      entity(7n, 8000, 6000, { rank: MonsterRank.ELITE }),
+      entity(6n, 8000, 6000, { rank: MonsterRank.NORMAL_HEAVY }),
+      entity(9n, 7000, 6000, { kind: EntityKind.DUMMY, templateId: "" }),
+    ]);
+    expect(readHudView(state, 7n, AT, "ok").target?.rank).toBe("elite");
+    expect(readHudView(state, 6n, AT, "ok").target?.rank).toBe("normal");
+    expect(readHudView(state, 9n, AT, "ok").target?.rank).toBeNull();
   });
 
   it("距离保留一位小数", () => {

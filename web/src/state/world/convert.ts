@@ -34,6 +34,7 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     effects: a.effects,
     casting: a.casting ?? null,
     inSafeZone: a.inSafeZone,
+    rank: a.rank,
   };
 }
 
@@ -79,6 +80,9 @@ export function selfFromProto(s: SelfState): SelfStatus {
     inCombat: s.inCombat,
     inSafeZone: s.inSafeZone,
     lastCorrection: null,
+    skills: new Map(s.skills.map((d) => [d.skillId, d])),
+    moveLocks: s.moveLocks,
+    respawnPointNameKey: s.respawnPointNameKey,
   };
 }
 

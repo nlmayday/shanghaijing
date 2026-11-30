@@ -6,7 +6,7 @@ import { CastStartedSchema, SkillResolvedSchema, CastOutcome } from "../../gen/s
 import { WorldEventSchema, WorldTickUpdateSchema } from "../../gen/shj/v1/world_pb";
 import type { DownlinkMessage } from "../../net";
 import type { KnownPayload } from "../../net/codec";
-import { skillDisplayOf } from "../skill-display";
+import { testDisplayOf } from "../testing/skill-displays";
 import { createSkillInput, type SkillInputDeps, type SkillTargetInfo } from "./skill-input";
 
 function setup(over: Partial<SkillInputDeps> = {}) {
@@ -30,7 +30,7 @@ function setup(over: Partial<SkillInputDeps> = {}) {
     selfPosition: () => ({ xMm: 5000, yMm: 6000 }),
     selfFacingMdeg: () => 90000,
     target: () => target,
-    display: skillDisplayOf,
+    display: testDisplayOf,
     copyOfError: (code) => `E${code}`,
     timeoutText: () => "超时",
     noTargetText: () => "无目标",

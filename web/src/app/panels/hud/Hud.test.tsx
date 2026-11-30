@@ -53,6 +53,7 @@ const TARGET: HudTarget = {
   shield: 0,
   distanceM: 5.2,
   statuses: [{ statusId: "flaw", stacks: 1 }],
+  rank: null,
 };
 
 const READY: HudView = {
@@ -165,7 +166,12 @@ describe("UI-HUD-001 自身状态", () => {
 });
 
 describe("UI-HUD-002 目标框", () => {
-  it("显示名称、生命、距离、关系；层级位置留空（协议未下发）", () => {
+  it("层级显示服务端下发的怪物层级（DEC-2026-124③）", () => {
+    show({ ...READY, target: { ...TARGET, rank: "cave_boss" } });
+    expect(screen.getByTestId("hud-target-rank").textContent).toBe(th("loc.ui.hud.target.rank.cave_boss"));
+  });
+
+  it("显示名称、生命、距离、关系；没有层级（玩家、木桩）时层级位置留空", () => {
     show({ ...READY, target: TARGET });
     const frame = screen.getByTestId("hud-target");
     expect(within(frame).getByTestId("hud-target-name").textContent).toBe("青丘狐灵");
@@ -375,7 +381,7 @@ describe("埋点", () => {
 
 const link = (over: Partial<HudLink>): HudLink => ({ ...IDLE_LINK, ...over });
 const DEAD_SELF = { ...READY.self!, hp: 0, alive: false };
-const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null };
+const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "" };
 const dead = (death: Partial<HudDeath> = {}, over: Partial<HudView> = {}): HudView => ({
   ...READY,
   self: DEAD_SELF,
@@ -399,6 +405,12 @@ describe("UI-HUD-006 死亡与复活", () => {
     expect(point.textContent).toContain(th("loc.ui.hud.death.point"));
     expect(within(point).getByRole("img", { name: th("loc.ui.hud.death.point") })).toBeTruthy();
     expect(within(panel).getByTestId("hud-death-no-loss").textContent).toBe(th("loc.ui.hud.death.no_loss"));
+  });
+
+  it("复活点名称取服务端下发的文案键（ISS-157）；键为空时显示通用的“就近复活点”", () => {
+    // 文案表里任意已有的键都可当作下发的名称键；这里借怪物名验证“按键取名”。
+    show(dead({ pointNameKey: "loc.monster.m101.name" }));
+    expect(screen.getByTestId("hud-death-point").textContent).toContain(th("loc.ui.hud.death.point_named", { name: "青丘狐灵" }));
   });
 
   it("复活按钮可用：点一次发一次复活意图", () => {

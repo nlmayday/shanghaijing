@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { AttributesSyncSchema, CastStartedSchema } from "../../gen/shj/v1/world_combat_pb";
-import { CorrectionReason, PositionCorrectionSchema, WorldEventSchema } from "../../gen/shj/v1/world_pb";
+import { CorrectionReason, MoveLockReason, MoveLockSyncSchema, PositionCorrectionSchema, WorldEventSchema } from "../../gen/shj/v1/world_pb";
 import { createWorldStore } from "../../state/world";
 import { SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../../state/world/testing/fixtures";
 import { bindPredictor } from "./bind";
@@ -67,6 +67,18 @@ describe("预测器接状态层", () => {
     store.applyEnvelope(updateEnvelope(102, {}), 20);
     expect(s.calls).toEqual(["reset:5000,6000", "correction"]);
     expect(s.corrections[0]).toMatchObject({ reason: CorrectionReason.BLOCKED, lastAcceptedSeq: 3, tick: 101, position: { xMm: 7, yMm: 8 } });
+  });
+
+  it("服务端下发的移动锁定（硬控）锁住预测，解除后解锁（DEC-2026-120①）", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    const s = spy();
+    bindPredictor(store, s.p, () => 0);
+    store.applyEnvelope(snapshotEnvelope(100, []), 0);
+    const sync = (reasons: MoveLockReason[]) => ev({ event: { case: "moveLockSync", value: create(MoveLockSyncSchema, { reasons }) } });
+    store.applyEnvelope(updateEnvelope(101, { events: [sync([MoveLockReason.HARD_CONTROL])] }), 10);
+    expect(s.locked()).toBe(true);
+    store.applyEnvelope(updateEnvelope(102, { events: [sync([])] }), 20);
+    expect(s.locked()).toBe(false);
   });
 
   it("施法期间锁定移动预测，施法结束解锁", () => {

@@ -78,6 +78,13 @@ message SelfState {
   bool in_combat = 25;
   // 当前站在安全区内。
   bool in_safe_zone = 26;
+  // 普攻、已装配与已解锁技能的显示与指向数据，每个技能一条（DEC-2026-121、ISS-159；P1-A09 填值）。
+  repeated SkillDisplay skills = 27;
+  // 当前锁定移动的原因，空表示可以移动（DEC-2026-120①）；之后的变化走 WorldEvent.move_lock_sync。
+  repeated MoveLockReason move_locks = 28;
+  // 非存活时将要复活到的复活点显示名文案键，存活时为空；含义同 EntityDied.respawn_point_name_key
+  // （ISS-157，P1-A15 填值）。
+  string respawn_point_name_key = 29;
 }
 
 // 服务端 → 客户端：进入世界、重连恢复或切换地图实例时的第一条世界下行（P1-A07）。
@@ -175,6 +182,28 @@ message PositionCorrection {
   CorrectionReason reason = 3;
   // 已受理的最大移动序号；客户端从它之后的本地输入重放预测。
   uint32 last_accepted_seq = 4;
+  // position 所在的权威 tick（DEC-2026-130）。客户端按它与 tick_hz 把纠正位置连同
+  // last_accepted_seq 之后的本地输入外推到当前时刻，而不是把一个下行延迟前的位置当作现在。
+  // 通常等于所在帧信封的 server_tick，服务端照填，客户端不依赖信封。
+  uint64 server_tick = 5;
+}
+
+// 移动被锁定的原因（DEC-2026-120①）。可同时有多个。
+enum MoveLockReason {
+  MOVE_LOCK_REASON_UNSPECIFIED = 0;
+  // 正在前摇或后摇。
+  MOVE_LOCK_REASON_CASTING = 1;
+  // 不是存活状态（倒地、待复活）。
+  MOVE_LOCK_REASON_NOT_ALIVE = 2;
+  // 处于硬控（眩晕、定身等锁定移动的控制效果）。
+  MOVE_LOCK_REASON_HARD_CONTROL = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给角色自己。移动锁定原因的集合变化的
+// tick 发送（DEC-2026-120①；P1-A07 施法与非存活、P1-A09 硬控填值）。客户端据此停止本地移动预测。
+message MoveLockSync {
+  // 变化后的全部锁定原因；空表示解除锁定。
+  repeated MoveLockReason reasons = 1;
 }
 
 // 移动状态。
@@ -222,6 +251,21 @@ message EntityAppearance {
   CastStarted casting = 14;
   // 站在安全区内（客户端用于目标资格提示；判定以服务端为准）。
   bool in_safe_zone = 15;
+  // 怪物层级（monster_templates.rank，DEC-2026-124③），供目标框显示；玩家与木桩不填（P1-A07 填值）。
+  MonsterRank rank = 16;
+}
+
+// 怪物层级，取值与 monster_templates.rank 一一对应（02_requirements/10 §2 的八种层级）。
+enum MonsterRank {
+  MONSTER_RANK_UNSPECIFIED = 0;
+  MONSTER_RANK_NORMAL_MELEE = 1;
+  MONSTER_RANK_NORMAL_RANGED = 2;
+  MONSTER_RANK_NORMAL_HEAVY = 3;
+  MONSTER_RANK_RARE = 4;
+  MONSTER_RANK_ELITE = 5;
+  MONSTER_RANK_CAVE_BOSS = 6;
+  MONSTER_RANK_REGION_BOSS = 7;
+  MONSTER_RANK_TEAM_BOSS = 8;
 }
 
 // 离开视野原因。
@@ -258,6 +302,7 @@ message WorldEvent {
     AttributesSync attributes_sync = 8;
     EntityDied entity_died = 9;
     EntityRespawned entity_respawned = 10;
+    MoveLockSync move_lock_sync = 11;
   }
 }
 

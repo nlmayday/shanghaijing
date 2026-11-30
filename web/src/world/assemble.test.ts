@@ -1,7 +1,7 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind, EntityRefSchema } from "../gen/shj/v1/common_types_pb";
-import { AttributesSyncSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
+import { AttributesSyncSchema, LifeState, SkillDisplaySchema } from "../gen/shj/v1/world_combat_pb";
 import { EntityAppearanceSchema, EntityLeftSchema, LeaveReason, SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import type { KnownPayload } from "../net/codec";
 import { createWorldStore } from "../state/world";
@@ -11,11 +11,12 @@ import { buildNavGrid } from "./movement/navgrid";
 import { parseBakedMap } from "./predict/bake-map";
 import { whiteboxFromBake } from "./predict/nav-source";
 import { readSampleJson } from "./predict/testing";
+import { TEST_SKILLS } from "./testing/skill-displays";
 
 const bake = parseBakedMap(readSampleJson("expected.bake.json"));
 const nav = buildNavGrid(whiteboxFromBake(bake, { xMm: 5000, yMm: 6000 }), 0.5);
 
-function setup(monsters = [appearance(7n, 6500, 6000)]) {
+function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly MessageInitShape<typeof SkillDisplaySchema>[] = TEST_SKILLS) {
   const store = createWorldStore(TEST_PARAMS);
   const sent: KnownPayload[] = [];
   const notices: ControllerNotice[] = [];
@@ -40,6 +41,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)]) {
     hp: 80n,
     hpMax: 100n,
     basicAttackSkillId: "qmj_a1",
+    skills: skills.map((d) => create(SkillDisplaySchema, d)),
   });
   store.applyEnvelope(snapshotEnvelope(100, monsters, { self }), 0);
   store.applyEnvelope(
@@ -95,6 +97,16 @@ describe("世界装配：状态层、预测器与输入", () => {
     for (let i = 0; i < 400 && !cases(sent).includes("skillSubmit"); i += 1) step(50);
     const submit = sent.find((p) => p.case === "skillSubmit");
     expect(submit?.case === "skillSubmit" ? submit.value.targetEntityId : 0n).toBe(7n);
+  });
+
+  it("普攻合法距离取服务端下发的 range_mm：7 米外的怪在 8 米射程内，不追击直接提交", () => {
+    const { c, sent, step } = setup([appearance(7n, 12000, 6000)], [{ skillId: "qmj_a1", rangeMm: 8000 }]);
+    c.combat.clickEntity(7n);
+    c.combat.attackKey();
+    step(10);
+    const submit = sent.find((p) => p.case === "skillSubmit");
+    expect(submit?.case === "skillSubmit" ? submit.value.targetEntityId : 0n).toBe(7n);
+    expect(cases(sent)).not.toContain("moveIntent");
   });
 
   it("近处的怪：攻击键直接提交普攻，castSeq 递增", () => {

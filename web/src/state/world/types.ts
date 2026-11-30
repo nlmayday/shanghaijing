@@ -1,8 +1,8 @@
 // 世界状态层的数据形状。实体表只存服务端下发的权威数据；坐标是整数毫米，方向是千分之一度。
 // 本文件不含逻辑。插值得到的位置（RenderPose）是表现层结果，不回写实体表。
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import type { CastStarted, EffectState, LifeState } from "../../gen/shj/v1/world_combat_pb";
-import type { CorrectionReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
+import type { CastStarted, EffectState, LifeState, SkillDisplay } from "../../gen/shj/v1/world_combat_pb";
+import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 
 export interface PositionMm {
   readonly xMm: number;
@@ -30,6 +30,8 @@ export interface WorldEntity {
   readonly effects: readonly EffectState[];
   readonly casting: CastStarted | null;
   readonly inSafeZone: boolean;
+  /** 怪物层级（DEC-2026-124③）；玩家与木桩为 UNSPECIFIED。 */
+  readonly rank: MonsterRank;
 }
 
 export interface CooldownState {
@@ -45,6 +47,8 @@ export interface PositionCorrectionState {
   readonly lastAcceptedSeq: number;
   /** 收到该纠正的服务端 tick；C06 据此判断是否是新的纠正。 */
   readonly tick: number;
+  /** 纠正位置所在的权威 tick（PositionCorrection.server_tick，DEC-2026-130）；服务端没填时等于 tick。供外推用。 */
+  readonly positionTick: number;
 }
 
 export interface SelfStatus {
@@ -76,6 +80,12 @@ export interface SelfStatus {
   readonly inCombat: boolean;
   readonly inSafeZone: boolean;
   readonly lastCorrection: PositionCorrectionState | null;
+  /** 服务端下发的技能显示与指向数据，按技能 ID（DEC-2026-121、ISS-159）。 */
+  readonly skills: ReadonlyMap<string, SkillDisplay>;
+  /** 服务端给的移动锁定原因；空表示可以移动（DEC-2026-120①）。 */
+  readonly moveLocks: readonly MoveLockReason[];
+  /** 将要复活到的复活点显示名文案键；存活或服务端未给时为空串（ISS-157）。 */
+  readonly respawnPointNameKey: string;
 }
 
 export type WorldPhase = "empty" | "ready";

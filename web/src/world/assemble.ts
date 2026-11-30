@@ -10,7 +10,7 @@ import type { PositionMm } from "../state/world/types";
 import combatConfig from "./input/combat-config.json";
 import { createCombatInput, type CombatInput, type CombatInputState } from "./input/combat-input";
 import { createSkillInput, type SkillInput } from "./input/skill-input";
-import { skillDisplayOf } from "./skill-display";
+import { attackRangeMmOf, skillDisplayOf } from "./skill-display";
 import { skillErrorText } from "./skill-failure";
 import { lookupCopy } from "../i18n";
 import { createMoveInput, type MoveInput, type MoveIntent } from "./input/move-input";
@@ -151,7 +151,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     selfPosition: (): PositionMm => predictor.view(deps.now()).position,
     isSelfBusy: () => store.get().self?.casting != null,
     basicAttackSkillId: () => store.get().self?.basicAttackSkillId ?? "",
-    attackRangeMm: () => combatConfig.placeholderAttackRangeMm,
+    attackRangeMm: (skillId) => attackRangeMmOf(store.get().self, skillId),
     monsterKind: EntityKind.MONSTER,
     aliveState: LifeState.ALIVE,
     moveTo: (p) => plan(p.xMm / MM_PER_M, p.yMm / MM_PER_M),
@@ -178,7 +178,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       const e = id === null ? undefined : store.get().entities.get(id);
       return e === undefined ? null : { id: e.id, position: e.position };
     },
-    display: skillDisplayOf,
+    display: (skillId) => skillDisplayOf(store.get().self, skillId),
     copyOfError: skillErrorText,
     timeoutText: () => lookupCopy("loc.err.timeout"),
     noTargetText: () => lookupCopy("loc.err.skill_invalid_target"),

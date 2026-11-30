@@ -7,6 +7,7 @@ import {
   type HudDot,
   type HudLink,
   type HudMapShape,
+  type HudRank,
   type HudSelf,
   type HudStatus,
   type HudTarget,
@@ -19,6 +20,7 @@ import { EMPTY_SKILL_BAR } from "../app/panels/hud/skill-types";
 import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, type EffectState } from "../gen/shj/v1/world_combat_pb";
+import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { SelfStatus, WorldEntity, WorldState } from "../state/world";
 import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
 import { readSkillBar, type SkillUi } from "./hud-skills";
@@ -114,6 +116,22 @@ function kindOf(kind: EntityKind): HudTargetKind | null {
   }
 }
 
+const RANKS: Readonly<Partial<Record<MonsterRank, HudRank>>> = {
+  [MonsterRank.NORMAL_MELEE]: "normal",
+  [MonsterRank.NORMAL_RANGED]: "normal",
+  [MonsterRank.NORMAL_HEAVY]: "normal",
+  [MonsterRank.RARE]: "rare",
+  [MonsterRank.ELITE]: "elite",
+  [MonsterRank.CAVE_BOSS]: "cave_boss",
+  [MonsterRank.REGION_BOSS]: "region_boss",
+  [MonsterRank.TEAM_BOSS]: "team_boss",
+};
+
+/** 服务端下发的怪物层级 → 目标框层级；只有怪物有层级。 */
+function rankOf(e: WorldEntity): HudRank | null {
+  return e.kind === EntityKind.MONSTER ? (RANKS[e.rank] ?? null) : null;
+}
+
 function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
   const kind = kindOf(e.kind);
   if (kind === null || e.lifeState !== LifeState.ALIVE) return null;
@@ -127,6 +145,7 @@ function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
     shield: e.shieldTotal,
     distanceM: round1(Math.hypot(e.position.xMm / MM_PER_M - self.x, e.position.yMm / MM_PER_M - self.y)),
     statuses: statusesOf(e.effects),
+    rank: rankOf(e),
   };
 }
 
@@ -153,6 +172,7 @@ function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
     canRespawn: s.lifeState === LifeState.RESPAWNABLE && remainingSec === 0,
     pending: ext.respawn.pending,
     failure: ext.respawn.failure,
+    pointNameKey: s.respawnPointNameKey,
   };
 }
 

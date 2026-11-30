@@ -148,7 +148,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         const self = feed.store.get().self;
         const id = self === null ? undefined : classSkillIdAt(self, index);
         if (id === undefined) return;
-        const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, skillDisplayOf(id).rangeM);
+        const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, skillDisplayOf(self, id).rangeM);
         controller.skills.cast(id, aim);
       },
       clickEntity: (id) => controller.combat.clickEntity(id),
@@ -229,7 +229,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         aimLayer.show(null);
         return;
       }
-      aimLayer.show(previewGeometry(skillDisplayOf(preview.skillId), position, toWorldAim({ kind: "drag", ...preview })));
+      aimLayer.show(previewGeometry(skillDisplayOf(feed.store.get().self, preview.skillId), position, toWorldAim({ kind: "drag", ...preview })));
     },
     skillUi: () => controller.skills.ui(),
     unitCount: () => entities.visibleCount(),

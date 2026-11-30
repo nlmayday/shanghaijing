@@ -92,11 +92,13 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
           state,
           body.value.entityId,
           { lifeState: body.value.lifeState, casting: null },
-          { respawnableAtUnixMs: Number(body.value.respawnableAtUnixMs) },
+          { respawnableAtUnixMs: Number(body.value.respawnableAtUnixMs), respawnPointNameKey: body.value.respawnPointNameKey },
         ),
       );
     case "entityRespawned":
       return respawned(state, body.value, tick);
+    case "moveLockSync":
+      return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
     default:
       return none(state);
   }

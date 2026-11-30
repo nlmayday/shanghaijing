@@ -14,8 +14,8 @@
 | `errors.proto` | 错误码 `ErrorCode`、错误应答 `ErrorReply`；不导入任何文件，只要错误码的代码不连带引入信封与世界消息 | DEC-2026-118② 从 `common.proto` 拆出，编号不变 |
 | `common_types.proto` | 坐标 `Vec2`（整数毫米）、朝向 `Direction`（千分之一度）、实体引用 `EntityRef` 与 `EntityKind`（共享） | P1-S01 |
 | `account.proto` | 账号服务 `AccountService`（HTTP）：注册、登录、退出、角色列表、创建角色、选择角色换连接票据、顶号确认 | P1-S01 |
-| `world.proto` | 进入世界与快照、重连确认、移动意图与停步、位置纠正、实体进入离开视野、移动批量与每 tick 汇总、复活、被顶号通知 | P1-S01 |
-| `world_combat.proto` | 技能提交与取消、施法开始与预警形状、技能结算、伤害、效果获得与移除、冷却、资源、属性、死亡与复活事件 | P1-S01 |
+| `world.proto` | 进入世界与快照、重连确认、移动意图与停步、位置纠正、实体进入离开视野（含怪物层级）、移动批量与每 tick 汇总、移动锁定、复活、被顶号通知 | P1-S01；DEC-2026-128 协议任务 b 扩充 |
+| `world_combat.proto` | 技能提交与取消、技能显示数据（`SkillDisplay`）、施法开始与预警形状、技能结算、伤害、效果获得与移除、冷却、资源、属性、死亡与复活事件 | P1-S01 |
 | `gm.proto` | GM 调试服务 `GmDebugService`（HTTP）：刷怪、木桩、改属性、传送、清冷却、无敌、调试解锁与切功法、战斗日志订阅、每秒伤害 | P1-S01 |
 | `gm_calc.proto` | 数值工作台服务 `CalcService`、覆盖重算、异步任务、待核项 | P0-S06 |
 | `gm_calc_types.proto` | 工作台公共类型（`CalcContext`、`CalcMeta`、`ParamOverride` 等）、配置状态与目录；单位约定与 ID 写法 | P0-S06 |

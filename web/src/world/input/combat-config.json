@@ -1,10 +1,9 @@
 {
-  "note": "表现与交互参数，非玩法数值。skillKeys：三个门派技能键的键位；skillPendingTimeoutMs：提交技能后等不到服务端结果就恢复按钮的时间（P1-C10，工程初值）。attackRangeMm 的正式来源见 ISSUES ISS-152，下发前为占位",
+  "note": "表现与交互参数，非玩法数值。skillKeys：三个门派技能键的键位；skillPendingTimeoutMs：提交技能后等不到服务端结果就恢复按钮的时间（P1-C10，工程初值）。普攻合法距离取服务端在 SelfState.skills 下发的 range_mm（DEC-2026-121），不在这里",
   "repathDistanceMm": 1000,
   "resubmitMs": 300,
   "attackKeys": ["Space", "KeyJ"],
   "skillKeys": ["Digit1", "Digit2", "Digit3"],
   "skillPendingTimeoutMs": 3000,
-  "pickBox": { "halfWidthPx": 22, "heightPx": 64 },
-  "placeholderAttackRangeMm": 2000
+  "pickBox": { "halfWidthPx": 22, "heightPx": 64 }
 }

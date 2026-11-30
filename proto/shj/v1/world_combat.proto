@@ -59,6 +59,9 @@ enum ShapeKind {
   SHAPE_KIND_SECTOR = 3;
   // 矩形：一条短边中点在 origin，沿 facing 延伸 length_mm，宽 width_mm。
   SHAPE_KIND_RECT = 4;
+  // 无命中形状（技能配置 shape = NONE：纯增益、纯位移等）。只出现在 SkillDisplay 里，
+  // 预警 WarningShape 不用（DEC-2026-128 协议任务 b）。
+  SHAPE_KIND_NONE = 5;
 }
 
 // 预警形状。服务端在施法开始时确定，提交时刻用完全相同的形状判定命中（P1-A10），
@@ -200,6 +203,62 @@ message EffectRemoved {
   EffectRemoveReason reason = 3;
 }
 
+// ───────────────────────── 技能显示数据 ─────────────────────────
+
+// 技能怎样指向（由技能配置 target_rule 归并：ENEMY、ALLY、ALLY_OR_SELF 为 TARGET，
+// DIRECTION 为 DIRECTION，GROUND_POINT 为 GROUND，SELF、SELF_AREA 为 SELF）。
+enum SkillAimKind {
+  SKILL_AIM_KIND_UNSPECIFIED = 0;
+  // 点选一个目标实体。
+  SKILL_AIM_KIND_TARGET = 1;
+  // 朝一个方向。
+  SKILL_AIM_KIND_DIRECTION = 2;
+  // 落在地面一点。
+  SKILL_AIM_KIND_GROUND = 3;
+  // 以自己为中心，不需要指向。
+  SKILL_AIM_KIND_SELF = 4;
+}
+
+// 技能附带的自身位移（技能配置 movement_rule）。
+enum SkillMovement {
+  SKILL_MOVEMENT_UNSPECIFIED = 0;
+  // 不位移（配置为 null）。
+  SKILL_MOVEMENT_NONE = 1;
+  // 沿指向方向突进，距离为 range_mm。
+  SKILL_MOVEMENT_DASH = 2;
+  // 突进到目标身边。
+  SKILL_MOVEMENT_DASH_TO_TARGET = 3;
+  // 回到记录点。
+  SKILL_MOVEMENT_RETURN_POINT = 4;
+}
+
+// 一个技能的显示与指向数据（DEC-2026-121、DEC-2026-124、ISS-159），装在 SelfState.skills 里，
+// 只发给角色自己。值同源于技能配置（skill/skills 行），客户端只用于技能区显示、指向预览、
+// 超距与资源不足提示和普攻追击距离；距离、耗费、条件仍由服务端最终判定。
+message SkillDisplay {
+  // 技能 ID（skill/skills 行 id）。
+  string skill_id = 1;
+  // 技能名文案键（配置 name_key）与图标资源 ID（配置 icon_id，客户端按资源清单加载）。
+  string name_key = 2;
+  string icon_id = 3;
+  SkillAimKind aim_kind = 4;
+  SkillMovement movement = 5;
+  // 合法施放距离（配置 range_m 换算毫米）。以自己为中心的技能为 0；配置未给（null，ISS-101）
+  // 时也为 0，客户端对指向类技能把 0 当作“未知”，不做超距提示，交服务端判定。
+  uint32 range_mm = 6;
+  // 命中形状与尺寸（配置 shape、radius、length、width、angle），含义同 WarningShape。
+  ShapeKind shape = 7;
+  uint32 radius_mm = 8;
+  uint32 length_mm = 9;
+  uint32 width_mm = 10;
+  uint32 angle_mdeg = 11;
+  // 耗费的资源 ID（"mp" 为灵力，其余为门派资源 id）与数量。
+  string resource_id = 12;
+  int64 cost = 13;
+  // 基础冷却时长（配置 cooldown_ms），只用于显示；实际冷却以 CooldownEntry 为准。
+  uint32 cooldown_ms = 14;
+}
+
 // 一个技能的冷却。冷却按绝对到期时刻表示（AGENTS.md §4：到期类计时存绝对时间戳）。
 message CooldownEntry {
   string skill_id = 1;
@@ -276,6 +335,9 @@ message EntityDied {
   LifeState life_state = 4;
   // 可以发复活请求的服务端 Unix 毫秒（玩家）；怪物为 0。
   int64 respawnable_at_unix_ms = 5;
+  // 将要复活到的复活点显示名文案键（ISS-157、DEC-2026-128 协议任务 b），只在发给死者本人的
+  // 那一份里填，可见者与怪物为空；空串时客户端显示通用文案“就近复活点”（P1-A15 填值）。
+  string respawn_point_name_key = 6;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：玩家复活生效的 tick 广播给可见者

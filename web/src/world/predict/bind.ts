@@ -7,9 +7,9 @@ import type { Predictor } from "./types";
 /** 自身属性里的移速（毫米/秒，有效值）。 */
 export const MOVE_SPEED_STAT = "MOVE_SPEED";
 
-/** 前摇、后摇等施法期间或不在存活状态时，不预测移动。 */
+/** 前摇、后摇等施法期间、不在存活状态或服务端下发了移动锁定（硬控等，DEC-2026-120①）时，不预测移动。 */
 export function isMoveLocked(self: SelfStatus): boolean {
-  return self.casting !== null || self.lifeState !== LifeState.ALIVE;
+  return self.casting !== null || self.lifeState !== LifeState.ALIVE || self.moveLocks.length > 0;
 }
 
 /**

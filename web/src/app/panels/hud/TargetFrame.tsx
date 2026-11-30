@@ -10,7 +10,7 @@ function relationOf(target: HudTarget): "hostile" | "unattackable" {
   return target.kind === "player" ? "unattackable" : "hostile";
 }
 
-// UI-HUD-002 目标信息：名称、层级、生命、距离。层级字段协议尚未下发，位置先留着（见 B/A 线他方请求）。
+// UI-HUD-002 目标信息：名称、层级、生命、距离。层级取服务端在外观里下发的 rank（DEC-2026-124③），玩家与木桩留空。
 export function TargetFrame({ target, icon }: { readonly target: HudTarget | null; readonly icon: HudIconRenderer }): ReactElement {
   if (target === null) {
     return (
@@ -26,7 +26,9 @@ export function TargetFrame({ target, icon }: { readonly target: HudTarget | nul
         <span className="hud-target__name" data-testid="hud-target-name">
           {targetDisplayName(target)}
         </span>
-        <span className="hud-target__rank" data-testid="hud-target-rank" />
+        <span className="hud-target__rank" data-testid="hud-target-rank">
+          {target.rank === null ? "" : th(`loc.ui.hud.target.rank.${target.rank}`)}
+        </span>
         <span className="hud-target__relation">
           <span className="hud-target__mark" aria-hidden="true" />
           {th(`loc.ui.hud.target.relation.${relation}`)}

@@ -32,7 +32,7 @@ const READY: HudView = {
   ...EMPTY_HUD_VIEW,
   phase: "ready",
   self: { ...SELF, statuses: [{ statusId: "sword_qi", stacks: 2 }] },
-  target: { id: "7", kind: "monster", name: "", templateId: "m101", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "flaw", stacks: 1 }] },
+  target: { id: "7", kind: "monster", name: "", templateId: "m101", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "flaw", stacks: 1 }], rank: "normal" },
   selfPos: { x: 50, y: 40 },
   dots: DOTS,
   canCycle: true,
@@ -63,7 +63,7 @@ export function hudSample(state: SampleState): ReactNode {
 }
 
 const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string) => <Icon id={id} label={label} />;
-const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null };
+const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "" };
 
 // UI-HUD-006 死亡与复活样张：按钮的五种状态（可用、等待、成功、错误、禁用=倒计时）。
 export function deathSample(state: SampleState): ReactNode {
@@ -73,7 +73,7 @@ export function deathSample(state: SampleState): ReactNode {
       : state === "error"
         ? { ...DEATH, failure: t("loc.err.respawn_not_ready") }
         : state === "disabled"
-          ? { remainingSec: 5, canRespawn: false, pending: false, failure: null }
+          ? { remainingSec: 5, canRespawn: false, pending: false, failure: null, pointNameKey: "" }
           : DEATH;
   return <DeathPanel death={death} net="ok" icon={renderIcon} onRespawn={noop} inline {...(state === "success" ? { preview: "success" as const } : {})} />;
 }
