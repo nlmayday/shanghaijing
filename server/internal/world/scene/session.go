@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
@@ -80,11 +81,32 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	s.SetLoadout(e, a.Loadout)
 	s.fillBar(e)
 	out := Joined{Entity: e, SpawnID: spawnID}
+	s.admitView(e)
 	if s.syncer != nil {
 		out.Snapshot = s.syncer.Snapshot(s.syncTick(s.prevTick, s.prevAt, false), e, pb.SnapshotReason_SNAPSHOT_REASON_ENTER)
 		s.syncer.MarkSnapped(e.ID)
 	}
 	return out, nil
+}
+
+// admitView gives joining player e its view at once, so the join snapshot
+// holds the entities already around it: the reply can reach the client
+// after this tick's update, which the client drops before it has a
+// snapshot, and a standing entity would never enter again (D12 play test).
+// Only entities the syncer described in its latest flush are admitted;
+// the rest enter on the next update.
+func (s *Scene) admitView(e *entity.Entity) {
+	if s.views == nil {
+		return
+	}
+	var objs []aoi.Object
+	for _, o := range s.ents.All() {
+		if o.ID == e.ID || (s.syncer != nil && !s.syncer.Known(o.ID)) {
+			continue
+		}
+		objs = append(objs, aoi.Object{ID: aoi.ID(o.ID), Pos: o.Move.Pos(), Observer: o.Kind == entity.Player})
+	}
+	s.views.Admit(aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: true}, objs)
 }
 
 // arrivalPoint is where a joining character is put and the point's ID.

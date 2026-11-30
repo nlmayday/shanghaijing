@@ -146,6 +146,10 @@ func (s *Syncer) MarkSnapped(id entity.ID) {
 	o.pending = o.pending[:0]
 }
 
+// Known reports whether entity id was in the latest flush, so a snapshot
+// taken before the next flush can describe it.
+func (s *Syncer) Known(id entity.ID) bool { return s.find(aoi.ID(id)) != nil }
+
 // Dropped counts frames the downlink refused (unknown or closing conn).
 func (s *Syncer) Dropped() uint64 { return s.dropped }
 

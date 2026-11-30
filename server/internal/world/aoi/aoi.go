@@ -176,3 +176,20 @@ func (a *AOI) Visible(observer ID) []ID {
 	}
 	return nil
 }
+
+// Admit gives observer o, joining between updates, its view among objs
+// at once: every object within the enter radius except o itself. The next
+// Update diffs against this view, so those objects do not enter again;
+// the others' views are untouched (they see o enter on the next Update).
+// Returns the view (the AOI's own slice). Joins are rare: this allocates.
+func (a *AOI) Admit(o Object, objs []Object) []ID {
+	v := &view{tick: a.tick}
+	for _, t := range objs {
+		if a.sees(o, t, nil) {
+			v.ids = append(v.ids, t.ID)
+		}
+	}
+	slices.Sort(v.ids)
+	a.views[o.ID] = v
+	return v.ids
+}
