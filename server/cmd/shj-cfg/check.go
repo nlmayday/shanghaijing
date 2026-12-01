@@ -101,6 +101,13 @@ func (a app) runCheck(args []string) int {
 	if ctx.Text == nil && ctx.Scope != nil {
 		ctx.Text = check.ScopeTextCatalog(ctx.Scope) // the stage's resource list; no key list yet
 	}
+	if ctx.Text != nil && ctx.Text.Fx == nil {
+		// DEC-2026-153②: fx_ keys are checked against the fx registry.
+		if ctx.Text.Fx, err = check.LoadFxRegistry(filepath.Join(c.schema, check.FxKeysFile)); err != nil {
+			fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+			return exitUsage
+		}
+	}
 	if *mapsDir == "" {
 		*mapsDir = filepath.Join(*root, "data", "maps")
 	}

@@ -2446,7 +2446,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 单体：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -2508,7 +2508,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 单体：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -2571,7 +2571,7 @@ rows:
   stack_rule: REFRESH_SAME_SOURCE
   dispel_tags: [venom]
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 单体弹道：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
   cast_cue: null
   impact_cue: null
   vfx_cue: null

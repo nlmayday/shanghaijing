@@ -1,6 +1,7 @@
 package check
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
@@ -81,7 +82,24 @@ func checkSkillTelegraph(c *Context) []Finding {
 			}
 		}
 	}
-	return out
+	return warnOutsideScope(c, out)
+}
+
+// warnOutsideScope is DEC-2026-153①: with a stage scope list loaded, findings
+// on skills the list has not switched on (content packs not yet live) are
+// warnings, still listed, until the stage that enables them. The stage scope
+// list (data/schema/_common/stage_scope.yaml) is the data basis for "live".
+// Without a scope list every skill blocks.
+func warnOutsideScope(c *Context, fs []Finding) []Finding {
+	if c.Scope == nil {
+		return fs
+	}
+	for i := range fs {
+		if !slices.Contains(c.Scope.Skills, fs[i].Row) {
+			fs[i].Blocking = false
+		}
+	}
+	return fs
 }
 
 // telegraphMinWindup reads the windup threshold (milliseconds) from the skill

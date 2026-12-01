@@ -1,0 +1,20 @@
+# 表现键清单（DEC-2026-153②）：配置里所有 fx_ 开头的表现键（cast_cue、impact_cue、vfx_cue、telegraph_asset）
+# 必须登记在这里，CFG-CHK-011 据此核对，未登记即阻塞；fx_ 键不进资源清单。
+# 本清单与客户端表现注册表保持一致，由服务端测试 TestFxKeysMatchClientRegistry 核对：
+#   web/src/world/fx/content/*/index.ts 的门派表现键、default-fx.ts 的预警条目 fx_telegraph_<形状>、fx-config.json 的 defaultImpactKey。
+# 新门派的表现模块并入客户端注册表时，在同一个提交里改这里。
+sources: [DEC-2026-114, DEC-2026-153, docs/tasks/P1/F.md P1-F03]
+keys:
+  - fx_telegraph_circle
+  - fx_telegraph_sector
+  - fx_telegraph_line
+  - fx_hit_default
+  - fx_qmj_cast_slash
+  - fx_qmj_cast_dash
+  - fx_qmj_s1_cast
+  - fx_qmj_q1_cast
+  - fx_qmj_q2_cast
+  - fx_qmj_hit_light
+  - fx_qmj_hit_heavy
+  - fx_qmj_q2_tick
+  - fx_qmj_q2_zone
