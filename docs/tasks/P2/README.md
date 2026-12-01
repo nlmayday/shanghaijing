@@ -71,15 +71,15 @@
     - P1 门禁报告里列为 P2 的其他遗留项（P1 门禁关闭时补充）。
   - 完成标准：“合同变更”表记录了所有调整；待裁决项都有结论
 
-- [ ] **P2-S01 协议增量：资产侧与世界侧**（M；依赖 P2-S00）
+- [x] **P2-S01 协议增量：资产侧与世界侧**（M；依赖 P2-S00）
   - 依据：`05_technology/02`§2、§5、§8、§10、§17；`02_requirements/15`§5–§7；`02_requirements/24`§9；`06_data/03`§2 的结果映射；FR-ASSET-001、FR-LOOT-003、NFR-REL-006
   - 实现：
-    - [ ] `proto/shj/v1/asset.proto`：资产命令的统一请求信封（`request_id`、操作、目标 ID、期望版本、客户端看到的配置哈希）与统一结果（`SUCCESS`、`REJECTED`、`FAILED_RETRYABLE`、`FAILED_FINAL`、`UNKNOWN`）、按 `request_id` 查询结果
-    - [ ] 资产视图消息：背包与仓库容器、物品实例详情（字段照装备专项§15.1）、堆叠、钱包余额、待处理标记
-    - [ ] 各命令消息：移动、拆分、合并、整理、锁定与解锁、使用、丢弃、穿戴与卸下、仓库存取、商店购买（带商品版本与期望价格）、误购撤销、出售、回购、传送、领取奖励暂存、接取、放弃与提交任务、对话选择、突破、功法切换、技能装配、设置读写、角色删除与恢复
-    - [ ] `proto/shj/v1/world.proto` 增量：状态获得、刷新与移除（层数、到期时间、来源）、治疗、护盾变化、地面掉落出现与消失（归属、保护到期时间、总到期时间）、拾取请求、首领阶段切换、归属与贡献提示、读条开始与中断（带原因）、跨图切换、修为与节点变化、任务追踪更新、教学步骤更新
-    - [ ] 错误码增量与对应文案键清单；每个错误码注明“资产是否变化”
-  - 完成标准：`make gen` 两端编译通过；`UNKNOWN` 之外没有“未知但可重发”的结果码
+    - [x] `proto/shj/v1/asset.proto`：资产命令的统一请求信封（`request_id`、操作、目标 ID、期望版本、客户端看到的配置哈希）与统一结果（`SUCCESS`、`REJECTED`、`FAILED_RETRYABLE`、`FAILED_FINAL`、`UNKNOWN`）、按 `request_id` 查询结果
+    - [x] 资产视图消息：背包与仓库容器、物品实例详情（字段照装备专项§15.1）、堆叠、钱包余额、待处理标记
+    - [x] 各命令消息：移动、拆分、合并、整理、锁定与解锁、使用、丢弃、穿戴与卸下、仓库存取、商店购买（带商品版本与期望价格）、误购撤销、出售、回购、传送、领取奖励暂存、接取、放弃与提交任务、对话选择、突破、功法切换、技能装配、设置读写、角色删除与恢复
+    - [x] `proto/shj/v1/world.proto` 增量（消息体在 `world_loot.proto`、`world_progress.proto`、`world_combat.proto`）：状态获得、刷新与移除（层数、到期时间、来源）、治疗、护盾变化、地面掉落出现与消失（归属、保护到期时间、总到期时间）、拾取请求、首领阶段切换、归属与贡献提示、读条开始与中断（带原因）、跨图切换、修为与节点变化、任务追踪更新、教学步骤更新
+    - [x] 错误码增量与对应文案键清单；每个错误码注明“资产是否变化”
+  - 完成标准：`make gen` 两端编译通过；`UNKNOWN` 之外没有“未知但可重发”的结果码（`server/internal/gen/protocontract/p2_contract_test.go` 锁定）
 
 - [ ] **P2-S02 配置 Schema 增量**（M；依赖 P2-S00）
   - 依据：`06_data/04`§5.1、§5.3、§6.1–§6.3、§8、§9、§10.1 的 `currencies` 与 `inventory_rules`；`02_requirements/14`§15；`02_requirements/24`§11；`02_requirements/25`§8；NFR-MAINT-002
@@ -196,4 +196,5 @@
 | 日期 | 变更 | 原因 | 影响任务 |
 |---|---|---|---|
 | 2026-12-02（草稿，P1 门禁后合入） | 新增 P2-B17 账号级测试标记（`accounts.is_test` 迁移、`IsTestAccount`、原因码 `TEST_ACCOUNT`），排在所有资产流转功能之前；P2-B01、P2-B02 加依赖；P2-S03、P2-S06 各加一条；P5-B02、B03、B04、B07、B12 补依赖与拒绝测试 | DEC-2026-151①：市场、交易、邮件对测试账号一律拒绝 | P2-B01、P2-B02、P2-B17、P2-S03、P2-S06；P5-B02、P5-B03、P5-B04、P5-B07、P5-B12 |
+| 2026-12-02 | P2-S01 协议增量落地：新文件 `asset.proto`、`asset_commands.proto`、`asset_types.proto`、`world_loot.proto`、`world_progress.proto`；`world.proto`、`world_combat.proto`、`common.proto`（信封 108–110、204、1000–1002、1100–1102，负载分类 PICKUP、ASSET_COMMAND、ASSET_STATE，协议版本 P2）、`common_types.proto`（`RewardGrant`）、`account.proto`（删除与恢复五个接口）追加；错误码追加 66 个，每个码注明“资产：不变/已变/未知”。DEC-2026-160 掉落项：`GroundDrop` 带归属（实体或队伍）、高价值、风险魂标记与可选的到期强提示提前量，`PickupRequest.drop_ids` 支持一个 request_id 全取、逐件结果 `AssetCommandResult.pickups`，`LOOT_EXPIRED` 与 `LOOT_ALREADY_PICKED` 区分。客户端 `web/src/i18n/errors.ts` 改为按错误码名得出文案键，避免登录前 session 分包随错误码增长超预算。一并带上前端五项合同待办（ISS-189 `TutorialStep.hud_elements`、ISS-192 `RewardGrant{name_key,amount,bound}`、ISS-195 `TutorialWorldMarker.position` 毫米与 `TutorialHudHighlight` 屏幕偏移、ISS-197 `RecallStart`/`RecallCancel` 与读条事件、ISS-209 `ReverifyIdentity` 与 `DeleteCharacterRequest.reverify_token`）、ISS-179 `EntityFlag.RETURNING`、P2-B17 `TEST_ACCOUNT`/`TEST_ASSET`。角色生命周期单独成 `ListCharacterLifecycles` 接口，不加在 P1 的 `CharacterSummary` 上（避免改动已发布、有手写编解码的账号消息）；`AssetCommand` 带 `request_id` 并要求与信封一致 | P2-S01；DEC-2026-151①、155、156、157、158、159、160；ISS-179、ISS-214–218 | P2-S04、P2-S06；A、B、C 线全部资产、掉落、成长、任务、教学、回城、删除角色任务；字段一览见 `C.md` 他方请求 |
 | 2026-12-02（草稿，P1 门禁后合入） | PC 尺寸结转：P2-C 的设置页摇杆选项与移动端抽屉标“移到 P9”，验收尺寸改 1920×1080 与最小 1280×720；P9 新增 P9-C16 汇总手机专属项 | DEC-2026-146、DEC-2026-152 | P2-C（装备详情、设置）；P9-C16 |

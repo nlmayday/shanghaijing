@@ -1,0 +1,364 @@
+// 资产命令信封、统一结果、按 request_id 查询结果、资产视图（P2-S01）。
+//
+// 归属：B 线（asset*.proto）。命令体在 asset_commands.proto，公共枚举在 asset_types.proto。
+// 依据：05_technology/02 §2（请求信封与结果）、§3（位置与不变量）、§8、§10、§17；
+// 02_requirements/15 §5–§7；02_requirements/07 §15.1（实例字段）；06_data/03 §2（结果映射）；
+// FR-ASSET-001、FR-LOOT-003、NFR-REL-006、FR-NET-002。
+//
+// 流程（P2-S04）：客户端发 AssetCommand（信封负载 1000）→ 地图循环做世界态前置检查、打待处理标记
+// → B 线一个数据库事务提交 → 结果作为 AssetCommandResult（信封 1100，request_id 原样带回）下发。
+// 世界态前置检查不通过时同样回 AssetCommandResult（REJECTED + WORLD_*/LOOT_* 码），不回 ErrorReply。
+// 客户端在 request_timeout_ms 内没收到结果、或断线重连后，先发 AssetResultQuery，绝不自动重发
+// （DEC-2026-116）。同一 request_id 内容相同的重复提交返回原结果；内容不同回 REQUEST_ID_REUSED。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/asset_commands.proto";
+import "shj/v1/asset_types.proto";
+import "shj/v1/common_types.proto";
+import "shj/v1/errors.proto";
+import "shj/v1/world_combat.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 请求信封 ─────────────────────────
+
+// 客户端 → 服务端：玩家在背包、仓库、商店、传送、任务、境界、设置等界面确认一个会改变资产或
+// 角色成长的操作时发送（拾取除外，走 PickupRequest）。
+// 字段照 05_technology/02 §2 的请求信封；actor_id、stable_character_id 由连接得出，
+// submitted_at、trace_id 由服务端在受理时记录，都不由客户端填写。
+message AssetCommand {
+  // 请求 ID：客户端生成，重试与重连后查询都用它；须与所在 Envelope.request_id 相同，不同按参数非法。
+  string request_id = 1;
+  // 操作种类，须与 body 的字段一致（AssetOperation 与 body 一一对应）。
+  AssetOperation operation = 2;
+  // 本命令涉及的实例、堆叠、容器、条目 ID（加锁与待处理标记按它，§2 加锁顺序由服务端排）。
+  repeated string target_ids = 3;
+  // 客户端看到的版本（乐观版本，防陈旧确认）；版本不符回 ASSET_STALE_VERSION 并附当前摘要。
+  repeated ExpectedVersion expected_versions = 4;
+  // 客户端看到的配置哈希（HandshakeResponse.config_hash）；与服务端不同回 ASSET_CONFIG_CHANGED。
+  string config_hash_seen = 5;
+  // 客户端构建标识（日志与排查用）。
+  string client_build = 6;
+
+  oneof body {
+    ItemMove item_move = 10;
+    StackSplit stack_split = 11;
+    StackMerge stack_merge = 12;
+    ContainerSort container_sort = 13;
+    ItemLock item_lock = 14;
+    ItemUnlock item_unlock = 15;
+    ItemUse item_use = 16;
+    ItemDiscard item_discard = 17;
+    ItemEquip item_equip = 18;
+    ItemUnequip item_unequip = 19;
+    WarehouseDeposit warehouse_deposit = 20;
+    WarehouseWithdraw warehouse_withdraw = 21;
+    ShopBuy shop_buy = 22;
+    ShopBuyUndo shop_buy_undo = 23;
+    ShopSell shop_sell = 24;
+    ShopBuyback shop_buyback = 25;
+    Teleport teleport = 26;
+    PendingClaimTake pending_claim_take = 27;
+    QuestAccept quest_accept = 28;
+    QuestAbandon quest_abandon = 29;
+    QuestSubmit quest_submit = 30;
+    DialogueChoose dialogue_choose = 31;
+    RealmBreakthrough realm_breakthrough = 32;
+    ManualSwitch manual_switch = 33;
+    SkillLoadoutSet skill_loadout_set = 34;
+    SettingsWrite settings_write = 35;
+    TutorialSkip tutorial_skip = 36;
+  }
+}
+
+// 一个对象的期望版本。
+message ExpectedVersion {
+  // 实例、堆叠、容器或钱包 ID；设置为 "settings"。
+  string target_id = 1;
+  uint64 version = 2;
+}
+
+// ───────────────────────── 统一结果 ─────────────────────────
+
+// 资产命令结果，照 05_technology/02 §2 的五个值，不另加（契约测试锁定）。
+// 埋点映射（06_data/03 §2）：SUCCESS→SUCCESS，REJECTED→REJECTED，FAILED_RETRYABLE 与
+// FAILED_FINAL→FAILED（区别写 reason_code），UNKNOWN→TIMEOUT_UNKNOWN。
+// “结果未知”只有 UNKNOWN 一个值，客户端对它只做查询、不重发；可以直接重发的只有 FAILED_RETRYABLE。
+enum AssetResult {
+  ASSET_RESULT_UNSPECIFIED = 0;
+  // 已提交。
+  ASSET_RESULT_SUCCESS = 1;
+  // 业务条件不满足，没有任何变更（error_code 说明原因）。
+  ASSET_RESULT_REJECTED = 2;
+  // 未提交就失败（锁超时、队列满等），没有任何变更；可用同一 request_id 重发。
+  // 只允许在确定未提交时返回（§2）。
+  ASSET_RESULT_FAILED_RETRYABLE = 3;
+  // 失败且不会因重试成功（不变量冻结、配置缺失等），没有任何变更；不要重发，按 error_code 提示。
+  ASSET_RESULT_FAILED_FINAL = 4;
+  // 服务端不能确定是否已提交（提交阶段超时、依赖中断）。客户端只能发 AssetResultQuery 查询，
+  // 不得重发；查询会得到最终的 SUCCESS 或失败结果。
+  ASSET_RESULT_UNKNOWN = 5;
+}
+
+// 服务端 → 客户端：AssetCommand 处理完（含世界态前置检查被拒）或拾取（PickupRequest）处理完时
+// 发给本人，request_id 原样带回；也作为 AssetResultQueryReply.result 出现。
+message AssetCommandResult {
+  string request_id = 1;
+  AssetOperation operation = 2;
+  AssetResult result = 3;
+  // 原因码：SUCCESS 时为 UNSPECIFIED；其余结果必填。每个码的“资产是否变化”见 errors.proto。
+  ErrorCode error_code = 4;
+  // 受影响的视图（增量）：成功时是提交后的新状态；ASSET_STALE_VERSION 时是当前摘要（§17）。
+  AssetViewSync views = 5;
+  // 提交时刻（服务端 Unix 毫秒），未提交为 0。
+  int64 committed_at_unix_ms = 6;
+  // 根事件 ID（日志与客服查询用；不展示给玩家）。
+  string root_event_id = 7;
+  // 到手清单：拾取、购买、回购、领取暂存、任务提交、教学跳过等获得的物品与货币（服务端生成，
+  // 客户端不自拟，ISS-192）。没有获得时为空。
+  repeated RewardGrant grants = 8;
+  // 出售时因回购列表超上限被挤掉的最早条目数（DEC-2026-155），其他操作为 0。
+  uint32 buyback_evicted = 9;
+  // 拾取（operation = PICKUP）的逐件结果，顺序同 PickupRequest.drop_ids（DEC-2026-160②）。
+  // 整条的 result：至少一件 SUCCESS 为 SUCCESS；任一件 UNKNOWN 为 UNKNOWN；否则取第一件的失败结果。
+  repeated PickupItemResult pickups = 10;
+}
+
+// 一件掉落的拾取结果。每件各自一个事务，结果取值与含义同 AssetResult。
+message PickupItemResult {
+  string drop_id = 1;
+  AssetResult result = 2;
+  // 原因码：LOOT_ALREADY_PICKED 即“已被拾取（taken）”，LOOT_EXPIRED 即“已到期”，二者区分（ISS-217）。
+  ErrorCode error_code = 3;
+}
+
+// ───────────────────────── 结果查询 ─────────────────────────
+
+// 客户端 → 服务端：请求超时或重连后，按 request_id 查询一条资产命令的结果（§2、§17“响应未知”）。
+message AssetResultQuery {
+  string request_id = 1;
+}
+
+// 查询状态。
+enum AssetQueryStatus {
+  ASSET_QUERY_STATUS_UNSPECIFIED = 0;
+  // 已有最终结果，见 result。
+  ASSET_QUERY_STATUS_FOUND = 1;
+  // 服务端已受理、仍在执行（含 UNKNOWN 正在对账）：稍后再查，不要重发。
+  ASSET_QUERY_STATUS_IN_PROGRESS = 2;
+  // 服务端从未受理过这个 request_id（命令没到达）：可以用同一 request_id 重发。
+  // 只在结果保留期内有意义；保留期由服务端配置，超出后的旧 request_id 不应再查询。
+  ASSET_QUERY_STATUS_NOT_FOUND = 3;
+}
+
+// 服务端 → 客户端：回应 AssetResultQuery，request_id 原样带回。
+message AssetResultQueryReply {
+  string request_id = 1;
+  AssetQueryStatus status = 2;
+  // status = FOUND 时的原结果（与第一次下发的相同）。
+  AssetCommandResult result = 3;
+}
+
+// ───────────────────────── 资产视图 ─────────────────────────
+
+// 视图种类。
+enum AssetViewKind {
+  ASSET_VIEW_KIND_UNSPECIFIED = 0;
+  // 背包、任务物品容器、穿戴位、角色仓库、账号仓库（连同其中物品的详情）。
+  ASSET_VIEW_KIND_CONTAINERS = 1;
+  ASSET_VIEW_KIND_WALLETS = 2;
+  // 回购列表。
+  ASSET_VIEW_KIND_BUYBACK = 3;
+  // 奖励暂存。
+  ASSET_VIEW_KIND_PENDING_CLAIMS = 4;
+  // 账号同步类设置。
+  ASSET_VIEW_KIND_SETTINGS = 5;
+  // 进行中命令的待处理标记（重连恢复用，FR-NET-002）。
+  ASSET_VIEW_KIND_PENDING_MARKS = 6;
+}
+
+// 客户端 → 服务端：进入世界后、重连后、打开背包仓库商店等界面时，请求整份视图。
+message AssetViewRequest {
+  // 要的视图；为空表示全部。
+  repeated AssetViewKind kinds = 1;
+}
+
+// 服务端 → 客户端：回应 AssetViewRequest（full = true，request_id 原样带回），或资产被非本人命令
+// 改变时（击杀结算入账、GM 发放、到期）主动推送增量（full = false，request_id 为空）。
+// 命令结果里的增量放在 AssetCommandResult.views，不另推。
+message AssetViewSync {
+  // true：本消息带的种类整体替换客户端已有内容；false：增量，按 ID 覆盖。
+  bool full = 1;
+  repeated ContainerView containers = 2;
+  // 容器里出现的装备实例详情与堆叠（按 ID 覆盖）。
+  repeated ItemInstanceView items = 3;
+  repeated StackView stacks = 4;
+  // 已离开本人可见容器的物品 ID（消耗、出售、丢弃、合并掉的堆叠）。
+  repeated string removed_item_ids = 5;
+  repeated WalletView wallets = 6;
+  repeated PendingMark pending = 7;
+  BuybackView buyback = 8;
+  PendingClaimView pending_claims = 9;
+  SettingsView settings = 10;
+  // 生成本视图所用的配置哈希。
+  string config_hash = 11;
+}
+
+// 一个容器。
+message ContainerView {
+  ContainerKind kind = 1;
+  string container_id = 2;
+  // 当前容量（格数，随突破与扩展变化）。穿戴位为部位数。
+  uint32 capacity = 3;
+  // 容器版本：任一格变化加 1；整理命令用它做期望版本。
+  uint64 version = 4;
+  // 有物品的格（空格不列）。
+  repeated ContainerSlot slots = 5;
+}
+
+// 容器里的一格。
+message ContainerSlot {
+  uint32 slot = 1;
+  // 装备实例 ID 或堆叠 ID，详情在 AssetViewSync.items / stacks。
+  string item_id = 2;
+  // 穿戴位 ID（仅 CONTAINER_KIND_EQUIPPED）。
+  string equip_slot = 3;
+}
+
+// 装备实例详情。字段照 02_requirements/07 §15.1 的玩家可见部分；只存生成输入，不存算好的属性
+// （docs/architecture/combat-and-items.md）。display_stats 是服务端用公式库按输入算出的展示值，
+// 客户端只显示、不自行计算。§15.1 里的 enhance_batches、enhance_surplus、reforge_*、
+// progression_entitlement、lineage、vein_tax_right_ref、rule_version、seed_branch、base_share、
+// original_owner、current_owner 是服务端内部字段，不下发；P3 起需要展示的随任务追加新字段。
+message ItemInstanceView {
+  string instance_id = 1;
+  string template_id = 2;
+  uint32 item_level = 3;
+  // 境界节点。
+  uint32 node = 4;
+  // 部位 ID（装备部位配置行 id 原值，与工作台 EquipmentPreview.slot_id 同口径）。
+  string slot_id = 5;
+  // 品阶 ID（品阶配置行 id 原值，同 EquipmentPreview.quality_id）；客户端按 tokens 里的品阶色、
+  // 边框纹样与文字显示。
+  string quality_id = 6;
+  // 资质倍率（百万分之一，1000000 = 1.0，同 EquipmentPreview.aptitude_micro）与资质档 ID
+  // （显示“稀有资质”等标签）。
+  int64 aptitude_micro = 7;
+  string aptitude_band_id = 8;
+  repeated ItemAffix affixes = 9;
+  // 套装与唯一 ID；本阶段不掉落，为空。
+  string set_id = 10;
+  string unique_id = 11;
+  uint32 enhance_level = 12;
+  Binding binding = 13;
+  // 来源分类（§15.1 source_type）、来源区域、来源事件（死亡事件 ID 等）、来源怪物模板与地图。
+  SourceClass source_class = 14;
+  string source_region = 15;
+  string source_event_id = 16;
+  string source_monster_template_id = 17;
+  string source_map_id = 18;
+  int64 created_at_unix_ms = 19;
+  bool locked = 20;
+  // 实例乐观版本。
+  uint64 version = 21;
+  // 测试标记（来源分类为 GM 或 TEST）：不能卖给 NPC、进市场、交易或合成。
+  bool test_marked = 22;
+  ItemLocation location = 23;
+  // 服务端算出的展示属性（基础属性加普通词条，P2 范围见 P2-B07）。
+  repeated StatEntry display_stats = 24;
+  // 待处理标记：有进行中命令时为该命令的 request_id，界面据此置灰。
+  string pending_request_id = 25;
+  // 显示名文案键（模板 name_key）。
+  string name_key = 26;
+}
+
+// 一条词条（§15.1 affixes[{affix_id, tier, value}]）。与工作台的 AffixRoll 区分：不带预算值。
+message ItemAffix {
+  string affix_id = 1;
+  int32 tier = 2;
+  // 抽中的数值，单位随词条属性（比例类为 _bps）。
+  int64 value = 3;
+}
+
+// 一个堆叠（材料、消耗品、任务物品）。
+message StackView {
+  string stack_id = 1;
+  string template_id = 2;
+  string name_key = 3;
+  int64 amount = 4;
+  Binding binding = 5;
+  SourceClass source_class = 6;
+  // 有时限物品的绝对到期时刻；无时限为 0。
+  int64 expires_at_unix_ms = 7;
+  uint64 version = 8;
+  ItemLocation location = 9;
+  string pending_request_id = 10;
+  bool test_marked = 11;
+}
+
+// 一个钱包。
+message WalletView {
+  // 币种 ID（currencies 行 id）。
+  string currency_id = 1;
+  int64 balance = 2;
+  // 进行中命令的预留额；可用余额 = balance - reserved。
+  int64 reserved = 3;
+  uint64 version = 4;
+}
+
+// 一条进行中的资产命令（待处理标记），重连后据此恢复“处理中”状态并查询结果（FR-NET-002）。
+message PendingMark {
+  string request_id = 1;
+  AssetOperation operation = 2;
+  repeated string target_ids = 3;
+  int64 since_unix_ms = 4;
+}
+
+// 回购列表（24 §8.2）。
+message BuybackView {
+  repeated BuybackEntry entries = 1;
+  // 当前条数与上限（配置）；出售会超上限时客户端提示将挤掉最早的条目（DEC-2026-155）。
+  uint32 count = 2;
+  uint32 limit = 3;
+}
+
+// 一条回购。
+message BuybackEntry {
+  string buyback_entry_id = 1;
+  // 回购托管中的原实例或堆叠 ID，详情在 AssetViewSync.items / stacks。
+  string item_id = 2;
+  // 回购价等于原出售所得（24 §8.2）。
+  int64 price = 3;
+  string currency_id = 4;
+  int64 sold_at_unix_ms = 5;
+  // 回购到期的绝对时刻（出售提交时刻加 24 小时）。
+  int64 expires_at_unix_ms = 6;
+}
+
+// 奖励暂存（15 §9；P2 入口临时在背包页，P2 不过期）。
+message PendingClaimView {
+  repeated PendingClaimEntry entries = 1;
+  uint32 capacity = 2;
+}
+
+// 一条待领取。
+message PendingClaimEntry {
+  string pending_claim_id = 1;
+  // 内容清单（服务端生成）。
+  repeated RewardGrant grants = 2;
+  // 其中的实例与堆叠 ID（详情在 AssetViewSync.items / stacks）。
+  repeated string item_ids = 3;
+  int64 created_at_unix_ms = 4;
+  // 来源说明文案键（如任务名）。
+  string source_name_key = 5;
+  // 到期的绝对时刻；P2 不过期为 0（P5 起按 market_rules.pending_claim_ttl）。
+  int64 expires_at_unix_ms = 6;
+}
+
+// 账号同步类设置（15 §12.1）。设备本地项不在这里。
+message SettingsView {
+  repeated SettingValue values = 1;
+  uint64 version = 2;
+}

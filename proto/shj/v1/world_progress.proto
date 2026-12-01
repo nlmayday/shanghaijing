@@ -1,0 +1,284 @@
+// 世界侧成长与引导：回城开始与取消、读条开始中断与完成、跨图切换、修为与境界节点变化、
+// 任务追踪更新、教学步骤更新（P2-S01）。
+//
+// 归属：A 线（world*.proto）。任务与成长的业务状态在 B 线，变化经地图循环下发给本人。
+// 依据：02_requirements/09 §7（回城读条）；02_requirements/06（境界节点与修为）；
+// 02_requirements/14 §3、§7（任务追踪、教学）；05_technology/02 §10；
+// DEC-2026-156（追踪 8 条）、DEC-2026-157（教学合同）、DEC-2026-158（回城命令）。
+//
+// 下行事件装在 world.proto 的 WorldTickUpdate.events 里；重连时的当前值在 SelfState。
+// 坐标是整数毫米（common_types.proto），时间是绝对时刻（服务端 Unix 毫秒）。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/asset_types.proto";
+import "shj/v1/common_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 回城与读条 ─────────────────────────
+
+// 客户端 → 服务端：玩家点回城按钮或按回城快捷键时发送（DEC-2026-158②，ISS-197）。回城免费、有冷却。
+// 受理后发 ChannelStarted（kind = RECALL）；被拒回 ErrorReply（RECALL_ON_COOLDOWN、RECALL_IN_COMBAT、
+// RECALL_NOT_ALLOWED、WORLD_ENTITY_DEAD）。读条完成后服务端把角色送回复活点（可能跨图，见 MapTransferNotice）。
+message RecallStart {}
+
+// 客户端 → 服务端：回城读条中玩家按 Esc 或再按一次回城键时发送（DEC-2026-158②）。读条中移动由服务端
+// 自己判定为中断（reason = MOVE），客户端不必再发本消息。成功发 ChannelInterrupted（reason = CANCEL）；
+// 没有进行中的回城回 ErrorReply（RECALL_NOT_CHANNELING）。
+message RecallCancel {}
+
+// 读条种类。
+enum ChannelKind {
+  CHANNEL_KIND_UNSPECIFIED = 0;
+  // 回城键（免费）。
+  CHANNEL_KIND_RECALL = 1;
+  // 归营符：同回城规则的读条，完成时才消耗（P2-S00 待裁决项结论）。
+  CHANNEL_KIND_CAMP_TALISMAN = 2;
+  // 其他需要读条的物品使用。
+  CHANNEL_KIND_ITEM_USE = 3;
+}
+
+// 读条中断原因（09 §7：受到有效敌对伤害、移动、施法；玩家主动取消；另加控制、死亡、换图）。
+enum ChannelInterruptReason {
+  CHANNEL_INTERRUPT_REASON_UNSPECIFIED = 0;
+  CHANNEL_INTERRUPT_REASON_DAMAGE = 1;
+  CHANNEL_INTERRUPT_REASON_MOVE = 2;
+  CHANNEL_INTERRUPT_REASON_CAST = 3;
+  // 玩家主动取消（RecallCancel，或取消物品使用）。
+  CHANNEL_INTERRUPT_REASON_CANCEL = 4;
+  CHANNEL_INTERRUPT_REASON_CONTROL = 5;
+  CHANNEL_INTERRUPT_REASON_DEATH = 6;
+  CHANNEL_INTERRUPT_REASON_MAP_CHANGE = 7;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：读条开始的 tick 发给本人与可见者（可见者只用于表现）。
+// 进度 =（现在 − started_at）/（ends_at − started_at），客户端不写死读条时长。
+message ChannelStarted {
+  uint64 entity_id = 1;
+  ChannelKind kind = 2;
+  // 本次读条 ID（同一地图实例内唯一），中断与完成事件用它对应。
+  uint64 channel_id = 3;
+  int64 started_at_unix_ms = 4;
+  int64 ends_at_unix_ms = 5;
+  // 物品类读条的物品 ID 与对应资产命令的 request_id；回城为空。
+  string item_id = 6;
+  string request_id = 7;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：读条被打断或取消的 tick 发给本人与可见者。
+message ChannelInterrupted {
+  uint64 entity_id = 1;
+  uint64 channel_id = 2;
+  ChannelInterruptReason reason = 3;
+  // 中断后冷却到期的绝对时刻（09 §7 打断冷却）；没有冷却为 0。只在发给本人的那份里填。
+  int64 cooldown_ready_at_unix_ms = 4;
+  ChannelKind kind = 5;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：读条完成的 tick 发给本人与可见者。随后执行效果
+// （回城的传送、物品的消耗与结果）。
+message ChannelCompleted {
+  uint64 entity_id = 1;
+  uint64 channel_id = 2;
+  ChannelKind kind = 3;
+  // 完成后冷却到期的绝对时刻；没有成功冷却为 0（ISS-196 待设计，客户端只显示服务端给的值）。
+  int64 cooldown_ready_at_unix_ms = 4;
+}
+
+// ───────────────────────── 跨图切换 ─────────────────────────
+
+// 跨图原因。
+enum MapTransferReason {
+  MAP_TRANSFER_REASON_UNSPECIFIED = 0;
+  // NPC 区域传送（Teleport 资产命令）。
+  MAP_TRANSFER_REASON_TELEPORT = 1;
+  // 走进区域出口。
+  MAP_TRANSFER_REASON_REGION_EXIT = 2;
+  // 回城或归营符完成。
+  MAP_TRANSFER_REASON_RECALL = 3;
+  // 复活点在别的地图。
+  MAP_TRANSFER_REASON_RESPAWN = 4;
+  // GM 传送。
+  MAP_TRANSFER_REASON_GM = 5;
+}
+
+// 服务端 → 客户端：角色即将离开当前地图实例、换到另一张地图时发给本人（信封负载 204）。
+// 客户端据此显示加载画面、停止本地预测；随后收到 WorldSnapshot（reason = MAP_CHANGE），整体替换世界状态。
+// 目标地图从数据库加载角色状态（P2-S04），不接收源地图内存里的视图。
+message MapTransferNotice {
+  MapTransferReason reason = 1;
+  string target_map_id = 2;
+}
+
+// ───────────────────────── 修为与境界 ─────────────────────────
+
+// 角色的修为与境界节点（02_requirements/06）。数值来自服务端，客户端只显示。
+message CultivationState {
+  uint32 realm_node = 1;
+  // 当前节点已积累的修为与突破到下一节点所需修为（整数点数）。
+  int64 cultivation = 2;
+  int64 cultivation_required = 3;
+  // 修为已满、可以在境界页突破（P2-B09 临时入口开着时）。
+  bool breakthrough_ready = 4;
+  // 节点显示名文案键（如“炼气中期”）。
+  string node_name_key = 5;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。修为入账（击杀、任务等）的 tick 发送。
+message CultivationChanged {
+  CultivationState state = 1;
+  // 本次增加的修为。
+  int64 delta = 2;
+  SourceClass source_class = 3;
+  // 产生它的根事件（死亡事件 ID、任务结算 ID）。
+  string root_event_id = 4;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。境界节点变化（突破提交）的 tick 发送；
+// 解锁的技能槽、技能、容量随后各自经 SelfSkillsChanged、AssetViewSync 下发。
+message RealmNodeChanged {
+  uint32 from_node = 1;
+  uint32 to_node = 2;
+  // 本次解锁的项（realm_nodes.unlock_ids 原值：技能槽、技能、功法试修、终式、容量）。
+  repeated string unlock_ids = 3;
+  // 新节点显示名文案键（弹出“炼气中期”）。
+  string name_key = 4;
+  CultivationState state = 5;
+}
+
+// ───────────────────────── 任务追踪 ─────────────────────────
+
+// 任务状态，照 05_technology/02 §10 的状态名。
+enum QuestState {
+  QUEST_STATE_UNSPECIFIED = 0;
+  QUEST_STATE_HIDDEN = 1;
+  QUEST_STATE_TRIGGERABLE = 2;
+  QUEST_STATE_AVAILABLE = 3;
+  QUEST_STATE_ACTIVE = 4;
+  QUEST_STATE_COMPLETABLE = 5;
+  QUEST_STATE_REWARDING = 6;
+  QUEST_STATE_COMPLETED = 7;
+  QUEST_STATE_FAILED = 8;
+  QUEST_STATE_TERMINATED = 9;
+  QUEST_STATE_ABANDONED = 10;
+  QUEST_STATE_MIGRATION_REQUIRED = 11;
+  QUEST_STATE_CLOSED_COMPENSATED = 12;
+}
+
+// 任务类别。
+enum QuestKind {
+  QUEST_KIND_UNSPECIFIED = 0;
+  QUEST_KIND_MAIN = 1;
+  QUEST_KIND_SIDE = 2;
+  QUEST_KIND_TUTORIAL = 3;
+}
+
+// 一个任务目标的进度。
+message QuestObjective {
+  string objective_id = 1;
+  // 目标描述文案键。
+  string desc_key = 2;
+  int64 current = 3;
+  int64 required = 4;
+  bool done = 5;
+  // 导航点（可选）：目标所在地图与世界坐标（毫米）；没有导航点时 map 为空。
+  string target_map_id = 6;
+  Vec2 target_position = 7;
+}
+
+// 一个进行中（或可提交）的任务。
+message QuestTrack {
+  string quest_id = 1;
+  QuestState state = 2;
+  QuestKind kind = 3;
+  string title_key = 4;
+  repeated QuestObjective objectives = 5;
+  // 是否在追踪列表里（数据层最多 8 条，HUD 默认展开 3 条，DEC-2026-156①）与追踪顺序。
+  bool tracked = 6;
+  uint32 track_order = 7;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。任务接取、目标进度变化、可提交、完成、
+// 放弃、失败的 tick 发送；按 quest_id 覆盖。完整列表在 SelfState.quests。
+message QuestTrackerUpdate {
+  repeated QuestTrack upserts = 1;
+  // 不再显示的任务（已完成领奖、放弃后回到可接取）。
+  repeated string removed_quest_ids = 2;
+}
+
+// ───────────────────────── 教学 ─────────────────────────
+
+// 教学方式（14 §7）。
+enum TutorialMode {
+  TUTORIAL_MODE_UNSPECIFIED = 0;
+  // 0–3 分钟强制教学：HUD 只显示 hud_elements 里的元素。
+  TUTORIAL_MODE_FORCED = 1;
+  // 可跳过教学：不限制 HUD。
+  TUTORIAL_MODE_OPTIONAL = 2;
+}
+
+// 锚在 HUD 元素上的提示（ISS-195：只有它用屏幕偏移）。
+message TutorialHudHighlight {
+  // HUD 元素 ID，取值同 TutorialStep.hud_elements。
+  string element = 1;
+  // 提示相对该元素锚点的偏移（CSS 像素，向右、向下为正）；0 表示用默认位置。
+  int32 offset_x_px = 2;
+  int32 offset_y_px = 3;
+}
+
+// PC 的移动提示卡（WASD 或方向键、左键点地；DEC-2026-157①）。没有参数。
+message TutorialMoveHint {}
+
+// 世界里的标记（目标光圈等）：世界坐标，客户端按镜头投影、跟镜头走（DEC-2026-157⑧，ISS-195）。
+message TutorialWorldMarker {
+  string marker_id = 1;
+  // 世界坐标，整数毫米（协议惯例；配置与设计里的“米”乘 1000）。
+  Vec2 position = 2;
+  // 光圈半径（毫米）；0 用默认表现。
+  uint32 radius_mm = 3;
+}
+
+// 一个高亮对象。
+message TutorialHighlight {
+  oneof target {
+    TutorialHudHighlight hud = 1;
+    TutorialMoveHint move = 2;
+    TutorialWorldMarker world = 3;
+  }
+}
+
+// 教学的一步（字段与 web 端 TutorialStep 一一对应）。
+message TutorialStep {
+  // 流程 ID（强制教学一条，可跳过教学各一条）与步骤 ID（教学配置原值）。
+  string flow_id = 1;
+  string step_id = 2;
+  TutorialMode mode = 3;
+  // 第几步（从 1 起）与总步数。
+  uint32 index = 4;
+  uint32 total = 5;
+  string title_key = 6;
+  string hint_key = 7;
+  repeated TutorialHighlight highlights = 8;
+  // 本步可见的 HUD 元素 ID（DEC-2026-157②，ISS-189）；只对 FORCED 生效。取值与客户端 HUD 元素表
+  // 一致：self、self-status、safe-zone、quest-tracker、target、target-cycle、minimap、settings、
+  // recall、net、skill-basic、skills。断线横幅、被顶号框、死亡界面不受此名单限制（DEC-2026-157③）。
+  repeated string hud_elements = 9;
+}
+
+// 一键跳过的预告（14 §7.2）：只有服务端允许跳过时才有。
+message TutorialSkipOffer {
+  // 跳过后得到的东西（服务端下发，客户端不自拟；DEC-2026-157⑤，ISS-192）。
+  repeated RewardGrant grants = 1;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。教学进入新的一步、结束、或跳过资格变化的
+// tick 发送；完成判定在服务端（客户端不自己记步骤）。当前值也在 SelfState.tutorial（重连恢复）。
+message TutorialStepUpdate {
+  string flow_id = 1;
+  // 当前步骤；不填表示该流程已结束（完成或跳过），客户端恢复完整 HUD。
+  TutorialStep step = 2;
+  // 跳过资格；不填表示不允许跳过。
+  TutorialSkipOffer skip_offer = 3;
+}

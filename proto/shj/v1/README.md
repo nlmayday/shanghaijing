@@ -16,6 +16,11 @@
 | `account.proto` | 账号服务 `AccountService`（HTTP）：注册、登录、退出、角色列表、创建角色、选择角色换连接票据、顶号确认 | P1-S01 |
 | `world.proto` | 进入世界与快照、重连确认、移动意图与停步、位置纠正、实体进入离开视野（含怪物层级）、移动批量与每 tick 汇总、移动锁定、复活、被顶号通知 | P1-S01；DEC-2026-128 协议任务 b 扩充 |
 | `world_combat.proto` | 技能提交与取消、技能显示数据（`SkillDisplay`）、施法开始与预警形状、技能结算、伤害、效果获得与移除、冷却、资源、属性、死亡与复活事件 | P1-S01 |
+| `world_loot.proto` | 地面掉落出现、更新与消失（归属、保护到期、总到期）、拾取请求、首领阶段、归属与贡献提示（归 A） | P2-S01 |
+| `world_progress.proto` | 回城开始与取消、读条开始中断与完成、跨图切换通知、修为与境界节点变化、任务追踪、教学步骤（含本步可见 HUD 元素、世界标记、跳过的获得清单）（归 A） | P2-S01 |
+| `asset.proto` | 资产命令信封 `AssetCommand`、统一结果 `AssetResult`/`AssetCommandResult`、按 `request_id` 查询、资产视图（容器、装备实例详情、堆叠、钱包、待处理标记、回购、奖励暂存、设置）（归 B） | P2-S01 |
+| `asset_commands.proto` | 各资产命令体：移动、拆分、合并、整理、锁定、使用、丢弃、穿戴、仓库存取、商店购买与撤销、出售、回购、传送、领取暂存、任务接取放弃提交、对话选择、突破、功法切换、技能装配、设置写、教学跳过（归 B） | P2-S01 |
+| `asset_types.proto` | 资产公共枚举：操作种类、物品位置（技术合同§3 全量）、容器、绑定、来源分类、设置值（归 B） | P2-S01 |
 | `world_range.proto` | 试验场观测与控制的消息（归 A）：结算明细 `SettlementDetail`（逐步因子与加项）、属性来源查询、事件流、时间控制、随机控制、重放记录的导出与重放；路由由 D 线挂到 `GmDebugService` | P1-A20 |
 | `gm.proto` | GM 调试服务 `GmDebugService`（HTTP）：刷怪、木桩、改属性、传送、清冷却、无敌、调试解锁与切功法、战斗日志订阅、每秒伤害 | P1-S01 |
 | `gm_calc.proto` | 数值工作台服务 `CalcService`、覆盖重算、异步任务、待核项 | P0-S06 |
@@ -32,7 +37,8 @@
 - `buf lint` 用 STANDARD 规则（仓库根目录 `buf.yaml`），`buf breaking` 用 FILE 规则。
 - 演进（`05_technology/01` §3 第 6 条）：见下面“演进规则”一节。
 - 枚举第 0 个值一律是 `<枚举名>_UNSPECIFIED`，表示“未填”，服务端按参数非法处理。
-- `Envelope.payload` 的编号分段：10–99 公共，100–999 世界与战斗（A；100–199 上行、200–299 下行），1000–1999 账号、资产、经济、社会（B），2000–2999 GM（D）。`ErrorCode` 的分段：1–999 公共，1000–1999 A（`WORLD_`、`SKILL_`、`RESPAWN_` 前缀），2000–2999 B（`AUTH_`、`ACCOUNT_`、`CHARACTER_`），3000–3999 D（`GM_`）。
+- `Envelope.payload` 的编号分段：10–99 公共，100–999 世界与战斗（A；100–199 上行、200–299 下行），1000–1999 账号、资产、经济、社会（B），2000–2999 GM（D）。`ErrorCode` 的分段：1–999 公共，1000–1999 A（`WORLD_`、`SKILL_`、`RESPAWN_`、`LOOT_`、`RECALL_` 前缀），2000–2999 B（`AUTH_`、`ACCOUNT_`、`CHARACTER_`、`ASSET_`、`BAG_`、`EQUIP_`、`WAREHOUSE_`、`WALLET_`、`SHOP_`、`TELEPORT_`、`QUEST_`、`REALM_`、`SETTINGS_`、`TEST_`），3000–3999 D（`GM_`）。每个错误码的注释以“资产：不变/已变/未知”结尾，“资产：未知”的码不得标“可重发”（P2-S01，契约测试检查）。
+- 资产命令（P2-S01）：上行 `AssetCommand`（信封 1000），结果一律 `AssetCommandResult`（1100），不回 `ErrorReply`；结果只有 `AssetResult` 的五个值，“未知”只有 `UNKNOWN`，客户端对它只查询（`AssetResultQuery`，1001）不重发；可以直接重发的只有 `FAILED_RETRYABLE` 与查询得到的 `NOT_FOUND`。`AssetOperation` 与 `AssetCommand.body` 一一对应（拾取除外，走 `PickupRequest`）。
 - 负载分类：`Envelope.payload` 的每个字段带 `(payload_class)` 选项（`PayloadClass`），网关按它选 `05_technology/01` §8.2 的限流桶，客户端按它选下行处理路径。分类写在描述符里、不上线传输，接收方从负载类型查得，不信任也不需要发送方填写。
 - 服务端 tick：`Envelope.server_tick` 下行是产生该帧的地图循环 tick（同一地图实例内单调递增），上行是客户端已收到的最大 tick（只供排查）。
 - 每条线上传输的消息（信封负载、HTTP 接口的请求与响应）在注释第一句写“发送方 → 接收方：触发时机”。

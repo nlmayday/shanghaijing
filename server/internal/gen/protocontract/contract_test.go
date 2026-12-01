@@ -123,8 +123,18 @@ func TestErrorCodeSegments(t *testing.T) {
 	}{
 		{"ERROR_CODE_WORLD_", 1000, 1999}, {"ERROR_CODE_SKILL_", 1000, 1999},
 		{"ERROR_CODE_RESPAWN_", 1000, 1999},
+		// P2-S01: ground loot and recall are world-side.
+		{"ERROR_CODE_LOOT_", 1000, 1999}, {"ERROR_CODE_RECALL_", 1000, 1999},
 		{"ERROR_CODE_AUTH_", 2000, 2999}, {"ERROR_CODE_ACCOUNT_", 2000, 2999},
-		{"ERROR_CODE_CHARACTER_", 2000, 2999}, {"ERROR_CODE_GM_", 3000, 3999},
+		{"ERROR_CODE_CHARACTER_", 2000, 2999},
+		// P2-S01: asset kernel and the domains built on it.
+		{"ERROR_CODE_ASSET_", 2000, 2999}, {"ERROR_CODE_BAG_", 2000, 2999},
+		{"ERROR_CODE_EQUIP_", 2000, 2999}, {"ERROR_CODE_WAREHOUSE_", 2000, 2999},
+		{"ERROR_CODE_WALLET_", 2000, 2999}, {"ERROR_CODE_SHOP_", 2000, 2999},
+		{"ERROR_CODE_TELEPORT_", 2000, 2999}, {"ERROR_CODE_QUEST_", 2000, 2999},
+		{"ERROR_CODE_REALM_", 2000, 2999}, {"ERROR_CODE_SETTINGS_", 2000, 2999},
+		{"ERROR_CODE_TEST_", 2000, 2999},
+		{"ERROR_CODE_GM_", 3000, 3999},
 	}
 	values := pb.ErrorCode(0).Descriptor().Values()
 	for i := 0; i < values.Len(); i++ {
@@ -189,10 +199,10 @@ func wireMessages() map[string]bool {
 }
 
 // TestWireMessagesDocumentSender checks the comment directly above each wire
-// message in the P1 files names the sender with an arrow, e.g. "客户端 → 服务端".
+// message in the P1 and P2 contract files names the sender with an arrow, e.g. "客户端 → 服务端".
 func TestWireMessagesDocumentSender(t *testing.T) {
 	wire := wireMessages()
-	for file := range p1Contract {
+	for _, file := range contractFiles() {
 		raw, err := os.ReadFile(protoDir + "/" + file)
 		if err != nil {
 			t.Errorf("read %s: %v", file, err)
@@ -211,9 +221,9 @@ func TestWireMessagesDocumentSender(t *testing.T) {
 	}
 }
 
-// TestRPCsDocumented checks every rpc in the P1 files carries a comment.
+// TestRPCsDocumented checks every rpc in the contract files carries a comment.
 func TestRPCsDocumented(t *testing.T) {
-	for file := range p1Contract {
+	for _, file := range contractFiles() {
 		raw, err := os.ReadFile(protoDir + "/" + file)
 		if err != nil {
 			continue

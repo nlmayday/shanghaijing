@@ -35,6 +35,18 @@ service AccountService {
   rpc SelectCharacter(SelectCharacterRequest) returns (SelectCharacterResponse);
   // 顶号确认或取消（P1-B10）。
   rpc ConfirmTakeover(ConfirmTakeoverRequest) returns (ConfirmTakeoverResponse);
+
+  // ── P2-S01：角色删除与恢复（15 §3.3；DEC-2026-159⑥⑦） ──
+  // 本账号各角色的生命周期（正常或回收期中），选角页与 ListCharacters 一起调用。
+  rpc ListCharacterLifecycles(ListCharacterLifecyclesRequest) returns (ListCharacterLifecyclesResponse);
+  // 删除前的视图：阻止原因、30 日次数与上限、回收期天数、需展示的事项。
+  rpc GetCharacterDeleteView(GetCharacterDeleteViewRequest) returns (GetCharacterDeleteViewResponse);
+  // 再次验证身份（ISS-209）：输入口令换一次性再验证令牌，删除时提交。
+  rpc ReverifyIdentity(ReverifyIdentityRequest) returns (ReverifyIdentityResponse);
+  // 删除角色：进入回收期。按 request_id 幂等。
+  rpc DeleteCharacter(DeleteCharacterRequest) returns (DeleteCharacterResponse);
+  // 回收期内恢复角色到原槽位。按 request_id 幂等。
+  rpc RestoreCharacter(RestoreCharacterRequest) returns (RestoreCharacterResponse);
 }
 
 // 客户端 → 服务端（HTTP）：玩家在注册页提交账号名与密码时发送。
@@ -192,4 +204,162 @@ message ConfirmTakeoverRequest {
 message ConfirmTakeoverResponse {
   string session_token = 1;
   int64 session_expires_at_unix_ms = 2;
+}
+
+// ───────────────────────── 角色删除与恢复（P2-S01） ─────────────────────────
+// 依据：02_requirements/15 §3.3；DEC-2026-159⑥⑦（ISS-209、ISS-210）。流程：GetCharacterDeleteView
+// 看能否删 → 输入角色名 → ReverifyIdentity 输入口令换令牌 → DeleteCharacter 带令牌提交。
+// 回收期中的角色仍占原槽位，回收期内该槽不能新建角色；能否恢复以服务端给的原因为准。
+// 生命周期单独成接口（不加在 CharacterSummary 上），P1 已发布的角色列表消息与客户端编解码不受影响。
+
+// 角色生命周期状态。
+enum CharacterLifecycleState {
+  CHARACTER_LIFECYCLE_STATE_UNSPECIFIED = 0;
+  // 正常。
+  CHARACTER_LIFECYCLE_STATE_ACTIVE = 1;
+  // 回收期中：不能登录，资产保持原状态，可恢复（15 §3.3 第 3、4 条）。
+  CHARACTER_LIFECYCLE_STATE_PENDING_DELETE = 2;
+}
+
+// 恢复被阻止的原因。
+enum RestoreBlockReason {
+  RESTORE_BLOCK_REASON_UNSPECIFIED = 0;
+  // 没有可用槽位：先释放一个槽位（15 §3.3 第 4 条）。
+  RESTORE_BLOCK_REASON_NO_SLOT = 1;
+}
+
+// 删除被阻止的原因（15 §3.3 第 2、5 条）。
+enum DeleteBlockReason {
+  DELETE_BLOCK_REASON_UNSPECIFIED = 0;
+  // 宗主须先完成转让、继任或解散。
+  DELETE_BLOCK_REASON_SECT_LEADER = 1;
+  // 自己发布的个人悬赏未取消或未到期。
+  DELETE_BLOCK_REASON_BOUNTY = 2;
+  // 已进入灵脉战名单。
+  DELETE_BLOCK_REASON_VEIN_ROSTER = 3;
+  // 角色在线（含断线滞留）。
+  DELETE_BLOCK_REASON_ONLINE = 4;
+  // 30 日内删除次数已达上限。
+  DELETE_BLOCK_REASON_QUOTA = 5;
+}
+
+// 不阻止删除、但须展示的事项（15 §3.3 第 2 条）。
+enum DeleteNotice {
+  DELETE_NOTICE_UNSPECIFIED = 0;
+  // 市场托管照常结算。
+  DELETE_NOTICE_MARKET_ESCROW = 1;
+  // 已确认的分红照常结算。
+  DELETE_NOTICE_DIVIDEND = 2;
+}
+
+// 一个角色的生命周期。
+message CharacterLifecycle {
+  string character_id = 1;
+  CharacterLifecycleState state = 2;
+  // 回收期到期、永久删除的绝对时刻（服务端 Unix 毫秒）；正常角色为 0。
+  int64 purge_at_unix_ms = 3;
+  // 回收期中不能恢复时的原因；能恢复为 UNSPECIFIED。
+  RestoreBlockReason restore_block = 4;
+  // 发起删除的时刻；正常角色为 0。
+  int64 deleted_at_unix_ms = 5;
+}
+
+// 客户端 → 服务端（HTTP）：进入选角页、删除或恢复成功后刷新时发送，与 ListCharacters 并行。
+message ListCharacterLifecyclesRequest {}
+
+// 服务端 → 客户端（HTTP）：回应 ListCharacterLifecyclesRequest；每个角色一条，与角色列表按 character_id 对应。
+message ListCharacterLifecyclesResponse {
+  repeated CharacterLifecycle lifecycles = 1;
+}
+
+// 客户端 → 服务端（HTTP）：玩家在选角页点“删除角色”时发送，取删除确认框要显示的内容。
+// 失败：CHARACTER_NOT_FOUND、CHARACTER_PENDING_DELETE、AUTH_SESSION_*。
+message GetCharacterDeleteViewRequest {
+  string character_id = 1;
+}
+
+// 统计窗口内的删除次数（15 §3.3：每账号 30 日内最多 3 次，取自配置）。
+message DeleteQuota {
+  uint32 used = 1;
+  uint32 limit = 2;
+  uint32 window_days = 3;
+  // 达到上限时下一次可以发起删除的绝对时刻；没到上限为 0。
+  int64 next_available_at_unix_ms = 4;
+}
+
+// 服务端 → 客户端（HTTP）：回应 GetCharacterDeleteViewRequest。
+message GetCharacterDeleteViewResponse {
+  CharacterDeleteView view = 1;
+}
+
+// 删除确认框的内容（UI-ROLE-003）。blocks 非空时删除按钮禁用。
+message CharacterDeleteView {
+  string character_id = 1;
+  string name = 2;
+  // 回收期天数（取自配置）。
+  uint32 recycle_days = 3;
+  repeated DeleteBlockReason blocks = 4;
+  DeleteQuota quota = 5;
+  repeated DeleteNotice notices = 6;
+}
+
+// 再次验证身份的用途。令牌只对一个用途、一个角色有效。
+enum ReverifyPurpose {
+  REVERIFY_PURPOSE_UNSPECIFIED = 0;
+  REVERIFY_PURPOSE_DELETE_CHARACTER = 1;
+}
+
+// 客户端 → 服务端（HTTP）：删除确认框里玩家输入账号口令并确认时发送（15 §3.3 第 1 条“再次认证”，ISS-209）。
+// 失败：AUTH_INVALID_CREDENTIALS、AUTH_ACCOUNT_LOCKED、AUTH_DEVICE_RATE_LIMITED、AUTH_IP_RATE_LIMITED
+// （与登录同一套限流，DEC-2026-106②）、CHARACTER_NOT_FOUND、AUTH_SESSION_*。
+// 口令只出现在本请求体里一次，服务端不记录、不回显（NFR-SEC-002）。
+message ReverifyIdentityRequest {
+  // 请求 ID：同一 request_id 重复提交返回第一次的令牌。
+  string request_id = 1;
+  string password = 2;
+  ReverifyPurpose purpose = 3;
+  // 用途为删除角色时，要删除的角色。
+  string character_id = 4;
+  string device_id = 5;
+}
+
+// 服务端 → 客户端（HTTP）：口令正确时返回一次性再验证令牌。
+message ReverifyIdentityResponse {
+  // 一次性令牌：绑定账号、会话、用途与角色，用过一次或过期即失效。
+  string reverify_token = 1;
+  // 令牌过期的绝对时刻（时长取自配置）。
+  int64 expires_at_unix_ms = 2;
+}
+
+// 客户端 → 服务端（HTTP）：玩家输入角色名、完成再次验证后确认删除时发送。
+// 失败：AUTH_REVERIFY_REQUIRED（令牌缺失、过期、已用或不符）、CHARACTER_DELETE_NAME_MISMATCH、
+// CHARACTER_DELETE_BLOCKED、CHARACTER_DELETE_QUOTA、CHARACTER_ONLINE、CHARACTER_PENDING_DELETE、
+// CHARACTER_NOT_FOUND、REQUEST_ID_REUSED、AUTH_SESSION_*。
+message DeleteCharacterRequest {
+  // 请求 ID：同一 request_id 重复提交返回第一次的结果，不重复计次。
+  string request_id = 1;
+  string character_id = 2;
+  // 玩家输入的角色名，须与角色名一致（15 §3.3 第 1 条）。
+  string confirm_name = 3;
+  // ReverifyIdentity 返回的令牌。
+  string reverify_token = 4;
+}
+
+// 服务端 → 客户端（HTTP）：删除成功（进入回收期）时返回。
+message DeleteCharacterResponse {
+  CharacterLifecycle lifecycle = 1;
+}
+
+// 客户端 → 服务端（HTTP）：回收期中玩家点“恢复”时发送。
+// 失败：CHARACTER_RESTORE_NO_SLOT、CHARACTER_RESTORE_EXPIRED、CHARACTER_NOT_PENDING_DELETE、
+// CHARACTER_NOT_FOUND、REQUEST_ID_REUSED、AUTH_SESSION_*。
+message RestoreCharacterRequest {
+  string request_id = 1;
+  string character_id = 2;
+}
+
+// 服务端 → 客户端（HTTP）：恢复成功时返回，角色回到原槽位。
+message RestoreCharacterResponse {
+  CharacterLifecycle lifecycle = 1;
+  CharacterSummary character = 2;
 }

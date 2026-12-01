@@ -49,3 +49,17 @@ message EntityRef {
   uint64 entity_id = 1;
   EntityKind kind = 2;
 }
+
+// 一行获得物品或货币的展示（P2-S01；DEC-2026-157⑤、ISS-192）。由服务端按实际发放内容生成，
+// 客户端只显示、不自拟：教学一键跳过的预告（TutorialSkipOffer）、资产命令结果（AssetCommandResult）
+// 里的到手清单都用它。JSON 写法 {nameKey, amount, bound}。
+message RewardGrant {
+  // 显示名文案键：物品取模板 name_key，货币取 currencies 行的 name_key，修为取通用键。
+  string name_key = 1;
+  // 数量（整数；货币为整数金额，修为为整数点数）。
+  int64 amount = 2;
+  // 到手后是否绑定。
+  bool bound = 3;
+  // 物品模板 ID 或货币 ID（配置行 id 原值），供图标与点开详情；纯展示行可为空。
+  string ref_id = 4;
+}

@@ -1,0 +1,127 @@
+// 资产公共枚举与值类型：命令种类、物品位置、容器种类、绑定、来源分类、设置值（P2-S01）。
+//
+// 归属：B 线（asset*.proto）。asset.proto（信封、结果、视图）与 asset_commands.proto（各命令）
+// 都引用这里，单独成文件避免两者循环导入。
+// 依据：05_technology/02 §2、§3；02_requirements/15 §5–§7、§12.1；06_data/03 §2 的 source_class。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 资产命令的操作种类（05_technology/02 §2 的 operation）。除 PICKUP 外，每个值在
+// AssetCommand.body 里有一个同名（小写）字段，契约测试检查一一对应。
+// PICKUP 的请求走世界上行 PickupRequest（拾取限流桶），结果同样以 AssetCommandResult 回来。
+enum AssetOperation {
+  ASSET_OPERATION_UNSPECIFIED = 0;
+  ASSET_OPERATION_PICKUP = 1;
+  ASSET_OPERATION_ITEM_MOVE = 2;
+  ASSET_OPERATION_STACK_SPLIT = 3;
+  ASSET_OPERATION_STACK_MERGE = 4;
+  ASSET_OPERATION_CONTAINER_SORT = 5;
+  ASSET_OPERATION_ITEM_LOCK = 6;
+  ASSET_OPERATION_ITEM_UNLOCK = 7;
+  ASSET_OPERATION_ITEM_USE = 8;
+  ASSET_OPERATION_ITEM_DISCARD = 9;
+  ASSET_OPERATION_ITEM_EQUIP = 10;
+  ASSET_OPERATION_ITEM_UNEQUIP = 11;
+  ASSET_OPERATION_WAREHOUSE_DEPOSIT = 12;
+  ASSET_OPERATION_WAREHOUSE_WITHDRAW = 13;
+  ASSET_OPERATION_SHOP_BUY = 14;
+  ASSET_OPERATION_SHOP_BUY_UNDO = 15;
+  ASSET_OPERATION_SHOP_SELL = 16;
+  ASSET_OPERATION_SHOP_BUYBACK = 17;
+  ASSET_OPERATION_TELEPORT = 18;
+  ASSET_OPERATION_PENDING_CLAIM_TAKE = 19;
+  ASSET_OPERATION_QUEST_ACCEPT = 20;
+  ASSET_OPERATION_QUEST_ABANDON = 21;
+  ASSET_OPERATION_QUEST_SUBMIT = 22;
+  ASSET_OPERATION_DIALOGUE_CHOOSE = 23;
+  ASSET_OPERATION_REALM_BREAKTHROUGH = 24;
+  ASSET_OPERATION_MANUAL_SWITCH = 25;
+  ASSET_OPERATION_SKILL_LOADOUT_SET = 26;
+  ASSET_OPERATION_SETTINGS_WRITE = 27;
+  ASSET_OPERATION_TUTORIAL_SKIP = 28;
+}
+
+// 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，
+// 不另加值）。客户端读到不认识的值时不当作背包处理（TX-014）。
+enum ItemLocation {
+  ITEM_LOCATION_UNSPECIFIED = 0;
+  ITEM_LOCATION_GROUND = 1;
+  ITEM_LOCATION_BAG = 2;
+  ITEM_LOCATION_EQUIPPED = 3;
+  ITEM_LOCATION_CHAR_WAREHOUSE = 4;
+  ITEM_LOCATION_ACCOUNT_WAREHOUSE = 5;
+  ITEM_LOCATION_MAIL_ESCROW = 6;
+  ITEM_LOCATION_MARKET_ESCROW = 7;
+  ITEM_LOCATION_DIRECT_TRADE_ESCROW = 8;
+  ITEM_LOCATION_GUILD_WAREHOUSE = 9;
+  ITEM_LOCATION_PARTY_LOOT_ESCROW = 10;
+  ITEM_LOCATION_NPC_BUYBACK_ESCROW = 11;
+  ITEM_LOCATION_PENDING_CLAIM = 12;
+  ITEM_LOCATION_CRAFT_ESCROW = 13;
+  ITEM_LOCATION_RISK_ESCROW = 14;
+  ITEM_LOCATION_BREAKTHROUGH_ESCROW = 15;
+  ITEM_LOCATION_GM_ISOLATION = 16;
+  ITEM_LOCATION_CONSUMED = 17;
+  ITEM_LOCATION_DESTROYED = 18;
+}
+
+// 玩家可见的容器（15 §6、§7、§9）。一个容器对应一个位置（及任务物品的独立容器）。
+enum ContainerKind {
+  CONTAINER_KIND_UNSPECIFIED = 0;
+  // 角色背包（普通格）。
+  CONTAINER_KIND_BAG = 1;
+  // 任务物品容器：不占普通格（15 §6.1）。
+  CONTAINER_KIND_QUEST_BAG = 2;
+  // 穿戴位：格位序号无意义，按 ContainerSlot.equip_slot 区分部位。
+  CONTAINER_KIND_EQUIPPED = 3;
+  // 角色仓库。
+  CONTAINER_KIND_CHAR_WAREHOUSE = 4;
+  // 账号共享仓库。
+  CONTAINER_KIND_ACCOUNT_WAREHOUSE = 5;
+}
+
+// 绑定状态（15 §7：角色绑定只能进原角色仓库，账号绑定与非绑定可进账号仓库）。
+enum Binding {
+  BINDING_UNSPECIFIED = 0;
+  BINDING_UNBOUND = 1;
+  BINDING_CHARACTER = 2;
+  BINDING_ACCOUNT = 3;
+}
+
+// 来源分类，照 06_data/03 §2 的 source_class 枚举原样（GM、TEST 即测试标记）。
+enum SourceClass {
+  SOURCE_CLASS_UNSPECIFIED = 0;
+  SOURCE_CLASS_NATURAL = 1;
+  SOURCE_CLASS_AUTO = 2;
+  SOURCE_CLASS_QUEST = 3;
+  SOURCE_CLASS_CRAFT = 4;
+  SOURCE_CLASS_STORE = 5;
+  SOURCE_CLASS_ACTIVITY = 6;
+  SOURCE_CLASS_SOCIAL = 7;
+  SOURCE_CLASS_PAYMENT = 8;
+  SOURCE_CLASS_GM = 9;
+  SOURCE_CLASS_COMPENSATION = 10;
+  SOURCE_CLASS_MIGRATION = 11;
+  SOURCE_CLASS_TEST = 12;
+}
+
+// 一项设置的值（15 §12.1）。键为设置项 ID（客户端设置清单里的 id，如 "auto_attack"）。
+message SettingValue {
+  string key = 1;
+  oneof value {
+    bool bool_value = 2;
+    int64 int_value = 3;
+    string string_value = 4;
+  }
+}
+
+// 一个物品或堆叠的引用加数量，用于出售、存取等可以带多件的命令。
+message ItemAmount {
+  // 装备实例 ID 或堆叠 ID。
+  string item_id = 1;
+  // 堆叠的数量；装备实例填 1 或 0（按 1 处理）。
+  int64 amount = 2;
+}

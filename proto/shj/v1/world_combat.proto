@@ -203,6 +203,64 @@ message EffectState {
 message EffectApplied {
   uint64 root_event_id = 1;
   EffectState effect = 2;
+  // 这次是新获得、刷新时长还是层数变化（P2-S01）；P1 的发送方不填，客户端按 GAINED 处理。
+  EffectChange change = 3;
+  // 来源技能 ID（挂上该效果的技能，被动或装备效果为空），来源实体见 effect.source_entity_id。
+  string source_skill_id = 4;
+}
+
+// 效果变化种类（P2-S01：状态获得、刷新与层数）。
+enum EffectChange {
+  EFFECT_CHANGE_UNSPECIFIED = 0;
+  // 新挂上。
+  EFFECT_CHANGE_GAINED = 1;
+  // 已有效果刷新到期时间（层数不变）。
+  EFFECT_CHANGE_REFRESHED = 2;
+  // 层数变化（到期时间可能同时刷新）。
+  EFFECT_CHANGE_STACKS_CHANGED = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：一次治疗结算完成的 tick 广播给来源、目标及其可见者
+// （P2-S01；治疗、吸血、持续治疗跳都发）。数值由服务端公式库算出，客户端只显示。
+message HealDone {
+  uint64 event_id = 1;
+  uint64 root_event_id = 2;
+  uint64 source_entity_id = 3;
+  uint64 target_entity_id = 4;
+  string skill_id = 5;
+  string effect_id = 6;
+  // 实际回复的生命与溢出部分（非负整数）。
+  int64 amount = 7;
+  int64 overheal = 8;
+  bool critical = 9;
+  int64 target_hp_after = 10;
+  // 治疗种类键（配置原值，如 DIRECT、PERSISTENT、LIFESTEAL），客户端按它选数字样式。
+  string heal_type = 11;
+}
+
+// 护盾变化原因。
+enum ShieldChangeReason {
+  SHIELD_CHANGE_REASON_UNSPECIFIED = 0;
+  // 新挂上或叠加护盾。
+  SHIELD_CHANGE_REASON_GAINED = 1;
+  // 吸收伤害而减少（与 DamageDealt.shield_absorbed 同 tick）。
+  SHIELD_CHANGE_REASON_ABSORBED = 2;
+  // 到期、驱散或被替换而消失。
+  SHIELD_CHANGE_REASON_REMOVED = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：护盾总量变化的 tick 广播给宿主及其可见者（P2-S01）。
+message ShieldChanged {
+  uint64 entity_id = 1;
+  // 变化的护盾效果实例（EffectState.instance_id）。
+  uint64 effect_instance_id = 2;
+  // 本次变化量（正为增加，负为减少）。
+  int64 delta = 3;
+  // 该护盾剩余量与宿主护盾总量。
+  int64 shield_remaining = 4;
+  int64 shield_total = 5;
+  ShieldChangeReason reason = 6;
+  uint64 root_event_id = 7;
 }
 
 // 效果移除原因。
