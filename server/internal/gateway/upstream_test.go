@@ -100,7 +100,7 @@ func TestHeartbeatLossLeavesWorld(t *testing.T) {
 
 // More than net.ws_max_msgs_per_s upstream frames in a second disconnect
 // with RATE_ABUSE_DISCONNECTED.
-func TestTotalRateDisconnects(t *testing.T) {
+func TestTotalRateDisconnectsSEC005(t *testing.T) {
 	f := newFixture(t) // 60 per second, clock frozen
 	c, _ := f.handshaken(t, "good")
 	for s := uint64(2); s <= 62; s++ {
@@ -121,7 +121,7 @@ func TestTotalRateDisconnects(t *testing.T) {
 // Move intents beyond the MOVE bucket (burst 30, 20 per second) are dropped
 // silently; the bucket refills with time. Each hit emits
 // security.rate.limited.
-func TestMoveOverLimitDropped(t *testing.T) {
+func TestMoveOverLimitDroppedSEC005(t *testing.T) {
 	f := newFixture(t)
 	c, _ := f.handshaken(t, "good")
 	s := uint64(2)
@@ -158,7 +158,7 @@ func TestMoveOverLimitDropped(t *testing.T) {
 
 // Skill submits beyond the CAST bucket (burst 15) are rejected with
 // RATE_LIMITED carrying the request_id.
-func TestCastOverLimitRejected(t *testing.T) {
+func TestCastOverLimitRejectedSEC005(t *testing.T) {
 	f := newFixture(t)
 	c, _ := f.handshaken(t, "good")
 	for s := uint64(2); s <= 17; s++ {
@@ -184,7 +184,7 @@ func TestCastOverLimitRejected(t *testing.T) {
 // Hits of all classes add up in the violation window: reaching its count
 // emits security.cheat.signal(signal_types=RATE) and disconnects, nothing
 // else (SEC-005).
-func TestRateViolationWindowSignalsAndDisconnects(t *testing.T) {
+func TestRateViolationWindowSignalsAndDisconnectsSEC005(t *testing.T) {
 	f := newTunedFixture(t, func(c *Config) {
 		c.AntiCheat.RateViolation.RejectCount = 5
 	})

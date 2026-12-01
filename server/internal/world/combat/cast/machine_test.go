@@ -100,7 +100,7 @@ func TestSubmitRejections(t *testing.T) {
 
 // The cooldown end is recorded at the commit point; the final cooldown and
 // the basic interval never go below their floors (TC-CAP-003/004 inputs).
-func TestCooldownAtCommitWithFloors(t *testing.T) {
+func TestCooldownAtCommitWithFloorsTCCAP003TCCAP004(t *testing.T) {
 	bk := book(t)
 	p := bk.Skill()
 	m := cast.New(bk, debugOn)

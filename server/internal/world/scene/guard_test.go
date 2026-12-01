@@ -149,7 +149,7 @@ func pt(x, y int64) geom.Pt { return geom.Pt{X: x, Y: y} }
 
 // SEC-001: a coordinate jump is rejected, the player stays at the
 // authoritative position and security.movement.rejected is emitted.
-func TestSceneRejectsJump(t *testing.T) {
+func TestSceneRejectsJumpSEC001(t *testing.T) {
 	r := newRig(t, flat{})
 	reps := r.tick(r.stop(pt(start+20_000, start)))
 	if len(reps) != 1 || reps[0].Check.Reason != pb.CorrectionReason_CORRECTION_REASON_JUMP {
