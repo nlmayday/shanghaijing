@@ -85,6 +85,24 @@ describe("移动意图发包频率（不超过网关 MOVE 限流）", () => {
     expect(sent[sent.length - 1]?.m.kind).toBe("stop");
   });
 
+  it("立即发（失焦停步）：闸门允许就马上发，不等下一帧；闸门未到返回还要等的毫秒数", () => {
+    const { p, sent, frame, frames, now } = rig();
+    frame([LEFT]);
+    frames(500);
+    p.apply(STOP, now());
+    expect(p.flushNow(now())).toBe(0);
+    expect(sent.at(-1)?.m.kind).toBe("stop");
+    // 刚发过：再起步、再停，闸门未到。
+    p.apply(LEFT, now());
+    p.flushNow(now());
+    p.apply(STOP, now() + 10);
+    const wait = p.flushNow(now() + 10);
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThanOrEqual(cfg.minSendGapMs);
+    expect(p.flushNow(now() + 10 + wait)).toBe(0);
+    expect(sent.at(-1)?.m.kind).toBe("stop");
+  });
+
   it("按住鼠标走（每 120 毫秒换一次目标点）：任意 1 秒不超过 15 条", () => {
     const { p, sent, frame, now } = rig();
     for (let i = 0; i < 100; i++) {

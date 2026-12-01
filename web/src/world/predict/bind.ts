@@ -4,7 +4,7 @@ import type { WorldStore } from "../../state/world";
 import type { SelfStatus } from "../../state/world";
 import type { Predictor } from "./types";
 
-/** 自身属性里的移速（毫米/秒，有效值）。 */
+/** 面板属性里的移速 ID（只供面板显示；预测用 SelfStatus.effectiveMoveSpeedMmS）。 */
 export const MOVE_SPEED_STAT = "MOVE_SPEED";
 
 /** 前摇、后摇等施法期间、不在存活状态或服务端下发了移动锁定（硬控等，DEC-2026-120①）时，不预测移动。 */
@@ -25,7 +25,7 @@ export function bindPredictor(store: WorldStore, predictor: Predictor, now: () =
     const { self } = store.get();
     if (!self) return;
     const t = now();
-    predictor.setSpeed(self.stats.get(MOVE_SPEED_STAT) ?? 0);
+    predictor.setSpeed(self.effectiveMoveSpeedMmS);
     const fresh = self.lastCorrection !== null && self.lastCorrection !== seenCorrection;
     if (fresh && self.lastCorrection && seenEntity === self.entityId) {
       const { position, facingMdeg, reason, lastAcceptedSeq, tick } = self.lastCorrection;

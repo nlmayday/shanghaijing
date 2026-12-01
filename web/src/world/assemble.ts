@@ -129,7 +129,16 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     }
     lastTarget = null;
     if (intent.kind === "direction") predictor.apply({ kind: "direction", dx: intent.dx, dy: intent.dy }, now);
-    else predictor.apply({ kind: "stop" }, now);
+    else {
+      predictor.apply({ kind: "stop" }, now);
+      if (intent.reason === "lost-focus") flushLostFocus();
+    }
+  }
+
+  /** 失焦停步：切后台后没有帧，不能等 tick；闸门未到就用定时器到点再发（同一道发包闸门）。 */
+  function flushLostFocus(): void {
+    const wait = predictor.flushNow(deps.now());
+    if (wait > 0) setTimeout(flushLostFocus, wait);
   }
 
   function onPredictNotice(n: "arrived" | "blocked"): void {

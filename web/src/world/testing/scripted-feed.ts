@@ -132,6 +132,7 @@ export function createScriptedFeed(bake: BakedMap): ScriptedFeed {
     mp: 90n,
     mpMax: 90n,
     stats: [{ statId: MOVE_SPEED_STAT, value: 5000n }],
+    effectiveMoveSpeedMmS: 5000n,
     basicAttackSkillId: "qmj_a0",
   });
   store.applyEnvelope(

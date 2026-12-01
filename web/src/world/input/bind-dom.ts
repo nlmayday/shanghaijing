@@ -147,6 +147,19 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
 
   const noMenu = (e: Event): void => e.preventDefault();
 
+  // 失焦、切后台、指针锁丢失时浏览器不会再送松键与松开左键：主动全部释放并停步，否则角色会一直走。
+  const releaseAll = (): void => {
+    mouseLeft = false;
+    stopHold();
+    input.releaseAll();
+  };
+  const visibility = (): void => {
+    if (document.hidden) releaseAll();
+  };
+  const lockChange = (): void => {
+    if ((document.pointerLockElement ?? null) === null) releaseAll();
+  };
+
   host.addEventListener("pointerdown", down);
   host.addEventListener("pointermove", move);
   host.addEventListener("pointerup", up);
@@ -155,7 +168,13 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
   host.addEventListener("pointerleave", leave);
   window.addEventListener("keydown", key);
   window.addEventListener("keyup", key);
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", visibility);
+  document.addEventListener("pointerlockchange", lockChange);
   return () => {
+    window.removeEventListener("blur", releaseAll);
+    document.removeEventListener("visibilitychange", visibility);
+    document.removeEventListener("pointerlockchange", lockChange);
     stopHold();
     host.removeEventListener("pointerdown", down);
     host.removeEventListener("pointermove", move);

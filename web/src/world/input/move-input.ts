@@ -6,7 +6,8 @@ import config from "./combat-config.json";
 export type MoveIntent =
   | { readonly kind: "direction"; readonly dx: number; readonly dy: number; readonly at: number }
   | { readonly kind: "target"; readonly x: number; readonly y: number; readonly at: number }
-  | { readonly kind: "stop"; readonly reason: "cancel" | "release"; readonly at: number };
+  /** lost-focus：失焦、切后台、指针锁丢失时的全部释放，需要不等下一帧马上发出。 */
+  | { readonly kind: "stop"; readonly reason: "cancel" | "release" | "lost-focus"; readonly at: number };
 
 export interface Vec {
   readonly x: number;
@@ -49,6 +50,8 @@ export interface MoveInput {
   hasTarget(): boolean;
   /** 到达、不可达或寻路失败后由移动模块调用，清掉当前目标。 */
   clearTarget(): void;
+  /** 窗口失焦、切后台、指针锁丢失：清空按住的键、摇杆与左键按住状态，正在动就发一次停止。 */
+  releaseAll(): void;
 }
 
 const SAME_EPS = 1e-6;
@@ -136,6 +139,16 @@ export function createMoveInput(deps: MoveInputDeps): MoveInput {
     clearTarget() {
       hasTarget = false;
       lastTarget = null;
+    },
+    releaseAll() {
+      const moving = lastDir !== null || hasTarget || holding;
+      keys.clear();
+      stick = null;
+      holding = false;
+      hasTarget = false;
+      lastDir = null;
+      lastTarget = null;
+      if (moving) deps.emit({ kind: "stop", reason: "lost-focus", at: deps.now() });
     },
   };
 }

@@ -23,6 +23,7 @@ function spy() {
       locked = l;
     },
     apply: () => undefined,
+    flushNow: () => 0,
     tick: () => undefined,
     onCorrection: (c) => {
       calls.push("correction");
@@ -36,19 +37,22 @@ function spy() {
 }
 
 describe("预测器接状态层", () => {
-  it("快照重置预测，移速取自 MOVE_SPEED 属性", () => {
+  it("快照重置预测；移速取服务端下发的有效移速（effective_move_speed_mm_s），不读 MOVE_SPEED 属性", () => {
     const store = createWorldStore(TEST_PARAMS);
     const s = spy();
     bindPredictor(store, s.p, () => 0);
     store.applyEnvelope(snapshotEnvelope(100, []), 0);
     expect(s.calls).toEqual(["reset:5000,6000"]);
+    expect(s.speed()).toBe(4200);
+    // 属性重算：有效移速整体替换；面板里的 MOVE_SPEED 与预测无关。
     store.applyEnvelope(
       updateEnvelope(101, {
-        events: [ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 2n, stats: [{ statId: "MOVE_SPEED", value: 4500n }] }) } })],
+        events: [ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 2n, stats: [{ statId: "MOVE_SPEED", value: 9999n }], effectiveMoveSpeedMmS: 3150n }) } })],
       }),
       10,
     );
-    expect(s.speed()).toBe(4500);
+    expect(s.speed()).toBe(3150);
+    expect(store.get().self?.stats.get("MOVE_SPEED")).toBe(9999);
     expect(s.calls).toEqual(["reset:5000,6000"]); // 属性变化不重置
   });
 

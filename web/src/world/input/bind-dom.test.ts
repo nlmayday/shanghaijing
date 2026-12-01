@@ -155,6 +155,42 @@ describe("DOM 输入接技能快捷键（一次输入一次意图）", () => {
     s.unbind();
   });
 
+  it("窗口失焦、页面切到后台、指针锁丢失：都释放按住的移动键并发停止", () => {
+    const hidden = vi.spyOn(document, "hidden", "get");
+    const triggers: readonly (() => void)[] = [
+      () => window.dispatchEvent(new Event("blur")),
+      () => {
+        hidden.mockReturnValue(true);
+        document.dispatchEvent(new Event("visibilitychange"));
+        hidden.mockReturnValue(false);
+      },
+      () => document.dispatchEvent(new Event("pointerlockchange")),
+    ];
+    for (const trigger of triggers) {
+      const s = setup(null);
+      key("keydown", "KeyW");
+      expect(s.intents.at(-1)?.kind).toBe("direction");
+      trigger();
+      expect(s.intents.at(-1)?.kind).toBe("stop");
+      // 回来后松开的键不会再发一次停止。
+      const n = s.intents.length;
+      key("keyup", "KeyW");
+      expect(s.intents).toHaveLength(n);
+      s.unbind();
+    }
+    hidden.mockRestore();
+  });
+
+  it("页面重新可见不算释放", () => {
+    const s = setup(null);
+    key("keydown", "KeyW");
+    const n = s.intents.length;
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(s.intents).toHaveLength(n);
+    key("keyup", "KeyW");
+    s.unbind();
+  });
+
   it("技能键拦截默认行为，解绑后不再响应", () => {
     const s = setup(null);
     expect(key("keydown", "Digit1").defaultPrevented).toBe(true);

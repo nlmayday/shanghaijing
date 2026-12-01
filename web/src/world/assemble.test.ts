@@ -1,5 +1,5 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EntityKind, EntityRefSchema } from "../gen/shj/v1/common_types_pb";
 import { AttributesSyncSchema, AutoAttackStoppedSchema, AutoAttackStopReason, LifeState, SkillDisplaySchema } from "../gen/shj/v1/world_combat_pb";
 import type { DownlinkMessage } from "../net";
@@ -50,7 +50,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
   store.applyEnvelope(snapshotEnvelope(100, monsters, { self }), 0);
   store.applyEnvelope(
     updateEnvelope(101, {
-      events: [create(WorldEventSchema, { event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 2n, stats: [{ statId: "MOVE_SPEED", value: 4000n }] }) } })],
+      events: [create(WorldEventSchema, { event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 2n, stats: [{ statId: "MOVE_SPEED", value: 4000n }], effectiveMoveSpeedMmS: 4000n }) } })],
     }),
     10,
   );
@@ -64,7 +64,12 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     const envelope = updateEnvelope(102, { events: [ev] });
     for (const l of listeners) l({ kind: "push", requestId: "", envelope: envelope as unknown as DownlinkMessage["envelope"] });
   };
-  return { store, c, sent, notices, step, autoAttackStopped };
+  /** 只走时钟不跑帧（切后台时没有帧，定时器照走）。 */
+  const advanceClock = (ms: number): void => {
+    t += ms;
+    vi.advanceTimersByTime(ms);
+  };
+  return { store, c, sent, notices, step, autoAttackStopped, advanceClock };
 }
 
 const cases = (sent: readonly KnownPayload[]): string[] => sent.map((p) => p.case ?? "");
@@ -85,6 +90,30 @@ describe("世界装配：状态层、预测器与输入", () => {
     step(100);
     expect(cases(sent)).toContain("moveIntent");
     expect(c.selfView(200)?.x).toBeGreaterThan(5);
+  });
+
+  it("失焦全部释放：不等下一帧马上发停步（切后台后没有帧）；闸门未到时由定时器补发", () => {
+    vi.useFakeTimers();
+    try {
+      const { c, sent, step, advanceClock } = setup();
+      c.moveInput.keyDown("KeyD");
+      step(100);
+      step(150);
+      const n = sent.length;
+      c.moveInput.releaseAll();
+      expect(sent.length, "失焦当下就发出停步，不等帧").toBe(n + 1);
+      // 起步刚发出就失焦：闸门未到，定时器到点补发。
+      c.moveInput.keyDown("KeyW");
+      step(80);
+      const m = sent.length;
+      c.moveInput.releaseAll();
+      expect(sent.length).toBe(m);
+      for (let i = 0; i < 10; i++) advanceClock(10);
+      expect(sent.length).toBe(m + 1);
+      expect(sent.at(-1)?.case).toBe("moveStop");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("点地寻路：规划路径、复核后发路径意图；不可达时提示", () => {

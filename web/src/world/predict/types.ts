@@ -62,6 +62,11 @@ export interface Predictor {
   setLocked(locked: boolean, nowMs: number): void;
   /** 移动指令：离上一条移动消息够 minSendGapMs 就立刻发，否则记下、在之后的 tick 里按最终状态发。 */
   apply(command: MoveCommand, nowMs: number): void;
+  /**
+   * 不等下一帧，马上按发包闸门发出未发的变化（失焦停步：切后台后没有帧）。
+   * 返回还要等多少毫秒才能发（闸门未到）；0 表示已发出或没有要发的。
+   */
+  flushNow(nowMs: number): number;
   /** 每帧调用：推进预测，并补发被合并的变化与定期重发。 */
   tick(dtMs: number, nowMs: number): void;
   onCorrection(c: CorrectionInput, nowMs: number): void;
