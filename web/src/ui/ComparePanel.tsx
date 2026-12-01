@@ -1,0 +1,86 @@
+import type { ReactElement } from "react";
+import { t } from "../i18n";
+import { StateView } from "./StateView";
+import type { ViewState } from "./types";
+import "./compare.css";
+
+/** 一项差值：由服务端算好（候选减已穿戴）；flat 为整数，bps 为万分点。客户端只负责显示。 */
+export interface CompareRow {
+  readonly label: string;
+  readonly delta: number;
+  readonly unit: "flat" | "bps";
+}
+
+/** 推荐只有三种（04_ux/02 §5.2），由服务端判定。 */
+export type CompareRecommendation = "clear" | "situational" | "unknown";
+
+export type ComparePanelProps =
+  | Exclude<ViewState, { readonly view: "ready" }>
+  | { readonly view: "ready"; readonly rows: readonly CompareRow[]; readonly recommendation: CompareRecommendation };
+
+type Sign = "up" | "down" | "same";
+
+const MINUS = "−";
+const BPS_PER_PERCENT = 100;
+const numberFormat = new Intl.NumberFormat("zh-CN");
+
+function signOf(delta: number): Sign {
+  if (delta > 0) return "up";
+  if (delta < 0) return "down";
+  return "same";
+}
+
+// 万分点按整数拆成整数部分与两位小数，去掉末尾的 0；不做浮点运算。
+function formatBps(abs: number): string {
+  const whole = Math.floor(abs / BPS_PER_PERCENT);
+  const frac = String(abs % BPS_PER_PERCENT).padStart(2, "0").replace(/0+$/u, "");
+  return `${numberFormat.format(whole)}${frac === "" ? "" : `.${frac}`}%`;
+}
+
+export function formatDelta(row: CompareRow): string {
+  const abs = Math.abs(row.delta);
+  const body = row.unit === "bps" ? formatBps(abs) : numberFormat.format(abs);
+  const sign = signOf(row.delta);
+  return sign === "up" ? `+${body}` : sign === "down" ? `${MINUS}${body}` : body;
+}
+
+function Row({ row }: { readonly row: CompareRow }): ReactElement {
+  const sign = signOf(row.delta);
+  return (
+    <li className="ui-compare__row" data-sign={sign}>
+      <span className="ui-compare__label">{row.label}</span>
+      <span className="ui-compare__delta">{formatDelta(row)}</span>
+      <span className="ui-compare__sign">
+        <span className="ui-compare__mark" aria-hidden="true" />
+        {t(`loc.ui.compare.sign.${sign}`)}
+      </span>
+    </li>
+  );
+}
+
+// 对比面板（P2-C02）：只列服务端给的逐项差值；正负用符号与文字区分，颜色只作辅助；不画单独的绿箭头。
+export function ComparePanel(props: ComparePanelProps): ReactElement {
+  const ready = props.view === "ready" && props.rows.length > 0 ? props : null;
+  const state: ViewState =
+    props.view === "ready" ? (ready ? { view: "ready" } : { view: "empty", emptyText: t("loc.ui.compare.no_diff") }) : props;
+  return (
+    <section className="ui-compare" data-state={state.view} aria-label={t("loc.ui.compare.title")}>
+      <h3 className="ui-compare__title">{t("loc.ui.compare.title")}</h3>
+      <StateView state={state}>
+        {ready ? (
+          <>
+            <ul className="ui-compare__rows">
+              {ready.rows.map((row) => (
+                <Row key={row.label} row={row} />
+              ))}
+            </ul>
+            <p className="ui-compare__rec" data-recommendation={ready.recommendation}>
+              <span className="ui-compare__rec-key">{t("loc.ui.compare.recommend")}</span>
+              <span className="ui-compare__rec-val">{t(`loc.ui.compare.rec.${ready.recommendation}`)}</span>
+            </p>
+          </>
+        ) : null}
+      </StateView>
+    </section>
+  );
+}

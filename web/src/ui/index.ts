@@ -1,9 +1,13 @@
 // 通用控件（AGENTS.md §7）：界面只用这一套，新控件先加到样张页。
 export { Button, type ButtonProps } from "./Button";
 export { ConnectionIndicator } from "./ConnectionIndicator";
-export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { ComparePanel, formatDelta, type ComparePanelProps, type CompareRecommendation, type CompareRow } from "./ComparePanel";
+export { ConfirmDialog, type ConfirmDialogProps, type ConfirmFacts } from "./ConfirmDialog";
 export { Icon } from "./Icon";
 export { ItemSlot, type ItemSlotProps, type SlotItem } from "./ItemSlot";
+export { ItemTooltip, type ItemAffixRow, type ItemDetailView, type ItemStatRow, type ItemTooltipProps } from "./ItemTooltip";
+export { QuantitySelector, type QuantitySelectorProps } from "./QuantitySelector";
+export { VirtualList, visibleRange, type VirtualListProps } from "./VirtualList";
 export { Panel, type PanelProps } from "./Panel";
 export { ProgressBar, type ProgressBarProps } from "./ProgressBar";
 export { RequestIdProvider, useRequestIdGenerator } from "./request-context";

@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ComparePanel } from "./ComparePanel";
+import { ItemSlot } from "./ItemSlot";
+import { ItemTooltip, type ItemDetailView } from "./ItemTooltip";
+
+afterEach(cleanup);
+
+const LONG_NAME = "九天玄冥太虚无极混元一气紫霄神雷破军斩魔剑";
+
+describe("物品格角标（P2-C02）", () => {
+  it("绑定、锁定、待处理、新获得各有角标，并进无障碍名称", () => {
+    render(<ItemSlot view="ready" item={{ name: "玄铁剑", quality: "ling", bound: true, locked: true, pending: true, isNew: true }} />);
+    const slot = screen.getByRole("button");
+    for (const badge of ["bound", "locked", "pending", "new"]) {
+      expect(slot.querySelector(`[data-badge='${badge}']`), badge).toBeTruthy();
+    }
+    const label = slot.getAttribute("aria-label") ?? "";
+    expect(label).toMatch(/灵品/u);
+    expect(label).toMatch(/待处理/u);
+    expect(label).toMatch(/新获得/u);
+  });
+
+  it("没有标记时不画角标", () => {
+    render(<ItemSlot view="ready" item={{ name: "玄铁剑", quality: "fan" }} />);
+    const slot = screen.getByRole("button");
+    expect(slot.querySelector("[data-badge]")).toBeNull();
+  });
+
+  it("品阶三重表达：颜色、边框纹样、文字", () => {
+    render(<ItemSlot view="ready" item={{ name: "玄铁剑", quality: "xian" }} />);
+    const slot = screen.getByRole("button");
+    expect(slot.style.getPropertyValue("--slot-color")).toBe("var(--q-xian)");
+    expect(slot.style.getPropertyValue("--slot-border")).toBe("var(--q-xian-border)");
+    expect(slot.getAttribute("aria-label")).toMatch(/仙品/u);
+  });
+
+  it("长名称不进格子正文；最大数量照常显示在数量叠层里", () => {
+    render(<ItemSlot view="ready" item={{ name: LONG_NAME, quality: "shen", count: 9999 }} />);
+    const slot = screen.getByRole("button");
+    expect(within(slot).queryByText(LONG_NAME)).toBeNull();
+    const count = within(slot).getByText("9999");
+    expect(count.className).toContain("ui-slot__count");
+  });
+});
+
+const detail: ItemDetailView = {
+  name: LONG_NAME,
+  quality: "bao",
+  aptitudeText: "上等资质",
+  baseStats: [
+    { label: "攻击", value: "120–168" },
+    { label: "命中", value: "36" },
+  ],
+  affixes: [
+    { label: "暴击率 +1.5%", tierText: "三档" },
+    { label: "攻击 +12", tierText: "一档" },
+  ],
+  sourceText: "黑水泽 · 沼影蛟",
+  bound: true,
+  classText: "青冥剑宗",
+  realmText: "炼气四层",
+};
+
+describe("物品提示（P2-C02）", () => {
+  it("名称、品阶文字、资质档、基础属性、词条与档位、来源、绑定、门派与境界", () => {
+    render(<ItemTooltip view="ready" item={detail} />);
+    const tip = screen.getByRole("group");
+    expect(within(tip).getByText(LONG_NAME)).toBeTruthy();
+    expect(within(tip).getByText("宝品")).toBeTruthy();
+    expect(within(tip).getByText("上等资质")).toBeTruthy();
+    expect(within(tip).getByText("120–168")).toBeTruthy();
+    expect(within(tip).getByText("暴击率 +1.5%")).toBeTruthy();
+    expect(within(tip).getByText("三档")).toBeTruthy();
+    expect(within(tip).getByText("黑水泽 · 沼影蛟")).toBeTruthy();
+    expect(within(tip).getByText("已绑定")).toBeTruthy();
+    expect(within(tip).getByText("青冥剑宗")).toBeTruthy();
+    expect(within(tip).getByText("炼气四层")).toBeTruthy();
+    expect(tip.dataset["quality"]).toBe("bao");
+  });
+
+  it("未绑定、没有词条与可选项时照样给出明确文字", () => {
+    render(<ItemTooltip view="ready" item={{ ...detail, bound: false, affixes: [], aptitudeText: undefined, classText: undefined, realmText: undefined }} />);
+    expect(screen.getByText("未绑定")).toBeTruthy();
+    expect(screen.getByText("无词条")).toBeTruthy();
+    expect(screen.queryByText("适用门派")).toBeNull();
+  });
+
+  it("加载与错误状态", () => {
+    const { rerender } = render(<ItemTooltip view="loading" />);
+    expect(screen.getByRole("status")).toBeTruthy();
+    rerender(<ItemTooltip view="error" errorText="物品信息读取失败" />);
+    expect(screen.getByRole("alert").textContent).toContain("物品信息读取失败");
+  });
+});
+
+describe("对比面板（P2-C02）", () => {
+  it("只显示服务端给的逐项差值，正负用符号和文字区分", () => {
+    render(
+      <ComparePanel
+        view="ready"
+        recommendation="situational"
+        rows={[
+          { label: "攻击", delta: 12, unit: "flat" },
+          { label: "暴击率", delta: -150, unit: "bps" },
+          { label: "命中", delta: 0, unit: "flat" },
+        ]}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]?.textContent).toContain("+12");
+    expect(rows[0]?.textContent).toContain("提升");
+    expect(rows[0]?.dataset["sign"]).toBe("up");
+    expect(rows[1]?.textContent).toContain("−1.5%");
+    expect(rows[1]?.textContent).toContain("下降");
+    expect(rows[1]?.dataset["sign"]).toBe("down");
+    expect(rows[2]?.textContent).toContain("不变");
+  });
+
+  it("推荐只有三种文字", () => {
+    const labels = { clear: "明确提升", situational: "情景提升", unknown: "无法自动判断" } as const;
+    for (const [rec, text] of Object.entries(labels)) {
+      const { unmount } = render(<ComparePanel view="ready" recommendation={rec as keyof typeof labels} rows={[{ label: "攻击", delta: 1, unit: "flat" }]} />);
+      const tag = document.querySelector("[data-recommendation]") as HTMLElement;
+      expect(tag.dataset["recommendation"]).toBe(rec);
+      expect(tag.textContent).toContain(text);
+      unmount();
+    }
+  });
+
+  it("没有差值时显示空状态", () => {
+    render(<ComparePanel view="ready" recommendation="unknown" rows={[]} />);
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByText("两件物品没有可比较的差别")).toBeTruthy();
+  });
+});

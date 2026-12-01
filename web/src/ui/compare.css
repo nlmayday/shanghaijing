@@ -1,0 +1,97 @@
+/* 对比面板（P2-C02）：每行“名称 / 带符号的差值 / 文字（提升、下降、不变）”，形状标记与颜色只作辅助。 */
+.ui-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: calc(220 * var(--u));
+  max-width: calc(320 * var(--u));
+  padding: var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+}
+
+.ui-compare__title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+
+.ui-compare__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-compare__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.ui-compare__delta {
+  font-family: var(--font-number);
+  text-align: right;
+}
+
+.ui-compare__sign {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: calc(48 * var(--u));
+  color: var(--c-text-dim);
+}
+
+.ui-compare__mark {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: currentcolor;
+  clip-path: var(--shape-circle);
+}
+
+.ui-compare__row[data-sign="up"] .ui-compare__sign {
+  color: var(--c-success);
+}
+
+.ui-compare__row[data-sign="up"] .ui-compare__mark {
+  clip-path: var(--shape-triangle);
+}
+
+.ui-compare__row[data-sign="down"] .ui-compare__sign {
+  color: var(--c-danger);
+}
+
+.ui-compare__row[data-sign="down"] .ui-compare__mark {
+  clip-path: var(--shape-diamond);
+}
+
+.ui-compare__rec {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-top: var(--sp-2);
+  border-top: var(--border-hairline) solid var(--c-border);
+}
+
+.ui-compare__rec-key {
+  color: var(--c-text-dim);
+}
+
+.ui-compare__rec-val {
+  font-weight: var(--fw-bold);
+}
+
+.ui-compare__rec[data-recommendation="clear"] .ui-compare__rec-val {
+  color: var(--c-success);
+}
+
+.ui-compare__rec[data-recommendation="unknown"] .ui-compare__rec-val {
+  color: var(--c-text-dim);
+}

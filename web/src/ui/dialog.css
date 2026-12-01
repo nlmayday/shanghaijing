@@ -47,6 +47,39 @@
   font-size: var(--fs-body);
 }
 
+/* 对象、数量、费用、结果：两列定义表，长文字换行。 */
+.ui-dialog__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  font-size: var(--fs-risk);
+}
+
+.ui-dialog__fact {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-3);
+}
+
+.ui-dialog__fact-key {
+  color: var(--c-text-dim);
+}
+
+.ui-dialog__fact-val {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-dialog__fact[data-fact="cost"] .ui-dialog__fact-val {
+  color: var(--c-warn);
+  font-family: var(--font-number);
+}
+
 .ui-dialog__check {
   display: flex;
   align-items: center;

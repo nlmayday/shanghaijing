@@ -1,0 +1,106 @@
+/* 物品提示（P2-C02）：边框用品阶色与品阶纹样；名称可换行，整体限宽，不出框。 */
+.ui-item-tip {
+  --tip-q: var(--c-border-strong);
+  --tip-q-border: solid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: max-content;
+  max-width: calc(280 * var(--u));
+  padding: var(--sp-3);
+  border: var(--border-thick) var(--tip-q-border) var(--tip-q);
+  border-radius: var(--r-md);
+  background: var(--grad-panel);
+  box-shadow: var(--sh-panel);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.ui-item-tip__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.ui-item-tip__name {
+  color: var(--tip-q);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+}
+
+.ui-item-tip__quality {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--tip-q);
+}
+
+.ui-item-tip__mark {
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--tip-q);
+  clip-path: var(--mark-shape);
+}
+
+.ui-item-tip__section {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+
+.ui-item-tip__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.ui-item-tip__line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.ui-item-tip__key {
+  flex: none;
+  color: var(--c-text-dim);
+}
+
+.ui-item-tip__val {
+  margin: 0;
+  text-align: right;
+}
+
+.ui-item-tip__affixes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-item-tip__affix {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.ui-item-tip__tier {
+  flex: none;
+  color: var(--c-gold-bright);
+}
+
+.ui-item-tip__none,
+.ui-item-tip__bound {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.ui-item-tip__bound[data-bound="true"] {
+  color: var(--c-warn);
+}

@@ -11,7 +11,8 @@ import { bagSample, characterSample } from "./gallery-panel-samples";
 import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
-import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
+import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, virtualListSample } from "./gallery-item-samples";
+import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
 // 样张页的样本：每个控件五种状态各一个。新控件先加到这里（AGENTS.md §7）。
 
@@ -21,14 +22,13 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
 }
 
 const noop = (): void => undefined;
-const sword = () => ({ name: t("loc.ui.gallery.sample.sword"), quality: "bao" as const, count: 1, bound: true });
 
 function buttonSample(state: SampleState): ReactNode {
   const label = t("loc.ui.gallery.sample.buy");
@@ -54,27 +54,6 @@ function panelSample(state: SampleState): ReactNode {
         <Panel title={title} view="ready" onClose={noop}>
           <p>{t("loc.ui.gallery.sample.bag_content")}</p>
         </Panel>
-      );
-  }
-}
-
-function slotSample(state: SampleState): ReactNode {
-  switch (state) {
-    case "loading":
-    case "empty":
-      return <ItemSlot view={state} />;
-    case "error":
-      return <ItemSlot view="error" />;
-    case "disabled":
-      return <ItemSlot view="disabled" disabledReason={t("loc.ui.gallery.sample.listed")} item={{ ...sword(), locked: true }} />;
-    default:
-      return (
-        <span className="gallery-row">
-          {(["fan", "ling", "bao", "xian", "shen"] as const).map((q) => (
-            <ItemSlot key={q} view="ready" item={{ name: t("loc.ui.gallery.sample.sword"), quality: q, count: 3 }} />
-          ))}
-          <ItemSlot view="ready" item={sword()} />
-        </span>
       );
   }
 }
@@ -106,34 +85,6 @@ function toastSample(state: SampleState): ReactNode {
           <Toast kind="info" text={t("loc.ui.gallery.sample.toast_info")} action={{ label: t("loc.ui.gallery.sample.view"), onPress: noop }} />
           <Toast kind="success" text={t("loc.ui.gallery.sample.toast_info")} />
         </span>
-      );
-  }
-}
-
-function confirmSample(state: SampleState): ReactNode {
-  const base = {
-    title: t("loc.ui.gallery.sample.confirm_title"),
-    inline: true,
-    onConfirm: noop,
-    onCancel: noop,
-    danger: true,
-  };
-  const body = <p>{t("loc.ui.gallery.sample.confirm_body")}</p>;
-  const ack = [t("loc.ui.gallery.sample.confirm_ack")];
-  switch (state) {
-    case "loading":
-      return <ConfirmDialog {...base} state="pending">{body}</ConfirmDialog>;
-    case "empty":
-      return <ConfirmDialog {...base} danger={false} state="idle">{<p>{t("loc.ui.gallery.sample.confirm_empty")}</p>}</ConfirmDialog>;
-    case "error":
-      return <ConfirmDialog {...base} state="error" errorText={t("loc.ui.gallery.sample.confirm_error")}>{body}</ConfirmDialog>;
-    case "disabled":
-      return <ConfirmDialog {...base} state="disabled" disabledReason={t("loc.ui.gallery.sample.confirm_locked")}>{body}</ConfirmDialog>;
-    default:
-      return (
-        <ConfirmDialog {...base} state="idle" acknowledgements={ack} confirmPhrase={t("loc.ui.gallery.sample.sword")}>
-          {body}
-        </ConfirmDialog>
       );
   }
 }
@@ -182,6 +133,10 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "button", title: t("loc.ui.gallery.control.button"), states: BUTTON_STATES, render: buttonSample },
   { id: "panel", title: t("loc.ui.gallery.control.panel"), states: VIEW_STATES, render: panelSample },
   { id: "item-slot", title: t("loc.ui.gallery.control.item_slot"), states: VIEW_STATES, render: slotSample },
+  { id: "item-tooltip", title: t("loc.ui.gallery.control.item_tooltip"), states: VIEW_STATES, render: itemTooltipSample },
+  { id: "compare", title: t("loc.ui.gallery.control.compare"), states: VIEW_STATES, render: compareSample },
+  { id: "quantity", title: t("loc.ui.gallery.control.quantity"), states: VIEW_STATES, render: quantitySample },
+  { id: "virtual-list", title: t("loc.ui.gallery.control.virtual_list"), states: VIEW_STATES, render: virtualListSample },
   { id: "tooltip", title: t("loc.ui.gallery.control.tooltip"), states: VIEW_STATES, render: tooltipSample },
   { id: "window", title: t("loc.ui.gallery.control.window"), states: VIEW_STATES, render: windowSample },
   { id: "toast", title: t("loc.ui.gallery.control.toast"), states: VIEW_STATES, render: toastSample },
