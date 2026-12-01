@@ -37,9 +37,9 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 describe("布局规格", () => {
   it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络、设置与技能区；网络横幅和取消区是临时元素", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
-      ["minimap", "net", "net-banner", "quest-tracker", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
+      ["minimap", "net", "net-banner", "quest-tracker", "recall-bar", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
     );
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "skill-cancel"]);
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "recall-bar", "skill-cancel"]);
   });
 
   it("placeRects 把锚点偏移换算成绝对矩形", () => {
@@ -61,6 +61,17 @@ describe("布局规格", () => {
       { id: "d", left: 773, top: 362, right: 793, bottom: 392, interactive: true },
       { id: "e", left: 400, top: 362, right: 420, bottom: 392, interactive: true },
     ]);
+  });
+});
+
+describe("回城读条格（P2-C10，UI-HUD-007）", () => {
+  it("在技能栏正上方，不压任何 HUD 元素（包括断线横幅与拖拽取消区这类临时元素），也不进中央 60% 区域", () => {
+    const placed = placeRects(HUD_LAYOUT, 1280, 720);
+    const recall = placed.find((r) => r.id === "recall-bar") as PlacedRect;
+    for (const other of placed.filter((r) => r.id !== "recall-bar")) expect(intersects(recall, other), other.id).toBe(false);
+    expect(intersects(recall, centerOf(1280, 720))).toBe(false);
+    const bar = placed.find((r) => r.id === "skill-basic") as PlacedRect;
+    expect(recall.bottom).toBeLessThanOrEqual(bar.top);
   });
 });
 

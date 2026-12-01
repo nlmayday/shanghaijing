@@ -45,6 +45,9 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "quest-tracker", anchor: "top-left", x: 16, y: 196, w: 232, h: 264, interactive: true },
   barSlot("skill-basic", 0),
   ...Array.from({ length: BAR_KEYS - 1 }, (_, i) => barSlot(`skill-${i + 1}`, i + 1)),
+  // 回城读条（P2-C10，UI-HUD-007 回城部分）：只在读条、被打断、冷却与重连确认时出现，紧贴技能栏上方，
+  // 夹在技能栏与取消区之间，不压任何元素（含临时元素），也不进中央 60% 区域。
+  { id: "recall-bar", anchor: "bottom-center", x: 0, y: BAR.bottom + BAR.slot + 4, w: 360, h: 20, interactive: false, transient: true },
   // 取消区：只在拖拽指向期间出现，在技能栏上方。
   { id: "skill-cancel", anchor: "bottom-center", x: 0, y: BAR.bottom + BAR.slot + 24, w: 72, h: 72, interactive: true, transient: true },
 ];

@@ -74,4 +74,41 @@ describe("小地图（地形底图、图例、朝向箭头）", () => {
       expect(item?.textContent).toBe(th(`loc.ui.hud.minimap.legend.${key}`));
     }
   });
+
+  it("地点标记：营地、界碑、区域出口、任务目标形状各不相同（P2-C10）", () => {
+    render(
+      <MiniMap
+        shape={SHAPE}
+        self={{ x: 30, y: 30 }}
+        facingMdeg={0}
+        dots={[]}
+        marks={[
+          { x: 28, y: 28, kind: "camp" },
+          { x: 32, y: 24, kind: "waystone" },
+          { x: 98, y: 40, kind: "exit" },
+          { x: 78, y: 60, kind: "quest" },
+        ]}
+      />,
+    );
+    const kinds = ["camp", "waystone", "exit", "quest"] as const;
+    const els = kinds.map((k) => map().querySelector(`[data-mark='${k}']`));
+    els.forEach((el, i) => expect(el, kinds[i]).not.toBeNull());
+    expect(new Set(els.map((el) => el?.getAttribute("class"))).size).toBe(kinds.length);
+    // y 轴翻转：任务目标 (78,60) 画在 (78,20)。
+    expect(map().querySelector("[data-mark='quest']")?.getAttribute("transform")).toBe("translate(78 20)");
+  });
+
+  it("图例同步：地图上有界碑、出口、任务目标时，图例多一行列出它们", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} marks={[{ x: 32, y: 24, kind: "waystone" }, { x: 98, y: 40, kind: "exit" }, { x: 78, y: 60, kind: "quest" }]} />);
+    const legend = screen.getByTestId("hud-minimap-legend");
+    for (const key of ["waystone", "exit", "quest"] as const) {
+      expect(legend.querySelector(`[data-legend='${key}']`)?.textContent, key).toBe(th(`loc.ui.hud.minimap.legend.${key}`));
+    }
+  });
+
+  it("没有地点标记时图例不多出空行", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} />);
+    expect(screen.getByTestId("hud-minimap-legend").querySelector("[data-legend='waystone']")).toBeNull();
+    expect(screen.getByTestId("hud-minimap-legend").querySelectorAll(".hud-map__legend-row").length).toBe(2);
+  });
 });

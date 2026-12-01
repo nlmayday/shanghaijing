@@ -10,7 +10,11 @@ import type { HudView } from "../panels/hud/hud-types";
 import { CreateCharacterScreen } from "../panels/roster/CreateCharacterScreen";
 import { RosterScreen } from "../panels/roster/RosterScreen";
 import { character } from "../panels/roster/test-helpers";
-import { SAMPLE_MAP, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
+import { SAMPLE_MAP, SAMPLE_MAP_MARKS, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
+import { MapWindow } from "../panels/map/MapWindow";
+import { TeleportConfirm } from "../panels/map/TeleportConfirm";
+import type { HudRecall } from "../panels/hud/hud-types";
+import { mapSampleProps, SAMPLE_RECALL_NOW, SAMPLE_RECALLS, teleportSampleProps } from "./gallery-map-samples";
 import { BAG_FULLER, CHARACTER } from "./gallery-panel-samples";
 import { defaultWindowRect, designToViewport, type WindowId } from "../panels/window-layout";
 import { BagWindow } from "../panels/bag/BagWindow";
@@ -40,7 +44,7 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）；win=quest：叠任务窗口外壳（P2-C08）。HUD 都带任务追踪示例。 */
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）；win=quest：叠任务窗口外壳（P2-C08）；win=map[&tab=region]：叠地图窗口外壳，win=teleport：叠传送确认框（P2-C10）；recall=channel|interrupted|cooldown|resumed：回城读条（P2-C10）。HUD 都带任务追踪示例。 */
 function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
@@ -120,6 +124,34 @@ function PreviewQuest(): ReactElement {
       </WindowStack>
     </div>
   );
+}
+
+/** win=map：HUD 上叠地图窗口外壳（P2-C10），落在默认位置（水平居中）；&tab=region 直接打开区域地图。 */
+function PreviewMap(): ReactElement {
+  const at = designToViewport(defaultWindowRect("map"), { width: window.innerWidth, height: window.innerHeight });
+  const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <MapWindow {...mapSampleProps(tab === "region" ? "region" : "world")} initial={at} />
+      </WindowStack>
+    </div>
+  );
+}
+
+/** win=teleport：HUD 上叠传送确认框（P2-C10，UI-MAP-003；从山海城驿站界碑打开的示例）。 */
+function PreviewTeleport(): ReactElement {
+  return (
+    <div data-viewport="hud-pc">
+      <TeleportConfirm {...teleportSampleProps(false)} />
+    </div>
+  );
+}
+
+/** recall=channel|interrupted|cooldown|resumed：HUD 技能栏上方显示回城读条（P2-C10，UI-HUD-007 回城部分）。 */
+function recallParam(hash: string): HudRecall | null {
+  const r = new URLSearchParams(hash.split("?")[1] ?? "").get("recall");
+  return r === "channel" || r === "interrupted" || r === "cooldown" || r === "resumed" ? SAMPLE_RECALLS[r] : null;
 }
 
 /** tutorial=1：HUD 上叠新手引导（P2-C09），&step=n 取第 n 步（1–5 强制教学，6–8 可跳过教学），默认第一步。 */
@@ -221,7 +253,7 @@ function HudScreen(): ReactElement {
   const view = visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW;
   return (
     <div className="preview-world">
-      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} questTracker={SAMPLE_TRACKER_PROPS} {...(visible !== undefined ? { visibleElements: visible } : {})} />
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} {...(visible !== undefined ? { visibleElements: visible } : {})} />
       {tutorial !== null ? <PreviewTutorial view={tutorial} /> : null}
       {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
       {windowParam(window.location.hash) === "quest" ? <PreviewQuest /> : null}
@@ -229,6 +261,8 @@ function HudScreen(): ReactElement {
       {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
       {windowParam(window.location.hash) === "realm" ? <PreviewRealm /> : null}
       {windowParam(window.location.hash) === "shop" ? <PreviewShop /> : null}
+      {windowParam(window.location.hash) === "map" ? <PreviewMap /> : null}
+      {windowParam(window.location.hash) === "teleport" ? <PreviewTeleport /> : null}
     </div>
   );
 }

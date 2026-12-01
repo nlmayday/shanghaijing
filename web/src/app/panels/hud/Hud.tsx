@@ -5,13 +5,14 @@ import config from "./hud-config.json";
 import { CycleIcon, SettingsIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
-import type { HudIconRenderer, HudMapShape, HudView } from "./hud-types";
+import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
 import { hudShows, type HudElement } from "./hud-elements";
 import { MiniMap } from "./MiniMap";
 import { QuestTracker, type QuestTrackerProps } from "./QuestTracker";
 import { DeathPanel } from "./DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
+import { RecallBar } from "./RecallBar";
 import { SkillBar } from "./SkillBar";
 import type { AimPreview, SkillCast } from "./skill-types";
 import { SelfFrame } from "./SelfFrame";
@@ -47,6 +48,10 @@ export interface HudProps {
   readonly questTracker?: QuestTrackerProps;
   /** 可见元素白名单（P2-C09 强制教学每一步只显示该步需要的元素）：不给时全部显示；断线、被顶号、死亡界面不受影响。 */
   readonly visibleElements?: readonly HudElement[];
+  /** 小地图上的地点标记（P2-C10：营地、界碑、区域出口、任务目标），由世界侧给出。 */
+  readonly mapMarks?: readonly HudMapMark[];
+  /** 回城读条（P2-C10，UI-HUD-007 回城部分）：给了才在技能栏上方显示。 */
+  readonly recall?: HudRecall | null;
 }
 
 function cycleReason(view: HudView): string | undefined {
@@ -60,7 +65,7 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -89,13 +94,18 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
         <ReasonButton label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
       </Gate>
       <Gate on={shows("minimap")} id="minimap">
-        <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} />
+        <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} />
       </Gate>
       <Gate on={shows("settings")} id="settings">
         <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />
       </Gate>
       {shows("skill-basic") || shows("skills") ? (
         <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={view.self?.alive ?? true} icon={renderIcon} onCast={onCast} onAim={onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
+      ) : null}
+      {recall !== undefined && recall !== null ? (
+        <Slot id="recall-bar">
+          <RecallBar recall={recall} now={now} />
+        </Slot>
       ) : null}
       <Gate on={shows("net")} id="net">
         <NetBadge level={view.net} link={view.link} />

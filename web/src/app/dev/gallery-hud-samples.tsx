@@ -7,7 +7,8 @@ import { DeathPanel } from "../panels/hud/DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "../panels/hud/NetStatus";
 import { SkillBar } from "../panels/hud/SkillBar";
 import { EMPTY_SKILL_BAR, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
-import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudMapShape, type HudView } from "../panels/hud/hud-types";
+import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudMapMark, type HudMapShape, type HudView } from "../panels/hud/hud-types";
+import { marksOf, shownPoints, type RegionPoint } from "../panels/map/map-model";
 import type { SampleState } from "./gallery-samples";
 import { SAMPLE_TRACKER_PROPS } from "./gallery-quest-samples";
 
@@ -38,6 +39,20 @@ export const SAMPLE_MAP: HudMapShape = {
     [[84, 64], [98, 62], [100, 74], [86, 76]],
   ],
 };
+
+/** 样张地图上的地点（区域地图 UI-MAP-002 的示例视图，P2-C10）：故意混进敌对玩家与未发现的稀有怪，显示层要过滤掉。 */
+export const SAMPLE_REGION_POINTS: readonly RegionPoint[] = [
+  { pointId: "camp", kind: "camp", x: 25, y: 25, labelKey: "loc.ui.map.sample.point.camp" },
+  { pointId: "stone", kind: "waystone", x: 31, y: 20, labelKey: "loc.ui.map.sample.point.waystone" },
+  { pointId: "respawn", kind: "respawn", x: 20, y: 29, labelKey: "loc.ui.map.sample.point.respawn" },
+  { pointId: "exit", kind: "exit", x: 115, y: 46, labelKey: "loc.ui.map.sample.point.exit" },
+  { pointId: "quest", kind: "quest", x: 70, y: 55, labelKey: "loc.ui.map.sample.point.quest" },
+  { pointId: "enemy", kind: "enemy_player", x: 58, y: 30, labelKey: "loc.ui.map.sample.point.enemy" },
+  { pointId: "rare", kind: "rare_monster", x: 100, y: 80, labelKey: "loc.ui.map.sample.point.rare" },
+];
+
+/** HUD 小地图上的地点标记：营地、界碑、区域出口、任务目标（复活点与营地重合，小地图上不另画）。 */
+export const SAMPLE_MAP_MARKS: readonly HudMapMark[] = marksOf(shownPoints(SAMPLE_REGION_POINTS)).filter((m) => m.kind !== "respawn");
 
 /** 示例角色的境界节点：HUD、角色窗口、境界页的样张都用它，同一屏前后一致。 */
 export const SAMPLE_ROLE_NODE = 3;
@@ -76,8 +91,8 @@ function viewFor(state: SampleState): HudView {
 
 export function hudSample(state: SampleState): ReactNode {
   const view = viewFor(state);
-  // 正常态带任务追踪示例（P2-C08，左侧中部）。
-  const quest = state === "ready" ? { questTracker: SAMPLE_TRACKER_PROPS } : {};
+  // 正常态带任务追踪示例（P2-C08，左侧中部）与小地图地点标记（P2-C10）。
+  const quest = state === "ready" ? { questTracker: SAMPLE_TRACKER_PROPS, mapMarks: SAMPLE_MAP_MARKS } : {};
   return (
     <div className="gallery-screen gallery-screen--hud">
       <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...quest} />

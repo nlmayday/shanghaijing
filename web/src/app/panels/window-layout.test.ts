@@ -51,6 +51,14 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
     expect({ x: r.x, y: r.y }).toEqual({ x: c.x, y: c.y });
   });
 
+  it("地图窗口水平居中，在目标框下方、技能栏上方，不压任务追踪与小地图（WINDOW_IDS 含 map，上面的逐个检查覆盖它）", () => {
+    expect(WINDOW_IDS).toContain("map");
+    const r = defaultWindowRect("map");
+    expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
+    const target = hud.find((h) => h.id === "target");
+    expect(r.y).toBeGreaterThanOrEqual(target?.bottom ?? Number.POSITIVE_INFINITY);
+  });
+
   it("商店与仓库一样水平居中，在目标框下方、技能栏上方（WINDOW_IDS 含 shop，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("shop");
     const r = defaultWindowRect("shop");

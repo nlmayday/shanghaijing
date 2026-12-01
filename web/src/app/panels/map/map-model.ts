@@ -1,0 +1,123 @@
+// 地图与传送的视图模型（P2-C10；04_ux/02 §4.6 UI-MAP-001/002/003；02_requirements/15 §11；02_requirements/24 §6；02_requirements/09 §7）。
+// 全是服务端下发的视图：发现状态、风险、容量、传送费用与禁止状态都由服务端给，界面只过滤与显示，不算费用、不判发现。
+// 地图视图合同落地后由它映射到这里。
+import type { HudMapMark, HudMapShape } from "../hud/hud-types";
+
+export const MAP_SCREEN = { world: "UI-MAP-001", region: "UI-MAP-002", teleport: "UI-MAP-003" } as const;
+
+export const MAP_TABS = ["world", "region"] as const;
+export type MapTab = (typeof MAP_TABS)[number];
+
+/** 风险等级（与 tokens 的 --risk-* 同名）。 */
+export const MAP_RISKS = ["safe", "field", "huang", "xuan", "di", "tian"] as const;
+export type MapRisk = (typeof MAP_RISKS)[number];
+
+/** 区域容量（世界专项 §6 的分线容量，服务端给档位）。 */
+export type RegionLoad = "normal" | "busy" | "full";
+
+export interface CampView {
+  readonly campId: string;
+  readonly nameKey: string;
+  /** 已徒步到达过这个营地。 */
+  readonly discovered: boolean;
+  /** 界碑已激活（可作为常规传送目的地）。 */
+  readonly waystoneActive: boolean;
+  /** 传到这里的费用（灵石，服务端按目的地算好）；服务端没给为空。 */
+  readonly costLingshi: number | null;
+  /** 角色当前就在这个营地。 */
+  readonly current: boolean;
+}
+
+export interface RegionView {
+  readonly regionId: string;
+  readonly discovered: boolean;
+  /** 区域名的文案键；未发现时界面不显示它。 */
+  readonly nameKey: string;
+  readonly risk: MapRisk;
+  /** 区域关闭（维护、地图关闭迁移）。 */
+  readonly closed: boolean;
+  readonly load: RegionLoad;
+  readonly current: boolean;
+  readonly camps: readonly CampView[];
+}
+
+export interface WorldMapView {
+  readonly regions: readonly RegionView[];
+}
+
+/** 世界地图上实际显示的区域：未发现的只剩“未知”，不带名字与营地。 */
+export type ShownRegion = { readonly known: false; readonly regionId: string } | { readonly known: true; readonly region: RegionView };
+
+/** 常规传送的禁止状态（04_ux/02 UI-MAP-003 三档；02_requirements/24 §6.2 全表），由服务端给出。 */
+export const TELEPORT_BLOCKS = ["undiscovered", "combat", "pk_limited", "cave", "evacuating", "pending_loot", "event", "escort", "trade", "map_closing"] as const;
+export type TeleportBlock = (typeof TELEPORT_BLOCKS)[number];
+
+export interface TeleportOffer {
+  readonly campId: string;
+  readonly destNameKey: string;
+  /** 费用（灵石）：只来自服务端视图，客户端不按倍率重算。 */
+  readonly costLingshi: number;
+  readonly risk: MapRisk;
+  /** 目的地已发现且界碑已激活。 */
+  readonly discovered: boolean;
+}
+
+/** 传送命令的状态（调用方按服务端结果给出）。 */
+export type MapCommand =
+  | { readonly state: "idle" | "pending" | "querying" | "success" }
+  | { readonly state: "error"; readonly errorText: string };
+
+/** 服务端视图里可能出现的区域地点；只有 SHOWN_POINT_KINDS 会画出来。 */
+export const REGION_POINT_KINDS = ["camp", "waystone", "exit", "respawn", "quest", "enemy_player", "rare_monster", "hidden_resource"] as const;
+export type RegionPointKind = (typeof REGION_POINT_KINDS)[number];
+
+/** 区域地图显示的地点（白名单）：敌对玩家、稀有怪、隐蔽资源一律不画（02_requirements/15 §11）。 */
+export const SHOWN_POINT_KINDS = ["exit", "respawn", "quest", "camp", "waystone"] as const satisfies readonly RegionPointKind[];
+export type ShownPointKind = (typeof SHOWN_POINT_KINDS)[number];
+
+export interface RegionPoint {
+  readonly pointId: string;
+  readonly kind: RegionPointKind;
+  readonly x: number;
+  readonly y: number;
+  readonly labelKey: string;
+}
+
+export type ShownPoint = RegionPoint & { readonly kind: ShownPointKind };
+
+export interface RegionMapView {
+  readonly regionId: string;
+  readonly nameKey: string;
+  readonly risk: MapRisk;
+  readonly shape: HudMapShape;
+  readonly self: { readonly x: number; readonly y: number };
+  readonly facingMdeg: number;
+  readonly points: readonly RegionPoint[];
+}
+
+/** 世界地图上显示什么：未发现的区域只剩“未知”（不带名字与营地）；已发现的区域只带已到达的营地。 */
+export function shownRegions(view: WorldMapView): readonly ShownRegion[] {
+  return view.regions.map((r): ShownRegion => (r.discovered ? { known: true, region: { ...r, camps: r.camps.filter((c) => c.discovered) } } : { known: false, regionId: r.regionId }));
+}
+
+const isShown = (p: RegionPoint): p is ShownPoint => (SHOWN_POINT_KINDS as readonly string[]).includes(p.kind);
+
+/** 区域地图的白名单过滤：视图里即使带了敌对玩家、稀有怪、隐蔽资源也不画。 */
+export function shownPoints(points: readonly RegionPoint[]): readonly ShownPoint[] {
+  return points.filter(isShown);
+}
+
+export function marksOf(points: readonly ShownPoint[]): readonly HudMapMark[] {
+  return points.map((p) => ({ x: p.x, y: p.y, kind: p.kind }));
+}
+
+/** 目的地未发现先报“未发现”（目的地自己的状态），否则用服务端给的禁止状态。 */
+export function teleportBlockOf(offer: TeleportOffer, block: TeleportBlock | null): TeleportBlock | null {
+  return offer.discovered ? block : "undiscovered";
+}
+
+/** 世界地图上的传送入口：界碑已激活、不是当前营地、服务端给了费用才有；费用原样取视图。 */
+export function offerOf(region: RegionView, camp: CampView): TeleportOffer | null {
+  if (camp.current || !camp.waystoneActive || camp.costLingshi === null) return null;
+  return { campId: camp.campId, destNameKey: camp.nameKey, costLingshi: camp.costLingshi, risk: region.risk, discovered: camp.discovered };
+}
