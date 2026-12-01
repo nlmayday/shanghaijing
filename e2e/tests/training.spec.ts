@@ -1,6 +1,6 @@
 // 开发练功点（用户试玩：进图马上能找到怪）：真实角色进 w01，走到营地东边约 10 米的练功点
 // （地图源 sp_qh_train，只在 dev/test 加载），选中怪物普攻，目标血条下降（画面上有伤害数字）时
-// 在 844×390 与 1280×720 各截一张图到 reports/e2e/。账号见 accounts.ts 的“train”。
+// 在 1920×1080 与 1280×720 各截一张图到 reports/e2e/（截图时收起调试面板）。账号见 accounts.ts 的“train”。
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { enterWorld as enterAs, ensureCharacter as ensureFor } from "./world-entry";
 import { shot, VIEWPORTS } from "./shots";
@@ -78,7 +78,16 @@ async function landHit(page: Page): Promise<void> {
   throw new Error("练功点没打出伤害：附近没有可攻击的怪");
 }
 
-test("练功点打怪：844×390 与 1280×720 各一张有伤害数字的截图", async ({ page, request }) => {
+/** 截验收图时收起调试面板（坐标靠它读，截完再打开）。 */
+async function shotWithoutDebug(page: Page, name: string): Promise<void> {
+  await page.keyboard.press("Control+Backquote");
+  await expect(page.getByTestId("world-debug")).toBeHidden();
+  await shot(page, name);
+  await page.keyboard.press("Control+Backquote");
+  await expect(page.getByTestId("world-debug")).toBeVisible();
+}
+
+test("练功点打怪：1920×1080 与 1280×720 各一张有伤害数字的截图（草地、泥路、营地边缘石板）", async ({ page, request }) => {
   test.setTimeout(120_000);
   await ensureCharacter(request);
   await page.setViewportSize(VIEWPORTS[0].size);
@@ -87,7 +96,7 @@ test("练功点打怪：844×390 与 1280×720 各一张有伤害数字的截图
   for (const vp of VIEWPORTS) {
     await page.setViewportSize(vp.size);
     await landHit(page);
-    await shot(page, `training-${vp.tag}`);
+    await shotWithoutDebug(page, `training-${vp.tag}`);
     // 打的是练功点的怪：命中时角色仍在练功点旁，而不是追到远处的普通刷怪带。
     const p = await position(page);
     expect(Math.hypot(SPOT.x - p.x, SPOT.y - p.y), `命中时角色在 ${p.x}, ${p.y}`).toBeLessThanOrEqual(NEAR_SPOT_M);
