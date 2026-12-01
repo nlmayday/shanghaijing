@@ -134,7 +134,8 @@ func (s *AccountServer) register(r *http.Request, body []byte) (proto.Message, e
 func statusOf(code pb.ErrorCode) int {
 	switch code {
 	case pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_TAKEN, pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_TAKEN,
-		pb.ErrorCode_ERROR_CODE_CHARACTER_ONLINE, pb.ErrorCode_ERROR_CODE_CHARACTER_LEASE_HELD:
+		pb.ErrorCode_ERROR_CODE_CHARACTER_ONLINE, pb.ErrorCode_ERROR_CODE_CHARACTER_LEASE_HELD,
+		pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED:
 		return http.StatusConflict
 	case pb.ErrorCode_ERROR_CODE_AUTH_INVALID_CREDENTIALS, pb.ErrorCode_ERROR_CODE_AUTH_SESSION_INVALID,
 		pb.ErrorCode_ERROR_CODE_AUTH_SESSION_REVOKED, pb.ErrorCode_ERROR_CODE_AUTH_TAKEOVER_EXPIRED:

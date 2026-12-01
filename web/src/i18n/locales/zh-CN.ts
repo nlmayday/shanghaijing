@@ -160,6 +160,7 @@ export const zhCN = {
   "loc.err.protocol_violation": "连接数据异常，已断开。请重新进入。",
   "loc.err.frame_too_large": "发送的数据过大，连接已断开。请重新进入。",
   "loc.err.rate_abuse_disconnected": "操作过于频繁，连接已断开。请稍后重新进入。",
+  "loc.err.request_id_reused": "请求已变更，请重新提交",
   "loc.err.world_map_unavailable": "目标地图暂不可用，请稍后再试。",
   "loc.err.world_not_in_map": "角色尚未进入世界，请重新进入。",
   "loc.err.world_busy": "当前地图繁忙，请稍后再试。",

@@ -48,6 +48,41 @@ func TestCreateCharacterFillsSlotsOnDatabase(t *testing.T) {
 	}
 }
 
+// On the real database (DEC-2026-144②): reusing a request id with a
+// different name, class or preset is REQUEST_ID_REUSED and creates
+// nothing; the identical repeat returns the first character.
+func TestCreateCharacterRequestIDReusedOnDatabase(t *testing.T) {
+	t.Parallel()
+	s := newStack(t, nil)
+	ctx := context.Background()
+	if err := s.register(t, "reuser", "r-reuser", "198.51.100.1"); err != nil {
+		t.Fatal(err)
+	}
+	p := s.principal(t, s.loginOK(t, "reuser").Session.Token)
+	in := account.CreateCharacterInput{RequestID: "reuse-1", Name: "寒露", ClassID: "qmj", PresetID: "default"}
+	first, err := s.svc.CreateCharacter(ctx, p, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for what, c := range map[string]account.CreateCharacterInput{
+		"name":   {RequestID: "reuse-1", Name: "霜降", ClassID: "qmj", PresetID: "default"},
+		"class":  {RequestID: "reuse-1", Name: "寒露", ClassID: "zyw", PresetID: "default"},
+		"preset": {RequestID: "reuse-1", Name: "寒露", ClassID: "qmj", PresetID: "other"},
+	} {
+		if _, err := s.svc.CreateCharacter(ctx, p, c); account.CodeOf(err) != pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED {
+			t.Errorf("%s changed: %v, want REQUEST_ID_REUSED", what, err)
+		}
+	}
+	again, err := s.svc.CreateCharacter(ctx, p, in)
+	if err != nil || again.ID != first.ID {
+		t.Errorf("identical repeat: %+v %v (first %d)", again, err, first.ID)
+	}
+	var count int
+	if err := s.f.Pool.QueryRow(ctx, "SELECT count(*) FROM characters WHERE account_id = $1", p.AccountID).Scan(&count); err != nil || count != 1 {
+		t.Errorf("characters %d (%v), want 1", count, err)
+	}
+}
+
 // On the real database: concurrent retries of one request create one
 // character and all see it; concurrent different requests for one name
 // leave exactly one owner.

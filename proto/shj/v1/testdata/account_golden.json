@@ -55,6 +55,10 @@
         "number": 12
       },
       {
+        "name": "ERROR_CODE_REQUEST_ID_REUSED",
+        "number": 13
+      },
+      {
         "name": "ERROR_CODE_WORLD_MAP_UNAVAILABLE",
         "number": 1001
       },
@@ -882,6 +886,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_RATE_ABUSE_DISCONNECTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_REQUEST_ID_REUSED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_REQUEST_ID_REUSED"
       }
     },
     {

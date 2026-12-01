@@ -163,6 +163,35 @@ func TestCharacterCreateIdempotent(t *testing.T) {
 	wantErr(t, "bad preset", err, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT)
 }
 
+// The same request id with any field changed is REQUEST_ID_REUSED and
+// creates nothing; the identical repeat still returns the first result
+// (DEC-2026-144②).
+func TestCharacterCreateRequestIDReused(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	in := CreateCharacterInput{RequestID: "reuse", Name: "青云", ClassID: "qmj", PresetID: "default"}
+	first, err := h.svc.CreateCharacter(ctx, alicePrincipal, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := map[string]CreateCharacterInput{
+		"name":   {RequestID: "reuse", Name: "白鹤", ClassID: "qmj", PresetID: "default"},
+		"class":  {RequestID: "reuse", Name: "青云", ClassID: "zyw", PresetID: "default"},
+		"preset": {RequestID: "reuse", Name: "青云", ClassID: "qmj", PresetID: "other"},
+	}
+	for what, c := range changed {
+		_, err := h.svc.CreateCharacter(ctx, alicePrincipal, c)
+		wantErr(t, what, err, pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED)
+	}
+	again, err := h.svc.CreateCharacter(ctx, alicePrincipal, in)
+	if err != nil || again.ID != first.ID {
+		t.Errorf("identical repeat: %+v %v", again, err)
+	}
+	if list, _ := h.chars.CharactersByAccount(ctx, alicePrincipal.AccountID); len(list) != 1 {
+		t.Errorf("%d characters", len(list))
+	}
+}
+
 // The full word list comes from SHJ_NAME_WORDLIST_PATH; formal environments
 // refuse to start without a readable one, dev and test fall back to the
 // minimal list (DEC-2026-113).

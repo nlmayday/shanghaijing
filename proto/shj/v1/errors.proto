@@ -51,6 +51,10 @@ enum ErrorCode {
   // 上行总速率超 net.ws_max_msgs_per_s，或 60 秒内各类超限合计达到阈值（§8.2 末段）。
   // 随 DisconnectNotice 断开；只断开，不处罚。
   ERROR_CODE_RATE_ABUSE_DISCONNECTED = 12;
+  // 同一 request_id 再次提交，但请求内容与第一次不同（任一字段不同）：明确拒绝，不静默返回
+  // 第一次的结果；内容完全相同的重复仍返回原结果（DEC-2026-144②）。适用于所有带 request_id
+  // 的资产与账号命令，先从建角做起，其他命令随各自任务补。
+  ERROR_CODE_REQUEST_ID_REUSED = 13;
 
   // ── 世界与战斗（A 线）──
   // 地图不可用：目标地图未加载或实例已关闭（15 §2.2、§4）。角色留在选角页。

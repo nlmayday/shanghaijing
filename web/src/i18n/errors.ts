@@ -17,6 +17,7 @@ const ERROR_COPY: Readonly<Record<ErrorCode, CopyKey>> = {
   [ErrorCode.PROTOCOL_VIOLATION]: "loc.err.protocol_violation",
   [ErrorCode.FRAME_TOO_LARGE]: "loc.err.frame_too_large",
   [ErrorCode.RATE_ABUSE_DISCONNECTED]: "loc.err.rate_abuse_disconnected",
+  [ErrorCode.REQUEST_ID_REUSED]: "loc.err.request_id_reused",
   [ErrorCode.WORLD_MAP_UNAVAILABLE]: "loc.err.world_map_unavailable",
   [ErrorCode.WORLD_NOT_IN_MAP]: "loc.err.world_not_in_map",
   [ErrorCode.WORLD_BUSY]: "loc.err.world_busy",

@@ -47,7 +47,7 @@ func (s *Service) CreateCharacter(ctx context.Context, p Principal, in CreateCha
 		return Character{}, failf(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "request_id", "missing or malformed")
 	}
 	if c, err := s.d.Characters.CharacterByRequest(ctx, p.AccountID, in.RequestID); err == nil {
-		return c, nil
+		return repeatResult(c, in)
 	} else if !errors.Is(err, ErrNotFound) {
 		return Character{}, unavailable(err)
 	}
@@ -74,6 +74,17 @@ func (s *Service) CreateCharacter(ctx context.Context, p Principal, in CreateCha
 		return Character{}, err
 	}
 	return s.insertCharacter(ctx, p, in, key, slot)
+}
+
+// repeatResult answers a request id that already created c: the identical
+// request gets the first result; any changed field is REQUEST_ID_REUSED
+// rather than silently returning a character the caller did not ask for
+// (DEC-2026-144②).
+func repeatResult(c Character, in CreateCharacterInput) (Character, error) {
+	if c.DisplayName != in.Name || c.ClassID != in.ClassID || c.Appearance["preset_id"] != in.PresetID {
+		return Character{}, failf(pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED, "request_id", "request id already used with different content")
+	}
+	return c, nil
 }
 
 func (s *Service) checkRealName(ctx context.Context, accountID int64) error {
@@ -129,7 +140,7 @@ func (s *Service) insertCharacter(ctx context.Context, p Principal, in CreateCha
 		if ferr != nil {
 			return Character{}, unavailable(ferr)
 		}
-		return first, nil
+		return repeatResult(first, in)
 	case errors.Is(err, ErrNameTaken):
 		return Character{}, nameErr(pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_TAKEN, "taken")
 	case errors.Is(err, ErrSlotTaken):

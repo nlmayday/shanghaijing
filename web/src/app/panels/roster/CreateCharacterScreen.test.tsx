@@ -141,6 +141,11 @@ describe("UI-ROLE-002 名称输入", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("请求号被不同内容重用（DEC-2026-144②）：表单底部说明，请重新提交", () => {
+    show({ error: makeAccountError(ErrorCode.REQUEST_ID_REUSED, ["request_id"], false) });
+    expect(screen.getByRole("alert").textContent).toBe("请求已变更，请重新提交");
+  });
+
   it("非名称类错误（角色槽满）显示在表单底部", () => {
     show({ error: makeAccountError(ErrorCode.CHARACTER_SLOTS_FULL, [], false) });
     expect(screen.getByRole("alert").textContent).toContain(t("loc.err.character_slots_full"));

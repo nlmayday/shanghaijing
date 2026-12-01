@@ -50,6 +50,11 @@ func TestCreateCharacterHTTP(t *testing.T) {
 	if reply := errorReply(t, rec); rec.Code != http.StatusBadRequest || reply.GetFieldPaths()[0] != "name" {
 		t.Errorf("%d %v", rec.Code, reply)
 	}
+	b.createErr = &account.Error{Code: pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED, Field: "request_id"}
+	rec = postAuth(t, s, "CreateCharacter", "tok", `{"requestId":"r1","name":"白鹤"}`)
+	if reply := errorReply(t, rec); rec.Code != http.StatusConflict || reply.GetCode() != pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED {
+		t.Errorf("reused request id: %d %v", rec.Code, reply)
+	}
 	b.authErr = &account.Error{Code: pb.ErrorCode_ERROR_CODE_AUTH_SESSION_INVALID}
 	rec = postAuth(t, s, "CreateCharacter", "", `{}`)
 	if reply := errorReply(t, rec); rec.Code != http.StatusUnauthorized || reply.GetCode() != pb.ErrorCode_ERROR_CODE_AUTH_SESSION_INVALID {
