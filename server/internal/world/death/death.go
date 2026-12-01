@@ -140,3 +140,20 @@ func Respawn(r Rules, e *entity.Entity, hpMax, mpMax int64) error {
 	e.Combat.HP, e.Combat.MP, e.Combat.MPCarry = attr.RestoreShare(hpMax, r.Restore), attr.RestoreShare(mpMax, r.Restore), 0
 	return nil
 }
+
+// Revive brings a dead entity of a private test range back with full HP
+// and MP (P1-A19: a death there costs nothing): a DEATH_COMMITTED dummy
+// passes RESPAWNABLE on the way, a player is RESPAWNABLE already.
+func Revive(e *entity.Entity, hpMax, mpMax int64) error {
+	if e.Life == entity.LifeDeathCommitted {
+		if err := step(e, entity.LifeRespawnable); err != nil {
+			return err
+		}
+	}
+	if err := step(e, entity.LifeAlive); err != nil {
+		return err
+	}
+	e.Alive, e.Death = true, entity.Death{}
+	e.Combat.HP, e.Combat.MP, e.Combat.MPCarry = hpMax, mpMax, 0
+	return nil
+}

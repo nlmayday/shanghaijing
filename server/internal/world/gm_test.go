@@ -2,7 +2,6 @@ package world
 
 import (
 	"context"
-	"errors"
 	"strconv"
 	"sync"
 	"testing"
@@ -113,9 +112,6 @@ func TestGMSpawnAndDummy(t *testing.T) {
 			Position: &pb.Vec2{XMm: 26_000, YMm: 26_000}})
 	}); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN {
 		t.Fatalf("unknown template: %v", err)
-	}
-	if _, err := h.s.OpenRange(context.Background(), gmA, &pb.OpenRangeRequest{}); !errors.Is(err, errors.ErrUnsupported) {
-		t.Fatalf("open range before P1-A19: %v", err)
 	}
 }
 

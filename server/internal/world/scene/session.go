@@ -40,6 +40,9 @@ type Arrival struct {
 	// with full HP and MP.
 	Saved *port.CharacterState
 	Spawn mapdata.Spot
+	// Reason is the join snapshot's reason; zero is ENTER (MAP_CHANGE for
+	// a move between instances, P1-A19).
+	Reason pb.SnapshotReason
 }
 
 // Joined is the outcome of a join: the entity, where it was put and the
@@ -50,6 +53,8 @@ type Joined struct {
 	// when it resumed its saved position.
 	SpawnID  string
 	Snapshot *pb.WorldSnapshot
+	// Tick is the snapshot's server tick.
+	Tick uint64
 }
 
 // Join adds a player entity for a. A saved state restores position, HP,
@@ -80,10 +85,14 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	s.restore(t, e, a)
 	s.SetLoadout(e, a.Loadout)
 	s.fillBar(e)
-	out := Joined{Entity: e, SpawnID: spawnID}
+	out := Joined{Entity: e, SpawnID: spawnID, Tick: s.prevTick}
 	s.admitView(e)
+	reason := a.Reason
+	if reason == pb.SnapshotReason_SNAPSHOT_REASON_UNSPECIFIED {
+		reason = pb.SnapshotReason_SNAPSHOT_REASON_ENTER
+	}
 	if s.syncer != nil {
-		out.Snapshot = s.syncer.Snapshot(s.syncTick(s.prevTick, s.prevAt, false), e, pb.SnapshotReason_SNAPSHOT_REASON_ENTER)
+		out.Snapshot = s.syncer.Snapshot(s.syncTick(s.prevTick, s.prevAt, false), e, reason)
 		s.syncer.MarkSnapped(e.ID)
 	}
 	return out, nil

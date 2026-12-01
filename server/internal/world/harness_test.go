@@ -218,8 +218,8 @@ func (h *harness) service() *Service {
 
 func (h *harness) step() {
 	h.clk.Advance(50 * time.Millisecond)
-	for _, in := range h.s.instances {
-		in.z.Pump()
+	for _, z := range h.s.loops() {
+		z.Pump()
 	}
 }
 

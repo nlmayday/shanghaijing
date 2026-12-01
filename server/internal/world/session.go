@@ -23,10 +23,6 @@ const (
 	eventSessionEnded   = "world.session.ended"
 )
 
-func stub(method string) error {
-	return fmt.Errorf("world.Service.%s: %w (P1-S04 stub)", method, errors.ErrUnsupported)
-}
-
 // Join loads the character's world state (in the caller's goroutine,
 // P1-S04), puts its entity on its map's loop and returns the initial
 // snapshot (gateway.WorldSessions). A character never saved enters at
@@ -172,16 +168,20 @@ func (s *Service) ForceLeave(ctx context.Context, c port.CharacterID, r port.Lea
 func (s *Service) leave(ctx context.Context, c port.CharacterID, conn port.ConnID, force bool, r port.LeaveReason) (port.LeaveResult, error) {
 	s.mu.Lock()
 	p, ok := s.present[c]
+	var in *instance
+	if ok {
+		in = p.in
+	}
 	s.mu.Unlock()
-	if !ok || p.in == nil {
+	if in == nil {
 		return port.LeaveResult{}, port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, "character %d is in no map", c)
 	}
 	type out struct {
 		st port.CharacterState
 		ok bool
 	}
-	o, err := onLoop(ctx, p.in.z, func(t zone.Tick) out {
-		st, ok := p.in.sc.Leave(t, c, conn, force)
+	o, err := onLoop(ctx, in.z, func(t zone.Tick) out {
+		st, ok := in.sc.Leave(t, c, conn, force)
 		if ok {
 			s.emitEnded(t, c, p.joinedAt, r)
 		}
@@ -193,8 +193,9 @@ func (s *Service) leave(ctx context.Context, c port.CharacterID, conn port.ConnI
 	if !o.ok {
 		return port.LeaveResult{}, port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, "character %d is not bound to %q", c, conn)
 	}
-	s.unbindCharacter(c, p.in.z)
+	s.unbindCharacter(c, in.z)
 	s.release(c, p)
+	o.st = s.savedState(p, o.st)
 	if err := s.save(ctx, o.st); err != nil {
 		return port.LeaveResult{Final: o.st}, port.Errorf(pb.ErrorCode_ERROR_CODE_UNAVAILABLE, "save final snapshot: %v", err)
 	}

@@ -69,6 +69,8 @@ type instance struct {
 	sc    *scene.Scene
 	// logs are the combat log subscribers of this instance (P1-D07).
 	logs *logHub
+	// rng is set on a private test range (P1-A19), nil on an open map.
+	rng *rangeInfo
 }
 
 // presence is a character between Join and Leave.
@@ -76,6 +78,16 @@ type presence struct {
 	in       *instance
 	entity   entity.ID
 	joinedAt int64 // server Unix ms
+	// ret is where a character inside a test range returns to (P1-A19);
+	// nil outside ranges. Guarded by Service.mu.
+	ret *returnPoint
+}
+
+// route is where Deliver sends a character's commands; rng (test ranges)
+// gets its idle time pushed back by each command.
+type route struct {
+	z   *zone.Zone
+	rng *rangeInfo
 }
 
 // Metrics are the save path counters.
@@ -94,15 +106,23 @@ type Service struct {
 	deps Deps
 	// routes maps a character to the loop of the map it is in. Join and
 	// Leave bind and unbind; Deliver only reads.
-	routes    sync.Map // port.CharacterID -> *zone.Zone
+	routes    sync.Map // port.CharacterID -> route
 	instances map[port.MapID]*instance
-	byID      map[port.MapInstanceID]*instance
-	mu        sync.Mutex
-	present   map[port.CharacterID]*presence
-	saves     chan port.CharacterState
-	dropped   atomic.Int64
-	saved     atomic.Int64
-	failures  atomic.Int64
+	// byID holds every running instance, open maps and test ranges; rmu
+	// guards it and ranges (ranges open and close at run time, P1-A19).
+	rmu     sync.RWMutex
+	byID    map[port.MapInstanceID]*instance
+	ranges  rangeBook
+	mu      sync.Mutex
+	present map[port.CharacterID]*presence
+	saves   chan port.CharacterState
+	// runCtx and loopsWG run the loops of ranges opened while Run runs
+	// (guarded by rmu).
+	runCtx   context.Context
+	loopsWG  sync.WaitGroup
+	dropped  atomic.Int64
+	saved    atomic.Int64
+	failures atomic.Int64
 }
 
 // NewService builds one instance per map of deps.Runtime.
@@ -160,17 +180,36 @@ type sceneOutputs struct {
 // Run runs every map loop on a real ticker and the save workers until ctx
 // ends.
 func (s *Service) Run(ctx context.Context) error {
-	var wg sync.WaitGroup
-	for _, in := range s.instances {
-		wg.Add(1)
-		go func(z *zone.Zone) {
-			defer wg.Done()
-			_ = z.RunTicker(ctx)
-		}(in.z)
+	s.rmu.Lock()
+	s.runCtx = ctx
+	for _, in := range s.byID {
+		s.startLoop(in)
 	}
+	s.rmu.Unlock()
+	go s.runSweeper(ctx)
 	s.runSavers(ctx)
-	wg.Wait()
+	s.rmu.Lock()
+	s.runCtx = nil // no loop starts after this
+	s.rmu.Unlock()
+	s.loopsWG.Wait()
 	return ctx.Err()
+}
+
+// startLoop runs in's loop on a real ticker once Run runs (rmu held); a
+// test range's loop also stops when the range closes.
+func (s *Service) startLoop(in *instance) {
+	if s.runCtx == nil {
+		return
+	}
+	ctx := s.runCtx
+	if in.rng != nil {
+		ctx, in.rng.cancel = context.WithCancel(ctx)
+	}
+	s.loopsWG.Add(1)
+	go func() {
+		defer s.loopsWG.Done()
+		_ = in.z.RunTicker(ctx)
+	}()
 }
 
 // runSavers drains exported snapshots into the store until ctx ends.
@@ -231,16 +270,25 @@ func (s *Service) Deliver(cmd port.Command) error {
 	if !ok {
 		return port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, "character %d is in no map", cmd.Character)
 	}
-	return v.(*zone.Zone).Post(cmd)
+	r := v.(route)
+	r.rng.touch()
+	return r.z.Post(cmd)
 }
 
 // bindCharacter routes c's commands to z.
-func (s *Service) bindCharacter(c port.CharacterID, z *zone.Zone) { s.routes.Store(c, z) }
+func (s *Service) bindCharacter(c port.CharacterID, z *zone.Zone) { s.routes.Store(c, route{z: z}) }
+
+// bindInstance routes c's commands to in's loop.
+func (s *Service) bindInstance(c port.CharacterID, in *instance) {
+	s.routes.Store(c, route{z: in.z, rng: in.rng})
+}
 
 // unbindCharacter stops routing c to z; a later binding to another loop is
 // left alone.
 func (s *Service) unbindCharacter(c port.CharacterID, z *zone.Zone) {
-	s.routes.CompareAndDelete(c, z)
+	if v, ok := s.routes.Load(c); ok && v.(route).z == z {
+		s.routes.CompareAndDelete(c, v)
+	}
 }
 
 // task states of onLoop.

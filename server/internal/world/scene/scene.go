@@ -66,6 +66,10 @@ type Config struct {
 	// TestRange marks a private test range instance (P1-A19): casts there
 	// carry the test mark and debug unlocks count for any session.
 	TestRange bool
+	// ResetDummies stands killed training dummies up again with full HP
+	// on the next tick (the world's test range instances, P1-A19); off,
+	// a dummy stays dead (P1-A15 ①).
+	ResetDummies bool
 	// Resolver settles the hits of committed casts (P1-A11); nil resolves
 	// no damage.
 	Resolver *resolve.Resolver

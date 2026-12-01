@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -47,31 +48,37 @@ type Options struct {
 	// DebugUnlock allows GM debug unlocks (formal builds: false,
 	// DEC-2026-106①).
 	DebugUnlock bool
+	// RangeIdle closes a private test range after this long without a GM
+	// command on it or a command of a character in it (P1-A19); zero is
+	// DefaultRangeIdle until WORLD-RUNTIME-V1 has its key (D line).
+	RangeIdle time.Duration
 }
 
 // Runtime is the formally wired world: every map's scene configuration
 // from the configuration snapshot (P1-A16 assembly of A08–A15).
 type Runtime struct {
-	rt       bind.WorldRuntime
-	hash     string
-	bundle   bind.Bundle
-	book     *cast.Book
-	base     attrs.Base
-	debug    bool
-	node     build.Node
-	manuals  map[build.ClassID]build.ManualID
-	guard    move.GuardRules
-	session  session.Rules
-	respawn  death.Rules
-	factory  spawn.Factory
-	tpls     map[string]spawn.Template
-	place    spawn.Placement
-	budget   int
-	aiRules  ai.Rules
-	spawnMap port.MapID
-	spawnPt  string
-	maps     map[port.MapID]*mapRuntime
-	order    []port.MapID
+	rt     bind.WorldRuntime
+	hash   string
+	bundle bind.Bundle
+	book   *cast.Book
+	base   attrs.Base
+	debug  bool
+	// rangeIdle is the test range idle time (P1-A19).
+	rangeIdle time.Duration
+	node      build.Node
+	manuals   map[build.ClassID]build.ManualID
+	guard     move.GuardRules
+	session   session.Rules
+	respawn   death.Rules
+	factory   spawn.Factory
+	tpls      map[string]spawn.Template
+	place     spawn.Placement
+	budget    int
+	aiRules   ai.Rules
+	spawnMap  port.MapID
+	spawnPt   string
+	maps      map[port.MapID]*mapRuntime
+	order     []port.MapID
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -83,7 +90,10 @@ type mapRuntime struct {
 
 // Assemble wires the runtime from the configuration.
 func Assemble(src bind.Source, opt Options) (*Runtime, error) {
-	r := &Runtime{hash: src.Hash(), debug: opt.DebugUnlock, maps: map[port.MapID]*mapRuntime{}}
+	r := &Runtime{hash: src.Hash(), debug: opt.DebugUnlock, rangeIdle: opt.RangeIdle, maps: map[port.MapID]*mapRuntime{}}
+	if r.rangeIdle <= 0 {
+		r.rangeIdle = DefaultRangeIdle
+	}
 	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
@@ -226,29 +236,50 @@ func instanceID(m port.MapID) port.MapInstanceID { return port.MapInstanceID(str
 // respawn rules, the movement checks, views and sync.
 func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene.Scene, error) {
 	mr := r.maps[id]
-	m := mr.in.Map
-	res, err := resolve.New(resolve.Config{Combat: r.bundle.Combat.Params, Attr: r.bundle.Attr.Params})
-	if err != nil {
-		return nil, err
-	}
-	brain, err := ai.New(r.aiRules, m, nav.NewFinder(mr.mesh))
-	if err != nil {
-		return nil, err
-	}
-	sp, err := spawn.New(spawn.Config{Pools: mr.pools, Templates: r.tpls, Space: m, Builder: r.factory,
+	sp, err := spawn.New(spawn.Config{Pools: mr.pools, Templates: r.tpls, Space: mr.in.Map, Builder: r.factory,
 		Placement: r.place, Seed: seed})
 	if err != nil {
 		return nil, err
 	}
+	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
+		hash: mr.in.ContentHash, spawner: sp}, out)
+}
+
+// finder paths monsters on the map's navmesh.
+func (mr *mapRuntime) finder() ai.Pather { return nav.NewFinder(mr.mesh) }
+
+// sceneSpec is what differs between an open map's scene and a test
+// range's (P1-A19).
+type sceneSpec struct {
+	mapID    port.MapID
+	instance port.MapInstanceID
+	terrain  move.Terrain
+	pather   ai.Pather
+	hash     string
+	spawner  *spawn.Spawner
+	// testRange: test marks, dummies reset, deaths cost nothing.
+	testRange bool
+}
+
+func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, error) {
+	res, err := resolve.New(resolve.Config{Combat: r.bundle.Combat.Params, Attr: r.bundle.Attr.Params})
+	if err != nil {
+		return nil, err
+	}
+	brain, err := ai.New(r.aiRules, sp.terrain, sp.pather)
+	if err != nil {
+		return nil, err
+	}
 	guard, sess, respawn, attrP := r.guard, r.session, r.respawn, r.bundle.Attr.Params
-	size := geom.Pt(m.Size())
-	return scene.New(m, scene.Config{
-		MapID: string(id), Guard: &guard, Telemetry: out.telemetry, Downlink: out.downlink,
-		AOI:  aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
-		Sync: wsync.Config{MapID: string(id), Instance: string(instanceID(id)), ContentHash: mr.in.ContentHash, TickHz: uint32(r.rt.TickHz), BudgetBytes: r.budget},
+	size := geom.Pt(sp.terrain.Size())
+	return scene.New(sp.terrain, scene.Config{
+		MapID: string(sp.mapID), Guard: &guard, Telemetry: out.telemetry, Downlink: out.downlink,
+		AOI: aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
+		Sync: wsync.Config{MapID: string(sp.mapID), Instance: string(sp.instance), ContentHash: sp.hash, TickHz: uint32(r.rt.TickHz),
+			BudgetBytes: r.budget},
 		Attr: &attrP, Skills: cast.New(r.book, cast.Config{DebugUnlock: r.debug}),
 		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog,
-		Spawner: sp, AI: brain, Respawn: &respawn,
+		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log,
 	})

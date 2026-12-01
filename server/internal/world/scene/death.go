@@ -38,6 +38,7 @@ func (s *Scene) lethal(d *resolve.Detail) {
 // names its respawn point) — and dead monsters leave the map, so their
 // pool schedules the replacement (no corpse is kept).
 func (s *Scene) deaths(t zone.Tick) {
+	s.resetDummies(t)
 	s.dead = s.dead[:0]
 	for _, e := range s.ents.All() {
 		if e.Life != entity.LifeDyingLocked {
@@ -123,6 +124,8 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 		return pb.ErrorCode_ERROR_CODE_RESPAWN_NOT_DEAD
 	case e.Life != entity.LifeRespawnable || t.At < e.Death.RespawnableAt:
 		return pb.ErrorCode_ERROR_CODE_RESPAWN_NOT_READY
+	case s.cfg.TestRange:
+		return s.respawnInRange(t, cmd, e)
 	case s.cfg.Respawn == nil:
 		return pb.ErrorCode_ERROR_CODE_INTERNAL
 	}
@@ -136,9 +139,16 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 		s.deathErrs++
 		return pb.ErrorCode_ERROR_CODE_INTERNAL
 	}
-	s.Place(e, sp.Center)
+	s.revived(t, cmd, e, sp.Center, hpMax, mpMax)
+	return 0
+}
+
+// revived puts a player brought back to life at p and tells it (the
+// result to the player only) and its onlookers.
+func (s *Scene) revived(t zone.Tick, cmd *port.Command, e *entity.Entity, p geom.Pt, hpMax, mpMax int64) {
+	s.Place(e, p)
 	s.syncPassives(t, e) // death emptied the container (P1-A17 follow-up ①)
-	pos, facing := &pb.Vec2{XMm: int32(sp.Center.X), YMm: int32(sp.Center.Y)}, &pb.Direction{AngleMdeg: e.Move.Facing()}
+	pos, facing := &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)}, &pb.Direction{AngleMdeg: e.Move.Facing()}
 	if s.cfg.Downlink != nil && e.Conn != "" {
 		_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: cmd.Envelope.GetRequestId(), ServerTick: t.Seq,
 			Payload: &pb.Envelope_RespawnResult{RespawnResult: &pb.RespawnResult{Position: pos, Facing: facing, Hp: e.Combat.HP,
@@ -146,5 +156,4 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 	}
 	s.Emit(t, wsync.Event{Subject: e.ID, Others: true, SeenOnly: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_EntityRespawned{
 		EntityRespawned: &pb.EntityRespawned{EntityId: uint64(e.ID), Position: pos, Facing: facing, Hp: e.Combat.HP, HpMax: hpMax}}}})
-	return 0
 }

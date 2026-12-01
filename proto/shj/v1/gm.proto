@@ -117,7 +117,8 @@ message SetAttributesResponse {
 // 被传送的角色收到 PositionCorrection（reason = TELEPORT）或换地图时的 WorldSnapshot。
 message TeleportRequest {
   GmTarget target = 1;
-  // 目标地图实例；为空表示当前地图实例内传送。
+  // 目标地图实例；为空表示当前地图实例内传送。换实例只对在线角色（P1-A19，规则见 CloseRangeRequest）；
+  // 别的 GM 会话的试验场实例：PERMISSION_DENIED；实例不存在：WORLD_MAP_UNAVAILABLE。
   string map_instance_id = 2;
   Vec2 position = 3;
 }
@@ -262,8 +263,11 @@ message GetDamagePerSecondResponse {
 // （配置的试验场空闲时长）即销毁。实例里产生的一切（战斗记录、击杀、资产）按 DEC-2026-106① 带测试标记，
 // 不产生正式掉落和修为，死亡没有任何损失。
 // 失败：GM_DEBUG_DISABLED、PERMISSION_DENIED、GM_CONFIG_ID_UNKNOWN、WORLD_MAP_UNAVAILABLE。
+// 同一 GM 会话同时只有一张试验场：再次发送返回已开的那张并顺延空闲时间（P1-A19）。
+// 实例里的木桩被打死后下一 tick 原地满血复位；会还手或移动的木桩按怪物处理，死亡即移除。
 message OpenRangeRequest {
-  // 试验场地图配置 ID（maps 行 id）；空表示默认试验场地图（平地）。
+  // 试验场地图配置 ID（maps 行 id）；空表示默认试验场地图（平地 test_range，无烘焙产物，
+  // map_content_hash 为空）。填服务端在跑的地图 ID 时复制它的地形与障碍，不带刷新池。
   string map_id = 1;
 }
 
@@ -275,7 +279,15 @@ message OpenRangeResponse {
 }
 
 // GM 页面 → 服务端（HTTP）：GM 点“关闭试验场”时发送（DEC-2026-110）。只能关闭本 GM 会话开的实例；
-// 实例里的怪物与木桩随实例销毁；角色如何离开实例由 P1-A19 实现时定。
+// 实例里的怪物与木桩随实例销毁。
+// 进出实例的规则（P1-A19）：
+//   - 进入：本会话对在世角色发 TeleportRequest（map_instance_id 为试验场实例）；角色原地图的世界态照常存档，
+//     并记为“返回点”（地图、位置、生命、灵力、冷却、装配）。死亡中的角色不能跨实例传送（GM_DESTINATION_BLOCKED）。
+//   - 实例里发生的一切都不存档。
+//   - 离开：TeleportRequest 传到普通地图实例：在指定位置恢复返回点的生命、灵力、冷却与装配；
+//     关闭（本请求、空闲超时、GM 会话结束）：实例里的角色回到各自的返回点；
+//     角色在实例里下线或断线：存档写返回点，下次进入世界在返回点。
+//   - 换实例时客户端收到 WorldSnapshot（reason = MAP_CHANGE）；调试解锁与切功法随角色走，无敌与 GM 属性覆盖不随角色走。
 // 失败：GM_RANGE_ONLY（目标不是试验场实例）、PERMISSION_DENIED（不是本会话的实例）、WORLD_MAP_UNAVAILABLE。
 message CloseRangeRequest {
   string map_instance_id = 1;

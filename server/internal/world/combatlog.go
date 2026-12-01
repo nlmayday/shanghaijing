@@ -106,9 +106,12 @@ func logEntry(id uint64, t zone.Tick, d *resolve.Detail, marked bool) *pb.Combat
 // entities when filters are given) to sink outside the loop until ctx ends
 // or sink fails (gmapi.WorldDebugger).
 func (s *Service) SubscribeCombatLog(ctx context.Context, by port.GMCaller, req *pb.SubscribeCombatLogRequest, sink func(*pb.SubscribeCombatLogResponse) error) error {
-	in, ok := s.byID[port.MapInstanceID(req.GetMapInstanceId())]
+	in, ok := s.instanceByID(port.MapInstanceID(req.GetMapInstanceId()))
 	if !ok {
-		return port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_MAP_UNAVAILABLE, "instance %q does not run", req.GetMapInstanceId())
+		return unavailable(req.GetMapInstanceId())
+	}
+	if in.rng != nil && in.rng.owner != by.SessionID {
+		return port.Errorf(pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED, "%s belongs to another GM session", in.id)
 	}
 	filter := map[uint64]bool{}
 	for _, f := range req.GetFilters() {
