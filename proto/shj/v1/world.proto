@@ -315,6 +315,7 @@ message WorldEvent {
     EntityRespawned entity_respawned = 10;
     MoveLockSync move_lock_sync = 11;
     SelfSkillsChanged self_skills_changed = 12;
+    AutoAttackStopped auto_attack_stopped = 13;
   }
 }
 
@@ -334,6 +335,9 @@ message WorldTickUpdate {
   PositionCorrection correction = 5;
   // moves 因下行预算被截断时为 true（客户端据此知道远处实体位置可能滞后）。
   bool moves_truncated = 6;
+  // 本 tick 的服务端时刻（Unix 毫秒，P1-S07），每帧都带。客户端用它和握手的时钟偏差对齐
+  // 事件时间（CastStarted 的提交时刻、冷却到期等）。
+  int64 server_time_unix_ms = 7;
 }
 
 // ───────────────────────── 复活与顶号 ─────────────────────────

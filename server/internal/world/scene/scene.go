@@ -117,6 +117,10 @@ type Config struct {
 	// (P1-A18, P1-A20); nil discards. It runs on the loop and must not
 	// block.
 	Events func(at num.Millis, ev api.Event)
+	// InputBuffer is world_runtime.cast_input_buffer_ms (P1-S07): a skill
+	// submission arriving at most this long before the caster is ready is
+	// held and cast when ready instead of refused; 0 buffers nothing.
+	InputBuffer num.Millis
 }
 
 // Scene implements zone.Stepper.
@@ -294,7 +298,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if !ok {
 		return
 	}
-	if s.skillCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) {
+	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
@@ -304,6 +308,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 		if in.GetMode() == nil {
 			return // neither direction nor path: malformed, dropped
 		}
+		s.moved(t, e)
 		turns := in.GetPath() != nil || e.Move.Turns(in.GetDirection().GetAngleMdeg())
 		rep.Check = s.checkReported(t, cmd, e, in.GetSeq(), in.GetReportedPosition(), turns)
 		rep.Result = s.intent(e, in)

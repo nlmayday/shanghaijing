@@ -174,6 +174,20 @@ func TestHandshakeSendsPathMaxPoints(t *testing.T) {
 	}
 }
 
+// P1-S07: the move budget parameters of anti_cheat_rules go out in the
+// handshake so the client's prediction does not keep its own copy.
+func TestHandshakeSendsMoveBudget(t *testing.T) {
+	f := newTunedFixture(t, func(c *Config) {
+		c.AntiCheat.MoveTolerance, c.AntiCheat.MoveBucketWindow = 11500, 2000
+		c.AntiCheat.MoveBucketSlack, c.AntiCheat.LagThreshold = 1500, 1000
+	})
+	c := f.connect(t, "good")
+	b := c.readEnvelope().GetHandshakeResponse().GetMoveBudget()
+	if b.GetToleranceRatioFp() != 11500 || b.GetBucketWindowMs() != 2000 || b.GetBucketSlackMm() != 1500 || b.GetLagThresholdMs() != 1000 {
+		t.Fatalf("handshake move_budget %v", b)
+	}
+}
+
 // A good ticket binds the connection: the response carries the character,
 // the heartbeat and frame parameters and the protocol window; every later
 // frame is delivered with that identity only.

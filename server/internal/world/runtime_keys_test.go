@@ -16,8 +16,18 @@ func TestRuntimeReadsWorldRuntimeKeys(t *testing.T) {
 	if rt.place != (spawn.Placement{Clearance: 1000, SafeMargin: 5000, Attempts: 32}) {
 		t.Errorf("placement %+v", rt.place)
 	}
-	if rt.budget != 2048 {
-		t.Errorf("downlink budget %d", rt.budget)
+	// The test environment takes the dev downlink budget (P1-S07,
+	// DEC-2026-148③); formal environments the formal one.
+	if rt.budget != 4096 {
+		t.Errorf("dev downlink budget %d, want 4096", rt.budget)
+	}
+	for _, env := range []string{"staging", "production"} {
+		if f := formalRuntime(t, Options{Environment: env}); f.budget != 2048 {
+			t.Errorf("%s downlink budget %d, want 2048", env, f.budget)
+		}
+	}
+	if rt.inputBuffer != 150 {
+		t.Errorf("cast input buffer %d, want 150", rt.inputBuffer)
 	}
 	want := ai.Rules{Threat: combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
 		OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64}

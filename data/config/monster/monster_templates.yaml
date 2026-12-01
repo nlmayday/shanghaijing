@@ -1,4 +1,5 @@
 # m101–m103 已在 P1-D04 补全运行时字段（移速、碰撞为占位，见 ISS-148；掉落与兽魂权重留 P2，标 p2_fill；DEC-2026-135 转 active，掉落指向空占位 loot_profile_p1_none，CFG-CHK-005 对它开发告警、发布阻塞）。其余全部为草稿：行为、技能、资源、音效、移速、碰撞在 P0 留空（P0-D10 实现说明）；behavior_tree_id 暂写 10§4 的行为编号。
+# 草稿怪物的 move_speed_mm_s 由 P1-S07 填占位 3000（同 ISS-148 对 m101–m103 的临时值，行内注释标“占位”，ISS-171）。
 # 属性一律由 stat_formula_ref 按层级系数乘节点锚点 A 生成（参数集 MONSTER-MONSTER-TEMPLATES-V1），不手抄二十套数值。
 # 野外怪的 node_lo/node_hi 取所在区域的节点区间（10§3 只给区域区间）；soul_species_pool 只录 10§3 写明权重的，
 # 其余为空表示按区域池（ISS-098 临时做法）。八座洞天首领 CAVE-BOSS-* 随洞天内容录入（CFG-CHK-005 只数 40+3，见 ISS-108）。
@@ -94,7 +95,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -115,7 +116,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -136,7 +137,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: rare
@@ -157,7 +158,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
@@ -178,7 +179,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
@@ -201,7 +202,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -222,7 +223,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -243,7 +244,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -264,7 +265,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -285,7 +286,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -306,7 +307,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: rare
@@ -327,7 +328,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
@@ -348,7 +349,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
@@ -372,7 +373,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -393,7 +394,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -414,7 +415,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -435,7 +436,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -456,7 +457,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -477,7 +478,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: rare
@@ -498,7 +499,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
@@ -519,7 +520,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
@@ -543,7 +544,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -564,7 +565,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -585,7 +586,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -606,7 +607,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -627,7 +628,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -648,7 +649,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: rare
@@ -669,7 +670,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
@@ -690,7 +691,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
@@ -714,7 +715,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -737,7 +738,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -760,7 +761,7 @@ rows:
   skill_ids: []
   aggro_m: 8
   leash_m: 20
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: normal
@@ -783,7 +784,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -805,7 +806,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: elite
@@ -827,7 +828,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: first_hit
   loot_profile_id: rare
@@ -854,7 +855,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
@@ -877,7 +878,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
@@ -904,7 +905,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
@@ -927,7 +928,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
@@ -950,7 +951,7 @@ rows:
   skill_ids: []
   aggro_m: 12
   leash_m: 30
-  move_speed_mm_s: null
+  move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
   collision: null
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss

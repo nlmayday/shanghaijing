@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
@@ -88,11 +89,13 @@ type Runtime struct {
 	tpls      map[string]spawn.Template
 	place     spawn.Placement
 	budget    int
-	aiRules   ai.Rules
-	spawnMap  port.MapID
-	spawnPt   string
-	maps      map[port.MapID]*mapRuntime
-	order     []port.MapID
+	// inputBuffer is world_runtime.cast_input_buffer_ms (P1-S07).
+	inputBuffer num.Millis
+	aiRules     ai.Rules
+	spawnMap    port.MapID
+	spawnPt     string
+	maps        map[port.MapID]*mapRuntime
+	order       []port.MapID
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -123,12 +126,19 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 	return r, nil
 }
 
-func (r *Runtime) bindRules(src bind.Source, _ Options) error {
+// devEnvs are the environments that take the dev downlink budget
+// (world_runtime.dev_downlink_tick_budget_bytes, P1-S07).
+var devEnvs = map[string]bool{"dev": true, envTest: true}
+
+func (r *Runtime) bindRules(src bind.Source, opt Options) error {
 	var err error
 	if r.rt, err = bind.BindWorldRuntime(src); err != nil {
 		return err
 	}
-	r.place, r.budget = spawn.PlacementFrom(r.rt), int(r.rt.DownlinkTickBudgetBytes)
+	r.place, r.budget, r.inputBuffer = spawn.PlacementFrom(r.rt), int(r.rt.DownlinkTickBudgetBytes), r.rt.CastInputBuffer
+	if devEnvs[opt.environment()] {
+		r.budget = int(r.rt.DevDownlinkTickBudgetBytes)
+	}
 	if r.aiRules, err = ai.RulesFrom(r.rt); err != nil {
 		return err
 	}
@@ -296,7 +306,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
-		Behaviors: out.behaviors, Log: out.log,
+		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer,
 	})
 }
 

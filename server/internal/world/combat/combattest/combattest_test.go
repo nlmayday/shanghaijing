@@ -110,7 +110,10 @@ func TestAssertFormulaCatchesDrift(t *testing.T) {
 	me := f.Caster(CasterSpec{Class: "qmj", Node: 3})
 	dummy := f.Dummy(DummySpec{At: api.Vec2{X: 1000}})
 	f.Cast(me, "qmj_a0", Aim{Target: dummy})
-	f.Advance(50)
+	f.Advance(100) // the basic attack's windup (DEC-2026-148⑥)
+	if len(f.Hits()) == 0 {
+		t.Fatal("basic attack did not hit by its commit point")
+	}
 	h := f.Hits()[0]
 	f.AssertFormula(h)
 	if rec.failed {

@@ -46,6 +46,19 @@ message SkillCancel {
   uint32 cast_seq = 1;
 }
 
+// 客户端 → 服务端：持续普攻意图（DEC-2026-148①，P1-S07）。玩家点怪攻击走到普攻距离内、
+// 或按普攻键时发一次 on = true；主动取消时发 on = false。限流同 SkillSubmit（PAYLOAD_CLASS_SKILL）。
+// 开启后服务端在攻速门控允许时自动出普攻（与 SkillSubmit 的普攻共用同一门控，不会多出手、
+// 不重复扣资源）；放其他技能期间不出普攻，那次施法结束后自动接回；目标出普攻射程时暂停出手、
+// 不追击，回到射程内继续（走近由客户端负责）。目标死亡或失效、on = false、换目标开启、
+// 玩家主动移动（MoveIntent）时停止，下发 AutoAttackStopped。
+// 开启时目标不合法回 ErrorReply（SKILL_INVALID_TARGET 等，与普攻的 SkillSubmit 同码）。
+message AutoAttack {
+  // 要持续普攻的目标实体；on = false 时可为 0。
+  uint64 target_entity_id = 1;
+  bool on = 2;
+}
+
 // ───────────────────────── 下行事件 ─────────────────────────
 
 // 预警与命中判定的形状种类，与技能配置 shape 字段取值一一对应。
@@ -101,6 +114,10 @@ message CastStarted {
   // 本次施法能否被打断（技能配置 interruptible 及缺省规则，P1-A09）。
   bool interruptible = 10;
   WarningShape warning = 11;
+  // 提交时刻与后摇结束时刻（服务端 Unix 毫秒，P1-S07）：施法开始时刻加 commit_at_ms、
+  // 再加 recovery_ms。客户端按它对齐出手动作与命中帧，不自己累加。
+  int64 commit_at_unix_ms = 12;
+  int64 recovery_end_unix_ms = 13;
 }
 
 // 施法结束方式。
@@ -152,6 +169,16 @@ message DamageDealt {
   int64 target_shield_after = 12;
   // 本次伤害致死。紧随其后会有 EntityDied。
   bool lethal = 13;
+  // 受击档位（P1-S07）：服务端按配置判定（暴击、技能配置的重档标签），客户端据此选受击表现，
+  // 不自己判。attacker 就是 source_entity_id，暴击即 critical。
+  HitWeight hit_weight = 14;
+}
+
+// 受击档位。
+enum HitWeight {
+  HIT_WEIGHT_UNSPECIFIED = 0;
+  HIT_WEIGHT_LIGHT = 1;
+  HIT_WEIGHT_HEAVY = 2;
 }
 
 // 效果（状态）实例的当前情况。EffectApplied 与 EntityAppearance、WorldSnapshot 共用。
@@ -338,6 +365,30 @@ message EntityDied {
   // 将要复活到的复活点显示名文案键（ISS-157、DEC-2026-128 协议任务 b），只在发给死者本人的
   // 那一份里填，可见者与怪物为空；空串时客户端显示通用文案“就近复活点”（P1-A15 填值）。
   string respawn_point_name_key = 6;
+}
+
+// 持续普攻停止原因（P1-S07）。
+enum AutoAttackStopReason {
+  AUTO_ATTACK_STOP_REASON_UNSPECIFIED = 0;
+  // 目标死亡。
+  AUTO_ATTACK_STOP_REASON_TARGET_DEAD = 1;
+  // 目标失效：离开地图、不再可攻击（进入安全区、关系变化）。
+  AUTO_ATTACK_STOP_REASON_TARGET_INVALID = 2;
+  // 玩家发 AutoAttack{on = false}。
+  AUTO_ATTACK_STOP_REASON_CANCELLED = 3;
+  // 玩家对另一个目标开启了持续普攻；新目标照常继续。
+  AUTO_ATTACK_STOP_REASON_TARGET_SWITCHED = 4;
+  // 玩家主动移动（点地或键盘，MoveIntent）。
+  AUTO_ATTACK_STOP_REASON_MOVED = 5;
+  // 玩家自己死亡或离开地图。
+  AUTO_ATTACK_STOP_REASON_SELF_DEAD = 6;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给角色自己。持续普攻停止的 tick 发送。
+message AutoAttackStopped {
+  // 停止前的目标。
+  uint64 target_entity_id = 1;
+  AutoAttackStopReason reason = 2;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：玩家复活生效的 tick 广播给可见者

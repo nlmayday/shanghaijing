@@ -198,6 +198,7 @@ func TestMobThreat(t *testing.T) {
 	r.place(r.pl, -2000, 0)
 	mark := len(r.log)
 	r.tick(r.basic(r.mob.ID))
+	r.ticks(2) // the basic attack's 100 ms windup (DEC-2026-148⑥)
 	hits := r.damageBy(r.pl.ID, mark)
 	if len(hits) != 1 {
 		t.Fatalf("basic attack hits %d", len(hits))

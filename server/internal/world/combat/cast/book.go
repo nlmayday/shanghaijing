@@ -60,6 +60,8 @@ type Entry struct {
 	Movement string
 	// Effects are its apply_effect_ids in configuration order.
 	Effects []string
+	// Heavy: the row carries HeavyTag; its hits are heavy (P1-S07).
+	Heavy bool
 }
 
 // Book is the skill table of a map: entries by skill ID and the sect
@@ -124,6 +126,11 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 			return nil, fmt.Errorf("cast: book: %s: %w", id, err)
 		}
 		e.Basic = c.Route == skill.RouteBasic
+		if e.Basic {
+			// The basic attack's button shows its interval at no attack
+			// speed (P1-S07); CooldownSync carries each actual one.
+			e.Display.CooldownMs = uint32(skill.BasicInterval(bk.skill, c.Cooldown, 0, 0))
+		}
 		e.ProjectileSpeed = projectileSpeed(c.Collision, row)
 		e.Behavior, e.Movement, e.Effects = str(row["behavior_id"]), str(row["movement_rule"]), appliedEffects(row)
 		for _, ef := range e.Effects {
@@ -145,7 +152,21 @@ func entryOf(c skill.Contract, row map[string]any) (*Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d}, nil
+	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag)}, nil
+}
+
+// HeavyTag is the skill row tag that makes its hits heavy (DamageDealt
+// hit_weight, P1-S07).
+const HeavyTag = "feel.hit_heavy"
+
+func hasTag(row map[string]any, tag string) bool {
+	tags, _ := row["tags"].([]any)
+	for _, t := range tags {
+		if t == tag {
+			return true
+		}
+	}
+	return false
 }
 
 // Entry returns the skill's entry.

@@ -28,7 +28,7 @@ type castTime struct {
 // core skills by priority and the basic attack in between, 60 s on a
 // dummy, mana-bound towards the end (P1-A09 完成标准).
 func TestRuntimeMatchesTimelineOnDummy(t *testing.T) {
-	_, bundle, kit := combatKit(t)
+	bk, bundle, kit := combatKit(t)
 	const node = build.Node(3)
 	bar := []build.SkillID{"qmj_a1", "qmj_a2", "qmj_a3"}
 	r := newCastRig(t, cast.Config{}, scene.Config{MapID: "w01"})
@@ -71,13 +71,20 @@ func TestRuntimeMatchesTimelineOnDummy(t *testing.T) {
 		r.tick(cmds...)
 	}
 	var got []castTime
+	started := map[string]num.Millis{}
 	for _, e := range r.ev.list {
 		at := num.Millis(e.OccurredUnixMs) - t0
 		switch {
 		case e.Name == "combat.skill.cast_submitted":
+			started[field(e, "skill_id").Str] = at
 			got = append(got, castTime{"cast", at, field(e, "skill_id").Str})
 		case e.Name == "combat.skill.resolved" && field(e, "effective").Bool:
-			got = append(got, castTime{"commit", at, field(e, "skill_id").Str})
+			// resolved is the end of the recovery, or earlier when a skill
+			// cut a basic attack's recovery (DEC-2026-150); the commit point
+			// is the cast's start plus its commit_at.
+			id := field(e, "skill_id").Str
+			en, _ := bk.Entry(build.SkillID(id))
+			got = append(got, castTime{"commit", started[id] + en.Contract.CommitAt, id})
 		}
 	}
 	if len(want) < 40 {

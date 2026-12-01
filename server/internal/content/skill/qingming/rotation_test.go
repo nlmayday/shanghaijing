@@ -26,7 +26,7 @@ import (
 // simulation). The live kernel must agree within rotationTolerance
 // (P1-F02 完成标准, DEC-2026-140).
 var simCoefPerSecond = map[string]float64{
-	manualSha:  1.7655,
+	manualSha:  1.7488, // 1.7655 before the basic attack windup (P1-S07, DEC-2026-148⑥)
 	manualQing: 1.7438,
 }
 
@@ -104,7 +104,9 @@ func choose(t *testing.T, f combattest.Fixture, me, d api.EntityID, bar []api.Sk
 	}
 	if f.CooldownEnd(me, "qmj_a0") <= now {
 		f.Cast(me, "qmj_a0", combattest.Aim{Target: d})
-		return now + step
+		// A skill may start once the basic attack committed: it cuts the
+		// recovery short (DEC-2026-148⑥, DEC-2026-150), as in the timeline.
+		return now + configRow(t, "qmj_a0").ms(t, "commit_at_ms") + step
 	}
 	return now
 }

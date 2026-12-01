@@ -30,6 +30,9 @@ type WorldDebugger interface {
 	// P1-A19). Everything inside carries the test mark (DEC-2026-106①).
 	OpenRange(ctx context.Context, by port.GMCaller, req *pb.OpenRangeRequest) (*pb.OpenRangeResponse, error)
 	CloseRange(ctx context.Context, by port.GMCaller, req *pb.CloseRangeRequest) (*pb.CloseRangeResponse, error)
+	// SetSpawnTuning changes a spawn pool's alive limit and respawn scale
+	// on one map instance, in memory (dev environments, P1-S07).
+	SetSpawnTuning(ctx context.Context, by port.GMCaller, req *pb.SetSpawnTuningRequest) (*pb.SetSpawnTuningResponse, error)
 	// SubscribeCombatLog streams log entries to sink until ctx ends or sink
 	// returns an error. sink runs outside the map loop (the loop exports
 	// entries to a buffered channel and drops for slow subscribers, counting

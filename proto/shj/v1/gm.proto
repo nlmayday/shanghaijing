@@ -47,6 +47,8 @@ service GmDebugService {
   rpc OpenRange(OpenRangeRequest) returns (OpenRangeResponse);
   // 关闭自己开的私有试验场实例（DEC-2026-110，P1-A19）。
   rpc CloseRange(CloseRangeRequest) returns (CloseRangeResponse);
+  // 开发环境调刷新池存活上限与刷新快慢（P1-S07，只在 dev、test 生效）。
+  rpc SetSpawnTuning(SetSpawnTuningRequest) returns (SetSpawnTuningResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -295,3 +297,27 @@ message CloseRangeRequest {
 
 // 服务端 → GM 页面（HTTP）：实例已销毁后返回。
 message CloseRangeResponse {}
+
+// GM 页面或开发脚本 → 服务端（HTTP）：开发环境调一个刷新池的怪物数量与刷新快慢（P1-S07，
+// DEC-2026-147），便于测手感。只在 dev、test 生效；staging、production 一律回 GM_DEBUG_DISABLED。
+// 调整只在内存、只对该地图实例，进程重启即回到配置值；每小时刷新预算照常生效。
+// alive_limit 为 0 表示保持当前值；respawn_scale_ratio_fp 为 0 表示保持当前值，否则是刷新窗口的倍率
+// （定点，10000 为配置窗口，5000 为一半时长）。新上限高于在场数量的差额立即排进待刷队列；
+// 低于时不移除已在场的怪，死一只少补一只，直到回到新上限。
+// 上限取自配置 world_runtime.gm_spawn_tuning_*（开发工具的工程上限）。
+// 失败：GM_DEBUG_DISABLED、WORLD_MAP_UNAVAILABLE、GM_CONFIG_ID_UNKNOWN（池不在该实例）、
+// GM_VALUE_OUT_OF_RANGE（超出调试上限）。
+message SetSpawnTuningRequest {
+  string map_instance_id = 1;
+  // 刷新池 ID（world/spawn_groups 行 id）。
+  string pool_id = 2;
+  uint32 alive_limit = 3;
+  uint32 respawn_scale_ratio_fp = 4;
+}
+
+// 服务端 → GM 页面（HTTP）：调整在地图循环里生效后返回生效值。
+message SetSpawnTuningResponse {
+  string pool_id = 1;
+  uint32 alive_limit = 2;
+  uint32 respawn_scale_ratio_fp = 3;
+}

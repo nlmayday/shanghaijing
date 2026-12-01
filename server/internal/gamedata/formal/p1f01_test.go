@@ -31,7 +31,7 @@ type qmjExpect struct {
 }
 
 var qmjSkills = []qmjExpect{
-	{"qmj_a0", 1, "SINGLE", 10000, 2200, -1, 1, 0, 0, 0, 0},
+	{"qmj_a0", 1, "SINGLE", 10000, 2200, -1, 1, 100, 0, 0, 0}, // windup 100: DEC-2026-148②⑥ (the design table gives none)
 	{"qmj_a1", 1, "SECTOR", 16000, 2500, 2500, 5, 250, 5000, 16000, 6},
 	{"qmj_a2", 2, "SINGLE", 7000, 6000, -1, 1, 200, 14000, 40000, 13},
 	{"qmj_a3", 3, "SECTOR", 18000, 3500, 3500, 5, 350, 9000, 18000, 7},

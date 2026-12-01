@@ -32,7 +32,7 @@ func TestReportHas26NumberedLinesAndExtras(t *testing.T) {
 		}
 		numbered++
 	}
-	if numbered != 26 || extra != 12 { // 5 rule extras + the two map checks (P1-S05) + monster asset IDs (ISS-155) + scope, telegraph, map bake (P1-D06) + net timeouts (DEC-2026-116)
+	if numbered != 26 || extra != 13 { // 5 rule extras + the two map checks (P1-S05) + monster asset IDs (ISS-155) + scope, telegraph, map bake (P1-D06) + net timeouts (DEC-2026-116) + basic timing (P1-S07)
 		t.Fatalf("%d numbered lines, %d extra", numbered, extra)
 	}
 }

@@ -153,6 +153,10 @@ type Entity struct {
 	CastSeq uint32
 	// BasicReady is when the next basic attack may start (05 §10.4).
 	BasicReady num.Millis
+	// Auto is the player's sustained basic attack; Buffered its submission
+	// held by the input buffer (P1-S07).
+	Auto     AutoAttack
+	Buffered BufferedCast
 	// GMSession: the player's session has GM permission (debug unlocks
 	// count only there or in a test range, DEC-2026-106①).
 	GMSession bool

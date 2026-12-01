@@ -120,6 +120,13 @@ func (f *fakeWorld) CloseRange(_ context.Context, by port.GMCaller, r *pb.CloseR
 	return &pb.CloseRangeResponse{}, nil
 }
 
+func (f *fakeWorld) SetSpawnTuning(_ context.Context, by port.GMCaller, r *pb.SetSpawnTuningRequest) (*pb.SetSpawnTuningResponse, error) {
+	if err := f.record("SetSpawnTuning", by, r); err != nil {
+		return nil, err
+	}
+	return &pb.SetSpawnTuningResponse{PoolId: r.GetPoolId(), AliveLimit: r.GetAliveLimit(), RespawnScaleRatioFp: r.GetRespawnScaleRatioFp()}, nil
+}
+
 func (f *fakeWorld) SubscribeCombatLog(_ context.Context, by port.GMCaller, r *pb.SubscribeCombatLogRequest, sink func(*pb.SubscribeCombatLogResponse) error) error {
 	if err := f.record("SubscribeCombatLog", by, r); err != nil {
 		return err

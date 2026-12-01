@@ -1,6 +1,9 @@
-# 技能 id 是专项编号的小写（ISS-081）。recovery_ms、部分技能的施放距离与目标上限专项未给，暂为 null（ISS-101）。
-# 普攻前摇专项未给，暂记 0（与 A 线 rules/skill/testdata 一致）。持续区域技能的伤害与治疗写在效果的每跳系数里，技能本身系数为 0。
+# 技能 id 是专项编号的小写（ISS-081）。部分技能的施放距离与目标上限专项未给，暂为 null（ISS-101）；
+# recovery_ms 专项未给的行由 P1-S07 填占位 0（与原先 null 按 0 处理一致，行内注释标“占位”，ISS-171）。
+# 普攻前摇专项未给，暂记 0（与 A 线 rules/skill/testdata 一致）；剑修普攻 qmj_a0 按 DEC-2026-148②⑥ 取前摇 100、后摇 150。持续区域技能的伤害与治疗写在效果的每跳系数里，技能本身系数为 0。
 # tags 里的 budget.<类型> 是 04§4.1 的预算类型，供预算检查用；预算例外清单在参数集 SKILL-SKILLS-V1。
+# tags 里的 feel.hit_heavy 是受击重档键（P1-S07）：带它的技能命中下发 DamageDealt.hit_weight = HEAVY，暴击也为重档，其余为轻档。
+# 占位，设计未给（ISS-171）：暂给 qmj_s1、qmj_s2（二者 impact_cue 为 fx_qmj_hit_heavy）。
 table: skills
 sources: [02_requirements/04§2.2, 02_requirements/04§4.1, 02_requirements/04§4.3, 02_requirements/04§5.2, 02_requirements/04§6.2, 02_requirements/04§7.2, 02_requirements/04§8.2, 02_requirements/04§9.2,
   02_requirements/05§7.0, 02_requirements/05§6.5]
@@ -32,9 +35,10 @@ rows:
   cast_type: BASIC_ATTACK
   target_rule: ENEMY
   range_m: 2.2
-  windup_ms: 0
-  commit_at_ms: 0
-  recovery_ms: 0
+  # 普攻起手（DEC-2026-148②⑥，P1-S07）：前摇 100、后摇 150，后摇可被其他技能打断（DEC-2026-150）；提交时刻加后摇不超过普攻间隔下限（CFG-X-BASIC-TIMING）。
+  windup_ms: 100
+  commit_at_ms: 100
+  recovery_ms: 150
   cooldown_ms: 0
   cancel_rule: DEFAULT
   movement_rule: null
@@ -268,7 +272,7 @@ rows:
   combat_log_key: loc.combat_log.skill.qmj_a3
 - id: qmj_s1
   display_name_key: loc.skill.qmj_s1.name
-  tags: [budget.heavy_burst]
+  tags: [budget.heavy_burst, feel.hit_heavy]
   skill_id: qmj_s1
   behavior_id: qmj_s1 # P1-F02：消耗破绽增伤
   class_owner: qmj
@@ -331,7 +335,7 @@ rows:
   combat_log_key: loc.combat_log.skill.qmj_s1
 - id: qmj_s2
   display_name_key: loc.skill.qmj_s2.name
-  tags: [budget.displacement]
+  tags: [budget.displacement, feel.hit_heavy]
   skill_id: qmj_s2
   behavior_id: qmj_s2 # P1-F02：目标须带破绽
   class_owner: qmj
@@ -536,7 +540,7 @@ rows:
   range_m: 2
   windup_ms: 0
   commit_at_ms: 0
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 0
   cancel_rule: DEFAULT
   movement_rule: null
@@ -598,7 +602,7 @@ rows:
   range_m: 0
   windup_ms: 400
   commit_at_ms: 400
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 10000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -660,7 +664,7 @@ rows:
   range_m: 0
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 18000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -722,7 +726,7 @@ rows:
   range_m: 4
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: DASH
@@ -785,7 +789,7 @@ rows:
   range_m: 0
   windup_ms: 400
   commit_at_ms: 400
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 22000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -847,7 +851,7 @@ rows:
   range_m: 6
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 24000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -909,7 +913,7 @@ rows:
   range_m: 0
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 16000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -971,7 +975,7 @@ rows:
   range_m: 0
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 18000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1033,7 +1037,7 @@ rows:
   range_m: 7
   windup_ms: 0
   commit_at_ms: 0
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 0
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1095,7 +1099,7 @@ rows:
   range_m: 6
   windup_ms: 450
   commit_at_ms: 450
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 10000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1157,7 +1161,7 @@ rows:
   range_m: 7
   windup_ms: 400
   commit_at_ms: 400
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 8000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1219,7 +1223,7 @@ rows:
   range_m: 7
   windup_ms: 350
   commit_at_ms: 350
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1281,7 +1285,7 @@ rows:
   range_m: null
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 12000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1343,7 +1347,7 @@ rows:
   range_m: 0
   windup_ms: 800
   commit_at_ms: 800
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 22000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1405,7 +1409,7 @@ rows:
   range_m: null
   windup_ms: 500
   commit_at_ms: 500
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 16000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1467,7 +1471,7 @@ rows:
   range_m: 7
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 22000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1529,7 +1533,7 @@ rows:
   range_m: 7
   windup_ms: 0
   commit_at_ms: 0
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 0
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1591,7 +1595,7 @@ rows:
   range_m: 4
   windup_ms: 250
   commit_at_ms: 250
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 6000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1653,7 +1657,7 @@ rows:
   range_m: 7
   windup_ms: 500
   commit_at_ms: 500
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 11000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1715,7 +1719,7 @@ rows:
   range_m: 4.5
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 15000
   cancel_rule: DEFAULT
   movement_rule: DASH
@@ -1778,7 +1782,7 @@ rows:
   range_m: 7
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 10000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1840,7 +1844,7 @@ rows:
   range_m: null
   windup_ms: 650
   commit_at_ms: 650
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 20000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1902,7 +1906,7 @@ rows:
   range_m: 7
   windup_ms: 500
   commit_at_ms: 500
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 16000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -1964,7 +1968,7 @@ rows:
   range_m: 6
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 20000
   cancel_rule: DEFAULT
   movement_rule: RETURN_POINT
@@ -2027,7 +2031,7 @@ rows:
   range_m: 4
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 14000
   cancel_rule: DEFAULT
   movement_rule: DASH
@@ -2091,7 +2095,7 @@ rows:
   range_m: 5
   windup_ms: 400
   commit_at_ms: 400
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 18000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -2154,7 +2158,7 @@ rows:
   range_m: 0
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 20000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -2217,7 +2221,7 @@ rows:
   range_m: 6
   windup_ms: 800
   commit_at_ms: 800
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 18000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -2280,7 +2284,7 @@ rows:
   range_m: 0
   windup_ms: 300
   commit_at_ms: 300
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 20000
   cancel_rule: DEFAULT
   movement_rule: null
@@ -2343,7 +2347,7 @@ rows:
   range_m: 5
   windup_ms: 200
   commit_at_ms: 200
-  recovery_ms: null
+  recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 16000
   cancel_rule: DEFAULT
   movement_rule: DASH

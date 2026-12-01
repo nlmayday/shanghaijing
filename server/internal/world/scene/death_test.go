@@ -217,6 +217,7 @@ func TestMonsterDeath(t *testing.T) {
 	r.dummy.Combat.HP = 1
 	id := r.dummy.ID
 	r.tick(r.submit("qmj_a0", id))
+	r.ticks(2) // the 100 ms windup (DEC-2026-148⑥)
 	d := r.deathsOf(id)
 	if _, ok := r.sc.Entities().Get(id); ok {
 		t.Fatal("dead monster still in the table")

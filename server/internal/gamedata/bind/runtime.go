@@ -53,6 +53,21 @@ type WorldRuntime struct {
 	// (DEC-2026-141③; placeholders, ISS-169).
 	BodyRadius        num.Millimetres
 	BodyRadiusMonster num.Millimetres
+	// Feel and dev tuning (P1-S07, DEC-2026-147/148), all placeholders:
+	// CastInputBuffer (world_runtime.cast_input_buffer_ms) holds a skill
+	// submission that early before the caster is ready;
+	// DevDownlinkTickBudgetBytes (dev_downlink_tick_budget_bytes) replaces
+	// DownlinkTickBudgetBytes in dev and test; GMSpawnMaxCount
+	// (gm_spawn_max_count) bounds one GM SpawnMonster; GMSpawnAliveMax and
+	// GMRespawnScaleMin/Max (gm_spawn_tuning_alive_max,
+	// gm_spawn_tuning_respawn_scale_min_ratio_fp, _max_ratio_fp) bound
+	// SetSpawnTuning.
+	CastInputBuffer            num.Millis
+	DevDownlinkTickBudgetBytes int64
+	GMSpawnMaxCount            int64
+	GMSpawnAliveMax            int64
+	GMRespawnScaleMin          num.RatioFP
+	GMRespawnScaleMax          num.RatioFP
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -206,7 +221,11 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		BodyRadius:        p.metres("world_runtime.body_radius_m"),
 		BodyRadiusMonster: p.metres("world_runtime.body_radius_monster_m"),
 	}
+	bindFeel(p, &out)
 	if err := p.done(); err != nil {
+		return WorldRuntime{}, err
+	}
+	if err := checkFeel(out); err != nil {
 		return WorldRuntime{}, err
 	}
 	if out.TickHz < 1 || out.ZoneQueueCap < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
@@ -224,6 +243,26 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 			WorldRuntimeSet, out.SpawnMaxAttempts, out.SpawnClearance, out.SpawnSafeZoneMargin, out.DownlinkTickBudgetBytes)
 	}
 	return out, nil
+}
+
+// bindFeel reads the feel and dev tuning keys of WORLD-RUNTIME-V1 (P1-S07).
+func bindFeel(p *paramReader, out *WorldRuntime) {
+	out.CastInputBuffer = p.millis("world_runtime.cast_input_buffer_ms")
+	out.DevDownlinkTickBudgetBytes = p.int("world_runtime.dev_downlink_tick_budget_bytes")
+	out.GMSpawnMaxCount = p.int("world_runtime.gm_spawn_max_count")
+	out.GMSpawnAliveMax = p.int("world_runtime.gm_spawn_tuning_alive_max")
+	out.GMRespawnScaleMin = num.RatioFP(p.int("world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp"))
+	out.GMRespawnScaleMax = num.RatioFP(p.int("world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp"))
+}
+
+func checkFeel(out WorldRuntime) error {
+	if out.CastInputBuffer < 0 || out.DevDownlinkTickBudgetBytes < 1 || out.GMSpawnMaxCount < 1 || out.GMSpawnAliveMax < 1 ||
+		out.GMRespawnScaleMin < 1 || out.GMRespawnScaleMax < out.GMRespawnScaleMin {
+		return fmt.Errorf("bind %s: feel and dev tuning out of range: buffer %d ms, dev budget %d bytes, GM spawn %d, alive %d, respawn scale %d..%d",
+			WorldRuntimeSet, out.CastInputBuffer, out.DevDownlinkTickBudgetBytes, out.GMSpawnMaxCount, out.GMSpawnAliveMax,
+			out.GMRespawnScaleMin, out.GMRespawnScaleMax)
+	}
+	return nil
 }
 
 // BindWorldNet binds WORLD-NET-V1.

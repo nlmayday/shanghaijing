@@ -36,3 +36,10 @@ params:
   # 占位，设计未给（DEC-2026-141③）。
   world_runtime.body_radius_m: {type: _m, value: 0.5}
   world_runtime.body_radius_monster_m: {type: _m, value: 1}
+  # 占位，设计未给（P1-S07）。
+  world_runtime.cast_input_buffer_ms: {type: _ms, value: 150}
+  world_runtime.dev_downlink_tick_budget_bytes: {type: _bytes, value: 4096}
+  world_runtime.gm_spawn_max_count: {type: _count, value: 50}
+  world_runtime.gm_spawn_tuning_alive_max: {type: _count, value: 60}
+  world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp: {type: _ratio_fp, value: 500}
+  world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp: {type: _ratio_fp, value: 100000}

@@ -91,6 +91,7 @@ message Envelope {
     SkillSubmit skill_submit = 104 [(payload_class) = PAYLOAD_CLASS_SKILL];
     SkillCancel skill_cancel = 105 [(payload_class) = PAYLOAD_CLASS_SKILL];
     RespawnRequest respawn_request = 106 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    AutoAttack auto_attack = 107 [(payload_class) = PAYLOAD_CLASS_SKILL];
 
     // 世界下行（服务端 → 客户端）
     WorldSnapshot world_snapshot = 200 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
@@ -167,6 +168,21 @@ message HandshakeResponse {
   // 服务端丢弃不再执行。记录保留 disconnect_timeout_ms。
   uint64 resume_last_seq = 15;
   bool resume_seq_known = 16;
+  // 位移预算参数（P1-S07）：客户端据此调本地预测，不写死。取自配置 anti_cheat_rules。
+  MoveBudget move_budget = 17;
+}
+
+// 服务端校验移动所用的位移预算参数（anti_cheat_rules，05_technology/01 §8.1）。只影响客户端预测，
+// 权威判定仍在服务端。回拉阈值见 HandshakeResponse.correction_threshold_mm。
+message MoveBudget {
+  // 移速容差（move_tolerance_ratio_fp，定点倍率，10000 = 1 倍）：预算按权威移速乘它累积。
+  int64 tolerance_ratio_fp = 1;
+  // 预算桶窗口（move_bucket_window_ms）：桶最多攒这么长时间的路程。
+  int64 bucket_window_ms = 2;
+  // 预算桶余量（move_bucket_slack_m 换算毫米）。
+  int64 bucket_slack_mm = 3;
+  // 滞后阈值（lag_threshold_ms）：上报的转向点落在权威轨迹最近这么长时间内时被采纳。
+  int64 lag_threshold_ms = 4;
 }
 
 // 客户端 → 服务端：心跳。按 heartbeat_interval_ms 发送。
