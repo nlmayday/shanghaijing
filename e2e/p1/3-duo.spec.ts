@@ -5,8 +5,9 @@ import { expect, test } from "@playwright/test";
 import { aliveMonstersNear, nearestDamagedMonster } from "./combat";
 import { credentialsOf, enterAs, enterFromRoster, loginUI, openDevice, ROLE_JIA, ROLE_YI, type Player } from "./players";
 import { webBaseURL } from "../tests/targets";
+import { ensureAlive } from "../tests/world-entry";
 import { FAR_FROM_QUIET, QUIET, TRAIN } from "./w01";
-import { deaths, debugSelf, dist, entities, hitTarget, monsterById, pickHostile, position, targetHp, walkTo, type Pos } from "./world";
+import { deaths, debugSelf, dist, entities, hitsTaken, hitTarget, monsterById, pickHostile, position, targetHp, walkTo, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -14,6 +15,11 @@ test.describe.configure({ mode: "serial" });
 /** 可见范围（试玩清单第 8 步）：40 米内一定互相看见，超过 44 米一定看不见。 */
 const SEE_M = 40;
 const UNSEE_M = 44;
+/**
+ * 距离读的是两端画面上的位置（本地预测在服务端前面一点），视野边上会差几十厘米：
+ * 只在离边 1.5 米以内才断言“必须看见”（2026-12-02 开发机 39.8 米处一次没看见）。
+ */
+const SEE_EDGE_M = 1.5;
 /** 刷新 8–12 秒；两端再各放宽一点给检测与网络延迟。 */
 const RESPAWN_MIN_S = 8 - 1.5;
 const RESPAWN_MAX_S = 12 + 3;
@@ -43,9 +49,9 @@ async function sees(viewer: Player, otherId: string): Promise<boolean> {
 }
 
 test("第 8 步 乙走到甲附近：40 米内互相看见对方角色和名字；乙走远超过 44 米后从甲的画面消失", async () => {
-  test.setTimeout(180_000);
-  await walkTo(jia.page, QUIET, { arriveM: 2, timeoutMs: 90_000 });
-  await walkTo(yi.page, { x: QUIET.x + 3, y: QUIET.y }, { arriveM: 2, timeoutMs: 90_000 });
+  test.setTimeout(240_000);
+  // 上一轮可能停在练功点：进世界时就在狐灵堆里，走出来的路上会被打倒，倒下就复活再走。
+  await Promise.all([reachAlive(jia, QUIET), reachAlive(yi, { x: QUIET.x + 3, y: QUIET.y })]);
   const a = await debugSelf(jia.page);
   const b = await debugSelf(yi.page);
   await expect.poll(async () => (await entities(jia.page)).find((e) => e.id === b.id)?.name, { message: "甲应看见乙和乙的名字" }).toBe(b.name);
@@ -57,7 +63,9 @@ test("第 8 步 乙走到甲附近：40 米内互相看见对方角色和名字�
     timeoutMs: 90_000,
     onStep: async (p: Pos) => {
       const d = dist(p, jiaAt);
-      if (d <= SEE_M) expect(await sees(jia, b.id), `相距 ${d.toFixed(1)} 米时甲应看见乙`).toBe(true);
+      // 38.5 米内必须看见、44 米外（同样留 1.5 米边）必须消失；中间的模糊带不断言（总指挥 2026-12-02）。
+      if (d <= SEE_M - SEE_EDGE_M) expect(await sees(jia, b.id), `相距 ${d.toFixed(1)} 米时甲应看见乙`).toBe(true);
+      if (d > UNSEE_M + SEE_EDGE_M) expect(await sees(jia, b.id), `相距 ${d.toFixed(1)} 米时乙应已从甲的画面消失`).toBe(false);
       return false;
     },
   });
@@ -68,11 +76,35 @@ test("第 8 步 乙走到甲附近：40 米内互相看见对方角色和名字�
 // 用开发练功点（怪少：最多 3 只青丘狐灵加两根木桩，补怪窗口与草谷相同，都是 respawn.normal）：
 // 草谷刷怪带怪多，甲在测试中途会被群殴打死（2026-12-01 开发机实测）。木桩生命十万、不会死，只打怪。
 const REAL_MONSTER = (t: { hpMax: number }): boolean => t.hpMax < TRAIN_DUMMY_HP;
+const REACH_TRIES = 2;
+/** 练功点（56,28）西边、营地安全区（圆心 28,28，半径 18）里面的会合点。 */
+const TRAIN_STAGING = { x: 44, y: 28 } as const;
+
+/** 走到 to；到了发现已倒下（或途中倒下走不动）就复活再走，最多 REACH_TRIES 次。 */
+async function reachAlive(p: Player, to: Pos): Promise<void> {
+  const falls: string[] = [];
+  for (let i = 0; i < REACH_TRIES; i++) {
+    await ensureAlive(p.page);
+    const walked = await walkTo(p.page, to, { arriveM: 2, timeoutMs: 120_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (walked && (await p.page.getByTestId("hud-self").getAttribute("data-alive")) === "true") return;
+    // 倒下：把是谁打的记进报告（试炼凶傀追出刷新点是后端缺陷，路过刷怪带被追打按脚本加固处理）。
+    const hits = await hitsTaken(p.page);
+    falls.push(hits);
+    test.info().annotations.push({ type: "倒下", description: `走向 ${to.x},${to.y} 第 ${i + 1} 次：${hits}` });
+  }
+  throw new Error(`${REACH_TRIES} 次都没能活着走到 ${to.x}, ${to.y}（途中被打倒）；每次倒下前受到的伤害：${falls.join(" | ")}`);
+}
 
 test("第 13 步 甲乙合打同一只怪：两端生命同步下降，两端在同一服务端 tick 收到死亡；8 到 12 秒后同一刷怪带补出新怪", async () => {
-  test.setTimeout(240_000);
-  await walkTo(jia.page, TRAIN, { arriveM: 2, timeoutMs: 90_000 });
-  await walkTo(yi.page, { x: TRAIN.x - 2, y: TRAIN.y }, { arriveM: 2, timeoutMs: 120_000 });
+  test.setTimeout(300_000);
+  // 走到练功点途中会经过刷怪带，可能被打倒（2026-12-02 开发机甲乙都在练功点倒下）：倒下就复活再走一次。
+  // 先在营地安全区边上会合，再一起走最后一段、到了马上开打：先到的人在点上干站会被练功点的三只狐灵围殴致死
+  // （2026-12-02 开发机连续两轮：甲倒在 55.6,28.8，身边是三只满血 m101，不是试炼凶傀）。
+  await Promise.all([reachAlive(jia, TRAIN_STAGING), reachAlive(yi, { x: TRAIN_STAGING.x, y: TRAIN_STAGING.y + 2 })]);
+  await Promise.all([reachAlive(jia, TRAIN), reachAlive(yi, { x: TRAIN.x - 2, y: TRAIN.y })]);
   const band = (): Promise<readonly { id: string }[]> => aliveMonstersNear(jia.page, TRAIN, TRAIN_BAND_M);
   const known = new Set((await band()).map((m) => m.id));
   await pickHostile(jia.page, REAL_MONSTER);

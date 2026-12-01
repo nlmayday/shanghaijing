@@ -20,6 +20,11 @@ const AT_WALL_M = 1.5;
 const EDGE_TOL_M = 0.05;
 const CLICK_MOVE_PX = 220;
 const STILL_TOL_M = 0.6;
+/**
+ * 第 7 步松开 W 后的停稳容差：要区分的是“沿点地路线继续走”（1.5 秒约 6 米）与停步对账；
+ * 停步消息走发包闸门、服务端多走的一小段会以平滑纠正收回（纠偏阈值 1 米），2026-12-02 开发机实测 0.601 米。
+ */
+const STOP_SETTLE_M = 1;
 const OFFLINE_MS = 5_000;
 const CD_TOL_S = 1.5;
 
@@ -29,6 +34,10 @@ const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
 const MP_REGEN_WAIT_MS = 5_000;
 /** 第 6 步补充：连续走动的时长（A 线复现：每 50 毫秒重发时 20 秒内出现 3–6 米 DRIFT）。 */
 const LONG_WALK_MS = 20_000;
+/** 第 12 步：站定后怪物离我多走开这么多米才算在回位（不是在追）。 */
+const LEASH_AWAY_M = 2;
+/** 第 12 步：站定后最多等这么久看怪脱战。 */
+const LEASH_WAIT_MS = 15_000;
 const DIE_WITHIN_MS = 30_000;
 
 let jia: Player;
@@ -81,6 +90,24 @@ test("第 6 步（补）WASD 来回走 20 秒：没有 DRIFT 纠正，连接一�
   expect(await netStatus(page)).toBe("online");
 });
 
+test("第 6 步（补）按住 W 时窗口失焦：角色停下，不会一直走", async () => {
+  const { page } = jia;
+  await walkTo(page, SPAWN, { arriveM: 3 });
+  const start = await settle(page);
+  await page.keyboard.down("KeyW");
+  try {
+    await page.waitForTimeout(400);
+    // 失焦后浏览器不再送松键事件：只派发 blur，W 在 Playwright 这边保持按下。
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    const stoppedAt = await position(page);
+    expect(dist(stoppedAt, start), "失焦前角色在走").toBeGreaterThan(0.5);
+    await page.waitForTimeout(1_500);
+    expect(dist(await position(page), stoppedAt), "失焦后角色应停下").toBeLessThanOrEqual(STOP_SETTLE_M);
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
+});
+
 test("第 7 步 左键点地沿路走到该点；途中按 WASD 立即取消点地移动", async () => {
   const { page } = jia;
   await walkTo(page, { x: CLIFF_APPROACH.x + 5, y: CLIFF_APPROACH.y }, { arriveM: 1.5 });
@@ -98,8 +125,13 @@ test("第 7 步 左键点地沿路走到该点；途中按 WASD 立即取消点�
   expect(dist(moving, to), "点远处后角色在走").toBeGreaterThan(0.5);
   await holdKeys(page, ["KeyW"], 150);
   const stoppedAt = await position(page);
+  const fixesBefore = (await corrections(page)).length;
   await page.waitForTimeout(1_500);
-  expect(dist(await position(page), stoppedAt), "松开 W 后不再沿点地路线继续走").toBeLessThanOrEqual(STILL_TOL_M);
+  const fixes = JSON.stringify((await corrections(page)).slice(fixesBefore));
+  const slide = dist(await position(page), stoppedAt);
+  // 松键后的滑动距离与纠正原因（总指挥 2026-12-02：手感问题，记分布；平均超过 0.3 米另记 C 线手感缺陷）。
+  test.info().annotations.push({ type: "松键滑动", description: `${slide.toFixed(3)} 米；纠正：${fixes}` });
+  expect(slide, `松开 W 后不再沿点地路线继续走：滑了 ${slide.toFixed(3)} 米；停下后的位置纠正：${fixes}`).toBeLessThanOrEqual(STOP_SETTLE_M);
 });
 
 test("第 9 步 草谷刷怪带看到青丘狐灵和山魈；选中一只，目标框显示名称、层级、生命、距离", async () => {
@@ -158,18 +190,28 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   const m = await nearestDamagedMonster(page);
   if (m === undefined) throw new Error("没有正在打的怪");
   let lowest = m.hp;
-  let leashed = false;
   await walkTo(page, QUIET, {
     arriveM: 2,
-    onStep: async (p) => {
+    onStep: async () => {
       const now = await monsterById(page, m.id);
       if (now === undefined || !now.alive) throw new Error("脱战前怪物离开视野或死了");
       lowest = Math.min(lowest, now.hp);
-      leashed = now.hp > lowest || dist(now, p) > 8;
-      return leashed;
+      return false;
     },
   });
-  expect(leashed, "走到营地外空地时怪物应已脱战").toBe(true);
+  // 站定后看怪：生命回升，或离我越来越远（往出生点走）才算脱战回位；还在靠近说明仍在追，普攻照样打得动。
+  const me = await settle(page);
+  const first = await monsterById(page, m.id);
+  if (first === undefined) throw new Error("走到空地后怪物离开了视野");
+  await expect
+    .poll(
+      async () => {
+        const now = await monsterById(page, m.id);
+        return now !== undefined && (now.hp > lowest || dist(now, me) > dist(first, me) + LEASH_AWAY_M);
+      },
+      { timeout: LEASH_WAIT_MS, message: `站在 ${me.x},${me.y} 等怪脱战：怪应往回走或回血` },
+    )
+    .toBe(true);
   // 回位途中再普攻：服务端拒绝或不掉血，生命只升不降，直到回满。
   if ((await targetHp(page)) === null) await pickHostile(page, (t) => t.hp < t.hpMax);
   await page.keyboard.press("Space");
