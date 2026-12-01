@@ -356,4 +356,37 @@ describe("mapShapeOf", () => {
       { x: 3, y: 4, r: 2 },
     ]);
   });
+
+  it("地形底图取烘焙产物的地表材质层（默认材质、区域、路线，毫米换成米），不新增协议", () => {
+    const bake = parseBakedMap(readSampleJson("expected.bake.json"));
+    const ground = {
+      defaultMaterial: "grass",
+      areas: [{ material: "stone", pointsMm: [[0, 0], [4000, 0], [4000, 2000]] as const }],
+      paths: [{ material: "dirt", pointsMm: [[1000, 1000], [9000, 1000]] as const, widthMm: 3000 }],
+    };
+    const shape = mapShapeOf({ ...bake, ground }, false);
+    expect(shape.ground).toEqual({
+      defaultMaterial: "grass",
+      areas: [{ material: "stone", points: [[0, 0], [4, 0], [4, 2]] }],
+      paths: [{ material: "dirt", points: [[1, 1], [9, 1]], width: 3 }],
+    });
+  });
+
+  it("阻挡轮廓取烘焙产物的阻挡边（逆时针多边形，换成米）", () => {
+    const bake = parseBakedMap(readSampleJson("expected.bake.json"));
+    expect(bake.blockers.length).toBeGreaterThan(0);
+    const shape = mapShapeOf(bake, false);
+    expect(shape.blockers).toHaveLength(bake.blockers.length);
+    const edges = bake.blockers[0]?.edges ?? [];
+    expect(shape.blockers[0]).toEqual(edges.map(([x, y]) => [x / 1000, y / 1000]));
+  });
+});
+
+describe("小地图朝向", () => {
+  it("自身朝向取本地预测的朝向（实时），没有时退回权威朝向", () => {
+    const state = createWorldStore(TEST_PARAMS);
+    state.applyEnvelope(snapshotEnvelope(100, []), 0);
+    expect(readHudView(state.get(), null, { x: 5, y: 6, facingMdeg: 45000 }, "ok").selfFacingMdeg).toBe(45000);
+    expect(readHudView(state.get(), null, { x: 5, y: 6 }, "ok").selfFacingMdeg).toBe(90000);
+  });
 });

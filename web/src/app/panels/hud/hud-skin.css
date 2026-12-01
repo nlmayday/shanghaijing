@@ -175,7 +175,7 @@
 }
 
 /* —— 小地图：金框、内凹、自身点带辉光 —— */
-.hud-map {
+.hud-map-wrap {
   border: var(--border-hairline) solid var(--c-gold-line);
   background: var(--c-glass);
   box-shadow: var(--sh-inset), var(--sh-hud), inset 0 0 calc(12 * var(--u)) var(--c-ink);

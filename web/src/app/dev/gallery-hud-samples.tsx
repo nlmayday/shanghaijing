@@ -15,11 +15,27 @@ import type { SampleState } from "./gallery-samples";
 const noop = (): void => undefined;
 const telemetry = createBufferedTelemetry();
 
+// 样张地图：与开发图 w01 同样的布局要素（营地石板、泥路、草地底、西侧山崖阻挡、刷怪带）。
 export const SAMPLE_MAP: HudMapShape = {
   widthM: 120,
   heightM: 90,
   safeZones: [{ kind: "circle", x: 25, y: 25, r: 14 }],
   spawnAreas: [{ x: 70, y: 55, r: 12 }],
+  ground: {
+    defaultMaterial: "grass",
+    areas: [
+      { material: "stone", points: [[16, 18], [34, 16], [36, 32], [18, 34]] },
+      { material: "shallow_water", points: [[92, 10], [112, 8], [114, 24], [96, 28]] },
+    ],
+    paths: [
+      { material: "dirt", points: [[30, 28], [48, 38], [62, 50], [70, 55]], width: 3 },
+      { material: "dirt", points: [[25, 32], [22, 55], [28, 80]], width: 3 },
+    ],
+  },
+  blockers: [
+    [[2, 40], [10, 40], [12, 88], [2, 88]],
+    [[84, 64], [98, 62], [100, 74], [86, 76]],
+  ],
 };
 
 const SELF = { name: t("loc.ui.gallery.sample.role_a"), realmNode: 3, hp: 82, hpMax: 120, mp: 36, mpMax: 60, shield: 0, alive: true, inSafeZone: false, statuses: [] } as const;

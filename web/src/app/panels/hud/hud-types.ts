@@ -91,6 +91,8 @@ export interface HudView {
   readonly target: HudTarget | null;
   readonly net: NetLevel;
   readonly selfPos: { readonly x: number; readonly y: number };
+  /** 自身朝向（毫度，0 朝东、逆时针为正），小地图箭头用。 */
+  readonly selfFacingMdeg: number;
   readonly dots: readonly HudDot[];
   /** 视野内是否有可切换的目标（目标切换按钮的可用性）。 */
   readonly canCycle: boolean;
@@ -113,12 +115,24 @@ export interface HudSpawnArea {
   readonly r: number;
 }
 
+/** 小地图底图的地表材质层（米）：默认材质铺满，再依次盖区域、路线（与世界地面同一份烘焙数据）。 */
+export interface HudGround {
+  readonly defaultMaterial: string;
+  readonly areas: readonly { readonly material: string; readonly points: readonly (readonly [number, number])[] }[];
+  readonly paths: readonly { readonly material: string; readonly points: readonly (readonly [number, number])[]; readonly width: number }[];
+}
+
+export const EMPTY_GROUND: HudGround = { defaultMaterial: "grass", areas: [], paths: [] };
+
 export interface HudMapShape {
   readonly widthM: number;
   readonly heightM: number;
   readonly safeZones: readonly HudZone[];
   /** 刷怪池：来自烘焙产物的刷怪圆，让玩家知道往哪走找怪。 */
   readonly spawnAreas: readonly HudSpawnArea[];
+  readonly ground: HudGround;
+  /** 阻挡轮廓（米，逆时针多边形）。 */
+  readonly blockers: readonly (readonly (readonly [number, number])[])[];
 }
 
 export const IDLE_LINK: HudLink = { rttMs: null, attempt: 0, lost: null, canRetry: false };
@@ -129,6 +143,7 @@ export const EMPTY_HUD_VIEW: HudView = {
   target: null,
   net: "ok",
   selfPos: { x: 0, y: 0 },
+  selfFacingMdeg: 0,
   dots: [],
   canCycle: false,
   link: IDLE_LINK,
