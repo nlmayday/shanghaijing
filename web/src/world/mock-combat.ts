@@ -17,11 +17,11 @@ const MM_PER_M = 1000;
 const MDEG_PER_DEG = 1000;
 const SELF_PERIOD_MS = 1300;
 const MONSTER_PERIOD_MS = 1700;
-/** P1-S07 定的参考时长：怪物普攻前摇、后摇各 350；剑修普攻前摇 150、后摇 150（配置合入前模拟源先用它）。 */
+/** P1-S07 定的参考时长：怪物普攻前摇、后摇各 350；剑修普攻前摇 100、后摇 150（配置合入前模拟源先用它，画面只读事件里的时刻）。 */
 const MONSTER_WINDUP_MS = 350;
 const MONSTER_RECOVERY_MS = 350;
 const BASIC_SKILL = "qmj_a0";
-const BASIC_WINDUP_MS = 150;
+const BASIC_WINDUP_MS = 100;
 const BASIC_RECOVERY_MS = 150;
 const MONSTER_SKILL = "mock_monster_bite";
 const MONSTER_REACH_M = 3;

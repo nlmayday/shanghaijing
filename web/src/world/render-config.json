@@ -30,19 +30,24 @@
   "overheadScreenNote": "P1 v0.1 起头顶名字、生命条与伤害数字按屏幕像素固定大小（上面 labelFontPx、hpBar*、overheadGapPx 与 damageNumbers 的像素都是屏幕像素），不随镜头档位与窗口缩放变化；uiScaleMin/Max 是界面系数的夹取范围",
   "uiScaleMin": 0.25,
   "uiScaleMax": 4,
-  "groundNote": "程序化地面（地表图集到之前的占位，P1 v0.1）：按格坐标哈希，确定性。cellM 色块格边长（米）；patchM 明暗斑块的噪声尺度；tones 明暗档数；dirtM、dirtBand 泥地色带（脊状噪声，取值离 0.5 小于 dirtBand 的成带）；decorChance 每平方米一个点缀的概率，tuftShare 其中小草的占比（其余碎石）；chunkM 分块边长，只显示镜头附近的块；seed 种子",
+  "groundNote": "程序化地面（地表图集到之前的占位，P1 v0.1）：按格坐标哈希，确定性；按材质画（材质名与烘焙地表层一致：grass、dirt、stone、shallow_water，不认识的按 grass）。cellM 色块格边长（米）；patchM 明暗斑块的噪声尺度；materials 每种材质的明暗档调色板键（tokens 的 --world-*，由暗到亮）、点缀概率（每平方米）与点缀种类占比、是否画石缝；demoDirtM、demoDirtBand 是没有烘焙地表数据时演示分布里的泥路（脊状噪声，取值离 0.5 小于 band 的成带）；chunkM 分块边长，只显示镜头附近的块；seed 种子",
   "ground": {
     "cellM": 1,
     "patchM": 9,
-    "tones": 4,
-    "dirtM": 46,
-    "dirtBand": 0.035,
-    "decorChance": 0.12,
-    "tuftShare": 0.7,
+    "materials": {
+      "grass": { "tones": ["ground-dark", "ground", "ground-light", "ground-lighter"], "decorChance": 0.12, "decor": { "tuft": 0.7, "pebble": 0.3 }, "seam": false },
+      "dirt": { "tones": ["dirt-dark", "dirt", "dirt-light"], "decorChance": 0.06, "decor": { "pebble": 1 }, "seam": false },
+      "stone": { "tones": ["stone-dark", "stone", "stone-light"], "decorChance": 0, "decor": {}, "seam": true },
+      "shallow_water": { "tones": ["water", "water-light"], "decorChance": 0.05, "decor": { "ripple": 1 }, "seam": false }
+    },
+    "demoDirtM": 46,
+    "demoDirtBand": 0.035,
     "chunkM": 22,
     "seed": 20261201,
     "tuftHeightPx": 5,
-    "pebbleRadiusPx": 1.6
+    "pebbleRadiusPx": 1.6,
+    "rippleRadiusPx": 4,
+    "seamLinePx": 1
   },
   "hoverNote": "悬停与选中标记（P1 v0.1）：选中强于悬停。半径米，线宽像素",
   "marks": {
