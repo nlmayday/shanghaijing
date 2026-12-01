@@ -1,12 +1,65 @@
+/*
+ * 面板与框（.ui-panel、.ui-frame 同一套材质）：玄玉渐变底叠云纹、古铜细描边、内侧丝光、外投影，
+ * 左上与右下两个金色角饰。.ui-frame 给不需要标题栏的容器（登录卡、角色卡、HUD 框）用。
+ */
+.ui-panel,
+.ui-frame {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-inset), var(--sh-panel);
+  color: var(--c-text);
+}
+
 .ui-panel {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  background: var(--c-surface);
-  border: var(--border-hairline) solid var(--c-border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-panel);
-  color: var(--c-text);
+}
+
+.ui-panel::before,
+.ui-panel::after,
+.ui-frame::before,
+.ui-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: var(--corner-size);
+  height: var(--corner-size);
+  border: var(--border-thick) solid var(--c-gold-bright);
+  pointer-events: none;
+}
+
+.ui-panel::before,
+.ui-frame::before {
+  top: calc(-1 * var(--border-thick));
+  left: calc(-1 * var(--border-thick));
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.ui-panel::after,
+.ui-frame::after {
+  right: calc(-1 * var(--border-thick));
+  bottom: calc(-1 * var(--border-thick));
+  border-top: 0;
+  border-left: 0;
+}
+
+/* 毛玻璃变体：压在插画或世界画面上，透出底图。 */
+.ui-frame--glass {
+  background: var(--pattern-cloud), var(--c-glass);
+  background-size: var(--pattern-cloud-size), auto;
+  backdrop-filter: blur(calc(6 * var(--u)));
+}
+
+/* 选中或强调：金描边加辉光。 */
+.ui-frame--active {
+  border-color: var(--c-gold);
+  box-shadow: var(--sh-inset), var(--sh-panel), var(--sh-glow);
 }
 
 .ui-panel__header {
@@ -15,13 +68,18 @@
   justify-content: space-between;
   gap: var(--sp-2);
   padding-left: var(--sp-4);
-  border-bottom: var(--border-hairline) solid var(--c-border);
+  border-bottom: var(--border-hairline) solid var(--c-gold-faint);
+  background: linear-gradient(180deg, var(--c-gold-faint), transparent);
 }
 
 .ui-panel__title {
   margin: 0;
+  font-family: var(--font-title);
   font-size: var(--fs-title);
   font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  color: var(--c-gold-bright);
+  text-shadow: var(--sh-text);
 }
 
 .ui-panel__close {
@@ -34,6 +92,11 @@
   background: transparent;
   color: var(--c-text-dim);
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.ui-panel__close:hover {
+  color: var(--c-gold-bright);
 }
 
 .ui-panel__close-mark {

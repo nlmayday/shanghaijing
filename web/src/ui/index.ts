@@ -12,3 +12,5 @@ export { Tabs, type TabDef, type TabsProps } from "./Tabs";
 export { TextField, type TextFieldProps } from "./TextField";
 export { Toast, ToastRegion, type ToastKind, type ToastProps } from "./Toast";
 export type { QualityId, ViewKind, ViewState } from "./types";
+export { ArtImage } from "./ArtImage";
+export { Frame } from "./Frame";

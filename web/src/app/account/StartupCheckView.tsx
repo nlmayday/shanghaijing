@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 import { t } from "../../i18n";
-import { Button, StateView } from "../../ui";
+import { Button, Frame, StateView } from "../../ui";
+import { AccountBrand } from "./AccountBrand";
+import { KeyArtBackdrop } from "./KeyArtBackdrop";
 import type { StartupFailureKind } from "./startup";
 import "./account.css";
 
@@ -64,8 +66,11 @@ function body(state: StartupStep, onRetry: () => void, onReload: () => void): Re
 export function StartupCheckView({ state, onRetry, onReload }: StartupCheckViewProps): ReactElement {
   return (
     <main className="acct-screen" data-screen="UI-ACC-001">
-      <h1 className="acct-title">{t("loc.ui.login.title")}</h1>
-      <div className="acct-card">{body(state, onRetry, onReload)}</div>
+      <KeyArtBackdrop variant="full" />
+      <AccountBrand />
+      <Frame variant="glass" className="acct-card">
+        {body(state, onRetry, onReload)}
+      </Frame>
     </main>
   );
 }

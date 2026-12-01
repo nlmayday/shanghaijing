@@ -19,7 +19,8 @@ const CATEGORY_PREFIXES: Record<string, readonly string[]> = {
   动效时长: ["dur", "ease"],
   触控尺寸: ["touch"],
 };
-const SUPPORT_PREFIXES = ["u", "font", "shape", "border", "z", "joystick", "viewport", "world", "px"];
+// grad、pattern、corner、ls：P1 界面打磨的面板材质（渐变、云纹、角饰尺寸、标题字距）。
+const SUPPORT_PREFIXES = ["u", "font", "shape", "border", "z", "joystick", "viewport", "world", "px", "grad", "pattern", "corner", "ls"];
 const ALL_PREFIXES = new Set([...Object.values(CATEGORY_PREFIXES).flat(), ...SUPPORT_PREFIXES]);
 const prefixOf = (n: string): string => n.slice(2).split("-")[0] ?? "";
 
@@ -45,6 +46,21 @@ describe("tokens 清单", () => {
 
   it("清单快照", () => {
     expect([...names].sort()).toMatchSnapshot();
+  });
+
+  it("国风面板材质齐全：面板与按钮三态渐变、云纹、金描边、辉光、标题字体", () => {
+    const material = [
+      "--grad-panel", "--grad-panel-hover",
+      "--grad-gold", "--grad-gold-hover", "--grad-gold-press",
+      "--grad-secondary", "--grad-secondary-hover", "--grad-input",
+      "--grad-hp", "--grad-mp", "--grad-bar-back", "--grad-title", "--grad-divider",
+      "--grad-mountain-sky", "--grad-mist", "--grad-vignette",
+      "--pattern-cloud", "--pattern-cloud-size",
+      "--c-gold-line", "--c-hover", "--c-press", "--c-glass",
+      "--sh-inset", "--sh-glow", "--sh-hud", "--sh-input",
+      "--font-title", "--corner-size",
+    ];
+    for (const n of material) expect(tokens.has(n), n).toBe(true);
   });
 
   it("全部 var() 引用都能解析", () => {

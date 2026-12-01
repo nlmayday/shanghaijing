@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { t } from "../../i18n";
 import type { AccountAction, AccountError, AccountStore } from "../../state/account";
 import type { UiTelemetry } from "../../telemetry/ui-events";
+import { Frame } from "../../ui";
+import { AccountBrand } from "./AccountBrand";
+import { KeyArtBackdrop } from "./KeyArtBackdrop";
 import { LoginForm, type AuthMode, type LoginSubmit } from "./LoginForm";
 import "./account.css";
 
@@ -90,8 +93,9 @@ export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactE
 
   return (
     <main className="acct-screen" data-screen={LOGIN_SCREEN_ID}>
-      <h1 className="acct-title">{t("loc.ui.login.title")}</h1>
-      <div className="acct-card">
+      <KeyArtBackdrop variant="full" />
+      <AccountBrand />
+      <Frame variant="glass" className="acct-card">
         <LoginForm
           view="form"
           mode={mode}
@@ -102,7 +106,7 @@ export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactE
           blockedReason={error !== null && BLOCKING.has(error.kind) ? t("loc.ui.login.blocked") : null}
           onSubmit={(s) => void submit(s)}
         />
-      </div>
+      </Frame>
     </main>
   );
 }

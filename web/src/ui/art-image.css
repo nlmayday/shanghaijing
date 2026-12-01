@@ -1,0 +1,24 @@
+/* 大图容器：尺寸与裁切由使用方的类决定（--art-fit、--art-pos 可覆盖）。图到位时淡入。 */
+.ui-art {
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ui-art__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--art-fit, cover);
+  object-position: var(--art-pos, center);
+  animation: ui-art-in var(--dur-slow) var(--ease-out);
+}
+
+@keyframes ui-art-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

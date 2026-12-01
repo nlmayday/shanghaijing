@@ -1,0 +1,91 @@
+/* 账号界面的整屏背景：夜空、月、两重远山、主视觉图、雾气、暗角，自下而上叠放；全部只用 tokens。 */
+.keyart {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--c-ink);
+  pointer-events: none;
+}
+
+.keyart__sky,
+.keyart__img,
+.keyart__mist,
+.keyart__vignette {
+  position: absolute;
+  inset: 0;
+}
+
+.keyart__sky {
+  background: var(--grad-mountain-sky);
+}
+
+.keyart__moon {
+  position: absolute;
+  top: -4%;
+  left: 2%;
+  width: calc(220 * var(--u));
+  height: calc(220 * var(--u));
+  background: var(--grad-moon);
+  opacity: 0.85;
+}
+
+.keyart__range {
+  position: absolute;
+  right: -5%;
+  left: -5%;
+}
+
+.keyart__range--far {
+  bottom: 22%;
+  height: 46%;
+  background: var(--grad-mountain-far);
+  clip-path: polygon(0 100%, 0 62%, 8% 48%, 15% 58%, 24% 30%, 31% 44%, 38% 22%, 47% 50%, 55% 36%, 63% 12%, 70% 34%, 78% 26%, 86% 46%, 93% 38%, 100% 52%, 100% 100%);
+  opacity: 0.7;
+}
+
+.keyart__range--mid {
+  bottom: 10%;
+  height: 40%;
+  background: var(--grad-mountain-mid);
+  clip-path: polygon(0 100%, 0 70%, 6% 60%, 14% 72%, 22% 50%, 30% 64%, 40% 42%, 49% 62%, 58% 54%, 67% 70%, 76% 46%, 85% 60%, 94% 52%, 100% 66%, 100% 100%);
+}
+
+.keyart__band {
+  position: absolute;
+  right: 0;
+  bottom: 18%;
+  left: 0;
+  height: 18%;
+  background: var(--grad-mist-band);
+}
+
+.keyart__range--near {
+  bottom: 0;
+  height: 30%;
+  background: var(--grad-mountain-near);
+  clip-path: polygon(0 100%, 0 40%, 9% 58%, 18% 34%, 27% 52%, 36% 46%, 44% 66%, 53% 40%, 61% 56%, 72% 28%, 81% 50%, 90% 42%, 100% 60%, 100% 100%);
+}
+
+.keyart__img {
+  --art-fit: cover;
+  --art-pos: center 30%;
+}
+
+.keyart__mist {
+  background: var(--grad-mist);
+}
+
+.keyart__vignette {
+  background: var(--grad-vignette);
+}
+
+/* 低亮度：选角与建角，前景是卡片与立绘。 */
+.keyart[data-variant="dim"] .keyart__sky,
+.keyart[data-variant="dim"] .keyart__img {
+  filter: brightness(0.55) saturate(0.8);
+}
+
+.keyart[data-variant="dim"] .keyart__moon {
+  opacity: 0.35;
+}

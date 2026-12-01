@@ -7,23 +7,35 @@
 .ui-textfield__label {
   font-size: var(--fs-risk);
   color: var(--c-text-dim);
+  letter-spacing: var(--border-thick);
 }
 
+/* 输入框：内凹的墨色槽，悬停描边转金，聚焦起辉光。 */
 .ui-textfield__input {
   min-width: var(--touch-min);
   min-height: var(--touch-min);
   padding: 0 var(--sp-3);
   border: var(--border-hairline) solid var(--c-border-strong);
   border-radius: var(--r-md);
-  background: var(--c-bg);
+  background: var(--grad-input);
+  box-shadow: var(--sh-input);
   color: var(--c-text);
   font: inherit;
   font-size: var(--fs-body);
+  caret-color: var(--c-gold-bright);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.ui-textfield__input:hover {
+  border-color: var(--c-gold-line);
 }
 
 .ui-textfield__input:focus-visible {
   outline: none;
-  box-shadow: var(--sh-focus);
+  border-color: var(--c-gold);
+  box-shadow: var(--sh-input), var(--sh-glow);
 }
 
 .ui-textfield__input::placeholder {
@@ -41,6 +53,9 @@
 .ui-textfield[data-view="disabled"] .ui-textfield__input {
   color: var(--c-text-disabled);
   border-color: var(--c-border);
+  background: var(--c-surface);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .ui-textfield__note {
