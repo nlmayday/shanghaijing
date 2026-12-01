@@ -33,6 +33,8 @@ params:
   world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
   world_runtime.repath_interval_ms: {type: _ms, value: 500}
   world_runtime.ai_decision_budget_per_tick: {type: _count, value: 64}
+  world_runtime.mob_spread_slots: {type: _count, value: 8}
+  world_runtime.mob_spread_ring_bps: {type: _bps, value: 8000}
   # 占位，设计未给（DEC-2026-141③）。
   world_runtime.body_radius_m: {type: _m, value: 0.5}
   world_runtime.body_radius_monster_m: {type: _m, value: 1}

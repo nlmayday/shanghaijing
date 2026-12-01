@@ -35,6 +35,9 @@ params:
   world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
   world_runtime.repath_interval_ms: {type: _ms, value: 500}
   world_runtime.ai_decision_budget_per_tick: {type: _count, value: 64}
+  # 占位，设计未给（总指挥 2026-12-01 真服反馈，ISS-173）：多只怪追同一目标时的分散站位。站位环上的槽位数；环半径取技能射程的比例（万分比，8000 即射程的 80%，所以站在槽位上一定打得到）。怪物之间的最小间距取两个 body_radius_monster_m。
+  world_runtime.mob_spread_slots: {type: _count, value: 8}
+  world_runtime.mob_spread_ring_bps: {type: _bps, value: 8000}
   # 占位，设计未给（DEC-2026-141③，ISS-169）：实体碰撞半径，位移类技能的落点停在目标身前一个碰撞半径处。玩家取 body_radius_m，怪物与木桩取 body_radius_monster_m。
   world_runtime.body_radius_m: {type: _m, value: 0.5}
   world_runtime.body_radius_monster_m: {type: _m, value: 0.5}

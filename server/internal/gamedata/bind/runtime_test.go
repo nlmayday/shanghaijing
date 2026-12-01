@@ -25,7 +25,7 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 	}
 	if want := (WorldRuntime{TickHz: 20, SnapshotInterval: 60000, AOIEnterRadius: 40000, AOILeaveRadius: 44000, ZoneQueueCap: 1024,
 		SpawnClearance: 1000, SpawnSafeZoneMargin: 5000, SpawnMaxAttempts: 32, DownlinkTickBudgetBytes: 2048,
-		AggroDecayPerSec: 200, AggroHysteresis: 1000, LeashReturn: 3000, StuckDetect: 3000, RepathInterval: 500, AIDecisionBudget: 64,
+		AggroDecayPerSec: 200, AggroHysteresis: 1000, LeashReturn: 3000, StuckDetect: 3000, RepathInterval: 500, AIDecisionBudget: 64, MobSpreadSlots: 8, MobSpreadRing: 8000,
 		BodyRadius: 500, BodyRadiusMonster: 500, // body radii: DEC-2026-141③ placeholders
 		// P1-S07 feel and dev tuning placeholders (ISS-171).
 		CastInputBuffer: 150, DevDownlinkTickBudgetBytes: 4096, GMSpawnMaxCount: 50, GMSpawnAliveMax: 60,
