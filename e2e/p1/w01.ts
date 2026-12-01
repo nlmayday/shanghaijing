@@ -12,6 +12,8 @@ export const RESPAWN = { x: 31, y: 27 } as const;
 export const RESPAWN_RADIUS_M = 2;
 /** 草谷普通刷怪带 sp_qh_a（青丘狐灵 m101、山魈 m102），spawn_groups.qingqiu_a_normal 的回巢半径 20 米。 */
 export const GRASS = { x: 78, y: 60 } as const;
+/** 开发刷新点 sp_qh_brute（试炼凶傀 m_dev_brute，半径 3 米，只在 dev/test 加载；第 14 步用）。 */
+export const BRUTE = { x: 72, y: 12 } as const;
 export const GRASS_RADIUS_M = 16;
 export const GRASS_RETURN_M = 20;
 export const GRASS_MONSTERS = ["m101", "m102"] as const;

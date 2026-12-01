@@ -3,9 +3,9 @@
 // 第 3、5、6、10、11 步按 PC 操作写（裁决②）。坐标读调试面板，实体与怪物状态读 window.__shjDebug。
 import { expect, test } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
-import { castByKey, cooldownLeft, dragToCancel, fightUntil, nearestDamagedMonster, skillKey, waitReady } from "./combat";
+import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
-import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, TRAIN } from "./w01";
+import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
 import { canvasPoint, debugSelf, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
@@ -23,11 +23,8 @@ const STILL_TOL_M = 0.6;
 const OFFLINE_MS = 5_000;
 const CD_TOL_S = 1.5;
 
-/**
- * 第 14 步的高伤害训练怪：待训练怪（后端排队中，见 docs/tasks/P1/D.md 他方请求“w01 开发练功点加一只高伤害训练怪”）。
- * 后端给出怪的模板 ID 与位置后填这里；没填时第 14 步标 fixme 跳过。
- */
-const KILLER = { templateId: "", at: TRAIN } as const;
+/** 第 14 步的高伤害训练怪：试炼凶傀 m_dev_brute，开发刷新点 sp_qh_brute（w01，只在 dev/test 加载）。 */
+const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
 const DIE_WITHIN_MS = 30_000;
 
 let jia: Player;
@@ -105,18 +102,10 @@ test("第 10 步 选中后按 Space：自动走近持续普攻，怪生命下降
   await fightUntil(page, async () => (await selfBars(page)).hp < before, 40_000);
 });
 
-test("第 11 步 按破军斩快捷键：进入冷却并倒计时、灵力减少；拖进取消区松手则不释放、不进冷却", async () => {
+test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷却并倒计时、灵力减少；Esc 取消当前目标", async () => {
   test.setTimeout(90_000);
   const { page } = jia;
-  // 先验取消：拖进取消区松手，不释放、不进冷却、灵力不减。
   await waitReady(page, SKILL);
-  const mp1 = (await selfBars(page)).mp;
-  await dragToCancel(page, SKILL);
-  await page.waitForTimeout(800);
-  await expect(skillKey(page, SKILL)).toHaveAttribute("data-state", "ready");
-  expect((await selfBars(page)).mp, "取消后灵力不减").toBeGreaterThanOrEqual(mp1);
-
-  // 再按快捷键释放：进入冷却并倒计时，灵力减少。
   const mp0 = await castByKey(page, SKILL);
   await expect.poll(async () => (await selfBars(page)).mp, { message: "放技能后灵力应减少" }).toBeLessThan(mp0);
   const cd0 = await cooldownLeft(page, SKILL);
@@ -124,11 +113,11 @@ test("第 11 步 按破军斩快捷键：进入冷却并倒计时、灵力减少
   await page.waitForTimeout(1_100);
   const cd1 = await cooldownLeft(page, SKILL);
   if (cd1 !== null) expect(cd1, "冷却在倒计时").toBeLessThan(cd0 ?? 0);
-});
 
-test.fixme("第 11 步 指向中按 Esc 取消（PC）", async () => {
-  // 现行客户端：数字键按下即按鼠标方向释放，没有“指向中”阶段；Esc 只取消目标（combat-config.json cancelKeys）。
-  // 清单第 11 步的“指向中按 Esc 取消”需要 C 线先做键盘指向态，或由总指挥改写清单；此前只验证拖进取消区（上一条用例）。
+  // Esc 取消当前目标（PC；手机的拖出与取消区到 P9 再验）。
+  if ((await targetHp(page)) === null) await pickHostile(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("hud-target")).toHaveClass(/hud-target--empty/u);
 });
 
 test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置并回满，回位途中打不动", async () => {
@@ -202,7 +191,6 @@ test("第 15 步 断网 5 秒再恢复：提示重新连接中；恢复后位置
 });
 
 test("第 14 步 站着让怪打死：死亡界面说明无死亡损失与复活点；复活回青丘驿，生命灵力恢复", async () => {
-  test.fixme(KILLER.templateId === "", "待训练怪（后端排队中）：高伤害训练怪的模板 ID 与位置未定");
   test.setTimeout(120_000);
   const { page } = jia;
   await walkTo(page, KILLER.at, { arriveM: 3 });
