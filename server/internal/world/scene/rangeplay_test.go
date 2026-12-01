@@ -90,6 +90,28 @@ func TestRangeDummyResets(t *testing.T) {
 	}
 }
 
+// A dev training spot dummy (Revives) stands up again on an open map too,
+// where test range resets are off; other dummies there stay dead.
+func TestTrainingDummyRevivesOnOpenMap(t *testing.T) {
+	r := newRangeRig(t, false)
+	d := r.addDummy(t)
+	d.Revives = true
+	r.tick(r.submit("qmj_a0", d.ID))
+	for range 6 {
+		if !d.Alive {
+			break
+		}
+		r.tick()
+	}
+	if d.Alive {
+		t.Fatalf("dummy not killed: HP %d", d.Combat.HP)
+	}
+	r.tick()
+	if !d.Alive || d.Combat.HP != 5000 {
+		t.Fatalf("training dummy after death: alive %v HP %d", d.Alive, d.Combat.HP)
+	}
+}
+
 // A test range death costs nothing: the player stands up where it fell
 // with full HP and MP (no respawn point needed).
 func TestRangeRespawnInPlaceFull(t *testing.T) {

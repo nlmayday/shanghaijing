@@ -70,6 +70,8 @@ properties:
       properties:
         id: {$ref: "#/$defs/id"}
         enabled: {type: boolean}
+        # 只在 dev/test 用的刷怪圆（开发练功点）：不受营地间距规则约束，烘焙产物带 dev_only，客户端正式构建的小地图不画。
+        dev_only: {type: boolean}
       unevaluatedProperties: false
   routes:
     type: array

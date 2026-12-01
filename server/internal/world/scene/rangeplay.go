@@ -16,13 +16,14 @@ import (
 
 // resetDummies stands up, at the start of the death phase, every training
 // dummy that died on an earlier tick: full HP where it stood, onlookers
-// get EntityRespawned.
+// get EntityRespawned. In a test range that is every dummy; elsewhere only
+// dev training spot dummies (Revives).
 func (s *Scene) resetDummies(t zone.Tick) {
-	if !s.cfg.ResetDummies {
-		return
-	}
 	for _, e := range s.ents.All() {
 		if e.Kind != entity.Dummy || e.Life != entity.LifeDeathCommitted || e.Death.At >= t.At {
+			continue
+		}
+		if !s.cfg.ResetDummies && !e.Revives {
 			continue
 		}
 		hpMax, _ := e.Stats.Get(attr.StatHPMax)

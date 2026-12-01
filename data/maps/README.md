@@ -68,7 +68,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `safe_zones[]` | `id`、`polygon` 或 `circle`（二选一）、`projectile_rule`、`summon_rule`、`enter_exit_notice_key` | DEC-2026-082 的 `safe_zones` 归到地图名下（DEC-2026-107③）；原字段 `zone_id` 即这里的 `id`。`projectile_rule`、`summon_rule` 现只有 `VOID_ON_ENTER`（`09`§3.1“任何攻击、投射物、召唤物和持续区域进入安全区立即失效”，草案码）；`enter_exit_notice_key` 是本地化键 |
 | `spawn_points[]` | `id`、`x_m`、`y_m`、`radius_m`、`rotation_deg` | 玩家出生点；`rotation_deg` 为 0–359 的整数，0 朝东、逆时针增加（与协议 `Direction` 同一约定，`proto/shj/v1/common_types.proto`） |
 | `respawn_points[]` | 同上，另有可选 `name_key` | 复活点。`name_key`（DEC-2026-131②，合同变更）是复活点名称的本地化键，写法同其他文案键（小写、带点，如 `loc.world.respawn.respawn_qh`）；没写时客户端回退“就近复活点”。烘焙产物原样带出（没写则没有该键）；`make data-check` 在有文案表时核对键存在（CFG-X-MAP-REFS） |
-| `spawn_circles[]` | `id`、`x_m`、`y_m`、`radius_m`、`enabled?` | 刷新池的刷怪圆 |
+| `spawn_circles[]` | `id`、`x_m`、`y_m`、`radius_m`、`enabled?`、`dev_only?` | 刷新池的刷怪圆。`dev_only: true` 是只在 dev/test 加载的开发练功点（引用它的刷新池必须标 `dev_only`、`environment_scope` 只含 dev/test，CFG-CHK-025）：不受营地间距规则约束，烘焙产物原样带出（没写则没有该键），客户端正式构建的小地图不画 |
 | `routes[]` | `id`、`route_type`、`points`（至少 2 个点）、`enabled?` | `route_type`：`MAIN_LOOP` 主环路、`PATROL` 巡线、`PATH` 其他路径（草案码） |
 | `markers[]` | `id`、`marker_type`、`x_m`、`y_m`、`radius_m`、`enabled?` | `marker_type`：`GATE` 区域出口、`EXTRACTION` 撤离点、`ELITE` 精英点、`BOSS_ARENA` 妖王场地、`CAVE_ENTRANCE` 洞天入口、`TRIBULATION` 渡劫台、`LANDMARK` 地标、`NPC` NPC 站位、`INTERACT` 交互点（草案码，取自 `03_content/10` 的对象类别） |
 | `camera_zones[]` | `id`、`polygon` 或 `circle`、`zoom` | 第 3 节 |

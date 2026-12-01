@@ -25,6 +25,15 @@ properties:
     x-unit: count
   # 回巢半径（03_content/10§5.1，P1-D04）：怪物离开刷新点超过它就回巢；只有已启用的池写。
   return_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  # 开发练功点的木桩（只许出现在标 dev_only、environment_scope 只含 dev/test 的行，CFG-CHK-025）：
+  # 首次刷新时在刷怪圆里放 count 个不动不还手的木桩，死后原地复位，不补刷。hp_max 是开发工具的占位值。
+  training_dummies:
+    type: object
+    additionalProperties: false
+    required: [count, hp_max]
+    properties:
+      count: {type: integer, minimum: 1}
+      hp_max: {type: integer, minimum: 1}
   respawn_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   budget:

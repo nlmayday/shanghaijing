@@ -167,6 +167,10 @@ type Entity struct {
 	// carry the test mark and EndGMSession clears the state
 	// (DEC-2026-106①).
 	GMDebug string
+	// Revives: a training dummy of a dev training spot (spawn pool
+	// training_dummies) stands up again after death like a test range
+	// dummy, on any map.
+	Revives bool
 	// SentLocks are the move locks last told to the player (MoveLockSync).
 	SentLocks uint8
 	// SkillView is the player's skill bar as last built by the scene

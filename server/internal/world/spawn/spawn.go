@@ -98,6 +98,9 @@ func New(cfg Config) (*Spawner, error) {
 				return nil, fmt.Errorf("%w: pool %s monster %s has no template", ErrConfig, p.ID, m)
 			}
 		}
+		if _, ok := cfg.Builder.(DummyBuilder); p.Dummies > 0 && !ok {
+			return nil, fmt.Errorf("%w: pool %s has training dummies but the builder cannot build them", ErrConfig, p.ID)
+		}
 		s.pools = append(s.pools, &pool{def: p, ord: uint64(i + 1)})
 	}
 	return s, nil
@@ -139,6 +142,7 @@ func (s *Spawner) Step(now num.Millis, ents *entity.Table) {
 			for range p.def.AliveLimit {
 				p.pending = append(p.pending, now)
 			}
+			s.placeDummies(p, ents)
 		}
 		s.reap(p, now, ents)
 		s.spawnDue(p, now, ents)
@@ -222,6 +226,29 @@ func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 	}
 	p.alive = append(p.alive, added.ID)
 	return true
+}
+
+// placeDummies puts the pool's training dummies at legal points of its
+// circles (dev training spot); they revive in place and are not tracked
+// by the pool. A dummy with no legal point is counted as an error.
+func (s *Spawner) placeDummies(p *pool, ents *entity.Table) {
+	db, _ := s.cfg.Builder.(DummyBuilder)
+	for range p.def.Dummies {
+		at, ok := s.place(p, s.stream(p), ents)
+		if !ok {
+			s.errs++
+			continue
+		}
+		e, err := db.TrainingDummy(at, p.def.DummyHP)
+		if err != nil {
+			s.errs++
+			continue
+		}
+		e.Revives = true
+		if _, err := ents.Add(e); err != nil {
+			s.errs++
+		}
+	}
 }
 
 // place draws points in the pool's circles until one is legal: inside the

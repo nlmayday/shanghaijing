@@ -19,9 +19,23 @@ import (
 type Factory struct {
 	Matrix matrix.Params // bind.Matrix
 	Realm  realm.Params  // bind.Bundle.Realm
+	// DummyNode is the realm node training dummies stand at (the initial
+	// node, as GM still dummies, P1-A13).
+	DummyNode build.Node
 }
 
-var _ Builder = Factory{}
+var (
+	_ Builder      = Factory{}
+	_ DummyBuilder = Factory{}
+)
+
+// trainingDummyID is the template ID of dev training spot dummies.
+const trainingDummyID = "training_dummy"
+
+// TrainingDummy implements DummyBuilder: a still dummy at DummyNode.
+func (f Factory) TrainingDummy(at geom.Pt, hp int64) (entity.Entity, error) {
+	return f.Dummy(trainingDummyID, at, f.DummyNode, hp)
+}
 
 // Monster implements Builder: a living monster at full HP.
 func (f Factory) Monster(t Template, at geom.Pt) (entity.Entity, error) {

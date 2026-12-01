@@ -157,6 +157,9 @@ func spawnCirclesTree(m *Map) []any {
 	for _, s := range m.SpawnCircles {
 		o := circleTree(s.Circle)
 		o["id"], o["enabled"] = s.ID, s.Enabled
+		if s.DevOnly {
+			o["dev_only"] = true
+		}
 		out = append(out, o)
 	}
 	return out

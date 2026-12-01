@@ -102,6 +102,73 @@ func TestFillsToAliveLimit(t *testing.T) {
 	}
 }
 
+// dummyBuilder also builds training dummies.
+type dummyBuilder struct{ builder }
+
+func (dummyBuilder) TrainingDummy(at geom.Pt, hp int64) (entity.Entity, error) {
+	return entity.Entity{Kind: entity.Dummy, Template: "training_dummy", Alive: true, Combat: entity.Combat{HP: hp},
+		Move: move.NewMover(at, 0, 0)}, nil
+}
+
+func dummies(ents *entity.Table) []*entity.Entity {
+	var out []*entity.Entity
+	for _, e := range ents.All() {
+		if e.Kind == entity.Dummy {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// A dev training pool places its training dummies once, on the first
+// step, inside its circle, marked to revive; they are never reaped or
+// replaced and do not count toward the alive limit.
+func TestTrainingDummiesPlacedOnce(t *testing.T) {
+	p := testPool()
+	p.AliveLimit, p.Dummies, p.DummyHP = 3, 2, 50_000
+	s, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: dummyBuilder{},
+		Placement: testPlacement, Seed: 7})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ents := entity.NewTable()
+	s.Step(0, ents)
+	ds := dummies(ents)
+	if len(ds) != 2 || len(monsters(ents)) != 3 {
+		t.Fatalf("%d dummies, %d monsters", len(ds), len(monsters(ents)))
+	}
+	for _, d := range ds {
+		if !d.Revives || d.Combat.HP != 50_000 || !geom.InCircle(p.Circles[0].Center, p.Circles[0].RadiusMM, d.Move.Pos()) {
+			t.Fatalf("dummy %+v at %v", d, d.Move.Pos())
+		}
+	}
+	ds[0].Alive = false
+	for at := num.Millis(50); at < 30_000; at += 50 {
+		s.Step(at, ents)
+	}
+	if got := dummies(ents); len(got) != 2 {
+		t.Fatalf("after a dummy died: %d dummies (reaped or replaced)", len(got))
+	}
+	if st, _ := s.Stats("pool_a"); st.Alive != 3 {
+		t.Fatalf("stats %+v", st)
+	}
+}
+
+// A pool with dummies needs a builder that can build them.
+func TestTrainingDummiesNeedBuilder(t *testing.T) {
+	p := testPool()
+	p.Dummies, p.DummyHP = 2, 50_000
+	if _, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: builder{},
+		Placement: testPlacement}); !errors.Is(err, spawn.ErrConfig) {
+		t.Fatalf("pool with dummies and a monster-only builder: %v", err)
+	}
+	p.DummyHP = 0
+	if _, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: templates, Space: field{}, Builder: dummyBuilder{},
+		Placement: testPlacement}); !errors.Is(err, spawn.ErrConfig) {
+		t.Fatalf("dummies without HP: %v", err)
+	}
+}
+
 // A dead monster's replacement spawns within the respawn window after the
 // death (fixed seed): its spawn time falls between the lower and upper
 // bounds, and the draws differ between deaths.

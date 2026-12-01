@@ -206,8 +206,9 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 			t.Errorf("object %s missing from w01", id)
 		}
 	}
-	if len(b.Blockers) != 5 || len(b.SpawnCircles) != 3 {
-		t.Errorf("%d blockers, %d spawn circles, want 5 and 3", len(b.Blockers), len(b.SpawnCircles))
+	// Three normal pools plus the dev-only training spot (sp_qh_train).
+	if len(b.Blockers) != 5 || len(b.SpawnCircles) != 4 {
+		t.Errorf("%d blockers, %d spawn circles, want 5 and 4", len(b.Blockers), len(b.SpawnCircles))
 	}
 	for _, sc := range b.SpawnCircles {
 		if !sc.Enabled {
@@ -290,6 +291,9 @@ func TestW01PoolsKeepFromTheCamp(t *testing.T) {
 		t.Fatal("w01 has no circular camp safe zone holding its spawn point")
 	}
 	for _, p := range m.SpawnCircles {
+		if p.DevOnly {
+			continue // the dev training spot sits near the camp on purpose (dev and test only)
+		}
 		d := math.Hypot(float64(p.Circle.C.X-camp.C.X), float64(p.Circle.C.Y-camp.C.Y)) - float64(p.Circle.R) - float64(camp.R)
 		if d < float64(gap) {
 			t.Errorf("%s edge is %.0f mm from the camp edge, need %d", p.ID, d, gap)

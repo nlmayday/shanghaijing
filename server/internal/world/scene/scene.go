@@ -236,6 +236,10 @@ func (s *Scene) Correction(rep MoveReport) *pb.PositionCorrection {
 // Entities is the scene's entity table.
 func (s *Scene) Entities() *entity.Table { return s.ents }
 
+// Spawner is the map's spawner (nil without pools); read its Stats only
+// on the loop goroutine.
+func (s *Scene) Spawner() *spawn.Spawner { return s.cfg.Spawner }
+
 // Population implements zone.Census: the players and monsters on the map,
 // dead ones still in the table included (dummies are neither).
 func (s *Scene) Population() (players, monsters int) {

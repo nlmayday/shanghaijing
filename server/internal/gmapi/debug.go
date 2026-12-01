@@ -82,6 +82,9 @@ type DebugConfig struct {
 	LogRetention int
 	// Disabled turns every command off (GM_DEBUG_DISABLED) for formal builds.
 	Disabled bool
+	// Loops, when set, serves LoopMetricsPath (read-only; not affected by
+	// Disabled).
+	Loops LoopSource
 }
 
 func (c DebugConfig) check() error {
@@ -127,6 +130,10 @@ func NewDebugServer(cfg DebugConfig) (*DebugServer, error) {
 
 // ServeHTTP implements http.Handler.
 func (s *DebugServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == LoopMetricsPath {
+		s.serveLoops(w, r)
+		return
+	}
 	method, ok := strings.CutPrefix(r.URL.Path, DebugRoutePrefix)
 	h, known := s.routes[method]
 	if !ok || !known {

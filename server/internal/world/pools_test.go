@@ -1,0 +1,53 @@
+package world
+
+import (
+	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+)
+
+// w01 on the repository configuration really spawns (user play-test: "find
+// monsters right away"): after the first steps every pool is at its alive
+// limit and the loop metrics count the monsters. In test (and dev) the
+// training spot adds 3 m101 and 2 reviving training dummies (dummies are
+// not counted as monsters); staging and production load the formal pools
+// only.
+func TestW01PoolsSpawn(t *testing.T) {
+	cases := []struct {
+		env      string
+		pools    int
+		monsters int
+		dummies  int
+	}{
+		{"", 4, 39, 2}, {"dev", 4, 39, 2}, {"staging", 3, 36, 0}, {"production", 3, 36, 0},
+	}
+	for _, c := range cases {
+		h := newHarness(t, newMemStore(), epoch)
+		h.rt = formalRuntime(t, Options{Environment: c.env})
+		h.s = h.service()
+		h.steps(3)
+		mr := h.rt.maps["w01"]
+		if len(mr.pools) != c.pools {
+			t.Fatalf("env %q: %d pools, want %d", c.env, len(mr.pools), c.pools)
+		}
+		if m := h.s.LoopMetrics()["w01"]; m.Monsters != c.monsters {
+			t.Fatalf("env %q: %d monsters on w01, want %d", c.env, m.Monsters, c.monsters)
+		}
+		in := h.s.instances["w01"]
+		for _, p := range mr.pools {
+			st, ok := in.sc.Spawner().Stats(p.ID)
+			if !ok || st.Alive != p.AliveLimit {
+				t.Fatalf("env %q pool %s: %+v, want %d alive", c.env, p.ID, st, p.AliveLimit)
+			}
+		}
+		n := 0
+		for _, e := range in.sc.Entities().All() {
+			if e.Kind == entity.Dummy && e.Revives {
+				n++
+			}
+		}
+		if n != c.dummies {
+			t.Fatalf("env %q: %d training dummies, want %d", c.env, n, c.dummies)
+		}
+	}
+}

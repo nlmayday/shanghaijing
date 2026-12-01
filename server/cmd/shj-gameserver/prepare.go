@@ -63,7 +63,8 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 		inputs = append(inputs, m.input)
 		p.mapIDs = append(p.mapIDs, m.id)
 	}
-	if p.runtime, err = world.Assemble(p.snap, world.Options{Maps: inputs, DebugUnlock: p.debugUnlock}); err != nil {
+	if p.runtime, err = world.Assemble(p.snap, world.Options{Maps: inputs, DebugUnlock: p.debugUnlock,
+		Environment: string(s.env)}); err != nil {
 		return nil, err
 	}
 	return p, nil

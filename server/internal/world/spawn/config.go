@@ -6,7 +6,9 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 )
 
@@ -81,6 +83,17 @@ type Pool struct {
 	// used up spawns are deferred to the next hour (on_exhausted DEFER),
 	// whatever the population (scale_with_population false).
 	Budget int64
+	// Dummies and DummyHP are training_dummies (dev training spot): that
+	// many still training dummies with that HP are placed in the pool's
+	// circles on the first step; they revive in place after death and are
+	// never replaced.
+	Dummies int
+	DummyHP int64
+}
+
+// DummyBuilder builds the training dummies of pools with Dummies.
+type DummyBuilder interface {
+	TrainingDummy(at geom.Pt, hp int64) (entity.Entity, error)
 }
 
 // Circles answers a pool point ID with its map circle (mapdata.Map).
@@ -88,13 +101,17 @@ type Circles interface {
 	SpawnCircle(id string) (mapdata.Circle, bool)
 }
 
-// PoolsFrom reads the spawn_groups rows of mapID with their circles.
-func PoolsFrom(src bind.Source, mapID string, m Circles) ([]Pool, error) {
+// PoolsFrom reads the spawn_groups rows of mapID with their circles that
+// apply to the deployment environment env.
+func PoolsFrom(src bind.Source, mapID string, m Circles, env string) ([]Pool, error) {
 	res := bind.Resolver{Src: src}
 	var out []Pool
 	for _, r := range src.ActiveRows(groupsTable) {
-		if r["map_id"] != mapID {
+		if r["map_id"] != mapID || !inScope(r, env) {
 			continue
+		}
+		if devOnly(r) && !devEnvs[env] {
+			return nil, fmt.Errorf("%w: dev_only pool %v would load in %s", ErrConfig, r["id"], env)
 		}
 		p, err := poolFrom(res, r, m)
 		if err != nil {
@@ -133,12 +150,48 @@ func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 	if p.Budget, err = res.Int(capRef); err != nil {
 		return Pool{}, fmt.Errorf("%w: pool %s budget: %w", ErrConfig, id, err)
 	}
+	if d, ok := r["training_dummies"].(map[string]any); ok {
+		count, _ := d["count"].(int64)
+		hp, _ := d["hp_max"].(int64)
+		p.Dummies, p.DummyHP = int(count), hp
+	}
 	return p, p.validate()
+}
+
+// devEnvs are the environments dev_only pools may load in.
+var devEnvs = map[string]bool{"dev": true, "test": true}
+
+// devOnly reports a row tagged dev_only (the dev training spot).
+func devOnly(r map[string]any) bool {
+	for _, t := range anyList(r["tags"]) {
+		if t == "dev_only" {
+			return true
+		}
+	}
+	return false
+}
+
+// inScope reports whether a row's environment_scope lists env (a row
+// without the field applies everywhere).
+func inScope(r map[string]any, env string) bool {
+	scope, ok := r["environment_scope"]
+	if !ok {
+		return true
+	}
+	for _, e := range anyList(scope) {
+		if e == env {
+			return true
+		}
+	}
+	return false
 }
 
 func (p Pool) validate() error {
 	if p.ID == "" || p.AliveLimit <= 0 || len(p.Monsters) == 0 || len(p.Circles) == 0 || p.Budget <= 0 {
 		return fmt.Errorf("%w: pool %q needs an alive limit, monsters, points and a budget", ErrConfig, p.ID)
+	}
+	if p.Dummies < 0 || (p.Dummies > 0 && p.DummyHP <= 0) {
+		return fmt.Errorf("%w: pool %q training dummies %d need a positive HP", ErrConfig, p.ID, p.Dummies)
 	}
 	return nil
 }

@@ -25,6 +25,8 @@ spawn_circles:
   - {id: sp_qh_a, x_m: 78, y_m: 60, radius_m: 16}
   - {id: sp_qh_b, x_m: 88, y_m: 132, radius_m: 18}
   - {id: sp_qh_c, x_m: 158, y_m: 132, radius_m: 18}
+  # 开发练功点（用户试玩：进图马上能找到怪）：营地安全区外约 10 米，只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。
+  - {id: sp_qh_train, x_m: 56, y_m: 28, radius_m: 3, dev_only: true}
 routes:
   - {id: loop_qh_grass, route_type: MAIN_LOOP, points: [[42, 35], [86, 30], [112, 58], [78, 82], [45, 68]]}
   - {id: loop_qh_fox, route_type: MAIN_LOOP, points: [[78, 82], [58, 128], [92, 168], [132, 146], [126, 96]]}

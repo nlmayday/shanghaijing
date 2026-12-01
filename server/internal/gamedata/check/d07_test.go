@@ -320,6 +320,35 @@ func TestSpawnAndInstanceRules(t *testing.T) {
 	mustFail(t, fs, "CFG-CHK-025", "team_boss_xushou", "CLOSE")
 }
 
+// The dev training spot (user play-test request): a dev_only pool may only
+// apply to dev and test, and training dummies only belong on dev_only
+// pools. A formal configuration that would load it fails the check, so the
+// server refuses to start (like real-name passthrough and bulk accounts).
+func TestDevOnlySpawnPools(t *testing.T) {
+	devRow := func(f *fixture) map[string]any {
+		r := f.row("world/spawn_groups", 0)
+		r["tags"] = []any{"dev_only"}
+		r["environment_scope"] = []any{"dev", "test"}
+		r["training_dummies"] = map[string]any{"count": int64(2), "hp_max": int64(100000)}
+		return r
+	}
+	f := worldFixture(t)
+	devRow(f)
+	mustPass(t, f.run("CFG-CHK-025"))
+
+	f = worldFixture(t)
+	devRow(f)["environment_scope"] = []any{"dev", "test", "production"}
+	mustFail(t, f.run("CFG-CHK-025"), "CFG-CHK-025", "qq_fox_east", "environment_scope")
+
+	f = worldFixture(t)
+	devRow(f)["environment_scope"] = []any{}
+	mustFail(t, f.run("CFG-CHK-025"), "CFG-CHK-025", "qq_fox_east", "environment_scope")
+
+	f = worldFixture(t)
+	devRow(f)["tags"] = []any{}
+	mustFail(t, f.run("CFG-CHK-025"), "CFG-CHK-025", "qq_fox_east", "training_dummies")
+}
+
 func governFixture(t *testing.T, frontline, max int64, reward map[string]any) *fixture {
 	f := newFixture(t).use("govern/sanction_limits", "liveops/comp_policy")
 	p := map[string]any{"approval_matrix": map[string]any{"type": "_key", "value": "loc.gm.matrix.default"}}

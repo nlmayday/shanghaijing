@@ -52,6 +52,20 @@ type Options struct {
 	// command on it or a command of a character in it (P1-A19); zero is
 	// DefaultRangeIdle until WORLD-RUNTIME-V1 has its key (D line).
 	RangeIdle time.Duration
+	// Environment is the deployment environment (dev, test, staging,
+	// production): spawn pools whose environment_scope leaves it out are
+	// not loaded (the dev training spot). Empty is test.
+	Environment string
+}
+
+// envTest is the environment of a runtime assembled without one (tests).
+const envTest = "test"
+
+func (o Options) environment() string {
+	if o.Environment == "" {
+		return envTest
+	}
+	return o.Environment
 }
 
 // Runtime is the formally wired world: every map's scene configuration
@@ -207,6 +221,7 @@ func intOf(v any) (int64, bool) {
 func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 	// Active rows only: the spawner reads no drafts (DEC-2026-135②).
 	var err error
+	r.factory.DummyNode = r.node
 	if r.tpls, err = spawn.TemplatesFrom(src.ActiveRows(monsterTemplates)); err != nil {
 		return err
 	}
@@ -215,7 +230,7 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 			return errors.New("nil map")
 		}
 		id := port.MapID(in.Map.ID())
-		pools, err := spawn.PoolsFrom(src, string(id), in.Map)
+		pools, err := spawn.PoolsFrom(src, string(id), in.Map, opt.environment())
 		if err != nil {
 			return err
 		}

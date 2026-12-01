@@ -1,6 +1,8 @@
 package scene_test
 
 import (
+	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
@@ -24,6 +26,7 @@ import (
 
 var w01World struct {
 	once      sync.Once
+	snap      *gamedata.Snapshot
 	m         *mapdata.Map
 	pools     []spawn.Pool
 	templates map[string]spawn.Template
@@ -68,7 +71,8 @@ func w01Spawn(tb testing.TB) (*mapdata.Map, []spawn.Pool, map[string]spawn.Templ
 			w.err = err
 			return
 		}
-		if w.pools, err = spawn.PoolsFrom(snap, "w01", w.m); err != nil {
+		w.snap = snap
+		if w.pools, err = spawn.PoolsFrom(snap, "w01", w.m, "production"); err != nil {
 			w.err = err
 			return
 		}
@@ -103,6 +107,69 @@ func TestW01SpawnPools(t *testing.T) {
 			p.ReturnRadius != 20_000 || len(p.Circles) != 1 || len(p.Monsters) != 2 {
 			t.Fatalf("pool %d %+v", i, p)
 		}
+	}
+}
+
+// The dev training spot (user play-test request): in dev and test only, a
+// pool of 3 m101 and 2 training dummies on a map circle about 10 m outside
+// the camp's safe zone; staging and production do not load it.
+func TestW01DevTrainingPool(t *testing.T) {
+	m, formal, _, _ := w01Spawn(t)
+	snap := w01World.snap
+	for _, env := range []string{"staging", "production"} {
+		pools, err := spawn.PoolsFrom(snap, "w01", m, env)
+		if err != nil || len(pools) != len(formal) {
+			t.Fatalf("%s: %d pools (%v), want the %d formal ones", env, len(pools), err, len(formal))
+		}
+	}
+	for _, env := range []string{"dev", "test"} {
+		pools, err := spawn.PoolsFrom(snap, "w01", m, env)
+		if err != nil || len(pools) != len(formal)+1 {
+			t.Fatalf("%s: %d pools (%v)", env, len(pools), err)
+		}
+		p := pools[len(pools)-1]
+		if p.ID != "qingqiu_train_dev" || len(p.Monsters) != 1 || p.Monsters[0] != "m101" || p.AliveLimit != 3 ||
+			p.Dummies != 2 || p.DummyHP <= 0 || len(p.Circles) != 1 {
+			t.Fatalf("%s: training pool %+v", env, p)
+		}
+		if c := p.Circles[0].Center; m.NearSafeZone(c, 8000) || !m.NearSafeZone(c, 12_000) {
+			t.Fatalf("training circle centre %v should be about 10 m outside the safe zone", c)
+		}
+	}
+}
+
+// leakySource widens the training row's environment_scope to every
+// environment (a misconfiguration CFG-CHK-025 also reports).
+type leakySource struct{ bind.Source }
+
+func (l leakySource) ActiveRows(table string) []map[string]any {
+	rows := l.Source.ActiveRows(table)
+	if table != "world/spawn_groups" {
+		return rows
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		if r["id"] == "qingqiu_train_dev" {
+			r = maps.Clone(r)
+			r["environment_scope"] = []any{"dev", "test", "staging", "production"}
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// A dev_only pool that would load in staging or production refuses the
+// assembly (the server does not start), like real-name passthrough.
+func TestDevOnlyPoolRefusedInFormalEnvironments(t *testing.T) {
+	m, _, _, _ := w01Spawn(t)
+	src := leakySource{w01World.snap}
+	for _, env := range []string{"staging", "production"} {
+		if _, err := spawn.PoolsFrom(src, "w01", m, env); !errors.Is(err, spawn.ErrConfig) {
+			t.Fatalf("%s with a dev_only pool in scope: %v", env, err)
+		}
+	}
+	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 4 {
+		t.Fatalf("dev: %d pools %v", len(pools), err)
 	}
 }
 
