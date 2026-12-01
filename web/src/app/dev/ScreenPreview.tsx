@@ -22,6 +22,8 @@ import { RealmWindow } from "../panels/realm/RealmWindow";
 import { SAMPLE_ARTS, SAMPLE_REALM } from "./gallery-realm-samples";
 import { ShopWindow } from "../panels/shop/ShopWindow";
 import { shopSampleProps } from "./gallery-shop-samples";
+import { QuestWindow } from "../panels/quest/QuestWindow";
+import { questSampleProps, SAMPLE_TRACKER_PROPS } from "./gallery-quest-samples";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
@@ -35,7 +37,7 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）。 */
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）；win=quest：叠任务窗口外壳（P2-C08）。HUD 都带任务追踪示例。 */
 function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
@@ -100,6 +102,18 @@ function PreviewShop(): ReactElement {
     <div data-viewport="hud-pc">
       <WindowStack>
         <ShopWindow {...shopSampleProps(tab === "sell" || tab === "buyback" ? tab : "buy")} initial={at} />
+      </WindowStack>
+    </div>
+  );
+}
+
+/** win=quest：HUD 上叠任务窗口外壳（P2-C08），落在默认位置（任务追踪右边），打开时选中主线示例。 */
+function PreviewQuest(): ReactElement {
+  const at = designToViewport(defaultWindowRect("quest"), { width: window.innerWidth, height: window.innerHeight });
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <QuestWindow {...questSampleProps()} initial={at} />
       </WindowStack>
     </div>
   );
@@ -184,8 +198,9 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
     case "hud":
       return (
         <div className="preview-world">
-          <Hud read={() => HUD_VIEW} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
+          <Hud read={() => HUD_VIEW} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} questTracker={SAMPLE_TRACKER_PROPS} />
           {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
+          {windowParam(window.location.hash) === "quest" ? <PreviewQuest /> : null}
           {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
           {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
           {windowParam(window.location.hash) === "realm" ? <PreviewRealm /> : null}

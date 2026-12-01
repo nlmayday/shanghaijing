@@ -1,0 +1,219 @@
+/* 任务窗口外壳（UI-QUEST-001 / UI-QUEST-002）：按内容定高；页签包住整块内容，左日志右详情，各自在里面滚动。 */
+.quest,
+.quest > .ui-tabs,
+.quest > .ui-tabs > .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.quest .ui-tab {
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-body);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.quest__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+}
+
+.quest__count {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.quest__columns {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.quest__log {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 38%;
+  min-height: 0;
+}
+
+.quest__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--sp-1) 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-gutter: stable;
+}
+
+.quest-row {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quest-row:hover,
+.quest-row[aria-pressed="true"] {
+  border-color: var(--c-gold-line);
+  background: var(--c-glass-light);
+}
+
+.quest-row[aria-pressed="true"] {
+  border-color: var(--c-gold);
+}
+
+.quest-row:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.quest-row__title {
+  color: var(--c-text);
+  font-weight: var(--fw-bold);
+}
+
+.quest-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+}
+
+.quest-row__state {
+  color: var(--c-text-dim);
+}
+
+.quest-row__state[data-state="submittable"] {
+  color: var(--c-success);
+}
+
+.quest-row__state[data-state="failed"],
+.quest-row__state[data-state="frozen"] {
+  color: var(--c-warn);
+}
+
+.quest-row__tracked {
+  color: var(--c-jade);
+}
+
+.quest__detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: 0;
+  padding-left: var(--sp-3);
+  border-left: var(--border-hairline) solid var(--c-gold-line);
+}
+
+.quest__detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.quest__detail-title {
+  margin: 0;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+}
+
+.quest__detail-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.quest__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.quest__section-title {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.quest__summary,
+.quest__note,
+.quest__warn {
+  margin: 0;
+}
+
+.quest__note {
+  color: var(--c-text-dim);
+}
+
+.quest__warn {
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-warn);
+  border-radius: var(--r-md);
+  color: var(--c-warn);
+}
+
+.quest__rewards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest__reward {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.quest__reward-name {
+  color: var(--c-amount);
+}
+
+/* 绑定与否：文字加边框样式区分，不只靠颜色。 */
+.quest__bind {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) dashed var(--c-text-dim);
+  border-radius: var(--r-sm);
+  color: var(--c-text-dim);
+}
+
+.quest__bind[data-bound="true"] {
+  border-style: solid;
+  border-color: var(--c-gold-line);
+  color: var(--c-gold);
+}
+
+.quest__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}

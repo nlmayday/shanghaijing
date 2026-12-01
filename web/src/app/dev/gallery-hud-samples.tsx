@@ -9,6 +9,7 @@ import { SkillBar } from "../panels/hud/SkillBar";
 import { EMPTY_SKILL_BAR, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
 import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudMapShape, type HudView } from "../panels/hud/hud-types";
 import type { SampleState } from "./gallery-samples";
+import { SAMPLE_TRACKER_PROPS } from "./gallery-quest-samples";
 
 // 世界 HUD 样张：五种状态各一个（加载、空、正常、错误、禁用=自身倒下）。数据是写死的示例，不连世界。
 
@@ -75,9 +76,11 @@ function viewFor(state: SampleState): HudView {
 
 export function hudSample(state: SampleState): ReactNode {
   const view = viewFor(state);
+  // 正常态带任务追踪示例（P2-C08，左侧中部）。
+  const quest = state === "ready" ? { questTracker: SAMPLE_TRACKER_PROPS } : {};
   return (
     <div className="gallery-screen gallery-screen--hud">
-      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...quest} />
     </div>
   );
 }

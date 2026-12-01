@@ -8,6 +8,8 @@ export interface TabDef {
   readonly label: string;
   /** 有原因即禁用；按下时在标签栏下方显示原因。 */
   readonly disabledReason?: string;
+  /** 红点（04_ux/02 §8 允许的几类，如可提交任务）：由服务端同步的状态决定，看过即由调用方清除。 */
+  readonly dot?: boolean;
 }
 
 export type TabsProps = ViewState & {
@@ -43,6 +45,7 @@ export function Tabs(props: TabsProps): ReactElement {
             onClick={() => press(tab)}
           >
             {tab.label}
+            {tab.dot === true ? <span className="ui-red-dot" data-red-dot="" aria-hidden="true" /> : null}
           </button>
         ))}
       </div>

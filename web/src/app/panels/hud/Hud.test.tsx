@@ -367,6 +367,19 @@ describe("布局与触控尺寸", () => {
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
     expect(names.sort()).toEqual([th("loc.ui.hud.settings"), th("loc.ui.hud.target.cycle")].sort());
   });
+
+  it("任务追踪（P2-C08）：给了追踪数据才显示在左侧中部的格里，点条目报告 onNavigate", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-slot-quest-tracker")).toBeNull();
+    cleanup();
+    const onNavigate = vi.fn();
+    const tracker = { phase: "ready" as const, entries: [{ questId: "q1", titleKey: "loc.x.t", objectiveKey: "loc.x.o", current: 1, required: 2, submittable: false }], navigatingId: null, navigationFailed: false };
+    show(READY, { questTracker: { tracker, onNavigate } });
+    const slot = screen.getByTestId("hud-slot-quest-tracker");
+    expect(slot.getAttribute("data-anchor")).toBe(HUD_LAYOUT.find((r) => r.id === "quest-tracker")?.anchor);
+    fireEvent.click(within(slot).getByTestId("hud-quest-entry"));
+    expect(onNavigate).toHaveBeenCalledWith("q1");
+  });
 });
 
 describe("埋点", () => {

@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { setCopyReporter, type CopyIssue } from "../../../i18n";
+import { tq } from "../../../i18n/quest";
+import { QuestWindow, type QuestWindowProps } from "./QuestWindow";
+import { LOG, quest } from "./test-helpers";
+
+afterEach(cleanup);
+
+const props = (over: Partial<QuestWindowProps> = {}): QuestWindowProps => ({
+  phase: "ready",
+  log: LOG,
+  submit: { state: "idle" },
+  bagFull: false,
+  inline: true,
+  initial: { x: 0, y: 0 },
+  onClose: vi.fn(),
+  onTrack: vi.fn(),
+  onUntrack: vi.fn(),
+  onSubmit: vi.fn(),
+  onAbandon: vi.fn(),
+  onViewed: vi.fn(),
+  ...over,
+});
+
+const open = (over: Partial<QuestWindowProps> = {}): QuestWindowProps => {
+  const p = props(over);
+  render(<QuestWindow {...p} />);
+  return p;
+};
+
+const win = (): HTMLElement => screen.getByRole("dialog", { name: tq("loc.ui.quest.title") });
+const row = (id: string): HTMLElement => win().querySelector(`[data-quest-id='${id}']`) as HTMLElement;
+const detail = (): HTMLElement => win().querySelector("[data-screen='UI-QUEST-002']") as HTMLElement;
+const tab = (type: "main" | "side"): HTMLElement => screen.getByRole("tab", { name: new RegExp(tq(`loc.ui.quest.tab.${type}`), "u") });
+const pick = (type: "main" | "side", id: string): void => {
+  fireEvent.click(tab(type));
+  fireEvent.click(within(row(id)).getByRole("button"));
+};
+
+describe("任务日志 UI-QUEST-001", () => {
+  it("按类型分组：本阶段只有主线、支线两个页签，悬赏、试炼、周任务页签不显示", () => {
+    open();
+    expect(win().querySelector("[data-screen='UI-QUEST-001']")).not.toBeNull();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([tq("loc.ui.quest.tab.main"), tq("loc.ui.quest.tab.side")]);
+    expect(row("m1")).not.toBeNull();
+    expect(row("s1")).toBeNull();
+    fireEvent.click(tab("side"));
+    expect(row("s1")).not.toBeNull();
+    expect(row("s2")).not.toBeNull();
+    expect(row("m1")).toBeNull();
+    expect(row("b1")).toBeNull();
+  });
+
+  it("显示已追踪条数与服务端给的追踪上限", () => {
+    open();
+    expect(win().textContent).toContain(tq("loc.ui.quest.tracked_count", { count: 1, limit: 8 }));
+  });
+
+  it("红点只在可提交的任务上；查看后清除并报告 onViewed；提交后清除", () => {
+    const p = open();
+    fireEvent.click(tab("side"));
+    expect(row("s1").querySelector("[data-red-dot]")).not.toBeNull();
+    expect(row("s2").querySelector("[data-red-dot]")).toBeNull();
+    expect(tab("side").querySelector("[data-red-dot]")).not.toBeNull();
+    fireEvent.click(within(row("s1")).getByRole("button"));
+    expect(p.onViewed).toHaveBeenCalledWith("s1");
+    expect(row("s1").querySelector("[data-red-dot]")).toBeNull();
+    expect(tab("side").querySelector("[data-red-dot]")).toBeNull();
+  });
+
+  it("首次空：说明用途与获得路径，不显示假数据", () => {
+    open({ log: { entries: [], trackLimit: 8 } });
+    expect(win().textContent).toContain(tq("loc.ui.quest.empty"));
+    expect(win().querySelector("[data-quest-id]")).toBeNull();
+  });
+
+  it("加载、错误、禁用三种状态", () => {
+    open({ phase: "loading" });
+    expect(win().querySelector(".ui-panel")?.getAttribute("data-state")).toBe("loading");
+    cleanup();
+    const onRetry = vi.fn();
+    open({ phase: "error", errorText: "e-text", onRetry });
+    expect(screen.getByRole("alert").textContent).toContain("e-text");
+    cleanup();
+    open({ phase: "disabled", disabledReason: "d-reason" });
+    expect(win().textContent).toContain("d-reason");
+  });
+});
+
+describe("任务详情 UI-QUEST-002", () => {
+  it("目标与进度、奖励及其绑定说明、替代路径说明", () => {
+    open();
+    pick("main", "m1");
+    const d = detail();
+    expect(d.textContent).toContain("test.quest.m1.o1");
+    expect(within(d).getByRole("progressbar", { name: "test.quest.m1.o1" }).getAttribute("aria-valuenow")).toBe("2");
+    expect(d.textContent).toContain("test.item.m1.r1");
+    expect(d.querySelector("[data-reward-id='m1-r1']")?.textContent).toContain(tq("loc.ui.quest.reward.bound"));
+    expect(d.querySelector("[data-reward-id='m1-r2']")?.textContent).toContain(tq("loc.ui.quest.reward.unbound"));
+    expect(d.textContent).toContain(tq("loc.ui.quest.alt_path"));
+    expect(d.textContent).toContain("test.quest.m1.alt");
+  });
+
+  it("主线没有放弃按钮；支线有，放弃先确认再报告 onAbandon", () => {
+    const p = open();
+    pick("main", "m1");
+    expect(within(detail()).queryByRole("button", { name: tq("loc.ui.quest.abandon") })).toBeNull();
+    pick("side", "s2");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.abandon") }));
+    const confirm = screen.getByRole("dialog", { name: tq("loc.ui.quest.abandon_confirm.title") });
+    fireEvent.click(within(confirm).getByRole("button", { name: tq("loc.ui.quest.abandon") }));
+    expect(p.onAbandon).toHaveBeenCalledWith("s2", expect.any(String));
+  });
+
+  it("追踪与取消追踪只报告意图", () => {
+    const p = open();
+    pick("main", "m1");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.untrack") }));
+    expect(p.onUntrack).toHaveBeenCalledWith("m1");
+    pick("side", "s2");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.track") }));
+    expect(p.onTrack).toHaveBeenCalledWith("s2");
+  });
+
+  it("追踪已满（服务端上限）时追踪按钮禁用并说明", () => {
+    open({ log: { entries: [quest("a", { tracked: true }), quest("b")], trackLimit: 1 } });
+    pick("main", "b");
+    expect(within(detail()).getByRole("button", { name: tq("loc.ui.quest.track") }).getAttribute("aria-disabled")).toBe("true");
+    expect(detail().textContent).toContain(tq("loc.ui.quest.track_full", { limit: 1 }));
+  });
+
+  it("可提交的任务显示提交按钮，按下报告 onSubmit；未完成的没有提交按钮", () => {
+    const p = open();
+    pick("main", "m1");
+    expect(within(detail()).queryByRole("button", { name: tq("loc.ui.quest.submit") })).toBeNull();
+    pick("side", "s1");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.submit") }));
+    expect(p.onSubmit).toHaveBeenCalledWith("s1", expect.any(String));
+  });
+
+  it("提交等待中连点只发一条", () => {
+    const p = open({ submit: { state: "pending" } });
+    pick("side", "s1");
+    const b = within(detail()).getByRole("button", { name: tq("loc.ui.quest.submit") });
+    for (let i = 0; i < 5; i += 1) fireEvent.click(b);
+    expect(p.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("背包满时提交：提示奖励将进入奖励暂存", () => {
+    open({ bagFull: true });
+    pick("side", "s1");
+    expect(detail().textContent).toContain(tq("loc.ui.quest.bag_full_stash"));
+    cleanup();
+    open({ bagFull: false });
+    pick("side", "s1");
+    expect(detail().textContent).not.toContain(tq("loc.ui.quest.bag_full_stash"));
+  });
+
+  it("文本全部来自文案键；缺键时显示键名并上报，不显示空白", () => {
+    const issues: CopyIssue[] = [];
+    setCopyReporter((i) => void issues.push(i));
+    open({ log: { entries: [quest("u1", { titleKey: "test.quest.only_here.title" })], trackLimit: 8 } });
+    expect(row("u1").textContent).toContain("test.quest.only_here.title");
+    expect(issues.some((i) => i.kind === "missing-key" && i.key === "test.quest.only_here.title")).toBe(true);
+    setCopyReporter(() => undefined);
+  });
+
+  it("文案表里有的键显示文案", () => {
+    open({ log: { entries: [quest("x", { titleKey: "loc.ui.quest.sample.main.title" })], trackLimit: 8 } });
+    expect(row("x").textContent).toContain(tq("loc.ui.quest.sample.main.title"));
+  });
+});
