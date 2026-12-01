@@ -101,16 +101,12 @@
   background: linear-gradient(180deg, transparent 55%, var(--c-ink) 100%);
 }
 
+/* 半身取景（P1-C19）：不再放大裁切，按卡宽铺满后取头到腰，人物不挤。 */
 .role-card__portrait {
   position: absolute;
   inset: 0;
   --art-fit: cover;
-  --art-pos: 50% 6%;
-}
-
-.role-card__portrait .ui-art__img {
-  transform: scale(1.35);
-  transform-origin: 50% 0;
+  --art-pos: 50% 3%;
 }
 
 .role-card__emblem {
