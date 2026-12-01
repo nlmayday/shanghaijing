@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import { useState, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { t } from "../i18n";
 import { cssVars } from "./css-vars";
 import type { QualityId } from "./types";
@@ -16,6 +16,49 @@ export interface SlotItem {
 interface SlotBase {
   readonly icon?: ReactNode;
   readonly onPress?: () => void;
+  /** 拖放用的格 ID（P1-C19）；和 onMoveItem 一起给时，这格可拖起（有物品且未锁定）、可放入。 */
+  readonly slotId?: string;
+  /** 把物品从一格拖到另一格：只报告意图，移动是否成立由服务端判定。 */
+  readonly onMoveItem?: (fromSlotId: string, toSlotId: string) => void;
+}
+
+const DRAG_TYPE = "application/x-shj-slot";
+
+interface DragHandlers {
+  readonly draggable: boolean;
+  readonly over: boolean;
+  readonly handlers: Partial<Record<"onDragStart" | "onDragEnter" | "onDragOver" | "onDragLeave" | "onDrop", (e: DragEvent<HTMLButtonElement>) => void>>;
+}
+
+// 原生拖放：拖起时记下来源格 ID，放下时报告“从哪格到哪格”；拖入时高亮目标格。
+function useSlotDrag(props: ItemSlotProps): DragHandlers {
+  const [over, setOver] = useState(false);
+  const { slotId, onMoveItem } = props;
+  if (slotId === undefined || onMoveItem === undefined) return { draggable: false, over: false, handlers: {} };
+  const draggable = props.view === "ready" && props.item.locked !== true;
+  const accept = (e: DragEvent<HTMLButtonElement>): void => {
+    e.preventDefault();
+    setOver(true);
+  };
+  return {
+    draggable,
+    over,
+    handlers: {
+      onDragStart: (e) => {
+        e.dataTransfer.setData(DRAG_TYPE, slotId);
+        e.dataTransfer.effectAllowed = "move";
+      },
+      onDragEnter: accept,
+      onDragOver: accept,
+      onDragLeave: () => setOver(false),
+      onDrop: (e) => {
+        e.preventDefault();
+        setOver(false);
+        const from = e.dataTransfer.getData(DRAG_TYPE);
+        if (from !== "" && from !== slotId) onMoveItem(from, slotId);
+      },
+    },
+  };
 }
 
 export type ItemSlotProps = SlotBase &
@@ -58,10 +101,14 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       })
     : undefined;
   const label = describe(props);
+  const drag = useSlotDrag(props);
   return (
     <button
       type="button"
       className="ui-slot"
+      draggable={drag.draggable ? true : undefined}
+      data-drop-over={drag.over ? true : undefined}
+      {...drag.handlers}
       data-state={props.view}
       data-quality={item?.quality}
       style={style}

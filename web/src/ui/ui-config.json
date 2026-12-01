@@ -1,0 +1,7 @@
+{
+  "note": "通用控件的交互参数（P1-C19），只影响界面：tooltipDelayMs 悬停多久出现提示框；tooltipGapPx 提示框与锚点、视口边缘的间距（屏幕像素）；windowMinVisiblePx 窗口拖出视口时至少留在视口内的像素（标题栏总能抓回来）；dragThresholdPx 按下后移动超过这么多像素才算拖拽",
+  "tooltipDelayMs": 350,
+  "tooltipGapPx": 8,
+  "windowMinVisiblePx": 48,
+  "dragThresholdPx": 4
+}

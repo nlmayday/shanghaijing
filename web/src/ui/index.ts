@@ -14,3 +14,5 @@ export { Toast, ToastRegion, type ToastKind, type ToastProps } from "./Toast";
 export type { QualityId, ViewKind, ViewState } from "./types";
 export { ArtImage } from "./ArtImage";
 export { Frame } from "./Frame";
+export { Tooltip, placeTooltip } from "./Tooltip";
+export { clampWindow, Window, WindowStack, type WindowProps } from "./Window";

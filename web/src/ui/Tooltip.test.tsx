@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Tooltip, placeTooltip } from "./Tooltip";
+import config from "./ui-config.json";
+
+afterEach(cleanup);
+
+describe("提示框（Tooltip，P1-C19）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const show = () =>
+    render(
+      <Tooltip content={<span>破军斩</span>}>
+        <button type="button">技能</button>
+      </Tooltip>,
+    );
+
+  it("悬停超过延迟才出现，移开立即消失", () => {
+    show();
+    const anchor = screen.getByRole("button").parentElement as HTMLElement;
+    fireEvent.pointerEnter(anchor);
+    act(() => void vi.advanceTimersByTime(config.tooltipDelayMs - 1));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(screen.getByRole("tooltip").textContent).toBe("破军斩");
+    expect(anchor.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id);
+    fireEvent.pointerLeave(anchor);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("键盘聚焦立即出现，失焦消失", () => {
+    show();
+    fireEvent.focus(screen.getByRole("button"));
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+    fireEvent.blur(screen.getByRole("button"));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("延迟期间移开不出现", () => {
+    show();
+    const anchor = screen.getByRole("button").parentElement as HTMLElement;
+    fireEvent.pointerEnter(anchor);
+    fireEvent.pointerLeave(anchor);
+    act(() => void vi.advanceTimersByTime(config.tooltipDelayMs * 2));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+});
+
+describe("提示框定位（纯函数）", () => {
+  const view = { width: 1000, height: 600 };
+  const tip = { width: 200, height: 80 };
+
+  it("默认在锚点上方居中，留出间距", () => {
+    const p = placeTooltip({ left: 400, top: 300, width: 40, height: 40 }, tip, view, 8);
+    expect(p).toEqual({ left: 320, top: 212, side: "top" });
+  });
+
+  it("上方放不下时翻到下方", () => {
+    const p = placeTooltip({ left: 400, top: 20, width: 40, height: 40 }, tip, view, 8);
+    expect(p.side).toBe("bottom");
+    expect(p.top).toBe(68);
+  });
+
+  it("左右超出视口时夹回视口内", () => {
+    expect(placeTooltip({ left: 0, top: 300, width: 40, height: 40 }, tip, view, 8).left).toBe(8);
+    expect(placeTooltip({ left: 980, top: 300, width: 20, height: 40 }, tip, view, 8).left).toBe(792);
+  });
+});

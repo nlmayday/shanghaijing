@@ -89,3 +89,12 @@
   background: var(--c-danger);
   clip-path: var(--shape-triangle);
 }
+
+/* 拖放（P1-C19）：可拖起的格显示抓手，拖入目标格时金色辉光。 */
+.ui-slot[draggable="true"] {
+  cursor: grab;
+}
+
+.ui-slot[data-drop-over="true"] {
+  box-shadow: var(--sh-glow), inset 0 0 0 var(--border-thick) var(--c-gold-bright);
+}
