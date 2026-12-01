@@ -1,0 +1,13 @@
+{
+  "note": "技能 ID 到表现键的客户端副本，与 data/config/skill/skills.yaml 的 cast_cue、impact_cue、vfx_cue 逐项相同（服务端测试 TestP1F03ClientTableMatchesConfig 核对）。客户端没有技能配置，事件里只有技能 ID。",
+  "skills": {
+    "qmj_a0": { "cast": "fx_qmj_cast_slash", "impact": "fx_qmj_hit_light", "vfx": "" },
+    "qmj_a1": { "cast": "fx_qmj_cast_slash", "impact": "fx_qmj_hit_light", "vfx": "" },
+    "qmj_a2": { "cast": "fx_qmj_cast_dash", "impact": "fx_qmj_hit_light", "vfx": "" },
+    "qmj_a3": { "cast": "fx_qmj_cast_slash", "impact": "fx_qmj_hit_light", "vfx": "" },
+    "qmj_s1": { "cast": "fx_qmj_s1_cast", "impact": "fx_qmj_hit_heavy", "vfx": "" },
+    "qmj_s2": { "cast": "fx_qmj_cast_dash", "impact": "fx_qmj_hit_heavy", "vfx": "" },
+    "qmj_q1": { "cast": "fx_qmj_q1_cast", "impact": "fx_qmj_hit_light", "vfx": "" },
+    "qmj_q2": { "cast": "fx_qmj_q2_cast", "impact": "fx_qmj_q2_tick", "vfx": "fx_qmj_q2_zone", "zoneMs": 3000 }
+  }
+}

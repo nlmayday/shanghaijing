@@ -1,7 +1,7 @@
 // 场景里的一个单位：按资源 ID 叠几层 Flare 精灵（角色是脚、腿、身、手、头、武器分层）。
 // 精灵没到或缺失时显示占位立柱，不留空白。另带一个“轮廓”副本，被地物挡住时画在最上层，
 // 以及头顶名字与生命条。显示对象可复用：换实体时用 setLayers 与 setInfo 重新绑定。
-import { Container, Graphics, Sprite, Text } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, Sprite, Text } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
@@ -16,6 +16,12 @@ const OUTLINE_ALPHA = 0.45;
 const BODY_HEIGHT_PX = -worldToScreen({ x: 0, y: 0, z: 1.75 }).sy;
 const BODY_HALF_WIDTH_PX = worldCircleRadiiPx(0.4).rx;
 
+/** 把颜色向白色混合 white（0 到 1）的 5×4 颜色矩阵，透明度不变。 */
+function whiteMatrix(white: number): ColorMatrixFilter["matrix"] {
+  const k = 1 - white;
+  return [k, 0, 0, 0, white, 0, k, 0, 0, white, 0, 0, k, 0, white, 0, 0, 0, 1, 0];
+}
+
 export interface Actor {
   readonly node: Container;
   readonly ghost: Container;
@@ -27,6 +33,8 @@ export interface Actor {
   /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。 */
   setInfo(name: string, hp: number, hpMax: number): void;
   setVisible(visible: boolean): void;
+  /** 受击反馈（P1-F03）：white 为向白色混合的比例，dxPx 为水平抖动；0、0 恢复原样。 */
+  react(white: number, dxPx: number): void;
   pose(timeMs: number, screenDir: { x: number; y: number } | null): void;
 }
 
@@ -56,6 +64,8 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   nameText.position.set(0, overheadY - config.hpBarHeightPx - config.overheadGapPx);
   if (options.overhead) node.addChild(bar, nameText);
   let row = FACING_CAMERA_ROW;
+  let shake = 0;
+  let whiteFilter: ColorMatrixFilter | null = null;
   let shownName = "";
   let shownHp = -1;
   let shownMax = -1;
@@ -106,7 +116,18 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       node.visible = visible;
       if (!visible) ghost.visible = false;
     },
+    react(white, dxPx) {
+      shake = dxPx;
+      if (white <= 0) {
+        node.filters = [];
+        return;
+      }
+      whiteFilter ??= new ColorMatrixFilter();
+      whiteFilter.matrix = whiteMatrix(white);
+      node.filters = [whiteFilter];
+    },
     pose(timeMs, screenDir) {
+      fallback.x = shake;
       if (screenDir) row = directionRow(screenDir);
       const action = screenDir ? "run" : "stance";
       let shown = 0;
@@ -124,6 +145,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
           s.pivot.set(rect[4], rect[5]);
         }
         layer.sprite.visible = true;
+        layer.sprite.x = shake;
         shown += 1;
       }
       fallback.visible = shown === 0;

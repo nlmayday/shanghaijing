@@ -1,0 +1,11 @@
+{
+  "note": "青冥剑修表现参数，只影响画面：尺寸单位毫米、时长毫秒。本文件是分包里唯一的数据依赖（不引用世界模块里的配置，免得分包拉上世界模块）",
+  "castSlashRadiusMm": 900,
+  "castChargeRadiusMm": 1100,
+  "castWhirlRadiusMm": 3000,
+  "castFieldRadiusMm": 1200,
+  "dashStreakMs": 160,
+  "hitLightRadiusMm": 700,
+  "hitHeavyRadiusMm": 1100,
+  "tickRadiusMm": 800
+}

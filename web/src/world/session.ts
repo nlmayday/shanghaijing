@@ -28,6 +28,9 @@ import { telegraphGeometry } from "./scene/telegraph-geometry";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { telegraphVisibleEvent } from "./telegraph-report";
 import type { UiTelemetry } from "../telemetry/ui-events";
+import { createCueBuilder } from "./fx/cues";
+import { createWorldFxPlayer } from "./fx/world-fx";
+import { createPixiFxStage } from "./scene/fx-stage";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
@@ -182,8 +185,29 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     return mm === undefined ? null : { x: mm.xMm / MM_PER_M, y: mm.yMm / MM_PER_M };
   };
 
+  // 表现提示（P1-F03）：施法、命中、持续区域事件 → 表现模块（缺键回退默认）；命中同时让目标闪白抖动。
+  const fxStage = createPixiFxStage(scene.layers.fx, palette);
+  const fxPlayer = createWorldFxPlayer((key, error) => console.error("[world] fx failed", key, error));
+  const cueBuilder = createCueBuilder({
+    selfId: () => feed.store.get().self?.entityId ?? null,
+    positionOf: (id) => {
+      const p = positionOf(id, now());
+      return p === null ? null : { xMm: Math.round(p.x * MM_PER_M), yMm: Math.round(p.y * MM_PER_M) };
+    },
+  });
+  const offFx = feed.subscribeDownlink((m) => {
+    const { payload } = m.envelope;
+    if (payload.case !== "worldTickUpdate") return;
+    for (const ev of payload.value.events) {
+      const out = cueBuilder.onEvent(ev, m.envelope.serverTick);
+      for (const cue of out.cues) void fxPlayer.play(cue, fxStage);
+      for (const hit of out.hits) entities.hit(hit.targetId, hit.strength, now());
+    }
+  });
+
   // 预警与伤害数字：预警紧接 tracker.update 同一帧画出，visible 埋点据此才算“实际渲染”。
   const presentCombatFx = (state: ReturnType<typeof feed.store.get>, t: number): void => {
+    fxStage.frame(t);
     const sources: CastSource[] = [...state.entities.values()].map((e) => ({ entityId: e.id, casting: e.casting }));
     if (state.self !== null) sources.push({ entityId: state.self.entityId, casting: state.self.casting });
     const update = telegraphs.update(sources, state.self?.entityId ?? null, t, deps.latencyMs());
@@ -259,6 +283,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     destroy() {
       unbind();
       offDamage();
+      offFx();
+      fxStage.destroy();
       telegraphLayer.destroy();
       damageLayer.destroy();
       aimLayer.destroy();

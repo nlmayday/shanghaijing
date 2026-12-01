@@ -1,0 +1,20 @@
+/* 技能表现试验页（P1-F03）：顶部一排技能按钮，只用 tokens。 */
+.fxp__bar {
+  position: absolute;
+  top: var(--safe-min);
+  left: var(--safe-min);
+  right: var(--safe-min);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.fxp__btn {
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+}

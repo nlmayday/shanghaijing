@@ -27,11 +27,14 @@ func telegraphFixture(t *testing.T, shape string, radius, length, width, angle a
 func TestSkillTelegraphMatchesGeometry(t *testing.T) {
 	m := func(v float64) any { return v }
 	for name, f := range map[string]*fixture{
-		"circle":  telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, "fx_telegraph_circle"),
-		"sector":  telegraphFixture(t, "SECTOR", m(6), nil, nil, int64(90), "fx_telegraph_sector"),
-		"line":    telegraphFixture(t, "LINE", nil, m(8), m(2), nil, "fx_telegraph_line"),
-		"no cue":  telegraphFixture(t, "SINGLE", nil, nil, nil, nil, nil),
-		"no cue2": telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, nil),
+		"circle": telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, "fx_telegraph_circle"),
+		"sector": telegraphFixture(t, "SECTOR", m(6), nil, nil, int64(90), "fx_telegraph_sector"),
+		"line":   telegraphFixture(t, "LINE", nil, m(8), m(2), nil, "fx_telegraph_line"),
+		// ISS-160: a single-target warning is the marker ring under the target,
+		// drawn at a fixed client radius, so it needs no radius field.
+		"single marker ring": telegraphFixture(t, "SINGLE", nil, nil, nil, nil, "fx_telegraph_circle"),
+		"no cue":             telegraphFixture(t, "SINGLE", nil, nil, nil, nil, nil),
+		"no cue2":            telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, nil),
 	} {
 		t.Run(name, func(t *testing.T) { mustPass(t, f.run(ExtraSkillTelegraph)) })
 	}
@@ -46,7 +49,7 @@ func TestSkillTelegraphRejected(t *testing.T) {
 		"circle cue on a sector":  {telegraphFixture(t, "SECTOR", m(6), nil, nil, int64(90), "fx_telegraph_circle"), "SECTOR"},
 		"sector cue on a circle":  {telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, "fx_telegraph_sector"), "CIRCLE"},
 		"line cue on a circle":    {telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, "fx_telegraph_line"), "CIRCLE"},
-		"circle cue on single":    {telegraphFixture(t, "SINGLE", nil, nil, nil, nil, "fx_telegraph_circle"), "SINGLE"},
+		"sector cue on single":    {telegraphFixture(t, "SINGLE", nil, nil, nil, nil, "fx_telegraph_sector"), "SINGLE"},
 		"circle without radius":   {telegraphFixture(t, "CIRCLE", nil, nil, nil, nil, "fx_telegraph_circle"), "radius"},
 		"sector without angle":    {telegraphFixture(t, "SECTOR", m(6), nil, nil, nil, "fx_telegraph_sector"), "angle"},
 		"line without width":      {telegraphFixture(t, "LINE", nil, m(8), nil, nil, "fx_telegraph_line"), "width"},

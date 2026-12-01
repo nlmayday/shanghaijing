@@ -20,7 +20,9 @@ func legacyTelegraph(asset string) bool { return strings.HasPrefix(asset, "VFX_"
 
 // checkSkillTelegraph is CFG-X-SKILL-TELEGRAPH: a skill's telegraph_asset
 // names fx_telegraph_circle, _sector or _line, the skill's shape is the one
-// that entry draws, and the geometry fields it draws from are written. The
+// that entry draws (a SINGLE skill takes fx_telegraph_circle: the marker ring
+// under the target at a fixed client radius, ISS-160), and the geometry
+// fields it draws from are written. The
 // client draws the warning from the hit geometry, so a mismatch would show a
 // warning that is not where the hit lands. The old VFX_… spelling warns until
 // P1-F03 replaces it.
@@ -46,7 +48,12 @@ func checkSkillTelegraph(c *Context) []Finding {
 				"skill %s: telegraph_asset %s is not fx_telegraph_circle, fx_telegraph_sector or fx_telegraph_line", id, asset))
 			continue
 		}
-		if shape := str(r.Data, "shape"); shape != want.shape {
+		shape := str(r.Data, "shape")
+		if shape == "SINGLE" && kind == "circle" {
+			// ISS-160: the marker ring under a single target, fixed client radius.
+			continue
+		}
+		if shape != want.shape {
 			out = append(out, fail(ExtraSkillTelegraph, r, "/telegraph_asset",
 				"skill %s: telegraph %s draws a %s but the hit shape is %s", id, asset, want.shape, shape))
 			continue

@@ -226,7 +226,8 @@ func TestP1F01InterruptAndTelegraph(t *testing.T) {
 	if minWindup != 600 {
 		t.Fatalf("interruptible_windup_min_ms %d, want 600 (05 §7.0)", minWindup)
 	}
-	resource := regexp.MustCompile(`^[A-Z]{3}_[A-Z0-9]+_[A-Z0-9]+_[A-Z]+_V[0-9]{3}$`)
+	// DEC-2026-114: the warning names a client registry entry (P1-F03).
+	resource := regexp.MustCompile(`^fx_telegraph_(circle|sector|line)$`)
 	rows := qmjRows(t)
 	long := 0
 	for _, w := range qmjSkills {
@@ -244,7 +245,7 @@ func TestP1F01InterruptAndTelegraph(t *testing.T) {
 			t.Errorf("%s: windup %d ms but not interruptible", w.id, ival(t, s["windup_ms"]))
 		}
 		if a := str(s["telegraph_asset"]); !resource.MatchString(a) {
-			t.Errorf("%s: telegraph_asset %q is not a resource ID", w.id, a)
+			t.Errorf("%s: telegraph_asset %q is not an fx_telegraph_* entry", w.id, a)
 		}
 	}
 	if long != 2 {

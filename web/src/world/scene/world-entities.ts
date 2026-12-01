@@ -7,6 +7,7 @@ import { MoveState } from "../../gen/shj/v1/world_pb";
 import type { WorldStore } from "../../state/world";
 import type { WorldEntity } from "../../state/world/types";
 import type { SelfView } from "../assemble";
+import { hitReactPose, type HitStrength } from "../fx/anim";
 import type { PickCandidate } from "../input/pick";
 import type { WhiteboxMap } from "../map";
 import { worldToScreen } from "../projection";
@@ -39,6 +40,8 @@ interface Entry extends Sortable {
 export interface WorldEntities {
   /** 每帧调用：同步实体表、更新位置与排序。 */
   frame(nowMs: number, self: SelfView | null, selected: bigint | null): void;
+  /** 受击反馈（P1-F03）：目标闪白并抖动，按 fx-config.json 的 hitReact 衰减；实体不在显示中则忽略。 */
+  hit(id: bigint, strength: HitStrength, nowMs: number): void;
   /** 他人与怪物的脚底屏幕位置，给点选用（不含自己）。 */
   pickCandidates(): readonly PickCandidate[];
   /** 当前显示中的实体个数（含自己）。 */
@@ -115,8 +118,19 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   });
 
   let picks: PickCandidate[] = [];
+  const hits = new Map<bigint, { readonly bornMs: number; readonly strength: HitStrength }>();
+  const applyHit = (actor: Actor, id: bigint, nowMs: number): void => {
+    const h = hits.get(id);
+    if (h === undefined) return;
+    const pose = hitReactPose(nowMs - h.bornMs, h.strength);
+    if (pose === null) hits.delete(id);
+    actor.react(pose?.white ?? 0, pose?.dxPx ?? 0);
+  };
 
   return {
+    hit(id, strength, nowMs) {
+      hits.set(id, { bornMs: nowMs, strength });
+    },
     frame(nowMs, self, selected) {
       const state = store.get();
       sync.sync(state.entities);
@@ -135,6 +149,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
         const moving = e.moveState !== MoveState.IDLE ? dir : null;
         view.actor.setInfo(e.name, e.hp, e.hpMax);
         view.actor.node.alpha = e.lifeState === LifeState.ALIVE ? 1 : DEAD_ALPHA;
+        applyHit(view.actor, id, nowMs);
         view.actor.pose(nowMs, moving);
         entries.push({ id: String(id), x, y, node: view.actor.node });
         nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
@@ -147,6 +162,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
         const foot = place(selfActor.node, self.x, self.y);
         place(selfActor.ghost, self.x, self.y);
         selfActor.setInfo(state.self.name, state.self.hp, state.self.hpMax);
+        applyHit(selfActor, state.self.entityId, nowMs);
         selfActor.pose(nowMs, screenDirOf(selfView, foot));
         selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
         selfEntry.x = self.x;

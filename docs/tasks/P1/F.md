@@ -51,15 +51,15 @@
     - [x] 发 `combat.effect.applied`
   - 完成标准：测试通过；SEC-003 通过；60 秒标准木桩上杀伐与青元两套循环的系数每秒与门派专项验算值的偏差不超过 3%（P1 只含炼气节点，期望值由 `shj-sim rotation` 在同一配置、同一节点下给出）
 
-- [ ] **P1-F03 剑修技能的图标与表现绑定**（S；依赖 P1-F02、P1-C15）
+- [x] **P1-F03 剑修技能的图标与表现绑定**（S；依赖 P1-F02、P1-C15；截图待总指挥验收：`reports/f03/`，开发页 `#/dev/fx`）
   - 依据：`06_data/04`§5.3“表现”字段组；`02_requirements/04`§4.2；`03_content/13`§6.1；FR-CBT-003
   - 测试先行：
-    - [ ] 配置校验：8 个技能都有图标引用和预警资源引用，预警形状与命中几何一致
-    - [ ] vitest：每个表现键能加载到模块；未登记的键回退默认表现
+    - [x] 配置校验：8 个技能都有图标引用和预警资源引用，预警形状与命中几何一致
+    - [x] vitest：每个表现键能加载到模块；未登记的键回退默认表现
   - 实现：
-    - [ ] 8 个技能的图标、预警、施放与命中表现键；图标用 E 线的图，没到的用占位
-    - [ ] 预警字段引用客户端特效注册表条目 ID（DEC-2026-114，小写下划线），按形状复用 `fx_telegraph_circle`、`fx_telegraph_sector`、`fx_telegraph_line`，颜色与时长由技能预警参数驱动；预警不出图、E 线不参与；把 P1-F01 录的 `VFX_QMJS1_TELEGRAPH_GROUND_V001`、`VFX_QMJQ2_TELEGRAPH_GROUND_V001` 改为对应形状条目（若 F03 之前已由小修改掉则核对）
-    - [ ] 需要专属表现的技能（如持续区域）各写一个表现模块，放 `web/src/world/fx/content/qingming/`
+    - [x] 8 个技能的图标、预警、施放与命中表现键；图标用 E 线的图，没到的用占位
+    - [x] 预警字段引用客户端特效注册表条目 ID（DEC-2026-114，小写下划线），按形状复用 `fx_telegraph_circle`、`fx_telegraph_sector`、`fx_telegraph_line`，颜色与时长由技能预警参数驱动；预警不出图、E 线不参与；把 P1-F01 录的 `VFX_QMJS1_TELEGRAPH_GROUND_V001`、`VFX_QMJQ2_TELEGRAPH_GROUND_V001` 改为对应形状条目（若 F03 之前已由小修改掉则核对）
+    - [x] 需要专属表现的技能（如持续区域）各写一个表现模块，放 `web/src/world/fx/content/qingming/`
   - 完成标准：在工坊页把 8 个技能逐个放一遍，预警范围与实际命中范围一致；表现分包体积在 P1-C15 定的预算内
 
 ## 他方请求
@@ -69,4 +69,4 @@
 | 2026-11-29 | 主持人（DEC-2026-091） | P0 战斗内核没有覆盖、G05 报告列为“未计入”的团队与站位类机制，F 线做到相应技能时必须实现并补测试：群体治疗与对队友施放（回春术、生息阵等）；承山护伤害分担；队友减伤与队友护盾；前摇缩短；盾破减伤；乘风返影；兽魂神通的增益（如玄武减伤）；站位与移动（距离带、位移技能生效）；御风距离带与远距离开局（DEC-2026-098 后 G05 记为“开局距离未计入”的 4 格：御风→杀伐 G1/G2/G3 偏防端、御风→毒经 G3 偏防端，单向 P90 45.4–47.7 秒，远距离开局与走位进内核后必须重跑，仍超 45 秒报主持人）。内核缺接口时向 A 线提他方请求。做完一项在此处注明技能编号与提交号。 | 待处理。P1-S00 分落：剑修的站位与位移写进 P1-F02 测试先行；御风 4 格的远距离开局由 P1-A21 进内核、P1-D18 重跑；群体治疗与对队友施放、净化、承山护分担、队友减伤与护盾、前摇缩短、盾破减伤、乘风返影属体修、丹修、御兽技能，由 P2-S00 写进 P2-F02、P2-F03、P2-F04 的测试先行；玄武减伤等神通增益由 P3-S00 写进 P3-F03；回春 PVP 群体 3 格列为 P2 门禁回归项。剑修的站位与位移部分已由 P1-F02 完成（qmj_a1、qmj_a2、qmj_a3、qmj_q1，测试 `content/skill/qingming` 的 `TestAreaSkillsUseRealPositions`、`TestYujianDashPositions`） |
 | 2026-11-29 | 主持人（DEC-2026-103） | 毒经金丹节点“毒蚀每层使自身对目标持续伤害提高5%（同组加算）”内核未实现（G05 §10 列为未计入），F 线做毒经技能任务时实现为行为模块并补测试，作用于毒蚀与毒雾两项持续伤害；04§9.1 静态已计入（毒经 1.7077）。实现后用仿真值重判毒经相对杀伐占比，超 80% 报主持人（毒经无设计目标区间，P0 记待观察）。做完注明技能编号与提交号。 | 待处理。P1-S00 分落：毒经技能在 P2-F03，由 P2-S00 写进其测试先行（金丹节点的生效在 P3 境界开放后才能在世界里验，内容模块与夹具测试在 P2-F03 完成）；实现后 `make sim-combat` 的 rotation 重跑由 D 线随同执行 |
 | 2026-12-01 | A 线（P1-A17） | `cast.CheckRegistry(src, reg)` 要求配置里每个非空 `skills.behavior_id` 与 `effects.handler_id` 都已注册；正式配置的效果行已写了 `consume_target_status_bonus`、`single_target_factor`、`require_target_status`、`without_status_factor` 及各功法节点（`qmj_sha_*`、`qmj_qing_*` 等）的处理器键，P1-F02 注册剑修用到的这些键（各内容包 `Register`），并告知 A 线全部键已注册后把该检查接进启动与 data-check（未注册的处理器效果，通用行为目前跳过） | 已完成（P1-F02）：`content/skill/qingming.Register` 注册剑修全部键（四个技能级机制键、炼气两条节点被动、筑基至化神 8 个节点键），`cast.CheckRegistryCreatable` 已接进 `shj-gameserver` 启动与 `make data-check`（`shj-cfg check` 的“内容注册表”一行），各内容包的清单在 `server/cmd/internal/contentreg` |
-| 2026-11-29 | D 线（P1-D06，ISS-160③） | qmj_s1 是 `shape: SINGLE` 却带预警（`VFX_QMJS1_TELEGRAPH_GROUND_V001`），三个 `fx_telegraph_*` 没有单体形状。请 P1-F03 按 `04_ux`§5.2 原文处理：原文要求预警就改引用 `fx_telegraph_circle` 并给 radius，原文没有要求就去掉预警字段。qmj_q2（CIRCLE、radius 2.5）改引用 `fx_telegraph_circle` 即可。`telegraph_asset` 的 Schema 已放行小写 `fx_…`；CFG-X-SKILL-TELEGRAPH 现对这两处告警，改完告警消失 | 待处理 |
+| 2026-11-29 | D 线（P1-D06，ISS-160③） | qmj_s1 是 `shape: SINGLE` 却带预警（`VFX_QMJS1_TELEGRAPH_GROUND_V001`），三个 `fx_telegraph_*` 没有单体形状。请 P1-F03 按 `04_ux`§5.2 原文处理：原文要求预警就改引用 `fx_telegraph_circle` 并给 radius，原文没有要求就去掉预警字段。qmj_q2（CIRCLE、radius 2.5）改引用 `fx_telegraph_circle` 即可。`telegraph_asset` 的 Schema 已放行小写 `fx_…`；CFG-X-SKILL-TELEGRAPH 现对这两处告警，改完告警消失 | 已完成（P1-F03）：qmj_s1 改引用 `fx_telegraph_circle`（单体，目标脚下固定半径标记圈，校验器 CFG-X-SKILL-TELEGRAPH 对 SINGLE 加圈形标记放行，不要求 radius），qmj_q2 改引用 `fx_telegraph_circle`；另 8 个技能都带 `fx_telegraph_*`、`cast_cue`、`impact_cue`（q2 另有 `vfx_cue`），Schema 的三个 cue 字段同样放行小写 `fx_…`；客户端副本 `web/src/world/fx/skill-fx.json`，服务端测试 `p1f03_test.go` 核对 |

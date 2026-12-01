@@ -72,7 +72,8 @@ func TestSceneHitAtCommit(t *testing.T) {
 	r.tick(r.cast("qmj_a3", 0, 0)) // 破军斩: sector 3.5 m, 90°, 350 ms windup
 	cs, _ := castEvents(r.fr.take())
 	want := &pb.WarningShape{Kind: pb.ShapeKind_SHAPE_KIND_SECTOR, Origin: &pb.Vec2{XMm: start, YMm: start},
-		Facing: &pb.Direction{AngleMdeg: 0}, RadiusMm: 3500, AngleMdeg: 90_000}
+		Facing: &pb.Direction{AngleMdeg: 0}, RadiusMm: 3500, AngleMdeg: 90_000,
+		CueId: "fx_telegraph_sector"} // telegraph_asset of qmj_a3 (P1-F03)
 	if cs == nil || !proto.Equal(cs.Warning, want) {
 		t.Fatalf("warning %v, want %v", cs.GetWarning(), want)
 	}

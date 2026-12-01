@@ -3,7 +3,7 @@
 export const PANEL_IDS = ["demo", "credits"] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 
-export const DEV_PAGE_IDS = ["gallery"] as const;
+export const DEV_PAGE_IDS = ["gallery", "fx"] as const;
 export type DevPageId = (typeof DEV_PAGE_IDS)[number];
 
 export type Route =

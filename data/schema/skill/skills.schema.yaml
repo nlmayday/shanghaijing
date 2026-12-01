@@ -211,18 +211,22 @@ properties:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
       - {type: string, pattern: "^fx_[a-z0-9_]+$"}
+  # 施放、命中、持续特效同样可引用客户端特效注册表条目（小写 fx_…，P1-F03）。
   cast_cue:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+      - {type: string, pattern: "^fx_[a-z0-9_]+$"}
   impact_cue:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+      - {type: string, pattern: "^fx_[a-z0-9_]+$"}
   vfx_cue:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+      - {type: string, pattern: "^fx_[a-z0-9_]+$"}
   # 音频 ID 写法 AUD_{category}_{object}_{event}_{variant}_VNNN（03_content/12§13）。
   audio_cue:
     oneOf:

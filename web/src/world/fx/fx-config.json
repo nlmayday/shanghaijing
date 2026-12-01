@@ -1,8 +1,18 @@
 {
-  "note": "默认表现的画法参数，非玩法数值：预警与判定范围的尺寸来自事件，这里只给没有尺寸时的显示兜底",
-  "flashRadiusMm": 1500,
+  "note": "默认表现的画法参数，非玩法数值：预警与判定范围的尺寸来自事件，这里只给没有尺寸时的显示兜底。hitReact 是受击反馈（目标闪白与抖动），白闪 whiteMs 内由 whitePeak 线性退到 0，抖动 shakeMs 内振幅由 shakePx 线性衰减、频率 shakeHz；暴击与 heavyKeys 里的命中键用 heavy 档。没有尺寸的闪光（通用命中特效）取 flashRadiusMm。",
+  "flashRadiusMm": 800,
   "flashMs": 200,
   "projectileMsPerMeter": 40,
   "projectileMinMs": 80,
-  "projectileMaxMs": 600
+  "projectileMaxMs": 600,
+  "defaultImpactKey": "fx_hit_default",
+  "zonePulseMs": 700,
+  "zoneFadeMs": 400,
+  "zoneAlpha": 0.35,
+  "streakWidthPx": 3,
+  "hitReact": {
+    "light": { "whiteMs": 90, "whitePeak": 0.8, "shakeMs": 120, "shakePx": 2, "shakeHz": 28 },
+    "heavy": { "whiteMs": 140, "whitePeak": 1, "shakeMs": 220, "shakePx": 5, "shakeHz": 24 }
+  },
+  "heavyKeys": ["fx_qmj_hit_heavy"]
 }

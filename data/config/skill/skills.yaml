@@ -68,9 +68,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_circle # 单体：在目标脚下画标记圈（ISS-160）
+  cast_cue: fx_qmj_cast_slash
+  impact_cue: fx_qmj_hit_light
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -130,9 +130,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_sector
+  cast_cue: fx_qmj_cast_slash
+  impact_cue: fx_qmj_hit_light
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -193,9 +193,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_circle
+  cast_cue: fx_qmj_cast_dash
+  impact_cue: fx_qmj_hit_light
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -256,9 +256,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_sector
+  cast_cue: fx_qmj_cast_slash
+  impact_cue: fx_qmj_hit_light
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -319,9 +319,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: VFX_QMJS1_TELEGRAPH_GROUND_V001
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_circle # 单体蓄力：目标脚下固定半径标记圈（ISS-160、DEC-2026-114）
+  cast_cue: fx_qmj_s1_cast
+  impact_cue: fx_qmj_hit_heavy
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -382,9 +382,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_circle
+  cast_cue: fx_qmj_cast_dash
+  impact_cue: fx_qmj_hit_heavy
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -445,9 +445,9 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
-  cast_cue: null
-  impact_cue: null
+  telegraph_asset: fx_telegraph_circle
+  cast_cue: fx_qmj_q1_cast
+  impact_cue: fx_qmj_hit_light
   vfx_cue: null
   audio_cue: null
   animation_event: null
@@ -508,10 +508,10 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: VFX_QMJQ2_TELEGRAPH_GROUND_V001
-  cast_cue: null
-  impact_cue: null
-  vfx_cue: null
+  telegraph_asset: fx_telegraph_circle
+  cast_cue: fx_qmj_q2_cast
+  impact_cue: fx_qmj_q2_tick
+  vfx_cue: fx_qmj_q2_zone
   audio_cue: null
   animation_event: null
   ai_tags: []
