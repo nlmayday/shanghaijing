@@ -7,6 +7,7 @@ import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import { classView, mapName, realmNodeName } from "./roster-data";
 import { sectArt } from "./sect-art";
 import "./roster.css";
+import "./roster-skin.css";
 
 export const ROSTER_SCREEN_ID = "UI-ROLE-001";
 

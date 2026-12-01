@@ -52,6 +52,24 @@ const CONTROLS: Readonly<Record<string, ControlRules>> = {
       '.hud-skill[data-slot="basic"]',
     ],
   },
+  // 选角与建角皮肤：卡片悬停与选中、门派色调、头像裁切、未开放门派压暗。
+  roster: {
+    file: "app/panels/roster/roster-skin.css",
+    selectors: [
+      ".role-card:hover",
+      ".role-card__portrait",
+      ".role-card__emblem",
+      ".role-slot--empty:hover",
+      '[data-sect="qingming"]',
+      '[data-sect="zhenyue"]',
+      '[data-sect="baicao"]',
+      '[data-sect="wanling"]',
+      ".class-card__radio:hover",
+      '.class-card__radio[aria-checked="true"]',
+      '.class-card__radio[aria-disabled="true"]',
+      ".create-showcase__art",
+    ],
+  },
 };
 
 describe("通用控件的状态样式", () => {

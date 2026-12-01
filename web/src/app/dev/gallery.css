@@ -178,3 +178,13 @@
   inset: 0;
   background: var(--world-ground);
 }
+
+/* 样张格里的账号界面：主视觉背景只铺满所在格子，不盖住整页。 */
+.gallery-screen .keyart {
+  position: absolute;
+}
+
+.gallery-screen {
+  isolation: isolate;
+  overflow: hidden;
+}
