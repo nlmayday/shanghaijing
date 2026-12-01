@@ -79,6 +79,8 @@ export interface LootPalette {
   readonly ownerSelf: number;
   readonly ownerOther: number;
   readonly urgent: number;
+  /** 名称底衬（深色，保证地面上可读）。 */
+  readonly backing: number;
 }
 
 export function readLootPalette(read: (name: string) => string): LootPalette {
@@ -88,6 +90,7 @@ export function readLootPalette(read: (name: string) => string): LootPalette {
     ownerSelf: parseCssColor(read("--rel-self")),
     ownerOther: parseCssColor(read("--rel-neutral")),
     urgent: parseCssColor(read("--c-danger")),
+    backing: parseCssColor(read("--c-ink")),
   };
 }
 

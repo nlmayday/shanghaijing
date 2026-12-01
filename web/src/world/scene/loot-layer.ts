@@ -5,7 +5,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import type { LootOwner } from "../../app/panels/loot/loot-model";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
-import { beamHeightPx, lootLabelOf, stackLootLabels, visibleGroundLoot, type GroundLoot, type LootLabel } from "./loot-labels";
+import { beamHeightPx, hoveredLoot, lootInfoVisible, lootLabelOf, stackLootLabels, visibleGroundLoot, type GroundLoot, type LootLabel } from "./loot-labels";
 import type { LootPalette } from "./palette";
 
 const cfg = config.loot;
@@ -28,8 +28,12 @@ export interface LootLayerDeps {
   readonly urgentWarnMs: number;
 }
 
+/** 指针在世界逻辑像素里的位置；不在画面上为 null。 */
+export type LootPointer = { readonly sx: number; readonly sy: number } | null;
+
 export interface LootLayer {
-  frame(drops: readonly GroundLoot[], nowMs: number, uiScale: number): void;
+  /** focusId：被选中的掉落（世界接线时给）；悬停由 pointer 判定。 */
+  frame(drops: readonly GroundLoot[], nowMs: number, uiScale: number, pointer?: LootPointer, focusId?: string | null): void;
   count(): number;
   destroy(): void;
 }
@@ -38,6 +42,7 @@ interface Node {
   readonly beam: Graphics;
   readonly label: Container;
   readonly mark: Graphics;
+  readonly backing: Graphics;
   readonly name: Text;
   readonly info: Text;
   /** 光柱上次按哪个品阶画的（品阶不变不重画）。 */
@@ -49,14 +54,15 @@ function makeNode(deps: LootLayerDeps): Node {
   const beam = new Graphics();
   const label = new Container();
   const mark = new Graphics();
+  const backing = new Graphics();
   const name = new Text({ text: "", style: { fontSize: cfg.nameFontPx, fontWeight: "bold", stroke } });
   const info = new Text({ text: "", style: { fontSize: cfg.infoFontPx, fill: deps.palette.ownerOther, stroke } });
   name.anchor.set(0.5, 1);
   info.anchor.set(0.5, 1);
-  label.addChild(mark, name, info);
+  label.addChild(backing, mark, name, info);
   deps.beams.addChild(beam);
   deps.labels.addChild(label);
-  return { beam, label, mark, name, info, drawn: null };
+  return { beam, label, mark, backing, name, info, drawn: null };
 }
 
 function drawBeam(g: Graphics, color: number, heightPx: number): void {
@@ -83,13 +89,27 @@ function infoText(l: LootLabel, copy: LootLabelCopy): string {
   return parts.join(" · ");
 }
 
-function paintLabel(n: Node, l: LootLabel, deps: LootLayerDeps): void {
+/** 名称后的深色底衬：地面颜色各异，名称靠它保证可读。 */
+function drawBacking(g: Graphics, name: Text, color: number): void {
+  const pad = cfg.backingPadPx;
+  const w = name.width + pad * 2;
+  const h = name.height + pad;
+  g.clear();
+  g.roundRect(name.x - w / 2, name.y - name.height - pad / 2, w, h, pad).fill({ color, alpha: cfg.backingAlpha });
+}
+
+function paintLabel(n: Node, l: LootLabel, deps: LootLayerDeps, focused: boolean): void {
+  const showInfo = lootInfoVisible(l, focused);
   n.name.text = l.name;
   n.name.style.fill = deps.palette.quality[l.quality];
+  n.info.visible = showInfo;
+  n.mark.visible = showInfo;
+  n.name.position.set(0, showInfo ? -cfg.infoFontPx - cfg.backingPadPx : 0);
+  drawBacking(n.backing, n.name, deps.palette.backing);
+  if (!showInfo) return;
   n.info.text = infoText(l, deps.copy);
   n.info.style.fill = l.urgent ? deps.palette.urgent : l.owner === "self" ? deps.palette.ownerSelf : deps.palette.ownerOther;
   n.info.position.set(0, 0);
-  n.name.position.set(0, -cfg.infoFontPx - 2);
   drawOwnerMark(n.mark, l.owner, deps.palette, -n.info.width / 2 - cfg.ownerMarkPx, -cfg.infoFontPx / 2);
 }
 
@@ -103,8 +123,9 @@ export function createLootLayer(deps: LootLayerDeps): LootLayer {
     nodes.delete(id);
   };
   return {
-    frame(drops, nowMs, uiScale) {
+    frame(drops, nowMs, uiScale, pointer = null, focusId = null) {
       const shown = visibleGroundLoot(drops, nowMs);
+      const hovered = hoveredLoot(drops, pointer, uiScale, nowMs);
       const keep = new Set(shown.map((d) => d.dropId));
       for (const id of [...nodes.keys()]) if (!keep.has(id)) drop(id);
       const anchors = shown.map((d) => {
@@ -122,7 +143,7 @@ export function createLootLayer(deps: LootLayerDeps): LootLayer {
           n.drawn = d.quality;
         }
         n.beam.position.set(foot.sx, foot.sy);
-        paintLabel(n, lootLabelOf(d, nowMs, deps.urgentWarnMs), deps);
+        paintLabel(n, lootLabelOf(d, nowMs, deps.urgentWarnMs), deps, d.dropId === hovered || d.dropId === focusId);
         n.label.scale.set(uiScale);
         n.label.position.set(a?.sx ?? foot.sx, (a?.sy ?? foot.sy) + (lifts.get(d.dropId) ?? 0));
       });

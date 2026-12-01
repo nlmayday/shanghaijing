@@ -143,16 +143,27 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 0;
   min-width: 0;
 }
 
-.hud-loot__head,
-.hud-loot__meta {
+/* 每条固定两行，放不下的部分省略，不再往下折行（一屏能看到更多条）。 */
+.hud-loot__line {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--sp-2);
+  align-items: center;
+  column-gap: var(--sp-1);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hud-loot__line > * {
+  flex: none;
+}
+
+/* 名称最重要，不收缩；放不下时从行尾截掉品阶与标签。 */
+.hud-loot__line > .hud-loot__name {
+  flex: none;
 }
 
 .hud-loot__name {
