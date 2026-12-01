@@ -48,7 +48,7 @@ export const NO_FILTER: BagFilter = { category: "all", search: "" };
 
 export const isFiltering = (f: BagFilter): boolean => f.category !== "all" || f.search.trim() !== "";
 
-export function filterBag(items: readonly BagItem[], f: BagFilter): readonly BagItem[] {
+export function filterBag<T extends BagItem>(items: readonly T[], f: BagFilter): readonly T[] {
   const text = f.search.trim();
   return items.filter((i) => (f.category === "all" || i.category === f.category) && (text === "" || i.name.includes(text)));
 }

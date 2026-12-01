@@ -15,6 +15,8 @@ import { BAG_FULLER, CHARACTER } from "./gallery-panel-samples";
 import { defaultWindowRect, designToViewport, type WindowId } from "../panels/window-layout";
 import { BagWindow } from "../panels/bag/BagWindow";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
+import { WarehouseWindow } from "../panels/warehouse/WarehouseWindow";
+import { CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery-warehouse-samples";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
@@ -28,7 +30,7 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）。 */
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）。 */
 function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
@@ -42,6 +44,18 @@ function PreviewPanels(): ReactElement {
       <WindowStack>
         <CharacterWindow phase="ready" character={CHARACTER} initial={at("character")} onClose={noop} />
         <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} />
+      </WindowStack>
+    </div>
+  );
+}
+
+/** win=warehouse：HUD 上叠角色仓库外壳（P2-C05），落在默认位置（目标框下方、技能栏上方居中）。 */
+function PreviewWarehouse(): ReactElement {
+  const at = designToViewport(defaultWindowRect("warehouse"), { width: window.innerWidth, height: window.innerHeight });
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <WarehouseWindow kind="character" phase="ready" warehouse={CHARACTER_WAREHOUSE} bag={WAREHOUSE_BAG} conflict={false} closedReason={null} initial={at} onClose={noop} onStore={noop} onTake={noop} onSort={noop} />
       </WindowStack>
     </div>
   );
@@ -129,6 +143,7 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
           <Hud read={() => HUD_VIEW} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
           {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
           {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
+          {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
         </div>
       );
   }

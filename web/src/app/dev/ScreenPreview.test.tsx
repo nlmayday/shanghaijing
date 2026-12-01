@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
+import { tw } from "../../i18n/warehouse";
 import ScreenPreview from "./ScreenPreview";
 
 afterEach(cleanup);
@@ -21,6 +22,14 @@ describe("整屏预览页", () => {
     render(<ScreenPreview />);
     expect(screen.getByRole("dialog", { name: tb("loc.ui.bag.title") }).querySelector("[data-screen='UI-BAG-001']")).not.toBeNull();
     expect(screen.getByRole("dialog", { name: tc("loc.ui.char.title") }).querySelector("[data-screen='UI-CHAR-001']")).not.toBeNull();
+  });
+
+  it("s=hud&win=warehouse：HUD 上叠角色仓库窗口外壳（P2-C05 截图验收用）", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=warehouse";
+    render(<ScreenPreview />);
+    const win = screen.getByRole("dialog", { name: tw("loc.ui.wh.title.character") });
+    expect(win.querySelector("[data-screen='UI-WH-001']")).not.toBeNull();
+    expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
   });
 
   it("不带 win 参数时没有窗口", () => {
