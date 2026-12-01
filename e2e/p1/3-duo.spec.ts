@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { aliveMonstersNear, nearestDamagedMonster } from "./combat";
 import { credentialsOf, enterAs, enterFromRoster, loginUI, openDevice, ROLE_JIA, ROLE_YI, type Player } from "./players";
 import { webBaseURL } from "../tests/targets";
-import { FAR_FROM_QUIET, GRASS, GRASS_EDGE, GRASS_RADIUS_M, QUIET } from "./w01";
+import { FAR_FROM_QUIET, QUIET, TRAIN } from "./w01";
 import { deaths, debugSelf, dist, entities, hitTarget, monsterById, pickHostile, position, targetHp, walkTo, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
@@ -17,7 +17,10 @@ const UNSEE_M = 44;
 /** 刷新 8–12 秒；两端再各放宽一点给检测与网络延迟。 */
 const RESPAWN_MIN_S = 8 - 1.5;
 const RESPAWN_MAX_S = 12 + 3;
-const BAND_SLACK_M = 2;
+/** 练功点：刷新半径 3 米加回巢半径 8 米（spawn_groups.qingqiu_train_dev）。 */
+const TRAIN_BAND_M = 3 + 8;
+/** 练功木桩的生命（spawn_groups.yaml training_dummies.hp_max），用来把木桩排除在目标之外。 */
+const TRAIN_DUMMY_HP = 100_000;
 
 let jia: Player;
 let yi: Player;
@@ -62,19 +65,23 @@ test("第 8 步 乙走到甲附近：40 米内互相看见对方角色和名字�
   await expect.poll(() => sees(jia, b.id), { message: "乙走远后应从甲的画面消失" }).toBe(false);
 });
 
+// 用开发练功点（怪少：最多 3 只青丘狐灵加两根木桩，补怪窗口与草谷相同，都是 respawn.normal）：
+// 草谷刷怪带怪多，甲在测试中途会被群殴打死（2026-12-01 开发机实测）。木桩生命十万、不会死，只打怪。
+const REAL_MONSTER = (t: { hpMax: number }): boolean => t.hpMax < TRAIN_DUMMY_HP;
+
 test("第 13 步 甲乙合打同一只怪：两端生命同步下降，两端在同一服务端 tick 收到死亡；8 到 12 秒后同一刷怪带补出新怪", async () => {
   test.setTimeout(240_000);
-  await walkTo(jia.page, GRASS_EDGE, { arriveM: 2, timeoutMs: 90_000 });
-  await walkTo(yi.page, { x: GRASS_EDGE.x - 2, y: GRASS_EDGE.y }, { arriveM: 2, timeoutMs: 120_000 });
-  const band = (): Promise<readonly { id: string }[]> => aliveMonstersNear(jia.page, GRASS, GRASS_RADIUS_M + BAND_SLACK_M);
+  await walkTo(jia.page, TRAIN, { arriveM: 2, timeoutMs: 90_000 });
+  await walkTo(yi.page, { x: TRAIN.x - 2, y: TRAIN.y }, { arriveM: 2, timeoutMs: 120_000 });
+  const band = (): Promise<readonly { id: string }[]> => aliveMonstersNear(jia.page, TRAIN, TRAIN_BAND_M);
   const known = new Set((await band()).map((m) => m.id));
-  await pickHostile(jia.page);
+  await pickHostile(jia.page, REAL_MONSTER);
   await hitTarget(jia.page);
   const m = await nearestDamagedMonster(jia.page);
   if (m === undefined) throw new Error("甲没打出伤害");
 
   // 乙选中同一只：已受伤、且生命与调试对象里这只怪一致。
-  await pickHostile(yi.page, (t) => t.hp < t.hpMax);
+  await pickHostile(yi.page, (t) => REAL_MONSTER(t) && t.hp < t.hpMax);
   const yiView = await monsterById(yi.page, m.id);
   expect(yiView, "乙的画面里也有这只怪").toBeDefined();
   expect((await targetHp(yi.page))?.hpMax).toBe(yiView?.hpMax);

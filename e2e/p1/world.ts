@@ -35,6 +35,7 @@ interface ShjDebug {
   entities(): readonly DebugEntity[];
   net(): string;
   deaths(): readonly DebugDeath[];
+  corrections(): readonly { tick: number; reason: string; errorM: number; action: string }[];
 }
 
 declare global {
@@ -82,6 +83,12 @@ export async function entities(page: Page): Promise<readonly DebugEntity[]> {
 export async function deaths(page: Page): Promise<readonly DebugDeath[]> {
   await ensureProbe(page);
   return page.evaluate(() => window.__shjDebug?.deaths() ?? []);
+}
+
+/** 本人位置纠正记录（第 6 步失败时附在消息里，看是哪种原因被拉回）。 */
+export async function corrections(page: Page): Promise<readonly { tick: number; reason: string; errorM: number; action: string }[]> {
+  await ensureProbe(page);
+  return page.evaluate(() => window.__shjDebug?.corrections() ?? []);
 }
 
 export async function monsterById(page: Page, id: string): Promise<DebugEntity | undefined> {
