@@ -78,6 +78,12 @@ type Machine struct {
 	// (DEC-2026-150), until TakeCut.
 	cut    Outcome
 	hasCut bool
+	// The tick's simultaneous displacements (PlanDashes, ISS-177): the
+	// settled landings by caster, and reused scratch.
+	plans   map[entity.ID]dashPlan
+	dashes  []combat.Dash
+	dashers []*entity.Entity
+	stops   []entity.ID
 }
 
 // New returns a machine over book.

@@ -81,7 +81,8 @@ type cast struct {
 	c     skill.Contract
 	st    skill.CastState
 	basic bool
-	aim   *aim // the hit area fixed at the start (Space, geometric skills)
+	aim   *aim      // the hit area fixed at the start (Space, geometric skills)
+	dash  *dashPlan // the displacement settled for this step's commit (Space)
 }
 
 // unit is one combatant's mutable run state; it never escapes Run.
@@ -346,10 +347,19 @@ func (r *runState) tick(t num.Millis) error {
 	return nil
 }
 
+// due is a cast reaching its commit point in the current step.
+type due struct {
+	u  *unit
+	cs *cast
+}
+
 // advance steps every cast in progress and commits those at their commit
-// point, returning the hits they queue.
+// point, returning the hits they queue. With Space the step's
+// displacements are settled first on the positions before any of them,
+// every commit judges on those positions, and the landings take effect
+// together after the last commit (ISS-177, DEC-2026-154①; dashes.go).
 func (r *runState) advance(t num.Millis) ([]pendingHit, error) {
-	var hits []pendingHit
+	var commits []due
 	for _, u := range r.units {
 		if u.dead {
 			continue
@@ -359,11 +369,7 @@ func (r *runState) advance(t num.Millis) ([]pendingHit, error) {
 			step := skill.StepCast(cs.c, cs.st, t)
 			cs.st = step.State
 			if step.Commit {
-				hs, err := r.commit(u, cs, t)
-				if err != nil {
-					return nil, err
-				}
-				hits = append(hits, hs...)
+				commits = append(commits, due{u: u, cs: cs})
 			}
 			if !step.Done {
 				kept = append(kept, cs)
@@ -371,6 +377,16 @@ func (r *runState) advance(t num.Millis) ([]pendingHit, error) {
 		}
 		u.casts = kept
 	}
+	r.planDashes(commits, t)
+	var hits []pendingHit
+	for _, d := range commits {
+		hs, err := r.commit(d.u, d.cs, t)
+		if err != nil {
+			return nil, err
+		}
+		hits = append(hits, hs...)
+	}
+	r.landDashes(commits)
 	return hits, nil
 }
 

@@ -284,11 +284,14 @@ func (s *Scene) replyID(t zone.Tick, e *entity.Entity, requestID string, code pb
 // commit point spends and starts the cooldown, the end resolves; a caster
 // no longer alive aborts its cast. A player left without a cast then
 // starts its buffered submission or its auto attack (P1-S07), stepped at
-// once like a cast submitted this tick.
+// once like a cast submitted this tick. The displacements committing this
+// tick are settled together first, so their landings do not depend on the
+// entity order (ISS-177).
 func (s *Scene) timeline(t zone.Tick) {
 	if s.cfg.Skills == nil {
 		return
 	}
+	s.cfg.Skills.PlanDashes(s, t.At)
 	for _, e := range s.ents.All() {
 		if e.Cast.Active {
 			s.stepCast(t, e)

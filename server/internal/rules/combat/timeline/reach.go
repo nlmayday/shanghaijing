@@ -180,14 +180,30 @@ func (r *runState) limit(c skill.Contract) int {
 	return limit
 }
 
-// dash moves a displacement skill's caster at the commit point and
-// re-places the area at the landing; it returns the enemy that stopped the
-// dash (nil when none did, or the terrain stopped it short). DASH runs
-// along the aim for DashLimit; DASH_TO_TARGET to one body radius in front
-// of the target. Both stop one body radius in front of the first enemy on
-// the path (DEC-2026-141①); the terrain decides the end (combat.Land,
-// SEC-003 as DEC-2026-141② restates it).
+// dash records a displacement skill's settled displacement at the commit
+// point and re-places the area at the landing; it returns the enemy that
+// stopped the dash (nil when none did, or terrain or a simultaneous dash
+// stopped it short). The caster moves after every commit of the step has
+// judged (landDashes, ISS-177).
 func (r *runState) dash(u *unit, cs *cast, t num.Millis) *unit {
+	p, a := cs.dash, cs.aim
+	if p.land != p.from {
+		u.bd.Travel += num.Millimetres(combat.Isqrt(geom.Dist2(p.from, p.land)))
+		r.emit(Event{At: t, Kind: EventDisplace, Source: u.c.ID, Skill: cs.c.SkillID, Pos: p.from, To: p.land})
+	}
+	if a.shape.Kind != combat.ShapeCircle || cs.c.TargetRule == "SELF_AREA" {
+		a.shape.Origin = p.land
+	}
+	return p.stop
+}
+
+// landing is where a displacement skill's caster lands from where it
+// stands, and the enemy that stopped it (nil when none did, or the terrain
+// stopped it short). DASH runs along the aim for DashLimit; DASH_TO_TARGET
+// to one body radius in front of the target. Both stop one body radius in
+// front of the first enemy on the path (DEC-2026-141①); the terrain decides
+// the end (combat.Land, SEC-003 as DEC-2026-141② restates it).
+func (r *runState) landing(u *unit, cs *cast) (geom.Pt, *unit) {
 	from, a, lim := u.pos, cs.aim, int64(skill.DashLimit(r.p.Skill, cs.c))
 	goal := from
 	switch cs.c.Movement {
@@ -203,15 +219,7 @@ func (r *runState) dash(u *unit, cs *cast, t num.Millis) *unit {
 	if land != goal {
 		stop = nil
 	}
-	if land != from {
-		u.pos = land
-		u.bd.Travel += num.Millimetres(combat.Isqrt(geom.Dist2(from, land)))
-		r.emit(Event{At: t, Kind: EventDisplace, Source: u.c.ID, Skill: cs.c.SkillID, Pos: from, To: land})
-	}
-	if a.shape.Kind != combat.ShapeCircle || cs.c.TargetRule == "SELF_AREA" {
-		a.shape.Origin = land
-	}
-	return stop
+	return land, stop
 }
 
 // extend is the point dist from a along a→b (a when b is a).
