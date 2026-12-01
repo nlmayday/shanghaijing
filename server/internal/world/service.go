@@ -132,7 +132,7 @@ func NewService(deps Deps) (*Service, error) {
 func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	in := &instance{id: instanceID(id), mapID: id, logs: newLogHub()}
 	sc, err := s.deps.Runtime.newScene(id, seed, sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
-		snapshots: s.queueSnapshot, combatLog: in.logs.publisher()})
+		snapshots: s.queueSnapshot, combatLog: in.logs.publisher(), behaviors: s.deps.Behaviors, log: s.deps.Log})
 	if err != nil {
 		return fmt.Errorf("world: map %s: %w", id, err)
 	}
@@ -151,6 +151,10 @@ type sceneOutputs struct {
 	downlink  port.Downlink
 	snapshots func(port.CharacterState)
 	combatLog func(zone.Tick, *resolve.Detail, bool)
+	// behaviors and log: the content modules and the behaviour failure log
+	// (P1-A17).
+	behaviors *api.Registry
+	log       log.Logger
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

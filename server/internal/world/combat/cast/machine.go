@@ -111,8 +111,20 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	if code != 0 {
 		return code
 	}
+	if g, ok := w.(Gate); ok {
+		if code := g.Validate(e, en, r, tgt, m.root+1, now); code != 0 {
+			return code
+		}
+	}
 	m.start(w, e, en, r, tgt, now)
 	return 0
+}
+
+// Gate is the optional last check of a submission, after every kernel
+// check passed: the scene runs the skill behaviour's Validate there
+// (P1-A17). root is the root event the cast will get; 0 or the error code.
+type Gate interface {
+	Validate(e *entity.Entity, en *Entry, r Request, target entity.ID, root uint64, now num.Millis) pb.ErrorCode
 }
 
 // usable checks ownership, unlock and the bar.

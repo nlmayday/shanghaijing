@@ -262,7 +262,7 @@ func (b *Brain) goHome(h Host, e *entity.Entity, now num.Millis, abnormal bool) 
 	m.Threat, m.Target, m.FirstHit, m.Out = m.Threat[:0], 0, 0, false
 	m.State = entity.MobReturn
 	hp, _ := e.Stats.Get(attr.StatHPMax)
-	e.Combat.HP, e.Combat.Shields, e.Combat.Dots = hp, e.Combat.Shields[:0], e.Combat.Dots[:0]
+	e.Combat.HP, e.Combat.Shields, e.Combat.Effects = hp, e.Combat.Shields[:0], e.Combat.Effects[:0]
 	b.still(e, now)
 	if abnormal {
 		b.arrive(h, e, true)

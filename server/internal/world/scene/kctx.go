@@ -1,0 +1,400 @@
+package scene
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"slices"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// kctx is the kernel's api.Context (P1-S06, P1-A17): one per hook call,
+// taken from the scene's stack. It hands content only api types; every
+// action goes through the same kernel paths the generic behaviour uses
+// (the damage pipeline, ResolveShield, the effect container, the
+// movement checks).
+type kctx struct {
+	s    *Scene
+	t    zone.Tick
+	self *entity.Entity
+	fr   *frame // the cast of a skill hook; nil for effect handlers outside one
+}
+
+var _ api.Context = (*kctx)(nil)
+
+// Errors a module gets back from the kernel.
+var (
+	errNoEntity  = errors.New("scene: no such living entity")
+	errNoRow     = errors.New("scene: unknown configuration row")
+	errNoCast    = errors.New("scene: no cast in progress")
+	errNotHostle = errors.New("scene: target is not hostile")
+)
+
+func vec(p geom.Pt) api.Vec2 { return api.Vec2{X: num.Millimetres(p.X), Y: num.Millimetres(p.Y)} }
+
+func (c *kctx) Now() num.Millis    { return c.t.At }
+func (c *kctx) Self() api.EntityID { return api.EntityID(c.self.ID) }
+
+func (c *kctx) ent(id api.EntityID) (*entity.Entity, bool) { return c.s.ents.Get(entity.ID(id)) }
+
+func (c *kctx) living(id api.EntityID) (*entity.Entity, error) {
+	e, ok := c.ent(id)
+	if !ok || !e.Alive {
+		return nil, fmt.Errorf("%w: %d", errNoEntity, id)
+	}
+	return e, nil
+}
+
+func (c *kctx) Position(id api.EntityID) (api.Vec2, bool) {
+	e, ok := c.ent(id)
+	if !ok {
+		return api.Vec2{}, false
+	}
+	return vec(e.Move.Pos()), true
+}
+
+func (c *kctx) Alive(id api.EntityID) bool {
+	e, ok := c.ent(id)
+	return ok && e.Alive
+}
+
+func (c *kctx) Stacks(id api.EntityID, s api.StatusID) int {
+	e, ok := c.ent(id)
+	if !ok {
+		return 0
+	}
+	return e.StacksOf(string(s), 0)
+}
+
+func (c *kctx) HasTag(id api.EntityID, t api.Tag) bool {
+	e, ok := c.ent(id)
+	return ok && c.s.HasTag(e, string(t))
+}
+
+func (c *kctx) Skill(id api.SkillID) (api.SkillDef, bool) {
+	if c.s.cfg.Skills == nil {
+		return api.SkillDef{}, false
+	}
+	en, ok := c.s.cfg.Skills.Book().Entry(id)
+	if !ok {
+		return api.SkillDef{}, false
+	}
+	k := en.Contract
+	d := api.SkillDef{ID: id, Behavior: api.BehaviorID(en.Behavior), CastType: k.CastType, TargetRule: k.TargetRule, Range: k.Range,
+		Shape:      api.Shape{Kind: api.ShapeKind(k.Shape), Radius: k.Radius, Length: k.Length, Width: k.Width, AngleMdeg: uint32(k.AngleDeg) * 1000},
+		MaxTargets: k.MaxTargets, LineOfSight: k.LineOfSight, Movement: en.Movement, Displacement: k.Displacement, HitCount: 1,
+		FxKeys: api.FxKeys{Telegraph: en.Telegraph}}
+	for _, e := range en.Effects {
+		d.ApplyEffects = append(d.ApplyEffects, api.EffectID(e))
+	}
+	return d, true
+}
+
+func (c *kctx) Effect(id api.EffectID) (api.EffectDef, bool) {
+	if c.s.cfg.Skills == nil {
+		return api.EffectDef{}, false
+	}
+	d, ok := c.s.cfg.Skills.Book().Effect(string(id))
+	if !ok {
+		return api.EffectDef{}, false
+	}
+	return api.EffectDef{ID: id, Kind: d.Kind, Status: api.StatusID(d.Status), Handler: api.HandlerID(d.Handler), Duration: d.Duration,
+		TickInterval: d.Interval, Coefficient: d.Coef, Flat: d.Flat, CanCrit: d.CanCrit}, true
+}
+
+// Targets selects with the kernel's own selection (hit.Select: distance,
+// then entity ID) over the side's legal candidates.
+func (c *kctx) Targets(q api.TargetQuery, buf []api.EntityID) []api.EntityID {
+	s := c.s
+	from := c.self.Move.Pos()
+	s.fight.cands = s.fight.cands[:0]
+	for _, o := range s.ents.All() {
+		if o.ID == entity.ID(q.Exclude) || !c.onSide(o, q.Side) {
+			continue
+		}
+		if q.LineOfSight && o != c.self && s.terrain.SegmentBlocked(from, o.Move.Pos()) {
+			continue
+		}
+		s.fight.cands = append(s.fight.cands, hit.Cand{ID: o.ID, Pos: o.Move.Pos()})
+	}
+	sh := shapeOf(q.Shape)
+	if sh.Kind == combat.ShapeSingle {
+		sh.Kind = combat.ShapeCircle // a query has no aimed target: the area within the radius
+	}
+	s.fight.picks = hit.Select(sh, 0, s.fight.cands, q.Max, s.fight.picks)
+	for _, p := range s.fight.picks {
+		buf = append(buf, api.EntityID(p.ID))
+	}
+	return buf
+}
+
+func (c *kctx) onSide(o *entity.Entity, side api.Side) bool {
+	switch side {
+	case api.SideSelf:
+		return o == c.self
+	case api.SideAlly:
+		return o != c.self && o.Alive && o.Kind == c.self.Kind && !hit.Hostile(c.self, o)
+	}
+	return hit.Hostile(c.self, o) && !o.Returning() && !c.s.InSafeZone(o.Move.Pos())
+}
+
+func (c *kctx) SettleDefault(target api.EntityID) (api.DamageReport, error) {
+	if c.fr == nil {
+		return api.DamageReport{}, errNoCast
+	}
+	tgt, err := c.living(target)
+	if err != nil {
+		return api.DamageReport{}, err
+	}
+	d, _ := c.s.settleDefault(c.t, c.self, c.fr, tgt)
+	d = d.Clone()
+	return api.DamageReport{Target: target, Hit: d.Hit, Applied: d.Applied}, nil
+}
+
+func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
+	tgt, err := c.living(spec.Target)
+	if err != nil {
+		return api.DamageReport{}, err
+	}
+	if !hit.Hostile(c.self, tgt) {
+		return api.DamageReport{}, fmt.Errorf("%w: %d", errNotHostle, spec.Target)
+	}
+	fr := c.frame()
+	root, _, marked := c.s.rootOf(fr)
+	var seq uint64
+	if fr != nil {
+		seq = fr.nextSeq()
+	}
+	switch {
+	case spec.From.Skill != "":
+		en, ok := c.s.cfg.Skills.Book().Entry(spec.From.Skill)
+		if !ok {
+			return api.DamageReport{}, fmt.Errorf("%w: skill %s", errNoRow, spec.From.Skill)
+		}
+		k := en.Contract
+		d, _ := c.s.strike(c.t, c.self, tgt, &k, root, seq, marked, false)
+		d = d.Clone()
+		return api.DamageReport{Target: spec.Target, Hit: d.Hit, Applied: d.Applied}, nil
+	case spec.From.Effect != "":
+		ed, ok := c.s.cfg.Skills.Book().Effect(string(spec.From.Effect))
+		if !ok {
+			return api.DamageReport{}, fmt.Errorf("%w: effect %s", errNoRow, spec.From.Effect)
+		}
+		k := c.s.effectContract(fr, ed)
+		d, _ := c.s.strike(c.t, c.self, tgt, &k, root, seq, marked, !ed.CanCrit)
+		d = d.Clone()
+		return api.DamageReport{Target: spec.Target, Hit: d.Hit, Applied: d.Applied}, nil
+	}
+	return api.DamageReport{}, fmt.Errorf("%w: empty settle reference", errNoRow)
+}
+
+// frame is the hook's cast, or an empty one for handler hooks outside a
+// cast (their settlements take root 0).
+func (c *kctx) frame() *frame { return c.fr }
+
+func (c *kctx) Shield(spec api.ShieldSpec) (api.ShieldReport, error) {
+	tgt, err := c.living(spec.Target)
+	if err != nil {
+		return api.ShieldReport{}, err
+	}
+	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.From.Effect))
+	if !ok || d.Kind != kindShield {
+		return api.ShieldReport{}, fmt.Errorf("%w: shield effect %q", errNoRow, spec.From.Effect)
+	}
+	res, err := c.s.resolveShield(c.t, c.self, tgt, d)
+	if err != nil {
+		return api.ShieldReport{}, err
+	}
+	_, _, marked := c.s.rootOf(c.fr)
+	c.s.emitApplied(c.t, c.self, tgt, d.ID, d.Status, d.Duration, 0, min(int(res.Effective), 1), marked)
+	res.Steps = slices.Clone(res.Steps)
+	return api.ShieldReport{Target: spec.Target, Result: res}, nil
+}
+
+// Heal is P2 (healing pipeline and recovery budget).
+func (c *kctx) Heal(api.HealSpec) (api.HealReport, error) {
+	return api.HealReport{}, fmt.Errorf("scene: heal: %w", errors.ErrUnsupported)
+}
+
+func (c *kctx) ApplyEffect(spec api.EffectSpec) error {
+	tgt, err := c.living(spec.Target)
+	if err != nil {
+		return err
+	}
+	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.Effect))
+	if !ok {
+		return fmt.Errorf("%w: effect %s", errNoRow, spec.Effect)
+	}
+	if isZone(d) {
+		return fmt.Errorf("scene: effect %s is a ground zone: use SpawnZone", d.ID)
+	}
+	return c.s.applyEffect(c.t, c.self, tgt, d, c.fr, 0)
+}
+
+func (c *kctx) RemoveStatus(id api.EntityID, st api.StatusID) (bool, error) {
+	e, ok := c.ent(id)
+	if !ok {
+		return false, fmt.Errorf("%w: %d", errNoEntity, id)
+	}
+	return c.s.removeStatus(c.t, e, string(st), 0, api.EndRemoved), nil
+}
+
+// AddSchoolResource changes the layers of a SCHOOL_RESOURCE status that
+// Self owns on e, within max_stacks; at 0 the instance is consumed. The
+// instance has no expiry: it ends when consumed, on death or out of
+// combat.
+func (c *kctx) AddSchoolResource(id api.EntityID, st api.StatusID, delta int) (int, error) {
+	e, err := c.living(id)
+	if err != nil {
+		return 0, err
+	}
+	sd, ok := c.s.statusDef(string(st))
+	if !ok || sd.Category != combat.CategorySchoolResource {
+		return 0, fmt.Errorf("scene: %s is not a school resource", st)
+	}
+	before := e.StacksOf(string(st), c.self.ID)
+	n := min(max(before+delta, 0), sd.MaxStacks)
+	if n == before {
+		return n, nil
+	}
+	_, _, marked := c.s.rootOf(c.fr)
+	if n == 0 {
+		c.s.removeStatus(c.t, e, string(st), c.self.ID, api.EndConsumed)
+		return 0, nil
+	}
+	i := slices.IndexFunc(e.Combat.Effects, func(x entity.Effect) bool { return x.Status == string(st) && x.Source == c.self.ID })
+	if i >= 0 {
+		e.Combat.Effects[i].Stacks = n
+		c.s.effectsChanged(e)
+	} else {
+		root, sk, _ := c.s.rootOf(c.fr)
+		c.s.fight.effectSeq++
+		e.Combat.Effects = append(e.Combat.Effects, entity.Effect{Effect: string(st), Status: string(st), Source: c.self.ID, Skill: sk,
+			Stacks: n, AppliedAt: c.t.At, Created: c.s.fight.effectSeq, Root: root})
+		c.s.effectsChanged(e)
+	}
+	c.s.emitApplied(c.t, c.self, e, string(st), string(st), 0, before, n, marked)
+	return n, nil
+}
+
+// Displace moves the mover by the current skill's movement_rule: DASH
+// toward the aimed point, DASH_TO_TARGET toward the target, at most the
+// skill's displacement_m and the single displacement limit (05 §10.3;
+// finishers authorised for the long one). A blocked path or an
+// unstandable end fails and nothing moves (SEC-003, 05_technology/01
+// §8.1).
+func (c *kctx) Displace(spec api.DisplaceSpec) (api.DisplaceResult, error) {
+	if c.fr == nil || c.fr.entry == nil {
+		return api.DisplaceResult{}, errNoCast
+	}
+	mover, err := c.living(spec.Mover)
+	if err != nil {
+		return api.DisplaceResult{}, err
+	}
+	goal := pt(spec.Toward)
+	switch c.fr.entry.Movement {
+	case movementDash:
+	case movementDashToTarget:
+		id := spec.Target
+		if id == 0 {
+			id = api.EntityID(c.fr.cast.Target)
+		}
+		t, err := c.living(id)
+		if err != nil {
+			return api.DisplaceResult{}, err
+		}
+		goal = t.Move.Pos()
+	default:
+		return api.DisplaceResult{}, fmt.Errorf("scene: skill %s has no displacement rule", c.fr.cast.Skill)
+	}
+	from := mover.Move.Pos()
+	to := toward(from, goal, c.displaceLimit())
+	if c.s.terrain.SegmentBlocked(from, to) || !c.s.terrain.Standable(to) {
+		return api.DisplaceResult{}, api.ErrDestinationBlocked
+	}
+	c.s.Place(mover, to)
+	return api.DisplaceResult{From: vec(from), To: vec(to), Distance: num.Millimetres(isqrt(geom.Dist2(from, to)))}, nil
+}
+
+// Movement rules (skills.movement_rule).
+const (
+	movementDash         = "DASH"
+	movementDashToTarget = "DASH_TO_TARGET"
+)
+
+// displaceLimit is the current skill's displacement within the single (or
+// authorised finisher) limit.
+func (c *kctx) displaceLimit() int64 {
+	k := &c.fr.cast.Contract
+	sp := c.s.cfg.Skills.Book().Skill()
+	limit := sp.MaxDisplacement
+	if k.LongDisplacement {
+		limit = sp.FinisherDisplacement
+	}
+	if k.Displacement > 0 && (limit <= 0 || k.Displacement < limit) {
+		limit = k.Displacement
+	}
+	return int64(limit)
+}
+
+// toward is the point at most limit from a toward b (b itself when
+// nearer), rounded toward a.
+func toward(a, b geom.Pt, limit int64) geom.Pt {
+	d2 := geom.Dist2(a, b)
+	if d2 <= limit*limit {
+		return b
+	}
+	n := isqrt(d2)
+	dx, dy := b.X-a.X, b.Y-a.Y
+	return geom.Pt{X: a.X + dx*limit/n, Y: a.Y + dy*limit/n}
+}
+
+// isqrt is floor(sqrt(v)) for v ≥ 0.
+func isqrt(v int64) int64 {
+	r := int64(math.Sqrt(float64(v)))
+	for r*r > v {
+		r--
+	}
+	for (r+1)*(r+1) <= v {
+		r++
+	}
+	return r
+}
+
+func (c *kctx) SpawnZone(spec api.ZoneSpec) (api.ZoneID, error) {
+	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.Effect))
+	if !ok || d.Kind != kindDamage || d.Interval <= 0 {
+		return 0, fmt.Errorf("%w: zone effect %q", errNoRow, spec.Effect)
+	}
+	var seq uint64
+	if c.fr != nil {
+		seq = c.fr.nextSeq()
+	}
+	return api.ZoneID(c.s.spawnZone(c.t, c.self, d, shapeOf(spec.Shape), c.fr, seq)), nil
+}
+
+func (c *kctx) AddThreat(holder, source api.EntityID, amount int64) {
+	h, okH := c.ent(holder)
+	src, okS := c.ent(source)
+	if okH && okS {
+		c.s.threat(src, h, amount)
+	}
+}
+
+func (c *kctx) Emit(ev api.Event) {
+	if ev.Name == eventEffectApplied {
+		if tgt, ok := c.ent(ev.Subject); ok {
+			_, _, marked := c.s.rootOf(c.fr)
+			c.s.emitApplied(c.t, c.self, tgt, string(ev.Ref.Effect), string(ev.Status), 0, 0, ev.Stacks, marked)
+			return
+		}
+	}
+	c.s.event(c.t, ev)
+}

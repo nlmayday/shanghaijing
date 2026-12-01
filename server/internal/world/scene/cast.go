@@ -7,6 +7,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -32,9 +33,18 @@ func (s *Scene) Entity(id entity.ID) (*entity.Entity, bool) { return s.ents.Get(
 // instance (P1-A19).
 func (s *Scene) TestRange() bool { return s.cfg.TestRange }
 
-// Stacks implements cast.World. Statuses arrive with P1-A11; until then
-// no entity holds any.
-func (s *Scene) Stacks(owner, holder *entity.Entity, status string) int { return 0 }
+// Stacks implements cast.World: the layers of status on holder applied by
+// owner (nil owner: every source) from the effect container.
+func (s *Scene) Stacks(owner, holder *entity.Entity, status string) int {
+	if holder == nil {
+		return 0
+	}
+	var src entity.ID
+	if owner != nil {
+		src = owner.ID
+	}
+	return holder.StacksOf(status, src)
+}
 
 // All implements cast.World.
 func (s *Scene) All() []*entity.Entity { return s.ents.All() }
@@ -115,8 +125,8 @@ func (s *Scene) EndGMSession(t zone.Tick, session string) {
 // Interrupt applies an interrupt event of power to e's cast (P1-A11's
 // controls call it).
 func (s *Scene) Interrupt(t zone.Tick, e *entity.Entity, power int) error {
-	if s.cfg.Skills == nil {
-		return nil
+	if s.cfg.Skills == nil || s.HasTag(e, tagSuperArmor) {
+		return nil // super armour: the windup is not broken (05 §7.0.1)
 	}
 	o, err := s.cfg.Skills.Interrupt(e, power, t.At)
 	if err != nil || !o.End {
@@ -250,8 +260,8 @@ func (s *Scene) timeline(t zone.Tick) {
 		if o.Commit && !o.Cast.Basic {
 			s.cooldownSync(t, e, o.Cast.Skill)
 		}
-		if o.Commit {
-			s.settle(t, e, &o)
+		if o.Commit && s.commitCast(t, e, &o.Cast) {
+			s.failCast(e, &o)
 		}
 		s.dodges(t, &o)
 		if o.End {
@@ -279,6 +289,8 @@ func (s *Scene) resolved(t zone.Tick, e *entity.Entity, o cast.Outcome) {
 	s.emitTelemetryMarked(t, e, c.TestMarked, eventCastResolved,
 		telemetry.String("skill_id", string(c.Skill)), telemetry.Int("cast_seq", int64(c.Seq)), telemetry.Int("hit_count", int64(len(c.Hits))),
 		telemetry.Bool("effective", o.Result == pb.CastOutcome_CAST_OUTCOME_COMMITTED), telemetry.String("interrupt_reason", o.Reason))
+	s.event(t, api.Event{Name: eventCastResolved, Subject: api.EntityID(e.ID), Ref: api.SettleRef{Skill: c.Skill}})
+	s.castEnded(t, e, &o)
 }
 
 // dodges records each target that left the warning before the commit

@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -16,6 +17,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
@@ -96,6 +98,17 @@ type Config struct {
 	// Snapshots receives exported world states on the loop; it must not
 	// block (the world's save workers write them outside the loop).
 	Snapshots func(port.CharacterState)
+	// Behaviors holds the content modules (P1-S06, P1-A17); skills without
+	// a registered behavior_id use the generic behaviour. nil: generic only.
+	Behaviors *api.Registry
+	// Log receives behaviour failures (errors and panics isolated by the
+	// kernel); nil discards.
+	Log log.Logger
+	// Events receives the combat event stream in kernel order (effects
+	// applied, damage, module events) for combattest and the test range
+	// (P1-A18, P1-A20); nil discards. It runs on the loop and must not
+	// block.
+	Events func(at num.Millis, ev api.Event)
 }
 
 // Scene implements zone.Stepper.

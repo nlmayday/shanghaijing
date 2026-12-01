@@ -48,7 +48,8 @@ func (s *Scene) deaths(t zone.Tick) {
 				s.resolved(t, e, o)
 			}
 		}
-		e.Combat.Shields, e.Combat.Dots = e.Combat.Shields[:0], e.Combat.Dots[:0]
+		e.Combat.Shields, e.Combat.Effects = e.Combat.Shields[:0], e.Combat.Effects[:0]
+		s.effectsChanged(e)
 		key := ""
 		if e.Kind == entity.Player {
 			if sp, ok := s.nearestRespawn(e.Move.Pos()); ok {

@@ -53,14 +53,20 @@ type Entry struct {
 	// ProjectileSpeed is projectile_speed_mm_per_s of a PROJECTILE skill:
 	// its hits land after the flight (P1-A14); 0 lands at the commit.
 	ProjectileSpeed int64
-	// Dots are the damage-over-time effects it applies to what it hits.
-	Dots []DotDef
+	// Behavior is skills.behavior_id: the registry key of its behaviour
+	// module, empty for the generic behaviour (P1-A17).
+	Behavior string
+	// Movement is skills.movement_rule (DASH, DASH_TO_TARGET, ...).
+	Movement string
+	// Effects are its apply_effect_ids in configuration order.
+	Effects []string
 }
 
 // Book is the skill table of a map: entries by skill ID and the sect
 // mechanics by manual and realm.
 type Book struct {
 	entries map[build.SkillID]*Entry
+	effects map[string]*EffectDef
 	basics  map[build.ClassID]build.SkillID
 	skill   skill.Params
 	combat  combat.Params
@@ -96,6 +102,7 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 	for _, r := range src.ActiveRows("skill/effects") {
 		effects[str(r["id"])] = r
 	}
+	bk.effects = effectDefs(effects)
 	for id, c := range contracts {
 		row, ok := rows[string(id)]
 		if !ok {
@@ -106,7 +113,13 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 			return nil, fmt.Errorf("cast: book: %s: %w", id, err)
 		}
 		e.Basic = c.Route == skill.RouteBasic
-		e.Dots, e.ProjectileSpeed = dotDefs(row, effects), projectileSpeed(c.Collision, row)
+		e.ProjectileSpeed = projectileSpeed(c.Collision, row)
+		e.Behavior, e.Movement, e.Effects = str(row["behavior_id"]), str(row["movement_rule"]), appliedEffects(row)
+		for _, ef := range e.Effects {
+			if _, ok := bk.effects[ef]; !ok {
+				return nil, fmt.Errorf("cast: book: %s applies unknown effect %s", id, ef)
+			}
+		}
 		bk.entries[id] = e
 	}
 	return bk, nil
@@ -129,6 +142,15 @@ func (b *Book) Entry(id build.SkillID) (*Entry, bool) {
 	e, ok := b.entries[id]
 	return e, ok
 }
+
+// Effect returns an effects row.
+func (b *Book) Effect(id string) (*EffectDef, bool) {
+	e, ok := b.effects[id]
+	return e, ok
+}
+
+// Realm is the realm parameters.
+func (b *Book) Realm() realm.Params { return b.realm }
 
 // Basic is the class's basic attack.
 func (b *Book) Basic(c build.ClassID) build.SkillID { return b.basics[c] }

@@ -61,8 +61,9 @@ type Combat struct {
 	// (attr.RegenMP units).
 	MPCarry int64
 	Shields []combat.Shield
-	// Dots are the damage-over-time effects on the entity (P1-A14).
-	Dots      []Dot
+	// Effects is the entity's effect container (architecture §6, P1-A17):
+	// statuses, damage over time, school resources and handler effects.
+	Effects   []Effect
 	Interval  num.Millis // monsters: basic attack interval (02_requirements/10 §2)
 	Cooldowns []Cooldown
 	// State is the player combat state tag (02_requirements/05 §2.2,

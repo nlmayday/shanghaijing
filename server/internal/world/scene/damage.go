@@ -2,9 +2,11 @@ package scene
 
 import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
-	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -29,6 +31,22 @@ type fightState struct {
 	errs uint64
 	// shots are the projectiles in flight (P1-A14).
 	shots []shot
+	// zones are the ground zones ticking (P1-A17); zoneSeq numbers them.
+	zones   []groundZone
+	zoneSeq uint64
+	// effectSeq numbers effect instances (creation event, cleanse order).
+	effectSeq uint64
+	// behaviorFails counts isolated hook failures; ctxs and depth are the
+	// kernel context stack of hook calls.
+	behaviorFails uint64
+	ctxs          []*kctx
+	depth         int
+	// scratch buffers of the effect container.
+	statusBuf []combat.ActiveStatus
+	statusIdx []int
+	srcBuf    []attr.Source
+	cands     []hit.Cand
+	picks     []hit.Cand
 }
 
 // SettleErrors is the number of hits the formula library refused.
@@ -50,29 +68,6 @@ func (s *Scene) combatScene(a, b *entity.Entity) combat.SceneType {
 		return s.cfg.CombatScene
 	}
 	return combat.ScenePVE
-}
-
-// settle resolves the hits of a cast that crossed its commit point, in
-// selection order: hit i of the cast is hit sequence i+1 of the cast's
-// root event (the RNG_COMBAT seed). Both sides of every hit engage. A
-// projectile skill launches its hits instead; they settle on landing.
-func (s *Scene) settle(t zone.Tick, e *entity.Entity, o *cast.Outcome) {
-	c := &o.Cast
-	var speed int64
-	if en := s.entry(&c.Contract); en != nil {
-		speed = en.ProjectileSpeed
-	}
-	for i, id := range c.Hits {
-		tgt, ok := s.ents.Get(id)
-		if !ok || !tgt.Alive || tgt.Returning() {
-			continue // a monster walking home takes no damage (10 §4)
-		}
-		if speed > 0 {
-			s.launch(e, tgt, c, uint64(i+1), speed)
-			continue
-		}
-		s.hit(t, e, tgt, &c.Contract, c.Root, uint64(i+1), c.TestMarked)
-	}
 }
 
 // damaged publishes one settlement: DamageDealt to the target and whoever
@@ -99,6 +94,7 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 			telemetry.Int("shielded", a.Shielded), telemetry.Int("hp_damage", a.HPDamage), telemetry.Bool("critical", a.Critical),
 			telemetry.String("skill_id", string(d.Skill)), telemetry.Int("source_entity", int64(d.Attacker)),
 			telemetry.Int("target_entity", int64(d.Target)), telemetry.String("map_id", s.cfg.MapID)}})
+	s.event(t, api.Event{Name: eventDamage, Subject: api.EntityID(d.Target), Ref: api.SettleRef{Skill: d.Skill}})
 	if s.cfg.DamageLog != nil {
 		s.cfg.DamageLog(d)
 	}
@@ -138,7 +134,7 @@ func (s *Scene) engage(t zone.Tick, e, other *entity.Entity) {
 // effects is the effect phase: players whose out-of-combat window passed
 // leave combat (combat.session.ended).
 func (s *Scene) effects(t zone.Tick) {
-	s.dotTicks(t)
+	s.effectTicks(t)
 	if s.cfg.Session == nil {
 		return
 	}

@@ -250,6 +250,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog,
 		Spawner: sp, AI: brain, Respawn: &respawn,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
+		Behaviors: out.behaviors, Log: out.log,
 	})
 }
 

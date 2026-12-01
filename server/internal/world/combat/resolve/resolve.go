@@ -44,6 +44,13 @@ type Input struct {
 	// elsewhere).
 	Contract *skill.Contract
 	Scene    combat.SceneType
+	// Conditions are the condition tags that hold for the attacker in this
+	// hit (rule A4: e.g. TARGET_HAS_FLAW when the target carries 破绽);
+	// the attacker's conditional sources count only when theirs hold.
+	Conditions []attr.ConditionTag
+	// NoCrit settles a hit that cannot crit (an effect row with can_crit
+	// false); skill rows always can (P1-A11 ③).
+	NoCrit bool
 }
 
 // Detail is the full record of one settlement (rule D2): every step's
@@ -105,11 +112,11 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	if in.Attacker == nil || in.Target == nil || in.Contract == nil {
 		return Detail{}, fmt.Errorf("%w: attacker, target and skill contract required", ErrInvalidInput)
 	}
-	atk, err := r.conditioned(in.Attacker)
+	atk, err := r.conditioned(in.Attacker, in.Conditions)
 	if err != nil {
 		return Detail{}, err
 	}
-	tgt, err := r.conditioned(in.Target)
+	tgt, err := r.conditioned(in.Target, nil)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -118,7 +125,7 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	hit, err := combat.ResolveHit(r.cfg.Combat, combat.HitInput{
 		EventID: in.EventID, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
 		Skill: c.SkillID, Coefficient: c.Coefficient, FlatDamage: c.FlatValue, DamageType: c.DamageType,
-		Scene: in.Scene, Blockable: c.Blockable, CanCrit: true, StepBuf: r.steps, RollBuf: r.rolls,
+		Scene: in.Scene, Blockable: c.Blockable, CanCrit: !in.NoCrit, StepBuf: r.steps, RollBuf: r.rolls,
 	}, &r.lazy)
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
@@ -145,7 +152,7 @@ func (r *Resolver) Tick(in TickInput) (Detail, error) {
 	if in.Dot == nil || in.Target == nil {
 		return Detail{}, fmt.Errorf("%w: DOT and target required", ErrInvalidInput)
 	}
-	tgt, err := r.conditioned(in.Target)
+	tgt, err := r.conditioned(in.Target, nil)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -176,14 +183,15 @@ func (r *Resolver) apply(d Detail, target *entity.Entity) (Detail, error) {
 	return d, nil
 }
 
-// conditioned folds e's conditional sources in for this settlement (rule
-// A4). P1 panels carry none, so this returns the panel as it is; the
-// condition tags of the moment arrive with the effects that need them.
-func (r *Resolver) conditioned(e *entity.Entity) (attr.Snapshot, error) {
+// conditioned folds e's conditional sources whose tags hold (conds) in for
+// this settlement (rule A4); a panel without conditional sources is used
+// as it is.
+func (r *Resolver) conditioned(e *entity.Entity, conds []attr.ConditionTag) (attr.Snapshot, error) {
 	if len(e.Stats.Conditional) == 0 {
 		return e.Stats, nil
 	}
-	s, err := attr.ApplyConditions(r.cfg.Attr, e.Stats, attr.Context{PanelVersion: e.Stats.PanelVersion, Anchors: e.Attrs.Anchors()})
+	s, err := attr.ApplyConditions(r.cfg.Attr, e.Stats, attr.Context{PanelVersion: e.Stats.PanelVersion, Anchors: e.Attrs.Anchors(),
+		Conditions: conds})
 	if err != nil {
 		return attr.Snapshot{}, fmt.Errorf("resolve: entity %d conditions: %w", e.ID, err)
 	}

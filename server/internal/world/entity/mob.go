@@ -2,7 +2,6 @@ package entity
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
@@ -57,17 +56,3 @@ type Mob struct {
 // Returning reports a monster walking home: it takes no damage and
 // gathers no threat on the way (02_requirements/10 §4).
 func (e *Entity) Returning() bool { return e.Kind == Monster && e.Mob.State == MobReturn }
-
-// Dot is one damage-over-time effect on its holder (P1-A14: the young
-// snake's venom): the formula library's instance with the attacker
-// snapshot locked when it was applied, how many ticks have landed, and
-// where it came from.
-type Dot struct {
-	Inst   combat.DotInstance
-	Ticked int64
-	Source ID
-	Skill  build.SkillID
-	// Root and Seq are the root event and hit sequence of the hit that
-	// applied it (the RNG_COMBAT seed of its ticks).
-	Root, Seq uint64
-}

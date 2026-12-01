@@ -4,37 +4,41 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
-// Configuration codes the runtime reads of skills and effects.
-const (
-	// effectDamage is skill/effects effect_kind DAMAGE.
-	effectDamage = "DAMAGE"
-	// collisionProjectile is skills.collision PROJECTILE.
-	collisionProjectile = "PROJECTILE"
-)
+// collisionProjectile is skills.collision PROJECTILE.
+const collisionProjectile = "PROJECTILE"
 
-// DotDef is a damage-over-time effect a skill applies to what it hits
-// (skill apply_effect_ids → skill/effects: effect_kind DAMAGE with a
-// status and a tick interval, e.g. the young snake's venom n02_venom_dot):
-// per-tick coefficient and flat value, duration and interval
-// (02_requirements/05 §8). The runtime ticks it with combat.DotTick.
-type DotDef struct {
-	Effect, Status     string
-	Coef               num.RatioFP
-	Flat               int64
-	Duration, Interval num.Millis
+// EffectDef is one skill/effects row as the kernel's effect container
+// reads it (06_data/04 §5.8; architecture §6). Numbers stay the row's: the
+// kernel hands them to the formula library (DotTick, ResolveShield,
+// ResolveHit) and never computes with them itself.
+type EffectDef struct {
+	ID, Kind, Status, Handler string
+	Duration, Interval        num.Millis
+	Coef                      num.RatioFP
+	Flat                      int64
+	MaxHPRatio                num.BPS
+	CanCrit                   bool
 }
 
-// dotDefs reads the DOT effects a skill row applies.
-func dotDefs(row map[string]any, effects map[string]map[string]any) []DotDef {
+// effectDefs reads every effects row.
+func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
+	out := make(map[string]*EffectDef, len(rows))
+	for id, e := range rows {
+		cc, _ := e["can_crit"].(bool)
+		out[id] = &EffectDef{ID: id, Kind: str(e["effect_kind"]), Status: str(e["status_id"]), Handler: str(e["handler_id"]),
+			Duration: num.Millis(i64(e["duration_ms"])), Interval: num.Millis(i64(e["tick_interval_ms"])),
+			Coef: num.RatioFP(i64(e["coefficient_fp"])), Flat: i64(e["flat_value"]),
+			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), CanCrit: cc}
+	}
+	return out
+}
+
+// appliedEffects is a skill row's apply_effect_ids.
+func appliedEffects(row map[string]any) []string {
 	ids, _ := row["apply_effect_ids"].([]any)
-	var out []DotDef
+	out := make([]string, 0, len(ids))
 	for _, v := range ids {
-		e, ok := effects[str(v)]
-		if !ok || str(e["effect_kind"]) != effectDamage || str(e["status_id"]) == "" || i64(e["tick_interval_ms"]) <= 0 {
-			continue
-		}
-		out = append(out, DotDef{Effect: str(e["effect_id"]), Status: str(e["status_id"]), Coef: num.RatioFP(i64(e["coefficient_fp"])),
-			Flat: i64(e["flat_value"]), Duration: num.Millis(i64(e["duration_ms"])), Interval: num.Millis(i64(e["tick_interval_ms"]))})
+		out = append(out, str(v))
 	}
 	return out
 }

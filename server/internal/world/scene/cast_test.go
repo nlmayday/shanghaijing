@@ -32,6 +32,7 @@ var formalCombat struct {
 	kit    bind.TimelineKit
 	book   *cast.Book
 	base   attrs.Base
+	snap   bind.Source
 	err    error
 }
 
@@ -52,6 +53,7 @@ func combatKit(t testing.TB) (*cast.Book, bind.Bundle, bind.TimelineKit) {
 			f.err = err
 			return
 		}
+		f.snap = snap
 		f.bundle = bind.Bind(snap)
 		if f.kit, _, f.err = bind.Timeline(snap, f.bundle); f.err != nil {
 			return
@@ -89,7 +91,9 @@ func newCastRigOn(t *testing.T, terr move.Terrain, cfg cast.Config, sceneCfg sce
 	t.Helper()
 	bk, _, _ := combatKit(t)
 	r := &castRig{fr: &frames{}, ev: &events{}}
-	sceneCfg.Skills = cast.New(bk, cfg)
+	if sceneCfg.Skills == nil {
+		sceneCfg.Skills = cast.New(bk, cfg)
+	}
 	sceneCfg.Downlink, sceneCfg.Telemetry = r.fr, r.ev
 	sceneCfg.AOI = aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}}
 	sceneCfg.Sync = wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: 2048}

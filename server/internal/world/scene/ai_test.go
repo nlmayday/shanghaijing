@@ -351,8 +351,8 @@ func TestMobN02(t *testing.T) {
 		t.Fatalf("venom at landing %+v", hits)
 	}
 	land := r.at()
-	if len(r.pl.Combat.Dots) != 1 || r.pl.Combat.Dots[0].Inst.TotalTicks() != 3 {
-		t.Fatalf("poison on the player %+v", r.pl.Combat.Dots)
+	if len(r.pl.Combat.Effects) != 1 || r.pl.Combat.Effects[0].Dot.TotalTicks() != 3 {
+		t.Fatalf("poison on the player %+v", r.pl.Combat.Effects)
 	}
 	for r.at() < land+5000 {
 		r.tick()
@@ -360,7 +360,7 @@ func TestMobN02(t *testing.T) {
 	if got := len(r.damageBy(r.mob.ID, mark)); got != 1+3 {
 		t.Fatalf("venom and poison hits %d, want 1 + 3", got)
 	}
-	if len(r.pl.Combat.Dots) != 0 {
+	if len(r.pl.Combat.Effects) != 0 {
 		t.Fatal("expired poison still on the player")
 	}
 
