@@ -3,8 +3,11 @@
   "tileHalfWidthPx": 30,
   "tileHalfHeightPx": 15,
   "metreHeightPx": 36.75,
-  "cameraNote": "PC 镜头画框（camera-frame.ts）：16:9 固定画框，横向米数按预设；窗口只整体缩放。开发构建可用 ?cam=near|mid|far 比选；选定后改 cameraPreset。只影响画面",
+  "cameraNote": "PC 镜头画框（camera-frame.ts）：16:9 固定画框，横向米数按预设；窗口只整体缩放。默认 standard 约 25 米（2026-12-01 用户定，PC 取景放宽、服务端可见范围不变）；开发构建可用 ?cam=standard|near|mid|far 比选。只影响画面",
   "cameraPresets": {
+    "standard": {
+      "metersAcross": 25
+    },
     "near": {
       "metersAcross": 24
     },
@@ -15,7 +18,7 @@
       "metersAcross": 36
     }
   },
-  "cameraPreset": "mid",
+  "cameraPreset": "standard",
   "cameraAspect": {
     "width": 16,
     "height": 9
