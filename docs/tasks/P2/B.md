@@ -18,6 +18,7 @@
 ## 任务
 
 - [ ] **P2-B01 物品实例、堆叠与位置**（M；依赖 P2-S03、P2-B17）
+  - 说明（DEC-2026-163②）：物品实例与堆叠批次共用 `items` 表（迁移 00010，P2-S03 已落地），装备生成输入另放 `equipment_instances`（草案 00014）；不再分两张表。资产请求的账号作用域（账号级命令按 `(account_id, request_id)` 唯一，DEC-2026-163①）随首个账号级命令任务补迁移。
   - 依据：`05_technology/02`§3；`02_requirements/15`§5、§6.1；`02_requirements/07`§15.1；`06_data/03`§5 的 `asset.instance.created`、`asset.instance.moved`、`asset.instance.destroyed`；FR-ASSET-001、FR-ASSET-002、FR-LOOT-001
   - 测试先行：
     - [ ] `persist/migrations`：迁移从 P1 的库前向执行成功
@@ -304,6 +305,7 @@
   - 完成标准：BASE-B02 通过；试玩清单“删除并恢复角色”“设置跨设备”两步可完成
 
 - [ ] **P2-B17 账号级测试标记与交易类入口拒绝规则**（S；依赖 P2-S00、P2-S03；**必须排在本阶段任何资产流转功能之前完成：P2-B01、P2-B02 依赖本任务，GM 发放与机器人入账也不得早于它**）
+  - 说明（DEC-2026-163③）：迁移 00007（`accounts.is_test` 与 `bot_` 回填）已由 P2-S03 代为落地（e61a234c），本任务只补 `IsTestAccount` 读取接口、注册时 `bot_` 保留前缀拒绝与其余测试，不再写迁移。
   - 依据：DEC-2026-151①（`00_governance/03`）；`AGENTS.md`§4“产品红线”末条；`05_technology/02`§3、§14 末段；`02_requirements/11`§3、§7.1；`06_data/03`§2 的 `source_class`；P1-B 他方请求中 2026-12-01 D 线（P1-D09）一条；FR-ASSET-003
   - 测试先行：
     - [ ] `persist/migrations`：迁移从 P1 的库前向执行成功；`accounts.is_test` 默认假、非空；已有账号中用户名带 `bot_` 前缀的在迁移里标为真，其余不动；迁移可重复执行不报错
