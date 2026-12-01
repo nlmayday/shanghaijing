@@ -21,10 +21,13 @@ import (
 // Judgement are of the one-way A→B time, the DEC-2026-012 measure.
 type DuelSummary struct {
 	Duel           matrix.Duel
+	Variant        DuelVariant // P1-D18; zero for the P0 duel
 	Runs           int
 	AWins          int
-	Side0Wins      int // wins of whoever stood on side 0 (side neutrality check)
-	AsSide0        int // games with A on side 0
+	Draws          int        // games without a winner (timeout or both fell)
+	Tactics        [2]Tactics // A, B (P1-D18 strategy evidence)
+	Side0Wins      int        // wins of whoever stood on side 0 (side neutrality check)
+	AsSide0        int        // games with A on side 0
 	Fight, TTKBA   [3]num.Millis
 	P10, P99       num.Millis       // one-way A→B
 	Judgement      matrix.Judgement // one-way A→B P50, P90 and the DEC-2026-012 verdict
@@ -41,11 +44,36 @@ type DuelSummary struct {
 // one-way A→B time (DEC-2026-098); timeouts count at the limit. Also the
 // same-band fixed-strategy win rates (CBT-B05 simulation part).
 func Duel(e *CombatEnv, o CombatOptions) (Report, error) {
-	pairs := matrix.DuelPairs(e.Matrix)
-	res, err := parallel(o, len(pairs), func(i int) (DuelSummary, error) { return DuelOne(e, pairs[i], o) })
+	return DuelV(e, o, DuelVariant{})
+}
+
+// DuelV is shj-sim duel in a variant (P1-D18: -opening, -terrain, -policy,
+// -cross-tier): the same report; a cross-tier variant keeps the pairs whose
+// band is above B's.
+func DuelV(e *CombatEnv, o CombatOptions, v DuelVariant) (Report, error) {
+	if err := v.Validate(); err != nil {
+		return Report{}, err
+	}
+	var pairs []matrix.Duel
+	for _, d := range matrix.DuelPairs(e.Matrix) {
+		if v.BandB == "" || d.Band != v.BandB {
+			pairs = append(pairs, d)
+		}
+	}
+	res, err := parallel(o, len(pairs), func(i int) (DuelSummary, error) { return DuelOneV(e, pairs[i], v, o, true) })
 	if err != nil {
 		return Report{}, err
 	}
+	r, err := duelReport(e, o, res)
+	if err == nil && !v.Legacy() {
+		n := v.norm()
+		r.Notes = append([]string{fmt.Sprintf("变体（P1-D18）：开局 %s（%s 米）、地形 %s、策略 %s、B 方档位 %s；见 shj-sim duel -b05 的说明", n.Opening, metres(e.start(v)),
+			n.Terrain, n.Strategy, n.BandB)}, r.Notes...)
+	}
+	return r, err
+}
+
+func duelReport(e *CombatEnv, o CombatOptions, res []DuelSummary) (Report, error) {
 	s := Section{Title: "有序对局（04§3.1、DEC-2026-012）", Columns: []string{"band", "end", "a", "b", "class", "a_win_rate", "side0_win_rate",
 		"fight_p50_s", "fight_p90_s", "ttk_ab_p10_s", "ttk_ab_p50_s", "ttk_ab_p90_s", "ttk_ba_p50_s", "ttk_ba_p90_s", "a_mp_spent_p50", "verdict", "replay"}}
 	r := Report{Command: "duel", Notes: append([]string{coverage(fmt.Sprintf("%v × %v × %d×%d 有序对局（含镜像）", e.Matrix.Duels.Bands, e.Matrix.Duels.Ends,
@@ -82,8 +110,15 @@ const (
 // DuelOne runs one ordered duel o.Seeds times: game i uses seed i/2 with A
 // on side i%2, plus the two one-way kill times on the same seed and sides.
 func DuelOne(e *CombatEnv, d matrix.Duel, o CombatOptions) (DuelSummary, error) {
+	return DuelOneV(e, d, DuelVariant{}, o, true)
+}
+
+// DuelOneV is DuelOne in a variant (P1-D18: opening, terrain, strategy,
+// cross-tier B band). Without oneWay it skips the two one-way runs (win
+// rates only; the one-way columns stay 0). The zero variant is DuelOne.
+func DuelOneV(e *CombatEnv, d matrix.Duel, v DuelVariant, o CombatOptions, oneWay bool) (DuelSummary, error) {
 	seeds := max(o.Seeds, 1)
-	x := DuelSummary{Duel: d, Runs: seeds}
+	x := DuelSummary{Duel: d, Variant: v.norm(), Runs: seeds}
 	var fight, ab, ba []num.Millis
 	var spent []int64
 	for i := range seeds {
@@ -94,25 +129,24 @@ func DuelOne(e *CombatEnv, d matrix.Duel, o CombatOptions) (DuelSummary, error) 
 			x.AsSide0++
 		}
 		seed := runSeed(o.Seed, duelKey(d, ""), i/2)
-		spec := runSpec{Kind: kindDuel, Key: duelKey(d, order), Seed: seed}
+		spec := runSpec{Kind: kindDuel, Key: v.key(d, order), Seed: seed}
 		res, _, err := e.run(spec)
 		if err != nil {
 			return x, err
 		}
-		if res.WinnerSide == aSide {
-			x.AWins++
-		}
-		if res.WinnerSide == 0 {
-			x.Side0Wins++
-		}
+		x.count(res, aID, aSide)
 		fight = append(fight, res.Duration)
 		spent = append(spent, breakdownOf(res, aID).ResourceSpent)
-		abSpec := runSpec{Kind: kindDuel, Key: duelKey(d, order) + "/" + oneWayAB, Seed: seed}
+		if !oneWay {
+			x.Replay = spec.ID()
+			continue
+		}
+		abSpec := runSpec{Kind: kindDuel, Key: v.key(d, order) + "/" + oneWayAB, Seed: seed}
 		tab, _, err := e.run(abSpec)
 		if err != nil {
 			return x, err
 		}
-		tba, _, err := e.run(runSpec{Kind: kindDuel, Key: duelKey(d, order) + "/" + oneWayBA, Seed: seed})
+		tba, _, err := e.run(runSpec{Kind: kindDuel, Key: v.key(d, order) + "/" + oneWayBA, Seed: seed})
 		if err != nil {
 			return x, err
 		}
@@ -129,7 +163,50 @@ func DuelOne(e *CombatEnv, d matrix.Duel, o CombatOptions) (DuelSummary, error) 
 			x.Replay = spec.ID()
 		}
 	}
+	if !oneWay {
+		ab, ba = fight, fight // judged on the fight only to fill the struct; not reported
+	}
 	return x.judge(e, ab, ba, fight, spent)
+}
+
+// count adds one game's winner and the strategy events of A and B.
+func (x *DuelSummary) count(res timeline.Result, aID string, aSide int) {
+	if res.WinnerSide == aSide {
+		x.AWins++
+	}
+	if res.WinnerSide == 0 {
+		x.Side0Wins++
+	}
+	if res.WinnerSide < 0 {
+		x.Draws++
+	}
+	bID := map[string]string{"a": "b", "b": "a"}[aID]
+	for _, ev := range res.Events {
+		switch ev.Kind {
+		case timeline.EventDodge:
+			x.Tactics[sideIndex(ev.Source, aID)].Dodges++
+		case timeline.EventInterrupt: // Source was interrupted by Target
+			x.Tactics[sideIndex(ev.Target, aID)].Interrupts++
+		case timeline.EventDisplace:
+			x.Tactics[sideIndex(ev.Source, aID)].Displaces++
+		}
+	}
+	x.Tactics[0].Objective += breakdownOf(res, aID).ObjectiveTime
+	x.Tactics[1].Objective += breakdownOf(res, bID).ObjectiveTime
+}
+
+// sideIndex is 0 for A, 1 for B.
+func sideIndex(id, aID string) int {
+	if id == aID {
+		return 0
+	}
+	return 1
+}
+
+// Tactics are the strategy events of one duellist over a duel's games.
+type Tactics struct {
+	Dodges, Interrupts, Displaces int
+	Objective                     num.Millis // time alive in the objective circle
 }
 
 // judge fills the percentiles and the DEC-2026-012 verdict on the one-way

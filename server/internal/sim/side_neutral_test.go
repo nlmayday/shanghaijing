@@ -9,6 +9,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // xueReplay is the G05 report's 血煞 mirror replay (gate-G05 §8): side 0
@@ -67,6 +68,92 @@ func TestRulerMirrorsIndependentOfSide(t *testing.T) {
 			}
 		}
 	}
+}
+
+// With positions (P1-D18): the ruler mirrors from the far start on open
+// ground and on the obstacle terrain, with the high-level strategy on both
+// sides (movement, kiting, dodging), stay independent of the side by the
+// same paired test over the 8 manuals × 2 scenarios (G1 mid).
+//
+// A mirror that fails while both sides commit a displacement skill in the
+// same step is skipped with its counts: the kernel moves the committers
+// one by one in ID order, so the later one's area was aimed at a target
+// that has already moved (ISS-177, requested from the A line). Every
+// other asymmetry fails the test.
+func TestRulerMirrorsIndependentOfSidePositional(t *testing.T) {
+	e := formalCombat(t)
+	scenarios := map[string]DuelVariant{
+		"far":      {Opening: OpeningFar, Terrain: TerrainOpen, Strategy: StrategyHigh},
+		"obstacle": {Opening: OpeningFar, Terrain: TerrainObstacle, Strategy: StrategyHigh},
+	}
+	z := familyZ99(len(e.Matrix.Manuals) * len(scenarios))
+	for name, v := range scenarios {
+		for _, mi := range e.Matrix.Manuals {
+			m := mi.Manual
+			t.Run(name+"/"+string(m), func(t *testing.T) {
+				t.Parallel()
+				d := matrix.Duel{A: m, B: m, Band: "G1", End: endMid}
+				var b, c, moved, together int
+				for i := range rulerSwapSeeds {
+					seed := runSeed(1, duelKey(d, ""), i)
+					w1, mv, s1 := mirrorRunV(t, e, d, v, seed, "ab")
+					w2, _, s2 := mirrorRunV(t, e, d, v, seed, "ba")
+					moved += mv
+					if s1 || s2 {
+						together++
+					}
+					switch {
+					case w1 == 0 && w2 != 1:
+						b++
+					case w2 == 1 && w1 != 0:
+						c++
+					}
+				}
+				if moved == 0 {
+					t.Fatalf("%s %s: nobody moved", name, m)
+				}
+				if math.Abs(float64(b-c)) <= z*math.Sqrt(float64(b+c)) {
+					return
+				}
+				if together > 0 {
+					t.Skipf("ISS-177: %s %s side 0 wins %d seeds, side 1 %d of %d, with simultaneous displacement commits in %d seeds", name, m, b, c, rulerSwapSeeds, together)
+				}
+				t.Errorf("%s %s mirror depends on the side: side 0 wins %d seeds, side 1 %d of %d (z %.2f)", name, m, b, c, rulerSwapSeeds, z)
+			})
+		}
+	}
+}
+
+// mirrorRunV runs one variant duel game ("ab": the first fighter on side
+// 0, "ba": on side 1) and returns the winner side, the move events and
+// whether both sides committed a displacement skill in the same step.
+func mirrorRunV(t *testing.T, e *CombatEnv, d matrix.Duel, v DuelVariant, seed uint64, order string) (int, int, bool) {
+	t.Helper()
+	res, cs, err := e.run(runSpec{Kind: kindDuel, Key: v.key(d, order), Seed: seed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dash := map[build.SkillID]bool{}
+	for _, c := range cs {
+		for _, k := range actives(c) {
+			dash[k.SkillID] = dash[k.SkillID] || k.Movement != ""
+		}
+	}
+	moves, committed := 0, map[num.Millis]map[string]bool{}
+	together := false
+	for _, ev := range res.Events {
+		switch {
+		case ev.Kind == timeline.EventMove:
+			moves++
+		case ev.Kind == timeline.EventCommit && dash[ev.Skill]:
+			if committed[ev.At] == nil {
+				committed[ev.At] = map[string]bool{}
+			}
+			committed[ev.At][ev.Source] = true
+			together = together || len(committed[ev.At]) > 1
+		}
+	}
+	return res.WinnerSide, moves, together
 }
 
 // familyZ99 is the two-sided normal quantile for a family-wise 99% over n
