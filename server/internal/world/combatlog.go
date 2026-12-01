@@ -24,6 +24,9 @@ type logHub struct {
 	subs map[*logSub]struct{}
 	n    atomic.Int32
 	seq  uint64 // loop only: combat log event IDs of this instance
+	// details keeps a test range's recent settlement details (P1-A20,
+	// detail.go); nil on open maps.
+	details *detailRing
 }
 
 type logSub struct {
@@ -39,6 +42,9 @@ func newLogHub() *logHub { return &logHub{subs: map[*logSub]struct{}{}} }
 func (h *logHub) publisher() func(zone.Tick, *resolve.Detail, bool) {
 	return func(t zone.Tick, d *resolve.Detail, marked bool) {
 		h.seq++
+		if h.details != nil {
+			h.details.put(hitDetail(h.seq, t, h.details.params, d, marked))
+		}
 		if h.n.Load() == 0 {
 			return
 		}
@@ -81,7 +87,7 @@ func logEntry(id uint64, t zone.Tick, d *resolve.Detail, marked bool) *pb.Combat
 	e := &pb.CombatLogEntry{EventId: id, RootEventId: d.EventID, Tick: t.Seq, AtUnixMs: int64(t.At),
 		SourceEntityId: uint64(d.Attacker), TargetEntityId: uint64(d.Target), SkillId: string(d.Skill),
 		AttackSample: int64(h.AttackSample), Critical: h.Critical, ShieldAbsorbed: d.Applied.Shielded, HpDamage: d.Applied.HPDamage,
-		FormulaVersion: h.FormulaVersion, ConfigHash: h.ConfigHash, Seed: d.EventID<<16 | d.HitSeq, TestMarked: marked}
+		FormulaVersion: h.FormulaVersion, ConfigHash: h.ConfigHash, Seed: d.RNGEvent<<16 | d.HitSeq, TestMarked: marked, Forced: d.Forced}
 	prev := 0.0
 	for i, st := range h.Steps {
 		step := &pb.CombatLogStep{Stage: string(st.Step), ValueAfter: st.Value}
@@ -106,6 +112,9 @@ func logEntry(id uint64, t zone.Tick, d *resolve.Detail, marked bool) *pb.Combat
 // entities when filters are given) to sink outside the loop until ctx ends
 // or sink fails (gmapi.WorldDebugger).
 func (s *Service) SubscribeCombatLog(ctx context.Context, by port.GMCaller, req *pb.SubscribeCombatLogRequest, sink func(*pb.SubscribeCombatLogResponse) error) error {
+	if by.SessionID == "" {
+		return port.Errorf(pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED, "combat details need a GM session (P1-A20)")
+	}
 	in, ok := s.instanceByID(port.MapInstanceID(req.GetMapInstanceId()))
 	if !ok {
 		return unavailable(req.GetMapInstanceId())

@@ -81,8 +81,14 @@ type DotTickInput struct {
 // not crit unless the effect allows it. A layered DOT resolves one hit at
 // coefficient × layers.
 func DotTick(p Params, d DotInstance, in DotTickInput, s contract.Streams) (HitResult, error) {
+	return ResolveHit(p, d.HitInput(in), s)
+}
+
+// HitInput is the hit one tick of d resolves (DotTick's input), for the
+// settlement terms of a tick (HitTerms, rule D2).
+func (d DotInstance) HitInput(in DotTickInput) HitInput {
 	layers := max(d.Stacks, 1) // each layer adds the per-layer coefficient (04§7.3)
-	return ResolveHit(p, HitInput{
+	return HitInput{
 		EventID:       in.EventID,
 		HitSeq:        in.Seq,
 		Attacker:      d.Attacker,
@@ -93,5 +99,5 @@ func DotTick(p Params, d DotInstance, in DotTickInput, s contract.Streams) (HitR
 		Scene:         in.Scene,
 		Blockable:     false,
 		CanCrit:       d.CanCrit,
-	}, s)
+	}
 }

@@ -32,6 +32,9 @@ type Config struct {
 	// net.ws_max_msgs_per_s = 60 one 20 Hz tick brings at most 3 commands
 	// per player, so 1024 slots hold a full tick for about 340 players.
 	QueueCap int
+	// Controllable gives the loop its own range clock that can pause, step
+	// and change speed (test range instances, TR-20; control.go).
+	Controllable bool
 }
 
 // ConfigFrom builds a Config from the bound WORLD-RUNTIME-V1 set.
@@ -61,6 +64,10 @@ type Zone struct {
 	next     uint64       // sequence number of the next tick to run
 	cur      port.Command // the command being handed to the stepper
 	m        counters
+	// ctl is the range clock of a controllable loop (control.go), nil on
+	// ordinary maps; lastTick is the latest tick run (paused tasks use it).
+	ctl      *rangeClock
+	lastTick Tick
 }
 
 // New returns a zone whose first tick is due one interval after clk.Now().
@@ -74,9 +81,16 @@ func New(cfg Config, clk clock.Clock, s Stepper) (*Zone, error) {
 	if cfg.QueueCap < 1 {
 		return nil, fmt.Errorf("zone: queue capacity %d, want at least 1", cfg.QueueCap)
 	}
+	var ctl *rangeClock
+	if cfg.Controllable {
+		ctl = newRangeClock(clk)
+		clk = ctl
+	}
 	origin := clk.Now()
 	census, _ := s.(Census)
 	return &Zone{
+		ctl:      ctl,
+		lastTick: Tick{At: num.Millis(origin.UnixMilli())},
 		clk:      clk,
 		step:     s,
 		census:   census,
@@ -146,6 +160,8 @@ func (z *Zone) Pump() int {
 	}
 	if ran > 0 {
 		z.m.lag.Store(uint64(ran - 1))
+	} else {
+		z.pausedTasks()
 	}
 	return ran
 }
@@ -156,6 +172,7 @@ func (z *Zone) Pump() int {
 func (z *Zone) runTick(start time.Time) {
 	t := Tick{Seq: z.next, At: z.tickAt(z.next, start.UnixMilli())}
 	z.next++
+	z.lastTick = t
 	for n := len(z.tasks); n > 0; n-- {
 		(<-z.tasks)(t)
 	}
@@ -166,9 +183,7 @@ func (z *Zone) runTick(start time.Time) {
 		z.step.Command(t, &z.cur)
 	}
 	z.cur = port.Command{}
-	for p := PhaseMovement; p < phaseCount; p++ {
-		z.step.Phase(t, p)
-	}
+	RunPhases(z.step, t)
 	z.record(z.clk.Now().Sub(start), t)
 }
 

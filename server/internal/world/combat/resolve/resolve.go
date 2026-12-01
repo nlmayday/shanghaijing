@@ -87,6 +87,13 @@ type Detail struct {
 	Periodic        bool
 	Tick            combat.DotTickInput
 	Dot             combat.DotInstance
+	// RNGEvent is the combat event ID the RNG_COMBAT streams were seeded
+	// with: EventID, or the test range's fixed seed. Control is the test
+	// range's random control in force and Forced reports that it changed
+	// how the hit was drawn (TR-21, P1-A20).
+	RNGEvent uint64
+	Control  Control
+	Forced   bool
 }
 
 // Clone returns a copy that owns its step and roll slices.
@@ -108,6 +115,8 @@ type Resolver struct {
 	buf   combat.ApplyBuf
 	// lazy derives the crit and block streams on demand (DEC-2026-135①).
 	lazy lazyStreams
+	// ctl is the test range's random control (control.go).
+	ctl Control
 }
 
 // New returns a resolver over validated parameters.
@@ -142,7 +151,8 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 		return Detail{}, err
 	}
 	c := in.Contract
-	r.lazy.reset(!c.Blockable)
+	r.lazy.reset(!c.Blockable, r.critForce(!in.NoCrit))
+	rngEv := r.rngEvent(in.EventID)
 	bonus, _ := attr.StatDamageBonus.Index()
 	baseBonus := atk.Values[bonus]
 	coef, err := modified(c.Coefficient, &atk, bonus, in.Mods)
@@ -150,7 +160,7 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
 	}
 	hin := combat.HitInput{
-		EventID: in.EventID, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
+		EventID: rngEv, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
 		Skill: c.SkillID, Coefficient: coef, FlatDamage: c.FlatValue, DamageType: c.DamageType,
 		Scene: in.Scene, Blockable: c.Blockable, CanCrit: !in.NoCrit, StepBuf: r.steps, RollBuf: r.rolls,
 	}
@@ -160,9 +170,11 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	}
 	hin.StepBuf, hin.RollBuf = nil, nil
 	r.mods = append(r.mods[:0], in.Mods...)
-	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
+	d := Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
 		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, In: hin, Mods: r.mods, BaseCoefficient: c.Coefficient,
-		BaseDamageBonus: baseBonus}, in.Target)
+		BaseDamageBonus: baseBonus}
+	r.stamp(&d, rngEv)
+	return r.apply(d, in.Target)
 }
 
 // ErrBadMod: a single-hit modifier with an unknown use.
@@ -222,13 +234,21 @@ func (r *Resolver) Tick(in TickInput) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	tin := combat.DotTickInput{Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(), Scene: in.Scene, EventID: in.EventID, Seq: in.HitSeq}
-	hit, err := combat.DotTick(r.cfg.Combat, *in.Dot, tin, r.cfg.Streams)
+	rngEv := r.rngEvent(in.EventID)
+	tin := combat.DotTickInput{Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(), Scene: in.Scene, EventID: rngEv, Seq: in.HitSeq}
+	streams := r.cfg.Streams
+	if r.ctl != (Control{}) {
+		r.lazy.reset(true, r.critForce(in.Dot.CanCrit))
+		streams = &r.lazy
+	}
+	hit, err := combat.DotTick(r.cfg.Combat, *in.Dot, tin, streams)
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: DOT %s %d→%d: %w", in.Dot.StatusID, in.Attacker, in.Target.ID, err)
 	}
-	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker, Target: in.Target.ID, Skill: in.Skill,
-		Scene: in.Scene, Hit: hit, Periodic: true, Tick: tin, Dot: *in.Dot}, in.Target)
+	d := Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker, Target: in.Target.ID, Skill: in.Skill,
+		Scene: in.Scene, Hit: hit, Periodic: true, Tick: tin, Dot: *in.Dot}
+	r.stamp(&d, rngEv)
+	return r.apply(d, in.Target)
 }
 
 // apply lands d.Hit on target (shields first, then HP) and completes d.

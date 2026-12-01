@@ -251,7 +251,7 @@ func (c *kctx) Shield(spec api.ShieldSpec) (api.ShieldReport, error) {
 	if err := c.s.derivedOK(c.t, c.self); err != nil {
 		return api.ShieldReport{}, err
 	}
-	res, err := c.s.resolveShield(c.t, c.self, tgt, d)
+	res, err := c.s.resolveShield(c.t, c.fr, c.self, tgt, d)
 	if err != nil {
 		return api.ShieldReport{}, err
 	}

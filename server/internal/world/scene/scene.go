@@ -87,6 +87,10 @@ type Config struct {
 	// GM combat log stream (P1-D07); the detail is valid only during the
 	// call.
 	CombatLog func(t zone.Tick, d *resolve.Detail, marked bool)
+	// ShieldLog receives every shield settlement with its tick and test
+	// mark (rule D2, the test range's settlement detail, P1-A20); the
+	// detail is valid only during the call.
+	ShieldLog func(t zone.Tick, d *resolve.ShieldDetail, marked bool)
 	// Spawner runs the map's spawn pools in the death phase (P1-A13); nil
 	// spawns nothing.
 	Spawner *spawn.Spawner

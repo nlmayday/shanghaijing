@@ -293,7 +293,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Sync: wsync.Config{MapID: string(sp.mapID), Instance: string(sp.instance), ContentHash: sp.hash, TickHz: uint32(r.rt.TickHz),
 			BudgetBytes: r.budget},
 		Attr: &attrP, Skills: cast.New(r.book, cast.Config{DebugUnlock: r.debug}),
-		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog,
+		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log,

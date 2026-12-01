@@ -142,6 +142,7 @@ func (s *Service) transfer(ctx context.Context, c port.CharacterID, dst *instanc
 		}
 		cr := carried{conn: e.Conn, profile: e.Profile, loadout: e.Skills, gm: e.GMSession}
 		cr.loadout.Bar = slices.Clone(cr.loadout.Bar)
+		src.rec.add(t, recInput{Op: opLeave, Character: int64(c), Force: true})
 		st, ok := src.sc.Leave(t, c, "", true)
 		return out{st: st, cr: cr, ok: ok}
 	})
@@ -209,25 +210,21 @@ type arrived struct {
 // arrive joins c to dst's loop with st and sends it the MAP_CHANGE
 // snapshot.
 func (s *Service) arrive(ctx context.Context, dst *instance, c port.CharacterID, cr carried, st port.CharacterState) (arrived, error) {
-	rt := s.deps.Runtime
-	lo := cr.loadout
-	an, err := realm.Anchors(rt.bundle.Realm.Params, lo.Node)
+	ji := joinInput{Profile: cr.profile, Loadout: cr.loadout, State: st, GM: cr.gm, Reason: pb.SnapshotReason_SNAPSHOT_REASON_MAP_CHANGE}
+	a, err := s.deps.Runtime.arrivalOf(c, cr.conn, &ji)
 	if err != nil {
-		return arrived{}, port.Errorf(pb.ErrorCode_ERROR_CODE_INTERNAL, "anchors: %v", err)
+		return arrived{}, err
 	}
-	a := scene.Arrival{Character: c, Conn: cr.conn, Profile: cr.profile, Loadout: lo, Anchors: an, Saved: &st,
-		Realm:  attrs.Realm{Params: rt.bundle.Realm.Params, Node: lo.Node, Class: lo.Class, Base: rt.base},
-		Reason: pb.SnapshotReason_SNAPSHOT_REASON_MAP_CHANGE}
 	type out struct {
 		a   arrived
 		err error
 	}
 	r, err := onLoop(ctx, dst.z, func(t zone.Tick) out {
-		j, err := dst.sc.Join(t, a)
+		dst.rec.add(t, recInput{Op: opJoin, Character: int64(c), Conn: string(cr.conn), Join: &ji})
+		j, err := joinOn(t, dst.sc, a, ji.GM)
 		if err != nil {
 			return out{err: err}
 		}
-		j.Entity.GMSession = cr.gm
 		if j.Snapshot != nil && cr.conn != "" {
 			_ = s.deps.Downlink.Send(cr.conn, port.Outbound{Envelope: &pb.Envelope{ServerTick: j.Tick,
 				Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: j.Snapshot}}})
@@ -238,4 +235,30 @@ func (s *Service) arrive(ctx context.Context, dst *instance, c port.CharacterID,
 		err = r.err
 	}
 	return r.a, err
+}
+
+// arrivalOf builds the scene arrival of character c from what it brings
+// (live moves and the replay of a range record, P1-A20).
+func (rt *Runtime) arrivalOf(c port.CharacterID, conn port.ConnID, ji *joinInput) (scene.Arrival, error) {
+	lo := ji.Loadout // the scene owns its copy; the record keeps its own
+	lo.Bar, lo.Debug.Skills, lo.Debug.Bar = slices.Clone(lo.Bar), slices.Clone(lo.Debug.Skills), slices.Clone(lo.Debug.Bar)
+	an, err := realm.Anchors(rt.bundle.Realm.Params, lo.Node)
+	if err != nil {
+		return scene.Arrival{}, port.Errorf(pb.ErrorCode_ERROR_CODE_INTERNAL, "anchors: %v", err)
+	}
+	st := ji.State
+	st.Cooldowns = slices.Clone(st.Cooldowns)
+	return scene.Arrival{Character: c, Conn: conn, Profile: ji.Profile, Loadout: lo, Anchors: an, Saved: &st,
+		Realm:  attrs.Realm{Params: rt.bundle.Realm.Params, Node: lo.Node, Class: lo.Class, Base: rt.base},
+		Reason: ji.Reason}, nil
+}
+
+// joinOn joins a to sc with its GM permission.
+func joinOn(t zone.Tick, sc *scene.Scene, a scene.Arrival, gm bool) (scene.Joined, error) {
+	j, err := sc.Join(t, a)
+	if err != nil {
+		return j, err
+	}
+	j.Entity.GMSession = gm
+	return j, nil
 }

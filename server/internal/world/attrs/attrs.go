@@ -82,6 +82,40 @@ func (a *Aggregator) layers(src []attr.Source, ctx attr.Context) (attr.Snapshot,
 	return comb.Snapshot, perm.Panel, nil
 }
 
+// baseSourceID names the rows of a base panel (monster model, dummy) in a
+// source panel.
+const baseSourceID attr.SourceID = "base"
+
+// Panel aggregates e's panel of layer with one audit row per source
+// (02_requirements/05 §10.5) and returns the sources too: the same sources,
+// anchors and version as e's settled panel, aggregated on demand for the
+// test range's attribute page (TR-15, P1-A20), never on the tick path. An
+// entity built on a base panel shows the base values as fixed permanent
+// rows and adds its combat sources without caps, as WithCombatSources does
+// for a bare panel.
+func (a *Aggregator) Panel(e *entity.Entity, layer attr.Layer) (attr.Panel, []attr.Source, error) {
+	src, err := attr.Collect(e.Attrs.Providers())
+	if err != nil {
+		return attr.Panel{}, nil, fmt.Errorf("attrs: entity %d: %w", e.ID, err)
+	}
+	p := a.p
+	if base, ok := e.Attrs.Base(); ok {
+		rows := make([]attr.Source, 0, attr.NumStats+len(src))
+		for i, v := range base.Values {
+			if v != 0 {
+				rows = append(rows, attr.Source{ID: baseSourceID, Stat: attr.StatIndex(i).ID(), Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: v})
+			}
+		}
+		src = append(rows, src...)
+		p = attr.Params{FormulaVersion: a.p.FormulaVersion, CapVersion: a.p.CapVersion, AuthorisedMultipliers: a.p.AuthorisedMultipliers}
+	}
+	agg, err := attr.Aggregate(p, layer, src, attr.Context{PanelVersion: e.Stats.PanelVersion, Anchors: e.Attrs.Anchors()})
+	if err != nil {
+		return attr.Panel{}, nil, fmt.Errorf("attrs: entity %d panel: %w", e.ID, err)
+	}
+	return agg.Panel, src, nil
+}
+
 // Fill sets current HP and MP to their maxima (a fresh spawn).
 func Fill(e *entity.Entity) {
 	e.Combat.HP = stat(e.Stats, attr.StatHPMax)
