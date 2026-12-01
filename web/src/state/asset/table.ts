@@ -23,13 +23,20 @@ export interface CommandEntry {
   readonly restored: boolean;
 }
 
+/**
+ * 与服务端的连接对资产命令意味着什么（DEC-2026-162：断线不排队）：
+ * online 可提交；offline 断线或重连中，资产按钮禁用；resyncing 已连上，正在取整份视图并查未决命令，查完才放开。
+ */
+export type AssetLink = "online" | "offline" | "resyncing";
+
 export interface AssetSnapshot {
   readonly assets: AssetState;
   /** 按按钮键。 */
   readonly commands: ReadonlyMap<string, CommandEntry>;
+  readonly link: AssetLink;
 }
 
-export type SubmitOutcome = "sent" | "resent" | "busy" | "blocked-querying" | "blocked-target";
+export type SubmitOutcome = "sent" | "resent" | "busy" | "blocked-querying" | "blocked-target" | "blocked-offline";
 
 export const isActive = (e: CommandEntry): boolean => e.phase === "pending" || e.phase === "querying";
 

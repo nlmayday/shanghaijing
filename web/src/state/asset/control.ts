@@ -6,10 +6,13 @@ import { errorCopyKey } from "../../i18n/errors";
 import type { AssetCommandSpec } from "./command";
 import { operationQuerying, targetBusy, type AssetSnapshot } from "./table";
 
+/** offline：断线或重连中（DEC-2026-162）；querying：同类命令在查结果；target-pending：对象被别的命令占用。 */
+export type DisabledReason = "offline" | "querying" | "target-pending";
+
 export type CommandControl =
   | { readonly kind: "idle" | "pending" | "querying" | "success" }
   | { readonly kind: "error"; readonly code: ErrorCode; readonly retrySameId: boolean }
-  | { readonly kind: "disabled"; readonly reason: "querying" | "target-pending" };
+  | { readonly kind: "disabled"; readonly reason: DisabledReason };
 
 export type ButtonStateProps =
   | { readonly state: "idle" | "pending" | "success" }
@@ -24,6 +27,7 @@ type Spec = Pick<AssetCommandSpec, "key" | "operation" | "targetIds">;
 export function commandControl(snapshot: AssetSnapshot, spec: Spec, isBusy: (id: string) => boolean = (id) => targetBusy(snapshot, id)): CommandControl {
   const entry = snapshot.commands.get(spec.key);
   if (entry?.phase === "pending" || entry?.phase === "querying") return { kind: entry.phase };
+  if (snapshot.link !== "online") return { kind: "disabled", reason: "offline" };
   if (operationQuerying(snapshot, spec.operation)) return { kind: "disabled", reason: "querying" };
   if (spec.targetIds.some(isBusy)) return { kind: "disabled", reason: "target-pending" };
   if (entry === undefined) return { kind: "idle" };
@@ -31,8 +35,10 @@ export function commandControl(snapshot: AssetSnapshot, spec: Spec, isBusy: (id:
   return { kind: "error", code: entry.errorCode, retrySameId: entry.phase === "retryable" };
 }
 
-const disabledText = (reason: "querying" | "target-pending"): string =>
-  reason === "querying" ? t("loc.ui.confirm.querying") : lookupCopy(errorCopyKey(ErrorCode.ASSET_PENDING));
+const disabledText = (reason: DisabledReason): string => {
+  if (reason === "offline") return t("loc.ui.asset.offline");
+  return reason === "querying" ? t("loc.ui.confirm.querying") : lookupCopy(errorCopyKey(ErrorCode.ASSET_PENDING));
+};
 
 export function buttonStateOf(control: CommandControl): ButtonStateProps {
   switch (control.kind) {

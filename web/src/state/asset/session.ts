@@ -17,7 +17,7 @@ import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import type { Clock, ConnectionState, DownlinkMessage, IntentIssue, KnownPayload, NetClient, RequestIdGenerator } from "../../net";
 import type { TimerId } from "../../net/connection";
 import type { AssetCommandSpec } from "./command";
-import { entryByRequestId, isActive, operationQuerying, phaseOfResult, targetBusy, type AssetSnapshot, type CommandEntry, type SubmitOutcome } from "./table";
+import { entryByRequestId, isActive, operationQuerying, phaseOfResult, targetBusy, type AssetSnapshot, type CommandEntry, type AssetLink, type SubmitOutcome } from "./table";
 import { applyAssetViewSync, clearPendingOf, EMPTY_ASSETS, type AssetState } from "./view";
 
 export type AssetNet = Pick<NetClient, "subscribeDownlink" | "subscribeIssues" | "subscribeState" | "getState"> & {
@@ -50,6 +50,10 @@ export interface AssetSession {
 interface Internals {
   snapshot: AssetSnapshot;
   online: boolean;
+  /** 重连（或首次进入）后还没回来的整份视图请求。 */
+  viewAwaited: boolean;
+  /** 重连后发出、还没回复的未决命令查询（request_id）。 */
+  readonly resync: Set<string>;
   started: boolean;
   /** 命令的上行负载，按 request_id（可重试时原样重发）。 */
   readonly payloads: Map<string, KnownPayload>;
@@ -65,8 +69,10 @@ interface Internals {
 export function createAssetSession(deps: AssetSessionDeps): AssetSession {
   const { net, clock } = deps;
   const s: Internals = {
-    snapshot: Object.freeze({ assets: EMPTY_ASSETS, commands: new Map() }),
+    snapshot: Object.freeze({ assets: EMPTY_ASSETS, commands: new Map(), link: "offline" as const }),
     online: false,
+    viewAwaited: false,
+    resync: new Set(),
     started: false,
     payloads: new Map(),
     queries: new Map(),
@@ -76,10 +82,15 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     offs: [],
   };
 
-  const commit = (assets: AssetState, commands: ReadonlyMap<string, CommandEntry>): void => {
-    if (assets === s.snapshot.assets && commands === s.snapshot.commands) return;
-    s.snapshot = Object.freeze({ assets, commands });
+  const commit = (assets: AssetState, commands: ReadonlyMap<string, CommandEntry>, link: AssetLink = s.snapshot.link): void => {
+    if (assets === s.snapshot.assets && commands === s.snapshot.commands && link === s.snapshot.link) return;
+    s.snapshot = Object.freeze({ assets, commands, link });
     s.listeners.forEach((fn) => fn());
+  };
+  const setLink = (link: AssetLink): void => commit(s.snapshot.assets, s.snapshot.commands, link);
+  /** 视图回来、重连时发出的查询都有回复后才放开（DEC-2026-162）。 */
+  const finishResync = (): void => {
+    if (s.snapshot.link === "resyncing" && !s.viewAwaited && s.resync.size === 0) setLink("online");
   };
   const withEntry = (entry: CommandEntry): ReadonlyMap<string, CommandEntry> => new Map(s.snapshot.commands).set(entry.key, entry);
 
@@ -122,6 +133,11 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
   };
 
   const onQueryReply = (reply: AssetResultQueryReply): void => {
+    handleQueryReply(reply);
+    if (s.resync.delete(reply.requestId)) finishResync();
+  };
+
+  const handleQueryReply = (reply: AssetResultQueryReply): void => {
     const entry = entryByRequestId(s.snapshot, reply.requestId);
     if (entry === null || entry.phase !== "querying") return;
     if (reply.status === AssetQueryStatus.FOUND && reply.result !== undefined) return onResult(reply.result);
@@ -151,12 +167,13 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     let commands = s.snapshot.commands;
     const restored: string[] = [];
     for (const m of assets.pendingMarks.values()) {
-      if (entryByRequestId({ assets, commands }, m.requestId) !== null) continue;
+      if (entryByRequestId({ assets, commands, link: s.snapshot.link }, m.requestId) !== null) continue;
       const entry: CommandEntry = { key: `restored:${m.requestId}`, requestId: m.requestId, operation: m.operation, targetIds: [...m.targetIds], phase: "querying", errorCode: ErrorCode.UNSPECIFIED, restored: true };
       commands = new Map(commands).set(entry.key, entry);
       restored.push(m.requestId);
     }
     commit(assets, commands);
+    if (s.snapshot.link === "resyncing") restored.forEach((id) => s.resync.add(id));
     restored.forEach(sendQuery);
   };
 
@@ -167,6 +184,10 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     const marksReplaced = sync.full && (kinds.length === 0 || kinds.includes(AssetViewKind.PENDING_MARKS));
     if (marksReplaced || sync.pending.length > 0) restoreMarks(assets);
     else commit(assets, s.snapshot.commands);
+    if (sync.full) {
+      s.viewAwaited = false;
+      finishResync();
+    }
   };
 
   const onDownlink = (message: DownlinkMessage): void => {
@@ -198,9 +219,24 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     else commit(s.snapshot.assets, withEntry({ ...entry, phase: "failed", errorCode: ErrorCode.UNSPECIFIED }));
   };
 
+  /** 连上（首次或重连）：取整份视图，把本客户端进行中的命令都查一遍；都回来之前保持 resyncing。 */
+  const beginResync = (): void => {
+    s.viewAwaited = true;
+    setLink("resyncing");
+    requestView();
+    for (const entry of s.snapshot.commands.values()) {
+      if (!isActive(entry)) continue;
+      s.resync.add(entry.requestId);
+      toQuerying(entry);
+    }
+  };
+
   const onState = (state: ConnectionState): void => {
     const online = state.status === "online";
-    if (online && !s.online && s.started) requestView();
+    if (!online) {
+      s.resync.clear();
+      setLink("offline");
+    } else if (!s.online && s.started) beginResync();
     s.online = online;
   };
 
@@ -233,9 +269,10 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
       s.started = true;
       s.offs.push(net.subscribeDownlink(onDownlink), net.subscribeIssues(onIssue), net.subscribeState(onState));
       s.online = net.getState().status === "online";
-      requestView();
+      if (s.online) beginResync();
     },
     submit(spec) {
+      if (s.snapshot.link !== "online") return "blocked-offline";
       const existing = s.snapshot.commands.get(spec.key);
       if (existing !== undefined && isActive(existing)) return "busy";
       if (operationQuerying(s.snapshot, spec.operation)) return "blocked-querying";

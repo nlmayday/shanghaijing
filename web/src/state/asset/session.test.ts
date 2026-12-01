@@ -197,6 +197,43 @@ describe("断线重连", () => {
   });
 });
 
+// DEC-2026-162：断线时资产命令不排队。断线与重连期间资产按钮禁用（“连接恢复后再操作”），重连后先查未决命令再放开。
+describe("断线不排队（DEC-2026-162）", () => {
+  it("断线时不发命令，提交返回 blocked-offline，连接状态为 offline", () => {
+    const { net, session } = setup();
+    net.setStatus("reconnecting");
+    expect(session.get().link).toBe("offline");
+    expect(session.submit(discard())).toBe("blocked-offline");
+    expect(commandsSent(net)).toHaveLength(0);
+  });
+
+  it("重连后先取整份视图、查未决命令；都回来之前仍不放开，全部回来后才能提交", () => {
+    const { net, session } = setup();
+    session.submit(discard());
+    net.setStatus("reconnecting");
+    net.setStatus("online");
+    expect(session.get().link).toBe("resyncing");
+    expect(queriesSent(net)).toContain("a-1");
+    expect(session.submit(discard("st-1"))).toBe("blocked-offline");
+    const viewReqs = net.sentOf("assetViewRequest");
+    net.deliver(syncPayload(fullView()), viewReqs[1]?.requestId);
+    expect(session.get().link).toBe("resyncing");
+    const q = net.sentOf("assetResultQuery").at(-1);
+    net.deliver({ case: "assetResultQueryReply", value: create(AssetResultQueryReplySchema, { requestId: "a-1", status: AssetQueryStatus.FOUND, result: result("a-1", AssetResult.SUCCESS) }) }, q?.requestId);
+    expect(session.get().link).toBe("online");
+    expect(session.submit(discard("st-1"))).toBe("sent");
+  });
+
+  it("首次取视图之前也算未就绪：视图回来才放开", () => {
+    const net = createFakeAssetNet();
+    const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("b"), clientBuild: "test" });
+    session.start();
+    expect(session.get().link).toBe("resyncing");
+    net.deliver(syncPayload(fullView()), net.sentOf("assetViewRequest")[0]?.requestId);
+    expect(session.get().link).toBe("online");
+  });
+});
+
 describe("待处理锁定", () => {
   it("服务端标为待处理的实例与堆叠锁定，不能发起其他操作", () => {
     const { net, session } = setup();

@@ -47,6 +47,7 @@ export const zhCN = {
   "loc.ui.confirm.need_ack": "请先勾选上面的确认项",
   "loc.ui.confirm.need_phrase": "输入的名称不一致",
   "loc.ui.confirm.querying": "正在查询结果，查到之前不能再次提交",
+  "loc.ui.asset.offline": "连接恢复后再操作：断线期间不提交资产操作，物品和灵石没有变化。",
   "loc.ui.quality.fan": "凡品",
   "loc.ui.quality.ling": "灵品",
   "loc.ui.quality.bao": "宝品",
