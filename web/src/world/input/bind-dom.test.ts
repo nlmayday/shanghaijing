@@ -87,6 +87,40 @@ describe("DOM 输入接选怪", () => {
   });
 });
 
+describe("按住左键持续走（P1-C18）", () => {
+  it("鼠标不动也按间隔重新取鼠标下的世界点（镜头跟着角色走，鼠标下的点在变）；松开后停止", () => {
+    vi.useFakeTimers();
+    try {
+      const host = document.createElement("div");
+      host.setPointerCapture = vi.fn();
+      document.body.append(host);
+      const moves: number[] = [];
+      let wx = 0;
+      const input = { ...createMoveInput({ now: () => 0, emit: () => undefined }), pointerMove: () => moves.push(wx) };
+      const unbind = bindDom({
+        host,
+        input,
+        joystick: createJoystick({ zoneWidthRatio: 0.4, deadzoneRatio: 0.15 }, { baseDiameterPx: 100, knobDiameterPx: 40 }),
+        toWorld: () => ({ x: (wx += 1), y: 0 }),
+        onJoystick: () => undefined,
+        holdRepathMs: 100,
+      });
+      const mouse = (type: string): void => {
+        host.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { pointerType: "mouse", button: 0, pointerId: 1, clientX: 5, clientY: 5 }));
+      };
+      mouse("pointerdown");
+      vi.advanceTimersByTime(350);
+      expect(moves.length).toBe(3);
+      mouse("pointerup");
+      vi.advanceTimersByTime(500);
+      expect(moves.length).toBe(3);
+      unbind();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("DOM 输入接技能快捷键（一次输入一次意图）", () => {
   const key = (type: "keydown" | "keyup", code: string, repeat = false): KeyboardEvent => {
     const e = new KeyboardEvent(type, { code, repeat, cancelable: true });

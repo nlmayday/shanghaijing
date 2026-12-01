@@ -33,6 +33,23 @@ describe("PC 点地", () => {
     ]);
   });
 
+  it("按住时目标点变化不到 holdRetargetMinM 不重发（避免每次鼠标事件都重算寻路）", () => {
+    const { input, intents } = setup();
+    input.pointerDown("left", { x: 10, y: 20 });
+    input.pointerMove({ x: 10.1, y: 20.1 });
+    input.pointerMove({ x: 10.2, y: 20 });
+    input.pointerMove({ x: 11, y: 20 });
+    expect(intents.map((i) => (i.kind === "target" ? i.x : null))).toEqual([10, 11]);
+  });
+
+  it("按住期间到达目标（clearTarget）后仍在按住：鼠标下的新点照样发出，角色继续走", () => {
+    const { input, intents } = setup();
+    input.pointerDown("left", { x: 10, y: 20 });
+    input.clearTarget();
+    input.pointerMove({ x: 14, y: 20 });
+    expect(intents.map((i) => (i.kind === "target" ? i.x : null))).toEqual([10, 14]);
+  });
+
   it("右键点地只取消当前目标，不移动", () => {
     const { input, intents } = setup();
     input.pointerDown("left", { x: 10, y: 20 });
