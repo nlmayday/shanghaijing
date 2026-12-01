@@ -1,6 +1,6 @@
 # P1 阶段门禁报告（初稿：G01～G04）
 
-初稿日期 2026-12-01。只执行与报告：不改代码、配置或数据，没有为了让门禁通过动任何东西；做不到、没做、测不了的项照实标出，结论不勾门禁复选框（P1/README.md“阶段门禁”四项保持未勾）。
+初稿日期 2026-12-01；data-check 与测试编号两项已按 DEC-2026-153 复核更新（§2.2、§4.1、§4.2、§8）。初稿只执行与报告：不改代码、配置或数据，没有为了让门禁通过动任何东西；做不到、没做、测不了的项照实标出，结论不勾门禁复选框（P1/README.md“阶段门禁”四项保持未勾）。
 
 结论用语：**通过**（有证据）、**未通过**（跑了且失败）、**延后**（有决策号，不阻塞）、**待测**（需要别人或别的环境、别的任务先完成）。判定口径读 `docs/tasks/P1/README.md`“阶段门禁”“试玩清单”“合同变更”，以及 DEC-2026-104、105、139、142、146、147、151、152（决策台账 `00_governance/03`，只引编号与要点，不抄正文）。
 
@@ -27,11 +27,11 @@ SHJ_DEV_HOST=<开发机地址> make test          # 含连开发机 PostgreSQL�
 | 门禁 | 子项 | 结论 | 一句话 |
 |---|---|---|---|
 | G01 | `make check` | **通过** | 13 步全绿；包体积在预算内；基准回退一步仍因无基线跳过（ISS-170） |
-| G01 | `make data-check` | **未通过** | 阻塞 29 条：CFG-CHK-011 五条（预警资源不在资源清单）、CFG-X-SKILL-TELEGRAPH 24 条（未开放门派技能与怪物技能缺 `telegraph_asset`）；CFG-CHK-001/009/019/025 满足本项文字要求 |
+| G01 | `make data-check` | **通过（复核 2026-12-01）** | 阻塞 0 条（初稿 29 条）；DEC-2026-153①②处理后：怪物三技能补预警，CFG-X-SKILL-TELEGRAPH 对未上线门派技能降为警告（21 条，照列），CFG-CHK-011 改核对表现键清单；CFG-CHK-001/009/019/025 满足本项文字要求，见 §2.2 |
 | G01 | 集成测试连开发机 | **通过（清理待核）** | `SHJ_DEV_HOST=<开发机地址> make test` 通过；`make check` 走离线模式不含此项；临时 schema 与键前缀已删的现场核对待主持人 |
 | G02 | 部署与可达性 | **通过（附两项延后）** | 冒烟 9 项全过；手机浏览器进入世界按 DEC-2026-146 移到 P9；“开发机以外的电脑”见 §3 |
-| G03 | 非法移动与频率限制 | **部分通过** | 行为测试齐全且通过；测试**名字**里带编号的只有 SEC-003，SEC-001、002、004、005、007 的编号在注释与子用例名里，门禁文字要求“测试名里带编号” |
-| G03 | 战斗运行时与 TC-* | **通过** | TC-DMG-001、PEN-001、CRIT-001 在运行时路径各有一个带编号的测试；TC-DOT-001、CAP-003/004 有运行时测试但名字不带编号 |
+| G03 | 非法移动与频率限制 | **通过（复核 2026-12-01）** | 行为测试齐全且通过；SEC-001、002、004、005、007 的测试已改名带编号（DEC-2026-153④，只改名不改断言），与 SEC-003 一起测试名都带编号，见 §4.1 |
+| G03 | 战斗运行时与 TC-* | **通过（复核 2026-12-01）** | TC-DMG-001、PEN-001、CRIT-001 在运行时路径各有带编号的测试；TC-DOT-001、CAP-003/004 的运行时测试已改名带编号，见 §4.2 |
 | G03 | 七个无编号需求的行为测试清单 | **通过（列出）** | 清单见 §4.4；FR-CBT-003 的“预警命中识别率”类验收在追踪矩阵里仍标“待补” |
 | G03 | e2e 试玩清单 | **待测** | P1-C14 未做完，归前端会话；本报告只记录现状 |
 | G03 | CBT-B05 | **待 A21、D18** | A21 进行中、D18 未开始 |
@@ -83,15 +83,14 @@ SHJ_DEV_HOST=<开发机地址> make test          # 含连开发机 PostgreSQL�
 | CFG-CHK-019 从“尚无数据”变为通过 | 通过 | “anti_cheat_rules 至少两档速度窗口，auto_punish=false 通过” |
 | CFG-CHK-025 从“尚无数据”变为通过 | 通过 | “刷新池有 budget_id 且不随人数缩放…通过” |
 | CFG-CHK-009 对本阶段地图引用通过 | 通过（范围内） | “范围内通过”；黑水、赤岩、赤岩深处、昆仑四区无地图，属五区八洞天全量检查留后的部分 |
-| CFG-CHK-011 对本阶段资源引用通过 | **未通过** | 阻塞 5 条：`qmj_a1`、`qmj_a3`（`fx_telegraph_sector`）、`qmj_s1`、`qmj_q1`、`qmj_q2`（`fx_telegraph_circle`）的 `telegraph_asset` 不在资源清单里；另 18 条告警是 `cast_cue`、`impact_cue`、`vfx_cue` 同样不在清单。说明：`make assets` 后仍如此，预警图形目前由客户端表现注册表（P1-F03）绘制，没有登记到清单，是清单与校验口径不一致，不是资源缺失 |
-| 附加项 CFG-X-SKILL-TELEGRAPH（DEC-2026-145） | **未通过** | 阻塞 24 条：`zyw_*`、`bcd_*`、`wly_*`、`soul_*` 的技能与怪物技能 `n01_bite`、`n01_punch`、`n02_venom` 有 ≥250 毫秒前摇或持续区域却没有 `telegraph_asset`。这些行都在本阶段运行时范围之外（体修、丹修、御兽、兽魂神通），怪物三条在范围内 |
+| CFG-CHK-011 对本阶段资源引用通过 | **通过（复核）** | 初稿阻塞 5 条、告警 18 条，原因是预警与表现键 `fx_*` 由客户端表现注册表绘制、不在资源清单里，清单与校验口径不一致。DEC-2026-153②改口径：`fx_` 键不进资源清单，改核对表现键清单 `data/schema/_common/fx_keys.yaml`，每个键必须登记，未登记即阻塞，清单缺失按错误处理（不是不查）；清单与客户端表现注册表（各门派 `index.ts`、`default-fx.ts` 的预警条目、`fx-config.json` 的默认命中键）的一致性由 `formal.TestFxKeysMatchClientRegistry` 核对。复核结果：阶段范围内行用到的 `fx_` 键全部已登记（配置里目前只有剑修与怪物技能用 `fx_` 键），阻塞 0、告警 0；非 `fx_` 的资源引用仍照旧核对资源清单 |
+| 附加项 CFG-X-SKILL-TELEGRAPH（DEC-2026-145、153①） | **通过（复核）** | 怪物 `n01_bite`、`n01_punch`、`n02_venom` 已补 `telegraph_asset: fx_telegraph_circle`（SINGLE 取目标脚下标记圈，ISS-160），阻塞 0。“已上线”以阶段范围清单 `data/schema/_common/stage_scope.yaml` 的 `skills` 为数据依据：清单内的技能（剑修八个与怪物三个）有问题仍阻塞；清单外的体修、丹修、御兽、兽魂技能降为警告，**21 条照列、不静默**（`zyw_a1`、`zyw_j1`、`zyw_j2`、`zyw_x2`、`bcd_a1`、`bcd_a2`、`bcd_a3`、`bcd_d1`、`bcd_d2`、`bcd_h1`、`bcd_h2`、`wly_a1`、`wly_a2`、`wly_q1`、`wly_q2`、`wly_f1`、`soul_qiongqi`、`soul_taotie`、`soul_jiuwei`、`soul_kuiniu`、`soul_xuanwu`），各门派随 P2 任务进范围清单后升回阻塞；没有范围清单时全部阻塞 |
 | CFG-CHK-013 | 告警 1 | 开发快照无 `release.yaml`，最迟首次发布前清零（DEC-2026-104④，P8） |
 | CFG-X-SKILL-BUDGET | 告警 6 | 技能行缺位移、控制、治疗占比字段（ISS-105），同 P0 |
 
-结论：**未通过**。本报告没有改数据。需要的处理（归属见 §7）：
+结论（2026-12-01 复核，DEC-2026-153①②）：**通过**。`make data-check` 阻塞 0，退出码 0；告警 31 条：CFG-X-SKILL-TELEGRAPH 21（未上线门派，见上）、CFG-X-SKILL-BUDGET 6（ISS-105）、CFG-CHK-005 3（`loot_profile_p1_none` 占位，DEC-2026-135，P2 填掉落）、CFG-CHK-013 1（无 `release.yaml`，P8 前清零）；另有 2 条“目标域尚无数据”的提示（`social/vein_tax_rules`、`pk/extraction_rules`）。初稿的修改由 D 线完成，配置版本哈希随之改变。
 
-1. CFG-CHK-011：在资源清单里登记预警与表现资源，或把校验改成认表现注册表（D 线与 C 线商定）。
-2. CFG-X-SKILL-TELEGRAPH：怪物三条（`n01_bite`、`n01_punch`、`n02_venom`）属本阶段，D 线补 `telegraph_asset` 或按 DEC-2026-145 判定为不需要；其余 21 条随各门派技能进入运行时范围（P2-F02～F04）一并补，或让检查只覆盖运行时范围内的技能。
+遗留：21 条门派技能的 `telegraph_asset` 随 P2-F02～F04 补齐并进范围清单，升回阻塞（见 §6.1 第 8 项）。`make data-check` 从本次起是完整 `make check` 的一步，`make check-quick` 在 `data/` 有改动时也会跑（DEC-2026-153③，合同变更见 `P1/README.md`）。
 
 ### 2.3 集成测试连开发机
 
@@ -120,16 +119,16 @@ SHJ_DEV_HOST=<开发机地址> make test
 
 ### 4.1 非法移动与频率限制（SEC-*）
 
-门禁要求“测试名里带编号”。现状：只有 SEC-003 的测试名带编号；其余编号写在测试的注释或 shj-bot 子用例名里。行为本身都有测试，建议 A、B 线把编号补进测试名（或加同名子测试），不改断言。
+门禁要求“测试名里带编号”。初稿时只有 SEC-003 的测试名带编号；DEC-2026-153④（门禁文字不放宽）之后，SEC-001、002、004、005、007 的行为测试已改名，在函数名末尾带编号（Go 函数名不能有连字符，写作 `SEC001`，沿用 `TestYujianDashSEC003` 的写法），只改名，断言与逻辑不动。下表“测试”列是改名后的名字，`go test -run SEC00` 能一次选中它们。
 
 | 编号 | 内容 | 测试 | 名字带编号 |
 |---|---|---|---|
-| SEC-001 | 超速、攒包大位移、坐标跳变 | `world/move.TestGuardSegmentOverBalanceRejected`、`TestGuardHeldPackets`、`TestGuardJump`；`world/scene.TestSceneRejectsJump`；`cmd/shj-bot.TestIllegalMovementSuite`（子用例名“SEC-001 over speed / burst displacement / coordinate jump”） | 仅子用例名 |
-| SEC-002 | 穿墙、穿角、沿阻挡边走 | `world/move.TestGuardThroughWallBlocked`、`TestGuardCornerCutBlocked`、`TestGuardAlongBlockerEdge`；shj-bot 子用例“SEC-002 through wall / across corner” | 仅子用例名 |
+| SEC-001 | 超速、攒包大位移、坐标跳变 | `world/move.TestGuardSegmentOverBalanceRejectedSEC001`、`TestGuardHeldPacketsSEC001`、`TestGuardJumpSEC001`；`world/scene.TestSceneRejectsJumpSEC001`；`cmd/shj-bot.TestIllegalMovementSuite`（子用例名“SEC-001 over speed / burst displacement / coordinate jump”） | 是（已改名） |
+| SEC-002 | 穿墙、穿角、沿阻挡边走 | `world/move.TestGuardThroughWallBlockedSEC002`、`TestGuardCornerCutBlockedSEC002`、`TestGuardAlongBlockerEdgeSEC002`；shj-bot 子用例“SEC-002 through wall / across corner” | 是（已改名） |
 | SEC-003 | 位移技能不穿墙、终点不可站立时失败且无位移 | `content/skill/qingming.TestYujianDashSEC003`；`world/scene.TestDashMovesBeforeSelecting`、`TestContextDisplace`；`world/combat/combattest.TestTerrainBlocksDisplacement`（DEC-2026-141② 重述） | 是 |
-| SEC-004 | 弱网（300 毫秒、8% 丢包）非 `LAG` 拒绝为 0 | `world/move.TestGuardLag`；`world/scene.TestWeakNetworkTenMinutes`（假时钟 10 分钟）；`cmd/shj-bot.TestWeakNetworkSuite`（连开发机） | 否 |
-| SEC-005 | 频率限制：移动意图、普攻与技能提交两类 | `gateway.TestMoveOverLimitDropped`、`TestCastOverLimitRejected`、`TestRateViolationWindowSignalsAndDisconnects`、`TestTotalRateDisconnects`；`cmd/shj-bot.TestOverrateSuite`（连开发机，断言丢弃或拒绝并最终断开） | 否 |
-| SEC-007 | 每段叠加余量只算一次 | `world/move.TestBudgetSlackCountedOnce`；shj-bot 子用例“SEC-007 slack per segment” | 仅子用例名 |
+| SEC-004 | 弱网（300 毫秒、8% 丢包）非 `LAG` 拒绝为 0 | `world/move.TestGuardLagSEC004`；`world/scene.TestWeakNetworkTenMinutesSEC004`（假时钟 10 分钟）；`cmd/shj-bot.TestWeakNetworkSuiteSEC004`（连开发机） | 是（已改名） |
+| SEC-005 | 频率限制：移动意图、普攻与技能提交两类 | `gateway.TestMoveOverLimitDroppedSEC005`、`TestCastOverLimitRejectedSEC005`、`TestRateViolationWindowSignalsAndDisconnectsSEC005`、`TestTotalRateDisconnectsSEC005`；`cmd/shj-bot.TestOverrateSuiteSEC005`（连开发机，断言丢弃或拒绝并最终断开） | 是（已改名） |
+| SEC-007 | 每段叠加余量只算一次 | `world/move.TestBudgetSlackCountedOnceSEC007`；shj-bot 子用例“SEC-007 slack per segment” | 是（已改名） |
 
 SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段（P1/README“阶段门禁”原文）。
 
@@ -140,8 +139,8 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 | TC-DMG-001 | `world/combat/resolve.TestResolveTCDMG001`（普通 106、暴击 159） | 是 |
 | TC-PEN-001 | `world/combat/resolve.TestResolveTCPEN001` | 是 |
 | TC-CRIT-001 | `world/combat/resolve.TestResolveTCCRIT001` | 是 |
-| TC-DOT-001（青冥剑阵提前离开只吃到对应跳数，2.5 秒离开吃 2 跳） | `content/skill/qingming.TestQingmingFieldTicks`（注释标 TC-DOT-001） | 否 |
-| TC-CAP-003、TC-CAP-004（冷却与普攻间隔底线） | `world/combat/cast.TestCooldownAtCommitWithFloors`（注释标“TC-CAP-003/004 inputs”）；公式层 `rules/skill.TestFinalCooldownTCCAP003`、`TestBasicIntervalTCCAP004`（P0 G03） | 否（运行时）；是（公式层） |
+| TC-DOT-001（青冥剑阵提前离开只吃到对应跳数，2.5 秒离开吃 2 跳） | `content/skill/qingming.TestQingmingFieldTicksTCDOT001`（已改名） | 是（已改名） |
+| TC-CAP-003、TC-CAP-004（冷却与普攻间隔底线） | `world/combat/cast.TestCooldownAtCommitWithFloorsTCCAP003TCCAP004`（已改名）；公式层 `rules/skill.TestFinalCooldownTCCAP003`、`TestBasicIntervalTCCAP004`（P0 G03） | 是（运行时已改名）；是（公式层） |
 
 “结果与 P0 公式库逐项相同”：`resolve` 包的三个测试以 P0 同一组输入调用运行时结算，断言与 `rules/combat` 一致；结算明细可由 `Reconstruct` 逐步还原（P1-A20，`rules/combat.TestHitTermsRestoreFinal`）。
 
@@ -176,7 +175,7 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 
 | 子项 | 结论 | 证据 |
 |---|---|---|
-| `BenchmarkZoneTick`：200 角色加 60 怪，单次循环 P99 ≤15 毫秒，10 分钟无积压 | **本机通过；开发机实测延后到大版本（不阻塞）** | 基准在 `world/bench_zone_test.go`（w01，200 名来回走动并按普攻间隔攻击的角色加 60 只怪，全员无敌）。P1-A20 交付说明：本机单 tick P50 1.13 毫秒、均值 1.25 毫秒；开着结算明细订阅 P50 1.17、均值 1.35 毫秒（+3%、+8%，线 10%）。P1-D13 进度说明与 A.md 他方请求：本机约 1.1 毫秒/tick、P99 约 1.7 毫秒，分配约 3100 次/tick（八成在 `world/sync` 逐玩家构造帧）。本机多会话负载下波动 ±20%。**开发机上的 10 分钟无积压**要读循环指标：`GET /gm/v1/loop-metrics`（DEC-2026-151②已可经运维端口只读读取，须 GM 口令，玩家端口 404），并要先用 GM 把 w01 刷到 60 只；两项都要 GM 口令，待主持人。复核结论：15 毫秒的工程初值余量充足，建议保留（ISS-046）。`BenchmarkSync200` 本机低负载 3.04 毫秒（线 5），开发机空闲复测未做。弱网 10 分钟的假时钟测试 `scene.TestWeakNetworkTenMinutes` 通过，但不等于真实开发机 |
+| `BenchmarkZoneTick`：200 角色加 60 怪，单次循环 P99 ≤15 毫秒，10 分钟无积压 | **本机通过；开发机实测延后到大版本（不阻塞）** | 基准在 `world/bench_zone_test.go`（w01，200 名来回走动并按普攻间隔攻击的角色加 60 只怪，全员无敌）。P1-A20 交付说明：本机单 tick P50 1.13 毫秒、均值 1.25 毫秒；开着结算明细订阅 P50 1.17、均值 1.35 毫秒（+3%、+8%，线 10%）。P1-D13 进度说明与 A.md 他方请求：本机约 1.1 毫秒/tick、P99 约 1.7 毫秒，分配约 3100 次/tick（八成在 `world/sync` 逐玩家构造帧）。本机多会话负载下波动 ±20%。**开发机上的 10 分钟无积压**要读循环指标：`GET /gm/v1/loop-metrics`（DEC-2026-151②已可经运维端口只读读取，须 GM 口令，玩家端口 404），并要先用 GM 把 w01 刷到 60 只；两项都要 GM 口令，待主持人。复核结论：15 毫秒的工程初值余量充足，建议保留（ISS-046）。`BenchmarkSync200` 本机低负载 3.04 毫秒（线 5），开发机空闲复测未做。弱网 10 分钟的假时钟测试 `scene.TestWeakNetworkTenMinutesSEC004` 通过，但不等于真实开发机 |
 | 100 个机器人 10 分钟，受理延迟 P95 ≤250 毫秒，无错误日志 | **延后** | DEC-2026-152①：100 人压测延后到大版本，测试账号届时由总指挥自行注册，不阻塞 P1。已有的小规模实测：9～10 个机器人 10 分钟（hunt、路径移动）无异常退出、错误 0；移动受理 P95 18.6～24.5 毫秒，技能受理 P95 65.1～78.4 毫秒，心跳往返 P95 25.6 毫秒（P1-D09、D13 进度说明）。批量建号 GM 接口（`ProvisionBotAccounts`，DEC-2026-142①）已部署，`make load-p1` 就绪。w01 容量 150 复核与下行预算是否截断（`moves_truncated`）也随之延后 |
 | 抓包确认密码不以明文落库或落日志 | **测试通过，抓包待主持人** | `account.TestRegisterStoresOnlyArgon2idHash`（库里只有 Argon2id PHC 串）、`TestRegisterLogsNoPasswordAndEmitsEvent`（日志与事件不含密码）。传输层抓包实测未做（走 https/wss 端口才有加密，玩家端口的 http 仅限开发内网，P1 试玩用） |
 | Origin 不在白名单的连接被拒 | **测试通过** | `gateway.TestOriginRejected`；部署侧 `SHJ_ALLOWED_ORIGINS` 取站点地址（D12），真机抓包待主持人 |
@@ -199,7 +198,7 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 | 5 | P2–P9 任务文件里 844×390 与摇杆的验收改 PC 尺寸，手机项标“移到 P9” | DEC-2026-146 | 已列 |
 | 6 | 回春 PVP 群体治疗超时（矩阵 3 格阻塞）列为 P2 门禁回归项 | P1 README 合同变更（P1-S00） | **需补**（`P2/README.md` 里搜不到“回春”） |
 | 7 | 体修、丹修、御兽技能的团队与站位机制、毒经金丹节点写进 P2-F02～F04 测试先行 | P1 README 合同变更 | 需确认已写进 F 线文件 |
-| 8 | 门派技能与神通补 `telegraph_asset`（DEC-2026-145），消除 CFG-X-SKILL-TELEGRAPH 的 21 条 | 本报告 §2.2 | **需补** |
+| 8 | 门派技能与神通补 `telegraph_asset`（DEC-2026-145）并进阶段范围清单，消除 CFG-X-SKILL-TELEGRAPH 的 21 条警告（升回阻塞，DEC-2026-153①） | 本报告 §2.2 | **需补** |
 | 9 | ISS-146：黄级灵品魂维修 5 格封顶前仍超上限 | P1-D20 | **需补**（P2 文件无此项） |
 | 10 | ISS-169 实体碰撞半径给值、ISS-167 位移遇敌停位口径、ISS-164 `cancel_rule` 含义、ISS-171 手感参数值（缓冲 150 毫秒等）、ISS-173 追击站位 | 设计待确认或待给值 | **需补**（试玩后由设计确认） |
 | 11 | CBT-B03 口径（ISS-158）与资质尾部压缩（P1-D23）的裁决与回写，必要时 P2 起的装备数值任务承接 | gate-CBT-B03.md | **需补** |
@@ -300,12 +299,12 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 
 | # | 事项 | 影响门禁 | 建议归属 |
 |---|---|---|---|
-| 1 | `make data-check` 29 条阻塞：CFG-CHK-011 五条预警资源不在清单（清单与表现注册表口径不一致）；CFG-X-SKILL-TELEGRAPH 24 条 | G01 | D 线（怪物三条与资源清单登记）；C 线（表现注册表与清单的关系）；其余 21 条随 P2-F02～F04 或收窄检查范围，由主持人定 |
+| 1 | ~~`make data-check` 29 条阻塞~~ 已处理（DEC-2026-153①②，2026-12-01 复核：阻塞 0）；剩 21 条门派技能预警警告，随 P2-F02～F04 补齐 | G01 | 已关闭；余项 P2 |
 | 2 | 集成测试通过，但开发机上临时 schema 与键前缀已删除的现场核对未做（§2.3） | G01 | 主持人确认 |
 | 3 | P1-C14 e2e 与试玩清单人工走查；第 17～20 步依赖 D08、D15～D17 | G03 | 前端会话（C14）；D 线（D08、D15～D17）；主持人（人工走查） |
 | 4 | P1-A21（进行中）与 P1-D18（未开始），CBT-B05 报告与软克制例外附表 | G03 | A 线、D 线 |
 | 5 | CBT-B03 口径裁决（ISS-158）与 P1-D23 | G03 | 主持人裁决；D 线 |
-| 6 | SEC 测试名补编号（SEC-001、002、004、005、007；TC-DOT-001、CAP-003/004 的运行时测试） | G03 | A、B 线（只改名或加子测试，不改断言）；或由主持人放宽门禁文字为“测试名或注释带编号” |
+| 6 | ~~SEC 测试名补编号~~ 已处理（DEC-2026-153④，门禁文字不放宽，测试改名带编号，见 §4.1、§4.2） | G03 | 已关闭 |
 | 7 | 开发机上 `BenchmarkZoneTick` 对应场景 10 分钟无积压与 P99（循环指标），`BenchmarkSync200` 空闲复测 | G04 | 延后到大版本，与 100 人压测同批（含开发机世界时钟偏差复测），P1 门禁标“延后”，不阻塞 |
 | 8 | 抓包确认（密码、Origin） | G04 | 主持人 |
 | 9 | 基准基线（ISS-170） | G01（check-bench 跳过）、G04 | 主持人定方案并授权上开发机 |
@@ -313,4 +312,6 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 
 ## 8. 本次修改
 
-只新增本文件，并在 `docs/tasks/P1/README.md`“阶段门禁”处加一句“初稿见 gate-report.md”。没有改代码、测试、配置、数据或任务勾选。
+初稿：只新增本文件，并在 `docs/tasks/P1/README.md`“阶段门禁”处加一句“初稿见 gate-report.md”，没有改代码、测试、配置、数据或任务勾选。
+
+2026-12-01 复核（DEC-2026-153）：①怪物三技能补预警，CFG-X-SKILL-TELEGRAPH 以阶段范围清单为“已上线”依据，清单外降为警告；CFG-CHK-011 改核对表现键清单（§2.2）；②`make check` 加 data-check 一步，`make check-quick` 在 `data/` 有改动时也跑（合同变更见 `P1/README.md`）；③SEC-001、002、004、005、007 与 TC-DOT-001、TC-CAP-003/004 的运行时测试改名带编号（§4.1、§4.2）；④开发机侧的循环 P99、10 分钟无积压等按 DEC-2026-153⑤延后，状态不变。门禁复选框仍未勾。
