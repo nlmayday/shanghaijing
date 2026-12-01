@@ -42,8 +42,20 @@ export function nameLength(name: string): number {
   return Array.from(name.normalize("NFKC")).length;
 }
 
-export function advisoryNameIssue(name: string): "length" | null {
+export type NameIssue = "length" | "symbol" | "latin-digit";
+
+// 与服务端 account/names 同一顺序（15 §3.1）：长度 → 符号、标点、空白 → 拉丁字母、数字。
+// 其他文字（如假名）不预判，交给服务端。
+const SYMBOL_CHAR = /[\p{White_Space}\p{P}\p{S}]/u;
+const LATIN_DIGIT_CHAR = /[\p{Script=Latin}\p{N}]/u;
+const HAN_CHAR = /\p{Script=Han}/u;
+
+/** 名称即时提示：只是辅助，不拦截提交，最终以服务端返回为准。 */
+export function advisoryNameIssue(name: string): NameIssue | null {
   if (name.length === 0) return null;
   const n = nameLength(name);
-  return n < NAME_RULES.minChars || n > NAME_RULES.maxChars ? "length" : null;
+  if (n < NAME_RULES.minChars || n > NAME_RULES.maxChars) return "length";
+  const chars = Array.from(name.normalize("NFKC"));
+  if (chars.some((c) => SYMBOL_CHAR.test(c))) return "symbol";
+  return chars.some((c) => !HAN_CHAR.test(c) && LATIN_DIGIT_CHAR.test(c)) ? "latin-digit" : null;
 }

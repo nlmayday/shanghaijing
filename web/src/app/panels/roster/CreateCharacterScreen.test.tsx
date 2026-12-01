@@ -77,12 +77,31 @@ describe("UI-ROLE-002 门派说明", () => {
 });
 
 describe("UI-ROLE-002 名称输入", () => {
-  it("1 个字：即时提示名称长度不合法，但不拦截提交（以服务端为准）", () => {
+  it("输入框下方常驻规则“2–8 个汉字”，输入后仍在", () => {
+    show();
+    expect(screen.getByTestId("name-rule").textContent).toBe("2–8 个汉字");
+    typeName("甲乙");
+    expect(screen.getByTestId("name-rule").textContent).toBe("2–8 个汉字");
+  });
+
+  it("1 个字：即时提示长度规则，但不拦截提交（以服务端为准）", () => {
     const { props } = show();
     typeName("甲");
-    expect(screen.getByRole("alert").textContent).toContain("名称长度不合法");
+    expect(screen.getByRole("alert").textContent).toBe("角色名只能使用 2–8 个汉字");
     fireEvent.click(submitButton());
     expect(props.onSubmit).toHaveBeenCalledWith({ name: "甲", classId: "qmj" });
+  });
+
+  it.each([
+    ["Abc", "角色名只能使用汉字，不能含字母或数字"],
+    ["李白1", "角色名只能使用汉字，不能含字母或数字"],
+    ["青 云", "角色名只能使用汉字，不能含符号或空格"],
+  ])("输入 %s：提交前预检提示“%s”，仍可提交", (name, text) => {
+    const { props } = show();
+    typeName(name);
+    expect(screen.getByRole("alert").textContent).toBe(text);
+    fireEvent.click(submitButton());
+    expect(props.onSubmit).toHaveBeenCalledWith({ name, classId: "qmj" });
   });
 
   it("2 个字：没有即时提示", () => {
@@ -105,6 +124,8 @@ describe("UI-ROLE-002 名称输入", () => {
     [ErrorCode.CHARACTER_NAME_FORBIDDEN_CHAR, "loc.err.character_name_forbidden_char"],
     [ErrorCode.CHARACTER_NAME_IMPERSONATION, "loc.err.character_name_impersonation"],
     [ErrorCode.CHARACTER_NAME_LENGTH, "loc.err.character_name_length"],
+    [ErrorCode.CHARACTER_NAME_LATIN_DIGIT, "loc.err.character_name_latin_digit"],
+    [ErrorCode.CHARACTER_NAME_SYMBOL, "loc.err.character_name_symbol"],
   ];
   it.each(serverCases)("服务端返回 %i：名称框下显示对应文案", (code, key) => {
     show({ error: makeAccountError(code, [], false) });

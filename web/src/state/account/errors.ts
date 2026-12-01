@@ -59,6 +59,8 @@ const KINDS: Readonly<Partial<Record<ErrorCode, FailureKind>>> = {
   [ErrorCode.CHARACTER_NAME_FORBIDDEN_CHAR]: "validation",
   [ErrorCode.CHARACTER_NAME_SENSITIVE]: "validation",
   [ErrorCode.CHARACTER_NAME_IMPERSONATION]: "validation",
+  [ErrorCode.CHARACTER_NAME_LATIN_DIGIT]: "validation",
+  [ErrorCode.CHARACTER_NAME_SYMBOL]: "validation",
   [ErrorCode.ACCOUNT_NAME_TAKEN]: "name-taken",
   [ErrorCode.CHARACTER_NAME_TAKEN]: "name-taken",
   [ErrorCode.CHARACTER_CLASS_INVALID]: "character",

@@ -61,11 +61,18 @@ func TestCharacterNameLength(t *testing.T) {
 func TestCharacterNameContent(t *testing.T) {
 	h := newHarness(t)
 	cases := map[string]pb.ErrorCode{
-		"青 云":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR,
-		"青·云":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR,
+		"青 云":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SYMBOL,
+		"青·云":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SYMBOL,
 		"青\u200b云": pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR,
-		"青云★":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR,
-		"Alice":    pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR,
+		"青云★":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SYMBOL,
+		"Alice":    pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT,
+		"Abc":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT,
+		"李白1":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT,
+		"李白１":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT,
+		"李白Ａ":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT,
+		"李白1!":     pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SYMBOL,
+		"青云!":      pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SYMBOL,
+		"青云かな":     pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR,
 		"大坏词人":     pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SENSITIVE,
 		"官方小号":     pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_IMPERSONATION,
 		"ＧＭ管家":     pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_IMPERSONATION,

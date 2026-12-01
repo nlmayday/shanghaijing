@@ -168,6 +168,11 @@ enum ErrorCode {
   ERROR_CODE_CHARACTER_ONLINE = 2049;
   // 角色在线租约被另一条连接持有（P1-B09）。
   ERROR_CODE_CHARACTER_LEASE_HELD = 2050;
+  // 角色名含字母或数字（全角经 NFKC 归一后同样算）：角色名只能用汉字（15 §3.1、DEC-2026-113）。
+  // 从 CHARACTER_NAME_FORBIDDEN_CHAR 细分出来，便于客户端说清规则；FORBIDDEN_CHAR 留给其他非法字符。
+  ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT = 2051;
+  // 角色名含符号、标点或空白。
+  ERROR_CODE_CHARACTER_NAME_SYMBOL = 2052;
 
   // ── GM 与调试（D 线）──
   // 调试命令在当前环境配置里整体关闭（正式构建）。

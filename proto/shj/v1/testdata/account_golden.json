@@ -279,6 +279,14 @@
         "number": 2050
       },
       {
+        "name": "ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT",
+        "number": 2051
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NAME_SYMBOL",
+        "number": 2052
+      },
+      {
         "name": "ERROR_CODE_GM_DEBUG_DISABLED",
         "number": 3001
       },
@@ -1266,6 +1274,20 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_CHARACTER_LEASE_HELD"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_SYMBOL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NAME_SYMBOL"
       }
     },
     {

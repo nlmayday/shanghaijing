@@ -67,6 +67,8 @@ const ERROR_COPY: Readonly<Record<ErrorCode, CopyKey>> = {
   [ErrorCode.CHARACTER_NAME_SENSITIVE]: "loc.err.character_name_sensitive",
   [ErrorCode.CHARACTER_NAME_IMPERSONATION]: "loc.err.character_name_impersonation",
   [ErrorCode.CHARACTER_NAME_TAKEN]: "loc.err.character_name_taken",
+  [ErrorCode.CHARACTER_NAME_LATIN_DIGIT]: "loc.err.character_name_latin_digit",
+  [ErrorCode.CHARACTER_NAME_SYMBOL]: "loc.err.character_name_symbol",
   [ErrorCode.CHARACTER_CLASS_INVALID]: "loc.err.character_class_invalid",
   [ErrorCode.CHARACTER_CLASS_NOT_OPEN]: "loc.err.character_class_not_open",
   [ErrorCode.CHARACTER_SLOTS_FULL]: "loc.err.character_slots_full",

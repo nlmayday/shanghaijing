@@ -1,8 +1,8 @@
 import { useState, type ReactElement } from "react";
-import { lookupCopy, t } from "../../../i18n";
+import { lookupCopy, t, type CopyKey } from "../../../i18n";
 import type { AccountError } from "../../../state/account";
 import { Button, TextField } from "../../../ui";
-import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, type ClassView } from "./roster-data";
+import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, type ClassView, type NameIssue } from "./roster-data";
 import "./roster.css";
 
 export const CREATE_SCREEN_ID = "UI-ROLE-002";
@@ -17,6 +17,12 @@ export interface CreateCharacterScreenProps {
 }
 
 const NAME_KINDS: ReadonlySet<string> = new Set(["validation", "name-taken"]);
+// 预检提示与服务端同一套文案：同一条规则，玩家看到的话一致。
+const ADVICE_COPY = {
+  length: "loc.err.character_name_length",
+  symbol: "loc.err.character_name_symbol",
+  "latin-digit": "loc.err.character_name_latin_digit",
+} as const satisfies Record<NameIssue, CopyKey>;
 const FIELDS = ["role", "team"] as const;
 
 interface ClassCardProps {
@@ -67,7 +73,8 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
   const shown = error !== null && error !== seenError ? error : null;
   const nameError = shown !== null && NAME_KINDS.has(shown.kind) ? shown : null;
   const otherError = shown !== null && nameError === null ? shown : null;
-  const advice = advisoryNameIssue(name) === null ? null : t("loc.ui.role.name_advice", { min: NAME_RULES.minChars, max: NAME_RULES.maxChars });
+  const issue = advisoryNameIssue(name);
+  const advice = issue === null ? null : t(ADVICE_COPY[issue]);
   const reason = submitReason(name, classId);
 
   const changeName = (v: string): void => {
@@ -104,6 +111,9 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
       </div>
       <div className="create-form">
         {field}
+        <p className="create-form__rule" data-testid="name-rule">
+          {hint}
+        </p>
         {otherError !== null ? (
           <p className="role-card__error" role="alert">
             {lookupCopy(otherError.copyKey)}

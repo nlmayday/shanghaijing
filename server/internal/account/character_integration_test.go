@@ -10,6 +10,44 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
+// On the real database (play-test report): one account with different
+// request ids gets a new character in each slot until the slots are full,
+// then CHARACTER_SLOTS_FULL; repeating any earlier request id returns that
+// request's character unchanged.
+func TestCreateCharacterFillsSlotsOnDatabase(t *testing.T) {
+	t.Parallel()
+	s := newStack(t, nil)
+	ctx := context.Background()
+	if err := s.register(t, "slotter", "r-slotter", "198.51.100.1"); err != nil {
+		t.Fatal(err)
+	}
+	p := s.principal(t, s.loginOK(t, "slotter").Session.Token)
+	names := []string{"甲一", "乙二", "丙三", "丁四"}
+	ids := make(map[int64]string, len(names))
+	for i, n := range names {
+		c, err := s.svc.CreateCharacter(ctx, p, account.CreateCharacterInput{RequestID: fmt.Sprint("slot-", i), Name: n, ClassID: "qmj", PresetID: "default"})
+		if err != nil || c.Slot != i || c.DisplayName != n {
+			t.Fatalf("create %d (%s): slot %d name %q err %v", i, n, c.Slot, c.DisplayName, err)
+		}
+		if prev, dup := ids[c.ID]; dup {
+			t.Fatalf("create %d (%s) returned the character of %s", i, n, prev)
+		}
+		ids[c.ID] = n
+	}
+	_, err := s.svc.CreateCharacter(ctx, p, account.CreateCharacterInput{RequestID: "slot-full", Name: "戊五", ClassID: "qmj", PresetID: "default"})
+	if account.CodeOf(err) != pb.ErrorCode_ERROR_CODE_CHARACTER_SLOTS_FULL {
+		t.Errorf("fifth: %v, want CHARACTER_SLOTS_FULL", err)
+	}
+	again, err := s.svc.CreateCharacter(ctx, p, account.CreateCharacterInput{RequestID: "slot-1", Name: "乙二", ClassID: "qmj", PresetID: "default"})
+	if err != nil || ids[again.ID] != "乙二" {
+		t.Errorf("retry slot-1: %+v %v", again, err)
+	}
+	var count int
+	if err := s.f.Pool.QueryRow(ctx, "SELECT count(*) FROM characters WHERE account_id = $1", p.AccountID).Scan(&count); err != nil || count != len(names) {
+		t.Errorf("characters %d (%v), want %d", count, err, len(names))
+	}
+}
+
 // On the real database: concurrent retries of one request create one
 // character and all see it; concurrent different requests for one name
 // leave exactly one owner.

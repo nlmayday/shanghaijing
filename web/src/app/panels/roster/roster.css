@@ -162,3 +162,10 @@
   gap: var(--sp-2);
   max-width: calc(360 * var(--u));
 }
+
+/* 名称规则常驻在输入框下方（玩家试玩反馈：规则要一直看得见）。 */
+.create-form__rule {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}

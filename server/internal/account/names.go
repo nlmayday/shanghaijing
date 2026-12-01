@@ -92,7 +92,7 @@ func (n NameRules) NormalizeName(name string) (string, error) {
 	for _, r := range key {
 		for _, cls := range n.ForbiddenCls {
 			if classTests[cls](r) {
-				return "", nameErr(pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR, "forbidden character class "+cls)
+				return "", nameErr(classCode(cls), "forbidden character class "+cls)
 			}
 		}
 	}
@@ -104,7 +104,7 @@ func (n NameRules) NormalizeName(name string) (string, error) {
 	}
 	for _, r := range key {
 		if !n.scriptAllowed(r) {
-			return "", nameErr(pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR, "character outside allowed scripts")
+			return "", nameErr(outsideScriptCode(r), "character outside allowed scripts")
 		}
 	}
 	for _, w := range n.Sensitive {
@@ -113,6 +113,27 @@ func (n NameRules) NormalizeName(name string) (string, error) {
 		}
 	}
 	return key, nil
+}
+
+// visibleClasses are the forbidden classes a player can see and is told
+// about as "symbols or spaces" (CHARACTER_NAME_SYMBOL). Invisible classes
+// (control, zero width) stay CHARACTER_NAME_FORBIDDEN_CHAR.
+var visibleClasses = map[string]bool{"WHITESPACE": true, "PUNCTUATION": true, "SYMBOL": true}
+
+func classCode(cls string) pb.ErrorCode {
+	if visibleClasses[cls] {
+		return pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_SYMBOL
+	}
+	return pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR
+}
+
+// outsideScriptCode tells Latin letters and digits (full-width forms are
+// already folded by NFKC) apart from other scripts.
+func outsideScriptCode(r rune) pb.ErrorCode {
+	if unicode.Is(unicode.Latin, r) || unicode.IsNumber(r) {
+		return pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_LATIN_DIGIT
+	}
+	return pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR
 }
 
 func (n NameRules) scriptAllowed(r rune) bool {

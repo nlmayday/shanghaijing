@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { hasCopy } from "../../../i18n";
+import { hasCopy, t } from "../../../i18n";
 import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, nameLength, realmNodeName } from "./roster-data";
 
 const config = (path: string): string => readFileSync(fileURLToPath(new URL(`../../../../../data/config/${path}`, import.meta.url)), "utf8");
@@ -55,5 +55,23 @@ describe("名称即时提示（只是辅助）", () => {
     expect(advisoryNameIssue("一二三四五六七八九")).toBe("length");
     expect(advisoryNameIssue("甲乙")).toBeNull();
     expect(advisoryNameIssue("")).toBeNull();
+  });
+  it("与服务端同一顺序：先长度，再符号与空白，再字母与数字（全角经 NFKC 归一）", () => {
+    expect(advisoryNameIssue("Abc")).toBe("latin-digit");
+    expect(advisoryNameIssue("李白1")).toBe("latin-digit");
+    expect(advisoryNameIssue("李白１")).toBe("latin-digit");
+    expect(advisoryNameIssue("李白Ａ")).toBe("latin-digit");
+    expect(advisoryNameIssue("青 云")).toBe("symbol");
+    expect(advisoryNameIssue("青·云")).toBe("symbol");
+    expect(advisoryNameIssue("青云★")).toBe("symbol");
+    expect(advisoryNameIssue("李白1!")).toBe("symbol");
+    expect(advisoryNameIssue("A")).toBe("length");
+    expect(advisoryNameIssue("〇〇")).toBeNull();
+  });
+  it("其他文字（如假名）不预判，交给服务端", () => {
+    expect(advisoryNameIssue("青云かな")).toBeNull();
+  });
+  it("长度错文案里的范围与 NAME_RULES 一致", () => {
+    expect(t("loc.err.character_name_length")).toBe(`角色名只能使用 ${NAME_RULES.minChars}–${NAME_RULES.maxChars} 个汉字`);
   });
 });

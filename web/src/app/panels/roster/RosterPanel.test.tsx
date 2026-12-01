@@ -135,7 +135,7 @@ describe("创建角色流程（试玩清单第 3、4 步）", () => {
     await setup({ create: async () => fail(ErrorCode.CHARACTER_NAME_LENGTH) });
     fireEvent.click((await screen.findAllByRole("button", { name: t("loc.ui.role.create_slot") }))[0] as HTMLElement);
     typeName("甲");
-    expect(screen.getByRole("alert").textContent).toContain("名称长度不合法");
+    expect(screen.getByRole("alert").textContent).toBe("角色名只能使用 2–8 个汉字");
     await press(screen.getByRole("button", { name: t("loc.ui.role.create_submit") }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t("loc.err.character_name_length")));
     expect(screen.queryByTestId("role-card-new1")).toBeNull();
