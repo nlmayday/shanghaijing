@@ -3,7 +3,9 @@ package cast
 import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -136,6 +138,64 @@ func (m *Machine) movementOf(c *entity.Casting) string {
 	return ""
 }
 
+// dashPlan is a displacement settled for its cast's commit this tick.
+type dashPlan struct {
+	root uint64 // the cast it was settled for
+	to   geom.Pt
+	stop entity.ID
+}
+
+// PlanDashes settles, before a tick steps its casts, the displacements
+// that commit at now (ISS-177, DEC-2026-154①): each lands where it would
+// from the positions before any of them moved, and conflicting landings
+// are settled by combat.SettleDashes (the longer first, then the order
+// drawn from each cast's root event), not by the entity order the tick
+// steps them in. A lone displacement is left to its commit as before; so
+// is a cast started and committed within the tick.
+func (m *Machine) PlanDashes(w World, now num.Millis) {
+	clear(m.plans)
+	m.dashes, m.dashers, m.stops = m.dashes[:0], m.dashers[:0], m.stops[:0]
+	for _, e := range w.All() {
+		c := &e.Cast
+		if !e.Alive || !c.Active || !c.Dash || !skill.StepCast(c.Contract, c.State, now).Commit {
+			continue
+		}
+		to, stop, _ := m.landingStop(w, e, c, true)
+		key := contract.PlatformStreams{}.Combat(c.Root, uint64(now), combat.DashOrderTag).Uint64()
+		m.dashes = append(m.dashes, combat.Dash{From: e.Move.Pos(), To: to, Key: key})
+		m.dashers, m.stops = append(m.dashers, e), append(m.stops, stop)
+	}
+	if len(m.dashes) < 2 {
+		return
+	}
+	var ground combat.Ground // nil without terrain
+	if g, ok := w.(Ground); ok {
+		ground = g
+	}
+	lands := combat.SettleDashes(m.dashes, m.apart, ground)
+	if m.plans == nil {
+		m.plans = map[entity.ID]dashPlan{}
+	}
+	for i, e := range m.dashers {
+		p := dashPlan{root: e.Cast.Root, to: lands[i], stop: m.stops[i]}
+		if lands[i] != m.dashes[i].To {
+			p.stop = 0 // a simultaneous dash stopped it short
+		}
+		m.plans[e.ID] = p
+	}
+}
+
+// apart is the clearance between the paths of two of the tick's dashers:
+// the larger body radius when either is hostile to the other, 0 otherwise
+// (they pass through each other).
+func (m *Machine) apart(i, j int) int64 {
+	a, b := m.dashers[i], m.dashers[j]
+	if !hit.Hostile(a, b) && !hit.Hostile(b, a) {
+		return 0
+	}
+	return max(m.book.BodyRadius(a), m.book.BodyRadius(b))
+}
+
 // dashCommit moves a displacement skill's caster at the commit point and
 // sets the shape the commit judges with: the warning, re-placed at the
 // actual landing when it was drawn at a predicted one the caster did not
@@ -145,7 +205,14 @@ func (m *Machine) dashCommit(w World, e *entity.Entity) {
 	if !c.Dash {
 		return
 	}
-	to, stop, _ := m.landingStop(w, e, c, true)
+	var to geom.Pt
+	var stop entity.ID
+	if p, ok := m.plans[e.ID]; ok && p.root == c.Root {
+		to, stop = p.to, p.stop // settled with the tick's other displacements
+		delete(m.plans, e.ID)
+	} else {
+		to, stop, _ = m.landingStop(w, e, c, true)
+	}
 	c.DashStop = stop
 	if g, ok := w.(Ground); ok && to != e.Move.Pos() {
 		g.Place(e, to)
