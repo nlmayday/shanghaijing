@@ -30,10 +30,14 @@ export interface WarehouseWindowProps {
   readonly onStore: (instanceId: string) => void;
   readonly onTake: (instanceId: string) => void;
   readonly onSort: () => void;
+  /** 标题栏下切换“角色仓库 / 账号仓库”标签页（两种都从仓库 NPC 打开，04_ux/02 §4.4）；调用方据此取对应视图。 */
+  readonly onKindChange?: (kind: WarehouseKind) => void;
 }
 
+const KINDS: readonly WarehouseKind[] = ["character", "account"];
+
 export function WarehouseWindow(props: WarehouseWindowProps): ReactElement {
-  const common = { title: tw(`loc.ui.wh.title.${props.kind}`), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title: tw("loc.ui.wh.title.window"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.closedReason !== null) return <Window {...common} view="disabled" disabledReason={tw(`loc.ui.wh.closed.${props.closedReason}`)} />;
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
@@ -41,7 +45,11 @@ export function WarehouseWindow(props: WarehouseWindowProps): ReactElement {
   if (props.phase === "loading" || props.warehouse === null || props.bag === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <WarehouseBody kind={props.kind} warehouse={props.warehouse} bag={props.bag} conflict={props.conflict} onStore={props.onStore} onTake={props.onTake} onSort={props.onSort} />
+      <div className="wh-kinds" data-testid="wh-kind-tabs">
+        <Tabs view="ready" tabs={KINDS.map((k) => ({ id: k, label: tw(`loc.ui.wh.title.${k}`) }))} activeId={props.kind} onChange={(id) => props.onKindChange?.(id as WarehouseKind)}>
+          <WarehouseBody kind={props.kind} warehouse={props.warehouse} bag={props.bag} conflict={props.conflict} onStore={props.onStore} onTake={props.onTake} onSort={props.onSort} />
+        </Tabs>
+      </div>
     </Window>
   );
 }

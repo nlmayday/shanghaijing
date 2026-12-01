@@ -29,7 +29,7 @@ export const CHARACTER_WAREHOUSE: WarehouseView = {
   items: STORED,
 };
 
-const ACCOUNT_WAREHOUSE: WarehouseView = {
+export const ACCOUNT_WAREHOUSE: WarehouseView = {
   capacity: { used: STORED.length, total: 40, sources: [{ kind: "base", slots: 40 }], nextFreeExpandNode: null },
   items: STORED,
 };
