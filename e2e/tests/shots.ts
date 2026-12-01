@@ -5,9 +5,9 @@ import type { Page } from "@playwright/test";
 
 export const SHOT_DIR = fileURLToPath(new URL("../../reports/e2e/", import.meta.url));
 
-/** 两种基准尺寸：横屏手机与 PC（AGENTS.md §7）。 */
+/** 两种基准尺寸：PC 1920×1080 与最小支持的 1280×720（AGENTS.md §7，2026-12-01 PC 优先；手机尺寸归 P9）。 */
 export const VIEWPORTS = [
-  { tag: "844x390", size: { width: 844, height: 390 } },
+  { tag: "1920x1080", size: { width: 1920, height: 1080 } },
   { tag: "1280x720", size: { width: 1280, height: 720 } },
 ] as const;
 

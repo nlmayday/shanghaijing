@@ -47,7 +47,17 @@
     "tuftHeightPx": 5,
     "pebbleRadiusPx": 1.6,
     "rippleRadiusPx": 4,
-    "seamLinePx": 1
+    "seamLinePx": 1,
+    "atlas": {
+      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×2 格、每格 tilePx 像素的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边；circleSegments 是路线折点圆的分段数。只影响画面",
+      "id": "ENV_QINGQIU_OUTER_ATLAS_V001",
+      "tilePx": 512,
+      "tileMeters": 4,
+      "materials": { "grass": [0, 0], "dirt": [1, 0], "stone": [2, 0], "shallow_water": [3, 0] },
+      "jitterStepM": 1.2,
+      "jitterAmpM": 0.45,
+      "circleSegments": 16
+    }
   },
   "hoverNote": "悬停与选中标记（P1 v0.1）：选中强于悬停。半径米，线宽像素",
   "marks": {

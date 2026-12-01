@@ -20,6 +20,11 @@ import { buildNavGrid } from "./movement/navgrid";
 import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predict";
 import { screenToWorld } from "./projection";
 import renderConfig from "./render-config.json";
+import { rid } from "../assets/manifest";
+import { getImageLoader } from "../assets/runtime";
+import { Texture } from "pixi.js";
+import { ATLAS } from "./scene/atlas-layout";
+import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import type { DamagePalette, Palette } from "./scene/palette";
 import { floatersOf } from "./scene/damage-floaters";
 import { createDamageLayer } from "./scene/damage-layer";
@@ -101,6 +106,14 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
   const map = whiteboxFromBake(bake, spawn);
   const scene = await createWorldScene(host, map, palette, materialAtMetres(bake.ground));
+  let alive = true;
+  // 地表图集（P1-C20）：图按资源 ID 懒加载，到了且不是占位就换掉程序化地面；缺图或失败照用程序化地面。
+  void getImageLoader()
+    .get(rid(ATLAS.id))
+    .then((r) => {
+      if (!alive || r.status !== "ready" || r.placeholder) return;
+      scene.replaceGround(createAtlasGroundSource(sliceAtlas(r.value, (c) => Texture.from(c)), bake.ground, renderConfig.ground.seed));
+    });
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
   const now = (): number => performance.now();
 
@@ -309,6 +322,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     setZonesVisible: (v) => scene.setZonesVisible(v),
     corrections: () => controller.corrections(),
     destroy() {
+      alive = false;
       unbind();
       offDamage();
       offFx();

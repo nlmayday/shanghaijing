@@ -38,3 +38,19 @@ describe("地面分块：渲染层只依赖可替换的地面来源", () => {
     expect(hidden).toBeGreaterThan(0);
   });
 });
+
+describe("换地面来源（图集加载完成后替换程序化地面，P1-C20）", () => {
+  it("已画过的块用新来源重画，旧块移除；之后新到的块也用新来源", () => {
+    const a = recording();
+    const b = recording();
+    const ground = createGround(map, a.source);
+    ground.cull({ x: 110, y: 110 }, 1);
+    const built = a.asked.length;
+    ground.replaceSource(b.source);
+    expect(b.asked.length).toBe(built);
+    expect(ground.node.children.length).toBe(built);
+    ground.cull({ x: 20, y: 20 }, 1);
+    expect(a.asked.length).toBe(built);
+    expect(b.asked.length).toBeGreaterThan(built);
+  });
+});

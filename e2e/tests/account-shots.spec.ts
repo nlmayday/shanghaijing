@@ -17,7 +17,7 @@ async function expectInsideViewport(page: Page, selector: string, what: string):
   expect(box.bottom, `${what} 下边（视口高 ${vp.height}）`).toBeLessThanOrEqual(vp.height);
 }
 
-test("登录与注册 844×390 与 1280×720：表单卡整块在视口内，有主视觉背景（截图）", async ({ page }) => {
+test("登录与注册 1920×1080 与 1280×720：表单卡整块在视口内，有主视觉背景（截图）", async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0].size);
   await page.goto("/");
   await expect(page.locator('[data-screen="UI-ACC-002"]')).toBeVisible({ timeout: 20_000 });

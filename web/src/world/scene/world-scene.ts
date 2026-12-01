@@ -4,7 +4,7 @@ import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
-import { createGround } from "./ground";
+import { createGround, type GroundSource } from "./ground";
 import { demoMaterialWithPlaza } from "./ground-noise";
 
 /** 演示分布里出生点石板地的半径（米），只在烘焙地表层接上之前用。 */
@@ -35,6 +35,8 @@ export interface WorldScene {
   follow(target: WorldPoint, zoom?: number): CameraPos;
   /** 玩法区域调试色（安全区、刷怪带）开关。 */
   setZonesVisible(visible: boolean): void;
+  /** 换地面来源（地表图集加载完成后替换程序化地面，P1-C20）。 */
+  replaceGround(source: GroundSource): void;
   /** 震屏偏移（窗口像素，P1 v0.1），只移动画面，不动镜头位置。 */
   setShake(dx: number, dy: number): void;
   /** 世界容器当前的缩放（窗口像素 / 逻辑像素），头顶内容据此保持屏幕大小。 */
@@ -108,6 +110,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
 
   return {
     app,
+    replaceGround: (source) => ground.replaceSource(source),
     layers,
     palette,
     follow(target, nextZoom = zoom) {

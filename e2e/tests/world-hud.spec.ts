@@ -62,7 +62,7 @@ test("1280×720 鼠标点 HUD 每一格：不穿透成点地，角色不动", as
 });
 
 test.describe("触屏", () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: VIEWPORTS[0].size });
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
 
   test("844×390 在 HUD 每一格上按下并拖动：不穿透成摇杆，角色不动", async ({ page }) => {
     const from = await openWorld(page);
@@ -89,7 +89,7 @@ test("“返回首页”是开发遗留：正式界面没有，只在调试面�
   await expect(page.getByTestId("world-debug").getByRole("link", { name: "返回首页" })).toBeVisible();
 });
 
-test("世界页 HUD 截图：844×390 与 1280×720", async ({ page }) => {
+test("世界页 HUD 截图：1920×1080 与 1280×720", async ({ page }) => {
   for (const vp of VIEWPORTS) {
     await page.setViewportSize(vp.size);
     await page.goto("/#/world?units=10");

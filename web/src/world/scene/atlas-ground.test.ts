@@ -1,0 +1,44 @@
+import { Texture, TilingSprite } from "pixi.js";
+import { describe, expect, it } from "vitest";
+import type { BakedGround } from "../predict/bake-types";
+import { worldToScreen } from "../projection";
+import { createAtlasGroundSource } from "./atlas-ground";
+
+const ground: BakedGround = {
+  defaultMaterial: "grass",
+  areas: [{ material: "stone", pointsMm: [[10000, 10000], [20000, 10000], [20000, 20000], [10000, 20000]] }],
+  paths: [{ material: "dirt", pointsMm: [[0, 30000], [60000, 30000]], widthMm: 3000 }],
+};
+const textures = { grass: Texture.WHITE, dirt: Texture.WHITE, stone: Texture.WHITE, shallow_water: Texture.WHITE };
+
+describe("地表图集地面来源（P1-C20）", () => {
+  const source = createAtlasGroundSource(textures, ground, 1);
+
+  it("块容器带投影矩阵：块内米坐标画到与 worldToScreen 一致的位置", () => {
+    const node = source.drawChunk({ cx: 0, cy: 0, x0: 0, y0: 0, x1: 22, y1: 22 });
+    node.updateLocalTransform();
+    const p = node.localTransform.apply({ x: 5, y: 7 });
+    const s = worldToScreen({ x: 5, y: 7 });
+    expect(p.x).toBeCloseTo(s.sx, 6);
+    expect(p.y).toBeCloseTo(s.sy, 6);
+  });
+
+  it("默认材质铺满整块；与块相交的区域、路线各盖一层（按铺贴顺序），不相交的不画", () => {
+    const a = source.drawChunk({ cx: 0, cy: 0, x0: 0, y0: 0, x1: 22, y1: 22 });
+    const tilesA = a.children.filter((c) => c instanceof TilingSprite);
+    expect(tilesA).toHaveLength(2);
+    const b = source.drawChunk({ cx: 0, cy: 1, x0: 0, y0: 22, x1: 22, y1: 44 });
+    expect(b.children.filter((c) => c instanceof TilingSprite)).toHaveLength(2);
+    const c = source.drawChunk({ cx: 5, cy: 5, x0: 110, y0: 110, x1: 132, y1: 132 });
+    expect(c.children.filter((x) => x instanceof TilingSprite)).toHaveLength(1);
+  });
+
+  it("贴图连续：铺满层的贴图偏移按块的世界原点，相邻块接得上", () => {
+    const n = source.drawChunk({ cx: 2, cy: 3, x0: 44, y0: 66, x1: 66, y1: 88 });
+    const base = n.children.find((c) => c instanceof TilingSprite) as TilingSprite;
+    expect(base.position.x).toBe(44);
+    expect(base.position.y).toBe(66);
+    expect(base.tilePosition.x).toBe(-44);
+    expect(base.tilePosition.y).toBe(-66);
+  });
+});
