@@ -3,6 +3,7 @@ package check
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 )
@@ -14,6 +15,34 @@ const chk011 = "CFG-CHK-011"
 type TextCatalog struct {
 	Keys      map[string]bool `json:"-"`
 	Resources map[string]bool `json:"-"`
+	// Fx is the fx_ presentation registry (DEC-2026-153②): fx_ keys are not
+	// asset manifest entries, each must be registered here. Nil registers
+	// nothing, so every fx_ key then blocks.
+	Fx map[string]bool `json:"-"`
+}
+
+// FxKeysFile is the fx registry list under data/schema.
+const FxKeysFile = "_common/fx_keys.yaml"
+
+const fxPrefix = "fx_"
+
+// LoadFxRegistry reads {keys: [...]} (YAML or JSON). A missing file is an
+// error, never an empty registry; every key carries the fx_ prefix.
+func LoadFxRegistry(path string) (map[string]bool, error) {
+	var raw struct {
+		Keys []string `json:"keys"`
+	}
+	if err := readJSONish(path, &raw); err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(raw.Keys))
+	for _, k := range raw.Keys {
+		if !strings.HasPrefix(k, fxPrefix) {
+			return nil, fmt.Errorf("%s: key %q has no %s prefix", path, k, fxPrefix)
+		}
+		out[k] = true
+	}
+	return out, nil
 }
 
 // LoadTextCatalog reads {keys: [...], resources: [...]} (YAML or JSON).
@@ -71,6 +100,14 @@ func checkText(c *Context) []Finding {
 			for _, v := range tb.TypedValues(r.Data, "resource_id") {
 				if v.Field == "telegraph_asset" && legacyTelegraph(v.Value) {
 					continue // CFG-X-SKILL-TELEGRAPH warns until P1-F03 replaces it
+				}
+				if strings.HasPrefix(v.Value, fxPrefix) {
+					if !c.Text.Fx[v.Value] {
+						f := fail(chk011, r, v.Path, "fx key %s (%s) is not in the fx registry (%s)", v.Value, v.Field, FxKeysFile)
+						f.Blocking = true
+						out = append(out, f)
+					}
+					continue
 				}
 				if !c.Text.Resources[v.Value] {
 					out = append(out, c.textFinding(r, v.Path, v.Field, "resource %s not in the asset manifest", v.Value))
