@@ -84,6 +84,34 @@ function moveOf(m: Monster, state: MoveState): EntityMove {
 export interface MockFeedOptions {
   /** 把怪物放在出生点（自己）周围这么多米内，而不是刷怪圈里（镜头比选截图用）。 */
   readonly aroundSelfM?: number;
+  /** 在出生点附近刷这么多个练功木桩（不走动、不参与假战斗，画面截图用）；不给时读 URL 参数 dummies。 */
+  readonly dummies?: number;
+}
+
+const FIRST_DUMMY_ID = 900n;
+const DUMMY_HP = 1000n;
+/** 木桩相对出生点的位置（毫米）：第一个在自己正前方（离镜头更近，看遮挡），其余绕一圈。 */
+const DUMMY_OFFSETS_MM: readonly (readonly [number, number])[] = [[-800, -800], [2000, -600], [-600, 2000], [1800, 1800]];
+
+/** 开发预览：#/world?dummies=2 在出生点附近刷两个木桩。 */
+export function dummiesFromHash(hash: string): number {
+  const n = Number(new URLSearchParams(hash.split("?")[1] ?? "").get("dummies"));
+  return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), DUMMY_OFFSETS_MM.length) : 0;
+}
+
+function dummyAppearances(count: number, at: { xMm: number; yMm: number }): EntityAppearance[] {
+  return DUMMY_OFFSETS_MM.slice(0, count).map(([dx, dy], i) => {
+    const id = FIRST_DUMMY_ID + BigInt(i);
+    return create(EntityAppearanceSchema, {
+      ref: create(EntityRefSchema, { entityId: id, kind: EntityKind.DUMMY }),
+      name: "",
+      templateId: "",
+      move: create(EntityMoveSchema, { entityId: id, position: { xMm: at.xMm + dx, yMm: at.yMm + dy }, facing: { angleMdeg: 0 }, state: MoveState.IDLE, speedMmS: 0 }),
+      lifeState: LifeState.ALIVE,
+      hp: DUMMY_HP,
+      hpMax: DUMMY_HP,
+    });
+  });
 }
 
 export function createMockFeed(bake: BakedMap, initialMonsters: number, options: MockFeedOptions = {}): WorldFeed {
@@ -130,7 +158,8 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
   const envelope = (payload: Envelope["payload"]): Envelope => create(EnvelopeSchema, { serverTick: BigInt(tick), payload });
 
   const start = (): void => {
-    const visible = add(initialMonsters).map(appearanceOf);
+    const dummies = options.dummies ?? dummiesFromHash(globalThis.location?.hash ?? "");
+    const visible = [...add(initialMonsters).map(appearanceOf), ...dummyAppearances(dummies, spawnPoint)];
     const self = create(SelfStateSchema, {
       entityId: SELF_ID,
       characterId: "mock-character",

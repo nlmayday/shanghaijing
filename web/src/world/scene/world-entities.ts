@@ -26,6 +26,8 @@ import { drawHoverMark, drawSelectMark } from "./markers";
 import { resolveEntityName } from "./overhead-label";
 import { createEntitySync } from "./entity-sync";
 import type { Palette } from "./palette";
+import { occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
+import renderConfig from "../render-config.json";
 import { createUnitAnims, type ScreenDir } from "./unit-anims";
 import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
 
@@ -45,6 +47,23 @@ interface Entry extends Sortable {
   x: number;
   y: number;
   readonly node: Container;
+}
+
+/** 可能挡住自己的对象：包围框与显示节点（地标的透明度每帧重设，单位的每帧由 animate 重设后再乘）。 */
+interface Occluder {
+  readonly box: OccluderBox;
+  readonly node: Container;
+  readonly landmark: boolean;
+}
+
+/** 遮挡半透明（P1-C19）：挡住自己的对象透明度乘配置系数；只检查自己附近 nearM 米内的对象。 */
+function fadeOccluders(self: OccluderBox | null, items: readonly Occluder[]): void {
+  const hit = self === null ? new Set<string>() : occludersOf(self, items.map((o) => o.box), renderConfig.occlusion.nearM);
+  for (const o of items) {
+    const k = occlusionAlpha(hit.has(o.box.id));
+    if (o.landmark) o.node.alpha = k;
+    else o.node.alpha *= k;
+  }
 }
 
 type ScreenPt = { sx: number; sy: number };
@@ -130,6 +149,10 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     sortLayer.addChild(node);
     return { id: `lm-${lm.id}`, x: lm.x, y: lm.y, node };
   });
+  const landmarkOccluders: Occluder[] = landmarkEntries.map((e, i) => {
+    const f = landmarkFoot[i] as Footprint;
+    return { box: { id: e.id, x: f.x, y: f.y, halfWidthPx: f.halfWidthPx, heightPx: f.heightPx }, node: e.node, landmark: true };
+  });
 
   const selfActor = createActor("self", loader, palette, { overhead: true });
   selfActor.setLayers(PLAYER_LAYERS);
@@ -196,7 +219,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
 
   let picks: PickCandidate[] = [];
 
-  const frameOthers = (nowMs: number, entries: Entry[]): void => {
+  const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[]): void => {
     const nextPicks: PickCandidate[] = [];
     players.clear();
     sync.forEach((id, view, e) => {
@@ -209,16 +232,18 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);
       entries.push({ id: String(id), x, y, node: view.actor.node });
+      occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
       nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
     });
     picks = nextPicks;
   };
 
-  const frameSelf = (nowMs: number, self: SelfView | null, entries: Entry[]): void => {
+  /** 自己这一帧；返回自己的身体包围框（遮挡半透明用），不显示时为 null。 */
+  const frameSelf = (nowMs: number, self: SelfView | null, entries: Entry[]): OccluderBox | null => {
     const me = store.get().self;
     if (!self || !me) {
       selfActor.setVisible(false);
-      return;
+      return null;
     }
     selfActor.setVisible(true);
     const foot = place(selfActor.node, self.x, self.y);
@@ -229,6 +254,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     selfEntry.x = self.x;
     selfEntry.y = self.y;
     entries.push(selfEntry);
+    return { id: selfEntry.id, x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx };
   };
 
   return {
@@ -257,8 +283,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     frame(nowMs, self, selected) {
       sync.sync(store.get().entities);
       const entries: Entry[] = [...landmarkEntries];
-      frameOthers(nowMs, entries);
-      frameSelf(nowMs, self, entries);
+      const occluders: Occluder[] = [...landmarkOccluders];
+      frameOthers(nowMs, entries, occluders);
+      fadeOccluders(frameSelf(nowMs, self, entries), occluders);
       showMarks(selected);
       const state = store.get();
       for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);

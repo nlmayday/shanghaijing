@@ -1,15 +1,22 @@
 // 地表图集地面来源（P1-C20，world-projection.md §4）：块容器带“世界米 → 屏幕”的仿射矩阵，
 // 块内全部按米画：默认材质的平铺贴图铺满整块，再按铺贴顺序为每个相交的区域、路线盖一层该材质，
-// 用边缘抖动过的形状做遮罩（营地与路边不是直边）。实现 ground.ts 的 GroundSource。
-import { Container, Graphics, Matrix, TilingSprite, type Texture } from "pixi.js";
-import type { BakedGround, BakedGroundArea, BakedGroundPath, PointMm } from "../predict/bake-types";
-import { ATLAS, atlasTileRect, jitterRing, pathShapes, projectionMatrix, type Pt, type Tile } from "./atlas-layout";
+// 用边缘抖动过的外轮廓做遮罩。实现 ground.ts 的 GroundSource。
+// P1-C19：路线先求整条带的外轮廓再整体抖动（不再每段各自抖动成锯齿）；所有铺满层画完后，
+// 沿每个要素的外轮廓铺一圈过渡条带（P1-E06 过渡母块，两头渐隐），把硬边盖成自然过渡。
+import { Container, Graphics, Matrix, MeshSimple, TilingSprite, type Texture } from "pixi.js";
+import type { BakedGround } from "../predict/bake-types";
+import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, type Pt, type Tile } from "./atlas-layout";
 import type { GroundChunkRect, GroundSource } from "./ground";
+import { pathOutline } from "./ground-outline";
+import { materialOutside, stripMeshes, stripQuads, type StripQuad } from "./ground-strip";
+import { edgeCrop, stripHalfWidthM, transitionKey } from "./ground-transition";
 
 const MM_PER_M = 1000;
 const TILE_SCALE = ATLAS.tileMeters / ATLAS.tilePx;
+const EDGE = ATLAS.edge;
+const DEG = Math.PI / 180;
 
-/** 材质名到贴图（每格切成一张可平铺的贴图）。 */
+/** 材质名到贴图（每格切成一张可平铺的贴图）；过渡贴图的键是 transitionKey(A, B)。 */
 export type MaterialTextures = Readonly<Record<string, Texture>>;
 
 interface Box {
@@ -26,7 +33,6 @@ function boxOf(points: readonly Pt[], pad: number): Box {
 }
 
 const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-const metres = (pts: readonly PointMm[]): Pt[] => pts.map((p) => [p[0] / MM_PER_M, p[1] / MM_PER_M] as const);
 
 /** 一层：铺满块的平铺贴图；贴图偏移按块的世界原点，相邻块接得上。 */
 function layer(texture: Texture, r: GroundChunkRect): TilingSprite {
@@ -37,35 +43,53 @@ function layer(texture: Texture, r: GroundChunkRect): TilingSprite {
   return t;
 }
 
-/** 一个地表要素：外接框（米，含抖动余量）与画遮罩的函数。 */
+/** 一个地表要素：材质、抖动后的外轮廓（米）、外接框，以及沿轮廓的过渡条带。 */
 interface Feature {
   readonly material: string;
+  readonly ring: readonly Pt[];
   readonly box: Box;
-  readonly draw: (g: Graphics) => void;
+  readonly stripBox: Box;
+  readonly strip: readonly StripQuad[];
 }
 
-function areaFeature(a: BakedGroundArea, seed: number): Feature {
-  const ring = jitterRing(metres(a.pointsMm), ATLAS.jitterStepM, ATLAS.jitterAmpM, seed);
-  return { material: a.material, box: boxOf(ring, 0), draw: (g) => g.poly(ring.flat()).fill() };
+type Outline = { readonly material: string; readonly ring: readonly Pt[] };
+
+function outlinesOf(ground: BakedGround, seed: number): Outline[] {
+  const jitter = (ring: readonly Pt[]): Pt[] => jitterRing(ring, ATLAS.jitterStepM, ATLAS.jitterAmpM, seed);
+  const areas = ground.areas.map((a) => ({ material: a.material, ring: jitter(a.pointsMm.map((p) => [p[0] / MM_PER_M, p[1] / MM_PER_M] as const)) }));
+  const paths = ground.paths.map((p) => ({ material: p.material, ring: jitter(pathOutline(p, EDGE.arcStepDeg * DEG)) }));
+  return [...areas, ...paths].filter((f) => f.ring.length >= 3);
 }
 
-function pathFeature(p: BakedGroundPath, seed: number): Feature {
-  const shapes = pathShapes(p);
-  const pad = p.widthMm / MM_PER_M / 2 + ATLAS.jitterAmpM;
-  const draw = (g: Graphics): void => {
-    for (const s of shapes) {
-      if (s.kind === "circle") g.circle(s.x, s.y, s.r).fill();
-      else g.poly(jitterRing(s.points, ATLAS.jitterStepM, ATLAS.jitterAmpM, seed).flat()).fill();
-    }
-  };
-  return { material: p.material, box: boxOf(metres(p.pointsMm), pad), draw };
+function featuresOf(ground: BakedGround, seed: number): Feature[] {
+  const outlines = outlinesOf(ground, seed);
+  const half = stripHalfWidthM();
+  const opts = { halfWidthM: half, tileMeters: ATLAS.tileMeters, maxMiter: EDGE.maxMiter, sampleOutM: EDGE.sampleOutM };
+  return outlines.map((f, i) => ({
+    ...f,
+    box: boxOf(f.ring, 0),
+    stripBox: boxOf(f.ring, half * EDGE.maxMiter),
+    strip: stripQuads(f.ring, f.material, (p) => materialOutside(outlines, i, p, ground.defaultMaterial), opts),
+  }));
+}
+
+/** 一个要素在块内的过渡条带：按母块分组，每组一个网格；没有过渡贴图的组不画（退回硬边）。 */
+function stripNodes(f: Feature, r: GroundChunkRect, textures: MaterialTextures): MeshSimple[] {
+  if (f.strip.length === 0 || !overlaps(f.stripBox, r)) return [];
+  const out: MeshSimple[] = [];
+  for (const [key, m] of stripMeshes(f.strip, r)) {
+    const texture = textures[key];
+    if (texture === undefined) continue;
+    out.push(new MeshSimple({ texture, vertices: m.vertices, uvs: m.uvs, indices: m.indices }));
+  }
+  return out;
 }
 
 export function createAtlasGroundSource(textures: MaterialTextures, ground: BakedGround, seed: number): GroundSource {
   const fallback = textures[ground.defaultMaterial] ?? textures["grass"];
   const tex = (m: string): Texture | undefined => textures[m] ?? fallback;
-  // 铺贴顺序：default 铺满，再依次盖 areas、paths。
-  const features = [...ground.areas.map((a) => areaFeature(a, seed)), ...ground.paths.map((p) => pathFeature(p, seed))];
+  // 铺贴顺序：default 铺满，再依次盖 areas、paths；最后铺全部过渡条带。
+  const features = featuresOf(ground, seed);
   const m = projectionMatrix();
   const matrix = new Matrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
 
@@ -73,32 +97,62 @@ export function createAtlasGroundSource(textures: MaterialTextures, ground: Bake
     drawChunk(r) {
       const node = new Container({ label: `ground-atlas-${r.cx}-${r.cy}` });
       node.setFromMatrix(matrix);
-      const base = fallback === undefined ? null : layer(fallback, r);
-      if (base) node.addChild(base);
+      if (fallback !== undefined) node.addChild(layer(fallback, r));
+      // 每个要素：先铺自己的材质，紧跟着铺自己边界的过渡条带（盖住自己的硬边，又被更上层的要素盖住）。
       for (const f of features) {
         const t = tex(f.material);
-        if (t === undefined || !overlaps(f.box, r)) continue;
-        const mask = new Graphics();
-        f.draw(mask);
-        const over = layer(t, r);
-        over.mask = mask;
-        node.addChild(mask, over);
+        if (t !== undefined && overlaps(f.box, r)) {
+          const mask = new Graphics();
+          mask.poly(f.ring.flat()).fill();
+          const over = layer(t, r);
+          over.mask = mask;
+          node.addChild(mask, over);
+        }
+        for (const s of stripNodes(f, r, textures)) node.addChild(s);
       }
       return node;
     },
   };
 }
 
-/** 把图集图片按材质切成可平铺的贴图（每格一张画布，平铺不串到邻格）。 */
+function sliceCanvas(image: CanvasImageSource, tile: Tile): HTMLCanvasElement {
+  const r = atlasTileRect(tile);
+  const canvas = document.createElement("canvas");
+  canvas.width = r.w;
+  canvas.height = r.h;
+  canvas.getContext("2d")?.drawImage(image, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  return canvas;
+}
+
+/** 过渡母块的中间一段，两头渐隐到透明（与世界对齐的基础块融合）。 */
+function edgeCanvas(image: CanvasImageSource, tile: Tile): HTMLCanvasElement {
+  const r = atlasTileRect(tile);
+  const c = edgeCrop();
+  const canvas = document.createElement("canvas");
+  canvas.width = r.w;
+  canvas.height = c.h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.drawImage(image, r.x, r.y + c.y, r.w, c.h, 0, 0, r.w, c.h);
+  // 逐行擦掉一部分不透明度：第 k 行（离边 k 像素）留下 k / fadePx。只动透明度，不用颜色。
+  ctx.globalCompositeOperation = "destination-out";
+  for (let k = 0; k < c.fadePx; k += 1) {
+    ctx.globalAlpha = 1 - k / c.fadePx;
+    ctx.fillRect(0, k, r.w, 1);
+    ctx.fillRect(0, c.h - 1 - k, r.w, 1);
+  }
+  return canvas;
+}
+
+/** 把图集图片按材质切成可平铺的贴图（每格一张画布，平铺不串到邻格），另切出过渡条带贴图（沿边界方向重复）。 */
 export function sliceAtlas(image: CanvasImageSource, toTexture: (canvas: HTMLCanvasElement) => Texture): MaterialTextures {
   const out: Record<string, Texture> = {};
-  for (const [material, tile] of Object.entries(ATLAS.materials)) {
-    const r = atlasTileRect(tile as unknown as Tile);
-    const canvas = document.createElement("canvas");
-    canvas.width = r.w;
-    canvas.height = r.h;
-    canvas.getContext("2d")?.drawImage(image, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
-    out[material] = toTexture(canvas);
+  for (const [material, tile] of Object.entries(ATLAS.materials)) out[material] = toTexture(sliceCanvas(image, tile as unknown as Tile));
+  for (const [pair, tile] of Object.entries(ATLAS.transitions)) {
+    const [a = "", b = ""] = pair.split(">");
+    const t = toTexture(edgeCanvas(image, tile as unknown as Tile));
+    t.source.addressMode = "repeat";
+    out[transitionKey(a, b)] = t;
   }
   return out;
 }

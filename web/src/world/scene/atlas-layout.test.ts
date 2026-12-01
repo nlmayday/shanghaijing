@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { worldToScreen } from "../projection";
-import { ATLAS, atlasTileRect, jitterRing, pathShapes, projectionMatrix, tileOf } from "./atlas-layout";
+import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, tileOf } from "./atlas-layout";
 
 describe("地表图集切片（ENV_QINGQIU_OUTER_ATLAS_V001，5×2 格，每格 512）", () => {
   it("四种基础材质对应第 0 行前四格", () => {
@@ -49,17 +49,5 @@ describe("材质边缘抖动（营地、路边不像地砖的直边）", () => {
       const onEdge = x === 0 || x === 10 || y === 0 || y === 10;
       expect(onEdge).toBe(true);
     }
-  });
-});
-
-describe("路线带：每段一个四边形，每个折点一个圆（并集就是带宽内的区域）", () => {
-  it("3 个点的路线：2 段加 3 个圆，四边形宽度等于带宽", () => {
-    const shapes = pathShapes({ material: "dirt", pointsMm: [[0, 0], [10000, 0], [10000, 10000]], widthMm: 3000 });
-    expect(shapes.filter((s) => s.kind === "quad")).toHaveLength(2);
-    expect(shapes.filter((s) => s.kind === "circle")).toHaveLength(3);
-    const quad = shapes.find((s) => s.kind === "quad");
-    if (quad?.kind !== "quad") throw new Error("no quad");
-    const [p0, , , p3] = quad.points;
-    expect(Math.hypot(p0[0] - p3[0], p0[1] - p3[1])).toBeCloseTo(3, 9);
   });
 });

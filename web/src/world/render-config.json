@@ -25,6 +25,18 @@
   },
   "flareSpriteScale": 0.4875,
   "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 36.75 ≈ 64 像素缩放",
+  "unitFitNote": "按资源 ID 调单位的画面尺寸（P1-C19），只影响画面：heightM 把精灵按参考帧（站立第 0 帧面向镜头）脚底以上的像素缩放到这个高度（米），头顶名字与遮挡包围框也按它；draw 为 stake 时不画精灵，画程序化木桩占位（半径 stakeRadiusM 米，颜色取 tokens 的 --world-*）。没配的资源用 flareSpriteScale",
+  "unitFit": {
+    "stakeRadiusM": 0.22,
+    "byResource": {
+      "MON_TESTDUMMY_DEFAULT_SPRITE_V001": { "heightM": 1.2, "draw": "stake" }
+    }
+  },
+  "occlusionNote": "遮挡半透明（P1-C19），只影响画面、不影响判定：自己被画在前面（脚底更靠近镜头）且屏幕包围框相交的单位或地标挡住时，把遮挡物透明度设为 alpha；每帧只检查离自己 nearM 米以内的对象",
+  "occlusion": {
+    "alpha": 0.45,
+    "nearM": 8
+  },
   "overheadNote": "头顶名字与生命条的画面尺寸（基准像素），只影响画面",
   "labelFontPx": 14,
   "hpBarWidthPx": 56,
@@ -52,14 +64,30 @@
     "rippleRadiusPx": 4,
     "seamLinePx": 1,
     "atlas": {
-      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×2 格、每格 tilePx 像素的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边；circleSegments 是路线折点圆的分段数。只影响画面",
+      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×2 格、每格 tilePx 像素的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边（路线先求整条带外轮廓再抖动，P1-C19）。只影响画面",
       "id": "ENV_QINGQIU_OUTER_ATLAS_V001",
       "tilePx": 512,
       "tileMeters": 4,
       "materials": { "grass": [0, 0], "dirt": [1, 0], "stone": [2, 0], "shallow_water": [3, 0] },
-      "jitterStepM": 1.2,
-      "jitterAmpM": 0.45,
-      "circleSegments": 16
+      "jitterStepM": 2.8,
+      "jitterAmpM": 0.3,
+      "transitionsNote": "过渡母块（P1-E06，art/map_ground/BATCH.md 切片表）：键 \"A>B\" 表示 A 材质在上半、B 在下半；外侧是 B 时客户端上下翻转。材质交界（营地边、路边、路进营地）沿外轮廓铺一圈过渡条带：只取母块 cropTop 到 cropBottom 这段（交界线居中），两头各 fade 比例渐隐到透明，与世界对齐的基础块自然融合；arcStepDeg 是路线轮廓圆角与端帽的分段角；maxMiter 是轮廓尖角处条带斜接长度上限（倍半宽）；sampleOutM 是判断外侧材质时向外取样的距离（米）。P1-C19 起轮廓抖动（上面 jitterStepM、jitterAmpM）改得更长更缓，免得条带折成锯齿；细的波浪边由母块自带",
+      "transitions": {
+        "grass>dirt": [4, 0],
+        "grass>stone": [0, 1],
+        "grass>shallow_water": [1, 1],
+        "dirt>stone": [2, 1],
+        "dirt>shallow_water": [3, 1],
+        "stone>shallow_water": [4, 1]
+      },
+      "edge": {
+        "cropTop": 0.25,
+        "cropBottom": 0.75,
+        "fade": 0.22,
+        "arcStepDeg": 15,
+        "maxMiter": 2,
+        "sampleOutM": 0.6
+      }
     }
   },
   "hoverNote": "悬停与选中标记（P1 v0.1）：选中强于悬停。半径米，线宽像素",
