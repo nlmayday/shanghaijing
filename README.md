@@ -2,7 +2,7 @@
 
 一款原创的 2D 刷怪打宝 MMORPG。修仙题材：四个门派、八套功法，从炼气修到化神；野外自由 PK，装备和兽魂自由交易；进洞天打宝要押上风险，宗门之间争夺灵脉。
 
-Go 服务端，TypeScript + React + PixiJS 浏览器客户端（手机用同一套代码加原生容器），WebSocket + Protobuf，PostgreSQL + Redis。
+Go 服务端，TypeScript + React + PixiJS 浏览器客户端（**先做 PC，键盘鼠标操作；手机版放到上线前适配**），WebSocket + Protobuf，PostgreSQL + Redis。
 
 ## 当前进度
 
