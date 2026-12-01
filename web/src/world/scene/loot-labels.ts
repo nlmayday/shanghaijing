@@ -85,3 +85,23 @@ export function stackLootLabels(anchors: readonly LabelAnchor[], uiScale: number
   }
   return out;
 }
+
+/** 第二行（归属、保护、剩余）平时不显示：悬停或选中时显示；自己的高价值物快到期时不悬停也显示。 */
+export function lootInfoVisible(label: LootLabel, focused: boolean): boolean {
+  return focused || label.urgent;
+}
+
+/** 指针（世界逻辑像素）落在哪件掉落的光柱与标签竖条里；重叠时取近的（后画、盖在上面的）。 */
+export function hoveredLoot(drops: readonly GroundLoot[], point: { readonly sx: number; readonly sy: number } | null, uiScale: number, nowMs: number): string | null {
+  if (point === null) return null;
+  const half = cfg.hoverHalfWidthPx * uiScale;
+  const shown = visibleGroundLoot(drops, nowMs);
+  for (let i = shown.length - 1; i >= 0; i -= 1) {
+    const d = shown[i];
+    if (d === undefined) continue;
+    const foot = worldToScreen({ x: d.xM, y: d.yM });
+    const top = foot.sy - beamHeightPx(d.quality) - (cfg.labelGapPx + cfg.labelBoxHeightPx) * uiScale;
+    if (Math.abs(point.sx - foot.sx) <= half && point.sy <= foot.sy + half / 2 && point.sy >= top) return d.dropId;
+  }
+  return null;
+}

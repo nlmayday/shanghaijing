@@ -31,7 +31,7 @@ import { floatersOf } from "./scene/damage-floaters";
 import { createDamageLayer } from "./scene/damage-layer";
 import type { DamageFact } from "./scene/damage-floaters";
 import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
-import { createLootLayer, type LootLabelCopy, type LootLayer } from "./scene/loot-layer";
+import { createLootLayer, type LootLabelCopy, type LootLayer, type LootPointer } from "./scene/loot-layer";
 import type { GroundLoot } from "./scene/loot-labels";
 import type { RenderQuality } from "./scene/telegraph-style";
 import { telegraphGeometry } from "./scene/telegraph-geometry";
@@ -234,6 +234,17 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     },
   });
 
+  // 地面掉落悬停：记下指针的世界逻辑坐标，掉落层每帧据此判定悬停（P2-C13 总指挥意见：第二行只在悬停时显示）。
+  let lootPointer: LootPointer = null;
+  const onPointerMove = (e: PointerEvent): void => {
+    lootPointer = scene.toLogical(e.clientX, e.clientY);
+  };
+  const onPointerLeave = (): void => {
+    lootPointer = null;
+  };
+  host.addEventListener("pointermove", onPointerMove);
+  host.addEventListener("pointerleave", onPointerLeave);
+
   const zoom = createZoomController(renderConfig.sceneZoomTransitionMs);
 
   let mismatchReported = false;
@@ -314,7 +325,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     const ui = uiScaleFor(scene.worldScale());
     entities.setUiScale(ui);
     damageLayer.setUiScale(ui);
-    if (lootLayer !== null && deps.loot !== undefined) lootLayer.frame(deps.loot.read(), deps.loot.now(), ui);
+    if (lootLayer !== null && deps.loot !== undefined) lootLayer.frame(deps.loot.read(), deps.loot.now(), ui, lootPointer);
     entities.frame(feel.present(t), view, controller.combat.state().selected);
     presentCombatFx(state, t);
     zoom.setTarget(sceneZoomAt(map, position));
@@ -355,6 +366,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       alive = false;
       offProbe();
       unbind();
+      host.removeEventListener("pointermove", onPointerMove);
+      host.removeEventListener("pointerleave", onPointerLeave);
       offDamage();
       offFx();
       fxStage.destroy();

@@ -29,7 +29,10 @@
   "unitFit": {
     "stakeRadiusM": 0.22,
     "byResource": {
-      "MON_TESTDUMMY_DEFAULT_SPRITE_V001": { "heightM": 1.2, "draw": "stake" }
+      "MON_TESTDUMMY_DEFAULT_SPRITE_V001": {
+        "heightM": 1.2,
+        "draw": "stake"
+      }
     }
   },
   "occlusionNote": "遮挡半透明（P1-C19），只影响画面、不影响判定：自己被画在前面（脚底更靠近镜头）且屏幕包围框相交的单位或地标挡住时，把遮挡物透明度设为 alpha；每帧只检查离自己 nearM 米以内的对象",
@@ -54,10 +57,53 @@
     "cellM": 1,
     "patchM": 9,
     "materials": {
-      "grass": { "tones": ["ground-dark", "ground", "ground-light", "ground-lighter"], "decorChance": 0.12, "decor": { "tuft": 0.7, "pebble": 0.3 }, "seam": false },
-      "dirt": { "tones": ["dirt-dark", "dirt", "dirt-light"], "decorChance": 0.06, "decor": { "pebble": 1 }, "seam": false },
-      "stone": { "tones": ["stone-dark", "stone", "stone-light"], "decorChance": 0, "decor": {}, "seam": true },
-      "shallow_water": { "tones": ["water", "water-light"], "decorChance": 0.05, "decor": { "ripple": 1 }, "seam": false }
+      "grass": {
+        "tones": [
+          "ground-dark",
+          "ground",
+          "ground-light",
+          "ground-lighter"
+        ],
+        "decorChance": 0.12,
+        "decor": {
+          "tuft": 0.7,
+          "pebble": 0.3
+        },
+        "seam": false
+      },
+      "dirt": {
+        "tones": [
+          "dirt-dark",
+          "dirt",
+          "dirt-light"
+        ],
+        "decorChance": 0.06,
+        "decor": {
+          "pebble": 1
+        },
+        "seam": false
+      },
+      "stone": {
+        "tones": [
+          "stone-dark",
+          "stone",
+          "stone-light"
+        ],
+        "decorChance": 0,
+        "decor": {},
+        "seam": true
+      },
+      "shallow_water": {
+        "tones": [
+          "water",
+          "water-light"
+        ],
+        "decorChance": 0.05,
+        "decor": {
+          "ripple": 1
+        },
+        "seam": false
+      }
     },
     "demoDirtM": 46,
     "demoDirtBand": 0.035,
@@ -72,17 +118,52 @@
       "id": "ENV_QINGQIU_OUTER_ATLAS_V001",
       "tilePx": 512,
       "tileMeters": 4,
-      "materials": { "grass": [0, 0], "dirt": [1, 0], "stone": [2, 0], "shallow_water": [3, 0] },
+      "materials": {
+        "grass": [
+          0,
+          0
+        ],
+        "dirt": [
+          1,
+          0
+        ],
+        "stone": [
+          2,
+          0
+        ],
+        "shallow_water": [
+          3,
+          0
+        ]
+      },
       "jitterStepM": 2.8,
       "jitterAmpM": 0.3,
       "transitionsNote": "过渡母块（P1-E06，art/map_ground/BATCH.md 切片表）：键 \"A>B\" 表示 A 材质在上半、B 在下半；外侧是 B 时客户端上下翻转。材质交界（营地边、路边、路进营地）沿外轮廓铺一圈过渡条带：只取母块 cropTop 到 cropBottom 这段（交界线居中），两头各 fade 比例渐隐到透明，与世界对齐的基础块自然融合；arcStepDeg 是路线轮廓圆角与端帽的分段角；maxMiter 是轮廓尖角处条带斜接长度上限（倍半宽）；sampleOutM 是判断外侧材质时向外取样的距离（米）。P1-C19 起轮廓抖动（上面 jitterStepM、jitterAmpM）改得更长更缓，免得条带折成锯齿；细的波浪边由母块自带",
       "transitions": {
-        "grass>dirt": [4, 0],
-        "grass>stone": [0, 1],
-        "grass>shallow_water": [1, 1],
-        "dirt>stone": [2, 1],
-        "dirt>shallow_water": [3, 1],
-        "stone>shallow_water": [4, 1]
+        "grass>dirt": [
+          4,
+          0
+        ],
+        "grass>stone": [
+          0,
+          1
+        ],
+        "grass>shallow_water": [
+          1,
+          1
+        ],
+        "dirt>stone": [
+          2,
+          1
+        ],
+        "dirt>shallow_water": [
+          3,
+          1
+        ],
+        "stone>shallow_water": [
+          4,
+          1
+        ]
       },
       "edge": {
         "cropTop": 0.25,
@@ -120,20 +201,29 @@
     "fpsBandMid": 30
   },
   "loot": {
-    "note": "地面掉落表现参数（P2-C13），只影响画面：品阶用光柱高度（beamHeightPx，世界像素，随镜头缩放）加名称标签表示，不只靠颜色（03_content/03 §7 末条：光柱高度按重要性分级）；颜色取 tokens 的 --q-*。ringRadiusM 地面圈半径（米）；beamWidthPx 光柱宽、beamAlpha 光柱透明度、coreAlpha 中线亮芯透明度；标签按屏幕像素固定大小：nameFontPx 名称字号、infoFontPx 归属与倒计时字号、labelGapPx 标签底边高于光柱顶的距离、ownerMarkPx 归属标记边长、strokePx 描边；labelBoxWidthPx、labelBoxHeightPx 是一块标签占的框，挨得近的掉落按它往上错开，最多 labelMaxLift 级",
-    "beamHeightPx": { "fan": 14, "ling": 24, "bao": 38, "xian": 56, "shen": 80 },
+    "note": "地面掉落表现参数（P2-C13），只影响画面：品阶用光柱高度（beamHeightPx，世界像素，随镜头缩放）加名称标签表示，不只靠颜色（03_content/03 §7 末条：光柱高度按重要性分级）；颜色取 tokens 的 --q-*。ringRadiusM 地面圈半径（米）；beamWidthPx 光柱宽、beamAlpha 光柱透明度、coreAlpha 中线亮芯透明度；标签按屏幕像素固定大小：nameFontPx 名称字号、infoFontPx 归属与倒计时字号、labelGapPx 标签底边高于光柱顶的距离、ownerMarkPx 归属标记边长、strokePx 描边；labelBoxWidthPx、labelBoxHeightPx 是一块标签占的框，挨得近的掉落按它往上错开，最多 labelMaxLift 级。2026-12-02 总指挥意见：名称与第二行字号按屏幕像素不低于 14（nameFontPx 16、infoFontPx 14），名称带深色底衬（backingPadPx 内边距、backingAlpha 不透明度）；第二行平时不显示，只在悬停、选中或自己的高价值物快到期时显示；hoverHalfWidthPx 是悬停判定的半宽（屏幕像素，竖条从地面圈到标签顶）",
+    "beamHeightPx": {
+      "fan": 14,
+      "ling": 24,
+      "bao": 38,
+      "xian": 56,
+      "shen": 80
+    },
     "beamWidthPx": 5,
     "beamAlpha": 0.45,
     "coreAlpha": 0.9,
     "ringRadiusM": 0.3,
-    "nameFontPx": 15,
-    "infoFontPx": 12,
+    "nameFontPx": 16,
+    "infoFontPx": 14,
     "labelGapPx": 3,
     "ownerMarkPx": 7,
     "strokePx": 3,
     "labelBoxWidthPx": 140,
     "labelBoxHeightPx": 34,
-    "labelMaxLift": 4
+    "labelMaxLift": 4,
+    "hoverHalfWidthPx": 40,
+    "backingPadPx": 4,
+    "backingAlpha": 0.72
   },
   "damageNumbers": {
     "note": "伤害数字表现参数（P1-C11），只影响画面。lifetimeMs 存活时长；risePx 上升像素；driftPx 横向漂移最大像素（方向由本地表现随机决定）；fontPx、critFontPx 字号；critPopScale 暴击起始放大倍数；maxActive 同时存在上限（超出时最旧的先消失）；aboveOverheadGapPx 数字底边高于名字顶部的像素；stackWindowMs 同一目标的数字算一串的时间窗口；stackStepXPx、stackStepYPx 串内相邻数字的横向、纵向错开像素；stackColumns 横向错开循环的列数",

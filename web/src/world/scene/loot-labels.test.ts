@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isUrgent, protectLeftS, secondsLeft, type LootDrop } from "../../app/panels/loot/loot-model";
 import config from "../render-config.json";
-import { beamHeightPx, groundLootOf, lootLabelOf, stackLootLabels, visibleGroundLoot, type GroundLoot } from "./loot-labels";
+import { worldToScreen } from "../projection";
+import { beamHeightPx, groundLootOf, hoveredLoot, lootInfoVisible, lootLabelOf, stackLootLabels, visibleGroundLoot, type GroundLoot } from "./loot-labels";
 
 const NOW = 2_000_000;
 const WARN = 30_000;
@@ -102,5 +103,38 @@ describe("与拾取列表同一口径（世界分包不引用拾取列表的运�
       expect(l.totalLeftS, String(t)).toBe(secondsLeft(d.expiresAtMs, t));
       expect(l.urgent, String(t)).toBe(isUrgent(d, t, WARN));
     }
+  });
+});
+
+// 总指挥意见（P2-C13）：名称常显且不小于 14 号；第二行（归属、保护、剩余）平时不显示，
+// 只在鼠标悬停、选中，或物品属于自己且快到期时显示。
+describe("第二行的显示条件", () => {
+  it("平时不显示；悬停或选中时显示", () => {
+    const l = lootLabelOf(drop("a"), NOW, WARN);
+    expect(lootInfoVisible(l, false)).toBe(false);
+    expect(lootInfoVisible(l, true)).toBe(true);
+  });
+
+  it("自己的高价值物快到期：不悬停也显示", () => {
+    const l = lootLabelOf(drop("a", { highValue: true, expiresAtMs: NOW + 10_000 }), NOW, WARN);
+    expect(lootInfoVisible(l, false)).toBe(true);
+  });
+
+  it("名称与第二行的字号按屏幕像素不小于 14", () => {
+    expect(config.loot.nameFontPx).toBeGreaterThanOrEqual(14);
+    expect(config.loot.infoFontPx).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe("鼠标悬停在哪件掉落上", () => {
+  it("指针落在光柱与标签那一竖条里算悬停；离开为 null；重叠时取近的（后画的）", () => {
+    const a = drop("a", { xM: 10, yM: 10 });
+    const b = drop("b", { xM: 30, yM: 30 });
+    const foot = worldToScreen({ x: 10, y: 10 });
+    expect(hoveredLoot([a, b], { sx: foot.sx, sy: foot.sy - 5 }, 1, NOW)).toBe("a");
+    expect(hoveredLoot([a, b], { sx: foot.sx + 500, sy: foot.sy }, 1, NOW)).toBeNull();
+    expect(hoveredLoot([a, b], null, 1, NOW)).toBeNull();
+    const near = drop("near", { xM: 9.9, yM: 9.9 });
+    expect(hoveredLoot([a, near], { sx: foot.sx, sy: foot.sy - 5 }, 1, NOW)).toBe("near");
   });
 });

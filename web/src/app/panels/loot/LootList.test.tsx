@@ -58,13 +58,13 @@ describe("拾取列表（UI-HUD-004）", () => {
     expect(container.querySelector("[data-screen='UI-HUD-004']")).toBeNull();
   });
 
-  it("每条显示名称、品阶（文字，不只靠颜色）、归属、归属剩余与总剩余时间", () => {
+  it("每条显示名称、品阶（文字，不只靠颜色）、归属与总剩余时间；自己的掉落不显示保护剩余（保护挡的是别人）", () => {
     show(ready([drop("a")]));
     const r = row("a");
     expect(r.textContent).toContain("item-a");
     expect(r.dataset["quality"]).toBe("bao");
     expect(r.textContent).toContain(tl("loc.ui.loot.owner.self"));
-    expect(r.textContent).toContain(tl("loc.ui.loot.protect", { seconds: 20 }));
+    expect(r.textContent).not.toContain(tl("loc.ui.loot.protect", { seconds: 20 }));
     expect(r.textContent).toContain(tl("loc.ui.loot.expire", { seconds: 100 }));
   });
 
@@ -99,7 +99,9 @@ describe("拾取列表（UI-HUD-004）", () => {
     expect(btn.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(btn);
     expect(onPick).not.toHaveBeenCalled();
-    expect(r.textContent).toContain(tl("loc.ui.loot.block.protected", { seconds: 20 }));
+    // 行里写短语，完整原因在悬停提示里。
+    expect(r.textContent).toContain(tl("loc.ui.loot.protect", { seconds: 20 }));
+    expect(r.title).toBe(tl("loc.ui.loot.block.protected", { seconds: 20 }));
     expect(r.textContent).toContain(tl("loc.ui.loot.owner.other"));
   });
 
@@ -110,7 +112,8 @@ describe("拾取列表（UI-HUD-004）", () => {
     fireEvent.click(pickAll());
     expect(onPick).not.toHaveBeenCalled();
     expect(onPickAll).not.toHaveBeenCalled();
-    expect(row("a").textContent).toContain(tl("loc.ui.loot.block.bag_full"));
+    // 背包满由顶部横幅说明，行里不重复；完整原因在悬停提示里。
+    expect(row("a").title).toBe(tl("loc.ui.loot.block.bag_full"));
     expect(row("a").textContent).toContain(tl("loc.ui.loot.expire", { seconds: 100 }));
   });
 
@@ -150,5 +153,15 @@ describe("拾取列表（UI-HUD-004）", () => {
     cleanup();
     show({ phase: "disabled", disabledReason: "y" });
     expect(screen.getByTestId("loot-list").textContent).toContain("y");
+  });
+});
+
+describe("拾取列表的行（总指挥意见：每条压成两行）", () => {
+  it("每条两行：第一行品阶标记、名称、品阶与绑定，第二行归属与状态；按钮在行外靠右", () => {
+    show(ready([drop("a")]));
+    const r = row("a");
+    expect(r.querySelectorAll(".hud-loot__line").length).toBe(2);
+    expect(r.querySelector(".hud-loot__line:first-child .hud-loot__name")).not.toBeNull();
+    expect(r.querySelector(".hud-loot__line:last-child .hud-loot__owner")).not.toBeNull();
   });
 });
