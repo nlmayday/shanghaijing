@@ -22,6 +22,18 @@ describe("物品格角标（P2-C02）", () => {
     expect(label).toMatch(/新获得/u);
   });
 
+  it("三个标记同时出现也少遮图标：只有“绑”是文字角标；“新”是角上小圆点；“待处理”是格子状态（虚线边框加灰色遮罩与小标记）", () => {
+    render(<ItemSlot view="ready" item={{ name: "玄铁剑", quality: "ling", bound: true, pending: true, isNew: true }} />);
+    const slot = screen.getByRole("button");
+    const texts = [...slot.querySelectorAll(".ui-slot__badge")].map((b) => b.textContent);
+    expect(texts).toEqual(["绑"]);
+    const dot = slot.querySelector("[data-badge='new']");
+    expect(dot?.classList.contains("ui-slot__dot")).toBe(true);
+    expect(dot?.textContent).toBe("");
+    expect(slot.getAttribute("data-pending")).toBe("true");
+    expect(slot.querySelector("[data-badge='pending']")?.textContent).toBe("");
+  });
+
   it("没有标记时不画角标", () => {
     render(<ItemSlot view="ready" item={{ name: "玄铁剑", quality: "fan" }} />);
     const slot = screen.getByRole("button");

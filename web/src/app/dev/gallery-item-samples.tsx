@@ -132,7 +132,8 @@ export function confirmSample(state: SampleState): ReactNode {
   const body = <p>{t("loc.ui.gallery.sample.confirm_body")}</p>;
   switch (state) {
     case "loading":
-      return <ConfirmDialog {...base} facts={facts} state="pending">{body}</ConfirmDialog>;
+      // 结果未知（断线、超时）时正在查询原请求的结果：确认、取消都不可用（P2-C02 验收意见）。
+      return <ConfirmDialog {...base} facts={facts} state="querying">{body}</ConfirmDialog>;
     case "empty":
       return <ConfirmDialog {...base} danger={false} state="idle">{<p>{t("loc.ui.gallery.sample.confirm_empty")}</p>}</ConfirmDialog>;
     case "error":

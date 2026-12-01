@@ -69,34 +69,56 @@
   text-shadow: var(--sh-raised);
 }
 
-/* 右上角文字角标竖排：绑定（警示色）、新获得（信息色）、待处理（强调色）。 */
-/* 角标从右上角起横排，放不下再换行（一行两个），三个角标也不出格子。 */
-.ui-slot__badges {
+/* 标记尽量少遮图标（主体至少露出七成）：只有“绑”是右上角文字角标。 */
+.ui-slot__badge {
   position: absolute;
   top: 0;
   right: 0;
-  display: flex;
-  flex-flow: row-reverse wrap;
-  align-content: flex-start;
-  gap: var(--border-hairline);
-  max-width: 100%;
-}
-
-.ui-slot__badge {
   padding: 0 var(--border-thick);
-  border-radius: var(--r-sm);
+  border-radius: 0 0 0 var(--r-sm);
   background: var(--c-warn);
   color: var(--c-on-accent);
   font-size: var(--fs-body);
   line-height: var(--lh-tight);
 }
 
-.ui-slot__badge--new {
+/* 新获得：左上角品阶标记右侧的小圆点（信息色）。 */
+.ui-slot__dot {
+  position: absolute;
+  top: var(--sp-1);
+  left: calc(var(--sp-1) * 4);
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: var(--r-pill);
   background: var(--c-info);
+  box-shadow: 0 0 0 var(--border-hairline) var(--c-ink);
 }
 
-.ui-slot__badge--pending {
-  background: var(--c-accent);
+/* 待处理：格子状态——虚线边框、灰色遮罩，右下角一枚三点小标记（等待服务端结果，不能再操作）。 */
+.ui-slot[data-pending] {
+  border-style: dashed;
+}
+
+.ui-slot[data-pending]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-scrim);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* 底边居中：右下是数量、左下是锁，不互相压。 */
+.ui-slot__pending {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-1);
+  transform: translateX(-50%);
+  z-index: 1;
+  width: var(--sp-3);
+  height: var(--sp-1);
+  background: radial-gradient(circle, var(--c-text) 45%, transparent 50%) 0 0 / var(--sp-1) var(--sp-1) repeat-x;
 }
 
 .ui-slot__lock {

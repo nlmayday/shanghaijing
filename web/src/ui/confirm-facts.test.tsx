@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../i18n";
 import { sequentialRequestIds } from "../net/request-id";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RequestIdProvider } from "./request-context";
@@ -29,6 +30,30 @@ describe("确认框：对象、数量、费用、结果（P2-C02）", () => {
       ),
     );
     expect(screen.getAllByRole("term").map((n) => n.textContent)).toEqual(["对象", "结果"]);
+  });
+
+  it("错误态：取消与确认同在按钮行，错误信息在按钮行下方（与其他状态排版一致）", () => {
+    render(withIds(<ConfirmDialog title="分解" facts={facts} state="error" errorText="分解未完成：商品已售罄。灵石没有变化。" onConfirm={() => undefined} onCancel={() => undefined}>{null}</ConfirmDialog>));
+    const row = screen.getByRole("dialog").querySelector(".ui-dialog__actions");
+    expect(row?.querySelectorAll("button")).toHaveLength(2);
+    expect(row?.textContent).not.toContain("售罄");
+    const note = screen.getByRole("alert");
+    expect(note.textContent).toContain("售罄");
+    expect(note.closest(".ui-dialog__actions")).toBeNull();
+  });
+
+  it("查询结果中（未知结果）：确认禁用并显示“正在查询结果”，点了不发；取消与 Esc 也不生效", () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(withIds(<ConfirmDialog title="分解" facts={facts} state="querying" onConfirm={onConfirm} onCancel={onCancel}>{null}</ConfirmDialog>));
+    const confirm = screen.getByRole("button", { name: /确认/u });
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(confirm);
+    fireEvent.click(screen.getByRole("button", { name: /取消/u }));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain(t("loc.ui.confirm.querying"));
   });
 
   it("Esc 只取消、从不确认；进行中确认按钮重复点击不再发出", () => {
