@@ -57,7 +57,7 @@ design/              设计文档库（只在开发机上，不进 git）
 2. 读“依据”里的设计章节。
 3. 先写“测试先行”里的测试，运行，确认它们失败。
 4. 写实现，让测试通过。
-5. 检查（DEC-2026-134）：开发中随时跑 `make check-quick`（只查相对 `origin/main` 的改动范围，秒级到分钟级）；**推送前跑一次完整 `make check`**。变基到最新 `main` 之后**只跑** `make check-quick SINCE=<变基前的 origin/main 提交>`（范围＝自己的改动＋新进来的改动）；仅当新进来的提交动了 `proto/`、`server/internal/platform/`、`server/internal/rules/`、`server/go.mod`、`Makefile`、`web/budget.config.json` 时才重跑完整 `make check`（`check-quick` 发现这种情况会自动改跑完整检查）。
+5. 检查（DEC-2026-134）：开发中随时跑 `make check-quick`（只查相对 `origin/main` 的改动范围，秒级到分钟级）；**推送前跑一次完整 `make check`**（含 data-check；`check-quick` 在 `data/` 有改动时也跑它）。变基到最新 `main` 之后**只跑** `make check-quick SINCE=<变基前的 origin/main 提交>`（范围＝自己的改动＋新进来的改动）；仅当新进来的提交动了 `proto/`、`server/internal/platform/`、`server/internal/rules/`、`server/go.mod`、`Makefile`、`web/budget.config.json` 时才重跑完整 `make check`（`check-quick` 发现这种情况会自动改跑完整检查）。
 6. 提交并合入 `main`，勾掉任务。
 7. 发现设计文档有矛盾或缺口：不改设计文档，不自己发明规则，在 `docs/tasks/ISSUES.md` 登记，先做不受影响的部分。
 

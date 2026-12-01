@@ -27,6 +27,9 @@ type scopeResult struct {
 	Web    bool     // the front end has to be checked
 	Full   bool     // incoming commits touched shared code: run the full make check
 	NoRace []string // the GoPkgs that also run without -race
+	// DataCheck: the change set touches data/ (config, schema, maps), so
+	// make data-check runs (DEC-2026-153).
+	DataCheck bool
 }
 
 const serverPrefix = "server/"
@@ -38,6 +41,9 @@ var goAllPaths = []string{"server/go.mod", "server/go.sum", "Makefile", "proto/"
 // webPaths are changes that need the TypeScript checks.
 var webPaths = []string{"web/", "ops/", "e2e/", "proto/", "tools/assetpack/", "tools/placeholder/",
 	"pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", "Makefile"}
+
+// dataCheckPaths are changes that make check-quick run data-check.
+var dataCheckPaths = []string{"data/"}
 
 // fullTriggerPaths: when an incoming commit touches one of these, the rebased
 // branch needs the full check (AGENTS.md section 3, step 5).
@@ -85,6 +91,8 @@ func computeScope(changed, incoming []string, pkgs []pkgInfo, noRace []string) s
 		GoAll: anyPath(changed, goAllPaths),
 		Web:   anyPath(changed, webPaths),
 		Full:  anyPath(incoming, fullTriggerPaths),
+
+		DataCheck: anyPath(changed, dataCheckPaths),
 	}
 	dirs := map[string]bool{}
 	dependents := map[string][]string{}
@@ -138,8 +146,8 @@ func boolInt(b bool) int {
 
 // printScope writes the result as shell/make assignments.
 func printScope(out io.Writer, r scopeResult) {
-	fmt.Fprintf(out, "GO_ALL=%d\nGO_PKGS=%s\nGO_NORACE=%s\nWEB=%d\nFULL=%d\n",
-		boolInt(r.GoAll), strings.Join(r.GoPkgs, " "), strings.Join(r.NoRace, " "), boolInt(r.Web), boolInt(r.Full))
+	fmt.Fprintf(out, "GO_ALL=%d\nGO_PKGS=%s\nGO_NORACE=%s\nWEB=%d\nFULL=%d\nDATA_CHECK=%d\n",
+		boolInt(r.GoAll), strings.Join(r.GoPkgs, " "), strings.Join(r.NoRace, " "), boolInt(r.Web), boolInt(r.Full), boolInt(r.DataCheck))
 }
 
 // listPackages reads the server module's package graph with go list.

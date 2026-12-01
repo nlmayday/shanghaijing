@@ -70,7 +70,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 
 .PHONY: help check check-quick check-main check-go-lint check-go-tests check-web check-misc \
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
-	check-imports check-forbid check-ts check-size check-bench check-selftest \
+	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
 	test test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
@@ -82,7 +82,7 @@ help: ## 列出全部目标
 
 # ---------------------------------------------------------------- 检查
 
-check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）
+check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试、data-check。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）
 	@mkdir -p $(CHECK_LOG_DIR) && rm -f $(CHECK_LOG_DIR)/*.log $(CHECK_LOG_DIR)/summary.tsv
 	@rc=0; \
 	$(MAKE) -s -k -j4 check-go-lint check-go-tests check-web check-misc || rc=1; \
@@ -104,13 +104,17 @@ check-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
 
 check-misc:
-	@rc=0; for t in guard scripts; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+	@rc=0; for t in guard scripts data; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+
+# data-check 作为检查步骤（DEC-2026-153③）：完整 make check 总跑，check-quick 在 data/ 有改动时跑。
+check-data:
+	@$(MAKE) -s data-check
 
 # ---- 日常检查：只查改动涉及的部分（DEC-2026-134）。范围由 shj-check scope 算（server/cmd/shj-check/scope.go）。
 # SINCE：上一次完整检查通过时的提交（变基后填变基前的 origin/main），范围＝自己的改动＋新进来的改动；
 # 新进来的提交动了 proto/、server/internal/platform/、server/internal/rules/、server/go.mod、Makefile、
 # web/budget.config.json 时，check-quick 自动改跑完整 make check。
-check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，导入方向、禁用调用、gofmt、guard 总跑；SINCE=<提交> 指定起点
+check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，data/ 有改动才跑 data-check，导入方向、禁用调用、gofmt、guard 总跑；SINCE=<提交> 指定起点
 	@tools/checks/quick.sh
 
 check-main: ## 兜底：在 main 上跑全量检查（主持人约每合入 5 个提交跑一次，失败立即停合入先修）
@@ -191,6 +195,7 @@ check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、
 	tools/checks/guard_test.sh
 	tools/crosscheck/design_check_test.sh
 	deploy/deploy_test.sh
+	tools/checks/data_step_test.sh
 
 hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
 	git config core.hooksPath tools/hooks

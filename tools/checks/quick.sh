@@ -4,6 +4,7 @@
 #   起点 SINCE：变基后填变基前的 origin/main 提交，范围就是自己的改动加新进来的改动
 #   范围由 shj-check scope 计算（Go 包及依赖它们的包；前端要不要跑；新进来的提交是否要求完整检查）
 # 总跑的秒级检查：gofmt、导入方向、禁用调用、公开仓库检查。
+# data/ 下有改动时另跑 data-check（check-data 步骤，DEC-2026-153③）。
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -44,6 +45,7 @@ GO_PKGS="$(sed -n 's/^GO_PKGS=//p' <<<"${scope}")"
 GO_NORACE="$(sed -n 's/^GO_NORACE=//p' <<<"${scope}")"
 WEB="$(sed -n 's/^WEB=//p' <<<"${scope}")"
 FULL="$(sed -n 's/^FULL=//p' <<<"${scope}")"
+DATA_CHECK="$(sed -n 's/^DATA_CHECK=//p' <<<"${scope}")"
 
 if [ "${FULL}" = 1 ]; then
 	echo "check-quick: 新进来的提交动了 proto/、platform、rules、go.mod、Makefile 或 budget 配置，改跑完整 make check"
@@ -54,11 +56,14 @@ n_changed="$(wc -l <"${log_dir}/changed.txt" | tr -d ' ')"
 n_pkgs="$(wc -w <<<"${GO_PKGS}" | tr -d ' ')"
 if [ "${GO_ALL}" = 1 ]; then go_desc="全部包"; else go_desc="${n_pkgs} 个包"; fi
 if [ "${WEB}" = 1 ]; then web_desc="跑"; else web_desc="跳过"; fi
-echo "check-quick: 起点 ${since:0:10}，${n_changed} 个改动文件；Go ${go_desc}，前端${web_desc}"
+if [ "${DATA_CHECK}" = 1 ]; then data_desc="跑"; else data_desc="跳过"; fi
+echo "check-quick: 起点 ${since:0:10}，${n_changed} 个改动文件；Go ${go_desc}，前端${web_desc}，data-check ${data_desc}"
 
 targets=(check-quick-fast)
 if [ "${GO_ALL}" = 1 ] || [ -n "${GO_PKGS}" ]; then targets+=(check-quick-go); fi
 if [ "${WEB}" = 1 ]; then targets+=(check-quick-web); fi
+# DEC-2026-153③：data/ 下有改动就跑 data-check。
+if [ "${DATA_CHECK}" = 1 ]; then targets+=(check-data); fi
 
 rc=0
 make -s -k -j3 "${targets[@]}" GO_ALL="${GO_ALL}" GO_PKGS="${GO_PKGS}" GO_NORACE="${GO_NORACE}" || rc=1
