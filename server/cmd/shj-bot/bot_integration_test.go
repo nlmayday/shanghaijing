@@ -1,0 +1,258 @@
+package main
+
+// Integration tests against the deployed server on the dev machine
+// (make test). The target is SHJ_BOT_BASE_URL or http://$SHJ_DEV_HOST:18020;
+// without either the tests skip, and fail when SHJ_TEST_REQUIRE_STORES=1
+// (make test requires the dev machine). Bot accounts come from the pool
+// file SHJ_BOT_ACCOUNTS (registration is limited per IP per hour).
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+type itEnv struct {
+	base string
+	e    *env
+	mu   sync.Mutex // guards pool and used: the suites run in parallel
+	pool *pool
+	used map[string]bool
+}
+
+var (
+	itOnce   sync.Once
+	itShared *itEnv
+	itErr    error
+)
+
+// integration runs only on the make test path (SHJ_TEST_REQUIRE_STORES=1,
+// target from SHJ_DEV_HOST) or with an explicit SHJ_BOT_BASE_URL; make
+// check exports SHJ_DEV_HOST too, so the host alone does not enable it.
+func integration(t *testing.T) *itEnv {
+	t.Helper()
+	base := os.Getenv("SHJ_BOT_BASE_URL")
+	required := os.Getenv("SHJ_TEST_REQUIRE_STORES") == "1"
+	if base == "" && required && os.Getenv("SHJ_DEV_HOST") != "" {
+		base = "http://" + os.Getenv("SHJ_DEV_HOST") + ":18020"
+	}
+	if base == "" {
+		if required {
+			t.Fatal("make test 要连开发机：没有 SHJ_DEV_HOST / SHJ_BOT_BASE_URL")
+		}
+		t.Skip("集成测试只在 make test（SHJ_TEST_REQUIRE_STORES=1）或给了 SHJ_BOT_BASE_URL 时运行")
+	}
+	if testing.Short() {
+		t.Skip("-short")
+	}
+	itOnce.Do(func() {
+		e, err := loadEnv(filepath.Join("..", "..", "..", "data"), "w01")
+		if err != nil {
+			itErr = err
+			return
+		}
+		file := os.Getenv("SHJ_BOT_ACCOUNTS")
+		if file == "" {
+			file = filepath.Join(os.TempDir(), "shj-bot-test-accounts.json")
+		}
+		p, err := loadPool(file)
+		if err != nil {
+			itErr = err
+			return
+		}
+		itShared = &itEnv{base: base, e: e, pool: p, used: map[string]bool{}}
+	})
+	if itErr != nil {
+		t.Fatal(itErr)
+	}
+	return itShared
+}
+
+// reserve takes a ready pool account no other test of this run uses.
+func (it *itEnv) reserve() (poolAccount, bool) {
+	it.mu.Lock()
+	defer it.mu.Unlock()
+	got := it.pool.take(1, it.used)
+	if len(got) == 0 {
+		return poolAccount{}, false
+	}
+	it.used[got[0].Name] = true
+	return got[0], true
+}
+
+// fresh records a new account (password kept before registering).
+func (it *itEnv) fresh(t *testing.T) poolAccount {
+	t.Helper()
+	it.mu.Lock()
+	defer it.mu.Unlock()
+	a := poolAccount{Name: accountName(labelOr(""), len(it.pool.Accounts)), Password: newPassword()}
+	it.pool.add(a)
+	it.used[a.Name] = true
+	if err := it.pool.save(); err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
+func (it *itEnv) keep(a poolAccount) {
+	it.mu.Lock()
+	defer it.mu.Unlock()
+	it.pool.add(a)
+	_ = it.pool.save()
+}
+
+// account brings a pool account into the world, registering a new one when
+// the pool is short.
+func (it *itEnv) account(t *testing.T, ctx context.Context) *session {
+	t.Helper()
+	cfg := sessionConfig{base: it.base, build: "shj-bot-test", seed: uint64(time.Now().UnixNano())}
+	a, ok := it.reserve()
+	register := !ok
+	if register {
+		a = it.fresh(t)
+	}
+	s := newSession(cfg, a, newStats())
+	t.Cleanup(s.closeConn)
+	if err := setup(ctx, s, register, cfg.seed); err != nil {
+		t.Fatalf("account %s (register %v): %v", a.Name, register, err)
+	}
+	it.keep(s.acct)
+	return s
+}
+
+// One bot does the whole script: register, log in, create a character,
+// enter the world, walk a route, attack the nearest monster, die, respawn,
+// drop the connection and resume (P1-D09 测试先行 1; P1-B11 resume).
+func TestBotFullScript(t *testing.T) {
+	t.Parallel()
+	it := integration(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
+	defer cancel()
+	s := newSession(sessionConfig{base: it.base, build: "shj-bot-test", seed: 11}, it.fresh(t), newStats())
+	t.Cleanup(s.closeConn)
+	r, err := fullScript(ctx, it.e, s, true, it.reserve)
+	if s.charID != "" {
+		it.keep(s.acct)
+	}
+	if err != nil {
+		t.Fatalf("script: %v (so far %+v) counters %v", err, r, s.stats.summary().Counters)
+	}
+	t.Logf("script: %+v counters %v", r, s.stats.summary().Counters)
+	if !r.Registered && !r.RegisterLimited {
+		t.Error("registration neither succeeded nor was rate limited")
+	}
+	if !r.Entered || !r.Walked {
+		t.Errorf("entered %v walked %v", r.Entered, r.Walked)
+	}
+	if r.DamageDealt == 0 {
+		t.Error("no damage dealt to a monster")
+	}
+	if !r.Died || !r.Respawned {
+		t.Errorf("died %v respawned %v", r.Died, r.Respawned)
+	}
+	if !r.Resumed || !r.ResumeSeqKnown {
+		t.Errorf("resumed %v seq known %v", r.Resumed, r.ResumeSeqKnown)
+	}
+	if r.PositionKeptMm > 1000 {
+		t.Errorf("position moved %d mm across the reconnect", r.PositionKeptMm)
+	}
+	if r.NonLagRejections != 0 {
+		t.Errorf("%d non-LAG movement rejections during normal play", r.NonLagRejections)
+	}
+}
+
+// Illegal movement: over speed, a burst big displacement, a coordinate
+// jump, through a wall, across a corner, and an extra slack on every
+// segment are each refused and pulled back (SEC-001, SEC-002, SEC-007).
+func TestIllegalMovementSuite(t *testing.T) {
+	t.Parallel()
+	it := integration(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	s := it.account(t, ctx)
+	results, err := illegalMoveSuite(ctx, it.e, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"SEC-001 over speed", "SEC-001 burst displacement", "SEC-001 coordinate jump",
+		"SEC-002 through wall", "SEC-002 across corner", "SEC-007 slack per segment"}
+	var names []string
+	for _, r := range results {
+		names = append(names, r.Name)
+		t.Logf("%s: got %v, correction %d mm from the illegal position", r.Name, r.Got, r.PulledBackMm)
+		hit := false
+		for _, g := range r.Got {
+			hit = hit || slices.Contains(r.Want, g)
+		}
+		if !hit {
+			t.Errorf("%s: corrections %v, want one of %v", r.Name, r.Got, r.Want)
+		}
+		// The correction goes back to the last accepted position: at least
+		// one illegal step (≥ 500 mm in every case) away from the claim.
+		if r.PulledBackMm < 500 {
+			t.Errorf("%s: correction only %d mm from the illegal position: not pulled back", r.Name, r.PulledBackMm)
+		}
+	}
+	if !slices.Equal(names, want) {
+		t.Errorf("cases = %v, want %v", names, want)
+	}
+}
+
+// Weak network: 300 ms one-way delay and 8 % loss on the uplink, normal
+// movement for two minutes: no rejection other than LAG (SEC-004).
+func TestWeakNetworkSuite(t *testing.T) {
+	t.Parallel()
+	it := integration(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	s := it.account(t, ctx)
+	rej, err := weakNetSuite(ctx, it.e, s, 2*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("counters %v", s.stats.summary().Counters)
+	if rej == nil {
+		t.Fatal("weak network suite returned no tally")
+	}
+	for reason, n := range rej {
+		if reason != "LAG" && n > 0 {
+			t.Errorf("%d %s rejections under 300 ms / 8%% loss", n, reason)
+		}
+	}
+	if s.stats.summary().Counters["move.intents"] < 20 {
+		t.Errorf("only %d move intents sent; the bot did not really move", s.stats.summary().Counters["move.intents"])
+	}
+}
+
+// Over-rate: move intents and skill submits sent beyond their buckets are
+// dropped or refused and the connection is finally closed (SEC-005, the
+// two classes of P1).
+func TestOverrateSuite(t *testing.T) {
+	t.Parallel()
+	it := integration(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+	s := it.account(t, ctx)
+	for _, class := range []string{classMove, classSkill} {
+		r, err := overrateSuite(ctx, s, class)
+		if err != nil {
+			t.Fatalf("%s: %v", class, err)
+		}
+		t.Logf("%s flood: %+v", class, r)
+		if r.Disconnect != pb.ErrorCode_ERROR_CODE_RATE_ABUSE_DISCONNECTED {
+			t.Errorf("%s flood: disconnect %v, want RATE_ABUSE_DISCONNECTED", class, r.Disconnect)
+		}
+		if class == classSkill && r.RateLimited == 0 {
+			t.Errorf("skill flood: no RATE_LIMITED refusal before the disconnect")
+		}
+		if r.Sent == 0 {
+			t.Errorf("%s flood sent nothing", class)
+		}
+	}
+}

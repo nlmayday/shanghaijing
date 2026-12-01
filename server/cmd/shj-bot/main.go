@@ -1,0 +1,41 @@
+// Command shj-bot drives bots through the real account HTTP interface and
+// the WebSocket protocol (P1-D09), and turns their output into a load
+// report (shj-bot report, P1-D13).
+//
+//	shj-bot run       -n 100 -duration 10m -behavior hunt -out run.json
+//	shj-bot provision -n 100     register bot accounts into the pool, paced
+//	                             by the per-IP registration limit
+//	shj-bot report    -run run.json -server server.json -out report.md
+//
+// The target site comes from -base, SHJ_BOT_BASE_URL, or
+// http://$SHJ_DEV_HOST:18020 (the player nginx entry, deploy/PORTS.md).
+// Bot accounts live in a local pool file outside git (-accounts,
+// SHJ_BOT_ACCOUNTS, default var/bot/accounts.json); passwords never leave it.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+)
+
+func main() {
+	os.Exit(dispatch(os.Args[1:], os.Stdout, os.Stderr, os.Getenv))
+}
+
+func dispatch(args []string, out, errOut io.Writer, getenv func(string) string) int {
+	if len(args) == 0 {
+		fmt.Fprintln(errOut, "用法：shj-bot run|provision|report [参数]")
+		return 2
+	}
+	switch args[0] {
+	case "run":
+		return cmdRun(args[1:], out, errOut, getenv)
+	case "provision":
+		return cmdProvision(args[1:], out, errOut, getenv)
+	case "report":
+		return cmdReport(args[1:], out, errOut)
+	}
+	fmt.Fprintf(errOut, "未知子命令 %q\n", args[0])
+	return 2
+}

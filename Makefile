@@ -48,7 +48,9 @@ REDIS_PORT := 18379
 SECRETS_DIR := $(if $(MAIN_WT),$(MAIN_WT),$(CURDIR))/deploy
 DB_PASSWORD = $$(tr -d '[:space:]' < '$(SECRETS_DIR)/.db-password')
 REDIS_PASSWORD = $$(tr -d '[:space:]' < '$(SECRETS_DIR)/.redis-password')
-STORE_ENV = SHJ_TEST_REQUIRE_STORES=1 \
+# 机器人账号池（P1-D09）：注册按 IP 每小时限次，账号存在主检出目录的 var/bot/（不进 git），各 worktree 共用。
+BOT_ACCOUNTS := $(if $(MAIN_WT),$(MAIN_WT),$(CURDIR))/var/bot/accounts.json
+STORE_ENV = SHJ_TEST_REQUIRE_STORES=1 SHJ_BOT_ACCOUNTS='$(BOT_ACCOUNTS)' \
 	SHJ_TEST_DATABASE_URL="postgres://shj:$(DB_PASSWORD)@$(SHJ_DEV_HOST):$(DB_PORT)/shj?sslmode=disable" \
 	SHJ_TEST_REDIS_URL="redis://:$(REDIS_PASSWORD)@$(SHJ_DEV_HOST):$(REDIS_PORT)/1"
 OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQUIRE_STORES
@@ -72,7 +74,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
-	telemetry-tail run
+	telemetry-tail run bot bot-provision
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -218,7 +220,8 @@ test: ## 全部测试，含连接开发机 PostgreSQL 与 Redis 的集成测试
 	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）；离线请用 make test-offline"; exit 1; }
 	@test -s '$(SECRETS_DIR)/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy，或用 make test-offline"; exit 1; }
 	@$(MAKE) -s gen-ensure
-	@$(STORE_ENV) go -C $(GO_DIR) test -race -count=1 ./...
+	@# shj-bot 的连开发机套件（P1-D09）几个包并行合计数分钟，放宽 go test 默认的 10 分钟包超时
+	@$(STORE_ENV) go -C $(GO_DIR) test -race -count=1 -timeout 20m ./...
 	pnpm -r --if-present run test
 
 test-offline: gen-ensure ## 不连开发机的测试：集成测试跳过并说明原因
@@ -286,6 +289,15 @@ design-link: ## 在 git worktree 里把 design/ 和 art/ 链到 SHJ_DESIGN_DIR�
 
 maps: ## 烘焙全部地图（shj-mapbake）：data/maps/<id>/map.yaml → dist/maps/<id>/ 的 map.bake.json、map.probes.json、map.debug.svg（不进 git）；test_ 样例地图不跑距离类规则
 	go -C $(GO_DIR) run ./cmd/shj-mapbake -maps $(CURDIR)/data/maps -out $(CURDIR)/dist/maps -config $(CURDIR)/data/config -schema $(CURDIR)/data/schema
+
+bot: ## 机器人（P1-D09）：连开发机（SHJ_DEV_HOST:18020）跑 N 个机器人 DURATION 时长，BEHAVIOR=hunt|route，结果写到 reports/bot-run.json；账号取 var/bot/accounts.json，不够先 make bot-provision
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@mkdir -p $(REPORTS)
+	go -C $(GO_DIR) run ./cmd/shj-bot run -accounts '$(BOT_ACCOUNTS)' -n $${N:-10} -duration $${DURATION:-2m} -behavior $${BEHAVIOR:-hunt} -out ../$(REPORTS)/bot-run.json
+
+bot-provision: ## 机器人账号池补到 N 个（默认 100）：按每 IP 每小时注册上限节流，每个账号建好角色
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	go -C $(GO_DIR) run ./cmd/shj-bot provision -accounts '$(BOT_ACCOUNTS)' -n $${N:-100}
 
 telemetry-tail: ## 查看最近的埋点事件（P1-D10）：读 SHJ_TELEMETRY_DIR（默认 var/telemetry）最新一天的落盘文件，按发生时间排序；N=条数（默认 20），EVENT=只看某个事件名
 	@dir="$${SHJ_TELEMETRY_DIR:-var/telemetry}"; \

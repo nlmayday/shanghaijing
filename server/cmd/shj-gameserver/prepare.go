@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
-	"fmt"
 
+	"github.com/nlmayday/shanghaijing/server/cmd/internal/worldload"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
-	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
-	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
 )
@@ -72,15 +70,7 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 }
 
 func loadConfig(s settings) (*gamedata.Snapshot, error) {
-	reg, err := schema.Load(s.schemaDir)
-	if err != nil {
-		return nil, fmt.Errorf("加载 Schema %s：%w", s.schemaDir, err)
-	}
-	snap, err := (&gamedata.Loader{Schemas: reg, Clock: clock.System{}}).Load(s.configDir)
-	if err != nil {
-		return nil, fmt.Errorf("配置校验失败（%s）：%w", s.configDir, err)
-	}
-	return snap, nil
+	return worldload.Config(s.configDir, s.schemaDir)
 }
 
 func (p *prepared) bindAccount(words []string, realName account.RealNameChecker) error {
