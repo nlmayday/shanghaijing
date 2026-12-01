@@ -250,6 +250,30 @@ export async function pickHostile(page: Page, accept: (hp: { readonly hp: number
   throw new Error("切了一圈目标也没有选中符合条件的敌对怪");
 }
 
+/** 目标框里的距离（米）；没有目标或没显示距离时为 null。 */
+export async function targetDistance(page: Page): Promise<number | null> {
+  const text = (await page.getByTestId("hud-target").textContent()) ?? "";
+  const m = /距离\s*([\d.]+)\s*米/u.exec(text);
+  return m === null ? null : Number(m[1]);
+}
+
+/** 目标框与调试对象里同一只怪的距离差在这个范围内算对上（两边取样时刻不同）。 */
+const SAME_TARGET_M = 2;
+
+/** 切目标直到选中指定的那只怪（目标框不带实体 ID：按生命上限与离自己的距离对上）。 */
+export async function pickMonster(page: Page, id: string, tries = 12): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    const m = await monsterById(page, id);
+    if (m === undefined) throw new Error(`要选的怪 ${id} 不在视野里`);
+    const hp = await targetHp(page);
+    const d = await targetDistance(page);
+    if (hp !== null && d !== null && hp.hpMax === m.hpMax && Math.abs(d - dist(m, await position(page))) <= SAME_TARGET_M) return;
+    await cycleTarget(page);
+    await page.waitForTimeout(150);
+  }
+  throw new Error(`切了一圈目标也没有选中怪 ${id}`);
+}
+
 /** 选中目标后按 Space 普攻，直到目标生命下降。 */
 export async function hitTarget(page: Page, timeoutMs = 20_000): Promise<void> {
   const before = await targetHp(page);

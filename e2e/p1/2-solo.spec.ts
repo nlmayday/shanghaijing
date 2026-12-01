@@ -6,7 +6,7 @@ import { webBaseURL } from "../tests/targets";
 import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
 import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
-import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
+import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, pickMonster, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -227,7 +227,8 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   });
   expect(returning, "走到营地外空地之前怪物应已放弃追击、开始往刷怪带回走").toBe(true);
   // 回位途中再普攻：设计是回位中可选中但免伤（不回错误码，自动攻击也不停），所以只看生命不降。
-  if ((await targetHp(page)) === null) await pickHostile(page, (t) => t.hp < t.hpMax);
+  // 后端 6a37cde 起放弃追击即回满（回位时已是满血），所以按距离与生命上限选中正在回位的这只，不再按“受伤的怪”找。
+  await pickMonster(page, m.id);
   await page.keyboard.press("Space");
   // A 段（回位途中）：追着打，每 200 毫秒采样；怪不再往刷怪带走就结束，然后取消目标、离开，免得甲把它重新拉进战斗。
   const samples = await sampleReturn(page, m.id);
