@@ -136,14 +136,13 @@ func (c b05Cell) sides() (strong, weak build.ManualID) {
 }
 
 // softCounts counts each manual's distinct soft-counter candidates (as
-// either side) by opponent, opening and terrain: a candidate holding in
-// several bands or ends is one exception (DEC-2026-105③ registers pairs,
-// openings and terrains).
+// either side) by opponent and opening: a candidate holding in several
+// bands, ends or terrains is one exception, the terrains being its
+// evidence (DEC-2026-154③).
 func softCounts(cells []b05Cell, l bind.B05Lines) map[build.ManualID]int {
 	type key struct {
 		m, opp  build.ManualID
 		opening Opening
-		terrain Terrain
 	}
 	seen := map[key]bool{}
 	out := map[build.ManualID]int{}
@@ -151,7 +150,7 @@ func softCounts(cells []b05Cell, l bind.B05Lines) map[build.ManualID]int {
 		if c.judge(l) != judgeSoft {
 			continue
 		}
-		for _, k := range []key{{c.A, c.B, c.Opening, c.Terrain}, {c.B, c.A, c.Opening, c.Terrain}} {
+		for _, k := range []key{{c.A, c.B, c.Opening}, {c.B, c.A, c.Opening}} {
 			if !seen[k] {
 				seen[k] = true
 				out[k.m]++
@@ -220,6 +219,7 @@ func (e *CombatEnv) b05Notes(seeds int) []string {
 		fmt.Sprintf("地形为占位几何（ISS-175）：场地边长 %s 米；障碍为中点上 %s×%s 米矩形（近身开局时双方站在障碍一端外两个碰撞半径处）；目标圈圆心在中点、半径 %s 米",
 			metres(2*t.FieldHalf), metres(2*t.ObstacleHalfX), metres(2*t.ObstacleHalfY), metres(t.ObjectiveRadius)),
 		"目标争夺的计分口径设计未给（ISS-175）：只报告双方存活且在圈内的停留时长（每局平均），不改胜负",
+		"P1 门禁里 CBT-B05 出报告、不判定、不阻塞（DEC-2026-154②）：下列判定列只供 P2 复核参考",
 		"近身、开阔、固定策略即 P0 duel（P0 内核，不模拟位置），与 shj-sim duel 同种子逐字相同；其余组合走 P1-A21 位置内核",
 		"高水平策略：风筝（远程方保持在对方最近施放距离＋一个碰撞半径与自己普攻距离之间，技能空档后撤，被逼到边界时绕行）、贴身（近战方接近，位移技能优先）、打断（对方有可打断技能时打断技能优先，对方前摇中走进打断距离）、躲预警（按剩余前摇与移速判断能否走出预警区，能则走出并暂停出手）；内核策略接口不能单独扣住某个技能，故不能“留打断”",
 	}, e.gapNotes()...)

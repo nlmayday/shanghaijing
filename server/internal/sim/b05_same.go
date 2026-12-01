@@ -225,7 +225,7 @@ func counterOf(c b05Cell) string {
 
 func (e *CombatEnv) limitSection(cells []b05Cell) Section {
 	l := e.Ruler.B05
-	s := Section{Title: fmt.Sprintf("每功法软克制候选数（DEC-2026-105④：超过 %d 条即定位需调整；按对手、开局、地形计）", l.MaxSoft),
+	s := Section{Title: fmt.Sprintf("每功法软克制候选数（DEC-2026-105④：超过 %d 条即定位需调整；按对手与开局计，同一对不同地形算 1 条，DEC-2026-154③）", l.MaxSoft),
 		Columns: []string{"manual", "soft_candidates", "status"}}
 	counts := softCounts(cells, l)
 	for _, mi := range e.Matrix.Manuals {
