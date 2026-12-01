@@ -123,6 +123,12 @@
   color: var(--c-text-dim);
 }
 
+/* 横排时按钮不被说明文字挤成竖排两行。 */
+.tutorial-note .ui-button {
+  flex: none;
+  white-space: nowrap;
+}
+
 .tutorial-note[data-kind="error"] {
   border-color: var(--c-warn);
   color: var(--c-warn);
