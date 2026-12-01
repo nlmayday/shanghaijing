@@ -20,7 +20,8 @@ interface Live {
 
 export interface DamageLayer {
   /** 在受击者世界位置（米）的头顶（名字与血条之上）生成一批数字；同一目标短时间内的数字按序号错开。 */
-  spawn(targetId: bigint, specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number): void;
+  /** bodyPx：受击者实际身高（世界像素，名字条在它之上）；不知道时为 null，按 1.75 米。 */
+  spawn(targetId: bigint, specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number, bodyPx?: number | null): void;
   /** 界面系数（世界缩放的倒数）：数字的字号、偏移与飘动都乘它，屏幕上大小固定（P1 v0.1）。 */
   setUiScale(k: number): void;
   frame(nowMs: number): void;
@@ -52,9 +53,9 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
   };
 
   return {
-    spawn(targetId, specs, at, nowMs) {
+    spawn(targetId, specs, at, nowMs, bodyPx) {
       const foot = worldToScreen({ x: at.x, y: at.y });
-      const originY = floaterOriginY(foot.sy, uiScale);
+      const originY = floaterOriginY(foot.sy, uiScale, bodyPx ?? undefined);
       for (const spec of specs) {
         const off = floaterOffset(stacks.next(targetId, nowMs));
         while (live.length >= cfg.maxActive) {

@@ -61,3 +61,15 @@ describe("序号跟踪器", () => {
     expect(tr.next(1n, 100 + cfg.stackWindowMs + 1)).toBe(0);
   });
 });
+
+describe("数字起点按目标实际身高（P1-C19 验收：角色头上的数字压在名字上）", () => {
+  it("身体更高（精灵比 1.75 米高）时，起点同样抬高，仍在该身高的名字顶部之上", () => {
+    const tall = BODY_HEIGHT_PX + 20;
+    const base = floaterOriginY(500, 1);
+    const raised = floaterOriginY(500, 1, tall);
+    expect(base - raised).toBeCloseTo(20, 6);
+    // 名字顶部（按该身高）相对脚底：-(tall) + (overheadTop + BODY) ；数字底边在它之上
+    const nameTop = 500 - tall + (overheadTopPx() + BODY_HEIGHT_PX);
+    expect(raised).toBeLessThan(nameTop);
+  });
+});

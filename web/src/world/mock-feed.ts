@@ -246,6 +246,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
     // 模拟源没有握手，也不下发纠正。
     correctionThresholdMm: () => null,
     pathMaxPoints: () => 0,
+    netStatus: () => "simulated",
     setMonsterCount(n) {
       const want = Math.max(0, Math.floor(n));
       const have = monsters.size;

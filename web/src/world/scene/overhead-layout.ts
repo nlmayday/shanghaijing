@@ -18,11 +18,12 @@ export function overheadTopPx(): number {
 
 /**
  * 数字底边的 y：脚底 y 加上名字顶部，再抬高一个间隙。身体高度是世界像素；身体之上的名字、血条与间隙是屏幕像素，
- * 乘界面系数 uiScale 换回世界像素（P1 v0.1：头顶内容屏幕大小固定）。
+ * 乘界面系数 uiScale 换回世界像素（P1 v0.1：头顶内容屏幕大小固定）。bodyPx 是目标实际的身高像素（名字条放在实际精灵
+ * 头顶之上，精灵比 1.75 米高时数字也要跟着抬高，P1-C19 验收意见），不给时按 1.75 米。
  */
-export function floaterOriginY(footSy: number, uiScale = 1): number {
+export function floaterOriginY(footSy: number, uiScale = 1, bodyPx = BODY_HEIGHT_PX): number {
   const aboveBody = -BODY_HEIGHT_PX - overheadTopPx() + cfg.aboveOverheadGapPx;
-  return footSy - BODY_HEIGHT_PX - aboveBody * uiScale;
+  return footSy - bodyPx - aboveBody * uiScale;
 }
 
 /** 界面系数：世界容器缩放的倒数（夹在配置范围内），头顶名字、血条、伤害数字乘它，屏幕上大小固定。 */

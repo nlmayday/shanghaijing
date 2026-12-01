@@ -15,6 +15,8 @@ export interface WorldFeed {
   correctionThresholdMm(): number | null;
   /** 折线移动意图的路点数上限，取当前连接握手下发的 path_max_points（DEC-2026-129）；0 表示不限（模拟源、尚未连上也是 0）。 */
   pathMaxPoints(): number;
+  /** 连接状态（调试对象用，P1-C14）：真实源取网络层状态，模拟源为 "simulated"。 */
+  netStatus(): string;
   /** 只有模拟源支持：调整可见怪物数，用来看帧率。 */
   setMonsterCount?(n: number): void;
   dispose(): void;
@@ -30,6 +32,7 @@ export function createNetFeed(net: Pick<NetClient, "subscribeDownlink" | "sendIn
     subscribeDownlink: (listener) => net.subscribeDownlink(listener),
     correctionThresholdMm: () => net.getState().params?.correctionThresholdMm ?? null,
     pathMaxPoints: () => net.getState().params?.pathMaxPoints ?? 0,
+    netStatus: () => net.getState().status,
     dispose: off,
   };
 }
