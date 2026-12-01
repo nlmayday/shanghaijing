@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
 
-// 设计视口：844×390 手机横屏；PC 同一套界面放大，1280×720 时 u=1.333，等价于 960×540 的设计单位视口。
+// PC 优先（P1-C18）：HUD 的设计视口是 1280×720 设计单位，按窗口等比缩放（1920×1080 时 1 单位 = 1.5 像素）；
+// 更宽的窗口（21:9）按高度缩放，横向多出来的设计单位留在两侧。手机布局放到 P9。
 const VIEWPORTS = [
-  { name: "844×390", w: 844, h: 390 },
-  { name: "960×540（PC 1280×720）", w: 960, h: 540 },
+  { name: "1280×720（PC 1920×1080 同）", w: 1280, h: 720 },
+  { name: "1707×720（21:9 宽屏）", w: 1707, h: 720 },
 ] as const;
+
+const HOTBAR = ["skill-basic", "skill-1", "skill-2", "skill-3", "skill-4", "skill-5", "skill-6", "skill-7", "skill-8"];
 
 const MAX_COVER_RATIO = 0.35;
 const CENTER_FRACTION = 0.6;
@@ -34,7 +37,7 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 describe("布局规格", () => {
   it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络、设置与技能区；网络横幅和取消区是临时元素", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
-      ["minimap", "net", "net-banner", "safe-zone", "self", "self-status", "settings", "skill-basic", "skill-cancel", "skill-1", "skill-2", "skill-3", "target", "target-cycle"].sort(),
+      ["minimap", "net", "net-banner", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
     );
     expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "skill-cancel"]);
   });
@@ -46,6 +49,7 @@ describe("布局规格", () => {
         { id: "b", anchor: "top-right", x: 5, y: 6, w: 50, h: 60, interactive: false },
         { id: "c", anchor: "top-center", x: -10, y: 2, w: 100, h: 10, interactive: true },
         { id: "d", anchor: "bottom-right", x: 7, y: 8, w: 20, h: 30, interactive: true },
+        { id: "e", anchor: "bottom-center", x: 10, y: 8, w: 20, h: 30, interactive: true },
       ],
       800,
       400,
@@ -55,6 +59,7 @@ describe("布局规格", () => {
       { id: "b", left: 745, top: 6, right: 795, bottom: 66, interactive: false },
       { id: "c", left: 340, top: 2, right: 440, bottom: 12, interactive: true },
       { id: "d", left: 773, top: 362, right: 793, bottom: 392, interactive: true },
+      { id: "e", left: 400, top: 362, right: 420, bottom: 392, interactive: true },
     ]);
   });
 });
@@ -87,45 +92,53 @@ describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
   });
 });
 
-describe("触控目标", () => {
-  it("可点的元素都不小于 44×44", () => {
+describe("PC 技能栏与点按目标", () => {
+  const all = placeRects(HUD_LAYOUT, 1280, 720);
+  const byId = (id: string): PlacedRect => all.find((r) => r.id === id)!;
+
+  it("可点的元素都不小于 44×44（鼠标点按）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
-    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "settings", "skill-basic", "skill-cancel", "skill-1", "skill-2", "skill-3", "target-cycle"].sort());
+    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
     }
   });
 
+  it("技能栏在底部居中横排：普攻在最左，1–8 号依次向右，等大、同一行", () => {
+    const keys = HOTBAR.map(byId);
+    const top = keys[0]!.top;
+    for (let i = 1; i < keys.length; i += 1) {
+      expect(keys[i]!.top, HOTBAR[i]).toBe(top);
+      expect(keys[i]!.left, HOTBAR[i]).toBeGreaterThan(keys[i - 1]!.right);
+    }
+    expect(720 - keys[0]!.bottom).toBeLessThanOrEqual(24);
+    const mid = (keys[0]!.left + keys[keys.length - 1]!.right) / 2;
+    expect(Math.abs(mid - 640)).toBeLessThanOrEqual(2);
+  });
+
+  it("小地图在 PC 上更大（不小于 180×180）", () => {
+    const m = byId("minimap");
+    expect(m.right - m.left).toBeGreaterThanOrEqual(180);
+    expect(m.bottom - m.top).toBeGreaterThanOrEqual(180);
+  });
+
   it("临时的网络横幅在屏幕内，高度不小于 44（带重试按钮），不压住其他元素", () => {
-    const all = placeRects(HUD_LAYOUT, 844, 390);
-    const banner = all.find((r) => r.id === "net-banner")!;
+    const banner = byId("net-banner");
     expect(banner.left).toBeGreaterThanOrEqual(0);
-    expect(banner.right).toBeLessThanOrEqual(844);
+    expect(banner.right).toBeLessThanOrEqual(1280);
     expect(banner.bottom - banner.top).toBeGreaterThanOrEqual(TOUCH_MIN);
     for (const other of all.filter((r) => r.id !== "net-banner")) expect(intersects(banner, other), other.id).toBe(false);
   });
 
-  it("关键战斗键（技能键）不小于 56×56，取消区不小于 56×56（04_ux/02 §9）", () => {
-    for (const id of ["skill-basic", "skill-1", "skill-2", "skill-3", "skill-cancel"]) {
-      const r = HUD_LAYOUT.find((x) => x.id === id)!;
-      expect(r.w, id).toBeGreaterThanOrEqual(56);
-      expect(r.h, id).toBeGreaterThanOrEqual(56);
-    }
-  });
-
-  it("取消区在技能区上方，且不与任何技能键重叠", () => {
-    const all = placeRects(HUD_LAYOUT, 844, 390);
-    const cancel = all.find((r) => r.id === "skill-cancel")!;
-    for (const k of all.filter((r) => r.id.startsWith("skill-") && r.id !== "skill-cancel")) {
-      expect(cancel.bottom, k.id).toBeLessThanOrEqual(k.top);
-    }
+  it("取消区在技能栏上方，且不与任何技能键重叠", () => {
+    const cancel = byId("skill-cancel");
+    for (const id of HOTBAR) expect(cancel.bottom, id).toBeLessThanOrEqual(byId(id).top);
   });
 
   it("元素之间不重叠", () => {
-    const placed = placeRects(HUD_LAYOUT, 844, 390);
-    for (const a of placed) {
-      for (const b of placed) {
+    for (const a of all) {
+      for (const b of all) {
         if (a.id < b.id) expect(intersects(a, b), `${a.id} × ${b.id}`).toBe(false);
       }
     }

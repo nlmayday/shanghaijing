@@ -31,6 +31,8 @@ describe("境界节点名", () => {
   it("按节点号取文案表", () => {
     expect(realmNodeLabel(1)).toBe("炼气初期");
     expect(realmNodeLabel(12)).toBe("金丹圆满");
+    // 节点 0（快照未到或模拟源）没有文案：留空，不显示键名原文。
+    expect(realmNodeLabel(0)).toBe("");
   });
 });
 

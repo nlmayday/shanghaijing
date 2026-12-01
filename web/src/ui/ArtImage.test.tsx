@@ -58,7 +58,7 @@ describe("美术图（ArtImage）", () => {
   });
 
   it("清单里没有的 ID 也不显示图片，不报错", async () => {
-    const el = await renderArt("UI_LOGIN_KEYART_DIM_ILLUST_V001");
+    const el = await renderArt("UI_LOGIN_KEYARTDIM_ILLUST_V001");
     expect(el.dataset["assetState"]).toBe("missing");
     expect(el.querySelector("img")).toBeNull();
   });

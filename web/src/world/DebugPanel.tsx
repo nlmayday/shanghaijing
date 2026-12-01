@@ -36,7 +36,7 @@ export default function DebugPanel(props: DebugPanelProps): ReactElement {
     return () => window.clearInterval(timer);
   }, [probe]);
   return (
-    <div className="world__debug" style={vars} data-testid="world-debug" data-x={stats.x.toFixed(2)} data-y={stats.y.toFixed(2)}>
+    <div className="world__debug" data-viewport="hud-pc" style={vars} data-testid="world-debug" data-x={stats.x.toFixed(2)} data-y={stats.y.toFixed(2)}>
       <span>{t("loc.ui.world.fps", { fps: stats.fps })}</span>
       <span>{t("loc.ui.world.units", { count: stats.units })}</span>
       {props.simulated ? (

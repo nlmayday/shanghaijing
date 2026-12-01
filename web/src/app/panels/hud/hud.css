@@ -36,6 +36,14 @@
   margin-left: calc(var(--hw) * var(--u) / -2);
 }
 
+/* PC 技能栏：x 是相对屏幕中线的水平偏移，y 是离下边的距离（hud-layout.ts placeRects 同口径）。 */
+.hud__slot[data-anchor="bottom-center"] {
+  top: auto;
+  bottom: calc(var(--hy) * var(--u));
+  left: calc(50% + var(--hx) * var(--u));
+  margin-left: calc(var(--hw) * var(--u) / -2);
+}
+
 /* 技能区：x、y 是离右边、下边的距离（hud-layout.ts placeRects 同口径）。 */
 .hud__slot[data-anchor="bottom-right"] {
   top: auto;

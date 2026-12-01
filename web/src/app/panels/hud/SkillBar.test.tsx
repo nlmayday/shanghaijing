@@ -84,9 +84,10 @@ afterEach(() => {
 });
 
 describe("UI-HUD-003 技能区：按钮与状态", () => {
-  it("显示普攻键和三个门派技能键，按钮名是技能名，没有药品与神通位", () => {
+  it("显示普攻键和三个门派技能键，按钮名是技能名；4–8 号是未开放的技能位", () => {
     show();
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["御剑普攻", "破军斩", "御剑突进", "青冥剑阵"]);
+    const locked = th("loc.ui.hud.skill.slot_locked");
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["御剑普攻", "破军斩", "御剑突进", "青冥剑阵", locked, locked, locked, locked, locked]);
     expect(screen.getByTestId("hud-skillbar").getAttribute("aria-label")).toBe(th("loc.ui.hud.skill.label"));
     for (const id of ["qmj_a0", "qmj_a1", "qmj_a2", "qmj_q2"]) expect(key(id).getAttribute("data-state")).toBe("ready");
   });
@@ -276,10 +277,19 @@ describe("UI-HUD-003 技能区：加载、空与图标", () => {
     expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.empty"));
   });
 
+  it("PC 技能栏：普攻加 1–8 号共 9 格，每格角上显示快捷键", () => {
+    show();
+    const bar = screen.getByTestId("hud-skillbar");
+    const keys = [...bar.querySelectorAll(".hud-skill__key")].map((e) => e.textContent);
+    expect(keys).toEqual(["Space", "1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(screen.getByTestId("skill-key-qmj_a0").querySelector(".hud-skill__key")?.textContent).toBe("Space");
+    expect(screen.getByTestId("skill-slot-empty-s5").querySelector(".hud-skill__key")?.textContent).toBe("5");
+  });
+
   it("门派技能位总有三个：没装配的位显示锁定空槽（带锁形标记），点按只显示原因、不提交", () => {
     const { casts } = show({ bar: { ...EMPTY_SKILL_BAR, skills: SKILLS.slice(0, 2) } });
     const empties = screen.getAllByTestId(/^skill-slot-empty-/u);
-    expect(empties.map((e) => e.dataset["testid"])).toEqual(["skill-slot-empty-s2", "skill-slot-empty-s3"]);
+    expect(empties.map((e) => e.dataset["testid"])).toEqual(["s2", "s3", "s4", "s5", "s6", "s7", "s8"].map((x) => `skill-slot-empty-${x}`));
     for (const e of empties) {
       expect(e.getAttribute("aria-disabled")).toBe("true");
       expect(e.dataset["state"]).toBe("locked");

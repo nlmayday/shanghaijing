@@ -4,6 +4,7 @@ import config from "./hud-config.json";
 import type { HudIconRenderer, HudPhase, NetLevel } from "./hud-types";
 import { Slot } from "./HudSlot";
 import type { DragPhase } from "./skill-drag";
+import { KeyLabel } from "./KeyLabel";
 import { SkillKey } from "./SkillKey";
 import { skillKeyState } from "./skill-state";
 import type { AimPreview, HudSkill, HudSkillBar, SkillCast, SkillSlot } from "./skill-types";
@@ -20,8 +21,11 @@ export interface SkillBarProps {
   readonly onAim: (preview: AimPreview | null) => void;
 }
 
-const SLOT_ID: Readonly<Record<SkillSlot, string>> = { basic: "skill-basic", s1: "skill-1", s2: "skill-2", s3: "skill-3" };
-const CLASS_SLOTS: readonly SkillSlot[] = ["s1", "s2", "s3"];
+const BAR_SLOTS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"] as const satisfies readonly SkillSlot[];
+const SLOT_ID: Readonly<Record<SkillSlot, string>> = {
+  basic: "skill-basic",
+  ...(Object.fromEntries(BAR_SLOTS.map((s, i) => [s, `skill-${i + 1}`])) as Record<(typeof BAR_SLOTS)[number], string>),
+};
 
 interface Reason {
   readonly skillId: string;
@@ -78,6 +82,7 @@ function EmptySlot({ slot, reason, onBlocked }: EmptySlotProps): ReactElement {
         onClick={(e) => (e.detail === 0 ? tell() : undefined)}
       >
         <span className="hud-skill__lock" aria-hidden="true" />
+        <KeyLabel slot={slot} />
       </button>
       {reason?.skillId === key ? (
         <span className="hud-reason hud-reason--above" data-testid="hud-reason" role="status">
@@ -113,7 +118,7 @@ export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillB
   else if (bar.skills.length === 0) body = <Note text={th("loc.ui.hud.skill.empty")} />;
   else {
     const filled = new Set(bar.skills.map((sk) => sk.slot));
-    const empties = CLASS_SLOTS.filter((slot) => !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
+    const empties = BAR_SLOTS.filter((slot) => !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
     body = (
       <>
         {keys}
