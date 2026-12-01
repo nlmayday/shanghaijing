@@ -44,7 +44,7 @@ func (s *Scene) refresh(t zone.Tick) {
 
 // attrSync emits AttributesSync with the changed stats to the player only.
 func (s *Scene) attrSync(t zone.Tick, e *entity.Entity, old *[attr.NumStats]int64) {
-	msg := &pb.AttributesSync{PanelVersion: e.Stats.PanelVersion}
+	msg := &pb.AttributesSync{PanelVersion: e.Stats.PanelVersion, EffectiveMoveSpeedMmS: e.Speed()}
 	for i, id := range attr.AllStats() {
 		if v := e.Stats.Values[i]; v != old[i] {
 			msg.Stats = append(msg.Stats, &pb.StatEntry{StatId: string(id), Value: v})

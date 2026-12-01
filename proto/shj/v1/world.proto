@@ -85,6 +85,9 @@ message SelfState {
   // 非存活时将要复活到的复活点显示名文案键，存活时为空；含义同 EntityDied.respawn_point_name_key
   // （ISS-157，P1-A15 填值）。
   string respawn_point_name_key = 29;
+  // 服务端移动实际使用的有效移速，毫米/秒（含 MOVE_SPEED_BONUS 与上限，由服务端公式算出）。
+  // 客户端预测用它，不读 stats 里的 MOVE_SPEED 自己算；之后的变化走 AttributesSync.effective_move_speed_mm_s。
+  int64 effective_move_speed_mm_s = 30;
 }
 
 // 服务端 → 客户端：进入世界、重连恢复或切换地图实例时的第一条世界下行（P1-A07）。

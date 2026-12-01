@@ -315,6 +315,7 @@ F shj.v1.AttributeSourceInput 6 raw_value optional int64 -
 F shj.v1.AttributeSourceInput 7 condition_tags repeated string -
 F shj.v1.AttributesSync 1 stats repeated shj.v1.StatEntry -
 F shj.v1.AttributesSync 2 panel_version optional uint64 -
+F shj.v1.AttributesSync 3 effective_move_speed_mm_s optional int64 -
 F shj.v1.AutoAttack 1 target_entity_id optional uint64 -
 F shj.v1.AutoAttack 2 on optional bool -
 F shj.v1.AutoAttackStopped 1 target_entity_id optional uint64 -
@@ -1141,6 +1142,7 @@ F shj.v1.SelfState 27 skills repeated shj.v1.SkillDisplay -
 F shj.v1.SelfState 28 move_locks repeated shj.v1.MoveLockReason -
 F shj.v1.SelfState 29 respawn_point_name_key optional string -
 F shj.v1.SelfState 3 name optional string -
+F shj.v1.SelfState 30 effective_move_speed_mm_s optional int64 -
 F shj.v1.SelfState 4 class_id optional string -
 F shj.v1.SelfState 5 manual_id optional string -
 F shj.v1.SelfState 6 realm_node optional uint32 -

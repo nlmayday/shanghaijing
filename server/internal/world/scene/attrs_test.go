@@ -116,3 +116,28 @@ func TestSceneMPRegen(t *testing.T) {
 		t.Fatalf("dead entity regenerated to %d", r.pl.Combat.MP)
 	}
 }
+
+// A move speed bonus changes the effective speed the server moves the player
+// by; the player is told that value (not a client formula) with the panel sync.
+func TestAttributesSyncCarriesEffectiveMoveSpeed(t *testing.T) {
+	r := newAttrRig(t)
+	r.tick()
+	r.pl.Attrs.Put(attrs.GM{Sources: []attr.Source{{ID: "gm.slow", Stat: attr.StatMoveSpeedBonus, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: -3000}}})
+	fr := r.tick()
+	if len(fr) != 1 {
+		t.Fatalf("frames %v", fr)
+	}
+	var as *pb.AttributesSync
+	for _, ev := range fr[0].GetWorldTickUpdate().GetEvents() {
+		if a := ev.GetAttributesSync(); a != nil {
+			as = a
+		}
+	}
+	want := attr.EffectiveMoveSpeed(r.pl.Stats)
+	if want != r.pl.Speed() || want == 5000 {
+		t.Fatalf("fixture: effective %d, entity speed %d", want, r.pl.Speed())
+	}
+	if as == nil || as.GetEffectiveMoveSpeedMmS() != want {
+		t.Fatalf("attributes sync %v, want effective speed %d", as, want)
+	}
+}
