@@ -141,8 +141,9 @@ export interface Connection {
    * 发送一条上行消息，返回请求 ID（不带请求 ID 的移动类返回空串）。按负载分类处理：
    * 移动与连接控制类只在线时发，不排队、不跟踪；技能类带请求 ID 以便对上错误回复，也只在线时发；
    * 其余命令类离线排队，发出后跟踪结果，超时或断线变“未知”，不自动重发。
+   * requestId：调用方指定请求 ID（资产命令体里的 request_id 须与信封一致；可重试失败用原 ID 重发）。
    */
-  send(payload: KnownPayload): string;
+  send(payload: KnownPayload, requestId?: string): string;
   requestStatus(id: string): RequestStatus;
   /** 上层查询过未知请求的结果后调用；只有“未知”的请求能标记。 */
   markQueried(id: string): boolean;
@@ -340,6 +341,11 @@ export function createConnection(deps: ConnectionDeps): Connection {
     flushPending();
   };
 
+  const forget = (id: string): void => {
+    const at = completed.indexOf(id);
+    if (at >= 0) completed.splice(at, 1);
+  };
+
   const remember = (id: string): void => {
     completed.push(id);
     if (completed.length > COMPLETED_MEMORY) completed.shift();
@@ -462,11 +468,15 @@ export function createConnection(deps: ConnectionDeps): Connection {
       teardown();
       setState({ status: "closed", attempt: 0 });
     },
-    send(payload) {
+    send(payload, requestId) {
       const cls = payloadClassOf(payload.case);
       if (cls === PayloadClass.MOVE || cls === PayloadClass.CONTROL) return sendUntracked(payload, "");
-      const id = deps.requestIds();
+      const id = requestId ?? deps.requestIds();
       if (cls === PayloadClass.SKILL) return sendUntracked(payload, id);
+      const live = entries.get(id);
+      if (live?.state === "queued" || live?.state === "inflight") return id;
+      // 用原 ID 重发：上一次的回复已处理过，这次的回复要照常交给上层。
+      forget(id);
       entries.set(id, { payload, state: "queued", timer: null, sentSeq: null });
       if (state.status === "online") flushPending();
       return id;

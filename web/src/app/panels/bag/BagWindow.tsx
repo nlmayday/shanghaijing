@@ -76,9 +76,11 @@ function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElemen
           </span>
         ))}
       </span>
-      <span className="bag__expand" data-testid="bag-next-expand">
-        {node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) })}
-      </span>
+      {node === undefined ? null : (
+        <span className="bag__expand" data-testid="bag-next-expand">
+          {node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) })}
+        </span>
+      )}
       <span className="bag__hint">{tb("loc.ui.bag.no_achievement_capacity")}</span>
     </div>
   );
@@ -133,4 +135,4 @@ function Grid({ bag, filter, onClear }: GridProps): ReactElement {
   );
 }
 
-const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked });
+const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true });
