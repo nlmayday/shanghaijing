@@ -63,7 +63,6 @@
 /* —— 角色卡：上半是门派立绘（取头肩部分），下半是信息 —— */
 .role-slots {
   flex: 1;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(176 * var(--u))), 1fr));
   grid-auto-rows: minmax(calc(160 * var(--u)), 1fr);
   min-height: 0;
 }

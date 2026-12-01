@@ -1,0 +1,54 @@
+// 登录、注册的界面打磨验收（P1 界面打磨）：两种基准尺寸下整张表单卡与提交按钮都在视口内（不被截掉、不需滚动），
+// 主视觉背景在；另把开发预览页（#/dev/screens，devhost 构建才有）的五个界面各截一张，作为示例数据下的对照。
+// 截图写到仓库根目录的 reports/e2e/（不进 git）。
+import { expect, test, type Page } from "@playwright/test";
+import { shot, VIEWPORTS } from "./shots";
+import { webBaseURL } from "./targets";
+
+test.use({ baseURL: webBaseURL() });
+
+/** 元素整块落在视口里：上下左右都不出界。 */
+async function expectInsideViewport(page: Page, selector: string, what: string): Promise<void> {
+  const vp = page.viewportSize() ?? { width: 0, height: 0 };
+  const box = await page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+  expect(box.left, `${what} 左边`).toBeGreaterThanOrEqual(0);
+  expect(box.top, `${what} 上边`).toBeGreaterThanOrEqual(0);
+  expect(box.right, `${what} 右边（视口宽 ${vp.width}）`).toBeLessThanOrEqual(vp.width);
+  expect(box.bottom, `${what} 下边（视口高 ${vp.height}）`).toBeLessThanOrEqual(vp.height);
+}
+
+test("登录与注册 844×390 与 1280×720：表单卡整块在视口内，有主视觉背景（截图）", async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0].size);
+  await page.goto("/");
+  await expect(page.locator('[data-screen="UI-ACC-002"]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.keyart[data-variant="full"]')).toBeAttached();
+  for (const mode of ["login", "register"] as const) {
+    await page.getByRole("tab", { name: mode === "login" ? "登录" : "注册" }).click();
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize(vp.size);
+      await expectInsideViewport(page, ".acct-card", `${mode} 表单卡 ${vp.tag}`);
+      await expectInsideViewport(page, ".acct-form .ui-button", `${mode} 提交按钮 ${vp.tag}`);
+      await shot(page, `${mode}-${vp.tag}`);
+    }
+  }
+});
+
+const PREVIEWS = ["login", "register", "roster", "create", "hud"] as const;
+
+test("开发预览页：五个界面在两种尺寸下各一张（示例数据，对照用）", async ({ page }) => {
+  for (const vp of VIEWPORTS) {
+    await page.setViewportSize(vp.size);
+    for (const s of PREVIEWS) {
+      await page.goto(`/#/dev/screens?s=${s}`);
+      await page.reload();
+      await expect(page.getByTestId("screen-preview")).toBeVisible();
+      if (s === "hud") {
+        // P1 节点 1 只解锁两个门派技能：第三个门派位显示锁定空槽。
+        await expect(page.getByTestId("skill-slot-empty-s3")).toBeVisible();
+      }
+      // 等立绘、徽记淡入。
+      await page.waitForTimeout(800);
+      await shot(page, `preview-${s}-${vp.tag}`);
+    }
+  }
+});
