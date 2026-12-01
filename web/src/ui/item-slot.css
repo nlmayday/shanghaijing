@@ -70,16 +70,22 @@
 }
 
 /* 标记尽量少遮图标（主体至少露出七成）：只有“绑”是右上角文字角标。 */
+/* “绑”角标：边长约为格子的 22%，随格子大小缩放（总指挥 P2-C02 打磨意见），只盖住右上一角，不压图标主体。 */
 .ui-slot__badge {
+  --badge: calc(var(--slot-size, var(--touch-min)) * 0.22);
   position: absolute;
   top: 0;
   right: 0;
-  padding: 0 var(--border-thick);
+  display: grid;
+  place-items: center;
+  width: var(--badge);
+  height: var(--badge);
   border-radius: 0 0 0 var(--r-sm);
   background: var(--c-warn);
   color: var(--c-on-accent);
-  font-size: var(--fs-body);
-  line-height: var(--lh-tight);
+  font-size: calc(var(--badge) * 0.8);
+  font-weight: var(--fw-bold);
+  line-height: 1;
 }
 
 /* 新获得：左上角品阶标记右侧的小圆点（信息色）。 */
@@ -105,7 +111,8 @@
   inset: 0;
   border-radius: inherit;
   background: var(--c-scrim);
-  opacity: 0.45;
+  /* 遮罩调淡：待处理时图标仍看得清，靠虚线边与底部三点表示“处理中”。 */
+  opacity: 0.25;
   pointer-events: none;
 }
 
