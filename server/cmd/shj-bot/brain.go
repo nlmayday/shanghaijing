@@ -24,6 +24,12 @@ const (
 	castMarginMs = 80
 	// thinkEvery is how often the bot decides.
 	thinkEvery = 50 * time.Millisecond
+	// directionResend is the least gap between two sends of an unchanged
+	// direction. The gateway's MOVE bucket is 20 per second (burst 30,
+	// anti_cheat_rules.rate_buckets); resending every think step (20 Hz) used
+	// it all up and got moves dropped. The server's budget and deviation
+	// checks do not need per-tick reports. A bot parameter, not game data.
+	directionResend = 200 * time.Millisecond
 )
 
 // navigator plans legal paths on the map; one finder is shared by all
@@ -53,8 +59,9 @@ func (n *navigator) path(a, b geom.Pt) []geom.Pt {
 // simplified path goes out in segments of at most path_max_points; the next
 // segment is sent the moment the previous one ends, MoveStop only at the
 // very end; every intent reports the predicted position. In direction mode
-// (joystick/WASD) each leg is a direction intent, resent every think step
-// while walking ("走动中每 tick 重发"), changed at each corner.
+// (joystick/WASD) each leg is a direction intent, changed at each corner at
+// once (one message per think step, however many corners) and resent while
+// walking no more often than directionResend (the gateway MOVE rate limit).
 type mover struct {
 	direction bool
 	moving    bool
@@ -62,6 +69,9 @@ type mover struct {
 	segs      [][]geom.Pt
 	from      geom.Pt
 	started   time.Time
+	// sentAt is when the last direction intent went out (a change or a
+	// resend); resends wait directionResend after it.
+	sentAt time.Time
 }
 
 func (mv *mover) start(s *session, nv *navigator, goal geom.Pt, now time.Time) bool {
@@ -87,6 +97,7 @@ func (mv *mover) start(s *session, nv *navigator, goal geom.Pt, now time.Time) b
 func (mv *mover) begin(s *session, now time.Time) {
 	mv.from, mv.started = s.st.pos, now
 	if mv.direction {
+		mv.sentAt = now
 		s.sendDirection(facing(s.st.pos, mv.segs[0][0]), s.st.pos, false)
 		return
 	}
@@ -102,7 +113,8 @@ func (mv *mover) advance(s *session, now time.Time) bool {
 	pos, done := walkAlong(mv.from, mv.segs[0], d)
 	s.st.pos = pos
 	if !done {
-		if mv.direction {
+		if mv.direction && now.Sub(mv.sentAt) >= directionResend {
+			mv.sentAt = now
 			s.sendDirection(facing(mv.from, mv.segs[0][0]), pos, true)
 		}
 		return false
