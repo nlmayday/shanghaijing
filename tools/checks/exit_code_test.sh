@@ -57,7 +57,7 @@ check-bench:
 	@true
 EOF
 run_check() {
-	make -s -f "${wrapper}" check MAKE="make -f ${wrapper}" CHECK_LOG_DIR="${work}/logs" FAKE_MISC_CMD="$1"
+	SHJ_CHECK_LOCK="${work}/lock" make -s -f "${wrapper}" check MAKE="make -f ${wrapper}" CHECK_LOG_DIR="${work}/logs" FAKE_MISC_CMD="$1"
 }
 expect nonzero "make check：一个步骤失败时整体非 0" run_check false
 expect zero "make check：全部步骤通过时为 0" run_check true

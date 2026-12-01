@@ -82,7 +82,11 @@ help: ## 列出全部目标
 
 # ---------------------------------------------------------------- 检查
 
-check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试、data-check。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）
+check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试、data-check。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）。本机同一时间只跑一套（tools/checks/lock.sh），后来的排队
+	@tools/checks/lock.sh $(MAKE) -s check-body
+
+# 完整检查的正文，由 check 在拿到本机锁后调用；check-quick 不经过锁。
+check-body:
 	@mkdir -p $(CHECK_LOG_DIR) && rm -f $(CHECK_LOG_DIR)/*.log $(CHECK_LOG_DIR)/summary.tsv
 	@rc=0; \
 	$(MAKE) -s -k -j4 check-go-lint check-go-tests check-web check-misc || rc=1; \
@@ -197,6 +201,7 @@ check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、
 	deploy/deploy_test.sh
 	tools/checks/data_step_test.sh
 	tools/checks/exit_code_test.sh
+	tools/checks/lock_test.sh
 
 hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
 	git config core.hooksPath tools/hooks
