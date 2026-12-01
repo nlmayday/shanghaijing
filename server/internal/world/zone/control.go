@@ -27,15 +27,10 @@ var (
 	ErrTimeControl = errors.New("zone: invalid time control")
 )
 
-// Speed range of a range clock in basis points (10000 = 1×). A tool range,
-// not a gameplay value: below 0.1× a tick takes over half a second of wall
-// time, above 8× a 20 Hz loop runs 160 ticks a second and stops being
-// watchable.
-const (
-	MinSpeedBps = 1_000
-	MaxSpeedBps = 80_000
-	normalSpeed = num.BPSScale
-)
+// normalSpeed is 1× in basis points; the speed range of a range clock
+// (MinSpeedBps, MaxSpeedBps) is in rangetool.go with the other range tool
+// constants.
+const normalSpeed = num.BPSScale
 
 // TimeControl is a time control request: pause or run, a step of whole
 // ticks while paused, and a speed (0 keeps the current one).
