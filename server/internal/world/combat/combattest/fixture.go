@@ -335,9 +335,17 @@ func (f *fixture) Move(id api.EntityID, to api.Vec2) { f.sc.Place(f.ent(id), pt(
 func (f *fixture) Advance(d num.Millis) {
 	f.tb.Helper()
 	if f.z != nil {
-		f.clk.Advance(time.Duration(d) * time.Millisecond)
-		for range f.z.Pump() {
-			f.runAfter()
+		// The loop is woken every interval, as RunTicker does: a single
+		// long advance would be a catch-up, whose ticks all carry the
+		// clock's time (DEC-2026-142③).
+		left := time.Duration(d) * time.Millisecond
+		for left > 0 {
+			dt := min(left, f.z.Interval())
+			f.clk.Advance(dt)
+			left -= dt
+			for range f.z.Pump() {
+				f.runAfter()
+			}
 		}
 		f.at += d
 		return

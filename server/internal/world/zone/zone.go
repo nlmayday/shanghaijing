@@ -4,9 +4,11 @@
 // the bounded command queue, which never blocks the sender: a full queue is
 // refused with WORLD_BUSY (P1-S04, gateway.CommandRouter).
 //
-// Time comes only from platform/clock. A tick's scheduled time is derived
-// from the zone's origin and its sequence number, so the same origin and
-// the same commands replay to the same output.
+// Time comes only from platform/clock. Ticks are paced from the zone's
+// origin and their sequence number, and each tick's time (Tick.At) follows
+// the clock: it is the scheduled time held within one interval behind the
+// clock reading at the tick and never ahead of it (DEC-2026-142③), so the
+// same clock readings and the same commands replay to the same output.
 package zone
 
 import (
@@ -41,12 +43,23 @@ func ConfigFrom(rt bind.WorldRuntime) Config {
 type Zone struct {
 	clk      clock.Clock
 	step     Stepper
+	census   Census // step as a Census, nil when it does not count
 	queue    chan port.Command
 	tasks    chan func(Tick)
 	interval time.Duration
-	origin   time.Time
+	// origin paces the ticks: tick n is due at origin + n × interval. With
+	// the system clock the comparison uses Go's monotonic reading, so a
+	// wall clock step neither stalls nor bursts the loop; when a clock
+	// without a monotonic part (a fake clock) goes back, origin moves so the
+	// next tick is due at once.
+	origin time.Time
+	last   time.Time // latest clock reading of the loop
+	// originMs is the wall clock anchor of Tick.At, moved whenever the
+	// scheduled time leaves [clock − interval, clock].
 	originMs int64
-	next     uint64 // sequence number of the next tick to run
+	ivMs     int64
+	next     uint64       // sequence number of the next tick to run
+	cur      port.Command // the command being handed to the stepper
 	m        counters
 }
 
@@ -62,14 +75,18 @@ func New(cfg Config, clk clock.Clock, s Stepper) (*Zone, error) {
 		return nil, fmt.Errorf("zone: queue capacity %d, want at least 1", cfg.QueueCap)
 	}
 	origin := clk.Now()
+	census, _ := s.(Census)
 	return &Zone{
 		clk:      clk,
 		step:     s,
+		census:   census,
 		queue:    make(chan port.Command, cfg.QueueCap),
 		tasks:    make(chan func(Tick), cfg.QueueCap),
 		interval: time.Second / time.Duration(cfg.TickHz),
 		origin:   origin,
+		last:     origin,
 		originMs: origin.UnixMilli(),
+		ivMs:     int64(time.Second / time.Duration(cfg.TickHz) / time.Millisecond),
 		next:     1,
 	}, nil
 }
@@ -115,6 +132,12 @@ func (z *Zone) Pump() int {
 	ran := 0
 	for {
 		start := z.clk.Now()
+		if start.Before(z.last) {
+			// The clock went back: how much time passed is unknown, so
+			// the next tick is due now and pacing resumes from here.
+			z.origin = start.Add(-time.Duration(z.next) * z.interval)
+		}
+		z.last = start
 		if start.Before(z.origin.Add(time.Duration(z.next) * z.interval)) {
 			break
 		}
@@ -131,24 +154,34 @@ func (z *Zone) Pump() int {
 // phases. Commands that arrive during the tick wait for the next one, so
 // the batch a tick sees is fixed when it starts.
 func (z *Zone) runTick(start time.Time) {
-	t := Tick{Seq: z.next, At: z.tickAt(z.next)}
+	t := Tick{Seq: z.next, At: z.tickAt(z.next, start.UnixMilli())}
 	z.next++
 	for n := len(z.tasks); n > 0; n-- {
 		(<-z.tasks)(t)
 	}
 	for n := len(z.queue); n > 0; n-- {
-		cmd := <-z.queue
-		z.step.Command(t, &cmd)
+		// One reused slot, so handing the command over does not move it
+		// to the heap; the stepper must not keep the pointer.
+		z.cur = <-z.queue
+		z.step.Command(t, &z.cur)
 	}
+	z.cur = port.Command{}
 	for p := PhaseMovement; p < phaseCount; p++ {
 		z.step.Phase(t, p)
 	}
-	z.record(z.clk.Now().Sub(start))
+	z.record(z.clk.Now().Sub(start), t)
 }
 
 // record updates the tick metrics; a tick longer than the interval is a
 // backlog (overrun).
-func (z *Zone) record(d time.Duration) {
+func (z *Zone) record(d time.Duration, t Tick) {
+	if z.census != nil {
+		players, monsters := z.census.Population()
+		z.m.players.Store(int64(players))
+		z.m.monsters.Store(int64(monsters))
+	}
+	z.m.hist[bucketOf(d)].Add(1)
+	z.m.lastAt.Store(int64(t.At))
 	z.m.ticks.Add(1)
 	z.m.lastNs.Store(int64(d))
 	if int64(d) > z.m.maxNs.Load() {
@@ -159,9 +192,21 @@ func (z *Zone) record(d time.Duration) {
 	}
 }
 
-// tickAt is tick seq's scheduled time in Unix milliseconds (floor).
-func (z *Zone) tickAt(seq uint64) num.Millis {
-	return num.Millis(z.originMs + int64(time.Duration(seq)*z.interval/time.Millisecond))
+// tickAt is tick seq's time in Unix milliseconds: its scheduled time
+// (floor) held within [nowMs − interval, nowMs]. A catch-up runs the
+// sequence ahead while At stays at the clock; when the scheduled time is
+// clamped the anchor moves with it, so later ticks follow the clock again
+// (DEC-2026-142③: no drift between world time and the platform clock).
+func (z *Zone) tickAt(seq uint64, nowMs int64) num.Millis {
+	at := z.originMs + int64(time.Duration(seq)*z.interval/time.Millisecond)
+	if at > nowMs {
+		z.originMs -= at - nowMs
+		at = nowMs
+	} else if lo := nowMs - z.ivMs; at < lo {
+		z.originMs += lo - at
+		at = lo
+	}
+	return num.Millis(at)
 }
 
 // Run calls Pump on every wake until ctx is done. wake is a ticker channel
@@ -187,14 +232,7 @@ func (z *Zone) RunTicker(ctx context.Context) error {
 
 // Metrics returns the current loop metrics. Safe for concurrent use.
 func (z *Zone) Metrics() Metrics {
-	return Metrics{
-		Ticks:    z.m.ticks.Load(),
-		LastTick: time.Duration(z.m.lastNs.Load()),
-		MaxTick:  time.Duration(z.m.maxNs.Load()),
-		QueueLen: len(z.queue),
-		QueueCap: cap(z.queue),
-		Overruns: z.m.overruns.Load(),
-		Lag:      z.m.lag.Load(),
-		Rejected: z.m.rejected.Load(),
-	}
+	m := z.m.snapshot()
+	m.QueueLen, m.QueueCap = len(z.queue), cap(z.queue)
+	return m
 }

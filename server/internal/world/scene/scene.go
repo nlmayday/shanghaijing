@@ -236,6 +236,22 @@ func (s *Scene) Correction(rep MoveReport) *pb.PositionCorrection {
 // Entities is the scene's entity table.
 func (s *Scene) Entities() *entity.Table { return s.ents }
 
+// Population implements zone.Census: the players and monsters on the map,
+// dead ones still in the table included (dummies are neither).
+func (s *Scene) Population() (players, monsters int) {
+	for _, e := range s.ents.All() {
+		switch e.Kind {
+		case entity.Player:
+			players++
+		case entity.Monster:
+			monsters++
+		}
+	}
+	return players, monsters
+}
+
+var _ zone.Census = (*Scene)(nil)
+
 // Reports are the move outcomes of the latest tick. The slice is reused
 // by the next tick.
 func (s *Scene) Reports() []MoveReport { return s.reports }

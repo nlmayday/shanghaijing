@@ -39,15 +39,7 @@ func serve(ctx context.Context, p *prepared, st stores, logger log.Logger, ready
 	defer func() { _ = a.sink.Close() }()
 	var worldUp atomic.Bool
 	a.health = newHealth(buildinfo.Get().Commit, p.configHash, func() []mapState {
-		state := loopStopped
-		if worldUp.Load() {
-			state = loopRunning
-		}
-		out := make([]mapState, 0, len(p.mapIDs))
-		for _, id := range p.mapIDs {
-			out = append(out, mapState{MapID: id, State: state})
-		}
-		return out
+		return loopStates(worldUp.Load(), p.mapIDs, a.world.LoopMetrics(), a.clk.Now().UnixMilli())
 	})
 	playerMux, err := a.playerMux()
 	if err != nil {

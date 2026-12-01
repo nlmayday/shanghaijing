@@ -188,7 +188,7 @@ func field(ev telemetry.Event, key string) telemetry.Field {
 // harness drives a Service on a fake clock: every step advances one tick
 // and pumps every map loop.
 type harness struct {
-	t     *testing.T
+	t     testing.TB
 	clk   *clock.Fake
 	s     *Service
 	store *memStore
@@ -199,7 +199,7 @@ type harness struct {
 
 func newFakeClock() *clock.Fake { return clock.NewFake(epoch) }
 
-func newHarness(t *testing.T, store *memStore, at time.Time) *harness {
+func newHarness(t testing.TB, store *memStore, at time.Time) *harness {
 	t.Helper()
 	rt := formalRuntime(t, Options{})
 	h := &harness{t: t, clk: clock.NewFake(at), store: store, dl: &frames{}, ev: &events{}, rt: rt}

@@ -262,6 +262,16 @@ func (s *Service) Metrics() Metrics {
 	return Metrics{SnapshotsDropped: s.dropped.Load(), Saved: s.saved.Load(), SaveFailures: s.failures.Load()}
 }
 
+// LoopMetrics returns every map loop's metrics, by map (P1-D11 /healthz,
+// P1-D13 load report; DEC-2026-142④). Safe for concurrent use.
+func (s *Service) LoopMetrics() map[port.MapID]zone.Metrics {
+	out := make(map[port.MapID]zone.Metrics, len(s.instances))
+	for id, in := range s.instances {
+		out[id] = in.z.Metrics()
+	}
+	return out
+}
+
 // Deliver queues cmd on the character's map loop (gateway.CommandRouter).
 // It never blocks: a full queue is WORLD_BUSY, a character in no map
 // WORLD_NOT_IN_MAP.
