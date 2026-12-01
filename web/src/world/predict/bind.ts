@@ -22,10 +22,9 @@ export function bindPredictor(store: WorldStore, predictor: Predictor, now: () =
   let seenEntity: bigint | null = null;
 
   const sync = (): void => {
-    const { self, tickHz } = store.get();
+    const { self } = store.get();
     if (!self) return;
     const t = now();
-    predictor.setTickHz(tickHz);
     predictor.setSpeed(self.stats.get(MOVE_SPEED_STAT) ?? 0);
     const fresh = self.lastCorrection !== null && self.lastCorrection !== seenCorrection;
     if (fresh && self.lastCorrection && seenEntity === self.entityId) {

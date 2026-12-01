@@ -1,8 +1,10 @@
 {
-  "note": "本地移动预测的表现参数（P1-C06）：只影响画面，不影响权威状态。纠偏阈值不在这里，取握手下发的 correction_threshold_mm（DEC-2026-120②）；移速不在这里，取自自身属性 MOVE_SPEED，tick 频率取自快照。",
+  "note": "本地移动预测的表现参数（P1-C06）：只影响画面，不影响权威状态。纠偏阈值不在这里，取握手下发的 correction_threshold_mm（DEC-2026-120②）；移速不在这里，取自自身属性 MOVE_SPEED。reportIntervalMs：方向不变时定期重发的间隔；minSendGapMs：两条移动消息的最小间隔，间隔内的变化合并、到点按最终状态发（P1-C14 第 6 步回拉：网关 MOVE 每秒 20、突发 30，客户端任意 1 秒不超过 15 条）。",
   "smoothMs": 150,
   "maxStepMs": 100,
   "arriveRadiusMm": 100,
   "collinearEpsMm": 10,
-  "debugLogSize": 32
+  "debugLogSize": 32,
+  "reportIntervalMs": 200,
+  "minSendGapMs": 70
 }

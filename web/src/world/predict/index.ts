@@ -18,4 +18,6 @@ export const DEFAULT_PREDICT_CONFIG: PredictConfig = {
   arriveRadiusMm: params.arriveRadiusMm,
   collinearEpsMm: params.collinearEpsMm,
   debugLogSize: params.debugLogSize,
+  reportIntervalMs: params.reportIntervalMs,
+  minSendGapMs: params.minSendGapMs,
 };

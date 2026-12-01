@@ -91,6 +91,12 @@ export async function corrections(page: Page): Promise<readonly { tick: number; 
   return page.evaluate(() => window.__shjDebug?.corrections() ?? []);
 }
 
+/** 连接状态（net 层 ConnectionStatus：online、reconnecting、session-lost 等）。 */
+export async function netStatus(page: Page): Promise<string> {
+  await ensureProbe(page);
+  return page.evaluate(() => window.__shjDebug?.net() ?? "");
+}
+
 export async function monsterById(page: Page, id: string): Promise<DebugEntity | undefined> {
   return (await entities(page)).find((e) => e.id === id);
 }

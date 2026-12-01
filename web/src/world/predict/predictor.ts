@@ -53,11 +53,14 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   let facing = 0;
   let speed = 0;
   let locked = false;
-  let tickHz = 0;
   let mode: Mode = { kind: "idle" };
   let seq = 0;
   let pending: number[] = [];
-  let lastSendAt = 0;
+  let lastSendAt = Number.NEGATIVE_INFINITY;
+  /** 本地状态变了、还没发给服务端（apply 只记下，tick 里按最终状态发）。 */
+  let dirty = false;
+  /** 服务端最后收到的是移动（方向或路径）还是停步。 */
+  let reportedMoving = false;
   let offset: Pos = { x: 0, y: 0 };
   let offsetAt = 0;
   let log: readonly CorrectionRecord[] = [];
@@ -66,11 +69,13 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     seq = (seq + 1) >>> 0;
     pending = [...pending, seq].slice(-MAX_PENDING);
     lastSendAt = nowMs;
+    dirty = false;
     deps.send(build(seq));
   };
 
   const sendMode = (nowMs: number): void => {
     const reported = mm(pos);
+    reportedMoving = true;
     if (mode.kind === "direction") {
       const angleMdeg = mode.angleMdeg;
       emit((s) => ({ kind: "direction", seq: s, angleMdeg, reported }), nowMs);
@@ -86,8 +91,21 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   const sendStop = (nowMs: number): void => {
     const reported = mm(pos);
     const facingMdeg = facing;
+    reportedMoving = false;
     emit((s) => ({ kind: "stop", seq: s, facingMdeg, reported }), nowMs);
   };
+
+  // 发包闸门（P1-C14 第 6 步回拉）：两条移动消息至少隔 minSendGapMs，间隔内的变化合并、到点按最终状态发；
+  // 停着没报过移动就不发停步。网关 MOVE 每秒 20、突发 30，超出静默丢弃。
+  const flush = (nowMs: number): void => {
+    if (!dirty || locked || nowMs - lastSendAt < config.minSendGapMs) return;
+    if (mode.kind !== "idle") sendMode(nowMs);
+    else if (reportedMoving) sendStop(nowMs);
+    else dirty = false;
+  };
+
+  /** 方向不变时定期重发（服务端的预算与偏差检查不依赖逐 tick 上报）。 */
+  const reportDue = (nowMs: number): boolean => mode.kind === "direction" && !dirty && nowMs - lastSendAt >= config.reportIntervalMs;
 
   const moveTo = (to: Pos): void => {
     if (to.x !== pos.x || to.y !== pos.y) facing = angleMdegOf(to.x - pos.x, to.y - pos.y);
@@ -111,13 +129,17 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       if (arrive) {
         m.waypoints.shift();
         m.segLeft -= 1;
-        // 当前段走完、还有剩余路点：从此刻位置接着发下一段，不发 stop，服务端不会回拉。
-        if (m.segLeft <= 0 && m.waypoints.length > 0 && !locked) sendMode(nowMs);
+        // 当前段走完、还有剩余路点：接着发下一段（经发包闸门），不发 stop，服务端不会回拉。
+        if (m.segLeft <= 0 && m.waypoints.length > 0) {
+          dirty = true;
+          flush(nowMs);
+        }
       } else left = 0;
     }
     if (m.waypoints.length === 0) {
       mode = { kind: "idle" };
-      sendStop(nowMs);
+      dirty = true;
+      flush(nowMs);
       deps.notify?.("arrived");
     }
   };
@@ -146,6 +168,8 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       mode = { kind: "idle" };
       pending = [];
       offset = { x: 0, y: 0 };
+      dirty = false;
+      reportedMoving = false;
     },
     setSpeed(mmPerS) {
       speed = Math.max(0, mmPerS);
@@ -153,30 +177,32 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     setLocked(next, nowMs) {
       const unlocked = locked && !next;
       locked = next;
-      if (unlocked && mode.kind !== "idle") sendMode(nowMs);
+      if (unlocked && mode.kind !== "idle") {
+        dirty = true;
+        flush(nowMs);
+      }
     },
-    setTickHz(hz) {
-      tickHz = hz;
-    },
-    apply(command: MoveCommand, nowMs) {
+    apply(command: MoveCommand) {
+      // 只记下最终状态，不在按键事件上逐条发：同一帧的多次变化在 tick 里合成一条。
       if (command.kind === "stop") {
-        const wasMoving = mode.kind !== "idle";
+        if (mode.kind !== "idle") dirty = true;
         mode = { kind: "idle" };
-        if (wasMoving && !locked) sendStop(nowMs);
         return;
       }
       if (command.kind === "direction") {
         if (command.dx === 0 && command.dy === 0) return;
         const angleMdeg = angleMdegOf(command.dx, command.dy);
+        if (mode.kind === "direction" && mode.angleMdeg === angleMdeg) return;
         const u = unitOfAngle(angleMdeg);
         mode = { kind: "direction", angleMdeg, ux: u.x, uy: u.y };
       } else {
         if (command.waypoints.length === 0) return;
         mode = { kind: "path", waypoints: [...command.waypoints], segLeft: 0 };
       }
-      if (!locked) sendMode(nowMs);
+      dirty = true;
     },
     tick(dtMs, nowMs) {
+      flush(nowMs);
       if (locked || speed <= 0 || mode.kind === "idle") return;
       const dist = (speed * Math.min(dtMs, config.maxStepMs)) / MS_PER_S;
       if (mode.kind === "path") {
@@ -184,7 +210,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
         return;
       }
       moveTo(walkDirection(map, pos, mode.ux, mode.uy, dist));
-      if (tickHz > 0 && nowMs - lastSendAt >= MS_PER_S / tickHz) sendMode(nowMs);
+      if (reportDue(nowMs)) sendMode(nowMs);
     },
     onCorrection(c, nowMs) {
       const before = pending.length;
