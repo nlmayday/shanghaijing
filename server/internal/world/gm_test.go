@@ -2,6 +2,7 @@ package world
 
 import (
 	"context"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -276,19 +277,31 @@ func TestGMInvincibleStillLogs(t *testing.T) {
 				return nil
 			})
 	}()
-	for range 20 {
-		h.step()
-		time.Sleep(time.Millisecond)
+	// The subscriber registers on its own goroutine; a hit settled before it
+	// is registered would never reach it. Wait for the registration itself
+	// (bounded by subscribed failing early), not for a guessed amount of time.
+	hub := h.s.instances["w01"].logs
+	for hub.n.Load() == 0 {
+		select {
+		case err := <-subscribed:
+			t.Fatalf("subscribe ended before registering: %v", err)
+		default:
+			runtime.Gosched()
+		}
 	}
+	h.steps(20)
 	env := &pb.Envelope{RequestId: "s1", Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{
 		CastSeq: 1, SkillId: "qmj_a0", TargetEntityId: dummy.GetEntityId(), Facing: &pb.Direction{}}}}
 	if err := h.s.Deliver(port.Command{Character: char, Conn: "c1", Envelope: env}); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
+	// The scene settles on h.step (fake clock, synchronous); the entry only
+	// has to travel the subscriber's channel, so poll with a generous
+	// real-time ceiling that exists solely to fail instead of hang.
+	deadline := time.Now().Add(30 * time.Second)
 	for {
 		h.step()
-		time.Sleep(time.Millisecond)
+		runtime.Gosched()
 		mu.Lock()
 		n := len(got)
 		mu.Unlock()
