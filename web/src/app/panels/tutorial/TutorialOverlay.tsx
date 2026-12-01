@@ -39,7 +39,7 @@ function useFlowProgress(stepId: string | null, report: (stepId: string, edge: F
   }, [stepId]);
 }
 
-const hintStyle = cssNumbers({ "--hx": HINT_RECT.x, "--hy": HINT_RECT.y, "--hw": HINT_RECT.w });
+const hintStyle = cssNumbers({ "--hx": HINT_RECT.x, "--hy": HINT_RECT.y, "--hw": HINT_RECT.w, "--hh": HINT_RECT.h });
 
 /** 加载与读取失败：只在提示条位置给一句说明，不画高亮、不限制 HUD，玩家照常能移动和战斗。 */
 function Note({ view, onRetry }: { readonly view: TutorialView; readonly onRetry: (() => void) | undefined }): ReactElement | null {

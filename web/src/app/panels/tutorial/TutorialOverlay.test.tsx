@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tt } from "../../../i18n/tutorial";
 import { TutorialOverlay, type TutorialOverlayProps } from "./TutorialOverlay";
-import { hudWhitelist, type TutorialView } from "./tutorial-model";
+import { hudWhitelist, useHudWhitelist, type TutorialView } from "./tutorial-model";
 import { OPTIONAL_FLOWS, optional, ready, step } from "./test-helpers";
 
 afterEach(cleanup);
@@ -43,6 +43,13 @@ describe("按服务端下发的步骤显示", () => {
     expect(screen.getByTestId("tutorial-marker")).toBeTruthy();
   });
 
+  it("世界标记给的是世界坐标（米），由客户端投影到屏幕，跟着镜头走", () => {
+    const projectMarker = vi.fn(() => ({ x: 120, y: 40 }));
+    show(ready(step("s1", { highlights: [{ kind: "world", markerId: "goal", pos: { x: 12.5, y: 30 } }] })), { projectMarker });
+    expect(projectMarker).toHaveBeenCalledWith({ x: 12.5, y: 30 });
+    expect(screen.getByTestId("tutorial-marker")).toBeTruthy();
+  });
+
   it("世界标记投影不到屏幕（不在视野里）时不画光圈，提示照常", () => {
     show(ready(step("s1")), { projectMarker: () => null });
     expect(screen.queryByTestId("tutorial-marker")).toBeNull();
@@ -62,11 +69,28 @@ describe("强制教学的可见元素", () => {
     expect(hudWhitelist(ready(step("s2", { hudElements: ["self", "target", "skill-basic"] })))).toEqual(["self", "target", "skill-basic"]);
   });
 
-  it("可跳过教学、没有教学、加载中、读取失败时不限制 HUD", () => {
-    expect(hudWhitelist(ready(optional("test.elite_warning")))).toBeUndefined();
-    expect(hudWhitelist(ready(null))).toBeUndefined();
-    expect(hudWhitelist({ phase: "loading" })).toBeUndefined();
-    expect(hudWhitelist({ phase: "error", errorText: "x" })).toBeUndefined();
+  it("可跳过教学、没有教学、读取失败时不限制 HUD（读取失败另有错误提示，不把玩家卡住）", () => {
+    const previous = ["self"] as const;
+    expect(hudWhitelist(ready(optional("test.elite_warning")), previous)).toBeUndefined();
+    expect(hudWhitelist(ready(null), previous)).toBeUndefined();
+    expect(hudWhitelist({ phase: "error", errorText: "x" }, previous)).toBeUndefined();
+  });
+
+  it("加载中与重连中（禁用且没有步骤）保持上一步的名单，不闪出完整 HUD", () => {
+    const previous = ["self", "target"] as const;
+    expect(hudWhitelist({ phase: "loading" }, previous)).toEqual(previous);
+    expect(hudWhitelist({ phase: "disabled", step: null, disabledReason: "x" }, previous)).toEqual(previous);
+    expect(hudWhitelist({ phase: "loading" }, undefined)).toBeUndefined();
+  });
+
+  it("useHudWhitelist 记住上一步：强制教学第 2 步之后进入加载，名单仍是第 2 步的", () => {
+    const s2 = ready(step("s2", { hudElements: ["self", "target", "skill-basic"] }));
+    const { result, rerender } = renderHook(({ view }: { view: TutorialView }) => useHudWhitelist(view), { initialProps: { view: s2 } });
+    expect(result.current).toEqual(["self", "target", "skill-basic"]);
+    rerender({ view: { phase: "loading" } });
+    expect(result.current).toEqual(["self", "target", "skill-basic"]);
+    rerender({ view: { phase: "error", errorText: "x" } });
+    expect(result.current).toBeUndefined();
   });
 });
 

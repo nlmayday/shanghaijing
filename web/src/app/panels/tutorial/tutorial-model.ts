@@ -1,15 +1,25 @@
 // 新手引导的展示数据（P2-C09；02_requirements/14 §7.2、§7.3；04_ux/01 §8）。
 // 步骤、可见元素、高亮对象、能否跳过都由服务端下发；客户端只按“当前步骤”显示，不自己记步骤、不判定完成。
 // 合同合入前用样张数据，字段名以合同为准再对齐。
+import { useRef } from "react";
 import type { HudElement } from "../hud/hud-elements";
 
 export type TutorialMode = "forced" | "optional";
 
-/** 高亮对象：HUD 元素、PC 的移动提示（对应手机的摇杆）、世界里的标记（目标光圈，由世界层投影到屏幕）。 */
+/** 世界坐标（米，x 向东、y 向北，与地图同一口径）。 */
+export interface WorldPos {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * 高亮对象：HUD 元素、PC 的移动提示（对应手机的摇杆）、世界里的标记（目标光圈）。
+ * 世界标记给世界坐标（米），由客户端按当前镜头投影到屏幕、跟着镜头走（总指挥对 P2-C09 的裁决 8）；只有锚在 HUD 上的提示用相对屏幕的位置。
+ */
 export type TutorialHighlight =
   | { readonly kind: "hud"; readonly element: HudElement }
   | { readonly kind: "move" }
-  | { readonly kind: "world"; readonly markerId: string };
+  | { readonly kind: "world"; readonly markerId: string; readonly pos: WorldPos };
 
 export interface TutorialStep {
   /** 流程 ID：强制教学一条流程；精英预警、属性比较、分解与锁定各一条。 */
@@ -52,10 +62,28 @@ export function currentStep(view: TutorialView): TutorialStep | null {
   return view.phase === "ready" || view.phase === "disabled" ? view.step : null;
 }
 
-/** 给 Hud 的可见元素白名单：强制教学中取这一步的名单；不在强制教学、加载中或读取失败时不限制（玩家照常能玩）。 */
-export function hudWhitelist(view: TutorialView): readonly HudElement[] | undefined {
+type Whitelist = readonly HudElement[] | undefined;
+
+/**
+ * 给 Hud 的可见元素白名单（undefined＝不限制）：
+ * - 强制教学中取这一步的名单（服务端随步骤下发）；可跳过教学、没有教学时不限制；
+ * - 加载中、重连中（禁用且没有步骤）保持上一步的名单，不闪出完整 HUD；
+ * - 读取失败显示完整 HUD，另有错误提示，不把玩家卡住。
+ */
+export function hudWhitelist(view: TutorialView, previous?: Whitelist): Whitelist {
+  if (view.phase === "error") return undefined;
+  if (view.phase === "loading") return previous;
   const step = currentStep(view);
-  return step !== null && step.mode === "forced" ? step.hudElements : undefined;
+  if (step === null) return view.phase === "disabled" ? previous : undefined;
+  return step.mode === "forced" ? step.hudElements : undefined;
+}
+
+/** 记住上一次的名单，按 hudWhitelist 的规则给 Hud。 */
+export function useHudWhitelist(view: TutorialView): Whitelist {
+  const last = useRef<Whitelist>(undefined);
+  const next = hudWhitelist(view, last.current);
+  last.current = next;
+  return next;
 }
 
 /** 可跳过教学的重看列表（设置页帮助一栏）。 */

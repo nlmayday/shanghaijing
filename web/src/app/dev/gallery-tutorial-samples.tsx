@@ -6,7 +6,10 @@ import Hud from "../panels/hud/Hud";
 import type { HudView } from "../panels/hud/hud-types";
 import { TutorialHelp } from "../panels/tutorial/TutorialHelp";
 import { TutorialOverlay } from "../panels/tutorial/TutorialOverlay";
+import type { MarkerProjector } from "../panels/tutorial/TutorialMarks";
 import { hudWhitelist, type TutorialHelpEntry, type TutorialStep, type TutorialView } from "../panels/tutorial/tutorial-model";
+import { placeholderForcedSteps } from "../panels/tutorial/tutorial-placeholder";
+import { BASE_VIEWPORT, worldToScreen } from "../../world/projection";
 import { SAMPLE_MAP, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
 import type { SampleState } from "./gallery-samples";
 
@@ -15,33 +18,23 @@ import type { SampleState } from "./gallery-samples";
 
 const noop = (): void => undefined;
 const telemetry = createBufferedTelemetry();
-const FORCED = "tutorial.forced";
-const FORCED_TOTAL = 5;
+const HUD_DESIGN_WIDTH = 1280;
 const NEW_ROLE_NODE = 1;
 
-const forced = (index: number, over: Pick<TutorialStep, "hintKey" | "hudElements" | "highlights">): TutorialStep => ({
-  flowId: FORCED,
-  stepId: `${FORCED}.${index}`,
-  mode: "forced",
-  index,
-  total: FORCED_TOTAL,
-  titleKey: "loc.ui.tutorial.sample.forced.title",
-  ...over,
-});
+/** 02_requirements/14 §7.2 的五步：取占位配置（合同前；每步放出的 HUD 元素由服务端随步骤下发）。 */
+export const SAMPLE_FORCED_STEPS: readonly TutorialStep[] = placeholderForcedSteps();
 
-const FIGHT = ["self", "target", "skill-basic"] as const;
+/** 示例镜头中心：样张角色站的位置（SAMPLE_READY_VIEW.selfPos），镜头跟着角色。 */
+const CAMERA = SAMPLE_READY_VIEW.selfPos;
+/** 世界画面逻辑像素到 HUD 设计单位（1280 宽）的比例。 */
+const PX_TO_U = HUD_DESIGN_WIDTH / BASE_VIEWPORT.width;
 
-/** 02_requirements/14 §7.2 的五步：移动、普攻、拾取穿戴、技能、对话后自由行动；每步放出的 HUD 元素逐步增加。 */
-export const SAMPLE_FORCED_STEPS: readonly TutorialStep[] = [
-  forced(1, { hintKey: "loc.ui.tutorial.sample.step1.hint", hudElements: [], highlights: [{ kind: "move" }, { kind: "world", markerId: "goal" }] }),
-  forced(2, { hintKey: "loc.ui.tutorial.sample.step2.hint", hudElements: FIGHT, highlights: [{ kind: "hud", element: "target" }, { kind: "hud", element: "skill-basic" }] }),
-  forced(3, { hintKey: "loc.ui.tutorial.sample.step3.hint", hudElements: FIGHT, highlights: [{ kind: "world", markerId: "loot" }] }),
-  forced(4, { hintKey: "loc.ui.tutorial.sample.step4.hint", hudElements: [...FIGHT, "skills"], highlights: [{ kind: "hud", element: "skills" }] }),
-  forced(5, { hintKey: "loc.ui.tutorial.sample.step5.hint", hudElements: [...FIGHT, "skills", "quest-tracker"], highlights: [{ kind: "hud", element: "quest-tracker" }] }),
-];
-
-/** 世界标记投影的示例：目标在屏幕中心右下方（真实位置由世界层投影）。 */
-export const sampleProjectMarker = (): { x: number; y: number } => ({ x: 220, y: 80 });
+/** 世界标记投影的示例：世界坐标（米）按镜头中心投影到屏幕（与世界层同一套等距投影），镜头动了重新投影。 */
+export const sampleProjectMarker: MarkerProjector = (pos) => {
+  const at = worldToScreen(pos);
+  const center = worldToScreen(CAMERA);
+  return { x: (at.sx - center.sx) * PX_TO_U, y: (at.sy - center.sy) * PX_TO_U };
+};
 
 /** 服务端允许一键跳过时给的示例：同等绑定基础武器，不发其他资源。 */
 const SKIP_OFFER = { grants: [{ nameKey: "loc.ui.tutorial.sample.weapon", amount: 1, bound: true }] };
@@ -61,7 +54,7 @@ const optional = (name: string, highlight: TutorialStep["highlights"][number]): 
 /** 02_requirements/14 §7.3 的三条可跳过教学示例（整屏预览 step=6、7、8）：精英预警、属性比较、分解与锁定。 */
 export const SAMPLE_OPTIONAL_STEPS: readonly TutorialStep[] = [
   optional("elite", { kind: "move" }),
-  optional("compare", { kind: "world", markerId: "loot" }),
+  optional("compare", { kind: "world", markerId: "loot", pos: { x: 54, y: 33 } }),
   optional("lock", { kind: "hud", element: "self" }),
 ];
 

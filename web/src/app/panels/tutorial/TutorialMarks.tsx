@@ -4,10 +4,10 @@ import { tt } from "../../../i18n/tutorial";
 import { cssNumbers } from "../../../ui/css-vars";
 import type { HudRect } from "../hud/hud-layout";
 import { arrowDir, highlightRect, MARKER_RADIUS, MOVE_RECT } from "./tutorial-layout";
-import type { TutorialHighlight } from "./tutorial-model";
+import type { TutorialHighlight, WorldPos } from "./tutorial-model";
 
-/** 世界标记投影到屏幕：相对屏幕中心的偏移（设计单位）；不在视野里时为 null。由世界层提供。 */
-export type MarkerProjector = (markerId: string) => { readonly x: number; readonly y: number } | null;
+/** 世界坐标（米）按当前镜头投影到屏幕：相对屏幕中心的偏移（设计单位）；不在视野里时为 null。由世界层提供，镜头动了就重新投影。 */
+export type MarkerProjector = (pos: WorldPos) => { readonly x: number; readonly y: number } | null;
 
 interface BoxProps {
   readonly rect: HudRect;
@@ -42,8 +42,8 @@ function MoveHint(): ReactElement {
   );
 }
 
-function WorldMarker({ markerId, project }: { readonly markerId: string; readonly project: MarkerProjector | undefined }): ReactElement | null {
-  const at = project?.(markerId) ?? null;
+function WorldMarker({ markerId, pos, project }: { readonly markerId: string; readonly pos: WorldPos; readonly project: MarkerProjector | undefined }): ReactElement | null {
+  const at = project?.(pos) ?? null;
   return (
     <div className="tutorial-hl tutorial-hl--world" data-testid="tutorial-highlight" data-target={`world:${markerId}`}>
       {at !== null ? (
@@ -60,7 +60,7 @@ function Mark({ highlight, project }: { readonly highlight: TutorialHighlight; r
     case "move":
       return <MoveHint />;
     case "world":
-      return <WorldMarker markerId={highlight.markerId} project={project} />;
+      return <WorldMarker markerId={highlight.markerId} pos={highlight.pos} project={project} />;
     default:
       return <Box rect={highlightRect(highlight.element)} target={`hud:${highlight.element}`} />;
   }

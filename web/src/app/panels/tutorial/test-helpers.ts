@@ -11,7 +11,7 @@ export function step(stepId: string, over: Partial<TutorialStep> = {}): Tutorial
     titleKey: "test.tutorial.forced.title",
     hintKey: `test.tutorial.${stepId}.hint`,
     hudElements: [],
-    highlights: [{ kind: "move" }, { kind: "world", markerId: "goal" }],
+    highlights: [{ kind: "move" }, { kind: "world", markerId: "goal", pos: { x: 10, y: 20 } }],
     ...over,
   };
 }

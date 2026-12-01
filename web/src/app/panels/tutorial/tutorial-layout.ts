@@ -4,8 +4,11 @@
 import type { HudElement } from "../hud/hud-elements";
 import { rectById, type HudRect } from "../hud/hud-layout";
 
-/** 提示条：目标框与断线横幅下方居中，高度随文字。 */
-export const HINT_RECT: HudRect = { id: "tutorial-hint", anchor: "top-center", x: 0, y: 156, w: 480, h: 0, interactive: true };
+/**
+ * 提示条：底部居中、技能栏上方（总指挥对 P2-C09 的裁决：不压角色前方视野，中央 60% 不放常驻元素）。
+ * y 在技能栏顶（16＋52）之上留出指向技能栏的箭头位置；h 是一行布局的最大高度，上沿正好在中央区域之下。
+ */
+export const HINT_RECT: HudRect = { id: "tutorial-hint", anchor: "bottom-center", x: 0, y: 92, w: 720, h: 52, interactive: true };
 
 /** PC 的移动提示（手机上是摇杆的位置）：技能栏左边、贴底。x 是相对屏幕中线的偏移。 */
 export const MOVE_RECT: HudRect = { id: "tutorial-move", anchor: "bottom-center", x: -368, y: 16, w: 180, h: 72, interactive: false };

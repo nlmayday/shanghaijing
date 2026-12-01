@@ -70,12 +70,11 @@ export interface TutorialHintProps {
 }
 
 function Actions({ step, offer, disabledReason, skip, resolve, onSkipForced, onSkipOptional }: TutorialHintProps): ReactElement | null {
-  if (disabledReason !== null) return <p className="tutorial-hint__note">{disabledReason}</p>;
+  if (disabledReason !== null) return null;
   if (step.mode === "optional") {
     return (
       <div className="tutorial-hint__actions">
         <Button label={tt("loc.ui.tutorial.skip_optional")} variant="secondary" state="idle" onPress={() => onSkipOptional(step.flowId)} />
-        <p className="tutorial-hint__note">{tt("loc.ui.tutorial.replay_where")}</p>
       </div>
     );
   }
@@ -87,15 +86,26 @@ function Actions({ step, offer, disabledReason, skip, resolve, onSkipForced, onS
   );
 }
 
+/** 提示文字下面的一行小字：禁用原因，或可跳过教学的“在哪里重看”。 */
+function noteOf({ step, disabledReason }: TutorialHintProps): string | null {
+  if (disabledReason !== null) return disabledReason;
+  return step.mode === "optional" ? tt("loc.ui.tutorial.replay_where") : null;
+}
+
+/** 一行布局（技能栏上方、底部居中）：左边教学名与第几步，中间提示与小字，右边跳过入口。 */
 export function TutorialHint(props: TutorialHintProps): ReactElement {
   const { step, resolve } = props;
+  const note = noteOf(props);
   return (
     <div className="tutorial-hint" data-testid="tutorial-hint" data-mode={step.mode} role="status">
       <div className="tutorial-hint__head">
         <span className="tutorial-hint__title">{resolve(step.titleKey)}</span>
         <span className="tutorial-hint__progress">{tt("loc.ui.tutorial.progress", { index: step.index, total: step.total })}</span>
       </div>
-      <p className="tutorial-hint__text">{resolve(step.hintKey)}</p>
+      <div className="tutorial-hint__body">
+        <p className="tutorial-hint__text">{resolve(step.hintKey)}</p>
+        {note !== null ? <p className="tutorial-hint__note">{note}</p> : null}
+      </div>
       <Actions {...props} />
     </div>
   );

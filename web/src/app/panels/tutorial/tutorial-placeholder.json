@@ -1,0 +1,12 @@
+{
+  "note": "强制教学占位配置（P2-C09，总指挥裁决：每步可见的 HUD 元素由服务端随步骤下发，合同前客户端用这份占位，不写死在组件里）。五步对应 02_requirements/14 §7.2：移动、普攻、拾取穿戴、门派技能、对话后自由行动。hudElements 是这一步放出的 HUD 元素 ID（hud-elements.ts）；highlights 的 world 标记给世界坐标（米），由客户端按镜头投影。第 2–5 步放出哪些元素是前端推测，合同落地后以服务端为准，这份文件随之删除。",
+  "flowId": "tutorial.forced",
+  "titleKey": "loc.ui.tutorial.sample.forced.title",
+  "steps": [
+    { "index": 1, "hintKey": "loc.ui.tutorial.sample.step1.hint", "hudElements": [], "highlights": [{ "kind": "move" }, { "kind": "world", "markerId": "goal", "pos": { "x": 58, "y": 36 } }] },
+    { "index": 2, "hintKey": "loc.ui.tutorial.sample.step2.hint", "hudElements": ["self", "target", "skill-basic"], "highlights": [{ "kind": "hud", "element": "target" }, { "kind": "hud", "element": "skill-basic" }] },
+    { "index": 3, "hintKey": "loc.ui.tutorial.sample.step3.hint", "hudElements": ["self", "target", "skill-basic"], "highlights": [{ "kind": "world", "markerId": "loot", "pos": { "x": 54, "y": 33 } }] },
+    { "index": 4, "hintKey": "loc.ui.tutorial.sample.step4.hint", "hudElements": ["self", "target", "skill-basic", "skills"], "highlights": [{ "kind": "hud", "element": "skills" }] },
+    { "index": 5, "hintKey": "loc.ui.tutorial.sample.step5.hint", "hudElements": ["self", "target", "skill-basic", "skills", "quest-tracker"], "highlights": [{ "kind": "hud", "element": "quest-tracker" }] }
+  ]
+}
