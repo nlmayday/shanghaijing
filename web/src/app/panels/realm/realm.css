@@ -156,6 +156,13 @@
   gap: var(--sp-2);
 }
 
+/* 功法图标定尺寸：图标控件会撑满所在容器，不给尺寸会按原图把名字挤成竖排。 */
+.arts__manual-head .ui-icon {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+}
+
 .arts__manual-name {
   flex: 1;
   color: var(--c-gold-bright);
@@ -188,6 +195,14 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-1);
+}
+
+/* 技能图标定尺寸（关键战斗键大小），装配与可装配两块在窗口里都放得下。 */
+.arts__slot .ui-icon,
+.arts__skill .ui-icon {
+  flex: none;
+  width: var(--touch-combat);
+  height: var(--touch-combat);
 }
 
 .arts__slot,
