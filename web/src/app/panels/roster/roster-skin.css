@@ -1,0 +1,325 @@
+/*
+ * 选角与建角皮肤（P1 界面打磨）：门派色调、立绘头像、徽记、卡片材质与状态。
+ * 整屏底是低亮度主视觉（KeyArtBackdrop dim），前景内容压在它上面。
+ */
+
+/* —— 门派色调：卡片与展示区用 --sect-main / --sect-accent —— */
+[data-sect="qingming"] {
+  --sect-main: var(--sect-qingming-main);
+  --sect-accent: var(--sect-qingming-accent);
+}
+
+[data-sect="zhenyue"] {
+  --sect-main: var(--sect-zhenyue-main);
+  --sect-accent: var(--sect-zhenyue-accent);
+}
+
+[data-sect="baicao"] {
+  --sect-main: var(--sect-baicao-main);
+  --sect-accent: var(--sect-baicao-accent);
+}
+
+[data-sect="wanling"] {
+  --sect-main: var(--sect-wanling-main);
+  --sect-accent: var(--sect-wanling-accent);
+}
+
+.role-screen,
+.create-screen {
+  position: relative;
+}
+
+.role-screen > :not(.keyart),
+.create-screen > :not(.keyart) {
+  position: relative;
+  z-index: 1;
+}
+
+.role-screen__title {
+  font-family: var(--font-title);
+  letter-spacing: var(--ls-title);
+  background: var(--grad-title);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.role-screen__logout {
+  border-color: var(--c-gold-line);
+  background: var(--grad-secondary);
+  box-shadow: var(--sh-inset), var(--sh-raised);
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.role-screen__logout:hover {
+  border-color: var(--c-gold);
+  background: var(--grad-secondary-hover);
+}
+
+.role-screen__logout:active {
+  background: var(--c-press);
+}
+
+/* —— 角色卡：上半是门派立绘（取头肩部分），下半是信息 —— */
+.role-slots {
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(176 * var(--u))), 1fr));
+  grid-auto-rows: minmax(calc(160 * var(--u)), 1fr);
+  min-height: 0;
+}
+
+.role-card {
+  gap: var(--sp-1);
+  padding: 0 0 var(--sp-3);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+
+.role-card:hover {
+  border-color: var(--c-gold);
+  box-shadow: var(--sh-inset), var(--sh-panel), var(--sh-glow);
+  transform: translateY(calc(-2 * var(--u)));
+}
+
+.role-card > :not(.role-card__art) {
+  margin-right: var(--sp-3);
+  margin-left: var(--sp-3);
+}
+
+/* 立绘区随卡片高度伸展：手机上约 100，PC 上露出半身。 */
+.role-card__art {
+  position: relative;
+  flex: 1 1 calc(112 * var(--u));
+  min-height: calc(96 * var(--u));
+  background: radial-gradient(ellipse at 50% 30%, var(--sect-main, var(--c-jade)) 0%, var(--c-jade-deep) 70%);
+  border-bottom: var(--border-hairline) solid var(--c-gold-line);
+}
+
+.role-card__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, var(--c-ink) 100%);
+}
+
+.role-card__portrait {
+  position: absolute;
+  inset: 0;
+  --art-fit: cover;
+  --art-pos: 50% 6%;
+}
+
+.role-card__portrait .ui-art__img {
+  transform: scale(1.35);
+  transform-origin: 50% 0;
+}
+
+.role-card__emblem {
+  position: absolute;
+  bottom: calc(-16 * var(--u));
+  left: var(--sp-3);
+  z-index: 1;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  --art-fit: contain;
+  filter: drop-shadow(var(--sh-text));
+}
+
+.role-card__name {
+  margin-top: var(--sp-3);
+  padding-left: calc(40 * var(--u));
+  font-family: var(--font-title);
+  letter-spacing: var(--border-hairline);
+  color: var(--c-text);
+}
+
+.role-card__line {
+  color: var(--sect-accent, var(--c-info));
+}
+
+.role-card .ui-button-wrap {
+  margin-top: auto;
+}
+
+/* 空槽：虚线金框，悬停提亮。 */
+.role-slot--empty {
+  border-color: var(--c-gold-line);
+  background: var(--c-glass-light);
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.role-slot--empty:hover {
+  border-color: var(--c-gold);
+  background: var(--c-glass);
+}
+
+/* —— 建角：左侧门派大图，右侧门派选择与名称 —— */
+.create-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  gap: var(--sp-4);
+  flex: 1;
+  min-height: 0;
+}
+
+.create-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  overflow: auto;
+}
+
+.create-showcase {
+  position: relative;
+  min-height: calc(200 * var(--u));
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: radial-gradient(ellipse at 50% 40%, var(--sect-main, var(--c-jade)) 0%, var(--c-jade-deep) 55%, var(--c-ink) 100%);
+  box-shadow: var(--sh-inset), var(--sh-panel);
+}
+
+.create-showcase__art {
+  position: absolute;
+  inset: var(--sp-2) 0 calc(40 * var(--u));
+  --art-fit: contain;
+  --art-pos: 50% 0;
+  filter: drop-shadow(0 0 calc(16 * var(--u)) var(--c-ink));
+}
+
+.create-showcase__caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-4) var(--sp-2) var(--sp-2);
+  background: linear-gradient(180deg, transparent 0%, var(--c-ink) 60%);
+}
+
+.create-showcase__name {
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  color: var(--c-gold-bright);
+  text-shadow: var(--sh-text);
+}
+
+.create-showcase__role {
+  color: var(--sect-accent, var(--c-text-dim));
+  font-size: var(--fs-body);
+}
+
+/* 门派卡：徽记在上，选中金框辉光，未开放压暗。 */
+.class-card__radio {
+  position: relative;
+  align-items: flex-start;
+  border-color: var(--c-gold-line);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: var(--sh-inset), var(--sh-raised);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.class-card__radio:hover {
+  border-color: var(--c-gold);
+  background: var(--pattern-cloud), var(--grad-panel-hover);
+  background-size: var(--pattern-cloud-size), auto;
+}
+
+.class-card__radio:active {
+  box-shadow: inset 0 calc(2 * var(--u)) calc(4 * var(--u)) var(--c-press);
+}
+
+.class-card__radio[aria-checked="true"] {
+  border-width: var(--border-hairline);
+  border-color: var(--c-gold-bright);
+  box-shadow: var(--sh-inset), var(--sh-glow), inset 0 calc(-3 * var(--u)) 0 var(--sect-accent, var(--c-gold));
+}
+
+.class-card__radio[aria-disabled="true"],
+.class-card__radio[aria-disabled="true"]:hover {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  box-shadow: none;
+}
+
+.class-card__radio[aria-disabled="true"] .class-card__emblem {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.class-card__emblem {
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  --art-fit: contain;
+}
+
+.class-card__name {
+  font-family: var(--font-title);
+  letter-spacing: var(--border-hairline);
+}
+
+/* 844×390 下一屏放得下：门派 2×2，卡内徽记、名称、未开放标记一行，定位与团队作用各一行；名称与提交并排。 */
+.class-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.class-card__radio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+}
+
+.class-card__emblem {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.class-card__name {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: var(--fs-title);
+}
+
+.class-card__closed {
+  grid-row: 1;
+  grid-column: 3;
+  font-size: var(--fs-body);
+}
+
+.class-card__row {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+
+.class-card__label {
+  flex: none;
+}
+
+.create-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-1) var(--sp-3);
+  max-width: none;
+}
+
+.create-form > :not(.ui-textfield, .ui-button-wrap) {
+  grid-column: 1 / -1;
+}
+
+.create-form > .ui-button-wrap {
+  grid-row: 1;
+  grid-column: 2;
+}

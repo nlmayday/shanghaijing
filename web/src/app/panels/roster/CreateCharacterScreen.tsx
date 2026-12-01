@@ -6,6 +6,7 @@ import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, type ClassView, type NameIssue } from "./roster-data";
 import { sectArt } from "./sect-art";
 import "./roster.css";
+import "./roster-skin.css";
 
 export const CREATE_SCREEN_ID = "UI-ROLE-002";
 

@@ -4,7 +4,7 @@
   position: relative;
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   gap: calc(56 * var(--u));
   height: 100%;
@@ -59,16 +59,24 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   width: 100%;
   max-width: calc(360 * var(--u));
-  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  padding: var(--sp-2) var(--sp-5) var(--sp-4);
 }
 
 .acct-form {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+}
+
+/* 提交按钮与它的禁用原因并排，省出一行（注册表单在 844×390 下也要一屏放下）。 */
+.acct-form > .ui-button-wrap {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-1);
 }
 
 .acct-row {
@@ -141,4 +149,14 @@
   .acct-rotate__icon {
     animation: none;
   }
+}
+
+/* 表单里的字段名用正文字号、紧行高（注册三栏在 844×390 下一屏放下）。 */
+.acct-form .ui-textfield {
+  gap: 0;
+}
+
+.acct-form .ui-textfield__label {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
