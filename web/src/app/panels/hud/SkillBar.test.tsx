@@ -265,6 +265,31 @@ describe("UI-HUD-003 技能区：等待与服务端拒绝", () => {
   });
 });
 
+describe("技能栏悬停提示（P1-C19）", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const hover = (el: HTMLElement): string => {
+    fireEvent.pointerEnter(el.closest(".ui-tip-anchor") as HTMLElement);
+    act(() => void vi.advanceTimersByTime(2000));
+    return screen.getByRole("tooltip").textContent ?? "";
+  };
+
+  it("技能键：技能名、快捷键、冷却与施放距离", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ cooldownTotalMs: 5000 })] } });
+    const text = hover(screen.getByTestId("skill-key-qmj_a1"));
+    expect(text).toContain("破军斩");
+    expect(text).toContain(th("loc.ui.hud.skill.tip_key", { key: "1" }));
+    expect(text).toContain(th("loc.ui.hud.skill.tip_cooldown", { seconds: 5 }));
+    expect(text).toContain(th("loc.ui.hud.skill.tip_range", { meters: 2.5 }));
+  });
+
+  it("未开放的技能位：说明随境界提升开放", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({})] } });
+    expect(hover(screen.getByTestId("skill-slot-empty-s4"))).toContain(th("loc.ui.hud.skill.slot_locked_reason"));
+  });
+});
+
 describe("UI-HUD-003 技能区：加载、空与图标", () => {
   it("加载中：只显示加载提示，没有技能键", () => {
     show({ phase: "loading", bar: EMPTY_SKILL_BAR });

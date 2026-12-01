@@ -73,3 +73,14 @@ describe("窗口式面板（Window，P1-C19）", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("样张预览", () => {
+  it("inline 时就地排版（不固定定位），标题栏仍可见", () => {
+    render(
+      <Window inline title="背包" view="ready" initial={{ x: 0, y: 0 }} widthU={240}>
+        <p>内容</p>
+      </Window>,
+    );
+    expect(screen.getByRole("dialog", { name: "背包" }).classList.contains("ui-window--inline")).toBe(true);
+  });
+});

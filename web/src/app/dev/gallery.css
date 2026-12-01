@@ -194,3 +194,9 @@
 [data-control="skill-bar"] .gallery__states {
   grid-template-columns: 1fr;
 }
+
+/* 提示框样张：给常开的提示框留出上方空间。 */
+.gallery-tip-host {
+  display: inline-flex;
+  margin-top: calc(56 * var(--u));
+}

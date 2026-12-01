@@ -4,7 +4,9 @@ import config from "./hud-config.json";
 import type { HudIconRenderer, HudPhase, NetLevel } from "./hud-types";
 import { Slot } from "./HudSlot";
 import type { DragPhase } from "./skill-drag";
+import { Tooltip } from "../../../ui/Tooltip";
 import { KeyLabel } from "./KeyLabel";
+import { LockedSlotTip, SkillTip } from "./SkillTip";
 import { SkillKey } from "./SkillKey";
 import { skillKeyState } from "./skill-state";
 import type { AimPreview, HudSkill, HudSkillBar, SkillCast, SkillSlot } from "./skill-types";
@@ -70,20 +72,22 @@ function EmptySlot({ slot, reason, onBlocked }: EmptySlotProps): ReactElement {
   const tell = (): void => onBlocked(key, th("loc.ui.hud.skill.slot_locked_reason"));
   return (
     <Slot id={SLOT_ID[slot]}>
-      <button
-        type="button"
-        className="hud-skill hud-skill--empty"
-        data-testid={`skill-slot-empty-${slot}`}
-        data-state="locked"
-        data-slot={slot}
-        aria-label={th("loc.ui.hud.skill.slot_locked")}
-        aria-disabled={true}
-        onPointerDown={tell}
-        onClick={(e) => (e.detail === 0 ? tell() : undefined)}
-      >
-        <span className="hud-skill__lock" aria-hidden="true" />
-        <KeyLabel slot={slot} />
-      </button>
+      <Tooltip block content={<LockedSlotTip slot={slot} />}>
+        <button
+          type="button"
+          className="hud-skill hud-skill--empty"
+          data-testid={`skill-slot-empty-${slot}`}
+          data-state="locked"
+          data-slot={slot}
+          aria-label={th("loc.ui.hud.skill.slot_locked")}
+          aria-disabled={true}
+          onPointerDown={tell}
+          onClick={(e) => (e.detail === 0 ? tell() : undefined)}
+        >
+          <span className="hud-skill__lock" aria-hidden="true" />
+          <KeyLabel slot={slot} />
+        </button>
+      </Tooltip>
       {reason?.skillId === key ? (
         <span className="hud-reason hud-reason--above" data-testid="hud-reason" role="status">
           {reason.text}
@@ -104,7 +108,9 @@ export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillB
 
   const keys = (bar.skills as readonly HudSkill[]).map((skill) => (
     <Slot key={skill.skillId} id={SLOT_ID[skill.slot]}>
-      <SkillKey skill={skill} state={skillKeyState(skill, ctx)} icon={icon} cancelRect={cancelRect} onCast={onCast} onAim={onAim} onPhase={setDrag} onBlocked={show} />
+      <Tooltip block content={<SkillTip skill={skill} />}>
+        <SkillKey skill={skill} state={skillKeyState(skill, ctx)} icon={icon} cancelRect={cancelRect} onCast={onCast} onAim={onAim} onPhase={setDrag} onBlocked={show} />
+      </Tooltip>
       {reason?.skillId === skill.skillId ? (
         <span className="hud-reason hud-reason--above" data-testid="hud-reason" role="status">
           {reason.text}
