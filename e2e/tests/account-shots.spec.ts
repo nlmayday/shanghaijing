@@ -52,3 +52,31 @@ test("开发预览页：五个界面在两种尺寸下各一张（示例数据�
     }
   }
 });
+
+/** 用户的高分屏窗口：宽 1000–2000 CSS 像素、高约 646，四张卡排一行时第 4 张与“退出登录”曾被截掉。 */
+const WIDE = [1000, 1200, 1440, 1600, 1800, 2000].map((width) => ({ width, height: 646 }));
+
+/** 每个元素整块落在视口宽度里，页面不横向溢出。 */
+async function expectWithinWidth(page: Page, selector: string, what: string): Promise<void> {
+  const width = page.viewportSize()?.width ?? 0;
+  const boxes = await page.locator(selector).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes.length, `${what} 数量`).toBeGreaterThan(0);
+  boxes.forEach((b, i) => {
+    expect(b.left, `${what}[${i}] 左边`).toBeGreaterThanOrEqual(0);
+    expect(b.right, `${what}[${i}] 右边（视口宽 ${width}）`).toBeLessThanOrEqual(width);
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), "页面横向宽度").toBeLessThanOrEqual(width);
+}
+
+test("选角页宽窗口 1000–2000×646：四个槽与“退出登录”都不被截掉（预览页，附 2000×646 截图）", async ({ page }) => {
+  await page.setViewportSize(WIDE[0] as { width: number; height: number });
+  await page.goto("/#/dev/screens?s=roster");
+  await expect(page.locator("[data-testid^='role-card-']")).toHaveCount(2);
+  for (const size of WIDE) {
+    await page.setViewportSize(size);
+    await expectWithinWidth(page, "[data-testid^='role-card-'], .role-slot--empty", `角色槽 ${size.width}`);
+    await expectWithinWidth(page, ".role-screen__logout", `退出登录 ${size.width}`);
+  }
+  await page.waitForTimeout(800);
+  await shot(page, "preview-roster-2000x646");
+});
