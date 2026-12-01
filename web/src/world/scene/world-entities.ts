@@ -2,6 +2,7 @@
 // 位置取状态层的插值结果（自己取预测器的位置），每帧按脚底位置排序（world-projection.md §3）。
 import type { Container } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
+import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { MoveState } from "../../gen/shj/v1/world_pb";
 import type { WorldStore } from "../../state/world";
@@ -15,6 +16,7 @@ import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sort
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
 import { layersFor, PLAYER_LAYERS } from "./appearance";
+import { resolveEntityName } from "./overhead-label";
 import { createEntitySync } from "./entity-sync";
 import { drawTargetMarker } from "./markers";
 import type { Palette } from "./palette";
@@ -59,6 +61,12 @@ export interface WorldEntitiesDeps {
   readonly loader: AssetLoader<LoadedSprite>;
   readonly palette: Palette;
 }
+
+const kindOf = (k: EntityKind): "player" | "monster" | "dummy" =>
+  k === EntityKind.PLAYER ? "player" : k === EntityKind.DUMMY ? "dummy" : "monster";
+
+const nameOf = (e: WorldEntity): string =>
+  resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind) });
 
 const place = (node: Container, x: number, y: number): { sx: number; sy: number } => {
   const p = worldToScreen({ x, y });
@@ -111,7 +119,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     enter: (v, e) => {
       v.last = null;
       v.actor.setLayers(layersFor(e));
-      v.actor.setInfo(e.name, e.hp, e.hpMax);
+      v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       v.actor.setVisible(true);
     },
     leave: (v) => v.actor.setVisible(false),
@@ -147,7 +155,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
         const foot = place(view.actor.node, x, y);
         const dir = screenDirOf(view, foot);
         const moving = e.moveState !== MoveState.IDLE ? dir : null;
-        view.actor.setInfo(e.name, e.hp, e.hpMax);
+        view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
         view.actor.node.alpha = e.lifeState === LifeState.ALIVE ? 1 : DEAD_ALPHA;
         applyHit(view.actor, id, nowMs);
         view.actor.pose(nowMs, moving);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { loadBake } from "../../world/load-bake";
+import { setNameCopy } from "../../world/scene/overhead-label";
 import { readDocumentDamagePalette, readDocumentPalette } from "../../world/scene/palette";
 import { createWorldSession, type WorldSession } from "../../world/session";
 import { createScriptedFeed, type ScriptedFeed } from "../../world/testing/scripted-feed";
@@ -23,6 +24,7 @@ export default function FxPlayground(): ReactElement {
     const host = hostRef.current;
     if (host === null) return undefined;
     let cancelled = false;
+    void import("../panels/hud/name-copy").then((m) => setNameCopy(m.hudNameCopy));
     let session: WorldSession | null = null;
     let feed: ScriptedFeed | null = null;
     loadBake(MAP_ID)
@@ -50,6 +52,7 @@ export default function FxPlayground(): ReactElement {
       });
     return () => {
       cancelled = true;
+      setNameCopy(null);
       session?.destroy();
       feed?.dispose();
       feedRef.current = null;

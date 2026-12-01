@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import config from "../render-config.json";
+import { createStackTracker, floaterOffset, floaterOriginY, overheadTopPx } from "./overhead-layout";
+
+const cfg = config.damageNumbers;
+
+describe("伤害数字起点在名字与血条之上", () => {
+  it("名字顶部在血条顶部之上", () => {
+    expect(overheadTopPx()).toBeLessThan(-config.hpBarHeightPx);
+  });
+
+  it("起点 y（数字底边）高于名字顶部", () => {
+    const footY = 200;
+    expect(floaterOriginY(footY)).toBeLessThan(footY + overheadTopPx());
+  });
+});
+
+describe("同一目标连续数字错开", () => {
+  it("序号 0 到 5 的位置两两错开至少一个步长", () => {
+    const pts = Array.from({ length: 6 }, (_, i) => floaterOffset(i));
+    for (let i = 0; i < pts.length; i += 1) {
+      for (let j = i + 1; j < pts.length; j += 1) {
+        const a = pts[i];
+        const b = pts[j];
+        if (!a || !b) throw new Error("missing point");
+        const apartX = Math.abs(a.dx - b.dx) >= cfg.stackStepXPx;
+        const apartY = Math.abs(a.dy - b.dy) >= cfg.stackStepYPx;
+        expect(apartX || apartY, `${i} 与 ${j} 重叠`).toBe(true);
+      }
+    }
+  });
+
+  it("序号 0 不偏移，后续数字只往上（不压回名字）", () => {
+    expect(floaterOffset(0)).toEqual({ dx: 0, dy: 0 });
+    for (let i = 1; i < 6; i += 1) expect(floaterOffset(i).dy).toBeLessThan(0);
+  });
+});
+
+describe("序号跟踪器", () => {
+  it("窗口内同一目标递增，换目标各自从 0 开始，超窗口重置", () => {
+    const tr = createStackTracker(cfg.stackWindowMs);
+    expect(tr.next(1n, 0)).toBe(0);
+    expect(tr.next(1n, 100)).toBe(1);
+    expect(tr.next(2n, 100)).toBe(0);
+    expect(tr.next(1n, 100 + cfg.stackWindowMs + 1)).toBe(0);
+  });
+});

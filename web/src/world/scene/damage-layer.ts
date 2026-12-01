@@ -4,11 +4,10 @@ import { Text, type Container } from "pixi.js";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 import { driftOf, floaterPose, type FloaterKind, type FloaterSpec } from "./damage-floaters";
+import { createStackTracker, floaterOffset, floaterOriginY } from "./overhead-layout";
 import type { DamagePalette } from "./palette";
 
 const cfg = config.damageNumbers;
-/** 同一次结算的多个数字（护盾、生命）上下错开的像素。 */
-const STACK_STEP_PX = 14;
 
 interface Live {
   readonly node: Text;
@@ -20,8 +19,8 @@ interface Live {
 }
 
 export interface DamageLayer {
-  /** 在世界位置（米）生成一批数字；stackIndex 起错开显示。 */
-  spawn(specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number): void;
+  /** 在受击者世界位置（米）的头顶（名字与血条之上）生成一批数字；同一目标短时间内的数字按序号错开。 */
+  spawn(targetId: bigint, specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number): void;
   frame(nowMs: number): void;
   activeCount(): number;
   destroy(): void;
@@ -30,6 +29,7 @@ export interface DamageLayer {
 export function createDamageLayer(parent: Container, colors: DamagePalette, rand: () => number = Math.random): DamageLayer {
   const live: Live[] = [];
   const pool: Text[] = [];
+  const stacks = createStackTracker(cfg.stackWindowMs);
 
   const take = (): Text => {
     const reused = pool.pop();
@@ -48,9 +48,11 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
   };
 
   return {
-    spawn(specs, at, nowMs) {
-      const head = worldToScreen({ x: at.x, y: at.y, z: cfg.headOffsetM });
-      specs.forEach((spec, i) => {
+    spawn(targetId, specs, at, nowMs) {
+      const foot = worldToScreen({ x: at.x, y: at.y });
+      const originY = floaterOriginY(foot.sy);
+      for (const spec of specs) {
+        const off = floaterOffset(stacks.next(targetId, nowMs));
         while (live.length >= cfg.maxActive) {
           const oldest = live.shift();
           if (oldest) release(oldest);
@@ -59,8 +61,8 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
         node.text = spec.text;
         node.style.fontSize = spec.kind === "crit" ? cfg.critFontPx : cfg.fontPx;
         node.style.fill = colors[spec.kind];
-        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: head.sx, originY: head.sy - i * STACK_STEP_PX, drift: driftOf(rand, cfg.driftPx) });
-      });
+        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: foot.sx + off.dx, originY: originY + off.dy, drift: driftOf(rand, cfg.driftPx) });
+      }
     },
     frame(nowMs) {
       for (let i = live.length - 1; i >= 0; i -= 1) {
