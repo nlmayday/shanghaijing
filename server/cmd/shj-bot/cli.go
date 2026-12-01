@@ -252,8 +252,3 @@ func sleepCtx(ctx context.Context, d time.Duration) {
 	case <-time.After(d):
 	}
 }
-
-func cmdReport(args []string, out, errOut io.Writer) int {
-	fmt.Fprintln(errOut, "report：P1-D13 实现")
-	return 2
-}

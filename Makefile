@@ -74,7 +74,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
-	telemetry-tail run bot bot-provision
+	telemetry-tail run bot bot-provision load-p1
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -294,6 +294,14 @@ bot: ## 机器人（P1-D09）：连开发机（SHJ_DEV_HOST:18020）跑 N 个机
 	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
 	@mkdir -p $(REPORTS)
 	go -C $(GO_DIR) run ./cmd/shj-bot run -accounts '$(BOT_ACCOUNTS)' -n $${N:-10} -duration $${DURATION:-2m} -behavior $${BEHAVIOR:-hunt} -out ../$(REPORTS)/bot-run.json
+
+load-p1: ## 负载观察（P1-D13）：开发机上跑 N（默认 100）个机器人 DURATION（默认 10m），再用 shj-bot report 出 reports/load-p1.md；服务端循环指标给 LOAD_SERVER_METRICS（JSON），被测机硬件给 SHJ_LOAD_HARDWARE，缺任一必填字段报告失败
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@mkdir -p $(REPORTS)
+	rc=0; go -C $(GO_DIR) run ./cmd/shj-bot run -accounts '$(BOT_ACCOUNTS)' -n $${N:-100} -duration $${DURATION:-10m} -behavior hunt -out ../$(REPORTS)/load-p1-run.json || rc=$$?; \
+	go -C $(GO_DIR) run ./cmd/shj-bot report -run ../$(REPORTS)/load-p1-run.json \
+		$${LOAD_SERVER_METRICS:+-server $$LOAD_SERVER_METRICS} $$(test -f $(REPORTS)/bench.txt && echo -bench ../$(REPORTS)/bench.txt) \
+		-out ../$(REPORTS)/load-p1.md -json ../$(REPORTS)/load-p1.json && exit $$rc
 
 bot-provision: ## 机器人账号池补到 N 个（默认 100）：按每 IP 每小时注册上限节流，每个账号建好角色
 	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
