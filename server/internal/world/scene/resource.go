@@ -17,6 +17,7 @@ func (s *Scene) resourceSync(t zone.Tick) {
 	mpMax, _ := attr.StatMPMax.Index()
 	hpMax, _ := attr.StatHPMax.Index()
 	for _, e := range s.ents.All() {
+		s.observedHP(t, e, hpMax)
 		if e.Kind != entity.Player {
 			continue
 		}
@@ -34,4 +35,27 @@ func (s *Scene) resourceSync(t zone.Tick) {
 			ResourceSync: &pb.ResourceSync{EntityId: uint64(e.ID), Hp: c.HP, HpMax: e.Stats.Values[hpMax],
 				Mp: c.MP, MpMax: max, ShieldTotal: shield}}}})
 	}
+}
+
+// observedHP tells everyone who sees e its HP when it changed without a
+// hit carrying it: a monster refilling when it gives up the chase, a
+// heal, a respawn. A hit's DamageDealt already carries the HP after it
+// (damaged marks it as heard), so a damaged tick sends nothing extra. One
+// small event per entity per change, to its observers (and itself).
+func (s *Scene) observedHP(t zone.Tick, e *entity.Entity, hpMaxIdx attr.StatIndex) {
+	c := &e.Combat
+	if !c.HPSynced {
+		c.SyncedHP, c.HPSynced = c.HP, true // what the appearance carried
+		return
+	}
+	if c.SyncedHP == c.HP {
+		return
+	}
+	c.SyncedHP = c.HP
+	var shield int64
+	for _, sh := range c.Shields {
+		shield += sh.Remaining
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_ResourceSync{
+		ResourceSync: &pb.ResourceSync{EntityId: uint64(e.ID), Hp: c.HP, HpMax: e.Stats.Values[hpMaxIdx], ShieldTotal: shield}}}})
 }

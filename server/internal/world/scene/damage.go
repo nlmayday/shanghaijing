@@ -92,6 +92,9 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 		tgt.Combat.HP = d.HPAfter + a.HPDamage
 		a.Lethal = false
 	}
+	if tgt != nil { // the hit carries the HP after it: no second message for it
+		tgt.Combat.SyncedHP, tgt.Combat.HPSynced = tgt.Combat.HP, true
+	}
 	s.Emit(t, wsync.Event{Subject: d.Target, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_DamageDealt{DamageDealt: &pb.DamageDealt{
 		EventId: s.fight.damageSeq, RootEventId: root, SourceEntityId: uint64(d.Attacker), TargetEntityId: uint64(d.Target),
 		SkillId: string(d.Skill), DamageType: d.DamageType, Critical: a.Critical, ShieldAbsorbed: a.Shielded, HpDamage: a.HPDamage,
