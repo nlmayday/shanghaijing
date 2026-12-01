@@ -64,7 +64,10 @@ export function makeLayers(world: Container): WorldLayers {
   };
 }
 
-export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, palette: Palette): Promise<WorldScene> {
+/** 某点（米）的地表材质；不给时用演示分布（原型页、开发页）。世界会话传入烘焙地表层（P1-C20）。 */
+export type MaterialAt = (xM: number, yM: number) => string;
+
+export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, palette: Palette, materialAt?: MaterialAt): Promise<WorldScene> {
   const app = new Application();
   await app.init({
     resizeTo: host,
@@ -81,8 +84,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   world.mask = mask;
   const layers = makeLayers(world);
   // 地面来源可替换：现在是程序化地面，地表图集到位后（P1-C20）换成图集实现。
-  // 材质分布：烘焙地表层接上之前先用演示分布（草地上的泥路，出生点一圈石板地）。
-  const ground = createGround(map, createProceduralGroundSource(palette, demoMaterialWithPlaza(map.spawn, DEMO_PLAZA_M)));
+  // 材质分布：世界会话给烘焙地表层；没给时用演示分布（草地上的泥路，出生点一圈石板地）。
+  const ground = createGround(map, createProceduralGroundSource(palette, materialAt ?? demoMaterialWithPlaza(map.spawn, DEMO_PLAZA_M)));
   layers.ground.addChild(ground.node, drawBlockers(map, palette));
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);

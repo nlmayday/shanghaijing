@@ -1,5 +1,6 @@
 // 世界会话的装配：烘焙地图 + 世界数据源（状态层）→ 预测、输入、场景显示、镜头跟随。
 // 逻辑部分在 assemble.ts（不含 PixiJS，有单元测试）；这里只把它接到 PixiJS 场景与浏览器事件上。
+import { materialAtMetres } from "./predict/bake-ground";
 import { createWorldController, type ControllerNotice } from "./assemble";
 import { createZoomController, sceneZoomAt } from "./camera-zoom";
 import protoConfig from "./data/proto-config.json";
@@ -99,7 +100,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const { bake, feed, palette, hooks } = deps;
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
   const map = whiteboxFromBake(bake, spawn);
-  const scene = await createWorldScene(host, map, palette);
+  const scene = await createWorldScene(host, map, palette, materialAtMetres(bake.ground));
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
   const now = (): number => performance.now();
 
@@ -183,9 +184,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       directMove: () => controller.combat.directMove(),
       // 右键放“当前技能”：最近一次用快捷键放过的技能位，默认第一个门派技能（P1-C18）。
       rightCast: (pointer) => void castSkillAt(armedIndex, pointer),
-      // 悬停：鼠标变手形；场景描边高亮接口到位后再接。
+      // 悬停：鼠标变手形，脚下画悬停圈（选中圈更强）。
       hover: (id) => {
         host.style.cursor = id === null ? "" : "pointer";
+        entities.setHovered(id);
       },
     },
   });
