@@ -11,7 +11,7 @@ git switch --detach f00d698                  # 本报告基线（origin/main 当
 make design-link && pnpm install --frozen-lockfile && make gen
 make check
 make data-check
-SHJ_DEV_HOST=<开发机地址> make test          # 含连开发机 PostgreSQL、Redis 的集成测试；口令由 Makefile 自己读，不在命令里
+SHJ_DEV_HOST=<开发机地址> make test          # 含连开发机 PostgreSQL、Redis 的集成测试
 ```
 
 | 项 | 值 |
@@ -38,7 +38,7 @@ SHJ_DEV_HOST=<开发机地址> make test          # 含连开发机 PostgreSQL�
 | G03 | CBT-B03 | **有报告，口径待裁决** | `gate-CBT-B03.md`：按字面全部合法空间，八功法资质 1.30 起越过硬上限；常规范围内通过；ISS-158 待裁决，P1-D23 在做拟定 |
 | G03 | G2 周期与凡品魂维修 | **通过** | G2 P50/P90 32.64 / 58.18（线 33 / 66），见 `proposal-d20.md`；全量 7 分 4 秒（`perf-d21.md`） |
 | G03 | 5v5 | **延后（只记录）** | 随 P1-D18、ISS-131 |
-| G04 | `BenchmarkZoneTick` | **本机通过，开发机待测** | 本机约 1.1 毫秒/tick、P99 约 1.7 毫秒（线 15）；开发机 10 分钟无积压要看循环指标，需 GM 口令，待主持人 |
+| G04 | `BenchmarkZoneTick` | **本机通过，开发机实测延后** | 本机约 1.1 毫秒/tick、P99 约 1.7 毫秒（线 15）；开发机 10 分钟无积压与 P99 延后到大版本，与 100 人压测同批（DEC-2026-152，总指挥 2026-12-01），不阻塞 |
 | G04 | 100 人压测 | **延后** | DEC-2026-152①，大版本再做，不阻塞 |
 | G04 | 安全三项 | **测试齐全，抓包实测待主持人** | 密码不明文、Origin 白名单、超大帧断开都有测试且通过；“抓包确认”未做 |
 
@@ -101,16 +101,16 @@ SHJ_DEV_HOST=<开发机地址> make test          # 含连开发机 PostgreSQL�
 SHJ_DEV_HOST=<开发机地址> make test
 ```
 
-结果：通过。`make test` 的 `go test -race -count=1 -timeout 20m ./...`（`STORE_ENV` 由 Makefile 从主检出目录的 `deploy/` 取库口令，未在命令里出现）与随后的 `pnpm -r run test` 都完成，最后一行为 `tools/placeholder test: Done`，该目标没有出现失败行。注意：本次只保留了输出的最后几行，逐包通过清单与“跑完后临时 schema 与键前缀已删除”的现场核对（连开发机查库里是否残留 `persisttest` 临时 schema 与键前缀）没有做，列入主持人复核；`persisttest` 的清理由其自身测试保证。
+结果：通过。`make test` 的 `go test -race -count=1 -timeout 20m ./...`与随后的 `pnpm -r run test` 都完成，最后一行为 `tools/placeholder test: Done`，该目标没有出现失败行。注意：本次只保留了输出的最后几行，逐包通过清单与“跑完后临时 schema 与键前缀已删除”的现场核对（连开发机查库里是否残留 `persisttest` 临时 schema 与键前缀）没有做，列入主持人复核；`persisttest` 的清理由其自身测试保证。
 
 ## 3. P1-G02 部署到开发机
 
 | 子项 | 结论 | 证据 |
 |---|---|---|
 | `make deploy` 完成；迁移已执行；健康接口返回构建版本与配置哈希 | 通过 | 主持人提供：最新部署 build `f00d698` 冒烟 9 项全过。9 项见 `deploy/smoke.sh`：健康接口（构建号与配置哈希，且不带出主机地址）、登录页可取、WebSocket 握手 101、https 健康接口、wss 握手 101、玩家端口取不到循环指标（404，DEC-2026-151②）、运维端口循环指标无口令 401、GM 等端口从开发机以外不可达（逐端口）。迁移步骤在冒烟之前，失败则不切版本（`deploy_test.sh` 核对步骤顺序，P1-D12） |
-| 开发机以外的一台电脑能打开登录页并进入世界（wss） | 通过（无头浏览器） | P1-D12 交付说明：开发机以外的电脑用无头 Chrome 走通注册、建角、进入世界、移动；https/wss 由内网 CA 方案提供（DEC-2026-138，18021 端口），P1 试玩仍走 http/ws（18020），不要求设备装根证书 |
+| 开发机以外的一台电脑能打开登录页并进入世界（wss） | 通过（无头浏览器） | P1-D12 交付说明：开发机以外的电脑用无头 Chrome 走通注册、建角、进入世界、移动；https/wss 由内网 CA 方案提供（DEC-2026-138，https 端口），P1 试玩仍走 http/ws（玩家端口），不要求设备装根证书 |
 | 一部手机的浏览器进入世界 | **延后** | DEC-2026-146：手机适配移到 P9。D12 当时用 844×390 触屏模拟进入过世界，不作为手机验收 |
-| GM 试验场只能从内网访问 | 通过 | 冒烟“GM 端口外部不可达”；GM 经 18010 内网入口转发，容器入口脚本取私有地址监听，`gmapi.Listen` 不接受 0.0.0.0（`cmd/shj-gameserver/settings_test.go` 覆盖 NFR-SEC-004 的最小要求） |
+| GM 试验场只能从内网访问 | 通过 | 冒烟“GM 端口外部不可达”；GM 经运维端口的内网入口转发，容器入口脚本取私有地址监听，`gmapi.Listen` 不接受 0.0.0.0（`cmd/shj-gameserver/settings_test.go` 覆盖 NFR-SEC-004 的最小要求） |
 
 遗留（来自 D12 交付说明，已核对状态）：真机手机 P9；“后进入的玩家看不见先在线的玩家”已由 `scene.Join` 经 `aoi.Admit` 当场算视野修复（`world.TestJoinView…`、`aoi.TestAdmitBetweenUpdates`，A.md 交付说明）；开发机世界时钟漂移已修（DEC-2026-142③，`zone/clock_test.go`），**部署后在开发机复测偏差**一项未见记录，列入待办。
 
@@ -176,9 +176,9 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 
 | 子项 | 结论 | 证据 |
 |---|---|---|
-| `BenchmarkZoneTick`：200 角色加 60 怪，单次循环 P99 ≤15 毫秒，10 分钟无积压 | **本机通过；开发机待测** | 基准在 `world/bench_zone_test.go`（w01，200 名来回走动并按普攻间隔攻击的角色加 60 只怪，全员无敌）。P1-A20 交付说明：本机单 tick P50 1.13 毫秒、均值 1.25 毫秒；开着结算明细订阅 P50 1.17、均值 1.35 毫秒（+3%、+8%，线 10%）。P1-D13 进度说明与 A.md 他方请求：本机约 1.1 毫秒/tick、P99 约 1.7 毫秒，分配约 3100 次/tick（八成在 `world/sync` 逐玩家构造帧）。本机多会话负载下波动 ±20%。**开发机上的 10 分钟无积压**要读循环指标：`GET /gm/v1/loop-metrics`（DEC-2026-151②已可经运维端口只读读取，须 GM 口令，玩家端口 404），并要先用 GM 把 w01 刷到 60 只；两项都要 GM 口令，待主持人。复核结论：15 毫秒的工程初值余量充足，建议保留（ISS-046）。`BenchmarkSync200` 本机低负载 3.04 毫秒（线 5），开发机空闲复测未做。弱网 10 分钟的假时钟测试 `scene.TestWeakNetworkTenMinutes` 通过，但不等于真实开发机 |
+| `BenchmarkZoneTick`：200 角色加 60 怪，单次循环 P99 ≤15 毫秒，10 分钟无积压 | **本机通过；开发机实测延后到大版本（不阻塞）** | 基准在 `world/bench_zone_test.go`（w01，200 名来回走动并按普攻间隔攻击的角色加 60 只怪，全员无敌）。P1-A20 交付说明：本机单 tick P50 1.13 毫秒、均值 1.25 毫秒；开着结算明细订阅 P50 1.17、均值 1.35 毫秒（+3%、+8%，线 10%）。P1-D13 进度说明与 A.md 他方请求：本机约 1.1 毫秒/tick、P99 约 1.7 毫秒，分配约 3100 次/tick（八成在 `world/sync` 逐玩家构造帧）。本机多会话负载下波动 ±20%。**开发机上的 10 分钟无积压**要读循环指标：`GET /gm/v1/loop-metrics`（DEC-2026-151②已可经运维端口只读读取，须 GM 口令，玩家端口 404），并要先用 GM 把 w01 刷到 60 只；两项都要 GM 口令，待主持人。复核结论：15 毫秒的工程初值余量充足，建议保留（ISS-046）。`BenchmarkSync200` 本机低负载 3.04 毫秒（线 5），开发机空闲复测未做。弱网 10 分钟的假时钟测试 `scene.TestWeakNetworkTenMinutes` 通过，但不等于真实开发机 |
 | 100 个机器人 10 分钟，受理延迟 P95 ≤250 毫秒，无错误日志 | **延后** | DEC-2026-152①：100 人压测延后到大版本，测试账号届时由总指挥自行注册，不阻塞 P1。已有的小规模实测：9～10 个机器人 10 分钟（hunt、路径移动）无异常退出、错误 0；移动受理 P95 18.6～24.5 毫秒，技能受理 P95 65.1～78.4 毫秒，心跳往返 P95 25.6 毫秒（P1-D09、D13 进度说明）。批量建号 GM 接口（`ProvisionBotAccounts`，DEC-2026-142①）已部署，`make load-p1` 就绪。w01 容量 150 复核与下行预算是否截断（`moves_truncated`）也随之延后 |
-| 抓包确认密码不以明文落库或落日志 | **测试通过，抓包待主持人** | `account.TestRegisterStoresOnlyArgon2idHash`（库里只有 Argon2id PHC 串）、`TestRegisterLogsNoPasswordAndEmitsEvent`（日志与事件不含密码）。传输层抓包实测未做（走 https/wss 的 18021 才有加密，18020 的 http 仅限开发内网，P1 试玩用） |
+| 抓包确认密码不以明文落库或落日志 | **测试通过，抓包待主持人** | `account.TestRegisterStoresOnlyArgon2idHash`（库里只有 Argon2id PHC 串）、`TestRegisterLogsNoPasswordAndEmitsEvent`（日志与事件不含密码）。传输层抓包实测未做（走 https/wss 端口才有加密，玩家端口的 http 仅限开发内网，P1 试玩用） |
 | Origin 不在白名单的连接被拒 | **测试通过** | `gateway.TestOriginRejected`；部署侧 `SHJ_ALLOWED_ORIGINS` 取站点地址（D12），真机抓包待主持人 |
 | 超过 16384 字节的帧导致断开 | **测试通过** | `gateway.TestOversizedFrameDisconnects`、`TestHugeDeclaredFrameRefused`、`TestUnmaskedFrameRefused` |
 
@@ -306,7 +306,7 @@ SEC-006 不在本阶段门禁范围。SEC-005 其余命令类留到后续阶段�
 | 4 | P1-A21（进行中）与 P1-D18（未开始），CBT-B05 报告与软克制例外附表 | G03 | A 线、D 线 |
 | 5 | CBT-B03 口径裁决（ISS-158）与 P1-D23 | G03 | 主持人裁决；D 线 |
 | 6 | SEC 测试名补编号（SEC-001、002、004、005、007；TC-DOT-001、CAP-003/004 的运行时测试） | G03 | A、B 线（只改名或加子测试，不改断言）；或由主持人放宽门禁文字为“测试名或注释带编号” |
-| 7 | 开发机上 `BenchmarkZoneTick` 对应场景 10 分钟无积压与 P99（循环指标），`BenchmarkSync200` 空闲复测 | G04 | 主持人提供 GM 口令后 D 线跑；开发机世界时钟偏差复测一并做 |
+| 7 | 开发机上 `BenchmarkZoneTick` 对应场景 10 分钟无积压与 P99（循环指标），`BenchmarkSync200` 空闲复测 | G04 | 延后到大版本，与 100 人压测同批（含开发机世界时钟偏差复测），P1 门禁标“延后”，不阻塞 |
 | 8 | 抓包确认（密码、Origin） | G04 | 主持人 |
 | 9 | 基准基线（ISS-170） | G01（check-bench 跳过）、G04 | 主持人定方案并授权上开发机 |
 | 10 | P2-S00 补回春群体治疗回归项、ISS-146、telegraph 补全等（§6.1 标“需补”各条） | 门禁关闭后的交接 | 主持人（P2-S00） |
