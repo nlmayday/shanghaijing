@@ -55,7 +55,7 @@ export const zhCNShop = {
   "loc.ui.shop.sell.none_selected": "先勾选要出售的物品",
   "loc.ui.shop.sell.default_note": "默认只勾选未锁定的凡品与灵品。",
   "loc.ui.shop.sell.near_full": "回购列表将满（{used} / {capacity} 项）：超出上限前会提示，先回购需要的物品更稳妥。",
-  "loc.ui.shop.sell.overflow_ack": "我知道这次出售后回购列表会超过 {capacity} 项上限",
+  "loc.ui.shop.sell.overflow_ack": "我知道出售后最早的 {count} 条回购记录将无法再回购",
   "loc.ui.shop.sell.confirm.title": "确认出售",
   "loc.ui.shop.sell.confirm.ok": "确认出售",
   "loc.ui.shop.sell.confirm.object": "所选物品",

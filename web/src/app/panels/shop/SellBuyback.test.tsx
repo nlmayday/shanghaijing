@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tsp } from "../../../i18n/shop";
 import { ShopWindow, type ShopWindowProps } from "./ShopWindow";
+import { evictedCount } from "./shop-model";
 import { BUY, BUYBACK, entry, NOW, SELL } from "./test-helpers";
 
 afterEach(cleanup);
@@ -77,12 +78,19 @@ describe("出售页 UI-SHOP-002（P2 界面骨架）", () => {
     expect(document.body.textContent).toContain(tsp("loc.ui.shop.sell.none_selected"));
   });
 
-  it("回购列表将满时提示；本次出售会超出上限时，确认框要求先确认知情", () => {
+  it("回购列表将满时提示；本次出售会超出上限时，确认框要求先确认“最早的 N 条回购记录将无法再回购”（ISS-181 裁决：先进先出挤掉）", () => {
     open({ sell: { ...SELL, buyback: { used: 29, capacity: 30, nearFull: true } } });
     expect(screen.getByTestId("shop-sell-near-full").textContent).toBe(tsp("loc.ui.shop.sell.near_full", { used: 29, capacity: 30 }));
     fireEvent.click(screen.getByRole("button", { name: tsp("loc.ui.shop.sell.button") }));
     const d = screen.getByRole("dialog", { name: tsp("loc.ui.shop.sell.confirm.title") });
-    expect(within(d).getByRole("checkbox", { name: tsp("loc.ui.shop.sell.overflow_ack", { capacity: 30 }) })).toBeTruthy();
+    // 默认选中 2 件，29 + 2 超出 30 项上限 1 条：最早的 1 条被挤掉。
+    expect(within(d).getByRole("checkbox", { name: tsp("loc.ui.shop.sell.overflow_ack", { count: 1 }) })).toBeTruthy();
+  });
+
+  it("挤掉的条数按服务端给的已用与上限算（出售后多出几条就挤掉几条），没超出时不要求勾选", () => {
+    expect(evictedCount({ used: 29, capacity: 30, nearFull: true }, 2)).toBe(1);
+    expect(evictedCount({ used: 30, capacity: 30, nearFull: true }, 3)).toBe(3);
+    expect(evictedCount({ used: 3, capacity: 30, nearFull: false }, 2)).toBe(0);
   });
 
   it("首次空：没有可出售的物品时说明用途", () => {
