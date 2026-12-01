@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
+import { tr } from "../../i18n/realm-panel";
 import { tw } from "../../i18n/warehouse";
 import ScreenPreview from "./ScreenPreview";
 
@@ -29,6 +30,14 @@ describe("整屏预览页", () => {
     render(<ScreenPreview />);
     const win = screen.getByRole("dialog", { name: tw("loc.ui.wh.title.window") });
     expect(win.querySelector("[data-screen='UI-WH-001']")).not.toBeNull();
+    expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
+  });
+
+  it("s=hud&win=realm：HUD 上叠境界与功法窗口外壳（P2-C06 截图验收用）", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=realm";
+    render(<ScreenPreview />);
+    const win = screen.getByRole("dialog", { name: tr("loc.ui.realm.title") });
+    expect(win.querySelector("[data-screen='UI-REALM-001']")).not.toBeNull();
     expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
   });
 

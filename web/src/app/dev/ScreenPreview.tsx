@@ -18,6 +18,8 @@ import { CharacterWindow } from "../panels/character/CharacterWindow";
 import { WarehouseWindow } from "../panels/warehouse/WarehouseWindow";
 import { ACCOUNT_WAREHOUSE, CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery-warehouse-samples";
 import type { WarehouseKind } from "../panels/warehouse/warehouse-model";
+import { RealmWindow } from "../panels/realm/RealmWindow";
+import { SAMPLE_ARTS, SAMPLE_REALM } from "./gallery-realm-samples";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
@@ -31,7 +33,7 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）。 */
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）。 */
 function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
@@ -71,6 +73,18 @@ function PreviewWarehouse(): ReactElement {
           onSort={noop}
           onKindChange={setKind}
         />
+      </WindowStack>
+    </div>
+  );
+}
+
+/** win=realm：HUD 上叠境界与功法外壳（P2-C06），落在默认位置（与角色窗口同一落点）。 */
+function PreviewRealm(): ReactElement {
+  const at = designToViewport(defaultWindowRect("realm"), { width: window.innerWidth, height: window.innerHeight });
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <RealmWindow phase="ready" initialTab="realm" realm={SAMPLE_REALM} arts={SAMPLE_ARTS} nodeUp={null} nowMs={0} inCombat={false} outsideSafeZone={false} initial={at} onClose={noop} onBreakthrough={noop} onDismissNodeUp={noop} onConfirmSwitch={noop} onDecision={noop} onDraftLoadout={noop} onSubmitLoadout={noop} />
       </WindowStack>
     </div>
   );
@@ -159,6 +173,7 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
           {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
           {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
           {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
+          {windowParam(window.location.hash) === "realm" ? <PreviewRealm /> : null}
         </div>
       );
   }

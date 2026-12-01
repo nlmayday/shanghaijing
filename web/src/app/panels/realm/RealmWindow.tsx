@@ -1,0 +1,159 @@
+// 境界与功法窗口外壳（P2 界面骨架，UI-REALM-001 境界与修为、UI-ART-001 功法与技能，04_ux/02 §4.3、§7）。
+// 一个窗口两个页签：境界页显示当前节点、修为进度、下一节点解锁、下一次免费扩容、突破入口与节点提升提示；
+// 功法页见 ArtsTab。只显示传进来的服务端视图；突破、切换功法、保存装配只报告意图，命令与等待在 P2 合同接入。
+// 试炼、渡劫、追赶、月契各栏本阶段隐藏（不渲染占位）。
+import { useState, type ReactElement } from "react";
+import { realmNodeLabel } from "../../../i18n/realm";
+import { tr } from "../../../i18n/realm-panel";
+import { Button, ProgressBar, Tabs, Window, type WindowProps } from "../../../ui";
+import { WINDOW_SIZE } from "../window-layout";
+import { ArtsTab, type ArtsCallbacks } from "./ArtsTab";
+import { REALM_SCREEN, type ArtsView, type NodeUpView, type RealmTab, type RealmView } from "./realm-model";
+import "./realm.css";
+
+const SIZE = WINDOW_SIZE.realm;
+
+export interface RealmWindowProps extends ArtsCallbacks {
+  readonly phase: "loading" | "ready" | "error" | "disabled";
+  readonly initialTab: RealmTab;
+  readonly realm: RealmView | null;
+  readonly arts: ArtsView | null;
+  /** 节点提升提示（服务端在突破成功后给出）；没有时为空。 */
+  readonly nodeUp: NodeUpView | null;
+  /** 当前时间（毫秒），与视图里的绝对到期时间对照显示剩余时间。 */
+  readonly nowMs: number;
+  readonly inCombat: boolean;
+  readonly outsideSafeZone: boolean;
+  readonly errorText?: string;
+  readonly disabledReason?: string;
+  readonly onRetry?: () => void;
+  readonly initial: WindowProps["initial"];
+  readonly inline?: boolean;
+  readonly onClose: () => void;
+  readonly onBreakthrough: () => void;
+  readonly onDismissNodeUp: () => void;
+}
+
+export function RealmWindow(props: RealmWindowProps): ReactElement {
+  const common = { title: tr("loc.ui.realm.title"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
+  if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
+  if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
+  if (props.phase === "loading" || props.realm === null || props.arts === null) return <Window {...common} view="loading" />;
+  return (
+    <Window {...common} view="ready">
+      <RealmBody {...props} realm={props.realm} arts={props.arts} />
+    </Window>
+  );
+}
+
+type BodyProps = RealmWindowProps & { readonly realm: RealmView; readonly arts: ArtsView };
+
+function RealmBody(props: BodyProps): ReactElement {
+  const [tab, setTab] = useState<RealmTab>(props.initialTab);
+  const tabs = [
+    { id: "realm", label: tr("loc.ui.realm.tab.realm") },
+    { id: "arts", label: tr("loc.ui.realm.tab.arts") },
+  ];
+  return (
+    <div className="realm-win">
+      <Tabs view="ready" tabs={tabs} activeId={tab} onChange={(id) => setTab(id === "arts" ? "arts" : "realm")}>
+        {tab === "realm" ? (
+          <RealmPage realm={props.realm} nodeUp={props.nodeUp} onBreakthrough={props.onBreakthrough} onDismissNodeUp={props.onDismissNodeUp} />
+        ) : (
+          <ArtsTab arts={props.arts} nowMs={props.nowMs} inCombat={props.inCombat} outsideSafeZone={props.outsideSafeZone} inline={props.inline ?? false} onConfirmSwitch={props.onConfirmSwitch} onDecision={props.onDecision} onDraftLoadout={props.onDraftLoadout} onSubmitLoadout={props.onSubmitLoadout} />
+        )}
+      </Tabs>
+    </div>
+  );
+}
+
+interface RealmPageProps {
+  readonly realm: RealmView;
+  readonly nodeUp: NodeUpView | null;
+  readonly onBreakthrough: () => void;
+  readonly onDismissNodeUp: () => void;
+}
+
+function RealmPage({ realm, nodeUp, onBreakthrough, onDismissNodeUp }: RealmPageProps): ReactElement {
+  return (
+    <div className="realm" data-screen={REALM_SCREEN.realm} data-realm-state={realm.nextNode === null ? "empty" : "ready"}>
+      <section className="realm__col">
+        <p className="realm__current" data-testid="realm-current">
+          {tr("loc.ui.realm.current", { node: realmNodeLabel(realm.node) })}
+        </p>
+        <ProgressBar view="ready" label={tr("loc.ui.realm.cultivation")} value={realm.cultivation.current} max={realm.cultivation.needed} />
+        {realm.full ? (
+          <p className="realm__full" data-testid="realm-full">
+            {tr("loc.ui.realm.full")}
+          </p>
+        ) : null}
+        {realm.breakthroughEntry === null ? null : (
+          <div className="realm__breakthrough" data-testid="realm-breakthrough">
+            {realm.breakthroughEntry.temporary ? <span className="realm__tag">{tr("loc.ui.realm.temporary")}</span> : null}
+            <Button label={tr("loc.ui.realm.breakthrough")} state="idle" onPress={() => onBreakthrough()} />
+          </div>
+        )}
+        {nodeUp === null ? null : <NodeUpNotice notice={nodeUp} onDismiss={onDismissNodeUp} />}
+      </section>
+      <section className="realm__col">
+        <NextNode realm={realm} />
+        <p className="realm__expand" data-testid="realm-expand">
+          {realm.nextFreeExpand === null
+            ? tr("loc.ui.realm.next_expand_none")
+            : tr("loc.ui.realm.next_expand", { node: realmNodeLabel(realm.nextFreeExpand.node), bag: realm.nextFreeExpand.bagSlots, warehouse: realm.nextFreeExpand.warehouseSlots })}
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function NextNode({ realm }: { readonly realm: RealmView }): ReactElement {
+  if (realm.nextNode === null) {
+    return (
+      <div className="realm__next" data-testid="realm-next">
+        <p className="realm__note">{tr("loc.ui.realm.top")}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="realm__next" data-testid="realm-next">
+      <h3 className="realm__heading">{tr("loc.ui.realm.next_title", { node: realmNodeLabel(realm.nextNode) })}</h3>
+      <ul className="realm__list">
+        {realm.nextUnlocks.map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 节点提升提示：属性变化（前后值）与新解锁内容，全部来自服务端视图。 */
+export function NodeUpNotice({ notice, onDismiss }: { readonly notice: NodeUpView; readonly onDismiss: () => void }): ReactElement {
+  return (
+    <section className="realm__nodeup" data-testid="realm-node-up" role="status">
+      <h3 className="realm__heading">{tr("loc.ui.realm.nodeup.title", { node: realmNodeLabel(notice.node) })}</h3>
+      {notice.attrs.length > 0 ? (
+        <dl className="realm__attrs" aria-label={tr("loc.ui.realm.nodeup.attrs")}>
+          {notice.attrs.map((a) => (
+            <div key={a.label} className="realm__attr">
+              <dt>{a.label}</dt>
+              <dd>{tr("loc.ui.realm.nodeup.change", { before: a.before, after: a.after })}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {notice.unlocks.length > 0 ? (
+        <div>
+          <span className="realm__sub">{tr("loc.ui.realm.nodeup.unlocks")}</span>
+          <ul className="realm__list">
+            {notice.unlocks.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <Button label={tr("loc.ui.realm.nodeup.dismiss")} state="idle" variant="secondary" onPress={() => onDismiss()} />
+    </section>
+  );
+}

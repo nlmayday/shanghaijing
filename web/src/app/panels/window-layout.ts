@@ -1,11 +1,11 @@
 // 系统窗口的尺寸与默认落点（设计单位，HUD 的 1280×720 设计视口，与 hud-layout.ts 同一套数字）。
 // 落点避开常驻 HUD：角色窗口在左上角色状态列（含状态图标、安全区标记）下方；背包在右上小地图与设置、网络下方，
-// 并整块落在技能栏右边，不压底部技能栏；仓库（仓库与背包两栏并排）水平居中，在目标框下方、技能栏上方。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
+// 并整块落在技能栏右边，不压底部技能栏；境界与功法窗口（角色页）与角色窗口同一落点；仓库（仓库与背包两栏并排）水平居中，在目标框下方、技能栏上方。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud/hud-layout";
 
 export const HUD_DESIGN = { width: 1280, height: 720 } as const;
 
-export const WINDOW_IDS = ["character", "bag", "warehouse"] as const;
+export const WINDOW_IDS = ["character", "bag", "warehouse", "realm"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
 
 export interface DesignRect {
@@ -20,6 +20,7 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   character: { w: 760, h: 452 },
   bag: { w: 352, h: 428 },
   warehouse: { w: 700, h: 544 },
+  realm: { w: 720, h: 452 },
 };
 
 /** 与 HUD 边缘、HUD 元素之间留的空隙（设计单位）。 */
@@ -38,7 +39,8 @@ const bottomOf = (ids: readonly string[]): number => Math.max(...placed().filter
 /** 默认落点（设计单位）。 */
 export function defaultWindowRect(id: WindowId): DesignRect {
   const { w, h } = WINDOW_SIZE[id];
-  if (id === "character") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
+  // 境界与功法属于角色页（04_ux/02 §4.3），与角色窗口同一落点。
+  if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
   if (id === "warehouse") return { x: (HUD_DESIGN.width - w) / 2, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
   return { x: HUD_DESIGN.width - EDGE - w, y: bottomOf(["minimap", "settings", "net"]) + GAP, w, h };
 }

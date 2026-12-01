@@ -199,7 +199,9 @@
 [data-control="bag"] .gallery__states,
 [data-control="character"] .gallery__states,
 [data-control="warehouse"] .gallery__states,
-[data-control="warehouse-account"] .gallery__states {
+[data-control="warehouse-account"] .gallery__states,
+[data-control="realm"] .gallery__states,
+[data-control="arts"] .gallery__states {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
