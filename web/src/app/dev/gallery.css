@@ -188,3 +188,9 @@
   isolation: isolate;
   overflow: hidden;
 }
+
+/* PC HUD 与技能栏样张（P1-C18）：底部技能栏宽约 530 单位，每种状态占一整行，不挤在三列里。 */
+[data-control="hud"] .gallery__states,
+[data-control="skill-bar"] .gallery__states {
+  grid-template-columns: 1fr;
+}

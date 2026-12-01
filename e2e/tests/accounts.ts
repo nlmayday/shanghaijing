@@ -61,7 +61,9 @@ export async function account(request: APIRequestContext, role: string): Promise
 }
 
 export async function apiToken(request: APIRequestContext, role: string): Promise<string> {
-  const login = await call(request, "Login", { ...(await account(request, role)), ...DEVICE });
+  // 只发账号名与口令：账号记录里还存着上次运行的 reuse 探针，整条展开会让服务端按未知字段拒绝（400 not valid protojson）。
+  const { accountName, password } = await account(request, role);
+  const login = await call(request, "Login", { accountName, password, ...DEVICE });
   // 上次运行的角色可能还在线（断线宽限内）：顶号确认后再取会话。
   if (login.json["outcome"] === "LOGIN_OUTCOME_TAKEOVER_REQUIRED") {
     const t = await call(request, "ConfirmTakeover", { takeoverToken: login.json["takeoverToken"], confirm: true });
