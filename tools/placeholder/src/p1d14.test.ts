@@ -40,7 +40,24 @@ function fakeFlare(root: string, paths: readonly string[]): string {
   return flare;
 }
 
-async function build(withFlare = true): Promise<{ manifest: Manifest; errors: string[]; out: string }> {
+type Built = { manifest: Manifest; errors: string[]; out: string };
+
+/**
+ * One full build costs 8-10 s of CPU; six tests used to each run their own, so
+ * under load a test could pass the 30 s timeout. The tests only read the
+ * result, so each variant is built once per file.
+ */
+const builds = new Map<boolean, Promise<Built>>();
+function build(withFlare = true): Promise<Built> {
+  let built = builds.get(withFlare);
+  if (built === undefined) {
+    built = buildOnce(withFlare);
+    builds.set(withFlare, built);
+  }
+  return built;
+}
+
+async function buildOnce(withFlare: boolean): Promise<Built> {
   const out = mkdtempSync(join(tmpdir(), "shj-d14-"));
   const extras = loadExtras(extrasFile);
   const ids = [...new Set([...collectRegistry({ configDir }), ...extras.ids])];
