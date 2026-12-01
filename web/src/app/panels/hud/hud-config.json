@@ -8,6 +8,8 @@
   "markRatio": 0.05,
   "arrowRatio": 0.04,
   "pathMinRatio": 0.022,
+  "questTrackerVisibleNote": "HUD 任务追踪显示条数（P2-C08）。04_ux/02 §5.1 写最多 3 条、02_requirements/14 §3 写 HUD 置顶追踪上限 8 条，待裁决；裁决前按 3 条布局（hud-layout.ts 的 quest-tracker 格按 3 条定高），数据层可装 8 条，超出的提示去任务日志",
+  "questTrackerVisible": 3,
   "keyLabels": {
     "basic": "Space",
     "s1": "1",

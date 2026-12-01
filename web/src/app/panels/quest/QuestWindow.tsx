@@ -1,0 +1,113 @@
+// 任务窗口外壳（P2-C08；UI-QUEST-001 任务日志、UI-QUEST-002 任务详情；04_ux/02 §4.6、§7、§8；02_requirements/14 §3、§4）。
+// 一个窗口：页签按任务类型（本阶段主线、支线；悬赏、试炼、周任务页签隐藏），左日志右详情。只显示服务端视图，
+// 追踪、取消追踪、提交、放弃、查看（清红点）都只报告意图；任务视图、命令与埋点在 P2 任务合同落地后接入。
+import { useState, type ReactElement } from "react";
+import { questText, tq } from "../../../i18n/quest";
+import { Tabs, Window, type WindowProps } from "../../../ui";
+import { WINDOW_SIZE } from "../window-layout";
+import { QuestDetail } from "./QuestDetail";
+import { QuestLog } from "./QuestLog";
+import { entriesOf, QUEST_SCREEN, QUEST_TABS, showsRedDot, type QuestLogView, type QuestSubmit, type QuestTab } from "./quest-model";
+import "./quest.css";
+
+const SIZE = WINDOW_SIZE.quest;
+/** 按内容定高的最小高度（设计单位）。 */
+const MIN_HEIGHT_U = 280;
+
+export interface QuestWindowProps {
+  readonly phase: "loading" | "ready" | "error" | "disabled";
+  readonly log: QuestLogView;
+  /** 当前这笔提交命令的状态（调用方按服务端结果给出）。 */
+  readonly submit: QuestSubmit;
+  /** 背包已满（服务端视图给出）：提交时提示奖励进入奖励暂存。 */
+  readonly bagFull: boolean;
+  readonly errorText?: string;
+  readonly disabledReason?: string;
+  readonly onRetry?: () => void;
+  readonly initial: WindowProps["initial"];
+  readonly inline?: boolean;
+  readonly initialTab?: QuestTab;
+  /** 打开时选中的任务（如从 HUD 追踪或 NPC 处打开）。 */
+  readonly initialQuestId?: string;
+  /** 服务端文案键的取法；默认先查主表再查任务表，缺键显示键名并上报。 */
+  readonly resolve?: (key: string) => string;
+  readonly onClose: () => void;
+  readonly onTrack: (questId: string) => void;
+  readonly onUntrack: (questId: string) => void;
+  readonly onSubmit: (questId: string, requestId: string) => void;
+  /** 只有支线能放弃。 */
+  readonly onAbandon: (questId: string, requestId: string) => void;
+  /** 查看了带红点的任务：调用方报告服务端清红点（红点服务端同步，04_ux/02 §8）。 */
+  readonly onViewed: (questId: string) => void;
+}
+
+export function QuestWindow(props: QuestWindowProps): ReactElement {
+  const common = { title: tq("loc.ui.quest.title"), initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
+  if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
+  if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
+  if (props.phase === "loading") return <Window {...common} view="loading" />;
+  const shown = props.log.entries.filter((q) => (QUEST_TABS as readonly string[]).includes(q.type));
+  if (shown.length === 0) return <Window {...common} view="empty" emptyText={tq("loc.ui.quest.empty")} />;
+  return (
+    <Window {...common} view="ready">
+      <QuestBody {...props} />
+    </Window>
+  );
+}
+
+function firstTab(props: QuestWindowProps): QuestTab {
+  if (props.initialTab !== undefined) return props.initialTab;
+  const picked = props.log.entries.find((q) => q.questId === props.initialQuestId);
+  return QUEST_TABS.find((t) => t === picked?.type) ?? "main";
+}
+
+function QuestBody(props: QuestWindowProps): ReactElement {
+  const resolve = props.resolve ?? questText;
+  const [tab, setTab] = useState<QuestTab>(() => firstTab(props));
+  const [selectedId, setSelectedId] = useState<string | null>(props.initialQuestId ?? null);
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const markSeen = (id: string): void => setSeen((prev) => new Set([...prev, id]));
+  const select = (id: string): void => {
+    setSelectedId(id);
+    const entry = props.log.entries.find((q) => q.questId === id);
+    if (entry === undefined || !showsRedDot(entry, seen)) return;
+    markSeen(id);
+    props.onViewed(id);
+  };
+  const change = (id: string): void => setTab(QUEST_TABS.find((x) => x === id) ?? "main");
+  const entries = entriesOf(props.log.entries, tab);
+  const selected = entries.find((q) => q.questId === selectedId) ?? null;
+  const tabs = QUEST_TABS.map((id) => ({ id, label: tq(`loc.ui.quest.tab.${id}`), dot: entriesOf(props.log.entries, id).some((q) => showsRedDot(q, seen)) }));
+  const tracked = props.log.entries.filter((q) => q.tracked).length;
+  return (
+    <div className="quest" data-testid="quest-tabs">
+      <Tabs view="ready" tabs={tabs} activeId={tab} onChange={change}>
+        <div className="quest__page">
+          <p className="quest__count">{tq("loc.ui.quest.tracked_count", { count: tracked, limit: props.log.trackLimit })}</p>
+          <div className="quest__columns">
+            <div className="quest__log" data-screen={QUEST_SCREEN.log}>
+              <QuestLog entries={entries} selectedId={selected?.questId ?? null} seen={seen} resolve={resolve} onSelect={select} />
+            </div>
+            <QuestDetail
+              entry={selected}
+              trackFull={tracked >= props.log.trackLimit}
+              trackLimit={props.log.trackLimit}
+              submit={props.submit}
+              bagFull={props.bagFull}
+              inline={props.inline ?? false}
+              resolve={resolve}
+              onTrack={props.onTrack}
+              onUntrack={props.onUntrack}
+              onSubmit={(id, requestId) => {
+                markSeen(id);
+                props.onSubmit(id, requestId);
+              }}
+              onAbandon={props.onAbandon}
+            />
+          </div>
+        </div>
+      </Tabs>
+    </div>
+  );
+}

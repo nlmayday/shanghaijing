@@ -1,3 +1,16 @@
+/* 控件共用：红点（04_ux/02 §8，旁边总有文字说明原因，如“可提交”）。 */
+.ui-red-dot {
+  display: inline-block;
+  flex: none;
+  width: var(--sp-2);
+  height: var(--sp-2);
+  margin-left: var(--sp-1);
+  border: var(--border-hairline) solid var(--c-ink);
+  border-radius: var(--r-pill);
+  background: var(--c-danger);
+  vertical-align: top;
+}
+
 /* 控件共用：等待动画与骨架脉动。 */
 .ui-spinner {
   width: var(--sp-4);

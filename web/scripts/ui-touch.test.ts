@@ -24,6 +24,7 @@ const INTERACTIVE = [
   ".ui-toast__action",
   ".ui-state__retry",
   ".ui-conn__retry",
+  ".ui-dialogue__option",
 ];
 
 function ruleBody(selector: string): string {

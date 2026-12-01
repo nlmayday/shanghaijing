@@ -1,6 +1,6 @@
 // HUD 常驻元素的布局规格（设计单位，PC 基准 1280×720，按窗口等比缩放；P1-C18 PC 优先，手机布局在 P9）。
 // 样式里的位置与尺寸取自这份规格，布局测试按同一份数字量面积与中央区域，所以改布局只改这里。
-// 左上角色状态、上方目标框、右上小地图（PC 更大）、底部居中技能栏；中央 60% 区域留给世界。
+// 左上角色状态、左侧中部任务追踪、上方目标框、右上小地图（PC 更大）、底部居中技能栏；中央 60% 区域留给世界。
 export type HudAnchor = "top-left" | "top-center" | "top-right" | "bottom-right" | "bottom-center";
 
 export interface HudRect {
@@ -40,6 +40,9 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "settings", anchor: "top-right", x: 16, y: 224, w: 44, h: 44, interactive: true },
   { id: "net", anchor: "top-right", x: 68, y: 224, w: 56, h: 44, interactive: false },
   { id: "net-banner", anchor: "top-center", x: 0, y: 104, w: 320, h: 44, interactive: true, transient: true },
+  // 任务追踪（P2-C08，04_ux/02 §5.1 左侧中部）：按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），
+  // 在中央 60% 区域左边；只在给了追踪数据时出现，但按常驻计入遮挡。
+  { id: "quest-tracker", anchor: "top-left", x: 16, y: 196, w: 232, h: 264, interactive: true },
   barSlot("skill-basic", 0),
   ...Array.from({ length: BAR_KEYS - 1 }, (_, i) => barSlot(`skill-${i + 1}`, i + 1)),
   // 取消区：只在拖拽指向期间出现，在技能栏上方。

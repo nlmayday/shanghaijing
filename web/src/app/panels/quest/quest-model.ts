@@ -1,0 +1,72 @@
+// 任务日志与详情的视图模型（P2-C08；04_ux/02 §4.6、§8；02_requirements/14 §3、§4）。
+// 全是服务端下发的视图：状态、进度、奖励、红点、追踪上限都由服务端给，界面只分组与显示，不推进任务状态。
+// 服务端任务视图合同（P2 合同任务）落地后由它映射到这里。
+import type { ResourceId } from "../../../assets/manifest";
+
+export const QUEST_SCREEN = { log: "UI-QUEST-001", detail: "UI-QUEST-002" } as const;
+
+export const QUEST_TYPES = ["main", "side", "bounty", "trial", "weekly"] as const;
+export type QuestType = (typeof QUEST_TYPES)[number];
+
+/** 本阶段显示的页签：悬赏、试炼、周任务各页签本阶段隐藏（P2-C08）。 */
+export const QUEST_TABS = ["main", "side"] as const satisfies readonly QuestType[];
+export type QuestTab = (typeof QUEST_TABS)[number];
+
+/** 日志里出现的状态（已接取之后的部分，02_requirements/14 §4）。 */
+export type QuestState = "in_progress" | "submittable" | "settling" | "failed" | "frozen";
+
+export interface QuestObjective {
+  readonly objectiveId: string;
+  readonly textKey: string;
+  readonly current: number;
+  readonly required: number;
+}
+
+export interface QuestReward {
+  readonly rewardId: string;
+  readonly nameKey: string;
+  readonly amount: number;
+  /** 领取后是否角色绑定（服务端按奖励配置给出）。 */
+  readonly bound: boolean;
+  readonly iconId?: ResourceId;
+}
+
+export interface QuestEntry {
+  readonly questId: string;
+  readonly type: QuestType;
+  readonly titleKey: string;
+  readonly summaryKey: string;
+  readonly state: QuestState;
+  readonly objectives: readonly QuestObjective[];
+  readonly rewards: readonly QuestReward[];
+  /** 替代路径说明的文案键；没有为空。 */
+  readonly altPathKey: string | null;
+  readonly tracked: boolean;
+  /** 服务端同步的红点（04_ux/02 §8：可提交任务）。 */
+  readonly redDot: boolean;
+}
+
+export interface QuestLogView {
+  readonly entries: readonly QuestEntry[];
+  /** 同时追踪上限（服务端读配置；02_requirements/14 §3 与 04_ux/02 §5.1 不一致，待裁决）。 */
+  readonly trackLimit: number;
+}
+
+/** 当前这笔提交命令的状态（调用方按服务端结果给出）。 */
+export type QuestSubmit =
+  | { readonly state: "idle" | "pending" | "querying" | "success" }
+  | { readonly state: "error"; readonly errorText: string };
+
+export function entriesOf(entries: readonly QuestEntry[], type: QuestType): readonly QuestEntry[] {
+  return entries.filter((q) => q.type === type);
+}
+
+/** 红点只在可提交任务上，看过（本地已看集合，同时报告服务端）后不再显示。 */
+export function showsRedDot(entry: QuestEntry, seen: ReadonlySet<string>): boolean {
+  return entry.redDot && entry.state === "submittable" && !seen.has(entry.questId);
+}
+
+/** 只有支线能放弃（主线可暂停不可放弃，02_requirements/14 §3）；奖励结算中不能放弃。 */
+export function canAbandon(entry: QuestEntry): boolean {
+  return entry.type === "side" && entry.state !== "settling";
+}

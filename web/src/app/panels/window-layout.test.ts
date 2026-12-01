@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
-import { defaultWindowRect, HUD_DESIGN, WINDOW_IDS, type DesignRect } from "./window-layout";
+import { defaultWindowRect, HUD_DESIGN, WINDOW_IDS, WINDOW_MAY_COVER, type DesignRect } from "./window-layout";
 
 const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
   a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
@@ -13,15 +13,27 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
   );
 
   for (const id of WINDOW_IDS) {
-    it(`${id}：整块在视口内，不压任何常驻 HUD 元素（自身状态及其下方的状态图标、目标框、小地图、技能栏）`, () => {
+    it(`${id}：整块在视口内，不压任何常驻 HUD 元素（自身状态及其下方的状态图标、目标框、小地图、技能栏、任务追踪；登记的例外除外）`, () => {
       const r = defaultWindowRect(id);
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.y).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(HUD_DESIGN.width);
       expect(r.y + r.h).toBeLessThanOrEqual(HUD_DESIGN.height);
-      for (const h of hud) expect(overlaps(r, h), `${id} 压住了 ${h.id}`).toBe(false);
+      const allowed = WINDOW_MAY_COVER[id] ?? [];
+      for (const h of hud.filter((x) => !allowed.includes(x.id))) expect(overlaps(r, h), `${id} 压住了 ${h.id}`).toBe(false);
     });
   }
+
+  it("允许盖住的只有任务追踪，且只有角色页（角色、境界与功法）这两个从左上打开的窗口：1280 宽放不下追踪、角色窗口与背包三者并排", () => {
+    expect(WINDOW_MAY_COVER).toEqual({ character: ["quest-tracker"], realm: ["quest-tracker"] });
+  });
+
+  it("任务窗口在任务追踪右边、自身状态列右边，不盖住追踪（WINDOW_IDS 含 quest，上面的逐个检查覆盖它）", () => {
+    expect(WINDOW_IDS).toContain("quest");
+    const r = defaultWindowRect("quest");
+    const tracker = hud.find((h) => h.id === "quest-tracker");
+    expect(r.x).toBeGreaterThanOrEqual(tracker?.right ?? Number.POSITIVE_INFINITY);
+  });
 
   it("背包在右（小地图下方），角色在左，两者不重叠", () => {
     const bag = defaultWindowRect("bag");

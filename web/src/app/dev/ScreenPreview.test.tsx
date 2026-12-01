@@ -5,6 +5,7 @@ import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
 import { tr } from "../../i18n/realm-panel";
 import { tsp } from "../../i18n/shop";
+import { tq } from "../../i18n/quest";
 import { tw } from "../../i18n/warehouse";
 import ScreenPreview from "./ScreenPreview";
 
@@ -48,6 +49,21 @@ describe("整屏预览页", () => {
     const win = screen.getByRole("dialog", { name: tsp("loc.ui.shop.title") });
     expect(win.querySelector("[data-screen='UI-SHOP-001']")).not.toBeNull();
     expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
+  });
+
+  it("s=hud&win=quest：HUD 上叠任务窗口外壳（P2-C08 截图验收用），日志与详情两个界面都在", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=quest";
+    render(<ScreenPreview />);
+    const win = screen.getByRole("dialog", { name: tq("loc.ui.quest.title") });
+    expect(win.querySelector("[data-screen='UI-QUEST-001']")).not.toBeNull();
+    expect(win.querySelector("[data-screen='UI-QUEST-002']")).not.toBeNull();
+    expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
+  });
+
+  it("HUD 样张带任务追踪示例条目", () => {
+    window.location.hash = "#/dev/screens?s=hud";
+    render(<ScreenPreview />);
+    expect(screen.getAllByTestId("hud-quest-entry").length).toBeGreaterThan(0);
   });
 
   it("不带 win 参数时没有窗口", () => {

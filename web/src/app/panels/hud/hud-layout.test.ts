@@ -37,7 +37,7 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 describe("布局规格", () => {
   it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络、设置与技能区；网络横幅和取消区是临时元素", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
-      ["minimap", "net", "net-banner", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
+      ["minimap", "net", "net-banner", "quest-tracker", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
     );
     expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "skill-cancel"]);
   });
@@ -98,7 +98,7 @@ describe("PC 技能栏与点按目标", () => {
 
   it("可点的元素都不小于 44×44（鼠标点按）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
-    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
+    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "quest-tracker", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
@@ -115,6 +115,16 @@ describe("PC 技能栏与点按目标", () => {
     expect(720 - keys[0]!.bottom).toBeLessThanOrEqual(24);
     const mid = (keys[0]!.left + keys[keys.length - 1]!.right) / 2;
     expect(Math.abs(mid - 640)).toBeLessThanOrEqual(2);
+  });
+
+  it("任务追踪在左侧中部（04_ux/02 §5.1）：在自身状态列下方、中央 60% 区域左边，高度装得下 3 条（每条不小于 44）", () => {
+    const q = byId("quest-tracker");
+    expect(q.left).toBeLessThanOrEqual(24);
+    expect(q.top).toBeGreaterThanOrEqual(byId("safe-zone").bottom);
+    expect(q.right).toBeLessThanOrEqual(1280 * 0.2);
+    expect(q.top).toBeLessThan(360);
+    expect(q.bottom).toBeGreaterThan(360);
+    expect(q.bottom - q.top).toBeGreaterThanOrEqual(3 * TOUCH_MIN);
   });
 
   it("小地图在 PC 上更大（不小于 180×180）", () => {

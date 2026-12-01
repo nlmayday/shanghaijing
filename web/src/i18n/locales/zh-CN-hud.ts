@@ -130,6 +130,18 @@ export const zhCNHud = {
   "loc.monster.t02.name": "九霄应龙",
   "loc.monster.t03.name": "洪荒穷奇",
   "loc.monster.dummy.name": "木桩",
+  // 任务追踪（P2-C08，04_ux/02 §5.1）：标题与目标是服务端下发的文案键，这里只有外框文案。
+  "loc.ui.hud.quest.label": "任务追踪",
+  "loc.ui.hud.quest.more": "还有 {count} 条在任务日志里",
+  "loc.ui.hud.quest.progress": "{current}/{required}",
+  "loc.ui.hud.quest.submittable": "可提交",
+  "loc.ui.hud.quest.navigating": "寻路中",
+  "loc.ui.hud.quest.nav_stopped": "已停止寻路",
+  "loc.ui.hud.quest.nav_failed": "寻路已停止：多次重算都找不到路线。请手动前往，或再点一次条目重试。",
+  "loc.ui.hud.quest.empty": "没有追踪的任务：在任务日志里选择追踪。",
+  "loc.ui.hud.quest.loading": "任务读取中",
+  "loc.ui.hud.quest.error": "任务追踪暂时取不到：任务进度没有变化。打开任务日志可重新读取。",
+  "loc.ui.hud.quest.gallery_title": "HUD 任务追踪",
 } as const;
 
 export type ZhCNHud = typeof zhCNHud;

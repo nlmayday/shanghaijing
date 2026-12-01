@@ -1,0 +1,129 @@
+/* HUD 任务追踪（P2-C08）：左侧中部一列，半透明底，不画整块面板，尽量少挡世界。格子尺寸取自 hud-layout.ts 的 quest-tracker。 */
+.hud-quest {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.hud-quest__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-quest__entry {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid transparent;
+  border-left: var(--border-thick) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  text-shadow: var(--sh-text);
+  cursor: pointer;
+}
+
+.hud-quest__entry:hover {
+  border-color: var(--c-gold-line);
+  background: var(--c-glass);
+}
+
+.hud-quest__entry:active {
+  background: var(--c-press);
+}
+
+.hud-quest__entry:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.hud-quest__entry[aria-disabled="true"] {
+  color: var(--c-text-dim);
+  cursor: default;
+}
+
+.hud-quest__entry[data-nav="navigating"] {
+  border-left-color: var(--c-jade);
+}
+
+.hud-quest__entry[data-nav="stopped"] {
+  border-left-color: var(--c-warn);
+}
+
+.hud-quest__title,
+.hud-quest__goal {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.hud-quest__name {
+  overflow: hidden;
+  color: var(--c-gold-bright);
+  font-weight: var(--fw-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-quest__objective {
+  flex: 1;
+  overflow: hidden;
+  color: var(--c-text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-quest__progress {
+  flex: none;
+  color: var(--c-amount);
+  font-family: var(--font-number);
+}
+
+.hud-quest__done {
+  flex: none;
+  color: var(--c-success);
+  font-weight: var(--fw-bold);
+}
+
+.hud-quest__tag {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-jade);
+  border-radius: var(--r-sm);
+  color: var(--c-jade);
+}
+
+.hud-quest__tag--stop {
+  border-style: dashed;
+  border-color: var(--c-warn);
+  color: var(--c-warn);
+}
+
+.hud-quest__note {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-text-dim);
+  text-shadow: var(--sh-text);
+}
+
+.hud-quest__note--error {
+  color: var(--c-warn);
+}

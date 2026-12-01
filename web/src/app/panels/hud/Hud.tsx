@@ -7,6 +7,7 @@ import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
 import type { HudIconRenderer, HudMapShape, HudView } from "./hud-types";
 import { MiniMap } from "./MiniMap";
+import { QuestTracker, type QuestTrackerProps } from "./QuestTracker";
 import { DeathPanel } from "./DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
@@ -41,6 +42,8 @@ export interface HudProps {
   readonly onBackToLogin: () => void;
   readonly telemetry: UiTelemetry;
   readonly now: () => number;
+  /** 任务追踪（P2-C08）：给了才显示在左侧中部；点条目报告 onNavigate，寻路由世界层做。 */
+  readonly questTracker?: QuestTrackerProps;
 }
 
 function cycleReason(view: HudView): string | undefined {
@@ -49,7 +52,7 @@ function cycleReason(view: HudView): string | undefined {
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -71,6 +74,11 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
       {view.self !== null && view.self.statuses.length > 0 ? (
         <Slot id="self-status">
           <StatusIcons statuses={view.self.statuses} icon={renderIcon} />
+        </Slot>
+      ) : null}
+      {questTracker !== undefined ? (
+        <Slot id="quest-tracker">
+          <QuestTracker {...questTracker} />
         </Slot>
       ) : null}
       <Slot id="target">

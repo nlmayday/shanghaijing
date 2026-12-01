@@ -204,10 +204,19 @@
 [data-control="arts"] .gallery__states,
 [data-control="shop"] .gallery__states,
 [data-control="shop-sell"] .gallery__states,
-[data-control="shop-buyback"] .gallery__states {
+[data-control="shop-buyback"] .gallery__states,
+[data-control="quest"] .gallery__states,
+[data-control="dialogue"] .gallery__states {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+}
+
+/* HUD 任务追踪样张（P2-C08）：与 hud-layout.ts 的 quest-tracker 格同宽，垫世界底色。 */
+.gallery-tracker {
+  width: calc(232 * var(--u));
+  padding: var(--sp-2);
+  background: var(--world-bg);
 }
 
 /* 提示框样张：给常开的提示框留出上方空间。 */

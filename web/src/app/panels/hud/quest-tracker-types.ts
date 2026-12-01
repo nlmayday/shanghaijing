@@ -1,0 +1,20 @@
+// HUD 任务追踪的展示数据（P2-C08；04_ux/02 §5.1；02_requirements/14 §3）。普通数据，由世界侧从任务视图取出后交给 HUD。
+// 条目数不设上限（数据层可装 02_requirements/14 §3 的 8 条）；显示几条读 hud-config.json 的 questTrackerVisible。
+
+export interface HudQuestTrack {
+  readonly questId: string;
+  readonly titleKey: string;
+  /** 当前目标的文案键（服务端挑出要显示的那一条目标）。 */
+  readonly objectiveKey: string;
+  readonly current: number;
+  readonly required: number;
+  readonly submittable: boolean;
+}
+
+export type HudQuestTracker = {
+  readonly entries: readonly HudQuestTrack[];
+  /** 正在寻路去的任务；没有为空。寻路本身由世界层做（navigation.route.result 也由世界层发）。 */
+  readonly navigatingId: string | null;
+  /** 连续重算失败、寻路已停止。 */
+  readonly navigationFailed: boolean;
+} & ({ readonly phase: "loading" | "ready" | "error" } | { readonly phase: "disabled"; readonly disabledReason: string });

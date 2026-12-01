@@ -1,0 +1,90 @@
+// HUD 任务追踪（P2-C08；04_ux/02 §5.1 左侧中部；02_requirements/14 §3、§14）。
+// 只显示与报告意图：点条目报告 onNavigate，寻路与 navigation.route.result 由世界层做；寻路连续失败时世界层给 navigationFailed，这里停下并提示。
+// 标题与目标是服务端下发的文案键，经 resolve 取（默认查主表），缺键显示键名并上报。
+import type { ReactElement } from "react";
+import { lookupCopy } from "../../../i18n";
+import { th } from "../../../i18n/hud";
+import config from "./hud-config.json";
+import type { HudQuestTrack, HudQuestTracker } from "./quest-tracker-types";
+import "./quest-tracker.css";
+
+export interface QuestTrackerProps {
+  readonly tracker: HudQuestTracker;
+  /** 显示条数；默认读 hud-config.json（裁决前 3 条）。 */
+  readonly visible?: number;
+  readonly resolve?: (key: string) => string;
+  readonly onNavigate: (questId: string) => void;
+}
+
+export function QuestTracker({ tracker, visible = config.questTrackerVisible, resolve = lookupCopy, onNavigate }: QuestTrackerProps): ReactElement {
+  return (
+    <div className="hud-quest" data-testid="hud-quest-tracker" data-state={tracker.phase} role="group" aria-label={th("loc.ui.hud.quest.label")}>
+      <TrackerBody tracker={tracker} visible={visible} resolve={resolve} onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+function TrackerBody({ tracker, visible, resolve, onNavigate }: Required<QuestTrackerProps>): ReactElement {
+  if (tracker.phase === "loading") return <p className="hud-quest__note">{th("loc.ui.hud.quest.loading")}</p>;
+  if (tracker.phase === "error") return <p className="hud-quest__note hud-quest__note--error">{th("loc.ui.hud.quest.error")}</p>;
+  if (tracker.entries.length === 0) return <p className="hud-quest__note">{th("loc.ui.hud.quest.empty")}</p>;
+  const shown = tracker.entries.slice(0, visible);
+  const more = tracker.entries.length - shown.length;
+  const disabled = tracker.phase === "disabled";
+  return (
+    <>
+      <ol className="hud-quest__list">
+        {shown.map((q) => (
+          <li key={q.questId}>
+            <Entry track={q} resolve={resolve} nav={navOf(tracker, q.questId)} disabled={disabled} onNavigate={onNavigate} />
+          </li>
+        ))}
+      </ol>
+      {more > 0 ? <p className="hud-quest__note">{th("loc.ui.hud.quest.more", { count: more })}</p> : null}
+      {tracker.phase === "disabled" ? <p className="hud-quest__note">{tracker.disabledReason}</p> : null}
+      {tracker.navigationFailed ? (
+        <p className="hud-quest__note hud-quest__note--error" role="alert">
+          {th("loc.ui.hud.quest.nav_failed")}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+type Nav = "none" | "navigating" | "stopped";
+
+function navOf(tracker: HudQuestTracker, questId: string): Nav {
+  if (tracker.navigatingId !== questId) return "none";
+  return tracker.navigationFailed ? "stopped" : "navigating";
+}
+
+interface EntryProps {
+  readonly track: HudQuestTrack;
+  readonly resolve: (key: string) => string;
+  readonly nav: Nav;
+  readonly disabled: boolean;
+  readonly onNavigate: (questId: string) => void;
+}
+
+function Entry({ track, resolve, nav, disabled, onNavigate }: EntryProps): ReactElement {
+  const press = (): void => {
+    if (!disabled) onNavigate(track.questId);
+  };
+  return (
+    <button type="button" className="hud-quest__entry" data-testid="hud-quest-entry" data-nav={nav} aria-disabled={disabled} onClick={press}>
+      <span className="hud-quest__title">
+        <span className="hud-quest__name">{resolve(track.titleKey)}</span>
+        {nav === "navigating" ? <span className="hud-quest__tag">{th("loc.ui.hud.quest.navigating")}</span> : null}
+        {nav === "stopped" ? <span className="hud-quest__tag hud-quest__tag--stop">{th("loc.ui.hud.quest.nav_stopped")}</span> : null}
+      </span>
+      <span className="hud-quest__goal">
+        <span className="hud-quest__objective">{resolve(track.objectiveKey)}</span>
+        {track.submittable ? (
+          <span className="hud-quest__done">{th("loc.ui.hud.quest.submittable")}</span>
+        ) : (
+          <span className="hud-quest__progress">{th("loc.ui.hud.quest.progress", { current: track.current, required: track.required })}</span>
+        )}
+      </span>
+    </button>
+  );
+}

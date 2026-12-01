@@ -1,0 +1,108 @@
+/* 对话框（P2-C08）：固定在画面下方居中、技能栏上方，不压中央 60% 战斗区以外的常驻 HUD；样张页里就地排版。 */
+.ui-dialogue {
+  position: fixed;
+  bottom: calc(96 * var(--u));
+  left: 50%;
+  z-index: var(--z-panel);
+  box-sizing: border-box;
+  width: calc(560 * var(--u));
+  max-width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--sh-panel);
+  color: var(--c-text);
+  transform: translateX(-50%);
+}
+
+.ui-dialogue--inline {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  z-index: auto;
+  transform: none;
+}
+
+.ui-dialogue__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.ui-dialogue__speaker {
+  margin: 0;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+}
+
+.ui-dialogue__text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  white-space: pre-wrap;
+}
+
+.ui-dialogue__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-dialogue__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-dialogue__option:hover {
+  border-color: var(--c-gold);
+  background: var(--c-hover);
+}
+
+.ui-dialogue__option:active {
+  background: var(--c-press);
+}
+
+.ui-dialogue__option:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+/* 是否影响任务结果：文字加边框样式区分，不只靠颜色。 */
+.ui-dialogue__tag {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) dashed var(--c-text-dim);
+  border-radius: var(--r-sm);
+  color: var(--c-text-dim);
+}
+
+.ui-dialogue__tag[data-affects="true"] {
+  border-style: solid;
+  border-color: var(--c-warn);
+  color: var(--c-warn);
+}
+
+.ui-dialogue__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}

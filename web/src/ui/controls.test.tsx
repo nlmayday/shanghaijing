@@ -140,6 +140,18 @@ describe("其余控件的状态", () => {
     expect(screen.getByText("战斗中不可打开")).toBeTruthy();
   });
 
+  it("标签页：标了红点的标签带红点标记（04_ux/02 §8，如可提交任务）", () => {
+    render(
+      <Tabs view="ready" tabs={[{ id: "a", label: "主线" }, { id: "b", label: "支线", dot: true }]} activeId="a" onChange={vi.fn()}>
+        <p>页</p>
+      </Tabs>,
+    );
+    const [a, b] = screen.getAllByRole("tab");
+    expect(a?.querySelector("[data-red-dot]")).toBeNull();
+    expect(b?.querySelector("[data-red-dot]")).not.toBeNull();
+    expect(b?.textContent).toBe("支线");
+  });
+
   it("标签页：禁用的标签显示原因，不能切换", () => {
     const onChange = vi.fn();
     render(
