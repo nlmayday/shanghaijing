@@ -2,8 +2,10 @@ import type { ReactElement } from "react";
 import type { CharacterSummary } from "../../../gen/shj/v1/account_pb";
 import { lookupCopy, t } from "../../../i18n";
 import type { AccountError, RosterState } from "../../../state/account";
-import { Button, StateView } from "../../../ui";
+import { ArtImage, Button, Frame, StateView } from "../../../ui";
+import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import { classView, mapName, realmNodeName } from "./roster-data";
+import { sectArt } from "./sect-art";
 import "./roster.css";
 
 export const ROSTER_SCREEN_ID = "UI-ROLE-001";
@@ -39,8 +41,13 @@ function RoleCard({ character, selectingId, failure, onEnter }: CardProps): Reac
   const id = character.characterId;
   const press = (): void => onEnter(id);
   const idle = selectingId === null;
+  const art = sectArt(character.classId);
   return (
-    <li className="role-card" data-testid={`role-card-${id}`}>
+    <Frame as="li" className="role-card" data-testid={`role-card-${id}`} data-sect={art?.tone}>
+      <div className="role-card__art" aria-hidden="true">
+        {art !== null ? <ArtImage id={art.portrait} className="role-card__portrait" /> : null}
+        {art !== null ? <ArtImage id={art.emblem} className="role-card__emblem" /> : null}
+      </div>
       <h3 className="role-card__name">{character.name}</h3>
       {character.online ? <span className="role-card__tag">{t("loc.ui.role.online")}</span> : null}
       <p className="role-card__line">
@@ -70,7 +77,7 @@ function RoleCard({ character, selectingId, failure, onEnter }: CardProps): Reac
           onPress={press}
         />
       )}
-    </li>
+    </Frame>
   );
 }
 
@@ -115,6 +122,7 @@ export function RosterScreen(props: RosterScreenProps): ReactElement {
   }
   return (
     <main className="role-screen" data-screen={ROSTER_SCREEN_ID}>
+      <KeyArtBackdrop variant="dim" />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.title")}</h1>
         <button type="button" className="role-screen__logout" onClick={props.onLogout}>

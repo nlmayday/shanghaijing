@@ -76,6 +76,32 @@ describe("UI-ROLE-002 门派说明", () => {
   });
 });
 
+describe("UI-ROLE-002 门派展示（P1 界面打磨）", () => {
+  it("左侧大图显示当前选中门派的建角展示图；换选门派后跟着换", () => {
+    show({ openClassIds: ["qmj", "bcd"] });
+    const showcase = (): string | null => screen.getByTestId("create-showcase").querySelector("[data-asset-id]")?.getAttribute("data-asset-id") ?? null;
+    expect(showcase()).toBe("CHR_QMJ_DEFAULT_PORTRAIT_V001");
+    expect(screen.getByTestId("create-showcase").dataset["sect"]).toBe("qingming");
+    fireEvent.click(within(screen.getByTestId("class-card-bcd")).getByRole("radio"));
+    expect(showcase()).toBe("CHR_BCD_DEFAULT_PORTRAIT_V001");
+  });
+
+  it("每张门派卡带门派徽记", () => {
+    show();
+    for (const id of CLASS_IDS) {
+      const emblem = screen.getByTestId(`class-card-${id}`).querySelector("[data-asset-id]");
+      expect(emblem?.getAttribute("data-asset-id")).toBe(`UI_${id.toUpperCase()}_DEFAULT_EMBLEM_V001`);
+    }
+  });
+
+  it("展示区写出门派名与定位，读屏可读", () => {
+    show();
+    const showcase = screen.getByTestId("create-showcase");
+    expect(within(showcase).getByText(t("loc.class.qmj.name"))).toBeTruthy();
+    expect(within(showcase).getByText(t("loc.class.qmj.role"))).toBeTruthy();
+  });
+});
+
 describe("UI-ROLE-002 名称输入", () => {
   it("输入框下方常驻规则“2–8 个汉字”，输入后仍在", () => {
     show();

@@ -1,8 +1,10 @@
 import { useState, type ReactElement } from "react";
 import { lookupCopy, t, type CopyKey } from "../../../i18n";
 import type { AccountError } from "../../../state/account";
-import { Button, TextField } from "../../../ui";
+import { ArtImage, Button, TextField } from "../../../ui";
+import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, type ClassView, type NameIssue } from "./roster-data";
+import { sectArt } from "./sect-art";
 import "./roster.css";
 
 export const CREATE_SCREEN_ID = "UI-ROLE-002";
@@ -33,8 +35,9 @@ interface ClassCardProps {
 }
 
 function ClassCard({ view, open, selected, onSelect }: ClassCardProps): ReactElement {
+  const art = sectArt(view.id);
   return (
-    <div className="class-card" data-testid={`class-card-${view.id}`} data-open={open}>
+    <div className="class-card" data-testid={`class-card-${view.id}`} data-open={open} data-sect={art?.tone}>
       <button
         type="button"
         role="radio"
@@ -43,6 +46,7 @@ function ClassCard({ view, open, selected, onSelect }: ClassCardProps): ReactEle
         aria-disabled={open ? undefined : true}
         onClick={() => (open ? onSelect() : undefined)}
       >
+        {art !== null ? <ArtImage id={art.emblem} className="class-card__emblem" /> : null}
         <span className="class-card__name">{view.name}</span>
         {FIELDS.map((f) => (
           <span key={f} className="class-card__row">
@@ -53,6 +57,23 @@ function ClassCard({ view, open, selected, onSelect }: ClassCardProps): ReactEle
         {open ? null : <span className="class-card__closed">{t("loc.ui.role.class_not_open")}</span>}
       </button>
     </div>
+  );
+}
+
+// 左侧大图：当前选中门派的建角展示图与门派名、定位（图未到时只剩门派色底与文字）。
+function Showcase({ classId }: { readonly classId: string | null }): ReactElement {
+  const art = classId === null ? null : sectArt(classId);
+  const view = classId === null ? null : classView(classId);
+  return (
+    <section className="create-showcase" data-testid="create-showcase" data-sect={art?.tone}>
+      {art !== null && view !== null ? <ArtImage key={art.portrait} id={art.portrait} className="create-showcase__art" alt={view.name} /> : null}
+      {view !== null ? (
+        <div className="create-showcase__caption">
+          <span className="create-showcase__name">{view.name}</span>
+          <span className="create-showcase__role">{view.role}</span>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -92,44 +113,50 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
 
   return (
     <main className="create-screen" data-screen={CREATE_SCREEN_ID}>
+      <KeyArtBackdrop variant="dim" />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.create_title")}</h1>
         <button type="button" className="role-screen__logout" onClick={props.onBack}>
           {t("loc.ui.role.create_back")}
         </button>
       </header>
-      <div className="class-list" role="radiogroup" aria-label={t("loc.ui.role.class_label")}>
-        {CLASS_IDS.map((id) => (
-          <ClassCard
-            key={id}
-            view={classView(id)}
-            open={openClassIds.includes(id)}
-            selected={classId === id}
-            onSelect={() => setPicked(id)}
-          />
-        ))}
-      </div>
-      <div className="create-form">
-        {field}
-        <p className="create-form__rule" data-testid="name-rule">
-          {hint}
-        </p>
-        {otherError !== null ? (
-          <p className="role-card__error" role="alert">
-            {lookupCopy(otherError.copyKey)}
-          </p>
-        ) : null}
-        {pending ? (
-          <Button state="pending" label={t("loc.ui.role.create_submit")} onPress={() => undefined} />
-        ) : reason !== null ? (
-          <Button state="disabled" disabledReason={reason} label={t("loc.ui.role.create_submit")} onPress={() => undefined} />
-        ) : (
-          <Button
-            state="idle"
-            label={t("loc.ui.role.create_submit")}
-            onPress={() => classId !== null && props.onSubmit({ name, classId })}
-          />
-        )}
+      <div className="create-layout">
+        <Showcase classId={classId} />
+        <div className="create-side">
+          <div className="class-list" role="radiogroup" aria-label={t("loc.ui.role.class_label")}>
+            {CLASS_IDS.map((id) => (
+              <ClassCard
+                key={id}
+                view={classView(id)}
+                open={openClassIds.includes(id)}
+                selected={classId === id}
+                onSelect={() => setPicked(id)}
+              />
+            ))}
+          </div>
+          <div className="create-form">
+            {field}
+            <p className="create-form__rule" data-testid="name-rule">
+              {hint}
+            </p>
+            {otherError !== null ? (
+              <p className="role-card__error" role="alert">
+                {lookupCopy(otherError.copyKey)}
+              </p>
+            ) : null}
+            {pending ? (
+              <Button state="pending" label={t("loc.ui.role.create_submit")} onPress={() => undefined} />
+            ) : reason !== null ? (
+              <Button state="disabled" disabledReason={reason} label={t("loc.ui.role.create_submit")} onPress={() => undefined} />
+            ) : (
+              <Button
+                state="idle"
+                label={t("loc.ui.role.create_submit")}
+                onPress={() => classId !== null && props.onSubmit({ name, classId })}
+              />
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );
