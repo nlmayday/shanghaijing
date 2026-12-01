@@ -24,8 +24,27 @@ const (
 var spreadRules = func() ai.Rules {
 	r := testRules
 	r.Spread = ai.Spread{Slots: 8, Ring: 8000, Min: spreadMin}
+	r.Contact = contactMin
 	return r
 }()
+
+// contactMin is the player's and a monster's body radius (0.5 m each).
+const contactMin = num.Millimetres(1000)
+
+// contactRules chase without spreading but with the body floor.
+var contactRules = func() ai.Rules {
+	r := testRules
+	r.Contact = contactMin
+	return r
+}()
+
+// SkillRange overrides the shared test host's fixed 2 m when rng is set.
+func (h castHost) SkillRange(build.SkillID) (num.Millimetres, bool) {
+	if h.rng > 0 {
+		return h.rng, true
+	}
+	return spreadRange, true
+}
 
 // centre is where the player stands, far enough from the map's origin for
 // every slot to be on the map.
@@ -49,6 +68,7 @@ func (w walls) Standable(p geom.Pt) bool {
 type castHost struct {
 	host
 	cast map[entity.ID]bool
+	rng  num.Millimetres // the skill range; 0 = spreadRange
 }
 
 func (h castHost) Cast(e *entity.Entity, _ build.SkillID, _ entity.ID) bool {
@@ -138,6 +158,81 @@ func checkSettled(t *testing.T, g *spreadRig, last map[entity.ID]bool) {
 			if d := geom.Dist2(a.Move.Pos(), g.mobs[j].Move.Pos()); d < int64(spreadMin)*int64(spreadMin) {
 				t.Errorf("monsters %d and %d at %v and %v are closer than %d mm", i, j, a.Move.Pos(), g.mobs[j].Move.Pos(), spreadMin)
 			}
+		}
+	}
+}
+
+// Body floor (ISS-169, trial-play report: a fox stood 0.3 m from the
+// character): a monster never strikes closer than the two body radii.
+
+// strikeDistances runs ticks and returns every distance to the player at
+// which a monster struck.
+func strikeDistances(g *spreadRig, ticks int) (ds []int64, struck map[entity.ID]bool) {
+	struck = map[entity.ID]bool{}
+	for range ticks {
+		cast := g.tick()
+		for _, m := range g.mobs {
+			if cast[m.ID] {
+				ds = append(ds, geom.Dist2(m.Move.Pos(), g.pl.Move.Pos()))
+				struck[m.ID] = true
+			}
+		}
+	}
+	return ds, struck
+}
+
+func checkBodyFloor(t *testing.T, ds []int64) {
+	t.Helper()
+	lim := int64(contactMin) * int64(contactMin)
+	for _, d := range ds {
+		if d < lim {
+			t.Fatalf("a monster struck at %d mm^2 from the player, closer than the body radii %d mm", d, contactMin)
+		}
+	}
+}
+
+// A lone monster already 0.3 m from the player (it was walked into) steps
+// out to the body distance before it strikes, and still strikes.
+func TestContactSingleOverlappingMonsterStepsOut(t *testing.T) {
+	g := newSpreadRig(t, contactRules, flat{}, []geom.Pt{{X: centre.X + 300, Y: centre.Y}})
+	ds, struck := strikeDistances(g, 100)
+	checkBodyFloor(t, ds)
+	if !struck[g.mobs[0].ID] {
+		t.Fatal("the monster never struck")
+	}
+}
+
+// A lone monster arriving from afar strikes at the body distance or
+// farther when its range is just above the floor.
+func TestContactSingleChaserStrikesOutsideBodies(t *testing.T) {
+	g := newSpreadRig(t, contactRules, flat{}, []geom.Pt{{X: centre.X + 6000, Y: centre.Y}})
+	g.h.rng = 1200
+	ds, struck := strikeDistances(g, 200)
+	checkBodyFloor(t, ds)
+	if !struck[g.mobs[0].ID] {
+		t.Fatal("the monster never struck")
+	}
+}
+
+// With a short range the ring (80% of it) would be inside the bodies: five
+// chasers take a ring no smaller than the body distance, every one still
+// inside its range, apart from each other, and striking.
+func TestContactFiveSpreadChasersStayOutsideBodies(t *testing.T) {
+	g := newSpreadRig(t, spreadRules, flat{}, cluster(5))
+	g.h.rng = 1200
+	ds, struck := strikeDistances(g, 200)
+	checkBodyFloor(t, ds)
+	lim := int64(g.h.rng) * int64(g.h.rng)
+	for i, m := range g.mobs {
+		d := geom.Dist2(m.Move.Pos(), g.pl.Move.Pos())
+		if d < int64(contactMin)*int64(contactMin) {
+			t.Errorf("monster %d settled %d mm^2 from the player, inside the bodies", i, d)
+		}
+		if d > lim {
+			t.Errorf("monster %d settled %d mm^2 from the player, out of range %d", i, d, g.h.rng)
+		}
+		if !struck[m.ID] {
+			t.Errorf("monster %d never struck", i)
 		}
 	}
 }

@@ -49,7 +49,7 @@ func (b *Brain) crowded(h Host, e, tgt *entity.Entity) bool {
 // where it stands).
 func (b *Brain) slotPoint(h Host, e, tgt *entity.Entity, rng num.Millimetres) (geom.Pt, bool) {
 	m := &e.Mob
-	ring := int64(rng) * int64(b.rules.Spread.Ring) / 10000
+	ring := b.ringRadius(rng)
 	if m.Slot == 0 || m.SlotTarget != tgt.ID {
 		m.Slot, m.SlotTarget = 0, tgt.ID
 		var taken uint64

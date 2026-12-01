@@ -42,6 +42,11 @@ type Rules struct {
 	// Spread keeps monsters chasing one target apart (follow-up of P1-A14;
 	// placeholders, ISS-173). SpreadSlots = 0 switches it off.
 	Spread Spread
+	// Contact is the least distance between a chasing monster and its
+	// target when the monster strikes or takes a slot: the two body radii
+	// added (world_runtime.body_radius_m + body_radius_monster_m, ISS-169),
+	// so the bodies never overlap. 0 = no floor.
+	Contact num.Millimetres
 }
 
 // Spread is the chase spacing: monsters that crowd each other while chasing
@@ -76,6 +81,7 @@ func RulesFrom(rt bind.WorldRuntime) (Rules, error) {
 		Stuck:     rt.StuckDetect,
 		Repath:    rt.RepathInterval,
 		Budget:    int(rt.AIDecisionBudget),
+		Contact:   rt.BodyRadius + rt.BodyRadiusMonster, // players are the targets (DEC-2026-141③)
 		Spread: Spread{Slots: int(rt.MobSpreadSlots), Ring: rt.MobSpreadRing,
 			Min: 2 * rt.BodyRadiusMonster}, // two bodies side by side (DEC-2026-141③)
 	}
@@ -87,7 +93,7 @@ func (r Rules) Validate() error {
 	if err := r.Threat.Validate(); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidRules, err)
 	}
-	if r.OutOfZone <= 0 || r.Stuck <= 0 || r.Repath < 0 || r.Budget <= 0 {
+	if r.OutOfZone <= 0 || r.Stuck <= 0 || r.Repath < 0 || r.Budget <= 0 || r.Contact < 0 {
 		return fmt.Errorf("%w: %+v", ErrInvalidRules, r)
 	}
 	if s := r.Spread; s.Slots < 0 || s.Slots > maxSlots || s.Min < 0 || s.Ring > 10000 || (s.Slots > 0 && (s.Ring == 0 || s.Min == 0)) {

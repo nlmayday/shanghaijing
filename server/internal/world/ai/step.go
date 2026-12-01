@@ -119,7 +119,9 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 	}
 	rng, _ := h.SkillRange(e.Mob.Skill)
 	goal, slotted := tgt.Move.Pos(), false
-	if rng > 0 && b.rules.Spread.Slots > 0 && within(e.Move.Pos(), goal, rng) {
+	if g, ok := b.clearGoal(e, tgt, rng); ok { // bodies overlap: step out first
+		goal, slotted = g, true
+	} else if rng > 0 && b.rules.Spread.Slots > 0 && within(e.Move.Pos(), goal, rng) {
 		goal, slotted = b.spreadGoal(h, e, tgt, rng)
 	}
 	if within(e.Move.Pos(), tgt.Move.Pos(), rng) && !slotted {
