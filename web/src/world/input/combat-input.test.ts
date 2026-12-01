@@ -120,6 +120,21 @@ describe("选怪与追击", () => {
     expect(s.input.state().chasing).toBe(true);
   });
 
+  it("玩家主动移动（点地、键盘）= 取消持续普攻：关闭、结束追击；随后到达的 MOVED 停止不会再自动开启，要再点一次怪", () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.input.directMove();
+    expect(s.attackStops()).toBe(1);
+    s.input.autoAttackStopped("moved");
+    s.input.tick(100);
+    s.input.tick(2000);
+    expect(s.input.state().chasing).toBe(false);
+    expect(s.attacks).toHaveLength(1);
+  });
+
   it("服务端以其他原因停止（目标死亡、无效、取消、切换、自己倒下）：结束追击，不再开启", () => {
     const s = setup();
     s.setSelf({ xMm: 9000, yMm: 0 });

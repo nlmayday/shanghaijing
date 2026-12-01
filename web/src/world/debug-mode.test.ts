@@ -26,3 +26,10 @@ describe("调试面板开关", () => {
     expect(isDebugHotkey({ code: "Backquote", ctrlKey: true, shiftKey: true, altKey: false, metaKey: false })).toBe(false);
   });
 });
+
+describe("区域调试色默认关闭（正式访问不显示刷怪圈与安全区调试轮廓）", () => {
+  it("默认值来自调试配置，为关", async () => {
+    const { ZONES_DEFAULT } = await import("./debug-mode");
+    expect(ZONES_DEFAULT).toBe(false);
+  });
+});

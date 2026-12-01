@@ -4,6 +4,7 @@ import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
+import { ZONES_DEFAULT } from "../debug-mode";
 import { createGround, type GroundSource } from "./ground";
 import { demoMaterialWithPlaza } from "./ground-noise";
 
@@ -91,6 +92,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   layers.ground.addChild(ground.node, drawBlockers(map, palette));
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);
+  zones.visible = ZONES_DEFAULT;
   layers.objects.addChild(zones);
   layers.units.sortableChildren = true;
 

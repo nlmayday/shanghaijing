@@ -4,7 +4,7 @@ import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { cssNumbers } from "../ui/css-vars";
 import { Toast } from "../ui/Toast";
-import { debugRequested, isDebugHotkey } from "./debug-mode";
+import { debugRequested, isDebugHotkey, ZONES_DEFAULT } from "./debug-mode";
 import type { DebugStats } from "./DebugPanel";
 import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
@@ -93,7 +93,7 @@ export default function WorldPage(): ReactElement {
   const [simulated, setSimulated] = useState(false);
   const [notice, showNotice] = useNotice();
   const [units, setUnits] = useState(initialUnits);
-  const [zones, setZones] = useState(true);
+  const [zones, setZones] = useState(ZONES_DEFAULT);
   const [hud, setHud] = useState<HudWiring | null>(null);
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
