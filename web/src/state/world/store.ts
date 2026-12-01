@@ -99,6 +99,7 @@ export function createWorldStore(params: WorldParams): WorldStore {
     for (const p of queued) {
       if (p.tick <= state.serverTick) continue;
       clock.observe(p.tick, p.localNowMs);
+      clock.observeUnix(Number(p.update.serverTimeUnixMs), p.localNowMs);
       const r = applyTickUpdate(state, p.update, p.tick);
       commit(r.state, r.ops);
     }
@@ -118,6 +119,7 @@ export function createWorldStore(params: WorldParams): WorldStore {
     }
     if (envelope.payload.case !== "worldTickUpdate" || tick <= state.serverTick) return false;
     clock.observe(tick, localNowMs);
+    clock.observeUnix(Number(envelope.payload.value.serverTimeUnixMs), localNowMs);
     const r = applyTickUpdate(state, envelope.payload.value, tick);
     commit(r.state, r.ops);
     return true;
