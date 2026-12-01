@@ -164,6 +164,9 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error)
 	if err != nil {
 		return 0, err
 	}
+	if reservedForBots(ident) {
+		return 0, failf(pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_TAKEN, "account_name", "prefix %s is reserved", BotNamePrefix)
+	}
 	if err := s.cfg.Policy.CheckPassword(in.Password); err != nil {
 		return 0, err
 	}

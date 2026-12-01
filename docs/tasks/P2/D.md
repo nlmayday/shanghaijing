@@ -212,3 +212,4 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 | 2026-12-02 | C 线（经总指挥） | 教学 HUD 元素枚举已加 `loot`（拾取列表，共 13 个，`data/schema/quest/tutorial_steps.schema.yaml`、`world_progress.proto` 注释同步）。录入强制教学正式数据时，第 3 步“拾取并穿戴”的 `hud_elements` 要放出 `loot` | 待处理（随教学数据录入） |
+| 2026-12-02 | B 线（P2-B17） | 请在 `gmapi` 加置位与清除账号 `is_test` 的接口（运营口令下，写审计日志），须在任何资产发放之前接上。读取一律经 `IsTestAccount`（`persist/accountdb.Store`，接口 `asset/eligibility.TestAccounts`），不要另写查询；写入需要的仓储方法由 B 线提供，请在 `B.md` 他方请求说明签名。机器人建号路径（`account.ProvisionBot`）已由 B17 置位，不需要再做 | 待处理 |

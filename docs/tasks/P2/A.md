@@ -242,3 +242,4 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-12-02 | B 线（P2-B17） | 请在 `world/port.Profile` 加 `IsTest bool`（账号级测试标记，DEC-2026-151①），实体据此给世界埋点置测试来源（`telemetry.Event.TestMarked`）。B 线在网关进入世界时经 `IsTestAccount` 填入（字段落地后由 B 线接线并补“登录与进入世界带 is_test”一项测试） | 待处理 |

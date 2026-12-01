@@ -282,7 +282,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 |---|---|---|
 | `is_test` | `boolean NOT NULL DEFAULT false` | 账号级测试标记（DEC-2026-151①）。回填：`account_credentials` 里 `PASSWORD` 标识（小写）以 `bot_` 开头的账号置真，其余不动；`ADD COLUMN IF NOT EXISTS` 加条件 `UPDATE`，重复执行无害 |
 
-- 谁写：GM 接口置位与清除、机器人注册路径（P2-B17、D 线）；玩家注册与登录路径不写。谁读：只经 `account.IsTestAccount`（P2-B17）。
+- 谁写：GM 接口置位与清除、机器人注册路径（P2-B17、D 线）；玩家注册与登录路径不写。谁读：只经 `IsTestAccount`（P2-B17：实现 `persist/accountdb.Store.IsTestAccount`，接口 `asset/eligibility.TestAccounts` 定义在使用方）。
 
 ### 8.4 `asset_requests`（00008）
 
