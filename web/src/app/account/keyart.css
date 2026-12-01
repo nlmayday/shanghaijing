@@ -80,6 +80,13 @@
   background: var(--grad-vignette);
 }
 
+/* 左侧安静区压暗：面板与标题在这里仍看得清，右侧主视觉不受影响。 */
+.keyart__quiet {
+  position: absolute;
+  inset: 0;
+  background: var(--grad-quiet-left);
+}
+
 /* 低亮度：选角与建角，前景是卡片与立绘。 */
 .keyart[data-variant="dim"] .keyart__sky,
 .keyart[data-variant="dim"] .keyart__img {

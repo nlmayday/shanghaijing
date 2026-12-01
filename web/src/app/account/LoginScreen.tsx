@@ -96,19 +96,21 @@ export function LoginScreen({ store, telemetry, now, initialMode = "login" }: Lo
   return (
     <main className="acct-screen" data-screen={LOGIN_SCREEN_ID}>
       <KeyArtBackdrop variant="full" />
-      <AccountBrand />
-      <Frame variant="glass" className="acct-card">
-        <LoginForm
-          view="form"
-          mode={mode}
-          onModeChange={changeMode}
-          pending={pending}
-          error={error}
-          notice={registeredNotice ? t("loc.ui.login.registered_please_login") : null}
-          blockedReason={error !== null && BLOCKING.has(error.kind) ? t("loc.ui.login.blocked") : null}
-          onSubmit={(s) => void submit(s)}
-        />
-      </Frame>
+      <div className="acct-column">
+        <AccountBrand />
+        <Frame variant="glass" className="acct-card">
+          <LoginForm
+            view="form"
+            mode={mode}
+            onModeChange={changeMode}
+            pending={pending}
+            error={error}
+            notice={registeredNotice ? t("loc.ui.login.registered_please_login") : null}
+            blockedReason={error !== null && BLOCKING.has(error.kind) ? t("loc.ui.login.blocked") : null}
+            onSubmit={(s) => void submit(s)}
+          />
+        </Frame>
+      </div>
     </main>
   );
 }

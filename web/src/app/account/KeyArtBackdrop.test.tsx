@@ -30,3 +30,21 @@ describe("登录背景主视觉", () => {
     expect(container.querySelector('.keyart[data-variant="full"]')).not.toBeNull();
   });
 });
+
+describe("登录主视觉构图（P1-C19：左侧约 42% 是安静区）", () => {
+  it("全亮版有左侧压暗层，面板放在安静区里仍看得清；低亮度版不需要", () => {
+    const { container, rerender } = render(<KeyArtBackdrop variant="full" />);
+    expect(container.querySelector(".keyart__quiet")).not.toBeNull();
+    rerender(<KeyArtBackdrop variant="dim" />);
+    expect(container.querySelector(".keyart__quiet")).toBeNull();
+  });
+
+  it("启动检查与登录：标题在上、面板在下，同在左侧一栏", () => {
+    const { container } = render(<StartupCheckView state={{ step: "checking" }} onRetry={noop} onReload={noop} />);
+    const column = container.querySelector(".acct-column");
+    expect(column).not.toBeNull();
+    const kids = [...(column?.children ?? [])].map((e) => e.className);
+    expect(kids[0]).toContain("acct-brand");
+    expect(kids[1]).toContain("acct-card");
+  });
+});

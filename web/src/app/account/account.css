@@ -5,11 +5,24 @@
   display: flex;
   flex-direction: row;
   align-items: safe center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: calc(56 * var(--u));
   height: 100%;
   padding: var(--safe-min);
   overflow: auto;
+}
+
+/* 左侧安静区一栏（P1-C19）：主视觉的焦点（石阙与山海碑）在右侧 55%–82%，标题与面板都放在左侧约 42% 里。 */
+.acct-column {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  width: 42%;
+  min-width: min(100%, calc(380 * var(--u)));
 }
 
 .acct-brand {

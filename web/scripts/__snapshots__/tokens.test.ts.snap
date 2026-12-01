@@ -85,6 +85,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--grad-mp",
   "--grad-panel",
   "--grad-panel-hover",
+  "--grad-quiet-left",
   "--grad-secondary",
   "--grad-secondary-hover",
   "--grad-title",
