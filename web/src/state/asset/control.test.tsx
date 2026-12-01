@@ -79,6 +79,16 @@ describe("命令表 → 控件状态", () => {
   });
 });
 
+describe("断线（DEC-2026-162）", () => {
+  it("断线与重连期间资产按钮禁用，写“连接恢复后再操作”", () => {
+    const { net, session } = setup();
+    net.setStatus("reconnecting");
+    expect(buttonStateOf(commandControl(session.get(), spec(), session.isTargetBusy))).toEqual({ state: "disabled", disabledReason: t("loc.ui.asset.offline") });
+    net.setStatus("online");
+    expect(buttonStateOf(commandControl(session.get(), spec(), session.isTargetBusy))).toEqual({ state: "disabled", disabledReason: t("loc.ui.asset.offline") });
+  });
+});
+
 describe("通用资产命令按钮", () => {
   it("等待期间同一按钮连点 100 次只发一条命令", () => {
     const { net, session } = setup();
