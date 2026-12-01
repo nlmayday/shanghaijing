@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -111,8 +112,8 @@ func TestDuelOutcomeIndependentOfSidePositional(t *testing.T) {
 		}
 	}
 	around := d.runIn(t, d.side(t, "SHA", "a", 0), d.side(t, "SHA", "b", 1), 1, &walled)
-	if travel(around, "a") <= travel(r, "a") {
-		t.Fatalf("杀伐 walked %d mm around the wall, %d mm in the open: the wall changed nothing", travel(around, "a"), travel(r, "a"))
+	if walked(around, "a") <= walked(r, "a") {
+		t.Fatalf("杀伐 walked %d mm around the wall, %d mm in the open: the wall changed nothing", walked(around, "a"), walked(r, "a"))
 	}
 	pairs := [][2]build.ManualID{{"SHA", "SHA"}, {"FENG", "FENG"}, {"XUE", "XUE"}, {"DU", "DU"}, {"SHA", "FENG"}, {"XUE", "DU"}}
 	for name, s := range map[string]*timeline.Space{"far": open, "obstacle": &walled} {
@@ -130,6 +131,18 @@ func TestDuelOutcomeIndependentOfSidePositional(t *testing.T) {
 			})
 		}
 	}
+}
+
+// walked is the distance a combatant walked: its travel less its
+// displacements (a dash the wall cuts short is not a detour; P1-D18).
+func walked(r timeline.Result, id string) num.Millimetres {
+	w := travel(r, id)
+	for _, e := range r.Events {
+		if e.Kind == timeline.EventDisplace && e.Source == id {
+			w -= num.Millimetres(combat.Isqrt(geom.Dist2(e.Pos, e.To)))
+		}
+	}
+	return w
 }
 
 func travel(r timeline.Result, id string) num.Millimetres {

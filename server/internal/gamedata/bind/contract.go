@@ -23,9 +23,18 @@ func bindContracts(c *bctx) ([]skill.Contract, error) {
 		}
 		out = append(out, k)
 	}
-	c.gap("skill/skills 没有位移距离、冷却组、技能最小冷却、施法稳定度与预算项（治疗护盾占比、自盾、控制时长）字段：位移按 0 绑定，预算检查只覆盖系数与冷却")
+	c.gap("skill/skills 没有冷却组、技能最小冷却、施法稳定度与预算项（治疗护盾占比、自盾、控制时长）字段：预算检查只覆盖系数与冷却")
+	for _, row := range c.src.ActiveRows("skill/skills") {
+		if m := asString(row["movement_rule"]); m != "" && !kernelMovements[m] {
+			c.gap("skill/skills %s 的 movement_rule %s 内核没有对应位移，不绑定", asString(row["id"]), m)
+		}
+	}
 	return out, nil
 }
+
+// kernelMovements are the movement rules the timeline kernel displaces with
+// (P1-A21); other rules (RETURN_POINT, DASH_TO_POINT) bind as none.
+var kernelMovements = map[string]bool{skill.MovementDash: true, skill.MovementDashToTarget: true}
 
 func contractOf(row map[string]any, basic map[string]bool) (skill.Contract, error) {
 	id := asString(row["id"])
@@ -71,11 +80,14 @@ func contractOf(row map[string]any, basic map[string]bool) (skill.Contract, erro
 			k.BudgetClass = strings.ToUpper(cls)
 		}
 	}
+	if m := asString(row["movement_rule"]); kernelMovements[m] {
+		k.Movement = m
+	}
 	var err error
 	for _, f := range []struct {
 		key string
 		dst *num.Millimetres
-	}{{"range_m", &k.Range}, {"radius", &k.Radius}, {"length", &k.Length}, {"width", &k.Width}} {
+	}{{"range_m", &k.Range}, {"radius", &k.Radius}, {"length", &k.Length}, {"width", &k.Width}, {"displacement_m", &k.Displacement}} {
 		if *f.dst, err = metresField(row, f.key); err != nil {
 			return k, fmt.Errorf("%s: %w", f.key, err)
 		}

@@ -31,6 +31,9 @@ type CombatEnv struct {
 	// Loadout is what the ruler bodies wear on top of the 23 §6 equipment
 	// coefficient: affixes, sets and standard souls (DEC-2026-092).
 	Loadout bind.RulerLoadoutParams
+	// BodyRadius is the positional scenarios' body radius (WORLD-RUNTIME-V1
+	// world_runtime.body_radius_m, ISS-169; P1-D18).
+	BodyRadius num.Millimetres
 	// Gaps lists what the simulation leaves out because the configuration
 	// or the kernel has no field or mechanism for it.
 	Gaps []string
@@ -63,7 +66,11 @@ func NewCombatEnv(src bind.Source, b bind.Bundle) (*CombatEnv, error) {
 			return nil, err
 		}
 	}
-	e := &CombatEnv{Bundle: b, Kit: kit, Matrix: mp, Ruler: rp, Loadout: lp}
+	wr, err := bind.BindWorldRuntime(src)
+	if err != nil {
+		return nil, err
+	}
+	e := &CombatEnv{Bundle: b, Kit: kit, Matrix: mp, Ruler: rp, Loadout: lp, BodyRadius: wr.BodyRadius}
 	e.Extreme, e.extremeErr = bindExtreme(src, e.ratioLimit("PVE_DPS").Num)
 	e.Gaps = append(e.Gaps, mgaps...)
 	e.Gaps = append(e.Gaps, lgaps...)
@@ -72,8 +79,7 @@ func NewCombatEnv(src bind.Source, b bind.Bundle) (*CombatEnv, error) {
 		"兽魂神通数值不随品阶×资质缩放：神通数值分量没有配置字段（SpeciesRow.Values 为空，ISS-117），神通按技能表基础值结算",
 		"G0 没有标尺（23§6），按 band_attribute_range 的 G0 下限装配（ISS-118）",
 		"多目标命中不模拟站位：范围技能按 max_targets 命中（为空时命中全部敌人），群体格的敌人都算在范围内（DEC-2026-089）；群体治疗只治疗自身",
-		"技能表没有位移字段（ISS-105），位移与机动指标为 0",
-		"对局只有近身开局：远距离开局距离没有出处（ISS-118），且内核不模拟移动",
+		"近身开局、开阔地形、固定策略按 P0 内核运行（不模拟位置与移动）；远距离开局、障碍与目标争夺地形、高水平策略见 shj-sim duel -opening/-terrain/-policy 与 -b05（P1-D18）",
 	)
 	for _, g := range kgaps {
 		e.Gaps = append(e.Gaps, "时间轴未表达 "+g)

@@ -78,6 +78,28 @@ params:
   cells.pve_limit_ms: {type: _ms, value: 60000}
   cells.pvp_limit_ms: {type: _ms, value: 120000}
   duels.limit_ms: {type: _ms, value: 120000}
+  # 远距离开局的双方距离（04§10.3；DEC-2026-106⑦：10 米，比各门派最远施放距离 7 米远、在可见范围内；ISS-118③）。
+  duels.far_start_m: {type: _m, value: 10}
+  # CBT-B05 报告的远距离开局敏感性对比（DEC-2026-106⑦：6、10、14 米）。
+  duels.far_start_sensitivity_m: {type: _m, value: [6, 10, 14]}
+  # 对战矩阵三种地形的场地（04§10.3 只给名字：开阔、障碍、目标争夺）。几何设计未给，以下为 P1-D18 占位（ISS-175）：
+  # 以双方中点为心、边长 30 米的方形场地；障碍为中点上 1×3 米的矩形（x 向 1 米、y 向 3 米）；目标圈圆心在中点、半径 2 米。
+  terrain.field_half_m: {type: _m, value: 15}
+  terrain.obstacle_half_x_m: {type: _m, value: 0.5}
+  terrain.obstacle_half_y_m: {type: _m, value: 1.5}
+  terrain.objective_radius_m: {type: _m, value: 2}
+  # CBT-B05 判定线（04§10.3；DEC-2026-105）：同档每对胜率目标 35%–65%（①）、硬上限 25%–75%（②）、每功法软克制例外最多 2 条（④）。
+  b05.target_min_bps: {type: _bps, value: 3500}
+  b05.target_max_bps: {type: _bps, value: 6500}
+  b05.hard_min_bps: {type: _bps, value: 2500}
+  b05.hard_max_bps: {type: _bps, value: 7500}
+  b05.max_soft_exceptions: {type: _count, value: 2}
+  # 跨档对 G1 的参考上限（23§9.2：G2 对 G1 不得稳定超过 75%，G3 对 G1 不得超过 85%）；P1 只记录不判定（DEC-2026-105⑤）。
+  b05.cross.g2_max_bps: {type: _bps, value: 7500}
+  b05.cross.g3_max_bps: {type: _bps, value: 8500}
+  # 5v5 拟定标准（DEC-2026-106⑧，ISS-131）：首杀用时 P50 不低于 12 秒、团灭用时 P90 不高于 180 秒；P1 只记录，团队机制进内核后由门禁报告确认再生效。
+  b05.team.first_kill_p50_min_ms: {type: _ms, value: 12000}
+  b05.team.wipe_p90_max_ms: {type: _ms, value: 180000}
   duels.long_manual_ids:
     type: _ids
     value: [zyw_jin, zyw_xue, bcd_hui]

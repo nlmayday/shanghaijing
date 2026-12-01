@@ -98,6 +98,36 @@ func TestTimelineContractsFromEffects(t *testing.T) {
 	}
 }
 
+// skills.movement_rule and displacement_m bind into the contract (P1-A21
+// request, P1-D18): DASH and DASH_TO_TARGET are the kernel's displacements;
+// a rule the kernel has no displacement for (RETURN_POINT) stays empty.
+func TestContractMovementBinds(t *testing.T) {
+	kit, _ := formalTimeline(t)
+	cases := []struct {
+		m        build.ManualID
+		id       build.SkillID
+		movement string
+		disp     int64
+	}{
+		{"qmj_sha", "qmj_a2", skill.MovementDash, 6000},      // 御剑突进 6 m
+		{"qmj_sha", "qmj_s2", skill.MovementDashToTarget, 0}, // displacement_m null
+		{"zyw_jin", "zyw_a3", skill.MovementDash, 4000},      // 破阵冲 4 m
+		{"wly_feng", "wly_a3", skill.MovementDash, 4500},     // 御风步 4.5 m
+		{"wly_feng", "wly_f2", "", 0},                        // RETURN_POINT: not a kernel displacement
+		{"qmj_sha", "qmj_a1", "", 0},                         // no movement
+	}
+	for _, c := range cases {
+		k, ok := kit.Manuals[c.m].Skills[c.id]
+		if !ok {
+			t.Errorf("%s: no skill %s", c.m, c.id)
+			continue
+		}
+		if k.Movement != c.movement || int64(k.Displacement) != c.disp {
+			t.Errorf("%s movement %q displacement %d, want %q %d", c.id, k.Movement, k.Displacement, c.movement, c.disp)
+		}
+	}
+}
+
 // update rewrites the generated timeline testdata (go test -run
 // TestFormalManualsGolden -update).
 var update = flag.Bool("update", false, "rewrite the generated formal_manuals.json")
