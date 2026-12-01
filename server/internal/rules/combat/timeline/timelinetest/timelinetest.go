@@ -31,6 +31,7 @@ type Anchor struct {
 	CritBPS, CritMultBPS       int64
 	MP, MPRegenBPS             int64
 	BasicInterval              num.Millis
+	MoveSpeed                  int64 // CLASS-BASE-STATS-V1 base_move_speed_mm_s
 }
 
 // Dummy attack and body of the A14 60 s dummy (P0-A14 测试先行): attack
@@ -140,7 +141,7 @@ func Kernel(t testing.TB, dir string) (timeline.Params, Anchor) {
 	}
 	a := f.Anchor
 	return p, Anchor{AtkMin: a.AtkMin, AtkMax: a.AtkMax, HP: a.HP, Def: a.Def, K: a.K, CritBPS: a.CritBPS, CritMultBPS: a.CritMultBPS,
-		MP: a.MP, MPRegenBPS: a.MPRegenBPS, BasicInterval: num.Millis(a.BasicIntervalMS)}
+		MP: a.MP, MPRegenBPS: a.MPRegenBPS, BasicInterval: num.Millis(a.BasicIntervalMS), MoveSpeed: a.MoveSpeed}
 }
 
 func (c combatJSON) params() combat.Params {

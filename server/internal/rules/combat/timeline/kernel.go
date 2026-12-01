@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
@@ -30,6 +31,10 @@ const (
 	EventDeath     EventKind = "death"
 	EventStatus    EventKind = "status" // a buff or debuff applied: Note "effectID:value"
 	EventMana      EventKind = "mana"   // mana restored by a node: Note "mp:+n"
+	// Space only (P1-A21).
+	EventMove     EventKind = "move"     // a combatant's walking changed: Note the intent ("stop" when it halts), Pos where
+	EventDisplace EventKind = "displace" // a displacement (dash, knockback) from Pos to To; Skill the cause
+	EventDodge    EventKind = "dodge"    // Source left Target's warned area during the windup of Skill (05 §4.4 有效躲避)
 )
 
 // mpScale stores mana in units of 1e-7 MP so that per-step regeneration
@@ -76,6 +81,7 @@ type cast struct {
 	c     skill.Contract
 	st    skill.CastState
 	basic bool
+	aim   *aim // the hit area fixed at the start (Space, geometric skills)
 }
 
 // unit is one combatant's mutable run state; it never escapes Run.
@@ -105,6 +111,7 @@ type unit struct {
 	dots       []dotState            // DOT instances on this unit
 	bd         Breakdown
 	dead       bool
+	body       // position and movement (Space only, P1-A21)
 }
 
 func snapshotOf(pn attr.Panel) attr.Snapshot {
@@ -171,6 +178,7 @@ type runState struct {
 	// assumed lists target statuses the scenario treats as always present.
 	assumed  map[string]bool
 	counters map[counterKey]int // hits-per-stack progress of gain rules
+	sp       *spaceState        // positions and terrain; nil without Space (P0 kernel)
 }
 
 // pendingHit is a committed hit waiting for resolution in the order key.
@@ -224,7 +232,11 @@ func (r *runState) flush() {
 // the stable event order through combat.ResolveHit and ApplyDamage with the
 // mechanics' modifiers, gains, cooldown rules, controls, interrupts and
 // triggers; deaths end the run. Every event time is a multiple of the step.
-// Distance only matters through Mechanics.Distance.
+// Without Space, Distance only matters through Mechanics.Distance; with
+// Space (P1-A21) intents are decided before casts start, free units walk
+// after, casts need their target in range and sight, hits are judged at the
+// commit point by position, and objective presence accrues at the end of
+// the step (space.go, move.go, reach.go).
 func Run(p Params, sc Scenario, cs []Combatant) (Result, error) {
 	r, err := newRun(p, sc, cs)
 	if err != nil {
@@ -256,6 +268,16 @@ func newRun(p Params, sc Scenario, cs []Combatant) (*runState, error) {
 			return nil, err
 		}
 		r.units = append(r.units, u)
+	}
+	if sc.Space != nil {
+		sp, err := newSpace(sc.Space)
+		if err != nil {
+			return nil, err
+		}
+		if err := sp.place(r.units); err != nil {
+			return nil, err
+		}
+		r.sp = sp
 	}
 	return r, nil
 }
@@ -294,11 +316,39 @@ func (r *runState) tick(t num.Millis) error {
 	if err := r.expire(t); err != nil {
 		return err
 	}
+	if r.sp != nil {
+		r.decide(t)
+	}
 	for _, u := range r.units {
 		if !u.dead && t >= u.stunned {
 			r.choose(u, t)
 		}
 	}
+	if r.sp != nil {
+		r.walk(t)
+	}
+	hits, err := r.advance(t)
+	if err != nil {
+		return err
+	}
+	if err := r.resolveStep(hits, t); err != nil {
+		return err
+	}
+	for _, u := range r.units {
+		if !u.dead && !u.c.Undying && u.hp <= 0 {
+			u.dead = true
+			r.emit(Event{At: t, Kind: EventDeath, Source: u.c.ID})
+		}
+	}
+	if r.sp != nil {
+		r.accrue()
+	}
+	return nil
+}
+
+// advance steps every cast in progress and commits those at their commit
+// point, returning the hits they queue.
+func (r *runState) advance(t num.Millis) ([]pendingHit, error) {
 	var hits []pendingHit
 	for _, u := range r.units {
 		if u.dead {
@@ -311,7 +361,7 @@ func (r *runState) tick(t num.Millis) error {
 			if step.Commit {
 				hs, err := r.commit(u, cs, t)
 				if err != nil {
-					return err
+					return nil, err
 				}
 				hits = append(hits, hs...)
 			}
@@ -321,26 +371,26 @@ func (r *runState) tick(t num.Millis) error {
 		}
 		u.casts = kept
 	}
-	if err := r.resolveStep(hits, t); err != nil {
-		return err
-	}
-	for _, u := range r.units {
-		if !u.dead && !u.c.Undying && u.hp <= 0 {
-			u.dead = true
-			r.emit(Event{At: t, Kind: EventDeath, Source: u.c.ID})
-		}
-	}
-	return nil
+	return hits, nil
 }
 
-// target is the first living enemy in ID order.
+// target is the first living enemy in ID order; with Space the nearest
+// living enemy (then ID order).
 func (r *runState) target(u *unit) *unit {
+	var best *unit
+	var bestD int64
 	for _, o := range r.units {
-		if o.c.Side != u.c.Side && !o.dead {
+		if o.c.Side == u.c.Side || o.dead {
+			continue
+		}
+		if r.sp == nil {
 			return o
 		}
+		if d := geom.Dist2(u.pos, o.pos); best == nil || d < bestD {
+			best, bestD = o, d
+		}
 	}
-	return nil
+	return best
 }
 
 func (r *runState) ready(u *unit, c skill.Contract, t num.Millis) bool {
@@ -389,8 +439,13 @@ func (u *unit) basicRecovery() bool {
 // comparison mode) every ready skill and the basic attack start on their
 // own with zero windup, so windups never delay anything. Nothing starts
 // before the combatant's StartAt.
+//
+// With Space a skill starts only castable at the target (in range, in
+// sight when it needs it), nothing starts while the movement intent holds
+// casts, and a starting cast fixes its hit area (aimAt).
 func (r *runState) choose(u *unit, t num.Millis) {
-	if t < u.c.StartAt || r.target(u) == nil {
+	tgt := r.target(u)
+	if t < u.c.StartAt || tgt == nil || (r.sp != nil && u.intent.HoldCasts) {
 		return
 	}
 	free := u.c.Policy.IgnoreWindupGaps
@@ -399,7 +454,7 @@ func (r *runState) choose(u *unit, t num.Millis) {
 		return
 	}
 	for _, c := range candidates(u.c) {
-		if (free && u.casting(c.SkillID)) || !r.ready(u, c, t) {
+		if (free && u.casting(c.SkillID)) || !r.ready(u, c, t) || !r.castable(u, c, tgt) {
 			continue
 		}
 		if free {
@@ -408,19 +463,24 @@ func (r *runState) choose(u *unit, t num.Millis) {
 		if recovering {
 			u.casts = u.casts[:0] // the skill cuts the basic attack's recovery (DEC-2026-150)
 		}
-		u.casts = append(u.casts, &cast{c: c, st: skill.StartCast(c, t)})
-		r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: c.SkillID})
+		r.start(u, &cast{c: c, st: skill.StartCast(c, t)}, t)
 		if !free {
 			return
 		}
 	}
 	b := u.c.BasicAttack
-	if b.SkillID == "" || t < u.basicReady || (!free && len(u.casts) > 0) || u.casting(b.SkillID) {
+	if b.SkillID == "" || t < u.basicReady || (!free && len(u.casts) > 0) || u.casting(b.SkillID) || !r.castable(u, b, tgt) {
 		return
 	}
 	u.basicReady = t + skill.BasicInterval(r.p.Skill, b.Cooldown, num.BPS(stat(&u.snap, attr.StatAttackSpeed)), 0)
-	u.casts = append(u.casts, &cast{c: b, st: skill.StartCast(b, t), basic: true})
-	r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: b.SkillID})
+	r.start(u, &cast{c: b, st: skill.StartCast(b, t), basic: true}, t)
+}
+
+// start begins a cast.
+func (r *runState) start(u *unit, cs *cast, t num.Millis) {
+	u.casts = append(u.casts, cs)
+	r.aimAt(u, cs)
+	r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: cs.c.SkillID})
 }
 
 // commit spends the resource, starts the cooldown, applies self shields and
@@ -445,7 +505,7 @@ func (r *runState) commit(u *unit, cs *cast, t num.Millis) ([]pendingHit, error)
 	if err := r.selfBuffs(u, c.SkillID, false, t); err != nil {
 		return nil, err
 	}
-	targets := r.targets(u, c)
+	targets := r.hitTargets(u, cs, t)
 	if len(targets) == 0 || (c.Coefficient == 0 && c.FlatValue == 0 && len(c.ApplyEffectIDs) == 0 && !hasTargetBuffs(u.c, c.SkillID)) {
 		return nil, nil
 	}
@@ -558,6 +618,7 @@ func (r *runState) result(reason EndReason, d num.Millis, winner int) Result {
 	for _, u := range r.units {
 		b := u.bd
 		b.Metrics = r.metrics(u)
+		b.FinalPos = u.pos
 		out.Breakdown = append(out.Breakdown, b)
 	}
 	return out

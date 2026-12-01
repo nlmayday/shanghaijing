@@ -54,9 +54,10 @@ type matrixFile struct {
 		PVPLimitMS   int64    `json:"pvp_limit_ms"`
 	} `json:"cells"`
 	Duels struct {
-		Bands   []string `json:"bands"`
-		Ends    []string `json:"ends"`
-		LimitMS int64    `json:"limit_ms"`
+		Bands      []string `json:"bands"`
+		Ends       []string `json:"ends"`
+		LimitMS    int64    `json:"limit_ms"`
+		FarStartMM int64    `json:"far_start_mm"`
 	} `json:"duels"`
 	Judge struct {
 		Short jsonLine `json:"short"`
@@ -120,7 +121,7 @@ func load(t testing.TB) (Params, matrixFile) {
 		TableTolerance: num.BPS(f.TableTolBPS),
 		Static:         StaticPlayer{KOverA: num.RatioFP(f.StaticPlayer.KOverAFP), HitsPerSecond: num.RatioFP(f.StaticPlayer.HitsPerSFP), CritExpectation: num.RatioFP(f.StaticPlayer.CritExpFP)},
 		Cells:          CellSpec{GroupTargets: f.Cells.GroupTargets, PVELimit: num.Millis(f.Cells.PVELimitMS), PVPLimit: num.Millis(f.Cells.PVPLimitMS)},
-		Duels:          DuelSpec{Limit: num.Millis(f.Duels.LimitMS)},
+		Duels:          DuelSpec{Limit: num.Millis(f.Duels.LimitMS), FarStart: num.Millimetres(f.Duels.FarStartMM)},
 		Short:          f.Judge.Short.line(), Long: f.Judge.Long.line(),
 		Attr: attr.Params{FormulaVersion: "attr-test", CapVersion: "caps-test", AttackSpread: 1000},
 	}

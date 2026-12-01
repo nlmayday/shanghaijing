@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
@@ -25,11 +26,17 @@ const (
 	PolicyFullRhythm PolicyKind = "full_rhythm" // cast every skill on cooldown
 )
 
-// Policy decides what a combatant casts.
+// Policy decides what a combatant casts and, in a scenario with Space, how
+// it moves.
 type Policy struct {
 	Kind             PolicyKind
 	Priority         []build.SkillID
 	IgnoreWindupGaps bool // "no windup gap" comparison mode (P0-A14)
+	// Move gives the combatant's movement intent each step it is free to
+	// act (alive, not hard-controlled); nil approaches the target until the
+	// next skill the policy wants is in range (P1-A21). Only read with
+	// Space; the P0 fixed policies leave it nil.
+	Move func(View) MoveIntent
 }
 
 // Combatant is one side's full input (02_requirements/05 §14: full panel,
@@ -58,6 +65,12 @@ type Combatant struct {
 	// this time (a multiple of the step; 0 = from the start). Harnesses use
 	// it to spread a dummy's swing phase over seeds (DEC-2026-103).
 	StartAt num.Millis
+	// Pos and Facing place the combatant in a scenario with Space (integer
+	// millimetres; facing in millidegrees, 0 = +x, counter-clockwise, as
+	// rules/combat.Shape). Nil Pos takes the scenario's opening line
+	// (Space.Start). The move speed is the panel's (attr.EffectiveMoveSpeed).
+	Pos    *geom.Pt
+	Facing uint32
 }
 
 // ScenarioKind names a scenario shape, e.g. single dummy, pack, duel; the
@@ -83,6 +96,90 @@ type Scenario struct {
 	AssumeTarget []string
 	// Conditions hold for every combatant in this scenario (scene tags).
 	Conditions []attr.ConditionTag
+	// Space gives the combatants positions, movement and terrain (P1-A21).
+	// Nil is the P0 kernel: no positions, everyone in range of everything
+	// (the near start), distance bands read Distance; its results are
+	// unchanged by the position work, byte for byte.
+	Space *Space
+}
+
+// Space is the positional setup of a scenario (P1-A21; 02_requirements/04
+// §10.3: near and far starts; open, obstacle and objective terrain). It is
+// the scenario's own simplified geometry, not a baked map (rules never
+// depend on world). Coordinates are integer millimetres.
+type Space struct {
+	// Start is the opening distance between the two sides (side 0 on
+	// x = −Start/2, side 1 on x = +Start/2, facing each other); the
+	// matrix default is COMBAT-MATRIX-V1 duels.far_start_m (DEC-2026-106⑦).
+	Start num.Millimetres
+	// Bounds is the field (zero: unbounded); centres stay inside it less
+	// a body radius.
+	Bounds Box
+	// Obstacles block walking, displacement, line of sight and projectiles.
+	Obstacles []Box
+	// Objective is the circle the objective terrain scores presence in
+	// (Radius 0: none); Breakdown.ObjectiveTime reports it.
+	Objective Circle
+	// BodyRadius is every combatant's body radius (WORLD-RUNTIME-V1
+	// world_runtime.body_radius_m, ISS-169): obstacles are inflated by it
+	// for walking, and a dash stops one body radius in front of an enemy
+	// (DEC-2026-141①).
+	BodyRadius num.Millimetres
+}
+
+// Box is an axis-aligned rectangle [Min, Max].
+type Box struct{ Min, Max geom.Pt }
+
+// Circle is a circle of Centre and Radius (boundary inside).
+type Circle struct {
+	Centre geom.Pt
+	Radius num.Millimetres
+}
+
+// MoveKind is a movement intent (P1-A21: 接近、远离、绕行、停步).
+type MoveKind string
+
+// Movement intents.
+const (
+	MoveApproach MoveKind = "approach" // walk toward Target (around obstacles) until within Range and in sight
+	MoveRetreat  MoveKind = "retreat"  // walk straight away from Target
+	MoveCircle   MoveKind = "circle"   // strafe around Target (Clockwise picks the way)
+	MoveTo       MoveKind = "to"       // walk to Point (around obstacles)
+	MoveStop     MoveKind = "stop"     // stand still
+)
+
+// MoveIntent is what a combatant wants to do with its feet this step.
+// Target is a combatant ID (empty: the current target); Range is the
+// distance Approach stops at, once the target is also in sight (0: the
+// next wanted skill's cast distance; that 0 too: any distance). HoldCasts
+// keeps the combatant from starting a cast this step (kiting).
+type MoveIntent struct {
+	Kind      MoveKind
+	Target    string
+	Point     geom.Pt
+	Range     num.Millimetres
+	Clockwise bool
+	HoldCasts bool
+}
+
+// View is what a movement policy sees at the start of a step.
+type View struct {
+	At     num.Millis
+	Self   UnitView
+	Target UnitView // the current target (zero when none)
+	Units  []UnitView
+	Space  *Space
+}
+
+// UnitView is one combatant as a policy sees it.
+type UnitView struct {
+	ID        string
+	Side      int
+	Pos       geom.Pt
+	HP, HPMax int64
+	Casting   build.SkillID // the cast in progress, if any
+	Committed bool          // that cast is past its commit point
+	Dead      bool
 }
 
 // EventKind classifies a log entry.
@@ -103,6 +200,9 @@ type Event struct {
 	Shield  combat.ShieldResult
 	Control combat.ControlResult
 	Note    string // e.g. dropped derived trigger, interrupt reason
+	// Pos and To are positions of movement events (Space only): EventMove
+	// at Pos with the intent in Note; EventDisplace from Pos to To.
+	Pos, To geom.Pt
 }
 
 // EndReason says why a run ended.
@@ -124,6 +224,11 @@ type Breakdown struct {
 	ResourceSpent  int64
 	ControlApplied num.Millis
 	Metrics        build.MetricSet
+	// Space only: distance walked and displaced, time spent alive in the
+	// objective circle, and where the combatant stood at the end.
+	Travel        num.Millimetres
+	ObjectiveTime num.Millis
+	FinalPos      geom.Pt
 }
 
 // Result is one run's output (02_requirements/05 §14: event log, breakdown,

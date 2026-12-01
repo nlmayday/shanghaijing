@@ -41,8 +41,12 @@ type Contract struct {
 	// LongDisplacement authorises a finisher up to the higher limit (§10.3).
 	Displacement     num.Millimetres
 	LongDisplacement bool
-	CastStability    int  // cast_stability; 0 = interrupt_rules default
-	InterruptImmune  bool // interrupt_immune
+	// Movement is movement_rule (MovementDash, MovementDashToTarget; empty:
+	// none): the kernel moves the caster at the commit point, before it
+	// picks targets (DEC-2026-140②, 141). Omitted from JSON when empty.
+	Movement        string `json:",omitempty"`
+	CastStability   int    // cast_stability; 0 = interrupt_rules default
+	InterruptImmune bool   // interrupt_immune
 
 	// Resource.
 	ResourceID  string

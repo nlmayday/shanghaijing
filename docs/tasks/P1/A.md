@@ -304,23 +304,24 @@
   - 完成标准：测试通过；开着明细订阅时地图循环的耗时增加不超过 10%（工程初值，按实测复核）（`BenchmarkZoneTickDetail` 对 `BenchmarkZoneTick`，200 角色加 60 怪、整图日志订阅加明细留存，本机 6 次中位：单 tick P50 1.13 → 1.17 毫秒（+3%），平均 1.25 → 1.35 毫秒（+8%），分配 2899 → 3246 次/tick；本机多会话负载下单次波动达 ±20%，开发机复核随 P1-D13 基线）
   - 交付说明：公式库 `rules/combat/terms.go`：`HitTerms`/`ShieldTerms` 把一次结算写成逐步项（`value = 上一步 × Factor + Add`，因子取公式库自己的乘区与取整，末尾 `floor`，护盾末步 `shield_capacity` 记单盾上限、同类与总容量截掉的量），`Reconstruct` 逐步还原；`DotInstance.HitInput` 供持续伤害（`DotTick` 改调它，结果不变）。`resolve.Control{Seed, Crit}`：固定种子替换随机流的战斗事件 ID（命中序与用途标签不变），强制暴击只对可暴击的命中不抽签直接给结果，`Detail.RNGEvent/Control/Forced` 记下；`resolve.ShieldDetail`；`scene.SetRandomControl` 非试验场回 `ErrRangeOnly`，`Config.ShieldLog`，`Scene.AttributePanel`（`attrs.Aggregator.Panel` 按需聚合，基础面板实体以 `base` 行展示）。`zone.Config.Controllable` 给循环一只试验场时钟（`SetTime`：暂停时不跑 tick、GM 任务照跑在最近 tick 上，单步按整 tick，倍速 1000–80000 万分比；普通循环 `ErrNotControllable`），`zone.RunPhases` 循环与重放共用。world：试验场实例保留最近 4096 条 `SettlementDetail`（与日志同一序号）、事件流 `SubscribeCombatEvents`、输入记录（每 tick 时间、命令信封、GM 操作请求、进出角色带来的状态，上限 72000 tick / 200000 条，超了标截断）；`GetSettlementDetails`、`GetAttributeSources`（`StatLine` 带来源行与灰色溢出行）、`SetRangeTime`、`SetRangeRandom`、`ExportRangeRecord`（JSON）、`ReplayRangeRecord`（新建同图试验场场景逐 tick 重放，不碰在跑的地图，配置哈希或公式版本不同标 `config_mismatch`）。都要 GM 会话；控制、明细、事件流、导出只对本会话试验场，普通地图 `GM_RANGE_ONLY`、别的会话 `PERMISSION_DENIED`；`SubscribeCombatLog` 改为要求 GM 会话。GM 处理改为循环上的共用函数（`spawnOn`、`dummyOn`、`setAttrsOn`、`unlockOn`、`arrivalOf`/`joinOn`），线上与重放走同一段代码。路由与页面见 D.md 他方请求；`combattest` 用例的 `force_crit` 仍报未支持（场景已能强制，夹具接入与“等于公式库”期望的口径待后续）
 
-- [ ] **P1-A21 时间轴内核：位置、移动、开局距离与地形**（M；依赖 P1-A10）
+- [x] **P1-A21 时间轴内核：位置、移动、开局距离与地形**（M；依赖 P1-A10）
   - 依据：`02_requirements/04`§10.3、§8 的御风距离带；`02_requirements/05`§2.1 的 `MOVE_SPEED`、§10.2 移速上限；`05_technology/01`§8.1“位移技能”一行；`docs/tasks/P0/gate-G05.md`§8、§10、§11 第 4、7 条；DEC-2026-098、DEC-2026-105⑥；ISS-118③；CBT-B05
   - 背景：P0 的时间轴内核（`rules/combat/timeline`）只有近身开局、不模拟移动，御风距离带拿不到、风筝与躲预警无从谈起，CBT-B05 因此只能出报告不判定。本任务给内核加位置与移动，D 线在此之上写高水平策略（P1-D18）。
   - 测试先行：
-    - [ ] `timeline`：近身开局、不给位置的旧输入，`make sim-combat` 的矩阵与对局结果与本任务之前逐字相同（回归）
-    - [ ] 远距离开局：双方从场景给定的距离开始（默认值读 `COMBAT-MATRIX-V1`，初值 10 米，DEC-2026-106⑦，见阶段 README 已裁决项），超出施放距离的技能不施放，按权威移速接近；移速与上限取 `rules/attr`
-    - [ ] 距离带按实时距离生效：御风金丹节点 5–8 米内加成，出带即失效（读 `SKILL-MANUALS-V1` 的 `node.wly_feng_jindan.min_m/max_m`）
-    - [ ] 位移技能改变双方距离，位移量读技能的 `displacement_m`，终点不越过场景边界与障碍
-    - [ ] 命中按提交时刻的位置用 `rules/combat` 的形状判定（与 P1-A10 同一份）：前摇期间离开范围即落空，记一次有效躲避
-    - [ ] 三种地形：开阔；障碍（矩形障碍挡住视线时 `line_of_sight` 技能不能施放、弹道不命中）；目标争夺（场景给一个目标圈，策略须在圈内停留才计分，报告停留时长）
-    - [ ] 策略接口能下达移动意图（接近、远离、绕行、停步），P0 的两种固定策略不受影响
-    - [ ] 确定性与阵营无关：同一输入同一种子两次结果逐事件相同；`rules/combat/matrix/side_neutral_test.go` 加远距离与障碍两种场景后仍通过（`server/internal/sim` 那一份归 D 线，在 P1-D18 加）
+    - [x] `timeline`：近身开局、不给位置的旧输入，`make sim-combat` 的矩阵与对局结果与本任务之前逐字相同（回归）
+    - [x] 远距离开局：双方从场景给定的距离开始（默认值读 `COMBAT-MATRIX-V1`，初值 10 米，DEC-2026-106⑦，见阶段 README 已裁决项），超出施放距离的技能不施放，按权威移速接近；移速与上限取 `rules/attr`
+    - [x] 距离带按实时距离生效：御风金丹节点 5–8 米内加成，出带即失效（读 `SKILL-MANUALS-V1` 的 `node.wly_feng_jindan.min_m/max_m`）
+    - [x] 位移技能改变双方距离，位移量读技能的 `displacement_m`，终点不越过场景边界与障碍
+    - [x] 命中按提交时刻的位置用 `rules/combat` 的形状判定（与 P1-A10 同一份）：前摇期间离开范围即落空，记一次有效躲避
+    - [x] 三种地形：开阔；障碍（矩形障碍挡住视线时 `line_of_sight` 技能不能施放、弹道不命中）；目标争夺（场景给一个目标圈，策略须在圈内停留才计分，报告停留时长）
+    - [x] 策略接口能下达移动意图（接近、远离、绕行、停步），P0 的两种固定策略不受影响
+    - [x] 确定性与阵营无关：同一输入同一种子两次结果逐事件相同；`rules/combat/matrix/side_neutral_test.go` 加远距离与障碍两种场景后仍通过（`server/internal/sim` 那一份归 D 线，在 P1-D18 加）
   - 实现：
-    - [ ] `Scenario` 加开局距离与地形字段，`Combatant` 加位置、朝向与移速；移动按内核步长推进，用 `rules/num` 的整数毫米，不做浮点累加
-    - [ ] 地形用场景输入里的简化几何（矩形障碍、目标圈），不读地图烘焙产物，`rules` 仍不依赖 `world`
-    - [ ] 移动与位移事件写进事件流，供重放与报告
+    - [x] `Scenario` 加开局距离与地形字段，`Combatant` 加位置、朝向与移速；移动按内核步长推进，用 `rules/num` 的整数毫米，不做浮点累加
+    - [x] 地形用场景输入里的简化几何（矩形障碍、目标圈），不读地图烘焙产物，`rules` 仍不依赖 `world`
+    - [x] 移动与位移事件写进事件流，供重放与报告
   - 完成标准：测试通过；`timeline.BenchmarkDuel120s` 近身场景回退不超过 20%（P0 实测约 2.6 毫秒/局），远距离场景单局不超过 5 毫秒（工程初值，P1 首次实测后复核）；P1-D18 能用它跑远距离开局与三种地形
+  - 交付说明：`timeline.Scenario.Space`（`Start`、`Bounds`、矩形 `Obstacles`、目标圈 `Objective`、`BodyRadius`）为 nil 时就是 P0 内核，所有新逻辑都在它不为 nil 时才走；回归由 `matrix.TestLegacyNearStartUnchanged`（8×8 近身对局 3 种子的事件与结果摘要，取自改动前的内核）锁定，`shj-sim matrix`、`rotation`、`duel` 报告与改动前逐字相同（只差生成时间）。`Combatant.Pos`/`Facing` 覆盖开局站位，移速取 `attr.EffectiveMoveSpeed`；`Policy.Move func(View) MoveIntent`（接近、远离、绕行、走到某点、停步，`HoldCasts`），nil 为默认接近（走到策略下一个要放技能的施放距离且看得见）。几何类技能要目标在施放距离内、要视线的不被挡；施放开始按 A10 口径定区域，提交时用 `rules/combat.Shape.Contains` 按当时位置判，离开的记 `EventDodge`；弹道被障碍挡住不中。位移按 DEC-140②/141/143：`skill.Contract.Movement`（新增）、`skill.DashLimit`、`rules/combat.Land`/`Toward`/`Front`/`OnPath`（由 `world/combat/cast` 移来，运行时改调同一份）。障碍按碰撞半径外扩挡行走与位移、按原尺寸挡视线，场地边界内缩一个碰撞半径，绕行走外扩障碍角点的最短路。距离带按实时距离。事件 `EventMove`、`EventDisplace`、`EventDodge`，`Breakdown.Travel`、`ObjectiveTime`、`FinalPos`。`matrix.DuelSpec.FarStart` 已加字段（测试夹具 10 米），`COMBAT-MATRIX-V1 duels.far_start_m` 与 `movement_rule`/`displacement_m` 的绑定归 D 线（D.md 他方请求）。落地选择见 README 合同变更“P1-A21”；施放距离为空与地形几何口径登记 ISS-174、ISS-175。实测（本机 M4 Pro，多会话负载）：`BenchmarkDuel120s` 1.55–1.91 毫秒/局（P0 约 2.6），`BenchmarkDuelFar120s`（10 米开局、2 米近战普攻）1.92–2.31 毫秒/局
 
 ## 他方请求
 

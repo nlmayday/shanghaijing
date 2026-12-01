@@ -15,6 +15,7 @@ type kernelFile struct {
 		MP              int64 `json:"mp"`
 		MPRegenBPS      int64 `json:"mp_regen_bps"`
 		BasicIntervalMS int64 `json:"basic_interval_ms"`
+		MoveSpeed       int64 `json:"move_speed_mm_s"`
 	} `json:"anchor"`
 }
 

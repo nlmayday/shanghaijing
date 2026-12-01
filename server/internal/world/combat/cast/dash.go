@@ -1,9 +1,8 @@
 package cast
 
 import (
-	"math"
-
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
@@ -21,14 +20,13 @@ func (b *Book) BodyRadius(e *entity.Entity) int64 {
 	return int64(b.runtime.BodyRadiusMonster)
 }
 
-// dashStep is the walk-back granularity of a landing search along the
-// dash line (engineering constant, not a gameplay number).
-const dashStep = 100
-
-// Movement rules the kernel displaces with (skills.movement_rule).
+// Movement rules the kernel displaces with (skills.movement_rule). The
+// landing geometry (Land, the dash points, the path test) and DashLimit are
+// rules/combat's and rules/skill's, shared with the timeline kernel
+// (P1-A21: one rule, one implementation).
 const (
-	MovementDash         = "DASH"
-	MovementDashToTarget = "DASH_TO_TARGET"
+	MovementDash         = skill.MovementDash
+	MovementDashToTarget = skill.MovementDashToTarget
 )
 
 // Ground is the terrain a displacement skill moves its caster on; the
@@ -43,15 +41,7 @@ type Ground interface {
 // DashLimit is a skill's displacement within the single (or authorised
 // finisher) displacement limit (05 §10.3).
 func (m *Machine) DashLimit(k skill.Contract) int64 {
-	sp := m.book.skill
-	limit := sp.MaxDisplacement
-	if k.LongDisplacement {
-		limit = sp.FinisherDisplacement
-	}
-	if k.Displacement > 0 && (limit <= 0 || k.Displacement < limit) {
-		limit = k.Displacement
-	}
-	return int64(limit)
+	return int64(skill.DashLimit(m.book.skill, k))
 }
 
 // landing is where e lands casting a displacement skill now
@@ -111,10 +101,7 @@ func (m *Machine) landingStop(w World, e *entity.Entity, c *entity.Casting, terr
 // standable point before it, an unstandable end walks back); from when
 // there is none.
 func Land(g Ground, from, goal geom.Pt) geom.Pt {
-	if goal == from || !g.SegmentBlocked(from, goal) && g.Standable(goal) {
-		return goal
-	}
-	return walkBack(g, from, goal)
+	return combat.Land(g, from, goal)
 }
 
 // firstEnemy cuts a dash from→goal at the first enemy whose body the path
@@ -129,7 +116,7 @@ func (m *Machine) firstEnemy(w World, e *entity.Entity, from, goal geom.Pt) (geo
 			continue
 		}
 		p, r := o.Move.Pos(), m.book.BodyRadius(o)
-		if geom.Dot(geom.Sub(p, from), geom.Sub(goal, from)) <= 0 || geom.SegDistAtLeast(p, from, goal, r) {
+		if !combat.OnPath(from, goal, p, r) {
 			continue // behind the dasher, or clear of the path
 		}
 		if d := geom.Dist2(from, p); best == nil || d < bestD {
@@ -147,20 +134,6 @@ func (m *Machine) movementOf(c *entity.Casting) string {
 		return en.Movement
 	}
 	return ""
-}
-
-// walkBack is the point nearest goal on the line from→goal that is
-// standable with a clear line from from, in dashStep steps; from without
-// one.
-func walkBack(g Ground, from, goal geom.Pt) geom.Pt {
-	n := isqrt(geom.Dist2(from, goal))
-	for d := n - dashStep; d > 0; d -= dashStep {
-		p := geom.Pt{X: from.X + (goal.X-from.X)*d/n, Y: from.Y + (goal.Y-from.Y)*d/n}
-		if !g.SegmentBlocked(from, p) && g.Standable(p) {
-			return p
-		}
-	}
-	return from
 }
 
 // dashCommit moves a displacement skill's caster at the commit point and
@@ -195,43 +168,8 @@ func judged(c *entity.Casting) *pb.WarningShape {
 
 func ptOf(v *pb.Vec2) geom.Pt { return geom.Pt{X: int64(v.GetXMm()), Y: int64(v.GetYMm())} }
 
-// toward is the point at most limit from a toward b (b itself when
-// nearer; limit ≤ 0: b).
-func toward(a, b geom.Pt, limit int64) geom.Pt {
-	d2 := geom.Dist2(a, b)
-	if limit <= 0 || d2 <= limit*limit {
-		return b
-	}
-	n := isqrt(d2)
-	return geom.Pt{X: a.X + (b.X-a.X)*limit/n, Y: a.Y + (b.Y-a.Y)*limit/n}
-}
+func toward(a, b geom.Pt, limit int64) geom.Pt { return combat.Toward(a, b, limit) }
 
-// along is the point dist from a along facing (millidegrees), each axis
-// rounded to the millimetre.
-func along(a geom.Pt, facing uint32, dist int64) geom.Pt {
-	s, c := math.Sincos(float64(facing) / 1000 * math.Pi / 180)
-	return geom.Pt{X: a.X + int64(math.Round(c*float64(dist))), Y: a.Y + int64(math.Round(s*float64(dist)))}
-}
+func along(a geom.Pt, facing uint32, dist int64) geom.Pt { return combat.Along(a, facing, dist) }
 
-// front is the point r from t toward from (t's side facing from); from
-// itself when it is already that close.
-func front(t, from geom.Pt, r int64) geom.Pt {
-	d2 := geom.Dist2(t, from)
-	if d2 <= r*r {
-		return from
-	}
-	n := isqrt(d2)
-	return geom.Pt{X: t.X + (from.X-t.X)*r/n, Y: t.Y + (from.Y-t.Y)*r/n}
-}
-
-// isqrt is floor(sqrt(v)) for v ≥ 0.
-func isqrt(v int64) int64 {
-	r := int64(math.Sqrt(float64(v)))
-	for r*r > v {
-		r--
-	}
-	for (r+1)*(r+1) <= v {
-		r++
-	}
-	return r
-}
+func front(t, from geom.Pt, r int64) geom.Pt { return combat.Front(t, from, r) }
