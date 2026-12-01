@@ -187,6 +187,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--viewport-mobile-w",
   "--viewport-pc-h",
   "--viewport-pc-w",
+  "--viewport-pc1080-w",
   "--world-bg",
   "--world-blocker",
   "--world-boss",

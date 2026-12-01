@@ -51,6 +51,10 @@
   width: var(--viewport-pc-w);
 }
 
+.gallery__frame[data-viewport="pc-1080"] {
+  width: var(--viewport-pc1080-w);
+}
+
 .gallery__control-title {
   margin: 0 0 var(--sp-2);
   font-size: var(--fs-title);
