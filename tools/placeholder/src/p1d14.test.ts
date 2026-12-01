@@ -80,6 +80,23 @@ describe("P1-D14 resource manifest increment", () => {
     }
   });
 
+  it("login key art and the Qingqiu ground atlas are listed as generated placeholders", async () => {
+    const { manifest, errors, out } = await build();
+    expect(errors).toEqual([]);
+    const want: Array<[string, string]> = [
+      ["UI_LOGIN_KEYART_ILLUST_V001", "illust"],
+      ["ENV_QINGQIU_OUTER_ATLAS_V001", "atlas"],
+    ];
+    for (const [id, type] of want) {
+      const e = manifest.entries.find((x) => x.id === id);
+      expect(e, id).toBeDefined();
+      expect(e?.type, id).toBe(type);
+      expect(e?.placeholder, id).toBe(true);
+      expect(e?.license, id).toBe("SHJ_PLACEHOLDER");
+      expect(existsSync(join(out, e?.file ?? "missing")), id).toBe(true);
+    }
+  });
+
   it("monster, dummy and sword cultivator sprites map to Flare sprites under their own licence rows", async () => {
     const { manifest } = await build();
     const licenses = parseLicenses(readFileSync(licensesFile, "utf8"));

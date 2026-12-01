@@ -1,6 +1,16 @@
 package check
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+)
+
+const (
+	skillParamSet     = "SKILL-SKILLS-V1"
+	telegraphMinKey   = "telegraph.windup_min_ms"
+	persistentTimingV = "PER_TICK"
+)
 
 const telegraphPrefix = "fx_telegraph_"
 
@@ -28,12 +38,18 @@ func legacyTelegraph(asset string) bool { return strings.HasPrefix(asset, "VFX_"
 // P1-F03 replaces it.
 func checkSkillTelegraph(c *Context) []Finding {
 	var out []Finding
+	minWindup, haveMin := telegraphMinWindup(c)
 	for _, r := range c.rows("skill/skills") {
 		asset := str(r.Data, "telegraph_asset")
+		id := rowID(r)
 		if asset == "" {
+			if haveMin && needsTelegraph(r, minWindup) {
+				out = append(out, fail(ExtraSkillTelegraph, r, "/telegraph_asset",
+					"skill %s: windup or lasting area requires a telegraph_asset (windup >= %s %d ms, or per-tick area; DEC-2026-145)",
+					id, telegraphMinKey, minWindup))
+			}
 			continue
 		}
-		id := rowID(r)
 		if legacyTelegraph(asset) {
 			f := fail(ExtraSkillTelegraph, r, "/telegraph_asset",
 				"skill %s: telegraph_asset %s is the old VFX_… form; 待 P1-F03 改为 fx_telegraph_*（DEC-2026-114）", id, asset)
@@ -66,4 +82,21 @@ func checkSkillTelegraph(c *Context) []Finding {
 		}
 	}
 	return out
+}
+
+// telegraphMinWindup reads the windup threshold (milliseconds) from the skill
+// parameter set. A missing set or key is the parameter Schema's finding.
+func telegraphMinWindup(c *Context) (int64, bool) {
+	ps, ok := c.Snap.ParamSet(skillParamSet)
+	if !ok || ps.Status == "deprecated" || ps.Status == "disabled" {
+		return 0, false
+	}
+	return paramInt(ps, telegraphMinKey)
+}
+
+// needsTelegraph is DEC-2026-145: a windup at or above the threshold, or a
+// lasting per-tick area, must warn; short single-target skills need not.
+func needsTelegraph(r gamedata.Row, minWindup int64) bool {
+	windup, _ := r.Data["windup_ms"].(int64)
+	return windup >= minWindup || str(r.Data, "hit_timing") == persistentTimingV
 }
