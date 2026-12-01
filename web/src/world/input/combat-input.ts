@@ -1,5 +1,7 @@
 // 选怪与追击（P1-C07）：点击实体、攻击键、右键取消统一成“选中变化、移动指令、攻击意图”。
 // 只产出意图：伤害、命中、距离合法性的最终判定都在服务端。
+// P1-S07 起普攻是服务端持续普攻：客户端走进射程后开启一次（attack），服务端按攻速出手；
+// 客户端任何移动都会让服务端以 MOVED 停止，所以走近后回到射程要重新开启；其他停止原因结束追击。
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import type { PositionMm } from "../../state/world/types";
@@ -20,8 +22,6 @@ export interface AttackIntent {
 export interface CombatInputConfig {
   /** 目标移动超过这个距离才重发追击路径。 */
   readonly repathDistanceMm: number;
-  /** 在攻击距离内重复提交普攻的最小间隔。 */
-  readonly resubmitMs: number;
   /** PC（P1-C18）：左键点怪一次即选中并追击、持续普攻；为 false 时第一次只选中、再点才追击（手机，P9）。 */
   readonly clickToAttack: boolean;
 }
@@ -30,7 +30,6 @@ export interface CombatInputDeps {
   readonly config: CombatInputConfig;
   readonly entities: () => ReadonlyMap<bigint, Targetable>;
   readonly selfPosition: () => PositionMm;
-  readonly isSelfBusy: () => boolean;
   readonly basicAttackSkillId: () => string;
   /** 普攻合法距离（毫米，自身到目标的中心距）。 */
   readonly attackRangeMm: (skillId: string) => number;
@@ -38,7 +37,10 @@ export interface CombatInputDeps {
   readonly aliveState: LifeState;
   readonly moveTo: (target: PositionMm) => void;
   readonly stopMove: () => void;
+  /** 开启持续普攻（P1-S07 AutoAttack on）。 */
   readonly attack: (intent: AttackIntent) => void;
+  /** 关闭持续普攻（AutoAttack off）。 */
+  readonly stopAttack: () => void;
   readonly onChange: (state: CombatInputState) => void;
 }
 
@@ -58,6 +60,8 @@ export interface CombatInput {
   cancelTarget(): void;
   /** 玩家做了直接移动输入（摇杆、键盘、点地）：取消追击，保留选中。 */
   directMove(): void;
+  /** 服务端停止了持续普攻：moved 表示因自己移动（追击中照常，回到射程再开启）；ended 表示目标死亡、无效、取消、切换或自己倒下。 */
+  autoAttackStopped(reason: "moved" | "ended"): void;
   tick(nowMs: number): void;
   state(): CombatInputState;
 }
@@ -66,7 +70,8 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   let selected: bigint | null = null;
   let chasing = false;
   let goal: PositionMm | null = null;
-  let lastAttackAt = Number.NEGATIVE_INFINITY;
+  /** 已开启持续普攻、服务端还没停止。 */
+  let engaged = false;
 
   const snapshot = (): CombatInputState => ({ selected, chasing });
   const publish = (): void => deps.onChange(snapshot());
@@ -81,7 +86,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     if (targetOf(selected)?.kind !== deps.monsterKind) return;
     chasing = true;
     goal = null;
-    lastAttackAt = Number.NEGATIVE_INFINITY;
+    engaged = false;
     publish();
   };
 
@@ -89,26 +94,30 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     if (!chasing) return;
     chasing = false;
     goal = null;
+    if (engaged) deps.stopAttack();
+    engaged = false;
     if (stop) deps.stopMove();
   };
 
   const dist = (a: PositionMm, b: PositionMm): number => Math.hypot(a.xMm - b.xMm, a.yMm - b.yMm);
 
-  const chaseStep = (e: Targetable, id: bigint, nowMs: number): void => {
+  const chaseStep = (e: Targetable, id: bigint): void => {
     const skillId = deps.basicAttackSkillId();
     if (dist(deps.selfPosition(), e.position) <= deps.attackRangeMm(skillId)) {
       if (goal) {
         deps.stopMove();
         goal = null;
       }
-      if (!deps.isSelfBusy() && nowMs - lastAttackAt >= deps.config.resubmitMs) {
-        lastAttackAt = nowMs;
+      if (!engaged) {
+        engaged = true;
         deps.attack({ skillId, targetEntityId: id });
       }
       return;
     }
     if (!goal || dist(goal, e.position) > deps.config.repathDistanceMm) {
       goal = e.position;
+      // 自己一动，服务端就以 MOVED 停止持续普攻；回到射程后重新开启。
+      engaged = false;
       deps.moveTo(e.position);
     }
   };
@@ -147,7 +156,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       endChase(false);
       publish();
     },
-    tick(nowMs) {
+    tick() {
       if (selected === null) return;
       const e = targetOf(selected);
       if (!e) {
@@ -157,7 +166,15 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
         publish();
         return;
       }
-      if (chasing) chaseStep(e, selected, nowMs);
+      if (chasing) chaseStep(e, selected);
+    },
+    autoAttackStopped(reason) {
+      engaged = false;
+      if (reason === "ended" && chasing) {
+        chasing = false;
+        goal = null;
+        publish();
+      }
     },
     state: snapshot,
   };
