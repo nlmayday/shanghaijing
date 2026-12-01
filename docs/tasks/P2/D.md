@@ -211,3 +211,4 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-12-02 | C 线（经总指挥） | 教学 HUD 元素枚举已加 `loot`（拾取列表，共 13 个，`data/schema/quest/tutorial_steps.schema.yaml`、`world_progress.proto` 注释同步）。录入强制教学正式数据时，第 3 步“拾取并穿戴”的 `hud_elements` 要放出 `loot` | 待处理（随教学数据录入） |

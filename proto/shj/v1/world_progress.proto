@@ -264,7 +264,7 @@ message TutorialStep {
   repeated TutorialHighlight highlights = 8;
   // 本步可见的 HUD 元素 ID（DEC-2026-157②，ISS-189）；只对 FORCED 生效。取值与客户端 HUD 元素表
   // 一致：self、self-status、safe-zone、quest-tracker、target、target-cycle、minimap、settings、
-  // recall、net、skill-basic、skills。断线横幅、被顶号框、死亡界面不受此名单限制（DEC-2026-157③）。
+  // recall、net、skill-basic、skills、loot（拾取列表，强制教学“拾取并穿戴”一步放出）。断线横幅、被顶号框、死亡界面不受此名单限制（DEC-2026-157③）。
   repeated string hud_elements = 9;
 }
 
