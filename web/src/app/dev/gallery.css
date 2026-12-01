@@ -201,7 +201,10 @@
 [data-control="warehouse"] .gallery__states,
 [data-control="warehouse-account"] .gallery__states,
 [data-control="realm"] .gallery__states,
-[data-control="arts"] .gallery__states {
+[data-control="arts"] .gallery__states,
+[data-control="shop"] .gallery__states,
+[data-control="shop-sell"] .gallery__states,
+[data-control="shop-buyback"] .gallery__states {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;

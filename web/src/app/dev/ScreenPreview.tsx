@@ -20,6 +20,8 @@ import { ACCOUNT_WAREHOUSE, CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery
 import type { WarehouseKind } from "../panels/warehouse/warehouse-model";
 import { RealmWindow } from "../panels/realm/RealmWindow";
 import { SAMPLE_ARTS, SAMPLE_REALM } from "./gallery-realm-samples";
+import { ShopWindow } from "../panels/shop/ShopWindow";
+import { shopSampleProps } from "./gallery-shop-samples";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
@@ -33,7 +35,7 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）。 */
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）。 */
 function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
@@ -85,6 +87,19 @@ function PreviewRealm(): ReactElement {
     <div data-viewport="hud-pc">
       <WindowStack>
         <RealmWindow phase="ready" initialTab="realm" realm={SAMPLE_REALM} arts={SAMPLE_ARTS} nodeUp={null} nowMs={0} inCombat={false} outsideSafeZone={false} initial={at} onClose={noop} onBreakthrough={noop} onDismissNodeUp={noop} onConfirmSwitch={noop} onDecision={noop} onDraftLoadout={noop} onSubmitLoadout={noop} />
+      </WindowStack>
+    </div>
+  );
+}
+
+/** win=shop：HUD 上叠商店外壳（P2-C07），落在默认位置（与仓库一样水平居中）；&tab=sell|buyback 直接打开出售或回购页。 */
+function PreviewShop(): ReactElement {
+  const at = designToViewport(defaultWindowRect("shop"), { width: window.innerWidth, height: window.innerHeight });
+  const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <ShopWindow {...shopSampleProps(tab === "sell" || tab === "buyback" ? tab : "buy")} initial={at} />
       </WindowStack>
     </div>
   );
@@ -174,6 +189,7 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
           {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
           {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
           {windowParam(window.location.hash) === "realm" ? <PreviewRealm /> : null}
+          {windowParam(window.location.hash) === "shop" ? <PreviewShop /> : null}
         </div>
       );
   }

@@ -9,10 +9,10 @@ afterEach(cleanup);
 const FULL_RENDER_MS = 20_000;
 
 describe("样张页", () => {
-  it("三十个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板，P2 骨架加背包、角色总览、角色仓库与账号仓库、境界与功法，P2-C02 加物品提示、对比、数量、虚拟列表）", () => {
+  it("三十三个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板，P2 骨架加背包、角色总览、角色仓库与账号仓库、境界与功法、商店购买出售回购，P2-C02 加物品提示、对比、数量、虚拟列表）", () => {
     const { container } = render(<Gallery />);
     expect(GALLERY_CONTROLS.map((c) => c.id).sort()).toEqual(
-      ["arts", "bag", "button", "character", "combat-fx", "compare", "confirm", "create-character", "death", "hud", "item-slot", "item-tooltip", "login", "net-status", "panel", "progress", "quantity", "realm", "roster", "skill-bar", "startup-check", "tabs", "takeover", "text-field", "toast", "tooltip", "virtual-list", "warehouse", "warehouse-account", "window"].sort(),
+      ["arts", "bag", "button", "character", "combat-fx", "compare", "confirm", "create-character", "death", "hud", "item-slot", "item-tooltip", "login", "net-status", "panel", "progress", "quantity", "realm", "roster", "shop", "shop-buyback", "shop-sell", "skill-bar", "startup-check", "tabs", "takeover", "text-field", "toast", "tooltip", "virtual-list", "warehouse", "warehouse-account", "window"].sort(),
     );
     for (const control of GALLERY_CONTROLS) {
       const cells = container.querySelectorAll(`[data-control="${control.id}"] [data-sample-state]`);

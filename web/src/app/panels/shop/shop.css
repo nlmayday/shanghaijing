@@ -1,0 +1,214 @@
+/* NPC 商店窗口外壳（UI-SHOP-001 / UI-SHOP-002）：按内容定高的窗口（默认落点水平居中，在目标框下方、技能栏上方）。
+   标签页包住整块内容，跟着窗口高度伸缩；列表区在里面滚动。购买页左列表右详情，出售与回购页为单列列表。 */
+.shop,
+.shop > .ui-tabs,
+.shop > .ui-tabs > .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shop-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+}
+
+.shop__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+}
+
+.shop__banner[data-kind="warn"] {
+  border-color: var(--c-warn);
+  color: var(--c-warn);
+}
+
+.shop__note {
+  margin: 0;
+  padding: var(--sp-2) 0;
+  color: var(--c-text-dim);
+}
+
+.shop__columns {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.shop__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--sp-1) 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-gutter: stable;
+}
+
+.shop__list::-webkit-scrollbar {
+  width: var(--sp-2);
+}
+
+.shop__list::-webkit-scrollbar-track {
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+}
+
+.shop__list::-webkit-scrollbar-thumb {
+  border-radius: var(--r-pill);
+  background: var(--c-gold-deep);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .shop__list {
+    scrollbar-color: var(--c-gold-deep) var(--c-surface);
+    scrollbar-width: thin;
+  }
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.shop-row:hover,
+.shop-row[data-selected] {
+  border-color: var(--c-gold-line);
+  background: var(--c-glass-light);
+}
+
+.shop-row[data-selected] {
+  border-color: var(--c-gold);
+}
+
+.shop-row[data-blocked] {
+  cursor: default;
+}
+
+.shop-row__check {
+  flex: none;
+}
+
+.shop-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shop-row__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+}
+
+.shop-row__name {
+  color: var(--c-text);
+  font-weight: var(--fw-bold);
+}
+
+.shop-row__name[data-quality="fan"] {
+  color: var(--q-fan);
+}
+
+.shop-row__name[data-quality="ling"] {
+  color: var(--q-ling);
+}
+
+.shop-row__name[data-quality="bao"] {
+  color: var(--q-bao);
+}
+
+.shop-row__name[data-quality="xian"] {
+  color: var(--q-xian);
+}
+
+.shop-row__name[data-quality="shen"] {
+  color: var(--q-shen);
+}
+
+.shop-row__price {
+  color: var(--c-amount);
+}
+
+.shop-row__dim {
+  color: var(--c-text-dim);
+}
+
+.shop-row__block {
+  color: var(--c-warn);
+}
+
+.shop__detail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 40%;
+  padding-left: var(--sp-3);
+  border-left: var(--border-hairline) solid var(--c-gold-line);
+}
+
+.shop__detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.shop__fact {
+  margin: 0;
+}
+
+.shop__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.shop__toolbar-actions {
+  display: inline-flex;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.shop__count {
+  margin: 0;
+  color: var(--c-amount);
+}
+
+.shop__dialog-line {
+  margin: 0 0 var(--sp-1);
+}
+
+.shop__dialog-line[data-merge="warn"] {
+  color: var(--c-warn);
+}
+
+.shop .ui-tab {
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-body);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
