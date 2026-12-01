@@ -92,7 +92,7 @@ function viewFor(state: SampleState): HudView {
 export function hudSample(state: SampleState): ReactNode {
   const view = viewFor(state);
   // 正常态带任务追踪示例（P2-C08，左侧中部）与小地图地点标记（P2-C10）。
-  const quest = state === "ready" ? { questTracker: SAMPLE_TRACKER_PROPS, mapMarks: SAMPLE_MAP_MARKS } : {};
+  const quest = state === "ready" ? { questTracker: SAMPLE_TRACKER_PROPS, mapMarks: SAMPLE_MAP_MARKS, onRecall: noop } : {};
   return (
     <div className="gallery-screen gallery-screen--hud">
       <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...quest} />

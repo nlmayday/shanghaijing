@@ -37,7 +37,7 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 describe("布局规格", () => {
   it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络、设置与技能区；网络横幅和取消区是临时元素", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
-      ["minimap", "net", "net-banner", "quest-tracker", "recall-bar", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
+      ["minimap", "net", "net-banner", "quest-tracker", "recall", "recall-bar", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
     );
     expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "recall-bar", "skill-cancel"]);
   });
@@ -109,7 +109,7 @@ describe("PC 技能栏与点按目标", () => {
 
   it("可点的元素都不小于 44×44（鼠标点按）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
-    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "quest-tracker", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
+    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "quest-tracker", "recall", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);

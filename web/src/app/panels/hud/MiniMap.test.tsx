@@ -106,6 +106,20 @@ describe("小地图（地形底图、图例、朝向箭头）", () => {
     }
   });
 
+  it("HUD 小地图：图例不常显，悬停小地图时浮出（不占小地图的高度）", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} />);
+    expect(screen.getByTestId("hud-minimap-legend").dataset["mode"]).toBe("hover");
+  });
+
+  it("区域地图：图例常显，且没有“怪物、玩家”两项（区域地图不画实时实体点）", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} variant="region" />);
+    const legend = screen.getByTestId("hud-minimap-legend");
+    expect(legend.dataset["mode"]).toBe("always");
+    expect(legend.querySelector("[data-legend='monster']")).toBeNull();
+    expect(legend.querySelector("[data-legend='player']")).toBeNull();
+    expect(legend.querySelector("[data-legend='self']")).not.toBeNull();
+  });
+
   it("没有地点标记时图例不多出空行", () => {
     render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} />);
     expect(screen.getByTestId("hud-minimap-legend").querySelector("[data-legend='waystone']")).toBeNull();

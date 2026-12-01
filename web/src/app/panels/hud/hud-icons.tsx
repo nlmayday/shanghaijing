@@ -43,3 +43,13 @@ export function SettingsIcon(): ReactElement {
     </svg>
   );
 }
+
+/** 回城：一道向下的门洞加回转箭头（线描，颜色取样式）。 */
+export function RecallIcon(): ReactElement {
+  return (
+    <svg className="hud-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path className="hud-icon__line" d="M6 21V10a6 6 0 0 1 12 0v11" />
+      <path className="hud-icon__line" d="M9 15l3 3 3-3M12 9v9" />
+    </svg>
+  );
+}

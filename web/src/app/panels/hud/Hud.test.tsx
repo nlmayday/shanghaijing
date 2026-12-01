@@ -9,6 +9,7 @@ import { Icon } from "../../../ui/Icon";
 import { th } from "../../../i18n/hud";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
+import hudConfig from "./hud-config.json";
 import { HUD_LAYOUT } from "./hud-layout";
 import { EMPTY_SKILL_BAR, type HudSkill } from "./skill-types";
 import { EMPTY_GROUND, EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
@@ -254,6 +255,18 @@ describe("控件：目标切换、设置、网络", () => {
     expect(btn.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(btn);
     expect(screen.getByText(th("loc.ui.hud.settings_disabled"))).toBeTruthy();
+  });
+
+  it("回城按钮在网络、设置那一排；提示里带快捷键；按下报告 onRecall（开始或取消由服务端状态决定）", () => {
+    const h = show(READY, { onRecall: vi.fn() });
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.recall.button", { key: hudConfig.keyLabels.recall }) });
+    fireEvent.click(btn);
+    expect(h.props.onRecall).toHaveBeenCalledTimes(1);
+  });
+
+  it("没给 onRecall 时不显示回城按钮", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-slot-recall")).toBeNull();
   });
 
   it.each([

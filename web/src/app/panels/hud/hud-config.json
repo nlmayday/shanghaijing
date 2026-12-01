@@ -19,7 +19,8 @@
     "s5": "5",
     "s6": "6",
     "s7": "7",
-    "s8": "8"
+    "s8": "8",
+    "recall": "H"
   },
-  "keyLabelsNote": "技能栏格子角上显示的快捷键（P1-C18；与 world/input/combat-config.json 的 attackKeys、skillKeys 一致，改键在设置面板做之前先固定）"
+  "keyLabelsNote": "技能栏格子角上显示的快捷键（P1-C18；与 world/input/combat-config.json 的 attackKeys、skillKeys 一致，改键在设置面板做之前先固定）；recall：回城键（与 world/input/combat-config.json 的 recallKeys 一致，P2-C10 占位 H）"
 }

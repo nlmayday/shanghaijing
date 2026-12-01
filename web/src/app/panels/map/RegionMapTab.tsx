@@ -12,7 +12,7 @@ export function RegionMapTab({ region }: { readonly region: RegionMapView }): Re
   return (
     <div className="map-area" data-screen={MAP_SCREEN.region}>
       <div className="map-area__map">
-        <MiniMap shape={region.shape} self={region.self} facingMdeg={region.facingMdeg} dots={[]} marks={marksOf(points)} />
+        <MiniMap shape={region.shape} self={region.self} facingMdeg={region.facingMdeg} dots={[]} marks={marksOf(points)} variant="region" />
       </div>
       <section className="map-area__side" aria-label={tm("loc.ui.map.region.points")}>
         <h3 className="map-area__name">{mapText(region.nameKey)}</h3>
