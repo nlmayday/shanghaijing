@@ -87,7 +87,7 @@ export function MiniMap({ shape, self, facingMdeg, dots }: MiniMapProps): ReactE
   const { widthM: w, heightM: h } = shape;
   const long = Math.max(w, h);
   const size = long * config.markRatio;
-  const selfR = long * config.markSelfRatio;
+  const arrowLen = long * config.arrowRatio;
   const deg = -facingMdeg / MDEG_PER_DEG;
   return (
     <div className="hud-map-wrap">
@@ -106,7 +106,7 @@ export function MiniMap({ shape, self, facingMdeg, dots }: MiniMapProps): ReactE
           <Dot key={i} dot={dot} height={h} size={size} />
         ))}
         <g className="hud-map__self" data-mark="self" transform={`translate(${self.x} ${h - self.y}) rotate(${deg === 0 ? 0 : deg})`}>
-          <polygon className="hud-map__arrow" data-mark="arrow" points={arrowPoints(selfR)} />
+          <polygon className="hud-map__arrow" data-mark="arrow" points={arrowPoints(arrowLen)} />
         </g>
       </svg>
       <Legend />
