@@ -86,4 +86,18 @@ describe("网络层对上层的三个接口", () => {
     expect(client.markQueried(id)).toBe(true);
     expect(client.retryIntent(id)).toBe(true);
   });
+  it("发送意图可以指定请求 ID（资产命令体里的 request_id 须与信封一致）；同一 ID 重发后的回复照常交给上层", async () => {
+    const { client, server, step } = setup();
+    const seen: string[] = [];
+    client.subscribeDownlink((m) => seen.push(`${m.kind}:${m.requestId}`));
+    client.connect();
+    await step();
+    expect(client.sendIntent(respawn(), "fixed-1")).toBe("fixed-1");
+    expect(server.received.at(-1)?.requestId).toBe("fixed-1");
+    server.push(errorReply(ErrorCode.WORLD_BUSY), "fixed-1");
+    expect(client.sendIntent(respawn(), "fixed-1")).toBe("fixed-1");
+    server.push(errorReply(ErrorCode.WORLD_BUSY), "fixed-1");
+    expect(seen).toEqual(["response:fixed-1", "response:fixed-1"]);
+    expect(client.sendIntent(respawn())).toBe("c-1");
+  });
 });

@@ -102,7 +102,7 @@ function Capacity({ capacity, testId, showExpand, note }: CapacityProps): ReactE
           </span>
         ))}
       </span>
-      {showExpand ? <span className="wh__expand">{node === null ? tw("loc.ui.wh.next_expand_none") : tw("loc.ui.wh.next_expand", { node: realmNodeLabel(node) })}</span> : null}
+      {showExpand && node !== undefined ? <span className="wh__expand">{node === null ? tw("loc.ui.wh.next_expand_none") : tw("loc.ui.wh.next_expand", { node: realmNodeLabel(node) })}</span> : null}
       {note === undefined ? null : <span className="wh__cap-note">{note}</span>}
     </div>
   );

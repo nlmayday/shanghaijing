@@ -15,6 +15,8 @@ export interface BagItem {
   readonly count: number;
   readonly bound: boolean;
   readonly locked: boolean;
+  /** 服务端标为待处理（有进行中的命令）：显示待处理角标，不能发起其他操作。 */
+  readonly pending?: boolean;
   /** 物品图标的资源 ID（由物品模板配置给出）；没有时只显示品阶框。 */
   readonly iconId?: ResourceId;
 }
@@ -29,8 +31,8 @@ export interface BagCapacity {
   readonly used: number;
   readonly total: number;
   readonly sources: readonly CapacitySource[];
-  /** 下一次免费扩容的境界节点；已全部获得时为 null。 */
-  readonly nextFreeExpandNode: number | null;
+  /** 下一次免费扩容的境界节点；已全部获得时为 null；服务端视图还没给出时不填（不显示这一项）。 */
+  readonly nextFreeExpandNode?: number | null;
 }
 
 export interface BagView {

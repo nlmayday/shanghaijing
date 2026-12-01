@@ -23,8 +23,8 @@ export interface IntentIssue {
 }
 
 export interface NetClient {
-  /** 发送意图。返回请求 ID，移动类意图没有请求 ID，返回空串。 */
-  sendIntent(payload: KnownPayload): string;
+  /** 发送意图。返回请求 ID，移动类意图没有请求 ID，返回空串。requestId 给了就用它（资产命令，见 Connection.send）。 */
+  sendIntent(payload: KnownPayload, requestId?: string): string;
   subscribeDownlink(listener: (message: DownlinkMessage) => void): () => void;
   subscribeState(listener: (state: ConnectionState) => void): () => void;
   getState(): ConnectionState;
@@ -42,7 +42,7 @@ export interface NetClient {
 export function createNetClient(deps: ConnectionDeps): NetClient {
   const conn = createConnection(deps);
   return {
-    sendIntent: (payload) => conn.send(payload),
+    sendIntent: (payload, requestId) => conn.send(payload, requestId),
     subscribeDownlink(listener) {
       const offPush = conn.onPush((envelope) => listener({ kind: "push", requestId: "", envelope: envelope.envelope }));
       const offResponse = conn.onResponse((requestId, frame) => listener({ kind: "response", requestId, envelope: frame.envelope }));
