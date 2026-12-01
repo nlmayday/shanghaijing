@@ -258,8 +258,17 @@
   --world-ground-light: #2b392e;
   --world-ground-lighter: #33432f;
   --world-dirt: #3b3428;
+  --world-dirt-dark: #322c22;
+  --world-dirt-light: #463d2e;
   --world-tuft: #4a6040;
   --world-pebble: #5d594f;
+  --world-stone-dark: #3e413f;
+  --world-stone: #4d504c;
+  --world-stone-light: #5a5d58;
+  --world-stone-seam: #2a2c2a;
+  --world-water: #23434a;
+  --world-water-light: #2c5560;
+  --world-ripple: #6f9aa3;
   /* 悬停其他玩家的标记色（怪物悬停用 --world-unit） */
   --world-hover-player: var(--rel-neutral);
   /* 剑修剑气、剑光的颜色 */

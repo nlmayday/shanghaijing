@@ -5,6 +5,10 @@ import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../came
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
 import { createGround } from "./ground";
+import { demoMaterialWithPlaza } from "./ground-noise";
+
+/** 演示分布里出生点石板地的半径（米），只在烘焙地表层接上之前用。 */
+const DEMO_PLAZA_M = 5;
 import type { Palette } from "./palette";
 import { createProceduralGroundSource } from "./procedural-ground";
 import { drawBlockers, drawZones } from "./whitebox";
@@ -77,7 +81,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   world.mask = mask;
   const layers = makeLayers(world);
   // 地面来源可替换：现在是程序化地面，地表图集到位后（P1-C20）换成图集实现。
-  const ground = createGround(map, createProceduralGroundSource(palette));
+  // 材质分布：烘焙地表层接上之前先用演示分布（草地上的泥路，出生点一圈石板地）。
+  const ground = createGround(map, createProceduralGroundSource(palette, demoMaterialWithPlaza(map.spawn, DEMO_PLAZA_M)));
   layers.ground.addChild(ground.node, drawBlockers(map, palette));
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);
