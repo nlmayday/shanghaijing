@@ -21,6 +21,12 @@ import { worldToScreen } from "../projection";
 import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sorting";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
+import { staggerPlates, type PlateAnchor } from "./overhead-layout";
+
+/** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
+const PLATE_SELECTED = 0;
+const PLATE_SELF = 1;
+const PLATE_OTHER = 2;
 import { layersFor, PLAYER_LAYERS } from "./appearance";
 import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
@@ -77,7 +83,7 @@ export interface HitInfo {
 export interface WorldEntities {
   /** 每帧调用：同步实体表、更新位置、动作与排序。nowMs 是表现时间（顿帧时停住）。 */
   frame(nowMs: number, self: SelfView | null, selected: bigint | null): void;
-  /** 实体当前显示的身高（世界像素，名字条在它之上）；伤害数字起点据此抬高。不在画面里为 null。 */
+  /** 实体头顶名字条底边的高度（世界像素，身高加名字条错开的抬高量）；伤害数字起点据此抬高。不在画面里为 null。 */
   bodyHeightOf(id: bigint): number | null;
   /** 受击反馈：目标播受击、闪白抖动并沿受击方向推开后仰；实体不在显示中则忽略。 */
   hit(id: bigint, strength: HitStrength, nowMs: number, info?: HitInfo): void;
@@ -221,6 +227,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   };
 
   let picks: PickCandidate[] = [];
+  /** 这一帧显示中的头顶名字条（错开用），每帧重填。 */
+  const plates: (PlateAnchor & { readonly actor: Actor })[] = [];
 
   const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null): void => {
     const nextPicks: PickCandidate[] = [];
@@ -234,7 +242,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (e.kind === EntityKind.PLAYER) players.add(id);
       view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       const isPlayer = e.kind === EntityKind.PLAYER;
-      view.actor.setOverheadVisible(overheadShown({ isPlayer, isSelf: false, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax }));
+      const shown = overheadShown({ isPlayer, isSelf: false, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax });
+      view.actor.setOverheadVisible(shown);
+      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);
       entries.push({ id: String(id), x, y, node: view.actor.node });
       occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
@@ -254,6 +264,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     const foot = place(selfActor.node, self.x, self.y);
     place(selfActor.ghost, self.x, self.y);
     selfActor.setInfo(me.name, me.hp, me.hpMax);
+    plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor });
     animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs);
     selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
     selfEntry.x = self.x;
@@ -280,8 +291,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       anims.cast(fact, nowMs, isSelf || players.has(fact.casterId), toLocal);
     },
     bodyHeightOf(id) {
-      if (store.get().self?.entityId === id) return selfActor.heightPx;
-      return sync.get(id)?.actor.heightPx ?? null;
+      // 伤害数字从头顶名字条之上起跳：含名字条错开的抬高量。
+      if (store.get().self?.entityId === id) return selfActor.overheadTopPx();
+      return sync.get(id)?.actor.overheadTopPx() ?? null;
     },
     setHovered(id) {
       hovered = id;
@@ -293,8 +305,12 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       sync.sync(store.get().entities);
       const entries: Entry[] = [...landmarkEntries];
       const occluders: Occluder[] = [...landmarkOccluders];
+      plates.length = 0;
       frameOthers(nowMs, entries, occluders, selected);
       fadeOccluders(frameSelf(nowMs, self, entries), occluders);
+      // 投影过近的头顶名字条按屏幕上下错开，选中目标的留在原位（贴身打怪时名字与血条重叠，总指挥 2026-12-02）。
+      const lifts = staggerPlates(plates, uiScale);
+      for (const p of plates) p.actor.setOverheadLift(lifts.get(p.id) ?? 0);
       showMarks(selected);
       const state = store.get();
       for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);

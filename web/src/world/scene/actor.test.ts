@@ -72,6 +72,17 @@ describe("练功木桩按渲染配置画成矮木桩（P1-C19）", () => {
     expect(a.extentPx().heightPx).toBeCloseTo(1.2 * config.metreHeightPx, 6);
   });
 
+  it("名字条错开：抬高量叠在头顶位置上，换精灵后仍保留；头顶占的高度（伤害数字起点用）跟着算进去", () => {
+    const a = make();
+    a.setLayers([DUMMY]);
+    a.setOverheadLift(-20);
+    const overhead = (): Container | undefined => deep(a.node).find((c) => c.label === "overhead");
+    expect(overhead()?.y).toBeCloseTo(-1.2 * config.metreHeightPx - 20, 6);
+    a.setLayers([DUMMY]);
+    expect(overhead()?.y).toBeCloseTo(-1.2 * config.metreHeightPx - 20, 6);
+    expect(a.overheadTopPx()).toBeCloseTo(1.2 * config.metreHeightPx + 20, 6);
+  });
+
   it("换回普通怪物：不画木桩，按人高", () => {
     const a = make();
     a.setLayers([DUMMY]);
