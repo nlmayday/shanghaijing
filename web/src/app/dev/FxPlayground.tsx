@@ -5,11 +5,12 @@ import { readDocumentDamagePalette, readDocumentPalette } from "../../world/scen
 import { createWorldSession, type WorldSession } from "../../world/session";
 import { createScriptedFeed, type ScriptedFeed } from "../../world/testing/scripted-feed";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
+import type { RenderQuality } from "../../world/scene/telegraph-style";
 import "../../world/world.css";
 import "./fx-playground.css";
 
 // 技能表现试验页（P1-F03，只在开发构建里）：真实世界场景加脚本化世界源，
-// 把剑修 8 个技能逐个放一遍，预警、施放、命中与受击反馈都走世界里的同一套代码。
+// ?quality=low 切到低画质档。把剑修 8 个技能逐个放一遍，预警、施放、命中与受击反馈都走世界里的同一套代码。
 const MAP_ID = "w01";
 const GAP_MS = 400;
 const SETTLE_MS = 200;
@@ -39,6 +40,7 @@ export default function FxPlayground(): ReactElement {
           hooks: { onNotice: () => undefined, onJoystick: () => undefined, onCombatChange: () => undefined },
           telemetry: createBufferedTelemetry(),
           latencyMs: () => 0,
+          renderQuality: qualityParam(window.location.hash),
         });
         if (cancelled) return s.destroy();
         session = s;
@@ -85,6 +87,11 @@ export default function FxPlayground(): ReactElement {
       {failed ? <p className="world__error">failed</p> : null}
     </main>
   );
+}
+
+/** #/dev/fx?quality=low：低画质档（P2-C11 截图比对：低画质下预警仍然显示），默认高画质。 */
+function qualityParam(hash: string): RenderQuality {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("quality") === "low" ? "low" : "high";
 }
 
 /** 一个技能放完需要的时间：前摇加命中后的收尾（青冥剑阵还要等三跳）。 */

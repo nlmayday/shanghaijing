@@ -31,9 +31,13 @@ import { questSampleProps, SAMPLE_TRACKER_PROPS } from "./gallery-quest-samples"
 import { TutorialOverlay } from "../panels/tutorial/TutorialOverlay";
 import { hudWhitelist, type TutorialView } from "../panels/tutorial/tutorial-model";
 import { newRoleHudView, sampleProjectMarker, sampleTutorialView } from "./gallery-tutorial-samples";
+import { SettingsWindow } from "../panels/settings/SettingsWindow";
+import { SETTINGS_TABS, type SettingsTab } from "../panels/settings/settings-model";
+import { RoleDeleteDialog } from "../panels/roster/RoleDeleteDialog";
+import { QUOTA_VIEW, RECYCLE_SAMPLE_ROSTER, recycleLifecycle, roleDeleteSampleProps, settingsSampleProps } from "./gallery-settings-samples";
 import "./gallery.css";
 
-// 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud；s=hud&tutorial=1[&step=n] 叠新手引导（P2-C09）。
+// 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud；s=roster&del=recycle|confirm|quota 删除与回收期（P2-C11）；s=hud&tutorial=1[&step=n] 叠新手引导（P2-C09）。
 // 用写死的示例数据把一个界面铺满视口，给视觉打磨与截图验收用；不连服务器。
 
 const SCREENS = ["login", "register", "roster", "create", "hud"] as const;
@@ -44,7 +48,7 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）；win=quest：叠任务窗口外壳（P2-C08）；win=map[&tab=region]：叠地图窗口外壳，win=teleport：叠传送确认框（P2-C10）；recall=channel|interrupted|cooldown|resumed：回城读条（P2-C10）。HUD 都带任务追踪示例。 */
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）；win=warehouse：叠角色仓库外壳（P2-C05）；win=realm：叠境界与功法外壳（P2-C06）；win=shop：叠商店外壳（P2-C07）；win=quest：叠任务窗口外壳（P2-C08）；win=map[&tab=region]：叠地图窗口外壳，win=teleport：叠传送确认框（P2-C10）；recall=channel|interrupted|cooldown|resumed：回城读条（P2-C10）；win=settings[&tab=…]：叠设置窗口外壳（P2-C11）。HUD 都带任务追踪示例。 */
 function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
@@ -148,6 +152,36 @@ function PreviewTeleport(): ReactElement {
   );
 }
 
+/** win=settings：HUD 上叠设置窗口外壳（P2-C11），落在默认位置（水平居中）；&tab=audio|controls|camera|help 直接打开那一栏。 */
+function PreviewSettings(): ReactElement {
+  const at = designToViewport(defaultWindowRect("settings"), { width: window.innerWidth, height: window.innerHeight });
+  const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
+  const initial: SettingsTab = SETTINGS_TABS.find((x) => x === tab) ?? "graphics";
+  const props = useMemo(() => settingsSampleProps(initial), [initial]);
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <SettingsWindow {...props} initial={at} />
+      </WindowStack>
+    </div>
+  );
+}
+
+/** s=roster&del=recycle|confirm|quota：选角屏带删除入口与回收期角色（P2-C11，UI-ROLE-003）；confirm、quota 再叠删除确认框（quota 为达到删除次数上限）。 */
+function PreviewRosterDelete({ mode }: { readonly mode: "recycle" | "confirm" | "quota" }): ReactElement {
+  return (
+    <>
+      <RosterScreen roster={RECYCLE_SAMPLE_ROSTER} selectingId={null} enterFailure={null} onEnter={noop} onCreate={noop} onRetry={noop} onLogout={noop} lifecycle={recycleLifecycle()} />
+      {mode === "recycle" ? null : <RoleDeleteDialog {...roleDeleteSampleProps(false)} {...(mode === "quota" ? { view: QUOTA_VIEW } : {})} />}
+    </>
+  );
+}
+
+function deleteParam(hash: string): "recycle" | "confirm" | "quota" | null {
+  const d = new URLSearchParams(hash.split("?")[1] ?? "").get("del");
+  return d === "recycle" || d === "confirm" || d === "quota" ? d : null;
+}
+
 /** recall=channel|interrupted|cooldown|resumed：HUD 技能栏上方显示回城读条（P2-C10，UI-HUD-007 回城部分）。 */
 function recallParam(hash: string): HudRecall | null {
   const r = new URLSearchParams(hash.split("?")[1] ?? "").get("recall");
@@ -237,8 +271,11 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
     case "login":
     case "register":
       return <LoginScreen store={store} telemetry={telemetry} now={() => 0} initialMode={id} />;
-    case "roster":
+    case "roster": {
+      const del = deleteParam(window.location.hash);
+      if (del !== null) return <PreviewRosterDelete mode={del} />;
       return <RosterScreen roster={ROSTER} selectingId={null} enterFailure={null} onEnter={noop} onCreate={noop} onRetry={noop} onLogout={noop} />;
+    }
     case "create":
       return <CreateCharacterScreen openClassIds={["qmj"]} pending={false} error={null} onSubmit={noop} onBack={noop} />;
     case "hud":
@@ -263,6 +300,7 @@ function HudScreen(): ReactElement {
       {windowParam(window.location.hash) === "shop" ? <PreviewShop /> : null}
       {windowParam(window.location.hash) === "map" ? <PreviewMap /> : null}
       {windowParam(window.location.hash) === "teleport" ? <PreviewTeleport /> : null}
+      {windowParam(window.location.hash) === "settings" ? <PreviewSettings /> : null}
     </div>
   );
 }

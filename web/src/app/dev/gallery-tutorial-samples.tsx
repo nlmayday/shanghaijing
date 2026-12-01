@@ -112,7 +112,7 @@ const help = (flowId: string, name: string, state: TutorialHelpEntry["state"]): 
 });
 
 /** 炼气后期的示例角色：精英预警已完成、属性比较跳过过、分解与锁定还没看。 */
-const HELP_ENTRIES: readonly TutorialHelpEntry[] = [
+export const HELP_ENTRIES: readonly TutorialHelpEntry[] = [
   help("tutorial.elite_warning", "elite", "done"),
   help("tutorial.stat_compare", "compare", "skipped"),
   help("tutorial.lock_salvage", "lock", "available"),

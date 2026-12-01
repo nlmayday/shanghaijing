@@ -269,6 +269,16 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.queryByTestId("hud-slot-recall")).toBeNull();
   });
 
+  it("给了打开设置的回调（P2-C11）：设置按钮可点，点了调用回调，不显示“未开放”", () => {
+    const onOpenSettings = vi.fn();
+    show(READY, { onOpenSettings });
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.settings") });
+    expect(btn.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.click(btn);
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(th("loc.ui.hud.settings_disabled"))).toBeNull();
+  });
+
   it.each([
     ["ok", "loc.ui.hud.net.ok"],
     ["weak", "loc.ui.hud.net.weak"],

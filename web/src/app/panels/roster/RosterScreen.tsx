@@ -6,10 +6,23 @@ import { ArtImage, Button, Frame, StateView } from "../../../ui";
 import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import { classView, mapName, realmNodeName } from "./roster-data";
 import { sectArt } from "./sect-art";
+import { trd } from "../../../i18n/role-delete";
+import type { RoleCommand, RoleLifecycle } from "./role-delete-model";
+import { RoleRecycle } from "./RoleRecycle";
 import "./roster.css";
 import "./roster-skin.css";
 
 export const ROSTER_SCREEN_ID = "UI-ROLE-001";
+
+/** 删除与恢复（P2-C11，UI-ROLE-003）：服务端给的每个角色的生命周期视图与命令状态。不给时不显示删除入口（账号合同未接）。 */
+export interface RosterLifecycle {
+  readonly roles: Readonly<Record<string, RoleLifecycle>>;
+  readonly restoring: Readonly<Record<string, RoleCommand>>;
+  readonly now: () => number;
+  /** 点角色卡上的“删除角色”：调用方取服务端的删除视图后打开确认框。 */
+  readonly onDelete: (characterId: string) => void;
+  readonly onRestore: (characterId: string, requestId: string) => void;
+}
 
 export interface RosterScreenProps {
   readonly roster: RosterState;
@@ -21,6 +34,7 @@ export interface RosterScreenProps {
   readonly onCreate: () => void;
   readonly onRetry: () => void;
   readonly onLogout: () => void;
+  readonly lifecycle?: RosterLifecycle;
 }
 
 const pad = (n: number): string => String(n).padStart(2, "0");
@@ -36,13 +50,33 @@ interface CardProps {
   readonly selectingId: string | null;
   readonly failure: Pick<AccountError, "copyKey"> | null;
   readonly onEnter: (characterId: string) => void;
+  readonly lifecycle: RosterLifecycle | undefined;
 }
 
-function RoleCard({ character, selectingId, failure, onEnter }: CardProps): ReactElement {
+const IDLE: RoleCommand = { state: "idle" };
+
+function DeleteEntry({ id, lifecycle, busy }: { readonly id: string; readonly lifecycle: RosterLifecycle; readonly busy: boolean }): ReactElement {
+  return (
+    <button type="button" className="role-card__delete" aria-disabled={busy} onClick={() => (busy ? undefined : lifecycle.onDelete(id))}>
+      {trd("loc.ui.role_del.open")}
+    </button>
+  );
+}
+
+function EnterButton({ id, selectingId, recover, onEnter }: { readonly id: string; readonly selectingId: string | null; readonly recover: boolean; readonly onEnter: () => void }): ReactElement {
+  const label = recover ? t("loc.ui.role.recover") : t("loc.ui.role.enter");
+  if (selectingId === id) return <Button state="pending" label={label} onPress={onEnter} />;
+  if (selectingId === null) return <Button state="idle" label={label} onPress={onEnter} />;
+  return <Button state="disabled" disabledReason={t("loc.ui.role.busy_reason")} label={label} onPress={onEnter} />;
+}
+
+function RoleCard({ character, selectingId, failure, onEnter, lifecycle }: CardProps): ReactElement {
   const id = character.characterId;
   const press = (): void => onEnter(id);
   const idle = selectingId === null;
   const art = sectArt(character.classId);
+  const life = lifecycle?.roles[id];
+  const pending = lifecycle !== undefined && life?.state === "pending_delete" ? { lifecycle, life } : null;
   return (
     <Frame as="li" className="role-card" data-testid={`role-card-${id}`} data-sect={art?.tone}>
       <div className="role-card__art" aria-hidden="true">
@@ -66,23 +100,17 @@ function RoleCard({ character, selectingId, failure, onEnter }: CardProps): Reac
           {lookupCopy(failure.copyKey)}
         </p>
       ) : null}
-      {selectingId === id ? (
-        <Button state="pending" label={failure !== null ? t("loc.ui.role.recover") : t("loc.ui.role.enter")} onPress={press} />
-      ) : idle ? (
-        <Button state="idle" label={failure !== null ? t("loc.ui.role.recover") : t("loc.ui.role.enter")} onPress={press} />
+      {pending !== null ? (
+        <RoleRecycle characterId={id} purgeAtMs={pending.life.purgeAtMs} restoreBlock={pending.life.restoreBlock} command={pending.lifecycle.restoring[id] ?? IDLE} now={pending.lifecycle.now} onRestore={pending.lifecycle.onRestore} />
       ) : (
-        <Button
-          state="disabled"
-          disabledReason={t("loc.ui.role.busy_reason")}
-          label={failure !== null ? t("loc.ui.role.recover") : t("loc.ui.role.enter")}
-          onPress={press}
-        />
+        <EnterButton id={id} selectingId={selectingId} recover={failure !== null} onEnter={press} />
       )}
+      {lifecycle !== undefined && pending === null ? <DeleteEntry id={id} lifecycle={lifecycle} busy={!idle} /> : null}
     </Frame>
   );
 }
 
-// UI-ROLE-001 角色选择：每个槽一张角色卡或一个“创建”入口。删除与恢复入口本阶段不显示（P2）。
+// UI-ROLE-001 角色选择：每个槽一张角色卡或一个“创建”入口。删除与恢复入口（P2-C11）只在给了生命周期视图时显示。
 export function RosterScreen(props: RosterScreenProps): ReactElement {
   const { roster, selectingId, enterFailure } = props;
   let body: ReactElement;
@@ -101,6 +129,7 @@ export function RosterScreen(props: RosterScreenProps): ReactElement {
             selectingId={selectingId}
             failure={enterFailure?.characterId === c.characterId ? enterFailure.error : null}
             onEnter={props.onEnter}
+            lifecycle={props.lifecycle}
           />
         ))}
         {Array.from({ length: empty }, (_, i) => (

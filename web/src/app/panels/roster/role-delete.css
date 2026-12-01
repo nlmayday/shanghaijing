@@ -1,0 +1,91 @@
+/* 删除角色与恢复（UI-ROLE-003）：角色卡上的删除入口、回收期倒计时与恢复，删除确认框里的说明。 */
+.role-card__delete {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--c-text-dim);
+  font: inherit;
+  font-size: var(--fs-risk);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.role-card__delete:hover {
+  color: var(--c-danger);
+}
+
+.role-card__delete:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.role-card__delete[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.role-recycle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: auto;
+}
+
+.role-recycle__tag {
+  align-self: flex-start;
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) dashed var(--c-danger);
+  border-radius: var(--r-pill);
+  color: var(--c-danger);
+  font-size: var(--fs-risk);
+}
+
+.role-recycle__left {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-risk);
+}
+
+.role-recycle__at {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-risk);
+}
+
+.role-recycle .ui-button-wrap {
+  margin-top: var(--sp-1);
+}
+
+.role-del {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.role-del__line {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-risk);
+  line-height: var(--lh-body);
+}
+
+.role-del__line--warn {
+  color: var(--c-warn);
+}
+
+.role-del__line--dim {
+  color: var(--c-text-dim);
+}
+
+.role-del__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-4);
+  color: var(--c-text);
+  font-size: var(--fs-risk);
+  line-height: var(--lh-body);
+}

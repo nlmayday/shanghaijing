@@ -1,0 +1,232 @@
+/* 设置窗口外壳（UI-SET-001）：定高；页签包住整块内容，设置项列表在里面滚动，底部固定“恢复默认”。 */
+.settings,
+.settings > .ui-tabs,
+.settings > .ui-tabs > .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.settings .ui-tab {
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-body);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.settings__page,
+.settings__category {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+}
+
+.settings__page > .tutorial-help {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--c-gold-line) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.settings__protected,
+.settings__error {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.settings__protected {
+  border: var(--border-hairline) solid var(--c-gold-line);
+  background: var(--c-glass);
+  color: var(--c-text);
+}
+
+.settings__error {
+  border: var(--border-hairline) solid var(--c-danger);
+  background: var(--c-glass);
+  color: var(--c-danger);
+}
+
+.settings__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 0;
+  margin: 0;
+  /* 给滚动条留出位置，控件不被盖住。 */
+  padding: 0 var(--sp-3) 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--c-gold-line) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.settings__list::-webkit-scrollbar {
+  width: var(--sp-2);
+}
+
+.settings__list::-webkit-scrollbar-thumb {
+  border-radius: var(--r-pill);
+  background: var(--c-gold-line);
+}
+
+.settings-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-3);
+  border-bottom: var(--border-hairline) solid var(--c-border);
+}
+
+.settings-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.settings-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.settings-row__label {
+  color: var(--c-text);
+  font-size: var(--fs-risk);
+}
+
+.settings-row__scope,
+.settings-row__sync {
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-pill);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+
+/* 账号同步与仅本设备：边框颜色之外还有实线与虚线的区别，不只靠颜色。 */
+.settings-row__scope[data-scope="account"] {
+  border-color: var(--c-gold-line);
+  color: var(--c-gold-bright);
+}
+
+.settings-row__scope[data-scope="device"] {
+  border-style: dashed;
+}
+
+.settings-row__sync {
+  border-color: var(--c-info);
+  color: var(--c-info);
+}
+
+.settings-row__hint {
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.settings-row[data-disabled] .settings-row__label {
+  color: var(--c-text-disabled);
+}
+
+.settings-toggle input {
+  width: var(--sp-5);
+  height: var(--sp-5);
+  margin: 0;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+
+.settings-select {
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+
+.settings-range {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.settings-range input {
+  width: calc(var(--u) * 160);
+  accent-color: var(--c-accent);
+}
+
+.settings-range__value {
+  min-width: calc(var(--u) * 44);
+  color: var(--c-text);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  text-align: right;
+}
+
+.settings__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: var(--border-hairline) solid var(--c-border);
+}
+
+.settings__legend {
+  flex: 1;
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.settings__reset {
+  flex: none;
+}
+
+.settings-reset__label {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.settings-reset__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: calc(var(--u) * 200);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.settings-reset__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-body);
+}

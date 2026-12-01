@@ -31,6 +31,7 @@ import { floatersOf } from "./scene/damage-floaters";
 import { createDamageLayer } from "./scene/damage-layer";
 import type { DamageFact } from "./scene/damage-floaters";
 import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
+import type { RenderQuality } from "./scene/telegraph-style";
 import { telegraphGeometry } from "./scene/telegraph-geometry";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { telegraphVisibleEvent } from "./telegraph-report";
@@ -77,6 +78,8 @@ export interface SessionDeps {
   readonly telemetry: UiTelemetry;
   /** 单向网络延迟估计（毫秒），预警显示时长据此扣减；未知返回 0。 */
   readonly latencyMs: () => number;
+  /** 画质档（P2-C11 设置的“画质”，只影响预警的动态效果，预警任何画质都显示）；不给为高画质。设置接线前只有技能表现试验页用它截图比对。 */
+  readonly renderQuality?: RenderQuality;
 }
 
 export interface WorldSession {
@@ -146,7 +149,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   });
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
-  const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette);
+  const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette, deps.renderQuality ?? "high");
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
   const telegraphs = createTelegraphTracker();
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。

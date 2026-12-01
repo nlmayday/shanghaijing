@@ -1,0 +1,108 @@
+// 设置项清单与显示规则（P2-C11；04_ux/02 §4.9 UI-SET-001；02_requirements/15 §12；04_ux/01 §9）。
+// 本阶段四个分类（画面、音频、操作、镜头）；社交、通知在后续阶段。每项标明账号同步或仅本设备：
+// 操作方案按账号（客户端只报告意图，值以服务端视图为准），画面、音量、镜头按设备（写本地存储）。
+// 这些是客户端显示偏好，不是玩法数值；危险预警、敌我关系标识不在任何一项的控制范围内（displayOf 固定为 always）。
+import type { RenderQuality } from "../../../world/scene/telegraph-style";
+
+export const SETTINGS_SCREEN = "UI-SET-001";
+
+export const SETTING_CATEGORIES = ["graphics", "audio", "controls", "camera"] as const;
+export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
+
+/** 窗口标签页：四个分类加“帮助”（教学重看列表）。 */
+export const SETTINGS_TABS = [...SETTING_CATEGORIES, "help"] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+export type SettingScope = "account" | "device";
+export type SettingValue = boolean | string | number;
+export type SettingValues = Readonly<Record<string, SettingValue>>;
+
+interface DefBase {
+  readonly id: string;
+  readonly category: SettingCategory;
+  readonly scope: SettingScope;
+}
+
+export type SettingDef = DefBase &
+  (
+    | { readonly kind: "toggle"; readonly defaultValue: boolean }
+    | { readonly kind: "choice"; readonly options: readonly string[]; readonly defaultValue: string }
+    | { readonly kind: "range"; readonly min: number; readonly max: number; readonly step: number; readonly defaultValue: number }
+  );
+
+const QUALITIES = ["high", "low"] as const satisfies readonly RenderQuality[];
+
+const volume = (id: string): SettingDef => ({ id, category: "audio", scope: "device", kind: "range", min: 0, max: 100, step: 5, defaultValue: 80 });
+
+/**
+ * 画面只放本阶段渲染已有的项：画质两档（与预警画法共用）、帧率上限、队友特效透明度、伤害数字。
+ * 分辨率、阴影、粒子等渲染还没有的项不渲染；摇杆固定或浮动是手机项（P9）。
+ */
+export const SETTING_DEFS: readonly SettingDef[] = [
+  { id: "quality", category: "graphics", scope: "device", kind: "choice", options: QUALITIES, defaultValue: "high" },
+  { id: "frame_cap", category: "graphics", scope: "device", kind: "choice", options: ["60", "30"], defaultValue: "60" },
+  { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: 60 },
+  { id: "damage_numbers", category: "graphics", scope: "device", kind: "toggle", defaultValue: true },
+  volume("vol_master"),
+  volume("vol_music"),
+  volume("vol_ambient"),
+  volume("vol_skill"),
+  volume("vol_voice"),
+  volume("vol_prompt"),
+  { id: "click_move", category: "controls", scope: "account", kind: "toggle", defaultValue: true },
+  { id: "auto_attack", category: "controls", scope: "account", kind: "toggle", defaultValue: false },
+  { id: "confirm_hostile", category: "controls", scope: "account", kind: "toggle", defaultValue: true },
+  { id: "confirm_heavy_red", category: "controls", scope: "account", kind: "toggle", defaultValue: true },
+  { id: "camera_shake", category: "camera", scope: "device", kind: "toggle", defaultValue: true },
+  { id: "motion_blur", category: "camera", scope: "device", kind: "toggle", defaultValue: false },
+  { id: "flash", category: "camera", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: 100 },
+];
+
+export function settingDef(id: string): SettingDef {
+  const def = SETTING_DEFS.find((d) => d.id === id);
+  if (def === undefined) throw new Error(`unknown setting: ${id}`);
+  return def;
+}
+
+export function defaultValues(): SettingValues {
+  return Object.fromEntries(SETTING_DEFS.map((d) => [d.id, d.defaultValue]));
+}
+
+/** 校验一个取值：类型不对、选项之外、越界或不在步长上都退回默认值。 */
+export function valueOf(def: SettingDef, raw: unknown): SettingValue {
+  if (def.kind === "toggle") return typeof raw === "boolean" ? raw : def.defaultValue;
+  if (def.kind === "choice") return typeof raw === "string" && def.options.includes(raw) ? raw : def.defaultValue;
+  const ok = typeof raw === "number" && Number.isInteger(raw) && raw >= def.min && raw <= def.max && (raw - def.min) % def.step === 0;
+  return ok ? raw : def.defaultValue;
+}
+
+/** 世界层读的显示规则：预警与敌我标识固定为 always，不受任何设置影响。 */
+export interface DisplaySettings {
+  readonly quality: RenderQuality;
+  readonly telegraphs: "always";
+  readonly relationMarks: "always";
+  readonly damageNumbers: boolean;
+  readonly allyFxOpacityPct: number;
+}
+
+export function displayOf(values: SettingValues): DisplaySettings {
+  const quality = valueOf(settingDef("quality"), values["quality"]) === "low" ? "low" : "high";
+  return {
+    quality,
+    telegraphs: "always",
+    relationMarks: "always",
+    damageNumbers: valueOf(settingDef("damage_numbers"), values["damage_numbers"]) === true,
+    allyFxOpacityPct: Number(valueOf(settingDef("ally_fx_opacity"), values["ally_fx_opacity"])),
+  };
+}
+
+export interface ResetPlan {
+  readonly account: readonly SettingDef[];
+  readonly device: readonly SettingDef[];
+}
+
+/** 恢复默认的范围：当前分类的全部项，分账号同步与仅本设备两组。 */
+export function resetPlan(category: SettingCategory): ResetPlan {
+  const defs = SETTING_DEFS.filter((d) => d.category === category);
+  return { account: defs.filter((d) => d.scope === "account"), device: defs.filter((d) => d.scope === "device") };
+}

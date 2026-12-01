@@ -22,6 +22,7 @@ import { tt } from "../../i18n/tutorial";
 import { tutorialHelpSample, tutorialSample } from "./gallery-tutorial-samples";
 import { tm } from "../../i18n/map";
 import { mapRegionSample, mapSample, recallSample, teleportSample } from "./gallery-map-samples";
+import { roleDeleteGalleryTitle, roleDeleteSample, roleRecycleGalleryTitle, roleRecycleSample, settingsGalleryTitle, settingsSample } from "./gallery-settings-samples";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, virtualListSample } from "./gallery-item-samples";
 import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
@@ -34,7 +35,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall" | "settings" | "role-delete" | "role-recycle";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -160,6 +161,8 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "login", title: t("loc.ui.gallery.control.login"), states: VIEW_STATES, render: loginSample },
   { id: "roster", title: t("loc.ui.gallery.control.roster"), states: VIEW_STATES, render: rosterSample },
   { id: "create-character", title: t("loc.ui.gallery.control.create_character"), states: VIEW_STATES, render: createCharacterSample },
+  { id: "role-delete", title: roleDeleteGalleryTitle(), states: VIEW_STATES, render: roleDeleteSample },
+  { id: "role-recycle", title: roleRecycleGalleryTitle(), states: VIEW_STATES, render: roleRecycleSample },
   { id: "takeover", title: t("loc.ui.gallery.control.takeover"), states: VIEW_STATES, render: takeoverSample },
   { id: "hud", title: th("loc.ui.hud.gallery_title"), states: VIEW_STATES, render: hudSample },
   { id: "death", title: th("loc.ui.hud.gallery_death_title"), states: BUTTON_STATES, render: deathSample },
@@ -184,6 +187,7 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "map-region", title: tm("loc.ui.map.gallery_title.region"), states: VIEW_STATES, render: mapRegionSample },
   { id: "teleport", title: tm("loc.ui.map.gallery_title.teleport"), states: VIEW_STATES, render: teleportSample },
   { id: "recall", title: th("loc.ui.hud.recall.gallery_title"), states: VIEW_STATES, render: recallSample },
+  { id: "settings", title: settingsGalleryTitle(), states: VIEW_STATES, render: settingsSample },
 ];
 
 export function stateLabel(state: SampleState): string {

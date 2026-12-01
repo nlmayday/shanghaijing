@@ -9,6 +9,8 @@ import { tq } from "../../i18n/quest";
 import { tm } from "../../i18n/map";
 import { tt } from "../../i18n/tutorial";
 import { tw } from "../../i18n/warehouse";
+import { tset } from "../../i18n/settings";
+import { trd } from "../../i18n/role-delete";
 import ScreenPreview from "./ScreenPreview";
 
 afterEach(cleanup);
@@ -118,6 +120,25 @@ describe("整屏预览页", () => {
     expect(screen.getByTestId("hud-slot-self")).toBeTruthy();
     expect(screen.getByTestId("hud-slot-target")).toBeTruthy();
     expect(screen.queryByTestId("hud-slot-minimap")).toBeNull();
+  });
+
+  it("s=hud&win=settings[&tab=controls]：HUD 上叠设置窗口外壳（P2-C11）", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=settings&tab=controls";
+    render(<ScreenPreview />);
+    const win = screen.getByRole("dialog", { name: tset("loc.ui.settings.title") });
+    expect(win.querySelector("[data-screen='UI-SET-001']")).not.toBeNull();
+    expect(win.querySelector("[data-setting='auto_attack']")).not.toBeNull();
+  });
+
+  it("s=roster&del=recycle|confirm|quota：选角屏带删除入口与回收期角色，confirm、quota 叠删除确认框（P2-C11）", () => {
+    window.location.hash = "#/dev/screens?s=roster&del=recycle";
+    render(<ScreenPreview />);
+    expect(screen.getByTestId("role-recycle-c2")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    cleanup();
+    window.location.hash = "#/dev/screens?s=roster&del=quota";
+    render(<ScreenPreview />);
+    expect(screen.getByRole("dialog", { name: trd("loc.ui.role_del.title") }).textContent).toContain(trd("loc.ui.role_del.block.quota"));
   });
 
   it("不带 win 参数时没有窗口", () => {

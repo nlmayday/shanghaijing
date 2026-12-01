@@ -1,11 +1,11 @@
 // 系统窗口的尺寸与默认落点（设计单位，HUD 的 1280×720 设计视口，与 hud-layout.ts 同一套数字）。
 // 落点避开常驻 HUD：角色窗口在左上角色状态列（含状态图标、安全区标记）下方；背包在右上小地图与设置、网络下方，
-// 并整块落在技能栏右边，不压底部技能栏；境界与功法窗口（角色页）与角色窗口同一落点；仓库（仓库与背包两栏并排）、商店与地图水平居中，在目标框下方、技能栏上方；任务窗口在左侧中部任务追踪的右边。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
+// 并整块落在技能栏右边，不压底部技能栏；境界与功法窗口（角色页）与角色窗口同一落点；仓库（仓库与背包两栏并排）、商店、地图与设置水平居中，在目标框下方、技能栏上方；任务窗口在左侧中部任务追踪的右边。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud/hud-layout";
 
 export const HUD_DESIGN = { width: 1280, height: 720 } as const;
 
-export const WINDOW_IDS = ["character", "bag", "warehouse", "realm", "shop", "quest", "map"] as const;
+export const WINDOW_IDS = ["character", "bag", "warehouse", "realm", "shop", "quest", "map", "settings"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
 
 /**
@@ -36,6 +36,8 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   quest: { w: 680, h: 452 },
   /** 地图窗口（世界地图、区域地图两个标签页）定高：两页同一大小，切页不跳。 */
   map: { w: 720, h: 520 },
+  /** 设置窗口（P2-C11）定高：五个标签页同一大小，切页不跳。 */
+  settings: { w: 640, h: 480 },
 };
 
 /** 与 HUD 边缘、HUD 元素之间留的空隙（设计单位）。 */
@@ -58,7 +60,7 @@ export function defaultWindowRect(id: WindowId): DesignRect {
   // 境界与功法属于角色页（04_ux/02 §4.3），与角色窗口同一落点。
   if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
   // 仓库与商店都从服务 NPC 打开，水平居中。
-  if (id === "warehouse" || id === "shop" || id === "map") return { x: (HUD_DESIGN.width - w) / 2, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
+  if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") return { x: (HUD_DESIGN.width - w) / 2, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
   // 任务窗口在自身状态列与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
   if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
   return { x: HUD_DESIGN.width - EDGE - w, y: bottomOf(["minimap", "settings", "net"]) + GAP, w, h };

@@ -54,6 +54,14 @@ export interface HudProps {
   readonly recall?: HudRecall | null;
   /** 回城按钮（P2-C10 总指挥裁决：小地图下方那排）：给了才显示。按下发回城意图，读条中按下即取消，以服务端回城状态为准。 */
   readonly onRecall?: () => void;
+  /** 打开设置窗口（P2-C11）：给了才启用设置按钮；不给时按钮禁用并说明“设置面板未开放”。世界页的接线在后面做。 */
+  readonly onOpenSettings?: () => void;
+}
+
+function SettingsButton({ onOpen }: { readonly onOpen: (() => void) | undefined }): ReactElement {
+  const label = th("loc.ui.hud.settings");
+  if (onOpen === undefined) return <ReasonButton label={label} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />;
+  return <ReasonButton label={label} icon={<SettingsIcon />} onPress={onOpen} />;
 }
 
 function cycleReason(view: HudView): string | undefined {
@@ -67,7 +75,7 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenSettings }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -104,7 +112,7 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
         </Gate>
       ) : null}
       <Gate on={shows("settings")} id="settings">
-        <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />
+        <SettingsButton onOpen={onOpenSettings} />
       </Gate>
       {shows("skill-basic") || shows("skills") ? (
         <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={view.self?.alive ?? true} icon={renderIcon} onCast={onCast} onAim={onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
