@@ -153,6 +153,9 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	if !tgt.Alive {
 		return fmt.Errorf("scene: effect %s on dead entity %d", d.ID, tgt.ID)
 	}
+	if tgt.Returning() && src != tgt { // nothing from outside lands on a monster walking home (10 §4)
+		return nil
+	}
 	if seq == 0 && fr != nil {
 		seq = fr.nextSeq()
 	}
@@ -638,7 +641,7 @@ func (s *Scene) handlerTick(t zone.Tick, e *entity.Entity, x *entity.Effect, k i
 // dotTick lands one tick of a damage-over-time instance on e through the
 // damage pipeline (combat.DotTick, rule D1).
 func (s *Scene) dotTick(t zone.Tick, e *entity.Entity, x *entity.Effect) {
-	if s.cfg.Resolver == nil {
+	if s.cfg.Resolver == nil || e.Returning() { // a monster walking home takes no damage (10 §4)
 		return
 	}
 	src := e

@@ -102,6 +102,9 @@ func (s *Scene) settleDefault(t zone.Tick, e *entity.Entity, fr *frame, tgt *ent
 // reports whether a hit was settled.
 func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, ref api.SettleRef, mods []api.HitModStep, root, seq uint64,
 	marked, noCrit bool) (resolve.Detail, bool) {
+	if tgt.Returning() { // the one gate every settlement passes: no damage, no threat, no engagement (10 §4)
+		return resolve.Detail{}, false
+	}
 	s.engage(t, e, tgt)
 	s.engage(t, tgt, e)
 	if s.cfg.Resolver == nil || !resolve.Deals(c) {

@@ -406,6 +406,128 @@ func TestMobLeashReturn(t *testing.T) {
 	}
 }
 
+// P1-C14 e2e step 12: the monster is damaged, gives up, walks home for a
+// while, and only then is hit again by the player standing near it. Every
+// way a hit can land (basic attack, a second cast, a later cast while it is
+// still walking) must leave its HP alone; at home it is full and a new
+// fight starts normally.
+func TestMobReturnWalkTakesNoDamage(t *testing.T) {
+	r := newAIRig(t, aiOpts{})
+	r.place(r.pl, -7000, 0)
+	r.ticks(2)
+	r.place(r.pl, -15_000, 0)
+	r.ticks(80)
+	r.mob.Combat.HP = 400_000
+	r.place(r.pl, -21_000, 0)
+	r.tick()
+	if r.mob.Mob.State != entity.MobReturn {
+		t.Fatalf("not returning: %+v", r.mob.Mob)
+	}
+	full := r.mob.Combat.HP
+	walked := false
+	for i := 0; i < 400 && r.mob.Mob.State == entity.MobReturn; i++ {
+		r.tick()
+		if geom.Dist2(r.mob.Move.Pos(), r.home) < 3000*3000 || r.mob.Mob.State != entity.MobReturn {
+			break
+		}
+		if i >= 20 { // walking for a second at least
+			walked = true
+			// the player steps next to it and strikes
+			r.sc.Place(r.pl, geom.Pt{X: r.mob.Move.Pos().X - 1500, Y: r.mob.Move.Pos().Y})
+			mark := len(r.log)
+			r.tick(r.basic(r.mob.ID))
+			r.ticks(12)
+			if r.mob.Mob.State == entity.MobReturn && (r.mob.Combat.HP != full || len(r.damageBy(r.pl.ID, mark)) != 0) {
+				t.Fatalf("hit while walking home: HP %d/%d, hits %d", r.mob.Combat.HP, full, len(r.damageBy(r.pl.ID, mark)))
+			}
+			if r.mob.Mob.State != entity.MobReturn {
+				t.Fatalf("a hit on a returning monster pulled it back into combat: %+v", r.mob.Mob)
+			}
+			break
+		}
+	}
+	if !walked {
+		t.Fatal("never observed the walk home")
+	}
+}
+
+// pulledAway returns a rig whose monster chased a player 15 m west of its
+// home, was hurt, and has just given up (the player went beyond the chase
+// distance): it is in the return state at that very tick.
+func pulledAway(t *testing.T) *aiRig {
+	t.Helper()
+	r := newAIRig(t, aiOpts{})
+	r.place(r.pl, -7000, 0)
+	r.ticks(2)
+	r.place(r.pl, -15_000, 0)
+	r.ticks(80)
+	r.mob.Combat.HP = 400_000
+	r.place(r.pl, -21_000, 0)
+	r.tick()
+	if r.mob.Mob.State != entity.MobReturn {
+		t.Fatalf("not returning: %+v", r.mob.Mob)
+	}
+	return r
+}
+
+// Giving up leaves combat at once: the monster turns round and walks home,
+// it does not first finish the chase path towards the player it gave up on
+// (the monster was seen walking on, away from home, for a second or more
+// after its HP was already full again).
+func TestMobReturnHeadsHomeAtOnce(t *testing.T) {
+	r := pulledAway(t)
+	far := geom.Dist2(r.mob.Move.Pos(), r.home)
+	for i := 0; i < 40 && r.mob.Mob.State == entity.MobReturn; i++ {
+		r.tick()
+		d := geom.Dist2(r.mob.Move.Pos(), r.home)
+		if d > far {
+			t.Fatalf("tick %d: walked away from home while returning (%d -> %d mm²)", i, far, d)
+		}
+		far = d
+	}
+}
+
+// A damage-over-time instance of the player that ends up on a returning
+// monster (applied by a hit that was still in flight, a ground zone, a
+// handler) lands nothing: the whole walk home is free of damage (10 §4).
+func TestMobReturnIgnoresDamageOverTime(t *testing.T) {
+	r := pulledAway(t)
+	full := r.mob.Combat.HP
+	r.mob.Combat.Effects = append(r.mob.Combat.Effects, entity.Effect{Effect: "test_dot", Status: "poison_dot", Source: r.pl.ID, Root: 1, Seq: 1,
+		Stacks: 1, AppliedAt: r.at(), ExpiresAt: r.at() + 5000, Periodic: true,
+		Dot: combat.NewDot("pl", "poison_dot", r.pl.Stats, 10000, 5000, r.at(), 5000, 1000)})
+	mark := len(r.log)
+	r.ticks(60)
+	if r.mob.Mob.State != entity.MobReturn {
+		t.Fatalf("state %d", r.mob.Mob.State)
+	}
+	if r.mob.Combat.HP != full || len(r.damageBy(r.pl.ID, mark)) != 0 {
+		t.Fatalf("poison hurt a returning monster: HP %d/%d, hits %d", r.mob.Combat.HP, full, len(r.damageBy(r.pl.ID, mark)))
+	}
+}
+
+// At home the monster is idle at full HP and a new fight starts normally:
+// the player hits it, it takes damage, gathers threat and fights back.
+func TestMobReturnEndsAtHomeThenFightsAgain(t *testing.T) {
+	r := pulledAway(t)
+	for i := 0; i < 300 && r.mob.Mob.State == entity.MobReturn; i++ {
+		r.tick()
+	}
+	if r.mob.Mob.State != entity.MobIdle || r.mob.Move.Pos() != r.home || r.mob.Combat.HP != 1_000_000 {
+		t.Fatalf("not idle at home at full HP: %+v HP %d", r.mob.Mob, r.mob.Combat.HP)
+	}
+	r.place(r.pl, -1500, 0)
+	mark := len(r.log)
+	r.tick(r.basic(r.mob.ID))
+	r.ticks(10)
+	if r.mob.Combat.HP >= 1_000_000 || len(r.damageBy(r.pl.ID, mark)) == 0 {
+		t.Fatalf("a new fight did not start: HP %d", r.mob.Combat.HP)
+	}
+	if r.mob.Mob.State != entity.MobChase {
+		t.Fatalf("state %d after being hit at home", r.mob.Mob.State)
+	}
+}
+
 // Outside the legal zone (the pool's return circle) for 3 s, the monster
 // returns, even with its target within chase distance.
 func TestMobOutOfZone(t *testing.T) {
