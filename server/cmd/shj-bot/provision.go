@@ -32,12 +32,22 @@ func cmdProvision(args []string, out, errOut io.Writer, getenv func(string) stri
 	n := fs.Int("n", 100, "账号池要达到的就绪账号数")
 	label := fs.String("label", "", "账号名批次标记（默认随机）")
 	share := fs.Int("share-pct", 50, "最多用掉每 IP 每小时注册上限的百分之几（给同一出口的试玩与端到端测试留余量）")
+	viaGM := fs.Bool("gm", false, "走 GM 批量建号接口（只在 dev、test；口令读环境变量 SHJ_GM_KEY），不受注册限流约束；默认走注册接口")
+	gmURL := fs.String("gm-url", gmURLDefault(getenv), "GM 接口地址（内网入口，默认开发机 18010；也可用 SHJ_GM_URL）")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if err := c.check(); err != nil {
 		fmt.Fprintln(errOut, err)
 		return 2
+	}
+	var gm *gmClient
+	if *viaGM {
+		var err error
+		if gm, err = newGMClient(*gmURL, getenv("SHJ_GM_KEY")); err != nil {
+			fmt.Fprintln(errOut, err)
+			return 2
+		}
 	}
 	e, err := loadEnv(c.data, c.mapID)
 	if err != nil {
@@ -55,7 +65,11 @@ func cmdProvision(args []string, out, errOut io.Writer, getenv func(string) stri
 	pr := &provisioner{c: c, p: p, label: labelOr(*label), out: out,
 		wait: time.Duration(int64(r.IPRegisterWindow)/max(r.IPRegisterCount, 1)) * time.Millisecond,
 		pace: time.Duration(int64(r.IPRegisterWindow)*100/max(r.IPRegisterCount*int64(min(max(*share, 1), 100)), 1)) * time.Millisecond}
-	if err := pr.fill(ctx, *n); err != nil {
+	fill := func() error { return pr.fill(ctx, *n) }
+	if gm != nil {
+		fill = func() error { return pr.fillViaGM(ctx, gm, *n, pr.finishAccount) }
+	}
+	if err := fill(); err != nil {
 		fmt.Fprintln(errOut, err)
 		return 1
 	}

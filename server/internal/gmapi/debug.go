@@ -85,6 +85,9 @@ type DebugConfig struct {
 	// Loops, when set, serves LoopMetricsPath (read-only; not affected by
 	// Disabled).
 	Loops LoopSource
+	// Bots, when set, enables ProvisionBotAccounts. It is for dev and test
+	// assemblies only: setting it together with Disabled is refused.
+	Bots BotProvisioner
 }
 
 func (c DebugConfig) check() error {
@@ -95,6 +98,8 @@ func (c DebugConfig) check() error {
 		return errors.New("gmapi: World, Telemetry, Clock and Log are required")
 	case c.SessionIdle <= 0 || c.LogRetention <= 0:
 		return errors.New("gmapi: SessionIdle and LogRetention must be positive")
+	case c.Bots != nil && c.Disabled:
+		return errors.New("gmapi: bot provisioning is for dev and test only and cannot be assembled with GM debug disabled")
 	}
 	return nil
 }

@@ -158,7 +158,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	dl.set(a.gateway)
 	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
-		Loops: a.world})
+		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account)})
 	return err
 }
 
