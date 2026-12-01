@@ -1,5 +1,5 @@
 // 奖励暂存区（UI-MAIL-002 临时放在背包页）：列出来源与内容；领取走资产命令，背包满时禁用并说明。
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { tb } from "../../../i18n/bag";
 import { useAssetCommand, type AssetSession, type ButtonStateProps } from "../../../state/asset";
 import { claimSpec } from "../../../state/asset/inventory-commands";
@@ -39,19 +39,29 @@ function Entry({ session, entry, bagFull }: { readonly session: AssetSession; re
 
 const ALL: readonly string[] = [];
 
+/** 默认收起成一行（标题、条数、全部领取、展开），不挤占背包格子区；展开后列出条目。 */
 export function RewardStaging({ session, view, bagFull }: RewardStagingProps): ReactElement {
+  const [open, setOpen] = useState(false);
   return (
-    <section className="bag__staging" data-testid="bag-staging" aria-label={tb("loc.ui.bag.staging.title")}>
+    <section className="bag__staging" data-testid="bag-staging" data-open={open} aria-label={tb("loc.ui.bag.staging.title")}>
       <header className="bag__staging-head">
-        <h3 className="bag__staging-title">{tb("loc.ui.bag.staging.title")}</h3>
+        <h3 className="bag__staging-title">
+          {tb("loc.ui.bag.staging.title")}
+          <span className="bag__staging-count">{tb("loc.ui.bag.staging.count", { count: view.entries.length })}</span>
+        </h3>
+        <button type="button" className="bag__staging-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? tb("loc.ui.bag.staging.collapse") : tb("loc.ui.bag.staging.expand")}
+        </button>
         <ClaimButton session={session} ids={ALL} label={tb("loc.ui.bag.staging.claim_all")} bagFull={bagFull} />
       </header>
       {bagFull ? <p className="bag__note">{tb("loc.ui.bag.staging.full")}</p> : null}
-      <ul className="bag__claims">
-        {view.entries.map((e) => (
-          <Entry key={e.id} session={session} entry={e} bagFull={bagFull} />
-        ))}
-      </ul>
+      {open ? (
+        <ul className="bag__claims">
+          {view.entries.map((e) => (
+            <Entry key={e.id} session={session} entry={e} bagFull={bagFull} />
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }
