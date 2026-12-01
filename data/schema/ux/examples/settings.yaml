@@ -1,16 +1,19 @@
-# 合法样例（P0-D07）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。四行依次为布尔、品阶、整数、枚举设置。
 table: settings
-sources: [06_data/04§2]
+sources: [02_requirements/15§12.1, 02_requirements/15§6.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
 rows:
-  - id: ux_settings_placeholder
-    schema_version: 1
-    content_version: 1
-    status: draft
-    display_name_key: loc.ux.settings.name
-    owner_role: system_design
-    effective_at: "2026-11-27T00:00:00Z"
-    expires_at: null
-    environment_scope: [test]
-    server_scope: [all]
-    tags: []
-    change_id: CHG-EXAMPLE-1
+  - {"id": "auto_pickup_enabled", "display_name_key": "loc.ux.settings.auto_pickup_enabled", "setting_name": "auto_pickup_enabled", "scope": "ACCOUNT", "value_type": "BOOL", "default": true, "default_is_placeholder": true}
+  - {"id": "auto_pickup_min_quality", "display_name_key": "loc.ux.settings.auto_pickup_min_quality", "setting_name": "auto_pickup_min_quality", "scope": "ACCOUNT", "value_type": "QUALITY_ID", "default": "fan", "default_is_placeholder": true}
+  - {"id": "camera_zoom_percent", "display_name_key": "loc.ux.settings.camera_zoom_percent", "setting_name": "camera_zoom_percent", "scope": "DEVICE", "value_type": "INT", "default": 100, "range_lo": 80, "range_hi": 120, "default_is_placeholder": true}
+  - {"id": "target_priority", "display_name_key": "loc.ux.settings.target_priority", "setting_name": "target_priority", "scope": "ACCOUNT", "value_type": "ENUM", "default": "nearest", "enum_values": ["nearest", "lowest_hp"], "default_is_placeholder": true}

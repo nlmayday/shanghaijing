@@ -11,7 +11,10 @@ required: [quest_id, version, type, prerequisites, accept_sources, objective_ids
 properties:
   quest_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   version: {type: integer, minimum: 1}
-  type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # P2-S02：类型取 14§3 表的十种（草案码，占位，ISS-223）；MAIN、SIDE 同 check_targets.quest_types。
+  type: {enum: [TUTORIAL, MAIN, SIDE, WEEKLY_REGION, BOUNTY, TRIAL, WORLD_EVENT, GUILD, RANGER, MANHUNT]}
+  # 14§4：每周可重复区域任务周一 05:00 重置并生成新任务实例；其余类型不重复。缺省 NONE。
+  repeat: {enum: [NONE, WEEKLY_MON_0500]}
   prerequisites: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: quest/quests}
   accept_sources: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
   objective_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: quest/objectives}
@@ -30,4 +33,7 @@ properties:
   world_state_effects: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
   party_share_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   migration_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+if: {properties: {type: {const: WEEKLY_REGION}}, required: [type]}
+then: {required: [repeat], properties: {repeat: {const: WEEKLY_MON_0500}}}
+else: {properties: {repeat: {const: NONE}}}
 unevaluatedProperties: false

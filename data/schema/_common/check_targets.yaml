@@ -24,6 +24,7 @@ counts:
   regions: 5              # CFG-CHK-009：五区
   caves: 8                # 八洞天（world/instance_rules 的 CAVE 行）
   service_npcs: 35        # CFG-CHK-010：35 服务 NPC（五区 23＋山海城 12）
+  dialogue_max_screens: 4 # CFG-X-DIALOGUE：单次连续对话不超过 4 屏（02_requirements/14§13，P2-S02）
 # 品阶 ID 由低到高（DEC-2026-072；item/qualities.order 有数据时以它为准）。
 qualities: [fan, ling, bao, xian, shen]
 # 顶级品阶：合成不得产出，绑定魂不得进入（06_data/04§7 阻塞校验）。
@@ -64,3 +65,8 @@ critical_text_key_fields: [risk_text_key, telegraph_asset, error_text, reject_re
 min_speed_windows: 2
 # CFG-X-STATUS-STACKS：LAYERS 状态原文没写层数上限、暂不填 max_stacks 的行，校验器只告警不报错（ISS-113）。
 status_stack_limit_pending: []  # DEC-2026-084：破绽、生息 1 层
+# CFG-X-UNLOCK-IDS（P2-S02）：realm_nodes.unlock_ids 除技能 ID 外允许的解锁项（02_requirements/06§9）。
+# slot.active_N＝第 N 主动槽；manual.trial＝功法试修（两条功法的浅层主动同时解锁）；manual.finisher＝两条功法的终式开放；
+# capacity.bag、capacity.character_warehouse＝背包与角色仓库的突破扩容生效（数值在 account/inventory_rules，不在这里）。
+unlock_ids: [slot.active_1, slot.active_2, slot.active_3, manual.trial, manual.finisher, capacity.bag,
+  capacity.character_warehouse]

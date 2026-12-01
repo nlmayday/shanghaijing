@@ -1,15 +1,19 @@
 # npc/offers：商品（06_data/04§9.3；§2.1 NPC 专项§11 shop_offer：offer_id、shop_id、item_id、currency、base_price、
 # r_source、realm_tier、max_realm_tier、binding、stock、limit、reset）。
 # 药品 r_source=ITEM_REALM_TIER 读自身 realm_tier 的 r_item；补差材料等读商店所在区域倍率（NPC 专项§2）。
-# 限购：limit 非空时必须写重置周期 reset（CFG-CHK-010）。周期、绑定没有取值清单，暂写大写码。
+# 限购：limit 非空时必须写重置周期 reset 与限购维度 limit_scope（CFG-CHK-010；24§9：角色/账号/周期独立账本）。
+# P2-S02：offer_version 是购买命令带的商品版本（24§9 offer_version；价格版本不同则拒绝并刷新）；buyback_eligible 是回购资格
+# （06_data/04§9.3 Offer 字段）；reset 取业务日 05:00 重置（BUSINESS_DAY）或周一 05:00（BUSINESS_WEEK）；binding 取草案码（占位，ISS-223）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§9.3, 06_data/04§2.1]
+x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§9]
 x-primary: offer_id
-required: [offer_id, shop_id, item_id, currency, base_price, r_source, binding, stock, limit, reset]
+required: [offer_id, offer_version, shop_id, item_id, currency, base_price, r_source, binding, stock, limit, reset,
+  buyback_eligible]
 properties:
   offer_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  offer_version: {type: integer, minimum: 1}
   shop_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/shops}
   item_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/item_templates}
   currency: {$ref: ../_common/types.schema.yaml#/$defs/code_id, x-target: eco/currencies, x-target-key: currency_id}
@@ -17,7 +21,7 @@ properties:
   r_source: {enum: [ITEM_REALM_TIER, SHOP_REGION]}
   realm_tier: {type: integer, minimum: 1, maximum: 5}
   max_realm_tier: {type: integer, minimum: 1, maximum: 5}
-  binding: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  binding: {enum: [UNBOUND, CHARACTER_ON_PURCHASE]}
   stock:
     oneOf:
       - {type: "null"}
@@ -26,8 +30,25 @@ properties:
     oneOf:
       - {type: "null"}
       - {type: integer, minimum: 1, x-unit: count}
+  limit_scope: {enum: [CHARACTER, ACCOUNT]}
   reset:
     oneOf:
       - {type: "null"}
-      - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+      - {enum: [BUSINESS_DAY, BUSINESS_WEEK]}
+  buyback_eligible: {type: boolean}
+allOf:
+  # 药品读自身境界倍率，区域修正必须为空（06_data/04§9.3）：ITEM_REALM_TIER 行必须写阶，SHOP_REGION 行不得写阶。
+  - if: {properties: {r_source: {const: ITEM_REALM_TIER}}, required: [r_source]}
+    then: {required: [realm_tier, max_realm_tier]}
+    else: {not: {anyOf: [{required: [realm_tier]}, {required: [max_realm_tier]}]}}
+  - if: {properties: {limit: {type: integer}}, required: [limit]}
+    then:
+      required: [limit_scope]
+      properties: {reset: {type: string}}
+    else:
+      not: {required: [limit_scope]}
+      properties: {reset: {type: "null"}}
+  # 购买即绑定的商品卖回价格为 0、不进回购（24§7）。
+  - if: {properties: {binding: {const: CHARACTER_ON_PURCHASE}}, required: [binding]}
+    then: {properties: {buyback_eligible: {const: false}}}
 unevaluatedProperties: false

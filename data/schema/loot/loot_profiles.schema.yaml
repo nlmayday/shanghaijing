@@ -21,6 +21,12 @@ properties:
   ownership: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   ground_expiry: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   audit_level: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # P2-S02：归属保护与地面存续（DEC-2026-082：ownership{protection_ms_ref, after_protection=PUBLIC_PICKUP}；10§12 默认 10 秒）。
+  # 可选：P1 已录的行不带，P2-D 录入掉落配置时补。地面总存续按物品类别读 account/inventory_rules.ground_ttl_ms_ref。
+  protection_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  after_protection: {const: PUBLIC_PICKUP}
+  # 高价值掉落到期前强提示的提前量（ISS-218，占位 30 秒，15§6.4）；协议 GroundDrop.expiry_warning_lead_ms 取它，缺省 0 表示用客户端配置。
+  expiry_warning_lead_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   party_scale:
     type: object
     additionalProperties: false

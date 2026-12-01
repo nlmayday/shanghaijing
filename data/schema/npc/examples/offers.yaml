@@ -1,4 +1,4 @@
-# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+# 合法样例（P0-D07，P2-S02 更新）：结构示范，取值不是正式数据。
 table: offers
 sources: [02_requirements/24§11]
 defaults:
@@ -13,4 +13,5 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "offer_potion_hp_1", "display_name_key": "loc.npc.offer.potion_hp_1", "offer_id": "offer_potion_hp_1", "shop_id": "svc_potion_shop", "item_id": "item_placeholder", "currency": "SPIRIT_STONE", "base_price": 5, "r_source": "ITEM_REALM_TIER", "realm_tier": 1, "max_realm_tier": 1, "binding": "UNBOUND", "stock": null, "limit": 20, "reset": "BUSINESS_DAY"}
+  - {"id": "offer_potion_hp_1", "display_name_key": "loc.npc.offer.potion_hp_1", "offer_id": "offer_potion_hp_1", "offer_version": 1, "shop_id": "svc_potion_shop", "item_id": "item_hp_potion", "currency": "SPIRIT_STONE", "base_price": 10, "r_source": "ITEM_REALM_TIER", "realm_tier": 1, "max_realm_tier": 1, "binding": "CHARACTER_ON_PURCHASE", "stock": null, "limit": 30, "limit_scope": "CHARACTER", "reset": "BUSINESS_DAY", "buyback_eligible": false}
+  - {"id": "offer_refine_lq", "display_name_key": "loc.npc.offer.refine_lq", "offer_id": "offer_refine_lq", "offer_version": 1, "shop_id": "svc_potion_shop", "item_id": "item_qingshi_sand", "currency": "SPIRIT_STONE", "base_price": 25, "r_source": "SHOP_REGION", "binding": "CHARACTER_ON_PURCHASE", "stock": null, "limit": 5, "limit_scope": "CHARACTER", "reset": "BUSINESS_DAY", "buyback_eligible": false}

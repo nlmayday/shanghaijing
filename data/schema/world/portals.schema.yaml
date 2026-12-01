@@ -1,7 +1,23 @@
-# world/portals：传送门。06_data/04§5–§11 没有字段清单，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# world/portals：区域出口（P2-S02；跨图交接，02_requirements/09；P2-S04 位置类事务）。坐标只在地图源文件：gate_marker_id 是
+# 本图 markers 里 marker_type=GATE 的点位（x-map-ref，CFG-X-MAP-REFS）；arrival_point_id 是目的地图 spawn_points 的 ID
+# （跨图引用，CFG-X-PORTAL 检查它在 destination_map_id 的地图源里存在且是出生点）。
+# 洞天入口、撤离点、渡劫台本阶段只标位置不可交互，不在本表。blocked_states 同传送的禁止状态（24§6.2）；
+# 出口读条与否设计没写，P2 按走入即切换（占位，ISS-224）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [02_requirements/09, 02_requirements/24§6.2]
+x-primary: portal_id
+required: [portal_id, map_id, gate_marker_id, destination_map_id, arrival_point_id, blocked_states]
+properties:
+  portal_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  gate_marker_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: markers/GATE}
+  destination_map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  arrival_point_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  blocked_states:
+    type: array
+    uniqueItems: true
+    items: {enum: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC,
+      TRADE_TXN, MAP_CLOSING]}
 unevaluatedProperties: false

@@ -1,0 +1,17 @@
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。第 1 行强制教学第一步（移动到界碑），第 2 行可跳过教学一步。
+table: tutorial_steps
+sources: [02_requirements/14§7.2, 02_requirements/14§15]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "tut_forced_move", "display_name_key": "loc.tutorial.forced.move.name", "flow_id": "tut_forced", "order": 1, "mode": "FORCED", "trigger": "ENTER_WORLD", "completion": "ENTER_RADIUS", "input_gate": "MOVE_ONLY", "title_key": "loc.tutorial.forced.move.title", "hint_key": "loc.tutorial.forced.move.hint", "hud_elements": ["self", "minimap"], "highlights": ["MOVE", "WORLD"], "map_id": "w01", "world_marker_ids": ["lm_start_waystone"], "timeout_ms": null, "recovery": "RESUME_STEP", "telemetry_event": "tutorial.forced.move"}
+  - {"id": "tut_compare_step1", "display_name_key": "loc.tutorial.compare.step1.name", "flow_id": "tut_compare", "order": 1, "mode": "OPTIONAL", "trigger": "NODE_UNLOCKED", "completion": "PANEL_ACTION", "input_gate": "NONE", "title_key": "loc.tutorial.compare.step1.title", "hint_key": "loc.tutorial.compare.step1.hint", "hud_elements": [], "highlights": ["HUD"], "timeout_ms": 120000, "recovery": "RESUME_STEP", "telemetry_event": "tutorial.compare.step1"}

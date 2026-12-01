@@ -47,7 +47,12 @@ type Map struct {
 	kinds          map[string]string
 	circles        map[string]Circle
 	nameKeys       []NameKey
+	hazards        []NameKey
 }
+
+// SlowZoneHazards lists the hazard_id of every slow zone (P2-S02), in source
+// order; NameKey.Key holds the hazard ID and ID the zone ID.
+func (m *Map) SlowZoneHazards() []NameKey { return m.hazards }
 
 // NameKey is a respawn point's optional text key (DEC-2026-131②).
 type NameKey struct {
@@ -150,7 +155,7 @@ func loadOne(reg *schema.Registry, dir, name string) (*Map, []schema.Issue) {
 
 // sections are the object lists of a map source and their kinds
 // (data/maps/README.md §2.4); markers take markers/<marker_type>.
-var sections = []string{"blockers", "safe_zones", "spawn_points", "respawn_points", "spawn_circles", "routes", "camera_zones", "markers"}
+var sections = []string{"blockers", "safe_zones", "spawn_points", "respawn_points", "spawn_circles", "routes", "camera_zones", "markers", "slow_zones"}
 
 // pointSections hold point-like objects (x_m, y_m, radius_m).
 var pointSections = map[string]bool{"spawn_points": true, "respawn_points": true, "spawn_circles": true, "markers": true}
@@ -172,6 +177,9 @@ func index(root map[string]any, file string) *Map {
 			}
 			if k, ok := o["name_key"].(string); ok && sec == "respawn_points" {
 				m.nameKeys = append(m.nameKeys, NameKey{ID: id, Path: fmt.Sprintf("/respawn_points/%d/name_key", i), Key: k})
+			}
+			if h, ok := o["hazard_id"].(string); ok && sec == "slow_zones" {
+				m.hazards = append(m.hazards, NameKey{ID: id, Path: fmt.Sprintf("/slow_zones/%d/hazard_id", i), Key: h})
 			}
 			if _, dup := m.kinds[id]; !dup {
 				m.kinds[id] = kindOf(sec, o)

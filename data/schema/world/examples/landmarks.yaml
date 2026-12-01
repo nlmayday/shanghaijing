@@ -1,0 +1,16 @@
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。
+table: landmarks
+sources: [06_data/04§8.2, 02_requirements/24§6.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "lm_start_waystone", "display_name_key": "loc.world.landmark.start_waystone", "landmark_id": "lm_start_waystone", "map_id": "w01", "marker_id": "lm_start_waystone_pt", "is_waystone": true, "discover_radius_m": 3, "map_reveal": "AREA", "lore_key": "loc.world.landmark.start_waystone.lore", "reward_id": null}

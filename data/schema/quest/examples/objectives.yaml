@@ -1,16 +1,25 @@
-# 合法样例（P0-D07）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。十行依次是十种目标类型。
 table: objectives
-sources: [06_data/04§9.1]
+sources: [06_data/04§9.1, 02_requirements/14§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
 rows:
-  - id: quest_objectives_placeholder
-    schema_version: 1
-    content_version: 1
-    status: draft
-    display_name_key: loc.quest.objectives.name
-    owner_role: system_design
-    effective_at: "2026-11-27T00:00:00Z"
-    expires_at: null
-    environment_scope: [test]
-    server_scope: [all]
-    tags: []
-    change_id: CHG-EXAMPLE-1
+  - {"id": "obj_kill", "display_name_key": "loc.quest.obj.kill", "event_type": "KILL", "count": 3, "share_rule": "PARTY_SHARED", "order": 1, "monster_ids": ["mob_fox_spirit"], "requires_reward_eligibility": true}
+  - {"id": "obj_interact", "display_name_key": "loc.quest.obj.interact", "event_type": "INTERACT", "count": 3, "share_rule": "PERSONAL", "order": 2, "map_id": "w01", "interact_marker_id": "fox_fire_trace_1"}
+  - {"id": "obj_collect", "display_name_key": "loc.quest.obj.collect", "event_type": "COLLECT", "count": 5, "share_rule": "PERSONAL", "order": 3, "item_id": "item_fox_fire_trace"}
+  - {"id": "obj_visit", "display_name_key": "loc.quest.obj.visit", "event_type": "VISIT", "count": 1, "share_rule": "PERSONAL", "order": 4, "landmark_id": "lm_city_waystone"}
+  - {"id": "obj_escort", "display_name_key": "loc.quest.obj.escort", "event_type": "ESCORT", "count": 1, "share_rule": "PARTY_SHARED", "order": 5, "npc_id": "npc_qq_guard", "checkpoint_count": 3}
+  - {"id": "obj_defend", "display_name_key": "loc.quest.obj.defend", "event_type": "DEFEND", "count": 1, "share_rule": "PARTY_SHARED", "order": 6, "npc_id": "npc_qq_guard", "duration_ms": 60000}
+  - {"id": "obj_craft", "display_name_key": "loc.quest.obj.craft", "event_type": "CRAFT", "count": 1, "share_rule": "PERSONAL", "order": 7, "recipe_id": "recipe_sample"}
+  - {"id": "obj_trade", "display_name_key": "loc.quest.obj.trade", "event_type": "TRADE", "count": 1, "share_rule": "PERSONAL", "order": 8, "trade_mode": "VIEW_MARKET"}
+  - {"id": "obj_choice", "display_name_key": "loc.quest.obj.choice", "event_type": "CHOICE", "count": 1, "share_rule": "PERSONAL", "order": 9, "options": [{"option_id": "a", "text_key": "loc.quest.obj.choice.a", "affects_outcome": false}, {"option_id": "b", "text_key": "loc.quest.obj.choice.b", "affects_outcome": true}]}
+  - {"id": "obj_mechanic", "display_name_key": "loc.quest.obj.mechanic", "event_type": "MECHANIC", "count": 1, "share_rule": "PARTY_SHARED", "order": 10, "mechanic_event_id": "mech_dodge_heavy_hit"}

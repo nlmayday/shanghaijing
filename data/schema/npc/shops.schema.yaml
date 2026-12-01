@@ -1,16 +1,26 @@
 # npc/shops：NPC 服务（06_data/04§9.3；§2.1 NPC 专项§11 npc_service：service_id、type、distance、state_requirements、
-# permission、error_text）。服务类型、权限没有取值清单，暂写大写码；error_text 是文案键。
+# permission、error_text）。error_text 是文案键。
+# P2-S02：type 取 24§10 服务图标表的八类服务（草案码，占位，ISS-223）；state_requirements 是“必须满足的状态”封闭清单，
+# 来自 24§1（战斗中、撤离读条、地图迁移、事务未完成时不能打开资产界面）与 P2-S04 前置检查清单；permission 仍是大写码。
+# 商店误购撤销窗口（24§8.1：购买后 5 分钟内原价撤销一次）只属于 SHOP 服务，数值写参数引用。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§9.3, 06_data/04§2.1]
+x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§1, 02_requirements/24§8.1]
 x-primary: service_id
 required: [service_id, type, distance, state_requirements, permission, error_text]
 properties:
   service_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
-  type: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  type: {enum: [SHOP, WAREHOUSE, MARKET, FORGE, SOUL_REPAIR, TRANSPORT, QUEST, BUYBACK]}
   distance: {$ref: ../_common/types.schema.yaml#/$defs/m}
-  state_requirements: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  state_requirements:
+    type: array
+    uniqueItems: true
+    items: {enum: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER]}
   permission: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   error_text: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  purchase_undo_window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+if: {properties: {type: {const: SHOP}}, required: [type]}
+then: {required: [purchase_undo_window_ms_ref]}
+else: {not: {required: [purchase_undo_window_ms_ref]}}
 unevaluatedProperties: false

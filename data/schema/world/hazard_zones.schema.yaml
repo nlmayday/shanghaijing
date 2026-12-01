@@ -1,0 +1,20 @@
+# world/hazard_zones：地形效果区（P2-S02；DEC-2026-082 hazard_zones：hazard_id、shape、telegraph、tick_rule、status_rule、schedule；
+# P2 只有黑水泽深泽减速区）。形状只在地图源文件的 slow_zones（每个区带 hazard_id，data/maps/README.md §2.3），
+# 这里写效果：apply_effect_id 是 skill/effects 里挂减速状态的效果（减速量按 05§7.0.1 的 SLOW 口径写在效果上，数值不进本表）。
+# 是否对怪物生效设计没写，暂只对玩家（ISS-224 占位）；服务端判定，客户端不预测。CFG-X-HAZARD 检查效果挂的状态是 SLOW 类别。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.2, 02_requirements/09]
+x-primary: hazard_id
+required: [hazard_id, kind, apply_effect_id, applies_to]
+properties:
+  hazard_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  kind: {enum: [SLOW_ZONE]}
+  apply_effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/effects}
+  applies_to:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [PLAYER, MONSTER]}
+unevaluatedProperties: false

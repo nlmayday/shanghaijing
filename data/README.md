@@ -266,3 +266,20 @@ CFG-CHK-013 在发布模式（有 `release.yaml`，或 `shj-cfg` 以发布方式
 ## 10. 缺口
 
 ISS-052～055 已裁决（DEC-2026-046～048、055～072），字段已补进 `06_data/04`，第 8 节表里写“缺口”的各行改按 `06_data/04` 现行字段。录入中新发现的缺口登记在 `docs/tasks/ISSUES.md`，不在本文件重复。
+
+## 11. P2 增量（P2-S02）
+
+本节只列表和规则，字段含义读各 Schema 的注释。字段名、取值码多为草案，登记在 ISS-222–224。
+
+新增或由骨架填成的表：`item/item_templates`、`npc/recall_rules`、`quest/objectives`（十种目标的判别联合，`event_type` 判别）、`quest/dialogue_refs`、`quest/tutorial_flows`、`quest/tutorial_steps`、`realm/temp_breakthrough`、`ux/settings`、`world/landmarks`、`world/hazard_zones`、`world/portals`。
+
+地图源文件加可选列表 `slow_zones`（圆或多边形加 `hazard_id`），服务端判定的减速区；形状在地图源，效果在 `world/hazard_zones`。
+
+写法规则：
+
+- 坐标仍只在地图源文件。NPC 站位写 `map_id`＋`stand_marker_id`（`markers/NPC`），界碑写 `marker_id`（`markers/LANDMARK`），区域出口写 `gate_marker_id`（`markers/GATE`），教学世界标记写 `map_id`＋`world_marker_ids`。出口与传送的落点是目的地图 `spawn_points` 的 ID，由 `CFG-X-PORTAL` 核对。
+- 临时突破入口：`realm/temp_breakthrough` 的行 `enabled: true` 时 `environment_scope` 只能含 `dev`、`test`；P3 上线试炼资格后改 `false` 并发新内容版本。
+- `realm_nodes.unlock_ids` 除技能 ID 外只能取 `check_targets.yaml` 的 `unlock_ids` 七项；同一项只在一个节点解锁。
+- 设置项的 `setting_name` 就是协议 `SettingValue.key` 的值，`default_is_placeholder=true` 表示默认值待设计确认。
+
+新增校验（`shj-cfg check` 的附加项）：`CFG-X-UNLOCK-IDS`、`CFG-X-DIALOGUE`（连续对话不超过 `check_targets.counts.dialogue_max_screens` 屏且无环）、`CFG-X-TUTORIAL`、`CFG-X-SETTINGS`、`CFG-X-HAZARD`、`CFG-X-PORTAL`。

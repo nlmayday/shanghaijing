@@ -88,6 +88,18 @@ properties:
         summon_rule: {enum: [VOID_ON_ENTER]}
         enter_exit_notice_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
       unevaluatedProperties: false
+  # P2-S02：服务端判定的减速区（P2 深泽，02_requirements/09）。形状在这里，效果在配置 world/hazard_zones（hazard_id 指向它，
+  # CFG-X-HAZARD 核对存在）；不复用 ground 层。烘焙工具带出它属于 P2 的地图烘焙工作（登记在 ISSUES）。
+  slow_zones:
+    type: array
+    items:
+      $ref: "#/$defs/shape"
+      type: object
+      required: [id, hazard_id]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        hazard_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+      unevaluatedProperties: false
   spawn_points: {type: array, items: {$ref: "#/$defs/facing_point"}}
   respawn_points: {type: array, items: {$ref: "#/$defs/respawn_point"}}
   spawn_circles:

@@ -1,4 +1,4 @@
-# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+# 合法样例（P0-D07，P2-S02 更新）：结构示范，取值不是正式数据。
 table: npcs
 sources: [02_requirements/24§11]
 defaults:
@@ -13,4 +13,4 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "npc_qq_guard", "display_name_key": "loc.npc.qq_guard.name", "npc_id": "npc_qq_guard", "region": "qingqiu", "position": {"x_m": 30, "y_m": 25, "z_m": 0}, "faction": "NEUTRAL", "service_ids": ["svc_potion_shop"], "risk_state": "SAFE", "visual_id": "CHR_QQGUARD_BODY_SPRITE_V001"}
+  - {"id": "npc_qq_guard", "display_name_key": "loc.npc.qq_guard.name", "npc_id": "npc_qq_guard", "region": "qingqiu", "map_id": "w01", "stand_marker_id": "npc_qq_guard_stand", "faction": "NEUTRAL", "service_ids": ["svc_potion_shop"], "risk_state": "SAFE", "visual_id": "CHR_QQGUARD_BODY_SPRITE_V001"}

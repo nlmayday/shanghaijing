@@ -1,0 +1,24 @@
+# realm/temp_breakthrough：大境界突破的临时入口开关（P2-S02；P2 README“明确不做”：炼气到筑基的突破用一个带配置开关的临时入口，
+# 修为圆满后在境界页直接突破；P3 换成正式的试炼资格。设计按 02_requirements/06§2、25§4.1 必须通过试炼，见 P2-S00 待裁决项）。
+# enabled=true 的行只允许出现在 dev、test 环境（environment_scope 不含 staging、production）：默认只在开发与测试环境为真，
+# 其他环境这个入口不存在。P3 上线试炼资格后把 enabled 改 false 并发新内容版本。
+# from_node_ids 是可直接突破的大境界边界节点（炼气圆满是节点 4），P2 只录 4。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [docs/tasks/P2/README.md, 02_requirements/06§2, 02_requirements/25§4.1]
+required: [enabled, from_node_ids, requires_full_cultivation]
+properties:
+  enabled: {type: boolean}
+  from_node_ids:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {enum: [4, 8, 12, 16]}
+  requires_full_cultivation: {const: true}
+if: {properties: {enabled: {const: true}}, required: [enabled]}
+then:
+  properties:
+    environment_scope:
+      items: {enum: [dev, test]}
+unevaluatedProperties: false

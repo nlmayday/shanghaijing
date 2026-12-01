@@ -1,0 +1,27 @@
+# world/landmarks：地标与界碑（P2-S02；DEC-2026-082 landmarks：landmark_id、discover_radius_m、map_reveal、lore_id、reward_id；
+# 02_requirements/24§6.1 界碑激活后才开放传送）。坐标只在地图源文件：marker_id 是该图 markers 里 marker_type=LANDMARK 的点位
+# （x-map-ref，CFG-X-MAP-REFS）。is_waystone=true 的是营地界碑：第一次徒步到达并激活后，对应营地才开放传送（npc/transport.requires_landmark_id）。
+# 发现是角色永久记录，跨线读取（14§5 探索目标）。map_reveal 的取值是草案码（占位，ISS-223）；lore 只写文案键。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.2, 02_requirements/24§6.1, 02_requirements/14§5]
+x-primary: landmark_id
+required: [landmark_id, map_id, marker_id, is_waystone, discover_radius_m, map_reveal, lore_key, reward_id]
+properties:
+  landmark_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  marker_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: markers/LANDMARK}
+  is_waystone: {type: boolean}
+  discover_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+  map_reveal: {enum: [NONE, AREA, FULL_REGION]}
+  lore_key:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/key}
+  reward_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/reward_bundles
+unevaluatedProperties: false
