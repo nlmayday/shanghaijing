@@ -221,7 +221,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
       const at = positionOf(fact.targetId, t);
-      if (at !== null) damageLayer.spawn(floatersOf(fact, state.self?.entityId ?? null), at, t);
+      if (at !== null) damageLayer.spawn(fact.targetId, floatersOf(fact, state.self?.entityId ?? null), at, t);
     }
     damageLayer.frame(t);
   };

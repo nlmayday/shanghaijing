@@ -53,10 +53,13 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   const node = new Container({ label });
   const ghost = new Container({ label: `${label}.ghost` });
   ghost.visible = false;
+  // 精灵与占位立柱放进 body，受击闪白的滤镜只挂在它上面；名字与血条是 node 的直接子级，不受影响。
+  const body = new Container({ label: `${label}.body` });
   const fallback = drawPlayerMarker(palette);
-  node.addChild(fallback);
+  body.addChild(fallback);
+  node.addChild(body);
   const layers: Layer[] = [];
-  const bar = new Graphics();
+  const bar = new Graphics({ label: "hp-bar" });
   const nameText = new Text({ text: "", style: { fontSize: config.labelFontPx, fill: palette.label } });
   nameText.anchor.set(0.5, 1);
   const overheadY = -BODY_HEIGHT_PX - config.overheadGapPx;
@@ -79,7 +82,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     g.alpha = OUTLINE_ALPHA;
     sprite.scale.set(config.flareSpriteScale);
     g.scale.set(config.flareSpriteScale);
-    node.addChildAt(sprite, 1 + i);
+    body.addChildAt(sprite, 1 + i);
     ghost.addChild(g);
     const made: Layer = { id: null, sprite, ghost: g };
     layers.push(made);
@@ -119,12 +122,12 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     react(white, dxPx) {
       shake = dxPx;
       if (white <= 0) {
-        node.filters = [];
+        body.filters = [];
         return;
       }
       whiteFilter ??= new ColorMatrixFilter();
       whiteFilter.matrix = whiteMatrix(white);
-      node.filters = [whiteFilter];
+      body.filters = [whiteFilter];
     },
     pose(timeMs, screenDir) {
       fallback.x = shake;

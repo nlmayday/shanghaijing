@@ -18,6 +18,7 @@ import { mapShapeOf, readHudView, readNet } from "./hud-source";
 import type { BakedMap } from "./predict";
 import { watchReenter } from "./reenter";
 import { createRespawnController, type RespawnController } from "./respawn";
+import { setNameCopy } from "./scene/overhead-label";
 import { readDocumentDamagePalette, readDocumentPalette } from "./scene/palette";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import "./world.css";
@@ -104,6 +105,17 @@ export default function WorldPage(): ReactElement {
       off();
     };
   }, [telemetry]);
+  useEffect(() => {
+    // 头顶名字的文案表与 HUD 同一包，懒加载后接入；接入前先显示模板 ID。
+    let live = true;
+    void import("../app/panels/hud/name-copy").then((m) => {
+      if (live) setNameCopy(m.hudNameCopy);
+    }, () => undefined);
+    return () => {
+      live = false;
+      setNameCopy(null);
+    };
+  }, []);
   const subscribeHud = useCallback((refresh: () => void): (() => void) => {
     refreshers.current.add(refresh);
     return () => refreshers.current.delete(refresh);
