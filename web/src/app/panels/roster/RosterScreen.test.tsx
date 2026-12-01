@@ -71,6 +71,23 @@ describe("UI-ROLE-001 角色卡", () => {
   });
 });
 
+describe("UI-ROLE-001 门派立绘与徽记（P1 界面打磨）", () => {
+  it("角色卡用门派建角展示图作头像、门派徽记作标记，按资源 ID 取图；卡带门派色调", () => {
+    show();
+    const card = screen.getByTestId("role-card-c1");
+    const ids = [...card.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"));
+    expect(ids).toEqual(["CHR_QMJ_DEFAULT_PORTRAIT_V001", "UI_QMJ_DEFAULT_EMBLEM_V001"]);
+    expect(card.dataset["sect"]).toBe("qingming");
+  });
+
+  it("不认识的门派：没有头像图，卡照常显示", () => {
+    show({ roster: ready([character({ classId: "xyz" })]) });
+    const card = screen.getByTestId("role-card-c1");
+    expect(card.querySelector("[data-asset-id]")).toBeNull();
+    expect(within(card).getByText("青锋")).toBeTruthy();
+  });
+});
+
 describe("UI-ROLE-001 五种状态", () => {
   it("加载中", () => {
     show({ roster: { status: "loading" } });
