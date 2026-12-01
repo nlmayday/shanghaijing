@@ -38,6 +38,8 @@ export interface Ground {
   cull(center: { x: number; y: number }, zoom: number): void;
   /** 已画好的块数（测试与调试用）。 */
   builtCount(): number;
+  /** 换地面来源（图集加载完成后替换程序化地面）：已画过的块用新来源重画。 */
+  replaceSource(next: GroundSource): void;
 }
 
 function chunksOf(map: WhiteboxMap): Chunk[] {
@@ -53,7 +55,8 @@ function chunksOf(map: WhiteboxMap): Chunk[] {
   return out;
 }
 
-export function createGround(map: WhiteboxMap, source: GroundSource): Ground {
+export function createGround(map: WhiteboxMap, initial: GroundSource): Ground {
+  let source = initial;
   const node = new PixiContainer({ label: "ground-chunks" });
   const chunks = chunksOf(map);
   // 一块正方形投影成菱形：半宽 chunkM×半格宽，半高 chunkM×半格高。
@@ -78,5 +81,18 @@ export function createGround(map: WhiteboxMap, source: GroundSource): Ground {
       }
     },
     builtCount: () => built,
+    replaceSource(next) {
+      source = next;
+      for (const c of chunks) {
+        if (c.node === null) continue;
+        const visible = c.node.visible;
+        node.removeChild(c.node);
+        c.node.destroy({ children: true });
+        c.node = source.drawChunk(c.rect);
+        c.node.visible = visible;
+        node.addChild(c.node);
+        built += 1;
+      }
+    },
   };
 }

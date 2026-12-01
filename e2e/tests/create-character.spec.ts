@@ -38,7 +38,7 @@ async function expectWithinWidth(page: Page, selector: string, what: string): Pr
   expect(await page.evaluate(() => document.documentElement.scrollWidth), "页面横向宽度").toBeLessThanOrEqual(width);
 }
 
-test("建角页 844×390 与 1280×720：常驻“2–8 个汉字”，输入 Abc 显示字母数字错误（截图）", async ({ page, request }) => {
+test("建角页 1920×1080 与 1280×720：常驻“2–8 个汉字”，输入 Abc 显示字母数字错误（截图）", async ({ page, request }) => {
   await page.setViewportSize(VIEWPORTS[0].size);
   await loginUI(page, request, CREATE);
   await page.getByRole("button", { name: "创建角色" }).first().click();
@@ -100,7 +100,7 @@ async function stubRoster(page: Page): Promise<void> {
   await page.route(`**${ACCOUNT_API}ListCharacters`, (route) => route.fulfill(reply(longestRoster())));
 }
 
-test("选角页四张角色卡：844×390 与 1280×720 下卡片与“退出登录”都在视口内（截图）", async ({ page }) => {
+test("选角页四张角色卡：1920×1080 与 1280×720 下卡片与“退出登录”都在视口内（截图）", async ({ page }) => {
   await stubRoster(page);
   await page.setViewportSize(VIEWPORTS[0].size);
   await page.goto("/");
