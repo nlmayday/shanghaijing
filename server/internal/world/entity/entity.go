@@ -60,7 +60,11 @@ type Combat struct {
 	// MPCarry is the regeneration below one MP carried to the next tick
 	// (attr.RegenMP units).
 	MPCarry int64
-	Shields []combat.Shield
+	// SyncedMP and SyncedMPMax are the mana last sent to the player as
+	// ResourceSync; Synced is false until the first send.
+	SyncedMP, SyncedMPMax int64
+	Synced                bool
+	Shields               []combat.Shield
 	// Effects is the entity's effect container (architecture §6, P1-A17):
 	// statuses, damage over time, school resources and handler effects.
 	Effects   []Effect

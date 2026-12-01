@@ -390,6 +390,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		}
 	case zone.PhaseSync:
 		s.lockSync(t)
+		s.resourceSync(t)
 		s.sync(t)
 		s.periodicSnapshots(t)
 	}
