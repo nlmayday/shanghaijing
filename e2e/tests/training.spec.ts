@@ -2,13 +2,15 @@
 // （地图源 sp_qh_train，只在 dev/test 加载），选中怪物普攻，目标血条下降（画面上有伤害数字）时
 // 在 844×390 与 1280×720 各截一张图到 reports/e2e/。账号见 accounts.ts 的“train”。
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { account, apiToken, call, randomHanName } from "./accounts";
+import { enterWorld as enterAs, ensureCharacter as ensureFor } from "./world-entry";
 import { shot, VIEWPORTS } from "./shots";
 import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
 
 const TRAIN = "train";
+const ensureCharacter = (request: APIRequestContext): Promise<void> => ensureFor(request, TRAIN);
+const enterWorld = (page: Page, request: APIRequestContext): Promise<void> => enterAs(page, request, TRAIN, { openDebug: true });
 /** 练功点圆心（米）：与 data/maps/w01/map.yaml 的 sp_qh_train 一致；到 3 米内算到达。 */
 const SPOT = { x: 56, y: 28 } as const;
 const ARRIVE_M = 3;
@@ -21,30 +23,6 @@ const FIGHT_TIMEOUT_MS = 20_000;
 interface Pos {
   readonly x: number;
   readonly y: number;
-}
-
-async function ensureCharacter(request: APIRequestContext): Promise<void> {
-  const token = await apiToken(request, TRAIN);
-  const list = await call(request, "ListCharacters", {}, token);
-  if (Array.isArray(list.json["characters"]) && list.json["characters"].length > 0) return;
-  const r = await call(request, "CreateCharacter", { requestId: `e2e-train-${Date.now()}`, name: randomHanName(), classId: "qmj", appearance: { presetId: "default" } }, token);
-  expect(r.status, `建角失败：${JSON.stringify(r.json)}`).toBe(200);
-}
-
-async function enterWorld(page: Page, request: APIRequestContext): Promise<void> {
-  const c = await account(request, TRAIN);
-  await page.goto("/");
-  await page.getByLabel("账号名").fill(c.accountName);
-  await page.getByLabel("密码", { exact: true }).fill(c.password);
-  await page.getByRole("button", { name: "进入游戏" }).click();
-  const takeover = page.getByRole("button", { name: "确认顶号" });
-  const roster = page.locator('[data-screen="UI-ROLE-001"]');
-  await expect(takeover.or(roster)).toBeVisible();
-  if (await takeover.isVisible()) await takeover.click();
-  await page.getByRole("button", { name: "进入世界" }).first().click();
-  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
-  await page.keyboard.press("Control+Backquote");
-  await expect(page.getByTestId("world-debug")).toBeVisible();
 }
 
 async function position(page: Page): Promise<Pos> {

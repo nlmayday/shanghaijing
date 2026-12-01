@@ -2,7 +2,7 @@ import { useMemo, type ReactElement } from "react";
 import { lookupCopy, t } from "../../i18n";
 import { createAccountStore, type AccountClient, type RosterState } from "../../state/account";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
-import { Icon } from "../../ui";
+import { Icon, ItemSlot, Window, WindowStack } from "../../ui";
 import { LoginScreen } from "../account/LoginScreen";
 import Hud from "../panels/hud/Hud";
 import { EMPTY_SKILL_BAR, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
@@ -23,6 +23,27 @@ const noop = (): void => undefined;
 const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
+
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1 还没有游戏内面板，给 P1-C19 截图验收用）。 */
+function wantsWindow(hash: string): boolean {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("win") === "1";
+}
+
+function PreviewWindow(): ReactElement {
+  const item = { name: t("loc.ui.gallery.sample.sword"), quality: "bao" as const };
+  return (
+    <WindowStack>
+      <Window title={t("loc.ui.gallery.sample.bag")} view="ready" initial={{ x: 240, y: 180 }} widthU={260} onClose={noop}>
+        <span className="gallery-row">
+          <ItemSlot view="ready" item={item} slotId="0" onMoveItem={noop} />
+          <ItemSlot view="ready" item={{ ...item, quality: "xian" }} slotId="1" onMoveItem={noop} />
+          <ItemSlot view="empty" slotId="2" onMoveItem={noop} />
+          <ItemSlot view="empty" slotId="3" onMoveItem={noop} />
+        </span>
+      </Window>
+    </WindowStack>
+  );
+}
 
 function screenOf(hash: string): ScreenId {
   const s = new URLSearchParams(hash.split("?")[1] ?? "").get("s");
@@ -87,6 +108,7 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
       return (
         <div className="preview-world">
           <Hud read={() => HUD_VIEW} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
+          {wantsWindow(window.location.hash) ? <PreviewWindow /> : null}
         </div>
       );
   }
