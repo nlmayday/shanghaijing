@@ -60,6 +60,7 @@
     - [x] 8 个技能的图标、预警、施放与命中表现键；图标用 E 线的图，没到的用占位
     - [x] 预警字段引用客户端特效注册表条目 ID（DEC-2026-114，小写下划线），按形状复用 `fx_telegraph_circle`、`fx_telegraph_sector`、`fx_telegraph_line`，颜色与时长由技能预警参数驱动；预警不出图、E 线不参与；把 P1-F01 录的 `VFX_QMJS1_TELEGRAPH_GROUND_V001`、`VFX_QMJQ2_TELEGRAPH_GROUND_V001` 改为对应形状条目（若 F03 之前已由小修改掉则核对）
     - [x] 需要专属表现的技能（如持续区域）各写一个表现模块，放 `web/src/world/fx/content/qingming/`
+  - DEC-2026-145 修正：预警只给前摇不低于阈值（`SKILL-SKILLS-V1` 的 `telegraph.windup_min_ms`，取 250 毫秒）或带持续区域的技能；qmj_a0、qmj_a2、qmj_s2 去掉 `telegraph_asset`；CFG-X-SKILL-TELEGRAPH 与 `p1f03_test.go` 按此规则
   - 完成标准：在工坊页把 8 个技能逐个放一遍，预警范围与实际命中范围一致；表现分包体积在 P1-C15 定的预算内
 
 ## 他方请求

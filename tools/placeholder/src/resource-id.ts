@@ -18,6 +18,10 @@ export const CATEGORY_SPECS = {
   LANDMARK: { width: 1024, height: 1024, kind: "landmark" },
   SPRITE: { width: 256, height: 256, kind: "sprite" },
   TILESET: { width: 192, height: 96, kind: "tileset" },
+  // 界面宽幅背景插画：长边不少于 1600、宽高比 1.6–1.95（tools/art_check.py ILLUST）。
+  ILLUST: { width: 1600, height: 900, kind: "illust" },
+  // 世界地表图集（青丘外围等），占位为单张方图。
+  ATLAS: { width: 1024, height: 1024, kind: "atlas" },
 } as const;
 export type AssetType = keyof typeof CATEGORY_SPECS;
 

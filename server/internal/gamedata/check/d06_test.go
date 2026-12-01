@@ -63,6 +63,40 @@ func TestSkillTelegraphRejected(t *testing.T) {
 	}
 }
 
+// DEC-2026-145: a skill whose windup reaches the threshold (read from the
+// skill parameter set, not the code) or that leaves a lasting area must name
+// a warning; a short single-target skill may go without.
+func windupFixture(t *testing.T, thresholdMs, windupMs int64, hitTiming string, asset any) *fixture {
+	f := telegraphFixture(t, "CIRCLE", 2.5, nil, nil, nil, asset)
+	f.paramSet("skill", "SKILL-SKILLS-V1", map[string]any{
+		"telegraph.windup_min_ms": p("_ms", thresholdMs),
+	})
+	r := f.row("skill/skills", 0)
+	r["windup_ms"], r["hit_timing"] = windupMs, hitTiming
+	return f
+}
+
+func TestSkillTelegraphOptionalWhenShort(t *testing.T) {
+	mustPass(t, windupFixture(t, 250, 200, "ON_COMMIT", nil).run(ExtraSkillTelegraph))
+	mustPass(t, windupFixture(t, 250, 0, "ON_COMMIT", nil).run(ExtraSkillTelegraph))
+	mustPass(t, windupFixture(t, 250, 650, "ON_COMMIT", "fx_telegraph_circle").run(ExtraSkillTelegraph))
+}
+
+func TestSkillTelegraphRequiredWhenHeavyOrArea(t *testing.T) {
+	cases := map[string]*fixture{
+		"windup at threshold":    windupFixture(t, 250, 250, "ON_COMMIT", nil),
+		"windup above threshold": windupFixture(t, 250, 650, "ON_COMMIT", nil),
+		"threshold from config":  windupFixture(t, 100, 150, "ON_COMMIT", nil),
+		"lasting area":           windupFixture(t, 250, 0, "PER_TICK", nil),
+	}
+	for name, f := range cases {
+		t.Run(name, func(t *testing.T) {
+			id := rowID(f.context().Snap.TableRows("skill/skills")[0])
+			mustFail(t, f.run(ExtraSkillTelegraph), ExtraSkillTelegraph, "skill/skills", id, "telegraph_asset")
+		})
+	}
+}
+
 // The two F01 skills still name VFX_… telegraph assets: a warning that points
 // at P1-F03, not a blocking failure and not silence.
 func TestSkillTelegraphLegacyAssetWarns(t *testing.T) {

@@ -39,6 +39,8 @@ const TYPE_SHADE: Readonly<Record<keyof typeof CATEGORY_SPECS, number>> = {
   LANDMARK: 30,
   SPRITE: 42,
   TILESET: 54,
+  ILLUST: 6,
+  ATLAS: 60,
 };
 const TEXT: Rgb = [240, 236, 224];
 /** Space between glyphs and lines, in glyph pixels. */

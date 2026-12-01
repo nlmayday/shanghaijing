@@ -68,7 +68,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: fx_telegraph_circle # 单体：在目标脚下画标记圈（ISS-160）
+  telegraph_asset: null # 瞬发单体不配预警（DEC-2026-145）
   cast_cue: fx_qmj_cast_slash
   impact_cue: fx_qmj_hit_light
   vfx_cue: null
@@ -193,7 +193,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: fx_telegraph_circle
+  telegraph_asset: null # 前摇短的单体不配预警（DEC-2026-145）
   cast_cue: fx_qmj_cast_dash
   impact_cue: fx_qmj_hit_light
   vfx_cue: null
@@ -382,7 +382,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: fx_telegraph_circle
+  telegraph_asset: null # 前摇短的单体不配预警（DEC-2026-145）
   cast_cue: fx_qmj_cast_dash
   impact_cue: fx_qmj_hit_heavy
   vfx_cue: null
