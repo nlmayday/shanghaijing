@@ -50,7 +50,7 @@ func TestBudgetRefillFloorsToMillimetres(t *testing.T) {
 // SEC-007: a client that claims one slack per segment gets the slack only
 // once, from the cap; over a long run the accepted distance is at most the
 // refill rate × time plus one cap.
-func TestBudgetSlackCountedOnce(t *testing.T) {
+func TestBudgetSlackCountedOnceSEC007(t *testing.T) {
 	var b move.Budget
 	b.Reset(budgetRules, 0, 5000)
 	const tick = 50

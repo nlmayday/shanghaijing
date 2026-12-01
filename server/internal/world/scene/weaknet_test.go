@@ -75,7 +75,7 @@ type weakRun struct {
 	corrections, lag, nonLag int
 }
 
-func TestWeakNetworkTenMinutes(t *testing.T) {
+func TestWeakNetworkTenMinutesSEC004(t *testing.T) {
 	for _, seed := range weakSeeds {
 		res := runWeakNetwork(t, seed)
 		t.Logf("seed %#x, 10 min: %d corrections, %d LAG, %d non-LAG rejections", seed, res.corrections, res.lag, res.nonLag)

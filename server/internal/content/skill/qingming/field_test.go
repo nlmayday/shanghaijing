@@ -12,7 +12,7 @@ import (
 // full interval, the first tick one interval after the commit,
 // floor(duration ÷ interval) ticks in all; a target leaving at 2.5 s takes
 // 2 ticks (TC-DOT-001); periodic damage never crits.
-func TestQingmingFieldTicks(t *testing.T) {
+func TestQingmingFieldTicksTCDOT001(t *testing.T) {
 	field := configRow(t, "qmj_q2_field")
 	every, dur := field.ms(t, "tick_interval_ms"), field.ms(t, "duration_ms")
 	f := fixture(t, nil)

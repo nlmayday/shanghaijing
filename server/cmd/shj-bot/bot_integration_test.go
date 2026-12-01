@@ -206,7 +206,7 @@ func TestIllegalMovementSuite(t *testing.T) {
 
 // Weak network: 300 ms one-way delay and 8 % loss on the uplink, normal
 // movement for two minutes: no rejection other than LAG (SEC-004).
-func TestWeakNetworkSuite(t *testing.T) {
+func TestWeakNetworkSuiteSEC004(t *testing.T) {
 	t.Parallel()
 	it := integration(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
@@ -233,7 +233,7 @@ func TestWeakNetworkSuite(t *testing.T) {
 // Over-rate: move intents and skill submits sent beyond their buckets are
 // dropped or refused and the connection is finally closed (SEC-005, the
 // two classes of P1).
-func TestOverrateSuite(t *testing.T) {
+func TestOverrateSuiteSEC005(t *testing.T) {
 	t.Parallel()
 	it := integration(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)

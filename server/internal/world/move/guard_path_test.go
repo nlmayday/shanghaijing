@@ -61,7 +61,7 @@ func guardAt(t *testing.T, at geom.Pt) (*move.Guard, *move.GuardRules) {
 
 // SEC-002: walking along a blocker edge 100 mm outside it, claims and the
 // authority's path alike, is never rejected.
-func TestGuardAlongBlockerEdge(t *testing.T) {
+func TestGuardAlongBlockerEdgeSEC002(t *testing.T) {
 	m := w01(t)
 	// The east edge of blk_qh_1 runs (18,62) → (20,100) m; its outward
 	// normal is (38,−2)/|…|, so 100 mm out is (+100, −5) mm.
@@ -83,7 +83,7 @@ func TestGuardAlongBlockerEdge(t *testing.T) {
 
 // SEC-002: cutting the blocker's corner is BLOCKED, rejected (a violation)
 // and pulled back.
-func TestGuardCornerCutBlocked(t *testing.T) {
+func TestGuardCornerCutBlockedSEC002(t *testing.T) {
 	m := w01(t)
 	from, to := geom.Pt{X: 20_500, Y: 99_000}, geom.Pt{X: 19_500, Y: 101_000} // through the vertex (20,100)
 	if !m.Standable(from) || !m.Standable(to) || !m.SegmentBlocked(from, to) {
@@ -97,7 +97,7 @@ func TestGuardCornerCutBlocked(t *testing.T) {
 }
 
 // SEC-002: through a wall (a 0.2 m wall here, within the budget) is BLOCKED.
-func TestGuardThroughWallBlocked(t *testing.T) {
+func TestGuardThroughWallBlockedSEC002(t *testing.T) {
 	wall := field{size: geom.Pt{X: 2_000_000, Y: 2_000_000}, block: [2]geom.Pt{{X: 101_000, Y: 0}, {X: 101_200, Y: 200_000}}}
 	g, r := newGuard(t)
 	if v := g.Check(r, 50, speed, home, east(2000), false, wall); v.Reason != reasonBlocked || !v.Rejected || !v.Violation {

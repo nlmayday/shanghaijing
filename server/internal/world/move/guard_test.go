@@ -103,7 +103,7 @@ func TestGuardWithinCorrection(t *testing.T) {
 
 // SEC-001: a segment longer than the balance is rejected and pulled back to
 // the authoritative position.
-func TestGuardSegmentOverBalanceRejected(t *testing.T) {
+func TestGuardSegmentOverBalanceRejectedSEC001(t *testing.T) {
 	g, r := newGuard(t)
 	if v := g.Check(r, 50, speed, home, east(4000), false, open); v.Reason != reasonDrift || v.Rejected || g.Balance() != 2000 {
 		t.Fatalf("4 m within a 6 m bucket: %+v balance %d", v, g.Balance())
@@ -121,7 +121,7 @@ func TestGuardSegmentOverBalanceRejected(t *testing.T) {
 // SEC-001: packets held for 800 ms and sent at once with the distance the
 // speed allows are not rejected; a burst beyond the cap is rejected from the
 // segment that overruns the balance.
-func TestGuardHeldPackets(t *testing.T) {
+func TestGuardHeldPacketsSEC001(t *testing.T) {
 	g, r := newGuard(t)
 	for k := int64(1); k <= 16; k++ { // 16 × 250 mm = 4 m = 800 ms at 5 m/s
 		if v := g.Check(r, 800, speed, home, east(250*k), false, open); v.Rejected {
@@ -146,7 +146,7 @@ func TestGuardHeldPackets(t *testing.T) {
 }
 
 // SEC-001: a coordinate jump beyond a full bucket is JUMP.
-func TestGuardJump(t *testing.T) {
+func TestGuardJumpSEC001(t *testing.T) {
 	g, r := newGuard(t)
 	v := g.Check(r, 50, speed, home, east(20_000), false, open)
 	if v.Reason != reasonJump || !v.Rejected || !v.Violation {
@@ -156,7 +156,7 @@ func TestGuardJump(t *testing.T) {
 
 // SEC-004: an overrun more than lag_threshold_ms after the last accepted
 // report is LAG: pulled back, not counted.
-func TestGuardLag(t *testing.T) {
+func TestGuardLagSEC004(t *testing.T) {
 	g, r := newGuard(t)
 	g.Check(r, 100, speed, home, home, false, open) // accepted at 100
 	v := g.Check(r, 1200, speed, home, east(20_000), false, open)
