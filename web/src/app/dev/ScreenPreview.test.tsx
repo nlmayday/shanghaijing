@@ -27,7 +27,7 @@ describe("整屏预览页", () => {
   it("s=hud&win=warehouse：HUD 上叠角色仓库窗口外壳（P2-C05 截图验收用）", () => {
     window.location.hash = "#/dev/screens?s=hud&win=warehouse";
     render(<ScreenPreview />);
-    const win = screen.getByRole("dialog", { name: tw("loc.ui.wh.title.character") });
+    const win = screen.getByRole("dialog", { name: tw("loc.ui.wh.title.window") });
     expect(win.querySelector("[data-screen='UI-WH-001']")).not.toBeNull();
     expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
   });

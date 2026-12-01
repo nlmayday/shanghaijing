@@ -108,6 +108,16 @@
   white-space: nowrap;
 }
 
+/* 角色仓库 / 账号仓库标签页包住整块内容：跟着窗口高度伸缩，格子区在里面滚动。 */
+.wh-kinds,
+.wh-kinds > .ui-tabs,
+.wh-kinds > .ui-tabs > .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .wh .ui-tabs,
 .wh .ui-tabs__panel {
   display: flex;

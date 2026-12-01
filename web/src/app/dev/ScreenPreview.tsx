@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { lookupCopy, t } from "../../i18n";
 import { createAccountStore, type AccountClient, type RosterState } from "../../state/account";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
@@ -16,7 +16,8 @@ import { defaultWindowRect, designToViewport, type WindowId } from "../panels/wi
 import { BagWindow } from "../panels/bag/BagWindow";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
 import { WarehouseWindow } from "../panels/warehouse/WarehouseWindow";
-import { CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery-warehouse-samples";
+import { ACCOUNT_WAREHOUSE, CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery-warehouse-samples";
+import type { WarehouseKind } from "../panels/warehouse/warehouse-model";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
@@ -49,13 +50,27 @@ function PreviewPanels(): ReactElement {
   );
 }
 
-/** win=warehouse：HUD 上叠角色仓库外壳（P2-C05），落在默认位置（目标框下方、技能栏上方居中）。 */
+/** win=warehouse：HUD 上叠仓库外壳（P2-C05），落在默认位置（目标框下方、技能栏上方居中）；标签页可切到账号仓库（&kind=account 直接打开账号仓库）。 */
 function PreviewWarehouse(): ReactElement {
   const at = designToViewport(defaultWindowRect("warehouse"), { width: window.innerWidth, height: window.innerHeight });
+  const [kind, setKind] = useState<WarehouseKind>(() => (new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("kind") === "account" ? "account" : "character"));
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
-        <WarehouseWindow kind="character" phase="ready" warehouse={CHARACTER_WAREHOUSE} bag={WAREHOUSE_BAG} conflict={false} closedReason={null} initial={at} onClose={noop} onStore={noop} onTake={noop} onSort={noop} />
+        <WarehouseWindow
+          kind={kind}
+          phase="ready"
+          warehouse={kind === "account" ? ACCOUNT_WAREHOUSE : CHARACTER_WAREHOUSE}
+          bag={WAREHOUSE_BAG}
+          conflict={false}
+          closedReason={null}
+          initial={at}
+          onClose={noop}
+          onStore={noop}
+          onTake={noop}
+          onSort={noop}
+          onKindChange={setKind}
+        />
       </WindowStack>
     </div>
   );

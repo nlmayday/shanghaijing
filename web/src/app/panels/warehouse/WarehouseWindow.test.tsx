@@ -49,15 +49,28 @@ const open = (over: Partial<WarehouseWindowProps> = {}) => {
   return props;
 };
 
-const dialog = (kind: "character" | "account" = "character"): HTMLElement => screen.getByRole("dialog", { name: tw(`loc.ui.wh.title.${kind}`) });
+// 两种仓库都从仓库 NPC 打开（04_ux/02 §4.4 的入口同为“仓库NPC”）：一个窗口，标题“仓库”，标题栏下两个标签页切换。
+const dialog = (): HTMLElement => screen.getByRole("dialog", { name: tw("loc.ui.wh.title.window") });
 
 describe("仓库 UI-WH-001 / UI-WH-002 外壳（P2 界面骨架）", () => {
-  it("角色仓库与账号仓库同一组件：Screen ID 与标题不同", () => {
+  it("角色仓库与账号仓库同一组件：Screen ID 随标签页不同", () => {
     open();
     expect(dialog().querySelector("[data-screen='UI-WH-001']")).not.toBeNull();
     cleanup();
     open({ kind: "account" });
-    expect(dialog("account").querySelector("[data-screen='UI-WH-002']")).not.toBeNull();
+    expect(dialog().querySelector("[data-screen='UI-WH-002']")).not.toBeNull();
+  });
+
+  it("标题栏下有“角色仓库 / 账号仓库”标签页：当前页选中，点另一页报告切换（由调用方取对应视图）", () => {
+    const onKindChange = vi.fn();
+    open({ onKindChange });
+    // 第一组标签页是仓库种类（里面还有仓库侧的品类标签页）。
+    const kindList = screen.getByTestId("wh-kind-tabs").querySelector("[role='tablist']") as HTMLElement;
+    const tabs = within(kindList).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual([tw("loc.ui.wh.title.character"), tw("loc.ui.wh.title.account")]);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(tabs[1] as HTMLElement);
+    expect(onKindChange).toHaveBeenCalledWith("account");
   });
 
   it("仓库在左、背包在右，各是一块格子区；仓库格数等于总容量", () => {

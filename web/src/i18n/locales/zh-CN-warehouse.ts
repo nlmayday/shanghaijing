@@ -1,6 +1,7 @@
 // 仓库面板的文案表（P2 界面骨架，UI-WH-001 角色仓库、UI-WH-002 账号仓库）。单独成表，随仓库分包懒加载。键名规则同 zh-CN.ts。
 // 错误与提示按“发生了什么、为什么、资产是否变化、下一步”的结构写（04_ux/02 §7）。
 export const zhCNWarehouse = {
+  "loc.ui.wh.title.window": "仓库",
   "loc.ui.wh.title.character": "角色仓库",
   "loc.ui.wh.title.account": "账号仓库",
   "loc.ui.wh.side.warehouse": "仓库",
