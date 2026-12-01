@@ -1,7 +1,7 @@
 // 试玩清单第 6、7、9–12、15、14 步（P1-C14）：甲一个人在 W01 走路、点地、打怪、放技能、脱战、断线重连、死亡复活。
 // 甲用固定账号（accounts.ts 的“p1-jia”），设备 ID 固定为 e2e-p1-jia，不与第 2 步的锁定设备共用（总指挥裁决①）。
 // 第 3、5、6、10、11 步按 PC 操作写（裁决②）。坐标读调试面板，实体与怪物状态读 window.__shjDebug。
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
@@ -34,10 +34,16 @@ const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
 const MP_REGEN_WAIT_MS = 5_000;
 /** 第 6 步补充：连续走动的时长（A 线复现：每 50 毫秒重发时 20 秒内出现 3–6 米 DRIFT）。 */
 const LONG_WALK_MS = 20_000;
-/** 第 12 步：站定后怪物离我多走开这么多米才算在回位（不是在追）。 */
-const LEASH_AWAY_M = 2;
-/** 第 12 步：站定后最多等这么久看怪脱战。 */
-const LEASH_WAIT_MS = 15_000;
+/** 第 12 步：离刷怪带中心连续变近这么多次（每次转向采样一次，约 300 毫秒）才算开始回位。 */
+const HOMING_CONFIRM_STEPS = 2;
+/** 第 12 步回位采样：间隔、最长时间、判定“在往回走”的最小位移。 */
+const RETURN_SAMPLE_MS = 200;
+const RETURN_WAIT_MS = 30_000;
+const HOMING_EPS_M = 0.1;
+/** 剑修普攻距离约 2.5 米：回位采样里甲在这个距离内的次数写进报告（为 0 说明这一轮没机会打到回位中的怪）。 */
+const MELEE_REACH_M = 2.5;
+/** 第 12 步回满观察距离：仇恨距离外、40 米视野内。 */
+const WATCH_M = 15;
 const DIE_WITHIN_MS = 30_000;
 
 let jia: Player;
@@ -189,48 +195,78 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   }
   const m = await nearestDamagedMonster(page);
   if (m === undefined) throw new Error("没有正在打的怪");
-  let lowest = m.hp;
+  // 一边往空地走一边看怪：怪开始往刷怪带走（离刷怪带中心连续变近）就是放弃追击、开始回位，马上停下来打它，
+  // 这样普攻落在回位途中（后端 1484316：放弃追击后立即掉头，回得快，等走到空地再看就已经到家了）。
+  let prevHome: number | null = null;
+  let homingSteps = 0;
+  let returning = false;
   await walkTo(page, QUIET, {
     arriveM: 2,
     onStep: async () => {
       const now = await monsterById(page, m.id);
       if (now === undefined || !now.alive) throw new Error("脱战前怪物离开视野或死了");
-      lowest = Math.min(lowest, now.hp);
-      return false;
+      const home = dist(now, GRASS);
+      homingSteps = prevHome !== null && home < prevHome - HOMING_EPS_M ? homingSteps + 1 : 0;
+      prevHome = home;
+      returning = homingSteps >= HOMING_CONFIRM_STEPS;
+      return returning;
     },
   });
-  // 站定后看怪：生命回升，或离我越来越远（往出生点走）才算脱战回位；还在靠近说明仍在追，普攻照样打得动。
-  const me = await settle(page);
-  const first = await monsterById(page, m.id);
-  if (first === undefined) throw new Error("走到空地后怪物离开了视野");
-  await expect
-    .poll(
-      async () => {
-        const now = await monsterById(page, m.id);
-        return now !== undefined && (now.hp > lowest || dist(now, me) > dist(first, me) + LEASH_AWAY_M);
-      },
-      { timeout: LEASH_WAIT_MS, message: `站在 ${me.x},${me.y} 等怪脱战：怪应往回走或回血` },
-    )
-    .toBe(true);
-  // 回位途中再普攻：服务端拒绝或不掉血，生命只升不降，直到回满。
+  expect(returning, "走到营地外空地之前怪物应已放弃追击、开始往刷怪带回走").toBe(true);
+  // 回位途中再普攻：设计是回位中可选中但免伤（不回错误码，自动攻击也不停），所以只看生命不降。
   if ((await targetHp(page)) === null) await pickHostile(page, (t) => t.hp < t.hpMax);
   await page.keyboard.press("Space");
-  let last = (await monsterById(page, m.id))?.hp ?? 0;
-  const deadline = Date.now() + 30_000;
-  for (;;) {
-    const now = await monsterById(page, m.id);
-    if (now === undefined) throw new Error("怪物回位途中离开了视野");
-    expect(now.hp, "回位途中生命不降").toBeGreaterThanOrEqual(last);
-    last = now.hp;
-    if (now.hp === now.hpMax) {
-      await page.keyboard.press("Escape");
-      expect(dist(now, GRASS), `回满时怪物在 ${now.x},${now.y}，应在草谷刷怪带内`).toBeLessThanOrEqual(GRASS_RADIUS_M + 2);
-      break;
-    }
-    if (Date.now() > deadline) throw new Error(`30 秒内没回满：${now.hp}/${now.hpMax}`);
-    await page.waitForTimeout(100);
+  // A 段（回位途中）：追着打，每 200 毫秒采样；怪不再往刷怪带走就结束，然后取消目标、离开，免得甲把它重新拉进战斗。
+  const samples = await sampleReturn(page, m.id);
+  await page.keyboard.press("Escape");
+  const log = samples.map((s) => `${s.t}ms @${s.x.toFixed(1)},${s.y.toFixed(1)} 生命 ${s.hp}/${s.hpMax} 离甲 ${s.dJia.toFixed(1)}`).join("；");
+  const inReach = samples.filter((s) => s.dJia <= MELEE_REACH_M).length;
+  test.info().annotations.push({ type: "回位采样", description: `回位途中甲在普攻距离内 ${inReach} 次；${log}` });
+  for (let i = 1; i < samples.length; i++) {
+    const [a, b] = [samples[i - 1] as ReturnSample, samples[i] as ReturnSample];
+    expect(b.hp, `回位途中生命下降（${a.t}→${b.t}ms）；全部采样：${log}`).toBeGreaterThanOrEqual(a.hp);
   }
+  // B 段：甲走开，怪在刷怪带里回满（回满之后甲再走近被拉进战斗是正常的，所以先走开再看）。
+  // 走开到离怪 WATCH_M 米就停：在仇恨距离外，又还在 40 米视野内，能看到它回满。
+  await walkTo(page, QUIET, {
+    arriveM: 2,
+    onStep: async (p) => {
+      const now = await monsterById(page, m.id);
+      return now !== undefined && dist(now, p) >= WATCH_M;
+    },
+  });
+  await expect
+    .poll(async () => {
+      const now = await monsterById(page, m.id);
+      return now === undefined ? "不在视野" : now.hp === now.hpMax && dist(now, GRASS) <= GRASS_RADIUS_M + 2 ? "回满" : `${now.hp}/${now.hpMax} @${now.x.toFixed(1)},${now.y.toFixed(1)}`;
+    }, { timeout: RETURN_WAIT_MS, message: `回位后应在草谷刷怪带内回满；回位采样：${log}` })
+    .toBe("回满");
 });
+
+interface ReturnSample extends Pos {
+  readonly t: number;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly dJia: number;
+}
+
+/** 回位途中每 200 毫秒记一次怪的位置、生命与离甲的距离；怪连续两次不再往刷怪带走（到家或掉头）、回满或 30 秒就停。 */
+async function sampleReturn(page: Page, id: string): Promise<ReturnSample[]> {
+  const out: ReturnSample[] = [];
+  const start = Date.now();
+  let still = 0;
+  for (;;) {
+    const now = await monsterById(page, id);
+    if (now === undefined) throw new Error(`怪物回位途中离开了视野；已有采样 ${JSON.stringify(out)}`);
+    const me = await position(page);
+    const prev = out[out.length - 1];
+    still = prev !== undefined && dist(now, GRASS) >= dist(prev, GRASS) - HOMING_EPS_M ? still + 1 : 0;
+    if (still >= HOMING_CONFIRM_STEPS) return out;
+    out.push({ t: Date.now() - start, x: now.x, y: now.y, hp: now.hp, hpMax: now.hpMax, dJia: dist(now, me) });
+    if (now.hp === now.hpMax || Date.now() - start > RETURN_WAIT_MS) return out;
+    await page.waitForTimeout(RETURN_SAMPLE_MS);
+  }
+}
 
 test("第 15 步 断网 5 秒再恢复：提示重新连接中；恢复后位置、生命、技能冷却与断线前一致，没有回出生点", async () => {
   test.setTimeout(120_000);

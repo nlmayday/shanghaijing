@@ -137,6 +137,8 @@ test("第 13 步 甲乙合打同一只怪：两端生命同步下降，两端在
   const waited = (Date.now() - diedAt) / 1000;
   expect(waited, `补怪用了 ${waited.toFixed(1)} 秒`).toBeGreaterThanOrEqual(RESPAWN_MIN_S);
   expect(waited).toBeLessThanOrEqual(RESPAWN_MAX_S);
+  // 收尾回到营地安全区：不然下一次登录（之后的用例、下一轮）就站在练功点狐灵堆里，进图就被打（2026-12-02 hud-c19 因此失败）。
+  await Promise.all([reachAlive(jia, TRAIN_STAGING), reachAlive(yi, { x: TRAIN_STAGING.x, y: TRAIN_STAGING.y + 2 })]);
 });
 
 test("第 16 步 甲在另一个浏览器用同一账号登录：看到“旧设备仍在线”确认；确认后旧浏览器提示已在其他设备登录并回登录页，新浏览器进入世界", async ({ browser, request }) => {
