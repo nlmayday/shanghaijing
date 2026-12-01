@@ -341,13 +341,15 @@ assets-report: ## 列出资源清单里还是占位的资源
 
 # ---------------------------------------------------------------- 仿真
 
-sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D11）
+sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D11），CBT-B05 开局×地形×策略、跨档与 5v5 报告（P1-D18）
 	@mkdir -p $(REPORTS)/sim
 	cd server && go build -o ../$(REPORTS)/sim/shj-sim ./cmd/shj-sim
 	@for c in matrix duel rotation; do \
 		$(REPORTS)/sim/shj-sim $$c -config data/config -seed $${SEED:-1} -out $(REPORTS)/sim/$$c.md -json $(REPORTS)/sim/$$c.json || exit 1; \
 		echo "$(REPORTS)/sim/$$c.md"; \
 	done
+	$(REPORTS)/sim/shj-sim duel -b05 -config data/config -seed $${SEED:-1} -seeds $${B05_SEEDS:-200} -out $(REPORTS)/sim/b05.md -json $(REPORTS)/sim/b05.json
+	@echo "$(REPORTS)/sim/b05.md"
 
 sim-extreme: ## CBT-B03 八功法极端合法构筑 G3/G1 扫描（P1-D19），写到 reports/sim/extreme.md、.json
 	@mkdir -p $(REPORTS)/sim

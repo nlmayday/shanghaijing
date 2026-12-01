@@ -60,8 +60,26 @@ func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 	mdOut := fs.String("out", "", "write the Markdown report to this file instead of stdout")
 	var overrides multi
 	fs.Var(&overrides, "override", "key=value parameter override for this run only (repeatable)")
+	var duel *duelOpts
+	if cmd == "duel" {
+		duel = newDuelOpts(fs)
+	}
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
+	}
+	run := spec.run
+	if duel != nil {
+		seedsSet := false
+		fs.Visit(func(f *flag.Flag) { seedsSet = seedsSet || f.Name == "seeds" })
+		dr, b05Seeds, err := duel.prepare(seedsSet)
+		if err != nil {
+			fmt.Fprintf(stderr, "shj-sim duel: %v\n", err)
+			return exitUsage
+		}
+		if b05Seeds {
+			*seeds = defaultB05Seeds
+		}
+		run = func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) { return dr(e, o) }
 	}
 	if id == "" {
 		id = fs.Arg(0)
@@ -86,7 +104,7 @@ func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
 		return exitBlocked
 	}
-	rep, err := spec.run(ce, sim.CombatOptions{Seed: *seed, Seeds: *seeds, Workers: *workers}, id)
+	rep, err := run(ce, sim.CombatOptions{Seed: *seed, Seeds: *seeds, Workers: *workers}, id)
 	if err != nil {
 		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
 		return exitBlocked
