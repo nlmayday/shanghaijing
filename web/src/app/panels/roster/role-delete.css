@@ -54,6 +54,17 @@
   font-size: var(--fs-risk);
 }
 
+/* 到期时刻整段不折行（日期里的连字符处不断开）。 */
+.role-recycle__time {
+  white-space: nowrap;
+}
+
+/* 回收期中的角色不能登录：立绘褪色，一眼和可进入的角色区分开。 */
+.role-card[data-life="pending_delete"] .role-card__portrait {
+  filter: grayscale(100%);
+  opacity: 0.6;
+}
+
 .role-recycle .ui-button-wrap {
   margin-top: var(--sp-1);
 }

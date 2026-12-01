@@ -17,7 +17,7 @@ export const zhCNRoleDelete = {
   "loc.ui.role_del.note.dividend": "已确认的分红会继续发放。",
   "loc.ui.role_del.recycle_tag": "回收期中",
   "loc.ui.role_del.left": "剩余 {days} 天 {hours} 小时 {minutes} 分",
-  "loc.ui.role_del.purge_at": "到期永久删除：{at}",
+  "loc.ui.role_del.purge_at": "到期永久删除：",
   "loc.ui.role_del.restore": "恢复角色",
   "loc.ui.role_del.restore_block.no_slot": "没有空槽：先释放一个槽位再恢复。",
   "loc.ui.role_del.gallery_title.delete": "删除角色确认",

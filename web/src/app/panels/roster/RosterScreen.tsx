@@ -78,7 +78,7 @@ function RoleCard({ character, selectingId, failure, onEnter, lifecycle }: CardP
   const life = lifecycle?.roles[id];
   const pending = lifecycle !== undefined && life?.state === "pending_delete" ? { lifecycle, life } : null;
   return (
-    <Frame as="li" className="role-card" data-testid={`role-card-${id}`} data-sect={art?.tone}>
+    <Frame as="li" className="role-card" data-testid={`role-card-${id}`} data-sect={art?.tone} data-life={life?.state}>
       <div className="role-card__art" aria-hidden="true">
         {art !== null ? <ArtImage id={art.portrait} className="role-card__portrait" /> : null}
         {art !== null ? <ArtImage id={art.emblem} className="role-card__emblem" /> : null}
