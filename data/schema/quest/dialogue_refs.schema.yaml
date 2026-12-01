@@ -1,7 +1,44 @@
-# quest/dialogue_refs：对话引用。06_data/04§5–§11 没有字段清单，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# quest/dialogue_refs：对白（P2-S02；14§15 dialogue：dialogue_id、speaker、text_key、choice、skip、review、voice；14§13 对话规范）。
+# 一行是一屏：text_key 指向本地化文案，单屏不超过 70 个汉字、单次连续对话不超过 4 屏（文案长度由文案表检查，屏数由
+# CFG-X-DIALOGUE 沿 next_dialogue_id 数）。选择项必须说明是否影响任务结果（affects_outcome），不影响战力的氛围选择不能伪装成重大分支。
+# 重要演出可跳过并在图鉴回看（图鉴在 P7，本阶段 reviewable 只是标记）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [02_requirements/14§13, 02_requirements/14§15, 06_data/04§2]
+required: [speaker_npc_id, text_key, next_dialogue_id, choices, skippable, reviewable, voice_key]
+properties:
+  speaker_npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/npcs}
+  text_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  # 下一屏；null 表示本屏是连续对话的最后一屏。有 choices 时下一屏由选择决定，这里写 null。
+  next_dialogue_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/dialogue_refs
+  choices:
+    type: array
+    maxItems: 4
+    items:
+      type: object
+      additionalProperties: false
+      required: [option_id, text_key, affects_outcome, next_dialogue_id]
+      properties:
+        option_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+        text_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+        affects_outcome: {type: boolean}
+        next_dialogue_id:
+          oneOf:
+            - {type: "null"}
+            - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+          x-target: quest/dialogue_refs
+  skippable: {type: boolean}
+  reviewable: {type: boolean}
+  # 配音键；系统文案不配音写 null（14§3）。
+  voice_key:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/key}
+if: {properties: {choices: {minItems: 1}}, required: [choices]}
+then: {properties: {next_dialogue_id: {type: "null"}}}
 unevaluatedProperties: false

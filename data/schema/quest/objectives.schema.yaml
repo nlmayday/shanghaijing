@@ -1,7 +1,115 @@
-# quest/objectives：任务目标（06_data/04§9.1 目标判别联合：kill、interact、collect…）。§9.1 只列了目标类型，没有字段名，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# quest/objectives：任务目标（06_data/04§9.1 目标判别联合；14§5 目标类型与判定、14§15 quest_objective：objective_id、
+# event_type、target_filter、count、share_rule、order）。
+# 判别字段 event_type 取 §9.1 列的十种：KILL、INTERACT、COLLECT、VISIT、ESCORT、DEFEND、CRAFT、TRADE、CHOICE、MECHANIC。
+# 每种只允许对应字段（§9.1），多写别种的字段即拒绝；各种必填的字段见 allOf。字段名是草案（占位，ISS-222）。
+# 任务目标不读客户端自报进度；相同根事件对同一目标最多计数一次（14§5，运行时规则，不是配置）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§9.1]
+x-sources: [06_data/04§9.1, 02_requirements/14§5, 02_requirements/14§15]
+required: [event_type, count, share_rule, order]
+properties:
+  event_type: {enum: [KILL, INTERACT, COLLECT, VISIT, ESCORT, DEFEND, CRAFT, TRADE, CHOICE, MECHANIC]}
+  count: {type: integer, minimum: 1}
+  # 默认个人，明确标记才共享（14§5）。
+  share_rule: {enum: [PERSONAL, PARTY_SHARED]}
+  order: {type: integer, minimum: 1}
+  # KILL：取得有效奖励或贡献资格才计（召唤物和无奖励怪不计）。
+  monster_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: monster/monster_templates}
+  requires_reward_eligibility: {const: true}
+  # INTERACT：服务端交互引导点（地图 markers/INTERACT，坐标只在地图源文件）。
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  interact_marker_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: markers/INTERACT}
+  # COLLECT：合法拾取或任务生成的任务物。
+  item_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/item_templates}
+  # VISIT：进入区域或发现地标，二选一。
+  region_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/regions}
+  landmark_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/landmarks}
+  # ESCORT、DEFEND：被护送或被守护的 NPC。
+  npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/npcs}
+  checkpoint_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  # CRAFT：合法配方成功提交。
+  recipe_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: prod/craft_recipes}
+  # TRADE：交易认知，查看真实市场或完成教学托管，不要求真实购买。
+  trade_mode: {enum: [VIEW_MARKET, TUTORIAL_ESCROW]}
+  # CHOICE：选择项必须说明是否影响任务结果（14§13），断线恢复至未提交选项。
+  options:
+    type: array
+    minItems: 2
+    items:
+      type: object
+      additionalProperties: false
+      required: [option_id, text_key, affects_outcome]
+      properties:
+        option_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+        text_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+        affects_outcome: {type: boolean}
+  # MECHANIC：打断、占点、净化、分担等，必须记录机制事件 ID（14§5）。
+  mechanic_event_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+allOf:
+  - if: {properties: {event_type: {const: KILL}}, required: [event_type]}
+    then:
+      required: [monster_ids, requires_reward_eligibility]
+      properties: {map_id: false, interact_marker_id: false, item_id: false, region_id: false, landmark_id: false,
+        npc_id: false, checkpoint_count: false, duration_ms: false, recipe_id: false, trade_mode: false, options: false,
+        mechanic_event_id: false}
+  - if: {properties: {event_type: {const: INTERACT}}, required: [event_type]}
+    then:
+      required: [map_id, interact_marker_id]
+      properties: {monster_ids: false, requires_reward_eligibility: false, item_id: false, region_id: false,
+        landmark_id: false, npc_id: false, checkpoint_count: false, duration_ms: false, recipe_id: false,
+        trade_mode: false, options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: COLLECT}}, required: [event_type]}
+    then:
+      required: [item_id]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        region_id: false, landmark_id: false, npc_id: false, checkpoint_count: false, duration_ms: false,
+        recipe_id: false, trade_mode: false, options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: VISIT}}, required: [event_type]}
+    then:
+      oneOf:
+        - required: [region_id]
+          not: {required: [landmark_id]}
+        - required: [landmark_id]
+          not: {required: [region_id]}
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, npc_id: false, checkpoint_count: false, duration_ms: false, recipe_id: false,
+        trade_mode: false, options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: ESCORT}}, required: [event_type]}
+    then:
+      required: [npc_id, checkpoint_count]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, region_id: false, landmark_id: false, duration_ms: false, recipe_id: false, trade_mode: false,
+        options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: DEFEND}}, required: [event_type]}
+    then:
+      required: [npc_id, duration_ms]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, region_id: false, landmark_id: false, checkpoint_count: false, recipe_id: false,
+        trade_mode: false, options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: CRAFT}}, required: [event_type]}
+    then:
+      required: [recipe_id]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, region_id: false, landmark_id: false, npc_id: false, checkpoint_count: false,
+        duration_ms: false, trade_mode: false, options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: TRADE}}, required: [event_type]}
+    then:
+      required: [trade_mode]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, region_id: false, landmark_id: false, npc_id: false, checkpoint_count: false,
+        duration_ms: false, recipe_id: false, options: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: CHOICE}}, required: [event_type]}
+    then:
+      required: [options]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, region_id: false, landmark_id: false, npc_id: false, checkpoint_count: false,
+        duration_ms: false, recipe_id: false, trade_mode: false, mechanic_event_id: false}
+  - if: {properties: {event_type: {const: MECHANIC}}, required: [event_type]}
+    then:
+      required: [mechanic_event_id]
+      properties: {monster_ids: false, requires_reward_eligibility: false, map_id: false, interact_marker_id: false,
+        item_id: false, region_id: false, landmark_id: false, npc_id: false, checkpoint_count: false,
+        duration_ms: false, recipe_id: false, trade_mode: false, options: false}
 unevaluatedProperties: false

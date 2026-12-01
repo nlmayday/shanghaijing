@@ -6,7 +6,7 @@ $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§10.1]
 required: [bag, character_warehouse, account_warehouse, achievement_grants_capacity, ground_ttl_ms_ref,
-  buyback_list_cap_ref, buyback_ttl_ref]
+  buyback_list_cap_ref, buyback_ttl_ref, buyback_overflow_policy]
 properties:
   bag: {$ref: "#/$defs/growing_capacity"}
   character_warehouse: {$ref: "#/$defs/growing_capacity"}
@@ -27,6 +27,8 @@ properties:
       MATERIAL: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   buyback_list_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   buyback_ttl_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 回购列表超上限（30 项，24§8.2）时先进先出挤掉最早一条，不拒绝出售（DEC-2026-155，ISS-181）；出售前必须提示。
+  buyback_overflow_policy: {const: EVICT_OLDEST}
 $defs:
   growing_capacity:
     type: object

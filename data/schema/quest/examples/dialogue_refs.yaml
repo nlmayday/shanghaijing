@@ -1,16 +1,17 @@
-# 合法样例（P0-D07）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。第 1 行是顺序屏，第 2 行带选择项。
 table: dialogue_refs
-sources: [06_data/04§2]
+sources: [02_requirements/14§13, 02_requirements/14§15]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
 rows:
-  - id: quest_dialogue_refs_placeholder
-    schema_version: 1
-    content_version: 1
-    status: draft
-    display_name_key: loc.quest.dialogue_refs.name
-    owner_role: system_design
-    effective_at: "2026-11-27T00:00:00Z"
-    expires_at: null
-    environment_scope: [test]
-    server_scope: [all]
-    tags: []
-    change_id: CHG-EXAMPLE-1
+  - {"id": "dlg_mq101_1", "display_name_key": "loc.dialogue.mq101_1.name", "speaker_npc_id": "npc_qq_guard", "text_key": "loc.dialogue.mq101_1.text", "next_dialogue_id": "dlg_mq101_2", "choices": [], "skippable": true, "reviewable": true, "voice_key": "loc.dialogue.mq101_1.voice"}
+  - {"id": "dlg_mq101_2", "display_name_key": "loc.dialogue.mq101_2.name", "speaker_npc_id": "npc_qq_guard", "text_key": "loc.dialogue.mq101_2.text", "next_dialogue_id": null, "choices": [{"option_id": "go", "text_key": "loc.dialogue.mq101_2.go", "affects_outcome": false, "next_dialogue_id": null}, {"option_id": "ask", "text_key": "loc.dialogue.mq101_2.ask", "affects_outcome": false, "next_dialogue_id": null}], "skippable": true, "reviewable": true, "voice_key": null}

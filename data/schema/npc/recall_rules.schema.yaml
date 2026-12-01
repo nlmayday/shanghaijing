@@ -1,0 +1,41 @@
+# npc/recall_rules：回城读条规则（P2-S02；02_requirements/09§7 回城读条与冷却，24§3.1 归营符；DEC-2026-158、ISS-196、ISS-197）。
+# 一行一种回城方式：回城键（免费、有冷却）与归营符（同规则的读条，读条完成时才消耗物品，P2-S00 待裁决项）。
+# 数值只写参数引用。成功后的冷却设计没写（ISS-196，待设计），success_cooldown_ms_ref 写 null 表示没有成功冷却（占位）。
+# 回城快捷键默认值是客户端表现配置（ISS-197，占位 H），不进本表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/09§7, 02_requirements/24§3.1]
+required: [recall_kind, consume_item_id, channel_ms_ref, interrupt_cooldown_ms_ref, success_cooldown_ms_ref, interrupt_on,
+  destination_rule, blocked_states]
+properties:
+  recall_kind: {enum: [HOTKEY, RETURN_TALISMAN]}
+  # 归营符的物品模板；回城键写 null（免费）。
+  consume_item_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: item/item_templates
+  channel_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 被打断后的冷却（09§7：30 秒）。
+  interrupt_cooldown_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  success_cooldown_ms_ref:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 读条中移动、Esc、再按回城键都算取消（ISS-197）；受攻击与施法按 24§3.1。
+  interrupt_on:
+    type: array
+    uniqueItems: true
+    items: {enum: [MOVE, CAST, TAKE_HIT, ESCAPE_KEY, RECALL_AGAIN]}
+  destination_rule: {const: REGION_CAMP}
+  blocked_states:
+    type: array
+    uniqueItems: true
+    items: {enum: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC,
+      TRADE_TXN, MAP_CLOSING]}
+allOf:
+  - if: {properties: {recall_kind: {const: HOTKEY}}, required: [recall_kind]}
+    then: {properties: {consume_item_id: {type: "null"}}}
+    else: {properties: {consume_item_id: {type: string}}}
+unevaluatedProperties: false

@@ -16,9 +16,63 @@ properties:
   material_new: {type: integer, minimum: 0, x-unit: material}
   equipment_expected_value: {type: integer, minimum: 0, x-unit: r}
   rare_asset_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
-  item_grants: {type: array, items: {type: object}}
+  # P2-S02：item_grants 与 choice_groups 的结构（14§15 quest_reward：binding、choice、delivery；25§8 main_quest_reward：
+  # equipment_slot、fixed_grants、first_only）。delivery：DIRECT 直接入背包，背包满进奖励暂存（P2 暂存不过期）；
+  # QUEST_CONTAINER 进任务容器。字段名是草案（占位，ISS-222）。
+  item_grants:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [item_id, amount, binding, delivery]
+      properties:
+        item_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/item_templates}
+        amount: {type: integer, minimum: 1}
+        binding: {enum: [UNBOUND, CHARACTER]}
+        delivery: {enum: [DIRECT, QUEST_CONTAINER]}
+  # 门派武器等按部位和门派发放的装备（教学与 MQ101 的绑定门派武器，14§7.2）。first_only：只在第一次获得时发放。
+  equipment_grants:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [slot_id, class_rule, binding, first_only]
+      properties:
+        slot_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/slots}
+        class_rule: {enum: [CLASS_WEAPON, NONE]}
+        binding: {enum: [UNBOUND, CHARACTER]}
+        first_only: {type: boolean}
+  # 对应系统晚于本阶段的奖励（本命魂、图鉴、外观、称号）只记资格，系统上线后发放（P2-S00 待裁决项、P2-B14）。
+  entitlements:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [entitlement_kind, entitlement_ref]
+      properties:
+        entitlement_kind: {enum: [NATAL_SOUL, CODEX, COSMETIC, TITLE]}
+        entitlement_ref: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   bound_policy: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
-  choice_groups: {type: array, items: {type: object}}
+  choice_groups:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [group_id, options]
+      properties:
+        group_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+        options:
+          type: array
+          minItems: 2
+          items:
+            type: object
+            additionalProperties: false
+            required: [item_id, amount, binding, delivery]
+            properties:
+              item_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/item_templates}
+              amount: {type: integer, minimum: 1}
+              binding: {enum: [UNBOUND, CHARACTER]}
+              delivery: {enum: [DIRECT, QUEST_CONTAINER]}
   source_class: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   # 预算账户，可带“/”分隔的修为账户（如 BUD-QUEST/CULT-QUEST，§9.2）。
   budget_id:

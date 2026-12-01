@@ -40,6 +40,8 @@ type Targets struct {
 		Main string `json:"main"`
 		Side string `json:"side"`
 	} `json:"quest_types"`
+	// UnlockIDs is the closed vocabulary of non-skill realm_nodes.unlock_ids (P2-S02).
+	UnlockIDs        []string `json:"unlock_ids"`
 	QuestSubBudgets  []string `json:"quest_sub_budgets"`
 	QuestBudgetIDs   []string `json:"quest_budget_ids"`
 	PassCultivation  []string `json:"pass_cultivation_fields"`

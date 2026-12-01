@@ -1,0 +1,17 @@
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。第 1 行强制教学，第 2 行可跳过教学。
+table: tutorial_flows
+sources: [02_requirements/14§7.2, 02_requirements/14§7.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "tut_forced", "display_name_key": "loc.tutorial.forced.name", "mode": "FORCED", "unlock_node": null, "time_limit_ms_ref": "param:QUEST-TUTORIAL-V1/forced_time_limit_ms", "skip_all_allowed": true, "item_skip_allowed": false, "replayable": true, "skip_grant_bundle_id": "qr_mq101", "penalty_on_fail": "NONE"}
+  - {"id": "tut_compare", "display_name_key": "loc.tutorial.compare.name", "mode": "OPTIONAL", "unlock_node": 3, "time_limit_ms_ref": null, "skip_all_allowed": false, "item_skip_allowed": true, "replayable": true, "skip_grant_bundle_id": null, "penalty_on_fail": "NONE"}

@@ -1,16 +1,16 @@
-# 合法样例（P0-D07）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。
 table: portals
-sources: [06_data/04§2]
+sources: [02_requirements/09]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
 rows:
-  - id: world_portals_placeholder
-    schema_version: 1
-    content_version: 1
-    status: draft
-    display_name_key: loc.world.portals.name
-    owner_role: system_design
-    effective_at: "2026-11-27T00:00:00Z"
-    expires_at: null
-    environment_scope: [test]
-    server_scope: [all]
-    tags: []
-    change_id: CHG-EXAMPLE-1
+  - {"id": "portal_qq_to_city", "display_name_key": "loc.world.portal.qq_to_city", "portal_id": "portal_qq_to_city", "map_id": "w01", "gate_marker_id": "gate_to_city", "destination_map_id": "shanhai_city", "arrival_point_id": "city_gate_arrival", "blocked_states": ["IN_COMBAT", "EXTRACTING"]}

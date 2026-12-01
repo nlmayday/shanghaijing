@@ -1,7 +1,76 @@
-# item/item_templates：物品模板（06_data/04§2 CFG-ITEM 列名）。06_data/04§5–§11 没有字段清单
-# （§2.1 只提到 item_templates.bound_policy，未给类型与取值），补齐前只建带公共元数据的骨架（data/README.md §10）。
+# item/item_templates：非装备物品模板——材料、消耗品、任务物（P2-S02）。装备走 item/equipment_templates，实例类对象是业务数据。
+# 依据：02_requirements/15§6.1（堆叠与任务容器）、24§3.1（补给品）、24§7.2（出售与回收）、14§14（任务物）。
+# 06_data/04 没给字段清单（§2.1 只提到 bound_policy），字段名与取值码是草案（占位），登记见 ISS-222。
+# 药品效果的数值写在 skill/effects（5 秒内按最大 HP 比例逐秒恢复），这里只引用 effect_id。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [02_requirements/15§6.1, 02_requirements/24§3.1, 02_requirements/24§7.2, 02_requirements/14§14]
+x-primary: template_id
+required: [template_id, category, container, stack_limit_count, bound_policy, tradable, droppable, sellable_to_npc]
+properties:
+  template_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  category: {enum: [MATERIAL, CONSUMABLE, QUEST_ITEM]}
+  # 任务物进独立任务容器，不占普通格（15§6.1、14§14）。
+  container: {enum: [BAG, QUEST]}
+  # 常规材料 999、药品与消耗品 99、任务物 999（15§6.1）。
+  stack_limit_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  # 购买即角色绑定（24§3.1）；不同绑定状态永不自动混堆。
+  bound_policy: {enum: [UNBOUND, CHARACTER_ON_ACQUIRE]}
+  tradable: {type: boolean}
+  droppable: {type: boolean}
+  # 购买即绑定的商品卖回价格为 0、不收购（24§7）；任务物拒绝收购。
+  sellable_to_npc: {type: boolean}
+  # 药品一至五阶对应五大境界（24§3.1）。
+  realm_tier: {type: integer, minimum: 1, maximum: 5}
+  use_kind: {enum: [RECOVER_HP, RECOVER_MP, RETURN_CAMP, MARK_POSITION]}
+  use_effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/effects}
+  # 药品共享 30 秒药品冷却（24§3.1），冷却组取 05§10.4 的消耗品组。
+  cooldown_group: {const: CONSUMABLE}
+  cooldown_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 归营符的引导读条（24§3.1：10 秒）。
+  channel_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 任务物：所属任务与任务结束后的处理（14§14“按配置删除”）。
+  quest_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/quests}
+  on_quest_end: {enum: [DELETE, KEEP]}
+  icon_asset_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+allOf:
+  - if: {properties: {category: {const: QUEST_ITEM}}, required: [category]}
+    then:
+      required: [quest_id, on_quest_end]
+      properties:
+        container: {const: QUEST}
+        tradable: {const: false}
+        droppable: {const: false}
+        sellable_to_npc: {const: false}
+    else:
+      properties:
+        container: {const: BAG}
+      not:
+        anyOf:
+          - {required: [quest_id]}
+          - {required: [on_quest_end]}
+  - if: {properties: {category: {const: CONSUMABLE}}, required: [category]}
+    then:
+      required: [use_kind, cooldown_group, cooldown_ms_ref]
+    else:
+      not:
+        anyOf:
+          - {required: [use_kind]}
+          - {required: [use_effect_id]}
+          - {required: [cooldown_group]}
+          - {required: [cooldown_ms_ref]}
+          - {required: [channel_ms_ref]}
+          - {required: [realm_tier]}
+  - if: {properties: {use_kind: {enum: [RECOVER_HP, RECOVER_MP]}}, required: [use_kind]}
+    then:
+      required: [realm_tier, use_effect_id]
+  - if: {properties: {use_kind: {const: RETURN_CAMP}}, required: [use_kind]}
+    then:
+      required: [channel_ms_ref]
+  - if: {properties: {bound_policy: {const: CHARACTER_ON_ACQUIRE}}, required: [bound_policy]}
+    then:
+      properties:
+        tradable: {const: false}
+        sellable_to_npc: {const: false}
 unevaluatedProperties: false

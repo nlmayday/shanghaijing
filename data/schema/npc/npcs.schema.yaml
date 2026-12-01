@@ -1,15 +1,18 @@
 # npc/npcs：NPC（06_data/04§9.3；§2.1 NPC 专项§11 npc_definition，字段取并集：npc_id、region、position、faction、
 # service_ids、risk_state、visual_id）。阵营、风险状态没有取值清单，暂写大写码。
+# P2-S02：NPC 站位（DEC-2026-107③，坐标只在地图源文件）：map_id 加 stand_marker_id，指向该图 markers 里 marker_type=NPC 的点位
+# （x-map-ref，CFG-X-MAP-REFS）；24§11 的 position 由它取代，不再写坐标。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§9.3, 06_data/04§2.1]
 x-primary: npc_id
-required: [npc_id, region, position, faction, service_ids, risk_state, visual_id]
+required: [npc_id, region, map_id, stand_marker_id, faction, service_ids, risk_state, visual_id]
 properties:
   npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   region: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/regions}
-  position: {$ref: ../_common/types.schema.yaml#/$defs/position}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  stand_marker_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: markers/NPC}
   faction: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   service_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/shops}
   risk_state: {$ref: ../_common/types.schema.yaml#/$defs/code_id}

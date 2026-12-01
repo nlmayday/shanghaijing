@@ -1,0 +1,15 @@
+# 合法样例（P2-S02）：结构示范。开关为真的行只含 dev、test 环境。
+table: temp_breakthrough
+sources: [docs/tasks/P2/README.md]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "temp_lianqi_to_zhuji", "display_name_key": "loc.realm.temp_breakthrough.name", "environment_scope": ["dev", "test"], "enabled": true, "from_node_ids": [4], "requires_full_cultivation": true}

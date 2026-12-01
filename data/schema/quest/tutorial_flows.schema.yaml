@@ -1,0 +1,47 @@
+# quest/tutorial_flows：教学流程（P2-S02；14§7.2 0–3 分钟强制教学、14§7.3 按节点解锁的可跳过教学；DEC-2026-157、ISS-189–195）。
+# 强制教学一条（mode=FORCED）：不挂解锁节点、有总时长上限、可一键跳过并发放同等绑定基础装备（不发额外资源，奖励包见
+# skip_grant_bundle_id）。可跳过教学各一条（mode=OPTIONAL）：到 unlock_node 才触发、可单项跳过、可重看、无失败惩罚。
+# “属性比较”“分解与锁定”两条的解锁节点设计没写，暂按炼气后期（节点 3）占位（ISS-193）；强制教学“2:30–3:00 跳过说明”含义待设计（ISS-194）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/14§7.2, 02_requirements/14§7.3, 02_requirements/14§15]
+required: [mode, unlock_node, time_limit_ms_ref, skip_all_allowed, item_skip_allowed, replayable, skip_grant_bundle_id,
+  penalty_on_fail]
+properties:
+  mode: {enum: [FORCED, OPTIONAL]}
+  unlock_node:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 1, maximum: 20}
+  # 强制教学总时长上限 3 分钟，写参数引用；可跳过教学不限时。
+  time_limit_ms_ref:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  skip_all_allowed: {type: boolean}
+  item_skip_allowed: {type: boolean}
+  replayable: {type: boolean}
+  skip_grant_bundle_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/reward_bundles
+  penalty_on_fail: {const: NONE}
+allOf:
+  - if: {properties: {mode: {const: FORCED}}, required: [mode]}
+    then:
+      properties:
+        unlock_node: {type: "null"}
+        time_limit_ms_ref: {type: string}
+        skip_all_allowed: {const: true}
+        skip_grant_bundle_id: {type: string}
+    else:
+      properties:
+        unlock_node: {type: integer}
+        time_limit_ms_ref: {type: "null"}
+        skip_all_allowed: {const: false}
+        item_skip_allowed: {const: true}
+        replayable: {const: true}
+        skip_grant_bundle_id: {type: "null"}
+unevaluatedProperties: false

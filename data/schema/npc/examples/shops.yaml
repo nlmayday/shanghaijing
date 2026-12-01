@@ -1,4 +1,4 @@
-# 合法样例（P0-D07）：结构示范，取值不是正式数据。
+# 合法样例（P0-D07，P2-S02 更新）：结构示范，取值不是正式数据。
 table: shops
 sources: [02_requirements/24§11]
 defaults:
@@ -13,4 +13,5 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "svc_potion_shop", "display_name_key": "loc.npc.svc.potion_shop", "service_id": "svc_potion_shop", "type": "SHOP", "distance": 3, "state_requirements": ["OUT_OF_COMBAT"], "permission": "ALL", "error_text": "loc.npc.error.too_far"}
+  - {"id": "svc_potion_shop", "display_name_key": "loc.npc.svc.potion_shop", "service_id": "svc_potion_shop", "type": "SHOP", "distance": 3, "state_requirements": ["OUT_OF_COMBAT", "ALIVE", "NO_OPEN_ASSET_TRANSACTION"], "permission": "ALL", "error_text": "loc.npc.error.too_far", "purchase_undo_window_ms_ref": "param:NPC-SHOP-V1/undo_window_ms"}
+  - {"id": "svc_city_transport", "display_name_key": "loc.npc.svc.city_transport", "service_id": "svc_city_transport", "type": "TRANSPORT", "distance": 3, "state_requirements": ["OUT_OF_COMBAT", "ALIVE", "NOT_MAP_TRANSFER"], "permission": "ALL", "error_text": "loc.npc.error.too_far"}

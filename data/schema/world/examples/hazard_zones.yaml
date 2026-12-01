@@ -1,0 +1,16 @@
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。
+table: hazard_zones
+sources: [06_data/04§8.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "hz_deep_marsh", "display_name_key": "loc.world.hazard.deep_marsh", "hazard_id": "hz_deep_marsh", "kind": "SLOW_ZONE", "apply_effect_id": "eff_deep_marsh_slow", "applies_to": ["PLAYER"]}

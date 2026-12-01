@@ -13,4 +13,4 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "mq101", "display_name_key": "loc.quest.mq101.name", "quest_id": "mq101", "version": 1, "type": "MAIN", "prerequisites": [], "accept_sources": ["AUTO_ON_CREATE"], "objective_ids": ["obj_mq101_kill"], "choice_ids": [], "completion": "ALL_OBJECTIVES", "failure": "NONE", "abandon": "NOT_ALLOWED", "retry": "ALWAYS", "reward_bundle_id": "qr_mq101", "dialogue_keys": ["loc.quest.mq101.talk_1"], "world_state_effects": [], "party_share_rule": "SHARE_KILLS", "migration_rule": "KEEP_PROGRESS"}
+  - {"id": "mq101", "display_name_key": "loc.quest.mq101.name", "quest_id": "mq101", "version": 1, "type": "MAIN", "repeat": "NONE", "prerequisites": [], "accept_sources": ["AUTO_ON_CREATE"], "objective_ids": ["obj_mq101_kill"], "choice_ids": [], "completion": "ALL_OBJECTIVES", "failure": "NONE", "abandon": "NOT_ALLOWED", "retry": "ALWAYS", "reward_bundle_id": "qr_mq101", "dialogue_keys": ["loc.quest.mq101.talk_1"], "world_state_effects": [], "party_share_rule": "SHARE_KILLS", "migration_rule": "KEEP_PROGRESS"}

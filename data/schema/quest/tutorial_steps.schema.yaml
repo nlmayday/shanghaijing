@@ -1,0 +1,48 @@
+# quest/tutorial_steps：教学步骤（P2-S02；14§15 tutorial_step：step_id、trigger、input_gate、hint、timeout、recovery、telemetry；
+# 协议 world_progress.proto TutorialStep；DEC-2026-157②、ISS-189、ISS-195）。
+# - hud_elements：本步可见的 HUD 元素 ID，强制教学（mode=FORCED）必填且非空，可跳过教学（OPTIONAL）必须为空（不限制 HUD）。
+#   取值是客户端 HUD 元素表（world_progress.proto 注释的 12 个 ID）；客户端表增减时在 docs/tasks/P2/C.md 他方请求里同步。
+# - 世界标记用地图 markers 的点位 ID（world_marker_ids，加 map_id），服务端换成毫米坐标下发；坐标不写进配置（DEC-2026-107③、ISS-195）。
+# - trigger、completion、input_gate、recovery 的取值是 14§7.2 表各列的草案码（占位，ISS-223）。
+# 步骤的 mode 必须等于所属流程的 mode（CFG-X-TUTORIAL）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/14§7.2, 02_requirements/14§15]
+required: [flow_id, order, mode, trigger, completion, input_gate, title_key, hint_key, hud_elements, highlights, timeout_ms,
+  recovery, telemetry_event]
+properties:
+  flow_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/tutorial_flows}
+  order: {type: integer, minimum: 1}
+  mode: {enum: [FORCED, OPTIONAL]}
+  trigger: {enum: [ENTER_WORLD, PREVIOUS_STEP_DONE, NODE_UNLOCKED, QUEST_STARTED]}
+  completion: {enum: [ENTER_RADIUS, LEGAL_KILL, EQUIP_SUCCESS, SKILL_HIT_AND_KILL, SUBMIT_DIALOGUE, PANEL_ACTION]}
+  input_gate: {enum: [NONE, MOVE_ONLY, BASIC_ATTACK, PICKUP_AND_BAG, SKILLS, DIALOGUE]}
+  title_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  hint_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  hud_elements:
+    type: array
+    uniqueItems: true
+    items: {enum: [self, self-status, safe-zone, quest-tracker, target, target-cycle, minimap, settings, recall, net,
+      skill-basic, skills]}
+  highlights:
+    type: array
+    uniqueItems: true
+    items: {enum: [HUD, MOVE, WORLD]}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  world_marker_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-map-ref: markers/LANDMARK}
+  # 步骤超时（毫秒）；null 表示不超时。
+  timeout_ms:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  # 恢复方式（14§7.2“恢复”列）：重连留在本步、怪物丢失 5 秒重生、背包满直入教学暂存。
+  recovery: {enum: [RESUME_STEP, RESPAWN_TARGET, TO_TUTORIAL_STAGING]}
+  telemetry_event: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
+dependentRequired:
+  world_marker_ids: [map_id]
+allOf:
+  - if: {properties: {mode: {const: FORCED}}, required: [mode]}
+    then: {properties: {hud_elements: {minItems: 1}}}
+    else: {properties: {hud_elements: {maxItems: 0}}}
+unevaluatedProperties: false

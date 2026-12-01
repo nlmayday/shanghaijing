@@ -1,16 +1,33 @@
 # npc/transport：传送路线（06_data/04§9.3；§2.1 NPC 专项§11 transport_route：origin、destination、discovery_required、
-# cost、blocked_states、spawn_id）。费用的取值读 NPC 专项，暂写参数引用。
+# cost、blocked_states、spawn_id）。费用的取值读 NPC 专项，写参数引用。
+# P2-S02：
+# - requires_landmark_id：目的地营地的界碑（world/landmarks，is_waystone=true）；“第一次徒步到达并激活界碑后才开放”（24§6.1）。
+#   discovery_required=true 时必填，DEC-2026-158⑥：未发现优先于其他禁止原因。
+# - r_source：传送费 ceil(50×r_destination)（24§6.1）；任一营地传回山海城固定取倍率 1（FIXED_ONE，山海城不属区域境界）。
+# - blocked_states：24§6.2 的禁止状态封闭清单；fee_waived_for：不收费但记录来源的情形（24§6.1）。
+# - spawn_id：落点，是目的地图 spawn_points 的 ID（跨图引用，CFG-X-PORTAL 检查，坐标只在地图源文件）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§9.3, 06_data/04§2.1]
-required: [origin, destination, discovery_required, cost, blocked_states, spawn_id]
+x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§6]
+required: [origin, destination, discovery_required, cost, r_source, blocked_states, fee_waived_for, spawn_id]
 properties:
   origin: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
   destination: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
   discovery_required: {type: boolean}
+  requires_landmark_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/landmarks}
   cost: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
-  blocked_states: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
-  # 落点；点位表文档没有给，暂写点位码。
-  spawn_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  r_source: {enum: [DESTINATION_REGION, FIXED_ONE]}
+  blocked_states:
+    type: array
+    uniqueItems: true
+    items: {enum: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC,
+      TRADE_TXN, MAP_CLOSING]}
+  fee_waived_for:
+    type: array
+    uniqueItems: true
+    items: {enum: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY]}
+  spawn_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+if: {properties: {discovery_required: {const: true}}, required: [discovery_required]}
+then: {required: [requires_landmark_id]}
 unevaluatedProperties: false

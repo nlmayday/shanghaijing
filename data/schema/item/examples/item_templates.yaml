@@ -1,16 +1,19 @@
-# 合法样例（P0-D04）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。四行依次为药品、归营符、材料、任务物。
 table: item_templates
-sources: [06_data/04§2]
+sources: [02_requirements/15§6.1, 02_requirements/24§3.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
 rows:
-  - id: item_placeholder
-    schema_version: 1
-    content_version: 1
-    status: draft
-    display_name_key: loc.item.placeholder.name
-    owner_role: system_design
-    effective_at: "2026-11-27T00:00:00Z"
-    expires_at: null
-    environment_scope: [test]
-    server_scope: [all]
-    tags: []
-    change_id: CHG-EXAMPLE-1
+  - {"id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "template_id": "item_hp_potion", "category": "CONSUMABLE", "container": "BAG", "stack_limit_count": 99, "bound_policy": "CHARACTER_ON_ACQUIRE", "tradable": false, "droppable": true, "sellable_to_npc": false, "realm_tier": 1, "use_kind": "RECOVER_HP", "use_effect_id": "eff_potion_hp", "cooldown_group": "CONSUMABLE", "cooldown_ms_ref": "param:ITEM-CONSUMABLES-V1/potion_cooldown_ms"}
+  - {"id": "item_return_talisman", "display_name_key": "loc.item.return_talisman.name", "template_id": "item_return_talisman", "category": "CONSUMABLE", "container": "BAG", "stack_limit_count": 20, "bound_policy": "CHARACTER_ON_ACQUIRE", "tradable": false, "droppable": true, "sellable_to_npc": false, "use_kind": "RETURN_CAMP", "cooldown_group": "CONSUMABLE", "cooldown_ms_ref": "param:ITEM-CONSUMABLES-V1/potion_cooldown_ms", "channel_ms_ref": "param:NPC-RECALL-V1/talisman_channel_ms"}
+  - {"id": "item_qingshi_sand", "display_name_key": "loc.item.qingshi_sand.name", "template_id": "item_qingshi_sand", "category": "MATERIAL", "container": "BAG", "stack_limit_count": 999, "bound_policy": "UNBOUND", "tradable": false, "droppable": true, "sellable_to_npc": false}
+  - {"id": "item_fox_fire_trace", "display_name_key": "loc.item.fox_fire_trace.name", "template_id": "item_fox_fire_trace", "category": "QUEST_ITEM", "container": "QUEST", "stack_limit_count": 999, "bound_policy": "CHARACTER_ON_ACQUIRE", "tradable": false, "droppable": false, "sellable_to_npc": false, "quest_id": "mq101", "on_quest_end": "DELETE"}

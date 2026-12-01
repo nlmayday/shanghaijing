@@ -36,6 +36,9 @@ func Default() *Registry {
 	for _, c := range secondBatch() {
 		r.Register(c)
 	}
+	for _, c := range p2s02Batch() {
+		r.Register(c)
+	}
 	return r
 }
 
