@@ -27,7 +27,7 @@ LICENSES = ROOT / "ASSET_LICENSES.csv"
 
 NAME_RE = re.compile(
     r"^(?P<id>[A-Z]{2,4}_[A-Z0-9]+_[A-Z0-9]+_"
-    r"(?P<type>ICON|ART|PORTRAIT|BUST|ILLUST|CONCEPT|EMBLEM|DECOR|GROUND|LANDMARK)_V(?P<ver>\d{3}))\.png$"
+    r"(?P<type>ICON|ART|PORTRAIT|BUST|ILLUST|CONCEPT|ATLAS|EMBLEM|DECOR|GROUND|LANDMARK)_V(?P<ver>\d{3}))\.png$"
 )
 ICON_SIZE = 512
 SAFE_MARGIN_RATIO = 0.12  # 03_content/13：12% 安全边
@@ -111,6 +111,10 @@ def check_file(path: Path, licensed: set[str]) -> list[str]:
         # 场景与玩法概念图（docs/tasks/P6/E.md P6-E05）：可不透明，长边不少于 1536
         if long_edge < ART_MIN_LONG_EDGE:
             problems.append(f"概念图长边不少于 {ART_MIN_LONG_EDGE}，实际 {long_edge}")
+    elif kind == "ATLAS":
+        # 地表平铺图集（docs/tasks/P1/E.md P1-E06）：可不透明，宽高都是 512 的整数倍（每格 512×512）
+        if img.size[0] % ICON_SIZE or img.size[1] % ICON_SIZE:
+            problems.append(f"图集宽高应为 {ICON_SIZE} 的整数倍，实际 {img.size[0]}×{img.size[1]}")
     elif kind == "ART":
         if long_edge < ART_MIN_LONG_EDGE:
             problems.append(f"原画长边不少于 {ART_MIN_LONG_EDGE}，实际 {long_edge}")
