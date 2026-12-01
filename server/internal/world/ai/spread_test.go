@@ -1,6 +1,7 @@
 package ai_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
@@ -191,14 +192,59 @@ func checkBodyFloor(t *testing.T, ds []int64) {
 	}
 }
 
-// A lone monster already 0.3 m from the player (it was walked into) steps
-// out to the body distance before it strikes, and still strikes.
-func TestContactSingleOverlappingMonsterStepsOut(t *testing.T) {
-	g := newSpreadRig(t, contactRules, flat{}, []geom.Pt{{X: centre.X + 300, Y: centre.Y}})
-	ds, struck := strikeDistances(g, 100)
-	checkBodyFloor(t, ds)
-	if !struck[g.mobs[0].ID] {
-		t.Fatal("the monster never struck")
+// A player who walks into a monster's body does not push it away and does
+// not make it step back (that would let a player stand inside a monster
+// and never be hit): inside its range it strikes where it stands.
+func TestContactOverlappingMonsterStrikesInPlace(t *testing.T) {
+	at := geom.Pt{X: centre.X + 300, Y: centre.Y}
+	g := newSpreadRig(t, contactRules, flat{}, []geom.Pt{at})
+	cast := g.tick()
+	if !cast[g.mobs[0].ID] {
+		t.Fatal("the overlapping monster did not strike on the first tick")
+	}
+	for range 40 {
+		g.tick()
+	}
+	if p := g.mobs[0].Move.Pos(); p != at {
+		t.Fatalf("the monster moved from %v to %v", at, p)
+	}
+}
+
+// walkInto moves the player step mm towards m (onto it at the end).
+func walkInto(pl, m *entity.Entity, step int64) {
+	v := geom.Sub(m.Move.Pos(), pl.Move.Pos())
+	d2 := geom.Dot(v, v)
+	if d2 <= step*step {
+		pl.Move.Place(m.Move.Pos())
+		return
+	}
+	d := math.Sqrt(float64(d2))
+	p := pl.Move.Pos()
+	pl.Move.Place(geom.Pt{X: p.X + int64(float64(v.X)*float64(step)/d), Y: p.Y + int64(float64(v.Y)*float64(step)/d)})
+}
+
+// A player who keeps walking into the monster for 10 s is struck as often
+// as one standing at a normal distance.
+func TestContactPlayerWalkingInGetsStruckAsOften(t *testing.T) {
+	count := func(approach bool) int {
+		g := newSpreadRig(t, contactRules, flat{}, []geom.Pt{{X: centre.X + 1500, Y: centre.Y}})
+		n := 0
+		for range 200 { // 10 s of 50 ms ticks
+			if approach {
+				walkInto(g.pl, g.mobs[0], 150)
+			}
+			if g.tick()[g.mobs[0].ID] {
+				n++
+			}
+		}
+		return n
+	}
+	normal, walking := count(false), count(true)
+	if normal == 0 {
+		t.Fatal("the control monster never struck")
+	}
+	if walking != normal {
+		t.Fatalf("a player walking into the monster was struck %d times in 10 s, a player at a normal distance %d", walking, normal)
 	}
 }
 
