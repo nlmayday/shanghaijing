@@ -1,5 +1,6 @@
 // 烘焙产物 map.bake.json 的客户端读取与判定（data/maps/README.md §4、§4.5）。
 // 站立与穿越判定全用整数毫米和边表，与服务端同一条规则；网格只给寻路用。
+import { parseGround } from "./bake-ground";
 import type { BakedArea, BakedBlocker, BakedMap, BakedSpawnCircle, Edge } from "./bake-types";
 
 type Raw = Record<string, unknown>;
@@ -111,6 +112,7 @@ export function parseBakedMap(raw: unknown): BakedMap {
       xMm: int(obj(z, "spawn_point")["x_mm"], `spawn_points[${i}].x_mm`),
       yMm: int(obj(z, "spawn_point")["y_mm"], `spawn_points[${i}].y_mm`),
     })),
+    ground: parseGround(o["ground"]),
   };
 }
 

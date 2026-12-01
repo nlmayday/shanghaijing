@@ -36,6 +36,29 @@ export interface BakedSpawnPoint {
   readonly yMm: number;
 }
 
+export type PointMm = readonly [x: number, y: number];
+
+/** 地表材质（grass、dirt、stone、shallow_water 等；客户端不认识的按默认材质画）。只用于画面。 */
+export interface BakedGroundArea {
+  readonly material: string;
+  /** 逆时针多边形。 */
+  readonly pointsMm: readonly PointMm[];
+}
+
+export interface BakedGroundPath {
+  readonly material: string;
+  readonly pointsMm: readonly PointMm[];
+  /** 整条带宽。 */
+  readonly widthMm: number;
+}
+
+/** 地表材质层（P1-C20）：defaultMaterial 铺满，再依次盖 areas、paths。 */
+export interface BakedGround {
+  readonly defaultMaterial: string;
+  readonly areas: readonly BakedGroundArea[];
+  readonly paths: readonly BakedGroundPath[];
+}
+
 export interface BakedMap {
   readonly mapId: string;
   readonly navmeshVersion: number;
@@ -55,4 +78,5 @@ export interface BakedMap {
   /** 只含启用的刷怪圈。 */
   readonly spawnCircles: readonly BakedSpawnCircle[];
   readonly spawnPoints: readonly BakedSpawnPoint[];
+  readonly ground: BakedGround;
 }
