@@ -63,7 +63,10 @@ export interface BudgetUnit {
   readonly name: string;
   readonly category: string;
   readonly chunks: readonly string[];
+  /** 打开时实际新增下载量（预算按它判）。 */
   readonly gzipBytes: number;
+  /** 懒加载入口单独加载时的大小：只减首屏、不减引用方已下载的部分。共用模块越长越大时这一列会涨（总指挥 2026-12-02）。 */
+  readonly standaloneGzipBytes?: number;
   readonly limitGzipBytes: number | null;
   readonly marginBytes: number | null;
 }
@@ -207,8 +210,10 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
       continue;
     }
     const loaded = loadedBefore(chunk.fileName, manifest.chunks, byName, isOwned);
-    const own = new Set([...staticClosure(chunk.fileName, byName, isOwned)].filter((n) => n === chunk.fileName || (!firstScreen.has(n) && !loaded.has(n))));
-    units.push(makeUnit(facade, cat, own, byName));
+    const closure = [...staticClosure(chunk.fileName, byName, isOwned)];
+    const own = new Set(closure.filter((n) => n === chunk.fileName || (!firstScreen.has(n) && !loaded.has(n))));
+    const standalone = closure.filter((n) => n === chunk.fileName || !firstScreen.has(n));
+    units.push({ ...makeUnit(facade, cat, own, byName), standaloneGzipBytes: sumGzip(standalone, byName) });
   }
 
   if (config.preLogin) units.push(preLoginUnit(config.preLogin, units, byName, errors));
@@ -227,7 +232,8 @@ export function formatReport(report: BudgetReport): string {
   const kb = (n: number): string => (n / 1024).toFixed(1);
   const lines = report.units.map((u) => {
     const limit = u.limitGzipBytes === null ? "不计预算" : `上限 ${kb(u.limitGzipBytes)} KB，余量 ${kb(u.marginBytes ?? 0)} KB`;
-    return `${u.category.padEnd(12)} ${kb(u.gzipBytes).padStart(7)} KB  ${limit}  ${u.name}`;
+    const alone = u.standaloneGzipBytes === undefined ? "" : `（新增下载；单独 ${kb(u.standaloneGzipBytes)} KB）`;
+    return `${u.category.padEnd(12)} ${kb(u.gzipBytes).padStart(7)} KB${alone}  ${limit}  ${u.name}`;
   });
   return ["包体积（gzip 后）：", ...lines].join("\n");
 }

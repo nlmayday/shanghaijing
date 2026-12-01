@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkBudget, type BudgetConfig, type BuildManifest } from "./check-budget.ts";
+import { checkBudget, formatReport, type BudgetConfig, type BuildManifest } from "./check-budget.ts";
 
 const fixturePath = fileURLToPath(new URL("./fixtures/budget-manifest.json", import.meta.url));
 const scriptPath = fileURLToPath(new URL("./check-budget.ts", import.meta.url));
@@ -140,6 +140,13 @@ describe("包体积预算", () => {
     expect(unit?.chunks).toEqual(["assets/GameMap-g.js", "assets/map-only-h.js"]);
     expect(unit?.gzipBytes).toBe(9000);
     expect(report.errors).toEqual([]);
+    // 总指挥 2026-12-02：另打一列“单独加载时的大小”（只减首屏），共用模块越长越大能看出来；预算仍按“打开时实际新增下载量”判。
+    // 单独加载要连世界模块及其静态导入链一起下载，所以比新增下载量大得多。
+    const worldPage = manifest.chunks.find((c) => c.fileName === "assets/WorldPage-b.js");
+    expect(unit?.standaloneGzipBytes ?? 0).toBeGreaterThanOrEqual(9000 + (worldPage?.gzipBytes ?? 0));
+    const line = formatReport(report).split("\n").find((l) => l.includes("GameMapWindow"));
+    expect(line).toContain("新增下载");
+    expect(line).toContain("单独");
   });
 
   it("面板同时被首屏和世界模块懒加载时，只减去两者都已下载的部分（取交集，偏保守）", () => {
