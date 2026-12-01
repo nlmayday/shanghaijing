@@ -11,7 +11,21 @@ export const VIEWPORTS = [
   { tag: "1280x720", size: { width: 1280, height: 720 } },
 ] as const;
 
+/** 截图前等页面上的美术图都加载完（立绘、主视觉按需懒加载，不等会截到空底）；最多等 timeoutMs。 */
+async function artSettled(page: Page, timeoutMs = 10_000): Promise<void> {
+  await page
+    .waitForFunction(
+      () =>
+        document.querySelectorAll('.ui-art[data-asset-state="loading"]').length === 0 &&
+        Array.from(document.images).every((img) => img.complete),
+      undefined,
+      { timeout: timeoutMs },
+    )
+    .catch(() => undefined);
+}
+
 export async function shot(page: Page, name: string): Promise<void> {
   mkdirSync(SHOT_DIR, { recursive: true });
+  await artSettled(page);
   await page.screenshot({ path: `${SHOT_DIR}${name}.png` });
 }
