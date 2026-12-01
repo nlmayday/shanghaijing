@@ -3,12 +3,13 @@
 import { useState, type ReactElement } from "react";
 import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { Button, ItemSlot, Tabs, TextField, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, Icon, ItemSlot, Tabs, TextField, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { WINDOW_SIZE } from "../window-layout";
 import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter, type BagItem, type BagView } from "./bag-model";
 import "./bag.css";
 
-/** 窗口宽度（设计单位，HUD 的 1280×720 设计视口）：八列格子加内边距。 */
-const WIDTH_U = 430;
+/** 窗口尺寸（设计单位）：默认落点按它避开 HUD；格子区在窗口里滚动。 */
+const SIZE = WINDOW_SIZE.bag;
 
 export interface BagWindowProps {
   readonly phase: "loading" | "ready" | "error" | "disabled";
@@ -24,7 +25,7 @@ export interface BagWindowProps {
 }
 
 export function BagWindow(props: BagWindowProps): ReactElement {
-  const common = { title: tb("loc.ui.bag.title"), initial: props.initial, widthU: WIDTH_U, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title: tb("loc.ui.bag.title"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
@@ -123,7 +124,7 @@ function Grid({ bag, filter, onClear }: GridProps): ReactElement {
   return (
     <div className="bag__grid" role="group" aria-label={tb("loc.ui.bag.grid")} data-testid="bag-grid">
       {shown.map((item) => (
-        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} />
+        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />} />
       ))}
       {Array.from({ length: blanks }, (_, i) => (
         <ItemSlot key={`blank-${i}`} view="empty" />

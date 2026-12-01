@@ -1,5 +1,6 @@
 // 背包外壳的视图模型（P2 界面骨架，UI-BAG-001）。字段是界面要显示的东西，全部由服务端资产视图给出；
 // P2-C01 资产状态层落地后由它填充，这里不做任何资产写入。筛选只改显示，不改实例位置（02_requirements/15 §6.2）。
+import type { ResourceId } from "../../../assets/manifest";
 import type { QualityId } from "../../../ui";
 
 /** 普通背包格里的品类（任务物品在独立容器，货币在钱包，都不占格：02_requirements/15 §6.1）。 */
@@ -14,6 +15,8 @@ export interface BagItem {
   readonly count: number;
   readonly bound: boolean;
   readonly locked: boolean;
+  /** 物品图标的资源 ID（由物品模板配置给出）；没有时只显示品阶框。 */
+  readonly iconId?: ResourceId;
 }
 
 /** 容量来源：基础、境界突破赠送、付费便利扩展（DEC-2026-024）。数值由服务端给出。 */

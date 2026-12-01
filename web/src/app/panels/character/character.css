@@ -1,8 +1,10 @@
-/* 角色总览窗口外壳（UI-CHAR-001）：PC 三栏并列（04_ux/02 §5.2）。 */
+/* 角色总览窗口外壳（UI-CHAR-001）：PC 三栏并列（04_ux/02 §5.2）。
+   左列：角色名与门派境界，门派半身立绘居中、八个装备槽分列两侧；中列：属性；右列：所选装备详情（有最小宽度）。 */
 .char {
   display: grid;
-  grid-template-columns: auto minmax(max-content, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(max-content, 1fr) minmax(calc(180 * var(--u)), 0.8fr);
   gap: var(--sp-4);
+  min-height: 0;
 }
 
 .char__col {
@@ -15,6 +17,10 @@
 .char__col + .char__col {
   padding-left: var(--sp-4);
   border-left: var(--border-hairline) solid var(--c-gold-faint);
+}
+
+.char__col--detail {
+  min-width: calc(180 * var(--u));
 }
 
 .char__who {
@@ -34,34 +40,70 @@
   color: var(--c-text-dim);
 }
 
-.char__slots {
+.char__figure {
   display: grid;
-  grid-template-columns: repeat(2, auto);
-  gap: var(--sp-2) var(--sp-3);
+  grid-template-areas: "left portrait right";
+  grid-template-columns: auto calc(150 * var(--u)) auto;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+
+.char__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.char__side[data-side="left"] {
+  grid-area: left;
+}
+
+.char__side[data-side="right"] {
+  grid-area: right;
+}
+
+/* 立绘底：没有图或还没加载时是门派色的暗底，不留空白。 */
+.char__portrait {
+  grid-area: portrait;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-md);
+  background: var(--c-jade-deep);
+}
+
+.char__portrait-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.char__portrait-img .ui-art__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 
 .char__slot {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+}
+
+/* 槽位定尺寸：图标不把格子撑大，八个槽在定高窗口里放得下。 */
+.char__slot .ui-slot {
+  width: var(--touch-min);
+  height: var(--touch-min);
 }
 
 .char__slot[data-active] .ui-slot {
   box-shadow: var(--sh-focus);
 }
 
-.char__slot-text {
-  display: flex;
-  flex-direction: column;
-  min-width: calc(var(--touch-min) * 2);
-}
-
 .char__slot-name {
   color: var(--c-text-dim);
-}
-
-.char__slot-item {
-  color: var(--c-text);
 }
 
 .char__heading {
@@ -82,7 +124,7 @@
 .char__attr {
   display: flex;
   justify-content: space-between;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
 }
 
 .char__attr dt,

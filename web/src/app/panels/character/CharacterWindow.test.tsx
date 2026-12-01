@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { rid } from "../../../assets/manifest";
 import { tc } from "../../../i18n/character";
 import { CharacterWindow, type CharacterWindowProps } from "./CharacterWindow";
 import { EQUIP_SLOTS, type CharacterView } from "./character-model";
@@ -9,9 +10,9 @@ afterEach(cleanup);
 
 const VIEW: CharacterView = {
   name: "云游子",
-  classId: "sword",
+  classId: "qmj",
   realmNode: 3,
-  equipped: { weapon: { instanceId: "w1", name: "青锋剑", quality: "bao", bound: true, locked: false } },
+  equipped: { weapon: { instanceId: "w1", name: "青锋剑", quality: "bao", bound: true, locked: false, iconId: rid("EQP_EQZJWPNQM_DEFAULT_ICON_V001") } },
   attrs: [
     { id: "attack", effective: 120, cap: null, overflow: 0, unit: "flat" },
     { id: "crit_rate", effective: 3000, cap: 3000, overflow: 450, unit: "bps" },
@@ -31,6 +32,19 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     expect([...slots].map((s) => s.getAttribute("data-slot"))).toEqual([...EQUIP_SLOTS]);
     expect(EQUIP_SLOTS).toHaveLength(8);
     expect(screen.getByTestId("char-slots").textContent).toContain(tc("loc.item.slot.weapon"));
+  });
+
+  it("左栏：门派半身立绘居中，八个装备槽分列两侧各四个（04_ux/02 §5.2 左列为角色与八装备槽）", () => {
+    open();
+    const left = screen.getByTestId("char-slots");
+    expect(left.querySelector("[data-asset-id='CHR_QMJ_DEFAULT_PORTRAIT_V001']")).not.toBeNull();
+    expect(left.querySelectorAll("[data-side='left'] [data-slot]")).toHaveLength(4);
+    expect(left.querySelectorAll("[data-side='right'] [data-slot]")).toHaveLength(4);
+  });
+
+  it("已穿戴装备按资源 ID 显示图标，图标的无障碍名是装备名", () => {
+    open();
+    expect(within(screen.getByTestId("char-slots")).getByRole("img", { name: "青锋剑" })).toBeTruthy();
   });
 
   it("属性显示“当前有效值 / 上限”；被截断的部分显示为溢出行；没有上限只显示当前值", () => {

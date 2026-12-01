@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { rid } from "../../assets/manifest";
 import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
 import { BagWindow } from "../panels/bag/BagWindow";
@@ -12,18 +13,25 @@ import type { SampleState } from "./gallery-samples";
 const noop = (): void => undefined;
 const AT = { x: 0, y: 0 } as const;
 
+// 图标用已登记的资源 ID（E 线交付的装备、商店药品、材料、兽魂图标）。
 const ITEMS: readonly BagItem[] = [
-  { instanceId: "1", name: tb("loc.ui.bag.sample.sword"), quality: "bao", category: "equipment", count: 1, bound: true, locked: true },
-  { instanceId: "2", name: tb("loc.ui.bag.sample.robe"), quality: "ling", category: "equipment", count: 1, bound: false, locked: false },
-  { instanceId: "3", name: tb("loc.ui.bag.sample.pendant"), quality: "xian", category: "equipment", count: 1, bound: false, locked: false },
-  { instanceId: "4", name: tb("loc.ui.bag.sample.soul"), quality: "ling", category: "soul", count: 1, bound: false, locked: false },
-  { instanceId: "5", name: tb("loc.ui.bag.sample.pill"), quality: "fan", category: "consumable", count: 37, bound: true, locked: false },
-  { instanceId: "6", name: tb("loc.ui.bag.sample.bone"), quality: "fan", category: "material", count: 999, bound: false, locked: false },
+  { instanceId: "1", name: tb("loc.ui.bag.sample.sword"), quality: "bao", category: "equipment", count: 1, bound: true, locked: true, iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001") },
+  { instanceId: "2", name: tb("loc.ui.bag.sample.robe"), quality: "ling", category: "equipment", count: 1, bound: false, locked: false, iconId: rid("EQP_EQLQROBE_DEFAULT_ICON_V001") },
+  { instanceId: "3", name: tb("loc.ui.bag.sample.pendant"), quality: "xian", category: "equipment", count: 1, bound: false, locked: false, iconId: rid("EQP_EQJDJADE_DEFAULT_ICON_V001") },
+  { instanceId: "4", name: tb("loc.ui.bag.sample.soul"), quality: "ling", category: "soul", count: 1, bound: false, locked: false, iconId: rid("SOL_JIUWEI_DEFAULT_ICON_V001") },
+  { instanceId: "5", name: tb("loc.ui.bag.sample.pill"), quality: "fan", category: "consumable", count: 37, bound: true, locked: false, iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001") },
+  { instanceId: "6", name: tb("loc.ui.bag.sample.bone"), quality: "fan", category: "material", count: 999, bound: false, locked: false, iconId: rid("EQP_MATGENERIC_DEFAULT_ICON_V001") },
 ];
 
 export const BAG: BagView = {
   capacity: { used: ITEMS.length, total: 70, sources: [{ kind: "base", slots: 60 }, { kind: "realm", slots: 10 }], nextFreeExpandNode: 9 },
   items: ITEMS,
+};
+
+/** 装得较满的背包（46 件）：整屏预览用，第 41 格以后要靠格子区滚动才能看到。 */
+export const BAG_FULLER: BagView = {
+  capacity: { ...BAG.capacity, used: 46 },
+  items: Array.from({ length: 46 }, (_, i) => ({ ...(ITEMS[i % ITEMS.length] as BagItem), instanceId: `f${i}` })),
 };
 
 export function bagSample(state: SampleState): ReactNode {
@@ -47,9 +55,9 @@ export const CHARACTER: CharacterView = {
   classId: "qmj",
   realmNode: 3,
   equipped: {
-    weapon: { instanceId: "w", name: tc("loc.ui.char.sample.sword"), quality: "bao", bound: true, locked: false },
-    robe: { instanceId: "r", name: tc("loc.ui.char.sample.robe"), quality: "ling", bound: false, locked: false },
-    ring: { instanceId: "g", name: tc("loc.ui.char.sample.ring"), quality: "fan", bound: false, locked: true },
+    weapon: { instanceId: "w", name: tc("loc.ui.char.sample.sword"), quality: "bao", bound: true, locked: false, iconId: rid("EQP_EQZJWPNQM_DEFAULT_ICON_V001") },
+    robe: { instanceId: "r", name: tc("loc.ui.char.sample.robe"), quality: "ling", bound: false, locked: false, iconId: rid("EQP_EQZJROBE_DEFAULT_ICON_V001") },
+    ring: { instanceId: "g", name: tc("loc.ui.char.sample.ring"), quality: "fan", bound: false, locked: true, iconId: rid("EQP_EQZJRING_DEFAULT_ICON_V001") },
   },
   attrs: [
     { id: "hp_max", effective: 1320, cap: null, overflow: 0, unit: "flat" },

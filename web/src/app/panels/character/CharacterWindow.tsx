@@ -4,12 +4,14 @@ import { useState, type ReactElement } from "react";
 import { hasCopy, lookupCopy, t } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { ItemSlot, Window, type WindowProps } from "../../../ui";
-import { EQUIP_SLOTS, formatAttr, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
+import { ArtImage, Icon, ItemSlot, Window, type WindowProps } from "../../../ui";
+import { sectArt } from "../roster/sect-art";
+import { WINDOW_SIZE } from "../window-layout";
+import { formatAttr, SLOT_SIDES, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
 import "./character.css";
 
-/** 窗口宽度（设计单位，HUD 的 1280×720 设计视口）：三栏。 */
-const WIDTH_U = 700;
+/** 窗口尺寸（设计单位）：三栏，默认落点按它避开 HUD。 */
+const SIZE = WINDOW_SIZE.character;
 
 export interface CharacterWindowProps {
   readonly phase: "loading" | "ready" | "error" | "disabled";
@@ -23,7 +25,7 @@ export interface CharacterWindowProps {
 }
 
 export function CharacterWindow(props: CharacterWindowProps): ReactElement {
-  const common = { title: tc("loc.ui.char.title"), initial: props.initial, widthU: WIDTH_U, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title: tc("loc.ui.char.title"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
@@ -43,19 +45,26 @@ const className = (classId: string): string => {
 function CharacterBody({ character }: { readonly character: CharacterView }): ReactElement {
   const [selected, setSelected] = useState<EquipSlot | null>(null);
   const picked = selected === null ? undefined : character.equipped[selected];
+  const portrait = sectArt(character.classId)?.portrait;
   return (
     <div className="char" data-screen="UI-CHAR-001">
-      <section className="char__col char__col--slots" aria-label={tc("loc.ui.char.slots")}>
+      <section className="char__col char__col--figure" aria-label={tc("loc.ui.char.slots")}>
         <header className="char__who">
           <span className="char__name">{character.name}</span>
           <span className="char__meta">
             {className(character.classId)} {realmNodeLabel(character.realmNode)}
           </span>
         </header>
-        <div className="char__slots" data-testid="char-slots">
-          {EQUIP_SLOTS.map((slot) => (
-            <SlotCell key={slot} slot={slot} item={character.equipped[slot]} active={slot === selected} onPick={() => setSelected(slot)} />
+        {/* 左列为角色与八装备槽（04_ux/02 §5.2）：门派半身立绘居中，装备槽分列两侧。 */}
+        <div className="char__figure" data-testid="char-slots">
+          {SLOT_SIDES.map(({ side, slots }) => (
+            <div key={side} className="char__side" data-side={side}>
+              {slots.map((slot) => (
+                <SlotCell key={slot} slot={slot} item={character.equipped[slot]} active={slot === selected} onPick={() => setSelected(slot)} />
+              ))}
+            </div>
           ))}
+          <div className="char__portrait">{portrait === undefined ? null : <ArtImage id={portrait} className="char__portrait-img" />}</div>
         </div>
       </section>
       <section className="char__col" aria-label={tc("loc.ui.char.attrs")}>
@@ -83,12 +92,13 @@ interface SlotCellProps {
 
 function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
   return (
-    <div className="char__slot" data-slot={slot} data-active={active ? true : undefined}>
-      {item === undefined ? <ItemSlot view="empty" /> : <ItemSlot view="ready" item={item} onPress={onPick} />}
-      <span className="char__slot-text">
-        <span className="char__slot-name">{tc(`loc.item.slot.${slot}`)}</span>
-        {item === undefined ? null : <span className="char__slot-item">{item.name}</span>}
-      </span>
+    <div className="char__slot" data-slot={slot} data-active={active ? true : undefined} title={item?.name}>
+      {item === undefined ? (
+        <ItemSlot view="empty" />
+      ) : (
+        <ItemSlot view="ready" item={item} onPress={onPick} icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />} />
+      )}
+      <span className="char__slot-name">{tc(`loc.item.slot.${slot}`)}</span>
     </div>
   );
 }

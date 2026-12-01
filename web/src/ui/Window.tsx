@@ -9,9 +9,12 @@ export interface Pos {
   readonly y: number;
 }
 
-/** 窗口左上角（视口像素）夹取：左右下至少留 minVisible 像素在视口内，标题栏不出上边，拖出去也能抓回来。 */
+/**
+ * 窗口左上角（视口像素）夹取：标题栏整条留在视口内——左右不出边（窗口比视口宽时贴左边），
+ * 不出上边，下边至少留 minVisible（标题栏高度）像素。
+ */
 export function clampWindow(p: Pos, size: { width: number; height: number }, view: { width: number; height: number }, minVisible: number): Pos {
-  const x = Math.min(Math.max(p.x, minVisible - size.width), view.width - minVisible);
+  const x = Math.max(0, Math.min(p.x, view.width - size.width));
   const y = Math.min(Math.max(p.y, 0), view.height - minVisible);
   return { x, y };
 }
@@ -33,6 +36,8 @@ export type WindowProps = PanelProps & {
   readonly initial: Pos;
   /** 宽度（设计单位）。 */
   readonly widthU: number;
+  /** 定高（设计单位）：给了就固定窗口高度，正文超出在里面滚动（默认落点按这个高度避开 HUD）。 */
+  readonly heightU?: number;
   /** 就地排版（样张页预览用）：不固定定位，仍可点到置顶与关闭。 */
   readonly inline?: boolean;
 };
@@ -48,7 +53,7 @@ const onHeader = (target: EventTarget): boolean =>
 
 // 窗口式面板（P1-C19）：按住标题栏拖动，夹在视口内；点到即置顶；关闭按钮或 Esc 关闭。内容与五种状态沿用 Panel。
 export function Window(props: WindowProps): ReactElement {
-  const { initial, widthU, inline = false, ...panel } = props;
+  const { initial, widthU, heightU, inline = false, ...panel } = props;
   const raise = useContext(StackContext) ?? looseRaise;
   const [pos, setPos] = useState(initial);
   const [z, setZ] = useState(() => raise());
@@ -85,7 +90,8 @@ export function Window(props: WindowProps): ReactElement {
       data-x={pos.x}
       data-y={pos.y}
       data-z={z}
-      style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU })}
+      data-fixed-height={heightU === undefined ? undefined : true}
+      style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU, ...(heightU === undefined ? {} : { "--win-h": heightU }) })}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

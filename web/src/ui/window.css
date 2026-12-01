@@ -12,6 +12,24 @@
   pointer-events: auto;
 }
 
+/* 定高窗口：高度固定（默认落点按它避开 HUD），正文区伸缩，内容超出由正文里的区域自己滚动。 */
+.ui-window[data-fixed-height] {
+  height: calc(var(--win-h) * var(--u));
+  max-height: 100vh;
+}
+
+.ui-window[data-fixed-height] .ui-panel {
+  height: 100%;
+}
+
+.ui-window[data-fixed-height] .ui-panel__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .ui-window .ui-panel__header {
   cursor: grab;
   touch-action: none;

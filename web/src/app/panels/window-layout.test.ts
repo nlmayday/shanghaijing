@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
+import { defaultWindowRect, HUD_DESIGN, WINDOW_IDS, type DesignRect } from "./window-layout";
+
+const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
+  a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
+
+describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", () => {
+  const hud = placeRects(
+    HUD_LAYOUT.filter((r) => r.transient !== true),
+    HUD_DESIGN.width,
+    HUD_DESIGN.height,
+  );
+
+  for (const id of WINDOW_IDS) {
+    it(`${id}：整块在视口内，不压任何常驻 HUD 元素（自身状态及其下方的状态图标、目标框、小地图、技能栏）`, () => {
+      const r = defaultWindowRect(id);
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.y).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.w).toBeLessThanOrEqual(HUD_DESIGN.width);
+      expect(r.y + r.h).toBeLessThanOrEqual(HUD_DESIGN.height);
+      for (const h of hud) expect(overlaps(r, h), `${id} 压住了 ${h.id}`).toBe(false);
+    });
+  }
+
+  it("背包在右（小地图下方），角色在左，两者不重叠", () => {
+    const bag = defaultWindowRect("bag");
+    const character = defaultWindowRect("character");
+    expect(bag.x).toBeGreaterThan(character.x);
+    expect(overlaps(bag, { left: character.x, top: character.y, right: character.x + character.w, bottom: character.y + character.h })).toBe(false);
+    const minimap = hud.find((h) => h.id === "minimap");
+    expect(bag.y).toBeGreaterThanOrEqual(minimap?.bottom ?? Number.POSITIVE_INFINITY);
+  });
+});
