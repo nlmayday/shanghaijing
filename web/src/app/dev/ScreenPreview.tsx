@@ -36,6 +36,7 @@ import { SETTINGS_TABS, type SettingsTab } from "../panels/settings/settings-mod
 import { RoleDeleteDialog } from "../panels/roster/RoleDeleteDialog";
 import { QUOTA_VIEW, RECYCLE_SAMPLE_ROSTER, recycleLifecycle, roleDeleteSampleProps, settingsSampleProps } from "./gallery-settings-samples";
 import { sampleLootFor } from "./gallery-loot-samples";
+import { stagingSample } from "./gallery-staging-samples";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud；s=hud&loot=near|full|taken 拾取列表（P2-C13）；s=roster&del=recycle|confirm|quota 删除与回收期（P2-C11）；s=hud&tutorial=1[&step=n] 叠新手引导（P2-C09）。
@@ -56,13 +57,15 @@ function windowParam(hash: string): string | null {
 
 /** 窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"）；默认落点取 window-layout（避开常驻 HUD）。 */
 function PreviewPanels(): ReactElement {
+  // &staging=1|full：背包窗口里带奖励暂存区（full 为背包已满，领取禁用）。
+  const stagingParam = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("staging");
   const view = { width: window.innerWidth, height: window.innerHeight };
   const at = (id: WindowId): { x: number; y: number } => designToViewport(defaultWindowRect(id), view);
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
         <CharacterWindow phase="ready" character={CHARACTER} initial={at("character")} onClose={noop} />
-        <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} />
+        <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} staging={stagingParam === null ? undefined : stagingSample(stagingParam === "full")} />
       </WindowStack>
     </div>
   );

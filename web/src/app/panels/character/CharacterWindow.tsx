@@ -1,6 +1,6 @@
 // 角色总览窗口外壳（P2 界面骨架，UI-CHAR-001，04_ux/02 §4.3、§5.2）：PC 三栏——左列角色与八个装备槽，
 // 中列属性（当前有效值 / 上限，溢出行），右列所选装备详情。只显示传进来的服务端视图；穿戴、卸下在 P2-C04 接入。
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { hasCopy, lookupCopy, t } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
@@ -19,6 +19,8 @@ export interface CharacterWindowProps {
   readonly errorText?: string;
   readonly disabledReason?: string;
   readonly onRetry?: () => void;
+  /** 所选装备详情下方的操作区（卸下等资产命令按钮，P2-C04 由 Connected 包装给）；不给则不显示。 */
+  readonly renderActions?: (slot: EquipSlot, item: EquippedItem) => ReactNode;
   readonly initial: WindowProps["initial"];
   readonly inline?: boolean;
   readonly onClose: () => void;
@@ -32,7 +34,7 @@ export function CharacterWindow(props: CharacterWindowProps): ReactElement {
   if (props.phase === "loading" || props.character === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <CharacterBody character={props.character} />
+      <CharacterBody character={props.character} renderActions={props.renderActions} />
     </Window>
   );
 }
@@ -42,7 +44,7 @@ const className = (classId: string): string => {
   return hasCopy(key) ? lookupCopy(key) : "";
 };
 
-function CharacterBody({ character }: { readonly character: CharacterView }): ReactElement {
+function CharacterBody({ character, renderActions }: { readonly character: CharacterView; readonly renderActions: CharacterWindowProps["renderActions"] }): ReactElement {
   const [selected, setSelected] = useState<EquipSlot | null>(null);
   const picked = selected === null ? undefined : character.equipped[selected];
   const portrait = sectArt(character.classId)?.portrait;
@@ -77,7 +79,7 @@ function CharacterBody({ character }: { readonly character: CharacterView }): Re
       </section>
       <section className="char__col char__col--detail" aria-label={tc("loc.ui.char.detail")} data-testid="char-detail">
         <h3 className="char__heading">{tc("loc.ui.char.detail")}</h3>
-        {selected !== null && picked !== undefined ? <Detail slot={selected} item={picked} /> : <p className="char__hint">{tc("loc.ui.char.detail_hint")}</p>}
+        {selected !== null && picked !== undefined ? <Detail slot={selected} item={picked} actions={renderActions?.(selected, picked)} /> : <p className="char__hint">{tc("loc.ui.char.detail_hint")}</p>}
       </section>
     </div>
   );
@@ -121,13 +123,14 @@ function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
   );
 }
 
-function Detail({ slot, item }: { readonly slot: EquipSlot; readonly item: EquippedItem }): ReactElement {
+function Detail({ slot, item, actions }: { readonly slot: EquipSlot; readonly item: EquippedItem; readonly actions: ReactNode }): ReactElement {
   return (
     <div className="char__item" data-quality={item.quality}>
       <span className="char__item-name">{item.name}</span>
       <span className="char__item-quality">{t(`loc.ui.quality.${item.quality}`)}</span>
       <span>{tc("loc.ui.char.detail_slot", { slot: tc(`loc.item.slot.${slot}`) })}</span>
       {item.bound ? <span>{tc("loc.ui.char.detail_bound")}</span> : null}
+      {actions}
     </div>
   );
 }

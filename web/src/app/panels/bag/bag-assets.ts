@@ -37,12 +37,14 @@ function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => 
   return null;
 }
 
-/** 背包视图；还没有背包快照时为 null（窗口显示加载中）。容量来源与扩容节点协议未给，留空不显示。 */
-export function bagViewFromAssets(assets: AssetState, catalog: BagCatalog, isBusy: (id: string) => boolean): BagView | null {
-  const bag = containerOf(assets, ContainerKind.BAG);
-  if (bag === null) return null;
-  const items = containerEntries(assets, ContainerKind.BAG)
+/** 一个容器（背包、仓库）的视图；还没有该容器的快照时为 null（窗口显示加载中）。容量来源与扩容节点协议未给，留空不显示。 */
+export function containerViewFromAssets(assets: AssetState, kind: ContainerKind, catalog: BagCatalog, isBusy: (id: string) => boolean): BagView | null {
+  const c = containerOf(assets, kind);
+  if (c === null) return null;
+  const items = containerEntries(assets, kind)
     .map((e) => toItem(e, catalog, isBusy))
     .filter((i): i is BagItem => i !== null);
-  return { capacity: { used: bag.slots.length, total: bag.capacity, sources: [] }, items };
+  return { capacity: { used: c.slots.length, total: c.capacity, sources: [] }, items };
 }
+
+export const bagViewFromAssets = (assets: AssetState, catalog: BagCatalog, isBusy: (id: string) => boolean): BagView | null => containerViewFromAssets(assets, ContainerKind.BAG, catalog, isBusy);

@@ -141,3 +141,58 @@
   padding: var(--sp-4) 0;
   color: var(--c-text-dim);
 }
+
+/* 奖励暂存区（UI-MAIL-002 临时放在背包页） */
+.bag__staging {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+}
+
+.bag__staging-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.bag__staging-title {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.bag__claims {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  flex: none;
+  max-height: calc(84 * var(--u));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.bag__claim {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.bag__claim-source {
+  grid-column: 1 / -1;
+  color: var(--c-text-dim);
+}
+
+.bag__claim-grants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -30,9 +30,15 @@ export interface WarehouseWindowProps {
   readonly onStore: (instanceId: string) => void;
   readonly onTake: (instanceId: string) => void;
   readonly onSort: () => void;
+  /** 整理按钮的状态（资产命令的等待与结果，P2-C05）；不给为可点。 */
+  readonly sortState?: SortState;
+  /** 最近一次存取被拒或失败的原因（服务端原因码对应的文案）；版本冲突走 conflict，不在这里。 */
+  readonly errorNotice?: string;
   /** 标题栏下切换“角色仓库 / 账号仓库”标签页（两种都从仓库 NPC 打开，04_ux/02 §4.4）；调用方据此取对应视图。 */
   readonly onKindChange?: (kind: WarehouseKind) => void;
 }
+
+export type SortState = { readonly state: "idle" | "pending" | "success" } | { readonly state: "error"; readonly errorText: string } | { readonly state: "disabled"; readonly disabledReason: string };
 
 const KINDS: readonly WarehouseKind[] = ["character", "account"];
 
@@ -47,7 +53,7 @@ export function WarehouseWindow(props: WarehouseWindowProps): ReactElement {
     <Window {...common} view="ready">
       <div className="wh-kinds" data-testid="wh-kind-tabs">
         <Tabs view="ready" tabs={KINDS.map((k) => ({ id: k, label: tw(`loc.ui.wh.title.${k}`) }))} activeId={props.kind} onChange={(id) => props.onKindChange?.(id as WarehouseKind)}>
-          <WarehouseBody kind={props.kind} warehouse={props.warehouse} bag={props.bag} conflict={props.conflict} onStore={props.onStore} onTake={props.onTake} onSort={props.onSort} />
+          <WarehouseBody kind={props.kind} warehouse={props.warehouse} bag={props.bag} conflict={props.conflict} onStore={props.onStore} onTake={props.onTake} onSort={props.onSort} sortState={props.sortState} errorNotice={props.errorNotice} />
         </Tabs>
       </div>
     </Window>
@@ -62,6 +68,8 @@ interface BodyProps {
   readonly onStore: (instanceId: string) => void;
   readonly onTake: (instanceId: string) => void;
   readonly onSort: () => void;
+  readonly sortState: SortState | undefined;
+  readonly errorNotice: string | undefined;
 }
 
 function WarehouseBody(props: BodyProps): ReactElement {
@@ -73,9 +81,14 @@ function WarehouseBody(props: BodyProps): ReactElement {
           {tw("loc.ui.wh.conflict")}
         </p>
       ) : null}
+      {props.errorNotice === undefined ? null : (
+        <p className="wh__conflict" role="alert" data-testid="wh-error">
+          {props.errorNotice}
+        </p>
+      )}
       <p className="wh__hint">{tw("loc.ui.wh.hint")}</p>
       <div className="wh__columns">
-        <WarehouseSide kind={props.kind} view={props.warehouse} onTake={props.onTake} onSort={props.onSort} />
+        <WarehouseSide kind={props.kind} view={props.warehouse} onTake={props.onTake} onSort={props.onSort} sortState={props.sortState} />
         <BagSide kind={props.kind} view={props.bag} onStore={props.onStore} />
       </div>
     </div>
@@ -113,16 +126,17 @@ interface WarehouseSideProps {
   readonly view: WarehouseView;
   readonly onTake: (instanceId: string) => void;
   readonly onSort: () => void;
+  readonly sortState: SortState | undefined;
 }
 
-function WarehouseSide({ kind, view, onTake, onSort }: WarehouseSideProps): ReactElement {
+function WarehouseSide({ kind, view, onTake, onSort, sortState }: WarehouseSideProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const tabs = [{ id: "all", label: tw("loc.ui.wh.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tw(`loc.ui.wh.category.${c}`) }))];
   return (
     <section className="wh__side" data-side="warehouse" aria-label={tw("loc.ui.wh.side.warehouse")}>
       <div className="wh__side-head">
         <h3 className="wh__side-title">{tw("loc.ui.wh.side.warehouse")}</h3>
-        <Button label={tw("loc.ui.wh.sort")} state="idle" variant="secondary" onPress={onSort} />
+        <Button {...(sortState ?? { state: "idle" })} label={tw("loc.ui.wh.sort")} variant="secondary" onPress={onSort} />
       </div>
       <Capacity capacity={view.capacity} testId="wh-capacity" showExpand={kind === "character"} note={tw("loc.ui.wh.no_achievement_capacity")} />
       <TextField label={tw("loc.ui.wh.search")} hint={tw("loc.ui.wh.search_hint")} view="ready" value={filter.search} onChange={(search) => setFilter({ ...filter, search })} />
@@ -226,5 +240,5 @@ function SlotGrid({ label, testId, blanks, children }: SlotGridProps): ReactElem
   );
 }
 
-const slotItem = (i: WarehouseItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked });
+const slotItem = (i: WarehouseItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true });
 const iconOf = (i: WarehouseItem): ReactElement | undefined => (i.iconId === undefined ? undefined : <Icon id={i.iconId} label={i.name} />);

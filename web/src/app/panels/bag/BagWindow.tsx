@@ -1,6 +1,6 @@
 // 背包窗口外壳（P2 界面骨架，UI-BAG-001，04_ux/02 §4.4、§7）：容量与来源拆分、品类与搜索筛选、格子网格、
 // 满格提示与两个合法下一步。只显示传进来的服务端视图；移动、拆分、使用等资产命令在 P2-C03 接入。
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { Button, Icon, ItemSlot, Tabs, TextField, Window, type SlotItem, type WindowProps } from "../../../ui";
@@ -22,6 +22,8 @@ export interface BagWindowProps {
   readonly onClose: () => void;
   readonly onGoWarehouse: () => void;
   readonly onGoSell: () => void;
+  /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
+  readonly staging?: ReactNode;
 }
 
 export function BagWindow(props: BagWindowProps): ReactElement {
@@ -32,7 +34,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
   if (props.phase === "loading" || props.bag === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} />
+      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} staging={props.staging} />
     </Window>
   );
 }
@@ -41,9 +43,10 @@ interface BodyProps {
   readonly bag: BagView;
   readonly onGoWarehouse: () => void;
   readonly onGoSell: () => void;
+  readonly staging: ReactNode;
 }
 
-function BagBody({ bag, onGoWarehouse, onGoSell }: BodyProps): ReactElement {
+function BagBody({ bag, onGoWarehouse, onGoSell, staging }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
   const firstEmpty = bag.items.length === 0;
@@ -51,6 +54,7 @@ function BagBody({ bag, onGoWarehouse, onGoSell }: BodyProps): ReactElement {
     <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
       <Capacity capacity={bag.capacity} />
       {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} onGoSell={onGoSell} /> : null}
+      {staging}
       <TextField label={tb("loc.ui.bag.search")} hint={tb("loc.ui.bag.search_hint")} view="ready" value={filter.search} onChange={(search) => setFilter({ ...filter, search })} />
       <Tabs view="ready" tabs={tabs} activeId={filter.category} onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}>
         {firstEmpty ? (
@@ -86,7 +90,7 @@ function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElemen
   );
 }
 
-function FullNotice({ onGoWarehouse, onGoSell }: Omit<BodyProps, "bag">): ReactElement {
+function FullNotice({ onGoWarehouse, onGoSell }: Pick<BodyProps, "onGoWarehouse" | "onGoSell">): ReactElement {
   return (
     <div className="bag__full" role="status" data-testid="bag-full">
       <span className="bag__full-text">{tb("loc.ui.bag.full")}</span>
