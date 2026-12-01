@@ -1,0 +1,34 @@
+// 设置页“操作”分类的快捷键只读列表（P2-C11，总指挥要求）。键位读现有配置：战斗输入（world/input/combat-config.json）、
+// 移动键（move-input.ts）、系统窗口（panels/panel-keys.json，占位）；HUD 技能栏与回城按钮显示同一份。改键 P2 不做。
+import combat from "../../../world/input/combat-config.json";
+import { MOVE_KEYS } from "../../../world/input/move-input";
+import panelKeys from "../panel-keys.json";
+
+export interface ShortcutRow {
+  /** 文案键 loc.ui.settings.hotkeys.action.<id>。 */
+  readonly id: string;
+  readonly keys: readonly string[];
+}
+
+const ARROWS: Readonly<Record<string, string>> = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+const NAMED: Readonly<Record<string, string>> = { Escape: "Esc", Space: "Space" };
+
+/** KeyboardEvent.code 换成键帽上的字。 */
+export function keyLabel(code: string): string {
+  const named = ARROWS[code] ?? NAMED[code];
+  if (named !== undefined) return named;
+  if (code.startsWith("Key")) return code.slice("Key".length);
+  if (code.startsWith("Digit")) return code.slice("Digit".length);
+  return code;
+}
+
+export const SHORTCUT_ROWS: readonly ShortcutRow[] = [
+  { id: "move", keys: MOVE_KEYS },
+  { id: "attack", keys: combat.attackKeys },
+  ...combat.skillKeys.map((key, i) => ({ id: `skill_${i + 1}`, keys: [key] })),
+  { id: "recall", keys: combat.recallKeys },
+  { id: "map", keys: panelKeys.map },
+  { id: "bag", keys: panelKeys.bag },
+  { id: "character", keys: panelKeys.character },
+  { id: "cancel_target", keys: combat.cancelKeys },
+];

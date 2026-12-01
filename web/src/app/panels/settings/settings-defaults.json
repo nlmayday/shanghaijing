@@ -1,0 +1,24 @@
+{
+  "note": "设置项默认值（P2-C11，客户端表现配置，不是玩法数值）。总指挥裁决：默认值全部放这里、组件里不写死；除 auto_attack（设计定为默认关）外都是前端占位，待设计确认。camera_preset 的默认档取 world/render-config.json 的 cameraPreset，两处要一致（settings-defaults.test.ts 检查）。",
+  "placeholder": true,
+  "values": {
+    "quality": "high",
+    "frame_cap": "60",
+    "ally_fx_opacity": 60,
+    "damage_numbers": true,
+    "vol_master": 80,
+    "vol_music": 80,
+    "vol_ambient": 80,
+    "vol_skill": 80,
+    "vol_voice": 80,
+    "vol_prompt": 80,
+    "click_move": true,
+    "auto_attack": false,
+    "confirm_hostile": true,
+    "confirm_heavy_red": true,
+    "camera_preset": "standard",
+    "camera_shake": true,
+    "motion_blur": false,
+    "flash": 100
+  }
+}

@@ -15,7 +15,11 @@ export interface SettingRowProps {
 }
 
 const label = (def: SettingDef): string => tsetMaybe(`loc.ui.settings.item.${def.id}`) ?? def.id;
-const optionLabel = (def: SettingDef, option: string): string => tsetMaybe(`loc.ui.settings.option.${def.id}.${option}`) ?? option;
+function optionLabel(def: SettingDef, option: string): string {
+  const name = tsetMaybe(`loc.ui.settings.option.${def.id}.${option}`) ?? option;
+  const m = def.optionMeters?.[option];
+  return m === undefined ? name : tset("loc.ui.settings.option_meters", { name, m });
+}
 
 function Control({ def, value, disabled, labelId, onChange }: { readonly def: SettingDef; readonly value: SettingValue; readonly disabled: boolean; readonly labelId: string; readonly onChange: (v: SettingValue) => void }): ReactElement {
   if (def.kind === "toggle") {
@@ -57,6 +61,7 @@ export function SettingRow({ def, value, disabledReason, syncing, onChange }: Se
           <span className="settings-row__scope" data-scope={def.scope}>
             {tset(`loc.ui.settings.scope.${def.scope}`)}
           </span>
+          {def.trial === true ? <span className="settings-row__trial">{tset("loc.ui.settings.trial")}</span> : null}
           {syncing ? <span className="settings-row__sync">{tset("loc.ui.settings.syncing")}</span> : null}
         </span>
         {hint !== null ? <span className="settings-row__hint">{hint}</span> : null}

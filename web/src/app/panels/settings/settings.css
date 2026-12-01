@@ -54,27 +54,35 @@
   color: var(--c-danger);
 }
 
-.settings__list {
+/* 设置项与快捷键列表在同一个滚动区里。 */
+.settings__scroll {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-3);
   min-height: 0;
-  margin: 0;
   /* 给滚动条留出位置，控件不被盖住。 */
   padding: 0 var(--sp-3) 0 0;
   overflow-y: auto;
-  list-style: none;
   scrollbar-color: var(--c-gold-line) transparent;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
 
-.settings__list::-webkit-scrollbar {
+.settings__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings__scroll::-webkit-scrollbar {
   width: var(--sp-2);
 }
 
-.settings__list::-webkit-scrollbar-thumb {
+.settings__scroll::-webkit-scrollbar-thumb {
   border-radius: var(--r-pill);
   background: var(--c-gold-line);
 }
@@ -111,6 +119,7 @@
 }
 
 .settings-row__scope,
+.settings-row__trial,
 .settings-row__sync {
   padding: 0 var(--sp-2);
   border: var(--border-hairline) solid var(--c-border-strong);
@@ -228,5 +237,72 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
+  font-size: var(--fs-body);
+}
+
+/* “试用”：开发中的项，正式开放待 UX；虚线加警示色，不只靠颜色。 */
+.settings-row__trial {
+  border-style: dashed;
+  border-color: var(--c-warn);
+  color: var(--c-warn);
+}
+
+/* 快捷键只读列表（操作分类）。 */
+.settings-keys {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.settings-keys__title {
+  margin: 0;
+  padding: 0 var(--sp-3);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.settings-keys__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settings-keys__table tr {
+  border-bottom: var(--border-hairline) solid var(--c-gold-faint);
+}
+
+.settings-keys__action {
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--c-text);
+  font-size: var(--fs-risk);
+  font-weight: var(--fw-regular);
+  text-align: left;
+}
+
+.settings-keys__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+}
+
+.settings-keys__key {
+  min-width: var(--sp-5);
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-raised);
+  color: var(--c-gold-bright);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  text-align: center;
+}
+
+.settings-keys__extra,
+.settings-keys__note {
+  margin: 0;
+  padding: 0 var(--sp-3);
+  color: var(--c-text-dim);
   font-size: var(--fs-body);
 }

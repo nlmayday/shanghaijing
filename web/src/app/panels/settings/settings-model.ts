@@ -2,7 +2,9 @@
 // 本阶段四个分类（画面、音频、操作、镜头）；社交、通知在后续阶段。每项标明账号同步或仅本设备：
 // 操作方案按账号（客户端只报告意图，值以服务端视图为准），画面、音量、镜头按设备（写本地存储）。
 // 这些是客户端显示偏好，不是玩法数值；危险预警、敌我关系标识不在任何一项的控制范围内（displayOf 固定为 always）。
+import renderConfig from "../../../world/render-config.json";
 import type { RenderQuality } from "../../../world/scene/telegraph-style";
+import defaults from "./settings-defaults.json";
 
 export const SETTINGS_SCREEN = "UI-SET-001";
 
@@ -21,6 +23,10 @@ interface DefBase {
   readonly id: string;
   readonly category: SettingCategory;
   readonly scope: SettingScope;
+  /** 开发中的项，正式开放与否待 UX：行上标“试用”。 */
+  readonly trial?: boolean;
+  /** 选项旁显示的米数（镜头档位：横向可见约多少米），取渲染配置。 */
+  readonly optionMeters?: Readonly<Record<string, number>>;
 }
 
 export type SettingDef = DefBase &
@@ -32,30 +38,50 @@ export type SettingDef = DefBase &
 
 const QUALITIES = ["high", "low"] as const satisfies readonly RenderQuality[];
 
-const volume = (id: string): SettingDef => ({ id, category: "audio", scope: "device", kind: "range", min: 0, max: 100, step: 5, defaultValue: 80 });
+type DefaultKind = "boolean" | "string" | "number";
+type DefaultOf<K extends DefaultKind> = K extends "boolean" ? boolean : K extends "string" ? string : number;
+
+/** 从默认值配置取一项（settings-defaults.json）；缺项或类型不对直接报错，不静默放行。 */
+export function defaultFrom<K extends DefaultKind>(values: Readonly<Record<string, unknown>>, id: string, kind: K): DefaultOf<K> {
+  const v = values[id];
+  if (typeof v !== kind) throw new Error(`settings-defaults: "${id}" must be a ${kind}`);
+  return v as DefaultOf<K>;
+}
+
+const VALUES: Readonly<Record<string, unknown>> = defaults.values;
+const bool = (id: string): boolean => defaultFrom(VALUES, id, "boolean");
+const str = (id: string): string => defaultFrom(VALUES, id, "string");
+const num = (id: string): number => defaultFrom(VALUES, id, "number");
+
+const volume = (id: string): SettingDef => ({ id, category: "audio", scope: "device", kind: "range", min: 0, max: 100, step: 5, defaultValue: num(id) });
+
+/** 镜头档位（总指挥裁决：开发构建里已有的 24/30/36 米三档加默认 25 米，标“试用”）。 */
+const CAMERA_PRESETS = renderConfig.cameraPresets;
+const cameraMeters = Object.fromEntries(Object.entries(CAMERA_PRESETS).map(([k, v]) => [k, v.metersAcross]));
 
 /**
  * 画面只放本阶段渲染已有的项：画质两档（与预警画法共用）、帧率上限、队友特效透明度、伤害数字。
  * 分辨率、阴影、粒子等渲染还没有的项不渲染；摇杆固定或浮动是手机项（P9）。
  */
 export const SETTING_DEFS: readonly SettingDef[] = [
-  { id: "quality", category: "graphics", scope: "device", kind: "choice", options: QUALITIES, defaultValue: "high" },
-  { id: "frame_cap", category: "graphics", scope: "device", kind: "choice", options: ["60", "30"], defaultValue: "60" },
-  { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: 60 },
-  { id: "damage_numbers", category: "graphics", scope: "device", kind: "toggle", defaultValue: true },
+  { id: "quality", category: "graphics", scope: "device", kind: "choice", options: QUALITIES, defaultValue: str("quality") },
+  { id: "frame_cap", category: "graphics", scope: "device", kind: "choice", options: ["60", "30"], defaultValue: str("frame_cap") },
+  { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("ally_fx_opacity") },
+  { id: "damage_numbers", category: "graphics", scope: "device", kind: "toggle", defaultValue: bool("damage_numbers") },
   volume("vol_master"),
   volume("vol_music"),
   volume("vol_ambient"),
   volume("vol_skill"),
   volume("vol_voice"),
   volume("vol_prompt"),
-  { id: "click_move", category: "controls", scope: "account", kind: "toggle", defaultValue: true },
-  { id: "auto_attack", category: "controls", scope: "account", kind: "toggle", defaultValue: false },
-  { id: "confirm_hostile", category: "controls", scope: "account", kind: "toggle", defaultValue: true },
-  { id: "confirm_heavy_red", category: "controls", scope: "account", kind: "toggle", defaultValue: true },
-  { id: "camera_shake", category: "camera", scope: "device", kind: "toggle", defaultValue: true },
-  { id: "motion_blur", category: "camera", scope: "device", kind: "toggle", defaultValue: false },
-  { id: "flash", category: "camera", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: 100 },
+  { id: "click_move", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("click_move") },
+  { id: "auto_attack", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_attack") },
+  { id: "confirm_hostile", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_hostile") },
+  { id: "confirm_heavy_red", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_heavy_red") },
+  { id: "camera_preset", category: "camera", scope: "device", kind: "choice", options: Object.keys(CAMERA_PRESETS), defaultValue: str("camera_preset"), trial: true, optionMeters: cameraMeters },
+  { id: "camera_shake", category: "camera", scope: "device", kind: "toggle", defaultValue: bool("camera_shake") },
+  { id: "motion_blur", category: "camera", scope: "device", kind: "toggle", defaultValue: bool("motion_blur") },
+  { id: "flash", category: "camera", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("flash") },
 ];
 
 export function settingDef(id: string): SettingDef {
