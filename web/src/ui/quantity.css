@@ -1,0 +1,62 @@
+/* 数量选择器（P2-C02）。 */
+.ui-qty {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}
+
+.ui-qty__label {
+  color: var(--c-text-dim);
+}
+
+.ui-qty__row {
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+}
+
+.ui-qty__btn {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ui-qty__btn[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-qty__input {
+  width: calc(72 * var(--u));
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-number);
+  font-size: var(--fs-amount);
+  text-align: center;
+}
+
+.ui-qty__input:disabled {
+  color: var(--c-text-disabled);
+}
+
+.ui-qty__note {
+  max-width: calc(280 * var(--u));
+  color: var(--c-text-dim);
+  overflow-wrap: anywhere;
+}
+
+.ui-qty__note[data-kind="error"] {
+  color: var(--c-danger);
+}

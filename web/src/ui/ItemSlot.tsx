@@ -11,6 +11,10 @@ export interface SlotItem {
   readonly count?: number;
   readonly bound?: boolean;
   readonly locked?: boolean;
+  /** 服务端标记为待处理（命令进行中、等待结算）的实例。 */
+  readonly pending?: boolean;
+  /** 新获得、还没查看过。 */
+  readonly isNew?: boolean;
 }
 
 interface SlotBase {
@@ -86,12 +90,33 @@ function describe(props: ItemSlotProps): string {
       const parts = [item.name, qualityLabel(item.quality)];
       if (item.bound) parts.push(t("loc.ui.item.bound_badge"));
       if (item.locked) parts.push(t("loc.ui.item.locked"));
+      if (item.pending) parts.push(t("loc.ui.item.pending"));
+      if (item.isNew) parts.push(t("loc.ui.item.new"));
       return parts.join(" ");
     }
   }
 }
 
-// 物品格：品阶同时用颜色、边框纹样与形状标识（04_ux/02 §10），绑定与锁定用角标。
+// 右上角的文字角标（绑、新、待）竖排叠放；角标与数量都是界面叠层，不画进图标（03_content/13 §6.1）。
+function SlotBadges({ item }: { readonly item: SlotItem }): ReactElement | null {
+  const badges = [
+    item.bound ? { id: "bound", text: t("loc.ui.item.bound_badge") } : null,
+    item.isNew ? { id: "new", text: t("loc.ui.item.new_badge") } : null,
+    item.pending ? { id: "pending", text: t("loc.ui.item.pending_badge") } : null,
+  ].filter((b): b is { id: string; text: string } => b !== null);
+  if (badges.length === 0) return null;
+  return (
+    <span className="ui-slot__badges" aria-hidden="true">
+      {badges.map((b) => (
+        <span key={b.id} className={`ui-slot__badge ui-slot__badge--${b.id}`} data-badge={b.id}>
+          {b.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// 物品格：品阶同时用颜色、边框纹样与形状标识（04_ux/02 §10），绑定、锁定、待处理、新获得用角标。
 export function ItemSlot(props: ItemSlotProps): ReactElement {
   const item = props.view === "ready" || props.view === "disabled" ? props.item : undefined;
   const style = item
@@ -128,11 +153,7 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
         />
       ) : null}
       {item?.count !== undefined && item.count > 1 ? <span className="ui-slot__count">{item.count}</span> : null}
-      {item?.bound ? (
-        <span className="ui-slot__badge" data-badge="bound" aria-hidden="true">
-          {t("loc.ui.item.bound_badge")}
-        </span>
-      ) : null}
+      {item ? <SlotBadges item={item} /> : null}
       {item?.locked ? <span className="ui-slot__lock" data-badge="locked" aria-hidden="true" /> : null}
       {props.view === "error" ? <span className="ui-slot__error" aria-hidden="true" /> : null}
     </button>

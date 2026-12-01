@@ -1,0 +1,49 @@
+/* 虚拟滚动列表（P2-C02）：撑开总高度的占位层里，按行号绝对定位可见行；滚动条常显。 */
+.ui-vlist {
+  position: relative;
+  height: calc(var(--vl-h) * var(--u));
+  overflow-y: scroll;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}
+
+.ui-vlist:focus-visible {
+  box-shadow: var(--sh-focus);
+  outline: none;
+}
+
+.ui-vlist--state {
+  overflow-y: auto;
+}
+
+.ui-vlist__probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: calc(var(--vl-row) * var(--u));
+  visibility: hidden;
+}
+
+.ui-vlist__spacer {
+  position: relative;
+  height: calc(var(--vl-count) * var(--vl-row) * var(--u));
+}
+
+.ui-vlist__row {
+  position: absolute;
+  top: calc(var(--vl-i) * var(--vl-row) * var(--u));
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: calc(var(--vl-row) * var(--u));
+  padding: 0 var(--sp-2);
+  overflow: hidden;
+  border-bottom: var(--border-hairline) solid var(--c-border);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

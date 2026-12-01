@@ -9,8 +9,17 @@ import "./dialog.css";
  * - 高价值操作可要求输入名称，完全一致才能提交；
  * - 进行中时 Esc 与取消都不生效，防止重复点击或返回键绕过。
  */
+/** 确认框的结构化事实（04_ux/01 §6）：对象、数量、费用、结果，文字由服务端视图或调用方给好。 */
+export interface ConfirmFacts {
+  readonly object: string;
+  readonly quantity?: string | undefined;
+  readonly cost?: string | undefined;
+  readonly result: string;
+}
+
 interface DialogBase {
   readonly title: string;
+  readonly facts?: ConfirmFacts;
   readonly children: ReactNode;
   readonly acknowledgements?: readonly string[];
   readonly confirmPhrase?: string;
@@ -38,6 +47,27 @@ function confirmButton(props: ConfirmDialogProps, blockedReason: string | null, 
   }
   if (props.state === "error") return { ...common, state: "error", errorText: props.errorText };
   return { ...common, state: props.state };
+}
+
+function FactList({ facts }: { readonly facts: ConfirmFacts }): ReactElement {
+  const rows = [
+    { key: "object", label: t("loc.ui.confirm.fact_object"), value: facts.object },
+    { key: "quantity", label: t("loc.ui.confirm.fact_quantity"), value: facts.quantity },
+    { key: "cost", label: t("loc.ui.confirm.fact_cost"), value: facts.cost },
+    { key: "result", label: t("loc.ui.confirm.fact_result"), value: facts.result },
+  ];
+  return (
+    <dl className="ui-dialog__facts">
+      {rows
+        .filter((r) => r.value !== undefined)
+        .map((r) => (
+          <div key={r.key} className="ui-dialog__fact" data-fact={r.key}>
+            <dt className="ui-dialog__fact-key">{r.label}</dt>
+            <dd className="ui-dialog__fact-val">{r.value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
 }
 
 export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
@@ -83,6 +113,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
         <h2 id={titleId} className="ui-dialog__title">
           {title}
         </h2>
+        {props.facts ? <FactList facts={props.facts} /> : null}
         <div className="ui-dialog__body">{children}</div>
         {acknowledgements.map((text, i) => (
           <label key={text} className="ui-dialog__check">

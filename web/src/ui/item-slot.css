@@ -52,25 +52,46 @@
   clip-path: var(--mark-shape);
 }
 
+/* 数量叠层：最大数量（四位数）也不出格，宽度不超过格子。 */
 .ui-slot__count {
   position: absolute;
   right: var(--sp-1);
   bottom: 0;
+  max-width: calc(100% - var(--sp-2));
+  overflow: hidden;
+  white-space: nowrap;
   font-size: var(--fs-body);
   font-family: var(--font-number);
+  line-height: var(--lh-tight);
   text-shadow: var(--sh-raised);
 }
 
-.ui-slot__badge {
+/* 右上角文字角标竖排：绑定（警示色）、新获得（信息色）、待处理（强调色）。 */
+.ui-slot__badges {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--border-hairline);
+}
+
+.ui-slot__badge {
   padding: 0 var(--sp-1);
-  border-radius: 0 var(--r-md) 0 var(--r-sm);
+  border-radius: var(--r-sm);
   background: var(--c-warn);
   color: var(--c-on-accent);
   font-size: var(--fs-body);
   line-height: var(--lh-tight);
+}
+
+.ui-slot__badge--new {
+  background: var(--c-info);
+}
+
+.ui-slot__badge--pending {
+  background: var(--c-accent);
 }
 
 .ui-slot__lock {
