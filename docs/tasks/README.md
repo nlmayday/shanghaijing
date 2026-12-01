@@ -13,7 +13,7 @@
 | 阶段 | 名称 | 做完后能体验到什么 | 主要需求 |
 |---|---|---|---|
 | [P0](P0/README.md) | 地基与公式验证 | 打开“数值工作台”网页，输入境界、装备、兽魂，看伤害、对局时长、掉落、强化成本和毕业周期；所有公式有自动化测试；配置表能校验 | 主数值表、05/06/07/08/10/11/21/22/23号的公式与表；CFG-CHK；TC-*、BG-* |
-| [P1](P1/README.md) | 能走能打 | 注册、建角、进入青丘外围；摇杆或点地移动；剑修放技能打怪，怪会追会打；死亡后复活；GM 试验场可刷怪、改属性、看战斗日志 | FR-ACC、FR-ROLE-001、FR-NET、FR-WORLD-001、FR-MOVE、FR-AOI、FR-MAP、FR-CBT-001～003、FR-MOB、FR-SPAWN |
+| [P1](P1/README.md) | 能走能打 | 注册、建角、进入青丘外围；PC 键鼠操作（点地移动、点怪自动攻击、快捷键技能栏）；剑修放技能打怪，有动作与打击感，怪会追会打；死亡后复活。GM 试验场页面移到 P1 门禁之后（DEC-2026-146、147） | FR-ACC、FR-ROLE-001、FR-NET、FR-WORLD-001、FR-MOVE、FR-AOI、FR-MAP、FR-CBT-001～003、FR-MOB、FR-SPAWN |
 | [P2](P2/README.md) | 刷怪、爆装、成长 | 四门派八功法 32 个技能；怪物掉装备，背包、穿戴、仓库、NPC 商店；修为和境界（炼气、筑基）；区域妖王；主线第一章和新手引导；山海城、黑水泽 | FR-CLASS、FR-ART、FR-CBT-004～006、FR-LOOT、FR-ASSET、FR-BAG、FR-WH、FR-EQP、FR-REALM-001/002、FR-NPC、FR-TELE、FR-BOSS、FR-QUEST、FR-TUTORIAL-001 |
 | [P3](P3/README.md) | 构筑深度 | 兽魂全系统；强化、打造、重铸、分解、继承；词条、套装、唯一装备；G0–G3 标准构筑；自动战斗、离线静修、追赶；试炼与渡劫；赤炎山（金丹） | FR-SOUL-001～005、FR-CRAFT、FR-REALM-003、FR-AUTO、FR-OFFLINE、FR-CATCHUP、FR-TRIB |
 | [P4](P4/README.md) | 组队、PK 与风险 | 组队和基础聊天；敌对模式、罪恶与红名；死亡结算；洞天（抵押、掉魂、撤离）；个人悬赏、切磋、分线、断线滞留；四座黄/玄级洞天 | FR-PARTY、FR-PK、FR-DEATH、FR-RESPAWN、FR-RISK、FR-EXTRACT、FR-SOUL-006、FR-BOUNTY、FR-LINE、FR-TUTORIAL-002 |
@@ -21,7 +21,7 @@
 | [P6](P6/README.md) | 社会与灵脉 | 好友与全部聊天频道；宗门、宗门仓库、分红；10v10 灵脉战、税权；游侠、约战、排行 | FR-SOCIAL、FR-CHAT、FR-GUILD、FR-VEIN、FR-RANGER、FR-RANK |
 | [P7](P7/README.md) | 内容铺满 | 赤炎深境、昆仑古原、四座地/天级洞天、三个团队首领；30 节主线、35 条支线；动态事件；成就、称号、图鉴；35 个服务 NPC；规则帮助与公示 | FR-EVENT、FR-ACHV、FR-NOTICE、FR-HELP、FR-SET，以及前面各系统的全量内容数据 |
 | [P8](P8/README.md) | 运营、治理与商业化 | GM 后台全部页面；举报、处罚、申诉；活动日历；商城与月契（模拟支付）；实名与防沉迷（模拟接口）；埋点与指标看板 | FR-GM、FR-CS、FR-OPS、FR-REPORT、FR-ACT、FR-PAY、FR-MINOR、NFR-OBS、NFR-PRIV、NFR-COMP |
-| [P9](P9/README.md) | 上线加固 | 压测达到容量目标；反作弊；43 项事务故障注入全通过；备份与灾备演练；手机真机；正式美术替换占位资源 | NFR-PERF、NFR-CAP、NFR-AVL、NFR-RTO/RPO/DR、NFR-SEC、NFR-COMPAT；TX-001～043 全量回归 |
+| [P9](P9/README.md) | 上线加固 | 压测达到容量目标；反作弊；43 项事务故障注入全通过；备份与灾备演练；手机适配（触控、摇杆、手机布局与取景，DEC-2026-146 由 P1 移来）与手机真机；正式美术替换占位资源 | NFR-PERF、NFR-CAP、NFR-AVL、NFR-RTO/RPO/DR、NFR-SEC、NFR-COMPAT；TX-001～043 全量回归 |
 | 后置 | 多服功能 | 跨服赛事、合服、永久转服，不排期（DEC-2026-017） | FR-XSRV-001～003 |
 
 地图和境界随阶段放开：
