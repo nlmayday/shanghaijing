@@ -70,6 +70,12 @@ E shj.v1.AutoAttackStopReason 3 AUTO_ATTACK_STOP_REASON_CANCELLED
 E shj.v1.AutoAttackStopReason 4 AUTO_ATTACK_STOP_REASON_TARGET_SWITCHED
 E shj.v1.AutoAttackStopReason 5 AUTO_ATTACK_STOP_REASON_MOVED
 E shj.v1.AutoAttackStopReason 6 AUTO_ATTACK_STOP_REASON_SELF_DEAD
+E shj.v1.AutoPickupSettingKey 0 AUTO_PICKUP_SETTING_KEY_UNSPECIFIED
+E shj.v1.AutoPickupSettingKey 1 AUTO_PICKUP_SETTING_KEY_ENABLED
+E shj.v1.AutoPickupSettingKey 2 AUTO_PICKUP_SETTING_KEY_EQUIPMENT
+E shj.v1.AutoPickupSettingKey 3 AUTO_PICKUP_SETTING_KEY_SOUL
+E shj.v1.AutoPickupSettingKey 4 AUTO_PICKUP_SETTING_KEY_MATERIAL
+E shj.v1.AutoPickupSettingKey 5 AUTO_PICKUP_SETTING_KEY_MIN_QUALITY
 E shj.v1.Binding 0 BINDING_UNSPECIFIED
 E shj.v1.Binding 1 BINDING_UNBOUND
 E shj.v1.Binding 2 BINDING_CHARACTER
@@ -109,6 +115,12 @@ E shj.v1.CheckState 1 CHECK_STATE_PASS
 E shj.v1.CheckState 2 CHECK_STATE_FAIL
 E shj.v1.CheckState 3 CHECK_STATE_NO_DATA
 E shj.v1.CheckState 4 CHECK_STATE_DEFERRED
+E shj.v1.CompareVerdict 0 COMPARE_VERDICT_UNSPECIFIED
+E shj.v1.CompareVerdict 1 COMPARE_VERDICT_BETTER
+E shj.v1.CompareVerdict 2 COMPARE_VERDICT_WORSE
+E shj.v1.CompareVerdict 3 COMPARE_VERDICT_MIXED
+E shj.v1.CompareVerdict 4 COMPARE_VERDICT_EQUAL
+E shj.v1.CompareVerdict 5 COMPARE_VERDICT_EMPTY_SLOT
 E shj.v1.ContainerKind 0 CONTAINER_KIND_UNSPECIFIED
 E shj.v1.ContainerKind 1 CONTAINER_KIND_BAG
 E shj.v1.ContainerKind 2 CONTAINER_KIND_QUEST_BAG
@@ -376,6 +388,9 @@ E shj.v1.LifeState 5 LIFE_STATE_RESPAWNABLE
 E shj.v1.LifeState 6 LIFE_STATE_DEATH_COMMIT_FAILED
 E shj.v1.LifeState 7 LIFE_STATE_DEATH_REVIEW_HOLD
 E shj.v1.LifeState 8 LIFE_STATE_DEATH_VOIDED
+E shj.v1.LimitScope 0 LIMIT_SCOPE_UNSPECIFIED
+E shj.v1.LimitScope 1 LIMIT_SCOPE_CHARACTER
+E shj.v1.LimitScope 2 LIMIT_SCOPE_ACCOUNT
 E shj.v1.LoginOutcome 0 LOGIN_OUTCOME_UNSPECIFIED
 E shj.v1.LoginOutcome 1 LOGIN_OUTCOME_READY
 E shj.v1.LoginOutcome 2 LOGIN_OUTCOME_TAKEOVER_REQUIRED
@@ -439,6 +454,12 @@ E shj.v1.ProtocolVersion 0 PROTOCOL_VERSION_UNSPECIFIED
 E shj.v1.ProtocolVersion 1 PROTOCOL_VERSION_P0
 E shj.v1.ProtocolVersion 2 PROTOCOL_VERSION_P1
 E shj.v1.ProtocolVersion 3 PROTOCOL_VERSION_P2
+E shj.v1.QuantityCapReason 0 QUANTITY_CAP_REASON_UNSPECIFIED
+E shj.v1.QuantityCapReason 1 QUANTITY_CAP_REASON_NONE
+E shj.v1.QuantityCapReason 2 QUANTITY_CAP_REASON_BAG_SPACE
+E shj.v1.QuantityCapReason 3 QUANTITY_CAP_REASON_WALLET
+E shj.v1.QuantityCapReason 4 QUANTITY_CAP_REASON_LIMIT_REMAINING
+E shj.v1.QuantityCapReason 5 QUANTITY_CAP_REASON_STOCK
 E shj.v1.QuestKind 0 QUEST_KIND_UNSPECIFIED
 E shj.v1.QuestKind 1 QUEST_KIND_MAIN
 E shj.v1.QuestKind 2 QUEST_KIND_SIDE
@@ -474,6 +495,13 @@ E shj.v1.RestoreBlockReason 0 RESTORE_BLOCK_REASON_UNSPECIFIED
 E shj.v1.RestoreBlockReason 1 RESTORE_BLOCK_REASON_NO_SLOT
 E shj.v1.ReverifyPurpose 0 REVERIFY_PURPOSE_UNSPECIFIED
 E shj.v1.ReverifyPurpose 1 REVERIFY_PURPOSE_DELETE_CHARACTER
+E shj.v1.SellBlockReason 0 SELL_BLOCK_REASON_UNSPECIFIED
+E shj.v1.SellBlockReason 1 SELL_BLOCK_REASON_QUEST_ITEM
+E shj.v1.SellBlockReason 2 SELL_BLOCK_REASON_TEST_MARKED
+E shj.v1.SellBlockReason 3 SELL_BLOCK_REASON_LOCKED
+E shj.v1.SellBlockReason 4 SELL_BLOCK_REASON_EQUIPPED
+E shj.v1.SellBlockReason 5 SELL_BLOCK_REASON_PENDING
+E shj.v1.SellBlockReason 6 SELL_BLOCK_REASON_NOT_BUYABLE
 E shj.v1.SettlementKind 0 SETTLEMENT_KIND_UNSPECIFIED
 E shj.v1.SettlementKind 1 SETTLEMENT_KIND_DAMAGE
 E shj.v1.SettlementKind 2 SETTLEMENT_KIND_DOT
@@ -489,6 +517,11 @@ E shj.v1.ShieldChangeReason 0 SHIELD_CHANGE_REASON_UNSPECIFIED
 E shj.v1.ShieldChangeReason 1 SHIELD_CHANGE_REASON_GAINED
 E shj.v1.ShieldChangeReason 2 SHIELD_CHANGE_REASON_ABSORBED
 E shj.v1.ShieldChangeReason 3 SHIELD_CHANGE_REASON_REMOVED
+E shj.v1.ShopAccess 0 SHOP_ACCESS_UNSPECIFIED
+E shj.v1.ShopAccess 1 SHOP_ACCESS_OK
+E shj.v1.ShopAccess 2 SHOP_ACCESS_RED_NAME_DENIED
+E shj.v1.ShopAccess 3 SHOP_ACCESS_GRAY_NAME_LIMITED
+E shj.v1.ShopAccess 4 SHOP_ACCESS_NPC_UNAVAILABLE
 E shj.v1.SkillAimKind 0 SKILL_AIM_KIND_UNSPECIFIED
 E shj.v1.SkillAimKind 1 SKILL_AIM_KIND_TARGET
 E shj.v1.SkillAimKind 2 SKILL_AIM_KIND_DIRECTION
@@ -522,6 +555,28 @@ E shj.v1.TakeoverReason 2 TAKEOVER_REASON_SESSION_REVOKED
 E shj.v1.TargetMode 0 TARGET_MODE_UNSPECIFIED
 E shj.v1.TargetMode 1 TARGET_MODE_SINGLE
 E shj.v1.TargetMode 2 TARGET_MODE_GROUP
+E shj.v1.TeleportBlockReason 0 TELEPORT_BLOCK_REASON_UNSPECIFIED
+E shj.v1.TeleportBlockReason 1 TELEPORT_BLOCK_REASON_NONE
+E shj.v1.TeleportBlockReason 10 TELEPORT_BLOCK_REASON_ESCORT
+E shj.v1.TeleportBlockReason 11 TELEPORT_BLOCK_REASON_TRADE
+E shj.v1.TeleportBlockReason 12 TELEPORT_BLOCK_REASON_MAP_CLOSING
+E shj.v1.TeleportBlockReason 2 TELEPORT_BLOCK_REASON_NOT_DISCOVERED
+E shj.v1.TeleportBlockReason 3 TELEPORT_BLOCK_REASON_IN_COMBAT
+E shj.v1.TeleportBlockReason 4 TELEPORT_BLOCK_REASON_RED_NAME
+E shj.v1.TeleportBlockReason 5 TELEPORT_BLOCK_REASON_GRAY_NAME
+E shj.v1.TeleportBlockReason 6 TELEPORT_BLOCK_REASON_CAVE
+E shj.v1.TeleportBlockReason 7 TELEPORT_BLOCK_REASON_EXTRACTING
+E shj.v1.TeleportBlockReason 8 TELEPORT_BLOCK_REASON_CARRYING_SETTLEMENT_LOOT
+E shj.v1.TeleportBlockReason 9 TELEPORT_BLOCK_REASON_MATCH
+E shj.v1.TutorialCommandKind 0 TUTORIAL_COMMAND_KIND_UNSPECIFIED
+E shj.v1.TutorialCommandKind 1 TUTORIAL_COMMAND_KIND_SKIP_ITEM
+E shj.v1.TutorialCommandKind 2 TUTORIAL_COMMAND_KIND_REPLAY
+E shj.v1.TutorialFlowState 0 TUTORIAL_FLOW_STATE_UNSPECIFIED
+E shj.v1.TutorialFlowState 1 TUTORIAL_FLOW_STATE_LOCKED
+E shj.v1.TutorialFlowState 2 TUTORIAL_FLOW_STATE_AVAILABLE
+E shj.v1.TutorialFlowState 3 TUTORIAL_FLOW_STATE_IN_PROGRESS
+E shj.v1.TutorialFlowState 4 TUTORIAL_FLOW_STATE_COMPLETED
+E shj.v1.TutorialFlowState 5 TUTORIAL_FLOW_STATE_SKIPPED
 E shj.v1.TutorialMode 0 TUTORIAL_MODE_UNSPECIFIED
 E shj.v1.TutorialMode 1 TUTORIAL_MODE_FORCED
 E shj.v1.TutorialMode 2 TUTORIAL_MODE_OPTIONAL
@@ -1113,6 +1168,10 @@ F shj.v1.Envelope 100 enter_world_request optional shj.v1.EnterWorldRequest payl
 F shj.v1.Envelope 1000 asset_command optional shj.v1.AssetCommand payload
 F shj.v1.Envelope 1001 asset_result_query optional shj.v1.AssetResultQuery payload
 F shj.v1.Envelope 1002 asset_view_request optional shj.v1.AssetViewRequest payload
+F shj.v1.Envelope 1003 shop_view_request optional shj.v1.ShopViewRequest payload
+F shj.v1.Envelope 1004 shop_sell_preview_request optional shj.v1.ShopSellPreviewRequest payload
+F shj.v1.Envelope 1005 teleport_destinations_request optional shj.v1.TeleportDestinationsRequest payload
+F shj.v1.Envelope 1006 item_compare_request optional shj.v1.ItemCompareRequest payload
 F shj.v1.Envelope 101 resume_ack optional shj.v1.ResumeAck payload
 F shj.v1.Envelope 102 move_intent optional shj.v1.MoveIntent payload
 F shj.v1.Envelope 103 move_stop optional shj.v1.MoveStop payload
@@ -1127,6 +1186,13 @@ F shj.v1.Envelope 110 recall_cancel optional shj.v1.RecallCancel payload
 F shj.v1.Envelope 1100 asset_command_result optional shj.v1.AssetCommandResult payload
 F shj.v1.Envelope 1101 asset_result_query_reply optional shj.v1.AssetResultQueryReply payload
 F shj.v1.Envelope 1102 asset_view_sync optional shj.v1.AssetViewSync payload
+F shj.v1.Envelope 1103 shop_view optional shj.v1.ShopView payload
+F shj.v1.Envelope 1104 shop_sell_preview optional shj.v1.ShopSellPreview payload
+F shj.v1.Envelope 1105 teleport_destinations_view optional shj.v1.TeleportDestinationsView payload
+F shj.v1.Envelope 1106 item_compare_reply optional shj.v1.ItemCompareReply payload
+F shj.v1.Envelope 111 tutorial_skip_item optional shj.v1.TutorialSkipItem payload
+F shj.v1.Envelope 112 tutorial_replay optional shj.v1.TutorialReplay payload
+F shj.v1.Envelope 113 tutorial_help_request optional shj.v1.TutorialHelpRequest payload
 F shj.v1.Envelope 12 heartbeat optional shj.v1.Heartbeat payload
 F shj.v1.Envelope 13 heartbeat_ack optional shj.v1.HeartbeatAck payload
 F shj.v1.Envelope 14 error optional shj.v1.ErrorReply payload
@@ -1137,6 +1203,8 @@ F shj.v1.Envelope 201 world_tick_update optional shj.v1.WorldTickUpdate payload
 F shj.v1.Envelope 202 respawn_result optional shj.v1.RespawnResult payload
 F shj.v1.Envelope 203 session_taken_over optional shj.v1.SessionTakenOver payload
 F shj.v1.Envelope 204 map_transfer_notice optional shj.v1.MapTransferNotice payload
+F shj.v1.Envelope 205 tutorial_command_receipt optional shj.v1.TutorialCommandReceipt payload
+F shj.v1.Envelope 206 tutorial_help_list optional shj.v1.TutorialHelpList payload
 F shj.v1.Envelope 3 ack optional uint64 -
 F shj.v1.Envelope 4 request_id optional string -
 F shj.v1.Envelope 5 server_tick optional uint64 -
@@ -1332,6 +1400,16 @@ F shj.v1.ItemAffix 2 tier optional int32 -
 F shj.v1.ItemAffix 3 value optional int64 -
 F shj.v1.ItemAmount 1 item_id optional string -
 F shj.v1.ItemAmount 2 amount optional int64 -
+F shj.v1.ItemCompareEntry 1 equip_slot optional string -
+F shj.v1.ItemCompareEntry 2 equipped_instance_id optional string -
+F shj.v1.ItemCompareEntry 3 deltas repeated shj.v1.StatEntry -
+F shj.v1.ItemCompareEntry 4 verdict optional shj.v1.CompareVerdict -
+F shj.v1.ItemCompareReply 1 item_id optional string -
+F shj.v1.ItemCompareReply 2 equippable optional bool -
+F shj.v1.ItemCompareReply 3 entries repeated shj.v1.ItemCompareEntry -
+F shj.v1.ItemCompareReply 4 block_error_code optional shj.v1.ErrorCode -
+F shj.v1.ItemCompareReply 5 panel_version optional uint64 -
+F shj.v1.ItemCompareRequest 1 item_id optional string -
 F shj.v1.ItemDiscard 1 item_id optional string -
 F shj.v1.ItemDiscard 2 amount optional int64 -
 F shj.v1.ItemEquip 1 instance_id optional string -
@@ -1783,9 +1861,65 @@ F shj.v1.ShopBuyUndo 2 npc_entity_id optional uint64 -
 F shj.v1.ShopBuyback 1 buyback_entry_id optional string -
 F shj.v1.ShopBuyback 2 expected_price optional int64 -
 F shj.v1.ShopBuyback 3 npc_entity_id optional uint64 -
+F shj.v1.ShopOffer 1 offer_id optional string -
+F shj.v1.ShopOffer 10 max_stack optional uint32 -
+F shj.v1.ShopOffer 11 purchase_limit optional uint32 -
+F shj.v1.ShopOffer 12 purchased optional uint32 -
+F shj.v1.ShopOffer 13 limit_scope optional shj.v1.LimitScope -
+F shj.v1.ShopOffer 14 reset_at_unix_ms optional int64 -
+F shj.v1.ShopOffer 15 stock optional uint32 -
+F shj.v1.ShopOffer 16 max_quantity optional uint32 -
+F shj.v1.ShopOffer 17 max_quantity_reason optional shj.v1.QuantityCapReason -
+F shj.v1.ShopOffer 18 merges_into_stack optional bool -
+F shj.v1.ShopOffer 19 available optional bool -
+F shj.v1.ShopOffer 2 offer_version optional uint32 -
+F shj.v1.ShopOffer 20 unavailable_error_code optional shj.v1.ErrorCode -
+F shj.v1.ShopOffer 3 template_id optional string -
+F shj.v1.ShopOffer 4 name_key optional string -
+F shj.v1.ShopOffer 5 quality_id optional string -
+F shj.v1.ShopOffer 6 binding optional shj.v1.Binding -
+F shj.v1.ShopOffer 7 unit_price optional int64 -
+F shj.v1.ShopOffer 8 currency_id optional string -
+F shj.v1.ShopOffer 9 stackable optional bool -
+F shj.v1.ShopPurchaseRecord 1 purchase_request_id optional string -
+F shj.v1.ShopPurchaseRecord 2 offer_id optional string -
+F shj.v1.ShopPurchaseRecord 3 quantity optional int64 -
+F shj.v1.ShopPurchaseRecord 4 total_price optional int64 -
+F shj.v1.ShopPurchaseRecord 5 currency_id optional string -
+F shj.v1.ShopPurchaseRecord 6 purchased_at_unix_ms optional int64 -
+F shj.v1.ShopPurchaseRecord 7 undo_until_unix_ms optional int64 -
+F shj.v1.ShopPurchaseRecord 8 undoable optional bool -
+F shj.v1.ShopPurchaseRecord 9 undo_block_error_code optional shj.v1.ErrorCode -
 F shj.v1.ShopSell 1 items repeated shj.v1.ItemAmount -
 F shj.v1.ShopSell 2 expected_total optional int64 -
 F shj.v1.ShopSell 3 npc_entity_id optional uint64 -
+F shj.v1.ShopSellLine 1 item_id optional string -
+F shj.v1.ShopSellLine 2 amount optional int64 -
+F shj.v1.ShopSellLine 3 unit_price optional int64 -
+F shj.v1.ShopSellLine 4 subtotal optional int64 -
+F shj.v1.ShopSellLine 5 block_reason optional shj.v1.SellBlockReason -
+F shj.v1.ShopSellPreview 1 lines repeated shj.v1.ShopSellLine -
+F shj.v1.ShopSellPreview 2 total optional int64 -
+F shj.v1.ShopSellPreview 3 currency_id optional string -
+F shj.v1.ShopSellPreview 4 sellable optional bool -
+F shj.v1.ShopSellPreview 5 buyback_count optional uint32 -
+F shj.v1.ShopSellPreview 6 buyback_limit optional uint32 -
+F shj.v1.ShopSellPreview 7 evict_count optional uint32 -
+F shj.v1.ShopSellPreview 8 config_hash optional string -
+F shj.v1.ShopSellPreviewRequest 1 items repeated shj.v1.ItemAmount -
+F shj.v1.ShopSellPreviewRequest 2 npc_entity_id optional uint64 -
+F shj.v1.ShopView 1 shop_id optional string -
+F shj.v1.ShopView 10 config_hash optional string -
+F shj.v1.ShopView 2 npc_entity_id optional uint64 -
+F shj.v1.ShopView 3 access optional shj.v1.ShopAccess -
+F shj.v1.ShopView 4 sin_value optional uint32 -
+F shj.v1.ShopView 5 offers repeated shj.v1.ShopOffer -
+F shj.v1.ShopView 6 buyback optional shj.v1.BuybackView -
+F shj.v1.ShopView 7 buyback_items repeated shj.v1.ItemInstanceView -
+F shj.v1.ShopView 8 buyback_stacks repeated shj.v1.StackView -
+F shj.v1.ShopView 9 recent_purchases repeated shj.v1.ShopPurchaseRecord -
+F shj.v1.ShopViewRequest 1 shop_id optional string -
+F shj.v1.ShopViewRequest 2 npc_entity_id optional uint64 -
 F shj.v1.SimulateLootRequest 1 ctx optional shj.v1.CalcContext -
 F shj.v1.SimulateLootRequest 2 monster_rank optional string -
 F shj.v1.SimulateLootRequest 3 quality_pool_id optional string -
@@ -1936,18 +2070,45 @@ F shj.v1.Teleport 1 destination_id optional string -
 F shj.v1.Teleport 2 expected_price optional int64 -
 F shj.v1.Teleport 3 currency_id optional string -
 F shj.v1.Teleport 4 npc_entity_id optional uint64 -
+F shj.v1.TeleportDestination 1 destination_id optional string -
+F shj.v1.TeleportDestination 2 name_key optional string -
+F shj.v1.TeleportDestination 3 region_id optional string -
+F shj.v1.TeleportDestination 4 discovered optional bool -
+F shj.v1.TeleportDestination 5 cost optional int64 -
+F shj.v1.TeleportDestination 6 currency_id optional string -
+F shj.v1.TeleportDestination 7 risk_id optional string -
+F shj.v1.TeleportDestination 8 block_reason optional shj.v1.TeleportBlockReason -
+F shj.v1.TeleportDestinationsRequest 1 npc_entity_id optional uint64 -
+F shj.v1.TeleportDestinationsView 1 destinations repeated shj.v1.TeleportDestination -
+F shj.v1.TeleportDestinationsView 2 npc_entity_id optional uint64 -
+F shj.v1.TeleportDestinationsView 3 config_hash optional string -
 F shj.v1.TeleportRequest 1 target optional shj.v1.GmTarget -
 F shj.v1.TeleportRequest 2 map_instance_id optional string -
 F shj.v1.TeleportRequest 3 position optional shj.v1.Vec2 -
 F shj.v1.TeleportResponse 1 map_instance_id optional string -
 F shj.v1.TeleportResponse 2 position optional shj.v1.Vec2 -
+F shj.v1.TutorialCommandReceipt 1 flow_id optional string -
+F shj.v1.TutorialCommandReceipt 2 kind optional shj.v1.TutorialCommandKind -
+F shj.v1.TutorialCommandReceipt 3 accepted optional bool -
+F shj.v1.TutorialCommandReceipt 4 error_code optional shj.v1.ErrorCode -
+F shj.v1.TutorialHelpEntry 1 flow_id optional string -
+F shj.v1.TutorialHelpEntry 2 title_key optional string -
+F shj.v1.TutorialHelpEntry 3 mode optional shj.v1.TutorialMode -
+F shj.v1.TutorialHelpEntry 4 state optional shj.v1.TutorialFlowState -
+F shj.v1.TutorialHelpEntry 5 unlock_hint_key optional string -
+F shj.v1.TutorialHelpEntry 6 can_skip optional bool -
+F shj.v1.TutorialHelpEntry 7 can_replay optional bool -
+F shj.v1.TutorialHelpEntry 8 finished_at_unix_ms optional int64 -
+F shj.v1.TutorialHelpList 1 entries repeated shj.v1.TutorialHelpEntry -
 F shj.v1.TutorialHighlight 1 hud optional shj.v1.TutorialHudHighlight target
 F shj.v1.TutorialHighlight 2 move optional shj.v1.TutorialMoveHint target
 F shj.v1.TutorialHighlight 3 world optional shj.v1.TutorialWorldMarker target
 F shj.v1.TutorialHudHighlight 1 element optional string -
 F shj.v1.TutorialHudHighlight 2 offset_x_px optional int32 -
 F shj.v1.TutorialHudHighlight 3 offset_y_px optional int32 -
+F shj.v1.TutorialReplay 1 flow_id optional string -
 F shj.v1.TutorialSkip 1 flow_id optional string -
+F shj.v1.TutorialSkipItem 1 flow_id optional string -
 F shj.v1.TutorialSkipOffer 1 grants repeated shj.v1.RewardGrant -
 F shj.v1.TutorialStep 1 flow_id optional string -
 F shj.v1.TutorialStep 2 step_id optional string -
@@ -2053,6 +2214,7 @@ T shj.v1.AttributesSync world_combat.proto
 T shj.v1.AutoAttack world_combat.proto
 T shj.v1.AutoAttackStopReason world_combat.proto
 T shj.v1.AutoAttackStopped world_combat.proto
+T shj.v1.AutoPickupSettingKey asset_views.proto
 T shj.v1.BandCycle gm_calc_sim.proto
 T shj.v1.Binding asset_types.proto
 T shj.v1.BossPhaseChanged world_loot.proto
@@ -2111,6 +2273,7 @@ T shj.v1.CloseRangeResponse gm.proto
 T shj.v1.CombatEventEntry world_range.proto
 T shj.v1.CombatLogEntry gm.proto
 T shj.v1.CombatLogStep gm.proto
+T shj.v1.CompareVerdict asset_views.proto
 T shj.v1.ComponentVersion gm_calc_types.proto
 T shj.v1.ConfigCheck gm_calc_types.proto
 T shj.v1.ConfigDomain gm_calc_types.proto
@@ -2216,6 +2379,9 @@ T shj.v1.InheritInput gm_calc_item.proto
 T shj.v1.InheritOutcome gm_calc_item.proto
 T shj.v1.ItemAffix asset.proto
 T shj.v1.ItemAmount asset_types.proto
+T shj.v1.ItemCompareEntry asset_views.proto
+T shj.v1.ItemCompareReply asset_views.proto
+T shj.v1.ItemCompareRequest asset_views.proto
 T shj.v1.ItemDiscard asset_commands.proto
 T shj.v1.ItemEquip asset_commands.proto
 T shj.v1.ItemInstanceView asset.proto
@@ -2236,6 +2402,7 @@ T shj.v1.LegalityStats gm_calc_item.proto
 T shj.v1.LifeState world_combat.proto
 T shj.v1.LifestealInput gm_calc_combat.proto
 T shj.v1.LifestealResult gm_calc_combat.proto
+T shj.v1.LimitScope asset_views.proto
 T shj.v1.ListCharacterLifecyclesRequest account.proto
 T shj.v1.ListCharacterLifecyclesResponse account.proto
 T shj.v1.ListCharactersRequest account.proto
@@ -2288,6 +2455,7 @@ T shj.v1.ProtocolVersion common.proto
 T shj.v1.ProvisionBotAccountsRequest gm.proto
 T shj.v1.ProvisionBotAccountsResponse gm.proto
 T shj.v1.QualityProbability gm_calc_item.proto
+T shj.v1.QuantityCapReason asset_views.proto
 T shj.v1.QueryCombatMatrixRequest gm_calc_sim.proto
 T shj.v1.QueryCombatMatrixResponse gm_calc_sim.proto
 T shj.v1.QuestAbandon asset_commands.proto
@@ -2335,6 +2503,7 @@ T shj.v1.SelectCharacterRequest account.proto
 T shj.v1.SelectCharacterResponse account.proto
 T shj.v1.SelfSkillsChanged world.proto
 T shj.v1.SelfState world.proto
+T shj.v1.SellBlockReason asset_views.proto
 T shj.v1.SessionTakenOver world.proto
 T shj.v1.SetAttributesRequest gm.proto
 T shj.v1.SetAttributesResponse gm.proto
@@ -2357,10 +2526,18 @@ T shj.v1.ShieldChangeReason world_combat.proto
 T shj.v1.ShieldChanged world_combat.proto
 T shj.v1.ShieldInput gm_calc_combat.proto
 T shj.v1.ShieldResult gm_calc_combat.proto
+T shj.v1.ShopAccess asset_views.proto
 T shj.v1.ShopBuy asset_commands.proto
 T shj.v1.ShopBuyUndo asset_commands.proto
 T shj.v1.ShopBuyback asset_commands.proto
+T shj.v1.ShopOffer asset_views.proto
+T shj.v1.ShopPurchaseRecord asset_views.proto
 T shj.v1.ShopSell asset_commands.proto
+T shj.v1.ShopSellLine asset_views.proto
+T shj.v1.ShopSellPreview asset_views.proto
+T shj.v1.ShopSellPreviewRequest asset_views.proto
+T shj.v1.ShopView asset_views.proto
+T shj.v1.ShopViewRequest asset_views.proto
 T shj.v1.SimulateLootRequest gm_calc_item.proto
 T shj.v1.SimulateLootResponse gm_calc_item.proto
 T shj.v1.SinEventInput gm_calc_sim.proto
@@ -2400,13 +2577,25 @@ T shj.v1.SwitchManualResponse gm.proto
 T shj.v1.TakeoverReason world.proto
 T shj.v1.TargetMode gm_calc_sim.proto
 T shj.v1.Teleport asset_commands.proto
+T shj.v1.TeleportBlockReason asset_views.proto
+T shj.v1.TeleportDestination asset_views.proto
+T shj.v1.TeleportDestinationsRequest asset_views.proto
+T shj.v1.TeleportDestinationsView asset_views.proto
 T shj.v1.TeleportRequest gm.proto
 T shj.v1.TeleportResponse gm.proto
+T shj.v1.TutorialCommandKind world_progress.proto
+T shj.v1.TutorialCommandReceipt world_progress.proto
+T shj.v1.TutorialFlowState world_progress.proto
+T shj.v1.TutorialHelpEntry world_progress.proto
+T shj.v1.TutorialHelpList world_progress.proto
+T shj.v1.TutorialHelpRequest world_progress.proto
 T shj.v1.TutorialHighlight world_progress.proto
 T shj.v1.TutorialHudHighlight world_progress.proto
 T shj.v1.TutorialMode world_progress.proto
 T shj.v1.TutorialMoveHint world_progress.proto
+T shj.v1.TutorialReplay world_progress.proto
 T shj.v1.TutorialSkip asset_commands.proto
+T shj.v1.TutorialSkipItem world_progress.proto
 T shj.v1.TutorialSkipOffer world_progress.proto
 T shj.v1.TutorialStep world_progress.proto
 T shj.v1.TutorialStepUpdate world_progress.proto

@@ -14,6 +14,7 @@ package shj.v1;
 
 import "shj/v1/asset_types.proto";
 import "shj/v1/common_types.proto";
+import "shj/v1/errors.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
@@ -281,4 +282,74 @@ message TutorialStepUpdate {
   TutorialStep step = 2;
   // 跳过资格；不填表示不允许跳过。
   TutorialSkipOffer skip_offer = 3;
+}
+
+// ───────────────────────── 教学单项跳过、重看与帮助列表（P2-S07） ─────────────────────────
+// 依据：14 §7.2–§7.3（可跳过教学、可重看、无失败惩罚）；04_ux/02；DEC-2026-157⑥⑦。
+// 整套一键跳过仍是资产命令 TutorialSkip（发放绑定基础装备）；下面三条只改教学进度，不发放任何物品，
+// 所以不走资产信封，由信封 request_id 做幂等键（同一 request_id 重复提交回原回执）。
+
+// 教学流程当前状态（帮助列表用）。
+enum TutorialFlowState {
+  TUTORIAL_FLOW_STATE_UNSPECIFIED = 0;
+  // 还没到解锁节点。
+  TUTORIAL_FLOW_STATE_LOCKED = 1;
+  // 已解锁、没开始。
+  TUTORIAL_FLOW_STATE_AVAILABLE = 2;
+  TUTORIAL_FLOW_STATE_IN_PROGRESS = 3;
+  TUTORIAL_FLOW_STATE_COMPLETED = 4;
+  TUTORIAL_FLOW_STATE_SKIPPED = 5;
+}
+
+// 教学命令种类（回执用）。
+enum TutorialCommandKind {
+  TUTORIAL_COMMAND_KIND_UNSPECIFIED = 0;
+  TUTORIAL_COMMAND_KIND_SKIP_ITEM = 1;
+  TUTORIAL_COMMAND_KIND_REPLAY = 2;
+}
+
+// 客户端 → 服务端：玩家跳过一个可跳过教学（TUTORIAL_MODE_OPTIONAL）时发送。强制教学（FORCED）
+// 不能单项跳过，回 TutorialCommandReceipt 的 QUEST_TUTORIAL_SKIP_NOT_ALLOWED。
+message TutorialSkipItem {
+  string flow_id = 1;
+}
+
+// 客户端 → 服务端：玩家在帮助列表里重看一个已完成或已跳过的教学时发送。无失败惩罚、不重复发放奖励。
+// 受理后服务端把该流程的第一步通过 TutorialStepUpdate 下发。
+message TutorialReplay {
+  string flow_id = 1;
+}
+
+// 客户端 → 服务端：玩家打开帮助里的教学列表时发送；回 TutorialHelpList。没有参数。
+message TutorialHelpRequest {}
+
+// 服务端 → 客户端：回应 TutorialSkipItem 或 TutorialReplay，信封 request_id 原样带回。
+// 失败原因用已有错误码：QUEST_TUTORIAL_SKIP_NOT_ALLOWED（不允许跳过）、INVALID_ARGUMENT（流程不存在或
+// 状态不符）。受理后的进度变化另走 TutorialStepUpdate，客户端以它为准。
+message TutorialCommandReceipt {
+  string flow_id = 1;
+  TutorialCommandKind kind = 2;
+  bool accepted = 3;
+  // accepted 为 false 时必填；为 true 时为 UNSPECIFIED。
+  ErrorCode error_code = 4;
+}
+
+// 帮助列表里的一个教学。
+message TutorialHelpEntry {
+  string flow_id = 1;
+  string title_key = 2;
+  TutorialMode mode = 3;
+  TutorialFlowState state = 4;
+  // 未解锁时的解锁条件说明文案键（如“炼气后期解锁”）；已解锁为空。
+  string unlock_hint_key = 5;
+  // 现在能否跳过、能否重看（服务端判定；DEC-2026-157⑥⑦：规则待设计期间只要服务端允许就为 true）。
+  bool can_skip = 6;
+  bool can_replay = 7;
+  // 完成或跳过的绝对时刻；没有为 0。
+  int64 finished_at_unix_ms = 8;
+}
+
+// 服务端 → 客户端：回应 TutorialHelpRequest，信封 request_id 原样带回。
+message TutorialHelpList {
+  repeated TutorialHelpEntry entries = 1;
 }

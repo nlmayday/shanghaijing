@@ -129,16 +129,16 @@
     - [ ] 账号级测试标记（P2-B17，DEC-2026-151①）：错误码清单加 `TEST_ACCOUNT`；GM 接口增加置位与清除账号 `is_test`（D 线实现）
   - 完成标准：接口空实现可编译；测试标记列在 P2-S03 的实例表草案里
 
-- [ ] **P2-S07 协议增量补充：商店、传送目的地、物品对比、教学单项、自动拾取设置**（M；依赖 P2-S01；总指挥 2026-12-02）
+- [x] **P2-S07 协议增量补充：商店、传送目的地、物品对比、教学单项、自动拾取设置**（M；依赖 P2-S01；总指挥 2026-12-02）
   - 依据：`04_ux/02` UI-SHOP-001、UI-MAP-003、UI-EQP 对比一节、UI-SET-001；`02_requirements/15`§6.4；`02_requirements/24`§6.2；DEC-2026-155、157、158、160；P2-S01 交付说明里“本次未覆盖”一节
   - 测试先行：
-    - [ ] 契约测试：新消息与字段号存在、只增不改、`published.txt` 只追加
+    - [x] 契约测试：新消息与字段号存在、只增不改、`published.txt` 只追加（`server/internal/gen/protocontract/p2_s07_contract_test.go`）
   - 实现：
-    - [ ] 商店视图：商品列表（商品版本、价格、限购与已购、重置时间）、回购列表（DEC-2026-155 的先进先出与将被挤掉条数）
-    - [ ] 传送目的地视图：已发现与未发现、费用、禁止原因（DEC-2026-158⑥，“目的地未发现”优先）
-    - [ ] 物品对比：服务端给出与已穿戴物品的差值与推荐（客户端不算公式）
-    - [ ] 教学单项跳过、重看与帮助列表的命令与回执
-    - [ ] 自动拾取设置的键名（总开关、装备、兽魂、材料、最低品阶；DEC-2026-160①②）
+    - [x] 商店视图：商品列表（商品版本、价格、限购与已购、重置时间）、回购列表（DEC-2026-155 的先进先出与将被挤掉条数）
+    - [x] 传送目的地视图：已发现与未发现、费用、禁止原因（DEC-2026-158⑥，“目的地未发现”优先）
+    - [x] 物品对比：服务端给出与已穿戴物品的差值与推荐（客户端不算公式）
+    - [x] 教学单项跳过、重看与帮助列表的命令与回执
+    - [x] 自动拾取设置的键名（总开关、装备、兽魂、材料、最低品阶；DEC-2026-160①②）
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求；不改 `web/` 业务代码
 
 ## 阶段门禁
@@ -209,4 +209,5 @@
 |---|---|---|---|
 | 2026-12-02（草稿，P1 门禁后合入） | 新增 P2-B17 账号级测试标记（`accounts.is_test` 迁移、`IsTestAccount`、原因码 `TEST_ACCOUNT`），排在所有资产流转功能之前；P2-B01、P2-B02 加依赖；P2-S03、P2-S06 各加一条；P5-B02、B03、B04、B07、B12 补依赖与拒绝测试 | DEC-2026-151①：市场、交易、邮件对测试账号一律拒绝 | P2-B01、P2-B02、P2-B17、P2-S03、P2-S06；P5-B02、P5-B03、P5-B04、P5-B07、P5-B12 |
 | 2026-12-02 | P2-S01 协议增量落地：新文件 `asset.proto`、`asset_commands.proto`、`asset_types.proto`、`world_loot.proto`、`world_progress.proto`；`world.proto`、`world_combat.proto`、`common.proto`（信封 108–110、204、1000–1002、1100–1102，负载分类 PICKUP、ASSET_COMMAND、ASSET_STATE，协议版本 P2）、`common_types.proto`（`RewardGrant`）、`account.proto`（删除与恢复五个接口）追加；错误码追加 66 个，每个码注明“资产：不变/已变/未知”。DEC-2026-160 掉落项：`GroundDrop` 带归属（实体或队伍）、高价值、风险魂标记与可选的到期强提示提前量，`PickupRequest.drop_ids` 支持一个 request_id 全取、逐件结果 `AssetCommandResult.pickups`，`LOOT_EXPIRED` 与 `LOOT_ALREADY_PICKED` 区分。客户端 `web/src/i18n/errors.ts` 改为按错误码名得出文案键，避免登录前 session 分包随错误码增长超预算。一并带上前端五项合同待办（ISS-189 `TutorialStep.hud_elements`、ISS-192 `RewardGrant{name_key,amount,bound}`、ISS-195 `TutorialWorldMarker.position` 毫米与 `TutorialHudHighlight` 屏幕偏移、ISS-197 `RecallStart`/`RecallCancel` 与读条事件、ISS-209 `ReverifyIdentity` 与 `DeleteCharacterRequest.reverify_token`）、ISS-179 `EntityFlag.RETURNING`、P2-B17 `TEST_ACCOUNT`/`TEST_ASSET`。角色生命周期单独成 `ListCharacterLifecycles` 接口，不加在 P1 的 `CharacterSummary` 上（避免改动已发布、有手写编解码的账号消息）；`AssetCommand` 带 `request_id` 并要求与信封一致 | P2-S01；DEC-2026-151①、155、156、157、158、159、160；ISS-179、ISS-214–218 | P2-S04、P2-S06；A、B、C 线全部资产、掉落、成长、任务、教学、回城、删除角色任务；字段一览见 `C.md` 他方请求 |
+| 2026-12-02 | P2-S07 协议增量补充落地（只增不改，不加错误码）：新文件 `asset_views.proto`（归 B）：商店视图 `ShopViewRequest`/`ShopView`（商品 `ShopOffer`、回购 `BuybackView` 加条目详情、5 分钟内可撤销购买 `ShopPurchaseRecord`）、出售预览 `ShopSellPreviewRequest`/`ShopSellPreview`（逐件单价与阻止原因、合计、回购将被挤掉条数，DEC-2026-155）、传送目的地 `TeleportDestinationsRequest`/`TeleportDestinationsView`（发现、费用、禁止原因按“未发现优先”合并，DEC-2026-158⑥）、物品对比 `ItemCompareRequest`/`ItemCompareReply`（每个穿戴位的属性差值与推荐 `CompareVerdict`，服务端算）、自动拾取设置键名枚举 `AutoPickupSettingKey`（走 `SettingsWrite`，DEC-2026-160①②）。`world_progress.proto` 追加教学单项跳过 `TutorialSkipItem`、重看 `TutorialReplay`、帮助列表 `TutorialHelpRequest`/`TutorialHelpList` 与回执 `TutorialCommandReceipt`（不发放物品，不走资产信封）。`Envelope` 追加 111–113、205–206、1003–1006、1103–1106；`published.txt` 追加 | P2-S07；总指挥 2026-12-02；P2-S01 交付说明“本次未覆盖”一节 | P2-C07、P2-C02、P2-C09、P2-C10、P2-C13；A、B 线对应服务任务；字段一览见 `C.md` 他方请求 |
 | 2026-12-02（草稿，P1 门禁后合入） | PC 尺寸结转：P2-C 的设置页摇杆选项与移动端抽屉标“移到 P9”，验收尺寸改 1920×1080 与最小 1280×720；P9 新增 P9-C16 汇总手机专属项 | DEC-2026-146、DEC-2026-152 | P2-C（装备详情、设置）；P9-C16 |
