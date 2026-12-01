@@ -143,6 +143,19 @@
     - [x] 客户端表现注册接口：按配置里的表现键找表现模块，找不到用默认表现
   - 完成标准：空实现可编译；导入方向检查覆盖 `content`；A、C、D、F 四条线确认接口够用
 
+- [ ] **P1-S07 手感支撑**（M；依赖 P1-S06；DEC-2026-147、DEC-2026-148；排在 P1-A21 之前）
+  - 依据：DEC-2026-147、DEC-2026-148；`04_ux/01`§6 的点地移动与“选中后自动普攻”；`docs/architecture/combat-and-items.md`§3；`05_technology/02` 的错误码约定
+  - 目的：给 PC 核心手感测试补服务端支撑。客户端只发意图，出手节奏、命中时刻与受击档位由服务端定。
+  - 测试先行与实现：
+    - [ ] 持续普攻意图：新协议 `AutoAttack{target, on}`。服务端在攻速门控允许时自动出普攻；放其他技能后前摇结束自动接回；目标死亡或失效、主动取消、切换目标、玩家主动移动时停止并下发停止原因；目标出射程时暂停出手、不追击；不重复扣资源，与现有 `SkillSubmit` 普攻并存
+    - [ ] 事件时间：`WorldTickUpdate` 每帧带 `server_time_unix_ms`；`CastStarted` 加绝对提交时刻与后摇结束时刻；`DamageDealt` 加受击档位（轻、重），档位规则读配置（暴击与技能配置的重档键），客户端不自己判
+    - [ ] 普攻起手：剑修普攻前摇 150 ms、后摇 150 ms，怪物普攻前摇 200 ms，进配置；配置校验保证前摇加后摇不超过普攻间隔；重跑 P0 回归与 60 秒木桩/rotation，结果附在提交说明
+    - [ ] 开发环境调怪：GM 调试命令 `SetSpawnTuning{pool, alive_limit, respawn_scale}`，只在 dev、test 生效，正式环境拒绝；单次刷怪上限从代码移进配置
+    - [ ] 下行预算：`world_runtime.downlink_tick_budget_bytes` 按环境可调，开发环境取练功点 30 只怪不截断的值；补一条实测测试
+    - [ ] 前端 v0.1 请求（经总指挥）：①怪物普攻与技能也对视野内广播 `CastStarted`（带 `windup_ms`、`commit_at_ms`、`recovery_ms`），怪物普攻现不走 `CastStarted` 的补上；②普攻有冷却条目（或 `SkillDisplay.cooldown_ms` 即攻击间隔）；施放输入缓冲：就绪前缓冲时长内到达的施放请求不拒绝、排队到就绪执行，时长进配置（初值 150 ms），普攻与技能连按都适用；③`DamageDealt` 带攻击者实体 ID 与暴击标记，`EntityDied` 带击杀者 ID（已有的确认即可）；④位移预算参数随握手下发（回拉阈值已在 `correction_threshold_mm`），前端据此调预测
+    - [ ] 补空缺配置：怪物 `move_speed_mm_s`、技能 `recovery_ms` 等空值按设计填；查不到设计值的登记 ISSUE、填占位并在配置注释里标出
+  - 完成标准：测试通过；协议改动记入 `published.txt`；前端会话确认字段够用（经总指挥）
+
 ## 阶段门禁
 
 - [ ] **P1-G01 全量检查**
