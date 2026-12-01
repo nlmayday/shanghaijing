@@ -61,6 +61,9 @@ if grep -q 'proxy_set_header Upgrade \$http_upgrade' "${nginx}" && grep -q 'prox
 else
   bad "nginx 没有透传 Upgrade/Connection"
 fi
+# 循环指标（DEC-2026-151②）：只在运维端口转发且只读；玩家端口拒绝 /gm/。
+if grep -q 'location = /gm/v1/loop-metrics' "${nginx}" && grep -q 'limit_except GET' "${nginx}"; then pass "nginx 只读转发循环指标"; else bad "nginx 没有只读转发 /gm/v1/loop-metrics"; fi
+if grep -q 'location \^~ /gm/' "${nginx}"; then pass "玩家端口拒绝 /gm/"; else bad "玩家端口没有拒绝 /gm/"; fi
 # TLS（DEC-2026-138）：nginx 在 PORTS.md 登记的端口上同时提供 https/wss，原 http/ws 不变；
 # 证书由内网 CA 在开发机签发，CA 私钥只在开发机、不挂进容器、不进仓库。
 if grep -Eq 'listen +8021 +ssl' "${nginx}" && grep -q 'ssl_certificate ' "${nginx}" && grep -q 'ssl_certificate_key ' "${nginx}"; then
