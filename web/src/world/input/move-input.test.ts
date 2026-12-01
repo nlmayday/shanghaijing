@@ -119,6 +119,38 @@ describe("直接移动输入", () => {
     expect(intents).toHaveLength(1);
   });
 
+  it("全部释放（失焦）：清空按住的键并发一次停止；之后松键不再发意图", () => {
+    const { input, intents } = setup();
+    input.keyDown("KeyW");
+    input.keyDown("KeyA");
+    const n = intents.length;
+    input.releaseAll();
+    expect(intents.slice(n)).toEqual([{ kind: "stop", reason: "lost-focus", at: 1000 }]);
+    input.keyUp("KeyW");
+    input.keyUp("KeyA");
+    expect(intents).toHaveLength(n + 1);
+    // 重新按下照常起步。
+    input.keyDown("KeyD");
+    expect(intents.at(-1)?.kind).toBe("direction");
+  });
+
+  it("全部释放：按住左键走（点地目标）也停下，之后的鼠标移动不再改目标", () => {
+    const { input, intents } = setup();
+    input.pointerDown("left", { x: 5, y: 5 });
+    input.releaseAll();
+    expect(intents.at(-1)).toMatchObject({ kind: "stop" });
+    const n = intents.length;
+    input.pointerMove({ x: 20, y: 20 });
+    expect(intents).toHaveLength(n);
+    expect(input.hasTarget()).toBe(false);
+  });
+
+  it("全部释放：本来就没在动时不发意图", () => {
+    const { input, intents } = setup();
+    input.releaseAll();
+    expect(intents).toEqual([]);
+  });
+
   it("意图只有方向或目标点与时间戳，不含位置结果", () => {
     const { input, intents } = setup();
     input.joystick({ x: 0, y: -1 });

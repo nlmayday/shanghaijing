@@ -201,6 +201,11 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       }
       dirty = true;
     },
+    flushNow(nowMs) {
+      flush(nowMs);
+      if (!dirty || locked) return 0;
+      return Math.max(0, config.minSendGapMs - (nowMs - lastSendAt));
+    },
     tick(dtMs, nowMs) {
       flush(nowMs);
       if (locked || speed <= 0 || mode.kind === "idle") return;

@@ -18,18 +18,27 @@ function publish(): void {
   else window.__shjDebug = last;
 }
 
-export function attachDebugProbe(feed: WorldFeed, corrections?: () => readonly ProbeCorrection[]): () => void {
+export interface ProbeExtras {
+  readonly corrections?: () => readonly ProbeCorrection[];
+  readonly predicted?: () => { readonly x: number; readonly y: number } | null;
+}
+
+export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () => void {
   const probe = createDebugProbe({
     self: () => feed.store.get().self,
     entities: () => feed.store.get().entities,
     net: () => feed.netStatus(),
-    ...(corrections === undefined ? {} : { corrections }),
+    ...extras,
   });
   const off = feed.subscribeDownlink((m) => {
     const { payload, serverTick } = m.envelope;
     if (payload.case !== "worldTickUpdate") return;
     for (const ev of payload.value.events) {
       if (ev.event.case === "entityDied") probe.recordDeath(ev.event.value.entityId, Number(serverTick));
+      else if (ev.event.case === "damageDealt") {
+        const d = ev.event.value;
+        probe.recordHit({ tick: Number(serverTick), sourceId: d.sourceEntityId, targetId: d.targetEntityId, hpDamage: Number(d.hpDamage), lethal: d.lethal });
+      }
     }
   });
   live.push(probe);

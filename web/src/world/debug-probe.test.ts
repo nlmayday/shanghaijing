@@ -63,4 +63,25 @@ describe("位置纠正记录（P1-C14 第 6 步定位“被拉回”）", () => 
   it("来源没给纠正时是空列表", () => {
     expect(createDebugProbe(source()).corrections()).toEqual([]);
   });
+
+  it("本人受到的伤害：来源实体 ID、怪物种类、来源与本人坐标（米）、伤害与是否致死（第 13 步查谁打死的）", () => {
+    const p = createDebugProbe(source());
+    p.recordHit({ tick: 300, sourceId: 7n, targetId: 1n, hpDamage: 25, lethal: false });
+    p.recordHit({ tick: 301, sourceId: 9n, targetId: 7n, hpDamage: 10, lethal: false });
+    expect(p.hitsTaken()).toEqual([{ tick: 300, sourceId: "7", sourceKind: "monster", templateId: "m101", sourceX: 9, sourceY: 6, selfX: 5, selfY: 6, hpDamage: 25, lethal: false }]);
+  });
+
+  it("本地预测位置（画面上的实时位置，米）：调试面板 250 毫秒才刷新一次，e2e 量停步要读这个", () => {
+    expect(createDebugProbe(source({ predicted: () => ({ x: 7.25, y: 8.5 }) })).predicted()).toEqual({ x: 7.25, y: 8.5 });
+    expect(createDebugProbe(source()).predicted()).toBeNull();
+  });
+
+  it("本人受到的伤害只留最近 20 条；来源已不在视野时种类与坐标为空", () => {
+    const p = createDebugProbe(source());
+    for (let i = 0; i < 25; i++) p.recordHit({ tick: i, sourceId: 404n, targetId: 1n, hpDamage: 1, lethal: i === 24 });
+    const hits = p.hitsTaken();
+    expect(hits).toHaveLength(20);
+    expect(hits[0]?.tick).toBe(5);
+    expect(hits.at(-1)).toMatchObject({ tick: 24, sourceId: "404", sourceKind: null, templateId: null, sourceX: null, sourceY: null, lethal: true });
+  });
 });

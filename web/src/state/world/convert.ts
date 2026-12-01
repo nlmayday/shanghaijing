@@ -70,6 +70,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     shieldTotal: Number(s.shieldTotal),
     resources: new Map(s.resources.map((r) => [r.resourceId, { value: Number(r.value), max: Number(r.max) }])),
     stats: new Map(s.stats.map((e) => [e.statId, Number(e.value)])),
+    effectiveMoveSpeedMmS: Number(s.effectiveMoveSpeedMmS),
     panelVersion: Number(s.panelVersion),
     cooldowns: new Map(s.cooldowns.map((c) => [c.skillId, { readyAtUnixMs: Number(c.readyAtUnixMs), totalMs: c.totalMs }])),
     equippedSkillIds: s.equippedSkillIds,

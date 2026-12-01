@@ -84,7 +84,9 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
       if (!state.self || version < state.self.panelVersion) return none(state);
       const stats = new Map(state.self.stats);
       for (const s of body.value.stats) stats.set(s.statId, Number(s.value));
-      return none({ ...state, self: { ...state.self, stats, panelVersion: version } });
+      // 有效移速是完整值，整体替换（后端 e8dfd43）。
+      const effectiveMoveSpeedMmS = Number(body.value.effectiveMoveSpeedMmS);
+      return none({ ...state, self: { ...state.self, stats, effectiveMoveSpeedMmS, panelVersion: version } });
     }
     case "entityDied":
       return none(

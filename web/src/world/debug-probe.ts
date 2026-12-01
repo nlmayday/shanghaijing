@@ -44,6 +44,8 @@ export interface ProbeSource {
   readonly net: () => string;
   /** 本人位置纠正记录（预测器）；没有预测器时不给。 */
   readonly corrections?: () => readonly ProbeCorrection[];
+  /** 本地预测的实时位置（米，画面上的位置）；没有自身时为 null。 */
+  readonly predicted?: () => { readonly x: number; readonly y: number } | null;
 }
 
 export interface ProbeCorrectionView {
@@ -76,6 +78,32 @@ export interface ProbeEntityView {
   readonly alive: boolean;
 }
 
+/** 一次伤害结算（DamageDealt 里调试要用的几项）。 */
+export interface ProbeHit {
+  readonly tick: number;
+  readonly sourceId: bigint;
+  readonly targetId: bigint;
+  readonly hpDamage: number;
+  readonly lethal: boolean;
+}
+
+/** 本人受到的一次伤害：来源不在视野时种类与坐标为 null。 */
+export interface ProbeHitView {
+  readonly tick: number;
+  readonly sourceId: string;
+  readonly sourceKind: ProbeEntityView["kind"] | null;
+  readonly templateId: string | null;
+  readonly sourceX: number | null;
+  readonly sourceY: number | null;
+  readonly selfX: number;
+  readonly selfY: number;
+  readonly hpDamage: number;
+  readonly lethal: boolean;
+}
+
+/** 只留最近这么多条本人受伤记录。 */
+const HIT_LOG_SIZE = 20;
+
 export interface DebugProbe {
   self(): ProbeSelfView | null;
   entities(): readonly ProbeEntityView[];
@@ -85,13 +113,46 @@ export interface DebugProbe {
   deaths(): readonly { readonly id: string; readonly tick: number }[];
   /** 本人位置纠正（第 6 步“被拉回”定位用）。 */
   corrections(): readonly ProbeCorrectionView[];
+  /** 收到 DamageDealt 时由世界会话调用；只记目标是本人的，记下当时来源与本人的坐标。 */
+  recordHit(hit: ProbeHit): void;
+  /** 本人最近受到的伤害（第 13 步查谁打死的）。 */
+  hitsTaken(): readonly ProbeHitView[];
+  /** 本地预测的实时位置（米）：调试面板 250 毫秒才刷新一次坐标，量停步、滑动要读这个。 */
+  predicted(): { readonly x: number; readonly y: number } | null;
 }
 
 const kindOf = (k: EntityKind): ProbeEntityView["kind"] => (k === EntityKind.PLAYER ? "player" : k === EntityKind.MONSTER ? "monster" : "other");
 
+function hitView(src: ProbeSource, hit: ProbeHit, self: ProbeSelf): ProbeHitView {
+  const from = src.entities().get(hit.sourceId);
+  return {
+    tick: hit.tick,
+    sourceId: String(hit.sourceId),
+    sourceKind: from === undefined ? null : kindOf(from.kind),
+    templateId: from === undefined ? null : from.templateId,
+    sourceX: from === undefined ? null : from.position.xMm / MM_PER_M,
+    sourceY: from === undefined ? null : from.position.yMm / MM_PER_M,
+    selfX: self.position.xMm / MM_PER_M,
+    selfY: self.position.yMm / MM_PER_M,
+    hpDamage: hit.hpDamage,
+    lethal: hit.lethal,
+  };
+}
+
 export function createDebugProbe(src: ProbeSource): DebugProbe {
   const deaths: { id: string; tick: number }[] = [];
+  let hits: readonly ProbeHitView[] = [];
   return {
+    recordHit(hit) {
+      const self = src.self();
+      if (self === null || hit.targetId !== self.entityId) return;
+      hits = [...hits, hitView(src, hit, self)].slice(-HIT_LOG_SIZE);
+    },
+    hitsTaken: () => hits.map((h) => ({ ...h })),
+    predicted() {
+      const p = src.predicted?.() ?? null;
+      return p === null ? null : { x: p.x, y: p.y };
+    },
     self() {
       const s = src.self();
       if (s === null) return null;

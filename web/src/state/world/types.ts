@@ -69,7 +69,10 @@ export interface SelfStatus {
   readonly mpMax: number;
   readonly shieldTotal: number;
   readonly resources: ReadonlyMap<string, { readonly value: number; readonly max: number }>;
+  /** 面板属性（MOVE_SPEED 等只供面板显示）。 */
   readonly stats: ReadonlyMap<string, number>;
+  /** 服务端算好的有效移速（毫米/秒，含加成与上限）；本地预测只用它，不读 stats 自己算。 */
+  readonly effectiveMoveSpeedMmS: number;
   readonly panelVersion: number;
   readonly cooldowns: ReadonlyMap<string, CooldownState>;
   readonly equippedSkillIds: readonly string[];

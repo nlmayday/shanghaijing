@@ -173,6 +173,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
       mp: 50n,
       mpMax: 50n,
       stats: [{ statId: MOVE_SPEED_STAT, value: BigInt(protoConfig.moveSpeedMmPerS) }],
+      effectiveMoveSpeedMmS: BigInt(protoConfig.moveSpeedMmPerS),
       basicAttackSkillId: BASIC_ATTACK_SKILL,
     });
     const snapshot = create(WorldSnapshotSchema, {

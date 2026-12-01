@@ -78,6 +78,7 @@ export function snapshotEnvelope(
       hpMax: 100n,
       mp: 40n,
       mpMax: 50n,
+      effectiveMoveSpeedMmS: 4200n,
       cooldowns: [{ skillId: "skl_a", readyAtUnixMs: 1_003_000n, totalMs: 3000 }],
       equippedSkillIds: ["skl_a"],
       effects: [create(EffectStateSchema, { instanceId: 9n, targetEntityId: SELF_ID, statusId: "st_x" })],
