@@ -23,7 +23,22 @@ export async function enterWorld(page: Page, request: APIRequestContext, role: s
   if (await takeover.isVisible()) await takeover.click();
   await page.getByRole("button", { name: "进入世界" }).first().click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  await ensureAlive(page);
   if (!opts.openDebug) return;
   await page.keyboard.press("Control+Backquote");
   await expect(page.getByTestId("world-debug")).toBeVisible();
+}
+
+/**
+ * 进世界后若角色是倒下的（上次运行被怪打死、试炼凶傀附近等），先点“复活”并等到活着再继续；活着时什么也不做。
+ * 死亡界面的内容由第 14 步单独断言，这里只负责把角色恢复到可操作状态。
+ */
+export async function ensureAlive(page: Page, timeoutMs = 20_000): Promise<void> {
+  const self = page.getByTestId("hud-self");
+  await expect(self).toHaveAttribute("data-alive", /true|false/u, { timeout: timeoutMs });
+  if ((await self.getAttribute("data-alive")) === "true") return;
+  const respawn = page.getByRole("button", { name: "复活" });
+  await expect(respawn).toBeEnabled({ timeout: timeoutMs });
+  await respawn.click();
+  await expect(self).toHaveAttribute("data-alive", "true", { timeout: timeoutMs });
 }
