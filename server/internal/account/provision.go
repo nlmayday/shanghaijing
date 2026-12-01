@@ -11,10 +11,15 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 )
 
-// BotNamePrefix marks bot (load test) accounts. It is the only test marker
-// accounts carry: there is no account-level test flag yet (B.md request
-// 2026-12-01), so market and asset code must key on this prefix until then.
+// BotNamePrefix is reserved for bot (load test) accounts (P2-B17): player
+// registration refuses it, the bot path requires it and sets accounts.is_test.
+// The prefix is judged only here and in the 00007 backfill; at run time the
+// test mark is read through IsTestAccount, never from the name.
 const BotNamePrefix = "bot_"
+
+// reservedForBots reports whether a normalised (lower-case) login identifier
+// uses the bot prefix, so the check is case-insensitive.
+func reservedForBots(ident string) bool { return strings.HasPrefix(ident, BotNamePrefix) }
 
 // ProvisionBotInput creates one bot account. Password is never logged.
 type ProvisionBotInput struct {
@@ -36,7 +41,7 @@ func (s *Service) ProvisionBot(ctx context.Context, in ProvisionBotInput) (accou
 	if err != nil {
 		return 0, false, err
 	}
-	if !strings.HasPrefix(ident, BotNamePrefix) {
+	if !reservedForBots(ident) {
 		return 0, false, failf(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "account_name", "bot account names start with %s", BotNamePrefix)
 	}
 	if err := s.cfg.Policy.CheckPassword(in.Password); err != nil {
@@ -50,7 +55,7 @@ func (s *Service) ProvisionBot(ctx context.Context, in ProvisionBotInput) (accou
 		return 0, false, fmt.Errorf("account: provision bot: %w", err)
 	}
 	now := s.d.Clock.Now()
-	acct := Account{ID: int64(s.d.IDs.Next()), AuthState: AuthAuthenticated, CreatedAt: now, UpdatedAt: now}
+	acct := Account{ID: int64(s.d.IDs.Next()), AuthState: AuthAuthenticated, IsTest: true, CreatedAt: now, UpdatedAt: now}
 	cred := Credential{ID: int64(s.d.IDs.Next()), AccountID: acct.ID, Method: MethodPwd, Identifier: ident,
 		SecretHash: hash, CreatedAt: now, UpdatedAt: now}
 	if err := s.d.Accounts.CreateAccount(ctx, acct, cred); err != nil {
@@ -63,6 +68,8 @@ func (s *Service) ProvisionBot(ctx context.Context, in ProvisionBotInput) (accou
 		}
 		return existing.AccountID, false, nil
 	}
-	s.d.Log.Info(ctx, "bot account provisioned", slog.Int64("account_id", acct.ID), log.RequestID(in.RequestID))
+	// Audit: the test mark is set here, at creation (P2-B17).
+	s.d.Log.Info(ctx, "bot account provisioned", slog.Int64("account_id", acct.ID), slog.Bool("is_test", acct.IsTest),
+		log.RequestID(in.RequestID))
 	return acct.ID, true, nil
 }

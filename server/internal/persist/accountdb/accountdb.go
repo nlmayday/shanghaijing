@@ -1,6 +1,7 @@
 // Package accountdb is the PostgreSQL implementation of the account
 // repositories (account.Accounts, account.Characters) over the tables of
-// server/internal/persist/README.md §5 (P1-B01).
+// server/internal/persist/README.md §5 (P1-B01), plus the account test mark
+// reader IsTestAccount (§8.3, P2-B17).
 package accountdb
 
 import (
@@ -67,8 +68,8 @@ func (s *Store) CreateAccount(ctx context.Context, a account.Account, c account.
 		authState = account.AuthUnauthenticated
 	}
 	return inTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO accounts (account_id, auth_state, created_at, updated_at)
-			VALUES ($1, $2, $3, $4)`, a.ID, authState, a.CreatedAt, a.UpdatedAt); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO accounts (account_id, auth_state, is_test, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5)`, a.ID, authState, a.IsTest, a.CreatedAt, a.UpdatedAt); err != nil {
 			return fmt.Errorf("accountdb: insert account: %w", err)
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO account_credentials
@@ -83,6 +84,22 @@ func (s *Store) CreateAccount(ctx context.Context, a account.Account, c account.
 		}
 		return nil
 	})
+}
+
+// IsTestAccount reads accounts.is_test (P2-B17, DEC-2026-151①). It is the
+// only read of the account test mark: asset eligibility, market, trade and
+// mail call it through interfaces they define, never query the column.
+// account.ErrNotFound when the account does not exist.
+func (s *Store) IsTestAccount(ctx context.Context, accountID int64) (bool, error) {
+	var isTest bool
+	err := s.pool.QueryRow(ctx, `SELECT is_test FROM accounts WHERE account_id = $1`, accountID).Scan(&isTest)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, account.ErrNotFound
+	}
+	if err != nil {
+		return false, fmt.Errorf("accountdb: is_test of account %d: %w", accountID, err)
+	}
+	return isTest, nil
 }
 
 // AccountByID reads one account.
