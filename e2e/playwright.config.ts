@@ -13,7 +13,9 @@ function baseURL(): string {
 }
 
 export default defineConfig({
-  testDir: "tests",
+  // tests/ 是 P0 起的用例；p1/ 是 P1 试玩清单脚本（P1-C14），两处都由 make e2e 运行。
+  testDir: ".",
+  testMatch: ["tests/**/*.spec.ts", "p1/**/*.spec.ts"],
   timeout: 30_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
