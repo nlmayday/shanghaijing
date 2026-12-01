@@ -32,7 +32,7 @@ func Matrix(src Source, a attr.Params) (matrix.Params, []string, error) {
 			CritExpectation: num.RatioFP(r.int("static_player.crit_expectation_fp"))},
 		Cells: matrix.CellSpec{GroupTargets: int(r.int("cells.group_targets")), PVELimit: num.Millis(r.int("cells.pve_limit_ms")),
 			PVPLimit: num.Millis(r.int("cells.pvp_limit_ms"))},
-		Duels: matrix.DuelSpec{Limit: num.Millis(r.int("duels.limit_ms"))},
+		Duels: matrix.DuelSpec{Limit: num.Millis(r.int("duels.limit_ms")), FarStart: r.metres("duels.far_start_m")},
 		Short: durationLine(r, "short"), Long: durationLine(r, "long")}
 	for _, id := range r.names("monster.", ".hp_fp") {
 		k := "monster." + id
@@ -84,6 +84,38 @@ func (r *setReader) strs(key string) []string {
 	return stringsOf(p.Value)
 }
 
+// metres reads a _m parameter as millimetres; a missing or malformed key
+// fails the binding.
+func (r *setReader) metres(key string) num.Millimetres {
+	p, ok := r.ps.Params[key]
+	mm, err := metresToMillimetres(p.Value)
+	if !ok || p.Type != "_m" || err != nil {
+		r.miss = append(r.miss, key)
+		return 0
+	}
+	return num.Millimetres(mm)
+}
+
+// metresList reads a _m list parameter as millimetres.
+func (r *setReader) metresList(key string) []num.Millimetres {
+	p, ok := r.ps.Params[key]
+	vs, isList := p.Value.([]any)
+	if !ok || p.Type != "_m" || !isList || len(vs) == 0 {
+		r.miss = append(r.miss, key)
+		return nil
+	}
+	out := make([]num.Millimetres, 0, len(vs))
+	for _, v := range vs {
+		mm, err := metresToMillimetres(v)
+		if err != nil {
+			r.miss = append(r.miss, key)
+			return nil
+		}
+		out = append(out, num.Millimetres(mm))
+	}
+	return out
+}
+
 // MatrixRulerParams are the matrix inputs the A-line matrix.Params has no
 // field for: the matrix node, the PVE opponents, the 23 §6 ruler equipment
 // coefficients, the 23 §6 attribute bands (band_attribute_range) and the
@@ -103,6 +135,39 @@ type MatrixRulerParams struct {
 	// Estimates are the 04 §3.1 table cells whose static estimator inputs
 	// are complete; a duel not listed has no static estimate (ISS-102).
 	Estimates []DuelEstimateCell
+	// Terrain is the duel field of the positional scenarios (04 §10.3; the
+	// geometry is a placeholder until the design gives one, ISS-175).
+	Terrain TerrainParams
+	// FarStartSensitivity are the far-start distances of the CBT-B05
+	// sensitivity row (DEC-2026-106⑦: 6, 10, 14 m).
+	FarStartSensitivity []num.Millimetres
+	// B05 are the CBT-B05 judgement lines.
+	B05 B05Lines
+}
+
+// B05Lines are the CBT-B05 lines (COMBAT-MATRIX-V1 b05.*): the same-band
+// target and hard limit of a pair's win rate and the most soft-counter
+// exceptions a manual may have (DEC-2026-105①②④), and the 23 §9.2
+// cross-tier references against G1, recorded only (DEC-2026-105⑤).
+type B05Lines struct {
+	TargetMin, TargetMax num.BPS
+	HardMin, HardMax     num.BPS
+	MaxSoft              int
+	CrossMax             map[build.Band]num.BPS
+	// TeamFirstKillMin and TeamWipeMax are the proposed 5v5 lines
+	// (DEC-2026-106⑧, ISS-131), recorded only in P1.
+	TeamFirstKillMin, TeamWipeMax num.Millis
+}
+
+// TerrainParams are the placeholder geometry of the three duel terrains
+// (COMBAT-MATRIX-V1 terrain.*; ISS-175): a square field of half side
+// FieldHalf centred on the midpoint, one obstacle box of half extents
+// ObstacleHalfX × ObstacleHalfY on the midpoint (obstacle terrain) and an
+// objective circle of ObjectiveRadius on the midpoint (objective terrain).
+type TerrainParams struct {
+	FieldHalf                    num.Millimetres
+	ObstacleHalfX, ObstacleHalfY num.Millimetres
+	ObjectiveRadius              num.Millimetres
 }
 
 // DuelEstimateCell is one ordered duel cell of the 04 §3.1 table with the
@@ -177,6 +242,16 @@ func MatrixRuler(src Source) (MatrixRulerParams, error) {
 		p.Rotation.Targets[build.ManualID(m)] = [2]num.BPS{num.BPS(r.int(k + ".min_bps")), num.BPS(r.int(k + ".max_bps"))}
 	}
 	p.Estimates = bindEstimates(r)
+	p.Terrain = TerrainParams{FieldHalf: r.metres("terrain.field_half_m"), ObstacleHalfX: r.metres("terrain.obstacle_half_x_m"),
+		ObstacleHalfY: r.metres("terrain.obstacle_half_y_m"), ObjectiveRadius: r.metres("terrain.objective_radius_m")}
+	p.FarStartSensitivity = r.metresList("duels.far_start_sensitivity_m")
+	p.B05 = B05Lines{TargetMin: num.BPS(r.int("b05.target_min_bps")), TargetMax: num.BPS(r.int("b05.target_max_bps")),
+		HardMin: num.BPS(r.int("b05.hard_min_bps")), HardMax: num.BPS(r.int("b05.hard_max_bps")), MaxSoft: int(r.int("b05.max_soft_exceptions")),
+		CrossMax: map[build.Band]num.BPS{}, TeamFirstKillMin: num.Millis(r.int("b05.team.first_kill_p50_min_ms")),
+		TeamWipeMax: num.Millis(r.int("b05.team.wipe_p90_max_ms"))}
+	for _, b := range r.names("b05.cross.", "_max_bps") {
+		p.B05.CrossMax[build.Band(strings.ToUpper(b))] = num.BPS(r.int("b05.cross." + b + "_max_bps"))
+	}
 	if err := r.err(); err != nil {
 		return p, err
 	}
