@@ -288,3 +288,34 @@
 .hud-skill-cancel {
   backdrop-filter: blur(calc(4 * var(--u)));
 }
+
+/* —— PC 技能栏（P1-C18）：方格、角上快捷键 —— */
+.hud-skill {
+  border-radius: var(--r-md);
+}
+
+.hud-skill .ui-icon {
+  border-radius: var(--r-sm);
+}
+
+.hud-skill__key {
+  position: absolute;
+  top: var(--border-hairline);
+  left: var(--sp-1);
+  z-index: 2;
+  color: var(--c-gold-bright);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  text-shadow: var(--sh-text), 0 0 var(--sp-1) var(--c-ink);
+  pointer-events: none;
+}
+
+.hud-skill[data-slot="basic"] .hud-skill__key {
+  font-size: calc(var(--fs-body) * 0.8);
+}
+
+.hud-skill__cd {
+  font-size: var(--fs-title);
+}

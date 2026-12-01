@@ -5,7 +5,7 @@ import "./keyart.css";
 
 const KEYART = {
   full: rid("UI_LOGIN_KEYART_ILLUST_V001"),
-  dim: rid("UI_LOGIN_KEYART_DIM_ILLUST_V001"),
+  dim: rid("UI_LOGIN_KEYARTDIM_ILLUST_V001"),
 } as const;
 
 interface KeyArtBackdropProps {

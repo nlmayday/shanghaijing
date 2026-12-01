@@ -54,7 +54,7 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
   return (
-    <div className="hud" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
+    <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
       <Slot id="self">
         <SelfFrame view={view} icon={renderIcon} />
       </Slot>

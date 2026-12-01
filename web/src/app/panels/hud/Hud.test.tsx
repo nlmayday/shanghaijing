@@ -602,9 +602,9 @@ const SKILL: HudSkill = {
 const WITH_SKILLS: HudView = { ...READY, skillBar: { ...EMPTY_SKILL_BAR, skills: [{ ...SKILL, skillId: "qmj_a0", slot: "basic", name: "御剑普攻", aimKind: "target" }, SKILL] } };
 
 describe("UI-HUD-003 技能区接入 HUD", () => {
-  it("技能键在右下角的格子里，不在中央区域，没有药品与神通位", () => {
+  it("技能键在底部居中的技能栏格子里（PC，P1-C18），没有药品与神通位", () => {
     show(WITH_SKILLS);
-    expect(screen.getByTestId("hud-slot-skill-basic").getAttribute("data-anchor")).toBe("bottom-right");
+    expect(screen.getByTestId("hud-slot-skill-basic").getAttribute("data-anchor")).toBe("bottom-center");
     expect(within(screen.getByTestId("hud-slot-skill-1")).getByRole("button", { name: "破军斩" })).toBeTruthy();
     // 没装配的门派位显示锁定空槽（P1 界面打磨），不是不显示；药品与神通位仍没有。
     expect(within(screen.getByTestId("hud-slot-skill-2")).getByTestId("skill-slot-empty-s2")).toBeTruthy();

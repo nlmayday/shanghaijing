@@ -274,6 +274,9 @@
 [data-viewport="mobile"] { --u: 1px; }
 [data-viewport="pc"] { --u: 1.333px; }
 
+/* PC HUD（P1-C18）：HUD 自己的设计视口是 1280×720 单位，按窗口等比缩放（1920×1080 时 1 单位 = 1.5 像素）。 */
+[data-viewport="hud-pc"] { --u: min(calc(100vw / 1280), calc(100vh / 720)); }
+
 /* 字号三档（04_ux/02 §10），由设置写 data-font-scale。 */
 :root[data-font-scale="115"] { --font-scale: 1.15; }
 :root[data-font-scale="130"] { --font-scale: 1.3; }

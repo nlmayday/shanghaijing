@@ -2,6 +2,7 @@ import { useRef, type PointerEvent as ReactPointerEvent, type ReactElement } fro
 import { cssNumbers } from "../../../ui/css-vars";
 import config from "./hud-config.json";
 import { manualIconId } from "./hud-model";
+import { KeyLabel } from "./KeyLabel";
 import type { HudIconRenderer } from "./hud-types";
 import { createDragTracker, type DragPhase, type DragTracker } from "./skill-drag";
 import type { AimPreview, HudSkill, SkillCast, SkillKeyState } from "./skill-types";
@@ -131,6 +132,7 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
       ) : null}
       {state.kind === "pending" ? <span className="hud-skill__wait" aria-hidden="true" /> : null}
       {state.kind === "locked" ? <span className="hud-skill__lock" aria-hidden="true" /> : null}
+      <KeyLabel slot={skill.slot} />
     </button>
   );
 }

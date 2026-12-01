@@ -14,7 +14,7 @@ describe("登录背景主视觉", () => {
     expect(container.querySelector(".keyart")?.getAttribute("data-variant")).toBe("full");
     expect(container.querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("UI_LOGIN_KEYART_ILLUST_V001");
     rerender(<KeyArtBackdrop variant="dim" />);
-    expect(container.querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("UI_LOGIN_KEYART_DIM_ILLUST_V001");
+    expect(container.querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("UI_LOGIN_KEYARTDIM_ILLUST_V001");
   });
 
   it("图没到时仍有 CSS 画的远山、雾气与暗角三层，不是空底", () => {

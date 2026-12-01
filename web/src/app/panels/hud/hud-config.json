@@ -6,5 +6,17 @@
   "aimThresholdPx": 24,
   "aimMaxPx": 96,
   "markRatio": 0.05,
-  "markSelfRatio": 0.065
+  "markSelfRatio": 0.065,
+  "keyLabels": {
+    "basic": "Space",
+    "s1": "1",
+    "s2": "2",
+    "s3": "3",
+    "s4": "4",
+    "s5": "5",
+    "s6": "6",
+    "s7": "7",
+    "s8": "8"
+  },
+  "keyLabelsNote": "技能栏格子角上显示的快捷键（P1-C18；与 world/input/combat-config.json 的 attackKeys、skillKeys 一致，改键在设置面板做之前先固定）"
 }
