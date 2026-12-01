@@ -38,6 +38,7 @@
 | `port.Downlink` | `world/port` | `gateway.Conns` | `Send(ConnID, Outbound) error`；`Disconnect(ConnID, pb.ErrorCode, detail)` | 循环向连接下发；不得阻塞，慢客户端队列满即断开（P1-B07）；违规断开会话（P1-A04） |
 | `port.StateStore` | `world/port` | `persist.WorldStateStore` | `Load(ctx, CharacterID) (CharacterState, found bool, error)`；`Save(ctx, CharacterState) (applied bool, error)` | 角色世界态读写（`persist/README.md`§5.6）。只在循环外调用：`Load` 在 `Join` 的调用方协程，`Save` 在存档工作协程；无行与数据库错误区分；旧快照不覆盖新快照 |
 | `gmapi.WorldDebugger` | `gmapi` | `world.Service` | `SpawnMonster`、`PlaceDummy`、`SetAttributes`、`Teleport`、`ClearCooldowns`、`SetInvincible`、`UnlockSkills`、`SwitchManual`，以及开关私有试验场的 `OpenRange`、`CloseRange`（DEC-2026-110）：`(ctx, port.GMCaller, *pb.XxxRequest) (*pb.XxxResponse, error)`；`SubscribeCombatLog(ctx, GMCaller, req, sink func(*pb.SubscribeCombatLogResponse) error) error` | GM 调试命令，`world` 一律转成调试命令投递到目标地图循环（P1-D07）；每秒伤害由 `gmapi` 从日志算，不进本接口 |
+| 试验场观测与控制（P1-A20，待 D 线并入 `gmapi.WorldDebugger` 并接路由） | `gmapi` | `world.Service` | `GetSettlementDetails`、`GetAttributeSources`、`SetRangeTime`、`SetRangeRandom`、`ExportRangeRecord`、`ReplayRangeRecord`：`(ctx, port.GMCaller, *pb.XxxRequest) (*pb.XxxResponse, error)`；`SubscribeCombatEvents(ctx, GMCaller, req, sink func(*pb.SubscribeCombatEventsResponse) error) error`（消息在 `world_range.proto`） | 结算明细（逐步因子与加项、面板版本、公式版本、配置哈希、种子，TR-14）、属性来源（TR-15）、事件流（TR-19）、暂停单步倍速（TR-20）、固定种子与强制暴击（TR-21）、重放记录的导出与离线重放。都要 GM 会话；控制、明细、事件流、导出只对本会话的试验场，普通地图回 `GM_RANGE_ONLY`；`SubscribeCombatLog` 也要 GM 会话 |
 | `telemetry.Emitter` | `telemetry` | `telemetry.Nop`（P1-D10 换成正式实现） | `Emit(telemetry.Event) error` | 埋点发送，不阻塞。`Event` 由产生方填，`Envelope` 由 D 线补全事件 ID、环境、构建、配置哈希 |
 
 错误：玩家可见的失败返回 `*port.Error{Code, Detail}`，调用方用 `port.CodeOf(err)` 取错误码；没有码的错误一律按 `INTERNAL`。空实现返回包着 `errors.ErrUnsupported` 的错误。
@@ -74,6 +75,7 @@
 | `ResolveHit(p Params, in HitInput, s contract.Streams)` | 攻防快照、技能系数与固定值、伤害类型、场景、可格挡、可暴击、步骤顺序、可复用缓冲 | `HitResult, error`（逐步明细、随机记录、面板与公式版本、配置哈希） | 一切直接命中（规则 D1） |
 | `ApplyDamage(p, hit HitResult, target TargetState)`、`ApplyDamageInto(…, buf *ApplyBuf)` | 命中结果、目标生命与护盾（可复用缓冲） | `DamageApplied, error` | 紧接 `ResolveHit`；世界运行时用带缓冲的版本（P1-A11） |
 | `ResolveShield(p, in ShieldInput, target TargetState)` | 施放者与目标快照、系数、固定值、最大生命比例、种类、到期时间 | `ShieldResult, TargetState, error` | 护盾（P1 护盾、单盾上限） |
+| `HitTerms(p, in HitInput, hit HitResult)`、`ShieldTerms(p, in ShieldInput, res ShieldResult)`、`Reconstruct(terms)` | 一次结算的输入与结果（持续伤害用 `DotInstance.HitInput`） | `[]Term`（每步 `value = 上一步 × Factor + Add`） | 结算明细的逐步因子（规则 D2，P1-A20）：按需生成，不在命中热路径上 |
 | `ExpireShields(target TargetState, at Millis)` | 目标状态、当前时间 | `TargetState` | 每步效果到期阶段 |
 | `NewDot(source, statusID, attacker Snapshot, coef RatioFP, flat, appliedAt, duration, interval Millis)` | 挂上时快照的攻击方 | `DotInstance` | 挂持续伤害（幼蛇毒、剑阵区域） |
 | `RefreshDot(old, fresh DotInstance)` | — | `DotInstance, error` | 同源重复挂上 |

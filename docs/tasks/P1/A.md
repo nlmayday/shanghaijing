@@ -287,20 +287,21 @@
   - 完成标准：测试通过；两个人同时在各自的试验场里测技能互不干扰（`TestRangeIsolation`：两会话各一张、各打各的木桩）
   - 交付说明：`world/range.go`：`OpenRange` 只给调试构建（`Options.DebugUnlock`，否则 `GM_DEBUG_DISABLED`）里带 GM 会话 ID 的调用（否则 `PERMISSION_DENIED`）开实例，每会话一张（再开返回已有的并顺延），上限 64 张；实例是独立 `zone` 循环加独立场景（`TestRange`、`ResetDummies`，无刷新池、无周期快照），默认地图 `test_range` 为 100×100 米平地，`map_id` 填在跑的地图则复制其地形与障碍（未知 `GM_CONFIG_ID_UNKNOWN`）；空闲到期时刻为绝对时间戳，实例上的每个 GM 命令与实例内角色的每条命令都顺延，`Service.Run` 每秒 `SweepRanges`；`CloseRange` 只许所属会话（`PERMISSION_DENIED`）、只对试验场（`GM_RANGE_ONLY`），`EndGMSession` 先关该会话的试验场。别的会话对试验场实例或其中角色的刷怪、放木桩、属性、传送、日志订阅一律 `PERMISSION_DENIED`。`world/transfer.go`：跨实例 `Teleport` 与离开规则（合同变更“P1-A19 私有试验场”）。场景：试验场里木桩死后下一 tick 原地满血复位（`death.Revive`），玩家复活原地满血满灵力、不要复活点；`PlaceDummy` 的 `fights_back`/`moves` 按 `m101` 普攻与移速（与 combattest 同口径）。击杀奖励：P1 没有掉落与修为管线，P2 的管线须跳过 `Scene.TestRange()` 的场景（`scene/rangeplay.go` 注释），测试锁定击杀不写存档、无掉落物品修为类埋点、全部埋点带测试标记
 
-- [ ] **P1-A20 结算明细、属性来源明细、时间控制与重放记录**（M；依赖 P1-A17、P1-A19）
+- [x] **P1-A20 结算明细、属性来源明细、时间控制与重放记录**（M；依赖 P1-A17、P1-A19）
   - 依据：`docs/architecture/combat-and-items.md`§3、§5 规则 D2、§7；`docs/architecture/test-range.md` 的 TR-14、TR-15、TR-19、TR-20、TR-21；`02_requirements/05`§10.5、§14；FR-CBT-006
   - 测试先行：
-    - [ ] 每次伤害、治疗、护盾的结果带逐步中间值、面板版本、公式版本、配置哈希和种子；各步相乘相加能还原最终值
-    - [ ] 属性来源明细：面板上任一属性的来源合计等于有效值加溢出
-    - [ ] 一段战斗的输入记录（命令序列、初始状态、配置哈希、种子）重放后逐事件相同
-    - [ ] 私有试验场实例可以暂停、单步、设倍速；这些控制只在试验场实例里生效，对普通地图发出时被拒
-    - [ ] 固定种子、强制暴击与强制不暴击只在试验场实例里生效，结果带“已强制”标记
-    - [ ] 明细默认不下发给普通客户端，只发给有权限的试验场会话
+    - [x] 每次伤害、治疗、护盾的结果带逐步中间值、面板版本、公式版本、配置哈希和种子；各步相乘相加能还原最终值（伤害、持续伤害、护盾；治疗随 P2 治疗管线，P1 不做治疗，`SETTLEMENT_KIND_HEAL` 已留）
+    - [x] 属性来源明细：面板上任一属性的来源合计等于有效值加溢出
+    - [x] 一段战斗的输入记录（命令序列、初始状态、配置哈希、种子）重放后逐事件相同
+    - [x] 私有试验场实例可以暂停、单步、设倍速；这些控制只在试验场实例里生效，对普通地图发出时被拒
+    - [x] 固定种子、强制暴击与强制不暴击只在试验场实例里生效，结果带“已强制”标记
+    - [x] 明细默认不下发给普通客户端，只发给有权限的试验场会话
   - 实现：
-    - [ ] 结算明细与属性来源明细的查询接口；事件流订阅
-    - [ ] 试验场实例的时间控制与随机控制
-    - [ ] 重放记录的导出与重放入口
-  - 完成标准：测试通过；开着明细订阅时地图循环的耗时增加不超过 10%（工程初值，按实测复核）
+    - [x] 结算明细与属性来源明细的查询接口；事件流订阅
+    - [x] 试验场实例的时间控制与随机控制
+    - [x] 重放记录的导出与重放入口
+  - 完成标准：测试通过；开着明细订阅时地图循环的耗时增加不超过 10%（工程初值，按实测复核）（`BenchmarkZoneTickDetail` 对 `BenchmarkZoneTick`，200 角色加 60 怪、整图日志订阅加明细留存，本机 6 次中位：单 tick P50 1.13 → 1.17 毫秒（+3%），平均 1.25 → 1.35 毫秒（+8%），分配 2899 → 3246 次/tick；本机多会话负载下单次波动达 ±20%，开发机复核随 P1-D13 基线）
+  - 交付说明：公式库 `rules/combat/terms.go`：`HitTerms`/`ShieldTerms` 把一次结算写成逐步项（`value = 上一步 × Factor + Add`，因子取公式库自己的乘区与取整，末尾 `floor`，护盾末步 `shield_capacity` 记单盾上限、同类与总容量截掉的量），`Reconstruct` 逐步还原；`DotInstance.HitInput` 供持续伤害（`DotTick` 改调它，结果不变）。`resolve.Control{Seed, Crit}`：固定种子替换随机流的战斗事件 ID（命中序与用途标签不变），强制暴击只对可暴击的命中不抽签直接给结果，`Detail.RNGEvent/Control/Forced` 记下；`resolve.ShieldDetail`；`scene.SetRandomControl` 非试验场回 `ErrRangeOnly`，`Config.ShieldLog`，`Scene.AttributePanel`（`attrs.Aggregator.Panel` 按需聚合，基础面板实体以 `base` 行展示）。`zone.Config.Controllable` 给循环一只试验场时钟（`SetTime`：暂停时不跑 tick、GM 任务照跑在最近 tick 上，单步按整 tick，倍速 1000–80000 万分比；普通循环 `ErrNotControllable`），`zone.RunPhases` 循环与重放共用。world：试验场实例保留最近 4096 条 `SettlementDetail`（与日志同一序号）、事件流 `SubscribeCombatEvents`、输入记录（每 tick 时间、命令信封、GM 操作请求、进出角色带来的状态，上限 72000 tick / 200000 条，超了标截断）；`GetSettlementDetails`、`GetAttributeSources`（`StatLine` 带来源行与灰色溢出行）、`SetRangeTime`、`SetRangeRandom`、`ExportRangeRecord`（JSON）、`ReplayRangeRecord`（新建同图试验场场景逐 tick 重放，不碰在跑的地图，配置哈希或公式版本不同标 `config_mismatch`）。都要 GM 会话；控制、明细、事件流、导出只对本会话试验场，普通地图 `GM_RANGE_ONLY`、别的会话 `PERMISSION_DENIED`；`SubscribeCombatLog` 改为要求 GM 会话。GM 处理改为循环上的共用函数（`spawnOn`、`dummyOn`、`setAttrsOn`、`unlockOn`、`arrivalOf`/`joinOn`），线上与重放走同一段代码。路由与页面见 D.md 他方请求；`combattest` 用例的 `force_crit` 仍报未支持（场景已能强制，夹具接入与“等于公式库”期望的口径待后续）
 
 - [ ] **P1-A21 时间轴内核：位置、移动、开局距离与地形**（M；依赖 P1-A10）
   - 依据：`02_requirements/04`§10.3、§8 的御风距离带；`02_requirements/05`§2.1 的 `MOVE_SPEED`、§10.2 移速上限；`05_technology/01`§8.1“位移技能”一行；`docs/tasks/P0/gate-G05.md`§8、§10、§11 第 4、7 条；DEC-2026-098、DEC-2026-105⑥；ISS-118③；CBT-B05

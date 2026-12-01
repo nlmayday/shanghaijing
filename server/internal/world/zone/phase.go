@@ -53,3 +53,12 @@ type Stepper interface {
 	Command(t Tick, cmd *port.Command)
 	Phase(t Tick, p Phase)
 }
+
+// RunPhases calls s.Phase for PhaseMovement through PhaseSync in order:
+// the phases of one tick after its commands. The loop and the offline
+// replay of a test range record (P1-A20) both run ticks through it.
+func RunPhases(s Stepper, t Tick) {
+	for p := PhaseMovement; p < phaseCount; p++ {
+		s.Phase(t, p)
+	}
+}

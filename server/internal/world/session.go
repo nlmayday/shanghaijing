@@ -181,6 +181,7 @@ func (s *Service) leave(ctx context.Context, c port.CharacterID, conn port.ConnI
 		ok bool
 	}
 	o, err := onLoop(ctx, in.z, func(t zone.Tick) out {
+		in.rec.add(t, recInput{Op: opLeave, Character: int64(c), Conn: string(conn), Force: force})
 		st, ok := in.sc.Leave(t, c, conn, force)
 		if ok {
 			s.emitEnded(t, c, p.joinedAt, r)

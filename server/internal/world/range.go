@@ -145,28 +145,44 @@ func rangeReply(in *instance) *pb.OpenRangeResponse {
 }
 
 // newRange builds range n of mapID: the flat arena or a copy of a run
-// map's geometry without its spawn pools; no periodic snapshots.
+// map's geometry without its spawn pools; no periodic snapshots. Its loop
+// runs on a range clock (time control, TR-20), its scene keeps settlement
+// details and a combat event stream, and its inputs are recorded (P1-A20).
 func (s *Service) newRange(mapID port.MapID, owner string, n uint64) (*instance, error) {
 	rt := s.deps.Runtime
 	id := port.MapInstanceID(fmt.Sprintf("%s#r%d", mapID, n))
-	in := &instance{id: id, mapID: mapID, logs: newLogHub(),
+	in := &instance{id: id, mapID: mapID, logs: newLogHub(), events: newEventHub(), rec: newRecorder(rt, mapID, id),
 		rng: &rangeInfo{owner: owner, clk: s.deps.Clock, idle: rt.rangeIdle}}
-	spec := sceneSpec{mapID: mapID, instance: id, terrain: arena{}, testRange: true}
-	if mr, ok := rt.maps[mapID]; ok {
-		spec.terrain, spec.pather, spec.hash = mr.in.Map, mr.finder(), mr.in.ContentHash
-	}
-	sc, err := rt.buildScene(spec, sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
-		combatLog: in.logs.publisher(), behaviors: s.deps.Behaviors, log: s.deps.Log})
+	in.logs.details = newDetailRing(rt.bundle.Combat.Params)
+	sc, err := rt.buildScene(rt.rangeSpec(mapID, id), in.rangeOutputs(sceneOutputs{telemetry: s.deps.Telemetry,
+		downlink: s.deps.Downlink, behaviors: s.deps.Behaviors, log: s.deps.Log}))
 	if err != nil {
 		return nil, err
 	}
-	z, err := zone.New(rt.zoneConfig(), s.deps.Clock, sc)
+	cfg := rt.zoneConfig()
+	cfg.Controllable = true
+	z, err := zone.New(cfg, s.deps.Clock, &recStepper{Stepper: sc, census: sc, rec: in.rec})
 	if err != nil {
 		return nil, err
 	}
 	in.sc, in.z = sc, z
 	in.rng.touch()
 	return in, nil
+}
+
+// rangeSpec is the scene of a range of mapID.
+func (rt *Runtime) rangeSpec(mapID port.MapID, id port.MapInstanceID) sceneSpec {
+	spec := sceneSpec{mapID: mapID, instance: id, terrain: arena{}, testRange: true}
+	if mr, ok := rt.maps[mapID]; ok {
+		spec.terrain, spec.pather, spec.hash = mr.in.Map, mr.finder(), mr.in.ContentHash
+	}
+	return spec
+}
+
+// rangeOutputs adds a range's detail outputs to out.
+func (in *instance) rangeOutputs(out sceneOutputs) sceneOutputs {
+	out.combatLog, out.shieldLog, out.events = in.logs.publisher(), in.logs.shieldPublisher(), in.events.publisher()
+	return out
 }
 
 // CloseRange implements gmapi.WorldDebugger: only the owning session

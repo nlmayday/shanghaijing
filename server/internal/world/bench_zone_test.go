@@ -1,6 +1,8 @@
 package world
 
 import (
+	"context"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -192,7 +194,38 @@ func (w *benchWorld) post(b *testing.B, k uint64) {
 // value reviewed after the first P1 measurement, ISS-046). It reports the
 // tick time P50 and P99 over the run.
 func BenchmarkZoneTick(b *testing.B) {
+	runZoneTick(b, newBenchWorld(b))
+}
+
+// BenchmarkZoneTickDetail is BenchmarkZoneTick with the settlement detail
+// on (P1-A20 完成标准: at most 10% slower than BenchmarkZoneTick,
+// engineering initial value): a GM session subscribed to the whole map's
+// combat log, and every settlement also kept as a SettlementDetail with
+// its terms, as a test range keeps them.
+func BenchmarkZoneTickDetail(b *testing.B) {
 	w := newBenchWorld(b)
+	w.in.logs.details = newDetailRing(w.h.rt.bundle.Combat.Params)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	entries := 0
+	go func() {
+		defer close(done)
+		_ = w.h.s.SubscribeCombatLog(ctx, port.GMCaller{SessionID: benchSession}, &pb.SubscribeCombatLogRequest{MapInstanceId: string(w.in.id)},
+			func(r *pb.SubscribeCombatLogResponse) error { entries += len(r.GetEntries()); return nil })
+	}()
+	for w.in.logs.n.Load() == 0 {
+		runtime.Gosched()
+	}
+	runZoneTick(b, w)
+	cancel()
+	<-done
+	if entries == 0 || len(w.in.logs.details.all()) == 0 {
+		b.Fatalf("detail path idle: %d log entries", entries)
+	}
+}
+
+// runZoneTick measures w's ticks.
+func runZoneTick(b *testing.B, w *benchWorld) {
 	for k := uint64(1); k <= 40; k++ { // warm up: everyone moving and casting
 		w.post(b, k)
 		w.h.step()

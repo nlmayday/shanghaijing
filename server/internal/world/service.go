@@ -24,6 +24,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
@@ -71,6 +72,10 @@ type instance struct {
 	logs *logHub
 	// rng is set on a private test range (P1-A19), nil on an open map.
 	rng *rangeInfo
+	// rec and events are a test range's input record and combat event
+	// stream (P1-A20); nil on an open map.
+	rec    *recorder
+	events *eventHub
 }
 
 // presence is a character between Join and Leave.
@@ -171,6 +176,10 @@ type sceneOutputs struct {
 	downlink  port.Downlink
 	snapshots func(port.CharacterState)
 	combatLog func(zone.Tick, *resolve.Detail, bool)
+	// shieldLog and events are a test range's shield settlements and
+	// combat event stream (P1-A20); nil on open maps.
+	shieldLog func(zone.Tick, *resolve.ShieldDetail, bool)
+	events    func(num.Millis, api.Event)
 	// behaviors and log: the content modules and the behaviour failure log
 	// (P1-A17).
 	behaviors *api.Registry

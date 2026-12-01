@@ -231,6 +231,10 @@ E shj.v1.ProductionRejectReason 6 PRODUCTION_REJECT_REASON_SPECIES_MISMATCH
 E shj.v1.ProtocolVersion 0 PROTOCOL_VERSION_UNSPECIFIED
 E shj.v1.ProtocolVersion 1 PROTOCOL_VERSION_P0
 E shj.v1.ProtocolVersion 2 PROTOCOL_VERSION_P1
+E shj.v1.RangeCritControl 0 RANGE_CRIT_CONTROL_UNSPECIFIED
+E shj.v1.RangeCritControl 1 RANGE_CRIT_CONTROL_NONE
+E shj.v1.RangeCritControl 2 RANGE_CRIT_CONTROL_FORCE_CRIT
+E shj.v1.RangeCritControl 3 RANGE_CRIT_CONTROL_FORCE_NO_CRIT
 E shj.v1.RealNameCheck 0 REAL_NAME_CHECK_UNSPECIFIED
 E shj.v1.RealNameCheck 1 REAL_NAME_CHECK_VERIFIED
 E shj.v1.RealNameCheck 2 REAL_NAME_CHECK_SKIPPED_DEV
@@ -241,6 +245,11 @@ E shj.v1.RecoveryKind 3 RECOVERY_KIND_POTION
 E shj.v1.RecoveryKind 4 RECOVERY_KIND_KILL
 E shj.v1.RespawnChoice 0 RESPAWN_CHOICE_UNSPECIFIED
 E shj.v1.RespawnChoice 1 RESPAWN_CHOICE_NEAREST_POINT
+E shj.v1.SettlementKind 0 SETTLEMENT_KIND_UNSPECIFIED
+E shj.v1.SettlementKind 1 SETTLEMENT_KIND_DAMAGE
+E shj.v1.SettlementKind 2 SETTLEMENT_KIND_DOT
+E shj.v1.SettlementKind 3 SETTLEMENT_KIND_SHIELD
+E shj.v1.SettlementKind 4 SETTLEMENT_KIND_HEAL
 E shj.v1.ShapeKind 0 SHAPE_KIND_UNSPECIFIED
 E shj.v1.ShapeKind 1 SHAPE_KIND_SINGLE
 E shj.v1.ShapeKind 2 SHAPE_KIND_CIRCLE
@@ -514,6 +523,14 @@ F shj.v1.CharacterSummary 7 appearance optional shj.v1.CharacterAppearance -
 F shj.v1.CharacterSummary 8 online optional bool -
 F shj.v1.ClearCooldownsRequest 1 target optional shj.v1.GmTarget -
 F shj.v1.CloseRangeRequest 1 map_instance_id optional string -
+F shj.v1.CombatEventEntry 1 seq optional uint64 -
+F shj.v1.CombatEventEntry 2 at_unix_ms optional int64 -
+F shj.v1.CombatEventEntry 3 name optional string -
+F shj.v1.CombatEventEntry 4 subject_entity_id optional uint64 -
+F shj.v1.CombatEventEntry 5 skill_id optional string -
+F shj.v1.CombatEventEntry 6 effect_id optional string -
+F shj.v1.CombatEventEntry 7 status_id optional string -
+F shj.v1.CombatEventEntry 8 stacks optional int32 -
 F shj.v1.CombatLogEntry 1 event_id optional uint64 -
 F shj.v1.CombatLogEntry 10 coefficient_fp optional int64 -
 F shj.v1.CombatLogEntry 11 critical optional bool -
@@ -733,6 +750,12 @@ F shj.v1.EquipmentPreview 9 affixes repeated shj.v1.AffixRoll -
 F shj.v1.ErrorReply 1 code optional shj.v1.ErrorCode -
 F shj.v1.ErrorReply 2 detail optional string -
 F shj.v1.ErrorReply 3 field_paths repeated string -
+F shj.v1.ExportRangeRecordRequest 1 map_instance_id optional string -
+F shj.v1.ExportRangeRecordResponse 1 record optional bytes -
+F shj.v1.ExportRangeRecordResponse 2 config_hash optional string -
+F shj.v1.ExportRangeRecordResponse 3 formula_version optional string -
+F shj.v1.ExportRangeRecordResponse 4 inputs optional uint64 -
+F shj.v1.ExportRangeRecordResponse 5 truncated optional bool -
 F shj.v1.FactorStep 1 name optional string -
 F shj.v1.FactorStep 2 factor optional double -
 F shj.v1.FactorStep 3 value_after optional double -
@@ -760,6 +783,13 @@ F shj.v1.GenerationStep 2 step optional string -
 F shj.v1.GenerationStep 3 rng_stream optional string -
 F shj.v1.GenerationStep 4 rng_step optional int32 -
 F shj.v1.GenerationStep 5 result optional string -
+F shj.v1.GetAttributeSourcesRequest 1 target optional shj.v1.GmTarget -
+F shj.v1.GetAttributeSourcesRequest 2 layer optional shj.v1.AttributeLayer -
+F shj.v1.GetAttributeSourcesResponse 1 panel_version optional uint64 -
+F shj.v1.GetAttributeSourcesResponse 2 layer optional shj.v1.AttributeLayer -
+F shj.v1.GetAttributeSourcesResponse 3 formula_version optional string -
+F shj.v1.GetAttributeSourcesResponse 4 cap_version optional string -
+F shj.v1.GetAttributeSourcesResponse 5 stats repeated shj.v1.StatLine -
 F shj.v1.GetCatalogResponse 1 meta optional shj.v1.CalcMeta -
 F shj.v1.GetCatalogResponse 2 entries repeated shj.v1.CatalogEntry -
 F shj.v1.GetConfigStatusResponse 1 meta optional shj.v1.CalcMeta -
@@ -782,6 +812,10 @@ F shj.v1.GetJobResponse 12 combat_matrix optional shj.v1.QueryCombatMatrixRespon
 F shj.v1.GetJobResponse 13 graduation optional shj.v1.CalcGraduationCycleResponse result
 F shj.v1.GetJobResponse 14 recompute optional shj.v1.RecomputeWithOverridesResponse result
 F shj.v1.GetJobResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.GetSettlementDetailsRequest 1 map_instance_id optional string -
+F shj.v1.GetSettlementDetailsRequest 2 after_settlement_id optional uint64 -
+F shj.v1.GetSettlementDetailsResponse 1 details repeated shj.v1.SettlementDetail -
+F shj.v1.GetSettlementDetailsResponse 2 latest_settlement_id optional uint64 -
 F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
 F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
 F shj.v1.GmTarget 1 character_id optional string target
@@ -1006,6 +1040,10 @@ F shj.v1.RegisterRequest 3 password optional string -
 F shj.v1.RegisterRequest 4 device_id optional string -
 F shj.v1.RegisterRequest 5 client_build optional string -
 F shj.v1.RegisterResponse 1 account_id optional string -
+F shj.v1.ReplayRangeRecordRequest 1 record optional bytes -
+F shj.v1.ReplayRangeRecordResponse 1 details repeated shj.v1.SettlementDetail -
+F shj.v1.ReplayRangeRecordResponse 2 events repeated shj.v1.CombatEventEntry -
+F shj.v1.ReplayRangeRecordResponse 3 config_mismatch optional bool -
 F shj.v1.ResourceFlow 1 resource_id optional string -
 F shj.v1.ResourceFlow 2 minted_amount optional int64 -
 F shj.v1.ResourceFlow 3 consumed_amount optional int64 -
@@ -1090,6 +1128,47 @@ F shj.v1.SetAttributesResponse 2 panel_version optional uint64 -
 F shj.v1.SetInvincibleRequest 1 target optional shj.v1.GmTarget -
 F shj.v1.SetInvincibleRequest 2 enabled optional bool -
 F shj.v1.SetInvincibleResponse 1 enabled optional bool -
+F shj.v1.SetRangeRandomRequest 1 map_instance_id optional string -
+F shj.v1.SetRangeRandomRequest 2 fixed_seed optional uint64 -
+F shj.v1.SetRangeRandomRequest 3 crit_control optional shj.v1.RangeCritControl -
+F shj.v1.SetRangeRandomResponse 1 fixed_seed optional uint64 -
+F shj.v1.SetRangeRandomResponse 2 crit_control optional shj.v1.RangeCritControl -
+F shj.v1.SetRangeTimeRequest 1 map_instance_id optional string -
+F shj.v1.SetRangeTimeRequest 2 paused optional bool -
+F shj.v1.SetRangeTimeRequest 3 step_ticks optional uint32 -
+F shj.v1.SetRangeTimeRequest 4 speed_bps optional uint32 -
+F shj.v1.SetRangeTimeResponse 1 paused optional bool -
+F shj.v1.SetRangeTimeResponse 2 speed_bps optional uint32 -
+F shj.v1.SetRangeTimeResponse 3 range_now_unix_ms optional int64 -
+F shj.v1.SettlementDetail 1 settlement_id optional uint64 -
+F shj.v1.SettlementDetail 10 effect_id optional string -
+F shj.v1.SettlementDetail 11 source_panel_version optional uint64 -
+F shj.v1.SettlementDetail 12 target_panel_version optional uint64 -
+F shj.v1.SettlementDetail 13 formula_version optional string -
+F shj.v1.SettlementDetail 14 config_hash optional string -
+F shj.v1.SettlementDetail 15 rng_event_id optional uint64 -
+F shj.v1.SettlementDetail 16 terms repeated shj.v1.SettlementTerm -
+F shj.v1.SettlementDetail 17 final optional int64 -
+F shj.v1.SettlementDetail 18 shield_absorbed optional int64 -
+F shj.v1.SettlementDetail 19 hp_damage optional int64 -
+F shj.v1.SettlementDetail 2 kind optional shj.v1.SettlementKind -
+F shj.v1.SettlementDetail 20 critical optional bool -
+F shj.v1.SettlementDetail 21 blocked optional bool -
+F shj.v1.SettlementDetail 22 forced optional bool -
+F shj.v1.SettlementDetail 23 fixed_seed optional bool -
+F shj.v1.SettlementDetail 24 crit_control optional shj.v1.RangeCritControl -
+F shj.v1.SettlementDetail 25 test_marked optional bool -
+F shj.v1.SettlementDetail 3 tick optional uint64 -
+F shj.v1.SettlementDetail 4 at_unix_ms optional int64 -
+F shj.v1.SettlementDetail 5 root_event_id optional uint64 -
+F shj.v1.SettlementDetail 6 hit_seq optional uint64 -
+F shj.v1.SettlementDetail 7 source_entity_id optional uint64 -
+F shj.v1.SettlementDetail 8 target_entity_id optional uint64 -
+F shj.v1.SettlementDetail 9 skill_id optional string -
+F shj.v1.SettlementTerm 1 step optional string -
+F shj.v1.SettlementTerm 2 factor optional double -
+F shj.v1.SettlementTerm 3 add optional double -
+F shj.v1.SettlementTerm 4 value_after optional double -
 F shj.v1.ShieldInput 1 coefficient_fp optional int32 -
 F shj.v1.ShieldInput 2 flat_shield optional int64 -
 F shj.v1.ShieldInput 3 max_hp_ratio_bps optional int32 -
@@ -1218,6 +1297,10 @@ F shj.v1.StatLine 8 overflow optional int64 -
 F shj.v1.StatLine 9 versus_target_value optional int64 -
 F shj.v1.StatValue 1 stat_id optional string -
 F shj.v1.StatValue 2 value optional int64 -
+F shj.v1.SubscribeCombatEventsRequest 1 map_instance_id optional string -
+F shj.v1.SubscribeCombatEventsRequest 2 names repeated string -
+F shj.v1.SubscribeCombatEventsResponse 1 events repeated shj.v1.CombatEventEntry -
+F shj.v1.SubscribeCombatEventsResponse 2 dropped optional int64 -
 F shj.v1.SubscribeCombatLogRequest 1 filters repeated shj.v1.GmTarget -
 F shj.v1.SubscribeCombatLogRequest 2 map_instance_id optional string -
 F shj.v1.SubscribeCombatLogResponse 1 entries repeated shj.v1.CombatLogEntry -
@@ -1320,6 +1403,7 @@ T shj.v1.ClearCooldownsRequest gm.proto
 T shj.v1.ClearCooldownsResponse gm.proto
 T shj.v1.CloseRangeRequest gm.proto
 T shj.v1.CloseRangeResponse gm.proto
+T shj.v1.CombatEventEntry world_range.proto
 T shj.v1.CombatLogEntry gm.proto
 T shj.v1.CombatLogStep gm.proto
 T shj.v1.ComponentVersion gm_calc_types.proto
@@ -1365,10 +1449,14 @@ T shj.v1.EquipmentBudget gm_calc_item.proto
 T shj.v1.EquipmentPreview gm_calc_item.proto
 T shj.v1.ErrorCode errors.proto
 T shj.v1.ErrorReply errors.proto
+T shj.v1.ExportRangeRecordRequest world_range.proto
+T shj.v1.ExportRangeRecordResponse world_range.proto
 T shj.v1.FactorStep gm_calc_types.proto
 T shj.v1.GenerateEquipmentRequest gm_calc_item.proto
 T shj.v1.GenerateEquipmentResponse gm_calc_item.proto
 T shj.v1.GenerationStep gm_calc_item.proto
+T shj.v1.GetAttributeSourcesRequest world_range.proto
+T shj.v1.GetAttributeSourcesResponse world_range.proto
 T shj.v1.GetCatalogRequest gm_calc_types.proto
 T shj.v1.GetCatalogResponse gm_calc_types.proto
 T shj.v1.GetConfigStatusRequest gm_calc_types.proto
@@ -1377,6 +1465,8 @@ T shj.v1.GetDamagePerSecondRequest gm.proto
 T shj.v1.GetDamagePerSecondResponse gm.proto
 T shj.v1.GetJobRequest gm_calc.proto
 T shj.v1.GetJobResponse gm_calc.proto
+T shj.v1.GetSettlementDetailsRequest world_range.proto
+T shj.v1.GetSettlementDetailsResponse world_range.proto
 T shj.v1.GmEntityInInstance gm.proto
 T shj.v1.GmTarget gm.proto
 T shj.v1.GrottoCollateral gm_calc_sim.proto
@@ -1442,6 +1532,7 @@ T shj.v1.ProtocolVersion common.proto
 T shj.v1.QualityProbability gm_calc_item.proto
 T shj.v1.QueryCombatMatrixRequest gm_calc_sim.proto
 T shj.v1.QueryCombatMatrixResponse gm_calc_sim.proto
+T shj.v1.RangeCritControl world_range.proto
 T shj.v1.RealNameCheck account.proto
 T shj.v1.RecomputeWithOverridesRequest gm_calc.proto
 T shj.v1.RecomputeWithOverridesResponse gm_calc.proto
@@ -1451,6 +1542,8 @@ T shj.v1.RecoveryEventResult gm_calc_combat.proto
 T shj.v1.RecoveryKind gm_calc_combat.proto
 T shj.v1.RegisterRequest account.proto
 T shj.v1.RegisterResponse account.proto
+T shj.v1.ReplayRangeRecordRequest world_range.proto
+T shj.v1.ReplayRangeRecordResponse world_range.proto
 T shj.v1.ResourceFlow gm_calc_sim.proto
 T shj.v1.ResourcePoint gm_calc_sim.proto
 T shj.v1.ResourceSync world_combat.proto
@@ -1470,6 +1563,13 @@ T shj.v1.SetAttributesRequest gm.proto
 T shj.v1.SetAttributesResponse gm.proto
 T shj.v1.SetInvincibleRequest gm.proto
 T shj.v1.SetInvincibleResponse gm.proto
+T shj.v1.SetRangeRandomRequest world_range.proto
+T shj.v1.SetRangeRandomResponse world_range.proto
+T shj.v1.SetRangeTimeRequest world_range.proto
+T shj.v1.SetRangeTimeResponse world_range.proto
+T shj.v1.SettlementDetail world_range.proto
+T shj.v1.SettlementKind world_range.proto
+T shj.v1.SettlementTerm world_range.proto
 T shj.v1.ShapeKind world_combat.proto
 T shj.v1.ShieldInput gm_calc_combat.proto
 T shj.v1.ShieldResult gm_calc_combat.proto
@@ -1498,6 +1598,8 @@ T shj.v1.SpawnMonsterResponse gm.proto
 T shj.v1.StatEntry world_combat.proto
 T shj.v1.StatLine gm_calc_combat.proto
 T shj.v1.StatValue gm_calc_types.proto
+T shj.v1.SubscribeCombatEventsRequest world_range.proto
+T shj.v1.SubscribeCombatEventsResponse world_range.proto
 T shj.v1.SubscribeCombatLogRequest gm.proto
 T shj.v1.SubscribeCombatLogResponse gm.proto
 T shj.v1.SwitchManualRequest gm.proto

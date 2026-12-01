@@ -20,12 +20,14 @@ type lazyStreams struct {
 }
 
 // reset prepares the slots for one settlement; unblockable skips the
-// block roll.
-func (l *lazyStreams) reset(unblockable bool) {
+// block roll and a non-zero crit answers the crit roll without drawing
+// (1 crit, −1 not; the test range's forced crit, control.go).
+func (l *lazyStreams) reset(unblockable bool, crit int8) {
 	for i := range l.slots {
 		l.slots[i] = lazyStream{inner: l.inner}
 	}
 	l.slots[2].skip = unblockable
+	l.slots[1].force = crit
 }
 
 // Combat implements contract.Streams.
@@ -54,6 +56,7 @@ type lazyStream struct {
 	ev, seq uint64
 	tag     string
 	skip    bool
+	force   int8
 	s       rng.Stream
 }
 
@@ -74,6 +77,9 @@ func (l *lazyStream) WeightedPick(w []uint64) (int, error) {
 
 // Chance is false without a derivation when it cannot be true.
 func (l *lazyStream) Chance(num, den uint64) bool {
+	if l.force != 0 {
+		return l.force > 0
+	}
 	if l.s == nil && (num == 0 || l.skip) {
 		return false
 	}

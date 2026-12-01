@@ -11,6 +11,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
+	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
@@ -140,43 +142,50 @@ func (s *Service) SpawnMonster(ctx context.Context, by port.GMCaller, req *pb.Sp
 		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN, "monster template %q", req.GetTemplateId())
 	}
 	return gmTask(ctx, in, func(t zone.Tick) (*pb.SpawnMonsterResponse, pb.ErrorCode) {
-		res := &pb.SpawnMonsterResponse{}
-		for i := range req.GetCount() {
-			at, ok := scatter(in, ptOf(req.GetPosition()), int64(req.GetScatterRadiusMm()), i)
-			if !ok {
-				return res, pb.ErrorCode_ERROR_CODE_GM_DESTINATION_BLOCKED
-			}
-			e, err := rt.factory.Monster(tpl, at)
-			if err != nil {
-				return res, pb.ErrorCode_ERROR_CODE_INTERNAL
-			}
-			e.Home = entity.Home{Pos: at, ReturnRadius: e.Mob.Leash}
-			p, err := in.sc.AddGM(t, e, by.SessionID)
-			if err != nil {
-				return res, pb.ErrorCode_ERROR_CODE_INTERNAL
-			}
-			res.EntityIds = append(res.EntityIds, uint64(p.ID))
-		}
-		return res, 0
+		in.rec.gm(t, opSpawn, by, 0, req)
+		return rt.spawnOn(t, in.sc, tpl, req, by.SessionID)
 	})
+}
+
+// spawnOn puts req's monsters of tpl into sc (on its loop; the live
+// command and the replay of a range record, P1-A20).
+func (rt *Runtime) spawnOn(t zone.Tick, sc *scene.Scene, tpl spawn.Template, req *pb.SpawnMonsterRequest, session string) (*pb.SpawnMonsterResponse, pb.ErrorCode) {
+	res := &pb.SpawnMonsterResponse{}
+	for i := range req.GetCount() {
+		at, ok := scatter(sc, ptOf(req.GetPosition()), int64(req.GetScatterRadiusMm()), i)
+		if !ok {
+			return res, pb.ErrorCode_ERROR_CODE_GM_DESTINATION_BLOCKED
+		}
+		e, err := rt.factory.Monster(tpl, at)
+		if err != nil {
+			return res, pb.ErrorCode_ERROR_CODE_INTERNAL
+		}
+		e.Home = entity.Home{Pos: at, ReturnRadius: e.Mob.Leash}
+		p, err := sc.AddGM(t, e, session)
+		if err != nil {
+			return res, pb.ErrorCode_ERROR_CODE_INTERNAL
+		}
+		res.EntityIds = append(res.EntityIds, uint64(p.ID))
+	}
+	return res, 0
 }
 
 // scatter is the i-th place around c: c itself without a radius, else the
 // first standable point of a deterministic ring walk inside the radius.
-func scatter(in *instance, c geom.Pt, radius int64, i uint32) (geom.Pt, bool) {
+func scatter(sc *scene.Scene, c geom.Pt, radius int64, i uint32) (geom.Pt, bool) {
 	if radius <= 0 || i == 0 {
-		return c, in.sc.Standable(c)
+		return c, sc.Standable(c)
 	}
 	const tries = 16 // engineering bound of the search, not a gameplay value
 	for k := range int64(tries) {
 		step := (int64(i) + k) % tries
 		r := radius * (1 + step%4) / 4
 		p := []geom.Pt{{X: c.X + r, Y: c.Y}, {X: c.X, Y: c.Y + r}, {X: c.X - r, Y: c.Y}, {X: c.X, Y: c.Y - r}}[step%4]
-		if in.sc.Standable(p) {
+		if sc.Standable(p) {
 			return p, true
 		}
 	}
-	return c, in.sc.Standable(c)
+	return c, sc.Standable(c)
 }
 
 // PlaceDummy implements gmapi.WorldDebugger: a dummy with the asked HP and
@@ -193,25 +202,30 @@ func (s *Service) PlaceDummy(ctx context.Context, by port.GMCaller, req *pb.Plac
 		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "dummy HP %d", req.GetHpMax())
 	}
 	return gmTask(ctx, in, func(t zone.Tick) (*pb.PlaceDummyResponse, pb.ErrorCode) {
-		at := ptOf(req.GetPosition())
-		if !in.sc.Standable(at) {
-			return nil, pb.ErrorCode_ERROR_CODE_GM_DESTINATION_BLOCKED
-		}
-		e, code := s.dummy(req, at)
-		if code != 0 {
-			return nil, code
-		}
-		p, err := in.sc.AddGM(t, e, by.SessionID)
-		if err != nil {
-			return nil, pb.ErrorCode_ERROR_CODE_INTERNAL
-		}
-		return &pb.PlaceDummyResponse{EntityId: uint64(p.ID)}, 0
+		in.rec.gm(t, opDummy, by, 0, req)
+		return s.deps.Runtime.dummyOn(t, in.sc, req, by.SessionID)
 	})
 }
 
+// dummyOn puts req's dummy into sc (on its loop; live and replay).
+func (rt *Runtime) dummyOn(t zone.Tick, sc *scene.Scene, req *pb.PlaceDummyRequest, session string) (*pb.PlaceDummyResponse, pb.ErrorCode) {
+	at := ptOf(req.GetPosition())
+	if !sc.Standable(at) {
+		return nil, pb.ErrorCode_ERROR_CODE_GM_DESTINATION_BLOCKED
+	}
+	e, code := rt.dummy(req, at)
+	if code != 0 {
+		return nil, code
+	}
+	p, err := sc.AddGM(t, e, session)
+	if err != nil {
+		return nil, pb.ErrorCode_ERROR_CODE_INTERNAL
+	}
+	return &pb.PlaceDummyResponse{EntityId: uint64(p.ID)}, 0
+}
+
 // dummy builds the entity PlaceDummy asks for.
-func (s *Service) dummy(req *pb.PlaceDummyRequest, at geom.Pt) (entity.Entity, pb.ErrorCode) {
-	rt := s.deps.Runtime
+func (rt *Runtime) dummy(req *pb.PlaceDummyRequest, at geom.Pt) (entity.Entity, pb.ErrorCode) {
 	var e entity.Entity
 	if req.GetFightsBack() || req.GetMoves() {
 		tpl, ok := rt.tpls[dummyMonster]
@@ -254,13 +268,9 @@ func setBaseStat(e *entity.Entity, id attr.StatID, v int64) {
 // SetAttributes implements gmapi.WorldDebugger: each override is a fixed
 // GM source of its stat (gmapi already checked IDs and bounds).
 func (s *Service) SetAttributes(ctx context.Context, by port.GMCaller, req *pb.SetAttributesRequest) (*pb.SetAttributesResponse, error) {
-	srcs := make([]attr.Source, 0, len(req.GetOverrides()))
-	for _, o := range req.GetOverrides() {
-		srcs = append(srcs, attr.Source{ID: attr.SourceID("gm." + o.GetStatId()), Stat: attr.StatID(o.GetStatId()),
-			Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: o.GetValue()})
-	}
 	return gmOnTarget(ctx, s, by, req.GetTarget(), func(t zone.Tick, in *instance, e *entity.Entity) (*pb.SetAttributesResponse, pb.ErrorCode) {
-		if err := in.sc.SetGMAttributes(t, e, by.SessionID, srcs, req.GetReplaceAll()); err != nil {
+		in.rec.gm(t, opAttrs, by, e.ID, req)
+		if err := setAttrsOn(t, in.sc, e, by, req); err != nil {
 			return nil, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE
 		}
 		res := &pb.SetAttributesResponse{PanelVersion: e.Stats.PanelVersion}
@@ -269,6 +279,16 @@ func (s *Service) SetAttributes(ctx context.Context, by port.GMCaller, req *pb.S
 		}
 		return res, 0
 	})
+}
+
+// setAttrsOn applies req's overrides to e (live and replay).
+func setAttrsOn(t zone.Tick, sc *scene.Scene, e *entity.Entity, by port.GMCaller, req *pb.SetAttributesRequest) error {
+	srcs := make([]attr.Source, 0, len(req.GetOverrides()))
+	for _, o := range req.GetOverrides() {
+		srcs = append(srcs, attr.Source{ID: attr.SourceID("gm." + o.GetStatId()), Stat: attr.StatID(o.GetStatId()),
+			Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: o.GetValue()})
+	}
+	return sc.SetGMAttributes(t, e, by.SessionID, srcs, req.GetReplaceAll())
 }
 
 // Teleport implements gmapi.WorldDebugger: within the target's instance,
@@ -287,6 +307,7 @@ func (s *Service) Teleport(ctx context.Context, by port.GMCaller, req *pb.Telepo
 		}
 	}
 	return gmOnTarget(ctx, s, by, req.GetTarget(), func(t zone.Tick, in *instance, e *entity.Entity) (*pb.TeleportResponse, pb.ErrorCode) {
+		in.rec.gm(t, opTeleport, by, e.ID, req)
 		if code := in.sc.Teleport(t, e, ptOf(req.GetPosition())); code != 0 {
 			return nil, code
 		}
@@ -298,6 +319,7 @@ func (s *Service) Teleport(ctx context.Context, by port.GMCaller, req *pb.Telepo
 // ClearCooldowns implements gmapi.WorldDebugger.
 func (s *Service) ClearCooldowns(ctx context.Context, by port.GMCaller, req *pb.ClearCooldownsRequest) (*pb.ClearCooldownsResponse, error) {
 	return gmOnTarget(ctx, s, by, req.GetTarget(), func(t zone.Tick, in *instance, e *entity.Entity) (*pb.ClearCooldownsResponse, pb.ErrorCode) {
+		in.rec.gm(t, opCooldowns, by, e.ID, nil)
 		in.sc.ClearCooldowns(t, e)
 		return &pb.ClearCooldownsResponse{}, 0
 	})
@@ -305,7 +327,8 @@ func (s *Service) ClearCooldowns(ctx context.Context, by port.GMCaller, req *pb.
 
 // SetInvincible implements gmapi.WorldDebugger.
 func (s *Service) SetInvincible(ctx context.Context, by port.GMCaller, req *pb.SetInvincibleRequest) (*pb.SetInvincibleResponse, error) {
-	return gmOnTarget(ctx, s, by, req.GetTarget(), func(_ zone.Tick, in *instance, e *entity.Entity) (*pb.SetInvincibleResponse, pb.ErrorCode) {
+	return gmOnTarget(ctx, s, by, req.GetTarget(), func(t zone.Tick, in *instance, e *entity.Entity) (*pb.SetInvincibleResponse, pb.ErrorCode) {
+		in.rec.gm(t, opInvincible, by, e.ID, req)
 		in.sc.SetInvincible(e, by.SessionID, req.GetEnabled())
 		return &pb.SetInvincibleResponse{Enabled: e.Invincible}, 0
 	})
@@ -329,21 +352,27 @@ func (s *Service) UnlockSkills(ctx context.Context, by port.GMCaller, req *pb.Un
 	if err := s.debugAllowed(by); err != nil {
 		return nil, err
 	}
-	ids := make([]build.SkillID, 0, len(req.GetSkillIds()))
-	for _, id := range req.GetSkillIds() {
-		ids = append(ids, build.SkillID(id))
-	}
 	return gmOnTarget(ctx, s, by, req.GetTarget(), func(t zone.Tick, in *instance, e *entity.Entity) (*pb.UnlockSkillsResponse, pb.ErrorCode) {
 		if e.Kind != entity.Player {
 			return nil, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN
 		}
-		e.GMSession, e.GMDebug = true, by.SessionID
-		res := &pb.UnlockSkillsResponse{}
-		for _, id := range in.sc.UnlockSkills(t, e, by, req.GetUnlockAll(), ids) {
-			res.UnlockedSkillIds = append(res.UnlockedSkillIds, string(id))
-		}
-		return res, 0
+		in.rec.gm(t, opUnlock, by, e.ID, req)
+		return unlockOn(t, in.sc, e, by, req), 0
 	})
+}
+
+// unlockOn opens req's debug unlock on player e (live and replay).
+func unlockOn(t zone.Tick, sc *scene.Scene, e *entity.Entity, by port.GMCaller, req *pb.UnlockSkillsRequest) *pb.UnlockSkillsResponse {
+	ids := make([]build.SkillID, 0, len(req.GetSkillIds()))
+	for _, id := range req.GetSkillIds() {
+		ids = append(ids, build.SkillID(id))
+	}
+	e.GMSession, e.GMDebug = true, by.SessionID
+	res := &pb.UnlockSkillsResponse{}
+	for _, id := range sc.UnlockSkills(t, e, by, req.GetUnlockAll(), ids) {
+		res.UnlockedSkillIds = append(res.UnlockedSkillIds, string(id))
+	}
+	return res
 }
 
 // SwitchManual implements gmapi.WorldDebugger (session-only, no cost).
@@ -355,6 +384,7 @@ func (s *Service) SwitchManual(ctx context.Context, by port.GMCaller, req *pb.Sw
 		if e.Kind != entity.Player {
 			return nil, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN
 		}
+		in.rec.gm(t, opManual, by, e.ID, req)
 		e.GMSession, e.GMDebug = true, by.SessionID
 		if code := in.sc.SwitchManual(t, e, by, build.ManualID(req.GetManualId())); code != 0 {
 			return nil, code
@@ -374,6 +404,7 @@ func (s *Service) EndGMSession(ctx context.Context, by port.GMCaller) error {
 	}
 	for _, in := range s.instances {
 		if _, err := gmTask(ctx, in, func(t zone.Tick) (struct{}, pb.ErrorCode) {
+			in.rec.gm(t, opEndGM, by, 0, nil)
 			in.sc.EndGMSession(t, by.SessionID)
 			return struct{}{}, 0
 		}); err != nil {

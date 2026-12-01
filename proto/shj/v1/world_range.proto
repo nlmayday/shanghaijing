@@ -1,0 +1,209 @@
+// 试验场观测与控制：结算明细、属性来源明细、事件流、时间控制、随机控制、重放记录（P1-A20）。
+//
+// 归属：A 线（world*.proto）。GmDebugService 上的路由由 D 线接（gm.proto、gmapi，见 D.md 他方请求）。
+// 依据：docs/architecture/combat-and-items.md §3、§5 规则 D2、§7“确定性与重放”；
+// docs/architecture/test-range.md TR-14、TR-15、TR-19、TR-20、TR-21；02_requirements/05 §3.3、§10.5、§14。
+//
+// 传输：与 gm.proto 相同（HTTP + JSON，只监听内网，GM 口令）。明细与事件流只发给有权限的 GM 会话，
+// 普通客户端的世界消息里没有任何明细字段（P1-A20）。
+// 控制类请求（时间、随机）只对本会话的私有试验场实例生效：对普通地图发出时回 GM_RANGE_ONLY，
+// 对别的会话的试验场回 PERMISSION_DENIED，实例不存在回 WORLD_MAP_UNAVAILABLE。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/gm.proto";
+import "shj/v1/gm_calc_combat.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 结算种类。
+enum SettlementKind {
+  SETTLEMENT_KIND_UNSPECIFIED = 0;
+  // 直接命中（普攻、技能、模块结算）。
+  SETTLEMENT_KIND_DAMAGE = 1;
+  // 持续伤害的一跳（含地面区域）。
+  SETTLEMENT_KIND_DOT = 2;
+  // 护盾。
+  SETTLEMENT_KIND_SHIELD = 3;
+  // 治疗（P2 起有治疗管线）。
+  SETTLEMENT_KIND_HEAL = 4;
+}
+
+// 试验场的暴击控制（TR-21）。
+enum RangeCritControl {
+  RANGE_CRIT_CONTROL_UNSPECIFIED = 0;
+  // 不强制：按随机流判定。
+  RANGE_CRIT_CONTROL_NONE = 1;
+  // 每次可暴击的命中都暴击。
+  RANGE_CRIT_CONTROL_FORCE_CRIT = 2;
+  // 每次命中都不暴击。
+  RANGE_CRIT_CONTROL_FORCE_NO_CRIT = 3;
+}
+
+// 结算的一步：value_after = 上一步的 value_after × factor + add（第一步的“上一步”为 0）。
+// 按顺序逐步相乘相加即还原最终值（规则 D2）。floor 步把值取整，shield_cap 步记单盾上限与总容量截掉的量。
+message SettlementTerm {
+  string step = 1;
+  double factor = 2;
+  double add = 3;
+  double value_after = 4;
+}
+
+// 一次结算的完整明细（TR-14，规则 D2）。
+message SettlementDetail {
+  // 本实例内的结算序号（从 1 递增，与 CombatLogEntry.event_id 同一序列）。
+  uint64 settlement_id = 1;
+  SettlementKind kind = 2;
+  uint64 tick = 3;
+  int64 at_unix_ms = 4;
+  // 施放根事件 ID 与本次命中序。
+  uint64 root_event_id = 5;
+  uint64 hit_seq = 6;
+  uint64 source_entity_id = 7;
+  uint64 target_entity_id = 8;
+  string skill_id = 9;
+  string effect_id = 10;
+  // 结算用到的双方面板版本、公式版本、配置哈希。
+  uint64 source_panel_version = 11;
+  uint64 target_panel_version = 12;
+  string formula_version = 13;
+  string config_hash = 14;
+  // 随机流 RNG_COMBAT 的种子：hash(rng_event_id, hit_seq, 用途标签)（02_requirements/05 §3.3）。
+  // 未固定种子时 rng_event_id 等于 root_event_id；护盾不取随机数，为 0。
+  uint64 rng_event_id = 15;
+  repeated SettlementTerm terms = 16;
+  // 公式最终值：伤害为取整后的最终伤害，护盾为实际加上的护盾量。
+  int64 final = 17;
+  int64 shield_absorbed = 18;
+  int64 hp_damage = 19;
+  bool critical = 20;
+  bool blocked = 21;
+  // 试验场随机控制生效（固定种子、强制暴击或强制不暴击）时为真。
+  bool forced = 22;
+  bool fixed_seed = 23;
+  RangeCritControl crit_control = 24;
+  bool test_marked = 25;
+}
+
+// GM 页面 → 服务端（HTTP）：试验场明细页拉取最近的结算明细时发送。
+// 只对本会话的私有试验场实例可用（实例保留最近的有限条，见服务端常量）。
+message GetSettlementDetailsRequest {
+  string map_instance_id = 1;
+  // 只返回 settlement_id 大于它的明细。
+  uint64 after_settlement_id = 2;
+}
+
+// 服务端 → GM 页面（HTTP）：回应 GetSettlementDetailsRequest，按 settlement_id 升序。
+message GetSettlementDetailsResponse {
+  repeated SettlementDetail details = 1;
+  // 实例目前最新的结算序号。
+  uint64 latest_settlement_id = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：试验场属性页查看某个实体的属性来源时发送（TR-15，02_requirements/05 §10.5）。
+// 普通地图与试验场都可用（只读），别的会话的试验场回 PERMISSION_DENIED。
+message GetAttributeSourcesRequest {
+  GmTarget target = 1;
+  // 永久层（角色页）或战斗层（含身上效果）；未填按永久层。
+  AttributeLayer layer = 2;
+}
+
+// 服务端 → GM 页面（HTTP）：回应 GetAttributeSourcesRequest。每个属性的来源合计等于有效值加溢出。
+message GetAttributeSourcesResponse {
+  uint64 panel_version = 1;
+  AttributeLayer layer = 2;
+  string formula_version = 3;
+  string cap_version = 4;
+  // stat_id 照属性字典顺序；raw_* 为未截断合计，*_value 为有效值，overflow 为被上限截掉的量。
+  repeated StatLine stats = 5;
+}
+
+// 战斗事件流的一条（TR-19）：效果挂上与移除、伤害、模块事件，按内核顺序。
+message CombatEventEntry {
+  uint64 seq = 1;
+  int64 at_unix_ms = 2;
+  string name = 3;
+  uint64 subject_entity_id = 4;
+  string skill_id = 5;
+  string effect_id = 6;
+  string status_id = 7;
+  int32 stacks = 8;
+}
+
+// GM 页面 → 服务端（HTTP，服务端流）：试验场事件流页打开时发送，连接保持期间持续推送。
+// 只对本会话的私有试验场实例可用。
+message SubscribeCombatEventsRequest {
+  string map_instance_id = 1;
+  // 只推送这些名字的事件；为空推送全部。
+  repeated string names = 2;
+}
+
+// 服务端 → GM 页面（HTTP 流的一行）：有新事件时推送。
+message SubscribeCombatEventsResponse {
+  repeated CombatEventEntry events = 1;
+  // 订阅者处理过慢被丢弃的事件累计数。
+  int64 dropped = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：试验场工具栏点暂停、继续、单步或改倍速时发送（TR-20）。
+message SetRangeTimeRequest {
+  string map_instance_id = 1;
+  // 暂停或继续。暂停期间世界不前进：玩家命令排队，GM 命令照常执行。
+  bool paused = 2;
+  // 暂停中前进的 tick 数（单步）；不暂停时必须为 0。
+  uint32 step_ticks = 3;
+  // 倍速，万分比（10000 = 1 倍）；0 表示不变。范围见服务端常量（工具范围，不是玩法数值）。
+  uint32 speed_bps = 4;
+}
+
+// 服务端 → GM 页面（HTTP）：控制已生效后返回当前状态。
+message SetRangeTimeResponse {
+  bool paused = 1;
+  uint32 speed_bps = 2;
+  // 实例时钟的当前时间（服务端 Unix 毫秒，试验场时间，暂停或变速后与墙钟不同）。
+  int64 range_now_unix_ms = 3;
+}
+
+// GM 页面 → 服务端（HTTP）：试验场工具栏设固定种子或强制暴击时发送（TR-21）。
+message SetRangeRandomRequest {
+  string map_instance_id = 1;
+  // 非 0：之后每次结算的随机流都以它为战斗事件 ID（同一命中序同一结果）；0 取消固定种子。
+  uint64 fixed_seed = 2;
+  RangeCritControl crit_control = 3;
+}
+
+// 服务端 → GM 页面（HTTP）：控制已生效后返回当前状态。之后的结算明细带 forced 标记。
+message SetRangeRandomResponse {
+  uint64 fixed_seed = 1;
+  RangeCritControl crit_control = 2;
+}
+
+// GM 页面 → 服务端（HTTP）：试验场工具栏点“导出重放记录”时发送（架构 §7 确定性与重放）。
+message ExportRangeRecordRequest {
+  string map_instance_id = 1;
+}
+
+// 服务端 → GM 页面（HTTP）：回应 ExportRangeRecordRequest。record 是自开场起的输入记录
+// （配置哈希、公式版本、地图、随机控制、逐 tick 时间、命令序列与 GM 操作），JSON 编码。
+message ExportRangeRecordResponse {
+  bytes record = 1;
+  string config_hash = 2;
+  string formula_version = 3;
+  uint64 inputs = 4;
+  // 记录超过上限后不再追加，此记录无法完整重放。
+  bool truncated = 5;
+}
+
+// GM 页面 → 服务端（HTTP）：上传一份重放记录、要求离线重放时发送。重放在独立场景里进行，不影响任何在跑的地图。
+message ReplayRangeRecordRequest {
+  bytes record = 1;
+}
+
+// 服务端 → GM 页面（HTTP）：重放结束后返回全部结算明细与事件。
+message ReplayRangeRecordResponse {
+  repeated SettlementDetail details = 1;
+  repeated CombatEventEntry events = 2;
+  // 记录的配置哈希或公式版本与当前服务端不同（结果仍按当前配置算出）。
+  bool config_mismatch = 3;
+}

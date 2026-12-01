@@ -167,7 +167,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	}
 	switch {
 	case d.Kind == kindShield:
-		res, err := s.resolveShield(t, src, tgt, d)
+		res, err := s.resolveShield(t, fr, src, tgt, d)
 		if err == nil {
 			s.emitApplied(t, src, tgt, d.ID, d.Status, d.Duration, 0, int(min(res.Effective, 1)), marked)
 		}
@@ -291,7 +291,7 @@ func (s *Scene) apiInstance(holder *entity.Entity, x *entity.Effect) api.EffectI
 // resolveShield grants d's shield from src to tgt through
 // combat.ResolveShield (§6.2: single-shield cap, same kind keeps the
 // higher, total capacity).
-func (s *Scene) resolveShield(t zone.Tick, src, tgt *entity.Entity, d *cast.EffectDef) (combat.ShieldResult, error) {
+func (s *Scene) resolveShield(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.EffectDef) (combat.ShieldResult, error) {
 	var exp = t.At + d.Duration
 	if d.Duration == 0 {
 		exp = 0
@@ -304,6 +304,7 @@ func (s *Scene) resolveShield(t zone.Tick, src, tgt *entity.Entity, d *cast.Effe
 		return combat.ShieldResult{}, fmt.Errorf("scene: shield %s: %w", d.ID, err)
 	}
 	tgt.Combat.Shields = append(tgt.Combat.Shields[:0], st.Shields...)
+	s.logShield(t, fr, src, tgt, d.ID, &in, &res)
 	return res, nil
 }
 
