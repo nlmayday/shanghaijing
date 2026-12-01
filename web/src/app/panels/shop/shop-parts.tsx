@@ -1,0 +1,51 @@
+// 商店三个标签页共用的小件：金额与剩余时间的文字、物品格、确认框的打开与按服务端结果关闭。
+import { useEffect, useState, type ReactElement } from "react";
+import { tsp } from "../../../i18n/shop";
+import { Icon, ItemSlot, type ConfirmDialogProps } from "../../../ui";
+import type { QualityId } from "../../../ui";
+import type { ResourceId } from "../../../assets/manifest";
+import { remainingTime, type CurrencyId, type Remaining, type ShopSubmit } from "./shop-model";
+
+/** “灵石 10”：数额是服务端给的整数，界面只拼文字。 */
+export const money = (currency: CurrencyId, amount: number): string => tsp("loc.ui.shop.price", { currency: tsp(`loc.ui.shop.currency.${currency}`), amount });
+
+export const durationText = (r: Remaining): string => tsp("loc.ui.shop.duration", { hours: r.hours, minutes: r.minutes });
+
+/** 剩余时间文字；已到期为 null。 */
+export function remainingText(untilMs: number, nowMs: number): string | null {
+  const r = remainingTime(untilMs, nowMs);
+  return r === null ? null : durationText(r);
+}
+
+interface SlotLike {
+  readonly name: string;
+  readonly quality: QualityId;
+  readonly count?: number;
+  readonly bound?: boolean;
+  readonly locked?: boolean;
+  readonly iconId?: ResourceId;
+}
+
+/** 列表行里的物品格（只显示，按下交给 onPress）。 */
+export function ShopSlot({ item, onPress }: { readonly item: SlotLike; readonly onPress?: () => void }): ReactElement {
+  const slot = { name: item.name, quality: item.quality, count: item.count ?? 1, bound: item.bound ?? false, locked: item.locked ?? false };
+  const icon = item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />;
+  return <ItemSlot view="ready" item={slot} icon={icon} {...(onPress === undefined ? {} : { onPress })} />;
+}
+
+type DialogState = Pick<ConfirmDialogProps, "state"> & ({ readonly state: "idle" | "pending" | "querying" } | { readonly state: "error"; readonly errorText: string });
+
+/** 确认框按当前命令状态显示：success 表示上一笔已结束，新开的确认框从 idle 开始。 */
+export function dialogState(submit: ShopSubmit): DialogState {
+  if (submit.state === "error") return { state: "error", errorText: submit.errorText };
+  return { state: submit.state === "success" ? "idle" : submit.state };
+}
+
+/** 确认框的目标：服务端回 SUCCESS 时关闭（不在本地先显示成功）。 */
+export function useConfirmTarget<T>(submit: ShopSubmit): readonly [T | null, (next: T | null) => void] {
+  const [target, setTarget] = useState<T | null>(null);
+  useEffect(() => {
+    if (submit.state === "success") setTarget(null);
+  }, [submit.state]);
+  return [target, setTarget];
+}

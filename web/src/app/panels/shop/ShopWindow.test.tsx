@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../../../i18n";
+import { tsp } from "../../../i18n/shop";
+import { ShopWindow, type ShopWindowProps } from "./ShopWindow";
+import { BUY, BUYBACK, NOW, offer, SELL } from "./test-helpers";
+
+afterEach(cleanup);
+
+const props = (over: Partial<ShopWindowProps> = {}): ShopWindowProps => ({
+  phase: "ready",
+  initialTab: "buy",
+  buy: BUY,
+  sell: SELL,
+  buyback: BUYBACK,
+  nowMs: NOW,
+  submit: { state: "idle" },
+  closedReason: null,
+  inline: true,
+  initial: { x: 0, y: 0 },
+  onClose: vi.fn(),
+  onBuy: vi.fn(),
+  onUndo: vi.fn(),
+  onSell: vi.fn(),
+  onBuyback: vi.fn(),
+  ...over,
+});
+
+const open = (over: Partial<ShopWindowProps> = {}): { props: ShopWindowProps; rerender: (o: Partial<ShopWindowProps>) => void } => {
+  const p = props(over);
+  const r = render(<ShopWindow {...p} />);
+  return { props: p, rerender: (o) => r.rerender(<ShopWindow {...p} {...o} />) };
+};
+
+const win = (): HTMLElement => screen.getByRole("dialog", { name: tsp("loc.ui.shop.title") });
+const row = (id: string): HTMLElement => win().querySelector(`[data-offer-id='${id}']`) as HTMLElement;
+const confirmDialog = (): HTMLElement => screen.getByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") });
+const lingshi = (amount: number): string => tsp("loc.ui.shop.price", { currency: tsp("loc.ui.shop.currency.lingshi"), amount });
+
+/** 选中一行商品并按“购买”打开确认框。 */
+const startBuy = (id: string): void => {
+  fireEvent.click(row(id));
+  fireEvent.click(within(win().querySelector("[data-testid='shop-detail']") as HTMLElement).getByRole("button", { name: tsp("loc.ui.shop.buy") }));
+};
+
+describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
+  it("一个窗口三个标签页：购买是 UI-SHOP-001，出售与回购是 UI-SHOP-002；切换时报告调用方", () => {
+    const onTabChange = vi.fn();
+    open({ onTabChange });
+    expect(win().querySelector("[data-screen='UI-SHOP-001']")).not.toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: tsp("loc.ui.shop.tab.sell") }));
+    expect(onTabChange).toHaveBeenCalledWith("sell");
+    expect(win().querySelector("[data-screen='UI-SHOP-002'][data-shop-tab='sell']")).not.toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: tsp("loc.ui.shop.tab.buyback") }));
+    expect(win().querySelector("[data-screen='UI-SHOP-002'][data-shop-tab='buyback']")).not.toBeNull();
+  });
+
+  it("商品行显示价格与货币、持有量、绑定、限购剩余、重置时间、购买后去向", () => {
+    open();
+    const hp = row("hp");
+    expect(hp.textContent).toContain("hp-powder");
+    expect(hp.textContent).toContain(lingshi(10));
+    expect(hp.textContent).toContain(tsp("loc.ui.shop.holding", { currency: tsp("loc.ui.shop.currency.lingshi"), amount: 1234 }));
+    expect(hp.textContent).toContain(tsp("loc.ui.shop.bound"));
+    expect(hp.textContent).toContain(tsp("loc.ui.shop.limit", { period: tsp("loc.ui.shop.period.daily"), remaining: 30, total: 30 }));
+    expect(hp.textContent).toContain(tsp("loc.ui.shop.reset", { time: tsp("loc.ui.shop.duration", { hours: 3, minutes: 20 }) }));
+    expect(hp.textContent).toContain(tsp("loc.ui.shop.dest.bag"));
+    expect(row("ref").textContent).toContain(tsp("loc.ui.shop.dest.stash"));
+  });
+
+  it("数量不能超过服务端给的上限（限购、余额、背包容量三者最小），到上限时说明原因", () => {
+    open();
+    fireEvent.click(row("ref"));
+    const input = screen.getByRole("textbox", { name: tsp("loc.ui.shop.quantity") }) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99" } });
+    expect(input.value).toBe("2");
+    expect(win().textContent).toContain(tsp("loc.ui.shop.max.limit"));
+    cleanup();
+    open({ buy: { ...BUY, offers: [offer("hp", { maxQuantity: 4, maxReason: "balance" })] } });
+    fireEvent.click(row("hp"));
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.quantity.max") }));
+    expect((screen.getByRole("textbox", { name: tsp("loc.ui.shop.quantity") }) as HTMLInputElement).value).toBe("4");
+    expect(win().textContent).toContain(tsp("loc.ui.shop.max.balance"));
+  });
+
+  it("上限为 0 时购买按钮禁用并说明原因（背包已满）", () => {
+    open({ buy: { ...BUY, offers: [offer("hp", { maxQuantity: 0, maxReason: "capacity" })] } });
+    fireEvent.click(row("hp"));
+    const buy = within(screen.getByTestId("shop-detail")).getByRole("button", { name: tsp("loc.ui.shop.buy") });
+    expect(buy.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("shop-detail").textContent).toContain(tsp("loc.ui.shop.max.capacity"));
+  });
+
+  it("确认框列出对象、数量、单价与去向，并提示合并堆叠后不能快捷撤销；确认后只报告购买意图", () => {
+    const { props: p } = open();
+    startBuy("hp");
+    const d = confirmDialog();
+    expect(d.querySelector("[data-fact='object']")?.textContent).toContain("hp-powder");
+    expect(d.querySelector("[data-fact='quantity']")?.textContent).toContain(tsp("loc.ui.shop.confirm.quantity", { n: 1 }));
+    expect(d.querySelector("[data-fact='cost']")?.textContent).toContain(tsp("loc.ui.shop.confirm.cost", { price: lingshi(10), n: 1 }));
+    expect(d.querySelector("[data-fact='result']")?.textContent).toContain(tsp("loc.ui.shop.confirm.result.bag"));
+    expect(d.textContent).toContain(tsp("loc.ui.shop.confirm.merge_note"));
+    fireEvent.click(within(d).getByRole("button", { name: tsp("loc.ui.shop.confirm.ok") }));
+    expect(p.onBuy).toHaveBeenCalledWith("hp", 1, expect.any(String));
+  });
+
+  it("服务端标出会与已有堆叠合并时，确认框用警示说明合并后不能快捷撤销", () => {
+    open({ buy: { ...BUY, offers: [offer("hp", { mergesIntoStack: true })] } });
+    startBuy("hp");
+    expect(confirmDialog().querySelector("[data-merge='warn']")?.textContent).toBe(tsp("loc.ui.shop.confirm.merge_warn"));
+  });
+
+  it("购买按钮连点只发一条命令", () => {
+    const { props: p } = open();
+    startBuy("hp");
+    const ok = within(confirmDialog()).getByRole("button", { name: tsp("loc.ui.shop.confirm.ok") });
+    fireEvent.click(ok);
+    fireEvent.click(ok);
+    fireEvent.click(ok);
+    expect(p.onBuy).toHaveBeenCalledTimes(1);
+  });
+
+  it("结果未知时确认框只能查询结果；服务端回 SUCCESS 后确认框关闭", () => {
+    const { rerender } = open();
+    startBuy("hp");
+    rerender({ submit: { state: "querying" } });
+    expect(confirmDialog().dataset["state"]).toBe("querying");
+    rerender({ submit: { state: "success" } });
+    expect(screen.queryByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") })).toBeNull();
+  });
+
+  it("服务端返回价格已变化：显示提示与新价、关闭旧价的确认框，不自动重试", () => {
+    const { props: p, rerender } = open();
+    startBuy("hp");
+    rerender({ buy: { ...BUY, priceChanged: true, offers: [offer("hp", { name: "归血散", version: "v2", price: 15 })] }, submit: { state: "idle" } });
+    expect(screen.getByTestId("shop-price-changed").textContent).toBe(tsp("loc.ui.shop.price_changed"));
+    expect(row("hp").textContent).toContain(lingshi(15));
+    expect(screen.queryByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") })).toBeNull();
+    expect(p.onBuy).not.toHaveBeenCalled();
+  });
+
+  it("误购撤销入口只在可撤销期内出现，按下报告撤销意图", () => {
+    const undo = { orderId: "o1", name: "归血散", quantity: 3, refund: 30, currency: "lingshi" as const, expiresAtMs: NOW + 4 * 60_000 };
+    const { props: p } = open({ buy: { ...BUY, undo } });
+    const bar = screen.getByTestId("shop-undo");
+    expect(bar.textContent).toContain("归血散");
+    fireEvent.click(within(bar).getByRole("button", { name: tsp("loc.ui.shop.undo.button") }));
+    expect(p.onUndo).toHaveBeenCalledWith("o1", expect.any(String));
+    cleanup();
+    open({ buy: { ...BUY, undo }, nowMs: NOW + 5 * 60_000 });
+    expect(screen.queryByTestId("shop-undo")).toBeNull();
+  });
+
+  it("进入战斗或离开 NPC 距离：页面禁用并说明原因", () => {
+    open({ closedReason: "combat" });
+    expect(win().textContent).toContain(tsp("loc.ui.shop.closed.combat"));
+    cleanup();
+    open({ closedReason: "distance" });
+    expect(win().textContent).toContain(tsp("loc.ui.shop.closed.distance"));
+  });
+
+  it("五种状态：加载、首次空、正常、错误、禁用", () => {
+    open({ phase: "loading", buy: null });
+    expect(within(win()).getByRole("status").textContent).toContain(t("loc.ui.common.loading"));
+    cleanup();
+    open({ buy: { ...BUY, offers: [] } });
+    expect(screen.getByTestId("shop-first-empty").textContent).toBe(tsp("loc.ui.shop.first_empty.buy"));
+    cleanup();
+    open({ phase: "error", errorText: "坏了" });
+    expect(win().textContent).toContain("坏了");
+    cleanup();
+    open({ phase: "disabled", disabledReason: "维护中" });
+    expect(win().textContent).toContain("维护中");
+  });
+});
