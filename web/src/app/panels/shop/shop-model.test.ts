@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSellSelection, isHighValue, remainingTime, sellBlockOf, SHOP_SCREEN, undoVisible, wouldOverflow, type SellItem } from "./shop-model";
+import { defaultSellSelection, isHighValue, remainingTime, sellBlockOf, SHOP_SCREEN, undoVisible, evictedCount, type SellItem } from "./shop-model";
 
 const sellItem = (instanceId: string, over: Partial<SellItem> = {}): SellItem => ({
   instanceId,
@@ -61,8 +61,8 @@ describe("商店视图模型（UI-SHOP-001 / UI-SHOP-002）", () => {
     expect(undoVisible(undo, 2_000)).toBe(false);
   });
 
-  it("回购列表：本次出售会让列表超出上限时要提示", () => {
-    expect(wouldOverflow({ used: 28, capacity: 30, nearFull: true }, 2)).toBe(false);
-    expect(wouldOverflow({ used: 28, capacity: 30, nearFull: true }, 3)).toBe(true);
+  it("回购列表：本次出售刚好到上限不挤掉，超出几条挤掉几条", () => {
+    expect(evictedCount({ used: 28, capacity: 30, nearFull: true }, 2)).toBe(0);
+    expect(evictedCount({ used: 28, capacity: 30, nearFull: true }, 3)).toBe(1);
   });
 });

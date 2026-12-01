@@ -4,7 +4,7 @@ import { useState, type ReactElement } from "react";
 import { tsp } from "../../../i18n/shop";
 import { Button, ConfirmDialog, type ButtonProps } from "../../../ui";
 import { dialogState, money, ShopSlot, useConfirmTarget } from "./shop-parts";
-import { defaultSellSelection, sellBlockOf, SHOP_SCREEN, wouldOverflow, type SellItem, type ShopSellView, type ShopSubmit } from "./shop-model";
+import { defaultSellSelection, evictedCount, sellBlockOf, SHOP_SCREEN, type SellItem, type ShopSellView, type ShopSubmit } from "./shop-model";
 
 export interface SellTabProps {
   readonly view: ShopSellView;
@@ -104,14 +104,14 @@ interface SellConfirmProps {
 }
 
 function SellConfirm({ ids, view, submit, inline, onConfirm, onCancel }: SellConfirmProps): ReactElement {
-  const overflow = wouldOverflow(view.buyback, ids.length);
+  const evicted = evictedCount(view.buyback, ids.length);
   const facts = {
     object: tsp("loc.ui.shop.sell.confirm.object"),
     quantity: tsp("loc.ui.shop.sell.selected", { count: ids.length }),
     cost: tsp("loc.ui.shop.sell.confirm.cost"),
     result: tsp("loc.ui.shop.sell.confirm.result"),
   };
-  const acks = overflow ? [tsp("loc.ui.shop.sell.overflow_ack", { capacity: view.buyback.capacity })] : [];
+  const acks = evicted > 0 ? [tsp("loc.ui.shop.sell.overflow_ack", { count: evicted })] : [];
   return (
     <ConfirmDialog title={tsp("loc.ui.shop.sell.confirm.title")} facts={facts} acknowledgements={acks} confirmLabel={tsp("loc.ui.shop.sell.confirm.ok")} inline={inline} onConfirm={onConfirm} onCancel={onCancel} {...dialogState(submit)}>
       {tsp("loc.ui.shop.sell.confirm.body")}

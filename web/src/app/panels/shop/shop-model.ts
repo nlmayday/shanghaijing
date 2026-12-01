@@ -155,4 +155,8 @@ export function remainingTime(untilMs: number, nowMs: number): Remaining | null 
 export const undoVisible = (undo: PurchaseUndo | null, nowMs: number): undo is PurchaseUndo => undo !== null && undo.expiresAtMs > nowMs;
 
 /** 再出售 adding 件后回购列表是否超出上限（超出前必须提示，02_requirements/24 §8.2）。 */
-export const wouldOverflow = (usage: BuybackUsage, adding: number): boolean => usage.used + adding > usage.capacity;
+/**
+ * 本次出售会挤掉几条最早的回购记录（ISS-181 总指挥裁决：超出上限时先进先出挤掉）。
+ * 已用与上限是服务端视图给的数，这里只数出售后多出几条；实际挤掉哪几条以服务端结果为准。
+ */
+export const evictedCount = (usage: BuybackUsage, adding: number): number => Math.max(0, usage.used + adding - usage.capacity);
