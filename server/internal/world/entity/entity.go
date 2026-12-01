@@ -64,7 +64,11 @@ type Combat struct {
 	// ResourceSync; Synced is false until the first send.
 	SyncedMP, SyncedMPMax int64
 	Synced                bool
-	Shields               []combat.Shield
+	// SyncedHP is the HP the observers last heard (DamageDealt or a public
+	// ResourceSync); HPSynced is false until the first look.
+	SyncedHP int64
+	HPSynced bool
+	Shields  []combat.Shield
 	// Effects is the entity's effect container (architecture §6, P1-A17):
 	// statuses, damage over time, school resources and handler effects.
 	Effects   []Effect
