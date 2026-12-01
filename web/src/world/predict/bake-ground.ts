@@ -92,3 +92,8 @@ export function materialAt(ground: BakedGround, xMm: number, yMm: number): strin
   }
   return ground.defaultMaterial;
 }
+
+/** 给地面来源用：按米坐标查材质（地面按米分格画）。 */
+export function materialAtMetres(ground: BakedGround): (xM: number, yM: number) => string {
+  return (xM, yM) => materialAt(ground, Math.round(xM * 1000), Math.round(yM * 1000));
+}

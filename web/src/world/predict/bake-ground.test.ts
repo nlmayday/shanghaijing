@@ -27,3 +27,13 @@ describe("某点的地表材质（铺贴顺序 default → areas → paths，后
     expect(materialAt(ground, 32000, 5000)).toBe("grass");
   });
 });
+
+describe("按米取材质（给地面来源用）", () => {
+  it("米坐标换成毫米后查同一张材质层", async () => {
+    const { materialAtMetres } = await import("./bake-ground");
+    const at = materialAtMetres(ground);
+    expect(at(2, 8)).toBe("stone");
+    expect(at(20, 6.4)).toBe("dirt");
+    expect(at(20, 20)).toBe("grass");
+  });
+});
