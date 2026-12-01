@@ -196,6 +196,7 @@ check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、
 	tools/crosscheck/design_check_test.sh
 	deploy/deploy_test.sh
 	tools/checks/data_step_test.sh
+	tools/checks/exit_code_test.sh
 
 hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
 	git config core.hooksPath tools/hooks
