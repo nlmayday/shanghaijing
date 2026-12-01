@@ -261,6 +261,10 @@ enum ErrorCode {
   ERROR_CODE_ASSET_UNLOCK_COOLDOWN = 2108;
   // 实例在托管中（回购、待领取等），不能穿戴、丢弃或移动（§3 不变量 4）。资产：不变。
   ERROR_CODE_ASSET_IN_ESCROW = 2109;
+  // 按 request_id 查询资产命令结果时，服务端从没收到过这个 request_id（命令没到达，或已超出结果保留期）。
+  // 只出现在 AssetResultQueryReply.error_code，与状态 NOT_FOUND 同时出现；该命令没有任何效果，
+  // 可以用同一 request_id 重发。资产：不变。
+  ERROR_CODE_ASSET_REQUEST_UNKNOWN = 2110;
   // 背包没有合法位置（容量已满或任务物品容器已满）。地面掉落继续留在地上（15 §6.4）。资产：不变。
   ERROR_CODE_BAG_FULL = 2120;
   // 目标格位不存在或不能放这类物品。资产：不变。

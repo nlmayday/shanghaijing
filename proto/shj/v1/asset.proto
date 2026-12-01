@@ -150,15 +150,22 @@ enum AssetQueryStatus {
   ASSET_QUERY_STATUS_IN_PROGRESS = 2;
   // 服务端从未受理过这个 request_id（命令没到达）：可以用同一 request_id 重发。
   // 只在结果保留期内有意义；保留期由服务端配置，超出后的旧 request_id 不应再查询。
+  // 与它同时下发 ERROR_CODE_ASSET_REQUEST_UNKNOWN（P2-S07b）：状态是客户端分支依据，错误码只供取文案键。
   ASSET_QUERY_STATUS_NOT_FOUND = 3;
 }
 
 // 服务端 → 客户端：回应 AssetResultQuery，request_id 原样带回。
+// “服务端从没收到过”的表达（P2-S07b）：status 保持 NOT_FOUND 作为唯一的状态分支，不另造第二套状态；
+// 同时 error_code 填 ASSET_REQUEST_UNKNOWN（资产：不变），让界面与日志有专门的错误码和文案键。
+// 契约：error_code = ASSET_REQUEST_UNKNOWN 当且仅当 status = NOT_FOUND；其余状态 error_code 为 UNSPECIFIED。
+// 它不出现在 AssetCommandResult.error_code（那里只描述命令自身的结果）。
 message AssetResultQueryReply {
   string request_id = 1;
   AssetQueryStatus status = 2;
   // status = FOUND 时的原结果（与第一次下发的相同）。
   AssetCommandResult result = 3;
+  // status = NOT_FOUND 时为 ASSET_REQUEST_UNKNOWN，其余为 UNSPECIFIED。
+  ErrorCode error_code = 4;
 }
 
 // ───────────────────────── 资产视图 ─────────────────────────
@@ -188,8 +195,20 @@ message AssetViewRequest {
 // 服务端 → 客户端：回应 AssetViewRequest（full = true，request_id 原样带回），或资产被非本人命令
 // 改变时（击杀结算入账、GM 发放、到期）主动推送增量（full = false，request_id 为空）。
 // 命令结果里的增量放在 AssetCommandResult.views，不另推。
+//
+// 整份视图必含（P2-S07b）：full = true 时 kinds_included 列出本消息整体替换的种类（请求 kinds 为空时
+// 为全部六种）；列出的种类必须完整给出，没列出的种类客户端保持原样。各种类必含：
+//   CONTAINERS：五个容器都要有（BAG、QUEST_BAG、EQUIPPED、CHAR_WAREHOUSE、ACCOUNT_WAREHOUSE），
+//     空容器也要列（slots 为空），连同其中全部物品与堆叠详情；
+//   WALLETS：每个币种一条（余额为 0 也列）；
+//   BUYBACK：buyback 必填（无条目时 count = 0、limit 为上限）；
+//   PENDING_CLAIMS：pending_claims 必填（无条目也要给 capacity）；
+//   SETTINGS：settings 必填（缺键由服务端补默认）；
+//   PENDING_MARKS：pending 为当前全部进行中命令（可为空，空表示没有）。
+// 增量（full = false）里的 pending 只加不删，只能加（按 request_id 覆盖），不能删；命令结束后的清除用
+// pending_cleared 列出 request_id，客户端按它删掉对应标记。命令结果里的 views 同样适用。
 message AssetViewSync {
-  // true：本消息带的种类整体替换客户端已有内容；false：增量，按 ID 覆盖。
+  // true：kinds_included 列出的种类整体替换客户端已有内容；false：增量，按 ID 覆盖。
   bool full = 1;
   repeated ContainerView containers = 2;
   // 容器里出现的装备实例详情与堆叠（按 ID 覆盖）。
@@ -204,6 +223,10 @@ message AssetViewSync {
   SettingsView settings = 10;
   // 生成本视图所用的配置哈希。
   string config_hash = 11;
+  // 已结束命令的 request_id：客户端删掉对应的待处理标记（P2-S07b）。pending 只加不删，清除只走这里。
+  repeated string pending_cleared = 12;
+  // full = true 时本消息整体替换的视图种类（P2-S07b）；full = false 时为空。
+  repeated AssetViewKind kinds_included = 13;
 }
 
 // 一个容器。
@@ -216,6 +239,29 @@ message ContainerView {
   uint64 version = 4;
   // 有物品的格（空格不列）。
   repeated ContainerSlot slots = 5;
+  // 容量来源拆分（P2-S07b）：各项 slots 之和等于 capacity；穿戴位与任务容器为空。
+  repeated CapacitySource capacity_sources = 6;
+  // 下一次扩容节点（P2-S07b）；已到免费上限且付费也满、或该容器没有扩容时不填。
+  NextExpansion next_expansion = 7;
+  // 容量总上限（含付费，如背包 120、角色仓库 240、账号仓库 80）；0 表示不适用。
+  uint32 capacity_limit = 8;
+}
+
+// 一项容量来源（P2-S07b）。依据 account/inventory_rules 与 02_requirements/15 §6.1、§7。
+message CapacitySource {
+  CapacitySourceKind kind = 1;
+  // 该来源贡献的格数。
+  uint32 slots = 2;
+}
+
+// 下一次扩容（P2-S07b）。优先给最近一次境界突破加格；没有后续突破节点时给付费便利扩展
+// （付费不要求先到免费上限，DEC-2026-024，界面可同时展示两者，这里只给最近的免费节点或付费余量）。
+message NextExpansion {
+  ExpansionKind kind = 1;
+  // 境界节点（同 ItemInstanceView.node 口径）；仅 REALM_BREAKTHROUGH 有意义，付费为 0。
+  uint32 node = 2;
+  // 该次扩容增加的格数；付费为当前还能购买的剩余格数。
+  uint32 bonus_slots = 3;
 }
 
 // 容器里的一格。
@@ -272,6 +318,8 @@ message ItemInstanceView {
   string pending_request_id = 25;
   // 显示名文案键（模板 name_key）。
   string name_key = 26;
+  // 大类：装备或兽魂（P2-S07b）。
+  ItemClass item_class = 27;
 }
 
 // 一条词条（§15.1 affixes[{affix_id, tier, value}]）。与工作台的 AffixRoll 区分：不带预算值。
@@ -296,6 +344,10 @@ message StackView {
   ItemLocation location = 9;
   string pending_request_id = 10;
   bool test_marked = 11;
+  // 品阶 ID（品阶配置行 id 原值，同 ItemInstanceView.quality_id）；无品阶的物品为空（P2-S07b）。
+  string quality_id = 12;
+  // 品类，与 item_templates.category 对齐（P2-S07b）。
+  StackCategory category = 13;
 }
 
 // 一个钱包。
