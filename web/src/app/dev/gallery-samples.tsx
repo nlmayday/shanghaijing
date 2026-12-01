@@ -20,6 +20,8 @@ import { tq } from "../../i18n/quest";
 import { dialogueSample, questSample, questTrackerSample } from "./gallery-quest-samples";
 import { tt } from "../../i18n/tutorial";
 import { tutorialHelpSample, tutorialSample } from "./gallery-tutorial-samples";
+import { tm } from "../../i18n/map";
+import { mapRegionSample, mapSample, recallSample, teleportSample } from "./gallery-map-samples";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, virtualListSample } from "./gallery-item-samples";
 import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
@@ -32,7 +34,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -178,6 +180,10 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "dialogue", title: t("loc.ui.gallery.control.dialogue"), states: VIEW_STATES, render: dialogueSample },
   { id: "tutorial", title: tt("loc.ui.tutorial.gallery_title"), states: VIEW_STATES, render: tutorialSample },
   { id: "tutorial-help", title: tt("loc.ui.tutorial.help.gallery_title"), states: VIEW_STATES, render: tutorialHelpSample },
+  { id: "map", title: tm("loc.ui.map.gallery_title.world"), states: VIEW_STATES, render: mapSample },
+  { id: "map-region", title: tm("loc.ui.map.gallery_title.region"), states: VIEW_STATES, render: mapRegionSample },
+  { id: "teleport", title: tm("loc.ui.map.gallery_title.teleport"), states: VIEW_STATES, render: teleportSample },
+  { id: "recall", title: th("loc.ui.hud.recall.gallery_title"), states: VIEW_STATES, render: recallSample },
 ];
 
 export function stateLabel(state: SampleState): string {

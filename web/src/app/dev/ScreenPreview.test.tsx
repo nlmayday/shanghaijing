@@ -6,6 +6,7 @@ import { tc } from "../../i18n/character";
 import { tr } from "../../i18n/realm-panel";
 import { tsp } from "../../i18n/shop";
 import { tq } from "../../i18n/quest";
+import { tm } from "../../i18n/map";
 import { tt } from "../../i18n/tutorial";
 import { tw } from "../../i18n/warehouse";
 import ScreenPreview from "./ScreenPreview";
@@ -59,6 +60,37 @@ describe("整屏预览页", () => {
     expect(win.querySelector("[data-screen='UI-QUEST-001']")).not.toBeNull();
     expect(win.querySelector("[data-screen='UI-QUEST-002']")).not.toBeNull();
     expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
+  });
+
+  it("s=hud&win=map：HUD 上叠地图窗口外壳（P2-C10 截图验收用），默认世界地图；&tab=region 打开区域地图", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=map";
+    render(<ScreenPreview />);
+    const win = screen.getByRole("dialog", { name: tm("loc.ui.map.title") });
+    expect(win.querySelector("[data-screen='UI-MAP-001']")).not.toBeNull();
+    expect(win.closest("[data-viewport='hud-pc']")).not.toBeNull();
+    cleanup();
+    window.location.hash = "#/dev/screens?s=hud&win=map&tab=region";
+    render(<ScreenPreview />);
+    expect(screen.getByRole("dialog", { name: tm("loc.ui.map.title") }).querySelector("[data-screen='UI-MAP-002']")).not.toBeNull();
+  });
+
+  it("s=hud&win=teleport：HUD 上叠传送确认框（P2-C10）", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=teleport";
+    render(<ScreenPreview />);
+    expect(screen.getByRole("dialog", { name: tm("loc.ui.map.teleport.title") }).closest("[data-screen='UI-MAP-003']")).not.toBeNull();
+  });
+
+  it("s=hud&recall=channel|interrupted|cooldown|resumed：HUD 显示回城读条（P2-C10）；小地图带营地、界碑、出口、任务目标标记", () => {
+    for (const r of ["channel", "interrupted", "cooldown", "resumed"]) {
+      window.location.hash = `#/dev/screens?s=hud&recall=${r}`;
+      render(<ScreenPreview />);
+      expect(screen.getByTestId("hud-recall"), r).toBeTruthy();
+      cleanup();
+    }
+    window.location.hash = "#/dev/screens?s=hud";
+    render(<ScreenPreview />);
+    expect(screen.queryByTestId("hud-recall")).toBeNull();
+    for (const kind of ["camp", "waystone", "exit", "quest"]) expect(screen.getByTestId("hud-minimap").querySelector(`[data-mark='${kind}']`), kind).not.toBeNull();
   });
 
   it("HUD 样张带任务追踪示例条目", () => {

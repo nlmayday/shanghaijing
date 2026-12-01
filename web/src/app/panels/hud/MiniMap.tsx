@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
-import type { HudDot, HudGround, HudMapShape, HudZone } from "./hud-types";
+import type { HudDot, HudGround, HudMapMark, HudMapMarkKind, HudMapShape, HudZone } from "./hud-types";
 
 interface MiniMapProps {
   readonly shape: HudMapShape;
@@ -9,6 +9,8 @@ interface MiniMapProps {
   /** 自身朝向（毫度，0 朝东、逆时针为正）。 */
   readonly facingMdeg: number;
   readonly dots: readonly HudDot[];
+  /** 地点标记（营地、界碑、区域出入口、任务目标、复活点），不给时不画。 */
+  readonly marks?: readonly HudMapMark[];
 }
 
 type Point = readonly [number, number];
@@ -52,6 +54,24 @@ function Dot({ dot, height, size }: { readonly dot: HudDot; readonly height: num
   return <polygon className="hud-map__monster" data-mark="monster" transform={at} points={`0,${-r} ${r},0 0,${r} ${-r},0`} />;
 }
 
+/** 地点标记的单位形状（半径 1，屏幕坐标 y 向下）：营地圆、界碑碑形、出口三角、任务五角星、复活点六边形。 */
+const MARK_SHAPES: Readonly<Record<Exclude<HudMapMarkKind, "camp">, readonly Point[]>> = {
+  waystone: [[-0.45, 1], [-0.45, -0.6], [0, -1], [0.45, -0.6], [0.45, 1]],
+  exit: [[0, -1], [1, 0.8], [-1, 0.8]],
+  quest: [[0, -1], [0.24, -0.32], [0.95, -0.31], [0.38, 0.12], [0.59, 0.81], [0, 0.4], [-0.59, 0.81], [-0.38, 0.12], [-0.95, -0.31], [-0.24, -0.32]],
+  respawn: [[-0.5, -0.87], [0.5, -0.87], [1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0]],
+};
+
+const scaled = (shape: readonly Point[], r: number): string => shape.map(([x, y]) => `${x * r},${y * r}`).join(" ");
+
+// 地点标记：形状与颜色都各不相同（颜色之外还有形状），描深色边，压在地表上也看得清。
+function Mark({ mark, height, size }: { readonly mark: HudMapMark; readonly height: number; readonly size: number }): ReactElement {
+  const at = `translate(${mark.x} ${height - mark.y})`;
+  const r = size * 0.8;
+  if (mark.kind === "camp") return <circle className="hud-map__camp" data-mark="camp" transform={at} cx={0} cy={0} r={r * 0.7} />;
+  return <polygon className={`hud-map__${mark.kind}`} data-mark={mark.kind} transform={at} points={scaled(MARK_SHAPES[mark.kind], r)} />;
+}
+
 /** 朝东的箭头（本地坐标），整体按朝向旋转。 */
 function arrowPoints(r: number): string {
   return `${r},0 ${-r * 0.7},${r * 0.65} ${-r * 0.35},0 ${-r * 0.7},${-r * 0.65}`;
@@ -65,8 +85,12 @@ const LEGEND = [
   { key: "self", row: "mark" },
 ] as const;
 
-// 图例：样式与地图上的标记同一套（营地虚线圈、刷怪带半透明圆、怪物菱形、玩家方块、自己箭头）。
-function Legend(): ReactElement {
+/** 地点一行：只列地图上实际有的（营地的图例在区域一行）。 */
+const SITE_LEGEND = ["waystone", "exit", "quest", "respawn"] as const;
+
+// 图例：样式与地图上的标记同一套（营地虚线圈、刷怪带半透明圆、怪物菱形、玩家方块、自己箭头；地点一行按地图上有的列出）。
+function Legend({ marks }: { readonly marks: readonly HudMapMark[] }): ReactElement {
+  const sites = SITE_LEGEND.filter((k) => marks.some((m) => m.kind === k));
   return (
     <div className="hud-map__legend" data-testid="hud-minimap-legend" aria-hidden="true">
       {(["area", "mark"] as const).map((row) => (
@@ -78,12 +102,22 @@ function Legend(): ReactElement {
           ))}
         </span>
       ))}
+      {sites.length === 0 ? null : (
+        <span className="hud-map__legend-row">
+          {sites.map((key) => (
+            <span key={key} className="hud-map__legend-item" data-legend={key}>
+              {th(`loc.ui.hud.minimap.legend.${key}`)}
+            </span>
+          ))}
+        </span>
+      )}
     </div>
   );
 }
 
-// 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、视野内的实体点、自己的朝向箭头，底部一行图例。
-export function MiniMap({ shape, self, facingMdeg, dots }: MiniMapProps): ReactElement {
+// 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、地点标记（营地、界碑、出口、任务目标）、视野内的实体点、自己的朝向箭头，底部图例。
+// 区域地图（UI-MAP-002）也用它，放大显示。
+export function MiniMap({ shape, self, facingMdeg, dots, marks = [] }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   const long = Math.max(w, h);
   const size = long * config.markRatio;
@@ -102,6 +136,9 @@ export function MiniMap({ shape, self, facingMdeg, dots }: MiniMapProps): ReactE
         {shape.spawnAreas.map((a, i) => (
           <circle key={`spawn-${i}`} className="hud-map__spawn" data-zone="spawn" cx={a.x} cy={h - a.y} r={a.r} />
         ))}
+        {marks.map((mark, i) => (
+          <Mark key={`m${i}`} mark={mark} height={h} size={size} />
+        ))}
         {dots.map((dot, i) => (
           <Dot key={i} dot={dot} height={h} size={size} />
         ))}
@@ -109,7 +146,7 @@ export function MiniMap({ shape, self, facingMdeg, dots }: MiniMapProps): ReactE
           <polygon className="hud-map__arrow" data-mark="arrow" points={arrowPoints(arrowLen)} />
         </g>
       </svg>
-      <Legend />
+      <Legend marks={marks} />
     </div>
   );
 }

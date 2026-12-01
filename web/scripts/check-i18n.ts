@@ -55,7 +55,7 @@ function walk(dir: string): string[] {
 async function main(): Promise<void> {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const { zhCN: main } = (await import("../src/i18n/locales/zh-CN.ts")) as { zhCN: Record<string, string> };
-  // 随分包懒加载的单独文案表（HUD、背包、角色、仓库、境界与功法、商店、任务、新手引导）与主表合并检查：键不能重名，用没用到一起算。
+  // 随分包懒加载的单独文案表（HUD、背包、角色、仓库、境界与功法、商店、任务、新手引导、地图）与主表合并检查：键不能重名，用没用到一起算。
   const { zhCNHud } = (await import("../src/i18n/locales/zh-CN-hud.ts")) as { zhCNHud: Record<string, string> };
   const { zhCNBag } = (await import("../src/i18n/locales/zh-CN-bag.ts")) as { zhCNBag: Record<string, string> };
   const { zhCNCharacter } = (await import("../src/i18n/locales/zh-CN-character.ts")) as { zhCNCharacter: Record<string, string> };
@@ -64,8 +64,9 @@ async function main(): Promise<void> {
   const { zhCNShop } = (await import("../src/i18n/locales/zh-CN-shop.ts")) as { zhCNShop: Record<string, string> };
   const { zhCNQuest } = (await import("../src/i18n/locales/zh-CN-quest.ts")) as { zhCNQuest: Record<string, string> };
   const { zhCNTutorial } = (await import("../src/i18n/locales/zh-CN-tutorial.ts")) as { zhCNTutorial: Record<string, string> };
+  const { zhCNMap } = (await import("../src/i18n/locales/zh-CN-map.ts")) as { zhCNMap: Record<string, string> };
   let zhCN: Record<string, string> = main;
-  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial]) {
+  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap]) {
     const dup = Object.keys(table).filter((k) => k in zhCN);
     for (const k of dup) console.error(`文案键在两张表里重名：${k}`);
     if (dup.length > 0) process.exit(1);

@@ -492,6 +492,38 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* 地点标记（P2-C10）：营地圆、界碑碑形、出口三角、任务五角星、复活点六边形，颜色各不相同，深色描边。 */
+.hud-map__camp,
+.hud-map__waystone,
+.hud-map__exit,
+.hud-map__quest,
+.hud-map__respawn {
+  stroke: var(--c-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hud-map__camp {
+  fill: var(--risk-safe);
+}
+
+.hud-map__waystone {
+  fill: var(--c-jade-text);
+}
+
+.hud-map__exit {
+  fill: var(--c-text);
+}
+
+.hud-map__quest {
+  fill: var(--c-gold-bright);
+}
+
+.hud-map__respawn {
+  fill: var(--rel-party);
+}
+
 /* 自己：带朝向的箭头。 */
 .hud-map__arrow {
   fill: var(--rel-self);
@@ -557,6 +589,26 @@
 .hud-map__legend-item[data-legend="self"]::before {
   background: var(--rel-self);
   clip-path: polygon(100% 50%, 0 100%, 25% 50%, 0 0);
+}
+
+.hud-map__legend-item[data-legend="waystone"]::before {
+  background: var(--c-jade-text);
+  clip-path: polygon(28% 100%, 28% 20%, 50% 0, 72% 20%, 72% 100%);
+}
+
+.hud-map__legend-item[data-legend="exit"]::before {
+  background: var(--c-text);
+  clip-path: var(--shape-triangle);
+}
+
+.hud-map__legend-item[data-legend="quest"]::before {
+  background: var(--c-gold-bright);
+  clip-path: var(--shape-star);
+}
+
+.hud-map__legend-item[data-legend="respawn"]::before {
+  background: var(--rel-party);
+  clip-path: var(--shape-hexagon);
 }
 
 /* 网络横幅（UI-HUD-009）：断线时才出现，在目标框下方 */

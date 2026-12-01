@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lookupCopy } from "../../../i18n";
+import { tm } from "../../../i18n/map";
+import { MapWindow, type MapWindowProps } from "./MapWindow";
+import { REGION, WORLD } from "./test-helpers";
+
+afterEach(cleanup);
+
+const props = (over: Partial<MapWindowProps> = {}): MapWindowProps => ({
+  phase: "ready",
+  world: WORLD,
+  region: REGION,
+  teleportBlock: null,
+  teleport: { state: "idle" },
+  inline: true,
+  initial: { x: 0, y: 0 },
+  onClose: vi.fn(),
+  onTeleport: vi.fn(),
+  onDecision: vi.fn(),
+  ...over,
+});
+
+const open = (over: Partial<MapWindowProps> = {}): MapWindowProps => {
+  const p = props(over);
+  render(<MapWindow {...p} />);
+  return p;
+};
+
+const win = (): HTMLElement => screen.getByRole("dialog", { name: tm("loc.ui.map.title") });
+const card = (id: string): HTMLElement | null => win().querySelector(`[data-region-id='${id}']`);
+const tab = (id: "world" | "region"): HTMLElement => screen.getByRole("tab", { name: new RegExp(tm(`loc.ui.map.tab.${id}`), "u") });
+
+describe("世界地图（UI-MAP-001）", () => {
+  it("已发现的区域显示名字、风险、营地与界碑状态；当前区域有标记", () => {
+    open();
+    expect(win().querySelector("[data-screen='UI-MAP-001']")).not.toBeNull();
+    const hub = card("hub") as HTMLElement;
+    expect(hub.textContent).toContain("test.region.hub");
+    expect(hub.textContent).toContain(tm("loc.ui.map.risk.safe"));
+    expect(hub.textContent).toContain("test.camp.hub_station");
+    expect(hub.textContent).toContain(tm("loc.ui.map.waystone.active"));
+    expect(card("qq")?.textContent).toContain(tm("loc.ui.map.world.current"));
+  });
+
+  it("未发现的区域显示为未知，不泄露名字与营地", () => {
+    open();
+    const cy = card("cy") as HTMLElement;
+    expect(cy.dataset["known"]).toBe("false");
+    expect(cy.textContent).toContain(tm("loc.ui.map.world.unknown"));
+    expect(win().textContent).not.toContain("test.region.cy");
+    expect(win().textContent).not.toContain("test.camp.cy_camp");
+  });
+
+  it("已发现区域里未到达的营地不显示", () => {
+    open();
+    expect(win().textContent).not.toContain("test.camp.hs_camp");
+  });
+
+  it("关闭与容量按服务端档位显示", () => {
+    open({ world: { regions: [{ ...WORLD.regions[0]!, closed: true, load: "full" }] } });
+    expect(card("hub")?.textContent).toContain(tm("loc.ui.map.world.closed"));
+    expect(card("hub")?.textContent).toContain(tm("loc.ui.map.load.full"));
+  });
+
+  it("已激活界碑可打开传送确认，确认报告营地 ID 与决定", () => {
+    const p = open();
+    fireEvent.click(within(card("hub") as HTMLElement).getByRole("button", { name: tm("loc.ui.map.teleport.open") }));
+    const dialog = screen.getByRole("dialog", { name: tm("loc.ui.map.teleport.title") });
+    expect(dialog.querySelector("[data-fact='cost']")?.textContent).toContain(tm("loc.ui.map.teleport.cost", { amount: 50 }));
+    fireEvent.click(within(dialog).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
+    expect(p.onDecision).toHaveBeenCalledWith("confirm");
+    expect(p.onTeleport).toHaveBeenCalledWith("hub_station", expect.any(String));
+  });
+
+  it("当前所在的营地没有传送按钮", () => {
+    open();
+    expect(within(card("qq") as HTMLElement).queryByRole("button", { name: tm("loc.ui.map.teleport.open") })).toBeNull();
+  });
+
+  it("没有任何区域时为空态", () => {
+    open({ world: { regions: [] } });
+    expect(win().textContent).toContain(tm("loc.ui.map.world.empty"));
+  });
+});
+
+describe("区域地图（UI-MAP-002）", () => {
+  it("显示入口、复活点、任务目标、营地与界碑，图上与列表一致", () => {
+    open({ initialTab: "region" });
+    const page = win().querySelector("[data-screen='UI-MAP-002']") as HTMLElement;
+    for (const key of ["test.point.exit", "test.point.respawn", "test.point.quest", "test.point.camp", "test.point.stone"]) expect(page.textContent).toContain(key);
+    for (const kind of ["exit", "respawn", "quest", "camp", "waystone"]) expect(page.querySelector(`svg [data-mark='${kind}']`), kind).not.toBeNull();
+  });
+
+  it("不显示敌对玩家、未发现的稀有怪和隐蔽资源（视图里有也过滤掉），也不画实时的其他实体", () => {
+    open({ initialTab: "region" });
+    const page = win().querySelector("[data-screen='UI-MAP-002']") as HTMLElement;
+    for (const key of ["test.point.enemy", "test.point.rare", "test.point.ore"]) expect(page.textContent).not.toContain(key);
+    expect(page.querySelector("[data-mark='player']")).toBeNull();
+    expect(page.querySelector("[data-mark='monster']")).toBeNull();
+    expect(page.querySelector("[data-mark='self']")).not.toBeNull();
+  });
+
+  it("从世界地图标签页切到区域地图", () => {
+    open();
+    fireEvent.click(tab("region"));
+    expect(win().querySelector("[data-screen='UI-MAP-002']")).not.toBeNull();
+  });
+
+  it("当前位置没有区域地图时，区域页为空态", () => {
+    open({ initialTab: "region", region: null });
+    expect(win().textContent).toContain(tm("loc.ui.map.region.empty"));
+  });
+});
+
+describe("五种状态", () => {
+  it("加载、错误、禁用", () => {
+    open({ phase: "loading" });
+    expect(win().textContent).toContain(lookupCopy("loc.ui.common.loading"));
+    cleanup();
+    open({ phase: "error", errorText: "E1" });
+    expect(win().textContent).toContain("E1");
+    cleanup();
+    open({ phase: "disabled", disabledReason: "D1" });
+    expect(win().textContent).toContain("D1");
+  });
+});

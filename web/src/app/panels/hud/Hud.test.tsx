@@ -298,6 +298,13 @@ describe("小地图雏形", () => {
     expect(pools[0]?.getAttribute("class")).not.toBe(screen.getByTestId("hud-minimap").querySelector("[data-zone='safe']")?.getAttribute("class"));
   });
 
+  it("地点标记（P2-C10）：给了 mapMarks 才画营地、界碑、出口、任务目标", () => {
+    show(READY, { mapMarks: [{ x: 10, y: 10, kind: "waystone" }, { x: 90, y: 40, kind: "exit" }] });
+    const map = screen.getByTestId("hud-minimap");
+    expect(map.querySelector("[data-mark='waystone']")).not.toBeNull();
+    expect(map.querySelector("[data-mark='exit']")).not.toBeNull();
+  });
+
   it("自身位置随展示数据移动", () => {
     const h = show(READY);
     const before = screen.getByTestId("hud-minimap").querySelector("[data-mark='self']")?.getAttribute("transform");
@@ -366,6 +373,15 @@ describe("布局与触控尺寸", () => {
     show(READY);
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
     expect(names.sort()).toEqual([th("loc.ui.hud.settings"), th("loc.ui.hud.target.cycle")].sort());
+  });
+
+  it("回城读条（P2-C10）：给了回城状态才出现在技能栏上方的格里", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-slot-recall-bar")).toBeNull();
+    cleanup();
+    show(READY, { recall: { state: "cooldown", cooldownEndsAtMs: 5000 } });
+    const slot = screen.getByTestId("hud-slot-recall-bar");
+    expect(within(slot).getByTestId("hud-recall")).toBeTruthy();
   });
 
   it("任务追踪（P2-C08）：给了追踪数据才显示在左侧中部的格里，点条目报告 onNavigate", () => {

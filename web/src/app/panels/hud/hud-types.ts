@@ -83,6 +83,31 @@ export interface HudDot {
   readonly kind: "player" | "monster";
 }
 
+/** 小地图与区域地图上的地点标记（P2-C10）：营地、界碑、区域出入口、任务目标、复活点。位置是米。 */
+export const HUD_MAP_MARK_KINDS = ["camp", "waystone", "exit", "quest", "respawn"] as const;
+export type HudMapMarkKind = (typeof HUD_MAP_MARK_KINDS)[number];
+
+export interface HudMapMark {
+  readonly x: number;
+  readonly y: number;
+  readonly kind: HudMapMarkKind;
+}
+
+/** 回城被打断的原因（02_requirements/09 §7：受到有效敌对伤害、移动、施法；玩家主动取消）。 */
+export const RECALL_INTERRUPTS = ["damage", "move", "cast", "cancel"] as const;
+export type RecallInterrupt = (typeof RECALL_INTERRUPTS)[number];
+
+/**
+ * 回城读条（UI-HUD-007 回城部分）：只有服务端给的状态与绝对时间戳，客户端不算读条时长与冷却。
+ * querying：重连中，回城结果未定；resumed：这个结果是重连后服务端给的确定结果。
+ */
+export type HudRecall =
+  | { readonly state: "channeling"; readonly startedAtMs: number; readonly endsAtMs: number }
+  | { readonly state: "querying" }
+  | { readonly state: "arrived"; readonly resumed: boolean }
+  | { readonly state: "interrupted"; readonly reason: RecallInterrupt; readonly cooldownEndsAtMs: number; readonly resumed: boolean }
+  | { readonly state: "cooldown"; readonly cooldownEndsAtMs: number };
+
 export type HudPhase = "loading" | "ready" | "error";
 
 export interface HudView {

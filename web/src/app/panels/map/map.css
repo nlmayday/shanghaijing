@@ -1,0 +1,306 @@
+/* 地图窗口外壳（UI-MAP-001 / UI-MAP-002）：定高；页签包住整块内容，世界地图的区域卡片区在里面滚动，区域地图左图右列表。 */
+.map,
+.map > .ui-tabs,
+.map > .ui-tabs > .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.map .ui-tab {
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-body);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.map__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* —— 风险标识：颜色之外还有形状（与 tokens 的 --risk-* 同一套） —— */
+.map-risk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+
+.map-risk::before {
+  content: "";
+  flex: none;
+  width: var(--sp-2);
+  height: var(--sp-2);
+}
+
+.map-risk[data-risk="safe"]::before {
+  background: var(--risk-safe);
+  clip-path: var(--risk-safe-mark);
+}
+
+.map-risk[data-risk="field"]::before {
+  background: var(--risk-field);
+  clip-path: var(--risk-field-mark);
+}
+
+.map-risk[data-risk="huang"]::before {
+  background: var(--risk-huang);
+  clip-path: var(--risk-huang-mark);
+}
+
+.map-risk[data-risk="xuan"]::before {
+  background: var(--risk-xuan);
+  clip-path: var(--risk-xuan-mark);
+}
+
+.map-risk[data-risk="di"]::before {
+  background: var(--risk-di);
+  clip-path: var(--risk-di-mark);
+}
+
+.map-risk[data-risk="tian"]::before {
+  background: var(--risk-tian);
+  clip-path: var(--risk-tian-mark);
+}
+
+/* —— 世界地图 —— */
+.map-world {
+  flex: 1;
+  min-height: 0;
+  padding-right: var(--sp-1);
+  overflow-y: auto;
+  scrollbar-color: var(--c-gold-line) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.map-world::-webkit-scrollbar {
+  width: var(--sp-2);
+}
+
+.map-world::-webkit-scrollbar-track {
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+}
+
+.map-world::-webkit-scrollbar-thumb {
+  border-radius: var(--r-pill);
+  background: var(--c-gold-deep);
+}
+
+.map-world__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-region {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.map-region[data-current="true"] {
+  border-color: var(--c-gold-line);
+}
+
+.map-region[data-known="false"] {
+  justify-content: center;
+  border-style: dashed;
+  background: transparent;
+}
+
+.map-region[data-closed="true"] {
+  opacity: 0.7;
+}
+
+.map-region__head,
+.map-region__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.map-region__name {
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+}
+
+.map-region__name--unknown {
+  color: var(--c-text-dim);
+}
+
+.map-region__tag {
+  color: var(--c-jade-text);
+  white-space: nowrap;
+}
+
+.map-region__tag--closed {
+  color: var(--c-warn);
+}
+
+.map-region__load {
+  color: var(--c-text-dim);
+  white-space: nowrap;
+}
+
+.map-region__load[data-load="full"] {
+  color: var(--c-warn);
+}
+
+.map-region__note {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.map-region__camps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-1) 0 0;
+  border-top: var(--border-hairline) solid var(--c-gold-faint);
+  list-style: none;
+}
+
+.map-camp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.map-camp__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.map-camp__name {
+  color: var(--c-text);
+}
+
+.map-camp__stone {
+  color: var(--c-text-dim);
+}
+
+.map-camp__stone[data-active="true"] {
+  color: var(--c-jade-text);
+}
+
+.map-camp .ui-button {
+  flex: none;
+}
+
+/* —— 区域地图：左边放大的地图（与小地图同一个组件），右边按类列出地点 —— */
+.map-area {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.map-area__map {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.map-area__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 34%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--c-gold-line) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.map-area__name {
+  margin: 0;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  font-weight: normal;
+}
+
+.map-area__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.map-area__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.map-area__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--c-text-dim);
+}
+
+.map-area__kind::before {
+  content: "";
+  flex: none;
+  width: var(--sp-2);
+  height: var(--sp-2);
+}
+
+.map-area__kind[data-legend="camp"]::before {
+  border-radius: var(--r-pill);
+  background: var(--risk-safe);
+}
+
+.map-area__kind[data-legend="waystone"]::before {
+  background: var(--c-jade-text);
+  clip-path: polygon(28% 100%, 28% 20%, 50% 0, 72% 20%, 72% 100%);
+}
+
+.map-area__kind[data-legend="exit"]::before {
+  background: var(--c-text);
+  clip-path: var(--shape-triangle);
+}
+
+.map-area__kind[data-legend="quest"]::before {
+  background: var(--c-gold-bright);
+  clip-path: var(--shape-star);
+}
+
+.map-area__kind[data-legend="respawn"]::before {
+  background: var(--rel-party);
+  clip-path: var(--shape-hexagon);
+}
+
+.map-area__point {
+  margin: 0;
+  padding-left: var(--sp-3);
+  color: var(--c-text);
+}
+
+.map-teleport__risk {
+  margin: 0;
+}
