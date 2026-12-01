@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -329,12 +330,15 @@ func (c *kctx) AddSchoolResource(id api.EntityID, st api.StatusID, delta int) (i
 	return n, nil
 }
 
-// Displace moves the mover by the current skill's movement_rule: DASH
-// toward the aimed point, DASH_TO_TARGET toward the target, at most the
-// skill's displacement_m and the single displacement limit (05 §10.3;
-// finishers authorised for the long one). A blocked path or an
-// unstandable end fails and nothing moves (SEC-003, 05_technology/01
-// §8.1).
+// Displace moves the mover for a module whose skill has no kernel
+// displacement (no movement_rule; DEC-2026-141②: skills with one are
+// displaced by the kernel at the commit point, and a module displacing on
+// such a skill fails the registry check): toward spec.Target (one body
+// radius in front of it) or spec.Toward, at most the skill's
+// displacement_m within the single displacement limit (05 §10.3). The end
+// follows SEC-003 as DEC-2026-141② restates it (cast.Land); only when
+// nothing is standable does it fail with ErrDestinationBlocked and leave
+// the mover in place.
 func (c *kctx) Displace(spec api.DisplaceSpec) (api.DisplaceResult, error) {
 	if c.fr == nil || c.fr.entry == nil {
 		return api.DisplaceResult{}, errNoCast
@@ -343,50 +347,21 @@ func (c *kctx) Displace(spec api.DisplaceSpec) (api.DisplaceResult, error) {
 	if err != nil {
 		return api.DisplaceResult{}, err
 	}
+	from := mover.Move.Pos()
 	goal := pt(spec.Toward)
-	switch c.fr.entry.Movement {
-	case movementDash:
-	case movementDashToTarget:
-		id := spec.Target
-		if id == 0 {
-			id = api.EntityID(c.fr.cast.Target)
-		}
-		t, err := c.living(id)
+	if spec.Target != 0 {
+		t, err := c.living(spec.Target)
 		if err != nil {
 			return api.DisplaceResult{}, err
 		}
-		goal = t.Move.Pos()
-	default:
-		return api.DisplaceResult{}, fmt.Errorf("scene: skill %s has no displacement rule", c.fr.cast.Skill)
+		goal = toward(t.Move.Pos(), from, c.s.cfg.Skills.Book().BodyRadius(t))
 	}
-	from := mover.Move.Pos()
-	to := toward(from, goal, c.displaceLimit())
-	if c.s.terrain.SegmentBlocked(from, to) || !c.s.terrain.Standable(to) {
+	to := cast.Land(c.s, from, toward(from, goal, c.s.cfg.Skills.DashLimit(c.fr.cast.Contract)))
+	if to == from && goal != from {
 		return api.DisplaceResult{}, api.ErrDestinationBlocked
 	}
 	c.s.Place(mover, to)
 	return api.DisplaceResult{From: vec(from), To: vec(to), Distance: num.Millimetres(isqrt(geom.Dist2(from, to)))}, nil
-}
-
-// Movement rules (skills.movement_rule).
-const (
-	movementDash         = "DASH"
-	movementDashToTarget = "DASH_TO_TARGET"
-)
-
-// displaceLimit is the current skill's displacement within the single (or
-// authorised finisher) limit.
-func (c *kctx) displaceLimit() int64 {
-	k := &c.fr.cast.Contract
-	sp := c.s.cfg.Skills.Book().Skill()
-	limit := sp.MaxDisplacement
-	if k.LongDisplacement {
-		limit = sp.FinisherDisplacement
-	}
-	if k.Displacement > 0 && (limit <= 0 || k.Displacement < limit) {
-		limit = k.Displacement
-	}
-	return int64(limit)
 }
 
 // toward is the point at most limit from a toward b (b itself when

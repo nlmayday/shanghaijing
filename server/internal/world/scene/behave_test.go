@@ -307,7 +307,15 @@ func (w wallAt) Standable(p geom.Pt) bool {
 	return w.pit == (geom.Pt{}) || geom.Dist2(p, w.pit) > 200*200
 }
 
+// Context.Displace is for modules of skills without a kernel displacement
+// (no movement_rule; DEC-2026-141②): 斩风 here, limited by the single
+// displacement limit. SEC-003 as DEC-2026-141② restates it: a wall stops
+// the mover at the last standable point before it, an unstandable end
+// walks back along the line to the nearest standable point, and only
+// without one nothing moves (ErrDestinationBlocked).
 func TestContextDisplace(t *testing.T) {
+	bk, _, _ := combatKit(t)
+	limit := int64(bk.Skill().MaxDisplacement)
 	cases := []struct {
 		name    string
 		terrain move.Terrain
@@ -315,20 +323,22 @@ func TestContextDisplace(t *testing.T) {
 		wantX   int64
 		blocked bool
 	}{
-		{"clamped to displacement_m", flat{}, 10_000, start + 6000, false},
-		{"short of the limit", flat{}, 4000, start + 4000, false},
-		{"through a wall", wallAt{x: start + 3000}, 10_000, start, true},
-		{"into a pit", wallAt{pit: geom.Pt{X: start + 6000, Y: start}}, 10_000, start, true},
+		{"clamped to the displacement limit", flat{}, limit + 4000, start + limit, false},
+		{"short of the limit", flat{}, 1500, start + 1500, false},
+		{"stops before a wall", wallAt{x: start + 1000}, 1500, start + 900, false},
+		{"walks back out of a pit", wallAt{pit: geom.Pt{X: start + 1500, Y: start}}, 1500, start + 1200, false},
+		{"nowhere to stand", allPit{}, 1500, start, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var res api.DisplaceResult
 			var err error
-			r := capabilityRig(t, behaveOpts{terrain: tc.terrain}, "qmj_a2", func(ctx api.Context, c api.Cast) error {
+			r := capabilityRig(t, behaveOpts{terrain: tc.terrain}, "qmj_a1", func(ctx api.Context, c api.Cast) error {
 				res, err = ctx.Displace(api.DisplaceSpec{Mover: c.Caster, Toward: api.Vec2{X: num.Millimetres(start + tc.toward), Y: start}})
 				return nil
 			})
-			r.castFully("qmj_a2")
+			r.sc.Place(r.dummy, geom.Pt{X: start, Y: start + 20_000}) // out of the way
+			r.castFully("qmj_a1")
 			if tc.blocked != errors.Is(err, api.ErrDestinationBlocked) {
 				t.Fatalf("err %v, blocked %v", err, tc.blocked)
 			}
@@ -666,6 +676,44 @@ func TestCheckRegistryCreatable(t *testing.T) {
 	err = cast.CheckRegistryCreatable(creatableSource{Source: src, creatable: map[string]bool{"zyw": true}}, reg)
 	if err == nil || !strings.Contains(err.Error(), "zyw_") || strings.Contains(err.Error(), "bcd_") {
 		t.Fatalf("scoped check with zyw creatable: %v", err)
+	}
+}
+
+// displacer is a behaviour that moves its caster through Context.Displace.
+type displacer struct{ api.BaseSkill }
+
+func (displacer) DisplacesThroughContext() bool { return true }
+
+// A module that displaces through Context on a skill whose movement_rule
+// the kernel already performs fails the registry check (DEC-2026-141②:
+// one displacement owner per cast, decided at registration, not at run
+// time); on a skill without a movement_rule it passes.
+func TestCheckRegistryDisplacementOwner(t *testing.T) {
+	combatKit(t)
+	base := formalCombat.snap
+	reg := api.NewRegistry()
+	if err := reg.RegisterSkill("dasher", displacer{}); err != nil {
+		t.Fatal(err)
+	}
+	keys := func(r *api.Registry, src bind.Source) {
+		for _, row := range src.ActiveRows("skill/effects") {
+			if h, _ := row["handler_id"].(string); h != "" {
+				if _, ok := r.Effect(api.HandlerID(h)); !ok {
+					_ = r.RegisterEffect(api.HandlerID(h), api.BaseEffect{})
+				}
+			}
+		}
+	}
+	keys(reg, base)
+	bad := overlaySource{Source: base, behaviors: map[string]string{"qmj_a2": "dasher"}}
+	for name, check := range map[string]func(bind.Source, *api.Registry) error{"full": cast.CheckRegistry, "creatable": cast.CheckRegistryCreatable} {
+		err := check(bad, reg)
+		if err == nil || !strings.Contains(err.Error(), "qmj_a2") || !strings.Contains(err.Error(), "movement_rule") {
+			t.Fatalf("%s check with a displacing module on 御剑冲: %v", name, err)
+		}
+		if err := check(overlaySource{Source: base, behaviors: map[string]string{"qmj_a1": "dasher"}}, reg); err != nil {
+			t.Fatalf("%s check with a displacing module on 斩风: %v", name, err)
+		}
 	}
 }
 

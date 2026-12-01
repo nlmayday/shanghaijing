@@ -49,6 +49,11 @@ func (s *Scene) Stacks(owner, holder *entity.Entity, status string) int {
 // All implements cast.World.
 func (s *Scene) All() []*entity.Entity { return s.ents.All() }
 
+var _ cast.Ground = (*Scene)(nil)
+
+// SegmentBlocked implements cast.Ground: the map's edge table.
+func (s *Scene) SegmentBlocked(a, b geom.Pt) bool { return s.terrain.SegmentBlocked(a, b) }
+
 // safeZones is the map's safe zone query (mapdata.Map implements it).
 type safeZones interface{ InSafeZone(geom.Pt) bool }
 

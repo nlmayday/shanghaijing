@@ -47,6 +47,12 @@ type WorldRuntime struct {
 	StuckDetect      num.Millis
 	RepathInterval   num.Millis
 	AIDecisionBudget int64
+	// BodyRadius (world_runtime.body_radius_m, players) and
+	// BodyRadiusMonster (body_radius_monster_m, monsters and dummies) are
+	// the entity body radii displacement landings keep from a target
+	// (DEC-2026-141③; placeholders, ISS-169).
+	BodyRadius        num.Millimetres
+	BodyRadiusMonster num.Millimetres
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -196,6 +202,9 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		StuckDetect:      p.millis("world_runtime.stuck_detect_ms"),
 		RepathInterval:   p.millis("world_runtime.repath_interval_ms"),
 		AIDecisionBudget: p.int("world_runtime.ai_decision_budget_per_tick"),
+
+		BodyRadius:        p.metres("world_runtime.body_radius_m"),
+		BodyRadiusMonster: p.metres("world_runtime.body_radius_monster_m"),
 	}
 	if err := p.done(); err != nil {
 		return WorldRuntime{}, err
@@ -206,6 +215,9 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 	if out.LeashReturn < 1 || out.StuckDetect < 1 || out.RepathInterval < 1 || out.AIDecisionBudget < 1 ||
 		out.AggroDecayPerSec > 10000 || out.AggroHysteresis > 10000 {
 		return WorldRuntime{}, fmt.Errorf("bind %s: monster AI parameters out of range: %+v", WorldRuntimeSet, out)
+	}
+	if out.BodyRadius <= 0 || out.BodyRadiusMonster <= 0 {
+		return WorldRuntime{}, fmt.Errorf("bind %s: body radii %d / %d mm must be positive", WorldRuntimeSet, out.BodyRadius, out.BodyRadiusMonster)
 	}
 	if out.SpawnMaxAttempts < 1 || out.DownlinkTickBudgetBytes < 1 || out.SpawnClearance < 0 || out.SpawnSafeZoneMargin < 0 {
 		return WorldRuntime{}, fmt.Errorf("bind %s: spawn attempts %d, clearance %d mm, safe zone margin %d mm, downlink budget %d bytes",

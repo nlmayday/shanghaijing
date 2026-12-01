@@ -68,8 +68,14 @@ func check(src bind.Source, reg *api.Registry, skills, effects map[string]bool) 
 	var errs []error
 	for _, r := range src.ActiveRows("skill/skills") {
 		if k := str(r["behavior_id"]); k != "" && (skills == nil || skills[str(r["id"])]) {
-			if _, ok := reg.Skill(api.BehaviorID(k)); !ok {
+			b, ok := reg.Skill(api.BehaviorID(k))
+			if !ok {
 				errs = append(errs, fmt.Errorf("skills %s: behavior_id %q is not registered", str(r["id"]), k))
+				continue
+			}
+			if d, ok := b.(api.Displacing); ok && d.DisplacesThroughContext() && str(r["movement_rule"]) != "" {
+				errs = append(errs, fmt.Errorf("skills %s: behaviour %q displaces through Context but movement_rule %s is the kernel's (DEC-2026-141)",
+					str(r["id"]), k, str(r["movement_rule"])))
 			}
 		}
 	}

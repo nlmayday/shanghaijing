@@ -57,6 +57,15 @@ type SkillBehavior interface {
 	OnEnd(ctx Context, c Cast, outcome CastOutcome)
 }
 
+// Displacing is implemented by a SkillBehavior that moves entities through
+// Context.Displace. A skill whose configuration declares a movement_rule
+// is displaced by the kernel at its commit point, so the registry check
+// refuses a Displacing module on such a skill (DEC-2026-141②: one
+// displacement owner per cast, checked at registration, not at run time).
+type Displacing interface {
+	DisplacesThroughContext() bool
+}
+
 // EndReason is why an effect instance ended (status end_rules).
 type EndReason string
 

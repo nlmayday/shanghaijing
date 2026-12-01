@@ -24,24 +24,27 @@ func (m *Machine) inside(w World, e *entity.Entity, warn *pb.WarningShape, limit
 }
 
 // commitHits judges the cast's hits at the commit point with exactly its
-// warning shape on the positions of now (P1-A10), records them on the
-// cast and returns the watched targets that left the warning.
+// warning shape on the positions of now (P1-A10; a displacement skill
+// that landed elsewhere than predicted judges at its actual landing,
+// DEC-2026-140②), records them on the cast and returns the watched
+// targets that left the warning.
 func (m *Machine) commitHits(w World, e *entity.Entity) []entity.ID {
 	c := &e.Cast
-	if c.Warning == nil {
+	warn := judged(c)
+	if warn == nil {
 		return nil
 	}
 	limit := c.Contract.MaxTargets
-	if c.Warning.Kind == pb.ShapeKind_SHAPE_KIND_SINGLE {
+	if warn.Kind == pb.ShapeKind_SHAPE_KIND_SINGLE {
 		limit = 1
 	}
-	for _, p := range m.inside(w, e, c.Warning, limit) {
+	for _, p := range m.inside(w, e, warn, limit) {
 		c.Hits = append(c.Hits, p.ID)
 	}
 	if len(c.Watched) == 0 {
 		return nil
 	}
-	in := m.inside(w, e, c.Warning, 0)
+	in := m.inside(w, e, warn, 0)
 	var dodged []entity.ID
 	for _, id := range c.Watched {
 		if !slices.ContainsFunc(in, func(p hit.Cand) bool { return p.ID == id }) {

@@ -283,6 +283,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-12-01 | A 线（DEC-2026-141③，ISS-169） | 实体碰撞半径参数键：`WORLD-RUNTIME-V1` 新增 `world_runtime.body_radius_m`（玩家）与 `world_runtime.body_radius_monster_m`（怪物与木桩，按实体类型覆盖），均为 `_m`、占位 0.5 米、必须大于 0；Schema（`data/schema/world/params/WORLD-RUNTIME-V1.schema.yaml` 与样例）、正式行与 `bind.WorldRuntime.BodyRadius`/`BodyRadiusMonster` 同步；按怪物模板 `collision` 码映射不同半径留待设计给值后再加键 | 已由 A 线代做（总指挥指派） |
 | 2026-11-30 | 主持人（P1-D22 跟进） | `make check-main` 开头先确保环境与 main 同步：`make gen`（生成代码是否过期可按 proto 哈希判断）与 `pnpm install --frozen-lockfile`（node_modules 缺失或锁文件变化时），避免主检出目录生成代码或依赖过期造成假失败（2026-11-30 首次 check-main 因此误报 6 步） | 待处理 |
 | 2026-11-30 | A 线（P1-A14） | 怪物行为参数缺配置键，请在 `MONSTER-MONSTER-TEMPLATES-V1`（或新参数集）加：`threat.decay_bps`（200，每间隔衰减，10§4）、`threat.decay_interval_ms`（1000）、`threat.switch_hysteresis_bps`（1000，10§4）、`leash.out_of_zone_ms`（3000，10§4）、`leash.stuck_ms`（3000，占位，设计未给）、`ai.repath_interval_ms`（500，占位）、`ai.decisions_per_tick`（64，占位），Schema、样例、正式数据与 `bind` 同步；A 线现用 `ai.DefaultRules` 同值，键到 main 后改读配置 | 待处理 |
 | 2026-11-30 | A 线（P1-A10） | `server/internal/telemetry/events.yaml` 登记 `combat.counter.performed`（producer world，subject character，可选测试标记）：`telegraph_root_id` int（施法根事件 ID）、`counter_type` string（P1 只有 `DODGE`）、`success` bool、`entity_id` int（躲开的实体，怪物没有角色主体时用它）；另：`combat.skill.cast_submitted` 由玩家与怪物共用的施放机发出（P1-A14 起怪物也发，`Character` 为 0），subject 请同 `combat.skill.resolved` 改为 none 或允许缺主体 | 已完成：`combat.counter.performed` 按所列字段登记（`counter_type` 枚举 DODGE），subject 取 none（怪物也会躲，靠 `entity_id`）；`combat.skill.cast_submitted` subject 改为 none |

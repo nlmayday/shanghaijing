@@ -76,6 +76,13 @@ type Casting struct {
 	// targets hit at the commit point, in selection order (P1-A10).
 	Watched []ID
 	Hits    []ID
+	// Landing is where a displacement skill (movement_rule DASH,
+	// DASH_TO_TARGET) was predicted at the start to land; Warning is drawn
+	// there (DEC-2026-140②). Judged is the shape the commit judged with
+	// when the caster landed elsewhere (nil: exactly Warning).
+	Dash    bool
+	Landing geom.Pt
+	Judged  *pb.WarningShape
 }
 
 // CommitAt is the absolute commit time of the cast.

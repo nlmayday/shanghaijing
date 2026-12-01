@@ -234,10 +234,17 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	if tgt != 0 {
 		target, _ = w.Entity(tgt)
 	}
-	warn := hit.Warning(k, en.Telegraph, e.Move.Pos(), facing, target, r.Point, aimKinds[k.TargetRule])
 	e.Cast = entity.Casting{Active: true, Basic: en.Basic, Skill: k.SkillID, Seq: r.Seq, Root: m.root,
 		State: skill.StartCast(k, now), Contract: k, Target: tgt, Point: r.Point, Facing: facing,
-		Interruptible: k.Interruptible, TestMarked: m.testMarked(w, e), Warning: warn}
+		Interruptible: k.Interruptible, TestMarked: m.testMarked(w, e)}
+	// A displacement skill's warning is drawn at its predicted landing
+	// (DEC-2026-140②).
+	origin := e.Move.Pos()
+	if land, ok := m.landing(w, e, &e.Cast, false); ok {
+		origin, e.Cast.Dash, e.Cast.Landing = land, true, land
+	}
+	warn := hit.Warning(k, en.Telegraph, origin, facing, target, r.Point, aimKinds[k.TargetRule])
+	e.Cast.Warning = warn
 	if warn != nil && k.CommitAt > 0 {
 		for _, c := range m.inside(w, e, warn, 0) {
 			e.Cast.Watched = append(e.Cast.Watched, c.ID)
@@ -285,6 +292,7 @@ func (m *Machine) Step(w World, e *entity.Entity, now num.Millis) Outcome {
 		e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: end, Total: end - at})
 	}
 	if st.Commit {
+		m.dashCommit(w, e) // displacement first, then the targets (DEC-2026-140②)
 		out.Dodged = m.commitHits(w, e)
 	}
 	if st.Done {

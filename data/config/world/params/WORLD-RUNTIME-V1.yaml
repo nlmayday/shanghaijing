@@ -35,3 +35,6 @@ params:
   world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
   world_runtime.repath_interval_ms: {type: _ms, value: 500}
   world_runtime.ai_decision_budget_per_tick: {type: _count, value: 64}
+  # 占位，设计未给（DEC-2026-141③，ISS-169）：实体碰撞半径，位移类技能的落点停在目标身前一个碰撞半径处。玩家取 body_radius_m，怪物与木桩取 body_radius_monster_m。
+  world_runtime.body_radius_m: {type: _m, value: 0.5}
+  world_runtime.body_radius_monster_m: {type: _m, value: 0.5}

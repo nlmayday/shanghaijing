@@ -21,6 +21,9 @@ import (
 var formal struct {
 	once sync.Once
 	book *cast.Book
+	snap bind.Source
+	b    bind.Bundle
+	kit  bind.TimelineKit
 	err  error
 }
 
@@ -44,6 +47,7 @@ func book(t testing.TB) *cast.Book {
 			formal.err = err
 			return
 		}
+		formal.snap, formal.b, formal.kit = snap, b, kit
 		formal.book, formal.err = cast.NewBook(snap, b, kit)
 	})
 	if formal.err != nil {
