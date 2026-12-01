@@ -15,6 +15,7 @@ package shj.v1;
 
 import "google/protobuf/descriptor.proto";
 import "shj/v1/asset.proto";
+import "shj/v1/asset_views.proto";
 import "shj/v1/errors.proto";
 import "shj/v1/world.proto";
 import "shj/v1/world_combat.proto";
@@ -105,6 +106,10 @@ message Envelope {
     PickupRequest pickup_request = 108 [(payload_class) = PAYLOAD_CLASS_PICKUP];
     RecallStart recall_start = 109 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
     RecallCancel recall_cancel = 110 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    // P2-S07
+    TutorialSkipItem tutorial_skip_item = 111 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    TutorialReplay tutorial_replay = 112 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    TutorialHelpRequest tutorial_help_request = 113 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
 
     // 世界下行（服务端 → 客户端）
     WorldSnapshot world_snapshot = 200 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
@@ -113,16 +118,29 @@ message Envelope {
     SessionTakenOver session_taken_over = 203 [(payload_class) = PAYLOAD_CLASS_NOTICE];
     // P2-S01
     MapTransferNotice map_transfer_notice = 204 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    // P2-S07
+    TutorialCommandReceipt tutorial_command_receipt = 205 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    TutorialHelpList tutorial_help_list = 206 [(payload_class) = PAYLOAD_CLASS_NOTICE];
 
     // 资产上行（客户端 → 服务端，asset.proto，P2-S01）：1000–1099
     AssetCommand asset_command = 1000 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
     AssetResultQuery asset_result_query = 1001 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
     AssetViewRequest asset_view_request = 1002 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+    // P2-S07：只读视图查询（asset_views.proto），不改变资产。
+    ShopViewRequest shop_view_request = 1003 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+    ShopSellPreviewRequest shop_sell_preview_request = 1004 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+    TeleportDestinationsRequest teleport_destinations_request = 1005 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+    ItemCompareRequest item_compare_request = 1006 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
 
     // 资产下行（服务端 → 客户端，asset.proto，P2-S01）：1100–1199
     AssetCommandResult asset_command_result = 1100 [(payload_class) = PAYLOAD_CLASS_NOTICE];
     AssetResultQueryReply asset_result_query_reply = 1101 [(payload_class) = PAYLOAD_CLASS_NOTICE];
     AssetViewSync asset_view_sync = 1102 [(payload_class) = PAYLOAD_CLASS_ASSET_STATE];
+    // P2-S07
+    ShopView shop_view = 1103 [(payload_class) = PAYLOAD_CLASS_ASSET_STATE];
+    ShopSellPreview shop_sell_preview = 1104 [(payload_class) = PAYLOAD_CLASS_ASSET_STATE];
+    TeleportDestinationsView teleport_destinations_view = 1105 [(payload_class) = PAYLOAD_CLASS_ASSET_STATE];
+    ItemCompareReply item_compare_reply = 1106 [(payload_class) = PAYLOAD_CLASS_ASSET_STATE];
   }
 }
 

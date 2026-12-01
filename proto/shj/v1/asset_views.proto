@@ -1,0 +1,314 @@
+// 商店、传送目的地、物品对比三类只读视图，以及自动拾取设置的键名（P2-S07）。
+//
+// 归属：B 线（asset*.proto）。这些视图都是“客户端问、服务端答”的查询，不改变资产，不走
+// AssetCommand 信封；请求带 Envelope.request_id，服务端回复原样带回。失败回 ErrorReply
+// （SHOP_OFFER_NOT_FOUND、TELEPORT_FORBIDDEN、EQUIP_REQUIREMENT_UNMET 等已有错误码，本任务不加码）。
+// 依据：04_ux/02 UI-SHOP-001、UI-MAP-003、UI-EQP；02_requirements/15 §6.4；02_requirements/24 §6、§8、§9；
+// DEC-2026-155、157、158、160。
+//
+// 服务端权威：价格、限购、可买数量上限、出售单价与合计、传送费用与禁止状态、物品对比的差值与推荐，
+// 全部由服务端按公式库和配置算好下发，客户端只显示，不在 TypeScript 里重写公式。命令（ShopBuy、
+// ShopSell、Teleport）里的 expected_* 字段取自这里的值，与服务端当时的值不同则被拒（防陈旧确认）。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/asset.proto";
+import "shj/v1/asset_types.proto";
+import "shj/v1/errors.proto";
+import "shj/v1/world_combat.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 商店 ─────────────────────────
+
+// 商店的可用状态（UI-SHOP-001：红名被拒绝的服务显示原因、剩余罪恶值）。
+enum ShopAccess {
+  SHOP_ACCESS_UNSPECIFIED = 0;
+  SHOP_ACCESS_OK = 1;
+  // 红名：该商店服务被拒绝，界面显示原因与 sin_value。
+  SHOP_ACCESS_RED_NAME_DENIED = 2;
+  // 灰名：部分服务受限（具体商品是否可买以 ShopOffer.available 为准）。
+  SHOP_ACCESS_GRAY_NAME_LIMITED = 3;
+  // NPC 当前不提供服务（距离、状态等）。
+  SHOP_ACCESS_NPC_UNAVAILABLE = 4;
+}
+
+// 限购口径（24 §9：角色、账号、周期独立账本）。
+enum LimitScope {
+  LIMIT_SCOPE_UNSPECIFIED = 0;
+  LIMIT_SCOPE_CHARACTER = 1;
+  LIMIT_SCOPE_ACCOUNT = 2;
+}
+
+// 一次最多能买几件由哪一项卡住（ShopOffer.max_quantity 的原因；取最紧的一项）。
+enum QuantityCapReason {
+  QUANTITY_CAP_REASON_UNSPECIFIED = 0;
+  // 没有额外限制，只受界面单次上限约束。
+  QUANTITY_CAP_REASON_NONE = 1;
+  // 单格堆叠上限与背包空位。
+  QUANTITY_CAP_REASON_BAG_SPACE = 2;
+  // 可用余额不足。
+  QUANTITY_CAP_REASON_WALLET = 3;
+  // 限购剩余。
+  QUANTITY_CAP_REASON_LIMIT_REMAINING = 4;
+  // 库存。
+  QUANTITY_CAP_REASON_STOCK = 5;
+}
+
+// 客户端 → 服务端：打开 NPC 商店界面（UI-SHOP-001）、购买或出售成功后刷新时发送。
+// 商品版本或价格变化回 ShopView 的最新值，不额外报错。
+message ShopViewRequest {
+  string shop_id = 1;
+  // 服务 NPC 的实体 ID；服务端做距离前置检查。
+  uint64 npc_entity_id = 2;
+}
+
+// 服务端 → 客户端：回应 ShopViewRequest，信封 request_id 原样带回。
+message ShopView {
+  string shop_id = 1;
+  uint64 npc_entity_id = 2;
+  ShopAccess access = 3;
+  // access 为 RED_NAME_DENIED 或 GRAY_NAME_LIMITED 时的当前罪恶值；合法降低方式由界面文案给出。
+  uint32 sin_value = 4;
+  repeated ShopOffer offers = 5;
+  // 回购列表：count 与 limit 同 BuybackView（DEC-2026-155：超上限先进先出挤掉最早的条目）。
+  BuybackView buyback = 6;
+  // 回购条目里的实例与堆叠详情（按 BuybackEntry.item_id 对应）。
+  repeated ItemInstanceView buyback_items = 7;
+  repeated StackView buyback_stacks = 8;
+  // 5 分钟内可撤销的近期购买（24 §8.1）。
+  repeated ShopPurchaseRecord recent_purchases = 9;
+  // 生成本视图所用的配置哈希。
+  string config_hash = 10;
+}
+
+// 一件商品。价格只由服务端给，客户端的总价 = unit_price × 数量（整数乘法，不涉及公式）。
+message ShopOffer {
+  string offer_id = 1;
+  // 商品版本；ShopBuy.offer_version 取这个值。价格或规则变化时加 1。
+  uint32 offer_version = 2;
+  string template_id = 3;
+  // 显示名文案键（模板 name_key）。
+  string name_key = 4;
+  // 品阶 ID（品阶配置行 id 原值），界面按 tokens 取品质色。
+  string quality_id = 5;
+  Binding binding = 6;
+  // 单价（整数金额）与币种 ID（currencies 行 id）。ShopBuy.expected_price = unit_price × quantity。
+  int64 unit_price = 7;
+  string currency_id = 8;
+  // 是否可堆叠与单格堆叠上限（装备类为 false，上限为 1）。
+  bool stackable = 9;
+  uint32 max_stack = 10;
+  // 限购总额；不填表示不限购。已购数量见 purchased，剩余 = purchase_limit − purchased。
+  optional uint32 purchase_limit = 11;
+  uint32 purchased = 12;
+  LimitScope limit_scope = 13;
+  // 限购与库存下一次重置的绝对时刻（服务端 Unix 毫秒，业务日 05:00，24 §9）；不重置为 0。
+  int64 reset_at_unix_ms = 14;
+  // 库存；不填表示不限库存。
+  optional uint32 stock = 15;
+  // 服务端算出的“现在最多能买几件”与卡住它的原因，界面据此显示数量上限与原因。
+  uint32 max_quantity = 16;
+  QuantityCapReason max_quantity_reason = 17;
+  // 买入会并入背包里已有的堆叠：并入后不再支持快捷撤销（24 §8.1），购买确认页据此提示。
+  bool merges_into_stack = 18;
+  // 当前能否购买（红名、灰名、条件不满足时为 false，原因见 unavailable_error_code）。
+  bool available = 19;
+  // available 为 false 时的原因码（如 SHOP_LIMIT_REACHED）；available 为 true 时为 UNSPECIFIED。
+  ErrorCode unavailable_error_code = 20;
+}
+
+// 一条可撤销的近期购买（24 §8.1）。
+message ShopPurchaseRecord {
+  // 原购买命令的 request_id，即 ShopBuyUndo.purchase_request_id。
+  string purchase_request_id = 1;
+  string offer_id = 2;
+  int64 quantity = 3;
+  int64 total_price = 4;
+  string currency_id = 5;
+  int64 purchased_at_unix_ms = 6;
+  // 撤销窗口的绝对截止时刻（购买提交时刻加 5 分钟）。
+  int64 undo_until_unix_ms = 7;
+  // 现在能否撤销（已使用、拆分、合并、转移则 false）。
+  bool undoable = 8;
+  // undoable 为 false 时的原因码（SHOP_UNDO_NOT_ELIGIBLE、SHOP_UNDO_EXPIRED）。
+  ErrorCode undo_block_error_code = 9;
+}
+
+// ───────────────────────── 出售预览 ─────────────────────────
+
+// 出售不能进行的原因（逐件）。
+enum SellBlockReason {
+  SELL_BLOCK_REASON_UNSPECIFIED = 0;
+  // 任务物品。
+  SELL_BLOCK_REASON_QUEST_ITEM = 1;
+  // 带测试标记的实例（AGENTS.md §4 产品红线）。
+  SELL_BLOCK_REASON_TEST_MARKED = 2;
+  // 已锁定。
+  SELL_BLOCK_REASON_LOCKED = 3;
+  // 正在穿戴。
+  SELL_BLOCK_REASON_EQUIPPED = 4;
+  // 有进行中的资产命令（待处理标记）。
+  SELL_BLOCK_REASON_PENDING = 5;
+  // 该 NPC 不收这类物品。
+  SELL_BLOCK_REASON_NOT_BUYABLE = 6;
+}
+
+// 客户端 → 服务端：玩家在商店勾选要出售的物品后发送，用于显示单价、合计和“将挤掉回购”提示。
+message ShopSellPreviewRequest {
+  repeated ItemAmount items = 1;
+  uint64 npc_entity_id = 2;
+}
+
+// 一件出售预览。
+message ShopSellLine {
+  string item_id = 1;
+  int64 amount = 2;
+  // 单价与小计（整数金额）；被阻止的行为 0。
+  int64 unit_price = 3;
+  int64 subtotal = 4;
+  // 不能出售的原因；可出售为 UNSPECIFIED。
+  SellBlockReason block_reason = 5;
+}
+
+// 服务端 → 客户端：回应 ShopSellPreviewRequest，信封 request_id 原样带回。
+message ShopSellPreview {
+  repeated ShopSellLine lines = 1;
+  // 可出售各行的合计；ShopSell.expected_total 取这个值。
+  int64 total = 2;
+  string currency_id = 3;
+  // 全部行都可出售；有被阻止的行时为 false，此时提交 ShopSell 会被拒（SHOP_NOT_SELLABLE）。
+  bool sellable = 4;
+  // 回购列表现有条数与上限，以及本次出售将被挤掉的最早条目数（DEC-2026-155，先进先出）。
+  // evict_count > 0 时客户端显示确认项，不静默清除。
+  uint32 buyback_count = 5;
+  uint32 buyback_limit = 6;
+  uint32 evict_count = 7;
+  string config_hash = 8;
+}
+
+// ───────────────────────── 传送目的地 ─────────────────────────
+
+// 传送被阻止的原因。一个目的地只给一个值，服务端按下列顺序取第一个成立的：
+// NOT_DISCOVERED 最先（DEC-2026-158⑥），其余照 24 §6.2 的禁止状态。
+enum TeleportBlockReason {
+  TELEPORT_BLOCK_REASON_UNSPECIFIED = 0;
+  // 可传送。
+  TELEPORT_BLOCK_REASON_NONE = 1;
+  // 目的地未发现（对应命令错误码 TELEPORT_NOT_DISCOVERED）。
+  TELEPORT_BLOCK_REASON_NOT_DISCOVERED = 2;
+  // 以下都对应命令错误码 TELEPORT_FORBIDDEN。
+  TELEPORT_BLOCK_REASON_IN_COMBAT = 3;
+  TELEPORT_BLOCK_REASON_RED_NAME = 4;
+  TELEPORT_BLOCK_REASON_GRAY_NAME = 5;
+  // 洞天。
+  TELEPORT_BLOCK_REASON_CAVE = 6;
+  // 撤离读条中。
+  TELEPORT_BLOCK_REASON_EXTRACTING = 7;
+  // 携带待结算战利品。
+  TELEPORT_BLOCK_REASON_CARRYING_SETTLEMENT_LOOT = 8;
+  // 赛事。
+  TELEPORT_BLOCK_REASON_MATCH = 9;
+  // 护送关键 NPC。
+  TELEPORT_BLOCK_REASON_ESCORT = 10;
+  // 交易事务中。
+  TELEPORT_BLOCK_REASON_TRADE = 11;
+  // 地图关闭迁移中。
+  TELEPORT_BLOCK_REASON_MAP_CLOSING = 12;
+}
+
+// 客户端 → 服务端：打开传送确认（营地传送 NPC、山海城驿站传送台、世界地图已激活界碑）时发送。
+message TeleportDestinationsRequest {
+  // 传送 NPC 的实体 ID；从世界地图界碑发起时填 0。
+  uint64 npc_entity_id = 1;
+}
+
+// 一个传送目的地。
+message TeleportDestination {
+  // transport 配置行 id，即 Teleport.destination_id。
+  string destination_id = 1;
+  string name_key = 2;
+  string region_id = 3;
+  bool discovered = 4;
+  // 传送费（整数金额）与币种；Teleport.expected_price 取这个值。未发现时仍给出，界面不显示。
+  int64 cost = 5;
+  string currency_id = 6;
+  // 目的地场景风险等级 ID（风险等级配置行 id，界面按 tokens 取风险色）。
+  string risk_id = 7;
+  // 现在能否传送与原因（已按优先级合并，discovered 为 false 时必为 NOT_DISCOVERED）。
+  TeleportBlockReason block_reason = 8;
+}
+
+// 服务端 → 客户端：回应 TeleportDestinationsRequest，信封 request_id 原样带回。
+// 失败不扣费；预计加载时间 P2 不显示（DEC-2026-158⑥），本消息不带。
+message TeleportDestinationsView {
+  repeated TeleportDestination destinations = 1;
+  uint64 npc_entity_id = 2;
+  string config_hash = 3;
+}
+
+// ───────────────────────── 物品对比 ─────────────────────────
+
+// 对比结论。由服务端按属性面板重算的结果得出，客户端不自己判断好坏。
+enum CompareVerdict {
+  COMPARE_VERDICT_UNSPECIFIED = 0;
+  // 换上后整体更强（服务端按战力口径判定）。
+  COMPARE_VERDICT_BETTER = 1;
+  COMPARE_VERDICT_WORSE = 2;
+  // 有升有降，不给整体推荐。
+  COMPARE_VERDICT_MIXED = 3;
+  COMPARE_VERDICT_EQUAL = 4;
+  // 目标穿戴位现在是空的，换上只增不减。
+  COMPARE_VERDICT_EMPTY_SLOT = 5;
+}
+
+// 客户端 → 服务端：玩家在背包里选中一件装备、打开提示或比较面板时发送。
+message ItemCompareRequest {
+  // 要比较的装备实例 ID（背包、仓库里的都可以）。
+  string item_id = 1;
+}
+
+// 服务端 → 客户端：回应 ItemCompareRequest，信封 request_id 原样带回。
+message ItemCompareReply {
+  string item_id = 1;
+  // 这件装备现在能不能穿；不能穿时 entries 为空，原因见 block_error_code。
+  bool equippable = 2;
+  // 每个可穿戴位一条（戒指等多位部位有多条）。
+  repeated ItemCompareEntry entries = 3;
+  // equippable 为 false 时的原因码（EQUIP_REQUIREMENT_UNMET、EQUIP_SLOT_MISMATCH 等）。
+  ErrorCode block_error_code = 4;
+  // 生成本回复所用的属性面板版本（AttributesSync.panel_version），旧于客户端已有版本的回复丢弃。
+  uint64 panel_version = 5;
+}
+
+// 与一个穿戴位上已穿装备的对比。
+message ItemCompareEntry {
+  // 穿戴位 ID（装备部位配置的 slot 原值）。
+  string equip_slot = 1;
+  // 该位已穿戴的实例 ID；空位为空串。详情在 AssetViewSync.items 里。
+  string equipped_instance_id = 2;
+  // 换上后各属性的变化（新值减旧值，同 StatEntry 单位），只列有变化的属性；由服务端整体重算后相减。
+  repeated StatEntry deltas = 3;
+  CompareVerdict verdict = 4;
+}
+
+// ───────────────────────── 自动拾取设置 ─────────────────────────
+
+// 自动拾取的账号同步设置键（DEC-2026-160①②，15 §6.4）。走 SettingsWrite.values 里的
+// SettingValue.key，设备本地项不在这里。服务端在 SettingsView 缺键时补默认值：总开关开，
+// 装备、兽魂、材料三类开，最低品阶为“凡品”对应的品阶 ID（默认值取配置，客户端不写死）。
+// “风险魂”不影响自动拾取（DEC-2026-160③）。键名固定，枚举值只是列出。
+enum AutoPickupSettingKey {
+  AUTO_PICKUP_SETTING_KEY_UNSPECIFIED = 0;
+  // 键 "auto_pickup_enabled"，bool：总开关。
+  AUTO_PICKUP_SETTING_KEY_ENABLED = 1;
+  // 键 "auto_pickup_equipment"，bool：装备类。
+  AUTO_PICKUP_SETTING_KEY_EQUIPMENT = 2;
+  // 键 "auto_pickup_soul"，bool：兽魂类。
+  AUTO_PICKUP_SETTING_KEY_SOUL = 3;
+  // 键 "auto_pickup_material"，bool：材料类。
+  AUTO_PICKUP_SETTING_KEY_MATERIAL = 4;
+  // 键 "auto_pickup_min_quality"，string：最低品阶的品阶 ID（品阶配置行 id 原值）；低于它的不自动拾取。
+  AUTO_PICKUP_SETTING_KEY_MIN_QUALITY = 5;
+}
