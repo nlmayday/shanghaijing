@@ -126,8 +126,10 @@ function resourceSync(
 ): WorldState {
   const base = { hp: Number(r.hp), hpMax: Number(r.hpMax), shieldTotal: Number(r.shieldTotal) };
   if (state.self && state.self.entityId === r.entityId) {
-    const resources = new Map(r.resources.map((x) => [x.resourceId, { value: Number(x.value), max: Number(x.max) }]));
-    return patch(state, r.entityId, base, { mp: Number(r.mp), mpMax: Number(r.mpMax), resources });
+    // 非命中的生命变化（回满、治疗、复活，后端 6a37cde）不带灵力：mp_max 为 0、resources 为空时不动灵力与资源。
+    const mana = r.mpMax > 0n ? { mp: Number(r.mp), mpMax: Number(r.mpMax) } : {};
+    const resources = r.resources.length > 0 ? { resources: new Map(r.resources.map((x) => [x.resourceId, { value: Number(x.value), max: Number(x.max) }])) } : {};
+    return patch(state, r.entityId, base, { ...mana, ...resources });
   }
   return patch(state, r.entityId, base);
 }

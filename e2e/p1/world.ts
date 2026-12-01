@@ -40,6 +40,8 @@ interface ShjDebug {
   hitsTaken?(): readonly HitTaken[];
   /** 本地预测的实时位置（部署了带它的版本才有）。 */
   predicted?(): Pos | null;
+  /** 本人最近 30 条资源同步（部署了带它的版本才有）。 */
+  resourceSyncs?(): readonly { tick: number; hp: number; mp: number; mpMax: number }[];
 }
 
 export interface HitTaken {
@@ -120,6 +122,14 @@ export async function hitsTaken(page: Page): Promise<string> {
   const hits = await page.evaluate(() => window.__shjDebug?.hitsTaken?.() ?? null);
   if (hits === null) return "（部署的版本还没有受伤记录）";
   return hits.map((h) => `tick ${h.tick} 来源 ${h.sourceId}（${h.templateId ?? h.sourceKind ?? "不在视野"}${h.sourceX === null ? "" : ` @${h.sourceX.toFixed(1)},${h.sourceY?.toFixed(1)}`}）本人 @${h.selfX.toFixed(1)},${h.selfY.toFixed(1)} 伤害 ${h.hpDamage}${h.lethal ? " 致死" : ""}`).join("；");
+}
+
+/** 本人最近收到的资源同步（tick、生命、灵力），第 11 步灵力不涨时写进失败信息交给后端。 */
+export async function resourceSyncs(page: Page): Promise<string> {
+  await ensureProbe(page);
+  const syncs = await page.evaluate(() => window.__shjDebug?.resourceSyncs?.() ?? null);
+  if (syncs === null) return "（部署的版本还没有资源同步记录）";
+  return syncs.map((s) => `tick ${s.tick} 生命 ${s.hp} 灵力 ${s.mp}/${s.mpMax}`).join("；") || "（这段时间没收到本人的资源同步）";
 }
 
 /** 倒下时身边多少米内的怪写进失败信息。 */

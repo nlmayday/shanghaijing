@@ -35,7 +35,10 @@ export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () 
     if (payload.case !== "worldTickUpdate") return;
     for (const ev of payload.value.events) {
       if (ev.event.case === "entityDied") probe.recordDeath(ev.event.value.entityId, Number(serverTick));
-      else if (ev.event.case === "damageDealt") {
+      else if (ev.event.case === "resourceSync") {
+        const r = ev.event.value;
+        probe.recordResource({ tick: Number(serverTick), entityId: r.entityId, hp: Number(r.hp), mp: Number(r.mp), mpMax: Number(r.mpMax) });
+      } else if (ev.event.case === "damageDealt") {
         const d = ev.event.value;
         probe.recordHit({ tick: Number(serverTick), sourceId: d.sourceEntityId, targetId: d.targetEntityId, hpDamage: Number(d.hpDamage), lethal: d.lethal });
       }
