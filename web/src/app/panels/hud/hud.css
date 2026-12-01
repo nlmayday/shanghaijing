@@ -384,13 +384,14 @@
 }
 
 /* 小地图：地形底图 + 阻挡 + 营地与刷怪带 + 实体点 + 自己的朝向箭头，底部图例。 */
-/* 外框在包装层：上面是地图（按比例占满剩余高度），下面是图例，图例不压地图。 */
+/* 外框在包装层：上面是地图（按比例占满剩余高度）；区域地图下面常显图例，HUD 小地图悬停时浮出图例（要收得到悬停）。 */
 .hud-map-wrap {
+  position: relative;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  overflow: hidden;
   border: var(--border-hairline) solid var(--c-border-strong);
   border-radius: var(--r-md);
   background: var(--c-scrim);
@@ -547,8 +548,29 @@
   pointer-events: none;
 }
 
+/* HUD 小地图：图例不占小地图高度，悬停小地图时浮在下方（P2-C10 总指挥裁决）；区域地图里常显。 */
+.hud-map__legend[data-mode="hover"] {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  right: 0;
+  z-index: 1;
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-glass);
+  box-shadow: var(--sh-hud);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.hud-map-wrap:hover .hud-map__legend[data-mode="hover"] {
+  opacity: 1;
+  visibility: visible;
+}
+
 .hud-map__legend-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
 }
 

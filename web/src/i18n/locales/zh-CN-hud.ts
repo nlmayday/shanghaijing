@@ -30,6 +30,7 @@ export const zhCNHud = {
   "loc.ui.hud.target.cycle_none": "视野内没有可选目标",
   "loc.ui.hud.target.cycle_dead": "已倒下，无法切换目标",
   "loc.ui.hud.settings": "设置",
+  "loc.ui.hud.recall.button": "回城（{key}）",
   "loc.ui.hud.settings_disabled": "设置面板未开放",
   "loc.ui.hud.net.ok": "网络正常",
   "loc.ui.hud.net.weak": "网络较差",

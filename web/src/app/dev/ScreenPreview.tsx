@@ -253,7 +253,7 @@ function HudScreen(): ReactElement {
   const view = visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW;
   return (
     <div className="preview-world">
-      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} {...(visible !== undefined ? { visibleElements: visible } : {})} />
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} onRecall={noop} {...(visible !== undefined ? { visibleElements: visible } : {})} />
       {tutorial !== null ? <PreviewTutorial view={tutorial} /> : null}
       {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
       {windowParam(window.location.hash) === "quest" ? <PreviewQuest /> : null}

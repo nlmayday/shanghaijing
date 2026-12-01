@@ -39,6 +39,8 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "minimap", anchor: "top-right", x: 16, y: 16, w: 200, h: 200, interactive: false },
   { id: "settings", anchor: "top-right", x: 16, y: 224, w: 44, h: 44, interactive: true },
   { id: "net", anchor: "top-right", x: 68, y: 224, w: 56, h: 44, interactive: false },
+  // 回城按钮（P2-C10 总指挥裁决）：与设置、网络同一排，在网络左边。
+  { id: "recall", anchor: "top-right", x: 132, y: 224, w: 44, h: 44, interactive: true },
   { id: "net-banner", anchor: "top-center", x: 0, y: 104, w: 320, h: 44, interactive: true, transient: true },
   // 任务追踪（P2-C08，04_ux/02 §5.1 左侧中部）：按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），
   // 在中央 60% 区域左边；只在给了追踪数据时出现，但按常驻计入遮挡。

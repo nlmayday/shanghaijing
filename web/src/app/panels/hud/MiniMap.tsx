@@ -3,6 +3,8 @@ import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
 import type { HudDot, HudGround, HudMapMark, HudMapMarkKind, HudMapShape, HudZone } from "./hud-types";
 
+export type MiniMapVariant = "hud" | "region";
+
 interface MiniMapProps {
   readonly shape: HudMapShape;
   readonly self: { readonly x: number; readonly y: number };
@@ -11,6 +13,8 @@ interface MiniMapProps {
   readonly dots: readonly HudDot[];
   /** 地点标记（营地、界碑、区域出入口、任务目标、复活点），不给时不画。 */
   readonly marks?: readonly HudMapMark[];
+  /** hud：HUD 右上角的小地图（图例悬停浮出）；region：区域地图里放大显示（图例常显）。 */
+  readonly variant?: MiniMapVariant;
 }
 
 type Point = readonly [number, number];
@@ -89,35 +93,37 @@ const LEGEND = [
 const SITE_LEGEND = ["waystone", "exit", "quest", "respawn"] as const;
 
 // 图例：样式与地图上的标记同一套（营地虚线圈、刷怪带半透明圆、怪物菱形、玩家方块、自己箭头；地点一行按地图上有的列出）。
-function Legend({ marks }: { readonly marks: readonly HudMapMark[] }): ReactElement {
+// HUD 小地图的图例悬停时才浮出，不占小地图高度；区域地图常显，且不列“怪物、玩家”（区域地图不画实时实体点）。P2-C10 总指挥裁决。
+type LegendKey = (typeof LEGEND)[number]["key"] | (typeof SITE_LEGEND)[number];
+const LIVE_KEYS: readonly LegendKey[] = ["monster", "player"];
+
+/** 图例的行：HUD 小地图分“区域、实体、地点”三行；区域地图常显、空间宽，合成一行自动换行，并去掉实时实体两项。 */
+function legendRows(marks: readonly HudMapMark[], variant: MiniMapVariant): readonly (readonly LegendKey[])[] {
   const sites = SITE_LEGEND.filter((k) => marks.some((m) => m.kind === k));
+  if (variant === "region") return [[...LEGEND.map((l): LegendKey => l.key).filter((k) => !LIVE_KEYS.includes(k)), ...sites]];
+  const rows = (["area", "mark"] as const).map((row) => LEGEND.filter((l) => l.row === row).map((l) => l.key));
+  return sites.length === 0 ? rows : [...rows, sites];
+}
+
+function Legend({ marks, variant }: { readonly marks: readonly HudMapMark[]; readonly variant: MiniMapVariant }): ReactElement {
   return (
-    <div className="hud-map__legend" data-testid="hud-minimap-legend" aria-hidden="true">
-      {(["area", "mark"] as const).map((row) => (
-        <span key={row} className="hud-map__legend-row">
-          {LEGEND.filter((l) => l.row === row).map(({ key }) => (
+    <div className="hud-map__legend" data-testid="hud-minimap-legend" data-mode={variant === "region" ? "always" : "hover"} aria-hidden="true">
+      {legendRows(marks, variant).map((row) => (
+        <span key={row.join()} className="hud-map__legend-row">
+          {row.map((key) => (
             <span key={key} className="hud-map__legend-item" data-legend={key}>
               {th(`loc.ui.hud.minimap.legend.${key}`)}
             </span>
           ))}
         </span>
       ))}
-      {sites.length === 0 ? null : (
-        <span className="hud-map__legend-row">
-          {sites.map((key) => (
-            <span key={key} className="hud-map__legend-item" data-legend={key}>
-              {th(`loc.ui.hud.minimap.legend.${key}`)}
-            </span>
-          ))}
-        </span>
-      )}
     </div>
   );
 }
 
 // 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、地点标记（营地、界碑、出口、任务目标）、视野内的实体点、自己的朝向箭头，底部图例。
 // 区域地图（UI-MAP-002）也用它，放大显示。
-export function MiniMap({ shape, self, facingMdeg, dots, marks = [] }: MiniMapProps): ReactElement {
+export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "hud" }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   const long = Math.max(w, h);
   const size = long * config.markRatio;
@@ -146,7 +152,7 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [] }: MiniMapPr
           <polygon className="hud-map__arrow" data-mark="arrow" points={arrowPoints(arrowLen)} />
         </g>
       </svg>
-      <Legend marks={marks} />
+      <Legend marks={marks} variant={variant} />
     </div>
   );
 }

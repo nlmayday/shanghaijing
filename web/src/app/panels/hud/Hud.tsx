@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { th } from "../../../i18n/hud";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
-import { CycleIcon, SettingsIcon } from "./hud-icons";
+import { CycleIcon, RecallIcon, SettingsIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
 import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
@@ -52,6 +52,8 @@ export interface HudProps {
   readonly mapMarks?: readonly HudMapMark[];
   /** 回城读条（P2-C10，UI-HUD-007 回城部分）：给了才在技能栏上方显示。 */
   readonly recall?: HudRecall | null;
+  /** 回城按钮（P2-C10 总指挥裁决：小地图下方那排）：给了才显示。按下发回城意图，读条中按下即取消，以服务端回城状态为准。 */
+  readonly onRecall?: () => void;
 }
 
 function cycleReason(view: HudView): string | undefined {
@@ -65,7 +67,7 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -96,6 +98,11 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
       <Gate on={shows("minimap")} id="minimap">
         <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} />
       </Gate>
+      {onRecall !== undefined ? (
+        <Gate on={shows("recall")} id="recall">
+          <ReasonButton label={th("loc.ui.hud.recall.button", { key: config.keyLabels.recall })} icon={<RecallIcon />} onPress={onRecall} />
+        </Gate>
+      ) : null}
       <Gate on={shows("settings")} id="settings">
         <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />
       </Gate>
