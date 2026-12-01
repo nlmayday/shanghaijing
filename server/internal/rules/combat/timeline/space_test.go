@@ -264,6 +264,32 @@ func TestObjectiveTime(t *testing.T) {
 	}
 }
 
+// With positions the default target is the nearest living enemy; at equal
+// distance the smallest entity ID wins, whatever the input order (总指挥
+// 2026-12-01 on P1-A21). Enemies "c" and "b" stand 3 m above and below a.
+func TestNearestTargetTieSmallestID(t *testing.T) {
+	p, f := loadKernel(t)
+	targetOf := func(cy, by int64) string {
+		t.Helper()
+		var seen string
+		a := at(post(f, "a", 0), 0, 0)
+		a.Policy.Move = func(v View) MoveIntent {
+			if seen == "" {
+				seen = v.Target.ID
+			}
+			return MoveIntent{Kind: MoveStop, HoldCasts: true}
+		}
+		run(t, p, spaceRun(pve(100), far(10_000)), a, at(post(f, "c", 1), 0, cy), at(post(f, "b", 1), 0, by))
+		return seen
+	}
+	if got := targetOf(3000, -3000); got != "b" {
+		t.Errorf("tie at 3 m: target %q, want the smaller ID \"b\"", got)
+	}
+	if got := targetOf(2000, -3000); got != "c" {
+		t.Errorf("c nearer: target %q, want \"c\"", got)
+	}
+}
+
 func sqrtF(v int64) float64 {
 	x := float64(v)
 	r := x

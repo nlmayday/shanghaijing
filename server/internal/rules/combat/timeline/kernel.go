@@ -391,7 +391,7 @@ func (r *runState) advance(t num.Millis) ([]pendingHit, error) {
 }
 
 // target is the first living enemy in ID order; with Space the nearest
-// living enemy (then ID order).
+// living enemy, equal distances to the smallest ID (总指挥 2026-12-01).
 func (r *runState) target(u *unit) *unit {
 	var best *unit
 	var bestD int64
@@ -402,7 +402,7 @@ func (r *runState) target(u *unit) *unit {
 		if r.sp == nil {
 			return o
 		}
-		if d := geom.Dist2(u.pos, o.pos); best == nil || d < bestD {
+		if d := geom.Dist2(u.pos, o.pos); best == nil || d < bestD { // strict: ties keep the smaller ID (units are in ID order)
 			best, bestD = o, d
 		}
 	}
