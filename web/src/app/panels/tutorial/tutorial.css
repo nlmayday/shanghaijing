@@ -96,8 +96,10 @@
 }
 
 /* 提示条格子：高度随文字，不用格子的固定高度。 */
+/* 提示条格子：贴底锚定，高度随内容向上长，最高不超过 HINT_RECT.h（上沿不进中央 60% 区域）。 */
 .tutorial-slot {
   height: auto;
+  max-height: calc(var(--hh) * var(--u));
 }
 
 .tutorial-hint,
@@ -116,9 +118,15 @@
   text-shadow: var(--sh-text);
 }
 
+.tutorial-hint,
 .tutorial-note {
   flex-direction: row;
   align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-3);
+}
+
+.tutorial-note {
   justify-content: space-between;
   color: var(--c-text-dim);
 }
@@ -136,9 +144,21 @@
 
 .tutorial-hint__head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-2);
+  flex: none;
+  flex-direction: column;
+  padding-right: var(--sp-3);
+  border-right: var(--border-hairline) solid var(--c-gold-line);
+}
+
+.tutorial-hint__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tutorial-hint__actions .ui-button {
+  white-space: nowrap;
 }
 
 .tutorial-hint__title {
@@ -160,6 +180,7 @@
 
 .tutorial-hint__actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--sp-2);
 }
