@@ -330,6 +330,26 @@ func (c *kctx) AddSchoolResource(id api.EntityID, st api.StatusID, delta int) (i
 	return n, nil
 }
 
+// HitCount is the count on target of Self's instance of effect (S06
+// addition; entity.Effect.Counts).
+func (c *kctx) HitCount(effect api.EffectID, target api.EntityID) int {
+	return c.self.HitCount(string(effect), entity.ID(target))
+}
+
+// IncHitCount counts one more hit on target for Self's instance of effect.
+func (c *kctx) IncHitCount(effect api.EffectID, target api.EntityID) (int, error) {
+	n, ok := c.self.IncHitCount(string(effect), entity.ID(target))
+	if !ok {
+		return 0, fmt.Errorf("scene: entity %d holds no instance of effect %s", c.self.ID, effect)
+	}
+	return n, nil
+}
+
+// ResetHitCount sets target's count of Self's instance of effect to 0.
+func (c *kctx) ResetHitCount(effect api.EffectID, target api.EntityID) {
+	c.self.ResetHitCount(string(effect), entity.ID(target))
+}
+
 // Displace moves the mover for a module whose skill has no kernel
 // displacement (no movement_rule; DEC-2026-141②: skills with one are
 // displaced by the kernel at the commit point, and a module displacing on

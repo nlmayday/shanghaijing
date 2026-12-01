@@ -206,6 +206,7 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 		}
 	}
 	s.ents.Remove(e.ID)
+	s.forgetTarget(e.ID)
 	s.gone = append(s.gone, wsync.Gone{ID: e.ID, Reason: pb.LeaveReason_LEAVE_REASON_LEFT_MAP})
 	return st, true
 }

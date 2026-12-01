@@ -92,9 +92,15 @@ func (s *Scene) handlerOf(d *cast.EffectDef) api.EffectHandler {
 // generic reports an effect the generic behaviour applies: a registered
 // handler, or a kind the kernel handles by itself. Unregistered handler
 // keys are mechanics the configuration check reports (F02 registers them).
+// A handler declaring its rows read only (api.ReadOnlyRow) is the skill
+// module's to read: the generic behaviour does not apply its rows.
 func (s *Scene) generic(d *cast.EffectDef) bool {
 	if d.Handler != "" {
-		return s.handlerOf(d) != nil
+		h := s.handlerOf(d)
+		if ro, ok := h.(api.ReadOnlyRow); ok && ro.ReadOnlyRow() {
+			return false
+		}
+		return h != nil
 	}
 	return d.Kind == kindShield || d.Kind == kindDamage || d.Status != ""
 }
@@ -258,6 +264,7 @@ func (s *Scene) addInstance(holder *entity.Entity, inst entity.Effect) (before, 
 		old := *x
 		inst.Stacks = out[k].Stacks
 		*x = inst
+		x.Counts = old.Counts // a refreshed instance goes on: its hit counts stay
 		if old.Periodic && inst.Periodic {
 			// Same-source refresh: the expiry moves, the schedule and the
 			// ticks landed stay (05 §8: no extra tick).
@@ -378,6 +385,7 @@ func (s *Scene) removeStatus(t zone.Tick, e *entity.Entity, status string, from 
 // (破绽 on its targets), in entity then container order; handler
 // instances get OnExpire OUT_OF_COMBAT.
 func (s *Scene) leftCombat(t zone.Tick, e *entity.Entity) {
+	e.ForgetHitCounts(0) // the holder's hit counts end with its combat (S06 HitCount)
 	for _, h := range s.ents.All() {
 		s.removeWhere(t, h, func(x *entity.Effect) bool {
 			if x.Status == "" || (h != e && x.Source != e.ID) {
@@ -386,6 +394,14 @@ func (s *Scene) leftCombat(t zone.Tick, e *entity.Entity) {
 			d, ok := s.statusDef(x.Status)
 			return ok && d.Category == combat.CategorySchoolResource
 		}, api.EndOutOfCombat)
+	}
+}
+
+// forgetTarget drops every hit count kept on target (it died or left the
+// map; S06 HitCount).
+func (s *Scene) forgetTarget(target entity.ID) {
+	for _, h := range s.ents.All() {
+		h.ForgetHitCounts(target)
 	}
 }
 

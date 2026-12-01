@@ -64,6 +64,8 @@ type fixture struct {
 	casts   map[api.EntityID]uint32
 	node    build.Node
 	after   []func()
+	// castKeys are the casters' skills cast so far, in first-cast order.
+	castKeys []castKey
 }
 
 var _ Fixture = (*fixture)(nil)
@@ -306,6 +308,7 @@ func (f *fixture) Cast(caster api.EntityID, skill api.SkillID, aim Aim) {
 		if err := f.z.Post(cmd); err != nil {
 			f.fatalf("post: %v", err)
 		}
+		f.submitted(caster, skill)
 		return
 	}
 	delete(f.replies, e.Conn)
@@ -313,6 +316,7 @@ func (f *fixture) Cast(caster api.EntityID, skill api.SkillID, aim Aim) {
 	if code, refused := f.replies[e.Conn]; refused {
 		f.fatalf("cast %s refused: %s", skill, code)
 	}
+	f.submitted(caster, skill)
 }
 
 func (f *fixture) equip(e *entity.Entity, skill api.SkillID) {

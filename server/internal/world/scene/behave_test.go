@@ -37,6 +37,8 @@ type overlaySource struct {
 	bind.Source
 	behaviors map[string]string
 	effects   []map[string]any
+	// skillCols overrides columns of skills rows by row ID.
+	skillCols map[string]map[string]any
 }
 
 func (o overlaySource) ActiveRows(table string) []map[string]any {
@@ -45,9 +47,14 @@ func (o overlaySource) ActiveRows(table string) []map[string]any {
 	case "skill/skills":
 		out := make([]map[string]any, 0, len(rows))
 		for _, r := range rows {
-			if b, ok := o.behaviors[fmt.Sprint(r["id"])]; ok {
+			id := fmt.Sprint(r["id"])
+			if b, ok := o.behaviors[id]; ok {
 				r = maps.Clone(r)
 				r["behavior_id"] = b
+			}
+			if cols, ok := o.skillCols[id]; ok {
+				r = maps.Clone(r)
+				maps.Copy(r, cols)
 			}
 			out = append(out, r)
 		}
@@ -581,32 +588,34 @@ func TestBehaviorPanicIsolated(t *testing.T) {
 
 // Configuration naming a behaviour or handler key the registry lacks fails
 // the check; registering every named key passes it.
+//
+// The formal configuration may name behaviour keys itself (P1-F02 puts
+// behavior_id on qmj_a3, s1, s2, q1, q2): the checks below run on it with
+// those keys set, so they hold before and after F02 writes them.
 func TestCheckRegistry(t *testing.T) {
 	combatKit(t)
-	src := overlaySource{Source: formalCombat.snap, behaviors: map[string]string{"qmj_a1": "qmj_zhanfeng"}}
+	src := overlaySource{Source: f02Source(), behaviors: map[string]string{"qmj_a1": "qmj_zhanfeng"}}
 	reg := api.NewRegistry()
 	err := cast.CheckRegistry(src, reg)
 	if err == nil || !strings.Contains(err.Error(), "qmj_zhanfeng") || !strings.Contains(err.Error(), "consume_target_status_bonus") {
 		t.Fatalf("check with an empty registry: %v", err)
 	}
-	if err := reg.RegisterSkill("qmj_zhanfeng", api.BaseSkill{}); err != nil {
-		t.Fatal(err)
-	}
-	for _, row := range src.ActiveRows("skill/effects") {
-		if h, _ := row["handler_id"].(string); h != "" {
-			if _, ok := reg.Effect(api.HandlerID(h)); !ok {
-				if err := reg.RegisterEffect(api.HandlerID(h), api.BaseEffect{}); err != nil {
-					t.Fatal(err)
-				}
-			}
-		}
-	}
+	registerConfigured(t, reg, src) // qmj_zhanfeng, F02's keys and every handler key
 	if err := cast.CheckRegistry(src, reg); err != nil {
 		t.Fatalf("check with every key registered: %v", err)
 	}
 	if err := reg.RegisterSkill("qmj_zhanfeng", api.BaseSkill{}); err == nil {
 		t.Fatal("duplicate key registered")
 	}
+}
+
+// f02Behaviors are the behaviour keys P1-F02 writes into the formal
+// skills rows.
+var f02Behaviors = map[string]string{"qmj_a3": "qmj_a3", "qmj_s1": "qmj_s1", "qmj_s2": "qmj_s2", "qmj_q1": "qmj_q1", "qmj_q2": "qmj_q2"}
+
+// f02Source is the formal configuration with F02's behaviour keys set.
+func f02Source() bind.Source {
+	return overlaySource{Source: formalCombat.snap, behaviors: f02Behaviors}
 }
 
 // creatableSource is the formal configuration with classes'
@@ -637,7 +646,7 @@ func (c creatableSource) ActiveRows(table string) []map[string]any {
 // effects: other classes' keys are not reported until their class opens.
 func TestCheckRegistryCreatable(t *testing.T) {
 	combatKit(t)
-	src := formalCombat.snap
+	src := f02Source()
 	reg := api.NewRegistry()
 	err := cast.CheckRegistryCreatable(src, reg)
 	if err == nil {
@@ -653,14 +662,19 @@ func TestCheckRegistryCreatable(t *testing.T) {
 			t.Fatalf("scoped check reports a closed class key %s*: %v", other, err)
 		}
 	}
-	// Register what the scoped check reports, then it passes while the
-	// full check still fails.
+	// Register what the scoped check reports (handler and behaviour keys),
+	// then it passes while the full check still fails.
 	for _, line := range strings.Split(err.Error(), "\n") {
-		i, j := strings.Index(line, "handler_id \""), strings.LastIndex(line, "\" is not")
-		if i >= 0 && j > i {
-			k := api.HandlerID(line[i+len("handler_id \"") : j])
-			if _, ok := reg.Effect(k); !ok {
-				if err := reg.RegisterEffect(k, api.BaseEffect{}); err != nil {
+		if k, ok := reportedKey(line, "handler_id"); ok {
+			if _, dup := reg.Effect(api.HandlerID(k)); !dup {
+				if err := reg.RegisterEffect(api.HandlerID(k), api.BaseEffect{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if k, ok := reportedKey(line, "behavior_id"); ok {
+			if _, dup := reg.Skill(api.BehaviorID(k)); !dup {
+				if err := reg.RegisterSkill(api.BehaviorID(k), api.BaseSkill{}); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -679,6 +693,16 @@ func TestCheckRegistryCreatable(t *testing.T) {
 	}
 }
 
+// reportedKey is the key a registry check line reports as `<col> "<key>"
+// is not registered`.
+func reportedKey(line, col string) (string, bool) {
+	i, j := strings.Index(line, col+" \""), strings.LastIndex(line, "\" is not")
+	if i < 0 || j <= i {
+		return "", false
+	}
+	return line[i+len(col)+2 : j], true
+}
+
 // displacer is a behaviour that moves its caster through Context.Displace.
 type displacer struct{ api.BaseSkill }
 
@@ -690,21 +714,12 @@ func (displacer) DisplacesThroughContext() bool { return true }
 // time); on a skill without a movement_rule it passes.
 func TestCheckRegistryDisplacementOwner(t *testing.T) {
 	combatKit(t)
-	base := formalCombat.snap
+	base := f02Source()
 	reg := api.NewRegistry()
 	if err := reg.RegisterSkill("dasher", displacer{}); err != nil {
 		t.Fatal(err)
 	}
-	keys := func(r *api.Registry, src bind.Source) {
-		for _, row := range src.ActiveRows("skill/effects") {
-			if h, _ := row["handler_id"].(string); h != "" {
-				if _, ok := r.Effect(api.HandlerID(h)); !ok {
-					_ = r.RegisterEffect(api.HandlerID(h), api.BaseEffect{})
-				}
-			}
-		}
-	}
-	keys(reg, base)
+	registerConfigured(t, reg, base) // F02's behaviour keys and every handler key
 	bad := overlaySource{Source: base, behaviors: map[string]string{"qmj_a2": "dasher"}}
 	for name, check := range map[string]func(bind.Source, *api.Registry) error{"full": cast.CheckRegistry, "creatable": cast.CheckRegistryCreatable} {
 		err := check(bad, reg)
@@ -713,6 +728,50 @@ func TestCheckRegistryDisplacementOwner(t *testing.T) {
 		}
 		if err := check(overlaySource{Source: base, behaviors: map[string]string{"qmj_a1": "dasher"}}, reg); err != nil {
 			t.Fatalf("%s check with a displacing module on 斩风: %v", name, err)
+		}
+	}
+}
+
+// registerConfigured registers a generic module under every behavior_id
+// and handler_id src names that reg does not hold yet.
+func registerConfigured(t *testing.T, reg *api.Registry, src bind.Source) {
+	t.Helper()
+	for _, row := range src.ActiveRows("skill/skills") {
+		if k, _ := row["behavior_id"].(string); k != "" {
+			if _, ok := reg.Skill(api.BehaviorID(k)); !ok {
+				if err := reg.RegisterSkill(api.BehaviorID(k), api.BaseSkill{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	for _, row := range src.ActiveRows("skill/effects") {
+		if h, _ := row["handler_id"].(string); h != "" {
+			if _, ok := reg.Effect(api.HandlerID(h)); !ok {
+				if err := reg.RegisterEffect(api.HandlerID(h), api.BaseEffect{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+}
+
+// A directional single-target skill takes the first enemy on its
+// displacement path (DEC-2026-143); without a movement_rule it has no
+// target at all, so the registry check reports it. 御剑冲 (DASH) passes.
+func TestCheckRegistryDirectionalSingle(t *testing.T) {
+	combatKit(t)
+	base := f02Source()
+	reg := api.NewRegistry()
+	registerConfigured(t, reg, base)
+	bad := overlaySource{Source: base, skillCols: map[string]map[string]any{"qmj_a2": {"movement_rule": nil}}}
+	for name, check := range map[string]func(bind.Source, *api.Registry) error{"full": cast.CheckRegistry, "creatable": cast.CheckRegistryCreatable} {
+		err := check(bad, reg)
+		if err == nil || !strings.Contains(err.Error(), "qmj_a2") || !strings.Contains(err.Error(), "DEC-2026-143") {
+			t.Fatalf("%s check of a directional single-target skill without movement_rule: %v", name, err)
+		}
+		if err := check(base, reg); err != nil && strings.Contains(err.Error(), "DEC-2026-143") {
+			t.Fatalf("%s check of 御剑冲 with DASH: %v", name, err)
 		}
 	}
 }

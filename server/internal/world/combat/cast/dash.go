@@ -64,6 +64,15 @@ func (m *Machine) DashLimit(k skill.Contract) int64 {
 // landing the warning is drawn at (terrain false) is the nominal one,
 // before walls and pits (DEC-2026-140②: 预警按预计落点、判定按实际落点).
 func (m *Machine) landing(w World, e *entity.Entity, c *entity.Casting, terrain bool) (geom.Pt, bool) {
+	p, _, ok := m.landingStop(w, e, c, terrain)
+	return p, ok
+}
+
+// landingStop is landing and the enemy that stopped the dash: the first
+// enemy on the path when the dash reached the point in front of it, 0
+// when no enemy was on the path or the terrain stopped it short
+// (DEC-2026-143: a directional single-target dash hits that enemy).
+func (m *Machine) landingStop(w World, e *entity.Entity, c *entity.Casting, terrain bool) (geom.Pt, entity.ID, bool) {
 	from := e.Move.Pos()
 	var goal geom.Pt
 	switch m.movementOf(c) {
@@ -77,18 +86,22 @@ func (m *Machine) landing(w World, e *entity.Entity, c *entity.Casting, terrain 
 	case MovementDashToTarget:
 		t, ok := w.Entity(c.Target)
 		if !ok {
-			return from, true
+			return from, 0, true
 		}
 		goal = toward(from, front(t.Move.Pos(), from, m.book.BodyRadius(t)), m.DashLimit(c.Contract))
 	default:
-		return from, false
+		return from, 0, false
 	}
-	goal = m.firstEnemy(w, e, from, goal)
+	goal, stop := m.firstEnemy(w, e, from, goal)
 	g, ok := w.(Ground)
 	if !ok || !terrain {
-		return goal, true
+		return goal, stop, true
 	}
-	return Land(g, from, goal), true
+	land := Land(g, from, goal)
+	if land != goal {
+		stop = 0 // the terrain stopped the dash, not the enemy
+	}
+	return land, stop, true
 }
 
 // Land is where a displacement from→goal ends on g (SEC-003 as
@@ -107,8 +120,8 @@ func Land(g Ground, from, goal geom.Pt) geom.Pt {
 // firstEnemy cuts a dash from→goal at the first enemy whose body the path
 // touches: one body radius in front of it on the dasher's side, as
 // 追魂剑's landing (DEC-2026-141①). First is nearest to from (then entity
-// ID).
-func (m *Machine) firstEnemy(w World, e *entity.Entity, from, goal geom.Pt) geom.Pt {
+// ID). It returns the cut goal and that enemy (goal and 0 without one).
+func (m *Machine) firstEnemy(w World, e *entity.Entity, from, goal geom.Pt) (geom.Pt, entity.ID) {
 	var best *entity.Entity
 	var bestD int64
 	for _, o := range w.All() {
@@ -124,9 +137,9 @@ func (m *Machine) firstEnemy(w World, e *entity.Entity, from, goal geom.Pt) geom
 		}
 	}
 	if best == nil {
-		return goal
+		return goal, 0
 	}
-	return front(best.Move.Pos(), from, m.book.BodyRadius(best))
+	return front(best.Move.Pos(), from, m.book.BodyRadius(best)), best.ID
 }
 
 func (m *Machine) movementOf(c *entity.Casting) string {
@@ -159,7 +172,8 @@ func (m *Machine) dashCommit(w World, e *entity.Entity) {
 	if !c.Dash {
 		return
 	}
-	to, _ := m.landing(w, e, c, true)
+	to, stop, _ := m.landingStop(w, e, c, true)
+	c.DashStop = stop
 	if g, ok := w.(Ground); ok && to != e.Move.Pos() {
 		g.Place(e, to)
 	}

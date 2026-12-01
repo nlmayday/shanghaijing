@@ -37,6 +37,9 @@ func (*stubContext) RemoveStatus(EntityID, StatusID) (bool, error) { return fals
 func (*stubContext) AddSchoolResource(EntityID, StatusID, int) (int, error) {
 	return 0, nil
 }
+func (*stubContext) HitCount(EffectID, EntityID) int             { return 0 }
+func (*stubContext) IncHitCount(EffectID, EntityID) (int, error) { return 0, nil }
+func (*stubContext) ResetHitCount(EffectID, EntityID)            {}
 func (*stubContext) Displace(DisplaceSpec) (DisplaceResult, error) {
 	return DisplaceResult{}, ErrDestinationBlocked
 }

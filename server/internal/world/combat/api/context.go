@@ -60,6 +60,19 @@ type Context interface {
 	// the new count (破绽, 剑气; 06_data/04 §5.6).
 	AddSchoolResource(e EntityID, s StatusID, delta int) (int, error)
 
+	// HitCount, IncHitCount and ResetHitCount are the kernel's hit counts of
+	// Self's instance of effects row effect, per target (S06 addition: "every
+	// N hits on the same target", 杀伐炼气). The count lives on the instance
+	// (the first one of that row in Self's container) and is cleared when
+	// the instance ends (expiry, removal, consumption, Self's death), when
+	// Self leaves combat, and, for that target only, when the target dies or
+	// leaves the map. HitCount is 0 without an instance; IncHitCount adds one
+	// and returns the new count, failing when Self holds no instance of the
+	// row; ResetHitCount sets the target's count back to 0.
+	HitCount(effect EffectID, target EntityID) int
+	IncHitCount(effect EffectID, target EntityID) (int, error)
+	ResetHitCount(effect EffectID, target EntityID)
+
 	// Displace asks the kernel to move spec.Mover by the current skill's
 	// movement_rule. The path and destination are checked like any move: a
 	// blocked or unstandable destination fails with ErrDestinationBlocked and

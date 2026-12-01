@@ -83,6 +83,10 @@ type Casting struct {
 	Dash    bool
 	Landing geom.Pt
 	Judged  *pb.WarningShape
+	// DashStop is the enemy that stopped the dash at the commit (0: none,
+	// or the terrain stopped it): a directional single-target dash hits it
+	// (DEC-2026-143).
+	DashStop ID
 }
 
 // CommitAt is the absolute commit time of the cast.

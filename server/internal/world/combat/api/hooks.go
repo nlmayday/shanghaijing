@@ -66,6 +66,17 @@ type Displacing interface {
 	DisplacesThroughContext() bool
 }
 
+// ReadOnlyRow is implemented by an EffectHandler whose rows are skill-level
+// mechanism rows that only the skill's module reads (single_target_factor,
+// consume_target_status_bonus, require_target_status,
+// without_status_factor): when ReadOnlyRow reports true, the generic
+// behaviour does not apply those rows of a cast as effects (no instance, no
+// OnApply, no combat.effect.applied). Modules still read them (Effect,
+// HitMod) and may apply them explicitly (S06 addition).
+type ReadOnlyRow interface {
+	ReadOnlyRow() bool
+}
+
 // EndReason is why an effect instance ended (status end_rules).
 type EndReason string
 

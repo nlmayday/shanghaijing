@@ -2,6 +2,7 @@ package cast_test
 
 import (
 	"maps"
+	"slices"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -109,6 +110,45 @@ func TestDashJudgesAtActualLanding(t *testing.T) {
 			}
 			if !tc.same && land.X >= tc.wall {
 				t.Fatalf("caster at %v went through the wall", land)
+			}
+		})
+	}
+}
+
+// A directional single-target displacement skill (御剑冲: DIRECTION, SINGLE,
+// DASH) hits the first enemy that stopped its dash (DEC-2026-143, as
+// DEC-2026-141①); with no enemy on the path, or a wall stopping the dash
+// before it reaches one, the cast hits nothing (a legal miss, 04 §5.2).
+func TestDirectionalSingleDashHitsStopper(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		dummy geom.Pt
+		wall  int64
+		hit   bool
+	}{
+		{"enemy on the path", geom.Pt{X: 12_000, Y: 10_000}, 0, true},
+		{"no enemy on the path", geom.Pt{X: 12_000, Y: 20_000}, 0, false},
+		{"wall before the enemy", geom.Pt{X: 14_000, Y: 10_000}, 12_000, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := cast.New(book(t), debugOn)
+			w, c, d := rig(t, 5, "qmj_a2")
+			d.Move.Place(tc.dummy)
+			g := groundWorld{world: w, wall: tc.wall}
+			if code := m.Submit(g, c, facing(1, "qmj_a2", 0), t0); code != 0 {
+				t.Fatalf("submit: %v", code)
+			}
+			en, _ := book(t).Entry("qmj_a2")
+			o := m.Step(g, c, t0+en.Contract.CommitAt)
+			if !o.Commit {
+				t.Fatalf("no commit: %+v", o)
+			}
+			want := []entity.ID(nil)
+			if tc.hit {
+				want = []entity.ID{dummyID}
+			}
+			if !slices.Equal(o.Cast.Hits, want) {
+				t.Fatalf("hits %v, want %v (caster landed at %v)", o.Cast.Hits, want, c.Move.Pos())
 			}
 		})
 	}

@@ -132,6 +132,11 @@ type Fixture interface {
 	AssertFormula(h Hit)
 	AssertStacks(e api.EntityID, s api.StatusID, want int)
 	AssertPosition(e api.EntityID, want api.Vec2, tolerance num.Millimetres)
+	// AssertEverySkillHits is the dummy comparison's alarm (DEC-2026-143):
+	// every skill a caster cast in this fixture must have settled at least
+	// one hit; except names the skills whose misses the test scenario makes
+	// legal (an empty dash path, a target out of reach).
+	AssertEverySkillHits(except ...api.SkillID)
 	// RunCase executes a saved test-range case file (P0-S08 format) and
 	// checks its expectations.
 	RunCase(path string)

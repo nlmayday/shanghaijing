@@ -6,13 +6,16 @@ import (
 	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 )
 
 // CheckRegistry reports configuration that names a behaviour or handler
 // key the registry does not hold (P1-A17): every non-empty
 // skills.behavior_id and effects.handler_id must be registered. The error
-// lists each missing key once with the rows naming it, sorted.
+// lists each missing key once with the rows naming it, sorted. It also
+// reports a directional single-target skill without movement_rule: its
+// target is the first enemy stopping its displacement (DEC-2026-143).
 func CheckRegistry(src bind.Source, reg *api.Registry) error {
 	return check(src, reg, nil, nil)
 }
@@ -67,7 +70,12 @@ func check(src bind.Source, reg *api.Registry, skills, effects map[string]bool) 
 	}
 	var errs []error
 	for _, r := range src.ActiveRows("skill/skills") {
-		if k := str(r["behavior_id"]); k != "" && (skills == nil || skills[str(r["id"])]) {
+		inScope := skills == nil || skills[str(r["id"])]
+		if inScope && directionalSingle(r) && str(r["movement_rule"]) == "" {
+			errs = append(errs, fmt.Errorf("skills %s: directional single-target skill without movement_rule has no target (DEC-2026-143)",
+				str(r["id"])))
+		}
+		if k := str(r["behavior_id"]); k != "" && inScope {
 			b, ok := reg.Skill(api.BehaviorID(k))
 			if !ok {
 				errs = append(errs, fmt.Errorf("skills %s: behavior_id %q is not registered", str(r["id"]), k))
@@ -87,6 +95,13 @@ func check(src bind.Source, reg *api.Registry, skills, effects map[string]bool) 
 		}
 	}
 	return joined(errs)
+}
+
+// directionalSingle: a skill aimed at a direction with a single-target
+// shape. Its target is the first enemy that stops its displacement
+// (DEC-2026-143), so it needs a movement_rule.
+func directionalSingle(r map[string]any) bool {
+	return aimKinds[str(r["target_rule"])] == pb.SkillAimKind_SKILL_AIM_KIND_DIRECTION && str(r["shape"]) == "SINGLE"
 }
 
 func joined(errs []error) error {
