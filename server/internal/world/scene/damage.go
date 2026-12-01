@@ -46,6 +46,9 @@ type fightState struct {
 	// are the hooks' instance copies by level.
 	trigDepth int
 	hookBufs  [][]entity.Effect
+	// modBuf holds the single-hit modifier steps of the settlement being
+	// made (rule D6).
+	modBuf []api.HitModStep
 	// scratch buffers of the effect container.
 	statusBuf []combat.ActiveStatus
 	statusIdx []int

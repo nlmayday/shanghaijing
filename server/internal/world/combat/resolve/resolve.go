@@ -17,7 +17,9 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 )
 
@@ -51,6 +53,9 @@ type Input struct {
 	// NoCrit settles a hit that cannot crit (an effect row with can_crit
 	// false); skill rows always can (P1-A11 ③).
 	NoCrit bool
+	// Mods are the hit's single-hit modifiers with the values read from
+	// their effects rows (combat-and-items.md rule D6).
+	Mods []api.HitModStep
 }
 
 // Detail is the full record of one settlement (rule D2): every step's
@@ -72,16 +77,23 @@ type Detail struct {
 	// row values, seed; buffers cleared), so a replay or a "等于公式库结果"
 	// check recomputes from it (rule D2, P1-A18). A periodic tick carries
 	// Tick and Dot instead.
-	In       combat.HitInput
-	Periodic bool
-	Tick     combat.DotTickInput
-	Dot      combat.DotInstance
+	In combat.HitInput
+	// Mods are the single-hit modifier steps in the order applied (rule
+	// D6), BaseCoefficient and BaseDamageBonus the row coefficient and the
+	// attacker's DAMAGE_BONUS before them: In is what they produced.
+	Mods            []api.HitModStep
+	BaseCoefficient num.RatioFP
+	BaseDamageBonus int64
+	Periodic        bool
+	Tick            combat.DotTickInput
+	Dot             combat.DotInstance
 }
 
 // Clone returns a copy that owns its step and roll slices.
 func (d Detail) Clone() Detail {
 	d.Hit.Steps = slices.Clone(d.Hit.Steps)
 	d.Hit.Rolls = slices.Clone(d.Hit.Rolls)
+	d.Mods = slices.Clone(d.Mods)
 	d.Applied.Steps = slices.Clone(d.Applied.Steps)
 	d.Applied.Target.Shields = slices.Clone(d.Applied.Target.Shields)
 	return d
@@ -92,6 +104,7 @@ type Resolver struct {
 	cfg   Config
 	steps []combat.StepValue
 	rolls []contract.RollStep
+	mods  []api.HitModStep
 	buf   combat.ApplyBuf
 	// lazy derives the crit and block streams on demand (DEC-2026-135①).
 	lazy lazyStreams
@@ -130,9 +143,15 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	}
 	c := in.Contract
 	r.lazy.reset(!c.Blockable)
+	bonus, _ := attr.StatDamageBonus.Index()
+	baseBonus := atk.Values[bonus]
+	coef, err := modified(c.Coefficient, &atk, bonus, in.Mods)
+	if err != nil {
+		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
+	}
 	hin := combat.HitInput{
 		EventID: in.EventID, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
-		Skill: c.SkillID, Coefficient: c.Coefficient, FlatDamage: c.FlatValue, DamageType: c.DamageType,
+		Skill: c.SkillID, Coefficient: coef, FlatDamage: c.FlatValue, DamageType: c.DamageType,
 		Scene: in.Scene, Blockable: c.Blockable, CanCrit: !in.NoCrit, StepBuf: r.steps, RollBuf: r.rolls,
 	}
 	hit, err := combat.ResolveHit(r.cfg.Combat, hin, &r.lazy)
@@ -140,8 +159,45 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
 	}
 	hin.StepBuf, hin.RollBuf = nil, nil
+	r.mods = append(r.mods[:0], in.Mods...)
 	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
-		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, In: hin}, in.Target)
+		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, In: hin, Mods: r.mods, BaseCoefficient: c.Coefficient,
+		BaseDamageBonus: baseBonus}, in.Target)
+}
+
+// ErrBadMod: a single-hit modifier with an unknown use.
+var ErrBadMod = errors.New("resolve: unknown single-hit modifier use")
+
+// modified applies the single-hit modifiers (combat-and-items.md rule D6)
+// to the row coefficient and the attacker's output group, the same way
+// the timeline binding does: the FACTOR coefficients multiply into one
+// factor (each product floored), the coefficient is multiplied by it
+// (floored); DAMAGE_BONUS coefficients add to DAMAGE_BONUS as basis
+// points.
+func modified(coef num.RatioFP, atk *attr.Snapshot, bonus attr.StatIndex, mods []api.HitModStep) (num.RatioFP, error) {
+	if len(mods) == 0 {
+		return coef, nil
+	}
+	factor := num.RatioOne
+	for _, m := range mods {
+		var err error
+		switch m.Use {
+		case api.ModFactor:
+			factor, err = factor.Mul(m.Coefficient, num.Floor)
+		case api.ModDamageBonus:
+			atk.Values[bonus] += int64(m.Coefficient)
+		default:
+			err = fmt.Errorf("%w: %d (effect %s)", ErrBadMod, m.Use, m.Effect)
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
+	out, err := coef.Mul(factor, num.Floor)
+	if err != nil {
+		return 0, fmt.Errorf("resolve: modified coefficient: %w", err)
+	}
+	return out, nil
 }
 
 // TickInput is one tick of a damage-over-time effect on Target: the

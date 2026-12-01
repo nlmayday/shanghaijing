@@ -9,8 +9,10 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
@@ -145,7 +147,7 @@ func (c *kctx) onSide(o *entity.Entity, side api.Side) bool {
 	return hit.Hostile(c.self, o) && !o.Returning() && !c.s.InSafeZone(o.Move.Pos())
 }
 
-func (c *kctx) SettleDefault(target api.EntityID) (api.DamageReport, error) {
+func (c *kctx) SettleDefault(target api.EntityID, mods ...api.HitMod) (api.DamageReport, error) {
 	if c.fr == nil {
 		return api.DamageReport{}, errNoCast
 	}
@@ -153,9 +155,40 @@ func (c *kctx) SettleDefault(target api.EntityID) (api.DamageReport, error) {
 	if err != nil {
 		return api.DamageReport{}, err
 	}
-	d, _ := c.s.settleDefault(c.t, c.self, c.fr, tgt)
+	steps, err := c.s.hitMods(mods)
+	if err != nil {
+		return api.DamageReport{}, err
+	}
+	d, _ := c.s.settleDefault(c.t, c.self, c.fr, tgt, steps)
+	return report(target, d), nil
+}
+
+// report is the content copy of a settlement's detail (rule D2).
+func report(target api.EntityID, d resolve.Detail) api.DamageReport {
 	d = d.Clone()
-	return api.DamageReport{Target: target, Hit: d.Hit, Applied: d.Applied}, nil
+	return api.DamageReport{Target: target, Hit: d.Hit, Applied: d.Applied, BaseCoefficient: d.BaseCoefficient, Mods: d.Mods}
+}
+
+// hitMods reads the single-hit modifiers' values from their effects rows
+// (rule D6: the module names rows and uses, never numbers). The slice is
+// the scene's scratch buffer, valid until the next call.
+func (s *Scene) hitMods(mods []api.HitMod) ([]api.HitModStep, error) {
+	if len(mods) == 0 {
+		return nil, nil
+	}
+	out := s.fight.modBuf[:0]
+	for _, m := range mods {
+		d, ok := s.cfg.Skills.Book().Effect(string(m.Effect))
+		if !ok {
+			return nil, fmt.Errorf("%w: hit modifier effect %s", errNoRow, m.Effect)
+		}
+		if m.Use != api.ModFactor && m.Use != api.ModDamageBonus {
+			return nil, fmt.Errorf("%w: %d (effect %s)", resolve.ErrBadMod, m.Use, m.Effect)
+		}
+		out = append(out, api.HitModStep{Effect: m.Effect, Use: m.Use, Coefficient: d.Coef})
+	}
+	s.fight.modBuf = out
+	return out, nil
 }
 
 func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
@@ -166,36 +199,39 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 	if !hit.Hostile(c.self, tgt) {
 		return api.DamageReport{}, fmt.Errorf("%w: %d", errNotHostle, spec.Target)
 	}
-	if err := c.s.derivedOK(c.t, c.self); err != nil {
+	steps, err := c.s.hitMods(spec.Mods)
+	if err != nil {
 		return api.DamageReport{}, err
 	}
 	fr := c.frame()
-	root, _, marked := c.s.rootOf(fr)
-	var seq uint64
-	if fr != nil {
-		seq = fr.nextSeq()
-	}
+	var k skill.Contract
+	noCrit := false
 	switch {
 	case spec.From.Skill != "":
 		en, ok := c.s.cfg.Skills.Book().Entry(spec.From.Skill)
 		if !ok {
 			return api.DamageReport{}, fmt.Errorf("%w: skill %s", errNoRow, spec.From.Skill)
 		}
-		k := en.Contract
-		d, _ := c.s.strike(c.t, c.self, tgt, &k, spec.From, root, seq, marked, false)
-		d = d.Clone()
-		return api.DamageReport{Target: spec.Target, Hit: d.Hit, Applied: d.Applied}, nil
+		k = en.Contract
 	case spec.From.Effect != "":
 		ed, ok := c.s.cfg.Skills.Book().Effect(string(spec.From.Effect))
 		if !ok {
 			return api.DamageReport{}, fmt.Errorf("%w: effect %s", errNoRow, spec.From.Effect)
 		}
-		k := c.s.effectContract(fr, ed)
-		d, _ := c.s.strike(c.t, c.self, tgt, &k, spec.From, root, seq, marked, !ed.CanCrit)
-		d = d.Clone()
-		return api.DamageReport{Target: spec.Target, Hit: d.Hit, Applied: d.Applied}, nil
+		k, noCrit = c.s.effectContract(fr, ed), !ed.CanCrit
+	default:
+		return api.DamageReport{}, fmt.Errorf("%w: empty settle reference", errNoRow)
 	}
-	return api.DamageReport{}, fmt.Errorf("%w: empty settle reference", errNoRow)
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return api.DamageReport{}, err
+	}
+	root, _, marked := c.s.rootOf(fr)
+	var seq uint64
+	if fr != nil {
+		seq = fr.nextSeq()
+	}
+	d, _ := c.s.strike(c.t, c.self, tgt, &k, spec.From, steps, root, seq, marked, noCrit)
+	return report(spec.Target, d), nil
 }
 
 // frame is the hook's cast, or an empty one for handler hooks outside a

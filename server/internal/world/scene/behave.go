@@ -61,7 +61,8 @@ func (f *frame) seqOf(target entity.ID) uint64 {
 func (f *frame) apiCast(caster entity.ID) api.Cast {
 	c := f.cast
 	return api.Cast{Skill: c.Skill, Caster: api.EntityID(caster), Target: api.EntityID(c.Target),
-		Aim: vec(c.Point), Facing: api.Facing(c.Facing), Seq: c.Root, StartedAt: c.State.StartedAt, CommitAt: c.CommitAt()}
+		Aim: vec(c.Point), Facing: api.Facing(c.Facing), Seq: c.Root, StartedAt: c.State.StartedAt, CommitAt: c.CommitAt(),
+		Selected: len(c.Hits)}
 }
 
 // behaviorOf is the registered module of a skill entry, nil for the
@@ -192,7 +193,7 @@ func (s *Scene) commitCast(t zone.Tick, e *entity.Entity, o *entity.Casting) boo
 // generic settlement. It reports false when the hook failed.
 func (s *Scene) hitTarget(t zone.Tick, e *entity.Entity, fr *frame, b api.SkillBehavior, tgt *entity.Entity) bool {
 	if b == nil {
-		s.settleDefault(t, e, fr, tgt)
+		s.settleDefault(t, e, fr, tgt, nil)
 		return true
 	}
 	ctx := s.acquire(t, e, fr)

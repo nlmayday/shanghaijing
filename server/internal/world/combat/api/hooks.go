@@ -19,6 +19,10 @@ type Cast struct {
 	Seq       uint64 // per-map cast sequence, stable across replays
 	StartedAt num.Millis
 	CommitAt  num.Millis
+	// Selected is how many targets the kernel selected by the skill's
+	// geometry at the commit point (0 before it): single-target factors
+	// read it (DEC-2026-140①).
+	Selected int
 }
 
 // CastOutcome is how a cast ended.

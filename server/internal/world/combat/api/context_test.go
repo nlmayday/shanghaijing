@@ -25,7 +25,7 @@ func (*stubContext) HasTag(EntityID, Tag) bool                        { return f
 func (*stubContext) Skill(SkillID) (SkillDef, bool)                   { return SkillDef{}, false }
 func (*stubContext) Effect(EffectID) (EffectDef, bool)                { return EffectDef{}, false }
 func (*stubContext) Targets(_ TargetQuery, buf []EntityID) []EntityID { return buf }
-func (c *stubContext) SettleDefault(t EntityID) (DamageReport, error) {
+func (c *stubContext) SettleDefault(t EntityID, _ ...HitMod) (DamageReport, error) {
 	c.settled = append(c.settled, t)
 	return DamageReport{Target: t}, c.fail
 }

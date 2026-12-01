@@ -173,7 +173,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		inst.Dot = combat.NewDot(strconv.FormatUint(uint64(src.ID), 10), d.Status, src.Stats, d.Coef, d.Flat, t.At, d.Duration, d.Interval)
 	case d.Kind == kindDamage:
 		c := s.effectContract(fr, d)
-		s.strike(t, src, tgt, &c, api.SettleRef{Effect: api.EffectID(d.ID)}, root, seq, marked, !d.CanCrit)
+		s.strike(t, src, tgt, &c, api.SettleRef{Effect: api.EffectID(d.ID)}, nil, root, seq, marked, !d.CanCrit)
 		return nil
 	case d.Status == "":
 		return nil

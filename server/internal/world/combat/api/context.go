@@ -41,7 +41,9 @@ type Context interface {
 	// target: the skill row's damage, then its apply_effect_ids. BaseSkill's
 	// OnHit calls it; a module overriding OnHit calls it to keep the generic
 	// part.
-	SettleDefault(target EntityID) (DamageReport, error)
+	// mods are this hit's single-hit modifiers (rule D6): rows and uses
+	// only, the values are the rows'.
+	SettleDefault(target EntityID, mods ...HitMod) (DamageReport, error)
 	// Damage, Shield and Heal settle the configuration row named by spec.From
 	// through the single pipeline (rule D1) and return its detail (rule D2).
 	Damage(spec DamageSpec) (DamageReport, error)
@@ -86,10 +88,42 @@ type SettleRef struct {
 	Effect EffectID
 }
 
-// DamageSpec settles one damage hit on Target.
+// DamageSpec settles one damage hit on Target, with the single-hit
+// modifiers Mods (rule D6).
 type DamageSpec struct {
 	Target EntityID
 	From   SettleRef
+	Mods   []HitMod
+}
+
+// HitModUse is where a single-hit modifier enters the damage pipeline
+// (combat-and-items.md rule D6; 05 §4.3, §4.4).
+type HitModUse uint8
+
+// Modifier uses.
+const (
+	// ModFactor multiplies this hit's skill coefficient by the row's
+	// coefficient_fp (the 技能系数 step; products and the product's use
+	// floor).
+	ModFactor HitModUse = iota + 1
+	// ModDamageBonus adds the row's coefficient_fp, read as basis points,
+	// to this hit's attacker output group (the 输出增幅 step).
+	ModDamageBonus
+)
+
+// HitMod is a single-hit modifier: which effects row and which use. It
+// carries no number (DEC-2026-140①); the kernel reads coefficient_fp.
+type HitMod struct {
+	Effect EffectID
+	Use    HitModUse
+}
+
+// HitModStep is one modifier as settled: the step the detail records
+// (rule D2).
+type HitModStep struct {
+	Effect      EffectID
+	Use         HitModUse
+	Coefficient num.RatioFP
 }
 
 // ShieldSpec grants the shield of From to Target.
@@ -135,6 +169,10 @@ type DamageReport struct {
 	Target  EntityID
 	Hit     combat.HitResult
 	Applied combat.DamageApplied
+	// BaseCoefficient is the row's coefficient before the modifiers; Mods
+	// the single-hit modifier steps in the order applied.
+	BaseCoefficient num.RatioFP
+	Mods            []HitModStep
 }
 
 // ShieldReport is the detail of one shield application.

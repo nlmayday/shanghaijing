@@ -86,10 +86,10 @@ func (s *Scene) flights(t zone.Tick) {
 // lock snapshots and stack statuses but settle nothing, so the detail's
 // slices, which live in the resolver's buffers, stay valid until the next
 // settlement).
-func (s *Scene) settleDefault(t zone.Tick, e *entity.Entity, fr *frame, tgt *entity.Entity) (resolve.Detail, bool) {
+func (s *Scene) settleDefault(t zone.Tick, e *entity.Entity, fr *frame, tgt *entity.Entity, mods []api.HitModStep) (resolve.Detail, bool) {
 	c := fr.cast
 	seq := fr.seqOf(tgt.ID)
-	d, dealt := s.strike(t, e, tgt, &c.Contract, api.SettleRef{Skill: c.Skill}, c.Root, seq, c.TestMarked, false)
+	d, dealt := s.strike(t, e, tgt, &c.Contract, api.SettleRef{Skill: c.Skill}, mods, c.Root, seq, c.TestMarked, false)
 	if fr.entry != nil && tgt.Alive {
 		s.targetEffects(t, e, tgt, fr, seq)
 	}
@@ -100,14 +100,15 @@ func (s *Scene) settleDefault(t zone.Tick, e *entity.Entity, fr *frame, tgt *ent
 // pipeline (rule D1): engagement, ResolveHit and ApplyDamage, events,
 // threat, then the effect hit hooks (ref names the settled row). It
 // reports whether a hit was settled.
-func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, ref api.SettleRef, root, seq uint64, marked, noCrit bool) (resolve.Detail, bool) {
+func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, ref api.SettleRef, mods []api.HitModStep, root, seq uint64,
+	marked, noCrit bool) (resolve.Detail, bool) {
 	s.engage(t, e, tgt)
 	s.engage(t, tgt, e)
 	if s.cfg.Resolver == nil || !resolve.Deals(c) {
 		return resolve.Detail{}, false
 	}
 	d, err := s.cfg.Resolver.Resolve(resolve.Input{EventID: root, HitSeq: seq, Attacker: e, Target: tgt,
-		Contract: c, Scene: s.combatScene(e, tgt), Conditions: s.conditionsOn(e, tgt), NoCrit: noCrit})
+		Contract: c, Scene: s.combatScene(e, tgt), Conditions: s.conditionsOn(e, tgt), NoCrit: noCrit, Mods: mods})
 	if err != nil {
 		s.fight.errs++
 		return resolve.Detail{}, false

@@ -145,7 +145,8 @@ func (f *fixture) logged(t zone.Tick, d *resolve.Detail) {
 	c := d.Clone()
 	f.details = append(f.details, c)
 	f.hits = append(f.hits, Hit{At: t.At, Source: api.EntityID(c.Attacker), Ref: api.SettleRef{Skill: c.Skill},
-		Report: api.DamageReport{Target: api.EntityID(c.Target), Hit: c.Hit, Applied: c.Applied}, idx: len(f.hits)})
+		Report: api.DamageReport{Target: api.EntityID(c.Target), Hit: c.Hit, Applied: c.Applied, BaseCoefficient: c.BaseCoefficient,
+			Mods: c.Mods}, idx: len(f.hits)})
 }
 
 func (f *fixture) fatalf(format string, a ...any) {
