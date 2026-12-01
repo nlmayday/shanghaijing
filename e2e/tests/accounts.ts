@@ -1,0 +1,91 @@
+// 端到端用例的固定账号：按用途各一个，第一次用到时注册并记到 SHJ_E2E_ACCOUNTS 指向的文件
+// （make e2e 指向主检出目录的 var/e2e/accounts.json，不进 git），之后复用，避免每次注册撞上按 IP 限次。
+// 没设该变量时只留在内存（每次运行重新注册）。口令随机生成，只存在这个本地文件里。
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { expect, type APIRequestContext } from "@playwright/test";
+
+export const ACCOUNT_API = "/shj.v1.AccountService/";
+const DEVICE = { deviceId: "e2e-accounts", clientBuild: "e2e" } as const;
+
+export interface Credentials {
+  readonly accountName: string;
+  readonly password: string;
+}
+
+/** 重用请求号用例的探针：一个已建出的角色的请求号与名字。 */
+export interface ReuseProbe {
+  readonly requestId: string;
+  readonly name: string;
+}
+
+interface Entry extends Credentials {
+  readonly reuse?: ReuseProbe;
+}
+
+type Store = Record<string, Entry>;
+
+const FILE = process.env["SHJ_E2E_ACCOUNTS"] ?? "";
+let memory: Store = {};
+
+function load(): Store {
+  if (FILE === "" || !existsSync(FILE)) return memory;
+  return JSON.parse(readFileSync(FILE, "utf8")) as Store;
+}
+
+function save(store: Store): void {
+  memory = store;
+  if (FILE === "") return;
+  mkdirSync(dirname(FILE), { recursive: true });
+  writeFileSync(FILE, `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
+}
+
+export async function call(request: APIRequestContext, method: string, body: object, token = ""): Promise<{ status: number; json: Record<string, unknown> }> {
+  const res = await request.post(ACCOUNT_API + method, {
+    data: body,
+    headers: token === "" ? {} : { Authorization: `Bearer ${token}` },
+  });
+  return { status: res.status(), json: (await res.json()) as Record<string, unknown> };
+}
+
+/** 用途 role 的账号：有记录就复用，否则注册一个并记下。 */
+export async function account(request: APIRequestContext, role: string): Promise<Credentials> {
+  const known = load()[role];
+  if (known !== undefined) return known;
+  const fresh = { accountName: `e2e_${randomBytes(5).toString("hex")}`, password: randomBytes(12).toString("base64url") };
+  const reg = await call(request, "Register", { requestId: `e2e-reg-${fresh.accountName}`, ...fresh, ...DEVICE });
+  expect(reg.status, `注册 ${role} 账号失败：${JSON.stringify(reg.json)}`).toBe(200);
+  save({ ...load(), [role]: fresh });
+  return fresh;
+}
+
+export async function apiToken(request: APIRequestContext, role: string): Promise<string> {
+  const login = await call(request, "Login", { ...(await account(request, role)), ...DEVICE });
+  // 上次运行的角色可能还在线（断线宽限内）：顶号确认后再取会话。
+  if (login.json["outcome"] === "LOGIN_OUTCOME_TAKEOVER_REQUIRED") {
+    const t = await call(request, "ConfirmTakeover", { takeoverToken: login.json["takeoverToken"], confirm: true });
+    const token = String(t.json["sessionToken"] ?? "");
+    expect(token, `顶号 ${role} 账号失败：${t.status} ${JSON.stringify(t.json)}`).not.toBe("");
+    return token;
+  }
+  const token = String(login.json["sessionToken"] ?? "");
+  expect(token, `登录 ${role} 账号失败：${login.status} ${JSON.stringify(login.json)}`).not.toBe("");
+  return token;
+}
+
+export function reuseProbe(role: string): ReuseProbe | undefined {
+  return load()[role]?.reuse;
+}
+
+export function saveReuseProbe(role: string, probe: ReuseProbe): void {
+  const store = load();
+  const entry = store[role];
+  if (entry === undefined) throw new Error(`没有 ${role} 账号`);
+  save({ ...store, [role]: { ...entry, reuse: probe } });
+}
+
+/** 角色名全服唯一：每次取 6 个随机常用汉字（U+4E00 起 2048 个）。 */
+export function randomHanName(): string {
+  return Array.from(randomBytes(6), (b, i) => String.fromCodePoint(0x4e00 + ((b << 3) | i))).join("");
+}

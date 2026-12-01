@@ -50,6 +50,7 @@ DB_PASSWORD = $$(tr -d '[:space:]' < '$(SECRETS_DIR)/.db-password')
 REDIS_PASSWORD = $$(tr -d '[:space:]' < '$(SECRETS_DIR)/.redis-password')
 # 机器人账号池（P1-D09）：注册按 IP 每小时限次，账号存在主检出目录的 var/bot/（不进 git），各 worktree 共用。
 BOT_ACCOUNTS := $(if $(MAIN_WT),$(MAIN_WT),$(CURDIR))/var/bot/accounts.json
+E2E_ACCOUNTS := $(if $(MAIN_WT),$(MAIN_WT),$(CURDIR))/var/e2e/accounts.json
 STORE_ENV = SHJ_TEST_REQUIRE_STORES=1 SHJ_BOT_ACCOUNTS='$(BOT_ACCOUNTS)' \
 	SHJ_TEST_DATABASE_URL="postgres://shj:$(DB_PASSWORD)@$(SHJ_DEV_HOST):$(DB_PORT)/shj?sslmode=disable" \
 	SHJ_TEST_REDIS_URL="redis://:$(REDIS_PASSWORD)@$(SHJ_DEV_HOST):$(REDIS_PORT)/1"
@@ -390,5 +391,6 @@ down: ## 停掉开发机上的栈
 	deploy/deploy.sh down
 
 e2e: ## 浏览器端到端测试（脚本由 P0-C12 编写）
-	@if grep -q '"e2e"' e2e/package.json 2>/dev/null; then pnpm -C e2e run e2e; \
+	@# 选角与建角用例的固定账号存在主检出目录的 var/e2e/（不进 git），各 worktree 共用，避免每次注册撞上按 IP 限次
+	@if grep -q '"e2e"' e2e/package.json 2>/dev/null; then SHJ_E2E_ACCOUNTS='$(E2E_ACCOUNTS)' pnpm -C e2e run e2e; \
 	else echo "e2e 还没有测试脚本（P0-C12 编写）"; exit 1; fi
