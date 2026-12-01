@@ -53,7 +53,9 @@
   padding: 0 var(--sp-1) 0 0;
   overflow-y: auto;
   list-style: none;
+  scrollbar-color: var(--c-gold-line) transparent;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .quest-row {
@@ -113,7 +115,7 @@
 }
 
 .quest-row__tracked {
-  color: var(--c-jade);
+  color: var(--c-jade-text);
 }
 
 .quest__detail {
@@ -149,7 +151,9 @@
   overflow-y: auto;
   /* 给滚动条留出位置，进度数字与进度条不被盖住。 */
   padding-right: var(--sp-3);
+  scrollbar-color: var(--c-gold-line) transparent;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .quest__section {

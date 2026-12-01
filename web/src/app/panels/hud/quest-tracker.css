@@ -13,9 +13,41 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* 展开后可能超出格子高度：在本格内滚动，不往下盖住别的 HUD。 */
+.hud-quest__list[data-expanded="true"] {
+  overflow-y: auto;
+  scrollbar-color: var(--c-gold-line) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.hud-quest__more {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) dashed var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-gold-bright);
+  font: inherit;
+  text-align: left;
+  text-shadow: var(--sh-text);
+  cursor: pointer;
+}
+
+.hud-quest__more:hover {
+  background: var(--c-glass);
+}
+
+.hud-quest__more:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
 }
 
 .hud-quest__entry {
@@ -58,7 +90,7 @@
 }
 
 .hud-quest__entry[data-nav="navigating"] {
-  border-left-color: var(--c-jade);
+  border-left-color: var(--c-jade-text);
 }
 
 .hud-quest__entry[data-nav="stopped"] {
@@ -104,9 +136,9 @@
 .hud-quest__tag {
   flex: none;
   padding: 0 var(--sp-1);
-  border: var(--border-hairline) solid var(--c-jade);
+  border: var(--border-hairline) solid var(--c-jade-text);
   border-radius: var(--r-sm);
-  color: var(--c-jade);
+  color: var(--c-jade-text);
 }
 
 .hud-quest__tag--stop {

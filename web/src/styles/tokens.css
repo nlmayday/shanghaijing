@@ -47,6 +47,8 @@
   --c-jade-deep: #0f1c1d;
   --c-jade: #1d3a3a;
   --c-jade-glow: rgb(95 184 176 / 22%);
+  /* 玄玉色的文字用法（状态标签“寻路中”“追踪中”）：在深底与半透明底上对比度都在 4.5:1 以上。 */
+  --c-jade-text: #8fd3c8;
   --c-gold: #c9a45c;
   --c-gold-bright: #ecd08c;
   --c-gold-deep: #7a5e2c;

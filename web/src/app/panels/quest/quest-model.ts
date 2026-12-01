@@ -61,9 +61,9 @@ export function entriesOf(entries: readonly QuestEntry[], type: QuestType): read
   return entries.filter((q) => q.type === type);
 }
 
-/** 红点只在可提交任务上，看过（本地已看集合，同时报告服务端）后不再显示。 */
+/** 红点只在可提交任务上；看过后不再显示。已看集合由客户端本地按“任务 ID#状态”记（quest-seen.ts），状态变化后重新出现。 */
 export function showsRedDot(entry: QuestEntry, seen: ReadonlySet<string>): boolean {
-  return entry.redDot && entry.state === "submittable" && !seen.has(entry.questId);
+  return entry.redDot && entry.state === "submittable" && !seen.has(`${entry.questId}#${entry.state}`);
 }
 
 /** 只有支线能放弃（主线可暂停不可放弃，02_requirements/14 §3）；奖励结算中不能放弃。 */

@@ -1,6 +1,6 @@
 // 任务窗口外壳（P2-C08；UI-QUEST-001 任务日志、UI-QUEST-002 任务详情；04_ux/02 §4.6、§7、§8；02_requirements/14 §3、§4）。
 // 一个窗口：页签按任务类型（本阶段主线、支线；悬赏、试炼、周任务页签隐藏），左日志右详情。只显示服务端视图，
-// 追踪、取消追踪、提交、放弃、查看（清红点）都只报告意图；任务视图、命令与埋点在 P2 任务合同落地后接入。
+// 追踪、取消追踪、提交、放弃只报告意图；查看后清红点记在客户端本地（quest-seen.ts）；任务视图、命令与埋点在 P2 任务合同落地后接入。
 import { useState, type ReactElement } from "react";
 import { questText, tq } from "../../../i18n/quest";
 import { Tabs, Window, type WindowProps } from "../../../ui";
@@ -8,6 +8,7 @@ import { WINDOW_SIZE } from "../window-layout";
 import { QuestDetail } from "./QuestDetail";
 import { QuestLog } from "./QuestLog";
 import { entriesOf, QUEST_SCREEN, QUEST_TABS, showsRedDot, type QuestLogView, type QuestSubmit, type QuestTab } from "./quest-model";
+import { createQuestSeenStore, seenKey, type QuestSeenStore } from "./quest-seen";
 import "./quest.css";
 
 const SIZE = WINDOW_SIZE.quest;
@@ -37,8 +38,8 @@ export interface QuestWindowProps {
   readonly onSubmit: (questId: string, requestId: string) => void;
   /** 只有支线能放弃。 */
   readonly onAbandon: (questId: string, requestId: string) => void;
-  /** 查看了带红点的任务：调用方报告服务端清红点（红点服务端同步，04_ux/02 §8）。 */
-  readonly onViewed: (questId: string) => void;
+  /** 红点已看记录（客户端本地，按角色；世界接线时传 createQuestSeenStore(browserSeenStorage(), 角色 ID)）。不给时只记在本窗口内存里。 */
+  readonly seenStore?: QuestSeenStore;
 }
 
 export function QuestWindow(props: QuestWindowProps): ReactElement {
@@ -66,14 +67,17 @@ function QuestBody(props: QuestWindowProps): ReactElement {
   const resolve = props.resolve ?? questText;
   const [tab, setTab] = useState<QuestTab>(() => firstTab(props));
   const [selectedId, setSelectedId] = useState<string | null>(props.initialQuestId ?? null);
-  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
-  const markSeen = (id: string): void => setSeen((prev) => new Set([...prev, id]));
-  const select = (id: string): void => {
-    setSelectedId(id);
+  const [store] = useState<QuestSeenStore>(() => props.seenStore ?? createQuestSeenStore(null, ""));
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => store.keys());
+  const markSeen = (id: string): void => {
     const entry = props.log.entries.find((q) => q.questId === id);
     if (entry === undefined || !showsRedDot(entry, seen)) return;
+    store.add(seenKey(entry));
+    setSeen(store.keys());
+  };
+  const select = (id: string): void => {
+    setSelectedId(id);
     markSeen(id);
-    props.onViewed(id);
   };
   const change = (id: string): void => setTab(QUEST_TABS.find((x) => x === id) ?? "main");
   const entries = entriesOf(props.log.entries, tab);

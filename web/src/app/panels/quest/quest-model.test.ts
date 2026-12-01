@@ -18,7 +18,11 @@ describe("任务日志视图模型", () => {
     expect(showsRedDot(quest("a", { state: "submittable", redDot: true }), new Set())).toBe(true);
     expect(showsRedDot(quest("a", { state: "in_progress", redDot: true }), new Set())).toBe(false);
     expect(showsRedDot(quest("a", { state: "submittable", redDot: false }), new Set())).toBe(false);
-    expect(showsRedDot(quest("a", { state: "submittable", redDot: true }), new Set(["a"]))).toBe(false);
+    expect(showsRedDot(quest("a", { state: "submittable", redDot: true }), new Set(["a#submittable"]))).toBe(false);
+  });
+
+  it("已看按任务 ID + 状态记：状态变化后红点重新出现", () => {
+    expect(showsRedDot(quest("a", { state: "submittable", redDot: true }), new Set(["a#in_progress"]))).toBe(true);
   });
 
   it("只有支线能放弃；主线不能；奖励结算中的支线也不能", () => {

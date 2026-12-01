@@ -1,7 +1,8 @@
 // HUD 任务追踪（P2-C08；04_ux/02 §5.1 左侧中部；02_requirements/14 §3、§14）。
+// 总指挥裁决：可追踪 8 条（02_requirements/14 §3），默认展开 3 条，其余收成一行，点开在本格内滚动展开。
 // 只显示与报告意图：点条目报告 onNavigate，寻路与 navigation.route.result 由世界层做；寻路连续失败时世界层给 navigationFailed，这里停下并提示。
 // 标题与目标是服务端下发的文案键，经 resolve 取（默认查主表），缺键显示键名并上报。
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { lookupCopy } from "../../../i18n";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
@@ -10,7 +11,7 @@ import "./quest-tracker.css";
 
 export interface QuestTrackerProps {
   readonly tracker: HudQuestTracker;
-  /** 显示条数；默认读 hud-config.json（裁决前 3 条）。 */
+  /** 默认展开条数；默认读 hud-config.json（3 条），其余收成一行“另有 N 条”，点开后全部展开。 */
   readonly visible?: number;
   readonly resolve?: (key: string) => string;
   readonly onNavigate: (questId: string) => void;
@@ -25,22 +26,27 @@ export function QuestTracker({ tracker, visible = config.questTrackerVisible, re
 }
 
 function TrackerBody({ tracker, visible, resolve, onNavigate }: Required<QuestTrackerProps>): ReactElement {
+  const [expanded, setExpanded] = useState(false);
   if (tracker.phase === "loading") return <p className="hud-quest__note">{th("loc.ui.hud.quest.loading")}</p>;
   if (tracker.phase === "error") return <p className="hud-quest__note hud-quest__note--error">{th("loc.ui.hud.quest.error")}</p>;
   if (tracker.entries.length === 0) return <p className="hud-quest__note">{th("loc.ui.hud.quest.empty")}</p>;
-  const shown = tracker.entries.slice(0, visible);
-  const more = tracker.entries.length - shown.length;
+  const folded = tracker.entries.length - visible;
+  const shown = expanded ? tracker.entries : tracker.entries.slice(0, visible);
   const disabled = tracker.phase === "disabled";
   return (
     <>
-      <ol className="hud-quest__list">
+      <ol className="hud-quest__list" data-expanded={expanded}>
         {shown.map((q) => (
           <li key={q.questId}>
             <Entry track={q} resolve={resolve} nav={navOf(tracker, q.questId)} disabled={disabled} onNavigate={onNavigate} />
           </li>
         ))}
       </ol>
-      {more > 0 ? <p className="hud-quest__note">{th("loc.ui.hud.quest.more", { count: more })}</p> : null}
+      {folded > 0 ? (
+        <button type="button" className="hud-quest__more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? th("loc.ui.hud.quest.less") : th("loc.ui.hud.quest.more", { count: folded })}
+        </button>
+      ) : null}
       {tracker.phase === "disabled" ? <p className="hud-quest__note">{tracker.disabledReason}</p> : null}
       {tracker.navigationFailed ? (
         <p className="hud-quest__note hud-quest__note--error" role="alert">

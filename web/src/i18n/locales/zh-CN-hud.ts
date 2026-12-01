@@ -132,7 +132,8 @@ export const zhCNHud = {
   "loc.monster.dummy.name": "木桩",
   // 任务追踪（P2-C08，04_ux/02 §5.1）：标题与目标是服务端下发的文案键，这里只有外框文案。
   "loc.ui.hud.quest.label": "任务追踪",
-  "loc.ui.hud.quest.more": "还有 {count} 条在任务日志里",
+  "loc.ui.hud.quest.more": "另有 {count} 条",
+  "loc.ui.hud.quest.less": "收起",
   "loc.ui.hud.quest.progress": "{current}/{required}",
   "loc.ui.hud.quest.submittable": "可提交",
   "loc.ui.hud.quest.navigating": "寻路中",

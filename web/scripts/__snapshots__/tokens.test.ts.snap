@@ -25,6 +25,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--c-jade",
   "--c-jade-deep",
   "--c-jade-glow",
+  "--c-jade-text",
   "--c-link",
   "--c-on-accent",
   "--c-press",

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setCopyReporter, type CopyIssue } from "../../../i18n";
 import { tq } from "../../../i18n/quest";
+import { createQuestSeenStore } from "./quest-seen";
 import { QuestWindow, type QuestWindowProps } from "./QuestWindow";
 import { LOG, quest } from "./test-helpers";
 
@@ -20,7 +21,6 @@ const props = (over: Partial<QuestWindowProps> = {}): QuestWindowProps => ({
   onUntrack: vi.fn(),
   onSubmit: vi.fn(),
   onAbandon: vi.fn(),
-  onViewed: vi.fn(),
   ...over,
 });
 
@@ -58,16 +58,29 @@ describe("任务日志 UI-QUEST-001", () => {
     expect(win().textContent).toContain(tq("loc.ui.quest.tracked_count", { count: 1, limit: 8 }));
   });
 
-  it("红点只在可提交的任务上；查看后清除并报告 onViewed；提交后清除", () => {
-    const p = open();
+  it("红点只在可提交的任务上；查看后清除，记在本地，不发服务端命令", () => {
+    const seenStore = createQuestSeenStore(null, "role-1");
+    open({ seenStore });
     fireEvent.click(tab("side"));
     expect(row("s1").querySelector("[data-red-dot]")).not.toBeNull();
     expect(row("s2").querySelector("[data-red-dot]")).toBeNull();
     expect(tab("side").querySelector("[data-red-dot]")).not.toBeNull();
     fireEvent.click(within(row("s1")).getByRole("button"));
-    expect(p.onViewed).toHaveBeenCalledWith("s1");
     expect(row("s1").querySelector("[data-red-dot]")).toBeNull();
     expect(tab("side").querySelector("[data-red-dot]")).toBeNull();
+    expect(seenStore.keys().has("s1#submittable")).toBe(true);
+  });
+
+  it("关掉再打开窗口，看过的红点不再出现", () => {
+    const seenStore = createQuestSeenStore(null, "role-1");
+    seenStore.add("s1#submittable");
+    open({ seenStore });
+    fireEvent.click(tab("side"));
+    expect(row("s1").querySelector("[data-red-dot]")).toBeNull();
+  });
+
+  it("放弃确认框写明进度将清零、可重新接取", () => {
+    expect(tq("loc.ui.quest.abandon_confirm.body")).toContain("进度将清零，可重新接取");
   });
 
   it("首次空：说明用途与获得路径，不显示假数据", () => {
