@@ -90,10 +90,28 @@ func TestScopeFullOnlyFromIncomingTriggers(t *testing.T) {
 	}
 }
 
+// DEC-2026-153③: a change under data/ makes check-quick run data-check.
+func TestScopeDataChangeRunsDataCheck(t *testing.T) {
+	for _, f := range []string{"data/config/skill/skills.yaml", "data/schema/_common/fx_keys.yaml", "data/maps/w01/map.yaml"} {
+		if r := scopeOf(f, ""); !r.DataCheck {
+			t.Errorf("change %s should run data-check", f)
+		}
+	}
+	for _, f := range []string{"server/internal/world/a.go", "web/src/a.ts", "docs/tasks/P1/D.md"} {
+		if r := scopeOf(f, ""); r.DataCheck {
+			t.Errorf("change %s should not run data-check", f)
+		}
+	}
+	// Incoming commits alone never add the step: only the branch's own change set does.
+	if r := scopeOf("", "data/config/skill/skills.yaml"); r.DataCheck {
+		t.Errorf("incoming-only data change must not run data-check: %+v", r)
+	}
+}
+
 func TestScopePrintsAssignments(t *testing.T) {
 	var out strings.Builder
 	printScope(&out, scopeResult{GoPkgs: []string{"./a", "./b"}, Web: true})
-	want := "GO_ALL=0\nGO_PKGS=./a ./b\nGO_NORACE=\nWEB=1\nFULL=0\n"
+	want := "GO_ALL=0\nGO_PKGS=./a ./b\nGO_NORACE=\nWEB=1\nFULL=0\nDATA_CHECK=0\n"
 	if out.String() != want {
 		t.Fatalf("printScope = %q, want %q", out.String(), want)
 	}
