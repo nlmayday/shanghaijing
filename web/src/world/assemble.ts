@@ -10,6 +10,7 @@ import type { PositionMm } from "../state/world/types";
 import combatConfig from "./input/combat-config.json";
 import { createCombatInput, type CombatInput, type CombatInputState } from "./input/combat-input";
 import { createSkillInput, type SkillInput } from "./input/skill-input";
+import { onCooldown } from "./cooldown-gate";
 import { attackRangeMmOf, skillDisplayOf } from "./skill-display";
 import { skillErrorText } from "./skill-failure";
 import { lookupCopy } from "../i18n";
@@ -155,7 +156,12 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     config: combatConfig,
     entities: () => store.get().entities,
     selfPosition: (): PositionMm => predictor.view(deps.now()).position,
-    isSelfBusy: () => store.get().self?.casting != null,
+    // 施法中，或普攻还在冷却（按服务端到期时刻）：不提交，避免连击被拒绝打断。
+    isSelfBusy: () => {
+      const self = store.get().self;
+      if (self === null) return false;
+      return self.casting != null || onCooldown(self.cooldowns, self.basicAttackSkillId, store.serverUnixMs(deps.now()));
+    },
     basicAttackSkillId: () => store.get().self?.basicAttackSkillId ?? "",
     attackRangeMm: (skillId) => attackRangeMmOf(store.get().self, skillId),
     monsterKind: EntityKind.MONSTER,
