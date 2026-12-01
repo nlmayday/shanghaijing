@@ -241,7 +241,7 @@
   /* 小地图地形底图的地表材质色（烘焙产物 ground 层的 material，取地面图集的主色调，压暗以便标记醒目）。 */
   --world-mat-grass: #2f4430;
   --world-mat-dirt: #7a6342;
-  --world-mat-stone: #5b5a54;
+  --world-mat-stone: #858174;
   --world-mat-shallow-water: #2b4d5c;
   --world-grid: #33433a;
   --world-blocker: #5a4e44;
