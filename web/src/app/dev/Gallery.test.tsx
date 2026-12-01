@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import Gallery, { GALLERY_CONTROLS } from "./Gallery";
+import Gallery, { GALLERY_CONTROLS, GalleryShell } from "./Gallery";
 
 afterEach(cleanup);
 
@@ -32,11 +32,21 @@ describe("样张页", () => {
     }
   });
 
-  it("可切换 844×390 与 1280×720 两种视口", () => {
-    const { container } = render(<Gallery />);
+  // 只测视口切换本身：用外壳加一个占位子元素，不渲染整页样张（整页在高负载下会超时，总指挥 2026-12-02）。
+  // PC 优先：1920×1080 与 1280×720 两种视口，默认 1280×720；844×390 留到 P9 手机适配。
+  it("可切换 1920×1080 与 1280×720 两种视口，默认 1280×720，没有手机视口", () => {
+    const { container } = render(
+      <GalleryShell>
+        <span data-testid="sample" />
+      </GalleryShell>,
+    );
     const frame = container.querySelector("[data-viewport]") as HTMLElement;
-    expect(frame.dataset["viewport"]).toBe("mobile");
+    expect(frame.dataset["viewport"]).toBe("pc");
+    expect(screen.queryByRole("button", { name: /844/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /1920/u }));
+    expect(frame.dataset["viewport"]).toBe("pc-1080");
     fireEvent.click(screen.getByRole("button", { name: /1280/u }));
     expect(frame.dataset["viewport"]).toBe("pc");
-  }, FULL_RENDER_MS);
+    expect(screen.getByTestId("sample")).toBeTruthy();
+  });
 });

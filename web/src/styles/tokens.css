@@ -286,6 +286,7 @@
   --viewport-mobile-w: 844px;
   --viewport-mobile-h: 390px;
   --viewport-pc-w: 1280px;
+  --viewport-pc1080-w: 1920px;
   --viewport-pc-h: 720px;
 }
 
@@ -301,6 +302,8 @@
 /* 样张页强制视口：只在框内生效。 */
 [data-viewport="mobile"] { --u: 1px; }
 [data-viewport="pc"] { --u: 1.333px; }
+/* 1920×1080：1280×720 的 1.5 倍（样张页 PC 优先两档，P2）。 */
+[data-viewport="pc-1080"] { --u: 2px; }
 
 /* PC HUD（P1-C18）：HUD 自己的设计视口是 1280×720 单位，按窗口等比缩放（1920×1080 时 1 单位 = 1.5 像素）。 */
 [data-viewport="hud-pc"] { --u: min(calc(100vw / 1280), calc(100vh / 720)); }
