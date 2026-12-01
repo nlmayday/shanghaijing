@@ -2,6 +2,8 @@
 import { type Container, Text } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { createAssetLoader } from "../../assets/loader";
+import { rid } from "../../assets/manifest";
+import config from "../render-config.json";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor } from "./actor";
 import { PALETTE_KEYS, type Palette } from "./palette";
@@ -12,7 +14,12 @@ HTMLCanvasElement.prototype.getContext = (() => null) as never;
 const palette = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, 0x111111 * ((i % 14) + 1)])) as Palette;
 
 function make() {
-  const loader = createAssetLoader<LoadedSprite>({ manifest: {}, load: () => Promise.reject(new Error("none")), report: () => undefined } as never);
+  const loader = createAssetLoader<LoadedSprite>({
+    manifest: {},
+    load: () => Promise.reject(new Error("none")),
+    loadManifest: () => new Promise(() => undefined),
+    report: () => undefined,
+  } as never);
   return createActor("t", loader, palette, { overhead: true });
 }
 
@@ -47,6 +54,31 @@ describe("头顶名字与血条按屏幕像素固定大小（P1 v0.1）", () => 
     expect(body?.rotation).toBeCloseTo(0.1, 9);
     expect(a.node.position.x).toBe(0);
     expect(overhead?.position.x).toBe(0);
+  });
+});
+
+describe("练功木桩按渲染配置画成矮木桩（P1-C19）", () => {
+  const DUMMY = rid("MON_TESTDUMMY_DEFAULT_SPRITE_V001");
+  const stakeOf = (a: ReturnType<typeof make>) => deep(a.node).find((c) => c.label === "stake");
+
+  it("木桩资源：画程序化木桩，头顶内容与包围框按 1.2 米", () => {
+    const a = make();
+    a.setLayers([DUMMY]);
+    a.pose(0, null);
+    expect(stakeOf(a)?.visible).toBe(true);
+    expect(a.heightPx).toBeCloseTo(1.2 * config.metreHeightPx, 6);
+    const overhead = deep(a.node).find((c) => c.label === "overhead");
+    expect(overhead?.y).toBeCloseTo(-1.2 * config.metreHeightPx, 6);
+    expect(a.extentPx().heightPx).toBeCloseTo(1.2 * config.metreHeightPx, 6);
+  });
+
+  it("换回普通怪物：不画木桩，按人高", () => {
+    const a = make();
+    a.setLayers([DUMMY]);
+    a.setLayers([rid("MON_M101_DEFAULT_SPRITE_V001")]);
+    a.pose(0, null);
+    expect(stakeOf(a)?.visible ?? false).toBe(false);
+    expect(a.heightPx).toBeCloseTo(1.75 * config.metreHeightPx, 6);
   });
 });
 

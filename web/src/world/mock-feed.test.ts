@@ -1,9 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { createMockFeed } from "./mock-feed";
+import { EntityKind } from "../gen/shj/v1/common_types_pb";
+import { createMockFeed, dummiesFromHash } from "./mock-feed";
 import { parseBakedMap } from "./predict/bake-map";
 import { readSampleJson } from "./predict/testing";
 
 const bake = parseBakedMap(readSampleJson("expected.bake.json"));
+
+describe("模拟源：出生点附近刷练功木桩（P1-C19 画面截图用）", () => {
+  it("dummies 给定时，出生点 3 米内多出这么多个木桩（实体类型 DUMMY），它们不走动", () => {
+    const feed = createMockFeed(bake, 0, { dummies: 2 });
+    try {
+      const s = feed.store.get();
+      const dummies = [...s.entities.values()].filter((e) => e.kind === EntityKind.DUMMY);
+      expect(dummies).toHaveLength(2);
+      for (const e of dummies) {
+        const dx = (e.position.xMm - (s.self?.position.xMm ?? 0)) / 1000;
+        const dy = (e.position.yMm - (s.self?.position.yMm ?? 0)) / 1000;
+        expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(3);
+      }
+    } finally {
+      feed.dispose();
+    }
+  });
+
+  it("URL 参数 dummies=N 也能开（开发预览）", () => {
+    expect(dummiesFromHash("#/world?units=0&dummies=2")).toBe(2);
+    expect(dummiesFromHash("#/world?units=0")).toBe(0);
+    expect(dummiesFromHash("#/world?dummies=abc")).toBe(0);
+  });
+});
 
 describe("模拟源：怪物放在自己身边（镜头比选截图用）", () => {
   it("aroundSelfM 给定时，怪物都在自己周围这么多米以内", () => {

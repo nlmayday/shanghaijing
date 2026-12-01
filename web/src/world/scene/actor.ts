@@ -10,8 +10,9 @@ import config from "../render-config.json";
 import { directionRow, FACING_CAMERA_ROW, frameIndex, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { frameOfProgress, pickAction, type ActionFrame } from "./action-timeline";
-import { drawPlayerMarker } from "./markers";
+import { drawPlayerMarker, drawStake } from "./markers";
 import type { Palette } from "./palette";
+import { bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
 
 const OUTLINE_ALPHA = 0.45;
 /** 遮挡判断用的人体包围框：1.75 米高、左右各约 0.4 米（画面像素随投影常量换算）。 */
@@ -28,9 +29,11 @@ function whiteMatrix(white: number): ColorMatrixFilter["matrix"] {
 export interface Actor {
   readonly node: Container;
   readonly ghost: Container;
-  /** 画面包围框（基准像素），用于遮挡判断与点选。 */
+  /** 身体包围框（基准像素），用于被遮挡判断与头顶位置；木桩等按 unitFit 配置的高度。 */
   readonly halfWidthPx: number;
   readonly heightPx: number;
+  /** 当前所画精灵帧的包围框（基准像素），用于判断它挡不挡别人（大型怪物比人宽高）。 */
+  extentPx(): Extent;
   /** 绑定精灵分层（从下往上）；与当前相同则不动。 */
   setLayers(ids: readonly ResourceId[]): void;
   /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。 */
@@ -44,6 +47,26 @@ export interface Actor {
   face(screenDir: { x: number; y: number }): void;
   /** 取帧：frame 为空时按是否在走播跑动或站立。 */
   pose(timeMs: number, screenDir: { x: number; y: number } | null, frame?: ActionFrame): void;
+}
+
+export interface Extent {
+  readonly halfWidthPx: number;
+  readonly heightPx: number;
+}
+
+const BODY_EXTENT: Extent = { halfWidthPx: BODY_HALF_WIDTH_PX, heightPx: BODY_HEIGHT_PX };
+
+/** 一帧精灵（缩放后）的包围框：锚点左右取宽的一侧，高取锚点以上。 */
+function frameExtent(rect: FrameRect, k: number): Extent {
+  return { halfWidthPx: Math.max(rect[4], rect[2] - rect[4]) * k, heightPx: rect[5] * k };
+}
+
+const union = (a: Extent, b: Extent): Extent => ({ halfWidthPx: Math.max(a.halfWidthPx, b.halfWidthPx), heightPx: Math.max(a.heightPx, b.heightPx) });
+
+/** 这组分层是否画程序化木桩（unitFit 的 draw: stake），是则返回木桩高度（米）。 */
+function stakeHeightOf(ids: readonly ResourceId[]): number | null {
+  const fit = ids.length === 1 && ids[0] !== undefined ? unitFitOf(ids[0]) : null;
+  return fit?.draw === "stake" && fit.heightM !== undefined ? fit.heightM : null;
 }
 
 interface Layer {
@@ -104,6 +127,19 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   let shownName = "";
   let shownHp = -1;
   let shownMax = -1;
+  let heightPx = BODY_HEIGHT_PX;
+  let extent: Extent = BODY_EXTENT;
+  /** 程序化木桩（unitFit 配了 draw: stake 时用），第一次需要时才画。 */
+  let stake: Graphics | null = null;
+  let stakeHeightM: number | null = null;
+
+  const bindStake = (heightM: number | null): void => {
+    stakeHeightM = heightM;
+    if (heightM === null || stake !== null) return;
+    stake = drawStake(heightM, palette);
+    stake.visible = false;
+    body.addChild(stake);
+  };
 
   const slot = (i: number): Layer => {
     const have = layers[i];
@@ -112,8 +148,6 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     const g = new Sprite();
     g.tint = palette.outline;
     g.alpha = OUTLINE_ALPHA;
-    sprite.scale.set(config.flareSpriteScale);
-    g.scale.set(config.flareSpriteScale);
     body.addChildAt(sprite, 1 + i);
     ghost.addChild(g);
     const made: Layer = { id: null, sprite, ghost: g };
@@ -128,33 +162,47 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     return tex && rect ? { tex, rect } : null;
   };
 
-  const showLayer = (layer: Layer, frame: ActionFrame): boolean => {
+  /** 显示这一层这一帧，返回它的包围框；没画出来返回 null。 */
+  const showLayer = (layer: Layer, frame: ActionFrame): Extent | null => {
     layer.sprite.visible = false;
-    if (!layer.id) return false;
+    if (!layer.id || stakeHeightM !== null) return null;
     const r = loader.peek(layer.id);
-    if (r.status !== "ready") return false;
+    if (r.status !== "ready") return null;
     // 动作图集缺失时退回站立，而不是退回占位立柱。
     const got = textureOf(r.value, frame) ?? textureOf(r.value, { ...frame, action: "stance", mode: "clock" });
-    if (!got) return false;
+    if (!got) return null;
     const { tex, rect } = got;
+    const k = spriteScaleFor(layer.id, referenceFootPx(r.value.file));
     for (const s of [layer.sprite, layer.ghost]) {
       s.texture = tex;
       s.pivot.set(rect[4], rect[5]);
+      s.scale.set(k);
     }
     layer.sprite.visible = true;
-    return true;
+    return frameExtent(rect, k);
+  };
+
+  const stakeExtent = (heightM: number): Extent => {
+    const s = stakeShape(heightM);
+    return { halfWidthPx: s.halfWidthPx, heightPx: s.heightPx };
   };
 
   return {
     node,
     ghost,
     halfWidthPx: BODY_HALF_WIDTH_PX,
-    heightPx: BODY_HEIGHT_PX,
+    get heightPx() {
+      return heightPx;
+    },
+    extentPx: () => extent,
     setLayers(ids) {
       ids.forEach((id, i) => {
         slot(i).id = id;
       });
       for (let i = ids.length; i < layers.length; i += 1) (layers[i] as Layer).id = null;
+      bindStake(stakeHeightOf(ids));
+      heightPx = bodyHeightPx(ids);
+      overhead.root.y = -heightPx;
     },
     setInfo(name, hp, hpMax) {
       if (name !== shownName) {
@@ -190,9 +238,14 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     pose(timeMs, screenDir, frame) {
       if (screenDir) row = directionRow(screenDir);
       const f: ActionFrame = frame ?? { action: screenDir ? "run" : "stance", mode: "clock", progress: 0, elapsedMs: timeMs };
-      let shown = 0;
-      for (const layer of layers) if (showLayer(layer, f)) shown += 1;
-      fallback.visible = shown === 0;
+      let shown: Extent | null = null;
+      for (const layer of layers) {
+        const e = showLayer(layer, f);
+        if (e) shown = shown ? union(shown, e) : e;
+      }
+      if (stake) stake.visible = stakeHeightM !== null;
+      fallback.visible = shown === null && stakeHeightM === null;
+      extent = stakeHeightM !== null ? stakeExtent(stakeHeightM) : (shown ?? BODY_EXTENT);
     },
   };
 }

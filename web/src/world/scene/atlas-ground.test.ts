@@ -1,8 +1,9 @@
-import { Texture, TilingSprite } from "pixi.js";
+import { MeshSimple, Texture, TilingSprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { BakedGround } from "../predict/bake-types";
 import { worldToScreen } from "../projection";
 import { createAtlasGroundSource } from "./atlas-ground";
+import { transitionKey } from "./ground-transition";
 
 const ground: BakedGround = {
   defaultMaterial: "grass",
@@ -31,6 +32,29 @@ describe("地表图集地面来源（P1-C20）", () => {
     expect(b.children.filter((c) => c instanceof TilingSprite)).toHaveLength(2);
     const c = source.drawChunk({ cx: 5, cy: 5, x0: 110, y0: 110, x1: 132, y1: 132 });
     expect(c.children.filter((x) => x instanceof TilingSprite)).toHaveLength(1);
+  });
+
+  it("材质交界铺过渡条带网格（P1-C19）：营地边、路边各有，块内没有交界的不画", () => {
+    const withEdges = createAtlasGroundSource({ ...textures, [transitionKey("grass", "stone")]: Texture.WHITE, [transitionKey("grass", "dirt")]: Texture.WHITE }, ground, 1);
+    const camp = withEdges.drawChunk({ cx: 0, cy: 0, x0: 0, y0: 0, x1: 22, y1: 22 });
+    const meshes = camp.children.filter((c) => c instanceof MeshSimple);
+    expect(meshes.length).toBeGreaterThanOrEqual(1);
+    // 每个要素的条带紧跟在它自己的铺满层之后（盖住自己的硬边，又被更上层的要素盖住）
+    const both = withEdges.drawChunk({ cx: 0, cy: 0, x0: 0, y0: 0, x1: 44, y1: 44 });
+    const tiles = both.children.map((c, i) => (c instanceof TilingSprite ? i : -1)).filter((i) => i >= 0);
+    expect(tiles).toHaveLength(3);
+    const firstMesh = both.children.findIndex((c) => c instanceof MeshSimple);
+    expect(firstMesh).toBeGreaterThan(tiles[1] ?? Infinity);
+    expect(firstMesh).toBeLessThan(tiles[2] ?? Infinity);
+    const road = withEdges.drawChunk({ cx: 1, cy: 1, x0: 22, y0: 22, x1: 44, y1: 44 });
+    expect(road.children.filter((c) => c instanceof MeshSimple).length).toBeGreaterThanOrEqual(1);
+    const far = withEdges.drawChunk({ cx: 5, cy: 5, x0: 110, y0: 110, x1: 132, y1: 132 });
+    expect(far.children.filter((c) => c instanceof MeshSimple)).toHaveLength(0);
+  });
+
+  it("没有过渡贴图时退回硬边，不画条带", () => {
+    const camp = source.drawChunk({ cx: 0, cy: 0, x0: 0, y0: 0, x1: 22, y1: 22 });
+    expect(camp.children.filter((c) => c instanceof MeshSimple)).toHaveLength(0);
   });
 
   it("贴图连续：铺满层的贴图偏移按块的世界原点，相邻块接得上", () => {

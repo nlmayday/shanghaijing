@@ -1,10 +1,9 @@
-// 地表图集铺贴的纯计算（P1-C20）：切片、俯视到等距的仿射矩阵、材质边缘抖动、路线带的形状。不碰 PixiJS。
-import type { BakedGroundPath, PointMm } from "../predict/bake-types";
+// 地表图集铺贴的纯计算（P1-C20）：切片、俯视到等距的仿射矩阵、材质边缘抖动。不碰 PixiJS。
+// 路线带的外轮廓见 ground-outline.ts（P1-C19）。
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 
 export const ATLAS = config.ground.atlas;
-const MM_PER_M = 1000;
 
 export type Tile = readonly [col: number, row: number];
 export type Pt = readonly [x: number, y: number];
@@ -57,22 +56,3 @@ export function jitterRing(points: readonly Pt[], step: number, amp: number, see
   return out;
 }
 
-export type PathShape = { readonly kind: "quad"; readonly points: readonly [Pt, Pt, Pt, Pt] } | { readonly kind: "circle"; readonly x: number; readonly y: number; readonly r: number };
-
-const toM = (p: PointMm): Pt => [p[0] / MM_PER_M, p[1] / MM_PER_M];
-
-/** 路线带（米）：每段一个宽 widthMm 的四边形，每个折点一个半宽圆，并集即带宽内区域。 */
-export function pathShapes(path: BakedGroundPath): PathShape[] {
-  const half = path.widthMm / MM_PER_M / 2;
-  const pts = path.pointsMm.map(toM);
-  const shapes: PathShape[] = pts.map(([x, y]) => ({ kind: "circle", x, y, r: half }));
-  for (let i = 1; i < pts.length; i += 1) {
-    const [ax, ay] = pts[i - 1] as Pt;
-    const [bx, by] = pts[i] as Pt;
-    const len = Math.hypot(bx - ax, by - ay) || 1;
-    const nx = (-(by - ay) / len) * half;
-    const ny = ((bx - ax) / len) * half;
-    shapes.push({ kind: "quad", points: [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]] });
-  }
-  return shapes;
-}

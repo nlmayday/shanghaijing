@@ -3,6 +3,7 @@ import { Container, Graphics } from "pixi.js";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
 import type { Palette } from "./palette";
+import { stakeShape } from "./unit-fit";
 
 /** tint 的中性底色（乘任何 tint 都等于 tint 本身），不是显示颜色。 */
 const WHITE = 0xffffff;
@@ -42,6 +43,32 @@ export function drawHoverMark(): Graphics {
   g.ellipse(0, 0, rx, ry).fill({ color: WHITE, alpha: m.hoverFillAlpha });
   g.ellipse(0, 0, rx, ry).stroke({ width: m.hoverLinePx, color: WHITE, alpha: m.hoverAlpha });
   g.visible = false;
+  return g;
+}
+
+/** 木桩上两道绑绳的位置（占柱高的比例，自下而上）。 */
+const STAKE_BANDS = [0.3, 0.7] as const;
+const STAKE_BAND_FRACTION = 0.07;
+/** 地面阴影比柱身宽多少倍、透明度；柱身左侧暗面占柱宽的比例。 */
+const STAKE_SHADOW_SCALE = 1.6;
+const STAKE_SHADOW_ALPHA = 0.45;
+const STAKE_SHADE_FRACTION = 0.3;
+
+/**
+ * 程序化木桩占位（P1-C19，render-config.json 的 unitFit）：脚底在原点，圆柱身、两道绑绳、顶面切口。
+ * 颜色取 tokens 的 --world-*。
+ */
+export function drawStake(heightM: number, palette: Palette): Graphics {
+  const s = stakeShape(heightM);
+  const { halfWidthPx: rx, topRyPx: ry, heightPx: h } = s;
+  const g = new Graphics({ label: "stake" });
+  g.ellipse(0, 0, rx * STAKE_SHADOW_SCALE, ry * STAKE_SHADOW_SCALE).fill({ color: palette.bg, alpha: STAKE_SHADOW_ALPHA });
+  g.ellipse(0, 0, rx, ry).fill({ color: palette["dirt-dark"] });
+  g.rect(-rx, -h, rx * 2, h).fill({ color: palette["dirt-light"] });
+  g.rect(-rx, -h, rx * 2 * STAKE_SHADE_FRACTION, h).fill({ color: palette.dirt });
+  for (const at of STAKE_BANDS) g.rect(-rx, -h * at - h * STAKE_BAND_FRACTION, rx * 2, h * STAKE_BAND_FRACTION).fill({ color: palette["dirt-dark"] });
+  g.ellipse(0, -h, rx, ry).fill({ color: palette.landmark }).stroke({ width: 1, color: palette["dirt-dark"] });
+  g.rect(-rx, -h, rx * 2, h).stroke({ width: 1, color: palette.outline, alpha: 0.25 });
   return g;
 }
 
