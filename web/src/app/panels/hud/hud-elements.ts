@@ -1,6 +1,6 @@
 // HUD 可单独显示或隐藏的元素（P2-C09 强制教学：每一步只显示该步需要的元素，02_requirements/14 §7.2）。
 // 断线横幅、被顶号、死亡界面不在名单里：它们说明的是连接与生死，任何时候都显示。
-export const HUD_ELEMENTS = ["self", "self-status", "safe-zone", "quest-tracker", "target", "target-cycle", "minimap", "settings", "recall", "net", "skill-basic", "skills"] as const;
+export const HUD_ELEMENTS = ["self", "self-status", "safe-zone", "quest-tracker", "target", "target-cycle", "minimap", "settings", "recall", "net", "skill-basic", "skills", "loot"] as const;
 
 export type HudElement = (typeof HUD_ELEMENTS)[number];
 

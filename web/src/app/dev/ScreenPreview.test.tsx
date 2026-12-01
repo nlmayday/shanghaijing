@@ -141,6 +141,21 @@ describe("整屏预览页", () => {
     expect(screen.getByRole("dialog", { name: trd("loc.ui.role_del.title") }).textContent).toContain(trd("loc.ui.role_del.block.quota"));
   });
 
+  it("s=hud&loot=near|full|taken：HUD 右下显示拾取列表（P2-C13）；不带 loot 时不显示", () => {
+    for (const mode of ["near", "full", "taken"]) {
+      window.location.hash = `#/dev/screens?s=hud&loot=${mode}`;
+      render(<ScreenPreview />);
+      const slot = screen.getByTestId("hud-slot-loot-list");
+      expect(slot.querySelector("[data-screen='UI-HUD-004']"), mode).not.toBeNull();
+      if (mode === "full") expect(screen.getByTestId("loot-bag-full")).toBeTruthy();
+      if (mode === "taken") expect(screen.getByTestId("loot-notice-robe")).toBeTruthy();
+      cleanup();
+    }
+    window.location.hash = "#/dev/screens?s=hud";
+    render(<ScreenPreview />);
+    expect(screen.queryByTestId("hud-slot-loot-list")).toBeNull();
+  });
+
   it("不带 win 参数时没有窗口", () => {
     window.location.hash = "#/dev/screens?s=hud";
     render(<ScreenPreview />);

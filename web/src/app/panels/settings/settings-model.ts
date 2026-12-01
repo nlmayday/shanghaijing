@@ -4,6 +4,7 @@
 // 这些是客户端显示偏好，不是玩法数值；危险预警、敌我关系标识不在任何一项的控制范围内（displayOf 固定为 always）。
 import renderConfig from "../../../world/render-config.json";
 import type { RenderQuality } from "../../../world/scene/telegraph-style";
+import { LOOT_CATEGORIES, QUALITY_ORDER, type AutoPickRules, type LootCategory } from "../loot/loot-model";
 import defaults from "./settings-defaults.json";
 
 export const SETTINGS_SCREEN = "UI-SET-001";
@@ -78,6 +79,10 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { id: "auto_attack", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_attack") },
   { id: "confirm_hostile", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_hostile") },
   { id: "confirm_heavy_red", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_heavy_red") },
+  // 自动拾取（P2-C13；02_requirements/15 §6.4、§12）：按账号，品类与最低品阶可配；默认值在 settings-defaults.json（占位，待设计确认）。
+  { id: "auto_pick", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_pick") },
+  ...LOOT_CATEGORIES.map((c): SettingDef => ({ id: `auto_pick_${c}`, category: "controls", scope: "account", kind: "toggle", defaultValue: bool(`auto_pick_${c}`) })),
+  { id: "auto_pick_min_quality", category: "controls", scope: "account", kind: "choice", options: QUALITY_ORDER, defaultValue: str("auto_pick_min_quality") },
   { id: "camera_preset", category: "camera", scope: "device", kind: "choice", options: Object.keys(CAMERA_PRESETS), defaultValue: str("camera_preset"), trial: true, optionMeters: cameraMeters },
   { id: "camera_shake", category: "camera", scope: "device", kind: "toggle", defaultValue: bool("camera_shake") },
   { id: "motion_blur", category: "camera", scope: "device", kind: "toggle", defaultValue: bool("motion_blur") },
@@ -131,4 +136,12 @@ export interface ResetPlan {
 export function resetPlan(category: SettingCategory): ResetPlan {
   const defs = SETTING_DEFS.filter((d) => d.category === category);
   return { account: defs.filter((d) => d.scope === "account"), device: defs.filter((d) => d.scope === "device") };
+}
+
+/** 自动拾取规则（P2-C13）：拾取意图由 loot-model 的 autoPickTargets 按它生成，仍由服务端判定。 */
+export function autoPickOf(values: SettingValues): AutoPickRules {
+  const on = (id: string): boolean => valueOf(settingDef(id), values[id]) === true;
+  const min = String(valueOf(settingDef("auto_pick_min_quality"), values["auto_pick_min_quality"]));
+  const categories: readonly LootCategory[] = LOOT_CATEGORIES.filter((c) => on(`auto_pick_${c}`));
+  return { enabled: on("auto_pick"), categories, minQuality: QUALITY_ORDER.find((q) => q === min) ?? "fan" };
 }

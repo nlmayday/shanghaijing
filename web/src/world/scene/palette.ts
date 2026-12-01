@@ -1,5 +1,6 @@
 // 世界画面的颜色只取 tokens.css 的 --world-* 变量（AGENTS.md §7），这里换成 PixiJS 要的数值。
 
+import type { QualityId } from "../../ui/types";
 import type { FloaterKind } from "./damage-floaters";
 
 export const PALETTE_KEYS = [
@@ -70,4 +71,27 @@ export function readDocumentDamagePalette(): DamagePalette {
 export function readDocumentPalette(): Palette {
   const style = getComputedStyle(document.documentElement);
   return readPalette((name) => style.getPropertyValue(name));
+}
+
+/** 地面掉落的颜色（P2-C13）：品阶色取物品格同一套品质色 --q-*，归属标记取敌我关系色，强提示取危险色。 */
+export interface LootPalette {
+  readonly quality: Readonly<Record<QualityId, number>>;
+  readonly ownerSelf: number;
+  readonly ownerOther: number;
+  readonly urgent: number;
+}
+
+export function readLootPalette(read: (name: string) => string): LootPalette {
+  const q = (id: QualityId): number => parseCssColor(read(`--q-${id}`));
+  return {
+    quality: { fan: q("fan"), ling: q("ling"), bao: q("bao"), xian: q("xian"), shen: q("shen") },
+    ownerSelf: parseCssColor(read("--rel-self")),
+    ownerOther: parseCssColor(read("--rel-neutral")),
+    urgent: parseCssColor(read("--c-danger")),
+  };
+}
+
+export function readDocumentLootPalette(): LootPalette {
+  const style = getComputedStyle(document.documentElement);
+  return readLootPalette((name) => style.getPropertyValue(name));
 }

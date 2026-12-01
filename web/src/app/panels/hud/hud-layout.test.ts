@@ -37,9 +37,9 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 describe("布局规格", () => {
   it("包含自身状态、目标框、目标切换、安全区标识、小地图、网络、设置与技能区；网络横幅和取消区是临时元素", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
-      ["minimap", "net", "net-banner", "quest-tracker", "recall", "recall-bar", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
+      ["loot-list", "minimap", "net", "net-banner", "quest-tracker", "recall", "recall-bar", "safe-zone", "self", "self-status", "settings", "skill-cancel", "target", "target-cycle", ...HOTBAR].sort(),
     );
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["net-banner", "recall-bar", "skill-cancel"]);
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["loot-list", "net-banner", "recall-bar", "skill-cancel"]);
   });
 
   it("placeRects 把锚点偏移换算成绝对矩形", () => {
@@ -72,6 +72,24 @@ describe("回城读条格（P2-C10，UI-HUD-007）", () => {
     expect(intersects(recall, centerOf(1280, 720))).toBe(false);
     const bar = placed.find((r) => r.id === "skill-basic") as PlacedRect;
     expect(recall.bottom).toBeLessThanOrEqual(bar.top);
+  });
+});
+
+describe("拾取列表格（P2-C13，UI-HUD-004）", () => {
+  it.each(VIEWPORTS)("$name：在右下，不压任何 HUD 元素（含临时元素），不进中央 60% 区域，在屏幕内", ({ w, h }) => {
+    const placed = placeRects(HUD_LAYOUT, w, h);
+    const loot = placed.find((r) => r.id === "loot-list") as PlacedRect;
+    for (const other of placed.filter((r) => r.id !== "loot-list")) expect(intersects(loot, other), other.id).toBe(false);
+    expect(intersects(loot, centerOf(w, h))).toBe(false);
+    expect(loot.left).toBeGreaterThanOrEqual(0);
+    expect(loot.right).toBeLessThanOrEqual(w);
+    expect(loot.bottom).toBeLessThanOrEqual(h);
+    expect(loot.left).toBeGreaterThan(w / 2);
+  });
+
+  it("装得下表头加至少四条（每条不低于 44）", () => {
+    const loot = placeRects(HUD_LAYOUT, 1280, 720).find((r) => r.id === "loot-list") as PlacedRect;
+    expect(loot.bottom - loot.top).toBeGreaterThanOrEqual(5 * TOUCH_MIN);
   });
 });
 
@@ -109,7 +127,7 @@ describe("PC 技能栏与点按目标", () => {
 
   it("可点的元素都不小于 44×44（鼠标点按）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
-    expect(clickable.map((r) => r.id).sort()).toEqual(["net-banner", "quest-tracker", "recall", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
+    expect(clickable.map((r) => r.id).sort()).toEqual(["loot-list", "net-banner", "quest-tracker", "recall", "settings", "skill-cancel", "target-cycle", ...HOTBAR].sort());
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);

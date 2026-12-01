@@ -26,11 +26,13 @@ import { getImageLoader } from "../assets/runtime";
 import { Texture } from "pixi.js";
 import { ATLAS } from "./scene/atlas-layout";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
-import type { DamagePalette, Palette } from "./scene/palette";
+import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
 import { floatersOf } from "./scene/damage-floaters";
 import { createDamageLayer } from "./scene/damage-layer";
 import type { DamageFact } from "./scene/damage-floaters";
 import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
+import { createLootLayer, type LootLabelCopy, type LootLayer } from "./scene/loot-layer";
+import type { GroundLoot } from "./scene/loot-labels";
 import type { RenderQuality } from "./scene/telegraph-style";
 import { telegraphGeometry } from "./scene/telegraph-geometry";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
@@ -80,6 +82,23 @@ export interface SessionDeps {
   readonly latencyMs: () => number;
   /** 画质档（P2-C11 设置的“画质”，只影响预警的动态效果，预警任何画质都显示）；不给为高画质。设置接线前只有技能表现试验页用它截图比对。 */
   readonly renderQuality?: RenderQuality;
+  /** 地面掉落（P2-C13）：给了才画光柱与标签。真实掉落快照的接线在合同之后；现在只有技能表现试验页用示例数据。 */
+  readonly loot?: SessionLoot;
+}
+
+export interface SessionLoot {
+  /** 当前地面掉落（世界坐标米，到期时刻是服务端给的绝对时刻）。 */
+  read(): readonly GroundLoot[];
+  /** 与服务端到期时刻同一时基的“现在”（毫秒）。 */
+  now(): number;
+  readonly copy: LootLabelCopy;
+  readonly palette: LootPalette;
+  readonly urgentWarnMs: number;
+}
+
+function createSessionLoot(scene: Awaited<ReturnType<typeof createWorldScene>>, loot: SessionLoot | undefined, strokeColor: number): LootLayer | null {
+  if (loot === undefined) return null;
+  return createLootLayer({ beams: scene.layers.objects, labels: scene.layers.fx, palette: loot.palette, copy: loot.copy, strokeColor, urgentWarnMs: loot.urgentWarnMs });
 }
 
 export interface WorldSession {
@@ -152,6 +171,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette, deps.renderQuality ?? "high");
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
   const telegraphs = createTelegraphTracker();
+  const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   const pendingDamage: DamageFact[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
@@ -294,6 +314,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     const ui = uiScaleFor(scene.worldScale());
     entities.setUiScale(ui);
     damageLayer.setUiScale(ui);
+    if (lootLayer !== null && deps.loot !== undefined) lootLayer.frame(deps.loot.read(), deps.loot.now(), ui);
     entities.frame(feel.present(t), view, controller.combat.state().selected);
     presentCombatFx(state, t);
     zoom.setTarget(sceneZoomAt(map, position));
@@ -339,6 +360,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       fxStage.destroy();
       telegraphLayer.destroy();
       damageLayer.destroy();
+      lootLayer?.destroy();
       aimLayer.destroy();
       controller.destroy();
       scene.app.ticker.remove(frame);
