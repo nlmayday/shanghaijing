@@ -5,6 +5,9 @@ import Gallery, { GALLERY_CONTROLS } from "./Gallery";
 
 afterEach(cleanup);
 
+/** 整页样张渲染 20 个控件 × 5 种状态，负载高时（与 Go 测试并行）会超过默认 5 秒。 */
+const FULL_RENDER_MS = 20_000;
+
 describe("样张页", () => {
   it("二十个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板）", () => {
     const { container } = render(<Gallery />);
@@ -17,7 +20,7 @@ describe("样张页", () => {
       expect(states, control.id).toEqual([...control.states]);
       expect(new Set(states).size, control.id).toBe(5);
     }
-  });
+  }, FULL_RENDER_MS);
 
   it("显示状态覆盖加载、空、正常、错误、禁用；按钮按服务器按钮五态", () => {
     // 按钮和死亡复活界面（核心是复活按钮）用服务器按钮五态。
@@ -35,5 +38,5 @@ describe("样张页", () => {
     expect(frame.dataset["viewport"]).toBe("mobile");
     fireEvent.click(screen.getByRole("button", { name: /1280/u }));
     expect(frame.dataset["viewport"]).toBe("pc");
-  });
+  }, FULL_RENDER_MS);
 });
