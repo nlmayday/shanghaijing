@@ -10,6 +10,7 @@ import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
 import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
+import { SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
 import netConfig from "./net-config.json";
 import { describeError } from "../net";
@@ -61,7 +62,8 @@ interface HudWiring {
   readonly retryNet: () => void;
 }
 
-const BACK_TO_LOGIN_HASH = "#/";
+/** 被顶号或登录失效后回登录页：带“会话已结束”标记，账号入口据此清掉旧会话（P1-C14 第 16 步）。 */
+const BACK_TO_LOGIN_HASH = SESSION_ENDED_HASH;
 const NOTICE_COPY = {
   unreachable: "loc.ui.world.unreachable",
   "path-failed": "loc.ui.world.path_failed",

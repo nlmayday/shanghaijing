@@ -73,6 +73,8 @@ export interface AccountStore {
   register(accountName: string, password: string): Promise<boolean>;
   login(accountName: string, password: string): Promise<boolean>;
   logout(): Promise<void>;
+  /** 会话已在别处结束（被顶号、登录失效）：只在本地清空会话、角色列表与存储，不发请求。 */
+  endSession(): void;
   refreshCharacters(): Promise<boolean>;
   createCharacter(input: CreateCharacterInput): Promise<boolean>;
   /** 选角；遇到 AUTH_CHARACTER_SETTLING 自动重试（有上限）。选角不触发顶号确认，顶号只走登录返回的 TAKEOVER_REQUIRED。 */
@@ -257,6 +259,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
           }
         }),
       ),
+    endSession: () => clearAll(),
     async logout() {
       await run("logout", async () => {
         if (token() !== null) await deps.client.logout();

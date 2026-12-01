@@ -354,6 +354,21 @@ describe("账号状态层：退出", () => {
   });
 });
 
+describe("账号状态层：会话在别处结束（被顶号、登录失效，P1-C14 第 16 步）", () => {
+  it("endSession 只在本地清空会话、角色列表与存储，不发请求", async () => {
+    const logout = vi.fn(async () => ok(create(LogoutResponseSchema, {})));
+    const storage = memoryStorage();
+    const s = mk({ logout }, storage);
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    s.endSession();
+    expect(s.get().session.status).toBe("anonymous");
+    expect(s.get().roster.status).toBe("idle");
+    expect(storage.data.size).toBe(0);
+    expect(logout).not.toHaveBeenCalled();
+  });
+});
+
 describe("账号状态层：令牌只在内存与会话存储", () => {
   it("登录后令牌写入会话存储；退出后删除", async () => {
     const storage = memoryStorage();
