@@ -80,7 +80,7 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
         <ReasonButton label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
       </Slot>
       <Slot id="minimap">
-        <MiniMap shape={map} self={view.selfPos} dots={view.dots} />
+        <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} />
       </Slot>
       <Slot id="settings">
         <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />

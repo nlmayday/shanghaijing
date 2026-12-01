@@ -82,7 +82,8 @@ export interface SessionDeps {
 export interface WorldSession {
   readonly scene: Awaited<ReturnType<typeof createWorldScene>>;
   /** 自己的预测位置（米）。 */
-  position(): { x: number; y: number };
+  /** 本地预测的位置（米）与朝向（毫度）。 */
+  position(): { x: number; y: number; facingMdeg?: number };
   /** 当前选中的目标实体 ID。 */
   selected(): bigint | null;
   /** 目标切换：按离自己由近到远轮换，只选中不追击。 */
@@ -159,7 +160,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       pendingDamage.push({ targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
     }
   });
-  let position = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
+  let position: { x: number; y: number; facingMdeg?: number } = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
   const toWorldPoint = (clientX: number, clientY: number): { x: number; y: number } => {
     const l = scene.toLogical(clientX, clientY);
     return screenToWorld(l.sx, l.sy, 0);
@@ -286,7 +287,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       hooks.onNotice("map-mismatch");
     }
     const view = controller.selfView(t);
-    if (view) position = { x: view.x, y: view.y };
+    if (view) position = { x: view.x, y: view.y, facingMdeg: view.facingMdeg };
     const ui = uiScaleFor(scene.worldScale());
     entities.setUiScale(ui);
     damageLayer.setUiScale(ui);

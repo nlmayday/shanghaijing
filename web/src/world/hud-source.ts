@@ -16,6 +16,7 @@ import {
   type HudView,
   type HudSpawnArea,
   type HudZone,
+  type HudGround,
   type NetLevel,
 } from "../app/panels/hud/hud-types";
 import { EMPTY_SKILL_BAR } from "../app/panels/hud/skill-types";
@@ -81,9 +82,13 @@ export interface HudExtras {
 const NO_SKILL_UI: SkillUi = { pendingSkillId: null, failure: null };
 const NO_EXTRAS: HudExtras = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: null };
 
+const MDEG_PER_DEG = 1000;
+
 export interface Metres {
   readonly x: number;
   readonly y: number;
+  /** 本地预测的朝向（毫度）；没给时小地图用权威朝向。 */
+  readonly facingMdeg?: number;
 }
 
 const MM_PER_M = 1000;
@@ -187,16 +192,19 @@ function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
 export function readHudView(state: WorldState, selected: bigint | null, self: Metres, net: NetLevel, ext: HudExtras = NO_EXTRAS): HudView {
   const selfPos = { x: round1(self.x), y: round1(self.y) };
   if (state.self === null) {
-    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, dots: [], canCycle: false, link: ext.link, death: null, skillBar: EMPTY_SKILL_BAR };
+    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, selfFacingMdeg: 0, dots: [], canCycle: false, link: ext.link, death: null, skillBar: EMPTY_SKILL_BAR };
   }
   const picked = selected === null ? undefined : state.entities.get(selected);
   const me = selfOf(state.self);
+  // 朝向按整度取整：小地图箭头够用，也免得每帧细微变化都让 HUD 重绘。
+  const selfFacingMdeg = Math.round((self.facingMdeg ?? state.self.facingMdeg) / MDEG_PER_DEG) * MDEG_PER_DEG;
   return {
     phase: "ready",
     self: me,
     target: picked ? targetOf(picked, self) : null,
     net,
     selfPos,
+    selfFacingMdeg,
     dots: dotsOf(state.entities),
     canCycle: me.alive && cycleCandidates(state).length > 0,
     link: ext.link,
@@ -230,5 +238,21 @@ export function mapShapeOf(bake: BakedMap, showDevOnly: boolean): HudMapShape {
   const spawnAreas: HudSpawnArea[] = bake.spawnCircles.flatMap(({ shape, devOnly }) =>
     shape.kind === "circle" && (showDevOnly || !devOnly) ? [{ x: shape.xMm / MM_PER_M, y: shape.yMm / MM_PER_M, r: shape.radiusMm / MM_PER_M }] : [],
   );
-  return { widthM: bake.widthMm / MM_PER_M, heightM: bake.heightMm / MM_PER_M, safeZones: zones, spawnAreas };
+  return { widthM: bake.widthMm / MM_PER_M, heightM: bake.heightMm / MM_PER_M, safeZones: zones, spawnAreas, ground: groundOf(bake.ground), blockers: blockersOf(bake.blockers) };
+}
+
+const toPoint = ([x, y]: readonly [number, number]): readonly [number, number] => [x / MM_PER_M, y / MM_PER_M];
+
+/** 地表材质层换成米（小地图底图，与世界地面同一份烘焙数据）。 */
+function groundOf(g: BakedMap["ground"]): HudGround {
+  return {
+    defaultMaterial: g.defaultMaterial,
+    areas: g.areas.map((a) => ({ material: a.material, points: a.pointsMm.map(toPoint) })),
+    paths: g.paths.map((p) => ({ material: p.material, points: p.pointsMm.map(toPoint), width: p.widthMm / MM_PER_M })),
+  };
+}
+
+/** 阻挡边首尾相接成逆时针多边形：取每条边的起点（米）。 */
+function blockersOf(blockers: BakedMap["blockers"]): HudMapShape["blockers"] {
+  return blockers.map((b) => b.edges.map(([x, y]) => [x / MM_PER_M, y / MM_PER_M] as const));
 }

@@ -11,7 +11,7 @@ import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
 import { HUD_LAYOUT } from "./hud-layout";
 import { EMPTY_SKILL_BAR, type HudSkill } from "./skill-types";
-import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
+import { EMPTY_GROUND, EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
 
 const ICON = (id: string) => ({ id, type: "icon", file: `icons/${id}.png`, width: 64, height: 64, placeholder: true, license: "SHJ_PLACEHOLDER" });
 const manifest = parseManifest({
@@ -41,6 +41,8 @@ const MAP: HudMapShape = {
       ],
     },
   ],
+  ground: EMPTY_GROUND,
+  blockers: [],
   spawnAreas: [
     { x: 78, y: 60, r: 16 },
     { x: 30, y: 70, r: 5 },
@@ -66,6 +68,7 @@ const READY: HudView = {
   target: null,
   net: "ok",
   selfPos: { x: 10, y: 10 },
+  selfFacingMdeg: 0,
   dots: [],
   canCycle: true,
   link: IDLE_LINK,

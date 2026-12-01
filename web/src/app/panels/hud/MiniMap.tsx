@@ -1,22 +1,48 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
-import type { HudDot, HudMapShape, HudZone } from "./hud-types";
+import type { HudDot, HudGround, HudMapShape, HudZone } from "./hud-types";
 
 interface MiniMapProps {
   readonly shape: HudMapShape;
   readonly self: { readonly x: number; readonly y: number };
+  /** 自身朝向（毫度，0 朝东、逆时针为正）。 */
+  readonly facingMdeg: number;
   readonly dots: readonly HudDot[];
 }
+
+type Point = readonly [number, number];
+
+const MDEG_PER_DEG = 1000;
+
+/** 世界坐标（y 向北）换成 SVG 坐标（y 向下）。 */
+const pts = (points: readonly Point[], height: number): string => points.map(([x, y]) => `${x},${height - y}`).join(" ");
 
 function Zone({ zone, height }: { readonly zone: HudZone; readonly height: number }): ReactElement {
   if (zone.kind === "circle") {
     return <circle className="hud-map__safe" data-zone="safe" cx={zone.x} cy={height - zone.y} r={zone.r} />;
   }
-  return <polygon className="hud-map__safe" data-zone="safe" points={zone.points.map(([x, y]) => `${x},${height - y}`).join(" ")} />;
+  return <polygon className="hud-map__safe" data-zone="safe" points={pts(zone.points, height)} />;
 }
 
-// 标记形状各异：自己是带圈的圆，其他玩家是方块，怪物是菱形（颜色之外还有形状）。
+// 地形底图：默认材质铺满，再依次盖区域、路线（与世界地面同一份烘焙数据）。材质颜色在样式里按 data-material 取 tokens。
+function Ground({ ground, width, height }: { readonly ground: HudGround; readonly width: number; readonly height: number }): ReactElement {
+  // 路线在整图缩略里太细会看不见：宽度不小于长边的 pathMinRatio。
+  const minPath = Math.max(width, height) * config.pathMinRatio;
+  return (
+    <g className="hud-map__terrain">
+      <rect className="hud-map__ground" data-ground="default" data-material={ground.defaultMaterial} x={0} y={0} width={width} height={height} />
+      {ground.areas.map((a, i) => (
+        <polygon key={`a${i}`} className="hud-map__area" data-ground="area" data-material={a.material} points={pts(a.points, height)} />
+      ))}
+      {ground.paths.map((p, i) => (
+        <polyline key={`p${i}`} className="hud-map__path" data-ground="path" data-material={p.material} points={pts(p.points, height)} strokeWidth={Math.max(p.width, minPath)} />
+      ))}
+    </g>
+  );
+}
+
+// 标记形状各异：自己是带朝向的箭头，其他玩家是方块，怪物是菱形（颜色之外还有形状）。
 function Dot({ dot, height, size }: { readonly dot: HudDot; readonly height: number; readonly size: number }): ReactElement {
   const at = `translate(${dot.x} ${height - dot.y})`;
   if (dot.kind === "player") {
@@ -26,28 +52,64 @@ function Dot({ dot, height, size }: { readonly dot: HudDot; readonly height: num
   return <polygon className="hud-map__monster" data-mark="monster" transform={at} points={`0,${-r} ${r},0 0,${r} ${-r},0`} />;
 }
 
-// 小地图雏形：整张地图缩在一个方框里，只有安全区轮廓、自己和视野内的实体点。
-export function MiniMap({ shape, self, dots }: MiniMapProps): ReactElement {
+/** 朝东的箭头（本地坐标），整体按朝向旋转。 */
+function arrowPoints(r: number): string {
+  return `${r},0 ${-r * 0.7},${r * 0.65} ${-r * 0.35},0 ${-r * 0.7},${-r * 0.65}`;
+}
+
+const LEGEND = [
+  { key: "camp", row: "area" },
+  { key: "spawn", row: "area" },
+  { key: "monster", row: "mark" },
+  { key: "player", row: "mark" },
+  { key: "self", row: "mark" },
+] as const;
+
+// 图例：样式与地图上的标记同一套（营地虚线圈、刷怪带半透明圆、怪物菱形、玩家方块、自己箭头）。
+function Legend(): ReactElement {
+  return (
+    <div className="hud-map__legend" data-testid="hud-minimap-legend" aria-hidden="true">
+      {(["area", "mark"] as const).map((row) => (
+        <span key={row} className="hud-map__legend-row">
+          {LEGEND.filter((l) => l.row === row).map(({ key }) => (
+            <span key={key} className="hud-map__legend-item" data-legend={key}>
+              {th(`loc.ui.hud.minimap.legend.${key}`)}
+            </span>
+          ))}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、视野内的实体点、自己的朝向箭头，底部一行图例。
+export function MiniMap({ shape, self, facingMdeg, dots }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   const long = Math.max(w, h);
   const size = long * config.markRatio;
   const selfR = long * config.markSelfRatio;
+  const deg = -facingMdeg / MDEG_PER_DEG;
   return (
-    <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
-      <rect className="hud-map__ground" x={0} y={0} width={w} height={h} />
-      {shape.safeZones.map((zone, i) => (
-        <Zone key={i} zone={zone} height={h} />
-      ))}
-      {shape.spawnAreas.map((a, i) => (
-        <circle key={`spawn-${i}`} className="hud-map__spawn" data-zone="spawn" cx={a.x} cy={h - a.y} r={a.r} />
-      ))}
-      {dots.map((dot, i) => (
-        <Dot key={i} dot={dot} height={h} size={size} />
-      ))}
-      <g className="hud-map__self" data-mark="self" transform={`translate(${self.x} ${h - self.y})`}>
-        <circle r={selfR} />
-        <circle className="hud-map__self-core" r={selfR * 0.4} />
-      </g>
-    </svg>
+    <div className="hud-map-wrap">
+      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
+        <Ground ground={shape.ground} width={w} height={h} />
+        {shape.blockers.map((b, i) => (
+          <polygon key={`b${i}`} className="hud-map__blocker" data-zone="blocker" points={pts(b, h)} />
+        ))}
+        {shape.safeZones.map((zone, i) => (
+          <Zone key={i} zone={zone} height={h} />
+        ))}
+        {shape.spawnAreas.map((a, i) => (
+          <circle key={`spawn-${i}`} className="hud-map__spawn" data-zone="spawn" cx={a.x} cy={h - a.y} r={a.r} />
+        ))}
+        {dots.map((dot, i) => (
+          <Dot key={i} dot={dot} height={h} size={size} />
+        ))}
+        <g className="hud-map__self" data-mark="self" transform={`translate(${self.x} ${h - self.y}) rotate(${deg === 0 ? 0 : deg})`}>
+          <polygon className="hud-map__arrow" data-mark="arrow" points={arrowPoints(selfR)} />
+        </g>
+      </svg>
+      <Legend />
+    </div>
   );
 }

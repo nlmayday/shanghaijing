@@ -383,19 +383,81 @@
   width: var(--sp-5);
 }
 
-/* 小地图 */
-.hud-map {
-  display: block;
+/* 小地图：地形底图 + 阻挡 + 营地与刷怪带 + 实体点 + 自己的朝向箭头，底部图例。 */
+/* 外框在包装层：上面是地图（按比例占满剩余高度），下面是图例，图例不压地图。 */
+.hud-map-wrap {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   border: var(--border-hairline) solid var(--c-border-strong);
   border-radius: var(--r-md);
   background: var(--c-scrim);
 }
 
-.hud-map__ground {
+.hud-map {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+/* 地表材质（烘焙产物 ground 层）：默认材质铺满，区域填色，路线按宽度描边；认不出的材质用地面底色。 */
+.hud-map__ground,
+.hud-map__area {
   fill: var(--world-ground);
-  opacity: 0.55;
+}
+
+.hud-map__path {
+  fill: none;
+  stroke: var(--world-ground);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-map__ground[data-material="grass"],
+.hud-map__area[data-material="grass"] {
+  fill: var(--world-mat-grass);
+}
+
+.hud-map__ground[data-material="dirt"],
+.hud-map__area[data-material="dirt"] {
+  fill: var(--world-mat-dirt);
+}
+
+.hud-map__ground[data-material="stone"],
+.hud-map__area[data-material="stone"] {
+  fill: var(--world-mat-stone);
+}
+
+.hud-map__ground[data-material="shallow_water"],
+.hud-map__area[data-material="shallow_water"] {
+  fill: var(--world-mat-shallow-water);
+}
+
+.hud-map__path[data-material="grass"] {
+  stroke: var(--world-mat-grass);
+}
+
+.hud-map__path[data-material="dirt"] {
+  stroke: var(--world-mat-dirt);
+}
+
+.hud-map__path[data-material="stone"] {
+  stroke: var(--world-mat-stone);
+}
+
+.hud-map__path[data-material="shallow_water"] {
+  stroke: var(--world-mat-shallow-water);
+}
+
+/* 阻挡：岩色实心，与地表区分。 */
+.hud-map__blocker {
+  fill: var(--world-blocker);
+  stroke: var(--c-ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .hud-map__safe {
@@ -406,12 +468,19 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* 其他玩家：中立色方块；怪物：怪物色菱形。描深色边，压在地表上也看得清。 */
 .hud-map__player {
   fill: var(--rel-neutral);
+  stroke: var(--c-ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .hud-map__monster {
   fill: var(--rel-monster);
+  stroke: var(--c-ink);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 /* 刷怪池：怪物色的半透明实心圆，与虚线描边的安全区区分开。 */
@@ -423,16 +492,71 @@
   vector-effect: non-scaling-stroke;
 }
 
-.hud-map__self circle {
-  fill: none;
-  stroke: var(--rel-self);
-  stroke-width: 2;
+/* 自己：带朝向的箭头。 */
+.hud-map__arrow {
+  fill: var(--rel-self);
+  stroke: var(--c-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.hud-map__self .hud-map__self-core {
-  fill: var(--rel-self);
-  stroke: none;
+/* 图例：小地图框内、地图下方，两行；每项前的小标记与地图上的同一套样式。 */
+.hud-map__legend {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-top: var(--border-hairline) solid var(--c-gold-faint);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+  pointer-events: none;
+}
+
+.hud-map__legend-row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.hud-map__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  white-space: nowrap;
+}
+
+.hud-map__legend-item::before {
+  content: "";
+  flex: none;
+  width: var(--sp-2);
+  height: var(--sp-2);
+}
+
+.hud-map__legend-item[data-legend="camp"]::before {
+  border: var(--border-hairline) dashed var(--risk-safe);
+  border-radius: var(--r-pill);
+}
+
+.hud-map__legend-item[data-legend="spawn"]::before {
+  border: var(--border-hairline) solid var(--rel-monster);
+  border-radius: var(--r-pill);
+  background: var(--c-gold-faint);
+}
+
+.hud-map__legend-item[data-legend="monster"]::before {
+  background: var(--rel-monster);
+  clip-path: var(--shape-diamond);
+}
+
+.hud-map__legend-item[data-legend="player"]::before {
+  background: var(--rel-neutral);
+}
+
+.hud-map__legend-item[data-legend="self"]::before {
+  background: var(--rel-self);
+  clip-path: polygon(100% 50%, 0 100%, 25% 50%, 0 0);
 }
 
 /* 网络横幅（UI-HUD-009）：断线时才出现，在目标框下方 */
