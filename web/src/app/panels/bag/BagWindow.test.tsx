@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { rid } from "../../../assets/manifest";
 import { tb } from "../../../i18n/bag";
 import { BagWindow, type BagWindowProps } from "./BagWindow";
 import type { BagItem, BagView } from "./bag-model";
@@ -46,6 +47,12 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
     expect(grid.querySelectorAll(".ui-slot")).toHaveLength(70);
     expect(grid.querySelectorAll(".ui-slot[data-state='ready']")).toHaveLength(3);
     expect(grid.querySelectorAll("[data-badge='locked']")).toHaveLength(1);
+  });
+
+  it("物品格按资源 ID 显示物品图标（不是空框），图标的无障碍名是物品名", () => {
+    open({ bag: { ...BAG, items: [item("1", { name: "青锋剑", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001") })] } });
+    const icon = within(screen.getByTestId("bag-grid")).getByRole("img", { name: "青锋剑" });
+    expect(icon.closest(".ui-slot")).not.toBeNull();
   });
 
   it("按品类筛选只显示该品类；筛选中不画空格", () => {

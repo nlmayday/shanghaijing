@@ -1,16 +1,19 @@
-/* 背包窗口外壳（UI-BAG-001）：上为容量与满格提示，中为搜索与品类标签，下为八列格子（超出可滚动）。 */
+/* 背包窗口外壳（UI-BAG-001）：定高窗口（默认落点在小地图下方、技能栏右边）。
+   上为容量与满格提示，中为搜索与品类标签，下为六列格子，占满剩余高度、超出在格子区里滚动。 */
 .bag {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
+  min-height: 0;
 }
 
 .bag__capacity {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-1) var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
+  gap: 0 var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-md);
   background: var(--c-glass-light);
@@ -37,6 +40,7 @@
 }
 
 .bag__expand {
+  flex-basis: 100%;
   color: var(--c-text);
 }
 
@@ -62,6 +66,33 @@
   gap: var(--sp-2);
 }
 
+/* 搜索框的标签只留给读屏（提示文字已说明用途），省一行高度给格子区。 */
+.bag .ui-textfield__label {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 标签页与其内容区跟着窗口高度伸缩，格子区在里面滚动。 */
+.bag .ui-tabs,
+.bag .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 窄窗口里的品类标签：五个一行放得下，不竖排折字。 */
+.bag .ui-tab {
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-body);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
 .bag__note {
   margin: 0 0 var(--sp-2);
   color: var(--c-text-dim);
@@ -69,11 +100,37 @@
 
 .bag__grid {
   display: grid;
-  grid-template-columns: repeat(8, var(--touch-min));
+  flex: 1;
+  grid-template-columns: repeat(6, var(--touch-min));
+  grid-auto-rows: var(--touch-min);
+  align-content: start;
   gap: var(--sp-1);
-  max-height: calc(var(--touch-min) * 5 + var(--sp-1) * 4);
+  min-height: 0;
   overflow-y: auto;
   padding-right: var(--sp-1);
+  scrollbar-gutter: stable;
+}
+
+/* 滚动条常显（macOS 默认的浮动滚动条不滚就看不见）：WebKit 系画成古铜色细条，其他浏览器用标准属性。 */
+.bag__grid::-webkit-scrollbar {
+  width: var(--sp-2);
+}
+
+.bag__grid::-webkit-scrollbar-track {
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+}
+
+.bag__grid::-webkit-scrollbar-thumb {
+  border-radius: var(--r-pill);
+  background: var(--c-gold-deep);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .bag__grid {
+    scrollbar-color: var(--c-gold-deep) var(--c-surface);
+    scrollbar-width: thin;
+  }
 }
 
 .bag__filter-empty {

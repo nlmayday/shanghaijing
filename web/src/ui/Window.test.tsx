@@ -13,11 +13,15 @@ describe("窗口位置夹取（纯函数）", () => {
     expect(clampWindow({ x: 100, y: 80 }, { width: 300, height: 200 }, view, 48)).toEqual({ x: 100, y: 80 });
   });
 
-  it("拖出左、右、下边时至少留 minVisible 像素在视口内；标题栏不能拖出上边", () => {
-    expect(clampWindow({ x: -500, y: 80 }, { width: 300, height: 200 }, view, 48).x).toBe(-252);
-    expect(clampWindow({ x: 1500, y: 80 }, { width: 300, height: 200 }, view, 48).x).toBe(1232);
+  it("标题栏整条不能拖出视口：左右不出边；上边不出；下边至少留标题栏高度（minVisible）", () => {
+    expect(clampWindow({ x: -500, y: 80 }, { width: 300, height: 200 }, view, 48).x).toBe(0);
+    expect(clampWindow({ x: 1500, y: 80 }, { width: 300, height: 200 }, view, 48).x).toBe(980);
     expect(clampWindow({ x: 100, y: 900 }, { width: 300, height: 200 }, view, 48).y).toBe(672);
     expect(clampWindow({ x: 100, y: -40 }, { width: 300, height: 200 }, view, 48).y).toBe(0);
+  });
+
+  it("窗口比视口还宽时贴左边", () => {
+    expect(clampWindow({ x: 200, y: 80 }, { width: 1400, height: 200 }, view, 48).x).toBe(0);
   });
 });
 

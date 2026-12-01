@@ -11,7 +11,8 @@ import { CreateCharacterScreen } from "../panels/roster/CreateCharacterScreen";
 import { RosterScreen } from "../panels/roster/RosterScreen";
 import { character } from "../panels/roster/test-helpers";
 import { SAMPLE_MAP, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
-import { BAG, CHARACTER } from "./gallery-panel-samples";
+import { BAG_FULLER, CHARACTER } from "./gallery-panel-samples";
+import { defaultWindowRect, designToViewport, type WindowId } from "../panels/window-layout";
 import { BagWindow } from "../panels/bag/BagWindow";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
 import "./gallery.css";
@@ -32,20 +33,15 @@ function windowParam(hash: string): string | null {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
 }
 
-/** HUD 设计视口（单位）；窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），初始位置按单位换成像素。 */
-const HUD_DESIGN = { width: 1280, height: 720 } as const;
-
-function designToPx(x: number, y: number): { x: number; y: number } {
-  const scale = Math.min(window.innerWidth / HUD_DESIGN.width, window.innerHeight / HUD_DESIGN.height);
-  return { x: Math.round(x * scale), y: Math.round(y * scale) };
-}
-
+/** 窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"）；默认落点取 window-layout（避开常驻 HUD）。 */
 function PreviewPanels(): ReactElement {
+  const view = { width: window.innerWidth, height: window.innerHeight };
+  const at = (id: WindowId): { x: number; y: number } => designToViewport(defaultWindowRect(id), view);
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
-        <CharacterWindow phase="ready" character={CHARACTER} initial={designToPx(24, 112)} onClose={noop} />
-        <BagWindow phase="ready" bag={BAG} initial={designToPx(826, 100)} onClose={noop} onGoWarehouse={noop} onGoSell={noop} />
+        <CharacterWindow phase="ready" character={CHARACTER} initial={at("character")} onClose={noop} />
+        <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} />
       </WindowStack>
     </div>
   );
