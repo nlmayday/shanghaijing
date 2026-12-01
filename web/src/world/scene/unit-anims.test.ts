@@ -12,6 +12,8 @@ const start = (casterId: bigint, skillId: string, windupMs: number) => ({
   commitAtMs: windupMs,
   recoveryMs: 0,
   windupRemainingMs: windupMs,
+  commitAtUnixMs: 0,
+  recoveryEndUnixMs: 0,
 });
 
 describe("单位动作状态（每个实体一份）", () => {

@@ -14,6 +14,9 @@ export interface CastEventTimes {
   readonly commitAtMs: number;
   readonly recoveryMs: number;
   readonly windupRemainingMs: number;
+  /** P1-S07：服务端给的绝对提交时刻与后摇结束时刻（Unix 毫秒）；0 或缺省表示没有。 */
+  readonly commitAtUnixMs?: number;
+  readonly recoveryEndUnixMs?: number;
 }
 
 /** 一次出招在本地时钟上的时刻。 */
@@ -78,8 +81,16 @@ export function castTimingOf(t: AbsCastTimes, style: CastStyle, toLocal: (unixMs
   return { style, startMs: commitMs - t.windupMs, commitMs, endMs };
 }
 
-/** 现有协议的入口：收到 CastStarted 的本地时刻 receivedAtMs → 起手、挥出、收招结束的本地时刻。 */
-export function castTiming(ev: CastEventTimes, receivedAtMs: number, style: CastStyle): CastTiming {
+/**
+ * CastStarted → 起手、挥出、收招结束的本地时刻。有服务端绝对时刻（P1-S07）且给了换算函数时直接用它们；
+ * 否则按收到时刻 receivedAtMs 推算（旧算法）。
+ */
+export function castTiming(ev: CastEventTimes, receivedAtMs: number, style: CastStyle, toLocal?: (unixMs: number) => number): CastTiming {
+  const commitAtUnixMs = ev.commitAtUnixMs ?? 0;
+  if (toLocal !== undefined && commitAtUnixMs > 0) {
+    const recoveryEndUnixMs = Math.max(commitAtUnixMs, ev.recoveryEndUnixMs ?? 0);
+    return castTimingOf({ windupMs: ev.windupMs, commitAtUnixMs, recoveryEndUnixMs }, style, toLocal);
+  }
   return castTimingOf(legacyCastTimes(ev, receivedAtMs), style);
 }
 

@@ -2,7 +2,7 @@
 // P1 v0.1 另给出单位动作事实（施放者起手与收招）与命中的来源、暴击（打击感据此选参数）。
 // 只读事件，不改状态层、不算伤害；技能没有表现键时命中走默认键，施放与区域不出。
 import type { WorldEvent } from "../../gen/shj/v1/world_pb";
-import { CastOutcome, type WarningShape } from "../../gen/shj/v1/world_combat_pb";
+import { CastOutcome, HitWeight, type WarningShape } from "../../gen/shj/v1/world_combat_pb";
 import type { HitStrength } from "./anim";
 import config from "./fx-config.json";
 import { fxKeysOf } from "./skill-fx";
@@ -26,6 +26,9 @@ export type CastFact =
       readonly commitAtMs: number;
       readonly recoveryMs: number;
       readonly windupRemainingMs: number;
+      /** P1-S07 绝对时刻（Unix 毫秒），0 表示没有。 */
+      readonly commitAtUnixMs: number;
+      readonly recoveryEndUnixMs: number;
     }
   | { readonly kind: "cancel"; readonly casterId: bigint };
 
@@ -55,10 +58,12 @@ const heavyKeys: ReadonlySet<string> = new Set(config.heavyKeys);
 const ABORTED: ReadonlySet<CastOutcome> = new Set([CastOutcome.CANCELLED, CastOutcome.INTERRUPTED, CastOutcome.ABORTED]);
 
 /**
- * 受击档位（顿帧、震屏、后仰据此选参数）。P1-S07 合入后改读 DamageDealt.hit_weight（LIGHT/HEAVY，
- * 服务端规则：s1、s2 与所有暴击为 HEAVY），只改这一处；现在用暴击与重击表现键（s1、s2 的命中键）顶替，结果相同。
+ * 受击档位（顿帧、震屏、后仰据此选参数）：按服务端 DamageDealt.hit_weight（P1-S07，LIGHT/HEAVY），客户端不自己判断；
+ * 服务端没给（UNSPECIFIED，旧服务端或模拟源）时退回“暴击或重击表现键为重”。
  */
-export function hitStrengthOf(critical: boolean, impactKey: string): HitStrength {
+export function hitStrengthOf(weight: HitWeight, critical: boolean, impactKey: string): HitStrength {
+  if (weight === HitWeight.HEAVY) return "heavy";
+  if (weight === HitWeight.LIGHT) return "light";
   return critical || heavyKeys.has(impactKey) ? "heavy" : "light";
 }
 
@@ -76,6 +81,8 @@ function castFactOf(v: CastStarted): CastFact {
     commitAtMs: v.commitAtMs,
     recoveryMs: v.recoveryMs,
     windupRemainingMs: v.windupRemainingMs,
+    commitAtUnixMs: Number(v.commitAtUnixMs),
+    recoveryEndUnixMs: Number(v.recoveryEndUnixMs),
   };
 }
 
@@ -130,7 +137,7 @@ export function createCueBuilder(ctx: CueContext): CueBuilder {
 
   const onDamage = (v: DamageDealt, tick: bigint): CueOutput => {
     const key = fxKeysOf(v.skillId)?.impact ?? config.defaultImpactKey;
-    const strength = hitStrengthOf(v.critical, key);
+    const strength = hitStrengthOf(v.hitWeight, v.critical, key);
     const hits = [{ targetId: v.targetEntityId, sourceId: v.sourceEntityId, strength, critical: v.critical }];
     const at = ctx.positionOf(v.targetEntityId);
     if (at === null) return { cues: [], hits, casts: [] };

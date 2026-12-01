@@ -99,7 +99,7 @@ describe("createCueBuilder", () => {
 describe("动作与打击感事实（P1 v0.1）", () => {
   it("施法开始给出施放者动作时刻，施放提示带离提交还剩的毫秒", () => {
     const out = builder().onEvent(cast("qmj_s1"), 1n);
-    expect(out.casts).toEqual([{ kind: "start", casterId: SELF, targetId: ENEMY, skillId: "qmj_s1", windupMs: 800, commitAtMs: 0, recoveryMs: 0, windupRemainingMs: 0 }]);
+    expect(out.casts).toEqual([{ kind: "start", casterId: SELF, targetId: ENEMY, skillId: "qmj_s1", windupMs: 800, commitAtMs: 0, recoveryMs: 0, windupRemainingMs: 0, commitAtUnixMs: 0, recoveryEndUnixMs: 0 }]);
     expect(out.cues[0]?.commitInMs).toBe(0);
   });
 
