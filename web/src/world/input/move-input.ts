@@ -34,6 +34,9 @@ const KEY_DIRS: Readonly<Record<string, Vec>> = {
 
 export const isMoveKey = (code: string): boolean => code in KEY_DIRS;
 
+/** 移动键位（设置页快捷键列表显示用）。 */
+export const MOVE_KEYS: readonly string[] = Object.keys(KEY_DIRS);
+
 export interface MoveInputDeps {
   readonly now: () => number;
   readonly emit: (intent: MoveIntent) => void;

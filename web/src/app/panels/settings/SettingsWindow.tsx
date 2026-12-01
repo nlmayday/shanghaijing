@@ -11,6 +11,7 @@ import { SETTING_DEFS, SETTINGS_SCREEN, SETTINGS_TABS, resetPlan, valueOf, type 
 import type { DeviceSettingsStore } from "./settings-store";
 import { SettingRow } from "./SettingRow";
 import { SettingsReset } from "./SettingsReset";
+import { HotkeyList } from "./HotkeyList";
 import "./settings.css";
 
 const SIZE = WINDOW_SIZE.settings;
@@ -96,7 +97,10 @@ function CategoryPage(props: CategoryProps): ReactElement {
           {tset("loc.ui.settings.account_error", { reason: props.accountError })}
         </p>
       ) : null}
-      <ul className="settings__list">{defs.map(rowOf)}</ul>
+      <div className="settings__scroll">
+        <ul className="settings__list">{defs.map(rowOf)}</ul>
+        {props.category === "controls" ? <HotkeyList /> : null}
+      </div>
       <div className="settings__foot">
         <p className="settings__legend">{tset("loc.ui.settings.scope_legend")}</p>
         {/* 本地动作（只打开确认框），不是服务器按钮，用通用按钮的样式。 */}

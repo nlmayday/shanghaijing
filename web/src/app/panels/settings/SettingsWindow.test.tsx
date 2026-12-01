@@ -70,6 +70,22 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(row("joystick")).toBeNull();
   });
 
+  it("操作分类有快捷键只读列表（没有改键输入），并说明改键后续开放", () => {
+    open();
+    goTab("controls");
+    const list = within(win()).getByTestId("settings-hotkeys");
+    expect(within(list).getAllByRole("row").length).toBeGreaterThanOrEqual(15);
+    expect(list.querySelector("input, select, button")).toBeNull();
+    expect(win().textContent).toContain(tset("loc.ui.settings.hotkeys.rebind_later"));
+  });
+
+  it("镜头档位标“试用”", () => {
+    open();
+    goTab("camera");
+    const row = win().querySelector("[data-setting='camera_preset']");
+    expect(row?.textContent).toContain(tset("loc.ui.settings.trial"));
+  });
+
   it("账号同步的项只报告意图，本地显示不变，等服务端给新值", () => {
     const p = open({ initialTab: "controls" });
     fireEvent.click(toggle("auto_attack"));
