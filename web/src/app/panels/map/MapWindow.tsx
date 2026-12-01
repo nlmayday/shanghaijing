@@ -13,6 +13,9 @@ import "./map.css";
 
 const SIZE = WINDOW_SIZE.map;
 
+/** 加载、错误、禁用时窗口的最小高度（设计单位）。 */
+const STATUS_MIN_HEIGHT_U = 200;
+
 export interface MapWindowProps {
   readonly phase: "loading" | "ready" | "error" | "disabled";
   readonly world: WorldMapView;
@@ -35,13 +38,15 @@ export interface MapWindowProps {
 }
 
 export function MapWindow(props: MapWindowProps): ReactElement {
-  const common = { title: tm("loc.ui.map.title"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const base = { title: tm("loc.ui.map.title"), initial: props.initial, widthU: SIZE.w, inline: props.inline ?? false, onClose: props.onClose } as const;
+  // 就绪时按地图尺寸定高（切换世界、区域两页不跳动）；加载、错误、禁用只有一句说明，按内容定高，不留大片空白。
+  const common = { ...base, minHeightU: STATUS_MIN_HEIGHT_U, maxHeightU: SIZE.h } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading") return <Window {...common} view="loading" />;
   return (
-    <Window {...common} view="ready">
+    <Window {...base} heightU={SIZE.h} view="ready">
       <MapBody {...props} />
     </Window>
   );
