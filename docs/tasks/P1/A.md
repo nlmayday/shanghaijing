@@ -261,18 +261,19 @@
   - 完成标准：测试通过；`content` 包拿不到世界循环的内部类型（导入方向检查保证）；`BenchmarkBehaviorDispatch` 单次分发的额外开销不超过 200 纳秒（工程初值，按实测复核）
   - 交付说明：战斗上下文是 `world/scene` 的 `kctx`（只交出 `api` 类型，每次钩子调用从场景的栈取，不分配）。时机：`cast.Gate`（施放机全部检查通过后）调 `Validate`，`*api.Rejection` 经 `world/combat.RejectCode` 回码，其他错误回 `INTERNAL`；提交点先由内核施加配置里落在施法者身上的效果与地面区域，再调 `OnCommit`，再按 A10 的选取顺序逐目标调 `OnHit`（通用行为即 `SettleDefault`：伤害走 A11 结算器，再施加落在目标身上的效果），弹道在落地时调 `OnHit`；施放结束（任何结果）调 `OnEnd`。同一 tick 的提交按实体 ID 顺序。钩子出错或崩溃（`recover`）：该次施放以 `ABORTED`、`interrupt_reason=BEHAVIOR_FAILED` 结束，`OnEnd` 收到 `CastFailed`，记错误日志（`scene.Config.Log`）并计入 `BehaviorFailures()`，循环继续。效果容器（`entity.Combat.Effects`，接管原 `entity.Dot`，他方请求 A14）：叠加走 `combat.StackStatus`，持续伤害锁快照走 `combat.NewDot`/`RefreshDot`/`DotTick`（跳的种子仍为 `Seq<<16 + 跳序`），护盾走 `combat.ResolveShield`（单盾上限、同类取高、总容量在公式库）；处理器效果按 `handler_id` 调 `OnApply`/`OnTick`/`OnExpire`，`Sources` 汇成一个属性提供者整体重算（下一 tick 生效）；条件标签取 `TARGET_HAS_<状态>`（目标带该状态时成立）。通用行为放置效果的规则同时间轴绑定：护盾、霸体、增益、门派资源落施法者，持续伤害、印记、控制与无状态的处理器效果落目标，无状态的持续伤害是提交点的地面区域（以预警形状为区域）；控制类状态 P1 不施加（需控制管线，P2）；`handler_id` 未注册的效果通用行为跳过。位移：`DASH` 朝瞄准点、`DASH_TO_TARGET` 朝目标，取技能 `displacement_m` 与单次位移上限（终式取长位移上限）的较小者，路径被挡或终点不可站立返回 `ErrDestinationBlocked` 不移动，成功经 `Scene.Place`（不扣位移预算）。霸体是标签：`Scene.Interrupt` 遇 `SUPER_ARMOR` 不打断。`AddSchoolResource` 只接受 `SCHOOL_RESOURCE` 状态、层数夹在 `max_stacks`，到 0 即消耗，实例无到期时间。地面区域与施放者所在安全区：站在安全区内的目标不被区域命中。`cast.CheckRegistry(src, reg)` 报出未注册的 `behavior_id`/`handler_id`（未接进启动与 data-check，见合同变更）。事件流：`scene.Config.Events` 按内核顺序收 `combat.effect.applied`、`combat.damage.applied`、`combat.skill.resolved` 与模块 `Emit`。实测（开发本机）：`BenchmarkBehaviorDispatch` 约 9 纳秒、零分配
 
-- [ ] **P1-A18 `combattest` 夹具**（M；依赖 P1-A17）
+- [x] **P1-A18 `combattest` 夹具**（M；依赖 P1-A17）
   - 依据：`docs/tasks/README.md`§5“确定性”；`02_requirements/05`§14；FR-CBT-006；`docs/architecture/test-range.md`§4；`docs/architecture/combat-and-items.md`§7
   - 测试先行：
-    - [ ] 同一份脚本、同一种子跑两次，事件流水逐条相同
-    - [ ] 同一份脚本在夹具里和在真实地图循环的单元环境里结算结果相同（两边用的是同一套结算代码）
-    - [ ] 夹具不需要数据库、Redis 和网络
+    - [x] 同一份脚本、同一种子跑两次，事件流水逐条相同
+    - [x] 同一份脚本在夹具里和在真实地图循环的单元环境里结算结果相同（两边用的是同一套结算代码）
+    - [x] 夹具不需要数据库、Redis 和网络
   - 实现：
-    - [ ] 能直接执行试验场保存的用例文件（P0-S08 的格式），期望里写“等于公式库结果”的由夹具现算
-    - [ ] 一行建施法者（门派、节点、功法、装备、兽魂，可直接用标准构筑），一行放木桩或指定怪物模板
-    - [ ] 施放技能、推进毫秒、断言伤害、状态、位置、资源和事件
-    - [ ] 木桩可设生命、防御、是否还手、是否移动
+    - [x] 能直接执行试验场保存的用例文件（P0-S08 的格式），期望里写“等于公式库结果”的由夹具现算
+    - [x] 一行建施法者（门派、节点、功法、装备、兽魂，可直接用标准构筑），一行放木桩或指定怪物模板（装备、兽魂、标准构筑随 TR-07/08/05，P2/P3，见合同变更）
+    - [x] 施放技能、推进毫秒、断言伤害、状态、位置、资源和事件
+    - [x] 木桩可设生命、防御、是否还手、是否移动
   - 完成标准：写一个技能的完整测试不超过 15 行；`go test ./internal/content/...` 离线可跑
+  - 交付说明：`combattest.New(tb, Options)` 从正式 `data/config`（`ConfigDir` 可换，每目录每进程只加载一次）按 `world.Runtime` 的方式装一个场景：施放机（调试解锁开、试验场实例，技能不受解锁限制，不在技能栏的技能施放时自动加入）、A11 结算器、战斗状态、A17 效果容器与 `Options.Registry` 的模块、怪物 AI，平地试验场，`Downlink` 只收错误回复。时间从 0 起，`Cast` 在当前时刻生效（被拒即以错误码让测试失败），`Advance` 按 `world_runtime.tick_hz` 逐 tick 依循环的阶段顺序推进。`Options.Seed` 把种子异或进战斗事件 ID（0 即线上的流）；`Options.Behaviors` 在配置之上设 `behavior_id`（键进配置前试模块）。`Caster`：门派默认 `qmj`、节点默认最低、功法默认门派第一个；`Band` 非空让测试失败（TR-05，P3）。`Dummy`：生命默认节点标准生命，设防御；`FightsBack`/`Moves` 时以怪物模板 `m101` 的普攻与移速出手、走动（回位圈放大），否则是 A13 的木桩。`Monster` 按模板放怪（AI 开）。观察：`HP`/`MP`/`Position`/`Stacks`/`CooldownEnd`，`Hits` 取自场景战斗日志，`Events` 取自 A17 事件流；`AssertFormula` 用结算记录的输入（`resolve.Detail` 新增 `In`，持续伤害为 `Tick`/`Dot`）重调 `combat.ResolveHit`/`DotTick` 逐字段比对。`RunCase` 执行 P0-S08 用例：木桩与怪物目标、内联或引用的装配（门派、节点、功法、技能栏、状态）、`cast`/`move`/`wait`/`apply_status` 脚本、无敌/无限资源/无冷却控制、伤害的等于公式库（`ResolveHit`、无护盾的 `ApplyDamage`）、具体值、`dps`/`damage_taken`/`duration_ms`/`kill_time_ms` 范围与状态断言（可带 `at_ms`）；配置哈希或公式版本不符按 `on_mismatch` 提示或失败；玩家镜像、装备、兽魂、标准构筑、出手策略、强制暴击、治疗类期望让测试失败并写明归属任务。场景新增 `Scene.ApplyStatus`（TR-09 挂状态）。`internal/content` 下目前没有测试；夹具自测在 `world/combat/combattest`，不连数据库、Redis 与网络
 
 - [ ] **P1-A19 私有试验场实例**（S；依赖 P1-A02、P1-A13、P1-S06）
   - 依据：`docs/tasks/README.md`§7；`05_technology/01`§3 第 2 条；FR-WORLD-001；`docs/architecture/test-range.md` 的 TR-01、TR-02、TR-22

@@ -7,11 +7,17 @@
 // A skill test is meant to fit in about 15 lines:
 //
 //	f := combattest.New(t, combattest.Options{Registry: reg})
-//	me := f.Caster(combattest.CasterSpec{Class: "qingming", Manual: "qm_sha"})
-//	dummy := f.Dummy(combattest.DummySpec{At: api.Vec2{X: 3000}})
-//	f.Cast(me, "qm_duanyue", combattest.Aim{Target: dummy})
+//	me := f.Caster(combattest.CasterSpec{Class: "qmj", Node: 3, Skills: []api.SkillID{"qmj_s1"}})
+//	dummy := f.Dummy(combattest.DummySpec{At: api.Vec2{X: 2000}})
+//	f.Cast(me, "qmj_s1", combattest.Aim{Target: dummy})
 //	f.Advance(650)
 //	f.AssertFormula(f.Hits()[0])
+//
+// The scene is built like a live map's (cast machine, resolver, combat
+// state, effect container, the registry's modules, monster AI) on a flat
+// test-range arena from the formal data/config, so the swordsman's skills
+// run with their real rows. Time starts at 0; a Cast takes effect at the
+// current time and Advance runs every tick due, in the loop's phase order.
 //
 // Every method fails the test (tb.Fatalf) on fixture errors instead of
 // returning them, so tests stay short.
@@ -35,6 +41,9 @@ type Options struct {
 	ConfigDir string
 	// Seed fixes RNG_COMBAT for the run (TR-21).
 	Seed uint64
+	// Behaviors sets skills.behavior_id on top of the configuration, for
+	// trying a module before its key is in data/config (P1-A18).
+	Behaviors map[api.SkillID]api.BehaviorID
 }
 
 // CasterSpec builds a player caster. Band applies a standard build
@@ -71,6 +80,8 @@ type Hit struct {
 	Source api.EntityID
 	Ref    api.SettleRef
 	Report api.DamageReport
+	// idx is the hit's place in the fixture's log (its recorded inputs).
+	idx int
 }
 
 // Event is one entry of the fixture's event stream, in kernel order.
@@ -112,11 +123,18 @@ type Fixture interface {
 	RunCase(path string)
 }
 
-// New returns a fixture. Until P1-A18 lands it fails the test: a content
-// test must not pass against an empty fixture.
+// New returns a fixture on the configuration of opts.ConfigDir (loaded
+// once per directory and process). It needs no database, Redis or
+// network.
 func New(tb testing.TB, opts Options) Fixture {
 	tb.Helper()
-	_ = opts
-	tb.Fatalf("combattest: fixture not implemented yet (P1-A18)")
-	return nil
+	return newFixture(tb, opts, false)
+}
+
+// newLoop is a fixture whose scene a real zone.Zone drives on a fake clock
+// (casts are posted and run at the next tick): the fixture-versus-loop
+// equivalence test uses it.
+func newLoop(tb testing.TB, opts Options) Fixture {
+	tb.Helper()
+	return newFixture(tb, opts, true)
 }

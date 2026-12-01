@@ -310,6 +310,31 @@ func (s *Scene) emitApplied(t zone.Tick, src, tgt *entity.Entity, effect, status
 		Status: api.StatusID(status), Stacks: after})
 }
 
+// ApplyStatus puts stacks layers of status on tgt from src for dur (0: no
+// expiry), stacked by the dictionary rule: the test range's status tool
+// (TR-09) and combattest. Control statuses are refused like everywhere in
+// P1.
+func (s *Scene) ApplyStatus(t zone.Tick, src, tgt *entity.Entity, status string, stacks int, dur num.Millis) error {
+	s.begin(t)
+	sd, ok := s.statusDef(status)
+	if !ok {
+		return fmt.Errorf("scene: unknown status %q", status)
+	}
+	if isControl(sd.Category) {
+		return errControlLater
+	}
+	inst := entity.Effect{Effect: status, Status: status, Source: src.ID, Stacks: max(stacks, 1), AppliedAt: t.At}
+	if dur > 0 {
+		inst.ExpiresAt = t.At + dur
+	}
+	before, after, err := s.addInstance(tgt, inst)
+	if err != nil {
+		return err
+	}
+	s.emitApplied(t, src, tgt, status, status, dur, before, after, true)
+	return nil
+}
+
 // event hands one entry to the combat event stream.
 func (s *Scene) event(t zone.Tick, ev api.Event) {
 	if s.cfg.Events != nil {

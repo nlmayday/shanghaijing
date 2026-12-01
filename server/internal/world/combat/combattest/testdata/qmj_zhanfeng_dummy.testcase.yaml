@@ -1,0 +1,30 @@
+# combattest 自测用例：节点 3 剑修对防御 60 的木桩放一次斩风，伤害等于公式库结果，木桩不带破绽。
+kind: testcase
+id: combattest.qmj_zhanfeng_dummy
+note: P1-A18 夹具自测
+config:
+  config_hash: "0000000000000000000000000000000000000000000000000000000000000000"
+  formula_version: combat.v1
+  on_mismatch: warn
+arena:
+  scene_type: PVE
+  targets:
+    - {name: dummy, kind: dummy, hp: 100000, def: 60, fights_back: false, moves: false, distance_mm: 2000}
+loadout:
+  inline:
+    kind: loadout
+    id: combattest.qmj_node3
+    test_mark: true
+    class_id: qmj
+    node: 3
+    manual_id: qmj_sha
+    skill_bar: [qmj_a1]
+seed: 20261201
+script:
+  actions:
+    - {at_ms: 0, op: cast, skill_id: qmj_a1, target: dummy}
+    - {at_ms: 1000, op: wait}
+expect:
+  - select: {event: damage, index: 0, target: dummy, field: hp_damage}
+    equals_formula: combat.ResolveHit
+  - {status: flaw, target: dummy, present: false}

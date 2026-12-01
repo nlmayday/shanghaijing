@@ -68,6 +68,14 @@ type Detail struct {
 	// HPAfter and ShieldAfter are the target's HP and total shield after
 	// the hit.
 	HPAfter, ShieldAfter int64
+	// In is the exact formula input of a direct hit (conditioned panels,
+	// row values, seed; buffers cleared), so a replay or a "等于公式库结果"
+	// check recomputes from it (rule D2, P1-A18). A periodic tick carries
+	// Tick and Dot instead.
+	In       combat.HitInput
+	Periodic bool
+	Tick     combat.DotTickInput
+	Dot      combat.DotInstance
 }
 
 // Clone returns a copy that owns its step and roll slices.
@@ -122,16 +130,18 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 	}
 	c := in.Contract
 	r.lazy.reset(!c.Blockable)
-	hit, err := combat.ResolveHit(r.cfg.Combat, combat.HitInput{
+	hin := combat.HitInput{
 		EventID: in.EventID, HitSeq: in.HitSeq, Attacker: atk, Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
 		Skill: c.SkillID, Coefficient: c.Coefficient, FlatDamage: c.FlatValue, DamageType: c.DamageType,
 		Scene: in.Scene, Blockable: c.Blockable, CanCrit: !in.NoCrit, StepBuf: r.steps, RollBuf: r.rolls,
-	}, &r.lazy)
+	}
+	hit, err := combat.ResolveHit(r.cfg.Combat, hin, &r.lazy)
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", c.SkillID, in.Attacker.ID, in.Target.ID, err)
 	}
+	hin.StepBuf, hin.RollBuf = nil, nil
 	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker.ID, Target: in.Target.ID, Skill: c.SkillID,
-		DamageType: c.DamageType, Scene: in.Scene, Hit: hit}, in.Target)
+		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, In: hin}, in.Target)
 }
 
 // TickInput is one tick of a damage-over-time effect on Target: the
@@ -156,13 +166,13 @@ func (r *Resolver) Tick(in TickInput) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	hit, err := combat.DotTick(r.cfg.Combat, *in.Dot, combat.DotTickInput{Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(),
-		Scene: in.Scene, EventID: in.EventID, Seq: in.HitSeq}, r.cfg.Streams)
+	tin := combat.DotTickInput{Target: tgt, TargetAnchors: in.Target.Attrs.Anchors(), Scene: in.Scene, EventID: in.EventID, Seq: in.HitSeq}
+	hit, err := combat.DotTick(r.cfg.Combat, *in.Dot, tin, r.cfg.Streams)
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: DOT %s %d→%d: %w", in.Dot.StatusID, in.Attacker, in.Target.ID, err)
 	}
 	return r.apply(Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker, Target: in.Target.ID, Skill: in.Skill,
-		Scene: in.Scene, Hit: hit}, in.Target)
+		Scene: in.Scene, Hit: hit, Periodic: true, Tick: tin, Dot: *in.Dot}, in.Target)
 }
 
 // apply lands d.Hit on target (shields first, then HP) and completes d.
