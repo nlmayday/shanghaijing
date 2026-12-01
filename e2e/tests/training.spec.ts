@@ -2,7 +2,7 @@
 // （地图源 sp_qh_train，只在 dev/test 加载），选中怪物普攻，目标血条下降（画面上有伤害数字）时
 // 在 1920×1080 与 1280×720 各截一张图到 reports/e2e/（截图时收起调试面板）。账号见 accounts.ts 的“train”。
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { enterWorld as enterAs, ensureCharacter as ensureFor } from "./world-entry";
+import { enterWorld as enterAs, ensureAlive, ensureCharacter as ensureFor } from "./world-entry";
 import { shot, VIEWPORTS } from "./shots";
 import { webBaseURL } from "./targets";
 
@@ -18,7 +18,8 @@ const ARRIVE_M = 3;
 const NEAR_SPOT_M = 11;
 const STEER_MS = 400;
 const WALK_TIMEOUT_MS = 40_000;
-const FIGHT_TIMEOUT_MS = 20_000;
+/** 打出一次伤害的时限：含倒下后复活、走回练功点的时间。 */
+const FIGHT_TIMEOUT_MS = 60_000;
 
 interface Pos {
   readonly x: number;
@@ -65,6 +66,11 @@ async function targetHp(page: Page): Promise<number | null> {
 async function landHit(page: Page): Promise<void> {
   const deadline = Date.now() + FIGHT_TIMEOUT_MS;
   while (Date.now() < deadline) {
+    // 练功点有三只狐灵，站着打木桩会被围殴倒下（2026-12-02 开发机）：倒下就复活、走回练功点再打。
+    if ((await page.getByTestId("hud-self").getAttribute("data-alive")) === "false") {
+      await ensureAlive(page);
+      await walkToSpot(page);
+    }
     if ((await targetHp(page)) === null) await page.getByTestId("hud-slot-target-cycle").getByRole("button").click();
     const before = await targetHp(page);
     await page.keyboard.press("Space");
@@ -88,7 +94,7 @@ async function shotWithoutDebug(page: Page, name: string): Promise<void> {
 }
 
 test("练功点打怪：1920×1080 与 1280×720 各一张有伤害数字的截图（草地、泥路、营地边缘石板）", async ({ page, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await ensureCharacter(request);
   await page.setViewportSize(VIEWPORTS[0].size);
   await enterWorld(page, request);
