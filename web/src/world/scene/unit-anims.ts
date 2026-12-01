@@ -37,7 +37,8 @@ interface Anim {
 }
 
 export interface UnitAnims {
-  cast(fact: Extract<CastFact, { kind: "start" }>, nowMs: number, isPlayer: boolean): void;
+  /** toLocal：服务端 Unix 毫秒 → 本地时刻（P1-S07 绝对时刻用）；不给时按收到时刻推算。 */
+  cast(fact: Extract<CastFact, { kind: "start" }>, nowMs: number, isPlayer: boolean, toLocal?: (unixMs: number) => number): void;
   cancel(casterId: bigint): void;
   hit(targetId: bigint, strength: HitStrength, feel: HitFeel, dir: ScreenDir, nowMs: number): void;
   /** 每帧报告生死：活转死记死亡时刻，死转活清掉。 */
@@ -61,9 +62,9 @@ export function createUnitAnims(): UnitAnims {
     return made;
   };
   return {
-    cast(fact, nowMs, isPlayer) {
+    cast(fact, nowMs, isPlayer, toLocal) {
       const a = of(fact.casterId);
-      a.cast = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer));
+      a.cast = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer), toLocal);
       a.castTarget = fact.targetId;
     },
     cancel(casterId) {

@@ -243,7 +243,10 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
         return;
       }
       const isSelf = store.get().self?.entityId === fact.casterId;
-      anims.cast(fact, nowMs, isSelf || players.has(fact.casterId));
+      // 服务端绝对时刻 → 本地：用状态层的服务端时钟估计（P1-S07）。
+      const offsetMs = store.serverUnixMs(nowMs) - nowMs;
+      const toLocal = offsetMs === -nowMs ? undefined : (unixMs: number): number => unixMs - offsetMs;
+      anims.cast(fact, nowMs, isSelf || players.has(fact.casterId), toLocal);
     },
     setHovered(id) {
       hovered = id;

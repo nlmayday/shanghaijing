@@ -121,3 +121,23 @@ describe("帧与动作回退", () => {
     expect(pickAction("run", has(["run", "stance"]))).toBe("run");
   });
 });
+
+describe("P1-S07 接入：CastStarted 带绝对时刻时优先用它", () => {
+  const ev = { windupMs: 100, commitAtMs: 100, recoveryMs: 150, windupRemainingMs: 100, commitAtUnixMs: 50_100, recoveryEndUnixMs: 50_250 };
+  // 服务端时间 = 本地时间 + 40_000
+  const toLocal = (u: number): number => u - 40_000;
+
+  it("挥出与收招按服务端绝对时刻换成本地时刻，不再按收到时刻推算", () => {
+    const t = castTiming(ev, 999, "swing", toLocal);
+    expect(t.commitMs).toBe(10_100);
+    expect(t.startMs).toBe(10_000);
+    expect(t.endMs).toBeGreaterThanOrEqual(10_250);
+  });
+
+  it("没有绝对时刻（0）或没给换算时退回旧算法", () => {
+    const legacy = castTiming({ ...ev, commitAtUnixMs: 0, recoveryEndUnixMs: 0 }, 1000, "swing", toLocal);
+    // 旧算法：收到时前摇刚开始（剩余 100），挥出在收到后 100 毫秒。
+    expect(legacy.commitMs).toBe(1100);
+    expect(castTiming(ev, 1000, "swing").commitMs).toBe(1100);
+  });
+});
