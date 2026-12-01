@@ -1,0 +1,197 @@
+// 世界页的读数与操作：坐标读调试面板（data-x、data-y），实体、自身、连接、死亡 tick 读只读调试对象 window.__shjDebug
+// （只在开发与 devhost 构建里有）；生命、灵力、目标框读 HUD。断言都读这些，不比截图。
+import { expect, type Page } from "@playwright/test";
+
+export interface Pos {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface DebugSelf extends Pos {
+  readonly id: string;
+  readonly name: string;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly alive: boolean;
+}
+
+export interface DebugEntity extends Pos {
+  readonly id: string;
+  readonly kind: "player" | "monster" | "other";
+  readonly name: string;
+  readonly templateId: string;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly alive: boolean;
+}
+
+export interface DebugDeath {
+  readonly id: string;
+  readonly tick: number;
+}
+
+interface ShjDebug {
+  self(): DebugSelf | null;
+  entities(): readonly DebugEntity[];
+  net(): string;
+  deaths(): readonly DebugDeath[];
+}
+
+declare global {
+  interface Window {
+    __shjDebug?: ShjDebug;
+  }
+}
+
+const NO_PROBE = "页面没有 window.__shjDebug：只有开发与 devhost 构建带它，确认部署的是带调试对象的版本（P1-C14）";
+const STEER_MS = 300;
+const SAMPLE_MS = 100;
+
+export const dist = (a: Pos, b: Pos): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+export async function position(page: Page): Promise<Pos> {
+  const debug = page.getByTestId("world-debug");
+  return { x: Number(await debug.getAttribute("data-x")), y: Number(await debug.getAttribute("data-y")) };
+}
+
+/** 世界会话建好后才挂调试对象（HUD 可能先出现）：最多等这么久。 */
+const PROBE_WAIT_MS = 10_000;
+/** 按固定间隔轮询（默认按帧轮询，世界页渲染繁忙时会被拖住）。 */
+const PROBE_POLL_MS = 100;
+
+async function ensureProbe(page: Page): Promise<void> {
+  const ok = await page
+    .waitForFunction(() => window.__shjDebug !== undefined, undefined, { timeout: PROBE_WAIT_MS, polling: PROBE_POLL_MS })
+    .then(() => true)
+    .catch(() => false);
+  if (!ok) throw new Error(NO_PROBE);
+}
+
+export async function debugSelf(page: Page): Promise<DebugSelf> {
+  await ensureProbe(page);
+  const self = await page.evaluate(() => window.__shjDebug?.self() ?? null);
+  if (self === null) throw new Error("调试对象还没有自身状态（未收到首个快照）");
+  return self;
+}
+
+export async function entities(page: Page): Promise<readonly DebugEntity[]> {
+  await ensureProbe(page);
+  return page.evaluate(() => window.__shjDebug?.entities() ?? []);
+}
+
+export async function deaths(page: Page): Promise<readonly DebugDeath[]> {
+  await ensureProbe(page);
+  return page.evaluate(() => window.__shjDebug?.deaths() ?? []);
+}
+
+export async function monsterById(page: Page, id: string): Promise<DebugEntity | undefined> {
+  return (await entities(page)).find((e) => e.id === id);
+}
+
+/** 自身生命与灵力（HUD 左上数值条，服务端原值）。 */
+export async function selfBars(page: Page): Promise<{ readonly hp: number; readonly hpMax: number; readonly mp: number }> {
+  const self = page.getByTestId("hud-self");
+  const num = async (name: string, attr: string): Promise<number> => Number(await self.getByRole("progressbar", { name }).getAttribute(attr));
+  return { hp: await num("生命", "aria-valuenow"), hpMax: await num("生命", "aria-valuemax"), mp: await num("灵力", "aria-valuenow") };
+}
+
+/** 目标框的生命；没有目标时为 null。 */
+export async function targetHp(page: Page): Promise<{ readonly hp: number; readonly hpMax: number } | null> {
+  const bar = page.getByTestId("hud-target").getByRole("progressbar");
+  if ((await bar.count()) === 0) return null;
+  return { hp: Number(await bar.first().getAttribute("aria-valuenow")), hpMax: Number(await bar.first().getAttribute("aria-valuemax")) };
+}
+
+export async function cycleTarget(page: Page): Promise<void> {
+  await page.getByTestId("hud-slot-target-cycle").getByRole("button").click();
+}
+
+/** 键盘是屏幕方向：2:1 等距投影下屏幕向右是 x − y 增大，屏幕向上是 x + y 增大（与 training.spec.ts 一致）。 */
+export function keysToward(from: Pos, to: Pos, deadZone = 1): string[] {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const sx = dx - dy;
+  const sy = -(dx + dy);
+  const keys: string[] = [];
+  if (Math.abs(sx) > deadZone) keys.push(sx > 0 ? "KeyD" : "KeyA");
+  if (Math.abs(sy) > deadZone) keys.push(sy > 0 ? "KeyS" : "KeyW");
+  return keys;
+}
+
+export interface WalkOptions {
+  readonly arriveM?: number;
+  readonly timeoutMs?: number;
+  /** 每次转向前回调（可读别的页面、记录采样）；返回 true 就提前停下。 */
+  readonly onStep?: (p: Pos) => Promise<boolean>;
+}
+
+/** 用 WASD 走到 to 附近；返回走过的位置采样（每次转向一个）。 */
+export async function walkTo(page: Page, to: Pos, opts: WalkOptions = {}): Promise<Pos[]> {
+  const arrive = opts.arriveM ?? 2;
+  const deadline = Date.now() + (opts.timeoutMs ?? 60_000);
+  const trail: Pos[] = [];
+  for (;;) {
+    const p = await position(page);
+    trail.push(p);
+    if (dist(p, to) <= arrive) return trail;
+    if ((await opts.onStep?.(p)) === true) return trail;
+    if (Date.now() > deadline) throw new Error(`没走到 ${to.x}, ${to.y}：停在 ${p.x}, ${p.y}`);
+    const keys = keysToward(p, to, Math.min(1, arrive / 2));
+    for (const k of keys) await page.keyboard.down(k);
+    await page.waitForTimeout(STEER_MS);
+    for (const k of keys) await page.keyboard.up(k);
+  }
+}
+
+/** 按住一组键 ms 毫秒，期间每 100 毫秒采一次位置。 */
+export async function holdKeys(page: Page, keys: readonly string[], ms: number): Promise<Pos[]> {
+  const trail: Pos[] = [await position(page)];
+  for (const k of keys) await page.keyboard.down(k);
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    await page.waitForTimeout(SAMPLE_MS);
+    trail.push(await position(page));
+  }
+  for (const k of keys) await page.keyboard.up(k);
+  return trail;
+}
+
+/** 位置在 ms 毫秒内变化不超过 tol 米即视为站定，返回站定的位置。 */
+export async function settle(page: Page, ms = 600, tol = 0.05, timeoutMs = 10_000): Promise<Pos> {
+  const deadline = Date.now() + timeoutMs;
+  let last = await position(page);
+  for (;;) {
+    await page.waitForTimeout(ms);
+    const now = await position(page);
+    if (dist(now, last) <= tol) return now;
+    if (Date.now() > deadline) throw new Error(`角色一直在动：${last.x},${last.y} → ${now.x},${now.y}`);
+    last = now;
+  }
+}
+
+/** 切目标直到选中一只敌对怪；accept 可再限定（例如只要已经受伤的那只）。 */
+export async function pickHostile(page: Page, accept: (hp: { readonly hp: number; readonly hpMax: number }) => boolean = () => true, tries = 12): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    await cycleTarget(page);
+    await page.waitForTimeout(150);
+    const hp = await targetHp(page);
+    const hostile = (await page.getByTestId("hud-target").getAttribute("data-relation")) === "hostile";
+    if (hp !== null && hostile && accept(hp)) return;
+  }
+  throw new Error("切了一圈目标也没有选中符合条件的敌对怪");
+}
+
+/** 选中目标后按 Space 普攻，直到目标生命下降。 */
+export async function hitTarget(page: Page, timeoutMs = 20_000): Promise<void> {
+  const before = await targetHp(page);
+  expect(before, "按 Space 前应已选中目标").not.toBeNull();
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await targetHp(page))?.hp ?? Number.POSITIVE_INFINITY, { timeout: timeoutMs, message: "目标生命没有下降" }).toBeLessThan(before?.hp ?? 0);
+}
+
+/** 画布中心（镜头跟随自己，角色在这里）偏移 (dx, dy) 像素的屏幕点。 */
+export async function canvasPoint(page: Page, dx: number, dy: number): Promise<Pos> {
+  const box = await page.getByTestId("world-canvas").boundingBox();
+  if (box === null) throw new Error("世界画布不可见");
+  return { x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy };
+}
