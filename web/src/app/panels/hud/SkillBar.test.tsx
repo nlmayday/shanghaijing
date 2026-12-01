@@ -180,6 +180,17 @@ describe("UI-HUD-003 技能区：按下、拖拽指向与取消区", () => {
     expect(screen.getByTestId("skill-cancel").getAttribute("data-active")).toBe("false");
   });
 
+  it("取消区所在的格随指向显隐：空闲时格标 data-active=false（放行点击到世界层），指向时为 true", () => {
+    show();
+    const slot = (): HTMLElement => screen.getByTestId("hud-slot-skill-cancel");
+    expect(slot().getAttribute("data-active")).toBe("false");
+    pointer(key("qmj_a1"), "pointerdown", 100, 100);
+    pointer(key("qmj_a1"), "pointermove", 100, 140);
+    expect(slot().getAttribute("data-active")).toBe("true");
+    pointer(key("qmj_a1"), "pointerup", 100, 140);
+    expect(slot().getAttribute("data-active")).toBe("false");
+  });
+
   it("拖入取消区松手：不提交、不进入等待或冷却", () => {
     const h = show();
     pointer(key("qmj_a1"), "pointerdown", 340, 200);

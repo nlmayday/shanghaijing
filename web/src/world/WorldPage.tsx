@@ -187,7 +187,7 @@ export default function WorldPage(): ReactElement {
         });
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         setHud({
-          map: mapShapeOf(bake),
+          map: mapShapeOf(bake, __SHJ_DEV_PAGES__),
           read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
@@ -301,9 +301,6 @@ export default function WorldPage(): ReactElement {
           {t("loc.ui.world.no_session")}
         </p>
       ) : null}
-      <a className="world__back" href="#/">
-        {t("loc.ui.app.back_home")}
-      </a>
     </main>
   );
 }

@@ -333,7 +333,7 @@ describe("pickCycleTarget", () => {
 describe("mapShapeOf", () => {
   it("取烘焙地图的尺寸与安全区（毫米换成米）", () => {
     const bake = parseBakedMap(readSampleJson("expected.bake.json"));
-    const shape = mapShapeOf(bake);
+    const shape = mapShapeOf(bake, false);
     expect(shape.widthM).toBe(bake.widthMm / 1000);
     expect(shape.heightM).toBe(bake.heightMm / 1000);
     expect(shape.safeZones).toHaveLength(bake.safeZones.length);
@@ -342,5 +342,18 @@ describe("mapShapeOf", () => {
     const out = shape.safeZones[0];
     if (first?.kind === "circle") expect(out).toEqual({ kind: "circle", x: first.xMm / 1000, y: first.yMm / 1000, r: first.radiusMm / 1000 });
     else if (first?.kind === "polygon") expect(out).toEqual({ kind: "polygon", points: first.pointsMm.map(([x, y]) => [x / 1000, y / 1000]) });
+  });
+
+  it("刷怪池来自烘焙产物的刷怪圆（不在客户端写死坐标）；只在 dev/test 的练功点只在开发构建标出", () => {
+    const raw = readSampleJson("expected.bake.json") as { spawn_circles: Record<string, unknown>[] };
+    const first = raw.spawn_circles[0] ?? {};
+    const bake = parseBakedMap({ ...raw, spawn_circles: [first, { ...first, id: "pool_train", x_mm: 3000, y_mm: 4000, radius_mm: 2000, dev_only: true }] });
+    const c = bake.spawnCircles[0]?.shape;
+    if (c?.kind !== "circle") throw new Error("sample pool is not a circle");
+    expect(mapShapeOf(bake, false).spawnAreas).toEqual([{ x: c.xMm / 1000, y: c.yMm / 1000, r: c.radiusMm / 1000 }]);
+    expect(mapShapeOf(bake, true).spawnAreas).toEqual([
+      { x: c.xMm / 1000, y: c.yMm / 1000, r: c.radiusMm / 1000 },
+      { x: 3, y: 4, r: 2 },
+    ]);
   });
 });

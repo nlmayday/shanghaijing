@@ -80,7 +80,7 @@ export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillB
   return (
     <div className="hud-skillbar" data-testid="hud-skillbar" role="group" aria-label={th("loc.ui.hud.skill.label")}>
       {body}
-      <Slot id="skill-cancel">
+      <Slot id="skill-cancel" active={drag !== "idle"}>
         <div ref={cancelEl} className="hud-skill-cancel" data-testid="skill-cancel" data-active={drag !== "idle"} data-hover={drag === "cancel"}>
           {th("loc.ui.hud.skill.cancel_zone")}
         </div>

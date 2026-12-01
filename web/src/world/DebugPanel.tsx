@@ -59,6 +59,9 @@ export default function DebugPanel(props: DebugPanelProps): ReactElement {
       </label>
       <span>{t("loc.ui.world.position", { x: stats.x.toFixed(1), y: stats.y.toFixed(1) })}</span>
       {props.simulated ? <span>{t("loc.ui.world.simulated")}</span> : null}
+      <a className="world__back" href="#/">
+        {t("loc.ui.app.back_home")}
+      </a>
     </div>
   );
 }

@@ -11,6 +11,7 @@
 
 .role-screen__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
@@ -35,7 +36,8 @@
 
 .role-slots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(180 * var(--u)), 1fr));
+  /* 卡片按宽度换行；min(100%, …) 让窄窗口下单列也不超出屏幕（用户第二轮试玩：卡片与“退出登录”被截掉）。 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(180 * var(--u))), 1fr));
   gap: var(--sp-3);
   margin: 0;
   padding: 0;
@@ -47,6 +49,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+  min-width: 0;
   min-height: calc(160 * var(--u));
   padding: var(--sp-3);
   background: var(--c-surface);

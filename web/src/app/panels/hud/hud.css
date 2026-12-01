@@ -14,6 +14,13 @@
   top: calc(var(--hy) * var(--u));
   width: calc(var(--hw) * var(--u));
   height: calc(var(--hh) * var(--u));
+  /* 每一格拦住指针与触摸，不穿透成点地或摇杆（用户第二轮试玩）；HUD 容器空白处仍放行给世界层。 */
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.hud__slot[data-active="false"] {
+  pointer-events: none;
 }
 
 .hud__slot[data-anchor="top-left"] {
@@ -397,6 +404,15 @@
 
 .hud-map__monster {
   fill: var(--rel-monster);
+}
+
+/* 刷怪池：怪物色的半透明实心圆，与虚线描边的安全区区分开。 */
+.hud-map__spawn {
+  fill: var(--rel-monster);
+  fill-opacity: 0.25;
+  stroke: var(--rel-monster);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .hud-map__self circle {

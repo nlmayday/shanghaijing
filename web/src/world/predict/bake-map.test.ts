@@ -19,6 +19,14 @@ describe("烘焙产物读取", () => {
     expect(map.blockers.map((b) => b.id)).toEqual(["blk_wall", "blk_rock"]);
   });
 
+  it("刷怪圆的 dev_only（开发练功点）读成 devOnly；没写为 false", () => {
+    expect(map.spawnCircles.length).toBeGreaterThan(0);
+    expect(map.spawnCircles.every((c) => !c.devOnly)).toBe(true);
+    const raw = readSampleJson("expected.bake.json") as { spawn_circles: Record<string, unknown>[] };
+    const dev = parseBakedMap({ ...raw, spawn_circles: raw.spawn_circles.map((c) => ({ ...c, dev_only: true })) });
+    expect(dev.spawnCircles.every((c) => c.devOnly)).toBe(true);
+  });
+
   it("缺字段或类型不对时抛错并带上字段名", () => {
     expect(() => parseBakedMap(null)).toThrow(/bake/);
     expect(() => parseBakedMap({ bake_format: 1 })).toThrow(/size_mm missing/);

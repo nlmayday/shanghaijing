@@ -41,6 +41,10 @@ const MAP: HudMapShape = {
       ],
     },
   ],
+  spawnAreas: [
+    { x: 78, y: 60, r: 16 },
+    { x: 30, y: 70, r: 5 },
+  ],
 };
 
 const TARGET: HudTarget = {
@@ -279,6 +283,16 @@ describe("小地图雏形", () => {
     expect(map.querySelectorAll("[data-mark='monster']")).toHaveLength(2);
     expect(map.querySelectorAll("[data-mark='player']")).toHaveLength(1);
     expect(map.querySelectorAll("[data-zone='safe']")).toHaveLength(2);
+  });
+
+  it("刷怪池标在小地图上（用户试玩：进图知道往哪走找怪），形状与安全区不同", () => {
+    show(READY);
+    const pools = screen.getByTestId("hud-minimap").querySelectorAll("[data-zone='spawn']");
+    expect(pools).toHaveLength(2);
+    expect(pools[0]?.getAttribute("cx")).toBe("78");
+    expect(pools[0]?.getAttribute("cy")).toBe(String(80 - 60));
+    expect(pools[0]?.getAttribute("r")).toBe("16");
+    expect(pools[0]?.getAttribute("class")).not.toBe(screen.getByTestId("hud-minimap").querySelector("[data-zone='safe']")?.getAttribute("class"));
   });
 
   it("自身位置随展示数据移动", () => {

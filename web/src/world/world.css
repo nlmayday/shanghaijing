@@ -56,11 +56,8 @@
   text-align: center;
 }
 
-/* 开发用的返回链接放在 HUD 下方的左侧，避开自身状态框。 */
+/* 开发用的返回链接：只在调试面板里（正式界面不显示），随面板排版。 */
 .world__back {
-  position: absolute;
-  top: calc(var(--safe-min) + 140 * var(--u));
-  left: var(--safe-min);
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);

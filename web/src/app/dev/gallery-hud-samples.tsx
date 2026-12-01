@@ -19,6 +19,7 @@ const MAP: HudMapShape = {
   widthM: 120,
   heightM: 90,
   safeZones: [{ kind: "circle", x: 25, y: 25, r: 14 }],
+  spawnAreas: [{ x: 70, y: 55, r: 12 }],
 };
 
 const SELF = { name: t("loc.ui.gallery.sample.role_a"), realmNode: 3, hp: 82, hpMax: 120, mp: 36, mpMax: 60, shield: 0, alive: true, inSafeZone: false, statuses: [] } as const;

@@ -38,6 +38,9 @@ export function MiniMap({ shape, self, dots }: MiniMapProps): ReactElement {
       {shape.safeZones.map((zone, i) => (
         <Zone key={i} zone={zone} height={h} />
       ))}
+      {shape.spawnAreas.map((a, i) => (
+        <circle key={`spawn-${i}`} className="hud-map__spawn" data-zone="spawn" cx={a.x} cy={h - a.y} r={a.r} />
+      ))}
       {dots.map((dot, i) => (
         <Dot key={i} dot={dot} height={h} size={size} />
       ))}

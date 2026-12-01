@@ -14,6 +14,7 @@ import {
   type HudTarget,
   type HudTargetKind,
   type HudView,
+  type HudSpawnArea,
   type HudZone,
   type NetLevel,
 } from "../app/panels/hud/hud-types";
@@ -219,11 +220,15 @@ export function pickCycleTarget(state: WorldState, self: Metres, selected: bigin
   return nextTargetId(cycleCandidates(state), { xMm: self.x * MM_PER_M, yMm: self.y * MM_PER_M }, selected);
 }
 
-export function mapShapeOf(bake: BakedMap): HudMapShape {
+/** showDevOnly：开发构建才标出只在 dev/test 加载的练功点（正式环境那里不刷怪）。 */
+export function mapShapeOf(bake: BakedMap, showDevOnly: boolean): HudMapShape {
   const zones: HudZone[] = bake.safeZones.map(({ shape }) =>
     shape.kind === "circle"
       ? { kind: "circle", x: shape.xMm / MM_PER_M, y: shape.yMm / MM_PER_M, r: shape.radiusMm / MM_PER_M }
       : { kind: "polygon", points: shape.pointsMm.map(([x, y]) => [x / MM_PER_M, y / MM_PER_M] as const) },
   );
-  return { widthM: bake.widthMm / MM_PER_M, heightM: bake.heightMm / MM_PER_M, safeZones: zones };
+  const spawnAreas: HudSpawnArea[] = bake.spawnCircles.flatMap(({ shape, devOnly }) =>
+    shape.kind === "circle" && (showDevOnly || !devOnly) ? [{ x: shape.xMm / MM_PER_M, y: shape.yMm / MM_PER_M, r: shape.radiusMm / MM_PER_M }] : [],
+  );
+  return { widthM: bake.widthMm / MM_PER_M, heightM: bake.heightMm / MM_PER_M, safeZones: zones, spawnAreas };
 }

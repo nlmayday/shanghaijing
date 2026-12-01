@@ -1,6 +1,6 @@
 // 烘焙产物 map.bake.json 的客户端读取与判定（data/maps/README.md §4、§4.5）。
 // 站立与穿越判定全用整数毫米和边表，与服务端同一条规则；网格只给寻路用。
-import type { BakedArea, BakedBlocker, BakedMap, Edge } from "./bake-types";
+import type { BakedArea, BakedBlocker, BakedMap, BakedSpawnCircle, Edge } from "./bake-types";
 
 type Raw = Record<string, unknown>;
 
@@ -70,10 +70,16 @@ function parseArea(raw: unknown, what: string): BakedArea {
   return { id, shape: { kind: "polygon", pointsMm } };
 }
 
-function parseSpawnCircle(raw: unknown, i: number): BakedArea {
+function parseSpawnCircle(raw: unknown, i: number): BakedSpawnCircle {
   const what = `spawn_circles[${i}]`;
   const o = obj(raw, what);
-  return { id: str(o["id"], `${what}.id`), shape: { kind: "circle", xMm: int(o["x_mm"], `${what}.x_mm`), yMm: int(o["y_mm"], `${what}.y_mm`), radiusMm: int(o["radius_mm"], `${what}.radius_mm`) } };
+  const devOnly = o["dev_only"];
+  if (devOnly !== undefined && typeof devOnly !== "boolean") throw new Error(`bake: ${what}.dev_only is not a boolean`);
+  return {
+    id: str(o["id"], `${what}.id`),
+    shape: { kind: "circle", xMm: int(o["x_mm"], `${what}.x_mm`), yMm: int(o["y_mm"], `${what}.y_mm`), radiusMm: int(o["radius_mm"], `${what}.radius_mm`) },
+    devOnly: devOnly === true,
+  };
 }
 
 /** 解析烘焙产物。结构不对抛错，错误信息带字段路径；不退回任何默认地图。 */

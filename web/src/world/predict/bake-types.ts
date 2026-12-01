@@ -21,6 +21,11 @@ export interface BakedArea {
   readonly shape: BakedShape;
 }
 
+/** 刷怪圆；devOnly 是只在 dev/test 加载的开发练功点（地图源 dev_only）。 */
+export interface BakedSpawnCircle extends BakedArea {
+  readonly devOnly: boolean;
+}
+
 export interface BakedCameraZone extends BakedArea {
   readonly zoom: number;
 }
@@ -48,6 +53,6 @@ export interface BakedMap {
   readonly cameraZones: readonly BakedCameraZone[];
   readonly safeZones: readonly BakedArea[];
   /** 只含启用的刷怪圈。 */
-  readonly spawnCircles: readonly BakedArea[];
+  readonly spawnCircles: readonly BakedSpawnCircle[];
   readonly spawnPoints: readonly BakedSpawnPoint[];
 }

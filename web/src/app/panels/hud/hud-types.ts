@@ -106,10 +106,19 @@ export type HudZone =
   | { readonly kind: "circle"; readonly x: number; readonly y: number; readonly r: number }
   | { readonly kind: "polygon"; readonly points: readonly (readonly [number, number])[] };
 
+/** 小地图上的刷怪池（米，圆）。 */
+export interface HudSpawnArea {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
 export interface HudMapShape {
   readonly widthM: number;
   readonly heightM: number;
   readonly safeZones: readonly HudZone[];
+  /** 刷怪池：来自烘焙产物的刷怪圆，让玩家知道往哪走找怪。 */
+  readonly spawnAreas: readonly HudSpawnArea[];
 }
 
 export const IDLE_LINK: HudLink = { rttMs: null, attempt: 0, lost: null, canRetry: false };
