@@ -6,6 +6,7 @@ import { tc } from "../../i18n/character";
 import { tr } from "../../i18n/realm-panel";
 import { tsp } from "../../i18n/shop";
 import { tq } from "../../i18n/quest";
+import { tt } from "../../i18n/tutorial";
 import { tw } from "../../i18n/warehouse";
 import ScreenPreview from "./ScreenPreview";
 
@@ -64,6 +65,27 @@ describe("整屏预览页", () => {
     window.location.hash = "#/dev/screens?s=hud";
     render(<ScreenPreview />);
     expect(screen.getAllByTestId("hud-quest-entry").length).toBeGreaterThan(0);
+  });
+
+  it("s=hud&tutorial=1：HUD 上叠新手引导第一步（P2-C09 截图验收用）：HUD 只剩移动提示与目标光圈", () => {
+    window.location.hash = "#/dev/screens?s=hud&tutorial=1";
+    render(<ScreenPreview />);
+    expect(screen.getByTestId("tutorial-overlay").closest("[data-viewport='hud-pc']")).not.toBeNull();
+    expect(screen.getByText(tt("loc.ui.tutorial.sample.step1.hint"))).toBeTruthy();
+    expect(screen.getByTestId("tutorial-move")).toBeTruthy();
+    expect(screen.getByTestId("tutorial-marker")).toBeTruthy();
+    expect(screen.queryByTestId("hud-slot-self")).toBeNull();
+    expect(screen.queryByTestId("hud-slot-minimap")).toBeNull();
+    expect(screen.queryAllByTestId("hud-quest-entry")).toEqual([]);
+  });
+
+  it("s=hud&tutorial=1&step=2：显示第二步，HUD 放出自身框、目标框与普攻", () => {
+    window.location.hash = "#/dev/screens?s=hud&tutorial=1&step=2";
+    render(<ScreenPreview />);
+    expect(screen.getByText(tt("loc.ui.tutorial.sample.step2.hint"))).toBeTruthy();
+    expect(screen.getByTestId("hud-slot-self")).toBeTruthy();
+    expect(screen.getByTestId("hud-slot-target")).toBeTruthy();
+    expect(screen.queryByTestId("hud-slot-minimap")).toBeNull();
   });
 
   it("不带 win 参数时没有窗口", () => {

@@ -1,0 +1,79 @@
+// 教学高亮：HUD 元素的高亮框、PC 移动提示、世界目标光圈，各带一个箭头。只画，不拦指针（玩家照常点得到下面的 HUD 与世界）。
+import type { ReactElement, ReactNode } from "react";
+import { tt } from "../../../i18n/tutorial";
+import { cssNumbers } from "../../../ui/css-vars";
+import type { HudRect } from "../hud/hud-layout";
+import { arrowDir, highlightRect, MARKER_RADIUS, MOVE_RECT } from "./tutorial-layout";
+import type { TutorialHighlight } from "./tutorial-model";
+
+/** 世界标记投影到屏幕：相对屏幕中心的偏移（设计单位）；不在视野里时为 null。由世界层提供。 */
+export type MarkerProjector = (markerId: string) => { readonly x: number; readonly y: number } | null;
+
+interface BoxProps {
+  readonly rect: HudRect;
+  readonly target: string;
+  readonly children?: ReactNode;
+}
+
+function Box({ rect, target, children }: BoxProps): ReactElement {
+  return (
+    <div
+      className="hud__slot tutorial-hl"
+      data-testid="tutorial-highlight"
+      data-target={target}
+      data-anchor={rect.anchor}
+      style={cssNumbers({ "--hx": rect.x, "--hy": rect.y, "--hw": rect.w, "--hh": rect.h })}
+    >
+      {children}
+      <span className="tutorial-arrow" data-testid="tutorial-arrow" data-dir={arrowDir(rect)} aria-hidden="true" />
+    </div>
+  );
+}
+
+function MoveHint(): ReactElement {
+  return (
+    <Box rect={MOVE_RECT} target="move">
+      <div className="tutorial-move" data-testid="tutorial-move">
+        <span className="tutorial-move__title">{tt("loc.ui.tutorial.move.title")}</span>
+        <span className="tutorial-move__keys">{tt("loc.ui.tutorial.move.keys")}</span>
+        <span className="tutorial-move__mouse">{tt("loc.ui.tutorial.move.mouse")}</span>
+      </div>
+    </Box>
+  );
+}
+
+function WorldMarker({ markerId, project }: { readonly markerId: string; readonly project: MarkerProjector | undefined }): ReactElement | null {
+  const at = project?.(markerId) ?? null;
+  return (
+    <div className="tutorial-hl tutorial-hl--world" data-testid="tutorial-highlight" data-target={`world:${markerId}`}>
+      {at !== null ? (
+        <span className="tutorial-marker" data-testid="tutorial-marker" role="img" aria-label={tt("loc.ui.tutorial.marker")} style={cssNumbers({ "--mx": at.x, "--my": at.y, "--mr": MARKER_RADIUS })}>
+          <span className="tutorial-arrow" data-testid="tutorial-arrow" data-dir="down" aria-hidden="true" />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Mark({ highlight, project }: { readonly highlight: TutorialHighlight; readonly project: MarkerProjector | undefined }): ReactElement | null {
+  switch (highlight.kind) {
+    case "move":
+      return <MoveHint />;
+    case "world":
+      return <WorldMarker markerId={highlight.markerId} project={project} />;
+    default:
+      return <Box rect={highlightRect(highlight.element)} target={`hud:${highlight.element}`} />;
+  }
+}
+
+const keyOf = (h: TutorialHighlight): string => (h.kind === "hud" ? `hud:${h.element}` : h.kind === "world" ? `world:${h.markerId}` : "move");
+
+export function TutorialMarks({ highlights, project }: { readonly highlights: readonly TutorialHighlight[]; readonly project: MarkerProjector | undefined }): ReactElement {
+  return (
+    <>
+      {highlights.map((h) => (
+        <Mark key={keyOf(h)} highlight={h} project={project} />
+      ))}
+    </>
+  );
+}

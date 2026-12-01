@@ -21,7 +21,16 @@ export interface SkillBarProps {
   readonly icon: HudIconRenderer;
   readonly onCast: (cast: SkillCast) => void;
   readonly onAim: (preview: AimPreview | null) => void;
+  /** 显示普攻键、门派技能键（含锁定空槽）；不给时都显示（P2-C09 强制教学按步放出）。 */
+  readonly show?: SkillBarShow;
 }
+
+export interface SkillBarShow {
+  readonly basic: boolean;
+  readonly skills: boolean;
+}
+
+const SHOW_ALL: SkillBarShow = { basic: true, skills: true };
 
 const BAR_SLOTS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"] as const satisfies readonly SkillSlot[];
 const SLOT_ID: Readonly<Record<SkillSlot, string>> = {
@@ -99,14 +108,15 @@ function EmptySlot({ slot, reason, onBlocked }: EmptySlotProps): ReactElement {
 
 // UI-HUD-003 技能区：普攻键加三个门派技能键（药品与神通位本阶段不显示）。
 // 键的状态来自 skillKeyState；冷却倒计时来自服务端到期时刻换成的剩余毫秒，这里不算冷却。
-export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillBarProps): ReactElement {
+export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim, show: visible = SHOW_ALL }: SkillBarProps): ReactElement {
   const { reason, show } = useReason(bar.failure);
   const [drag, setDrag] = useState<DragPhase | "idle">("idle");
   const cancelEl = useRef<HTMLDivElement>(null);
   const cancelRect = useCallback((): DOMRect | null => cancelEl.current?.getBoundingClientRect() ?? null, []);
   const ctx = { net, casting: bar.casting, pendingSkillId: bar.pendingSkillId, alive };
 
-  const keys = (bar.skills as readonly HudSkill[]).map((skill) => (
+  const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills));
+  const keys = shown.map((skill) => (
     <Slot key={skill.skillId} id={SLOT_ID[skill.slot]}>
       <Tooltip block content={<SkillTip skill={skill} />}>
         <SkillKey skill={skill} state={skillKeyState(skill, ctx)} icon={icon} cancelRect={cancelRect} onCast={onCast} onAim={onAim} onPhase={setDrag} onBlocked={show} />
@@ -124,7 +134,7 @@ export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillB
   else if (bar.skills.length === 0) body = <Note text={th("loc.ui.hud.skill.empty")} />;
   else {
     const filled = new Set(bar.skills.map((sk) => sk.slot));
-    const empties = BAR_SLOTS.filter((slot) => !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
+    const empties = BAR_SLOTS.filter((slot) => visible.skills && !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
     body = (
       <>
         {keys}

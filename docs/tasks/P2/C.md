@@ -143,6 +143,7 @@
     - [ ] 教学覆盖层：高亮、箭头、提示条；重看入口放在设置页的帮助一栏
     - [ ] 每步进入与退出发 `ui.flow.progressed`
   - 完成标准：测试通过；CORE-002、CORE-009 在界面上可走通；试玩清单前四步可完成
+  - 进展（2026-12-02，不依赖合同的外壳）：`web/src/app/panels/tutorial/` 教学覆盖层只吃服务端给的“当前步骤”（`TutorialView`，不自己记步骤，重连后显示服务端给的那一步）：按步骤画高亮框与箭头（HUD 元素的框直接取 `HUD_LAYOUT` 的格子）、PC 移动提示卡（W A S D／方向键／左键点地，对应手机摇杆）、世界目标光圈（位置由世界层投影，相对屏幕中心的设计单位）；提示条独立于 `DialogueBox`；强制教学用 `hudWhitelist` 给 `Hud` 新增的可选属性 `visibleElements`（不给时全部显示，断线横幅、被顶号、死亡界面不受限制），第一步 HUD 全收起；一键跳过只在服务端给了 `skipOffer` 时出现，先用确认框写明还剩几步、直接获得的绑定物品、不发其他资源；可跳过教学有“跳过此教学”入口与重看提示；`TutorialHelp` 是帮助一栏的重看列表（设置页 P2-C11 之前只进样张，不接 HUD 设置按钮）；每步进入与退出报 `onFlowProgressed(stepId, "enter"|"exit")`。样张页 `tutorial`、`tutorial-help` 五态，整屏预览 `#/dev/screens?s=hud&tutorial=1&step=n`（1–5 强制，6–8 可跳过）。待合同：教学步骤视图（字段名、HUD 元素 ID、高亮对象）、一键跳过与可跳过教学的跳过、重看命令与回执、`ui.flow.progressed` 的 flow_id、elapsed_ms、exit_reason、resume 字段来源；待世界接线：目标光圈的地面绘制与屏幕投影、背包与对比界面里的高亮、引导分包体积
 
 - [ ] **P2-C10 世界地图、区域地图、传送确认与回城读条**（M；依赖 P2-C01）
   - 依据：`04_ux/02`§4.6 的 UI-MAP-001、UI-MAP-002、UI-MAP-003、§4.2 的 UI-HUD-007；`02_requirements/15`§11；`02_requirements/24`§6；`02_requirements/09`§7；FR-TELE-001、FR-MAP-001

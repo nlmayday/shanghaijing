@@ -671,3 +671,59 @@ describe("UI-HUD-003 技能区接入 HUD", () => {
     expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.loading"));
   });
 });
+
+describe("可见元素白名单（P2-C09 强制教学）", () => {
+  const key = (skillId: string, slot: HudSkill["slot"]): HudSkill => ({
+    skillId,
+    slot,
+    name: skillId,
+    aimKind: "target",
+    shape: { kind: "single" },
+    rangeM: 2,
+    unlocked: true,
+    cooldownLeftMs: 0,
+    cooldownTotalMs: 0,
+    resourceShort: false,
+    noTarget: false,
+    outOfRange: false,
+    baseCooldownMs: 0,
+  });
+  const SKILLED: HudView = { ...READY, target: TARGET, skillBar: { ...EMPTY_SKILL_BAR, skills: [key("a0", "basic"), key("a1", "s1")] } };
+  const ALWAYS = ["self", "target", "target-cycle", "minimap", "settings", "net"];
+
+  it("不给白名单时全部显示（现有行为不变）", () => {
+    show(SKILLED);
+    for (const id of ALWAYS) expect(screen.queryByTestId(`hud-slot-${id}`), id).not.toBeNull();
+    expect(screen.getByTestId("skill-key-a0")).toBeTruthy();
+    expect(screen.getByTestId("skill-key-a1")).toBeTruthy();
+  });
+
+  it("空白名单（强制教学第一步）：自身框、目标框、小地图、按钮、技能栏都不显示", () => {
+    show(SKILLED, { visibleElements: [] });
+    for (const id of ALWAYS) expect(screen.queryByTestId(`hud-slot-${id}`), id).toBeNull();
+    expect(screen.queryByTestId("skill-key-a0")).toBeNull();
+    expect(screen.queryByTestId("skill-key-a1")).toBeNull();
+    expect(screen.queryAllByTestId(/^skill-slot-empty-/u)).toEqual([]);
+  });
+
+  it("只给自身、目标与普攻：门派技能键与锁定空槽不显示", () => {
+    show(SKILLED, { visibleElements: ["self", "target", "skill-basic"] });
+    expect(screen.getByTestId("hud-slot-self")).toBeTruthy();
+    expect(screen.getByTestId("hud-slot-target")).toBeTruthy();
+    expect(screen.queryByTestId("hud-slot-minimap")).toBeNull();
+    expect(screen.getByTestId("skill-key-a0")).toBeTruthy();
+    expect(screen.queryByTestId("skill-key-a1")).toBeNull();
+    expect(screen.queryAllByTestId(/^skill-slot-empty-/u)).toEqual([]);
+  });
+
+  it("隐藏任务追踪时即使给了追踪数据也不显示", () => {
+    const tracker = { phase: "ready" as const, entries: [], navigatingId: null, navigationFailed: false };
+    show(READY, { questTracker: { tracker, onNavigate: vi.fn() }, visibleElements: ["self"] });
+    expect(screen.queryByTestId("hud-slot-quest-tracker")).toBeNull();
+  });
+
+  it("断线横幅不受白名单影响：任何时候都显示", () => {
+    show({ ...READY, net: "reconnecting", link: { ...IDLE_LINK, attempt: 1 } }, { visibleElements: [] });
+    expect(screen.getByTestId("hud-slot-net-banner")).toBeTruthy();
+  });
+});
