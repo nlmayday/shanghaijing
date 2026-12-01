@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { th } from "../../../i18n/hud";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
@@ -6,6 +6,7 @@ import { CycleIcon, SettingsIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
 import type { HudIconRenderer, HudMapShape, HudView } from "./hud-types";
+import { hudShows, type HudElement } from "./hud-elements";
 import { MiniMap } from "./MiniMap";
 import { QuestTracker, type QuestTrackerProps } from "./QuestTracker";
 import { DeathPanel } from "./DeathPanel";
@@ -44,6 +45,8 @@ export interface HudProps {
   readonly now: () => number;
   /** 任务追踪（P2-C08）：给了才显示在左侧中部；点条目报告 onNavigate，寻路由世界层做。 */
   readonly questTracker?: QuestTrackerProps;
+  /** 可见元素白名单（P2-C09 强制教学每一步只显示该步需要的元素）：不给时全部显示；断线、被顶号、死亡界面不受影响。 */
+  readonly visibleElements?: readonly HudElement[];
 }
 
 function cycleReason(view: HudView): string | undefined {
@@ -51,52 +54,52 @@ function cycleReason(view: HudView): string | undefined {
   return view.canCycle ? undefined : th("loc.ui.hud.target.cycle_none");
 }
 
+/** 白名单里有、且有东西可显示时才放出这一格。 */
+function Gate({ on, id, children }: { readonly on: boolean; readonly id: string; readonly children: ReactNode }): ReactElement | null {
+  return on ? <Slot id={id}>{children}</Slot> : null;
+}
+
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
+  const shows = (el: HudElement): boolean => hudShows(visibleElements, el);
   return (
     <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
-      <Slot id="self">
+      <Gate on={shows("self")} id="self">
         <SelfFrame view={view} icon={renderIcon} />
-      </Slot>
-      {view.self?.inSafeZone ? (
-        <Slot id="safe-zone">
-          <div className="hud-safe" data-testid="hud-safe-zone">
-            <span className="hud-safe__icon">
-              {renderIcon(HUD_ICONS.safeZone, th("loc.ui.hud.safe_zone"))}
-            </span>
-            <span>{th("loc.ui.hud.safe_zone")}</span>
-          </div>
-        </Slot>
-      ) : null}
-      {view.self !== null && view.self.statuses.length > 0 ? (
-        <Slot id="self-status">
-          <StatusIcons statuses={view.self.statuses} icon={renderIcon} />
-        </Slot>
-      ) : null}
-      {questTracker !== undefined ? (
-        <Slot id="quest-tracker">
-          <QuestTracker {...questTracker} />
-        </Slot>
-      ) : null}
-      <Slot id="target">
+      </Gate>
+      <Gate on={shows("safe-zone") && view.self?.inSafeZone === true} id="safe-zone">
+        <div className="hud-safe" data-testid="hud-safe-zone">
+          <span className="hud-safe__icon">{renderIcon(HUD_ICONS.safeZone, th("loc.ui.hud.safe_zone"))}</span>
+          <span>{th("loc.ui.hud.safe_zone")}</span>
+        </div>
+      </Gate>
+      <Gate on={shows("self-status") && view.self !== null && view.self.statuses.length > 0} id="self-status">
+        <StatusIcons statuses={view.self?.statuses ?? []} icon={renderIcon} />
+      </Gate>
+      <Gate on={shows("quest-tracker") && questTracker !== undefined} id="quest-tracker">
+        {questTracker !== undefined ? <QuestTracker {...questTracker} /> : null}
+      </Gate>
+      <Gate on={shows("target")} id="target">
         <TargetFrame target={view.target} icon={renderIcon} />
-      </Slot>
-      <Slot id="target-cycle">
+      </Gate>
+      <Gate on={shows("target-cycle")} id="target-cycle">
         <ReasonButton label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
-      </Slot>
-      <Slot id="minimap">
+      </Gate>
+      <Gate on={shows("minimap")} id="minimap">
         <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} />
-      </Slot>
-      <Slot id="settings">
+      </Gate>
+      <Gate on={shows("settings")} id="settings">
         <ReasonButton label={th("loc.ui.hud.settings")} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />
-      </Slot>
-      <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={view.self?.alive ?? true} icon={renderIcon} onCast={onCast} onAim={onAimPreview} />
-      <Slot id="net">
+      </Gate>
+      {shows("skill-basic") || shows("skills") ? (
+        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={view.self?.alive ?? true} icon={renderIcon} onCast={onCast} onAim={onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
+      ) : null}
+      <Gate on={shows("net")} id="net">
         <NetBadge level={view.net} link={view.link} />
-      </Slot>
+      </Gate>
       {view.link.lost !== null ? (
         <LostDialog lost={view.link.lost} onBackToLogin={onBackToLogin} />
       ) : (

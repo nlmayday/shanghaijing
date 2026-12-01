@@ -1,0 +1,213 @@
+/* 新手引导覆盖层（P2-C09）。叠在 HUD 上，同一套设计单位；格子位置取 tutorial-layout.ts 与 hud-layout.ts，经 --hx/--hy/--hw/--hh 传入。 */
+.tutorial {
+  z-index: calc(var(--z-hud) + 1);
+}
+
+/* 高亮框与箭头只画，不拦指针：玩家照常点得到下面的 HUD 与世界。 */
+.tutorial-hl {
+  border: var(--border-thick) solid var(--c-gold-bright);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-glow);
+  outline: var(--border-hairline) solid var(--c-gold-line);
+  outline-offset: var(--sp-1);
+  pointer-events: none;
+  animation: tutorial-pulse var(--dur-slow) var(--ease-out) infinite alternate;
+}
+
+.tutorial-hl--world {
+  position: absolute;
+  inset: 0;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  animation: none;
+}
+
+@keyframes tutorial-pulse {
+  from {
+    box-shadow: var(--sh-glow);
+  }
+
+  to {
+    box-shadow: var(--sh-hud);
+  }
+}
+
+/* 箭头：CSS 三角，框在上半屏时在框下方朝上指，下半屏时在框上方朝下指。 */
+.tutorial-arrow {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: calc(var(--sp-3) * -1);
+  border-right: var(--sp-3) solid transparent;
+  border-left: var(--sp-3) solid transparent;
+}
+
+.tutorial-arrow[data-dir="up"] {
+  top: calc(100% + var(--sp-2));
+  border-bottom: var(--sp-4) solid var(--c-gold-bright);
+}
+
+.tutorial-arrow[data-dir="down"] {
+  bottom: calc(100% + var(--sp-2));
+  border-top: var(--sp-4) solid var(--c-gold-bright);
+}
+
+/* 世界目标光圈：位置是相对屏幕中心的偏移（设计单位），由世界层投影给出。 */
+.tutorial-marker {
+  position: absolute;
+  top: calc(50% + (var(--my) - var(--mr)) * var(--u));
+  left: calc(50% + (var(--mx) - var(--mr)) * var(--u));
+  width: calc(var(--mr) * 2 * var(--u));
+  height: calc(var(--mr) * 2 * var(--u));
+  border: var(--border-thick) dashed var(--c-gold-bright);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-glow);
+}
+
+/* PC 移动提示：手机摇杆的位置上，一块按键说明卡。 */
+.tutorial-move {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  text-shadow: var(--sh-text);
+}
+
+.tutorial-move__title {
+  color: var(--c-gold-bright);
+  font-weight: var(--fw-bold);
+}
+
+.tutorial-move__keys {
+  color: var(--c-text);
+  font-family: var(--font-number);
+}
+
+.tutorial-move__mouse {
+  color: var(--c-text-dim);
+}
+
+/* 提示条格子：高度随文字，不用格子的固定高度。 */
+.tutorial-slot {
+  height: auto;
+}
+
+.tutorial-hint,
+.tutorial-note {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass);
+  box-shadow: var(--sh-hud);
+  color: var(--c-text);
+  text-shadow: var(--sh-text);
+}
+
+.tutorial-note {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--c-text-dim);
+}
+
+.tutorial-note[data-kind="error"] {
+  border-color: var(--c-warn);
+  color: var(--c-warn);
+}
+
+.tutorial-hint__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.tutorial-hint__title {
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+}
+
+.tutorial-hint__progress {
+  color: var(--c-text-dim);
+  font-family: var(--font-number);
+}
+
+.tutorial-hint__text {
+  margin: 0;
+  font-size: var(--fs-risk);
+  line-height: var(--lh-body);
+}
+
+.tutorial-hint__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.tutorial-hint__note {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+/* 确认框盖在覆盖层上：覆盖层本身不拦指针，确认框要拦。 */
+.tutorial .ui-dialog-scrim {
+  pointer-events: auto;
+}
+
+/* 帮助：重看教学 */
+.tutorial-help__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial-help__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-border);
+}
+
+.tutorial-help__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.tutorial-help__name {
+  color: var(--c-gold-bright);
+  font-weight: var(--fw-bold);
+}
+
+.tutorial-help__desc {
+  color: var(--c-text-dim);
+}
+
+.tutorial-help__state {
+  flex: none;
+  color: var(--c-text-dim);
+}
+
+.tutorial-help__row[data-state="locked"] .tutorial-help__name {
+  color: var(--c-text-disabled);
+}

@@ -24,9 +24,12 @@ import { ShopWindow } from "../panels/shop/ShopWindow";
 import { shopSampleProps } from "./gallery-shop-samples";
 import { QuestWindow } from "../panels/quest/QuestWindow";
 import { questSampleProps, SAMPLE_TRACKER_PROPS } from "./gallery-quest-samples";
+import { TutorialOverlay } from "../panels/tutorial/TutorialOverlay";
+import { hudWhitelist, type TutorialView } from "../panels/tutorial/tutorial-model";
+import { newRoleHudView, sampleProjectMarker, sampleTutorialView } from "./gallery-tutorial-samples";
 import "./gallery.css";
 
-// 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
+// 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud；s=hud&tutorial=1[&step=n] 叠新手引导（P2-C09）。
 // 用写死的示例数据把一个界面铺满视口，给视觉打磨与截图验收用；不连服务器。
 
 const SCREENS = ["login", "register", "roster", "create", "hud"] as const;
@@ -119,6 +122,17 @@ function PreviewQuest(): ReactElement {
   );
 }
 
+/** tutorial=1：HUD 上叠新手引导（P2-C09），&step=n 取第 n 步（1–5 强制教学，6–8 可跳过教学），默认第一步。 */
+function tutorialParam(hash: string): TutorialView | null {
+  const params = new URLSearchParams(hash.split("?")[1] ?? "");
+  if (params.get("tutorial") !== "1") return null;
+  return sampleTutorialView(Number(params.get("step") ?? "1") || 1);
+}
+
+function PreviewTutorial({ view }: { readonly view: TutorialView }): ReactElement {
+  return <TutorialOverlay view={view} projectMarker={sampleProjectMarker} onFlowProgressed={noop} onSkipForced={noop} onSkipOptional={noop} />;
+}
+
 function PreviewWindow(): ReactElement {
   const item = { name: t("loc.ui.gallery.sample.sword"), quality: "bao" as const };
   return (
@@ -196,18 +210,27 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
     case "create":
       return <CreateCharacterScreen openClassIds={["qmj"]} pending={false} error={null} onSubmit={noop} onBack={noop} />;
     case "hud":
-      return (
-        <div className="preview-world">
-          <Hud read={() => HUD_VIEW} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} questTracker={SAMPLE_TRACKER_PROPS} />
-          {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
-          {windowParam(window.location.hash) === "quest" ? <PreviewQuest /> : null}
-          {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
-          {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
-          {windowParam(window.location.hash) === "realm" ? <PreviewRealm /> : null}
-          {windowParam(window.location.hash) === "shop" ? <PreviewShop /> : null}
-        </div>
-      );
+      return <HudScreen />;
   }
+}
+
+/** s=hud：HUD 加任务追踪示例；win= 叠窗口外壳；tutorial=1 叠新手引导；强制教学按这一步收起 HUD 元素（新角色，境界节点 1）。 */
+function HudScreen(): ReactElement {
+  const tutorial = tutorialParam(window.location.hash);
+  const visible = tutorial !== null ? hudWhitelist(tutorial) : undefined;
+  const view = visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW;
+  return (
+    <div className="preview-world">
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} questTracker={SAMPLE_TRACKER_PROPS} {...(visible !== undefined ? { visibleElements: visible } : {})} />
+      {tutorial !== null ? <PreviewTutorial view={tutorial} /> : null}
+      {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
+      {windowParam(window.location.hash) === "quest" ? <PreviewQuest /> : null}
+      {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
+      {windowParam(window.location.hash) === "warehouse" ? <PreviewWarehouse /> : null}
+      {windowParam(window.location.hash) === "realm" ? <PreviewRealm /> : null}
+      {windowParam(window.location.hash) === "shop" ? <PreviewShop /> : null}
+    </div>
+  );
 }
 
 export default function ScreenPreview(): ReactElement {
