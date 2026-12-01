@@ -14,6 +14,32 @@
 - 每个系统面板单独分包，gzip 后不超过 40 KB；进入战斗后商店、仓库这类资产页自动关闭（`04_ux/02`§3）。
 - 界面打开与提交统一发 `ui.screen.opened`、`ui.screen.loaded`、`ui.action.submitted`、`ui.action.resulted`、`ui.error.presented`；任务里只列额外的事件。
 
+## P2-S01 接线清单（2026-12-02 前端整理）
+
+已做外壳里“待合同”的接线点，按 S01 的内容分组。S01 合入、字段一览登记后，按这张表逐项把 mock 换成服务端视图与命令；每项接完在这里打勾。接线点都是组件的属性或回调，外壳本身不再改结构。
+
+1. 资产命令信封与结果码（先做 P2-C01：`web/src/state/asset/` 命令表与通用资产命令按钮）
+   - [ ] `request_id` 生成与保存、等待、五种结果（成功、被拒、可重试、最终失败、未知只查询）、超时先查询、重连恢复待处理命令
+   - [ ] 已用这套模型的外壳接上它：`ui/ConfirmDialog`（idle/pending/querying/error）、`ui/Button` 请求锁、各窗口的 `submit`/`command` 属性
+2. 资产视图（容器、实例、钱包）
+   - [ ] P2-C02 物品格：待处理锁定（`pending`）、新获得来源（`isNew`）、物品提示视图、对比差值与推荐（服务端给）、数量上限与原因
+   - [ ] P2-C03 背包与奖励暂存：`bag-model.ts` 由资产状态层填充（容量与来源、扩容节点、物品列表）
+   - [ ] P2-C04 角色总览与装备：属性面板视图、装备槽与详情；穿戴、卸下命令
+   - [ ] P2-C05 仓库：角色仓库与账号仓库视图、不可存入标记、冲突回执；存、取、整理命令（`onStore`/`onTake`/`onSort`）
+3. 各命令消息
+   - [ ] P2-C06 境界与功法：服务端视图映射、突破开关与突破命令、功法切换命令、技能装配校验与保存命令
+   - [ ] P2-C07 商店：商店视图、购买命令（`shop_id`、`offer_id`、`offer_version`、`expected_price`）、总价与出售合计、数量上限与原因、合并堆叠标记、误购撤销、出售阻止原因与单价、回购阻止原因与将满标记
+   - [ ] P2-C08 任务：任务视图、接取、提交、放弃命令、奖励暂存回执（红点已看记本地，不走服务端，DEC-2026-156）
+   - [ ] P2-C10 传送：地图视图（发现、风险、容量、营地与界碑、每个目的地费用、禁止状态、区域地点）、传送命令
+   - [ ] P2-C11 设置与删除：账号设置视图与提交回执（`onAccountChange`/`onAccountReset`）、删除视图（阻止原因、次数、回收期天数、照常结算事项）、删除与恢复命令、角色列表的回收期字段（`RosterScreen` 的 `lifecycle`）
+4. world.proto 增量
+   - [ ] P2-C09 教学：步骤视图（flowId、stepId、序号与总步数、每步 HUD 清单、高亮对象、文案键）替换 `tutorial-placeholder.json`；跳过资格与获得物（`skipOffer.grants`）；跳过、单项跳过、重看命令与回执；世界坐标标记（`highlights` 的 `world.pos`，米）
+   - [ ] P2-C10 回城：开始与取消命令（`onRecall`、`recall-input.ts` 的意图）、回城状态下发（开始与结束时刻、冷却到期时刻、重连后的确定结果，填 HUD 的 `recall`）；HUD `mapMarks` 由世界侧填充
+   - [ ] P2-C11 删除前再次验证身份流程
+   - [ ] 回位状态位：待 S01 字段一览定下对应界面后补到这里
+5. 埋点（各外壳只报回调，由调用方发）
+   - [ ] `ui.confirm.decided`（功法切换、传送确认）、`ui.flow.progressed`（教学，flow_id、elapsed_ms、exit_reason、resume 的来源）、`dialogue.line.presented`、`navigation.route.result`（任务）
+
 ## 任务
 
 - [ ] **P2-C01 资产状态层与命令等待模型**（M；依赖 P2-S01）
