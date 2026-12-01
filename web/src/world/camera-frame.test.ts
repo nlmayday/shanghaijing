@@ -7,15 +7,20 @@ import config from "./render-config.json";
 const ACROSS_PX_PER_M = config.tileHalfWidthPx * Math.SQRT2;
 
 describe("镜头画框", () => {
-  it("三档预设：横向约 24、30、36 米", () => {
-    expect(Object.keys(CAMERA_PRESETS)).toEqual(["near", "mid", "far"]);
+  it("默认档（2026-12-01 用户定）横向约 25 米", () => {
+    expect(config.cameraPreset).toBe("standard");
+    expect(cameraFrame("standard").width / ACROSS_PX_PER_M).toBeCloseTo(25, 6);
+  });
+
+  it("比选用的三档预设：横向约 24、30、36 米", () => {
+    expect(Object.keys(CAMERA_PRESETS)).toEqual(["standard", "near", "mid", "far"]);
     expect(cameraFrame("near").width / ACROSS_PX_PER_M).toBeCloseTo(24, 6);
     expect(cameraFrame("mid").width / ACROSS_PX_PER_M).toBeCloseTo(30, 6);
     expect(cameraFrame("far").width / ACROSS_PX_PER_M).toBeCloseTo(36, 6);
   });
 
   it("画框是 16:9，1920×1080 下正好铺满不留边", () => {
-    for (const p of ["near", "mid", "far"] as const) {
+    for (const p of ["standard", "near", "mid", "far"] as const) {
       const f = cameraFrame(p);
       expect(f.width / f.height).toBeCloseTo(16 / 9, 6);
     }
