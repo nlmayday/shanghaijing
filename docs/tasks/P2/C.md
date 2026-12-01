@@ -23,7 +23,7 @@
    - [ ] 已用这套模型的外壳接上它：`ui/ConfirmDialog`（idle/pending/querying/error）、`ui/Button` 请求锁、各窗口的 `submit`/`command` 属性
 2. 资产视图（容器、实例、钱包）
    - [ ] P2-C02 物品格：待处理锁定（`pending`）、新获得来源（`isNew`）、物品提示视图、数量上限与原因
-   - [ ] P2-C02 对比（S07 物品对比）：差值由服务端算，结论 BETTER/WORSE/MIXED/EQUAL/EMPTY_SLOT 映射到对比面板的三档推荐（EQUAL、EMPTY_SLOT 的显示写法照对比面板现有状态，映射在报告里列出）
+   - [ ] P2-C02 对比（S07 物品对比）：差值由服务端算，结论 BETTER/WORSE/MIXED/EQUAL/EMPTY_SLOT 映射到对比面板的三档推荐；总指挥 2026-12-02 定：EMPTY_SLOT（该部位没装备）显示“明确提升”，EQUAL 不显示推荐、差值行全部显示“不变”（后端 B 线实现时登记）
    - [ ] P2-C03 背包与奖励暂存：`bag-model.ts` 由资产状态层填充（容量与来源、扩容节点、物品列表）
    - [ ] P2-C04 角色总览与装备：属性面板视图、装备槽与详情；穿戴、卸下命令
    - [ ] P2-C05 仓库：角色仓库与账号仓库视图、不可存入标记、冲突回执；存、取、整理命令（`onStore`/`onTake`/`onSort`）
@@ -33,7 +33,7 @@
    - [ ] P2-C08 任务：任务视图、接取、提交、放弃命令、奖励暂存回执（红点已看记本地，不走服务端，DEC-2026-156）
    - [ ] P2-C10 传送（S07 传送目的地：禁止原因枚举，“未发现”优先）：地图视图（发现、风险、容量、营地与界碑、每个目的地费用、禁止状态、区域地点）、传送命令
    - [ ] P2-C13 拾取：拾取走世界上行（S01），单取、全取一个 request_id 带一组掉落 ID、服务端逐件回结果（DEC-2026-160）；LOOT_ALREADY_PICKED 才提示“已被拾取”，LOOT_EXPIRED 不提示；背包满状态
-   - [ ] P2-C13 自动拾取设置键（S07）：服务端键 `auto_pickup_enabled`、`auto_pickup_equipment`、`auto_pickup_soul`、`auto_pickup_material`、`auto_pickup_min_quality` 与设置窗口现有的 `auto_pick`、`auto_pick_<品类>`、`auto_pick_min_quality` 对应：接线时把客户端的 id 改成服务端键（或在映射层一一对应），`settings-defaults.json` 同步
+   - [ ] P2-C13 自动拾取设置键（S07）：服务端键 `auto_pickup_enabled`、`auto_pickup_equipment`、`auto_pickup_soul`、`auto_pickup_material`、`auto_pickup_min_quality` 与设置窗口现有的 `auto_pick`、`auto_pick_<品类>`、`auto_pick_min_quality` 对应：接线时把客户端的 id 统一改成服务端键（总指挥 2026-12-02 定），`settings-defaults.json` 同步
    - [ ] P2-C11 设置与删除：账号设置视图与提交回执（`onAccountChange`/`onAccountReset`）、删除视图（阻止原因、次数、回收期天数、照常结算事项）、删除与恢复命令、角色列表的回收期字段（`RosterScreen` 的 `lifecycle`）
 4. world.proto 增量
    - [ ] P2-C09 教学：步骤视图（S01 `TutorialStep`，每步 HUD 清单是 `hud_elements`，ID 与 `hud-elements.ts` 一致）替换 `tutorial-placeholder.json`；跳过获得物是 `RewardGrant`（填 `skipOffer.grants`）；世界标记是整数毫米，进 `highlights` 的 `world.pos` 时除以 1000 换成米
