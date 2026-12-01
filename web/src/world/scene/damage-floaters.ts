@@ -29,8 +29,8 @@ const cfg = config.damageNumbers;
 const PERSISTENT = "PERSISTENT";
 /** 不透明停留的前段比例，之后渐隐。 */
 const FADE_START = 0.6;
-/** 暴击放大回落用掉的前段比例。 */
-const POP_SPAN = 0.25;
+/** 暴击回弹的半周期数（cos 走过 2.5 个半周期：先回落、过冲变小、再回到 1）。 */
+const CRIT_BOUNCE_TURNS = 2.5;
 const HALF = 2;
 
 function hpKind(fact: DamageFact, selfId: bigint | null): FloaterKind {
@@ -55,12 +55,27 @@ export function driftOf(rand: () => number, driftPx: number): number {
   return (rand() * HALF - 1) * driftPx;
 }
 
-/** 出现后 ageMs 毫秒时的位置偏移、透明度与缩放；超过存活时长返回 null。 */
-export function floaterPose(kind: FloaterKind, ageMs: number, driftPx: number): FloaterPose | null {
+/** 弹出缩放：普通数字快速从 hitPopScale 回到 1；暴击从 critPopScale 带一次过冲回弹到 1。 */
+function popScale(kind: FloaterKind, ageMs: number): number {
+  const age = Math.max(0, ageMs);
+  if (kind === "crit") {
+    if (age >= cfg.critPopMs) return 1;
+    const u = age / cfg.critPopMs;
+    return 1 + (cfg.critPopScale - 1) * (1 - u) * (1 - u) * Math.cos(u * CRIT_BOUNCE_TURNS * Math.PI);
+  }
+  if (age >= cfg.popMs) return 1;
+  const u = age / cfg.popMs;
+  return 1 + (cfg.hitPopScale - 1) * (1 - u) * (1 - u);
+}
+
+/**
+ * 出现后 ageMs 毫秒时的位置偏移、透明度与缩放；超过存活时长返回 null。
+ * uiScale 是界面系数（世界缩放的倒数）：偏移与缩放都乘它，数字在屏幕上大小固定。
+ */
+export function floaterPose(kind: FloaterKind, ageMs: number, driftPx: number, uiScale = 1): FloaterPose | null {
   if (ageMs >= cfg.lifetimeMs) return null;
   const t = Math.max(0, ageMs) / cfg.lifetimeMs;
   const eased = 1 - (1 - t) * (1 - t);
   const alpha = t < FADE_START ? 1 : 1 - (t - FADE_START) / (1 - FADE_START);
-  const scale = kind === "crit" ? 1 + (cfg.critPopScale - 1) * (1 - Math.min(1, t / POP_SPAN)) : 1;
-  return { dx: driftPx * t, dy: -cfg.risePx * eased, alpha, scale };
+  return { dx: driftPx * t * uiScale, dy: -cfg.risePx * eased * uiScale, alpha, scale: popScale(kind, ageMs) * uiScale };
 }

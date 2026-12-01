@@ -28,6 +28,28 @@ function filtered(c: Container): Container[] {
   return out;
 }
 
+function deep(root: Container): Container[] {
+  return [root, ...root.children.flatMap((c) => deep(c))];
+}
+
+describe("头顶名字与血条按屏幕像素固定大小（P1 v0.1）", () => {
+  it("界面系数只缩放头顶内容，不缩放身体；受击位移与后仰只作用于身体", () => {
+    const a = make();
+    a.setInfo("木桩", 50, 100);
+    a.setUiScale(0.5);
+    const overhead = deep(a.node).find((c) => c.label === "overhead");
+    const body = deep(a.node).find((c) => c.label === "t.body");
+    expect(overhead?.scale.x).toBeCloseTo(0.5, 9);
+    expect(body?.scale.x).toBe(1);
+    a.react(0, 3, -2, 0.1);
+    expect(body?.position.x).toBe(3);
+    expect(body?.position.y).toBe(-2);
+    expect(body?.rotation).toBeCloseTo(0.1, 9);
+    expect(a.node.position.x).toBe(0);
+    expect(overhead?.position.x).toBe(0);
+  });
+});
+
 function contains(root: Container, target: Container | undefined): boolean {
   return root === target || root.children.some((c) => contains(c, target));
 }
@@ -40,8 +62,8 @@ describe("受击闪白只作用于精灵本身", () => {
     expect(hasFilter(a.node)).toBe(false);
     const hit = filtered(a.node);
     expect(hit.length).toBeGreaterThan(0);
-    const label = a.node.children.find((c) => c instanceof Text);
-    const bar = a.node.children.find((c) => c.label === "hp-bar");
+    const label = deep(a.node).find((c) => c instanceof Text);
+    const bar = deep(a.node).find((c) => c.label === "hp-bar");
     expect(label).toBeDefined();
     expect(bar).toBeDefined();
     for (const h of hit) {

@@ -1,5 +1,7 @@
 // 世界里的实体显示：自己、其他玩家、怪物。显示对象数量由状态层实体表决定，进出走对象池；
 // 位置取状态层的插值结果（自己取预测器的位置），每帧按脚底位置排序（world-projection.md §3）。
+// P1 v0.1：动作（出招、受击、死亡）由服务端事件驱动，受击推开与后仰只是身体的表现偏移，不改实体位置；
+// 头顶内容按界面系数保持屏幕大小；悬停与选中各有标记，选中更强。
 import type { Container } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
@@ -8,7 +10,10 @@ import { MoveState } from "../../gen/shj/v1/world_pb";
 import type { WorldStore } from "../../state/world";
 import type { WorldEntity } from "../../state/world/types";
 import type { SelfView } from "../assemble";
-import { hitReactPose, type HitStrength } from "../fx/anim";
+import type { HitStrength } from "../fx/anim";
+import type { CastFact } from "../fx/cues";
+import fxConfig from "../fx/fx-config.json";
+import { hitFeel, type HitFeel } from "../fx/hit-feel";
 import type { PickCandidate } from "../input/pick";
 import type { WhiteboxMap } from "../map";
 import { worldToScreen } from "../projection";
@@ -16,16 +21,19 @@ import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sort
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
 import { layersFor, PLAYER_LAYERS } from "./appearance";
+import { hoverColorKey, markOf } from "./hover";
+import { drawHoverMark, drawSelectMark } from "./markers";
 import { resolveEntityName } from "./overhead-label";
 import { createEntitySync } from "./entity-sync";
-import { drawTargetMarker } from "./markers";
 import type { Palette } from "./palette";
+import { createUnitAnims, type ScreenDir } from "./unit-anims";
 import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
 
 const MM_PER_M = 1000;
 /** 屏幕位移小于它不算在走（像素）。 */
 const MOVING_EPS_PX = 0.05;
-const DEAD_ALPHA = 0.4;
+/** 不知道受击方向时向右推开。 */
+const DEFAULT_PUSH: ScreenDir = { x: 1, y: 0 };
 
 interface View {
   readonly actor: Actor;
@@ -39,11 +47,24 @@ interface Entry extends Sortable {
   readonly node: Container;
 }
 
+type ScreenPt = { sx: number; sy: number };
+
+export interface HitInfo {
+  readonly sourceId: bigint;
+  readonly feel: HitFeel;
+}
+
 export interface WorldEntities {
-  /** 每帧调用：同步实体表、更新位置与排序。 */
+  /** 每帧调用：同步实体表、更新位置、动作与排序。nowMs 是表现时间（顿帧时停住）。 */
   frame(nowMs: number, self: SelfView | null, selected: bigint | null): void;
-  /** 受击反馈（P1-F03）：目标闪白并抖动，按 fx-config.json 的 hitReact 衰减；实体不在显示中则忽略。 */
-  hit(id: bigint, strength: HitStrength, nowMs: number): void;
+  /** 受击反馈：目标播受击、闪白抖动并沿受击方向推开后仰；实体不在显示中则忽略。 */
+  hit(id: bigint, strength: HitStrength, nowMs: number, info?: HitInfo): void;
+  /** 施放者出招或收招（CastStarted、被打断）。 */
+  cast(fact: CastFact, nowMs: number): void;
+  /** 鼠标悬停的实体（输入层按鼠标移动点选后调用）；null 清除。 */
+  setHovered(id: bigint | null): void;
+  /** 界面系数（世界缩放的倒数），头顶名字与血条据此保持屏幕大小。 */
+  setUiScale(k: number): void;
   /** 他人与怪物的脚底屏幕位置，给点选用（不含自己）。 */
   pickCandidates(): readonly PickCandidate[];
   /** 当前显示中的实体个数（含自己）。 */
@@ -68,13 +89,13 @@ const kindOf = (k: EntityKind): "player" | "monster" | "dummy" =>
 const nameOf = (e: WorldEntity): string =>
   resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind) });
 
-const place = (node: Container, x: number, y: number): { sx: number; sy: number } => {
+const place = (node: Container, x: number, y: number): ScreenPt => {
   const p = worldToScreen({ x, y });
   node.position.set(p.sx, p.sy);
   return p;
 };
 
-function screenDirOf(view: View, now: { sx: number; sy: number }): { x: number; y: number } | null {
+function screenDirOf(view: View, now: ScreenPt): { x: number; y: number } | null {
   const last = view.last;
   view.last = now;
   if (!last) return null;
@@ -83,14 +104,26 @@ function screenDirOf(view: View, now: { sx: number; sy: number }): { x: number; 
   return Math.hypot(dx, dy) > MOVING_EPS_PX ? { x: dx, y: dy } : null;
 }
 
-export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
-  const { map, store, sortLayer, loader, palette } = deps;
-  const landmarkFoot: Footprint[] = map.landmarks.map((lm) => ({
+function unitDir(from: ScreenPt | undefined, to: ScreenPt | undefined): ScreenDir | null {
+  if (!from || !to) return null;
+  const dx = to.sx - from.sx;
+  const dy = to.sy - from.sy;
+  const len = Math.hypot(dx, dy);
+  return len > MOVING_EPS_PX ? { x: dx / len, y: dy / len } : null;
+}
+
+function landmarkFootprints(map: WhiteboxMap): Footprint[] {
+  return map.landmarks.map((lm) => ({
     x: lm.x,
     y: lm.y,
     halfWidthPx: worldToScreen({ x: LANDMARK_HALF_M, y: -LANDMARK_HALF_M }).sx,
     heightPx: -worldToScreen({ x: 0, y: 0, z: lm.heightM }).sy,
   }));
+}
+
+export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
+  const { map, store, sortLayer, loader, palette } = deps;
+  const landmarkFoot = landmarkFootprints(map);
   const landmarkEntries: Entry[] = map.landmarks.map((lm) => {
     const node = drawLandmark(lm.heightM, palette);
     place(node, lm.x, lm.y);
@@ -106,9 +139,15 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const selfView: View = { actor: selfActor, last: null };
   const selfEntry: Entry = { id: "self", x: 0, y: 0, node: selfActor.node };
 
-  const marker = drawTargetMarker(palette);
-  marker.tint = palette.select;
-  deps.objectLayer.addChild(marker);
+  const hoverMark = drawHoverMark();
+  const selectMark = drawSelectMark(palette);
+  deps.objectLayer.addChild(hoverMark, selectMark);
+
+  const anims = createUnitAnims();
+  const feet = new Map<bigint, ScreenPt>();
+  const players = new Set<bigint>();
+  let hovered: bigint | null = null;
+  let uiScale = 1;
 
   const sync = createEntitySync<View, WorldEntity>({
     create: () => {
@@ -118,6 +157,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     },
     enter: (v, e) => {
       v.last = null;
+      anims.forget(e.id);
       v.actor.setLayers(layersFor(e));
       v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       v.actor.setVisible(true);
@@ -125,63 +165,100 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     leave: (v) => v.actor.setVisible(false),
   });
 
+  /** 一个单位这一帧的动作、受击偏移与朝向。 */
+  const animate = (id: bigint, actor: Actor, foot: ScreenPt, alive: boolean, moving: { x: number; y: number } | null, nowMs: number): void => {
+    anims.life(id, alive, nowMs);
+    feet.set(id, foot);
+    actor.setUiScale(uiScale);
+    const r = anims.reactOf(id, nowMs);
+    actor.react(r?.white ?? 0, r?.dx ?? 0, r?.dy ?? 0, r?.tilt ?? 0);
+    const target = anims.castTargetOf(id, nowMs);
+    const toward = target === null ? null : unitDir(foot, feet.get(target));
+    if (toward) actor.face(toward);
+    actor.node.alpha = alive ? 1 : fxConfig.actions.deadAlpha;
+    actor.pose(nowMs, alive ? moving : null, anims.frameOf(id, nowMs, alive && moving !== null));
+  };
+
+  const showMarks = (selected: bigint | null): void => {
+    hoverMark.visible = false;
+    selectMark.visible = false;
+    for (const id of [selected, hovered]) {
+      if (id === null) continue;
+      const at = feet.get(id);
+      const e = store.get().entities.get(id);
+      if (!at || !e) continue;
+      const mark = markOf(id, hovered, selected) === "selected" ? selectMark : hoverMark;
+      if (mark === hoverMark) hoverMark.tint = palette[hoverColorKey(kindOf(e.kind))];
+      mark.visible = true;
+      mark.position.set(at.sx, at.sy);
+    }
+  };
+
   let picks: PickCandidate[] = [];
-  const hits = new Map<bigint, { readonly bornMs: number; readonly strength: HitStrength }>();
-  const applyHit = (actor: Actor, id: bigint, nowMs: number): void => {
-    const h = hits.get(id);
-    if (h === undefined) return;
-    const pose = hitReactPose(nowMs - h.bornMs, h.strength);
-    if (pose === null) hits.delete(id);
-    actor.react(pose?.white ?? 0, pose?.dxPx ?? 0);
+
+  const frameOthers = (nowMs: number, entries: Entry[]): void => {
+    const nextPicks: PickCandidate[] = [];
+    players.clear();
+    sync.forEach((id, view, e) => {
+      const pose = store.sampleEntity(id, nowMs);
+      const x = (pose?.position.xMm ?? e.position.xMm) / MM_PER_M;
+      const y = (pose?.position.yMm ?? e.position.yMm) / MM_PER_M;
+      const foot = place(view.actor.node, x, y);
+      const dir = screenDirOf(view, foot);
+      if (e.kind === EntityKind.PLAYER) players.add(id);
+      view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
+      animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);
+      entries.push({ id: String(id), x, y, node: view.actor.node });
+      nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
+    });
+    picks = nextPicks;
+  };
+
+  const frameSelf = (nowMs: number, self: SelfView | null, entries: Entry[]): void => {
+    const me = store.get().self;
+    if (!self || !me) {
+      selfActor.setVisible(false);
+      return;
+    }
+    selfActor.setVisible(true);
+    const foot = place(selfActor.node, self.x, self.y);
+    place(selfActor.ghost, self.x, self.y);
+    selfActor.setInfo(me.name, me.hp, me.hpMax);
+    animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs);
+    selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
+    selfEntry.x = self.x;
+    selfEntry.y = self.y;
+    entries.push(selfEntry);
   };
 
   return {
-    hit(id, strength, nowMs) {
-      hits.set(id, { bornMs: nowMs, strength });
+    hit(id, strength, nowMs, info) {
+      const feel = info?.feel ?? hitFeel(strength, false, false);
+      const dir = info === undefined ? null : unitDir(feet.get(info.sourceId), feet.get(id));
+      anims.hit(id, strength, feel, dir ?? DEFAULT_PUSH, nowMs);
+    },
+    cast(fact, nowMs) {
+      if (fact.kind === "cancel") {
+        anims.cancel(fact.casterId);
+        return;
+      }
+      const isSelf = store.get().self?.entityId === fact.casterId;
+      anims.cast(fact, nowMs, isSelf || players.has(fact.casterId));
+    },
+    setHovered(id) {
+      hovered = id;
+    },
+    setUiScale(k) {
+      uiScale = k;
     },
     frame(nowMs, self, selected) {
-      const state = store.get();
-      sync.sync(state.entities);
+      sync.sync(store.get().entities);
       const entries: Entry[] = [...landmarkEntries];
-      const nextPicks: PickCandidate[] = [];
-      const picked: { at: { sx: number; sy: number } | null } = { at: null };
-
-      sync.forEach((id, view, e) => {
-        const pose = store.sampleEntity(id, nowMs);
-        const xMm = pose?.position.xMm ?? e.position.xMm;
-        const yMm = pose?.position.yMm ?? e.position.yMm;
-        const x = xMm / MM_PER_M;
-        const y = yMm / MM_PER_M;
-        const foot = place(view.actor.node, x, y);
-        const dir = screenDirOf(view, foot);
-        const moving = e.moveState !== MoveState.IDLE ? dir : null;
-        view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
-        view.actor.node.alpha = e.lifeState === LifeState.ALIVE ? 1 : DEAD_ALPHA;
-        applyHit(view.actor, id, nowMs);
-        view.actor.pose(nowMs, moving);
-        entries.push({ id: String(id), x, y, node: view.actor.node });
-        nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
-        if (id === selected) picked.at = foot;
-      });
-      picks = nextPicks;
-
-      if (self && state.self) {
-        selfActor.setVisible(true);
-        const foot = place(selfActor.node, self.x, self.y);
-        place(selfActor.ghost, self.x, self.y);
-        selfActor.setInfo(state.self.name, state.self.hp, state.self.hpMax);
-        applyHit(selfActor, state.self.entityId, nowMs);
-        selfActor.pose(nowMs, screenDirOf(selfView, foot));
-        selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
-        selfEntry.x = self.x;
-        selfEntry.y = self.y;
-        entries.push(selfEntry);
-      } else {
-        selfActor.setVisible(false);
-      }
-
-      marker.visible = picked.at !== null;
-      if (picked.at) marker.position.set(picked.at.sx, picked.at.sy);
+      frameOthers(nowMs, entries);
+      frameSelf(nowMs, self, entries);
+      showMarks(selected);
+      const state = store.get();
+      for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);
       sortByFoot(entries).forEach((e, i) => {
         e.node.zIndex = i;
       });

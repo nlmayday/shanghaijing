@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { createStackTracker, floaterOffset, floaterOriginY, overheadTopPx } from "./overhead-layout";
+import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, uiScaleFor } from "./overhead-layout";
 
 const cfg = config.damageNumbers;
 
@@ -12,6 +12,22 @@ describe("伤害数字起点在名字与血条之上", () => {
   it("起点 y（数字底边）高于名字顶部", () => {
     const footY = 200;
     expect(floaterOriginY(footY)).toBeLessThan(footY + overheadTopPx());
+  });
+});
+
+describe("头顶名字与数字按屏幕像素固定大小", () => {
+  it("界面系数是世界缩放的倒数：世界放大 2 倍，头顶内容缩 0.5 抵消", () => {
+    expect(uiScaleFor(2)).toBeCloseTo(0.5, 9);
+    expect(uiScaleFor(0.75)).toBeCloseTo(1 / 0.75, 9);
+    expect(uiScaleFor(0)).toBe(1);
+  });
+
+  it("头顶内容在身体顶部之上的高度随界面系数缩放，身体高度不变", () => {
+    const foot = 300;
+    const bodyTop = foot - BODY_HEIGHT_PX;
+    const k1 = bodyTop - floaterOriginY(foot, 1);
+    const kHalf = bodyTop - floaterOriginY(foot, 0.5);
+    expect(kHalf).toBeCloseTo(k1 / 2, 9);
   });
 });
 

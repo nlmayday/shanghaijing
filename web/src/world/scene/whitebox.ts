@@ -4,7 +4,6 @@ import type { WhiteboxMap, ZoneKind } from "../map";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import type { Palette, PaletteKey } from "./palette";
 
-const GRID_STEP_M = 10;
 
 const flat = (pts: readonly (readonly [number, number])[]): number[] =>
   pts.flatMap(([x, y]) => {
@@ -21,13 +20,9 @@ const ZONE_COLOR: Record<ZoneKind, PaletteKey> = {
   portal: "portal",
 };
 
-export function drawGround(map: WhiteboxMap, palette: Palette): Graphics {
-  const { width: w, height: h } = map.bounds;
+/** 阻挡（白盒多边形），画在程序化地面之上（P1 v0.1 起地表与米格改为程序化地面，ground.ts）。 */
+export function drawBlockers(map: WhiteboxMap, palette: Palette): Graphics {
   const g = new Graphics();
-  g.poly(flat([[0, 0], [w, 0], [w, h], [0, h]])).fill({ color: palette.ground });
-  for (let x = GRID_STEP_M; x < w; x += GRID_STEP_M) g.poly(flat([[x, 0], [x, h]]), false);
-  for (let y = GRID_STEP_M; y < h; y += GRID_STEP_M) g.poly(flat([[0, y], [w, y]]), false);
-  g.stroke({ width: 1, color: palette.grid, alpha: 0.8 });
   for (const b of map.blockers) g.poly(flat(b.polygon)).fill({ color: palette.blocker }).stroke({ width: 1, color: palette.outline, alpha: 0.25 });
   return g;
 }

@@ -7,6 +7,7 @@ import type { FxCue, FxModule } from "./types";
 const stage = (log: string[]): FxStage => ({
   telegraph: () => void log.push("telegraph"),
   flash: () => void log.push("flash"),
+  effect: () => void log.push("effect"),
   projectile: () => void log.push("projectile"),
 });
 

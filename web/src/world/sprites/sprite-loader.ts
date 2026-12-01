@@ -5,8 +5,8 @@ import { parseManifest } from "../../assets/manifest";
 import { MANIFEST_FILE, PACK_BASE } from "../../assets/runtime";
 import { parseSpriteFile, type FrameRect, type SpriteFile } from "./flare-sprite";
 
-/** 原型只用到的动作：站立与跑动。只加载它们用到的图集。 */
-export const USED_ACTIONS = ["stance", "run"] as const;
+/** 用到的动作：站立、跑动，以及 P1 v0.1 起的挥砍、施法、受击、死亡（含回退用的格挡、重击死亡）。只加载它们用到的图集。 */
+export const USED_ACTIONS = ["stance", "run", "swing", "cast", "hit", "die", "block", "critdie"] as const;
 
 export interface LoadedSprite {
   readonly file: SpriteFile;

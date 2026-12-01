@@ -21,6 +21,14 @@ export const PALETTE_KEYS = [
   "hp-back",
   "label",
   "select",
+  "ground-dark",
+  "ground-light",
+  "ground-lighter",
+  "dirt",
+  "tuft",
+  "pebble",
+  "hover-player",
+  "fx-sword",
 ] as const;
 
 export type PaletteKey = (typeof PALETTE_KEYS)[number];

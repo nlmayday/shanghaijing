@@ -4,9 +4,10 @@
 import { Graphics, type Container } from "pixi.js";
 import { flashPose, projectilePose, zonePose } from "../fx/anim";
 import config from "../fx/fx-config.json";
-import type { FxFlashSpec, FxProjectileSpec, FxStage, FxTelegraphSpec } from "../fx/stage";
+import type { FxEffectSpec, FxFlashSpec, FxProjectileSpec, FxStage, FxTelegraphSpec } from "../fx/stage";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import { aimGeometry, type AimGeometry } from "./aim-geometry";
+import { drawEffect } from "./fx-effects";
 import type { Palette } from "./palette";
 
 const MM_PER_M = 1000;
@@ -25,7 +26,8 @@ const FILL_SPAN = 0.4;
 type Live =
   | { readonly kind: "telegraph"; readonly bornMs: number; readonly spec: FxTelegraphSpec; readonly geometry: AimGeometry }
   | { readonly kind: "flash"; readonly bornMs: number; readonly spec: FxFlashSpec }
-  | { readonly kind: "projectile"; readonly bornMs: number; readonly spec: FxProjectileSpec };
+  | { readonly kind: "projectile"; readonly bornMs: number; readonly spec: FxProjectileSpec }
+  | { readonly kind: "effect"; readonly bornMs: number; readonly spec: FxEffectSpec };
 
 export interface PixiFxStage extends FxStage {
   /** 每帧调用：清掉上一帧，画出还活着的表现，到时的丢掉。 */
@@ -115,6 +117,9 @@ export function createPixiFxStage(parent: Container, palette: Palette): PixiFxSt
     projectile(spec) {
       live = [...live, { kind: "projectile", bornMs: lastMs, spec }];
     },
+    effect(spec) {
+      live = [...live, { kind: "effect", bornMs: lastMs, spec }];
+    },
     frame(nowMs) {
       lastMs = nowMs;
       g.clear();
@@ -127,6 +132,8 @@ export function createPixiFxStage(parent: Container, palette: Palette): PixiFxSt
             return drawFlash(l, elapsed);
           case "projectile":
             return drawProjectile(l, elapsed);
+          case "effect":
+            return drawEffect(g, l.spec, elapsed, { main: l.spec.hostile ? palette.boss : palette["fx-sword"], core: palette.outline });
         }
       });
     },
