@@ -108,6 +108,7 @@ const skill = (skillId: string, slot: HudSkill["slot"], name: string, over: Part
   resourceShort: false,
   noTarget: false,
   outOfRange: false,
+  baseCooldownMs: 5000,
   ...over,
 });
 

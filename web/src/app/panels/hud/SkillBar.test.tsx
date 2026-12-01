@@ -30,6 +30,7 @@ const base = (over: Partial<HudSkill>): HudSkill => ({
   resourceShort: false,
   noTarget: false,
   outOfRange: false,
+  baseCooldownMs: 0,
   ...over,
 });
 
@@ -275,13 +276,18 @@ describe("技能栏悬停提示（P1-C19）", () => {
     return screen.getByRole("tooltip").textContent ?? "";
   };
 
-  it("技能键：技能名、快捷键、冷却与施放距离", () => {
-    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ cooldownTotalMs: 5000 })] } });
+  it("技能键：技能名、快捷键、冷却与施放距离（冷却取基础冷却，不在冷却中也显示）", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ cooldownTotalMs: 0, baseCooldownMs: 5000 })] } });
     const text = hover(screen.getByTestId("skill-key-qmj_a1"));
     expect(text).toContain("破军斩");
     expect(text).toContain(th("loc.ui.hud.skill.tip_key", { key: "1" }));
     expect(text).toContain(th("loc.ui.hud.skill.tip_cooldown", { seconds: 5 }));
     expect(text).toContain(th("loc.ui.hud.skill.tip_range", { meters: 2.5 }));
+  });
+
+  it("基础冷却为 0 也写出来（冷却 0 秒）", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ baseCooldownMs: 0 })] } });
+    expect(hover(screen.getByTestId("skill-key-qmj_a1"))).toContain(th("loc.ui.hud.skill.tip_cooldown", { seconds: 0 }));
   });
 
   it("施放距离未知（无穷或 0）时不显示距离一行", () => {

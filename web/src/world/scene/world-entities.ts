@@ -2,6 +2,7 @@
 // 位置取状态层的插值结果（自己取预测器的位置），每帧按脚底位置排序（world-projection.md §3）。
 // P1 v0.1：动作（出招、受击、死亡）由服务端事件驱动，受击推开与后仰只是身体的表现偏移，不改实体位置；
 // 头顶内容按界面系数保持屏幕大小；悬停与选中各有标记，选中更强。
+import { overheadShown } from "./overhead-rule";
 import type { Container } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
@@ -219,7 +220,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
 
   let picks: PickCandidate[] = [];
 
-  const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[]): void => {
+  const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null): void => {
     const nextPicks: PickCandidate[] = [];
     players.clear();
     sync.forEach((id, view, e) => {
@@ -230,6 +231,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const dir = screenDirOf(view, foot);
       if (e.kind === EntityKind.PLAYER) players.add(id);
       view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
+      const isPlayer = e.kind === EntityKind.PLAYER;
+      view.actor.setOverheadVisible(overheadShown({ isPlayer, isSelf: false, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax }));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);
       entries.push({ id: String(id), x, y, node: view.actor.node });
       occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
@@ -284,7 +287,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       sync.sync(store.get().entities);
       const entries: Entry[] = [...landmarkEntries];
       const occluders: Occluder[] = [...landmarkOccluders];
-      frameOthers(nowMs, entries, occluders);
+      frameOthers(nowMs, entries, occluders, selected);
       fadeOccluders(frameSelf(nowMs, self, entries), occluders);
       showMarks(selected);
       const state = store.get();

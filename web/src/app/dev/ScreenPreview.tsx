@@ -80,6 +80,7 @@ const key = (skillId: string, slot: HudSkill["slot"], over: Partial<HudSkill> = 
   resourceShort: false,
   noTarget: false,
   outOfRange: false,
+  baseCooldownMs: 5000,
   ...over,
 });
 
