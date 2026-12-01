@@ -9,6 +9,8 @@ ids:
   - UI_RESPAWN_DEFAULT_ICON_V001
   # P1 界面打磨，登录与注册背景主视觉，美术未交付前占位。
   - UI_LOGIN_KEYART_ILLUST_V001
+  # P1 界面打磨，登录与注册背景主视觉低亮度版，美术未交付前占位。
+  - UI_LOGIN_KEYARTDIM_ILLUST_V001
   # P1 界面打磨，青丘外围地表图集（w01 的 art_bundle_id），美术未交付前占位。
   - ENV_QINGQIU_OUTER_ATLAS_V001
 # 精灵映射到转换后的 Flare 素材（占位，P9 统一替换）。每个 ID 在 ASSET_LICENSES.csv 有自己的一行。
