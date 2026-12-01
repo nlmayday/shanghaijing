@@ -36,6 +36,23 @@ interface ShjDebug {
   net(): string;
   deaths(): readonly DebugDeath[];
   corrections(): readonly { tick: number; reason: string; errorM: number; action: string }[];
+  /** 本人最近 20 次受伤（部署了带它的版本才有）。 */
+  hitsTaken?(): readonly HitTaken[];
+  /** 本地预测的实时位置（部署了带它的版本才有）。 */
+  predicted?(): Pos | null;
+}
+
+export interface HitTaken {
+  readonly tick: number;
+  readonly sourceId: string;
+  readonly sourceKind: string | null;
+  readonly templateId: string | null;
+  readonly sourceX: number | null;
+  readonly sourceY: number | null;
+  readonly selfX: number;
+  readonly selfY: number;
+  readonly hpDamage: number;
+  readonly lethal: boolean;
 }
 
 declare global {
@@ -50,7 +67,13 @@ const SAMPLE_MS = 100;
 
 export const dist = (a: Pos, b: Pos): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/**
+ * 本人位置（米）：优先读调试对象的本地预测实时位置；旧版本没有时退回调试面板的 data-x/y
+ * （面板 250 毫秒才刷新一次，按 4.5 米/秒最多落后约 1 米，量停步与滑动不准）。
+ */
 export async function position(page: Page): Promise<Pos> {
+  const live = await page.evaluate(() => window.__shjDebug?.predicted?.() ?? null);
+  if (live !== null) return { x: live.x, y: live.y };
   const debug = page.getByTestId("world-debug");
   return { x: Number(await debug.getAttribute("data-x")), y: Number(await debug.getAttribute("data-y")) };
 }
@@ -89,6 +112,24 @@ export async function deaths(page: Page): Promise<readonly DebugDeath[]> {
 export async function corrections(page: Page): Promise<readonly { tick: number; reason: string; errorM: number; action: string }[]> {
   await ensureProbe(page);
   return page.evaluate(() => window.__shjDebug?.corrections() ?? []);
+}
+
+/** 本人最近受到的伤害，倒下时写进失败信息（第 13 步查谁打死的）；旧版本没有这项时给出说明。 */
+export async function hitsTaken(page: Page): Promise<string> {
+  await ensureProbe(page);
+  const hits = await page.evaluate(() => window.__shjDebug?.hitsTaken?.() ?? null);
+  if (hits === null) return "（部署的版本还没有受伤记录）";
+  return hits.map((h) => `tick ${h.tick} 来源 ${h.sourceId}（${h.templateId ?? h.sourceKind ?? "不在视野"}${h.sourceX === null ? "" : ` @${h.sourceX.toFixed(1)},${h.sourceY?.toFixed(1)}`}）本人 @${h.selfX.toFixed(1)},${h.selfY.toFixed(1)} 伤害 ${h.hpDamage}${h.lethal ? " 致死" : ""}`).join("；");
+}
+
+/** 倒下时身边多少米内的怪写进失败信息。 */
+const AROUND_M = 12;
+
+/** 身边的活怪（模板、坐标、生命），倒下时写进失败信息。 */
+export async function monstersAround(page: Page, at: Pos): Promise<string> {
+  const near = (await entities(page)).filter((e) => e.kind === "monster" && e.alive && dist(e, at) <= AROUND_M);
+  if (near.length === 0) return `${AROUND_M} 米内没有活怪`;
+  return near.map((e) => `${e.templateId}#${e.id} @${e.x.toFixed(1)},${e.y.toFixed(1)} 生命 ${e.hp}/${e.hpMax}`).join("；");
 }
 
 /** 连接状态（net 层 ConnectionStatus：online、reconnecting、session-lost 等）。 */
@@ -184,6 +225,11 @@ export async function settle(page: Page, ms = 600, tol = 0.05, timeoutMs = 10_00
 
 /** 切目标直到选中一只敌对怪；accept 可再限定（例如只要已经受伤的那只）。 */
 export async function pickHostile(page: Page, accept: (hp: { readonly hp: number; readonly hpMax: number }) => boolean = () => true, tries = 12): Promise<void> {
+  // 倒下时切目标按钮禁用：立即说明，不要等到用例超时。
+  if ((await page.getByTestId("hud-self").getAttribute("data-alive")) === "false") {
+    const at = await position(page);
+    throw new Error(`选目标时角色已倒下（位置 ${JSON.stringify(at)}）；最近受到的伤害：${await hitsTaken(page)}；身边的怪：${await monstersAround(page, at)}`);
+  }
   for (let i = 0; i < tries; i++) {
     await cycleTarget(page);
     await page.waitForTimeout(150);
