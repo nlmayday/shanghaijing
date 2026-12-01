@@ -56,6 +56,7 @@ func (k mechKit) Naked(build.Node, build.ClassID) ([]attr.Source, error) {
 		fixed("g1.critm", attr.StatCritMult, k.anchor.CritMultBPS),
 		fixed("g1.mp", attr.StatMPMax, k.anchor.MP),
 		fixed("g1.mpr", attr.StatMPRegen, k.anchor.MPRegenBPS),
+		fixed("g1.move", attr.StatMoveSpeed, k.anchor.MoveSpeed),
 	}, nil
 }
 
@@ -126,7 +127,13 @@ func (d duelRig) side(t testing.TB, m build.ManualID, id string, side int) timel
 
 func (d duelRig) run(t testing.TB, a, b timeline.Combatant, seed uint64) timeline.Result {
 	t.Helper()
-	sc := timeline.Scenario{Kind: "duel", Scene: combat.ScenePVP, TimeLimit: d.p.Duels.Limit, Seed: seed, TargetCount: 1, RuleVersion: "r1", ConfigHash: "cfg"}
+	return d.runIn(t, a, b, seed, nil)
+}
+
+// runIn is run in a positional scenario (nil: the near start).
+func (d duelRig) runIn(t testing.TB, a, b timeline.Combatant, seed uint64, s *timeline.Space) timeline.Result {
+	t.Helper()
+	sc := timeline.Scenario{Kind: "duel", Scene: combat.ScenePVP, TimeLimit: d.p.Duels.Limit, Seed: seed, TargetCount: 1, RuleVersion: "r1", ConfigHash: "cfg", Space: s}
 	r, err := timeline.Run(d.tp, sc, []timeline.Combatant{a, b})
 	if err != nil {
 		t.Fatalf("run: %v", err)

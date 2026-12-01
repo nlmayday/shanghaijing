@@ -111,6 +111,28 @@ func ValidateContract(p Params, c Contract) error {
 	return nil
 }
 
+// Movement rules the kernel displaces with (skills.movement_rule;
+// DEC-2026-140②).
+const (
+	MovementDash         = "DASH"           // along the aim, at most DashLimit
+	MovementDashToTarget = "DASH_TO_TARGET" // to one body radius in front of the target
+)
+
+// DashLimit is how far a displacement skill moves (05 §10.3): its
+// displacement_m within the single displacement limit, or within the
+// finisher limit when it is authorised a long displacement; the limit
+// itself when the skill gives no distance.
+func DashLimit(p Params, c Contract) num.Millimetres {
+	limit := p.MaxDisplacement
+	if c.LongDisplacement {
+		limit = p.FinisherDisplacement
+	}
+	if c.Displacement > 0 && (limit <= 0 || c.Displacement < limit) {
+		limit = c.Displacement
+	}
+	return limit
+}
+
 func (p Params) skill(id build.SkillID) (Contract, bool) {
 	for _, c := range p.Skills {
 		if c.SkillID == id {

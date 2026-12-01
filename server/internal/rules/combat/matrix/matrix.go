@@ -68,6 +68,10 @@ type DuelSpec struct {
 	Bands []build.Band
 	Ends  []BandEnd
 	Limit num.Millis
+	// FarStart is the far-start opening distance (04 §10.3 远距离开局;
+	// COMBAT-MATRIX-V1 duels.far_start_m, 10 m, DEC-2026-106⑦), the
+	// timeline Space.Start of a far-start duel.
+	FarStart num.Millimetres
 }
 
 // DurationLine is one duel class's observation and blocking lines (00 §9 #1).
@@ -95,7 +99,7 @@ func (p Params) Validate() error {
 	switch {
 	case len(p.Monsters) == 0 || len(p.Manuals) == 0 || !p.MonsterSpread.IsProbability():
 		return fmt.Errorf("%w: monsters, manuals and spread required", ErrInvalid)
-	case p.Cells.GroupTargets < 2 || p.Cells.PVELimit <= 0 || p.Cells.PVPLimit <= 0 || p.Duels.Limit <= 0:
+	case p.Cells.GroupTargets < 2 || p.Cells.PVELimit <= 0 || p.Cells.PVPLimit <= 0 || p.Duels.Limit <= 0 || p.Duels.FarStart < 0:
 		return fmt.Errorf("%w: cell or duel spec", ErrInvalid)
 	case p.Short.BlockMax <= 0 || p.Long.BlockMax <= 0 || p.TableTolerance < 0:
 		return fmt.Errorf("%w: duration lines", ErrInvalid)

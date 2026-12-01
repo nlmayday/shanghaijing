@@ -1,5 +1,5 @@
 {
-  "_source": "02_requirements/10 §2 (怪物层级 HP/DEF/平均攻击为节点攻击锚点的倍数、普攻周期; HP与DEF四舍五入; 单次攻击80%–120%均匀), §2.1 (基准反推: K/A≈5/6、每秒1次、暴击期望1.025、命中利用率 普通0.90 稀有精英0.75 首领0.65、首领按4人); 02_requirements/04 §3.1 (PVP时长算例: G1中金刚镜像50.2秒及其输入), §10.2 (60秒PVE、120秒PVP); 02_requirements/23 §6 (G3对G1复算: 杀伐DPS四项比值1.76、血煞EHP 1.81; 剑修G1标尺攻击/HP/防御1.08/1.02/1.03), §4.2 (职责); 07_qa/02 §4.1 (4门派×2功法×G0–G3×PVE/PVP×单体/群体=128格); 00 §9 第1条与 DEC-2026-012 (短区间观察线15–40秒、低于12或高于45阻塞; 长区间观察线30–90秒、高于120阻塞; 任一方为体修或回春丹修为长区间); 02_requirements/06 §3 (节点1、17锚点), §4 (裸装份额50%/60%/50%、剑修系数1.10/1.00/1.00).",
+  "_source": "02_requirements/10 §2 (怪物层级 HP/DEF/平均攻击为节点攻击锚点的倍数、普攻周期; HP与DEF四舍五入; 单次攻击80%–120%均匀), §2.1 (基准反推: K/A≈5/6、每秒1次、暴击期望1.025、命中利用率 普通0.90 稀有精英0.75 首领0.65、首领按4人); 02_requirements/04 §3.1 (PVP时长算例: G1中金刚镜像50.2秒及其输入), §10.2 (60秒PVE、120秒PVP); 02_requirements/23 §6 (G3对G1复算: 杀伐DPS四项比值1.76、血煞EHP 1.81; 剑修G1标尺攻击/HP/防御1.08/1.02/1.03), §4.2 (职责); 07_qa/02 §4.1 (4门派×2功法×G0–G3×PVE/PVP×单体/群体=128格); 00 §9 第1条与 DEC-2026-012 (短区间观察线15–40秒、低于12或高于45阻塞; 长区间观察线30–90秒、高于120阻塞; 任一方为体修或回春丹修为长区间); DEC-2026-106⑦ (远距离开局10米, COMBAT-MATRIX-V1 duels.far_start_m); 02_requirements/06 §3 (节点1、17锚点), §4 (裸装份额50%/60%/50%、剑修系数1.10/1.00/1.00).",
   "anchors": [
     {"node": 1, "attack": 60, "hp": 1200, "defense": 30, "k": 50},
     {"node": 17, "attack": 960, "hp": 19200, "defense": 480, "k": 800}
@@ -29,7 +29,7 @@
     {"manual": "FENG", "class": "WLY", "role": "CONTROL"}
   ],
   "cells": {"bands": ["G0", "G1", "G2", "G3"], "scenes": ["PVE", "PVP"], "group_targets": 5, "pve_limit_ms": 60000, "pvp_limit_ms": 120000},
-  "duels": {"bands": ["G1", "G2", "G3"], "ends": ["ATTACK", "MID", "DEFENSE"], "limit_ms": 120000},
+  "duels": {"bands": ["G1", "G2", "G3"], "ends": ["ATTACK", "MID", "DEFENSE"], "limit_ms": 120000, "far_start_mm": 10000},
   "judge": {
     "short": {"observe_min_ms": 15000, "observe_max_ms": 40000, "block_min_ms": 12000, "block_max_ms": 45000},
     "long": {"observe_min_ms": 30000, "observe_max_ms": 90000, "block_min_ms": 0, "block_max_ms": 120000}

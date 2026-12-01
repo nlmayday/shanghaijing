@@ -1,5 +1,5 @@
 {
-  "_source": "05_technology/01 §4.1 (world_runtime.tick_hz 20); 02_requirements/04 §3 (同阶标准锚点: 平均攻击100、生命2000、防御60、K100、暴击5%/150%、普攻间隔1.0秒参考、PVP系数0.90; 纯普攻PVP连续期望TTK 34.69秒, 离散仿真首击在0时刻、容差3%, DEC-2026-049); 02_requirements/05 §3.2 (攻击浮动上下10%), §2.1 (MP_REGEN 基础1.5%/秒), §6.4, §7.0, §7.0.1, §7.1, §8.1, §10.2–§10.4 (combat 与 skill 参数, 同各自包的测试数据). Status rows poison_dot, mark, in_poison_field (target inside 毒雾, 04 §7.3), flaw, sword_qi, counter, synergy, knockback, slow, anti_heal, super_armor, buff_stat, steadfast copy data/config/skill/status.yaml (02_requirements/05 §7.0.1, 04 §5.1, DEC-2026-084, DEC-2026-086).",
+  "_source": "05_technology/01 §4.1 (world_runtime.tick_hz 20); 02_requirements/04 §3 (同阶标准锚点: 平均攻击100、生命2000、防御60、K100、暴击5%/150%、普攻间隔1.0秒参考、PVP系数0.90; 纯普攻PVP连续期望TTK 34.69秒, 离散仿真首击在0时刻、容差3%, DEC-2026-049); 02_requirements/05 §3.2 (攻击浮动上下10%), §2.1 (MP_REGEN 基础1.5%/秒; MOVE_SPEED 4500 毫米/秒 copies data/config CLASS-BASE-STATS-V1 base_move_speed_mm_s), §6.4, §7.0, §7.0.1, §7.1, §8.1, §10.2–§10.4 (combat 与 skill 参数, 同各自包的测试数据). Status rows poison_dot, mark, in_poison_field (target inside 毒雾, 04 §7.3), flaw, sword_qi, counter, synergy, knockback, slow, anti_heal, super_armor, buff_stat, steadfast copy data/config/skill/status.yaml (02_requirements/05 §7.0.1, 04 §5.1, DEC-2026-084, DEC-2026-086).",
   "tick_hz": 20,
   "combat": {
     "formula_version": "combat-test-v1",
@@ -40,6 +40,6 @@
     "finisher_displacement_mm": 8000,
     "max_resource": 300
   },
-  "anchor": {"atk_min": 90, "atk_max": 110, "hp": 2000, "def": 60, "k": 100, "crit_bps": 500, "crit_mult_bps": 15000, "mp": 100, "mp_regen_bps": 150, "basic_interval_ms": 1000},
+  "anchor": {"atk_min": 90, "atk_max": 110, "hp": 2000, "def": 60, "k": 100, "crit_bps": 500, "crit_mult_bps": 15000, "mp": 100, "mp_regen_bps": 150, "basic_interval_ms": 1000, "move_speed_mm_s": 4500},
   "ttk": {"expected_s": 34.69, "tolerance_bps": 300, "seeds": 10000}
 }

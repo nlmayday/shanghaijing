@@ -268,7 +268,7 @@ func (r *runState) mods(h pendingHit, t num.Millis) (hitMods, error) {
 		m.scale(sm.SingleTarget) // the cast hit a single target (04 §5.2)
 	}
 	for _, b := range mech.Distance {
-		if r.sc.Distance >= b.Min && r.sc.Distance <= b.Max {
+		if r.inBand(h, b) {
 			m.scale(b.Factor)
 		}
 	}

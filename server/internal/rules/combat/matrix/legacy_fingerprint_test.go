@@ -1,0 +1,53 @@
+package matrix
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"hash"
+	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+)
+
+// legacyFingerprint is the digest of every 8×8 near-start duel of the
+// standard builds over seeds 1–3, taken on the kernel before P1-A21 gave it
+// positions. A scenario without Space is the P0 kernel: P1-A21's regression
+// requirement is that its event logs and results stay byte for byte the
+// same, so this digest must never change through position work.
+const legacyFingerprint = "943fa9892cbad933e820f06e5695fb3538c101a10871fc19a632b4bef11cf0ca"
+
+// fingerprintEvent writes the fields of an event that existed before
+// P1-A21 (fields added later stay zero in a scenario without Space and are
+// left out, so the digest only sees the old content).
+func fingerprintEvent(h hash.Hash, e timeline.Event) {
+	fmt.Fprintf(h, "%d|%d|%s|%s|%s|%s|%s|%+v|%+v|%+v|%+v|%+v\n", e.At, e.Seq, e.Kind, e.Source, e.Target, e.Skill, e.Note,
+		e.Hit, e.Damage, e.Heal, e.Shield, e.Control)
+}
+
+func fingerprintResult(h hash.Hash, r timeline.Result) {
+	for _, e := range r.Events {
+		fingerprintEvent(h, e)
+	}
+	fmt.Fprintf(h, "end %s %d %d %s\n", r.EndReason, r.Duration, r.WinnerSide, r.ReplayID)
+	for _, b := range r.Breakdown {
+		fmt.Fprintf(h, "bd %s %d %d %d %d %v %+v\n", b.CombatantID, b.TotalDamage, b.TotalHealing, b.ResourceSpent, b.ControlApplied, b.DamageBySource, b.Metrics)
+	}
+}
+
+func TestLegacyNearStartUnchanged(t *testing.T) {
+	d := newDuelRig(t)
+	ms := []build.ManualID{"SHA", "QING", "JIN", "XUE", "DU", "HUI", "QI", "FENG"}
+	h := sha256.New()
+	for _, x := range ms {
+		for _, y := range ms {
+			for seed := uint64(1); seed <= 3; seed++ {
+				fingerprintResult(h, d.run(t, d.side(t, x, "a", 0), d.side(t, y, "b", 1), seed))
+			}
+		}
+	}
+	if got := hex.EncodeToString(h.Sum(nil)); got != legacyFingerprint {
+		t.Fatalf("near-start duels changed: digest %s, want %s (P1-A21 regression: a scenario without Space must stay byte for byte the same)", got, legacyFingerprint)
+	}
+}
