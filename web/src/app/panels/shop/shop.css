@@ -108,6 +108,9 @@
 
 .shop-row__check {
   flex: none;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  accent-color: var(--c-accent);
 }
 
 .shop-row__text {
