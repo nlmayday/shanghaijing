@@ -117,4 +117,10 @@ func TestB05Judgement(t *testing.T) {
 	if got := overLimit(cells, lines); !slices.Equal(got, []build.ManualID{"x"}) {
 		t.Errorf("manuals over two candidates %v, want [x]", got)
 	}
+	// DEC-2026-154③: one pair under several terrains is one exception (the
+	// terrains are its evidence): v and u in three terrains stay at 1.
+	more := append(cells, cell("v", "u", TerrainObstacle, 0.7, 0.6), cell("v", "u", TerrainObjective, 0.7, 0.6), cell("x", "y", TerrainObstacle, 0.7, 0.6))
+	if n := softCounts(more, lines); n["v"] != 1 || n["u"] != 1 || n["x"] != 3 {
+		t.Errorf("soft counts %v, want v 1, u 1, x 3", n)
+	}
 }
