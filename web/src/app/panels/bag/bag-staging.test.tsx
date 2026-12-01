@@ -7,6 +7,7 @@ import { AssetOperation, ContainerKind } from "../../../gen/shj/v1/asset_types_p
 import { RewardGrantSchema } from "../../../gen/shj/v1/common_types_pb";
 import { sequentialRequestIds } from "../../../net/request-id";
 import { createFakeClock } from "../../../net/testing/fake-clock";
+import { tb } from "../../../i18n/bag";
 import { createAssetSession } from "../../../state/asset";
 import { createFakeAssetNet } from "../../../state/asset/testing/fake-net";
 import { container, sync, syncPayload } from "../../../state/asset/testing/fixtures";
@@ -67,9 +68,28 @@ function setup(bagSlots: number) {
   return net;
 }
 
+const expand = (): void => {
+  fireEvent.click(screen.getByRole("button", { name: tb("loc.ui.bag.staging.expand") }));
+};
+
 describe("背包窗口里的奖励暂存", () => {
+  it("默认收起成一行：标题、条数、全部领取与展开，不挤占背包格子区；展开后列出条目，可再收起", () => {
+    setup(0);
+    const box = screen.getByTestId("bag-staging");
+    expect(box.textContent).toContain(tb("loc.ui.bag.staging.count", { count: 1 }));
+    expect(box.querySelector(".bag__claims")).toBeNull();
+    expect(screen.getByRole("button", { name: "全部领取" })).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: tb("loc.ui.bag.staging.expand") });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(box.querySelector(".bag__claims")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: tb("loc.ui.bag.staging.collapse") }));
+    expect(box.querySelector(".bag__claims")).toBeNull();
+  });
+
   it("显示来源与内容；领取发 pending_claim_take 带条目 ID，连点一条", () => {
     const net = setup(0);
+    expand();
     expect(screen.getByTestId("bag-staging").textContent).toContain("名:cfg.quest.q1");
     const btn = screen.getByRole("button", { name: "领取" });
     fireEvent.click(btn);
@@ -88,8 +108,10 @@ describe("背包窗口里的奖励暂存", () => {
     expect(p?.case === "assetCommand" && p.value.body).toMatchObject({ case: "pendingClaimTake", value: { pendingClaimIds: [] } });
   });
 
-  it("背包已满：领取禁用并说明，不发命令", () => {
+  it("背包已满：领取禁用并说明，不发命令；收起时说明也在", () => {
     const net = setup(2);
+    expect(screen.getByTestId("bag-staging").textContent).toContain("背包已满");
+    expand();
     fireEvent.click(screen.getByRole("button", { name: "领取" }));
     expect(net.sentOf("assetCommand")).toHaveLength(0);
     expect(screen.getByTestId("bag-staging").textContent).toContain("背包已满");
