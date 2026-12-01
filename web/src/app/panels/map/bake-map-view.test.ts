@@ -45,7 +45,8 @@ describe("烘焙数据 → 区域地点", () => {
 
   it("出口：只取区域出口（GATE）", () => {
     expect(points.filter((p) => p.kind === "exit").map((p) => [p.pointId, p.x, p.y, p.labelKey])).toEqual([
-      ["gate_w", 0.5, 9, "loc.ui.map.site.exit"],
+      // 数据里未开放的出口标“未开放”（总指挥 2026-12-02）。
+      ["gate_w", 0.5, 9, "loc.ui.map.site.exit_closed"],
       ["gate_e", 19.5, 9, "loc.ui.map.site.exit"],
     ]);
   });

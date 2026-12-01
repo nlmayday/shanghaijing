@@ -10,6 +10,7 @@ const MM_PER_M = 1000;
 /** 区域出口的标记类型（data/maps 的 marker_type）。 */
 const GATE = "GATE";
 /** 当前区域的风险档：烘焙数据里没有，P2 的野外图先按普通野外显示（缺口已报总指挥，等地图视图合同）。 */
+// 占位（总指挥 2026-12-02）：烘焙数据里没有区域风险档，先按“普通野外”显示，地图视图合同落地后由服务端给。
 const CURRENT_RISK = "field";
 
 const m = (mm: number): number => mm / MM_PER_M;
@@ -43,7 +44,7 @@ function campLabel(bake: BakedMap, zone: BakedArea): string {
 export function regionPointsOf(bake: BakedMap): readonly RegionPoint[] {
   const camps = bake.safeZones.map((z): RegionPoint => ({ pointId: z.id, kind: "camp", ...centerOf(z), labelKey: campLabel(bake, z) }));
   const respawns = bake.respawnPoints.map((r): RegionPoint => ({ pointId: r.id, kind: "respawn", x: m(r.xMm), y: m(r.yMm), labelKey: r.nameKey ?? "loc.ui.map.site.respawn" }));
-  const exits = bake.markers.filter((k) => k.type === GATE).map((k): RegionPoint => ({ pointId: k.id, kind: "exit", x: m(k.xMm), y: m(k.yMm), labelKey: "loc.ui.map.site.exit" }));
+  const exits = bake.markers.filter((k) => k.type === GATE).map((k): RegionPoint => ({ pointId: k.id, kind: "exit", x: m(k.xMm), y: m(k.yMm), labelKey: k.enabled ? "loc.ui.map.site.exit" : "loc.ui.map.site.exit_closed" }));
   return [...camps, ...respawns, ...exits];
 }
 

@@ -67,7 +67,7 @@ const cameraMeters = Object.fromEntries(Object.entries(CAMERA_PRESETS).map(([k, 
 export const SETTING_DEFS: readonly SettingDef[] = [
   { id: "quality", category: "graphics", scope: "device", kind: "choice", options: QUALITIES, defaultValue: str("quality") },
   { id: "frame_cap", category: "graphics", scope: "device", kind: "choice", options: ["60", "30"], defaultValue: str("frame_cap") },
-  { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("ally_fx_opacity") },
+  { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("ally_fx_opacity"), trial: true },
   { id: "damage_numbers", category: "graphics", scope: "device", kind: "toggle", defaultValue: bool("damage_numbers") },
   volume("vol_master"),
   volume("vol_music"),
@@ -76,7 +76,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   volume("vol_voice"),
   volume("vol_prompt"),
   { id: "click_move", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("click_move") },
-  { id: "auto_attack", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_attack") },
+  { id: "auto_attack", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_attack"), trial: true },
   { id: "confirm_hostile", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_hostile") },
   { id: "confirm_heavy_red", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_heavy_red") },
   // 自动拾取（P2-C13；02_requirements/15 §6.4、§12）：按账号，品类与最低品阶可配；默认值在 settings-defaults.json（占位，待设计确认）。

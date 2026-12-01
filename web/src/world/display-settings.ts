@@ -65,10 +65,16 @@ export function bindWorldDisplay(source: DisplaySource, target: WorldDisplayTarg
 const DIMMABLE: ReadonlySet<FxCueKind> = new Set<FxCueKind>(["cast", "impact", "effect"]);
 
 /**
- * 这条表现是否按“队友特效”降低不透明度：来源是别的玩家角色、且是非关键类别。
- * 现在没有队伍与敌我关系数据，别的玩家一律按队友算（缺口已报总指挥）；自己、怪物、来源不明的不降低。
+ * 这条表现是否按“队友特效”降低不透明度：来源是明确的队友玩家（isAlly 为真）、且是非关键类别。
+ * 总指挥裁决（2026-12-02）：有队伍与敌我关系数据之前一律不调淡（自由 PK 下敌方命中不能被调淡），调用方先传恒为 false 的 isAlly。
+ * 自己、怪物、来源不明的不降低。
  */
-export function dimmedAsAlly(cue: { readonly kind: FxCueKind; readonly sourceId: bigint }, selfId: bigint | null, entities: ReadonlyMap<bigint, { readonly kind: EntityKind }>): boolean {
+export function dimmedAsAlly(
+  cue: { readonly kind: FxCueKind; readonly sourceId: bigint },
+  selfId: bigint | null,
+  entities: ReadonlyMap<bigint, { readonly kind: EntityKind }>,
+  isAlly: (entityId: bigint) => boolean,
+): boolean {
   if (!DIMMABLE.has(cue.kind) || cue.sourceId === selfId) return false;
-  return entities.get(cue.sourceId)?.kind === EntityKind.PLAYER;
+  return entities.get(cue.sourceId)?.kind === EntityKind.PLAYER && isAlly(cue.sourceId);
 }
