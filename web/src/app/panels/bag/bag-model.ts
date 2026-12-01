@@ -1,0 +1,53 @@
+// 背包外壳的视图模型（P2 界面骨架，UI-BAG-001）。字段是界面要显示的东西，全部由服务端资产视图给出；
+// P2-C01 资产状态层落地后由它填充，这里不做任何资产写入。筛选只改显示，不改实例位置（02_requirements/15 §6.2）。
+import type { QualityId } from "../../../ui";
+
+/** 普通背包格里的品类（任务物品在独立容器，货币在钱包，都不占格：02_requirements/15 §6.1）。 */
+export type BagCategory = "equipment" | "soul" | "material" | "consumable";
+export const BAG_CATEGORIES: readonly BagCategory[] = ["equipment", "soul", "material", "consumable"];
+
+export interface BagItem {
+  readonly instanceId: string;
+  readonly name: string;
+  readonly quality: QualityId;
+  readonly category: BagCategory;
+  readonly count: number;
+  readonly bound: boolean;
+  readonly locked: boolean;
+}
+
+/** 容量来源：基础、境界突破赠送、付费便利扩展（DEC-2026-024）。数值由服务端给出。 */
+export interface CapacitySource {
+  readonly kind: "base" | "realm" | "paid";
+  readonly slots: number;
+}
+
+export interface BagCapacity {
+  readonly used: number;
+  readonly total: number;
+  readonly sources: readonly CapacitySource[];
+  /** 下一次免费扩容的境界节点；已全部获得时为 null。 */
+  readonly nextFreeExpandNode: number | null;
+}
+
+export interface BagView {
+  readonly capacity: BagCapacity;
+  /** 按服务端位置排好的物品。 */
+  readonly items: readonly BagItem[];
+}
+
+export interface BagFilter {
+  readonly category: BagCategory | "all";
+  readonly search: string;
+}
+
+export const NO_FILTER: BagFilter = { category: "all", search: "" };
+
+export const isFiltering = (f: BagFilter): boolean => f.category !== "all" || f.search.trim() !== "";
+
+export function filterBag(items: readonly BagItem[], f: BagFilter): readonly BagItem[] {
+  const text = f.search.trim();
+  return items.filter((i) => (f.category === "all" || i.category === f.category) && (text === "" || i.name.includes(text)));
+}
+
+export const isFull = (c: BagCapacity): boolean => c.used >= c.total;

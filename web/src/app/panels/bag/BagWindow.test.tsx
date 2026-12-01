@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { tb } from "../../../i18n/bag";
+import { BagWindow, type BagWindowProps } from "./BagWindow";
+import type { BagItem, BagView } from "./bag-model";
+
+afterEach(cleanup);
+
+const item = (instanceId: string, over: Partial<BagItem> = {}): BagItem => ({
+  instanceId,
+  name: `物品${instanceId}`,
+  quality: "fan",
+  category: "material",
+  count: 1,
+  bound: false,
+  locked: false,
+  ...over,
+});
+
+const BAG: BagView = {
+  capacity: { used: 3, total: 70, sources: [{ kind: "base", slots: 60 }, { kind: "realm", slots: 10 }], nextFreeExpandNode: 9 },
+  items: [item("1", { name: "青锋剑", category: "equipment", quality: "bao" }), item("2", { name: "回春丹", category: "consumable", count: 12 }), item("3", { locked: true })],
+};
+
+const open = (over: Partial<BagWindowProps> = {}) =>
+  render(<BagWindow phase="ready" bag={BAG} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} onGoWarehouse={vi.fn()} onGoSell={vi.fn()} {...over} />);
+
+const root = (): HTMLElement => screen.getByRole("dialog", { name: tb("loc.ui.bag.title") });
+
+describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
+  it("标明 Screen ID；容量显示已用/总数与来源拆分，以及下一次免费扩容的节点", () => {
+    open();
+    expect(root().querySelector("[data-screen='UI-BAG-001']")).not.toBeNull();
+    const cap = screen.getByTestId("bag-capacity");
+    expect(cap.textContent).toContain(tb("loc.ui.bag.capacity", { used: 3, total: 70 }));
+    expect(cap.textContent).toContain(tb("loc.ui.bag.source.base", { slots: 60 }));
+    expect(cap.textContent).toContain(tb("loc.ui.bag.source.realm", { slots: 10 }));
+    expect(screen.getByTestId("bag-next-expand").textContent).not.toBe("");
+    expect(cap.textContent).toContain(tb("loc.ui.bag.no_achievement_capacity"));
+  });
+
+  it("格子数等于总容量：物品按服务端位置排在前面，其余是空格", () => {
+    open();
+    const grid = screen.getByTestId("bag-grid");
+    expect(grid.querySelectorAll(".ui-slot")).toHaveLength(70);
+    expect(grid.querySelectorAll(".ui-slot[data-state='ready']")).toHaveLength(3);
+    expect(grid.querySelectorAll("[data-badge='locked']")).toHaveLength(1);
+  });
+
+  it("按品类筛选只显示该品类；筛选中不画空格", () => {
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: tb("loc.ui.bag.category.equipment") }));
+    const grid = screen.getByTestId("bag-grid");
+    expect(grid.querySelectorAll(".ui-slot")).toHaveLength(1);
+    expect(within(grid).getByRole("button", { name: /青锋剑/u })).toBeTruthy();
+  });
+
+  it("筛选为空时显示当前筛选，一键清除后恢复全部", () => {
+    open();
+    fireEvent.change(screen.getByLabelText(tb("loc.ui.bag.search")), { target: { value: "不存在" } });
+    const empty = screen.getByTestId("bag-filter-empty");
+    expect(empty.textContent).toContain("不存在");
+    fireEvent.click(within(empty).getByRole("button", { name: tb("loc.ui.bag.clear_filter") }));
+    expect(screen.queryByTestId("bag-filter-empty")).toBeNull();
+    expect(screen.getByTestId("bag-grid").querySelectorAll(".ui-slot")).toHaveLength(70);
+  });
+
+  it("背包满时提示，并给出“去仓库”“去出售”两个下一步", () => {
+    const onGoWarehouse = vi.fn();
+    const onGoSell = vi.fn();
+    open({ bag: { ...BAG, capacity: { ...BAG.capacity, used: 70 } }, onGoWarehouse, onGoSell });
+    const full = screen.getByTestId("bag-full");
+    fireEvent.click(within(full).getByRole("button", { name: tb("loc.ui.bag.go_warehouse") }));
+    fireEvent.click(within(full).getByRole("button", { name: tb("loc.ui.bag.go_sell") }));
+    expect(onGoWarehouse).toHaveBeenCalledOnce();
+    expect(onGoSell).toHaveBeenCalledOnce();
+  });
+
+  it("首次空：说明用途与获得途径，仍显示容量", () => {
+    open({ bag: { ...BAG, capacity: { ...BAG.capacity, used: 0 }, items: [] } });
+    expect(screen.getByTestId("bag-first-empty").textContent).toContain(tb("loc.ui.bag.first_empty"));
+    expect(screen.getByTestId("bag-capacity")).toBeTruthy();
+  });
+
+  it("加载、错误、禁用三种状态走窗口的状态区，不显示假数据", () => {
+    open({ phase: "loading", bag: null });
+    expect(root().querySelector(".ui-panel")?.getAttribute("data-state")).toBe("loading");
+    expect(screen.queryByTestId("bag-grid")).toBeNull();
+    cleanup();
+    open({ phase: "error", bag: null, errorText: "x" });
+    expect(screen.getByRole("alert").textContent).toContain("x");
+    cleanup();
+    open({ phase: "disabled", bag: BAG, disabledReason: "y" });
+    expect(root().querySelector(".ui-panel")?.getAttribute("data-state")).toBe("disabled");
+    expect(root().textContent).toContain("y");
+  });
+});

@@ -1,0 +1,86 @@
+/* 背包窗口外壳（UI-BAG-001）：上为容量与满格提示，中为搜索与品类标签，下为八列格子（超出可滚动）。 */
+.bag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.bag__capacity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+}
+
+.bag__used {
+  color: var(--c-amount);
+  font-size: var(--fs-amount);
+}
+
+.bag__capacity[data-full] .bag__used {
+  color: var(--c-warn);
+}
+
+.bag__sources {
+  display: inline-flex;
+  gap: var(--sp-2);
+  color: var(--c-text-dim);
+}
+
+.bag__source + .bag__source::before {
+  content: "·";
+  margin-right: var(--sp-2);
+}
+
+.bag__expand {
+  color: var(--c-text);
+}
+
+.bag__hint {
+  flex-basis: 100%;
+  color: var(--c-text-disabled);
+}
+
+.bag__full {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-warn);
+  border-radius: var(--r-md);
+  color: var(--c-warn);
+}
+
+.bag__full-actions {
+  display: inline-flex;
+  gap: var(--sp-2);
+}
+
+.bag__note {
+  margin: 0 0 var(--sp-2);
+  color: var(--c-text-dim);
+}
+
+.bag__grid {
+  display: grid;
+  grid-template-columns: repeat(8, var(--touch-min));
+  gap: var(--sp-1);
+  max-height: calc(var(--touch-min) * 5 + var(--sp-1) * 4);
+  overflow-y: auto;
+  padding-right: var(--sp-1);
+}
+
+.bag__filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0;
+  color: var(--c-text-dim);
+}

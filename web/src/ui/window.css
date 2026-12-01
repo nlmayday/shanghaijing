@@ -6,6 +6,9 @@
   z-index: calc(var(--z-panel) + var(--win-z));
   width: calc(var(--win-w) * var(--u));
   max-width: 100vw;
+  /* 正文字号按窗口所在视口的单位重算（放进 data-viewport="hud-pc" 层时随 HUD 等比缩放），不继承外层算好的像素。 */
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   pointer-events: auto;
 }
 

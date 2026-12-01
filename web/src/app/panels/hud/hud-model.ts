@@ -1,6 +1,5 @@
 // HUD 的纯函数：图标资源 ID、名称文案、视图比较。
 import { isResourceId, rid, type ResourceId } from "../../../assets/manifest";
-import { hasCopy, lookupCopy } from "../../../i18n";
 import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
 import type { HudDeath, HudTarget, HudView, NetLevel } from "./hud-types";
 
@@ -23,11 +22,7 @@ export const statusIconId = skillIconId;
 /** 功法图标：`SKL_<manual_id 去下划线大写>_DEFAULT_ICON_V001`。 */
 export const manualIconId = skillIconId;
 
-/** 境界节点名；没有文案的节点（0：快照未到或模拟源）留空，不显示键名原文。 */
-export function realmNodeLabel(node: number): string {
-  const key = `loc.realm.node_${String(node).padStart(2, "0")}.name`;
-  return hasCopy(key) ? lookupCopy(key) : "";
-}
+export { realmNodeLabel } from "../../../i18n/realm";
 
 const reportedMonsters = new Set<string>();
 

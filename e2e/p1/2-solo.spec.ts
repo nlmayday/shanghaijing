@@ -25,6 +25,8 @@ const CD_TOL_S = 1.5;
 
 /** 第 14 步的高伤害训练怪：试炼凶傀 m_dev_brute，开发刷新点 sp_qh_brute（w01，只在 dev/test 加载）。 */
 const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
+/** 灵力自然回复约每秒 1.35 点（后端 2d89202），留足 5 秒等至少回 1 点。 */
+const MP_REGEN_WAIT_MS = 5_000;
 const DIE_WITHIN_MS = 30_000;
 
 let jia: Player;
@@ -115,6 +117,9 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
   await page.waitForTimeout(1_100);
   const cd1 = await cooldownLeft(page, SKILL);
   if (cd1 !== null) expect(cd1, "冷却在倒计时").toBeLessThan(cd0 ?? 0);
+  // 灵力自然回复（后端 2d89202：变了才发本人的 ResourceSync，约每秒 1.35 点）：按时间等，不按 tick。
+  const mpLow = (await selfBars(page)).mp;
+  await expect.poll(async () => (await selfBars(page)).mp, { timeout: MP_REGEN_WAIT_MS, message: "灵力应自然回复（几秒内至少回 1 点）" }).toBeGreaterThan(mpLow);
 
   // Esc 取消当前目标（PC；手机的拖出与取消区到 P9 再验）。
   if ((await targetHp(page)) === null) await pickHostile(page);

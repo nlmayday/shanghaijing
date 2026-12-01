@@ -7,6 +7,9 @@ import { createCharacterSample, rosterSample, takeoverSample } from "./gallery-r
 import { deathSample, hudSample, netStatusSample, skillBarSample } from "./gallery-hud-samples";
 import { combatFxSample } from "./gallery-fx-samples";
 import { tooltipSample, windowSample } from "./gallery-interaction-samples";
+import { bagSample, characterSample } from "./gallery-panel-samples";
+import { tb } from "../../i18n/bag";
+import { tc } from "../../i18n/character";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
@@ -18,7 +21,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -196,6 +199,8 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "net-status", title: th("loc.ui.hud.gallery_net_title"), states: VIEW_STATES, render: netStatusSample },
   { id: "skill-bar", title: th("loc.ui.hud.skill.gallery_title"), states: VIEW_STATES, render: skillBarSample },
   { id: "combat-fx", title: th("loc.ui.hud.fx.gallery_title"), states: VIEW_STATES, render: combatFxSample },
+  { id: "bag", title: tb("loc.ui.bag.gallery_title"), states: VIEW_STATES, render: bagSample },
+  { id: "character", title: tc("loc.ui.char.gallery_title"), states: VIEW_STATES, render: characterSample },
 ];
 
 export function stateLabel(state: SampleState): string {
