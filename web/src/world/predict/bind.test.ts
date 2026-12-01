@@ -22,7 +22,6 @@ function spy() {
     setLocked: (l) => {
       locked = l;
     },
-    setTickHz: () => undefined,
     apply: () => undefined,
     tick: () => undefined,
     onCorrection: (c) => {

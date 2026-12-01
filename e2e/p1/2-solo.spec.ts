@@ -6,7 +6,7 @@ import { webBaseURL } from "../tests/targets";
 import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
 import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
-import { canvasPoint, corrections, debugSelf, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
+import { canvasPoint, corrections, debugSelf, netStatus, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -27,6 +27,8 @@ const CD_TOL_S = 1.5;
 const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
 /** 灵力自然回复约每秒 1.35 点（后端 2d89202），留足 5 秒等至少回 1 点。 */
 const MP_REGEN_WAIT_MS = 5_000;
+/** 第 6 步补充：连续走动的时长（A 线复现：每 50 毫秒重发时 20 秒内出现 3–6 米 DRIFT）。 */
+const LONG_WALK_MS = 20_000;
 const DIE_WITHIN_MS = 30_000;
 
 let jia: Player;
@@ -58,6 +60,25 @@ test("第 6 步 WASD 走出营地不被拉回；走到西崖阻挡边被挡住�
   for (const p of push) expect(p.x, `推墙时到了 ${p.x},${p.y}（崖边 x=${cliffEdgeX(p.y).toFixed(2)}）`).toBeGreaterThanOrEqual(cliffEdgeX(p.y) - EDGE_TOL_M);
   const last = push[push.length - 1] as Pos;
   expect(last.x - cliffEdgeX(last.y), `推墙 3 秒后停在 ${last.x},${last.y}，应贴着崖边`).toBeLessThanOrEqual(AT_WALL_M);
+});
+
+test("第 6 步（补）WASD 来回走 20 秒：没有 DRIFT 纠正，连接一直在线（移动意图不超网关 MOVE 限流）", async () => {
+  test.setTimeout(90_000);
+  const { page } = jia;
+  const before = (await corrections(page)).length;
+  const offline: string[] = [];
+  const watch = async (): Promise<boolean> => {
+    const s = await netStatus(page);
+    if (s !== "online") offline.push(s);
+    return false;
+  };
+  const ends = [SPAWN, CLIFF_APPROACH] as const;
+  const until = Date.now() + LONG_WALK_MS;
+  for (let i = 0; Date.now() < until; i++) await walkTo(page, ends[i % 2] as Pos, { arriveM: 2, timeoutMs: 60_000, onStep: watch });
+  const drift = (await corrections(page)).slice(before).filter((c) => c.reason === "DRIFT");
+  expect(drift, `走 ${LONG_WALK_MS / 1000} 秒出现 DRIFT 纠正：${JSON.stringify(drift)}`).toEqual([]);
+  expect(offline, "走动期间连接掉线（网关限流断开为 RATE_ABUSE_DISCONNECTED）").toEqual([]);
+  expect(await netStatus(page)).toBe("online");
 });
 
 test("第 7 步 左键点地沿路走到该点；途中按 WASD 立即取消点地移动", async () => {

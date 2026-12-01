@@ -10,6 +10,10 @@ export interface PredictConfig {
   /** 点地路径简化时，中间点偏离直线不超过它就算共线（毫米）。 */
   readonly collinearEpsMm: number;
   readonly debugLogSize: number;
+  /** 方向不变时定期重发的间隔（毫秒），不按 tick 频率（P1-C14 第 6 步回拉）。 */
+  readonly reportIntervalMs: number;
+  /** 两条移动消息的最小间隔（毫秒）；间隔内的变化合并，到点按最终状态发。 */
+  readonly minSendGapMs: number;
 }
 
 /** 输入层产出的移动指令（世界坐标，方向为单位向量）。 */
@@ -56,8 +60,9 @@ export interface Predictor {
   setSpeed(mmPerS: number): void;
   /** 前摇、动作锁定、死亡期间为 true：不预测位移，也不向服务端发移动意图。 */
   setLocked(locked: boolean, nowMs: number): void;
-  setTickHz(tickHz: number): void;
+  /** 移动指令：离上一条移动消息够 minSendGapMs 就立刻发，否则记下、在之后的 tick 里按最终状态发。 */
   apply(command: MoveCommand, nowMs: number): void;
+  /** 每帧调用：推进预测，并补发被合并的变化与定期重发。 */
   tick(dtMs: number, nowMs: number): void;
   onCorrection(c: CorrectionInput, nowMs: number): void;
   /** 此刻应渲染的自身位置（含纠正后的平滑偏移）。 */

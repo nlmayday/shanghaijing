@@ -26,7 +26,6 @@ function setup(start = { xMm: 4000, yMm: 7000 }, threshold: () => number | null 
   });
   p.reset(start, 0);
   p.setSpeed(SPEED);
-  p.setTickHz(20);
   let now = 0;
   const run = (ms: number): void => {
     for (let t = 0; t < ms; t += STEP_MS) {
@@ -55,13 +54,15 @@ describe("按权威移速预测", () => {
     expect(v.position.yMm).toBe(7000);
   });
 
-  it("发出带序号和上报位置的方向意图，移动中按 tick 频率重发，不超过 tickHz", () => {
+  it("发出带序号和上报位置的方向意图；方向不变时按 reportIntervalMs 重发，不按 tick 频率（P1-C14 第 6 步回拉）", () => {
     const { p, sent, run } = setup();
     p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
-    expect(sent[0]).toMatchObject({ kind: "direction", seq: 1, angleMdeg: 0, reported: { xMm: 4000, yMm: 7000 } });
+    expect(sent, "按键事件上不直接发，下一帧 tick 里发").toEqual([]);
     run(1000);
-    expect(sent.length).toBeGreaterThan(5);
-    expect(sent.length).toBeLessThanOrEqual(21);
+    expect(sent[0]).toMatchObject({ kind: "direction", seq: 1, angleMdeg: 0, reported: { xMm: 4000, yMm: 7000 } });
+    expect(cfg.reportIntervalMs).toBeGreaterThanOrEqual(200);
+    // 第一帧发出，此后每 reportIntervalMs 一条。
+    expect(sent.length).toBe(1 + Math.floor((1000 - STEP_MS) / cfg.reportIntervalMs));
     expect(sent.map((m) => m.seq)).toEqual(sent.map((_, i) => i + 1));
   });
 
@@ -105,8 +106,8 @@ describe("与服务端相同的阻挡", () => {
   it("点地路径走完发 stop 并通知到达", () => {
     const { p, sent, run, notices, now } = setup();
     p.apply({ kind: "path", waypoints: [{ xMm: 6000, yMm: 7000 }] }, 0);
-    expect(sent[0]).toMatchObject({ kind: "path", seq: 1 });
     run(1000);
+    expect(sent[0]).toMatchObject({ kind: "path", seq: 1 });
     expect(notices).toEqual(["arrived"]);
     expect(sent[sent.length - 1]).toMatchObject({ kind: "stop" });
     expect(Math.abs(p.view(now()).position.xMm - 6000)).toBeLessThanOrEqual(cfg.arriveRadiusMm);
@@ -132,7 +133,7 @@ describe("对账", () => {
   it("确认后丢弃已确认的输入", () => {
     const { p, run, now } = setup();
     p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
-    run(300);
+    run(500);
     const before = p.pendingCount();
     expect(before).toBeGreaterThan(2);
     p.onCorrection(correction(5000, 7000, CorrectionReason.DRIFT, 2), now());
@@ -263,8 +264,9 @@ describe("路径分段提交（DEC-2026-129 补充）", () => {
   const pathLens = (sent: readonly OutgoingMove[]): number[] => sent.flatMap((m) => (m.kind === "path" ? [m.waypoints.length] : []));
 
   it("超过上限时先发前 N 点，每段不超过 N", () => {
-    const { p, sent } = segmented(2);
+    const { p, sent, run } = segmented(2);
     p.apply({ kind: "path", waypoints: route }, 0);
+    run(STEP_MS);
     expect(pathLens(sent)).toEqual([2]);
   });
 
@@ -287,8 +289,9 @@ describe("路径分段提交（DEC-2026-129 补充）", () => {
   });
 
   it("上限为 0 视为不限，一次发完", () => {
-    const { p, sent } = segmented(0);
+    const { p, sent, run } = segmented(0);
     p.apply({ kind: "path", waypoints: route }, 0);
+    run(STEP_MS);
     expect(pathLens(sent)).toEqual([5]);
   });
 });
