@@ -178,6 +178,12 @@ func TestEnterWorldOnDevStores(t *testing.T) {
 	if h, held, err := leases.CharacterLease(ctx, 701); err != nil || !held || h != "node-1:"+id+":2" {
 		t.Fatalf("lease %q %v %v", h, held, err)
 	}
+	// The select card's last login (what ListCharacters serves) is stamped
+	// with the platform clock once the entry succeeded.
+	list, err := db.CharactersByAccount(ctx, 7)
+	if err != nil || len(list) != 1 || list[0].LastLoginAt == nil || !list[0].LastLoginAt.Equal(at) {
+		t.Fatalf("last login after entering: %+v %v, want %v", list, err, at)
+	}
 	_ = c.nc.Close()
 	waitFor(t, func() bool { _, held, _ := leases.CharacterLease(ctx, 701); return !held })
 	if got, _, err := store.Load(ctx, 701); err != nil || got.PosXMM != 25_000 || got.HP != 80 || got.SnapshotUnixMs <= at.UnixMilli() {

@@ -189,6 +189,7 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-12-01 | C 线（P1-C14 e2e） | 选角卡“最近登录”进过世界后仍显示“尚未进入”：`ListCharacters` 的 `last_login_unix_ms` 始终为空，原因是没有任何代码写 `characters.last_login_at`（B06 只读、B09 漏写） | 已处理（B 线，ISS-176）：网关 `enterWorld` 在 `Join` 成功后经 `accountdb.Store.RecordLogin` 写 `last_login_at`（platform 时钟），重连恢复与失败进入不写 |
 | 2026-12-01 | D 线（P1-D09） | 机器人埋点要带测试标记（D09“机器人账号带固定前缀，埋点里标记为测试来源”）：`shj-bot` 的账号名固定前缀 `bot_`、角色名前缀“傀儡”。服务端现在分不出机器人：埋点 `Event.TestMarked` 已有，但账号服务不导出账号名、网关与世界的 `port.Profile` 也没有测试来源标记。请 B 线在登录时按账号名前缀判定测试来源并随会话、票据带到网关连接与 `port.Profile`（A 线据此给该角色的世界埋点置 `TestMarked`），账号事件同样置标记；前缀是否进配置（账号基础域参数）请主持人定 | 待处理 |
 | 2026-11-30 | D 线（P1-D11） | `api` 的 `SelectCharacter` 回包没填 `gateway_path`，客户端 `gatewayUrl("", "", origin)` 会连到站点根 `/` 而不是 `/ws`（客户端没有默认路径）。请填 `gateway_path = "/ws"`（与 `shj-gameserver` 挂载的网关路径一致；可做成 `api.NewAccountServer` 的选项或常量）。D11 临时兜底：玩家端口与 nginx 在 `/` 收到 WebSocket 升级请求也转给网关，填好后 D 线删掉兜底 | 待处理 |
 | 2026-11-30 | 主持人（排在 P1-D12 之后） | 登录响应加 `request_timeout_ms`（协议增量、published.txt 追加、账号金样例 -update 与 gen-proto-enums）；客户端选角重试改读它并删掉镜像的 10000 毫秒（P1-C 跟进里的临时兜底） | 待处理 |

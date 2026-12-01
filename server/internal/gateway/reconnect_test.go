@@ -59,7 +59,7 @@ func TestReconnectReplacesLiveConnection(t *testing.T) {
 	if nc.readEnvelope().GetWorldSnapshot() == nil {
 		t.Fatal("new connection did not enter")
 	}
-	if got := strings.Join(f.calls.list(), ","); got != "leave,release,acquire,profile,join" {
+	if got := strings.Join(f.calls.list(), ","); got != "leave,release,acquire,profile,join,login" {
 		t.Errorf("calls %q: the old character must leave before the new one joins", got)
 	}
 	if lc := f.sessions.leaveCalls(); len(lc) != 1 || string(lc[0].Conn) == "" {
@@ -108,6 +108,27 @@ func TestReconnectReportsLastSeqAndDropsDuplicates(t *testing.T) {
 	}
 	if f.g.Stats().ResumeDuplicates.Load() != 1 {
 		t.Errorf("ResumeDuplicates %d", f.g.Stats().ResumeDuplicates.Load())
+	}
+}
+
+// A resume (reconnect) is not a new login: the last login stays as the
+// first entry set it (ISSUES: 最近登录时间只在新进入时更新).
+func TestResumeDoesNotRecordLastLogin(t *testing.T) {
+	f := newFixture(t)
+	old, oldID := f.handshaken(t, "good")
+	old.sendEnvelope(enterEnv(2))
+	old.readEnvelope()
+	if n := len(f.characters.loginCalls()); n != 1 {
+		t.Fatalf("%d login stamps after the first entry, want 1", n)
+	}
+	_ = old.nc.Close()
+	nc, _ := f.resumed(t, "good2", oldID)
+	nc.sendEnvelope(enterEnv(2))
+	if nc.readEnvelope().GetWorldSnapshot() == nil {
+		t.Fatal("resume did not enter")
+	}
+	if n := len(f.characters.loginCalls()); n != 1 {
+		t.Errorf("%d login stamps after a resume, want still 1", n)
 	}
 }
 
