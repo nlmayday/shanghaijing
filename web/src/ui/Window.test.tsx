@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../i18n";
+import { clampWindow, Window, WindowStack } from "./Window";
+
+afterEach(cleanup);
+
+const view = { width: 1280, height: 720 };
+
+describe("窗口位置夹取（纯函数）", () => {
+  it("在视口内照原样", () => {
+    expect(clampWindow({ x: 100, y: 80 }, { width: 300, height: 200 }, view, 48)).toEqual({ x: 100, y: 80 });
+  });
+
+  it("拖出左、右、下边时至少留 minVisible 像素在视口内；标题栏不能拖出上边", () => {
+    expect(clampWindow({ x: -500, y: 80 }, { width: 300, height: 200 }, view, 48).x).toBe(-252);
+    expect(clampWindow({ x: 1500, y: 80 }, { width: 300, height: 200 }, view, 48).x).toBe(1232);
+    expect(clampWindow({ x: 100, y: 900 }, { width: 300, height: 200 }, view, 48).y).toBe(672);
+    expect(clampWindow({ x: 100, y: -40 }, { width: 300, height: 200 }, view, 48).y).toBe(0);
+  });
+});
+
+function pointer(el: Element, type: string, x: number, y: number): void {
+  fireEvent(el, Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }), { pointerId: 1 }));
+}
+
+describe("窗口式面板（Window，P1-C19）", () => {
+  const open = (onClose = vi.fn()) =>
+    render(
+      <WindowStack>
+        <Window title="背包" view="ready" initial={{ x: 100, y: 80 }} widthU={300} onClose={onClose}>
+          <p>内容</p>
+        </Window>
+        <Window title="角色" view="ready" initial={{ x: 500, y: 80 }} widthU={300}>
+          <p>属性</p>
+        </Window>
+      </WindowStack>,
+    );
+  const win = (title: string): HTMLElement => screen.getByRole("dialog", { name: title });
+
+  it("按住标题栏拖动：窗口跟着移动", () => {
+    open();
+    const header = win("背包").querySelector(".ui-panel__header") as HTMLElement;
+    pointer(header, "pointerdown", 110, 90);
+    pointer(header, "pointermove", 160, 130);
+    pointer(header, "pointerup", 160, 130);
+    expect(win("背包").dataset["x"]).toBe("150");
+    expect(win("背包").dataset["y"]).toBe("120");
+  });
+
+  it("在内容区按下不拖动", () => {
+    open();
+    const body = screen.getByText("内容");
+    pointer(body, "pointerdown", 110, 200);
+    pointer(body, "pointermove", 300, 300);
+    expect(win("背包").dataset["x"]).toBe("100");
+  });
+
+  it("点哪个窗口哪个到最上层", () => {
+    open();
+    const before = Number(win("背包").dataset["z"]);
+    pointer(screen.getByText("内容"), "pointerdown", 110, 200);
+    expect(Number(win("背包").dataset["z"])).toBeGreaterThan(Number(win("角色").dataset["z"]));
+    expect(Number(win("背包").dataset["z"])).toBeGreaterThan(before);
+  });
+
+  it("关闭按钮与 Esc 都关闭窗口", () => {
+    const onClose = vi.fn();
+    open(onClose);
+    fireEvent.click(screen.getAllByRole("button", { name: t("loc.ui.common.close") })[0] as HTMLElement);
+    fireEvent.keyDown(win("背包"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
