@@ -415,6 +415,10 @@
         "number": 2109
       },
       {
+        "name": "ERROR_CODE_ASSET_REQUEST_UNKNOWN",
+        "number": 2110
+      },
+      {
         "name": "ERROR_CODE_BAG_FULL",
         "number": 2120
       },
@@ -1780,6 +1784,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_ASSET_IN_ESCROW"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_REQUEST_UNKNOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_REQUEST_UNKNOWN"
       }
     },
     {

@@ -83,6 +83,40 @@ enum ContainerKind {
   CONTAINER_KIND_ACCOUNT_WAREHOUSE = 5;
 }
 
+// 堆叠物品的品类，与配置表 item_templates.category 对齐（P2-S02，ISS-222 取值草案），P2-S07b。
+// 后续阶段配置表增加品类时在这里追加值；客户端读到不认识的值按材料显示。
+enum StackCategory {
+  STACK_CATEGORY_UNSPECIFIED = 0;
+  STACK_CATEGORY_MATERIAL = 1;
+  STACK_CATEGORY_CONSUMABLE = 2;
+  // 任务物品：在任务容器里，不占普通格。
+  STACK_CATEGORY_QUEST_ITEM = 3;
+}
+
+// 物品实例的大类（P2-S07b）：ItemInstanceView 同时装装备与兽魂，客户端据此选图标框、详情页与
+// 对比入口（兽魂不走装备对比）。兽魂实例的 slot_id 为空。
+enum ItemClass {
+  ITEM_CLASS_UNSPECIFIED = 0;
+  ITEM_CLASS_EQUIPMENT = 1;
+  ITEM_CLASS_BEAST_SOUL = 2;
+}
+
+// 容量来源（P2-S07b，account/inventory_rules：基础格、境界突破加格、付费便利扩展；
+// 成就不授予容量，没有对应来源）。
+enum CapacitySourceKind {
+  CAPACITY_SOURCE_KIND_UNSPECIFIED = 0;
+  CAPACITY_SOURCE_KIND_BASE = 1;
+  CAPACITY_SOURCE_KIND_REALM_BREAKTHROUGH = 2;
+  CAPACITY_SOURCE_KIND_PAID_CONVENIENCE = 3;
+}
+
+// 下一次扩容的种类（P2-S07b）。
+enum ExpansionKind {
+  EXPANSION_KIND_UNSPECIFIED = 0;
+  EXPANSION_KIND_REALM_BREAKTHROUGH = 1;
+  EXPANSION_KIND_PAID_CONVENIENCE = 2;
+}
+
 // 绑定状态（15 §7：角色绑定只能进原角色仓库，账号绑定与非绑定可进账号仓库）。
 enum Binding {
   BINDING_UNSPECIFIED = 0;

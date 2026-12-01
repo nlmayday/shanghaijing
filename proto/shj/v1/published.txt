@@ -90,6 +90,10 @@ E shj.v1.BuildBand 1 BUILD_BAND_G0
 E shj.v1.BuildBand 2 BUILD_BAND_G1
 E shj.v1.BuildBand 3 BUILD_BAND_G2
 E shj.v1.BuildBand 4 BUILD_BAND_G3
+E shj.v1.CapacitySourceKind 0 CAPACITY_SOURCE_KIND_UNSPECIFIED
+E shj.v1.CapacitySourceKind 1 CAPACITY_SOURCE_KIND_BASE
+E shj.v1.CapacitySourceKind 2 CAPACITY_SOURCE_KIND_REALM_BREAKTHROUGH
+E shj.v1.CapacitySourceKind 3 CAPACITY_SOURCE_KIND_PAID_CONVENIENCE
 E shj.v1.CastOutcome 0 CAST_OUTCOME_UNSPECIFIED
 E shj.v1.CastOutcome 1 CAST_OUTCOME_COMMITTED
 E shj.v1.CastOutcome 2 CAST_OUTCOME_CANCELLED
@@ -268,6 +272,7 @@ E shj.v1.ErrorCode 2106 ERROR_CODE_ASSET_TERMINAL
 E shj.v1.ErrorCode 2107 ERROR_CODE_ASSET_INVARIANT_FROZEN
 E shj.v1.ErrorCode 2108 ERROR_CODE_ASSET_UNLOCK_COOLDOWN
 E shj.v1.ErrorCode 2109 ERROR_CODE_ASSET_IN_ESCROW
+E shj.v1.ErrorCode 2110 ERROR_CODE_ASSET_REQUEST_UNKNOWN
 E shj.v1.ErrorCode 2120 ERROR_CODE_BAG_FULL
 E shj.v1.ErrorCode 2121 ERROR_CODE_BAG_SLOT_INVALID
 E shj.v1.ErrorCode 2122 ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID
@@ -316,6 +321,9 @@ E shj.v1.ErrorCode 6 ERROR_CODE_MAINTENANCE
 E shj.v1.ErrorCode 7 ERROR_CODE_TIMEOUT
 E shj.v1.ErrorCode 8 ERROR_CODE_RATE_LIMITED
 E shj.v1.ErrorCode 9 ERROR_CODE_PERMISSION_DENIED
+E shj.v1.ExpansionKind 0 EXPANSION_KIND_UNSPECIFIED
+E shj.v1.ExpansionKind 1 EXPANSION_KIND_REALM_BREAKTHROUGH
+E shj.v1.ExpansionKind 2 EXPANSION_KIND_PAID_CONVENIENCE
 E shj.v1.GroundDropOwnerKind 0 GROUND_DROP_OWNER_KIND_UNSPECIFIED
 E shj.v1.GroundDropOwnerKind 1 GROUND_DROP_OWNER_KIND_NONE
 E shj.v1.GroundDropOwnerKind 2 GROUND_DROP_OWNER_KIND_ENTITY
@@ -340,6 +348,9 @@ E shj.v1.ImpactReport 1 IMPACT_REPORT_GRADUATION
 E shj.v1.ImpactReport 2 IMPACT_REPORT_ECONOMY
 E shj.v1.ImpactReport 3 IMPACT_REPORT_REWARD_LEDGER
 E shj.v1.ImpactReport 4 IMPACT_REPORT_LOOT
+E shj.v1.ItemClass 0 ITEM_CLASS_UNSPECIFIED
+E shj.v1.ItemClass 1 ITEM_CLASS_EQUIPMENT
+E shj.v1.ItemClass 2 ITEM_CLASS_BEAST_SOUL
 E shj.v1.ItemLocation 0 ITEM_LOCATION_UNSPECIFIED
 E shj.v1.ItemLocation 1 ITEM_LOCATION_GROUND
 E shj.v1.ItemLocation 10 ITEM_LOCATION_PARTY_LOOT_ESCROW
@@ -549,6 +560,10 @@ E shj.v1.SourceClass 6 SOURCE_CLASS_ACTIVITY
 E shj.v1.SourceClass 7 SOURCE_CLASS_SOCIAL
 E shj.v1.SourceClass 8 SOURCE_CLASS_PAYMENT
 E shj.v1.SourceClass 9 SOURCE_CLASS_GM
+E shj.v1.StackCategory 0 STACK_CATEGORY_UNSPECIFIED
+E shj.v1.StackCategory 1 STACK_CATEGORY_MATERIAL
+E shj.v1.StackCategory 2 STACK_CATEGORY_CONSUMABLE
+E shj.v1.StackCategory 3 STACK_CATEGORY_QUEST_ITEM
 E shj.v1.TakeoverReason 0 TAKEOVER_REASON_UNSPECIFIED
 E shj.v1.TakeoverReason 1 TAKEOVER_REASON_OTHER_DEVICE
 E shj.v1.TakeoverReason 2 TAKEOVER_REASON_SESSION_REVOKED
@@ -637,10 +652,13 @@ F shj.v1.AssetResultQuery 1 request_id optional string -
 F shj.v1.AssetResultQueryReply 1 request_id optional string -
 F shj.v1.AssetResultQueryReply 2 status optional shj.v1.AssetQueryStatus -
 F shj.v1.AssetResultQueryReply 3 result optional shj.v1.AssetCommandResult -
+F shj.v1.AssetResultQueryReply 4 error_code optional shj.v1.ErrorCode -
 F shj.v1.AssetViewRequest 1 kinds repeated shj.v1.AssetViewKind -
 F shj.v1.AssetViewSync 1 full optional bool -
 F shj.v1.AssetViewSync 10 settings optional shj.v1.SettingsView -
 F shj.v1.AssetViewSync 11 config_hash optional string -
+F shj.v1.AssetViewSync 12 pending_cleared repeated string -
+F shj.v1.AssetViewSync 13 kinds_included repeated shj.v1.AssetViewKind -
 F shj.v1.AssetViewSync 2 containers repeated shj.v1.ContainerView -
 F shj.v1.AssetViewSync 3 items repeated shj.v1.ItemInstanceView -
 F shj.v1.AssetViewSync 4 stacks repeated shj.v1.StackView -
@@ -874,6 +892,8 @@ F shj.v1.CalcSoulResponse 4 skill_values repeated shj.v1.SoulSkillValue -
 F shj.v1.CalcSoulResponse 5 passive_budget_micro optional int64 -
 F shj.v1.CalcSoulResponse 6 passive optional shj.v1.SoulPassiveValue -
 F shj.v1.CalcSoulResponse 7 synthesis optional shj.v1.SoulSynthesisResult -
+F shj.v1.CapacitySource 1 kind optional shj.v1.CapacitySourceKind -
+F shj.v1.CapacitySource 2 slots optional uint32 -
 F shj.v1.CastStarted 1 root_event_id optional uint64 -
 F shj.v1.CastStarted 10 interruptible optional bool -
 F shj.v1.CastStarted 11 warning optional shj.v1.WarningShape -
@@ -994,6 +1014,9 @@ F shj.v1.ContainerView 2 container_id optional string -
 F shj.v1.ContainerView 3 capacity optional uint32 -
 F shj.v1.ContainerView 4 version optional uint64 -
 F shj.v1.ContainerView 5 slots repeated shj.v1.ContainerSlot -
+F shj.v1.ContainerView 6 capacity_sources repeated shj.v1.CapacitySource -
+F shj.v1.ContainerView 7 next_expansion optional shj.v1.NextExpansion -
+F shj.v1.ContainerView 8 capacity_limit optional uint32 -
 F shj.v1.ContributionHint 1 monster_entity_id optional uint64 -
 F shj.v1.ContributionHint 2 eligible optional bool -
 F shj.v1.ContributionHint 3 contribution_bps optional uint32 -
@@ -1433,6 +1456,7 @@ F shj.v1.ItemInstanceView 23 location optional shj.v1.ItemLocation -
 F shj.v1.ItemInstanceView 24 display_stats repeated shj.v1.StatEntry -
 F shj.v1.ItemInstanceView 25 pending_request_id optional string -
 F shj.v1.ItemInstanceView 26 name_key optional string -
+F shj.v1.ItemInstanceView 27 item_class optional shj.v1.ItemClass -
 F shj.v1.ItemInstanceView 3 item_level optional uint32 -
 F shj.v1.ItemInstanceView 4 node optional uint32 -
 F shj.v1.ItemInstanceView 5 slot_id optional string -
@@ -1546,6 +1570,9 @@ F shj.v1.MovePath 1 waypoints repeated shj.v1.Vec2 -
 F shj.v1.MoveStop 1 seq optional uint32 -
 F shj.v1.MoveStop 2 reported_position optional shj.v1.Vec2 -
 F shj.v1.MoveStop 3 facing optional shj.v1.Direction -
+F shj.v1.NextExpansion 1 kind optional shj.v1.ExpansionKind -
+F shj.v1.NextExpansion 2 node optional uint32 -
+F shj.v1.NextExpansion 3 bonus_slots optional uint32 -
 F shj.v1.NodeArrival 1 node optional int32 -
 F shj.v1.NodeArrival 2 cultivation_required optional int64 -
 F shj.v1.NodeArrival 3 design_cumulative_ms optional int64 -
@@ -2033,6 +2060,8 @@ F shj.v1.StackSplit 4 to_slot optional uint32 -
 F shj.v1.StackView 1 stack_id optional string -
 F shj.v1.StackView 10 pending_request_id optional string -
 F shj.v1.StackView 11 test_marked optional bool -
+F shj.v1.StackView 12 quality_id optional string -
+F shj.v1.StackView 13 category optional shj.v1.StackCategory -
 F shj.v1.StackView 2 template_id optional string -
 F shj.v1.StackView 3 name_key optional string -
 F shj.v1.StackView 4 amount optional int64 -
@@ -2251,6 +2280,8 @@ T shj.v1.CalcSkillCostRequest gm_calc_combat.proto
 T shj.v1.CalcSkillCostResponse gm_calc_combat.proto
 T shj.v1.CalcSoulRequest gm_calc_item.proto
 T shj.v1.CalcSoulResponse gm_calc_item.proto
+T shj.v1.CapacitySource asset.proto
+T shj.v1.CapacitySourceKind asset_types.proto
 T shj.v1.CastOutcome world_combat.proto
 T shj.v1.CastStarted world_combat.proto
 T shj.v1.CatalogEntry gm_calc_types.proto
@@ -2334,6 +2365,7 @@ T shj.v1.EquipmentBudget gm_calc_item.proto
 T shj.v1.EquipmentPreview gm_calc_item.proto
 T shj.v1.ErrorCode errors.proto
 T shj.v1.ErrorReply errors.proto
+T shj.v1.ExpansionKind asset_types.proto
 T shj.v1.ExpectedVersion asset.proto
 T shj.v1.ExportRangeRecordRequest world_range.proto
 T shj.v1.ExportRangeRecordResponse world_range.proto
@@ -2379,6 +2411,7 @@ T shj.v1.InheritInput gm_calc_item.proto
 T shj.v1.InheritOutcome gm_calc_item.proto
 T shj.v1.ItemAffix asset.proto
 T shj.v1.ItemAmount asset_types.proto
+T shj.v1.ItemClass asset_types.proto
 T shj.v1.ItemCompareEntry asset_views.proto
 T shj.v1.ItemCompareReply asset_views.proto
 T shj.v1.ItemCompareRequest asset_views.proto
@@ -2431,6 +2464,7 @@ T shj.v1.MoveLockSync world.proto
 T shj.v1.MovePath world.proto
 T shj.v1.MoveState world.proto
 T shj.v1.MoveStop world.proto
+T shj.v1.NextExpansion asset.proto
 T shj.v1.NodeArrival gm_calc_sim.proto
 T shj.v1.OpenRangeRequest gm.proto
 T shj.v1.OpenRangeResponse gm.proto
@@ -2562,6 +2596,7 @@ T shj.v1.SourceClass asset_types.proto
 T shj.v1.SourceShare gm_calc_sim.proto
 T shj.v1.SpawnMonsterRequest gm.proto
 T shj.v1.SpawnMonsterResponse gm.proto
+T shj.v1.StackCategory asset_types.proto
 T shj.v1.StackMerge asset_commands.proto
 T shj.v1.StackSplit asset_commands.proto
 T shj.v1.StackView asset.proto
