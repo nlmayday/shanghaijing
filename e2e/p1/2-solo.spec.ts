@@ -6,7 +6,7 @@ import { webBaseURL } from "../tests/targets";
 import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
 import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
-import { canvasPoint, debugSelf, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
+import { canvasPoint, corrections, debugSelf, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -43,10 +43,12 @@ test("第 6 步 WASD 走出营地不被拉回；走到西崖阻挡边被挡住�
   test.setTimeout(150_000);
   const { page } = jia;
   await walkTo(page, SPAWN, { arriveM: 3 });
+  const before = (await corrections(page)).length;
   const trail = await walkTo(page, CLIFF_APPROACH, { arriveM: 1.5, timeoutMs: 90_000 });
+  const fixes = JSON.stringify((await corrections(page)).slice(before));
   for (let i = 1; i < trail.length; i++) {
     const [a, b] = [trail[i - 1] as Pos, trail[i] as Pos];
-    expect(dist(b, CLIFF_APPROACH), `第 ${i} 次采样被拉回：${a.x},${a.y} → ${b.x},${b.y}`).toBeLessThanOrEqual(dist(a, CLIFF_APPROACH) + PULLBACK_TOL_M);
+    expect(dist(b, CLIFF_APPROACH), `第 ${i} 次采样被拉回：${a.x},${a.y} → ${b.x},${b.y}；这段路上的位置纠正：${fixes}`).toBeLessThanOrEqual(dist(a, CLIFF_APPROACH) + PULLBACK_TOL_M);
   }
   const out = await position(page);
   expect(dist(out, CAMP), "已走出营地安全区").toBeGreaterThan(CAMP_RADIUS_M);

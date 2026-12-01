@@ -108,7 +108,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const map = whiteboxFromBake(bake, spawn);
   const scene = await createWorldScene(host, map, palette, materialAtMetres(bake.ground));
   let alive = true;
-  const offProbe = __SHJ_DEV_PAGES__ ? attachDebugProbe(feed) : (): void => undefined;
+  // 纠正记录在下面建好的预测器里；调试对象只在被读取时才取，那时 controller 早已建好。
+  const offProbe = __SHJ_DEV_PAGES__ ? attachDebugProbe(feed, () => controller.corrections()) : (): void => undefined;
   // 地表图集（P1-C20）：图按资源 ID 懒加载，到了且不是占位就换掉程序化地面；缺图或失败照用程序化地面。
   void getImageLoader()
     .get(rid(ATLAS.id))

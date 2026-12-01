@@ -48,3 +48,19 @@ describe("调试对象（只读）", () => {
     expect(p.entities()[0]?.hp).toBe(40);
   });
 });
+
+describe("位置纠正记录（P1-C14 第 6 步定位“被拉回”）", () => {
+  it("纠正列表：tick、原因名、误差（米）、处理方式", async () => {
+    const { CorrectionReason } = await import("../gen/shj/v1/world_pb");
+    const p = createDebugProbe(
+      source({
+        corrections: () => [{ tick: 5, reason: CorrectionReason.BUDGET, errorMm: 2600, action: "snap", lastAcceptedSeq: 3, dropped: 1 }],
+      }),
+    );
+    expect(p.corrections()).toEqual([{ tick: 5, reason: "BUDGET", errorM: 2.6, action: "snap" }]);
+  });
+
+  it("来源没给纠正时是空列表", () => {
+    expect(createDebugProbe(source()).corrections()).toEqual([]);
+  });
+});
