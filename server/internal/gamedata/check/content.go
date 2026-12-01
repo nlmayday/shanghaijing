@@ -290,6 +290,15 @@ func checkMonsters(c *Context) []Finding {
 	}
 	var out []Finding
 	for _, m := range c.rows("monster/monster_templates") {
+		if isDevOnly(m.Data) {
+			// The dev training monster (P1-C14 e2e): not one of the counted
+			// templates, never published, so its empty loot never blocks.
+			out = append(out, devOnlyScope(chk005, m, "monster template")...)
+			if p := str(m.Data, "loot_profile_id"); !profiles[p] {
+				out = append(out, fail(chk005, m, "/loot_profile_id", "monster %s: loot profile %q not found", rowID(m), p))
+			}
+			continue
+		}
 		if slices.Contains(c.Targets.TeamBossRanks, str(m.Data, "rank")) {
 			boss++
 		} else {

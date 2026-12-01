@@ -208,6 +208,46 @@ func TestMonstersPass(t *testing.T) {
 	mustPass(t, monstersFixture(t).run("CFG-CHK-005"))
 }
 
+// devMonster appends a dev_only template (the dev training spot's
+// high-damage monster, P1-C14) to the monsters fixture.
+func devMonster(f *fixture, scope ...any) map[string]any {
+	rows := f.rows("monster/monster_templates")
+	r := deep(rows[0]).(map[string]any)
+	r["id"], r["monster_id"] = "mdev", "mdev"
+	r["tags"], r["environment_scope"] = []any{"dev_only"}, scope
+	f.setRows("monster/monster_templates", append(rows, r))
+	return r
+}
+
+// A dev_only template is not one of the 40 regional monsters and its empty
+// loot never blocks publication; it must apply to dev and test only, so a
+// formal environment cannot load it.
+func TestMonstersDevOnlyTemplate(t *testing.T) {
+	f := monstersFixture(t)
+	devMonster(f, "dev", "test")
+	mustPass(t, f.run("CFG-CHK-005"))
+
+	f = monstersFixture(t)
+	devMonster(f, "dev", "test", "production")
+	mustFail(t, f.run("CFG-CHK-005"), "CFG-CHK-005", "mdev", "dev_only", "environment_scope")
+
+	f = monstersFixture(t)
+	devMonster(f)
+	mustFail(t, f.run("CFG-CHK-005"), "CFG-CHK-005", "mdev", "environment_scope")
+
+	f = monstersFixture(t)
+	r := devMonster(f, "dev", "test")
+	r["loot_profile_id"] = EmptyLootProfileID
+	f.rows("loot/loot_profiles")[0]["id"] = EmptyLootProfileID
+	ctx := f.context()
+	ctx.Release = true
+	for _, fd := range checkMonsters(ctx) {
+		if strings.Contains(fd.String(), "mdev") && fd.Blocking {
+			t.Errorf("a dev_only template's empty loot blocks publication: %s", fd)
+		}
+	}
+}
+
 func TestMonstersRegionCount(t *testing.T) {
 	f := monstersFixture(t)
 	f.row("monster/monster_templates", 0)["status"] = "deprecated"

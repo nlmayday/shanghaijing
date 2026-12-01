@@ -232,7 +232,7 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 	// Active rows only: the spawner reads no drafts (DEC-2026-135②).
 	var err error
 	r.factory.DummyNode = r.node
-	if r.tpls, err = spawn.TemplatesFrom(src.ActiveRows(monsterTemplates)); err != nil {
+	if r.tpls, err = spawn.TemplatesFrom(spawn.RowsInScope(src.ActiveRows(monsterTemplates), opt.environment())); err != nil {
 		return err
 	}
 	for _, in := range opt.Maps {

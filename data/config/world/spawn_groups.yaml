@@ -62,6 +62,21 @@ rows:
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_brute_dev
+  # 开发训练怪（P1-C14 e2e“站着让怪打死”）：只在 dev/test 生效，标 dev_only，配置检查不许它进 staging、production。
+  # 一只高伤害的 m_dev_brute，圈放在远离营地、练功点与普通刷怪带处，不误伤试玩的人；伤害与上限是开发工具占位，不是玩法数值。
+  display_name_key: loc.world.spawn.qingqiu_brute_dev
+  pool_id: qingqiu_brute_dev
+  map_id: w01
+  monster_pool: [m_dev_brute]
+  points: [sp_qh_brute]
+  alive_limit: 1
+  return_radius_m: 8
+  environment_scope: [dev, test]
+  tags: [dev_only]
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: qingqiu_elite
   display_name_key: loc.world.spawn.qingqiu_elite
   pool_id: qingqiu_elite

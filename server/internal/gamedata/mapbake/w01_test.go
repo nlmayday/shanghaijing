@@ -243,9 +243,10 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 			t.Errorf("object %s missing from w01", id)
 		}
 	}
-	// Three normal pools plus the dev-only training spot (sp_qh_train).
-	if len(b.Blockers) != 5 || len(b.SpawnCircles) != 4 {
-		t.Errorf("%d blockers, %d spawn circles, want 5 and 4", len(b.Blockers), len(b.SpawnCircles))
+	// Three normal pools plus the dev-only training spot (sp_qh_train) and
+	// the dev-only high-damage monster's circle (sp_qh_brute).
+	if len(b.Blockers) != 5 || len(b.SpawnCircles) != 5 {
+		t.Errorf("%d blockers, %d spawn circles, want 5 and 5", len(b.Blockers), len(b.SpawnCircles))
 	}
 	for _, sc := range b.SpawnCircles {
 		if !sc.Enabled {

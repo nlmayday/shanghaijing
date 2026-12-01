@@ -162,7 +162,8 @@ func (c *Context) scopeOwners() []Finding {
 		}
 	}
 	for _, r := range c.rows("world/spawn_groups") {
-		if !s.hasMap(str(r.Data, "map_id")) {
+		if !s.hasMap(str(r.Data, "map_id")) || isDevOnly(r.Data) {
+			// A dev_only pool (the dev training spot's) is not stage content.
 			continue
 		}
 		for _, m := range strs(list(r.Data, "monster_pool")) {

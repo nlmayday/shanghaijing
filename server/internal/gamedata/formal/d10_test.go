@@ -134,7 +134,9 @@ func TestD10Monsters(t *testing.T) {
 			}
 		}
 		// m101–m103 are active since DEC-2026-135② (see p1d04_test.go).
-		if m["status"] != "draft" && !slices.Contains([]string{"m101", "m102", "m103"}, id) {
+		// m_dev_brute is the dev-only training monster (P1-C14 e2e): it is
+		// not one of the 40 regional templates and never loads formally.
+		if m["status"] != "draft" && !slices.Contains([]string{"m101", "m102", "m103", "m_dev_brute"}, id) {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
 		lo, hi := ival(t, m["node_lo"]), ival(t, m["node_hi"])

@@ -10,7 +10,8 @@ import (
 // monsters right away"): after the first steps every pool is at its alive
 // limit and the loop metrics count the monsters. In test (and dev) the
 // training spot adds 3 m101 and 2 reviving training dummies (dummies are
-// not counted as monsters); staging and production load the formal pools
+// not counted as monsters) and the dev-only m_dev_brute pool adds one
+// more monster; staging and production load the formal pools
 // only.
 func TestW01PoolsSpawn(t *testing.T) {
 	cases := []struct {
@@ -19,7 +20,7 @@ func TestW01PoolsSpawn(t *testing.T) {
 		monsters int
 		dummies  int
 	}{
-		{"", 4, 39, 2}, {"dev", 4, 39, 2}, {"staging", 3, 36, 0}, {"production", 3, 36, 0},
+		{"", 5, 40, 2}, {"dev", 5, 40, 2}, {"staging", 3, 36, 0}, {"production", 3, 36, 0},
 	}
 	for _, c := range cases {
 		h := newHarness(t, newMemStore(), epoch)

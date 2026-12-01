@@ -83,6 +83,7 @@ export const zhCNHud = {
   "loc.monster.m101.name": "青丘狐灵",
   "loc.monster.m102.name": "山魈",
   "loc.monster.m103.name": "黑水幼蛇",
+  "loc.monster.m_dev_brute.name": "试炼凶傀（测试用）",
   "loc.monster.m104.name": "青丘妖卫",
   "loc.monster.m105.name": "黑水玄蛇",
   "loc.monster.m106.name": "青丘狐灵·异种",

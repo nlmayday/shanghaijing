@@ -171,6 +171,31 @@ func TestStageScopeRejected(t *testing.T) {
 	}
 }
 
+// A dev_only pool (the dev training spot's) is not stage content: it may
+// name monsters outside the stage scope list; a formal pool may not.
+func TestStageScopeDevOnlyPoolMonster(t *testing.T) {
+	run := func(devOnly bool) string {
+		f, s := scopeFixture(t)
+		p := f.row("world/spawn_groups", 0)
+		s.Maps = []ScopeMap{{ID: str(p, "map_id"), NavmeshVersion: 1, BakeContentHash: strings.Repeat("a", 64)}}
+		p["monster_pool"] = []any{"mdev"}
+		if devOnly {
+			p["tags"], p["environment_scope"] = []any{"dev_only"}, []any{"dev", "test"}
+		}
+		var out []string
+		for _, fd := range runScope(f, &s, ExtraStageScope) {
+			out = append(out, fd.String())
+		}
+		return strings.Join(out, "\n")
+	}
+	if got := run(false); !strings.Contains(got, "/monster_pool") {
+		t.Fatalf("a formal pool naming an out-of-scope monster passed:\n%s", got)
+	}
+	if got := run(true); strings.Contains(got, "/monster_pool") {
+		t.Fatalf("a dev_only pool was held to the stage scope monsters:\n%s", got)
+	}
+}
+
 func TestStageScopePasses(t *testing.T) {
 	f, s := scopeFixture(t)
 	mustPass(t, runScope(f, &s, ExtraStageScope))
