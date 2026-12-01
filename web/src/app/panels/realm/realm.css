@@ -1,0 +1,241 @@
+/* 境界与功法窗口外壳（UI-REALM-001 / UI-ART-001）：定高窗口（与角色窗口同一落点），顶部两个页签。
+   境界页两栏：左为当前境界、修为、突破入口与节点提升提示，右为下一节点解锁与免费扩容；
+   功法页两栏：左为两条功法与切换，右为技能装配。各栏内容超出时在栏内滚动。 */
+.realm-win {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.realm-win .ui-tabs,
+.realm-win .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.realm,
+.arts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  min-height: 0;
+  padding-top: var(--sp-2);
+}
+
+.realm__col,
+.arts__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.realm__col + .realm__col,
+.arts__col + .arts__col {
+  padding-left: var(--sp-4);
+  border-left: var(--border-hairline) solid var(--c-gold-faint);
+}
+
+.realm__current {
+  margin: 0;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+}
+
+.realm__full {
+  margin: 0;
+  color: var(--c-success);
+}
+
+.realm__breakthrough {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.realm__tag {
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) dashed var(--c-warn);
+  border-radius: var(--r-pill);
+  color: var(--c-warn);
+  white-space: nowrap;
+}
+
+.realm__heading {
+  margin: 0;
+  color: var(--c-gold);
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+}
+
+.realm__note {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.realm__sub {
+  color: var(--c-text-dim);
+}
+
+.realm__list {
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+
+.realm__expand {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+}
+
+.realm__nodeup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+}
+
+.realm__attrs {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.realm__attr {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.realm__attr dd {
+  margin: 0;
+  color: var(--c-amount);
+}
+
+.arts__cost {
+  margin: 0;
+  color: var(--c-amount);
+}
+
+.arts__block {
+  margin: 0;
+  color: var(--c-warn);
+}
+
+.arts__manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-md);
+}
+
+.arts__manual[data-active] {
+  border-color: var(--c-gold);
+  background: var(--c-glass-light);
+}
+
+.arts__manual-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.arts__manual-name {
+  flex: 1;
+  color: var(--c-gold-bright);
+  font-weight: var(--fw-bold);
+}
+
+.arts__nodes {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+
+.arts__node {
+  color: var(--c-text-disabled);
+}
+
+.arts__node[data-unlocked] {
+  color: var(--c-text);
+}
+
+.arts__lock {
+  margin-left: var(--sp-2);
+  color: var(--c-text-disabled);
+  white-space: nowrap;
+}
+
+.arts__slots,
+.arts__skills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+
+.arts__slot,
+.arts__skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-height: var(--touch-min);
+  padding: var(--sp-1);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.arts__slot[data-empty] {
+  border-style: dashed;
+  color: var(--c-text-disabled);
+  cursor: default;
+}
+
+.arts__slot[data-locked],
+.arts__skill[data-locked] {
+  border-style: dotted;
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.arts__skill:hover:not([data-locked]),
+.arts__slot:hover:not([data-empty], [data-locked]) {
+  background: var(--c-hover);
+}
+
+.arts__skill-name {
+  text-align: center;
+}
+
+.arts__cd {
+  color: var(--c-info);
+}
+
+.arts__submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}

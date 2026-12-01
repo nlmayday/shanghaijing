@@ -12,6 +12,8 @@ import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
 import { tw } from "../../i18n/warehouse";
 import { accountWarehouseSample, warehouseSample } from "./gallery-warehouse-samples";
+import { tr } from "../../i18n/realm-panel";
+import { artsSample, realmSample } from "./gallery-realm-samples";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, virtualListSample } from "./gallery-item-samples";
 import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
@@ -24,7 +26,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -160,6 +162,8 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "character", title: tc("loc.ui.char.gallery_title"), states: VIEW_STATES, render: characterSample },
   { id: "warehouse", title: tw("loc.ui.wh.gallery_title.character"), states: VIEW_STATES, render: warehouseSample },
   { id: "warehouse-account", title: tw("loc.ui.wh.gallery_title.account"), states: VIEW_STATES, render: accountWarehouseSample },
+  { id: "realm", title: tr("loc.ui.realm.gallery_title.realm"), states: VIEW_STATES, render: realmSample },
+  { id: "arts", title: tr("loc.ui.realm.gallery_title.arts"), states: VIEW_STATES, render: artsSample },
 ];
 
 export function stateLabel(state: SampleState): string {

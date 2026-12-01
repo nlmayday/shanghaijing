@@ -32,6 +32,13 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
     expect(bag.y).toBeGreaterThanOrEqual(minimap?.bottom ?? Number.POSITIVE_INFINITY);
   });
 
+  it("境界与功法窗口属于角色页，与角色窗口同一落点（WINDOW_IDS 含 realm，上面的逐个检查覆盖它）", () => {
+    expect(WINDOW_IDS).toContain("realm");
+    const r = defaultWindowRect("realm");
+    const c = defaultWindowRect("character");
+    expect({ x: r.x, y: r.y }).toEqual({ x: c.x, y: c.y });
+  });
+
   it("仓库水平居中，在目标框下方、技能栏上方（WINDOW_IDS 含 warehouse，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("warehouse");
     const r = defaultWindowRect("warehouse");
