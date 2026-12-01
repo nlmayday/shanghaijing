@@ -247,6 +247,14 @@ describe("服务端时间", () => {
     expect(store.serverUnixMs(1000)).toBe(1_000_000);
     expect(store.serverUnixMs(1500)).toBe(1_000_500);
   });
+
+  it("增量帧带 server_time_unix_ms 时按它校正（P1-S07）：实际 tick 慢于名义频率也不跑到服务端前面", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, []), 1000);
+    // 名义频率下 tick 110 应在 1500 本地毫秒到达；实际服务端在 Unix 1_000_500 时只走到 tick 104。
+    store.applyEnvelope(updateEnvelope(104, { serverTimeUnixMs: 1_000_500n }), 1500);
+    expect(Math.abs(store.serverUnixMs(1500) - 1_000_500)).toBeLessThanOrEqual(1);
+  });
 });
 
 describe("快照前到达的增量", () => {
