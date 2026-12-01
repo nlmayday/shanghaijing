@@ -104,6 +104,25 @@ export interface ProbeHitView {
 /** 只留最近这么多条本人受伤记录。 */
 const HIT_LOG_SIZE = 20;
 
+/** 一条资源同步（ResourceSync 里调试要用的几项）。 */
+export interface ProbeResource {
+  readonly tick: number;
+  readonly entityId: bigint;
+  readonly hp: number;
+  readonly mp: number;
+  readonly mpMax: number;
+}
+
+export interface ProbeResourceView {
+  readonly tick: number;
+  readonly hp: number;
+  readonly mp: number;
+  readonly mpMax: number;
+}
+
+/** 只留最近这么多条本人资源同步。 */
+const RESOURCE_LOG_SIZE = 30;
+
 export interface DebugProbe {
   self(): ProbeSelfView | null;
   entities(): readonly ProbeEntityView[];
@@ -119,6 +138,10 @@ export interface DebugProbe {
   hitsTaken(): readonly ProbeHitView[];
   /** 本地预测的实时位置（米）：调试面板 250 毫秒才刷新一次坐标，量停步、滑动要读这个。 */
   predicted(): { readonly x: number; readonly y: number } | null;
+  /** 收到 ResourceSync 时由世界会话调用；只记本人的。 */
+  recordResource(r: ProbeResource): void;
+  /** 本人最近收到的资源同步（第 11 步灵力不涨时交给后端）。 */
+  resourceSyncs(): readonly ProbeResourceView[];
 }
 
 const kindOf = (k: EntityKind): ProbeEntityView["kind"] => (k === EntityKind.PLAYER ? "player" : k === EntityKind.MONSTER ? "monster" : "other");
@@ -142,7 +165,14 @@ function hitView(src: ProbeSource, hit: ProbeHit, self: ProbeSelf): ProbeHitView
 export function createDebugProbe(src: ProbeSource): DebugProbe {
   const deaths: { id: string; tick: number }[] = [];
   let hits: readonly ProbeHitView[] = [];
+  let resources: readonly ProbeResourceView[] = [];
   return {
+    recordResource(r) {
+      const self = src.self();
+      if (self === null || r.entityId !== self.entityId) return;
+      resources = [...resources, { tick: r.tick, hp: r.hp, mp: r.mp, mpMax: r.mpMax }].slice(-RESOURCE_LOG_SIZE);
+    },
+    resourceSyncs: () => resources.map((r) => ({ ...r })),
     recordHit(hit) {
       const self = src.self();
       if (self === null || hit.targetId !== self.entityId) return;

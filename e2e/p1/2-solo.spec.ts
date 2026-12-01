@@ -6,7 +6,7 @@ import { webBaseURL } from "../tests/targets";
 import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
 import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
-import { canvasPoint, corrections, debugSelf, netStatus, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
+import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -169,6 +169,7 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
   test.setTimeout(90_000);
   const { page } = jia;
   await waitReady(page, SKILL);
+  const castAt = Date.now();
   const mp0 = await castByKey(page, SKILL);
   await expect.poll(async () => (await selfBars(page)).mp, { message: "放技能后灵力应减少" }).toBeLessThan(mp0);
   const cd0 = await cooldownLeft(page, SKILL);
@@ -177,8 +178,20 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
   const cd1 = await cooldownLeft(page, SKILL);
   if (cd1 !== null) expect(cd1, "冷却在倒计时").toBeLessThan(cd0 ?? 0);
   // 灵力自然回复（后端 2d89202：变了才发本人的 ResourceSync，约每秒 1.35 点）：按时间等，不按 tick。
+  // 战斗中也会回（02_requirements/05 §2.1 MP_REGEN）。不涨时把这段时间的资源同步与出招记录交给后端（总指挥 2026-12-02）。
   const mpLow = (await selfBars(page)).mp;
-  await expect.poll(async () => (await selfBars(page)).mp, { timeout: MP_REGEN_WAIT_MS, message: "灵力应自然回复（几秒内至少回 1 点）" }).toBeGreaterThan(mpLow);
+  const regenFrom = Date.now();
+  const regenerated = await expect
+    .poll(async () => (await selfBars(page)).mp, { timeout: MP_REGEN_WAIT_MS })
+    .toBeGreaterThan(mpLow)
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!regenerated) {
+    const cast = `${SKILL} 在等待开始前 ${regenFrom - castAt} 毫秒按下，按下前灵力 ${mp0}，等待开始时 ${mpLow}`;
+    throw new Error(`灵力 ${MP_REGEN_WAIT_MS / 1000} 秒内没有回复（一直是 ${mpLow}）。出招：${cast}。本人资源同步：${await resourceSyncs(page)}`);
+  }
 
   // Esc 取消当前目标（PC；手机的拖出与取消区到 P9 再验）。
   if ((await targetHp(page)) === null) await pickHostile(page);

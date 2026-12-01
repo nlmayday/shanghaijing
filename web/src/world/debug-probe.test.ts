@@ -71,6 +71,15 @@ describe("位置纠正记录（P1-C14 第 6 步定位“被拉回”）", () => 
     expect(p.hitsTaken()).toEqual([{ tick: 300, sourceId: "7", sourceKind: "monster", templateId: "m101", sourceX: 9, sourceY: 6, selfX: 5, selfY: 6, hpDamage: 25, lethal: false }]);
   });
 
+  it("本人收到的资源同步（第 11 步灵力不涨时交给后端）：tick、生命、灵力，只留最近 30 条，别人的不记", () => {
+    const p = createDebugProbe(source());
+    p.recordResource({ tick: 1, entityId: 7n, hp: 1, mp: 0, mpMax: 0 });
+    for (let i = 0; i < 35; i++) p.recordResource({ tick: 10 + i, entityId: 1n, hp: 80, mp: 40 + i, mpMax: 90 });
+    const syncs = p.resourceSyncs();
+    expect(syncs).toHaveLength(30);
+    expect(syncs[0]).toEqual({ tick: 15, hp: 80, mp: 45, mpMax: 90 });
+  });
+
   it("本地预测位置（画面上的实时位置，米）：调试面板 250 毫秒才刷新一次，e2e 量停步要读这个", () => {
     expect(createDebugProbe(source({ predicted: () => ({ x: 7.25, y: 8.5 }) })).predicted()).toEqual({ x: 7.25, y: 8.5 });
     expect(createDebugProbe(source()).predicted()).toBeNull();

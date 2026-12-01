@@ -96,6 +96,26 @@ describe("增量批量", () => {
     expect(store.get().entities.get(7n)?.position.xMm).toBe(10);
   });
 
+  it("非命中的生命变化（回满、治疗、复活，后端 6a37cde）：别的实体整体替换生命、上限、护盾；不带灵力的同步不把灵力写成 0", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        events: [
+          ev({ event: { case: "damageDealt", value: create(DamageDealtSchema, { targetEntityId: 7n, targetHpAfter: 40n, targetShieldAfter: 5n }) } }),
+          // 怪回位回满：mp 为 0、resources 为空，只看生命、上限、护盾。
+          ev({ event: { case: "resourceSync", value: create(ResourceSyncSchema, { entityId: 7n, hp: 192n, hpMax: 192n, shieldTotal: 0n }) } }),
+          // 本人复活回满：同样不带灵力，本人灵力保持快照里的 40/50。
+          ev({ event: { case: "resourceSync", value: create(ResourceSyncSchema, { entityId: SELF_ID, hp: 100n, hpMax: 100n }) } }),
+        ],
+      }),
+      50,
+    );
+    const s = store.get();
+    expect(s.entities.get(7n)).toMatchObject({ hp: 192, hpMax: 192, shieldTotal: 0 });
+    expect(s.self).toMatchObject({ hp: 100, hpMax: 100, mp: 40, mpMax: 50 });
+  });
+
   it("事件：伤害后生命、死亡、资源与冷却同步、属性按面板版本取新", () => {
     const store = createWorldStore(TEST_PARAMS);
     store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
