@@ -4,8 +4,17 @@ import { useId, type ReactElement } from "react";
 import { tset, tsetMaybe } from "../../../i18n/settings";
 import type { SettingDef, SettingValue } from "./settings-model";
 
+/** 账号项的来源：server 走服务端视图（标“账号同步”）；local 是合同落地前暂存本地（标“同步即将开放”）。 */
+export type AccountMode = "server" | "local";
+
+/** 范围标签的文案：账号项在 local 模式下标“同步即将开放”。 */
+export function scopeText(scope: SettingDef["scope"], mode: AccountMode): string {
+  return scope === "account" && mode === "local" ? tset("loc.ui.settings.scope.account_local") : tset(`loc.ui.settings.scope.${scope}`);
+}
+
 export interface SettingRowProps {
   readonly def: SettingDef;
+  readonly accountMode: AccountMode;
   readonly value: SettingValue;
   /** 有值表示禁用，值就是原因（例如账号设置还没取到）。 */
   readonly disabledReason: string | null;
@@ -48,7 +57,7 @@ function Control({ def, value, disabled, labelId, onChange }: { readonly def: Se
   );
 }
 
-export function SettingRow({ def, value, disabledReason, syncing, onChange }: SettingRowProps): ReactElement {
+export function SettingRow({ def, accountMode, value, disabledReason, syncing, onChange }: SettingRowProps): ReactElement {
   const labelId = useId();
   const hint = disabledReason ?? tsetMaybe(`loc.ui.settings.hint.${def.id}`);
   return (
@@ -59,7 +68,7 @@ export function SettingRow({ def, value, disabledReason, syncing, onChange }: Se
             {label(def)}
           </span>
           <span className="settings-row__scope" data-scope={def.scope}>
-            {tset(`loc.ui.settings.scope.${def.scope}`)}
+            {scopeText(def.scope, accountMode)}
           </span>
           {def.trial === true ? <span className="settings-row__trial">{tset("loc.ui.settings.trial")}</span> : null}
           {syncing ? <span className="settings-row__sync">{tset("loc.ui.settings.syncing")}</span> : null}

@@ -3,7 +3,8 @@
 //
 // 计量单位是“一次加载要下载的脚本”：
 // - 首屏 = 入口分包加上它静态导入链上的全部分包；
-// - 每个懒加载入口 = 它自己加上静态导入链上的分包，减去首屏已经下载的部分。
+// - 每个懒加载入口 = 它自己加上静态导入链上的分包，减去首屏已经下载的部分，
+//   再减去动态引用它的分包（及其静态导入链）里一定已经下载的部分（多个引用方取交集）。
 // 每个懒加载入口必须按源码路径落进一个登记过的类别，否则失败。
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -126,6 +127,22 @@ function makeUnit(name: string, cat: BudgetCategory, chunks: Set<string>, byName
   };
 }
 
+/**
+ * 懒加载入口被调用时一定已经下载的分包：动态引用它的每个分包本身及其静态导入链都已加载，取所有引用方的交集（偏保守）。
+ * 例如只从世界模块里打开的面板，与世界模块共用、已被合进世界分包的模块不再算进面板（P2-C10/C11 世界接线）。
+ */
+function loadedBefore(
+  name: string,
+  chunks: readonly ManifestChunk[],
+  byName: ReadonlyMap<string, ManifestChunk>,
+  isOwned: (chunk: ManifestChunk | undefined) => boolean,
+): Set<string> {
+  const closures = chunks.filter((c) => c.fileName !== name && c.dynamicImports.includes(name)).map((c) => staticClosure(c.fileName, byName, isOwned));
+  const [first, ...rest] = closures;
+  if (first === undefined) return new Set();
+  return new Set([...first].filter((n) => rest.every((c) => c.has(n))));
+}
+
 export const PRE_LOGIN_NAME = "首屏 + 登录前必下";
 
 /** 首屏与登录前必下分包的合计（共享块只算一次），并检查其中没有禁止的模块（DEC-2026-118③）。 */
@@ -189,7 +206,8 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
       errors.push(`懒加载分包 ${facade}（${chunk.fileName}）没有登记预算类别`);
       continue;
     }
-    const own = new Set([...staticClosure(chunk.fileName, byName, isOwned)].filter((n) => !firstScreen.has(n)));
+    const loaded = loadedBefore(chunk.fileName, manifest.chunks, byName, isOwned);
+    const own = new Set([...staticClosure(chunk.fileName, byName, isOwned)].filter((n) => n === chunk.fileName || (!firstScreen.has(n) && !loaded.has(n))));
     units.push(makeUnit(facade, cat, own, byName));
   }
 

@@ -36,6 +36,23 @@ export interface BakedSpawnPoint {
   readonly yMm: number;
 }
 
+/** 地图上的标记点（区域出口 GATE、精英、首领、撤离点、地标等）；enabled 为 false 表示本阶段只标位置。 */
+export interface BakedMarker {
+  readonly id: string;
+  readonly type: string;
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly enabled: boolean;
+}
+
+/** 复活点；名称文案键可选。 */
+export interface BakedRespawnPoint {
+  readonly id: string;
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly nameKey: string | null;
+}
+
 export type PointMm = readonly [x: number, y: number];
 
 /** 地表材质（grass、dirt、stone、shallow_water 等；客户端不认识的按默认材质画）。只用于画面。 */
@@ -78,5 +95,8 @@ export interface BakedMap {
   /** 只含启用的刷怪圈。 */
   readonly spawnCircles: readonly BakedSpawnCircle[];
   readonly spawnPoints: readonly BakedSpawnPoint[];
+  /** 地点标记（P2-C10 区域地图取区域出口）；没有为空。 */
+  readonly markers: readonly BakedMarker[];
+  readonly respawnPoints: readonly BakedRespawnPoint[];
   readonly ground: BakedGround;
 }

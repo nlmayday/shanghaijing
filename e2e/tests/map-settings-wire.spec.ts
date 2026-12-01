@@ -1,0 +1,96 @@
+// P2-C10/C11 世界接线：游戏页里按 M 开关地图、点小地图打开地图；HUD 齿轮打开设置，切“镜头远近”后画框立即变化。
+// 画框读世界页根元素的 data-camera-preset、data-frame-width（换档即更新，比截图对比稳定）。
+// 1920×1080 与 1280×720 各截一组图，写到 reports/e2e/（不进 git）。收尾回到营地安全区，不停在野外。
+import { expect, test, type Page } from "@playwright/test";
+import { CAMP, CAMP_RADIUS_M } from "../p1/w01";
+import { dist, position, walkTo } from "../p1/world";
+import { shot, VIEWPORTS } from "./shots";
+import { webBaseURL } from "./targets";
+import { ensureCharacter, enterWorld } from "./world-entry";
+
+test.use({ baseURL: webBaseURL() });
+
+const ROLE = "wire";
+/** 收尾时站进营地安全区：离圆心不超过这么远（米），留出余量。 */
+const CAMP_SAFE_M = CAMP_RADIUS_M - 6;
+
+const mapWindow = (page: Page) => page.getByRole("dialog", { name: "地图" });
+const settingsWindow = (page: Page) => page.getByRole("dialog", { name: "设置" });
+const frameWidth = async (page: Page): Promise<number> => Number(await page.locator("main.world").getAttribute("data-frame-width"));
+
+async function backToCamp(page: Page): Promise<void> {
+  if (dist(await position(page), CAMP) > CAMP_SAFE_M) await walkTo(page, CAMP, { arriveM: 4, timeoutMs: 90_000 });
+}
+
+test("按 M 打开地图、再按 M 关闭；点小地图也能打开；区域地图与世界地图两页", async ({ page, request }) => {
+  test.setTimeout(150_000);
+  await ensureCharacter(request, ROLE);
+  await page.setViewportSize(VIEWPORTS[0].size);
+  await enterWorld(page, request, ROLE, { openDebug: false });
+  try {
+    await page.keyboard.press("KeyM");
+    await expect(mapWindow(page)).toBeVisible();
+    await expect(mapWindow(page).locator("[data-screen='UI-MAP-001']")).toBeVisible();
+    await expect(mapWindow(page).getByText("未知区域").first()).toBeVisible();
+    await expect(mapWindow(page).getByRole("button", { name: "传送" })).toHaveCount(0);
+    await page.keyboard.press("KeyM");
+    await expect(mapWindow(page)).toBeHidden();
+
+    await page.getByRole("button", { name: /打开地图/u }).click();
+    await expect(mapWindow(page)).toBeVisible();
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize(vp.size);
+      await mapWindow(page).getByRole("tab", { name: /世界地图/u }).click();
+      await shot(page, `wire-map-world-${vp.tag}`);
+      await mapWindow(page).getByRole("tab", { name: /区域地图/u }).click();
+      await expect(mapWindow(page).locator("[data-screen='UI-MAP-002'] [data-mark='exit']").first()).toBeVisible();
+      await shot(page, `wire-map-region-${vp.tag}`);
+    }
+    await page.keyboard.press("KeyM");
+    await expect(mapWindow(page)).toBeHidden();
+  } finally {
+    await backToCamp(page);
+  }
+});
+
+test("设置：HUD 齿轮打开；切镜头远近后画框立即变化；焦点在下拉框里时 M 不开地图", async ({ page, request }) => {
+  test.setTimeout(150_000);
+  await ensureCharacter(request, ROLE);
+  await page.setViewportSize(VIEWPORTS[0].size);
+  await enterWorld(page, request, ROLE, { openDebug: false });
+  try {
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize(vp.size);
+      await page.waitForTimeout(500);
+      await shot(page, `wire-camera-standard-${vp.tag}`);
+    }
+    await page.setViewportSize(VIEWPORTS[0].size);
+    const before = await frameWidth(page);
+    await page.getByRole("button", { name: "设置" }).click();
+    await expect(settingsWindow(page)).toBeVisible();
+    await shot(page, "wire-settings-graphics-1920x1080");
+    await settingsWindow(page).getByRole("tab", { name: /操作/u }).click();
+    await expect(settingsWindow(page).getByText("同步即将开放").first()).toBeVisible();
+    await settingsWindow(page).getByRole("tab", { name: /镜头/u }).click();
+    const select = settingsWindow(page).locator("[data-setting='camera_preset'] select");
+    await select.selectOption("far");
+    await expect(page.locator("main.world")).toHaveAttribute("data-camera-preset", "far");
+    expect(await frameWidth(page), "远档画框更宽").toBeGreaterThan(before);
+    await select.focus();
+    await page.keyboard.press("KeyM");
+    await expect(mapWindow(page)).toBeHidden();
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize(vp.size);
+      await shot(page, `wire-settings-camera-${vp.tag}`);
+    }
+    await settingsWindow(page).getByRole("button", { name: "关闭" }).click();
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize(vp.size);
+      await page.waitForTimeout(500);
+      await shot(page, `wire-camera-far-${vp.tag}`);
+    }
+  } finally {
+    await page.evaluate(() => window.localStorage.removeItem("shj.settings.device"));
+    await backToCamp(page);
+  }
+});

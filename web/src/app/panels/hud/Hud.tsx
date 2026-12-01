@@ -55,6 +55,8 @@ export interface HudProps {
   readonly recall?: HudRecall | null;
   /** 回城按钮（P2-C10 总指挥裁决：小地图下方那排）：给了才显示。按下发回城意图，读条中按下即取消，以服务端回城状态为准。 */
   readonly onRecall?: () => void;
+  /** 打开地图窗口（P2-C10 世界接线）：给了才把小地图做成按钮，点了打开地图。 */
+  readonly onOpenMap?: () => void;
   /** 打开设置窗口（P2-C11）：给了才启用设置按钮；不给时按钮禁用并说明“设置面板未开放”。世界页的接线在后面做。 */
   readonly onOpenSettings?: () => void;
   /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
@@ -65,6 +67,16 @@ function SettingsButton({ onOpen }: { readonly onOpen: (() => void) | undefined 
   const label = th("loc.ui.hud.settings");
   if (onOpen === undefined) return <ReasonButton label={label} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />;
   return <ReasonButton label={label} icon={<SettingsIcon />} onPress={onOpen} />;
+}
+
+/** 给了打开地图的回调时，小地图整块是一个按钮（名字带地图快捷键）；没给时原样。 */
+function MapOpener({ onOpen, children }: { readonly onOpen: (() => void) | undefined; readonly children: ReactNode }): ReactElement {
+  if (onOpen === undefined) return <>{children}</>;
+  return (
+    <button type="button" className="hud-map-open" aria-label={th("loc.ui.hud.minimap.open", { key: config.keyLabels.map })} onClick={onOpen}>
+      {children}
+    </button>
+  );
 }
 
 function cycleReason(view: HudView): string | undefined {
@@ -78,7 +90,7 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenSettings, loot }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenMap, onOpenSettings, loot }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -107,7 +119,9 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
         <ReasonButton label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
       </Gate>
       <Gate on={shows("minimap")} id="minimap">
-        <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} />
+        <MapOpener onOpen={onOpenMap}>
+          <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} />
+        </MapOpener>
       </Gate>
       {onRecall !== undefined ? (
         <Gate on={shows("recall")} id="recall">

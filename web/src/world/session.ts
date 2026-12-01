@@ -23,7 +23,9 @@ import { screenToWorld } from "./projection";
 import renderConfig from "./render-config.json";
 import { rid } from "../assets/manifest";
 import { getImageLoader } from "../assets/runtime";
-import { Texture } from "pixi.js";
+import { Container, Texture } from "pixi.js";
+import { setCameraPreset } from "./camera-frame";
+import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
 import { ATLAS } from "./scene/atlas-layout";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
@@ -121,6 +123,8 @@ export interface WorldSession {
   /** 鼠标悬停的实体（输入层按鼠标移动点选后调用，P1 v0.1）；null 清除。选中标记强于悬停标记。 */
   setHovered(id: bigint | null): void;
   setZonesVisible(visible: boolean): void;
+  /** 设置里的设备项（P2-C11 世界接线）：由设置订阅推过来，即时生效。 */
+  readonly display: WorldDisplayTarget;
   corrections(): readonly CorrectionRecord[];
   destroy(): void;
 }
@@ -172,6 +176,21 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
   const telegraphs = createTelegraphTracker();
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
+  let damageOn = true;
+  const display: WorldDisplayTarget = {
+    setQuality: (q) => telegraphLayer.setQuality(q),
+    setDamageNumbers: (on) => {
+      damageOn = on;
+      scene.layers.damage.visible = on;
+    },
+    setAllyFxAlpha: (alpha) => {
+      allyFx.alpha = alpha;
+    },
+    setMaxFps: (fps) => {
+      scene.app.ticker.maxFPS = fps;
+    },
+    setCameraPreset,
+  };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   const pendingDamage: DamageFact[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
@@ -260,6 +279,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
 
   // 表现提示（P1-F03）：施法、命中、持续区域事件 → 表现模块（缺键回退默认）；命中同时让目标闪白抖动。
   const fxStage = createPixiFxStage(scene.layers.fx, palette);
+  // 队友特效（P2-C11 设置“队友特效不透明度”）：别的玩家的施放、命中、效果画在单独一层，整层按设置降低不透明度。
+  const allyFx = new Container({ label: "fx-ally" });
+  scene.layers.fx.addChild(allyFx);
+  const allyStage = createPixiFxStage(allyFx, palette);
   const fxPlayer = createWorldFxPlayer((key, error) => console.error("[world] fx failed", key, error));
   const cueBuilder = createCueBuilder({
     selfId: () => feed.store.get().self?.entityId ?? null,
@@ -275,7 +298,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (payload.case !== "worldTickUpdate") return;
     for (const ev of payload.value.events) {
       const out = cueBuilder.onEvent(ev, m.envelope.serverTick);
-      for (const cue of out.cues) void fxPlayer.play(cue, fxStage);
+      const state = feed.store.get();
+      const selfId = state.self?.entityId ?? null;
+      for (const cue of out.cues) void fxPlayer.play(cue, dimmedAsAlly(cue, selfId, state.entities) ? allyStage : fxStage);
       feel.apply(out, now());
     }
   });
@@ -283,6 +308,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   // 预警与伤害数字：预警紧接 tracker.update 同一帧画出，visible 埋点据此才算“实际渲染”。
   const presentCombatFx = (state: ReturnType<typeof feed.store.get>, t: number): void => {
     fxStage.frame(t);
+    allyStage.frame(t);
     const sources: CastSource[] = [...state.entities.values()].map((e) => ({ entityId: e.id, casting: e.casting }));
     if (state.self !== null) sources.push({ entityId: state.self.entityId, casting: state.self.casting });
     const update = telegraphs.update(sources, state.self?.entityId ?? null, t, deps.latencyMs());
@@ -295,6 +321,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     telegraphLayer.show(draws);
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
+      if (!damageOn) continue;
       const at = positionOf(fact.targetId, t);
       if (at !== null) damageLayer.spawn(fact.targetId, floatersOf(fact, state.self?.entityId ?? null), at, t, entities.bodyHeightOf(fact.targetId));
     }
@@ -361,6 +388,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     unitCount: () => entities.visibleCount(),
     setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
+    display,
     corrections: () => controller.corrections(),
     destroy() {
       alive = false;
@@ -371,6 +399,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       offDamage();
       offFx();
       fxStage.destroy();
+      allyStage.destroy();
       telegraphLayer.destroy();
       damageLayer.destroy();
       lootLayer?.destroy();

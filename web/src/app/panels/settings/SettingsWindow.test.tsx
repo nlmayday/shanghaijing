@@ -77,7 +77,8 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(within(list).getAllByRole("row").length).toBeGreaterThanOrEqual(15);
     expect(list.querySelector("input, select, button")).toBeNull();
     expect(win().textContent).toContain(tset("loc.ui.settings.hotkeys.rebind_later"));
-    expect(list.querySelector("[data-action='map']")?.textContent).toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
+    expect(list.querySelector("[data-action='bag']")?.textContent).toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
+    expect(list.querySelector("[data-action='map']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
     expect(list.querySelector("[data-action='attack']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
   });
 
@@ -171,5 +172,30 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(win().textContent).toContain("读取失败");
     rerender(<SettingsWindow {...props({ phase: "disabled", disabledReason: "正在切换地图" })} />);
     expect(win().textContent).toContain("正在切换地图");
+  });
+
+  it("账号项模式默认是 server：行上标“账号同步”", () => {
+    open({ initialTab: "controls" });
+    expect(row("auto_attack").querySelector("[data-scope]")?.textContent).toBe(tset("loc.ui.settings.scope.account"));
+    expect(win().textContent).toContain(tset("loc.ui.settings.scope_legend"));
+  });
+
+  it("账号项模式 local（合同落地前暂存本地）：行上标“同步即将开放”，说明改为暂存本机；改动照常报告给调用方", () => {
+    const p = open({ initialTab: "controls", accountMode: "local" });
+    expect(row("auto_attack").querySelector("[data-scope]")?.textContent).toBe(tset("loc.ui.settings.scope.account_local"));
+    expect(row("auto_attack").querySelector("[data-scope]")?.textContent).not.toBe(tset("loc.ui.settings.scope.account"));
+    expect(win().textContent).toContain(tset("loc.ui.settings.scope_legend_local"));
+    fireEvent.click(toggle("auto_attack"));
+    expect(p.onAccountChange).toHaveBeenCalledWith("auto_attack", true);
+    goTab("graphics");
+    expect(row("quality").querySelector("[data-scope]")?.textContent).toBe(tset("loc.ui.settings.scope.device"));
+  });
+
+  it("local 模式的恢复默认确认框也标“同步即将开放”", () => {
+    open({ initialTab: "controls", accountMode: "local" });
+    fireEvent.click(screen.getByRole("button", { name: tset("loc.ui.settings.reset") }));
+    const dialog = screen.getByRole("dialog", { name: tset("loc.ui.settings.reset_title") });
+    expect(dialog.textContent).toContain(tset("loc.ui.settings.scope.account_local"));
+    expect(dialog.textContent).not.toContain(tset("loc.ui.settings.scope.account"));
   });
 });

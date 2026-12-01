@@ -328,6 +328,20 @@ describe("小地图雏形", () => {
     expect(map.querySelector("[data-mark='exit']")).not.toBeNull();
   });
 
+  it("给了 onOpenMap（P2-C10 世界接线）：点小地图打开地图，按钮名带地图快捷键", () => {
+    const onOpenMap = vi.fn();
+    show(READY, { onOpenMap });
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.minimap.open", { key: hudConfig.keyLabels.map }) });
+    expect(btn.contains(screen.getByTestId("hud-minimap"))).toBe(true);
+    fireEvent.click(btn);
+    expect(onOpenMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("没给 onOpenMap 时小地图不是按钮", () => {
+    show(READY);
+    expect(screen.queryByRole("button", { name: th("loc.ui.hud.minimap.open", { key: hudConfig.keyLabels.map }) })).toBeNull();
+  });
+
   it("自身位置随展示数据移动", () => {
     const h = show(READY);
     const before = screen.getByTestId("hud-minimap").querySelector("[data-mark='self']")?.getAttribute("transform");

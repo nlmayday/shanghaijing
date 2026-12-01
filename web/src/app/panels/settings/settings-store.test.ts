@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { defaultValues } from "./settings-model";
-import { createDeviceSettingsStore, DEVICE_SETTINGS_KEY, type SettingsStorage } from "./settings-store";
+import { ACCOUNT_LOCAL_SETTINGS_KEY, createDeviceSettingsStore, createLocalAccountSettingsStore, DEVICE_SETTINGS_KEY, type SettingsStorage } from "./settings-store";
 
 const memoryStorage = (): SettingsStorage & { readonly data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -65,5 +65,31 @@ describe("仅本设备的设置写本地存储（照 quest-seen 的写法）", (
     expect(store.get()["quality"]).toBe("high");
     expect(store.get()["vol_master"]).toBe(10);
     expect(listener).toHaveBeenCalledTimes(3);
+  });
+});
+
+// P2-C11 世界接线（总指挥 2026-12-02）：账号设置合同落地前，账号项暂存本地（另一个键），行上标“同步即将开放”。
+describe("账号项暂存本地", () => {
+  it("只含账号项，默认值取设置清单；与设备项分键存", () => {
+    const storage = memoryStorage();
+    const store = createLocalAccountSettingsStore(storage);
+    expect(store.get()["auto_attack"]).toBe(defaultValues()["auto_attack"]);
+    expect(store.get()["quality"]).toBeUndefined();
+    store.set("auto_attack", true);
+    store.set("quality", "low");
+    const saved = Object.keys(JSON.parse(storage.data.get(ACCOUNT_LOCAL_SETTINGS_KEY) ?? "{}") as object);
+    expect(saved).toContain("auto_attack");
+    expect(saved).not.toContain("quality");
+    expect(storage.data.has(DEVICE_SETTINGS_KEY)).toBe(false);
+    expect(createLocalAccountSettingsStore(storage).get()["auto_attack"]).toBe(true);
+  });
+
+  it("恢复默认只重置给出的项", () => {
+    const store = createLocalAccountSettingsStore(memoryStorage());
+    store.set("auto_attack", true);
+    store.set("click_move", false);
+    store.reset(["auto_attack"]);
+    expect(store.get()["auto_attack"]).toBe(false);
+    expect(store.get()["click_move"]).toBe(false);
   });
 });

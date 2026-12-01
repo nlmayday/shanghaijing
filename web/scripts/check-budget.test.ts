@@ -121,6 +121,40 @@ describe("包体积预算", () => {
     expect(checkBudget(withRenderer, exact).errors.join("\n")).toContain("没有登记预算类别");
   });
 
+  it("只从世界模块里懒加载的面板：世界模块已经下载，它的静态导入链不再算进面板（P2-C10/C11 世界接线）", () => {
+    const manifest = loadFixture();
+    const panel = {
+      fileName: "assets/GameMap-g.js",
+      isEntry: false,
+      isDynamicEntry: true,
+      facade: "src/app/panels/map/GameMapWindow.tsx",
+      imports: ["assets/WorldPage-b.js", "assets/map-only-h.js"],
+      dynamicImports: [],
+      modules: ["src/app/panels/map/GameMapWindow.tsx"],
+      gzipBytes: 6000,
+    };
+    const mapOnly = { fileName: "assets/map-only-h.js", isEntry: false, isDynamicEntry: false, facade: null, imports: [], dynamicImports: [], modules: ["src/app/panels/map/map-model.ts"], gzipBytes: 3000 };
+    const chunks = manifest.chunks.map((c) => (c.fileName === "assets/WorldPage-b.js" ? { ...c, dynamicImports: [panel.fileName] } : c));
+    const report = checkBudget({ ...manifest, chunks: [...chunks, panel, mapOnly] }, exact);
+    const unit = report.units.find((u) => u.name === "src/app/panels/map/GameMapWindow.tsx");
+    expect(unit?.chunks).toEqual(["assets/GameMap-g.js", "assets/map-only-h.js"]);
+    expect(unit?.gzipBytes).toBe(9000);
+    expect(report.errors).toEqual([]);
+  });
+
+  it("面板同时被首屏和世界模块懒加载时，只减去两者都已下载的部分（取交集，偏保守）", () => {
+    const manifest = loadFixture();
+    const chunks = manifest.chunks.map((c) =>
+      c.fileName === "assets/WorldPage-b.js"
+        ? { ...c, dynamicImports: ["assets/DemoPanel-d.js"] }
+        : c.fileName === "assets/DemoPanel-d.js"
+          ? { ...c, imports: ["assets/shared-c.js", "assets/pixi-e.js"] }
+          : c,
+    );
+    const report = checkBudget({ ...manifest, chunks }, exact);
+    expect(report.units.find((u) => u.name === "src/app/panels/demo/DemoPanel.tsx")?.gzipBytes).toBe(210000);
+  });
+
   it("分包同时是几个模块的动态入口（facade 为空）时按其中的本仓库源码归类", () => {
     const manifest = loadFixture();
     const merged: BuildManifest = {

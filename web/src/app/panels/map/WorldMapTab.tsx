@@ -42,9 +42,11 @@ function RegionCard({ region, onPickTeleport }: { readonly region: RegionView; r
           {tm(`loc.ui.map.risk.${region.risk}`)}
         </span>
         {region.closed ? <span className="map-region__tag map-region__tag--closed">{tm("loc.ui.map.world.closed")}</span> : null}
-        <span className="map-region__load" data-load={region.load}>
-          {tm(`loc.ui.map.load.${region.load}`)}
-        </span>
+        {region.load === null ? null : (
+          <span className="map-region__load" data-load={region.load}>
+            {tm(`loc.ui.map.load.${region.load}`)}
+          </span>
+        )}
       </div>
       {region.camps.length === 0 ? (
         <p className="map-region__note">{tm("loc.ui.map.world.no_camp")}</p>

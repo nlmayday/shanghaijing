@@ -36,7 +36,8 @@ export interface RegionView {
   readonly risk: MapRisk;
   /** 区域关闭（维护、地图关闭迁移）。 */
   readonly closed: boolean;
-  readonly load: RegionLoad;
+  /** 容量档位；服务端没给为空（不显示人数）。 */
+  readonly load: RegionLoad | null;
   readonly current: boolean;
   readonly camps: readonly CampView[];
 }

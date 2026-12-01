@@ -4,7 +4,8 @@
 import type { Container } from "pixi.js";
 import { Container as PixiContainer } from "pixi.js";
 import type { WhiteboxMap } from "../map";
-import { BASE_VIEWPORT, worldToScreen } from "../projection";
+import { activeFrame } from "../camera-frame";
+import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 
 const CHUNK_M = config.ground.chunkM;
@@ -68,8 +69,9 @@ export function createGround(map: WhiteboxMap, initial: GroundSource): Ground {
     node,
     cull(center, zoom) {
       const cam = worldToScreen(center);
-      const halfW = BASE_VIEWPORT.width / 2 / zoom + chunkHalfW;
-      const halfH = BASE_VIEWPORT.height / 2 / zoom + chunkHalfH;
+      const frame = activeFrame();
+      const halfW = frame.width / 2 / zoom + chunkHalfW;
+      const halfH = frame.height / 2 / zoom + chunkHalfH;
       for (const c of chunks) {
         const near = Math.abs(c.sx - cam.sx) <= halfW && Math.abs(c.sy - cam.sy) <= halfH;
         if (near && c.node === null) {
