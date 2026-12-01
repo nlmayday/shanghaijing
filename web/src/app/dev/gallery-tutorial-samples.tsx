@@ -9,7 +9,8 @@ import { TutorialOverlay } from "../panels/tutorial/TutorialOverlay";
 import type { MarkerProjector } from "../panels/tutorial/TutorialMarks";
 import { hudWhitelist, type TutorialHelpEntry, type TutorialStep, type TutorialView } from "../panels/tutorial/tutorial-model";
 import { placeholderForcedSteps } from "../panels/tutorial/tutorial-placeholder";
-import { BASE_VIEWPORT, worldToScreen } from "../../world/projection";
+import { activeFrame } from "../../world/camera-frame";
+import { worldToScreen } from "../../world/projection";
 import { SAMPLE_MAP, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
 import type { SampleState } from "./gallery-samples";
 
@@ -27,7 +28,7 @@ export const SAMPLE_FORCED_STEPS: readonly TutorialStep[] = placeholderForcedSte
 /** 示例镜头中心：样张角色站的位置（SAMPLE_READY_VIEW.selfPos），镜头跟着角色。 */
 const CAMERA = SAMPLE_READY_VIEW.selfPos;
 /** 世界画面逻辑像素到 HUD 设计单位（1280 宽）的比例。 */
-const PX_TO_U = HUD_DESIGN_WIDTH / BASE_VIEWPORT.width;
+const PX_TO_U = HUD_DESIGN_WIDTH / activeFrame().width;
 
 /** 世界标记投影的示例：世界坐标（米）按镜头中心投影到屏幕（与世界层同一套等距投影），镜头动了重新投影。 */
 export const sampleProjectMarker: MarkerProjector = (pos) => {

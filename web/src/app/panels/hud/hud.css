@@ -397,6 +397,26 @@
   background: var(--c-scrim);
 }
 
+/* 小地图做成打开地图的按钮（P2-C10 世界接线）：按钮本身不画任何东西，外框仍由 .hud-map-wrap 画。 */
+.hud-map-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud-map-open:focus-visible {
+  box-shadow: var(--sh-focus);
+  outline: none;
+}
+
 .hud-map {
   display: block;
   flex: 1;

@@ -19,7 +19,7 @@ export function cameraFrame(preset: CameraPreset): CameraFrame {
   return { width, height: (width * config.cameraAspect.height) / config.cameraAspect.width };
 }
 
-const isPreset = (v: string | null): v is CameraPreset => v !== null && Object.hasOwn(CAMERA_PRESETS, v);
+export const isPreset = (v: string | null): v is CameraPreset => v !== null && Object.hasOwn(CAMERA_PRESETS, v);
 
 /** 默认取渲染配置；开发构建里 URL 带 ?cam=near|mid|far 可临时换档（给镜头比选截图用）。 */
 export function pickPreset(hash: string, devPages: boolean): CameraPreset {
@@ -33,5 +33,31 @@ function currentHash(): string {
   return typeof window === "undefined" ? "" : window.location.hash;
 }
 
-/** 本次页面使用的画框（模块加载时定一次）。 */
-export const ACTIVE_FRAME: CameraFrame = cameraFrame(pickPreset(currentHash(), __SHJ_DEV_PAGES__));
+/**
+ * 当前使用的画框（P2-C11 世界接线：设置里的“镜头远近”运行中换档，不用重进游戏）。
+ * 初值取渲染配置（开发构建可用 ?cam= 覆盖）；视口变换、镜头夹边、地面裁剪每次调用都读这里。
+ */
+let preset: CameraPreset = pickPreset(currentHash(), __SHJ_DEV_PAGES__);
+let frame: CameraFrame = cameraFrame(preset);
+const listeners = new Set<() => void>();
+
+export function activeFrame(): CameraFrame {
+  return frame;
+}
+
+export function activePreset(): CameraPreset {
+  return preset;
+}
+
+/** 换档：不认识的档位或同一档不做任何事；换了就通知订阅者。 */
+export function setCameraPreset(next: string): void {
+  if (!isPreset(next) || next === preset) return;
+  preset = next;
+  frame = cameraFrame(next);
+  listeners.forEach((l) => l());
+}
+
+export function subscribeFrame(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}

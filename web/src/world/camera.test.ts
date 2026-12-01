@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { clampCamera, viewTransform, visibleWorldCorners } from "./camera";
-import { BASE_VIEWPORT, screenToWorld } from "./projection";
+import { activeFrame, cameraFrame, setCameraPreset } from "./camera-frame";
+import { screenToWorld } from "./projection";
+import config from "./render-config.json";
+
+const BASE_VIEWPORT = cameraFrame("standard");
 
 const MAP = { width: 220, height: 220 };
 
@@ -101,5 +105,31 @@ describe("场景镜头系数", () => {
       expect(c.x).toBeGreaterThanOrEqual(-1e-9);
       expect(c.y).toBeGreaterThanOrEqual(-1e-9);
     }
+  });
+});
+
+// P2-C11 世界接线：换镜头档位后，视口缩放与镜头夹边都按新画框算（运行中生效）。
+describe("换镜头档位", () => {
+  afterEach(() => setCameraPreset(config.cameraPreset));
+
+  it("远档画框更大：同一窗口缩放更小，看到的世界范围更大", () => {
+    const before = viewTransform(1920, 1080);
+    setCameraPreset("far");
+    const after = viewTransform(1920, 1080);
+    expect(after.scale).toBeCloseTo(1920 / activeFrame().width, 6);
+    expect(after.scale).toBeLessThan(before.scale);
+    const cam = { x: 110, y: 110 };
+    const span = (v: typeof before): number => {
+      const c = visibleWorldCorners(cam, v);
+      return Math.abs((c[1]?.x ?? 0) - (c[3]?.x ?? 0));
+    };
+    expect(span(after)).toBeGreaterThan(span(before));
+  });
+
+  it("镜头夹边按当前画框：远档在地图边上夹得更靠里", () => {
+    const near = clampCamera(MAP, { x: 0, y: 110 });
+    setCameraPreset("far");
+    const far = clampCamera(MAP, { x: 0, y: 110 });
+    expect(far.x).toBeGreaterThan(near.x);
   });
 });

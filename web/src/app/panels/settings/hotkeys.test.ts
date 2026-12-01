@@ -17,9 +17,9 @@ describe("快捷键只读列表", () => {
     expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "cancel_target"]);
   });
 
-  it("世界页还没接上的键标“即将开放”：回城、地图、背包、角色；已生效的不标", () => {
+  it("世界页还没接上的键标“即将开放”：回城、背包、角色；地图 M 已接上，不标", () => {
     const soon = SHORTCUT_ROWS.filter((r) => r.comingSoon === true).map((r) => r.id);
-    expect(soon).toEqual(["recall", "map", "bag", "character"]);
+    expect(soon).toEqual(["recall", "bag", "character"]);
   });
 
   it("键位读战斗输入配置", () => {
@@ -35,5 +35,6 @@ describe("快捷键只读列表", () => {
     expect(labels("attack")).toContain(hudConfig.keyLabels.basic);
     for (let i = 1; i <= 8; i += 1) expect(labels(`skill_${i}`), `s${i}`).toContain(hudConfig.keyLabels[`s${i}` as keyof typeof hudConfig.keyLabels]);
     expect(labels("recall")).toContain(hudConfig.keyLabels.recall);
+    expect(labels("map")).toContain(hudConfig.keyLabels.map);
   });
 });

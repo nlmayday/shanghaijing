@@ -64,6 +64,11 @@ describe("世界地图（UI-MAP-001）", () => {
     expect(card("hub")?.textContent).toContain(tm("loc.ui.map.load.full"));
   });
 
+  it("服务端没给容量档位（世界接线、地图合同之前）：不显示人数", () => {
+    open({ world: { regions: [{ ...WORLD.regions[0]!, load: null }] } });
+    expect(card("hub")?.querySelector("[data-load]")).toBeNull();
+  });
+
   it("已激活界碑可打开传送确认，确认报告营地 ID 与决定", () => {
     const p = open();
     fireEvent.click(within(card("hub") as HTMLElement).getByRole("button", { name: tm("loc.ui.map.teleport.open") }));

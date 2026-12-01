@@ -1,6 +1,7 @@
 // 视口与镜头。任何窗口都只显示基准 844×390 那么大的世界范围，整体缩放后居中、多余部分留边：
 // 窗口尺寸变化不能扩大看到的范围（04_ux/02 §2；world-projection.md §2）。
-import { BASE_VIEWPORT, screenToWorld, worldToScreen, type WorldPoint } from "./projection";
+import { activeFrame, type CameraFrame } from "./camera-frame";
+import { screenToWorld, worldToScreen, type WorldPoint } from "./projection";
 
 export interface ViewTransform {
   /** 逻辑像素到窗口像素的缩放。 */
@@ -12,13 +13,15 @@ export interface ViewTransform {
   readonly offsetY: number;
 }
 
+/** 画框取当前镜头档位（camera-frame.ts，运行中可换）。 */
 export function viewTransform(width: number, height: number): ViewTransform {
-  const sx = width / BASE_VIEWPORT.width;
-  const sy = height / BASE_VIEWPORT.height;
+  const frame = activeFrame();
+  const sx = width / frame.width;
+  const sy = height / frame.height;
   const byWidth = sx <= sy;
   const scale = byWidth ? sx : sy;
-  const viewW = byWidth ? width : BASE_VIEWPORT.width * scale;
-  const viewH = byWidth ? BASE_VIEWPORT.height * scale : height;
+  const viewW = byWidth ? width : frame.width * scale;
+  const viewH = byWidth ? frame.height * scale : height;
   return { scale, viewW, viewH, offsetX: (width - viewW) / 2, offsetY: (height - viewH) / 2 };
 }
 
@@ -32,13 +35,14 @@ export interface CameraPos {
   readonly y: number;
 }
 
-const HALF_W = BASE_VIEWPORT.width / 2;
-const HALF_H = BASE_VIEWPORT.height / 2;
-/** 视野矩形四角离镜头中心在世界 x、y 上的最大偏移（米）。 */
-const EXTENT = (() => {
-  const corner = screenToWorld(HALF_W, -HALF_H, 0);
-  return Math.max(Math.abs(corner.x), Math.abs(corner.y));
-})();
+/** 视野矩形四角离镜头中心在世界 x、y 上的最大偏移（米）。按画框缓存：每帧调用不重算，换档后重算一次。 */
+let extentCache: { readonly frame: CameraFrame; readonly extent: number } | null = null;
+function extentOf(frame: CameraFrame): number {
+  if (extentCache?.frame === frame) return extentCache.extent;
+  const corner = screenToWorld(frame.width / 2, -frame.height / 2, 0);
+  extentCache = { frame, extent: Math.max(Math.abs(corner.x), Math.abs(corner.y)) };
+  return extentCache.extent;
+}
 
 function clampAxis(v: number, size: number, extent: number): number {
   if (size <= extent * 2) return size / 2;
@@ -50,7 +54,7 @@ function clampAxis(v: number, size: number, extent: number): number {
  * zoom 是场景镜头系数（world-projection.md §2，默认 1，小于 1 表示拉远、看到的范围按 1/zoom 放大）。
  */
 export function clampCamera(map: MapSize, target: WorldPoint, zoom = 1): CameraPos {
-  const extent = EXTENT / zoom;
+  const extent = extentOf(activeFrame()) / zoom;
   return { x: clampAxis(target.x, map.width, extent), y: clampAxis(target.y, map.height, extent) };
 }
 

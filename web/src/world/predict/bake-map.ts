@@ -1,7 +1,7 @@
 // 烘焙产物 map.bake.json 的客户端读取与判定（data/maps/README.md §4、§4.5）。
 // 站立与穿越判定全用整数毫米和边表，与服务端同一条规则；网格只给寻路用。
 import { parseGround } from "./bake-ground";
-import type { BakedArea, BakedBlocker, BakedMap, BakedSpawnCircle, Edge } from "./bake-types";
+import type { BakedArea, BakedBlocker, BakedMap, BakedMarker, BakedRespawnPoint, BakedSpawnCircle, Edge } from "./bake-types";
 
 type Raw = Record<string, unknown>;
 
@@ -83,6 +83,32 @@ function parseSpawnCircle(raw: unknown, i: number): BakedSpawnCircle {
   };
 }
 
+function parseMarker(raw: unknown, i: number): BakedMarker {
+  const what = `markers[${i}]`;
+  const o = obj(raw, what);
+  const enabled = o["enabled"];
+  if (enabled !== undefined && typeof enabled !== "boolean") throw new Error(`bake: ${what}.enabled is not a boolean`);
+  return {
+    id: str(o["id"], `${what}.id`),
+    type: str(o["marker_type"], `${what}.marker_type`),
+    xMm: int(o["x_mm"], `${what}.x_mm`),
+    yMm: int(o["y_mm"], `${what}.y_mm`),
+    enabled: enabled !== false,
+  };
+}
+
+function parseRespawn(raw: unknown, i: number): BakedRespawnPoint {
+  const what = `respawn_points[${i}]`;
+  const o = obj(raw, what);
+  const name = o["name_key"];
+  return {
+    id: str(o["id"], `${what}.id`),
+    xMm: int(o["x_mm"], `${what}.x_mm`),
+    yMm: int(o["y_mm"], `${what}.y_mm`),
+    nameKey: name === undefined ? null : str(name, `${what}.name_key`),
+  };
+}
+
 /** 解析烘焙产物。结构不对抛错，错误信息带字段路径；不退回任何默认地图。 */
 export function parseBakedMap(raw: unknown): BakedMap {
   const o = obj(raw, "bake");
@@ -112,6 +138,8 @@ export function parseBakedMap(raw: unknown): BakedMap {
       xMm: int(obj(z, "spawn_point")["x_mm"], `spawn_points[${i}].x_mm`),
       yMm: int(obj(z, "spawn_point")["y_mm"], `spawn_points[${i}].y_mm`),
     })),
+    markers: optionalList(o, "markers").map(parseMarker),
+    respawnPoints: optionalList(o, "respawn_points").map(parseRespawn),
     ground: parseGround(o["ground"]),
   };
 }

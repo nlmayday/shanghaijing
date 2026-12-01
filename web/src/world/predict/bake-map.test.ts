@@ -27,6 +27,21 @@ describe("烘焙产物读取", () => {
     expect(dev.spawnCircles.every((c) => c.devOnly)).toBe(true);
   });
 
+  it("读出地点标记（类型、位置、是否启用）与复活点（名称文案键可选）；没有这两项时为空（P2-C10 区域地图）", () => {
+    expect(map.markers).toEqual([
+      { id: "extract_n", type: "EXTRACTION", xMm: 10000, yMm: 18000, enabled: true },
+      { id: "elite_e", type: "ELITE", xMm: 17000, yMm: 18000, enabled: false },
+    ]);
+    expect(map.respawnPoints).toEqual([{ id: "respawn_camp", xMm: 4000, yMm: 2000, nameKey: null }]);
+    const raw = readSampleJson("expected.bake.json") as Record<string, unknown>;
+    const named = parseBakedMap({ ...raw, respawn_points: [{ id: "r", x_mm: 1, y_mm: 2, name_key: "loc.x" }] });
+    expect(named.respawnPoints).toEqual([{ id: "r", xMm: 1, yMm: 2, nameKey: "loc.x" }]);
+    const bare = Object.fromEntries(Object.entries(raw).filter(([k]) => k !== "markers" && k !== "respawn_points"));
+    const empty = parseBakedMap(bare);
+    expect(empty.markers).toEqual([]);
+    expect(empty.respawnPoints).toEqual([]);
+  });
+
   it("缺字段或类型不对时抛错并带上字段名", () => {
     expect(() => parseBakedMap(null)).toThrow(/bake/);
     expect(() => parseBakedMap({ bake_format: 1 })).toThrow(/size_mm missing/);

@@ -3,21 +3,22 @@ import type { ReactElement } from "react";
 import { tset } from "../../../i18n/settings";
 import { ConfirmDialog } from "../../../ui";
 import { resetPlan, type SettingCategory } from "./settings-model";
-import { settingLabel } from "./SettingRow";
+import { scopeText, settingLabel, type AccountMode } from "./SettingRow";
 
 export interface SettingsResetProps {
   readonly category: SettingCategory;
   readonly inline: boolean;
+  readonly accountMode: AccountMode;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
 
-export function SettingsReset({ category, inline, onConfirm, onCancel }: SettingsResetProps): ReactElement {
+export function SettingsReset({ category, inline, accountMode, onConfirm, onCancel }: SettingsResetProps): ReactElement {
   const plan = resetPlan(category);
   const defs = [...plan.device, ...plan.account];
   const facts = {
     object: tset("loc.ui.settings.reset_object", { category: tset(`loc.ui.settings.tab.${category}`), count: defs.length }),
-    result: tset("loc.ui.settings.reset_result"),
+    result: tset(accountMode === "local" ? "loc.ui.settings.reset_result_local" : "loc.ui.settings.reset_result"),
   };
   return (
     <ConfirmDialog title={tset("loc.ui.settings.reset_title")} facts={facts} confirmLabel={tset("loc.ui.settings.reset_ok")} inline={inline} state="idle" onConfirm={onConfirm} onCancel={onCancel}>
@@ -27,7 +28,7 @@ export function SettingsReset({ category, inline, onConfirm, onCancel }: Setting
           <li key={d.id} className="settings-reset__item">
             <span>{settingLabel(d)}</span>
             <span className="settings-row__scope" data-scope={d.scope}>
-              {tset(`loc.ui.settings.scope.${d.scope}`)}
+              {scopeText(d.scope, accountMode)}
             </span>
           </li>
         ))}

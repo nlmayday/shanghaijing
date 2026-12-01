@@ -29,7 +29,7 @@ export const SHORTCUT_ROWS: readonly ShortcutRow[] = [
   { id: "attack", keys: combat.attackKeys },
   ...combat.skillKeys.map((key, i) => ({ id: `skill_${i + 1}`, keys: [key] })),
   { id: "recall", keys: combat.recallKeys, comingSoon: true },
-  { id: "map", keys: panelKeys.map, comingSoon: true },
+  { id: "map", keys: panelKeys.map },
   { id: "bag", keys: panelKeys.bag, comingSoon: true },
   { id: "character", keys: panelKeys.character, comingSoon: true },
   { id: "cancel_target", keys: combat.cancelKeys },

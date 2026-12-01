@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { IDLE_LINK, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
 import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
@@ -22,6 +22,10 @@ import { createRespawnController, type RespawnController } from "./respawn";
 import { setNameCopy } from "./scene/overhead-label";
 import { readDocumentDamagePalette, readDocumentPalette } from "./scene/palette";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
+import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
+import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
+import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
+import { GameWindows, useGameWindows } from "./GameWindows";
 import "./world.css";
 
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
@@ -58,6 +62,7 @@ const NOTICE_MS = 2500;
 interface HudWiring {
   readonly read: () => HudView;
   readonly map: HudMapShape;
+  readonly bake: BakedMap;
   readonly respawn: () => void;
   readonly retryNet: () => void;
 }
@@ -69,6 +74,22 @@ const NOTICE_COPY = {
   "path-failed": "loc.ui.world.path_failed",
   "map-mismatch": "loc.ui.world.map_mismatch",
 } as const satisfies Record<SessionNotice, string>;
+
+/** 开发构建里 URL 带 ?cam= 时（镜头比选截图）以它为准，设置里的镜头档位不覆盖。 */
+function camOverridden(): boolean {
+  return __SHJ_DEV_PAGES__ && new URLSearchParams(window.location.hash.split("?")[1] ?? "").has("cam");
+}
+
+/** 设置里的设备项推给世界层；URL 指定了镜头档位时不改镜头。 */
+function displayTarget(target: WorldDisplayTarget): WorldDisplayTarget {
+  return camOverridden() ? { ...target, setCameraPreset: () => undefined } : target;
+}
+
+/** 当前镜头档位与画框宽度，挂在世界页根元素上（e2e 读它判断换档是否生效）。 */
+function useCameraAttrs(): { readonly "data-camera-preset": string; readonly "data-frame-width": number } {
+  const preset = useSyncExternalStore(subscribeFrame, activePreset);
+  return { "data-camera-preset": preset, "data-frame-width": Math.round(activeFrame().width) };
+}
 
 function useNotice(): [SessionNotice | null, (n: SessionNotice) => void] {
   const [notice, setNotice] = useState<SessionNotice | null>(null);
@@ -100,6 +121,14 @@ export default function WorldPage(): ReactElement {
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
+  // 设置（P2-C11 世界接线）：设备项与暂存本地的账号项；世界层订阅设备项，改了立即生效。
+  const settings = useMemo(() => {
+    const storage = browserSettingsStorage();
+    return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage) };
+  }, []);
+  const windows = useGameWindows(hud !== null);
+  const cameraAttrs = useCameraAttrs();
+  const readSelf = useCallback(() => sessionRef.current?.position() ?? { x: 0, y: 0 }, []);
   useEffect(() => {
     // 世界页的事件并入账号会话建立的上报通道；直接打开世界页而没有账号会话时只留在本地缓冲。
     let off = (): void => undefined;
@@ -159,6 +188,7 @@ export default function WorldPage(): ReactElement {
     let feed: WorldFeed | null = null;
     let cancelled = false;
     let stopReenter: (() => void) | null = null;
+    let offDisplay: (() => void) | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -189,6 +219,7 @@ export default function WorldPage(): ReactElement {
         if (cancelled) return s.destroy();
         session = s;
         sessionRef.current = s;
+        offDisplay = bindWorldDisplay(settings.device, displayTarget(s.display));
         const net = source.kind === "net" ? source.handoff.net : null;
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);
@@ -208,6 +239,7 @@ export default function WorldPage(): ReactElement {
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         setHud({
           map: mapShapeOf(bake, __SHJ_DEV_PAGES__),
+          bake,
           read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
@@ -227,6 +259,7 @@ export default function WorldPage(): ReactElement {
     return () => {
       cancelled = true;
       stopReenter?.();
+      offDisplay?.();
       respawnRef.current?.dispose();
       respawnRef.current = null;
       session?.destroy();
@@ -249,7 +282,7 @@ export default function WorldPage(): ReactElement {
   }, []);
 
   return (
-    <main className="world">
+    <main className="world" {...cameraAttrs}>
       <div ref={hostRef} className="world__canvas" data-testid="world-canvas" />
       <div
         ref={baseRef}
@@ -300,11 +333,14 @@ export default function WorldPage(): ReactElement {
             onBackToLogin={() => {
               window.location.hash = BACK_TO_LOGIN_HASH;
             }}
+            onOpenMap={() => windows.show("map")}
+            onOpenSettings={() => windows.show("settings")}
             telemetry={telemetry}
             now={() => performance.now()}
           />
         </Suspense>
       ) : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} /> : null}
       {notice ? (
         <div className="world__notice">
           <Toast kind="warn" text={t(NOTICE_COPY[notice])} />

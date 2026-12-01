@@ -20,7 +20,7 @@ export function clampWindow(p: Pos, size: { width: number; height: number }, vie
 }
 
 /** 窗口叠放顺序：点到哪个，哪个到最上层。 */
-const StackContext = createContext<(() => number) | null>(null);
+const StackContext = /* @__PURE__ */ createContext<(() => number) | null>(null);
 
 export function WindowStack({ children }: { readonly children: ReactNode }): ReactElement {
   const top = useRef(0);

@@ -81,6 +81,7 @@ export const zhCNHud = {
   "loc.ui.hud.death.not_ready": "暂时不能复活",
   "loc.ui.hud.death.offline": "网络中断，恢复后才能复活",
   "loc.ui.hud.minimap.label": "小地图",
+  "loc.ui.hud.minimap.open": "打开地图（{key}）",
   "loc.ui.hud.minimap.legend.camp": "营地",
   "loc.ui.hud.minimap.legend.spawn": "刷怪带",
   "loc.ui.hud.minimap.legend.monster": "怪物",
