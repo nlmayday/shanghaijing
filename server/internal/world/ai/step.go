@@ -305,6 +305,7 @@ func (b *Brain) goHome(h Host, e *entity.Entity, now num.Millis, abnormal bool) 
 		b.arrive(h, e, true)
 		return
 	}
+	b.halt(e) // drop the chase path: it still leads to the target given up on
 	b.walkHome(h, e, now)
 }
 
