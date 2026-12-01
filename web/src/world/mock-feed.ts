@@ -76,7 +76,12 @@ function moveOf(m: Monster, state: MoveState): EntityMove {
   });
 }
 
-export function createMockFeed(bake: BakedMap, initialMonsters: number): WorldFeed {
+export interface MockFeedOptions {
+  /** 把怪物放在出生点（自己）周围这么多米内，而不是刷怪圈里（镜头比选截图用）。 */
+  readonly aroundSelfM?: number;
+}
+
+export function createMockFeed(bake: BakedMap, initialMonsters: number, options: MockFeedOptions = {}): WorldFeed {
   const store = createDefaultWorldStore();
   const rand = lcg(SEED);
   const monsters = new Map<bigint, Monster>();
@@ -91,7 +96,8 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number): WorldFe
     const circles = bake.spawnCircles.flatMap((c) => (c.shape.kind === "circle" ? [c.shape] : []));
     for (let tries = 0; tries < 40; tries += 1) {
       const c = circles.length > 0 ? circles[Math.floor(rand() * circles.length)] : undefined;
-      const centre = c ?? { xMm: spawnPoint.xMm, yMm: spawnPoint.yMm, radiusMm: 12000 };
+      const around = options.aroundSelfM === undefined ? null : { xMm: spawnPoint.xMm, yMm: spawnPoint.yMm, radiusMm: options.aroundSelfM * 1000 };
+      const centre = around ?? c ?? { xMm: spawnPoint.xMm, yMm: spawnPoint.yMm, radiusMm: 12000 };
       const r = Math.sqrt(rand()) * centre.radiusMm;
       const a = rand() * Math.PI * 2;
       const x = centre.xMm + Math.cos(a) * r;

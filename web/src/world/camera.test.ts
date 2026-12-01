@@ -1,20 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { clampCamera, viewTransform, visibleWorldCorners } from "./camera";
-import { screenToWorld } from "./projection";
+import { BASE_VIEWPORT, screenToWorld } from "./projection";
 
 const MAP = { width: 220, height: 220 };
 
 describe("视口变换", () => {
-  it("844×390 是基准：不缩放、没有留边", () => {
-    expect(viewTransform(844, 390)).toEqual({ scale: 1, viewW: 844, viewH: 390, offsetX: 0, offsetY: 0 });
+  // PC 优先：画框是 16:9 的镜头预设（camera-frame.ts），1920×1080 与 1280×720 都正好铺满，只差缩放。
+  it("16:9 窗口整体缩放画框，不留边", () => {
+    for (const [w, h] of [[1920, 1080], [1280, 720]] as const) {
+      const v = viewTransform(w, h);
+      expect(v.scale).toBeCloseTo(w / BASE_VIEWPORT.width, 6);
+      expect(v.viewW).toBeCloseTo(w, 6);
+      expect(v.viewH).toBeCloseTo(h, 6);
+      expect(v.offsetX).toBeCloseTo(0, 6);
+      expect(v.offsetY).toBeCloseTo(0, 6);
+    }
   });
 
-  it("1280×720 整体放大，多出来的部分留边，不多显示世界", () => {
-    const v = viewTransform(1280, 720);
-    expect(v.scale).toBeCloseTo(1280 / 844, 6);
-    expect(v.viewW).toBe(1280);
-    expect(v.viewH).toBeCloseTo(390 * (1280 / 844), 6);
-    expect(v.offsetY).toBeGreaterThan(0);
+  it("更宽的窗口（21:9）左右留边，不多显示世界", () => {
+    const v = viewTransform(2560, 1080);
+    expect(v.scale).toBeCloseTo(1080 / BASE_VIEWPORT.height, 6);
+    expect(v.offsetX).toBeGreaterThan(0);
+    expect(v.offsetY).toBe(0);
   });
 
   it("两种视口看到的世界范围（米）相同，只有清晰度不同", () => {
