@@ -38,7 +38,10 @@ export function RoleRecycle(props: RoleRecycleProps): ReactElement {
     <div className="role-recycle" data-testid={`role-recycle-${props.characterId}`}>
       <span className="role-recycle__tag">{trd("loc.ui.role_del.recycle_tag")}</span>
       <p className="role-recycle__left">{trd("loc.ui.role_del.left", left)}</p>
-      <p className="role-recycle__at">{trd("loc.ui.role_del.purge_at", { at: formatMoment(props.purgeAtMs) })}</p>
+      <p className="role-recycle__at">
+        {trd("loc.ui.role_del.purge_at")}
+        <span className="role-recycle__time">{formatMoment(props.purgeAtMs)}</span>
+      </p>
       {props.restoreBlock !== null ? (
         <Button label={label} variant="secondary" state="disabled" disabledReason={trd(`loc.ui.role_del.restore_block.${props.restoreBlock}`)} onPress={press} />
       ) : command.state === "error" ? (
