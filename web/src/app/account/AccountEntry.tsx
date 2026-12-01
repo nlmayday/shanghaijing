@@ -3,6 +3,7 @@ import { t } from "../../i18n";
 import { AccountFlow } from "./AccountFlow";
 import { enterWorldFlow } from "./enter-world";
 import { browserOrientation, OrientationGuard } from "./OrientationGuard";
+import { sessionEndedRequested } from "./session-ended";
 import { StartupCheckView } from "./StartupCheckView";
 import type { AccountServices } from "./services";
 
@@ -24,7 +25,15 @@ export function AccountEntry(): ReactElement {
     let live = true;
     setLoaded({ status: "loading" });
     loadServices().then(
-      (services) => live && setLoaded({ status: "ready", services }),
+      (services) => {
+        if (!live) return;
+        // 从世界页被顶号、登录失效回来：本地结束会话，显示登录页而不是选角页。
+        if (sessionEndedRequested(window.location.hash)) {
+          services.store.endSession();
+          window.history.replaceState(null, "", "#/");
+        }
+        setLoaded({ status: "ready", services });
+      },
       () => live && setLoaded({ status: "failed" }),
     );
     return () => {
