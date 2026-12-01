@@ -3,7 +3,7 @@
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { account, type Credentials } from "../tests/accounts";
 import { webBaseURL } from "../tests/targets";
-import { ensureCharacter } from "../tests/world-entry";
+import { ensureAlive, ensureCharacter } from "../tests/world-entry";
 import { recordAuth, waitAuthBudget, watchAuth } from "./auth-budget";
 
 const DEVICE_ID_KEY = "shj.device_id";
@@ -139,4 +139,5 @@ export async function enterAs(p: Player, request: APIRequestContext, role: strin
   await ensureRoleCharacter(request, role);
   await loginUI(p, await credentialsOf(request, role));
   await enterFromRoster(p.page);
+  await ensureAlive(p.page);
 }
