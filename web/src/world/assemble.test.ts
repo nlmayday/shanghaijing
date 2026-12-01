@@ -1,7 +1,8 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind, EntityRefSchema } from "../gen/shj/v1/common_types_pb";
-import { AttributesSyncSchema, LifeState, SkillDisplaySchema } from "../gen/shj/v1/world_combat_pb";
+import { AttributesSyncSchema, AutoAttackStoppedSchema, AutoAttackStopReason, LifeState, SkillDisplaySchema } from "../gen/shj/v1/world_combat_pb";
+import type { DownlinkMessage } from "../net";
 import { EntityAppearanceSchema, EntityLeftSchema, LeaveReason, SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import type { KnownPayload } from "../net/codec";
 import { createWorldStore } from "../state/world";
@@ -20,8 +21,10 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
   const store = createWorldStore(TEST_PARAMS);
   const sent: KnownPayload[] = [];
   const notices: ControllerNotice[] = [];
+  const listeners: ((m: DownlinkMessage) => void)[] = [];
   let t = 0;
   const c = createWorldController({
+    subscribeDownlink: (l) => (listeners.push(l), () => undefined),
     store,
     bake,
     nav,
@@ -55,7 +58,13 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     t += ms;
     c.frame(ms, t);
   };
-  return { store, c, sent, notices, step };
+  /** 模拟服务端下发一条“持续普攻停止”。 */
+  const autoAttackStopped = (reason: AutoAttackStopReason): void => {
+    const ev = create(WorldEventSchema, { event: { case: "autoAttackStopped", value: create(AutoAttackStoppedSchema, { targetEntityId: 7n, reason }) } });
+    const envelope = updateEnvelope(102, { events: [ev] });
+    for (const l of listeners) l({ kind: "push", requestId: "", envelope: envelope as unknown as DownlinkMessage["envelope"] });
+  };
+  return { store, c, sent, notices, step, autoAttackStopped };
 }
 
 const cases = (sent: readonly KnownPayload[]): string[] => sent.map((p) => p.case ?? "");
@@ -117,9 +126,9 @@ describe("世界装配：状态层、预测器与输入", () => {
     const { c, sent, step } = setup([appearance(7n, 12000, 12500)]);
     c.combat.clickEntity(7n);
     expect(c.combat.state()).toEqual({ selected: 7n, chasing: true });
-    for (let i = 0; i < 400 && !cases(sent).includes("skillSubmit"); i += 1) step(50);
-    const submit = sent.find((p) => p.case === "skillSubmit");
-    expect(submit?.case === "skillSubmit" ? submit.value.targetEntityId : 0n).toBe(7n);
+    for (let i = 0; i < 400 && !cases(sent).includes("autoAttack"); i += 1) step(50);
+    const on = sent.find((p) => p.case === "autoAttack");
+    expect(on?.case === "autoAttack" ? [on.value.targetEntityId, on.value.on] : null).toEqual([7n, true]);
   });
 
   it("普攻合法距离取服务端下发的 range_mm：7 米外的怪在 8 米射程内，不追击直接提交", () => {
@@ -127,32 +136,45 @@ describe("世界装配：状态层、预测器与输入", () => {
     c.combat.clickEntity(7n);
     c.combat.attackKey();
     step(10);
-    const submit = sent.find((p) => p.case === "skillSubmit");
-    expect(submit?.case === "skillSubmit" ? submit.value.targetEntityId : 0n).toBe(7n);
+    const on = sent.find((p) => p.case === "autoAttack");
+    expect(on?.case === "autoAttack" ? on.value.targetEntityId : 0n).toBe(7n);
     expect(cases(sent)).not.toContain("moveIntent");
   });
 
-  it("近处的怪：攻击键直接提交普攻，castSeq 递增", () => {
+  it("近处的怪：攻击键开启一次持续普攻（P1-S07），之后不再逐次提交普攻", () => {
     const { c, sent, step } = setup([appearance(7n, 5500, 6000)]);
     c.combat.clickEntity(7n);
     c.combat.attackKey();
     step(10);
     step(400);
-    const seqs = sent.flatMap((p) => (p.case === "skillSubmit" ? [p.value.castSeq] : []));
-    expect(seqs.length).toBeGreaterThanOrEqual(2);
-    expect(seqs[1]).toBe((seqs[0] ?? 0) + 1);
+    step(2000);
+    expect(sent.filter((p) => p.case === "autoAttack")).toHaveLength(1);
+    expect(cases(sent)).not.toContain("skillSubmit");
   });
 
-  it("技能键与普攻共用同一个 castSeq 序号源，技能意图带技能 ID 与目标", () => {
+  it("服务端以 MOVED 停止持续普攻：追击照常、仍在射程就重新开启；以目标死亡停止：结束追击", () => {
+    const { c, sent, step, autoAttackStopped } = setup([appearance(7n, 5500, 6000)]);
+    c.combat.clickEntity(7n);
+    step(10);
+    autoAttackStopped(AutoAttackStopReason.MOVED);
+    step(10);
+    expect(sent.filter((p) => p.case === "autoAttack" && p.value.on)).toHaveLength(2);
+    autoAttackStopped(AutoAttackStopReason.TARGET_DEAD);
+    step(10);
+    expect(c.combat.state().chasing).toBe(false);
+    expect(sent.filter((p) => p.case === "autoAttack" && p.value.on)).toHaveLength(2);
+  });
+
+  it("持续普攻中放技能：技能意图带技能 ID 与目标，持续普攻不关闭（服务端前摇结束自动接回）", () => {
     const { c, sent, step } = setup([appearance(7n, 5500, 6000)]);
     c.combat.clickEntity(7n);
     c.combat.attackKey();
     step(10);
     c.skills.cast("qmj_s2", { dir: null, fraction: 0 });
     const submits = sent.flatMap((p) => (p.case === "skillSubmit" ? [p.value] : []));
-    expect(submits.map((s) => s.skillId)).toEqual(["qmj_a1", "qmj_s2"]);
-    expect(submits[1]?.castSeq).toBe((submits[0]?.castSeq ?? 0) + 1);
-    expect(submits[1]?.targetEntityId).toBe(7n);
+    expect(submits.map((s) => s.skillId)).toEqual(["qmj_s2"]);
+    expect(submits[0]?.targetEntityId).toBe(7n);
+    expect(sent.filter((p) => p.case === "autoAttack" && !p.value.on)).toHaveLength(0);
     expect(c.skills.ui().pendingSkillId).toBe("qmj_s2");
   });
 
@@ -172,6 +194,7 @@ describe("世界装配：状态层、预测器与输入", () => {
     c.combat.attackKey();
     step(500);
     expect(cases(sent)).not.toContain("skillSubmit");
+    expect(cases(sent)).not.toContain("autoAttack");
   });
 
   it("目标离开视野：取消选中与追击", () => {

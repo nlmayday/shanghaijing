@@ -16,16 +16,15 @@ function setup(over: { clickToAttack?: boolean } = {}) {
   put(MON, EntityKind.MONSTER, 10000);
   put(OTHER, EntityKind.PLAYER, 3000);
   let self: PositionMm = { xMm: 0, yMm: 0 };
-  let busy = false;
   const moves: PositionMm[] = [];
   const attacks: AttackIntent[] = [];
+  let attackStops = 0;
   const states: CombatInputState[] = [];
   let stops = 0;
   const input = createCombatInput({
-    config: { repathDistanceMm: 1000, resubmitMs: 500, clickToAttack: over.clickToAttack ?? false },
+    config: { repathDistanceMm: 1000, clickToAttack: over.clickToAttack ?? false },
     entities: () => entities,
     selfPosition: () => self,
-    isSelfBusy: () => busy,
     basicAttackSkillId: () => "basic",
     attackRangeMm: () => RANGE,
     monsterKind: EntityKind.MONSTER,
@@ -33,13 +32,14 @@ function setup(over: { clickToAttack?: boolean } = {}) {
     moveTo: (p) => moves.push(p),
     stopMove: () => (stops += 1),
     attack: (a) => attacks.push(a),
+    stopAttack: () => (attackStops += 1),
     onChange: (s) => states.push(s),
   });
   return {
     input, entities, moves, attacks, states, put,
+    attackStops: () => attackStops,
     stops: () => stops,
     setSelf: (p: PositionMm) => (self = p),
-    setBusy: (b: boolean) => (busy = b),
   };
 }
 
@@ -82,20 +82,64 @@ describe("选怪与追击", () => {
     expect(s.moves).toHaveLength(0);
   });
 
-  it("距离内按间隔重复提交，施法中不提交", () => {
+  it("距离内只开启一次持续普攻（P1-S07：服务端按攻速出手），之后不重复提交", () => {
     const s = setup();
     s.setSelf({ xMm: 9000, yMm: 0 });
     s.input.clickEntity(MON);
     s.input.attackKey();
     s.input.tick(0);
     s.input.tick(200);
+    s.input.tick(2000);
     expect(s.attacks).toHaveLength(1);
-    s.setBusy(true);
-    s.input.tick(600);
-    expect(s.attacks).toHaveLength(1);
-    s.setBusy(false);
-    s.input.tick(700);
+  });
+
+  it("目标走出射程：客户端走近（服务端因移动停止持续普攻），回到射程后重新开启", () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.put(MON, EntityKind.MONSTER, 15000);
+    s.input.tick(100);
+    expect(s.moves).toHaveLength(1);
+    s.input.autoAttackStopped("moved");
+    s.setSelf({ xMm: 14000, yMm: 0 });
+    s.input.tick(200);
     expect(s.attacks).toHaveLength(2);
+  });
+
+  it("服务端因移动停止（MOVED）而目标仍在射程：下一帧重新开启", () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.input.autoAttackStopped("moved");
+    s.input.tick(100);
+    expect(s.attacks).toHaveLength(2);
+    expect(s.input.state().chasing).toBe(true);
+  });
+
+  it("服务端以其他原因停止（目标死亡、无效、取消、切换、自己倒下）：结束追击，不再开启", () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.input.autoAttackStopped("ended");
+    s.input.tick(100);
+    expect(s.input.state().chasing).toBe(false);
+    expect(s.attacks).toHaveLength(1);
+  });
+
+  it("右键或 Esc 取消目标时关闭持续普攻", () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    s.input.cancelTarget();
+    expect(s.attackStops()).toBe(1);
   });
 
   it("目标移动超过阈值才重发追击路径", () => {
@@ -162,7 +206,7 @@ describe("PC 点怪即攻击（clickToAttack，P1-C18）", () => {
     s.setSelf({ xMm: 9000, yMm: 0 });
     s.input.tick(100);
     s.input.tick(700);
-    expect(s.attacks.map((a) => a.targetEntityId)).toEqual([MON, MON]);
+    expect(s.attacks.map((a) => a.targetEntityId)).toEqual([MON]);
   });
 
   it("点到其他玩家仍只选中，不攻击", () => {

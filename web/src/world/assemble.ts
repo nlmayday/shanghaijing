@@ -2,7 +2,7 @@
 // 客户端只提交意图（往哪走、对谁放什么技能），位置与伤害都以服务端为准；寻路只为生成意图，路径经边表复核后才提交。
 import { create } from "@bufbuild/protobuf";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { LifeState, SkillSubmitSchema } from "../gen/shj/v1/world_combat_pb";
+import { AutoAttackSchema, AutoAttackStopReason, LifeState } from "../gen/shj/v1/world_combat_pb";
 import type { DownlinkMessage } from "../net";
 import type { KnownPayload } from "../net/codec";
 import type { WorldStore } from "../state/world";
@@ -10,7 +10,6 @@ import type { PositionMm } from "../state/world/types";
 import combatConfig from "./input/combat-config.json";
 import { createCombatInput, type CombatInput, type CombatInputState } from "./input/combat-input";
 import { createSkillInput, type SkillInput } from "./input/skill-input";
-import { onCooldown } from "./cooldown-gate";
 import { attackRangeMmOf, skillDisplayOf } from "./skill-display";
 import { skillErrorText } from "./skill-failure";
 import { lookupCopy } from "../i18n";
@@ -156,24 +155,19 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     config: combatConfig,
     entities: () => store.get().entities,
     selfPosition: (): PositionMm => predictor.view(deps.now()).position,
-    // 施法中，或普攻还在冷却（按服务端到期时刻）：不提交，避免连击被拒绝打断。
-    isSelfBusy: () => {
-      const self = store.get().self;
-      if (self === null) return false;
-      return self.casting != null || onCooldown(self.cooldowns, self.basicAttackSkillId, store.serverUnixMs(deps.now()));
-    },
     basicAttackSkillId: () => store.get().self?.basicAttackSkillId ?? "",
     attackRangeMm: (skillId) => attackRangeMmOf(store.get().self, skillId),
     monsterKind: EntityKind.MONSTER,
     aliveState: LifeState.ALIVE,
     moveTo: (p) => plan(p.xMm / MM_PER_M, p.yMm / MM_PER_M),
     stopMove: () => predictor.apply({ kind: "stop" }, deps.now()),
+    // 持续普攻（P1-S07）：服务端按攻速出手、按冷却节奏，客户端只开关。
     attack: (intent) => {
       if (intent.skillId === "") return;
-      deps.sendIntent({
-        case: "skillSubmit",
-        value: create(SkillSubmitSchema, { castSeq: nextCastSeq(), skillId: intent.skillId, targetEntityId: intent.targetEntityId }),
-      });
+      deps.sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: intent.targetEntityId, on: true }) });
+    },
+    stopAttack: () => {
+      deps.sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: 0n, on: false }) });
     },
     onChange: deps.onCombatChange,
   });
@@ -201,6 +195,17 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     onChange: () => deps.onCombatChange(combat.state()),
   });
 
+  // 服务端停止持续普攻（只发本人）：因移动停止则追击照常、回到射程再开启；其他原因结束追击。
+  const offAutoAttack =
+    deps.subscribeDownlink?.((m) => {
+      const { payload } = m.envelope;
+      if (payload.case !== "worldTickUpdate") return;
+      for (const ev of payload.value.events) {
+        if (ev.event.case !== "autoAttackStopped") continue;
+        combat.autoAttackStopped(ev.event.value.reason === AutoAttackStopReason.MOVED ? "moved" : "ended");
+      }
+    }) ?? (() => undefined);
+
   return {
     moveInput,
     combat,
@@ -218,6 +223,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     destroy() {
       skills.dispose();
       unbindPredictor();
+      offAutoAttack();
     },
   };
 }
