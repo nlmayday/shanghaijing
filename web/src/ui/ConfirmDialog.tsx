@@ -31,22 +31,36 @@ interface DialogBase {
   readonly onCancel: () => void;
 }
 
+/**
+ * querying：结果未知（超时、断线），正在查原请求的结果（04_ux/02 §7）。期间确认、取消、Esc 都不生效，
+ * 查到结果后由调用方按五种结果之一切换：成功关闭，确定失败才回到可重试的 error。
+ */
 export type ConfirmDialogProps = DialogBase &
   (
-    | { readonly state: "idle" | "pending" | "success" }
+    | { readonly state: "idle" | "pending" | "success" | "querying" }
     | { readonly state: "error"; readonly errorText: string }
     | { readonly state: "disabled"; readonly disabledReason: string }
   );
 
-type ButtonCommon = Pick<ButtonProps, "label" | "variant" | "onPress">;
+type ButtonCommon = Pick<ButtonProps, "label" | "variant" | "onPress" | "hideNote">;
 
 function confirmButton(props: ConfirmDialogProps, blockedReason: string | null, common: ButtonCommon): ButtonProps {
   if (props.state === "disabled") return { ...common, state: "disabled", disabledReason: props.disabledReason };
+  if (props.state === "querying") return { ...common, state: "disabled", disabledReason: t("loc.ui.confirm.querying") };
   if (blockedReason !== null && props.state !== "pending") {
     return { ...common, state: "disabled", disabledReason: blockedReason };
   }
   if (props.state === "error") return { ...common, state: "error", errorText: props.errorText };
   return { ...common, state: props.state };
+}
+
+/** 按钮行下方的一行说明（与各状态排版一致）：错误、查询中、禁用原因、未勾选或未输入的提示。 */
+function noteOf(props: ConfirmDialogProps, blockedReason: string | null): { readonly text: string; readonly kind: "error" | "status" | "hint" } | null {
+  if (props.state === "error") return { text: props.errorText, kind: "error" };
+  if (props.state === "querying") return { text: t("loc.ui.confirm.querying"), kind: "status" };
+  if (props.state === "disabled") return { text: props.disabledReason, kind: "hint" };
+  if (blockedReason !== null && props.state !== "pending") return { text: blockedReason, kind: "hint" };
+  return null;
 }
 
 function FactList({ facts }: { readonly facts: ConfirmFacts }): ReactElement {
@@ -75,7 +89,8 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
   const [checked, setChecked] = useState<readonly boolean[]>(() => acknowledgements.map(() => false));
   const [typed, setTyped] = useState("");
   const titleId = useId();
-  const pending = props.state === "pending";
+  // 进行中与查询结果中：取消、Esc、勾选与输入都不生效。
+  const pending = props.state === "pending" || props.state === "querying";
 
   const allChecked = checked.every(Boolean);
   const phraseOk = confirmPhrase === undefined || typed === confirmPhrase;
@@ -97,7 +112,9 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
     label: props.confirmLabel ?? t("loc.ui.common.confirm"),
     variant: props.danger ? "danger" : "primary",
     onPress: onConfirm,
+    hideNote: true,
   });
+  const note = noteOf(props, blockedReason);
 
   return (
     <div className={props.inline ? "ui-dialog-scrim ui-dialog-scrim--inline" : "ui-dialog-scrim"}>
@@ -146,6 +163,11 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
           </button>
           <Button {...confirm} />
         </div>
+        {note === null ? null : (
+          <p className="ui-dialog__note" data-kind={note.kind} role={note.kind === "error" ? "alert" : note.kind === "status" ? "status" : undefined}>
+            {note.text}
+          </p>
+        )}
       </div>
     </div>
   );

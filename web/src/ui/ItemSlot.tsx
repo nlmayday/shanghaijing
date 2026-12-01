@@ -97,22 +97,19 @@ function describe(props: ItemSlotProps): string {
   }
 }
 
-// 右上角的文字角标（绑、新、待）竖排叠放；角标与数量都是界面叠层，不画进图标（03_content/13 §6.1）。
-function SlotBadges({ item }: { readonly item: SlotItem }): ReactElement | null {
-  const badges = [
-    item.bound ? { id: "bound", text: t("loc.ui.item.bound_badge") } : null,
-    item.isNew ? { id: "new", text: t("loc.ui.item.new_badge") } : null,
-    item.pending ? { id: "pending", text: t("loc.ui.item.pending_badge") } : null,
-  ].filter((b): b is { id: string; text: string } => b !== null);
-  if (badges.length === 0) return null;
+// 标记都是界面叠层，不画进图标（03_content/13 §6.1），并尽量少遮图标（图标主体至少露出七成，总指挥 2026-12-02）：
+// 只有“绑”是右上角的文字角标；“新”是左上角品阶标记旁的小圆点；“待处理”是格子状态（虚线边框、灰色遮罩、右下小标记）。
+function SlotBadges({ item }: { readonly item: SlotItem }): ReactElement {
   return (
-    <span className="ui-slot__badges" aria-hidden="true">
-      {badges.map((b) => (
-        <span key={b.id} className={`ui-slot__badge ui-slot__badge--${b.id}`} data-badge={b.id}>
-          {b.text}
+    <>
+      {item.bound ? (
+        <span className="ui-slot__badge ui-slot__badge--bound" data-badge="bound" aria-hidden="true">
+          {t("loc.ui.item.bound_badge")}
         </span>
-      ))}
-    </span>
+      ) : null}
+      {item.isNew ? <span className="ui-slot__dot" data-badge="new" aria-hidden="true" /> : null}
+      {item.pending ? <span className="ui-slot__pending" data-badge="pending" aria-hidden="true" /> : null}
+    </>
   );
 }
 
@@ -136,6 +133,7 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       {...drag.handlers}
       data-state={props.view}
       data-quality={item?.quality}
+      data-pending={item?.pending ? true : undefined}
       style={style}
       aria-label={label}
       aria-busy={props.view === "loading"}

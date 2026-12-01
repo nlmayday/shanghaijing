@@ -15,6 +15,8 @@ interface ButtonBase {
   readonly onPress: (requestId: string) => void;
   readonly variant?: "primary" | "secondary" | "danger";
   readonly size?: "normal" | "combat";
+  /** 原因与错误不画在按钮下面（由外层统一放在按钮行下方，例如确认框）。 */
+  readonly hideNote?: boolean;
 }
 
 export type ButtonProps = ButtonBase &
@@ -45,7 +47,7 @@ export function Button(props: ButtonProps): ReactElement {
   };
 
   const note =
-    props.state === "disabled" ? props.disabledReason : props.state === "error" ? props.errorText : null;
+    props.hideNote === true ? null : props.state === "disabled" ? props.disabledReason : props.state === "error" ? props.errorText : null;
 
   return (
     <span className="ui-button-wrap">

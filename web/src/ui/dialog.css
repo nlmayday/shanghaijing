@@ -122,3 +122,18 @@
   align-items: flex-start;
   gap: var(--gap-target);
 }
+
+/* 按钮行下方的一行说明：错误、查询中、禁用原因与未完成提示，各状态位置一致，不挤乱按钮行。 */
+.ui-dialog__note {
+  margin: var(--sp-2) 0 0;
+  color: var(--c-text-dim);
+  text-align: right;
+}
+
+.ui-dialog__note[data-kind="error"] {
+  color: var(--c-danger);
+}
+
+.ui-dialog__note[data-kind="status"] {
+  color: var(--c-info);
+}
