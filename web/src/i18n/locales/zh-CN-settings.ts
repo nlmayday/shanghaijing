@@ -64,6 +64,7 @@ export const zhCNSettings = {
   "loc.ui.settings.hotkeys.action.map": "地图",
   "loc.ui.settings.hotkeys.action.bag": "背包",
   "loc.ui.settings.hotkeys.action.character": "角色",
+  "loc.ui.settings.hotkeys.action.cycle_target": "切换目标",
   "loc.ui.settings.hotkeys.action.cancel_target": "取消目标",
   "loc.ui.settings.item.auto_pick": "自动拾取",
   "loc.ui.settings.item.auto_pick_equipment": "自动拾取：装备",

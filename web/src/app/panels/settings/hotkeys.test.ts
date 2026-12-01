@@ -14,7 +14,7 @@ describe("快捷键只读列表", () => {
   });
 
   it("列出移动、普攻、技能 1–8、回城、地图、背包、角色、取消目标", () => {
-    expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "cancel_target"]);
+    expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "cycle_target", "cancel_target"]);
   });
 
   it("世界页还没接上的键标“即将开放”：回城、背包、角色；地图 M 已接上，不标", () => {
@@ -28,6 +28,7 @@ describe("快捷键只读列表", () => {
     expect(keys("skill_1")).toEqual([combat.skillKeys[0]]);
     expect(keys("recall")).toEqual(combat.recallKeys);
     expect(keys("cancel_target")).toEqual(combat.cancelKeys);
+    expect(keys("cycle_target")).toEqual(combat.cycleKeys);
   });
 
   it("和 HUD 技能栏、回城按钮上显示的键名一致", () => {

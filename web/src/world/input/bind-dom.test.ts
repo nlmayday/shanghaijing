@@ -4,7 +4,7 @@ import { bindDom, type CombatBindings } from "./bind-dom";
 import { createJoystick } from "./joystick";
 import { createMoveInput, type MoveIntent } from "./move-input";
 
-function setup(pick: bigint | null) {
+function setup(pick: bigint | null, clickMove = true) {
   const host = document.createElement("div");
   host.setPointerCapture = vi.fn();
   document.body.append(host);
@@ -22,6 +22,9 @@ function setup(pick: bigint | null) {
     directMove: () => calls.push("direct"),
     rightCast: (pointer) => calls.push(`right:${pointer.x},${pointer.y}`),
     hover: (id) => calls.push(`hover:${id === null ? "none" : id}`),
+    clickMove: () => clickMove,
+    cycleKeys: ["Tab"],
+    cycleTarget: () => calls.push("cycle"),
   };
   const input = createMoveInput({ now: () => 0, emit: (i) => intents.push(i) });
   const unbind = bindDom({
@@ -52,6 +55,39 @@ describe("DOM 输入接选怪", () => {
     s.mouse("pointerdown", 0);
     expect(s.calls).toEqual(["direct"]);
     expect(s.intents).toHaveLength(1);
+    s.unbind();
+  });
+
+  it("设置里关掉“左键点地移动”：左键点空地不走，点怪照常选中（总指挥 2026-12-02）", () => {
+    const ground = setup(null, false);
+    ground.mouse("pointerdown", 0);
+    expect(ground.intents).toHaveLength(0);
+    expect(ground.calls).toEqual([]);
+    ground.unbind();
+    const monster = setup(7n, false);
+    monster.mouse("pointerdown", 0);
+    expect(monster.calls).toEqual(["click:7"]);
+    monster.unbind();
+  });
+
+  it("Tab 切换目标（键位读配置），不让浏览器把焦点移走", () => {
+    const s = setup(null);
+    const e = new KeyboardEvent("keydown", { code: "Tab", key: "Tab", bubbles: true, cancelable: true });
+    window.dispatchEvent(e);
+    expect(s.calls).toContain("cycle");
+    expect(e.defaultPrevented).toBe(true);
+    s.unbind();
+  });
+
+  it("焦点在界面控件里时 Tab 让给界面（键盘导航），不切换目标", () => {
+    const s = setup(null);
+    const select = document.createElement("select");
+    document.body.append(select);
+    const e = new KeyboardEvent("keydown", { code: "Tab", key: "Tab", bubbles: true, cancelable: true });
+    select.dispatchEvent(e);
+    expect(s.calls).not.toContain("cycle");
+    expect(e.defaultPrevented).toBe(false);
+    select.remove();
     s.unbind();
   });
 

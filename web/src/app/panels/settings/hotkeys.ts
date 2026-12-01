@@ -32,5 +32,6 @@ export const SHORTCUT_ROWS: readonly ShortcutRow[] = [
   { id: "map", keys: panelKeys.map },
   { id: "bag", keys: panelKeys.bag, comingSoon: true },
   { id: "character", keys: panelKeys.character, comingSoon: true },
+  { id: "cycle_target", keys: combat.cycleKeys },
   { id: "cancel_target", keys: combat.cancelKeys },
 ];
