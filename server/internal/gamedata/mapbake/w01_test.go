@@ -185,6 +185,43 @@ func TestW01RespawnPointNameKey(t *testing.T) {
 	}
 }
 
+// DEC-2026-149: w01 records a ground layer: stone under the camp, a 3 m dirt
+// track along the main loop routes, grass elsewhere, no water.
+func TestW01HasGroundLayer(t *testing.T) {
+	src := readFile(t, filepath.Join(w01Dir, "map.yaml"))
+	res, err := Bake(src, formalRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p groundProduct
+	if err := json.Unmarshal(res.Bake, &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.Ground == nil || p.Ground.Default != "grass" {
+		t.Fatalf("w01 ground %+v, want default grass", p.Ground)
+	}
+	stone := 0
+	for _, a := range p.Ground.Areas {
+		switch a.Material {
+		case "stone":
+			stone++
+		default:
+			t.Errorf("unexpected area material %s", a.Material)
+		}
+	}
+	if stone == 0 {
+		t.Error("w01 has no stone area for the camp")
+	}
+	if len(p.Ground.Paths) != 3 {
+		t.Fatalf("%d ground paths, want one per main loop route (3)", len(p.Ground.Paths))
+	}
+	for _, pa := range p.Ground.Paths {
+		if pa.Material != "dirt" || pa.Width != 3000 {
+			t.Errorf("path %+v, want dirt 3000 mm", pa)
+		}
+	}
+}
+
 func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	b := bakeW01(t)
 	have := map[string]bool{}

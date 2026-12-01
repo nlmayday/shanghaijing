@@ -36,6 +36,35 @@ properties:
         id: {$ref: "#/$defs/id"}
         zoom: {$ref: "#/$defs/zoom"}
       unevaluatedProperties: false
+  # 地表材质层（DEC-2026-149）：只供客户端铺贴，服务端判定不读；烘焙产物原样带出。
+  # 有玩法意义的地表（如 P2 深泽减速区）需服务端判定时另开字段，不复用本层。
+  ground:
+    type: object
+    additionalProperties: false
+    properties:
+      default: {$ref: "#/$defs/ground_material"}
+      areas:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [material, polygon]
+          properties:
+            material: {$ref: "#/$defs/ground_material"}
+            polygon: {$ref: "#/$defs/polygon"}
+      paths:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [material, width_m, points]
+          properties:
+            material: {$ref: "#/$defs/ground_material"}
+            width_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.001, x-unit: m}
+            points:
+              type: array
+              minItems: 2
+              items: {$ref: "#/$defs/vertex"}
   blockers:
     type: array
     items:
@@ -116,6 +145,7 @@ $defs:
   id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
   coord: {type: number, minimum: 0, multipleOf: 0.001, x-unit: m}
   zoom: {type: number, minimum: 0.6, multipleOf: 0.01}
+  ground_material: {enum: [grass, dirt, stone, shallow_water]}
   vertex:
     type: array
     prefixItems: [{$ref: "#/$defs/coord"}, {$ref: "#/$defs/coord"}]

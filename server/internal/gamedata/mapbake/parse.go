@@ -82,6 +82,32 @@ type Marker struct {
 	Enabled bool
 }
 
+// Ground materials of the ground layer (DEC-2026-149); DefaultGround is the
+// material of everything the layer does not cover.
+const DefaultGround = "grass"
+
+var groundMaterials = map[string]bool{"grass": true, "dirt": true, "stone": true, "shallow_water": true}
+
+// GroundArea is a material polygon of the ground layer.
+type GroundArea struct {
+	Material string
+	Polygon  []Pt
+}
+
+// GroundPath is a material polyline of a given width.
+type GroundPath struct {
+	Material string
+	Width    int64
+	Points   []Pt
+}
+
+// Ground is the optional ground layer: only the client reads it.
+type Ground struct {
+	Default string
+	Areas   []GroundArea
+	Paths   []GroundPath
+}
+
 // Map is a parsed map source in millimetres (data/maps/README.md §2).
 type Map struct {
 	ID             string
@@ -90,6 +116,7 @@ type Map struct {
 	SourceHash     string
 	CameraZoom     any // nil when not written
 	CameraZones    []Zone
+	Ground         *Ground // nil when the source has no ground layer
 	Blockers       []Blocker
 	SafeZones      []SafeZone
 	SpawnPoints    []Spot
@@ -126,6 +153,9 @@ func Parse(src []byte) (*Map, error) {
 	m.Size = pt(p.mm(size, "x_m", "size_m"), p.mm(size, "y_m", "size_m"))
 	for _, o := range p.list(root, "camera_zones") {
 		m.CameraZones = append(m.CameraZones, Zone{ID: p.id(o), Shape: p.shape(o), Zoom: o["zoom"]})
+	}
+	if g, ok := root["ground"].(map[string]any); ok {
+		m.Ground = p.ground(g)
 	}
 	for _, o := range p.list(root, "blockers") {
 		m.Blockers = append(m.Blockers, Blocker{ID: p.id(o), Polygon: p.points(o["polygon"], p.id(o))})
@@ -257,6 +287,37 @@ func (p *parser) points(v any, at string) []Pt {
 			p.fail(at, "point %d is not in metres with at most three decimals", i)
 		}
 		out = append(out, pt(x, y))
+	}
+	return out
+}
+
+// material reads a ground material; the default applies when key is absent
+// and def is not empty.
+func (p *parser) material(o map[string]any, key, at, def string) string {
+	v, present := o[key]
+	if !present && def != "" {
+		return def
+	}
+	s, _ := v.(string)
+	if !groundMaterials[s] {
+		p.fail(at, "%s %v is not one of grass, dirt, stone, shallow_water", key, v)
+	}
+	return s
+}
+
+func (p *parser) ground(g map[string]any) *Ground {
+	out := &Ground{Default: p.material(g, "default", "ground", DefaultGround)}
+	for i, o := range p.list(g, "areas") {
+		at := fmt.Sprintf("ground.areas[%d]", i)
+		out.Areas = append(out.Areas, GroundArea{Material: p.material(o, "material", at, ""), Polygon: p.points(o["polygon"], at)})
+	}
+	for i, o := range p.list(g, "paths") {
+		at := fmt.Sprintf("ground.paths[%d]", i)
+		w := p.mm(o, "width_m", at)
+		if w <= 0 {
+			p.fail(at, "width_m must be greater than 0")
+		}
+		out.Paths = append(out.Paths, GroundPath{Material: p.material(o, "material", at, ""), Width: w, Points: p.points(o["points"], at)})
 	}
 	return out
 }

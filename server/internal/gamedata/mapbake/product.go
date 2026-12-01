@@ -77,6 +77,9 @@ func Product(m *Map) []byte {
 		"routes":         routesTree(m),
 		"markers":        markersTree(m),
 	}
+	if m.Ground != nil { // absent layer, absent key: existing hashes stay
+		tree["ground"] = groundTree(m.Ground)
+	}
 	tree["content_hash"] = gamedata.TreeHash(tree)
 	return append(gamedata.CanonicalJSON(tree), '\n')
 }
@@ -128,6 +131,24 @@ func zonesTree(m *Map) []any {
 		out = append(out, shapeInto(map[string]any{"id": z.ID, "zoom": z.Zoom}, z.Shape))
 	}
 	return out
+}
+
+// groundTree is the ground layer as written (DEC-2026-149); only the client
+// reads it, so it never enters the grid or the edge table.
+func groundTree(g *Ground) map[string]any {
+	areas := make([]any, 0, len(g.Areas))
+	for _, a := range g.Areas {
+		areas = append(areas, map[string]any{"material": a.Material, "polygon_mm": polyTree(a.Polygon)})
+	}
+	paths := make([]any, 0, len(g.Paths))
+	for _, pa := range g.Paths {
+		pts := make([]any, len(pa.Points))
+		for i, p := range pa.Points {
+			pts[i] = ptTree(p)
+		}
+		paths = append(paths, map[string]any{"material": pa.Material, "width_mm": pa.Width, "points_mm": pts})
+	}
+	return map[string]any{"default": g.Default, "areas": areas, "paths": paths}
 }
 
 func safeZonesTree(m *Map) []any {

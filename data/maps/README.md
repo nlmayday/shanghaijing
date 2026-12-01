@@ -47,6 +47,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `size_m` | 是 | `{x_m, y_m}`，地图东西、南北的长度 |
 | `camera_zoom` | 否 | 场景镜头系数，默认 `1`，不低于 `0.6`，两位小数（第 3 节） |
 | `camera_zones` | 否 | 场地镜头区域（第 3 节） |
+| `ground` | 否 | 地表材质层（第 3.1 节，DEC-2026-149） |
 | `blockers` | 是 | 阻挡多边形（L1） |
 | `safe_zones` | 是 | 安全区 |
 | `spawn_points` | 是 | 玩家出生点 |
@@ -83,7 +84,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 
 `make data-check`（`shj-cfg check`）对每个 `data/maps/*/map.yaml`：
 
-1. 通过 Schema（必填、类型、多余键、坐标精度、`camera_zoom ≥ 0.6`）；
+1. 通过 Schema（必填、类型、多余键、坐标精度、`camera_zoom ≥ 0.6`、`ground` 的材质枚举与 `width_m > 0`）；
 2. `map_id` 等于目录名；
 3. 对象 ID 在整张地图内唯一；
 4. 目录里有 `expected.bake.json`、`expected.probes.json` 时：其 `source_hash` 等于本源文件的哈希，`content_hash` 与文件内容一致，文件是规范 JSON（改了源文件忘了更新期望文件即失败）。
@@ -115,6 +116,26 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 - `camera_zones[]`：场地区域（首领场地等），每项一个圆或多边形加系数 `zoom`（同样不低于 `0.6`）。角色脚底位置落在某个区域内（含边界）时用该区域的系数；同时落在几个区域里时取列表里靠前的那个；都不在时用 `camera_zoom`。区域不能越出地图范围（P1-D02 检查）。
 - 同一场地所有玩家、所有设备用同一个系数，玩家不能自己拉远；切换在 `sceneZoomTransitionMs` 内平滑过渡（客户端渲染常量）。
 
+### 3.1 地表材质层 `ground`（DEC-2026-149）
+
+只供客户端铺贴地面，**服务端判定不读**：不影响阻挡、网格、可站立、安全区、移动速度或任何结算。
+
+```yaml
+ground:
+  default: grass            # 默认材质，缺省 grass
+  areas:                    # 带材质的多边形，米制坐标，写法同 2.1（顶点不重复首点）
+    - {material: stone, polygon: [[10, 28], [28, 46], [46, 28], [28, 10]]}
+  paths:                    # 带宽度的折线，宽度是整条带宽
+    - {material: dirt, width_m: 3, points: [[42, 35], [86, 30], [112, 58]]}
+```
+
+- 材质枚举：`grass`、`dirt`、`stone`、`shallow_water`（Schema 与解析都拒绝别的值）。
+- `areas[]`：`{material, polygon}`，多边形至少 3 个顶点。`paths[]`：`{material, width_m, points}`，`width_m` 大于 0，`points` 至少 2 个点。三者都不带 `id`，不进对象 ID 命名空间。
+- 铺贴顺序：先用 `default` 铺满，再按 `areas`、`paths` 列表顺序依次覆盖（后写的在上）。
+- 检查（烘焙工具，`MAP-GROUND`）：多边形顶点和路线点都在地图范围内，多边形不自交、不退化；材质合法与宽度大于 0 由 Schema 与解析拒绝。路线带的两侧边缘允许越出地图外沿（只检查点列）。
+- 没写 `ground` 的地图，烘焙产物没有 `ground` 键（已有产物哈希不变）。写了它，内容哈希随之改变，但这一层不是几何，`navmesh_version` 不变。
+- **有玩法意义的地表（如 P2 深泽减速区）需服务端判定时另开字段，不复用本层。**
+
 ## 4. 烘焙产物 `map.bake.json`
 
 由 `shj-mapbake` 从 `map.yaml` 生成，服务端（P1-A02）与客户端（P1-C07、P1-C08）读同一份文件，谁也不再读源文件。
@@ -135,6 +156,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `blockers[]` | 阻挡边表，见 4.4 |
 | `camera_zoom` | 源文件的值；没写为 `1` |
 | `camera_zones[]` | `{id, zoom, circle_mm: {x_mm, y_mm, radius_mm}}` 或 `{id, zoom, polygon_mm: [[x, y], …]}` |
+| `ground` | 可选：源文件写了才有。`{default, areas: [{material, polygon_mm: [[x, y], …]}], paths: [{material, width_mm, points_mm: [[x, y], …]}]}`；`default` 缺省补成 `"grass"`，`areas`、`paths` 总是数组；多边形转逆时针，路线保持点序；只供客户端铺贴（第 3.1 节） |
 | `safe_zones[]` | `{id, circle_mm 或 polygon_mm, projectile_rule, summon_rule, enter_exit_notice_key}` |
 | `spawn_points[]`、`respawn_points[]` | `{id, x_mm, y_mm, radius_mm, rotation_deg}`；复活点源文件写了 `name_key` 时多一个 `name_key`（字符串），没写则没有 |
 | `spawn_circles[]` | `{id, x_mm, y_mm, radius_mm, enabled}` |

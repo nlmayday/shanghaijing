@@ -51,6 +51,7 @@ const (
 	CheckCampWalk    = "MAP-CAMP-WALK"    // nearest pool too long a walk from a spawn point
 	CheckExtractWalk = "MAP-EXTRACT-WALK" // nearest extraction point too long a walk from a pool
 	CheckFootprint   = "MAP-FOOTPRINT"    // a footprint object overlaps play space or another footprint
+	CheckGround      = "MAP-GROUND"       // a ground layer polygon or path point is outside the map or malformed (DEC-2026-149)
 )
 
 // Rules are the distance rules. Distance false skips the distance-type

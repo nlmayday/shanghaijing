@@ -275,6 +275,56 @@ func TestBrokenMapsRejected(t *testing.T) {
 	}
 }
 
+// DEC-2026-149: the optional ground layer. A valid layer loads; an unknown
+// material, a path without a positive width and a stray key are schema issues.
+func TestGroundLayerSchema(t *testing.T) {
+	reg := registry(t)
+	withGround := func(ground string) func(string) string {
+		return replace("blockers:", ground+"blockers:")
+	}
+	const ok = `ground:
+  default: grass
+  areas:
+    - {material: stone, polygon: [[1, 1], [5, 1], [5, 5], [1, 5]]}
+  paths:
+    - {material: dirt, width_m: 3, points: [[2, 2], [10, 10]]}
+`
+	good := t.TempDir()
+	writeMap(t, good, sampleID, withGround(ok))
+	set, err := Load(reg, good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, is := range set.Issues {
+		if strings.Contains(is.String(), "ground") {
+			t.Errorf("valid ground layer rejected: %s", is)
+		}
+	}
+	cases := []struct {
+		name, ground, want string
+	}{
+		{"unknown default material", "ground: {default: lava}\n", "ground"},
+		{"unknown area material", "ground:\n  areas:\n    - {material: lava, polygon: [[1, 1], [5, 1], [5, 5]]}\n", "material"},
+		{"unknown path material", "ground:\n  paths:\n    - {material: sand, width_m: 3, points: [[1, 1], [5, 5]]}\n", "material"},
+		{"zero path width", "ground:\n  paths:\n    - {material: dirt, width_m: 0, points: [[1, 1], [5, 5]]}\n", "width_m"},
+		{"path without width", "ground:\n  paths:\n    - {material: dirt, points: [[1, 1], [5, 5]]}\n", "width_m"},
+		{"path with one point", "ground:\n  paths:\n    - {material: dirt, width_m: 3, points: [[1, 1]]}\n", "points"},
+		{"area with two vertices", "ground:\n  areas:\n    - {material: stone, polygon: [[1, 1], [5, 1]]}\n", "polygon"},
+		{"unknown ground key", "ground: {default: grass, water_level: 3}\n", "water_level"},
+	}
+	for _, c := range cases {
+		dir := t.TempDir()
+		writeMap(t, dir, sampleID, withGround(c.ground))
+		set, err := Load(reg, dir)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if !strings.Contains(issuesText(set.Issues), c.want) {
+			t.Errorf("%s: no issue mentioning %q; got:\n%s", c.name, c.want, issuesText(set.Issues))
+		}
+	}
+}
+
 func TestStaleExpectedBakeRejected(t *testing.T) {
 	dir := t.TempDir()
 	writeMap(t, dir, sampleID, replace("radius_m: 2.5", "radius_m: 3"))
