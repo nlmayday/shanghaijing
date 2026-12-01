@@ -22,6 +22,20 @@
   height: 100%;
 }
 
+/* 按内容自适应高度：在最小与最大之间随内容变；到最大后正文区伸缩、内容在里面滚动。 */
+.ui-window[data-fit-height] .ui-panel {
+  min-height: calc(var(--win-min-h) * var(--u));
+  max-height: min(calc(var(--win-max-h) * var(--u)), 100vh);
+}
+
+.ui-window[data-fit-height] .ui-panel__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .ui-window[data-fixed-height] .ui-panel__body {
   display: flex;
   flex: 1;

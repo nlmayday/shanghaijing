@@ -38,7 +38,10 @@ export const SAMPLE_MAP: HudMapShape = {
   ],
 };
 
-const SELF = { name: t("loc.ui.gallery.sample.role_a"), realmNode: 3, hp: 82, hpMax: 120, mp: 36, mpMax: 60, shield: 0, alive: true, inSafeZone: false, statuses: [] } as const;
+/** 示例角色的境界节点：HUD、角色窗口、境界页的样张都用它，同一屏前后一致。 */
+export const SAMPLE_ROLE_NODE = 3;
+
+const SELF = { name: t("loc.ui.gallery.sample.role_a"), realmNode: SAMPLE_ROLE_NODE, hp: 82, hpMax: 120, mp: 36, mpMax: 60, shield: 0, alive: true, inSafeZone: false, statuses: [] } as const;
 const DOTS: HudView["dots"] = [
   { x: 60, y: 45, kind: "monster" },
   { x: 70, y: 50, kind: "monster" },

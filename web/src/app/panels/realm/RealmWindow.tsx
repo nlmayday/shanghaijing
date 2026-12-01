@@ -12,6 +12,8 @@ import { REALM_SCREEN, type ArtsView, type NodeUpView, type RealmTab, type Realm
 import "./realm.css";
 
 const SIZE = WINDOW_SIZE.realm;
+/** 最小高度（设计单位）：加载、错误等状态也不至于缩成一条。 */
+const MIN_HEIGHT_U = 240;
 
 export interface RealmWindowProps extends ArtsCallbacks {
   readonly phase: "loading" | "ready" | "error" | "disabled";
@@ -35,7 +37,8 @@ export interface RealmWindowProps extends ArtsCallbacks {
 }
 
 export function RealmWindow(props: RealmWindowProps): ReactElement {
-  const common = { title: tr("loc.ui.realm.title"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  // 高度随内容（境界页内容少时不留大片空白），最大不超过布局给的高度（默认落点按它避开 HUD），超出在里面滚动。
+  const common = { title: tr("loc.ui.realm.title"), initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
