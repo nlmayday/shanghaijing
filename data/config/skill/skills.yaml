@@ -207,6 +207,7 @@ rows:
   display_name_key: loc.skill.qmj_a3.name
   tags: [budget.mid_aoe]
   skill_id: qmj_a3
+  behavior_id: qmj_a3 # P1-F02：单目标折算（content/skill/qingming）
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -269,6 +270,7 @@ rows:
   display_name_key: loc.skill.qmj_s1.name
   tags: [budget.heavy_burst]
   skill_id: qmj_s1
+  behavior_id: qmj_s1 # P1-F02：消耗破绽增伤
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -331,6 +333,7 @@ rows:
   display_name_key: loc.skill.qmj_s2.name
   tags: [budget.displacement]
   skill_id: qmj_s2
+  behavior_id: qmj_s2 # P1-F02：目标须带破绽
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -393,6 +396,7 @@ rows:
   display_name_key: loc.skill.qmj_q1.name
   tags: [budget.mid_aoe]
   skill_id: qmj_q1
+  behavior_id: qmj_q1 # P1-F02：无剑气低系数、单目标折算
   class_owner: qmj
   monster_owner: null
   soul_owner: null
@@ -455,6 +459,7 @@ rows:
   display_name_key: loc.skill.qmj_q2.name
   tags: []
   skill_id: qmj_q2
+  behavior_id: qmj_q2 # P1-F02：伤害只来自持续区域
   class_owner: qmj
   monster_owner: null
   soul_owner: null

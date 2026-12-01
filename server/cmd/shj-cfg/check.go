@@ -9,10 +9,13 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/check"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 )
 
 // document kinds: file suffix -> document schema (P0-S08).
@@ -36,6 +39,24 @@ type checkReport struct {
 	Blocking     bool       `json:"blocking"`
 	ValidationID string     `json:"validation_id,omitempty"`
 	Documents    []Document `json:"documents"`
+	// Registry lists the behaviour and handler keys this phase reaches
+	// that no content package registers (cast.CheckRegistryCreatable over
+	// the registry shj-gameserver assembles; P1-F02).
+	Registry []check.Finding `json:"registry"`
+}
+
+// registryFindings checks the configuration's behaviour and handler keys
+// against the content registry (P1-A17 follow-up ⑥).
+func registryFindings(snap bind.Source) ([]check.Finding, error) {
+	reg, err := contentreg.New()
+	if err != nil {
+		return nil, err
+	}
+	out := []check.Finding{}
+	if err := cast.CheckRegistryCreatable(snap, reg); err != nil {
+		out = append(out, check.Finding{Check: "CONTENT-REGISTRY", Message: err.Error(), Blocking: true})
+	}
+	return out, nil
 }
 
 func (a app) runCheck(args []string) int {
@@ -94,7 +115,11 @@ func (a app) runCheck(args []string) int {
 		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
 		return exitUsage
 	}
-	rep.Blocking = rep.Report.Blocking() || documentsFail(rep.Documents)
+	if rep.Registry, err = registryFindings(snap); err != nil {
+		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+		return exitUsage
+	}
+	rep.Blocking = rep.Report.Blocking() || documentsFail(rep.Documents) || len(rep.Registry) > 0
 	if !rep.Blocking {
 		rep.ValidationID = fmt.Sprintf("VAL-%s-%s", snap.Hash()[:12], a.clock.Now().UTC().Format("20060102T150405Z"))
 	}
@@ -122,6 +147,10 @@ func (a app) printCheck(rep checkReport) {
 		for _, f := range d.Findings {
 			fmt.Fprintf(a.out, "  [阻塞] %s\n", f)
 		}
+	}
+	fmt.Fprintf(a.out, "\n内容注册表（behavior_id、handler_id）：%s\n", map[bool]string{true: "全部已注册", false: "有未注册的键"}[len(rep.Registry) == 0])
+	for _, f := range rep.Registry {
+		fmt.Fprintf(a.out, "  [阻塞] %s\n", f)
 	}
 	if rep.Blocking {
 		fmt.Fprintln(a.out, "\n结果：有阻塞级失败")

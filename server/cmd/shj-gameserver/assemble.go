@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
+	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/gateway"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -22,6 +22,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -90,18 +91,10 @@ func (d *laterDownlink) endOlderSessions(ctx context.Context, accountID, version
 	return g.EndOlderSessions(ctx, accountID, version, reason)
 }
 
-// behaviors registers the content modules (P1-S06, P1-A17): each content
-// package exports Register(*api.Registry) error and is added here as it
-// lands; skills without a behavior_id use the generic behavior.
-func behaviors() (*api.Registry, error) {
-	reg := api.NewRegistry()
-	for _, register := range []func(*api.Registry) error{} {
-		if err := register(reg); err != nil {
-			return nil, fmt.Errorf("content registry: %w", err)
-		}
-	}
-	return reg, nil
-}
+// behaviors registers the content modules (P1-S06, P1-A17; the package
+// list is cmd/internal/contentreg); skills without a behavior_id use the
+// generic behavior.
+func behaviors() (*api.Registry, error) { return contentreg.New() }
 
 // assemble wires telemetry, world, account, gateway and the GM interface.
 func assemble(p *prepared, st stores, logger log.Logger) (*app, error) {
@@ -140,6 +133,11 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	reg, err := behaviors()
 	if err != nil {
+		return err
+	}
+	// Every behaviour and handler key this phase can reach must be
+	// registered (P1-A17 follow-up ⑥, wired by P1-F02).
+	if err := cast.CheckRegistryCreatable(a.p.snap, reg); err != nil {
 		return err
 	}
 	dl := &laterDownlink{}
