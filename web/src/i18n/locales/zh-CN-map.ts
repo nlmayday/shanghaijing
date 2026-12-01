@@ -33,6 +33,7 @@ export const zhCNMap = {
   "loc.ui.map.site.camp": "营地",
   "loc.ui.map.site.respawn": "复活点",
   "loc.ui.map.site.exit": "区域出口",
+  "loc.ui.map.site.exit_closed": "区域出口（未开放）",
   "loc.ui.map.teleport.open": "传送",
   "loc.ui.map.teleport.title": "确认传送",
   "loc.ui.map.teleport.ok": "传送",

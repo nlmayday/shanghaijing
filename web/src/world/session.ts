@@ -61,6 +61,9 @@ function heapMb(): number | null {
 
 const MM_PER_M = 1000;
 
+/** 还没有队伍与敌我关系数据：谁都不算队友，队友特效不透明度暂不生效（总指挥 2026-12-02 裁决，设置项标“试用”）。 */
+const NO_ALLY_DATA = (): boolean => false;
+
 export type SessionNotice = ControllerNotice | "map-mismatch";
 
 export interface SessionHooks {
@@ -300,7 +303,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const out = cueBuilder.onEvent(ev, m.envelope.serverTick);
       const state = feed.store.get();
       const selfId = state.self?.entityId ?? null;
-      for (const cue of out.cues) void fxPlayer.play(cue, dimmedAsAlly(cue, selfId, state.entities) ? allyStage : fxStage);
+      for (const cue of out.cues) void fxPlayer.play(cue, dimmedAsAlly(cue, selfId, state.entities, NO_ALLY_DATA) ? allyStage : fxStage);
       feel.apply(out, now());
     }
   });
