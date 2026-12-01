@@ -336,6 +336,8 @@ message AttributesSync {
   repeated StatEntry stats = 1;
   // 面板版本：每次重算加 1，客户端丢弃比已有版本旧的同步。
   uint64 panel_version = 2;
+  // 重算后服务端移动实际使用的有效移速（毫米/秒），每条都带完整值；客户端预测整体替换。
+  int64 effective_move_speed_mm_s = 3;
 }
 
 // 生死状态，名称照 05_technology/02 §11 的死亡事务。P1 只用 ALIVE、DYING_LOCKED、RESPAWNABLE，

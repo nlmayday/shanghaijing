@@ -403,3 +403,23 @@ func TestMarkSnappedSkipsSecondSnapshot(t *testing.T) {
 		t.Fatalf("entered %v", u.GetEntered())
 	}
 }
+
+// The entry snapshot carries the authoritative move speed (attr.EffectiveMoveSpeed:
+// MOVE_SPEED with MOVE_SPEED_BONUS), so client prediction matches the server.
+func TestSnapshotCarriesEffectiveMoveSpeed(t *testing.T) {
+	w := newWorld(t, testBudget)
+	pl := w.add(entity.Player, 1, 100_000, 100_000)
+	pl.Stats.Values[statIndex(attr.StatMoveSpeedBonus)] = -2000
+	want := attr.EffectiveMoveSpeed(pl.Stats)
+	if want == speed {
+		t.Fatalf("fixture: effective speed %d equals raw speed", want)
+	}
+	w.step(nil, nil, nil)
+	fr := w.dl.take("c1")
+	if len(fr) != 1 || fr[0].GetWorldSnapshot() == nil {
+		t.Fatalf("frames %v", fr)
+	}
+	if got := fr[0].GetWorldSnapshot().GetSelf().GetEffectiveMoveSpeedMmS(); got != want {
+		t.Fatalf("snapshot effective_move_speed_mm_s %d, want %d", got, want)
+	}
+}
