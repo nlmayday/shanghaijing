@@ -318,6 +318,7 @@ export const zhCN = {
   "loc.err.character_restore_no_slot": "没有可用的角色槽位，角色没有恢复。请先释放一个槽位。",
   "loc.err.character_restore_expired": "回收期已过，角色已永久删除，不能恢复。",
   "loc.err.character_not_pending_delete": "这个角色不在回收期中，不需要恢复。",
+  "loc.err.asset_request_unknown": "这次操作没有送达服务器，物品和灵石没有变化。可以再试一次。",
   "loc.err.asset_stale_version": "物品状态已经变化（可能刚被别的操作改动），这次操作没有执行，物品和灵石没有变化。界面已刷新，请确认后重试。",
   "loc.err.asset_not_found": "找不到这件物品，操作没有执行，物品和灵石没有变化。请刷新后重试。",
   "loc.err.asset_item_locked": "物品已锁定，不能丢弃、出售、拆解或转移，物品和灵石没有变化。需要时先解锁。",
