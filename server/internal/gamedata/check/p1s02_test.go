@@ -28,6 +28,8 @@ func p1s02Params(f *fixture) {
 		"world_runtime.stuck_detect_ms":                            p("_ms", int64(3000)),
 		"world_runtime.repath_interval_ms":                         p("_ms", int64(500)),
 		"world_runtime.ai_decision_budget_per_tick":                p("_count", int64(64)),
+		"world_runtime.mob_spread_slots":                           p("_count", int64(8)),
+		"world_runtime.mob_spread_ring_bps":                        p("_bps", int64(8000)),
 		"world_runtime.body_radius_m":                              p("_m", yamlx.Decimal("0.5")),
 		"world_runtime.body_radius_monster_m":                      p("_m", yamlx.Decimal("0.5")),
 		"world_runtime.cast_input_buffer_ms":                       p("_ms", int64(150)),

@@ -100,6 +100,7 @@ func (b *Brain) engage(e *entity.Entity, now num.Millis) {
 	m := &e.Mob
 	m.State, m.DecayAt, m.Out = entity.MobChase, now+b.rules.Threat.DecayInterval, false
 	m.StuckPos, m.StuckSince, m.PathAt = e.Move.Pos(), now, now-b.rules.Repath
+	m.Slot, m.SlotWalk = 0, false
 }
 
 // chase keeps the threat table, gives up when it must, and walks to or
@@ -117,15 +118,51 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 		return
 	}
 	rng, _ := h.SkillRange(e.Mob.Skill)
-	if within(e.Move.Pos(), tgt.Move.Pos(), rng) {
-		b.halt(e)
-		b.still(e, now)
-		h.Cast(e, e.Mob.Skill, tgt.ID)
+	goal, slotted := tgt.Move.Pos(), false
+	if rng > 0 && b.rules.Spread.Slots > 0 && within(e.Move.Pos(), goal, rng) {
+		goal, slotted = b.spreadGoal(h, e, tgt, rng)
+	}
+	if within(e.Move.Pos(), tgt.Move.Pos(), rng) && !slotted {
+		b.strike(h, e, tgt, now)
 		return
 	}
-	if !b.follow(e, tgt.Move.Pos(), now) || b.stuck(e, now) {
+	if slotted != e.Mob.SlotWalk { // the path leads to the wrong place now
+		e.Mob.SlotWalk = slotted
+		e.Mob.PathAt -= b.rules.Repath
+	}
+	if !b.follow(e, goal, now) {
+		if slotted { // the slot cannot be reached: strike from here
+			b.strike(h, e, tgt, now)
+			return
+		}
+		b.goHome(h, e, now, true)
+		return
+	}
+	if b.stuck(e, now) {
 		b.goHome(h, e, now, true)
 	}
+}
+
+// strike stops and casts on tgt.
+func (b *Brain) strike(h Host, e, tgt *entity.Entity, now num.Millis) {
+	b.halt(e)
+	b.still(e, now)
+	e.Mob.SlotWalk = false
+	h.Cast(e, e.Mob.Skill, tgt.ID)
+}
+
+// spreadGoal is where a monster inside its range goes: its slot when it is
+// crowded and not yet there, otherwise (the target's position, false) and
+// it strikes where it stands.
+func (b *Brain) spreadGoal(h Host, e, tgt *entity.Entity, rng num.Millimetres) (geom.Pt, bool) {
+	if e.Mob.Slot == 0 && !b.crowded(h, e, tgt) {
+		return tgt.Move.Pos(), false
+	}
+	p, ok := b.slotPoint(h, e, tgt, rng)
+	if !ok || e.Move.Pos() == p {
+		return tgt.Move.Pos(), false
+	}
+	return p, true
 }
 
 func (b *Brain) decay(e *entity.Entity, now num.Millis) {

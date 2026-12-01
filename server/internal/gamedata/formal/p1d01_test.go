@@ -31,8 +31,8 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 23 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07)
-		t.Errorf("%d keys, want 23: %v", len(got), got)
+	if len(got) != 25 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173)
+		t.Errorf("%d keys, want 25: %v", len(got), got)
 	}
 	// Monster AI (DEC-2026-136①): the first three are design values (10§4:
 	// aggro decay 2% per second, switch hysteresis 10%, leash return after 3 s);
@@ -40,7 +40,7 @@ func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	// placeholders, design gives no value.
 	for k, v := range map[string]int64{"world_runtime.aggro_decay_per_s_bps": 200, "world_runtime.aggro_hysteresis_bps": 1000,
 		"world_runtime.leash_return_ms": 3000, "world_runtime.stuck_detect_ms": 3000, "world_runtime.repath_interval_ms": 500,
-		"world_runtime.ai_decision_budget_per_tick": 64} {
+		"world_runtime.ai_decision_budget_per_tick": 64, "world_runtime.mob_spread_slots": 8, "world_runtime.mob_spread_ring_bps": 8000} {
 		if n, ok := got[k].(int64); !ok || n != v {
 			t.Errorf("%s = %v, want %d", k, got[k], v)
 		}

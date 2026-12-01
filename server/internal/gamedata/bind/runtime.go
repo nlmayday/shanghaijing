@@ -47,6 +47,13 @@ type WorldRuntime struct {
 	StuckDetect      num.Millis
 	RepathInterval   num.Millis
 	AIDecisionBudget int64
+	// MobSpreadSlots (world_runtime.mob_spread_slots) and MobSpreadRing
+	// (mob_spread_ring_bps): the slots on the ring chasing monsters take
+	// round their target, and the ring radius as a share of the skill's cast
+	// range (placeholders, ISS-173). The least spacing is two
+	// BodyRadiusMonster.
+	MobSpreadSlots int64
+	MobSpreadRing  num.BPS
 	// BodyRadius (world_runtime.body_radius_m, players) and
 	// BodyRadiusMonster (body_radius_monster_m, monsters and dummies) are
 	// the entity body radii displacement landings keep from a target
@@ -217,6 +224,8 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		StuckDetect:      p.millis("world_runtime.stuck_detect_ms"),
 		RepathInterval:   p.millis("world_runtime.repath_interval_ms"),
 		AIDecisionBudget: p.int("world_runtime.ai_decision_budget_per_tick"),
+		MobSpreadSlots:   p.int("world_runtime.mob_spread_slots"),
+		MobSpreadRing:    num.BPS(p.int("world_runtime.mob_spread_ring_bps")),
 
 		BodyRadius:        p.metres("world_runtime.body_radius_m"),
 		BodyRadiusMonster: p.metres("world_runtime.body_radius_monster_m"),
@@ -234,6 +243,9 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 	if out.LeashReturn < 1 || out.StuckDetect < 1 || out.RepathInterval < 1 || out.AIDecisionBudget < 1 ||
 		out.AggroDecayPerSec > 10000 || out.AggroHysteresis > 10000 {
 		return WorldRuntime{}, fmt.Errorf("bind %s: monster AI parameters out of range: %+v", WorldRuntimeSet, out)
+	}
+	if out.MobSpreadSlots < 1 || out.MobSpreadSlots > 64 || out.MobSpreadRing < 1 || out.MobSpreadRing > 10000 {
+		return WorldRuntime{}, fmt.Errorf("bind %s: mob spread slots %d (1..64), ring %d bps (1..10000)", WorldRuntimeSet, out.MobSpreadSlots, out.MobSpreadRing)
 	}
 	if out.BodyRadius <= 0 || out.BodyRadiusMonster <= 0 {
 		return WorldRuntime{}, fmt.Errorf("bind %s: body radii %d / %d mm must be positive", WorldRuntimeSet, out.BodyRadius, out.BodyRadiusMonster)

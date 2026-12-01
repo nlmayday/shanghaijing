@@ -39,11 +39,31 @@ type Rules struct {
 	// Budget is the most monsters decided per tick; the rest keep their
 	// motion and are decided in the following ticks (round robin).
 	Budget int
+	// Spread keeps monsters chasing one target apart (follow-up of P1-A14;
+	// placeholders, ISS-173). SpreadSlots = 0 switches it off.
+	Spread Spread
+}
+
+// Spread is the chase spacing: monsters that crowd each other while chasing
+// the same target walk to a slot on a ring around it.
+type Spread struct {
+	// Slots is the number of slots on the ring (0 = no spreading).
+	Slots int
+	// Ring is the ring radius as a share of the skill's cast range, so a
+	// monster on its slot is always inside its range.
+	Ring num.BPS
+	// Min is the least distance between two monsters chasing one target; a
+	// monster closer than that to another one goes to its slot.
+	Min num.Millimetres
 }
 
 // perSecond is the decay interval of a per-second decay rate
 // (aggro_decay_per_s_bps): a unit, not a tunable.
 const perSecond num.Millis = 1000
+
+// maxSlots bounds Spread.Slots (the claimed slots of a target are one
+// 64-bit mask).
+const maxSlots = 64
 
 // RulesFrom reads the rules from WORLD-RUNTIME-V1 (DEC-2026-136①): the
 // threat decay, hysteresis and leash return are 02_requirements/10 §4's
@@ -56,6 +76,8 @@ func RulesFrom(rt bind.WorldRuntime) (Rules, error) {
 		Stuck:     rt.StuckDetect,
 		Repath:    rt.RepathInterval,
 		Budget:    int(rt.AIDecisionBudget),
+		Spread: Spread{Slots: int(rt.MobSpreadSlots), Ring: rt.MobSpreadRing,
+			Min: 2 * rt.BodyRadiusMonster}, // two bodies side by side (DEC-2026-141③)
 	}
 	return r, r.Validate()
 }
@@ -67,6 +89,9 @@ func (r Rules) Validate() error {
 	}
 	if r.OutOfZone <= 0 || r.Stuck <= 0 || r.Repath < 0 || r.Budget <= 0 {
 		return fmt.Errorf("%w: %+v", ErrInvalidRules, r)
+	}
+	if s := r.Spread; s.Slots < 0 || s.Slots > maxSlots || s.Min < 0 || s.Ring > 10000 || (s.Slots > 0 && (s.Ring == 0 || s.Min == 0)) {
+		return fmt.Errorf("%w: spread %+v", ErrInvalidRules, s)
 	}
 	return nil
 }
@@ -102,6 +127,7 @@ type Brain struct {
 	pather Pather
 	cursor entity.ID // the next monster to decide, round robin
 	wps    []geom.Pt
+	slots  []geom.Pt // unit vectors of the spread slots, dirScale = 1
 }
 
 // New returns a brain over terrain; pather nil walks straight lines only.
@@ -109,7 +135,7 @@ func New(r Rules, terr move.Terrain, p Pather) (*Brain, error) {
 	if err := r.Validate(); err != nil {
 		return nil, err
 	}
-	return &Brain{rules: r, terr: terr, pather: p}, nil
+	return &Brain{rules: r, terr: terr, pather: p, slots: slotDirs(r.Spread.Slots)}, nil
 }
 
 // Rules are the brain's rules.

@@ -51,6 +51,12 @@ type Mob struct {
 	PathGoal geom.Pt
 	// MoveSeq numbers the AI's own move intents to the mover.
 	MoveSeq uint32
+	// Slot is the monster's spread slot round Target plus one (0 = none),
+	// valid while SlotTarget is the current Target.
+	Slot       uint8
+	SlotTarget ID
+	// SlotWalk: the current path leads to the slot, not to the target.
+	SlotWalk bool
 }
 
 // Returning reports a monster walking home: it takes no damage and
