@@ -25,6 +25,9 @@ describe("resolveRoute", () => {
   it("开发页只在开发构建里可达", () => {
     expect(resolveRoute("#/dev/gallery", true)).toEqual({ kind: "dev", pageId: "gallery" });
     expect(resolveRoute("#/dev/gallery", false)).toEqual({ kind: "not-found" });
+    // 整屏预览页（P1 界面打磨）：参数在问号后，不影响路由。
+    expect(resolveRoute("#/dev/screens?s=hud", true)).toEqual({ kind: "dev", pageId: "screens" });
+    expect(resolveRoute("#/dev/screens", false)).toEqual({ kind: "not-found" });
   });
 
   it("其余路径都是未找到", () => {

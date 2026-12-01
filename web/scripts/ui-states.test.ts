@@ -32,6 +32,26 @@ const CONTROLS: Readonly<Record<string, ControlRules>> = {
   },
   tabs: { file: "ui/tabs.css", selectors: [".ui-tab:hover", ".ui-tab:active", ".ui-tab:focus-visible", '.ui-tab[aria-selected="true"]', '.ui-tab[aria-disabled="true"]'] },
   panel: { file: "ui/panel.css", selectors: [".ui-panel::before", ".ui-panel::after"] },
+  // HUD 皮肤（P1 界面打磨）：框体有角饰，按钮与技能键有悬停、按下、聚焦、禁用，未解锁有锁形。
+  hud: {
+    file: "app/panels/hud/hud-skin.css",
+    selectors: [
+      ".hud-self::before",
+      ".hud-target::before",
+      ".hud-button:hover",
+      ".hud-button:active",
+      '.hud-button[aria-disabled="true"]',
+      ".hud-skill:hover",
+      ".hud-skill:active",
+      '.hud-skill[data-state="ready"]',
+      '.hud-skill[data-state="cooldown"]',
+      '.hud-skill[data-state="locked"]',
+      ".hud-skill--empty",
+      ".hud-skill__lock",
+      ".hud-skill__lock::before",
+      '.hud-skill[data-slot="basic"]',
+    ],
+  },
 };
 
 describe("通用控件的状态样式", () => {
@@ -47,5 +67,7 @@ describe("通用控件的状态样式", () => {
     expect(read("ui/button.css")).toContain("var(--grad-secondary)");
     expect(read("ui/panel.css")).toContain("var(--grad-panel)");
     expect(read("ui/panel.css")).toContain("var(--pattern-cloud)");
+    expect(read("app/panels/hud/hud-skin.css")).toContain("var(--grad-hp)");
+    expect(read("app/panels/hud/hud-skin.css")).toContain("var(--grad-mp)");
   });
 });

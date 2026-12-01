@@ -166,3 +166,15 @@
 .fx-number--dot { color: var(--dmg-dot); }
 .fx-number--taken { color: var(--dmg-taken); }
 .fx-number--shield { color: var(--dmg-shield); }
+
+/* 整屏预览（#/dev/screens）：界面铺满视口；HUD 压在一块世界地表色上。 */
+.preview {
+  position: fixed;
+  inset: 0;
+}
+
+.preview-world {
+  position: absolute;
+  inset: 0;
+  background: var(--world-ground);
+}

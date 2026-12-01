@@ -15,7 +15,7 @@ import type { SampleState } from "./gallery-samples";
 const noop = (): void => undefined;
 const telemetry = createBufferedTelemetry();
 
-const MAP: HudMapShape = {
+export const SAMPLE_MAP: HudMapShape = {
   widthM: 120,
   heightM: 90,
   safeZones: [{ kind: "circle", x: 25, y: 25, r: 14 }],
@@ -29,7 +29,7 @@ const DOTS: HudView["dots"] = [
   { x: 40, y: 30, kind: "player" },
 ];
 
-const READY: HudView = {
+export const SAMPLE_READY_VIEW: HudView = {
   ...EMPTY_HUD_VIEW,
   phase: "ready",
   self: { ...SELF, statuses: [{ statusId: "sword_qi", stacks: 2 }] },
@@ -44,13 +44,13 @@ function viewFor(state: SampleState): HudView {
     case "loading":
       return EMPTY_HUD_VIEW;
     case "empty":
-      return { ...READY, self: { ...SELF, inSafeZone: true }, target: null, dots: [], canCycle: false };
+      return { ...SAMPLE_READY_VIEW, self: { ...SELF, inSafeZone: true }, target: null, dots: [], canCycle: false };
     case "error":
       return { ...EMPTY_HUD_VIEW, phase: "error", net: "down" };
     case "disabled":
-      return { ...READY, self: { ...SELF, hp: 0, alive: false }, net: "weak", canCycle: false };
+      return { ...SAMPLE_READY_VIEW, self: { ...SELF, hp: 0, alive: false }, net: "weak", canCycle: false };
     default:
-      return READY;
+      return SAMPLE_READY_VIEW;
   }
 }
 
@@ -58,7 +58,7 @@ export function hudSample(state: SampleState): ReactNode {
   const view = viewFor(state);
   return (
     <div className="gallery-screen gallery-screen--hud">
-      <Hud read={() => view} map={MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
     </div>
   );
 }

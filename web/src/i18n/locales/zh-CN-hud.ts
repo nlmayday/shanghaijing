@@ -63,6 +63,8 @@ export const zhCNHud = {
   "loc.ui.hud.skill.no_target": "请先选中目标",
   "loc.ui.hud.skill.action_locked": "当前动作中无法施放",
   "loc.ui.hud.skill.locked": "该技能尚未解锁",
+  "loc.ui.hud.skill.slot_locked": "技能位未开放",
+  "loc.ui.hud.skill.slot_locked_reason": "该技能位随境界提升开放",
   "loc.ui.hud.skill.dead": "已倒下，无法施放",
   "loc.ui.hud.skill.cancel_zone": "拖到此处取消",
   "loc.ui.hud.death.label": "死亡与复活",

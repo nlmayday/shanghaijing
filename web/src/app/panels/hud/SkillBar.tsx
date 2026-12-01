@@ -8,6 +8,7 @@ import { SkillKey } from "./SkillKey";
 import { skillKeyState } from "./skill-state";
 import type { AimPreview, HudSkill, HudSkillBar, SkillCast, SkillSlot } from "./skill-types";
 import "./skill.css";
+import "./hud-skin.css";
 
 export interface SkillBarProps {
   readonly bar: HudSkillBar;
@@ -20,6 +21,7 @@ export interface SkillBarProps {
 }
 
 const SLOT_ID: Readonly<Record<SkillSlot, string>> = { basic: "skill-basic", s1: "skill-1", s2: "skill-2", s3: "skill-3" };
+const CLASS_SLOTS: readonly SkillSlot[] = ["s1", "s2", "s3"];
 
 interface Reason {
   readonly skillId: string;
@@ -52,6 +54,40 @@ function Note({ text }: { readonly text: string }): ReactElement {
   );
 }
 
+interface EmptySlotProps {
+  readonly slot: SkillSlot;
+  readonly reason: Reason | null;
+  readonly onBlocked: (key: string, text: string) => void;
+}
+
+// 没装配技能的门派位：锁定空槽（境界节点开放前的位，设计规定 P1 节点 1 只解锁两个），点按只说明原因。
+function EmptySlot({ slot, reason, onBlocked }: EmptySlotProps): ReactElement {
+  const key = `slot:${slot}`;
+  const tell = (): void => onBlocked(key, th("loc.ui.hud.skill.slot_locked_reason"));
+  return (
+    <Slot id={SLOT_ID[slot]}>
+      <button
+        type="button"
+        className="hud-skill hud-skill--empty"
+        data-testid={`skill-slot-empty-${slot}`}
+        data-state="locked"
+        data-slot={slot}
+        aria-label={th("loc.ui.hud.skill.slot_locked")}
+        aria-disabled={true}
+        onPointerDown={tell}
+        onClick={(e) => (e.detail === 0 ? tell() : undefined)}
+      >
+        <span className="hud-skill__lock" aria-hidden="true" />
+      </button>
+      {reason?.skillId === key ? (
+        <span className="hud-reason hud-reason--above" data-testid="hud-reason" role="status">
+          {reason.text}
+        </span>
+      ) : null}
+    </Slot>
+  );
+}
+
 // UI-HUD-003 技能区：普攻键加三个门派技能键（药品与神通位本阶段不显示）。
 // 键的状态来自 skillKeyState；冷却倒计时来自服务端到期时刻换成的剩余毫秒，这里不算冷却。
 export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillBarProps): ReactElement {
@@ -75,7 +111,16 @@ export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim }: SkillB
   let body: ReactElement;
   if (phase !== "ready") body = <Note text={phase === "loading" ? th("loc.ui.hud.skill.loading") : th("loc.ui.hud.skill.net_locked")} />;
   else if (bar.skills.length === 0) body = <Note text={th("loc.ui.hud.skill.empty")} />;
-  else body = <>{keys}</>;
+  else {
+    const filled = new Set(bar.skills.map((sk) => sk.slot));
+    const empties = CLASS_SLOTS.filter((slot) => !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
+    body = (
+      <>
+        {keys}
+        {empties}
+      </>
+    );
+  }
 
   return (
     <div className="hud-skillbar" data-testid="hud-skillbar" role="group" aria-label={th("loc.ui.hud.skill.label")}>

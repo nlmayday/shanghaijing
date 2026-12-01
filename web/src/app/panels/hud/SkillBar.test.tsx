@@ -276,6 +276,28 @@ describe("UI-HUD-003 技能区：加载、空与图标", () => {
     expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.empty"));
   });
 
+  it("门派技能位总有三个：没装配的位显示锁定空槽（带锁形标记），点按只显示原因、不提交", () => {
+    const { casts } = show({ bar: { ...EMPTY_SKILL_BAR, skills: SKILLS.slice(0, 2) } });
+    const empties = screen.getAllByTestId(/^skill-slot-empty-/u);
+    expect(empties.map((e) => e.dataset["testid"])).toEqual(["skill-slot-empty-s2", "skill-slot-empty-s3"]);
+    for (const e of empties) {
+      expect(e.getAttribute("aria-disabled")).toBe("true");
+      expect(e.dataset["state"]).toBe("locked");
+      expect(e.getAttribute("aria-label")).toBe(th("loc.ui.hud.skill.slot_locked"));
+      expect(e.querySelector(".hud-skill__lock"), "锁形标记").not.toBeNull();
+    }
+    fireEvent(empties[0] as HTMLElement, new FakePointerEvent("pointerdown", { clientX: 1, clientY: 1 }));
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.slot_locked_reason"));
+    expect(casts).toEqual([]);
+  });
+
+  it("装配了但未解锁的技能：图标压暗并叠锁形标记", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [SKILLS[0] as HudSkill, base({ unlocked: false })] } });
+    const key = screen.getByTestId("skill-key-qmj_a1");
+    expect(key.dataset["state"]).toBe("locked");
+    expect(key.querySelector(".hud-skill__lock")).not.toBeNull();
+  });
+
   it("技能图标由注入的渲染函数按资源 ID 提供", () => {
     const icon = vi.fn((_id: string, label: string) => <span role="img" aria-label={`图标:${label}`} />);
     show({ icon });

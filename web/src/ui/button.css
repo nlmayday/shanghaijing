@@ -1,3 +1,4 @@
+/* 按钮：古铜描边、玄玉渐变底、上缘一道丝光。悬停提亮并起辉光，按下下沉，禁用压暗去描边。 */
 .ui-button-wrap {
   display: inline-flex;
   flex-direction: column;
@@ -5,7 +6,6 @@
   gap: var(--sp-1);
 }
 
-/* 按钮：古铜描边、玄玉渐变底、上缘一道丝光。悬停提亮并起辉光，按下下沉，禁用压暗去描边。 */
 .ui-button {
   position: relative;
   display: inline-flex;

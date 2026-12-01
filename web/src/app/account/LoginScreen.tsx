@@ -14,6 +14,8 @@ interface LoginScreenProps {
   readonly store: AccountStore;
   readonly telemetry: UiTelemetry;
   readonly now: () => number;
+  /** 打开时的标签（默认登录）；开发预览页用它直接看注册。 */
+  readonly initialMode?: AuthMode;
 }
 
 const AUTH_ACTIONS: ReadonlySet<AccountAction> = new Set(["login", "register", "takeover"]);
@@ -36,9 +38,9 @@ async function authenticate(store: AccountStore, s: LoginSubmit): Promise<AuthOu
 }
 
 // UI-ACC-002：把登录表单接到账号状态层，并发界面埋点。
-export function LoginScreen({ store, telemetry, now }: LoginScreenProps): ReactElement {
+export function LoginScreen({ store, telemetry, now, initialMode = "login" }: LoginScreenProps): ReactElement {
   const state = useSyncExternalStore(store.subscribe, store.get);
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [dismissed, setDismissed] = useState<AccountError | null>(null);
   const [registeredNotice, setRegisteredNotice] = useState(false);
   const opened = useRef(now());
