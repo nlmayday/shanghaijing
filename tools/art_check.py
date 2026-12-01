@@ -27,7 +27,7 @@ LICENSES = ROOT / "ASSET_LICENSES.csv"
 
 NAME_RE = re.compile(
     r"^(?P<id>[A-Z]{2,4}_[A-Z0-9]+_[A-Z0-9]+_"
-    r"(?P<type>ICON|ART|PORTRAIT|BUST|ILLUST|EMBLEM|DECOR|GROUND|LANDMARK)_V(?P<ver>\d{3}))\.png$"
+    r"(?P<type>ICON|ART|PORTRAIT|BUST|ILLUST|CONCEPT|EMBLEM|DECOR|GROUND|LANDMARK)_V(?P<ver>\d{3}))\.png$"
 )
 ICON_SIZE = 512
 SAFE_MARGIN_RATIO = 0.12  # 03_content/13：12% 安全边
@@ -107,6 +107,10 @@ def check_file(path: Path, licensed: set[str]) -> list[str]:
             problems.append(f"界面插画长边不少于 1600，实际 {long_edge}")
         if not 1.6 <= ratio <= 1.95:
             problems.append(f"界面插画宽高比应在 1.6–1.95，实际 {ratio:.2f}")
+    elif kind == "CONCEPT":
+        # 场景与玩法概念图（docs/tasks/P6/E.md P6-E05）：可不透明，长边不少于 1536
+        if long_edge < ART_MIN_LONG_EDGE:
+            problems.append(f"概念图长边不少于 {ART_MIN_LONG_EDGE}，实际 {long_edge}")
     elif kind == "ART":
         if long_edge < ART_MIN_LONG_EDGE:
             problems.append(f"原画长边不少于 {ART_MIN_LONG_EDGE}，实际 {long_edge}")
