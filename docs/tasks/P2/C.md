@@ -31,10 +31,12 @@
    - [ ] P2-C07 商店：商店视图、购买命令（`shop_id`、`offer_id`、`offer_version`、`expected_price`）、总价与出售合计、数量上限与原因、合并堆叠标记、误购撤销、出售阻止原因与单价、回购阻止原因与将满标记
    - [ ] P2-C08 任务：任务视图、接取、提交、放弃命令、奖励暂存回执（红点已看记本地，不走服务端，DEC-2026-156）
    - [ ] P2-C10 传送：地图视图（发现、风险、容量、营地与界碑、每个目的地费用、禁止状态、区域地点）、传送命令
+   - [ ] P2-C13 拾取：拾取命令（单取、全取，`onPick`/`onPickAll` 的 request_id）与结果（含 taken）、背包满状态、自动拾取设置的账号视图与提交
    - [ ] P2-C11 设置与删除：账号设置视图与提交回执（`onAccountChange`/`onAccountReset`）、删除视图（阻止原因、次数、回收期天数、照常结算事项）、删除与恢复命令、角色列表的回收期字段（`RosterScreen` 的 `lifecycle`）
 4. world.proto 增量
    - [ ] P2-C09 教学：步骤视图（flowId、stepId、序号与总步数、每步 HUD 清单、高亮对象、文案键）替换 `tutorial-placeholder.json`；跳过资格与获得物（`skipOffer.grants`）；跳过、单项跳过、重看命令与回执；世界坐标标记（`highlights` 的 `world.pos`，米）
    - [ ] P2-C10 回城：开始与取消命令（`onRecall`、`recall-input.ts` 的意图）、回城状态下发（开始与结束时刻、冷却到期时刻、重连后的确定结果，填 HUD 的 `recall`）；HUD `mapMarks` 由世界侧填充
+   - [ ] P2-C13 地面掉落快照与增量（归属、保护到期、总到期、高价值、风险魂、名称文案键）填 `SessionDeps.loot` 与 HUD 的 `loot`；强提示提前量改服务端下发
    - [ ] P2-C11 删除前再次验证身份流程
    - [ ] 回位状态位：待 S01 字段一览定下对应界面后补到这里
 5. 埋点（各外壳只报回调，由调用方发）
