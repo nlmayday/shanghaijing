@@ -40,6 +40,10 @@ export interface Actor {
   setInfo(name: string, hp: number, hpMax: number): void;
   /** 头顶名字与血条显示与否（P1-C19 防重叠，规则见 overhead-rule.ts）；身体不受影响。 */
   setOverheadVisible(visible: boolean): void;
+  /** 头顶名字条在原位之上再抬多少（世界像素，负为向上）：投影过近的名字条错开用。 */
+  setOverheadLift(dyPx: number): void;
+  /** 头顶名字条底边在脚底之上的高度（世界像素，含错开的抬高量）：伤害数字从这之上起跳。 */
+  overheadTopPx(): number;
   setVisible(visible: boolean): void;
   /** 界面系数（世界缩放的倒数）：头顶名字与生命条乘它，屏幕上大小固定。 */
   setUiScale(k: number): void;
@@ -130,6 +134,8 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   let shownHp = -1;
   let shownMax = -1;
   let heightPx = BODY_HEIGHT_PX;
+  /** 名字条错开的抬高量（世界像素，负为向上）。 */
+  let lift = 0;
   let extent: Extent = BODY_EXTENT;
   /** 程序化木桩（unitFit 配了 draw: stake 时用），第一次需要时才画。 */
   let stake: Graphics | null = null;
@@ -204,11 +210,16 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       for (let i = ids.length; i < layers.length; i += 1) (layers[i] as Layer).id = null;
       bindStake(stakeHeightOf(ids));
       heightPx = bodyHeightPx(ids);
-      overhead.root.y = -heightPx;
+      overhead.root.y = -heightPx + lift;
     },
     setOverheadVisible(visible) {
       overhead.root.visible = visible;
     },
+    setOverheadLift(dyPx) {
+      lift = dyPx;
+      overhead.root.y = -heightPx + lift;
+    },
+    overheadTopPx: () => heightPx - lift,
     setInfo(name, hp, hpMax) {
       if (name !== shownName) {
         shownName = name;

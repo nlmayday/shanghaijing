@@ -32,6 +32,37 @@ export function uiScaleFor(worldScale: number): number {
   return Math.min(config.uiScaleMax, Math.max(config.uiScaleMin, 1 / worldScale));
 }
 
+export interface PlateAnchor {
+  readonly id: bigint;
+  /** 名字条中心的 x 与底边的 y（世界像素，y 向下）。 */
+  readonly x: number;
+  readonly y: number;
+  /** 越小越优先留在原位（选中目标 0、自己 1、其他 2）。 */
+  readonly priority: number;
+}
+
+/**
+ * 头顶名字条错开：按优先级依次放，与已放好的框重叠就往上抬一个名字条高，直到不重叠（最多 plateMaxLift 级）。
+ * 名字条按屏幕像素固定大小，世界像素里的尺寸乘界面系数 uiScale。返回每条的纵向偏移（世界像素，负为向上）。
+ */
+export function staggerPlates(plates: readonly PlateAnchor[], uiScale: number): ReadonlyMap<bigint, number> {
+  const w = config.plateWidthPx * uiScale;
+  const h = config.plateHeightPx * uiScale;
+  const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+  const out = new Map<bigint, number>();
+  const hits = (left: number, right: number, top: number, bottom: number): boolean =>
+    placed.some((p) => left < p.right && right > p.left && top < p.bottom && bottom > p.top);
+  for (const p of [...plates].sort((a, b) => a.priority - b.priority)) {
+    const [left, right] = [p.x - w / 2, p.x + w / 2];
+    let lift = 0;
+    while (lift < config.plateMaxLift && hits(left, right, p.y - h - lift * h, p.y - lift * h)) lift += 1;
+    const dy = hits(left, right, p.y - h - lift * h, p.y - lift * h) ? 0 : -lift * h;
+    placed.push({ left, right, top: p.y + dy - h, bottom: p.y + dy });
+    out.set(p.id, dy === 0 ? 0 : dy);
+  }
+  return out;
+}
+
 export interface StackOffset {
   readonly dx: number;
   readonly dy: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, uiScaleFor } from "./overhead-layout";
+import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, staggerPlates, uiScaleFor } from "./overhead-layout";
 
 const cfg = config.damageNumbers;
 
@@ -71,5 +71,37 @@ describe("数字起点按目标实际身高（P1-C19 验收：角色头上的数
     // 名字顶部（按该身高）相对脚底：-(tall) + (overheadTop + BODY) ；数字底边在它之上
     const nameTop = 500 - tall + (overheadTopPx() + BODY_HEIGHT_PX);
     expect(raised).toBeLessThan(nameTop);
+  });
+});
+
+describe("头顶名字条错开（贴身打怪时角色与怪的名字条重叠，总指挥 2026-12-02）", () => {
+  const W = config.plateWidthPx;
+  const H = config.plateHeightPx;
+  const plate = (id: bigint, x: number, y: number, priority: number) => ({ id, x, y, priority });
+
+  it("互不重叠时都不动", () => {
+    const out = staggerPlates([plate(1n, 0, 0, 1), plate(2n, W * 2, 0, 2)], 1);
+    expect(out.get(1n)).toBe(0);
+    expect(out.get(2n)).toBe(0);
+  });
+
+  it("投影过近时优先级低的往上错开一个名字条高，优先级高的（选中目标）留在原位", () => {
+    const out = staggerPlates([plate(1n, 0, 0, 2), plate(7n, 4, 2, 0)], 1);
+    expect(out.get(7n)).toBe(0);
+    expect(out.get(1n)).toBeLessThan(0);
+    // 错开后两条不再重叠：上面那条的底边不低于下面那条的顶边。
+    expect(0 + (out.get(1n) ?? 0) + H).toBeLessThanOrEqual(2);
+  });
+
+  it("三条叠在一起依次往上错开，每条都不与已放好的重叠", () => {
+    const out = staggerPlates([plate(1n, 0, 0, 1), plate(2n, 0, 0, 2), plate(3n, 0, 0, 3)], 1);
+    const ys = [1n, 2n, 3n].map((id) => out.get(id) ?? 0).sort((a, b) => a - b);
+    expect(ys[1]! - ys[0]!).toBeGreaterThanOrEqual(H);
+    expect(ys[2]! - ys[1]!).toBeGreaterThanOrEqual(H);
+  });
+
+  it("界面系数：名字条按屏幕像素固定大小，世界像素里的尺寸与错开量乘界面系数", () => {
+    const out = staggerPlates([plate(1n, 0, 0, 1), plate(2n, 0, 0, 2)], 0.5);
+    expect(out.get(2n)).toBeCloseTo(-H * 0.5, 6);
   });
 });
