@@ -33,6 +33,8 @@ export type WindowProps = PanelProps & {
   readonly initial: Pos;
   /** 宽度（设计单位）。 */
   readonly widthU: number;
+  /** 就地排版（样张页预览用）：不固定定位，仍可点到置顶与关闭。 */
+  readonly inline?: boolean;
 };
 
 interface Drag {
@@ -46,7 +48,7 @@ const onHeader = (target: EventTarget): boolean =>
 
 // 窗口式面板（P1-C19）：按住标题栏拖动，夹在视口内；点到即置顶；关闭按钮或 Esc 关闭。内容与五种状态沿用 Panel。
 export function Window(props: WindowProps): ReactElement {
-  const { initial, widthU, ...panel } = props;
+  const { initial, widthU, inline = false, ...panel } = props;
   const raise = useContext(StackContext) ?? looseRaise;
   const [pos, setPos] = useState(initial);
   const [z, setZ] = useState(() => raise());
@@ -77,7 +79,7 @@ export function Window(props: WindowProps): ReactElement {
   return (
     <section
       ref={el}
-      className="ui-window"
+      className={inline ? "ui-window ui-window--inline" : "ui-window"}
       role="dialog"
       aria-label={props.title}
       data-x={pos.x}

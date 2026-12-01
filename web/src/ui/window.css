@@ -18,3 +18,11 @@
 .ui-window .ui-panel__header:active {
   cursor: grabbing;
 }
+
+/* 样张预览：就地排版。 */
+.ui-window--inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: auto;
+}

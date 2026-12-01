@@ -6,10 +6,10 @@ import Gallery, { GALLERY_CONTROLS } from "./Gallery";
 afterEach(cleanup);
 
 describe("样张页", () => {
-  it("十八个控件与界面各列出五种状态", () => {
+  it("二十个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板）", () => {
     const { container } = render(<Gallery />);
     expect(GALLERY_CONTROLS.map((c) => c.id).sort()).toEqual(
-      ["button", "combat-fx", "confirm", "create-character", "death", "hud", "item-slot", "login", "net-status", "panel", "progress", "roster", "skill-bar", "startup-check", "tabs", "takeover", "text-field", "toast"].sort(),
+      ["button", "combat-fx", "confirm", "create-character", "death", "hud", "item-slot", "login", "net-status", "panel", "progress", "roster", "skill-bar", "startup-check", "tabs", "takeover", "text-field", "toast", "tooltip", "window"].sort(),
     );
     for (const control of GALLERY_CONTROLS) {
       const cells = container.querySelectorAll(`[data-control="${control.id}"] [data-sample-state]`);

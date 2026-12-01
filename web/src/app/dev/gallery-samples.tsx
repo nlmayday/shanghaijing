@@ -6,6 +6,7 @@ import { th } from "../../i18n/hud";
 import { createCharacterSample, rosterSample, takeoverSample } from "./gallery-roster-samples";
 import { deathSample, hudSample, netStatusSample, skillBarSample } from "./gallery-hud-samples";
 import { combatFxSample } from "./gallery-fx-samples";
+import { tooltipSample, windowSample } from "./gallery-interaction-samples";
 import { loginSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { Button, ConfirmDialog, ItemSlot, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
@@ -17,7 +18,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -178,6 +179,8 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "button", title: t("loc.ui.gallery.control.button"), states: BUTTON_STATES, render: buttonSample },
   { id: "panel", title: t("loc.ui.gallery.control.panel"), states: VIEW_STATES, render: panelSample },
   { id: "item-slot", title: t("loc.ui.gallery.control.item_slot"), states: VIEW_STATES, render: slotSample },
+  { id: "tooltip", title: t("loc.ui.gallery.control.tooltip"), states: VIEW_STATES, render: tooltipSample },
+  { id: "window", title: t("loc.ui.gallery.control.window"), states: VIEW_STATES, render: windowSample },
   { id: "toast", title: t("loc.ui.gallery.control.toast"), states: VIEW_STATES, render: toastSample },
   { id: "confirm", title: t("loc.ui.gallery.control.confirm"), states: VIEW_STATES, render: confirmSample },
   { id: "tabs", title: t("loc.ui.gallery.control.tabs"), states: VIEW_STATES, render: tabsSample },

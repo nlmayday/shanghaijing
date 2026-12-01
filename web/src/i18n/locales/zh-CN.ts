@@ -65,6 +65,8 @@ export const zhCN = {
   "loc.ui.gallery.control.button": "按钮",
   "loc.ui.gallery.control.panel": "面板",
   "loc.ui.gallery.control.item_slot": "物品格",
+  "loc.ui.gallery.control.tooltip": "提示框",
+  "loc.ui.gallery.control.window": "窗口式面板（正常态可拖动物品）",
   "loc.ui.gallery.control.toast": "提示",
   "loc.ui.gallery.control.confirm": "确认框",
   "loc.ui.gallery.control.tabs": "标签页",

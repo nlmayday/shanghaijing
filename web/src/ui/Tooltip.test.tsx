@@ -72,3 +72,14 @@ describe("提示框定位（纯函数）", () => {
     expect(placeTooltip({ left: 980, top: 300, width: 20, height: 40 }, tip, view, 8).left).toBe(792);
   });
 });
+
+describe("样张预览", () => {
+  it("open 为真时直接显示（样张页用），不等悬停", () => {
+    render(
+      <Tooltip open content={<span>说明</span>}>
+        <button type="button">x</button>
+      </Tooltip>,
+    );
+    expect(screen.getByRole("tooltip").textContent).toBe("说明");
+  });
+});

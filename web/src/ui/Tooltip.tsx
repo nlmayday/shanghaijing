@@ -30,12 +30,17 @@ interface TooltipProps {
   /** 提示内容（已过文案表）。 */
   readonly content: ReactNode;
   readonly children: ReactNode;
+  /** 锚点撑满父元素（技能格、物品格这类固定大小的格子）。 */
+  readonly block?: boolean;
+  /** 常开（样张页预览用）：不等悬停，提示框就地显示在锚点上方。 */
+  readonly open?: boolean;
 }
 
 // 提示框：悬停超过延迟或键盘聚焦时出现，移开、失焦立即消失；位置按视口夹取，放不下时翻到下方。
-export function Tooltip({ content, children }: TooltipProps): ReactElement {
+export function Tooltip({ content, children, block = false, open: pinned = false }: TooltipProps): ReactElement {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [hovered, setOpen] = useState(false);
+  const open = pinned || hovered;
   const [place, setPlace] = useState<TooltipPlacement | null>(null);
   const timer = useRef(0);
   const anchor = useRef<HTMLSpanElement>(null);
@@ -52,7 +57,7 @@ export function Tooltip({ content, children }: TooltipProps): ReactElement {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   useLayoutEffect(() => {
-    if (!open || !anchor.current || !tip.current) return;
+    if (!open || pinned || !anchor.current || !tip.current) return;
     const a = anchor.current.getBoundingClientRect();
     const t = tip.current.getBoundingClientRect();
     setPlace(placeTooltip(a, t, { width: window.innerWidth, height: window.innerHeight }, config.tooltipGapPx));
@@ -62,7 +67,7 @@ export function Tooltip({ content, children }: TooltipProps): ReactElement {
   return (
     <span
       ref={anchor}
-      className="ui-tip-anchor"
+      className={block ? "ui-tip-anchor ui-tip-anchor--block" : "ui-tip-anchor"}
       aria-describedby={open ? id : undefined}
       onPointerEnter={showLater}
       onPointerLeave={hide}
@@ -71,7 +76,7 @@ export function Tooltip({ content, children }: TooltipProps): ReactElement {
     >
       {children}
       {open ? (
-        <div ref={tip} id={id} role="tooltip" className="ui-tip" data-side={place?.side ?? "top"} style={style}>
+        <div ref={tip} id={id} role="tooltip" className={pinned ? "ui-tip ui-tip--pinned" : "ui-tip"} data-side={place?.side ?? "top"} style={style}>
           {content}
         </div>
       ) : null}
