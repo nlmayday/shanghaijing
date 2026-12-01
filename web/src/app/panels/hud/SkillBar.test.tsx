@@ -284,6 +284,11 @@ describe("技能栏悬停提示（P1-C19）", () => {
     expect(text).toContain(th("loc.ui.hud.skill.tip_range", { meters: 2.5 }));
   });
 
+  it("施放距离未知（无穷或 0）时不显示距离一行", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ rangeM: Number.POSITIVE_INFINITY })] } });
+    expect(hover(screen.getByTestId("skill-key-qmj_a1"))).not.toContain("∞");
+  });
+
   it("未开放的技能位：说明随境界提升开放", () => {
     show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({})] } });
     expect(hover(screen.getByTestId("skill-slot-empty-s4"))).toContain(th("loc.ui.hud.skill.slot_locked_reason"));
