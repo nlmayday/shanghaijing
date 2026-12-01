@@ -115,7 +115,7 @@ export const zhCNHud = {
   "loc.monster.m504.name": "寒玉玄武·失控残影",
   "loc.monster.m505.name": "风雷龙卫",
   "loc.monster.m506.name": "昆仑石灵·异种",
-  "loc.monster.m507.name": "寒玉玄武·失控残影（洞天首领原型）",
+  "loc.monster.m507.name": "寒玉玄武·失控残影",
   "loc.monster.m508.name": "古原墟守",
   "loc.monster.t01.name": "北冥玄武·失控残影",
   "loc.monster.t02.name": "九霄应龙",

@@ -3,9 +3,22 @@
   "tileHalfWidthPx": 30,
   "tileHalfHeightPx": 15,
   "metreHeightPx": 36.75,
-  "baseViewport": {
-    "width": 844,
-    "height": 390
+  "cameraNote": "PC 镜头画框（camera-frame.ts）：16:9 固定画框，横向米数按预设；窗口只整体缩放。开发构建可用 ?cam=near|mid|far 比选；选定后改 cameraPreset。只影响画面",
+  "cameraPresets": {
+    "near": {
+      "metersAcross": 24
+    },
+    "mid": {
+      "metersAcross": 30
+    },
+    "far": {
+      "metersAcross": 36
+    }
+  },
+  "cameraPreset": "mid",
+  "cameraAspect": {
+    "width": 16,
+    "height": 9
   },
   "flareSpriteScale": 0.4875,
   "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 36.75 ≈ 64 像素缩放",

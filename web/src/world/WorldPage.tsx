@@ -31,8 +31,14 @@ const DebugPanel = __SHJ_DEV_PAGES__ ? lazy(() => import("./DebugPanel")) : null
 
 /** 模拟源只在开发构建里存在：正式构建时开关是常量 false，这个动态导入连同模拟源整块被丢弃。 */
 const loadMock = __SHJ_DEV_PAGES__
-  ? (bake: BakedMap, count: number): Promise<WorldFeed> => import("./mock-feed").then((m) => m.createMockFeed(bake, count))
+  ? (bake: BakedMap, count: number): Promise<WorldFeed> => import("./mock-feed").then((m) => m.createMockFeed(bake, count, mockOptions()))
   : null;
+
+/** 开发构建：#/world?around=8 把模拟怪物放在自己身边 8 米内（镜头比选截图用）。 */
+function mockOptions(): { aroundSelfM?: number } {
+  const around = Number(new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("around"));
+  return Number.isFinite(around) && around > 0 ? { aroundSelfM: around } : {};
+}
 
 /** 没有快照可用时的默认地图；P1 只有青丘外围一张图。 */
 const MAP_ID = "w01";
