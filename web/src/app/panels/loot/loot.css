@@ -1,0 +1,207 @@
+/* 拾取列表（P2-C13，UI-HUD-004）：HUD 右下的临时格（hud-layout.ts 的 loot-list），半透明底；条目多了在格内滚动，不往外盖别的 HUD。 */
+/* 格子放行指针（Hud.tsx 给 loot-list 格 active=false），列表贴底向上长，只有列表本身拦住指针。 */
+.hud-loot-dock {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hud-loot {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  max-height: 100%;
+  padding: var(--sp-2);
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  box-shadow: var(--sh-hud);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+  pointer-events: auto;
+}
+
+.hud-loot__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.hud-loot__title {
+  margin: 0;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  text-shadow: var(--sh-text);
+}
+
+.hud-loot .ui-button {
+  padding: 0 var(--sp-2);
+  letter-spacing: 0;
+}
+
+.hud-loot .ui-button-wrap {
+  flex: none;
+}
+
+.hud-loot__state,
+.hud-loot__urgent,
+.hud-loot__full {
+  flex: none;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+}
+
+.hud-loot__state {
+  color: var(--c-text-dim);
+}
+
+.hud-loot[data-phase="error"] .hud-loot__state {
+  color: var(--c-danger);
+}
+
+/* 强提示：实线粗边加危险色底纹，文字写明哪件即将消失（不只靠颜色）。 */
+.hud-loot__urgent {
+  border: var(--border-thick) solid var(--c-danger);
+  color: var(--c-danger);
+  font-weight: bold;
+  animation: hud-loot-pulse var(--dur-slow) var(--ease-out) infinite alternate;
+}
+
+.hud-loot__full {
+  border: var(--border-hairline) dashed var(--c-warn);
+  color: var(--c-warn);
+}
+
+@keyframes hud-loot-pulse {
+  from {
+    box-shadow: none;
+  }
+
+  to {
+    box-shadow: var(--sh-glow);
+  }
+}
+
+.hud-loot__notices {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  color: var(--c-text-dim);
+  list-style: none;
+}
+
+.hud-loot__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--c-gold-line) transparent;
+  scrollbar-width: thin;
+}
+
+.hud-loot__row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+  border-left: var(--border-thick) solid var(--loot-color);
+  border-radius: var(--r-sm);
+  background: var(--c-gold-faint);
+}
+
+.hud-loot__row[data-urgent="true"] {
+  outline: var(--border-thick) solid var(--c-danger);
+}
+
+.hud-loot__mark {
+  flex: none;
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--loot-color);
+  clip-path: var(--mark-shape);
+}
+
+.hud-loot__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.hud-loot__head,
+.hud-loot__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-2);
+}
+
+.hud-loot__name {
+  overflow: hidden;
+  color: var(--loot-color);
+  font-weight: bold;
+  text-overflow: ellipsis;
+  text-shadow: var(--sh-text);
+  white-space: nowrap;
+}
+
+.hud-loot__quality,
+.hud-loot__meta {
+  color: var(--c-text-dim);
+}
+
+.hud-loot__tag {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  color: var(--c-gold-bright);
+}
+
+.hud-loot__tag--risk {
+  border-color: var(--c-danger);
+  border-style: dashed;
+  color: var(--c-danger);
+}
+
+/* 归属：自己实线、他人虚线、无归属不加框，形状与文字同时区分。 */
+.hud-loot__owner[data-owner="self"] {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--rel-self);
+  border-radius: var(--r-sm);
+  color: var(--rel-self);
+}
+
+.hud-loot__owner[data-owner="other"] {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) dashed var(--rel-neutral);
+  border-radius: var(--r-sm);
+  color: var(--rel-neutral);
+}
+
+.hud-loot__row[data-urgent="true"] .hud-loot__expire {
+  color: var(--c-danger);
+  font-weight: bold;
+}
+
+.hud-loot__why {
+  color: var(--c-warn);
+}

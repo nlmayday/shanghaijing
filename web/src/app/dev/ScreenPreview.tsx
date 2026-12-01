@@ -35,9 +35,10 @@ import { SettingsWindow } from "../panels/settings/SettingsWindow";
 import { SETTINGS_TABS, type SettingsTab } from "../panels/settings/settings-model";
 import { RoleDeleteDialog } from "../panels/roster/RoleDeleteDialog";
 import { QUOTA_VIEW, RECYCLE_SAMPLE_ROSTER, recycleLifecycle, roleDeleteSampleProps, settingsSampleProps } from "./gallery-settings-samples";
+import { sampleLootFor } from "./gallery-loot-samples";
 import "./gallery.css";
 
-// 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud；s=roster&del=recycle|confirm|quota 删除与回收期（P2-C11）；s=hud&tutorial=1[&step=n] 叠新手引导（P2-C09）。
+// 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud；s=hud&loot=near|full|taken 拾取列表（P2-C13）；s=roster&del=recycle|confirm|quota 删除与回收期（P2-C11）；s=hud&tutorial=1[&step=n] 叠新手引导（P2-C09）。
 // 用写死的示例数据把一个界面铺满视口，给视觉打磨与截图验收用；不连服务器。
 
 const SCREENS = ["login", "register", "roster", "create", "hud"] as const;
@@ -188,6 +189,12 @@ function recallParam(hash: string): HudRecall | null {
   return r === "channel" || r === "interrupted" || r === "cooldown" || r === "resumed" ? SAMPLE_RECALLS[r] : null;
 }
 
+/** loot=near|full|taken：HUD 右下显示拾取列表（P2-C13，UI-HUD-004）：靠近掉落（一条在途、一件高价值即将消失、一件他人保护中）、背包满、被别人先拾取。 */
+function lootParam(hash: string): { readonly view: NonNullable<ReturnType<typeof sampleLootFor>>; readonly onPick: () => void; readonly onPickAll: () => void } | null {
+  const view = sampleLootFor(new URLSearchParams(hash.split("?")[1] ?? "").get("loot") ?? "", SAMPLE_RECALL_NOW);
+  return view === null ? null : { view, onPick: noop, onPickAll: noop };
+}
+
 /** tutorial=1：HUD 上叠新手引导（P2-C09），&step=n 取第 n 步（1–5 强制教学，6–8 可跳过教学），默认第一步。 */
 function tutorialParam(hash: string): TutorialView | null {
   const params = new URLSearchParams(hash.split("?")[1] ?? "");
@@ -290,7 +297,7 @@ function HudScreen(): ReactElement {
   const view = visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW;
   return (
     <div className="preview-world">
-      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} onRecall={noop} {...(visible !== undefined ? { visibleElements: visible } : {})} />
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} loot={lootParam(window.location.hash)} onRecall={noop} {...(visible !== undefined ? { visibleElements: visible } : {})} />
       {tutorial !== null ? <PreviewTutorial view={tutorial} /> : null}
       {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
       {windowParam(window.location.hash) === "quest" ? <PreviewQuest /> : null}

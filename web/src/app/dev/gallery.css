@@ -194,6 +194,7 @@
 [data-control="skill-bar"] .gallery__states,
 [data-control="tutorial"] .gallery__states,
 [data-control="recall"] .gallery__states,
+[data-control="loot"] .gallery__states,
 [data-control="role-recycle"] .gallery__states {
   grid-template-columns: 1fr;
 }
@@ -237,4 +238,15 @@
 .gallery-recall {
   width: calc(360 * var(--u));
   height: calc(20 * var(--u));
+}
+
+/* 拾取列表样张（P2-C13）：与 HUD 里那一格同宽（hud-layout.ts 的 loot-list：240×380 设计单位），垫世界地表色，半透明底在深底上也看得清。 */
+.gallery-loot {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: calc(240 * var(--u));
+  height: calc(380 * var(--u));
+  padding: var(--sp-2);
+  background: var(--world-ground);
 }

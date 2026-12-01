@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { telegraphStyle } from "../../../world/scene/telegraph-style";
-import { defaultValues, displayOf, resetPlan, SETTING_CATEGORIES, SETTING_DEFS, settingDef, valueOf, type SettingDef, type SettingValue } from "./settings-model";
+import { autoPickOf, defaultValues, displayOf, resetPlan, SETTING_CATEGORIES, SETTING_DEFS, settingDef, valueOf, type SettingDef, type SettingValue } from "./settings-model";
 
 /** 一项设置所有“走到头”的取值：开关两种、选项每一个、滑条最小与最大。 */
 function extremes(def: SettingDef): readonly SettingValue[] {
@@ -88,5 +88,24 @@ describe("恢复默认的范围", () => {
     const audio = resetPlan("audio");
     expect(audio.device.length).toBe(SETTING_DEFS.filter((d) => d.category === "audio").length);
     expect(audio.account).toEqual([]);
+  });
+});
+
+describe("自动拾取规则（P2-C13；02_requirements/15 §6.4、§12.1）", () => {
+  it("在操作分类，按账号同步：总开关、装备、兽魂、材料三个品类与最低品阶", () => {
+    const ids = ["auto_pick", "auto_pick_equipment", "auto_pick_soul", "auto_pick_material", "auto_pick_min_quality"];
+    for (const id of ids) {
+      expect(settingDef(id).category, id).toBe("controls");
+      expect(settingDef(id).scope, id).toBe("account");
+    }
+    const min = settingDef("auto_pick_min_quality");
+    expect(min.kind === "choice" ? min.options : []).toEqual(["fan", "ling", "bao", "xian", "shen"]);
+  });
+
+  it("把设置值换成规则：勾选的品类、最低品阶；非法值退回默认", () => {
+    const values = { ...defaultValues(), auto_pick: true, auto_pick_soul: false, auto_pick_min_quality: "xian" };
+    expect(autoPickOf(values)).toEqual({ enabled: true, categories: ["equipment", "material"], minQuality: "xian" });
+    expect(autoPickOf({ ...values, auto_pick: false }).enabled).toBe(false);
+    expect(autoPickOf({ ...values, auto_pick_min_quality: "ultra" }).minQuality).toBe(settingDef("auto_pick_min_quality").defaultValue);
   });
 });

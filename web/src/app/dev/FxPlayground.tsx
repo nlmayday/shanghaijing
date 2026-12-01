@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { loadBake } from "../../world/load-bake";
 import { setNameCopy } from "../../world/scene/overhead-label";
-import { readDocumentDamagePalette, readDocumentPalette } from "../../world/scene/palette";
-import { createWorldSession, type WorldSession } from "../../world/session";
+import { readDocumentDamagePalette, readDocumentLootPalette, readDocumentPalette } from "../../world/scene/palette";
+import { createWorldSession, type SessionLoot, type WorldSession } from "../../world/session";
+import type { BakedMap } from "../../world/predict";
+import { groundLootOf } from "../../world/scene/loot-labels";
+import lootConfig from "../panels/loot/loot-config.json";
+import { lootWorldCopy } from "../panels/loot/loot-world-copy";
+import { sampleLootDrops } from "./gallery-loot-samples";
 import { createScriptedFeed, type ScriptedFeed } from "../../world/testing/scripted-feed";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
 import type { RenderQuality } from "../../world/scene/telegraph-style";
@@ -10,7 +15,7 @@ import "../../world/world.css";
 import "./fx-playground.css";
 
 // 技能表现试验页（P1-F03，只在开发构建里）：真实世界场景加脚本化世界源，
-// ?quality=low 切到低画质档。把剑修 8 个技能逐个放一遍，预警、施放、命中与受击反馈都走世界里的同一套代码。
+// ?quality=low 切到低画质档；?loot=1 放几件示例掉落（P2-C13）。把剑修 8 个技能逐个放一遍，预警、施放、命中与受击反馈都走世界里的同一套代码。
 const MAP_ID = "w01";
 const GAP_MS = 400;
 const SETTLE_MS = 200;
@@ -41,6 +46,7 @@ export default function FxPlayground(): ReactElement {
           telemetry: createBufferedTelemetry(),
           latencyMs: () => 0,
           renderQuality: qualityParam(window.location.hash),
+          ...(lootParam(window.location.hash) ? { loot: sampleLoot(bake) } : {}),
         });
         if (cancelled) return s.destroy();
         session = s;
@@ -92,6 +98,28 @@ export default function FxPlayground(): ReactElement {
 /** #/dev/fx?quality=low：低画质档（P2-C11 截图比对：低画质下预警仍然显示），默认高画质。 */
 function qualityParam(hash: string): RenderQuality {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("quality") === "low" ? "low" : "high";
+}
+
+/** #/dev/fx?loot=1：在出生点四周放几件示例掉落（P2-C13 截图用），不带时不画，不影响技能表现截图。 */
+function lootParam(hash: string): boolean {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("loot") === "1";
+}
+
+/** 示例掉落的时间每 LOOT_LOOP_MS 循环一次，倒计时走完后重新出现。 */
+const LOOT_LOOP_MS = 120_000;
+const MM_PER_M = 1000;
+
+function sampleLoot(bake: BakedMap): SessionLoot {
+  const spawn = bake.spawnPoints[0] ?? { xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
+  const t0 = performance.now();
+  const drops = sampleLootDrops(t0).map((d) => groundLootOf(d, { x: spawn.xMm / MM_PER_M + d.dx, y: spawn.yMm / MM_PER_M + d.dy }));
+  return {
+    read: () => drops,
+    now: () => t0 + ((performance.now() - t0) % LOOT_LOOP_MS),
+    copy: lootWorldCopy,
+    palette: readDocumentLootPalette(),
+    urgentWarnMs: lootConfig.urgentWarnMs,
+  };
 }
 
 /** 一个技能放完需要的时间：前摇加命中后的收尾（青冥剑阵还要等三跳）。 */

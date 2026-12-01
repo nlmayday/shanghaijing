@@ -13,6 +13,7 @@ import { DeathPanel } from "./DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
 import { RecallBar } from "./RecallBar";
+import { LootList, type LootListProps } from "../loot/LootList";
 import { SkillBar } from "./SkillBar";
 import type { AimPreview, SkillCast } from "./skill-types";
 import { SelfFrame } from "./SelfFrame";
@@ -56,6 +57,8 @@ export interface HudProps {
   readonly onRecall?: () => void;
   /** 打开设置窗口（P2-C11）：给了才启用设置按钮；不给时按钮禁用并说明“设置面板未开放”。世界页的接线在后面做。 */
   readonly onOpenSettings?: () => void;
+  /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
+  readonly loot?: Omit<LootListProps, "now"> | null;
 }
 
 function SettingsButton({ onOpen }: { readonly onOpen: (() => void) | undefined }): ReactElement {
@@ -75,7 +78,7 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenSettings }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenSettings, loot }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -120,6 +123,14 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
       {recall !== undefined && recall !== null ? (
         <Slot id="recall-bar">
           <RecallBar recall={recall} now={now} />
+        </Slot>
+      ) : null}
+      {loot !== undefined && loot !== null && shows("loot") ? (
+        // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。
+        <Slot id="loot-list" active={false}>
+          <div className="hud-loot-dock">
+            <LootList {...loot} now={now} />
+          </div>
         </Slot>
       ) : null}
       <Gate on={shows("net")} id="net">

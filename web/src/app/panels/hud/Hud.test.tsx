@@ -407,6 +407,19 @@ describe("布局与触控尺寸", () => {
     expect(within(slot).getByTestId("hud-recall")).toBeTruthy();
   });
 
+  it("拾取列表（P2-C13，UI-HUD-004）：给了附近掉落才出现在右下的临时格里；教学白名单不含 loot 时不显示", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-slot-loot-list")).toBeNull();
+    cleanup();
+    const drop = { dropId: "d1", name: "青锋剑", quality: "bao" as const, category: "equipment" as const, count: 1, bound: false, owner: "self" as const, protectUntilMs: null, expiresAtMs: 99_000, highValue: false, riskSoul: false };
+    const loot = { view: { phase: "ready" as const, drops: [drop], bagFull: false, pending: [], notices: [] }, onPick: vi.fn(), onPickAll: vi.fn() };
+    show(READY, { loot });
+    expect(within(screen.getByTestId("hud-slot-loot-list")).getByTestId("loot-row-d1")).toBeTruthy();
+    cleanup();
+    show(READY, { loot, visibleElements: ["self"] });
+    expect(screen.queryByTestId("hud-slot-loot-list")).toBeNull();
+  });
+
   it("任务追踪（P2-C08）：给了追踪数据才显示在左侧中部的格里，点条目报告 onNavigate", () => {
     show(READY);
     expect(screen.queryByTestId("hud-slot-quest-tracker")).toBeNull();
