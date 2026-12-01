@@ -1,6 +1,7 @@
 // 输入层：触控摇杆、键盘、鼠标点地统一成“移动意图”（04_ux/01 §6.1、04_ux/02 §9）。
 // 只产出意图（方向或目标点、时间戳），不碰位置；P1 起意图发给服务端，由服务端确认位置。
 import { screenToWorld } from "../projection";
+import config from "./combat-config.json";
 
 export type MoveIntent =
   | { readonly kind: "direction"; readonly dx: number; readonly dy: number; readonly at: number }
@@ -58,6 +59,7 @@ export function createMoveInput(deps: MoveInputDeps): MoveInput {
   let holding = false;
   let hasTarget = false;
   let lastDir: Vec | null = null;
+  let lastTarget: Vec | null = null;
 
   const directScreenDir = (): Vec | null => {
     if (stick) return stick;
@@ -88,7 +90,14 @@ export function createMoveInput(deps: MoveInputDeps): MoveInput {
 
   const target = (p: Vec): void => {
     hasTarget = true;
+    lastTarget = p;
     deps.emit({ kind: "target", x: p.x, y: p.y, at: deps.now() });
+  };
+
+  /** 按住时：新点离上次目标足够远才重发（避免每个鼠标事件都重算寻路）。 */
+  const retarget = (p: Vec): void => {
+    if (lastTarget !== null && Math.hypot(p.x - lastTarget.x, p.y - lastTarget.y) < config.holdRetargetMinM) return;
+    target(p);
   };
 
   return {
@@ -104,7 +113,7 @@ export function createMoveInput(deps: MoveInputDeps): MoveInput {
       target(world);
     },
     pointerMove(world) {
-      if (holding) target(world);
+      if (holding) retarget(world);
     },
     pointerUp(button) {
       if (button === "left") holding = false;
@@ -123,9 +132,10 @@ export function createMoveInput(deps: MoveInputDeps): MoveInput {
       update();
     },
     hasTarget: () => hasTarget,
+    // 到达或寻路失败：清掉目标；若左键仍按住，下一次取到的鼠标点照样发出（按住持续走）。
     clearTarget() {
       hasTarget = false;
-      holding = false;
+      lastTarget = null;
     },
   };
 }

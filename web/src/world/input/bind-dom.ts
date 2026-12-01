@@ -1,5 +1,6 @@
 // 把浏览器事件接到输入层：鼠标点地（PC）、触控摇杆（手机）、键盘方向。只转发，不做判定。
 import type { Joystick, JoystickState } from "./joystick";
+import config from "./combat-config.json";
 import { isMoveKey, type MoveInput, type Vec } from "./move-input";
 
 export interface DomBindings {
@@ -11,6 +12,8 @@ export interface DomBindings {
   readonly onJoystick: (state: JoystickState) => void;
   /** 选怪与追击（可选）。 */
   readonly combat?: CombatBindings;
+  /** 按住左键时重新取鼠标下世界点的间隔（毫秒）；不给用配置值。 */
+  readonly holdRepathMs?: number;
 }
 
 export interface CombatBindings {
@@ -34,8 +37,20 @@ export interface CombatBindings {
   readonly hover: (id: bigint | null) => void;
 }
 
-export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: DomBindings): () => void {
+export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, holdRepathMs = config.holdRepathMs }: DomBindings): () => void {
   let mouseLeft = false;
+  let holdTimer: ReturnType<typeof setInterval> | null = null;
+  const stopHold = (): void => {
+    if (holdTimer !== null) clearInterval(holdTimer);
+    holdTimer = null;
+  };
+  // 按住左键：镜头跟着角色走，鼠标不动时鼠标下的世界点也在变，按间隔重新取（P1-C18 按住持续走）。
+  const startHold = (): void => {
+    stopHold();
+    holdTimer = setInterval(() => {
+      if (pointer !== null) input.pointerMove(toWorld(pointer.x, pointer.y));
+    }, holdRepathMs);
+  };
   let pointer: { x: number; y: number } | null = null;
   let hovered: bigint | null = null;
   const setHover = (id: bigint | null): void => {
@@ -54,8 +69,10 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
         }
         combat?.directMove();
         mouseLeft = true;
+        pointer = { x: e.clientX, y: e.clientY };
         host.setPointerCapture(e.pointerId);
         input.pointerDown("left", toWorld(e.clientX, e.clientY));
+        startHold();
       } else if (e.button === 2 && combat) {
         combat.rightCast({ x: e.clientX, y: e.clientY });
       }
@@ -87,8 +104,9 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
 
   const up = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
-      if (e.button === 0) {
+      if (e.button === 0 || e.type === "pointercancel") {
         mouseLeft = false;
+        stopHold();
         input.pointerUp("left");
       }
       return;
@@ -138,6 +156,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
   window.addEventListener("keydown", key);
   window.addEventListener("keyup", key);
   return () => {
+    stopHold();
     host.removeEventListener("pointerdown", down);
     host.removeEventListener("pointermove", move);
     host.removeEventListener("pointerup", up);
