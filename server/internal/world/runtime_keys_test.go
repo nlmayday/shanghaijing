@@ -31,7 +31,7 @@ func TestRuntimeReadsWorldRuntimeKeys(t *testing.T) {
 	}
 	want := ai.Rules{Threat: combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
 		OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64,
-		Spread: ai.Spread{Slots: 8, Ring: 8000, Min: 1000}}
+		Spread: ai.Spread{Slots: 8, Ring: 8000, Min: 1000}, Contact: 1000}
 	if rt.aiRules != want {
 		t.Errorf("ai rules %+v, want %+v", rt.aiRules, want)
 	}
