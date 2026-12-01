@@ -227,3 +227,314 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `accounts.age_band` | 仅 `NULL` | 无 | 不变，取值并入 P8 合规 |
 
 补充约束：`restriction_scope`、`restriction_expire_at` 为 `RESTRICTED` 所用，P1 不写；冻结详情与未成年保护引用字段延后 P8（DEC④）。
+
+## 8. P2 表结构草案与迁移编号（P2-S03）
+
+主持人合同草案。依据：`05_technology/02`§1.1、§2、§3、§4、§5、§8、§10；`02_requirements/07`§15.1；`02_requirements/15`§5、§15；`02_requirements/10`§13.3；FR-ASSET-001、FR-ASSET-002、NFR-REL-001。协议侧对应 `asset.proto`、`asset_types.proto`、`asset_views.proto`、`world_loot.proto`（P2-S01、P2-S07）。
+
+“草案加可校验的约束”：§8.3–§8.9 的七个迁移由本任务落地（关键约束要能在数据库层面独立生效），约束测试在 `server/internal/persist/schema_p2_*_test.go`，连开发机 PostgreSQL 的临时 schema 运行（§3）。§8.10 的表只是草案，由 B 线各任务按表写迁移；落地时与草案不同的地方先在 `docs/tasks/P2/README.md` 合同变更表登记。
+
+### 8.1 通用约定（在 §5.1 之上追加）
+
+- 金额、数量、修为一律 `bigint` 整数（最小单位），不用浮点与 `numeric` 小数。比例类存万分比或百万分比整数。
+- 绝对到期时间戳：所有“到期、保护到期、可撤销截止、重置时刻、保留截止”都是 `timestamptz` 绝对时刻，由应用从 `platform/clock` 算好写入，不存剩余秒数，表上不写 `DEFAULT now()`。清单见 §8.12。
+- 状态与枚举：`text` 加 `CHECK (… IN (…))`，取值与 proto 枚举去掉前缀后的名字一致（如 `ITEM_LOCATION_BAG` → `BAG`），状态机名照 `05_technology/02`。位置枚举、来源分类按技术合同全量写进 `CHECK`，本阶段不用的值也在，后续阶段不再改 `CHECK`。
+- 只追加：已提交的事实表挂 `shj_reject_change()` 触发器（00008 建），`UPDATE`/`DELETE` 返回 `restrict_violation`（SQLSTATE 23001）；纠正用新行（冲正分录、反向事件）。`asset_requests` 只拦 `UPDATE`，保留期满可删。
+- 幂等键：客户端命令用 `(character_id, request_id)`；服务端发起的事务用自己的业务键（击杀结算 = `death_event_id`，任务进度 = 根事件 ID + 目标 ID，奖励 = `entitlement_id`），这些键在各自的表上是主键或唯一约束。
+- ID：`bigint`，应用侧 `platform/id` 生成，`CHECK (… > 0)`。proto 里的 `string` ID 是这些整数的十进制。死亡事件 ID 的格式由 P2-S05 定，先用 `text`。
+- `request_id` 的作用域是角色：同一角色同一 `request_id` 一条结果，不同角色的同名 `request_id` 互不影响（客户端生成的串不能挡住别人的命令）。
+
+### 8.2 迁移编号
+
+| 编号 | 文件 | 表 | 谁写 | 状态 |
+|---|---|---|---|---|
+| 00007 | `00007_accounts_is_test.sql` | `accounts.is_test` 与 `bot_` 回填 | P2-S03 代 P2-B17 落地（编号须排在全部资产表之前） | 已落地 |
+| 00008 | `00008_asset_requests.sql` | `asset_requests`、函数 `shj_reject_change()` | P2-S03 | 已落地 |
+| 00009 | `00009_containers.sql` | `containers` | P2-S03 | 已落地 |
+| 00010 | `00010_items.sql` | `items`（实例与堆叠批次的位置、所有者、来源） | P2-S03 | 已落地 |
+| 00011 | `00011_wallets.sql` | `wallets` | P2-S03 | 已落地 |
+| 00012 | `00012_wallet_entries.sql` | `wallet_entries` | P2-S03 | 已落地 |
+| 00013 | `00013_kill_settlements.sql` | `kill_settlements` | P2-S03 | 已落地 |
+| 00014 | `00014_equipment_instances.sql` | `equipment_instances` | P2-B01 | 草案 §8.10.1 |
+| 00015 | `00015_item_events.sql` | `item_events`（实例事件账本） | P2-B01 | 草案 §8.10.2 |
+| 00016 | `00016_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
+| 00017 | `00017_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
+| 00018 | `00018_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
+| 00019 | `00019_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
+| 00020 | `00020_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00021 | `00021_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
+| 00022 | `00022_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
+| 00023 | `00023_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
+| 00024 | `00024_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
+| 00025 | `00025_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00026 | `00026_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00027 | `00027_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00028 | `00028_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00029 | `00029_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00030 | `00030_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00031 | `00031_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+
+编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
+
+### 8.3 `accounts.is_test`（00007）
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `is_test` | `boolean NOT NULL DEFAULT false` | 账号级测试标记（DEC-2026-151①）。回填：`account_credentials` 里 `PASSWORD` 标识（小写）以 `bot_` 开头的账号置真，其余不动；`ADD COLUMN IF NOT EXISTS` 加条件 `UPDATE`，重复执行无害 |
+
+- 谁写：GM 接口置位与清除、机器人注册路径（P2-B17、D 线）；玩家注册与登录路径不写。谁读：只经 `account.IsTestAccount`（P2-B17）。
+
+### 8.4 `asset_requests`（00008）
+
+资产命令的幂等与结果（`05_technology/02`§2；`AssetCommandResult`、`AssetResultQuery`）。
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `character_id` | `bigint NOT NULL REFERENCES characters` | 发起命令的角色 |
+| `request_id` | `text NOT NULL`，非空且不超过 128 字符 | 客户端请求 ID |
+| `sub_key` | `text NOT NULL DEFAULT ''` | 拾取逐件结果用掉落 ID（`PickupRequest.drop_ids` 每件一个事务，DEC-2026-160②）；其他命令为空串 |
+| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部 28 个值 | |
+| `request_hash` | `text NOT NULL` | 请求内容哈希：同一 `request_id` 内容不同回 `REQUEST_ID_REUSED` |
+| `status` | `text NOT NULL`，`CHECK IN ('SUCCESS','REJECTED','FAILED_FINAL')` | 只存最终结果。`FAILED_RETRYABLE` 只在未提交时返回、`UNKNOWN` 是调用方不知道，**两者都不落库**（约束挡住） |
+| `error_code` | `text NULL`，`CHECK ((status = 'SUCCESS') = (error_code IS NULL))` | `ErrorCode` 名 |
+| `result` | `bytea NOT NULL` | 序列化的 `AssetCommandResult`，重放原样返回 |
+| `root_event_id` | `text NULL`，成功时必填 | |
+| `config_hash` | `text NOT NULL` | |
+| `accepted_at` / `committed_at` | `timestamptz NOT NULL` | 受理时刻（信封 `submitted_at`）与提交时刻 |
+| `retain_until` | `timestamptz NOT NULL`，`> committed_at` | **绝对到期**：结果保留截止，保留期取配置；到期由清理任务删除 |
+
+- 唯一：`PRIMARY KEY (character_id, request_id, sub_key)`——同一角色同一 `request_id`（拾取则同一件）只有一条结果。索引 `(retain_until)`。
+- 写入：`SUCCESS` 随业务变更同一事务写；业务事务被数据库拒绝后，`REJECTED`/`FAILED_FINAL` 另起一个只写本表的事务记下（再次提交同一请求时直接返回）。`UPDATE` 被触发器拒绝。
+- “处理中”（`ASSET_QUERY_STATUS_IN_PROGRESS`）不在本表：受理到提交之间的状态只在地图循环的去重表与待处理标记里（§1.1）。
+
+### 8.5 `containers`（00009）
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `container_id` | `bigint PRIMARY KEY` | |
+| `kind` | `text NOT NULL`，`CHECK IN ('BAG','QUEST_BAG','EQUIPPED','CHAR_WAREHOUSE','ACCOUNT_WAREHOUSE')` | 同 `ContainerKind`。宗门仓库到宗门阶段由新迁移加值和 `owner_guild_id` |
+| `owner_character_id` | `bigint NULL REFERENCES characters` | 账号仓库以外必填 |
+| `owner_account_id` | `bigint NULL REFERENCES accounts` | 仅账号仓库，且只有它 |
+| `capacity` | `integer NOT NULL`，`>= 0` | 当前格数（突破加格同一事务改，BASE-B12）；数值来自配置，表上不写上限 |
+| `version` | `bigint NOT NULL DEFAULT 0` | 任一格变化加 1（`ContainerView.version`） |
+| `created_at` / `updated_at` | `timestamptz NOT NULL` | |
+
+- 唯一：每个角色每种容器一个 `(owner_character_id, kind)`；每个账号一个账号仓库 `(owner_account_id, kind)`。另有 `(container_id, kind)`、`(container_id, kind, owner_character_id)`、`(container_id, kind, owner_account_id)` 三个唯一键，只为 `items` 的组合外键所用。
+- 已用格数不超过容量由应用在锁内校验（容量会随突破变化，不做成约束）。
+
+### 8.6 `items`（00010）
+
+一行一个物品实例或堆叠批次，**位置只存在这一行**（不另建位置表，避免两份事实）。装备的生成输入在 `equipment_instances`（§8.10.1，一对一）；兽魂实例到 P3 以同样方式挂一张 `soul_instances` 并给 `kind` 加值。
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `item_id` | `bigint PRIMARY KEY` | 装备实例 ID 与堆叠 ID 共用一个 ID 空间（`ContainerSlot.item_id`） |
+| `kind` | `CHECK IN ('EQUIPMENT','STACK')` | |
+| `template_id` | `text NOT NULL` | |
+| `amount` | `bigint NOT NULL`，`> 0`；装备恒为 1 | 堆叠数量；拆分合并守恒由事务保证并写 `item_events` |
+| `binding` | `CHECK IN ('UNBOUND','CHARACTER','ACCOUNT')` | |
+| `bound_owner_id` | `bigint NULL`，`(binding = 'UNBOUND') = (bound_owner_id IS NULL)` | 绑定对象（角色或账号 ID） |
+| `source_class` | `text NOT NULL`，`CHECK IN` 来源分类 12 值 | `06_data/03`§2 |
+| `test_marked` | `boolean GENERATED ALWAYS AS (source_class IN ('GM','TEST')) STORED` | **测试标记**（P2-S06）：由来源分类推出，不能手改 |
+| `root_event_id` | `text NOT NULL`，非空 | 生成根事件（不变量 6） |
+| `replaces_item_id` | `bigint NULL REFERENCES items` | 替代实例指向原实例 |
+| `source_event_id`、`source_map_id`、`source_region`、`source_monster_template_id` | `text NULL` | 来源（`ItemInstanceView` 14–18） |
+| `location` | `text NOT NULL`，`CHECK IN` 技术合同§3 的 18 个位置 | 不认识的值写不进来（TX-014） |
+| `container_id`、`container_kind` | `bigint NULL`、`text NULL`，同空同非空 | 容器类位置（`BAG`、`EQUIPPED`、`CHAR_WAREHOUSE`、`ACCOUNT_WAREHOUSE`、`GUILD_WAREHOUSE`）必填 |
+| `slot` | `integer NULL`，`>= 0` | 格序号；穿戴位以外的容器必填 |
+| `equip_slot` | `text NULL` | 穿戴部位 ID；仅穿戴位必填 |
+| `location_ref_id` | `bigint NULL`，`> 0` | 地面与托管类位置的引用：`GROUND` → `ground_drops.drop_id`，`NPC_BUYBACK_ESCROW` → `buyback_entries.buyback_entry_id`，`PENDING_CLAIM` → `pending_claims.pending_claim_id`，各托管 → 业务单 ID，`GM_ISOLATION` → 案件 ID |
+| `owner_character_id` / `owner_account_id` | `bigint NULL`，外键，最多一个 | 当前所有者 |
+| `locked` | `boolean NOT NULL DEFAULT false` | 玩家锁定 |
+| `expires_at` | `timestamptz NULL` | **绝对到期**：有时限物品 |
+| `version` | `bigint NOT NULL DEFAULT 0` | 乐观版本 |
+| `created_at` / `updated_at` | `timestamptz NOT NULL` | |
+
+“实例只有一个当前位置”在数据库层面由下面几条共同保证（测试 `TestItemHasExactlyOneLocation`、`TestItemContainerMatchesLocationAndOwner`）：
+
+1. 主键：同一实例不能有第二行，也就不能有第二个位置。
+2. `items_one_location`：容器类位置只有容器、没有引用；地面与托管类只有引用、没有容器；`CONSUMED`、`DESTROYED` 两者皆无。一行不可能同时“在背包又在地上”。
+3. `items_location_matches_container` 加组合外键 `(container_id, container_kind) → containers (container_id, kind)`：`BAG` 只能在 `BAG`/`QUEST_BAG` 容器，其余容器位置一一对应。
+4. 组合外键 `(container_id, container_kind, owner_character_id)`、`(…, owner_account_id)`：实例只能在自己所有者的容器里。
+5. 唯一索引：`(container_id, slot)`、`(container_id, equip_slot)`——一格一件；`(location, location_ref_id) WHERE location IN ('GROUND','NPC_BUYBACK_ESCROW')`——一件地面掉落、一条回购各对应一个实例。
+6. `items_slot_shape`、所有者三条 `CHECK`：格位形状与位置一致；角色容器必须有角色所有者，账号仓库必须有账号所有者；地面、队内分配、宗门仓库与终态可以没有所有者。
+
+应用侧仍负责：位置迁移只走显式边（P2-B01）、容量、绑定能进哪个仓库（15§7）、终态不可再变（不变量 2，B 线可用触发器再加一道）。
+
+### 8.7 `wallets`（00011）
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `wallet_id` | `bigint PRIMARY KEY` | |
+| `owner_character_id` / `owner_account_id` | 恰有一个 | 灵石归角色；玄玉归账号（表已能建，本阶段无入口） |
+| `currency_id` | `text NOT NULL` | `currencies` 配置行 `id` |
+| `balance` | `bigint NOT NULL DEFAULT 0`，**`CHECK (balance >= 0)`** | 余额不为负由数据库挡住：两个并发扣款合计超过余额时，后一个 `UPDATE` 违反约束（测试 `TestWalletBalanceNeverNegative`） |
+| `version` | `bigint NOT NULL DEFAULT 0` | |
+| `created_at` / `updated_at` | `timestamptz NOT NULL` | |
+
+- 唯一：`(owner_character_id, currency_id)`、`(owner_account_id, currency_id)`；`(wallet_id, currency_id)` 供分录外键。
+- 预留额只在地图循环内存（§1.1），不建列。钱包托管子账户（`MARKET`、`DIRECT_TRADE` 等）到 P5 另建 `wallet_escrows`，同样非负、同样走分录。
+
+### 8.8 `wallet_entries`（00012）
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `entry_id` | `bigint PRIMARY KEY` | |
+| `wallet_id`、`currency_id` | 组合外键 → `wallets (wallet_id, currency_id)` | 分录币种必须是钱包币种 |
+| `direction` | `CHECK IN ('CREDIT','DEBIT')` | |
+| `amount` | `bigint`，`> 0` | |
+| `balance_before` / `balance_after` | `bigint`，都 `>= 0`；`after = before ± amount` | |
+| `business_type` / `business_id` / `leg` | `text NOT NULL`，非空 | **唯一 `(business_type, business_id, leg)`** |
+| `counterparty` | `text NULL` | |
+| `source_class` | `text NOT NULL`，12 值 | 来源分类缺失被拒 |
+| `request_id`、`root_event_id` | `text NOT NULL` | 服务端发起的事务填其幂等键 |
+| `reverses_entry_id` | `bigint NULL REFERENCES wallet_entries`，部分唯一 | 冲正引用原分录，每条最多被冲正一次 |
+| `config_hash` | `text NOT NULL` | |
+| `created_at` | `timestamptz NOT NULL` | |
+
+- 只追加（触发器）。余额等于分录累计由事务与对账报告（P2-D12）保证。
+- `leg` 约定：一笔业务对每个钱包一条腿，写成 `<角色或账号 ID>:<用途>`（如击杀结算给每个获得者一条 `char:<id>:kill`）。
+
+### 8.9 `kill_settlements`（00013）
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `death_event_id` | `text PRIMARY KEY` | **同一死亡事件只有一条结算**；也是结算事务的幂等键（P2-S04、P2-S05） |
+| `map_id`、`monster_template_id`、`node` | | 来源地图、怪物、强度节点（10§13.3 `source`） |
+| `seed_version` | `text NOT NULL` | 随机流种子版本 |
+| `participants`、`qualification` | `jsonb NOT NULL` | 归属与贡献快照、资格 |
+| `owner_kind` / `owner_character_id` / `owner_party_id` | `CHECK IN ('NONE','CHARACTER','PARTY')` 与形状一致 | 归属 |
+| `plan_hash` | `text NOT NULL` | 结算计划哈希：重放带来的计划与已提交的不同即告警 |
+| `config_hash` | `text NOT NULL` | |
+| `killed_at` / `committed_at` | `timestamptz NOT NULL` | |
+
+- 只追加（触发器）。逐次抽取的审计在 `kill_loot_audit`（§8.10.4）。
+
+### 8.10 交 B 线落地的表（草案）
+
+#### 8.10.1 `equipment_instances`（P2-B01）
+
+装备专项§15.1 全量建，一行对应 `items` 中一行 `kind = 'EQUIPMENT'`。只存生成输入，不存算好的属性（`docs/architecture/combat-and-items.md`）。
+
+| 列 | 类型与约束 |
+|---|---|
+| `item_id` | `bigint PRIMARY KEY REFERENCES items` |
+| `item_level`、`node` | `smallint NOT NULL`，`>= 0` |
+| `slot_id`、`quality_id`、`aptitude_band_id` | `text NOT NULL`（§15.1 `slot`、`grade`） |
+| `aptitude_micro` | `bigint NOT NULL`，`> 0`（资质倍率百万分比） |
+| `affixes` | `jsonb NOT NULL`（`[{affix_id, tier, value}]`，`value` 整数） |
+| `base_share` | `bigint NOT NULL`（预算份额，整数定点，单位照 `rules/item`） |
+| `set_id`、`unique_id` | `text NULL` |
+| `enhance_level` | `smallint NOT NULL DEFAULT 0` |
+| `enhance_batches` | `jsonb NOT NULL DEFAULT '[]'`（`[{material_id, qty, bound, spirit_stone}]`，整数） |
+| `enhance_surplus` | `bigint NOT NULL DEFAULT 0` |
+| `reforge_slot`、`reforge_count`、`reforge_pending` | `smallint NULL`、`smallint NOT NULL DEFAULT 0`、`jsonb NULL` |
+| `progression_entitlement` | `boolean NOT NULL DEFAULT false`（进度授权标记，任务过渡装备用） |
+| `original_owner_id` | `bigint NULL`（`current_owner` 就是 `items` 的所有者列，不重复存） |
+| `lineage` | `jsonb NULL`（打造投入的三件实例 ID） |
+| `vein_tax_right_ref` | `bigint NULL`（P6 起引用税权行） |
+| `rule_version`、`seed_branch` | `text NOT NULL` |
+
+#### 8.10.2 `item_events`（实例事件账本，P2-B01）
+
+`event_id bigint PK`；`item_id REFERENCES items`；`event_type CHECK IN ('CREATED','MOVED','SPLIT','MERGED','BOUND','LOCKED','UNLOCKED','CONSUMED','DESTROYED')`；`from_location`、`to_location`（同 `items.location` 的 `CHECK`，`CREATED` 时 `from` 为空）；`from_container_id`、`to_container_id`、`from_slot`、`to_slot`、`from_ref_id`、`to_ref_id`；`amount_before`、`amount_after bigint`；`request_id text NOT NULL`；`root_event_id text NOT NULL`；`business_type`、`business_id text`；`config_hash text NOT NULL`；`created_at`。唯一 `(root_event_id, item_id, seq)`（`seq smallint`：同一根事件对同一实例的第几步）。只追加。
+
+#### 8.10.3 `ground_drops`（P2-B06）
+
+`drop_id bigint PK`；`death_event_id text NOT NULL REFERENCES kill_settlements`；`draw_seq smallint NOT NULL`，唯一 `(death_event_id, draw_seq)`；`map_id text`、`pos_x_mm`、`pos_y_mm integer >= 0`；`state CHECK IN ('CREATED','PROTECTED','PUBLIC','PICKED','EXPIRED','CANCELLED')`（技术合同§5.1；`PLANNED` 只在内存，未提交不落库）；`owner_kind CHECK IN ('NONE','CHARACTER','PARTY')`、`owner_character_id`、`owner_party_id`（形状同 §8.9）；**`protected_until timestamptz NULL`**、**`expires_at timestamptz NOT NULL`**（绝对时刻，`GroundDrop.protected_until_unix_ms`、`expires_at_unix_ms`）；`high_value boolean NOT NULL`；`picked_by_character_id bigint NULL`、`picked_request_id text NULL`、`closed_at timestamptz NULL`；`state IN ('PICKED','EXPIRED')` 时 `closed_at` 必填，`PICKED` 时拾取者必填。实例落在 `items.location = 'GROUND'`、`location_ref_id = drop_id`。索引 `(map_id, state)`、`(expires_at) WHERE state IN ('PROTECTED','PUBLIC')`（到期扫描）。
+
+#### 8.10.4 `kill_loot_audit`（P2-B06）
+
+主键 `(death_event_id, draw_seq)`，`death_event_id REFERENCES kill_settlements`；`roll_kind CHECK IN ('EQUIPMENT','SOUL','MATERIAL','SPIRIT_STONE')`（兽魂序号本阶段占位）；`roll_path jsonb`、`filters jsonb`（10§13.3）；`result_item_id bigint NULL REFERENCES items`；`recipient_character_id bigint NULL`；`ground_drop_id bigint NULL`；`created_at`。只追加。
+
+#### 8.10.5 `character_progress`（P2-B09）
+
+`character_id bigint PK REFERENCES characters`；`realm_node smallint NOT NULL >= 1`；`cultivation bigint NOT NULL >= 0`（当前节点内修为）；`node_reached jsonb NOT NULL DEFAULT '[]'`（已到达节点，同一节点只到达一次）；`breakthrough_bonus_applied smallint[] NOT NULL DEFAULT '{}'`（已加过容量的突破，BASE-B12 只加一次）；`version bigint`；`updated_at`。
+
+#### 8.10.6 `cultivation_entries`（P2-B09）
+
+`entry_id bigint PK`；`character_id REFERENCES characters`；`amount bigint > 0`（入账后的整数）；`base_amount bigint >= 0`；`multipliers jsonb NOT NULL`（各乘区，本阶段都是 1）；`budget_account text NULL`；`before`、`after bigint >= 0`；`node_before`、`node_after smallint`；`business_type`、`business_id`、`leg text NOT NULL`，**唯一 `(business_type, business_id, leg)`**（与钱包同规则，击杀结算 `leg = char:<id>:kill`）；`source_class`（12 值）；`request_id`、`root_event_id`、`config_hash`；`created_at`。只追加。
+
+#### 8.10.7 `character_skill_loadouts`（B 线代 P2-A09）
+
+`character_id bigint PK REFERENCES characters`；`active_manual_id text NOT NULL`；`loadout jsonb NOT NULL`（槽位 → 技能 ID）；`free_switch_used boolean NOT NULL DEFAULT false`（第一次切换免费）；`version bigint`；`updated_at`。切换扣灵石时与 `wallet_entries` 同一事务。
+
+#### 8.10.8 `shop_orders`（P2-B10）
+
+`order_id bigint PK`；`character_id REFERENCES characters`；`request_id text NOT NULL`，**唯一 `(character_id, request_id)`**；`shop_id`、`offer_id text`、`offer_version bigint`；`unit_price`、`quantity`、`total_price bigint > 0`，`total_price = unit_price * quantity`；`currency_id text`；`state CHECK IN ('COMPLETED','UNDONE')`；**`undo_until timestamptz NOT NULL`**（误购撤销截止，绝对时刻，`ShopPurchaseRecord.undo_until_unix_ms`）；`undo_request_id text NULL`（唯一，撤销只一次）；`item_ids bigint[]`；`committed_at`。
+
+#### 8.10.9 `shop_purchase_counters`（P2-B10）
+
+主键 `(scope, owner_id, offer_id, period_start)`，`scope CHECK IN ('CHARACTER','ACCOUNT')`（`LimitScope`）；`purchased bigint NOT NULL >= 0`；**`reset_at timestamptz NOT NULL`**（下一次重置的绝对时刻，业务日 05:00）；`version bigint`。限购上限从配置读，不进 `CHECK`。与到账同一事务。
+
+#### 8.10.10 `buyback_entries`（P2-B11）
+
+`buyback_entry_id bigint PK`；`character_id REFERENCES characters`；`item_id bigint NOT NULL REFERENCES items`；`fifo_seq bigint NOT NULL`，唯一 `(character_id, fifo_seq)`（DEC-2026-155：超上限按先进先出挤掉最早的）；`state CHECK IN ('BUYBACK_AVAILABLE','BOUGHT_BACK','EXPIRED_SALVAGED')`（`SOLD_TO_NPC` 只是出售事务内的瞬间态）；`close_reason CHECK IN ('BOUGHT_BACK','EXPIRED','EVICTED') NULL`；`price bigint > 0`、`currency_id`；`sale_request_id text NOT NULL`，唯一 `(character_id, sale_request_id, item_id)`（同一出售重试只一条回购）；`sold_at`；**`expires_at timestamptz NOT NULL`**（出售提交时刻 + 24 小时，绝对时刻）；`closed_at NULL`。部分唯一 `(item_id) WHERE state = 'BUYBACK_AVAILABLE'`。实例在 `items.location = 'NPC_BUYBACK_ESCROW'`、`location_ref_id = buyback_entry_id`。上限（30）从配置读。
+
+#### 8.10.11 `landmark_discoveries`（P2-B12）
+
+主键 `(character_id, landmark_id)`（重复激活不重复写）；`discovered_at`；`request_id`、`root_event_id`。
+
+#### 8.10.12 `quest_instances`（P2-B13）
+
+`quest_instance_id bigint PK`；`character_id REFERENCES characters`；`quest_id text`；`state CHECK IN ('HIDDEN','TRIGGERABLE','AVAILABLE','ACTIVE','COMPLETABLE','REWARDING','COMPLETED','FAILED','TERMINATED','ABANDONED','MIGRATION_REQUIRED','CLOSED_COMPENSATED')`（技术合同§10）；`quest_version`、`objective_version`、`reward_version text NOT NULL`（接取时固化）；`attempt smallint NOT NULL`；**部分唯一 `(character_id, quest_id) WHERE state IN ('ACTIVE','COMPLETABLE','REWARDING','MIGRATION_REQUIRED')`**（同一任务同一角色只有一个进行中的实例）；唯一 `(character_id, quest_id, attempt)`；`accepted_at`、`completed_at`；`version bigint`。
+
+#### 8.10.13 `quest_objective_progress`、`quest_progress_events`（P2-B13）
+
+`quest_objective_progress`：主键 `(quest_instance_id, objective_id)`；`progress bigint >= 0`；`target bigint > 0`；`version`。`quest_progress_events`：**主键 `(root_event_id, objective_id, quest_instance_id)`**（同一根事件对同一目标最多计一次）；`delta bigint > 0`；`created_at`。只追加。
+
+#### 8.10.14 `reward_entitlements`（P2-B14）
+
+`entitlement_id bigint PK`；`character_id REFERENCES characters`；`source_type text`、`source_id text`、`reward_key text`，**唯一 `(character_id, source_type, source_id, reward_key)`**（同一任务实例同一奖励只一份资格）；`state CHECK IN ('CREATED','CONSUMED','AWAITING_SYSTEM')`（本命魂、图鉴、外观等系统未上线的记 `AWAITING_SYSTEM`）；`payload jsonb`；`consumed_request_id text NULL`；`created_at`、`consumed_at`。
+
+#### 8.10.15 `pending_claims`（P2-B14）
+
+`pending_claim_id bigint PK`；`character_id REFERENCES characters`；`entitlement_id bigint NULL REFERENCES reward_entitlements`；`seq bigint NOT NULL`，唯一 `(character_id, seq)`（满额时按先后补入）；`state CHECK IN ('DELIVERING','AVAILABLE','CLAIMED','EXPIRED_TO_MAIL')`；`currency_id text NULL`、`currency_amount bigint NULL >= 0`；`source_name_key text`；**`expires_at timestamptz NULL`**（绝对时刻；P2 不过期为空，P5 起按 `market_rules.pending_claim_ttl`）；`claimed_request_id text NULL`；`created_at`、`claimed_at`。条目里的实例在 `items.location = 'PENDING_CLAIM'`、`location_ref_id = pending_claim_id`。
+
+#### 8.10.16 `tutorial_progress`（P2-B15）
+
+主键 `(account_id, tutorial_id)`（教学完成标记按账号，删除角色不重置）；`state CHECK IN ('ACTIVE','COMPLETED','SKIPPED')`；`step smallint >= 0`；`grant_request_id text NULL`（跳过发放只一次）；`updated_at`。
+
+#### 8.10.17 角色生命周期（P2-B16）
+
+`characters` 已有 `lifecycle`、`delete_requested_at`、`purge_at`（§5.4）。新迁移加：`deleted_slot smallint NULL`（恢复到原槽位）、`restored_at timestamptz NULL`。新表 `character_deletions`：`deletion_id bigint PK`、`account_id`、`character_id`、`requested_at`、**`purge_at timestamptz NOT NULL`**（回收期结束的绝对时刻）、`outcome CHECK IN ('PENDING','RESTORED','PURGED')`、`request_id` 唯一 `(account_id, request_id)`；“30 日内最多 3 次”按 `(account_id, requested_at)` 计数。
+
+#### 8.10.18 `settings`（P2-B16）
+
+主键 `(account_id, key)`（只存账号同步类；设备类不上传）；`value jsonb NOT NULL`；`schema_version integer NOT NULL`；`version bigint`（`SettingsView.version`，整体乐观版本另存在 `accounts` 不合适，B 线可用一行 `key = '__version'` 或单独表，二选一在落地时登记）；`updated_at`。
+
+### 8.11 唯一约束汇总
+
+| 规则 | 约束 | 已落地 |
+|---|---|---|
+| 实例只有一个当前位置 | `items` 主键 + `items_one_location` 等 CHECK + 组合外键（§8.6） | 是（00010） |
+| 一格一件 | `items (container_id, slot)`、`(container_id, equip_slot)` | 是 |
+| 一件地面掉落、一条回购各一个实例 | `items (location, location_ref_id) WHERE location IN ('GROUND','NPC_BUYBACK_ESCROW')` | 是 |
+| 余额不为负 | `wallets.balance >= 0`、分录 `balance_before/after >= 0` | 是（00011、00012） |
+| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00019 |
+| 同一 `request_id` 一条结果 | `asset_requests (character_id, request_id, sub_key)` | 是（00008） |
+| 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
+| 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
+| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00016、00017 |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00025 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00026 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00027 |
+| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00023 |
+| 界碑只发现一次 | `landmark_discoveries` 主键 | 00024 |
+
+### 8.12 绝对到期时间戳列
+
+| 表.列 | 含义 |
+|---|---|
+| `asset_requests.retain_until` | 结果保留截止 |
+| `items.expires_at` | 有时限物品到期 |
+| `ground_drops.protected_until` / `ground_drops.expires_at` | 归属保护到期 / 地面总到期 |
+| `shop_orders.undo_until` | 误购撤销截止 |
+| `shop_purchase_counters.reset_at` | 限购下一次重置（业务日 05:00） |
+| `buyback_entries.expires_at` | 回购到期（出售提交 + 24 小时） |
+| `pending_claims.expires_at` | 待领取到期（P2 为空） |
+| `character_deletions.purge_at`、`characters.purge_at` | 回收期结束 |
+| `character_names.release_at`、`accounts.restriction_expire_at`、`accounts.deletion_expire_at`、`character_world_state.cooldowns` 的值 | P1 已有（§5） |
+
+`created_at`、`committed_at`、`killed_at` 等是审计时刻，不是到期时间。
+

@@ -89,13 +89,15 @@
     - [ ] 临时突破入口的开关键，默认只在开发与测试环境为真
   - 完成标准：`make data-check` 对最小样例通过；各表的错误样例被拒
 
-- [ ] **P2-S03 数据库表与迁移编号**（M；依赖 P2-S00）
+- [x] **P2-S03 数据库表与迁移编号**（M；依赖 P2-S00）
   - 依据：`05_technology/02`§1.1、§2、§3、§4、§5、§8、§10；`02_requirements/07`§15.1；`02_requirements/15`§5、§15；`02_requirements/10`§13.3；FR-ASSET-001、FR-ASSET-002、NFR-REL-001
+  - 测试先行：
+    - [x] 约束测试（连开发机 PostgreSQL 临时 schema）：实例写第二个位置、两件占一格、余额为负与并发扣穿、重复分录、重复 `request_id` 结果、重复死亡结算、`is_test` 回填（`server/internal/persist/schema_p2_*_test.go`）
   - 实现：
-    - [ ] 分配迁移编号并写出表结构草案交 B 线落地：物品实例（位置枚举照技术合同§3 全量建，不只建本阶段用到的）、堆叠批次、容器、钱包、钱包分录、实例事件账本、资产请求（幂等与结果）、击杀结算与掉落审计、地面掉落、修为分录与角色成长、任务实例与目标进度、奖励资格、待领取条目、商店订单与限购计数、回购条目、界碑发现、技能装配与功法、设置、角色生命周期字段
-    - [ ] `accounts.is_test` 的迁移（P2-B17）排在本阶段所有资产表迁移之前，编号在草案里先分配
-    - [ ] 写明每张表的唯一约束：实例只有一个当前位置；同一 `business_type + business_id + leg` 的分录唯一；同一 `request_id` 只有一条结果；同一死亡事件只有一条结算
-    - [ ] 写明哪些列是绝对到期时间戳
+    - [x] 分配迁移编号并写出表结构草案交 B 线落地：物品实例（位置枚举照技术合同§3 全量建，不只建本阶段用到的）、堆叠批次、容器、钱包、钱包分录、实例事件账本、资产请求（幂等与结果）、击杀结算与掉落审计、地面掉落、修为分录与角色成长、任务实例与目标进度、奖励资格、待领取条目、商店订单与限购计数、回购条目、界碑发现、技能装配与功法、设置、角色生命周期字段
+    - [x] `accounts.is_test` 的迁移（P2-B17）排在本阶段所有资产表迁移之前，编号在草案里先分配
+    - [x] 写明每张表的唯一约束：实例只有一个当前位置；同一 `business_type + business_id + leg` 的分录唯一；同一 `request_id` 只有一条结果；同一死亡事件只有一条结算
+    - [x] 写明哪些列是绝对到期时间戳
   - 完成标准：草案写入 `server/internal/persist/README.md`；数据库层面的约束能独立挡住“实例两个位置”和“余额为负”
 
 - [ ] **P2-S04 A 线与 B 线之间的 Go 接口**（M；依赖 P2-S01、P2-S03）
@@ -210,4 +212,5 @@
 | 2026-12-02（草稿，P1 门禁后合入） | 新增 P2-B17 账号级测试标记（`accounts.is_test` 迁移、`IsTestAccount`、原因码 `TEST_ACCOUNT`），排在所有资产流转功能之前；P2-B01、P2-B02 加依赖；P2-S03、P2-S06 各加一条；P5-B02、B03、B04、B07、B12 补依赖与拒绝测试 | DEC-2026-151①：市场、交易、邮件对测试账号一律拒绝 | P2-B01、P2-B02、P2-B17、P2-S03、P2-S06；P5-B02、P5-B03、P5-B04、P5-B07、P5-B12 |
 | 2026-12-02 | P2-S01 协议增量落地：新文件 `asset.proto`、`asset_commands.proto`、`asset_types.proto`、`world_loot.proto`、`world_progress.proto`；`world.proto`、`world_combat.proto`、`common.proto`（信封 108–110、204、1000–1002、1100–1102，负载分类 PICKUP、ASSET_COMMAND、ASSET_STATE，协议版本 P2）、`common_types.proto`（`RewardGrant`）、`account.proto`（删除与恢复五个接口）追加；错误码追加 66 个，每个码注明“资产：不变/已变/未知”。DEC-2026-160 掉落项：`GroundDrop` 带归属（实体或队伍）、高价值、风险魂标记与可选的到期强提示提前量，`PickupRequest.drop_ids` 支持一个 request_id 全取、逐件结果 `AssetCommandResult.pickups`，`LOOT_EXPIRED` 与 `LOOT_ALREADY_PICKED` 区分。客户端 `web/src/i18n/errors.ts` 改为按错误码名得出文案键，避免登录前 session 分包随错误码增长超预算。一并带上前端五项合同待办（ISS-189 `TutorialStep.hud_elements`、ISS-192 `RewardGrant{name_key,amount,bound}`、ISS-195 `TutorialWorldMarker.position` 毫米与 `TutorialHudHighlight` 屏幕偏移、ISS-197 `RecallStart`/`RecallCancel` 与读条事件、ISS-209 `ReverifyIdentity` 与 `DeleteCharacterRequest.reverify_token`）、ISS-179 `EntityFlag.RETURNING`、P2-B17 `TEST_ACCOUNT`/`TEST_ASSET`。角色生命周期单独成 `ListCharacterLifecycles` 接口，不加在 P1 的 `CharacterSummary` 上（避免改动已发布、有手写编解码的账号消息）；`AssetCommand` 带 `request_id` 并要求与信封一致 | P2-S01；DEC-2026-151①、155、156、157、158、159、160；ISS-179、ISS-214–218 | P2-S04、P2-S06；A、B、C 线全部资产、掉落、成长、任务、教学、回城、删除角色任务；字段一览见 `C.md` 他方请求 |
 | 2026-12-02 | P2-S07 协议增量补充落地（只增不改，不加错误码）：新文件 `asset_views.proto`（归 B）：商店视图 `ShopViewRequest`/`ShopView`（商品 `ShopOffer`、回购 `BuybackView` 加条目详情、5 分钟内可撤销购买 `ShopPurchaseRecord`）、出售预览 `ShopSellPreviewRequest`/`ShopSellPreview`（逐件单价与阻止原因、合计、回购将被挤掉条数，DEC-2026-155）、传送目的地 `TeleportDestinationsRequest`/`TeleportDestinationsView`（发现、费用、禁止原因按“未发现优先”合并，DEC-2026-158⑥）、物品对比 `ItemCompareRequest`/`ItemCompareReply`（每个穿戴位的属性差值与推荐 `CompareVerdict`，服务端算）、自动拾取设置键名枚举 `AutoPickupSettingKey`（走 `SettingsWrite`，DEC-2026-160①②）。`world_progress.proto` 追加教学单项跳过 `TutorialSkipItem`、重看 `TutorialReplay`、帮助列表 `TutorialHelpRequest`/`TutorialHelpList` 与回执 `TutorialCommandReceipt`（不发放物品，不走资产信封）。`Envelope` 追加 111–113、205–206、1003–1006、1103–1106；`published.txt` 追加 | P2-S07；总指挥 2026-12-02；P2-S01 交付说明“本次未覆盖”一节 | P2-C07、P2-C02、P2-C09、P2-C10、P2-C13；A、B 线对应服务任务；字段一览见 `C.md` 他方请求 |
+| 2026-12-02 | P2-S03 落地：表结构草案与迁移编号写入 `server/internal/persist/README.md`§8（00007–00031）。关键约束由本任务直接落迁移：00007 `accounts.is_test`（代 P2-B17，排在全部资产表之前）、00008 `asset_requests`（主键 `(character_id, request_id, sub_key)`，拾取逐件一条；只存 `SUCCESS`/`REJECTED`/`FAILED_FINAL`）、00009 `containers`、00010 `items`（实例与堆叠批次共表，位置只在这一行；CHECK 与组合外键挡住“两个位置”“别人的容器”“一格两件”；`test_marked` 由来源分类生成）、00011 `wallets`（`balance >= 0`）、00012 `wallet_entries`（`(business_type, business_id, leg)` 唯一，只追加）、00013 `kill_settlements`（`death_event_id` 主键，只追加）。其余 18 张表为草案，由 B 线按编号落地；编号按依赖排，先合入者取下一个空号并顺延 | P2-S03；`05_technology/02`§2–§5；`request_id` 作用域取角色（不同角色同名互不影响） | P2-B01、B02、B03、B06、B09–B17；P2-A09（技能装配表由 B 线代建）；P2-S06（测试标记列） |
 | 2026-12-02（草稿，P1 门禁后合入） | PC 尺寸结转：P2-C 的设置页摇杆选项与移动端抽屉标“移到 P9”，验收尺寸改 1920×1080 与最小 1280×720；P9 新增 P9-C16 汇总手机专属项 | DEC-2026-146、DEC-2026-152 | P2-C（装备详情、设置）；P9-C16 |
