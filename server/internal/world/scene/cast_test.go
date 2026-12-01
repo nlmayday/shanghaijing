@@ -96,7 +96,11 @@ func newCastRigOn(t *testing.T, terr move.Terrain, cfg cast.Config, sceneCfg sce
 	}
 	sceneCfg.Downlink, sceneCfg.Telemetry = r.fr, r.ev
 	sceneCfg.AOI = aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}}
-	sceneCfg.Sync = wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: 2048}
+	budget := sceneCfg.Sync.BudgetBytes
+	if budget == 0 {
+		budget = 2048
+	}
+	sceneCfg.Sync = wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: budget}
 	r.sc = newScene(t, terr, sceneCfg)
 	add := func(e entity.Entity) *entity.Entity {
 		e.Alive = true

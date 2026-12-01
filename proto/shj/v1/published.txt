@@ -17,6 +17,13 @@ E shj.v1.AttributeValueKind 0 ATTRIBUTE_VALUE_KIND_UNSPECIFIED
 E shj.v1.AttributeValueKind 1 ATTRIBUTE_VALUE_KIND_FLAT
 E shj.v1.AttributeValueKind 2 ATTRIBUTE_VALUE_KIND_PERCENT
 E shj.v1.AttributeValueKind 3 ATTRIBUTE_VALUE_KIND_INDEPENDENT_MULT
+E shj.v1.AutoAttackStopReason 0 AUTO_ATTACK_STOP_REASON_UNSPECIFIED
+E shj.v1.AutoAttackStopReason 1 AUTO_ATTACK_STOP_REASON_TARGET_DEAD
+E shj.v1.AutoAttackStopReason 2 AUTO_ATTACK_STOP_REASON_TARGET_INVALID
+E shj.v1.AutoAttackStopReason 3 AUTO_ATTACK_STOP_REASON_CANCELLED
+E shj.v1.AutoAttackStopReason 4 AUTO_ATTACK_STOP_REASON_TARGET_SWITCHED
+E shj.v1.AutoAttackStopReason 5 AUTO_ATTACK_STOP_REASON_MOVED
+E shj.v1.AutoAttackStopReason 6 AUTO_ATTACK_STOP_REASON_SELF_DEAD
 E shj.v1.BudgetAdjustmentAction 0 BUDGET_ADJUSTMENT_ACTION_UNSPECIFIED
 E shj.v1.BudgetAdjustmentAction 1 BUDGET_ADJUSTMENT_ACTION_LOWER_BASE_SHARE
 E shj.v1.BudgetAdjustmentAction 2 BUDGET_ADJUSTMENT_ACTION_LOWER_AFFIX_TIER
@@ -144,6 +151,9 @@ E shj.v1.HealLimit 0 HEAL_LIMIT_UNSPECIFIED
 E shj.v1.HealLimit 1 HEAL_LIMIT_NONE
 E shj.v1.HealLimit 2 HEAL_LIMIT_MISSING_HP
 E shj.v1.HealLimit 3 HEAL_LIMIT_RECOVERY_BUDGET
+E shj.v1.HitWeight 0 HIT_WEIGHT_UNSPECIFIED
+E shj.v1.HitWeight 1 HIT_WEIGHT_LIGHT
+E shj.v1.HitWeight 2 HIT_WEIGHT_HEAVY
 E shj.v1.ImpactReport 0 IMPACT_REPORT_UNSPECIFIED
 E shj.v1.ImpactReport 1 IMPACT_REPORT_GRADUATION
 E shj.v1.ImpactReport 2 IMPACT_REPORT_ECONOMY
@@ -305,6 +315,10 @@ F shj.v1.AttributeSourceInput 6 raw_value optional int64 -
 F shj.v1.AttributeSourceInput 7 condition_tags repeated string -
 F shj.v1.AttributesSync 1 stats repeated shj.v1.StatEntry -
 F shj.v1.AttributesSync 2 panel_version optional uint64 -
+F shj.v1.AutoAttack 1 target_entity_id optional uint64 -
+F shj.v1.AutoAttack 2 on optional bool -
+F shj.v1.AutoAttackStopped 1 target_entity_id optional uint64 -
+F shj.v1.AutoAttackStopped 2 reason optional shj.v1.AutoAttackStopReason -
 F shj.v1.BandCycle 1 band optional shj.v1.BuildBand -
 F shj.v1.BandCycle 10 slots repeated shj.v1.SlotCompletion -
 F shj.v1.BandCycle 11 flows repeated shj.v1.ResourceFlow -
@@ -492,6 +506,8 @@ F shj.v1.CalcSoulResponse 7 synthesis optional shj.v1.SoulSynthesisResult -
 F shj.v1.CastStarted 1 root_event_id optional uint64 -
 F shj.v1.CastStarted 10 interruptible optional bool -
 F shj.v1.CastStarted 11 warning optional shj.v1.WarningShape -
+F shj.v1.CastStarted 12 commit_at_unix_ms optional int64 -
+F shj.v1.CastStarted 13 recovery_end_unix_ms optional int64 -
 F shj.v1.CastStarted 2 caster_entity_id optional uint64 -
 F shj.v1.CastStarted 3 skill_id optional string -
 F shj.v1.CastStarted 4 cast_seq optional uint32 -
@@ -613,6 +629,7 @@ F shj.v1.DamageDealt 10 hp_damage optional int64 -
 F shj.v1.DamageDealt 11 target_hp_after optional int64 -
 F shj.v1.DamageDealt 12 target_shield_after optional int64 -
 F shj.v1.DamageDealt 13 lethal optional bool -
+F shj.v1.DamageDealt 14 hit_weight optional shj.v1.HitWeight -
 F shj.v1.DamageDealt 2 root_event_id optional uint64 -
 F shj.v1.DamageDealt 3 source_entity_id optional uint64 -
 F shj.v1.DamageDealt 4 target_entity_id optional uint64 -
@@ -716,6 +733,7 @@ F shj.v1.Envelope 103 move_stop optional shj.v1.MoveStop payload
 F shj.v1.Envelope 104 skill_submit optional shj.v1.SkillSubmit payload
 F shj.v1.Envelope 105 skill_cancel optional shj.v1.SkillCancel payload
 F shj.v1.Envelope 106 respawn_request optional shj.v1.RespawnRequest payload
+F shj.v1.Envelope 107 auto_attack optional shj.v1.AutoAttack payload
 F shj.v1.Envelope 11 handshake_response optional shj.v1.HandshakeResponse payload
 F shj.v1.Envelope 12 heartbeat optional shj.v1.Heartbeat payload
 F shj.v1.Envelope 13 heartbeat_ack optional shj.v1.HeartbeatAck payload
@@ -839,6 +857,7 @@ F shj.v1.HandshakeResponse 13 correction_threshold_mm optional int64 -
 F shj.v1.HandshakeResponse 14 path_max_points optional uint32 -
 F shj.v1.HandshakeResponse 15 resume_last_seq optional uint64 -
 F shj.v1.HandshakeResponse 16 resume_seq_known optional bool -
+F shj.v1.HandshakeResponse 17 move_budget optional shj.v1.MoveBudget -
 F shj.v1.HandshakeResponse 2 min_protocol_version optional uint32 -
 F shj.v1.HandshakeResponse 3 max_protocol_version optional uint32 -
 F shj.v1.HandshakeResponse 4 server_build optional string -
@@ -958,6 +977,10 @@ F shj.v1.MetricDiff 4 baseline_micro optional int64 -
 F shj.v1.MetricDiff 5 override_micro optional int64 -
 F shj.v1.MetricDiff 6 delta_micro optional int64 -
 F shj.v1.MetricDiff 7 delta_bps optional int32 -
+F shj.v1.MoveBudget 1 tolerance_ratio_fp optional int64 -
+F shj.v1.MoveBudget 2 bucket_window_ms optional int64 -
+F shj.v1.MoveBudget 3 bucket_slack_mm optional int64 -
+F shj.v1.MoveBudget 4 lag_threshold_ms optional int64 -
 F shj.v1.MoveIntent 1 seq optional uint32 -
 F shj.v1.MoveIntent 2 direction optional shj.v1.Direction mode
 F shj.v1.MoveIntent 3 path optional shj.v1.MovePath mode
@@ -1140,6 +1163,13 @@ F shj.v1.SetRangeTimeRequest 4 speed_bps optional uint32 -
 F shj.v1.SetRangeTimeResponse 1 paused optional bool -
 F shj.v1.SetRangeTimeResponse 2 speed_bps optional uint32 -
 F shj.v1.SetRangeTimeResponse 3 range_now_unix_ms optional int64 -
+F shj.v1.SetSpawnTuningRequest 1 map_instance_id optional string -
+F shj.v1.SetSpawnTuningRequest 2 pool_id optional string -
+F shj.v1.SetSpawnTuningRequest 3 alive_limit optional uint32 -
+F shj.v1.SetSpawnTuningRequest 4 respawn_scale_ratio_fp optional uint32 -
+F shj.v1.SetSpawnTuningResponse 1 pool_id optional string -
+F shj.v1.SetSpawnTuningResponse 2 alive_limit optional uint32 -
+F shj.v1.SetSpawnTuningResponse 3 respawn_scale_ratio_fp optional uint32 -
 F shj.v1.SettlementDetail 1 settlement_id optional uint64 -
 F shj.v1.SettlementDetail 10 effect_id optional string -
 F shj.v1.SettlementDetail 11 source_panel_version optional uint64 -
@@ -1332,6 +1362,7 @@ F shj.v1.WorldEvent 1 cast_started optional shj.v1.CastStarted event
 F shj.v1.WorldEvent 10 entity_respawned optional shj.v1.EntityRespawned event
 F shj.v1.WorldEvent 11 move_lock_sync optional shj.v1.MoveLockSync event
 F shj.v1.WorldEvent 12 self_skills_changed optional shj.v1.SelfSkillsChanged event
+F shj.v1.WorldEvent 13 auto_attack_stopped optional shj.v1.AutoAttackStopped event
 F shj.v1.WorldEvent 2 skill_resolved optional shj.v1.SkillResolved event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
@@ -1354,6 +1385,7 @@ F shj.v1.WorldTickUpdate 3 moves repeated shj.v1.EntityMove -
 F shj.v1.WorldTickUpdate 4 events repeated shj.v1.WorldEvent -
 F shj.v1.WorldTickUpdate 5 correction optional shj.v1.PositionCorrection -
 F shj.v1.WorldTickUpdate 6 moves_truncated optional bool -
+F shj.v1.WorldTickUpdate 7 server_time_unix_ms optional int64 -
 T shj.v1.AffixPick gm_calc_item.proto
 T shj.v1.AffixRoll gm_calc_item.proto
 T shj.v1.AttributeBandEnd gm_calc_sim.proto
@@ -1362,6 +1394,9 @@ T shj.v1.AttributeSourceDetail gm_calc_combat.proto
 T shj.v1.AttributeSourceInput gm_calc_combat.proto
 T shj.v1.AttributeValueKind gm_calc_combat.proto
 T shj.v1.AttributesSync world_combat.proto
+T shj.v1.AutoAttack world_combat.proto
+T shj.v1.AutoAttackStopReason world_combat.proto
+T shj.v1.AutoAttackStopped world_combat.proto
 T shj.v1.BandCycle gm_calc_sim.proto
 T shj.v1.BudgetAdjustment gm_calc_item.proto
 T shj.v1.BudgetAdjustmentAction gm_calc_item.proto
@@ -1477,6 +1512,7 @@ T shj.v1.HealLimit gm_calc_combat.proto
 T shj.v1.HealResult gm_calc_combat.proto
 T shj.v1.Heartbeat common.proto
 T shj.v1.HeartbeatAck common.proto
+T shj.v1.HitWeight world_combat.proto
 T shj.v1.HourlyExpectation gm_calc_item.proto
 T shj.v1.ImpactReport gm_calc.proto
 T shj.v1.InheritInput gm_calc_item.proto
@@ -1508,6 +1544,7 @@ T shj.v1.MatrixCell gm_calc_sim.proto
 T shj.v1.MatrixMode gm_calc_sim.proto
 T shj.v1.MetricDiff gm_calc.proto
 T shj.v1.MonsterRank world.proto
+T shj.v1.MoveBudget common.proto
 T shj.v1.MoveIntent world.proto
 T shj.v1.MoveLockReason world.proto
 T shj.v1.MoveLockSync world.proto
@@ -1567,6 +1604,8 @@ T shj.v1.SetRangeRandomRequest world_range.proto
 T shj.v1.SetRangeRandomResponse world_range.proto
 T shj.v1.SetRangeTimeRequest world_range.proto
 T shj.v1.SetRangeTimeResponse world_range.proto
+T shj.v1.SetSpawnTuningRequest gm.proto
+T shj.v1.SetSpawnTuningResponse gm.proto
 T shj.v1.SettlementDetail world_range.proto
 T shj.v1.SettlementKind world_range.proto
 T shj.v1.SettlementTerm world_range.proto

@@ -39,6 +39,27 @@ var commandCases = []struct {
 	{"SwitchManual", charTarget + `,"manualId":"jx_m2"}`, func() proto.Message { return &pb.SwitchManualRequest{} }},
 	{"OpenRange", `{}`, func() proto.Message { return &pb.OpenRangeRequest{} }},
 	{"CloseRange", `{"mapInstanceId":"range#7"}`, func() proto.Message { return &pb.CloseRangeRequest{} }},
+	{"SetSpawnTuning", `{"mapInstanceId":"w01#1","poolId":"qingqiu_train_dev","aliveLimit":30,"respawnScaleRatioFp":5000}`,
+		func() proto.Message { return &pb.SetSpawnTuningRequest{} }},
+}
+
+// P1-S07: SetSpawnTuning needs an instance and a pool; a formal build
+// refuses it like every debug command.
+func TestSetSpawnTuningChecks(t *testing.T) {
+	for name, body := range map[string]string{
+		"no instance": `{"poolId":"p","aliveLimit":3}`,
+		"no pool":     `{"mapInstanceId":"w01#1","aliveLimit":3}`,
+	} {
+		f := newFixture(t)
+		if rec := f.call("SetSpawnTuning", body); rec.Code != http.StatusBadRequest || len(f.world.snapshot()) != 0 {
+			t.Errorf("%s: status %d, %d world calls", name, rec.Code, len(f.world.snapshot()))
+		}
+	}
+	f := newFixture(t, func(c *DebugConfig) { c.Disabled = true })
+	rec := f.call("SetSpawnTuning", `{"mapInstanceId":"w01#1","poolId":"p","aliveLimit":3}`)
+	if rec.Code != http.StatusForbidden || errorCode(t, rec) != pb.ErrorCode_ERROR_CODE_GM_DEBUG_DISABLED {
+		t.Errorf("formal build: status %d %s", rec.Code, rec.Body.String())
+	}
 }
 
 // TestP1D07EveryCommandGoesToWorld: each command becomes exactly one call

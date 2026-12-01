@@ -211,19 +211,49 @@ func (s *Scene) submit(t zone.Tick, cmd *port.Command, e *entity.Entity, in *pb.
 	if f := in.GetFacing(); f != nil {
 		req.Facing, req.HasFacing = f.GetAngleMdeg(), true
 	}
+	s.trySubmit(t, e, req, cmd.Envelope.GetRequestId())
+}
+
+// trySubmit runs a player's submission: started, held by the input buffer
+// (P1-S07) or refused with an ErrorReply carrying requestID.
+func (s *Scene) trySubmit(t zone.Tick, e *entity.Entity, req cast.Request, requestID string) bool {
 	mp := e.Combat.MP
 	if code := s.cfg.Skills.Submit(s, e, req, t.At); code != 0 {
-		s.reply(t, cmd, e, code)
-		return
+		if !s.buffer(t, e, req, requestID, code) {
+			s.replyID(t, e, requestID, code)
+		}
+		return false
+	}
+	s.castStarted(t, e, req, mp)
+	return true
+}
+
+// castStarted announces a cast the machine just started: the combat
+// state, combat.skill.cast_submitted, CastStarted to the caster (with its
+// cast_seq) and its onlookers, and a player's basic attack interval as the
+// basic attack's cooldown (P1-S07). A basic attack whose recovery the cast
+// cut short resolves first. A buffered submission still waiting is
+// refused: this cast took its place.
+func (s *Scene) castStarted(t zone.Tick, e *entity.Entity, req cast.Request, mp int64) {
+	if o, ok := s.cfg.Skills.TakeCut(); ok {
+		s.resolved(t, e, o) // the basic attack's recovery this cast cut short (DEC-2026-150)
 	}
 	s.engaged(t, e)
 	s.emitTelemetry(t, e, eventCastSubmitted,
-		telemetry.String("skill_id", in.GetSkillId()), telemetry.Int("cast_seq", int64(req.Seq)),
+		telemetry.String("skill_id", string(req.Skill)), telemetry.Int("cast_seq", int64(e.Cast.Seq)),
 		telemetry.Int("resource_before", mp), telemetry.String("target_type", e.Cast.Contract.TargetRule))
 	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
 		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{CastStarted: wsync.CastStarted(e, t.At, true)}}})
 	s.Emit(t, wsync.Event{Subject: e.ID, Others: true,
 		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{CastStarted: wsync.CastStarted(e, t.At, false)}}})
+	if e.Cast.Basic && e.Kind == entity.Player {
+		s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CooldownSync{CooldownSync: &pb.CooldownSync{
+			Cooldowns: []*pb.CooldownEntry{{SkillId: string(e.Cast.Skill), ReadyAtUnixMs: int64(e.BasicReady), TotalMs: uint32(e.BasicReady - t.At)}}}}}})
+	}
+	if e.Buffered.Active {
+		s.replyID(t, e, e.Buffered.RequestID, pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED)
+		e.Buffered = entity.BufferedCast{}
+	}
 }
 
 func (s *Scene) cancel(t zone.Tick, cmd *port.Command, e *entity.Entity, seq uint32) {
@@ -238,44 +268,57 @@ func (s *Scene) cancel(t zone.Tick, cmd *port.Command, e *entity.Entity, seq uin
 // reply answers a refused command with an ErrorReply carrying its
 // request ID (the player-facing text is the client's).
 func (s *Scene) reply(t zone.Tick, cmd *port.Command, e *entity.Entity, code pb.ErrorCode) {
+	s.replyID(t, e, cmd.Envelope.GetRequestId(), code)
+}
+
+// replyID sends the player an ErrorReply carrying requestID.
+func (s *Scene) replyID(t zone.Tick, e *entity.Entity, requestID string, code pb.ErrorCode) {
 	if s.cfg.Downlink == nil || e.Conn == "" {
 		return
 	}
-	_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: cmd.Envelope.GetRequestId(), ServerTick: t.Seq,
+	_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: requestID, ServerTick: t.Seq,
 		Payload: &pb.Envelope_Error{Error: &pb.ErrorReply{Code: code}}}})
 }
 
 // timeline steps every cast to the tick's time in entity order: the
 // commit point spends and starts the cooldown, the end resolves; a caster
-// no longer alive aborts its cast.
+// no longer alive aborts its cast. A player left without a cast then
+// starts its buffered submission or its auto attack (P1-S07), stepped at
+// once like a cast submitted this tick.
 func (s *Scene) timeline(t zone.Tick) {
-	m := s.cfg.Skills
-	if m == nil {
+	if s.cfg.Skills == nil {
 		return
 	}
 	for _, e := range s.ents.All() {
-		if !e.Cast.Active {
-			continue
+		if e.Cast.Active {
+			s.stepCast(t, e)
 		}
-		if !e.Alive {
-			if o, ok := m.Abort(e); ok {
-				s.resolved(t, e, o)
-			}
-			continue
-		}
-		o := m.Step(s, e, t.At)
-		if o.Commit && !o.Cast.Basic {
-			s.cooldownSync(t, e, o.Cast.Skill)
-		}
-		if o.Commit && s.commitCast(t, e, &o.Cast) {
-			s.failCast(e, &o)
-		}
-		s.dodges(t, &o)
-		if o.End {
-			s.resolved(t, e, o)
+		if e.Kind == entity.Player && !e.Cast.Active && s.nextCast(t, e) && e.Cast.Active {
+			s.stepCast(t, e)
 		}
 	}
 	s.flights(t)
+}
+
+func (s *Scene) stepCast(t zone.Tick, e *entity.Entity) {
+	m := s.cfg.Skills
+	if !e.Alive {
+		if o, ok := m.Abort(e); ok {
+			s.resolved(t, e, o)
+		}
+		return
+	}
+	o := m.Step(s, e, t.At)
+	if o.Commit && !o.Cast.Basic {
+		s.cooldownSync(t, e, o.Cast.Skill)
+	}
+	if o.Commit && s.commitCast(t, e, &o.Cast) {
+		s.failCast(e, &o)
+	}
+	s.dodges(t, &o)
+	if o.End {
+		s.resolved(t, e, o)
+	}
 }
 
 // resolved announces the end of a cast to the caster (with its cast_seq)

@@ -14,7 +14,9 @@ properties:
       world_runtime.spawn_safe_zone_margin_m, world_runtime.spawn_max_attempts, world_runtime.downlink_tick_budget_bytes,
       world_runtime.aggro_decay_per_s_bps, world_runtime.aggro_hysteresis_bps, world_runtime.leash_return_ms,
       world_runtime.stuck_detect_ms, world_runtime.repath_interval_ms, world_runtime.ai_decision_budget_per_tick,
-      world_runtime.body_radius_m, world_runtime.body_radius_monster_m]
+      world_runtime.body_radius_m, world_runtime.body_radius_monster_m, world_runtime.cast_input_buffer_ms,
+      world_runtime.dev_downlink_tick_budget_bytes, world_runtime.gm_spawn_max_count, world_runtime.gm_spawn_tuning_alive_max,
+      world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp, world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp]
     properties:
       world_runtime.tick_hz:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/hz
@@ -76,3 +78,27 @@ properties:
       world_runtime.body_radius_monster_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m
         properties: {value: {exclusiveMinimum: 0}}
+      # 手感与开发调试（P1-S07，DEC-2026-148）。占位，设计未给（ISS-171）。
+      # 施放输入缓冲（毫秒，0 为不缓冲）。
+      world_runtime.cast_input_buffer_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 0}}
+      # 开发、测试环境的单连接单 tick 下行上限，替代 downlink_tick_budget_bytes。
+      world_runtime.dev_downlink_tick_budget_bytes:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/bytes
+        properties: {value: {minimum: 1}}
+      # GM 调试的工程上限：单次刷怪数量，SetSpawnTuning 的存活上限与刷新时长倍率（定点，10000 为配置窗口）。
+      world_runtime.gm_spawn_max_count:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: monsters
+        properties: {value: {minimum: 1}}
+      world_runtime.gm_spawn_tuning_alive_max:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: monsters
+        properties: {value: {minimum: 1}}
+      world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ratio_fp
+        properties: {value: {minimum: 1}}
+      world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ratio_fp
+        properties: {value: {minimum: 1}}

@@ -95,7 +95,7 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 	s.Emit(t, wsync.Event{Subject: d.Target, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_DamageDealt{DamageDealt: &pb.DamageDealt{
 		EventId: s.fight.damageSeq, RootEventId: root, SourceEntityId: uint64(d.Attacker), TargetEntityId: uint64(d.Target),
 		SkillId: string(d.Skill), DamageType: d.DamageType, Critical: a.Critical, ShieldAbsorbed: a.Shielded, HpDamage: a.HPDamage,
-		TargetHpAfter: d.HPAfter, TargetShieldAfter: d.ShieldAfter, Lethal: a.Lethal}}}})
+		TargetHpAfter: d.HPAfter, TargetShieldAfter: d.ShieldAfter, Lethal: a.Lethal, HitWeight: s.hitWeight(d)}}}})
 	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: eventDamage, Class: telemetry.ClassDomain, OccurredUnixMs: int64(t.At),
 		ServerTick: t.Seq, TestMarked: marked || s.cfg.TestRange, Fields: []telemetry.Field{
 			telemetry.String("formula_version", a.FormulaVersion), telemetry.Int("raw", a.Raw), telemetry.Int("mitigated", a.Mitigated),

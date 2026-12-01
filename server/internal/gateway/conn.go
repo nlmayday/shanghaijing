@@ -239,6 +239,7 @@ func (c *conn) handshake(env *pb.Envelope) bool {
 		CharacterId:      strconv.FormatInt(claims.CharacterID, 10),
 		RequestTimeoutMs: int64(n.RequestTimeout), CorrectionThresholdMm: int64(c.g.cfg.CorrectionThreshold),
 		PathMaxPoints: c.g.cfg.PathMaxPoints, ResumeLastSeq: resumeSeq, ResumeSeqKnown: resumeKnown,
+		MoveBudget: moveBudget(c.g.cfg.AntiCheat),
 	}}})
 	c.g.log.Info(c.ctx(), "handshake accepted", append(c.attrs(), slog.String("client_build", req.GetClientBuild()))...)
 	return true

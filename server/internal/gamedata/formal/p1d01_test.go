@@ -31,8 +31,8 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 17 { // + body radii x2 (DEC-2026-141③)
-		t.Errorf("%d keys, want 17: %v", len(got), got)
+	if len(got) != 23 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07)
+		t.Errorf("%d keys, want 23: %v", len(got), got)
 	}
 	// Monster AI (DEC-2026-136①): the first three are design values (10§4:
 	// aggro decay 2% per second, switch hysteresis 10%, leash return after 3 s);

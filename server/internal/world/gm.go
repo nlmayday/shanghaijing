@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -141,6 +142,9 @@ func (s *Service) SpawnMonster(ctx context.Context, by port.GMCaller, req *pb.Sp
 	if !ok {
 		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN, "monster template %q", req.GetTemplateId())
 	}
+	if int64(req.GetCount()) > rt.rt.GMSpawnMaxCount {
+		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "count must be 1..%d (world_runtime.gm_spawn_max_count)", rt.rt.GMSpawnMaxCount)
+	}
 	return gmTask(ctx, in, func(t zone.Tick) (*pb.SpawnMonsterResponse, pb.ErrorCode) {
 		in.rec.gm(t, opSpawn, by, 0, req)
 		return rt.spawnOn(t, in.sc, tpl, req, by.SessionID)
@@ -168,6 +172,38 @@ func (rt *Runtime) spawnOn(t zone.Tick, sc *scene.Scene, tpl spawn.Template, req
 		res.EntityIds = append(res.EntityIds, uint64(p.ID))
 	}
 	return res, 0
+}
+
+// SetSpawnTuning implements gmapi.WorldDebugger (P1-S07, DEC-2026-147): a
+// debug build retunes a spawn pool of the instance in memory, within the
+// configured bounds (world_runtime.gm_spawn_tuning_*); formal builds
+// refuse it.
+func (s *Service) SetSpawnTuning(ctx context.Context, by port.GMCaller, req *pb.SetSpawnTuningRequest) (*pb.SetSpawnTuningResponse, error) {
+	rt := s.deps.Runtime
+	if rt == nil || !rt.debug {
+		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_DEBUG_DISABLED, "spawn tuning is off in this build")
+	}
+	alive, scale := int64(req.GetAliveLimit()), num.RatioFP(req.GetRespawnScaleRatioFp())
+	if alive > rt.rt.GMSpawnAliveMax || (scale != 0 && (scale < rt.rt.GMRespawnScaleMin || scale > rt.rt.GMRespawnScaleMax)) {
+		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "alive limit 0..%d, respawn scale 0 or %d..%d",
+			rt.rt.GMSpawnAliveMax, rt.rt.GMRespawnScaleMin, rt.rt.GMRespawnScaleMax)
+	}
+	in, err := s.gmInstance(by, req.GetMapInstanceId())
+	if err != nil {
+		return nil, err
+	}
+	return gmTask(ctx, in, func(zone.Tick) (*pb.SetSpawnTuningResponse, pb.ErrorCode) {
+		sp := in.sc.Spawner()
+		if sp == nil {
+			return nil, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN
+		}
+		got, ok := sp.Tune(req.GetPoolId(), int(alive), scale)
+		if !ok {
+			return nil, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN
+		}
+		return &pb.SetSpawnTuningResponse{PoolId: req.GetPoolId(), AliveLimit: uint32(got.AliveLimit),
+			RespawnScaleRatioFp: uint32(got.RespawnScale)}, 0
+	})
 }
 
 // scatter is the i-th place around c: c itself without a radius, else the

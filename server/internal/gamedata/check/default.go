@@ -21,6 +21,9 @@ const (
 	ExtraMapBake        = "CFG-X-MAP-BAKE"
 	// ExtraNetTimeouts: net.request_timeout_ms below net.disconnect_timeout_ms (DEC-2026-116).
 	ExtraNetTimeouts = "CFG-X-NET-TIMEOUTS"
+	// ExtraBasicTiming: a basic attack's windup plus recovery fits in its
+	// attack interval (P1-S07, DEC-2026-148②).
+	ExtraBasicTiming = "CFG-X-BASIC-TIMING"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -134,5 +137,7 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Run: checkMapRefs, Requires: requireMaps, Extra: true},
 		{ID: ExtraNetTimeouts, Title: "网络参数：请求超时 net.request_timeout_ms 小于断线判定 net.disconnect_timeout_ms（DEC-2026-116）",
 			Level: LevelBlocking, Domains: []string{"world"}, Run: checkNetTimeouts, Extra: true},
+		{ID: ExtraBasicTiming, Title: "普攻起手：门派普攻的提交时刻加后摇不超过普攻间隔下限，怪物技能不超过其阶层攻击间隔（DEC-2026-148②）",
+			Level: LevelBlocking, Domains: []string{"skill", "monster"}, Run: checkBasicTiming, Extra: true},
 	}
 }

@@ -1,7 +1,7 @@
 {
   "note": "技能表现试验页（#/dev/fx）的剑修技能几何，与 data/config/skill/skills.yaml 逐项相同（服务端测试 TestP1F03PlaygroundMatchesConfig 核对）：shape、radius（米）、angle（度）、windup_ms、range_m。center 是形状中心（self 自身，target 目标位置），pick 选近处还是远处的木桩为目标。",
   "skills": [
-    { "id": "qmj_a0", "shape": "SINGLE", "radius": null, "angle": null, "windupMs": 0, "rangeM": 2.2, "center": "target", "pick": "near" },
+    { "id": "qmj_a0", "shape": "SINGLE", "radius": null, "angle": null, "windupMs": 100, "rangeM": 2.2, "center": "target", "pick": "near" },
     { "id": "qmj_a1", "shape": "SECTOR", "radius": 2.5, "angle": 90, "windupMs": 250, "rangeM": 2.5, "center": "self", "pick": "near" },
     { "id": "qmj_a2", "shape": "SINGLE", "radius": null, "angle": null, "windupMs": 200, "rangeM": 6, "center": "target", "pick": "far" },
     { "id": "qmj_a3", "shape": "SECTOR", "radius": 3.5, "angle": 90, "windupMs": 350, "rangeM": 3.5, "center": "self", "pick": "near" },

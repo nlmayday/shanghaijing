@@ -38,3 +38,14 @@ params:
   # 占位，设计未给（DEC-2026-141③，ISS-169）：实体碰撞半径，位移类技能的落点停在目标身前一个碰撞半径处。玩家取 body_radius_m，怪物与木桩取 body_radius_monster_m。
   world_runtime.body_radius_m: {type: _m, value: 0.5}
   world_runtime.body_radius_monster_m: {type: _m, value: 0.5}
+  # 占位，设计未给（P1-S07，DEC-2026-148，ISS-171）：手感与开发调试。
+  # 施放输入缓冲：就绪前这么久之内到达的普攻与技能请求不拒绝，排队到就绪执行（前端 v0.1 请求的初值）。
+  world_runtime.cast_input_buffer_ms: {type: _ms, value: 150}
+  # 开发、测试环境的单连接单 tick 下行上限，替代上面的 downlink_tick_budget_bytes；取练功点 30 只怪不截断的值，正式值待 P1-D13 压测定。
+  # 实测（world/scene 的 TestDevDownlinkBudgetCarriesThirtyMonsters）：30 只怪围着玩家、一半走动一半同 tick 出手，单帧最大约 0.7 KB；取 4096 留足群体技能与多人同屏的余量。
+  world_runtime.dev_downlink_tick_budget_bytes: {type: _bytes, value: 4096}
+  # GM 调试上限（开发工具的工程上限，不是玩法数值）：单次刷怪数量；SetSpawnTuning 的存活上限与刷新时长倍率（定点，10000 为配置窗口）。
+  world_runtime.gm_spawn_max_count: {type: _count, value: 50}
+  world_runtime.gm_spawn_tuning_alive_max: {type: _count, value: 60}
+  world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp: {type: _ratio_fp, value: 500}
+  world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp: {type: _ratio_fp, value: 100000}

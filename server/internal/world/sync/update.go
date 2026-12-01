@@ -3,6 +3,7 @@ package sync
 import (
 	"slices"
 
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -51,10 +52,13 @@ func (s *Syncer) update(t Tick, e *entity.Entity, o *observer, chg []aoi.Event) 
 	if u.Correction != nil {
 		fixed += fieldSize(proto.Size(u.Correction))
 	}
+	// Every frame carries the server time (P1-S07): tag 7 and the varint.
+	fixed += 1 + protowire.SizeVarint(uint64(t.At))
 	s.moves(u, e, o, vis, chg, s.cfg.BudgetBytes-fixed)
 	if len(u.Entered) == 0 && len(u.Left) == 0 && len(u.Events) == 0 && len(u.Moves) == 0 && u.Correction == nil {
 		return nil
 	}
+	u.ServerTimeUnixMs = int64(t.At)
 	return u
 }
 

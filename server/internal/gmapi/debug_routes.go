@@ -10,8 +10,9 @@ import (
 
 // Engineering safety bounds for GM input (overflow and abuse guards, not
 // gameplay values; gameplay caps still apply in the attribute recompute).
+// The spawn count and the spawn tuning bounds are configuration
+// (world_runtime.gm_spawn_*), checked by the world (P1-S07).
 const (
-	maxSpawnCount   = 50
 	maxStatValue    = 1_000_000_000_000
 	maxDummyValue   = 1_000_000_000_000
 	maxIDText       = 64
@@ -31,6 +32,7 @@ func (s *DebugServer) buildRoutes() map[string]handler {
 		"SwitchManual":       unary(func() *pb.SwitchManualRequest { return &pb.SwitchManualRequest{} }, checkSwitch, w.SwitchManual),
 		"OpenRange":          unary(func() *pb.OpenRangeRequest { return &pb.OpenRangeRequest{} }, checkOpenRange, w.OpenRange),
 		"CloseRange":         unary(func() *pb.CloseRangeRequest { return &pb.CloseRangeRequest{} }, checkCloseRange, w.CloseRange),
+		"SetSpawnTuning":     unary(func() *pb.SetSpawnTuningRequest { return &pb.SetSpawnTuningRequest{} }, checkSpawnTuning, w.SetSpawnTuning),
 		"SubscribeCombatLog": s.subscribeCombatLog,
 		"GetDamagePerSecond": s.damagePerSecond,
 	}
@@ -77,12 +79,25 @@ func checkSpawn(r *pb.SpawnMonsterRequest) (string, error) {
 	switch {
 	case !idText(r.GetTemplateId()):
 		return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN, "template_id is required")
-	case r.GetCount() == 0 || r.GetCount() > maxSpawnCount:
-		return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "count must be 1..%d", maxSpawnCount)
+	case r.GetCount() == 0:
+		return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "count must be at least 1")
 	case r.GetPosition() == nil:
 		return t, invalid("position is required")
 	}
 	return t, nil
+}
+
+// checkSpawnTuning needs an instance and a pool; the bounds are the
+// world's (configuration, P1-S07).
+func checkSpawnTuning(r *pb.SetSpawnTuningRequest) (string, error) {
+	t, err := instanceText(r.GetMapInstanceId())
+	if err != nil {
+		return t, err
+	}
+	if !idText(r.GetPoolId()) {
+		return t, invalid("pool_id is required")
+	}
+	return t + " pool:" + r.GetPoolId(), nil
 }
 
 func checkDummy(r *pb.PlaceDummyRequest) (string, error) {

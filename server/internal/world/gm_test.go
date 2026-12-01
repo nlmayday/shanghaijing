@@ -115,6 +115,54 @@ func TestGMSpawnAndDummy(t *testing.T) {
 	}
 }
 
+// SetSpawnTuning (P1-S07) retunes a pool of the instance within the
+// configured GM bounds (world_runtime.gm_spawn_tuning_*); one SpawnMonster
+// is bounded by gm_spawn_max_count; a formal build refuses both.
+func TestGMSetSpawnTuning(t *testing.T) {
+	h := newGMHarness(t)
+	tune := func(h *harness, pool string, alive, scale uint32) (*pb.SetSpawnTuningResponse, error) {
+		return await(h, func() (*pb.SetSpawnTuningResponse, error) {
+			return h.s.SetSpawnTuning(context.Background(), gmA, &pb.SetSpawnTuningRequest{MapInstanceId: "w01#1", PoolId: pool,
+				AliveLimit: alive, RespawnScaleRatioFp: scale})
+		})
+	}
+	res, err := tune(h, "qingqiu_train_dev", 30, 5000)
+	if err != nil || res.GetPoolId() != "qingqiu_train_dev" || res.GetAliveLimit() != 30 || res.GetRespawnScaleRatioFp() != 5000 {
+		t.Fatalf("tune %v %v", res, err)
+	}
+	h.steps(2)
+	h.onLoop(char, func(zone.Tick) {
+		st, ok := h.s.instances["w01"].sc.Spawner().Stats("qingqiu_train_dev")
+		if !ok || st.Alive+st.Pending != 30 {
+			t.Errorf("pool after tuning %+v", st)
+		}
+	})
+	for _, c := range []struct {
+		pool         string
+		alive, scale uint32
+		want         pb.ErrorCode
+	}{
+		{"nope", 5, 0, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN},
+		{"qingqiu_train_dev", 61, 0, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
+		{"qingqiu_train_dev", 0, 400, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
+		{"qingqiu_train_dev", 0, 100_001, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
+	} {
+		if _, err := tune(h, c.pool, c.alive, c.scale); port.CodeOf(err) != c.want {
+			t.Errorf("%s alive %d scale %d: %v, want %v", c.pool, c.alive, c.scale, err, c.want)
+		}
+	}
+	if _, err := await(h, func() (*pb.SpawnMonsterResponse, error) {
+		return h.s.SpawnMonster(context.Background(), gmA, &pb.SpawnMonsterRequest{MapInstanceId: "w01#1", TemplateId: "m101", Count: 51,
+			Position: &pb.Vec2{XMm: 26_000, YMm: 26_000}})
+	}); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE {
+		t.Fatalf("51 monsters (gm_spawn_max_count 50): %v", err)
+	}
+	formalH := newHarness(t, newMemStore(), epoch)
+	if _, err := tune(formalH, "qingqiu_train_dev", 30, 0); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_GM_DEBUG_DISABLED {
+		t.Fatalf("formal build: %v", err)
+	}
+}
+
 // SetAttributes is the GM attribute provider: the panel is recomputed
 // from all sources (never reversed); replace_all with nothing restores the
 // original panel; ending the GM session drops it.

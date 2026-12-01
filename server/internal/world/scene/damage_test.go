@@ -64,6 +64,7 @@ func TestSceneSettlesDamage(t *testing.T) {
 	r, log := newDamageRig(t)
 	_, b, _ := combatKit(t)
 	r.tick(r.submit("qmj_a0", r.dummy.ID))
+	r.ticks(5) // 100 ms windup and 150 ms recovery (DEC-2026-148⑥)
 	frames := r.fr.take()
 	_, res := castEvents(frames)
 	if res == nil {
@@ -115,6 +116,7 @@ func TestSceneCombatState(t *testing.T) {
 		t.Fatal("in combat before any event")
 	}
 	r.tick(r.submit("qmj_a0", r.dummy.ID))
+	r.ticks(2) // the hit lands at the end of the 100 ms windup (DEC-2026-148⑥)
 	hitAt := r.at()
 	if !r.sc.InCombat(r.pl) {
 		t.Fatal("not in combat after hitting a monster")
@@ -137,7 +139,8 @@ func TestSceneCombatState(t *testing.T) {
 		t.Fatal("still in combat 5 s after the last event")
 	}
 	end := r.ev.named("combat.session.ended")
-	if len(end) != 1 || field(end[0], "duration_ms").Int != 5000 || field(end[0], "end_reason").Str != "OUT_OF_COMBAT" ||
+	// The session began at the cast start, its last event is the hit 100 ms later.
+	if len(end) != 1 || field(end[0], "duration_ms").Int != 5000+100 || field(end[0], "end_reason").Str != "OUT_OF_COMBAT" ||
 		field(end[0], "combat_id").Int != field(st[0], "combat_id").Int {
 		t.Fatalf("session ended %+v", end)
 	}

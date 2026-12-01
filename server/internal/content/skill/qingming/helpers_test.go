@@ -237,14 +237,15 @@ func pveWindow(t *testing.T) num.Millis {
 }
 
 // basicHit waits for the basic attack to be ready, swings it at target and
-// runs the tick that settles it.
+// runs the ticks up to the one that settles it (its windup, DEC-2026-148⑥);
+// a skill cast next cuts its recovery short (DEC-2026-150).
 func basicHit(t *testing.T, f combattest.Fixture, me, target api.EntityID) {
 	t.Helper()
 	if wait := f.CooldownEnd(me, "qmj_a0") - f.Now(); wait > 0 {
 		f.Advance(wait)
 	}
 	f.Cast(me, "qmj_a0", combattest.Aim{Target: target})
-	f.Advance(tick(t))
+	f.Advance(max(configRow(t, "qmj_a0").ms(t, "commit_at_ms"), tick(t)))
 }
 
 // formFlaw swings basic attacks at target until it carries 破绽, at most

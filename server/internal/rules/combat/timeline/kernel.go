@@ -377,6 +377,13 @@ func (u *unit) casting(id build.SkillID) bool {
 	return slices.ContainsFunc(u.casts, func(c *cast) bool { return c.c.SkillID == id })
 }
 
+// basicRecovery reports a unit whose only cast is its basic attack past the
+// commit point: another skill may start and cut that recovery short
+// (DEC-2026-150). Only one-cast-at-a-time policies ask.
+func (u *unit) basicRecovery() bool {
+	return len(u.casts) == 1 && u.casts[0].basic && u.casts[0].st.Committed
+}
+
 // choose starts casts. Normally one cast at a time: the first ready skill by
 // policy, else the basic attack. With IgnoreWindupGaps (the static
 // comparison mode) every ready skill and the basic attack start on their
@@ -387,7 +394,8 @@ func (r *runState) choose(u *unit, t num.Millis) {
 		return
 	}
 	free := u.c.Policy.IgnoreWindupGaps
-	if !free && len(u.casts) > 0 {
+	recovering := u.basicRecovery()
+	if !free && len(u.casts) > 0 && !recovering {
 		return
 	}
 	for _, c := range candidates(u.c) {
@@ -396,6 +404,9 @@ func (r *runState) choose(u *unit, t num.Millis) {
 		}
 		if free {
 			c.Windup, c.CommitAt = 0, 0 // the comparison mode ignores windups entirely
+		}
+		if recovering {
+			u.casts = u.casts[:0] // the skill cuts the basic attack's recovery (DEC-2026-150)
 		}
 		u.casts = append(u.casts, &cast{c: c, st: skill.StartCast(c, t)})
 		r.emit(Event{At: t, Kind: EventCast, Source: u.c.ID, Skill: c.SkillID})

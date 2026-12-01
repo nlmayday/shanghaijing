@@ -45,6 +45,9 @@ type Request struct {
 	HasPoint  bool
 	Facing    uint32
 	HasFacing bool
+	// Auto: the server starts this basic attack for the player's auto
+	// attack (P1-S07); it carries no client sequence and moves none.
+	Auto bool
 }
 
 // Outcome is what happened to a cast in one call.
@@ -71,6 +74,10 @@ type Machine struct {
 	root  uint64
 	cands []hit.Cand // reused hit candidates
 	picks []hit.Cand // reused selection
+	// cut is the basic attack whose recovery the latest Submit cut short
+	// (DEC-2026-150), until TakeCut.
+	cut    Outcome
+	hasCut bool
 }
 
 // New returns a machine over book.
@@ -88,7 +95,7 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	switch {
 	case !e.Alive:
 		return pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD
-	case e.Kind == entity.Player && r.Seq <= e.CastSeq:
+	case e.Kind == entity.Player && !r.Auto && r.Seq <= e.CastSeq:
 		return pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION
 	}
 	en, ok := m.book.Entry(r.Skill)
@@ -98,7 +105,8 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	if code := m.usable(w, e, en); code != 0 {
 		return code
 	}
-	if e.Cast.Active || e.Action != entity.ActionFree {
+	cut := cutsRecovery(e, en)
+	if (e.Cast.Active || e.Action != entity.ActionFree) && !cut {
 		return pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED
 	}
 	if code := m.ready(w, e, en, r, now); code != 0 {
@@ -115,6 +123,11 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 		if code := g.Validate(e, en, r, tgt, m.root+1, now); code != 0 {
 			return code
 		}
+	}
+	if cut {
+		m.cut = Outcome{End: true, Result: pb.CastOutcome_CAST_OUTCOME_COMMITTED}
+		m.finish(e, &m.cut)
+		m.hasCut = true
 	}
 	m.start(w, e, en, r, tgt, now)
 	return 0
@@ -250,7 +263,7 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 			e.Cast.Watched = append(e.Cast.Watched, c.ID)
 		}
 	}
-	if e.Kind == entity.Player {
+	if e.Kind == entity.Player && !r.Auto {
 		e.CastSeq = r.Seq
 	}
 	if e.Kind != entity.Player && e.Combat.Interval > 0 {
@@ -259,7 +272,7 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 		e.BasicReady = now + e.Combat.Interval
 	}
 	if en.Basic {
-		e.BasicReady = now + skill.BasicInterval(m.book.skill, k.Cooldown, num.BPS(stat(e, attr.StatAttackSpeed)), 0)
+		e.BasicReady = now + m.BasicInterval(e, k)
 	}
 	// An instant cast (no windup, no recovery) ends in this tick's timeline
 	// phase and does not stop the caster's movement.

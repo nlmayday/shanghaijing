@@ -221,3 +221,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	g.stats.Connections.Add(1)
 	go c.run()
 }
+
+// moveBudget is the handshake's copy of the move budget parameters of
+// anti_cheat_rules (P1-S07): the client tunes its prediction with them.
+func moveBudget(ac bind.AntiCheat) *pb.MoveBudget {
+	return &pb.MoveBudget{ToleranceRatioFp: int64(ac.MoveTolerance), BucketWindowMs: int64(ac.MoveBucketWindow),
+		BucketSlackMm: int64(ac.MoveBucketSlack), LagThresholdMs: int64(ac.LagThreshold)}
+}

@@ -136,8 +136,12 @@ func TestCooldownAtCommitWithFloors(t *testing.T) {
 	if gap != skill.BasicInterval(p, b.Contract.Cooldown, 1_000_000, 0) || gap < p.BasicIntervalFloor {
 		t.Errorf("basic interval %d, floor %d", gap, p.BasicIntervalFloor)
 	}
-	m.Step(w, c, at+50)
-	if code := m.Submit(w, c, target(3, "qmj_a0"), at+100); code != pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN {
+	end := at + 50 + b.Contract.CommitAt + b.Contract.Recovery // the basic attack's windup and recovery (DEC-2026-148②)
+	m.Step(w, c, end)
+	if c.Cast.Active || end >= c.BasicReady {
+		t.Fatalf("basic attack still casting at %d or interval %d not longer than its cast", end, gap)
+	}
+	if code := m.Submit(w, c, target(3, "qmj_a0"), end); code != pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN {
 		t.Errorf("basic attack inside its interval: %v", code)
 	}
 }

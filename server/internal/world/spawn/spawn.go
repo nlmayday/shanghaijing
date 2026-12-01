@@ -70,6 +70,7 @@ type pool struct {
 	bucket  num.Millis   // start of the budget hour
 	used    int64        // spawns in that hour
 	events  uint64       // RNG_GEN events drawn
+	scale   num.RatioFP  // respawn window scale of a dev tuning; 0 = 1.0 (P1-S07)
 }
 
 // Spawner runs the pools of one map.
@@ -152,7 +153,7 @@ func (s *Spawner) Step(now num.Millis, ents *entity.Table) {
 
 // reap drops the pool's dead monsters and schedules their replacements.
 func (s *Spawner) reap(p *pool, now num.Millis, ents *entity.Table) {
-	kept := p.alive[:0]
+	kept, dead := p.alive[:0], 0
 	for _, id := range p.alive {
 		e, ok := ents.Get(id)
 		if ok && e.Alive {
@@ -162,15 +163,29 @@ func (s *Spawner) reap(p *pool, now num.Millis, ents *entity.Table) {
 		if ok {
 			ents.Remove(id)
 		}
-		p.pending = append(p.pending, now+s.window(p))
+		dead++
 	}
 	p.alive = kept
+	// A replacement is owed per death while the pool is under its limit
+	// (always, unless a dev tuning lowered the limit, P1-S07).
+	for range min(dead, p.def.AliveLimit-len(p.alive)-len(p.pending)) {
+		p.pending = append(p.pending, now+s.window(p))
+	}
 }
 
-// window draws a respawn delay in [Lo, Hi] (RNG_GEN).
+// window draws a respawn delay in [Lo, Hi] (RNG_GEN), scaled by a dev
+// tuning's respawn scale (floored).
 func (s *Spawner) window(p *pool) num.Millis {
 	w := p.def.Window
-	return w.Lo + num.Millis(s.stream(p).Uint64N(uint64(w.Hi-w.Lo)+1))
+	d := w.Lo + num.Millis(s.stream(p).Uint64N(uint64(w.Hi-w.Lo)+1))
+	if p.scale <= 0 || p.scale == num.RatioOne {
+		return d
+	}
+	v, err := p.scale.Apply(int64(d), num.Floor)
+	if err != nil {
+		return d
+	}
+	return num.Millis(v)
 }
 
 // stream is the next RNG_GEN stream of p: one generation event per draw
