@@ -20,6 +20,15 @@ const (
 )
 
 func (s *DebugServer) buildRoutes() map[string]handler {
+	routes := s.worldRoutes()
+	if s.cfg.Bots != nil {
+		routes["ProvisionBotAccounts"] = unary(func() *pb.ProvisionBotAccountsRequest { return &pb.ProvisionBotAccountsRequest{} },
+			checkProvisionBots, s.provisionBots)
+	}
+	return routes
+}
+
+func (s *DebugServer) worldRoutes() map[string]handler {
 	w := s.cfg.World
 	return map[string]handler{
 		"SpawnMonster":       unary(func() *pb.SpawnMonsterRequest { return &pb.SpawnMonsterRequest{} }, checkSpawn, w.SpawnMonster),

@@ -331,6 +331,10 @@ F shj.v1.BandCycle 6 enhancement_share_bps optional int32 -
 F shj.v1.BandCycle 7 enhancement_share_min_bps optional int32 -
 F shj.v1.BandCycle 8 enhancement_share_max_bps optional int32 -
 F shj.v1.BandCycle 9 sources repeated shj.v1.SourceShare -
+F shj.v1.BotAccountResult 1 account_name optional string -
+F shj.v1.BotAccountResult 2 created optional bool -
+F shj.v1.BotAccountSpec 1 account_name optional string -
+F shj.v1.BotAccountSpec 2 password optional string -
 F shj.v1.BudgetAdjustment 1 order optional int32 -
 F shj.v1.BudgetAdjustment 2 action optional shj.v1.BudgetAdjustmentAction -
 F shj.v1.BudgetAdjustment 3 affix_index optional int32 -
@@ -1024,6 +1028,8 @@ F shj.v1.ProbabilityEstimate 5 observed_micro optional int64 -
 F shj.v1.ProbabilityEstimate 6 ci_low_micro optional int64 -
 F shj.v1.ProbabilityEstimate 7 ci_high_micro optional int64 -
 F shj.v1.ProbabilityEstimate 8 within_ci optional bool -
+F shj.v1.ProvisionBotAccountsRequest 1 accounts repeated shj.v1.BotAccountSpec -
+F shj.v1.ProvisionBotAccountsResponse 1 results repeated shj.v1.BotAccountResult -
 F shj.v1.QualityProbability 1 quality_id optional string -
 F shj.v1.QualityProbability 2 probability_micro optional int64 -
 F shj.v1.QueryCombatMatrixRequest 1 ctx optional shj.v1.CalcContext -
@@ -1398,6 +1404,8 @@ T shj.v1.AutoAttack world_combat.proto
 T shj.v1.AutoAttackStopReason world_combat.proto
 T shj.v1.AutoAttackStopped world_combat.proto
 T shj.v1.BandCycle gm_calc_sim.proto
+T shj.v1.BotAccountResult gm.proto
+T shj.v1.BotAccountSpec gm.proto
 T shj.v1.BudgetAdjustment gm_calc_item.proto
 T shj.v1.BudgetAdjustmentAction gm_calc_item.proto
 T shj.v1.BuildBand gm_calc_types.proto
@@ -1566,6 +1574,8 @@ T shj.v1.ProbabilityEstimate gm_calc_item.proto
 T shj.v1.ProductionOp gm_calc_item.proto
 T shj.v1.ProductionRejectReason gm_calc_item.proto
 T shj.v1.ProtocolVersion common.proto
+T shj.v1.ProvisionBotAccountsRequest gm.proto
+T shj.v1.ProvisionBotAccountsResponse gm.proto
 T shj.v1.QualityProbability gm_calc_item.proto
 T shj.v1.QueryCombatMatrixRequest gm_calc_sim.proto
 T shj.v1.QueryCombatMatrixResponse gm_calc_sim.proto

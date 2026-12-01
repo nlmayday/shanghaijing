@@ -49,6 +49,8 @@ service GmDebugService {
   rpc CloseRange(CloseRangeRequest) returns (CloseRangeResponse);
   // 开发环境调刷新池存活上限与刷新快慢（P1-S07，只在 dev、test 生效）。
   rpc SetSpawnTuning(SetSpawnTuningRequest) returns (SetSpawnTuningResponse);
+  // 批量建压测机器人账号（DEC-2026-142①，ISS-166；只在 dev、test 装配）。
+  rpc ProvisionBotAccounts(ProvisionBotAccountsRequest) returns (ProvisionBotAccountsResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -320,4 +322,34 @@ message SetSpawnTuningResponse {
   string pool_id = 1;
   uint32 alive_limit = 2;
   uint32 respawn_scale_ratio_fp = 3;
+}
+
+// 一个要建的机器人账号。账号名必须以 bot_ 开头（规范化后判断），口令照常过口令规则。
+message BotAccountSpec {
+  string account_name = 1;
+  string password = 2;
+}
+
+// 压测脚本（shj-bot provision）→ 服务端（HTTP）：批量建机器人账号，绕过按 IP 的注册限流
+// （DEC-2026-142①，ISS-166）。只在 dev、test 装配；staging、production 不装配这个入口，
+// 装配时拒绝启动，账号服务内部也拒绝正式环境。需要 GM 口令与内网限制，同其他 GM 命令。
+// 账号名已存在算成功（created=false），便于中断后重试；其余按注册规则校验，
+// 遇到第一个失败即返回该错误，前面已建的保留。单次最多 200 个。
+// 建出的账号以 bot_ 前缀标识为测试来源，不得进市场、不得与正式资产交互（AGENTS.md §4）。
+// 失败：GM_DEBUG_DISABLED、GM_VALUE_OUT_OF_RANGE（数量）、INVALID_ARGUMENT（前缀）、
+// ACCOUNT_NAME_LENGTH、ACCOUNT_NAME_CHARSET、口令规则对应的错误码。
+message ProvisionBotAccountsRequest {
+  repeated BotAccountSpec accounts = 1;
+}
+
+// 一个账号的结果。
+message BotAccountResult {
+  string account_name = 1;
+  // true 本次新建；false 已存在。
+  bool created = 2;
+}
+
+// 服务端 → 压测脚本（HTTP）：按请求顺序返回。
+message ProvisionBotAccountsResponse {
+  repeated BotAccountResult results = 1;
 }
