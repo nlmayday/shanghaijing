@@ -113,13 +113,10 @@ describe("世界装配：状态层、预测器与输入", () => {
     expect(Math.hypot((v?.x ?? 0) - 15, (v?.y ?? 0) - 7)).toBeLessThan(0.3);
   });
 
-  it("点超距怪物：第一次只选中，第二次追击，走到合法距离后提交普攻", () => {
+  it("PC 点超距怪物一次：选中并追击，走到合法距离后提交普攻（P1-C18 clickToAttack）", () => {
     const { c, sent, step } = setup([appearance(7n, 12000, 12500)]);
     c.combat.clickEntity(7n);
-    expect(c.combat.state()).toEqual({ selected: 7n, chasing: false });
-    expect(cases(sent)).not.toContain("skillSubmit");
-    c.combat.clickEntity(7n);
-    expect(c.combat.state().chasing).toBe(true);
+    expect(c.combat.state()).toEqual({ selected: 7n, chasing: true });
     for (let i = 0; i < 400 && !cases(sent).includes("skillSubmit"); i += 1) step(50);
     const submit = sent.find((p) => p.case === "skillSubmit");
     expect(submit?.case === "skillSubmit" ? submit.value.targetEntityId : 0n).toBe(7n);

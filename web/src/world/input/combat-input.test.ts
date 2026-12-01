@@ -8,7 +8,7 @@ const MON = 10n;
 const OTHER = 11n;
 const RANGE = 2000;
 
-function setup() {
+function setup(over: { clickToAttack?: boolean } = {}) {
   const entities = new Map<bigint, Targetable>();
   const put = (id: bigint, kind: EntityKind, x: number, life = LifeState.ALIVE): void => {
     entities.set(id, { id, kind, lifeState: life, position: { xMm: x, yMm: 0 } });
@@ -22,7 +22,7 @@ function setup() {
   const states: CombatInputState[] = [];
   let stops = 0;
   const input = createCombatInput({
-    config: { repathDistanceMm: 1000, resubmitMs: 500 },
+    config: { repathDistanceMm: 1000, resubmitMs: 500, clickToAttack: over.clickToAttack ?? false },
     entities: () => entities,
     selfPosition: () => self,
     isSelfBusy: () => busy,
@@ -149,6 +149,38 @@ describe("选怪与追击", () => {
     s.input.cancelTarget();
     expect(s.input.state()).toEqual({ selected: null, chasing: false });
     expect(s.stops()).toBe(1);
+  });
+});
+
+describe("PC 点怪即攻击（clickToAttack，P1-C18）", () => {
+  it("左键点一次怪：选中并立刻走近，进入距离后持续普攻", () => {
+    const s = setup({ clickToAttack: true });
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: true });
+    expect(s.moves).toEqual([{ xMm: 10000, yMm: 0 }]);
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.tick(100);
+    s.input.tick(700);
+    expect(s.attacks.map((a) => a.targetEntityId)).toEqual([MON, MON]);
+  });
+
+  it("点到其他玩家仍只选中，不攻击", () => {
+    const s = setup({ clickToAttack: true });
+    s.input.clickEntity(OTHER);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: OTHER, chasing: false });
+    expect(s.attacks).toHaveLength(0);
+  });
+
+  it("追击中点同一只怪不重置节奏（不重复提交）", () => {
+    const s = setup({ clickToAttack: true });
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    s.input.clickEntity(MON);
+    s.input.tick(100);
+    expect(s.attacks).toHaveLength(1);
   });
 });
 

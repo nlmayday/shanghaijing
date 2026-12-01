@@ -18,7 +18,10 @@ function setup(pick: bigint | null) {
     skillKeys: ["Digit1", "Digit2", "Digit3"],
     skillKey: (index, pointer) => calls.push(`skill:${index}:${pointer === null ? "none" : `${pointer.x},${pointer.y}`}`),
     cancelTarget: () => calls.push("cancel"),
+    cancelKeys: ["Escape"],
     directMove: () => calls.push("direct"),
+    rightCast: (pointer) => calls.push(`right:${pointer.x},${pointer.y}`),
+    hover: (id) => calls.push(`hover:${id === null ? "none" : id}`),
   };
   const input = createMoveInput({ now: () => 0, emit: (i) => intents.push(i) });
   const unbind = bindDom({
@@ -52,12 +55,34 @@ describe("DOM 输入接选怪", () => {
     s.unbind();
   });
 
-  it("右键取消目标；攻击键与方向键各走各的", () => {
+  it("右键对鼠标位置放当前技能（PC，P1-C18），不产生移动意图；Esc 取消目标", () => {
     const s = setup(null);
     s.mouse("pointerdown", 2);
+    s.mouse("pointerup", 2);
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
+    expect(s.calls).toEqual(["right:5,5", "cancel"]);
+    expect(s.intents).toHaveLength(0);
+    s.unbind();
+  });
+
+  it("攻击键与方向键各走各的", () => {
+    const s = setup(null);
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW" }));
-    expect(s.calls).toEqual(["cancel", "attack", "direct"]);
+    expect(s.calls).toEqual(["attack", "direct"]);
+    s.unbind();
+  });
+
+  it("没按键时移动鼠标：报告悬停的实体；移到空处报告 null，相同结果不重复报告", () => {
+    const s = setup(7n);
+    const move = (): void => {
+      s.host.dispatchEvent(Object.assign(new Event("pointermove", { bubbles: true }), { pointerType: "mouse", pointerId: 1, clientX: 9, clientY: 9 }));
+    };
+    move();
+    move();
+    expect(s.calls).toEqual(["hover:7"]);
+    s.host.dispatchEvent(new Event("pointerleave"));
+    expect(s.calls).toEqual(["hover:7", "hover:none"]);
     s.unbind();
   });
 });
@@ -79,7 +104,7 @@ describe("DOM 输入接技能快捷键（一次输入一次意图）", () => {
     s.unbind();
   });
 
-  it("三个键对应三个技能位；别的按键不触发", () => {
+  it("键位按技能位顺序；别的按键不触发", () => {
     const s = setup(null);
     key("keydown", "Digit1");
     key("keydown", "Digit3");

@@ -142,6 +142,17 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     return screenToWorld(l.sx, l.sy, 0);
   };
 
+  let armedIndex = 0;
+  /** 对鼠标位置放第 index 个门派技能位；该位没有技能返回 false。 */
+  const castSkillAt = (index: number, pointer: { readonly x: number; readonly y: number } | null): boolean => {
+    const self = feed.store.get().self;
+    const id = self === null ? undefined : classSkillIdAt(self, index);
+    if (self === null || id === undefined) return false;
+    const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, skillDisplayOf(self, id).rangeM);
+    controller.skills.cast(id, aim);
+    return true;
+  };
+
   const unbind = bindDom({
     host,
     input: controller.moveInput,
@@ -159,16 +170,19 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       attackKeys: combatConfig.attackKeys,
       skillKeys: combatConfig.skillKeys,
       skillKey: (index, pointer) => {
-        const self = feed.store.get().self;
-        const id = self === null ? undefined : classSkillIdAt(self, index);
-        if (id === undefined) return;
-        const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, skillDisplayOf(self, id).rangeM);
-        controller.skills.cast(id, aim);
+        if (castSkillAt(index, pointer)) armedIndex = index;
       },
       clickEntity: (id) => controller.combat.clickEntity(id),
       attackKey: () => controller.combat.attackKey(),
       cancelTarget: () => controller.combat.cancelTarget(),
+      cancelKeys: combatConfig.cancelKeys,
       directMove: () => controller.combat.directMove(),
+      // 右键放“当前技能”：最近一次用快捷键放过的技能位，默认第一个门派技能（P1-C18）。
+      rightCast: (pointer) => void castSkillAt(armedIndex, pointer),
+      // 悬停：鼠标变手形；场景描边高亮接口到位后再接。
+      hover: (id) => {
+        host.style.cursor = id === null ? "" : "pointer";
+      },
     },
   });
 
