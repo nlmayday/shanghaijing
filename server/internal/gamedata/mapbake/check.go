@@ -71,6 +71,7 @@ func (c *checker) geometry() {
 			}
 		}
 	}
+	c.ground()
 	type spot struct {
 		id string
 		p  Pt
@@ -88,6 +89,26 @@ func (c *checker) geometry() {
 	for _, s := range spots {
 		if !c.inMap(s.p) {
 			c.add(CheckGeometry, s.id, "centre (%d, %d) mm is outside the map", s.p.X, s.p.Y)
+		}
+	}
+}
+
+// ground: the ground layer's polygons are simple and every polygon vertex and
+// path point lies within the map (DEC-2026-149). Material and width are
+// checked at parse time.
+func (c *checker) ground() {
+	g := c.m.Ground
+	if g == nil {
+		return
+	}
+	for _, a := range g.Areas {
+		c.polygon(CheckGround, "ground", a.Polygon)
+	}
+	for i, pa := range g.Paths {
+		for j, p := range pa.Points {
+			if !c.inMap(p) {
+				c.add(CheckGround, "ground", "path %d point %d (%d, %d) mm is outside the map", i, j, p.X, p.Y)
+			}
 		}
 	}
 }

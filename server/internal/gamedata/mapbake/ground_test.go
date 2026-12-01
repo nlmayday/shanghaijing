@@ -1,0 +1,143 @@
+package mapbake
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+// DEC-2026-149: the optional ground layer of a map source. The bake carries
+// it as written for the client to tile; nothing on the server reads it.
+
+const groundOK = `ground:
+  default: grass
+  areas:
+    - {material: stone, polygon: [[1, 1], [1, 5], [5, 5], [5, 1]]}
+  paths:
+    - {material: dirt, width_m: 3.5, points: [[14, 14], [20, 14], [20, 30]]}
+`
+
+func withGround(t *testing.T, ground string) string {
+	t.Helper()
+	return edit(t, baseMap, "blockers:\n", ground+"blockers:\n")
+}
+
+type groundProduct struct {
+	Ground *struct {
+		Default string `json:"default"`
+		Areas   []struct {
+			Material string     `json:"material"`
+			Polygon  [][2]int64 `json:"polygon_mm"`
+		} `json:"areas"`
+		Paths []struct {
+			Material string     `json:"material"`
+			Width    int64      `json:"width_mm"`
+			Points   [][2]int64 `json:"points_mm"`
+		} `json:"paths"`
+	} `json:"ground"`
+	NavmeshVersion int64 `json:"navmesh_version"`
+}
+
+func bakeGround(t *testing.T, src string) (groundProduct, []byte) {
+	t.Helper()
+	res, err := Bake([]byte(src), Rules{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p groundProduct
+	if err := json.Unmarshal(res.Bake, &p); err != nil {
+		t.Fatal(err)
+	}
+	return p, res.Bake
+}
+
+func TestGroundCarriedIntoProduct(t *testing.T) {
+	p, _ := bakeGround(t, withGround(t, groundOK))
+	if p.Ground == nil {
+		t.Fatal("product has no ground layer")
+	}
+	g := p.Ground
+	if g.Default != "grass" || len(g.Areas) != 1 || len(g.Paths) != 1 {
+		t.Fatalf("ground %+v", g)
+	}
+	// Source is clockwise; polygons are normalised counter-clockwise like the others (first vertex kept).
+	if g.Areas[0].Material != "stone" || len(g.Areas[0].Polygon) != 4 || g.Areas[0].Polygon[0] != [2]int64{1000, 1000} ||
+		g.Areas[0].Polygon[1] != [2]int64{5000, 1000} {
+		t.Errorf("area %+v", g.Areas[0])
+	}
+	pa := g.Paths[0]
+	if pa.Material != "dirt" || pa.Width != 3500 || len(pa.Points) != 3 || pa.Points[2] != [2]int64{20000, 30000} {
+		t.Errorf("path %+v", pa)
+	}
+}
+
+func TestGroundDefaultsToGrass(t *testing.T) {
+	p, _ := bakeGround(t, withGround(t, "ground:\n  paths:\n    - {material: dirt, width_m: 2, points: [[14, 14], [20, 14]]}\n"))
+	if p.Ground == nil || p.Ground.Default != "grass" {
+		t.Fatalf("ground %+v, want default grass", p.Ground)
+	}
+}
+
+// Without a ground layer the product has no ground key (existing hashes stay);
+// with one, the content hash moves but the navmesh version does not (the
+// layer is not geometry).
+func TestGroundChangesHashNotNavmesh(t *testing.T) {
+	plain, plainBytes := bakeGround(t, baseMap)
+	if plain.Ground != nil {
+		t.Fatal("map without ground got a ground key")
+	}
+	withG, withBytes := bakeGround(t, withGround(t, groundOK))
+	if string(plainBytes) == string(withBytes) {
+		t.Fatal("ground layer does not reach the content hash")
+	}
+	if plain.NavmeshVersion != withG.NavmeshVersion {
+		t.Errorf("navmesh_version %d vs %d", plain.NavmeshVersion, withG.NavmeshVersion)
+	}
+}
+
+func TestGroundDoesNotTouchTheGrid(t *testing.T) {
+	var a, b struct {
+		Grid map[string]any `json:"grid"`
+	}
+	_, x := bakeGround(t, baseMap)
+	_, y := bakeGround(t, withGround(t, groundOK))
+	if err := json.Unmarshal(x, &a); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(y, &b); err != nil {
+		t.Fatal(err)
+	}
+	ja, _ := json.Marshal(a.Grid)
+	jb, _ := json.Marshal(b.Grid)
+	if string(ja) != string(jb) {
+		t.Error("ground layer changed the navigation grid")
+	}
+}
+
+func TestGroundChecks(t *testing.T) {
+	cases := []struct {
+		name, ground string
+	}{
+		{"area vertex outside the map", "ground:\n  areas:\n    - {material: stone, polygon: [[50, 50], [70, 50], [70, 55]]}\n"},
+		{"path point outside the map", "ground:\n  paths:\n    - {material: dirt, width_m: 3, points: [[10, 10], [61, 10]]}\n"},
+		{"self-intersecting area", "ground:\n  areas:\n    - {material: stone, polygon: [[1, 1], [5, 5], [5, 1], [1, 5]]}\n"},
+	}
+	for _, c := range cases {
+		is := Check(mustParse(t, withGround(t, c.ground)), Rules{})
+		if !hasIssue(is, CheckGround, "ground") {
+			t.Errorf("%s: want MAP-GROUND on ground, got %v", c.name, is)
+		}
+	}
+}
+
+// Parse rejects what the schema would: unknown material, no positive width.
+func TestGroundParseRejectsBadValues(t *testing.T) {
+	for name, ground := range map[string]string{
+		"unknown material": "ground:\n  paths:\n    - {material: lava, width_m: 3, points: [[1, 1], [5, 5]]}\n",
+		"zero width":       "ground:\n  paths:\n    - {material: dirt, width_m: 0, points: [[1, 1], [5, 5]]}\n",
+		"bad default":      "ground:\n  default: lava\n",
+	} {
+		if _, err := Parse([]byte(withGround(t, ground))); err == nil {
+			t.Errorf("%s: parsed without error", name)
+		}
+	}
+}
