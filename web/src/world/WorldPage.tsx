@@ -25,6 +25,7 @@ import { createWorldSession, type SessionNotice, type WorldSession } from "./ses
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
+import { bindWorldControls } from "./world-controls";
 import { GameWindows, useGameWindows } from "./GameWindows";
 import "./world.css";
 
@@ -219,7 +220,12 @@ export default function WorldPage(): ReactElement {
         if (cancelled) return s.destroy();
         session = s;
         sessionRef.current = s;
-        offDisplay = bindWorldDisplay(settings.device, displayTarget(s.display));
+        const offShow = bindWorldDisplay(settings.device, displayTarget(s.display));
+        const offControls = bindWorldControls(settings.accountLocal, s.controls);
+        offDisplay = () => {
+          offShow();
+          offControls();
+        };
         const net = source.kind === "net" ? source.handoff.net : null;
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);

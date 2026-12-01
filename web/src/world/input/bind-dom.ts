@@ -35,6 +35,17 @@ export interface CombatBindings {
   readonly rightCast: (pointer: { readonly x: number; readonly y: number }) => void;
   /** 鼠标悬停的实体变化（没按左键时）；移出画面为 null。 */
   readonly hover: (id: bigint | null) => void;
+  /** 设置“左键点地移动”：关掉后左键点地面不走，点怪照常（总指挥 2026-12-02）。 */
+  readonly clickMove: () => boolean;
+  /** 切换目标的键位（PC：Tab）。 */
+  readonly cycleKeys: readonly string[];
+  readonly cycleTarget: () => void;
+}
+
+/** 焦点在界面控件（输入框、下拉框、按钮、链接）或窗口、对话框里。 */
+function isUiFocus(target: EventTarget | null): boolean {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
+  return target.closest("input, select, textarea, button, a, [contenteditable='true'], [role='dialog'], .ui-window") !== null;
 }
 
 export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, holdRepathMs = config.holdRepathMs }: DomBindings): () => void {
@@ -67,6 +78,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
           combat.clickEntity(hit);
           return;
         }
+        if (combat && !combat.clickMove()) return;
         combat?.directMove();
         mouseLeft = true;
         pointer = { x: e.clientX, y: e.clientY };
@@ -122,6 +134,13 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
   const leave = (): void => setHover(null);
 
   const key = (e: KeyboardEvent): void => {
+    if (combat?.cycleKeys.includes(e.code)) {
+      // Tab 也是界面的键盘导航：焦点在界面控件或窗口里时让给界面，只在世界画面上切换目标。
+      if (isUiFocus(e.target)) return;
+      e.preventDefault();
+      if (e.type === "keydown" && !e.repeat) combat.cycleTarget();
+      return;
+    }
     if (combat?.cancelKeys.includes(e.code)) {
       if (e.type === "keydown" && !e.repeat) combat.cancelTarget();
       return;

@@ -26,6 +26,8 @@ import { getImageLoader } from "../assets/runtime";
 import { Container, Texture } from "pixi.js";
 import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
+import { shouldAttackOnSelect, type WorldControlsTarget } from "./world-controls";
+import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { ATLAS } from "./scene/atlas-layout";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
@@ -128,6 +130,8 @@ export interface WorldSession {
   setZonesVisible(visible: boolean): void;
   /** 设置里的设备项（P2-C11 世界接线）：由设置订阅推过来，即时生效。 */
   readonly display: WorldDisplayTarget;
+  /** 设置里的操作项（左键点地移动、选中后自动普攻），由世界页按账号项存储推过来。 */
+  readonly controls: WorldControlsTarget;
   corrections(): readonly CorrectionRecord[];
   destroy(): void;
 }
@@ -194,6 +198,16 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     },
     setCameraPreset,
   };
+  let clickMove = true;
+  let autoAttackOnSelect = false;
+  const controls: WorldControlsTarget = {
+    setClickMove: (on) => {
+      clickMove = on;
+    },
+    setAutoAttackOnSelect: (on) => {
+      autoAttackOnSelect = on;
+    },
+  };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   const pendingDamage: DamageFact[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
@@ -222,6 +236,14 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     return true;
   };
 
+  /** Tab 或目标按钮切换目标；设置开了“选中后自动普攻”且选中的是怪物时立即普攻（左键点怪不经过这里）。 */
+  const cycleTarget = (): void => {
+    const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected);
+    if (id === null || !controller.combat.select(id)) return;
+    const hostile = feed.store.get().entities.get(id)?.kind === EntityKind.MONSTER;
+    if (shouldAttackOnSelect(autoAttackOnSelect, hostile)) controller.combat.attackKey();
+  };
+
   const unbind = bindDom({
     host,
     input: controller.moveInput,
@@ -243,6 +265,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       },
       clickEntity: (id) => controller.combat.clickEntity(id),
       attackKey: () => controller.combat.attackKey(),
+      clickMove: () => clickMove,
+      cycleKeys: combatConfig.cycleKeys,
+      cycleTarget: () => cycleTarget(),
       cancelTarget: () => controller.combat.cancelTarget(),
       cancelKeys: combatConfig.cancelKeys,
       directMove: () => controller.combat.directMove(),
@@ -370,10 +395,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     scene,
     position: () => position,
     selected: () => controller.combat.state().selected,
-    cycleTarget() {
-      const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected);
-      if (id !== null) controller.combat.select(id);
-    },
+    cycleTarget,
     castSkill(cast) {
       const self = feed.store.get().self;
       if (self === null) return;
@@ -392,6 +414,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     display,
+    controls,
     corrections: () => controller.corrections(),
     destroy() {
       alive = false;
