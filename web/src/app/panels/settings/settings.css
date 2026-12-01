@@ -306,3 +306,14 @@
   color: var(--c-text-dim);
   font-size: var(--fs-body);
 }
+
+/* 世界页还没接上的键：虚线框加提示色，和键帽区分开。 */
+.settings-keys__soon {
+  order: -1;
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) dashed var(--c-text-dim);
+  border-radius: var(--r-pill);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}

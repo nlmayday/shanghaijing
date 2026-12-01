@@ -52,6 +52,7 @@ export const zhCNSettings = {
   "loc.ui.settings.trial": "试用",
   "loc.ui.settings.hotkeys.title": "快捷键",
   "loc.ui.settings.hotkeys.rebind_later": "改键将在后续版本开放。",
+  "loc.ui.settings.hotkeys.coming_soon": "即将开放",
   "loc.ui.settings.hotkeys.move_mouse": "或鼠标左键点地面",
   "loc.ui.settings.hotkeys.action.move": "移动",
   "loc.ui.settings.hotkeys.action.attack": "普攻",

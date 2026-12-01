@@ -27,6 +27,7 @@ export function HotkeyList(): ReactElement {
                   </kbd>
                 ))}
                 {row.id === "move" ? <span className="settings-keys__extra">{tset("loc.ui.settings.hotkeys.move_mouse")}</span> : null}
+                {row.comingSoon === true ? <span className="settings-keys__soon">{tset("loc.ui.settings.hotkeys.coming_soon")}</span> : null}
               </td>
             </tr>
           ))}
