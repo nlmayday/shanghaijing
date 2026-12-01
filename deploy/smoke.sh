@@ -63,6 +63,12 @@ wss_code="$(curl -s -o /dev/null -w '%{http_code}' -m 3 --http1.1 "${tls_verify[
   "${tls_site}/ws" || true)"
 if [[ "${wss_code}" == 101 ]]; then pass "wss 握手 101"; else bad "wss 握手返回 ${wss_code}，应为 101"; fi
 
+ops="http://${host}:$((18010 + offset))"
+lm_player="$(curl -s -o /dev/null -w '%{http_code}' -m 3 "${site}/gm/v1/loop-metrics" || true)"
+if [[ "${lm_player}" == 404 ]]; then pass "玩家端口取不到循环指标（404）"; else bad "玩家端口 /gm/v1/loop-metrics 返回 ${lm_player}，应为 404"; fi
+lm_ops="$(curl -s -o /dev/null -w '%{http_code}' -m 3 "${ops}/gm/v1/loop-metrics" || true)"
+if [[ "${lm_ops}" == 401 ]]; then pass "运维端口循环指标无口令返回 401"; else bad "运维端口 /gm/v1/loop-metrics 无口令返回 ${lm_ops}，应为 401"; fi
+
 for p in "${gm}" "${game}"; do
   if curl -s -o /dev/null -m 3 "http://${host}:${p}/" 2>/dev/null; then
     bad "端口 ${p} 从开发机以外可达（应只绑开发机回环）"
