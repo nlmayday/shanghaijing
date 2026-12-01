@@ -143,6 +143,58 @@
         "number": 1031
       },
       {
+        "name": "ERROR_CODE_LOOT_NOT_FOUND",
+        "number": 1040
+      },
+      {
+        "name": "ERROR_CODE_LOOT_PROTECTED",
+        "number": 1041
+      },
+      {
+        "name": "ERROR_CODE_LOOT_ALREADY_PICKED",
+        "number": 1042
+      },
+      {
+        "name": "ERROR_CODE_LOOT_OUT_OF_RANGE",
+        "number": 1043
+      },
+      {
+        "name": "ERROR_CODE_LOOT_NOT_ELIGIBLE",
+        "number": 1044
+      },
+      {
+        "name": "ERROR_CODE_LOOT_EXPIRED",
+        "number": 1045
+      },
+      {
+        "name": "ERROR_CODE_RECALL_ON_COOLDOWN",
+        "number": 1050
+      },
+      {
+        "name": "ERROR_CODE_RECALL_IN_COMBAT",
+        "number": 1051
+      },
+      {
+        "name": "ERROR_CODE_RECALL_NOT_ALLOWED",
+        "number": 1052
+      },
+      {
+        "name": "ERROR_CODE_RECALL_NOT_CHANNELING",
+        "number": 1053
+      },
+      {
+        "name": "ERROR_CODE_WORLD_NPC_OUT_OF_RANGE",
+        "number": 1060
+      },
+      {
+        "name": "ERROR_CODE_WORLD_IN_COMBAT",
+        "number": 1061
+      },
+      {
+        "name": "ERROR_CODE_WORLD_CHANNELING",
+        "number": 1062
+      },
+      {
         "name": "ERROR_CODE_AUTH_INVALID_CREDENTIALS",
         "number": 2001
       },
@@ -219,6 +271,10 @@
         "number": 2019
       },
       {
+        "name": "ERROR_CODE_AUTH_REVERIFY_REQUIRED",
+        "number": 2020
+      },
+      {
         "name": "ERROR_CODE_ACCOUNT_NAME_LENGTH",
         "number": 2030
       },
@@ -289,6 +345,214 @@
       {
         "name": "ERROR_CODE_CHARACTER_NAME_SYMBOL",
         "number": 2052
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_DELETE_BLOCKED",
+        "number": 2053
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_DELETE_QUOTA",
+        "number": 2054
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_DELETE_NAME_MISMATCH",
+        "number": 2055
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_PENDING_DELETE",
+        "number": 2056
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_RESTORE_NO_SLOT",
+        "number": 2057
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_RESTORE_EXPIRED",
+        "number": 2058
+      },
+      {
+        "name": "ERROR_CODE_CHARACTER_NOT_PENDING_DELETE",
+        "number": 2059
+      },
+      {
+        "name": "ERROR_CODE_ASSET_STALE_VERSION",
+        "number": 2100
+      },
+      {
+        "name": "ERROR_CODE_ASSET_NOT_FOUND",
+        "number": 2101
+      },
+      {
+        "name": "ERROR_CODE_ASSET_ITEM_LOCKED",
+        "number": 2102
+      },
+      {
+        "name": "ERROR_CODE_ASSET_PENDING",
+        "number": 2103
+      },
+      {
+        "name": "ERROR_CODE_ASSET_LOCK_TIMEOUT",
+        "number": 2104
+      },
+      {
+        "name": "ERROR_CODE_ASSET_CONFIG_CHANGED",
+        "number": 2105
+      },
+      {
+        "name": "ERROR_CODE_ASSET_TERMINAL",
+        "number": 2106
+      },
+      {
+        "name": "ERROR_CODE_ASSET_INVARIANT_FROZEN",
+        "number": 2107
+      },
+      {
+        "name": "ERROR_CODE_ASSET_UNLOCK_COOLDOWN",
+        "number": 2108
+      },
+      {
+        "name": "ERROR_CODE_ASSET_IN_ESCROW",
+        "number": 2109
+      },
+      {
+        "name": "ERROR_CODE_BAG_FULL",
+        "number": 2120
+      },
+      {
+        "name": "ERROR_CODE_BAG_SLOT_INVALID",
+        "number": 2121
+      },
+      {
+        "name": "ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID",
+        "number": 2122
+      },
+      {
+        "name": "ERROR_CODE_BAG_STACK_MISMATCH",
+        "number": 2123
+      },
+      {
+        "name": "ERROR_CODE_BAG_ITEM_NOT_USABLE",
+        "number": 2124
+      },
+      {
+        "name": "ERROR_CODE_BAG_ITEM_ON_COOLDOWN",
+        "number": 2125
+      },
+      {
+        "name": "ERROR_CODE_EQUIP_REQUIREMENT_UNMET",
+        "number": 2130
+      },
+      {
+        "name": "ERROR_CODE_EQUIP_SLOT_MISMATCH",
+        "number": 2131
+      },
+      {
+        "name": "ERROR_CODE_WAREHOUSE_FULL",
+        "number": 2140
+      },
+      {
+        "name": "ERROR_CODE_WAREHOUSE_BINDING_FORBIDDEN",
+        "number": 2141
+      },
+      {
+        "name": "ERROR_CODE_WAREHOUSE_NOT_ALLOWED",
+        "number": 2142
+      },
+      {
+        "name": "ERROR_CODE_WALLET_INSUFFICIENT",
+        "number": 2150
+      },
+      {
+        "name": "ERROR_CODE_SHOP_OFFER_CHANGED",
+        "number": 2160
+      },
+      {
+        "name": "ERROR_CODE_SHOP_PRICE_CHANGED",
+        "number": 2161
+      },
+      {
+        "name": "ERROR_CODE_SHOP_LIMIT_REACHED",
+        "number": 2162
+      },
+      {
+        "name": "ERROR_CODE_SHOP_OFFER_NOT_FOUND",
+        "number": 2163
+      },
+      {
+        "name": "ERROR_CODE_SHOP_UNDO_EXPIRED",
+        "number": 2164
+      },
+      {
+        "name": "ERROR_CODE_SHOP_UNDO_NOT_ELIGIBLE",
+        "number": 2165
+      },
+      {
+        "name": "ERROR_CODE_SHOP_NOT_SELLABLE",
+        "number": 2166
+      },
+      {
+        "name": "ERROR_CODE_SHOP_BUYBACK_EXPIRED",
+        "number": 2167
+      },
+      {
+        "name": "ERROR_CODE_TELEPORT_NOT_DISCOVERED",
+        "number": 2180
+      },
+      {
+        "name": "ERROR_CODE_TELEPORT_FORBIDDEN",
+        "number": 2181
+      },
+      {
+        "name": "ERROR_CODE_TELEPORT_PRICE_CHANGED",
+        "number": 2182
+      },
+      {
+        "name": "ERROR_CODE_QUEST_NOT_AVAILABLE",
+        "number": 2200
+      },
+      {
+        "name": "ERROR_CODE_QUEST_NOT_ACTIVE",
+        "number": 2201
+      },
+      {
+        "name": "ERROR_CODE_QUEST_NOT_COMPLETABLE",
+        "number": 2202
+      },
+      {
+        "name": "ERROR_CODE_QUEST_DIALOGUE_INVALID",
+        "number": 2203
+      },
+      {
+        "name": "ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED",
+        "number": 2204
+      },
+      {
+        "name": "ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT",
+        "number": 2220
+      },
+      {
+        "name": "ERROR_CODE_REALM_BREAKTHROUGH_DISABLED",
+        "number": 2221
+      },
+      {
+        "name": "ERROR_CODE_REALM_MANUAL_LOCKED",
+        "number": 2222
+      },
+      {
+        "name": "ERROR_CODE_SETTINGS_KEY_UNKNOWN",
+        "number": 2240
+      },
+      {
+        "name": "ERROR_CODE_SETTINGS_VALUE_INVALID",
+        "number": 2241
+      },
+      {
+        "name": "ERROR_CODE_TEST_ACCOUNT",
+        "number": 2300
+      },
+      {
+        "name": "ERROR_CODE_TEST_ASSET",
+        "number": 2301
       },
       {
         "name": "ERROR_CODE_GM_DEBUG_DISABLED",
@@ -1043,6 +1307,97 @@
       }
     },
     {
+      "name": "ErrorReply/code/ERROR_CODE_LOOT_NOT_FOUND",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_LOOT_NOT_FOUND"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_LOOT_PROTECTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_LOOT_PROTECTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_LOOT_ALREADY_PICKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_LOOT_ALREADY_PICKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_LOOT_OUT_OF_RANGE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_LOOT_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_LOOT_NOT_ELIGIBLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_LOOT_NOT_ELIGIBLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_LOOT_EXPIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_LOOT_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RECALL_ON_COOLDOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RECALL_ON_COOLDOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RECALL_IN_COMBAT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RECALL_IN_COMBAT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RECALL_NOT_ALLOWED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RECALL_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RECALL_NOT_CHANNELING",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RECALL_NOT_CHANNELING"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_NPC_OUT_OF_RANGE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_NPC_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_IN_COMBAT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_IN_COMBAT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_CHANNELING",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_CHANNELING"
+      }
+    },
+    {
       "name": "ErrorReply/code/ERROR_CODE_AUTH_INVALID_CREDENTIALS",
       "type": "shj.v1.ErrorReply",
       "json": {
@@ -1176,6 +1531,13 @@
       }
     },
     {
+      "name": "ErrorReply/code/ERROR_CODE_AUTH_REVERIFY_REQUIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_AUTH_REVERIFY_REQUIRED"
+      }
+    },
+    {
       "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_NAME_LENGTH",
       "type": "shj.v1.ErrorReply",
       "json": {
@@ -1299,6 +1661,370 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_CHARACTER_NAME_SYMBOL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_DELETE_BLOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_DELETE_BLOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_DELETE_QUOTA",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_DELETE_QUOTA"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_DELETE_NAME_MISMATCH",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_DELETE_NAME_MISMATCH"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_PENDING_DELETE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_PENDING_DELETE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_RESTORE_NO_SLOT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_RESTORE_NO_SLOT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_RESTORE_EXPIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_RESTORE_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NOT_PENDING_DELETE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHARACTER_NOT_PENDING_DELETE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_STALE_VERSION",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_STALE_VERSION"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_NOT_FOUND",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_NOT_FOUND"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_ITEM_LOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_ITEM_LOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_PENDING",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_PENDING"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_LOCK_TIMEOUT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_LOCK_TIMEOUT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_CONFIG_CHANGED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_CONFIG_CHANGED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_TERMINAL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_TERMINAL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_INVARIANT_FROZEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_INVARIANT_FROZEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_UNLOCK_COOLDOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_UNLOCK_COOLDOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ASSET_IN_ESCROW",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ASSET_IN_ESCROW"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_FULL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_FULL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_SLOT_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_SLOT_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_STACK_MISMATCH",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_STACK_MISMATCH"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_ITEM_NOT_USABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_ITEM_NOT_USABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_ITEM_ON_COOLDOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_ITEM_ON_COOLDOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_EQUIP_REQUIREMENT_UNMET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_EQUIP_REQUIREMENT_UNMET"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_EQUIP_SLOT_MISMATCH",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_EQUIP_SLOT_MISMATCH"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WAREHOUSE_FULL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WAREHOUSE_FULL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WAREHOUSE_BINDING_FORBIDDEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WAREHOUSE_BINDING_FORBIDDEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WAREHOUSE_NOT_ALLOWED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WAREHOUSE_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WALLET_INSUFFICIENT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WALLET_INSUFFICIENT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_OFFER_CHANGED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_OFFER_CHANGED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_PRICE_CHANGED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_PRICE_CHANGED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_LIMIT_REACHED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_LIMIT_REACHED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_OFFER_NOT_FOUND",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_OFFER_NOT_FOUND"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_UNDO_EXPIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_UNDO_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_UNDO_NOT_ELIGIBLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_UNDO_NOT_ELIGIBLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_NOT_SELLABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_NOT_SELLABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_BUYBACK_EXPIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_BUYBACK_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_TELEPORT_NOT_DISCOVERED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_TELEPORT_NOT_DISCOVERED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_TELEPORT_FORBIDDEN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_TELEPORT_FORBIDDEN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_TELEPORT_PRICE_CHANGED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_TELEPORT_PRICE_CHANGED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_NOT_AVAILABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_NOT_AVAILABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_NOT_ACTIVE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_NOT_ACTIVE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_NOT_COMPLETABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_NOT_COMPLETABLE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_DIALOGUE_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_DIALOGUE_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_REALM_BREAKTHROUGH_DISABLED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_REALM_BREAKTHROUGH_DISABLED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_REALM_MANUAL_LOCKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_REALM_MANUAL_LOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SETTINGS_KEY_UNKNOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SETTINGS_KEY_UNKNOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SETTINGS_VALUE_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SETTINGS_VALUE_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_TEST_ACCOUNT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_TEST_ACCOUNT"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_TEST_ASSET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_TEST_ASSET"
       }
     },
     {

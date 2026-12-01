@@ -1,0 +1,143 @@
+// 世界侧掉落与首领：地面掉落出现、更新与消失，拾取请求，首领阶段切换，归属与贡献提示（P2-S01）。
+//
+// 归属：A 线（world*.proto）。
+// 依据：05_technology/02 §5（地面掉落状态机、拾取）；02_requirements/10 §7–§9；02_requirements/15 §6.4；
+// FR-LOOT-002、FR-BOSS-002。
+//
+// 时间一律是绝对时刻（服务端 Unix 毫秒），客户端按握手的时钟偏差换算倒计时，不存剩余秒数。
+// 下行事件装在 world.proto 的 WorldTickUpdate.events 里；进入世界时可见的掉落在 WorldSnapshot.ground_drops。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/common_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 玩家可见的地面掉落状态（§5.1 的 PROTECTED、PUBLIC；其余状态不在地面上可见）。
+enum GroundDropState {
+  GROUND_DROP_STATE_UNSPECIFIED = 0;
+  // 归属保护中：只有归属者能拾取。
+  GROUND_DROP_STATE_PROTECTED = 1;
+  // 保护到期：合法玩家都可拾取。
+  GROUND_DROP_STATE_PUBLIC = 2;
+}
+
+// 掉落物种类（客户端选掉落表现与拾取提示）。
+enum DropKind {
+  DROP_KIND_UNSPECIFIED = 0;
+  DROP_KIND_EQUIPMENT = 1;
+  DROP_KIND_MATERIAL = 2;
+  DROP_KIND_CONSUMABLE = 3;
+  DROP_KIND_QUEST_ITEM = 4;
+}
+
+// 归属者种类。
+enum GroundDropOwnerKind {
+  GROUND_DROP_OWNER_KIND_UNSPECIFIED = 0;
+  // 没有归属（公开掉落）。
+  GROUND_DROP_OWNER_KIND_NONE = 1;
+  // 归属一个实体（玩家角色）。
+  GROUND_DROP_OWNER_KIND_ENTITY = 2;
+  // 归属一个队伍（组队在 P4 开放，本阶段不出现）。
+  GROUND_DROP_OWNER_KIND_PARTY = 3;
+}
+
+// 地面掉落的归属（DEC-2026-160①）。entity_id 是当前地图实例的运行时实体 ID；归属者不在观察者
+// 视野内时同样给出，客户端只用于标签显示，判定在服务端。
+message GroundDropOwner {
+  GroundDropOwnerKind kind = 1;
+  uint64 entity_id = 2;
+  string party_id = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events.ground_drop_upsert）：掉落落地、进入观察者视野、
+// 保护到期转公开或归属变化的 tick 发给可见者；同一 drop_id 后到的整体覆盖先到的。
+// 标签显示规则见 DEC-2026-160（ISS-219）：名称常显，归属、保护、剩余时间按悬停、选中或快到期显示。
+message GroundDrop {
+  // 地面掉落 ID（稳定，持久化）。
+  string drop_id = 1;
+  DropKind kind = 2;
+  // 物品模板 ID 与显示名文案键。
+  string template_id = 3;
+  string name_key = 4;
+  // 品阶 ID（装备，品阶配置行 id 原值）；材料等为空。
+  string quality_id = 5;
+  Vec2 position = 6;
+  // 归属保护到期的绝对时刻；没有保护为 0。
+  int64 protected_until_unix_ms = 7;
+  // 地面总到期的绝对时刻（15 §6.4：装备 120 秒、材料 60 秒，取自配置）。
+  int64 expires_at_unix_ms = 8;
+  GroundDropState state = 9;
+  // 观察者是否在归属内（保护期内可拾取）。
+  bool owned_by_you = 10;
+  // 数量（堆叠类）；装备为 1。
+  int64 amount = 11;
+  // 拾取后是否绑定（教学门派武器等）。
+  bool bound = 12;
+  // 掉出它的怪物实体（可能已移除），供表现飞出效果；0 表示无。
+  uint64 source_entity_id = 13;
+  // 归属（实体或队伍，DEC-2026-160①）。
+  GroundDropOwner owner = 14;
+  // 高价值标记（服务端按规则判定）：到期前强提示（15 §6.4），客户端不自己判定。
+  bool high_value = 15;
+  // 风险魂标记（ISS-214，服务端给；定义待设计，本阶段不掉兽魂、恒为 false）。只影响显示，不影响自动拾取。
+  bool risk_soul = 16;
+  // 高价值到期强提示的提前量（毫秒，ISS-218）：可选下发，0 表示用客户端配置（暂取 30 秒，15 §6.4）。
+  uint32 expiry_warning_lead_ms = 17;
+}
+
+// 掉落消失原因。
+enum GroundDropRemoveReason {
+  GROUND_DROP_REMOVE_REASON_UNSPECIFIED = 0;
+  // 被拾取（不说明被谁）。
+  GROUND_DROP_REMOVE_REASON_PICKED = 1;
+  // 地面到期销毁。
+  GROUND_DROP_REMOVE_REASON_EXPIRED = 2;
+  // 死亡事务回滚（§5.1 CANCELLED）。
+  GROUND_DROP_REMOVE_REASON_CANCELLED = 3;
+  // 离开观察者视野（掉落仍在）。
+  GROUND_DROP_REMOVE_REASON_OUT_OF_RANGE = 4;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events.ground_drop_removed）：掉落被拾取、到期、回滚或离开视野的
+// tick 发给可见者。
+message GroundDropRemoved {
+  string drop_id = 1;
+  GroundDropRemoveReason reason = 2;
+}
+
+// 客户端 → 服务端：玩家点击地面掉落、在拾取列表点“全取”或自动拾取触发时发送；限流按
+// PAYLOAD_CLASS_PICKUP。一个 request_id 带一件或一组掉落（全取，DEC-2026-160②、ISS-216）。
+// 地图循环逐件做距离（服务端判定，ISS-215）、归属、状态检查，每件交 B 线各自一个事务提交（§5）；
+// 结果以一条 AssetCommandResult（operation = PICKUP，request_id 原样带回）下发，逐件结果在
+// AssetCommandResult.pickups。逐件被拒码：LOOT_NOT_FOUND、LOOT_PROTECTED、LOOT_ALREADY_PICKED
+// （被别人拾取，“taken”，ISS-217 只对它提示）、LOOT_EXPIRED（自然到期，不提示）、LOOT_OUT_OF_RANGE、
+// LOOT_NOT_ELIGIBLE、BAG_FULL（掉落留在地上继续倒计时）。
+message PickupRequest {
+  // 要拾取的掉落 ID，按顺序处理；同一 ID 重复出现按一次处理。
+  repeated string drop_ids = 1;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：首领进入新阶段的 tick 广播给可见者（10 §9）。
+message BossPhaseChanged {
+  uint64 entity_id = 1;
+  // 阶段序号（从 1 起）与阶段 ID（配置原值）。
+  uint32 phase_index = 2;
+  string phase_id = 3;
+  // 阶段提示文案键；没有提示为空。
+  string name_key = 4;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。对精英、稀有、首领的归属资格或贡献
+// 档位变化时发送（10 §7–§9 的贡献与归属；不下发别人的贡献）。
+message ContributionHint {
+  uint64 monster_entity_id = 1;
+  // 当前是否满足拿奖励的资格。
+  bool eligible = 2;
+  // 自己的贡献占比（万分比）与资格门槛（万分比，取自配置）。
+  uint32 contribution_bps = 3;
+  uint32 threshold_bps = 4;
+  // 自己当前是否持有归属（首领尾刀、归属转移按 10 §9）。
+  bool owner = 5;
+}

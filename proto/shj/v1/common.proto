@@ -14,9 +14,12 @@ syntax = "proto3";
 package shj.v1;
 
 import "google/protobuf/descriptor.proto";
+import "shj/v1/asset.proto";
 import "shj/v1/errors.proto";
 import "shj/v1/world.proto";
 import "shj/v1/world_combat.proto";
+import "shj/v1/world_loot.proto";
+import "shj/v1/world_progress.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
@@ -40,7 +43,13 @@ enum PayloadClass {
   PAYLOAD_CLASS_WORLD_STATE = 5;
   // 下行：一次性结果与通知（复活结果、被顶号）。不截断。
   PAYLOAD_CLASS_NOTICE = 6;
-  // §8.2 其余命令类（拾取、背包仓库穿戴、市场搜索、交易类）在其负载加入时追加。
+  // §8.2 其余命令类（市场搜索、交易类）在其负载加入时追加。
+  // 上行：拾取（P2-S01）。§8.2“拾取”桶，超限拒绝并回错误码。
+  PAYLOAD_CLASS_PICKUP = 7;
+  // 上行：资产命令、结果查询、视图请求（P2-S01）。§8.2“背包、仓库、穿戴”桶，超限拒绝并回错误码。
+  PAYLOAD_CLASS_ASSET_COMMAND = 8;
+  // 下行：资产视图（整份或增量）。不截断。
+  PAYLOAD_CLASS_ASSET_STATE = 9;
 }
 
 extend google.protobuf.FieldOptions {
@@ -92,12 +101,28 @@ message Envelope {
     SkillCancel skill_cancel = 105 [(payload_class) = PAYLOAD_CLASS_SKILL];
     RespawnRequest respawn_request = 106 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
     AutoAttack auto_attack = 107 [(payload_class) = PAYLOAD_CLASS_SKILL];
+    // P2-S01
+    PickupRequest pickup_request = 108 [(payload_class) = PAYLOAD_CLASS_PICKUP];
+    RecallStart recall_start = 109 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    RecallCancel recall_cancel = 110 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
 
     // 世界下行（服务端 → 客户端）
     WorldSnapshot world_snapshot = 200 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
     WorldTickUpdate world_tick_update = 201 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
     RespawnResult respawn_result = 202 [(payload_class) = PAYLOAD_CLASS_NOTICE];
     SessionTakenOver session_taken_over = 203 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    // P2-S01
+    MapTransferNotice map_transfer_notice = 204 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+
+    // 资产上行（客户端 → 服务端，asset.proto，P2-S01）：1000–1099
+    AssetCommand asset_command = 1000 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+    AssetResultQuery asset_result_query = 1001 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+    AssetViewRequest asset_view_request = 1002 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];
+
+    // 资产下行（服务端 → 客户端，asset.proto，P2-S01）：1100–1199
+    AssetCommandResult asset_command_result = 1100 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    AssetResultQueryReply asset_result_query_reply = 1101 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    AssetViewSync asset_view_sync = 1102 [(payload_class) = PAYLOAD_CLASS_ASSET_STATE];
   }
 }
 
@@ -108,6 +133,9 @@ enum ProtocolVersion {
   PROTOCOL_VERSION_P0 = 1;
   // P1：连接票据、服务端 tick、世界与战斗消息（P1-S01）。
   PROTOCOL_VERSION_P1 = 2;
+  // P2：资产命令与视图、地面掉落、读条与回城、成长、任务追踪、教学（P2-S01）。全部为追加，
+  // P1 客户端仍可连接；服务端何时把窗口下限提到 P2 由 B 线网关任务决定。
+  PROTOCOL_VERSION_P2 = 3;
 }
 
 // 客户端 → 服务端：连接建立后的第一帧。

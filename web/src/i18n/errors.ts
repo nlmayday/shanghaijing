@@ -1,89 +1,19 @@
 import { ErrorCode } from "../protocol/enums";
 import type { CopyKey } from "./index";
+import { zhCN } from "./locales/zh-CN";
 
 // 服务端错误码 → 文案键。面向玩家的文案只在客户端（AGENTS.md §5）。
-// 新增错误码时这里必须补一行，errors.test.ts 会检查覆盖。
-const ERROR_COPY: Readonly<Record<ErrorCode, CopyKey>> = {
-  [ErrorCode.UNSPECIFIED]: "loc.err.unspecified",
-  [ErrorCode.INVALID_ARGUMENT]: "loc.err.invalid_argument",
-  [ErrorCode.NOT_IMPLEMENTED]: "loc.err.not_implemented",
-  [ErrorCode.VERSION_INCOMPATIBLE]: "loc.err.version_incompatible",
-  [ErrorCode.INTERNAL]: "loc.err.internal",
-  [ErrorCode.UNAVAILABLE]: "loc.err.unavailable",
-  [ErrorCode.MAINTENANCE]: "loc.err.maintenance",
-  [ErrorCode.TIMEOUT]: "loc.err.timeout",
-  [ErrorCode.RATE_LIMITED]: "loc.err.rate_limited",
-  [ErrorCode.PERMISSION_DENIED]: "loc.err.permission_denied",
-  [ErrorCode.PROTOCOL_VIOLATION]: "loc.err.protocol_violation",
-  [ErrorCode.FRAME_TOO_LARGE]: "loc.err.frame_too_large",
-  [ErrorCode.RATE_ABUSE_DISCONNECTED]: "loc.err.rate_abuse_disconnected",
-  [ErrorCode.REQUEST_ID_REUSED]: "loc.err.request_id_reused",
-  [ErrorCode.WORLD_MAP_UNAVAILABLE]: "loc.err.world_map_unavailable",
-  [ErrorCode.WORLD_NOT_IN_MAP]: "loc.err.world_not_in_map",
-  [ErrorCode.WORLD_BUSY]: "loc.err.world_busy",
-  [ErrorCode.WORLD_ENTITY_DEAD]: "loc.err.world_entity_dead",
-  [ErrorCode.WORLD_ALREADY_ENTERED]: "loc.err.world_already_entered",
-  [ErrorCode.WORLD_TARGET_NOT_FOUND]: "loc.err.world_target_not_found",
-  [ErrorCode.SKILL_UNKNOWN]: "loc.err.skill_unknown",
-  [ErrorCode.SKILL_NOT_UNLOCKED]: "loc.err.skill_not_unlocked",
-  [ErrorCode.SKILL_NOT_EQUIPPED]: "loc.err.skill_not_equipped",
-  [ErrorCode.SKILL_ON_COOLDOWN]: "loc.err.skill_on_cooldown",
-  [ErrorCode.SKILL_INSUFFICIENT_RESOURCE]: "loc.err.skill_insufficient_resource",
-  [ErrorCode.SKILL_OUT_OF_RANGE]: "loc.err.skill_out_of_range",
-  [ErrorCode.SKILL_INVALID_TARGET]: "loc.err.skill_invalid_target",
-  [ErrorCode.SKILL_ACTION_LOCKED]: "loc.err.skill_action_locked",
-  [ErrorCode.SKILL_NO_LINE_OF_SIGHT]: "loc.err.skill_no_line_of_sight",
-  [ErrorCode.SKILL_IN_SAFE_ZONE]: "loc.err.skill_in_safe_zone",
-  [ErrorCode.SKILL_NOT_CANCELLABLE]: "loc.err.skill_not_cancellable",
-  [ErrorCode.SKILL_LOADOUT_INVALID]: "loc.err.skill_loadout_invalid",
-  [ErrorCode.SKILL_CONDITION_UNMET]: "loc.err.skill_condition_unmet",
-  [ErrorCode.RESPAWN_NOT_DEAD]: "loc.err.respawn_not_dead",
-  [ErrorCode.RESPAWN_NOT_READY]: "loc.err.respawn_not_ready",
-  [ErrorCode.AUTH_INVALID_CREDENTIALS]: "loc.err.auth_invalid_credentials",
-  [ErrorCode.AUTH_ACCOUNT_LOCKED]: "loc.err.auth_account_locked",
-  [ErrorCode.AUTH_DEVICE_RATE_LIMITED]: "loc.err.auth_device_rate_limited",
-  [ErrorCode.AUTH_IP_RATE_LIMITED]: "loc.err.auth_ip_rate_limited",
-  [ErrorCode.AUTH_REGISTER_IP_RATE_LIMITED]: "loc.err.auth_register_ip_rate_limited",
-  [ErrorCode.AUTH_ACCOUNT_FROZEN]: "loc.err.auth_account_frozen",
-  [ErrorCode.AUTH_REAL_NAME_REQUIRED]: "loc.err.auth_real_name_required",
-  [ErrorCode.AUTH_REAL_NAME_FAILED]: "loc.err.auth_real_name_failed",
-  [ErrorCode.AUTH_REAL_NAME_REVIEW]: "loc.err.auth_real_name_review",
-  [ErrorCode.AUTH_MINOR_TIME_RESTRICTED]: "loc.err.auth_minor_time_restricted",
-  [ErrorCode.AUTH_CHARACTER_SETTLING]: "loc.err.auth_character_settling",
-  [ErrorCode.AUTH_SESSION_INVALID]: "loc.err.auth_session_invalid",
-  [ErrorCode.AUTH_SESSION_REVOKED]: "loc.err.auth_session_revoked",
-  [ErrorCode.AUTH_TICKET_MISSING]: "loc.err.auth_ticket_missing",
-  [ErrorCode.AUTH_TICKET_EXPIRED]: "loc.err.auth_ticket_expired",
-  [ErrorCode.AUTH_TICKET_USED]: "loc.err.auth_ticket_used",
-  [ErrorCode.AUTH_TICKET_INVALID]: "loc.err.auth_ticket_invalid",
-  [ErrorCode.AUTH_ORIGIN_REJECTED]: "loc.err.auth_origin_rejected",
-  [ErrorCode.AUTH_TAKEOVER_EXPIRED]: "loc.err.auth_takeover_expired",
-  [ErrorCode.ACCOUNT_NAME_LENGTH]: "loc.err.account_name_length",
-  [ErrorCode.ACCOUNT_NAME_CHARSET]: "loc.err.account_name_charset",
-  [ErrorCode.ACCOUNT_NAME_TAKEN]: "loc.err.account_name_taken",
-  [ErrorCode.ACCOUNT_PASSWORD_LENGTH]: "loc.err.account_password_length",
-  [ErrorCode.ACCOUNT_PASSWORD_CHARSET]: "loc.err.account_password_charset",
-  [ErrorCode.CHARACTER_NAME_LENGTH]: "loc.err.character_name_length",
-  [ErrorCode.CHARACTER_NAME_FORBIDDEN_CHAR]: "loc.err.character_name_forbidden_char",
-  [ErrorCode.CHARACTER_NAME_SENSITIVE]: "loc.err.character_name_sensitive",
-  [ErrorCode.CHARACTER_NAME_IMPERSONATION]: "loc.err.character_name_impersonation",
-  [ErrorCode.CHARACTER_NAME_TAKEN]: "loc.err.character_name_taken",
-  [ErrorCode.CHARACTER_NAME_LATIN_DIGIT]: "loc.err.character_name_latin_digit",
-  [ErrorCode.CHARACTER_NAME_SYMBOL]: "loc.err.character_name_symbol",
-  [ErrorCode.CHARACTER_CLASS_INVALID]: "loc.err.character_class_invalid",
-  [ErrorCode.CHARACTER_CLASS_NOT_OPEN]: "loc.err.character_class_not_open",
-  [ErrorCode.CHARACTER_SLOTS_FULL]: "loc.err.character_slots_full",
-  [ErrorCode.CHARACTER_NOT_FOUND]: "loc.err.character_not_found",
-  [ErrorCode.CHARACTER_ONLINE]: "loc.err.character_online",
-  [ErrorCode.CHARACTER_LEASE_HELD]: "loc.err.character_lease_held",
-  [ErrorCode.GM_DEBUG_DISABLED]: "loc.err.gm_debug_disabled",
-  [ErrorCode.GM_RANGE_ONLY]: "loc.err.gm_range_only",
-  [ErrorCode.GM_DESTINATION_BLOCKED]: "loc.err.gm_destination_blocked",
-  [ErrorCode.GM_STAT_UNKNOWN]: "loc.err.gm_stat_unknown",
-  [ErrorCode.GM_VALUE_OUT_OF_RANGE]: "loc.err.gm_value_out_of_range",
-  [ErrorCode.GM_CONFIG_ID_UNKNOWN]: "loc.err.gm_config_id_unknown",
-};
+// 键按约定由错误码名得出：loc.err.<去掉 ERROR_CODE_ 前缀的小写名>（proto/shj/v1/errors.proto 文件头）。
+// 不再逐条手写映射表（P2-S01）：错误码随协议增长，逐条表会让登录前必下的 session 分包跟着变大
+// （DEC-2026-118③ 预算）。新增错误码时只需在文案表里补 loc.err.* 一行，errors.test.ts 检查覆盖。
+const NAME_BY_CODE: ReadonlyMap<number, string> = new Map(Object.entries(ErrorCode).map(([name, code]): [number, string] => [code, name]));
+
+function isCopyKey(key: string): key is CopyKey {
+  return Object.prototype.hasOwnProperty.call(zhCN, key);
+}
 
 export function errorCopyKey(code: ErrorCode): CopyKey {
-  return ERROR_COPY[code] ?? "loc.err.unknown";
+  const name = NAME_BY_CODE.get(code);
+  const key = name === undefined ? "" : `loc.err.${name.toLowerCase()}`;
+  return isCopyKey(key) ? key : "loc.err.unknown";
 }

@@ -1,0 +1,216 @@
+// 资产命令的命令体（P2-S01）：装在 asset.proto 的 AssetCommand.body 里，不单独成帧。
+//
+// 归属：B 线（asset*.proto）。
+// 依据：05_technology/02 §2、§3、§8、§10；02_requirements/15 §6–§7、§12.1；02_requirements/24 §8–§9。
+//
+// 服务端权威：命令体只写意图（动哪件、放哪、买哪个、出价多少），不写结果。价格类字段是
+// “客户端看到的价格”，与服务端不一致时拒绝（SHOP_PRICE_CHANGED 等），不按客户端价格成交。
+// 物品 ID：装备实例写 instance_id，可堆叠物品写堆叠 ID，两者同一 ID 空间（string，服务端分配）。
+// 涉及的实例、堆叠 ID 同时列在 AssetCommand.target_ids 里（加锁与待处理标记用），与命令体不一致
+// 时按参数非法拒绝。NPC 相关命令带 npc_entity_id，地图循环据此做距离前置检查（P2-S04）。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/asset_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// ───────────────────────── 背包、仓库与穿戴 ─────────────────────────
+
+// 把一件物品或一个堆叠整体移到指定容器的指定格（15 §6.2 手动位置）。目标格有物品时两者交换。
+message ItemMove {
+  string item_id = 1;
+  ContainerKind to_container = 2;
+  // 目标格序号（从 0 起）。
+  uint32 to_slot = 3;
+}
+
+// 拆分堆叠：拆出 amount 个放到 to_slot（空格）。amount 须为 1 至当前数量减 1（15 §6.1）。
+message StackSplit {
+  string stack_id = 1;
+  int64 amount = 2;
+  ContainerKind to_container = 3;
+  uint32 to_slot = 4;
+}
+
+// 把 from 堆叠合并进 into 堆叠：同模板、同绑定、同来源类别才可合并，超出单格上限的部分留在 from。
+message StackMerge {
+  string from_stack_id = 1;
+  string into_stack_id = 2;
+}
+
+// 整理一个容器：按服务端规则稳定排序并合并可合并的堆叠，一次提交（15 §6.2）。
+// 期望版本写在 AssetCommand.expected_versions 里（target_id 为容器 ID）。
+message ContainerSort {
+  ContainerKind container = 1;
+}
+
+// 锁定物品（15 §6.2：锁定后不能分解、丢弃、交易等，可以穿戴与存个人仓库）。
+message ItemLock {
+  string item_id = 1;
+}
+
+// 解锁物品。解锁后 30 秒内不能执行高价值不可逆操作（ASSET_UNLOCK_COOLDOWN）。
+message ItemUnlock {
+  string item_id = 1;
+}
+
+// 使用消耗品（药品、归营符等）。需要读条的物品在读条完成时才消耗（P2-S00 待裁决项“归营符”），
+// 此时结果在读条结束后回来；读条过程走 world_progress.proto 的 ChannelStarted/ChannelInterrupted。
+message ItemUse {
+  string item_id = 1;
+  // 一次使用的数量；0 按 1 处理。
+  int64 amount = 2;
+}
+
+// 丢弃物品：销毁（15 §6.2）。锁定物品被拒。
+message ItemDiscard {
+  string item_id = 1;
+  // 堆叠丢弃的数量；装备填 0 或 1。
+  int64 amount = 2;
+}
+
+// 穿戴装备到穿戴位。目标位已有装备时与之交换（被换下的回背包，背包无位则拒绝）。
+// 战斗状态中被拒（WORLD_IN_COMBAT，15 §6.2、DEC-2026-054）。
+message ItemEquip {
+  string instance_id = 1;
+  // 穿戴位 ID（装备部位配置的 slot 原值，如 "weapon"）。
+  string equip_slot = 2;
+}
+
+// 卸下穿戴位的装备到背包（to_slot 未填时放第一个空格）。
+message ItemUnequip {
+  string equip_slot = 1;
+  // 指定背包格；不填时放第一个空格。
+  optional uint32 to_slot = 2;
+}
+
+// 存入仓库（15 §7）：须在仓库 NPC 附近。
+message WarehouseDeposit {
+  ContainerKind warehouse = 1;
+  repeated ItemAmount items = 2;
+  uint64 npc_entity_id = 3;
+}
+
+// 从仓库取出到背包。
+message WarehouseWithdraw {
+  ContainerKind warehouse = 1;
+  repeated ItemAmount items = 2;
+  uint64 npc_entity_id = 3;
+}
+
+// ───────────────────────── 商店、回购与传送 ─────────────────────────
+
+// 商店购买（24 §9：request_id、shop_id、offer_id、offer_version、quantity、expected_price）。
+// 价格版本或价格与服务端不同则拒绝，客户端刷新商店页。限购计数与到账同一事务。
+message ShopBuy {
+  string shop_id = 1;
+  string offer_id = 2;
+  // 客户端看到的商品版本。
+  uint32 offer_version = 3;
+  int64 quantity = 4;
+  // 客户端看到的总价（整数金额）与币种 ID（currencies 行 id）。
+  int64 expected_price = 5;
+  string currency_id = 6;
+  uint64 npc_entity_id = 7;
+}
+
+// 误购撤销（24 §8.1）：原价退还并删除原实例，日限购额度恢复。
+message ShopBuyUndo {
+  // 原购买命令的 request_id（即订单 ID）。
+  string purchase_request_id = 1;
+  uint64 npc_entity_id = 2;
+}
+
+// 出售给 NPC（05_technology/02 §8）：实例转入回购托管并入账灵石。
+// 回购列表将超上限时挤掉最早的条目（DEC-2026-155）：客户端事先用 BuybackView 的 count 与 limit
+// 提示确认，结果里给出实际挤掉的条数。
+message ShopSell {
+  repeated ItemAmount items = 1;
+  // 客户端看到的总售价（整数金额）；与服务端不同则拒绝。
+  int64 expected_total = 2;
+  uint64 npc_entity_id = 3;
+}
+
+// 回购（24 §8.2）：按原出售所得买回同一实例。
+message ShopBuyback {
+  string buyback_entry_id = 1;
+  int64 expected_price = 2;
+  uint64 npc_entity_id = 3;
+}
+
+// 区域传送（24 §6）：扣费与改所在地图同一事务（P2-S04），之后服务端发 MapTransferNotice 与快照。
+message Teleport {
+  // 传送目的地 ID（transport 配置行 id）。
+  string destination_id = 1;
+  int64 expected_price = 2;
+  string currency_id = 3;
+  uint64 npc_entity_id = 4;
+}
+
+// 领取奖励暂存里的条目到背包（15 §9）。空格不足的条目保持未领取，已成功的不重复。
+message PendingClaimTake {
+  // 要领取的条目 ID；为空表示“全部领取”。
+  repeated string pending_claim_ids = 1;
+}
+
+// ───────────────────────── 任务、对话与成长 ─────────────────────────
+
+// 接取任务（05_technology/02 §10：AVAILABLE → ACTIVE）。
+message QuestAccept {
+  string quest_id = 1;
+  uint64 npc_entity_id = 2;
+}
+
+// 放弃任务（ACTIVE/COMPLETABLE → ABANDONED → AVAILABLE）：进度清零，可重接（DEC-2026-156③）。
+message QuestAbandon {
+  string quest_id = 1;
+}
+
+// 提交任务并领奖（COMPLETABLE → REWARDING → COMPLETED）。背包满时奖励进奖励暂存，不落地。
+message QuestSubmit {
+  string quest_id = 1;
+  uint64 npc_entity_id = 2;
+  // 可选奖励的选项 ID；没有可选奖励时为空。
+  string reward_option_id = 3;
+}
+
+// 对话选择：玩家在 NPC 对话里选了一个选项（可推进任务目标、触发接取等）。
+message DialogueChoose {
+  uint64 npc_entity_id = 1;
+  // 对白 ID 与选项 ID（对白配置行 id 原值）。
+  string dialogue_id = 2;
+  string option_id = 3;
+}
+
+// 突破到下一境界节点（P2-B09 临时入口：修为圆满后在境界页直接突破）。
+message RealmBreakthrough {
+  // 客户端看到的目标节点序号；与服务端“当前节点加 1”不一致时拒绝。
+  uint32 target_node = 1;
+}
+
+// 切换功法（skill/manuals 行 id）。
+message ManualSwitch {
+  string manual_id = 1;
+}
+
+// 设置主动槽装配：按槽位顺序给出技能 ID，空槽为空串（与 SelfState.equipped_skill_ids 同形）。
+// 违反装配规则回 SKILL_LOADOUT_INVALID。
+message SkillLoadoutSet {
+  repeated string equipped_skill_ids = 1;
+}
+
+// 写账号同步类设置（15 §12.1；设备本地项只存客户端，不发本命令）。只写本次改动的键；
+// 期望版本写在 AssetCommand.expected_versions（target_id 为 "settings"）。
+message SettingsWrite {
+  repeated SettingValue values = 1;
+  // 恢复默认：把这些键重置为服务端默认值（DEC-2026-159⑤：只重置当前分类，键由客户端列出）。
+  repeated string reset_keys = 2;
+}
+
+// 一键跳过教学（14 §7.2）：服务端发放与正常完成相同的绑定基础装备，结果的 grants 列出到手清单
+// （与 TutorialSkipOffer.grants 一致，ISS-192）。
+message TutorialSkip {
+  string flow_id = 1;
+}

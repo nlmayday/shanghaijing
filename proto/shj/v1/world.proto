@@ -15,6 +15,8 @@ package shj.v1;
 
 import "shj/v1/common_types.proto";
 import "shj/v1/world_combat.proto";
+import "shj/v1/world_loot.proto";
+import "shj/v1/world_progress.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
@@ -88,6 +90,18 @@ message SelfState {
   // 服务端移动实际使用的有效移速，毫米/秒（含 MOVE_SPEED_BONUS 与上限，由服务端公式算出）。
   // 客户端预测用它，不读 stats 里的 MOVE_SPEED 自己算；之后的变化走 AttributesSync.effective_move_speed_mm_s。
   int64 effective_move_speed_mm_s = 30;
+
+  // ── P2-S01 起 ──
+  // 回城冷却到期的绝对时刻；就绪为 0 或不大于当前时刻（ISS-196：客户端只显示服务端给的值）。
+  int64 recall_ready_at_unix_ms = 31;
+  // 进行中的读条（回城、归营符、物品），没有则不填；重连时据此恢复读条条。
+  ChannelStarted channel = 32;
+  // 修为与境界节点。
+  CultivationState cultivation = 33;
+  // 进行中与可提交的任务（含追踪标记），之后的变化走 QuestTrackerUpdate。
+  repeated QuestTrack quests = 34;
+  // 当前教学（强制或可跳过）；没有教学则不填。之后的变化走 TutorialStepUpdate。
+  TutorialStepUpdate tutorial = 35;
 }
 
 // 服务端 → 客户端：进入世界、重连恢复或切换地图实例时的第一条世界下行（P1-A07）。
@@ -107,6 +121,8 @@ message WorldSnapshot {
   SelfState self = 7;
   // 当前可见的全部实体（不含自己）。
   repeated EntityAppearance visible = 8;
+  // 当前可见的地面掉落（P2-S01），归属按本人填写；之后的变化走 ground_drop_upsert / ground_drop_removed。
+  repeated GroundDrop ground_drops = 9;
 }
 
 // 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。
@@ -267,6 +283,23 @@ message EntityAppearance {
   bool in_safe_zone = 15;
   // 怪物层级（monster_templates.rank，DEC-2026-124③），供目标框显示；玩家与木桩不填（P1-A07 填值）。
   MonsterRank rank = 16;
+  // 状态位（P2-S01，ISS-179）：如怪物“回位中”（可被选中但免伤）。之后的变化走 EntityFlagsChanged。
+  repeated EntityFlag flags = 17;
+}
+
+// 可见实体的状态位。可同时有多个；客户端按它选表现，判定以服务端为准。
+enum EntityFlag {
+  ENTITY_FLAG_UNSPECIFIED = 0;
+  // 怪物脱战回位中：可被选为目标，命中照常播放但不结算（不扣血、不加仇恨、不挂效果，10 §4、ISS-179）。
+  // 客户端显示“回位”飘字、血条变灰、对其出招显示“免疫”。
+  ENTITY_FLAG_RETURNING = 1;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：可见实体的状态位集合变化的 tick 广播给可见者（ISS-179）。
+message EntityFlagsChanged {
+  uint64 entity_id = 1;
+  // 变化后的全部状态位；空表示都已解除。
+  repeated EntityFlag flags = 2;
 }
 
 // 怪物层级，取值与 monster_templates.rank 一一对应（02_requirements/10 §2 的八种层级）。
@@ -319,6 +352,21 @@ message WorldEvent {
     MoveLockSync move_lock_sync = 11;
     SelfSkillsChanged self_skills_changed = 12;
     AutoAttackStopped auto_attack_stopped = 13;
+    // ── P2-S01 起 ──
+    HealDone heal_done = 14;
+    ShieldChanged shield_changed = 15;
+    GroundDrop ground_drop_upsert = 16;
+    GroundDropRemoved ground_drop_removed = 17;
+    BossPhaseChanged boss_phase_changed = 18;
+    ContributionHint contribution_hint = 19;
+    ChannelStarted channel_started = 20;
+    ChannelInterrupted channel_interrupted = 21;
+    ChannelCompleted channel_completed = 22;
+    CultivationChanged cultivation_changed = 23;
+    RealmNodeChanged realm_node_changed = 24;
+    QuestTrackerUpdate quest_tracker_update = 25;
+    TutorialStepUpdate tutorial_step_update = 26;
+    EntityFlagsChanged entity_flags_changed = 27;
   }
 }
 
