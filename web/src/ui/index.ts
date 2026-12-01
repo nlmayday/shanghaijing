@@ -1,7 +1,7 @@
 // 通用控件（AGENTS.md §7）：界面只用这一套，新控件先加到样张页。
 export { Button, type ButtonProps } from "./Button";
 export { ConnectionIndicator } from "./ConnectionIndicator";
-export { ComparePanel, formatDelta, type ComparePanelProps, type CompareRecommendation, type CompareRow } from "./ComparePanel";
+export { ComparePanel, formatDelta, type ComparePanelProps, type CompareRecommendation, type CompareRecommendationProp,type CompareRow } from "./ComparePanel";
 export { ConfirmDialog, type ConfirmDialogProps, type ConfirmFacts } from "./ConfirmDialog";
 export { DialogueBox, type DialogueBoxProps, type DialogueLine, type DialogueOption } from "./DialogueBox";
 export { checkDialogueScript, countHan, DIALOGUE_LIMITS, type DialogueIssue } from "./dialogue-rules";

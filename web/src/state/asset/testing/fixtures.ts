@@ -21,13 +21,13 @@ import { AssetOperation, Binding, ContainerKind, ItemLocation } from "../../../g
 import type { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import type { KnownPayload } from "../../../net";
 
-export function container(kind: ContainerKind, id: string, capacity: number, itemIds: readonly string[], version = 1n): ContainerView {
+export function container(kind: ContainerKind, id: string, capacity: number, itemIds: readonly string[], version = 1n, equipSlots: readonly string[] = []): ContainerView {
   return create(ContainerViewSchema, {
     kind,
     containerId: id,
     capacity,
     version,
-    slots: itemIds.map((itemId, slot) => ({ slot, itemId, equipSlot: kind === ContainerKind.EQUIPPED ? `slot_${slot}` : "" })),
+    slots: itemIds.map((itemId, slot) => ({ slot, itemId, equipSlot: kind === ContainerKind.EQUIPPED ? (equipSlots[slot] ?? `slot_${slot}`) : "" })),
   });
 }
 

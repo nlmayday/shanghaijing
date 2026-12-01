@@ -19,6 +19,8 @@ export interface EquippedItem {
   readonly quality: QualityId;
   readonly bound: boolean;
   readonly locked: boolean;
+  /** 服务端标为待处理（有进行中的命令）：格子显示待处理角标。 */
+  readonly pending?: boolean;
   /** 装备图标的资源 ID（由装备模板配置给出）；没有时只显示品阶框。 */
   readonly iconId?: ResourceId;
 }

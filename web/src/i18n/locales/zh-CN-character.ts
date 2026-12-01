@@ -8,6 +8,8 @@ export const zhCNCharacter = {
   "loc.ui.char.detail_hint": "选择一件装备查看详情",
   "loc.ui.char.detail_bound": "已绑定",
   "loc.ui.char.detail_slot": "部位：{slot}",
+  "loc.ui.char.equip": "穿戴",
+  "loc.ui.char.unequip": "卸下",
   "loc.ui.char.overflow": "溢出 {value}（不生效）",
   "loc.ui.char.attr.hp_max": "生命上限",
   "loc.ui.char.attr.mp_max": "灵力上限",

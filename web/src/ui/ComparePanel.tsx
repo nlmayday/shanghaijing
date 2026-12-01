@@ -14,9 +14,12 @@ export interface CompareRow {
 /** 推荐只有三种（04_ux/02 §5.2），由服务端判定。 */
 export type CompareRecommendation = "clear" | "situational" | "unknown";
 
+/** 面板入参：none 表示不显示推荐行（服务端结论为“相同”或“更差”时，只列差值）。 */
+export type CompareRecommendationProp = CompareRecommendation | "none";
+
 export type ComparePanelProps =
   | Exclude<ViewState, { readonly view: "ready" }>
-  | { readonly view: "ready"; readonly rows: readonly CompareRow[]; readonly recommendation: CompareRecommendation };
+  | { readonly view: "ready"; readonly rows: readonly CompareRow[]; readonly recommendation: CompareRecommendationProp };
 
 type Sign = "up" | "down" | "same";
 
@@ -74,10 +77,12 @@ export function ComparePanel(props: ComparePanelProps): ReactElement {
                 <Row key={row.label} row={row} />
               ))}
             </ul>
-            <p className="ui-compare__rec" data-recommendation={ready.recommendation}>
-              <span className="ui-compare__rec-key">{t("loc.ui.compare.recommend")}</span>
-              <span className="ui-compare__rec-val">{t(`loc.ui.compare.rec.${ready.recommendation}`)}</span>
-            </p>
+            {ready.recommendation === "none" ? null : (
+              <p className="ui-compare__rec" data-recommendation={ready.recommendation}>
+                <span className="ui-compare__rec-key">{t("loc.ui.compare.recommend")}</span>
+                <span className="ui-compare__rec-val">{t(`loc.ui.compare.rec.${ready.recommendation}`)}</span>
+              </p>
+            )}
           </>
         ) : null}
       </StateView>
