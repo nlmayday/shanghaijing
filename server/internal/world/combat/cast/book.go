@@ -72,6 +72,8 @@ type Book struct {
 	combat  combat.Params
 	realm   realm.Params
 	kit     bind.TimelineKit
+	// passives are the manual node effects by manual and realm index.
+	passives map[build.ManualID][][]string
 }
 
 // NewBook builds the book from the configuration: b must have bound attr,
@@ -103,6 +105,10 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 		effects[str(r["id"])] = r
 	}
 	bk.effects = effectDefs(effects)
+	var err error
+	if bk.passives, err = passiveNodes(src, kit.Realms, bk.effects); err != nil {
+		return nil, err
+	}
 	for id, c := range contracts {
 		row, ok := rows[string(id)]
 		if !ok {

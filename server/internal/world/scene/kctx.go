@@ -166,6 +166,9 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 	if !hit.Hostile(c.self, tgt) {
 		return api.DamageReport{}, fmt.Errorf("%w: %d", errNotHostle, spec.Target)
 	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return api.DamageReport{}, err
+	}
 	fr := c.frame()
 	root, _, marked := c.s.rootOf(fr)
 	var seq uint64
@@ -179,7 +182,7 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 			return api.DamageReport{}, fmt.Errorf("%w: skill %s", errNoRow, spec.From.Skill)
 		}
 		k := en.Contract
-		d, _ := c.s.strike(c.t, c.self, tgt, &k, root, seq, marked, false)
+		d, _ := c.s.strike(c.t, c.self, tgt, &k, spec.From, root, seq, marked, false)
 		d = d.Clone()
 		return api.DamageReport{Target: spec.Target, Hit: d.Hit, Applied: d.Applied}, nil
 	case spec.From.Effect != "":
@@ -188,7 +191,7 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 			return api.DamageReport{}, fmt.Errorf("%w: effect %s", errNoRow, spec.From.Effect)
 		}
 		k := c.s.effectContract(fr, ed)
-		d, _ := c.s.strike(c.t, c.self, tgt, &k, root, seq, marked, !ed.CanCrit)
+		d, _ := c.s.strike(c.t, c.self, tgt, &k, spec.From, root, seq, marked, !ed.CanCrit)
 		d = d.Clone()
 		return api.DamageReport{Target: spec.Target, Hit: d.Hit, Applied: d.Applied}, nil
 	}
@@ -207,6 +210,9 @@ func (c *kctx) Shield(spec api.ShieldSpec) (api.ShieldReport, error) {
 	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.From.Effect))
 	if !ok || d.Kind != kindShield {
 		return api.ShieldReport{}, fmt.Errorf("%w: shield effect %q", errNoRow, spec.From.Effect)
+	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return api.ShieldReport{}, err
 	}
 	res, err := c.s.resolveShield(c.t, c.self, tgt, d)
 	if err != nil {
@@ -234,6 +240,9 @@ func (c *kctx) ApplyEffect(spec api.EffectSpec) error {
 	}
 	if isZone(d) {
 		return fmt.Errorf("scene: effect %s is a ground zone: use SpawnZone", d.ID)
+	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return err
 	}
 	return c.s.applyEffect(c.t, c.self, tgt, d, c.fr, 0)
 }

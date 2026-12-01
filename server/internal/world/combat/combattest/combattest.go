@@ -44,6 +44,20 @@ type Options struct {
 	// Behaviors sets skills.behavior_id on top of the configuration, for
 	// trying a module before its key is in data/config (P1-A18).
 	Behaviors map[api.SkillID]api.BehaviorID
+	// Terrain puts walls and unstandable areas on the flat arena (SEC-003
+	// in content tests); nil keeps every point standable and no wall.
+	Terrain *Terrain
+}
+
+// Terrain is the fixture's optional ground: Walls are polygons (vertices
+// in either winding) that block every segment touching them and every
+// point inside or on them; NoStand are polygons whose inside and boundary
+// are not standable but that segments may cross. Moves, displacements,
+// line of sight and projectiles read it like a map's edge table; monster
+// paths in the fixture stay straight lines.
+type Terrain struct {
+	Walls   [][]api.Vec2
+	NoStand [][]api.Vec2
 }
 
 // CasterSpec builds a player caster. Band applies a standard build

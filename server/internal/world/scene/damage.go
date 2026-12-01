@@ -41,6 +41,11 @@ type fightState struct {
 	behaviorFails uint64
 	ctxs          []*kctx
 	depth         int
+	// trigDepth is the trigger depth of settlements made now: 0 in casts,
+	// depth+1 inside the hit hooks of a depth event (05 §8.1); hookBufs
+	// are the hooks' instance copies by level.
+	trigDepth int
+	hookBufs  [][]entity.Effect
 	// scratch buffers of the effect container.
 	statusBuf []combat.ActiveStatus
 	statusIdx []int
@@ -145,6 +150,7 @@ func (s *Scene) effects(t zone.Tick) {
 		if end, ok := s.cfg.Session.Expire(&e.Combat.State, t.At); ok {
 			s.emitTelemetryMarked(t, e, false, eventSessionEnded, telemetry.Int("combat_id", int64(end.Session)),
 				telemetry.Int("duration_ms", int64(end.Duration)), telemetry.String("end_reason", endOutOfCombat))
+			s.leftCombat(t, e)
 		}
 	}
 }

@@ -18,6 +18,16 @@ type EffectDef struct {
 	Flat                      int64
 	MaxHPRatio                num.BPS
 	CanCrit                   bool
+	// Trigger is effects.trigger: the hook timing the kernel lets through
+	// (HIT, CRIT, TAKE_HIT, KILL; empty: every timing), its condition code
+	// and its internal cooldown (0: none declared).
+	Trigger Trigger
+}
+
+// Trigger is an effects row's trigger block (06_data/04 §5.8).
+type Trigger struct {
+	Event, Condition string
+	ICD              num.Millis
 }
 
 // effectDefs reads every effects row.
@@ -25,10 +35,12 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 	out := make(map[string]*EffectDef, len(rows))
 	for id, e := range rows {
 		cc, _ := e["can_crit"].(bool)
+		tr, _ := e["trigger"].(map[string]any)
 		out[id] = &EffectDef{ID: id, Kind: str(e["effect_kind"]), Status: str(e["status_id"]), Handler: str(e["handler_id"]),
 			Duration: num.Millis(i64(e["duration_ms"])), Interval: num.Millis(i64(e["tick_interval_ms"])),
 			Coef: num.RatioFP(i64(e["coefficient_fp"])), Flat: i64(e["flat_value"]),
-			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), CanCrit: cc}
+			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), CanCrit: cc,
+			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"]))}}
 	}
 	return out
 }

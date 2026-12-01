@@ -125,12 +125,13 @@ func (f *fixture) newScene(opts Options) (*scene.Scene, error) {
 	if err != nil {
 		return nil, err
 	}
-	brain, err := ai.New(e.aiRules, arena{}, straight{})
+	g := groundOf(opts.Terrain)
+	brain, err := ai.New(e.aiRules, g, straight{})
 	if err != nil {
 		return nil, err
 	}
 	sess, attrP := e.session, e.bundle.Attr.Params
-	return scene.New(arena{}, scene.Config{
+	return scene.New(g, scene.Config{
 		MapID: gmSession, TestRange: true, Downlink: sink{f},
 		Sync: wsync.Config{MapID: gmSession, Instance: gmSession, TickHz: uint32(e.rt.TickHz), BudgetBytes: syncBudget},
 		Attr: &attrP, Skills: cast.New(f.book, cast.Config{DebugUnlock: true}), Resolver: res, Session: &sess,

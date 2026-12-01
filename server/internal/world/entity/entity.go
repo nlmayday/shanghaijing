@@ -69,6 +69,20 @@ type Combat struct {
 	// State is the player combat state tag (02_requirements/05 §2.2,
 	// P1-A11); world/combat/session maintains it.
 	State CombatState
+	// Fires are the recent hook calls of the holder's effects with a
+	// configured trigger (once per effect, target and root; icd_ms), and
+	// Derived the times of its recent derived settlements (rate cap; 05
+	// §8.1). They outlive the container (death does not reset an ICD).
+	Fires   []TriggerFire
+	Derived []num.Millis
+}
+
+// TriggerFire is one hook call of a triggered effect.
+type TriggerFire struct {
+	Effect string
+	Target ID
+	Root   uint64
+	At     num.Millis
 }
 
 // CombatState is the player combat state (05 §2.2, DEC-2026-054): Active

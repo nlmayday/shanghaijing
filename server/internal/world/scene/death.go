@@ -137,6 +137,7 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 		return pb.ErrorCode_ERROR_CODE_INTERNAL
 	}
 	s.Place(e, sp.Center)
+	s.syncPassives(t, e) // death emptied the container (P1-A17 follow-up ①)
 	pos, facing := &pb.Vec2{XMm: int32(sp.Center.X), YMm: int32(sp.Center.Y)}, &pb.Direction{AngleMdeg: e.Move.Facing()}
 	if s.cfg.Downlink != nil && e.Conn != "" {
 		_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: cmd.Envelope.GetRequestId(), ServerTick: t.Seq,

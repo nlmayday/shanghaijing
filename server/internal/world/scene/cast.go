@@ -64,6 +64,7 @@ func (s *Scene) InSafeZone(p geom.Pt) bool {
 func (s *Scene) SetLoadout(e *entity.Entity, lo entity.Loadout) {
 	e.Skills = lo
 	e.SkillView = s.skillView(e)
+	s.syncPassives(zone.Tick{Seq: s.tick, At: s.at}, e)
 }
 
 // UnlockSkills opens a GM debug unlock for e (gm UnlockSkills,
@@ -156,6 +157,7 @@ func (s *Scene) skillView(e *entity.Entity) *pb.SelfSkillsChanged {
 // skillsChanged rebuilds e's view and, when it differs, sends it to the
 // player (DEC-2026-131).
 func (s *Scene) skillsChanged(t zone.Tick, e *entity.Entity) {
+	s.syncPassives(t, e)
 	v := s.skillView(e)
 	if v == nil || sameView(v, e.SkillView) {
 		return

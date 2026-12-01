@@ -599,4 +599,74 @@ func TestCheckRegistry(t *testing.T) {
 	}
 }
 
+// creatableSource is the formal configuration with classes'
+// creatable_this_phase overridden.
+type creatableSource struct {
+	bind.Source
+	creatable map[string]bool
+}
+
+func (c creatableSource) ActiveRows(table string) []map[string]any {
+	rows := c.Source.ActiveRows(table)
+	if table != "class/classes" {
+		return rows
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		if v, ok := c.creatable[fmt.Sprint(r["class_id"])]; ok {
+			r = maps.Clone(r)
+			r["creatable_this_phase"] = v
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// The stage-scoped check looks only at the skills of classes creatable
+// this phase (and monster skills), their effects and their manuals' node
+// effects: other classes' keys are not reported until their class opens.
+func TestCheckRegistryCreatable(t *testing.T) {
+	combatKit(t)
+	src := formalCombat.snap
+	reg := api.NewRegistry()
+	err := cast.CheckRegistryCreatable(src, reg)
+	if err == nil {
+		t.Fatal("empty registry passed the scoped check")
+	}
+	for _, want := range []string{"consume_target_status_bonus", "qmj_sha_lianqi", "qmj_qing_lianqi"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("scoped check misses %s: %v", want, err)
+		}
+	}
+	for _, other := range []string{"zyw_", "bcd_", "wly_"} {
+		if strings.Contains(err.Error(), other) {
+			t.Fatalf("scoped check reports a closed class key %s*: %v", other, err)
+		}
+	}
+	// Register what the scoped check reports, then it passes while the
+	// full check still fails.
+	for _, line := range strings.Split(err.Error(), "\n") {
+		i, j := strings.Index(line, "handler_id \""), strings.LastIndex(line, "\" is not")
+		if i >= 0 && j > i {
+			k := api.HandlerID(line[i+len("handler_id \"") : j])
+			if _, ok := reg.Effect(k); !ok {
+				if err := reg.RegisterEffect(k, api.BaseEffect{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	if err := cast.CheckRegistryCreatable(src, reg); err != nil {
+		t.Fatalf("scoped check with the qmj keys registered: %v", err)
+	}
+	if err := cast.CheckRegistry(src, reg); err == nil || !strings.Contains(err.Error(), "zyw_") {
+		t.Fatalf("full check: %v", err)
+	}
+	// Opening 镇岳门 brings its keys into scope.
+	err = cast.CheckRegistryCreatable(creatableSource{Source: src, creatable: map[string]bool{"zyw": true}}, reg)
+	if err == nil || !strings.Contains(err.Error(), "zyw_") || strings.Contains(err.Error(), "bcd_") {
+		t.Fatalf("scoped check with zyw creatable: %v", err)
+	}
+}
+
 var _ = attrs.Fill

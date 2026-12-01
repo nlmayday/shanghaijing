@@ -173,7 +173,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		inst.Dot = combat.NewDot(strconv.FormatUint(uint64(src.ID), 10), d.Status, src.Stats, d.Coef, d.Flat, t.At, d.Duration, d.Interval)
 	case d.Kind == kindDamage:
 		c := s.effectContract(fr, d)
-		s.strike(t, src, tgt, &c, root, seq, marked, !d.CanCrit)
+		s.strike(t, src, tgt, &c, api.SettleRef{Effect: api.EffectID(d.ID)}, root, seq, marked, !d.CanCrit)
 		return nil
 	case d.Status == "":
 		return nil
@@ -367,10 +367,36 @@ func (s *Scene) HasTag(e *entity.Entity, tag string) bool {
 // from when non-zero) and reports whether one was there; handlers get
 // OnExpire with reason.
 func (s *Scene) removeStatus(t zone.Tick, e *entity.Entity, status string, from entity.ID, reason api.EndReason) bool {
+	return s.removeWhere(t, e, func(x *entity.Effect) bool {
+		return x.Status == status && (from == 0 || x.Source == from)
+	}, reason)
+}
+
+// leftCombat ends the school resources of player e whose combat session
+// just ended (P1-A17 follow-up ③; status end_rules OUT_OF_COMBAT): every
+// SCHOOL_RESOURCE instance e holds and every one e put on another entity
+// (破绽 on its targets), in entity then container order; handler
+// instances get OnExpire OUT_OF_COMBAT.
+func (s *Scene) leftCombat(t zone.Tick, e *entity.Entity) {
+	for _, h := range s.ents.All() {
+		s.removeWhere(t, h, func(x *entity.Effect) bool {
+			if x.Status == "" || (h != e && x.Source != e.ID) {
+				return false
+			}
+			d, ok := s.statusDef(x.Status)
+			return ok && d.Category == combat.CategorySchoolResource
+		}, api.EndOutOfCombat)
+	}
+}
+
+// removeWhere removes e's instances matching pred and reports whether one
+// was there; handler instances get OnExpire with reason.
+func (s *Scene) removeWhere(t zone.Tick, e *entity.Entity, pred func(*entity.Effect) bool, reason api.EndReason) bool {
 	var ended []entity.Effect
 	kept := e.Combat.Effects[:0]
-	for _, x := range e.Combat.Effects {
-		if x.Status == status && (from == 0 || x.Source == from) {
+	for i := range e.Combat.Effects {
+		x := e.Combat.Effects[i]
+		if pred(&x) {
 			if x.Handler != "" {
 				ended = append(ended, x)
 			}

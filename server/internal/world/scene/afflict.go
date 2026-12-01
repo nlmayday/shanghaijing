@@ -5,6 +5,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -88,7 +89,7 @@ func (s *Scene) flights(t zone.Tick) {
 func (s *Scene) settleDefault(t zone.Tick, e *entity.Entity, fr *frame, tgt *entity.Entity) (resolve.Detail, bool) {
 	c := fr.cast
 	seq := fr.seqOf(tgt.ID)
-	d, dealt := s.strike(t, e, tgt, &c.Contract, c.Root, seq, c.TestMarked, false)
+	d, dealt := s.strike(t, e, tgt, &c.Contract, api.SettleRef{Skill: c.Skill}, c.Root, seq, c.TestMarked, false)
 	if fr.entry != nil && tgt.Alive {
 		s.targetEffects(t, e, tgt, fr, seq)
 	}
@@ -97,8 +98,9 @@ func (s *Scene) settleDefault(t zone.Tick, e *entity.Entity, fr *frame, tgt *ent
 
 // strike settles one hit of skill row c on tgt through the damage
 // pipeline (rule D1): engagement, ResolveHit and ApplyDamage, events,
-// threat. It reports whether a hit was settled.
-func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, root, seq uint64, marked, noCrit bool) (resolve.Detail, bool) {
+// threat, then the effect hit hooks (ref names the settled row). It
+// reports whether a hit was settled.
+func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, ref api.SettleRef, root, seq uint64, marked, noCrit bool) (resolve.Detail, bool) {
 	s.engage(t, e, tgt)
 	s.engage(t, tgt, e)
 	if s.cfg.Resolver == nil || !resolve.Deals(c) {
@@ -112,6 +114,12 @@ func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, ro
 	}
 	s.damaged(t, root, marked, &d)
 	s.threat(e, tgt, d.Applied.HPDamage)
+	if s.hooksAt(s.fight.trigDepth) && (hasHandlers(e) || hasHandlers(tgt)) {
+		// A hook may settle again and reuse the resolver's buffers the
+		// detail's slices point into: hand the caller its own copy.
+		d = d.Clone()
+		s.hitHooks(t, e, tgt, &d, ref, root, s.fight.trigDepth)
+	}
 	return d, true
 }
 

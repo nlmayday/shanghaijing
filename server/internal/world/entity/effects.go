@@ -30,6 +30,9 @@ type Effect struct {
 	Dot       combat.DotInstance
 	Ticked    int64
 	Root, Seq uint64
+	// Passive marks a manual node effect the kernel keeps on its holder
+	// while the manual and realm grant it (no expiry, no status).
+	Passive bool
 }
 
 // StacksOf is the layers of status on e from source (0: every source).
