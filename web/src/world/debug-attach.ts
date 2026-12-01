@@ -9,6 +9,15 @@ declare global {
   }
 }
 
+/** 当前活着的调试对象，按挂载先后；window 上始终是最后挂的那个（StrictMode 下会有两个会话交错建拆）。 */
+const live: DebugProbe[] = [];
+
+function publish(): void {
+  const last = live[live.length - 1];
+  if (last === undefined) delete window.__shjDebug;
+  else window.__shjDebug = last;
+}
+
 export function attachDebugProbe(feed: WorldFeed): () => void {
   const probe = createDebugProbe({
     self: () => feed.store.get().self,
@@ -22,9 +31,12 @@ export function attachDebugProbe(feed: WorldFeed): () => void {
       if (ev.event.case === "entityDied") probe.recordDeath(ev.event.value.entityId, Number(serverTick));
     }
   });
-  window.__shjDebug = probe;
+  live.push(probe);
+  publish();
   return () => {
     off();
-    if (window.__shjDebug === probe) delete window.__shjDebug;
+    const i = live.indexOf(probe);
+    if (i >= 0) live.splice(i, 1);
+    publish();
   };
 }
