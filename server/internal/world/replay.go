@@ -25,15 +25,9 @@ import (
 // so replaying the inputs in a fresh range scene gives the same events and
 // settlements, one by one. Open maps record nothing.
 
-const (
-	// recordVersion is the record format version.
-	recordVersion = 1
-	// Bounds of one record (engineering sizes): about an hour of a 20 Hz
-	// range and a busy session's inputs. Past them the record stops and is
-	// marked truncated; a truncated record does not replay.
-	maxRecordTicks  = 72_000
-	maxRecordInputs = 200_000
-)
+// recordVersion is the record format version. The bounds of one record
+// are zone.RangeRecordMaxTicks and zone.RangeRecordMaxInputs.
+const recordVersion = 1
 
 // Operations of a record.
 const (
@@ -113,7 +107,7 @@ func (r *recorder) tick(t zone.Tick) {
 	if r.rec.Truncated {
 		return
 	}
-	if len(r.rec.TickAt) >= maxRecordTicks || uint64(len(r.rec.TickAt))+1 != t.Seq {
+	if len(r.rec.TickAt) >= zone.RangeRecordMaxTicks || uint64(len(r.rec.TickAt))+1 != t.Seq {
 		r.rec.Truncated = true
 		return
 	}
@@ -130,7 +124,7 @@ func (r *recorder) add(t zone.Tick, in recInput) {
 	if r.rec.Truncated {
 		return
 	}
-	if len(r.rec.Inputs) >= maxRecordInputs {
+	if len(r.rec.Inputs) >= zone.RangeRecordMaxInputs {
 		r.rec.Truncated = true
 		return
 	}

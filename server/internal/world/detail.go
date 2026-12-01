@@ -21,10 +21,6 @@ import (
 // twice. Open maps keep no details: only GM sessions see any detail, and
 // players' frames never carry one.
 
-// detailKeep is how many recent settlements a range keeps (engineering
-// size: about a minute of a busy range; older ones are dropped).
-const detailKeep = 4096
-
 // detailRing is a range's recent settlement details. The loop appends; a
 // GM query reads under the mutex.
 type detailRing struct {
@@ -38,11 +34,12 @@ type detailRing struct {
 
 func newDetailRing(p combat.Params) *detailRing { return &detailRing{params: p} }
 
-// put appends d, dropping the oldest half when the ring is full.
+// put appends d, dropping the oldest half when the ring is full
+// (zone.RangeDetailKeep).
 func (r *detailRing) put(d *pb.SettlementDetail) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.ring) >= detailKeep && !r.unbounded {
+	if len(r.ring) >= zone.RangeDetailKeep && !r.unbounded {
 		r.ring = append(r.ring[:0], r.ring[len(r.ring)/2:]...)
 	}
 	r.ring = append(r.ring, d)
