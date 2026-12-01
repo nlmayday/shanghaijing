@@ -8,6 +8,8 @@ export interface ShortcutRow {
   /** 文案键 loc.ui.settings.hotkeys.action.<id>。 */
   readonly id: string;
   readonly keys: readonly string[];
+  /** 世界页还没接上这个键（按了没反应）：列表里标“即将开放”，接线后去掉（总指挥 2026-12-02）。 */
+  readonly comingSoon?: boolean;
 }
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
@@ -26,9 +28,9 @@ export const SHORTCUT_ROWS: readonly ShortcutRow[] = [
   { id: "move", keys: MOVE_KEYS },
   { id: "attack", keys: combat.attackKeys },
   ...combat.skillKeys.map((key, i) => ({ id: `skill_${i + 1}`, keys: [key] })),
-  { id: "recall", keys: combat.recallKeys },
-  { id: "map", keys: panelKeys.map },
-  { id: "bag", keys: panelKeys.bag },
-  { id: "character", keys: panelKeys.character },
+  { id: "recall", keys: combat.recallKeys, comingSoon: true },
+  { id: "map", keys: panelKeys.map, comingSoon: true },
+  { id: "bag", keys: panelKeys.bag, comingSoon: true },
+  { id: "character", keys: panelKeys.character, comingSoon: true },
   { id: "cancel_target", keys: combat.cancelKeys },
 ];

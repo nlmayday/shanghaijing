@@ -17,6 +17,11 @@ describe("快捷键只读列表", () => {
     expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "cancel_target"]);
   });
 
+  it("世界页还没接上的键标“即将开放”：回城、地图、背包、角色；已生效的不标", () => {
+    const soon = SHORTCUT_ROWS.filter((r) => r.comingSoon === true).map((r) => r.id);
+    expect(soon).toEqual(["recall", "map", "bag", "character"]);
+  });
+
   it("键位读战斗输入配置", () => {
     const keys = (id: string): readonly string[] => SHORTCUT_ROWS.find((r) => r.id === id)?.keys ?? [];
     expect(keys("attack")).toEqual(combat.attackKeys);

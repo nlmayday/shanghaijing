@@ -77,6 +77,8 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(within(list).getAllByRole("row").length).toBeGreaterThanOrEqual(15);
     expect(list.querySelector("input, select, button")).toBeNull();
     expect(win().textContent).toContain(tset("loc.ui.settings.hotkeys.rebind_later"));
+    expect(list.querySelector("[data-action='map']")?.textContent).toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
+    expect(list.querySelector("[data-action='attack']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
   });
 
   it("镜头档位标“试用”", () => {
