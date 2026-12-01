@@ -147,6 +147,9 @@
   gap: var(--sp-2);
   min-height: 0;
   overflow-y: auto;
+  /* 给滚动条留出位置，进度数字与进度条不被盖住。 */
+  padding-right: var(--sp-3);
+  scrollbar-gutter: stable;
 }
 
 .quest__section {

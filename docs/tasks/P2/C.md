@@ -128,6 +128,7 @@
     - [ ] UI-QUEST-001（悬赏、试炼、周任务各页签本阶段隐藏）、UI-QUEST-002、HUD 任务追踪、对话框控件
     - [ ] 发 `dialogue.line.presented`、`navigation.route.result`
   - 完成标准：测试通过；主线第一章六节能在界面上接取、追踪、提交
+  - 进展（2026-12-02，不依赖合同的外壳）：`web/src/app/panels/quest/` 任务窗口（UI-QUEST-001 日志 + UI-QUEST-002 详情，左日志右详情，各自滚动，高度按内容自适应）：按主线、支线分页签，悬赏、试炼、周任务页签本阶段不渲染；详情含目标与进度条、奖励与绑定说明、替代路径说明，主线不显示放弃；可提交才有红点；背包满时提交提示奖励进入奖励暂存。`hud/QuestTracker.tsx` 左侧中部追踪，条数上限从配置读（按 3 条布局，数据层支持 8 条），点条目报 `onNavigate`，寻路中、已停止、连续重算失败三种提示。`ui/DialogueBox.tsx` 对话框控件：单屏不超过 70 个汉字、连续不超过 4 屏、可跳过、选项标明是否影响任务结果；缺键显示键名并上报。样张页 `quest`、`quest-tracker`、`dialogue` 五态，整屏预览 `#/dev/screens?s=hud&win=quest`。待合同：任务视图映射、接取与提交与放弃命令、查看后清红点的命令、奖励暂存回执、`dialogue.line.presented` 与 `navigation.route.result` 埋点；待世界接线：真实寻路与合法交互距离、从 NPC 打开对话、懒加载分包体积
 
 - [ ] **P2-C09 新手引导表现层**（M；依赖 P2-C08、P2-C04）
   - 依据：`02_requirements/14`§7.2、§7.3；`04_ux/01`§8；`04_ux/02`§6.1；`06_data/03`§9 的 `ui.flow.progressed`；FR-TUTORIAL-001
