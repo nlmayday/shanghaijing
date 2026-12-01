@@ -130,6 +130,7 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
         </span>
       ) : null}
       {state.kind === "pending" ? <span className="hud-skill__wait" aria-hidden="true" /> : null}
+      {state.kind === "locked" ? <span className="hud-skill__lock" aria-hidden="true" /> : null}
     </button>
   );
 }

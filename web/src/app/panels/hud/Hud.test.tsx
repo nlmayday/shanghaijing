@@ -606,7 +606,9 @@ describe("UI-HUD-003 技能区接入 HUD", () => {
     show(WITH_SKILLS);
     expect(screen.getByTestId("hud-slot-skill-basic").getAttribute("data-anchor")).toBe("bottom-right");
     expect(within(screen.getByTestId("hud-slot-skill-1")).getByRole("button", { name: "破军斩" })).toBeTruthy();
-    expect(screen.queryByTestId("hud-slot-skill-2")).toBeNull();
+    // 没装配的门派位显示锁定空槽（P1 界面打磨），不是不显示；药品与神通位仍没有。
+    expect(within(screen.getByTestId("hud-slot-skill-2")).getByTestId("skill-slot-empty-s2")).toBeTruthy();
+    expect(screen.queryByTestId(/^hud-slot-(potion|soul)/u)).toBeNull();
   });
 
   it("重连中所有技能键禁用并说明原因；重连成功后恢复，不再显示禁用原因", () => {

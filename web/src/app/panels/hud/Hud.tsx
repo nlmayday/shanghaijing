@@ -18,6 +18,7 @@ import { TargetFrame } from "./TargetFrame";
 import { useHudTelemetry } from "./use-hud-telemetry";
 import { useHudView } from "./use-hud-view";
 import "./hud.css";
+import "./hud-skin.css";
 
 export interface HudProps {
   /** 取当前展示数据；HUD 每 100 毫秒调用一次并做比较，没变化不渲染。 */

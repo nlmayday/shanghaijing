@@ -1,3 +1,4 @@
+/* 输入框：内凹的墨色槽，悬停描边转金，聚焦起辉光。 */
 .ui-textfield {
   display: flex;
   flex-direction: column;
@@ -10,7 +11,6 @@
   letter-spacing: var(--border-thick);
 }
 
-/* 输入框：内凹的墨色槽，悬停描边转金，聚焦起辉光。 */
 .ui-textfield__input {
   min-width: var(--touch-min);
   min-height: var(--touch-min);

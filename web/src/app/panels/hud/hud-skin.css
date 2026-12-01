@@ -1,0 +1,290 @@
+/*
+ * HUD 皮肤（P1 界面打磨）：只管材质与状态（底、描边、角饰、渐变条、辉光、锁形），
+ * 位置、尺寸与指针拦截仍在 hud.css / skill.css 与 hud-layout.ts，这里不改布局与 pointer-events。
+ * 压在世界画面上，底用半透明玄玉加云纹，描边用古铜金。
+ */
+
+/* —— 框体：自身与目标 —— */
+.hud-self,
+.hud-target {
+  position: relative;
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--pattern-cloud), var(--c-glass);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: var(--sh-inset), var(--sh-hud);
+  backdrop-filter: blur(calc(4 * var(--u)));
+}
+
+/* 左上角金色角饰；左缘一道竖向金线（身份标记）。 */
+.hud-self::before,
+.hud-target::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--border-thick));
+  left: calc(-1 * var(--border-thick));
+  width: var(--corner-size);
+  height: var(--corner-size);
+  border-top: var(--border-thick) solid var(--c-gold-bright);
+  border-left: var(--border-thick) solid var(--c-gold-bright);
+  pointer-events: none;
+}
+
+.hud-self::after,
+.hud-target::after {
+  content: "";
+  position: absolute;
+  top: var(--sp-2);
+  bottom: var(--sp-2);
+  left: var(--sp-1);
+  width: var(--border-thick);
+  border-radius: var(--r-pill);
+  background: var(--c-gold-line);
+  pointer-events: none;
+}
+
+.hud-self--note::after,
+.hud-target--empty::after {
+  display: none;
+}
+
+.hud-self__name,
+.hud-target__name {
+  font-family: var(--font-title);
+  letter-spacing: var(--border-hairline);
+  color: var(--c-text);
+  text-shadow: var(--sh-text);
+}
+
+.hud-self__realm {
+  color: var(--c-gold-bright);
+  font-size: var(--fs-body);
+  text-shadow: var(--sh-text);
+}
+
+.hud-self[data-alive="false"] {
+  border-color: var(--c-danger);
+}
+
+.hud-self[data-alive="false"]::after {
+  background: var(--c-danger);
+}
+
+.hud-target--empty {
+  border-style: dashed;
+  background: var(--c-glass-light);
+}
+
+.hud-target__empty {
+  color: var(--c-text-dim);
+  letter-spacing: var(--sp-1);
+}
+
+.hud-target[data-relation="hostile"]::after {
+  background: var(--rel-monster);
+}
+
+.hud-target__rank:not(:empty) {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-sm);
+  color: var(--c-gold);
+  font-size: var(--fs-body);
+}
+
+/* —— 数值条：墨色凹槽、渐变填充、上缘高光 —— */
+.hud-bar {
+  border: var(--border-hairline) solid var(--c-ink);
+  background: var(--grad-bar-back);
+  box-shadow: var(--sh-input), 0 0 0 var(--border-hairline) var(--c-gold-faint);
+}
+
+.hud-bar__fill {
+  background: var(--grad-hp);
+  box-shadow: inset 0 var(--border-hairline) 0 var(--c-silk);
+}
+
+.hud-bar[data-kind="mp"] .hud-bar__fill {
+  background: var(--grad-mp);
+}
+
+.hud-bar__text {
+  color: var(--c-text);
+  text-shadow: var(--sh-text);
+}
+
+/* —— 状态图标、安全区 —— */
+.hud-status {
+  border-color: var(--c-gold-line);
+  background: var(--c-glass);
+}
+
+.hud-safe {
+  background: var(--c-glass);
+  box-shadow: var(--sh-hud);
+}
+
+/* —— 小按钮（目标切换、设置）与网络 —— */
+.hud-button,
+.hud-net {
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--grad-secondary);
+  box-shadow: var(--sh-inset), var(--sh-hud);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.hud-button {
+  color: var(--c-gold-bright);
+}
+
+.hud-button:hover {
+  border-color: var(--c-gold);
+  background: var(--grad-secondary-hover);
+  box-shadow: var(--sh-inset), var(--sh-hud), var(--sh-glow);
+}
+
+.hud-button:active {
+  transform: translateY(var(--border-hairline));
+  box-shadow: inset 0 calc(2 * var(--u)) calc(4 * var(--u)) var(--c-press);
+}
+
+.hud-button:focus-visible {
+  box-shadow: var(--sh-inset), var(--sh-focus);
+}
+
+.hud-button[aria-disabled="true"],
+.hud-button[aria-disabled="true"]:hover,
+.hud-button[aria-disabled="true"]:active {
+  transform: none;
+  border-color: var(--c-border);
+  background: var(--c-glass);
+  box-shadow: var(--sh-hud);
+  color: var(--c-text-disabled);
+}
+
+.hud-reason {
+  border-color: var(--c-gold-line);
+  background: var(--grad-panel);
+  box-shadow: var(--sh-hud);
+}
+
+/* —— 小地图：金框、内凹、自身点带辉光 —— */
+.hud-map {
+  border: var(--border-hairline) solid var(--c-gold-line);
+  background: var(--c-glass);
+  box-shadow: var(--sh-inset), var(--sh-hud), inset 0 0 calc(12 * var(--u)) var(--c-ink);
+}
+
+.hud-map__self {
+  filter: drop-shadow(0 0 calc(3 * var(--u)) var(--rel-self));
+}
+
+/* —— 技能键：玄玉圆盘、金环；普攻双环更大更亮 —— */
+.hud-skill {
+  border: var(--border-thick) solid var(--c-gold-deep);
+  background: radial-gradient(circle at 50% 35%, var(--c-jade) 0%, var(--c-jade-deep) 60%, var(--c-ink) 100%);
+  box-shadow: var(--sh-hud), inset 0 0 calc(8 * var(--u)) var(--c-ink);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.hud-skill .ui-icon {
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.hud-skill[data-state="ready"] {
+  border-color: var(--c-gold);
+  box-shadow: var(--sh-hud), var(--sh-glow), inset 0 0 calc(8 * var(--u)) var(--c-ink);
+}
+
+.hud-skill:hover {
+  border-color: var(--c-gold-bright);
+}
+
+.hud-skill:active {
+  transform: scale(0.94);
+}
+
+.hud-skill[aria-disabled="true"]:active {
+  transform: none;
+}
+
+.hud-skill[data-slot="basic"] {
+  border-width: var(--border-thick);
+  border-color: var(--c-gold-bright);
+  box-shadow: var(--sh-hud), var(--sh-glow), 0 0 0 calc(3 * var(--u)) var(--c-gold-faint), inset 0 0 calc(10 * var(--u)) var(--c-ink);
+}
+
+/* 冷却：遮罩更深，读数带描影，外环转暗。 */
+.hud-skill[data-state="cooldown"] {
+  border-color: var(--c-border-strong);
+}
+
+.hud-skill[data-state="cooldown"]::before {
+  background: conic-gradient(var(--c-glass) calc(var(--cd) * 1turn), transparent 0);
+}
+
+.hud-skill__cd {
+  z-index: 1;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-heading);
+  text-shadow: var(--sh-text), 0 0 calc(6 * var(--u)) var(--c-ink);
+}
+
+/* 未解锁与空位：虚线环、去色，中央锁形（不只靠颜色）。 */
+.hud-skill[data-state="locked"],
+.hud-skill--empty {
+  border-style: dashed;
+  border-color: var(--c-border-strong);
+  box-shadow: var(--sh-hud), inset 0 0 calc(8 * var(--u)) var(--c-ink);
+}
+
+.hud-skill[data-state="locked"] .ui-icon {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+
+.hud-skill--empty {
+  background: radial-gradient(circle at 50% 35%, var(--c-surface-raised) 0%, var(--c-ink) 100%);
+  cursor: not-allowed;
+}
+
+/* 锁：锁身是圆角矩形，::before 画锁梁。 */
+.hud-skill__lock {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  z-index: 1;
+  width: calc(14 * var(--u));
+  height: calc(11 * var(--u));
+  border-radius: var(--r-sm);
+  background: var(--c-text-dim);
+  box-shadow: var(--sh-text);
+  transform: translate(-50%, -20%);
+}
+
+.hud-skill__lock::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: calc(9 * var(--u));
+  height: calc(8 * var(--u));
+  border: var(--border-thick) solid var(--c-text-dim);
+  border-bottom: 0;
+  border-radius: calc(5 * var(--u)) calc(5 * var(--u)) 0 0;
+  transform: translateX(-50%);
+}
+
+.hud-skill-cancel {
+  backdrop-filter: blur(calc(4 * var(--u)));
+}
