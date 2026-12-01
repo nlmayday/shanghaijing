@@ -7,6 +7,8 @@ import type { BagItem, BagView } from "../panels/bag/bag-model";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
 import type { CharacterView } from "../panels/character/character-model";
 import type { SampleState } from "./gallery-samples";
+import { t } from "../../i18n";
+import { SAMPLE_ROLE_NODE } from "./gallery-hud-samples";
 
 // P2 界面骨架样张：背包（UI-BAG-001）与角色总览（UI-CHAR-001）五种状态。数据是写死的示例，不连服务端。
 
@@ -50,10 +52,11 @@ export function bagSample(state: SampleState): ReactNode {
   }
 }
 
+// 与 HUD 自身状态是同一个示例角色（名字、境界），同一屏前后一致。
 export const CHARACTER: CharacterView = {
-  name: tc("loc.ui.char.sample.name"),
+  name: t("loc.ui.gallery.sample.role_a"),
   classId: "qmj",
-  realmNode: 3,
+  realmNode: SAMPLE_ROLE_NODE,
   equipped: {
     weapon: { instanceId: "w", name: tc("loc.ui.char.sample.sword"), quality: "bao", bound: true, locked: false, iconId: rid("EQP_EQZJWPNQM_DEFAULT_ICON_V001") },
     robe: { instanceId: "r", name: tc("loc.ui.char.sample.robe"), quality: "ling", bound: false, locked: false, iconId: rid("EQP_EQZJROBE_DEFAULT_ICON_V001") },

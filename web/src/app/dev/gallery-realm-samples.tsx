@@ -4,6 +4,7 @@ import { tr } from "../../i18n/realm-panel";
 import { RealmWindow, type RealmWindowProps } from "../panels/realm/RealmWindow";
 import type { ArtsView, RealmView } from "../panels/realm/realm-model";
 import type { SampleState } from "./gallery-samples";
+import { SAMPLE_ROLE_NODE } from "./gallery-hud-samples";
 
 // P2 界面骨架样张：境界与修为（UI-REALM-001）与功法与技能（UI-ART-001）五种状态。数据是写死的示例，不连服务端；
 // 数值只为排版示意，实际全部由服务端视图给出。图标用已登记的技能与功法图标资源 ID。
@@ -11,11 +12,12 @@ import type { SampleState } from "./gallery-samples";
 const noop = (): void => undefined;
 const SAMPLE_NOW_MS = Date.UTC(2026, 11, 2, 12, 0);
 
+// 同一屏的示例数据来自同一个示例角色：境界节点与 HUD 自身状态、角色窗口一致（总指挥 2026-12-02）。
 export const SAMPLE_REALM: RealmView = {
-  node: 1,
+  node: SAMPLE_ROLE_NODE,
   cultivation: { current: 620, needed: 1000 },
   full: false,
-  nextNode: 2,
+  nextNode: SAMPLE_ROLE_NODE + 1,
   nextUnlocks: [tr("loc.ui.realm.sample.unlock_skill"), tr("loc.ui.realm.sample.unlock_soul"), tr("loc.ui.realm.sample.unlock_shop")],
   nextFreeExpand: { node: 5, bagSlots: 10, warehouseSlots: 20 },
   breakthroughEntry: null,

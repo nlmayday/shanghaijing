@@ -38,6 +38,9 @@ export type WindowProps = PanelProps & {
   readonly widthU: number;
   /** 定高（设计单位）：给了就固定窗口高度，正文超出在里面滚动（默认落点按这个高度避开 HUD）。 */
   readonly heightU?: number;
+  /** 按内容自适应高度（设计单位）：不定高，高度在最小与最大之间随内容变，超出最大在正文里滚动。与 heightU 二选一。 */
+  readonly minHeightU?: number;
+  readonly maxHeightU?: number;
   /** 就地排版（样张页预览用）：不固定定位，仍可点到置顶与关闭。 */
   readonly inline?: boolean;
 };
@@ -53,7 +56,12 @@ const onHeader = (target: EventTarget): boolean =>
 
 // 窗口式面板（P1-C19）：按住标题栏拖动，夹在视口内；点到即置顶；关闭按钮或 Esc 关闭。内容与五种状态沿用 Panel。
 export function Window(props: WindowProps): ReactElement {
-  const { initial, widthU, heightU, inline = false, ...panel } = props;
+  const { initial, widthU, heightU, minHeightU, maxHeightU, inline = false, ...panel } = props;
+  const fit = heightU === undefined && maxHeightU !== undefined;
+  const sizeVars = {
+    ...(heightU === undefined ? {} : { "--win-h": heightU }),
+    ...(fit ? { "--win-min-h": minHeightU ?? 0, "--win-max-h": maxHeightU } : {}),
+  };
   const raise = useContext(StackContext) ?? looseRaise;
   const [pos, setPos] = useState(initial);
   const [z, setZ] = useState(() => raise());
@@ -91,7 +99,8 @@ export function Window(props: WindowProps): ReactElement {
       data-y={pos.y}
       data-z={z}
       data-fixed-height={heightU === undefined ? undefined : true}
-      style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU, ...(heightU === undefined ? {} : { "--win-h": heightU }) })}
+      data-fit-height={fit ? true : undefined}
+      style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU, ...sizeVars })}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

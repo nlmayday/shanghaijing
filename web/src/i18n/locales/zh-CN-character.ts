@@ -24,7 +24,6 @@ export const zhCNCharacter = {
   "loc.item.slot.ring": "戒指",
   "loc.item.slot.pendant": "玉佩",
   "loc.ui.char.gallery_title": "界面 UI-CHAR-001 角色总览",
-  "loc.ui.char.sample.name": "云游子",
   "loc.ui.char.sample.sword": "青锋剑",
   "loc.ui.char.sample.robe": "云纹道袍",
   "loc.ui.char.sample.ring": "赤玉戒",

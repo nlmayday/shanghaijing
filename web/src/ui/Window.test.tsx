@@ -87,4 +87,17 @@ describe("样张预览", () => {
     );
     expect(screen.getByRole("dialog", { name: "背包" }).classList.contains("ui-window--inline")).toBe(true);
   });
+
+  it("按内容自适应高度：给最小、最大高度时不定高，高度在两者之间随内容变，超出最大高度在正文里滚动", () => {
+    render(
+      <Window title="境界" view="ready" initial={{ x: 0, y: 0 }} widthU={300} minHeightU={240} maxHeightU={452}>
+        <p>内容</p>
+      </Window>,
+    );
+    const win = screen.getByRole("dialog", { name: "境界" });
+    expect(win.dataset["fitHeight"]).toBe("true");
+    expect(win.dataset["fixedHeight"]).toBeUndefined();
+    expect(win.style.getPropertyValue("--win-min-h")).toBe("240");
+    expect(win.style.getPropertyValue("--win-max-h")).toBe("452");
+  });
 });
