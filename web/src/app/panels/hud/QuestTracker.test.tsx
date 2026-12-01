@@ -31,11 +31,23 @@ const show = (tracker: HudQuestTracker, over: Partial<QuestTrackerProps> = {}): 
 const entries = (): HTMLElement[] => screen.queryAllByTestId("hud-quest-entry");
 
 describe("HUD 任务追踪", () => {
-  it("显示条数读配置（裁决前按 3 条布局）；数据层可以装 8 条，超出的提示去任务日志看", () => {
+  it("默认展开 3 条（配置）；可追踪 8 条，其余收成一行“另有 N 条”，点开后全部展开，可再收起", () => {
     expect(config.questTrackerVisible).toBe(3);
     show(ready({ entries: EIGHT }));
     expect(entries()).toHaveLength(3);
-    expect(screen.getByTestId("hud-quest-tracker").textContent).toContain(th("loc.ui.hud.quest.more", { count: 5 }));
+    const more = screen.getByRole("button", { name: th("loc.ui.hud.quest.more", { count: 5 }) });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(entries()).toHaveLength(8);
+    const less = screen.getByRole("button", { name: th("loc.ui.hud.quest.less") });
+    expect(less.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(less);
+    expect(entries()).toHaveLength(3);
+  });
+
+  it("条数不超过展开数时没有“另有 N 条”", () => {
+    show(ready({ entries: EIGHT.slice(0, 3) }));
+    expect(screen.getByTestId("hud-quest-tracker").querySelector("[aria-expanded]")).toBeNull();
   });
 
   it("可见条数由调用方传入时按传入的显示", () => {

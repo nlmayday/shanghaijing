@@ -118,6 +118,12 @@ describe("对比度", () => {
     }
   });
 
+  it("状态标签文字（玄玉色“寻路中”“追踪中”）对背景与面板", () => {
+    for (const bg of ["--c-bg", "--c-surface", "--c-surface-raised"]) {
+      expect(contrast(color("--c-jade-text"), color(bg)), bg).toBeGreaterThanOrEqual(SMALL);
+    }
+  });
+
   it("风险与金额文字对面板", () => {
     const fg = [...RISK.map((r) => `--risk-${r}`), "--c-amount", "--c-danger", "--c-warn", "--c-success"];
     for (const f of fg) {
