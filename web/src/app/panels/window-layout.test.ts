@@ -78,4 +78,10 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
     expect(r.y).toBeGreaterThanOrEqual(target?.bottom ?? Number.POSITIVE_INFINITY);
     expect(r.y + r.h).toBeLessThanOrEqual(bar?.top ?? 0);
   });
+
+  it("设置窗口（P2-C11）水平居中，在目标框下方、技能栏上方（WINDOW_IDS 含 settings，上面的逐个检查覆盖它）", () => {
+    expect(WINDOW_IDS).toContain("settings");
+    const r = defaultWindowRect("settings");
+    expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
+  });
 });

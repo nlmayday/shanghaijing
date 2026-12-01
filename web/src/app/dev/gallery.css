@@ -193,7 +193,8 @@
 [data-control="hud"] .gallery__states,
 [data-control="skill-bar"] .gallery__states,
 [data-control="tutorial"] .gallery__states,
-[data-control="recall"] .gallery__states {
+[data-control="recall"] .gallery__states,
+[data-control="role-recycle"] .gallery__states {
   grid-template-columns: 1fr;
 }
 
@@ -211,6 +212,8 @@
 [data-control="map"] .gallery__states,
 [data-control="map-region"] .gallery__states,
 [data-control="teleport"] .gallery__states,
+[data-control="settings"] .gallery__states,
+[data-control="role-delete"] .gallery__states,
 [data-control="dialogue"] .gallery__states {
   display: flex;
   flex-wrap: wrap;
