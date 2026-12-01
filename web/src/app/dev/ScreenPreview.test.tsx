@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { tb } from "../../i18n/bag";
+import { tc } from "../../i18n/character";
 import ScreenPreview from "./ScreenPreview";
 
 afterEach(cleanup);
@@ -12,6 +14,13 @@ describe("整屏预览页", () => {
     const win = screen.getByRole("dialog");
     expect(win.classList.contains("ui-window--inline")).toBe(false);
     expect(screen.getByTestId("hud")).toBeTruthy();
+  });
+
+  it("s=hud&win=panels：HUD 上叠背包与角色总览两个窗口外壳（P2 界面骨架截图验收用）", () => {
+    window.location.hash = "#/dev/screens?s=hud&win=panels";
+    render(<ScreenPreview />);
+    expect(screen.getByRole("dialog", { name: tb("loc.ui.bag.title") }).querySelector("[data-screen='UI-BAG-001']")).not.toBeNull();
+    expect(screen.getByRole("dialog", { name: tc("loc.ui.char.title") }).querySelector("[data-screen='UI-CHAR-001']")).not.toBeNull();
   });
 
   it("不带 win 参数时没有窗口", () => {

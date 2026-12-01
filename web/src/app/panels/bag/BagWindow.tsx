@@ -1,0 +1,135 @@
+// 背包窗口外壳（P2 界面骨架，UI-BAG-001，04_ux/02 §4.4、§7）：容量与来源拆分、品类与搜索筛选、格子网格、
+// 满格提示与两个合法下一步。只显示传进来的服务端视图；移动、拆分、使用等资产命令在 P2-C03 接入。
+import { useState, type ReactElement } from "react";
+import { tb } from "../../../i18n/bag";
+import { realmNodeLabel } from "../../../i18n/realm";
+import { Button, ItemSlot, Tabs, TextField, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter, type BagItem, type BagView } from "./bag-model";
+import "./bag.css";
+
+/** 窗口宽度（设计单位，HUD 的 1280×720 设计视口）：八列格子加内边距。 */
+const WIDTH_U = 430;
+
+export interface BagWindowProps {
+  readonly phase: "loading" | "ready" | "error" | "disabled";
+  readonly bag: BagView | null;
+  readonly errorText?: string;
+  readonly disabledReason?: string;
+  readonly onRetry?: () => void;
+  readonly initial: WindowProps["initial"];
+  readonly inline?: boolean;
+  readonly onClose: () => void;
+  readonly onGoWarehouse: () => void;
+  readonly onGoSell: () => void;
+}
+
+export function BagWindow(props: BagWindowProps): ReactElement {
+  const common = { title: tb("loc.ui.bag.title"), initial: props.initial, widthU: WIDTH_U, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
+  if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
+  if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
+  if (props.phase === "loading" || props.bag === null) return <Window {...common} view="loading" />;
+  return (
+    <Window {...common} view="ready">
+      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} />
+    </Window>
+  );
+}
+
+interface BodyProps {
+  readonly bag: BagView;
+  readonly onGoWarehouse: () => void;
+  readonly onGoSell: () => void;
+}
+
+function BagBody({ bag, onGoWarehouse, onGoSell }: BodyProps): ReactElement {
+  const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
+  const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
+  const firstEmpty = bag.items.length === 0;
+  return (
+    <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
+      <Capacity capacity={bag.capacity} />
+      {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} onGoSell={onGoSell} /> : null}
+      <TextField label={tb("loc.ui.bag.search")} hint={tb("loc.ui.bag.search_hint")} view="ready" value={filter.search} onChange={(search) => setFilter({ ...filter, search })} />
+      <Tabs view="ready" tabs={tabs} activeId={filter.category} onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}>
+        {firstEmpty ? (
+          <p className="bag__note" data-testid="bag-first-empty">
+            {tb("loc.ui.bag.first_empty")}
+          </p>
+        ) : null}
+        <Grid bag={bag} filter={filter} onClear={() => setFilter(NO_FILTER)} />
+      </Tabs>
+    </div>
+  );
+}
+
+function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElement {
+  const node = capacity.nextFreeExpandNode;
+  return (
+    <div className="bag__capacity" data-testid="bag-capacity" data-full={isFull(capacity) ? true : undefined}>
+      <span className="bag__used">{tb("loc.ui.bag.capacity", { used: capacity.used, total: capacity.total })}</span>
+      <span className="bag__sources">
+        {capacity.sources.map((s) => (
+          <span key={s.kind} className="bag__source" data-source={s.kind}>
+            {tb(`loc.ui.bag.source.${s.kind}`, { slots: s.slots })}
+          </span>
+        ))}
+      </span>
+      <span className="bag__expand" data-testid="bag-next-expand">
+        {node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) })}
+      </span>
+      <span className="bag__hint">{tb("loc.ui.bag.no_achievement_capacity")}</span>
+    </div>
+  );
+}
+
+function FullNotice({ onGoWarehouse, onGoSell }: Omit<BodyProps, "bag">): ReactElement {
+  return (
+    <div className="bag__full" role="status" data-testid="bag-full">
+      <span className="bag__full-text">{tb("loc.ui.bag.full")}</span>
+      <span className="bag__full-actions">
+        <Button label={tb("loc.ui.bag.go_warehouse")} state="idle" variant="secondary" onPress={onGoWarehouse} />
+        <Button label={tb("loc.ui.bag.go_sell")} state="idle" variant="secondary" onPress={onGoSell} />
+      </span>
+    </div>
+  );
+}
+
+function filterText(f: BagFilter): string {
+  const category = tb(`loc.ui.bag.category.${f.category}`);
+  const text = f.search.trim();
+  return text === "" ? category : tb("loc.ui.bag.filter_search", { category, text });
+}
+
+interface GridProps {
+  readonly bag: BagView;
+  readonly filter: BagFilter;
+  readonly onClear: () => void;
+}
+
+function Grid({ bag, filter, onClear }: GridProps): ReactElement {
+  const filtering = isFiltering(filter);
+  const shown = filterBag(bag.items, filter);
+  if (filtering && shown.length === 0) {
+    return (
+      <div className="bag__filter-empty" data-testid="bag-filter-empty">
+        <span>{tb("loc.ui.bag.filter_empty", { filter: filterText(filter) })}</span>
+        <Button label={tb("loc.ui.bag.clear_filter")} state="idle" variant="secondary" onPress={onClear} />
+      </div>
+    );
+  }
+  // 筛选中只列命中的物品；不筛选时补满空格，让格数等于总容量。
+  const blanks = filtering ? 0 : Math.max(0, bag.capacity.total - shown.length);
+  return (
+    <div className="bag__grid" role="group" aria-label={tb("loc.ui.bag.grid")} data-testid="bag-grid">
+      {shown.map((item) => (
+        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} />
+      ))}
+      {Array.from({ length: blanks }, (_, i) => (
+        <ItemSlot key={`blank-${i}`} view="empty" />
+      ))}
+    </div>
+  );
+}
+
+const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked });

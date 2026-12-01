@@ -1,0 +1,120 @@
+/* 角色总览窗口外壳（UI-CHAR-001）：PC 三栏并列（04_ux/02 §5.2）。 */
+.char {
+  display: grid;
+  grid-template-columns: auto minmax(max-content, 1.2fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.char__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.char__col + .char__col {
+  padding-left: var(--sp-4);
+  border-left: var(--border-hairline) solid var(--c-gold-faint);
+}
+
+.char__who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.char__name {
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+}
+
+.char__meta,
+.char__hint {
+  color: var(--c-text-dim);
+}
+
+.char__slots {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.char__slot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.char__slot[data-active] .ui-slot {
+  box-shadow: var(--sh-focus);
+}
+
+.char__slot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: calc(var(--touch-min) * 2);
+}
+
+.char__slot-name {
+  color: var(--c-text-dim);
+}
+
+.char__slot-item {
+  color: var(--c-text);
+}
+
+.char__heading {
+  margin: 0;
+  color: var(--c-gold);
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  letter-spacing: var(--ls-title);
+}
+
+.char__attrs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.char__attr {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.char__attr dt,
+.char__attr dd {
+  margin: 0;
+}
+
+.char__attr dt,
+.char__attr:not(.char__attr--overflow) dd {
+  white-space: nowrap;
+}
+
+.char__attr dd {
+  color: var(--c-amount);
+}
+
+/* 溢出行：灰色，不生效（02_requirements/05 §10.5）。 */
+.char__attr--overflow dd {
+  color: var(--c-text-disabled);
+}
+
+.char__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.char__item-name {
+  color: var(--c-text);
+  font-size: var(--fs-title);
+}
+
+.char__item-quality {
+  color: var(--c-text-dim);
+}

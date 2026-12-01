@@ -11,6 +11,9 @@ import { CreateCharacterScreen } from "../panels/roster/CreateCharacterScreen";
 import { RosterScreen } from "../panels/roster/RosterScreen";
 import { character } from "../panels/roster/test-helpers";
 import { SAMPLE_MAP, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
+import { BAG, CHARACTER } from "./gallery-panel-samples";
+import { BagWindow } from "../panels/bag/BagWindow";
+import { CharacterWindow } from "../panels/character/CharacterWindow";
 import "./gallery.css";
 
 // 整屏预览（只在开发构建里有路由）：#/dev/screens?s=login|register|roster|create|hud。
@@ -24,9 +27,28 @@ const never = (): Promise<never> => new Promise<never>(() => undefined);
 const telemetry = createBufferedTelemetry();
 const SAMPLE_LOGIN_MS = Date.UTC(2026, 10, 29, 12, 0);
 
-/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1 还没有游戏内面板，给 P1-C19 截图验收用）。 */
-function wantsWindow(hash: string): boolean {
-  return new URLSearchParams(hash.split("?")[1] ?? "").get("win") === "1";
+/** s=hud&win=1：HUD 上叠一个可拖动的窗口式面板（P1-C19 截图验收用）；win=panels：叠背包与角色总览外壳（P2 骨架）。 */
+function windowParam(hash: string): string | null {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("win");
+}
+
+/** HUD 设计视口（单位）；窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），初始位置按单位换成像素。 */
+const HUD_DESIGN = { width: 1280, height: 720 } as const;
+
+function designToPx(x: number, y: number): { x: number; y: number } {
+  const scale = Math.min(window.innerWidth / HUD_DESIGN.width, window.innerHeight / HUD_DESIGN.height);
+  return { x: Math.round(x * scale), y: Math.round(y * scale) };
+}
+
+function PreviewPanels(): ReactElement {
+  return (
+    <div data-viewport="hud-pc">
+      <WindowStack>
+        <CharacterWindow phase="ready" character={CHARACTER} initial={designToPx(24, 112)} onClose={noop} />
+        <BagWindow phase="ready" bag={BAG} initial={designToPx(826, 100)} onClose={noop} onGoWarehouse={noop} onGoSell={noop} />
+      </WindowStack>
+    </div>
+  );
 }
 
 function PreviewWindow(): ReactElement {
@@ -109,7 +131,8 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
       return (
         <div className="preview-world">
           <Hud read={() => HUD_VIEW} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} />
-          {wantsWindow(window.location.hash) ? <PreviewWindow /> : null}
+          {windowParam(window.location.hash) === "1" ? <PreviewWindow /> : null}
+          {windowParam(window.location.hash) === "panels" ? <PreviewPanels /> : null}
         </div>
       );
   }

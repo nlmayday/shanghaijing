@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { tc } from "../../../i18n/character";
+import { CharacterWindow, type CharacterWindowProps } from "./CharacterWindow";
+import { EQUIP_SLOTS, type CharacterView } from "./character-model";
+
+afterEach(cleanup);
+
+const VIEW: CharacterView = {
+  name: "云游子",
+  classId: "sword",
+  realmNode: 3,
+  equipped: { weapon: { instanceId: "w1", name: "青锋剑", quality: "bao", bound: true, locked: false } },
+  attrs: [
+    { id: "attack", effective: 120, cap: null, overflow: 0, unit: "flat" },
+    { id: "crit_rate", effective: 3000, cap: 3000, overflow: 450, unit: "bps" },
+  ],
+};
+
+const open = (over: Partial<CharacterWindowProps> = {}) =>
+  render(<CharacterWindow phase="ready" character={VIEW} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} {...over} />);
+
+const root = (): HTMLElement => screen.getByRole("dialog", { name: tc("loc.ui.char.title") });
+
+describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
+  it("标明 Screen ID；八个装备槽按固定顺序，各带部位名", () => {
+    open();
+    expect(root().querySelector("[data-screen='UI-CHAR-001']")).not.toBeNull();
+    const slots = screen.getByTestId("char-slots").querySelectorAll("[data-slot]");
+    expect([...slots].map((s) => s.getAttribute("data-slot"))).toEqual([...EQUIP_SLOTS]);
+    expect(EQUIP_SLOTS).toHaveLength(8);
+    expect(screen.getByTestId("char-slots").textContent).toContain(tc("loc.item.slot.weapon"));
+  });
+
+  it("属性显示“当前有效值 / 上限”；被截断的部分显示为溢出行；没有上限只显示当前值", () => {
+    open();
+    const crit = screen.getByTestId("char-attr-crit_rate");
+    expect(crit.textContent).toContain("30.0%");
+    expect(crit.textContent).toContain("/");
+    expect(screen.getByTestId("char-attr-crit_rate-overflow").textContent).toContain("4.5%");
+    expect(screen.getByTestId("char-attr-attack").textContent).not.toContain("/");
+    expect(screen.queryByTestId("char-attr-attack-overflow")).toBeNull();
+  });
+
+  it("右栏默认提示选择装备；点已穿戴的装备显示其详情", () => {
+    open();
+    const detail = screen.getByTestId("char-detail");
+    expect(detail.textContent).toContain(tc("loc.ui.char.detail_hint"));
+    fireEvent.click(within(screen.getByTestId("char-slots")).getByRole("button", { name: /青锋剑/u }));
+    expect(screen.getByTestId("char-detail").textContent).toContain("青锋剑");
+  });
+
+  it("加载、错误、禁用走窗口状态区；没有装备也正常显示八个空槽", () => {
+    open({ phase: "loading", character: null });
+    expect(root().querySelector(".ui-panel")?.getAttribute("data-state")).toBe("loading");
+    cleanup();
+    open({ phase: "error", character: null, errorText: "x" });
+    expect(screen.getByRole("alert").textContent).toContain("x");
+    cleanup();
+    open({ phase: "disabled", character: VIEW, disabledReason: "y" });
+    expect(root().textContent).toContain("y");
+    cleanup();
+    open({ character: { ...VIEW, equipped: {} } });
+    expect(screen.getByTestId("char-slots").querySelectorAll(".ui-slot[data-state='empty']")).toHaveLength(8);
+  });
+});

@@ -9,10 +9,10 @@ afterEach(cleanup);
 const FULL_RENDER_MS = 20_000;
 
 describe("样张页", () => {
-  it("二十个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板）", () => {
+  it("二十二个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板，P2 骨架加背包与角色总览）", () => {
     const { container } = render(<Gallery />);
     expect(GALLERY_CONTROLS.map((c) => c.id).sort()).toEqual(
-      ["button", "combat-fx", "confirm", "create-character", "death", "hud", "item-slot", "login", "net-status", "panel", "progress", "roster", "skill-bar", "startup-check", "tabs", "takeover", "text-field", "toast", "tooltip", "window"].sort(),
+      ["bag", "button", "character", "combat-fx", "confirm", "create-character", "death", "hud", "item-slot", "login", "net-status", "panel", "progress", "roster", "skill-bar", "startup-check", "tabs", "takeover", "text-field", "toast", "tooltip", "window"].sort(),
     );
     for (const control of GALLERY_CONTROLS) {
       const cells = container.querySelectorAll(`[data-control="${control.id}"] [data-sample-state]`);
