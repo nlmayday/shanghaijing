@@ -27,6 +27,7 @@ export function KeyArtBackdrop({ variant }: KeyArtBackdropProps): ReactElement {
       </div>
       <ArtImage id={KEYART[variant]} className="keyart__img" />
       <div className="keyart__mist" />
+      {variant === "full" ? <div className="keyart__quiet" /> : null}
       <div className="keyart__vignette" />
     </div>
   );

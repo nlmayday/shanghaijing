@@ -67,10 +67,12 @@ export function StartupCheckView({ state, onRetry, onReload }: StartupCheckViewP
   return (
     <main className="acct-screen" data-screen="UI-ACC-001">
       <KeyArtBackdrop variant="full" />
-      <AccountBrand />
-      <Frame variant="glass" className="acct-card">
-        {body(state, onRetry, onReload)}
-      </Frame>
+      <div className="acct-column">
+        <AccountBrand />
+        <Frame variant="glass" className="acct-card">
+          {body(state, onRetry, onReload)}
+        </Frame>
+      </div>
     </main>
   );
 }
