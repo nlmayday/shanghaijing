@@ -197,7 +197,9 @@
 
 /* 系统窗口（P2 骨架）：窗口有自己的宽度，按内容宽度排、放不下就换行，不挤进固定列宽。 */
 [data-control="bag"] .gallery__states,
-[data-control="character"] .gallery__states {
+[data-control="character"] .gallery__states,
+[data-control="warehouse"] .gallery__states,
+[data-control="warehouse-account"] .gallery__states {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
