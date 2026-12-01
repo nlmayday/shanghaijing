@@ -24,13 +24,25 @@ export interface CombatBindings {
   /** 技能快捷键按下一次调用一次；pointer 是鼠标最后的窗口位置，没动过鼠标为 null。 */
   readonly skillKey: (index: number, pointer: { readonly x: number; readonly y: number } | null) => void;
   readonly cancelTarget: () => void;
+  /** 取消目标的键位（PC：Esc；右键改为放技能，P1-C18）。 */
+  readonly cancelKeys: readonly string[];
   /** 任何直接移动输入发生时调用（取消追击）。 */
   readonly directMove: () => void;
+  /** 右键：对鼠标位置（或当前目标）放当前技能。 */
+  readonly rightCast: (pointer: { readonly x: number; readonly y: number }) => void;
+  /** 鼠标悬停的实体变化（没按左键时）；移出画面为 null。 */
+  readonly hover: (id: bigint | null) => void;
 }
 
 export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: DomBindings): () => void {
   let mouseLeft = false;
   let pointer: { x: number; y: number } | null = null;
+  let hovered: bigint | null = null;
+  const setHover = (id: bigint | null): void => {
+    if (id === hovered) return;
+    hovered = id;
+    combat?.hover(id);
+  };
 
   const down = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
@@ -44,9 +56,8 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
         mouseLeft = true;
         host.setPointerCapture(e.pointerId);
         input.pointerDown("left", toWorld(e.clientX, e.clientY));
-      } else if (e.button === 2) {
-        combat?.cancelTarget();
-        input.pointerDown("right", toWorld(e.clientX, e.clientY));
+      } else if (e.button === 2 && combat) {
+        combat.rightCast({ x: e.clientX, y: e.clientY });
       }
       return;
     }
@@ -62,6 +73,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
     if (e.pointerType === "mouse") {
       pointer = { x: e.clientX, y: e.clientY };
       if (mouseLeft) input.pointerMove(toWorld(e.clientX, e.clientY));
+      else if (combat) setHover(combat.pick(e.clientX, e.clientY));
       return;
     }
     const rect = host.getBoundingClientRect();
@@ -75,8 +87,10 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
 
   const up = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
-      if (e.button === 0) mouseLeft = false;
-      input.pointerUp(e.button === 2 ? "right" : "left");
+      if (e.button === 0) {
+        mouseLeft = false;
+        input.pointerUp("left");
+      }
       return;
     }
     const wasActive = joystick.state().active;
@@ -87,7 +101,13 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
     }
   };
 
+  const leave = (): void => setHover(null);
+
   const key = (e: KeyboardEvent): void => {
+    if (combat?.cancelKeys.includes(e.code)) {
+      if (e.type === "keydown" && !e.repeat) combat.cancelTarget();
+      return;
+    }
     if (combat?.attackKeys.includes(e.code)) {
       e.preventDefault();
       if (e.type === "keydown" && !e.repeat) combat.attackKey();
@@ -114,6 +134,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
   host.addEventListener("pointerup", up);
   host.addEventListener("pointercancel", up);
   host.addEventListener("contextmenu", noMenu);
+  host.addEventListener("pointerleave", leave);
   window.addEventListener("keydown", key);
   window.addEventListener("keyup", key);
   return () => {
@@ -122,6 +143,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat }: 
     host.removeEventListener("pointerup", up);
     host.removeEventListener("pointercancel", up);
     host.removeEventListener("contextmenu", noMenu);
+    host.removeEventListener("pointerleave", leave);
     window.removeEventListener("keydown", key);
     window.removeEventListener("keyup", key);
   };

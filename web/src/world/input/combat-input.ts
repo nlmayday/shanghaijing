@@ -22,6 +22,8 @@ export interface CombatInputConfig {
   readonly repathDistanceMm: number;
   /** 在攻击距离内重复提交普攻的最小间隔。 */
   readonly resubmitMs: number;
+  /** PC（P1-C18）：左键点怪一次即选中并追击、持续普攻；为 false 时第一次只选中、再点才追击（手机，P9）。 */
+  readonly clickToAttack: boolean;
 }
 
 export interface CombatInputDeps {
@@ -116,12 +118,13 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       const e = deps.entities().get(id);
       if (!e) return;
       if (selected === id && e.kind === deps.monsterKind) {
-        startChase();
+        if (!chasing) startChase();
         return;
       }
       if (selected !== id) endChase(true);
       selected = id;
       publish();
+      if (deps.config.clickToAttack && e.kind === deps.monsterKind) startChase();
     },
     select(id) {
       if (!targetOf(id)) return false;
