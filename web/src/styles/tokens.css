@@ -253,6 +253,17 @@
   --world-hp-back: #1a1512;
   --world-label: var(--c-text);
   --world-select: #ffe27a;
+  /* 程序化地面（P1 v0.1，地表图集到之前）：草地明暗四档、泥地带、小草与碎石点缀 */
+  --world-ground-dark: #1d2722;
+  --world-ground-light: #2b392e;
+  --world-ground-lighter: #33432f;
+  --world-dirt: #3b3428;
+  --world-tuft: #4a6040;
+  --world-pebble: #5d594f;
+  /* 悬停其他玩家的标记色（怪物悬停用 --world-unit） */
+  --world-hover-player: var(--rel-neutral);
+  /* 剑修剑气、剑光的颜色 */
+  --world-fx-sword: #bfeaff;
 
   /* —— 视口基准（04_ux/02 §2），只给样张页与端到端脚本使用 —— */
   --viewport-mobile-w: 844px;

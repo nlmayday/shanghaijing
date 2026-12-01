@@ -1,4 +1,5 @@
 // 世界事件 → 表现提示（P1-F03）：施法开始出施放提示，提交时持续区域出区域提示，伤害出命中提示与受击反馈。
+// P1 v0.1 另给出单位动作事实（施放者起手与收招）与命中的来源、暴击（打击感据此选参数）。
 // 只读事件，不改状态层、不算伤害；技能没有表现键时命中走默认键，施放与区域不出。
 import type { WorldEvent } from "../../gen/shj/v1/world_pb";
 import { CastOutcome, type WarningShape } from "../../gen/shj/v1/world_combat_pb";
@@ -9,12 +10,29 @@ import type { FxArea, FxCue, FxPointMm } from "./types";
 
 export interface HitFact {
   readonly targetId: bigint;
+  readonly sourceId: bigint;
   readonly strength: HitStrength;
+  readonly critical: boolean;
 }
+
+/** 单位动作事实：起手（CastStarted 的时刻字段原样转交）或中止收招。 */
+export type CastFact =
+  | {
+      readonly kind: "start";
+      readonly casterId: bigint;
+      readonly targetId: bigint;
+      readonly skillId: string;
+      readonly windupMs: number;
+      readonly commitAtMs: number;
+      readonly recoveryMs: number;
+      readonly windupRemainingMs: number;
+    }
+  | { readonly kind: "cancel"; readonly casterId: bigint };
 
 export interface CueOutput {
   readonly cues: readonly FxCue[];
   readonly hits: readonly HitFact[];
+  readonly casts: readonly CastFact[];
 }
 
 export interface CueContext {
@@ -28,25 +46,52 @@ export interface CueBuilder {
   onEvent(event: WorldEvent, serverTick: bigint): CueOutput;
 }
 
-const NONE: CueOutput = { cues: [], hits: [] };
+type CastStarted = Extract<WorldEvent["event"], { case: "castStarted" }>["value"];
+type SkillResolved = Extract<WorldEvent["event"], { case: "skillResolved" }>["value"];
+type DamageDealt = Extract<WorldEvent["event"], { case: "damageDealt" }>["value"];
+
+const NONE: CueOutput = { cues: [], hits: [], casts: [] };
 const heavyKeys: ReadonlySet<string> = new Set(config.heavyKeys);
+const ABORTED: ReadonlySet<CastOutcome> = new Set([CastOutcome.CANCELLED, CastOutcome.INTERRUPTED, CastOutcome.ABORTED]);
+
+/**
+ * 受击档位（顿帧、震屏、后仰据此选参数）。P1-S07 合入后改读 DamageDealt.hit_weight（LIGHT/HEAVY，
+ * 服务端规则：s1、s2 与所有暴击为 HEAVY），只改这一处；现在用暴击与重击表现键（s1、s2 的命中键）顶替，结果相同。
+ */
+export function hitStrengthOf(critical: boolean, impactKey: string): HitStrength {
+  return critical || heavyKeys.has(impactKey) ? "heavy" : "light";
+}
 
 function areaOf(w: WarningShape): FxArea {
   return { radiusMm: w.radiusMm, angleMdeg: w.angleMdeg, lengthMm: w.lengthMm, widthMm: w.widthMm };
+}
+
+function castFactOf(v: CastStarted): CastFact {
+  return {
+    kind: "start",
+    casterId: v.casterEntityId,
+    targetId: v.targetEntityId,
+    skillId: v.skillId,
+    windupMs: v.windupMs,
+    commitAtMs: v.commitAtMs,
+    recoveryMs: v.recoveryMs,
+    windupRemainingMs: v.windupRemainingMs,
+  };
 }
 
 export function createCueBuilder(ctx: CueContext): CueBuilder {
   // 前摇中的预警形状，提交时给持续区域用；按根事件 ID 记。
   const warnings = new Map<bigint, WarningShape>();
   const hostile = (casterId: bigint): boolean => casterId !== ctx.selfId();
+  const pointOf = (id: bigint): FxPointMm | undefined => (id === 0n ? undefined : (ctx.positionOf(id) ?? undefined));
 
-  const onCast = (v: Extract<WorldEvent["event"], { case: "castStarted" }>["value"], tick: bigint): CueOutput => {
+  const onCast = (v: CastStarted, tick: bigint): CueOutput => {
     if (v.warning !== undefined) warnings.set(v.rootEventId, v.warning);
+    const casts = [castFactOf(v)];
     const keys = fxKeysOf(v.skillId);
-    if (keys === undefined) return NONE;
+    if (keys === undefined) return { cues: [], hits: [], casts };
     const origin = ctx.positionOf(v.casterEntityId) ?? v.warning?.origin;
-    const targetPoint = v.targetEntityId === 0n ? undefined : (ctx.positionOf(v.targetEntityId) ?? undefined);
-    const o = origin === undefined ? undefined : { xMm: origin.xMm, yMm: origin.yMm };
+    const targetPoint = pointOf(v.targetEntityId);
     const cue: FxCue = {
       kind: "cast",
       key: keys.cast,
@@ -54,16 +99,18 @@ export function createCueBuilder(ctx: CueContext): CueBuilder {
       targetIds: v.targetEntityId === 0n ? [] : [v.targetEntityId],
       serverTick: tick,
       hostile: hostile(v.casterEntityId),
-      ...(o === undefined ? {} : { origin: o }),
+      commitInMs: v.windupRemainingMs,
+      ...(origin === undefined ? {} : { origin: { xMm: origin.xMm, yMm: origin.yMm } }),
       ...(targetPoint === undefined ? {} : { targetPoint }),
       ...(v.warning === undefined ? {} : { facingMdeg: v.warning.facing?.angleMdeg ?? 0, area: areaOf(v.warning) }),
     };
-    return { cues: [cue], hits: [] };
+    return { cues: [cue], hits: [], casts };
   };
 
-  const onResolved = (v: Extract<WorldEvent["event"], { case: "skillResolved" }>["value"], tick: bigint): CueOutput => {
+  const onResolved = (v: SkillResolved, tick: bigint): CueOutput => {
     const warning = warnings.get(v.rootEventId);
     warnings.delete(v.rootEventId);
+    if (ABORTED.has(v.outcome)) return { cues: [], hits: [], casts: [{ kind: "cancel", casterId: v.casterEntityId }] };
     const keys = fxKeysOf(v.skillId);
     if (keys === undefined || keys.vfx === "" || warning === undefined || v.outcome !== CastOutcome.COMMITTED) return NONE;
     const origin = warning.origin;
@@ -78,15 +125,15 @@ export function createCueBuilder(ctx: CueContext): CueBuilder {
       area: areaOf(warning),
       ...(origin === undefined ? {} : { origin: { xMm: origin.xMm, yMm: origin.yMm } }),
     };
-    return { cues: [cue], hits: [] };
+    return { cues: [cue], hits: [], casts: [] };
   };
 
-  const onDamage = (v: Extract<WorldEvent["event"], { case: "damageDealt" }>["value"], tick: bigint): CueOutput => {
+  const onDamage = (v: DamageDealt, tick: bigint): CueOutput => {
     const key = fxKeysOf(v.skillId)?.impact ?? config.defaultImpactKey;
-    const strength: HitStrength = v.critical || heavyKeys.has(key) ? "heavy" : "light";
-    const hits = [{ targetId: v.targetEntityId, strength }];
+    const strength = hitStrengthOf(v.critical, key);
+    const hits = [{ targetId: v.targetEntityId, sourceId: v.sourceEntityId, strength, critical: v.critical }];
     const at = ctx.positionOf(v.targetEntityId);
-    if (at === null) return { cues: [], hits };
+    if (at === null) return { cues: [], hits, casts: [] };
     const cue: FxCue = {
       kind: "impact",
       key,
@@ -96,7 +143,7 @@ export function createCueBuilder(ctx: CueContext): CueBuilder {
       origin: at,
       hostile: hostile(v.sourceEntityId),
     };
-    return { cues: [cue], hits };
+    return { cues: [cue], hits, casts: [] };
   };
 
   return {

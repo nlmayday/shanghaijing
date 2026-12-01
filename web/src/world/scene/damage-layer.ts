@@ -21,13 +21,16 @@ interface Live {
 export interface DamageLayer {
   /** 在受击者世界位置（米）的头顶（名字与血条之上）生成一批数字；同一目标短时间内的数字按序号错开。 */
   spawn(targetId: bigint, specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number): void;
+  /** 界面系数（世界缩放的倒数）：数字的字号、偏移与飘动都乘它，屏幕上大小固定（P1 v0.1）。 */
+  setUiScale(k: number): void;
   frame(nowMs: number): void;
   activeCount(): number;
   destroy(): void;
 }
 
-export function createDamageLayer(parent: Container, colors: DamagePalette, rand: () => number = Math.random): DamageLayer {
+export function createDamageLayer(parent: Container, colors: DamagePalette, rand: () => number = Math.random, strokeColor: number | null = null): DamageLayer {
   const live: Live[] = [];
+  let uiScale = 1;
   const pool: Text[] = [];
   const stacks = createStackTracker(cfg.stackWindowMs);
 
@@ -37,7 +40,8 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
       reused.visible = true;
       return reused;
     }
-    const node = new Text({ text: "", style: { fontSize: cfg.fontPx, fontWeight: "bold" } });
+    const stroke = strokeColor === null ? {} : { stroke: { color: strokeColor, width: cfg.strokePx, join: "round" as const } };
+    const node = new Text({ text: "", style: { fontSize: cfg.fontPx, fontWeight: "bold", ...stroke } });
     node.anchor.set(0.5, 1);
     parent.addChild(node);
     return node;
@@ -50,7 +54,7 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
   return {
     spawn(targetId, specs, at, nowMs) {
       const foot = worldToScreen({ x: at.x, y: at.y });
-      const originY = floaterOriginY(foot.sy);
+      const originY = floaterOriginY(foot.sy, uiScale);
       for (const spec of specs) {
         const off = floaterOffset(stacks.next(targetId, nowMs));
         while (live.length >= cfg.maxActive) {
@@ -61,14 +65,17 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
         node.text = spec.text;
         node.style.fontSize = spec.kind === "crit" ? cfg.critFontPx : cfg.fontPx;
         node.style.fill = colors[spec.kind];
-        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: foot.sx + off.dx, originY: originY + off.dy, drift: driftOf(rand, cfg.driftPx) });
+        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: foot.sx + off.dx * uiScale, originY: originY + off.dy * uiScale, drift: driftOf(rand, cfg.driftPx) });
       }
+    },
+    setUiScale(k) {
+      uiScale = k;
     },
     frame(nowMs) {
       for (let i = live.length - 1; i >= 0; i -= 1) {
         const l = live[i];
         if (!l) continue;
-        const pose = floaterPose(l.kind, nowMs - l.bornMs, l.drift);
+        const pose = floaterPose(l.kind, nowMs - l.bornMs, l.drift, uiScale);
         if (pose === null) {
           release(l);
           live.splice(i, 1);

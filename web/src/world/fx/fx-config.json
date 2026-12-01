@@ -14,5 +14,57 @@
     "light": { "whiteMs": 90, "whitePeak": 0.8, "shakeMs": 120, "shakePx": 2, "shakeHz": 28 },
     "heavy": { "whiteMs": 140, "whitePeak": 1, "shakeMs": 220, "shakePx": 5, "shakeHz": 24 }
   },
-  "heavyKeys": ["fx_qmj_hit_heavy"]
+  "heavyKeys": ["fx_qmj_hit_heavy"],
+  "effectDrawNote": "程序化技能特效的画法（P1 v0.1），只影响画面：线宽像素、透明度、粒子数、剑影长度与离地高度（米）、弧线分段数",
+  "effectDraw": {
+    "segments": 24,
+    "arcWidthPx": 9,
+    "arcCorePx": 3,
+    "arcInnerFrac": 0.7,
+    "waveEdgePx": 5,
+    "waveFillAlpha": 0.3,
+    "waveStreaks": 5,
+    "trailWidthPx": 10,
+    "trailCorePx": 3,
+    "trailTravelFrac": 0.45,
+    "ghostAlpha": 0.5,
+    "ghostHeightM": 1.6,
+    "ghostRadiusM": 0.25,
+    "chargeParticles": 14,
+    "chargeGlowAlpha": 0.6,
+    "chargePillarM": 2.2,
+    "shockRings": 3,
+    "shockCracks": 7,
+    "shockLinePx": 4,
+    "swordLenM": 0.8,
+    "swordLiftM": 0.9,
+    "swordWidthPx": 4,
+    "orbitFadeFrac": 0.15
+  },
+  "actionsNote": "单位动作时间线（P1 v0.1），只影响画面。windupFrac：前摇期间播到动作的这一比例（起手），提交时刻起 strikeMs 内播完剩下的帧（挥出）；后摇为 0 时收招停在最后一帧 minHoldMs；hitMs 受击动作时长；swingSkills 里的技能播挥砍，其余玩家技能播施法，怪物一律播 monsterStyle；fallbacks 是精灵缺动作时依次尝试的动作名，最后回退 stance；deadAlpha 死亡停帧后的透明度",
+  "actions": {
+    "windupFrac": 0.45,
+    "strikeMs": 140,
+    "minHoldMs": 120,
+    "hitMs": 200,
+    "swingSkills": ["qmj_a0"],
+    "monsterStyle": "swing",
+    "deadAlpha": 0.75,
+    "fallbacks": {
+      "swing": ["swing", "cast", "shoot"],
+      "cast": ["cast", "swing", "shoot"],
+      "hit": ["hit", "block"],
+      "die": ["die", "critdie", "hit"],
+      "run": ["run"],
+      "stance": ["stance"]
+    }
+  },
+  "feelNote": "打击感（P1 v0.1），只影响画面，不碰状态层与网络。hitstopMs：命中顿帧时长（只冻结表现层的动画与他人插值显示，之后按 catchUpRate 追回真实时间；只在自己打人或被打时触发）；maxHitstopMs 连续顿帧的累计上限；knockbackPx/knockbackMs：受击目标沿受击方向的表现位移（先推开再回位，不改实体位置）；tiltDeg 后仰角度；critShake：自己参与的暴击震屏幅度、时长、频率。档位：有 S07 的轻/重受击档位就按它，否则暴击与 heavyKeys 为重",
+  "feel": {
+    "light": { "hitstopMs": 45, "knockbackPx": 4, "knockbackMs": 160, "tiltDeg": 5 },
+    "heavy": { "hitstopMs": 85, "knockbackPx": 8, "knockbackMs": 240, "tiltDeg": 10 },
+    "maxHitstopMs": 120,
+    "catchUpRate": 0.5,
+    "critShake": { "px": 5, "ms": 200, "hz": 32 }
+  }
 }

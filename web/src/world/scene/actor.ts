@@ -1,13 +1,15 @@
 // 场景里的一个单位：按资源 ID 叠几层 Flare 精灵（角色是脚、腿、身、手、头、武器分层）。
 // 精灵没到或缺失时显示占位立柱，不留空白。另带一个“轮廓”副本，被地物挡住时画在最上层，
-// 以及头顶名字与生命条。显示对象可复用：换实体时用 setLayers 与 setInfo 重新绑定。
-import { ColorMatrixFilter, Container, Graphics, Sprite, Text } from "pixi.js";
+// 以及头顶名字与生命条（屏幕像素固定大小，P1 v0.1）。显示对象可复用：换实体时用 setLayers 与 setInfo 重新绑定。
+// 动作（挥砍、施法、受击、死亡）由动作时间线（action-timeline.ts）给出，这里只按它取帧。
+import { ColorMatrixFilter, Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
-import { directionRow, FACING_CAMERA_ROW, frameIndex } from "../sprites/flare-sprite";
+import { directionRow, FACING_CAMERA_ROW, frameIndex, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
+import { frameOfProgress, pickAction, type ActionFrame } from "./action-timeline";
 import { drawPlayerMarker } from "./markers";
 import type { Palette } from "./palette";
 
@@ -15,6 +17,7 @@ const OUTLINE_ALPHA = 0.45;
 /** 遮挡判断用的人体包围框：1.75 米高、左右各约 0.4 米（画面像素随投影常量换算）。 */
 const BODY_HEIGHT_PX = -worldToScreen({ x: 0, y: 0, z: 1.75 }).sy;
 const BODY_HALF_WIDTH_PX = worldCircleRadiiPx(0.4).rx;
+const LABEL_STROKE_PX = 3;
 
 /** 把颜色向白色混合 white（0 到 1）的 5×4 颜色矩阵，透明度不变。 */
 function whiteMatrix(white: number): ColorMatrixFilter["matrix"] {
@@ -33,9 +36,14 @@ export interface Actor {
   /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。 */
   setInfo(name: string, hp: number, hpMax: number): void;
   setVisible(visible: boolean): void;
-  /** 受击反馈（P1-F03）：white 为向白色混合的比例，dxPx 为水平抖动；0、0 恢复原样。 */
-  react(white: number, dxPx: number): void;
-  pose(timeMs: number, screenDir: { x: number; y: number } | null): void;
+  /** 界面系数（世界缩放的倒数）：头顶名字与生命条乘它，屏幕上大小固定。 */
+  setUiScale(k: number): void;
+  /** 受击反馈：white 为向白色混合的比例，dx、dy 为身体的表现位移，tilt 为后仰角（弧度）；全 0 恢复原样。 */
+  react(white: number, dxPx: number, dyPx?: number, tilt?: number): void;
+  /** 朝向某个屏幕方向（出招时朝目标），不移动。 */
+  face(screenDir: { x: number; y: number }): void;
+  /** 取帧：frame 为空时按是否在走播跑动或站立。 */
+  pose(timeMs: number, screenDir: { x: number; y: number } | null, frame?: ActionFrame): void;
 }
 
 interface Layer {
@@ -49,25 +57,49 @@ export interface ActorOptions {
   readonly overhead: boolean;
 }
 
+/** 这一层精灵此刻的动作与帧号。 */
+function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index: number } | null {
+  const name = pickAction(frame.action, (n) => file.actions[n] !== undefined);
+  const a = file.actions[name] ?? file.actions["stance"];
+  if (!a) return null;
+  if (frame.mode === "progress" && name !== "stance") return { a, index: frameOfProgress(frame.progress, a.frames.length) };
+  return { a, index: frameIndex(a, frame.elapsedMs) };
+}
+
+function drawBar(bar: Graphics, palette: Palette, hp: number, hpMax: number): void {
+  bar.clear();
+  if (hpMax <= 0) return;
+  const w = config.hpBarWidthPx;
+  const filled = Math.max(0, Math.min(1, hp / hpMax)) * w;
+  bar.rect(0, 0, w, config.hpBarHeightPx).fill({ color: palette["hp-back"], alpha: 0.85 });
+  if (filled > 0) bar.rect(0, 0, filled, config.hpBarHeightPx).fill({ color: palette["hp-fill"] });
+}
+
+function makeOverhead(palette: Palette): { root: Container; bar: Graphics; name: Text } {
+  const root = new Container({ label: "overhead" });
+  root.y = -BODY_HEIGHT_PX;
+  const bar = new Graphics({ label: "hp-bar" });
+  const name = new Text({ text: "", style: { fontSize: config.labelFontPx, fill: palette.label, stroke: { color: palette.bg, width: LABEL_STROKE_PX } } });
+  name.anchor.set(0.5, 1);
+  bar.position.set(-config.hpBarWidthPx / 2, -config.overheadGapPx - config.hpBarHeightPx);
+  name.position.set(0, -config.overheadGapPx * 2 - config.hpBarHeightPx);
+  root.addChild(bar, name);
+  return { root, bar, name };
+}
+
 export function createActor(label: string, loader: AssetLoader<LoadedSprite>, palette: Palette, options: ActorOptions): Actor {
   const node = new Container({ label });
   const ghost = new Container({ label: `${label}.ghost` });
   ghost.visible = false;
-  // 精灵与占位立柱放进 body，受击闪白的滤镜只挂在它上面；名字与血条是 node 的直接子级，不受影响。
+  // 精灵与占位立柱放进 body，受击闪白的滤镜、位移与后仰只作用于它；头顶内容是 node 的另一个子级，不受影响。
   const body = new Container({ label: `${label}.body` });
   const fallback = drawPlayerMarker(palette);
   body.addChild(fallback);
   node.addChild(body);
   const layers: Layer[] = [];
-  const bar = new Graphics({ label: "hp-bar" });
-  const nameText = new Text({ text: "", style: { fontSize: config.labelFontPx, fill: palette.label } });
-  nameText.anchor.set(0.5, 1);
-  const overheadY = -BODY_HEIGHT_PX - config.overheadGapPx;
-  bar.position.set(-config.hpBarWidthPx / 2, overheadY - config.hpBarHeightPx);
-  nameText.position.set(0, overheadY - config.hpBarHeightPx - config.overheadGapPx);
-  if (options.overhead) node.addChild(bar, nameText);
+  const overhead = makeOverhead(palette);
+  if (options.overhead) node.addChild(overhead.root);
   let row = FACING_CAMERA_ROW;
-  let shake = 0;
   let whiteFilter: ColorMatrixFilter | null = null;
   let shownName = "";
   let shownHp = -1;
@@ -89,6 +121,30 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     return made;
   };
 
+  const textureOf = (sprite: LoadedSprite, frame: ActionFrame): { tex: Texture; rect: FrameRect } | null => {
+    const picked = frameOf(sprite.file, frame);
+    const rect = picked?.a.frames[picked.index]?.[row];
+    const tex = picked && rect ? sprite.frameTexture(picked.a.image, rect) : null;
+    return tex && rect ? { tex, rect } : null;
+  };
+
+  const showLayer = (layer: Layer, frame: ActionFrame): boolean => {
+    layer.sprite.visible = false;
+    if (!layer.id) return false;
+    const r = loader.peek(layer.id);
+    if (r.status !== "ready") return false;
+    // 动作图集缺失时退回站立，而不是退回占位立柱。
+    const got = textureOf(r.value, frame) ?? textureOf(r.value, { ...frame, action: "stance", mode: "clock" });
+    if (!got) return false;
+    const { tex, rect } = got;
+    for (const s of [layer.sprite, layer.ghost]) {
+      s.texture = tex;
+      s.pivot.set(rect[4], rect[5]);
+    }
+    layer.sprite.visible = true;
+    return true;
+  };
+
   return {
     node,
     ghost,
@@ -103,24 +159,23 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     setInfo(name, hp, hpMax) {
       if (name !== shownName) {
         shownName = name;
-        nameText.text = name;
+        overhead.name.text = name;
       }
       if (hp === shownHp && hpMax === shownMax) return;
       shownHp = hp;
       shownMax = hpMax;
-      bar.clear();
-      if (hpMax <= 0) return;
-      const w = config.hpBarWidthPx;
-      const filled = Math.max(0, Math.min(1, hp / hpMax)) * w;
-      bar.rect(0, 0, w, config.hpBarHeightPx).fill({ color: palette["hp-back"], alpha: 0.8 });
-      if (filled > 0) bar.rect(0, 0, filled, config.hpBarHeightPx).fill({ color: palette["hp-fill"] });
+      drawBar(overhead.bar, palette, hp, hpMax);
     },
     setVisible(visible) {
       node.visible = visible;
       if (!visible) ghost.visible = false;
     },
-    react(white, dxPx) {
-      shake = dxPx;
+    setUiScale(k) {
+      overhead.root.scale.set(k);
+    },
+    react(white, dxPx, dyPx = 0, tilt = 0) {
+      body.position.set(dxPx, dyPx);
+      body.rotation = tilt;
       if (white <= 0) {
         body.filters = [];
         return;
@@ -129,28 +184,14 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       whiteFilter.matrix = whiteMatrix(white);
       body.filters = [whiteFilter];
     },
-    pose(timeMs, screenDir) {
-      fallback.x = shake;
+    face(screenDir) {
+      row = directionRow(screenDir);
+    },
+    pose(timeMs, screenDir, frame) {
       if (screenDir) row = directionRow(screenDir);
-      const action = screenDir ? "run" : "stance";
+      const f: ActionFrame = frame ?? { action: screenDir ? "run" : "stance", mode: "clock", progress: 0, elapsedMs: timeMs };
       let shown = 0;
-      for (const layer of layers) {
-        layer.sprite.visible = false;
-        if (!layer.id) continue;
-        const r = loader.peek(layer.id);
-        if (r.status !== "ready") continue;
-        const a = r.value.file.actions[action] ?? r.value.file.actions["stance"];
-        const rect = a?.frames[frameIndex(a, timeMs)]?.[row];
-        const tex = a && rect ? r.value.frameTexture(a.image, rect) : null;
-        if (!tex || !rect) continue;
-        for (const s of [layer.sprite, layer.ghost]) {
-          s.texture = tex;
-          s.pivot.set(rect[4], rect[5]);
-        }
-        layer.sprite.visible = true;
-        layer.sprite.x = shake;
-        shown += 1;
-      }
+      for (const layer of layers) if (showLayer(layer, f)) shown += 1;
       fallback.visible = shown === 0;
     },
   };

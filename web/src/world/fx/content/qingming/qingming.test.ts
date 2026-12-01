@@ -63,10 +63,10 @@ describe("qingming presentation module", () => {
 
   it("draws the dash cast as a streak from the caster to the target", async () => {
     const registry = createFxRegistry(qingmingLoaders, createDefaultFx());
-    const log: FxSpecLog = { telegraph: [], flash: [], projectile: [] };
+    const log: FxSpecLog = { telegraph: [], flash: [], projectile: [], effect: [] };
     const c = cue("fx_qmj_cast_dash", { kind: "cast", origin: { xMm: 0, yMm: 0 }, targetPoint: { xMm: 6000, yMm: 0 } });
     (await registry.resolve("fx_qmj_cast_dash")).play(c, recordingStage(log));
-    expect(log.projectile).toHaveLength(1);
-    expect(log.projectile[0]).toMatchObject({ from: { xMm: 0, yMm: 0 }, to: { xMm: 6000, yMm: 0 } });
+    expect(log.effect).toHaveLength(1);
+    expect(log.effect?.[0]).toMatchObject({ kind: "trail", from: { xMm: 0, yMm: 0 }, to: { xMm: 6000, yMm: 0 } });
   });
 });

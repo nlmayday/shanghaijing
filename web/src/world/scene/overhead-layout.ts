@@ -16,9 +16,19 @@ export function overheadTopPx(): number {
   return NAME_BOTTOM_Y - config.labelFontPx;
 }
 
-/** 数字底边的屏幕 y：脚底 y 加上名字顶部，再抬高一个间隙。 */
-export function floaterOriginY(footSy: number): number {
-  return footSy + overheadTopPx() - cfg.aboveOverheadGapPx;
+/**
+ * 数字底边的 y：脚底 y 加上名字顶部，再抬高一个间隙。身体高度是世界像素；身体之上的名字、血条与间隙是屏幕像素，
+ * 乘界面系数 uiScale 换回世界像素（P1 v0.1：头顶内容屏幕大小固定）。
+ */
+export function floaterOriginY(footSy: number, uiScale = 1): number {
+  const aboveBody = -BODY_HEIGHT_PX - overheadTopPx() + cfg.aboveOverheadGapPx;
+  return footSy - BODY_HEIGHT_PX - aboveBody * uiScale;
+}
+
+/** 界面系数：世界容器缩放的倒数（夹在配置范围内），头顶名字、血条、伤害数字乘它，屏幕上大小固定。 */
+export function uiScaleFor(worldScale: number): number {
+  if (!(worldScale > 0)) return 1;
+  return Math.min(config.uiScaleMax, Math.max(config.uiScaleMin, 1 / worldScale));
 }
 
 export interface StackOffset {

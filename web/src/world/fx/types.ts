@@ -37,6 +37,8 @@ export interface FxCue {
   readonly hostile?: boolean;
   /** Colour token name from the skill's warning parameters; absent means the default by hostility. */
   readonly colorToken?: string;
+  /** Cast cues: milliseconds from the cue until the server commit moment (CastStarted.windup_remaining_ms). */
+  readonly commitInMs?: number;
 }
 
 /** Shape sizes of a cue; which fields matter depends on the shape. */

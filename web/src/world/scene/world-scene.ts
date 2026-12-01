@@ -4,8 +4,10 @@ import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
+import { createGround } from "./ground";
 import type { Palette } from "./palette";
-import { drawGround, drawZones } from "./whitebox";
+import { createProceduralGroundSource } from "./procedural-ground";
+import { drawBlockers, drawZones } from "./whitebox";
 
 export interface WorldLayers {
   readonly ground: Container;
@@ -29,6 +31,10 @@ export interface WorldScene {
   follow(target: WorldPoint, zoom?: number): CameraPos;
   /** 玩法区域调试色（安全区、刷怪带）开关。 */
   setZonesVisible(visible: boolean): void;
+  /** 震屏偏移（窗口像素，P1 v0.1），只移动画面，不动镜头位置。 */
+  setShake(dx: number, dy: number): void;
+  /** 世界容器当前的缩放（窗口像素 / 逻辑像素），头顶内容据此保持屏幕大小。 */
+  worldScale(): number;
   /** 窗口像素 → 基准逻辑像素（相对世界容器原点），给点地输入用。 */
   toLogical(clientX: number, clientY: number): { sx: number; sy: number };
   destroy(): void;
@@ -70,7 +76,9 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   app.stage.addChild(world, mask);
   world.mask = mask;
   const layers = makeLayers(world);
-  layers.ground.addChild(drawGround(map, palette));
+  // 地面来源可替换：现在是程序化地面，地表图集到位后（P1-C20）换成图集实现。
+  const ground = createGround(map, createProceduralGroundSource(palette));
+  layers.ground.addChild(ground.node, drawBlockers(map, palette));
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);
   layers.objects.addChild(zones);
@@ -78,12 +86,14 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
 
   let zoom = map.cameraZoom;
   let camera: CameraPos = clampCamera(map.bounds, map.spawn, zoom);
+  let shake = { dx: 0, dy: 0 };
   const layout = (): void => {
     const view = viewTransform(app.screen.width, app.screen.height);
     const origin = worldOrigin(camera, view, zoom);
     world.scale.set(view.scale * zoom);
-    world.position.set(origin.x, origin.y);
+    world.position.set(origin.x + shake.dx, origin.y + shake.dy);
     mask.clear().rect(view.offsetX, view.offsetY, view.viewW, view.viewH).fill({ color: 0xffffff });
+    ground.cull(camera, zoom);
   };
   app.renderer.on("resize", layout);
   layout();
@@ -101,6 +111,10 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     setZonesVisible(visible) {
       zones.visible = visible;
     },
+    setShake(dx, dy) {
+      shake = { dx, dy };
+    },
+    worldScale: () => world.scale.x,
     toLogical(clientX, clientY) {
       const rect = app.canvas.getBoundingClientRect();
       const local = world.toLocal({ x: clientX - rect.left, y: clientY - rect.top });

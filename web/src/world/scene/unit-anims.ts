@@ -1,0 +1,115 @@
+// 每个实体的动作与受击状态（P1 v0.1），不碰 PixiJS：出招时刻、受击、死亡，按动作时间线给出此刻的帧，
+// 以及受击闪白、抖动、推开与后仰的表现偏移。状态只来自服务端事件与状态层的生死，客户端不判定。
+import { hitReactPose, type HitStrength } from "../fx/anim";
+import type { CastFact } from "../fx/cues";
+import { knockbackPose, type HitFeel } from "../fx/hit-feel";
+import { actionAt, castStyleOf, castTiming, type ActionFrame, type CastTiming } from "./action-timeline";
+
+/** 进入视野时已死：当作很久以前死的，死亡动作直接停在最后一帧。 */
+const LONG_DEAD_MS = 1_000_000;
+
+export interface ScreenDir {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface ReactOffset {
+  readonly white: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly tilt: number;
+}
+
+interface HitRecord {
+  readonly bornMs: number;
+  readonly strength: HitStrength;
+  readonly feel: HitFeel;
+  readonly dir: ScreenDir;
+}
+
+interface Anim {
+  cast: CastTiming | null;
+  castTarget: bigint;
+  hitAtMs: number | null;
+  diedAtMs: number | null;
+  alive: boolean | null;
+  react: HitRecord | null;
+}
+
+export interface UnitAnims {
+  cast(fact: Extract<CastFact, { kind: "start" }>, nowMs: number, isPlayer: boolean): void;
+  cancel(casterId: bigint): void;
+  hit(targetId: bigint, strength: HitStrength, feel: HitFeel, dir: ScreenDir, nowMs: number): void;
+  /** 每帧报告生死：活转死记死亡时刻，死转活清掉。 */
+  life(id: bigint, alive: boolean, nowMs: number): void;
+  frameOf(id: bigint, nowMs: number, moving: boolean): ActionFrame;
+  /** 出招中（起手到收招）时的目标，用来朝向目标。 */
+  castTargetOf(id: bigint, nowMs: number): bigint | null;
+  reactOf(id: bigint, nowMs: number): ReactOffset | null;
+  forget(id: bigint): void;
+}
+
+const fresh = (): Anim => ({ cast: null, castTarget: 0n, hitAtMs: null, diedAtMs: null, alive: null, react: null });
+
+export function createUnitAnims(): UnitAnims {
+  const anims = new Map<bigint, Anim>();
+  const of = (id: bigint): Anim => {
+    const have = anims.get(id);
+    if (have) return have;
+    const made = fresh();
+    anims.set(id, made);
+    return made;
+  };
+  return {
+    cast(fact, nowMs, isPlayer) {
+      const a = of(fact.casterId);
+      a.cast = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer));
+      a.castTarget = fact.targetId;
+    },
+    cancel(casterId) {
+      const a = anims.get(casterId);
+      if (a) a.cast = null;
+    },
+    hit(targetId, strength, feel, dir, nowMs) {
+      const a = of(targetId);
+      a.hitAtMs = nowMs;
+      a.react = { bornMs: nowMs, strength, feel, dir };
+    },
+    life(id, alive, nowMs) {
+      const a = of(id);
+      if (alive) a.diedAtMs = null;
+      else if (a.diedAtMs === null) a.diedAtMs = a.alive === true ? nowMs : nowMs - LONG_DEAD_MS;
+      a.alive = alive;
+    },
+    frameOf(id, nowMs, moving) {
+      const a = anims.get(id);
+      const f = actionAt(a ?? fresh(), nowMs, moving);
+      // 被移动打断的出招就此作废，停下来也不再接着播。
+      if (a?.cast && moving && f.action === "run" && nowMs < a.cast.endMs) a.cast = null;
+      return f;
+    },
+    castTargetOf(id, nowMs) {
+      const a = anims.get(id);
+      if (!a?.cast || a.castTarget === 0n || nowMs < a.cast.startMs || nowMs >= a.cast.endMs) return null;
+      return a.castTarget;
+    },
+    reactOf(id, nowMs) {
+      const a = anims.get(id);
+      const h = a?.react;
+      if (!a || !h) return null;
+      const elapsed = nowMs - h.bornMs;
+      const flash = hitReactPose(elapsed, h.strength);
+      const knock = knockbackPose(elapsed, h.feel);
+      if (flash === null && knock === null) {
+        a.react = null;
+        return null;
+      }
+      const push = knock?.push ?? 0;
+      const lean = h.dir.x >= 0 ? 1 : -1;
+      return { white: flash?.white ?? 0, dx: (flash?.dxPx ?? 0) + h.dir.x * push, dy: h.dir.y * push, tilt: lean * (knock?.tilt ?? 0) };
+    },
+    forget(id) {
+      anims.delete(id);
+    },
+  };
+}

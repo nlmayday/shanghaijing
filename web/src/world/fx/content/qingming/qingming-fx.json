@@ -1,5 +1,5 @@
 {
-  "note": "青冥剑修表现参数，只影响画面：尺寸单位毫米、时长毫秒。本文件是分包里唯一的数据依赖（不引用世界模块里的配置，免得分包拉上世界模块）",
+  "note": "青冥剑修表现参数，只影响画面：尺寸单位毫米、时长毫秒、角度千分度。本文件是分包里唯一的数据依赖（不引用世界模块里的配置，免得分包拉上世界模块）。slash*：普攻剑光弧；wave*：扇形剑气（尺寸与角度优先取事件里的判定范围）；trail*：冲刺拖尾与残影数；charge*：断岳前摇蓄力（时长等于离提交的剩余毫秒，不足取最短值）；shock*：落地冲击；orbit*：剑阵剑影；whirl*：剑气回环",
   "castSlashRadiusMm": 900,
   "castChargeRadiusMm": 1100,
   "castWhirlRadiusMm": 3000,
@@ -7,5 +7,25 @@
   "dashStreakMs": 160,
   "hitLightRadiusMm": 700,
   "hitHeavyRadiusMm": 1100,
-  "tickRadiusMm": 800
+  "tickRadiusMm": 800,
+  "slashRadiusMm": 1500,
+  "slashSpanMdeg": 150000,
+  "slashMs": 220,
+  "waveRadiusMm": 2500,
+  "waveSpanMdeg": 90000,
+  "waveMs": 320,
+  "trailMs": 260,
+  "trailGhosts": 4,
+  "chargeRadiusMm": 1400,
+  "chargeMinMs": 200,
+  "shockRadiusMm": 2200,
+  "shockMs": 420,
+  "orbitCastSwords": 4,
+  "orbitCastRadiusMm": 1600,
+  "orbitCastPeriodMs": 900,
+  "orbitFieldSwords": 6,
+  "orbitFieldPeriodMs": 1600,
+  "whirlMs": 380,
+  "whirlSwords": 8,
+  "whirlPeriodMs": 400
 }

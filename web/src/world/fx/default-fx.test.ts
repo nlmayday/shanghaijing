@@ -12,7 +12,7 @@ function recorder(): { stage: FxStage; telegraphs: FxTelegraphSpec[]; flashes: F
     telegraphs,
     flashes,
     shots,
-    stage: { telegraph: (s) => telegraphs.push(s), flash: (s) => flashes.push(s), projectile: (s) => shots.push(s) },
+    stage: { telegraph: (s) => telegraphs.push(s), flash: (s) => flashes.push(s), projectile: (s) => shots.push(s), effect: () => undefined },
   };
 }
 

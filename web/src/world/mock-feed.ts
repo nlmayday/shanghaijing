@@ -1,6 +1,7 @@
 // 模拟世界源：没有服务端时（A 线世界循环未部署）给世界页喂一份“服务端快照”与每 tick 的移动增量，
 // 走的是与真实下行完全相同的状态层入口（applyEnvelope），所以插值、预测、选怪全都经过真实代码。
-// 怪物只做确定性的随机游走，不响应攻击意图；不产生任何权威结果。
+// 怪物只做确定性的随机游走，不响应攻击意图；不产生任何权威结果。怪物放在身边时另跑一个最小的假战斗
+// （mock-combat.ts），只为验证动作与打击感的画面。
 import { create } from "@bufbuild/protobuf";
 import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { EntityKind, EntityRefSchema } from "../gen/shj/v1/common_types_pb";
@@ -17,7 +18,10 @@ import {
   WorldTickUpdateSchema,
   type EntityAppearance,
   type EntityMove,
+  type WorldEvent,
 } from "../gen/shj/v1/world_pb";
+import type { DownlinkMessage } from "../net";
+import { createMockCombat } from "./mock-combat";
 import { createDefaultWorldStore } from "../state/world";
 import protoConfig from "./data/proto-config.json";
 import type { WorldFeed } from "./feed";
@@ -32,6 +36,7 @@ const TEMPLATES = ["m101", "m102", "m103"] as const;
 const SEED = 20261129;
 const TURN_PERMILLE = 20;
 const MM_PER_S = 1000;
+const MM_PER_M = 1000;
 const FULL_TURN_MDEG = 360_000;
 const PERMILLE = 1000;
 const BASIC_ATTACK_SKILL = "qmj_a1";
@@ -169,15 +174,33 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
     return moveOf(m, MoveState.IDLE);
   };
 
+  // 怪物放在身边时（画面验证用）跑一个最小战斗，事件同时进状态层与下行订阅者（表现层）。
+  const combat = options.aroundSelfM === undefined ? null : createMockCombat({ selfId: SELF_ID, rand });
+  const listeners = new Set<(m: DownlinkMessage) => void>();
+  const fight = (): WorldEvent[] => {
+    if (combat === null) return [];
+    const units = [...monsters.values()].map((m) => ({ id: m.id, x: m.x / MM_PER_M, y: m.y / MM_PER_M }));
+    const out = combat.step(performance.now(), { x: spawnPoint.xMm / MM_PER_M, y: spawnPoint.yMm / MM_PER_M }, units);
+    for (const id of out.revive) {
+      monsters.delete(id);
+      pendingLeft = [...pendingLeft, id];
+      pendingEntered = [...pendingEntered, ...add(1)];
+    }
+    return [...out.events];
+  };
+
   const onTick = (): void => {
     tick += 1;
+    const events = fight();
     const entered = pendingEntered.map(appearanceOf);
     const left = pendingLeft.map((id) => create(EntityLeftSchema, { entityId: id, reason: LeaveReason.OUT_OF_RANGE }));
     pendingEntered = [];
     pendingLeft = [];
-    const moves = [...monsters.values()].map(step);
-    const update = create(WorldTickUpdateSchema, { entered, left, moves });
-    store.applyEnvelope(envelope({ case: "worldTickUpdate", value: update }), performance.now());
+    const moves = [...monsters.values()].map((m) => (combat?.holds(m.id) ? moveOf(m, MoveState.IDLE) : step(m)));
+    const update = create(WorldTickUpdateSchema, { entered, left, moves, events });
+    const env = envelope({ case: "worldTickUpdate", value: update });
+    store.applyEnvelope(env, performance.now());
+    for (const l of listeners) l({ envelope: env } as DownlinkMessage);
   };
 
   start();
@@ -187,7 +210,10 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
     store,
     simulated: true,
     sendIntent: () => "",
-    subscribeDownlink: () => () => undefined,
+    subscribeDownlink: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
     // 模拟源没有握手，也不下发纠正。
     correctionThresholdMm: () => null,
     pathMaxPoints: () => 0,

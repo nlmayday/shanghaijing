@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import fxConfig from "../fx/fx-config.json";
+import { actionAt, castStyleOf, castTiming, castTimingOf, frameOfProgress, legacyCastTimes, pickAction, type ActorAnimState } from "./action-timeline";
+
+const cfg = fxConfig.actions;
+const idle: ActorAnimState = { cast: null, hitAtMs: null, diedAtMs: null };
+
+describe("动作时间线：CastStarted 的各时刻换算成本地时刻", () => {
+  it("刚收到：起手时刻就是收到时刻，提交在前摇剩余之后", () => {
+    const t = castTiming({ windupMs: 650, commitAtMs: 650, recoveryMs: 0, windupRemainingMs: 650 }, 1000, "cast");
+    expect(t.startMs).toBe(1000);
+    expect(t.commitMs).toBe(1650);
+    expect(t.endMs).toBeGreaterThanOrEqual(1650 + cfg.strikeMs);
+  });
+
+  it("晚进入视野：起手时刻往前推，提交时刻仍按剩余前摇算", () => {
+    const t = castTiming({ windupMs: 800, commitAtMs: 800, recoveryMs: 0, windupRemainingMs: 300 }, 5000, "cast");
+    expect(t.startMs).toBe(4500);
+    expect(t.commitMs).toBe(5300);
+  });
+
+  it("有后摇时收招持续到后摇结束；后摇为 0 用配置的最短收招", () => {
+    const withRecovery = castTiming({ windupMs: 200, commitAtMs: 200, recoveryMs: 600, windupRemainingMs: 200 }, 0, "swing");
+    expect(withRecovery.endMs).toBe(800);
+    const none = castTiming({ windupMs: 200, commitAtMs: 200, recoveryMs: 0, windupRemainingMs: 200 }, 0, "swing");
+    expect(none.endMs).toBe(200 + cfg.strikeMs + cfg.minHoldMs);
+  });
+
+  it("普攻用挥砍，门派技能用施法，怪物一律挥砍（可配置）", () => {
+    expect(castStyleOf("qmj_a0", true)).toBe("swing");
+    expect(castStyleOf("qmj_s1", true)).toBe("cast");
+    expect(castStyleOf("m101_attack", false)).toBe("swing");
+  });
+});
+
+describe("动作时间线：输入直接对上 P1-S07 的绝对时刻字段", () => {
+  it("挥出时刻、收招结束取 commit_at_unix_ms、recovery_end_unix_ms，经服务端→本地换算", () => {
+    const toLocal = (unixMs: number): number => unixMs - 1_000_000;
+    const t = castTimingOf({ windupMs: 150, commitAtUnixMs: 1_000_500, recoveryEndUnixMs: 1_000_650 }, "swing", toLocal);
+    expect(t).toEqual({ style: "swing", startMs: 350, commitMs: 500, endMs: 650 });
+  });
+
+  it("现有字段换算出同样的量：剑修普攻前摇 150、后摇 150", () => {
+    const abs = legacyCastTimes({ windupMs: 150, commitAtMs: 150, recoveryMs: 150, windupRemainingMs: 150 }, 2000);
+    expect(abs).toEqual({ windupMs: 150, commitAtUnixMs: 2150, recoveryEndUnixMs: 2300 });
+    expect(castTimingOf(abs, "swing").endMs).toBe(2300);
+  });
+});
+
+describe("移动打断（普攻规则）", () => {
+  const t = castTimingOf({ windupMs: 150, commitAtUnixMs: 150, recoveryEndUnixMs: 300 }, "swing");
+  const s: ActorAnimState = { ...idle, cast: t };
+  it("前摇内移动：这次攻击取消，回到跑动", () => {
+    expect(actionAt(s, 100, true).action).toBe("run");
+    expect(actionAt(s, 100, false).action).toBe("swing");
+  });
+
+  it("挥出那一下不被移动打断；后摇内移动提前结束收招", () => {
+    expect(actionAt(s, 150 + cfg.strikeMs / 2, true).action).toBe("swing");
+    expect(actionAt(s, 150 + cfg.strikeMs + 1, true).action).toBe("run");
+    expect(actionAt(s, 150 + cfg.strikeMs + 1, false).action).toBe("swing");
+  });
+});
+
+describe("动作时间线：各时间点播什么动作、到哪一帧", () => {
+  const timing = castTiming({ windupMs: 400, commitAtMs: 400, recoveryMs: 0, windupRemainingMs: 400 }, 0, "swing");
+  const casting: ActorAnimState = { ...idle, cast: timing };
+
+  it("前摇期间播起手，进度不超过起手比例", () => {
+    const a = actionAt(casting, 200, false);
+    expect(a.action).toBe("swing");
+    expect(a.progress).toBeGreaterThan(0);
+    expect(a.progress).toBeLessThanOrEqual(cfg.windupFrac);
+    expect(actionAt(casting, 399, false).progress).toBeLessThanOrEqual(cfg.windupFrac);
+  });
+
+  it("提交时刻挥出：提交后进度越过起手比例，挥出时长内到 1", () => {
+    expect(actionAt(casting, 400 + cfg.strikeMs / 2, false).progress).toBeGreaterThan(cfg.windupFrac);
+    expect(actionAt(casting, 400 + cfg.strikeMs, false).progress).toBe(1);
+  });
+
+  it("收招停在最后一帧，结束后回到站立或跑动", () => {
+    expect(actionAt(casting, timing.endMs - 1, false).action).toBe("swing");
+    expect(actionAt(casting, timing.endMs, false).action).toBe("stance");
+    expect(actionAt(casting, timing.endMs, true).action).toBe("run");
+  });
+
+  it("前摇为 0 的普攻：一收到就挥出", () => {
+    const instant = castTiming({ windupMs: 0, commitAtMs: 0, recoveryMs: 0, windupRemainingMs: 0 }, 100, "swing");
+    expect(actionAt({ ...idle, cast: instant }, 100, false).progress).toBeGreaterThanOrEqual(cfg.windupFrac);
+  });
+
+  it("受击：受击时长内播 hit，之后恢复；出招中不被受击打断", () => {
+    expect(actionAt({ ...idle, hitAtMs: 50 }, 60, false).action).toBe("hit");
+    expect(actionAt({ ...idle, hitAtMs: 50 }, 50 + cfg.hitMs, false).action).toBe("stance");
+    expect(actionAt({ ...casting, hitAtMs: 100 }, 150, false).action).toBe("swing");
+  });
+
+  it("死亡优先于一切，按死亡后经过的时间播（播一次停在最后一帧由帧表决定）", () => {
+    const a = actionAt({ ...casting, hitAtMs: 100, diedAtMs: 120 }, 500, true);
+    expect(a.action).toBe("die");
+    expect(a.mode).toBe("clock");
+    expect(a.elapsedMs).toBe(380);
+  });
+});
+
+describe("帧与动作回退", () => {
+  it("进度换帧：0 是第一帧，1 是最后一帧", () => {
+    expect(frameOfProgress(0, 4)).toBe(0);
+    expect(frameOfProgress(0.45, 4)).toBe(1);
+    expect(frameOfProgress(1, 4)).toBe(3);
+    expect(frameOfProgress(0.5, 1)).toBe(0);
+  });
+
+  it("精灵缺动作时回退到相近的，最后回退站立", () => {
+    const has = (names: string[]) => (n: string) => names.includes(n);
+    expect(pickAction("swing", has(["stance", "cast"]))).toBe("cast");
+    expect(pickAction("hit", has(["stance", "block"]))).toBe("block");
+    expect(pickAction("die", has(["stance", "critdie"]))).toBe("critdie");
+    expect(pickAction("hit", has(["stance"]))).toBe("stance");
+    expect(pickAction("run", has(["run", "stance"]))).toBe("run");
+  });
+});

@@ -60,7 +60,7 @@ describe("createCueBuilder", () => {
     expect(out.cues).toHaveLength(1);
     expect(out.cues[0]).toMatchObject({ kind: "impact", key: "fx_qmj_hit_heavy", targetIds: [ENEMY] });
     expect(out.cues[0]?.origin).toEqual(POS["9"]);
-    expect(out.hits).toEqual([{ targetId: ENEMY, strength: "heavy" }]);
+    expect(out.hits).toMatchObject([{ targetId: ENEMY, strength: "heavy" }]);
   });
 
   it("uses the default hit key for unknown skills and light reaction", () => {
@@ -76,7 +76,7 @@ describe("createCueBuilder", () => {
   it("drops cues whose position is unknown but still reports the hit", () => {
     const out = builder().onEvent(damage("qmj_a0", { target: 77n }), 3n);
     expect(out.cues).toHaveLength(0);
-    expect(out.hits).toEqual([{ targetId: 77n, strength: "light" }]);
+    expect(out.hits).toMatchObject([{ targetId: 77n, strength: "light" }]);
   });
 
   it("starts the zone at commit using the warning geometry and configured duration", () => {
@@ -93,5 +93,25 @@ describe("createCueBuilder", () => {
     expect(b.onEvent(resolved("qmj_q2", 10n, CastOutcome.INTERRUPTED), 2n).cues).toHaveLength(0);
     b.onEvent(cast("qmj_a1", SELF, ENEMY, 11n), 3n);
     expect(b.onEvent(resolved("qmj_a1", 11n), 4n).cues).toHaveLength(0);
+  });
+});
+
+describe("动作与打击感事实（P1 v0.1）", () => {
+  it("施法开始给出施放者动作时刻，施放提示带离提交还剩的毫秒", () => {
+    const out = builder().onEvent(cast("qmj_s1"), 1n);
+    expect(out.casts).toEqual([{ kind: "start", casterId: SELF, targetId: ENEMY, skillId: "qmj_s1", windupMs: 800, commitAtMs: 0, recoveryMs: 0, windupRemainingMs: 0 }]);
+    expect(out.cues[0]?.commitInMs).toBe(0);
+  });
+
+  it("前摇里被打断或取消：施放者收招", () => {
+    const b = builder();
+    b.onEvent(cast("qmj_s1"), 1n);
+    expect(b.onEvent(resolved("qmj_s1", 10n, CastOutcome.INTERRUPTED), 2n).casts).toEqual([{ kind: "cancel", casterId: SELF }]);
+    expect(b.onEvent(resolved("qmj_s1", 10n, CastOutcome.COMMITTED), 3n).casts).toEqual([]);
+  });
+
+  it("命中事实带来源与暴击标记（顿帧、震屏、后仰据此选参数）", () => {
+    const out = builder().onEvent(damage("qmj_a0", { critical: true }), 1n);
+    expect(out.hits[0]).toEqual({ targetId: ENEMY, sourceId: SELF, strength: "heavy", critical: true });
   });
 });

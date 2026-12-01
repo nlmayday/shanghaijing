@@ -31,6 +31,8 @@ import type { UiTelemetry } from "../telemetry/ui-events";
 import { createCueBuilder } from "./fx/cues";
 import { createWorldFxPlayer } from "./fx/world-fx";
 import { createPixiFxStage } from "./scene/fx-stage";
+import { createFeelDriver } from "./scene/feel-driver";
+import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
@@ -86,6 +88,8 @@ export interface WorldSession {
   skillUi(): SkillUi;
   /** 当前显示的实体个数（含自己）。 */
   unitCount(): number;
+  /** 鼠标悬停的实体（输入层按鼠标移动点选后调用，P1 v0.1）；null 清除。选中标记强于悬停标记。 */
+  setHovered(id: bigint | null): void;
   setZonesVisible(visible: boolean): void;
   corrections(): readonly CorrectionRecord[];
   destroy(): void;
@@ -123,7 +127,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
   const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette);
-  const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette);
+  const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
   const telegraphs = createTelegraphTracker();
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   const pendingDamage: DamageFact[] = [];
@@ -209,13 +213,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       return p === null ? null : { xMm: Math.round(p.x * MM_PER_M), yMm: Math.round(p.y * MM_PER_M) };
     },
   });
+  // 打击感（P1 v0.1）：顿帧只冻结表现时间（动作与他人插值显示），震屏只移动画面；状态层、预测与网络照常。
+  const feel = createFeelDriver(feed.store, entities);
   const offFx = feed.subscribeDownlink((m) => {
     const { payload } = m.envelope;
     if (payload.case !== "worldTickUpdate") return;
     for (const ev of payload.value.events) {
       const out = cueBuilder.onEvent(ev, m.envelope.serverTick);
       for (const cue of out.cues) void fxPlayer.play(cue, fxStage);
-      for (const hit of out.hits) entities.hit(hit.targetId, hit.strength, now());
+      feel.apply(out, now());
     }
   });
 
@@ -261,10 +267,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     }
     const view = controller.selfView(t);
     if (view) position = { x: view.x, y: view.y };
-    entities.frame(t, view, controller.combat.state().selected);
+    const ui = uiScaleFor(scene.worldScale());
+    entities.setUiScale(ui);
+    damageLayer.setUiScale(ui);
+    entities.frame(feel.present(t), view, controller.combat.state().selected);
     presentCombatFx(state, t);
     zoom.setTarget(sceneZoomAt(map, position));
     zoom.tick(dt);
+    const shake = feel.shake(t);
+    scene.setShake(shake.dx, shake.dy);
     scene.follow(position, zoom.current());
   };
   scene.app.ticker.add(frame);
@@ -292,6 +303,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     },
     skillUi: () => controller.skills.ui(),
     unitCount: () => entities.visibleCount(),
+    setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     corrections: () => controller.corrections(),
     destroy() {

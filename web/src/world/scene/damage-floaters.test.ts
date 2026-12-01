@@ -60,6 +60,20 @@ describe("伤害数字：只显示服务端结算结果", () => {
     const crit0 = floaterPose("crit", 0, 0)!;
     expect(crit0.scale).toBeCloseTo(config.damageNumbers.critPopScale, 9);
     expect(floaterPose("crit", life * 0.9, 0)!.scale).toBeLessThan(crit0.scale);
-    expect(floaterPose("hit", 0, 0)!.scale).toBe(1);
+  });
+
+  it("力度：普通命中也有弹出（起始放大很快回到 1），暴击放大更多且回弹过冲", () => {
+    const cfg = config.damageNumbers;
+    expect(floaterPose("hit", 0, 0)!.scale).toBeCloseTo(cfg.hitPopScale, 9);
+    expect(floaterPose("hit", cfg.popMs, 0)!.scale).toBeCloseTo(1, 9);
+    expect(cfg.critPopScale).toBeGreaterThan(cfg.hitPopScale);
+    const critScales = Array.from({ length: 40 }, (_, i) => floaterPose("crit", (cfg.critPopMs * i) / 20, 0)!.scale);
+    expect(Math.min(...critScales)).toBeLessThan(1);
+    expect(floaterPose("crit", cfg.critPopMs * 2, 0)!.scale).toBeCloseTo(1, 9);
+  });
+
+  it("屏幕固定大小：数字缩放乘以界面系数（镜头拉远不变小）", () => {
+    expect(floaterPose("hit", 400, 0, 0.5)!.scale).toBeCloseTo(floaterPose("hit", 400, 0)!.scale * 0.5, 9);
+    expect(floaterPose("hit", 400, 0, 0.5)!.dy).toBeCloseTo(floaterPose("hit", 400, 0)!.dy * 0.5, 9);
   });
 });
