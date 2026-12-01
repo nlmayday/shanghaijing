@@ -56,3 +56,33 @@ describe("与服务端同一条判定（0.25 米探针）", () => {
     expect(isStandable(map, 20001, 5)).toBe(false);
   });
 });
+
+describe("地表材质层 ground（P1-C20）", () => {
+  const sample = readSampleJson("expected.bake.json") as Record<string, unknown>;
+  const withGround = (ground: unknown): unknown => ({ ...sample, ground });
+
+  it("没有 ground 键：默认草地，没有区域与路线", () => {
+    const { ground, ...rest } = sample;
+    void ground;
+    expect(parseBakedMap(rest).ground).toEqual({ defaultMaterial: "grass", areas: [], paths: [] });
+  });
+
+  it("读出默认材质、多边形区域与带宽路线（整数毫米，原样顺序）", () => {
+    const g = parseBakedMap(
+      withGround({
+        default: "grass",
+        areas: [{ material: "stone", polygon_mm: [[0, 0], [1000, 0], [1000, 1000]] }],
+        paths: [{ material: "dirt", points_mm: [[0, 0], [5000, 0], [5000, 5000]], width_mm: 3000 }],
+      }),
+    ).ground;
+    expect(g.defaultMaterial).toBe("grass");
+    expect(g.areas).toEqual([{ material: "stone", pointsMm: [[0, 0], [1000, 0], [1000, 1000]] }]);
+    expect(g.paths).toEqual([{ material: "dirt", pointsMm: [[0, 0], [5000, 0], [5000, 5000]], widthMm: 3000 }]);
+  });
+
+  it("格式不对时报错：多边形少于 3 点、路线少于 2 点、带宽不为正", () => {
+    expect(() => parseBakedMap(withGround({ default: "grass", areas: [{ material: "stone", polygon_mm: [[0, 0], [1, 1]] }] }))).toThrow();
+    expect(() => parseBakedMap(withGround({ default: "grass", paths: [{ material: "dirt", points_mm: [[0, 0]], width_mm: 10 }] }))).toThrow();
+    expect(() => parseBakedMap(withGround({ default: "grass", paths: [{ material: "dirt", points_mm: [[0, 0], [1, 1]], width_mm: 0 }] }))).toThrow();
+  });
+});
