@@ -124,16 +124,92 @@ func TestW01DevTrainingPool(t *testing.T) {
 	}
 	for _, env := range []string{"dev", "test"} {
 		pools, err := spawn.PoolsFrom(snap, "w01", m, env)
-		if err != nil || len(pools) != len(formal)+1 {
+		if err != nil || len(pools) != len(formal)+2 {
 			t.Fatalf("%s: %d pools (%v)", env, len(pools), err)
 		}
-		p := pools[len(pools)-1]
-		if p.ID != "qingqiu_train_dev" || len(p.Monsters) != 1 || p.Monsters[0] != "m101" || p.AliveLimit != 3 ||
+		p := poolByID(t, pools, "qingqiu_train_dev")
+		if len(p.Monsters) != 1 || p.Monsters[0] != "m101" || p.AliveLimit != 3 ||
 			p.Dummies != 2 || p.DummyHP <= 0 || len(p.Circles) != 1 {
 			t.Fatalf("%s: training pool %+v", env, p)
 		}
 		if c := p.Circles[0].Center; m.NearSafeZone(c, 8000) || !m.NearSafeZone(c, 12_000) {
 			t.Fatalf("training circle centre %v should be about 10 m outside the safe zone", c)
+		}
+	}
+}
+
+func poolByID(t *testing.T, pools []spawn.Pool, id string) spawn.Pool {
+	t.Helper()
+	for _, p := range pools {
+		if p.ID == id {
+			return p
+		}
+	}
+	t.Fatalf("no pool %s among %d", id, len(pools))
+	return spawn.Pool{}
+}
+
+// The dev high-damage monster (P1-C14 e2e, "stand still and die within
+// 30 s") has its own dev_only pool: one m_dev_brute on a circle farther
+// from the camp than the training spot and away from the training spot and
+// the normal bands (its 8 m aggro must not reach the play-testers or the
+// formal monsters). Dev and test load it; staging and
+// production load neither the pool nor the template.
+func TestW01DevBrutePool(t *testing.T) {
+	m, formal, _, _ := w01Spawn(t)
+	snap := w01World.snap
+	rows := snap.ActiveRows("monster/monster_templates")
+	for _, env := range []string{"staging", "production"} {
+		pools, err := spawn.PoolsFrom(snap, "w01", m, env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range pools {
+			if p.ID == "qingqiu_brute_dev" {
+				t.Fatalf("%s loads the dev brute pool", env)
+			}
+		}
+		tpls, err := spawn.TemplatesFrom(spawn.RowsInScope(rows, env))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := tpls["m_dev_brute"]; ok {
+			t.Fatalf("%s loads the m_dev_brute template", env)
+		}
+		if _, ok := tpls["m101"]; !ok {
+			t.Fatalf("%s lost m101", env)
+		}
+	}
+	for _, env := range []string{"dev", "test"} {
+		pools, err := spawn.PoolsFrom(snap, "w01", m, env)
+		if err != nil || len(pools) != len(formal)+2 {
+			t.Fatalf("%s: %d pools (%v)", env, len(pools), err)
+		}
+		p := poolByID(t, pools, "qingqiu_brute_dev")
+		if len(p.Monsters) != 1 || p.Monsters[0] != "m_dev_brute" || p.AliveLimit != 1 || p.Dummies != 0 || len(p.Circles) != 1 {
+			t.Fatalf("%s: brute pool %+v", env, p)
+		}
+		tpls, err := spawn.TemplatesFrom(spawn.RowsInScope(rows, env))
+		if err != nil || tpls["m_dev_brute"].Skill != "dev_brute_bite" {
+			t.Fatalf("%s: template %+v (%v)", env, tpls["m_dev_brute"], err)
+		}
+		far := p.Circles[0]
+		// An idle brute standing anywhere in its circle notices players
+		// within its aggro radius, so a circle is safe when it is farther
+		// than aggro plus both radii from every other circle.
+		reach := int64(tpls["m_dev_brute"].Aggro)
+		train := poolByID(t, pools, "qingqiu_train_dev")
+		others := append([]spawn.Pool{train}, formal...)
+		for _, other := range others {
+			for _, c := range other.Circles {
+				dx, dy := far.Center.X-c.Center.X, far.Center.Y-c.Center.Y
+				if lim := reach + int64(far.RadiusMM) + int64(c.RadiusMM); dx*dx+dy*dy <= lim*lim {
+					t.Fatalf("%s: brute circle %v is within reach (%d mm) of circle %v", env, far.Center, lim, c.Center)
+				}
+			}
+		}
+		if m.NearSafeZone(far.Center, 20_000) {
+			t.Fatalf("%s: brute circle %v should be more than 20 m outside the safe zone", env, far.Center)
 		}
 	}
 }
@@ -149,7 +225,7 @@ func (l leakySource) ActiveRows(table string) []map[string]any {
 	}
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {
-		if r["id"] == "qingqiu_train_dev" {
+		if r["id"] == "qingqiu_train_dev" || r["id"] == "qingqiu_brute_dev" {
 			r = maps.Clone(r)
 			r["environment_scope"] = []any{"dev", "test", "staging", "production"}
 		}
@@ -168,7 +244,7 @@ func TestDevOnlyPoolRefusedInFormalEnvironments(t *testing.T) {
 			t.Fatalf("%s with a dev_only pool in scope: %v", env, err)
 		}
 	}
-	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 4 {
+	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 5 {
 		t.Fatalf("dev: %d pools %v", len(pools), err)
 	}
 }

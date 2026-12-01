@@ -83,6 +83,32 @@ rows:
   node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
+- id: m_dev_brute
+  # 开发练功点的高伤害训练怪，只给前端 e2e“站着让怪打死”用（P1-C14 第 14 步，30 秒内死）。
+  # 开发工具占位，不是玩法数值：伤害只靠出生节点 node_lo 抬高（属性按节点锚点重算，不改层级模型）；技能是与 n01_bite 同形的 dev_brute_bite（施放要求技能归属＝怪物模板，n01_bite 归 m101，不能共用）。
+  # dev_only：只在 dev、test 生效，staging、production 加载被配置检查（CFG-CHK-025）拒绝；不进阶段范围清单，不掉落。
+  display_name_key: loc.monster.m_dev_brute.name
+  status: active
+  environment_scope: [dev, test]
+  tags: [dev_only]
+  monster_id: m_dev_brute
+  rank: NORMAL_MELEE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: [dev_brute_bite]
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: 3000 # 开发工具占位，不是玩法数值
+  collision: BODY
+  contribution_rule_id: first_hit
+  loot_profile_id: loot_profile_p1_none
+  asset_bundle_id: MON_MDEVBRUTE_DEFAULT_SPRITE_V001
+  node_lo: 10 # 开发工具占位，不是玩法数值
+  node_hi: 10
+  soul_species_pool: []
+  audio_cue_id: null
 - id: m104
   display_name_key: loc.monster.m104.name
   status: draft

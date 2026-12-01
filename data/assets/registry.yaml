@@ -22,4 +22,6 @@ flare_sprites:
   MON_M102_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json
   MON_M103_DEFAULT_SPRITE_V001: sprites/enemies/skeleton_archer.json
   MON_TESTDUMMY_DEFAULT_SPRITE_V001: sprites/enemies/boulder.json
+  # 开发训练怪 m_dev_brute（只在 dev/test 出现，P1-C14 e2e 用），占位借用 minotaur。
+  MON_MDEVBRUTE_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json
   CHR_QMJ_DEFAULT_SPRITE_V001: sprites/avatar/male/default_chest.json

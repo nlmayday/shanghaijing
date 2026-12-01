@@ -460,6 +460,7 @@ func (c *Context) growingCapacity(r gamedata.Row, k string) []Finding {
 // checkSpawnAndInstances is CFG-CHK-025.
 func checkSpawnAndInstances(c *Context) []Finding {
 	var out []Finding
+	devMonsters := devOnlyMonsters(c)
 	for _, g := range c.rows("world/spawn_groups") {
 		if str(g.Data, "budget_id") == "" {
 			out = append(out, fail(chk025, g, "/budget_id", "spawn pool %s has no budget_id", rowID(g)))
@@ -471,7 +472,7 @@ func checkSpawnAndInstances(c *Context) []Finding {
 		if str(b, "on_exhausted") != "DEFER" {
 			out = append(out, fail(chk025, g, "/budget/on_exhausted", "exhausted spawn budget must DEFER"))
 		}
-		out = append(out, devOnlyPool(g)...)
+		out = append(out, devOnlyPool(g, devMonsters)...)
 	}
 	want := map[string]string{"CAVE": "EXTRACT_AS_SAFE", "TEAM_BOSS": "CLOSE"}
 	for _, r := range c.rows("world/instance_rules") {
@@ -490,26 +491,56 @@ func checkSpawnAndInstances(c *Context) []Finding {
 // devEnvs are the environments a dev_only row may apply to.
 var devEnvs = map[string]bool{"dev": true, "test": true}
 
-// devOnlyPool: a pool tagged dev_only (the dev training spot) must name an
-// environment_scope of dev and test only, and training_dummies belong on
-// dev_only pools alone — a formal environment must never load either.
-func devOnlyPool(g gamedata.Row) []Finding {
-	devOnly := slices.Contains(strs(list(g.Data, "tags")), "dev_only")
-	if _, dummies := g.Data["training_dummies"]; dummies && !devOnly {
-		return []Finding{fail(chk025, g, "/training_dummies", "pool %s has training_dummies but is not tagged dev_only", rowID(g))}
-	}
-	if !devOnly {
-		return nil
-	}
+// isDevOnly reports a row tagged dev_only.
+func isDevOnly(d map[string]any) bool {
+	return slices.Contains(strs(list(d, "tags")), "dev_only")
+}
+
+// devOnlyScope: a row tagged dev_only (a pool or monster template of the
+// dev training spot) must name an environment_scope of dev and test only.
+func devOnlyScope(check string, g gamedata.Row, kind string) []Finding {
 	scope := strs(list(g.Data, "environment_scope"))
 	ok := len(scope) > 0
 	for _, e := range scope {
 		ok = ok && devEnvs[e]
 	}
 	if !ok {
-		return []Finding{fail(chk025, g, "/environment_scope", "dev_only pool %s must apply to dev and test only, has %v", rowID(g), scope)}
+		return []Finding{fail(check, g, "/environment_scope", "dev_only %s %s must apply to dev and test only, has %v", kind, rowID(g), scope)}
 	}
 	return nil
+}
+
+// devOnlyPool: a pool tagged dev_only (the dev training spot) must name an
+// environment_scope of dev and test only, and training_dummies belong on
+// dev_only pools alone — a formal environment must never load either.
+// A pool that is not dev_only must not name a dev_only monster template
+// either (devOnlyMonsters), or the monster would load through it.
+func devOnlyPool(g gamedata.Row, devMonsters map[string]bool) []Finding {
+	devOnly := isDevOnly(g.Data)
+	if _, dummies := g.Data["training_dummies"]; dummies && !devOnly {
+		return []Finding{fail(chk025, g, "/training_dummies", "pool %s has training_dummies but is not tagged dev_only", rowID(g))}
+	}
+	if !devOnly {
+		var out []Finding
+		for _, m := range strs(list(g.Data, "monster_pool")) {
+			if devMonsters[m] {
+				out = append(out, fail(chk025, g, "/monster_pool", "pool %s is not dev_only but names the dev_only monster %s", rowID(g), m))
+			}
+		}
+		return out
+	}
+	return devOnlyScope(chk025, g, "pool")
+}
+
+// devOnlyMonsters are the monster template IDs tagged dev_only.
+func devOnlyMonsters(c *Context) map[string]bool {
+	out := map[string]bool{}
+	for _, m := range c.rows("monster/monster_templates") {
+		if isDevOnly(m.Data) {
+			out[rowID(m)] = true
+		}
+	}
+	return out
 }
 
 var sanctionLimits = []string{"mute_frontline_max_ms_ref", "mute_max_ms_ref", "auto_risk_restriction_max_ms_ref",

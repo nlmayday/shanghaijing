@@ -186,6 +186,22 @@ func inScope(r map[string]any, env string) bool {
 	return false
 }
 
+// RowsInScope keeps the rows that apply to the deployment environment env:
+// those whose environment_scope lists it, and never a dev_only row outside
+// dev and test whatever its scope says (a monster template of the dev
+// training spot must not exist in staging or production; CFG-CHK-025
+// reports the misconfiguration at data-check time). The input is not
+// modified.
+func RowsInScope(rows []map[string]any, env string) []map[string]any {
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		if inScope(r, env) && (devEnvs[env] || !devOnly(r)) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 func (p Pool) validate() error {
 	if p.ID == "" || p.AliveLimit <= 0 || len(p.Monsters) == 0 || len(p.Circles) == 0 || p.Budget <= 0 {
 		return fmt.Errorf("%w: pool %q needs an alive limit, monsters, points and a budget", ErrConfig, p.ID)

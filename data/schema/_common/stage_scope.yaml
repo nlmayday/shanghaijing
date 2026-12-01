@@ -10,7 +10,7 @@ classes: [qmj]
 maps:
   - id: w01
     navmesh_version: 1
-    bake_content_hash: 2a5fe4bd7ba6a3caeed616a073ad53501ac0be0fd2d5c76110fc9af5a8b11e64
+    bake_content_hash: ec89d30e68bcb02d1e709f11550bf9f4e6719cc04db861e7607342263e521bae
 monsters: [m101, m102, m103]
 skills:
   - qmj_a0

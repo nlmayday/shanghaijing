@@ -349,6 +349,25 @@ func TestDevOnlySpawnPools(t *testing.T) {
 	mustFail(t, f.run("CFG-CHK-025"), "CFG-CHK-025", "qq_fox_east", "training_dummies")
 }
 
+// A pool that is not dev_only must not name a dev_only monster template
+// (the dev training spot's high-damage monster): the monster would load in
+// staging or production through it.
+func TestFormalPoolNamesDevOnlyMonster(t *testing.T) {
+	setup := func(poolDevOnly bool) *fixture {
+		f := worldFixture(t).use("monster/monster_templates")
+		m := f.row("monster/monster_templates", 0)
+		m["tags"], m["environment_scope"] = []any{"dev_only"}, []any{"dev", "test"}
+		p := f.row("world/spawn_groups", 0)
+		p["monster_pool"] = []any{m["id"]}
+		if poolDevOnly {
+			p["tags"], p["environment_scope"] = []any{"dev_only"}, []any{"dev", "test"}
+		}
+		return f
+	}
+	mustFail(t, setup(false).run("CFG-CHK-025"), "CFG-CHK-025", "qq_fox_east", "dev_only monster")
+	mustPass(t, setup(true).run("CFG-CHK-025"))
+}
+
 func governFixture(t *testing.T, frontline, max int64, reward map[string]any) *fixture {
 	f := newFixture(t).use("govern/sanction_limits", "liveops/comp_policy")
 	p := map[string]any{"approval_matrix": map[string]any{"type": "_key", "value": "loc.gm.matrix.default"}}
