@@ -54,4 +54,11 @@ describe("构建分包", () => {
     const leaked = chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => /\/src\/.*\/testing\/|\.test\.tsx?$/u.test(id));
     expect(leaked).toEqual([]);
   }, 60_000);
+
+  it("e2e 用的只读调试对象（window.__shjDebug，P1-C14）不进正式构建", async () => {
+    const chunks = await buildChunks();
+    const modules = chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => /\/src\/world\/debug-(probe|attach)\.ts$/u.test(id));
+    expect(modules).toEqual([]);
+    expect(chunks.filter((c) => c.code.includes("__shjDebug")).map((c) => c.fileName)).toEqual([]);
+  }, 60_000);
 });

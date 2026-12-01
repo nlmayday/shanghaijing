@@ -1,6 +1,7 @@
 // 世界会话的装配：烘焙地图 + 世界数据源（状态层）→ 预测、输入、场景显示、镜头跟随。
 // 逻辑部分在 assemble.ts（不含 PixiJS，有单元测试）；这里只把它接到 PixiJS 场景与浏览器事件上。
 import { materialAtMetres } from "./predict/bake-ground";
+import { attachDebugProbe } from "./debug-attach";
 import { createWorldController, type ControllerNotice } from "./assemble";
 import { createZoomController, sceneZoomAt } from "./camera-zoom";
 import protoConfig from "./data/proto-config.json";
@@ -107,6 +108,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const map = whiteboxFromBake(bake, spawn);
   const scene = await createWorldScene(host, map, palette, materialAtMetres(bake.ground));
   let alive = true;
+  const offProbe = __SHJ_DEV_PAGES__ ? attachDebugProbe(feed) : (): void => undefined;
   // 地表图集（P1-C20）：图按资源 ID 懒加载，到了且不是占位就换掉程序化地面；缺图或失败照用程序化地面。
   void getImageLoader()
     .get(rid(ATLAS.id))
@@ -256,7 +258,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
       const at = positionOf(fact.targetId, t);
-      if (at !== null) damageLayer.spawn(fact.targetId, floatersOf(fact, state.self?.entityId ?? null), at, t);
+      if (at !== null) damageLayer.spawn(fact.targetId, floatersOf(fact, state.self?.entityId ?? null), at, t, entities.bodyHeightOf(fact.targetId));
     }
     damageLayer.frame(t);
   };
@@ -323,6 +325,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     corrections: () => controller.corrections(),
     destroy() {
       alive = false;
+      offProbe();
       unbind();
       offDamage();
       offFx();

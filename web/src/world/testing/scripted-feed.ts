@@ -223,6 +223,7 @@ export function createScriptedFeed(bake: BakedMap): ScriptedFeed {
     },
     correctionThresholdMm: () => null,
     pathMaxPoints: () => 0,
+    netStatus: () => "simulated",
     dispose: () => {
       for (const h of timers) clearTimeout(h);
       timers.clear();

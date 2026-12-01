@@ -77,6 +77,8 @@ export interface HitInfo {
 export interface WorldEntities {
   /** 每帧调用：同步实体表、更新位置、动作与排序。nowMs 是表现时间（顿帧时停住）。 */
   frame(nowMs: number, self: SelfView | null, selected: bigint | null): void;
+  /** 实体当前显示的身高（世界像素，名字条在它之上）；伤害数字起点据此抬高。不在画面里为 null。 */
+  bodyHeightOf(id: bigint): number | null;
   /** 受击反馈：目标播受击、闪白抖动并沿受击方向推开后仰；实体不在显示中则忽略。 */
   hit(id: bigint, strength: HitStrength, nowMs: number, info?: HitInfo): void;
   /** 施放者出招或收招（CastStarted、被打断）。 */
@@ -276,6 +278,10 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const offsetMs = store.serverUnixMs(nowMs) - nowMs;
       const toLocal = offsetMs === -nowMs ? undefined : (unixMs: number): number => unixMs - offsetMs;
       anims.cast(fact, nowMs, isSelf || players.has(fact.casterId), toLocal);
+    },
+    bodyHeightOf(id) {
+      if (store.get().self?.entityId === id) return selfActor.heightPx;
+      return sync.get(id)?.actor.heightPx ?? null;
     },
     setHovered(id) {
       hovered = id;

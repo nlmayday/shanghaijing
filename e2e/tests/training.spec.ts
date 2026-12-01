@@ -96,9 +96,9 @@ test("练功点打怪：1920×1080 与 1280×720 各一张有伤害数字的截�
   for (const vp of VIEWPORTS) {
     await page.setViewportSize(vp.size);
     await landHit(page);
-    await shotWithoutDebug(page, `training-${vp.tag}`);
-    // 打的是练功点的怪：命中时角色仍在练功点旁，而不是追到远处的普通刷怪带。
+    // 打的是练功点的怪：命中时角色仍在练功点旁，而不是追到远处的普通刷怪带。坐标在收起调试面板前读。
     const p = await position(page);
+    await shotWithoutDebug(page, `training-${vp.tag}`);
     expect(Math.hypot(SPOT.x - p.x, SPOT.y - p.y), `命中时角色在 ${p.x}, ${p.y}`).toBeLessThanOrEqual(NEAR_SPOT_M);
   }
 });
