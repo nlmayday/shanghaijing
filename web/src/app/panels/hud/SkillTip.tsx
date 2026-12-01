@@ -11,7 +11,7 @@ export function SkillTip({ skill }: { readonly skill: HudSkill }): ReactElement 
     <>
       <span className="ui-tip__title">{skill.name}</span>
       <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_key", { key: config.keyLabels[skill.slot] })}</span>
-      {skill.cooldownTotalMs > 0 ? <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_cooldown", { seconds: skill.cooldownTotalMs / MS_PER_S })}</span> : null}
+      <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_cooldown", { seconds: skill.baseCooldownMs / MS_PER_S })}</span>
       {Number.isFinite(skill.rangeM) && skill.rangeM > 0 ? <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_range", { meters: skill.rangeM })}</span> : null}
     </>
   );

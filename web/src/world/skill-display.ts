@@ -14,6 +14,8 @@ export interface SkillDisplay {
   readonly rangeM: number;
   readonly cost: number;
   readonly resourceId: string;
+  /** 基础冷却（毫秒，服务端 SkillDisplay.cooldown_ms，只用于提示显示；实际冷却以冷却条目为准）。 */
+  readonly baseCooldownMs: number;
 }
 
 const MM_PER_M = 1000;
@@ -56,12 +58,13 @@ export function displayFromProto(d: ProtoSkillDisplay): SkillDisplay {
     rangeM: d.rangeMm / MM_PER_M,
     cost: Number(d.cost),
     resourceId: d.resourceId,
+    baseCooldownMs: d.cooldownMs,
   };
 }
 
 /** 服务端没下发该技能的数据：按单体处理，不限距离、耗费为 0（不提示），由服务端判定。 */
 function unknownDisplay(skillId: string): SkillDisplay {
-  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "" };
+  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "", baseCooldownMs: 0 };
 }
 
 /** 从自身状态取一个技能的显示数据。 */

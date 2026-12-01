@@ -16,6 +16,7 @@ const SKILL: HudSkill = {
   resourceShort: false,
   noTarget: false,
   outOfRange: false,
+  baseCooldownMs: 5000,
 };
 const CTX: SkillStateContext = { net: "ok", casting: false, pendingSkillId: null, alive: true };
 

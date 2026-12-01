@@ -29,6 +29,8 @@ export interface HudSkill {
   /** 冷却还剩多少毫秒（服务端到期时刻减服务端时钟估计，按 100 毫秒取整）；0 为就绪。 */
   readonly cooldownLeftMs: number;
   readonly cooldownTotalMs: number;
+  /** 基础冷却（服务端下发的显示值，悬停提示用）。 */
+  readonly baseCooldownMs: number;
   /** 灵力或门派资源不够（只是提示，最终由服务端判定）。 */
   readonly resourceShort: boolean;
   /** 单体技能需要目标，而当前没有选中目标。 */

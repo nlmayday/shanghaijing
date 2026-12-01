@@ -11,7 +11,7 @@ import { attackRangeMmOf } from "./skill-display";
 // 服务端在 SelfState.skills 下发的技能显示数据（DEC-2026-121、ISS-159）。
 const SKILLS = [
   { skillId: "qmj_a0", nameKey: "loc.skill.qmj_a0.name", aimKind: SkillAimKind.TARGET, shape: ShapeKind.SINGLE, rangeMm: 2200, resourceId: "mp", cost: 0n },
-  { skillId: "qmj_a1", nameKey: "loc.skill.qmj_a1.name", aimKind: SkillAimKind.DIRECTION, shape: ShapeKind.SECTOR, radiusMm: 2500, angleMdeg: 90000, rangeMm: 2500, resourceId: "mp", cost: 6n },
+  { skillId: "qmj_a1", nameKey: "loc.skill.qmj_a1.name", aimKind: SkillAimKind.DIRECTION, shape: ShapeKind.SECTOR, radiusMm: 2500, angleMdeg: 90000, rangeMm: 2500, resourceId: "mp", cost: 6n, cooldownMs: 6000 },
   { skillId: "qmj_a2", aimKind: SkillAimKind.DIRECTION, movement: SkillMovement.DASH, shape: ShapeKind.SINGLE, rangeMm: 6000, resourceId: "mp", cost: 13n },
   { skillId: "qmj_s2", aimKind: SkillAimKind.TARGET, movement: SkillMovement.DASH_TO_TARGET, shape: ShapeKind.SINGLE, rangeMm: 7000, resourceId: "mp", cost: 9n },
 ].map((d) => create(SkillDisplaySchema, d));
@@ -63,6 +63,12 @@ describe("技能区展示数据（世界侧）", () => {
       ["s2", "qmj_a2"],
       ["s3", "qmj_s2"],
     ]);
+  });
+
+  it("基础冷却取服务端 SkillDisplay.cooldown_ms（只用于提示显示），没下发为 0（P1-C19）", () => {
+    const [basic, a1] = readSkillBar(build().get(), INPUT).skills;
+    expect(a1?.baseCooldownMs).toBe(6000);
+    expect(basic?.baseCooldownMs).toBe(0);
   });
 
   it("技能名走文案表", () => {

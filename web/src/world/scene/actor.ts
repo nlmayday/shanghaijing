@@ -38,6 +38,8 @@ export interface Actor {
   setLayers(ids: readonly ResourceId[]): void;
   /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。 */
   setInfo(name: string, hp: number, hpMax: number): void;
+  /** 头顶名字与血条显示与否（P1-C19 防重叠，规则见 overhead-rule.ts）；身体不受影响。 */
+  setOverheadVisible(visible: boolean): void;
   setVisible(visible: boolean): void;
   /** 界面系数（世界缩放的倒数）：头顶名字与生命条乘它，屏幕上大小固定。 */
   setUiScale(k: number): void;
@@ -203,6 +205,9 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       bindStake(stakeHeightOf(ids));
       heightPx = bodyHeightPx(ids);
       overhead.root.y = -heightPx;
+    },
+    setOverheadVisible(visible) {
+      overhead.root.visible = visible;
     },
     setInfo(name, hp, hpMax) {
       if (name !== shownName) {

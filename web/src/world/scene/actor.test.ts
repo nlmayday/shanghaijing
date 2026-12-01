@@ -111,3 +111,15 @@ describe("受击闪白只作用于精灵本身", () => {
     expect(filtered(a.node)).toHaveLength(0);
   });
 });
+
+describe("头顶名字条可隐藏（P1-C19 防重叠）", () => {
+  it("setOverheadVisible 只隐藏名字与血条，身体照常显示", () => {
+    const a = make();
+    const overhead = a.node.children[a.node.children.length - 1] as Container;
+    a.setOverheadVisible(false);
+    expect(overhead.visible).toBe(false);
+    expect(a.node.visible).toBe(true);
+    a.setOverheadVisible(true);
+    expect(overhead.visible).toBe(true);
+  });
+});

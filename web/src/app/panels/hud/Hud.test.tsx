@@ -598,6 +598,7 @@ const SKILL: HudSkill = {
   resourceShort: false,
   noTarget: false,
   outOfRange: false,
+  baseCooldownMs: 5000,
 };
 const WITH_SKILLS: HudView = { ...READY, skillBar: { ...EMPTY_SKILL_BAR, skills: [{ ...SKILL, skillId: "qmj_a0", slot: "basic", name: "御剑普攻", aimKind: "target" }, SKILL] } };
 
