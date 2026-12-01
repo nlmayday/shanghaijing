@@ -133,6 +133,20 @@ func (s *Store) BumpSessionVersion(ctx context.Context, accountID, expected int6
 	return v, nil
 }
 
+// RecordLogin stamps characters.last_login_at (the select card's "最近登录",
+// 15 §3.2) and updated_at in one statement (one transaction); a missing
+// character is account.ErrNotFound.
+func (s *Store) RecordLogin(ctx context.Context, characterID int64, at time.Time) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE characters SET last_login_at = $2, updated_at = $2 WHERE character_id = $1`, characterID, at)
+	if err != nil {
+		return fmt.Errorf("accountdb: record login %d: %w", characterID, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return account.ErrNotFound
+	}
+	return nil
+}
+
 // UpdateSecretHash replaces a credential's hash while it still equals
 // oldHash (rehash on login); false when it no longer does.
 func (s *Store) UpdateSecretHash(ctx context.Context, credentialID int64, oldHash, newHash string, now time.Time) (bool, error) {

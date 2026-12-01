@@ -174,6 +174,33 @@ func TestRepositoryRoundTrip(t *testing.T) {
 	}
 }
 
+// RecordLogin stamps characters.last_login_at and touches updated_at; a
+// missing character is ErrNotFound; the list read serves the new value.
+func TestRecordLoginStampsLastLogin(t *testing.T) {
+	t.Parallel()
+	f := persisttest.New(t)
+	s := New(f.Pool)
+	ctx := context.Background()
+	newAccount(t, s, 1, "alice")
+	if err := s.CreateCharacter(ctx, character(10, 1, 0, "甲", "r1"), "甲"); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := s.CharacterByID(ctx, 10); err != nil || c.LastLoginAt != nil {
+		t.Fatalf("fresh character last login %+v %v", c.LastLoginAt, err)
+	}
+	at := t0.Add(time.Hour)
+	if err := s.RecordLogin(ctx, 10, at); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.CharactersByAccount(ctx, 1)
+	if err != nil || len(list) != 1 || list[0].LastLoginAt == nil || !list[0].LastLoginAt.Equal(at) || !list[0].UpdatedAt.Equal(at) {
+		t.Errorf("after record: %+v %v, want last login and updated_at %v", list, err, at)
+	}
+	if err := s.RecordLogin(ctx, 999, at); !errors.Is(err, account.ErrNotFound) {
+		t.Errorf("missing character: %v", err)
+	}
+}
+
 // UpdateSecretHash replaces the hash only while it still equals the one the
 // caller verified (rehash on login, ISS-150), so a concurrent password
 // change is never overwritten.

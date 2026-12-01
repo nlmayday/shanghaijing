@@ -99,9 +99,31 @@ func (f *fakeLeases) set(c int64, h string) {
 
 // fakeCharacters serves character rows.
 type fakeCharacters struct {
-	log *callLog
-	mu  sync.Mutex
-	err error
+	log      *callLog
+	mu       sync.Mutex
+	err      error
+	loginErr error
+	logins   []loginCall
+}
+
+// loginCall is one RecordLogin call.
+type loginCall struct {
+	character int64
+	at        time.Time
+}
+
+func (f *fakeCharacters) RecordLogin(_ context.Context, id int64, at time.Time) error {
+	f.log.add("login")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.logins = append(f.logins, loginCall{character: id, at: at})
+	return f.loginErr
+}
+
+func (f *fakeCharacters) loginCalls() []loginCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]loginCall(nil), f.logins...)
 }
 
 func (f *fakeCharacters) CharacterByID(_ context.Context, id int64) (account.Character, error) {
@@ -133,7 +155,7 @@ func TestEnterWorldOrderAndSnapshot(t *testing.T) {
 	if e.GetWorldSnapshot().GetMapId() != "W01" || e.GetRequestId() != "e-2" {
 		t.Fatalf("snapshot reply %v", e)
 	}
-	if got := strings.Join(f.calls.list(), ","); got != "acquire,profile,join" {
+	if got := strings.Join(f.calls.list(), ","); got != "acquire,profile,join,login" {
 		t.Errorf("order %s", got)
 	}
 	if h, ok := f.leases.holder(701); !ok || h != "node-1:"+id+":2" {
@@ -153,6 +175,34 @@ func TestEnterWorldOrderAndSnapshot(t *testing.T) {
 	}
 	if n := len(f.router.commands()); n != 0 {
 		t.Errorf("%d enter requests reached the router", n)
+	}
+}
+
+// A successful entry stamps the character's last login with the platform
+// clock, once; a failed entry stamps nothing; a failing stamp does not
+// stop the entry (the select card is cosmetic).
+func TestEnterWorldRecordsLastLogin(t *testing.T) {
+	f := newFixture(t)
+	c, _ := f.handshaken(t, "good")
+	f.characters.loginErr = errors.New("db down")
+	c.sendEnvelope(enterEnv(2))
+	if c.readEnvelope().GetWorldSnapshot() == nil {
+		t.Fatal("a failing login stamp stopped the entry")
+	}
+	got := f.characters.loginCalls()
+	if len(got) != 1 || got[0].character != 701 || !got[0].at.Equal(f.clk.Now()) {
+		t.Fatalf("login calls %+v, want one for 701 at %v", got, f.clk.Now())
+	}
+
+	f2 := newFixture(t)
+	c2, _ := f2.handshaken(t, "good")
+	f2.sessions.joinErr = port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_MAP_UNAVAILABLE, "w01 not loaded")
+	c2.sendEnvelope(enterEnv(2))
+	if e := c2.readEnvelope(); e.GetError() == nil {
+		t.Fatalf("reply %v", e)
+	}
+	if n := len(f2.characters.loginCalls()); n != 0 {
+		t.Errorf("%d login stamps after a failed entry", n)
 	}
 }
 

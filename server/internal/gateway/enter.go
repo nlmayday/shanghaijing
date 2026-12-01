@@ -27,6 +27,9 @@ type LeaseStore interface {
 // account.ErrNotFound; other errors mean the database is unavailable.
 type CharacterReader interface {
 	CharacterByID(ctx context.Context, id int64) (account.Character, error)
+	// RecordLogin stamps the character's last login (the select card's
+	// "最近登录") in one transaction; called once per successful new entry.
+	RecordLogin(ctx context.Context, characterID int64, at time.Time) error
 }
 
 // enterWorld runs the enter-world orchestration for an EnterWorldRequest
@@ -68,6 +71,14 @@ func (c *conn) enterWorld(env *pb.Envelope) {
 	}
 	c.leased.Store(true)
 	c.entered.Store(true)
+	// A new entry stamps the last login; a resume (reconnect) is the same
+	// play session and leaves it alone. A failed stamp only costs the select
+	// card's cosmetic field, so the entry goes on.
+	if c.resumeStartMs == 0 {
+		if err := c.g.d.Characters.RecordLogin(ctx, ci.CharacterID, c.g.clk.Now()); err != nil {
+			c.g.log.Warn(ctx, "enter world: record last login failed", append(c.attrs(), slog.String("error", err.Error()))...)
+		}
+	}
 	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: res.Snapshot}})
 	c.g.log.Info(ctx, "entered world", append(c.attrs(), slog.String("instance", string(res.Instance)))...)
 }
