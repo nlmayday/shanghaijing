@@ -68,13 +68,14 @@ mkdir -p "${fakebin}"
 cat >"${fakebin}/make" <<'EOF'
 #!/usr/bin/env bash
 # 假 make：记一条汇总记录，按 FAKE_MAKE_RC 退出。
-mkdir -p reports/check-logs
-printf 'fake\tok\t0\n' >>reports/check-logs/summary.tsv
+mkdir -p "${QUICK_LOG_DIR}"
+printf 'fake\tok\t0\n' >>"${QUICK_LOG_DIR}/summary.tsv"
 exit "${FAKE_MAKE_RC:-0}"
 EOF
 chmod +x "${fakebin}/make"
+# 日志目录指到临时目录：本测试可能在 make check 里跑，不能清掉它正在用的 reports/check-logs。
 run_quick() {
-	PATH="${fakebin}:${PATH}" BASE_REF=HEAD FAKE_MAKE_RC="$1" tools/checks/quick.sh
+	PATH="${fakebin}:${PATH}" BASE_REF=HEAD FAKE_MAKE_RC="$1" QUICK_LOG_DIR="${work}/quicklogs" tools/checks/quick.sh
 }
 expect nonzero "check-quick：步骤失败时整体非 0" run_quick 1
 expect zero "check-quick：步骤通过时为 0" run_quick 0

@@ -22,7 +22,7 @@ if ! git rev-parse --verify -q "${since}^{commit}" >/dev/null; then
 	exit 2
 fi
 
-log_dir="${root}/reports/check-logs"
+log_dir="${QUICK_LOG_DIR:-${root}/reports/check-logs}"
 mkdir -p "${log_dir}"
 rm -f "${log_dir}"/*.log "${log_dir}/summary.tsv" "${log_dir}/changed.txt" "${log_dir}/incoming.txt"
 
