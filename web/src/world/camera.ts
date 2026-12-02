@@ -1,6 +1,6 @@
-// 视口与镜头。世界画面铺满整个窗口（总指挥 2026-12-02，用户试玩意见：不留黑边）：纵向视野按当前镜头档位固定，
-// 横向随窗口宽高比放宽，21:9 封顶（camera-frame.ts 的 visibleFrame）。同一宽高比下窗口大小只改清晰度，不改看到的范围。
-import { activeFrame, visibleFrame, type CameraFrame } from "./camera-frame";
+// 视口与镜头。世界画面铺满整个窗口、不留黑边；缩放是固定像素（camera-frame.ts 的 worldScale，mir3 比例），
+// 窗口越大看得越多，四角受服务端可见范围上限约束，宽高比超过 21:9 时横向封顶。
+import { activeFrame, worldScale, type CameraFrame } from "./camera-frame";
 import { screenToWorld, worldToScreen, type WorldPoint } from "./projection";
 
 export interface ViewTransform {
@@ -13,10 +13,9 @@ export interface ViewTransform {
   readonly offsetY: number;
 }
 
-/** 画框取当前镜头档位（camera-frame.ts，运行中可换），按窗口宽高比得出实际显示范围，铺满整个窗口。 */
+/** 缩放取当前镜头档位（camera-frame.ts，运行中可换）的固定像素缩放，铺满整个窗口。 */
 export function viewTransform(width: number, height: number): ViewTransform {
-  const shown = visibleFrame(width, height);
-  return { scale: width / shown.width, viewW: width, viewH: height, offsetX: 0, offsetY: 0 };
+  return { scale: worldScale(width, height), viewW: width, viewH: height, offsetX: 0, offsetY: 0 };
 }
 
 export interface MapSize {
@@ -54,7 +53,7 @@ export function clampCamera(map: MapSize, target: WorldPoint, zoom = 1, shown: C
 
 /**
  * 窗口里世界画面四角对应的世界坐标（地面），顺序：左上、右上、右下、左下。
- * 用与渲染相同的原点与缩放反算，所以能检验“窗口变大不多显示世界”。
+ * 用与渲染相同的原点与缩放反算，所以能检验视野范围与可见范围上限。
  */
 export function visibleWorldCorners(cam: CameraPos, view: ViewTransform, zoom = 1): { x: number; y: number }[] {
   const origin = worldOrigin(cam, view, zoom);

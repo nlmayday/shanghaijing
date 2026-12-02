@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
+import { CENTER_FRACTION, HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
 
-// PC 优先（P1-C18）：HUD 的设计视口是 1280×720 设计单位，按窗口等比缩放（1920×1080 时 1 单位 = 1.5 像素）；
-// 更宽的窗口（21:9）按高度缩放，横向多出来的设计单位留在两侧。手机布局放到 P9。
+// 画面比例基准（2026-12-02 用户定照 mir3 原型，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：
+// HUD 是固定 CSS 像素（HUD 里 --u 固定为 1px），不随窗口缩放，窗口越大世界露出越多。布局测试按真实像素在
+// 1920×1080 与 1280×720 两种窗口下量（另加 21:9 宽屏）：元素不重叠、不出屏、中央 60% 区域无常驻元素。
 // DEC-2026-167 PC 布局（用户选定方案 C）：左上自身框、紧挨着的目标框，左侧任务追踪，右上圆形小地图，
 // 底部居中双排 20 格技能栏坐在底座里、两侧月弧资源槽，贴底经验条，右下系统按钮，左下聊天框。
 const VIEWPORTS = [
-  { name: "1280×720（PC 1920×1080 同）", w: 1280, h: 720 },
-  { name: "1707×720（21:9 宽屏）", w: 1707, h: 720 },
+  { name: "1920×1080", w: 1920, h: 1080 },
+  { name: "1280×720", w: 1280, h: 720 },
+  { name: "2520×1080（21:9 宽屏）", w: 2520, h: 1080 },
 ] as const;
 
 const ROW1 = ["skill-1", "skill-2", "skill-3", "skill-4", "skill-5", "skill-6", "skill-7", "skill-8", "skill-9", "skill-0"];
@@ -17,8 +19,13 @@ const SYSTEM = ["sys-character", "sys-bag", "sys-skills", "sys-quest", "sys-sect
 const MAP_BUTTONS = ["map-zoom-in", "map-zoom-out", "map-world", "recall"];
 
 const MAX_COVER_RATIO = 0.35;
-const CENTER_FRACTION = 0.6;
-const TOUCH_MIN = 44;
+/** 1920×1080 下常态遮挡上限：固定像素后应远低于旧的等比缩放（旧布局 1920×1080 实测 32.7%，见 world-projection.md）。 */
+const MAX_COVER_RATIO_1080 = 0.15;
+/**
+ * 最小可点区域 28×28 像素：PC 用鼠标点（DEC-2026-167 PC 布局；2026-12-01 用户定 PC 优先，手机触控 44 的下限随手机布局放到 P9）。
+ * mir3 对照的最小按钮（菜单按钮 44×36）与小地图旁的圆按钮都不小于它。
+ */
+const TOUCH_MIN = 28;
 
 /** 并集面积：按整数格栅格化，重叠不重复计。 */
 function unionArea(rects: readonly PlacedRect[], w: number, h: number): number {
@@ -102,29 +109,51 @@ describe("布局规格", () => {
   });
 });
 
+describe("固定像素的两种约束", () => {
+  const at = (w: number, h: number, id: string): PlacedRect => placeRects(HUD_LAYOUT, w, h).find((r) => r.id === id)!;
+
+  it("技能底座在窄窗口里整体右推让开聊天框（dockPush），宽窗口里网格居中", () => {
+    const mid = (w: number, h: number): number => (at(w, h, "skill-1").left + at(w, h, "skill-0").right) / 2;
+    expect(mid(1920, 1080)).toBeCloseTo(960, 6);
+    expect(at(1280, 720, "skill-dock").left).toBeGreaterThan(at(1280, 720, "chat").right);
+    expect(mid(1280, 720)).toBeGreaterThan(640);
+  });
+
+  it("聊天框默认 160 高，窗口矮时高度收到中央区域下沿为止（capCenter）", () => {
+    const chat = (w: number, h: number): PlacedRect => at(w, h, "chat");
+    expect(chat(1920, 1080).bottom - chat(1920, 1080).top).toBe(160);
+    expect(chat(1280, 720).top).toBeGreaterThanOrEqual(720 * 0.8);
+  });
+});
+
 describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
   const all = placeRects(HUD_LAYOUT, w, h);
   const byId = (id: string): PlacedRect => all.find((r) => r.id === id)!;
+  const size = (id: string): [number, number] => [byId(id).right - byId(id).left, byId(id).bottom - byId(id).top];
 
-  it("自身框在左上角", () => {
+  it("自身框在左上角，约 280×78（mir3 对照）", () => {
     const self = byId("self");
-    expect(self.left).toBeLessThanOrEqual(16);
-    expect(self.top).toBeLessThanOrEqual(16);
+    expect(self.left).toBeLessThanOrEqual(12);
+    expect(self.top).toBeLessThanOrEqual(12);
+    expect(size("self")).toEqual([280, 78]);
   });
 
-  it("目标框紧挨在自身框右侧（同一高度带，间隙不超过 16）", () => {
+  it("目标框宽约 340，紧挨在自身框右侧（同一高度带，间隙不超过 12），不比自身框高", () => {
     const self = byId("self");
     const target = byId("target");
+    expect(size("target")[0]).toBe(340);
+    expect(size("target")[1]).toBeLessThanOrEqual(size("self")[1]);
     expect(target.left).toBeGreaterThanOrEqual(self.right);
-    expect(target.left - self.right).toBeLessThanOrEqual(16);
+    expect(target.left - self.right).toBeLessThanOrEqual(12);
     expect(target.top).toBeLessThan(self.bottom);
     expect(byId("target-cycle").left).toBeGreaterThanOrEqual(target.right);
   });
 
-  it("小地图在右上角，地图名在它上方，坐标行在它下方，延迟在右上角；地图按钮在小地图左侧一列", () => {
+  it("小地图 140×140 在右上角，地图名在它上方，坐标行在它下方，延迟在右上角；地图按钮在小地图左侧一列", () => {
     const map = byId("minimap");
-    expect(w - map.right).toBeLessThanOrEqual(16);
-    expect(map.top).toBeLessThanOrEqual(40);
+    expect(size("minimap")).toEqual([140, 140]);
+    expect(w - map.right).toBeLessThanOrEqual(12);
+    expect(map.top).toBeLessThanOrEqual(32);
     expect(byId("map-name").bottom).toBeLessThanOrEqual(map.top);
     expect(byId("map-info").top).toBeGreaterThanOrEqual(map.bottom);
     expect(byId("net").bottom).toBeLessThanOrEqual(map.top);
@@ -135,36 +164,34 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     }
   });
 
-  it("技能栏两排各 10 格，底部居中：第一排 1–0，第二排 Q–P，等大对齐", () => {
+  it("技能栏两排各 10 格（格 46、间距 3，一排总宽 487）：第一排 1–0，第二排 Q–P，等大对齐", () => {
     const rows = [ROW1.map(byId), ROW2.map(byId)];
     for (const row of rows) {
       for (let i = 1; i < row.length; i += 1) {
         expect(row[i]!.top).toBe(row[0]!.top);
-        expect(row[i]!.left).toBeGreaterThan(row[i - 1]!.right - 1);
-        expect(row[i]!.right - row[i]!.left).toBe(row[0]!.right - row[0]!.left);
+        expect(row[i]!.left - row[i - 1]!.right).toBeCloseTo(3, 6);
+        expect(row[i]!.right - row[i]!.left).toBeCloseTo(46, 6);
       }
+      expect(row[9]!.right - row[0]!.left).toBeCloseTo(487, 6);
     }
-    expect(rows[0]![0]!.bottom).toBeLessThanOrEqual(rows[1]![0]!.top);
+    expect(rows[1]![0]!.top - rows[0]![0]!.bottom).toBeCloseTo(3, 6);
     expect(rows[1]![0]!.left).toBe(rows[0]![0]!.left);
-    // 方案 C 的底座略偏左（左侧多一个普攻格）：网格中线离屏幕中线不超过 48，底座夹在聊天框与系统按钮面板之间。
-    const mid = (rows[0]![0]!.left + rows[0]![9]!.right) / 2;
-    expect(Math.abs(mid - w / 2)).toBeLessThanOrEqual(48);
-    expect(h - rows[1]![0]!.bottom).toBeLessThanOrEqual(32);
+    expect(h - rows[1]![0]!.bottom).toBeLessThanOrEqual(24);
     expect(byId("skill-dock").left).toBeGreaterThan(byId("chat").right);
     expect(byId("skill-dock").right).toBeLessThan(byId("system-panel").left);
   });
 
-  it("月弧在底座最外侧（左生命、右灵力），宽度装得下“当前/上限”一行；普攻格在两排技能格最左边、与 1、Q 列留间隔，不与弧重叠", () => {
-    const first = byId("skill-1");
-    const last = byId("skill-0");
+  it("月弧在底座最外侧（左生命、右灵力），与两排技能格同高；普攻格在两排技能格最左边、与 1、Q 列留间隔，不与弧重叠", () => {
     const hp = byId("hp-arc");
     const mp = byId("mp-arc");
     const basic = byId("skill-basic");
     expect(hp.right).toBeLessThanOrEqual(basic.left);
-    expect(first.left - basic.right).toBeGreaterThanOrEqual(4);
-    expect(mp.left).toBeGreaterThanOrEqual(last.right);
-    // 数值两行竖排、按位数缩字号，弧槽宽 42 装得下五位数。
-    for (const arc of [hp, mp]) expect(arc.right - arc.left).toBeGreaterThanOrEqual(42);
+    expect(byId("skill-1").left - basic.right).toBeGreaterThanOrEqual(4);
+    expect(mp.left).toBeGreaterThanOrEqual(byId("skill-0").right);
+    for (const arc of [hp, mp]) {
+      expect(arc.right - arc.left).toBeGreaterThanOrEqual(36);
+      expect(arc.bottom - arc.top).toBeCloseTo(byId("skill-q").bottom - byId("skill-1").top, 6);
+    }
     const dock = byId("skill-dock");
     for (const id of ["hp-arc", "mp-arc", "skill-basic", ...GRID]) {
       const r = byId(id);
@@ -172,22 +199,26 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     }
   });
 
-  it("经验条贴底、横贯全宽，高度装得下 14 号字（不被屏幕底边切掉）", () => {
+  it("经验条是贴底横贯全宽的细条（高 14，装得下 11 号数字）", () => {
     const exp = byId("exp");
     expect(exp.left).toBe(0);
     expect(exp.right).toBe(w);
     expect(exp.bottom).toBe(h);
-    expect(exp.bottom - exp.top).toBeGreaterThanOrEqual(18);
+    expect(exp.bottom - exp.top).toBe(14);
     for (const r of all.filter((x) => x.id !== "exp")) expect(intersects(exp, r), r.id).toBe(false);
   });
 
-  it("系统按钮 8 个一排在右下角的面板里，设置在最右", () => {
+  it("系统按钮 8 个（44×36，与 mir3 菜单按钮同大）两排各 4 个在右下角的面板里，设置在最右下", () => {
     const cells = SYSTEM.map(byId);
-    for (let i = 1; i < cells.length; i += 1) {
-      expect(cells[i]!.top).toBe(cells[0]!.top);
-      expect(cells[i]!.left).toBeGreaterThanOrEqual(cells[i - 1]!.right);
+    for (const id of SYSTEM) expect(size(id), id).toEqual([44, 36]);
+    for (const row of [cells.slice(0, 4), cells.slice(4)]) {
+      for (let i = 1; i < row.length; i += 1) {
+        expect(row[i]!.top).toBe(row[0]!.top);
+        expect(row[i]!.left).toBeGreaterThanOrEqual(row[i - 1]!.right);
+      }
     }
-    expect(w - cells[7]!.right).toBeLessThanOrEqual(16);
+    expect(cells[4]!.top).toBeGreaterThanOrEqual(cells[0]!.bottom);
+    expect(w - cells[7]!.right).toBeLessThanOrEqual(12);
     expect(cells[0]!.left).toBeGreaterThan(w / 2);
     const panel = byId("system-panel");
     for (const c of cells) expect(c.left >= panel.left && c.right <= panel.right && c.top >= panel.top && c.bottom <= panel.bottom).toBe(true);
@@ -207,80 +238,78 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     const buffs = byId("self-status");
     expect(buffs.top).toBeGreaterThanOrEqual(self.top);
     expect(buffs.bottom).toBeLessThanOrEqual(self.bottom);
-    // 增益图标约 28 像素（1920 宽，约 19 单位），一排的高度装得下图标与上下留白。
-    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(24);
+    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(16);
     const safe = byId("safe-zone");
     expect(safe.top).toBe(buffs.top);
     expect(safe.left).toBeGreaterThanOrEqual(buffs.right);
+    expect(safe.right).toBeLessThanOrEqual(self.right);
   });
 
-  it("方案 C 第三轮比例（以 1920 宽量，1 单位 = 1.5 像素）：自身框装得下直径 100 的头像（约 150 像素），聊天框约 290×120 以上（约 440×180 像素，高度受中央区域限制），系统按钮 44×44（约 64 像素）", () => {
-    const self = byId("self");
-    expect(self.bottom - self.top).toBeGreaterThanOrEqual(104);
-    expect(self.right - self.left).toBeGreaterThanOrEqual(320);
+  it("聊天框 360 宽在左下角，在任务追踪下方", () => {
     const chat = byId("chat");
-    expect(chat.right - chat.left).toBeGreaterThanOrEqual(288);
-    expect(chat.bottom - chat.top).toBeGreaterThanOrEqual(120);
-    for (const id of SYSTEM) {
-      expect(byId(id).right - byId(id).left, id).toBe(44);
-      expect(byId(id).bottom - byId(id).top, id).toBe(44);
-    }
-  });
-
-  it("目标框是紧凑样式（高不超过 64）", () => {
-    const t = byId("target");
-    expect(t.bottom - t.top).toBeLessThanOrEqual(64);
-  });
-
-  it("聊天框在左下角，在任务追踪下方", () => {
-    const chat = byId("chat");
-    expect(chat.left).toBeLessThanOrEqual(16);
+    expect(size("chat")[0]).toBe(360);
+    expect(chat.left).toBeLessThanOrEqual(12);
     expect(h - chat.bottom).toBeLessThanOrEqual(24);
     expect(chat.top).toBeGreaterThanOrEqual(byId("quest-tracker").bottom);
     expect(chat.right).toBeLessThanOrEqual(byId("skill-dock").left);
   });
-});
 
-describe("回城读条格（P2-C10，UI-HUD-007）", () => {
-  it("在技能底座正上方，不压任何 HUD 元素（包括断线横幅与拖拽取消区这类临时元素），也不进中央 60% 区域", () => {
-    const placed = placeRects(HUD_LAYOUT, 1280, 720);
-    const recall = placed.find((r) => r.id === "recall-bar") as PlacedRect;
-    for (const other of placed.filter((r) => r.id !== "recall-bar")) expect(intersects(recall, other), other.id).toBe(false);
-    expect(intersects(recall, centerOf(1280, 720))).toBe(false);
-    const dock = placed.find((r) => r.id === "skill-dock") as PlacedRect;
-    expect(recall.bottom).toBeLessThanOrEqual(dock.top);
+  it("任务追踪约 220 宽，在左侧、自身框下方，中央 60% 区域左边，高度装得下 3 条（每条不小于 28）", () => {
+    const q = byId("quest-tracker");
+    expect(size("quest-tracker")[0]).toBe(220);
+    expect(q.left).toBeLessThanOrEqual(12);
+    expect(q.top).toBeGreaterThanOrEqual(byId("self").bottom);
+    expect(q.right).toBeLessThanOrEqual(w * 0.2);
+    expect(q.bottom - q.top).toBeGreaterThanOrEqual(3 * TOUCH_MIN);
   });
 });
 
-describe("拾取列表格（P2-C13，UI-HUD-004）", () => {
-  it.each(VIEWPORTS)("$name：在右下，不压任何 HUD 元素（含临时元素），不进中央 60% 区域，在屏幕内", ({ w, h }) => {
-    const placed = placeRects(HUD_LAYOUT, w, h);
-    const loot = placed.find((r) => r.id === "loot-list") as PlacedRect;
+describe.each(VIEWPORTS)("临时格：$name", ({ w, h }) => {
+  const placed = placeRects(HUD_LAYOUT, w, h);
+  const byId = (id: string): PlacedRect => placed.find((r) => r.id === id)!;
+
+  it("回城读条（P2-C10，UI-HUD-007）在技能底座正上方，不压任何 HUD 元素（含临时元素），也不进中央 60% 区域", () => {
+    const recall = byId("recall-bar");
+    for (const other of placed.filter((r) => r.id !== "recall-bar")) expect(intersects(recall, other), other.id).toBe(false);
+    expect(intersects(recall, centerOf(w, h))).toBe(false);
+    expect(recall.bottom).toBeLessThanOrEqual(byId("skill-dock").top);
+  });
+
+  it("拾取列表（P2-C13，UI-HUD-004）在右下，不压任何 HUD 元素（含临时元素），不进中央 60% 区域，在屏幕内，装得下表头加四条", () => {
+    const loot = byId("loot-list");
     for (const other of placed.filter((r) => r.id !== "loot-list")) expect(intersects(loot, other), other.id).toBe(false);
     expect(intersects(loot, centerOf(w, h))).toBe(false);
-    expect(loot.left).toBeGreaterThanOrEqual(0);
+    expect(loot.left).toBeGreaterThan(w / 2);
     expect(loot.right).toBeLessThanOrEqual(w);
     expect(loot.bottom).toBeLessThanOrEqual(h);
-    expect(loot.left).toBeGreaterThan(w / 2);
+    expect(loot.bottom - loot.top).toBeGreaterThanOrEqual(5 * TOUCH_MIN);
   });
 
-  it("装得下表头加至少四条（每条不低于 44）", () => {
-    const loot = placeRects(HUD_LAYOUT, 1280, 720).find((r) => r.id === "loot-list") as PlacedRect;
-    expect(loot.bottom - loot.top).toBeGreaterThanOrEqual(5 * TOUCH_MIN);
+  it("临时的网络横幅在屏幕内，高度不小于最小可点区域（带重试按钮），不压住其他元素", () => {
+    const banner = byId("net-banner");
+    expect(banner.left).toBeGreaterThanOrEqual(0);
+    expect(banner.right).toBeLessThanOrEqual(w);
+    expect(banner.bottom - banner.top).toBeGreaterThanOrEqual(TOUCH_MIN);
+    for (const other of placed.filter((r) => r.id !== "net-banner")) expect(intersects(banner, other), other.id).toBe(false);
+  });
+
+  it("取消区在技能底座上方", () => {
+    expect(byId("skill-cancel").bottom).toBeLessThanOrEqual(byId("skill-dock").top);
   });
 });
 
 describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
-  // 临时元素（网络横幅）只在断线时出现，不算常驻。
+  // 临时元素（网络横幅等）只在特定状态出现，不算常驻。
   const placed = placeRects(
     HUD_LAYOUT.filter((r) => r.transient !== true),
     w,
     h,
   );
 
-  it("常态遮挡面积不超过屏幕的 35%", () => {
-    expect(placed.length).toBeGreaterThan(0);
-    expect(unionArea(placed, w, h) / (w * h)).toBeLessThanOrEqual(MAX_COVER_RATIO);
+  // 实测（2026-12-02）：1920×1080 约 13.8%、1280×720 约 28.8%、2520×1080 约 10.8%，记在 world-projection.md 第 6 节。
+  it("常态遮挡面积不超过屏幕的 35%（1920×1080 不超过 15%）", () => {
+    const ratio = unionArea(placed, w, h) / (w * h);
+    expect(ratio, `HUD 遮挡 ${w}×${h}: ${(ratio * 100).toFixed(1)}%`).toBeLessThanOrEqual(w === 1920 && h === 1080 ? MAX_COVER_RATIO_1080 : MAX_COVER_RATIO);
   });
 
   it("中央 60% 区域没有任何常驻元素，更没有常驻按钮", () => {
@@ -296,13 +325,22 @@ describe.each(VIEWPORTS)("HUD 布局测量：$name", ({ w, h }) => {
       expect(r.bottom, r.id).toBeLessThanOrEqual(h);
     }
   });
+
+  it("元素之间不重叠（底框只和自己框住的元素重叠）", () => {
+    const inside = (a: PlacedRect, b: PlacedRect): boolean => a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+    for (const a of placed) {
+      for (const b of placed) {
+        if (a.id >= b.id) continue;
+        if (BACKDROPS.includes(b.id) && inside(a, b)) continue;
+        if (BACKDROPS.includes(a.id) && inside(b, a)) continue;
+        expect(intersects(a, b), `${a.id} × ${b.id}`).toBe(false);
+      }
+    }
+  });
 });
 
-describe("点按目标与重叠", () => {
-  const all = placeRects(HUD_LAYOUT, 1280, 720);
-  const byId = (id: string): PlacedRect => all.find((r) => r.id === id)!;
-
-  it("可点的元素都不小于 44×44（鼠标点按）", () => {
+describe("点按目标", () => {
+  it("可点的元素都不小于 28×28（PC 鼠标点按，DEC-2026-167）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
     expect(clickable.map((r) => r.id).sort()).toEqual(
       ["chat", "loot-list", "net-banner", "quest-tracker", "skill-cancel", "target-cycle", "skill-basic", ...GRID, ...SYSTEM, ...MAP_BUTTONS].sort(),
@@ -312,44 +350,5 @@ describe("点按目标与重叠", () => {
       expect(r.h, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);
     }
   });
-
-  it("任务追踪在左侧中部（04_ux/02 §5.1）：在自身框与安全区标识下方、中央 60% 区域左边，高度装得下 3 条（每条不小于 44）", () => {
-    const q = byId("quest-tracker");
-    expect(q.left).toBeLessThanOrEqual(24);
-    expect(q.top).toBeGreaterThanOrEqual(byId("safe-zone").bottom);
-    expect(q.right).toBeLessThanOrEqual(1280 * 0.2);
-    expect(q.top).toBeLessThan(360);
-    expect(q.bottom).toBeGreaterThan(360);
-    expect(q.bottom - q.top).toBeGreaterThanOrEqual(3 * TOUCH_MIN);
-  });
-
-  it("小地图在 PC 上不小于 180×180", () => {
-    const m = byId("minimap");
-    expect(m.right - m.left).toBeGreaterThanOrEqual(180);
-    expect(m.bottom - m.top).toBeGreaterThanOrEqual(180);
-  });
-
-  it("临时的网络横幅在屏幕内，高度不小于 44（带重试按钮），不压住其他元素", () => {
-    const banner = byId("net-banner");
-    expect(banner.left).toBeGreaterThanOrEqual(0);
-    expect(banner.right).toBeLessThanOrEqual(1280);
-    expect(banner.bottom - banner.top).toBeGreaterThanOrEqual(TOUCH_MIN);
-    for (const other of all.filter((r) => r.id !== "net-banner")) expect(intersects(banner, other), other.id).toBe(false);
-  });
-
-  it("取消区在技能底座上方", () => {
-    expect(byId("skill-cancel").bottom).toBeLessThanOrEqual(byId("skill-dock").top);
-  });
-
-  it("元素之间不重叠（底框只和自己框住的元素重叠）", () => {
-    const inside = (a: PlacedRect, b: PlacedRect): boolean => a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
-    for (const a of all) {
-      for (const b of all) {
-        if (a.id >= b.id) continue;
-        if (BACKDROPS.includes(b.id) && inside(a, b)) continue;
-        if (BACKDROPS.includes(a.id) && inside(b, a)) continue;
-        expect(intersects(a, b), `${a.id} × ${b.id}`).toBe(false);
-      }
-    }
-  });
 });
+

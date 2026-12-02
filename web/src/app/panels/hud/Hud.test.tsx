@@ -10,7 +10,7 @@ import { th } from "../../../i18n/hud";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
 import hudConfig from "./hud-config.json";
-import { HUD_LAYOUT } from "./hud-layout";
+import { DOCK_PUSH_K, HUD_LAYOUT } from "./hud-layout";
 import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill } from "./skill-types";
 import { EMPTY_GROUND, EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
 
@@ -478,13 +478,23 @@ describe("布局与触控尺寸", () => {
     expect(slot.getAttribute("data-anchor")).toBe(spec.anchor);
   });
 
-  it("可点按钮的槽不小于 44×44", () => {
+  // 最小可点区域 28×28：PC 用鼠标点（DEC-2026-167；手机触控的 44 随手机布局放到 P9）。
+  it("可点按钮的槽不小于 28×28", () => {
     show(READY);
     for (const id of ["target-cycle", "settings", "map-zoom-in", "map-world"]) {
       const slot = screen.getByTestId(`hud-slot-${id}`);
-      expect(Number(slot.style.getPropertyValue("--hw")), id).toBeGreaterThanOrEqual(44);
-      expect(Number(slot.style.getPropertyValue("--hh")), id).toBeGreaterThanOrEqual(44);
+      expect(Number(slot.style.getPropertyValue("--hw")), id).toBeGreaterThanOrEqual(28);
+      expect(Number(slot.style.getPropertyValue("--hh")), id).toBeGreaterThanOrEqual(28);
     }
+  });
+
+  it("技能底座一组带右推标记与常数，聊天框带收高标记（固定像素下窄窗口与矮窗口的两条约束，hud.css 按它们算）", () => {
+    show(READY);
+    const skill = screen.getByTestId("hud-slot-skill-dock");
+    expect(skill.getAttribute("data-push")).toBe("dock");
+    expect(Number(skill.style.getPropertyValue("--hpk"))).toBeCloseTo(DOCK_PUSH_K, 6);
+    expect(screen.getByTestId("hud-slot-chat").getAttribute("data-cap")).toBe("center");
+    expect(screen.getByTestId("hud-slot-minimap").hasAttribute("data-push")).toBe(false);
   });
 
   it("没有接上的系统入口都置灰（DEC-2026-167：显示 8 个系统按钮，只开放已有的）", () => {

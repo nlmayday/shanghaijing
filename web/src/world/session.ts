@@ -107,7 +107,7 @@ export interface SessionLoot {
 
 function createSessionLoot(scene: Awaited<ReturnType<typeof createWorldScene>>, loot: SessionLoot | undefined, strokeColor: number): LootLayer | null {
   if (loot === undefined) return null;
-  return createLootLayer({ beams: scene.layers.objects, labels: scene.layers.fx, palette: loot.palette, copy: loot.copy, strokeColor, urgentWarnMs: loot.urgentWarnMs });
+  return createLootLayer({ beams: scene.layers.objects, labels: scene.layers.fx, palette: loot.palette, copy: loot.copy, strokeColor, urgentWarnMs: loot.urgentWarnMs, inLimit: () => scene.limit() });
 }
 
 export interface WorldSession {
@@ -178,6 +178,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     overlay: scene.layers.fx,
     loader: getSpriteLoader(),
     palette,
+    inLimit: () => scene.limit(),
   });
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);

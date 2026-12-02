@@ -3,25 +3,36 @@
   "tileHalfWidthPx": 30,
   "tileHalfHeightPx": 15,
   "metreHeightPx": 36.75,
-  "cameraNote": "PC 镜头画框（camera-frame.ts）：16:9 固定画框，横向米数按预设；窗口只整体缩放。默认 standard 约 25 米（2026-12-01 用户定，PC 取景放宽、服务端可见范围不变）；开发构建可用 ?cam=standard|near|mid|far 比选。只影响画面。2026-12-02 总指挥（用户试玩意见）：世界画面铺满整个窗口、不留黑边——以窗口高度为准保持预设画框的纵向视野，横向随窗口宽高比看得更多（DEC-2026-152 允许 PC 取景放宽）；宽高比超过 maxAspect（21:9）时横向只看到 21:9 那么宽，按宽度缩放、上下裁边（camera-frame.ts 的 visibleFrame）",
+  "cameraNote": "固定像素镜头（camera-frame.ts，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：2026-12-02 用户定画面比例照 mir3 原型——人物与场景不随窗口放大。camera.pixelScale 是窗口像素 ÷ 逻辑像素（1.75 米角色 64.3 逻辑像素 × 1.03 ≈ 66 像素，与 mir3 实测相同）；cameraPresets 的 zoom 是在它上面乘的系数（standard = 1 即 mir3 比例，near 拉近，mid、far 拉远）。比参照窗口 referenceWindow（1920×1080）小的窗口看得少；比它大的窗口以标准档在参照窗口里的视野为上限框（横向约 44 米，框宽不超过框高的 maxAspect 21:9），框外画 veil 遮罩、不画实体（scene/limit-filter.ts）。aoiEnterRadiusM 与 data/config/world/params/WORLD-RUNTIME-V1.yaml 的 world_runtime.aoi_enter_radius_m 一致（测试核对），上限框四角离镜头中心不超过它减 aoiMarginM。开发构建可用 ?cam=standard|near|mid|far 比选。只影响画面",
+  "camera": {
+    "pixelScale": 1.03,
+    "aoiEnterRadiusM": 40,
+    "aoiMarginM": 4,
+    "referenceWindow": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
   "cameraPresets": {
     "standard": {
-      "metersAcross": 25
+      "zoom": 1
     },
     "near": {
-      "metersAcross": 24
+      "zoom": 1.2
     },
     "mid": {
-      "metersAcross": 30
+      "zoom": 0.95
     },
     "far": {
-      "metersAcross": 36
+      "zoom": 0.85
     }
   },
   "cameraPreset": "standard",
-  "cameraAspect": {
-    "width": 16,
-    "height": 9
+  "veilNote": "大屏遮罩（用户 2026-12-02）：上限框外从框边向外渐暗，steps 圈、每圈 featherPx ÷ steps 像素，透明度由 0 升到 maxAlpha，再往外保持 maxAlpha；颜色取 tokens 的 --world-veil（方案 C 青墨，与 --c-hud-panel-deep 同色）。maxAlpha 小于 1，遮罩区的地面隐约可见；实体在框外一律不画（不靠遮罩挡）",
+  "veil": {
+    "featherPx": 160,
+    "steps": 12,
+    "maxAlpha": 0.82
   },
   "flareSpriteScale": 0.4875,
   "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 36.75 ≈ 64 像素缩放",

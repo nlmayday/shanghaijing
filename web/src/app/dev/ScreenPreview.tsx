@@ -16,7 +16,7 @@ import { TeleportConfirm } from "../panels/map/TeleportConfirm";
 import type { HudRecall } from "../panels/hud/hud-types";
 import { mapSampleProps, SAMPLE_RECALL_NOW, SAMPLE_RECALLS, teleportSampleProps } from "./gallery-map-samples";
 import { BAG_FULLER, CHARACTER } from "./gallery-panel-samples";
-import { defaultWindowRect, designToViewport, type WindowId } from "../panels/window-layout";
+import { windowOrigin, type WindowId } from "../panels/window-layout";
 import { BagWindow } from "../panels/bag/BagWindow";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
 import { WarehouseWindow } from "../panels/warehouse/WarehouseWindow";
@@ -60,7 +60,7 @@ function PreviewPanels(): ReactElement {
   // &staging=1|full：背包窗口里带奖励暂存区（full 为背包已满，领取禁用）。
   const stagingParam = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("staging");
   const view = { width: window.innerWidth, height: window.innerHeight };
-  const at = (id: WindowId): { x: number; y: number } => designToViewport(defaultWindowRect(id), view);
+  const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, view);
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
@@ -73,7 +73,7 @@ function PreviewPanels(): ReactElement {
 
 /** win=warehouse：HUD 上叠仓库外壳（P2-C05），落在默认位置（目标框下方、技能栏上方居中）；标签页可切到账号仓库（&kind=account 直接打开账号仓库）。 */
 function PreviewWarehouse(): ReactElement {
-  const at = designToViewport(defaultWindowRect("warehouse"), { width: window.innerWidth, height: window.innerHeight });
+  const at = windowOrigin("warehouse", { width: window.innerWidth, height: window.innerHeight });
   const [kind, setKind] = useState<WarehouseKind>(() => (new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("kind") === "account" ? "account" : "character"));
   return (
     <div data-viewport="hud-pc">
@@ -99,7 +99,7 @@ function PreviewWarehouse(): ReactElement {
 
 /** win=realm：HUD 上叠境界与功法外壳（P2-C06），落在默认位置（与角色窗口同一落点）。 */
 function PreviewRealm(): ReactElement {
-  const at = designToViewport(defaultWindowRect("realm"), { width: window.innerWidth, height: window.innerHeight });
+  const at = windowOrigin("realm", { width: window.innerWidth, height: window.innerHeight });
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
@@ -111,7 +111,7 @@ function PreviewRealm(): ReactElement {
 
 /** win=shop：HUD 上叠商店外壳（P2-C07），落在默认位置（与仓库一样水平居中）；&tab=sell|buyback 直接打开出售或回购页。 */
 function PreviewShop(): ReactElement {
-  const at = designToViewport(defaultWindowRect("shop"), { width: window.innerWidth, height: window.innerHeight });
+  const at = windowOrigin("shop", { width: window.innerWidth, height: window.innerHeight });
   const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
   return (
     <div data-viewport="hud-pc">
@@ -124,7 +124,7 @@ function PreviewShop(): ReactElement {
 
 /** win=quest：HUD 上叠任务窗口外壳（P2-C08），落在默认位置（任务追踪右边），打开时选中主线示例。 */
 function PreviewQuest(): ReactElement {
-  const at = designToViewport(defaultWindowRect("quest"), { width: window.innerWidth, height: window.innerHeight });
+  const at = windowOrigin("quest", { width: window.innerWidth, height: window.innerHeight });
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
@@ -136,7 +136,7 @@ function PreviewQuest(): ReactElement {
 
 /** win=map：HUD 上叠地图窗口外壳（P2-C10），落在默认位置（水平居中）；&tab=region 直接打开区域地图。 */
 function PreviewMap(): ReactElement {
-  const at = designToViewport(defaultWindowRect("map"), { width: window.innerWidth, height: window.innerHeight });
+  const at = windowOrigin("map", { width: window.innerWidth, height: window.innerHeight });
   const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
   return (
     <div data-viewport="hud-pc">
@@ -158,7 +158,7 @@ function PreviewTeleport(): ReactElement {
 
 /** win=settings：HUD 上叠设置窗口外壳（P2-C11），落在默认位置（水平居中）；&tab=audio|controls|camera|help 直接打开那一栏。 */
 function PreviewSettings(): ReactElement {
-  const at = designToViewport(defaultWindowRect("settings"), { width: window.innerWidth, height: window.innerHeight });
+  const at = windowOrigin("settings", { width: window.innerWidth, height: window.innerHeight });
   const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
   const initial: SettingsTab = SETTINGS_TABS.find((x) => x === tab) ?? "graphics";
   const props = useMemo(() => settingsSampleProps(initial), [initial]);

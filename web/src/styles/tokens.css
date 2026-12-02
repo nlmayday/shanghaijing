@@ -337,6 +337,8 @@
   --world-hover-player: var(--rel-neutral);
   /* 剑修剑气、剑光的颜色 */
   --world-fx-sword: #bfeaff;
+  /* 大屏遮罩（上限框外渐暗，render-config.json 的 veil）：方案 C 青墨，与 --c-hud-panel-deep 同色 */
+  --world-veil: #051819;
 
   /* —— 视口基准（04_ux/02 §2），只给样张页与端到端脚本使用 —— */
   --viewport-mobile-w: 844px;
@@ -361,8 +363,30 @@
 /* 1920×1080：1280×720 的 1.5 倍（样张页 PC 优先两档，P2）。 */
 [data-viewport="pc-1080"] { --u: 2px; }
 
-/* PC HUD（P1-C18）：HUD 自己的设计视口是 1280×720 单位，按窗口等比缩放（1920×1080 时 1 单位 = 1.5 像素）。 */
-[data-viewport="hud-pc"] { --u: min(calc(100vw / 1280), calc(100vh / 720)); }
+/*
+ * PC HUD 与窗口式面板（P1-C18；2026-12-02 用户定画面比例照 mir3 原型）：固定 CSS 像素，1 单位 = 1 像素，不随窗口缩放，
+ * 窗口越大世界露出越多（docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）。
+ */
+[data-viewport="hud-pc"] { --u: 1px; }
+
+/* HUD 字号（mir3 对照：正文 12、数字不低于 11、快捷键角标不低于 9）：只在 HUD 根上收小，窗口式面板仍用正文 14。 */
+.hud[data-viewport="hud-pc"] {
+  --fs-body: calc(12px * var(--font-scale));
+  --fs-risk: calc(13px * var(--font-scale));
+  --fs-amount: calc(13px * var(--font-scale));
+  --fs-title: calc(14px * var(--font-scale));
+  --fs-heading: calc(16px * var(--font-scale));
+  --fs-display: calc(20px * var(--font-scale));
+  /* 数字与快捷键角标的下限 */
+  --fs-hud-number: calc(11px * var(--font-scale));
+  --fs-hud-key: calc(10px * var(--font-scale));
+  /* 固定像素的 HUD 部件尺寸（mir3 对照） */
+  --hud-avatar: 64px;
+  --hud-avatar-small: 44px;
+  --hud-bar-h: 14px;
+  --hud-buff: 16px;
+  --hud-exp-track: 4px;
+}
 
 /* 字号三档（04_ux/02 §10），由设置写 data-font-scale。 */
 :root[data-font-scale="115"] { --font-scale: 1.15; }

@@ -1,4 +1,4 @@
-/* 世界 HUD（P1-C09）。位置与尺寸由 hud-layout.ts 的规格经 --hx/--hy/--hw/--hh 传入，单位是设计单位 u。 */
+/* 世界 HUD（P1-C09）。位置与尺寸由 hud-layout.ts 的规格经 --hx/--hy/--hw/--hh 传入，单位 u（HUD 里固定 1px，不随窗口缩放）。 */
 .hud {
   position: absolute;
   inset: 0;
@@ -42,6 +42,16 @@
   bottom: calc(var(--hy) * var(--u));
   left: calc(50% + var(--hx) * var(--u));
   margin-left: calc(var(--hw) * var(--u) / -2);
+}
+
+/* 技能底座一组：窗口窄到底座会压住聊天框时整体右推 max(0, --hpk − 窗口宽/2)（hud-layout.ts dockPushPx 同口径）。 */
+.hud__slot[data-push="dock"] {
+  left: calc(50% + var(--hx) * var(--u) + max(calc(0 * var(--u)), var(--hpk) * var(--u) - 50%));
+}
+
+/* 聊天框：窗口矮时高度收到中央 60% 区域下沿为止（下边带 20%，hud-layout.ts capCenter 同口径）。 */
+.hud__slot[data-cap="center"] {
+  height: min(calc(var(--hh) * var(--u)), calc(20% - var(--hy) * var(--u)));
 }
 
 /* 技能区：x、y 是离右边、下边的距离（hud-layout.ts placeRects 同口径）。 */

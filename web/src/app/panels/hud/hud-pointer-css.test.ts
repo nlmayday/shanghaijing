@@ -39,11 +39,13 @@ describe("HUD 拦住指针，不穿透到世界层", () => {
   });
 });
 
-describe("增益图标尺寸（方案 C 第四轮：约 28 像素＝19 单位）", () => {
+describe("增益图标尺寸（固定像素，mir3 比例下自身框 78 高）", () => {
   const pc = readFileSync(fileURLToPath(new URL("./hud-pc.css", import.meta.url)), "utf8");
-  it("自身框增益一排的图标边长是 19 单位", () => {
+  const tokens = readFileSync(fileURLToPath(new URL("../../../styles/tokens.css", import.meta.url)), "utf8");
+  it("自身框增益一排的图标边长取 --hud-buff（16 像素）", () => {
     const body = /\.hud-buffs \.hud-status\s*\{([^}]*)\}/u.exec(pc)?.[1] ?? "";
-    expect(body).toMatch(/width:\s*calc\(19 \* var\(--u\)\)/u);
-    expect(body).toMatch(/height:\s*calc\(19 \* var\(--u\)\)/u);
+    expect(body).toMatch(/width:\s*var\(--hud-buff\)/u);
+    expect(body).toMatch(/height:\s*var\(--hud-buff\)/u);
+    expect(tokens).toMatch(/--hud-buff:\s*16px;/u);
   });
 });

@@ -1,9 +1,15 @@
-// 系统窗口的尺寸与默认落点（设计单位，HUD 的 1280×720 设计视口，与 hud-layout.ts 同一套数字）。
+// 系统窗口的尺寸与默认落点（固定 CSS 像素，与 hud-layout.ts 同一套数字；落点按真实窗口大小算，最小支持 1280×720）。
 // 落点避开常驻 HUD：角色窗口在左上角色状态列（含状态图标、安全区标记）下方；背包在右上小地图与设置、网络下方，
 // 并整块落在技能栏右边，不压底部技能栏；境界与功法窗口（角色页）与角色窗口同一落点；仓库（仓库与背包两栏并排）、商店、地图与设置水平居中，在目标框下方、技能栏上方；任务窗口在左侧中部任务追踪的右边。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud/hud-layout";
 
+/** 最小支持的窗口（PC 1280×720）：没给窗口大小时按它算。 */
 export const HUD_DESIGN = { width: 1280, height: 720 } as const;
+
+export interface ViewSize {
+  readonly width: number;
+  readonly height: number;
+}
 
 export const WINDOW_IDS = ["character", "bag", "warehouse", "realm", "shop", "quest", "map", "settings"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
@@ -30,7 +36,7 @@ export interface DesignRect {
   readonly h: number;
 }
 
-/** 窗口尺寸（设计单位）。 */
+/** 窗口尺寸（像素）。 */
 export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readonly h: number }>> = {
   /** 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
   character: { w: 700, h: 452 },
@@ -48,34 +54,34 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   settings: { w: 640, h: 480 },
 };
 
-/** 与 HUD 边缘、HUD 元素之间留的空隙（设计单位）。 */
+/** 与 HUD 边缘、HUD 元素之间留的空隙（像素）。 */
 const EDGE = 16;
 const GAP = 8;
 
-const placed = (): readonly PlacedRect[] =>
+const placedAt = (view: ViewSize): readonly PlacedRect[] =>
   placeRects(
     HUD_LAYOUT.filter((r) => r.transient !== true),
-    HUD_DESIGN.width,
-    HUD_DESIGN.height,
+    view.width,
+    view.height,
   );
 
-const bottomOf = (ids: readonly string[]): number => Math.max(...placed().filter((r) => ids.includes(r.id)).map((r) => r.bottom));
-const rightOf = (ids: readonly string[]): number => Math.max(...placed().filter((r) => ids.includes(r.id)).map((r) => r.right));
-const leftOf = (ids: readonly string[]): number => Math.min(...placed().filter((r) => ids.includes(r.id)).map((r) => r.left));
-const topOf = (ids: readonly string[]): number => Math.min(...placed().filter((r) => ids.includes(r.id)).map((r) => r.top));
 const SKILL_BAR_IDS: readonly string[] = HUD_LAYOUT.filter((r) => r.id.startsWith("skill-") && r.transient !== true).map((r) => r.id);
 
-/** 默认落点（设计单位）。 */
-export function defaultWindowRect(id: WindowId): DesignRect {
+/** 默认落点（像素，按窗口 view 算）。 */
+export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): DesignRect {
   const { w, h } = WINDOW_SIZE[id];
-  const barTop = topOf(SKILL_BAR_IDS) - GAP;
+  const hud = placedAt(view);
+  const pick = (ids: readonly string[]): readonly PlacedRect[] => hud.filter((r) => ids.includes(r.id));
+  const bottomOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.bottom));
+  const rightOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.right));
+  const leftOf = (ids: readonly string[]): number => Math.min(...pick(ids).map((r) => r.left));
+  const barTop = Math.min(...pick(SKILL_BAR_IDS).map((r) => r.top)) - GAP;
   // 境界与功法属于角色页（04_ux/02 §4.3），与角色窗口同一落点。
   if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
-  // 仓库与商店都从服务 NPC 打开，水平居中；高度不超过技能底座上方（DEC-2026-167 双排底座更高）。
+  // 仓库、商店、地图、设置水平居中，在自身框与目标框下方，高度不超过技能底座上方。
   if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") {
-    // 居中的窗口与左上的自身框面板横向相交（方案 C 第三轮自身框加大），落在它下方。
     const y = bottomOf(["target", "target-cycle", "self"]) + GAP;
-    return { x: (HUD_DESIGN.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
+    return { x: (view.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
   }
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
   if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
@@ -84,8 +90,8 @@ export function defaultWindowRect(id: WindowId): DesignRect {
   return { x: leftOf(["minimap"]) - GAP - w, y: top, w, h: Math.min(h, barTop - top) };
 }
 
-/** 设计单位换成视口像素（HUD 按窗口等比缩放：min(宽/1280, 高/720)）。 */
-export function designToViewport(r: DesignRect, view: { readonly width: number; readonly height: number }): { readonly x: number; readonly y: number } {
-  const scale = Math.min(view.width / HUD_DESIGN.width, view.height / HUD_DESIGN.height);
-  return { x: Math.round(r.x * scale), y: Math.round(r.y * scale) };
+/** 窗口在视口里的左上角（像素取整）：固定像素，落点按真实窗口大小算。 */
+export function windowOrigin(id: WindowId, view: ViewSize): { readonly x: number; readonly y: number } {
+  const r = defaultWindowRect(id, view);
+  return { x: Math.round(r.x), y: Math.round(r.y) };
 }

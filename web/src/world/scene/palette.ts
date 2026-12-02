@@ -39,6 +39,7 @@ export const PALETTE_KEYS = [
   "ripple",
   "hover-player",
   "fx-sword",
+  "veil",
 ] as const;
 
 export type PaletteKey = (typeof PALETTE_KEYS)[number];

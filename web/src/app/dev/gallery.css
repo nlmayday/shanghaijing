@@ -109,7 +109,7 @@
 }
 
 /* 世界 HUD 样张：HUD 铺满样张框，框要有视口那么高。 */
-/* HUD 按窗口等比缩放（data-viewport="hud-pc"：1 单位 = min(100vw/1280, 100vh/720)），样张框给足 720 单位高，元素不互相挤压。 */
+/* HUD 是固定像素（data-viewport="hud-pc"：1 单位 = 1 像素），样张框给足高度，元素不互相挤压。 */
 .gallery-screen--hud {
   position: relative;
   height: min(calc(100vw * 720 / 1280), 100vh);
