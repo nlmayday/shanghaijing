@@ -12,9 +12,13 @@
 }
 
 .ui-textfield__input {
+  box-sizing: border-box;
   min-width: var(--touch-min);
+  /* 固定高度与行高：空着、有字、密码圆点、占位符四种状态的框高完全一致（总指挥 2026-12-02，用户反馈输入时框会变）。 */
+  height: var(--touch-min);
   min-height: var(--touch-min);
   padding: 0 var(--sp-3);
+  line-height: var(--lh-body);
   border: var(--border-hairline) solid var(--c-gold);
   border-radius: var(--r-input);
   background: var(--c-input);
@@ -40,6 +44,27 @@
 
 .ui-textfield__input::placeholder {
   color: var(--c-text-disabled);
+  font: inherit;
+  line-height: inherit;
+  opacity: 1;
+}
+
+/* 浏览器自动填充：Chrome 会换背景色、字体与内边距，这里锁成和普通状态一样（背景用内阴影盖回墨色槽）。 */
+.ui-textfield__input:-webkit-autofill,
+.ui-textfield__input:-webkit-autofill:hover,
+.ui-textfield__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--c-text);
+  box-shadow: inset 0 0 0 calc(100 * var(--u)) var(--c-input), var(--sh-input);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  padding: 0 var(--sp-3);
+  caret-color: var(--c-gold-bright);
+  transition: background-color calc(var(--dur-slow) * 1000) step-end;
+}
+
+.ui-textfield__field[data-icon] .ui-textfield__input:-webkit-autofill {
+  padding-left: calc(40 * var(--u));
 }
 
 .ui-textfield[data-view="error"] .ui-textfield__input {
