@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // DEC-2026-167 PC 布局的新区块：聊天框、系统按钮、20 格技能栏、经验条、月弧资源槽。
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { th } from "../../../i18n/hud";
 import { Icon } from "../../../ui/Icon";
@@ -19,6 +19,16 @@ const MESSAGES: readonly HudChatMessage[] = [
   { seq: 2, channel: "system", body: { kind: "cultivation", amount: 30 } },
   { seq: 3, channel: "combat", body: { kind: "kill", target: { kind: "dummy", name: "", templateId: "" } } },
 ];
+
+/** 悬停系统按钮，读出提示框文字（提示框有延迟，用假时钟推进）。 */
+function hoverTip(el: HTMLElement): string {
+  vi.useFakeTimers();
+  fireEvent.pointerEnter(el.closest(".ui-tip-anchor") as HTMLElement);
+  act(() => void vi.advanceTimersByTime(2000));
+  const text = screen.getByRole("tooltip").textContent ?? "";
+  vi.useRealTimers();
+  return text;
+}
 
 describe("聊天框", () => {
   it("综合页显示全部消息，系统页只显示系统消息，附近页显示空状态", () => {
@@ -82,7 +92,7 @@ describe("系统按钮", () => {
     expect(buttons).toHaveLength(8);
     const bag = screen.getByRole("button", { name: th("loc.ui.hud.system.bag", { key: "B" }) });
     expect(bag.getAttribute("aria-disabled")).toBe("true");
-    expect(bag.getAttribute("title")).toBe(th("loc.ui.hud.system.soon"));
+    expect(hoverTip(bag)).toContain(th("loc.ui.hud.system.soon"));
     fireEvent.click(bag);
     const settings = screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) });
     expect(settings.getAttribute("aria-disabled")).toBe("false");

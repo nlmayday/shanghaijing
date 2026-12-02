@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
+import { Tooltip } from "../../../ui/Tooltip";
 import { Slot } from "./HudSlot";
 import { SystemIcon, type SystemId } from "./hud-system-icons";
 import { SYSTEM_IDS } from "./hud-layout";
@@ -8,7 +9,19 @@ import { HudArt, SYSTEM_ICON_ART } from "./HudArt";
 import type { HudIconRenderer, HudPhase } from "./hud-types";
 
 /** 布局 ID → 文案段名。 */
-const COPY: Readonly<Record<SystemId, "character" | "bag" | "skills" | "quest" | "sect" | "friends" | "shop" | "settings">> = {
+const COPY: Readonly<
+  Record<
+    SystemId,
+    | "character"
+    | "bag"
+    | "skills"
+    | "quest"
+    | "sect"
+    | "friends"
+    | "shop"
+    | "settings"
+  >
+> = {
   "sys-character": "character",
   "sys-bag": "bag",
   "sys-skills": "skills",
@@ -19,7 +32,9 @@ const COPY: Readonly<Record<SystemId, "character" | "bag" | "skills" | "quest" |
   settings: "settings",
 };
 
-export type SystemHandlers = Partial<Record<(typeof COPY)[SystemId], () => void>>;
+export type SystemHandlers = Partial<
+  Record<(typeof COPY)[SystemId], () => void>
+>;
 
 export interface SystemButtonsProps {
   readonly phase: HudPhase;
@@ -40,40 +55,74 @@ function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
   const name = COPY[id];
   const key = config.systemKeys[id];
   const disabled = onPress === undefined || loading;
-  const reason = loading ? th("loc.ui.hud.system.loading") : onPress === undefined ? th("loc.ui.hud.system.soon") : undefined;
+  const reason = loading
+    ? th("loc.ui.hud.system.loading")
+    : onPress === undefined
+      ? th("loc.ui.hud.system.soon")
+      : undefined;
+  // 图标是按钮主体（约 28 像素）；名字与快捷键、“即将开放”放在悬停提示里（总指挥 2026-12-02）。
+  const tip = (
+    <>
+      <span className="ui-tip__title">
+        {th(`loc.ui.hud.system.${name}`, { key })}
+      </span>
+      {reason !== undefined ? (
+        <span className="ui-tip__line">{reason}</span>
+      ) : null}
+    </>
+  );
   return (
     <Slot id={id}>
-      <button
-        type="button"
-        className="hud-sys"
-        data-testid={`hud-sys-${name}`}
-        data-open={onPress !== undefined}
-        aria-label={th(`loc.ui.hud.system.${name}`, { key })}
-        aria-disabled={disabled}
-        title={reason}
-        onClick={() => (disabled ? undefined : onPress?.())}
-      >
-        <span className="hud-sys__glyph">
-          <SystemIcon id={id} />
-          {icon !== undefined ? <HudArt id={SYSTEM_ICON_ART[id]} slot="sys-icon" icon={icon} /> : null}
-        </span>
-        <span className="hud-sys__name">{th(`loc.ui.hud.system.name.${name}`)}</span>
-        <span className="hud-sys__key">{key}</span>
-      </button>
+      <Tooltip block content={tip}>
+        <button
+          type="button"
+          className="hud-sys"
+          data-testid={`hud-sys-${name}`}
+          data-open={onPress !== undefined}
+          aria-label={th(`loc.ui.hud.system.${name}`, { key })}
+          aria-disabled={disabled}
+          onClick={() => (disabled ? undefined : onPress?.())}
+        >
+          <span className="hud-sys__glyph">
+            <SystemIcon id={id} />
+            {icon !== undefined ? (
+              <HudArt id={SYSTEM_ICON_ART[id]} slot="sys-icon" icon={icon} />
+            ) : null}
+          </span>
+          <span className="hud-sys__name">
+            {th(`loc.ui.hud.system.name.${name}`)}
+          </span>
+          <span className="hud-sys__key">{key}</span>
+        </button>
+      </Tooltip>
     </Slot>
   );
 }
 
 // 右下系统按钮（DEC-2026-167）：图标在上、名字与快捷键在下的方形格，8 个一排坐在一个面板里。
 // 只有给了回调的入口可用（目前只有设置＝系统菜单）；其余置灰，悬停提示“即将开放”，点了不触发任何东西。
-export function SystemButtons({ phase, handlers, icon }: SystemButtonsProps): ReactElement {
+export function SystemButtons({
+  phase,
+  handlers,
+  icon,
+}: SystemButtonsProps): ReactElement {
   return (
-    <div className="hud-group" role="group" aria-label={th("loc.ui.hud.system.label")}>
+    <div
+      className="hud-group"
+      role="group"
+      aria-label={th("loc.ui.hud.system.label")}
+    >
       <Slot id="system-panel" active={false}>
         <div className="hud-sys-panel" aria-hidden="true" />
       </Slot>
       {SYSTEM_IDS.map((id) => (
-        <SystemCell key={id} id={id} onPress={handlers[COPY[id]]} loading={phase === "loading"} icon={icon} />
+        <SystemCell
+          key={id}
+          id={id}
+          onPress={handlers[COPY[id]]}
+          loading={phase === "loading"}
+          icon={icon}
+        />
       ))}
     </div>
   );

@@ -295,7 +295,11 @@ describe("控件：目标切换、设置、网络", () => {
     show(READY);
     const btn = screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) });
     expect(btn.getAttribute("aria-disabled")).toBe("true");
-    expect(btn.getAttribute("title")).toBe(th("loc.ui.hud.system.soon"));
+    vi.useFakeTimers();
+    fireEvent.pointerEnter(btn.closest(".ui-tip-anchor") as HTMLElement);
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(screen.getByRole("tooltip").textContent).toContain(th("loc.ui.hud.system.soon"));
+    vi.useRealTimers();
   });
 
   it("右下其余 7 个系统按钮都置灰：资产窗口在后端 P2-B04 合入前不挂进游戏页", () => {

@@ -1,0 +1,53 @@
+/* 资源已更新提示条：右上角、小地图下方，方案 C 面板风格；只占一行，可关闭。 */
+.stale-notice {
+  position: fixed;
+  top: var(--px-stale-top);
+  right: var(--px-stale-right);
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-tip);
+  background: var(--c-tip);
+  box-shadow: var(--sh-tip);
+  color: var(--c-text);
+  font-size: var(--font-notice);
+  pointer-events: auto;
+}
+
+.stale-notice__text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* 刷新：金色文字按钮，一行放得下，不用大号按钮。 */
+.stale-notice__refresh {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border: none;
+  background: transparent;
+  color: var(--c-gold-bright);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stale-notice__refresh:hover {
+  text-decoration: underline;
+}
+
+.stale-notice__close {
+  flex: none;
+  padding: 0 var(--sp-1);
+  border: none;
+  background: transparent;
+  color: var(--c-text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stale-notice__close:hover {
+  color: var(--c-gold-bright);
+}
