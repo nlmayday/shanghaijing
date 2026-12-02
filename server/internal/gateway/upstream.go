@@ -39,7 +39,10 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 	}
 	class := payloadClassOf(env)
 	switch class {
-	case pb.PayloadClass_PAYLOAD_CLASS_MOVE, pb.PayloadClass_PAYLOAD_CLASS_SKILL, pb.PayloadClass_PAYLOAD_CLASS_WORLD_COMMAND:
+	case pb.PayloadClass_PAYLOAD_CLASS_MOVE, pb.PayloadClass_PAYLOAD_CLASS_SKILL, pb.PayloadClass_PAYLOAD_CLASS_WORLD_COMMAND,
+		pb.PayloadClass_PAYLOAD_CLASS_PICKUP, pb.PayloadClass_PAYLOAD_CLASS_ASSET_COMMAND:
+		// Asset commands go to the character's map loop like world commands
+		// (05_technology/02 §1.1 command delivery, P2-B04).
 	default:
 		c.g.log.Warn(c.ctx(), "security: payload not accepted upstream", append(c.attrs(), slog.String("class", class.String()))...)
 		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "payload not accepted upstream")
@@ -50,13 +53,28 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 		c.g.stats.ResumeDuplicates.Add(1)
 		return true
 	}
-	if bucket, ok := payloadBucket[class]; ok {
-		if admitted, alive := c.admit(bucket, env, now); !admitted {
+	if bucket, ok := bucketOf(env, class); ok {
+		if admitted, alive := c.admitClass(bucket, env, now); !admitted {
 			return alive
 		}
 	}
 	c.deliver(env, class, now)
 	return true
+}
+
+// admitClass applies the bucket, except to a repeated request_id of an
+// asset class: the asset kernel answers it with the stored result, so it
+// takes no token and is never limited (05_technology/01 §8.2, SEC-005).
+func (c *conn) admitClass(bucket string, env *pb.Envelope, now int64) (admitted, alive bool) {
+	seen := c.limits.seen[bucket]
+	if seen != nil && seen.has(env.GetRequestId()) {
+		return true, true
+	}
+	admitted, alive = c.admit(bucket, env, now)
+	if admitted && seen != nil {
+		seen.add(env.GetRequestId())
+	}
+	return admitted, alive
 }
 
 // session handles the payloads the gateway itself answers: heartbeats,

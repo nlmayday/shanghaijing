@@ -77,6 +77,9 @@ type Reversal struct {
 	RequestID   string
 	RootEventID string
 	ConfigHash  string
+	// TicketID and AuditRef: required when Source is COMPENSATION.
+	TicketID string
+	AuditRef string
 }
 
 // OpenCharacterWallet returns the character's wallet of a CHARACTER-scope

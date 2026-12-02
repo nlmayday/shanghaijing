@@ -26,7 +26,8 @@ const (
 	selectWalletCols = `SELECT wallet_id, owner_character_id, owner_account_id, currency_id, balance, version FROM wallets`
 	selectEntryCols  = `SELECT entry_id, wallet_id, currency_id, direction, amount, balance_before, balance_after,
 	business_type, business_id, leg, COALESCE(counterparty, ''), source_class, request_id, root_event_id,
-	COALESCE(reverses_entry_id, 0), config_hash, created_at FROM wallet_entries`
+	COALESCE(reverses_entry_id, 0), config_hash, COALESCE(ticket_id, ''), COALESCE(audit_ref, ''), created_at
+	FROM wallet_entries`
 )
 
 // Store implements wallet.Store.
@@ -96,13 +97,20 @@ func (s *Store) EntryWallet(ctx context.Context, entryID int64) (int64, error) {
 	return w, nil
 }
 
-// Tx implements wallet.Tx over a pgx transaction. WithTx lets an asset
+// Querier is the part of an open transaction the ledger uses (pgx.Tx, or
+// the asset command executor's transaction, asset/tx.Querier).
+type Querier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// Tx implements wallet.Tx over an open transaction. WithTx lets an asset
 // command post wallet entries in the same transaction as its other
 // changes (05_technology/02 §1: one asset command, one transaction).
-type Tx struct{ tx pgx.Tx }
+type Tx struct{ tx Querier }
 
-// WithTx wraps an open pgx transaction.
-func WithTx(tx pgx.Tx) Tx { return Tx{tx: tx} }
+// WithTx wraps an open transaction.
+func WithTx(tx Querier) Tx { return Tx{tx: tx} }
 
 // LockWallet implements wallet.Tx.
 func (t Tx) LockWallet(ctx context.Context, walletID int64) (wallet.Locked, error) {
@@ -138,21 +146,18 @@ func (t Tx) EnsureCharacterWallet(ctx context.Context, w wallet.Wallet, at time.
 // WriteEntry implements wallet.Tx: the entry and the balance it explains
 // are written together.
 func (t Tx) WriteEntry(ctx context.Context, e wallet.Entry) error {
-	var counterparty *string
-	if e.Counterparty != "" {
-		counterparty = &e.Counterparty
-	}
+	counterparty := nullable(e.Counterparty)
 	var reverses *int64
 	if e.ReversesEntryID != 0 {
 		reverses = &e.ReversesEntryID
 	}
 	if _, err := t.tx.Exec(ctx, `INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
 		balance_before, balance_after, business_type, business_id, leg, counterparty, source_class, request_id,
-		root_event_id, reverses_entry_id, config_hash, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		root_event_id, reverses_entry_id, config_hash, created_at, ticket_id, audit_ref)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
 		e.ID, e.WalletID, e.Currency, string(e.Direction), e.Amount, e.BalanceBefore, e.BalanceAfter,
 		e.BusinessType, e.BusinessID, e.Leg, counterparty, string(e.Source), e.RequestID, e.RootEventID,
-		reverses, e.ConfigHash, e.CreatedAt); err != nil {
+		reverses, e.ConfigHash, e.CreatedAt, nullable(e.TicketID), nullable(e.AuditRef)); err != nil {
 		return mapError(err)
 	}
 	if _, err := t.tx.Exec(ctx, `UPDATE wallets SET balance = $2, version = version + 1, updated_at = $3
@@ -201,8 +206,16 @@ func scanEntry(row pgx.Row) (wallet.Entry, error) {
 	var e wallet.Entry
 	err := row.Scan(&e.ID, &e.WalletID, &e.Currency, &e.Direction, &e.Amount, &e.BalanceBefore, &e.BalanceAfter,
 		&e.BusinessType, &e.BusinessID, &e.Leg, &e.Counterparty, &e.Source, &e.RequestID, &e.RootEventID,
-		&e.ReversesEntryID, &e.ConfigHash, &e.CreatedAt)
+		&e.ReversesEntryID, &e.ConfigHash, &e.TicketID, &e.AuditRef, &e.CreatedAt)
 	return e, err
+}
+
+// nullable stores an empty string as NULL.
+func nullable(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func ownerOf(char, acct *int64) (wallet.OwnerKind, int64) {

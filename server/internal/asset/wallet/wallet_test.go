@@ -48,6 +48,30 @@ func TestPostingShapeIsValidated(t *testing.T) {
 	}
 }
 
+// DEC-2026-166: GM top-ups of formal accounts go only through COMPENSATION,
+// which must carry the support ticket and the audit record; missing either
+// is refused before any database work.
+func TestCompensationNeedsTicketAndAudit(t *testing.T) {
+	p := goodPosting()
+	p.Source = SourceCompensation
+	for name, c := range map[string][2]string{"neither": {"", ""}, "no audit": {"T-1", ""},
+		"no ticket": {"", "audit-1"}, "blank ticket": {"  ", "audit-1"}} {
+		p.TicketID, p.AuditRef = c[0], c[1]
+		if err := p.Validate(); !errors.Is(err, ErrCompensationAudit) {
+			t.Errorf("%s: got %v, want ErrCompensationAudit", name, err)
+		}
+	}
+	p.TicketID, p.AuditRef = "T-1", "audit-1"
+	if err := p.Validate(); err != nil {
+		t.Errorf("compensation with ticket and audit: %v", err)
+	}
+	gm := goodPosting()
+	gm.Source = SourceGM
+	if err := gm.Validate(); err != nil {
+		t.Errorf("other sources need no ticket: %v", err)
+	}
+}
+
 func TestApplyNeverGoesNegative(t *testing.T) {
 	p := goodPosting()
 	p.Direction, p.Amount = Debit, 10

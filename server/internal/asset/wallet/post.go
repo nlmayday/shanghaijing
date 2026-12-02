@@ -70,7 +70,8 @@ func (l *Ledger) ReverseIn(ctx context.Context, tx Tx, marks TestMarks, r Revers
 	}
 	p := Posting{WalletID: orig.WalletID, Direction: Credit, Amount: orig.Amount, BusinessType: BusinessReversal,
 		BusinessID: strconv.FormatInt(orig.ID, 10), Leg: orig.Leg, Counterparty: orig.Counterparty,
-		Source: r.Source, RequestID: r.RequestID, RootEventID: r.RootEventID, ConfigHash: r.ConfigHash}
+		Source: r.Source, RequestID: r.RequestID, RootEventID: r.RootEventID, ConfigHash: r.ConfigHash,
+		TicketID: r.TicketID, AuditRef: r.AuditRef}
 	if orig.Direction == Credit {
 		p.Direction = Debit
 	}
@@ -124,7 +125,7 @@ func (l *Ledger) write(ctx context.Context, tx Tx, h *held, p Posting, reverses 
 		Amount: p.Amount, BalanceBefore: h.Balance, BalanceAfter: after, BusinessType: p.BusinessType,
 		BusinessID: p.BusinessID, Leg: p.Leg, Counterparty: p.Counterparty, Source: p.Source,
 		RequestID: p.RequestID, RootEventID: p.RootEventID, ReversesEntryID: reverses, ConfigHash: p.ConfigHash,
-		CreatedAt: l.clock.Now()}
+		TicketID: p.TicketID, AuditRef: p.AuditRef, CreatedAt: l.clock.Now()}
 	if err := tx.WriteEntry(ctx, e); err != nil {
 		return Posted{}, fmt.Errorf("wallet %d: entry %s/%s/%s: %w", h.ID, p.BusinessType, p.BusinessID, p.Leg, err)
 	}

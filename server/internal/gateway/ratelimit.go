@@ -12,9 +12,56 @@ import (
 // (common.proto PayloadClass) picks the bucket; payloads without a bucket
 // (control, other world commands) count only toward net.ws_max_msgs_per_s.
 const (
-	classMove = "MOVE"
-	classCast = "CAST"
+	classMove      = "MOVE"
+	classCast      = "CAST"
+	classPickup    = "PICKUP"    // P2-B03: PickupRequest
+	classInventory = "INVENTORY" // P2-B03: AssetCommand (bag, warehouse, equip and the other asset commands)
 )
+
+// bucketOf picks the command-class bucket of an upstream envelope. Asset
+// result queries and view requests are reads and use no bucket; they count
+// only toward net.ws_max_msgs_per_s.
+func bucketOf(env *pb.Envelope, class pb.PayloadClass) (string, bool) {
+	switch env.GetPayload().(type) {
+	case *pb.Envelope_AssetCommand:
+		return classInventory, true
+	case *pb.Envelope_PickupRequest:
+		return classPickup, true
+	}
+	b, ok := payloadBucket[class]
+	return b, ok
+}
+
+// assetClass reports whether a bucket holds asset commands, whose repeated
+// request_id is answered by idempotency and not counted (05_technology/01 §8.2).
+func assetClass(bucket string) bool { return bucket == classPickup || bucket == classInventory }
+
+// seenRequests remembers the last admitted request_ids of one asset class,
+// as many as the class's burst: a client retry is at most that far back.
+type seenRequests struct {
+	ids  map[string]struct{}
+	ring []string
+	next int
+}
+
+func newSeenRequests(size int64) *seenRequests {
+	return &seenRequests{ids: map[string]struct{}{}, ring: make([]string, size)}
+}
+
+func (s *seenRequests) has(id string) bool {
+	_, ok := s.ids[id]
+	return ok
+}
+
+func (s *seenRequests) add(id string) {
+	if id == "" || s.has(id) || len(s.ring) == 0 {
+		return
+	}
+	delete(s.ids, s.ring[s.next])
+	s.ring[s.next] = id
+	s.ids[id] = struct{}{}
+	s.next = (s.next + 1) % len(s.ring)
+}
 
 // Over-limit actions of a rate bucket (anti_cheat_rules.rate_buckets.action).
 const (
@@ -109,8 +156,8 @@ type rateRules struct {
 	violation bind.SpeedWindow
 }
 
-// newRateRules validates the buckets the gateway uses: MOVE and CAST must
-// be configured with a positive rate and burst and a DROP or REJECT action,
+// newRateRules validates the buckets the gateway uses: MOVE, CAST, PICKUP
+// and INVENTORY must be configured with a positive rate and burst and a DROP or REJECT action,
 // and the violation window must be positive.
 func newRateRules(ac bind.AntiCheat) (rateRules, error) {
 	r := rateRules{buckets: map[string]limitSpec{}, violation: ac.RateViolation}
@@ -120,7 +167,7 @@ func newRateRules(ac bind.AntiCheat) (rateRules, error) {
 		}
 		r.buckets[b.CommandClass] = limitSpec{rate: b.RatePerSec, burst: b.Burst, action: b.Action}
 	}
-	for _, c := range []string{classMove, classCast} {
+	for _, c := range []string{classMove, classCast, classPickup, classInventory} {
 		if _, ok := r.buckets[c]; !ok {
 			return rateRules{}, fmt.Errorf("gateway: anti_cheat_rules.rate_buckets has no %s bucket", c)
 		}
@@ -139,14 +186,18 @@ type connLimits struct {
 	buckets   map[string]*tokenBucket
 	specs     map[string]limitSpec
 	violation violationWindow
+	seen      map[string]*seenRequests // admitted request_ids of the asset classes
 }
 
 func newConnLimits(r rateRules, maxMsgsPerSec int64) *connLimits {
 	l := &connLimits{total: newTokenBucket(maxMsgsPerSec, maxMsgsPerSec), buckets: map[string]*tokenBucket{},
-		specs: r.buckets, violation: newViolationWindow(r.violation)}
+		specs: r.buckets, violation: newViolationWindow(r.violation), seen: map[string]*seenRequests{}}
 	for c, s := range r.buckets {
 		b := newTokenBucket(s.rate, s.burst)
 		l.buckets[c] = &b
+		if assetClass(c) {
+			l.seen[c] = newSeenRequests(s.burst)
+		}
 	}
 	return l
 }

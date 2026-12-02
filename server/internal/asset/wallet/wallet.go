@@ -12,6 +12,7 @@ package wallet
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -81,6 +82,7 @@ var (
 	ErrTestSourceLive     = errors.New("wallet: GM or TEST sourced credit into a non-test account's wallet")
 	ErrReservationInvalid = errors.New("wallet: invalid reservation")
 	ErrMarksMissing       = errors.New("wallet: test mark of the wallet not resolved before the transaction")
+	ErrCompensationAudit  = errors.New("wallet: COMPENSATION entry without ticket ID or audit record")
 )
 
 // Posting is one requested change of one wallet. The ledger computes the
@@ -102,6 +104,11 @@ type Posting struct {
 	// MapID is where the change happened, empty when not in a map
 	// (wallet.entry.posted map_id).
 	MapID string
+	// TicketID and AuditRef are the support ticket and the GM audit record
+	// behind a COMPENSATION entry; both are required for that source and
+	// stored on the entry (DEC-2026-166, 05_technology/02 §14).
+	TicketID string
+	AuditRef string
 }
 
 // Validate checks the posting before any database work.
@@ -120,6 +127,9 @@ func (p Posting) Validate() error {
 		return fmt.Errorf("%w: business_type, business_id and leg are required", ErrInvalidPosting)
 	case p.RequestID == "" || p.RootEventID == "":
 		return fmt.Errorf("%w: request_id and root_event_id are required", ErrInvalidPosting)
+	case p.Source == SourceCompensation &&
+		(strings.TrimSpace(p.TicketID) == "" || strings.TrimSpace(p.AuditRef) == ""):
+		return fmt.Errorf("%w: ticket %q, audit %q", ErrCompensationAudit, p.TicketID, p.AuditRef)
 	}
 	return nil
 }
@@ -163,6 +173,8 @@ type Entry struct {
 	RootEventID     string
 	ReversesEntryID int64 // 0 when the entry is not a reversal
 	ConfigHash      string
+	TicketID        string // COMPENSATION only
+	AuditRef        string // COMPENSATION only
 	CreatedAt       time.Time
 }
 
