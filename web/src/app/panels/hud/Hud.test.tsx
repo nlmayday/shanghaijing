@@ -11,7 +11,7 @@ import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
 import hudConfig from "./hud-config.json";
 import { HUD_LAYOUT } from "./hud-layout";
-import { EMPTY_SKILL_BAR, type HudSkill } from "./skill-types";
+import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill } from "./skill-types";
 import { EMPTY_GROUND, EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
 
 const ICON = (id: string) => ({ id, type: "icon", file: `icons/${id}.png`, width: 64, height: 64, placeholder: true, license: "SHJ_PLACEHOLDER" });
@@ -676,6 +676,7 @@ describe("被顶号与登录失效", () => {
 const SKILL: HudSkill = {
   skillId: "qmj_a1",
   slot: "s1",
+  tip: NO_SKILL_TIP,
   name: "破军斩",
   aimKind: "direction",
   shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },
@@ -746,6 +747,7 @@ describe("UI-HUD-003 技能区接入 HUD", () => {
 
 describe("可见元素白名单（P2-C09 强制教学）", () => {
   const key = (skillId: string, slot: HudSkill["slot"]): HudSkill => ({
+    tip: NO_SKILL_TIP,
     skillId,
     slot,
     name: skillId,

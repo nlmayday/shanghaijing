@@ -7,6 +7,7 @@ import {
   ResourceSyncSchema,
   AttributesSyncSchema,
   DamageDealtSchema,
+  SkillDamageSyncSchema,
 } from "../../gen/shj/v1/world_combat_pb";
 import {
   CorrectionReason,
@@ -148,6 +149,21 @@ describe("增量批量", () => {
     s = store.get();
     expect(s.self?.stats.get("ATTACK")).toBe(12);
     expect(s.entities.get(7n)?.lifeState).toBe(LifeState.DEATH_COMMITTED);
+  });
+
+  // 技能提示的预计伤害（S07c）：SkillDamageSync 按 skill_id 整体替换伤害上下限，比已有面板版本旧的丢弃。
+  it("预计伤害同步：按技能替换上下限，其他字段不变；旧版本丢弃；不认识的技能忽略", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, []), 0);
+    const sync = (version: bigint, min: bigint, max: bigint, skillId = "skl_a") =>
+      ev({ event: { case: "skillDamageSync", value: create(SkillDamageSyncSchema, { panelVersion: version, ranges: [{ skillId, damageMin: min, damageMax: max }] }) } });
+    store.applyEnvelope(updateEnvelope(101, { events: [sync(3n, 30n, 40n), sync(3n, 1n, 2n, "skl_unknown")] }), 50);
+    let a = store.get().self?.skills.get("skl_a");
+    expect([a?.damageMin, a?.damageMax, a?.nameKey]).toEqual([30n, 40n, "loc.skill.qmj_a0.name"]);
+    expect(store.get().self?.skills.has("skl_unknown")).toBe(false);
+    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 5n }) } }), sync(4n, 1n, 2n)] }), 100);
+    a = store.get().self?.skills.get("skl_a");
+    expect([a?.damageMin, a?.damageMax]).toEqual([30n, 40n]);
   });
 
   it("位置纠正更新自身权威位置并记录原因", () => {

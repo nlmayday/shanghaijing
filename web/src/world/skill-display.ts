@@ -16,6 +16,16 @@ export interface SkillDisplay {
   readonly resourceId: string;
   /** 基础冷却（毫秒，服务端 SkillDisplay.cooldown_ms，只用于提示显示；实际冷却以冷却条目为准）。 */
   readonly baseCooldownMs: number;
+  /** 以下为技能提示用（S07c 字段 15–20）。known 为 false 表示服务端没有该技能的显示数据。 */
+  readonly known: boolean;
+  readonly descriptionKey: string;
+  /** 伤害类型原值（配置 damage_type）；不造成伤害为空串。 */
+  readonly damageType: string;
+  readonly windupMs: number;
+  readonly effectSummaryKey: string;
+  /** 服务端按当前属性算出的预计伤害；都为 0 表示不造成直接伤害。 */
+  readonly damageMin: number;
+  readonly damageMax: number;
 }
 
 const MM_PER_M = 1000;
@@ -59,12 +69,19 @@ export function displayFromProto(d: ProtoSkillDisplay): SkillDisplay {
     cost: Number(d.cost),
     resourceId: d.resourceId,
     baseCooldownMs: d.cooldownMs,
+    known: true,
+    descriptionKey: d.descriptionKey,
+    damageType: d.damageType,
+    windupMs: d.windupMs,
+    effectSummaryKey: d.effectSummaryKey,
+    damageMin: Number(d.damageMin),
+    damageMax: Number(d.damageMax),
   };
 }
 
 /** 服务端没下发该技能的数据：按单体处理，不限距离、耗费为 0（不提示），由服务端判定。 */
 function unknownDisplay(skillId: string): SkillDisplay {
-  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "", baseCooldownMs: 0 };
+  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "", baseCooldownMs: 0, known: false, descriptionKey: "", damageType: "", windupMs: 0, effectSummaryKey: "", damageMin: 0, damageMax: 0 };
 }
 
 /** 从自身状态取一个技能的显示数据。 */

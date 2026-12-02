@@ -1,7 +1,7 @@
 // 世界事件对状态的更新。事件按服务端顺序逐个应用；这里只把服务端给的结果写进状态，
 // 不计算伤害、冷却或属性（AGENTS.md §4、§6）。
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
-import { LifeState, type CastStarted, type EffectState } from "../../gen/shj/v1/world_combat_pb";
+import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { MoveState } from "../../gen/shj/v1/world_pb";
 import { poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
@@ -101,11 +101,24 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
       return respawned(state, body.value, tick);
     case "selfSkillsChanged":
       return none(state.self ? { ...state, self: selfWithSkills(state.self, body.value) } : state);
+    case "skillDamageSync":
+      return none(state.self ? { ...state, self: withDamageRanges(state.self, body.value) } : state);
     case "moveLockSync":
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
     default:
       return none(state);
   }
+}
+
+/** 预计伤害同步：按 skill_id 替换 SkillDisplay 的伤害上下限；比已有面板版本旧的整条丢弃，没有显示数据的技能忽略。 */
+function withDamageRanges(self: SelfStatus, sync: SkillDamageSync): SelfStatus {
+  if (Number(sync.panelVersion) < self.panelVersion) return self;
+  const skills = new Map(self.skills);
+  for (const r of sync.ranges) {
+    const d = skills.get(r.skillId);
+    if (d !== undefined) skills.set(r.skillId, { ...d, damageMin: r.damageMin, damageMax: r.damageMax });
+  }
+  return { ...self, skills };
 }
 
 /** 技能栏相关字段整体替换（都是完整值，不合并旧内容）。 */

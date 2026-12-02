@@ -1,19 +1,87 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
+import "./skill-tip.css";
 import type { HudSkill, SkillSlot } from "./skill-types";
 
 const MS_PER_S = 1000;
 
-/** 技能格悬停提示（P1-C19）：技能名、快捷键、冷却、施放距离；数值都是服务端下发的显示数据。 */
+type TipRow = "cost" | "cooldown" | "range" | "cast" | "damage_type";
+
+const NONE = (): string => th("loc.ui.hud.skill.tip.none");
+const seconds = (ms: number): string => th("loc.ui.hud.skill.tip.seconds", { seconds: ms / MS_PER_S });
+
+function costText(skill: HudSkill): string {
+  const { tip } = skill;
+  if (!tip.known) return NONE();
+  if (tip.cost === null) return th("loc.ui.hud.skill.tip.free");
+  const resource = tip.cost.resourceId === "mp" ? th("loc.ui.hud.self.mp") : "";
+  return th("loc.ui.hud.skill.tip.cost_value", { amount: tip.cost.amount, resource }).trim();
+}
+
+function rangeText(rangeM: number): string {
+  if (!Number.isFinite(rangeM)) return NONE();
+  return rangeM === 0 ? th("loc.ui.hud.skill.tip.self_range") : th("loc.ui.hud.skill.tip.meters", { meters: rangeM });
+}
+
+function castText(windupMs: number | null): string {
+  if (windupMs === null) return NONE();
+  return windupMs === 0 ? th("loc.ui.hud.skill.tip.instant") : seconds(windupMs);
+}
+
+function damageTypeText(raw: string | null): string {
+  if (raw === "DIRECT") return th("loc.ui.hud.skill.tip.dtype_direct");
+  if (raw === "PERSISTENT") return th("loc.ui.hud.skill.tip.dtype_persistent");
+  return NONE();
+}
+
+function rowsOf(skill: HudSkill): readonly (readonly [TipRow, string])[] {
+  return [
+    ["cost", costText(skill)],
+    ["cooldown", skill.tip.known ? seconds(skill.baseCooldownMs) : NONE()],
+    ["range", rangeText(skill.rangeM)],
+    ["cast", castText(skill.tip.windupMs)],
+    ["damage_type", damageTypeText(skill.tip.damageType)],
+  ];
+}
+
+/**
+ * 技能格悬停提示（总指挥 2026-12-02 新版式）：名称与快捷键、耗费 / 冷却 / 距离 / 施放 / 伤害类型、预计伤害、描述、附加效果。
+ * 数值都是服务端下发的显示数据（预计伤害由服务端按当前属性算出），客户端不算；缺的项显示“—”。
+ */
 export function SkillTip({ skill }: { readonly skill: HudSkill }): ReactElement {
+  const { damage, description, effect } = skill.tip;
   return (
-    <>
-      <span className="ui-tip__title">{skill.name}</span>
-      <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_key", { key: config.keyLabels[skill.slot] })}</span>
-      <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_cooldown", { seconds: skill.baseCooldownMs / MS_PER_S })}</span>
-      {Number.isFinite(skill.rangeM) && skill.rangeM > 0 ? <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_range", { meters: skill.rangeM })}</span> : null}
-    </>
+    <div className="skill-tip">
+      <div className="skill-tip__head">
+        <span className="ui-tip__title skill-tip__name">{skill.name}</span>
+        <kbd className="skill-tip__key" data-testid="skill-tip-key">
+          {config.keyLabels[skill.slot]}
+        </kbd>
+      </div>
+      <dl className="skill-tip__grid">
+        {rowsOf(skill).map(([id, value]) => (
+          <div key={id} className="skill-tip__row" data-testid={`skill-tip-${id}`}>
+            <dt>{th(`loc.ui.hud.skill.tip.${id}`)}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {damage === null ? null : (
+        <div className="skill-tip__damage" data-testid="skill-tip-damage">
+          <span className="skill-tip__damage-label">{th("loc.ui.hud.skill.tip.damage")}</span>
+          <span className="skill-tip__damage-value">{th("loc.ui.hud.skill.tip.damage_range", { min: damage.min, max: damage.max })}</span>
+          <span className="skill-tip__note">{th("loc.ui.hud.skill.tip.damage_note")}</span>
+        </div>
+      )}
+      <p className="skill-tip__desc" data-testid="skill-tip-description">
+        {description ?? NONE()}
+      </p>
+      <p className="skill-tip__effect" data-testid="skill-tip-effect">
+        <span className="skill-tip__effect-label">{th("loc.ui.hud.skill.tip.effect")}</span>
+        <span>{effect ?? NONE()}</span>
+      </p>
+    </div>
   );
 }
 

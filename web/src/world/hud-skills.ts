@@ -1,10 +1,10 @@
 // 世界侧给技能区取数（P1-C10）：把状态层的装配、冷却、资源与目标整理成技能区的展示数据。
 // 冷却只做“服务端到期时刻 − 服务端时钟估计”的换算；距离、资源只给提示，最终判定在服务端。
-import type { HudSkill, HudSkillBar, SkillSlot } from "../app/panels/hud/skill-types";
+import type { HudSkill, HudSkillBar, SkillSlot, SkillTipInfo } from "../app/panels/hud/skill-types";
 import { EMPTY_SKILL_BAR, type SkillFailure } from "../app/panels/hud/skill-types";
 import { lookupCopy } from "../i18n";
 import type { SelfStatus, WorldState } from "../state/world";
-import { skillDisplayOf } from "./skill-display";
+import { skillDisplayOf, type SkillDisplay } from "./skill-display";
 
 /** 技能输入层的界面状态（world/input/skill-input.ts 维护）。 */
 export interface SkillUi {
@@ -57,6 +57,22 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
     resourceShort: d.cost > 0 && resourceOf(self, d.resourceId) < d.cost,
     noTarget: needsTarget && target === undefined,
     outOfRange: needsTarget && target !== undefined && distM > d.rangeM,
+    tip: tipOf(d),
+  };
+}
+
+const copyOrNull = (key: string): string | null => (key === "" ? null : lookupCopy(key));
+
+/** 技能提示内容：只换文案、不算数值（预计伤害由服务端给）。 */
+function tipOf(d: SkillDisplay): SkillTipInfo {
+  return {
+    known: d.known,
+    description: copyOrNull(d.descriptionKey),
+    damageType: d.damageType === "" ? null : d.damageType,
+    cost: d.cost > 0 ? { resourceId: d.resourceId, amount: d.cost } : null,
+    windupMs: d.known ? d.windupMs : null,
+    effect: copyOrNull(d.effectSummaryKey),
+    damage: d.damageMin === 0 && d.damageMax === 0 ? null : { min: d.damageMin, max: d.damageMax },
   };
 }
 

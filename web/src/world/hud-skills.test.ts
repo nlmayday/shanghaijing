@@ -11,7 +11,7 @@ import { attackRangeMmOf } from "./skill-display";
 // 服务端在 SelfState.skills 下发的技能显示数据（DEC-2026-121、ISS-159）。
 const SKILLS = [
   { skillId: "qmj_a0", nameKey: "loc.skill.qmj_a0.name", aimKind: SkillAimKind.TARGET, shape: ShapeKind.SINGLE, rangeMm: 2200, resourceId: "mp", cost: 0n },
-  { skillId: "qmj_a1", nameKey: "loc.skill.qmj_a1.name", aimKind: SkillAimKind.DIRECTION, shape: ShapeKind.SECTOR, radiusMm: 2500, angleMdeg: 90000, rangeMm: 2500, resourceId: "mp", cost: 6n, cooldownMs: 6000 },
+  { skillId: "qmj_a1", nameKey: "loc.skill.qmj_a1.name", aimKind: SkillAimKind.DIRECTION, shape: ShapeKind.SECTOR, radiusMm: 2500, angleMdeg: 90000, rangeMm: 2500, resourceId: "mp", cost: 6n, cooldownMs: 6000, descriptionKey: "loc.skill.qmj_a1.name", damageType: "DIRECT", windupMs: 400, effectSummaryKey: "loc.skill.qmj_a0.name", damageMin: 120n, damageMax: 180n },
   { skillId: "qmj_a2", aimKind: SkillAimKind.DIRECTION, movement: SkillMovement.DASH, shape: ShapeKind.SINGLE, rangeMm: 6000, resourceId: "mp", cost: 13n },
   { skillId: "qmj_s2", aimKind: SkillAimKind.TARGET, movement: SkillMovement.DASH_TO_TARGET, shape: ShapeKind.SINGLE, rangeMm: 7000, resourceId: "mp", cost: 9n },
 ].map((d) => create(SkillDisplaySchema, d));
@@ -69,6 +69,23 @@ describe("技能区展示数据（世界侧）", () => {
     const [basic, a1] = readSkillBar(build().get(), INPUT).skills;
     expect(a1?.baseCooldownMs).toBe(6000);
     expect(basic?.baseCooldownMs).toBe(0);
+  });
+
+  // 技能提示新版式（总指挥 2026-12-02，S07c 字段 15–20）：描述、伤害类型、耗费、前摇、附加效果、预计伤害都取服务端下发值。
+  it("提示数据照服务端下发：描述与效果走文案表，伤害类型原值，耗费、前摇、预计伤害范围", () => {
+    const [, a1] = readSkillBar(build().get(), INPUT).skills;
+    expect(a1?.tip).toEqual({ known: true, description: "破军斩", damageType: "DIRECT", cost: { resourceId: "mp", amount: 6 }, windupMs: 400, effect: "御剑普攻", damage: { min: 120, max: 180 } });
+  });
+
+  it("没下发的项为空：无描述、无伤害类型、耗费 0、瞬发、无效果；伤害上下限都为 0 时不给伤害", () => {
+    const [basic] = readSkillBar(build().get(), INPUT).skills;
+    expect(basic?.tip).toEqual({ known: true, description: null, damageType: null, cost: null, windupMs: 0, effect: null, damage: null });
+  });
+
+  it("服务端没有该技能的显示数据：标为未知，前摇也未知", () => {
+    const bar = readSkillBar(build({ skills: [] }).get(), INPUT).skills;
+    expect(bar[1]?.tip.known).toBe(false);
+    expect(bar[1]?.tip.windupMs).toBeNull();
   });
 
   it("技能名走文案表", () => {
