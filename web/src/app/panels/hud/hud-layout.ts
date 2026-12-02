@@ -39,6 +39,8 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "minimap", anchor: "top-right", x: 16, y: 16, w: 200, h: 200, interactive: false },
   { id: "settings", anchor: "top-right", x: 16, y: 224, w: 44, h: 44, interactive: true },
   { id: "net", anchor: "top-right", x: 68, y: 224, w: 56, h: 44, interactive: false },
+  // 系统菜单按钮（总指挥 2026-12-02）：右下，拾取列表格的左边（不与它重叠）；Esc 没有可取消的东西时也打开系统菜单。
+  { id: "system-menu", anchor: "bottom-right", x: 264, y: 16, w: 44, h: 44, interactive: true },
   // 回城按钮（P2-C10 总指挥裁决）：与设置、网络同一排，在网络左边。
   { id: "recall", anchor: "top-right", x: 132, y: 224, w: 44, h: 44, interactive: true },
   { id: "net-banner", anchor: "top-center", x: 0, y: 104, w: 320, h: 44, interactive: true, transient: true },

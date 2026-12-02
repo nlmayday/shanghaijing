@@ -1,0 +1,40 @@
+/* 系统菜单：屏幕正中一列大按钮，背后压暗世界画面。 */
+.system-menu__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  background: var(--c-scrim);
+}
+
+.system-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: calc(320 * var(--u));
+  padding: var(--sp-5);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-lg);
+  background: var(--grad-panel);
+  box-shadow: var(--sh-hud);
+}
+
+.system-menu__title {
+  margin: 0;
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  letter-spacing: var(--ls-title);
+  text-align: center;
+}
+
+.system-menu__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.system-menu__item {
+  width: 100%;
+}

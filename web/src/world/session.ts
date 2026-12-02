@@ -73,6 +73,8 @@ export interface SessionHooks {
   readonly onJoystick: (state: JoystickState) => void;
   /** 选中、追击状态变化（HUD 借此立刻刷新目标框）。 */
   readonly onCombatChange: (state: CombatInputState) => void;
+  /** Esc 没有目标可取消时（总指挥 2026-12-02：由世界页关窗口或开系统菜单）。 */
+  readonly onEscape?: () => void;
 }
 
 export interface SessionDeps {
@@ -268,7 +270,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       clickMove: () => clickMove,
       cycleKeys: combatConfig.cycleKeys,
       cycleTarget: () => cycleTarget(),
-      cancelTarget: () => controller.combat.cancelTarget(),
+      cancelTarget: () => {
+        if (!controller.combat.cancelTarget()) hooks.onEscape?.();
+      },
       cancelKeys: combatConfig.cancelKeys,
       directMove: () => controller.combat.directMove(),
       // 右键放“当前技能”：最近一次用快捷键放过的技能位，默认第一个门派技能（P1-C18）。

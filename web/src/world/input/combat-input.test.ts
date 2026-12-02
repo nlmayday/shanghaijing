@@ -157,6 +157,15 @@ describe("选怪与追击", () => {
     expect(s.attackStops()).toBe(1);
   });
 
+  // 系统菜单（总指挥 2026-12-02）：Esc 先取消目标；没有目标可取消时由调用方打开系统菜单。
+  it("取消目标报告有没有真的取消：有目标为 true，没有为 false", () => {
+    const s = setup();
+    expect(s.input.cancelTarget()).toBe(false);
+    s.input.clickEntity(MON);
+    expect(s.input.cancelTarget()).toBe(true);
+    expect(s.input.cancelTarget()).toBe(false);
+  });
+
   it("目标移动超过阈值才重发追击路径", () => {
     const s = setup();
     s.input.clickEntity(MON);

@@ -10,7 +10,7 @@ import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
 import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
-import { SESSION_ENDED_HASH } from "../app/account/session-ended";
+import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
 import netConfig from "./net-config.json";
 import { describeError } from "../net";
@@ -31,6 +31,7 @@ import "./world.css";
 
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
 const Hud = lazy(() => import("../app/panels/hud/Hud"));
+const SystemMenu = lazy(() => import("../app/panels/system-menu/SystemMenu").then((m) => ({ default: m.SystemMenu })));
 
 /** 调试面板只在开发构建里存在：正式构建时开关是常量 false，这个动态导入连同面板整块被丢弃。 */
 const DebugPanel = __SHJ_DEV_PAGES__ ? lazy(() => import("./DebugPanel")) : null;
@@ -128,6 +129,12 @@ export default function WorldPage(): ReactElement {
     return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage) };
   }, []);
   const windows = useGameWindows(hud !== null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Esc 的顺序（总指挥 2026-12-02）：先取消目标（世界层处理），再关最上层窗口，都没有才开关系统菜单。
+  const escapeRef = useRef<() => void>(() => undefined);
+  escapeRef.current = () => {
+    if (!windows.closeTop()) setMenuOpen((open) => !open);
+  };
   const cameraAttrs = useCameraAttrs();
   const readSelf = useCallback(() => sessionRef.current?.position() ?? { x: 0, y: 0 }, []);
   useEffect(() => {
@@ -195,6 +202,7 @@ export default function WorldPage(): ReactElement {
       onNotice: showNotice,
       onJoystick: setStick,
       onCombatChange: () => refreshers.current.forEach((refresh) => refresh()),
+      onEscape: () => escapeRef.current(),
     };
     const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
     loadBake(mapId)
@@ -341,12 +349,34 @@ export default function WorldPage(): ReactElement {
             }}
             onOpenMap={() => windows.show("map")}
             onOpenSettings={() => windows.show("settings")}
+            onOpenMenu={() => setMenuOpen(true)}
             telemetry={telemetry}
             now={() => performance.now()}
           />
         </Suspense>
       ) : null}
       {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} /> : null}
+      {hud && menuOpen ? (
+        <Suspense fallback={null}>
+          <SystemMenu
+            inCombat={feedRef.current?.store.get().self?.inCombat ?? false}
+            onBackToRoster={() => {
+              window.location.hash = "#/";
+            }}
+            onSwitchAccount={() => {
+              window.location.hash = LOGOUT_HASH;
+            }}
+            onSettings={() => {
+              setMenuOpen(false);
+              windows.show("settings");
+            }}
+            onExit={() => {
+              window.location.hash = LOGOUT_HASH;
+            }}
+            onClose={() => setMenuOpen(false)}
+          />
+        </Suspense>
+      ) : null}
       {notice ? (
         <div className="world__notice">
           <Toast kind="warn" text={t(NOTICE_COPY[notice])} />

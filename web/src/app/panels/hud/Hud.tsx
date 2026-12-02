@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { th } from "../../../i18n/hud";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
-import { CycleIcon, RecallIcon, SettingsIcon } from "./hud-icons";
+import { CycleIcon, MenuIcon, RecallIcon, SettingsIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
 import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
@@ -59,6 +59,8 @@ export interface HudProps {
   readonly onOpenMap?: () => void;
   /** 打开设置窗口（P2-C11）：给了才启用设置按钮；不给时按钮禁用并说明“设置面板未开放”。世界页的接线在后面做。 */
   readonly onOpenSettings?: () => void;
+  /** 打开系统菜单（总指挥 2026-12-02）：给了才显示右下的系统菜单按钮。 */
+  readonly onOpenMenu?: () => void;
   /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
   readonly loot?: Omit<LootListProps, "now"> | null;
 }
@@ -90,7 +92,7 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenMap, onOpenSettings, loot }: HudProps): ReactElement {
+export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenMap, onOpenSettings, onOpenMenu, loot }: HudProps): ReactElement {
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const reason = cycleReason(view);
@@ -127,6 +129,11 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
         <Gate on={shows("recall")} id="recall">
           <ReasonButton label={th("loc.ui.hud.recall.button", { key: config.keyLabels.recall })} icon={<RecallIcon />} onPress={onRecall} />
         </Gate>
+      ) : null}
+      {onOpenMenu !== undefined ? (
+        <Slot id="system-menu">
+          <ReasonButton label={th("loc.ui.hud.menu.open")} icon={<MenuIcon />} onPress={onOpenMenu} />
+        </Slot>
       ) : null}
       <Gate on={shows("settings")} id="settings">
         <SettingsButton onOpen={onOpenSettings} />

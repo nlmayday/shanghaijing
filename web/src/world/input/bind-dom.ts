@@ -42,6 +42,12 @@ export interface CombatBindings {
   readonly cycleTarget: () => void;
 }
 
+/** 事件来自窗口或对话框内部。 */
+function inDialog(target: EventTarget | null): boolean {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
+  return target.closest("[role='dialog'], .ui-window") !== null;
+}
+
 /** 焦点在界面控件（输入框、下拉框、按钮、链接）或窗口、对话框里。 */
 function isUiFocus(target: EventTarget | null): boolean {
   if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
@@ -142,6 +148,8 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
       return;
     }
     if (combat?.cancelKeys.includes(e.code)) {
+      // 窗口与对话框自己处理 Esc（关自己）；世界只处理来自画面或 HUD 的 Esc。
+      if (inDialog(e.target)) return;
       if (e.type === "keydown" && !e.repeat) combat.cancelTarget();
       return;
     }

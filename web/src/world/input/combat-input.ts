@@ -57,7 +57,8 @@ export interface CombatInput {
   /** 纯选中（目标切换按钮用）：不追击、不攻击；目标不存在或已死亡返回 false。 */
   select(id: bigint): boolean;
   /** 右键：只取消目标（含追击）。 */
-  cancelTarget(): void;
+  /** 取消目标；返回有没有真的取消（没有目标时为 false，调用方据此打开系统菜单）。 */
+  cancelTarget(): boolean;
   /** 玩家做了直接移动输入（摇杆、键盘、点地）：取消追击，保留选中。 */
   directMove(): void;
   /** 服务端停止了持续普攻：moved 表示因自己移动（追击中照常，回到射程再开启）；ended 表示目标死亡、无效、取消、切换或自己倒下。 */
@@ -150,6 +151,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       endChase(true);
       selected = null;
       if (had) publish();
+      return had;
     },
     directMove() {
       if (!chasing) return;

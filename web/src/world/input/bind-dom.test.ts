@@ -79,6 +79,19 @@ describe("DOM 输入接选怪", () => {
     s.unbind();
   });
 
+  it("Esc 来自窗口或对话框内部时让给它们自己关（不再取消目标、不开系统菜单）", () => {
+    const s = setup(null);
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inner = document.createElement("button");
+    dialog.append(inner);
+    document.body.append(dialog);
+    inner.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true }));
+    expect(s.calls).not.toContain("cancel");
+    dialog.remove();
+    s.unbind();
+  });
+
   it("焦点在界面控件里时 Tab 让给界面（键盘导航），不切换目标", () => {
     const s = setup(null);
     const select = document.createElement("select");
