@@ -5,7 +5,7 @@ import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
-import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter, type BagItem, type BagView } from "./bag-model";
+import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagCategory, type BagFilter, type BagItem, type BagView } from "./bag-model";
 import "./bag.css";
 
 /** 窗口尺寸（设计单位）：默认落点按它避开 HUD；格子区在窗口里滚动。 */
@@ -24,6 +24,10 @@ export interface BagWindowProps {
   readonly onGoSell: () => void;
   /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
   readonly staging?: ReactNode;
+  /** 悬停了某件物品（清除它的“新获得”）。 */
+  readonly onItemSeen?: (instanceId: string) => void;
+  /** 打开了某个品类页签（清除这个品类的“新获得”）。 */
+  readonly onCategorySeen?: (category: BagCategory) => void;
 }
 
 export function BagWindow(props: BagWindowProps): ReactElement {
@@ -34,7 +38,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
   if (props.phase === "loading" || props.bag === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} staging={props.staging} />
+      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} staging={props.staging} onItemSeen={props.onItemSeen} onCategorySeen={props.onCategorySeen} />
     </Window>
   );
 }
@@ -44,9 +48,11 @@ interface BodyProps {
   readonly onGoWarehouse: () => void;
   readonly onGoSell: () => void;
   readonly staging: ReactNode;
+  readonly onItemSeen: ((instanceId: string) => void) | undefined;
+  readonly onCategorySeen: ((category: BagCategory) => void) | undefined;
 }
 
-function BagBody({ bag, onGoWarehouse, onGoSell, staging }: BodyProps): ReactElement {
+function BagBody({ bag, onGoWarehouse, onGoSell, staging, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
   const firstEmpty = bag.items.length === 0;
@@ -59,7 +65,11 @@ function BagBody({ bag, onGoWarehouse, onGoSell, staging }: BodyProps): ReactEle
         view="ready"
         tabs={tabs}
         activeId={filter.category}
-        onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}
+        onChange={(id) => {
+          const category = id as BagFilter["category"];
+          setFilter({ ...filter, category });
+          if (category !== "all") onCategorySeen?.(category);
+        }}
         barExtra={<input className="bag__search" type="search" aria-label={tb("loc.ui.bag.search")} placeholder={tb("loc.ui.bag.search")} title={tb("loc.ui.bag.search_hint")} value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />}
       >
         {firstEmpty ? (
@@ -67,7 +77,7 @@ function BagBody({ bag, onGoWarehouse, onGoSell, staging }: BodyProps): ReactEle
             {tb("loc.ui.bag.first_empty")}
           </p>
         ) : null}
-        <Grid bag={bag} filter={filter} onClear={() => setFilter(NO_FILTER)} />
+        <Grid bag={bag} filter={filter} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} />
       </Tabs>
     </div>
   );
@@ -118,9 +128,10 @@ interface GridProps {
   readonly bag: BagView;
   readonly filter: BagFilter;
   readonly onClear: () => void;
+  readonly onItemSeen: ((instanceId: string) => void) | undefined;
 }
 
-function Grid({ bag, filter, onClear }: GridProps): ReactElement {
+function Grid({ bag, filter, onClear, onItemSeen }: GridProps): ReactElement {
   const filtering = isFiltering(filter);
   const shown = filterBag(bag.items, filter);
   if (filtering && shown.length === 0) {
@@ -136,7 +147,13 @@ function Grid({ bag, filter, onClear }: GridProps): ReactElement {
   return (
     <div className="bag__grid" role="group" aria-label={tb("loc.ui.bag.grid")} data-testid="bag-grid">
       {shown.map((item) => (
-        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />} />
+        <ItemSlot
+          key={item.instanceId}
+          view="ready"
+          item={slotItem(item)}
+          icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />}
+          {...(item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(item.instanceId) } : {})}
+        />
       ))}
       {Array.from({ length: blanks }, (_, i) => (
         <ItemSlot key={`blank-${i}`} view="empty" />
@@ -145,4 +162,4 @@ function Grid({ bag, filter, onClear }: GridProps): ReactElement {
   );
 }
 
-const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true });
+const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true, isNew: i.isNew === true });
