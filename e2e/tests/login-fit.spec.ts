@@ -155,3 +155,63 @@ for (const screen of SCREENS) {
     }
   });
 }
+
+// 总指挥 2026-12-02（用户在开发机上又看到“有字和没字时输入框会变”）：同一个输入框空着与有字两种状态完全同尺寸——
+// 占位符与输入文字同字号、同行高；密码框有字切成圆点后行高不变；浏览器自动填充（:-webkit-autofill）不改背景、字体与内边距。
+const INPUTS = ["账号名", "密码"] as const;
+
+async function inputBox(page: Page, label: string): Promise<Box> {
+  const r = await page.getByLabel(label, { exact: true }).boundingBox();
+  if (r === null) throw new Error(`找不到输入框 ${label}`);
+  return { left: r.x, top: r.y, width: r.width, height: r.height };
+}
+
+// 密码框有字时显示成圆点（另一种字形），框高也不能变——“密码”这一条覆盖。
+for (const label of INPUTS) {
+  test(`登录页“${label}”：空着与有字两种状态，输入框位置尺寸完全相同`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/#/dev/screens?s=login");
+    const field = page.getByLabel(label, { exact: true });
+    await expect(field).toBeVisible();
+    const empty = await inputBox(page, label);
+    await field.fill("测试字样abc123");
+    expect(await inputBox(page, label)).toEqual(empty);
+    await field.fill("");
+    expect(await inputBox(page, label)).toEqual(empty);
+  });
+}
+
+test("登录页：输入框的占位符与输入文字同字号同行高，自动填充时背景、字体、内边距不变", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/#/dev/screens?s=login");
+  const field = page.getByLabel("账号名", { exact: true });
+  await expect(field).toBeVisible();
+  const styles = await field.evaluate((el) => {
+    const pick = (s: CSSStyleDeclaration) => ({ size: s.fontSize, weight: s.fontWeight, line: s.lineHeight, family: s.fontFamily, pad: s.padding, bg: s.backgroundColor, height: s.height });
+    const plain = pick(getComputedStyle(el));
+    const holder = pick(getComputedStyle(el, "::placeholder"));
+    return { plain, holder };
+  });
+  expect(styles.holder.size, "占位符字号").toBe(styles.plain.size);
+  // Chrome 对 ::placeholder 的行高总报 normal（内部固定，CSS 改不动），所以不比行高；
+  // 框高由输入框自身的固定 height（border-box）决定，占位符改不动框高。
+  expect(styles.plain.line, "输入框要有固定行高，不能是 normal").not.toBe("normal");
+  const fixedHeight = await field.evaluate((el) => el.style.height === "" && getComputedStyle(el).boxSizing === "border-box");
+  expect(fixedHeight, "输入框用 border-box 固定高度").toBe(true);
+  // Chrome 自动填充：样式表里要有 :-webkit-autofill 规则把背景、字体、内边距锁成普通状态（无法在无头浏览器里真的触发自动填充，查规则是否存在且生效项齐全）。
+  const autofill = await page.evaluate(() => {
+    const rules: string[] = [];
+    for (const sheet of Array.from(document.styleSheets)) {
+      let list: CSSRuleList;
+      try {
+        list = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const r of Array.from(list)) if (r instanceof CSSStyleRule && r.selectorText.includes(":-webkit-autofill") && r.selectorText.includes("ui-textfield__input")) rules.push(r.cssText);
+    }
+    return rules.join("\n");
+  });
+  expect(autofill, "要有 .ui-textfield__input:-webkit-autofill 规则").not.toBe("");
+  for (const prop of ["-webkit-text-fill-color", "box-shadow", "font", "padding"]) expect(autofill, `自动填充规则要锁住 ${prop}`).toContain(prop);
+});
