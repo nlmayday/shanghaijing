@@ -17,6 +17,8 @@ export interface BagItem {
   readonly locked: boolean;
   /** 服务端标为待处理（有进行中的命令）：显示待处理角标，不能发起其他操作。 */
   readonly pending?: boolean;
+  /** 本次登录以来新进背包、还没看过（客户端本地判定，总指挥 2026-12-02）。 */
+  readonly isNew?: boolean;
   /** 物品图标的资源 ID（由物品模板配置给出）；没有时只显示品阶框。 */
   readonly iconId?: ResourceId;
 }

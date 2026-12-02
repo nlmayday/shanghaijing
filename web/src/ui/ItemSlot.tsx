@@ -24,6 +24,8 @@ interface SlotBase {
   readonly slotId?: string;
   /** 把物品从一格拖到另一格：只报告意图，移动是否成立由服务端判定。 */
   readonly onMoveItem?: (fromSlotId: string, toSlotId: string) => void;
+  /** 鼠标移到这格上（例如清除“新获得”标记）。 */
+  readonly onHover?: () => void;
 }
 
 const DRAG_TYPE = "application/x-shj-slot";
@@ -140,6 +142,7 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       aria-disabled={props.view === "disabled" || props.view === "loading"}
       title={props.view === "disabled" ? props.disabledReason : undefined}
       onClick={props.view === "ready" ? props.onPress : undefined}
+      onPointerEnter={props.onHover}
     >
       {props.icon ? <span className="ui-slot__icon">{props.icon}</span> : null}
       {item ? (
