@@ -2,15 +2,15 @@
 // 世界容器按固定像素缩放（camera-frame.ts）；窗口比 1920×1080 大时，上限框外盖遮罩，特效、伤害数字、预警按框裁掉，
 // 单位与掉落由各自的层按 limit() 过滤（scene/limit-filter.ts）。
 import { Application, Container, Graphics } from "pixi.js";
-import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
-import { limitFrame, visibleFrame } from "../camera-frame";
+import { viewTransform, worldOrigin, type CameraPos } from "../camera";
+import { visibleFrame } from "../camera-frame";
 import { createFramePacer } from "../frame-pacer";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
 import { ZONES_DEFAULT } from "../debug-mode";
 import { worldToScreen } from "../projection";
 import { createGround, type GroundSource } from "./ground";
-import { limitFilter, veilRings, type LimitFilter } from "./limit-filter";
+import { followCamera, limitFilter, veilRings, type LimitFilter } from "./limit-filter";
 import { demoMaterialWithPlaza } from "./ground-noise";
 
 /** 演示分布里出生点石板地的半径（米），只在烘焙地表层接上之前用。 */
@@ -123,7 +123,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   layers.units.sortableChildren = true;
 
   let zoom = map.cameraZoom;
-  let camera: CameraPos = clampCamera(map.bounds, map.spawn, zoom, limitFrame(host.clientWidth, host.clientHeight));
+  let camera: CameraPos = followCamera(map.spawn);
   let shake = { dx: 0, dy: 0 };
   const layout = (): void => {
     const view = viewTransform(app.screen.width, app.screen.height);
@@ -144,8 +144,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     palette,
     follow(target, nextZoom = zoom) {
       zoom = nextZoom;
-      // 镜头按上限框夹边（大屏规则）：窗口比 1920×1080 大时，框外露出的地图外区域在遮罩下。
-      camera = clampCamera(map.bounds, target, zoom, limitFrame(app.screen.width, app.screen.height));
+      // 镜头始终以本人为中心（不按地图边夹住）；地图外画底色，上限框外仍在遮罩下。
+      camera = followCamera(target);
       layout();
       return camera;
     },
