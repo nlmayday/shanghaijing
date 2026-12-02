@@ -186,10 +186,12 @@ export function LoginForm(props: LoginFormProps): ReactElement {
         onPress={(requestId) => props.onSubmit({ mode, accountName: draft.accountName, password: draft.password, requestId, ...extra })}
       />
       {props.after}
-      <p className="acct-row">
-        <span>{t("loc.ui.login.real_name_label")}</span>
-        <span className="acct-row__value">{t("loc.ui.login.real_name_skipped")}</span>
-      </p>
+      {__SHJ_DEV_PAGES__ ? (
+        <p className="acct-row">
+          <span>{t("loc.ui.login.real_name_label")}</span>
+          <span className="acct-row__value">{t("loc.ui.login.real_name_skipped")}</span>
+        </p>
+      ) : null}
       {mode === "register" ? (
         <button type="button" className="acct-link" disabled={pending} onClick={() => props.onModeChange("login")}>
           {t("loc.ui.login.to_login")}

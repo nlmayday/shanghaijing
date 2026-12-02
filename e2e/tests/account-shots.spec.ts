@@ -42,6 +42,18 @@ test("开发预览页：五个界面在两种尺寸下各一张（示例数据�
       await page.goto(`/#/dev/screens?s=${s}`);
       await page.reload();
       await expect(page.getByTestId("screen-preview")).toBeVisible();
+      if (s === "roster") {
+        // 四个槽全部可见、不滚动，每行可点区域不小于 44 像素（总指挥验收意见）。
+        const m = await page.evaluate(() => {
+          const list = document.querySelector(".role-list");
+          const rows = Array.from(document.querySelectorAll(".role-row")).map((r) => r.getBoundingClientRect());
+          return { scrollable: (list?.scrollHeight ?? 0) > (list?.clientHeight ?? 0), count: rows.length, minHeight: Math.min(...rows.map((r) => r.height)), maxBottom: Math.max(...rows.map((r) => r.bottom)), vh: innerHeight };
+        });
+        expect(m.count, `选角槽数 ${vp.tag}`).toBe(4);
+        expect(m.scrollable, `选角列表不滚动 ${vp.tag}`).toBe(false);
+        expect(m.minHeight, `选角行高 ${vp.tag}`).toBeGreaterThanOrEqual(44);
+        expect(m.maxBottom, `选角列表在视口内 ${vp.tag}`).toBeLessThanOrEqual(m.vh);
+      }
       if (s === "hud") {
         // P1 节点 1 只解锁两个门派技能：第三个门派位显示锁定空槽。
         await expect(page.getByTestId("skill-slot-empty-s3")).toBeVisible();

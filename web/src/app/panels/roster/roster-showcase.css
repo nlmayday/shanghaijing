@@ -18,7 +18,7 @@
 
 .role-showcase__art {
   position: absolute;
-  inset: 0 0 calc(72 * var(--u));
+  inset: 0 0 calc(28 * var(--u));
   --art-fit: contain;
   --art-pos: 50% 100%;
   filter: drop-shadow(0 0 calc(24 * var(--u)) var(--c-ink));
@@ -74,4 +74,18 @@
   font-size: var(--fs-title);
   color: var(--c-text-dim);
   text-shadow: var(--sh-text);
+}
+
+/* 脚下的地面光晕：门派色椭圆加外圈暗影，让人物有落脚处（选角背景场景图到后替换）。 */
+.role-showcase__ground {
+  position: absolute;
+  bottom: calc(12 * var(--u));
+  left: 50%;
+  width: 56%;
+  height: calc(56 * var(--u));
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--c-gold-glow) 0%, transparent 62%),
+    radial-gradient(ellipse at 50% 50%, var(--sect-main, var(--c-jade)) 0%, var(--c-shadow) 55%, transparent 72%);
+  opacity: 0.8;
+  transform: translateX(-50%);
 }

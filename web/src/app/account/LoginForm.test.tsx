@@ -76,9 +76,18 @@ describe("登录页五种状态", () => {
 });
 
 describe("登录页其他内容", () => {
-  it("实名资格一栏显示“开发环境已跳过”", () => {
+  it("实名资格一栏只在开发构建显示“开发环境已跳过”，正式构建不渲染", () => {
     show({});
     expect(screen.getByText(t("loc.ui.login.real_name_skipped"))).toBeTruthy();
+    cleanup();
+    vi.stubGlobal("__SHJ_DEV_PAGES__", false);
+    try {
+      show({});
+      expect(screen.queryByText(t("loc.ui.login.real_name_skipped"))).toBeNull();
+      expect(screen.queryByText(t("loc.ui.login.real_name_label"))).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("口令输入框是密码类型", () => {

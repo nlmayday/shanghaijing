@@ -79,7 +79,7 @@ const CONTROLS: Readonly<Record<string, ControlRules>> = {
   },
   heroButton: {
     file: "ui/button.css",
-    selectors: [".ui-button--hero", '.ui-button--hero[data-state="idle"]', '.ui-button--hero[data-state="disabled"]'],
+    selectors: [".ui-button--hero", '.ui-button--hero[data-state="idle"]', '.ui-button--hero[data-state="disabled"]', '.ui-button--primary[data-state="disabled"]'],
   },
   serverPicker: {
     file: "app/account/login-panels.css",
@@ -102,5 +102,14 @@ describe("通用控件的状态样式", () => {
     expect(read("ui/panel.css")).toContain("var(--pattern-cloud)");
     expect(read("app/panels/hud/hud-skin.css")).toContain("var(--grad-hp)");
     expect(read("app/panels/hud/hud-skin.css")).toContain("var(--grad-mp)");
+  });
+});
+
+describe("登录主视觉整幅可见（总指挥验收意见）", () => {
+  it("暗化层是面板背后的局部径向暗晕，不再整块压暗左半边", () => {
+    const css = read("app/account/keyart.css");
+    const rule = /\.keyart__quiet\s*\{[^}]*\}/u.exec(css)?.[0] ?? "";
+    expect(rule).toContain("radial-gradient");
+    expect(rule).not.toContain("quiet-left");
   });
 });

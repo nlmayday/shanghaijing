@@ -80,11 +80,11 @@
   background: var(--grad-vignette);
 }
 
-/* 左侧安静区压暗：面板与标题在这里仍看得清，右侧主视觉不受影响。 */
+/* 面板背后的局部暗晕：主视觉整幅可见，只在账号面板周围柔和压暗，保证文字可读。 */
 .keyart__quiet {
   position: absolute;
   inset: 0;
-  background: var(--grad-quiet-left);
+  background: radial-gradient(ellipse 34% 62% at 50% 78%, var(--c-scrim) 0%, transparent 100%);
 }
 
 /* 低亮度：选角与建角，前景是卡片与立绘。 */

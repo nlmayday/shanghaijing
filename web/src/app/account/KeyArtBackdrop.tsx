@@ -5,10 +5,8 @@ import { getImageLoader } from "../../assets/runtime";
 import { ArtImage } from "../../ui";
 import "./keyart.css";
 
-const KEYART = {
-  full: rid("UI_LOGIN_KEYART_ILLUST_V001"),
-  dim: rid("UI_LOGIN_KEYARTDIM_ILLUST_V001"),
-} as const;
+// 只有这一张主视觉：压暗用 CSS（keyart.css 的 dim 滤镜与暗晕），不另加载压暗版图片。
+const KEYART = rid("UI_LOGIN_KEYART_ILLUST_V001");
 
 /** 选角与建角用的背景（低亮度版）：登录提交后就开始下载，进选角页时已在缓存里，不闪空白。 */
 export function prefetchRosterBackdrop(loader: Pick<AssetLoader<HTMLImageElement>, "get"> = getImageLoader()): void {
@@ -16,7 +14,7 @@ export function prefetchRosterBackdrop(loader: Pick<AssetLoader<HTMLImageElement
 }
 
 interface KeyArtBackdropProps {
-  /** full：登录与启动检查；dim：选角与建角（低亮度版，不抢前景）。 */
+  /** full：登录与启动检查；dim：选角与建角（同一张图加 CSS 压暗，不抢前景）。 */
   readonly variant: "full" | "dim";
 }
 
@@ -32,7 +30,7 @@ export function KeyArtBackdrop({ variant }: KeyArtBackdropProps): ReactElement {
         <span className="keyart__range keyart__range--mid" />
         <span className="keyart__range keyart__range--near" />
       </div>
-      <ArtImage id={KEYART[variant]} className="keyart__img" />
+      <ArtImage id={KEYART} className="keyart__img" />
       <div className="keyart__mist" />
       {variant === "full" ? <div className="keyart__quiet" /> : null}
       <div className="keyart__vignette" />

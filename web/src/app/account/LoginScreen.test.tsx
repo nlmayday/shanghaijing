@@ -318,3 +318,13 @@ describe("登录页版式（概念图结构）", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
+
+describe("登录页只加载一张背景图", () => {
+  it("渲染后引用的图片资源 ID 只有登录主视觉（标志图到了再加）", () => {
+    setup({});
+    const ids = [...document.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"));
+    expect(ids).toEqual(["UI_LOGIN_KEYART_ILLUST_V001"]);
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
+    expect([...document.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"))).toEqual(["UI_LOGIN_KEYART_ILLUST_V001"]);
+  });
+});

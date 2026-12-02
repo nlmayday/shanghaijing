@@ -11,6 +11,7 @@ export function RoleShowcase({ character }: { readonly character: CharacterSumma
   return (
     <section className="role-showcase" data-testid="role-showcase" data-sect={art?.tone}>
       <span className="role-showcase__glow" aria-hidden="true" />
+      <span className="role-showcase__ground" aria-hidden="true" />
       {character === null ? <p className="role-showcase__empty">{t("loc.ui.role.no_role")}</p> : null}
       {character !== null && art !== null ? <ArtImage key={art.portrait} id={art.portrait} className="role-showcase__art" alt={character.name} /> : null}
     </section>
