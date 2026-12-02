@@ -5,9 +5,19 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseLicenses } from "./licenses.ts";
 import { DEFAULT_OUT, type Manifest, type ManifestEntry, buildAssets, placeholderReport, strictFromEnv, validateManifest } from "./manifest.ts";
+import { encodePng } from "./png.ts";
 import { collectRegistry } from "./registry.ts";
+import { loadPipeline } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
+const PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+
+/** A small opaque PNG whose pixels depend on `shade`. */
+function tinyPng(shade: number): Buffer {
+  const rgba = new Uint8Array(16 * 16 * 4);
+  for (let i = 0; i < rgba.length; i += 4) rgba.set([shade, (i / 4) * 3, 255 - shade, 255], i);
+  return encodePng(16, 16, rgba);
+}
 
 const LICENSES_CSV = [
   "resource_id,generation_tool_model,manual_modification,date,originality_statement",
@@ -103,8 +113,8 @@ describe("buildAssets", () => {
 
   it("generates placeholders, swaps in art that exists, and counts what is still a placeholder", async () => {
     const { out, art, licensesFile } = setup();
-    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), Buffer.from("real art"));
-    const result = await buildAssets({
+    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), tinyPng(2));
+    const result = await buildAssets({ pipeline: PIPE,
       ids: ["SKL_QMJA1_DEFAULT_ICON_V001", "SKL_BCDD2_DEFAULT_ICON_V001", "SOL_QIONGQI_DEFAULT_ICON_V001"],
       outDir: out,
       artDir: art,
@@ -137,7 +147,7 @@ describe("buildAssets", () => {
       JSON.stringify({ actions: { stance: { frames: [[[0, 0, 120, 90, 60, 80], [0, 0, 100, 140, 50, 120]]] } } }),
     );
     writeFileSync(join(flare, "tilesets", "grassland.json"), "{}");
-    const result = await buildAssets({ ids: [], outDir: out, artDir: art, licensesFile, flareDir: flare });
+    const result = await buildAssets({ pipeline: PIPE, ids: [], outDir: out, artDir: art, licensesFile, flareDir: flare });
     expect(result.errors).toEqual([]);
     expect(result.manifest.entries).toEqual([
       { id: "MON_FLAREGOBLINELITE_DEFAULT_SPRITE_V001", type: "sprite", file: "flare/sprites/enemies/goblin_elite.json", width: 120, height: 140, placeholder: true, license: "FLARE_EMPYREAN_CAMPAIGN" },
@@ -148,13 +158,13 @@ describe("buildAssets", () => {
   it("stamps a build hash that changes whenever any packed file changes (C-line request for P0-C06)", async () => {
     const { out, art, licensesFile } = setup();
     const ids = ["SKL_QMJA1_DEFAULT_ICON_V001", "SKL_BCDD2_DEFAULT_ICON_V001"];
-    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), Buffer.from("art v1"));
-    const first = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir: null });
-    const again = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir: null });
+    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), tinyPng(3));
+    const first = await buildAssets({ pipeline: PIPE, ids, outDir: out, artDir: art, licensesFile, flareDir: null });
+    const again = await buildAssets({ pipeline: PIPE, ids, outDir: out, artDir: art, licensesFile, flareDir: null });
     expect(first.manifest.build).toMatch(/^[0-9a-f]{16}$/);
     expect(again.manifest.build).toBe(first.manifest.build);
-    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), Buffer.from("art v2"));
-    const changed = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir: null });
+    writeFileSync(join(art, "skill_icons", "SKL_QMJA1_DEFAULT_ICON_V001.png"), tinyPng(200));
+    const changed = await buildAssets({ pipeline: PIPE, ids, outDir: out, artDir: art, licensesFile, flareDir: null });
     expect(changed.manifest.build).not.toBe(first.manifest.build);
     const written = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as Manifest;
     expect(written.build).toBe(changed.manifest.build);
@@ -162,17 +172,17 @@ describe("buildAssets", () => {
 
   it("in strict mode fails when art has no row in ASSET_LICENSES.csv (ART-AT-012)", async () => {
     const { out, art, licensesFile } = setup();
-    writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), Buffer.from("unlicensed"));
-    const result = await buildAssets({ ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null, strict: true });
+    writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), tinyPng(1));
+    const result = await buildAssets({ pipeline: PIPE, ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null, strict: true });
     expect(result.errors.join("\n")).toContain("SKL_BCDD2_DEFAULT_ICON_V001");
   });
 
   it("by default skips unlicensed art with a warning and keeps the placeholder (decision d7)", async () => {
     const { out, art, licensesFile } = setup();
-    writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), Buffer.from("unlicensed"));
+    writeFileSync(join(art, "skill_icons", "SKL_BCDD2_DEFAULT_ICON_V001.png"), tinyPng(1));
     mkdirSync(join(art, "landmarks"), { recursive: true });
     writeFileSync(join(art, "landmarks", "ENV_W01_DEFAULT_GROUND_V001.png"), Buffer.from("unlicensed, not registered"));
-    const result = await buildAssets({ ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null });
+    const result = await buildAssets({ pipeline: PIPE, ids: ["SKL_BCDD2_DEFAULT_ICON_V001"], outDir: out, artDir: art, licensesFile, flareDir: null });
     expect(result.errors).toEqual([]);
     expect(result.warnings.join("\n")).toContain("SKL_BCDD2_DEFAULT_ICON_V001");
     expect(result.warnings.join("\n")).toContain("ENV_W01_DEFAULT_GROUND_V001");
@@ -187,7 +197,7 @@ describe("buildAssets", () => {
       mkdirSync(join(art, dir), { recursive: true });
       writeFileSync(join(art, dir, "SOL_QIONGQI_DEFAULT_ICON_V001.png"), Buffer.from("wip"));
     }
-    const result = await buildAssets({ ids: [], outDir: out, artDir: art, licensesFile, flareDir: null, strict: true });
+    const result = await buildAssets({ pipeline: PIPE, ids: [], outDir: out, artDir: art, licensesFile, flareDir: null, strict: true });
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);
     expect(result.manifest.entries).toEqual([]);

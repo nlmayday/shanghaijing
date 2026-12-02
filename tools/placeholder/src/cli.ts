@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { DEFAULT_OUT, MANIFEST_FILE, type Manifest, buildAssets, placeholderReport, strictFromEnv } from "./manifest.ts";
 import { collectRegistry, loadExtras } from "./registry.ts";
+import { loadPipeline, resolveCwebp } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
       art: { type: "string", default: join(repoRoot, "art") },
       licenses: { type: "string", default: join(repoRoot, "ASSET_LICENSES.csv") },
       extras: { type: "string", default: join(repoRoot, "data", "assets", "registry.yaml") },
+      pipeline: { type: "string", default: join(repoRoot, "data", "assets", "pipeline.yaml") },
     },
   });
   const out = resolve(values.out);
@@ -29,7 +31,9 @@ async function main(): Promise<void> {
     const flareDir = join(out, "flare");
     if (!existsSync(join(flareDir, MANIFEST_FILE))) process.stdout.write("没有 Flare 资源包（tools/assetpack 未运行），清单里不含精灵与地表\n");
     const strict = strictFromEnv(process.env);
-    const result = await buildAssets({ ids, outDir: out, artDir: values.art, licensesFile: values.licenses, flareDir, strict, aliases: extras.aliases });
+    const pipeline = loadPipeline(values.pipeline);
+    resolveCwebp(); // fail before writing anything when cwebp is missing
+    const result = await buildAssets({ ids, outDir: out, artDir: values.art, licensesFile: values.licenses, flareDir, strict, aliases: extras.aliases, pipeline });
     for (const w of result.warnings) process.stdout.write(`警告  ${w}\n`);
     for (const e of result.errors) process.stdout.write(`错误  ${e}\n`);
     if (!strict && result.warnings.length > 0) process.stdout.write("（开发模式：未登记许可的图已跳过；ASSETS_STRICT=1 时这些是错误）\n");
