@@ -209,6 +209,7 @@ export const zhCN = {
   "loc.ui.credits.statement": "说明：{text}",
   "loc.ui.assets.stale": "游戏资源已更新，请刷新页面。",
   "loc.ui.assets.refresh": "刷新",
+  "loc.ui.assets.dismiss": "关闭提示",
   "loc.ui.gallery.icons": "按资源 ID 显示的图标",
   "loc.ui.gallery.icons.skill": "技能",
   "loc.ui.gallery.icons.equipment": "装备",

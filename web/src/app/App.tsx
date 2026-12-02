@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import { onAssetsStale } from "../assets/runtime";
+import { StaleNotice } from "./notice/StaleNotice";
 import { t } from "../i18n";
-import { Toast } from "../ui/Toast";
 import { AccountEntry } from "./account/AccountEntry";
 import { resolveRoute, type DevPageId, type PanelId, type Route } from "./routes";
 
@@ -57,15 +57,7 @@ function AssetStaleNotice(): ReactElement | null {
   const [stale, setStale] = useState(false);
   useEffect(() => onAssetsStale(() => setStale(true)), []);
   if (!stale) return null;
-  return (
-    <div className="app-notice">
-      <Toast
-        kind="warn"
-        text={t("loc.ui.assets.stale")}
-        action={{ label: t("loc.ui.assets.refresh"), onPress: () => window.location.reload() }}
-      />
-    </div>
-  );
+  return <StaleNotice onRefresh={() => window.location.reload()} onClose={() => setStale(false)} />;
 }
 
 export function App(): ReactElement {
