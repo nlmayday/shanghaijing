@@ -91,6 +91,49 @@ else
   bad "deploy/smoke.sh 不存在或没有 SHJ_DEV_HOST 时没有拒绝"
 fi
 
+# 冒烟的 P2 检查（只读）：经 ssh 在开发机的部署目录里 docker compose exec postgres，会话只读，
+# 只查系统目录（server/internal/persist/smoke_p2.sql），不传口令。下面用假的 ssh 演练：回 none 通过，回缺失列表失败并列出，
+# ssh 命令里带只读设置、不含写语句和口令，且把 smoke_p2.sql 里的每个表与约束名都发了过去。
+sql="${root}/server/internal/persist/smoke_p2.sql"
+if [[ -f "${sql}" ]] && ! grep -v '^--' "${sql}" | grep -Eiq '(insert|update|delete|drop|alter|create|truncate|grant)[[:space:]]'; then
+  pass "smoke_p2.sql 只有查询"
+else
+  bad "smoke_p2.sql 不存在或含写语句"
+fi
+if grep -q 'default_transaction_read_only=on' "${root}/deploy/smoke.sh" && ! grep -Eq 'PGPASSWORD|db-password|redis-password' "${root}/deploy/smoke.sh"; then
+  pass "冒烟的库检查只读且不传口令"
+else
+  bad "冒烟的库检查没有设只读，或碰了口令"
+fi
+fake="$(mktemp -d)"
+trap 'rm -rf "${fake}"' EXIT
+printf '%s\n' '#!/usr/bin/env bash' 'printf "%s\n" "$*" >> "${FAKE_SSH_LOG}"' 'echo "${FAKE_SSH_REPLY}"' >"${fake}/ssh"
+chmod +x "${fake}/ssh"
+smoke_p2() {
+  FAKE_SSH_LOG="${fake}/log" FAKE_SSH_REPLY="$1" PATH="${fake}:${PATH}" SHJ_DEV_HOST=dev@devhost.invalid \
+    "${root}/deploy/smoke.sh" 2>&1 || true
+}
+: >"${fake}/log"
+if smoke_p2 none | grep -q 'ok   P2 表、列与约束齐全'; then pass "冒烟：P2 齐全时通过"; else bad "冒烟没有在 P2 齐全时通过"; fi
+if smoke_p2 'table:items constraint:items_one_location' | grep -q 'FAIL P2 表或约束缺失.*table:items constraint:items_one_location'; then
+  pass "冒烟：缺表与约束时失败并列出"
+else
+  bad "冒烟没有在缺表与约束时失败并列出"
+fi
+if smoke_p2 '' | grep -q 'FAIL P2 表或约束缺失或检查没跑成：无输出'; then pass "冒烟：检查没跑成时失败"; else bad "冒烟没有在检查没跑成时失败"; fi
+sent="$(cat "${fake}/log")"
+missing_names=""
+for name in accounts is_test asset_requests containers items wallets wallet_entries kill_settlements equipment_instances item_events \
+  asset_requests_pkey kill_settlements_pkey wallet_entries_leg_uq wallets_balance_non_negative items_one_location items_single_piece; do
+  [[ "${sent}" == *"${name}"* ]] || missing_names="${missing_names} ${name}"
+done
+if [[ -z "${missing_names}" ]]; then pass "冒烟把 P2 的表、列、约束名都发给了数据库"; else bad "冒烟没有检查：${missing_names}"; fi
+if [[ "${sent}" == *'default_transaction_read_only=on'* && "${sent}" == *'dev@devhost.invalid'* && "${sent}" == *'docker compose exec -T'* ]]; then
+  pass "冒烟的库检查走 ssh、compose exec，会话只读"
+else
+  bad "冒烟的 ssh 命令不对：${sent}"
+fi
+
 # 第二套栈整体偏移 100（PORTS.md 末段）
 shifted="$(SHJ_DEV_HOST=devhost.invalid SHJ_STACK=1 "${root}/deploy/deploy.sh" --dry-run | sed -n 's/^port \([0-9]*\) .*/\1/p' | sort -n | head -1)"
 if [[ "${shifted}" == 18100 ]]; then pass "SHJ_STACK=1 时端口整体偏移 100"; else bad "SHJ_STACK=1 的最小端口是 ${shifted}，应为 18100"; fi

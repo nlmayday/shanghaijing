@@ -5,8 +5,10 @@
 #   3. WebSocket 握手（/ws，带玩家站点 Origin）返回 101
 #   4. https 健康接口与 wss 握手 101（DEC-2026-138，内网 CA；http/ws 仍可用）
 #   5. GM 端口与游戏服直连端口从本机（开发机以外）不可达
+#   6. P2 表、列与约束齐全（只读：ssh 到开发机，在部署目录里 docker compose exec postgres，
+#      会话只读，只查系统目录，见 server/internal/persist/smoke_p2.sql；不写库、不传口令）
 #
-# 环境变量：SHJ_DEV_HOST（必填）；SHJ_DEV_CA_CERT（开发机内网 CA 的公钥文件，设了就按它校验证书，
+# 环境变量：SHJ_DEV_HOST（必填，ssh 目标也用它）；SHJ_REMOTE_DIR、SHJ_REMOTE_PATH_PREFIX（与 deploy.sh 相同）；SHJ_DEV_CA_CERT（开发机内网 CA 的公钥文件，设了就按它校验证书，
 # 没设用 curl -k 只验证连得通）；SHJ_STACK（第几套并行栈，默认 0，端口整体偏移 100）。
 set -euo pipefail
 
@@ -76,5 +78,29 @@ for p in "${gm}" "${game}"; do
     pass "端口 ${p} 从开发机以外不可达"
   fi
 done
+
+# P2 表与约束（只读）：经 deploy.sh 同一条通道（ssh 到开发机，在部署目录里 docker compose exec postgres），
+# 在容器内用本地套接字连库，不传口令；会话设为只读，只查系统目录（server/internal/persist/smoke_p2.sql，放在 server/ 里是为了让 persist 的测试缓存跟踪它）。
+# 缺哪个表、列、约束就列出来；ssh 不通也算失败。ssh 目标、部署目录、PATH 前缀与 deploy.sh 用同样的变量与默认值。
+ssh_target="${SHJ_DEV_HOST}"
+remote_dir="${SHJ_REMOTE_DIR:-work/shanghaijing}"
+if ((stack > 0)); then remote_dir="${remote_dir}-${stack}"; fi
+remote_path_prefix="${SHJ_REMOTE_PATH_PREFIX:-/opt/homebrew/bin:/usr/local/bin}"
+if [[ ! "${ssh_target}" =~ ^[A-Za-z0-9][A-Za-z0-9._@-]*$ || ! "${remote_dir}" =~ ^[A-Za-z0-9._][A-Za-z0-9._/-]*$ ||
+  ! "${remote_path_prefix}" =~ ^[A-Za-z0-9._/:-]+$ ]]; then
+  echo "[smoke] SHJ_DEV_HOST、SHJ_REMOTE_DIR 或 SHJ_REMOTE_PATH_PREFIX 的值不受支持" >&2
+  exit 2
+fi
+p2_sql="$(grep -v '^--' "$(dirname "${BASH_SOURCE[0]}")/../server/internal/persist/smoke_p2.sql" | tr '\n' ' ')"
+p2_missing="$(ssh -o BatchMode=yes -o ConnectTimeout=10 -n -- "${ssh_target}" \
+  "export PATH='${remote_path_prefix}':\$PATH; cd '${remote_dir}' && docker compose exec -T -e PGOPTIONS='-c default_transaction_read_only=on' postgres psql -U shj -d shj -X -tA -v ON_ERROR_STOP=1 -c '${p2_sql}'" 2>&1 || true)"
+p2_missing="$(tr -s '[:space:]' ' ' <<<"${p2_missing}" | head -c 400)"
+p2_missing="${p2_missing# }"
+p2_missing="${p2_missing% }"
+if [[ "${p2_missing}" == none ]]; then
+  pass "P2 表、列与约束齐全（只读检查）"
+else
+  bad "P2 表或约束缺失或检查没跑成：${p2_missing:-无输出}"
+fi
 
 exit "${fail}"
