@@ -4,7 +4,8 @@ package main
 // (make test). The target is SHJ_BOT_BASE_URL or http://$SHJ_DEV_HOST:18020;
 // without either the tests skip, and fail when SHJ_TEST_REQUIRE_STORES=1
 // (make test requires the dev machine). Bot accounts come from the pool
-// file SHJ_BOT_ACCOUNTS (registration is limited per IP per hour).
+// file SHJ_BOT_ACCOUNTS; missing ones are created through the GM interface
+// (SHJ_GM_KEY, P2-B17: no player registration of bot_ names).
 
 import (
 	"context"
@@ -86,16 +87,29 @@ func (it *itEnv) reserve() (poolAccount, bool) {
 	return got[0], true
 }
 
-// fresh records a new account (password kept before registering).
+// fresh creates a new account through the GM interface (P2-B17: player
+// registration refuses bot_ names). The password is kept in the pool before
+// the call. Without SHJ_GM_KEY the test fails with a clear message instead of
+// falling back to registration.
 func (it *itEnv) fresh(t *testing.T) poolAccount {
 	t.Helper()
+	g, err := newGMClient(gmURLDefault(os.Getenv), os.Getenv("SHJ_GM_KEY"))
+	if err != nil {
+		t.Fatalf("连开发机的套件要先用 GM 建号，不再走玩家注册（P2-B17）：%v", err)
+	}
 	it.mu.Lock()
-	defer it.mu.Unlock()
 	a := poolAccount{Name: accountName(labelOr(""), len(it.pool.Accounts)), Password: newPassword()}
 	it.pool.add(a)
 	it.used[a.Name] = true
-	if err := it.pool.save(); err != nil {
+	err = it.pool.save()
+	it.mu.Unlock()
+	if err != nil {
 		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), gmTimeout)
+	defer cancel()
+	if _, err := g.provision(ctx, []*pb.BotAccountSpec{{AccountName: a.Name, Password: a.Password}}); err != nil {
+		t.Fatalf("GM 建号 %s：%v", a.Name, err)
 	}
 	return a
 }
@@ -107,26 +121,25 @@ func (it *itEnv) keep(a poolAccount) {
 	_ = it.pool.save()
 }
 
-// account brings a pool account into the world, registering a new one when
-// the pool is short.
+// account brings a pool account into the world, creating a new one through
+// the GM interface when the pool is short.
 func (it *itEnv) account(t *testing.T, ctx context.Context) *session {
 	t.Helper()
 	cfg := sessionConfig{base: it.base, build: "shj-bot-test", seed: uint64(time.Now().UnixNano())}
 	a, ok := it.reserve()
-	register := !ok
-	if register {
+	if !ok {
 		a = it.fresh(t)
 	}
 	s := newSession(cfg, a, newStats())
 	t.Cleanup(s.closeConn)
-	if err := setup(ctx, s, register, cfg.seed); err != nil {
-		t.Fatalf("account %s (register %v): %v", a.Name, register, err)
+	if err := setup(ctx, s, false, cfg.seed); err != nil {
+		t.Fatalf("account %s: %v", a.Name, err)
 	}
 	it.keep(s.acct)
 	return s
 }
 
-// One bot does the whole script: register, log in, create a character,
+// One bot (account made through GM) does the whole script: log in, create a character,
 // enter the world, walk a route, attack the nearest monster, die, respawn,
 // drop the connection and resume (P1-D09 测试先行 1; P1-B11 resume).
 func TestBotFullScript(t *testing.T) {
@@ -136,7 +149,7 @@ func TestBotFullScript(t *testing.T) {
 	defer cancel()
 	s := newSession(sessionConfig{base: it.base, build: "shj-bot-test", seed: 11}, it.fresh(t), newStats())
 	t.Cleanup(s.closeConn)
-	r, err := fullScript(ctx, it.e, s, true, it.reserve)
+	r, err := fullScript(ctx, it.e, s)
 	if s.charID != "" {
 		it.keep(s.acct)
 	}
@@ -144,9 +157,6 @@ func TestBotFullScript(t *testing.T) {
 		t.Fatalf("script: %v (so far %+v) counters %v", err, r, s.stats.summary().Counters)
 	}
 	t.Logf("script: %+v counters %v", r, s.stats.summary().Counters)
-	if !r.Registered && !r.RegisterLimited {
-		t.Error("registration neither succeeded nor was rate limited")
-	}
 	if !r.Entered || !r.Walked {
 		t.Errorf("entered %v walked %v", r.Entered, r.Walked)
 	}

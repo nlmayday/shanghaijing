@@ -65,8 +65,6 @@ func rejections(s *session) int64 {
 
 // scriptResult is the full script's checklist (D09 测试先行 1).
 type scriptResult struct {
-	Registered       bool // a new account was registered
-	RegisterLimited  bool // registration hit the per-IP hourly limit (the script then used fallback)
 	Entered          bool
 	Walked           bool // reached a spawn circle along a route
 	DamageDealt      int64
@@ -77,17 +75,12 @@ type scriptResult struct {
 	NonLagRejections int64
 }
 
-// fullScript: register, log in, create a character, enter, walk to a
-// spawn circle, attack the nearest monster, die, respawn, drop the
-// connection and resume. When registration is rate limited the script
-// continues with fallback (a pool account), if given.
-func fullScript(ctx context.Context, e *env, s *session, register bool, fallback func() (poolAccount, bool)) (scriptResult, error) {
+// fullScript: log in, create a character, enter, walk to a spawn circle,
+// attack the nearest monster, die, respawn, drop the connection and resume.
+// The account must already exist: bot accounts are made through the GM
+// interface only (P2-B17: player registration refuses bot_ names).
+func fullScript(ctx context.Context, e *env, s *session) (scriptResult, error) {
 	var r scriptResult
-	if register {
-		if err := scriptRegister(ctx, s, &r, fallback); err != nil {
-			return r, err
-		}
-	}
 	if err := setup(ctx, s, false, s.cfg.seed); err != nil {
 		return r, err
 	}
@@ -105,26 +98,6 @@ func fullScript(ctx context.Context, e *env, s *session, register bool, fallback
 	r.PositionKeptMm = dist(before, s.st.pos)
 	r.NonLagRejections = rejections(s)
 	return r, nil
-}
-
-// scriptRegister registers the session's account; on the per-IP hourly
-// limit it switches to a fallback account.
-func scriptRegister(ctx context.Context, s *session, r *scriptResult, fallback func() (poolAccount, bool)) error {
-	err := s.register(ctx)
-	switch code := errCode(err); {
-	case err == nil:
-		r.Registered = true
-	case code == pb.ErrorCode_ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED || code == pb.ErrorCode_ERROR_CODE_AUTH_IP_RATE_LIMITED:
-		r.RegisterLimited = true
-		a, ok := fallback()
-		if !ok {
-			return fmt.Errorf("注册限流且没有备用账号：%w", err)
-		}
-		*s = *newSession(s.cfg, a, s.stats)
-	default:
-		return fmt.Errorf("注册：%w", err)
-	}
-	return nil
 }
 
 // scriptPlay walks to a spawn circle, hunts until three hits landed, keeps
