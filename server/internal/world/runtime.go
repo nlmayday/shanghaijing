@@ -296,6 +296,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		return nil, err
 	}
 	guard, sess, respawn, attrP := r.guard, r.session, r.respawn, r.bundle.Attr.Params
+	hpRegen := scene.HPRegen{Delay: r.rt.HPRegenDelay, Interval: r.rt.HPRegenInterval, Field: r.rt.HPRegenField,
+		SafeZone: r.rt.HPRegenSafeZone}
 	size := geom.Pt(sp.terrain.Size())
 	return scene.New(sp.terrain, scene.Config{
 		MapID: string(sp.mapID), Guard: &guard, Telemetry: out.telemetry, Downlink: out.downlink,
@@ -303,7 +305,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Sync: wsync.Config{MapID: string(sp.mapID), Instance: string(sp.instance), ContentHash: sp.hash, TickHz: uint32(r.rt.TickHz),
 			BudgetBytes: r.budget},
 		Attr: &attrP, Skills: cast.New(r.book, cast.Config{DebugUnlock: r.debug}),
-		Resolver: res, Session: &sess, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
+		Resolver: res, Session: &sess, HPRegen: &hpRegen, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer,

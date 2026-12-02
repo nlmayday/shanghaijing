@@ -17,7 +17,9 @@ properties:
       world_runtime.mob_spread_slots, world_runtime.mob_spread_ring_bps,
       world_runtime.body_radius_m, world_runtime.body_radius_monster_m, world_runtime.cast_input_buffer_ms,
       world_runtime.dev_downlink_tick_budget_bytes, world_runtime.gm_spawn_max_count, world_runtime.gm_spawn_tuning_alive_max,
-      world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp, world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp]
+      world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp, world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp,
+      world_runtime.hp_regen_delay_ms, world_runtime.hp_regen_per_s_bps, world_runtime.hp_regen_safe_zone_per_s_bps,
+      world_runtime.hp_regen_interval_ms]
     properties:
       world_runtime.tick_hz:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/hz
@@ -110,4 +112,17 @@ properties:
         properties: {value: {minimum: 1}}
       world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/ratio_fp
+        properties: {value: {minimum: 1}}
+      # 脱战生命回复（DEC-2026-169）。占位：最后一次战斗行为后的延迟（毫秒，可为 0）、野外与安全区每秒回复生命上限的万分比（0–10000）、结算一跳的间隔（毫秒，至少 1）。
+      world_runtime.hp_regen_delay_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 0}}
+      world_runtime.hp_regen_per_s_bps:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/bps
+        properties: {value: {maximum: 10000}}
+      world_runtime.hp_regen_safe_zone_per_s_bps:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/bps
+        properties: {value: {maximum: 10000}}
+      world_runtime.hp_regen_interval_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
         properties: {value: {minimum: 1}}

@@ -76,6 +76,9 @@ type Config struct {
 	// Session is the player combat state windows (combat_rules
 	// out_of_combat_ms, P1-A11); nil keeps no combat state.
 	Session *session.Rules
+	// HPRegen is the out-of-combat HP recovery (DEC-2026-169,
+	// world_runtime.hp_regen_*); nil regenerates no HP.
+	HPRegen *HPRegen
 	// CombatScene is the scene modifier row of hits that do not involve
 	// two players (combat_rules.scene_modifiers); empty is PVE.
 	CombatScene combat.SceneType

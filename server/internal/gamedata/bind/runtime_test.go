@@ -29,7 +29,9 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 		BodyRadius: 500, BodyRadiusMonster: 500, // body radii: DEC-2026-141③ placeholders
 		// P1-S07 feel and dev tuning placeholders (ISS-171).
 		CastInputBuffer: 150, DevDownlinkTickBudgetBytes: 4096, GMSpawnMaxCount: 50, GMSpawnAliveMax: 60,
-		GMRespawnScaleMin: 500, GMRespawnScaleMax: 100000}); rt != want {
+		GMRespawnScaleMin: 500, GMRespawnScaleMax: 100000,
+		// DEC-2026-169 out-of-combat HP recovery placeholders.
+		HPRegenDelay: 5000, HPRegenInterval: 1000, HPRegenField: 200, HPRegenSafeZone: 500}); rt != want {
 		t.Errorf("world runtime %+v, want %+v", rt, want)
 	}
 

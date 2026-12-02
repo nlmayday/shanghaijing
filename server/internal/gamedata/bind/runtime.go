@@ -75,6 +75,15 @@ type WorldRuntime struct {
 	GMSpawnAliveMax            int64
 	GMRespawnScaleMin          num.RatioFP
 	GMRespawnScaleMax          num.RatioFP
+	// Out-of-combat HP recovery (DEC-2026-169), all placeholders:
+	// HPRegenDelay (world_runtime.hp_regen_delay_ms) after the latest combat
+	// event, HPRegenField (hp_regen_per_s_bps) and HPRegenSafeZone
+	// (hp_regen_safe_zone_per_s_bps) of HP_MAX a second, paid every
+	// HPRegenInterval (hp_regen_interval_ms).
+	HPRegenDelay    num.Millis
+	HPRegenInterval num.Millis
+	HPRegenField    num.BPS
+	HPRegenSafeZone num.BPS
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -231,10 +240,14 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		BodyRadiusMonster: p.metres("world_runtime.body_radius_monster_m"),
 	}
 	bindFeel(p, &out)
+	bindHPRegen(p, &out)
 	if err := p.done(); err != nil {
 		return WorldRuntime{}, err
 	}
 	if err := checkFeel(out); err != nil {
+		return WorldRuntime{}, err
+	}
+	if err := checkHPRegen(out); err != nil {
 		return WorldRuntime{}, err
 	}
 	if out.TickHz < 1 || out.ZoneQueueCap < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
@@ -273,6 +286,24 @@ func checkFeel(out WorldRuntime) error {
 		return fmt.Errorf("bind %s: feel and dev tuning out of range: buffer %d ms, dev budget %d bytes, GM spawn %d, alive %d, respawn scale %d..%d",
 			WorldRuntimeSet, out.CastInputBuffer, out.DevDownlinkTickBudgetBytes, out.GMSpawnMaxCount, out.GMSpawnAliveMax,
 			out.GMRespawnScaleMin, out.GMRespawnScaleMax)
+	}
+	return nil
+}
+
+// bindHPRegen reads the out-of-combat HP recovery keys of WORLD-RUNTIME-V1
+// (DEC-2026-169).
+func bindHPRegen(p *paramReader, out *WorldRuntime) {
+	out.HPRegenDelay = p.millis("world_runtime.hp_regen_delay_ms")
+	out.HPRegenInterval = p.millis("world_runtime.hp_regen_interval_ms")
+	out.HPRegenField = num.BPS(p.int("world_runtime.hp_regen_per_s_bps"))
+	out.HPRegenSafeZone = num.BPS(p.int("world_runtime.hp_regen_safe_zone_per_s_bps"))
+}
+
+func checkHPRegen(out WorldRuntime) error {
+	if out.HPRegenDelay < 0 || out.HPRegenInterval < 1 || out.HPRegenField < 0 || out.HPRegenField > num.BPSScale ||
+		out.HPRegenSafeZone < 0 || out.HPRegenSafeZone > num.BPSScale {
+		return fmt.Errorf("bind %s: HP regeneration out of range: delay %d ms, interval %d ms, field %d bps, safe zone %d bps (0..%d)",
+			WorldRuntimeSet, out.HPRegenDelay, out.HPRegenInterval, out.HPRegenField, out.HPRegenSafeZone, num.BPSScale)
 	}
 	return nil
 }

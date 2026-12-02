@@ -45,3 +45,8 @@ params:
   world_runtime.gm_spawn_tuning_alive_max: {type: _count, value: 60}
   world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp: {type: _ratio_fp, value: 500}
   world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp: {type: _ratio_fp, value: 100000}
+  # 占位（DEC-2026-169）。
+  world_runtime.hp_regen_delay_ms: {type: _ms, value: 5000}
+  world_runtime.hp_regen_per_s_bps: {type: _bps, value: 200}
+  world_runtime.hp_regen_safe_zone_per_s_bps: {type: _bps, value: 500}
+  world_runtime.hp_regen_interval_ms: {type: _ms, value: 1000}

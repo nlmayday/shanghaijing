@@ -77,6 +77,7 @@ func (s *Scene) attrSync(t zone.Tick, e *entity.Entity, old *[attr.NumStats]int6
 // (02_requirements/05 §2.1, regen_in_combat true), living entities only.
 // It runs when a tick begins, before its commands, as the timeline
 // kernel restores before its casts (P1-A09 runtime and kernel agree).
+// Players out of combat also regenerate HP here (regenHP, DEC-2026-169).
 func (s *Scene) regen(t zone.Tick) {
 	elapsed := t.At - s.regenAt
 	if !s.regenSeen {
@@ -88,7 +89,9 @@ func (s *Scene) regen(t zone.Tick) {
 	}
 	mpMax, _ := attr.StatMPMax.Index()
 	rate, _ := attr.StatMPRegen.Index()
+	hpMax, _ := attr.StatHPMax.Index()
 	for _, e := range s.ents.All() {
+		s.regenHP(e, elapsed, e.Stats.Values[hpMax])
 		if !e.Alive {
 			continue
 		}

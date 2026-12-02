@@ -31,8 +31,17 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 25 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173)
-		t.Errorf("%d keys, want 25: %v", len(got), got)
+	if len(got) != 29 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173), HP regen x4 (DEC-2026-169)
+		t.Errorf("%d keys, want 29: %v", len(got), got)
+	}
+	// Out-of-combat HP recovery (DEC-2026-169), all placeholders: 5 s after
+	// the last combat event, 2% a second, 5% in a camp safe zone, one-second
+	// pulses.
+	for k, v := range map[string]int64{"world_runtime.hp_regen_delay_ms": 5000, "world_runtime.hp_regen_per_s_bps": 200,
+		"world_runtime.hp_regen_safe_zone_per_s_bps": 500, "world_runtime.hp_regen_interval_ms": 1000} {
+		if n, ok := got[k].(int64); !ok || n != v {
+			t.Errorf("%s = %v, want %d", k, got[k], v)
+		}
 	}
 	// Monster AI (DEC-2026-136①): the first three are design values (10§4:
 	// aggro decay 2% per second, switch hysteresis 10%, leash return after 3 s);
