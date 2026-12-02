@@ -304,3 +304,9 @@
 | 2026-12-02 | D/F 线（技能详情文案键，剑修 8 个） | **技能提示的描述与附加效果摘要文案键**（配置 `data/config/skill/skills.yaml`；请前端写进 `zh-CN.ts`，短句即可，不写死数值，数值看提示里服务端下发的字段）。**描述**沿用技能配置已有的 `desc_key`（服务端填进 `SkillDisplay.description_key`），这 8 个键 `zh-CN.ts` 里已有中文，可按下面要点复核：`loc.skill.qmj_a0.desc`（近身单体普攻）、`loc.skill.qmj_a1.desc`（向前扇形斩击，冷却短，可侧移躲开）、`loc.skill.qmj_a2.desc`（向前突进攻击路径上的敌人，带护盾与短暂霸体；不能穿墙，落空失去进场机会）、`loc.skill.qmj_a3.desc`（大范围扇形横扫，打多个目标更划算）、`loc.skill.qmj_s1.desc`（蓄力重击单体，有明显预警、可被打断）、`loc.skill.qmj_s2.desc`（突进到带破绽的目标身边斩击）、`loc.skill.qmj_q1.desc`（消耗剑气，伤害身边一圈敌人）、`loc.skill.qmj_q2.desc`（在指定位置布剑阵，持续伤害阵中敌人，前摇长）。**附加效果摘要**是新列 `effect_summary_key`（服务端填进 `SkillDisplay.effect_summary_key`，空串不显示该行；其余门派暂未录，为空），8 个新键与建议要点：`loc.skill.qmj_a0.effect`（无附加效果；出手间隔随攻速缩短）、`loc.skill.qmj_a1.effect`（范围伤害，不带控制）、`loc.skill.qmj_a2.effect`（突进后获得护盾与短暂霸体；对玩家时护盾减半）、`loc.skill.qmj_a3.effect`（有目标上限；只命中一个目标时伤害降低）、`loc.skill.qmj_s1.effect`（目标有破绽时消耗破绽，伤害提高）、`loc.skill.qmj_s2.effect`（只能对带破绽的目标施放；不能连续刷新）、`loc.skill.qmj_q1.effect`（没有剑气时伤害降低；只命中一个目标时伤害降低）、`loc.skill.qmj_q2.effect`（剑阵持续数秒，每秒造成伤害；持续伤害不暴击、不吸血，离开阵范围即可躲开） | 待处理 |
 
 进度（2026-12-02，画面比例基准，用户定照 mir3 原型）：世界改固定像素（角色约 66 像素，1920×1080 视野约 44×49 米），比 1920×1080 大的窗口以它的视野为上限框、框外遮罩且不画实体；HUD 与窗口式面板改固定 CSS 像素（自身框 280×78、目标框 340、小地图 140、聊天 360×160、技能格 46 间距 3、系统按钮 44×36、最小可点 28），尺寸与实测见 `docs/architecture/world-projection.md` 第 6 节。
+
+待办（2026-12-02 收工时记，明天由总指挥安排）：
+- **DRIFT 4.4 米复现**：全量 e2e（对 53841754）里 p1/2-solo 第 6 步“WASD 来回走 20 秒”出现一次纠正 `{"tick":1838,"reason":"DRIFT","errorM":4.446,"action":"snap"}`。“施法当移动锁”已修并部署（ee005784），这次是新的。下一步：部署后单独重跑这一条，导出纠正记录与同时段事件序列（moveLockSync、castStarted、受击、位置纠正），交后端对照 tick 1838 附近服务端的位置推进。
+- **重跑**：p1/3-duo 第 13 步“甲乙合打同一只怪”（页面中途被关，疑似连带）与 tests/training.spec.ts 练功点截图（4 分钟超时），部署 61cd5116 后重跑看原因。
+- **已修待验**：登录标志区预留（831d7094）修了 1280×720 面板出底与 4 条登录布局用例，部署后全量 e2e 确认；account-shots 对本地开发服务会卡在启动检查，只对开发机跑。
+- **小尾巴**：样张页五态规则放宽后（FRONTEND_BACKEND §3），Gallery.test 仍要求每个样张 ≥5 态，下次动样张时改；2520×1080 遮挡测量并进大屏遮罩测试；版本号被切在开发预览没复现，开发机上看一眼。
