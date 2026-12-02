@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import { t } from "../i18n";
+import { PanelCorners } from "./PanelCorners";
 import { StateView } from "./StateView";
 import type { ViewState } from "./types";
 import "./panel.css";
@@ -26,6 +27,7 @@ export function Panel(props: PanelProps): ReactElement {
       <div className="ui-panel__body">
         <StateView state={props}>{children}</StateView>
       </div>
+      <PanelCorners />
     </section>
   );
 }

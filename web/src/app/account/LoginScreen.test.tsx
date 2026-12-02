@@ -333,11 +333,11 @@ describe("登录页版式（概念图结构）", () => {
 });
 
 describe("登录页只加载一张背景图", () => {
-  it("渲染后引用的图片资源 ID 只有登录主视觉（标志图到了再加）", () => {
+  it("渲染后引用的图片资源 ID 只有登录主视觉与标志图（登录与注册一样）", () => {
     setup({});
-    const ids = [...document.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"));
-    expect(ids).toEqual(["UI_LOGIN_KEYART_ILLUST_V001"]);
+    const ids = [...document.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id")).sort();
+    expect(ids).toEqual(["UI_LOGIN_KEYART_ILLUST_V001", "UI_LOGO_DEFAULT_EMBLEM_V002"].sort());
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
-    expect([...document.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"))).toEqual(["UI_LOGIN_KEYART_ILLUST_V001"]);
+    expect([...document.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id")).sort()).toEqual(["UI_LOGIN_KEYART_ILLUST_V001", "UI_LOGO_DEFAULT_EMBLEM_V002"].sort());
   });
 });

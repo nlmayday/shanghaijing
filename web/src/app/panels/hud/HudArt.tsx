@@ -7,21 +7,21 @@ import type { SystemId } from "./hud-system-icons";
 import type { HudIconRenderer } from "./hud-types";
 
 export const HUD_ART = {
-  avatarRing: rid("UI_AVATARRING_DEFAULT_DECOR_V001"),
-  minimapRing: rid("UI_MINIMAPRING_DEFAULT_DECOR_V001"),
-  arcEnd: rid("UI_ARCEND_DEFAULT_DECOR_V001"),
-  panelCorner: rid("UI_PANELCORNER_DEFAULT_DECOR_V001"),
+  avatarRing: rid("UI_PORTRAIT_C_DECOR_V002"),
+  minimapRing: rid("UI_MINIMAP_C_DECOR_V002"),
+  arcEnd: rid("UI_ACTIONBAREND_C_DECOR_V002"),
+  panelCorner: rid("UI_CORNER_C_DECOR_V002"),
 } as const;
 
 export const SYSTEM_ICON_ART: Readonly<Record<SystemId, ResourceId>> = {
-  "sys-character": rid("UI_SYSCHARACTER_DEFAULT_ICON_V001"),
-  "sys-bag": rid("UI_SYSBAG_DEFAULT_ICON_V001"),
-  "sys-skills": rid("UI_SYSSKILLS_DEFAULT_ICON_V001"),
-  "sys-quest": rid("UI_SYSQUEST_DEFAULT_ICON_V001"),
-  "sys-sect": rid("UI_SYSSECT_DEFAULT_ICON_V001"),
-  "sys-friends": rid("UI_SYSFRIENDS_DEFAULT_ICON_V001"),
-  "sys-shop": rid("UI_SYSSHOP_DEFAULT_ICON_V001"),
-  settings: rid("UI_SYSSETTINGS_DEFAULT_ICON_V001"),
+  "sys-character": rid("UI_SYSCHAR_C_ICON_V002"),
+  "sys-bag": rid("UI_SYSBAG_C_ICON_V002"),
+  "sys-skills": rid("UI_SYSSKILL_C_ICON_V002"),
+  "sys-quest": rid("UI_SYSQUEST_C_ICON_V002"),
+  "sys-sect": rid("UI_SYSGUILD_C_ICON_V002"),
+  "sys-friends": rid("UI_SYSFRIEND_C_ICON_V002"),
+  "sys-shop": rid("UI_SYSSHOP_C_ICON_V002"),
+  settings: rid("UI_SYSSETTINGS_C_ICON_V002"),
 };
 
 export interface HudArtProps {

@@ -1,10 +1,15 @@
 import type { ReactElement } from "react";
+import { rid } from "../../assets/manifest";
 import { t } from "../../i18n";
+import { ArtImage } from "../../ui/ArtImage";
 
-// 登录与启动检查顶部居中的标志区：金色宋体标题。
+export const LOGIN_LOGO_ID = rid("UI_LOGO_DEFAULT_EMBLEM_V002");
+
+// 登录、注册与启动检查顶部居中的标志区：标志图（V002）到了就显示图，没到时显示金色宋体标题兜底。
 export function AccountBrand(): ReactElement {
   return (
     <div className="acct-brand">
+      <ArtImage id={LOGIN_LOGO_ID} className="acct-brand__logo" />
       <h1 className="acct-title">{t("loc.ui.login.title")}</h1>
     </div>
   );
