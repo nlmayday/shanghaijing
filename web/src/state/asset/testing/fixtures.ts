@@ -21,14 +21,25 @@ import { AssetOperation, Binding, ContainerKind, ItemLocation } from "../../../g
 import type { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import type { KnownPayload } from "../../../net";
 
-export function container(kind: ContainerKind, id: string, capacity: number, itemIds: readonly string[], version = 1n, equipSlots: readonly string[] = []): ContainerView {
-  return create(ContainerViewSchema, {
+export function container(
+  kind: ContainerKind,
+  id: string,
+  capacity: number,
+  itemIds: readonly string[],
+  version = 1n,
+  equipSlots: readonly string[] = [],
+  extra: MessageInitShape<typeof ContainerViewSchema> = {},
+): ContainerView {
+  const init: MessageInitShape<typeof ContainerViewSchema> = {
     kind,
     containerId: id,
     capacity,
     version,
     slots: itemIds.map((itemId, slot) => ({ slot, itemId, equipSlot: kind === ContainerKind.EQUIPPED ? (equipSlots[slot] ?? `slot_${slot}`) : "" })),
-  });
+  };
+  const base = create(ContainerViewSchema, init);
+  const more = create(ContainerViewSchema, extra);
+  return { ...base, capacitySources: more.capacitySources, nextExpansion: more.nextExpansion, capacityLimit: more.capacityLimit };
 }
 
 export function instance(id: string, over: MessageInitShape<typeof ItemInstanceViewSchema> = {}): ItemInstanceView {

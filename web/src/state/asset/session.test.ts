@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { AssetQueryStatus, AssetResult, AssetResultQueryReplySchema, type AssetCommand } from "../../gen/shj/v1/asset_pb";
+import { AssetQueryStatus, AssetResult, AssetViewKind, AssetResultQueryReplySchema, type AssetCommand } from "../../gen/shj/v1/asset_pb";
 import { ItemDiscardSchema } from "../../gen/shj/v1/asset_commands_pb";
 import { AssetOperation, ContainerKind } from "../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
@@ -252,6 +252,37 @@ describe("待处理锁定", () => {
     expect(session.submit(discard("eq-1", "sell:eq-1"))).toBe("blocked-target");
     net.deliver(resultPayload(rejected("a-1", ErrorCode.ASSET_ITEM_LOCKED)), "a-1");
     expect(session.isTargetBusy("eq-1")).toBe(false);
+  });
+
+  it("服务端清标记：带 views 的结果以 pending_cleared 为准，客户端不自己清（S07b）", () => {
+    const { net, session } = setup();
+    net.deliver(syncPayload(sync({ full: false, pending: [mark("a-1", AssetOperation.ITEM_DISCARD, ["eq-1"])] })));
+    session.submit(discard("eq-1"));
+    // 结果带 views 但没列 a-1：标记保留（服务端没说清）。
+    net.deliver(resultPayload(result("a-1", AssetResult.SUCCESS, { views: sync({ full: false }) })), "a-1");
+    expect(session.get().assets.pendingMarks.has("a-1")).toBe(true);
+    // 服务端列出 a-1：清掉。
+    net.deliver(syncPayload(sync({ full: false, pendingCleared: ["a-1"] })));
+    expect(session.get().assets.pendingMarks.has("a-1")).toBe(false);
+  });
+
+  it("没带 views 的结果仍按 request_id 清标记（兜底）", () => {
+    const { net, session } = setup();
+    net.deliver(syncPayload(sync({ full: false, pending: [mark("a-1", AssetOperation.ITEM_DISCARD, ["eq-1"])] })));
+    session.submit(discard("eq-1"));
+    net.deliver(resultPayload(rejected("a-1", ErrorCode.ASSET_ITEM_LOCKED)), "a-1");
+    expect(session.get().assets.pendingMarks.has("a-1")).toBe(false);
+  });
+
+  it("整份视图只替换 kinds_included 列出的种类，恢复标记也以它为准（S07b）", () => {
+    const { net, session } = setup();
+    session.requestView();
+    const id = net.sentOf("assetViewRequest")[1]?.requestId;
+    // 请求的是全部种类，但服务端只列钱包：容器保留；pending 不在列，不恢复命令。
+    net.deliver(syncPayload(sync({ full: true, kindsIncluded: [AssetViewKind.WALLETS], wallets: [wallet("lingshi", 5n, 9n)], pending: [mark("z-9", AssetOperation.ITEM_DISCARD, ["eq-1"])] })), id);
+    expect(walletOf(session.get().assets, "lingshi")?.balance).toBe(5n);
+    expect(containerEntries(session.get().assets, ContainerKind.BAG)).toHaveLength(2);
+    expect(session.get().assets.pendingMarks.size).toBe(0);
   });
 
   it("状态层没有本地写资产的入口", () => {

@@ -18,7 +18,7 @@ import { ConnectedBagWindow } from "./ConnectedBagWindow";
 
 afterEach(cleanup);
 
-const CATALOG: BagCatalog = { name: (k) => `名:${k}`, stackCategory: () => "material", stackQuality: () => "fan" };
+const CATALOG: BagCatalog = { name: (k) => `名:${k}` };
 
 const claims = () =>
   create(PendingClaimViewSchema, {

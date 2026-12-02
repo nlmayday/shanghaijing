@@ -77,6 +77,21 @@ function without<T>(base: ReadonlyMap<string, T>, ids: readonly string[]): Map<s
   return next;
 }
 
+/** 服务端已结束的命令：删掉标记，并去掉实例、堆叠上同一 request_id 的待处理标记（只在这里清，不改数量与位置）。 */
+function clearPending(state: AssetState, requestIds: readonly string[]): AssetState {
+  if (requestIds.length === 0) return state;
+  const cleared = new Set(requestIds);
+  const items = [...state.items.values()].filter((i) => cleared.has(i.pendingRequestId));
+  const stacks = [...state.stacks.values()].filter((s) => cleared.has(s.pendingRequestId));
+  if (items.length === 0 && stacks.length === 0 && !requestIds.some((id) => state.pendingMarks.has(id))) return state;
+  return {
+    ...state,
+    pendingMarks: without(state.pendingMarks, requestIds),
+    items: overlay(state.items, items.map((i) => ({ ...i, pendingRequestId: "" })), (i) => i.instanceId),
+    stacks: overlay(state.stacks, stacks.map((s) => ({ ...s, pendingRequestId: "" })), (s) => s.stackId),
+  };
+}
+
 function applyFull(state: AssetState, sync: AssetViewSync, kinds: ReadonlySet<AssetViewKind>): AssetState {
   const has = (k: AssetViewKind): boolean => kinds.has(k);
   const fresh = <T>(list: readonly T[], idOf: (v: T) => string): Map<string, T> => overlay(new Map<string, T>(), list, idOf);
@@ -97,7 +112,7 @@ function applyFull(state: AssetState, sync: AssetViewSync, kinds: ReadonlySet<As
 
 function applyDelta(state: AssetState, sync: AssetViewSync): AssetState {
   const removed = sync.removedItemIds;
-  return {
+  const merged: AssetState = {
     ...state,
     containers: overlay(state.containers, sync.containers, (c) => c.containerId, ver),
     items: without(overlay(state.items, sync.items, (i) => i.instanceId, ver), removed),
@@ -109,30 +124,33 @@ function applyDelta(state: AssetState, sync: AssetViewSync): AssetState {
     settings: sync.settings ?? state.settings,
     configHash: sync.configHash === "" ? state.configHash : sync.configHash,
   };
+  return clearPending(merged, sync.pendingCleared);
+}
+
+/** 整份视图实际替换的种类：以服务端的 kinds_included 为准；旧服务端没给时才退回当初请求的种类（空＝全部）。 */
+export function replacedKinds(sync: AssetViewSync, requested: readonly AssetViewKind[] = []): readonly AssetViewKind[] {
+  if (sync.kindsIncluded.length > 0) return sync.kindsIncluded;
+  return requested.length === 0 ? ALL_VIEW_KINDS : requested;
 }
 
 /**
- * 应用一条服务端视图。full = true 时，kinds 是当初请求的种类（空或不给＝全部），这些种类整体替换；
- * full = false 时按 ID 覆盖，removed_item_ids 删除。
+ * 应用一条服务端视图。full = true 时只替换 sync.kinds_included 列出的种类（没列出的保持原样；
+ * 字段为空的旧服务端退回 requested，空＝全部）；full = false 时按 ID 覆盖，removed_item_ids 删除。
+ * 两种都按 pending_cleared 清待处理标记（服务端是清除的唯一来源）。
  */
-export function applyAssetViewSync(state: AssetState, sync: AssetViewSync, kinds: readonly AssetViewKind[] = []): AssetState {
+export function applyAssetViewSync(state: AssetState, sync: AssetViewSync, requested: readonly AssetViewKind[] = []): AssetState {
   if (!sync.full) return Object.freeze(applyDelta(state, sync));
-  const set = new Set(kinds.length === 0 ? ALL_VIEW_KINDS : kinds);
-  return Object.freeze(applyFull(state, sync, set));
+  const full = applyFull(state, sync, new Set(replacedKinds(sync, requested)));
+  return Object.freeze(clearPending(full, sync.pendingCleared));
 }
 
-/** 命令有了最终结果：服务端已清掉它的待处理标记，这里同步去掉同一 request_id 的标记（不改任何数量与位置）。 */
+/**
+ * 兜底：命令有了最终结果但服务端回复没带 views（没有 pending_cleared 可依）时，按 request_id 清待处理标记。
+ * 回复带 views 时不用它，清除以服务端的 pending_cleared 为准。
+ */
 export function clearPendingOf(state: AssetState, requestId: string): AssetState {
-  const marked = state.pendingMarks.has(requestId);
-  const items = [...state.items.values()].filter((i) => i.pendingRequestId === requestId);
-  const stacks = [...state.stacks.values()].filter((s) => s.pendingRequestId === requestId);
-  if (!marked && items.length === 0 && stacks.length === 0) return state;
-  return Object.freeze({
-    ...state,
-    pendingMarks: without(state.pendingMarks, [requestId]),
-    items: overlay(state.items, items.map((i) => ({ ...i, pendingRequestId: "" })), (i) => i.instanceId),
-    stacks: overlay(state.stacks, stacks.map((s) => ({ ...s, pendingRequestId: "" })), (s) => s.stackId),
-  });
+  const next = clearPending(state, [requestId]);
+  return next === state ? state : Object.freeze(next);
 }
 
 export const isLoaded = (state: AssetState, kind: AssetViewKind): boolean => state.loaded.has(kind);

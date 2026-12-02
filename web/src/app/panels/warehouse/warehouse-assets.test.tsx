@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AssetResult, AssetViewKind } from "../../../gen/shj/v1/asset_pb";
-import { AssetOperation, Binding, ContainerKind, ItemLocation } from "../../../gen/shj/v1/asset_types_pb";
+import { AssetOperation, Binding, CapacitySourceKind, ContainerKind, ExpansionKind, ItemLocation } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { sequentialRequestIds } from "../../../net/request-id";
 import { createFakeClock } from "../../../net/testing/fake-clock";
@@ -16,7 +16,7 @@ import { warehouseViewsFromAssets } from "./warehouse-assets";
 
 afterEach(cleanup);
 
-const CATALOG: BagCatalog = { name: (k) => `名:${k}`, stackCategory: () => "material", stackQuality: () => "fan" };
+const CATALOG: BagCatalog = { name: (k) => `名:${k}` };
 const notBusy = () => false;
 
 const view = () =>
@@ -45,6 +45,22 @@ describe("仓库视图由资产状态层填充", () => {
       ["eq-1", false],
       ["st-1", true],
     ]);
+  });
+
+  it("仓库容量来源与下一次扩容取自服务端（S07b）：角色仓库按境界突破加格，账号仓库付费余量", () => {
+    const wh = sync({
+      full: true,
+      containers: [
+        container(ContainerKind.BAG, "bag", 30, []),
+        container(ContainerKind.CHAR_WAREHOUSE, "wh-char", 50, [], 1n, [], { capacitySources: [{ kind: CapacitySourceKind.BASE, slots: 40 }, { kind: CapacitySourceKind.REALM_BREAKTHROUGH, slots: 10 }], nextExpansion: { kind: ExpansionKind.REALM_BREAKTHROUGH, node: 12, bonusSlots: 10 }, capacityLimit: 240 }),
+        container(ContainerKind.ACCOUNT_WAREHOUSE, "wh-acct", 40, [], 1n, [], { capacitySources: [{ kind: CapacitySourceKind.BASE, slots: 40 }], nextExpansion: { kind: ExpansionKind.PAID_CONVENIENCE, node: 0, bonusSlots: 40 }, capacityLimit: 80 }),
+      ],
+    });
+    const assets = applyAssetViewSync(EMPTY_ASSETS, wh);
+    const ch = warehouseViewsFromAssets(assets, "character", CATALOG, notBusy)?.warehouse.capacity;
+    expect(ch).toMatchObject({ total: 50, sources: [{ kind: "base", slots: 40 }, { kind: "realm", slots: 10 }], nextFreeExpandNode: 12, limit: 240 });
+    const ac = warehouseViewsFromAssets(assets, "account", CATALOG, notBusy)?.warehouse.capacity;
+    expect(ac).toMatchObject({ nextFreeExpandNode: null, nextExpansion: { kind: "paid", bonusSlots: 40 }, limit: 80 });
   });
 
   it("账号仓库页取账号仓库容器；待处理物品标 pending", () => {

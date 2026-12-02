@@ -18,7 +18,7 @@ import type { Clock, ConnectionState, DownlinkMessage, IntentIssue, KnownPayload
 import type { TimerId } from "../../net/connection";
 import type { AssetCommandSpec } from "./command";
 import { entryByRequestId, isActive, operationQuerying, phaseOfResult, targetBusy, type AssetSnapshot, type CommandEntry, type AssetLink, type SubmitOutcome } from "./table";
-import { applyAssetViewSync, clearPendingOf, EMPTY_ASSETS, type AssetState } from "./view";
+import { applyAssetViewSync, clearPendingOf, EMPTY_ASSETS, replacedKinds, type AssetState } from "./view";
 
 export type AssetNet = Pick<NetClient, "subscribeDownlink" | "subscribeIssues" | "subscribeState" | "getState"> & {
   sendIntent(payload: KnownPayload, requestId?: string): string;
@@ -125,7 +125,8 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
       else commit(viewed, s.snapshot.commands);
       return;
     }
-    const assets = clearPendingOf(viewed, r.requestId);
+    // 带 views 的结果由服务端的 pending_cleared 清标记；没带 views 时才兜底按 request_id 清。
+    const assets = r.views === undefined ? clearPendingOf(viewed, r.requestId) : viewed;
     if (entry === null || !isActive(entry)) return commit(assets, s.snapshot.commands);
     cancelRequery(r.requestId);
     if (phase !== "retryable") s.payloads.delete(r.requestId);
@@ -181,7 +182,7 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     const kinds = s.views.get(envelopeId) ?? [];
     s.views.delete(envelopeId);
     const assets = applyAssetViewSync(s.snapshot.assets, sync, kinds);
-    const marksReplaced = sync.full && (kinds.length === 0 || kinds.includes(AssetViewKind.PENDING_MARKS));
+    const marksReplaced = sync.full && replacedKinds(sync, kinds).includes(AssetViewKind.PENDING_MARKS);
     if (marksReplaced || sync.pending.length > 0) restoreMarks(assets);
     else commit(assets, s.snapshot.commands);
     if (sync.full) {

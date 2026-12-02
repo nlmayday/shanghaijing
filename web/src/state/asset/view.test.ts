@@ -68,4 +68,31 @@ describe("资产视图：快照与增量", () => {
     expect(s.pendingMarks.get("r-1")?.targetIds).toEqual(["eq-1"]);
     expect(isLoaded(s, AssetViewKind.PENDING_MARKS)).toBe(true);
   });
+
+  it("整份视图只替换 kinds_included 列出的种类，不看当初请求的种类（S07b）", () => {
+    const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
+    // 请求时给的是全部种类，但服务端这条只列了钱包：容器必须保留。
+    const next = applyAssetViewSync(base, sync({ full: true, kindsIncluded: [AssetViewKind.WALLETS], wallets: [wallet("lingshi", 50n, 9n)] }), [AssetViewKind.CONTAINERS, AssetViewKind.WALLETS]);
+    expect(walletOf(next, "lingshi")?.balance).toBe(50n);
+    expect(ids(next, ContainerKind.BAG)).toEqual(["eq-1", "st-1"]);
+  });
+
+  it("列出的种类即使为空也整体替换（PENDING_MARKS 为空＝没有进行中命令）", () => {
+    const base = applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, pending: [mark("r-1", AssetOperation.ITEM_DISCARD, ["eq-1"])] }));
+    const next = applyAssetViewSync(base, sync({ full: true, kindsIncluded: [AssetViewKind.PENDING_MARKS] }));
+    expect(next.pendingMarks.size).toBe(0);
+  });
+
+  it("pending_cleared：删掉对应的待处理标记与实例、堆叠上的待处理标记；增量里的 pending 只加不删", () => {
+    const base = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, pending: [mark("r-1", AssetOperation.ITEM_DISCARD, ["eq-1"]), mark("r-2", AssetOperation.ITEM_DISCARD, ["st-1"])], items: [instance("eq-1", { pendingRequestId: "r-1" })], stacks: [stack("st-1", 2n, { pendingRequestId: "r-2" })] }),
+    );
+    const next = applyAssetViewSync(base, sync({ full: false, pendingCleared: ["r-1"] }));
+    expect(next.pendingMarks.has("r-1")).toBe(false);
+    expect(next.pendingMarks.has("r-2")).toBe(true);
+    expect(next.items.get("eq-1")?.pendingRequestId).toBe("");
+    expect(next.stacks.get("st-1")?.pendingRequestId).toBe("r-2");
+    expect(base.pendingMarks.has("r-1")).toBe(true);
+  });
 });

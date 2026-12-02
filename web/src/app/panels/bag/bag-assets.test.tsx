@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AssetOperation, Binding, ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
+import { AssetOperation, Binding, CapacitySourceKind, ContainerKind, ExpansionKind, ItemClass, StackCategory } from "../../../gen/shj/v1/asset_types_pb";
 import { sequentialRequestIds } from "../../../net/request-id";
 import { createFakeClock } from "../../../net/testing/fake-clock";
 import { createAssetSession } from "../../../state/asset";
@@ -13,11 +13,7 @@ import { ConnectedBagWindow } from "./ConnectedBagWindow";
 
 afterEach(cleanup);
 
-const CATALOG: BagCatalog = {
-  name: (key) => `名:${key}`,
-  stackCategory: (templateId) => (templateId.startsWith("pill") ? "consumable" : "material"),
-  stackQuality: () => "fan",
-};
+const CATALOG: BagCatalog = { name: (key) => `名:${key}` };
 
 const notBusy = () => false;
 
@@ -33,16 +29,50 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
         full: true,
         containers: [container(ContainerKind.BAG, "bag", 30, ["st-2", "eq-1", "st-1"])],
         items: [instance("eq-1", { qualityId: "bao", locked: true, binding: Binding.UNBOUND })],
-        stacks: [stack("st-1", 12n, { templateId: "mat_herb" }), stack("st-2", 3n, { templateId: "pill_hp", binding: Binding.UNBOUND })],
+        stacks: [stack("st-1", 12n, { templateId: "mat_herb", category: StackCategory.MATERIAL, qualityId: "fan" }), stack("st-2", 3n, { templateId: "pill_hp", binding: Binding.UNBOUND, category: StackCategory.CONSUMABLE, qualityId: "ling" })],
       }),
     );
     const bag = bagViewFromAssets(assets, CATALOG, notBusy);
     expect(bag?.capacity).toMatchObject({ used: 3, total: 30 });
     expect(bag?.items.map((i) => [i.instanceId, i.name, i.quality, i.category, i.count, i.bound, i.locked])).toEqual([
-      ["st-2", "名:cfg.item.mat_herb", "fan", "consumable", 3, false, false],
+      ["st-2", "名:cfg.item.mat_herb", "ling", "consumable", 3, false, false],
       ["eq-1", "名:cfg.item.eq_sword", "bao", "equipment", 1, false, true],
       ["st-1", "名:cfg.item.mat_herb", "fan", "material", 12, true, false],
     ]);
+  });
+
+  it("兽魂实例（item_class）归“兽魂”品类，不再按装备显示；品阶与品类不靠目录（S07b）", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["so-1", "eq-1", "st-9"])], items: [instance("so-1", { itemClass: ItemClass.BEAST_SOUL, qualityId: "xian" }), instance("eq-1", { itemClass: ItemClass.EQUIPMENT })], stacks: [stack("st-9", 1n, { category: StackCategory.UNSPECIFIED, qualityId: "" })] }),
+    );
+    const bag = bagViewFromAssets(assets, CATALOG, notBusy);
+    expect(bag?.items.map((i) => [i.instanceId, i.category, i.quality])).toEqual([
+      ["so-1", "soul", "xian"],
+      ["eq-1", "equipment", "ling"],
+      ["st-9", "material", "fan"],
+    ]);
+  });
+
+  it("容量来源、下一次扩容、总上限取自容器视图（S07b）；各项之和等于容量", () => {
+    const base = container(ContainerKind.BAG, "bag", 70, ["st-1"], 1n, [], {
+      capacitySources: [{ kind: CapacitySourceKind.BASE, slots: 60 }, { kind: CapacitySourceKind.REALM_BREAKTHROUGH, slots: 10 }],
+      nextExpansion: { kind: ExpansionKind.REALM_BREAKTHROUGH, node: 9, bonusSlots: 5 },
+      capacityLimit: 120,
+    });
+    const assets = applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, containers: [base], stacks: [stack("st-1", 1n)] }));
+    const cap = bagViewFromAssets(assets, CATALOG, notBusy)?.capacity;
+    expect(cap).toMatchObject({ used: 1, total: 70, sources: [{ kind: "base", slots: 60 }, { kind: "realm", slots: 10 }], nextFreeExpandNode: 9, limit: 120, nextExpansion: { kind: "realm", node: 9, bonusSlots: 5 } });
+  });
+
+  it("没有后续突破节点（付费或不再扩容）时免费扩容节点为 null；服务端没给来源的旧视图保持不显示", () => {
+    const paid = container(ContainerKind.BAG, "bag", 120, [], 1n, [], { capacitySources: [{ kind: CapacitySourceKind.BASE, slots: 120 }], nextExpansion: { kind: ExpansionKind.PAID_CONVENIENCE, node: 0, bonusSlots: 10 } });
+    const cap = bagViewFromAssets(applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, containers: [paid] })), CATALOG, notBusy)?.capacity;
+    expect(cap).toMatchObject({ nextFreeExpandNode: null, nextExpansion: { kind: "paid", bonusSlots: 10 } });
+    const old = container(ContainerKind.BAG, "bag", 30, []);
+    const oldCap = bagViewFromAssets(applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, containers: [old] })), CATALOG, notBusy)?.capacity;
+    expect(oldCap?.sources).toEqual([]);
+    expect(oldCap?.nextFreeExpandNode).toBeUndefined();
   });
 
   it("待处理的实例标为 pending（格子显示锁定角标）", () => {
