@@ -89,7 +89,8 @@
   ],
   "firstScreenImages": {
     "ids": [
-      "UI_LOGIN_KEYART_ILLUST_V001"
+      "UI_LOGIN_KEYART_ILLUST_V001",
+      "UI_LOGO_DEFAULT_EMBLEM_V002"
     ],
     "limitBytes": 409600,
     "enforce": true,

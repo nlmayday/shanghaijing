@@ -1,4 +1,5 @@
 import { createElement, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
+import { PanelCorners } from "./PanelCorners";
 import "./panel.css";
 
 type FrameTag = "div" | "section" | "li" | "header" | "aside";
@@ -19,5 +20,5 @@ export function Frame({ as = "div", variant = "solid", active = false, className
   const cls = ["ui-frame", variant === "glass" ? "ui-frame--glass" : variant === "login" ? "ui-frame--login" : null, active ? "ui-frame--active" : null, className ?? null]
     .filter((c): c is string => c !== null)
     .join(" ");
-  return createElement(as, { ...rest, className: cls }, children);
+  return createElement(as, { ...rest, className: cls }, children, createElement(PanelCorners, { key: "corners" }));
 }

@@ -1,0 +1,48 @@
+/* 面板角花图层：绝对定位在面板内，四个角各一张图（同一张图旋转 0/90/180/270 度）。图没到时整层为空。 */
+.ui-corners {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ui-corners__c {
+  position: absolute;
+  display: block;
+  width: var(--corner-art-size);
+  height: var(--corner-art-size);
+  object-fit: contain;
+}
+
+.ui-corners__c--tl {
+  top: calc(-1 * var(--corner-art-inset));
+  left: calc(-1 * var(--corner-art-inset));
+}
+
+.ui-corners__c--tr {
+  top: calc(-1 * var(--corner-art-inset));
+  right: calc(-1 * var(--corner-art-inset));
+  transform: rotate(90deg);
+}
+
+.ui-corners__c--br {
+  right: calc(-1 * var(--corner-art-inset));
+  bottom: calc(-1 * var(--corner-art-inset));
+  transform: rotate(180deg);
+}
+
+.ui-corners__c--bl {
+  bottom: calc(-1 * var(--corner-art-inset));
+  left: calc(-1 * var(--corner-art-inset));
+  transform: rotate(270deg);
+}
+
+/* 角花图到了：面板的 CSS 角线（::before/::after）让位。 */
+.ui-panel:has(> .ui-corners[data-corner-art="ready"])::before,
+.ui-panel:has(> .ui-corners[data-corner-art="ready"])::after,
+.ui-frame:has(> .ui-corners[data-corner-art="ready"])::before,
+.ui-frame:has(> .ui-corners[data-corner-art="ready"])::after,
+.hud-panel:has(> .ui-corners[data-corner-art="ready"])::before,
+.hud-panel:has(> .ui-corners[data-corner-art="ready"])::after {
+  display: none;
+}

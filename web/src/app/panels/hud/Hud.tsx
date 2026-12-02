@@ -7,6 +7,7 @@ import type { HudChatFeed, HudChatMessage } from "./chat-types";
 import { CycleIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
+import { PanelCorners } from "../../../ui/PanelCorners";
 import { HUD_ART, HudArt } from "./HudArt";
 import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
 import { hudShows, type HudElement } from "./hud-elements";
@@ -113,6 +114,7 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
         <section className="hud-panel hud-quest-panel" aria-label={th("loc.ui.hud.quest.title")}>
           <h2 className="hud-panel__title">{th("loc.ui.hud.quest.title")}</h2>
           {questTracker !== undefined ? <QuestTracker {...questTracker} /> : null}
+          <PanelCorners />
         </section>
       </Gate>
       <Gate on={shows("target") && view.target !== null} id="target">

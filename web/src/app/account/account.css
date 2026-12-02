@@ -277,6 +277,26 @@
   transform: none;
 }
 
+/* 标志图（UI_LOGO_DEFAULT_EMBLEM_V002）：图没到时只显示金色字；图到了盖掉金色字（标题保留给读屏）。 */
+.acct-brand__logo {
+  display: none;
+  width: var(--px-login-logo);
+  aspect-ratio: 1600 / 640;
+}
+
+.acct-brand__logo[data-asset-state="ready"] {
+  display: block;
+}
+
+.acct-brand:has(.acct-brand__logo[data-asset-state="ready"]) .acct-title {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .acct-group .acct-title {
   font-size: var(--font-login-brand);
   white-space: nowrap;

@@ -6,6 +6,7 @@ import { sectArt } from "../roster/sect-art";
 import { HudBar } from "./HudBar";
 import { targetDisplayName } from "./hud-model";
 import type { HudIconRenderer, HudTarget } from "./hud-types";
+import { HUD_ART, HudArt } from "./HudArt";
 import { StatusIcons } from "./StatusIcons";
 
 function TargetArt({ target }: { readonly target: HudTarget }): ReactElement | null {
@@ -77,6 +78,7 @@ export function TargetFrame({
           {Array.from(name)[0] ?? ""}
         </span>
         <TargetArt target={target} />
+        <HudArt id={HUD_ART.avatarRing} slot="avatar-ring" icon={icon} />
       </span>
       <div className="hud-target__main">
         <div className="hud-target__head">

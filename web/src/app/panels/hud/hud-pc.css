@@ -443,33 +443,44 @@
 
 .hud-dock__cloud {
   position: absolute;
-  bottom: calc(-4 * var(--u));
-  width: calc(32 * var(--u));
-  height: calc(24 * var(--u));
+  bottom: calc(-10 * var(--u));
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
   background: var(--pattern-hud-cloud);
 }
 
 .hud-dock__cloud[data-side="left"] {
-  left: calc(-10 * var(--u));
+  left: calc(-40 * var(--u));
 }
 
 .hud-dock__cloud[data-side="right"] {
-  right: calc(-10 * var(--u));
+  right: calc(-40 * var(--u));
   transform: scaleX(-1);
 }
 
-/* 技能格：键名在格内下沿居中。 */
+/* 技能格：键名在格内左上角；冷却秒数在格子正中、更大更醒目，两者不重叠。 */
 .hud-skill .hud-skill__key {
-  top: auto;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  left: calc(2 * var(--u));
   font-size: var(--fs-body);
-  text-align: center;
+  text-align: left;
 }
 
 .hud-skill[data-slot="basic"] .hud-skill__key {
   font-size: var(--fs-body);
+}
+
+.hud-skill .hud-skill__cd {
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-display);
+  line-height: 1;
+  pointer-events: none;
 }
 
 .hud-skill--empty .hud-skill__lock {
@@ -667,8 +678,8 @@
 .hud-sys__glyph {
   position: relative;
   display: inline-flex;
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
 }
 
 .hud-sys__glyph:has(.ui-icon[data-asset-state="ready"]) .hud-sys__icon {
@@ -689,8 +700,8 @@
 .hud-dock__corner {
   position: absolute;
   top: calc(-3 * var(--u));
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
   border-top: var(--border-thick) solid var(--c-hud-frame-bright);
   border-left: var(--border-thick) solid var(--c-hud-frame-bright);
 }
