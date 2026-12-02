@@ -84,6 +84,8 @@ type Machine struct {
 	dashes  []combat.Dash
 	dashers []*entity.Entity
 	stops   []entity.ID
+	// rangeErrs counts forecast ranges rules rejected (shown as 0, 0).
+	rangeErrs uint64
 }
 
 // New returns a machine over book.

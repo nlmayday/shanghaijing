@@ -38,8 +38,27 @@ func (s *Scene) refresh(t zone.Tick) {
 		}
 		if e.Kind == entity.Player {
 			s.attrSync(t, e, &old)
+			s.skillDamageSync(t, e)
 		}
 	}
+}
+
+// skillDamageSync tells the player, after the tick's AttributesSync, the
+// skills whose forecast damage range the new panel changed (SkillDamageSync,
+// same panel version), and keeps its skill view current so the snapshot and
+// the next SelfSkillsChanged carry the same ranges.
+func (s *Scene) skillDamageSync(t zone.Tick, e *entity.Entity) {
+	if s.cfg.Skills == nil || e.SkillView == nil {
+		return
+	}
+	ranges, next := s.cfg.Skills.DamageSync(e, e.SkillView)
+	if len(ranges) == 0 {
+		return
+	}
+	e.SkillView = next
+	msg := &pb.SkillDamageSync{Ranges: ranges, PanelVersion: e.Stats.PanelVersion}
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
+		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_SkillDamageSync{SkillDamageSync: msg}}})
 }
 
 // attrSync emits AttributesSync with the changed stats to the player only.
