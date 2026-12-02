@@ -32,6 +32,7 @@ import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
 import { resolveEntityName } from "./overhead-label";
 import { createEntitySync } from "./entity-sync";
+import type { LimitFilter } from "./limit-filter";
 import type { Palette } from "./palette";
 import { occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
 import renderConfig from "../render-config.json";
@@ -39,6 +40,7 @@ import { createUnitAnims, type ScreenDir } from "./unit-anims";
 import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
 
 const MM_PER_M = 1000;
+const ALWAYS: LimitFilter = () => true;
 /** 屏幕位移小于它不算在走（像素）。 */
 const MOVING_EPS_PX = 0.05;
 /** 不知道受击方向时向右推开。 */
@@ -109,6 +111,8 @@ export interface WorldEntitiesDeps {
   readonly overlay: Container;
   readonly loader: AssetLoader<LoadedSprite>;
   readonly palette: Palette;
+  /** 大屏上限框过滤（scene/limit-filter.ts）：框外的他人与怪物整个不画（身体、名字条、血条），也不能点选。 */
+  readonly inLimit?: () => LimitFilter;
 }
 
 const kindOf = (k: EntityKind): "player" | "monster" | "dummy" =>
@@ -235,11 +239,18 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null): void => {
     const nextPicks: PickCandidate[] = [];
     players.clear();
+    const inLimit = deps.inLimit?.() ?? ALWAYS;
     sync.forEach((id, view, e) => {
       const pose = store.sampleEntity(id, nowMs);
       const x = (pose?.position.xMm ?? e.position.xMm) / MM_PER_M;
       const y = (pose?.position.yMm ?? e.position.yMm) / MM_PER_M;
       const foot = place(view.actor.node, x, y);
+      const inside = inLimit(foot);
+      view.actor.setVisible(inside);
+      if (!inside) {
+        feet.delete(id);
+        return;
+      }
       const dir = screenDirOf(view, foot);
       if (e.kind === EntityKind.PLAYER) players.add(id);
       view.actor.setInfo(nameOf(e), e.hp, e.hpMax);

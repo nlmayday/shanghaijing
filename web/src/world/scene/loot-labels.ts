@@ -53,9 +53,10 @@ export function lootLabelOf(drop: LootDrop, nowMs: number, urgentWarnMs: number)
 }
 
 /** 要画的掉落：去掉到期的，按脚底屏幕 y 由远到近（近的后画、盖在上面）。 */
-export function visibleGroundLoot(drops: readonly GroundLoot[], nowMs: number): readonly GroundLoot[] {
+/** inLimit：大屏上限框过滤（scene/limit-filter.ts），框外的掉落不画光柱也不画标签。 */
+export function visibleGroundLoot(drops: readonly GroundLoot[], nowMs: number, inLimit: (p: { sx: number; sy: number }) => boolean = () => true): readonly GroundLoot[] {
   const sy = (d: GroundLoot): number => worldToScreen({ x: d.xM, y: d.yM }).sy;
-  return drops.filter((d) => nowMs < d.expiresAtMs).sort((a, b) => sy(a) - sy(b));
+  return drops.filter((d) => nowMs < d.expiresAtMs && inLimit(worldToScreen({ x: d.xM, y: d.yM }))).sort((a, b) => sy(a) - sy(b));
 }
 
 export interface LabelAnchor {

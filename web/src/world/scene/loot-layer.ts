@@ -26,6 +26,8 @@ export interface LootLayerDeps {
   /** 文字描边色（世界底色）。 */
   readonly strokeColor: number;
   readonly urgentWarnMs: number;
+  /** 大屏上限框过滤（scene/limit-filter.ts）：框外的掉落不画光柱与标签。 */
+  readonly inLimit?: () => (p: { sx: number; sy: number }) => boolean;
 }
 
 /** 指针在世界逻辑像素里的位置；不在画面上为 null。 */
@@ -124,7 +126,7 @@ export function createLootLayer(deps: LootLayerDeps): LootLayer {
   };
   return {
     frame(drops, nowMs, uiScale, pointer = null, focusId = null) {
-      const shown = visibleGroundLoot(drops, nowMs);
+      const shown = visibleGroundLoot(drops, nowMs, deps.inLimit?.());
       const hovered = hoveredLoot(drops, pointer, uiScale, nowMs);
       const keep = new Set(shown.map((d) => d.dropId));
       for (const id of [...nodes.keys()]) if (!keep.has(id)) drop(id);

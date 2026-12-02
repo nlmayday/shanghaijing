@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactEle
 import { panelForKey, type PanelId } from "../app/panels/panel-hotkeys";
 import type { HudMapShape } from "../app/panels/hud/hud-types";
 import type { DeviceSettingsStore } from "../app/panels/settings/settings-store";
-import { defaultWindowRect, designToViewport, type WindowId } from "../app/panels/window-layout";
+import { windowOrigin, type WindowId } from "../app/panels/window-layout";
 import type { BakedMap } from "./predict";
 
 const GameMapWindow = lazy(() => import("../app/panels/map/GameMapWindow"));
@@ -61,7 +61,7 @@ export interface GameWindowsProps {
   readonly accountLocal: DeviceSettingsStore;
 }
 
-const at = (id: WindowId): { x: number; y: number } => designToViewport(defaultWindowRect(id), { width: window.innerWidth, height: window.innerHeight });
+const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
 export function GameWindows({ state, bake, shape, readSelf, device, accountLocal }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;

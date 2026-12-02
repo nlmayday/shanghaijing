@@ -272,6 +272,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--world-stone-seam",
   "--world-tuft",
   "--world-unit",
+  "--world-veil",
   "--world-water",
   "--world-water-light",
   "--z-hud",

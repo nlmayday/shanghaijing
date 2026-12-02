@@ -9,7 +9,8 @@ import { TutorialOverlay } from "../panels/tutorial/TutorialOverlay";
 import type { MarkerProjector } from "../panels/tutorial/TutorialMarks";
 import { hudWhitelist, type TutorialHelpEntry, type TutorialStep, type TutorialView } from "../panels/tutorial/tutorial-model";
 import { placeholderForcedSteps } from "../panels/tutorial/tutorial-placeholder";
-import { activeFrame } from "../../world/camera-frame";
+import { worldScale } from "../../world/camera-frame";
+import renderConfig from "../../world/render-config.json";
 import { worldToScreen } from "../../world/projection";
 import { SAMPLE_MAP, SAMPLE_READY_VIEW } from "./gallery-hud-samples";
 import type { SampleState } from "./gallery-samples";
@@ -19,7 +20,6 @@ import type { SampleState } from "./gallery-samples";
 
 const noop = (): void => undefined;
 const telemetry = createBufferedTelemetry();
-const HUD_DESIGN_WIDTH = 1280;
 const NEW_ROLE_NODE = 1;
 
 /** 02_requirements/14 §7.2 的五步：取占位配置（合同前；每步放出的 HUD 元素由服务端随步骤下发）。 */
@@ -27,8 +27,9 @@ export const SAMPLE_FORCED_STEPS: readonly TutorialStep[] = placeholderForcedSte
 
 /** 示例镜头中心：样张角色站的位置（SAMPLE_READY_VIEW.selfPos），镜头跟着角色。 */
 const CAMERA = SAMPLE_READY_VIEW.selfPos;
-/** 世界画面逻辑像素到 HUD 设计单位（1280 宽）的比例。 */
-const PX_TO_U = HUD_DESIGN_WIDTH / activeFrame().width;
+/** 世界画面逻辑像素到 HUD 单位（固定像素，1 单位 = 1 CSS 像素）的比例：参照窗口下的世界缩放。 */
+const REF = renderConfig.camera.referenceWindow;
+const PX_TO_U = worldScale(REF.width, REF.height);
 
 /** 世界标记投影的示例：世界坐标（米）按镜头中心投影到屏幕（与世界层同一套等距投影），镜头动了重新投影。 */
 export const sampleProjectMarker: MarkerProjector = (pos) => {

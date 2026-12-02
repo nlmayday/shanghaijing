@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
-import { defaultWindowRect, HUD_DESIGN, WINDOW_IDS, WINDOW_MAY_COVER, type DesignRect } from "./window-layout";
+import { defaultWindowRect, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, type DesignRect } from "./window-layout";
 
 const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
   a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
 
-describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", () => {
+// 窗口式面板与 HUD 一样是固定 CSS 像素（画面比例基准，mir3 对照）：默认落点按真实窗口大小算，1920×1080 与 1280×720 都要避开 HUD。
+const VIEWS = [
+  { name: "1920×1080", width: 1920, height: 1080 },
+  { name: "1280×720", width: 1280, height: 720 },
+] as const;
+
+describe("固定像素：落点按真实窗口算", () => {
+  it("居中的窗口在 1920 宽里仍居中，背包仍贴着小地图左边；windowOrigin 取整", () => {
+    const view = { width: 1920, height: 1080 };
+    const map = defaultWindowRect("map", view);
+    expect(map.x + map.w / 2).toBe(960);
+    const minimap = placeRects(HUD_LAYOUT, 1920, 1080).find((h) => h.id === "minimap");
+    const bag = defaultWindowRect("bag", view);
+    expect(bag.x + bag.w).toBeLessThanOrEqual(minimap?.left ?? 0);
+    expect(minimap!.left - (bag.x + bag.w)).toBeLessThanOrEqual(16);
+    expect(windowOrigin("map", view)).toEqual({ x: Math.round(map.x), y: Math.round(map.y) });
+  });
+});
+
+describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (VIEW) => {
+  const HUD_DESIGN = VIEW;
+  const defaultWindowRectAt = (id: Parameters<typeof defaultWindowRect>[0]): DesignRect => defaultWindowRect(id, VIEW);
   const hud = placeRects(
     HUD_LAYOUT.filter((r) => r.transient !== true),
     HUD_DESIGN.width,
@@ -14,7 +35,7 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
 
   for (const id of WINDOW_IDS) {
     it(`${id}：整块在视口内，不压任何常驻 HUD 元素（自身状态及其下方的状态图标、目标框、小地图、技能栏、任务追踪；登记的例外除外）`, () => {
-      const r = defaultWindowRect(id);
+      const r = defaultWindowRectAt(id);
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.y).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(HUD_DESIGN.width);
@@ -37,15 +58,15 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
 
   it("任务窗口在任务追踪右边、自身状态列右边，不盖住追踪（WINDOW_IDS 含 quest，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("quest");
-    const r = defaultWindowRect("quest");
+    const r = defaultWindowRectAt("quest");
     const tracker = hud.find((h) => h.id === "quest-tracker");
     expect(r.x).toBeGreaterThanOrEqual(tracker?.right ?? Number.POSITIVE_INFINITY);
   });
 
   // 总指挥 2026-12-02：背包放在小地图与按钮列的左边、目标框下方，拿到从目标框下沿到技能栏上方的整段高度（格子区 1080 下至少 5 行、720 下至少 4 行）。
   it("背包在小地图左边、地图名牌下方，高度拿到整段；角色在左，两者不重叠", () => {
-    const bag = defaultWindowRect("bag");
-    const character = defaultWindowRect("character");
+    const bag = defaultWindowRectAt("bag");
+    const character = defaultWindowRectAt("character");
     expect(bag.x).toBeGreaterThan(character.x);
     expect(overlaps(bag, { left: character.x, top: character.y, right: character.x + character.w, bottom: character.y + character.h })).toBe(false);
     const minimap = hud.find((h) => h.id === "minimap");
@@ -54,19 +75,19 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
     expect(bag.x + bag.w).toBeLessThanOrEqual(minimap?.left ?? 0);
     expect(bag.y).toBeGreaterThanOrEqual(plate?.bottom ?? Number.POSITIVE_INFINITY);
     expect(bag.y + bag.h).toBeLessThanOrEqual(bar?.top ?? 0);
-    expect(bag.h).toBeGreaterThanOrEqual(520);
+    expect(bag.h).toBeGreaterThanOrEqual(500);
   });
 
   it("境界与功法窗口属于角色页，与角色窗口同一落点（WINDOW_IDS 含 realm，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("realm");
-    const r = defaultWindowRect("realm");
-    const c = defaultWindowRect("character");
+    const r = defaultWindowRectAt("realm");
+    const c = defaultWindowRectAt("character");
     expect({ x: r.x, y: r.y }).toEqual({ x: c.x, y: c.y });
   });
 
   it("地图窗口水平居中，在目标框下方、技能栏上方，不压任务追踪与小地图（WINDOW_IDS 含 map，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("map");
-    const r = defaultWindowRect("map");
+    const r = defaultWindowRectAt("map");
     expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
     const target = hud.find((h) => h.id === "target");
     expect(r.y).toBeGreaterThanOrEqual(target?.bottom ?? Number.POSITIVE_INFINITY);
@@ -74,7 +95,7 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
 
   it("商店与仓库一样水平居中，在目标框下方、技能栏上方（WINDOW_IDS 含 shop，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("shop");
-    const r = defaultWindowRect("shop");
+    const r = defaultWindowRectAt("shop");
     expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
     const target = hud.find((h) => h.id === "target");
     const bar = hud.find((h) => h.id === "skill-dock");
@@ -84,7 +105,7 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
 
   it("仓库水平居中，在目标框下方、技能栏上方（WINDOW_IDS 含 warehouse，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("warehouse");
-    const r = defaultWindowRect("warehouse");
+    const r = defaultWindowRectAt("warehouse");
     expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
     const target = hud.find((h) => h.id === "target");
     const bar = hud.find((h) => h.id === "skill-dock");
@@ -94,7 +115,7 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
 
   it("设置窗口（P2-C11）水平居中，在目标框下方、技能栏上方（WINDOW_IDS 含 settings，上面的逐个检查覆盖它）", () => {
     expect(WINDOW_IDS).toContain("settings");
-    const r = defaultWindowRect("settings");
+    const r = defaultWindowRectAt("settings");
     expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
   });
 });

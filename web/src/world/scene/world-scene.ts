@@ -1,13 +1,16 @@
 // PixiJS 场景：图层（地表、地物、单位、特效、调试）、镜头、视口留边。
-// 世界容器按 viewTransform 整体缩放，任何窗口都只显示基准 844×390 的世界范围。
+// 世界容器按固定像素缩放（camera-frame.ts）；窗口比 1920×1080 大时，上限框外盖遮罩，特效、伤害数字、预警按框裁掉，
+// 单位与掉落由各自的层按 limit() 过滤（scene/limit-filter.ts）。
 import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
-import { visibleFrame } from "../camera-frame";
+import { limitFrame, visibleFrame } from "../camera-frame";
 import { createFramePacer } from "../frame-pacer";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
 import { ZONES_DEFAULT } from "../debug-mode";
+import { worldToScreen } from "../projection";
 import { createGround, type GroundSource } from "./ground";
+import { limitFilter, veilRings, type LimitFilter } from "./limit-filter";
 import { demoMaterialWithPlaza } from "./ground-noise";
 
 /** 演示分布里出生点石板地的半径（米），只在烘焙地表层接上之前用。 */
@@ -46,6 +49,8 @@ export interface WorldScene {
   setShake(dx: number, dy: number): void;
   /** 世界容器当前的缩放（窗口像素 / 逻辑像素），头顶内容据此保持屏幕大小。 */
   worldScale(): number;
+  /** 当前镜头与窗口下的上限框过滤（大屏规则）：框外的单位、掉落不画。 */
+  limit(): LimitFilter;
   /** 窗口像素 → 基准逻辑像素（相对世界容器原点），给点地输入用。 */
   toLogical(clientX: number, clientY: number): { sx: number; sy: number };
   destroy(): void;
@@ -96,9 +101,17 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
 
   const world = new Container({ label: "world" });
   const mask = new Graphics();
-  app.stage.addChild(world, mask);
+  const veil = new Graphics({ label: "veil" });
+  app.stage.addChild(world, mask, veil);
   world.mask = mask;
   const layers = makeLayers(world);
+  // 大屏规则：特效、伤害数字、预警按上限框裁掉（框外一点都不画），单位与掉落另由 limit() 过滤。
+  const clipped = [layers.fx, layers.damage, layers.telegraph].map((layer) => {
+    const clip = new Graphics();
+    app.stage.addChild(clip);
+    layer.mask = clip;
+    return clip;
+  });
   // 地面来源可替换：现在是程序化地面，地表图集到位后（P1-C20）换成图集实现。
   // 材质分布：世界会话给烘焙地表层；没给时用演示分布（草地上的泥路，出生点一圈石板地）。
   const ground = createGround(map, createProceduralGroundSource(palette, materialAt ?? demoMaterialWithPlaza(map.spawn, DEMO_PLAZA_M)));
@@ -110,7 +123,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   layers.units.sortableChildren = true;
 
   let zoom = map.cameraZoom;
-  let camera: CameraPos = clampCamera(map.bounds, map.spawn, zoom);
+  let camera: CameraPos = clampCamera(map.bounds, map.spawn, zoom, limitFrame(host.clientWidth, host.clientHeight));
   let shake = { dx: 0, dy: 0 };
   const layout = (): void => {
     const view = viewTransform(app.screen.width, app.screen.height);
@@ -119,6 +132,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     world.position.set(origin.x + shake.dx, origin.y + shake.dy);
     mask.clear().rect(view.offsetX, view.offsetY, view.viewW, view.viewH).fill({ color: 0xffffff });
     ground.cull(camera, zoom, visibleFrame(app.screen.width, app.screen.height));
+    drawVeil(veil, clipped, app.screen.width, app.screen.height, palette.veil);
   };
   app.renderer.on("resize", layout);
   layout();
@@ -130,7 +144,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     palette,
     follow(target, nextZoom = zoom) {
       zoom = nextZoom;
-      camera = clampCamera(map.bounds, target, zoom, visibleFrame(app.screen.width, app.screen.height));
+      // 镜头按上限框夹边（大屏规则）：窗口比 1920×1080 大时，框外露出的地图外区域在遮罩下。
+      camera = clampCamera(map.bounds, target, zoom, limitFrame(app.screen.width, app.screen.height));
       layout();
       return camera;
     },
@@ -144,6 +159,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
       shake = { dx, dy };
     },
     worldScale: () => world.scale.x,
+    limit: () => limitFilter(worldToScreen(camera), app.screen.width, app.screen.height, zoom),
     toLogical(clientX, clientY) {
       const rect = app.canvas.getBoundingClientRect();
       const local = world.toLocal({ x: clientX - rect.left, y: clientY - rect.top });
@@ -155,4 +171,16 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
       app.destroy({ removeView: true }, { children: true });
     },
   };
+}
+
+/** 遮罩环（窗口像素）与裁剪框：没有遮罩时裁剪框就是整个窗口。 */
+function drawVeil(veil: Graphics, clips: readonly Graphics[], w: number, h: number, color: number): void {
+  const rings = veilRings(w, h);
+  veil.clear();
+  for (const r of rings) {
+    veil.rect(r.outer.x, r.outer.y, r.outer.w, r.outer.h).fill({ color, alpha: r.alpha });
+    veil.rect(r.inner.x, r.inner.y, r.inner.w, r.inner.h).cut();
+  }
+  const box = rings[0]?.inner ?? { x: 0, y: 0, w, h };
+  for (const c of clips) c.clear().rect(box.x, box.y, box.w, box.h).fill({ color: 0xffffff });
 }

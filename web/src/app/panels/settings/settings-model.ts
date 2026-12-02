@@ -2,6 +2,7 @@
 // 本阶段四个分类（画面、音频、操作、镜头）；社交、通知在后续阶段。每项标明账号同步或仅本设备：
 // 操作方案按账号（客户端只报告意图，值以服务端视图为准），画面、音量、镜头按设备（写本地存储）。
 // 这些是客户端显示偏好，不是玩法数值；危险预警、敌我关系标识不在任何一项的控制范围内（displayOf 固定为 always）。
+import { presetMetersAcross, type CameraPreset } from "../../../world/camera-frame";
 import renderConfig from "../../../world/render-config.json";
 import type { RenderQuality } from "../../../world/scene/telegraph-style";
 import { LOOT_CATEGORIES, QUALITY_ORDER, type AutoPickRules, type LootCategory } from "../loot/loot-model";
@@ -56,9 +57,9 @@ const num = (id: string): number => defaultFrom(VALUES, id, "number");
 
 const volume = (id: string): SettingDef => ({ id, category: "audio", scope: "device", kind: "range", min: 0, max: 100, step: 5, defaultValue: num(id) });
 
-/** 镜头档位（总指挥裁决：开发构建里已有的 24/30/36 米三档加默认 25 米，标“试用”）。 */
+/** 镜头档位（标“试用”）：标准是 mir3 比例的固定像素镜头，近、中、远是在它上面乘的系数；“约多少米”按参照窗口（1920×1080）横向算。 */
 const CAMERA_PRESETS = renderConfig.cameraPresets;
-const cameraMeters = Object.fromEntries(Object.entries(CAMERA_PRESETS).map(([k, v]) => [k, v.metersAcross]));
+const cameraMeters = Object.fromEntries((Object.keys(CAMERA_PRESETS) as CameraPreset[]).map((k) => [k, Math.round(presetMetersAcross(k))]));
 
 /**
  * 画面只放本阶段渲染已有的项：画质两档（与预警画法共用）、帧率上限、队友特效透明度、伤害数字。
