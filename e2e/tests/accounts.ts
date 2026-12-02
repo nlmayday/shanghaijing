@@ -88,6 +88,10 @@ export function saveReuseProbe(role: string, probe: ReuseProbe): void {
 }
 
 /** 角色名全服唯一：每次取 6 个随机常用汉字（U+4E00 起 2048 个）。 */
+/** e2e 角色名用的常用字（58 个）：名字要一眼看出是测试角色，不能像乱码（总指挥 2026-12-02，用户试玩反馈）。 */
+const READABLE = "甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥东南西北春夏秋冬山水云风石木金火土月日星天地青白红黄松竹梅兰江河湖海林泉";
+
+/** 测试角色名：“测试”加 4 个常用字（6 个汉字，符合 2–8 个汉字的规则），58^4（约 1100 万）种组合，足够避开重名。 */
 export function randomHanName(): string {
-  return Array.from(randomBytes(6), (b, i) => String.fromCodePoint(0x4e00 + ((b << 3) | i))).join("");
+  return `测试${Array.from(randomBytes(4), (b) => READABLE[b % READABLE.length] ?? "甲").join("")}`;
 }
