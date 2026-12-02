@@ -326,7 +326,7 @@
     - [x] `account`：读取接口 `IsTestAccount(accountID)`，供 `asset/eligibility`、`domain/market`、`domain/trade`、`domain/mail` 只通过它读取，不各自查表；`bot_` 前缀判定只存在于迁移回填与机器人注册路径，运行期不再按用户名前缀判断
       - 落地：接口 `eligibility.TestAccounts` 定义在使用方（`asset/eligibility`），实现是 `persist/accountdb.Store.IsTestAccount`（全仓唯一读 `is_test` 的查询；账号不存在回 `account.ErrNotFound`，不当作“非测试”）；`account.Account.IsTest` 只在建号时写
     - [x] 名称校验把 `bot_` 列为玩家注册的保留前缀（大小写不敏感），只有 GM 批量建号路径可用。理由：防止回填时把真实玩家误标为测试账号；回填之后新注册的玩家也不可能带该前缀
-      - 错误码暂用 `ACCOUNT_NAME_TAKEN`（字段 `account_name`），不另加码：协议文件本轮冻结，且对玩家提示“名称不可用”即可，不暴露保留规则；是否另设专用码登记 ISS-227
+      - 错误码：起初暂用 `ACCOUNT_NAME_TAKEN`，ISS-227 裁决后改为专用码 `ACCOUNT_NAME_RESERVED`（字段 `account_name`，2026-12-02 已落地）
     - [x] 归属约定：本任务（B 线 `account` 与 `persist`）负责字段、读取接口和原因码；市场、直接交易、邮件三处的拒绝规则调用点分别落在 P5-B02、P5-B03、P5-B04、P5-B07、P5-B12、P5-B13，本阶段只在 `asset/eligibility` 放好判定函数与测试，不实现这些功能
     - [x] 错误码 `TEST_ACCOUNT` 登记到 P2-S01 的错误码清单，注明“资产不变化”，文案键进客户端文案表
     - [x] 他方请求：向 D 线登记“机器人注册路径置 `is_test`、GM 接口置位与清除”（D 线 `gmapi`）

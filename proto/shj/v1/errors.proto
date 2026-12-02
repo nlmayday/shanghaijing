@@ -195,6 +195,8 @@ enum ErrorCode {
   ERROR_CODE_ACCOUNT_PASSWORD_LENGTH = 2033;
   // 密码含不允许的字符。资产：不变。
   ERROR_CODE_ACCOUNT_PASSWORD_CHARSET = 2034;
+  // 账号名使用了系统保留的前缀（bot_，大小写不敏感；ISS-227）。资产：不变。
+  ERROR_CODE_ACCOUNT_NAME_RESERVED = 2035;
   // 角色名长度越界（P1-B05）。资产：不变。
   ERROR_CODE_CHARACTER_NAME_LENGTH = 2040;
   // 角色名含禁用字符。资产：不变。
