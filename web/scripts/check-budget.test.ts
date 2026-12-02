@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkBudget, formatReport, type BudgetConfig, type BuildManifest } from "./check-budget.ts";
+import { checkBudget, checkFirstScreenImages, formatImageReport, formatReport, type BudgetConfig, type BuildManifest } from "./check-budget.ts";
 
 const fixturePath = fileURLToPath(new URL("./fixtures/budget-manifest.json", import.meta.url));
 const scriptPath = fileURLToPath(new URL("./check-budget.ts", import.meta.url));
@@ -262,5 +262,46 @@ describe("登录前下载合计", () => {
     expect(fx?.limitGzipBytes).toBe(60 * 1024);
     expect(ids.indexOf("fx-content")).toBeGreaterThanOrEqual(0);
     expect(ids.indexOf("fx-content")).toBeLessThan(ids.indexOf("world"));
+  });
+});
+
+// 首屏图片总量（总指挥 2026-12-02，用户：能用 CSS 就不用图）：首屏只许登录背景与标志，合计目标 ≤400 KB；
+// 素材管线转 WebP 之前只报告不判失败（enforce=false），转完后改成判失败。
+describe("首屏图片总量", () => {
+  const entries = [
+    { id: "BG", file: "illusts/BG.webp" },
+    { id: "LOGO", file: "decors/LOGO.webp" },
+    { id: "OTHER", file: "icons/OTHER.webp" },
+  ];
+  const sizes: Record<string, number> = { "illusts/BG.webp": 300_000, "decors/LOGO.webp": 60_000, "icons/OTHER.webp": 999_999 };
+  const sizeOf = (file: string): number => sizes[file] ?? 0;
+
+  it("只累加名单里的图片", () => {
+    const r = checkFirstScreenImages(entries, sizeOf, { ids: ["BG", "LOGO"], limitBytes: 409_600, enforce: true });
+    expect(r.totalBytes).toBe(360_000);
+    expect(r.errors).toEqual([]);
+    expect(r.overLimit).toBe(false);
+  });
+
+  it("超出上限：enforce 为 false 时只报告，不算失败；为 true 时失败", () => {
+    const soft = checkFirstScreenImages(entries, sizeOf, { ids: ["BG", "LOGO"], limitBytes: 100_000, enforce: false });
+    expect(soft.overLimit).toBe(true);
+    expect(soft.errors).toEqual([]);
+    const hard = checkFirstScreenImages(entries, sizeOf, { ids: ["BG", "LOGO"], limitBytes: 100_000, enforce: true });
+    expect(hard.errors).toHaveLength(1);
+  });
+
+  it("名单里的 ID 在资源清单里找不到：总是失败（配置写错）", () => {
+    const r = checkFirstScreenImages(entries, sizeOf, { ids: ["BG", "NOPE"], limitBytes: 409_600, enforce: false });
+    expect(r.errors.join("")).toContain("NOPE");
+  });
+
+  it("报告里有一行“首屏图片总量”，写明合计、上限与是否判失败", () => {
+    const r = checkFirstScreenImages(entries, sizeOf, { ids: ["BG", "LOGO"], limitBytes: 100_000, enforce: false });
+    const line = formatImageReport(r);
+    expect(line).toContain("首屏图片总量");
+    expect(line).toContain("351.6 KB");
+    expect(line).toContain("97.7 KB");
+    expect(line).toContain("只报告");
   });
 });

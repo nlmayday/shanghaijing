@@ -1,38 +1,98 @@
 {
   "categories": [
-    { "id": "first-screen", "match": ["index.html"], "limitGzipBytes": 122880 },
+    {
+      "id": "first-screen",
+      "match": [
+        "index.html"
+      ],
+      "limitGzipBytes": 122880
+    },
     {
       "id": "fx-content",
-      "match": ["src/world/fx/content/"],
+      "match": [
+        "src/world/fx/content/"
+      ],
       "limitGzipBytes": 61440,
       "note": "P1-C15：每个门派的表现分包不超过 60 KB（gzip 后，工程初值，P1 首次实测后复核）；不计入世界模块预算，须排在 world 之前"
     },
-    { "id": "world", "match": ["src/world/"], "limitGzipBytes": 358400 },
-    { "id": "panel", "match": ["src/app/panels/"], "limitGzipBytes": 40960 },
+    {
+      "id": "world",
+      "match": [
+        "src/world/"
+      ],
+      "limitGzipBytes": 358400
+    },
+    {
+      "id": "panel",
+      "match": [
+        "src/app/panels/"
+      ],
+      "limitGzipBytes": 40960
+    },
     {
       "id": "session",
-      "match": ["src/app/account/services.ts"],
+      "match": [
+        "src/app/account/services.ts"
+      ],
       "limitGzipBytes": 7885,
       "note": "DEC-2026-118③：去掉 protobuf 运行时后实测 6267 字节（6.1 KB）×1.25，向上取整到 7.7 KB"
     },
     {
       "id": "telemetry",
-      "match": ["src/telemetry/boot.ts"],
+      "match": [
+        "src/telemetry/boot.ts"
+      ],
       "limitGzipBytes": 10240,
       "note": "P1-C13：埋点上报分包，登录后懒加载，不计入首屏、登录前与世界模块预算；上限为工程初值"
     },
-    { "id": "dev", "match": ["src/app/dev/"], "limitGzipBytes": null }
+    {
+      "id": "dev",
+      "match": [
+        "src/app/dev/"
+      ],
+      "limitGzipBytes": null
+    }
   ],
-  "forbiddenInFirstScreen": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
-  "ownedDynamic": ["/pixi.js/", "/pixi.js@", "/@pixi/"],
+  "forbiddenInFirstScreen": [
+    "/pixi.js/",
+    "/pixi.js@",
+    "/@pixi/"
+  ],
+  "ownedDynamic": [
+    "/pixi.js/",
+    "/pixi.js@",
+    "/@pixi/"
+  ],
   "preLogin": {
-    "categories": ["first-screen", "session"],
+    "categories": [
+      "first-screen",
+      "session"
+    ],
     "limitGzipBytes": 81920,
-    "forbidden": ["/@bufbuild/protobuf/", "src/gen/"],
+    "forbidden": [
+      "/@bufbuild/protobuf/",
+      "src/gen/"
+    ],
     "note": "DEC-2026-117⑥、118③：首屏 + 登录前必下分包合计目标 80 KB；protobuf 运行时只随世界模块懒加载"
   },
   "layers": [
-    { "id": "net", "entry": "src/net/index.ts", "limitGzipBytes": null },
-    { "id": "world-state", "entry": "src/state/world/index.ts", "limitGzipBytes": null }
-  ]
+    {
+      "id": "net",
+      "entry": "src/net/index.ts",
+      "limitGzipBytes": null
+    },
+    {
+      "id": "world-state",
+      "entry": "src/state/world/index.ts",
+      "limitGzipBytes": null
+    }
+  ],
+  "firstScreenImages": {
+    "ids": [
+      "UI_LOGIN_KEYART_ILLUST_V001"
+    ],
+    "limitBytes": 409600,
+    "enforce": false,
+    "note": "总指挥 2026-12-02（用户：能用 CSS 就不用图）：首屏只许登录背景与标志（标志图到了加进来），合计目标 400 KB；素材管线转 WebP 之前只报告，转完改 enforce 为 true"
+  }
 }

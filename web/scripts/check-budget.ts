@@ -6,7 +6,7 @@
 // - 每个懒加载入口 = 它自己加上静态导入链上的分包，减去首屏已经下载的部分，
 //   再减去动态引用它的分包（及其静态导入链）里一定已经下载的部分（多个引用方取交集）。
 // 每个懒加载入口必须按源码路径落进一个登记过的类别，否则失败。
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export interface ManifestChunk {
@@ -47,6 +47,8 @@ export interface BudgetConfig {
   readonly ownedDynamic?: readonly string[];
   /** 首屏 + 登录前必下分包的合计检查（DEC-2026-118③）。 */
   readonly preLogin?: PreLoginBudget;
+  /** 首屏图片总量（总指挥 2026-12-02）。 */
+  readonly firstScreenImages?: ImageBudget;
 }
 
 export interface PreLoginBudget {
@@ -238,10 +240,67 @@ export function formatReport(report: BudgetReport): string {
   return ["包体积（gzip 后）：", ...lines].join("\n");
 }
 
+export interface ImageBudget {
+  /** 首屏允许出现的图片资源 ID（登录背景、标志）。 */
+  readonly ids: readonly string[];
+  readonly limitBytes: number;
+  /** false：只报告不判失败（素材管线转 WebP 之前）。 */
+  readonly enforce: boolean;
+  readonly note?: string;
+}
+
+export interface ImageReport {
+  readonly totalBytes: number;
+  readonly limitBytes: number;
+  readonly enforce: boolean;
+  readonly overLimit: boolean;
+  readonly errors: readonly string[];
+}
+
+/** 首屏图片总量：按资源清单找到名单里每张图的文件，累加字节。名单 ID 找不到总是失败；超上限只在 enforce 时失败。 */
+export function checkFirstScreenImages(
+  entries: readonly { readonly id: string; readonly file: string }[],
+  sizeOf: (file: string) => number,
+  budget: ImageBudget,
+): ImageReport {
+  const byId = new Map(entries.map((e) => [e.id, e.file]));
+  const errors: string[] = [];
+  let totalBytes = 0;
+  for (const id of budget.ids) {
+    const file = byId.get(id);
+    if (file === undefined) errors.push(`首屏图片名单里的 ${id} 在资源清单里找不到`);
+    else totalBytes += sizeOf(file);
+  }
+  const overLimit = totalBytes > budget.limitBytes;
+  if (overLimit && budget.enforce) errors.push(`首屏图片总量 ${totalBytes} 字节，超过上限 ${budget.limitBytes} 字节`);
+  return { totalBytes, limitBytes: budget.limitBytes, enforce: budget.enforce, overLimit, errors };
+}
+
+export function formatImageReport(r: ImageReport): string {
+  const kb = (n: number): string => (n / 1024).toFixed(1);
+  const verdict = r.overLimit ? "超出" : "未超";
+  const mode = r.enforce ? "超出判失败" : "只报告，不判失败";
+  return `首屏图片总量 ${kb(r.totalBytes)} KB  上限 ${kb(r.limitBytes)} KB（${verdict}；${mode}）`;
+}
+
 function argValue(flag: string, fallback: string): string {
   const i = process.argv.indexOf(flag);
   const v = i >= 0 ? process.argv[i + 1] : undefined;
   return v ?? fallback;
+}
+
+/** 读素材包清单（make assets 生成，不进 git）；还没生成时跳过并说明。 */
+function reportImages(root: URL, budget: ImageBudget): readonly string[] {
+  const packs = new URL("public/packs/", root);
+  const manifestFile = new URL("manifest.json", packs);
+  if (!existsSync(manifestFile)) {
+    console.log("首屏图片总量：素材包未生成（make assets），跳过");
+    return [];
+  }
+  const parsed = JSON.parse(readFileSync(manifestFile, "utf8")) as { entries?: { id: string; file: string }[] };
+  const r = checkFirstScreenImages(parsed.entries ?? [], (file) => statSync(new URL(file, packs)).size, budget);
+  console.log(formatImageReport(r));
+  return r.errors;
 }
 
 function main(): void {
@@ -252,8 +311,10 @@ function main(): void {
   const config = JSON.parse(readFileSync(configPath, "utf8")) as BudgetConfig;
   const report = checkBudget(manifest, config);
   console.log(formatReport(report));
-  for (const e of report.errors) console.error(`包体积预算未通过：${e}`);
-  if (report.errors.length > 0) process.exit(1);
+  const imageErrors = config.firstScreenImages ? reportImages(root, config.firstScreenImages) : [];
+  const errors = [...report.errors, ...imageErrors];
+  for (const e of errors) console.error(`包体积预算未通过：${e}`);
+  if (errors.length > 0) process.exit(1);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
