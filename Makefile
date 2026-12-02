@@ -243,6 +243,11 @@ test-offline: gen-ensure ## 不连开发机的测试：集成测试跳过并说�
 
 # ---------------------------------------------------------------- 协议与构建
 
+golden-update: gen-ensure ## 重新生成全部金样例与协议台账（timeline formal_manuals、账号金样例、published.txt）；改了协议或绑定后跑，再核对 git diff
+	go -C $(GO_DIR) test ./internal/gamedata/bind/ -run TestFormalManualsGolden -update
+	go -C $(GO_DIR) test ./internal/gen/protogolden/ -update
+	go -C $(GO_DIR) test ./internal/gen/protocontract/ -run TestPublishedLedger -update
+
 gen: ## buf lint 后由 proto 生成 Go（server/internal/gen）与 TypeScript（web/src/gen、ops/src/gen）；只用本地插件
 	@test -x ops/node_modules/.bin/protoc-gen-es || { echo "缺 protoc-gen-es：先执行 pnpm install"; exit 1; }
 	buf lint
