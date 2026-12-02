@@ -69,6 +69,12 @@ describe("聊天框", () => {
 });
 
 describe("系统按钮", () => {
+  it("已开放的按钮标记为开放（亮金色），未开放的标记为未开放（降低亮度）", () => {
+    render(<SystemButtons phase="ready" handlers={{ settings: vi.fn() }} />);
+    expect(screen.getByTestId("hud-sys-settings").getAttribute("data-open")).toBe("true");
+    expect(screen.getByTestId("hud-sys-bag").getAttribute("data-open")).toBe("false");
+  });
+
   it("8 个按钮带快捷键；只有给了回调的可用，其余置灰并提示即将开放", () => {
     const onSettings = vi.fn();
     render(<SystemButtons phase="ready" handlers={{ settings: onSettings }} />);
@@ -133,8 +139,8 @@ describe("月弧资源槽", () => {
     const arc = screen.getByTestId("hud-arc-hp");
     expect(arc.getAttribute("aria-valuenow")).toBe("30");
     expect(arc.textContent).toContain(th("loc.ui.hud.arc.hp"));
-    expect(arc.textContent).toContain("30");
-    expect(arc.textContent).toContain("120");
+    // 弧内文字竖排两行：“生命”一行，“当前/上限”一行（同一个不折行的元素）。
+    expect(screen.getByTestId("hud-arc-hp-value").textContent).toBe(th("loc.ui.hud.arc.value", { value: 30, max: 120 }));
     expect(arc.getAttribute("data-ratio")).toBe("0.25");
   });
 

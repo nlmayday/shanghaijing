@@ -14,6 +14,17 @@
   animation: ui-art-in var(--dur-slow) var(--ease-out);
 }
 
+/* 取脸：资源清单里没有单独的门派头像图，把立绘放大后取头部（立绘头部在上方居中）。选角列表与 HUD 头像共用。 */
+.ui-art--face {
+  --art-fit: cover;
+  --art-pos: 50% 0;
+}
+
+.ui-art--face .ui-art__img {
+  transform: scale(2.6);
+  transform-origin: 50% 9%;
+}
+
 @keyframes ui-art-in {
   from {
     opacity: 0;

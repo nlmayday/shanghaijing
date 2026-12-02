@@ -21,7 +21,9 @@ import { ResourceArc } from "./ResourceArc";
 import { LootList, type LootListProps } from "../loot/LootList";
 import { SkillBar } from "./SkillBar";
 import type { AimPreview, SkillCast } from "./skill-types";
+import { DockShape } from "./DockShape";
 import { SelfFrame } from "./SelfFrame";
+import { StatusIcons } from "./StatusIcons";
 import { SystemButtons } from "./SystemButtons";
 import { TargetFrame } from "./TargetFrame";
 import { useHudTelemetry } from "./use-hud-telemetry";
@@ -92,7 +94,13 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
   return (
     <>
       <Gate on={shows("self")} id="self">
-        <SelfFrame view={view} icon={icon} showStatuses={shows("self-status")} />
+        <SelfFrame view={view} icon={icon} />
+      </Gate>
+      <Gate on={shows("self-status")} id="self-status">
+        {/* 增益一排固定占位：没有增益时不画图标，格子仍在，别的元素不进来。 */}
+        <div className="hud-buffs" data-testid="hud-self-buffs">
+          <StatusIcons statuses={view.self?.statuses ?? []} icon={icon} />
+        </div>
       </Gate>
       <Gate on={shows("safe-zone") && view.self?.inSafeZone === true} id="safe-zone">
         <div className="hud-safe" data-testid="hud-safe-zone">
@@ -103,7 +111,7 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
       <Gate on={shows("quest-tracker") && questTracker !== undefined} id="quest-tracker">
         {questTracker !== undefined ? <QuestTracker {...questTracker} /> : null}
       </Gate>
-      <Gate on={shows("target")} id="target">
+      <Gate on={shows("target") && view.target !== null} id="target">
         <TargetFrame target={view.target} icon={icon} />
       </Gate>
       <Gate on={shows("target-cycle")} id="target-cycle">
@@ -129,6 +137,7 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
       {anyBar ? (
         <Slot id="skill-dock" active={false}>
           <div className="hud-dock" aria-hidden="true">
+            <DockShape />
             {(["left", "right"] as const).map((side) => (
               <span key={side} className="hud-dock__cloud" data-side={side}>
                 <HudArt id={HUD_ART.arcEnd} slot={`arc-end-${side}`} icon={props.renderIcon} />
@@ -160,18 +169,17 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
   );
 }
 
-/** 左下聊天框与贴底经验条：教学白名单里没有这两项，强制教学期间（给了白名单时）不显示。 */
-function ChatAndExp({ view, feed, full }: { readonly view: HudView; readonly feed: HudChatFeed; readonly full: boolean }): ReactElement | null {
+/** 左下聊天框与贴底经验条（教学白名单元素 chat、exp）。 */
+function ChatAndExp({ view, feed, shows }: { readonly view: HudView; readonly feed: HudChatFeed; readonly shows: Shows }): ReactElement {
   const messages = useSyncExternalStore(feed.subscribe, feed.get);
-  if (!full) return null;
   return (
     <>
-      <Slot id="chat">
+      <Gate on={shows("chat")} id="chat">
         <ChatBox phase={view.phase} messages={messages} />
-      </Slot>
-      <Slot id="exp">
+      </Gate>
+      <Gate on={shows("exp")} id="exp">
         <ExpBar phase={view.phase} exp={view.exp} />
-      </Slot>
+      </Gate>
     </>
   );
 }
@@ -202,7 +210,7 @@ export default function Hud(props: HudProps): ReactElement {
       <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={questTracker} onCycleTarget={props.onCycleTarget} />
       <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
       <SkillDock view={view} shows={shows} props={props} />
-      <ChatAndExp view={view} feed={props.chat ?? NO_FEED} full={visibleElements === undefined} />
+      <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} />
       {shows("settings") ? <SystemButtons phase={view.phase} handlers={onOpenMenu !== undefined ? { settings: onOpenMenu } : {}} icon={renderIcon} /> : null}
       {loot !== undefined && loot !== null && shows("loot") ? (
         // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。

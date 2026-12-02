@@ -95,8 +95,7 @@
   color: var(--c-text-dim);
 }
 
-/* 提示条格子：高度随文字，不用格子的固定高度。 */
-/* 提示条格子：贴底锚定，高度随内容向上长，最高不超过 HINT_RECT.h（上沿不进中央 60% 区域）。 */
+/* 提示条格子：顶部居中、目标框下方锚定，高度随内容向下长，最高不超过 HINT_RECT.h（下沿不出屏幕顶部 20%）。 */
 .tutorial-slot {
   height: auto;
   max-height: calc(var(--hh) * var(--u));

@@ -47,6 +47,7 @@ function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
         type="button"
         className="hud-sys"
         data-testid={`hud-sys-${name}`}
+        data-open={onPress !== undefined}
         aria-label={th(`loc.ui.hud.system.${name}`, { key })}
         aria-disabled={disabled}
         title={reason}

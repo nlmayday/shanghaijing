@@ -38,7 +38,7 @@ export function RoleRow({ character, selected, locked, lifecycle, onSelect }: Ro
     >
       <button type="button" className="role-row__main" aria-pressed={selected} aria-disabled={locked}>
         <span className="role-row__avatar" aria-hidden="true">
-          {art !== null ? <ArtImage id={art.portrait} className="role-row__avatar-img" /> : null}
+          {art !== null ? <ArtImage id={art.portrait} className="role-row__avatar-img ui-art--face" /> : null}
         </span>
         <span className="role-row__body">
           <span className="role-row__name">{character.name}</span>

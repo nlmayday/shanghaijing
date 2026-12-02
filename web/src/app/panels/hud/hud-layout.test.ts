@@ -47,6 +47,7 @@ describe("布局规格", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
       [
         "self",
+        "self-status",
         "safe-zone",
         "target",
         "target-cycle",
@@ -145,19 +146,24 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     }
     expect(rows[0]![0]!.bottom).toBeLessThanOrEqual(rows[1]![0]!.top);
     expect(rows[1]![0]!.left).toBe(rows[0]![0]!.left);
+    // 方案 C 的底座略偏左（左侧多一个普攻格）：网格中线离屏幕中线不超过 48，底座夹在聊天框与系统按钮面板之间。
     const mid = (rows[0]![0]!.left + rows[0]![9]!.right) / 2;
-    expect(Math.abs(mid - w / 2)).toBeLessThanOrEqual(2);
-    expect(h - rows[1]![0]!.bottom).toBeLessThanOrEqual(24);
+    expect(Math.abs(mid - w / 2)).toBeLessThanOrEqual(48);
+    expect(h - rows[1]![0]!.bottom).toBeLessThanOrEqual(32);
+    expect(byId("skill-dock").left).toBeGreaterThan(byId("chat").right);
+    expect(byId("skill-dock").right).toBeLessThan(byId("system-panel").left);
   });
 
-  it("月弧资源槽在技能栏两侧（左生命、右灵力），普攻键在生命弧左边；全部坐在技能底座里", () => {
+  it("月弧在底座最外侧（左生命、右灵力），宽度装得下“当前/上限”一行；普攻格在两排技能格最左边、与 1、Q 列留间隔，不与弧重叠", () => {
     const first = byId("skill-1");
     const last = byId("skill-0");
     const hp = byId("hp-arc");
     const mp = byId("mp-arc");
-    expect(hp.right).toBeLessThanOrEqual(first.left);
+    const basic = byId("skill-basic");
+    expect(hp.right).toBeLessThanOrEqual(basic.left);
+    expect(first.left - basic.right).toBeGreaterThanOrEqual(4);
     expect(mp.left).toBeGreaterThanOrEqual(last.right);
-    expect(byId("skill-basic").right).toBeLessThanOrEqual(hp.left);
+    for (const arc of [hp, mp]) expect(arc.right - arc.left).toBeGreaterThanOrEqual(64);
     const dock = byId("skill-dock");
     for (const id of ["hp-arc", "mp-arc", "skill-basic", ...GRID]) {
       const r = byId(id);
@@ -165,11 +171,12 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     }
   });
 
-  it("经验条贴底、横贯全宽", () => {
+  it("经验条贴底、横贯全宽，高度装得下 14 号字（不被屏幕底边切掉）", () => {
     const exp = byId("exp");
     expect(exp.left).toBe(0);
     expect(exp.right).toBe(w);
-    expect(h - exp.bottom).toBeLessThanOrEqual(4);
+    expect(exp.bottom).toBe(h);
+    expect(exp.bottom - exp.top).toBeGreaterThanOrEqual(18);
     for (const r of all.filter((x) => x.id !== "exp")) expect(intersects(exp, r), r.id).toBe(false);
   });
 
@@ -184,6 +191,30 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     const panel = byId("system-panel");
     for (const c of cells) expect(c.left >= panel.left && c.right <= panel.right && c.top >= panel.top && c.bottom <= panel.bottom).toBe(true);
     expect(h - panel.bottom).toBeLessThanOrEqual(24);
+  });
+
+  it("底部一排对齐：聊天框、技能底座、系统按钮面板底边对齐，都坐在经验条之上、留同样的间距", () => {
+    const bottoms = ["chat", "skill-dock", "system-panel"].map((id) => byId(id).bottom);
+    expect(new Set(bottoms).size).toBe(1);
+    const gap = byId("exp").top - bottoms[0]!;
+    expect(gap).toBeGreaterThanOrEqual(2);
+    expect(gap).toBeLessThanOrEqual(8);
+  });
+
+  it("自身框下方留一排固定高度的增益图标位（没有增益也占着），安全区标识在同一排右侧", () => {
+    const self = byId("self");
+    const buffs = byId("self-status");
+    expect(buffs.top).toBeGreaterThanOrEqual(self.bottom);
+    expect(buffs.top - self.bottom).toBeLessThanOrEqual(8);
+    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(20);
+    const safe = byId("safe-zone");
+    expect(safe.top).toBe(buffs.top);
+    expect(safe.left).toBeGreaterThanOrEqual(buffs.right);
+  });
+
+  it("目标框是紧凑样式（高不超过 64）", () => {
+    const t = byId("target");
+    expect(t.bottom - t.top).toBeLessThanOrEqual(64);
   });
 
   it("聊天框在左下角，在任务追踪下方", () => {
