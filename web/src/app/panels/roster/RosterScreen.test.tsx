@@ -27,34 +27,45 @@ function show(over: Partial<RosterScreenProps> = {}) {
 }
 
 describe("UI-ROLE-001 角色卡", () => {
-  it("显示门派、境界节点、最后所在地图与最近登录", () => {
-    show({ roster: ready([character({ login: Date.UTC(2026, 10, 29, 12, 0) })]) });
+  it("列表行显示名字与境界节点", () => {
+    show();
     const card = screen.getByTestId("role-card-c1");
     expect(within(card).getByText("青锋")).toBeTruthy();
-    expect(within(card).getByText("青冥剑宗")).toBeTruthy();
     expect(within(card).getByText("炼气初期")).toBeTruthy();
-    expect(within(card).getByText("青丘外围")).toBeTruthy();
-    expect(within(card).getByText(/2026-11-\d\d \d\d:\d\d/u)).toBeTruthy();
   });
 
   it("从未进入过显示“尚未进入”；未知地图不显示键名", () => {
     show({ roster: ready([character({ login: 0, map: "zz9" })]) });
-    const card = screen.getByTestId("role-card-c1");
+    const card = screen.getByTestId("role-info");
     expect(within(card).getByText(t("loc.ui.role.never_entered"))).toBeTruthy();
     expect(card.textContent).not.toContain("loc.");
   });
 
-  it("空槽显示“创建”，点击进入创建页；已有角色的槽不显示", () => {
+  it("右下“创建角色”进入创建页；有空槽时可点，空槽在列表里标序号", () => {
     const p = show({ roster: ready([character()], 4) });
-    const creates = screen.getAllByRole("button", { name: t("loc.ui.role.create_slot") });
-    expect(creates).toHaveLength(3);
-    fireEvent.click(creates[0] as HTMLElement);
+    expect(screen.getAllByText(/^空槽 \d$/u)).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.create_slot") }));
+    expect(p.onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("点空槽行同样进入创建页", () => {
+    const p = show({ roster: ready([character()], 2) });
+    fireEvent.click(screen.getByText(t("loc.ui.role.slot_empty", { n: 2 })));
     expect(p.onCreate).toHaveBeenCalledTimes(1);
   });
 
   it("没有角色时全部是空槽", () => {
     show({ roster: ready([], 4) });
-    expect(screen.getAllByRole("button", { name: t("loc.ui.role.create_slot") })).toHaveLength(4);
+    expect(screen.getAllByText(/^空槽 \d$/u)).toHaveLength(4);
+  });
+
+  it("槽已满：创建角色禁用并说明原因", () => {
+    const p = show({ roster: ready([character()], 1) });
+    const b = screen.getByRole("button", { name: t("loc.ui.role.create_slot") });
+    expect(b.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.role.slots_full"))).toBeTruthy();
+    fireEvent.click(b);
+    expect(p.onCreate).not.toHaveBeenCalled();
   });
 
   it("点“进入世界”带角色 ID；在线中的角色有标记", () => {
@@ -72,19 +83,94 @@ describe("UI-ROLE-001 角色卡", () => {
 });
 
 describe("UI-ROLE-001 门派立绘与徽记（P1 界面打磨）", () => {
-  it("角色卡用门派建角展示图作头像、门派徽记作标记，按资源 ID 取图；卡带门派色调", () => {
+  it("列表行带角色头像（立绘取头部）与门派色调；中间大幅展示用门派立绘；信息卡带门派徽记，按资源 ID 取图", () => {
     show();
-    const card = screen.getByTestId("role-card-c1");
-    const ids = [...card.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"));
-    expect(ids).toEqual(["CHR_QMJ_DEFAULT_PORTRAIT_V001", "UI_QMJ_DEFAULT_EMBLEM_V001"]);
-    expect(card.dataset["sect"]).toBe("qingming");
+    const row = screen.getByTestId("role-card-c1");
+    const ids = [...row.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"));
+    expect(ids).toEqual(["CHR_QMJ_DEFAULT_PORTRAIT_V001"]);
+    expect(screen.getByTestId("role-info").querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("UI_QMJ_DEFAULT_EMBLEM_V001");
+    expect(row.dataset["sect"]).toBe("qingming");
+    const stage = screen.getByTestId("role-showcase");
+    expect(stage.querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("CHR_QMJ_DEFAULT_PORTRAIT_V001");
+    expect(stage.dataset["sect"]).toBe("qingming");
   });
 
-  it("不认识的门派：没有头像图，卡照常显示", () => {
+  it("不认识的门派：行里没有图，展示区没有立绘，界面照常", () => {
     show({ roster: ready([character({ classId: "xyz" })]) });
-    const card = screen.getByTestId("role-card-c1");
-    expect(card.querySelector("[data-asset-id]")).toBeNull();
-    expect(within(card).getByText("青锋")).toBeTruthy();
+    expect(screen.getByTestId("role-card-c1").querySelector("[data-asset-id]")).toBeNull();
+    expect(screen.getByTestId("role-showcase").querySelector("[data-asset-id]")).toBeNull();
+    expect(within(screen.getByTestId("role-card-c1")).getByText("青锋")).toBeTruthy();
+  });
+});
+
+describe("UI-ROLE-001 信息卡与底部操作（概念图结构）", () => {
+  it("列表下方的信息卡写所选角色的名字、门派、境界、所在地图、最近登录", () => {
+    show({ roster: ready([character({ login: Date.UTC(2026, 10, 29, 12, 0) })]) });
+    const info = screen.getByTestId("role-info");
+    for (const text of ["青锋", "青冥剑宗", "炼气初期", "青丘外围"]) expect(within(info).getByText(text), text).toBeTruthy();
+    expect(within(info).getByText(/2026-11-\d\d \d\d:\d\d/u)).toBeTruthy();
+  });
+
+  it("底部：左“返回登录”、中“进入游戏”、右“创建角色”", () => {
+    show();
+    const bar = screen.getByTestId("role-actions");
+    const names = [...bar.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "");
+    expect(names[0]).toContain(t("loc.ui.role.logout"));
+    expect(names[1]).toContain(t("loc.ui.role.enter"));
+    expect(names[names.length - 1]).toContain(t("loc.ui.role.create_slot"));
+  });
+});
+
+describe("UI-ROLE-001 选择与展示（上线标准：中间大幅展示、右侧列表、底部居中进入游戏）", () => {
+  const two = ready([character({ id: "c1", name: "青锋", login: 1000 }), character({ id: "c2", name: "寒露", classId: "bcd", login: 5000 })], 4);
+
+  it("默认选中最近登录的角色，展示区显示它的名字、门派、境界、地图", () => {
+    show({ roster: two });
+    const stage = screen.getByTestId("role-showcase");
+    expect(within(screen.getByTestId("role-info")).getByText("寒露")).toBeTruthy();
+    expect(stage.querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("CHR_BCD_DEFAULT_PORTRAIT_V001");
+    expect(screen.getByTestId("role-card-c2").dataset["selected"]).toBe("true");
+    expect(screen.getByTestId("role-card-c1").dataset["selected"]).toBe("false");
+  });
+
+  it("点另一行：展示区跟着换，进入游戏带该角色的 ID", () => {
+    const p = show({ roster: two });
+    fireEvent.click(screen.getByTestId("role-card-c1"));
+    expect(within(screen.getByTestId("role-info")).getByText("青锋")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.enter") }));
+    expect(p.onEnter).toHaveBeenCalledWith("c1");
+  });
+
+  it("进入游戏按钮标出 Enter 快捷键；键盘：上下键换角色，Enter 进入，Esc 返回登录", () => {
+    const p = show({ roster: two });
+    const enter = screen.getByRole("button", { name: t("loc.ui.role.enter") });
+    expect(enter.querySelector(".ui-button__key")?.textContent).toBe("Enter");
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(screen.getByTestId("role-card-c1").dataset["selected"]).toBe("true");
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(p.onEnter).toHaveBeenCalledWith("c1");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(p.onLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it("没有角色：展示区给出引导，进入游戏禁用并说明", () => {
+    show({ roster: ready([], 4) });
+    expect(screen.getByText(t("loc.ui.role.no_role"))).toBeTruthy();
+    const enter = screen.getByRole("button", { name: t("loc.ui.role.enter") });
+    expect(enter.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.role.pick_hint"))).toBeTruthy();
+  });
+
+  it("空槽标出序号", () => {
+    show({ roster: ready([character()], 3) });
+    expect(screen.getByText(t("loc.ui.role.slot_empty", { n: 2 }))).toBeTruthy();
+    expect(screen.getByText(t("loc.ui.role.slot_empty", { n: 3 }))).toBeTruthy();
+  });
+
+  it("返回登录按钮可用", () => {
+    const p = show();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(t("loc.ui.role.logout"), "u") }));
+    expect(p.onLogout).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -106,24 +192,19 @@ describe("UI-ROLE-001 五种状态", () => {
     expect(p.onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("进入中：该卡的按钮进行中，其他卡的进入与创建都禁用并说明原因", () => {
-    show({ roster: ready([character({ id: "c1" }), character({ id: "c2", name: "寒露" })], 4), selectingId: "c1" });
-    const first = within(screen.getByTestId("role-card-c1")).getByRole("button", { name: t("loc.ui.role.enter") });
-    const second = within(screen.getByTestId("role-card-c2")).getByRole("button", { name: t("loc.ui.role.enter") });
-    expect(first.getAttribute("aria-busy")).toBe("true");
-    expect(second.getAttribute("aria-disabled")).toBe("true");
-    for (const b of screen.getAllByRole("button", { name: t("loc.ui.role.create_slot") })) {
-      expect(b.getAttribute("aria-disabled")).toBe("true");
-    }
+  it("进入中：进入游戏进行中，列表行与创建都禁用并说明原因", () => {
+    show({ roster: ready([character({ id: "c1", login: 9 }), character({ id: "c2", name: "寒露" })], 4), selectingId: "c1" });
+    expect(screen.getByRole("button", { name: t("loc.ui.role.enter") }).getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByTestId("role-card-c2").dataset["disabled"]).toBe("true");
+    expect(screen.getByRole("button", { name: t("loc.ui.role.create_slot") }).getAttribute("aria-disabled")).toBe("true");
   });
 });
 
 describe("进入失败的恢复入口", () => {
   it("显示错误文案与“重试进入”，点击再次进入同一角色，不出现创建动作", () => {
     const p = show({ enterFailure: { characterId: "c1", error: makeAccountError(ErrorCode.WORLD_MAP_UNAVAILABLE, [], false) } });
-    const card = screen.getByTestId("role-card-c1");
-    expect(within(card).getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable"));
-    fireEvent.click(within(card).getByRole("button", { name: t("loc.ui.role.recover") }));
+    expect(screen.getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable"));
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.recover") }));
     expect(p.onEnter).toHaveBeenCalledWith("c1");
     expect(p.onCreate).not.toHaveBeenCalled();
   });

@@ -1,43 +1,32 @@
-/* 启动检查、登录注册、旋转提示：只用 tokens。844×390 横屏下整屏放得下，不出现滚动条。
- * 层次：整屏主视觉（keyart.css）→ 左侧标题区 → 右侧毛玻璃卡片。 */
+/* 启动检查、登录注册、旋转提示：只用 tokens。PC 优先（1920×1080 基准、1280×720 最小）。
+ * 层次：整屏主视觉（keyart.css）→ 左上标志 → 中部舞台（左公告、右账号面板）→ 左下版本号。 */
 .acct-screen {
   position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: safe center;
-  justify-content: flex-start;
-  gap: calc(56 * var(--u));
   height: 100%;
-  padding: var(--safe-min);
-  overflow: auto;
+  padding: var(--sp-5) var(--sp-6);
+  overflow: hidden;
 }
 
-/* 左侧安静区一栏（P1-C19）：主视觉的焦点（石阙与山海碑）在右侧 55%–82%，标题与面板都放在左侧约 42% 里。 */
-.acct-column {
-  position: relative;
+.acct-screen > :not(.keyart) {
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-4);
-  width: 42%;
-  min-width: min(100%, calc(380 * var(--u)));
 }
 
 .acct-brand {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  top: var(--sp-4);
+  left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-3);
+  transform: translateX(-50%);
+  gap: var(--sp-1);
+  width: fit-content;
 }
 
 .acct-title {
   margin: 0;
   font-family: var(--font-title);
-  font-size: calc(var(--fs-display) * 1.6);
+  font-size: calc(var(--fs-display) * 1.5);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
   letter-spacing: var(--ls-title);
@@ -48,48 +37,123 @@
   filter: drop-shadow(var(--sh-glow));
 }
 
-.acct-divider {
-  width: 100%;
-  min-width: calc(200 * var(--u));
-  height: var(--border-hairline);
-  background: var(--grad-divider);
-}
-
-.acct-emblems {
+/* 舞台：左公告栏，右账号面板，中间留给主视觉。 */
+.acct-stage {
+  position: relative;
   display: flex;
-  gap: var(--sp-3);
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--sp-5);
+  height: 100%;
 }
 
-.acct-emblem {
-  width: calc(32 * var(--u));
-  height: calc(32 * var(--u));
-  --art-fit: contain;
-  opacity: 0.85;
-  filter: drop-shadow(var(--sh-text));
+.acct-stage--center {
+  align-items: center;
 }
 
 .acct-card {
-  z-index: 1;
+  margin-left: 0;
+}
+
+.acct-stage > .notice-board {
+  align-self: flex-end;
+  max-height: calc(100% - 200 * var(--u));
+  margin-bottom: var(--sp-5);
+}
+
+.acct-card {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  width: 100%;
-  max-width: calc(360 * var(--u));
-  padding: var(--sp-2) var(--sp-5) var(--sp-4);
+  width: calc(440 * var(--u));
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.acct-card__title {
+  margin: 0;
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-gold-faint);
+  font-family: var(--font-title);
+  font-size: var(--fs-heading);
+  letter-spacing: var(--ls-title);
+  text-align: center;
+  color: var(--c-gold-bright);
+}
+
+.acct-foot {
+  position: absolute;
+  right: var(--sp-6);
+  bottom: var(--sp-4);
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+  text-shadow: var(--sh-text);
 }
 
 .acct-form {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 
-/* 提交按钮与它的禁用原因并排，省出一行（注册表单在 844×390 下也要一屏放下）。 */
+/* 字段名用正文字号、紧行高，输入框略矮：PC 最小尺寸 1280×720 下注册三栏加协议一屏放下。 */
+.acct-form .ui-textfield {
+  gap: 0;
+}
+
+.acct-form .ui-textfield__label {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.acct-form .ui-textfield__input {
+  min-height: calc(38 * var(--u));
+}
+
+.acct-form .ui-button__note {
+  align-self: center;
+  text-align: center;
+}
+
+/* 主按钮占满面板宽度，是整个面板里最醒目的元素。 */
 .acct-form > .ui-button-wrap {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--sp-3);
+  display: flex;
+  align-items: stretch;
   margin-top: var(--sp-1);
+}
+
+.acct-form .ui-button--hero {
+  width: 100%;
+  min-width: 0;
+}
+
+.acct-link {
+  align-self: center;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--c-link);
+  font: inherit;
+  font-size: var(--fs-body);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.acct-link:hover {
+  color: var(--c-gold-bright);
+  text-decoration: underline;
+}
+
+.acct-link:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.acct-link:disabled {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+  text-decoration: none;
 }
 
 .acct-row {
@@ -164,12 +228,28 @@
   }
 }
 
-/* 表单里的字段名用正文字号、紧行高（注册三栏在 844×390 下一屏放下）。 */
-.acct-form .ui-textfield {
-  gap: 0;
+
+/* 记住账号（或协议）与注册入口同一行。 */
+.acct-terms {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
 }
 
-.acct-form .ui-textfield__label {
+/* 登录页字段名只给读屏，输入框里的图标与占位文字已经说明用途（概念图）；注册页保留可见字段名。 */
+.acct-card[data-mode="login"] .ui-textfield__label {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.acct-card[data-mode="login"] .acct-form .ui-textfield__input {
+  min-height: calc(42 * var(--u));
+}
+
+.acct-row {
   font-size: var(--fs-body);
-  line-height: var(--lh-body);
 }

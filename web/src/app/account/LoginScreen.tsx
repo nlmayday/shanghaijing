@@ -1,10 +1,22 @@
+import { ta } from "../../i18n/account";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { t } from "../../i18n";
 import type { AccountAction, AccountError, AccountStore } from "../../state/account";
 import type { UiTelemetry } from "../../telemetry/ui-events";
 import { Frame } from "../../ui";
 import { AccountBrand } from "./AccountBrand";
+import { AnnouncementBoard } from "./AnnouncementBoard";
 import { KeyArtBackdrop } from "./KeyArtBackdrop";
+import {
+  defaultServerId,
+  FAKE_AGREEMENT_VERSION,
+  fakeAnnouncements,
+  fakeServers,
+  type AnnouncementListView,
+  type ServerListView,
+} from "./login-data";
+import { browserStorage, clearRememberedAccount, readRememberedAccount, writeRememberedAccount, type KeyValueStorage } from "./remembered-account";
+import { ServerPicker } from "./ServerPicker";
 import { LoginForm, type AuthMode, type LoginSubmit } from "./LoginForm";
 import "./account.css";
 
@@ -18,6 +30,14 @@ interface LoginScreenProps {
   readonly initialMode?: AuthMode;
   /** 提交后、等服务器回复时预取下一页（选角）的背景，进选角页不闪空白（总指挥 2026-12-02）；开发预览与测试不传。 */
   readonly prefetch?: () => void;
+  /** 区服列表与公告：协议（P2-B18）到位前由调用方注入，不给就用假数据。 */
+  readonly servers?: ServerListView;
+  readonly announcements?: AnnouncementListView;
+  readonly agreementVersion?: string;
+  /** 客户端版本号，显示在左下角。 */
+  readonly version?: string;
+  /** 记住账号用的存储；null 表示不可用。默认浏览器本地存储。 */
+  readonly storage?: KeyValueStorage | null;
 }
 
 const AUTH_ACTIONS: ReadonlySet<AccountAction> = new Set(["login", "register", "takeover"]);
@@ -40,7 +60,13 @@ async function authenticate(store: AccountStore, s: LoginSubmit): Promise<AuthOu
 }
 
 // UI-ACC-002：把登录表单接到账号状态层，并发界面埋点。
-export function LoginScreen({ store, telemetry, now, initialMode = "login", prefetch }: LoginScreenProps): ReactElement {
+export function LoginScreen(props: LoginScreenProps): ReactElement {
+  const { store, telemetry, now, initialMode = "login", agreementVersion = FAKE_AGREEMENT_VERSION, version = "dev", prefetch } = props;
+  const storage = props.storage === undefined ? browserStorage() : props.storage;
+  const [servers] = useState<ServerListView>(() => props.servers ?? fakeServers());
+  const [announcements] = useState<AnnouncementListView>(() => props.announcements ?? fakeAnnouncements());
+  const [serverId, setServerId] = useState<string | null>(() => (servers.view === "ready" ? defaultServerId(servers.servers) : null));
+  const [remembered] = useState(() => readRememberedAccount(storage));
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [dismissed, setDismissed] = useState<AccountError | null>(null);
@@ -77,6 +103,10 @@ export function LoginScreen({ store, telemetry, now, initialMode = "login", pref
       prefetch?.();
       const outcome = await authenticate(store, s);
       const ok = outcome.ok;
+      if (ok && s.mode === "login") {
+        if (s.remember === true) writeRememberedAccount(storage, s.accountName);
+        else clearRememberedAccount(storage);
+      }
       const after = store.get().operation;
       if (outcome.registered && !ok) {
         // 注册已成功，只是自动登录没成功：切到登录页，账号名保留，提示请登录。
@@ -87,7 +117,7 @@ export function LoginScreen({ store, telemetry, now, initialMode = "login", pref
       const code = !ok && after.status === "failed" ? after.error.code : 0;
       telemetry.emit({ name: "ui.action.resulted", action_id, request_id: s.requestId, result: ok ? "ok" : "error", error_code: code });
     },
-    [store, telemetry, prefetch],
+    [store, telemetry, storage, prefetch],
   );
 
   const changeMode = (next: AuthMode): void => {
@@ -96,24 +126,42 @@ export function LoginScreen({ store, telemetry, now, initialMode = "login", pref
     setMode(next);
   };
 
+  const server = servers.view === "ready" ? (servers.servers.find((x) => x.id === serverId) ?? null) : null;
+  const serverDown = mode === "login" && server?.status === "maintenance";
+  const blockedReason =
+    error !== null && BLOCKING.has(error.kind) ? t("loc.ui.login.blocked") : serverDown ? ta("loc.ui.login.server_maintenance") : null;
+  const title = mode === "login" ? t("loc.ui.login.panel_login") : t("loc.ui.login.panel_register");
+
   return (
-    <main className="acct-screen" data-screen={LOGIN_SCREEN_ID}>
+    <main className="acct-screen" data-screen={LOGIN_SCREEN_ID} data-mode={mode}>
       <KeyArtBackdrop variant="full" />
-      <div className="acct-column">
-        <AccountBrand />
-        <Frame variant="glass" className="acct-card">
+      <AccountBrand />
+      <div className="acct-stage">
+        <Frame variant="glass" className="acct-card" data-mode={mode}>
+          {mode === "register" ? <h2 className="acct-card__title">{title}</h2> : null}
           <LoginForm
             view="form"
             mode={mode}
             onModeChange={changeMode}
+            {...(remembered !== null ? { initial: { accountName: remembered, password: "", remember: true } } : {})}
             pending={pending}
             error={error}
             notice={registeredNotice ? t("loc.ui.login.registered_please_login") : null}
-            blockedReason={error !== null && BLOCKING.has(error.kind) ? t("loc.ui.login.blocked") : null}
+            blockedReason={blockedReason}
+            agreementVersion={agreementVersion}
+            after={
+              mode === "login" ? (
+                <>
+                  <ServerPicker view={servers} selectedId={serverId} disabled={pending} onSelect={setServerId} onRetry={() => undefined} />
+                  <AnnouncementBoard view={announcements} onRetry={() => undefined} />
+                </>
+              ) : null
+            }
             onSubmit={(s) => void submit(s)}
           />
         </Frame>
       </div>
+      <footer className="acct-foot">{t("loc.ui.login.version", { version })}</footer>
     </main>
   );
 }

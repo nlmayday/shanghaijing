@@ -80,3 +80,19 @@ describe("按钮五态", () => {
     expect(props.state).toBe("disabled");
   });
 });
+
+describe("主按钮（hero 尺寸与快捷键标注）", () => {
+  it("hero 尺寸加专属样式类；按钮名称仍只是文案，快捷键标在按钮内且对读屏隐藏", () => {
+    const { button } = renderButton({ label: "进入游戏", state: "idle", size: "hero", hotkey: "Enter", onPress: vi.fn() });
+    expect(button().className).toContain("ui-button--hero");
+    expect(screen.getByRole("button", { name: "进入游戏" })).toBe(button());
+    const key = button().querySelector(".ui-button__key");
+    expect(key?.textContent).toBe("Enter");
+    expect(key?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("不给快捷键就没有标注", () => {
+    const { button } = renderButton({ label: "购买", state: "idle", onPress: vi.fn() });
+    expect(button().querySelector(".ui-button__key")).toBeNull();
+  });
+});

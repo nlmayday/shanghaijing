@@ -16,6 +16,8 @@ export interface AccountFlowProps {
   readonly now: () => number;
   readonly orientation: OrientationSource;
   readonly onReload?: () => void;
+  /** 客户端构建标识，显示为登录页的版本号。 */
+  readonly version?: string;
   /** 登录成功之后显示的内容（选角等，C04 起）。 */
   readonly children: ReactNode;
 }
@@ -62,7 +64,7 @@ export function AccountFlow(props: AccountFlowProps): ReactElement {
   if (step.step !== "passed") {
     content = <StartupCheckView state={step} onRetry={() => void check()} onReload={props.onReload ?? reloadPage} />;
   } else if (session.status === "anonymous") {
-    content = <LoginScreen store={store} telemetry={telemetry} now={now} prefetch={prefetchRosterBackdrop} />;
+      content = <LoginScreen store={store} telemetry={telemetry} now={now} prefetch={prefetchRosterBackdrop} {...(props.version !== undefined ? { version: props.version } : {})} />;
   } else {
     content = children;
   }

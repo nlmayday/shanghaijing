@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { t } from "../../i18n";
 import { makeAccountError } from "../../state/account";
-import { TextField } from "../../ui";
+import { Checkbox, TextField } from "../../ui";
 import { LoginForm, type LoginFormProps } from "../account/LoginForm";
+import { AnnouncementBoard } from "../account/AnnouncementBoard";
+import { fakeAnnouncements, fakeServers, type ServerListView } from "../account/login-data";
+import { ServerPicker } from "../account/ServerPicker";
 import { StartupCheckView, type StartupStep } from "../account/StartupCheckView";
 import type { SampleState } from "./gallery-samples";
 
@@ -83,6 +86,56 @@ export function loginSample(state: SampleState): ReactNode {
       <div className="acct-card">
         <LoginForm {...loginProps(state)} />
       </div>
+    </div>
+  );
+}
+
+/** 勾选框：加载按“提交中不可改”显示为禁用，其余四态各一。 */
+export function checkboxSample(state: SampleState): ReactNode {
+  const label = t("loc.ui.login.remember");
+  switch (state) {
+    case "loading":
+      return <Checkbox label={label} checked={false} onChange={noop} disabledReason={t("loc.ui.login.blocked")} />;
+    case "empty":
+      return <Checkbox label={label} checked={false} onChange={noop} />;
+    case "error":
+      return <Checkbox label={t("loc.ui.login.agree", { version: "1.0" })} checked={false} onChange={noop} errorText={t("loc.ui.login.need_agree")} />;
+    case "disabled":
+      return <Checkbox label={label} checked onChange={noop} disabledReason={t("loc.ui.login.blocked")} />;
+    default:
+      return <Checkbox label={label} checked onChange={noop} />;
+  }
+}
+
+function serverView(state: SampleState): ServerListView {
+  switch (state) {
+    case "loading":
+      return { view: "loading" };
+    case "empty":
+      return { view: "ready", servers: [] };
+    case "error":
+      return { view: "error" };
+    default:
+      return fakeServers();
+  }
+}
+
+export function serverPickerSample(state: SampleState): ReactNode {
+  return (
+    <div className="gallery-screen">
+      <div className="acct-card">
+        <ServerPicker view={serverView(state)} selectedId={state === "empty" ? null : "s1"} disabled={state === "disabled"} onSelect={noop} onRetry={noop} />
+      </div>
+    </div>
+  );
+}
+
+export function announcementSample(state: SampleState): ReactNode {
+  const view =
+    state === "loading" ? ({ view: "loading" } as const) : state === "empty" ? ({ view: "ready", items: [] } as const) : state === "error" ? ({ view: "error" } as const) : fakeAnnouncements();
+  return (
+    <div className="gallery-screen">
+      <AnnouncementBoard view={view} onRetry={noop} />
     </div>
   );
 }

@@ -23,7 +23,7 @@ test("登录与注册 1920×1080 与 1280×720：表单卡整块在视口内，�
   await expect(page.locator('[data-screen="UI-ACC-002"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.keyart[data-variant="full"]')).toBeAttached();
   for (const mode of ["login", "register"] as const) {
-    await page.getByRole("tab", { name: mode === "login" ? "登录" : "注册" }).click();
+    if (mode === "register") await page.getByRole("button", { name: "注册新账号" }).click();
     for (const vp of VIEWPORTS) {
       await page.setViewportSize(vp.size);
       await expectInsideViewport(page, ".acct-card", `${mode} 表单卡 ${vp.tag}`);
@@ -74,7 +74,7 @@ test("选角页宽窗口 1000–2000×646：四个槽与“退出登录”都不
   await expect(page.locator("[data-testid^='role-card-']")).toHaveCount(2);
   for (const size of WIDE) {
     await page.setViewportSize(size);
-    await expectWithinWidth(page, "[data-testid^='role-card-'], .role-slot--empty", `角色槽 ${size.width}`);
+    await expectWithinWidth(page, "[data-testid^='role-card-'], .role-row--empty", `角色槽 ${size.width}`);
     await expectWithinWidth(page, ".role-screen__logout", `退出登录 ${size.width}`);
   }
   await page.waitForTimeout(800);

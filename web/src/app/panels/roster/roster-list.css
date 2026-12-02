@@ -1,0 +1,144 @@
+/* 选角侧栏的角色列表：每行一个角色或空槽，选中行金描边加辉光。 */
+.role-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.role-row {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  cursor: pointer;
+  border-color: var(--c-border-strong);
+  box-shadow: var(--sh-inset), var(--sh-raised);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.role-row:hover {
+  border-color: var(--c-gold);
+  background: var(--pattern-cloud), var(--grad-panel-hover);
+  background-size: var(--pattern-cloud-size), auto;
+}
+
+.role-row[data-selected="true"] {
+  border-color: var(--c-gold-bright);
+  box-shadow: var(--sh-inset), var(--sh-glow), inset var(--border-thick) 0 0 var(--sect-accent, var(--c-gold));
+}
+
+.role-row[data-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.role-row[data-disabled="true"]:not([data-selected="true"]) {
+  opacity: 0.6;
+}
+
+.role-row__main {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: inherit;
+}
+
+.role-row__main:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.role-row__avatar {
+  flex: none;
+  width: calc(56 * var(--u));
+  height: calc(48 * var(--u));
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: radial-gradient(circle at 50% 30%, var(--sect-main, var(--c-jade)) 0%, var(--c-jade-deep) 100%);
+}
+
+/* 头像取立绘头部。 */
+.role-row__avatar-img {
+  width: 100%;
+  height: 100%;
+  --art-fit: cover;
+  --art-pos: 50% 4%;
+}
+
+.role-row__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.role-row__name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  color: var(--c-text);
+}
+
+.role-row__line {
+  display: flex;
+  gap: var(--sp-2);
+  font-size: var(--fs-body);
+  color: var(--sect-accent, var(--c-info));
+}
+
+.role-row__tag {
+  flex: none;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-warn);
+  color: var(--c-on-accent);
+  font-size: var(--fs-body);
+}
+
+/* 空槽：虚线金框，序号在左，创建在右。 */
+.role-row--empty {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(48 * var(--u));
+  border: var(--border-hairline) dashed var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.role-row--empty[data-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.role-row--empty:hover {
+  border-color: var(--c-gold);
+  background: var(--c-glass);
+}
+
+.role-row__slot {
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}

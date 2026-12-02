@@ -19,6 +19,7 @@ export const zhCNRoleDelete = {
   "loc.ui.role_del.left": "剩余 {days} 天 {hours} 小时 {minutes} 分",
   "loc.ui.role_del.purge_at": "到期永久删除：",
   "loc.ui.role_del.restore": "恢复角色",
+  "loc.ui.role_del.enter_blocked": "角色在回收期内，恢复后才能进入游戏",
   "loc.ui.role_del.restore_block.no_slot": "没有空槽：先释放一个槽位再恢复。",
   "loc.ui.role_del.gallery_title.delete": "删除角色确认",
   "loc.ui.role_del.gallery_title.recycle": "回收期与恢复",

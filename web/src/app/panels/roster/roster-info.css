@@ -1,0 +1,53 @@
+/* 选角信息卡：左徽记，右名字；下面是事实表。 */
+.role-info {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3);
+}
+
+.role-info__emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  background: radial-gradient(circle, var(--sect-main, var(--c-jade)) 0%, var(--c-jade-deep) 100%);
+  clip-path: var(--shape-diamond);
+}
+
+.role-info__emblem-img {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  --art-fit: contain;
+}
+
+.role-info__name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  letter-spacing: var(--ls-title);
+  color: var(--c-gold-bright);
+}
+
+.role-info__facts {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  padding-top: var(--sp-2);
+  border-top: var(--border-hairline) solid var(--c-gold-faint);
+  font-size: var(--fs-body);
+}
+
+.role-info__facts dt {
+  color: var(--c-text-dim);
+}
+
+.role-info__facts dd {
+  margin: 0;
+  color: var(--c-text);
+}

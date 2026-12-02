@@ -198,3 +198,36 @@ describe("UI-ROLE-002 提交与返回", () => {
     expect(props.onBack).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("UI-ROLE-002 随机名与键盘（上线标准）", () => {
+  it("点“随机名”：名字框填入一个通过预检的名字，没有即时提示，提交可用", () => {
+    const { props } = show({ rng: () => 0.3 });
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.random_name") }));
+    expect(nameField().value.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(submitButton());
+    expect(props.onSubmit).toHaveBeenCalledWith({ name: nameField().value, classId: "qmj" });
+  });
+
+  it("提交进行中：随机名按钮禁用", () => {
+    show({ pending: true });
+    expect(screen.getByRole("button", { name: t("loc.ui.role.random_name") }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("创建按钮标出 Enter；在名字框里按 Enter 提交；Esc 返回", () => {
+    const { props } = show();
+    expect(submitButton().querySelector(".ui-button__key")?.textContent).toBe("Enter");
+    typeName("甲乙");
+    fireEvent.keyDown(nameField(), { key: "Enter" });
+    expect(props.onSubmit).toHaveBeenCalledWith({ name: "甲乙", classId: "qmj" });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("预览区写出所选门派的定位与团队作用；未开放的门派卡标明", () => {
+    show();
+    const showcase = screen.getByTestId("create-showcase");
+    expect(within(showcase).getByText(t("loc.class.qmj.team"))).toBeTruthy();
+    expect(within(screen.getByTestId("class-card-zyw")).getByText(t("loc.ui.role.class_not_open"))).toBeTruthy();
+  });
+});

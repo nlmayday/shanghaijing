@@ -68,8 +68,9 @@ async function main(): Promise<void> {
   const { zhCNSettings } = (await import("../src/i18n/locales/zh-CN-settings.ts")) as { zhCNSettings: Record<string, string> };
   const { zhCNRoleDelete } = (await import("../src/i18n/locales/zh-CN-role-delete.ts")) as { zhCNRoleDelete: Record<string, string> };
   const { zhCNLoot } = (await import("../src/i18n/locales/zh-CN-loot.ts")) as { zhCNLoot: Record<string, string> };
+  const { zhCNAccount } = (await import("../src/i18n/locales/zh-CN-account.ts")) as { zhCNAccount: Record<string, string> };
   let zhCN: Record<string, string> = main;
-  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap, zhCNSettings, zhCNRoleDelete, zhCNLoot]) {
+  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap, zhCNSettings, zhCNRoleDelete, zhCNLoot, zhCNAccount]) {
     const dup = Object.keys(table).filter((k) => k in zhCN);
     for (const k of dup) console.error(`文案键在两张表里重名：${k}`);
     if (dup.length > 0) process.exit(1);

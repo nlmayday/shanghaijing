@@ -1,14 +1,14 @@
-import type { ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import type { CharacterSummary } from "../../../gen/shj/v1/account_pb";
 import { lookupCopy, t } from "../../../i18n";
-import type { AccountError, RosterState } from "../../../state/account";
-import { ArtImage, Button, Frame, StateView } from "../../../ui";
-import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
-import { classView, mapName, realmNodeName } from "./roster-data";
-import { sectArt } from "./sect-art";
 import { trd } from "../../../i18n/role-delete";
+import type { AccountError, RosterState } from "../../../state/account";
+import { Button, Frame, StateView } from "../../../ui";
+import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import type { RoleCommand, RoleLifecycle } from "./role-delete-model";
-import { RoleRecycle } from "./RoleRecycle";
+import { EmptySlotRow, RoleRow } from "./RoleList";
+import { RoleInfo } from "./RoleInfo";
+import { RoleShowcase } from "./RoleShowcase";
 import "./roster.css";
 import "./roster-skin.css";
 
@@ -19,7 +19,7 @@ export interface RosterLifecycle {
   readonly roles: Readonly<Record<string, RoleLifecycle>>;
   readonly restoring: Readonly<Record<string, RoleCommand>>;
   readonly now: () => number;
-  /** 点角色卡上的“删除角色”：调用方取服务端的删除视图后打开确认框。 */
+  /** 点“删除角色”：调用方取服务端的删除视图后打开确认框。 */
   readonly onDelete: (characterId: string) => void;
   readonly onRestore: (characterId: string, requestId: string) => void;
 }
@@ -28,7 +28,7 @@ export interface RosterScreenProps {
   readonly roster: RosterState;
   /** 正在换连接票据的角色 ID。 */
   readonly selectingId: string | null;
-  /** 上一次进入失败的角色与原因：该角色卡显示恢复入口。 */
+  /** 上一次进入失败的角色与原因：该角色显示恢复入口。 */
   readonly enterFailure: { readonly characterId: string; readonly error: Pick<AccountError, "copyKey"> } | null;
   readonly onEnter: (characterId: string) => void;
   readonly onCreate: () => void;
@@ -37,129 +37,175 @@ export interface RosterScreenProps {
   readonly lifecycle?: RosterLifecycle;
 }
 
-const pad = (n: number): string => String(n).padStart(2, "0");
-
-function formatLogin(ms: number): string {
-  if (ms <= 0) return t("loc.ui.role.never_entered");
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** 最近登录的角色；没有登录记录时取第一个。 */
+function latest(characters: readonly CharacterSummary[]): CharacterSummary | null {
+  return characters.reduce<CharacterSummary | null>((best, c) => (best === null || c.lastLoginUnixMs > best.lastLoginUnixMs ? c : best), null);
 }
 
-interface CardProps {
-  readonly character: CharacterSummary;
+const TEXT_TARGETS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"]);
+
+interface Keys {
+  readonly ids: readonly string[];
+  readonly selectedId: string | null;
+  readonly locked: boolean;
+  readonly canEnter: boolean;
+  readonly pick: (id: string) => void;
+  readonly onEnter: () => void;
+  readonly onLogout: () => void;
+}
+
+// 键盘：上下键换角色，Enter 进入，Esc 返回登录（有对话框打开时 Esc 留给对话框）。
+function useRosterKeys(k: Keys): void {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (k.locked) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        const at = k.ids.indexOf(k.selectedId ?? "");
+        const next = k.ids[at + (e.key === "ArrowDown" ? 1 : -1)];
+        if (next !== undefined) k.pick(next);
+      } else if (e.key === "Enter" && k.canEnter && (target === null || !TEXT_TARGETS.has(target.tagName))) {
+        k.onEnter();
+      } else if (e.key === "Escape" && document.querySelector('[role="dialog"]') === null) {
+        k.onLogout();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [k]);
+}
+
+interface FooterProps {
+  readonly selected: CharacterSummary | null;
   readonly selectingId: string | null;
+  readonly recycling: boolean;
   readonly failure: Pick<AccountError, "copyKey"> | null;
-  readonly onEnter: (characterId: string) => void;
   readonly lifecycle: RosterLifecycle | undefined;
+  /** 空槽数；角色列表还没读到时为 0。 */
+  readonly freeSlots: number;
+  readonly onEnter: () => void;
+  readonly onCreate: () => void;
+  readonly onLogout: () => void;
 }
 
-const IDLE: RoleCommand = { state: "idle" };
+function EnterButton({ selected, selectingId, recycling, failure, onEnter }: Pick<FooterProps, "selected" | "selectingId" | "recycling" | "failure" | "onEnter">): ReactElement {
+  const label = failure !== null ? t("loc.ui.role.recover") : t("loc.ui.role.enter");
+  const hero = { size: "hero", hotkey: "Enter", label, onPress: onEnter } as const;
+  if (selectingId !== null) return <Button {...hero} state="pending" />;
+  if (selected === null) return <Button {...hero} state="disabled" disabledReason={t("loc.ui.role.pick_hint")} />;
+  if (recycling) return <Button {...hero} state="disabled" disabledReason={trd("loc.ui.role_del.enter_blocked")} />;
+  return <Button {...hero} state="idle" />;
+}
 
-function DeleteEntry({ id, lifecycle, busy }: { readonly id: string; readonly lifecycle: RosterLifecycle; readonly busy: boolean }): ReactElement {
+function CreateButton({ selectingId, freeSlots, onCreate }: Pick<FooterProps, "selectingId" | "freeSlots" | "onCreate">): ReactElement {
+  const label = t("loc.ui.role.create_slot");
+  if (selectingId !== null) return <Button state="disabled" variant="secondary" disabledReason={t("loc.ui.role.busy_reason")} label={label} onPress={onCreate} />;
+  if (freeSlots === 0) return <Button state="disabled" variant="secondary" disabledReason={t("loc.ui.role.slots_full")} label={label} onPress={onCreate} />;
+  return <Button state="idle" variant="secondary" label={label} onPress={onCreate} />;
+}
+
+// 底部操作区：左“返回登录”，中“进入游戏”（全屏最醒目，出错时在上方说明），右“创建角色”“删除角色”。
+function RosterFooter(p: FooterProps): ReactElement {
+  const canDelete = p.lifecycle !== undefined && p.selected !== null && !p.recycling;
+  const del = p.lifecycle;
   return (
-    <button type="button" className="role-card__delete" aria-disabled={busy} onClick={() => (busy ? undefined : lifecycle.onDelete(id))}>
-      {trd("loc.ui.role_del.open")}
-    </button>
-  );
-}
-
-function EnterButton({ id, selectingId, recover, onEnter }: { readonly id: string; readonly selectingId: string | null; readonly recover: boolean; readonly onEnter: () => void }): ReactElement {
-  const label = recover ? t("loc.ui.role.recover") : t("loc.ui.role.enter");
-  if (selectingId === id) return <Button state="pending" label={label} onPress={onEnter} />;
-  if (selectingId === null) return <Button state="idle" label={label} onPress={onEnter} />;
-  return <Button state="disabled" disabledReason={t("loc.ui.role.busy_reason")} label={label} onPress={onEnter} />;
-}
-
-function RoleCard({ character, selectingId, failure, onEnter, lifecycle }: CardProps): ReactElement {
-  const id = character.characterId;
-  const press = (): void => onEnter(id);
-  const idle = selectingId === null;
-  const art = sectArt(character.classId);
-  const life = lifecycle?.roles[id];
-  const pending = lifecycle !== undefined && life?.state === "pending_delete" ? { lifecycle, life } : null;
-  return (
-    <Frame as="li" className="role-card" data-testid={`role-card-${id}`} data-sect={art?.tone} data-life={life?.state}>
-      <div className="role-card__art" aria-hidden="true">
-        {art !== null ? <ArtImage id={art.portrait} className="role-card__portrait" /> : null}
-        {art !== null ? <ArtImage id={art.emblem} className="role-card__emblem" /> : null}
+    <footer className="role-footer" data-testid="role-actions">
+      <div className="role-footer__side">
+        <button type="button" className="role-screen__logout" aria-label={t("loc.ui.role.logout")} onClick={p.onLogout}>
+          {t("loc.ui.role.logout")}
+          <kbd className="role-screen__key" aria-hidden="true">
+            Esc
+          </kbd>
+        </button>
       </div>
-      <h3 className="role-card__name">{character.name}</h3>
-      {character.online ? <span className="role-card__tag">{t("loc.ui.role.online")}</span> : null}
-      <p className="role-card__line">
-        <span>{classView(character.classId).name}</span>
-        <span>{realmNodeName(character.realmNode)}</span>
-      </p>
-      <dl className="role-card__facts">
-        <dt>{t("loc.ui.role.last_map")}</dt>
-        <dd>{mapName(character.lastMapId)}</dd>
-        <dt>{t("loc.ui.role.last_login")}</dt>
-        <dd>{formatLogin(Number(character.lastLoginUnixMs))}</dd>
-      </dl>
-      {failure !== null ? (
-        <p className="role-card__error" role="alert">
-          {lookupCopy(failure.copyKey)}
-        </p>
-      ) : null}
-      {pending !== null ? (
-        <RoleRecycle characterId={id} purgeAtMs={pending.life.purgeAtMs} restoreBlock={pending.life.restoreBlock} command={pending.lifecycle.restoring[id] ?? IDLE} now={pending.lifecycle.now} onRestore={pending.lifecycle.onRestore} />
-      ) : (
-        <EnterButton id={id} selectingId={selectingId} recover={failure !== null} onEnter={press} />
-      )}
-      {lifecycle !== undefined && pending === null ? <DeleteEntry id={id} lifecycle={lifecycle} busy={!idle} /> : null}
-    </Frame>
+      <div className="role-footer__center">
+        {p.failure !== null ? (
+          <p className="role-footer__error" role="alert">
+            {lookupCopy(p.failure.copyKey)}
+          </p>
+        ) : null}
+        <EnterButton selected={p.selected} selectingId={p.selectingId} recycling={p.recycling} failure={p.failure} onEnter={p.onEnter} />
+      </div>
+      <div className="role-footer__side role-footer__side--end">
+        <CreateButton selectingId={p.selectingId} freeSlots={p.freeSlots} onCreate={p.onCreate} />
+        {canDelete && del !== undefined && p.selected !== null ? (
+          p.selectingId !== null ? (
+            <Button state="disabled" variant="danger" hideNote disabledReason={t("loc.ui.role.busy_reason")} label={trd("loc.ui.role_del.open")} onPress={() => undefined} />
+          ) : (
+            <Button state="idle" variant="danger" label={trd("loc.ui.role_del.open")} onPress={() => del.onDelete(p.selected?.characterId ?? "")} />
+          )
+        ) : null}
+      </div>
+    </footer>
   );
 }
 
-// UI-ROLE-001 角色选择：每个槽一张角色卡或一个“创建”入口。删除与恢复入口（P2-C11）只在给了生命周期视图时显示。
+// UI-ROLE-001 角色选择：中间大幅展示所选角色，右侧列表（含空槽），底部居中“进入游戏”。
 export function RosterScreen(props: RosterScreenProps): ReactElement {
-  const { roster, selectingId, enterFailure } = props;
-  let body: ReactElement;
+  const { roster, selectingId, enterFailure, lifecycle } = props;
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const characters = roster.status === "ready" ? roster.characters : [];
+  const selected = characters.find((c) => c.characterId === pickedId) ?? latest(characters);
+  const selectedId = selected?.characterId ?? null;
+  const recycling = selectedId !== null && lifecycle?.roles[selectedId]?.state === "pending_delete";
+  const enterSelected = (): void => (selectedId === null ? undefined : props.onEnter(selectedId));
+  useRosterKeys({
+    ids: characters.map((c) => c.characterId),
+    selectedId,
+    locked: selectingId !== null,
+    canEnter: selectedId !== null && !recycling,
+    pick: setPickedId,
+    onEnter: enterSelected,
+    onLogout: props.onLogout,
+  });
+
+  let side: ReactElement;
   if (roster.status === "idle" || roster.status === "loading") {
-    body = <StateView state={{ view: "loading" }} />;
+    side = <StateView state={{ view: "loading" }} />;
   } else if (roster.status === "error") {
-    body = <StateView state={{ view: "error", errorText: lookupCopy(roster.error.copyKey), onRetry: props.onRetry }} />;
+    side = <StateView state={{ view: "error", errorText: lookupCopy(roster.error.copyKey), onRetry: props.onRetry }} />;
   } else {
     const empty = Math.max(0, roster.slotCount - roster.characters.length);
-    body = (
-      <ul className="role-slots">
+    side = (
+      <ul className="role-list">
         {roster.characters.map((c) => (
-          <RoleCard
-            key={c.characterId}
-            character={c}
-            selectingId={selectingId}
-            failure={enterFailure?.characterId === c.characterId ? enterFailure.error : null}
-            onEnter={props.onEnter}
-            lifecycle={props.lifecycle}
-          />
+          <RoleRow key={c.characterId} character={c} selected={c.characterId === selectedId} locked={selectingId !== null} lifecycle={lifecycle} onSelect={setPickedId} />
         ))}
         {Array.from({ length: empty }, (_, i) => (
-          <li key={`empty-${i}`} className="role-slot role-slot--empty">
-            {selectingId === null ? (
-              <Button state="idle" variant="secondary" label={t("loc.ui.role.create_slot")} onPress={props.onCreate} />
-            ) : (
-              <Button
-                state="disabled"
-                variant="secondary"
-                disabledReason={t("loc.ui.role.busy_reason")}
-                label={t("loc.ui.role.create_slot")}
-                onPress={props.onCreate}
-              />
-            )}
-          </li>
+          <EmptySlotRow key={`empty-${i}`} index={roster.characters.length + i + 1} locked={selectingId !== null} onCreate={props.onCreate} />
         ))}
       </ul>
     );
   }
+  const failure = enterFailure !== null && enterFailure.characterId === selectedId ? enterFailure.error : null;
+  const freeSlots = roster.status === "ready" ? Math.max(0, roster.slotCount - roster.characters.length) : 0;
   return (
     <main className="role-screen" data-screen={ROSTER_SCREEN_ID}>
       <KeyArtBackdrop variant="dim" />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.title")}</h1>
-        <button type="button" className="role-screen__logout" onClick={props.onLogout}>
-          {t("loc.ui.role.logout")}
-        </button>
       </header>
-      {body}
+      <div className="role-stage">
+        <RoleShowcase character={selected} />
+        <div className="role-side">
+          <Frame as="aside" variant="glass" className="role-list-panel">
+            <h2 className="role-side__title">{t("loc.ui.role.list_title")}</h2>
+            {side}
+          </Frame>
+          <RoleInfo character={selected} />
+        </div>
+      </div>
+      <RosterFooter
+        selected={selected}
+        selectingId={selectingId}
+        recycling={recycling}
+        failure={failure}
+        lifecycle={lifecycle}
+        freeSlots={freeSlots}
+        onEnter={enterSelected}
+        onCreate={props.onCreate}
+        onLogout={props.onLogout}
+      />
     </main>
   );
 }

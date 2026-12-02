@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ta } from "../../i18n/account";
 import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,6 +13,7 @@ import {
   type Result,
 } from "../../state/account";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
+import { FAKE_AGREEMENT_VERSION, type ServerListView } from "./login-data";
 import { LoginScreen } from "./LoginScreen";
 
 afterEach(cleanup);
@@ -112,16 +114,17 @@ describe("注册成功后自动登录失败", () => {
         return fail(ErrorCode.UNAVAILABLE);
       },
     });
-    fireEvent.click(screen.getByRole("tab", { name: t("loc.ui.login.tab_register") }));
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: FAKE_AGREEMENT_VERSION }) }));
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
-    expect(screen.getByRole("tab", { name: t("loc.ui.login.tab_login") }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: t("loc.ui.login.to_register") })).toBeTruthy();
     expect((screen.getByLabelText(t("loc.ui.login.account")) as HTMLInputElement).value).toBe("alice");
     expect(screen.getByRole("status").textContent).toContain(t("loc.ui.login.registered_please_login"));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -217,9 +220,10 @@ describe("登录页提交与埋点", () => {
         return okLogin;
       },
     });
-    fireEvent.click(screen.getByRole("tab", { name: t("loc.ui.login.tab_register") }));
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: FAKE_AGREEMENT_VERSION }) }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });
@@ -236,13 +240,81 @@ describe("登录页提交与埋点", () => {
         return okLogin;
       },
     });
-    fireEvent.click(screen.getByRole("tab", { name: t("loc.ui.login.tab_register") }));
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: FAKE_AGREEMENT_VERSION }) }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });
     expect(screen.getByRole("alert").textContent).toContain(t("loc.err.account_name_taken"));
     expect(logins).toBe(0);
+  });
+});
+
+describe("登录页区服、公告与版本号", () => {
+  it("显示公告栏、区服行（默认推荐区服）与版本号", () => {
+    setup({});
+    expect(screen.getByRole("complementary", { name: ta("loc.ui.login.notice_title") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") }).textContent).toContain(ta("loc.ui.login.fake.server_1"));
+  });
+
+  it("所选区服在维护：进入游戏禁用并说明，点击不登录", async () => {
+    let logins = 0;
+    const servers: ServerListView = { view: "ready", servers: [{ id: "m", name: "维护区", status: "maintenance", recommended: false }] };
+    const client = { login: async () => { logins += 1; return okLogin; } } as unknown as AccountClient;
+    const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
+    render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} servers={servers} />);
+    fill("alice", PW);
+    expect(screen.getByText(ta("loc.ui.login.server_maintenance"))).toBeTruthy();
+    await submit();
+    expect(logins).toBe(0);
+  });
+
+  it("记住账号：登录成功后下次打开自动填入；取消勾选则清除", async () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+    const client = { login: async () => okLogin } as unknown as AccountClient;
+    const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
+    const view = render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} storage={storage} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.remember") }));
+    fill("alice", PW);
+    await submit();
+    await waitFor(() => expect([...data.values()]).toEqual(["alice"]));
+    view.unmount();
+    render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} storage={storage} />);
+    expect((screen.getByLabelText(t("loc.ui.login.account")) as HTMLInputElement).value).toBe("alice");
+  });
+
+  it("显示传入的版本号", () => {
+    const store = createAccountStore({ client: {} as unknown as AccountClient, now: () => 1000, newRequestId: () => "q" });
+    render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} version="9.9.9" storage={null} />);
+    expect(screen.getByText(t("loc.ui.login.version", { version: "9.9.9" }))).toBeTruthy();
+  });
+});
+
+describe("登录页版式（概念图结构）", () => {
+  it("面板自上而下：账号、密码、记住账号、进入游戏、区服、公告", () => {
+    setup({});
+    const order = [
+      screen.getByLabelText(t("loc.ui.login.account")),
+      screen.getByLabelText(t("loc.ui.login.password")),
+      screen.getByRole("checkbox", { name: t("loc.ui.login.remember") }),
+      screen.getByRole("button", { name: t("loc.ui.login.submit_login") }),
+      screen.getByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") }),
+      screen.getByRole("complementary", { name: ta("loc.ui.login.notice_title") }),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      const rel = (order[i - 1] as HTMLElement).compareDocumentPosition(order[i] as HTMLElement);
+      expect(rel & Node.DOCUMENT_POSITION_FOLLOWING, `第 ${i} 项应在第 ${i - 1} 项之后`).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: t("loc.ui.login.submit_login") }).closest(".acct-card")).not.toBeNull();
+  });
+
+  it("注册页没有区服与公告", () => {
+    setup({});
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });

@@ -1,0 +1,77 @@
+/* 选角中间的大幅展示：门派色光晕做底，立绘站在中央，铭牌压在下方。 */
+.role-showcase {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.role-showcase__glow {
+  position: absolute;
+  inset: 10% 15% 0;
+  background: radial-gradient(ellipse at 50% 55%, var(--sect-main, var(--c-jade)) 0%, transparent 68%);
+  opacity: 0.45;
+}
+
+.role-showcase__art {
+  position: absolute;
+  inset: 0 0 calc(72 * var(--u));
+  --art-fit: contain;
+  --art-pos: 50% 100%;
+  filter: drop-shadow(0 0 calc(24 * var(--u)) var(--c-ink));
+}
+
+.role-showcase__plate {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: calc(280 * var(--u));
+  padding: var(--sp-3) var(--sp-5);
+  border-top: var(--border-hairline) solid var(--c-gold-line);
+  border-bottom: var(--border-hairline) solid var(--c-gold-line);
+  background: linear-gradient(90deg, transparent 0%, var(--c-glass) 20%, var(--c-glass) 80%, transparent 100%);
+  transform: translateX(-50%);
+}
+
+.role-showcase__name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  color: var(--c-gold-bright);
+  text-shadow: var(--sh-text);
+}
+
+.role-showcase__line {
+  display: flex;
+  gap: var(--sp-3);
+  margin: 0;
+  font-size: var(--fs-title);
+  color: var(--sect-accent, var(--c-text));
+}
+
+.role-showcase__fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--sp-3);
+  white-space: nowrap;
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}
+
+.role-showcase__empty {
+  margin: 0;
+  font-size: var(--fs-title);
+  color: var(--c-text-dim);
+  text-shadow: var(--sh-text);
+}

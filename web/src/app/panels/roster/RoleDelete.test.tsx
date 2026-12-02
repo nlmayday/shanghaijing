@@ -153,12 +153,14 @@ describe("选角屏上的删除与恢复入口", () => {
         lifecycle={{ roles: { c2: { state: "pending_delete", purgeAtMs: NOW + DAY, restoreBlock: null } }, restoring: {}, now: () => NOW, onDelete, onRestore: vi.fn() }}
       />,
     );
-    const c1 = screen.getByTestId("role-card-c1");
-    fireEvent.click(within(c1).getByRole("button", { name: trd("loc.ui.role_del.open") }));
+    fireEvent.click(screen.getByTestId("role-card-c1"));
+    fireEvent.click(screen.getByRole("button", { name: trd("loc.ui.role_del.open") }));
     expect(onDelete).toHaveBeenCalledWith("c1");
     const c2 = screen.getByTestId("role-card-c2");
-    expect(within(c2).queryByRole("button", { name: t("loc.ui.role.enter") })).toBeNull();
-    expect(within(c2).queryByRole("button", { name: trd("loc.ui.role_del.open") })).toBeNull();
+    fireEvent.click(c2);
+    expect(screen.getByRole("button", { name: t("loc.ui.role.enter") }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(trd("loc.ui.role_del.enter_blocked"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: trd("loc.ui.role_del.open") })).toBeNull();
     expect(within(c2).getByTestId("role-recycle-c2")).toBeTruthy();
   });
 });

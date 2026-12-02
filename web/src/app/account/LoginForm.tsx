@@ -1,7 +1,8 @@
-import { useState, type ReactElement } from "react";
+import { useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { lookupCopy, t } from "../../i18n";
 import type { AccountError } from "../../state/account";
-import { Button, Tabs, TextField } from "../../ui";
+import { Button, Checkbox, StateView, TextField } from "../../ui";
+import { FAKE_AGREEMENT_VERSION } from "./login-data";
 import "./account.css";
 
 export type AuthMode = "login" | "register";
@@ -11,19 +12,26 @@ export interface LoginSubmit {
   readonly accountName: string;
   readonly password: string;
   readonly requestId: string;
+  /** 登录页的“记住账号”勾选。 */
+  readonly remember?: boolean;
+  /** 注册时玩家已接受的协议版本号（协议字段到位后随注册请求发出）。 */
+  readonly agreementVersion?: string;
 }
 
 export interface LoginFormProps {
   readonly view: "loading" | "form";
   readonly mode: AuthMode;
   readonly onModeChange: (mode: AuthMode) => void;
-  readonly initial?: { readonly accountName: string; readonly password: string };
+  readonly initial?: { readonly accountName: string; readonly password: string; readonly remember?: boolean };
   readonly pending: boolean;
   readonly error: AccountError | null;
   /** 非错误的提示（例如“注册成功，请登录”）。 */
   readonly notice?: string | null;
-  /** 有原因即整体不能提交（服务维护、版本不兼容）。 */
+  /** 有原因即整体不能提交（服务维护、版本不兼容、所选区服维护）。 */
   readonly blockedReason: string | null;
+  readonly agreementVersion?: string;
+  /** 主按钮下方的内容（登录页放区服与公告）。 */
+  readonly after?: ReactNode;
   readonly onSubmit: (submit: LoginSubmit) => void;
 }
 
@@ -38,83 +46,155 @@ function submitState(props: LoginFormProps, invalidReason: string | null): Submi
   return { state: "idle" };
 }
 
-// UI-ACC-002 登录与注册表单。输入检查只做“填了没有、两次一致”，格式与可用性以服务端返回为准。
-export function LoginForm(props: LoginFormProps): ReactElement {
-  const { mode, pending, error } = props;
-  const [accountName, setAccountName] = useState(props.initial?.accountName ?? "");
-  const [password, setPassword] = useState(props.initial?.password ?? "");
-  const [confirm, setConfirm] = useState("");
+interface Draft {
+  readonly accountName: string;
+  readonly password: string;
+  readonly confirm: string;
+  readonly agreed: boolean;
+}
 
-  const tabs = [
-    { id: "login", label: t("loc.ui.login.tab_login") },
-    { id: "register", label: t("loc.ui.login.tab_register") },
-  ];
-  const changeMode = (id: string): void => props.onModeChange(id === "register" ? "register" : "login");
+/** 提交不了的原因，以及这条原因是否已在字段下就地显示（不再在按钮下重复）。 */
+function invalidReason(mode: AuthMode, d: Draft): { readonly text: string | null; readonly inline: boolean } {
+  if (d.accountName.length === 0 || d.password.length === 0) return { text: t("loc.ui.login.need_fields"), inline: false };
+  if (mode === "register" && d.confirm !== d.password) return { text: t("loc.ui.login.password_mismatch"), inline: true };
+  if (mode === "register" && !d.agreed) return { text: t("loc.ui.login.need_agree"), inline: false };
+  return { text: null, inline: false };
+}
 
-  if (props.view === "loading") {
-    return (
-      <Tabs view="loading" tabs={tabs} activeId={mode} onChange={changeMode} />
-    );
-  }
+type FieldView = { readonly view: "ready" | "loading" } | { readonly view: "error"; readonly errorText: string };
 
-  let invalidReason: string | null = null;
-  if (accountName.length === 0 || password.length === 0) invalidReason = t("loc.ui.login.need_fields");
-  else if (mode === "register" && confirm !== password) invalidReason = t("loc.ui.login.password_mismatch");
+function fieldView(pending: boolean, errorText: string | null): FieldView {
+  if (pending) return { view: "loading" };
+  return errorText === null ? { view: "ready" } : { view: "error", errorText };
+}
 
-  const fieldView = pending ? ({ view: "loading" } as const) : ({ view: "ready" } as const);
-  const submit = submitState(props, invalidReason);
-  const label = mode === "login" ? t("loc.ui.login.submit_login") : t("loc.ui.login.submit_register");
+// 登录页按 Enter 等同点击主按钮（主按钮上标着 Enter）。
+function pressPrimaryOnEnter(e: KeyboardEvent<HTMLElement>): void {
+  if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+  e.currentTarget.querySelector<HTMLButtonElement>(".ui-button--hero")?.click();
+}
 
+interface FieldsProps {
+  readonly mode: AuthMode;
+  readonly pending: boolean;
+  readonly draft: Draft;
+  readonly touched: ReadonlySet<string>;
+  readonly onTouch: (name: string) => void;
+  readonly onPatch: (p: Partial<Draft>) => void;
+}
+
+// 账号名、密码（注册时再加确认密码）。字段离开时为空就地提示；确认密码与密码不一致立即提示。
+function AuthFields({ mode, pending, draft, touched, onTouch, onPatch }: FieldsProps): ReactElement {
+  const need = (name: "accountName" | "password" | "confirm", text: string): string | null => (touched.has(name) && draft[name] === "" ? text : null);
+  const mismatch = mode === "register" && draft.confirm !== "" && draft.confirm !== draft.password ? t("loc.ui.login.password_mismatch") : null;
   return (
-    <Tabs view="ready" tabs={tabs} activeId={mode} onChange={changeMode}>
-      <div className="acct-form">
+    <>
+      <div onBlur={() => onTouch("accountName")}>
         <TextField
-          {...fieldView}
+          {...fieldView(pending, need("accountName", t("loc.ui.login.account_need")))}
           label={t("loc.ui.login.account")}
           hint={t("loc.ui.login.account_hint")}
+          icon="user"
           autoComplete="username"
-          value={accountName}
-          onChange={setAccountName}
+          autoFocus
+          value={draft.accountName}
+          onChange={(v) => onPatch({ accountName: v })}
         />
+      </div>
+      <div onBlur={() => onTouch("password")}>
         <TextField
-          {...fieldView}
+          {...fieldView(pending, need("password", t("loc.ui.login.password_need")))}
           type="password"
+          icon="lock"
           label={t("loc.ui.login.password")}
           hint={t("loc.ui.login.password_hint")}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
-          value={password}
-          onChange={setPassword}
+          value={draft.password}
+          onChange={(v) => onPatch({ password: v })}
         />
-        {mode === "register" ? (
+      </div>
+      {mode === "register" ? (
+        <div onBlur={() => onTouch("confirm")}>
           <TextField
-            {...fieldView}
+            {...fieldView(pending, mismatch ?? need("confirm", t("loc.ui.login.confirm_need")))}
             type="password"
             label={t("loc.ui.login.confirm_password")}
             autoComplete="new-password"
-            value={confirm}
-            onChange={setConfirm}
+            value={draft.confirm}
+            onChange={(v) => onPatch({ confirm: v })}
           />
-        ) : null}
-        <p className="acct-row">
-          <span>{t("loc.ui.login.real_name_label")}</span>
-          <span className="acct-row__value">{t("loc.ui.login.real_name_skipped")}</span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Messages({ notice, error }: { readonly notice: string | null | undefined; readonly error: AccountError | null }): ReactElement {
+  return (
+    <>
+      {notice != null ? (
+        <p className="acct-note" role="status">
+          {notice}
         </p>
-        {props.notice != null ? (
-          <p className="acct-note" role="status">
-            {props.notice}
-          </p>
+      ) : null}
+      {error !== null ? (
+        <p className="acct-error" role="alert">
+          {lookupCopy(error.copyKey)}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+// UI-ACC-002 登录与注册表单。输入检查只做“填了没有、两次一致、勾选协议”，格式与可用性以服务端返回为准。
+export function LoginForm(props: LoginFormProps): ReactElement {
+  const { mode, pending } = props;
+  const [draft, setDraft] = useState<Draft>({ accountName: props.initial?.accountName ?? "", password: props.initial?.password ?? "", confirm: "", agreed: false });
+  const [remember, setRemember] = useState(props.initial?.remember ?? false);
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const agreementVersion = props.agreementVersion ?? FAKE_AGREEMENT_VERSION;
+  const patch = (p: Partial<Draft>): void => setDraft((d) => ({ ...d, ...p }));
+
+  if (props.view === "loading") return <StateView state={{ view: "loading" }} />;
+
+  const reason = invalidReason(mode, draft);
+  const submit = submitState(props, reason.text);
+  const label = mode === "login" ? t("loc.ui.login.submit_login") : t("loc.ui.login.submit_register");
+  const extra = mode === "login" ? { remember } : { agreementVersion };
+  return (
+    <div className="acct-form" onKeyDown={pressPrimaryOnEnter}>
+      <AuthFields mode={mode} pending={pending} draft={draft} touched={touched} onTouch={(n) => setTouched((s) => new Set(s).add(n))} onPatch={patch} />
+      <div className="acct-terms">
+        {mode === "login" ? (
+          <Checkbox label={t("loc.ui.login.remember")} checked={remember} onChange={setRemember} />
+        ) : (
+          <Checkbox label={t("loc.ui.login.agree", { version: agreementVersion })} checked={draft.agreed} onChange={(v) => patch({ agreed: v })} />
+        )}
+        {mode === "login" ? (
+          <button type="button" className="acct-link" disabled={pending} onClick={() => props.onModeChange("register")}>
+            {t("loc.ui.login.to_register")}
+          </button>
         ) : null}
-        {error !== null ? (
-          <p className="acct-error" role="alert">
-            {lookupCopy(error.copyKey)}
-          </p>
-        ) : null}
-        <Button
-          {...submit}
-          label={label}
-          onPress={(requestId) => props.onSubmit({ mode, accountName, password, requestId })}
-        />
       </div>
-    </Tabs>
+      <Messages notice={props.notice} error={props.error} />
+      <Button
+        {...submit}
+        size="hero"
+        hotkey="Enter"
+        hideNote={reason.inline && submit.state === "disabled" && props.blockedReason === null}
+        label={label}
+        onPress={(requestId) => props.onSubmit({ mode, accountName: draft.accountName, password: draft.password, requestId, ...extra })}
+      />
+      {props.after}
+      <p className="acct-row">
+        <span>{t("loc.ui.login.real_name_label")}</span>
+        <span className="acct-row__value">{t("loc.ui.login.real_name_skipped")}</span>
+      </p>
+      {mode === "register" ? (
+        <button type="button" className="acct-link" disabled={pending} onClick={() => props.onModeChange("login")}>
+          {t("loc.ui.login.to_login")}
+        </button>
+      ) : null}
+    </div>
   );
 }
