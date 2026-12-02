@@ -18,6 +18,7 @@ import {
 import { browserStorage, clearRememberedAccount, readRememberedAccount, writeRememberedAccount, type KeyValueStorage } from "./remembered-account";
 import { ServerPicker } from "./ServerPicker";
 import { LoginForm, type AuthMode, type LoginSubmit } from "./LoginForm";
+import { useFitScale } from "./useFitScale";
 import "./account.css";
 
 export const LOGIN_SCREEN_ID = "UI-ACC-002";
@@ -72,6 +73,8 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
   const [dismissed, setDismissed] = useState<AccountError | null>(null);
   const [registeredNotice, setRegisteredNotice] = useState(false);
   const opened = useRef(now());
+  const groupRef = useRef<HTMLDivElement>(null);
+  useFitScale(groupRef);
 
   useEffect(() => {
     telemetry.emit({ name: "ui.screen.opened", screen_id: LOGIN_SCREEN_ID, entry: "startup", navigation_id: `nav-${opened.current}` });
@@ -133,10 +136,10 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
   const title = mode === "login" ? t("loc.ui.login.panel_login") : t("loc.ui.login.panel_register");
 
   return (
-    <main className="acct-screen" data-screen={LOGIN_SCREEN_ID} data-mode={mode}>
+    <main className="acct-screen acct-screen--group" data-screen={LOGIN_SCREEN_ID} data-mode={mode}>
       <KeyArtBackdrop variant="full" />
-      <AccountBrand />
-      <div className="acct-stage">
+      <div className="acct-group" ref={groupRef}>
+        <AccountBrand />
         <Frame variant="login" className="acct-card" data-mode={mode}>
           {mode === "register" ? <h2 className="acct-card__title">{title}</h2> : null}
           <LoginForm

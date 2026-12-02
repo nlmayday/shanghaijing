@@ -171,4 +171,14 @@ describe("注册页协议与逐项校验", () => {
     fireEvent.change(field, { target: { value: "alice" } });
     expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
   });
+
+  it("刚打开不显示任何校验提示；点过“进入游戏”后，空字段都显示", () => {
+    show({ mode: "register" });
+    expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
+    expect(screen.queryByText(t("loc.ui.login.password_need"))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
+    expect(screen.getByText(t("loc.ui.login.account_need"))).toBeTruthy();
+    expect(screen.getByText(t("loc.ui.login.password_need"))).toBeTruthy();
+    expect(screen.getByText(t("loc.ui.login.confirm_need"))).toBeTruthy();
+  });
 });

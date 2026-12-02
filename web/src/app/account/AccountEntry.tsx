@@ -5,6 +5,7 @@ import { enterWorldFlow } from "./enter-world";
 import { browserOrientation, OrientationGuard } from "./OrientationGuard";
 import { logoutRequested, sessionEndedRequested } from "./session-ended";
 import { StartupCheckView } from "./StartupCheckView";
+import { currentDisplayVersion } from "./build-version";
 import type { AccountServices } from "./services";
 
 // 登录之后的内容（顶号确认、选角、创建）是单独的面板分包；账号服务（HTTP 客户端、协议运行时、状态层）
@@ -55,7 +56,7 @@ export function AccountEntry(): ReactElement {
   }
   const { store, probes, telemetry, now, baseUrl, clientBuild } = loaded.services;
   return (
-    <AccountFlow store={store} probes={probes} telemetry={telemetry} now={now} orientation={orientation} version={clientBuild}>
+    <AccountFlow store={store} probes={probes} telemetry={telemetry} now={now} orientation={orientation} version={currentDisplayVersion(clientBuild)}>
       <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>
         <RosterPanel store={store} telemetry={telemetry} now={now} onEnterWorld={(characterId) => enterWorldFlow({ store, characterId, baseUrl, clientBuild, now })} />
       </Suspense>
