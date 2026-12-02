@@ -84,18 +84,32 @@ describe("预测器接状态层", () => {
     expect(s.locked()).toBe(false);
   });
 
-  it("施法期间锁定移动预测，施法结束解锁", () => {
+  // 5.4 米 DRIFT 排查（总指挥 2026-12-02，后端登记的客户端方向一）：是否锁移动只看服务端下发的锁定原因
+  // （DEC-2026-120①：空表示可以移动）。客户端不再因为收到 CastStarted 自己判定锁定——普攻等不锁移动的施法、
+  // 或施法结束事件晚到时，客户端停住预测并扣住转向与停步消息，服务端照原方向继续走，差出一段后被拉回。
+  it("收到施法开始但服务端没下发锁定原因：不锁预测", () => {
     const store = createWorldStore(TEST_PARAMS);
     const s = spy();
     bindPredictor(store, s.p, () => 0);
     store.applyEnvelope(snapshotEnvelope(100, []), 0);
-    expect(s.locked()).toBe(false);
     store.applyEnvelope(
       updateEnvelope(101, {
         events: [ev({ event: { case: "castStarted", value: create(CastStartedSchema, { rootEventId: 1n, casterEntityId: SELF_ID, windupMs: 500 }) } })],
       }),
       10,
     );
+    expect(s.locked()).toBe(false);
+  });
+
+  it("服务端下发施法锁定原因（CASTING）时锁预测，清空后解锁", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    const s = spy();
+    bindPredictor(store, s.p, () => 0);
+    store.applyEnvelope(snapshotEnvelope(100, []), 0);
+    const sync = (reasons: MoveLockReason[]) => ev({ event: { case: "moveLockSync", value: create(MoveLockSyncSchema, { reasons }) } });
+    store.applyEnvelope(updateEnvelope(101, { events: [sync([MoveLockReason.CASTING])] }), 10);
     expect(s.locked()).toBe(true);
+    store.applyEnvelope(updateEnvelope(102, { events: [sync([])] }), 20);
+    expect(s.locked()).toBe(false);
   });
 });

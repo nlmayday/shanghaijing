@@ -7,9 +7,13 @@ import type { Predictor } from "./types";
 /** 面板属性里的移速 ID（只供面板显示；预测用 SelfStatus.effectiveMoveSpeedMmS）。 */
 export const MOVE_SPEED_STAT = "MOVE_SPEED";
 
-/** 前摇、后摇等施法期间、不在存活状态或服务端下发了移动锁定（硬控等，DEC-2026-120①）时，不预测移动。 */
+/**
+ * 不在存活状态或服务端下发了移动锁定（施法前后摇、非存活、硬控，DEC-2026-120①）时，不预测移动。
+ * 不看 self.casting：施法是否锁移动由服务端用锁定原因告诉客户端；客户端自己按 CastStarted 判定会在
+ * 不锁移动的施法（普攻）或施法结束事件晚到时停住预测、扣住转向与停步，造成整段 DRIFT 回拉（总指挥 2026-12-02）。
+ */
 export function isMoveLocked(self: SelfStatus): boolean {
-  return self.casting !== null || self.lifeState !== LifeState.ALIVE || self.moveLocks.length > 0;
+  return self.lifeState !== LifeState.ALIVE || self.moveLocks.length > 0;
 }
 
 /**
