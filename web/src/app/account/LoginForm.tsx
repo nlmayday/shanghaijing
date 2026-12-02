@@ -55,9 +55,9 @@ interface Draft {
 }
 
 /** 提交不了的原因，以及这条原因是否已在字段下就地显示（不再在按钮下重复）。 */
-function invalidReason(mode: AuthMode, d: Draft): { readonly text: string | null; readonly inline: boolean } {
+function invalidReason(mode: AuthMode, d: Draft, mismatchShown: boolean): { readonly text: string | null; readonly inline: boolean } {
   if (d.accountName.length === 0 || d.password.length === 0) return { text: t("loc.ui.login.need_fields"), inline: false };
-  if (mode === "register" && d.confirm !== d.password) return { text: t("loc.ui.login.password_mismatch"), inline: true };
+  if (mode === "register" && d.confirm !== d.password) return { text: t("loc.ui.login.password_mismatch"), inline: mismatchShown };
   if (mode === "register" && !d.agreed) return { text: t("loc.ui.login.need_agree"), inline: false };
   return { text: null, inline: false };
 }
@@ -75,21 +75,22 @@ function pressPrimaryOnEnter(e: KeyboardEvent<HTMLElement>): void {
   e.currentTarget.querySelector<HTMLButtonElement>(".ui-button--hero")?.click();
 }
 
-const TOUCHABLE = ["accountName", "password", "confirm"] as const;
-
 interface FieldsProps {
   readonly mode: AuthMode;
   readonly pending: boolean;
   readonly draft: Draft;
+  /** 离开过的字段（格式类错误在离开时才提示）。 */
   readonly touched: ReadonlySet<string>;
+  /** 点过提交（必填类错误在这之后才提示）。 */
+  readonly attempted: boolean;
   readonly onTouch: (name: string) => void;
   readonly onPatch: (p: Partial<Draft>) => void;
 }
 
-// 账号名、密码（注册时再加确认密码）。字段离开时为空就地提示；确认密码与密码不一致立即提示。
-function AuthFields({ mode, pending, draft, touched, onTouch, onPatch }: FieldsProps): ReactElement {
-  const need = (name: "accountName" | "password" | "confirm", text: string): string | null => (touched.has(name) && draft[name] === "" ? text : null);
-  const mismatch = mode === "register" && draft.confirm !== "" && draft.confirm !== draft.password ? t("loc.ui.login.password_mismatch") : null;
+// 账号名、密码（注册时再加确认密码）。必填类（为空）点过提交才就地提示；格式类（两次密码不一致）离开确认框时提示。
+function AuthFields({ mode, pending, draft, touched, attempted, onTouch, onPatch }: FieldsProps): ReactElement {
+  const need = (name: "accountName" | "password" | "confirm", text: string): string | null => (attempted && draft[name] === "" ? text : null);
+  const mismatch = mode === "register" && touched.has("confirm") && draft.confirm !== "" && draft.confirm !== draft.password ? t("loc.ui.login.password_mismatch") : null;
   return (
     <>
       <div onBlur={() => onTouch("accountName")}>
@@ -155,22 +156,24 @@ export function LoginForm(props: LoginFormProps): ReactElement {
   const [draft, setDraft] = useState<Draft>({ accountName: props.initial?.accountName ?? "", password: props.initial?.password ?? "", confirm: "", agreed: false });
   const [remember, setRemember] = useState(props.initial?.remember ?? false);
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [attempted, setAttempted] = useState(false);
   const agreementVersion = props.agreementVersion ?? FAKE_AGREEMENT_VERSION;
   const patch = (p: Partial<Draft>): void => setDraft((d) => ({ ...d, ...p }));
-  // 点过“进入游戏”（即使还填不全、按钮是待填写态）之后，所有空字段都显示校验提示。
-  const touchAll = (e: MouseEvent<HTMLElement>): void => {
-    if (e.target instanceof Element && e.target.closest(".ui-button--hero") !== null) setTouched(new Set(TOUCHABLE));
+  // 点过“进入游戏”（即使还填不全、按钮是待填写态）之后，所有必填的空字段都显示提示。
+  const markAttempt = (e: MouseEvent<HTMLElement>): void => {
+    if (e.target instanceof Element && e.target.closest(".ui-button--hero") !== null) setAttempted(true);
   };
 
   if (props.view === "loading") return <StateView state={{ view: "loading" }} />;
 
-  const reason = invalidReason(mode, draft);
+  const mismatchShown = mode === "register" && touched.has("confirm") && draft.confirm !== "";
+  const reason = invalidReason(mode, draft, mismatchShown);
   const submit = submitState(props, reason.text);
   const label = mode === "login" ? t("loc.ui.login.submit_login") : t("loc.ui.login.submit_register");
   const extra = mode === "login" ? { remember } : { agreementVersion };
   return (
-    <div className="acct-form" onKeyDown={pressPrimaryOnEnter} onClickCapture={touchAll}>
-      <AuthFields mode={mode} pending={pending} draft={draft} touched={touched} onTouch={(n) => setTouched((s) => new Set(s).add(n))} onPatch={patch} />
+    <div className="acct-form" onKeyDown={pressPrimaryOnEnter} onClickCapture={markAttempt}>
+      <AuthFields mode={mode} pending={pending} draft={draft} touched={touched} attempted={attempted} onTouch={(n) => setTouched((s) => new Set(s).add(n))} onPatch={patch} />
       <div className="acct-terms">
         {mode === "login" ? (
           <Checkbox label={t("loc.ui.login.remember")} checked={remember} onChange={setRemember} />

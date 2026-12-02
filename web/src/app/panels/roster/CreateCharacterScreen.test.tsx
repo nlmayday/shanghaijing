@@ -114,9 +114,11 @@ describe("UI-ROLE-002 名称输入", () => {
     expect(screen.getByTestId("name-rule").textContent).toBe(t("loc.ui.role.name_rule"));
   });
 
-  it("1 个字：即时提示长度规则，但不拦截提交（以服务端为准）", () => {
+  it("1 个字：离开输入框时提示长度规则（格式类），但不拦截提交（以服务端为准）", () => {
     const { props } = show();
     typeName("甲");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.blur(nameField());
     expect(screen.getByRole("alert").textContent).toBe("角色名只能使用 2–8 个汉字");
     fireEvent.click(submitButton());
     expect(props.onSubmit).toHaveBeenCalledWith({ name: "甲", classId: "qmj" });
@@ -129,6 +131,8 @@ describe("UI-ROLE-002 名称输入", () => {
   ])("输入 %s：提交前预检提示“%s”，仍可提交", (name, text) => {
     const { props } = show();
     typeName(name);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.blur(nameField());
     expect(screen.getByRole("alert").textContent).toBe(text);
     fireEvent.click(submitButton());
     expect(props.onSubmit).toHaveBeenCalledWith({ name, classId: "qmj" });
@@ -143,6 +147,16 @@ describe("UI-ROLE-002 名称输入", () => {
   it("返回用通用次按钮（方案 C 样式）", () => {
     show();
     expect(screen.getByRole("button", { name: t("loc.ui.role.create_back") }).classList.contains("ui-button--secondary")).toBe(true);
+  });
+
+  it("必填类：名称为空时失焦不提示，点“创建”后才在输入框下提示", () => {
+    show();
+    fireEvent.blur(nameField());
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(submitButton());
+    expect(screen.getByRole("alert").textContent).toBe(t("loc.ui.role.need_name"));
+    typeName("甲乙");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("名称为空：提交禁用并说明原因", () => {

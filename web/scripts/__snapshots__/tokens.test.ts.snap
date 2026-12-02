@@ -226,6 +226,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--sp-4",
   "--sp-5",
   "--sp-6",
+  "--sp-field-note",
   "--touch-combat",
   "--touch-min",
   "--u",

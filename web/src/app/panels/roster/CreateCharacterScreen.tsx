@@ -96,24 +96,31 @@ interface NamePanelProps {
   readonly nameError: AccountError | null;
   readonly otherError: AccountError | null;
   readonly onChange: (name: string) => void;
+  /** 点过“创建”：必填类（名字为空）这之后才提示。 */
+  readonly attempted: boolean;
+  /** 离开过名字框：格式类（长度、字符）离开时才提示。 */
+  readonly left: boolean;
+  readonly onLeave: () => void;
   readonly rng: (() => number) | undefined;
 }
 
 // 右侧名字面板：输入框（五态）、常驻规则、随机名、非名称类错误。
-function NamePanel({ name, pending, nameError, otherError, onChange, rng }: NamePanelProps): ReactElement {
-  const issue = advisoryNameIssue(name);
+function NamePanel({ name, pending, nameError, otherError, onChange, attempted, left, onLeave, rng }: NamePanelProps): ReactElement {
+  const issue = left ? advisoryNameIssue(name) : null;
+  const required = attempted && name.length === 0;
   const hint = t("loc.ui.role.name_hint", { min: NAME_RULES.minChars, max: NAME_RULES.maxChars });
   const fieldProps = { label: t("loc.ui.role.name_label"), value: name, onChange, hint };
   let field: ReactElement;
   if (pending) field = <TextField {...fieldProps} view="loading" />;
   else if (nameError !== null) field = <TextField {...fieldProps} view="error" errorText={lookupCopy(nameError.copyKey)} />;
   else if (issue !== null) field = <TextField {...fieldProps} view="error" errorText={t(ADVICE_COPY[issue])} />;
+  else if (required) field = <TextField {...fieldProps} view="error" errorText={t("loc.ui.role.need_name")} />;
   else field = <TextField {...fieldProps} view="ready" />;
   const randomLabel = t("loc.ui.role.random_name");
   return (
     <Frame as="aside" variant="glass" className="create-form">
       <h2 className="role-side__title">{t("loc.ui.role.name_panel")}</h2>
-      {field}
+      <div onBlur={onLeave}>{field}</div>
       <p className="create-form__rule" data-testid="name-rule">
         {t("loc.ui.role.name_rule")}
       </p>
@@ -150,6 +157,8 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
   const { openClassIds, pending, error } = props;
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
+  const [left, setLeft] = useState(false);
   const [seenError, setSeenError] = useState<AccountError | null>(null);
 
   const classId = picked !== null && openClassIds.includes(picked) ? picked : (CLASS_IDS.find((id) => openClassIds.includes(id)) ?? null);
@@ -163,7 +172,7 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
   useBackOnEscape(props.onBack, pending);
 
   return (
-    <main className="create-screen" data-screen={CREATE_SCREEN_ID} onKeyDown={pressCreateOnEnter}>
+    <main className="create-screen" data-screen={CREATE_SCREEN_ID} onKeyDown={pressCreateOnEnter} onClickCapture={(e) => e.target instanceof Element && e.target.closest(".ui-button--hero") !== null && setAttempted(true)}>
       <KeyArtBackdrop variant="dim" />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.create_title")}</h1>
@@ -180,7 +189,7 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
           </div>
         </Frame>
         <Showcase classId={classId} />
-        <NamePanel name={name} pending={pending} nameError={nameError} otherError={otherError} onChange={changeName} rng={props.rng} />
+        <NamePanel name={name} pending={pending} nameError={nameError} otherError={otherError} onChange={changeName} attempted={attempted} left={left} onLeave={() => setLeft(true)} rng={props.rng} />
       </div>
       <footer className="role-footer">
         <CreateButton pending={pending} reason={submitReason(name, classId)} onCreate={() => classId !== null && props.onSubmit({ name, classId })} />
