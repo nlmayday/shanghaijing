@@ -1,0 +1,163 @@
+package tx
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"google.golang.org/protobuf/proto"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+)
+
+// Config are the executor's engineering parameters. Values come from
+// configuration, never from code: CommitTimeout is
+// asset_tx.commit_timeout_ms (05_technology/01 §4.1); ResultRetention is
+// how long a stored result stays queryable (ISS-245).
+type Config struct {
+	CommitTimeout   time.Duration
+	ResultRetention time.Duration
+}
+
+// Deps are the executor's collaborators.
+type Deps struct {
+	Store    Store
+	Registry *Registry
+	Clock    clock.Clock
+	IDs      id.Generator
+	// ConfigHash returns the active configuration hash.
+	ConfigHash func() string
+	Events     telemetry.Emitter // nil: telemetry.Nop
+	Log        *slog.Logger      // nil: slog.Default()
+	Config     Config
+	// BeforeCommit is a fault-injection point for tests: it runs after the
+	// result row was written and before the commit; an error rolls back.
+	BeforeCommit func(ctx context.Context, cmd Command) error
+}
+
+// Executor runs asset commands.
+type Executor struct {
+	d        Deps
+	lanes    *lanes
+	inflight *inflight
+}
+
+// NewExecutor checks the dependencies.
+func NewExecutor(d Deps) (*Executor, error) {
+	if d.Store == nil || d.Registry == nil || d.Clock == nil || d.IDs == nil || d.ConfigHash == nil {
+		return nil, errors.New("tx: NewExecutor needs Store, Registry, Clock, IDs and ConfigHash")
+	}
+	if d.Config.CommitTimeout <= 0 || d.Config.ResultRetention <= 0 {
+		return nil, errors.New("tx: CommitTimeout and ResultRetention must be positive (from configuration)")
+	}
+	if d.Events == nil {
+		d.Events = telemetry.Nop{}
+	}
+	if d.Log == nil {
+		d.Log = slog.Default()
+	}
+	return &Executor{d: d, lanes: newLanes(), inflight: newInflight()}, nil
+}
+
+// Reply is the result of one Execute.
+type Reply struct {
+	Result *pb.AssetCommandResult
+	// Replayed: the stored result of an earlier execution was returned.
+	Replayed bool
+	// Seq is the command's place in its initiator's lane (1, 2, …): the
+	// commands of one character commit in this order (05_technology/02 §1.1
+	// character_asset_seq); other characters run in parallel.
+	Seq uint64
+}
+
+// Execute runs one command to its result. It never returns an error: every
+// failure is one of the five results.
+func (e *Executor) Execute(ctx context.Context, cmd Command) Reply {
+	if err := cmd.validate(); err != nil {
+		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), "", err)
+	}
+	h, ok := e.d.Registry.Lookup(cmd.Operation)
+	if !ok {
+		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED), "", nil)
+	}
+	if h.Scope != cmd.Scope || (!h.PerSubKey && cmd.SubKey != "") {
+		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), "",
+			fmt.Errorf("%w: %s is a %s command", ErrInvalid, cmd.Operation, h.Scope))
+	}
+	defer e.inflight.add(cmd.Key)()
+	seq, release, err := e.lanes.acquire(ctx, laneKey{scope: cmd.Scope, actor: cmd.Actor})
+	if err != nil {
+		rep := e.unstored(ctx, cmd, retry(pb.ErrorCode_ERROR_CODE_ASSET_LOCK_TIMEOUT), "", err)
+		rep.Seq = seq
+		return rep
+	}
+	defer release()
+	rep := e.serve(ctx, cmd, h)
+	rep.Seq = seq
+	return rep
+}
+
+// serve runs a command that holds its lane: replay, configuration check,
+// then the transaction.
+func (e *Executor) serve(ctx context.Context, cmd Command, h Handler) Reply {
+	rec, found, err := e.d.Store.Lookup(ctx, cmd.Key)
+	if err != nil {
+		return e.unstored(ctx, cmd, retry(pb.ErrorCode_ERROR_CODE_UNAVAILABLE), "", err)
+	}
+	if found {
+		return e.fromRecord(ctx, cmd, rec)
+	}
+	cfg := e.d.ConfigHash()
+	if cmd.ConfigHashSeen != "" && cmd.ConfigHashSeen != cfg {
+		return e.final(ctx, cmd, Reject(pb.ErrorCode_ERROR_CODE_ASSET_CONFIG_CHANGED), cfg)
+	}
+	return e.run(ctx, cmd, h, cfg)
+}
+
+// fromRecord answers with a stored result, or REQUEST_ID_REUSED when the
+// body differs from the one stored (not stored itself).
+func (e *Executor) fromRecord(ctx context.Context, cmd Command, rec Record) Reply {
+	if rec.RequestHash != cmd.RequestHash {
+		return e.unstored(ctx, cmd, Reject(pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED), rec.ConfigHash, nil)
+	}
+	var r pb.AssetCommandResult
+	if err := proto.Unmarshal(rec.Result, &r); err != nil {
+		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_ASSET_INVARIANT_FROZEN), rec.ConfigHash,
+			fmt.Errorf("%w: stored result unreadable: %w", ErrInvariant, err))
+	}
+	e.logResult(ctx, cmd, &r, rec.ConfigHash, nil, true)
+	return Reply{Result: &r, Replayed: true}
+}
+
+// Query answers AssetResultQuery for a key (P2-S07b semantics): FOUND with
+// the stored result, IN_PROGRESS while the command runs here or when the
+// store cannot be read, NOT_FOUND with ASSET_REQUEST_UNKNOWN otherwise.
+func (e *Executor) Query(ctx context.Context, k Key) *pb.AssetResultQueryReply {
+	reply := &pb.AssetResultQueryReply{RequestId: k.RequestID, Status: pb.AssetQueryStatus_ASSET_QUERY_STATUS_IN_PROGRESS}
+	if e.inflight.has(k) {
+		return reply
+	}
+	rec, found, err := e.d.Store.Lookup(ctx, k)
+	if err != nil {
+		e.d.Log.WarnContext(ctx, "asset result query: store unreadable", slog.String("request_id", k.RequestID),
+			slog.Int64("actor", k.Actor), slog.String("error", err.Error()))
+		return reply
+	}
+	if !found {
+		reply.Status, reply.ErrorCode = pb.AssetQueryStatus_ASSET_QUERY_STATUS_NOT_FOUND, pb.ErrorCode_ERROR_CODE_ASSET_REQUEST_UNKNOWN
+		return reply
+	}
+	var r pb.AssetCommandResult
+	if err := proto.Unmarshal(rec.Result, &r); err != nil {
+		e.d.Log.ErrorContext(ctx, "asset result query: stored result unreadable", slog.String("request_id", k.RequestID),
+			slog.Int64("actor", k.Actor), slog.String("error", err.Error()))
+		return reply
+	}
+	reply.Status, reply.Result = pb.AssetQueryStatus_ASSET_QUERY_STATUS_FOUND, &r
+	return reply
+}

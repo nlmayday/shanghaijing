@@ -242,7 +242,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 - 只追加：已提交的事实表挂 `shj_reject_change()` 触发器（00008 建），`UPDATE`/`DELETE` 返回 `restrict_violation`（SQLSTATE 23001）；纠正用新行（冲正分录、反向事件）。`asset_requests` 只拦 `UPDATE`，保留期满可删。
 - 幂等键：客户端命令用 `(character_id, request_id)`；服务端发起的事务用自己的业务键（击杀结算 = `death_event_id`，任务进度 = 根事件 ID + 目标 ID，奖励 = `entitlement_id`），这些键在各自的表上是主键或唯一约束。
 - ID：`bigint`，应用侧 `platform/id` 生成，`CHECK (… > 0)`。proto 里的 `string` ID 是这些整数的十进制。死亡事件 ID 的格式由 P2-S05 定，先用 `text`。
-- `request_id` 的作用域是角色：同一角色同一 `request_id` 一条结果，不同角色的同名 `request_id` 互不影响（客户端生成的串不能挡住别人的命令）。
+- `request_id` 按发起者唯一（DEC-2026-163①）：角色发起的命令按 `(character_id, request_id)`（`asset_requests`），账号级命令（账号仓库、删除与恢复角色、账号设置）按 `(account_id, request_id)`（`account_asset_requests`，00016，§8.4.1）。不同发起者的同名 `request_id` 互不影响（客户端生成的串不能挡住别人的命令）。
 
 ### 8.2 迁移编号
 
@@ -257,22 +257,24 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00013 | `00013_kill_settlements.sql` | `kill_settlements` | P2-S03 | 已落地 |
 | 00014 | `00014_equipment_instances.sql` | `equipment_instances`；`items` 加唯一 `(item_id, kind)` | P2-B01 | 已落地（§8.10.1） |
 | 00015 | `00015_item_events.sql` | `item_events`（实例事件账本）；`items` 终态守卫触发器 | P2-B01 | 已落地（§8.10.2） |
-| 00016 | `00016_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
-| 00017 | `00017_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
-| 00018 | `00018_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
-| 00019 | `00019_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
-| 00020 | `00020_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00021 | `00021_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
-| 00022 | `00022_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
-| 00023 | `00023_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
-| 00024 | `00024_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
-| 00025 | `00025_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00026 | `00026_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00027 | `00027_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00028 | `00028_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00029 | `00029_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00030 | `00030_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00031 | `00031_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00016 | `00016_account_asset_requests.sql` | `account_asset_requests`（账号级命令的请求结果） | P2-B03 | 已落地（§8.4.1） |
+| 00017 | `00017_wallet_entries_compensation.sql` | `wallet_entries` 加 `ticket_id`、`audit_ref` 与补偿约束 | P2-B03 | 已落地（§8.8） |
+| 00018 | `00018_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
+| 00019 | `00019_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
+| 00020 | `00020_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
+| 00021 | `00021_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
+| 00022 | `00022_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00023 | `00023_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
+| 00024 | `00024_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
+| 00025 | `00025_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
+| 00026 | `00026_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
+| 00027 | `00027_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00028 | `00028_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00029 | `00029_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00030 | `00030_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00031 | `00031_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00032 | `00032_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00033 | `00033_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -305,7 +307,12 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 - 唯一：`PRIMARY KEY (character_id, request_id, sub_key)`——同一角色同一 `request_id`（拾取则同一件）只有一条结果。索引 `(retain_until)`。
 - 写入：`SUCCESS` 随业务变更同一事务写；业务事务被数据库拒绝后，`REJECTED`/`FAILED_FINAL` 另起一个只写本表的事务记下（再次提交同一请求时直接返回）。`UPDATE` 被触发器拒绝。
-- “处理中”（`ASSET_QUERY_STATUS_IN_PROGRESS`）不在本表：受理到提交之间的状态只在地图循环的去重表与待处理标记里（§1.1）。
+- “处理中”（`ASSET_QUERY_STATUS_IN_PROGRESS`）不在本表：受理到提交之间的状态只在地图循环的去重表与待处理标记里（§1.1），以及执行器正在执行的命令集合（`asset/tx`）。
+- 读写者（P2-B03）：执行器 `asset/tx` 经 `persist/requestdb` 读写本表与 §8.4.1；`SUCCESS` 的结果行与业务变更同一事务，提交前失败两者一起不存在；`REJECTED`/`FAILED_FINAL` 在业务事务回滚后另起事务写入。`retain_until` = 提交时刻 + 结果保留期（运行配置，取值待定，ISS-245）。
+
+#### 8.4.1 `account_asset_requests`（00016，P2-B03）
+
+账号级命令的请求结果（DEC-2026-163①）。列、`CHECK`、只拦 `UPDATE` 的触发器与 `asset_requests` 相同，只把 `character_id` 换成 `account_id bigint NOT NULL REFERENCES accounts`。唯一：`PRIMARY KEY (account_id, request_id, sub_key)`；索引 `(retain_until)`。同一 `request_id` 由角色与其账号分别发起，是两条互不相干的请求（约束测试 `TestAccountRequestIDHasOneResult`）。不改 `asset_requests` 的主键（部署冒烟检查 `asset_requests_pkey`），所以分表而不是加列。
 
 ### 8.5 `containers`（00009）
 
@@ -393,6 +400,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `created_at` | `timestamptz NOT NULL` | |
 
 - 只追加（触发器）。余额等于分录累计由事务与对账报告（P2-D12）保证。
+- 补偿（00017，P2-B03，DEC-2026-166）：加 `ticket_id text NULL`、`audit_ref text NULL`；约束 `wallet_entries_compensation_audit`：`source_class = 'COMPENSATION'` 时两者都非空（`NOT VALID`，只约束新行）。GM 向正式账号补发只走 `COMPENSATION`；`GM`、`TEST` 来源的入账只进测试账号钱包由账本保证（`wallet.ErrTestSourceLive`）。约束测试 `TestCompensationEntryNeedsTicketAndAudit`。
 - `leg` 约定：一笔业务对每个钱包一条腿，写成 `<角色或账号 ID>:<用途>`（如击杀结算给每个获得者一条 `char:<id>:kill`）。
 
 ### 8.9 `kill_settlements`（00013）
@@ -515,22 +523,23 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 一格一件 | `items (container_id, slot)`、`(container_id, equip_slot)` | 是 |
 | 一件地面掉落、一条回购各一个实例 | `items (location, location_ref_id) WHERE location IN ('GROUND','NPC_BUYBACK_ESCROW')` | 是 |
 | 余额不为负 | `wallets.balance >= 0`、分录 `balance_before/after >= 0` | 是（00011、00012） |
-| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00019 |
-| 同一 `request_id` 一条结果 | `asset_requests (character_id, request_id, sub_key)` | 是（00008） |
+| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00021 |
+| 同一 `request_id` 一条结果 | `asset_requests (character_id, request_id, sub_key)`；账号级 `account_asset_requests (account_id, request_id, sub_key)` | 是（00008、00016） |
+| 补偿分录带工单与审计 | `wallet_entries_compensation_audit` | 是（00017） |
 | 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
-| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00016、00017 |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00025 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00026 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00027 |
-| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00023 |
-| 界碑只发现一次 | `landmark_discoveries` 主键 | 00024 |
+| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00018、00019 |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00027 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00028 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00029 |
+| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00025 |
+| 界碑只发现一次 | `landmark_discoveries` 主键 | 00026 |
 
 ### 8.12 绝对到期时间戳列
 
 | 表.列 | 含义 |
 |---|---|
-| `asset_requests.retain_until` | 结果保留截止 |
+| `asset_requests.retain_until`、`account_asset_requests.retain_until` | 结果保留截止 |
 | `items.expires_at` | 有时限物品到期 |
 | `ground_drops.protected_until` / `ground_drops.expires_at` | 归属保护到期 / 地面总到期 |
 | `shop_orders.undo_until` | 误购撤销截止 |

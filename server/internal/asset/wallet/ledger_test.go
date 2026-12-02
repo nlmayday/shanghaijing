@@ -277,12 +277,16 @@ func TestLedgerReversal(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := Reversal{EntryID: orig[0].ID, Source: SourceCompensation, RequestID: "fix", RootEventID: "case"}
+	if _, err := f.l.Reverse(ctx, r); !errors.Is(err, ErrCompensationAudit) {
+		t.Errorf("compensation reversal without ticket and audit: got %v, want ErrCompensationAudit", err)
+	}
+	r.TicketID, r.AuditRef = "T-7", "audit-7"
 	rev, err := f.l.Reverse(ctx, r)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rev.Direction != Credit || rev.Amount != 4 || rev.ReversesEntryID != orig[0].ID ||
-		rev.BusinessType != BusinessReversal || rev.Leg != orig[0].Leg || rev.BalanceAfter != 10 {
+	if rev.Direction != Credit || rev.Amount != 4 || rev.ReversesEntryID != orig[0].ID || rev.TicketID != "T-7" ||
+		rev.AuditRef != "audit-7" || rev.BusinessType != BusinessReversal || rev.Leg != orig[0].Leg || rev.BalanceAfter != 10 {
 		t.Errorf("reversal of a debit = %+v", rev.Entry)
 	}
 	if _, err := f.l.Reverse(ctx, r); !errors.Is(err, ErrAlreadyReversed) {

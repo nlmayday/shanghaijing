@@ -1,0 +1,141 @@
+package tx
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+)
+
+// Handler is one command's declaration and implementation, the delivery
+// items of §19: idempotency key (Scope, PerSubKey), lock objects (Locks),
+// domain events (Events), error codes (Codes) and the transaction body
+// (Run). The executor owns the transaction; Run never commits.
+type Handler struct {
+	Operation pb.AssetOperation
+	Scope     Scope
+	// PerSubKey: one result per sub key under one request_id (pickup: per drop).
+	PerSubKey bool
+	// Locks lists the business locks of a command; the executor sorts them
+	// into the global order and takes them before Run.
+	Locks func(Command) ([]LockKey, error)
+	// Events are the domain event names Run may emit.
+	Events []string
+	// Codes are the error codes Run may answer with.
+	Codes []pb.ErrorCode
+	Run   func(ctx context.Context, w *Work) (Outcome, error)
+}
+
+// IdempotencyKey describes the handler's idempotency key.
+func (h Handler) IdempotencyKey() string {
+	key := "(character_id, request_id"
+	if h.Scope == ScopeAccount {
+		key = "(account_id, request_id"
+	}
+	if h.PerSubKey {
+		key += ", sub_key"
+	}
+	return key + ")"
+}
+
+// Registry maps operations to handlers.
+type Registry struct {
+	byOp map[pb.AssetOperation]Handler
+}
+
+// NewRegistry returns an empty registry.
+func NewRegistry() *Registry { return &Registry{byOp: map[pb.AssetOperation]Handler{}} }
+
+// Register adds a handler after checking its declaration.
+func (r *Registry) Register(h Handler) error {
+	if err := h.check(); err != nil {
+		return err
+	}
+	if _, dup := r.byOp[h.Operation]; dup {
+		return fmt.Errorf("tx: %s registered twice", h.Operation)
+	}
+	r.byOp[h.Operation] = h
+	return nil
+}
+
+func (h Handler) check() error {
+	if _, known := pb.AssetOperation_name[int32(h.Operation)]; !known ||
+		h.Operation == pb.AssetOperation_ASSET_OPERATION_UNSPECIFIED {
+		return fmt.Errorf("tx: handler for unknown operation %d", h.Operation)
+	}
+	switch {
+	case !h.Scope.Valid():
+		return fmt.Errorf("tx: %s: scope %q", h.Operation, h.Scope)
+	case h.Locks == nil || h.Run == nil:
+		return fmt.Errorf("tx: %s: Locks and Run are required", h.Operation)
+	case len(h.Events) == 0:
+		return fmt.Errorf("tx: %s: no domain events declared", h.Operation)
+	}
+	for _, c := range h.Codes {
+		if _, known := pb.ErrorCode_name[int32(c)]; !known || c == pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+			return fmt.Errorf("tx: %s: error code %d", h.Operation, c)
+		}
+	}
+	return nil
+}
+
+// Lookup returns the handler of an operation.
+func (r *Registry) Lookup(op pb.AssetOperation) (Handler, bool) {
+	h, ok := r.byOp[op]
+	return h, ok
+}
+
+// Declarations returns every handler in operation order (§19 listing).
+func (r *Registry) Declarations() []Handler {
+	out := make([]Handler, 0, len(r.byOp))
+	for _, h := range r.byOp {
+		out = append(out, h)
+	}
+	slices.SortFunc(out, func(a, b Handler) int { return int(a.Operation) - int(b.Operation) })
+	return out
+}
+
+// Work is what a handler sees of its command's transaction.
+type Work struct {
+	Cmd         Command
+	Tx          Querier
+	Now         time.Time
+	RootEventID string // the command's own root event
+	ConfigHash  string // the configuration the transaction runs on
+	IDs         id.Generator
+
+	events []telemetry.Event
+	after  []func()
+}
+
+// Emit queues a domain event; the executor emits it after the commit,
+// filled with the request ID, root event and server tick, never before.
+func (w *Work) Emit(ev telemetry.Event) { w.events = append(w.events, ev) }
+
+// AfterCommit queues fn to run after a successful commit (for example the
+// wallet ledger's Announce).
+func (w *Work) AfterCommit(fn func()) { w.after = append(w.after, fn) }
+
+// Outcome is a handler's answer.
+type Outcome struct {
+	Status         Status // SUCCESS, REJECTED or FAILED_FINAL
+	Code           pb.ErrorCode
+	Views          *pb.AssetViewSync
+	Grants         []*pb.RewardGrant
+	BuybackEvicted uint32
+}
+
+// Success is a committed outcome with the views it changed.
+func Success(views *pb.AssetViewSync, grants ...*pb.RewardGrant) Outcome {
+	return Outcome{Status: StatusSuccess, Views: views, Grants: grants}
+}
+
+// Reject is a business refusal: nothing changes.
+func Reject(code pb.ErrorCode) Outcome { return Outcome{Status: StatusRejected, Code: code} }
+
+// FailFinal is a failure that retrying cannot fix: nothing changes.
+func FailFinal(code pb.ErrorCode) Outcome { return Outcome{Status: StatusFinal, Code: code} }

@@ -297,7 +297,7 @@ func TestReversalIsANewEntryReferencingTheOriginal(t *testing.T) {
 		t.Fatalf("post: %d entries, %v; want 1", len(orig), err)
 	}
 	rv := wallet.Reversal{EntryID: orig[0].ID, Source: wallet.SourceCompensation, RequestID: "fix-1",
-		RootEventID: "case-9", ConfigHash: "cfg-1"}
+		RootEventID: "case-9", ConfigHash: "cfg-1", TicketID: "T-9", AuditRef: "audit-9"}
 	rev, err := e.l.Reverse(ctx, rv)
 	if err != nil {
 		t.Fatal(err)
@@ -368,9 +368,48 @@ func TestTestSourcedCreditOnlyIntoTestAccounts(t *testing.T) {
 	if got := e.balance(t, live.ID); got != 0 {
 		t.Errorf("live wallet balance %d, want 0", got)
 	}
+	if entries, err := e.l.Entries(ctx, live.ID); err != nil || len(entries) != 0 {
+		t.Errorf("live wallet entries after refused GM/TEST credits: %d (%v), want 0", len(entries), err)
+	}
 	evs := e.rec.events()
 	if len(evs) != 2 || !evs[0].TestMarked || evs[0].Account != testAcct {
 		t.Errorf("test account events = %+v", evs)
+	}
+}
+
+// DEC-2026-166: a GM top-up of a formal account goes through COMPENSATION
+// with a support ticket and an audit record, stored on the entry; one
+// missing either is refused and changes neither balance nor entries. A GM
+// sourced credit into the same formal wallet stays refused.
+func TestCompensationCreditCarriesTicketAndAudit(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ctx := context.Background()
+	w := e.open(t, liveChar)
+	gm := posting(w.ID, wallet.Credit, 50, "gm-topup")
+	gm.Source = wallet.SourceGM
+	if _, err := e.l.Post(ctx, gm); !errors.Is(err, wallet.ErrTestSourceLive) {
+		t.Errorf("GM credit into a formal wallet: got %v, want ErrTestSourceLive", err)
+	}
+	comp := posting(w.ID, wallet.Credit, 50, "comp-1")
+	comp.Source = wallet.SourceCompensation
+	for name, c := range map[string][2]string{"no ticket": {"", "audit-1"}, "no audit": {"T-1", ""}} {
+		comp.TicketID, comp.AuditRef = c[0], c[1]
+		if _, err := e.l.Post(ctx, comp); !errors.Is(err, wallet.ErrCompensationAudit) {
+			t.Errorf("compensation %s: got %v, want ErrCompensationAudit", name, err)
+		}
+	}
+	if entries, _ := e.l.Entries(ctx, w.ID); len(entries) != 0 || e.balance(t, w.ID) != 0 {
+		t.Fatalf("refused credits left %d entries, balance %d", len(entries), e.balance(t, w.ID))
+	}
+	comp.TicketID, comp.AuditRef = "T-1", "audit-1"
+	if _, err := e.l.Post(ctx, comp); err != nil {
+		t.Fatalf("compensation with ticket and audit: %v", err)
+	}
+	entries, err := e.l.Entries(ctx, w.ID)
+	if err != nil || len(entries) != 1 || entries[0].TicketID != "T-1" || entries[0].AuditRef != "audit-1" ||
+		e.balance(t, w.ID) != 50 {
+		t.Errorf("compensation entry %+v (%v), balance %d", entries, err, e.balance(t, w.ID))
 	}
 }
 

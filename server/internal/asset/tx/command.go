@@ -1,0 +1,149 @@
+// Package tx is the asset command executor (P2-B03; 05_technology/02 §1,
+// §2, §17, §19): the request envelope, the idempotency key, the handler
+// registry and the transaction that runs one asset command. One asset
+// command is one database transaction: the executor opens it, takes the
+// business locks in the global order, runs the handler, writes the result
+// row in the same transaction and commits. Only a committed transaction is
+// a fact. A repeated request_id returns the stored result; a different
+// body under the same request_id is REQUEST_ID_REUSED.
+//
+// Results are the five of §2. SUCCESS, REJECTED and FAILED_FINAL are
+// stored (asset_requests, account_asset_requests; persist README §8.4);
+// FAILED_RETRYABLE is returned only when nothing was committed and UNKNOWN
+// only when the commit outcome cannot be told, neither is stored.
+//
+// The SQL lives in persist/requestdb, which implements Store.
+package tx
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"strconv"
+	"time"
+
+	"google.golang.org/protobuf/proto"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+// Scope is who initiated a command, and so where its request_id is unique
+// (DEC-2026-163①): characters by (character_id, request_id), account-level
+// commands (account warehouse, character delete and restore, account
+// settings) by (account_id, request_id).
+type Scope string
+
+// Scopes.
+const (
+	ScopeCharacter Scope = "CHARACTER"
+	ScopeAccount   Scope = "ACCOUNT"
+)
+
+// Valid reports whether s is one of the two scopes.
+func (s Scope) Valid() bool { return s == ScopeCharacter || s == ScopeAccount }
+
+// Status is a command result (05_technology/02 §2; AssetResult).
+type Status string
+
+// The five results; the names are the stored values.
+const (
+	StatusSuccess   Status = "SUCCESS"
+	StatusRejected  Status = "REJECTED"
+	StatusRetryable Status = "FAILED_RETRYABLE"
+	StatusFinal     Status = "FAILED_FINAL"
+	StatusUnknown   Status = "UNKNOWN"
+)
+
+// Stored reports whether results of this status are kept for replay.
+func (s Status) Stored() bool {
+	return s == StatusSuccess || s == StatusRejected || s == StatusFinal
+}
+
+var statusProto = map[Status]pb.AssetResult{
+	StatusSuccess:   pb.AssetResult_ASSET_RESULT_SUCCESS,
+	StatusRejected:  pb.AssetResult_ASSET_RESULT_REJECTED,
+	StatusRetryable: pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE,
+	StatusFinal:     pb.AssetResult_ASSET_RESULT_FAILED_FINAL,
+	StatusUnknown:   pb.AssetResult_ASSET_RESULT_UNKNOWN,
+}
+
+// Proto returns the protocol value; an unknown status is UNSPECIFIED.
+func (s Status) Proto() pb.AssetResult { return statusProto[s] }
+
+// Key is the idempotency key of one result: the initiator, its request_id
+// and, for pickups, the drop (one result per drop, DEC-2026-160②).
+type Key struct {
+	Scope     Scope
+	Actor     int64 // character ID or account ID, by Scope
+	RequestID string
+	SubKey    string
+}
+
+// maxRequestID is the request_id length the result tables accept.
+const maxRequestID = 128
+
+// Command is the request envelope of §2 as the server sees it: actor and
+// account come from the connection, SubmittedAt and Tick are recorded on
+// receipt, never filled by the client.
+type Command struct {
+	Key
+	Account        int64 // the owning account (equal to Actor for account scope)
+	Operation      pb.AssetOperation
+	RequestHash    string // HashCommand of the body: same request_id, other body is REQUEST_ID_REUSED
+	ConfigHashSeen string // empty: the client did not state one
+	TargetIDs      []int64
+	Body           *pb.AssetCommand // nil for server-built commands
+	SubmittedAt    time.Time
+	Tick           uint64 // server tick of receipt (NFR-OBS-006)
+	TraceID        string
+}
+
+// FromProto builds the server-side command of a client AssetCommand.
+func FromProto(scope Scope, actor, account int64, c *pb.AssetCommand, submitted time.Time, tick uint64) (Command, error) {
+	if c == nil {
+		return Command{}, fmt.Errorf("%w: no command", ErrInvalid)
+	}
+	targets := make([]int64, 0, len(c.GetTargetIds()))
+	for _, s := range c.GetTargetIds() {
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || v <= 0 {
+			return Command{}, fmt.Errorf("%w: target id %q", ErrInvalid, s)
+		}
+		targets = append(targets, v)
+	}
+	hash, err := HashCommand(c)
+	if err != nil {
+		return Command{}, err
+	}
+	cmd := Command{Key: Key{Scope: scope, Actor: actor, RequestID: c.GetRequestId()}, Account: account,
+		Operation: c.GetOperation(), RequestHash: hash, ConfigHashSeen: c.GetConfigHashSeen(), TargetIDs: targets,
+		Body: c, SubmittedAt: submitted, Tick: tick}
+	return cmd, cmd.validate()
+}
+
+// HashCommand is the content hash of a command body: every field counts
+// (DEC-2026-144②), serialized deterministically.
+func HashCommand(c *pb.AssetCommand) (string, error) {
+	b, err := proto.MarshalOptions{Deterministic: true}.Marshal(c)
+	if err != nil {
+		return "", fmt.Errorf("tx: hash command: %w", err)
+	}
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+func (c Command) validate() error {
+	switch {
+	case !c.Scope.Valid() || c.Actor <= 0 || c.Account <= 0:
+		return fmt.Errorf("%w: scope %q actor %d account %d", ErrInvalid, c.Scope, c.Actor, c.Account)
+	case c.Scope == ScopeAccount && c.Actor != c.Account:
+		return fmt.Errorf("%w: account command actor %d is not account %d", ErrInvalid, c.Actor, c.Account)
+	case c.RequestID == "" || len(c.RequestID) > maxRequestID:
+		return fmt.Errorf("%w: request_id length %d", ErrInvalid, len(c.RequestID))
+	case c.Operation == pb.AssetOperation_ASSET_OPERATION_UNSPECIFIED:
+		return fmt.Errorf("%w: operation unspecified", ErrInvalid)
+	case c.RequestHash == "":
+		return fmt.Errorf("%w: request hash missing", ErrInvalid)
+	}
+	return nil
+}
