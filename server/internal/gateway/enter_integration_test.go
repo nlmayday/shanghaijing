@@ -170,7 +170,11 @@ func TestEnterWorldOnDevStores(t *testing.T) {
 
 	c, id := f.handshaken(t, "good")
 	c.sendEnvelope(enterEnv(2))
-	snap := c.readEnvelope().GetWorldSnapshot()
+	first := c.readEnvelope()
+	snap := first.GetWorldSnapshot()
+	if snap == nil {
+		t.Fatalf("enter world answered %v, want a world snapshot", first)
+	}
 	if snap.GetMapId() != "w01" || snap.GetSelf().GetPosition().GetXMm() != 25_000 || snap.GetSelf().GetHp() != 80 ||
 		snap.GetSelf().GetName() != "青云" {
 		t.Fatalf("snapshot %v", snap)
@@ -180,10 +184,11 @@ func TestEnterWorldOnDevStores(t *testing.T) {
 	}
 	// The select card's last login (what ListCharacters serves) is stamped
 	// with the platform clock once the entry succeeded.
-	list, err := db.CharactersByAccount(ctx, 7)
-	if err != nil || len(list) != 1 || list[0].LastLoginAt == nil || !list[0].LastLoginAt.Equal(at) {
-		t.Fatalf("last login after entering: %+v %v, want %v", list, err, at)
-	}
+	// It is written right after the snapshot is queued, so wait for it.
+	waitFor(t, func() bool {
+		list, err := db.CharactersByAccount(ctx, 7)
+		return err == nil && len(list) == 1 && list[0].LastLoginAt != nil && list[0].LastLoginAt.Equal(at)
+	})
 	_ = c.nc.Close()
 	waitFor(t, func() bool { _, held, _ := leases.CharacterLease(ctx, 701); return !held })
 	if got, _, err := store.Load(ctx, 701); err != nil || got.PosXMM != 25_000 || got.HP != 80 || got.SnapshotUnixMs <= at.UnixMilli() {

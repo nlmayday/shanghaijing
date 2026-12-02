@@ -118,6 +118,7 @@ func TestResumeDoesNotRecordLastLogin(t *testing.T) {
 	old, oldID := f.handshaken(t, "good")
 	old.sendEnvelope(enterEnv(2))
 	old.readEnvelope()
+	waitFor(t, func() bool { return len(f.characters.loginCalls()) >= 1 })
 	if n := len(f.characters.loginCalls()); n != 1 {
 		t.Fatalf("%d login stamps after the first entry, want 1", n)
 	}

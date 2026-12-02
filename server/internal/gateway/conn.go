@@ -45,6 +45,12 @@ type conn struct {
 	seqMu sync.Mutex
 	seq   uint64 // downstream envelope seq
 
+	// holdMu guards holding and held: while an enter is in progress the
+	// world's pushes wait here so the initial snapshot goes out first.
+	holdMu  sync.Mutex
+	holding bool
+	held    []*pb.Envelope
+
 	// lastSeq is the highest upstream seq accepted (written by the read
 	// loop, read by send for the downstream ack).
 	lastSeq atomic.Uint64
@@ -268,30 +274,78 @@ func (c *conn) disconnect(code pb.ErrorCode, reason, detail string) {
 // send encodes an envelope and queues it; a full queue disconnects the
 // connection as too slow. It reports whether the envelope was queued.
 func (c *conn) send(env *pb.Envelope) bool {
+	// The seq is assigned and the envelope queued under one lock: senders on
+	// different goroutines (this connection's and the world's downlink) must
+	// not queue seq n+1 before seq n. The enqueue never blocks.
 	c.seqMu.Lock()
 	c.seq++
 	env.Seq = c.seq
 	env.Ack = c.lastSeq.Load()
 	env.ProtocolVersion = MaxProtocolVersion
-	c.seqMu.Unlock()
 	b, err := proto.Marshal(env)
 	if err != nil {
+		c.seqMu.Unlock()
 		c.g.log.Error(c.ctx(), "encode envelope", slog.String("error", err.Error()))
 		return false
 	}
 	select {
 	case <-c.done:
+		c.seqMu.Unlock()
 		return false
 	default:
 	}
 	select {
 	case c.out <- b:
+		c.seqMu.Unlock()
 		return true
 	default:
+		c.seqMu.Unlock()
 		c.g.log.Warn(c.ctx(), "slow client: send queue full", c.attrs()...)
 		c.close(reasonSlow, websocket.StatusPolicyViolation)
 		return false
 	}
+}
+
+// holdWorldPushes starts holding the world's pushes (sendWorld) until
+// releaseWorldPushes; the enter calls it before joining, because the world
+// publishes tick updates as soon as the character is in.
+func (c *conn) holdWorldPushes() {
+	c.holdMu.Lock()
+	c.holding = true
+	c.holdMu.Unlock()
+}
+
+// releaseWorldPushes ends the hold: with send true the held pushes are
+// queued now, in order (call it right after the snapshot was queued), with
+// false they are dropped (the enter failed).
+func (c *conn) releaseWorldPushes(send bool) {
+	c.holdMu.Lock()
+	defer c.holdMu.Unlock()
+	held := c.held
+	c.held, c.holding = nil, false
+	if !send {
+		return
+	}
+	for _, env := range held {
+		c.send(env)
+	}
+}
+
+// sendWorld queues a push from the world (port.Downlink); while an enter is
+// in progress it is held behind the initial snapshot. The hold is bounded by
+// the send queue: more than that is a slow client like any other.
+func (c *conn) sendWorld(env *pb.Envelope) bool {
+	c.holdMu.Lock()
+	if c.holding {
+		defer c.holdMu.Unlock()
+		if len(c.held) >= cap(c.out) {
+			return false
+		}
+		c.held = append(c.held, env)
+		return true
+	}
+	c.holdMu.Unlock()
+	return c.send(env)
 }
 
 func (c *conn) writeLoop() {
