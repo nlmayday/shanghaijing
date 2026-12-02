@@ -15,8 +15,16 @@ export function tileOf(material: string): Tile {
   return TILES[material] ?? (TILES["grass"] as Tile);
 }
 
-export function atlasTileRect([col, row]: Tile): { x: number; y: number; w: number; h: number } {
-  return { x: col * ATLAS.tilePx, y: row * ATLAS.tilePx, w: ATLAS.tilePx, h: ATLAS.tilePx };
+/** 每格像素：图集实际宽度 ÷ 列数。素材管线若缩放了图集（部署 f0fcd61f 时 2560 宽被缩成 1024），仍能取对格。 */
+export function cellPxOf(imageWidth: number): number {
+  return imageWidth / ATLAS.columns;
+}
+
+/** 某格在图集里的像素矩形（取整）；cellPx 默认是原尺寸的每格像素。 */
+export function atlasTileRect([col, row]: Tile, cellPx: number = ATLAS.tilePx): { x: number; y: number; w: number; h: number } {
+  const x = Math.round(col * cellPx);
+  const y = Math.round(row * cellPx);
+  return { x, y, w: Math.round((col + 1) * cellPx) - x, h: Math.round((row + 1) * cellPx) - y };
 }
 
 /** 世界米坐标 (x, y) → 屏幕逻辑像素的仿射矩阵：sx = a·x + c·y + tx，sy = b·x + d·y + ty。 */

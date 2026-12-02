@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { worldToScreen } from "../projection";
-import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, tileOf } from "./atlas-layout";
+import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, tileOf, cellPxOf } from "./atlas-layout";
 
 describe("地表图集切片（ENV_QINGQIU_OUTER_ATLAS_V001，5×2 格，每格 512）", () => {
   it("四种基础材质对应第 0 行前四格", () => {
@@ -49,5 +49,22 @@ describe("材质边缘抖动（营地、路边不像地砖的直边）", () => {
       const onEdge = x === 0 || x === 10 || y === 0 || y === 10;
       expect(onEdge).toBe(true);
     }
+  });
+});
+
+// 总指挥 2026-12-02 部署后发现：素材管线把 2560×1024 的图集缩成了 1024×410，客户端按写死的 512 取格，大半取到图外。
+// 每格像素改按图集实际宽度除以列数算，图集被缩放也能取对格（只是变糊）。
+describe("每格像素按图集实际尺寸算", () => {
+  it("原尺寸 2560 宽：每格 512；被缩到 1024 宽：每格 204.8", () => {
+    expect(cellPxOf(2560)).toBe(512);
+    expect(cellPxOf(1024)).toBeCloseTo(204.8, 6);
+  });
+
+  it("按传入的每格像素切格，坐标取整，不越出图集", () => {
+    const cell = cellPxOf(1024);
+    expect(atlasTileRect([4, 1], cell)).toEqual({ x: 819, y: 205, w: 205, h: 205 });
+    const r = atlasTileRect([4, 1], cell);
+    expect(r.x + r.w).toBeLessThanOrEqual(1024);
+    expect(atlasTileRect([1, 0])).toEqual({ x: 512, y: 0, w: 512, h: 512 });
   });
 });

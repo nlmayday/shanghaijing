@@ -38,3 +38,12 @@ describe("过渡条带的裁切与宽度", () => {
     expect(stripHalfWidthM()).toBeCloseTo(((ATLAS.edge.cropBottom - ATLAS.edge.cropTop) * ATLAS.tileMeters) / 2, 9);
   });
 });
+
+describe("过渡母块裁切随每格像素缩放", () => {
+  it("图集被缩小时裁切段按比例缩小，渐隐像素随之缩小", () => {
+    const small = edgeCrop(204.8);
+    expect(small.y).toBe(Math.round(ATLAS.edge.cropTop * 204.8));
+    expect(small.h).toBe(Math.round((ATLAS.edge.cropBottom - ATLAS.edge.cropTop) * 204.8));
+    expect(small.fadePx).toBe(Math.round(ATLAS.edge.fade * small.h));
+  });
+});

@@ -5,14 +5,13 @@
 // 沿每个要素的外轮廓铺一圈过渡条带（P1-E06 过渡母块，两头渐隐），把硬边盖成自然过渡。
 import { Container, Graphics, Matrix, MeshSimple, TilingSprite, type Texture } from "pixi.js";
 import type { BakedGround } from "../predict/bake-types";
-import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, type Pt, type Tile } from "./atlas-layout";
+import { ATLAS, atlasTileRect, cellPxOf, jitterRing, projectionMatrix, type Pt, type Tile } from "./atlas-layout";
 import type { GroundChunkRect, GroundSource } from "./ground";
 import { pathOutline } from "./ground-outline";
 import { materialOutside, stripMeshes, stripQuads, type StripQuad } from "./ground-strip";
 import { edgeCrop, stripHalfWidthM, transitionKey } from "./ground-transition";
 
 const MM_PER_M = 1000;
-const TILE_SCALE = ATLAS.tileMeters / ATLAS.tilePx;
 const EDGE = ATLAS.edge;
 const DEG = Math.PI / 180;
 
@@ -39,7 +38,8 @@ function layer(texture: Texture, r: GroundChunkRect): TilingSprite {
   const t = new TilingSprite({ texture, width: r.x1 - r.x0, height: r.y1 - r.y0 });
   t.position.set(r.x0, r.y0);
   t.tilePosition.set(-r.x0, -r.y0);
-  t.tileScale.set(TILE_SCALE);
+  // 一格贴图覆盖 tileMeters 米；按贴图实际宽度算比例（图集可能被素材管线缩放过）。
+  t.tileScale.set(ATLAS.tileMeters / texture.width);
   return t;
 }
 
@@ -115,8 +115,8 @@ export function createAtlasGroundSource(textures: MaterialTextures, ground: Bake
   };
 }
 
-function sliceCanvas(image: CanvasImageSource, tile: Tile): HTMLCanvasElement {
-  const r = atlasTileRect(tile);
+function sliceCanvas(image: CanvasImageSource, tile: Tile, cellPx: number): HTMLCanvasElement {
+  const r = atlasTileRect(tile, cellPx);
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = r.h;
@@ -125,9 +125,9 @@ function sliceCanvas(image: CanvasImageSource, tile: Tile): HTMLCanvasElement {
 }
 
 /** 过渡母块的中间一段，两头渐隐到透明（与世界对齐的基础块融合）。 */
-function edgeCanvas(image: CanvasImageSource, tile: Tile): HTMLCanvasElement {
-  const r = atlasTileRect(tile);
-  const c = edgeCrop();
+function edgeCanvas(image: CanvasImageSource, tile: Tile, cellPx: number): HTMLCanvasElement {
+  const r = atlasTileRect(tile, cellPx);
+  const c = edgeCrop(cellPx);
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = c.h;
@@ -144,13 +144,20 @@ function edgeCanvas(image: CanvasImageSource, tile: Tile): HTMLCanvasElement {
   return canvas;
 }
 
+/** 图集图片的实际像素宽度（HTMLImageElement 用 naturalWidth，画布与位图用 width）。 */
+function imageWidth(image: CanvasImageSource): number {
+  if (typeof HTMLImageElement !== "undefined" && image instanceof HTMLImageElement) return image.naturalWidth;
+  return "width" in image && typeof image.width === "number" ? image.width : ATLAS.tilePx * ATLAS.columns;
+}
+
 /** 把图集图片按材质切成可平铺的贴图（每格一张画布，平铺不串到邻格），另切出过渡条带贴图（沿边界方向重复）。 */
 export function sliceAtlas(image: CanvasImageSource, toTexture: (canvas: HTMLCanvasElement) => Texture): MaterialTextures {
   const out: Record<string, Texture> = {};
-  for (const [material, tile] of Object.entries(ATLAS.materials)) out[material] = toTexture(sliceCanvas(image, tile as unknown as Tile));
+  const cellPx = cellPxOf(imageWidth(image));
+  for (const [material, tile] of Object.entries(ATLAS.materials)) out[material] = toTexture(sliceCanvas(image, tile as unknown as Tile, cellPx));
   for (const [pair, tile] of Object.entries(ATLAS.transitions)) {
     const [a = "", b = ""] = pair.split(">");
-    const t = toTexture(edgeCanvas(image, tile as unknown as Tile));
+    const t = toTexture(edgeCanvas(image, tile as unknown as Tile, cellPx));
     t.source.addressMode = "repeat";
     out[transitionKey(a, b)] = t;
   }
