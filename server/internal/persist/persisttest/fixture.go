@@ -70,8 +70,19 @@ func urls(t TB) (string, string) {
 	return db, rd
 }
 
-// New creates the fixture: schema, migrations, pool and Redis prefix.
+// New creates the fixture: schema, every migration, pool and Redis prefix.
 func New(t TB) *Fixture {
+	t.Helper()
+	migs, err := persist.Embedded()
+	if err != nil {
+		t.Fatalf("persisttest: %v", err)
+	}
+	return NewWithMigrations(t, migs)
+}
+
+// NewWithMigrations is New with only the given migrations applied, for
+// tests that start from an older database and migrate it forward.
+func NewWithMigrations(t TB, migs []persist.Migration) *Fixture {
 	t.Helper()
 	dbURL, redisURL := urls(t)
 	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
@@ -92,10 +103,6 @@ func New(t TB) *Fixture {
 		t.Fatalf("persisttest: %v", err)
 	}
 	t.Cleanup(f.Pool.Close)
-	migs, err := persist.Embedded()
-	if err != nil {
-		t.Fatalf("persisttest: %v", err)
-	}
 	if _, err := persist.Migrate(ctx, f.Pool, migs); err != nil {
 		t.Fatalf("persisttest: %v", err)
 	}

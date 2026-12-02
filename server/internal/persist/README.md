@@ -255,8 +255,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00011 | `00011_wallets.sql` | `wallets` | P2-S03 | 已落地 |
 | 00012 | `00012_wallet_entries.sql` | `wallet_entries` | P2-S03 | 已落地 |
 | 00013 | `00013_kill_settlements.sql` | `kill_settlements` | P2-S03 | 已落地 |
-| 00014 | `00014_equipment_instances.sql` | `equipment_instances` | P2-B01 | 草案 §8.10.1 |
-| 00015 | `00015_item_events.sql` | `item_events`（实例事件账本） | P2-B01 | 草案 §8.10.2 |
+| 00014 | `00014_equipment_instances.sql` | `equipment_instances`；`items` 加唯一 `(item_id, kind)` | P2-B01 | 已落地（§8.10.1） |
+| 00015 | `00015_item_events.sql` | `item_events`（实例事件账本）；`items` 终态守卫触发器 | P2-B01 | 已落地（§8.10.2） |
 | 00016 | `00016_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
 | 00017 | `00017_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
 | 00018 | `00018_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
@@ -435,9 +435,13 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `vein_tax_right_ref` | `bigint NULL`（P6 起引用税权行） |
 | `rule_version`、`seed_branch` | `text NOT NULL` |
 
+落地（P2-B01，00014）与草案的差别：加列 `kind text NOT NULL DEFAULT 'EQUIPMENT' CHECK (kind = 'EQUIPMENT')`，组合外键 `(item_id, kind) → items (item_id, kind)`（为此 `items` 加唯一 `items_id_kind_uq`），堆叠批次在数据库层挂不上装备行，有装备行的实例也改不成堆叠；`affixes`、`enhance_batches`、`lineage` 约束为 JSON 数组；`reforge_slot`、`reforge_count`、`enhance_*` 非负，`original_owner_id`、`vein_tax_right_ref` 为正。约束测试 `TestEquipmentInstancesConstraints`。
+
 #### 8.10.2 `item_events`（实例事件账本，P2-B01）
 
 `event_id bigint PK`；`item_id REFERENCES items`；`event_type CHECK IN ('CREATED','MOVED','SPLIT','MERGED','BOUND','LOCKED','UNLOCKED','CONSUMED','DESTROYED')`；`from_location`、`to_location`（同 `items.location` 的 `CHECK`，`CREATED` 时 `from` 为空）；`from_container_id`、`to_container_id`、`from_slot`、`to_slot`、`from_ref_id`、`to_ref_id`；`amount_before`、`amount_after bigint`；`request_id text NOT NULL`；`root_event_id text NOT NULL`；`business_type`、`business_id text`；`config_hash text NOT NULL`；`created_at`。唯一 `(root_event_id, item_id, seq)`（`seq smallint`：同一根事件对同一实例的第几步）。只追加。
+
+落地（P2-B01，00015）与草案的差别：加 `CHECK ((event_type = 'CREATED') = (from_location IS NULL))`、数量非负、`request_id`/`root_event_id`/`config_hash` 非空、`seq > 0`，索引 `(item_id, event_id)`；同一迁移给 `items` 加终态守卫触发器 `items_terminal_frozen`（`location IN ('CONSUMED','DESTROYED')` 的行任何 `UPDATE` 都返回 23001，§3 不变量 2）。约束测试 `TestItemEventsLedgerAndTerminalGuard`；从 P1 库前向执行 `TestMigrationsForwardFromP1`。事务内原语在 `server/internal/asset/instance`，它们读写的 `instance.Store` 由 `persist/itemdb` 在一个已开事务上实现（不开始、不提交）；对账查询 `itemdb.Store.Reconcile`（BASE-B01）。
 
 #### 8.10.3 `ground_drops`（P2-B06）
 
