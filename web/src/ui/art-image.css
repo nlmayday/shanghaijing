@@ -26,6 +26,16 @@
   transform-origin: 50% 7%;
 }
 
+/* 宽图取脸变体：怪物图鉴图是横幅构图（头部偏右、在中线附近），取右侧偏上一块放大。 */
+.ui-art--face.ui-art--face-wide {
+  --art-pos: 72% 40%;
+}
+
+.ui-art--face.ui-art--face-wide .ui-art__img {
+  transform: scale(2.4);
+  transform-origin: 76% 52%;
+}
+
 @keyframes ui-art-in {
   from {
     opacity: 0;

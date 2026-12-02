@@ -12,16 +12,27 @@ export interface ResourceArcProps {
   readonly dim?: boolean;
 }
 
-/** 数值字号分档：按当前值与上限里较长的位数；五位缩小一档，六位及以上再缩一档，保证不伸出弧槽。 */
-export type ArcValueSize = "normal" | "small" | "tiny";
+/** 六位及以上（≥ 10 万）以“万”为单位显示：保留一位小数、向下取整（总指挥 2026-12-02 裁决）。 */
+const WAN = 10_000;
+const WAN_FROM = 100_000;
+const TENTHS = 10;
 
-const SMALL_DIGITS = 5;
-const TINY_DIGITS = 6;
+/** 弧内显示的数字文字：五位及以下原样；六位及以上换成“万”（12.3万、10万）。只是换显示单位，不算数值。 */
+export function arcNumberText(n: number): string {
+  if (n < WAN_FROM) return String(n);
+  const tenths = Math.floor((n * TENTHS) / WAN);
+  const text = tenths % TENTHS === 0 ? String(tenths / TENTHS) : (tenths / TENTHS).toFixed(1);
+  return th("loc.ui.hud.arc.wan", { n: text });
+}
+
+/** 数值字号分档：按当前值与上限里显示得较长的那个；五个字及以上缩小一档（12 号），保证不伸出弧槽。 */
+export type ArcValueSize = "normal" | "small";
+
+const SMALL_CHARS = 5;
 
 export function arcValueSize(value: number, max: number): ArcValueSize {
-  const digits = Math.max(String(value).length, String(max).length);
-  if (digits >= TINY_DIGITS) return "tiny";
-  return digits >= SMALL_DIGITS ? "small" : "normal";
+  const chars = Math.max(arcNumberText(value).length, arcNumberText(max).length);
+  return chars >= SMALL_CHARS ? "small" : "normal";
 }
 
 /** 弧线的路径（viewBox 42×90），贴着底座最外侧，从下往上画，填充按 pathLength=100 的 stroke-dasharray 截取。 */
@@ -60,11 +71,11 @@ export function ResourceArc({ kind, value, max, side, dim = false }: ResourceArc
         <span className="hud-arc__label">{label}</span>
         {/* 数值两行竖排：当前值在上、上限在下。 */}
         <span className="hud-arc__value" data-testid={`hud-arc-${kind}-value`}>
-          {known ? value : th("loc.ui.hud.exp.none")}
+          {known ? arcNumberText(value) : th("loc.ui.hud.exp.none")}
         </span>
         {known ? (
           <span className="hud-arc__max" data-testid={`hud-arc-${kind}-max`}>
-            {max}
+            {arcNumberText(max)}
           </span>
         ) : null}
       </span>

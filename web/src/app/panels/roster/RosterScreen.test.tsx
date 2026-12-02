@@ -163,7 +163,15 @@ describe("UI-ROLE-001 选择与展示（上线标准：中间大幅展示、右�
     expect(screen.getByText(t("loc.ui.role.no_role"))).toBeTruthy();
     const enter = screen.getByRole("button", { name: t("loc.ui.role.enter") });
     expect(enter.getAttribute("aria-disabled")).toBe("true");
+    // 还没选角色是可预期的未就绪：待填写态（保持外形只降亮度）。
+    expect(enter.dataset["awaiting"]).toBe("true");
     expect(screen.getByText(t("loc.ui.role.pick_hint"))).toBeTruthy();
+  });
+
+  it("返回登录用通用次按钮（方案 C 样式），不是自定义的深色方块", () => {
+    show({ roster: ready([character()], 3) });
+    const back = screen.getByRole("button", { name: t("loc.ui.role.logout") });
+    expect(back.classList.contains("ui-button--secondary")).toBe(true);
   });
 
   it("空槽标出序号", () => {

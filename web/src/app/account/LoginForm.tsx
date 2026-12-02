@@ -37,12 +37,13 @@ export interface LoginFormProps {
 
 type SubmitState =
   | { readonly state: "idle" | "pending" }
-  | { readonly state: "disabled"; readonly disabledReason: string };
+  | { readonly state: "disabled"; readonly disabledReason: string; readonly awaiting?: boolean };
 
 function submitState(props: LoginFormProps, invalidReason: string | null): SubmitState {
   if (props.pending) return { state: "pending" };
   if (props.blockedReason !== null) return { state: "disabled", disabledReason: props.blockedReason };
-  if (invalidReason !== null) return { state: "disabled", disabledReason: invalidReason };
+  // 还没填完、两次密码不一致这类输入未就绪是可预期的：待填写态（保持外形只降亮度）；区服维护等走上一行的真正禁用。
+  if (invalidReason !== null) return { state: "disabled", disabledReason: invalidReason, awaiting: true };
   return { state: "idle" };
 }
 

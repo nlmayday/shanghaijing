@@ -38,3 +38,12 @@ describe("HUD 拦住指针，不穿透到世界层", () => {
     expect(rule(".hud__slot") ?? "").toMatch(/touch-action\s*:\s*none\s*;/u);
   });
 });
+
+describe("增益图标尺寸（方案 C 第四轮：约 28 像素＝19 单位）", () => {
+  const pc = readFileSync(fileURLToPath(new URL("./hud-pc.css", import.meta.url)), "utf8");
+  it("自身框增益一排的图标边长是 19 单位", () => {
+    const body = /\.hud-buffs \.hud-status\s*\{([^}]*)\}/u.exec(pc)?.[1] ?? "";
+    expect(body).toMatch(/width:\s*calc\(19 \* var\(--u\)\)/u);
+    expect(body).toMatch(/height:\s*calc\(19 \* var\(--u\)\)/u);
+  });
+});

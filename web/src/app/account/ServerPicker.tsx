@@ -1,3 +1,4 @@
+import { Button } from "../../ui/Button";
 import { ta } from "../../i18n/account";
 import { useState, type ReactElement } from "react";
 import { t } from "../../i18n";
@@ -48,9 +49,7 @@ export function ServerPicker({ view, selectedId, disabled, onSelect, onRetry }: 
     return (
       <div className="server-note server-note--error" role="alert">
         <span>{ta("loc.ui.login.server_error")}</span>
-        <button type="button" className="server-retry" onClick={onRetry}>
-          {t("loc.ui.common.retry")}
-        </button>
+        <Button state="idle" variant="secondary" label={t("loc.ui.common.retry")} onPress={() => onRetry()} />
       </div>
     );
   }

@@ -201,6 +201,7 @@ export const zhCNHud = {
   "loc.ui.hud.arc.hp": "生命",
   "loc.ui.hud.arc.mp": "灵力",
   "loc.ui.hud.arc.value": "{value}/{max}",
+  "loc.ui.hud.arc.wan": "{n}万",
   "loc.ui.hud.exp.label": "修为",
   "loc.ui.hud.exp.percent": "{value}%",
   "loc.ui.hud.exp.none": "—",

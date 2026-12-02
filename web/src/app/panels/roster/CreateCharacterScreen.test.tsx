@@ -72,6 +72,7 @@ describe("UI-ROLE-002 门派说明", () => {
     show({ openClassIds: [] });
     typeName("甲乙");
     expect(submitButton().getAttribute("aria-disabled")).toBe("true");
+    expect(submitButton().dataset["awaiting"]).toBeUndefined();
     expect(screen.getByText(t("loc.ui.role.need_class"))).toBeTruthy();
   });
 });
@@ -139,9 +140,15 @@ describe("UI-ROLE-002 名称输入", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("返回用通用次按钮（方案 C 样式）", () => {
+    show();
+    expect(screen.getByRole("button", { name: t("loc.ui.role.create_back") }).classList.contains("ui-button--secondary")).toBe(true);
+  });
+
   it("名称为空：提交禁用并说明原因", () => {
     const { props } = show();
     expect(submitButton().getAttribute("aria-disabled")).toBe("true");
+    expect(submitButton().dataset["awaiting"]).toBe("true");
     expect(screen.getByText(t("loc.ui.role.need_name"))).toBeTruthy();
     fireEvent.click(submitButton());
     expect(props.onSubmit).not.toHaveBeenCalled();

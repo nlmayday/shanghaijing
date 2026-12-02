@@ -207,7 +207,8 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     const buffs = byId("self-status");
     expect(buffs.top).toBeGreaterThanOrEqual(self.top);
     expect(buffs.bottom).toBeLessThanOrEqual(self.bottom);
-    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(20);
+    // 增益图标约 28 像素（1920 宽，约 19 单位），一排的高度装得下图标与上下留白。
+    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(24);
     const safe = byId("safe-zone");
     expect(safe.top).toBe(buffs.top);
     expect(safe.left).toBeGreaterThanOrEqual(buffs.right);
