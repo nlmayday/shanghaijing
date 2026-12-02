@@ -26,17 +26,28 @@ export interface HudRect {
   readonly backdrop?: boolean;
 }
 
-/** 技能格边长、格间距、第二排离下边的距离、两排之间的间距（设计单位）。 */
-const CELL = { size: 44, gap: 2, bottom: 16 } as const;
+/** 经验条高度与底部一排（聊天框、技能底座、系统按钮面板）共同的底边：都坐在经验条之上，留同样的间距。 */
+const EXP_H = 18;
+export const BOTTOM_LINE = EXP_H + 4;
+
+/** 技能格边长、格间距（设计单位）。 */
+const CELL = { size: 44, gap: 2 } as const;
 const COLS = 10;
 const GRID_W = COLS * CELL.size + (COLS - 1) * CELL.gap;
-const ROW2_Y = CELL.bottom;
-const ROW1_Y = CELL.bottom + CELL.size + CELL.gap;
+/** 底座下缘内边距、上缘内边距（上缘是中间略高的弧，两端要多留）。 */
+const DOCK_PAD = { bottom: 2, top: 8, side: 4 } as const;
+const ROW2_Y = BOTTOM_LINE + DOCK_PAD.bottom;
+const ROW1_Y = ROW2_Y + CELL.size + CELL.gap;
 const ROWS_H = 2 * CELL.size + CELL.gap;
-/** 月弧资源槽宽度、普攻键与弧之间的间隙、底座内边距。 */
-const ARC_W = 36;
+/** 月弧宽度（装得下“当前/上限”一行等宽数字）、普攻格与 1、Q 列之间的间隔、弧与相邻格之间的间隙。 */
+const ARC_W = 68;
+const BASIC_GAP = 4;
 const SIDE_GAP = 2;
-const DOCK_PAD = 4;
+/**
+ * 网格中线相对屏幕中线的偏移：普攻格与左弧让左侧比右侧宽，底座整体夹在聊天框与系统按钮面板之间，
+ * 网格略向左（方案 C 概念图里底座同样偏左）。
+ */
+const GRID_SHIFT = -35;
 
 /** 第一排 1–0（1–8 是现有技能位，9、0 未开放），第二排 Q–P（全部未开放）。键名见 hud-config.json。 */
 export const ROW1_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", ...config.extraKeys.row1] as const;
@@ -46,21 +57,23 @@ export const ROW2_KEYS = config.extraKeys.row2;
 export const skillCellId = (key: string): string => `skill-${key.toLowerCase()}`;
 
 /** 第 i 列格子中心相对屏幕中线的水平偏移。 */
-const cellX = (i: number): number => -GRID_W / 2 + i * (CELL.size + CELL.gap) + CELL.size / 2;
+const cellX = (i: number): number => GRID_SHIFT - GRID_W / 2 + i * (CELL.size + CELL.gap) + CELL.size / 2;
 
 const cell = (key: string, i: number, y: number): HudRect => ({ id: skillCellId(key), anchor: "bottom-center", x: cellX(i), y, w: CELL.size, h: CELL.size, interactive: true });
 
-const HP_ARC_X = -GRID_W / 2 - SIDE_GAP - ARC_W / 2;
-const BASIC_X = HP_ARC_X - ARC_W / 2 - SIDE_GAP - CELL.size / 2;
-const DOCK_LEFT = BASIC_X - CELL.size / 2 - DOCK_PAD;
-const DOCK_RIGHT = GRID_W / 2 + SIDE_GAP + ARC_W + DOCK_PAD;
-const DOCK_TOP = ROW1_Y + CELL.size + DOCK_PAD;
-const DOCK_BOTTOM = ROW2_Y - SIDE_GAP;
+// 从左到右：生命弧（底座最外侧）、普攻格（单独占中间高度）、两排技能格、灵力弧（底座最外侧）。
+const BASIC_X = GRID_SHIFT - GRID_W / 2 - BASIC_GAP - CELL.size / 2;
+const HP_ARC_X = BASIC_X - CELL.size / 2 - SIDE_GAP - ARC_W / 2;
+const MP_ARC_X = GRID_SHIFT + GRID_W / 2 + SIDE_GAP + ARC_W / 2;
+const DOCK_LEFT = HP_ARC_X - ARC_W / 2 - DOCK_PAD.side;
+const DOCK_RIGHT = MP_ARC_X + ARC_W / 2 + DOCK_PAD.side;
+const DOCK_TOP = ROW1_Y + CELL.size + DOCK_PAD.top;
+const DOCK_BOTTOM = BOTTOM_LINE;
 
 const SKILL_RECTS: readonly HudRect[] = [
   { id: "skill-dock", anchor: "bottom-center", x: (DOCK_LEFT + DOCK_RIGHT) / 2, y: DOCK_BOTTOM, w: DOCK_RIGHT - DOCK_LEFT, h: DOCK_TOP - DOCK_BOTTOM, interactive: false, backdrop: true },
   { id: "hp-arc", anchor: "bottom-center", x: HP_ARC_X, y: ROW2_Y, w: ARC_W, h: ROWS_H, interactive: false },
-  { id: "mp-arc", anchor: "bottom-center", x: -HP_ARC_X, y: ROW2_Y, w: ARC_W, h: ROWS_H, interactive: false },
+  { id: "mp-arc", anchor: "bottom-center", x: MP_ARC_X, y: ROW2_Y, w: ARC_W, h: ROWS_H, interactive: false },
   { id: "skill-basic", anchor: "bottom-center", x: BASIC_X, y: ROW2_Y + (ROWS_H - CELL.size) / 2, w: CELL.size, h: CELL.size, interactive: true },
   ...ROW1_KEYS.map((k, i) => cell(k, i, ROW1_Y)),
   ...ROW2_KEYS.map((k, i) => cell(k, i, ROW2_Y)),
@@ -68,19 +81,19 @@ const SKILL_RECTS: readonly HudRect[] = [
 
 /** 系统按钮（右下一排 8 格，设置在最右）：格宽、格高、离下边距离。 */
 export const SYSTEM_IDS = ["sys-character", "sys-bag", "sys-skills", "sys-quest", "sys-sect", "sys-friends", "sys-shop", "settings"] as const;
-const SYS = { w: 44, h: 58, right: 12, bottom: 16, pad: 4 } as const;
+const SYS = { w: 44, h: 58, right: 12, pad: 4 } as const;
 const SYSTEM_RECTS: readonly HudRect[] = [
   {
     id: "system-panel",
     anchor: "bottom-right",
     x: SYS.right - SYS.pad,
-    y: SYS.bottom - SIDE_GAP,
+    y: BOTTOM_LINE,
     w: SYSTEM_IDS.length * SYS.w + 2 * SYS.pad,
-    h: SYS.h + SYS.pad + SIDE_GAP,
+    h: SYS.h + 2 * SYS.pad,
     interactive: false,
     backdrop: true,
   },
-  ...SYSTEM_IDS.map((id, i): HudRect => ({ id, anchor: "bottom-right", x: SYS.right + (SYSTEM_IDS.length - 1 - i) * SYS.w, y: SYS.bottom, w: SYS.w, h: SYS.h, interactive: true })),
+  ...SYSTEM_IDS.map((id, i): HudRect => ({ id, anchor: "bottom-right", x: SYS.right + (SYSTEM_IDS.length - 1 - i) * SYS.w, y: BOTTOM_LINE + SYS.pad, w: SYS.w, h: SYS.h, interactive: true })),
 ];
 
 /** 小地图：圆框边长、离右边与上边的距离；地图按钮一列在它左边。 */
@@ -99,25 +112,27 @@ const MAP_RECTS: readonly HudRect[] = [
 
 export const HUD_LAYOUT: readonly HudRect[] = [
   // 自身框：大圆头像（门派色圈）、等级角标、名字、生命与灵力横条，下一行增益图标。
-  { id: "self", anchor: "top-left", x: 12, y: 8, w: 260, h: 96, interactive: false },
-  { id: "safe-zone", anchor: "top-left", x: 12, y: 110, w: 150, h: 28, interactive: false },
-  // 目标框：自身框的缩小版，紧挨在它右侧；切换目标按钮并在目标框旁边。
-  { id: "target", anchor: "top-left", x: 284, y: 12, w: 250, h: 64, interactive: false },
-  { id: "target-cycle", anchor: "top-left", x: 542, y: 12, w: 44, h: 44, interactive: true },
+  { id: "self", anchor: "top-left", x: 12, y: 8, w: 264, h: 82, interactive: false },
+  // 增益图标一排：固定高度，没有增益也占着位置；安全区标识在同一排右侧。
+  { id: "self-status", anchor: "top-left", x: 92, y: 94, w: 100, h: 24, interactive: false },
+  { id: "safe-zone", anchor: "top-left", x: 196, y: 94, w: 80, h: 24, interactive: false },
+  // 目标框：自身框的缩小版，紧挨在它右侧；没选中目标时不显示，切换目标按钮仍在旁边。
+  { id: "target", anchor: "top-left", x: 284, y: 8, w: 250, h: 60, interactive: false },
+  { id: "target-cycle", anchor: "top-left", x: 542, y: 8, w: 44, h: 44, interactive: true },
   // 任务追踪（P2-C08，04_ux/02 §5.1 左侧中部）：按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
-  { id: "quest-tracker", anchor: "top-left", x: 12, y: 146, w: 232, h: 264, interactive: true },
+  { id: "quest-tracker", anchor: "top-left", x: 12, y: 124, w: 232, h: 264, interactive: true },
   ...MAP_RECTS,
   // 聊天框：左下，在任务追踪下方、技能底座左边；折叠后只剩标签条（格子不变）。
-  { id: "chat", anchor: "bottom-left", x: 12, y: 16, w: 240, h: 150, interactive: true },
+  { id: "chat", anchor: "bottom-left", x: 12, y: BOTTOM_LINE, w: 232, h: 150, interactive: true },
   // 经验条：贴底横贯全宽，右端百分比。
-  { id: "exp", anchor: "bottom-stretch", x: 0, y: 0, w: 0, h: 14, interactive: false },
+  { id: "exp", anchor: "bottom-stretch", x: 0, y: 0, w: 0, h: EXP_H, interactive: false },
   ...SKILL_RECTS,
   ...SYSTEM_RECTS,
   { id: "net-banner", anchor: "top-center", x: 0, y: 104, w: 320, h: 44, interactive: true, transient: true },
   // 回城读条（P2-C10，UI-HUD-007 回城部分）：紧贴技能底座上方，不压任何元素（含临时元素），也不进中央 60% 区域。
   { id: "recall-bar", anchor: "bottom-center", x: 0, y: DOCK_TOP + 2, w: 360, h: 20, interactive: false, transient: true },
   // 拾取列表（P2-C13，UI-HUD-004）：只在靠近掉落时出现，在右下、系统按钮面板上方、中央 60% 区域之外。
-  { id: "loot-list", anchor: "bottom-right", x: 12, y: SYS.bottom + SYS.h + SYS.pad + 8, w: 240, h: 300, interactive: true, transient: true },
+  { id: "loot-list", anchor: "bottom-right", x: 12, y: BOTTOM_LINE + SYS.h + 2 * SYS.pad + 8, w: 240, h: 300, interactive: true, transient: true },
   // 取消区：只在拖拽指向期间出现，在回城读条上方。
   { id: "skill-cancel", anchor: "bottom-center", x: 0, y: DOCK_TOP + 26, w: 72, h: 72, interactive: true, transient: true },
 ];

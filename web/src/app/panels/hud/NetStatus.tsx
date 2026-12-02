@@ -9,16 +9,16 @@ interface NetBadgeProps {
   readonly link: HudLink;
 }
 
-// UI-HUD-009 右上的网络徽标：档位图标，在线时旁边写真实往返时延（心跳测得）。
+// UI-HUD-009 右上的网络徽标：档位图标，在线时旁边写真实往返时延（心跳测得，“36毫秒”）；还没测到时写“—”。
 export function NetBadge({ level, link }: NetBadgeProps): ReactElement {
   const label = th(`loc.ui.hud.net.${level}`);
-  const showRtt = link.rttMs !== null && (level === "ok" || level === "weak");
+  const online = level === "ok" || level === "weak";
   return (
     <div className="hud-net" data-testid="hud-net" data-level={level} role="status" aria-label={label} title={label}>
       <NetIcon level={level} />
-      {showRtt ? (
+      {online ? (
         <span className="hud-net__rtt" data-testid="hud-net-rtt">
-          {th("loc.ui.hud.net.rtt", { ms: link.rttMs ?? 0 })}
+          {link.rttMs === null ? th("loc.ui.hud.net.unknown") : th("loc.ui.hud.net.rtt", { ms: link.rttMs })}
         </span>
       ) : null}
     </div>

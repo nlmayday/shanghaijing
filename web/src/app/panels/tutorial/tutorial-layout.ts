@@ -5,13 +5,13 @@ import type { HudElement } from "../hud/hud-elements";
 import { rectById, type HudRect } from "../hud/hud-layout";
 
 /**
- * 提示条：底部居中、技能底座上方（总指挥对 P2-C09 的裁决：不压角色前方视野，中央 60% 不放常驻元素）。
- * DEC-2026-167 双排技能底座顶在离下边 108 处，到中央区域下沿（离下边 144）只剩 36：h 是这段的最大高度，上沿正好在中央区域之下。
+ * 提示条：屏幕上方中央、目标框下方，整体在顶部 20% 以内（总指挥 2026-12-02 裁决：DEC-2026-167 后底部双排技能底座上方放不下）。
+ * 宽度让开左侧的安全区标识与右侧的小地图按钮列。
  */
-export const HINT_RECT: HudRect = { id: "tutorial-hint", anchor: "bottom-center", x: 0, y: 110, w: 720, h: 34, interactive: true };
+export const HINT_RECT: HudRect = { id: "tutorial-hint", anchor: "top-center", x: 0, y: 76, w: 640, h: 52, interactive: true };
 
 /** PC 的移动提示：左侧任务追踪与聊天框之间（DEC-2026-167 后技能底座左边是聊天框）。x 是相对屏幕中线的偏移。 */
-export const MOVE_RECT: HudRect = { id: "tutorial-move", anchor: "bottom-center", x: -506, y: 174, w: 180, h: 72, interactive: false };
+export const MOVE_RECT: HudRect = { id: "tutorial-move", anchor: "bottom-center", x: -506, y: 180, w: 180, h: 72, interactive: false };
 
 /** 世界目标光圈的半径（设计单位）。真实光圈由世界层画在地面上，这里只是屏幕上的高亮圈。 */
 export const MARKER_RADIUS = 36;

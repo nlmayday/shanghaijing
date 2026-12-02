@@ -120,7 +120,7 @@ describe("UI-HUD-001 自身状态", () => {
     show(READY);
     const self = screen.getByTestId("hud-self");
     expect(within(self).getByText("青锋")).toBeTruthy();
-    expect(within(self).getByText("炼气后期")).toBeTruthy();
+    expect(within(self).getByTestId("hud-self-badge").textContent).toBe("炼气后期");
     const hp = within(self).getByRole("progressbar", { name: th("loc.ui.hud.self.hp") });
     expect(hp.getAttribute("aria-valuenow")).toBe("80");
     expect(hp.getAttribute("aria-valuemax")).toBe("100");
@@ -128,6 +128,24 @@ describe("UI-HUD-001 自身状态", () => {
     const mp = within(self).getByRole("progressbar", { name: th("loc.ui.hud.self.mp") });
     expect(mp.getAttribute("aria-valuenow")).toBe("40");
     expect(within(self).getByText("40 / 50")).toBeTruthy();
+  });
+
+  it("头像是门派立绘取脸（与选角页同一资源 ID 与取脸样式），图没到时显示门派首字", () => {
+    show(READY);
+    const avatar = within(screen.getByTestId("hud-self")).getByRole("img", { name: th("loc.ui.hud.self.avatar", { sect: "青冥剑宗" }) });
+    const art = avatar.querySelector("[data-asset-id]");
+    expect(art?.getAttribute("data-asset-id")).toBe("CHR_QMJ_DEFAULT_PORTRAIT_V001");
+    expect(art?.classList.contains("ui-art--face")).toBe(true);
+    expect(avatar.querySelector(".hud-avatar__glyph")?.textContent).toBe("青");
+  });
+
+  it("增益图标位：没有增益时不显示图标，但这一排的格子仍占着位置", () => {
+    show(READY);
+    const row = screen.getByTestId("hud-slot-self-status");
+    expect(row.querySelectorAll(".hud-status")).toHaveLength(0);
+    cleanup();
+    show({ ...READY, self: { ...READY.self!, statuses: [{ statusId: "flaw", stacks: 1 }] } });
+    expect(screen.getByTestId("hud-slot-self-status").querySelectorAll(".hud-status")).toHaveLength(1);
   });
 
   it("每 100 毫秒读一次；数据变了才更新显示", () => {
@@ -206,13 +224,14 @@ describe("UI-HUD-002 目标框", () => {
     expect(screen.getByTestId("hud-target-name").textContent).toBe("m888");
   });
 
-  it("目标离开视野或死亡（展示数据里目标为空）时清空，显示“未选中目标”", () => {
+  it("没选中目标（含目标离开视野或死亡）时整个目标框不显示，只留切换目标的小按钮（方案 C）", () => {
     const h = show({ ...READY, target: TARGET });
-    expect(screen.getByTestId("hud-target-name")).toBeTruthy();
-    h.set(READY);
+    expect(screen.getByTestId("hud-target")).toBeTruthy();
+    h.set({ ...READY, target: null });
     h.tick(100);
-    expect(screen.queryByTestId("hud-target-name")).toBeNull();
-    expect(within(screen.getByTestId("hud-target")).getByText(th("loc.ui.hud.target.empty"))).toBeTruthy();
+    expect(screen.queryByTestId("hud-slot-target")).toBeNull();
+    expect(screen.queryByTestId("hud-target")).toBeNull();
+    expect(screen.getByTestId("hud-slot-target-cycle")).toBeTruthy();
   });
 
   it("目标有护盾时显示护盾量；状态图标在深色底板上", () => {
@@ -415,7 +434,7 @@ describe("五种状态", () => {
 
   it("空：没有目标、没有实体点", () => {
     show(READY);
-    expect(within(screen.getByTestId("hud-target")).getByText(th("loc.ui.hud.target.empty"))).toBeTruthy();
+    expect(screen.queryByTestId("hud-target")).toBeNull();
     expect(screen.getByTestId("hud-minimap").querySelectorAll("[data-mark='monster']")).toHaveLength(0);
   });
 
@@ -620,9 +639,9 @@ describe("UI-HUD-009 网络状态", () => {
     expect(screen.queryByTestId("hud-net-banner")).toBeNull();
   });
 
-  it("没测到延迟时不显示数字", () => {
+  it("没测到延迟时显示“—”（信号格旁）", () => {
     show(READY);
-    expect(screen.queryByTestId("hud-net-rtt")).toBeNull();
+    expect(screen.getByTestId("hud-net-rtt").textContent).toBe(th("loc.ui.hud.net.unknown"));
   });
 
   it("重连中：横幅显示第几次重连，没有重试按钮", () => {
@@ -835,11 +854,22 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     expect(screen.queryByTestId("hud-slot-quest-tracker")).toBeNull();
   });
 
-  it("聊天框与经验条不在教学元素里：给了白名单（强制教学期间）就不显示", () => {
+  it("聊天框与经验条按教学白名单显示（chat、exp，裁决 2026-12-02）", () => {
     show(SKILLED, { visibleElements: ["self", "settings"] });
     expect(screen.queryByTestId("hud-slot-chat")).toBeNull();
     expect(screen.queryByTestId("hud-slot-exp")).toBeNull();
     expect(screen.getByTestId("hud-slot-settings")).toBeTruthy();
+    cleanup();
+    show(SKILLED, { visibleElements: ["chat", "exp"] });
+    expect(screen.getByTestId("hud-slot-chat")).toBeTruthy();
+    expect(screen.getByTestId("hud-slot-exp")).toBeTruthy();
+  });
+
+  it("技能底座是 SVG 画的外形（上缘中间略高的弧形加金线），不是扁平方框", () => {
+    show(SKILLED);
+    const dock = screen.getByTestId("hud-slot-skill-dock");
+    expect(dock.querySelector("svg [data-part='dock-body']")).not.toBeNull();
+    expect(dock.querySelector("svg [data-part='dock-rim']")).not.toBeNull();
   });
 
   it("断线横幅不受白名单影响：任何时候都显示", () => {

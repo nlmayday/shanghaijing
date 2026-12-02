@@ -63,6 +63,12 @@ function initialUnits(): number {
 }
 const NOTICE_MS = 2500;
 
+/**
+ * 任务追踪（方案 C 左侧中部）：世界页还没有接任务追踪数据（QuestTrackerUpdate 尚未进状态层），
+ * 先给空列表，HUD 显示追踪组件自己的空状态；不造任务数据。
+ */
+const NO_TRACKED_QUESTS = { tracker: { phase: "ready", entries: [], navigatingId: null, navigationFailed: false }, onNavigate: () => undefined } as const;
+
 interface HudWiring {
   readonly read: () => HudView;
   readonly map: HudMapShape;
@@ -358,6 +364,7 @@ export default function WorldPage(): ReactElement {
             onOpenMap={() => windows.show("map")}
             onOpenMenu={() => setMenuOpen(true)}
             chat={hud.chat}
+            questTracker={NO_TRACKED_QUESTS}
             telemetry={telemetry}
             now={() => performance.now()}
           />

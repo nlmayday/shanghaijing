@@ -66,14 +66,14 @@ export function defaultWindowRect(id: WindowId): DesignRect {
   const { w, h } = WINDOW_SIZE[id];
   const barTop = topOf(SKILL_BAR_IDS) - GAP;
   // 境界与功法属于角色页（04_ux/02 §4.3），与角色窗口同一落点。
-  if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "safe-zone"]) + GAP, w, h };
+  if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
   // 仓库与商店都从服务 NPC 打开，水平居中；高度不超过技能底座上方（DEC-2026-167 双排底座更高）。
   if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") {
     const y = bottomOf(["target", "target-cycle"]) + GAP;
     return { x: (HUD_DESIGN.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
   }
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
-  if (id === "quest") return { x: rightOf(["self", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
+  if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
   // 背包：小地图左边、地图名牌下方，向下到技能底座上方（总指挥 2026-12-02；DEC-2026-167 后盖住小地图左侧的按钮列）。
   const top = bottomOf(["map-name", "net"]) + GAP;
   return { x: leftOf(["minimap"]) - GAP - w, y: top, w, h: Math.min(h, barTop - top) };

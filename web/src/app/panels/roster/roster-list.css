@@ -75,18 +75,10 @@
   background: radial-gradient(circle at 50% 30%, var(--sect-main, var(--c-jade)) 0%, var(--c-jade-deep) 100%);
 }
 
-/* 头像取立绘头部。 */
+/* 头像取立绘头部（取脸样式见 ui/art-image.css 的 .ui-art--face）。 */
 .role-row__avatar-img {
   width: 100%;
   height: 100%;
-  --art-fit: cover;
-  --art-pos: 50% 0;
-}
-
-/* 资源清单里没有单独的门派头像图，先把立绘放大后取脸（立绘头部在上方居中）。 */
-.role-row__avatar-img .ui-art__img {
-  transform: scale(2.6);
-  transform-origin: 50% 9%;
 }
 
 .role-row__body {

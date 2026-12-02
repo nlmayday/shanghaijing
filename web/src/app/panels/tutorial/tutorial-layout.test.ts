@@ -1,33 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { HUD_LAYOUT, type HudRect } from "../hud/hud-layout";
+import { HUD_LAYOUT, placeRects, type HudRect } from "../hud/hud-layout";
 import { HINT_RECT, MOVE_RECT } from "./tutorial-layout";
 
-// 总指挥裁决：提示条放到技能栏上方、底部居中，不压角色前方视野；中央 60% 不放常驻元素。
+// 总指挥 2026-12-02 裁决：提示条在屏幕上方中央、目标框下方，整体在顶部 20% 以内（DEC-2026-167 后底部放不下）。
 const VIEW = { w: 1280, h: 720 } as const;
 const CENTER_MARGIN = 0.2;
 
-/** bottom-center 格子在屏幕上的范围（设计单位，y 向下）。 */
-function box(r: HudRect): { left: number; right: number; top: number; bottom: number } {
-  const left = VIEW.w / 2 + r.x - r.w / 2;
-  return { left, right: left + r.w, top: VIEW.h - r.y - r.h, bottom: VIEW.h - r.y };
-}
+const placeOne = (r: HudRect): { left: number; right: number; top: number; bottom: number } => placeRects([r], VIEW.w, VIEW.h)[0]!;
 
 const overlaps = (a: HudRect, b: HudRect): boolean => {
-  const p = box(a);
-  const q = box(b);
+  const p = placeOne(a);
+  const q = placeOne(b);
   return p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
 };
 
-describe("教学提示条的位置", () => {
-  it("底部居中，在技能栏上方", () => {
-    expect(HINT_RECT.anchor).toBe("bottom-center");
+describe("教学提示条的位置（总指挥 2026-12-02 裁决：屏幕上方中央、目标框下方）", () => {
+  const top = placeOne;
+
+  it("顶部居中，在目标框下方，高度 52，整体在屏幕顶部 20% 以内", () => {
+    expect(HINT_RECT.anchor).toBe("top-center");
     expect(HINT_RECT.x).toBe(0);
-    const bar = HUD_LAYOUT.filter((r) => r.id.startsWith("skill-") && r.id !== "skill-cancel");
-    for (const slot of bar) expect(box(HINT_RECT).bottom, slot.id).toBeLessThanOrEqual(box(slot).top);
+    expect(HINT_RECT.h).toBe(52);
+    const target = HUD_LAYOUT.find((r) => r.id === "target")!;
+    expect(top(HINT_RECT).top).toBeGreaterThanOrEqual(target.y + target.h);
+    expect(top(HINT_RECT).bottom).toBeLessThanOrEqual(VIEW.h * CENTER_MARGIN);
   });
 
-  it("不进入屏幕中央 60% 区域", () => {
-    expect(box(HINT_RECT).top).toBeGreaterThanOrEqual(VIEW.h * (1 - CENTER_MARGIN));
+  it("不压常驻 HUD 元素", () => {
+    const placed = placeRects(HUD_LAYOUT.filter((r) => r.transient !== true), VIEW.w, VIEW.h);
+    const hint = top(HINT_RECT);
+    for (const r of placed) expect(hint.left < r.right && r.left < hint.right && hint.top < r.bottom && r.top < hint.bottom, r.id).toBe(false);
   });
 
   it("不压移动提示卡", () => {

@@ -15,10 +15,22 @@ function schemaEnum(): readonly string[] {
     .filter((s) => s.length > 0);
 }
 
+/**
+ * 待 schema 更新的元素（总指挥 2026-12-02 裁决：聊天框与经验条先进客户端白名单，后端在教学 schema 的枚举里补上）。
+ * schema 更新后删掉这个集合，上面的一一对应检查恢复成严格相等。
+ */
+const PENDING_SCHEMA = ["chat", "exp"];
+
 describe("HUD 元素 ID 与教学配置 Schema 一致", () => {
-  it("客户端 hud-elements.ts 与 tutorial_steps.schema.yaml 的 hud_elements 枚举一一对应", () => {
+  it("客户端 hud-elements.ts 与 tutorial_steps.schema.yaml 的 hud_elements 枚举一一对应（待 schema 更新的除外）", () => {
     const fromSchema = schemaEnum();
     expect(fromSchema.length).toBeGreaterThan(0);
-    expect([...HUD_ELEMENTS].sort()).toEqual([...fromSchema].sort());
+    const pending = PENDING_SCHEMA.filter((e) => !fromSchema.includes(e));
+    expect([...HUD_ELEMENTS].sort()).toEqual([...fromSchema, ...pending].sort());
+  });
+
+  it("待 schema 更新的集合正好是聊天框与经验条，且都已在客户端白名单里", () => {
+    expect([...PENDING_SCHEMA].sort()).toEqual(["chat", "exp"]);
+    for (const e of PENDING_SCHEMA) expect(HUD_ELEMENTS as readonly string[]).toContain(e);
   });
 });
