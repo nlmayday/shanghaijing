@@ -27,12 +27,24 @@ export interface CapacitySource {
   readonly slots: number;
 }
 
+/** 下一次扩容（服务端给出）：境界突破加格，或付费便利扩展（bonusSlots 为还能买的格数）。 */
+export interface NextExpansion {
+  readonly kind: "realm" | "paid";
+  /** 境界节点；付费为 0。 */
+  readonly node: number;
+  readonly bonusSlots: number;
+}
+
 export interface BagCapacity {
   readonly used: number;
   readonly total: number;
   readonly sources: readonly CapacitySource[];
-  /** 下一次免费扩容的境界节点；已全部获得时为 null；服务端视图还没给出时不填（不显示这一项）。 */
+  /** 下一次免费扩容的境界节点；没有后续突破节点时为 null；服务端视图还没给出时不填（不显示这一项）。 */
   readonly nextFreeExpandNode?: number | null;
+  /** 服务端给的下一次扩容（含付费）；没有时不填。 */
+  readonly nextExpansion?: NextExpansion;
+  /** 容量总上限（含付费）；服务端给 0 表示不适用，这里不填。 */
+  readonly limit?: number;
 }
 
 export interface BagView {
