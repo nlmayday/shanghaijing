@@ -1,0 +1,175 @@
+// Package wallet is the wallet and ledger of the asset kernel (P2-B02;
+// 05_technology/02 §4). Every balance change is one immutable entry written
+// in the same database transaction as the balance update; there is no
+// function that sets a balance directly. Reversals are new entries that
+// reference the original. Reservations (05_technology/02 §1.1) live in the
+// map loop's memory and are modelled by Reservations.
+//
+// Tables: wallets (00011) and wallet_entries (00012), see
+// server/internal/persist/README.md §8.7–§8.8.
+package wallet
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+// OwnerKind is who holds a wallet: a character or an account
+// (currencies.scope in 06_data/04 §10.1).
+type OwnerKind string
+
+// Owner kinds.
+const (
+	OwnerCharacter OwnerKind = "CHARACTER"
+	OwnerAccount   OwnerKind = "ACCOUNT"
+)
+
+// Direction is the side of an entry.
+type Direction string
+
+// Entry directions (wallet_entries.direction).
+const (
+	Credit Direction = "CREDIT"
+	Debit  Direction = "DEBIT"
+)
+
+// SourceClass is the origin category of an entry (06_data/03 §2).
+type SourceClass string
+
+// Source classes, the full enum of 06_data/03 §2.
+const (
+	SourceNatural      SourceClass = "NATURAL"
+	SourceAuto         SourceClass = "AUTO"
+	SourceQuest        SourceClass = "QUEST"
+	SourceCraft        SourceClass = "CRAFT"
+	SourceStore        SourceClass = "STORE"
+	SourceActivity     SourceClass = "ACTIVITY"
+	SourceSocial       SourceClass = "SOCIAL"
+	SourcePayment      SourceClass = "PAYMENT"
+	SourceGM           SourceClass = "GM"
+	SourceCompensation SourceClass = "COMPENSATION"
+	SourceMigration    SourceClass = "MIGRATION"
+	SourceTest         SourceClass = "TEST"
+)
+
+var validSources = map[SourceClass]bool{
+	SourceNatural: true, SourceAuto: true, SourceQuest: true, SourceCraft: true, SourceStore: true,
+	SourceActivity: true, SourceSocial: true, SourcePayment: true, SourceGM: true,
+	SourceCompensation: true, SourceMigration: true, SourceTest: true,
+}
+
+// Valid reports whether s is one of the twelve source classes.
+func (s SourceClass) Valid() bool { return validSources[s] }
+
+// TestMarked reports whether s marks test assets (GM or TEST, the same rule
+// as items.test_marked, P2-S06).
+func (s SourceClass) TestMarked() bool { return s == SourceGM || s == SourceTest }
+
+// Errors. Callers map them to player error codes; the asset is unchanged
+// whenever one is returned.
+var (
+	ErrSourceMissing      = errors.New("wallet: source class missing or unknown")
+	ErrInvalidPosting     = errors.New("wallet: invalid posting")
+	ErrInsufficientFunds  = errors.New("wallet: insufficient funds")
+	ErrDuplicateLeg       = errors.New("wallet: entry for this business_type + business_id + leg already exists")
+	ErrWalletNotFound     = errors.New("wallet: wallet not found")
+	ErrEntryNotFound      = errors.New("wallet: entry not found")
+	ErrAlreadyReversed    = errors.New("wallet: entry already reversed")
+	ErrUnknownCurrency    = errors.New("wallet: unknown currency")
+	ErrScopeMismatch      = errors.New("wallet: currency scope does not match the owner kind")
+	ErrTestSourceLive     = errors.New("wallet: GM or TEST sourced credit into a non-test account's wallet")
+	ErrReservationInvalid = errors.New("wallet: invalid reservation")
+	ErrMarksMissing       = errors.New("wallet: test mark of the wallet not resolved before the transaction")
+)
+
+// Posting is one requested change of one wallet. The ledger computes the
+// before and after balances under the wallet's row lock.
+type Posting struct {
+	WalletID     int64
+	Direction    Direction
+	Amount       int64
+	BusinessType string
+	BusinessID   string
+	// Leg distinguishes the wallets of one business; convention
+	// "<char|acct>:<id>:<purpose>" (persist README §8.8).
+	Leg          string
+	Counterparty string
+	Source       SourceClass
+	RequestID    string
+	RootEventID  string
+	ConfigHash   string
+	// MapID is where the change happened, empty when not in a map
+	// (wallet.entry.posted map_id).
+	MapID string
+}
+
+// Validate checks the posting before any database work.
+func (p Posting) Validate() error {
+	if !p.Source.Valid() {
+		return fmt.Errorf("%w: %q", ErrSourceMissing, p.Source)
+	}
+	switch {
+	case p.WalletID <= 0:
+		return fmt.Errorf("%w: wallet id %d", ErrInvalidPosting, p.WalletID)
+	case p.Direction != Credit && p.Direction != Debit:
+		return fmt.Errorf("%w: direction %q", ErrInvalidPosting, p.Direction)
+	case p.Amount <= 0:
+		return fmt.Errorf("%w: amount %d", ErrInvalidPosting, p.Amount)
+	case p.BusinessType == "" || p.BusinessID == "" || p.Leg == "":
+		return fmt.Errorf("%w: business_type, business_id and leg are required", ErrInvalidPosting)
+	case p.RequestID == "" || p.RootEventID == "":
+		return fmt.Errorf("%w: request_id and root_event_id are required", ErrInvalidPosting)
+	}
+	return nil
+}
+
+// apply returns the balance after the posting, or ErrInsufficientFunds.
+func (p Posting) apply(before int64) (int64, error) {
+	if p.Direction == Credit {
+		return before + p.Amount, nil
+	}
+	if before < p.Amount {
+		return before, fmt.Errorf("%w: balance %d, debit %d", ErrInsufficientFunds, before, p.Amount)
+	}
+	return before - p.Amount, nil
+}
+
+// Wallet is one wallet row.
+type Wallet struct {
+	ID        int64
+	OwnerKind OwnerKind
+	OwnerID   int64
+	Currency  string
+	Balance   int64
+	Version   int64
+}
+
+// Entry is one committed wallet entry.
+type Entry struct {
+	ID              int64
+	WalletID        int64
+	Currency        string
+	Direction       Direction
+	Amount          int64
+	BalanceBefore   int64
+	BalanceAfter    int64
+	BusinessType    string
+	BusinessID      string
+	Leg             string
+	Counterparty    string
+	Source          SourceClass
+	RequestID       string
+	RootEventID     string
+	ReversesEntryID int64 // 0 when the entry is not a reversal
+	ConfigHash      string
+	CreatedAt       time.Time
+}
+
+// Signed returns the entry's effect on the balance.
+func (e Entry) Signed() int64 {
+	if e.Direction == Credit {
+		return e.Amount
+	}
+	return -e.Amount
+}

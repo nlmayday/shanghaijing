@@ -1,0 +1,232 @@
+// Package walletdb is the PostgreSQL implementation of the wallet ledger's
+// storage (wallet.Store, wallet.Tx) over wallets (00011) and wallet_entries
+// (00012), server/internal/persist/README.md §8.7–§8.8 (P2-B02).
+package walletdb
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
+)
+
+// Constraint names of migrations 00011 and 00012.
+const (
+	codeUnique       = "23505"
+	codeCheck        = "23514"
+	conLeg           = "wallet_entries_leg_uq"
+	conReversal      = "wallet_entries_reversal_uq"
+	conNonNegative   = "wallets_balance_non_negative"
+	selectWalletCols = `SELECT wallet_id, owner_character_id, owner_account_id, currency_id, balance, version FROM wallets`
+	selectEntryCols  = `SELECT entry_id, wallet_id, currency_id, direction, amount, balance_before, balance_after,
+	business_type, business_id, leg, COALESCE(counterparty, ''), source_class, request_id, root_event_id,
+	COALESCE(reverses_entry_id, 0), config_hash, created_at FROM wallet_entries`
+)
+
+// Store implements wallet.Store.
+type Store struct{ pool *pgxpool.Pool }
+
+var (
+	_ wallet.Store = (*Store)(nil)
+	_ wallet.Tx    = Tx{}
+)
+
+// New wraps a pool.
+func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// InTx implements wallet.Store.
+func (s *Store) InTx(ctx context.Context, fn func(wallet.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return fn(Tx{tx: tx}) })
+}
+
+// Wallet implements wallet.Store.
+func (s *Store) Wallet(ctx context.Context, walletID int64) (wallet.Wallet, error) {
+	return scanWallet(s.pool.QueryRow(ctx, selectWalletCols+` WHERE wallet_id = $1`, walletID))
+}
+
+// Entries implements wallet.Store.
+func (s *Store) Entries(ctx context.Context, walletID int64) ([]wallet.Entry, error) {
+	rows, err := s.pool.Query(ctx, selectEntryCols+` WHERE wallet_id = $1 ORDER BY entry_id`, walletID)
+	if err != nil {
+		return nil, fmt.Errorf("walletdb: entries: %w", err)
+	}
+	defer rows.Close()
+	var out []wallet.Entry
+	for rows.Next() {
+		e, err := scanEntry(rows)
+		if err != nil {
+			return nil, fmt.Errorf("walletdb: entries: %w", err)
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// WalletAccount implements wallet.Store.
+func (s *Store) WalletAccount(ctx context.Context, walletID int64) (int64, error) {
+	var acct int64
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE(w.owner_account_id, c.account_id)
+		FROM wallets w LEFT JOIN characters c ON c.character_id = w.owner_character_id
+		WHERE w.wallet_id = $1`, walletID).Scan(&acct)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, wallet.ErrWalletNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("walletdb: wallet owner: %w", err)
+	}
+	return acct, nil
+}
+
+// EntryWallet implements wallet.Store.
+func (s *Store) EntryWallet(ctx context.Context, entryID int64) (int64, error) {
+	var w int64
+	err := s.pool.QueryRow(ctx, `SELECT wallet_id FROM wallet_entries WHERE entry_id = $1`, entryID).Scan(&w)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, wallet.ErrEntryNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("walletdb: entry wallet: %w", err)
+	}
+	return w, nil
+}
+
+// Tx implements wallet.Tx over a pgx transaction. WithTx lets an asset
+// command post wallet entries in the same transaction as its other
+// changes (05_technology/02 §1: one asset command, one transaction).
+type Tx struct{ tx pgx.Tx }
+
+// WithTx wraps an open pgx transaction.
+func WithTx(tx pgx.Tx) Tx { return Tx{tx: tx} }
+
+// LockWallet implements wallet.Tx.
+func (t Tx) LockWallet(ctx context.Context, walletID int64) (wallet.Locked, error) {
+	row := t.tx.QueryRow(ctx, `SELECT w.wallet_id, w.owner_character_id, w.owner_account_id, w.currency_id,
+		w.balance, w.version, COALESCE(w.owner_account_id, c.account_id)
+		FROM wallets w LEFT JOIN characters c ON c.character_id = w.owner_character_id
+		WHERE w.wallet_id = $1 FOR UPDATE OF w`, walletID)
+	var lk wallet.Locked
+	var char, acct *int64
+	err := row.Scan(&lk.ID, &char, &acct, &lk.Currency, &lk.Balance, &lk.Version, &lk.AccountID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return wallet.Locked{}, wallet.ErrWalletNotFound
+	}
+	if err != nil {
+		return wallet.Locked{}, fmt.Errorf("walletdb: lock: %w", err)
+	}
+	lk.OwnerKind, lk.OwnerID = ownerOf(char, acct)
+	return lk, nil
+}
+
+// EnsureCharacterWallet implements wallet.Tx.
+func (t Tx) EnsureCharacterWallet(ctx context.Context, w wallet.Wallet, at time.Time) (wallet.Wallet, error) {
+	if _, err := t.tx.Exec(ctx, `INSERT INTO wallets (wallet_id, owner_character_id, currency_id, balance,
+		created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $4)
+		ON CONFLICT (owner_character_id, currency_id) WHERE owner_character_id IS NOT NULL DO NOTHING`,
+		w.ID, w.OwnerID, w.Currency, at); err != nil {
+		return wallet.Wallet{}, fmt.Errorf("walletdb: create wallet: %w", err)
+	}
+	return scanWallet(t.tx.QueryRow(ctx, selectWalletCols+` WHERE owner_character_id = $1 AND currency_id = $2`,
+		w.OwnerID, w.Currency))
+}
+
+// WriteEntry implements wallet.Tx: the entry and the balance it explains
+// are written together.
+func (t Tx) WriteEntry(ctx context.Context, e wallet.Entry) error {
+	var counterparty *string
+	if e.Counterparty != "" {
+		counterparty = &e.Counterparty
+	}
+	var reverses *int64
+	if e.ReversesEntryID != 0 {
+		reverses = &e.ReversesEntryID
+	}
+	if _, err := t.tx.Exec(ctx, `INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
+		balance_before, balance_after, business_type, business_id, leg, counterparty, source_class, request_id,
+		root_event_id, reverses_entry_id, config_hash, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		e.ID, e.WalletID, e.Currency, string(e.Direction), e.Amount, e.BalanceBefore, e.BalanceAfter,
+		e.BusinessType, e.BusinessID, e.Leg, counterparty, string(e.Source), e.RequestID, e.RootEventID,
+		reverses, e.ConfigHash, e.CreatedAt); err != nil {
+		return mapError(err)
+	}
+	if _, err := t.tx.Exec(ctx, `UPDATE wallets SET balance = $2, version = version + 1, updated_at = $3
+		WHERE wallet_id = $1`, e.WalletID, e.BalanceAfter, e.CreatedAt); err != nil {
+		return mapError(err)
+	}
+	return nil
+}
+
+// Entry implements wallet.Tx.
+func (t Tx) Entry(ctx context.Context, entryID int64) (wallet.Entry, error) {
+	e, err := scanEntry(t.tx.QueryRow(ctx, selectEntryCols+` WHERE entry_id = $1`, entryID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return wallet.Entry{}, wallet.ErrEntryNotFound
+	}
+	if err != nil {
+		return wallet.Entry{}, fmt.Errorf("walletdb: entry: %w", err)
+	}
+	return e, nil
+}
+
+// Reversed implements wallet.Tx.
+func (t Tx) Reversed(ctx context.Context, entryID int64) (bool, error) {
+	var done bool
+	if err := t.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wallet_entries WHERE reverses_entry_id = $1)`,
+		entryID).Scan(&done); err != nil {
+		return false, fmt.Errorf("walletdb: reversed: %w", err)
+	}
+	return done, nil
+}
+
+func scanWallet(row pgx.Row) (wallet.Wallet, error) {
+	var w wallet.Wallet
+	var char, acct *int64
+	if err := row.Scan(&w.ID, &char, &acct, &w.Currency, &w.Balance, &w.Version); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return wallet.Wallet{}, wallet.ErrWalletNotFound
+		}
+		return wallet.Wallet{}, fmt.Errorf("walletdb: read wallet: %w", err)
+	}
+	w.OwnerKind, w.OwnerID = ownerOf(char, acct)
+	return w, nil
+}
+
+func scanEntry(row pgx.Row) (wallet.Entry, error) {
+	var e wallet.Entry
+	err := row.Scan(&e.ID, &e.WalletID, &e.Currency, &e.Direction, &e.Amount, &e.BalanceBefore, &e.BalanceAfter,
+		&e.BusinessType, &e.BusinessID, &e.Leg, &e.Counterparty, &e.Source, &e.RequestID, &e.RootEventID,
+		&e.ReversesEntryID, &e.ConfigHash, &e.CreatedAt)
+	return e, err
+}
+
+func ownerOf(char, acct *int64) (wallet.OwnerKind, int64) {
+	if char != nil {
+		return wallet.OwnerCharacter, *char
+	}
+	if acct != nil {
+		return wallet.OwnerAccount, *acct
+	}
+	return "", 0
+}
+
+// mapError turns the ledger's constraint violations into wallet errors.
+func mapError(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		switch {
+		case pg.Code == codeUnique && pg.ConstraintName == conLeg:
+			return wallet.ErrDuplicateLeg
+		case pg.Code == codeUnique && pg.ConstraintName == conReversal:
+			return wallet.ErrAlreadyReversed
+		case pg.Code == codeCheck && pg.ConstraintName == conNonNegative:
+			return wallet.ErrInsufficientFunds
+		}
+	}
+	return fmt.Errorf("walletdb: %w", err)
+}
