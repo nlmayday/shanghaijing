@@ -108,9 +108,11 @@ describe("背包窗口里的奖励暂存", () => {
     expect(p?.case === "assetCommand" && p.value.body).toMatchObject({ case: "pendingClaimTake", value: { pendingClaimIds: [] } });
   });
 
-  it("背包已满：领取禁用并说明，不发命令；收起时说明也在", () => {
+  it("背包已满：收起时仍是一行，原因放进悬停提示；展开后写明，领取禁用不发命令", () => {
     const net = setup(2);
-    expect(screen.getByTestId("bag-staging").textContent).toContain("背包已满");
+    const box = screen.getByTestId("bag-staging");
+    expect(box.textContent).not.toContain("背包已满");
+    expect(box.querySelector(".bag__staging-head")?.getAttribute("title")).toContain("背包已满");
     expand();
     fireEvent.click(screen.getByRole("button", { name: "领取" }));
     expect(net.sentOf("assetCommand")).toHaveLength(0);

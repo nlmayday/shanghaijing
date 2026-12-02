@@ -17,6 +17,8 @@ export type TabsProps = ViewState & {
   readonly activeId: string;
   readonly onChange: (id: string) => void;
   readonly children?: ReactNode;
+  /** 放在标签栏右侧的附加控件（如背包的搜索框），与标签同一行。 */
+  readonly barExtra?: ReactNode;
 };
 
 export function Tabs(props: TabsProps): ReactElement {
@@ -48,6 +50,7 @@ export function Tabs(props: TabsProps): ReactElement {
             {tab.dot === true ? <span className="ui-red-dot" data-red-dot="" aria-hidden="true" /> : null}
           </button>
         ))}
+        {props.barExtra !== undefined ? <div className="ui-tabs__extra">{props.barExtra}</div> : null}
       </div>
       {notice !== null ? <p className="ui-tabs__notice">{notice}</p> : null}
       <div className="ui-tabs__panel" role="tabpanel">

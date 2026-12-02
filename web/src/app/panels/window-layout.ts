@@ -26,8 +26,10 @@ export interface DesignRect {
 
 /** 窗口尺寸（设计单位）。 */
 export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readonly h: number }>> = {
-  character: { w: 760, h: 452 },
-  bag: { w: 352, h: 428 },
+  /** 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
+  character: { w: 700, h: 452 },
+  /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
+  bag: { w: 340, h: 544 },
   warehouse: { w: 700, h: 544 },
   realm: { w: 720, h: 452 },
   /** 商店按内容定高：h 是最大高度（默认落点按它避开 HUD）。 */
@@ -53,6 +55,9 @@ const placed = (): readonly PlacedRect[] =>
 
 const bottomOf = (ids: readonly string[]): number => Math.max(...placed().filter((r) => ids.includes(r.id)).map((r) => r.bottom));
 const rightOf = (ids: readonly string[]): number => Math.max(...placed().filter((r) => ids.includes(r.id)).map((r) => r.right));
+const leftOf = (ids: readonly string[]): number => Math.min(...placed().filter((r) => ids.includes(r.id)).map((r) => r.left));
+const topOf = (ids: readonly string[]): number => Math.min(...placed().filter((r) => ids.includes(r.id)).map((r) => r.top));
+const SKILL_BAR_IDS: readonly string[] = HUD_LAYOUT.filter((r) => r.id.startsWith("skill-") && r.transient !== true).map((r) => r.id);
 
 /** 默认落点（设计单位）。 */
 export function defaultWindowRect(id: WindowId): DesignRect {
@@ -63,7 +68,9 @@ export function defaultWindowRect(id: WindowId): DesignRect {
   if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") return { x: (HUD_DESIGN.width - w) / 2, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
   // 任务窗口在自身状态列与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
   if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
-  return { x: HUD_DESIGN.width - EDGE - w, y: bottomOf(["minimap", "settings", "net"]) + GAP, w, h };
+  // 背包：小地图与按钮列的左边、目标框下方，向下到技能栏上方（总指挥 2026-12-02）。
+  const top = bottomOf(["target", "target-cycle"]) + GAP;
+  return { x: leftOf(["minimap", "settings", "net", "recall"]) - GAP - w, y: top, w, h: Math.min(h, topOf(SKILL_BAR_IDS) - GAP - top) };
 }
 
 /** 设计单位换成视口像素（HUD 按窗口等比缩放：min(宽/1280, 高/720)）。 */

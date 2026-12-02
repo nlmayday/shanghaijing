@@ -38,7 +38,15 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
     expect(cap.textContent).toContain(tb("loc.ui.bag.source.base", { slots: 60 }));
     expect(cap.textContent).toContain(tb("loc.ui.bag.source.realm", { slots: 10 }));
     expect(screen.getByTestId("bag-next-expand").textContent).not.toBe("");
-    expect(cap.textContent).toContain(tb("loc.ui.bag.no_achievement_capacity"));
+    // 压成一行：“成就不提供背包容量”放进悬停提示，不占一行（总指挥 2026-12-02）。
+    expect(cap.textContent).not.toContain(tb("loc.ui.bag.no_achievement_capacity"));
+    expect(cap.title).toContain(tb("loc.ui.bag.no_achievement_capacity"));
+  });
+
+  it("搜索框与品类页签在同一行（标签栏里）", () => {
+    open();
+    const bar = root().querySelector(".ui-tabs__list");
+    expect(bar?.querySelector("input")).not.toBeNull();
   });
 
   it("格子数等于总容量：物品按服务端位置排在前面，其余是空格", () => {

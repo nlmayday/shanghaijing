@@ -44,7 +44,7 @@ export function RewardStaging({ session, view, bagFull }: RewardStagingProps): R
   const [open, setOpen] = useState(false);
   return (
     <section className="bag__staging" data-testid="bag-staging" data-open={open} aria-label={tb("loc.ui.bag.staging.title")}>
-      <header className="bag__staging-head">
+      <header className="bag__staging-head" title={bagFull ? tb("loc.ui.bag.staging.full") : undefined}>
         <h3 className="bag__staging-title">
           {tb("loc.ui.bag.staging.title")}
           <span className="bag__staging-count">{tb("loc.ui.bag.staging.count", { count: view.entries.length })}</span>
@@ -54,7 +54,7 @@ export function RewardStaging({ session, view, bagFull }: RewardStagingProps): R
         </button>
         <ClaimButton session={session} ids={ALL} label={tb("loc.ui.bag.staging.claim_all")} bagFull={bagFull} />
       </header>
-      {bagFull ? <p className="bag__note">{tb("loc.ui.bag.staging.full")}</p> : null}
+      {open && bagFull ? <p className="bag__note">{tb("loc.ui.bag.staging.full")}</p> : null}
       {open ? (
         <ul className="bag__claims">
           {view.entries.map((e) => (

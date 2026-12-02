@@ -3,7 +3,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { Button, Icon, ItemSlot, Tabs, TextField, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter, type BagItem, type BagView } from "./bag-model";
 import "./bag.css";
@@ -55,8 +55,13 @@ function BagBody({ bag, onGoWarehouse, onGoSell, staging }: BodyProps): ReactEle
       <Capacity capacity={bag.capacity} />
       {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} onGoSell={onGoSell} /> : null}
       {staging}
-      <TextField label={tb("loc.ui.bag.search")} hint={tb("loc.ui.bag.search_hint")} view="ready" value={filter.search} onChange={(search) => setFilter({ ...filter, search })} />
-      <Tabs view="ready" tabs={tabs} activeId={filter.category} onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}>
+      <Tabs
+        view="ready"
+        tabs={tabs}
+        activeId={filter.category}
+        onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}
+        barExtra={<input className="bag__search" type="search" aria-label={tb("loc.ui.bag.search")} placeholder={tb("loc.ui.bag.search")} title={tb("loc.ui.bag.search_hint")} value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />}
+      >
         {firstEmpty ? (
           <p className="bag__note" data-testid="bag-first-empty">
             {tb("loc.ui.bag.first_empty")}
@@ -68,14 +73,16 @@ function BagBody({ bag, onGoWarehouse, onGoSell, staging }: BodyProps): ReactEle
   );
 }
 
+/** 容量压成一行：“46/70 · 基础 60 + 突破 10 · 下次扩容 金丹初期”；“成就不提供背包容量”放进悬停提示（总指挥 2026-12-02）。 */
 function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElement {
   const node = capacity.nextFreeExpandNode;
   return (
-    <div className="bag__capacity" data-testid="bag-capacity" data-full={isFull(capacity) ? true : undefined}>
+    <div className="bag__capacity" data-testid="bag-capacity" data-full={isFull(capacity) ? true : undefined} title={tb("loc.ui.bag.no_achievement_capacity")}>
       <span className="bag__used">{tb("loc.ui.bag.capacity", { used: capacity.used, total: capacity.total })}</span>
       <span className="bag__sources">
-        {capacity.sources.map((s) => (
+        {capacity.sources.map((s, i) => (
           <span key={s.kind} className="bag__source" data-source={s.kind}>
+            {i > 0 ? tb("loc.ui.bag.source_plus") : null}
             {tb(`loc.ui.bag.source.${s.kind}`, { slots: s.slots })}
           </span>
         ))}
@@ -85,7 +92,6 @@ function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElemen
           {node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) })}
         </span>
       )}
-      <span className="bag__hint">{tb("loc.ui.bag.no_achievement_capacity")}</span>
     </div>
   );
 }

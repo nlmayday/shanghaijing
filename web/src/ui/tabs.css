@@ -87,3 +87,12 @@
   font-size: var(--fs-body);
   color: var(--c-warn);
 }
+
+/* 标签栏右侧的附加控件（如背包搜索框）：占掉剩余宽度。 */
+.ui-tabs__extra {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  margin-left: var(--sp-2);
+}

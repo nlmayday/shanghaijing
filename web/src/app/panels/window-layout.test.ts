@@ -35,13 +35,19 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
     expect(r.x).toBeGreaterThanOrEqual(tracker?.right ?? Number.POSITIVE_INFINITY);
   });
 
-  it("背包在右（小地图下方），角色在左，两者不重叠", () => {
+  // 总指挥 2026-12-02：背包放在小地图与按钮列的左边、目标框下方，拿到从目标框下沿到技能栏上方的整段高度（格子区 1080 下至少 5 行、720 下至少 4 行）。
+  it("背包在小地图与按钮列左边、目标框下方，高度拿到整段；角色在左，两者不重叠", () => {
     const bag = defaultWindowRect("bag");
     const character = defaultWindowRect("character");
     expect(bag.x).toBeGreaterThan(character.x);
     expect(overlaps(bag, { left: character.x, top: character.y, right: character.x + character.w, bottom: character.y + character.h })).toBe(false);
     const minimap = hud.find((h) => h.id === "minimap");
-    expect(bag.y).toBeGreaterThanOrEqual(minimap?.bottom ?? Number.POSITIVE_INFINITY);
+    const target = hud.find((h) => h.id === "target");
+    const bar = hud.find((h) => h.id === "skill-1");
+    expect(bag.x + bag.w).toBeLessThanOrEqual(minimap?.left ?? 0);
+    expect(bag.y).toBeGreaterThanOrEqual(target?.bottom ?? Number.POSITIVE_INFINITY);
+    expect(bag.y + bag.h).toBeLessThanOrEqual(bar?.top ?? 0);
+    expect(bag.h).toBeGreaterThanOrEqual(520);
   });
 
   it("境界与功法窗口属于角色页，与角色窗口同一落点（WINDOW_IDS 含 realm，上面的逐个检查覆盖它）", () => {
