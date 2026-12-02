@@ -305,3 +305,13 @@ describe("首屏图片总量", () => {
     expect(line).toContain("只报告");
   });
 });
+
+// 总指挥 2026-12-02：素材管线已转 WebP（c0490b66），首屏图片总量改为判失败；名单只有登录主视觉（标志到了再加）。
+describe("首屏图片总量的正式配置", () => {
+  it("判失败、上限 400 KB、名单只含登录页的图", () => {
+    const config = JSON.parse(readFileSync(fileURLToPath(new URL("../budget.config.json", import.meta.url)), "utf8")) as BudgetConfig;
+    expect(config.firstScreenImages?.enforce).toBe(true);
+    expect(config.firstScreenImages?.limitBytes).toBe(409_600);
+    expect(config.firstScreenImages?.ids).toEqual(["UI_LOGIN_KEYART_ILLUST_V001"]);
+  });
+});
