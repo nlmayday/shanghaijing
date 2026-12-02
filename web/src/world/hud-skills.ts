@@ -2,7 +2,7 @@
 // 冷却只做“服务端到期时刻 − 服务端时钟估计”的换算；距离、资源只给提示，最终判定在服务端。
 import type { HudSkill, HudSkillBar, SkillSlot, SkillTipInfo } from "../app/panels/hud/skill-types";
 import { EMPTY_SKILL_BAR, type SkillFailure } from "../app/panels/hud/skill-types";
-import { lookupCopy } from "../i18n";
+import { hasCopy, lookupCopy } from "../i18n";
 import type { SelfStatus, WorldState } from "../state/world";
 import { skillDisplayOf, type SkillDisplay } from "./skill-display";
 
@@ -61,7 +61,8 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
   };
 }
 
-const copyOrNull = (key: string): string | null => (key === "" ? null : lookupCopy(key));
+/** 文案键为空或文案表里还没有（其他门派的键先下发、中文后补）：当作没有，不显示键名。 */
+const copyOrNull = (key: string): string | null => (key === "" || !hasCopy(key) ? null : lookupCopy(key));
 
 /** 技能提示内容：只换文案、不算数值（预计伤害由服务端给）。 */
 function tipOf(d: SkillDisplay): SkillTipInfo {

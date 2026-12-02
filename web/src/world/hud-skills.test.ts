@@ -82,6 +82,14 @@ describe("技能区展示数据（世界侧）", () => {
     expect(basic?.tip).toEqual({ known: true, description: null, damageType: null, cost: null, windupMs: 0, effect: null, damage: null });
   });
 
+  // 总指挥 2026-12-02：其他门派的描述键会先下发、中文后补；缺文案的键不显示该行，不显示键名。
+  it("描述或效果键在文案表里没有：当作没有，不显示键名", () => {
+    const skills = SKILLS.map((d) => (d.skillId === "qmj_a1" ? create(SkillDisplaySchema, { ...d, descriptionKey: "loc.skill.zzz_x1.desc", effectSummaryKey: "loc.skill.zzz_x1.effect" }) : d));
+    const [, a1] = readSkillBar(build({ skills }).get(), INPUT).skills;
+    expect(a1?.tip.description).toBeNull();
+    expect(a1?.tip.effect).toBeNull();
+  });
+
   it("服务端没有该技能的显示数据：标为未知，前摇也未知", () => {
     const bar = readSkillBar(build({ skills: [] }).get(), INPUT).skills;
     expect(bar[1]?.tip.known).toBe(false);
