@@ -2031,13 +2031,24 @@ F shj.v1.SkillCost 6 formula_text optional string -
 F shj.v1.SkillCost 7 efficiency_micro optional int64 -
 F shj.v1.SkillCost 8 burst_3s_coefficient_micro optional int64 -
 F shj.v1.SkillCost 9 within_budget_range optional bool -
+F shj.v1.SkillDamageRange 1 skill_id optional string -
+F shj.v1.SkillDamageRange 2 damage_min optional int64 -
+F shj.v1.SkillDamageRange 3 damage_max optional int64 -
+F shj.v1.SkillDamageSync 1 ranges repeated shj.v1.SkillDamageRange -
+F shj.v1.SkillDamageSync 2 panel_version optional uint64 -
 F shj.v1.SkillDisplay 1 skill_id optional string -
 F shj.v1.SkillDisplay 10 width_mm optional uint32 -
 F shj.v1.SkillDisplay 11 angle_mdeg optional uint32 -
 F shj.v1.SkillDisplay 12 resource_id optional string -
 F shj.v1.SkillDisplay 13 cost optional int64 -
 F shj.v1.SkillDisplay 14 cooldown_ms optional uint32 -
+F shj.v1.SkillDisplay 15 description_key optional string -
+F shj.v1.SkillDisplay 16 damage_type optional string -
+F shj.v1.SkillDisplay 17 windup_ms optional uint32 -
+F shj.v1.SkillDisplay 18 effect_summary_key optional string -
+F shj.v1.SkillDisplay 19 damage_min optional int64 -
 F shj.v1.SkillDisplay 2 name_key optional string -
+F shj.v1.SkillDisplay 20 damage_max optional int64 -
 F shj.v1.SkillDisplay 3 icon_id optional string -
 F shj.v1.SkillDisplay 4 aim_kind optional shj.v1.SkillAimKind -
 F shj.v1.SkillDisplay 5 movement optional shj.v1.SkillMovement -
@@ -2250,6 +2261,7 @@ F shj.v1.WorldEvent 24 realm_node_changed optional shj.v1.RealmNodeChanged event
 F shj.v1.WorldEvent 25 quest_tracker_update optional shj.v1.QuestTrackerUpdate event
 F shj.v1.WorldEvent 26 tutorial_step_update optional shj.v1.TutorialStepUpdate event
 F shj.v1.WorldEvent 27 entity_flags_changed optional shj.v1.EntityFlagsChanged event
+F shj.v1.WorldEvent 28 skill_damage_sync optional shj.v1.SkillDamageSync event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
@@ -2637,6 +2649,8 @@ T shj.v1.SinGain gm_calc_sim.proto
 T shj.v1.SkillAimKind world_combat.proto
 T shj.v1.SkillCancel world_combat.proto
 T shj.v1.SkillCost gm_calc_combat.proto
+T shj.v1.SkillDamageRange world_combat.proto
+T shj.v1.SkillDamageSync world_combat.proto
 T shj.v1.SkillDisplay world_combat.proto
 T shj.v1.SkillLoadoutSet asset_commands.proto
 T shj.v1.SkillMovement world_combat.proto

@@ -320,6 +320,11 @@ enum SkillMovement {
 // 一个技能的显示与指向数据（DEC-2026-121、DEC-2026-124、ISS-159），装在 SelfState.skills 里，
 // 只发给角色自己。值同源于技能配置（skill/skills 行），客户端只用于技能区显示、指向预览、
 // 超距与资源不足提示和普攻追击距离；距离、耗费、条件仍由服务端最终判定。
+//
+// 技能详情（试玩反馈）：15–20 是技能提示（技能详情）用的数据。描述、伤害类型、前摇、附加效果摘要
+// 来自配置，不随属性变；预计伤害范围 damage_min、damage_max 由服务端按当前属性用 rules 算好，
+// 客户端不算公式、不自行估算。属性变化后的新范围由 SkillDamageSync 更新，SelfSkillsChanged 与
+// SelfState.skills 里带的是当时的当前值。
 message SkillDisplay {
   // 技能 ID（skill/skills 行 id）。
   string skill_id = 1;
@@ -342,6 +347,36 @@ message SkillDisplay {
   int64 cost = 13;
   // 基础冷却时长（配置 cooldown_ms），只用于显示；实际冷却以 CooldownEntry 为准。
   uint32 cooldown_ms = 14;
+  // 技能描述文案键（配置 desc_key）；空表示没有描述。
+  string description_key = 15;
+  // 主要伤害类型，取配置 damage_type 原值（同 DamageDealt.damage_type）；不造成伤害的技能为空串。
+  string damage_type = 16;
+  // 前摇时长（毫秒，配置 windup_ms），即施放时间；瞬发为 0。
+  uint32 windup_ms = 17;
+  // 附加效果摘要文案键（如“命中后减速 2 秒”，配置 effect_summary_key）；空表示没有附加效果。
+  string effect_summary_key = 18;
+  // 预计伤害范围的当前值（服务端按当前属性算出，整数点数，单次命中、未计目标防御）；
+  // 两者都为 0 表示该技能不造成直接伤害（见 SkillDamageRange）。
+  int64 damage_min = 19;
+  int64 damage_max = 20;
+}
+
+// 一个技能的预计伤害范围（SkillDamageSync 的条目）。damage_min、damage_max 都为 0 表示该技能
+// 不造成直接伤害（治疗、护盾、位移、增益类），界面不显示伤害行；其余时 damage_max 不小于 damage_min。
+message SkillDamageRange {
+  string skill_id = 1;
+  int64 damage_min = 2;
+  int64 damage_max = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给角色自己。属性整体重算（同一个 tick 发
+// AttributesSync）后、或技能装配与升级使预计伤害变化的那个 tick 发送；服务端用 rules 按当前属性重算，
+// 只列出范围发生变化的技能。panel_version 与同一次重算的 AttributesSync.panel_version 相同，
+// 客户端丢弃比已有版本旧的同步；条目按 skill_id 整体替换 SkillDisplay 里的 damage_min、damage_max。
+// 客户端不自行计算。
+message SkillDamageSync {
+  repeated SkillDamageRange ranges = 1;
+  uint64 panel_version = 2;
 }
 
 // 一个技能的冷却。冷却按绝对到期时刻表示（AGENTS.md §4：到期类计时存绝对时间戳）。
