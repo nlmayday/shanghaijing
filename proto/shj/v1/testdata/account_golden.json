@@ -295,6 +295,10 @@
         "number": 2034
       },
       {
+        "name": "ERROR_CODE_ACCOUNT_NAME_RESERVED",
+        "number": 2035
+      },
+      {
         "name": "ERROR_CODE_CHARACTER_NAME_LENGTH",
         "number": 2040
       },
@@ -1574,6 +1578,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_ACCOUNT_PASSWORD_CHARSET"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_NAME_RESERVED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_NAME_RESERVED"
       }
     },
     {
