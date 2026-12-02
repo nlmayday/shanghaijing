@@ -275,6 +275,7 @@ export const zhCN = {
   "loc.err.account_name_length": "账号名长度不符合要求。",
   "loc.err.account_name_charset": "账号名含有不允许的字符。",
   "loc.err.account_name_taken": "该账号名已被注册。",
+  "loc.err.account_name_reserved": "这个名字使用了系统保留的前缀，请换一个名字。",
   "loc.err.account_password_length": "密码长度不符合要求。",
   "loc.err.account_password_charset": "密码含有不允许的字符。",
   "loc.err.character_name_length": "角色名只能使用 2–8 个汉字",
