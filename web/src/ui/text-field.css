@@ -58,8 +58,15 @@
   cursor: not-allowed;
 }
 
+/* 提示行固定一行高（有无提示一样高），超长截断；聚焦与出错只改颜色和阴影，不改描边宽度与内边距。 */
 .ui-textfield__note {
-  font-size: var(--fs-risk);
+  display: block;
+  height: calc(var(--fs-body) * var(--lh-body));
+  overflow: hidden;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ui-textfield__note--error {

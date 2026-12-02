@@ -15,6 +15,12 @@ function assetBuild(): string | null {
   return typeof parsed.build === "string" ? parsed.build : null;
 }
 
+// 客户端版本号取自 package.json 的 version，构建时注入（登录页右下角显示）。
+function packageVersion(): string {
+  const parsed = JSON.parse(readFileSync(fileURLToPath(new URL("package.json", import.meta.url)), "utf8")) as { version?: unknown };
+  return typeof parsed.version === "string" ? parsed.version : "0.0.0";
+}
+
 // 开发页（样张页、世界原型调试项）只在非 production 模式的构建里出现：
 // `vite` 开发服务器与 `vite build --mode devhost`（部署到开发机）带开发页，`vite build` 不带。
 export default defineConfig(({ mode }) => ({
@@ -23,6 +29,7 @@ export default defineConfig(({ mode }) => ({
   base: "./",
   define: {
     __SHJ_DEV_PAGES__: JSON.stringify(mode !== "production"),
+    __SHJ_VERSION__: JSON.stringify(packageVersion()),
     __SHJ_ASSET_BUILD__: JSON.stringify(assetBuild()),
   },
   build: {

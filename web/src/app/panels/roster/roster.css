@@ -139,3 +139,18 @@
   display: flex;
   justify-content: center;
 }
+
+/* 提示（还没输名字等）画在按钮下方但不占位：有无提示，按钮位置都不动。 */
+.create-screen .role-footer .ui-button-wrap {
+  position: relative;
+  margin-bottom: calc(var(--fs-body) * var(--lh-body));
+}
+
+.create-screen .role-footer .ui-button__note {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  line-height: var(--lh-body);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { lookupCopy, t } from "../../i18n";
 import type { AccountError } from "../../state/account";
 import { Button, Checkbox, StateView, TextField } from "../../ui";
@@ -74,6 +74,8 @@ function pressPrimaryOnEnter(e: KeyboardEvent<HTMLElement>): void {
   if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
   e.currentTarget.querySelector<HTMLButtonElement>(".ui-button--hero")?.click();
 }
+
+const TOUCHABLE = ["accountName", "password", "confirm"] as const;
 
 interface FieldsProps {
   readonly mode: AuthMode;
@@ -155,6 +157,10 @@ export function LoginForm(props: LoginFormProps): ReactElement {
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const agreementVersion = props.agreementVersion ?? FAKE_AGREEMENT_VERSION;
   const patch = (p: Partial<Draft>): void => setDraft((d) => ({ ...d, ...p }));
+  // 点过“进入游戏”（即使还填不全、按钮是待填写态）之后，所有空字段都显示校验提示。
+  const touchAll = (e: MouseEvent<HTMLElement>): void => {
+    if (e.target instanceof Element && e.target.closest(".ui-button--hero") !== null) setTouched(new Set(TOUCHABLE));
+  };
 
   if (props.view === "loading") return <StateView state={{ view: "loading" }} />;
 
@@ -163,7 +169,7 @@ export function LoginForm(props: LoginFormProps): ReactElement {
   const label = mode === "login" ? t("loc.ui.login.submit_login") : t("loc.ui.login.submit_register");
   const extra = mode === "login" ? { remember } : { agreementVersion };
   return (
-    <div className="acct-form" onKeyDown={pressPrimaryOnEnter}>
+    <div className="acct-form" onKeyDown={pressPrimaryOnEnter} onClickCapture={touchAll}>
       <AuthFields mode={mode} pending={pending} draft={draft} touched={touched} onTouch={(n) => setTouched((s) => new Set(s).add(n))} onPatch={patch} />
       <div className="acct-terms">
         {mode === "login" ? (

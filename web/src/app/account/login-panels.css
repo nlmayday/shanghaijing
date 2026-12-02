@@ -240,3 +240,36 @@
   font-size: var(--fs-body);
   color: var(--c-text-dim);
 }
+
+/* 矮窗口：公告收成两条，靠“更多”展开；窗口够高时全部露出、“更多”不显示。 */
+.notice-board__more {
+  display: none;
+  align-self: center;
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--c-link);
+  font: inherit;
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+
+.notice-board__more:hover {
+  color: var(--c-gold-bright);
+  text-decoration: underline;
+}
+
+.notice-board__more:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+@media (max-height: 900px) {
+  .notice-board:not([data-expanded="true"]) .notice-item:nth-child(n + 3) {
+    display: none;
+  }
+
+  .notice-board__more {
+    display: block;
+  }
+}

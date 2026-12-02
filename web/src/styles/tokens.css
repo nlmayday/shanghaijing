@@ -233,6 +233,10 @@
   --sp-6: calc(32 * var(--u));
   --gap-target: var(--sp-2);
   --safe-min: calc(12 * var(--u));
+  /* 登录页：标志加面板这一组离视口上下沿的最小留白，固定 CSS 像素（不随 --u 放大）。 */
+  --px-login-edge: 48px;
+  /* 登录标志字号：按视口宽与高取小，1920×1080 时标志宽约 640 像素。 */
+  --font-login-brand: min(calc(100vw * 0.0706), calc(100vh * 0.1256));
 
   /* —— 圆角、描边 —— */
   --r-sm: calc(2 * var(--u));

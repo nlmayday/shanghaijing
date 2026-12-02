@@ -59,11 +59,15 @@ export function TextField(props: TextFieldProps): ReactElement {
         onChange={(e) => onChange(e.target.value)}
       />
       </span>
-      {note !== null ? (
-        <span id={noteId} className={`ui-textfield__note ui-textfield__note--${view}`} role={view === "error" ? "alert" : undefined}>
-          {note}
-        </span>
-      ) : null}
+      {/* 提示行位置固定预留：有无提示、有无错误，输入框和下面的内容都不动。 */}
+      <span
+        id={note !== null ? noteId : undefined}
+        className={`ui-textfield__note${note !== null ? ` ui-textfield__note--${view}` : ""}`}
+        role={view === "error" && note !== null ? "alert" : undefined}
+        aria-hidden={note === null ? true : undefined}
+      >
+        {note}
+      </span>
     </div>
   );
 }

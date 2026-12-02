@@ -18,6 +18,8 @@ export const zhCNAccount = {
   "loc.ui.login.notice_loading": "正在获取公告",
   "loc.ui.login.notice_error": "公告获取失败，不影响登录。",
   "loc.ui.login.notice_pinned": "置顶",
+  "loc.ui.login.notice_more": "更多",
+  "loc.ui.login.notice_less": "收起",
   "loc.ui.login.fake.server_1": "青丘一区",
   "loc.ui.login.fake.server_2": "九嶷二区",
   "loc.ui.login.fake.server_3": "昆仑三区",

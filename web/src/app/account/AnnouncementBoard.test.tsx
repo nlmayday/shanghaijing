@@ -51,4 +51,22 @@ describe("公告栏", () => {
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.common.retry") }));
     expect(onRetry).toHaveBeenCalled();
   });
+
+  it("超过两条时带“更多”按钮（窗口矮时只露两条，点开看全部）；不超过两条没有", () => {
+    const three: AnnouncementListView = {
+      view: "ready",
+      items: [...NOTES.items, { id: "n3", title: "第三条", body: "正文三", publishedAtMs: Date.UTC(2026, 9, 1, 4), priority: 0 }],
+    };
+    const { container } = render(<AnnouncementBoard view={three} onRetry={vi.fn()} />);
+    const board = container.querySelector(".notice-board") as HTMLElement;
+    const more = screen.getByRole("button", { name: ta("loc.ui.login.notice_more") });
+    expect(board.dataset["expanded"]).toBe("false");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(board.dataset["expanded"]).toBe("true");
+    expect(screen.getByRole("button", { name: ta("loc.ui.login.notice_less") }).getAttribute("aria-expanded")).toBe("true");
+    cleanup();
+    render(<AnnouncementBoard view={NOTES} onRetry={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: ta("loc.ui.login.notice_more") })).toBeNull();
+  });
 });
