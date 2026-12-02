@@ -17,6 +17,10 @@ export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string
   realm: ["quest-tracker", "chat"],
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
   bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall"],
+  // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
+  warehouse: ["chat"],
+  shop: ["chat"],
+  map: ["chat"],
 };
 
 export interface DesignRect {
@@ -69,7 +73,8 @@ export function defaultWindowRect(id: WindowId): DesignRect {
   if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
   // 仓库与商店都从服务 NPC 打开，水平居中；高度不超过技能底座上方（DEC-2026-167 双排底座更高）。
   if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") {
-    const y = bottomOf(["target", "target-cycle"]) + GAP;
+    // 居中的窗口与左上的自身框面板横向相交（方案 C 第三轮自身框加大），落在它下方。
+    const y = bottomOf(["target", "target-cycle", "self"]) + GAP;
     return { x: (HUD_DESIGN.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
   }
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。

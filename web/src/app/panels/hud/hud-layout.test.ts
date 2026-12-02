@@ -73,7 +73,7 @@ describe("布局规格", () => {
       ].sort(),
     );
     expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["loot-list", "net-banner", "recall-bar", "skill-cancel"]);
-    expect([...BACKDROPS].sort()).toEqual(["skill-dock", "system-panel"]);
+    expect([...BACKDROPS].sort()).toEqual(["self", "skill-dock", "system-panel"]);
   });
 
   it("placeRects 把锚点偏移换算成绝对矩形（含左下与贴底横贯）", () => {
@@ -163,7 +163,8 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     expect(hp.right).toBeLessThanOrEqual(basic.left);
     expect(first.left - basic.right).toBeGreaterThanOrEqual(4);
     expect(mp.left).toBeGreaterThanOrEqual(last.right);
-    for (const arc of [hp, mp]) expect(arc.right - arc.left).toBeGreaterThanOrEqual(64);
+    // 数值两行竖排、按位数缩字号，弧槽宽 42 装得下五位数。
+    for (const arc of [hp, mp]) expect(arc.right - arc.left).toBeGreaterThanOrEqual(42);
     const dock = byId("skill-dock");
     for (const id of ["hp-arc", "mp-arc", "skill-basic", ...GRID]) {
       const r = byId(id);
@@ -201,15 +202,28 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     expect(gap).toBeLessThanOrEqual(8);
   });
 
-  it("自身框下方留一排固定高度的增益图标位（没有增益也占着），安全区标识在同一排右侧", () => {
+  it("增益图标一排固定高度、在自身框面板里（条下方），安全区标识在同一排右侧", () => {
     const self = byId("self");
     const buffs = byId("self-status");
-    expect(buffs.top).toBeGreaterThanOrEqual(self.bottom);
-    expect(buffs.top - self.bottom).toBeLessThanOrEqual(8);
+    expect(buffs.top).toBeGreaterThanOrEqual(self.top);
+    expect(buffs.bottom).toBeLessThanOrEqual(self.bottom);
     expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(20);
     const safe = byId("safe-zone");
     expect(safe.top).toBe(buffs.top);
     expect(safe.left).toBeGreaterThanOrEqual(buffs.right);
+  });
+
+  it("方案 C 第三轮比例（以 1920 宽量，1 单位 = 1.5 像素）：自身框装得下直径 100 的头像（约 150 像素），聊天框约 290×120 以上（约 440×180 像素，高度受中央区域限制），系统按钮 44×44（约 64 像素）", () => {
+    const self = byId("self");
+    expect(self.bottom - self.top).toBeGreaterThanOrEqual(104);
+    expect(self.right - self.left).toBeGreaterThanOrEqual(320);
+    const chat = byId("chat");
+    expect(chat.right - chat.left).toBeGreaterThanOrEqual(288);
+    expect(chat.bottom - chat.top).toBeGreaterThanOrEqual(120);
+    for (const id of SYSTEM) {
+      expect(byId(id).right - byId(id).left, id).toBe(44);
+      expect(byId(id).bottom - byId(id).top, id).toBe(44);
+    }
   });
 
   it("目标框是紧凑样式（高不超过 64）", () => {

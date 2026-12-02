@@ -5,7 +5,7 @@
 import { create } from "@bufbuild/protobuf";
 import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { EntityKind, EntityRefSchema } from "../gen/shj/v1/common_types_pb";
-import { LifeState } from "../gen/shj/v1/world_combat_pb";
+import { EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import {
   EntityAppearanceSchema,
   EntityLeftSchema,
@@ -21,6 +21,7 @@ import {
   type WorldEvent,
 } from "../gen/shj/v1/world_pb";
 import type { DownlinkMessage } from "../net";
+import { t } from "../i18n";
 import { createMockCombat } from "./mock-combat";
 import { createDefaultWorldStore } from "../state/world";
 import protoConfig from "./data/proto-config.json";
@@ -40,6 +41,18 @@ const MM_PER_M = 1000;
 const FULL_TURN_MDEG = 360_000;
 const PERMILLE = 1000;
 const BASIC_ATTACK_SKILL = "qmj_a1";
+
+/**
+ * 示例数据（方案 C 对照截图用，只在开发构建的模拟源里）：境界节点、修为、三个增益、门派技能 1、2 号已装配并解锁。
+ * 都是展示用的样例，不参与任何结算（模拟源本来就不产生权威结果）。
+ */
+const SAMPLE_SELF = {
+  nameKey: "loc.ui.gallery.sample.role_a",
+  realmNode: 3,
+  cultivation: { realmNode: 3, cultivation: 376n, cultivationRequired: 1000n },
+  skills: ["qmj_a2", "qmj_q2"],
+  statuses: ["shield", "move_speed", "damage_reduction"],
+} as const;
 
 interface Monster {
   readonly id: bigint;
@@ -163,8 +176,13 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
     const self = create(SelfStateSchema, {
       entityId: SELF_ID,
       characterId: "mock-character",
-      name: "mock",
+      name: t(SAMPLE_SELF.nameKey),
       classId: "qmj",
+      realmNode: SAMPLE_SELF.realmNode,
+      cultivation: SAMPLE_SELF.cultivation,
+      equippedSkillIds: [...SAMPLE_SELF.skills],
+      unlockedSkillIds: [...SAMPLE_SELF.skills],
+      effects: SAMPLE_SELF.statuses.map((statusId, i) => create(EffectStateSchema, { instanceId: BigInt(i + 1), targetEntityId: SELF_ID, statusId, stacks: 1 })),
       position: { xMm: spawnPoint.xMm, yMm: spawnPoint.yMm },
       facing: { angleMdeg: 0 },
       lifeState: LifeState.ALIVE,

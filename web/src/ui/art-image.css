@@ -20,9 +20,10 @@
   --art-pos: 50% 0;
 }
 
+/* 方案 C 第三轮：取更近的脸部特写（选角列表与 HUD 头像一起改）。 */
 .ui-art--face .ui-art__img {
-  transform: scale(2.6);
-  transform-origin: 50% 9%;
+  transform: scale(4.2);
+  transform-origin: 50% 7%;
 }
 
 @keyframes ui-art-in {

@@ -7,7 +7,7 @@ import { Icon } from "../../../ui/Icon";
 import { ChatBox } from "./ChatBox";
 import type { HudChatMessage } from "./chat-types";
 import { ExpBar } from "./ExpBar";
-import { ResourceArc } from "./ResourceArc";
+import { arcValueSize, ResourceArc } from "./ResourceArc";
 import { SkillBar } from "./SkillBar";
 import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill } from "./skill-types";
 import { SystemButtons } from "./SystemButtons";
@@ -139,13 +139,29 @@ describe("月弧资源槽", () => {
     const arc = screen.getByTestId("hud-arc-hp");
     expect(arc.getAttribute("aria-valuenow")).toBe("30");
     expect(arc.textContent).toContain(th("loc.ui.hud.arc.hp"));
-    // 弧内文字竖排两行：“生命”一行，“当前/上限”一行（同一个不折行的元素）。
-    expect(screen.getByTestId("hud-arc-hp-value").textContent).toBe(th("loc.ui.hud.arc.value", { value: 30, max: 120 }));
+    // 数值竖排两行：当前值在上、上限在下。
+    expect(screen.getByTestId("hud-arc-hp-value").textContent).toBe("30");
+    expect(screen.getByTestId("hud-arc-hp-max").textContent).toBe("120");
     expect(arc.getAttribute("data-ratio")).toBe("0.25");
   });
 
   it("没有数据（加载中）显示“—”", () => {
     render(<ResourceArc kind="mp" value={null} max={null} side="right" />);
     expect(screen.getByTestId("hud-arc-mp").textContent).toContain(th("loc.ui.hud.exp.none"));
+  });
+});
+
+describe("月弧数值按位数分档缩小字号（不伸出弧槽）", () => {
+  it("三四位用正常字号，五位缩小一档，六位及以上再缩一档", () => {
+    expect(arcValueSize(120, 120)).toBe("normal");
+    expect(arcValueSize(9999, 9999)).toBe("normal");
+    expect(arcValueSize(27640, 27640)).toBe("small");
+    expect(arcValueSize(800, 27640)).toBe("small");
+    expect(arcValueSize(123456, 123456)).toBe("tiny");
+  });
+
+  it("27640/27640 用缩小档渲染", () => {
+    render(<ResourceArc kind="hp" value={27640} max={27640} side="left" />);
+    expect(screen.getByTestId("hud-arc-hp").getAttribute("data-size")).toBe("small");
   });
 });

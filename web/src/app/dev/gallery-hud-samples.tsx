@@ -69,7 +69,8 @@ const DOTS: HudView["dots"] = [
 export const SAMPLE_READY_VIEW: HudView = {
   ...EMPTY_HUD_VIEW,
   phase: "ready",
-  self: { ...SELF, statuses: [{ statusId: "sword_qi", stacks: 2 }] },
+  // 方案 C 对照：两三个增益、选中一只怪做目标、门派技能 1、2 号解锁（技能栏见下方 SKILL_BAR，在 hudSample 里接上）。
+  self: { ...SELF, statuses: [{ statusId: "sword_qi", stacks: 2 }, { statusId: "shield", stacks: 1 }, { statusId: "move_speed", stacks: 1 }] },
   target: { id: "7", kind: "monster", name: "", templateId: "m101", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "flaw", stacks: 1 }], rank: "normal" },
   selfPos: { x: 50, y: 40 },
   dots: DOTS,
@@ -80,6 +81,8 @@ export const SAMPLE_READY_VIEW: HudView = {
 
 function viewFor(state: SampleState): HudView {
   switch (state) {
+    case "ready":
+      return { ...SAMPLE_READY_VIEW, skillBar: SKILL_BAR };
     case "loading":
       return EMPTY_HUD_VIEW;
     case "empty":

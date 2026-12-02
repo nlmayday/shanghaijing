@@ -191,6 +191,7 @@ export const zhCNHud = {
   "loc.ui.hud.quest.loading": "任务读取中",
   "loc.ui.hud.quest.error": "任务追踪暂时取不到：任务进度没有变化。打开任务日志可重新读取。",
   "loc.ui.hud.quest.gallery_title": "HUD 任务追踪",
+  "loc.ui.hud.quest.title": "任务",
   "loc.ui.hud.self.avatar": "{sect}头像",
   "loc.ui.hud.self.level": "境界 {realm}",
   "loc.ui.hud.self.sect_unknown": "未知门派",

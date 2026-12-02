@@ -44,8 +44,8 @@ function SelfNote({ error }: { readonly error: boolean }): ReactElement {
   );
 }
 
-// UI-HUD-001 左上自身框（DEC-2026-167 方案 C）：一个整体——大圆头像在左，境界角标贴在头像右上；
-// 名字在上，生命与灵力横条从头像右缘伸出（鎏金细边、尾端斜切，条上居中写“当前 / 上限”）。增益一排在下方另一格（self-status）。
+// UI-HUD-001 左上自身框（DEC-2026-167 方案 C）：一块面板里，大圆头像在左；名字（大字号）与境界并排在上，
+// 生命与灵力横条从头像右缘伸出（鎏金细边、尾端斜切，数字在条内居中）。增益一排在条下方另一格（self-status）。
 // 加载、错误、倒下（禁用）各有独立呈现。
 export function SelfFrame({ view, icon }: { readonly view: HudView; readonly icon: HudIconRenderer }): ReactElement {
   const { self } = view;
@@ -55,13 +55,15 @@ export function SelfFrame({ view, icon }: { readonly view: HudView; readonly ico
     <div className="hud-self" data-testid="hud-self" data-alive={self.alive} aria-label={th("loc.ui.hud.self.label")}>
       <span className="hud-self__portrait">
         <SectAvatar classId={self.classId} icon={icon} />
-        <span className="hud-self__badge" data-testid="hud-self-badge" title={th("loc.ui.hud.self.level", { realm })}>
-          {realm}
-        </span>
       </span>
       <div className="hud-self__main">
         <div className="hud-self__head">
           <span className="hud-self__name">{self.name}</span>
+          {realm !== "" ? (
+            <span className="hud-self__realm" data-testid="hud-self-realm" title={th("loc.ui.hud.self.level", { realm })}>
+              {realm}
+            </span>
+          ) : null}
           {self.alive ? null : (
             <span className="hud-self__dead">
               <span className="hud-self__dead-icon">{icon(HUD_ICONS.death, th("loc.ui.hud.self.dead"))}</span>
