@@ -266,10 +266,19 @@ func TestCrashRestartReturnsToLatestSnapshot(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	go h.s.runSavers(ctx)
 	interval := time.Duration(h.rt.SnapshotInterval()) * time.Millisecond
+	// The marker is the position: a minute out of combat refills HP
+	// (DEC-2026-169), so HP no longer records the steps.
+	var x0 int64
+	h.onLoop(char, func(zone.Tick) {
+		e, _ := h.s.instances["w01"].sc.Entities().ByCharacter(char)
+		x0 = e.Move.Pos().X
+	})
 	for range 3 {
 		h.onLoop(char, func(zone.Tick) {
 			e, _ := h.s.instances["w01"].sc.Entities().ByCharacter(char)
-			e.Combat.HP--
+			p := e.Move.Pos()
+			p.X++
+			e.Move.Place(p)
 		})
 		h.clk.Advance(interval)
 		h.s.instances["w01"].z.Pump()
@@ -296,8 +305,7 @@ func TestCrashRestartReturnsToLatestSnapshot(t *testing.T) {
 	if self.GetHp() != latest.HP || self.GetPosition().GetXMm() != latest.PosXMM {
 		t.Fatalf("after restart %v, latest snapshot %+v", self, latest)
 	}
-	hpMax := self.GetHpMax()
-	if latest.HP != hpMax-3 {
-		t.Fatalf("latest snapshot HP %d, want %d", latest.HP, hpMax-3)
+	if int64(latest.PosXMM) != x0+3 {
+		t.Fatalf("latest snapshot x %d mm, want %d", latest.PosXMM, x0+3)
 	}
 }

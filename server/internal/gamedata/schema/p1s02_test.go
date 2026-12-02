@@ -17,7 +17,7 @@ var p1s02Sets = []struct {
 	domain, id string
 	keys       int
 }{
-	{"world", "WORLD-RUNTIME-V1", 25}, // + monster AI x6 (DEC-2026-136①), body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173)
+	{"world", "WORLD-RUNTIME-V1", 29}, // + monster AI x6 (DEC-2026-136①), body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173), HP regen x4 (DEC-2026-169)
 	//// + zone_queue_cap (DEC-2026-129), spawn placement x3 (DEC-2026-135), downlink budget
 	{"world", "WORLD-NET-V1", 10}, // DEC-2026-116 net.request_timeout_ms
 	{"account", "ACCOUNT-AUTH-RATE-V1", 11},

@@ -13,16 +13,30 @@ const regenScale = num.BPSScale * 1000
 // total never depends on how time is sliced. A pool at or above its
 // maximum returns the maximum and drops the carry.
 func RegenMP(mp, mpMax, regenBPS int64, elapsed num.Millis, carry int64) (int64, int64) {
-	if mp >= mpMax {
-		return mpMax, 0
+	return regen(mp, mpMax, regenBPS, elapsed, carry)
+}
+
+// RegenHP regenerates HP for elapsed milliseconds at regenBPS of hpMax per
+// second: the out-of-combat recovery of DEC-2026-169 (the caller picks the
+// field or the camp safe zone rate and decides when it applies). Same
+// integer carry as RegenMP: no fraction is lost, none is summed in floats.
+func RegenHP(hp, hpMax, regenBPS int64, elapsed num.Millis, carry int64) (int64, int64) {
+	return regen(hp, hpMax, regenBPS, elapsed, carry)
+}
+
+// regen adds regenBPS of top per second for elapsed milliseconds to v,
+// floor per call with the remainder in carry (1/regenScale units).
+func regen(v, top, regenBPS int64, elapsed num.Millis, carry int64) (int64, int64) {
+	if v >= top {
+		return top, 0
 	}
 	if regenBPS <= 0 || elapsed <= 0 {
-		return mp, carry
+		return v, carry
 	}
-	acc := carry + mpMax*regenBPS*int64(elapsed)
-	mp += acc / regenScale
-	if mp >= mpMax {
-		return mpMax, 0
+	acc := carry + top*regenBPS*int64(elapsed)
+	v += acc / regenScale
+	if v >= top {
+		return top, 0
 	}
-	return mp, acc % regenScale
+	return v, acc % regenScale
 }

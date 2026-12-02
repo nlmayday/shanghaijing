@@ -60,6 +60,14 @@ type Combat struct {
 	// MPCarry is the regeneration below one MP carried to the next tick
 	// (attr.RegenMP units).
 	MPCarry int64
+	// HPCarry is the out-of-combat HP regeneration below one HP carried to
+	// the next pulse (attr.RegenHP units); HPRegenAcc is the time out of
+	// combat not yet paid as a pulse (DEC-2026-169).
+	HPCarry    int64
+	HPRegenAcc num.Millis
+	// LastCombat is the player's latest qualifying combat event (05 §2.2);
+	// unlike State it outlives the session, for the out-of-combat delay.
+	LastCombat num.Millis
 	// SyncedMP and SyncedMPMax are the mana last sent to the player as
 	// ResourceSync; Synced is false until the first send.
 	SyncedMP, SyncedMPMax int64

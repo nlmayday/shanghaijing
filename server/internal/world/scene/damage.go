@@ -133,6 +133,7 @@ func (s *Scene) engage(t zone.Tick, e, other *entity.Entity) {
 	if s.cfg.Session == nil || e.Kind != entity.Player {
 		return
 	}
+	e.Combat.LastCombat = max(e.Combat.LastCombat, t.At)
 	id := s.fight.sessionSeq + 1
 	if !s.cfg.Session.Engage(&e.Combat.State, t.At, other.Kind == entity.Player, id) {
 		return
