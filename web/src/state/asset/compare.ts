@@ -20,7 +20,7 @@ export interface ItemCompare {
 /**
  * 服务端结论 → 对比面板推荐档（04_ux/02 §5.2 只有三档）。
  * BETTER、EMPTY_SLOT（该部位没装备，总指挥 2026-12-02）→ 明确提升；MIXED（有得有失）→ 情景提升；
- * EQUAL → 不显示推荐（差值行全部“不变”）；WORSE → 不显示推荐（三档里没有“下降”，由差值行的下降符号表达）；
+ * EQUAL → 不显示推荐，写“两件属性相同”（总指挥 2026-12-02，不要求服务端补零值差值）；WORSE → 不显示推荐（三档里没有“下降”，由差值行的下降符号表达）；
  * 未指定 → 无法自动判断。
  */
 export function compareRecommendationOf(verdict: CompareVerdict): CompareRecommendationProp {
@@ -31,8 +31,9 @@ export function compareRecommendationOf(verdict: CompareVerdict): CompareRecomme
     case CompareVerdict.MIXED:
       return "situational";
     case CompareVerdict.WORSE:
-    case CompareVerdict.EQUAL:
       return "none";
+    case CompareVerdict.EQUAL:
+      return "equal";
     default:
       return "unknown";
   }

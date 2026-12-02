@@ -78,6 +78,7 @@ export const zhCN = {
   "loc.ui.compare.sign.down": "下降",
   "loc.ui.compare.sign.same": "不变",
   "loc.ui.compare.no_diff": "两件物品没有可比较的差别",
+  "loc.ui.compare.equal": "两件属性相同",
   "loc.ui.quantity.decrease": "减少",
   "loc.ui.quantity.increase": "增加",
   "loc.ui.quantity.max": "最大",

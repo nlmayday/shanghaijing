@@ -2,6 +2,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { t } from "../../i18n";
 import { CompareVerdict, ItemCompareEntrySchema, ItemCompareReplySchema } from "../../gen/shj/v1/asset_views_pb";
 import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
 import { ConnectedComparePanel } from "../../app/panels/compare/ConnectedComparePanel";
@@ -22,7 +23,7 @@ describe("对比结论映射（结论由服务端判，客户端只换成面板�
     [CompareVerdict.EMPTY_SLOT, "clear"],
     [CompareVerdict.MIXED, "situational"],
     [CompareVerdict.WORSE, "none"],
-    [CompareVerdict.EQUAL, "none"],
+    [CompareVerdict.EQUAL, "equal"],
     [CompareVerdict.UNSPECIFIED, "unknown"],
   ] as const)("%s -> %s", (verdict, expected) => {
     expect(compareRecommendationOf(verdict)).toBe(expected);
@@ -92,10 +93,11 @@ describe("ConnectedComparePanel", () => {
     show(reply({ entries: [entry(CompareVerdict.MIXED, [{ statId: "ATTACK", value: 5n }, { statId: "DEFENSE", value: -5n }])] }));
     expect(screen.getByText("情景提升")).toBeTruthy();
   });
-  it("EQUAL：不显示推荐，差值行显示“不变”", () => {
-    show(reply({ entries: [entry(CompareVerdict.EQUAL, [{ statId: "ATTACK", value: 0n }])] }));
+  // 总指挥裁决（2026-12-02）：EQUAL 显示“两件属性相同”，不要求服务端补零值差值（deltas 通常为空）。
+  it("EQUAL：不显示推荐，写“两件属性相同”；服务端不带差值行时也一样", () => {
+    show(reply({ entries: [entry(CompareVerdict.EQUAL, [])] }));
     expect(document.querySelector(".ui-compare__rec")).toBeNull();
-    expect(screen.getAllByText("不变").length).toBeGreaterThan(0);
+    expect(screen.getByText(t("loc.ui.compare.equal"))).toBeTruthy();
   });
   it("WORSE：不显示推荐，差值行显示下降符号", () => {
     show(reply({ entries: [entry(CompareVerdict.WORSE, [{ statId: "ATTACK", value: -8n }])] }));

@@ -14,8 +14,8 @@ export interface CompareRow {
 /** 推荐只有三种（04_ux/02 §5.2），由服务端判定。 */
 export type CompareRecommendation = "clear" | "situational" | "unknown";
 
-/** 面板入参：none 表示不显示推荐行（服务端结论为“相同”或“更差”时，只列差值）。 */
-export type CompareRecommendationProp = CompareRecommendation | "none";
+/** 面板入参：none 表示不显示推荐行（服务端结论为“更差”时，只列差值）；equal 表示两件属性相同（写一句，不列推荐）。 */
+export type CompareRecommendationProp = CompareRecommendation | "none" | "equal";
 
 export type ComparePanelProps =
   | Exclude<ViewState, { readonly view: "ready" }>
@@ -63,9 +63,10 @@ function Row({ row }: { readonly row: CompareRow }): ReactElement {
 
 // 对比面板（P2-C02）：只列服务端给的逐项差值；正负用符号与文字区分，颜色只作辅助；不画单独的绿箭头。
 export function ComparePanel(props: ComparePanelProps): ReactElement {
-  const ready = props.view === "ready" && props.rows.length > 0 ? props : null;
-  const state: ViewState =
-    props.view === "ready" ? (ready ? { view: "ready" } : { view: "empty", emptyText: t("loc.ui.compare.no_diff") }) : props;
+  const equal = props.view === "ready" && props.recommendation === "equal";
+  const ready = props.view === "ready" && props.rows.length > 0 && !equal ? props : null;
+  const emptyText = equal ? t("loc.ui.compare.equal") : t("loc.ui.compare.no_diff");
+  const state: ViewState = props.view === "ready" ? (ready ? { view: "ready" } : { view: "empty", emptyText }) : props;
   return (
     <section className="ui-compare" data-state={state.view} aria-label={t("loc.ui.compare.title")}>
       <h3 className="ui-compare__title">{t("loc.ui.compare.title")}</h3>
@@ -77,7 +78,7 @@ export function ComparePanel(props: ComparePanelProps): ReactElement {
                 <Row key={row.label} row={row} />
               ))}
             </ul>
-            {ready.recommendation === "none" ? null : (
+            {ready.recommendation === "none" || ready.recommendation === "equal" ? null : (
               <p className="ui-compare__rec" data-recommendation={ready.recommendation}>
                 <span className="ui-compare__rec-key">{t("loc.ui.compare.recommend")}</span>
                 <span className="ui-compare__rec-val">{t(`loc.ui.compare.rec.${ready.recommendation}`)}</span>
