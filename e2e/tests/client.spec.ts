@@ -130,7 +130,9 @@ test("世界页 #/world?units=50&debug=1：画布存在，调试层能读到角�
 // P1-D12 部署实测：锚点样式缺规则时格子会落到左上角被自身框盖住。PC 优先（P1-C18）后技能栏在底部居中：
 // 样张页技能区“正常”状态里，普攻键要可见，整格落在 HUD 画面下半、普攻在中线左侧（1–8 号在它右边）。
 for (const vp of VIEWPORTS) {
-  test(`样张页 ${vp.name}：技能栏普攻键在底部、中线左侧`, async ({ page }) => {
+  // 照 mir3 比例改固定像素后（ba8de98f），技能底座按真实窗口宽度定位、窄时右推让开聊天框，样张格比窗口窄，
+  // 所以不再比样张画面的中线；“居中”由 hud-layout.test.ts 按真实窗口量。这里只验普攻在底部、在 1 号键左边。
+  test(`样张页 ${vp.name}：技能栏普攻键在底部、在 1 号键左边`, async ({ page }) => {
     await page.setViewportSize(vp.size);
     await page.goto("/#/dev/gallery");
     await page.getByRole("button", { name: vp.name, exact: true }).click();
@@ -142,7 +144,9 @@ for (const vp of VIEWPORTS) {
     const b = await slot.boundingBox();
     if (!s || !b) throw new Error("没有 HUD 画面或普攻格");
     expect(b.x, "普攻格不出左边").toBeGreaterThanOrEqual(s.x - 1);
-    expect(b.x + b.width, "普攻格在中线左侧").toBeLessThanOrEqual(s.x + s.width / 2);
+    const one = await sample.getByTestId("hud-slot-skill-1").boundingBox();
+    if (!one) throw new Error("没有 1 号技能格");
+    expect(b.x + b.width, "普攻格在 1 号键左边").toBeLessThanOrEqual(one.x + 1);
     expect(b.y, "普攻格上边在画面下半").toBeGreaterThan(s.y + s.height / 2);
     expect(b.y + b.height, "普攻格不出下边").toBeLessThanOrEqual(s.y + s.height + 1);
   });
