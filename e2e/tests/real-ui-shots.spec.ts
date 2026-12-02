@@ -33,7 +33,7 @@ for (const vp of VIEWPORTS) {
     await shot(page, `real-login-${vp.tag}`);
     await loginToRoster(page, c.accountName, c.password);
     await shot(page, `real-roster-${vp.tag}`);
-    await page.getByRole("button", { name: "创建角色" }).click();
+    await page.getByRole("button", { name: "创建角色" }).first().click();
     await expect(page.locator(CREATE)).toBeVisible();
     await shot(page, `real-create-${vp.tag}`);
     await page.keyboard.press("Escape");
@@ -41,6 +41,8 @@ for (const vp of VIEWPORTS) {
     await page.getByRole("button", { name: "进入游戏" }).first().click();
     await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
     await ensureAlive(page);
+    // 鼠标移到屏幕角落，免得悬停提示留在截图里。
+    await page.mouse.move(5, 5);
     await page.waitForTimeout(1_500);
     await shot(page, `real-world-${vp.tag}`);
   });

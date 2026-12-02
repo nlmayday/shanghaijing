@@ -21,7 +21,7 @@ test("真服 HUD：悬停 1 号技能格出现提示（技能名、快捷键）�
     await key.hover();
     const tip = page.getByRole("tooltip");
     await expect(tip).toBeVisible();
-    await expect(tip).toContainText("快捷键 1");
+    await expect(tip.getByTestId("skill-tip-key")).toHaveText("1");
     const box = await tip.boundingBox();
     const size = page.viewportSize() ?? vp.size;
     if (!box) throw new Error("提示框没有位置");

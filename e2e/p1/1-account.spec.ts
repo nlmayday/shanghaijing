@@ -46,6 +46,7 @@ test("第 1 步 甲注册：注册成功后直接进入角色选择页，角色�
   await page.getByRole("button", { name: "注册新账号" }).click();
   await fillLogin(page, creds);
   await page.getByLabel("确认密码").fill(creds.password);
+  await page.getByRole("checkbox", { name: /我已阅读并同意/ }).click();
   const reg = page.waitForResponse((r) => r.url().endsWith(`${ACCOUNT_API}Register`));
   await page.getByRole("button", { name: "创建账号" }).click();
   expect((await reg).status(), "注册请求").toBe(200);
