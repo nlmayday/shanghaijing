@@ -3,6 +3,7 @@
 import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
 import { visibleFrame } from "../camera-frame";
+import { createFramePacer } from "../frame-pacer";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
 import { ZONES_DEFAULT } from "../debug-mode";
@@ -39,6 +40,8 @@ export interface WorldScene {
   setZonesVisible(visible: boolean): void;
   /** 换地面来源（地表图集加载完成后替换程序化地面，P1-C20）。 */
   replaceGround(source: GroundSource): void;
+  /** 帧率上限（设置项）；0 表示不限。按屏幕刷新对齐，不用 PixiJS 自带的 maxFPS（它会周期性丢帧）。 */
+  setMaxFps(fps: number): void;
   /** 震屏偏移（窗口像素，P1 v0.1），只移动画面，不动镜头位置。 */
   setShake(dx: number, dy: number): void;
   /** 世界容器当前的缩放（窗口像素 / 逻辑像素），头顶内容据此保持屏幕大小。 */
@@ -81,6 +84,15 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     resolution: Math.min(window.devicePixelRatio || 1, 2),
   });
   host.appendChild(app.canvas);
+  // 世界循环由这里的 requestAnimationFrame 驱动，帧率上限按屏幕刷新对齐（frame-pacer.ts）。
+  app.ticker.stop();
+  const pacer = createFramePacer();
+  let rafId = 0;
+  const loop = (t: number): void => {
+    if (pacer.shouldRun(t)) app.ticker.update(t);
+    rafId = requestAnimationFrame(loop);
+  };
+  rafId = requestAnimationFrame(loop);
 
   const world = new Container({ label: "world" });
   const mask = new Graphics();
@@ -122,6 +134,9 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
       layout();
       return camera;
     },
+    setMaxFps(fps) {
+      pacer.setCap(fps);
+    },
     setZonesVisible(visible) {
       zones.visible = visible;
     },
@@ -135,6 +150,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
       return { sx: local.x, sy: local.y };
     },
     destroy() {
+      cancelAnimationFrame(rafId);
       app.renderer.off("resize", layout);
       app.destroy({ removeView: true }, { children: true });
     },
