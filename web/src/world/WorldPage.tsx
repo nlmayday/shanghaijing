@@ -271,6 +271,8 @@ export default function WorldPage(): ReactElement {
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
         });
+        // 开发构建的模拟源：开场选中最近的一只怪做目标（方案 C 对照截图用；正式连接不走这里）。
+        if (__SHJ_DEV_PAGES__ && active.simulated) s.cycleTarget();
         if (__SHJ_DEV_PAGES__) {
           setProbe(() => () => {
             const p = s.position();

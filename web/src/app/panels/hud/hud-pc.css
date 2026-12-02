@@ -16,8 +16,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: calc(80 * var(--u));
-  height: calc(80 * var(--u));
+  width: calc(100 * var(--u));
+  height: calc(100 * var(--u));
   border: var(--border-thick) solid var(--c-hud-frame);
   border-radius: var(--r-pill);
   background: radial-gradient(circle at 50% 35%, var(--c-jade) 0%, var(--c-jade-deep) 70%, var(--c-ink) 100%);
@@ -66,19 +66,20 @@
   font-size: var(--fs-heading);
 }
 
-/* —— 自身框：一个整体。大圆头像在左，境界角标贴头像右上；名字在上，两条横条从头像右缘伸出 —— */
+/* —— 自身框：一块面板（深青底、细金边、青玉内线、角花位）。大圆头像在左；名字（大字号）与境界在上，两条横条从头像右缘伸出 —— */
 .hud-self:not(.hud-self--note) {
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: calc(5 * var(--u)) var(--sp-2) 0 calc(5 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-panel);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-panel);
   backdrop-filter: none;
 }
 
-.hud-self:not(.hud-self--note)::before,
 .hud-self::after,
 .hud-target::after,
 .hud-target:not(.hud-target--empty)::before {
@@ -92,68 +93,52 @@
   flex: none;
 }
 
-.hud-self__badge {
-  position: absolute;
-  top: calc(-2 * var(--u));
-  left: calc(58 * var(--u));
-  max-width: calc(96 * var(--u));
-  padding: 0 var(--sp-2);
-  overflow: hidden;
-  border: var(--border-hairline) solid var(--c-gold-deep);
-  border-radius: var(--r-pill);
-  background: var(--grad-gold);
-  box-shadow: var(--sh-hud);
-  color: var(--c-on-accent);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hud-self__badge:empty {
-  display: none;
-}
-
-/* 条从头像右缘伸出：条的左端藏在头像圈后面一点。名字在条上方，避开角标。 */
+/* 条从头像右缘伸出：条的左端藏在头像圈后面一点。 */
 .hud-self__main,
 .hud-target__main {
   position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: calc(3 * var(--u));
+  gap: calc(4 * var(--u));
   min-width: 0;
   margin-left: calc(-12 * var(--u));
   padding: 0 0 0 calc(12 * var(--u));
 }
 
+.hud-self__main {
+  padding-top: calc(4 * var(--u));
+}
+
+/* 名字大字号，境界写在名字旁。 */
 .hud-self__head {
-  padding-left: calc(56 * var(--u));
-  min-height: calc(18 * var(--u));
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding-left: calc(16 * var(--u));
+  min-height: calc(22 * var(--u));
 }
 
-/* 条下一道很薄的金色底饰。 */
-.hud-self__main::after {
-  content: "";
-  position: absolute;
-  right: calc(16 * var(--u));
-  bottom: calc(-5 * var(--u));
-  left: calc(12 * var(--u));
-  height: var(--border-hairline);
-  background: var(--grad-divider);
+.hud-self__name {
+  font-size: var(--fs-title);
 }
 
-/* 条：鎏金细边、尾端斜切，条上居中写“当前 / 上限”。 */
+.hud-self__realm {
+  margin-left: 0;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+
+/* 条：鎏金细边、尾端斜切，数字在条内居中（方案 C：以 1920 宽量高约 24 像素＝16 单位）。 */
 .hud-self .hud-bar,
 .hud-target .hud-bar {
   justify-content: center;
-  height: calc(18 * var(--u));
+  height: calc(16 * var(--u));
   border: 0;
   border-radius: 0;
-  background: var(--c-arc-track);
+  background: var(--c-bar-track);
   box-shadow: inset 0 0 0 var(--border-hairline) var(--c-gold);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12 * var(--u)) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
 }
 
 .hud-self .hud-bar__fill,
@@ -184,15 +169,17 @@
   margin: 0;
 }
 
-/* —— 目标框：自身框的缩小版（小圆头像、名字与层级、一条带数值的血条） —— */
+/* —— 目标框：自身框的缩小版（同一套面板：深青底、细金边、青玉内线；小圆头像、名字与层级、一条带数值的血条） —— */
 .hud-target:not(.hud-target--empty) {
   flex-direction: row;
   align-items: center;
   gap: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 0 var(--sp-2) 0 calc(4 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-panel);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-panel);
   backdrop-filter: none;
 }
 
@@ -275,10 +262,10 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border: var(--border-hairline) solid var(--c-gold-line);
+  border: var(--border-hairline) solid var(--c-gold);
   border-radius: var(--r-pill);
-  background: var(--grad-hud-panel);
-  box-shadow: var(--sh-hud-frame);
+  background: var(--grad-panel);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-hud-frame);
   white-space: nowrap;
 }
 
@@ -377,11 +364,11 @@
 
 /* 文字让开弧线：左弧在左边，文字往右挪；右弧反之。 */
 .hud-arc[data-side="left"] .hud-arc__text {
-  padding-left: calc(10 * var(--u));
+  padding-left: calc(8 * var(--u));
 }
 
 .hud-arc[data-side="right"] .hud-arc__text {
-  padding-right: calc(10 * var(--u));
+  padding-right: calc(8 * var(--u));
 }
 
 .hud-arc__label {
@@ -389,9 +376,25 @@
   font-family: var(--font-body);
 }
 
-.hud-arc__value {
+.hud-arc__value,
+.hud-arc__max {
   font-family: var(--font-number);
   font-variant-numeric: tabular-nums;
+}
+
+.hud-arc__max {
+  color: var(--c-text-dim);
+}
+
+/* 位数多时缩小字号（分档见 ResourceArc.tsx 的 arcValueSize），保证不伸出弧槽。 */
+.hud-arc[data-size="small"] .hud-arc__value,
+.hud-arc[data-size="small"] .hud-arc__max {
+  font-size: calc(12 * var(--u) * var(--font-scale));
+}
+
+.hud-arc[data-size="tiny"] .hud-arc__value,
+.hud-arc[data-size="tiny"] .hud-arc__max {
+  font-size: calc(10 * var(--u) * var(--font-scale));
 }
 
 /* —— 技能底座：SVG 画外形（两端外鼓的月弧侧边、上缘中间略高的弧形与金线），见 DockShape.tsx —— */
@@ -500,20 +503,21 @@
   color: var(--c-gold-bright);
 }
 
+/* 参考单：高 12 像素（8 单位）、圆角 6、槽底 #041718、1 单位金边。 */
 .hud-exp__track {
   position: relative;
   flex: 1;
-  height: calc(6 * var(--u));
+  height: calc(8 * var(--u));
   overflow: hidden;
-  border: var(--border-hairline) solid var(--c-gold-deep);
-  border-radius: var(--r-pill);
-  background: var(--c-arc-track);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-exp);
+  background: var(--c-bar-track);
 }
 
 .hud-exp__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--grad-exp);
+  background: var(--grad-exp-fill);
   transition: width var(--dur-base) var(--ease-out);
 }
 
@@ -539,6 +543,7 @@
 }
 
 .hud-sys {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -574,8 +579,8 @@
 }
 
 .hud-sys .hud-sys__icon {
-  width: calc(22 * var(--u));
-  height: calc(22 * var(--u));
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
   color: var(--c-text-dim);
 }
 
@@ -584,9 +589,15 @@
   stroke-width: 2.4;
 }
 
+/* 快捷键：格子右上角的小角标（方格 44×44 放不下第三行）。 */
 .hud-sys__key {
+  position: absolute;
+  top: calc(1 * var(--u));
+  right: calc(3 * var(--u));
   color: var(--c-text-dim);
   font-family: var(--font-number);
+  font-size: calc(11 * var(--u) * var(--font-scale));
+  line-height: 1;
 }
 
 /* 已开放：亮金色。 */
@@ -700,4 +711,67 @@
   position: absolute;
   inset: calc(4 * var(--u));
   border-radius: var(--r-pill);
+}
+
+/* —— 通用 HUD 面板（任务追踪等）：深青底、细金边、青玉内线、角花位、标题条 —— */
+.hud-panel {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-panel);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-panel);
+}
+
+/* 角花位：左上与右下两道金色角线（角花图到位后由 HudArt 盖上）。 */
+.hud-panel::before,
+.hud-panel::after {
+  content: "";
+  position: absolute;
+  width: var(--corner-size);
+  height: var(--corner-size);
+  border: var(--border-thick) solid var(--c-gold-bright);
+  pointer-events: none;
+}
+
+.hud-panel::before {
+  top: calc(-1 * var(--border-thick));
+  left: calc(-1 * var(--border-thick));
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.hud-panel::after {
+  right: calc(-1 * var(--border-thick));
+  bottom: calc(-1 * var(--border-thick));
+  border-top: 0;
+  border-left: 0;
+}
+
+.hud-panel__title {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  border-bottom: var(--border-hairline) solid var(--c-gold-60);
+  background: linear-gradient(90deg, var(--c-gold-faint), transparent);
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  text-shadow: var(--sh-text);
+}
+
+/* 任务追踪在面板里：去掉组件自己的底与描边，空状态也在面板里。 */
+.hud-quest-panel .hud-quest {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }

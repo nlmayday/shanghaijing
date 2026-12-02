@@ -120,7 +120,9 @@ describe("UI-HUD-001 自身状态", () => {
     show(READY);
     const self = screen.getByTestId("hud-self");
     expect(within(self).getByText("青锋")).toBeTruthy();
-    expect(within(self).getByTestId("hud-self-badge").textContent).toBe("炼气后期");
+    // 境界写在名字旁（方案 C 第三轮），名字与境界同一行。
+    expect(within(self).getByTestId("hud-self-realm").textContent).toBe("炼气后期");
+    expect(within(self).queryByTestId("hud-self-badge")).toBeNull();
     const hp = within(self).getByRole("progressbar", { name: th("loc.ui.hud.self.hp") });
     expect(hp.getAttribute("aria-valuenow")).toBe("80");
     expect(hp.getAttribute("aria-valuemax")).toBe("100");
@@ -496,6 +498,14 @@ describe("布局与触控尺寸", () => {
     cleanup();
     show(READY, { loot, visibleElements: ["self"] });
     expect(screen.queryByTestId("hud-slot-loot-list")).toBeNull();
+  });
+
+  it("任务追踪始终带“任务”标题面板，空状态放在面板里", () => {
+    const tracker = { phase: "ready" as const, entries: [], navigatingId: null, navigationFailed: false };
+    show(READY, { questTracker: { tracker, onNavigate: vi.fn() } });
+    const slot = screen.getByTestId("hud-slot-quest-tracker");
+    expect(within(slot).getByText(th("loc.ui.hud.quest.title"))).toBeTruthy();
+    expect(within(slot).getByText(th("loc.ui.hud.quest.empty"))).toBeTruthy();
   });
 
   it("任务追踪（P2-C08）：给了追踪数据才显示在左侧中部的格里，点条目报告 onNavigate", () => {

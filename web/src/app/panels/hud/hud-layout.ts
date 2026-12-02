@@ -40,14 +40,14 @@ const ROW2_Y = BOTTOM_LINE + DOCK_PAD.bottom;
 const ROW1_Y = ROW2_Y + CELL.size + CELL.gap;
 const ROWS_H = 2 * CELL.size + CELL.gap;
 /** 月弧宽度（装得下“当前/上限”一行等宽数字）、普攻格与 1、Q 列之间的间隔、弧与相邻格之间的间隙。 */
-const ARC_W = 68;
+const ARC_W = 42;
 const BASIC_GAP = 4;
 const SIDE_GAP = 2;
 /**
  * 网格中线相对屏幕中线的偏移：普攻格与左弧让左侧比右侧宽，底座整体夹在聊天框与系统按钮面板之间，
  * 网格略向左（方案 C 概念图里底座同样偏左）。
  */
-const GRID_SHIFT = -35;
+const GRID_SHIFT = -9;
 
 /** 第一排 1–0（1–8 是现有技能位，9、0 未开放），第二排 Q–P（全部未开放）。键名见 hud-config.json。 */
 export const ROW1_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", ...config.extraKeys.row1] as const;
@@ -81,7 +81,7 @@ const SKILL_RECTS: readonly HudRect[] = [
 
 /** 系统按钮（右下一排 8 格，设置在最右）：格宽、格高、离下边距离。 */
 export const SYSTEM_IDS = ["sys-character", "sys-bag", "sys-skills", "sys-quest", "sys-sect", "sys-friends", "sys-shop", "settings"] as const;
-const SYS = { w: 44, h: 58, right: 12, pad: 4 } as const;
+const SYS = { w: 44, h: 44, right: 12, pad: 4 } as const;
 const SYSTEM_RECTS: readonly HudRect[] = [
   {
     id: "system-panel",
@@ -112,18 +112,20 @@ const MAP_RECTS: readonly HudRect[] = [
 
 export const HUD_LAYOUT: readonly HudRect[] = [
   // 自身框：大圆头像（门派色圈）、等级角标、名字、生命与灵力横条，下一行增益图标。
-  { id: "self", anchor: "top-left", x: 12, y: 8, w: 264, h: 82, interactive: false },
-  // 增益图标一排：固定高度，没有增益也占着位置；安全区标识在同一排右侧。
-  { id: "self-status", anchor: "top-left", x: 92, y: 94, w: 100, h: 24, interactive: false },
-  { id: "safe-zone", anchor: "top-left", x: 196, y: 94, w: 80, h: 24, interactive: false },
+  // 自身框面板（方案 C 第三轮：以 1920 宽量头像直径约 150 像素＝100 单位）：框住头像、名字与境界、两条横条和下面的增益一排。
+  { id: "self", anchor: "top-left", x: 12, y: 8, w: 338, h: 110, interactive: false, backdrop: true },
+  // 增益图标一排：固定高度，没有增益也占着位置；安全区标识在同一排右侧（都在自身框面板里）。
+  { id: "self-status", anchor: "top-left", x: 124, y: 88, w: 140, h: 24, interactive: false },
+  { id: "safe-zone", anchor: "top-left", x: 268, y: 88, w: 76, h: 24, interactive: false },
   // 目标框：自身框的缩小版，紧挨在它右侧；没选中目标时不显示，切换目标按钮仍在旁边。
-  { id: "target", anchor: "top-left", x: 284, y: 8, w: 250, h: 60, interactive: false },
-  { id: "target-cycle", anchor: "top-left", x: 542, y: 8, w: 44, h: 44, interactive: true },
-  // 任务追踪（P2-C08，04_ux/02 §5.1 左侧中部）：按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
-  { id: "quest-tracker", anchor: "top-left", x: 12, y: 124, w: 232, h: 264, interactive: true },
+  { id: "target", anchor: "top-left", x: 358, y: 8, w: 250, h: 64, interactive: false },
+  { id: "target-cycle", anchor: "top-left", x: 616, y: 8, w: 44, h: 44, interactive: true },
+  // 任务追踪（P2-C08，04_ux/02 §5.1 左侧中部）：带“任务”标题的面板，按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
+  { id: "quest-tracker", anchor: "top-left", x: 12, y: 126, w: 232, h: 264, interactive: true },
   ...MAP_RECTS,
   // 聊天框：左下，在任务追踪下方、技能底座左边；折叠后只剩标签条（格子不变）。
-  { id: "chat", anchor: "bottom-left", x: 12, y: BOTTOM_LINE, w: 232, h: 150, interactive: true },
+  // 方案 C 第三轮：约 440×200 像素（1920 宽）；宽过中央区域左沿，所以高度到中央区域下沿为止（290×122 单位，约 435×183 像素）。
+  { id: "chat", anchor: "bottom-left", x: 12, y: BOTTOM_LINE, w: 290, h: 122, interactive: true },
   // 经验条：贴底横贯全宽，右端百分比。
   { id: "exp", anchor: "bottom-stretch", x: 0, y: 0, w: 0, h: EXP_H, interactive: false },
   ...SKILL_RECTS,

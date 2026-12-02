@@ -109,7 +109,11 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
         </div>
       </Gate>
       <Gate on={shows("quest-tracker") && questTracker !== undefined} id="quest-tracker">
-        {questTracker !== undefined ? <QuestTracker {...questTracker} /> : null}
+        {/* 任务追踪始终带“任务”标题面板（方案 C），空状态在面板里。 */}
+        <section className="hud-panel hud-quest-panel" aria-label={th("loc.ui.hud.quest.title")}>
+          <h2 className="hud-panel__title">{th("loc.ui.hud.quest.title")}</h2>
+          {questTracker !== undefined ? <QuestTracker {...questTracker} /> : null}
+        </section>
       </Gate>
       <Gate on={shows("target") && view.target !== null} id="target">
         <TargetFrame target={view.target} icon={icon} />

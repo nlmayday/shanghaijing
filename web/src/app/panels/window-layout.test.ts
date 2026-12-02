@@ -24,8 +24,15 @@ describe("系统窗口的默认落点（HUD 设计视口 1280×720 单位）", (
     });
   }
 
-  it("允许盖住的：角色页（角色、境界与功法）盖左侧的任务追踪与聊天框；背包盖小地图左侧的按钮列（DEC-2026-167，1280 宽放不下）", () => {
-    expect(WINDOW_MAY_COVER).toEqual({ character: ["quest-tracker", "chat"], realm: ["quest-tracker", "chat"], bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall"] });
+  it("允许盖住的：角色页（角色、境界与功法）盖左侧的任务追踪与聊天框；背包盖小地图左侧的按钮列；居中的大窗口盖聊天框右上角（DEC-2026-167，1280 宽放不下）", () => {
+    expect(WINDOW_MAY_COVER).toEqual({
+      character: ["quest-tracker", "chat"],
+      realm: ["quest-tracker", "chat"],
+      bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall"],
+      warehouse: ["chat"],
+      shop: ["chat"],
+      map: ["chat"],
+    });
   });
 
   it("任务窗口在任务追踪右边、自身状态列右边，不盖住追踪（WINDOW_IDS 含 quest，上面的逐个检查覆盖它）", () => {

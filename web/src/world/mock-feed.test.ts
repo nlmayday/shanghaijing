@@ -49,3 +49,20 @@ describe("模拟源：怪物放在自己身边（镜头比选截图用）", () =
     }
   });
 });
+
+describe("模拟源：示例数据（HUD 截图与方案 C 对照用，只在开发构建里）", () => {
+  it("自身有境界、修为、两三个增益，门派技能 1、2 号已装配并解锁", () => {
+    const feed = createMockFeed(bake, 0);
+    try {
+      const self = feed.store.get().self;
+      expect(self?.realmNode).toBeGreaterThan(0);
+      expect(self?.cultivation).not.toBeNull();
+      expect(self?.effects.length).toBeGreaterThanOrEqual(2);
+      expect(self?.effects.length).toBeLessThanOrEqual(3);
+      expect(self?.equippedSkillIds.filter((id) => id !== "")).toHaveLength(2);
+      for (const id of self?.equippedSkillIds ?? []) expect(self?.unlockedSkillIds).toContain(id);
+    } finally {
+      feed.dispose();
+    }
+  });
+});
