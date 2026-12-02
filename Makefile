@@ -121,7 +121,7 @@ check-data:
 check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，data/ 有改动才跑 data-check，导入方向、禁用调用、gofmt、guard 总跑；SINCE=<提交> 指定起点
 	@tools/checks/quick.sh
 
-check-main: ## 兜底：在 main 上跑全量检查（主持人约每合入 5 个提交跑一次，失败立即停合入先修）
+check-main: gen-ensure ## 兜底：在 main 上跑全量检查（主持人约每合入 5 个提交跑一次，失败立即停合入先修）
 	@branch="$$(git rev-parse --abbrev-ref HEAD)"; \
 	if [ "$$branch" != "main" ] && [ -z "$${CHECK_MAIN_ANY_BRANCH:-}" ]; then \
 		echo "check-main 只在 main 上跑，当前分支是 $$branch（确要在别处跑：CHECK_MAIN_ANY_BRANCH=1）"; exit 1; fi
@@ -194,7 +194,7 @@ check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，�
 check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图，文件里没有内网地址、口令、令牌
 	tools/checks/guard.sh tracked
 
-check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、部署脚本演练端口、design-check 与交叉核对、测试缓存安全
+check-scripts: ## 脚本测试：生成代码与依赖过期检测、提交前检查与密钥扫描、design-link、部署脚本演练端口、design-check 与交叉核对、测试缓存安全
 	tools/checks/cache_safety.sh
 	tools/checks/guard_test.sh
 	tools/crosscheck/design_check_test.sh
@@ -202,6 +202,7 @@ check-scripts: ## 脚本测试：提交前检查与密钥扫描、design-link、
 	tools/checks/data_step_test.sh
 	tools/checks/exit_code_test.sh
 	tools/checks/lock_test.sh
+	tools/checks/ensure_test.sh
 
 hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
 	git config core.hooksPath tools/hooks
@@ -250,10 +251,13 @@ gen: ## buf lint 后由 proto 生成 Go（server/internal/gen）与 TypeScript�
 	@# web 还没声明生成代码的运行时依赖时先不放生成物，免得 web 的类型检查失败（C 线他方请求）。
 	@if ! grep -q '"@bufbuild/protobuf"' web/package.json; then rm -rf web/src/gen/shj; \
 		echo "web/package.json 还没有 @bufbuild/protobuf 依赖，暂不生成 web/src/gen"; fi
+	@tools/checks/ensure.sh stamp-gen
 
+# 检查与构建前自动检测依赖与生成代码是否过期（tools/checks/ensure.sh）：pnpm-lock.yaml 的哈希与
+# node_modules 里的戳不同、node_modules 缺失时 pnpm install --frozen-lockfile；proto 与 buf 配置的哈希
+# 与生成目录里的戳不同、戳或生成目录缺失时 make gen。check、check-quick、check-main 都经由它。
 gen-ensure:
-	@if [ ! -d $(GO_DIR)/internal/gen/pb ] || [ ! -d ops/src/gen/shj ] || \
-		{ grep -q '"@bufbuild/protobuf"' web/package.json && [ ! -d web/src/gen/shj ]; }; then $(MAKE) -s gen; fi
+	@tools/checks/ensure.sh
 
 build: gen-ensure ## 构建 server/cmd 下全部程序到 server/bin，带提交哈希、构建时间、配置哈希
 	@mkdir -p $(GO_DIR)/bin
