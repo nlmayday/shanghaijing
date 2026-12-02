@@ -81,11 +81,6 @@ func requestID() string {
 	return hex.EncodeToString(b)
 }
 
-// register creates the account (first run of this account).
-func (s *session) register(ctx context.Context) error {
-	return s.api.register(ctx, requestID(), s.acct.Name, s.acct.Password)
-}
-
 // login gets a session token.
 func (s *session) login(ctx context.Context) error {
 	tok, err := s.api.login(ctx, s.acct.Name, s.acct.Password)

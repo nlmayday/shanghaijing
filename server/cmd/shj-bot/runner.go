@@ -80,7 +80,6 @@ func toInt(v any) (int64, bool) {
 type botSpec struct {
 	index    int
 	acct     poolAccount
-	register bool
 	behavior string
 	// direction moves by direction intents (joystick) instead of paths.
 	direction bool
@@ -109,14 +108,10 @@ func noReconnect(code pb.ErrorCode) bool {
 	return false
 }
 
-// setup brings a bot from account to world: register (first run only),
-// log in, pick or create its character, enter.
-func setup(ctx context.Context, s *session, register bool, nameSeed uint64) error {
-	if register {
-		if err := s.register(ctx); err != nil && errCode(err) != pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_TAKEN {
-			return fmt.Errorf("注册：%w", err)
-		}
-	}
+// setup brings a bot from account to world: log in (the account already
+// exists, made through the GM interface), pick or create its character,
+// enter.
+func setup(ctx context.Context, s *session, nameSeed uint64) error {
 	if err := s.login(ctx); err != nil {
 		return fmt.Errorf("登录：%w", err)
 	}
@@ -137,7 +132,7 @@ func runBot(ctx context.Context, e *env, cfg sessionConfig, spec botSpec, log *s
 	res := botResult{Account: spec.acct.Name, st: st}
 	s := newSession(cfg, spec.acct, st)
 	defer func() { res.acct = s.acct; res.Summary = st.summary() }()
-	if err := setup(ctx, s, spec.register, spec.seed); err != nil {
+	if err := setup(ctx, s, spec.seed); err != nil {
 		if ctx.Err() == nil {
 			res.Exit = err.Error()
 			st.count("error.setup")
