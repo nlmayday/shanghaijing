@@ -162,7 +162,7 @@ func (b *Brain) spreadGoal(h Host, e, tgt *entity.Entity, rng num.Millimetres) (
 	if !ok || e.Move.Pos() == p {
 		return tgt.Move.Pos(), false
 	}
-	return p, true
+	return b.via(e, tgt, p, rng), true
 }
 
 func (b *Brain) decay(e *entity.Entity, now num.Millis) {
