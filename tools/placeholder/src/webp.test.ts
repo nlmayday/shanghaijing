@@ -89,6 +89,21 @@ describe("素材管线配置 data/assets/pipeline.yaml", () => {
     expect(edge("DECOR")).toBe(512);
   });
 
+  it("never downscales grid textures (atlas, tileset): cells must stay 512 px", () => {
+    // 地表图集按格取图（5×2 格、每格 512 像素 = 2560×1024）；缩放会让客户端按格取到图外。
+    const edge = (type: string): number => config.profiles[config.byAssetType[type]!]!.maxEdge;
+    for (const type of ["ATLAS", "GROUND", "SPRITE", "TILESET"]) {
+      expect(edge(type), type).toBeGreaterThanOrEqual(4096);
+    }
+  });
+
+  it("keeps a grid texture's size when converting (atlas before = after)", () => {
+    const profile = config.profiles[config.byAssetType["ATLAS"]!]!;
+    const out = toWebp(image(2560, 1024), profile);
+    expect([out.width, out.height]).toEqual([2560, 1024]);
+    expect(webpInfo(out.data)).toMatchObject({ width: 2560, height: 1024 });
+  });
+
   it("states a reason for every PNG exception", () => {
     for (const e of config.keepPng) expect(e.reason.length, e.id).toBeGreaterThan(0);
   });

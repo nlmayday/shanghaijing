@@ -20,7 +20,21 @@ profiles:
     quality: 82
     alpha_quality: 95
     method: 6
-  # 地表、地标、地表图集：1024。
+  # 按格取图的贴图（地表图集）：不缩放，每格保持原尺寸（512 像素），只转 WebP。
+  # 4096 是安全上限，现有图集 2560×1024 不会被缩；缩放会让客户端按格取到图外。
+  grid:
+    max_edge: 4096
+    mode: lossy
+    quality: 85
+    alpha_quality: 95
+    method: 6
+  # 按格取图的像素图块表：不缩放，无损。
+  grid_pixel:
+    max_edge: 4096
+    mode: lossless
+    quality: 80
+    method: 6
+  # 地表、地标：1024。
   scene:
     max_edge: 1024
     mode: lossy
@@ -46,14 +60,14 @@ asset_types:
   ILLUST: background
   ART: background
   PORTRAIT: portrait
-  GROUND: scene
+  GROUND: grid
   LANDMARK: scene
-  ATLAS: scene
+  ATLAS: grid
   ICON: small
   EMBLEM: small
   DECOR: small
-  SPRITE: pixel
-  TILESET: pixel
+  SPRITE: grid_pixel
+  TILESET: grid_pixel
 
 # 必须保留 PNG 的资源：每项写资源 ID 和原因。目前没有。
 # （flare/ 下的精灵表和图块表由 tools/assetpack 生成，本来就是 WebP，清单里引用的是 JSON，不在此列。）
