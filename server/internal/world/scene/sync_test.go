@@ -17,18 +17,34 @@ import (
 )
 
 // frames records every frame sent.
-type frames struct{ list []*pb.Envelope }
+type frames struct {
+	list  []*pb.Envelope
+	conns []port.ConnID // the connection of each frame in list
+}
 
-func (f *frames) Send(_ port.ConnID, out port.Outbound) error {
+func (f *frames) Send(c port.ConnID, out port.Outbound) error {
 	f.list = append(f.list, out.Envelope)
+	f.conns = append(f.conns, c)
 	return nil
 }
 func (f *frames) Disconnect(port.ConnID, pb.ErrorCode, string) {}
 
 func (f *frames) take() []*pb.Envelope {
 	l := f.list
-	f.list = nil
+	f.list, f.conns = nil, nil
 	return l
+}
+
+// takeFor returns the frames sent to connection c and drops them all.
+func (f *frames) takeFor(c port.ConnID) []*pb.Envelope {
+	var out []*pb.Envelope
+	for i, env := range f.list {
+		if f.conns[i] == c {
+			out = append(out, env)
+		}
+	}
+	f.list, f.conns = nil, nil
+	return out
 }
 
 // The sync phase sends the snapshot first, then tick updates carrying the
