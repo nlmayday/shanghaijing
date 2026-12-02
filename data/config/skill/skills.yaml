@@ -28,6 +28,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_a0.name
   desc_key: loc.skill.qmj_a0.desc
+  effect_summary_key: loc.skill.qmj_a0.effect
   icon_id: SKL_QMJA0_DEFAULT_ICON_V001
   route: null
   unlock_node: 1
@@ -91,6 +92,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_a1.name
   desc_key: loc.skill.qmj_a1.desc
+  effect_summary_key: loc.skill.qmj_a1.effect
   icon_id: SKL_QMJA1_DEFAULT_ICON_V001
   route: null
   unlock_node: 1
@@ -153,6 +155,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_a2.name
   desc_key: loc.skill.qmj_a2.desc
+  effect_summary_key: loc.skill.qmj_a2.effect
   icon_id: SKL_QMJA2_DEFAULT_ICON_V001
   route: null
   unlock_node: 2
@@ -217,6 +220,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_a3.name
   desc_key: loc.skill.qmj_a3.desc
+  effect_summary_key: loc.skill.qmj_a3.effect
   icon_id: SKL_QMJA3_DEFAULT_ICON_V001
   route: null
   unlock_node: 3
@@ -280,6 +284,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_s1.name
   desc_key: loc.skill.qmj_s1.desc
+  effect_summary_key: loc.skill.qmj_s1.effect
   icon_id: SKL_QMJS1_DEFAULT_ICON_V001
   route: qmj_sha
   unlock_node: 3
@@ -343,6 +348,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_s2.name
   desc_key: loc.skill.qmj_s2.desc
+  effect_summary_key: loc.skill.qmj_s2.effect
   icon_id: SKL_QMJS2_DEFAULT_ICON_V001
   route: qmj_sha
   unlock_node: 5
@@ -406,6 +412,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_q1.name
   desc_key: loc.skill.qmj_q1.desc
+  effect_summary_key: loc.skill.qmj_q1.effect
   icon_id: SKL_QMJQ1_DEFAULT_ICON_V001
   route: qmj_qing
   unlock_node: 3
@@ -469,6 +476,7 @@ rows:
   soul_owner: null
   name_key: loc.skill.qmj_q2.name
   desc_key: loc.skill.qmj_q2.desc
+  effect_summary_key: loc.skill.qmj_q2.effect
   icon_id: SKL_QMJQ2_DEFAULT_ICON_V001
   route: qmj_qing
   unlock_node: 5

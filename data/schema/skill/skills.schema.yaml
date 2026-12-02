@@ -40,6 +40,12 @@ properties:
     x-target: soul/soul_species
   name_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
   desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  # 附加效果摘要文案键（技能详情，试玩反馈；SkillDisplay.effect_summary_key）：技能提示里“附加效果”一行。
+  # 可选；省略或 null 表示没有附加效果摘要。技能描述沿用 desc_key（SkillDisplay.description_key）。
+  effect_summary_key:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/key}
   icon_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
   # route＝功法（02_requirements/04§1“功法：同一门派内的两条战斗路线”）；普攻、核心主动、怪物与神通为 null。
   route:
