@@ -45,5 +45,9 @@ func displayOf(c skill.Contract, row map[string]any) (*pb.SkillDisplay, error) {
 		AimKind: aim, Movement: mv, RangeMm: uint32(c.Range),
 		Shape: pb.ShapeKind(shape), RadiusMm: uint32(c.Radius), LengthMm: uint32(c.Length), WidthMm: uint32(c.Width),
 		AngleMdeg: uint32(c.AngleDeg) * mdegPerDeg, ResourceId: c.ResourceID, Cost: c.Cost, CooldownMs: uint32(c.Cooldown),
+		// 技能详情 15–18: text keys from the row, damage type and windup
+		// from the contract; damage_min/max are the caster's (displayFor).
+		DescriptionKey: str(row["desc_key"]), DamageType: c.DamageType, WindupMs: uint32(c.Windup),
+		EffectSummaryKey: str(row["effect_summary_key"]),
 	}, nil
 }

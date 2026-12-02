@@ -15,6 +15,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
@@ -62,6 +63,12 @@ type Entry struct {
 	Effects []string
 	// Heavy: the row carries HeavyTag; its hits are heavy (P1-S07).
 	Heavy bool
+	// HitCoefficient and HitFlat are the row's own per-hit direct damage
+	// terms (coefficient_fp, flat_value) before the timeline contract folds
+	// field ticks and repeated strikes in: the single hit of the tooltip
+	// forecast (SkillDisplay.damage_min/max).
+	HitCoefficient num.RatioFP
+	HitFlat        int64
 }
 
 // Book is the skill table of a map: entries by skill ID and the sect
@@ -91,8 +98,10 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 	bk := &Book{entries: map[build.SkillID]*Entry{}, basics: map[build.ClassID]build.SkillID{},
 		skill: b.Skill.Params, combat: b.Combat.Params, realm: b.Realm.Params, kit: kit}
 	contracts := map[build.SkillID]skill.Contract{}
+	bound := map[build.SkillID]skill.Contract{}
 	for _, c := range b.Skill.Params.Skills {
 		contracts[c.SkillID] = kit.Contract(c)
+		bound[c.SkillID] = c
 	}
 	for _, mk := range kit.Manuals {
 		for id, c := range mk.Skills {
@@ -130,6 +139,10 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 			// The basic attack's button shows its interval at no attack
 			// speed (P1-S07); CooldownSync carries each actual one.
 			e.Display.CooldownMs = uint32(skill.BasicInterval(bk.skill, c.Cooldown, 0, 0))
+		}
+		e.HitCoefficient, e.HitFlat = c.Coefficient, c.FlatValue
+		if raw, ok := bound[id]; ok {
+			e.HitCoefficient, e.HitFlat = raw.Coefficient, raw.FlatValue
 		}
 		e.ProjectileSpeed = projectileSpeed(c.Collision, row)
 		e.Behavior, e.Movement, e.Effects = str(row["behavior_id"]), str(row["movement_rule"]), appliedEffects(row)

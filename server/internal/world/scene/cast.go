@@ -3,6 +3,8 @@ package scene
 import (
 	"slices"
 
+	"google.golang.org/protobuf/proto"
+
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -177,7 +179,9 @@ func sameView(a, b *pb.SelfSkillsChanged) bool {
 		return false
 	}
 	for i := range a.Skills {
-		if a.Skills[i] != b.Skills[i] {
+		// Displays carrying a damage range are per-player copies: compare
+		// by value (a shared display compares equal to itself at once).
+		if a.Skills[i] != b.Skills[i] && !proto.Equal(a.Skills[i], b.Skills[i]) {
 			return false
 		}
 	}

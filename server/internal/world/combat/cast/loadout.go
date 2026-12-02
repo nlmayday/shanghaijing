@@ -142,13 +142,14 @@ func (m *Machine) UnlockedSkills(w World, e *entity.Entity) []build.SkillID {
 	return out
 }
 
-// Displays are e's SkillDisplay rows (shared messages, read only): basic
-// attack, the bar in slot order, then the other unlocked skills.
+// Displays are e's SkillDisplay rows (read only; shared messages except
+// the ones carrying e's damage range): basic attack, the bar in slot
+// order, then the other unlocked skills.
 func (m *Machine) Displays(w World, e *entity.Entity) []*pb.SkillDisplay {
 	var out []*pb.SkillDisplay
 	add := func(id build.SkillID) {
 		if en, ok := m.book.Entry(id); ok {
-			out = append(out, en.Display)
+			out = append(out, m.displayFor(e, en))
 		}
 	}
 	add(e.Skills.Basic)
