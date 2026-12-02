@@ -7,9 +7,10 @@ test.use({ baseURL: webBaseURL() });
 const CONTROLS = ["button", "panel", "item-slot", "toast", "confirm", "tabs", "progress"] as const;
 const MIN_STATES = 5;
 
+// PC 优先（d73c6a69）：样张页只有 1280×720 与 1920×1080 两档；844×390 留到 P9 手机适配。
 const VIEWPORTS = [
-  { name: "844×390", size: { width: 844, height: 390 }, mode: "mobile" },
   { name: "1280×720", size: { width: 1280, height: 720 }, mode: "pc" },
+  { name: "1920×1080", size: { width: 1920, height: 1080 }, mode: "pc-1080" },
 ] as const;
 
 for (const vp of VIEWPORTS) {
