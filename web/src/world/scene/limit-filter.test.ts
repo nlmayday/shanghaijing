@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { worldToScreen } from "../projection";
-import { limitFilter, veilRings } from "./limit-filter";
+import { followCamera, limitFilter, veilRings } from "./limit-filter";
 import { visibleGroundLoot, type GroundLoot } from "./loot-labels";
 
 // 大屏规则（用户 2026-12-02）：比 1920×1080 大的窗口，人物与场景不放大；1920×1080 视野以外画遮罩，
@@ -67,5 +67,33 @@ describe("遮罩：从上限框边缘向外渐暗", () => {
     for (let i = 1; i < rings.length - 1; i += 1) expect(rings[i]!.alpha).toBeGreaterThan(rings[i - 1]!.alpha);
     const last = rings[rings.length - 1]!;
     expect(last.outer).toEqual({ x: 0, y: 0, w: 2560, h: 1440 });
+  });
+});
+
+// 总指挥 2026-12-02（用户截图 2000×1217）：比 16:9 更方的窗口里本人跑到右下角、左边一大片遮罩。
+// 规则：镜头始终以本人为中心（不再按地图边夹住），遮罩以本人为中心的上限框外圈对称画。
+describe.each([
+  { w: 2000, h: 1217 },
+  { w: 1600, h: 1200 },
+  { w: 1440, h: 900 },
+])("比 16:9 更方的窗口 $w×$h", ({ w, h }) => {
+  it("遮罩的内框（上限框）在窗口正中，上下、左右对称", () => {
+    const rings = veilRings(w, h);
+    for (const r of rings) {
+      expect(r.inner.x * 2 + r.inner.w).toBeCloseTo(w, 6);
+      expect(r.inner.y * 2 + r.inner.h).toBeCloseTo(h, 6);
+    }
+  });
+
+  it("上限框过滤以镜头（即本人）为中心：本人脚下一定在框内", () => {
+    const me = worldToScreen({ x: 3, y: 2 });
+    expect(limitFilter(me, w, h)(me)).toBe(true);
+  });
+});
+
+describe("镜头始终以本人为中心", () => {
+  it("本人站在地图角上：镜头仍在本人身上，不被地图边夹住", () => {
+    expect(followCamera({ x: 1, y: 2 })).toEqual({ x: 1, y: 2 });
+    expect(followCamera({ x: 0, y: 0 })).toEqual({ x: 0, y: 0 });
   });
 });

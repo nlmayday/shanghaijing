@@ -56,3 +56,11 @@ export function veilRings(windowW: number, windowH: number): readonly VeilRing[]
   rings.push({ outer: { x: 0, y: 0, w: windowW, h: windowH }, inner: inflate(inner, cfg.featherPx, windowW, windowH), alpha: cfg.maxAlpha });
   return rings;
 }
+
+/**
+ * 镜头跟随：始终以本人为中心，不按地图边夹住（总指挥 2026-12-02，用户截图里本人在地图角上时被挤到画面右下角）。
+ * 地图外的区域画底色，和传统 PC 刷怪 MMO 一样；遮罩与实体过滤都以镜头为中心，所以也以本人为中心。
+ */
+export function followCamera(target: { readonly x: number; readonly y: number }): { x: number; y: number } {
+  return { x: target.x, y: target.y };
+}
