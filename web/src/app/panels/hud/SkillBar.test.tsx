@@ -311,6 +311,14 @@ describe("技能栏悬停提示（P1-C19）", () => {
     expect(row("cost")).toContain(th("loc.ui.hud.skill.tip.free"));
     expect(row("range")).toContain(th("loc.ui.hud.skill.tip.self_range"));
     expect(screen.queryByTestId("skill-tip-damage")).toBeNull();
+    // 伤害类型为空串＝不造成伤害的技能：伤害类型行也隐藏（后端答复 2026-12-02）。
+    expect(screen.queryByTestId("skill-tip-damage_type")).toBeNull();
+  });
+
+  it("伤害类型是没见过的新取值：按通用文案“伤害”显示，不报错", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ tip: { ...FULL_TIP, damageType: "SOMETHING_NEW" } })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    expect(row("damage_type")).toBe(th("loc.ui.hud.skill.tip.damage_type") + th("loc.ui.hud.skill.tip.dtype_other"));
   });
 
   it("基础冷却为 0 也写出来（0 秒）", () => {

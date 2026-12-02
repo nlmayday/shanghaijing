@@ -29,20 +29,25 @@ function castText(windupMs: number | null): string {
   return windupMs === 0 ? th("loc.ui.hud.skill.tip.instant") : seconds(windupMs);
 }
 
-function damageTypeText(raw: string | null): string {
+/** 伤害类型（后端答复 2026-12-02）：认识的取值用专门文案，开放字符串里新出现的取值回退为“伤害”；服务端没有数据时“—”。 */
+function damageTypeText(skill: HudSkill): string {
+  const raw = skill.tip.damageType;
+  if (!skill.tip.known || raw === null) return NONE();
   if (raw === "DIRECT") return th("loc.ui.hud.skill.tip.dtype_direct");
   if (raw === "PERSISTENT") return th("loc.ui.hud.skill.tip.dtype_persistent");
-  return NONE();
+  return th("loc.ui.hud.skill.tip.dtype_other");
 }
 
 function rowsOf(skill: HudSkill): readonly (readonly [TipRow, string])[] {
-  return [
+  const rows: (readonly [TipRow, string])[] = [
     ["cost", costText(skill)],
     ["cooldown", skill.tip.known ? seconds(skill.baseCooldownMs) : NONE()],
     ["range", rangeText(skill.rangeM)],
     ["cast", castText(skill.tip.windupMs)],
-    ["damage_type", damageTypeText(skill.tip.damageType)],
   ];
+  // 伤害类型为空串＝不造成伤害的技能，整行隐藏；没有显示数据时仍显示一行“—”。
+  if (!skill.tip.known || skill.tip.damageType !== null) rows.push(["damage_type", damageTypeText(skill)]);
+  return rows;
 }
 
 /**
