@@ -315,7 +315,7 @@ load-p1: ## 负载观察（P1-D13）：开发机上跑 N（默认 100）个机�
 		$${LOAD_SERVER_METRICS:+-server $$LOAD_SERVER_METRICS} $$(test -f $(REPORTS)/bench.txt && echo -bench ../$(REPORTS)/bench.txt) \
 		-out ../$(REPORTS)/load-p1.md -json ../$(REPORTS)/load-p1.json && exit $$rc
 
-bot-provision: ## 机器人账号池补到 N 个（默认 100）：按每 IP 每小时注册上限节流，每个账号建好角色
+bot-provision: ## 机器人账号池补到 N 个（默认 100）：只走 GM 批量建号（需环境变量 SHJ_GM_KEY，不回退到玩家注册，P2-B17），每个账号建好角色
 	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
 	go -C $(GO_DIR) run ./cmd/shj-bot provision -accounts '$(BOT_ACCOUNTS)' -n $${N:-100}
 

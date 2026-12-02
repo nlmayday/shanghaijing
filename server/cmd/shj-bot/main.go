@@ -3,7 +3,7 @@
 // report (shj-bot report, P1-D13).
 //
 //	shj-bot run       -n 100 -duration 10m -behavior hunt -out run.json
-//	shj-bot provision -n 100     register bot accounts into the pool, paced
+//	shj-bot provision -n 100     create bot accounts into the pool through GM (needs SHJ_GM_KEY)
 //	                             by the per-IP registration limit
 //	shj-bot report    -run run.json -server server.json -out report.md
 //
