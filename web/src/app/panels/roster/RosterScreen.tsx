@@ -5,6 +5,7 @@ import { trd } from "../../../i18n/role-delete";
 import type { AccountError, RosterState } from "../../../state/account";
 import { Button, Frame, StateView } from "../../../ui";
 import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
+import { motionAttrs, useMotionState } from "../../account/useMotionState";
 import type { RoleCommand, RoleLifecycle } from "./role-delete-model";
 import { EmptySlotRow, RoleRow } from "./RoleList";
 import { RoleInfo } from "./RoleInfo";
@@ -157,6 +158,7 @@ function RosterFooter(p: FooterProps): ReactElement {
 // UI-ROLE-001 角色选择：中间大幅展示所选角色，右侧列表（含空槽），底部居中“进入游戏”。
 export function RosterScreen(props: RosterScreenProps): ReactElement {
   const { roster, selectingId, enterFailure, lifecycle } = props;
+  const motion = useMotionState();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const characters = roster.status === "ready" ? roster.characters : [];
   const selected = characters.find((c) => c.characterId === pickedId) ?? latest(characters);
@@ -194,8 +196,8 @@ export function RosterScreen(props: RosterScreenProps): ReactElement {
   const failure = enterFailure !== null && enterFailure.characterId === selectedId ? enterFailure.error : null;
   const freeSlots = roster.status === "ready" ? Math.max(0, roster.slotCount - roster.characters.length) : 0;
   return (
-    <main className="role-screen" data-screen={ROSTER_SCREEN_ID}>
-      <KeyArtBackdrop variant="dim" />
+    <main className="role-screen" data-screen={ROSTER_SCREEN_ID} {...motionAttrs(motion)}>
+      <KeyArtBackdrop variant="dim" motion={motion} />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.title")}</h1>
       </header>

@@ -19,6 +19,8 @@ import { browserStorage, clearRememberedAccount, readRememberedAccount, writeRem
 import { ServerPicker } from "./ServerPicker";
 import { LoginForm, type AuthMode, type LoginSubmit } from "./LoginForm";
 import { useFitScale } from "./useFitScale";
+import { LogoSweep } from "./Ambience";
+import { motionAttrs, useMotionState } from "./useMotionState";
 import "./account.css";
 
 export const LOGIN_SCREEN_ID = "UI-ACC-002";
@@ -74,6 +76,7 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
   const [registeredNotice, setRegisteredNotice] = useState(false);
   const opened = useRef(now());
   const groupRef = useRef<HTMLDivElement>(null);
+  const motion = useMotionState();
   useFitScale(groupRef);
 
   useEffect(() => {
@@ -136,10 +139,10 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
   const title = mode === "login" ? t("loc.ui.login.panel_login") : t("loc.ui.login.panel_register");
 
   return (
-    <main className="acct-screen acct-screen--group" data-screen={LOGIN_SCREEN_ID} data-mode={mode}>
-      <KeyArtBackdrop variant="full" />
+    <main className="acct-screen acct-screen--group" data-screen={LOGIN_SCREEN_ID} data-mode={mode} {...motionAttrs(motion)}>
+      <KeyArtBackdrop variant="full" motion={motion} />
       <div className="acct-group" ref={groupRef}>
-        <AccountBrand />
+        <AccountBrand sweep={motion.motion ? <LogoSweep paused={motion.paused} /> : null} />
         <Frame variant="login" className="acct-card" data-mode={mode}>
           {mode === "register" ? <h2 className="acct-card__title">{title}</h2> : null}
           <LoginForm

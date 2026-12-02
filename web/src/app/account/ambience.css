@@ -1,0 +1,373 @@
+/* 登录、选角、建角的动态氛围。只动 transform 与 opacity；颜色全在 tokens 的 --amb-*；参数由 ambience-config.json 以内联变量给出。
+ * 开关与暂停由屏幕根节点的 data-motion / data-paused 控制：关时不渲染氛围层，面板与按钮的动画也不挂；暂停时全部动画暂停。 */
+.amb {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.amb[data-paused="true"] *,
+[data-paused="true"] .amb-sweep__band {
+  animation-play-state: paused !important;
+}
+
+/* 雾带：宽度是屏幕的两倍，平移半个宽度刚好循环。 */
+.amb__mist {
+  position: absolute;
+  bottom: var(--amb-bottom);
+  left: 0;
+  width: 200%;
+  height: var(--amb-h);
+  background: var(--grad-amb-mist);
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+  opacity: var(--amb-op);
+  will-change: transform;
+  animation: amb-drift var(--amb-period) linear infinite;
+}
+
+.amb__mist[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+@keyframes amb-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* 灵光粒子：从起点向上飘、缓慢左右偏、闪烁、淡出。 */
+.amb__spark {
+  position: absolute;
+  width: var(--amb-size);
+  height: var(--amb-size);
+  border-radius: 50%;
+  background: var(--grad-amb-spark);
+  opacity: 0;
+  animation: amb-rise var(--amb-dur) ease-in-out var(--amb-delay) infinite;
+}
+
+.amb__spark[data-gold="true"] {
+  background: var(--grad-amb-spark-gold);
+}
+
+@keyframes amb-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+
+  15% {
+    opacity: 0.95;
+  }
+
+  35% {
+    opacity: 0.45;
+  }
+
+  55% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--amb-drift), calc(-1 * var(--amb-rise)), 0);
+  }
+}
+
+/* 流星：细长渐变线，带拖尾，沿斜线划过；每次出现由脚本换一个起点。 */
+.amb__meteor {
+  position: absolute;
+  width: var(--amb-len);
+  height: calc(2 * var(--u));
+  border-radius: 50%;
+  background: var(--grad-amb-meteor);
+  opacity: 0;
+  transform-origin: 100% 50%;
+  animation: amb-meteor var(--amb-dur) ease-in forwards;
+}
+
+@keyframes amb-meteor {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--amb-angle)) translate3d(-60%, 0, 0);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--amb-angle)) translate3d(160%, 0, 0);
+  }
+}
+
+/* 玉碑微光：一层很淡的青光呼吸。 */
+.amb__jade {
+  position: absolute;
+  background: var(--grad-amb-jade);
+  opacity: 0.35;
+  animation: amb-breathe var(--amb-period) ease-in-out infinite alternate;
+}
+
+@keyframes amb-breathe {
+  from {
+    opacity: 0.2;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 0.8;
+    transform: scale(1.04);
+  }
+}
+
+/* 标志扫光：用标志图当遮罩，亮带斜着掠过。 */
+.amb-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: var(--amb-mask);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: var(--amb-mask);
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.amb-sweep__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  background: var(--grad-amb-sweep);
+  opacity: 0;
+  animation: amb-sweep var(--amb-dur) linear forwards;
+}
+
+@keyframes amb-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  10%,
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(170%, 0, 0);
+  }
+}
+
+.acct-brand__mark {
+  position: relative;
+}
+
+/* 樱花花瓣：椭圆加旋转，缓慢飘落。 */
+.amb__petal {
+  position: absolute;
+  top: calc(-4 * var(--u));
+  width: var(--amb-size);
+  height: calc(var(--amb-size) * 0.6);
+  border-radius: 100% 0;
+  background: var(--grad-amb-petal);
+  opacity: 0;
+  animation: amb-fall var(--amb-dur) linear var(--amb-delay) infinite;
+}
+
+@keyframes amb-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  50% {
+    transform: translate3d(calc(var(--amb-drift) * 0.3), calc(var(--amb-fall) * 0.5), 0) rotate(calc(var(--amb-spin) * 0.5));
+  }
+
+  90% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--amb-drift), var(--amb-fall), 0) rotate(var(--amb-spin));
+  }
+}
+
+/* 灯笼光晕：微微闪动。 */
+.amb__lantern {
+  position: absolute;
+  aspect-ratio: 1;
+  background: var(--grad-amb-lantern);
+  animation: amb-flicker var(--amb-period) ease-in-out infinite;
+}
+
+@keyframes amb-flicker {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+
+  22% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+
+  47% {
+    opacity: 0.6;
+    transform: scale(0.97);
+  }
+
+  71% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+/* 登录面板：首次进入淡入并上浮；主按钮悬停金边流光。 */
+.acct-screen[data-motion="on"] .acct-card {
+  animation: amb-panel-in var(--amb-panel-dur) var(--ease-out) both;
+}
+
+@keyframes amb-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--amb-panel-rise), 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.acct-screen[data-motion="on"] .acct-form .ui-button--hero {
+  overflow: hidden;
+}
+
+.acct-screen[data-motion="on"] .acct-form .ui-button--hero[data-state="idle"]::after {
+  position: absolute;
+  inset: 0;
+  background: var(--grad-amb-btn-flow);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-100%, 0, 0);
+}
+
+.acct-screen[data-motion="on"] .acct-form .ui-button--hero[data-state="idle"]:hover::after {
+  animation: amb-btn-flow 1100ms ease-in-out infinite;
+}
+
+@keyframes amb-btn-flow {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* 选角、建角：脚下光晕呼吸；切换角色或门派时立绘淡入并轻微位移。 */
+.role-screen[data-motion="on"] .role-showcase__ground {
+  animation: amb-foot-breathe var(--amb-foot-period) ease-in-out infinite alternate;
+}
+
+.create-screen[data-motion="on"] .create-showcase::after {
+  position: absolute;
+  bottom: calc(96 * var(--u));
+  left: 50%;
+  width: 56%;
+  height: calc(56 * var(--u));
+  margin-left: -28%;
+  background: var(--grad-amb-foot);
+  content: "";
+  pointer-events: none;
+  animation: amb-foot-breathe-plain var(--amb-foot-period) ease-in-out infinite alternate;
+}
+
+@keyframes amb-foot-breathe {
+  from {
+    opacity: 0.5;
+    transform: translateX(-50%) scale(0.94);
+  }
+
+  to {
+    opacity: 0.9;
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@keyframes amb-foot-breathe-plain {
+  from {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+.role-screen[data-motion="on"] .role-showcase__art .ui-art__img,
+.create-screen[data-motion="on"] .create-showcase__art .ui-art__img {
+  animation: amb-portrait-in var(--amb-portrait-dur) var(--ease-out) both;
+}
+
+@keyframes amb-portrait-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--amb-portrait-shift), 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+[data-paused="true"] .ui-button--hero::after,
+[data-paused="true"] .acct-card,
+[data-paused="true"] .role-showcase__ground,
+[data-paused="true"] .create-showcase::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amb,
+  .amb-sweep {
+    display: none;
+  }
+
+  .acct-card,
+  .role-showcase__ground,
+  .create-showcase::after,
+  .ui-button--hero::after {
+    animation: none !important;
+  }
+}

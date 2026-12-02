@@ -83,6 +83,19 @@
   --grad-moon: radial-gradient(circle, #fbf3dc 0%, #eadcb2 18%, #d8c896 23%, rgb(240 226 184 / 16%) 25%, rgb(240 226 184 / 5%) 45%, transparent 70%);
   --grad-mountain-mid: linear-gradient(180deg, rgb(36 64 62 / 90%) 0%, rgb(14 22 22 / 95%) 100%);
   --grad-mist-band: linear-gradient(180deg, transparent 0%, rgb(150 190 180 / 9%) 50%, transparent 100%);
+  /* 动态氛围（登录、选角、建角）：雾带每块里有两团雾，左右同形，平移半个宽度刚好接上。 */
+  --grad-amb-mist:
+    radial-gradient(ellipse 30% 70% at 25% 55%, rgb(170 205 196 / 22%) 0%, transparent 100%),
+    radial-gradient(ellipse 24% 60% at 75% 45%, rgb(150 190 180 / 18%) 0%, transparent 100%);
+  --grad-amb-jade: radial-gradient(ellipse at center, rgb(95 184 176 / 30%) 0%, rgb(95 184 176 / 10%) 45%, transparent 70%);
+  --grad-amb-spark: radial-gradient(circle, #d8f4ec 0%, rgb(143 211 200 / 60%) 38%, transparent 70%);
+  --grad-amb-spark-gold: radial-gradient(circle, #fff1c8 0%, rgb(236 208 140 / 60%) 38%, transparent 70%);
+  --grad-amb-meteor: linear-gradient(90deg, transparent 0%, rgb(143 211 200 / 30%) 60%, #fff6dc 100%);
+  --grad-amb-sweep: linear-gradient(100deg, transparent 38%, rgb(255 252 240 / 95%) 50%, transparent 62%);
+  --grad-amb-btn-flow: linear-gradient(110deg, transparent 30%, rgb(236 208 140 / 55%) 50%, transparent 70%);
+  --grad-amb-petal: radial-gradient(ellipse at 30% 30%, #f9dde3 0%, #e9aebb 60%, #cf8597 100%);
+  --grad-amb-lantern: radial-gradient(circle, rgb(255 196 120 / 60%) 0%, rgb(255 160 80 / 22%) 38%, transparent 70%);
+  --grad-amb-foot: radial-gradient(ellipse at center, rgb(120 210 196 / 34%) 0%, transparent 68%);
   /* 云纹：错位的同心半圆（如意云的简化），极淡，只增加底面质感。 */
   --pattern-cloud:
     radial-gradient(circle at 50% 100%, transparent 38%, rgb(201 164 92 / 4%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 4%) 60%, transparent 64%),

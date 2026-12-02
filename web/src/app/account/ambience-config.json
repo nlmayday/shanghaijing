@@ -1,0 +1,53 @@
+{
+  "note": "登录、选角、建角的动态氛围参数（客户端表现配置，不是玩法数值）。位置与大小用百分比，颜色全部在 tokens.css 的 --amb-* 变量里；只动 transform 与 opacity。",
+  "placeholder": true,
+  "storageKey": "shj.settings.device",
+  "settingId": "ui_motion",
+  "login": {
+    "mist": [
+      { "bottomPct": 2, "heightPct": 34, "periodS": 90, "opacity": 0.55, "reverse": false },
+      { "bottomPct": 14, "heightPct": 26, "periodS": 62, "opacity": 0.4, "reverse": true },
+      { "bottomPct": 26, "heightPct": 20, "periodS": 44, "opacity": 0.3, "reverse": false }
+    ],
+    "particles": {
+      "count": 28,
+      "seed": 20261202,
+      "zone": { "leftPct": 50, "rightPct": 96, "topPct": 40, "bottomPct": 92 },
+      "riseVh": [18, 34],
+      "driftVw": [-2, 2],
+      "durationS": [9, 17],
+      "sizeU": [5, 10],
+      "goldShare": 0.35
+    },
+    "meteor": {
+      "minIntervalS": 8,
+      "maxIntervalS": 15,
+      "durationMs": 800,
+      "zone": { "leftPct": 6, "rightPct": 46, "topPct": 4, "bottomPct": 24 },
+      "angleDeg": 24,
+      "lengthVw": 11
+    },
+    "jade": { "leftPct": 79, "topPct": 22, "widthPct": 17, "heightPct": 48, "periodS": 5 },
+    "logoSweep": { "minIntervalS": 6, "maxIntervalS": 10, "durationMs": 1400 },
+    "panelIn": { "durationMs": 700, "riseU": 12 }
+  },
+  "roster": {
+    "petals": {
+      "count": 12,
+      "seed": 20261203,
+      "zone": { "leftPct": 0, "rightPct": 100 },
+      "fallVh": [110, 120],
+      "driftVw": [-8, 8],
+      "durationS": [14, 26],
+      "sizeU": [8, 14],
+      "spinDeg": [180, 540]
+    },
+    "lantern": { "leftPct": 10, "topPct": 3, "sizePct": 14, "periodS": 3.2 },
+    "mist": [
+      { "bottomPct": 6, "heightPct": 30, "periodS": 100, "opacity": 0.4, "reverse": false },
+      { "bottomPct": 18, "heightPct": 22, "periodS": 70, "opacity": 0.28, "reverse": true }
+    ],
+    "footGlowPeriodS": 6,
+    "portraitIn": { "durationMs": 520, "shiftU": 14 }
+  }
+}
