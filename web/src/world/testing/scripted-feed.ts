@@ -54,6 +54,9 @@ const DUMMY_OFFSETS: readonly { readonly dx: number; readonly dy: number }[] = [
   { dx: 6, dy: 0 },
 ];
 
+/** 贴身示例（#/dev/fx?stack=1）：第一只木桩贴在自己身边，两块名字条重叠被错开，用来看伤害数字是否越过名字条簇。 */
+const CLOSE_DUMMY_OFFSET = { dx: 0.5, dy: 0 };
+
 interface PlaygroundSkill {
   readonly id: string;
   readonly shape: string;
@@ -82,12 +85,13 @@ function insideSector(o: { x: number; y: number }, p: Dummy, radius: number, ang
   return off <= angleDeg / 2;
 }
 
-export function createScriptedFeed(bake: BakedMap): ScriptedFeed {
+export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?: boolean } = {}): ScriptedFeed {
   const store = createDefaultWorldStore();
   const listeners = new Set<(m: DownlinkMessage) => void>();
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
   const origin = { x: spawn.xMm / MM_PER_M, y: spawn.yMm / MM_PER_M };
-  const dummies: Dummy[] = DUMMY_OFFSETS.map((o, i) => ({ id: 2001n + BigInt(i), x: origin.x + o.dx, y: origin.y + o.dy, hp: DUMMY_HP }));
+  const dummyOffsets = opts.closeDummy === true ? [CLOSE_DUMMY_OFFSET, ...DUMMY_OFFSETS.slice(1)] : DUMMY_OFFSETS;
+  const dummies: Dummy[] = dummyOffsets.map((o, i) => ({ id: 2001n + BigInt(i), x: origin.x + o.dx, y: origin.y + o.dy, hp: DUMMY_HP }));
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let tick = 1;
   let rootId = 100n;

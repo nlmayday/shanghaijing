@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, staggerPlates, uiScaleFor } from "./overhead-layout";
+import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, plateClusterRaise, staggerPlates, uiScaleFor } from "./overhead-layout";
 
 const cfg = config.damageNumbers;
 
@@ -103,5 +103,81 @@ describe("头顶名字条错开（贴身打怪时角色与怪的名字条重叠�
   it("界面系数：名字条按屏幕像素固定大小，世界像素里的尺寸与错开量乘界面系数", () => {
     const out = staggerPlates([plate(1n, 0, 0, 1), plate(2n, 0, 0, 2)], 0.5);
     expect(out.get(2n)).toBeCloseTo(-H * 0.5, 6);
+  });
+});
+
+describe("伤害数字从名字条簇最上沿起跳", () => {
+  const H = config.plateHeightPx;
+  const plate = (id: bigint, x: number, y: number, priority: number) => ({ id, x, y, priority });
+  const raiseOf = (plates: ReturnType<typeof plate>[], ui = 1) => plateClusterRaise(plates, staggerPlates(plates, ui), ui);
+
+  it("单独一块名字条：抬高量为 0，起点与原算法一致", () => {
+    const raise = raiseOf([plate(1n, 0, 0, 1)]);
+    expect(raise.get(1n) ?? 0).toBe(0);
+    expect(floaterOriginY(300, 1, BODY_HEIGHT_PX + (raise.get(1n) ?? 0))).toBe(floaterOriginY(300, 1));
+  });
+
+  it("互不重叠的两块各自独立，都不抬高", () => {
+    const raise = raiseOf([plate(1n, 0, 0, 1), plate(2n, 500, 0, 2)]);
+    expect(raise.get(1n)).toBe(0);
+    expect(raise.get(2n)).toBe(0);
+  });
+
+  it("两块叠在一起：留在原位的目标（怪物）起点在被抬上去的那块（角色）之上", () => {
+    // 怪物被选中留原位，角色被抬一个名字条高。
+    const plates = [plate(7n, 0, 0, 0), plate(1n, 3, 0, 1)];
+    const lifts = staggerPlates(plates, 1);
+    const raise = plateClusterRaise(plates, lifts, 1);
+    expect(lifts.get(1n)).toBeLessThan(0);
+    expect(raise.get(7n)).toBeCloseTo(H, 6);
+    expect(raise.get(1n) ?? 0).toBe(0);
+    // 起点（世界 y，向下为正）不低于被抬上去那块的顶边：怪物脚底 y=0 时名字条底边 y=0，角色那块顶边 = lift - H。
+    const monsterOrigin = floaterOriginY(0, 1, BODY_HEIGHT_PX + (raise.get(7n) ?? 0));
+    expect(monsterOrigin).toBeLessThan(floaterOriginY(0, 1));
+    expect(monsterOrigin).toBeCloseTo(floaterOriginY(0, 1) - H, 6);
+  });
+
+  it("错开后上下之间留有不足一个名字条高的缝（原位高低不同）：仍算同一簇，起点越过上面那块", () => {
+    const plates = [plate(7n, 0, 0, 0), plate(1n, 3, 10, 1)];
+    const lifts = staggerPlates(plates, 1);
+    const raise = plateClusterRaise(plates, lifts, 1);
+    const topOfLifted = 10 + (lifts.get(1n) ?? 0) - H;
+    expect(raise.get(7n)).toBeCloseTo(0 - H - topOfLifted, 6);
+    expect(raise.get(7n)).toBeGreaterThan(H);
+  });
+
+  it("上下相距远于一个名字条高（中间能再放一块）：不算同一簇", () => {
+    const raise = plateClusterRaise([plate(1n, 0, 0, 0), plate(2n, 0, -4 * H, 1)], new Map(), 1);
+    expect(raise.get(1n)).toBe(0);
+  });
+
+  it("三块叠一叠：最下面那块的抬高量是两个名字条高", () => {
+    const plates = [plate(1n, 0, 0, 0), plate(2n, 0, 0, 1), plate(3n, 0, 0, 2)];
+    const raise = raiseOf(plates);
+    expect(raise.get(1n)).toBeCloseTo(2 * H, 6);
+    expect(raise.get(2n)).toBeCloseTo(H, 6);
+    expect(raise.get(3n)).toBe(0);
+  });
+
+  it("界面系数：抬高量按世界像素缩放", () => {
+    const raise = raiseOf([plate(7n, 0, 0, 0), plate(1n, 0, 0, 1)], 0.5);
+    expect(raise.get(7n)).toBeCloseTo(H * 0.5, 6);
+  });
+
+  it("复用传入的 Map，且清掉上一帧的内容", () => {
+    const out = new Map<bigint, number>([[99n, 5]]);
+    const plates = [plate(1n, 0, 0, 1)];
+    const ret = plateClusterRaise(plates, staggerPlates(plates, 1), 1, out);
+    expect(ret).toBe(out);
+    expect(out.has(99n)).toBe(false);
+  });
+
+  it("数字串照旧错开：抬高起点后，串内偏移仍横向交替、纵向抬高", () => {
+    expect(floaterOffset(0)).toEqual({ dx: 0, dy: 0 });
+    expect(floaterOffset(1).dx).toBe(cfg.stackStepXPx);
+    expect(floaterOffset(2).dx).toBe(-cfg.stackStepXPx);
+    expect(floaterOffset(3).dy).toBe(-3 * cfg.stackStepYPx);
+    const origin = floaterOriginY(0, 1, BODY_HEIGHT_PX + H);
+    expect(origin + floaterOffset(3).dy).toBeLessThan(origin + floaterOffset(1).dy);
   });
 });

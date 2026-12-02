@@ -94,3 +94,58 @@ export function createStackTracker(windowMs: number): StackTracker {
     },
   };
 }
+
+/**
+ * 名字条簇的抬高量：每条名字条之上，所在簇（错开后横向重叠、纵向相接或相隔不到 plateClusterGapPx 的一叠）比它自己的顶边再高出多少（世界像素，不小于 0）。
+ * 单独一条为 0。伤害数字起点按它再抬高，不压簇里任何一块名字条。out 可传入复用的 Map（热路径不分配）。
+ */
+export function plateClusterRaise(
+  plates: readonly PlateAnchor[],
+  lifts: ReadonlyMap<bigint, number>,
+  uiScale: number,
+  out: Map<bigint, number> = new Map(),
+): Map<bigint, number> {
+  out.clear();
+  const n = plates.length;
+  const w = config.plateWidthPx * uiScale;
+  const h = config.plateHeightPx * uiScale;
+  const eps = h * 1e-6;
+  const maxTopDiff = h + config.plateClusterGapPx * uiScale;
+  const group = scratchGroup;
+  const top = scratchTop;
+  group.length = n;
+  top.length = n;
+  for (let i = 0; i < n; i += 1) {
+    const p = plates[i] as PlateAnchor;
+    group[i] = i;
+    top[i] = p.y + (lifts.get(p.id) ?? 0) - h;
+  }
+  const find = (i: number): number => {
+    let r = i;
+    while (group[r] !== r) r = group[r] as number;
+    return r;
+  };
+  for (let i = 0; i < n; i += 1) {
+    const a = plates[i] as PlateAnchor;
+    for (let j = i + 1; j < n; j += 1) {
+      const b = plates[j] as PlateAnchor;
+      const touchX = Math.abs(a.x - b.x) < w - eps;
+      const touchY = Math.abs((top[i] as number) - (top[j] as number)) <= maxTopDiff + eps;
+      if (touchX && touchY) group[find(i)] = find(j);
+    }
+  }
+  const clusterTop = scratchClusterTop;
+  clusterTop.length = n;
+  clusterTop.fill(Infinity);
+  for (let i = 0; i < n; i += 1) {
+    const r = find(i);
+    clusterTop[r] = Math.min(clusterTop[r] as number, top[i] as number);
+  }
+  for (let i = 0; i < n; i += 1) out.set((plates[i] as PlateAnchor).id, (top[i] as number) - (clusterTop[find(i)] as number));
+  return out;
+}
+
+// 每帧复用的临时数组（世界循环热路径不分配）。
+const scratchGroup: number[] = [];
+const scratchTop: number[] = [];
+const scratchClusterTop: number[] = [];
