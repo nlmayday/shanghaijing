@@ -29,8 +29,14 @@ expect pass check-fmt "干净的 Go 代码通过格式检查"
 expect pass check-ts "干净的 TypeScript 通过类型检查"
 
 # 非 race 构建的大样本检验（//go:build !race）也要在 make check 里跑。
-plan="$(make -n check 2>/dev/null)"
-if grep -E 'go -C server test .*\./internal/rules/\.\.\.' <<<"${plan}" | grep -vq -- '-race'; then
+# 读 Makefile 的配方与步骤清单，不用 make -n：带 $(MAKE) 的配方在 -n 下也会真的执行，
+# 输出还被 step.sh 写进日志（ISS-225）。
+recipe_of() { awk -v t="$1" '$0 ~ "^" t ":" {on=1; next} on && /^[^\t]/ {on=0} on {print}' Makefile; }
+norace_recipe="$(recipe_of check-go-norace)"
+norace_dirs="$(sed -n 's/^NORACE_DIRS := //p' Makefile)"
+if grep -q 'go -C .* test ' <<<"${norace_recipe}" && ! grep -q -- '-race' <<<"${norace_recipe}" \
+  && grep -q 'NORACE_PKGS' <<<"${norace_recipe}" && grep -qw 'internal/rules' <<<"${norace_dirs}" \
+  && recipe_of check-go-tests | grep -q 'check-go-norace'; then
   echo "ok   make check 含不带 -race 的 rules 测试"
 else
   echo "FAIL make check 没有不带 -race 的 rules 测试"
