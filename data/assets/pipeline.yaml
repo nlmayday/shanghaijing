@@ -1,0 +1,60 @@
+# 素材管线配置：make assets 把位图转成 WebP 时用的参数（tools/placeholder，编码器是系统 cwebp）。
+# 按资源类型（资源 ID 的 asset_type 段）选 profile；长边只缩小不放大。
+#   max_edge       长边上限（像素）
+#   mode           lossy 有损（有透明通道时 alpha 平面单独按 alpha_quality 编码）；lossless 无损
+#   quality        lossy：画质 0-100；lossless：压缩力度 0-100
+#   alpha_quality  lossy 时透明通道的质量 0-100，默认 100
+#   method         cwebp -m，0 快 6 最小，默认 4
+profiles:
+  # 整屏背景、插画、立绘类：长边 1920。
+  background:
+    max_edge: 1920
+    mode: lossy
+    quality: 78
+    alpha_quality: 90
+    method: 6
+  # 立绘：竖图，长边 1536（原图 1024x1536）。
+  portrait:
+    max_edge: 1536
+    mode: lossy
+    quality: 82
+    alpha_quality: 95
+    method: 6
+  # 地表、地标、地表图集：1024。
+  scene:
+    max_edge: 1024
+    mode: lossy
+    quality: 80
+    alpha_quality: 90
+    method: 6
+  # 装饰件、图标、徽记：长边 512，保留透明。
+  small:
+    max_edge: 512
+    mode: lossy
+    quality: 85
+    alpha_quality: 95
+    method: 6
+  # 精灵与图块：像素边缘不能糊，用无损。
+  pixel:
+    max_edge: 512
+    mode: lossless
+    quality: 80
+    method: 6
+
+# 资源类型 → profile。每个类型都要有。
+asset_types:
+  ILLUST: background
+  ART: background
+  PORTRAIT: portrait
+  GROUND: scene
+  LANDMARK: scene
+  ATLAS: scene
+  ICON: small
+  EMBLEM: small
+  DECOR: small
+  SPRITE: pixel
+  TILESET: pixel
+
+# 必须保留 PNG 的资源：每项写资源 ID 和原因。目前没有。
+# （flare/ 下的精灵表和图块表由 tools/assetpack 生成，本来就是 WebP，清单里引用的是 JSON，不在此列。）
+keep_png: []

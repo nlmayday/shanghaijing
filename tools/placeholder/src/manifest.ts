@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { flareEntries, frameSize as spriteSize } from "./flare.ts";
 import { type LicenseRow, parseLicenses } from "./licenses.ts";
 import { renderPlaceholder } from "./placeholder.ts";
 import type { FlareAlias } from "./registry.ts";
 import { CATEGORY_SPECS, parseResourceId } from "./resource-id.ts";
+import { type PipelineConfig, pngSize, profileFor, toWebp } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 
@@ -86,6 +87,10 @@ export interface BuildOptions {
   readonly strict?: boolean;
   /** Sprites of ours that borrow a converted Flare sprite; each needs its own ASSET_LICENSES.csv row. */
   readonly aliases?: readonly FlareAlias[];
+  /** Image conversion settings (data/assets/pipeline.yaml). */
+  readonly pipeline: PipelineConfig;
+  /** cwebp path; default is found by resolveCwebp. */
+  readonly cwebp?: string;
 }
 
 export interface BuildResult {
@@ -129,16 +134,30 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
       entries.push(alias);
       continue;
     }
-    const file = `${spec.kind}s/${id}.png`;
-    mkdirSync(dirname(join(options.outDir, file)), { recursive: true });
     const source = art.get(id);
-    if (source) {
-      copyFileSync(source, join(options.outDir, file));
-      entries.push({ id, type: spec.kind, file, width: spec.width, height: spec.height, placeholder: false, license: id });
+    const png = source ? readFileSync(source) : renderPlaceholder(parsed).png;
+    const keepPng = options.pipeline.keepPng.some((e) => e.id === id);
+    const stem = `${spec.kind}s/${id}`;
+    mkdirSync(dirname(join(options.outDir, stem)), { recursive: true });
+    let file = `${stem}.png`;
+    let size = source || keepPng ? pngSize(png) : { width: spec.width, height: spec.height };
+    if (keepPng) {
+      writeFileSync(join(options.outDir, file), png);
     } else {
-      writeFileSync(join(options.outDir, file), renderPlaceholder(parsed).png);
-      entries.push({ id, type: spec.kind, file, width: spec.width, height: spec.height, placeholder: true, license: PLACEHOLDER_LICENSE });
+      const image = toWebp(png, profileFor(options.pipeline, parsed.assetType), options.cwebp);
+      file = `${stem}.webp`;
+      size = image;
+      writeFileSync(join(options.outDir, file), image.data);
     }
+    entries.push({
+      id,
+      type: spec.kind,
+      file,
+      width: size.width,
+      height: size.height,
+      placeholder: !source,
+      license: source ? id : PLACEHOLDER_LICENSE,
+    });
   }
   if (options.flareDir && existsSync(join(options.flareDir, MANIFEST_FILE))) {
     const flare = flareEntries(options.flareDir, "flare");

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseLicenses } from "./licenses.ts";
 import { type Manifest, buildAssets } from "./manifest.ts";
 import { collectRegistry, loadExtras } from "./registry.ts";
+import { loadPipeline } from "./webp.ts";
 
 // P1-D14: the resource manifest increment of phase P1, built from the real
 // data/config, data/assets/registry.yaml and ASSET_LICENSES.csv.
@@ -63,7 +64,7 @@ async function buildOnce(withFlare: boolean): Promise<Built> {
   const ids = [...new Set([...collectRegistry({ configDir }), ...extras.ids])];
   const flareDir = withFlare ? fakeFlare(out, extras.aliases.map((a) => a.path)) : null;
   const art = mkdtempSync(join(tmpdir(), "shj-d14-art-"));
-  const result = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir, aliases: extras.aliases, strict: true });
+  const result = await buildAssets({ ids, outDir: out, artDir: art, licensesFile, flareDir, aliases: extras.aliases, strict: true, pipeline: loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml")) });
   return { manifest: result.manifest, errors: result.errors, out };
 }
 
@@ -136,7 +137,7 @@ describe("P1-D14 resource manifest increment", () => {
     expect(errors).toEqual([]);
     for (const id of SPRITES) {
       const e = manifest.entries.find((x) => x.id === id);
-      expect(e?.file, id).toBe(`sprites/${id}.png`);
+      expect(e?.file, id).toBe(`sprites/${id}.webp`);
       expect(e?.license, id).toBe("SHJ_PLACEHOLDER");
     }
   });
