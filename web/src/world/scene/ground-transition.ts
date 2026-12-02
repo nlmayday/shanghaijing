@@ -34,10 +34,10 @@ export function transitionFor(outer: string, inner: string): Transition | null {
 }
 
 /** 从母块里取的竖直段（像素，母块内）与两头渐隐的像素数。 */
-export function edgeCrop(): { y: number; h: number; fadePx: number } {
+export function edgeCrop(cellPx: number = ATLAS.tilePx): { y: number; h: number; fadePx: number } {
   const { cropTop, cropBottom, fade } = ATLAS.edge;
-  const y = Math.round(cropTop * ATLAS.tilePx);
-  const h = Math.round((cropBottom - cropTop) * ATLAS.tilePx);
+  const y = Math.round(cropTop * cellPx);
+  const h = Math.round((cropBottom - cropTop) * cellPx);
   return { y, h, fadePx: Math.round(fade * h) };
 }
 

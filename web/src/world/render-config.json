@@ -115,9 +115,10 @@
     "rippleRadiusPx": 4,
     "seamLinePx": 1,
     "atlas": {
-      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×2 格、每格 tilePx 像素的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边（路线先求整条带外轮廓再抖动，P1-C19）。只影响画面",
+      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×2 格、每格 tilePx 像素（原尺寸；实际每格像素按图集宽度 ÷ columns 算，图集被缩放也能取对格）的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边（路线先求整条带外轮廓再抖动，P1-C19）。只影响画面",
       "id": "ENV_QINGQIU_OUTER_ATLAS_V001",
       "tilePx": 512,
+      "columns": 5,
       "tileMeters": 4,
       "materials": {
         "grass": [

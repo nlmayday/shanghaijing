@@ -101,8 +101,9 @@ for (const vp of VIEWPORTS) {
     await enterWorld(page, request, ROLE, { openDebug: false });
     await hold(page, TOWARD_SPOT, WALK_MS);
     const target = page.getByTestId("hud-slot-target");
+    // 方案 C 的 HUD（f0fcd61f）没选中目标时不显示目标框，Tab 选中后才出现。
     await page.keyboard.press("Tab");
-    await expect(target).not.toContainText("未选中目标", { timeout: 5_000 });
+    await expect(target).toBeVisible({ timeout: 5_000 });
     const firstName = await target.textContent();
     await shot(page, `accept-tab-1-${vp.tag}`);
     await page.keyboard.press("Tab");
