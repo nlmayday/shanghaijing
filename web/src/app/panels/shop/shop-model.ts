@@ -114,6 +114,8 @@ export interface ShopSellView {
   readonly buyback: BuybackUsage;
   /** 当前所选的服务端预览；还没回来为 null（出售按钮等它，不放行）。 */
   readonly selection: SellSelection | null;
+  /** 当前所选的预览请求失败的原因（服务端错误码的文案）；有它时不再显示“正在核对”，给“重试”。 */
+  readonly previewError?: string;
 }
 
 export type BuybackBlock = "balance" | "capacity";

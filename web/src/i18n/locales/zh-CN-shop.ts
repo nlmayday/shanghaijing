@@ -65,6 +65,7 @@ export const zhCNShop = {
   "loc.ui.shop.sell.confirm.object": "所选物品",
   "loc.ui.shop.sell.confirm.total": "合计所得 {total}（服务端核算，以结算为准）",
   "loc.ui.shop.sell.verifying": "正在向服务端核对所选物品的出售结果",
+  "loc.ui.shop.sell.retry_preview": "重试",
   "loc.ui.shop.sell.confirm.result": "物品进入回购列表，期限内可按原所得买回同一件",
   "loc.ui.shop.sell.confirm.body": "出售后物品离开背包；灵石在服务端确认后到账。",
   "loc.ui.shop.buyback.list": "回购列表",

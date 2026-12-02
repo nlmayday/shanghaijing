@@ -140,6 +140,17 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
     setActive(null);
   };
 
+  // 预览失败（总指挥 2026-12-02）：整份背包的预览失败时出售页显示错误与重试；所选物品的预览失败时工具栏写原因、给重试。
+  const selectedRefs = candidates.filter((c) => selected.includes(c.itemId));
+  const listError = shop.previewErrors.get(candidateKey);
+  const pickError = selectedRefs.length === 0 ? undefined : shop.previewErrors.get(sellKey(selectedRefs));
+  const baseSell = view === null ? null : shopSellViewFrom(view, assets, catalog, shop.previews.get(candidateKey) ?? null, selection);
+  const sellView = baseSell === null || pickError === undefined ? baseSell : { ...baseSell, previewError: errorText(pickError) };
+  const onRetryPreview = (): void => {
+    if (listError !== undefined) store.retryPreview(candidates, npcEntityId);
+    if (pickError !== undefined) store.retryPreview(selectedRefs, npcEntityId);
+  };
+  const sellErrorProps = { ...(listError === undefined ? {} : { sellError: errorText(listError) }), onRetryPreview };
   const phase = view === null ? (shop.failed ? "error" : "loading") : blocked !== null ? "disabled" : "ready";
   const common = { ...rest, initialTab, nowMs: rest.nowMs };
   return (
@@ -147,7 +158,8 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
       {...common}
       phase={phase}
       buy={buyView}
-      sell={view === null ? null : shopSellViewFrom(view, assets, catalog, shop.previews.get(candidateKey) ?? null, selection)}
+      sell={sellView}
+      {...sellErrorProps}
       buyback={view === null ? null : shopBuybackViewFrom(view, catalog)}
       submit={submitOf(snapshot, active)}
       errorText={tsp("loc.ui.shop.load_failed")}
