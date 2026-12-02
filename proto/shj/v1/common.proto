@@ -110,6 +110,8 @@ message Envelope {
     TutorialSkipItem tutorial_skip_item = 111 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
     TutorialReplay tutorial_replay = 112 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
     TutorialHelpRequest tutorial_help_request = 113 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    // P2-S07c
+    AttributeDetailRequest attribute_detail_request = 114 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
 
     // 世界下行（服务端 → 客户端）
     WorldSnapshot world_snapshot = 200 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
@@ -121,6 +123,8 @@ message Envelope {
     // P2-S07
     TutorialCommandReceipt tutorial_command_receipt = 205 [(payload_class) = PAYLOAD_CLASS_NOTICE];
     TutorialHelpList tutorial_help_list = 206 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    // P2-S07c
+    AttributeDetailView attribute_detail_view = 207 [(payload_class) = PAYLOAD_CLASS_NOTICE];
 
     // 资产上行（客户端 → 服务端，asset.proto，P2-S01）：1000–1099
     AssetCommand asset_command = 1000 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];

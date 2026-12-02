@@ -84,6 +84,9 @@ message ShopView {
 }
 
 // 一件商品。价格只由服务端给，客户端的总价 = unit_price × 数量（整数乘法，不涉及公式）。
+// 多币种（P2-S07c，ISS-243）：币种是 currency_id 字符串（currencies 行 id），协议本身可表达多币种；
+// P2 只有灵石一种。客户端遇到不认识的币种 ID 时，该商品照列、价格处显示“暂不支持”，不丢弃、不报错、
+// 不尝试换算。同一币种口径也适用于 ShopSellPreview、TeleportDestination、BuybackEntry、ShopPurchaseRecord。
 message ShopOffer {
   string offer_id = 1;
   // 商品版本；ShopBuy.offer_version 取这个值。价格或规则变化时加 1。
@@ -117,6 +120,34 @@ message ShopOffer {
   bool available = 19;
   // available 为 false 时的原因码（如 SHOP_LIMIT_REACHED）；available 为 true 时为 UNSPECIFIED。
   ErrorCode unavailable_error_code = 20;
+  // 限购周期（P2-S07c，ISS-241）：purchase_limit 不填时无意义；客户端按它显示“今日、本周、本月、永久”，
+  // 不写死“今日”。下一次重置时刻仍是 reset_at_unix_ms（PERMANENT 为 0）。
+  LimitPeriod limit_period = 21;
+  // 购买后物品的去向（P2-S07c，ISS-242）：背包满时是否进奖励暂存由服务端规则决定，这里给的是
+  // 正常情况下的落点；实际落点以购买结果的 grants 与 AssetViewSync 为准。
+  PurchaseDestination destination = 22;
+}
+
+// 限购周期（P2-S07c，ISS-241）。
+enum LimitPeriod {
+  LIMIT_PERIOD_UNSPECIFIED = 0;
+  // 按业务日（05:00 切换）重置。
+  LIMIT_PERIOD_DAILY = 1;
+  // 按业务周重置。
+  LIMIT_PERIOD_WEEKLY = 2;
+  // 按业务月重置。
+  LIMIT_PERIOD_MONTHLY = 3;
+  // 永久，不重置。
+  LIMIT_PERIOD_PERMANENT = 4;
+}
+
+// 购买后的去向（P2-S07c，ISS-242）。
+enum PurchaseDestination {
+  PURCHASE_DESTINATION_UNSPECIFIED = 0;
+  // 直接进背包。
+  PURCHASE_DESTINATION_BAG = 1;
+  // 进奖励暂存，需要玩家领取。
+  PURCHASE_DESTINATION_PENDING_CLAIM = 2;
 }
 
 // 一条可撤销的近期购买（24 §8.1）。

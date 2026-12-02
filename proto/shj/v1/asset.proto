@@ -104,6 +104,14 @@ enum AssetResult {
 
 // 服务端 → 客户端：AssetCommand 处理完（含世界态前置检查被拒）或拾取（PickupRequest）处理完时
 // 发给本人，request_id 原样带回；也作为 AssetResultQueryReply.result 出现。
+//
+// 待处理标记的清除（P2-S07c，ISS-244）：终态结果 = SUCCESS、REJECTED、FAILED_RETRYABLE、FAILED_FINAL
+// （都表示这条命令的这次处理已经结束）；UNKNOWN 不是终态，标记保留，直到查询得到终态结果。
+// 每条终态结果的 views 必带，views.pending_cleared 必含本结果的 request_id；REJECTED、FAILED_RETRYABLE、
+// FAILED_FINAL 没有任何资产变化、不带其他视图时，views 也要给出，只含 pending_cleared（以及 config_hash）。
+// 因此客户端只按 pending_cleared 清除待处理标记，不因“收到结果”或“结果里没有视图”自行清除，
+// 客户端不自行清除（不再需要兜底）。经 AssetResultQueryReply.result 重放的原结果同样带这一项。
+// 之后要重发的 FAILED_RETRYABLE 会产生新的待处理标记，与已清除的无关。
 message AssetCommandResult {
   string request_id = 1;
   AssetOperation operation = 2;
@@ -111,6 +119,8 @@ message AssetCommandResult {
   // 原因码：SUCCESS 时为 UNSPECIFIED；其余结果必填。每个码的“资产是否变化”见 errors.proto。
   ErrorCode error_code = 4;
   // 受影响的视图（增量）：成功时是提交后的新状态；ASSET_STALE_VERSION 时是当前摘要（§17）。
+  // 终态结果必带（含不带其他视图的 REJECTED、FAILED_FINAL），其 pending_cleared 含本 request_id（P2-S07c）；
+  // 仅 UNKNOWN 可以不带。
   AssetViewSync views = 5;
   // 提交时刻（服务端 Unix 毫秒），未提交为 0。
   int64 committed_at_unix_ms = 6;
@@ -207,6 +217,8 @@ message AssetViewRequest {
 //   PENDING_MARKS：pending 为当前全部进行中命令（可为空，空表示没有）。
 // 增量（full = false）里的 pending 只加不删，只能加（按 request_id 覆盖），不能删；命令结束后的清除用
 // pending_cleared 列出 request_id，客户端按它删掉对应标记。命令结果里的 views 同样适用。
+// 清除规则（P2-S07c）：任何终态结果（SUCCESS、REJECTED、FAILED_RETRYABLE、FAILED_FINAL）的 views 都含
+// 本命令 request_id 的 pending_cleared，无其他视图时也一样；UNKNOWN 不清除。详见 AssetCommandResult。
 message AssetViewSync {
   // true：kinds_included 列出的种类整体替换客户端已有内容；false：增量，按 ID 覆盖。
   bool full = 1;
@@ -320,6 +332,35 @@ message ItemInstanceView {
   string name_key = 26;
   // 大类：装备或兽魂（P2-S07b）。
   ItemClass item_class = 27;
+  // 不能存入仓库的原因，按目标仓库各一条（P2-S07c，ISS-228）；没有对应条目表示可以存入该仓库。
+  repeated StoreBlock store_blocks = 28;
+}
+
+// 一条“不可存入”（P2-S07c，ISS-228，DEC-2026-165④）。服务端按当前状态给出，客户端不推断
+// 哪些物品能存；命令仍以服务端判定为准（被拒时回对应错误码）。target 只会是 CHAR_WAREHOUSE 或
+// ACCOUNT_WAREHOUSE；同一目标至多一条，同时有多个原因时按 StoreBlockReason 的数值从小到大取第一个。
+// 物品在仓库或其他容器里时也照常给出“若要存入另一个仓库”的原因；没有对应条目就是可存。
+message StoreBlock {
+  ContainerKind target = 1;
+  StoreBlockReason reason = 2;
+}
+
+// 不可存入的原因。CHARACTER_BOUND 只会出现在 target = ACCOUNT_WAREHOUSE 的条目上
+// （角色绑定的物品不能进账号仓库，15 §7）；其余原因两个仓库都可能出现。
+enum StoreBlockReason {
+  STORE_BLOCK_REASON_UNSPECIFIED = 0;
+  // 穿戴中。
+  STORE_BLOCK_REASON_EQUIPPED = 1;
+  // 托管中（回购、市场挂单、交易）。
+  STORE_BLOCK_REASON_ESCROW = 2;
+  // 任务占用。
+  STORE_BLOCK_REASON_QUEST_OCCUPIED = 3;
+  // 风险锁定（死亡复核、风险魂等）。
+  STORE_BLOCK_REASON_RISK_LOCKED = 4;
+  // 冻结（不变量冻结、GM 冻结）。
+  STORE_BLOCK_REASON_FROZEN = 5;
+  // 角色绑定，不能进账号仓库。
+  STORE_BLOCK_REASON_CHARACTER_BOUND = 6;
 }
 
 // 一条词条（§15.1 affixes[{affix_id, tier, value}]）。与工作台的 AffixRoll 区分：不带预算值。
@@ -348,6 +389,8 @@ message StackView {
   string quality_id = 12;
   // 品类，与 item_templates.category 对齐（P2-S07b）。
   StackCategory category = 13;
+  // 不能存入仓库的原因，同 ItemInstanceView.store_blocks（P2-S07c，ISS-228）。
+  repeated StoreBlock store_blocks = 14;
 }
 
 // 一个钱包。
@@ -374,6 +417,9 @@ message BuybackView {
   // 当前条数与上限（配置）；出售会超上限时客户端提示将挤掉最早的条目（DEC-2026-155）。
   uint32 count = 2;
   uint32 limit = 3;
+  // 列表将满（P2-S07c，ISS-240）：count + 1 > limit，即再出售一件就会挤掉最早的回购条目（DEC-2026-155）。
+  // 由服务端算好，客户端据此在回购页提示，不自己比较 count 与 limit。
+  bool near_full = 4;
 }
 
 // 一条回购。
@@ -387,6 +433,10 @@ message BuybackEntry {
   int64 sold_at_unix_ms = 5;
   // 回购到期的绝对时刻（出售提交时刻加 24 小时）。
   int64 expires_at_unix_ms = 6;
+  // 现在能否回购（P2-S07c，ISS-240）；false 时原因见 block_error_code（WALLET_INSUFFICIENT、BAG_FULL、
+  // SHOP_BUYBACK_EXPIRED 等）。buyable 为 true 时 block_error_code 为 UNSPECIFIED。
+  bool buyable = 7;
+  ErrorCode block_error_code = 8;
 }
 
 // 奖励暂存（15 §9；P2 入口临时在背包页，P2 不过期）。

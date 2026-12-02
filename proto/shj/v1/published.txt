@@ -59,6 +59,15 @@ E shj.v1.AttributeBandEnd 3 ATTRIBUTE_BAND_END_DEFENSE
 E shj.v1.AttributeLayer 0 ATTRIBUTE_LAYER_UNSPECIFIED
 E shj.v1.AttributeLayer 1 ATTRIBUTE_LAYER_PERMANENT
 E shj.v1.AttributeLayer 2 ATTRIBUTE_LAYER_COMBAT
+E shj.v1.AttributeSourceGroup 0 ATTRIBUTE_SOURCE_GROUP_UNSPECIFIED
+E shj.v1.AttributeSourceGroup 1 ATTRIBUTE_SOURCE_GROUP_BASE
+E shj.v1.AttributeSourceGroup 2 ATTRIBUTE_SOURCE_GROUP_EQUIPMENT
+E shj.v1.AttributeSourceGroup 3 ATTRIBUTE_SOURCE_GROUP_MANUAL
+E shj.v1.AttributeSourceGroup 4 ATTRIBUTE_SOURCE_GROUP_BEAST_SOUL
+E shj.v1.AttributeSourceGroup 5 ATTRIBUTE_SOURCE_GROUP_REALM
+E shj.v1.AttributeSourceGroup 6 ATTRIBUTE_SOURCE_GROUP_SET
+E shj.v1.AttributeSourceGroup 7 ATTRIBUTE_SOURCE_GROUP_TEMPORARY
+E shj.v1.AttributeSourceGroup 8 ATTRIBUTE_SOURCE_GROUP_OTHER
 E shj.v1.AttributeValueKind 0 ATTRIBUTE_VALUE_KIND_UNSPECIFIED
 E shj.v1.AttributeValueKind 1 ATTRIBUTE_VALUE_KIND_FLAT
 E shj.v1.AttributeValueKind 2 ATTRIBUTE_VALUE_KIND_PERCENT
@@ -400,6 +409,11 @@ E shj.v1.LifeState 5 LIFE_STATE_RESPAWNABLE
 E shj.v1.LifeState 6 LIFE_STATE_DEATH_COMMIT_FAILED
 E shj.v1.LifeState 7 LIFE_STATE_DEATH_REVIEW_HOLD
 E shj.v1.LifeState 8 LIFE_STATE_DEATH_VOIDED
+E shj.v1.LimitPeriod 0 LIMIT_PERIOD_UNSPECIFIED
+E shj.v1.LimitPeriod 1 LIMIT_PERIOD_DAILY
+E shj.v1.LimitPeriod 2 LIMIT_PERIOD_WEEKLY
+E shj.v1.LimitPeriod 3 LIMIT_PERIOD_MONTHLY
+E shj.v1.LimitPeriod 4 LIMIT_PERIOD_PERMANENT
 E shj.v1.LimitScope 0 LIMIT_SCOPE_UNSPECIFIED
 E shj.v1.LimitScope 1 LIMIT_SCOPE_CHARACTER
 E shj.v1.LimitScope 2 LIMIT_SCOPE_ACCOUNT
@@ -466,6 +480,9 @@ E shj.v1.ProtocolVersion 0 PROTOCOL_VERSION_UNSPECIFIED
 E shj.v1.ProtocolVersion 1 PROTOCOL_VERSION_P0
 E shj.v1.ProtocolVersion 2 PROTOCOL_VERSION_P1
 E shj.v1.ProtocolVersion 3 PROTOCOL_VERSION_P2
+E shj.v1.PurchaseDestination 0 PURCHASE_DESTINATION_UNSPECIFIED
+E shj.v1.PurchaseDestination 1 PURCHASE_DESTINATION_BAG
+E shj.v1.PurchaseDestination 2 PURCHASE_DESTINATION_PENDING_CLAIM
 E shj.v1.QuantityCapReason 0 QUANTITY_CAP_REASON_UNSPECIFIED
 E shj.v1.QuantityCapReason 1 QUANTITY_CAP_REASON_NONE
 E shj.v1.QuantityCapReason 2 QUANTITY_CAP_REASON_BAG_SPACE
@@ -565,6 +582,13 @@ E shj.v1.StackCategory 0 STACK_CATEGORY_UNSPECIFIED
 E shj.v1.StackCategory 1 STACK_CATEGORY_MATERIAL
 E shj.v1.StackCategory 2 STACK_CATEGORY_CONSUMABLE
 E shj.v1.StackCategory 3 STACK_CATEGORY_QUEST_ITEM
+E shj.v1.StoreBlockReason 0 STORE_BLOCK_REASON_UNSPECIFIED
+E shj.v1.StoreBlockReason 1 STORE_BLOCK_REASON_EQUIPPED
+E shj.v1.StoreBlockReason 2 STORE_BLOCK_REASON_ESCROW
+E shj.v1.StoreBlockReason 3 STORE_BLOCK_REASON_QUEST_OCCUPIED
+E shj.v1.StoreBlockReason 4 STORE_BLOCK_REASON_RISK_LOCKED
+E shj.v1.StoreBlockReason 5 STORE_BLOCK_REASON_FROZEN
+E shj.v1.StoreBlockReason 6 STORE_BLOCK_REASON_CHARACTER_BOUND
 E shj.v1.TakeoverReason 0 TAKEOVER_REASON_UNSPECIFIED
 E shj.v1.TakeoverReason 1 TAKEOVER_REASON_OTHER_DEVICE
 E shj.v1.TakeoverReason 2 TAKEOVER_REASON_SESSION_REVOKED
@@ -668,6 +692,21 @@ F shj.v1.AssetViewSync 6 wallets repeated shj.v1.WalletView -
 F shj.v1.AssetViewSync 7 pending repeated shj.v1.PendingMark -
 F shj.v1.AssetViewSync 8 buyback optional shj.v1.BuybackView -
 F shj.v1.AssetViewSync 9 pending_claims optional shj.v1.PendingClaimView -
+F shj.v1.AttributeDetail 1 stat_id optional string -
+F shj.v1.AttributeDetail 2 value optional int64 -
+F shj.v1.AttributeDetail 3 permanent_cap optional int64 -
+F shj.v1.AttributeDetail 4 combat_cap optional int64 -
+F shj.v1.AttributeDetail 5 overflow optional int64 -
+F shj.v1.AttributeDetail 6 sources repeated shj.v1.AttributeSource -
+F shj.v1.AttributeDetailRequest 1 subscribe optional bool -
+F shj.v1.AttributeDetailView 1 attributes repeated shj.v1.AttributeDetail -
+F shj.v1.AttributeDetailView 2 panel_version optional uint64 -
+F shj.v1.AttributeSource 1 group optional shj.v1.AttributeSourceGroup -
+F shj.v1.AttributeSource 2 source_id optional string -
+F shj.v1.AttributeSource 3 raw_value optional int64 -
+F shj.v1.AttributeSource 4 effective_value optional int64 -
+F shj.v1.AttributeSource 5 overflow optional int64 -
+F shj.v1.AttributeSource 6 cap_version optional string -
 F shj.v1.AttributeSourceDetail 1 source_id optional string -
 F shj.v1.AttributeSourceDetail 10 condition_tags repeated string -
 F shj.v1.AttributeSourceDetail 2 group optional string -
@@ -724,9 +763,12 @@ F shj.v1.BuybackEntry 3 price optional int64 -
 F shj.v1.BuybackEntry 4 currency_id optional string -
 F shj.v1.BuybackEntry 5 sold_at_unix_ms optional int64 -
 F shj.v1.BuybackEntry 6 expires_at_unix_ms optional int64 -
+F shj.v1.BuybackEntry 7 buyable optional bool -
+F shj.v1.BuybackEntry 8 block_error_code optional shj.v1.ErrorCode -
 F shj.v1.BuybackView 1 entries repeated shj.v1.BuybackEntry -
 F shj.v1.BuybackView 2 count optional uint32 -
 F shj.v1.BuybackView 3 limit optional uint32 -
+F shj.v1.BuybackView 4 near_full optional bool -
 F shj.v1.CalcAttributePanelRequest 1 ctx optional shj.v1.CalcContext -
 F shj.v1.CalcAttributePanelRequest 2 node optional int32 -
 F shj.v1.CalcAttributePanelRequest 3 class_id optional string -
@@ -1217,6 +1259,7 @@ F shj.v1.Envelope 1106 item_compare_reply optional shj.v1.ItemCompareReply paylo
 F shj.v1.Envelope 111 tutorial_skip_item optional shj.v1.TutorialSkipItem payload
 F shj.v1.Envelope 112 tutorial_replay optional shj.v1.TutorialReplay payload
 F shj.v1.Envelope 113 tutorial_help_request optional shj.v1.TutorialHelpRequest payload
+F shj.v1.Envelope 114 attribute_detail_request optional shj.v1.AttributeDetailRequest payload
 F shj.v1.Envelope 12 heartbeat optional shj.v1.Heartbeat payload
 F shj.v1.Envelope 13 heartbeat_ack optional shj.v1.HeartbeatAck payload
 F shj.v1.Envelope 14 error optional shj.v1.ErrorReply payload
@@ -1229,6 +1272,7 @@ F shj.v1.Envelope 203 session_taken_over optional shj.v1.SessionTakenOver payloa
 F shj.v1.Envelope 204 map_transfer_notice optional shj.v1.MapTransferNotice payload
 F shj.v1.Envelope 205 tutorial_command_receipt optional shj.v1.TutorialCommandReceipt payload
 F shj.v1.Envelope 206 tutorial_help_list optional shj.v1.TutorialHelpList payload
+F shj.v1.Envelope 207 attribute_detail_view optional shj.v1.AttributeDetailView payload
 F shj.v1.Envelope 3 ack optional uint64 -
 F shj.v1.Envelope 4 request_id optional string -
 F shj.v1.Envelope 5 server_tick optional uint64 -
@@ -1458,6 +1502,7 @@ F shj.v1.ItemInstanceView 24 display_stats repeated shj.v1.StatEntry -
 F shj.v1.ItemInstanceView 25 pending_request_id optional string -
 F shj.v1.ItemInstanceView 26 name_key optional string -
 F shj.v1.ItemInstanceView 27 item_class optional shj.v1.ItemClass -
+F shj.v1.ItemInstanceView 28 store_blocks repeated shj.v1.StoreBlock -
 F shj.v1.ItemInstanceView 3 item_level optional uint32 -
 F shj.v1.ItemInstanceView 4 node optional uint32 -
 F shj.v1.ItemInstanceView 5 slot_id optional string -
@@ -1902,6 +1947,8 @@ F shj.v1.ShopOffer 18 merges_into_stack optional bool -
 F shj.v1.ShopOffer 19 available optional bool -
 F shj.v1.ShopOffer 2 offer_version optional uint32 -
 F shj.v1.ShopOffer 20 unavailable_error_code optional shj.v1.ErrorCode -
+F shj.v1.ShopOffer 21 limit_period optional shj.v1.LimitPeriod -
+F shj.v1.ShopOffer 22 destination optional shj.v1.PurchaseDestination -
 F shj.v1.ShopOffer 3 template_id optional string -
 F shj.v1.ShopOffer 4 name_key optional string -
 F shj.v1.ShopOffer 5 quality_id optional string -
@@ -2063,6 +2110,7 @@ F shj.v1.StackView 10 pending_request_id optional string -
 F shj.v1.StackView 11 test_marked optional bool -
 F shj.v1.StackView 12 quality_id optional string -
 F shj.v1.StackView 13 category optional shj.v1.StackCategory -
+F shj.v1.StackView 14 store_blocks repeated shj.v1.StoreBlock -
 F shj.v1.StackView 2 template_id optional string -
 F shj.v1.StackView 3 name_key optional string -
 F shj.v1.StackView 4 amount optional int64 -
@@ -2085,6 +2133,8 @@ F shj.v1.StatLine 8 overflow optional int64 -
 F shj.v1.StatLine 9 versus_target_value optional int64 -
 F shj.v1.StatValue 1 stat_id optional string -
 F shj.v1.StatValue 2 value optional int64 -
+F shj.v1.StoreBlock 1 target optional shj.v1.ContainerKind -
+F shj.v1.StoreBlock 2 reason optional shj.v1.StoreBlockReason -
 F shj.v1.SubscribeCombatEventsRequest 1 map_instance_id optional string -
 F shj.v1.SubscribeCombatEventsRequest 2 names repeated string -
 F shj.v1.SubscribeCombatEventsResponse 1 events repeated shj.v1.CombatEventEntry -
@@ -2236,8 +2286,13 @@ T shj.v1.AssetViewKind asset.proto
 T shj.v1.AssetViewRequest asset.proto
 T shj.v1.AssetViewSync asset.proto
 T shj.v1.AttributeBandEnd gm_calc_sim.proto
+T shj.v1.AttributeDetail world_combat.proto
+T shj.v1.AttributeDetailRequest world_combat.proto
+T shj.v1.AttributeDetailView world_combat.proto
 T shj.v1.AttributeLayer gm_calc_combat.proto
+T shj.v1.AttributeSource world_combat.proto
 T shj.v1.AttributeSourceDetail gm_calc_combat.proto
+T shj.v1.AttributeSourceGroup world_combat.proto
 T shj.v1.AttributeSourceInput gm_calc_combat.proto
 T shj.v1.AttributeValueKind gm_calc_combat.proto
 T shj.v1.AttributesSync world_combat.proto
@@ -2436,6 +2491,7 @@ T shj.v1.LegalityStats gm_calc_item.proto
 T shj.v1.LifeState world_combat.proto
 T shj.v1.LifestealInput gm_calc_combat.proto
 T shj.v1.LifestealResult gm_calc_combat.proto
+T shj.v1.LimitPeriod asset_views.proto
 T shj.v1.LimitScope asset_views.proto
 T shj.v1.ListCharacterLifecyclesRequest account.proto
 T shj.v1.ListCharacterLifecyclesResponse account.proto
@@ -2489,6 +2545,7 @@ T shj.v1.ProductionRejectReason gm_calc_item.proto
 T shj.v1.ProtocolVersion common.proto
 T shj.v1.ProvisionBotAccountsRequest gm.proto
 T shj.v1.ProvisionBotAccountsResponse gm.proto
+T shj.v1.PurchaseDestination asset_views.proto
 T shj.v1.QualityProbability gm_calc_item.proto
 T shj.v1.QuantityCapReason asset_views.proto
 T shj.v1.QueryCombatMatrixRequest gm_calc_sim.proto
@@ -2604,6 +2661,8 @@ T shj.v1.StackView asset.proto
 T shj.v1.StatEntry world_combat.proto
 T shj.v1.StatLine gm_calc_combat.proto
 T shj.v1.StatValue gm_calc_types.proto
+T shj.v1.StoreBlock asset.proto
+T shj.v1.StoreBlockReason asset.proto
 T shj.v1.SubscribeCombatEventsRequest world_range.proto
 T shj.v1.SubscribeCombatEventsResponse world_range.proto
 T shj.v1.SubscribeCombatLogRequest gm.proto

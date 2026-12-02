@@ -398,6 +398,78 @@ message AttributesSync {
   int64 effective_move_speed_mm_s = 3;
 }
 
+// 属性来源分组（P2-S07c，ISS-229）。对应 02_requirements/05 §10.5 的 group。
+enum AttributeSourceGroup {
+  ATTRIBUTE_SOURCE_GROUP_UNSPECIFIED = 0;
+  // 境界节点基础值。
+  ATTRIBUTE_SOURCE_GROUP_BASE = 1;
+  // 穿戴装备（含强化、词条）。
+  ATTRIBUTE_SOURCE_GROUP_EQUIPMENT = 2;
+  // 功法。
+  ATTRIBUTE_SOURCE_GROUP_MANUAL = 3;
+  // 兽魂（被动与神通常驻部分）。
+  ATTRIBUTE_SOURCE_GROUP_BEAST_SOUL = 4;
+  // 境界加成。
+  ATTRIBUTE_SOURCE_GROUP_REALM = 5;
+  // 套装。
+  ATTRIBUTE_SOURCE_GROUP_SET = 6;
+  // 临时状态（技能、药品、事件等，只计入战斗上限）。
+  ATTRIBUTE_SOURCE_GROUP_TEMPORARY = 7;
+  // 其他（GM 测试、未归类）。客户端遇到不认识的分组值也按“其他”显示。
+  ATTRIBUTE_SOURCE_GROUP_OTHER = 8;
+}
+
+// 客户端 → 服务端：打开角色窗口（UI-CHAR-001）时发送，请求属性明细视图。
+// subscribe = true：服务端先回一条 AttributeDetailView（信封 request_id 原样带回），此后每次属性重算
+// （即每次发 AttributesSync）后再推一条（request_id 为空），直到客户端发 subscribe = false 的请求、
+// 断线或换图（换图后服务端自动恢复订阅）；subscribe = false：取消订阅，不回复。
+// 每次请求都先于其他状态处理，重复订阅幂等。
+message AttributeDetailRequest {
+  bool subscribe = 1;
+}
+
+// 服务端 → 客户端：回应 AttributeDetailRequest（信封 request_id 原样带回），或在订阅期间属性整体重算后
+// 主动推送（request_id 为空），只发给角色自己。panel_version 与同一次重算的 AttributesSync.panel_version
+// 相同，客户端丢弃比已有版本旧的视图。每条都是完整列表（不是增量），客户端整体替换。
+// 客户端不自行判断上限、不隐藏溢出、不自己汇总来源（02_requirements/05 §10.5）。
+message AttributeDetailView {
+  // 每个面板属性一条，顺序固定（按属性字典 02_requirements/05 §2.1）。
+  repeated AttributeDetail attributes = 1;
+  uint64 panel_version = 2;
+}
+
+// 一个属性的明细（P2-S07c，ISS-229，02_requirements/05 §10）。单位同 StatEntry.value：比例类为 _bps，
+// 移速为毫米/秒，其余为点数。显示为“有效值/上限”，溢出部分在来源明细里单独显示。
+// 永久上限与战斗上限两个口径都给（面板默认显示永久上限，战斗中显示战斗上限）；被截断的部分记为溢出。
+message AttributeDetail {
+  string stat_id = 1;
+  // 当前有效值（已按上限截断）。
+  int64 value = 2;
+  // 永久上限（境界、永久装备、强化、永久魂被动、常驻套装的合计上限）；不填表示没有永久面板来源或不设上限。
+  optional int64 permanent_cap = 3;
+  // 战斗上限（再计入临时技能、条件套装、事件、队友效果）；不填表示不设战斗上限。
+  optional int64 combat_cap = 4;
+  // 被上限截断的总量（各来源溢出之和）；没有溢出为 0。
+  int64 overflow = 5;
+  // 来源拆分，按分组与来源顺序固定；effective_value 之和等于 value。
+  repeated AttributeSource sources = 6;
+}
+
+// 一个属性的一项来源（02_requirements/05 §10.5 的 source_id、group、raw_value、effective_value、overflow、cap_version）。
+message AttributeSource {
+  AttributeSourceGroup group = 1;
+  // 来源 ID（装备实例 ID、功法 ID、兽魂实例 ID、境界节点、效果 ID 等）；显示名由客户端按 ID 与分组查找。
+  string source_id = 2;
+  // 来源原值，截断前。
+  int64 raw_value = 3;
+  // 截断后实际生效的值。
+  int64 effective_value = 4;
+  // 本来源被截断的部分（raw_value − effective_value，非负）。
+  int64 overflow = 5;
+  // 上限口径版本（公式版本号），上限变更属于公式版本升级。
+  string cap_version = 6;
+}
+
 // 生死状态，名称照 05_technology/02 §11 的死亡事务。P1 只用 ALIVE、DYING_LOCKED、RESPAWNABLE，
 // 状态只在内存，死亡事务与损失结算在 P4（P1-A15）。客户端把非 ALIVE 的都显示为死亡。
 enum LifeState {
