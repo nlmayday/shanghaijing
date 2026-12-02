@@ -18,6 +18,8 @@ syntax = "proto3";
 
 package shj.v1;
 
+import "shj/v1/account_portal.proto";
+
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
 service AccountService {
@@ -47,12 +49,20 @@ service AccountService {
   rpc DeleteCharacter(DeleteCharacterRequest) returns (DeleteCharacterResponse);
   // 回收期内恢复角色到原槽位。按 request_id 幂等。
   rpc RestoreCharacter(RestoreCharacterRequest) returns (RestoreCharacterResponse);
+
+  // ── P2-B18：区服列表、公告与协议版本（登录前可读，消息在 account_portal.proto） ──
+  // 区服列表：状态、推荐；带有效会话令牌时附带本账号在各区服的角色数。
+  rpc ListRealms(ListRealmsRequest) returns (ListRealmsResponse);
+  // 当前生效的公告（按生效与过期时间筛选）。
+  rpc ListAnnouncements(ListAnnouncementsRequest) returns (ListAnnouncementsResponse);
+  // 当前的用户协议版本号，注册页勾选后随 RegisterRequest 回传。
+  rpc GetTerms(GetTermsRequest) returns (GetTermsResponse);
 }
 
 // 客户端 → 服务端（HTTP）：玩家在注册页提交账号名与密码时发送。
 // 失败：ACCOUNT_NAME_LENGTH、ACCOUNT_NAME_CHARSET、ACCOUNT_NAME_TAKEN、ACCOUNT_NAME_RESERVED、ACCOUNT_PASSWORD_LENGTH、
 // ACCOUNT_PASSWORD_CHARSET、AUTH_DEVICE_RATE_LIMITED、AUTH_IP_RATE_LIMITED、
-// AUTH_REGISTER_IP_RATE_LIMITED、UNAVAILABLE、MAINTENANCE。
+// AUTH_REGISTER_IP_RATE_LIMITED、ACCOUNT_TERMS_REQUIRED、ACCOUNT_TERMS_OUTDATED、UNAVAILABLE、MAINTENANCE。
 message RegisterRequest {
   // 请求 ID，客户端生成，重试时不变；同一 request_id 重复提交返回第一次的结果。
   string request_id = 1;
@@ -61,6 +71,9 @@ message RegisterRequest {
   // 客户端设备标识（客户端首次启动时生成并本地保存），用于设备维度限流。
   string device_id = 4;
   string client_build = 5;
+  // 玩家勾选接受的用户协议版本号（取自 GetTerms）；缺失回 ACCOUNT_TERMS_REQUIRED，
+  // 与当前版本不符回 ACCOUNT_TERMS_OUTDATED（P2-B18）。服务端记录接受的版本与时间。
+  string accepted_terms_version = 6;
 }
 
 // 服务端 → 客户端（HTTP）：注册成功时返回。

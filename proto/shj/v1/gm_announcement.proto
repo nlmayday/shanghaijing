@@ -1,0 +1,90 @@
+// GM 公告管理：增、删、改、列（P2-B18）。
+//
+// 归属：B 线（与 account_portal.proto 的 ListAnnouncements 成对；传输与口令同 gm.proto）。
+// 依据：docs/tasks/UI_QUALITY_BAR.md（登录页公告栏）；NFR-SEC-004。
+//
+// 传输：HTTP + JSON，只监听内网地址，与 GmDebugService 同一监听、同一口令与会话头。
+//   路由   POST /shj.v1.GmAnnouncementService/<方法名>
+//   出错   HTTP 4xx/5xx，响应体为 errors.proto 的 ErrorReply。
+// 每次调用写一条 ops.action.executed（审计）。公告管理是运营功能，不受 GM 调试开关
+// （GM_DEBUG_DISABLED）影响，正式环境照常可用。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+service GmAnnouncementService {
+  // 新增公告。
+  rpc CreateAnnouncement(CreateAnnouncementRequest) returns (CreateAnnouncementResponse);
+  // 整体替换一条公告的内容。
+  rpc UpdateAnnouncement(UpdateAnnouncementRequest) returns (UpdateAnnouncementResponse);
+  // 删除一条公告。
+  rpc DeleteAnnouncement(DeleteAnnouncementRequest) returns (DeleteAnnouncementResponse);
+  // 列出全部公告，含未生效与已过期的。
+  rpc ListAnnouncementsForGm(ListAnnouncementsForGmRequest) returns (ListAnnouncementsForGmResponse);
+}
+
+// 公告内容。时间都是服务端 Unix 毫秒的绝对时刻。
+message GmAnnouncementDraft {
+  string title = 1;
+  string body = 2;
+  // 数值大的排前。
+  uint32 priority = 3;
+  // 生效时刻；0 表示创建时刻起生效。
+  int64 effective_at_unix_ms = 4;
+  // 过期时刻；0 表示不过期。非 0 时须晚于生效时刻。
+  int64 expires_at_unix_ms = 5;
+}
+
+// 一条已保存的公告。
+message GmAnnouncement {
+  string announcement_id = 1;
+  GmAnnouncementDraft content = 2;
+  // 实际生效时刻（draft 为 0 时取创建时刻）。
+  int64 effective_at_unix_ms = 3;
+  string created_by = 4;
+  string updated_by = 5;
+  int64 created_at_unix_ms = 6;
+  int64 updated_at_unix_ms = 7;
+}
+
+// GM 工具 → 服务端（HTTP）：运营新增公告时发送。
+// 失败：GM_VALUE_OUT_OF_RANGE（标题或正文长度、优先级、时间先后）、INVALID_ARGUMENT、PERMISSION_DENIED。
+message CreateAnnouncementRequest {
+  GmAnnouncementDraft content = 1;
+}
+
+// 服务端 → GM 工具（HTTP）：返回保存后的公告。
+message CreateAnnouncementResponse {
+  GmAnnouncement announcement = 1;
+}
+
+// GM 工具 → 服务端（HTTP）：运营修改公告时发送，content 整体替换。
+// 失败：GM_ANNOUNCEMENT_NOT_FOUND、GM_VALUE_OUT_OF_RANGE、INVALID_ARGUMENT。
+message UpdateAnnouncementRequest {
+  string announcement_id = 1;
+  GmAnnouncementDraft content = 2;
+}
+
+// 服务端 → GM 工具（HTTP）：返回保存后的公告。
+message UpdateAnnouncementResponse {
+  GmAnnouncement announcement = 1;
+}
+
+// GM 工具 → 服务端（HTTP）：运营删除公告时发送。
+// 失败：GM_ANNOUNCEMENT_NOT_FOUND、INVALID_ARGUMENT。
+message DeleteAnnouncementRequest {
+  string announcement_id = 1;
+}
+
+// 服务端 → GM 工具（HTTP）：删除成功。
+message DeleteAnnouncementResponse {}
+
+// GM 工具 → 服务端（HTTP）：运营打开公告管理页时发送。
+message ListAnnouncementsForGmRequest {}
+
+// 服务端 → GM 工具（HTTP）：全部公告，按创建时刻降序。
+message ListAnnouncementsForGmResponse {
+  repeated GmAnnouncement announcements = 1;
+}

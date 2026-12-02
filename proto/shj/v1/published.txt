@@ -252,6 +252,8 @@ E shj.v1.ErrorCode 2032 ERROR_CODE_ACCOUNT_NAME_TAKEN
 E shj.v1.ErrorCode 2033 ERROR_CODE_ACCOUNT_PASSWORD_LENGTH
 E shj.v1.ErrorCode 2034 ERROR_CODE_ACCOUNT_PASSWORD_CHARSET
 E shj.v1.ErrorCode 2035 ERROR_CODE_ACCOUNT_NAME_RESERVED
+E shj.v1.ErrorCode 2036 ERROR_CODE_ACCOUNT_TERMS_REQUIRED
+E shj.v1.ErrorCode 2037 ERROR_CODE_ACCOUNT_TERMS_OUTDATED
 E shj.v1.ErrorCode 2040 ERROR_CODE_CHARACTER_NAME_LENGTH
 E shj.v1.ErrorCode 2041 ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR
 E shj.v1.ErrorCode 2042 ERROR_CODE_CHARACTER_NAME_SENSITIVE
@@ -325,6 +327,7 @@ E shj.v1.ErrorCode 3003 ERROR_CODE_GM_DESTINATION_BLOCKED
 E shj.v1.ErrorCode 3004 ERROR_CODE_GM_STAT_UNKNOWN
 E shj.v1.ErrorCode 3005 ERROR_CODE_GM_VALUE_OUT_OF_RANGE
 E shj.v1.ErrorCode 3006 ERROR_CODE_GM_CONFIG_ID_UNKNOWN
+E shj.v1.ErrorCode 3007 ERROR_CODE_GM_ANNOUNCEMENT_NOT_FOUND
 E shj.v1.ErrorCode 4 ERROR_CODE_INTERNAL
 E shj.v1.ErrorCode 5 ERROR_CODE_UNAVAILABLE
 E shj.v1.ErrorCode 6 ERROR_CODE_MAINTENANCE
@@ -513,6 +516,11 @@ E shj.v1.RangeCritControl 3 RANGE_CRIT_CONTROL_FORCE_NO_CRIT
 E shj.v1.RealNameCheck 0 REAL_NAME_CHECK_UNSPECIFIED
 E shj.v1.RealNameCheck 1 REAL_NAME_CHECK_VERIFIED
 E shj.v1.RealNameCheck 2 REAL_NAME_CHECK_SKIPPED_DEV
+E shj.v1.RealmState 0 REALM_STATE_UNSPECIFIED
+E shj.v1.RealmState 1 REALM_STATE_NORMAL
+E shj.v1.RealmState 2 REALM_STATE_BUSY
+E shj.v1.RealmState 3 REALM_STATE_MAINTENANCE
+E shj.v1.RealmState 4 REALM_STATE_NEW
 E shj.v1.RecoveryKind 0 RECOVERY_KIND_UNSPECIFIED
 E shj.v1.RecoveryKind 1 RECOVERY_KIND_HEAL
 E shj.v1.RecoveryKind 2 RECOVERY_KIND_LIFESTEAL
@@ -630,6 +638,12 @@ F shj.v1.AffixRoll 1 affix_id optional string -
 F shj.v1.AffixRoll 2 tier optional int32 -
 F shj.v1.AffixRoll 3 value optional int64 -
 F shj.v1.AffixRoll 4 epu_micro optional int64 -
+F shj.v1.AnnouncementEntry 1 announcement_id optional string -
+F shj.v1.AnnouncementEntry 2 title optional string -
+F shj.v1.AnnouncementEntry 3 body optional string -
+F shj.v1.AnnouncementEntry 4 published_at_unix_ms optional int64 -
+F shj.v1.AnnouncementEntry 5 priority optional uint32 -
+F shj.v1.AnnouncementEntry 6 expires_at_unix_ms optional int64 -
 F shj.v1.AssetCommand 1 request_id optional string -
 F shj.v1.AssetCommand 10 item_move optional shj.v1.ItemMove body
 F shj.v1.AssetCommand 11 stack_split optional shj.v1.StackSplit body
@@ -1085,6 +1099,8 @@ F shj.v1.CostTerm 1 term optional string -
 F shj.v1.CostTerm 2 value_micro optional int64 -
 F shj.v1.CraftOutcome 1 output_node optional int32 -
 F shj.v1.CraftOutcome 2 output_qualities repeated shj.v1.QualityProbability -
+F shj.v1.CreateAnnouncementRequest 1 content optional shj.v1.GmAnnouncementDraft -
+F shj.v1.CreateAnnouncementResponse 1 announcement optional shj.v1.GmAnnouncement -
 F shj.v1.CreateCharacterRequest 1 request_id optional string -
 F shj.v1.CreateCharacterRequest 2 name optional string -
 F shj.v1.CreateCharacterRequest 3 class_id optional string -
@@ -1154,6 +1170,7 @@ F shj.v1.DefenseBreakdown 1 after_armor_break optional double -
 F shj.v1.DefenseBreakdown 2 effective_defense optional double -
 F shj.v1.DefenseBreakdown 3 defense_mult optional double -
 F shj.v1.DefenseBreakdown 4 k optional int64 -
+F shj.v1.DeleteAnnouncementRequest 1 announcement_id optional string -
 F shj.v1.DeleteCharacterRequest 1 request_id optional string -
 F shj.v1.DeleteCharacterRequest 2 character_id optional string -
 F shj.v1.DeleteCharacterRequest 3 confirm_name optional string -
@@ -1367,6 +1384,20 @@ F shj.v1.GetSettlementDetailsRequest 1 map_instance_id optional string -
 F shj.v1.GetSettlementDetailsRequest 2 after_settlement_id optional uint64 -
 F shj.v1.GetSettlementDetailsResponse 1 details repeated shj.v1.SettlementDetail -
 F shj.v1.GetSettlementDetailsResponse 2 latest_settlement_id optional uint64 -
+F shj.v1.GetTermsResponse 1 terms_version optional string -
+F shj.v1.GetTermsResponse 2 terms_name_key optional string -
+F shj.v1.GmAnnouncement 1 announcement_id optional string -
+F shj.v1.GmAnnouncement 2 content optional shj.v1.GmAnnouncementDraft -
+F shj.v1.GmAnnouncement 3 effective_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncement 4 created_by optional string -
+F shj.v1.GmAnnouncement 5 updated_by optional string -
+F shj.v1.GmAnnouncement 6 created_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncement 7 updated_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncementDraft 1 title optional string -
+F shj.v1.GmAnnouncementDraft 2 body optional string -
+F shj.v1.GmAnnouncementDraft 3 priority optional uint32 -
+F shj.v1.GmAnnouncementDraft 4 effective_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncementDraft 5 expires_at_unix_ms optional int64 -
 F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
 F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
 F shj.v1.GmTarget 1 character_id optional string target
@@ -1550,10 +1581,13 @@ F shj.v1.LifestealInput 3 target_index optional int32 -
 F shj.v1.LifestealResult 1 theoretical optional double -
 F shj.v1.LifestealResult 2 actual optional int64 -
 F shj.v1.LifestealResult 3 steps repeated shj.v1.FactorStep -
+F shj.v1.ListAnnouncementsForGmResponse 1 announcements repeated shj.v1.GmAnnouncement -
+F shj.v1.ListAnnouncementsResponse 1 announcements repeated shj.v1.AnnouncementEntry -
 F shj.v1.ListCharacterLifecyclesResponse 1 lifecycles repeated shj.v1.CharacterLifecycle -
 F shj.v1.ListCharactersResponse 1 characters repeated shj.v1.CharacterSummary -
 F shj.v1.ListCharactersResponse 2 slot_count optional uint32 -
 F shj.v1.ListCharactersResponse 3 open_class_ids repeated string -
+F shj.v1.ListRealmsResponse 1 realms repeated shj.v1.RealmEntry -
 F shj.v1.ListReviewItemsResponse 1 meta optional shj.v1.CalcMeta -
 F shj.v1.ListReviewItemsResponse 2 items repeated shj.v1.ReviewItem -
 F shj.v1.LoginRequest 1 account_name optional string -
@@ -1710,6 +1744,12 @@ F shj.v1.QuestTrack 7 track_order optional uint32 -
 F shj.v1.QuestTrackerUpdate 1 upserts repeated shj.v1.QuestTrack -
 F shj.v1.QuestTrackerUpdate 2 removed_quest_ids repeated string -
 F shj.v1.RealmBreakthrough 1 target_node optional uint32 -
+F shj.v1.RealmEntry 1 realm_id optional string -
+F shj.v1.RealmEntry 2 name_key optional string -
+F shj.v1.RealmEntry 3 state optional shj.v1.RealmState -
+F shj.v1.RealmEntry 4 recommended optional bool -
+F shj.v1.RealmEntry 5 character_count_known optional bool -
+F shj.v1.RealmEntry 6 character_count optional uint32 -
 F shj.v1.RealmNodeChanged 1 from_node optional uint32 -
 F shj.v1.RealmNodeChanged 2 to_node optional uint32 -
 F shj.v1.RealmNodeChanged 3 unlock_ids repeated string -
@@ -1738,6 +1778,7 @@ F shj.v1.RegisterRequest 2 account_name optional string -
 F shj.v1.RegisterRequest 3 password optional string -
 F shj.v1.RegisterRequest 4 device_id optional string -
 F shj.v1.RegisterRequest 5 client_build optional string -
+F shj.v1.RegisterRequest 6 accepted_terms_version optional string -
 F shj.v1.RegisterResponse 1 account_id optional string -
 F shj.v1.ReplayRangeRecordRequest 1 record optional bytes -
 F shj.v1.ReplayRangeRecordResponse 1 details repeated shj.v1.SettlementDetail -
@@ -2220,6 +2261,9 @@ F shj.v1.UnlockSkillsRequest 1 target optional shj.v1.GmTarget -
 F shj.v1.UnlockSkillsRequest 2 unlock_all optional bool -
 F shj.v1.UnlockSkillsRequest 3 skill_ids repeated string -
 F shj.v1.UnlockSkillsResponse 1 unlocked_skill_ids repeated string -
+F shj.v1.UpdateAnnouncementRequest 1 announcement_id optional string -
+F shj.v1.UpdateAnnouncementRequest 2 content optional shj.v1.GmAnnouncementDraft -
+F shj.v1.UpdateAnnouncementResponse 1 announcement optional shj.v1.GmAnnouncement -
 F shj.v1.Vec2 1 x_mm optional int32 -
 F shj.v1.Vec2 2 y_mm optional int32 -
 F shj.v1.WalletView 1 currency_id optional string -
@@ -2287,6 +2331,7 @@ F shj.v1.WorldTickUpdate 6 moves_truncated optional bool -
 F shj.v1.WorldTickUpdate 7 server_time_unix_ms optional int64 -
 T shj.v1.AffixPick gm_calc_item.proto
 T shj.v1.AffixRoll gm_calc_item.proto
+T shj.v1.AnnouncementEntry account_portal.proto
 T shj.v1.AssetCommand asset.proto
 T shj.v1.AssetCommandResult asset.proto
 T shj.v1.AssetOperation asset_types.proto
@@ -2390,6 +2435,8 @@ T shj.v1.CorrectionReason world.proto
 T shj.v1.CostLine gm_calc_item.proto
 T shj.v1.CostTerm gm_calc_combat.proto
 T shj.v1.CraftOutcome gm_calc_item.proto
+T shj.v1.CreateAnnouncementRequest gm_announcement.proto
+T shj.v1.CreateAnnouncementResponse gm_announcement.proto
 T shj.v1.CreateCharacterRequest account.proto
 T shj.v1.CreateCharacterResponse account.proto
 T shj.v1.CritBreakdown gm_calc_combat.proto
@@ -2402,6 +2449,8 @@ T shj.v1.DamageSkill gm_calc_combat.proto
 T shj.v1.DamageStep gm_calc_combat.proto
 T shj.v1.DamageTarget gm_calc_combat.proto
 T shj.v1.DefenseBreakdown gm_calc_combat.proto
+T shj.v1.DeleteAnnouncementRequest gm_announcement.proto
+T shj.v1.DeleteAnnouncementResponse gm_announcement.proto
 T shj.v1.DeleteBlockReason account.proto
 T shj.v1.DeleteCharacterRequest account.proto
 T shj.v1.DeleteCharacterResponse account.proto
@@ -2455,6 +2504,10 @@ T shj.v1.GetJobRequest gm_calc.proto
 T shj.v1.GetJobResponse gm_calc.proto
 T shj.v1.GetSettlementDetailsRequest world_range.proto
 T shj.v1.GetSettlementDetailsResponse world_range.proto
+T shj.v1.GetTermsRequest account_portal.proto
+T shj.v1.GetTermsResponse account_portal.proto
+T shj.v1.GmAnnouncement gm_announcement.proto
+T shj.v1.GmAnnouncementDraft gm_announcement.proto
 T shj.v1.GmEntityInInstance gm.proto
 T shj.v1.GmTarget gm.proto
 T shj.v1.GrottoCollateral gm_calc_sim.proto
@@ -2505,10 +2558,16 @@ T shj.v1.LifestealInput gm_calc_combat.proto
 T shj.v1.LifestealResult gm_calc_combat.proto
 T shj.v1.LimitPeriod asset_views.proto
 T shj.v1.LimitScope asset_views.proto
+T shj.v1.ListAnnouncementsForGmRequest gm_announcement.proto
+T shj.v1.ListAnnouncementsForGmResponse gm_announcement.proto
+T shj.v1.ListAnnouncementsRequest account_portal.proto
+T shj.v1.ListAnnouncementsResponse account_portal.proto
 T shj.v1.ListCharacterLifecyclesRequest account.proto
 T shj.v1.ListCharacterLifecyclesResponse account.proto
 T shj.v1.ListCharactersRequest account.proto
 T shj.v1.ListCharactersResponse account.proto
+T shj.v1.ListRealmsRequest account_portal.proto
+T shj.v1.ListRealmsResponse account_portal.proto
 T shj.v1.ListReviewItemsRequest gm_calc.proto
 T shj.v1.ListReviewItemsResponse gm_calc.proto
 T shj.v1.LoginOutcome account.proto
@@ -2573,7 +2632,9 @@ T shj.v1.QuestTrackerUpdate world_progress.proto
 T shj.v1.RangeCritControl world_range.proto
 T shj.v1.RealNameCheck account.proto
 T shj.v1.RealmBreakthrough asset_commands.proto
+T shj.v1.RealmEntry account_portal.proto
 T shj.v1.RealmNodeChanged world_progress.proto
+T shj.v1.RealmState account_portal.proto
 T shj.v1.RecallCancel world_progress.proto
 T shj.v1.RecallStart world_progress.proto
 T shj.v1.RecomputeWithOverridesRequest gm_calc.proto
@@ -2711,6 +2772,8 @@ T shj.v1.TutorialStepUpdate world_progress.proto
 T shj.v1.TutorialWorldMarker world_progress.proto
 T shj.v1.UnlockSkillsRequest gm.proto
 T shj.v1.UnlockSkillsResponse gm.proto
+T shj.v1.UpdateAnnouncementRequest gm_announcement.proto
+T shj.v1.UpdateAnnouncementResponse gm_announcement.proto
 T shj.v1.Vec2 common_types.proto
 T shj.v1.Verdict gm_calc_types.proto
 T shj.v1.WalletView asset.proto

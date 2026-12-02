@@ -299,6 +299,14 @@
         "number": 2035
       },
       {
+        "name": "ERROR_CODE_ACCOUNT_TERMS_REQUIRED",
+        "number": 2036
+      },
+      {
+        "name": "ERROR_CODE_ACCOUNT_TERMS_OUTDATED",
+        "number": 2037
+      },
+      {
         "name": "ERROR_CODE_CHARACTER_NAME_LENGTH",
         "number": 2040
       },
@@ -585,6 +593,10 @@
       {
         "name": "ERROR_CODE_GM_CONFIG_ID_UNKNOWN",
         "number": 3006
+      },
+      {
+        "name": "ERROR_CODE_GM_ANNOUNCEMENT_NOT_FOUND",
+        "number": 3007
       }
     ],
     "shj.v1.LoginOutcome": [
@@ -644,7 +656,8 @@
         "accountName": "云游 子",
         "password": "口令 示例",
         "deviceId": "dev-0001",
-        "clientBuild": "build-2026.11"
+        "clientBuild": "build-2026.11",
+        "acceptedTermsVersion": "terms-2026-12"
       },
       "accepts": [
         {
@@ -652,7 +665,8 @@
           "account_name": "云游 子",
           "password": "口令 示例",
           "device_id": "dev-0001",
-          "client_build": "build-2026.11"
+          "client_build": "build-2026.11",
+          "accepted_terms_version": "terms-2026-12"
         }
       ]
     },
@@ -1588,6 +1602,20 @@
       }
     },
     {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_TERMS_REQUIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_TERMS_REQUIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_TERMS_OUTDATED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_TERMS_OUTDATED"
+      }
+    },
+    {
       "name": "ErrorReply/code/ERROR_CODE_CHARACTER_NAME_LENGTH",
       "type": "shj.v1.ErrorReply",
       "json": {
@@ -2089,6 +2117,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_GM_CONFIG_ID_UNKNOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_ANNOUNCEMENT_NOT_FOUND",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_ANNOUNCEMENT_NOT_FOUND"
       }
     }
   ]

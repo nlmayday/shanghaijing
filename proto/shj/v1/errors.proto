@@ -197,6 +197,10 @@ enum ErrorCode {
   ERROR_CODE_ACCOUNT_PASSWORD_CHARSET = 2034;
   // 账号名使用了系统保留的前缀（bot_，大小写不敏感；ISS-227）。资产：不变。
   ERROR_CODE_ACCOUNT_NAME_RESERVED = 2035;
+  // 注册没有带已接受的用户协议版本（字段级：field_paths = ["accepted_terms_version"]；P2-B18）。资产：不变。
+  ERROR_CODE_ACCOUNT_TERMS_REQUIRED = 2036;
+  // 注册带的用户协议版本与当前版本不符：协议已更新，客户端重新取版本并让玩家重新确认（P2-B18）。资产：不变。
+  ERROR_CODE_ACCOUNT_TERMS_OUTDATED = 2037;
   // 角色名长度越界（P1-B05）。资产：不变。
   ERROR_CODE_CHARACTER_NAME_LENGTH = 2040;
   // 角色名含禁用字符。资产：不变。
@@ -357,6 +361,8 @@ enum ErrorCode {
   ERROR_CODE_GM_VALUE_OUT_OF_RANGE = 3005;
   // 怪物模板、技能或功法 ID 在当前配置里不存在。资产：不变。
   ERROR_CODE_GM_CONFIG_ID_UNKNOWN = 3006;
+  // 公告 ID 不存在或已删除（P2-B18）。资产：不变。
+  ERROR_CODE_GM_ANNOUNCEMENT_NOT_FOUND = 3007;
 }
 
 // 错误应答。WebSocket 上作为 Envelope 负载；HTTP 接口（账号、GM、工作台）作为错误响应体。

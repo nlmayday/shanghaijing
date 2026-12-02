@@ -1,0 +1,85 @@
+// 登录前门户消息：区服列表、公告、用户协议版本（P2-B18；AccountService 的 ListRealms、
+// ListAnnouncements、GetTerms）。
+//
+// 归属：B 线（account*.proto）。
+// 依据：docs/tasks/UI_QUALITY_BAR.md（登录页区服选择与公告栏、注册页协议勾选）；
+// 02_requirements/15 账号与登录相关节；DEC-2026-117（登录前接口不暴露内部地址与依赖细节）。
+//
+// 传输与错误约定同 account.proto。三个接口登录前可读、不需要会话令牌；ListRealms 带有效
+// 会话令牌（请求头 Authorization）时才附带角色数，令牌缺失或无效按未登录处理，不报错。
+// 区服与公告不含任何主机名、端口、内网地址或依赖服务信息。
+syntax = "proto3";
+
+package shj.v1;
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 区服状态（取自配置 account/server_list 的 realm_state）。
+enum RealmState {
+  REALM_STATE_UNSPECIFIED = 0;
+  // 正常，可进入。
+  REALM_STATE_NORMAL = 1;
+  // 繁忙：人多，仍可进入。
+  REALM_STATE_BUSY = 2;
+  // 维护中：不可进入。
+  REALM_STATE_MAINTENANCE = 3;
+  // 新服。
+  REALM_STATE_NEW = 4;
+}
+
+// 客户端 → 服务端（HTTP）：登录页加载区服选择时发送。
+message ListRealmsRequest {}
+
+// 区服列表里的一行。
+message RealmEntry {
+  // 稳定区服 ID（配置行 id）。
+  string realm_id = 1;
+  // 区服名称的文案键，客户端查文案表显示。
+  string name_key = 2;
+  RealmState state = 3;
+  // 是否推荐。
+  bool recommended = 4;
+  // 本账号在该区服的角色数是否已知：只有带有效会话令牌、且该区服由本服务进程承载时为真。
+  bool character_count_known = 5;
+  // character_count_known 为真时的角色数（不含回收期中的角色）。
+  uint32 character_count = 6;
+}
+
+// 服务端 → 客户端（HTTP）：回应 ListRealmsRequest，按配置的排序值升序。
+message ListRealmsResponse {
+  repeated RealmEntry realms = 1;
+}
+
+// 客户端 → 服务端（HTTP）：登录页加载公告栏时发送。
+message ListAnnouncementsRequest {}
+
+// 一条生效中的公告。
+message AnnouncementEntry {
+  // 公告 ID（十进制字符串）。
+  string announcement_id = 1;
+  string title = 2;
+  string body = 3;
+  // 发布时间（服务端 Unix 毫秒），即生效时刻。
+  int64 published_at_unix_ms = 4;
+  // 优先级，数值大的排前。
+  uint32 priority = 5;
+  // 过期时刻（服务端 Unix 毫秒）；0 表示不过期。
+  int64 expires_at_unix_ms = 6;
+}
+
+// 服务端 → 客户端（HTTP）：回应 ListAnnouncementsRequest，只含此刻已生效、未过期的公告，
+// 按优先级降序、发布时间降序。
+message ListAnnouncementsResponse {
+  repeated AnnouncementEntry announcements = 1;
+}
+
+// 客户端 → 服务端（HTTP）：注册页加载协议勾选时发送。
+message GetTermsRequest {}
+
+// 服务端 → 客户端（HTTP）：回应 GetTermsRequest。
+message GetTermsResponse {
+  // 当前用户协议版本号；注册时随 RegisterRequest.accepted_terms_version 回传。
+  string terms_version = 1;
+  // 协议标题的文案键。
+  string terms_name_key = 2;
+}
