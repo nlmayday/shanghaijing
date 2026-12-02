@@ -95,6 +95,7 @@ export const zhCNHud = {
   "loc.ui.hud.skill.tip.none": "—",
   "loc.ui.hud.skill.tip.dtype_direct": "直接伤害",
   "loc.ui.hud.skill.tip.dtype_persistent": "持续伤害",
+  "loc.ui.hud.skill.tip.dtype_other": "伤害",
   "loc.ui.hud.skill.tip.gallery_title": "技能悬停提示",
   "loc.ui.hud.skill.tip.sample_desc": "挥剑向前方扇形斩击，对范围内的敌人造成伤害。",
   "loc.ui.hud.skill.tip.sample_effect": "命中后减速 2 秒",

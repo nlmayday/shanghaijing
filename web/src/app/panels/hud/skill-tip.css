@@ -104,3 +104,8 @@
   flex: none;
   color: var(--c-gold);
 }
+
+/* 单独成行的最后一项（伤害类型）横跨两列，数值与右列对齐。 */
+.skill-tip__row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
