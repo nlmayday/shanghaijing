@@ -1,11 +1,12 @@
 // 背包面板的文案表（P2 界面骨架，UI-BAG-001）。单独成表，随背包分包懒加载，不进首屏。键名规则同 zh-CN.ts。
 export const zhCNBag = {
   "loc.ui.bag.title": "背包",
-  "loc.ui.bag.capacity": "已用 {used} / {total} 格",
+  "loc.ui.bag.capacity": "{used}/{total}",
   "loc.ui.bag.source.base": "基础 {slots}",
-  "loc.ui.bag.source.realm": "境界突破赠送 {slots}",
-  "loc.ui.bag.source.paid": "便利扩展 {slots}",
-  "loc.ui.bag.next_expand": "下一次免费扩容：{node}",
+  "loc.ui.bag.source.realm": "突破 {slots}",
+  "loc.ui.bag.source.paid": "扩展 {slots}",
+  "loc.ui.bag.next_expand": "下次扩容 {node}",
+  "loc.ui.bag.source_plus": "\u00a0+\u00a0",
   "loc.ui.bag.next_expand_none": "免费扩容已全部获得",
   "loc.ui.bag.staging.title": "奖励暂存",
   "loc.ui.bag.staging.count": "{count} 项",

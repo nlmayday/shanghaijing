@@ -8,12 +8,15 @@
   min-height: 0;
 }
 
+/* 容量一行（总指挥 2026-12-02）：放不下时省略尾部，完整说明在悬停提示里。 */
 .bag__capacity {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
-  gap: 0 var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
+  gap: 0 var(--sp-1);
+  overflow: hidden;
+  white-space: nowrap;
+  padding: var(--sp-1);
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-md);
   background: var(--c-glass-light);
@@ -21,7 +24,7 @@
 
 .bag__used {
   color: var(--c-amount);
-  font-size: var(--fs-amount);
+  font-weight: var(--fw-bold);
 }
 
 .bag__capacity[data-full] .bag__used {
@@ -30,13 +33,14 @@
 
 .bag__sources {
   display: inline-flex;
-  gap: var(--sp-2);
   color: var(--c-text-dim);
 }
 
-.bag__source + .bag__source::before {
+.bag__sources::before,
+.bag__expand::before {
   content: "·";
-  margin-right: var(--sp-2);
+  margin-right: var(--sp-1);
+  color: var(--c-text-dim);
 }
 
 .bag__expand {
@@ -101,6 +105,7 @@
 .bag__grid {
   display: grid;
   flex: 1;
+  /* 340 宽的窗口放 6 列（背包在小地图左边、与角色窗口并排，总指挥 2026-12-02）。 */
   grid-template-columns: repeat(6, var(--touch-min));
   grid-auto-rows: var(--touch-min);
   align-content: start;
@@ -220,4 +225,42 @@
   gap: 0 var(--sp-2);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* 搜索框放在品类页签同一行的右侧。 */
+.bag__search {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  background: var(--grad-input);
+  color: var(--c-text);
+  font: inherit;
+}
+
+.bag__search:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+/* 五个品类页签按文字宽度（高度仍是点按高度），余下的宽度给搜索框（PC 鼠标点选）。 */
+.bag .ui-tab {
+  flex: none;
+  min-width: 0;
+  padding-inline: var(--sp-1);
+  font-size: var(--fs-body);
+  letter-spacing: normal;
+}
+
+/* 暂存区标题与条数不折行。 */
+.bag__staging-title,
+.bag__staging-count {
+  white-space: nowrap;
+}
+
+.bag .ui-tabs__list {
+  gap: 0;
 }
