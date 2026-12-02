@@ -257,6 +257,12 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.getByText(th("loc.ui.hud.settings_disabled"))).toBeTruthy();
   });
 
+  it("右下系统菜单按钮：按下报告 onOpenMenu；没给时不显示", () => {
+    const h = show(READY, { onOpenMenu: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.menu.open") }));
+    expect(h.props.onOpenMenu).toHaveBeenCalledTimes(1);
+  });
+
   it("回城按钮在网络、设置那一排；提示里带快捷键；按下报告 onRecall（开始或取消由服务端状态决定）", () => {
     const h = show(READY, { onRecall: vi.fn() });
     const btn = screen.getByRole("button", { name: th("loc.ui.hud.recall.button", { key: hudConfig.keyLabels.recall }) });

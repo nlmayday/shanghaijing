@@ -53,3 +53,12 @@ export function RecallIcon(): ReactElement {
     </svg>
   );
 }
+
+/** 系统菜单：三道横线。 */
+export function MenuIcon(): ReactElement {
+  return (
+    <svg className="hud-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path className="hud-icon__line" d="M5 7h14M5 12h14M5 17h14" />
+    </svg>
+  );
+}
