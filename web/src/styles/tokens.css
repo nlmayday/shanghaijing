@@ -49,7 +49,7 @@
   --c-jade-glow: rgb(95 184 176 / 22%);
   /* 玄玉色的文字用法（状态标签“寻路中”“追踪中”）：在深底与半透明底上对比度都在 4.5:1 以上。 */
   --c-jade-text: #8fd3c8;
-  --c-gold: #c9a45c;
+  --c-gold: #c9a55b;
   --c-gold-bright: #ecd08c;
   --c-gold-deep: #7a5e2c;
   --c-gold-line: rgb(201 164 92 / 70%);
@@ -60,7 +60,7 @@
   --c-press: rgb(0 0 0 / 28%);
   --c-glass: rgb(8 30 30 / 80%);
   --c-glass-light: rgb(16 44 42 / 64%);
-  --grad-panel: linear-gradient(180deg, #17393a 0%, #0f2727 55%, #0a1c1c 100%);
+  --grad-panel: linear-gradient(180deg, #071d1e 0%, #0b3533 100%);
   --grad-panel-hover: linear-gradient(180deg, #1e4645 0%, #14302f 55%, #0d2221 100%);
   --grad-gold: linear-gradient(180deg, #f0d896 0%, #d1aa5e 48%, #a98238 100%);
   --grad-gold-hover: linear-gradient(180deg, #f7e2a8 0%, #dcb66a 48%, #b38c40 100%);
@@ -70,8 +70,8 @@
   --grad-input: linear-gradient(180deg, #0a0d0e 0%, #111617 100%);
   --grad-divider: linear-gradient(90deg, transparent 0%, rgb(201 164 92 / 70%) 50%, transparent 100%);
   --grad-title: linear-gradient(180deg, #fff3d0 0%, #ecd08c 45%, #b88d43 100%);
-  --grad-hp: linear-gradient(180deg, #f08a76 0%, #c8443a 55%, #8f2a25 100%);
-  --grad-mp: linear-gradient(180deg, #9af0ee 0%, #2fb4bc 55%, #1b7a82 100%);
+  --grad-hp: linear-gradient(90deg, #6e1c17 0%, var(--c-hp) 70%, #d0483e 100%);
+  --grad-mp: linear-gradient(90deg, #0b6c72 0%, var(--c-mp) 70%, #4fd6dc 100%);
   --grad-bar-back: linear-gradient(180deg, #0a0c0d 0%, #1a1f21 100%);
   /* 远山与雾气：登录背景图到位前的 CSS 底，也作为图下的底色。 */
   --grad-mountain-sky: radial-gradient(ellipse 120% 80% at 70% 0%, #2a4644 0%, #14201f 42%, #080b0c 78%);
@@ -88,6 +88,26 @@
     radial-gradient(circle at 50% 100%, transparent 38%, rgb(201 164 92 / 4%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 4%) 60%, transparent 64%),
     radial-gradient(circle at 0 50%, transparent 38%, rgb(201 164 92 / 3%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 3%) 60%, transparent 64%);
   --pattern-cloud-size: calc(64 * var(--u)) calc(32 * var(--u));
+
+  /* —— 方案 C 样式参考单（art/ui_decor/UI_STYLEGUIDE_C_CONCEPT_V001，1× CSS 规格；总指挥 2026-12-02） —— */
+  --c-panel-inner: #2d9487;
+  --grad-login-panel: linear-gradient(135deg, rgb(7 29 30 / 94%) 0%, rgb(11 53 51 / 94%) 100%);
+  --c-btn-primary: #0f5e58;
+  --grad-btn-primary: linear-gradient(180deg, #13716a 0%, var(--c-btn-primary) 55%, #0b4a45 100%);
+  --c-on-primary: #f3ecd8;
+  --c-btn-secondary: #1f2d2b;
+  --c-btn-secondary-line: #9e7a43;
+  --grad-btn-hero: linear-gradient(180deg, #0f6a60 0%, #0b443f 100%);
+  --c-input: rgb(6 29 30 / 92%);
+  --c-tab: #0c2b2a;
+  --grad-tab-active: linear-gradient(180deg, #17524d 0%, #0e3a37 100%);
+  --c-gold-60: rgb(201 165 91 / 60%);
+  --c-tip: rgb(7 29 30 / 96%);
+  --c-hp: #b13028;
+  --c-mp: #18b5be;
+  --c-bar-track: #041718;
+  --c-exp: #6bc7a0;
+  --grad-exp-fill: linear-gradient(90deg, #3f8f70 0%, var(--c-exp) 100%);
 
   /* —— HUD 方案 C（DEC-2026-167，用户选定）：深青绿半透明底、鎏金细描边与角饰、青色次强调 —— */
   --c-hud-panel: rgb(9 38 38 / 84%);
@@ -219,11 +239,24 @@
   --r-md: calc(4 * var(--u));
   --r-lg: calc(8 * var(--u));
   --r-pill: calc(999 * var(--u));
+  /* 方案 C 样式参考单的圆角：窗口面板、登录面板、按钮、大号进入按钮、输入框、提示框、技能格、经验条。 */
+  --r-panel: calc(12 * var(--u));
+  --r-login: calc(16 * var(--u));
+  --r-btn: calc(18 * var(--u));
+  --r-hero: calc(22 * var(--u));
+  --r-input: calc(10 * var(--u));
+  --r-tip: calc(8 * var(--u));
+  --r-cell: calc(6 * var(--u));
+  --r-exp: calc(6 * var(--u));
   --border-hairline: calc(1 * var(--u));
   --border-thick: calc(2 * var(--u));
 
   /* —— 阴影 —— */
-  --sh-panel: 0 calc(4 * var(--u)) calc(16 * var(--u)) var(--c-shadow);
+  --sh-panel: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgb(0 0 0 / 42%);
+  --sh-tip: 0 calc(6 * var(--u)) calc(20 * var(--u)) rgb(0 0 0 / 45%);
+  --sh-glow-jade: 0 0 calc(12 * var(--u)) var(--c-jade-glow);
+  --sh-focus-jade: 0 0 0 var(--border-hairline) var(--c-gold), 0 0 calc(10 * var(--u)) rgb(70 194 184 / 45%);
+  --sh-cell-hover: 0 0 calc(12 * var(--u)) rgb(70 194 184 / 30%);
   --sh-raised: 0 calc(2 * var(--u)) calc(6 * var(--u)) var(--c-shadow);
   --sh-focus: 0 0 0 var(--border-thick) var(--c-focus);
   --sh-inset: inset 0 calc(1 * var(--u)) 0 var(--c-silk), inset 0 calc(-1 * var(--u)) 0 var(--c-press);
@@ -235,7 +268,7 @@
 
   /* —— 动效 —— */
   --dur-fast: 120ms;
-  --dur-base: 200ms;
+  --dur-base: 180ms;
   --dur-slow: 320ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 

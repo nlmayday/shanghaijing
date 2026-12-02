@@ -28,8 +28,10 @@
   min-width: var(--touch-min);
   min-height: var(--touch-min);
   padding: 0 var(--sp-4);
-  border: 0;
-  background: transparent;
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-bottom: 0;
+  border-radius: var(--r-input) var(--r-input) 0 0;
+  background: var(--c-tab);
   color: var(--c-text-dim);
   font: inherit;
   font-size: var(--fs-title);
@@ -54,7 +56,7 @@
 
 .ui-tab:hover {
   color: var(--c-text);
-  background: var(--c-hover);
+  filter: brightness(1.12);
 }
 
 .ui-tab:active {
@@ -67,6 +69,8 @@
 }
 
 .ui-tab[aria-selected="true"] {
+  border-color: var(--c-gold);
+  background: var(--grad-tab-active);
   color: var(--c-gold-bright);
   font-weight: var(--fw-bold);
   text-shadow: var(--sh-glow);
@@ -78,7 +82,7 @@
 
 .ui-tab[aria-disabled="true"] {
   color: var(--c-text-disabled);
-  background: transparent;
+  filter: saturate(0.3);
   cursor: not-allowed;
 }
 

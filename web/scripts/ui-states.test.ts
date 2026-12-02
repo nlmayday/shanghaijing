@@ -79,7 +79,8 @@ const CONTROLS: Readonly<Record<string, ControlRules>> = {
   },
   heroButton: {
     file: "ui/button.css",
-    selectors: [".ui-button--hero", '.ui-button--hero[data-state="idle"]', '.ui-button--hero[data-state="disabled"]', '.ui-button--primary[data-state="disabled"]'],
+    // 方案 C 样式参考单：禁用统一为 .ui-button[data-state="disabled"]（饱和度 −70%、透明度 55%），主、次、大号同一规格。
+    selectors: [".ui-button--hero", '.ui-button--hero[data-state="idle"]', '.ui-button[data-state="disabled"]', ".ui-button--primary:hover", ".ui-button--primary:active"],
   },
   serverPicker: {
     file: "app/account/login-panels.css",
@@ -96,8 +97,8 @@ describe("通用控件的状态样式", () => {
   }
 
   it("按钮与面板用材质 tokens（渐变底），不是纯色块", () => {
-    expect(read("ui/button.css")).toContain("var(--grad-gold)");
-    expect(read("ui/button.css")).toContain("var(--grad-secondary)");
+    expect(read("ui/button.css")).toContain("var(--grad-btn-primary)");
+    expect(read("ui/button.css")).toContain("var(--grad-btn-hero)");
     expect(read("ui/panel.css")).toContain("var(--grad-panel)");
     expect(read("ui/panel.css")).toContain("var(--pattern-cloud)");
     expect(read("app/panels/hud/hud-skin.css")).toContain("var(--grad-hp)");

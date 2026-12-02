@@ -137,7 +137,7 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
       <KeyArtBackdrop variant="full" />
       <AccountBrand />
       <div className="acct-stage">
-        <Frame variant="glass" className="acct-card" data-mode={mode}>
+        <Frame variant="login" className="acct-card" data-mode={mode}>
           {mode === "register" ? <h2 className="acct-card__title">{title}</h2> : null}
           <LoginForm
             view="form"

@@ -21,14 +21,15 @@
   display: flex;
   height: var(--sp-3);
   overflow: hidden;
-  border: var(--border-hairline) solid var(--c-border);
-  border-radius: var(--r-pill);
-  background: var(--c-bg);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-exp);
+  background: var(--c-bar-track);
 }
 
+/* 填充从左到右渐变（参考单：经验条填充 #6BC7A0）。 */
 .ui-progress__fill {
   flex-basis: 0;
-  background: var(--c-accent);
+  background: var(--grad-exp-fill);
   transition: flex-grow var(--dur-base) var(--ease-out);
 }
 
