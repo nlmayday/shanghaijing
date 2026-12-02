@@ -21,7 +21,7 @@ import { worldToScreen } from "../projection";
 import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sorting";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
-import { staggerPlates, type PlateAnchor } from "./overhead-layout";
+import { plateClusterRaise, staggerPlates, type PlateAnchor } from "./overhead-layout";
 
 /** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
 const PLATE_SELECTED = 0;
@@ -229,6 +229,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   let picks: PickCandidate[] = [];
   /** 这一帧显示中的头顶名字条（错开用），每帧重填。 */
   const plates: (PlateAnchor & { readonly actor: Actor })[] = [];
+  /** 每个名字条所在簇比它自己顶边再高出的像素（每帧复用），伤害数字从簇最上沿之上起跳。 */
+  const clusterRaise = new Map<bigint, number>();
 
   const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null): void => {
     const nextPicks: PickCandidate[] = [];
@@ -291,9 +293,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       anims.cast(fact, nowMs, isSelf || players.has(fact.casterId), toLocal);
     },
     bodyHeightOf(id) {
-      // 伤害数字从头顶名字条之上起跳：含名字条错开的抬高量。
-      if (store.get().self?.entityId === id) return selfActor.overheadTopPx();
-      return sync.get(id)?.actor.overheadTopPx() ?? null;
+      // 伤害数字从头顶名字条簇的最上沿之上起跳：含名字条错开的抬高量与簇内更高的名字条。
+      const own = store.get().self?.entityId === id ? selfActor.overheadTopPx() : (sync.get(id)?.actor.overheadTopPx() ?? null);
+      return own === null ? null : own + (clusterRaise.get(id) ?? 0);
     },
     setHovered(id) {
       hovered = id;
@@ -311,6 +313,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       // 投影过近的头顶名字条按屏幕上下错开，选中目标的留在原位（贴身打怪时名字与血条重叠，总指挥 2026-12-02）。
       const lifts = staggerPlates(plates, uiScale);
       for (const p of plates) p.actor.setOverheadLift(lifts.get(p.id) ?? 0);
+      plateClusterRaise(plates, lifts, uiScale, clusterRaise);
       showMarks(selected);
       const state = store.get();
       for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);

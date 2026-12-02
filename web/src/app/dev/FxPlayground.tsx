@@ -35,7 +35,7 @@ export default function FxPlayground(): ReactElement {
     let feed: ScriptedFeed | null = null;
     loadBake(MAP_ID)
       .then(async (bake) => {
-        feed = createScriptedFeed(bake);
+        feed = createScriptedFeed(bake, { closeDummy: stackParam(window.location.hash) });
         const s = await createWorldSession(host, {
           bake,
           feed,
@@ -101,6 +101,11 @@ function qualityParam(hash: string): RenderQuality {
 }
 
 /** #/dev/fx?loot=1：在出生点四周放几件示例掉落（P2-C13 截图用），不带时不画，不影响技能表现截图。 */
+/** #/dev/fx?stack=1：贴身示例，名字条错开（见 scripted-feed 的 CLOSE_DUMMY_OFFSET）。 */
+function stackParam(hash: string): boolean {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("stack") === "1";
+}
+
 function lootParam(hash: string): boolean {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("loot") === "1";
 }
