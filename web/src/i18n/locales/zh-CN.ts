@@ -428,6 +428,7 @@ export const zhCN = {
   "loc.ui.role.create_title": "创建角色",
   "loc.ui.role.name_label": "角色名",
   "loc.ui.role.name_hint": "{min}–{max} 个汉字",
+  "loc.ui.role.name_rule": "只能用汉字，不能含空格、字母、数字和符号",
   "loc.ui.role.class_label": "选择门派",
   "loc.ui.role.class_not_open": "本阶段未开放",
   "loc.ui.role.field.role": "定位",

@@ -103,11 +103,14 @@ describe("UI-ROLE-002 门派展示（P1 界面打磨）", () => {
 });
 
 describe("UI-ROLE-002 名称输入", () => {
-  it("输入框下方常驻规则“2–8 个汉字”，输入后仍在", () => {
+  // 总指挥验收意见：“2–8 个汉字”只在输入框占位符出现一次，下方常驻的是另一条规则说明，不重复。
+  it("占位符写字数，输入框下方常驻规则说明（不含空格、字母、数字和符号），两处不重复，输入后仍在", () => {
     show();
-    expect(screen.getByTestId("name-rule").textContent).toBe("2–8 个汉字");
+    expect(screen.getByPlaceholderText("2–8 个汉字")).toBeTruthy();
+    expect(screen.getByTestId("name-rule").textContent).toBe(t("loc.ui.role.name_rule"));
+    expect(screen.getByTestId("name-rule").textContent).not.toContain("2–8");
     typeName("甲乙");
-    expect(screen.getByTestId("name-rule").textContent).toBe("2–8 个汉字");
+    expect(screen.getByTestId("name-rule").textContent).toBe(t("loc.ui.role.name_rule"));
   });
 
   it("1 个字：即时提示长度规则，但不拦截提交（以服务端为准）", () => {

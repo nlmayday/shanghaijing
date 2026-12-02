@@ -113,3 +113,11 @@ describe("登录主视觉整幅可见（总指挥验收意见）", () => {
     expect(rule).not.toContain("quiet-left");
   });
 });
+
+describe("建角门派列表高度随内容（总指挥验收意见）", () => {
+  it("门派列表面板不拉伸到整列高度，按内容收高", () => {
+    const css = read("app/panels/roster/create.css");
+    const block = css.match(/\.create-classes\s*\{([^}]*)\}/u)?.[1] ?? "";
+    expect(block).toMatch(/align-self:\s*flex-start/u);
+  });
+});
