@@ -1,0 +1,87 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+// 方案 C 样式参考单（总指挥 2026-12-02）：通用控件只引用 tokens，形状与四态按参考单。jsdom 不算样式，这里锁住样式规则。
+const read = (f: string): string => readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8");
+
+/** 选择器的声明块（第一个精确匹配的规则）。 */
+function rule(css: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return new RegExp(`(?:^|\\n|,\\s*)${escaped}\\s*(?:,[^{]*)?\\{([^}]*)\\}`, "u").exec(css)?.[1] ?? "";
+}
+
+describe("按钮四态（主、次、大号进入）", () => {
+  const css = read("./button.css");
+
+  it("主按钮青绿底、圆角 18；悬停亮度 +12% 加青玉外辉；按下下沉 1 单位、亮度 −10%", () => {
+    expect(rule(css, ".ui-button--primary")).toMatch(/background:\s*var\(--grad-btn-primary\)/u);
+    expect(rule(css, ".ui-button")).toMatch(/border-radius:\s*var\(--r-btn\)/u);
+    expect(rule(css, ".ui-button--primary:hover")).toMatch(/filter:\s*brightness\(1\.12\)/u);
+    expect(rule(css, ".ui-button--primary:hover")).toMatch(/var\(--sh-glow-jade\)/u);
+    expect(rule(css, ".ui-button--primary:active")).toMatch(/filter:\s*brightness\(0\.9\)/u);
+    expect(rule(css, ".ui-button:active")).toMatch(/translateY\(var\(--border-hairline\)\)/u);
+  });
+
+  it("禁用统一：饱和度 −70%、透明度 55%（主按钮、次按钮、大号按钮同一规格）", () => {
+    const disabled = rule(css, '.ui-button[data-state="disabled"]');
+    expect(disabled).toMatch(/filter:\s*saturate\(0\.3\)/u);
+    expect(disabled).toMatch(/opacity:\s*0\.55/u);
+    expect(css).not.toMatch(/\.ui-button--primary\[data-state="disabled"\]/u);
+  });
+
+  it("次按钮 #1F2D2B 底、#9E7A43 描边", () => {
+    const sec = rule(css, ".ui-button--secondary");
+    expect(sec).toMatch(/background:\s*var\(--c-btn-secondary\)/u);
+    expect(sec).toMatch(/border-color:\s*var\(--c-btn-secondary-line\)/u);
+  });
+
+  it("大号进入按钮：高 56、圆角 22、渐变底、2 单位金边", () => {
+    const hero = rule(css, ".ui-button--hero");
+    expect(hero).toMatch(/min-height:\s*calc\(56 \* var\(--u\)\)/u);
+    expect(hero).toMatch(/border-radius:\s*var\(--r-hero\)/u);
+    expect(hero).toMatch(/background:\s*var\(--grad-btn-hero\)/u);
+    expect(hero).toMatch(/border-width:\s*var\(--border-thick\)/u);
+  });
+});
+
+describe("面板、输入框、页签、提示框、进度条", () => {
+  it("面板：渐变底、2 单位金边、圆角 12、参考单阴影", () => {
+    const r = rule(read("./panel.css"), ".ui-panel");
+    expect(r).toMatch(/var\(--grad-panel\)/u);
+    expect(r).toMatch(/border:\s*var\(--border-thick\) solid var\(--c-gold\)/u);
+    expect(r).toMatch(/border-radius:\s*var\(--r-panel\)/u);
+    expect(r).toMatch(/var\(--sh-panel\)/u);
+  });
+
+  it("输入框：参考单底色、1 单位金边、圆角 10，focus 青玉辉光", () => {
+    const css = read("./text-field.css");
+    const r = rule(css, ".ui-textfield__input");
+    expect(r).toMatch(/background:\s*var\(--c-input\)/u);
+    expect(r).toMatch(/border:\s*var\(--border-hairline\) solid var\(--c-gold\)/u);
+    expect(r).toMatch(/border-radius:\s*var\(--r-input\)/u);
+    expect(rule(css, ".ui-textfield__input:focus-visible")).toMatch(/var\(--sh-focus-jade\)/u);
+  });
+
+  it("页签：选中青绿渐变加金线，未选深玉底加 60% 金线，下边 2 单位指示线", () => {
+    const css = read("./tabs.css");
+    expect(rule(css, ".ui-tab")).toMatch(/background:\s*var\(--c-tab\)/u);
+    expect(rule(css, ".ui-tab")).toMatch(/var\(--c-gold-60\)/u);
+    expect(rule(css, '.ui-tab[aria-selected="true"]')).toMatch(/background:\s*var\(--grad-tab-active\)/u);
+    expect(rule(css, ".ui-tab::after")).toMatch(/height:\s*var\(--border-thick\)/u);
+  });
+
+  it("提示框：参考单底色、1 单位金边、圆角 8、参考单阴影", () => {
+    const r = rule(read("./tooltip.css"), ".ui-tip");
+    expect(r).toMatch(/background:\s*var\(--c-tip\)/u);
+    expect(r).toMatch(/border:\s*var\(--border-hairline\) solid var\(--c-gold\)/u);
+    expect(r).toMatch(/border-radius:\s*var\(--r-tip\)/u);
+    expect(r).toMatch(/var\(--sh-tip\)/u);
+  });
+
+  it("进度条：槽底与 1 单位金边", () => {
+    const r = rule(read("./progress.css"), ".ui-progress__track");
+    expect(r).toMatch(/background:\s*var\(--c-bar-track\)/u);
+    expect(r).toMatch(/border:\s*var\(--border-hairline\) solid var\(--c-gold\)/u);
+  });
+});

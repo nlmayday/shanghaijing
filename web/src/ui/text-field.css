@@ -15,9 +15,9 @@
   min-width: var(--touch-min);
   min-height: var(--touch-min);
   padding: 0 var(--sp-3);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-md);
-  background: var(--grad-input);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-input);
+  background: var(--c-input);
   box-shadow: var(--sh-input);
   color: var(--c-text);
   font: inherit;
@@ -29,13 +29,13 @@
 }
 
 .ui-textfield__input:hover {
-  border-color: var(--c-gold-line);
+  border-color: var(--c-gold-bright);
 }
 
 .ui-textfield__input:focus-visible {
   outline: none;
-  border-color: var(--c-gold);
-  box-shadow: var(--sh-input), var(--sh-glow);
+  border-color: var(--c-gold-bright);
+  box-shadow: var(--sh-input), var(--sh-focus-jade);
 }
 
 .ui-textfield__input::placeholder {

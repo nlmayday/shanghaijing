@@ -1,4 +1,4 @@
-/* 提示框（P1-C19）：玄玉底、古铜描边、上缘丝光；固定定位，按视口夹取（位置由 Tooltip.tsx 计算）。 */
+/* 提示框（方案 C 样式参考单）：#071D1E/96% 底、1 单位金边、圆角 8、阴影 0 6 20 / 45%；固定定位，按视口夹取（位置由 Tooltip.tsx 计算）。 */
 .ui-tip-anchor {
   position: relative;
   display: inline-flex;
@@ -28,11 +28,10 @@
   z-index: var(--z-toast);
   max-width: calc(260 * var(--u));
   padding: var(--sp-2) var(--sp-3);
-  border: var(--border-hairline) solid var(--c-gold-line);
-  border-radius: var(--r-md);
-  background: var(--pattern-cloud), var(--grad-panel);
-  background-size: var(--pattern-cloud-size), auto;
-  box-shadow: var(--sh-inset), var(--sh-panel);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-tip);
+  background: var(--c-tip);
+  box-shadow: var(--sh-inset), var(--sh-tip);
   color: var(--c-text);
   font-size: var(--fs-body);
   line-height: var(--lh-body);

@@ -196,3 +196,66 @@ describe("辅助覆盖入口", () => {
     expect(css).toMatch(/prefers-reduced-motion:\s*reduce/u);
   });
 });
+
+// 方案 C 样式参考单（art/ui_decor/UI_STYLEGUIDE_C_CONCEPT_V001，1× CSS 规格；总指挥 2026-12-02）：数值只在 tokens 里定义一次。
+describe("方案 C 样式参考单", () => {
+  const val = (n: string): string => resolve(tokens, n).toLowerCase().replace(/\s+/gu, " ");
+  const SMALL = 4.5;
+
+  it("窗口面板：#071D1E→#0B3533 渐变、2px #C9A55B 描边、圆角 12、阴影 0 8 24 / 42%", () => {
+    expect(val("--grad-panel")).toContain("#071d1e");
+    expect(val("--grad-panel")).toContain("#0b3533");
+    expect(val("--c-gold")).toBe("#c9a55b");
+    expect(basePx(tokens, "--r-panel")).toBe(12);
+    expect(val("--sh-panel")).toContain("calc(8 * 1px) calc(24 * 1px) rgb(0 0 0 / 42%)");
+  });
+
+  it("小面板内描边 #2D9487；登录面板 #071D1E/94%、圆角 16", () => {
+    expect(val("--c-panel-inner")).toBe("#2d9487");
+    expect(val("--grad-login-panel")).toContain("rgb(7 29 30 / 94%)");
+    expect(basePx(tokens, "--r-login")).toBe(16);
+  });
+
+  it("主按钮 #0F5E58；次按钮 #1F2D2B 底、#9E7A43 描边；按钮圆角 18；大号进入按钮 #0F6A60→#0B443F、圆角 22", () => {
+    expect(val("--c-btn-primary")).toBe("#0f5e58");
+    expect(val("--grad-btn-primary")).toContain("#0f5e58");
+    expect(val("--c-btn-secondary")).toBe("#1f2d2b");
+    expect(val("--c-btn-secondary-line")).toBe("#9e7a43");
+    expect(basePx(tokens, "--r-btn")).toBe(18);
+    expect(val("--grad-btn-hero")).toContain("#0f6a60");
+    expect(val("--grad-btn-hero")).toContain("#0b443f");
+    expect(basePx(tokens, "--r-hero")).toBe(22);
+  });
+
+  it("输入框 #061D1E/92%、圆角 10、focus 青玉辉光；提示框 #071D1E/96%、圆角 8、阴影 0 6 20 / 45%", () => {
+    expect(val("--c-input")).toBe("rgb(6 29 30 / 92%)");
+    expect(basePx(tokens, "--r-input")).toBe(10);
+    expect(val("--sh-focus-jade")).toContain("rgb(");
+    expect(val("--c-tip")).toBe("rgb(7 29 30 / 96%)");
+    expect(basePx(tokens, "--r-tip")).toBe(8);
+    expect(val("--sh-tip")).toContain("calc(6 * 1px) calc(20 * 1px) rgb(0 0 0 / 45%)");
+  });
+
+  it("技能格圆角 6；生命 #B13028、灵力 #18B5BE、槽底 #041718（从左到右渐变）；经验条圆角 6、填充 #6BC7A0", () => {
+    expect(basePx(tokens, "--r-cell")).toBe(6);
+    expect(val("--c-hp")).toBe("#b13028");
+    expect(val("--c-mp")).toBe("#18b5be");
+    expect(val("--c-bar-track")).toBe("#041718");
+    expect(val("--grad-hp")).toContain("90deg");
+    expect(val("--grad-mp")).toContain("90deg");
+    expect(val("--c-exp")).toBe("#6bc7a0");
+    expect(basePx(tokens, "--r-exp")).toBe(6);
+  });
+
+  it("动效 120–180ms ease-out", () => {
+    for (const n of ["--dur-fast", "--dur-base"]) {
+      const ms = Number(/^(\d+)ms$/u.exec(val(n))?.[1]);
+      expect(ms, n).toBeGreaterThanOrEqual(120);
+      expect(ms, n).toBeLessThanOrEqual(180);
+    }
+  });
+
+  it("主按钮文字对主按钮底色", () => {
+    expect(contrast(color("--c-on-primary"), color("--c-btn-primary"))).toBeGreaterThanOrEqual(SMALL);
+  });
+});
