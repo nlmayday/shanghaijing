@@ -27,6 +27,7 @@
    - [x] P2-C03 背包与奖励暂存：`bag-model.ts` 由资产状态层填充（物品列表、容量；容量来源与扩容节点协议未给，不显示）；奖励暂存区已接（领取、全部领取走资产命令）
    - [~] P2-C04 角色总览与装备：装备槽由资产视图填充、穿戴与卸下命令已接；属性面板视图未接（`AttributesSync` 只有有效值，没有上限与来源明细）
    - [x] P2-C05 仓库：角色仓库与账号仓库视图、冲突回执；存、取、整理命令（`onStore`/`onTake`/`onSort`）已接；不可存入标记协议没有专门字段，按角色绑定字段推出
+   - [ ] S07b 资产视图补充（0bad563d）：`StackView.quality_id`、`category` 与 `ItemInstanceView.item_class`（装备、兽魂）替换背包等处由客户端物品目录补品阶的临时做法；`ContainerView.capacity_sources`（各项之和等于容量）、`next_expansion`、`capacity_limit` 接背包与仓库的容量来源与下一次扩容；`AssetViewSync.kinds_included` 让整份视图只替换列出的种类，`pending_cleared` 由服务端清待处理标记，取代客户端在命令有结果时自己清
 3. 各命令消息
    - [ ] P2-C06 境界与功法：服务端视图映射、突破开关与突破命令、功法切换命令、技能装配校验与保存命令
    - [ ] P2-C07 商店（S07 商店视图：商品版本、单价、限购与已购、重置、库存、可撤销购买；出售预览的 `evict_count` 接 `shop-model.ts` 的 `evictedCount`，以服务端为准、客户端不再自己算）：购买命令（`shop_id`、`offer_id`、`offer_version`、`expected_price`）、总价与出售合计、数量上限与原因、合并堆叠标记、误购撤销、出售阻止原因与单价、回购阻止原因与将满标记
