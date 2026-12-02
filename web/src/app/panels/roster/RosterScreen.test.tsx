@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { t } from "../../../i18n";
+import { trd } from "../../../i18n/role-delete";
 import { makeAccountError, type RosterState } from "../../../state/account";
 import { RosterScreen, type RosterScreenProps } from "./RosterScreen";
 import { character } from "./test-helpers";
@@ -75,9 +76,12 @@ describe("UI-ROLE-001 角色卡", () => {
     expect(p.onEnter).toHaveBeenCalledWith("c1");
   });
 
-  it("本阶段不显示删除与恢复入口", () => {
+  it("没有角色生命周期数据：右下“删除角色”置灰，悬停提示“即将开放”，点击无动作；不显示恢复入口", () => {
     show();
-    expect(screen.queryByText(/删除/u)).toBeNull();
+    const del = screen.getByRole("button", { name: trd("loc.ui.role_del.open") });
+    expect(del.getAttribute("aria-disabled")).toBe("true");
+    expect(del.closest("[title]")?.getAttribute("title")).toBe(t("loc.ui.role.delete_soon"));
+    fireEvent.click(del);
     expect(screen.queryByText(/恢复/u)).toBeNull();
   });
 });
@@ -111,13 +115,14 @@ describe("UI-ROLE-001 信息卡与底部操作（概念图结构）", () => {
     expect(within(info).getByText(/2026-11-\d\d \d\d:\d\d/u)).toBeTruthy();
   });
 
-  it("底部：左“返回登录”、中“进入游戏”、右“创建角色”", () => {
+  it("底部：左“返回登录”、中“进入游戏”、右“创建角色”“删除角色”", () => {
     show();
     const bar = screen.getByTestId("role-actions");
     const names = [...bar.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "");
     expect(names[0]).toContain(t("loc.ui.role.logout"));
     expect(names[1]).toContain(t("loc.ui.role.enter"));
-    expect(names[names.length - 1]).toContain(t("loc.ui.role.create_slot"));
+    expect(names[names.length - 2]).toContain(t("loc.ui.role.create_slot"));
+    expect(names[names.length - 1]).toContain(trd("loc.ui.role_del.open"));
   });
 });
 
@@ -207,5 +212,23 @@ describe("进入失败的恢复入口", () => {
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.recover") }));
     expect(p.onEnter).toHaveBeenCalledWith("c1");
     expect(p.onCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe("UI-ROLE-001 版式（总指挥验收意见）", () => {
+  it("头像用立绘取脸（资源 ID 取图，加脸部裁切类）；列表面板不再拉伸占满，信息卡紧跟其后", () => {
+    show();
+    const avatar = screen.getByTestId("role-card-c1").querySelector(".role-row__avatar-img");
+    expect(avatar?.getAttribute("data-asset-id")).toBe("CHR_QMJ_DEFAULT_PORTRAIT_V001");
+    const side = document.querySelector(".role-side");
+    const kids = [...(side?.children ?? [])].map((e) => e.className);
+    expect(kids).toHaveLength(2);
+    expect(kids[0]).toContain("role-list-panel");
+    expect(kids[1]).toContain("role-info");
+  });
+
+  it("展示区脚下有一圈地面光晕", () => {
+    show();
+    expect(screen.getByTestId("role-showcase").querySelector(".role-showcase__ground")).not.toBeNull();
   });
 });

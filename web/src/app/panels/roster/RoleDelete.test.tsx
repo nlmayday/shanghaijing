@@ -140,9 +140,9 @@ describe("选角屏上的删除与恢复入口", () => {
   const roster = { status: "ready", slotCount: 4, openClassIds: ["qmj"], characters: [character({ id: "c1" }), character({ id: "c2", name: "b" })] } as const;
   const base = { roster, selectingId: null, enterFailure: null, onEnter: vi.fn(), onCreate: vi.fn(), onRetry: vi.fn(), onLogout: vi.fn() };
 
-  it("没有给生命周期视图（合同未接）时不显示删除入口，选角屏行为不变", () => {
+  it("没有给生命周期视图（合同未接）时删除入口置灰，点击不触发删除", () => {
     render(<RosterScreen {...base} />);
-    expect(screen.queryByRole("button", { name: trd("loc.ui.role_del.open") })).toBeNull();
+    expect(screen.getByRole("button", { name: trd("loc.ui.role_del.open") }).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("正常角色卡有删除入口；回收期中的角色卡不能进入，显示倒计时与恢复", () => {

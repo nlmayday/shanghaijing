@@ -104,9 +104,31 @@ function CreateButton({ selectingId, freeSlots, onCreate }: Pick<FooterProps, "s
   return <Button state="idle" variant="secondary" label={label} onPress={onCreate} />;
 }
 
+interface DeleteProps {
+  readonly lifecycle: RosterLifecycle | undefined;
+  readonly selected: CharacterSummary | null;
+  readonly recycling: boolean;
+  readonly selectingId: string | null;
+}
+
+// 右下“删除角色”：没有生命周期数据（合同未接）时置灰并提示“即将开放”；回收期中的角色不显示（它有“恢复角色”）。
+function DeleteButton({ lifecycle, selected, recycling, selectingId }: DeleteProps): ReactElement | null {
+  const label = trd("loc.ui.role_del.open");
+  if (lifecycle === undefined) {
+    const soon = t("loc.ui.role.delete_soon");
+    return (
+      <span title={soon}>
+        <Button state="disabled" variant="danger" hideNote disabledReason={soon} label={label} onPress={() => undefined} />
+      </span>
+    );
+  }
+  if (selected === null || recycling) return null;
+  if (selectingId !== null) return <Button state="disabled" variant="danger" hideNote disabledReason={t("loc.ui.role.busy_reason")} label={label} onPress={() => undefined} />;
+  return <Button state="idle" variant="danger" label={label} onPress={() => lifecycle.onDelete(selected.characterId)} />;
+}
+
 // 底部操作区：左“返回登录”，中“进入游戏”（全屏最醒目，出错时在上方说明），右“创建角色”“删除角色”。
 function RosterFooter(p: FooterProps): ReactElement {
-  const canDelete = p.lifecycle !== undefined && p.selected !== null && !p.recycling;
   const del = p.lifecycle;
   return (
     <footer className="role-footer" data-testid="role-actions">
@@ -128,13 +150,7 @@ function RosterFooter(p: FooterProps): ReactElement {
       </div>
       <div className="role-footer__side role-footer__side--end">
         <CreateButton selectingId={p.selectingId} freeSlots={p.freeSlots} onCreate={p.onCreate} />
-        {canDelete && del !== undefined && p.selected !== null ? (
-          p.selectingId !== null ? (
-            <Button state="disabled" variant="danger" hideNote disabledReason={t("loc.ui.role.busy_reason")} label={trd("loc.ui.role_del.open")} onPress={() => undefined} />
-          ) : (
-            <Button state="idle" variant="danger" label={trd("loc.ui.role_del.open")} onPress={() => del.onDelete(p.selected?.characterId ?? "")} />
-          )
-        ) : null}
+        <DeleteButton lifecycle={del} selected={p.selected} recycling={p.recycling} selectingId={p.selectingId} />
       </div>
     </footer>
   );

@@ -440,6 +440,7 @@ export const zhCN = {
   "loc.ui.role.create_back": "返回",
   "loc.ui.role.list_title": "角色列表",
   "loc.ui.role.slot_empty": "空槽 {n}",
+  "loc.ui.role.delete_soon": "即将开放",
   "loc.ui.role.slots_full": "角色槽已满，需先删除角色",
   "loc.ui.role.info_title": "角色信息",
   "loc.ui.role.pick_hint": "请选择一个角色",

@@ -169,3 +169,15 @@
   letter-spacing: 0;
   opacity: 0.7;
 }
+
+/* 主按钮禁用：保持金色主按钮的外形，只降低亮度（全站主按钮一致）；原因文字在按钮下方。 */
+.ui-button--primary[data-state="disabled"],
+.ui-button--primary[data-state="disabled"]:hover,
+.ui-button--primary[data-state="disabled"]:active {
+  border-color: var(--c-gold-deep);
+  background: var(--grad-gold);
+  box-shadow: var(--sh-inset);
+  color: var(--c-on-accent);
+  font-weight: var(--fw-bold);
+  filter: brightness(0.5) saturate(0.7);
+}

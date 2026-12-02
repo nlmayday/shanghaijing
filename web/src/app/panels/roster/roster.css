@@ -23,12 +23,15 @@
   gap: var(--sp-3);
 }
 
-.role-screen__title {
+.role-screen .role-screen__title {
   position: absolute;
   width: var(--border-hairline);
   height: var(--border-hairline);
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.role-screen__title {
   margin: 0;
   font-family: var(--font-title);
   font-size: var(--fs-display);
@@ -90,23 +93,31 @@
   min-height: 0;
 }
 
+/* 侧栏高度按内容：列表面板不拉伸，信息卡紧跟其后，整列在舞台里垂直居中。 */
 .role-side {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: var(--sp-2);
+  align-self: center;
   width: calc(340 * var(--u));
-  min-height: 0;
+  max-height: 100%;
 }
 
 .role-list-panel {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
-  gap: var(--sp-2);
   min-height: 0;
-  padding: var(--sp-3);
+  padding: var(--sp-2);
+}
+
+.role-list-panel > .role-side__title {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
   overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .role-side__title {
@@ -159,4 +170,10 @@
 
 .role-footer .ui-button-wrap {
   align-items: center;
+}
+
+/* 建角页底部只有一个居中的“创建”。 */
+.create-screen .role-footer {
+  display: flex;
+  justify-content: center;
 }

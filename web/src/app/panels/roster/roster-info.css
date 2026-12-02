@@ -4,23 +4,23 @@
   flex: none;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-  padding: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 .role-info__emblem {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(44 * var(--u));
-  height: calc(44 * var(--u));
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
   background: radial-gradient(circle, var(--sect-main, var(--c-jade)) 0%, var(--c-jade-deep) 100%);
   clip-path: var(--shape-diamond);
 }
 
 .role-info__emblem-img {
-  width: calc(28 * var(--u));
-  height: calc(28 * var(--u));
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
   --art-fit: contain;
 }
 
@@ -38,7 +38,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--sp-1) var(--sp-3);
   margin: 0;
-  padding-top: var(--sp-2);
+  padding-top: var(--sp-1);
   border-top: var(--border-hairline) solid var(--c-gold-faint);
   font-size: var(--fs-body);
 }
