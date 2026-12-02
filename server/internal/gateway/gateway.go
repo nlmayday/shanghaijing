@@ -182,7 +182,7 @@ func (g *Gateway) Send(connID port.ConnID, out port.Outbound) error {
 	if !ok {
 		return ErrUnknownConn
 	}
-	if out.Envelope == nil || !v.(*conn).send(out.Envelope) {
+	if out.Envelope == nil || !v.(*conn).sendWorld(out.Envelope) {
 		return ErrNotQueued
 	}
 	return nil

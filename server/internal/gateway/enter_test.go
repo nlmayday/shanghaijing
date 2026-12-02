@@ -103,7 +103,10 @@ type fakeCharacters struct {
 	mu       sync.Mutex
 	err      error
 	loginErr error
-	logins   []loginCall
+	// loginGate, when set, holds RecordLogin until it is closed (a slow
+	// database write).
+	loginGate chan struct{}
+	logins    []loginCall
 }
 
 // loginCall is one RecordLogin call.
@@ -114,6 +117,9 @@ type loginCall struct {
 
 func (f *fakeCharacters) RecordLogin(_ context.Context, id int64, at time.Time) error {
 	f.log.add("login")
+	if f.loginGate != nil {
+		<-f.loginGate
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.logins = append(f.logins, loginCall{character: id, at: at})
@@ -178,6 +184,24 @@ func TestEnterWorldOrderAndSnapshot(t *testing.T) {
 	}
 }
 
+// The initial snapshot is the first thing the client gets after entering:
+// the last login stamp is a database write that must not sit between the
+// join and the snapshot (the world already pushes tick updates once joined,
+// and a slow write let one overtake the snapshot on the dev stores).
+func TestEnterWorldSnapshotDoesNotWaitForLastLoginStamp(t *testing.T) {
+	f := newFixture(t)
+	gate := make(chan struct{})
+	f.characters.loginGate = gate
+	c, _ := f.handshaken(t, "good")
+	c.sendEnvelope(enterEnv(2))
+	snap := c.readEnvelope().GetWorldSnapshot() // would time out while the stamp is held
+	if snap == nil {
+		t.Fatal("first envelope after entering is not the world snapshot")
+	}
+	close(gate)
+	waitFor(t, func() bool { return len(f.characters.loginCalls()) == 1 })
+}
+
 // A successful entry stamps the character's last login with the platform
 // clock, once; a failed entry stamps nothing; a failing stamp does not
 // stop the entry (the select card is cosmetic).
@@ -189,6 +213,7 @@ func TestEnterWorldRecordsLastLogin(t *testing.T) {
 	if c.readEnvelope().GetWorldSnapshot() == nil {
 		t.Fatal("a failing login stamp stopped the entry")
 	}
+	waitFor(t, func() bool { return len(f.characters.loginCalls()) >= 1 })
 	got := f.characters.loginCalls()
 	if len(got) != 1 || got[0].character != 701 || !got[0].at.Equal(f.clk.Now()) {
 		t.Fatalf("login calls %+v, want one for 701 at %v", got, f.clk.Now())

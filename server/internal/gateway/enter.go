@@ -63,14 +63,23 @@ func (c *conn) enterWorld(env *pb.Envelope) {
 		c.reply(env, code)
 		return
 	}
+	// The world pushes tick updates as soon as the character is joined, maybe
+	// before join returns: hold them until the snapshot is queued.
+	c.holdWorldPushes()
 	res, code := c.join(ctx, env, ci)
 	if code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+		c.releaseWorldPushes(false)
 		c.releaseLease()
 		c.reply(env, code)
 		return
 	}
 	c.leased.Store(true)
 	c.entered.Store(true)
+	// The snapshot goes out first: once joined the world already pushes tick
+	// updates, so nothing slow (the stamp below is a database write) may sit
+	// between the join and the snapshot, or an update overtakes it.
+	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: res.Snapshot}})
+	c.releaseWorldPushes(true)
 	// A new entry stamps the last login; a resume (reconnect) is the same
 	// play session and leaves it alone. A failed stamp only costs the select
 	// card's cosmetic field, so the entry goes on.
@@ -79,7 +88,6 @@ func (c *conn) enterWorld(env *pb.Envelope) {
 			c.g.log.Warn(ctx, "enter world: record last login failed", append(c.attrs(), slog.String("error", err.Error()))...)
 		}
 	}
-	c.send(&pb.Envelope{RequestId: env.GetRequestId(), Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: res.Snapshot}})
 	c.g.log.Info(ctx, "entered world", append(c.attrs(), slog.String("instance", string(res.Instance)))...)
 }
 
