@@ -81,7 +81,7 @@ type scriptResult struct {
 // interface only (P2-B17: player registration refuses bot_ names).
 func fullScript(ctx context.Context, e *env, s *session) (scriptResult, error) {
 	var r scriptResult
-	if err := setup(ctx, s, false, s.cfg.seed); err != nil {
+	if err := setup(ctx, s, s.cfg.seed); err != nil {
 		return r, err
 	}
 	r.Entered = true

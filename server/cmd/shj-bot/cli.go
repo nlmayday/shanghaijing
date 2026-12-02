@@ -65,7 +65,7 @@ type runFlags struct {
 	n                  int
 	dur, latency       time.Duration
 	behavior, moveMode string
-	label, outFile     string
+	outFile            string
 	register, verbose  bool
 	lossBps            int
 }
@@ -79,14 +79,16 @@ func parseRun(args []string, errOut io.Writer, getenv func(string) string) (runF
 	fs.DurationVar(&f.dur, "duration", time.Minute, "运行时长")
 	fs.StringVar(&f.behavior, "behavior", "hunt", "行为脚本：hunt（找最近的怪打）或 route（沿路线走）")
 	fs.StringVar(&f.moveMode, "move", "path", "移动方式：path（点地，路径简化与分段）或 direction（摇杆，走动中每 tick 重发方向）")
-	fs.BoolVar(&f.register, "register", false, "账号池不够时注册新账号（受每 IP 每小时注册上限约束）")
-	fs.StringVar(&f.label, "label", "", "新注册账号名里的批次标记（4 位小写字母数字，默认随机）")
+	fs.BoolVar(&f.register, "register", false, "已取消：玩家注册拒绝 bot_ 账号名，建号请用 shj-bot provision（GM 批量建号）")
 	fs.StringVar(&f.outFile, "out", "", "结果 JSON 写到这里（默认标准输出）")
 	fs.DurationVar(&f.latency, "netem-latency", 0, "上行注入的单程延迟（弱网）")
 	fs.IntVar(&f.lossBps, "netem-loss-bps", 0, "上行丢包率（万分比；丢的包一个往返后重传）")
 	fs.BoolVar(&f.verbose, "v", false, "调试日志")
 	if err := fs.Parse(args); err != nil {
 		return f, err
+	}
+	if f.register {
+		return f, errors.New("run -register 已取消：玩家注册拒绝 bot_ 账号名；先用 shj-bot provision 经 GM 建号（需要 SHJ_GM_KEY）")
 	}
 	if err := f.check(); err != nil {
 		return f, err
@@ -121,7 +123,7 @@ func cmdRun(args []string, out, errOut io.Writer, getenv func(string) string) in
 		fmt.Fprintln(errOut, err)
 		return 1
 	}
-	specs, err := plan(p, f.n, f.register, labelOr(f.label), f.behavior, f.moveMode == "direction")
+	specs, err := plan(p, f.n, f.behavior, f.moveMode == "direction")
 	if err != nil {
 		fmt.Fprintln(errOut, err)
 		return 1
@@ -186,27 +188,16 @@ func labelOr(l string) string {
 	return strings.ToLower(requestID()[:4])
 }
 
-// plan picks n accounts from the pool and, when allowed, new ones to
-// register for the rest.
-func plan(p *pool, n int, register bool, label, behavior string, direction bool) ([]botSpec, error) {
+// plan picks n accounts from the pool. A short pool is an error: accounts
+// are made only through the GM interface (shj-bot provision).
+func plan(p *pool, n int, behavior string, direction bool) ([]botSpec, error) {
 	accts := p.take(n, nil)
-	spec := func(i int, a poolAccount, reg bool) botSpec {
-		return botSpec{index: i, acct: a, register: reg, behavior: behavior, direction: direction, seed: uint64(i)*2654435761 + 1}
+	if len(accts) < n {
+		return nil, fmt.Errorf("%w：要 %d 个，池里 %d 个（先用 shj-bot provision 经 GM 建号）", errNoAccounts, n, len(accts))
 	}
 	var specs []botSpec
 	for i, a := range accts {
-		specs = append(specs, spec(i, a, false))
-	}
-	for i := len(accts); i < n; i++ {
-		if !register {
-			return nil, fmt.Errorf("%w：要 %d 个，池里 %d 个（先 shj-bot provision，或加 -register）", errNoAccounts, n, len(accts))
-		}
-		a := poolAccount{Name: accountName(label, i), Password: newPassword()}
-		p.add(a)
-		specs = append(specs, spec(i, a, true))
-	}
-	if err := p.save(); err != nil { // passwords of accounts about to be registered are kept first
-		return nil, err
+		specs = append(specs, botSpec{index: i, acct: a, behavior: behavior, direction: direction, seed: uint64(i)*2654435761 + 1})
 	}
 	return specs, nil
 }

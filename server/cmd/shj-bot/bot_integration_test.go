@@ -132,7 +132,7 @@ func (it *itEnv) account(t *testing.T, ctx context.Context) *session {
 	}
 	s := newSession(cfg, a, newStats())
 	t.Cleanup(s.closeConn)
-	if err := setup(ctx, s, false, cfg.seed); err != nil {
+	if err := setup(ctx, s, cfg.seed); err != nil {
 		t.Fatalf("account %s: %v", a.Name, err)
 	}
 	it.keep(s.acct)

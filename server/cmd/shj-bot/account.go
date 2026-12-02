@@ -87,11 +87,6 @@ func (c *accountClient) call(ctx context.Context, method, token string, in, out 
 	return nil
 }
 
-func (c *accountClient) register(ctx context.Context, requestID, name, password string) error {
-	return c.call(ctx, "Register", "", &pb.RegisterRequest{RequestId: requestID, AccountName: name, Password: password,
-		DeviceId: c.device, ClientBuild: c.build}, &pb.RegisterResponse{})
-}
-
 // login returns a session token; a takeover is confirmed at once (a bot
 // replaces its own previous session, P1-B10).
 func (c *accountClient) login(ctx context.Context, name, password string) (string, error) {
