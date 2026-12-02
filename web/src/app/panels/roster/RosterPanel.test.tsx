@@ -111,7 +111,7 @@ describe("角色选择：拉取与显示", () => {
   it("登录后拉取角色并显示卡片与空槽", async () => {
     await setup({ characters: [character()] });
     expect(await screen.findByTestId("role-card-c1")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: t("loc.ui.role.create_slot") })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: t("loc.ui.role.create_slot") })).toHaveLength(1);
   });
 });
 
@@ -165,7 +165,7 @@ describe("创建角色流程（试玩清单第 3、4 步）", () => {
     const { calls } = await setup();
     fireEvent.click((await screen.findAllByRole("button", { name: t("loc.ui.role.create_slot") }))[0] as HTMLElement);
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.role.create_back") }));
-    expect(await screen.findAllByRole("button", { name: t("loc.ui.role.create_slot") })).toHaveLength(4);
+    expect(await screen.findAllByRole("button", { name: t("loc.ui.role.create_slot") })).toHaveLength(1);
     expect(calls.creates).toHaveLength(0);
   });
 });
@@ -186,9 +186,9 @@ describe("进入世界与恢复入口", () => {
       enter: async (n) => (n === 1 ? { ok: false, copyKey: "loc.err.world_map_unavailable" } : { ok: true }),
     });
     await press(await screen.findByRole("button", { name: t("loc.ui.role.enter") }));
-    await waitFor(() => expect(within(screen.getByTestId("role-card-c1")).getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable")));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable")));
     expect(calls.creates).toHaveLength(0);
-    await press(within(screen.getByTestId("role-card-c1")).getByRole("button", { name: t("loc.ui.role.recover") }));
+    await press(screen.getByRole("button", { name: t("loc.ui.role.recover") }));
     expect(calls.selects).toEqual(["c1", "c1"]);
     expect(onEntered).toHaveBeenCalledTimes(2);
   });
@@ -214,10 +214,11 @@ describe("进入世界与恢复入口", () => {
     typeName("寒露");
     await press(screen.getByRole("button", { name: t("loc.ui.role.create_submit") }));
     const card = await screen.findByTestId("role-card-new1");
-    await press(within(card).getByRole("button", { name: t("loc.ui.role.enter") }));
-    await waitFor(() => expect(within(screen.getByTestId("role-card-new1")).getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable")));
+    expect(card).toBeTruthy();
+    await press(screen.getByRole("button", { name: t("loc.ui.role.enter") }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t("loc.err.world_map_unavailable")));
     expect(onEntered).not.toHaveBeenCalled();
-    await press(within(screen.getByTestId("role-card-new1")).getByRole("button", { name: t("loc.ui.role.recover") }));
+    await press(screen.getByRole("button", { name: t("loc.ui.role.recover") }));
     expect(calls.selects).toEqual(["new1", "new1"]);
     expect(calls.creates).toHaveLength(1);
     expect(onEntered).toHaveBeenCalledTimes(1);

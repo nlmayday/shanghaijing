@@ -14,7 +14,9 @@ interface ButtonBase {
   readonly label: string;
   readonly onPress: (requestId: string) => void;
   readonly variant?: "primary" | "secondary" | "danger";
-  readonly size?: "normal" | "combat";
+  readonly size?: "normal" | "combat" | "hero";
+  /** 快捷键标注（如 Enter），画在按钮内；按钮的可访问名称仍是 label。 */
+  readonly hotkey?: string;
   /** 原因与错误不画在按钮下面（由外层统一放在按钮行下方，例如确认框）。 */
   readonly hideNote?: boolean;
 }
@@ -53,7 +55,8 @@ export function Button(props: ButtonProps): ReactElement {
     <span className="ui-button-wrap">
       <button
         type="button"
-        className={`ui-button ui-button--${variant}${size === "combat" ? " ui-button--combat" : ""}`}
+        className={`ui-button ui-button--${variant}${size === "combat" ? " ui-button--combat" : ""}${size === "hero" ? " ui-button--hero" : ""}`}
+        aria-label={props.hotkey !== undefined ? label : undefined}
         data-state={state}
         data-request-id={requestId.current ?? undefined}
         aria-busy={state === "pending"}
@@ -63,6 +66,11 @@ export function Button(props: ButtonProps): ReactElement {
         {state === "pending" ? <span className="ui-spinner" aria-hidden="true" /> : null}
         {state === "success" ? <span className="ui-button__done" aria-label={t("loc.ui.common.done")} /> : null}
         <span>{label}</span>
+        {props.hotkey !== undefined ? (
+          <kbd className="ui-button__key" aria-hidden="true">
+            {props.hotkey}
+          </kbd>
+        ) : null}
       </button>
       {note !== null ? (
         <span className={`ui-button__note ui-button__note--${state}`} role={state === "error" ? "alert" : undefined}>

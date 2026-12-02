@@ -21,7 +21,7 @@ export async function enterWorld(page: Page, request: APIRequestContext, role: s
   const roster = page.locator('[data-screen="UI-ROLE-001"]');
   await expect(takeover.or(roster)).toBeVisible();
   if (await takeover.isVisible()) await takeover.click();
-  await page.getByRole("button", { name: "进入世界" }).first().click();
+  await page.getByRole("button", { name: "进入游戏" }).first().click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
   await ensureAlive(page);
   if (!opts.openDebug) return;

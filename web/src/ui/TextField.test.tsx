@@ -34,4 +34,15 @@ describe("文本输入框", () => {
     render(<TextField view="ready" type="password" label="密码" value="" onChange={() => undefined} />);
     expect((screen.getByLabelText("密码") as HTMLInputElement).type).toBe("password");
   });
+  it("带图标：输入框左侧有对读屏隐藏的图标，输入框本身仍用标签命名", () => {
+    const { container } = render(<TextField view="ready" icon="lock" label="密码" value="" onChange={() => undefined} />);
+    const icon = container.querySelector(".ui-textfield__icon");
+    expect(icon?.getAttribute("data-icon")).toBe("lock");
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByLabelText("密码")).toBeTruthy();
+  });
+  it("不给图标就没有图标元素", () => {
+    const { container } = render(<TextField view="ready" label="账号名" value="" onChange={() => undefined} />);
+    expect(container.querySelector(".ui-textfield__icon")).toBeNull();
+  });
 });

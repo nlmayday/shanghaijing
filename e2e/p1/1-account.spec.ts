@@ -43,7 +43,7 @@ test("第 1 步 甲注册：注册成功后直接进入角色选择页，角色�
   const { page } = once;
   await waitAuthBudget(once.device, 2);
   await page.goto("/");
-  await page.getByRole("tab", { name: "注册" }).click();
+  await page.getByRole("button", { name: "注册新账号" }).click();
   await fillLogin(page, creds);
   await page.getByLabel("确认密码").fill(creds.password);
   const reg = page.waitForResponse((r) => r.url().endsWith(`${ACCOUNT_API}Register`));
@@ -100,9 +100,9 @@ test("第 4 步 1 个字的名字被拒（名称长度）；2–8 个字提交�
 test("第 5 步 进入世界：5 秒内出现白盒地图，站在青丘驿出生点；左上生命、灵力、境界，底部技能栏（Space 与 1–8，未解锁带锁），右上小地图与连接状态", async () => {
   const { page } = once;
   const started = Date.now();
-  await page.getByRole("button", { name: "进入世界" }).first().click();
+  await page.getByRole("button", { name: "进入游戏" }).first().click();
   await expect(page.getByTestId("hud-self").getByRole("progressbar", { name: "生命" })).toBeVisible({ timeout: ENTER_WITHIN_MS });
-  expect(Date.now() - started, "点“进入世界”到 HUD 出现（毫秒）").toBeLessThanOrEqual(ENTER_WITHIN_MS);
+  expect(Date.now() - started, "点“进入游戏”到 HUD 出现（毫秒）").toBeLessThanOrEqual(ENTER_WITHIN_MS);
   await expect(page.getByTestId("world-canvas").locator("canvas")).toBeVisible();
   await openDebugPanel(page);
   const at = await settle(page);

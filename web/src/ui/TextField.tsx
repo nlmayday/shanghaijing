@@ -10,6 +10,9 @@ interface TextFieldBase {
   readonly autoComplete?: string;
   /** 输入框为空时的提示。 */
   readonly hint?: string;
+  readonly autoFocus?: boolean;
+  /** 输入框左侧的图标（登录页：人形、锁）。 */
+  readonly icon?: "user" | "lock";
 }
 
 export type TextFieldProps = TextFieldBase &
@@ -21,7 +24,7 @@ export type TextFieldProps = TextFieldBase &
 
 // 文本输入框：加载（只读）、空与正常（有无值与提示）、错误（带原因）、禁用（带原因）。
 export function TextField(props: TextFieldProps): ReactElement {
-  const { label, value, onChange, type = "text", autoComplete, hint, view } = props;
+  const { label, value, onChange, type = "text", autoComplete, hint, view, autoFocus, icon } = props;
   const id = useId();
   const noteId = `${id}-note`;
   const note = props.view === "error" ? props.errorText : props.view === "disabled" ? props.disabledReason : null;
@@ -30,6 +33,16 @@ export function TextField(props: TextFieldProps): ReactElement {
       <label className="ui-textfield__label" htmlFor={id}>
         {label}
       </label>
+      <span className="ui-textfield__field" data-icon={icon}>
+      {icon !== undefined ? (
+        <svg className="ui-textfield__icon" data-icon={icon} aria-hidden="true" viewBox="0 0 24 24">
+          {icon === "user" ? (
+            <path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2.2c-4.4 0-8 2.2-8 5.3V21h16v-1.5c0-3.1-3.6-5.3-8-5.3Z" />
+          ) : (
+            <path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V7Zm3 9.7V18h-2v-1.3a1.6 1.6 0 1 1 2 0Z" />
+          )}
+        </svg>
+      ) : null}
       <input
         id={id}
         className="ui-textfield__input"
@@ -37,6 +50,7 @@ export function TextField(props: TextFieldProps): ReactElement {
         value={value}
         placeholder={hint}
         autoComplete={autoComplete}
+        autoFocus={autoFocus}
         readOnly={view === "loading"}
         disabled={view === "disabled"}
         aria-busy={view === "loading"}
@@ -44,6 +58,7 @@ export function TextField(props: TextFieldProps): ReactElement {
         aria-describedby={note !== null ? noteId : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
+      </span>
       {note !== null ? (
         <span id={noteId} className={`ui-textfield__note ui-textfield__note--${view}`} role={view === "error" ? "alert" : undefined}>
           {note}

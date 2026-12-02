@@ -1,174 +1,162 @@
-/* 角色选择与创建：844×390 横屏下整屏放得下；只用 tokens。 */
+/* 角色选择与创建的整屏骨架（PC 优先）：顶栏 → 中部舞台（展示 + 侧栏）→ 底部居中操作区。只用 tokens。 */
 .role-screen,
 .create-screen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--sp-2);
   height: 100%;
-  padding: var(--safe-min);
+  padding: var(--sp-4) var(--sp-6) var(--sp-3);
   overflow: auto;
+}
+
+.role-screen > :not(.keyart),
+.create-screen > :not(.keyart) {
+  position: relative;
+  z-index: 1;
 }
 
 .role-screen__bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
 }
 
 .role-screen__title {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
   margin: 0;
-  font-size: var(--fs-heading);
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  letter-spacing: var(--ls-title);
+  background: var(--grad-title);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(var(--sh-glow));
 }
 
 .role-screen__logout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
   min-width: var(--touch-min);
   min-height: var(--touch-min);
-  padding: 0 var(--sp-3);
-  border: var(--border-hairline) solid var(--c-border-strong);
+  padding: 0 var(--sp-4);
+  border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-md);
-  background: var(--c-surface);
+  background: var(--grad-secondary);
+  box-shadow: var(--sh-inset), var(--sh-raised);
   color: var(--c-text);
   font: inherit;
+  font-size: var(--fs-body);
   cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
-.role-slots {
-  display: grid;
-  /* 卡片按宽度换行；min(100%, …) 让窄窗口下单列也不超出屏幕（用户第二轮试玩：卡片与“退出登录”被截掉）。 */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(180 * var(--u))), 1fr));
-  gap: var(--sp-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.role-screen__logout:hover {
+  border-color: var(--c-gold);
+  background: var(--grad-secondary-hover);
 }
 
-.role-card,
-.role-slot {
+.role-screen__logout:active {
+  background: var(--c-press);
+}
+
+.role-screen__logout:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-inset), var(--sh-focus);
+}
+
+.role-screen__key {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid currentcolor;
+  border-radius: var(--r-sm);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  opacity: 0.7;
+}
+
+/* 中部舞台：立绘在中间，右侧竖列是角色列表加信息卡。 */
+.role-stage {
   display: flex;
+  gap: var(--sp-5);
+  min-height: 0;
+}
+
+.role-side {
+  display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--sp-2);
-  min-width: 0;
-  min-height: calc(160 * var(--u));
-  padding: var(--sp-3);
-  background: var(--c-surface);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-panel);
+  width: calc(340 * var(--u));
+  min-height: 0;
 }
 
-.role-slot--empty {
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border-style: dashed;
-  box-shadow: none;
-}
-
-.role-card__name {
-  margin: 0;
-  font-size: var(--fs-title);
-}
-
-.role-card__tag {
-  align-self: flex-start;
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-pill);
-  background: var(--c-warn);
-  color: var(--c-on-accent);
-  font-size: var(--fs-risk);
-}
-
-.role-card__line {
+.role-list-panel {
   display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--sp-2);
-  margin: 0;
-  color: var(--c-info);
+  min-height: 0;
+  padding: var(--sp-3);
+  overflow: hidden;
 }
 
-.role-card__facts {
+.role-side__title {
+  margin: 0;
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-gold-faint);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  letter-spacing: var(--ls-title);
+  color: var(--c-gold-bright);
+}
+
+/* 底部操作区：左返回，中进入游戏，右创建与删除。 */
+.role-footer {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--sp-1) var(--sp-2);
-  margin: 0;
-  font-size: var(--fs-risk);
-  color: var(--c-text-dim);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--sp-4);
 }
 
-.role-card__facts dd {
+.role-footer__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.role-footer__side {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+}
+
+.role-footer__side--end {
+  justify-content: flex-end;
+}
+
+.role-footer__error {
   margin: 0;
-  color: var(--c-text);
+  font-size: var(--fs-body);
+  color: var(--c-danger);
+  text-shadow: var(--sh-text);
 }
 
 .role-card__error {
   margin: 0;
-  font-size: var(--fs-risk);
+  font-size: var(--fs-body);
   color: var(--c-danger);
 }
 
-.class-list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-2);
-}
-
-.class-card__radio {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  width: 100%;
-  height: 100%;
-  min-height: var(--touch-min);
-  padding: var(--sp-2);
-  text-align: left;
-  background: var(--c-surface);
-  color: var(--c-text);
-  font: inherit;
-  font-size: var(--fs-risk);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-md);
-  cursor: pointer;
-}
-
-.class-card__radio[aria-checked="true"] {
-  border-color: var(--c-accent);
-  border-width: var(--border-thick);
-}
-
-.class-card__radio[aria-disabled="true"] {
-  color: var(--c-text-disabled);
-  cursor: not-allowed;
-}
-
-.class-card__name {
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-}
-
-.class-card__row {
-  display: flex;
-  flex-direction: column;
-}
-
-.class-card__label {
-  color: var(--c-text-dim);
-}
-
-.class-card__closed {
-  color: var(--c-warn);
-}
-
-.create-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  max-width: calc(360 * var(--u));
-}
-
-/* 名称规则常驻在输入框下方（玩家试玩反馈：规则要一直看得见）。 */
-.create-form__rule {
-  margin: 0;
-  font-size: var(--fs-body);
-  color: var(--c-text-dim);
+.role-footer .ui-button-wrap {
+  align-items: center;
 }

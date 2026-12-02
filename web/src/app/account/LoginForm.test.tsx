@@ -49,7 +49,7 @@ describe("登录页五种状态", () => {
     show({ onSubmit, initial: { accountName: "alice", password: PW } });
     expect(submitButton().getAttribute("aria-disabled")).toBe("false");
     fireEvent.click(submitButton());
-    expect(onSubmit).toHaveBeenCalledWith({ mode: "login", accountName: "alice", password: PW, requestId: "r-1" });
+    expect(onSubmit).toHaveBeenCalledWith({ mode: "login", accountName: "alice", password: PW, requestId: "r-1", remember: false });
   });
 
   it("错误：显示该错误码的独立文案", () => {
@@ -93,10 +93,73 @@ describe("登录页其他内容", () => {
     expect(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("切换标签通知上层", () => {
+  it("登录页有“注册新账号”入口，点击通知上层；注册页有“返回登录”", () => {
     const onModeChange = vi.fn();
     show({ onModeChange });
-    fireEvent.click(screen.getByRole("tab", { name: t("loc.ui.login.tab_register") }));
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     expect(onModeChange).toHaveBeenCalledWith("register");
+    cleanup();
+    show({ onModeChange, mode: "register" });
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_login") }));
+    expect(onModeChange).toHaveBeenCalledWith("login");
+  });
+});
+
+describe("登录页新增内容", () => {
+  it("主按钮标出 Enter 快捷键；在输入框里按 Enter 等同点击", () => {
+    const onSubmit = vi.fn();
+    show({ onSubmit, initial: { accountName: "alice", password: PW } });
+    expect(submitButton().querySelector(".ui-button__key")?.textContent).toBe("Enter");
+    expect(submitButton().className).toContain("ui-button--hero");
+    fireEvent.keyDown(screen.getByLabelText(t("loc.ui.login.password")), { key: "Enter" });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("记住账号：按初值勾选，提交时带上勾选状态", () => {
+    const onSubmit = vi.fn();
+    show({ onSubmit, initial: { accountName: "alice", password: PW, remember: true } });
+    const box = screen.getByRole("checkbox", { name: t("loc.ui.login.remember") });
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(box);
+    fireEvent.click(submitButton());
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ remember: false }));
+  });
+
+  it("注册页没有记住账号", () => {
+    show({ mode: "register" });
+    expect(screen.queryByRole("checkbox", { name: t("loc.ui.login.remember") })).toBeNull();
+  });
+});
+
+describe("注册页协议与逐项校验", () => {
+  const registerButton = (): HTMLElement => screen.getByRole("button", { name: t("loc.ui.login.submit_register") });
+  const agreeBox = (): HTMLElement => screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: "2.3" }) });
+  const filled = { accountName: "alice", password: PW };
+
+  it("协议文案带版本号；未勾选时创建账号禁用并说明", () => {
+    show({ mode: "register", agreementVersion: "2.3", initial: filled });
+    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    expect(agreeBox().getAttribute("aria-checked")).toBe("false");
+    expect(registerButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.login.need_agree"))).toBeTruthy();
+  });
+
+  it("勾选后可提交，并带上已接受的协议版本号", () => {
+    const onSubmit = vi.fn();
+    show({ mode: "register", agreementVersion: "2.3", initial: filled, onSubmit });
+    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    fireEvent.click(agreeBox());
+    fireEvent.click(registerButton());
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ mode: "register", agreementVersion: "2.3" }));
+  });
+
+  it("离开账号名输入框时为空，立刻在该字段下提示；填写后消失", () => {
+    show({ mode: "register" });
+    const field = screen.getByLabelText(t("loc.ui.login.account"));
+    expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
+    fireEvent.blur(field);
+    expect(screen.getByText(t("loc.ui.login.account_need"))).toBeTruthy();
+    fireEvent.change(field, { target: { value: "alice" } });
+    expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
   });
 });

@@ -127,3 +127,45 @@
 .ui-button__note--error {
   color: var(--c-danger);
 }
+
+/* 主按钮（hero）：每屏最醒目的一个，如“进入游戏”。更高更宽，金底、辉光，空闲时缓慢呼吸。 */
+.ui-button--hero {
+  min-width: calc(240 * var(--u));
+  min-height: calc(56 * var(--u));
+  padding: 0 var(--sp-6);
+  border-width: var(--border-thick);
+  border-radius: var(--r-lg);
+  font-family: var(--font-title);
+  font-size: var(--fs-heading);
+  letter-spacing: var(--ls-title);
+  box-shadow: var(--sh-inset), var(--sh-raised), var(--sh-glow);
+}
+
+.ui-button--hero[data-state="idle"] {
+  animation: ui-hero-breathe calc(var(--dur-slow) * 8) ease-in-out infinite alternate;
+}
+
+.ui-button--hero[data-state="disabled"],
+.ui-button--hero[data-state="disabled"]:hover {
+  animation: none;
+  box-shadow: none;
+}
+
+@keyframes ui-hero-breathe {
+  from {
+    box-shadow: var(--sh-inset), var(--sh-raised);
+  }
+  to {
+    box-shadow: var(--sh-inset), var(--sh-raised), var(--sh-glow);
+  }
+}
+
+.ui-button__key {
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid currentcolor;
+  border-radius: var(--r-sm);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+  opacity: 0.7;
+}

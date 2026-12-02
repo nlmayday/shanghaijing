@@ -55,7 +55,7 @@ export function AccountEntry(): ReactElement {
   }
   const { store, probes, telemetry, now, baseUrl, clientBuild } = loaded.services;
   return (
-    <AccountFlow store={store} probes={probes} telemetry={telemetry} now={now} orientation={orientation}>
+    <AccountFlow store={store} probes={probes} telemetry={telemetry} now={now} orientation={orientation} version={clientBuild}>
       <Suspense fallback={<div className="app-message">{t("loc.ui.app.loading")}</div>}>
         <RosterPanel store={store} telemetry={telemetry} now={now} onEnterWorld={(characterId) => enterWorldFlow({ store, characterId, baseUrl, clientBuild, now })} />
       </Suspense>

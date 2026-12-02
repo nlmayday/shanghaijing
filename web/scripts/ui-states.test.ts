@@ -53,22 +53,37 @@ const CONTROLS: Readonly<Record<string, ControlRules>> = {
     ],
   },
   // 选角与建角皮肤：卡片悬停与选中、门派色调、头像裁切、未开放门派压暗。
-  roster: {
+  // 选角与建角（登录重做）：色调、列表行（悬停、选中、禁用、空槽）、展示区、门派卡（悬停、选中、禁用）。
+  rosterSkin: {
     file: "app/panels/roster/roster-skin.css",
+    selectors: ['[data-sect="qingming"]', '[data-sect="zhenyue"]', '[data-sect="baicao"]', '[data-sect="wanling"]'],
+  },
+  rosterList: {
+    file: "app/panels/roster/roster-list.css",
+    selectors: [".role-row:hover", '.role-row[data-selected="true"]', '.role-row[data-disabled="true"]', ".role-row--empty:hover", ".role-row__main:focus-visible"],
+  },
+  create: {
+    file: "app/panels/roster/create.css",
     selectors: [
-      ".role-card:hover",
-      ".role-card__portrait",
-      ".role-card__emblem",
-      ".role-slot--empty:hover",
-      '[data-sect="qingming"]',
-      '[data-sect="zhenyue"]',
-      '[data-sect="baicao"]',
-      '[data-sect="wanling"]',
       ".class-card__radio:hover",
+      ".class-card__radio:active",
+      ".class-card__radio:focus-visible",
       '.class-card__radio[aria-checked="true"]',
       '.class-card__radio[aria-disabled="true"]',
       ".create-showcase__art",
     ],
+  },
+  checkbox: {
+    file: "ui/checkbox.css",
+    selectors: [".ui-checkbox__box:hover", ".ui-checkbox__box:focus-visible", '.ui-checkbox__box[aria-checked="true"]', '.ui-checkbox__box[aria-invalid="true"]', '.ui-checkbox[data-disabled="true"]'],
+  },
+  heroButton: {
+    file: "ui/button.css",
+    selectors: [".ui-button--hero", '.ui-button--hero[data-state="idle"]', '.ui-button--hero[data-state="disabled"]'],
+  },
+  serverPicker: {
+    file: "app/account/login-panels.css",
+    selectors: [".server-picker__row:hover", ".server-picker__row:focus-visible", '.server-picker__row[aria-disabled="true"]', '.server-option[aria-selected="true"]', ".notice-item__head:hover", ".notice-item__head:focus-visible"],
   },
 };
 

@@ -121,9 +121,9 @@ export async function loginUI(p: Player, c: Credentials, opts: { readonly takeov
   return "roster";
 }
 
-/** 在选角页点第一个角色的“进入世界”，等 HUD 出现，再打开调试面板（坐标从面板的 data-x、data-y 读）。 */
+/** 在选角页点“进入游戏”（默认选中最近登录的角色），等 HUD 出现，再打开调试面板（坐标从面板的 data-x、data-y 读）。 */
 export async function enterFromRoster(page: Page, timeoutMs = ENTER_TIMEOUT_MS): Promise<void> {
-  await page.getByRole("button", { name: "进入世界" }).first().click();
+  await page.getByRole("button", { name: "进入游戏" }).first().click();
   await expect(page.getByTestId("hud-self").getByRole("progressbar", { name: "生命" })).toBeVisible({ timeout: timeoutMs });
   await openDebugPanel(page);
 }

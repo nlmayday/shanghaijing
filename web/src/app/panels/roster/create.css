@@ -1,0 +1,187 @@
+/* 建角：左门派列表，中间预览占画面主体，右名字面板，底部居中创建。 */
+.create-stage {
+  display: flex;
+  gap: var(--sp-5);
+  min-height: 0;
+}
+
+.create-classes,
+.create-form {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-self: stretch;
+  padding: var(--sp-3) var(--sp-4);
+  overflow: auto;
+}
+
+.create-classes {
+  width: calc(330 * var(--u));
+}
+
+.create-form {
+  width: calc(320 * var(--u));
+  align-self: flex-start;
+}
+
+.class-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.class-card__radio {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: var(--sh-inset), var(--sh-raised);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.class-card__radio:hover {
+  border-color: var(--c-gold);
+  background: var(--pattern-cloud), var(--grad-panel-hover);
+  background-size: var(--pattern-cloud-size), auto;
+}
+
+.class-card__radio:active {
+  box-shadow: inset 0 calc(2 * var(--u)) calc(4 * var(--u)) var(--c-press);
+}
+
+.class-card__radio:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-inset), var(--sh-focus);
+}
+
+.class-card__radio[aria-checked="true"] {
+  border-color: var(--c-gold-bright);
+  box-shadow: var(--sh-inset), var(--sh-glow), inset var(--border-thick) 0 0 var(--sect-accent, var(--c-gold));
+}
+
+.class-card__radio[aria-disabled="true"],
+.class-card__radio[aria-disabled="true"]:hover {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  box-shadow: none;
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.class-card__radio[aria-disabled="true"] .class-card__emblem {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.class-card__emblem {
+  grid-row: 1;
+  grid-column: 1;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  --art-fit: contain;
+}
+
+.class-card__name {
+  grid-row: 1;
+  grid-column: 2;
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--border-hairline);
+}
+
+.class-card__closed {
+  grid-row: 1;
+  grid-column: 3;
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-warn);
+  border-radius: var(--r-sm);
+  color: var(--c-warn);
+}
+
+.class-card__row {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--sp-2);
+}
+
+.class-card__label {
+  flex: none;
+  color: var(--c-text-dim);
+}
+
+/* 预览：门派色光晕、立绘居中、门派名与定位压在底部。 */
+.create-showcase {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 60%, var(--sect-main, var(--c-jade)) 0%, transparent 65%);
+}
+
+.create-showcase__art {
+  position: absolute;
+  inset: 0 0 calc(96 * var(--u));
+  --art-fit: contain;
+  --art-pos: 50% 100%;
+  filter: drop-shadow(0 0 calc(24 * var(--u)) var(--c-ink));
+}
+
+.create-showcase__caption {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: calc(280 * var(--u));
+  padding: var(--sp-3) var(--sp-5);
+  border-top: var(--border-hairline) solid var(--c-gold-line);
+  border-bottom: var(--border-hairline) solid var(--c-gold-line);
+  background: linear-gradient(90deg, transparent 0%, var(--c-glass) 20%, var(--c-glass) 80%, transparent 100%);
+  transform: translateX(-50%);
+}
+
+.create-showcase__name {
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  color: var(--c-gold-bright);
+  text-shadow: var(--sh-text);
+}
+
+.create-showcase__role {
+  font-size: var(--fs-title);
+  color: var(--sect-accent, var(--c-text));
+}
+
+.create-showcase__team {
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}
+
+/* 名称规则常驻在输入框下方（玩家试玩反馈：规则要一直看得见）。 */
+.create-form__rule {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}

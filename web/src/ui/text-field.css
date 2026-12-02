@@ -69,3 +69,25 @@
 .ui-textfield__note--disabled {
   color: var(--c-text-disabled);
 }
+
+/* 带图标：图标叠在输入框左侧，输入框左内边距让出位置。 */
+.ui-textfield__field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-textfield__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--sp-3);
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  color: var(--c-gold);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ui-textfield__field[data-icon] .ui-textfield__input {
+  padding-left: calc(40 * var(--u));
+}

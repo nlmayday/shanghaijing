@@ -1,12 +1,14 @@
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactElement } from "react";
 import { lookupCopy, t, type CopyKey } from "../../../i18n";
 import type { AccountError } from "../../../state/account";
-import { ArtImage, Button, TextField } from "../../../ui";
+import { ArtImage, Button, Frame, TextField } from "../../../ui";
 import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
 import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, type ClassView, type NameIssue } from "./roster-data";
+import { randomRoleName } from "./random-name";
 import { sectArt } from "./sect-art";
 import "./roster.css";
 import "./roster-skin.css";
+import "./create.css";
 
 export const CREATE_SCREEN_ID = "UI-ROLE-002";
 
@@ -17,6 +19,8 @@ export interface CreateCharacterScreenProps {
   readonly error: AccountError | null;
   readonly onSubmit: (input: { readonly name: string; readonly classId: string }) => void;
   readonly onBack: () => void;
+  /** 随机名用的随机源，默认 Math.random；测试注入固定值。 */
+  readonly rng?: () => number;
 }
 
 const NAME_KINDS: ReadonlySet<string> = new Set(["validation", "name-taken"]);
@@ -72,6 +76,7 @@ function Showcase({ classId }: { readonly classId: string | null }): ReactElemen
         <div className="create-showcase__caption">
           <span className="create-showcase__name">{view.name}</span>
           <span className="create-showcase__role">{view.role}</span>
+          <span className="create-showcase__team">{view.team}</span>
         </div>
       ) : null}
     </section>
@@ -82,6 +87,61 @@ function submitReason(name: string, classId: string | null): string | null {
   if (classId === null) return t("loc.ui.role.need_class");
   if (name.length === 0) return t("loc.ui.role.need_name");
   return null;
+}
+
+interface NamePanelProps {
+  readonly name: string;
+  readonly pending: boolean;
+  readonly nameError: AccountError | null;
+  readonly otherError: AccountError | null;
+  readonly onChange: (name: string) => void;
+  readonly rng: (() => number) | undefined;
+}
+
+// 右侧名字面板：输入框（五态）、常驻规则、随机名、非名称类错误。
+function NamePanel({ name, pending, nameError, otherError, onChange, rng }: NamePanelProps): ReactElement {
+  const issue = advisoryNameIssue(name);
+  const hint = t("loc.ui.role.name_hint", { min: NAME_RULES.minChars, max: NAME_RULES.maxChars });
+  const fieldProps = { label: t("loc.ui.role.name_label"), value: name, onChange, hint };
+  let field: ReactElement;
+  if (pending) field = <TextField {...fieldProps} view="loading" />;
+  else if (nameError !== null) field = <TextField {...fieldProps} view="error" errorText={lookupCopy(nameError.copyKey)} />;
+  else if (issue !== null) field = <TextField {...fieldProps} view="error" errorText={t(ADVICE_COPY[issue])} />;
+  else field = <TextField {...fieldProps} view="ready" />;
+  const randomLabel = t("loc.ui.role.random_name");
+  return (
+    <Frame as="aside" variant="glass" className="create-form">
+      <h2 className="role-side__title">{t("loc.ui.role.name_panel")}</h2>
+      {field}
+      <p className="create-form__rule" data-testid="name-rule">
+        {hint}
+      </p>
+      {pending ? (
+        <Button state="disabled" variant="secondary" hideNote disabledReason={t("loc.ui.role.creating_reason")} label={randomLabel} onPress={() => undefined} />
+      ) : (
+        <Button state="idle" variant="secondary" label={randomLabel} onPress={() => onChange(randomRoleName(rng))} />
+      )}
+      {otherError !== null ? (
+        <p className="role-card__error" role="alert">
+          {lookupCopy(otherError.copyKey)}
+        </p>
+      ) : null}
+    </Frame>
+  );
+}
+
+interface CreateButtonProps {
+  readonly pending: boolean;
+  readonly reason: string | null;
+  readonly onCreate: () => void;
+}
+
+// 底部居中的“创建”：进行中、不可提交（带原因）、可提交三态。
+function CreateButton({ pending, reason, onCreate }: CreateButtonProps): ReactElement {
+  const hero = { size: "hero", hotkey: "Enter", label: t("loc.ui.role.create_submit"), onPress: onCreate } as const;
+  if (pending) return <Button {...hero} state="pending" />;
+  if (reason !== null) return <Button {...hero} state="disabled" disabledReason={reason} />;
+  return <Button {...hero} state="idle" />;
 }
 
 // UI-ROLE-002 角色创建：选门派、输名称。名称的即时提示只是辅助，不拦截提交，最终以服务端返回为准。
@@ -95,70 +155,55 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
   const shown = error !== null && error !== seenError ? error : null;
   const nameError = shown !== null && NAME_KINDS.has(shown.kind) ? shown : null;
   const otherError = shown !== null && nameError === null ? shown : null;
-  const issue = advisoryNameIssue(name);
-  const advice = issue === null ? null : t(ADVICE_COPY[issue]);
-  const reason = submitReason(name, classId);
-
   const changeName = (v: string): void => {
     setSeenError(error);
     setName(v);
   };
-  const fieldProps = { label: t("loc.ui.role.name_label"), value: name, onChange: changeName };
-  const hint = t("loc.ui.role.name_hint", { min: NAME_RULES.minChars, max: NAME_RULES.maxChars });
-
-  let field: ReactElement;
-  if (pending) field = <TextField {...fieldProps} view="loading" hint={hint} />;
-  else if (nameError !== null) field = <TextField {...fieldProps} view="error" errorText={lookupCopy(nameError.copyKey)} hint={hint} />;
-  else if (advice !== null) field = <TextField {...fieldProps} view="error" errorText={advice} hint={hint} />;
-  else field = <TextField {...fieldProps} view="ready" hint={hint} />;
+  useBackOnEscape(props.onBack, pending);
 
   return (
-    <main className="create-screen" data-screen={CREATE_SCREEN_ID}>
+    <main className="create-screen" data-screen={CREATE_SCREEN_ID} onKeyDown={pressCreateOnEnter}>
       <KeyArtBackdrop variant="dim" />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.create_title")}</h1>
-        <button type="button" className="role-screen__logout" onClick={props.onBack}>
+        <button type="button" className="role-screen__logout" aria-label={t("loc.ui.role.create_back")} onClick={props.onBack}>
           {t("loc.ui.role.create_back")}
+          <kbd className="role-screen__key" aria-hidden="true">
+            Esc
+          </kbd>
         </button>
       </header>
-      <div className="create-layout">
-        <Showcase classId={classId} />
-        <div className="create-side">
+      <div className="create-stage">
+        <Frame as="aside" variant="glass" className="create-classes">
           <div className="class-list" role="radiogroup" aria-label={t("loc.ui.role.class_label")}>
             {CLASS_IDS.map((id) => (
-              <ClassCard
-                key={id}
-                view={classView(id)}
-                open={openClassIds.includes(id)}
-                selected={classId === id}
-                onSelect={() => setPicked(id)}
-              />
+              <ClassCard key={id} view={classView(id)} open={openClassIds.includes(id)} selected={classId === id} onSelect={() => setPicked(id)} />
             ))}
           </div>
-          <div className="create-form">
-            {field}
-            <p className="create-form__rule" data-testid="name-rule">
-              {hint}
-            </p>
-            {otherError !== null ? (
-              <p className="role-card__error" role="alert">
-                {lookupCopy(otherError.copyKey)}
-              </p>
-            ) : null}
-            {pending ? (
-              <Button state="pending" label={t("loc.ui.role.create_submit")} onPress={() => undefined} />
-            ) : reason !== null ? (
-              <Button state="disabled" disabledReason={reason} label={t("loc.ui.role.create_submit")} onPress={() => undefined} />
-            ) : (
-              <Button
-                state="idle"
-                label={t("loc.ui.role.create_submit")}
-                onPress={() => classId !== null && props.onSubmit({ name, classId })}
-              />
-            )}
-          </div>
-        </div>
+        </Frame>
+        <Showcase classId={classId} />
+        <NamePanel name={name} pending={pending} nameError={nameError} otherError={otherError} onChange={changeName} rng={props.rng} />
       </div>
+      <footer className="role-footer">
+        <CreateButton pending={pending} reason={submitReason(name, classId)} onCreate={() => classId !== null && props.onSubmit({ name, classId })} />
+      </footer>
     </main>
   );
+}
+
+// 创建页：Esc 返回选角（创建进行中不响应，避免绕过）。
+function useBackOnEscape(onBack: () => void, pending: boolean): void {
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
+      if (e.key === "Escape" && !pending) onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack, pending]);
+}
+
+// 在名字框里按 Enter 等同点“创建”。
+function pressCreateOnEnter(e: KeyboardEvent<HTMLElement>): void {
+  if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+  e.currentTarget.querySelector<HTMLButtonElement>(".ui-button--hero")?.click();
 }
