@@ -61,10 +61,10 @@
 /* 提示行固定一行高（有无提示一样高），超长截断；聚焦与出错只改颜色和阴影，不改描边宽度与内边距。 */
 .ui-textfield__note {
   display: block;
-  height: calc(var(--fs-body) * var(--lh-body));
+  height: var(--sp-field-note);
   overflow: hidden;
   font-size: var(--fs-body);
-  line-height: var(--lh-body);
+  line-height: var(--sp-field-note);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

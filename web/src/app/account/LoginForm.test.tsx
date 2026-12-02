@@ -95,9 +95,13 @@ describe("登录页其他内容", () => {
     expect((screen.getByLabelText(t("loc.ui.login.password")) as HTMLInputElement).type).toBe("password");
   });
 
-  it("注册：两次口令不一致时禁用提交并说明", () => {
+  it("注册：两次口令不一致属格式类，输入时不报，离开确认框才在字段下提示；提交仍禁用", () => {
     show({ mode: "register", initial: { accountName: "alice", password: PW } });
-    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: "other" } });
+    const field = screen.getByLabelText(t("loc.ui.login.confirm_password"));
+    fireEvent.change(field, { target: { value: "other" } });
+    expect(document.querySelectorAll('.ui-textfield[data-view="error"]').length).toBe(0);
+    fireEvent.blur(field);
+    expect(document.querySelectorAll('.ui-textfield[data-view="error"]').length).toBe(1);
     expect(screen.getByText(t("loc.ui.login.password_mismatch"))).toBeTruthy();
     expect(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }).getAttribute("aria-disabled")).toBe("true");
   });
@@ -162,11 +166,12 @@ describe("注册页协议与逐项校验", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ mode: "register", agreementVersion: "2.3" }));
   });
 
-  it("离开账号名输入框时为空，立刻在该字段下提示；填写后消失", () => {
+  it("必填类：离开输入框时为空不提示；点过提交后才在字段下提示，填写后消失", () => {
     show({ mode: "register" });
     const field = screen.getByLabelText(t("loc.ui.login.account"));
-    expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
     fireEvent.blur(field);
+    expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     expect(screen.getByText(t("loc.ui.login.account_need"))).toBeTruthy();
     fireEvent.change(field, { target: { value: "alice" } });
     expect(screen.queryByText(t("loc.ui.login.account_need"))).toBeNull();
