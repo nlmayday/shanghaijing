@@ -94,8 +94,9 @@ test("第 4 步 1 个字的名字被拒（名称长度）；2–8 个字提交�
   const card = page.locator("[data-testid^='role-card-']");
   await expect(card).toHaveCount(1);
   await expect(card).toContainText(name);
-  await expect(card).toContainText("青冥剑宗");
   await expect(card).toContainText("炼气初期");
+  // 选角页改为“右侧列表 + 信息卡”：门派写在所选角色的信息卡里，列表行只有头像、名字与境界。
+  await expect(page.getByTestId("role-info")).toContainText("青冥剑宗");
 });
 
 test("第 5 步 进入世界：5 秒内出现白盒地图，站在青丘驿出生点；左上生命、灵力、境界，底部技能栏（Space 与 1–8，未解锁带锁），右上小地图与连接状态", async () => {
