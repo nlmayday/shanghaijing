@@ -4,7 +4,7 @@
 /** 从文案模板里取出 {变量} 名。 */
 export type VarsOf<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? V | VarsOf<Rest> : never;
 
-export type VarValue = string | number;
+export type VarValue = string | number | bigint;
 
 /** 有变量的键必须传齐变量；没有变量的键不能传。 */
 export type ArgsFor<S extends string> = [VarsOf<S>] extends [never] ? [] : [vars: Record<VarsOf<S>, VarValue>];
@@ -53,7 +53,7 @@ export function createTranslator<T extends Readonly<Record<string, string>>>(
         missing ??= name;
         return whole;
       }
-      return typeof value === "number" ? numberFormat.format(value) : value;
+      return typeof value === "number" || typeof value === "bigint" ? numberFormat.format(value) : value;
     });
     if (missing === null) return out;
     if (options.mode === "dev") throw new Error(`copy ${key} is missing variable {${missing}}`);

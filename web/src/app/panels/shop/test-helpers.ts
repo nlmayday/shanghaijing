@@ -7,10 +7,11 @@ const MINUTE = 60_000;
 
 export const offer = (offerId: string, over: Partial<ShopOffer> = {}): ShopOffer => ({
   offerId,
-  version: "v1",
+  version: 1,
+  currencyId: "spirit_stone",
   name: `offer-${offerId}`,
   quality: "fan",
-  price: 10,
+  price: 10n,
   currency: "lingshi",
   bound: true,
   limit: { remaining: 30, total: 30, period: "daily", resetAtMs: NOW + 3 * HOUR + 20 * MINUTE },
@@ -22,8 +23,8 @@ export const offer = (offerId: string, over: Partial<ShopOffer> = {}): ShopOffer
 });
 
 export const BUY: ShopBuyView = {
-  offers: [offer("hp", { name: "hp-powder" }), offer("ref", { name: "sand", price: 25, limit: { remaining: 2, total: 5, period: "daily", resetAtMs: NOW + HOUR }, maxQuantity: 2, destination: "stash" })],
-  wallet: { lingshi: 1234 },
+  offers: [offer("hp", { name: "hp-powder" }), offer("ref", { name: "sand", price: 25n, limit: { remaining: 2, total: 5, period: "daily", resetAtMs: NOW + HOUR }, maxQuantity: 2, destination: "stash" })],
+  wallet: { lingshi: 1234n },
   priceChanged: false,
   undo: null,
 };
@@ -35,7 +36,7 @@ export const sellItem = (instanceId: string, over: Partial<SellItem> = {}): Sell
   count: 1,
   bound: false,
   locked: false,
-  price: 1,
+  price: 1n,
   currency: "lingshi",
   block: null,
   ...over,
@@ -44,20 +45,24 @@ export const sellItem = (instanceId: string, over: Partial<SellItem> = {}): Sell
 export const SELL: ShopSellView = {
   items: [
     sellItem("s1", { name: "iron-sword" }),
-    sellItem("s2", { name: "bracer", quality: "ling", price: 2 }),
-    sellItem("s3", { name: "bao-sword", quality: "bao", price: 2 }),
+    sellItem("s2", { name: "bracer", quality: "ling", price: 2n }),
+    sellItem("s3", { name: "bao-sword", quality: "bao", price: 2n }),
     sellItem("s4", { name: "locked-blade", locked: true }),
-    sellItem("s5", { name: "hp-powder", block: "not_accepted", price: 0 }),
+    sellItem("s5", { name: "hp-powder", block: "not_accepted", price: 0n }),
   ],
   buyback: { used: 3, capacity: 30, nearFull: false },
+  selection: null,
 };
+
+/** 服务端对“当前所选”的预览结果（合计、将挤掉的回购条数）。 */
+export const selection = (ids: readonly string[], evictCount = 0, total = 3n): NonNullable<ShopSellView["selection"]> => ({ ids, total, evictCount, sellable: true });
 
 export const entry = (entryId: string, over: Partial<BuybackEntry> = {}): BuybackEntry => ({
   entryId,
   name: `entry-${entryId}`,
   quality: "fan",
   count: 1,
-  price: 2,
+  price: 2n,
   currency: "lingshi",
   expiresAtMs: NOW + 23 * HOUR + 5 * MINUTE,
   block: null,

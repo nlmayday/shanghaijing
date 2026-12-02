@@ -40,6 +40,10 @@ export interface ShopWindowProps {
   readonly onUndo: (orderId: string, requestId: string) => void;
   readonly onSell: (instanceIds: readonly string[], requestId: string) => void;
   readonly onBuyback: (entryId: string, requestId: string) => void;
+  /** 出售页所选实例变化：调用方向服务端要预览。 */
+  readonly onSelectionChange?: (instanceIds: readonly string[]) => void;
+  /** 确认框被关闭：调用方清掉上一次命令的结果。 */
+  readonly onDismiss?: () => void;
 }
 
 export function ShopWindow(props: ShopWindowProps): ReactElement {
@@ -75,7 +79,11 @@ function ShopBody(props: ShopWindowProps): ReactElement {
 
 function TabPage(props: ShopWindowProps & { readonly tab: ShopTab }): ReactElement | null {
   const inline = props.inline ?? false;
-  if (props.tab === "buy") return props.buy === null ? null : <BuyTab view={props.buy} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuy={props.onBuy} onUndo={props.onUndo} />;
-  if (props.tab === "sell") return props.sell === null ? null : <SellTab view={props.sell} submit={props.submit} inline={inline} onSell={props.onSell} />;
-  return props.buyback === null ? null : <BuybackTab view={props.buyback} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuyback={props.onBuyback} />;
+  const dismiss = props.onDismiss === undefined ? {} : { onDismiss: props.onDismiss };
+  if (props.tab === "buy") return props.buy === null ? null : <BuyTab view={props.buy} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuy={props.onBuy} onUndo={props.onUndo} {...dismiss} />;
+  if (props.tab === "sell") {
+    const select = props.onSelectionChange === undefined ? {} : { onSelectionChange: props.onSelectionChange };
+    return props.sell === null ? null : <SellTab view={props.sell} submit={props.submit} inline={inline} onSell={props.onSell} {...select} {...dismiss} />;
+  }
+  return props.buyback === null ? null : <BuybackTab view={props.buyback} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuyback={props.onBuyback} {...dismiss} />;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSellSelection, isHighValue, remainingTime, sellBlockOf, SHOP_SCREEN, undoVisible, evictedCount, type SellItem } from "./shop-model";
+import { defaultSellSelection, isHighValue, remainingTime, sellBlockOf, SHOP_SCREEN, undoVisible, type SellItem } from "./shop-model";
 
 const sellItem = (instanceId: string, over: Partial<SellItem> = {}): SellItem => ({
   instanceId,
@@ -8,7 +8,7 @@ const sellItem = (instanceId: string, over: Partial<SellItem> = {}): SellItem =>
   count: 1,
   bound: false,
   locked: false,
-  price: 1,
+  price: 1n,
   currency: "lingshi",
   block: null,
   ...over,
@@ -55,14 +55,9 @@ describe("商店视图模型（UI-SHOP-001 / UI-SHOP-002）", () => {
   });
 
   it("误购撤销入口只在服务端给出且未过期时出现", () => {
-    const undo = { orderId: "o1", name: "归血散", quantity: 3, refund: 30, currency: "lingshi" as const, expiresAtMs: 2_000 };
+    const undo = { orderId: "o1", name: "归血散", quantity: 3, refund: 30n, currency: "lingshi" as const, expiresAtMs: 2_000 };
     expect(undoVisible(null, 0)).toBe(false);
     expect(undoVisible(undo, 1_999)).toBe(true);
     expect(undoVisible(undo, 2_000)).toBe(false);
-  });
-
-  it("回购列表：本次出售刚好到上限不挤掉，超出几条挤掉几条", () => {
-    expect(evictedCount({ used: 28, capacity: 30, nearFull: true }, 2)).toBe(0);
-    expect(evictedCount({ used: 28, capacity: 30, nearFull: true }, 3)).toBe(1);
   });
 });

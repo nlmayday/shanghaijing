@@ -1,6 +1,7 @@
 // 商店外壳的视图模型（P2 界面骨架，UI-SHOP-001 商店、UI-SHOP-002 出售与回购；02_requirements/24 §3、§8、§9，02_requirements/15 §8）。
 // 价格、货币、持有量、限购、重置时间、数量上限、回购价与期限都由服务端视图给出，客户端不算价格（AGENTS.md §4）。
-// 购买、撤销、出售、回购只报告意图；命令（request_id、offer_version、expected_price）与等待在 P2-C01 资产合同落地后接入。
+// 购买、撤销、出售、回购只报告意图；命令（request_id、offer_version、expected_price）与等待由 ConnectedShopWindow 接资产会话。
+// 金额都是服务端给的整数，用 bigint 保存（asset_views.proto 的 int64），不用浮点。
 import type { ResourceId } from "../../../assets/manifest";
 import type { QualityId } from "../../../ui";
 
@@ -17,7 +18,7 @@ export const SHOP_SCREEN: Readonly<Record<ShopTab, string>> = {
 export type CurrencyId = "lingshi";
 
 /** 数量上限取的是哪一项（服务端算好 min(库存, 限购, 余额, 背包容量) 后告诉界面）。 */
-export type MaxReason = "limit" | "balance" | "capacity" | "stock";
+export type MaxReason = "none" | "limit" | "balance" | "capacity" | "stock";
 
 /** 购买后去向：背包，或背包放不下时进入奖励暂存（以服务端结算为准）。 */
 export type Destination = "bag" | "stash";
@@ -33,13 +34,15 @@ export interface PurchaseLimit {
 export interface ShopOffer {
   readonly offerId: string;
   /** 商品版本：服务端价格变了版本就变，旧版本的确认框随之作废。 */
-  readonly version: string;
+  readonly version: number;
   readonly name: string;
   readonly quality: QualityId;
   readonly iconId?: ResourceId;
-  /** 单价（整数）。 */
-  readonly price: number;
+  /** 单价（整数金额）。 */
+  readonly price: bigint;
   readonly currency: CurrencyId;
+  /** 服务端的币种 ID（购买命令带上）。 */
+  readonly currencyId: string;
   readonly bound: boolean;
   readonly limit: PurchaseLimit | null;
   readonly destination: Destination;
@@ -48,6 +51,8 @@ export interface ShopOffer {
   readonly maxReason: MaxReason;
   /** 服务端预判购买后会与已有堆叠合并（合并后不能快捷撤销，02_requirements/24 §8.1）。 */
   readonly mergesIntoStack: boolean;
+  /** 服务端标出现在不能买时，原因的显示文字（取自服务端原因码）；有它时代替数量上限原因。 */
+  readonly unavailableText?: string;
 }
 
 /** 可撤销的上一笔误购（服务端判定可撤销时才给）。 */
@@ -55,21 +60,23 @@ export interface PurchaseUndo {
   readonly orderId: string;
   readonly name: string;
   readonly quantity: number;
-  readonly refund: number;
+  readonly refund: bigint;
   readonly currency: CurrencyId;
   readonly expiresAtMs: number;
+  /** 上一次撤销被拒或失败时服务端给的原因文字（显示在撤销条下面）。 */
+  readonly errorText?: string;
 }
 
 export interface ShopBuyView {
   readonly offers: readonly ShopOffer[];
-  readonly wallet: Readonly<Record<CurrencyId, number>>;
+  readonly wallet: Readonly<Record<CurrencyId, bigint>>;
   /** 服务端刚拒绝了旧价购买（价格版本不符）：列表已是新价，只提示，不自动重试。 */
   readonly priceChanged: boolean;
   readonly undo: PurchaseUndo | null;
 }
 
 /** 服务端给出的不能出售原因（NPC 不收购、任务物等，02_requirements/24 §7）。 */
-export type SellServerBlock = "not_accepted" | "quest";
+export type SellServerBlock = "not_accepted" | "quest" | "test_marked" | "equipped" | "pending";
 export type SellBlock = "locked" | SellServerBlock | "high_value";
 
 export interface SellItem {
@@ -81,7 +88,7 @@ export interface SellItem {
   readonly bound: boolean;
   readonly locked: boolean;
   /** 这件（整堆）的出售所得（整数，服务端给出）。 */
-  readonly price: number;
+  readonly price: bigint;
   readonly currency: CurrencyId;
   readonly block: SellServerBlock | null;
 }
@@ -93,9 +100,20 @@ export interface BuybackUsage {
   readonly nearFull: boolean;
 }
 
+/** 服务端对“当前所选”的出售预览：合计与将挤掉的最早回购条数（DEC-2026-155）都由服务端给，客户端不算。 */
+export interface SellSelection {
+  /** 这份预览对应的所选实例。 */
+  readonly ids: readonly string[];
+  readonly total: bigint;
+  readonly evictCount: number;
+  readonly sellable: boolean;
+}
+
 export interface ShopSellView {
   readonly items: readonly SellItem[];
   readonly buyback: BuybackUsage;
+  /** 当前所选的服务端预览；还没回来为 null（出售按钮等它，不放行）。 */
+  readonly selection: SellSelection | null;
 }
 
 export type BuybackBlock = "balance" | "capacity";
@@ -107,7 +125,7 @@ export interface BuybackEntry {
   readonly iconId?: ResourceId;
   readonly count: number;
   /** 回购价 = 原出售所得（服务端给出）。 */
-  readonly price: number;
+  readonly price: bigint;
   readonly currency: CurrencyId;
   readonly expiresAtMs: number;
   readonly block: BuybackBlock | null;
@@ -154,9 +172,7 @@ export function remainingTime(untilMs: number, nowMs: number): Remaining | null 
 
 export const undoVisible = (undo: PurchaseUndo | null, nowMs: number): undo is PurchaseUndo => undo !== null && undo.expiresAtMs > nowMs;
 
-/** 再出售 adding 件后回购列表是否超出上限（超出前必须提示，02_requirements/24 §8.2）。 */
-/**
- * 本次出售会挤掉几条最早的回购记录（ISS-181 总指挥裁决：超出上限时先进先出挤掉）。
- * 已用与上限是服务端视图给的数，这里只数出售后多出几条；实际挤掉哪几条以服务端结果为准。
- */
-export const evictedCount = (usage: BuybackUsage, adding: number): number => Math.max(0, usage.used + adding - usage.capacity);
+/** 两组实例 ID 是否是同一批（不看顺序）。 */
+export function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
