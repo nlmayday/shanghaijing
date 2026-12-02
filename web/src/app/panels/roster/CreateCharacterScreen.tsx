@@ -3,6 +3,7 @@ import { lookupCopy, t, type CopyKey } from "../../../i18n";
 import type { AccountError } from "../../../state/account";
 import { ArtImage, Button, Frame, TextField } from "../../../ui";
 import { KeyArtBackdrop } from "../../account/KeyArtBackdrop";
+import { motionAttrs, useMotionState } from "../../account/useMotionState";
 import { advisoryNameIssue, CLASS_IDS, classView, NAME_RULES, type ClassView, type NameIssue } from "./roster-data";
 import { randomRoleName } from "./random-name";
 import { sectArt } from "./sect-art";
@@ -158,6 +159,7 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const motion = useMotionState();
   const [left, setLeft] = useState(false);
   const [seenError, setSeenError] = useState<AccountError | null>(null);
 
@@ -172,8 +174,8 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
   useBackOnEscape(props.onBack, pending);
 
   return (
-    <main className="create-screen" data-screen={CREATE_SCREEN_ID} onKeyDown={pressCreateOnEnter} onClickCapture={(e) => e.target instanceof Element && e.target.closest(".ui-button--hero") !== null && setAttempted(true)}>
-      <KeyArtBackdrop variant="dim" />
+    <main className="create-screen" data-screen={CREATE_SCREEN_ID} {...motionAttrs(motion)} onKeyDown={pressCreateOnEnter} onClickCapture={(e) => e.target instanceof Element && e.target.closest(".ui-button--hero") !== null && setAttempted(true)}>
+      <KeyArtBackdrop variant="dim" motion={motion} />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.create_title")}</h1>
         <span className="role-screen__logout">

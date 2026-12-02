@@ -28,6 +28,7 @@ export const zhCNSettings = {
   "loc.ui.settings.item.frame_cap": "帧率上限",
   "loc.ui.settings.item.ally_fx_opacity": "队友特效不透明度",
   "loc.ui.settings.item.damage_numbers": "伤害数字",
+  "loc.ui.settings.item.ui_motion": "界面动效",
   "loc.ui.settings.item.vol_master": "主音量",
   "loc.ui.settings.item.vol_music": "音乐",
   "loc.ui.settings.item.vol_ambient": "环境音",

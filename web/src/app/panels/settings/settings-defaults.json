@@ -6,6 +6,7 @@
     "frame_cap": "60",
     "ally_fx_opacity": 60,
     "damage_numbers": true,
+    "ui_motion": true,
     "vol_master": 80,
     "vol_music": 80,
     "vol_ambient": 80,

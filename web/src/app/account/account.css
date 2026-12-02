@@ -85,7 +85,9 @@
 .acct-foot {
   position: absolute;
   right: var(--sp-6);
-  bottom: var(--sp-4);
+  bottom: var(--sp-5);
+  max-width: calc(100% - 2 * var(--sp-6));
+  white-space: nowrap;
   font-size: var(--fs-body);
   color: var(--c-text-dim);
   text-shadow: var(--sh-text);

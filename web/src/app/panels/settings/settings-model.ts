@@ -70,6 +70,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { id: "frame_cap", category: "graphics", scope: "device", kind: "choice", options: ["60", "30"], defaultValue: str("frame_cap") },
   { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("ally_fx_opacity"), trial: true },
   { id: "damage_numbers", category: "graphics", scope: "device", kind: "toggle", defaultValue: bool("damage_numbers") },
+  { id: "ui_motion", category: "graphics", scope: "device", kind: "toggle", defaultValue: bool("ui_motion") },
   volume("vol_master"),
   volume("vol_music"),
   volume("vol_ambient"),
