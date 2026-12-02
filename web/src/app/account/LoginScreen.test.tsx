@@ -28,7 +28,7 @@ const okLogin: Result<ReturnType<typeof create<typeof LoginResponseSchema>>> = {
   }),
 };
 
-function setup(over: Partial<AccountClient>) {
+function setup(over: Partial<AccountClient>, prefetch?: () => void) {
   const client = {
     register: async () => ({ ok: true, value: create(RegisterResponseSchema, { accountId: "a1" }) }),
     login: async () => okLogin,
@@ -37,7 +37,7 @@ function setup(over: Partial<AccountClient>) {
   let n = 0;
   const store = createAccountStore({ client, now: () => 1000, newRequestId: () => `q-${(n += 1)}` });
   const telemetry = createBufferedTelemetry();
-  render(<LoginScreen store={store} telemetry={telemetry} now={() => 5} />);
+  render(<LoginScreen store={store} telemetry={telemetry} now={() => 5} {...(prefetch ? { prefetch } : {})} />);
   return { store, telemetry };
 }
 
@@ -148,6 +148,27 @@ describe("顶号确认过期后回到登录页", () => {
     await store.confirmTakeover(true);
     render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} />);
     expect(screen.getByRole("alert").textContent).toContain(t("loc.err.auth_takeover_expired"));
+  });
+});
+
+// 总指挥 2026-12-02：登录成功后进选角页不能有背景空白闪烁——提交后、等服务器回复时就预取选角背景。
+describe("提交时预取选角背景", () => {
+  it("点进入后立即预取一次，不等登录结果", async () => {
+    let calls = 0;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    setup({ login: async () => held.then(() => okLogin) }, () => (calls += 1));
+    fill("alice", PW);
+    await submit();
+    expect(calls).toBe(1);
+    release();
+  });
+
+  it("没传预取（开发预览、测试）时照常登录", async () => {
+    const { store } = setup({});
+    fill("alice", PW);
+    await submit();
+    await waitFor(() => expect(store.get().session.status).toBe("authenticated"));
   });
 });
 

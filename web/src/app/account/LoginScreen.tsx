@@ -16,6 +16,8 @@ interface LoginScreenProps {
   readonly now: () => number;
   /** 打开时的标签（默认登录）；开发预览页用它直接看注册。 */
   readonly initialMode?: AuthMode;
+  /** 提交后、等服务器回复时预取下一页（选角）的背景，进选角页不闪空白（总指挥 2026-12-02）；开发预览与测试不传。 */
+  readonly prefetch?: () => void;
 }
 
 const AUTH_ACTIONS: ReadonlySet<AccountAction> = new Set(["login", "register", "takeover"]);
@@ -38,7 +40,7 @@ async function authenticate(store: AccountStore, s: LoginSubmit): Promise<AuthOu
 }
 
 // UI-ACC-002：把登录表单接到账号状态层，并发界面埋点。
-export function LoginScreen({ store, telemetry, now, initialMode = "login" }: LoginScreenProps): ReactElement {
+export function LoginScreen({ store, telemetry, now, initialMode = "login", prefetch }: LoginScreenProps): ReactElement {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [dismissed, setDismissed] = useState<AccountError | null>(null);
@@ -72,6 +74,7 @@ export function LoginScreen({ store, telemetry, now, initialMode = "login" }: Lo
       const action_id = ACTION_IDS[s.mode];
       telemetry.emit({ name: "ui.action.submitted", screen_id: LOGIN_SCREEN_ID, action_id, request_id: s.requestId });
       setRegisteredNotice(false);
+      prefetch?.();
       const outcome = await authenticate(store, s);
       const ok = outcome.ok;
       const after = store.get().operation;
@@ -84,7 +87,7 @@ export function LoginScreen({ store, telemetry, now, initialMode = "login" }: Lo
       const code = !ok && after.status === "failed" ? after.error.code : 0;
       telemetry.emit({ name: "ui.action.resulted", action_id, request_id: s.requestId, result: ok ? "ok" : "error", error_code: code });
     },
-    [store, telemetry],
+    [store, telemetry, prefetch],
   );
 
   const changeMode = (next: AuthMode): void => {
