@@ -53,6 +53,10 @@ type aiOpts struct {
 	pather   ai.Pather
 	speed    int64
 	radius   num.Millimetres
+	// rules replaces testAIRules (nil keeps them); guard turns the formal
+	// movement check on (trial-play reproductions).
+	rules *ai.Rules
+	guard bool
 }
 
 func newAIRig(t *testing.T, o aiOpts) *aiRig {
@@ -77,13 +81,21 @@ func newAIRig(t *testing.T, o aiOpts) *aiRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	brain, err := ai.New(testAIRules, o.terr, o.pather)
+	aiRules := testAIRules
+	if o.rules != nil {
+		aiRules = *o.rules
+	}
+	brain, err := ai.New(aiRules, o.terr, o.pather)
 	if err != nil {
 		t.Fatal(err)
 	}
 	r := &aiRig{fr: &frames{}, brain: brain, home: geom.Pt{X: start + o.homeDX, Y: start}}
 	rules := testSession
-	r.sc = newScene(t, o.terr, scene.Config{MapID: "w01", Skills: cast.New(bk, cast.Config{}), Resolver: res, Session: &rules,
+	var guard *move.GuardRules
+	if o.guard {
+		guard = guardRules(t)
+	}
+	r.sc = newScene(t, o.terr, scene.Config{MapID: "w01", Skills: cast.New(bk, cast.Config{}), Resolver: res, Session: &rules, Guard: guard,
 		AI: brain, Downlink: r.fr, Telemetry: &events{},
 		AOI:       aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}},
 		Sync:      wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: 2048},
