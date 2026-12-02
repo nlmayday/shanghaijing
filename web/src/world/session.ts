@@ -196,7 +196,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       allyFx.alpha = alpha;
     },
     setMaxFps: (fps) => {
-      scene.app.ticker.maxFPS = fps;
+      scene.setMaxFps(fps);
     },
     setCameraPreset,
   };
