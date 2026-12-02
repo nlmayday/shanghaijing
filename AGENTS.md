@@ -55,9 +55,9 @@ design/              设计文档库（只在开发机上，不进 git）
 
 1. 在自己线的文件里按顺序取第一条依赖已满足的任务。
 2. 读“依据”里的设计章节。
-3. 先写“测试先行”里的测试，运行，确认它们失败。
+3. 先写“测试先行”里的测试，运行，确认它们失败。纯样式、排版、文案、截图类改动不要求先红后绿，逻辑、状态、协议、数值、资产相关的一律测试先行。
 4. 写实现，让测试通过。
-5. 检查（DEC-2026-134）：开发中随时跑 `make check-quick`（只查相对 `origin/main` 的改动范围，秒级到分钟级）；**推送前跑一次完整 `make check`**（含 data-check；`check-quick` 在 `data/` 有改动时也跑它）。变基到最新 `main` 之后**只跑** `make check-quick SINCE=<变基前的 origin/main 提交>`（范围＝自己的改动＋新进来的改动）；仅当新进来的提交动了 `proto/`、`server/internal/platform/`、`server/internal/rules/`、`server/go.mod`、`Makefile`、`web/budget.config.json` 时才重跑完整 `make check`（`check-quick` 发现这种情况会自动改跑完整检查）。`make check`、`check-quick`、`check-main` 开头会自动检测生成代码与依赖是否过期（proto 与 buf 配置、`pnpm-lock.yaml` 的哈希与戳文件比），过期就自动重新生成或 `pnpm install --frozen-lockfile`，不用手动先跑 `make gen`。判断检查成败看 make 自身的退出码；不要把 `make check` 接管道后判断，确需截尾时用 `set -o pipefail` 或检查 `${PIPESTATUS[0]}`。完整 `make check`（含经由它的 `make check-main`、`make ci`）在本机加锁，同一时间只跑一套，后来的会打印“等待另一套检查”并排队，不要重复启动也不要手动删锁；锁在 `${TMPDIR:-/tmp}/shj-check.lock`，持有者进程不存在时自动清理，`check-quick` 不加锁。
+5. 检查（DEC-2026-171，用户决定，替代 DEC-2026-134 的“推送前完整检查”）：推送前只跑 `make check-quick`（相对 `origin/main` 的改动范围，秒级到分钟级；含 data-check，改动涉及 `proto/`、`server/internal/platform/`、`server/internal/rules/`、`server/go.mod`、`Makefile`、`web/budget.config.json` 时它会自动改跑完整检查）。只改文档（`docs/`、`*.md`、`ASSET_LICENSES.csv`）不跑检查，直接推。变基后跑 `make check-quick SINCE=<变基前的 origin/main 提交>`。完整 `make check` 不再每次推送前跑，改为后端在 `main` 上定期跑 `make check-main`（约每 5 次合入或每 1–2 小时一次）；失败时肇事提交的作者立即修，修好前暂停部署。开发机上的全量 e2e 回归只在阶段门禁、大版本和整体换界面时跑；日常部署后只跑冒烟。检查会自动检测生成代码与依赖是否过期并重新生成；判断成败看 make 自身的退出码，不要接管道后判断（确需截尾用 `set -o pipefail`）。完整检查在本机加锁、同一时间只跑一套（锁在 `${TMPDIR:-/tmp}/shj-check.lock`），`check-quick` 不加锁。
 6. 提交并合入 `main`，勾掉任务。
 7. 发现设计文档有矛盾或缺口：不改设计文档，不自己发明规则，在 `docs/tasks/ISSUES.md` 登记，先做不受影响的部分。
 
@@ -151,8 +151,8 @@ design/              设计文档库（只在开发机上，不进 git）
 ## 10. Git
 
 - 主干开发。每条任务在短分支上做，分支名 `<线>/<任务编号>`，例如 `a/P1-A04`。并行工作时每个 agent 用自己的 git worktree。
-- 合入前变基到最新 `main`，按 §3 第 5 步检查（完整 `make check` 在推送前跑一次；变基后只跑 `make check-quick SINCE=<变基前的 origin/main 提交>`，新进来的提交动了共享代码时才重跑完整检查），再快进合入并推送。
-- 兜底：主持人约每合入 5 个提交在 `main` 上跑一次 `make check-main`（全量检查）。失败就停止合入，先修。
+- 合入前变基到最新 `main`，按 §3 第 5 步跑 `make check-quick`，再快进合入并推送。做完就推、推了就部署到开发机（用户要求随时能在开发机看到最新版本），不攒批。
+- 兜底：后端约每 5 次合入或每 1–2 小时在 `main` 上跑一次 `make check-main`（全量检查）。失败就暂停部署，肇事提交先修。
 - 提交信息格式 `<type>(<范围>): <任务编号> <说明>`，type 用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`ci`。例如 `feat(world): P1-A04 位移预算桶与路径校验`。
 - 不改写已推送的历史，不强推 `main`。
 
