@@ -1,4 +1,4 @@
-// P2-C10/C11 世界接线：游戏页里按 M 开关地图、点小地图打开地图；HUD 齿轮打开设置，切“镜头远近”后画框立即变化。
+// P2-C10/C11 世界接线：游戏页里按 M 开关地图、点小地图打开地图；右下系统按钮“设置”打开系统菜单、再点菜单里的“设置”进设置窗口，切“镜头远近”后画框立即变化。
 // 画框读世界页根元素的 data-camera-preset、data-frame-width（换档即更新，比截图对比稳定）。
 // 1920×1080 与 1280×720 各截一组图，写到 reports/e2e/（不进 git）。收尾回到营地安全区，不停在野外。
 import { expect, test, type Page } from "@playwright/test";
@@ -53,7 +53,7 @@ test("按 M 打开地图、再按 M 关闭；点小地图也能打开；区域�
   }
 });
 
-test("设置：HUD 齿轮打开；切镜头远近后画框立即变化；焦点在下拉框里时 M 不开地图", async ({ page, request }) => {
+test("设置：系统菜单进设置；切镜头远近后画框立即变化；焦点在下拉框里时 M 不开地图", async ({ page, request }) => {
   test.setTimeout(150_000);
   await ensureCharacter(request, ROLE);
   await page.setViewportSize(VIEWPORTS[0].size);
@@ -66,7 +66,12 @@ test("设置：HUD 齿轮打开；切镜头远近后画框立即变化；焦点�
     }
     await page.setViewportSize(VIEWPORTS[0].size);
     const before = await frameWidth(page);
-    await page.getByRole("button", { name: "设置" }).click();
+    // 没有 HUD 齿轮：右下系统按钮的“设置”打开系统菜单（Esc 也行），再点菜单里的“设置”进设置窗口。
+    await page.getByTestId("hud-sys-settings").click();
+    const menu = page.getByTestId("system-menu");
+    await expect(menu).toBeVisible();
+    await menu.getByRole("button", { name: "设置", exact: true }).click();
+    await expect(menu).toBeHidden();
     await expect(settingsWindow(page)).toBeVisible();
     await shot(page, "wire-settings-graphics-1920x1080");
     await settingsWindow(page).getByRole("tab", { name: /操作/u }).click();

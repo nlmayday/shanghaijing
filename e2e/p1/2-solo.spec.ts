@@ -196,7 +196,8 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
   // Esc 取消当前目标（PC；手机的拖出与取消区到 P9 再验）。
   if ((await targetHp(page)) === null) await pickHostile(page);
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("hud-target")).toHaveClass(/hud-target--empty/u);
+  // 新 HUD 没有目标时不渲染目标框（只留切换按钮）。
+  await expect(page.getByTestId("hud-target")).toHaveCount(0);
 });
 
 test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置并回满，回位途中打不动", async () => {

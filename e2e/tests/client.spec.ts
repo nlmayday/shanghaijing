@@ -76,7 +76,8 @@ const CLICK_OFFSET_PX = 160;
 test.describe("世界页移动（触屏摇杆）", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
 
-  test("844×390：在左侧按下并向右拖动摇杆，角色朝屏幕右方移动", async ({ page }) => {
+  test.skip("844×390：在左侧按下并向右拖动摇杆，角色朝屏幕右方移动", async ({ page }) => {
+    // 手机适配推迟到 P9（DEC-2026-167），届时按世界米数锁定视野重写。
     const from = await openWorld(page);
     const box = await page.getByTestId("world-canvas").boundingBox();
     if (!box) throw new Error("没有画布");

@@ -8,7 +8,8 @@ import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
 
-const RULE_TEXT = "2–8 个汉字";
+const PLACEHOLDER_TEXT = "2–8 个汉字";
+const RULE_TEXT = "只能用汉字，不能含空格、字母、数字和符号";
 const LATIN_DIGIT_TEXT = "角色名只能使用汉字，不能含字母或数字";
 const SLOT_COUNT = 4;
 const CREATE = "create";
@@ -38,13 +39,18 @@ async function expectWithinWidth(page: Page, selector: string, what: string): Pr
   expect(await page.evaluate(() => document.documentElement.scrollWidth), "页面横向宽度").toBeLessThanOrEqual(width);
 }
 
-test("建角页 1920×1080 与 1280×720：常驻“2–8 个汉字”，输入 Abc 显示字母数字错误（截图）", async ({ page, request }) => {
+test("建角页 1920×1080 与 1280×720：常驻取名规则，输入 Abc 失焦后显示字母数字错误（截图）", async ({ page, request }) => {
   await page.setViewportSize(VIEWPORTS[0].size);
   await loginUI(page, request, CREATE);
   await page.getByRole("button", { name: "创建角色" }).first().click();
   await expect(page.locator('[data-screen="UI-ROLE-002"]')).toBeVisible();
-  await page.getByLabel("角色名").fill("Abc");
+  const nameInput = page.getByLabel("角色名");
+  await expect(nameInput).toHaveAttribute("placeholder", PLACEHOLDER_TEXT);
+  await nameInput.fill("Abc");
   await expect(page.getByTestId("name-rule")).toHaveText(RULE_TEXT);
+  // 格式错误失焦才显示：输入中不提示，离开名字框后才出现。
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await nameInput.blur();
   await expect(page.getByRole("alert")).toHaveText(LATIN_DIGIT_TEXT);
   // 预检只提示不拦截：提交后服务端返回 CHARACTER_NAME_LATIN_DIGIT，显示同一句文案。
   const reply = page.waitForResponse((r) => r.url().endsWith(`${ACCOUNT_API}CreateCharacter`));
