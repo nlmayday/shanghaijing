@@ -51,6 +51,21 @@ describe("商店视图与出售预览（服务端下发，客户端只存）", (
     expect(store.get().previews.get(key)).toMatchObject({ total: 9n, evictCount: 2 });
   });
 
+  // 总指挥 2026-12-02：预览失败不能停在“正在核对”——记下原因，可以重试。
+  it("出售预览失败（ErrorReply 或超时未知）：记下这一批的错误码；重试会重新发并清掉错误", () => {
+    const net = createFakeAssetNet();
+    const store = createShopStore(net);
+    const items = amounts(["a", 1n]);
+    const key = store.previewSell(items, 77n);
+    net.deliver({ case: "error", value: create(ErrorReplySchema, { code: ErrorCode.WORLD_NPC_OUT_OF_RANGE }) }, net.sentOf("shopSellPreviewRequest")[0]?.requestId);
+    expect(store.get().previewErrors.get(key)).toBe(ErrorCode.WORLD_NPC_OUT_OF_RANGE);
+    store.retryPreview(items, 77n);
+    expect(net.sentOf("shopSellPreviewRequest")).toHaveLength(2);
+    expect(store.get().previewErrors.has(key)).toBe(false);
+    net.issue({ kind: "unknown", requestId: net.sentOf("shopSellPreviewRequest")[1]?.requestId ?? "" } as never);
+    expect(store.get().previewErrors.get(key)).toBe(ErrorCode.UNAVAILABLE);
+  });
+
   it("清掉预览后再请求同一批会重新向服务端要（出售成功后旧预览作废）", () => {
     const net = createFakeAssetNet();
     const store = createShopStore(net);

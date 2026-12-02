@@ -42,6 +42,10 @@ export interface ShopWindowProps {
   readonly onBuyback: (entryId: string, requestId: string) => void;
   /** 出售页所选实例变化：调用方向服务端要预览。 */
   readonly onSelectionChange?: (instanceIds: readonly string[]) => void;
+  /** 出售页整份背包的预览请求失败的原因（出售页显示错误与重试，不停在加载中）。 */
+  readonly sellError?: string;
+  /** 出售预览失败后重试。 */
+  readonly onRetryPreview?: () => void;
   /** 确认框被关闭：调用方清掉上一次命令的结果。 */
   readonly onDismiss?: () => void;
 }
@@ -68,9 +72,12 @@ function ShopBody(props: ShopWindowProps): ReactElement {
     props.onTabChange?.(next);
   };
   const ready = tab === "buy" ? props.buy !== null : tab === "sell" ? props.sell !== null : props.buyback !== null;
+  const sellFailed = tab === "sell" && props.sell === null && props.sellError !== undefined;
+  const retry = props.onRetryPreview === undefined ? {} : { onRetry: props.onRetryPreview };
+  const state = ready ? ({ view: "ready" } as const) : sellFailed ? ({ view: "error", errorText: props.sellError ?? "", ...retry } as const) : ({ view: "loading" } as const);
   return (
     <div className="shop" data-testid="shop-tabs">
-      <Tabs view={ready ? "ready" : "loading"} tabs={SHOP_TABS.map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
+      <Tabs {...state} tabs={SHOP_TABS.map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
         <TabPage {...props} tab={tab} />
       </Tabs>
     </div>
@@ -83,7 +90,8 @@ function TabPage(props: ShopWindowProps & { readonly tab: ShopTab }): ReactEleme
   if (props.tab === "buy") return props.buy === null ? null : <BuyTab view={props.buy} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuy={props.onBuy} onUndo={props.onUndo} {...dismiss} />;
   if (props.tab === "sell") {
     const select = props.onSelectionChange === undefined ? {} : { onSelectionChange: props.onSelectionChange };
-    return props.sell === null ? null : <SellTab view={props.sell} submit={props.submit} inline={inline} onSell={props.onSell} {...select} {...dismiss} />;
+    const retry = props.onRetryPreview === undefined ? {} : { onRetryPreview: props.onRetryPreview };
+    return props.sell === null ? null : <SellTab view={props.sell} submit={props.submit} inline={inline} onSell={props.onSell} {...select} {...dismiss} {...retry} />;
   }
   return props.buyback === null ? null : <BuybackTab view={props.buyback} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuyback={props.onBuyback} {...dismiss} />;
 }

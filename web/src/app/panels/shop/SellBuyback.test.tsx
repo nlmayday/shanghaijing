@@ -107,6 +107,17 @@ describe("出售页 UI-SHOP-002（P2 界面骨架）", () => {
     expect(document.body.textContent).toContain(tsp("loc.ui.shop.sell.verifying"));
   });
 
+  it("预览失败：不再显示“正在核对”，写明原因并给“重试”；出售按钮仍禁用", () => {
+    const onRetryPreview = vi.fn();
+    open({ sell: { ...SELL, selection: null, previewError: "离 NPC 太远" }, onRetryPreview });
+    const sell = screen.getByRole("button", { name: tsp("loc.ui.shop.sell.button") });
+    expect(sell.getAttribute("aria-disabled")).toBe("true");
+    expect(document.body.textContent).not.toContain(tsp("loc.ui.shop.sell.verifying"));
+    expect(document.body.textContent).toContain("离 NPC 太远");
+    fireEvent.click(screen.getByRole("button", { name: tsp("loc.ui.shop.sell.retry_preview") }));
+    expect(onRetryPreview).toHaveBeenCalledTimes(1);
+  });
+
   it("选择变化时报告调用方，由它向服务端要预览", () => {
     const onSelectionChange = vi.fn();
     open({ onSelectionChange });

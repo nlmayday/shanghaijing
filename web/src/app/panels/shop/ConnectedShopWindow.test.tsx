@@ -189,6 +189,15 @@ describe("商店窗口接资产会话（P2-C07）", () => {
     expect(document.querySelector("[data-sell-id='st-1']")?.textContent).toContain("12");
   });
 
+  it("出售预览请求失败：显示服务端原因与“重试”，按重试重新要预览", () => {
+    const { net } = mount({ tab: "sell" });
+    act(() => net.deliver({ case: "error", value: { code: ErrorCode.WORLD_NPC_OUT_OF_RANGE } as never }, net.sentOf("shopSellPreviewRequest")[0]?.requestId));
+    expect(document.body.textContent).toContain(lookupCopy(errorCopyKey(ErrorCode.WORLD_NPC_OUT_OF_RANGE)));
+    expect(document.body.textContent).not.toContain(tsp("loc.ui.shop.sell.verifying"));
+    fireEvent.click(screen.getByRole("button", { name: tsp("loc.ui.shop.sell.retry_preview") }));
+    expect(net.sentOf("shopSellPreviewRequest")).toHaveLength(2);
+  });
+
   it("出售：取消勾选后换一份预览；挤掉的回购条数取服务端的 evict_count；确认后命令带预览的合计", () => {
     const { net } = mount({ tab: "sell" });
     const all = net.sentOf("shopSellPreviewRequest")[0]?.requestId;

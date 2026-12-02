@@ -14,9 +14,11 @@ export interface SellTabProps {
   /** 所选实例变化：调用方据此向服务端要出售预览（合计与将挤掉的回购条数）。 */
   readonly onSelectionChange?: (instanceIds: readonly string[]) => void;
   readonly onDismiss?: () => void;
+  /** 预览请求失败后按“重试”：调用方重新向服务端要预览。 */
+  readonly onRetryPreview?: () => void;
 }
 
-export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDismiss }: SellTabProps): ReactElement {
+export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDismiss, onRetryPreview }: SellTabProps): ReactElement {
   const [picked, setPicked] = useState<readonly string[]>(() => defaultSellSelection(view.items));
   const [target, setTarget] = useConfirmTarget<readonly string[]>(submit);
   // 视图刷新后只保留仍在列表里且仍可出售的实例。
@@ -51,7 +53,16 @@ export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDis
         </p>
       ) : (
         <>
-          <SellToolbar count={selected.length} verifying={selected.length > 0 && preview === null} confirming={target !== null} onReset={() => setPicked(defaultSellSelection(view.items))} onClear={() => setPicked([])} onSell={() => setTarget(selected)} />
+          <SellToolbar
+            count={selected.length}
+            verifying={selected.length > 0 && preview === null && view.previewError === undefined}
+            error={selected.length > 0 && preview === null ? (view.previewError ?? null) : null}
+            confirming={target !== null}
+            onReset={() => setPicked(defaultSellSelection(view.items))}
+            onClear={() => setPicked([])}
+            onSell={() => setTarget(selected)}
+            onRetry={onRetryPreview}
+          />
           <ul className="shop__list" aria-label={tsp("loc.ui.shop.sell.list")}>
             {view.items.map((item) => (
               <SellRow key={item.instanceId} item={item} checked={selected.includes(item.instanceId)} onToggle={() => toggle(item.instanceId)} />
@@ -68,16 +79,25 @@ interface ToolbarProps {
   readonly count: number;
   /** 服务端还没回所选物品的预览。 */
   readonly verifying: boolean;
+  /** 所选物品的预览请求失败的原因：出售按钮仍禁用，旁边给“重试”（总指挥 2026-12-02）。 */
+  readonly error: string | null;
   readonly confirming: boolean;
   readonly onReset: () => void;
   readonly onClear: () => void;
   readonly onSell: () => void;
+  readonly onRetry: (() => void) | undefined;
 }
 
-function SellToolbar({ count, verifying, confirming, onReset, onClear, onSell }: ToolbarProps): ReactElement {
+function sellButton(count: number, verifying: boolean, error: string | null, onSell: () => void): ButtonProps {
   const label = tsp("loc.ui.shop.sell.button");
   const off = (disabledReason: string): ButtonProps => ({ label, state: "disabled", disabledReason, onPress: () => undefined });
-  const sell: ButtonProps = count === 0 ? off(tsp("loc.ui.shop.sell.none_selected")) : verifying ? off(tsp("loc.ui.shop.sell.verifying")) : { label, state: "idle", onPress: onSell };
+  if (count === 0) return off(tsp("loc.ui.shop.sell.none_selected"));
+  if (error !== null) return off(error);
+  return verifying ? off(tsp("loc.ui.shop.sell.verifying")) : { label, state: "idle", onPress: onSell };
+}
+
+function SellToolbar({ count, verifying, error, confirming, onReset, onClear, onSell, onRetry }: ToolbarProps): ReactElement {
+  const sell = sellButton(count, verifying, error, onSell);
   return (
     <div className="shop__toolbar">
       <span className="shop__count" data-testid="shop-sell-count">
@@ -88,7 +108,8 @@ function SellToolbar({ count, verifying, confirming, onReset, onClear, onSell }:
         <Button label={tsp("loc.ui.shop.sell.reset")} state="idle" variant="secondary" onPress={onReset} key={`reset-${count}`} />
         <Button label={tsp("loc.ui.shop.sell.clear")} state="idle" variant="secondary" onPress={onClear} key={`clear-${count}`} />
         {/* 确认框开合与选择变化时换按钮实例：按钮的防连点锁只在状态变化时解开。 */}
-        <Button key={`sell-${confirming ? "c" : "i"}-${count}-${verifying ? "v" : "r"}`} {...sell} />
+        {error !== null && onRetry !== undefined ? <Button label={tsp("loc.ui.shop.sell.retry_preview")} state="idle" variant="secondary" onPress={onRetry} key={`retry-${error}`} /> : null}
+        <Button key={`sell-${confirming ? "c" : "i"}-${count}-${verifying ? "v" : "r"}-${error === null ? "" : "e"}`} {...sell} />
       </span>
     </div>
   );
