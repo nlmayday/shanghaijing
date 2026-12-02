@@ -1,28 +1,34 @@
-import type { ReactElement, ReactNode } from "react";
+import { useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { th } from "../../../i18n/hud";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
-import { CycleIcon, MenuIcon, RecallIcon, SettingsIcon } from "./hud-icons";
+import { ChatBox } from "./ChatBox";
+import type { HudChatFeed, HudChatMessage } from "./chat-types";
+import { CycleIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
+import { HUD_ART, HudArt } from "./HudArt";
 import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
 import { hudShows, type HudElement } from "./hud-elements";
-import { MiniMap } from "./MiniMap";
+import { ExpBar } from "./ExpBar";
+import { MapCluster } from "./MapCluster";
 import { QuestTracker, type QuestTrackerProps } from "./QuestTracker";
 import { DeathPanel } from "./DeathPanel";
-import { LostDialog, NetBadge, NetBanner } from "./NetStatus";
+import { LostDialog, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
 import { RecallBar } from "./RecallBar";
+import { ResourceArc } from "./ResourceArc";
 import { LootList, type LootListProps } from "../loot/LootList";
 import { SkillBar } from "./SkillBar";
 import type { AimPreview, SkillCast } from "./skill-types";
 import { SelfFrame } from "./SelfFrame";
-import { StatusIcons } from "./StatusIcons";
+import { SystemButtons } from "./SystemButtons";
 import { TargetFrame } from "./TargetFrame";
 import { useHudTelemetry } from "./use-hud-telemetry";
 import { useHudView } from "./use-hud-view";
 import "./hud.css";
 import "./hud-skin.css";
+import "./hud-pc.css";
 
 export interface HudProps {
   /** 取当前展示数据；HUD 每 100 毫秒调用一次并做比较，没变化不渲染。 */
@@ -51,35 +57,22 @@ export interface HudProps {
   readonly visibleElements?: readonly HudElement[];
   /** 小地图上的地点标记（P2-C10：营地、界碑、区域出口、任务目标），由世界侧给出。 */
   readonly mapMarks?: readonly HudMapMark[];
-  /** 回城读条（P2-C10，UI-HUD-007 回城部分）：给了才在技能栏上方显示。 */
+  /** 回城读条（P2-C10，UI-HUD-007 回城部分）：给了才在技能底座上方显示。 */
   readonly recall?: HudRecall | null;
-  /** 回城按钮（P2-C10 总指挥裁决：小地图下方那排）：给了才显示。按下发回城意图，读条中按下即取消，以服务端回城状态为准。 */
+  /** 回城按钮（小地图左侧那一列）：给了才显示。按下发回城意图，读条中按下即取消，以服务端回城状态为准。 */
   readonly onRecall?: () => void;
-  /** 打开地图窗口（P2-C10 世界接线）：给了才把小地图做成按钮，点了打开地图。 */
+  /** 打开地图窗口：给了才把小地图做成按钮、启用世界地图按钮。 */
   readonly onOpenMap?: () => void;
-  /** 打开设置窗口（P2-C11）：给了才启用设置按钮；不给时按钮禁用并说明“设置面板未开放”。世界页的接线在后面做。 */
-  readonly onOpenSettings?: () => void;
-  /** 打开系统菜单（总指挥 2026-12-02）：给了才显示右下的系统菜单按钮。 */
+  /** 打开系统菜单：右下系统按钮里的“设置（Esc）”；不给时该按钮置灰。 */
   readonly onOpenMenu?: () => void;
   /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
   readonly loot?: Omit<LootListProps, "now"> | null;
+  /** 聊天框的本地消息源（DEC-2026-167）；不给时聊天框显示空状态。 */
+  readonly chat?: HudChatFeed;
 }
 
-function SettingsButton({ onOpen }: { readonly onOpen: (() => void) | undefined }): ReactElement {
-  const label = th("loc.ui.hud.settings");
-  if (onOpen === undefined) return <ReasonButton label={label} icon={<SettingsIcon />} onPress={() => undefined} disabledReason={th("loc.ui.hud.settings_disabled")} />;
-  return <ReasonButton label={label} icon={<SettingsIcon />} onPress={onOpen} />;
-}
-
-/** 给了打开地图的回调时，小地图整块是一个按钮（名字带地图快捷键）；没给时原样。 */
-function MapOpener({ onOpen, children }: { readonly onOpen: (() => void) | undefined; readonly children: ReactNode }): ReactElement {
-  if (onOpen === undefined) return <>{children}</>;
-  return (
-    <button type="button" className="hud-map-open" aria-label={th("loc.ui.hud.minimap.open", { key: config.keyLabels.map })} onClick={onOpen}>
-      {children}
-    </button>
-  );
-}
+const NO_MESSAGES: readonly HudChatMessage[] = [];
+const NO_FEED: HudChatFeed = { get: () => NO_MESSAGES, subscribe: () => () => undefined };
 
 function cycleReason(view: HudView): string | undefined {
   if (view.self !== null && !view.self.alive) return th("loc.ui.hud.target.cycle_dead");
@@ -91,61 +84,126 @@ function Gate({ on, id, children }: { readonly on: boolean; readonly id: string;
   return on ? <Slot id={id}>{children}</Slot> : null;
 }
 
-// UI-HUD-001 世界 HUD 的布局骨架。未实现的系统入口（背包、聊天等）不显示。
-export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, onCast, onAimPreview, onRespawn, onRetryNet, onBackToLogin, telemetry, now, questTracker, visibleElements, mapMarks, recall, onRecall, onOpenMap, onOpenSettings, onOpenMenu, loot }: HudProps): ReactElement {
-  const view = useHudView(read, config.pollMs, subscribe);
-  useHudTelemetry(telemetry, now, view);
+type Shows = (el: HudElement) => boolean;
+
+/** 左上与左侧：自身框、安全区标识、目标框与切换按钮、任务追踪。 */
+function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readonly view: HudView; readonly shows: Shows; readonly icon: HudIconRenderer; readonly questTracker: QuestTrackerProps | undefined; readonly onCycleTarget: () => void }): ReactElement {
   const reason = cycleReason(view);
-  const shows = (el: HudElement): boolean => hudShows(visibleElements, el);
   return (
-    <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
+    <>
       <Gate on={shows("self")} id="self">
-        <SelfFrame view={view} icon={renderIcon} />
+        <SelfFrame view={view} icon={icon} showStatuses={shows("self-status")} />
       </Gate>
       <Gate on={shows("safe-zone") && view.self?.inSafeZone === true} id="safe-zone">
         <div className="hud-safe" data-testid="hud-safe-zone">
-          <span className="hud-safe__icon">{renderIcon(HUD_ICONS.safeZone, th("loc.ui.hud.safe_zone"))}</span>
+          <span className="hud-safe__icon">{icon(HUD_ICONS.safeZone, th("loc.ui.hud.safe_zone"))}</span>
           <span>{th("loc.ui.hud.safe_zone")}</span>
         </div>
-      </Gate>
-      <Gate on={shows("self-status") && view.self !== null && view.self.statuses.length > 0} id="self-status">
-        <StatusIcons statuses={view.self?.statuses ?? []} icon={renderIcon} />
       </Gate>
       <Gate on={shows("quest-tracker") && questTracker !== undefined} id="quest-tracker">
         {questTracker !== undefined ? <QuestTracker {...questTracker} /> : null}
       </Gate>
       <Gate on={shows("target")} id="target">
-        <TargetFrame target={view.target} icon={renderIcon} />
+        <TargetFrame target={view.target} icon={icon} />
       </Gate>
       <Gate on={shows("target-cycle")} id="target-cycle">
-        <ReasonButton label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
+        <ReasonButton round label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
       </Gate>
-      <Gate on={shows("minimap")} id="minimap">
-        <MapOpener onOpen={onOpenMap}>
-          <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} />
-        </MapOpener>
-      </Gate>
-      {onRecall !== undefined ? (
-        <Gate on={shows("recall")} id="recall">
-          <ReasonButton label={th("loc.ui.hud.recall.button", { key: config.keyLabels.recall })} icon={<RecallIcon />} onPress={onRecall} />
-        </Gate>
-      ) : null}
-      {onOpenMenu !== undefined ? (
-        <Slot id="system-menu">
-          <ReasonButton label={th("loc.ui.hud.menu.open")} icon={<MenuIcon />} onPress={onOpenMenu} />
+    </>
+  );
+}
+
+interface DockProps {
+  readonly view: HudView;
+  readonly shows: Shows;
+  readonly props: HudProps;
+}
+
+/** 底部居中：技能底座（普攻、两侧月弧资源槽、两排 20 格技能）与回城读条。 */
+function SkillDock({ view, shows, props }: DockProps): ReactElement {
+  const self = view.self;
+  const dim = self !== null && !self.alive;
+  const anyBar = shows("skill-basic") || shows("skills");
+  return (
+    <>
+      {anyBar ? (
+        <Slot id="skill-dock" active={false}>
+          <div className="hud-dock" aria-hidden="true">
+            {(["left", "right"] as const).map((side) => (
+              <span key={side} className="hud-dock__cloud" data-side={side}>
+                <HudArt id={HUD_ART.arcEnd} slot={`arc-end-${side}`} icon={props.renderIcon} />
+              </span>
+            ))}
+            {(["left", "right"] as const).map((side) => (
+              <span key={side} className="hud-dock__corner" data-side={side}>
+                <HudArt id={HUD_ART.panelCorner} slot={`corner-${side}`} icon={props.renderIcon} />
+              </span>
+            ))}
+          </div>
         </Slot>
       ) : null}
-      <Gate on={shows("settings")} id="settings">
-        <SettingsButton onOpen={onOpenSettings} />
+      <Gate on={shows("self")} id="hp-arc">
+        <ResourceArc kind="hp" side="left" value={self?.hp ?? null} max={self?.hpMax ?? null} dim={dim} />
       </Gate>
-      {shows("skill-basic") || shows("skills") ? (
-        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={view.self?.alive ?? true} icon={renderIcon} onCast={onCast} onAim={onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
+      <Gate on={shows("self")} id="mp-arc">
+        <ResourceArc kind="mp" side="right" value={self?.mp ?? null} max={self?.mpMax ?? null} dim={dim} />
+      </Gate>
+      {anyBar ? (
+        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={self?.alive ?? true} icon={props.renderIcon} onCast={props.onCast} onAim={props.onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
       ) : null}
-      {recall !== undefined && recall !== null ? (
+      {props.recall !== undefined && props.recall !== null ? (
         <Slot id="recall-bar">
-          <RecallBar recall={recall} now={now} />
+          <RecallBar recall={props.recall} now={props.now} />
         </Slot>
       ) : null}
+    </>
+  );
+}
+
+/** 左下聊天框与贴底经验条：教学白名单里没有这两项，强制教学期间（给了白名单时）不显示。 */
+function ChatAndExp({ view, feed, full }: { readonly view: HudView; readonly feed: HudChatFeed; readonly full: boolean }): ReactElement | null {
+  const messages = useSyncExternalStore(feed.subscribe, feed.get);
+  if (!full) return null;
+  return (
+    <>
+      <Slot id="chat">
+        <ChatBox phase={view.phase} messages={messages} />
+      </Slot>
+      <Slot id="exp">
+        <ExpBar phase={view.phase} exp={view.exp} />
+      </Slot>
+    </>
+  );
+}
+
+/** 连接与生死：断线横幅、被顶号、死亡界面不受白名单影响。 */
+function Overlays({ view, props }: { readonly view: HudView; readonly props: HudProps }): ReactElement {
+  if (view.link.lost !== null) return <LostDialog lost={view.link.lost} onBackToLogin={props.onBackToLogin} />;
+  return (
+    <>
+      {view.net === "reconnecting" || view.net === "down" ? (
+        <Slot id="net-banner">
+          <NetBanner level={view.net} link={view.link} onRetry={props.onRetryNet} />
+        </Slot>
+      ) : null}
+      {view.death !== null ? <DeathPanel death={view.death} net={view.net} icon={props.renderIcon} onRespawn={props.onRespawn} /> : null}
+    </>
+  );
+}
+
+// UI-HUD-001 世界 HUD 的布局骨架（DEC-2026-167 PC 布局，方案 C）。位置全部取自 hud-layout.ts。
+export default function Hud(props: HudProps): ReactElement {
+  const { read, subscribe, map, renderIcon, telemetry, now, questTracker, visibleElements, mapMarks, onRecall, onOpenMap, onOpenMenu, loot } = props;
+  const view = useHudView(read, config.pollMs, subscribe);
+  useHudTelemetry(telemetry, now, view);
+  const shows: Shows = (el) => hudShows(visibleElements, el);
+  return (
+    <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
+      <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={questTracker} onCycleTarget={props.onCycleTarget} />
+      <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
+      <SkillDock view={view} shows={shows} props={props} />
+      <ChatAndExp view={view} feed={props.chat ?? NO_FEED} full={visibleElements === undefined} />
+      {shows("settings") ? <SystemButtons phase={view.phase} handlers={onOpenMenu !== undefined ? { settings: onOpenMenu } : {}} icon={renderIcon} /> : null}
       {loot !== undefined && loot !== null && shows("loot") ? (
         // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。
         <Slot id="loot-list" active={false}>
@@ -154,21 +212,7 @@ export default function Hud({ read, subscribe, map, renderIcon, onCycleTarget, o
           </div>
         </Slot>
       ) : null}
-      <Gate on={shows("net")} id="net">
-        <NetBadge level={view.net} link={view.link} />
-      </Gate>
-      {view.link.lost !== null ? (
-        <LostDialog lost={view.link.lost} onBackToLogin={onBackToLogin} />
-      ) : (
-        <>
-          {view.net === "reconnecting" || view.net === "down" ? (
-            <Slot id="net-banner">
-              <NetBanner level={view.net} link={view.link} onRetry={onRetryNet} />
-            </Slot>
-          ) : null}
-          {view.death !== null ? <DeathPanel death={view.death} net={view.net} icon={renderIcon} onRespawn={onRespawn} /> : null}
-        </>
-      )}
+      <Overlays view={view} props={props} />
     </div>
   );
 }

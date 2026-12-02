@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+// DEC-2026-167 PC 布局的新区块：聊天框、系统按钮、20 格技能栏、经验条、月弧资源槽。
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { th } from "../../../i18n/hud";
+import { Icon } from "../../../ui/Icon";
+import { ChatBox } from "./ChatBox";
+import type { HudChatMessage } from "./chat-types";
+import { ExpBar } from "./ExpBar";
+import { ResourceArc } from "./ResourceArc";
+import { SkillBar } from "./SkillBar";
+import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill } from "./skill-types";
+import { SystemButtons } from "./SystemButtons";
+
+afterEach(cleanup);
+
+const MESSAGES: readonly HudChatMessage[] = [
+  { seq: 1, channel: "combat", body: { kind: "damage_out", target: { kind: "monster", name: "", templateId: "m101" }, amount: 12 } },
+  { seq: 2, channel: "system", body: { kind: "cultivation", amount: 30 } },
+  { seq: 3, channel: "combat", body: { kind: "kill", target: { kind: "dummy", name: "", templateId: "" } } },
+];
+
+describe("聊天框", () => {
+  it("综合页显示全部消息，系统页只显示系统消息，附近页显示空状态", () => {
+    render(<ChatBox phase="ready" messages={MESSAGES} />);
+    const list = (): HTMLElement => screen.getByTestId("hud-chat-list");
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("tab", { name: th("loc.ui.hud.chat.tab.system") }));
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(1);
+    expect(list().textContent).toContain(th("loc.ui.hud.chat.msg.cultivation", { amount: 30 }));
+    fireEvent.click(screen.getByRole("tab", { name: th("loc.ui.hud.chat.tab.nearby") }));
+    expect(screen.queryByTestId("hud-chat-list")).toBeNull();
+    expect(screen.getByText(th("loc.ui.hud.chat.empty_nearby"))).toBeTruthy();
+  });
+
+  it("没有消息时显示空状态；加载与错误各有提示", () => {
+    const { rerender } = render(<ChatBox phase="ready" messages={[]} />);
+    expect(screen.getByText(th("loc.ui.hud.chat.empty"))).toBeTruthy();
+    rerender(<ChatBox phase="loading" messages={[]} />);
+    expect(screen.getByText(th("loc.ui.hud.chat.loading"))).toBeTruthy();
+    rerender(<ChatBox phase="error" messages={MESSAGES} />);
+    expect(screen.getByText(th("loc.ui.hud.chat.error"))).toBeTruthy();
+  });
+
+  it("输入框禁用并说明聊天即将开放", () => {
+    render(<ChatBox phase="ready" messages={MESSAGES} />);
+    const input = screen.getByRole("textbox", { name: th("loc.ui.hud.chat.input") }) as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    expect(input.placeholder).toBe(th("loc.ui.hud.chat.input_disabled"));
+  });
+
+  it("可折叠：折叠后只剩标签条，再点展开", () => {
+    render(<ChatBox phase="ready" messages={MESSAGES} />);
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.chat.collapse") }));
+    expect(screen.queryByTestId("hud-chat-list")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.chat.expand") }));
+    expect(screen.getByTestId("hud-chat-list")).toBeTruthy();
+  });
+
+  it("只显示最近的若干条（上限来自配置）", () => {
+    const many: HudChatMessage[] = Array.from({ length: 5 }, (_, i) => ({ seq: i + 1, channel: "system", body: { kind: "cultivation", amount: i + 1 } }));
+    render(<ChatBox phase="ready" messages={many} maxMessages={2} />);
+    const items = within(screen.getByTestId("hud-chat-list")).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[1]!.textContent).toContain(th("loc.ui.hud.chat.msg.cultivation", { amount: 5 }));
+  });
+});
+
+describe("系统按钮", () => {
+  it("8 个按钮带快捷键；只有给了回调的可用，其余置灰并提示即将开放", () => {
+    const onSettings = vi.fn();
+    render(<SystemButtons phase="ready" handlers={{ settings: onSettings }} />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(8);
+    const bag = screen.getByRole("button", { name: th("loc.ui.hud.system.bag", { key: "B" }) });
+    expect(bag.getAttribute("aria-disabled")).toBe("true");
+    expect(bag.getAttribute("title")).toBe(th("loc.ui.hud.system.soon"));
+    fireEvent.click(bag);
+    const settings = screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) });
+    expect(settings.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.click(settings);
+    expect(onSettings).toHaveBeenCalledTimes(1);
+  });
+});
+
+const skill = (slot: HudSkill["slot"], id: string): HudSkill => ({
+  tip: NO_SKILL_TIP,
+  skillId: id,
+  slot,
+  name: id,
+  aimKind: "target",
+  shape: { kind: "single" },
+  rangeM: 2,
+  unlocked: true,
+  cooldownLeftMs: 0,
+  cooldownTotalMs: 0,
+  baseCooldownMs: 0,
+  resourceShort: false,
+  noTarget: false,
+  outOfRange: false,
+});
+
+describe("20 格技能栏", () => {
+  it("普攻之外两排 20 格：1–8 号照旧，9、0 与 Q–P 是未开放空位，显示键名与锁", () => {
+    const bar = { ...EMPTY_SKILL_BAR, skills: [skill("basic", "a0"), skill("s1", "a1")] };
+    render(<SkillBar bar={bar} phase="ready" net="ok" alive icon={(id, label) => <Icon id={id} label={label} />} onCast={vi.fn()} onAim={vi.fn()} />);
+    for (const key of ["9", "0", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"]) {
+      const cell = screen.getByTestId(`skill-slot-extra-${key.toLowerCase()}`);
+      expect(cell.textContent).toContain(key);
+      expect(cell.getAttribute("aria-disabled")).toBe("true");
+    }
+    expect(screen.getAllByTestId(/^hud-slot-skill-(?!basic|cancel|dock)/u)).toHaveLength(20);
+  });
+});
+
+describe("经验条", () => {
+  it("没有修为数据时显示“—”", () => {
+    render(<ExpBar phase="ready" exp={null} />);
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.none"));
+  });
+
+  it("有数据时按服务端的当前与所需显示百分比（保留一位，向下取整）", () => {
+    render(<ExpBar phase="ready" exp={{ current: 376, required: 1000 }} />);
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "37.6" }));
+  });
+});
+
+describe("月弧资源槽", () => {
+  it("写出“生命 当前/上限”，填充比例来自当前/上限", () => {
+    render(<ResourceArc kind="hp" value={30} max={120} side="left" />);
+    const arc = screen.getByTestId("hud-arc-hp");
+    expect(arc.getAttribute("aria-valuenow")).toBe("30");
+    expect(arc.textContent).toContain(th("loc.ui.hud.arc.hp"));
+    expect(arc.textContent).toContain("30");
+    expect(arc.textContent).toContain("120");
+    expect(arc.getAttribute("data-ratio")).toBe("0.25");
+  });
+
+  it("没有数据（加载中）显示“—”", () => {
+    render(<ResourceArc kind="mp" value={null} max={null} side="right" />);
+    expect(screen.getByTestId("hud-arc-mp").textContent).toContain(th("loc.ui.hud.exp.none"));
+  });
+});

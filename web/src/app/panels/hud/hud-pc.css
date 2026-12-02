@@ -1,0 +1,600 @@
+/*
+ * HUD 方案 C 皮肤（DEC-2026-167，用户选定）：深青绿半透明底、鎏金细描边与角饰、青色次强调。
+ * 最终实现就是 CSS 与 SVG（总指挥 2026-12-02：能用 CSS 做的一律不用图）：渐变、box-shadow 叠层描边、内阴影、伪元素角线，月弧用 SVG。
+ * 只有系统按钮图标、头像外圈、小地图外圈、月弧端饰、面板角花以后是图（HudArt，按资源 ID 懒加载），图没到时这里的 CSS 就是兜底。
+ * 位置与尺寸仍取 hud-layout.ts。
+ */
+.hud-group {
+  display: contents;
+}
+
+/* —— 头像圈：鎏金外圈、门派色内圈、门派名首字（头像素材前的替身） —— */
+.hud-avatar {
+  --avatar-ring: var(--c-border-strong);
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
+  border: var(--border-thick) solid var(--c-hud-frame);
+  border-radius: var(--r-pill);
+  background: radial-gradient(circle at 50% 35%, var(--c-jade) 0%, var(--c-jade-deep) 70%, var(--c-ink) 100%);
+  box-shadow: inset 0 0 0 calc(4 * var(--u)) var(--avatar-ring), var(--sh-hud-frame), var(--sh-glow);
+}
+
+.hud-avatar[data-size="small"] {
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--avatar-ring), var(--sh-hud-frame);
+}
+
+.hud-avatar[data-sect="qingming"] {
+  --avatar-ring: var(--sect-qingming-main);
+}
+
+.hud-avatar[data-sect="zhenyue"] {
+  --avatar-ring: var(--sect-zhenyue-main);
+}
+
+.hud-avatar[data-sect="baicao"] {
+  --avatar-ring: var(--sect-baicao-main);
+}
+
+.hud-avatar[data-sect="wanling"] {
+  --avatar-ring: var(--sect-wanling-main);
+}
+
+.hud-avatar[data-relation="hostile"] {
+  --avatar-ring: var(--rel-monster);
+}
+
+.hud-avatar[data-relation="unattackable"] {
+  --avatar-ring: var(--rel-grey);
+}
+
+.hud-avatar__glyph {
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
+  font-size: var(--fs-display);
+  font-weight: var(--fw-bold);
+  text-shadow: var(--sh-text);
+}
+
+.hud-avatar[data-size="small"] .hud-avatar__glyph {
+  font-size: var(--fs-heading);
+}
+
+/* —— 自身框：头像在左，右侧名字、两条横条、增益行；底板只垫在条的那一侧 —— */
+.hud-self:not(.hud-self--note) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.hud-self:not(.hud-self--note)::before,
+.hud-self::after,
+.hud-target::after {
+  display: none;
+}
+
+.hud-self__portrait {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.hud-self__badge {
+  position: absolute;
+  bottom: calc(-6 * var(--u));
+  left: 50%;
+  max-width: calc(96 * var(--u));
+  padding: 0 var(--sp-2);
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-deep);
+  border-radius: var(--r-pill);
+  background: var(--grad-gold);
+  color: var(--c-on-accent);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.hud-self__badge:empty {
+  display: none;
+}
+
+.hud-self__main,
+.hud-target__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--grad-hud-panel);
+  box-shadow: var(--sh-hud-frame);
+}
+
+.hud-self__buffs {
+  display: flex;
+  min-height: var(--sp-4);
+}
+
+.hud-self__buffs .hud-status-row {
+  margin: 0;
+}
+
+/* 条上居中写当前/上限。 */
+.hud-self .hud-bar,
+.hud-target .hud-bar {
+  justify-content: center;
+  height: calc(18 * var(--u));
+  border-color: var(--c-gold-deep);
+}
+
+.hud-bar[data-kind="mp"] .hud-bar__fill {
+  background: var(--grad-mp);
+}
+
+/* —— 目标框：自身框的缩小版 —— */
+.hud-target:not(.hud-target--empty) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.hud-target:not(.hud-target--empty)::before {
+  display: none;
+}
+
+.hud-target__main {
+  gap: 0;
+  padding: 0 var(--sp-2);
+}
+
+.hud-target--empty {
+  border-color: var(--c-gold-line);
+  background: var(--c-hud-panel);
+}
+
+/* —— 圆形图标按钮（目标切换、小地图旁一列） —— */
+.hud-button[data-round="true"] {
+  border: var(--border-thick) solid var(--c-hud-frame);
+  border-radius: var(--r-pill);
+  background: var(--grad-hud-panel);
+  color: var(--c-gold-bright);
+  box-shadow: var(--sh-hud-frame);
+}
+
+.hud-button[data-round="true"]:hover {
+  border-color: var(--c-hud-frame-bright);
+  box-shadow: var(--sh-hud-frame), var(--sh-glow);
+}
+
+.hud-button[data-round="true"][aria-disabled="true"] {
+  border-color: var(--c-border);
+  color: var(--c-text-disabled);
+  box-shadow: none;
+}
+
+/* —— 小地图：鎏金圆框、上方名牌、下沿坐标、右上延迟 —— */
+.hud-map-ring {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: calc(3 * var(--u)) solid var(--c-hud-frame);
+  border-radius: var(--r-pill);
+  background: var(--c-hud-panel-deep);
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--c-hud-teal), var(--sh-hud-frame), var(--sh-glow);
+}
+
+.hud-map-ring .hud-map-wrap {
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+}
+
+.hud-map-ring .hud-map,
+.hud-map-ring .hud-map-open {
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.hud-map-name,
+.hud-map-info {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-pill);
+  background: var(--grad-hud-panel);
+  box-shadow: var(--sh-hud-frame);
+  white-space: nowrap;
+}
+
+.hud-map-name {
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  letter-spacing: var(--border-thick);
+  text-shadow: var(--sh-text);
+}
+
+.hud-map-info {
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}
+
+.hud-map-info__coords {
+  font-family: var(--font-number);
+}
+
+.hud-map-info__line {
+  color: var(--c-hud-teal);
+}
+
+.hud-net {
+  flex-direction: row;
+  white-space: nowrap;
+  gap: var(--sp-1);
+  border-color: var(--c-gold-line);
+  border-radius: var(--r-pill);
+  background: var(--c-hud-panel);
+}
+
+.hud-net .hud-icon--net {
+  width: var(--sp-4);
+  height: var(--sp-4);
+}
+
+/* —— 月弧资源槽：轨道与按比例的填充（stroke-dasharray），弧内侧写数值 —— */
+.hud-arc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-arc__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hud-arc__track,
+.hud-arc__fill {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.hud-arc__track {
+  stroke: var(--c-arc-track);
+}
+
+.hud-arc__fill {
+  stroke: var(--c-arc-hp);
+  filter: drop-shadow(0 0 calc(3 * var(--u)) var(--c-arc-hp));
+  transition: stroke-dasharray var(--dur-base) var(--ease-out);
+}
+
+.hud-arc[data-kind="mp"] .hud-arc__fill {
+  stroke: var(--c-arc-mp);
+  filter: drop-shadow(0 0 calc(3 * var(--u)) var(--c-arc-mp));
+}
+
+.hud-arc[data-dim="true"] .hud-arc__fill {
+  stroke: var(--c-text-disabled);
+  filter: none;
+}
+
+.hud-arc__text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+  text-shadow: var(--sh-text), 0 0 var(--sp-1) var(--c-ink);
+  pointer-events: none;
+}
+
+.hud-arc__label {
+  color: var(--c-gold-bright);
+  font-family: var(--font-body);
+}
+
+.hud-arc__max {
+  color: var(--c-text-dim);
+}
+
+.hud-arc__max::before {
+  content: "/";
+}
+
+/* —— 技能底座：整块深青绿底、鎏金描边，两端云纹角饰位 —— */
+.hud-dock {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-md) var(--r-md);
+  background: var(--pattern-cloud), var(--grad-hud-dock);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: var(--sh-hud-frame), inset 0 var(--border-thick) 0 var(--c-gold-faint);
+}
+
+.hud-dock__cloud {
+  position: absolute;
+  bottom: calc(-4 * var(--u));
+  width: calc(32 * var(--u));
+  height: calc(24 * var(--u));
+  background: var(--pattern-hud-cloud);
+}
+
+.hud-dock__cloud[data-side="left"] {
+  left: calc(-14 * var(--u));
+}
+
+.hud-dock__cloud[data-side="right"] {
+  right: calc(-14 * var(--u));
+  transform: scaleX(-1);
+}
+
+/* 技能格：键名在格内下沿居中。 */
+.hud-skill .hud-skill__key {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-size: var(--fs-body);
+  text-align: center;
+}
+
+.hud-skill[data-slot="basic"] .hud-skill__key {
+  font-size: var(--fs-body);
+}
+
+.hud-skill--empty .hud-skill__lock {
+  top: 36%;
+}
+
+/* —— 经验条：贴底细条，左“修为”，右端百分比 —— */
+.hud-exp {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--sp-2);
+  background: var(--c-hud-panel-deep);
+  box-shadow: inset 0 var(--border-hairline) 0 var(--c-gold-line);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+  line-height: 1;
+}
+
+.hud-exp__label,
+.hud-exp__value {
+  display: block;
+  height: 100%;
+  line-height: 1;
+  overflow: visible;
+}
+
+.hud-exp__label {
+  color: var(--c-gold-bright);
+}
+
+.hud-exp__track {
+  position: relative;
+  flex: 1;
+  height: calc(6 * var(--u));
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-deep);
+  border-radius: var(--r-pill);
+  background: var(--c-arc-track);
+}
+
+.hud-exp__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--grad-exp);
+  transition: width var(--dur-base) var(--ease-out);
+}
+
+.hud-exp__value {
+  min-width: calc(48 * var(--u));
+  font-family: var(--font-number);
+  text-align: right;
+}
+
+.hud-exp[data-phase="error"] .hud-exp__value {
+  color: var(--c-danger);
+}
+
+/* —— 系统按钮：一排方格在一块面板里；图标在上，名字与快捷键在下 —— */
+.hud-sys-panel {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-lg);
+  background: var(--grad-hud-panel);
+  box-shadow: var(--sh-hud-frame);
+}
+
+.hud-sys {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.hud-sys:hover {
+  border-color: var(--c-gold-line);
+  background: var(--c-hover);
+}
+
+.hud-sys:active {
+  background: var(--c-press);
+}
+
+.hud-sys:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+.hud-sys .hud-sys__icon {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  color: var(--c-gold-bright);
+}
+
+.hud-sys__key {
+  color: var(--c-text-dim);
+  font-family: var(--font-number);
+}
+
+.hud-sys[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.hud-sys[aria-disabled="true"]:hover,
+.hud-sys[aria-disabled="true"]:active {
+  border-color: transparent;
+  background: transparent;
+}
+
+.hud-sys[aria-disabled="true"] .hud-sys__icon,
+.hud-sys[aria-disabled="true"] .hud-sys__key {
+  color: var(--c-text-disabled);
+}
+
+/* —— 以后是图的位置（HudArt）：图没到时占位文字隐藏、不占地方；图到了才盖在 CSS 兜底之上 —— */
+.hud-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.hud-art .ui-icon--fallback {
+  display: none;
+}
+
+.hud-art .ui-icon {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hud-art[data-art="avatar-ring"],
+.hud-art[data-art="minimap-ring"] {
+  inset: calc(-6 * var(--u));
+}
+
+.hud-avatar {
+  position: relative;
+}
+
+.hud-map-ring {
+  position: relative;
+}
+
+/* 外圈图到了：CSS 金圈让位。 */
+.hud-avatar:has(> .hud-art .ui-icon[data-asset-state="ready"]),
+.hud-map-ring:has(> .hud-art .ui-icon[data-asset-state="ready"]) {
+  border-color: transparent;
+}
+
+/* 系统按钮图标：线描 SVG 兜底，图到了就隐藏 SVG。 */
+.hud-sys__glyph {
+  position: relative;
+  display: inline-flex;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+.hud-sys__glyph:has(.ui-icon[data-asset-state="ready"]) .hud-sys__icon {
+  visibility: hidden;
+}
+
+.hud-sys[aria-disabled="true"] .hud-art {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* 月弧端饰（一侧图，另一侧镜像）：图到了就盖住 CSS 云纹。 */
+.hud-dock__cloud:has(.ui-icon[data-asset-state="ready"]) {
+  background: none;
+}
+
+/* 面板角花：CSS 角线兜底（两道金线），图到了盖住；右侧旋转复用同一张。 */
+.hud-dock__corner {
+  position: absolute;
+  top: calc(-3 * var(--u));
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border-top: var(--border-thick) solid var(--c-hud-frame-bright);
+  border-left: var(--border-thick) solid var(--c-hud-frame-bright);
+}
+
+.hud-dock__corner[data-side="left"] {
+  left: calc(-3 * var(--u));
+}
+
+.hud-dock__corner[data-side="right"] {
+  right: calc(-3 * var(--u));
+  transform: rotate(90deg);
+}
+
+.hud-dock__corner:has(.ui-icon[data-asset-state="ready"]) {
+  border-color: transparent;
+}

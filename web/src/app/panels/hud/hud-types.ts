@@ -45,6 +45,8 @@ export interface HudStatus {
 
 export interface HudSelf {
   readonly name: string;
+  /** 门派 ID（qmj、zyw、bcd、wly），头像圈的门派色与徽字按它取。 */
+  readonly classId: string;
   readonly realmNode: number;
   readonly hp: number;
   readonly hpMax: number;
@@ -110,6 +112,12 @@ export type HudRecall =
 
 export type HudPhase = "loading" | "ready" | "error";
 
+/** 经验条（DEC-2026-167）：当前境界节点的修为与突破所需，服务端下发原值。 */
+export interface HudExp {
+  readonly current: number;
+  readonly required: number;
+}
+
 export interface HudView {
   readonly phase: HudPhase;
   readonly self: HudSelf | null;
@@ -126,6 +134,10 @@ export interface HudView {
   readonly death: HudDeath | null;
   /** 技能区（UI-HUD-003）。 */
   readonly skillBar: HudSkillBar;
+  /** 所在地图 ID（小地图上方的地图名按它取文案）；没有快照时为空串。 */
+  readonly mapId: string;
+  /** 修为进度；服务端没给时为空（经验条显示“—”）。 */
+  readonly exp: HudExp | null;
 }
 
 /** 小地图的静态形状（米）：地图尺寸与安全区轮廓。 */
@@ -174,4 +186,6 @@ export const EMPTY_HUD_VIEW: HudView = {
   link: IDLE_LINK,
   death: null,
   skillBar: EMPTY_SKILL_BAR,
+  mapId: "",
+  exp: null,
 };

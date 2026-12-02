@@ -1,6 +1,7 @@
-// 调试面板布局（PC，P1-C18）：贴左下角，右缘停在底部技能栏左边；与 HUD 同在 1280×720 设计单位里
-// （world.css 的 .world__debug 带 data-viewport="hud-pc"，用同一组变量按同一公式定位）。手机摇杆区的避让随手机布局放到 P9。
-import { HUD_LAYOUT } from "../app/panels/hud/hud-layout";
+// 调试面板布局（PC，开发构建专用）：DEC-2026-167 后左下是聊天框、底部是技能底座，面板改放顶部：
+// 目标切换按钮右边、断线横幅上方、小地图按钮列左边；与 HUD 同在 1280×720 设计单位里
+// （world.css 的 .world__debug 带 data-viewport="hud-pc"，用同一组变量按同一公式定位），内容超出时面板内滚动。
+import { HUD_LAYOUT, placeRects, type PlacedRect } from "../app/panels/hud/hud-layout";
 import config from "./debug-config.json";
 
 export interface Box {
@@ -11,25 +12,38 @@ export interface Box {
 }
 
 const SAFE_MIN = 12;
+/** 设计视口（左上与顶部居中锚定的格子按 1280×720 量）。 */
+const DESIGN = { w: 1280, h: 720 } as const;
 
-/** 底部居中技能栏的半宽（从屏幕中线到最左格左缘），加上与面板之间的间隙。 */
-function barHalf(): number {
-  const bar = HUD_LAYOUT.filter((r) => r.anchor === "bottom-center" && r.transient !== true);
-  return Math.max(...bar.map((r) => r.w / 2 - r.x)) + config.gapU;
+const placed = (id: string): PlacedRect | undefined => placeRects(HUD_LAYOUT, DESIGN.w, DESIGN.h).find((r) => r.id === id);
+
+/** 面板左缘：目标切换按钮右边加间隙。 */
+function leftEdge(): number {
+  return (placed("target-cycle")?.right ?? SAFE_MIN) + config.gapU;
+}
+
+/** 面板最大高度：到断线横幅上沿为止。 */
+function maxHeight(): number {
+  return Math.min(config.maxHeightU, (placed("net-banner")?.top ?? DESIGN.h) - config.gapU - SAFE_MIN);
+}
+
+/** 小地图左侧按钮列离右边的距离（右侧锚定的格子随视口宽度右移，按离右边的距离算）。 */
+function rightReserve(): number {
+  const col = HUD_LAYOUT.find((r) => r.id === "map-zoom-in");
+  return col === undefined ? SAFE_MIN : col.x + col.w + config.gapU;
 }
 
 export function debugPanelBox(viewW: number, viewH: number): Box {
-  const left = SAFE_MIN;
-  const width = Math.min(config.maxWidthU, viewW / 2 - barHalf() - left);
-  const bottom = viewH - SAFE_MIN;
-  return { left, top: bottom - config.maxHeightU, right: left + width, bottom };
+  const left = leftEdge();
+  const width = Math.min(config.maxWidthU, viewW - rightReserve() - left);
+  return { left, top: SAFE_MIN, right: left + width, bottom: Math.min(viewH, SAFE_MIN + maxHeight()) };
 }
 
-/** 传给样式的无单位数；world.css 里乘 var(--u) 或百分比。 */
+/** 传给样式的无单位数；world.css 里乘 var(--u)。 */
 export function debugPanelVars(): Readonly<Record<`--${string}`, number>> {
   return {
-    "--dbg-bar-half": barHalf(),
+    "--dbg-left": leftEdge(),
     "--dbg-max-width": config.maxWidthU,
-    "--dbg-max-height": config.maxHeightU,
+    "--dbg-max-height": maxHeight(),
   };
 }

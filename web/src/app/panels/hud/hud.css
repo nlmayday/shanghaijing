@@ -51,6 +51,22 @@
   bottom: calc(var(--hy) * var(--u));
 }
 
+/* 聊天框（DEC-2026-167）：x、y 是离左边、下边的距离。 */
+.hud__slot[data-anchor="bottom-left"] {
+  top: auto;
+  bottom: calc(var(--hy) * var(--u));
+  left: calc(var(--hx) * var(--u));
+}
+
+/* 经验条：贴底横贯，左右各留 x，宽度不用 --hw。 */
+.hud__slot[data-anchor="bottom-stretch"] {
+  top: auto;
+  right: calc(var(--hx) * var(--u));
+  bottom: calc(var(--hy) * var(--u));
+  left: calc(var(--hx) * var(--u));
+  width: auto;
+}
+
 /* 框体：自身与目标共用 */
 .hud-self,
 .hud-target {

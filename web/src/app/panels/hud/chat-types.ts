@@ -1,0 +1,37 @@
+// 聊天框（DEC-2026-167 PC 布局左下）的展示数据。P2 还没有聊天协议：消息只在本地由服务端事件生成
+// （世界侧 world/chat-source.ts），HUD 按种类套文案。全是普通数据，HUD 不引用状态层与协议。
+import type { HudTargetKind } from "./hud-types";
+
+/** 消息分类：系统（修为、资产、钱包）与战斗（伤害、击杀）。综合页显示全部，系统页只显示系统类。 */
+export type ChatChannel = "system" | "combat";
+
+/** 消息里提到的对象；名字按目标框同一规则取文案（怪物按模板）。 */
+export interface ChatActor {
+  readonly kind: HudTargetKind;
+  readonly name: string;
+  readonly templateId: string;
+}
+
+export type ChatBody =
+  | { readonly kind: "damage_out"; readonly target: ChatActor | null; readonly amount: number }
+  | { readonly kind: "damage_in"; readonly source: ChatActor | null; readonly amount: number }
+  | { readonly kind: "kill"; readonly target: ChatActor | null }
+  | { readonly kind: "defeated"; readonly source: ChatActor | null }
+  | { readonly kind: "cultivation"; readonly amount: number }
+  | { readonly kind: "asset_ok" }
+  /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
+  | { readonly kind: "asset_failed"; readonly reasonKey: string }
+  | { readonly kind: "wallet"; readonly currencyId: string; readonly balance: number };
+
+export interface HudChatMessage {
+  /** 递增序号（列表的 key）。 */
+  readonly seq: number;
+  readonly channel: ChatChannel;
+  readonly body: ChatBody;
+}
+
+/** 世界侧给 HUD 的消息源：get 取当前列表（新的在后），subscribe 收变化。 */
+export interface HudChatFeed {
+  get(): readonly HudChatMessage[];
+  subscribe(listener: () => void): () => void;
+}

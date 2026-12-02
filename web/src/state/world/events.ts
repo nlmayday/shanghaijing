@@ -103,6 +103,11 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
       return none(state.self ? { ...state, self: selfWithSkills(state.self, body.value) } : state);
     case "skillDamageSync":
       return none(state.self ? { ...state, self: withDamageRanges(state.self, body.value) } : state);
+    case "cultivationChanged": {
+      const c = body.value.state;
+      if (!state.self || c === undefined) return none(state);
+      return none({ ...state, self: { ...state.self, cultivation: { current: Number(c.cultivation), required: Number(c.cultivationRequired) } } });
+    }
     case "moveLockSync":
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
     default:

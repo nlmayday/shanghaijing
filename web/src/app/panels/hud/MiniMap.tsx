@@ -15,6 +15,18 @@ interface MiniMapProps {
   readonly marks?: readonly HudMapMark[];
   /** hud：HUD 右上角的小地图（图例悬停浮出）；region：区域地图里放大显示（图例常显）。 */
   readonly variant?: MiniMapVariant;
+  /** 缩放倍数（1 为整张地图）；大于 1 时以自己为中心取景，不出地图边界。 */
+  readonly zoom?: number;
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
+/** 取景框（SVG 坐标，y 向下）：整图或以自己为中心的放大框。 */
+export function viewBoxOf(w: number, h: number, self: { readonly x: number; readonly y: number }, zoom: number): string {
+  if (zoom <= 1) return `0 0 ${w} ${h}`;
+  const vw = w / zoom;
+  const vh = h / zoom;
+  return `${clamp(self.x - vw / 2, 0, w - vw)} ${clamp(h - self.y - vh / 2, 0, h - vh)} ${vw} ${vh}`;
 }
 
 type Point = readonly [number, number];
@@ -123,15 +135,16 @@ function Legend({ marks, variant }: { readonly marks: readonly HudMapMark[]; rea
 
 // 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、地点标记（营地、界碑、出口、任务目标）、视野内的实体点、自己的朝向箭头，底部图例。
 // 区域地图（UI-MAP-002）也用它，放大显示。
-export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "hud" }: MiniMapProps): ReactElement {
+export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "hud", zoom = 1 }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
-  const long = Math.max(w, h);
+  // 标记按取景框大小定，放大后屏幕上的标记大小不变。
+  const long = Math.max(w, h) / Math.max(1, zoom);
   const size = long * config.markRatio;
   const arrowLen = long * config.arrowRatio;
   const deg = -facingMdeg / MDEG_PER_DEG;
   return (
     <div className="hud-map-wrap">
-      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
+      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} data-zoom={zoom} viewBox={viewBoxOf(w, h, self, zoom)} preserveAspectRatio={variant === "hud" ? "xMidYMid slice" : "xMidYMid meet"}>
         <Ground ground={shape.ground} width={w} height={h} />
         {shape.blockers.map((b, i) => (
           <polygon key={`b${i}`} className="hud-map__blocker" data-zone="blocker" points={pts(b, h)} />

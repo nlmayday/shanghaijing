@@ -59,7 +59,7 @@ export const SAMPLE_MAP_MARKS: readonly HudMapMark[] = marksOf(shownPoints(SAMPL
 /** 示例角色的境界节点：HUD、角色窗口、境界页的样张都用它，同一屏前后一致。 */
 export const SAMPLE_ROLE_NODE = 3;
 
-const SELF = { name: t("loc.ui.gallery.sample.role_a"), realmNode: SAMPLE_ROLE_NODE, hp: 82, hpMax: 120, mp: 36, mpMax: 60, shield: 0, alive: true, inSafeZone: false, statuses: [] } as const;
+const SELF = { name: t("loc.ui.gallery.sample.role_a"), classId: "qmj", realmNode: SAMPLE_ROLE_NODE, hp: 82, hpMax: 120, mp: 36, mpMax: 60, shield: 0, alive: true, inSafeZone: false, statuses: [] } as const;
 const DOTS: HudView["dots"] = [
   { x: 60, y: 45, kind: "monster" },
   { x: 70, y: 50, kind: "monster" },
@@ -74,6 +74,8 @@ export const SAMPLE_READY_VIEW: HudView = {
   selfPos: { x: 50, y: 40 },
   dots: DOTS,
   canCycle: true,
+  mapId: "w01",
+  exp: { current: 376, required: 1000 },
 };
 
 function viewFor(state: SampleState): HudView {

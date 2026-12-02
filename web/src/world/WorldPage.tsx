@@ -27,6 +27,8 @@ import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
 import { GameWindows, useGameWindows } from "./GameWindows";
+import { createChatFeed, type ChatFeed } from "./chat-source";
+import hudConfig from "../app/panels/hud/hud-config.json";
 import "./world.css";
 
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
@@ -67,6 +69,8 @@ interface HudWiring {
   readonly bake: BakedMap;
   readonly respawn: () => void;
   readonly retryNet: () => void;
+  /** 聊天框的本地消息（服务端事件整理成的系统与战斗消息）。 */
+  readonly chat: ChatFeed;
 }
 
 /** 被顶号或登录失效后回登录页：带“会话已结束”标记，账号入口据此清掉旧会话（P1-C14 第 16 步）。 */
@@ -197,6 +201,7 @@ export default function WorldPage(): ReactElement {
     let cancelled = false;
     let stopReenter: (() => void) | null = null;
     let offDisplay: (() => void) | null = null;
+    let chat: ChatFeed | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -251,7 +256,9 @@ export default function WorldPage(): ReactElement {
           skills: s.skillUi(),
         });
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
+        chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages });
         setHud({
+          chat,
           map: mapShapeOf(bake, __SHJ_DEV_PAGES__),
           bake,
           read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
@@ -274,6 +281,7 @@ export default function WorldPage(): ReactElement {
       cancelled = true;
       stopReenter?.();
       offDisplay?.();
+      chat?.dispose();
       respawnRef.current?.dispose();
       respawnRef.current = null;
       session?.destroy();
@@ -348,8 +356,8 @@ export default function WorldPage(): ReactElement {
               window.location.hash = BACK_TO_LOGIN_HASH;
             }}
             onOpenMap={() => windows.show("map")}
-            onOpenSettings={() => windows.show("settings")}
             onOpenMenu={() => setMenuOpen(true)}
+            chat={hud.chat}
             telemetry={telemetry}
             now={() => performance.now()}
           />
