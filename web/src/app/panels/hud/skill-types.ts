@@ -16,6 +16,25 @@ export type SkillShape =
   /** 直线位移（突进）：沿方向走 lengthM。 */
   | { readonly kind: "dash"; readonly lengthM: number };
 
+/** 技能提示的内容（服务端下发值，已过文案表的文字）；为空的项提示里显示“—”或不显示。 */
+export interface SkillTipInfo {
+  /** 服务端有没有该技能的显示数据；没有时各项都按未知显示。 */
+  readonly known: boolean;
+  readonly description: string | null;
+  /** 伤害类型原值（配置 damage_type）；不造成伤害为 null。 */
+  readonly damageType: string | null;
+  /** 耗费；为 0 时为 null。 */
+  readonly cost: { readonly resourceId: string; readonly amount: number } | null;
+  /** 前摇（毫秒），0 为瞬发；未知为 null。 */
+  readonly windupMs: number | null;
+  readonly effect: string | null;
+  /** 预计单次伤害（服务端按当前属性算出）；不造成直接伤害为 null。 */
+  readonly damage: { readonly min: number; readonly max: number } | null;
+}
+
+/** 没有提示数据（服务端没下发该技能）：各项未知。 */
+export const NO_SKILL_TIP: SkillTipInfo = { known: false, description: null, damageType: null, cost: null, windupMs: null, effect: null, damage: null };
+
 export interface HudSkill {
   readonly skillId: string;
   readonly slot: SkillSlot;
@@ -37,6 +56,7 @@ export interface HudSkill {
   readonly noTarget: boolean;
   /** 目标超出施放距离（提示用，最终由服务端判定）。 */
   readonly outOfRange: boolean;
+  readonly tip: SkillTipInfo;
 }
 
 /** 服务端拒绝一次施放后的原因（已是玩家文案）；n 每次递增，同样的原因再来一次也要重新显示。 */

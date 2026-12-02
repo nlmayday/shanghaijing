@@ -4,7 +4,7 @@ import type { ConnectionState } from "../../net/connection";
 import { t } from "../../i18n";
 import { th } from "../../i18n/hud";
 import { createCharacterSample, rosterSample, takeoverSample } from "./gallery-roster-samples";
-import { deathSample, hudSample, netStatusSample, skillBarSample } from "./gallery-hud-samples";
+import { deathSample, hudSample, netStatusSample, skillBarSample, skillTipSample } from "./gallery-hud-samples";
 import { combatFxSample } from "./gallery-fx-samples";
 import { tooltipSample, windowSample } from "./gallery-interaction-samples";
 import { bagSample, characterSample } from "./gallery-panel-samples";
@@ -37,7 +37,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "roster" | "create-character" | "takeover" | "hud" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -170,6 +170,7 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "death", title: th("loc.ui.hud.gallery_death_title"), states: BUTTON_STATES, render: deathSample },
   { id: "net-status", title: th("loc.ui.hud.gallery_net_title"), states: VIEW_STATES, render: netStatusSample },
   { id: "skill-bar", title: th("loc.ui.hud.skill.gallery_title"), states: VIEW_STATES, render: skillBarSample },
+  { id: "skill-tip", title: th("loc.ui.hud.skill.tip.gallery_title"), states: VIEW_STATES, render: skillTipSample },
   { id: "combat-fx", title: th("loc.ui.hud.fx.gallery_title"), states: VIEW_STATES, render: combatFxSample },
   { id: "bag", title: tb("loc.ui.bag.gallery_title"), states: VIEW_STATES, render: bagSample },
   { id: "character", title: tc("loc.ui.char.gallery_title"), states: VIEW_STATES, render: characterSample },

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { th } from "../../../i18n/hud";
 import { skillKeyState, type SkillStateContext } from "./skill-state";
-import type { HudSkill } from "./skill-types";
+import { NO_SKILL_TIP, type HudSkill } from "./skill-types";
 
 const SKILL: HudSkill = {
   skillId: "qmj_a1",
   slot: "s1",
+  tip: NO_SKILL_TIP,
   name: "破军斩",
   aimKind: "direction",
   shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },

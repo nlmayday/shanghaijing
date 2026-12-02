@@ -1,0 +1,106 @@
+/* 技能悬停提示新版式（总指挥 2026-12-02）：只用 tokens。 */
+/* 技能提示比通用提示宽：两列属性加描述，通用的 260 放不下。 */
+.ui-tip:has(> .skill-tip) {
+  max-width: calc(340 * var(--u));
+}
+
+.skill-tip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: calc(300 * var(--u));
+}
+
+.skill-tip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-gold-line);
+}
+
+.skill-tip__name {
+  color: var(--c-gold-bright);
+}
+
+.skill-tip__key {
+  min-width: calc(22 * var(--u));
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  text-align: center;
+  color: var(--c-text-dim);
+}
+
+.skill-tip__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+}
+
+.skill-tip__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-body);
+}
+
+.skill-tip__row dt {
+  color: var(--c-text-dim);
+}
+
+.skill-tip__row dd {
+  margin: 0;
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-tip__damage {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-left: var(--border-thick) solid var(--c-gold);
+  background: var(--c-gold-faint);
+}
+
+.skill-tip__damage-label {
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}
+
+.skill-tip__damage-value {
+  font-family: var(--font-number);
+  font-size: var(--fs-amount);
+  color: var(--dmg-crit);
+}
+
+.skill-tip__note {
+  grid-column: 1 / -1;
+  font-size: var(--fs-body);
+  color: var(--c-text-dim);
+}
+
+.skill-tip__desc,
+.skill-tip__effect {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--c-text);
+}
+
+.skill-tip__effect {
+  display: flex;
+  gap: var(--sp-2);
+  color: var(--c-text-dim);
+}
+
+.skill-tip__effect-label {
+  flex: none;
+  color: var(--c-gold);
+}

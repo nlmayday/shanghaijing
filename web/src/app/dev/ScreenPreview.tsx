@@ -5,7 +5,7 @@ import { createBufferedTelemetry } from "../../telemetry/ui-events";
 import { Icon, ItemSlot, Window, WindowStack } from "../../ui";
 import { LoginScreen } from "../account/LoginScreen";
 import Hud from "../panels/hud/Hud";
-import { EMPTY_SKILL_BAR, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
+import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
 import type { HudView } from "../panels/hud/hud-types";
 import { CreateCharacterScreen } from "../panels/roster/CreateCharacterScreen";
 import { RosterScreen } from "../panels/roster/RosterScreen";
@@ -248,6 +248,7 @@ const ROSTER: RosterState = {
 };
 
 const key = (skillId: string, slot: HudSkill["slot"], over: Partial<HudSkill> = {}): HudSkill => ({
+  tip: NO_SKILL_TIP,
   skillId,
   slot,
   name: lookupCopy(`loc.skill.${skillId}.name`),

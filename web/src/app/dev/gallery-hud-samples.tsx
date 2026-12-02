@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import { t } from "../../i18n";
+import { th } from "../../i18n/hud";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
-import { Icon } from "../../ui";
+import { Icon, Tooltip } from "../../ui";
 import Hud from "../panels/hud/Hud";
 import { DeathPanel } from "../panels/hud/DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "../panels/hud/NetStatus";
 import { SkillBar } from "../panels/hud/SkillBar";
-import { EMPTY_SKILL_BAR, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
+import { SkillTip } from "../panels/hud/SkillTip";
+import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill, type HudSkillBar } from "../panels/hud/skill-types";
 import { EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudMapMark, type HudMapShape, type HudView } from "../panels/hud/hud-types";
 import { marksOf, shownPoints, type RegionPoint } from "../panels/map/map-model";
 import type { SampleState } from "./gallery-samples";
@@ -133,6 +135,7 @@ export function netStatusSample(state: SampleState): ReactNode {
 }
 
 const skill = (skillId: string, slot: HudSkill["slot"], name: string, over: Partial<HudSkill> = {}): HudSkill => ({
+  tip: NO_SKILL_TIP,
   skillId,
   slot,
   name,
@@ -183,5 +186,32 @@ export function skillBarSample(state: SampleState): ReactNode {
     <div className="gallery-screen gallery-screen--hud">
       <div className="hud">{body}</div>
     </div>
+  );
+}
+
+const SAMPLE_TIP = {
+  known: true,
+  description: th("loc.ui.hud.skill.tip.sample_desc"),
+  damageType: "DIRECT",
+  cost: { resourceId: "mp", amount: 6 },
+  windupMs: 400,
+  effect: th("loc.ui.hud.skill.tip.sample_effect"),
+  damage: { min: 120, max: 180 },
+} as const;
+
+/** 技能悬停提示（新版式）：正常＝完整数据；加载与错误＝服务端还没有该技能的显示数据（各项“—”）；空＝没有描述与附加效果；禁用＝瞬发、无消耗、不造成伤害。 */
+export function skillTipSample(state: SampleState): ReactNode {
+  const full = skill("qmj_a1", "s1", t("loc.skill.qmj_a1.name"), { baseCooldownMs: 6000, tip: SAMPLE_TIP });
+  const variants: Partial<Record<SampleState, HudSkill>> = {
+    loading: { ...full, rangeM: Number.POSITIVE_INFINITY, tip: NO_SKILL_TIP },
+    error: { ...full, rangeM: Number.POSITIVE_INFINITY, tip: NO_SKILL_TIP },
+    empty: { ...full, tip: { ...SAMPLE_TIP, description: null, effect: null } },
+    disabled: { ...full, rangeM: 0, tip: { ...SAMPLE_TIP, cost: null, windupMs: 0, damage: null, damageType: null } },
+  };
+  const shown = variants[state] ?? full;
+  return (
+    <Tooltip open content={<SkillTip skill={shown} />}>
+      <span />
+    </Tooltip>
   );
 }

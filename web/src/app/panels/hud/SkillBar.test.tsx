@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
 import { SkillBar, type SkillBarProps } from "./SkillBar";
-import { EMPTY_SKILL_BAR, type AimPreview, type HudSkill, type HudSkillBar, type SkillCast } from "./skill-types";
+import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type AimPreview, type HudSkill, type HudSkillBar, type SkillCast } from "./skill-types";
 
 // jsdom 没有 PointerEvent：用带 clientX/clientY 的 MouseEvent 子类顶替。
 class FakePointerEvent extends MouseEvent {
@@ -20,6 +20,7 @@ class FakePointerEvent extends MouseEvent {
 const base = (over: Partial<HudSkill>): HudSkill => ({
   skillId: "qmj_a1",
   slot: "s1",
+  tip: NO_SKILL_TIP,
   name: "破军斩",
   aimKind: "direction",
   shape: { kind: "sector", radiusM: 2.5, angleDeg: 90 },
@@ -276,23 +277,46 @@ describe("技能栏悬停提示（P1-C19）", () => {
     return screen.getByRole("tooltip").textContent ?? "";
   };
 
-  it("技能键：技能名、快捷键、冷却与施放距离（冷却取基础冷却，不在冷却中也显示）", () => {
-    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ cooldownTotalMs: 0, baseCooldownMs: 5000 })] } });
+  // 技能提示新版式（总指挥 2026-12-02）：名称与快捷键、耗费、冷却、距离、施放时间、伤害类型、预计伤害、描述、附加效果；缺的项显示“—”。
+  const FULL_TIP = { known: true, description: "向前方扇形斩击。", damageType: "DIRECT", cost: { resourceId: "mp", amount: 6 }, windupMs: 400, effect: "命中后减速 2 秒", damage: { min: 120, max: 180 } } as const;
+  const row = (id: string): string => screen.getByTestId(`skill-tip-${id}`).textContent ?? "";
+
+  it("完整数据：各行按服务端下发值显示", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ baseCooldownMs: 6000, rangeM: 2.5, tip: FULL_TIP })] } });
     const text = hover(screen.getByTestId("skill-key-qmj_a1"));
     expect(text).toContain("破军斩");
-    expect(text).toContain(th("loc.ui.hud.skill.tip_key", { key: "1" }));
-    expect(text).toContain(th("loc.ui.hud.skill.tip_cooldown", { seconds: 5 }));
-    expect(text).toContain(th("loc.ui.hud.skill.tip_range", { meters: 2.5 }));
+    expect(row("key")).toBe("1");
+    expect(row("cost")).toContain(th("loc.ui.hud.skill.tip.cost_value", { amount: 6, resource: th("loc.ui.hud.self.mp") }));
+    expect(row("cooldown")).toContain(th("loc.ui.hud.skill.tip.seconds", { seconds: 6 }));
+    expect(row("range")).toContain(th("loc.ui.hud.skill.tip.meters", { meters: 2.5 }));
+    expect(row("cast")).toContain(th("loc.ui.hud.skill.tip.seconds", { seconds: 0.4 }));
+    expect(row("damage_type")).toContain(th("loc.ui.hud.skill.tip.dtype_direct"));
+    expect(row("damage")).toContain(th("loc.ui.hud.skill.tip.damage_range", { min: 120, max: 180 }));
+    expect(row("description")).toBe("向前方扇形斩击。");
+    expect(row("effect")).toContain("命中后减速 2 秒");
   });
 
-  it("基础冷却为 0 也写出来（冷却 0 秒）", () => {
-    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ baseCooldownMs: 0 })] } });
-    expect(hover(screen.getByTestId("skill-key-qmj_a1"))).toContain(th("loc.ui.hud.skill.tip_cooldown", { seconds: 0 }));
+  it("缺的项显示“—”：没有描述、没有附加效果、伤害类型未知、施放时间未知、距离未知", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ rangeM: Number.POSITIVE_INFINITY, tip: NO_SKILL_TIP })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    const dash = th("loc.ui.hud.skill.tip.none");
+    for (const id of ["range", "cast", "damage_type", "description", "effect"]) expect(row(id), id).toContain(dash);
+    expect(row("cost")).toContain(dash);
   });
 
-  it("施放距离未知（无穷或 0）时不显示距离一行", () => {
-    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ rangeM: Number.POSITIVE_INFINITY })] } });
-    expect(hover(screen.getByTestId("skill-key-qmj_a1"))).not.toContain("∞");
+  it("瞬发、耗费 0、以自己为中心：写“瞬发”“无消耗”“自身周围”；不造成伤害时没有预计伤害一行", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ rangeM: 0, tip: { ...FULL_TIP, cost: null, windupMs: 0, damage: null, damageType: null } })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    expect(row("cast")).toContain(th("loc.ui.hud.skill.tip.instant"));
+    expect(row("cost")).toContain(th("loc.ui.hud.skill.tip.free"));
+    expect(row("range")).toContain(th("loc.ui.hud.skill.tip.self_range"));
+    expect(screen.queryByTestId("skill-tip-damage")).toBeNull();
+  });
+
+  it("基础冷却为 0 也写出来（0 秒）", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ baseCooldownMs: 0, tip: FULL_TIP })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    expect(row("cooldown")).toContain(th("loc.ui.hud.skill.tip.seconds", { seconds: 0 }));
   });
 
   it("未开放的技能位：说明随境界提升开放", () => {
