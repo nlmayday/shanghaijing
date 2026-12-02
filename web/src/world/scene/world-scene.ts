@@ -2,6 +2,7 @@
 // 世界容器按 viewTransform 整体缩放，任何窗口都只显示基准 844×390 的世界范围。
 import { Application, Container, Graphics } from "pixi.js";
 import { clampCamera, viewTransform, worldOrigin, type CameraPos } from "../camera";
+import { visibleFrame } from "../camera-frame";
 import type { WhiteboxMap } from "../map";
 import type { WorldPoint } from "../projection";
 import { ZONES_DEFAULT } from "../debug-mode";
@@ -105,7 +106,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     world.scale.set(view.scale * zoom);
     world.position.set(origin.x + shake.dx, origin.y + shake.dy);
     mask.clear().rect(view.offsetX, view.offsetY, view.viewW, view.viewH).fill({ color: 0xffffff });
-    ground.cull(camera, zoom);
+    ground.cull(camera, zoom, visibleFrame(app.screen.width, app.screen.height));
   };
   app.renderer.on("resize", layout);
   layout();
@@ -117,7 +118,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     palette,
     follow(target, nextZoom = zoom) {
       zoom = nextZoom;
-      camera = clampCamera(map.bounds, target, zoom);
+      camera = clampCamera(map.bounds, target, zoom, visibleFrame(app.screen.width, app.screen.height));
       layout();
       return camera;
     },

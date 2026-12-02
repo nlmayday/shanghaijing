@@ -3,7 +3,7 @@
   "tileHalfWidthPx": 30,
   "tileHalfHeightPx": 15,
   "metreHeightPx": 36.75,
-  "cameraNote": "PC 镜头画框（camera-frame.ts）：16:9 固定画框，横向米数按预设；窗口只整体缩放。默认 standard 约 25 米（2026-12-01 用户定，PC 取景放宽、服务端可见范围不变）；开发构建可用 ?cam=standard|near|mid|far 比选。只影响画面",
+  "cameraNote": "PC 镜头画框（camera-frame.ts）：16:9 固定画框，横向米数按预设；窗口只整体缩放。默认 standard 约 25 米（2026-12-01 用户定，PC 取景放宽、服务端可见范围不变）；开发构建可用 ?cam=standard|near|mid|far 比选。只影响画面。2026-12-02 总指挥（用户试玩意见）：世界画面铺满整个窗口、不留黑边——以窗口高度为准保持预设画框的纵向视野，横向随窗口宽高比看得更多（DEC-2026-152 允许 PC 取景放宽）；宽高比超过 maxAspect（21:9）时横向只看到 21:9 那么宽，按宽度缩放、上下裁边（camera-frame.ts 的 visibleFrame）",
   "cameraPresets": {
     "standard": {
       "metersAcross": 25
@@ -244,5 +244,9 @@
     "stackStepXPx": 30,
     "stackStepYPx": 22,
     "stackColumns": 3
+  },
+  "maxAspect": {
+    "width": 21,
+    "height": 9
   }
 }

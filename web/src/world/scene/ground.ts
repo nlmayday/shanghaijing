@@ -4,7 +4,7 @@
 import type { Container } from "pixi.js";
 import { Container as PixiContainer } from "pixi.js";
 import type { WhiteboxMap } from "../map";
-import { activeFrame } from "../camera-frame";
+import { activeFrame, type CameraFrame } from "../camera-frame";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 
@@ -36,7 +36,8 @@ interface Chunk {
 export interface Ground {
   readonly node: Container;
   /** 镜头中心（米）与场景镜头系数 → 只显示镜头附近的块，第一次显示时才画。 */
-  cull(center: { x: number; y: number }, zoom: number): void;
+  /** shown：窗口里实际显示的逻辑画面范围（不给时按当前档位画框）。 */
+  cull(center: { x: number; y: number }, zoom: number, shown?: CameraFrame): void;
   /** 已画好的块数（测试与调试用）。 */
   builtCount(): number;
   /** 换地面来源（图集加载完成后替换程序化地面）：已画过的块用新来源重画。 */
@@ -67,9 +68,9 @@ export function createGround(map: WhiteboxMap, initial: GroundSource): Ground {
 
   return {
     node,
-    cull(center, zoom) {
+    cull(center, zoom, shown = activeFrame()) {
       const cam = worldToScreen(center);
-      const frame = activeFrame();
+      const frame = shown;
       const halfW = frame.width / 2 / zoom + chunkHalfW;
       const halfH = frame.height / 2 / zoom + chunkHalfH;
       for (const c of chunks) {

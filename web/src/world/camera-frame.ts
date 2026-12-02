@@ -61,3 +61,16 @@ export function subscribeFrame(listener: () => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
+
+const MAX_ASPECT = config.maxAspect.width / config.maxAspect.height;
+
+/**
+ * 窗口里实际显示的逻辑画面范围（总指挥 2026-12-02：铺满窗口、不留黑边）。纵向取当前档位画框的高度，
+ * 横向按窗口宽高比放宽；宽高比超过 21:9 时横向封顶在 21:9，纵向相应减少（上下裁边）。
+ */
+export function visibleFrame(windowW: number, windowH: number, base: CameraFrame = frame): CameraFrame {
+  const aspect = windowH > 0 ? windowW / windowH : MAX_ASPECT;
+  if (aspect <= MAX_ASPECT) return { width: base.height * aspect, height: base.height };
+  const width = base.height * MAX_ASPECT;
+  return { width, height: width / aspect };
+}
