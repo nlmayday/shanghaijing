@@ -1,0 +1,110 @@
+// 聊天框的本地消息源（DEC-2026-167）：P2 还没有聊天协议，只把服务端下行里与自己有关的结果整理成消息：
+// 自己造成或受到的伤害、击杀与被击败（战斗类），修为入账、资产命令结果、钱包余额推送（系统类）。
+// 数字全是服务端给的原值，这里不算任何数值；文案由 HUD 按种类套用。
+import { AssetResult, type AssetCommandResult, type AssetViewSync } from "../gen/shj/v1/asset_pb";
+import { EntityKind } from "../gen/shj/v1/common_types_pb";
+import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
+import type { WorldEvent } from "../gen/shj/v1/world_pb";
+import type { ChatActor, ChatBody, ChatChannel, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
+import { describeError, type DownlinkMessage } from "../net";
+import type { WorldState } from "../state/world";
+
+export interface ChatFeedDeps {
+  readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
+  readonly readState: () => WorldState;
+  /** 保留的条数上限（hud-config.json 的 chatMaxMessages）。 */
+  readonly max: number;
+}
+
+export interface ChatFeed extends HudChatFeed {
+  dispose(): void;
+}
+
+const ACTOR_KINDS: Readonly<Partial<Record<EntityKind, ChatActor["kind"]>>> = {
+  [EntityKind.MONSTER]: "monster",
+  [EntityKind.PLAYER]: "player",
+  [EntityKind.DUMMY]: "dummy",
+};
+
+function actorOf(state: WorldState, id: bigint): ChatActor | null {
+  const e = state.entities.get(id);
+  const kind = e === undefined ? undefined : ACTOR_KINDS[e.kind];
+  return e === undefined || kind === undefined ? null : { kind, name: e.name, templateId: e.templateId };
+}
+
+type Entry = readonly [ChatChannel, ChatBody];
+
+function damageOf(state: WorldState, self: bigint, d: DamageDealt): Entry | null {
+  const amount = Number(d.hpDamage);
+  if (d.sourceEntityId === self && d.targetEntityId !== self) return ["combat", { kind: "damage_out", target: actorOf(state, d.targetEntityId), amount }];
+  if (d.targetEntityId === self) return ["combat", { kind: "damage_in", source: d.sourceEntityId === self ? null : actorOf(state, d.sourceEntityId), amount }];
+  return null;
+}
+
+function deathOf(state: WorldState, self: bigint, d: EntityDied): Entry | null {
+  if (d.entityId === self) return ["combat", { kind: "defeated", source: d.killerEntityId === 0n ? null : actorOf(state, d.killerEntityId) }];
+  if (d.killerEntityId === self) return ["combat", { kind: "kill", target: actorOf(state, d.entityId) }];
+  return null;
+}
+
+function worldEntry(state: WorldState, ev: WorldEvent): Entry | null {
+  const self = state.self?.entityId;
+  if (self === undefined) return null;
+  const body = ev.event;
+  if (body.case === "damageDealt") return damageOf(state, self, body.value);
+  if (body.case === "entityDied") return deathOf(state, self, body.value);
+  if (body.case === "cultivationChanged") return ["system", { kind: "cultivation", amount: Number(body.value.delta) }];
+  return null;
+}
+
+function assetEntry(r: AssetCommandResult): Entry | null {
+  if (r.result === AssetResult.SUCCESS) return ["system", { kind: "asset_ok" }];
+  if (r.result === AssetResult.UNSPECIFIED) return null;
+  return ["system", { kind: "asset_failed", reasonKey: describeError(r.errorCode).copyKey }];
+}
+
+const walletEntries = (v: AssetViewSync): readonly Entry[] => v.wallets.map((w): Entry => ["system", { kind: "wallet", currencyId: w.currencyId, balance: Number(w.balance) }]);
+
+function entriesOf(message: DownlinkMessage, state: WorldState): readonly Entry[] {
+  const payload = message.envelope.payload;
+  switch (payload.case) {
+    case "worldTickUpdate":
+      return payload.value.events.map((ev) => worldEntry(state, ev)).filter((e): e is Entry => e !== null);
+    case "assetCommandResult": {
+      const e = assetEntry(payload.value);
+      return e === null ? [] : [e];
+    }
+    case "assetViewSync":
+      // 只取服务端主动推送的余额变化；对视图请求的整份回复不算“变动”。
+      return message.kind === "push" ? walletEntries(payload.value) : [];
+    default:
+      return [];
+  }
+}
+
+export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
+  let messages: readonly HudChatMessage[] = [];
+  let seq = 0;
+  const listeners = new Set<() => void>();
+  const off = deps.subscribeDownlink((message) => {
+    const entries = entriesOf(message, deps.readState());
+    if (entries.length === 0) return;
+    const added = entries.map(([channel, body]): HudChatMessage => {
+      seq += 1;
+      return { seq, channel, body };
+    });
+    messages = [...messages, ...added].slice(-deps.max);
+    listeners.forEach((l) => l());
+  });
+  return {
+    get: () => messages,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    dispose: () => {
+      off();
+      listeners.clear();
+    },
+  };
+}

@@ -5,6 +5,7 @@ import type { HudIconRenderer, HudPhase, NetLevel } from "./hud-types";
 import { Slot } from "./HudSlot";
 import type { DragPhase } from "./skill-drag";
 import { Tooltip } from "../../../ui/Tooltip";
+import { ROW1_KEYS, ROW2_KEYS, skillCellId } from "./hud-layout";
 import { KeyLabel } from "./KeyLabel";
 import { LockedSlotTip, SkillTip } from "./SkillTip";
 import { SkillKey } from "./SkillKey";
@@ -106,7 +107,48 @@ function EmptySlot({ slot, reason, onBlocked }: EmptySlotProps): ReactElement {
   );
 }
 
-// UI-HUD-003 技能区：普攻键加三个门派技能键（药品与神通位本阶段不显示）。
+/** 1–8 之外的格（第一排 9、0，第二排 Q–P）：DEC-2026-167 的 20 格技能栏里暂未开放的位置，只显示键名与锁。 */
+const EXTRA_KEYS: readonly string[] = [...ROW1_KEYS.slice(BAR_SLOTS.length), ...ROW2_KEYS];
+
+function ExtraSlot({ keyName, reason, onBlocked }: { readonly keyName: string; readonly reason: Reason | null; readonly onBlocked: (key: string, text: string) => void }): ReactElement {
+  const key = `extra:${keyName}`;
+  const tell = (): void => onBlocked(key, th("loc.ui.hud.skill.slot_closed_reason"));
+  const tip = (
+    <>
+      <span className="ui-tip__title">{th("loc.ui.hud.skill.slot_closed")}</span>
+      <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_key", { key: keyName })}</span>
+      <span className="ui-tip__line">{th("loc.ui.hud.skill.slot_closed_reason")}</span>
+    </>
+  );
+  return (
+    <Slot id={skillCellId(keyName)}>
+      <Tooltip block content={tip}>
+        <button
+          type="button"
+          className="hud-skill hud-skill--empty"
+          data-testid={`skill-slot-extra-${keyName.toLowerCase()}`}
+          data-state="locked"
+          aria-label={th("loc.ui.hud.skill.slot_closed")}
+          aria-disabled={true}
+          onPointerDown={tell}
+          onClick={(e) => (e.detail === 0 ? tell() : undefined)}
+        >
+          <span className="hud-skill__lock" aria-hidden="true" />
+          <span className="hud-skill__key" aria-hidden="true">
+            {keyName}
+          </span>
+        </button>
+      </Tooltip>
+      {reason?.skillId === key ? (
+        <span className="hud-reason hud-reason--above" data-testid="hud-reason" role="status">
+          {reason.text}
+        </span>
+      ) : null}
+    </Slot>
+  );
+}
+
+// UI-HUD-003 技能区：普攻键加 1–8 号技能位，以及 DEC-2026-167 双排 20 格里其余暂未开放的格（只显示键名与锁，不绑定按键）。
 // 键的状态来自 skillKeyState；冷却倒计时来自服务端到期时刻换成的剩余毫秒，这里不算冷却。
 export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim, show: visible = SHOW_ALL }: SkillBarProps): ReactElement {
   const { reason, show } = useReason(bar.failure);
@@ -135,10 +177,12 @@ export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim, show: vi
   else {
     const filled = new Set(bar.skills.map((sk) => sk.slot));
     const empties = BAR_SLOTS.filter((slot) => visible.skills && !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
+    const extras = visible.skills ? EXTRA_KEYS.map((k) => <ExtraSlot key={k} keyName={k} reason={reason} onBlocked={show} />) : null;
     body = (
       <>
         {keys}
         {empties}
+        {extras}
       </>
     );
   }

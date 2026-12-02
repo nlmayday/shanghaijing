@@ -22,11 +22,11 @@
   --ls-title: 0.18em;
 
   /* —— 颜色：界面基底（暗色古铜、玄玉、丝白） —— */
-  --c-bg: #0e1113;
-  --c-surface: #171c1f;
-  --c-surface-raised: #20272b;
-  --c-border: #3b454b;
-  --c-border-strong: #5a666d;
+  --c-bg: #0b1615;
+  --c-surface: #102422;
+  --c-surface-raised: #142b29;
+  --c-border: #2f5a55;
+  --c-border-strong: #4f7f77;
   --c-text: #ece6d6;
   --c-text-dim: #a9a294;
   --c-text-disabled: #6f6a61;
@@ -52,26 +52,26 @@
   --c-gold: #c9a45c;
   --c-gold-bright: #ecd08c;
   --c-gold-deep: #7a5e2c;
-  --c-gold-line: rgb(201 164 92 / 55%);
+  --c-gold-line: rgb(201 164 92 / 70%);
   --c-gold-faint: rgb(201 164 92 / 16%);
   --c-gold-glow: rgb(236 208 140 / 35%);
   --c-silk: rgb(236 230 214 / 6%);
   --c-hover: rgb(236 208 140 / 10%);
   --c-press: rgb(0 0 0 / 28%);
-  --c-glass: rgb(12 16 18 / 78%);
-  --c-glass-light: rgb(23 30 32 / 62%);
-  --grad-panel: linear-gradient(180deg, #1b2426 0%, #121819 55%, #0d1213 100%);
-  --grad-panel-hover: linear-gradient(180deg, #223033 0%, #162022 55%, #101718 100%);
+  --c-glass: rgb(8 30 30 / 80%);
+  --c-glass-light: rgb(16 44 42 / 64%);
+  --grad-panel: linear-gradient(180deg, #17393a 0%, #0f2727 55%, #0a1c1c 100%);
+  --grad-panel-hover: linear-gradient(180deg, #1e4645 0%, #14302f 55%, #0d2221 100%);
   --grad-gold: linear-gradient(180deg, #f0d896 0%, #d1aa5e 48%, #a98238 100%);
   --grad-gold-hover: linear-gradient(180deg, #f7e2a8 0%, #dcb66a 48%, #b38c40 100%);
   --grad-gold-press: linear-gradient(180deg, #a98238 0%, #c49d55 60%, #d8b46a 100%);
-  --grad-secondary: linear-gradient(180deg, #263133 0%, #1a2224 100%);
-  --grad-secondary-hover: linear-gradient(180deg, #2f3d40 0%, #20292b 100%);
+  --grad-secondary: linear-gradient(180deg, #1d3b3a 0%, #132a29 100%);
+  --grad-secondary-hover: linear-gradient(180deg, #25494a 0%, #183433 100%);
   --grad-input: linear-gradient(180deg, #0a0d0e 0%, #111617 100%);
   --grad-divider: linear-gradient(90deg, transparent 0%, rgb(201 164 92 / 70%) 50%, transparent 100%);
   --grad-title: linear-gradient(180deg, #fff3d0 0%, #ecd08c 45%, #b88d43 100%);
   --grad-hp: linear-gradient(180deg, #f08a76 0%, #c8443a 55%, #8f2a25 100%);
-  --grad-mp: linear-gradient(180deg, #8fd0ff 0%, #3f8fd0 55%, #275f94 100%);
+  --grad-mp: linear-gradient(180deg, #9af0ee 0%, #2fb4bc 55%, #1b7a82 100%);
   --grad-bar-back: linear-gradient(180deg, #0a0c0d 0%, #1a1f21 100%);
   /* 远山与雾气：登录背景图到位前的 CSS 底，也作为图下的底色。 */
   --grad-mountain-sky: radial-gradient(ellipse 120% 80% at 70% 0%, #2a4644 0%, #14201f 42%, #080b0c 78%);
@@ -88,6 +88,23 @@
     radial-gradient(circle at 50% 100%, transparent 38%, rgb(201 164 92 / 4%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 4%) 60%, transparent 64%),
     radial-gradient(circle at 0 50%, transparent 38%, rgb(201 164 92 / 3%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 3%) 60%, transparent 64%);
   --pattern-cloud-size: calc(64 * var(--u)) calc(32 * var(--u));
+
+  /* —— HUD 方案 C（DEC-2026-167，用户选定）：深青绿半透明底、鎏金细描边与角饰、青色次强调 —— */
+  --c-hud-panel: rgb(9 38 38 / 84%);
+  --c-hud-panel-deep: rgb(5 24 25 / 90%);
+  --grad-hud-panel: linear-gradient(180deg, rgb(20 62 60 / 88%) 0%, rgb(9 36 36 / 92%) 100%);
+  --grad-hud-dock: linear-gradient(180deg, rgb(16 52 51 / 92%) 0%, rgb(6 26 27 / 96%) 100%);
+  --c-hud-frame: var(--c-gold);
+  --c-hud-frame-bright: var(--c-gold-bright);
+  --c-hud-teal: #46c2b8;
+  --c-hud-teal-glow: rgb(70 194 184 / 35%);
+  --c-arc-hp: #d8473c;
+  --c-arc-mp: #36c4cc;
+  --c-arc-track: rgb(3 14 15 / 70%);
+  --grad-exp: linear-gradient(180deg, #86e3cc 0%, #39a892 55%, #23705f 100%);
+  --sh-hud-frame: 0 0 0 var(--border-hairline) var(--c-gold-deep), 0 calc(2 * var(--u)) calc(10 * var(--u)) var(--c-shadow);
+  /* 云纹角饰位（素材到位前的简化：两道错开的金色弧线）。 */
+  --pattern-hud-cloud: radial-gradient(circle at 70% 60%, transparent 34%, var(--c-gold) 36%, transparent 44%), radial-gradient(circle at 30% 40%, transparent 30%, var(--c-gold-deep) 32%, transparent 40%);
 
   /* —— 颜色：四门派主色与辅色（03_content/02 §1.3） —— */
   --sect-qingming-main: #2f7f86;

@@ -65,7 +65,7 @@ const TARGET: HudTarget = {
 
 const READY: HudView = {
   phase: "ready",
-  self: { name: "青锋", realmNode: 3, hp: 80, hpMax: 100, mp: 40, mpMax: 50, shield: 0, alive: true, inSafeZone: false, statuses: [] },
+  self: { name: "青锋", classId: "qmj", realmNode: 3, hp: 80, hpMax: 100, mp: 40, mpMax: 50, shield: 0, alive: true, inSafeZone: false, statuses: [] },
   target: null,
   net: "ok",
   selfPos: { x: 10, y: 10 },
@@ -75,6 +75,8 @@ const READY: HudView = {
   link: IDLE_LINK,
   death: null,
   skillBar: EMPTY_SKILL_BAR,
+  mapId: "w01",
+  exp: { current: 376, required: 1000 },
 };
 
 function show(initial: HudView, over: Partial<HudProps> = {}) {
@@ -249,21 +251,25 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.target.cycle_none"));
   });
 
-  it("设置按钮显示为禁用，点击说明“设置面板未开放”", () => {
-    show(READY);
-    const btn = screen.getByRole("button", { name: th("loc.ui.hud.settings") });
-    expect(btn.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(btn);
-    expect(screen.getByText(th("loc.ui.hud.settings_disabled"))).toBeTruthy();
-  });
-
-  it("右下系统菜单按钮：按下报告 onOpenMenu；没给时不显示", () => {
+  it("右下系统按钮里的设置（Esc）打开系统菜单（DEC-2026-167）；没给 onOpenMenu 时置灰并提示即将开放", () => {
     const h = show(READY, { onOpenMenu: vi.fn() });
-    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.menu.open") }));
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) }));
     expect(h.props.onOpenMenu).toHaveBeenCalledTimes(1);
+    cleanup();
+    show(READY);
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) });
+    expect(btn.getAttribute("aria-disabled")).toBe("true");
+    expect(btn.getAttribute("title")).toBe(th("loc.ui.hud.system.soon"));
   });
 
-  it("回城按钮在网络、设置那一排；提示里带快捷键；按下报告 onRecall（开始或取消由服务端状态决定）", () => {
+  it("右下其余 7 个系统按钮都置灰：资产窗口在后端 P2-B04 合入前不挂进游戏页", () => {
+    show(READY, { onOpenMenu: vi.fn() });
+    for (const name of ["character", "bag", "skills", "quest", "sect", "friends", "shop"]) {
+      expect(screen.getByTestId(`hud-sys-${name}`).getAttribute("aria-disabled"), name).toBe("true");
+    }
+  });
+
+  it("回城按钮在小地图左侧那一列；提示里带快捷键；按下报告 onRecall（开始或取消由服务端状态决定）", () => {
     const h = show(READY, { onRecall: vi.fn() });
     const btn = screen.getByRole("button", { name: th("loc.ui.hud.recall.button", { key: hudConfig.keyLabels.recall }) });
     fireEvent.click(btn);
@@ -275,14 +281,45 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.queryByTestId("hud-slot-recall")).toBeNull();
   });
 
-  it("给了打开设置的回调（P2-C11）：设置按钮可点，点了调用回调，不显示“未开放”", () => {
-    const onOpenSettings = vi.fn();
-    show(READY, { onOpenSettings });
-    const btn = screen.getByRole("button", { name: th("loc.ui.hud.settings") });
-    expect(btn.getAttribute("aria-disabled")).toBe("false");
-    fireEvent.click(btn);
-    expect(onOpenSettings).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(th("loc.ui.hud.settings_disabled"))).toBeNull();
+  it("小地图框：上方地图名、下沿坐标（米，向下取整）与线路“一线”", () => {
+    show({ ...READY, selfPos: { x: 10.7, y: 20.2 } });
+    expect(screen.getByTestId("hud-map-name").textContent).toBe("青丘外围");
+    expect(screen.getByTestId("hud-map-coords").textContent).toBe(th("loc.ui.hud.map.coords", { x: 10, y: 20 }));
+    expect(screen.getByTestId("hud-map-info").textContent).toContain(th("loc.ui.hud.map.line_default"));
+  });
+
+  it("小地图放大缩小：整图时缩小禁用，放到最大时放大禁用", () => {
+    show(READY);
+    const zoomIn = screen.getByRole("button", { name: th("loc.ui.hud.map.zoom_in") });
+    const zoomOut = screen.getByRole("button", { name: th("loc.ui.hud.map.zoom_out") });
+    expect(zoomOut.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("hud-minimap").getAttribute("data-zoom")).toBe(String(hudConfig.minimapZoomLevels[0]));
+    for (let i = 1; i < hudConfig.minimapZoomLevels.length; i += 1) fireEvent.click(zoomIn);
+    expect(screen.getByTestId("hud-minimap").getAttribute("data-zoom")).toBe(String(hudConfig.minimapZoomLevels.at(-1)));
+    expect(zoomIn.getAttribute("aria-disabled")).toBe("true");
+    expect(zoomOut.getAttribute("aria-disabled")).toBe("false");
+  });
+
+  it("世界地图按钮接地图窗口；没给 onOpenMap 时置灰", () => {
+    const onOpenMap = vi.fn();
+    show(READY, { onOpenMap });
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.map.world", { key: hudConfig.keyLabels.map }) }));
+    expect(onOpenMap).toHaveBeenCalledTimes(1);
+    cleanup();
+    show(READY);
+    expect(screen.getByRole("button", { name: th("loc.ui.hud.map.world", { key: hudConfig.keyLabels.map }) }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("经验条显示服务端下发的修为进度；聊天框在左下", () => {
+    show(READY);
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "37.6" }));
+    expect(screen.getByTestId("hud-slot-chat")).toBeTruthy();
+  });
+
+  it("月弧资源槽显示自身的生命与灵力", () => {
+    show(READY);
+    expect(screen.getByTestId("hud-arc-hp").getAttribute("aria-valuenow")).toBe("80");
+    expect(screen.getByTestId("hud-arc-mp").getAttribute("aria-valuenow")).toBe("40");
   });
 
   it.each([
@@ -364,7 +401,9 @@ describe("五种状态", () => {
     const self = screen.getByTestId("hud-self");
     expect(self.getAttribute("role")).toBe("status");
     expect(self.textContent).toBe(th("loc.ui.hud.loading"));
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(within(self).queryByRole("progressbar")).toBeNull();
+    expect(screen.getByTestId("hud-arc-hp").textContent).toContain(th("loc.ui.hud.exp.none"));
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.none"));
   });
 
   it("错误：显示错误文案（alert）", () => {
@@ -403,19 +442,19 @@ describe("布局与触控尺寸", () => {
     expect(slot.getAttribute("data-anchor")).toBe(spec.anchor);
   });
 
-  it("两个可点按钮的槽不小于 44×44", () => {
+  it("可点按钮的槽不小于 44×44", () => {
     show(READY);
-    for (const id of ["target-cycle", "settings"]) {
+    for (const id of ["target-cycle", "settings", "map-zoom-in", "map-world"]) {
       const slot = screen.getByTestId(`hud-slot-${id}`);
       expect(Number(slot.style.getPropertyValue("--hw")), id).toBeGreaterThanOrEqual(44);
       expect(Number(slot.style.getPropertyValue("--hh")), id).toBeGreaterThanOrEqual(44);
     }
   });
 
-  it("没有任何未实现的系统入口（背包、技能、聊天等）", () => {
+  it("没有接上的系统入口都置灰（DEC-2026-167：显示 8 个系统按钮，只开放已有的）", () => {
     show(READY);
-    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(names.sort()).toEqual([th("loc.ui.hud.settings"), th("loc.ui.hud.target.cycle")].sort());
+    const enabled = screen.getAllByRole("button").filter((b) => b.getAttribute("aria-disabled") !== "true" && b.closest("[data-testid='hud-chat']") === null);
+    expect(enabled.map((b) => b.getAttribute("aria-label")).sort()).toEqual([th("loc.ui.hud.map.zoom_in"), th("loc.ui.hud.target.cycle")].sort());
   });
 
   it("回城读条（P2-C10）：给了回城状态才出现在技能栏上方的格里", () => {
@@ -763,7 +802,7 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     baseCooldownMs: 0,
   });
   const SKILLED: HudView = { ...READY, target: TARGET, skillBar: { ...EMPTY_SKILL_BAR, skills: [key("a0", "basic"), key("a1", "s1")] } };
-  const ALWAYS = ["self", "target", "target-cycle", "minimap", "settings", "net"];
+  const ALWAYS = ["self", "target", "target-cycle", "minimap", "map-name", "map-info", "map-zoom-in", "settings", "net", "hp-arc", "mp-arc"];
 
   it("不给白名单时全部显示（现有行为不变）", () => {
     show(SKILLED);
@@ -794,6 +833,13 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     const tracker = { phase: "ready" as const, entries: [], navigatingId: null, navigationFailed: false };
     show(READY, { questTracker: { tracker, onNavigate: vi.fn() }, visibleElements: ["self"] });
     expect(screen.queryByTestId("hud-slot-quest-tracker")).toBeNull();
+  });
+
+  it("聊天框与经验条不在教学元素里：给了白名单（强制教学期间）就不显示", () => {
+    show(SKILLED, { visibleElements: ["self", "settings"] });
+    expect(screen.queryByTestId("hud-slot-chat")).toBeNull();
+    expect(screen.queryByTestId("hud-slot-exp")).toBeNull();
+    expect(screen.getByTestId("hud-slot-settings")).toBeTruthy();
   });
 
   it("断线横幅不受白名单影响：任何时候都显示", () => {

@@ -1,4 +1,4 @@
-// HUD 里不用位图的图标：目标切换、设置、网络三态（内联 SVG，颜色由样式取 tokens）。
+// HUD 里不用位图的图标：目标切换、回城、网络三态（系统按钮与地图按钮的线描见 hud-system-icons.tsx）（内联 SVG，颜色由样式取 tokens）。
 // 小地图的三种标记在 MiniMap.tsx 里直接画。
 import type { ReactElement } from "react";
 import type { NetLevel } from "./hud-types";
@@ -33,32 +33,12 @@ export function CycleIcon(): ReactElement {
   );
 }
 
-/** 设置：齿轮（外圈虚线代表齿）。 */
-export function SettingsIcon(): ReactElement {
-  return (
-    <svg className="hud-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <circle className="hud-icon__teeth" cx={12} cy={12} r={9} />
-      <circle className="hud-icon__line" cx={12} cy={12} r={6.5} />
-      <circle className="hud-icon__line" cx={12} cy={12} r={2.6} />
-    </svg>
-  );
-}
-
 /** 回城：一道向下的门洞加回转箭头（线描，颜色取样式）。 */
 export function RecallIcon(): ReactElement {
   return (
     <svg className="hud-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path className="hud-icon__line" d="M6 21V10a6 6 0 0 1 12 0v11" />
       <path className="hud-icon__line" d="M9 15l3 3 3-3M12 9v9" />
-    </svg>
-  );
-}
-
-/** 系统菜单：三道横线。 */
-export function MenuIcon(): ReactElement {
-  return (
-    <svg className="hud-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path className="hud-icon__line" d="M5 7h14M5 12h14M5 17h14" />
     </svg>
   );
 }

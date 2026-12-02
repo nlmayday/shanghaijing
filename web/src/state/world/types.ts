@@ -89,6 +89,13 @@ export interface SelfStatus {
   readonly moveLocks: readonly MoveLockReason[];
   /** 将要复活到的复活点显示名文案键；存活或服务端未给时为空串（ISS-157）。 */
   readonly respawnPointNameKey: string;
+  /** 当前境界节点的修为与突破所需（服务端下发的整数）；快照没给时为空（经验条显示“—”）。 */
+  readonly cultivation: CultivationProgress | null;
+}
+
+export interface CultivationProgress {
+  readonly current: number;
+  readonly required: number;
 }
 
 export type WorldPhase = "empty" | "ready";

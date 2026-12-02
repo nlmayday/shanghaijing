@@ -1,0 +1,143 @@
+/* 聊天框（DEC-2026-167 左下）：方案 C 的深青绿底与鎏金描边；折叠后只剩标签条，贴在格子底部。 */
+.hud-chat {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-lg);
+  background: var(--c-hud-panel);
+  box-shadow: var(--sh-hud-frame);
+  font-size: var(--fs-body);
+}
+
+.hud-chat[data-collapsed="true"] {
+  height: auto;
+}
+
+.hud-chat .ui-tabs {
+  flex: 1;
+  gap: 0;
+  min-height: 0;
+}
+
+.hud-chat .ui-tab {
+  min-width: 0;
+  min-height: calc(28 * var(--u));
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+}
+
+.hud-chat .ui-tabs__extra {
+  display: flex;
+  align-items: center;
+}
+
+.hud-chat .ui-tabs__panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.hud-chat[data-collapsed="true"] .ui-tabs__panel {
+  display: none;
+}
+
+.hud-chat__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-gold-bright);
+  cursor: pointer;
+}
+
+.hud-chat__toggle:hover {
+  background: var(--c-hover);
+}
+
+.hud-chat__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
+}
+
+/* 展开时箭头朝下（点了收起），收起时朝上。 */
+.hud-chat__chevron {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-right: var(--border-thick) solid currentcolor;
+  border-bottom: var(--border-thick) solid currentcolor;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.hud-chat__toggle[data-collapsed="true"] .hud-chat__chevron {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.hud-chat__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  height: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  box-sizing: border-box;
+}
+
+.hud-chat__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.hud-chat__msg {
+  color: var(--c-text);
+  line-height: var(--lh-tight);
+  text-shadow: var(--sh-text);
+}
+
+.hud-chat__msg[data-channel="system"] {
+  color: var(--c-hud-teal);
+}
+
+.hud-chat__note {
+  flex: 1;
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.hud-chat__note--error {
+  color: var(--c-danger);
+}
+
+/* 输入框：标签只给读屏，原因已写在占位提示里。 */
+.hud-chat .ui-textfield {
+  gap: 0;
+}
+
+.hud-chat .ui-textfield__label {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hud-chat .ui-textfield__note {
+  display: none;
+}
+
+.hud-chat .ui-textfield__input {
+  min-height: calc(26 * var(--u));
+  padding: 0 var(--sp-2);
+}

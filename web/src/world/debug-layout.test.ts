@@ -15,13 +15,14 @@ const overlaps = (
   b: { left: number; top: number; right: number; bottom: number },
 ): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-describe("调试面板布局（左下角、技能栏左边，与 HUD 互不重叠）", () => {
-  it.each(VIEWPORTS)("$name：贴左下角，右缘在技能栏左边", ({ w, h }) => {
+describe("调试面板布局（顶部、目标切换按钮右边，与 HUD 互不重叠；DEC-2026-167 后左下是聊天框）", () => {
+  it.each(VIEWPORTS)("$name：在顶部，左缘在目标切换按钮右边，宽高足够", ({ w, h }) => {
     const box = debugPanelBox(w, h);
-    const bar = placeRects(HUD_LAYOUT, w, h).filter((r) => r.id.startsWith("skill-") && r.id !== "skill-cancel");
-    expect(box.left).toBeLessThanOrEqual(16);
+    const cycle = placeRects(HUD_LAYOUT, w, h).find((r) => r.id === "target-cycle")!;
+    expect(box.top).toBeLessThanOrEqual(16);
+    expect(box.left).toBeGreaterThanOrEqual(cycle.right);
     expect(box.right).toBeGreaterThan(box.left + 100);
-    expect(box.right).toBeLessThan(Math.min(...bar.map((r) => r.left)));
+    expect(box.bottom - box.top).toBeGreaterThanOrEqual(60);
   });
 
   it.each(VIEWPORTS)("$name：不压任何 HUD 格子（含短暂出现的）", ({ w, h }) => {
@@ -44,13 +45,13 @@ describe("调试面板样式与布局口径一致", () => {
   const css = readFileSync(fileURLToPath(new URL("./world.css", import.meta.url)), "utf8");
   const rule = /\.world__debug\s*\{([^}]*)\}/u.exec(css)?.[1] ?? "";
 
-  it("贴左下角，宽度受技能栏半宽变量约束", () => {
-    expect(rule).toMatch(/left:\s*var\(--safe-min\)/u);
-    expect(rule).toMatch(/max-width:[^;]*var\(--dbg-bar-half\)/u);
+  it("贴顶部，左缘与宽度取布局变量", () => {
+    expect(rule).toMatch(/top:\s*var\(--safe-min\)/u);
+    expect(rule).toMatch(/left:[^;]*var\(--dbg-left\)/u);
     expect(rule).toMatch(/max-height:/u);
   });
 
   it("变量由布局模块给出", () => {
-    expect(Object.keys(debugPanelVars())).toEqual(expect.arrayContaining(["--dbg-bar-half", "--dbg-max-width", "--dbg-max-height"]));
+    expect(Object.keys(debugPanelVars())).toEqual(expect.arrayContaining(["--dbg-left", "--dbg-max-width", "--dbg-max-height"]));
   });
 });

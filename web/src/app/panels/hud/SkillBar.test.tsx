@@ -86,10 +86,11 @@ afterEach(() => {
 });
 
 describe("UI-HUD-003 技能区：按钮与状态", () => {
-  it("显示普攻键和三个门派技能键，按钮名是技能名；4–8 号是未开放的技能位", () => {
+  it("显示普攻键和三个门派技能键，按钮名是技能名；4–8 号是未开放的技能位，其余 12 格（9、0、Q–P）暂未开放", () => {
     show();
     const locked = th("loc.ui.hud.skill.slot_locked");
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["御剑普攻", "破军斩", "御剑突进", "青冥剑阵", locked, locked, locked, locked, locked]);
+    const closed = th("loc.ui.hud.skill.slot_closed");
+    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["御剑普攻", "破军斩", "御剑突进", "青冥剑阵", locked, locked, locked, locked, locked, ...Array<string>(12).fill(closed)]);
     expect(screen.getByTestId("hud-skillbar").getAttribute("aria-label")).toBe(th("loc.ui.hud.skill.label"));
     for (const id of ["qmj_a0", "qmj_a1", "qmj_a2", "qmj_q2"]) expect(key(id).getAttribute("data-state")).toBe("ready");
   });
@@ -345,11 +346,11 @@ describe("UI-HUD-003 技能区：加载、空与图标", () => {
     expect(screen.getByTestId("hud-skill-note").textContent).toBe(th("loc.ui.hud.skill.empty"));
   });
 
-  it("PC 技能栏：普攻加 1–8 号共 9 格，每格角上显示快捷键", () => {
+  it("PC 技能栏（DEC-2026-167）：普攻加两排 20 格，每格显示快捷键", () => {
     show();
     const bar = screen.getByTestId("hud-skillbar");
     const keys = [...bar.querySelectorAll(".hud-skill__key")].map((e) => e.textContent);
-    expect(keys).toEqual(["Space", "1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(keys).toEqual(["Space", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"]);
     expect(screen.getByTestId("skill-key-qmj_a0").querySelector(".hud-skill__key")?.textContent).toBe("Space");
     expect(screen.getByTestId("skill-slot-empty-s5").querySelector(".hud-skill__key")?.textContent).toBe("5");
   });

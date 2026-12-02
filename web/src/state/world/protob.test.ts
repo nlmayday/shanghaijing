@@ -13,6 +13,7 @@ import {
   SelfStateSchema,
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
+import { CultivationChangedSchema } from "../../gen/shj/v1/world_progress_pb";
 import { createWorldStore } from "./index";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
 
@@ -79,6 +80,18 @@ describe("协议任务 b 字段进状态层", () => {
     const died = create(EntityDiedSchema, { entityId: SELF_ID, lifeState: LifeState.DYING_LOCKED, respawnPointNameKey: "loc.respawn.b.name" });
     store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "entityDied", value: died } })] }), 20);
     expect(store.get().self?.respawnPointNameKey).toBe("loc.respawn.b.name");
+  });
+
+  it("修为：快照给初值，CultivationChanged 整体替换（经验条，DEC-2026-167）", () => {
+    const store = withSelf({ cultivation: { realmNode: 3, cultivation: 100n, cultivationRequired: 1000n } });
+    expect(store.get().self?.cultivation).toEqual({ current: 100, required: 1000 });
+    const changed = create(CultivationChangedSchema, { state: { realmNode: 3, cultivation: 130n, cultivationRequired: 1000n }, delta: 30n });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "cultivationChanged", value: changed } })] }), 10);
+    expect(store.get().self?.cultivation).toEqual({ current: 130, required: 1000 });
+  });
+
+  it("快照没有修为时为空", () => {
+    expect(withSelf({}).get().self?.cultivation).toBeNull();
   });
 
   it("纠正记下位置所在的权威 tick（纠正自带的 server_tick，不是收到时的帧 tick）", () => {

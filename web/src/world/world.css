@@ -13,13 +13,13 @@
   inset: 0;
 }
 
-/* 调试面板（仅开发构建、?debug=1 或 Ctrl+` 时出现）贴左下角，右缘停在底部技能栏左边（P1-C18）。
+/* 调试面板（仅开发构建、?debug=1 或 Ctrl+` 时出现）放在顶部：目标切换按钮右边、断线横幅上方（DEC-2026-167 后左下是聊天框）。
    变量与公式见 debug-layout.ts；元素带 data-viewport="hud-pc"，与 HUD 同一套设计单位。 */
 .world__debug {
   position: absolute;
-  bottom: var(--safe-min);
-  left: var(--safe-min);
-  max-width: min(calc(var(--dbg-max-width) * var(--u)), calc(50% - var(--dbg-bar-half) * var(--u) - var(--safe-min)));
+  top: var(--safe-min);
+  left: calc(var(--dbg-left) * var(--u));
+  max-width: calc(var(--dbg-max-width) * var(--u));
   max-height: calc(var(--dbg-max-height) * var(--u));
   overflow: auto;
   display: flex;

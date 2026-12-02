@@ -84,6 +84,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     skills: new Map(s.skills.map((d) => [d.skillId, d])),
     moveLocks: s.moveLocks,
     respawnPointNameKey: s.respawnPointNameKey,
+    cultivation: s.cultivation === undefined ? null : { current: Number(s.cultivation.cultivation), required: Number(s.cultivation.cultivationRequired) },
   };
 }
 

@@ -109,10 +109,45 @@
 }
 
 /* 世界 HUD 样张：HUD 铺满样张框，框要有视口那么高。 */
+/* HUD 按窗口等比缩放（data-viewport="hud-pc"：1 单位 = min(100vw/1280, 100vh/720)），样张框给足 720 单位高，元素不互相挤压。 */
 .gallery-screen--hud {
-  height: calc(390 * var(--u));
+  position: relative;
+  height: min(calc(100vw * 720 / 1280), 100vh);
   overflow: hidden;
   background: var(--world-bg);
+}
+
+/* 只放右上小地图框或右下系统按钮的样张：框高只取那一段（设计单位 260、90）。 */
+.gallery-screen--hud.gallery-screen--hud-top {
+  height: min(calc(100vw * 260 / 1280), calc(100vh * 260 / 720));
+}
+
+.gallery-screen--hud.gallery-screen--hud-bottom {
+  height: min(calc(100vw * 90 / 1280), calc(100vh * 90 / 720));
+}
+
+/* DEC-2026-167 PC 布局新区块的样张尺寸（设计单位，与 hud-layout.ts 同）。 */
+.gallery-hud-arcs {
+  display: flex;
+  gap: var(--sp-6);
+  padding: var(--sp-3);
+  background: var(--world-bg);
+}
+
+.gallery-hud-arc {
+  width: calc(36 * var(--u));
+  height: calc(90 * var(--u));
+}
+
+.gallery-hud-chat {
+  position: relative;
+  width: calc(240 * var(--u));
+  height: calc(150 * var(--u));
+}
+
+.gallery-hud-exp {
+  width: calc(400 * var(--u));
+  height: calc(14 * var(--u));
 }
 
 .gallery-screen .acct-screen {

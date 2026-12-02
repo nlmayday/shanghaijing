@@ -1,0 +1,91 @@
+import { create } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import { AssetCommandResultSchema, AssetResult, AssetViewSyncSchema } from "../gen/shj/v1/asset_pb";
+import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
+import { DamageDealtSchema, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
+import { SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
+import { CultivationChangedSchema } from "../gen/shj/v1/world_progress_pb";
+import type { DownlinkMessage } from "../net";
+import { describeError } from "../net";
+import { createWorldStore } from "../state/world";
+import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
+import { createChatFeed } from "./chat-source";
+
+function setup(max = 10) {
+  const store = createWorldStore(TEST_PARAMS);
+  store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)], { self: create(SelfStateSchema, { entityId: SELF_ID, lifeState: LifeState.ALIVE }) }), 0);
+  const listeners = new Set<(m: DownlinkMessage) => void>();
+  const feed = createChatFeed({
+    subscribeDownlink: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    readState: () => store.get(),
+    max,
+  });
+  const push = (envelope: Envelope, kind: DownlinkMessage["kind"] = "push"): void => listeners.forEach((l) => l({ kind, requestId: "", envelope: envelope as DownlinkMessage["envelope"] }));
+  return { feed, push, listeners };
+}
+
+const events = (...list: Parameters<typeof create<typeof WorldEventSchema>>[1][]) => updateEnvelope(101, { events: list.map((e) => create(WorldEventSchema, e)) });
+
+describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不造数据", () => {
+  it("自己造成与受到的伤害、击杀与被击败进战斗类", () => {
+    const { feed, push } = setup();
+    push(
+      events(
+        { event: { case: "damageDealt", value: create(DamageDealtSchema, { sourceEntityId: SELF_ID, targetEntityId: 7n, hpDamage: 12n }) } },
+        { event: { case: "damageDealt", value: create(DamageDealtSchema, { sourceEntityId: 7n, targetEntityId: SELF_ID, hpDamage: 5n }) } },
+        { event: { case: "damageDealt", value: create(DamageDealtSchema, { sourceEntityId: 8n, targetEntityId: 7n, hpDamage: 9n }) } },
+        { event: { case: "entityDied", value: create(EntityDiedSchema, { entityId: 7n, killerEntityId: SELF_ID }) } },
+        { event: { case: "entityDied", value: create(EntityDiedSchema, { entityId: SELF_ID, killerEntityId: 7n }) } },
+      ),
+    );
+    const actor = { kind: "monster", name: "e7", templateId: "mon_test" };
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([
+      ["combat", { kind: "damage_out", target: actor, amount: 12 }],
+      ["combat", { kind: "damage_in", source: actor, amount: 5 }],
+      ["combat", { kind: "kill", target: actor }],
+      ["combat", { kind: "defeated", source: actor }],
+    ]);
+  });
+
+  it("修为变化、资产结果、钱包变动进系统类", () => {
+    const { feed, push } = setup();
+    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 30n }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.REJECTED, errorCode: ErrorCode.INTERNAL }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: [{ currencyId: "lingshi", balance: 120n }] }) } }));
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([
+      ["system", { kind: "cultivation", amount: 30 }],
+      ["system", { kind: "asset_ok" }],
+      ["system", { kind: "asset_failed", reasonKey: describeError(ErrorCode.INTERNAL).copyKey }],
+      ["system", { kind: "wallet", currencyId: "lingshi", balance: 120 }],
+    ]);
+  });
+
+  it("只保留最近 max 条；序号递增；有新消息时通知订阅者；dispose 后不再收", () => {
+    const { feed, push, listeners } = setup(2);
+    let n = 0;
+    feed.subscribe(() => (n += 1));
+    for (let i = 1; i <= 3; i += 1) push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: BigInt(i) }) } }));
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "cultivation", amount: 2 },
+      { kind: "cultivation", amount: 3 },
+    ]);
+    expect(feed.get()[1]!.seq).toBeGreaterThan(feed.get()[0]!.seq);
+    expect(n).toBe(3);
+    feed.dispose();
+    expect(listeners.size).toBe(0);
+  });
+
+  it("没有相关事件的下行不产生消息也不通知", () => {
+    const { feed, push } = setup();
+    let n = 0;
+    feed.subscribe(() => (n += 1));
+    push(updateEnvelope(101, {}));
+    expect(feed.get()).toEqual([]);
+    expect(n).toBe(0);
+  });
+});

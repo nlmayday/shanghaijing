@@ -37,7 +37,7 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number] } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -45,7 +45,9 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         entityId: 1n,
         characterId: "c-1",
         name: "青锋",
+        classId: "qmj",
         realmNode: 3,
+        cultivation: self.cultivation === undefined ? undefined : { realmNode: 3, cultivation: BigInt(self.cultivation[0]), cultivationRequired: BigInt(self.cultivation[1]) },
         position: { xMm: 5000, yMm: 6000 },
         lifeState: self.life ?? LifeState.ALIVE,
         respawnableAtUnixMs: BigInt(self.respawnableAt ?? 0),
@@ -193,6 +195,7 @@ describe("readHudView：自身状态", () => {
     expect(view.phase).toBe("ready");
     expect(view.self).toEqual({
       name: "青锋",
+      classId: "qmj",
       realmNode: 3,
       hp: 80,
       hpMax: 100,
@@ -203,6 +206,15 @@ describe("readHudView：自身状态", () => {
       inSafeZone: true,
       statuses: [{ statusId: "sword_qi", stacks: 3 }],
     });
+  });
+
+  it("修为（经验条，DEC-2026-167）：取服务端下发的当前与所需；没有下发为空", () => {
+    expect(readHudView(world([], { cultivation: [376, 1000] }), null, AT, "ok").exp).toEqual({ current: 376, required: 1000 });
+    expect(readHudView(world([]), null, AT, "ok").exp).toBeNull();
+  });
+
+  it("地图 ID 随展示数据给出（小地图上方的地图名）", () => {
+    expect(readHudView(world([]), null, AT, "ok").mapId).toBe("map_qh");
   });
 
   it("倒下后 alive 为 false", () => {

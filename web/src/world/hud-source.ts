@@ -104,6 +104,7 @@ function statusesOf(effects: readonly EffectState[]): readonly HudStatus[] {
 function selfOf(s: SelfStatus): HudSelf {
   return {
     name: s.name,
+    classId: s.classId,
     realmNode: s.realmNode,
     hp: s.hp,
     hpMax: s.hpMax,
@@ -192,7 +193,7 @@ function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
 export function readHudView(state: WorldState, selected: bigint | null, self: Metres, net: NetLevel, ext: HudExtras = NO_EXTRAS): HudView {
   const selfPos = { x: round1(self.x), y: round1(self.y) };
   if (state.self === null) {
-    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, selfFacingMdeg: 0, dots: [], canCycle: false, link: ext.link, death: null, skillBar: EMPTY_SKILL_BAR };
+    return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, selfFacingMdeg: 0, dots: [], canCycle: false, link: ext.link, death: null, skillBar: EMPTY_SKILL_BAR, mapId: state.mapId, exp: null };
   }
   const picked = selected === null ? undefined : state.entities.get(selected);
   const me = selfOf(state.self);
@@ -210,6 +211,8 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     link: ext.link,
     death: deathOf(state.self, ext),
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
+    mapId: state.mapId,
+    exp: state.self.cultivation,
   };
 }
 
