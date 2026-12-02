@@ -1,6 +1,6 @@
 // 购买页（UI-SHOP-001）：左为商品列表，右为所选商品与数量；购买走确认框，只报告意图。
 // 数量上限、价格、限购与重置时间都读服务端视图；价格版本变了旧确认框作废，不自动重试（02_requirements/24 §9，NS-12）。
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { tsp } from "../../../i18n/shop";
 import { Button, ConfirmDialog, QuantitySelector, type ButtonProps } from "../../../ui";
 import { dialogState, money, remainingText, ShopSlot, useConfirmTarget } from "./shop-parts";
@@ -13,11 +13,13 @@ export interface BuyTabProps {
   readonly inline: boolean;
   readonly onBuy: (offerId: string, quantity: number, requestId: string) => void;
   readonly onUndo: (orderId: string, requestId: string) => void;
+  /** 关闭或放弃确认框：调用方清掉上一次命令的结果。 */
+  readonly onDismiss?: () => void;
 }
 
 interface Pending {
   readonly offerId: string;
-  readonly version: string;
+  readonly version: number;
   readonly quantity: number;
 }
 
@@ -26,6 +28,14 @@ export function BuyTab(props: BuyTabProps): ReactElement {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [target, setTarget] = useConfirmTarget<Pending>(props.submit);
+  // 服务端拒了旧价：不管商品版本变没变，旧价的确认框都作废。
+  useEffect(() => {
+    if (view.priceChanged) setTarget(null);
+  }, [view.priceChanged, setTarget]);
+  const cancel = (): void => {
+    setTarget(null);
+    props.onDismiss?.();
+  };
   const select = (id: string): void => {
     if (id === selectedId) return;
     setSelectedId(id);
@@ -54,7 +64,7 @@ export function BuyTab(props: BuyTabProps): ReactElement {
         </div>
       )}
       {confirming === null || target === null ? null : (
-        <BuyConfirm offer={confirming} quantity={target.quantity} submit={props.submit} inline={props.inline} onConfirm={(id) => props.onBuy(confirming.offerId, target.quantity, id)} onCancel={() => setTarget(null)} />
+        <BuyConfirm offer={confirming} quantity={target.quantity} submit={props.submit} inline={props.inline} onConfirm={(id) => props.onBuy(confirming.offerId, target.quantity, id)} onCancel={cancel} />
       )}
     </div>
   );
@@ -66,6 +76,11 @@ function UndoBar({ undo, nowMs, onUndo }: { readonly undo: PurchaseUndo; readonl
     <div className="shop__banner shop__undo" data-testid="shop-undo">
       <span>{tsp("loc.ui.shop.undo.text", { name: undo.name, quantity: undo.quantity, refund: money(undo.currency, undo.refund), time })}</span>
       <Button label={tsp("loc.ui.shop.undo.button")} state="idle" variant="secondary" onPress={(id) => onUndo(undo.orderId, id)} />
+      {undo.errorText === undefined ? null : (
+        <span className="shop-row__block" role="alert" data-testid="shop-undo-error">
+          {tsp("loc.ui.shop.undo.failed", { reason: undo.errorText })}
+        </span>
+      )}
     </div>
   );
 }
@@ -90,6 +105,9 @@ function OfferList({ view, nowMs, selectedId, onSelect }: OfferListProps): React
   );
 }
 
+/** 数量上限或不能买的原因：服务端给了不可购买原因就显示它，否则是卡住数量的那一项。 */
+const blockedText = (offer: ShopOffer): string => offer.unavailableText ?? tsp(`loc.ui.shop.max.${offer.maxReason}`);
+
 function limitText(offer: ShopOffer, nowMs: number): string {
   const { limit } = offer;
   if (limit === null) return tsp("loc.ui.shop.no_limit");
@@ -98,7 +116,7 @@ function limitText(offer: ShopOffer, nowMs: number): string {
   return time === null ? text : `${text} · ${tsp("loc.ui.shop.reset", { time })}`;
 }
 
-function OfferText({ offer, holding, nowMs }: { readonly offer: ShopOffer; readonly holding: number; readonly nowMs: number }): ReactElement {
+function OfferText({ offer, holding, nowMs }: { readonly offer: ShopOffer; readonly holding: bigint; readonly nowMs: number }): ReactElement {
   const currency = tsp(`loc.ui.shop.currency.${offer.currency}`);
   return (
     <span className="shop-row__text">
@@ -113,7 +131,7 @@ function OfferText({ offer, holding, nowMs }: { readonly offer: ShopOffer; reado
         {offer.bound ? tsp("loc.ui.shop.bound") : tsp("loc.ui.shop.unbound")} · {tsp(`loc.ui.shop.dest.${offer.destination}`)}
       </span>
       <span className="shop-row__line shop-row__dim">{limitText(offer, nowMs)}</span>
-      {offer.maxQuantity <= 0 ? <span className="shop-row__block">{tsp(`loc.ui.shop.max.${offer.maxReason}`)}</span> : null}
+      {offer.maxQuantity <= 0 ? <span className="shop-row__block">{blockedText(offer)}</span> : null}
     </span>
   );
 }
@@ -135,7 +153,7 @@ function OfferDetail({ offer, view, quantity, confirming, onQuantity, onBuy }: D
       </section>
     );
   }
-  const reason = tsp(`loc.ui.shop.max.${offer.maxReason}`);
+  const reason = blockedText(offer);
   const blocked = offer.maxQuantity <= 0;
   const qty = Math.min(Math.max(1, quantity), Math.max(1, offer.maxQuantity));
   const qtyView = blocked ? ({ view: "disabled", disabledReason: reason } as const) : ({ view: "ready" } as const);

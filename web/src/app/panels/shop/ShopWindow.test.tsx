@@ -36,7 +36,7 @@ const open = (over: Partial<ShopWindowProps> = {}): { props: ShopWindowProps; re
 const win = (): HTMLElement => screen.getByRole("dialog", { name: tsp("loc.ui.shop.title") });
 const row = (id: string): HTMLElement => win().querySelector(`[data-offer-id='${id}']`) as HTMLElement;
 const confirmDialog = (): HTMLElement => screen.getByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") });
-const lingshi = (amount: number): string => tsp("loc.ui.shop.price", { currency: tsp("loc.ui.shop.currency.lingshi"), amount });
+const lingshi = (amount: number | bigint): string => tsp("loc.ui.shop.price", { currency: tsp("loc.ui.shop.currency.lingshi"), amount });
 
 /** 选中一行商品并按“购买”打开确认框。 */
 const startBuy = (id: string): void => {
@@ -133,15 +133,38 @@ describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
   it("服务端返回价格已变化：显示提示与新价、关闭旧价的确认框，不自动重试", () => {
     const { props: p, rerender } = open();
     startBuy("hp");
-    rerender({ buy: { ...BUY, priceChanged: true, offers: [offer("hp", { name: "归血散", version: "v2", price: 15 })] }, submit: { state: "idle" } });
+    rerender({ buy: { ...BUY, priceChanged: true, offers: [offer("hp", { name: "归血散", version: 2, price: 15n })] }, submit: { state: "idle" } });
     expect(screen.getByTestId("shop-price-changed").textContent).toBe(tsp("loc.ui.shop.price_changed"));
     expect(row("hp").textContent).toContain(lingshi(15));
     expect(screen.queryByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") })).toBeNull();
     expect(p.onBuy).not.toHaveBeenCalled();
   });
 
+  it("价格已变化但商品版本没变：同样关闭旧价确认框，并显示提示", () => {
+    const { props: p, rerender } = open();
+    startBuy("hp");
+    rerender({ buy: { ...BUY, priceChanged: true }, submit: { state: "idle" } });
+    expect(screen.getByTestId("shop-price-changed")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") })).toBeNull();
+    expect(p.onBuy).not.toHaveBeenCalled();
+  });
+
+  it("服务端标出商品现在买不了（unavailableText）时，显示服务端给的原因，不再套数量上限文案", () => {
+    open({ buy: { ...BUY, offers: [offer("hp", { maxQuantity: 0, unavailableText: "服务端说不卖" })] } });
+    fireEvent.click(row("hp"));
+    expect(screen.getByTestId("shop-detail").textContent).toContain("服务端说不卖");
+  });
+
+  it("关闭确认框时报告调用方（清掉上一次命令的结果）", () => {
+    const onDismiss = vi.fn();
+    open({ onDismiss });
+    startBuy("hp");
+    fireEvent.click(within(confirmDialog()).getByRole("button", { name: t("loc.ui.common.cancel") }));
+    expect(onDismiss).toHaveBeenCalled();
+  });
+
   it("误购撤销入口只在可撤销期内出现，按下报告撤销意图", () => {
-    const undo = { orderId: "o1", name: "归血散", quantity: 3, refund: 30, currency: "lingshi" as const, expiresAtMs: NOW + 4 * 60_000 };
+    const undo = { orderId: "o1", name: "归血散", quantity: 3, refund: 30n, currency: "lingshi" as const, expiresAtMs: NOW + 4 * 60_000 };
     const { props: p } = open({ buy: { ...BUY, undo } });
     const bar = screen.getByTestId("shop-undo");
     expect(bar.textContent).toContain("归血散");

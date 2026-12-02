@@ -1,19 +1,22 @@
 // 出售页（UI-SHOP-002）：背包里可卖给 NPC 的物品，批量勾选后经确认框报告出售意图。
 // 默认只勾选未锁定的凡品与灵品，宝品及以上不能选入（高价值保护，02_requirements/15 §8）；锁定与 NPC 不收的物品禁用并说明。
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { tsp } from "../../../i18n/shop";
 import { Button, ConfirmDialog, type ButtonProps } from "../../../ui";
 import { dialogState, money, ShopSlot, useConfirmTarget } from "./shop-parts";
-import { defaultSellSelection, evictedCount, sellBlockOf, SHOP_SCREEN, type SellItem, type ShopSellView, type ShopSubmit } from "./shop-model";
+import { defaultSellSelection, sameIds, sellBlockOf, SHOP_SCREEN, type SellItem, type SellSelection, type ShopSellView, type ShopSubmit } from "./shop-model";
 
 export interface SellTabProps {
   readonly view: ShopSellView;
   readonly submit: ShopSubmit;
   readonly inline: boolean;
   readonly onSell: (instanceIds: readonly string[], requestId: string) => void;
+  /** 所选实例变化：调用方据此向服务端要出售预览（合计与将挤掉的回购条数）。 */
+  readonly onSelectionChange?: (instanceIds: readonly string[]) => void;
+  readonly onDismiss?: () => void;
 }
 
-export function SellTab({ view, submit, inline, onSell }: SellTabProps): ReactElement {
+export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDismiss }: SellTabProps): ReactElement {
   const [picked, setPicked] = useState<readonly string[]>(() => defaultSellSelection(view.items));
   const [target, setTarget] = useConfirmTarget<readonly string[]>(submit);
   // 视图刷新后只保留仍在列表里且仍可出售的实例。
@@ -24,6 +27,17 @@ export function SellTab({ view, submit, inline, onSell }: SellTabProps): ReactEl
     setPicked(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   };
   const firstEmpty = view.items.length === 0;
+  const selectedKey = selected.join("|");
+  useEffect(() => {
+    onSelectionChange?.(selected);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在所选实例变化时报告
+  }, [selectedKey]);
+  // 服务端对“当前所选”的预览；没回来或不是这一批时为 null，出售按钮等它。
+  const preview = view.selection !== null && sameIds(view.selection.ids, selected) ? view.selection : null;
+  const cancel = (): void => {
+    setTarget(null);
+    onDismiss?.();
+  };
   return (
     <div className="shop-page" data-screen={SHOP_SCREEN.sell} data-shop-tab="sell" data-shop-state={firstEmpty ? "empty" : "ready"}>
       {view.buyback.nearFull ? (
@@ -37,7 +51,7 @@ export function SellTab({ view, submit, inline, onSell }: SellTabProps): ReactEl
         </p>
       ) : (
         <>
-          <SellToolbar count={selected.length} confirming={target !== null} onReset={() => setPicked(defaultSellSelection(view.items))} onClear={() => setPicked([])} onSell={() => setTarget(selected)} />
+          <SellToolbar count={selected.length} verifying={selected.length > 0 && preview === null} confirming={target !== null} onReset={() => setPicked(defaultSellSelection(view.items))} onClear={() => setPicked([])} onSell={() => setTarget(selected)} />
           <ul className="shop__list" aria-label={tsp("loc.ui.shop.sell.list")}>
             {view.items.map((item) => (
               <SellRow key={item.instanceId} item={item} checked={selected.includes(item.instanceId)} onToggle={() => toggle(item.instanceId)} />
@@ -45,22 +59,25 @@ export function SellTab({ view, submit, inline, onSell }: SellTabProps): ReactEl
           </ul>
         </>
       )}
-      {target === null ? null : <SellConfirm ids={target} view={view} submit={submit} inline={inline} onConfirm={(id) => onSell(target, id)} onCancel={() => setTarget(null)} />}
+      {target === null || preview === null ? null : <SellConfirm ids={target} preview={preview} submit={submit} inline={inline} onConfirm={(id) => onSell(target, id)} onCancel={cancel} />}
     </div>
   );
 }
 
 interface ToolbarProps {
   readonly count: number;
+  /** 服务端还没回所选物品的预览。 */
+  readonly verifying: boolean;
   readonly confirming: boolean;
   readonly onReset: () => void;
   readonly onClear: () => void;
   readonly onSell: () => void;
 }
 
-function SellToolbar({ count, confirming, onReset, onClear, onSell }: ToolbarProps): ReactElement {
+function SellToolbar({ count, verifying, confirming, onReset, onClear, onSell }: ToolbarProps): ReactElement {
   const label = tsp("loc.ui.shop.sell.button");
-  const sell: ButtonProps = count === 0 ? { label, state: "disabled", disabledReason: tsp("loc.ui.shop.sell.none_selected"), onPress: () => undefined } : { label, state: "idle", onPress: onSell };
+  const off = (disabledReason: string): ButtonProps => ({ label, state: "disabled", disabledReason, onPress: () => undefined });
+  const sell: ButtonProps = count === 0 ? off(tsp("loc.ui.shop.sell.none_selected")) : verifying ? off(tsp("loc.ui.shop.sell.verifying")) : { label, state: "idle", onPress: onSell };
   return (
     <div className="shop__toolbar">
       <span className="shop__count" data-testid="shop-sell-count">
@@ -71,7 +88,7 @@ function SellToolbar({ count, confirming, onReset, onClear, onSell }: ToolbarPro
         <Button label={tsp("loc.ui.shop.sell.reset")} state="idle" variant="secondary" onPress={onReset} key={`reset-${count}`} />
         <Button label={tsp("loc.ui.shop.sell.clear")} state="idle" variant="secondary" onPress={onClear} key={`clear-${count}`} />
         {/* 确认框开合与选择变化时换按钮实例：按钮的防连点锁只在状态变化时解开。 */}
-        <Button key={`sell-${confirming ? "c" : "i"}-${count}`} {...sell} />
+        <Button key={`sell-${confirming ? "c" : "i"}-${count}-${verifying ? "v" : "r"}`} {...sell} />
       </span>
     </div>
   );
@@ -96,19 +113,20 @@ function SellRow({ item, checked, onToggle }: { readonly item: SellItem; readonl
 
 interface SellConfirmProps {
   readonly ids: readonly string[];
-  readonly view: ShopSellView;
+  readonly preview: SellSelection;
   readonly submit: ShopSubmit;
   readonly inline: boolean;
   readonly onConfirm: (requestId: string) => void;
   readonly onCancel: () => void;
 }
 
-function SellConfirm({ ids, view, submit, inline, onConfirm, onCancel }: SellConfirmProps): ReactElement {
-  const evicted = evictedCount(view.buyback, ids.length);
+function SellConfirm({ ids, preview, submit, inline, onConfirm, onCancel }: SellConfirmProps): ReactElement {
+  // 将挤掉几条回购、合计多少都取服务端预览，不在客户端算。
+  const evicted = preview.evictCount;
   const facts = {
     object: tsp("loc.ui.shop.sell.confirm.object"),
     quantity: tsp("loc.ui.shop.sell.selected", { count: ids.length }),
-    cost: tsp("loc.ui.shop.sell.confirm.cost"),
+    cost: tsp("loc.ui.shop.sell.confirm.total", { total: money("lingshi", preview.total) }),
     result: tsp("loc.ui.shop.sell.confirm.result"),
   };
   const acks = evicted > 0 ? [tsp("loc.ui.shop.sell.overflow_ack", { count: evicted })] : [];

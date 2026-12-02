@@ -12,9 +12,10 @@ export interface BuybackTabProps {
   readonly submit: ShopSubmit;
   readonly inline: boolean;
   readonly onBuyback: (entryId: string, requestId: string) => void;
+  readonly onDismiss?: () => void;
 }
 
-export function BuybackTab({ view, nowMs, submit, inline, onBuyback }: BuybackTabProps): ReactElement {
+export function BuybackTab({ view, nowMs, submit, inline, onBuyback, onDismiss }: BuybackTabProps): ReactElement {
   const [target, setTarget] = useConfirmTarget<BuybackEntry>(submit);
   const firstEmpty = view.entries.length === 0;
   return (
@@ -38,7 +39,10 @@ export function BuybackTab({ view, nowMs, submit, inline, onBuyback }: BuybackTa
           ))}
         </ul>
       )}
-      {target === null ? null : <BuybackConfirm entry={target} submit={submit} inline={inline} onConfirm={(id) => onBuyback(target.entryId, id)} onCancel={() => setTarget(null)} />}
+      {target === null ? null : <BuybackConfirm entry={target} submit={submit} inline={inline} onConfirm={(id) => onBuyback(target.entryId, id)} onCancel={() => {
+        setTarget(null);
+        onDismiss?.();
+      }} />}
     </div>
   );
 }

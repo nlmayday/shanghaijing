@@ -16,33 +16,34 @@ const daily = (remaining: number, total: number): { remaining: number; total: nu
 
 export const SHOP_BUY: ShopBuyView = {
   offers: [
-    { offerId: "SHOP-HP-01", version: "v1", name: tsp("loc.ui.shop.sample.hp"), quality: "fan", iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001"), price: 10, currency: "lingshi", bound: true, limit: daily(27, 30), destination: "bag", maxQuantity: 27, maxReason: "limit", mergesIntoStack: true },
-    { offerId: "SHOP-MP-01", version: "v1", name: tsp("loc.ui.shop.sample.mp"), quality: "fan", iconId: rid("EQP_SHOPMP01_DEFAULT_ICON_V001"), price: 10, currency: "lingshi", bound: true, limit: daily(30, 30), destination: "bag", maxQuantity: 30, maxReason: "limit", mergesIntoStack: false },
-    { offerId: "SHOP-RETURN-01", version: "v1", name: tsp("loc.ui.shop.sample.return"), quality: "fan", iconId: rid("EQP_SHOPRETURN01_DEFAULT_ICON_V001"), price: 25, currency: "lingshi", bound: true, limit: daily(10, 10), destination: "bag", maxQuantity: 6, maxReason: "balance", mergesIntoStack: false },
-    { offerId: "SHOP-FLARE-01", version: "v1", name: tsp("loc.ui.shop.sample.flare"), quality: "fan", iconId: rid("EQP_SHOPFLARE01_DEFAULT_ICON_V001"), price: 15, currency: "lingshi", bound: true, limit: daily(0, 10), destination: "bag", maxQuantity: 0, maxReason: "limit", mergesIntoStack: false },
-    { offerId: "SHOP-REF-LQ", version: "v1", name: tsp("loc.ui.shop.sample.sand"), quality: "fan", iconId: rid("EQP_MATGENERIC_DEFAULT_ICON_V001"), price: 25, currency: "lingshi", bound: true, limit: daily(5, 5), destination: "stash", maxQuantity: 5, maxReason: "limit", mergesIntoStack: false },
+    { offerId: "SHOP-HP-01", version: 1, currencyId: "spirit_stone", name: tsp("loc.ui.shop.sample.hp"), quality: "fan", iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001"), price: 10n, currency: "lingshi", bound: true, limit: daily(27, 30), destination: "bag", maxQuantity: 27, maxReason: "limit", mergesIntoStack: true },
+    { offerId: "SHOP-MP-01", version: 1, currencyId: "spirit_stone", name: tsp("loc.ui.shop.sample.mp"), quality: "fan", iconId: rid("EQP_SHOPMP01_DEFAULT_ICON_V001"), price: 10n, currency: "lingshi", bound: true, limit: daily(30, 30), destination: "bag", maxQuantity: 30, maxReason: "limit", mergesIntoStack: false },
+    { offerId: "SHOP-RETURN-01", version: 1, currencyId: "spirit_stone", name: tsp("loc.ui.shop.sample.return"), quality: "fan", iconId: rid("EQP_SHOPRETURN01_DEFAULT_ICON_V001"), price: 25n, currency: "lingshi", bound: true, limit: daily(10, 10), destination: "bag", maxQuantity: 6, maxReason: "balance", mergesIntoStack: false },
+    { offerId: "SHOP-FLARE-01", version: 1, currencyId: "spirit_stone", name: tsp("loc.ui.shop.sample.flare"), quality: "fan", iconId: rid("EQP_SHOPFLARE01_DEFAULT_ICON_V001"), price: 15n, currency: "lingshi", bound: true, limit: daily(0, 10), destination: "bag", maxQuantity: 0, maxReason: "limit", mergesIntoStack: false },
+    { offerId: "SHOP-REF-LQ", version: 1, currencyId: "spirit_stone", name: tsp("loc.ui.shop.sample.sand"), quality: "fan", iconId: rid("EQP_MATGENERIC_DEFAULT_ICON_V001"), price: 25n, currency: "lingshi", bound: true, limit: daily(5, 5), destination: "stash", maxQuantity: 5, maxReason: "limit", mergesIntoStack: false },
   ],
-  wallet: { lingshi: 168 },
+  wallet: { lingshi: 168n },
   priceChanged: false,
-  undo: { orderId: "o-1", name: tsp("loc.ui.shop.sample.hp"), quantity: 3, refund: 30, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 4 * MINUTE },
+  undo: { orderId: "o-1", name: tsp("loc.ui.shop.sample.hp"), quantity: 3, refund: 30n, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 4 * MINUTE },
 };
 
 export const SHOP_SELL: ShopSellView = {
   items: [
-    { instanceId: "s1", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: false, price: 1, currency: "lingshi", block: null },
-    { instanceId: "s2", name: tsp("loc.ui.shop.sample.bracer"), quality: "ling", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: false, price: 2, currency: "lingshi", block: null },
-    { instanceId: "s3", name: tsp("loc.ui.shop.sample.bao_sword"), quality: "bao", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: false, price: 2, currency: "lingshi", block: null },
-    { instanceId: "s4", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: true, price: 1, currency: "lingshi", block: null },
-    { instanceId: "s5", name: tsp("loc.ui.shop.sample.hp"), quality: "fan", iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001"), count: 12, bound: true, locked: false, price: 0, currency: "lingshi", block: "not_accepted" },
+    { instanceId: "s1", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: false, price: 1n, currency: "lingshi", block: null },
+    { instanceId: "s2", name: tsp("loc.ui.shop.sample.bracer"), quality: "ling", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: false, price: 2n, currency: "lingshi", block: null },
+    { instanceId: "s3", name: tsp("loc.ui.shop.sample.bao_sword"), quality: "bao", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: false, price: 2n, currency: "lingshi", block: null },
+    { instanceId: "s4", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, bound: false, locked: true, price: 1n, currency: "lingshi", block: null },
+    { instanceId: "s5", name: tsp("loc.ui.shop.sample.hp"), quality: "fan", iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001"), count: 12, bound: true, locked: false, price: 0n, currency: "lingshi", block: "not_accepted" },
   ],
   buyback: { used: 27, capacity: 30, nearFull: true },
+  selection: { ids: ["s1", "s2"], total: 3n, evictCount: 0, sellable: true },
 };
 
 export const SHOP_BUYBACK: ShopBuybackView = {
   entries: [
-    { entryId: "r1", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, price: 1, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 23 * HOUR + 12 * MINUTE, block: null },
-    { entryId: "r2", name: tsp("loc.ui.shop.sample.bracer"), quality: "ling", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, price: 2, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 5 * HOUR, block: "capacity" },
-    { entryId: "r3", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, price: 1, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 40 * MINUTE, block: null },
+    { entryId: "r1", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, price: 1n, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 23 * HOUR + 12 * MINUTE, block: null },
+    { entryId: "r2", name: tsp("loc.ui.shop.sample.bracer"), quality: "ling", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, price: 2n, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 5 * HOUR, block: "capacity" },
+    { entryId: "r3", name: tsp("loc.ui.shop.sample.sword"), quality: "fan", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), count: 1, price: 1n, currency: "lingshi", expiresAtMs: SHOP_SAMPLE_NOW + 40 * MINUTE, block: null },
   ],
   usage: { used: 3, capacity: 30, nearFull: false },
 };

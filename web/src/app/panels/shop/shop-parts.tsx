@@ -7,7 +7,7 @@ import type { ResourceId } from "../../../assets/manifest";
 import { remainingTime, type CurrencyId, type Remaining, type ShopSubmit } from "./shop-model";
 
 /** “灵石 10”：数额是服务端给的整数，界面只拼文字。 */
-export const money = (currency: CurrencyId, amount: number): string => tsp("loc.ui.shop.price", { currency: tsp(`loc.ui.shop.currency.${currency}`), amount });
+export const money = (currency: CurrencyId, amount: bigint): string => tsp("loc.ui.shop.price", { currency: tsp(`loc.ui.shop.currency.${currency}`), amount });
 
 export const durationText = (r: Remaining): string => tsp("loc.ui.shop.duration", { hours: r.hours, minutes: r.minutes });
 

@@ -17,8 +17,8 @@ export interface BagCatalog {
 }
 
 const isQuality = (id: string): id is QualityId => (QUALITY_IDS as readonly string[]).includes(id);
-const qualityOf = (id: string): QualityId => (isQuality(id) ? id : "fan");
-const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b === Binding.ACCOUNT;
+export const qualityOf = (id: string): QualityId => (isQuality(id) ? id : "fan");
+export const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b === Binding.ACCOUNT;
 
 /** 堆叠品类：不认识的值（含任务物品误入）按材料显示（asset_types.proto 的约定）。 */
 const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "soul"> => (c === StackCategory.CONSUMABLE ? "consumable" : "material");
