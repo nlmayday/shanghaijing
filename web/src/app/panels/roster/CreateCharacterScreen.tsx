@@ -114,7 +114,7 @@ function NamePanel({ name, pending, nameError, otherError, onChange, rng }: Name
       <h2 className="role-side__title">{t("loc.ui.role.name_panel")}</h2>
       {field}
       <p className="create-form__rule" data-testid="name-rule">
-        {hint}
+        {t("loc.ui.role.name_rule")}
       </p>
       {pending ? (
         <Button state="disabled" variant="secondary" hideNote disabledReason={t("loc.ui.role.creating_reason")} label={randomLabel} onPress={() => undefined} />

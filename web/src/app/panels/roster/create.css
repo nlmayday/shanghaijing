@@ -18,6 +18,7 @@
 
 .create-classes {
   width: calc(330 * var(--u));
+  align-self: flex-start;
 }
 
 .create-form {
