@@ -166,15 +166,15 @@
     - [x] `AssetResultQueryReply.error_code`：状态 NOT_FOUND 时为新码 `ASSET_REQUEST_UNKNOWN`（资产：不变），状态仍是唯一分支，不造第二套语义
   - 完成标准：`make gen` 两端编译通过；`published.txt` 用 `-update` 追加；字段一览与前端待办登记到 `docs/tasks/P2/C.md` 他方请求；不改 `web/`（生成物除外）
 
-- [ ] **P2-S07c 协议增量：仓库不可存入原因、属性明细视图与商店补充**（S；依赖 P2-S07b；DEC-2026-165）
+- [x] **P2-S07c 协议增量：仓库不可存入原因、属性明细视图与商店补充**（S；依赖 P2-S07b；DEC-2026-165）
   - 依据：`04_ux/02` UI-WH-001、UI-WH-002、UI-CHAR-001；`02_requirements/05`§10（属性上限）；ISS-228、ISS-229
   - 测试先行：
-    - [ ] 契约测试：新字段与消息存在、只增不改、`published.txt` 只追加
+    - [x] 契约测试：新字段与消息存在、只增不改、`published.txt` 只追加（`server/internal/gen/protocontract/p2_s07c_contract_test.go`）
   - 实现：
-    - [ ] 资产视图里每个实例或堆叠带“不可存入原因”枚举（穿戴中、托管、任务占用、风险锁定、冻结、角色绑定不能进账号仓库），按目标仓库区分
-    - [ ] 属性明细视图：每项当前值、上限、来源拆分（基础、装备、功法、兽魂、境界等），本人请求与变化时下发
-    - [ ] 商店补充（ISS-240–243）：回购条目的阻止原因与“列表将满”标记；限购周期字段（日、周、永久等）；商品的购买后去向（背包、奖励暂存等）；货币字段可表达多币种（P2 只有灵石时注释写明，未知币种客户端显示“暂不支持”）
-    - [ ] 明确并用契约测试锁定：任何终态结果（含不带视图的 REJECTED、FAILED_FINAL）都清除对应待处理标记（ISS-244）
+    - [x] 资产视图里每个实例或堆叠带“不可存入原因”枚举（穿戴中、托管、任务占用、风险锁定、冻结、角色绑定不能进账号仓库），按目标仓库区分
+    - [x] 属性明细视图：每项当前值、上限、来源拆分（基础、装备、功法、兽魂、境界等），本人请求与变化时下发
+    - [x] 商店补充（ISS-240–243）：回购条目的阻止原因与“列表将满”标记；限购周期字段（日、周、永久等）；商品的购买后去向（背包、奖励暂存等）；货币字段可表达多币种（P2 只有灵石时注释写明，未知币种客户端显示“暂不支持”）
+    - [x] 明确并用契约测试锁定：任何终态结果（含不带视图的 REJECTED、FAILED_FINAL）都清除对应待处理标记（ISS-244）
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求；不改 `web/` 业务代码
 
 ## 阶段门禁
@@ -250,3 +250,4 @@
 | 2026-12-02 | P2-S03 落地：表结构草案与迁移编号写入 `server/internal/persist/README.md`§8（00007–00031）。关键约束由本任务直接落迁移：00007 `accounts.is_test`（代 P2-B17，排在全部资产表之前）、00008 `asset_requests`（主键 `(character_id, request_id, sub_key)`，拾取逐件一条；只存 `SUCCESS`/`REJECTED`/`FAILED_FINAL`）、00009 `containers`、00010 `items`（实例与堆叠批次共表，位置只在这一行；CHECK 与组合外键挡住“两个位置”“别人的容器”“一格两件”；`test_marked` 由来源分类生成）、00011 `wallets`（`balance >= 0`）、00012 `wallet_entries`（`(business_type, business_id, leg)` 唯一，只追加）、00013 `kill_settlements`（`death_event_id` 主键，只追加）。其余 18 张表为草案，由 B 线按编号落地；编号按依赖排，先合入者取下一个空号并顺延 | P2-S03；`05_technology/02`§2–§5；`request_id` 作用域取角色（不同角色同名互不影响） | P2-B01、B02、B03、B06、B09–B17；P2-A09（技能装配表由 B 线代建）；P2-S06（测试标记列） |
 | 2026-12-02 | P2-S02 配置 Schema 增量落地（不加正式数据）：新表 `item/item_templates`（填骨架）、`npc/recall_rules`、`quest/tutorial_flows`、`quest/tutorial_steps`、`realm/temp_breakthrough`、`world/landmarks`、`world/hazard_zones`，`world/portals`、`quest/objectives`、`quest/dialogue_refs`、`ux/settings` 由骨架填成；`npcs`（站位改 `map_id`＋`stand_marker_id`，删 `position`）、`shops`（`type`、`state_requirements` 改封闭清单，SHOP 必带 `purchase_undo_window_ms_ref`）、`offers`（加 `offer_version`、`limit_scope`、`buyback_eligible`，`binding`、`reset` 改枚举，限购与重置联动）、`transport`（加 `requires_landmark_id`、`r_source`、`fee_waived_for`，`spawn_id` 改点位 ID）、`quests`（`type` 改枚举、加 `repeat`）、`reward_bundles`（`item_grants`、`choice_groups` 定结构，加 `equipment_grants`、`entitlements`）、`inventory_rules`（加必填 `buyback_overflow_policy=EVICT_OLDEST`）、`loot_profiles`（加三个可选字段）、地图源 `slow_zones`；`check_targets.yaml` 加 `unlock_ids`、`counts.dialogue_max_screens`；新校验 `CFG-X-UNLOCK-IDS`、`CFG-X-DIALOGUE`、`CFG-X-TUTORIAL`、`CFG-X-SETTINGS`、`CFG-X-HAZARD`、`CFG-X-PORTAL`。字段名与取值码多为草案，登记 ISS-222–224；`data/README.md` 加“P2 增量”一节。地图烘焙尚不带出 `slow_zones`（见 ISS-224，D 线 P2 地图任务） | P2-S02；DEC-2026-155、157、158、160；ISS-181、189、193、196、212 | P2-D（录入）、P2-A（商店、传送、回城、教学服务读这些字段）、P2-B（任务、奖励）、P2-C（HUD 元素表同步，见 `C.md`） || 2026-12-02（草稿，P1 门禁后合入） | PC 尺寸结转：P2-C 的设置页摇杆选项与移动端抽屉标“移到 P9”，验收尺寸改 1920×1080 与最小 1280×720；P9 新增 P9-C16 汇总手机专属项 | DEC-2026-146、DEC-2026-152 | P2-C（装备详情、设置）；P9-C16 |
 | 2026-12-02 | P2-B01 落地迁移 00014 `equipment_instances`、00015 `item_events`，与 `persist/README.md`§8.10.1–§8.10.2 草案的差别：`equipment_instances` 加 `kind` 列与组合外键 `(item_id, kind) → items`（`items` 加唯一 `(item_id, kind)`），堆叠挂不上装备行；`item_events` 加“CREATED 恰无来处”等 CHECK；`items` 加终态守卫触发器（已消耗、已销毁的行不能再 UPDATE）。实例根事件 ID 暂定 `<kind>:<ref>`，kind 取 drop、quest、reward、shop、craft、activity、compensation、migration、gm、test（ISS-231） | 数据库层独立保证“装备行只属于装备实例”与 §3 不变量 2；根事件格式待 P2-S05 定死亡事件 ID | P2-B03、B05、B06、B10、B14 |
+| 2026-12-02 | P2-S07c 协议增量落地（只增不改，不加错误码）：①ISS-228 `ItemInstanceView.store_blocks = 28`、`StackView.store_blocks = 14`（`StoreBlock{target, reason}`，`StoreBlockReason`：穿戴中、托管、任务占用、风险锁定、冻结、角色绑定不能进账号仓库，按目标仓库各一条，没有条目就是可存）；②ISS-229 属性明细：`Envelope.attribute_detail_request = 114`、`attribute_detail_view = 207`（`AttributeDetail` 含有效值、可选永久上限与战斗上限、溢出、来源拆分 `AttributeSource`，分组 `AttributeSourceGroup`；订阅后每次属性重算随 `AttributesSync` 推送整份）；③ISS-240–243 商店：`BuybackEntry.buyable/block_error_code`、`BuybackView.near_full`、`ShopOffer.limit_period`（`LimitPeriod`）、`ShopOffer.destination`（`PurchaseDestination`）、币种口径写进 `ShopOffer` 注释（`currency_id` 字符串可表达多币种，P2 只有灵石，未知币种显示“暂不支持”）；④ISS-244 清除待处理标记：终态结果（SUCCESS、REJECTED、FAILED_RETRYABLE、FAILED_FINAL）的 `views` 必带，`views.pending_cleared` 必含本 request_id（无其他视图时也给只含它的 views），UNKNOWN 不清除；客户端只按 `pending_cleared` 清除，前端兜底可去掉；契约测试锁定注释。`published.txt` 追加 | P2-S07c；DEC-2026-165④；ISS-228、229、240–244 | P2-C03、P2-C05、P2-C07；P2-B01、B02、B05、B03（结果必带 views）、A 线属性重算（属性明细）；字段一览见 `C.md` 他方请求 |
