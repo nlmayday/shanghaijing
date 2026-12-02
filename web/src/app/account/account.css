@@ -273,19 +273,26 @@
 }
 
 .acct-group .acct-brand {
-  position: static;
+  position: relative;
   transform: none;
 }
 
-/* 标志图（UI_LOGO_DEFAULT_EMBLEM_V002）：图没到时只显示金色字；图到了盖掉金色字（标题保留给读屏）。 */
+/*
+ * 标志图（UI_LOGO_DEFAULT_EMBLEM_V002）：标志区始终按图的尺寸（宽 × 1600:640）预留，图没到时在同一块里居中显示金色字，
+ * 图到了盖掉金色字（标题保留给读屏）。不再因为图晚到而撑高整组、把面板挤出屏幕（2026-12-02 部署后 1280×720 面板出底）。
+ */
 .acct-brand__logo {
-  display: none;
+  display: block;
   width: var(--px-login-logo);
   aspect-ratio: 1600 / 640;
 }
 
-.acct-brand__logo[data-asset-state="ready"] {
-  display: block;
+.acct-group .acct-brand .acct-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .acct-brand:has(.acct-brand__logo[data-asset-state="ready"]) .acct-title {

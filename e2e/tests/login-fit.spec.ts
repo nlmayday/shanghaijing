@@ -43,7 +43,7 @@ for (const size of SIZES) {
     await expect(page.locator(".acct-card")).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(300);
     const card = await box(page, ".acct-card");
-    const brand = await box(page, ".acct-title");
+    const brand = await box(page, ".acct-brand__logo");
     expect(card.top, "面板上边").toBeGreaterThanOrEqual(0);
     expect(card.left, "面板左边").toBeGreaterThanOrEqual(0);
     expect(size.height - (card.top + card.height), `面板离底边（面板 ${JSON.stringify(card)}）`).toBeGreaterThanOrEqual(MIN_BOTTOM_GAP);
@@ -57,7 +57,7 @@ test("登录页 1920×1080：标志宽约 640，面板与标志作为一组竖�
   await page.goto("/#/dev/screens?s=login");
   await expect(page.locator(".acct-card")).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(300);
-  const brand = await box(page, ".acct-title");
+  const brand = await box(page, ".acct-brand__logo");
   const card = await box(page, ".acct-card");
   expect(brand.width, "标志宽").toBeGreaterThanOrEqual(600);
   expect(brand.width, "标志宽").toBeLessThanOrEqual(680);
