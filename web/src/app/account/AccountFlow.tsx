@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { prefetchRosterBackdrop } from "./KeyArtBackdrop";
 import type { AccountStore } from "../../state/account";
 import type { UiTelemetry } from "../../telemetry/ui-events";
 import { LoginScreen } from "./LoginScreen";
@@ -61,7 +62,7 @@ export function AccountFlow(props: AccountFlowProps): ReactElement {
   if (step.step !== "passed") {
     content = <StartupCheckView state={step} onRetry={() => void check()} onReload={props.onReload ?? reloadPage} />;
   } else if (session.status === "anonymous") {
-    content = <LoginScreen store={store} telemetry={telemetry} now={now} />;
+    content = <LoginScreen store={store} telemetry={telemetry} now={now} prefetch={prefetchRosterBackdrop} />;
   } else {
     content = children;
   }
