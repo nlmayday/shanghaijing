@@ -73,6 +73,21 @@ describe("按钮五态", () => {
     expect(button().getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("待填写（可预期的未就绪，例如还没填完、还没选角色）：仍是禁用、提示在按钮下方，但标为 awaiting（保持外形、只降亮度）", () => {
+    const onPress = vi.fn();
+    const { button } = renderButton({ label: "进入游戏", state: "disabled", disabledReason: "请先填写账号名和密码", awaiting: true, size: "hero", onPress });
+    fireEvent.click(button());
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    expect(button().dataset["awaiting"]).toBe("true");
+    expect(screen.getByText("请先填写账号名和密码")).toBeTruthy();
+  });
+
+  it("真正不可用（维护、版本不符、服务端拒绝）不标 awaiting，用参考单的禁用样式", () => {
+    const { button } = renderButton({ label: "进入游戏", state: "disabled", disabledReason: "服务器维护中", size: "hero", onPress: vi.fn() });
+    expect(button().dataset["awaiting"]).toBeUndefined();
+  });
+
   it("禁用状态没有原因时类型检查不过", () => {
     const onPress = vi.fn();
     // @ts-expect-error disabled 必须带 disabledReason

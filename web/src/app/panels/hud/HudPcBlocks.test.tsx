@@ -7,7 +7,7 @@ import { Icon } from "../../../ui/Icon";
 import { ChatBox } from "./ChatBox";
 import type { HudChatMessage } from "./chat-types";
 import { ExpBar } from "./ExpBar";
-import { arcValueSize, ResourceArc } from "./ResourceArc";
+import { arcNumberText, arcValueSize, ResourceArc } from "./ResourceArc";
 import { SkillBar } from "./SkillBar";
 import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill } from "./skill-types";
 import { SystemButtons } from "./SystemButtons";
@@ -152,12 +152,22 @@ describe("月弧资源槽", () => {
 });
 
 describe("月弧数值按位数分档缩小字号（不伸出弧槽）", () => {
-  it("三四位用正常字号，五位缩小一档，六位及以上再缩一档", () => {
+  it("三四位用正常字号；五位缩小一档（12 号）；六位及以上换成“万”单位后按显示的字数定档", () => {
     expect(arcValueSize(120, 120)).toBe("normal");
     expect(arcValueSize(9999, 9999)).toBe("normal");
     expect(arcValueSize(27640, 27640)).toBe("small");
     expect(arcValueSize(800, 27640)).toBe("small");
-    expect(arcValueSize(123456, 123456)).toBe("tiny");
+    expect(arcValueSize(123456, 123456)).toBe("small");
+  });
+
+  it("六位及以上以“万”为单位：保留一位小数、向下取整，当前值与上限分别换算（总指挥 2026-12-02 裁决）", () => {
+    expect(arcNumberText(99999)).toBe("99999");
+    expect(arcNumberText(100000)).toBe(th("loc.ui.hud.arc.wan", { n: "10" }));
+    expect(arcNumberText(123456)).toBe(th("loc.ui.hud.arc.wan", { n: "12.3" }));
+    expect(arcNumberText(129999)).toBe(th("loc.ui.hud.arc.wan", { n: "12.9" }));
+    render(<ResourceArc kind="hp" value={80000} max={123456} side="left" />);
+    expect(screen.getByTestId("hud-arc-hp-value").textContent).toBe("80000");
+    expect(screen.getByTestId("hud-arc-hp-max").textContent).toBe(th("loc.ui.hud.arc.wan", { n: "12.3" }));
   });
 
   it("27640/27640 用缩小档渲染", () => {

@@ -159,6 +159,8 @@ describe("选角屏上的删除与恢复入口", () => {
     const c2 = screen.getByTestId("role-card-c2");
     fireEvent.click(c2);
     expect(screen.getByRole("button", { name: t("loc.ui.role.enter") }).getAttribute("aria-disabled")).toBe("true");
+    // 回收期角色不能进入是真正不可用：参考单禁用样式，不是待填写态。
+    expect(screen.getByRole("button", { name: t("loc.ui.role.enter") }).dataset["awaiting"]).toBeUndefined();
     expect(screen.getByText(trd("loc.ui.role_del.enter_blocked"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: trd("loc.ui.role_del.open") })).toBeNull();
     expect(within(c2).getByTestId("role-recycle-c2")).toBeTruthy();

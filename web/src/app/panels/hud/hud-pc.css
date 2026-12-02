@@ -169,6 +169,12 @@
   margin: 0;
 }
 
+/* 增益图标约 28 像素（1920 宽，19 单位）。 */
+.hud-buffs .hud-status {
+  width: calc(19 * var(--u));
+  height: calc(19 * var(--u));
+}
+
 /* —— 目标框：自身框的缩小版（同一套面板：深青底、细金边、青玉内线；小圆头像、名字与层级、一条带数值的血条） —— */
 .hud-target:not(.hud-target--empty) {
   flex-direction: row;
@@ -386,16 +392,12 @@
   color: var(--c-text-dim);
 }
 
-/* 位数多时缩小字号（分档见 ResourceArc.tsx 的 arcValueSize），保证不伸出弧槽。 */
+/* 五个字及以上缩小一档（分档见 ResourceArc.tsx 的 arcValueSize；六位及以上已换成“万”显示），保证不伸出弧槽。 */
 .hud-arc[data-size="small"] .hud-arc__value,
 .hud-arc[data-size="small"] .hud-arc__max {
   font-size: calc(12 * var(--u) * var(--font-scale));
 }
 
-.hud-arc[data-size="tiny"] .hud-arc__value,
-.hud-arc[data-size="tiny"] .hud-arc__max {
-  font-size: calc(10 * var(--u) * var(--font-scale));
-}
 
 /* —— 技能底座：SVG 画外形（两端外鼓的月弧侧边、上缘中间略高的弧形与金线），见 DockShape.tsx —— */
 .hud-dock {

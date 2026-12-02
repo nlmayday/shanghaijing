@@ -241,6 +241,7 @@ describe("readHudView：目标框", () => {
       kind: "monster",
       name: "",
       templateId: "m101",
+      classId: "",
       hp: 60,
       hpMax: 100,
       shield: 4,

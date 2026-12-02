@@ -83,9 +83,10 @@ function Showcase({ classId }: { readonly classId: string | null }): ReactElemen
   );
 }
 
-function submitReason(name: string, classId: string | null): string | null {
-  if (classId === null) return t("loc.ui.role.need_class");
-  if (name.length === 0) return t("loc.ui.role.need_name");
+/** 不能提交的原因；awaiting：还没输名字这种可预期的未就绪（待填写态），没有开放门派是真正不可用。 */
+function submitReason(name: string, classId: string | null): { readonly text: string; readonly awaiting: boolean } | null {
+  if (classId === null) return { text: t("loc.ui.role.need_class"), awaiting: false };
+  if (name.length === 0) return { text: t("loc.ui.role.need_name"), awaiting: true };
   return null;
 }
 
@@ -132,7 +133,7 @@ function NamePanel({ name, pending, nameError, otherError, onChange, rng }: Name
 
 interface CreateButtonProps {
   readonly pending: boolean;
-  readonly reason: string | null;
+  readonly reason: { readonly text: string; readonly awaiting: boolean } | null;
   readonly onCreate: () => void;
 }
 
@@ -140,7 +141,7 @@ interface CreateButtonProps {
 function CreateButton({ pending, reason, onCreate }: CreateButtonProps): ReactElement {
   const hero = { size: "hero", hotkey: "Enter", label: t("loc.ui.role.create_submit"), onPress: onCreate } as const;
   if (pending) return <Button {...hero} state="pending" />;
-  if (reason !== null) return <Button {...hero} state="disabled" disabledReason={reason} />;
+  if (reason !== null) return <Button {...hero} state="disabled" awaiting={reason.awaiting} disabledReason={reason.text} />;
   return <Button {...hero} state="idle" />;
 }
 
@@ -166,12 +167,9 @@ export function CreateCharacterScreen(props: CreateCharacterScreenProps): ReactE
       <KeyArtBackdrop variant="dim" />
       <header className="role-screen__bar">
         <h1 className="role-screen__title">{t("loc.ui.role.create_title")}</h1>
-        <button type="button" className="role-screen__logout" aria-label={t("loc.ui.role.create_back")} onClick={props.onBack}>
-          {t("loc.ui.role.create_back")}
-          <kbd className="role-screen__key" aria-hidden="true">
-            Esc
-          </kbd>
-        </button>
+        <span className="role-screen__logout">
+          <Button state="idle" variant="secondary" label={t("loc.ui.role.create_back")} hotkey="Esc" onPress={() => props.onBack()} />
+        </span>
       </header>
       <div className="create-stage">
         <Frame as="aside" variant="glass" className="create-classes">

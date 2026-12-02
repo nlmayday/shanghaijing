@@ -1,3 +1,4 @@
+import { Button } from "../../ui/Button";
 import { ta } from "../../i18n/account";
 import { useState, type ReactElement } from "react";
 import { t } from "../../i18n";
@@ -28,9 +29,7 @@ function body(view: AnnouncementListView, openId: string | null, setOpenId: (id:
     return (
       <div className="notice-note notice-note--error" role="alert">
         <span>{ta("loc.ui.login.notice_error")}</span>
-        <button type="button" className="server-retry" onClick={onRetry}>
-          {t("loc.ui.common.retry")}
-        </button>
+        <Button state="idle" variant="secondary" label={t("loc.ui.common.retry")} onPress={() => onRetry()} />
       </div>
     );
   }

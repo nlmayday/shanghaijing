@@ -55,6 +55,7 @@ const TARGET: HudTarget = {
   kind: "monster",
   name: "",
   templateId: "m101",
+  classId: "",
   hp: 60,
   hpMax: 100,
   shield: 0,
@@ -139,6 +140,20 @@ describe("UI-HUD-001 自身状态", () => {
     expect(art?.getAttribute("data-asset-id")).toBe("CHR_QMJ_DEFAULT_PORTRAIT_V001");
     expect(art?.classList.contains("ui-art--face")).toBe(true);
     expect(avatar.querySelector(".hud-avatar__glyph")?.textContent).toBe("青");
+  });
+
+  it("目标头像：怪物用图鉴图取脸（MON_<模板>_DEFAULT_ART_V001，宽图取脸变体）；玩家用门派立绘；木桩用 CSS 兜底", () => {
+    const h = show({ ...READY, target: TARGET });
+    const art = (): Element | null => screen.getByTestId("hud-target").querySelector("[data-asset-id]");
+    expect(art()?.getAttribute("data-asset-id")).toBe("MON_M101_DEFAULT_ART_V001");
+    expect(art()?.classList.contains("ui-art--face")).toBe(true);
+    expect(art()?.classList.contains("ui-art--face-wide")).toBe(true);
+    h.set({ ...READY, target: { ...TARGET, kind: "player", name: "寒露", templateId: "", classId: "qmj" } });
+    h.tick(100);
+    expect(art()?.getAttribute("data-asset-id")).toBe("CHR_QMJ_DEFAULT_PORTRAIT_V001");
+    h.set({ ...READY, target: { ...TARGET, kind: "dummy", templateId: "" } });
+    h.tick(100);
+    expect(art()).toBeNull();
   });
 
   it("增益图标位：没有增益时不显示图标，但这一排的格子仍占着位置", () => {

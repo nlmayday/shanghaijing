@@ -30,6 +30,13 @@ describe("按钮四态（主、次、大号进入）", () => {
     expect(css).not.toMatch(/\.ui-button--primary\[data-state="disabled"\]/u);
   });
 
+  it("待填写态（awaiting）保持外形、只降亮度：不去饱和、不半透明（总指挥 2026-12-02 裁决）", () => {
+    const r = rule(css, '.ui-button[data-state="disabled"][data-awaiting="true"]');
+    expect(r).toMatch(/filter:\s*brightness\(0\.\d+\)/u);
+    expect(r).toMatch(/opacity:\s*1/u);
+    expect(r).not.toMatch(/saturate/u);
+  });
+
   it("次按钮 #1F2D2B 底、#9E7A43 描边", () => {
     const sec = rule(css, ".ui-button--secondary");
     expect(sec).toMatch(/background:\s*var\(--c-btn-secondary\)/u);

@@ -259,6 +259,19 @@ describe("登录页区服、公告与版本号", () => {
     expect(screen.getByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") }).textContent).toContain(ta("loc.ui.login.fake.server_1"));
   });
 
+  it("没填完账号密码：进入游戏是待填写态（保持外形只降亮度）；所选区服维护：真正禁用", () => {
+    const store = createAccountStore({ client: {} as unknown as AccountClient, now: () => 1000, newRequestId: () => "q" });
+    const { unmount } = render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} />);
+    expect(screen.getByRole("button", { name: t("loc.ui.login.submit_login") }).dataset["awaiting"]).toBe("true");
+    unmount();
+    const servers: ServerListView = { view: "ready", servers: [{ id: "m", name: "维护区", status: "maintenance", recommended: false }] };
+    render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} servers={servers} />);
+    fill("alice", PW);
+    const button = screen.getByRole("button", { name: t("loc.ui.login.submit_login") });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.dataset["awaiting"]).toBeUndefined();
+  });
+
   it("所选区服在维护：进入游戏禁用并说明，点击不登录", async () => {
     let logins = 0;
     const servers: ServerListView = { view: "ready", servers: [{ id: "m", name: "维护区", status: "maintenance", recommended: false }] };

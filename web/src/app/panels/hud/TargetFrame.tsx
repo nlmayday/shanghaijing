@@ -1,13 +1,39 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
+import { isResourceId, type ResourceId } from "../../../assets/manifest";
+import { ArtImage } from "../../../ui/ArtImage";
+import { sectArt } from "../roster/sect-art";
 import { HudBar } from "./HudBar";
 import { targetDisplayName } from "./hud-model";
 import type { HudIconRenderer, HudTarget } from "./hud-types";
 import { StatusIcons } from "./StatusIcons";
 
+function TargetArt({ target }: { readonly target: HudTarget }): ReactElement | null {
+  const art = targetArt(target);
+  if (art === null) return null;
+  return <ArtImage key={art.id} id={art.id} className={`hud-avatar__img ui-art--face${art.wide ? " ui-art--face-wide" : ""}`} />;
+}
+
 // 关系：怪物与木桩敌对；P1 玩家之间不可攻击（A 线目标合法性固定返回“玩家对玩家不可攻击”）。
 function relationOf(target: HudTarget): "hostile" | "unattackable" {
   return target.kind === "player" ? "unattackable" : "hostile";
+}
+
+/**
+ * 目标头像的图（按资源 ID 加载，不拼路径）：
+ * - 怪物：怪物图鉴图 MON_<模板 ID 去下划线大写>_DEFAULT_ART_V001（与怪物配置 asset_bundle_id 的 MON_<模板>_… 同一命名，客户端只拿得到模板 ID），
+ *   横幅构图，取脸用宽图变体；
+ * - 玩家：门派立绘（与自身框同一份 sect-art）；
+ * - 木桩等其他：没有图，显示首字的 CSS 兜底。
+ */
+function targetArt(target: HudTarget): { readonly id: ResourceId; readonly wide: boolean } | null {
+  if (target.kind === "player") {
+    const art = sectArt(target.classId);
+    return art === null ? null : { id: art.portrait, wide: false };
+  }
+  if (target.kind !== "monster" || target.templateId === "") return null;
+  const id = `MON_${target.templateId.replace(/_/gu, "").toUpperCase()}_DEFAULT_ART_V001`;
+  return isResourceId(id) ? { id, wide: true } : null;
 }
 
 // UI-HUD-002 目标信息（DEC-2026-167：自身框的缩小版，紧挨自身框右侧）：小圆头像、名称、层级、生命、距离。层级取服务端在外观里下发的 rank（DEC-2026-124③），玩家与木桩留空。
@@ -50,6 +76,7 @@ export function TargetFrame({
         <span className="hud-avatar__glyph" aria-hidden="true">
           {Array.from(name)[0] ?? ""}
         </span>
+        <TargetArt target={target} />
       </span>
       <div className="hud-target__main">
         <div className="hud-target__head">

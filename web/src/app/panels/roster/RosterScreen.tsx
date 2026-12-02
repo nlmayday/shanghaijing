@@ -92,7 +92,7 @@ function EnterButton({ selected, selectingId, recycling, failure, onEnter }: Pic
   const label = failure !== null ? t("loc.ui.role.recover") : t("loc.ui.role.enter");
   const hero = { size: "hero", hotkey: "Enter", label, onPress: onEnter } as const;
   if (selectingId !== null) return <Button {...hero} state="pending" />;
-  if (selected === null) return <Button {...hero} state="disabled" disabledReason={t("loc.ui.role.pick_hint")} />;
+  if (selected === null) return <Button {...hero} state="disabled" awaiting disabledReason={t("loc.ui.role.pick_hint")} />;
   if (recycling) return <Button {...hero} state="disabled" disabledReason={trd("loc.ui.role_del.enter_blocked")} />;
   return <Button {...hero} state="idle" />;
 }
@@ -133,12 +133,10 @@ function RosterFooter(p: FooterProps): ReactElement {
   return (
     <footer className="role-footer" data-testid="role-actions">
       <div className="role-footer__side">
-        <button type="button" className="role-screen__logout" aria-label={t("loc.ui.role.logout")} onClick={p.onLogout}>
-          {t("loc.ui.role.logout")}
-          <kbd className="role-screen__key" aria-hidden="true">
-            Esc
-          </kbd>
-        </button>
+        {/* 外层类名留给端到端测试量宽度；按钮本身是通用次按钮。 */}
+        <span className="role-screen__logout">
+          <Button state="idle" variant="secondary" label={t("loc.ui.role.logout")} hotkey="Esc" onPress={() => p.onLogout()} />
+        </span>
       </div>
       <div className="role-footer__center">
         {p.failure !== null ? (

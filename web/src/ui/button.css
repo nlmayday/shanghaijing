@@ -171,3 +171,11 @@
   letter-spacing: 0;
   opacity: 0.7;
 }
+
+/* 待填写态（awaiting）：可预期的未就绪（还没填完、还没选角色），保持外形只降亮度，原因在按钮下方。 */
+.ui-button[data-state="disabled"][data-awaiting="true"],
+.ui-button[data-state="disabled"][data-awaiting="true"]:hover,
+.ui-button[data-state="disabled"][data-awaiting="true"]:active {
+  filter: brightness(0.62);
+  opacity: 1;
+}

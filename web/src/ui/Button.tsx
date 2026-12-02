@@ -25,7 +25,15 @@ export type ButtonProps = ButtonBase &
   (
     | { readonly state: "idle" | "pending" | "success" }
     | { readonly state: "error"; readonly errorText: string }
-    | { readonly state: "disabled"; readonly disabledReason: string }
+    | {
+        readonly state: "disabled";
+        readonly disabledReason: string;
+        /**
+         * 待填写：可预期的未就绪（还没填完、还没选角色）。仍是禁用、原因在按钮下方，但保持外形只降亮度；
+         * 真正不可用（维护、版本不符、服务端拒绝）不给它，用参考单的禁用样式（总指挥 2026-12-02 裁决）。
+         */
+        readonly awaiting?: boolean;
+      }
   );
 
 export function Button(props: ButtonProps): ReactElement {
@@ -58,6 +66,7 @@ export function Button(props: ButtonProps): ReactElement {
         className={`ui-button ui-button--${variant}${size === "combat" ? " ui-button--combat" : ""}${size === "hero" ? " ui-button--hero" : ""}`}
         aria-label={props.hotkey !== undefined ? label : undefined}
         data-state={state}
+        data-awaiting={props.state === "disabled" && props.awaiting === true ? true : undefined}
         data-request-id={requestId.current ?? undefined}
         aria-busy={state === "pending"}
         aria-disabled={state === "disabled" || state === "pending"}

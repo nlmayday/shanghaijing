@@ -149,23 +149,6 @@
   color: var(--c-danger);
 }
 
-.server-retry {
-  align-self: flex-start;
-  min-height: var(--touch-min);
-  padding: 0 var(--sp-4);
-  border: var(--border-hairline) solid var(--c-gold-line);
-  border-radius: var(--r-md);
-  background: var(--grad-secondary);
-  color: var(--c-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.server-retry:hover {
-  border-color: var(--c-gold);
-  background: var(--grad-secondary-hover);
-}
-
 /* —— 公告栏：面板底部的标题列表，点开看正文 —— */
 .notice-board {
   display: flex;
