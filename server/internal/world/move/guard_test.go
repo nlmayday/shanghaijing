@@ -286,3 +286,24 @@ func TestGuardAdoptsTurnPoint(t *testing.T) {
 		t.Errorf("turn 3 m off the path: %+v", v)
 	}
 }
+
+// DRIFT 4.4 m (WASD 来回走): a stop adopted 0.5 m back on the path, the
+// server standing there, then a start whose claim is 0.1 m on. The claim
+// also lies on the 0.5 m the server overshot before the stop, but that leg
+// was left: the rewind is measured from the adopted stop on, where the
+// server stood still until now, so it is 0. Taking it from the overshoot
+// counted the standstill as walking time and put the server ahead by it,
+// more with every stop and start, until past lag_threshold_ms nothing was
+// adopted any more and the next turn drifted.
+func TestGuardRestartAfterStopRewindsNothing(t *testing.T) {
+	g, r := walked(t)
+	if v := g.Check(r, 1550, speed, east(7500), east(7000), true, open); !v.Adopt || v.Rewind != 100 {
+		t.Fatalf("stop: %+v", v)
+	}
+	for now := num.Millis(1550); now <= 2000; now += 50 {
+		g.Record(east(7000), now)
+	}
+	if v := g.Check(r, 2050, speed, east(7000), east(7100), true, open); !v.Adopt || v.Rewind != 0 || v.Reason != 0 {
+		t.Fatalf("start after the stop: %+v, want adopted with no rewind", v)
+	}
+}
