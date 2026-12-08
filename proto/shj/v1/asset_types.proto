@@ -9,9 +9,11 @@ package shj.v1;
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
-// 资产命令的操作种类（05_technology/02 §2 的 operation）。除 PICKUP 外，每个值在
+// 资产命令的操作种类（05_technology/02 §2 的 operation）。除 PICKUP 与服务端内部命令外，每个值在
 // AssetCommand.body 里有一个同名（小写）字段，契约测试检查一一对应。
 // PICKUP 的请求走世界上行 PickupRequest（拾取限流桶），结果同样以 AssetCommandResult 回来。
+// 服务端内部命令（GM_GRANT）没有 AssetCommand.body：只由服务端组装，客户端提交该操作一律
+// FAILED_FINAL INVALID_ARGUMENT。
 enum AssetOperation {
   ASSET_OPERATION_UNSPECIFIED = 0;
   ASSET_OPERATION_PICKUP = 1;
@@ -42,6 +44,9 @@ enum AssetOperation {
   ASSET_OPERATION_SKILL_LOADOUT_SET = 26;
   ASSET_OPERATION_SETTINGS_WRITE = 27;
   ASSET_OPERATION_TUTORIAL_SKIP = 28;
+  // GM 测试发放（P2-S06）：经 GM 调试接口 GrantTestItems 由服务端组装，来源分类 TEST，
+  // 只发给测试账号的角色（P2-B17）。服务端内部命令，没有 AssetCommand.body。
+  ASSET_OPERATION_GM_GRANT = 29;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，

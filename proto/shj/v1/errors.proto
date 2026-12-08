@@ -357,6 +357,9 @@ enum ErrorCode {
   ERROR_CODE_GM_VALUE_OUT_OF_RANGE = 3005;
   // 怪物模板、技能或功法 ID 在当前配置里不存在。资产：不变。
   ERROR_CODE_GM_CONFIG_ID_UNKNOWN = 3006;
+  // GM 测试发放的目标角色不属于测试账号（accounts.is_test 为假；P2-S06、P2-B17）：GM 与测试资产
+  // 只发给测试账号。与 TEST_ACCOUNT（所有者是测试账号而被交易类入口拒绝）方向相反，故另立一码。资产：不变。
+  ERROR_CODE_GM_NOT_TEST_ACCOUNT = 3007;
 }
 
 // 错误应答。WebSocket 上作为 Envelope 负载；HTTP 接口（账号、GM、工作台）作为错误响应体。

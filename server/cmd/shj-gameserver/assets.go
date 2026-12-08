@@ -37,6 +37,9 @@ type assetKernel struct {
 	// pool runs the map loops' asset requests (P2-B04); world is its port.
 	pool  *commitpool.Pool
 	world worldAssets
+	// backfill and decorate are shared with the GM test grant (P2-S06).
+	backfill *assetinit.Backfill
+	decorate func(*pb.AssetViewSync)
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -49,6 +52,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err != nil {
 		return nil, err
 	}
+	if err := registerGrant(k.registry, p, pool, logger); err != nil {
+		return nil, err
+	}
 	if k.exec, err = tx.NewExecutor(tx.Deps{Store: k.store, Registry: k.registry, Clock: clk, IDs: ids,
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
@@ -57,11 +63,11 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	pc := p.assetTx
+	k.backfill = assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets()))
+	k.decorate = decorator(inventory.BindCatalog(p.snap, p.inventory), logger)
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
-		Views: assetview.New(pool), Scopes: k.registry, Clock: clk,
-		Ensurer:  assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets())),
-		Decorate: decorator(inventory.BindCatalog(p.snap, p.inventory), logger)}); err != nil {
+		Views: assetview.New(pool), Scopes: k.registry, Clock: clk, Ensurer: k.backfill, Decorate: k.decorate}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}

@@ -142,6 +142,14 @@
     - [ ] 测试标记的约束：带标记的实例不能卖给 NPC，后续阶段不能进市场、交易和合成
     - [ ] 账号级测试标记（P2-B17，DEC-2026-151①）：错误码清单加 `TEST_ACCOUNT`；GM 接口增加置位与清除账号 `is_test`（D 线实现）
   - 完成标准：接口空实现可编译；测试标记列在 P2-S03 的实例表草案里
+  - 进展（2026-12-08，总指挥排期“先发堆叠、发装备”，供前端给测试角色发物品截背包图）：
+    - [x] 发放接口 `GrantTestItems`（GM 调试端口 `POST /shj.v1.GmDebugService/GrantTestItems`，`SHJ_GM_KEY` 鉴权，写 `ops.action.executed`；玩家端口无此路由，404；正式环境与 GM 调试关闭时不装配）
+    - [x] 发堆叠：`item/item_templates` 模板 + 数量，按单格上限拆格，可指定首格；任务道具（`container: QUEST`）拒绝；模板 `bound_policy: CHARACTER_ON_ACQUIRE` 或请求 `bound` 时绑定角色
+    - [x] 发装备：`item/equipment_templates` 模板 + 品阶（按配置校验），可选物品等级、资质、词条、格子；不给时用 `RNG_GEN` 按生成规则抽，给了按工作台同一路径重建并重跑超预算处理；只存生成输入；品质配置 `natural_source_rule: DROP_ONLY` 的品质（仙品、神品）一律拒绝 `GM_VALUE_OUT_OF_RANGE`（总指挥 2026-12-08 裁决，测试资产同样不能产出）
+    - [x] 走资产内核正式命令 `ASSET_OPERATION_GM_GRANT`（仅服务端构造，客户端提交按非法参数拒绝）：一个请求一个事务，`request_id` 幂等，每件写 `CREATED` 台账与 `asset.instance.created`；来源分类 `TEST`，`items.test_marked` 置位；不经击杀结算
+    - [x] 只发给 `is_test` 账号的角色，否则 `GM_NOT_TEST_ACCOUNT`（3007，HTTP 403）；背包放不下整单拒绝 `BAG_FULL`，指定格被占或越界 `BAG_SLOT_INVALID`
+    - [x] 发放后对在线角色推一次背包视图刷新（`RefreshAssets`），回执 `view_refreshed`
+    - [ ] 未做：设境界节点、给修为、给灵石、掉落重复抽样、任务跳转；账号 `is_test` 置位与清除的 GM 接口（D 线）
 
 - [x] **P2-S07 协议增量补充：商店、传送目的地、物品对比、教学单项、自动拾取设置**（M；依赖 P2-S01；总指挥 2026-12-02）
   - 依据：`04_ux/02` UI-SHOP-001、UI-MAP-003、UI-EQP 对比一节、UI-SET-001；`02_requirements/15`§6.4；`02_requirements/24`§6.2；DEC-2026-155、157、158、160；P2-S01 交付说明里“本次未覆盖”一节

@@ -17,6 +17,7 @@ syntax = "proto3";
 
 package shj.v1;
 
+import "shj/v1/asset.proto";
 import "shj/v1/common_types.proto";
 import "shj/v1/world_combat.proto";
 
@@ -51,6 +52,8 @@ service GmDebugService {
   rpc SetSpawnTuning(SetSpawnTuningRequest) returns (SetSpawnTuningResponse);
   // 批量建压测机器人账号（DEC-2026-142①，ISS-166；只在 dev、test 装配）。
   rpc ProvisionBotAccounts(ProvisionBotAccountsRequest) returns (ProvisionBotAccountsResponse);
+  // 给测试账号的角色发堆叠物品与装备（P2-S06；来源分类 TEST，走资产内核正式命令）。
+  rpc GrantTestItems(GrantTestItemsRequest) returns (GrantTestItemsResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -352,4 +355,66 @@ message BotAccountResult {
 // 服务端 → 压测脚本（HTTP）：按请求顺序返回。
 message ProvisionBotAccountsResponse {
   repeated BotAccountResult results = 1;
+}
+
+// 一项要发的堆叠物品（材料、消耗品）。模板取 item/item_templates，只收进背包的模板
+// （container = BAG）；任务物不在本接口。
+message GrantStackSpec {
+  string template_id = 1;
+  // 总数量，至少 1；超过模板的单格上限（stack_limit_count）时自动分成多堆，每堆占一格。
+  int64 amount = 2;
+  // 第一堆放的背包格（从 0 起）；其余各堆与不给格位的项按空格从小到大放。
+  optional uint32 slot = 3;
+  // true 发成角色绑定；模板 bound_policy = CHARACTER_ON_ACQUIRE 的总是角色绑定。
+  bool bound = 4;
+}
+
+// 指定的一条词条：词条 ID 与档位（1 起），数值由公式库按装备节点算出，不由调用方给。
+message GrantAffixSpec {
+  string affix_id = 1;
+  uint32 tier = 2;
+}
+
+// 一件要发的装备。模板取 item/equipment_templates，品阶取 item/qualities。
+// 实例只存生成输入（docs/architecture/combat-and-items.md 规则 I1）。资质与词条不给时按
+// 生成规则用 RNG_GEN 抽取（生成事件为本次 GM 发放分配的新 ID，与自然掉落的事件不重合）；
+// 给了就按给定值，再照常做预算复核（超预算时按复核规则降档或去掉词条）。
+message GrantEquipmentSpec {
+  string template_id = 1;
+  string quality_id = 2;
+  // 装备等级；不给取模板所属境界第一个节点的第一级。必须落在模板所属境界内。
+  optional uint32 item_level = 3;
+  // 资质倍率，百万分比（1000000 = 1.00），必须是 100 的整数倍且落在资质区间表内。
+  optional int64 aptitude_micro = 4;
+  // 指定词条；为空时按生成规则抽取。
+  repeated GrantAffixSpec affixes = 5;
+  // 放的背包格（从 0 起）；不给按空格从小到大放。
+  optional uint32 slot = 6;
+  // true 发成角色绑定。
+  bool bound = 7;
+}
+
+// GM 页面或前端调试脚本 → 服务端（HTTP）：给一个角色发堆叠物品与装备（P2-S06）。
+// 只能发给测试账号（accounts.is_test，P2-B17）的角色，否则 GM_NOT_TEST_ACCOUNT（与交易类入口
+// 拒绝测试账号用的 TEST_ACCOUNT 方向相反）。
+// 走资产内核的正式命令 ASSET_OPERATION_GM_GRANT：整单一个事务，来源分类 TEST，实例带测试标记
+// （items.test_marked），每件写实例账本 CREATED 与 asset.instance.created；不经过击杀结算。
+// request_id 按 (character_id, request_id) 幂等：重发返回原结果，同一 request_id 换内容为
+// REQUEST_ID_REUSED。背包放不下整单拒绝（BAG_FULL），指定格越界、已占或重复为 BAG_SLOT_INVALID，
+// 模板或品阶不在配置里为 GM_CONFIG_ID_UNKNOWN，等级、资质、词条不合规为 GM_VALUE_OUT_OF_RANGE。
+// 品阶配置 natural_source_rule 为 DROP_ONLY（只来自野外掉落，如仙品、神品）的不发，同为 GM_VALUE_OUT_OF_RANGE。
+// 成功后若角色在线，服务端经被动入账刷新把新视图推给客户端。单次最多 64 项。
+message GrantTestItemsRequest {
+  string character_id = 1;
+  string request_id = 2;
+  repeated GrantStackSpec stacks = 3;
+  repeated GrantEquipmentSpec equipment = 4;
+}
+
+// 服务端 → 调用方（HTTP）：成功时的资产命令结果（含背包视图与到手清单 grants）。
+// 拒绝与失败以 HTTP 4xx/5xx 加 ErrorReply 返回，错误码即资产结果的错误码。
+message GrantTestItemsResponse {
+  AssetCommandResult result = 1;
+  // true：角色在线，已投递视图刷新；false：角色不在地图里，下次进图时读到新视图。
+  bool view_refreshed = 2;
 }

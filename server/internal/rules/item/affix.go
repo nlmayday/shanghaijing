@@ -193,6 +193,13 @@ func legalCandidates(p Params, slot build.SlotID, chosen, blocked []build.AffixI
 	return out
 }
 
+// AffixExcluded reports whether id may not join chosen on a piece of slot
+// under the exclusion groups (06_data/04 §6.3), the check generation applies
+// to every draw. Constructed instances (GM grants, P2-S06) use it too.
+func AffixExcluded(p Params, slot build.SlotID, chosen []build.AffixID, id build.AffixID) bool {
+	return p.excluded(slot, chosen, id)
+}
+
 func (p Params) excluded(slot build.SlotID, chosen []build.AffixID, id build.AffixID) bool {
 	for _, ex := range p.Exclusions {
 		if !slices.Contains(ex.Members, id) || slices.Contains(ex.CoexistOnly, slot) {

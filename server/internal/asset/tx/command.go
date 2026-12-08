@@ -93,9 +93,12 @@ type Command struct {
 	ConfigHashSeen string // empty: the client did not state one
 	TargetIDs      []int64
 	Body           *pb.AssetCommand // nil for server-built commands
-	SubmittedAt    time.Time
-	Tick           uint64 // server tick of receipt (NFR-OBS-006)
-	TraceID        string
+	// Payload is the body of a server-built command (NewServerCommand; GM
+	// grant), never set from a client message. Its hash is the request hash.
+	Payload     proto.Message
+	SubmittedAt time.Time
+	Tick        uint64 // server tick of receipt (NFR-OBS-006)
+	TraceID     string
 	// Reserved are the amounts, by currency ID, the initiator's other
 	// in-flight commands hold in the map loop (05_technology/02 §1.1
 	// reserved_amount): a debit handler checks balance − Reserved ≥ its
@@ -136,6 +139,28 @@ func FromProto(scope Scope, actor, account int64, c *pb.AssetCommand, submitted 
 			return cmd, cmd.Malformed
 		}
 		cmd.TargetIDs = append(cmd.TargetIDs, v)
+	}
+	return cmd, nil
+}
+
+// NewServerCommand builds a command the server assembles itself (P2-S06 GM
+// grant): no client body, the payload is handed to the handler as is and
+// its content hash is the request hash, so a resend with other content is
+// REQUEST_ID_REUSED like a client command.
+func NewServerCommand(scope Scope, actor, account int64, op pb.AssetOperation, requestID string, payload proto.Message,
+	submitted time.Time) (Command, error) {
+	if payload == nil {
+		return Command{}, fmt.Errorf("%w: server command without payload", ErrInvalid)
+	}
+	b, err := proto.MarshalOptions{Deterministic: true}.Marshal(payload)
+	if err != nil {
+		return Command{}, fmt.Errorf("tx: hash payload: %w", err)
+	}
+	sum := sha256.Sum256(b)
+	cmd := Command{Key: Key{Scope: scope, Actor: actor, RequestID: requestID}, Account: account, Operation: op,
+		RequestHash: hex.EncodeToString(sum[:]), Payload: payload, SubmittedAt: submitted}
+	if err := cmd.validate(); err != nil {
+		return Command{}, err
 	}
 	return cmd, nil
 }

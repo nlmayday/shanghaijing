@@ -259,22 +259,23 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00015 | `00015_item_events.sql` | `item_events`（实例事件账本）；`items` 终态守卫触发器 | P2-B01 | 已落地（§8.10.2） |
 | 00016 | `00016_account_asset_requests.sql` | `account_asset_requests`（账号级命令的请求结果） | P2-B03 | 已落地（§8.4.1） |
 | 00017 | `00017_wallet_entries_compensation.sql` | `wallet_entries` 加 `ticket_id`、`audit_ref` 与补偿约束 | P2-B03 | 已落地（§8.8） |
-| 00018 | `00018_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
-| 00019 | `00019_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
-| 00020 | `00020_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
-| 00021 | `00021_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
-| 00022 | `00022_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00023 | `00023_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
-| 00024 | `00024_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
-| 00025 | `00025_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
-| 00026 | `00026_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
-| 00027 | `00027_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00028 | `00028_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00029 | `00029_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00030 | `00030_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00031 | `00031_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00032 | `00032_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00033 | `00033_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00018 | `00018_asset_requests_gm_grant.sql` | `asset_requests`、`account_asset_requests` 的 `operation` 加 `GM_GRANT` | P2-S06 | 已落地（§8.4） |
+| 00019 | `00019_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
+| 00020 | `00020_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
+| 00021 | `00021_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
+| 00022 | `00022_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
+| 00023 | `00023_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00024 | `00024_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
+| 00025 | `00025_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
+| 00026 | `00026_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
+| 00027 | `00027_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
+| 00028 | `00028_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00029 | `00029_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00030 | `00030_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00031 | `00031_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00032 | `00032_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00033 | `00033_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00034 | `00034_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -295,7 +296,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `character_id` | `bigint NOT NULL REFERENCES characters` | 发起命令的角色 |
 | `request_id` | `text NOT NULL`，非空且不超过 128 字符 | 客户端请求 ID |
 | `sub_key` | `text NOT NULL DEFAULT ''` | 拾取逐件结果用掉落 ID（`PickupRequest.drop_ids` 每件一个事务，DEC-2026-160②）；其他命令为空串 |
-| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部 28 个值 | |
+| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06） | |
 | `request_hash` | `text NOT NULL` | 请求内容哈希：同一 `request_id` 内容不同回 `REQUEST_ID_REUSED` |
 | `status` | `text NOT NULL`，`CHECK IN ('SUCCESS','REJECTED','FAILED_FINAL')` | 只存最终结果。`FAILED_RETRYABLE` 只在未提交时返回、`UNKNOWN` 是调用方不知道，**两者都不落库**（约束挡住） |
 | `error_code` | `text NULL`，`CHECK ((status = 'SUCCESS') = (error_code IS NULL))` | `ErrorCode` 名 |
@@ -523,17 +524,17 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 一格一件 | `items (container_id, slot)`、`(container_id, equip_slot)` | 是 |
 | 一件地面掉落、一条回购各一个实例 | `items (location, location_ref_id) WHERE location IN ('GROUND','NPC_BUYBACK_ESCROW')` | 是 |
 | 余额不为负 | `wallets.balance >= 0`、分录 `balance_before/after >= 0` | 是（00011、00012） |
-| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00021 |
+| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00022 |
 | 同一 `request_id` 一条结果 | `asset_requests (character_id, request_id, sub_key)`；账号级 `account_asset_requests (account_id, request_id, sub_key)` | 是（00008、00016） |
 | 补偿分录带工单与审计 | `wallet_entries_compensation_audit` | 是（00017） |
 | 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
-| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00018、00019 |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00027 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00028 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00029 |
-| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00025 |
-| 界碑只发现一次 | `landmark_discoveries` 主键 | 00026 |
+| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00019、00020 |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00028 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00029 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00030 |
+| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00026 |
+| 界碑只发现一次 | `landmark_discoveries` 主键 | 00027 |
 
 ### 8.12 绝对到期时间戳列
 

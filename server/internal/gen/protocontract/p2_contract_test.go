@@ -102,9 +102,13 @@ func TestAssetResultValues(t *testing.T) {
 	}
 }
 
+// serverOnlyOperations are AssetOperation values the server builds itself and
+// no client sends, so they have no AssetCommand.body (P2-S06: GM_GRANT).
+var serverOnlyOperations = map[string]bool{"GM_GRANT": true}
+
 // Every AssetOperation value (except PICKUP, which travels as the world
-// uplink PickupRequest) has a body of the same name in AssetCommand.body, and
-// every body has an operation value.
+// uplink PickupRequest, and the server-only operations) has a body of the
+// same name in AssetCommand.body, and every body has an operation value.
 func TestAssetOperationMatchesBody(t *testing.T) {
 	ed := findEnum(t, "AssetOperation")
 	md := findMessage(t, "AssetCommand")
@@ -118,7 +122,7 @@ func TestAssetOperationMatchesBody(t *testing.T) {
 	ops := map[string]bool{}
 	for i := 0; i < ed.Values().Len(); i++ {
 		n := strings.TrimPrefix(string(ed.Values().Get(i).Name()), "ASSET_OPERATION_")
-		if n == "UNSPECIFIED" || n == "PICKUP" {
+		if n == "UNSPECIFIED" || n == "PICKUP" || serverOnlyOperations[n] {
 			continue
 		}
 		ops[strings.ToLower(n)] = true

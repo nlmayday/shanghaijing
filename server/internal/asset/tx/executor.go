@@ -132,6 +132,10 @@ func (e *Executor) admit(cmd Command) (Handler, Outcome, error) {
 	if !ok {
 		return Handler{}, FailFinal(pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED), nil
 	}
+	if h.ServerOnly && (cmd.Body != nil || cmd.Payload == nil) {
+		return Handler{}, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT),
+			fmt.Errorf("%w: %s is built by the server only", ErrInvalid, cmd.Operation)
+	}
 	if h.Scope != cmd.Scope || (!h.PerSubKey && cmd.SubKey != "") {
 		return Handler{}, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT),
 			fmt.Errorf("%w: %s is a %s command", ErrInvalid, cmd.Operation, h.Scope)
