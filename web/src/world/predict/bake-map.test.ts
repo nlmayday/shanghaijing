@@ -29,8 +29,8 @@ describe("烘焙产物读取", () => {
 
   it("读出地点标记（类型、位置、是否启用）与复活点（名称文案键可选）；没有这两项时为空（P2-C10 区域地图）", () => {
     expect(map.markers).toEqual([
-      { id: "extract_n", type: "EXTRACTION", xMm: 10000, yMm: 18000, enabled: true },
-      { id: "elite_e", type: "ELITE", xMm: 17000, yMm: 18000, enabled: false },
+      { id: "extract_n", type: "EXTRACTION", xMm: 10000, yMm: 18000, enabled: true, artId: null },
+      { id: "elite_e", type: "ELITE", xMm: 17000, yMm: 18000, enabled: false, artId: null },
     ]);
     expect(map.respawnPoints).toEqual([{ id: "respawn_camp", xMm: 4000, yMm: 2000, nameKey: null }]);
     const raw = readSampleJson("expected.bake.json") as Record<string, unknown>;
@@ -40,6 +40,13 @@ describe("烘焙产物读取", () => {
     const empty = parseBakedMap(bare);
     expect(empty.markers).toEqual([]);
     expect(empty.respawnPoints).toEqual([]);
+  });
+
+  // 地标的美术 ID 随烘焙标记下发（后端 9bef55df）：键 art_id，没有美术的标记不输出这个键。
+  it("标记的 art_id 读成 artId；没有这个键为 null", () => {
+    const raw = readSampleJson("expected.bake.json") as Record<string, unknown>;
+    const m = parseBakedMap({ ...raw, markers: [{ id: "lm", marker_type: "LANDMARK", x_mm: 1, y_mm: 2, enabled: true, art_id: "ENV_X_LANDMARK_V001" }, { id: "lm2", marker_type: "LANDMARK", x_mm: 3, y_mm: 4 }] });
+    expect(m.markers.map((x) => x.artId)).toEqual(["ENV_X_LANDMARK_V001", null]);
   });
 
   it("缺字段或类型不对时抛错并带上字段名", () => {

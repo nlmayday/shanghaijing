@@ -24,7 +24,7 @@ const bake: BakedMap = {
   safeZones: [{ id: "safe", shape: { kind: "circle", xMm: 4000, yMm: 4000, radiusMm: 3000 } }],
   spawnCircles: [],
   spawnPoints: [],
-  markers: [{ id: "gate_e", type: "GATE", xMm: 19500, yMm: 9000, enabled: false }],
+  markers: [{ id: "gate_e", type: "GATE", xMm: 19500, yMm: 9000, enabled: false, artId: null }],
   respawnPoints: [{ id: "r", xMm: 4000, yMm: 3000, nameKey: null }],
   ground: { defaultMaterial: "grass", areas: [], paths: [] },
 };

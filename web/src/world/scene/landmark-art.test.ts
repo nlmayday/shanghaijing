@@ -5,17 +5,18 @@ import { sortByFoot } from "../sorting";
 import type { BakedMarker } from "../predict/bake-types";
 import { type ArtFit, anchorFraction, artFootprint, artScale, boundsToSource, loadedScale, landmarkArtOf, opaqueBounds, planLandmarks, texPointToLogical } from "./landmark-art";
 
-const marker = (id: string, xM: number, yM: number, type = "LANDMARK"): BakedMarker => ({ id, type, xMm: xM * 1000, yMm: yM * 1000, enabled: false });
-const W01 = [
-  marker("lm_qh_duanwei", 70, 91),
-  marker("lm_qh_guci", 184, 148),
-  marker("lm_qh_huohuolin", 84, 150),
-  marker("lm_qh_liexi", 200, 54),
-  marker("lm_qh_lieying", 48, 72),
-  marker("lm_qh_dujietai", 36, 136),
-];
 const MOON = "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001";
 const CAMP = "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001";
+const marker = (id: string, xM: number, yM: number, type = "LANDMARK", artId: string | null = null): BakedMarker => ({ id, type, xMm: xM * 1000, yMm: yM * 1000, enabled: artId !== null, artId });
+// 与 w01 烘焙产物一致（后端 9bef55df）：只有古祠与旧营带 art_id。
+const W01 = [
+  marker("lm_qh_duanwei", 70, 91),
+  marker("lm_qh_guci", 184, 148, "LANDMARK", MOON),
+  marker("lm_qh_huohuolin", 84, 150),
+  marker("lm_qh_liexi", 200, 54),
+  marker("lm_qh_lieying", 48, 72, "LANDMARK", CAMP),
+  marker("lm_qh_dujietai", 36, 136),
+];
 const fitOf = (id: string): ArtFit => {
   const f = (config.landmarkArt.byResource as Record<string, { srcSizePx: number[]; anchorPx: number[]; srcPxPerM: number }>)[id];
   if (!f) throw new Error(`no fit for ${id}`);
@@ -27,6 +28,11 @@ describe("地标美术：标记到图的映射（只影响画面）", () => {
     expect(landmarkArtOf(W01[1] as BakedMarker)).toBe(MOON);
     expect(landmarkArtOf(W01[4] as BakedMarker)).toBe(CAMP);
     expect(landmarkArtOf(W01[0] as BakedMarker)).toBeNull();
+  });
+
+  it("只看烘焙标记的 artId，不再按标记 id 查客户端映射表", () => {
+    expect(landmarkArtOf(marker("lm_qh_guci", 184, 148))).toBeNull();
+    expect(landmarkArtOf(marker("lm_new", 1, 1, "LANDMARK", CAMP))).toBe(CAMP);
   });
 
   it("按标记坐标（毫米换米）生成节点，不管 enabled；没图的标记不生成节点", () => {

@@ -263,15 +263,39 @@
     "height": 9
   },
   "landmarkArt": {
-    "note": "地标美术（只影响画面，不进玩法配置）：markers 是烘焙地图里 LANDMARK 标记 id 到资源 ID 的临时映射（后端在 map.yaml 加 art_id 后改读标记自带的字段，只动 scene/landmark-art.ts 的 landmarkArtOf）；没列出的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
-    "markers": {
-      "lm_qh_guci": "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001",
-      "lm_qh_lieying": "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001"
-    },
+    "note": "地标美术（只影响画面，不进玩法配置）：画哪张图由烘焙地图里 LANDMARK 标记自带的 art_id 决定（后端 9bef55df，客户端在 scene/landmark-art.ts 的 landmarkArtOf 读），没有 art_id 的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
     "shadowAlpha": 0.4,
     "byResource": {
-      "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001": { "srcSizePx": [1536, 1024], "anchorPx": [768, 880], "srcPxPerM": 96, "shadowRadiiM": [4.6, 3.5] },
-      "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001": { "srcSizePx": [1536, 1024], "anchorPx": [768, 720], "srcPxPerM": 96, "shadowRadiiM": [5.6, 5] }
+      "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001": {
+        "srcSizePx": [
+          1536,
+          1024
+        ],
+        "anchorPx": [
+          768,
+          880
+        ],
+        "srcPxPerM": 96,
+        "shadowRadiiM": [
+          4.6,
+          3.5
+        ]
+      },
+      "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001": {
+        "srcSizePx": [
+          1536,
+          1024
+        ],
+        "anchorPx": [
+          768,
+          720
+        ],
+        "srcPxPerM": 96,
+        "shadowRadiiM": [
+          5.6,
+          5
+        ]
+      }
     }
   }
 }
