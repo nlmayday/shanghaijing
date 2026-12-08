@@ -183,7 +183,12 @@ type Entity struct {
 	// client.
 	Stats  attr.Snapshot
 	Action Action
-	Alive  bool
+	// SyncedFlags are the state flags (world/sync FlagBits) observers last
+	// heard, through the appearance or EntityFlagsChanged; FlagsSynced is
+	// false until the first look.
+	SyncedFlags uint8
+	FlagsSynced bool
+	Alive       bool
 	// Life is the death state machine's state; Death the latest death
 	// (P1-A15). Alive is false exactly when Life is not LifeAlive.
 	Life  LifeState

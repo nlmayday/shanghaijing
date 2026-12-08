@@ -79,8 +79,9 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 			Rank:               rankOf(e.Profile.Rank),
 			ArtId:              e.Profile.ArtID,
 			NpcId:              e.Profile.NPCID,
-			InSafeZone:         s.inSafeZone(e),
 		}
+		st.app.InSafeZone = s.inSafeZone(e)
+		st.app.Flags = FlagList(FlagBits(e, st.app.InSafeZone))
 		if e.Kind == entity.Player {
 			st.app.CharacterId = strconv.FormatInt(int64(e.Character), 10)
 		}
