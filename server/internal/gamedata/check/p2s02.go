@@ -27,7 +27,7 @@ const (
 	ExtraHazard = "CFG-X-HAZARD"
 	// ExtraPortal: arrival points of portals and teleport routes exist in
 	// the destination map source; a region exit's arrival point lies outside
-	// its counterpart exit's trigger circle (ISS-273⑤).
+	// every exit trigger circle of the destination map (ISS-273⑤).
 	ExtraPortal = "CFG-X-PORTAL"
 
 	// dialogueMaxScreens is the check_targets count naming the screen limit.
@@ -46,7 +46,7 @@ func p2s02Batch() []Check {
 			Level: LevelBlocking, Domains: []string{"ux"}, Run: checkSettings, Extra: true},
 		{ID: ExtraHazard, Title: "地形效果区的效果施加 SLOW 类别状态（P2-S02）",
 			Level: LevelBlocking, Domains: []string{"world", "skill"}, Run: checkHazards, Extra: true},
-		{ID: ExtraPortal, Title: "区域出口与传送路线的落点是目的地图源文件里的出生点（P2-S02）；区域出口的落点在对端出口触发圈外（ISS-273⑤）",
+		{ID: ExtraPortal, Title: "区域出口与传送路线的落点是目的地图源文件里的出生点（P2-S02）；区域出口的落点在目的地图所有出口的触发圈外（ISS-273⑤）",
 			Level: LevelBlocking, Run: checkPortals, Requires: requireMaps, Extra: true},
 	}
 }

@@ -463,10 +463,14 @@ func checkApprovals(row gamedata.Row, id gamedata.Identity) []Finding {
 
 // checkStatusStacks is CFG-X-STATUS-STACKS: every skill/status row with
 // stack_rule=LAYERS gives max_stacks. Rows whose source text has no limit
-// (Targets.StatusStackLimitPending, ISS-113) only warn.
+// (Targets.StatusStackLimitPending, ISS-113) only warn. A HIGHEST status may
+// not keep through a map change (highestKeep).
 func checkStatusStacks(c *Context) []Finding {
 	var out []Finding
 	for _, r := range c.rows("skill/status") {
+		if f, bad := highestKeep(r); bad {
+			out = append(out, f)
+		}
 		if str(r.Data, "stack_rule") != "LAYERS" {
 			continue
 		}
@@ -481,6 +485,22 @@ func checkStatusStacks(c *Context) []Finding {
 		out = append(out, f)
 	}
 	return out
+}
+
+// highestKeep refuses a HIGHEST status kept through a map change (ISS-273②,
+// 总指挥裁决 2026-12-08): the world keeps one instance per source but carries
+// only the effective one through a map change and the save, so until the
+// weaker ones are carried too no HIGHEST status may say KEEP.
+func highestKeep(r gamedata.Row) (Finding, bool) {
+	if str(r.Data, "stack_rule") != "HIGHEST" {
+		return Finding{}, false
+	}
+	dm, _ := r.Data["death_map_change"].(map[string]any)
+	if str(dm, "on_map_change") != "KEEP" {
+		return Finding{}, false
+	}
+	return fail(ExtraStatusStacks, r, "/death_map_change/on_map_change",
+		"HIGHEST status %s has on_map_change KEEP; the weaker sources' instances are not carried through a map change yet (ISS-273②)", rowID(r)), true
 }
 
 // checkMaxTargets is CFG-X-SKILL-MAX-TARGETS (DEC-2026-091): an area skill

@@ -90,6 +90,10 @@ type Cooldown struct {
 // Status is one saved status (world/combat/status Saved): its absolute
 // expiry (0: none), never the remaining time. FromSelf: the character
 // applied it itself (other sources are map-local and not kept).
+//
+// TODO(ISS-273②): 出现换图保留的 HIGHEST 状态时，较弱的实例也要随换图和存档带走
+// （world/combat/status Container.Held 现不导出；CFG-X-STATUS-STACKS 在此之前拒绝
+// HIGHEST 状态标换图保留）。
 type Status struct {
 	Status        string
 	Effect        string
