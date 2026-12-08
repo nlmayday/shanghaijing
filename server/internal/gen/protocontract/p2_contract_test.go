@@ -188,6 +188,8 @@ func TestP2KeyFields(t *testing.T) {
 		{"DeleteCharacterRequest", 4, "reverify_token", str, false},
 		// ISS-179: entity state flags (RETURNING).
 		{"EntityAppearance", 17, "flags", enum, true},
+		// Monster codex art resource ID (monster_templates.art_id).
+		{"EntityAppearance", 18, "art_id", str, false},
 		// FR-LOOT-002: ground drop protection and total expiry as absolute times.
 		{"GroundDrop", 7, "protected_until_unix_ms", i64, false},
 		{"GroundDrop", 8, "expires_at_unix_ms", i64, false},

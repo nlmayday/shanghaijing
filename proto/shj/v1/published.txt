@@ -1198,6 +1198,7 @@ F shj.v1.EntityAppearance 14 casting optional shj.v1.CastStarted -
 F shj.v1.EntityAppearance 15 in_safe_zone optional bool -
 F shj.v1.EntityAppearance 16 rank optional shj.v1.MonsterRank -
 F shj.v1.EntityAppearance 17 flags repeated shj.v1.EntityFlag -
+F shj.v1.EntityAppearance 18 art_id optional string -
 F shj.v1.EntityAppearance 2 character_id optional string -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -

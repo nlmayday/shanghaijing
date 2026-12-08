@@ -77,6 +77,7 @@ func (st *entState) appearance() *pb.EntityAppearance {
 			HpMax:              stat(e, attr.StatHPMax),
 			Casting:            CastStarted(e, st.at, false),
 			Rank:               rankOf(e.Profile.Rank),
+			ArtId:              e.Profile.ArtID,
 		}
 		if e.Kind == entity.Player {
 			st.app.CharacterId = strconv.FormatInt(int64(e.Character), 10)

@@ -96,6 +96,7 @@ func (w *world) add(k entity.Kind, c port.CharacterID, x, y int64) *entity.Entit
 		e.Profile = entity.Profile{Name: "p", ClassID: "sword"}
 	} else {
 		e.Template = "mob_a"
+		e.Profile = entity.Profile{ArtID: "MON_MOBA_DEFAULT_ART_V001"}
 	}
 	p, err := w.tab.Add(e)
 	if err != nil {
@@ -170,7 +171,7 @@ func TestFirstFrameIsSnapshot(t *testing.T) {
 	}
 	if v := snap.GetVisible(); len(v) != 1 || v[0].GetRef().GetEntityId() != uint64(mob.ID) ||
 		v[0].GetRef().GetKind() != pb.EntityKind_ENTITY_KIND_MONSTER || v[0].GetMove().GetPosition().GetXMm() != 110_000 ||
-		v[0].GetTemplateId() != "mob_a" || v[0].GetHpMax() != 1200 {
+		v[0].GetTemplateId() != "mob_a" || v[0].GetArtId() != "MON_MOBA_DEFAULT_ART_V001" || v[0].GetHpMax() != 1200 {
 		t.Fatalf("visible %v", snap.GetVisible())
 	}
 	if snap.GetMapId() != "w01" || snap.GetTickHz() != 20 || snap.GetServerTimeUnixMs() != int64(w.at) || snap.GetReason() != pb.SnapshotReason_SNAPSHOT_REASON_ENTER {

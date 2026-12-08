@@ -39,6 +39,9 @@ type Template struct {
 	Aggro, Leash num.Millimetres
 	// Skill is the first of skill_ids, the monster's attack (10 §4).
 	Skill build.SkillID
+	// ArtID is art_id, the codex art resource ID (EntityAppearance.art_id);
+	// empty when the row has none.
+	ArtID string
 }
 
 // TemplatesFrom parses monster_templates rows. The caller chooses the row
@@ -54,6 +57,7 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 		}
 		speed, _ := r["move_speed_mm_s"].(int64)
 		name, _ := r["display_name_key"].(string)
+		art, _ := r["art_id"].(string)
 		aggro, _ := r["aggro_m"].(int64)
 		leash, _ := r["leash_m"].(int64)
 		var skill build.SkillID
@@ -62,7 +66,7 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 			skill = build.SkillID(s)
 		}
 		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), MoveSpeed: speed,
-			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skill: skill}
+			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skill: skill, ArtID: art}
 	}
 	return out, nil
 }
