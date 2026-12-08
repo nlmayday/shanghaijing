@@ -21,7 +21,9 @@ describe("回城读条的 HUD 状态（P2-C10）", () => {
 
   it("回城与归营符读条：服务端时刻换成本地时刻", () => {
     expect(view({ channel: channel(ChannelKind.RECALL) })).toEqual({ state: "channeling", startedAtMs: 3_000, endsAtMs: 13_000 });
-    expect(view({ channel: channel(ChannelKind.CAMP_TALISMAN) })?.state).toBe("channeling");
+    expect(view({ channel: channel(ChannelKind.CAMP_TALISMAN) })).toEqual({ state: "channeling", startedAtMs: 3_000, endsAtMs: 13_000, via: "talisman" });
+    const end = { outcome: "interrupted", kind: ChannelKind.CAMP_TALISMAN, reason: ChannelInterruptReason.CANCEL, cooldownReadyAtUnixMs: 0, tick: TICK } as const;
+    expect(view({ lastChannelEnd: end })).toMatchObject({ state: "interrupted", reason: "cancel", via: "talisman" });
   });
 
   it("物品读条不占回城条", () => {

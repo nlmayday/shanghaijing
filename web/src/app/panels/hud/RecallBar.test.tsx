@@ -42,6 +42,17 @@ describe("回城读条（UI-HUD-007 回城部分）", () => {
     expect(bar().textContent).toBe("回城已取消：移动了");
   });
 
+  it("归营符读条（via talisman）：读条、取消、打断写“归营”", () => {
+    show({ state: "channeling", startedAtMs: NOW - 4000, endsAtMs: NOW + 6000, via: "talisman" });
+    expect(bar().textContent).toContain(th("loc.ui.hud.recall.talisman.channeling", { seconds: "6.0" }));
+    cleanup();
+    show({ state: "interrupted", reason: "cancel", cooldownEndsAtMs: 0, resumed: false, via: "talisman" });
+    expect(bar().textContent).toBe("归营已取消");
+    cleanup();
+    show({ state: "interrupted", reason: "damage", cooldownEndsAtMs: 0, resumed: false, via: "talisman" });
+    expect(bar().textContent).toBe("归营被打断：受到攻击");
+  });
+
   it("冷却中：只显示冷却剩余；冷却到期后不再显示", () => {
     show({ state: "cooldown", cooldownEndsAtMs: NOW + 5000 });
     expect(bar().textContent).toContain(th("loc.ui.hud.recall.cooldown", { seconds: 5 }));
