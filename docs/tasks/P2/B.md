@@ -126,12 +126,16 @@
       - 合并：超出单格上限的部分留在源堆叠；目标已满回 `BAG_SLOT_INVALID`，与原语的堆叠上限映射一致。
       - 锁定与解锁写 `items.locked` 与 LOCKED/UNLOCKED 账本。解锁冷却 30 秒在参数 `lock.unlock_cooldown_ms`（15§6.2），按最近一条 UNLOCKED 账本的时间判断，不加迁移。
       - 丢弃只收一个目标，只丢背包里的。堆叠可按数量丢，数量 0 表示整件；部分丢弃写一条 DESTROYED 账本，记前后数量。
-      - 任务物丢弃回 `BAG_ITEM_NOT_USABLE`：协议没有专门的错误码。
+      - 任务物丢弃回 `BAG_ITEM_NOT_USABLE`：协议没有专门的错误码。（已由下面第三批的 `BAG_ITEM_NOT_DISCARDABLE` 取代。）
       - 使用：只消耗背包里品类为 CONSUMABLE 的堆叠，数量 0 按 1；部分使用写 CONSUMED 账本。效果由 A 线施加。
       - 新原语 `instance.SetLocked`、`instance.Reduce`。
     - 待处理中的实例由地图循环先拒（`ASSET_PENDING`），到不了处理函数。
     - check-cover 未过（asset/instance 76.5%、domain/inventory 32.6%，门槛 80%；main 上 0d70cb49 起已不达标，原因是 inventory 处理函数只有连库测试、离线覆盖率统计不到），经用户批准（2026-12-08）破例先部署，覆盖率紧接着修。本批最后一个提交已补 `Rearrange` 离线单测，asset/instance 回到 92.7%；domain/inventory 随后改为依赖接口、补内存单测。
     - 前端请求的两个堆叠字段（2026-12-08）：`StackView.realm_tier = 15`（item_templates.realm_tier，不分阶为 0）、`StackView.locked = 16`。锁定覆盖堆叠：15§6.2 的“锁定”列在背包操作里，不区分装备与堆叠；禁止项含“打造消耗”（材料堆叠）；§15 `item_location.lock_state` 按实例 ID，堆叠与装备同一 ID 空间。`items.locked` 本来就对所有行有效，不加迁移；ITEM_LOCK、ITEM_UNLOCK 本来就接受堆叠。拆出的新堆叠保持锁定；锁定状态不同的两堆合并回 `BAG_STACK_MISMATCH`（否则锁定数量能绕过解锁冷却）。锁定的消耗品仍可使用（15§6.2 禁止项没有“使用”）。
+    - 总指挥 2026-12-08 三项裁决，已完成：
+      - 新错误码 `BAG_ITEM_NOT_DISCARDABLE = 2126`：丢弃任务物（模板类别或任务容器）或 `droppable = false` 的模板时返回（15§5，ISS-264）。装备模板表没有 droppable，装备照常可丢。
+      - ITEM_USE 在 P2-A16 前拒绝读条类物品与带冷却组的药品：`item/item_templates` 加 `use_closed`（schema 只允许消耗品、只写 true），归营符、求援烟标、归血散与回灵散各阶都标上；拒绝回 `BAG_ITEM_NOT_USABLE`，不扣物品、不写账本。字段放在模板行上，模板 ID 不会悬空；A.md 的 P2-A16 已记“落地时去掉”。
+      - 埋点 `asset.instance.locked` / `asset.instance.unlocked`（BUSINESS，ISS-265）登记进 `telemetry/events.yaml`：instance_id、location、quantity、request_id、state_version（去重用的状态版本），unlocked 另带 unlock_cooldown_until（Unix 毫秒）。重复锁定不发。`asset.instance.created/moved/destroyed` 还没登记进 events.yaml，落盘时会被拒，另需补。
     - “背包满时入包被拒”现在覆盖拆分；取出、卸下、购买、拾取随 B08、B07、B10、B06 各自接入。任务物进任务容器随拾取与任务发放（B06、B13）接入。
 
 - [ ] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
