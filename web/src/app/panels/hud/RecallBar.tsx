@@ -49,7 +49,7 @@ function Channeling({ startedAtMs, endsAtMs, nowMs, via }: { readonly startedAtM
   );
 }
 
-/** 自己取消（Esc、再按回城键、走动）写“已取消”，其余写“被打断”（ISS-274②）。 */
+/** 自己取消（Esc、再按回城键、走动、施法）写“已取消”，挨打、硬控等写“被打断”（ISS-274②）。 */
 const COPY = {
   recall: { channeling: "loc.ui.hud.recall.channeling", cancelled: "loc.ui.hud.recall.cancelled", cancelledBy: "loc.ui.hud.recall.cancelled_by", interrupted: "loc.ui.hud.recall.interrupted" },
   talisman: {
@@ -65,7 +65,7 @@ const copyOf = (via: RecallVia | undefined): (typeof COPY)[keyof typeof COPY] =>
 function interruptText(reason: RecallInterrupt, via: RecallVia | undefined): string {
   const copy = copyOf(via);
   if (reason === "cancel") return th(copy.cancelled);
-  if (reason === "move") return th(copy.cancelledBy, { reason: th("loc.ui.hud.recall.reason.move") });
+  if (reason === "move" || reason === "cast") return th(copy.cancelledBy, { reason: th(`loc.ui.hud.recall.reason.${reason}`) });
   return th(copy.interrupted, { reason: th(`loc.ui.hud.recall.reason.${reason}`) });
 }
 
