@@ -131,6 +131,7 @@
   padding: var(--sp-3) var(--sp-4);
 }
 
+/* 禁用的面板只降饱和度表示不可用，不降透明度（透明度会把原因文字的对比度拉到 4.5:1 以下）。 */
 .ui-panel[data-state="disabled"] {
-  opacity: 0.75;
+  filter: saturate(0.6);
 }
