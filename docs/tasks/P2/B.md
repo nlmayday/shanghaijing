@@ -130,6 +130,7 @@
       - 使用：只消耗背包里品类为 CONSUMABLE 的堆叠，数量 0 按 1；部分使用写 CONSUMED 账本。效果由 A 线施加。
       - 新原语 `instance.SetLocked`、`instance.Reduce`。
     - 待处理中的实例由地图循环先拒（`ASSET_PENDING`），到不了处理函数。
+    - check-cover 未过（asset/instance 76.5%、domain/inventory 32.6%，门槛 80%；main 上 0d70cb49 起已不达标，原因是 inventory 处理函数只有连库测试、离线覆盖率统计不到），经用户批准（2026-12-08）破例先部署，覆盖率紧接着修。本批最后一个提交已补 `Rearrange` 离线单测，asset/instance 回到 92.7%；domain/inventory 随后改为依赖接口、补内存单测。
     - “背包满时入包被拒”现在覆盖拆分；取出、卸下、购买、拾取随 B08、B07、B10、B06 各自接入。任务物进任务容器随拾取与任务发放（B06、B13）接入。
 
 - [ ] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
