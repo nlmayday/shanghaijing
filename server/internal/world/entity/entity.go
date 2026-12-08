@@ -62,9 +62,11 @@ type Combat struct {
 	MPCarry int64
 	// HPCarry is the out-of-combat HP regeneration below one HP carried to
 	// the next pulse (attr.RegenHP units); HPRegenAcc is the time out of
-	// combat not yet paid as a pulse (DEC-2026-169).
+	// combat not yet paid as a pulse (DEC-2026-169); HPRegenOn says the
+	// opening pulse of the current out-of-combat stretch is paid (ISS-258).
 	HPCarry    int64
 	HPRegenAcc num.Millis
+	HPRegenOn  bool
 	// LastCombat is the player's latest qualifying combat event (05 §2.2);
 	// unlike State it outlives the session, for the out-of-combat delay.
 	LastCombat num.Millis

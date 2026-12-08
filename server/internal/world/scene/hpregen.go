@@ -10,7 +10,8 @@ import (
 // placeholders in world_runtime.hp_regen_*): Delay after the latest combat
 // event (05 §2.2, the combat state's events) the player regenerates Field
 // of HP_MAX a second, SafeZone inside a safe zone, paid in pulses of
-// Interval so a rise is one HP sync per pulse, not one per tick.
+// Interval so a rise is one HP sync per pulse, not one per tick. The first
+// pulse lands the tick the delay runs out (ISS-258), then one per Interval.
 type HPRegen struct {
 	Delay    num.Millis
 	Interval num.Millis
@@ -28,11 +29,15 @@ func (s *Scene) regenHP(e *entity.Entity, elapsed num.Millis, hpMax int64) {
 		return
 	}
 	from := c.LastCombat + r.Delay
-	if e.Kind != entity.Player || !e.Alive || c.HP >= hpMax || s.InCombat(e) || s.at <= from {
-		c.HPRegenAcc = 0
+	if e.Kind != entity.Player || !e.Alive || c.HP >= hpMax || s.InCombat(e) || s.at < from {
+		c.HPRegenAcc, c.HPRegenOn = 0, false
 		return
 	}
-	c.HPRegenAcc += min(elapsed, s.at-from)
+	if c.HPRegenOn {
+		c.HPRegenAcc += min(elapsed, s.at-from)
+	} else {
+		c.HPRegenAcc, c.HPRegenOn = r.Interval, true // the opening pulse
+	}
 	rate := r.Field
 	if s.InSafeZone(e.Move.Pos()) {
 		rate = r.SafeZone

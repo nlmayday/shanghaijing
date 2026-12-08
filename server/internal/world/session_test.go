@@ -175,6 +175,7 @@ func TestLeaveSavesFinalSnapshotThenRemoves(t *testing.T) {
 		h.onLoop(char, func(tk zone.Tick) {
 			e, _ := h.s.instances["w01"].sc.Entities().ByCharacter(char)
 			e.Combat.HP = 33
+			e.Combat.LastCombat = tk.At // just fought: no HP regen pulse before the save (ISS-258)
 			e.Combat.SetCooldown(entity.Cooldown{Skill: "qmj_a1", ReadyAt: tk.At + 9000, Total: 9000})
 		})
 		res, err := h.leave(char, "c1", tc.reason)
@@ -236,6 +237,7 @@ func TestRejoinMatchesLeave(t *testing.T) {
 	h.onLoop(char, func(tk zone.Tick) {
 		e, _ := h.s.instances["w01"].sc.Entities().ByCharacter(char)
 		e.Combat.HP = 41
+		e.Combat.LastCombat = tk.At // just fought: no HP regen pulse before the save (ISS-258)
 		ready = int64(tk.At) + 30_000
 		e.Combat.SetCooldown(entity.Cooldown{Skill: "qmj_a1", ReadyAt: tk.At + 30_000, Total: 30_000})
 	})
