@@ -54,6 +54,7 @@ func (s *Scene) deaths(t zone.Tick) {
 		// get OnExpire(DEATH), which only cleans up (ISS-271③).
 		s.ended(t, e, e.Combat.ClearOnDeath(s.statusParams(), s.fight.ended[:0]), api.EndDeath)
 		s.effectsChanged(e)
+		s.channelOnDeath(t, e)
 		s.forgetTarget(e.ID)
 		s.autoTargetDied(t, e)
 		key := ""

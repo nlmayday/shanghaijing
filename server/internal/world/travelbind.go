@@ -1,0 +1,85 @@
+package world
+
+import (
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
+	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
+)
+
+// Travel configuration (P2-A15): the recall rules (npc/recall_rules),
+// each run map's camp waystones (world/landmarks rows with is_waystone on
+// the map's LANDMARK markers) and the teleport routes leaving each run map
+// (npc/transport; the landing is the destination's spawn point spawn_id).
+// A route to a map not run here is kept and refused before any fee.
+const (
+	landmarksTable = "world/landmarks"
+	markerLandmark = "LANDMARK"
+)
+
+func (r *Runtime) bindTravel(src bind.Source, _ Options) error {
+	var err error
+	if r.recall, err = travel.Bind(src); err != nil {
+		return err
+	}
+	if err := r.bindWaystones(src); err != nil {
+		return err
+	}
+	return r.bindTeleports(src)
+}
+
+func (r *Runtime) bindWaystones(src bind.Source) error {
+	r.waystones = map[port.MapID][]scene.Waystone{}
+	for _, row := range src.ActiveRows(landmarksTable) {
+		if w, _ := row["is_waystone"].(bool); !w {
+			continue
+		}
+		id, _ := row["landmark_id"].(string)
+		m, _ := row["map_id"].(string)
+		mr, ok := r.maps[port.MapID(m)]
+		if !ok {
+			continue // the map is not run here
+		}
+		markerID, _ := row["marker_id"].(string)
+		mk, ok := mr.in.Map.Marker(markerID)
+		if !ok || mk.Type != markerLandmark {
+			return fmt.Errorf("landmark %s: no LANDMARK marker %s on %s", id, markerID, m)
+		}
+		radius, ok := mapsrc.MM(row["discover_radius_m"])
+		if !ok || radius <= 0 {
+			return fmt.Errorf("landmark %s: discover_radius_m %v is not a positive length", id, row["discover_radius_m"])
+		}
+		r.waystones[port.MapID(m)] = append(r.waystones[port.MapID(m)], scene.Waystone{ID: id, Center: mk.Center, RadiusMM: radius})
+	}
+	return nil
+}
+
+func (r *Runtime) bindTeleports(src bind.Source) error {
+	routes, err := travel.RoutesFrom(src.ActiveRows(travel.RoutesTable))
+	if err != nil {
+		return err
+	}
+	r.teleports = map[port.MapID]map[string]scene.Destination{}
+	for _, rt := range routes.All() {
+		from := port.MapID(rt.Origin)
+		if _, ok := r.maps[from]; !ok {
+			continue // the origin is not run here
+		}
+		d := scene.Destination{Route: rt.ID, Map: port.MapID(rt.Destination), Here: rt.Origin == rt.Destination}
+		if dst, ok := r.maps[d.Map]; ok {
+			sp, ok := dst.in.Map.SpawnPoint(rt.Spawn)
+			if !ok {
+				return fmt.Errorf("route %s: no spawn point %s on %s", rt.ID, rt.Spawn, rt.Destination)
+			}
+			d.Arrival, d.Runs = sp.Center, true
+		}
+		if r.teleports[from] == nil {
+			r.teleports[from] = map[string]scene.Destination{}
+		}
+		r.teleports[from][rt.ID] = d
+	}
+	return nil
+}

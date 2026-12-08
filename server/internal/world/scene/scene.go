@@ -29,6 +29,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
@@ -144,6 +145,22 @@ type Config struct {
 	// Hazards are the slow zone hazards by hazard_id (world/hazard_zones,
 	// P2-A14); the terrain's slow zones name them.
 	Hazards map[string]Hazard
+	// Recall is the recall rules (npc/recall_rules, P2-A15); nil refuses
+	// every recall (RECALL_NOT_ALLOWED).
+	Recall *travel.Rules
+	// RecallTo receives the completed recalls, on the loop (it must not
+	// block): the world commits the position transaction (reason RECALL)
+	// outside the loop and lands the player with RecallCommitted. nil
+	// lands at once.
+	RecallTo func(RecallRequest)
+	// Waystones are the map's waystones (world/landmarks with is_waystone);
+	// Discover receives the players who first walked into one, on the loop
+	// (it must not block). A nil Discover discovers nothing.
+	Waystones []Waystone
+	Discover  func(DiscoverRequest)
+	// Teleports are the landings of the teleport routes leaving this map,
+	// by route ID (npc/transport, P2-A15).
+	Teleports map[string]Destination
 }
 
 // Scene implements zone.Stepper.
@@ -184,6 +201,8 @@ type Scene struct {
 	deathErrs uint64
 	// npcs are the service NPCs by entity (P2-A17).
 	npcs map[entity.ID]npc.Stand
+	// channelSeq numbers the channels of this map instance (P2-A15).
+	channelSeq uint64
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -224,6 +243,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 	if cfg.Assets != nil {
 		cfg.Assets.SetPrecheck(s.assetPrecheck)
 		cfg.Assets.SetUsed(s.itemUsed)
+		cfg.Assets.SetCommitted(s.committed)
 	}
 	return s, nil
 }
@@ -236,6 +256,7 @@ func (s *Scene) Place(e *entity.Entity, p geom.Pt) {
 	if s.cfg.Guard != nil && e.Guard.Ready() {
 		e.Guard.Placed(s.cfg.Guard, p, s.at)
 	}
+	e.Landmark, e.LandmarkSeen = s.waystoneAt(p), true // placed in a circle is not walking in (P2-A15)
 }
 
 // ViewChanges are the view enters and leaves of the latest sync phase, in
@@ -332,7 +353,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 		return
 	}
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) ||
-		s.npcCommand(t, cmd, e) {
+		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
@@ -413,8 +434,10 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.movement(t)
 		s.exits(t)
 		s.hazards(t)
+		s.waystones(t)
 	case zone.PhaseTimeline:
 		s.timeline(t)
+		s.channels(t)
 	case zone.PhaseEffects:
 		s.effects(t)
 	case zone.PhaseAI:

@@ -44,6 +44,12 @@ type ExitRequest struct {
 	// commands in flight counts from the time).
 	Tick uint64
 	At   num.Millis
+	// Reason is the MapTransferNotice reason (zero: REGION_EXIT).
+	// Committed: the position was already committed in the command's own
+	// transaction (a teleport: fee and position in one, P2-A15), so the
+	// handoff commits no position transaction of its own.
+	Reason    pb.MapTransferReason
+	Committed bool
 }
 
 // blockedInCombat is the blocked state the loop checks today; the others

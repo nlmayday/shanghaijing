@@ -136,6 +136,8 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		RealmNode:    uint32(e.Skills.Node),
 
 		EffectiveMoveSpeedMmS: e.Speed(),
+		Channel:               ChannelStarted(e),
+		RecallReadyAtUnixMs:   RecallReadyAt(e, recallHotkey),
 	}
 	if !e.Alive {
 		self.RespawnableAtUnixMs, self.RespawnPointNameKey = int64(e.Death.RespawnableAt), e.Death.PointKey

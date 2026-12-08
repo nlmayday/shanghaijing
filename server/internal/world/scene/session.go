@@ -212,6 +212,7 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 		}
 	}
 	s.endOnLeave(t, e)
+	s.dropChannel(e)
 	s.ents.Remove(e.ID)
 	s.forgetTarget(e.ID)
 	if s.cfg.Assets != nil {

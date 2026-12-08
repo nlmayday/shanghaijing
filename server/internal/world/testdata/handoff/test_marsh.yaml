@@ -20,3 +20,5 @@ routes: []
 markers:
   - {id: gate_marsh_city, marker_type: GATE, x_m: 3, y_m: 56, radius_m: 2}
   - {id: gate_marsh_void, marker_type: GATE, x_m: 55, y_m: 5, radius_m: 2}
+  - {id: lm_marsh_camp_pt, marker_type: LANDMARK, x_m: 30, y_m: 50, radius_m: 1}
+  - {id: lm_marsh_view_pt, marker_type: LANDMARK, x_m: 50, y_m: 50, radius_m: 1}

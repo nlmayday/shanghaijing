@@ -119,6 +119,7 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 	if s.cfg.CombatLog != nil {
 		s.cfg.CombatLog(t, d, marked || s.cfg.TestRange)
 	}
+	s.channelOnHit(t, atk, tgt, a.HPDamage+a.Shielded)
 	s.lethal(d)
 }
 

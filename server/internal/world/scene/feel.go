@@ -7,6 +7,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
@@ -54,6 +55,7 @@ func (s *Scene) stopAuto(t zone.Tick, e *entity.Entity, reason pb.AutoAttackStop
 // cast lock (cast.Machine.Release).
 func (s *Scene) moved(t zone.Tick, e *entity.Entity) {
 	s.stopAuto(t, e, pb.AutoAttackStopReason_AUTO_ATTACK_STOP_REASON_MOVED)
+	s.interruptOn(t, e, travel.OnMove, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_MOVE)
 	if s.cfg.Skills == nil {
 		return
 	}

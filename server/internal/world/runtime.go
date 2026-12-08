@@ -29,6 +29,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
@@ -108,6 +109,11 @@ type Runtime struct {
 	exits       map[port.MapID][]scene.Exit
 	hazards     map[string]scene.Hazard
 	handoffWait num.Millis
+	// recall, waystones and teleports are the recall rules, each map's camp
+	// waystones and the teleport landings by origin map and route (P2-A15).
+	recall    travel.Rules
+	waystones map[port.MapID][]scene.Waystone
+	teleports map[port.MapID]map[string]scene.Destination
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -125,7 +131,7 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 	if r.rangeIdle <= 0 {
 		r.rangeIdle = DefaultRangeIdle
 	}
-	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits}
+	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
 			return nil, fmt.Errorf("world: assemble: %w", err)
@@ -293,7 +299,8 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 		return nil, err
 	}
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
-		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards}, out)
+		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards,
+		waystones: r.waystones[id], teleports: r.teleports[id], recall: &r.recall}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -314,6 +321,11 @@ type sceneSpec struct {
 	// (open maps, P2-A14; a test range has none).
 	exits   []scene.Exit
 	hazards map[string]scene.Hazard
+	// recall, waystones and teleports are the travel rules of an open map
+	// (P2-A15); a test range has none (recall refused).
+	recall    *travel.Rules
+	waystones []scene.Waystone
+	teleports map[string]scene.Destination
 	// testRange: test marks, dummies reset, deaths cost nothing.
 	testRange bool
 }
@@ -348,6 +360,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
+		Recall: sp.recall, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
+		Teleports: sp.teleports,
 	})
 }
 

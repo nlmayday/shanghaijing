@@ -24,6 +24,14 @@ type UsedFunc func(c port.CharacterID, ac *pb.AssetCommand, template string)
 // on the loop, before the first command.
 func (g *Gate) SetUsed(fn UsedFunc) { g.used = fn }
 
+// CommittedFunc is the hook run for each committed command other than
+// ITEM_USE that this loop submitted.
+type CommittedFunc func(c port.CharacterID, ac *pb.AssetCommand)
+
+// SetCommitted installs the committed hook (the scene that owns the
+// gate). Call it on the loop, before the first command.
+func (g *Gate) SetCommitted(fn CommittedFunc) { g.committed = fn }
+
 // TemplateOf is the template of the character's item id as the relayed
 // views last named it.
 func (g *Gate) TemplateOf(c port.CharacterID, id string) (string, bool) {
@@ -72,12 +80,22 @@ func (st *charState) learn(v *pb.AssetViewSync) {
 // settled runs the used hook for a committed ITEM_USE that was pending on
 // this loop (p) and is not a stored result answered again for a resend:
 // a result committed before the resend arrived.
+// Other committed commands run the committed hook (P2-A15: a teleport
+// lands only after its fee and position committed).
 func (g *Gate) settled(c port.CharacterID, st *charState, p *pending, res *pb.AssetCommandResult) {
-	if g.used == nil || p == nil || p.cmd == nil || res.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS ||
-		p.cmd.GetOperation() != pb.AssetOperation_ASSET_OPERATION_ITEM_USE {
+	if p == nil || p.cmd == nil || res.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
 		return
 	}
 	if at := res.GetCommittedAtUnixMs(); at != 0 && at < p.mark.GetSinceUnixMs() {
+		return
+	}
+	if p.cmd.GetOperation() != pb.AssetOperation_ASSET_OPERATION_ITEM_USE {
+		if g.committed != nil {
+			g.committed(c, p.cmd)
+		}
+		return
+	}
+	if g.used == nil {
 		return
 	}
 	tp, ok := st.items[p.cmd.GetItemUse().GetItemId()]

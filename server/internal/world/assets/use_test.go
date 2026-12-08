@@ -64,6 +64,38 @@ func TestGateKnowsTemplatesFromViews(t *testing.T) {
 	}
 }
 
+// P2-A15: the committed hook runs once for a committed command other than
+// ITEM_USE (a teleport lands only after its fee and position commit); a
+// refusal and a stored result replayed for a later resend do not run it.
+func TestGateCommittedHookOncePerCommittedCommand(t *testing.T) {
+	f := primed(t)
+	var got []string
+	f.g.SetCommitted(func(c port.CharacterID, ac *pb.AssetCommand) { got = append(got, ac.GetRequestId()) })
+	tp := func(req string, ms int64) *port.Command {
+		c := assetCmd(req, pb.AssetOperation_ASSET_OPERATION_TELEPORT)
+		c.ReceivedUnixMs = ms
+		return c
+	}
+	ok := func(req string, ms int64) port.AssetReply {
+		return port.AssetReply{Result: &pb.AssetCommandResult{RequestId: req, Operation: pb.AssetOperation_ASSET_OPERATION_TELEPORT,
+			Result: pb.AssetResult_ASSET_RESULT_SUCCESS, CommittedAtUnixMs: ms}}
+	}
+	f.g.Handle(2, tp("t1", 100))
+	f.k.sub(0).done(ok("t1", 150))
+	f.g.Drain(3)
+	f.g.Handle(4, tp("t1", 40_000))
+	f.k.sub(1).done(ok("t1", 150))
+	f.g.Drain(5)
+	f.g.Handle(6, tp("t2", 41_000))
+	f.k.sub(2).done(port.AssetReply{Result: &pb.AssetCommandResult{RequestId: "t2",
+		Operation: pb.AssetOperation_ASSET_OPERATION_TELEPORT, Result: pb.AssetResult_ASSET_RESULT_REJECTED,
+		ErrorCode: pb.ErrorCode_ERROR_CODE_WALLET_INSUFFICIENT}})
+	f.g.Drain(7)
+	if len(got) != 1 || got[0] != "t1" {
+		t.Fatalf("committed hook ran for %v", got)
+	}
+}
+
 // The used hook runs once per committed ITEM_USE this loop submitted, with
 // the template as it was before the commit; refusals, other operations and
 // a stored result replayed for a later resend of the same request_id do

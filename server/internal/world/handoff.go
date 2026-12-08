@@ -98,15 +98,18 @@ func (s *Service) awaitAssets(ctx context.Context, src *instance, r scene.ExitRe
 
 // relocate commits the position transaction (skipped without a
 // Relocator), bounded by the same commit timeout.
+//
+// A teleport's position was committed in its own transaction with the fee
+// (r.Committed, P2-A15): no second transaction.
 func (s *Service) relocate(ctx context.Context, src, dst *instance, r scene.ExitRequest) (port.RelocationResult, error) {
-	if s.deps.Relocator == nil {
+	if s.deps.Relocator == nil || r.Committed {
 		return port.RelocationResult{}, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.deps.Runtime.handoffWait)*time.Millisecond)
 	defer cancel()
 	return s.deps.Relocator.Relocate(ctx, port.Relocation{Character: r.Character,
 		RequestID: fmt.Sprintf("handoff:%s:%d:%d", src.id, r.Character, r.Tick),
-		Reason:    pb.MapTransferReason_MAP_TRANSFER_REASON_REGION_EXIT, From: src.mapID, To: dst.mapID,
+		Reason:    transferReason(r), From: src.mapID, To: dst.mapID,
 		PortalID: r.Exit.ID, PosXMM: int32(r.Exit.Arrival.X), PosYMM: int32(r.Exit.Arrival.Y)})
 }
 
@@ -164,10 +167,19 @@ func (s *Service) leaveFor(t zone.Tick, src *instance, r scene.ExitRequest) leav
 	if e.Conn != "" {
 		_ = s.deps.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{ServerTick: t.Seq,
 			Payload: &pb.Envelope_MapTransferNotice{MapTransferNotice: &pb.MapTransferNotice{
-				Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_REGION_EXIT, TargetMapId: string(r.Exit.Destination)}}}})
+				Reason: transferReason(r), TargetMapId: string(r.Exit.Destination)}}}})
 	}
 	st, ok := src.sc.Leave(t, r.Character, "", true)
 	return leaveOut{st: st, cr: cr, ok: ok}
+}
+
+// transferReason is the handoff's MapTransferReason (a region exit unless
+// the request names another).
+func transferReason(r scene.ExitRequest) pb.MapTransferReason {
+	if r.Reason == pb.MapTransferReason_MAP_TRANSFER_REASON_UNSPECIFIED {
+		return pb.MapTransferReason_MAP_TRANSFER_REASON_REGION_EXIT
+	}
+	return r.Reason
 }
 
 // rejoin puts a character whose join on the destination failed back on

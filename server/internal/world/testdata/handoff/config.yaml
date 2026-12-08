@@ -16,3 +16,24 @@ skill/effects:
   - {id: test_marsh_slow, effect_id: test_marsh_slow, effect_kind: STAT, tick_count_rounding: FLOOR, can_crit: false,
     can_lifesteal: false, can_trigger: false, independent_multiplier: false, status_id: slow, stat_id: MOVE_SPEED_BONUS,
     flat_value: -1500, status: active}
+# P2-A15：test_marsh 营地界碑（一个营地界碑、一个普通地标），test_city 一名传送 NPC 与两条传送路线。
+world/landmarks:
+  - {id: lm_marsh_camp, landmark_id: lm_marsh_camp, map_id: test_marsh, marker_id: lm_marsh_camp_pt, is_waystone: true,
+    discover_radius_m: 3, map_reveal: AREA, lore_key: null, reward_id: null, status: active}
+  - {id: lm_marsh_view, landmark_id: lm_marsh_view, map_id: test_marsh, marker_id: lm_marsh_view_pt, is_waystone: false,
+    discover_radius_m: 2.5, map_reveal: NONE, lore_key: null, reward_id: null, status: active}
+npc/transport:
+  - {id: route_city_marsh, origin: test_city, destination: test_marsh, discovery_required: false, cost: "param:none/x",
+    r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: marsh_arrival, status: active}
+  - {id: route_marsh_camp, origin: test_marsh, destination: test_marsh, discovery_required: false, cost: "param:none/x",
+    r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: marsh_arrival, status: active}
+  - {id: route_city_void, origin: test_city, destination: test_void, discovery_required: false, cost: "param:none/x",
+    r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: void_arrival, status: active}
+npc/npcs:
+  - {id: npc_hf_courier, display_name_key: loc.npc.hf_courier.name, npc_id: npc_hf_courier, region: qingqiu,
+    map_id: test_city, stand_marker_id: npc_hf_courier_stand, faction: NEUTRAL, service_ids: [svc_hf_transport],
+    risk_state: SAFE, visual_id: CHR_FXCOURIER_BODY_SPRITE_V001, status: active}
+npc/shops:
+  - {id: svc_hf_transport, display_name_key: loc.npc.svc.hf_transport, service_id: svc_hf_transport, type: TRANSPORT,
+    distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_MAP_TRANSFER], permission: ALL,
+    error_text: loc.npc.error.hf_transport, status: active}

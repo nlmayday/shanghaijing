@@ -36,6 +36,8 @@ type Gate struct {
 	chars map[port.CharacterID]*charState
 	gen   uint64 // last generation handed out; replies to an older one are dropped
 	used  UsedFunc
+	// committed is the hook for other committed commands (P2-A15).
+	committed CommittedFunc
 
 	mu    sync.Mutex
 	inbox []reply
