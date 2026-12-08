@@ -349,6 +349,8 @@ export const zhCN = {
   "loc.err.asset_in_escrow": "物品正在托管中（例如在回购或待领取里），不能这样操作，物品和灵石没有变化。",
   "loc.err.bag_full": "背包已满，物品和灵石没有变化。清理背包后再试；地面物品会继续留在地上直到到期。",
   "loc.err.bag_slot_invalid": "这个格位不能放这件物品，物品和灵石没有变化。",
+  "loc.err.bag_item_not_discardable": "这件物品不能丢弃，物品和灵石没有变化。",
+  "loc.err.gm_not_test_account": "只能给测试账号的角色发放测试物品，没有发放任何物品。",
   "loc.err.bag_split_amount_invalid": "拆分数量不对：至少 1，最多比当前数量少 1。物品和灵石没有变化。",
   "loc.err.bag_stack_mismatch": "这两组物品的种类、绑定或来源不同，不能合并。物品和灵石没有变化。",
   "loc.err.bag_item_not_usable": "这件物品现在不能使用，物品和灵石没有变化。",
