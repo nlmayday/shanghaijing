@@ -29,6 +29,9 @@ const (
 	Player Kind = iota + 1
 	Monster
 	Dummy
+	// NPC is a service NPC (P2-A17): it stands still, is never attacked,
+	// never fights and is no target; players open its services.
+	NPC
 )
 
 // Action is the entity's action state as far as movement cares
@@ -132,8 +135,12 @@ type Profile struct {
 	// empty for players and dummies.
 	Rank string
 	// ArtID is a monster's codex art resource ID (monster_templates.art_id,
-	// EntityAppearance.art_id); empty when the template has none.
+	// EntityAppearance.art_id); empty when the template has none. An NPC's
+	// is its npc_definition.visual_id.
 	ArtID string
+	// NPCID is an NPC's npc_definition.npc_id (EntityAppearance.npc_id);
+	// empty for other entities.
+	NPCID string
 }
 
 // Entity is one entity of a map.

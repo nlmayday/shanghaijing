@@ -20,6 +20,7 @@ import "shj/v1/errors.proto";
 import "shj/v1/world.proto";
 import "shj/v1/world_combat.proto";
 import "shj/v1/world_loot.proto";
+import "shj/v1/world_npc.proto";
 import "shj/v1/world_progress.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
@@ -112,6 +113,8 @@ message Envelope {
     TutorialHelpRequest tutorial_help_request = 113 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
     // P2-S07c
     AttributeDetailRequest attribute_detail_request = 114 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
+    // P2-A17
+    NpcServiceOpen npc_service_open = 115 [(payload_class) = PAYLOAD_CLASS_WORLD_COMMAND];
 
     // 世界下行（服务端 → 客户端）
     WorldSnapshot world_snapshot = 200 [(payload_class) = PAYLOAD_CLASS_WORLD_STATE];
@@ -125,6 +128,8 @@ message Envelope {
     TutorialHelpList tutorial_help_list = 206 [(payload_class) = PAYLOAD_CLASS_NOTICE];
     // P2-S07c
     AttributeDetailView attribute_detail_view = 207 [(payload_class) = PAYLOAD_CLASS_NOTICE];
+    // P2-A17
+    NpcServiceMenu npc_service_menu = 208 [(payload_class) = PAYLOAD_CLASS_NOTICE];
 
     // 资产上行（客户端 → 服务端，asset.proto，P2-S01）：1000–1099
     AssetCommand asset_command = 1000 [(payload_class) = PAYLOAD_CLASS_ASSET_COMMAND];

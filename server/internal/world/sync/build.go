@@ -78,6 +78,7 @@ func (st *entState) appearance() *pb.EntityAppearance {
 			Casting:            CastStarted(e, st.at, false),
 			Rank:               rankOf(e.Profile.Rank),
 			ArtId:              e.Profile.ArtID,
+			NpcId:              e.Profile.NPCID,
 		}
 		if e.Kind == entity.Player {
 			st.app.CharacterId = strconv.FormatInt(int64(e.Character), 10)
@@ -163,6 +164,8 @@ func kindOf(k entity.Kind) pb.EntityKind {
 		return pb.EntityKind_ENTITY_KIND_MONSTER
 	case entity.Dummy:
 		return pb.EntityKind_ENTITY_KIND_DUMMY
+	case entity.NPC:
+		return pb.EntityKind_ENTITY_KIND_NPC
 	}
 	return pb.EntityKind_ENTITY_KIND_UNSPECIFIED
 }

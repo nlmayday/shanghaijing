@@ -1,0 +1,30 @@
+# P2-A17 测试夹具：NPC 定义（npc/npcs，即 24§11 的 npc_definition）、NPC 服务（npc/shops，即 npc_service）
+# 与它们在地图上的站位标记。只供测试使用，取值不是正式数据；青丘驿的正式 NPC 由 P2-D06 录入。
+# 行的字段照 data/schema/npc/npcs.schema.yaml、shops.schema.yaml。markers 由测试拼进 w01 的地图源。
+npcs:
+  - {id: npc_fx_merchant, display_name_key: loc.npc.fx_merchant.name, npc_id: npc_fx_merchant, region: qingqiu,
+     map_id: w01, stand_marker_id: npc_fx_merchant_stand, faction: NEUTRAL,
+     service_ids: [svc_fx_warehouse, svc_fx_shop, svc_fx_buyback, svc_fx_market], risk_state: SAFE,
+     visual_id: CHR_FXMERCHANT_BODY_SPRITE_V001}
+  - {id: npc_fx_courier, display_name_key: loc.npc.fx_courier.name, npc_id: npc_fx_courier, region: qingqiu,
+     map_id: w01, stand_marker_id: npc_fx_courier_stand, faction: NEUTRAL,
+     service_ids: [svc_fx_transport, svc_fx_quest], risk_state: SAFE, visual_id: CHR_FXCOURIER_BODY_SPRITE_V001}
+shops:
+  - {id: svc_fx_warehouse, display_name_key: loc.npc.svc.fx_warehouse, service_id: svc_fx_warehouse, type: WAREHOUSE,
+     distance: 5, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER],
+     permission: ALL, error_text: loc.npc.error.fx_warehouse}
+  - {id: svc_fx_shop, display_name_key: loc.npc.svc.fx_shop, service_id: svc_fx_shop, type: SHOP, distance: 2.5,
+     state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.fx_shop,
+     purchase_undo_window_ms_ref: "param:NPC-SHOP-V1/undo_window_ms"}
+  - {id: svc_fx_buyback, display_name_key: loc.npc.svc.fx_buyback, service_id: svc_fx_buyback, type: BUYBACK,
+     distance: 5, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.fx_buyback}
+  - {id: svc_fx_market, display_name_key: loc.npc.svc.fx_market, service_id: svc_fx_market, type: MARKET,
+     distance: 5, state_requirements: [], permission: ALL, error_text: loc.npc.error.fx_market}
+  - {id: svc_fx_transport, display_name_key: loc.npc.svc.fx_transport, service_id: svc_fx_transport, type: TRANSPORT,
+     distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_MAP_TRANSFER], permission: ALL,
+     error_text: loc.npc.error.fx_transport}
+  - {id: svc_fx_quest, display_name_key: loc.npc.svc.fx_quest, service_id: svc_fx_quest, type: QUEST, distance: 3,
+     state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.fx_quest}
+markers:
+  - {id: npc_fx_merchant_stand, marker_type: NPC, x_m: 26, y_m: 25, radius_m: 1, enabled: true}
+  - {id: npc_fx_courier_stand, marker_type: NPC, x_m: 40, y_m: 25, radius_m: 1, enabled: true}

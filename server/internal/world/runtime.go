@@ -22,6 +22,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata/nav"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
+	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
@@ -104,6 +105,8 @@ type mapRuntime struct {
 	in    MapInput
 	mesh  *nav.Mesh
 	pools []spawn.Pool
+	// npcs are the map's service NPCs at their stands (P2-A17).
+	npcs []npc.Stand
 }
 
 // Assemble wires the runtime from the configuration.
@@ -236,6 +239,11 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 	if r.tpls, err = spawn.TemplatesFrom(spawn.RowsInScope(src.ActiveRows(monsterTemplates), opt.environment())); err != nil {
 		return err
 	}
+	npcs, err := npc.CatalogFrom(spawn.RowsInScope(src.ActiveRows(npc.DefinitionTable), opt.environment()),
+		spawn.RowsInScope(src.ActiveRows(npc.ServiceTable), opt.environment()))
+	if err != nil {
+		return err
+	}
 	for _, in := range opt.Maps {
 		if in.Map == nil {
 			return errors.New("nil map")
@@ -245,7 +253,11 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 		if err != nil {
 			return err
 		}
-		r.maps[id] = &mapRuntime{in: in, mesh: nav.NewMesh(in.Map), pools: pools}
+		stands, err := npcs.Stands(string(id), in.Map)
+		if err != nil {
+			return err
+		}
+		r.maps[id] = &mapRuntime{in: in, mesh: nav.NewMesh(in.Map), pools: pools, npcs: stands}
 		r.order = append(r.order, id)
 	}
 	return nil
@@ -268,7 +280,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 		return nil, err
 	}
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
-		hash: mr.in.ContentHash, spawner: sp}, out)
+		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -283,6 +295,8 @@ type sceneSpec struct {
 	pather   ai.Pather
 	hash     string
 	spawner  *spawn.Spawner
+	// npcs are the service NPCs to place (open maps; a test range has none).
+	npcs []npc.Stand
 	// testRange: test marks, dummies reset, deaths cost nothing.
 	testRange bool
 }
@@ -315,7 +329,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Resolver: res, Session: &sess, HPRegen: &hpRegen, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
-		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate,
+		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs,
 	})
 }
 

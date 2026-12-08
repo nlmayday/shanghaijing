@@ -1,0 +1,75 @@
+// NPC 实体与服务交互（P2-A17）：对 NPC 打开服务的上行意图与下行服务菜单。
+//
+// 归属：A 线（world*.proto）。
+// 依据：02_requirements/24 §1、§4、§11（npc_definition、npc_service）；05_technology/02 §1.1；02_requirements/15 §8。
+//
+// NPC 是地图循环里的实体（EntityKind NPC）：不移动、不可攻击、不进仇恨与目标资格，随可见范围进出，
+// 外观带 npc_id 与 art_id（EntityAppearance 19、18）。NPC 存在不等于功能开放：每项服务单独配置距离与
+// 状态要求（npc_service.distance、state_requirements），由服务端判定，客户端只按菜单显示。
+// 需要 NPC 的资产命令（仓库、商店、出售、回购、传送、任务）带 npc_entity_id，地图循环据此做前置检查：
+// 不是本图里提供该类服务的 NPC 或不在该服务的距离内，一律回 WORLD_NPC_OUT_OF_RANGE，不做远程存取。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/errors.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 客户端 → 服务端：对一个 NPC 打开服务（点选 NPC）。成功回 NpcServiceMenu（信封 request_id 原样带回）；
+// 失败回 ErrorReply：实体不存在或不是 NPC 为 WORLD_TARGET_NOT_FOUND；角色不在任何一项服务的距离内为
+// WORLD_NPC_OUT_OF_RANGE；在距离内的已开放服务全部被同一类状态挡住时回该状态的错误码
+// （WORLD_IN_COMBAT、WORLD_ENTITY_DEAD、WORLD_CHANNELING、ASSET_PENDING 等）。
+message NpcServiceOpen {
+  uint64 npc_entity_id = 1;
+}
+
+// 服务端 → 客户端：一个 NPC 的服务菜单，只发给打开者。顺序与配置 npc_definition.service_ids 相同。
+// 菜单是打开那一刻的判定；真正执行服务的命令仍由服务端逐条前置检查。
+message NpcServiceMenu {
+  uint64 npc_entity_id = 1;
+  // npc_definition.npc_id。
+  string npc_id = 2;
+  repeated NpcServiceEntry services = 3;
+}
+
+// 菜单里的一项服务。
+message NpcServiceEntry {
+  // npc_service.service_id（商店服务即 shop_id）。
+  string service_id = 1;
+  NpcServiceType type = 2;
+  // 现在可以使用：本阶段已开放、角色在该服务距离内、满足该服务的全部状态要求。
+  bool open = 3;
+  // open 为假时的原因。
+  NpcServiceClosedReason closed_reason = 4;
+  // closed_reason 为 BLOCKED 时挡住它的那一条，用已有错误码：距离不够 WORLD_NPC_OUT_OF_RANGE，
+  // 战斗中 WORLD_IN_COMBAT，死亡 WORLD_ENTITY_DEAD，读条中 WORLD_CHANNELING，有未完成的资产事务 ASSET_PENDING，
+  // 地图迁移中 WORLD_BUSY。其余情况为 UNSPECIFIED。
+  ErrorCode block_code = 5;
+  // 服务名文案键（npc_service 行的 display_name_key）。
+  string name_key = 6;
+  // 服务被拒时的提示文案键（npc_service.error_text）。
+  string error_text_key = 7;
+}
+
+// 服务类型，与 npc_service.type 一一对应（02_requirements/24 §10 的八类服务）。
+enum NpcServiceType {
+  NPC_SERVICE_TYPE_UNSPECIFIED = 0;
+  NPC_SERVICE_TYPE_SHOP = 1;
+  NPC_SERVICE_TYPE_WAREHOUSE = 2;
+  NPC_SERVICE_TYPE_MARKET = 3;
+  NPC_SERVICE_TYPE_FORGE = 4;
+  NPC_SERVICE_TYPE_SOUL_REPAIR = 5;
+  NPC_SERVICE_TYPE_TRANSPORT = 6;
+  NPC_SERVICE_TYPE_QUEST = 7;
+  NPC_SERVICE_TYPE_BUYBACK = 8;
+}
+
+// 服务不可用的原因。
+enum NpcServiceClosedReason {
+  NPC_SERVICE_CLOSED_REASON_UNSPECIFIED = 0;
+  // 本阶段未开放（炼器、市场、兽魂维修等，P2-D06）：客户端显示“未开放”，不显示入口。
+  NPC_SERVICE_CLOSED_REASON_NOT_OPEN = 1;
+  // 已开放，但距离或状态不满足，原因见 block_code。
+  NPC_SERVICE_CLOSED_REASON_BLOCKED = 2;
+}

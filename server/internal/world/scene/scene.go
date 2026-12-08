@@ -25,6 +25,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
+	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -126,8 +127,12 @@ type Config struct {
 	// held and cast when ready instead of refused; 0 buffers nothing.
 	InputBuffer num.Millis
 	// Assets is the loop's asset gateway (P2-B04): asset commands, pickups,
-	// result queries and view requests; nil ignores them.
+	// result queries and view requests; nil ignores them. The scene installs
+	// its NPC precondition on it (P2-A17).
 	Assets *assets.Gate
+	// NPCs are the map's service NPCs at their stands (P2-A17), placed when
+	// the scene is built.
+	NPCs []npc.Stand
 }
 
 // Scene implements zone.Stepper.
@@ -166,6 +171,8 @@ type Scene struct {
 	dead      []entity.ID
 	gone      []wsync.Gone
 	deathErrs uint64
+	// npcs are the service NPCs by entity (P2-A17).
+	npcs map[entity.ID]npc.Stand
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -198,6 +205,12 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 			return nil, fmt.Errorf("scene: %w", err)
 		}
 		s.attrs = ag
+	}
+	if err := s.placeNPCs(cfg.NPCs); err != nil {
+		return nil, err
+	}
+	if cfg.Assets != nil {
+		cfg.Assets.SetPrecheck(s.assetPrecheck)
 	}
 	return s, nil
 }
@@ -305,7 +318,8 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if !ok {
 		return
 	}
-	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) {
+	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) ||
+		s.npcCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}

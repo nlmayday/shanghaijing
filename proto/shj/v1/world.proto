@@ -286,8 +286,11 @@ message EntityAppearance {
   // 状态位（P2-S01，ISS-179）：如怪物“回位中”（可被选中但免伤）。之后的变化走 EntityFlagsChanged。
   repeated EntityFlag flags = 17;
   // 怪物图鉴图的资源 ID（monster_templates.art_id，与精灵 template_id 推得的 MON_…_SPRITE 分开），只用于表现；
-  // 没有图鉴图的怪物、玩家与木桩为空。
+  // 没有图鉴图的怪物、玩家与木桩为空。NPC：形象资源 ID（npc_definition.visual_id，P2-A17）。
   string art_id = 18;
+  // NPC：npc_definition.npc_id（名称与服务按它取配置），其他实体为空（P2-A17）。NPC 的 hp、hp_max 为 0，
+  // 不显示血条，不可选为攻击目标。
+  string npc_id = 19;
 }
 
 // 可见实体的状态位。可同时有多个；客户端按它选表现，判定以服务端为准。

@@ -186,6 +186,7 @@ E shj.v1.EntityKind 0 ENTITY_KIND_UNSPECIFIED
 E shj.v1.EntityKind 1 ENTITY_KIND_PLAYER
 E shj.v1.EntityKind 2 ENTITY_KIND_MONSTER
 E shj.v1.EntityKind 3 ENTITY_KIND_DUMMY
+E shj.v1.EntityKind 4 ENTITY_KIND_NPC
 E shj.v1.ErrorCode 0 ERROR_CODE_UNSPECIFIED
 E shj.v1.ErrorCode 1 ERROR_CODE_INVALID_ARGUMENT
 E shj.v1.ErrorCode 10 ERROR_CODE_PROTOCOL_VIOLATION
@@ -449,6 +450,18 @@ E shj.v1.MoveState 0 MOVE_STATE_UNSPECIFIED
 E shj.v1.MoveState 1 MOVE_STATE_IDLE
 E shj.v1.MoveState 2 MOVE_STATE_WALKING
 E shj.v1.MoveState 3 MOVE_STATE_DISPLACED
+E shj.v1.NpcServiceClosedReason 0 NPC_SERVICE_CLOSED_REASON_UNSPECIFIED
+E shj.v1.NpcServiceClosedReason 1 NPC_SERVICE_CLOSED_REASON_NOT_OPEN
+E shj.v1.NpcServiceClosedReason 2 NPC_SERVICE_CLOSED_REASON_BLOCKED
+E shj.v1.NpcServiceType 0 NPC_SERVICE_TYPE_UNSPECIFIED
+E shj.v1.NpcServiceType 1 NPC_SERVICE_TYPE_SHOP
+E shj.v1.NpcServiceType 2 NPC_SERVICE_TYPE_WAREHOUSE
+E shj.v1.NpcServiceType 3 NPC_SERVICE_TYPE_MARKET
+E shj.v1.NpcServiceType 4 NPC_SERVICE_TYPE_FORGE
+E shj.v1.NpcServiceType 5 NPC_SERVICE_TYPE_SOUL_REPAIR
+E shj.v1.NpcServiceType 6 NPC_SERVICE_TYPE_TRANSPORT
+E shj.v1.NpcServiceType 7 NPC_SERVICE_TYPE_QUEST
+E shj.v1.NpcServiceType 8 NPC_SERVICE_TYPE_BUYBACK
 E shj.v1.OpeningDistance 0 OPENING_DISTANCE_UNSPECIFIED
 E shj.v1.OpeningDistance 1 OPENING_DISTANCE_MELEE
 E shj.v1.OpeningDistance 2 OPENING_DISTANCE_RANGED
@@ -1202,6 +1215,7 @@ F shj.v1.EntityAppearance 15 in_safe_zone optional bool -
 F shj.v1.EntityAppearance 16 rank optional shj.v1.MonsterRank -
 F shj.v1.EntityAppearance 17 flags repeated shj.v1.EntityFlag -
 F shj.v1.EntityAppearance 18 art_id optional string -
+F shj.v1.EntityAppearance 19 npc_id optional string -
 F shj.v1.EntityAppearance 2 character_id optional string -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
@@ -1264,6 +1278,7 @@ F shj.v1.Envelope 111 tutorial_skip_item optional shj.v1.TutorialSkipItem payloa
 F shj.v1.Envelope 112 tutorial_replay optional shj.v1.TutorialReplay payload
 F shj.v1.Envelope 113 tutorial_help_request optional shj.v1.TutorialHelpRequest payload
 F shj.v1.Envelope 114 attribute_detail_request optional shj.v1.AttributeDetailRequest payload
+F shj.v1.Envelope 115 npc_service_open optional shj.v1.NpcServiceOpen payload
 F shj.v1.Envelope 12 heartbeat optional shj.v1.Heartbeat payload
 F shj.v1.Envelope 13 heartbeat_ack optional shj.v1.HeartbeatAck payload
 F shj.v1.Envelope 14 error optional shj.v1.ErrorReply payload
@@ -1277,6 +1292,7 @@ F shj.v1.Envelope 204 map_transfer_notice optional shj.v1.MapTransferNotice payl
 F shj.v1.Envelope 205 tutorial_command_receipt optional shj.v1.TutorialCommandReceipt payload
 F shj.v1.Envelope 206 tutorial_help_list optional shj.v1.TutorialHelpList payload
 F shj.v1.Envelope 207 attribute_detail_view optional shj.v1.AttributeDetailView payload
+F shj.v1.Envelope 208 npc_service_menu optional shj.v1.NpcServiceMenu payload
 F shj.v1.Envelope 3 ack optional uint64 -
 F shj.v1.Envelope 4 request_id optional string -
 F shj.v1.Envelope 5 server_tick optional uint64 -
@@ -1647,6 +1663,17 @@ F shj.v1.NodeArrival 2 cultivation_required optional int64 -
 F shj.v1.NodeArrival 3 design_cumulative_ms optional int64 -
 F shj.v1.NodeArrival 4 effective_ms optional shj.v1.Percentiles -
 F shj.v1.NodeArrival 5 days_micro optional shj.v1.Percentiles -
+F shj.v1.NpcServiceEntry 1 service_id optional string -
+F shj.v1.NpcServiceEntry 2 type optional shj.v1.NpcServiceType -
+F shj.v1.NpcServiceEntry 3 open optional bool -
+F shj.v1.NpcServiceEntry 4 closed_reason optional shj.v1.NpcServiceClosedReason -
+F shj.v1.NpcServiceEntry 5 block_code optional shj.v1.ErrorCode -
+F shj.v1.NpcServiceEntry 6 name_key optional string -
+F shj.v1.NpcServiceEntry 7 error_text_key optional string -
+F shj.v1.NpcServiceMenu 1 npc_entity_id optional uint64 -
+F shj.v1.NpcServiceMenu 2 npc_id optional string -
+F shj.v1.NpcServiceMenu 3 services repeated shj.v1.NpcServiceEntry -
+F shj.v1.NpcServiceOpen 1 npc_entity_id optional uint64 -
 F shj.v1.OpenRangeRequest 1 map_id optional string -
 F shj.v1.OpenRangeResponse 1 map_instance_id optional string -
 F shj.v1.OpenRangeResponse 2 idle_expire_unix_ms optional int64 -
@@ -2566,6 +2593,11 @@ T shj.v1.MoveState world.proto
 T shj.v1.MoveStop world.proto
 T shj.v1.NextExpansion asset.proto
 T shj.v1.NodeArrival gm_calc_sim.proto
+T shj.v1.NpcServiceClosedReason world_npc.proto
+T shj.v1.NpcServiceEntry world_npc.proto
+T shj.v1.NpcServiceMenu world_npc.proto
+T shj.v1.NpcServiceOpen world_npc.proto
+T shj.v1.NpcServiceType world_npc.proto
 T shj.v1.OpenRangeRequest gm.proto
 T shj.v1.OpenRangeResponse gm.proto
 T shj.v1.OpeningDistance gm_calc_sim.proto
