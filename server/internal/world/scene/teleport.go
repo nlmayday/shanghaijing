@@ -17,8 +17,9 @@ import (
 // off like a region exit, without a position transaction of its own (the
 // teleport's committed it). A failed transaction leaves it where it is.
 //
-// 待裁决: a player who died between the commit and its answer is not
-// moved (the B line has already written the destination).
+// A player who died between the commit and its answer is not moved; the
+// world rolls the committed position back (ExitRequest.Undo, ISS-274⑤ by
+// the ISS-273③ ruling). Refunding the fee is not part of it.
 
 // Destination is where a teleport route leaving this map lands
 // (npc/transport row: destination map, spawn point spawn_id).
@@ -69,18 +70,19 @@ func (s *Scene) committed(c port.CharacterID, ac *pb.AssetCommand) {
 	}
 	d, ok := s.cfg.Teleports[ac.GetTeleport().GetDestinationId()]
 	e, inMap := s.ents.ByCharacter(c)
-	if !ok || !inMap || !e.Alive {
+	if !ok || !inMap {
 		return
 	}
 	t := s.now()
-	if d.Here {
+	if d.Here && e.Alive {
 		_ = s.Teleport(t, e, d.Arrival)
 		return
 	}
 	if s.cfg.ExitTo == nil {
 		return
 	}
-	e.Handoff = true
+	from := e.Move.Pos()
 	s.cfg.ExitTo(ExitRequest{Character: e.Character, Conn: e.Conn, Exit: Exit{ID: d.Route, Destination: d.Map, Arrival: d.Arrival},
-		Tick: t.Seq, At: t.At, Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT, Committed: true})
+		Tick: t.Seq, At: t.At, Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT, Committed: true,
+		ID: s.beginHandoff(t, e), From: from, RequestID: ac.GetRequestId(), Undo: !e.Alive})
 }

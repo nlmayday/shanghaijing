@@ -129,6 +129,8 @@ func (m *memStore) row(c port.CharacterID) (port.CharacterState, bool) {
 type frames struct {
 	mu  sync.Mutex
 	got map[port.ConnID][]*pb.Envelope
+	// dropped are the connections disconnected, with the code.
+	dropped map[port.ConnID]pb.ErrorCode
 }
 
 func (f *frames) Send(c port.ConnID, out port.Outbound) error {
@@ -141,7 +143,21 @@ func (f *frames) Send(c port.ConnID, out port.Outbound) error {
 	return nil
 }
 
-func (*frames) Disconnect(port.ConnID, pb.ErrorCode, string) {}
+func (f *frames) Disconnect(c port.ConnID, code pb.ErrorCode, _ string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.dropped == nil {
+		f.dropped = map[port.ConnID]pb.ErrorCode{}
+	}
+	f.dropped[c] = code
+}
+
+func (f *frames) droppedCode(c port.ConnID) (pb.ErrorCode, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	code, ok := f.dropped[c]
+	return code, ok
+}
 
 func (f *frames) take(c port.ConnID) []*pb.Envelope {
 	f.mu.Lock()

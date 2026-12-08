@@ -12,7 +12,7 @@ import (
 // Region exits (P2-A14; 03_content/10 §2.1): walking into an exit circle
 // moves the player to the paired exit's landing point on the other map.
 // The loop only detects the entry and runs the world precheck (the
-// portal's blocked states); the handoff itself (waiting for the asset
+// portal's blocked states, exitblocks.go); the handoff itself (waiting for the asset
 // commands in flight, the position transaction, leaving and joining) runs
 // outside the loop in package world, which ends it with EndHandoff when it
 // fails. An exit fires once per entry: standing on in the circle does not
@@ -29,8 +29,9 @@ type Exit struct {
 	// destination's spawn point arrival_point_id).
 	Destination port.MapID
 	Arrival     geom.Pt
-	// Blocked are the portal's blocked_states.
-	Blocked []string
+	// Blocks are the portal's blocked_states, resolved against the
+	// registry (ISS-273①).
+	Blocks []ExitBlock
 }
 
 // ExitRequest is a player who walked into an exit and passed the
@@ -50,13 +51,20 @@ type ExitRequest struct {
 	// handoff commits no position transaction of its own.
 	Reason    pb.MapTransferReason
 	Committed bool
+	// ID names the handoff on the source map (entity.HandoffID): every step
+	// the world runs on the loop checks it is still this handoff. From is
+	// where the player stood when it started (it cannot move meanwhile):
+	// the landing of a rollback (ISS-273③).
+	ID   uint64
+	From geom.Pt
+	// RequestID is the committed position's request ID when the scene knows
+	// it (a teleport: its asset command's); the world builds a region exit's.
+	// Undo: the position committed but the player cannot go (a teleport
+	// whose player died before the commit came back, ISS-274⑤): the world
+	// only rolls the position back and ends the handoff.
+	RequestID string
+	Undo      bool
 }
-
-// blockedInCombat is the blocked state the loop checks today; the others
-// of world/portals.blocked_states (gray and red name, caves, extraction,
-// pending loot, matches, escorts, trades, closing maps) belong to systems
-// not built yet and are not checked.
-const blockedInCombat = "IN_COMBAT"
 
 // exitAt is the exit whose circle holds p (boundary included), nil
 // outside every exit.
@@ -112,31 +120,9 @@ func (s *Scene) tryExit(t zone.Tick, e *entity.Entity, x *Exit) {
 	if s.cfg.ExitTo == nil {
 		return
 	}
-	e.Handoff = true
-	s.cfg.ExitTo(ExitRequest{Character: e.Character, Conn: e.Conn, Exit: *x, Tick: t.Seq, At: t.At})
-}
-
-func (s *Scene) exitBlocked(e *entity.Entity, x *Exit) pb.ErrorCode {
-	for _, b := range x.Blocked {
-		if b == blockedInCombat && s.InCombat(e) {
-			return pb.ErrorCode_ERROR_CODE_WORLD_IN_COMBAT
-		}
-	}
-	return 0
-}
-
-// EndHandoff ends character c's handoff that failed: it stays, and with a
-// non-zero code the player is told why.
-func (s *Scene) EndHandoff(t zone.Tick, c port.CharacterID, code pb.ErrorCode) {
-	s.begin(t)
-	e, ok := s.ents.ByCharacter(c)
-	if !ok {
-		return
-	}
-	e.Handoff = false
-	if code != 0 {
-		s.replyID(t, e, "", code)
-	}
+	from := e.Move.Pos()
+	id := s.beginHandoff(t, e)
+	s.cfg.ExitTo(ExitRequest{Character: e.Character, Conn: e.Conn, Exit: *x, Tick: t.Seq, At: t.At, ID: id, From: from})
 }
 
 // PendingAssets is the number of character c's asset commands in flight

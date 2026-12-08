@@ -230,9 +230,16 @@ type Entity struct {
 	SkillView *pb.SelfSkillsChanged
 	// Gate is the region exit the player stands in ("" outside any): an
 	// exit fires when the player walks into it, not while it stays
-	// (P2-A14). Handoff: a handoff to another map is under way.
-	Gate    string
-	Handoff bool
+	// (P2-A14). Handoff: a handoff to another map is under way (or a
+	// recall waits for its position transaction); moving and casting are
+	// refused meanwhile (ISS-273④). HandoffID names a cross-map handoff (0
+	// for a recall's wait); HandoffCancelled: damage or combat cancelled it,
+	// and it stays marked until the world ends it (rolling its committed
+	// position back first, ISS-273③).
+	Gate             string
+	Handoff          bool
+	HandoffID        uint64
+	HandoffCancelled bool
 	// Hazard is the slow zone hazard whose slow the player has from
 	// standing in it ("" outside, P2-A14).
 	Hazard string

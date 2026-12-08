@@ -27,7 +27,11 @@ const (
 // bindSpawns), the slow zone hazards and the handoff wait bound. An exit
 // to a map that is not run is kept: walking into it fails with
 // WORLD_MAP_UNAVAILABLE.
-func (r *Runtime) bindExits(src bind.Source, _ Options) error {
+func (r *Runtime) bindExits(src bind.Source, opt Options) error {
+	blocks := opt.ExitBlocks
+	if blocks == nil {
+		blocks = scene.DefaultExitBlocks()
+	}
 	v, err := bind.Resolver{Src: src}.Value(assetTxCommit)
 	if err != nil {
 		return err
@@ -39,15 +43,21 @@ func (r *Runtime) bindExits(src bind.Source, _ Options) error {
 	r.handoffWait = num.Millis(ms)
 	r.exits = map[port.MapID][]scene.Exit{}
 	for _, row := range src.ActiveRows(portalsTable) {
-		if err := r.bindExit(row); err != nil {
+		if err := r.bindExit(row, blocks); err != nil {
 			return err
 		}
 	}
 	return r.bindHazards(src)
 }
 
-func (r *Runtime) bindExit(row map[string]any) error {
+func (r *Runtime) bindExit(row map[string]any, blocks *scene.ExitBlocks) error {
 	id, _ := row["portal_id"].(string)
+	// Every row's blocked states must be registered, the exits of maps not
+	// run here included: one configuration serves every process.
+	bl, err := blocks.Resolve(stringsOf(row["blocked_states"]))
+	if err != nil {
+		return fmt.Errorf("portal %s: %w", id, err)
+	}
 	from, _ := row["map_id"].(string)
 	mr, ok := r.maps[port.MapID(from)]
 	if !ok {
@@ -59,7 +69,7 @@ func (r *Runtime) bindExit(row map[string]any) error {
 		return fmt.Errorf("portal %s: no GATE marker %s on %s", id, gateID, from)
 	}
 	to, _ := row["destination_map_id"].(string)
-	x := scene.Exit{ID: id, Center: g.Center, RadiusMM: g.RadiusMM, Destination: port.MapID(to), Blocked: stringsOf(row["blocked_states"])}
+	x := scene.Exit{ID: id, Center: g.Center, RadiusMM: g.RadiusMM, Destination: port.MapID(to), Blocks: bl}
 	if dst, ok := r.maps[x.Destination]; ok {
 		pointID, _ := row["arrival_point_id"].(string)
 		sp, ok := dst.in.Map.SpawnPoint(pointID)
