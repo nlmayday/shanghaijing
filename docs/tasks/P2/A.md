@@ -238,6 +238,18 @@
     - [ ] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
 
+- [x] **贴墙滑（总指挥 2026-12-08 裁决，用户反馈）**（S）
+  - 起因：客户端预测（`web/src/world/predict/step.ts` 的 `walkDirection`）斜撞阻挡时贴墙滑，服务端在第一个被挡的步就停住，长时间斜推墙两边分叉、出现拉回。
+  - 规则（服务端 `rules/geom.Slide`，与 `walkDirection` 逐条相同；`world/move` 的方向行走每步调用它，不另写一份）：
+    1. 整步 from→full 不被挡：走到 full。
+    2. 被挡：把这一步二分 10 轮（步长的 k/1024），取最远的不被挡点；它离 from 不少于 1 毫米就停在那里（这一步到墙）。
+    3. 不足 1 毫米（已经贴墙）：先试只走 x 轴 `(full.x, from.y)`，x 有变化且不被挡就走；否则试只走 y 轴 `(from.x, full.y)`；两个都被挡（内角）才停。
+    - 即：沿墙分量继续走，垂直于墙的分量去掉；x 轴优先于 y 轴；斜墙只能按轴滑。
+    - “被挡”：两端各四舍五入到整毫米（正坐标上与 `Math.round` 一致），同一个整毫米点不检查；否则端点不可站立或线段碰到阻挡边（边界算阻挡）即被挡。服务端还加上出界判定。
+  - 服务端实现细节：方向行走的滑动在微米精度里算（与客户端浮点位置同样有亚毫米精度），位置每步仍从行走段起点重算，滑动造成的偏移另存，不累积误差；一步到墙后（规则 2）这一步剩下的距离立刻从墙边按规则 3 接着滑（客户端是下一帧滑），所以 50 毫秒的 tick 与转向采纳的快进都不在墙边丢时间；内角停下时运动结束（与原来撞墙停下相同）。转向采纳与 DRIFT 判定用的近期路径记录的是滑动后的逐 tick 位置。
+  - 与客户端的已知差异：步长不同（客户端每帧最多 100 毫秒、服务端每 tick 50 毫秒，快进时一步更长）；到墙那一步客户端丢掉余下距离、服务端接着滑。
+  - 测试：`rules/geom` `TestSlideAlongStraightWall`（水平、竖直墙各四个斜方向）、`TestSlideStopsInInnerCorner`、`TestSlideReachesWallFirst`、`TestSlideRoundsOuterCorner`、`TestSlideClearStep`；`world/move` `TestDirectionSlidesAlongWall`、`TestDirectionStopsInInnerCorner`、`TestSlideStepDoesNotAllocate`；`world/scene` `TestWallSlideLongPushNoDrift`（按 `walkDirection` 逐行移植的客户端预测对照服务端，斜推长墙 35 秒，含 20°、45°、80°、左右交替转向、外角、内角，没有任何纠正，两边相距不超过 0.4 米；原实现相距约 0.8–1.05 米、外角出 BLOCKED 纠正）。
+
 ## 他方请求
 
 | 日期 | 请求方 | 内容 | 状态 |
