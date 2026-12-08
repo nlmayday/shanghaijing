@@ -52,6 +52,7 @@ func contractOf(row map[string]any, basic map[string]bool) (skill.Contract, erro
 		Blockable: row["blockable"] == true, Interruptible: row["interruptible"] == true, InterruptPower: int(intOf(row, "interrupt_power")),
 		InterruptByDamagePct: num.BPS(intField(row, "interrupt_by_damage_bps", "interrupt_by_damage_pct")), PVPSelfEffectScaleRef: asString(row["pvp_self_effect_scale_ref"]),
 		Duration: num.Millis(intOf(row, "duration_ms")), StackRule: asString(row["stack_rule"]), DRGroup: asString(row["DR_group"]),
+		LifestealAuthorized: row["lifesteal_authorized"] == true,
 	}
 	switch {
 	case asString(row["soul_owner"]) != "":

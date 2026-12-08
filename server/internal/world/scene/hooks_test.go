@@ -100,7 +100,8 @@ func TestEffectHitHooks(t *testing.T) {
 	}
 
 	// After the ICD the basic attack fires probe_icd again; a lethal hit
-	// ends with OnKill.
+	// ends with OnKill, and the victim's instance gets OnExpire(DEATH),
+	// which only cleans up (ISS-271③).
 	calls = calls[:0]
 	r.ticks(40)
 	r.dummy.Combat.HP = 1
@@ -112,6 +113,7 @@ func TestEffectHitHooks(t *testing.T) {
 		fmt.Sprintf("probe_icd hit %d %d→%d qmj_a0 d0", pl, pl, dm),
 		fmt.Sprintf("probe_cond hit %d %d→%d qmj_a0 d0", pl, pl, dm),
 		fmt.Sprintf("probe_any kill %d %d→%d qmj_a0", pl, pl, dm),
+		fmt.Sprintf("probe_any expire %d DEATH", dm),
 	}
 	if got := hooksOf(calls, "probe_"); !slices.Equal(got, want) {
 		t.Fatalf("hooks of the lethal basic attack %q, want %q", got, want)

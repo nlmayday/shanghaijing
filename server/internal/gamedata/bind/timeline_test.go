@@ -128,6 +128,27 @@ func TestContractMovementBinds(t *testing.T) {
 	}
 }
 
+// skills.lifesteal_authorized binds into the contract (ISS-272③): only a
+// row that sets it true is authorised; a missing column is false.
+func TestContractLifestealAuthorizedBinds(t *testing.T) {
+	for _, c := range []struct {
+		row  map[string]any
+		want bool
+	}{
+		{map[string]any{"id": "s1", "lifesteal_authorized": true}, true},
+		{map[string]any{"id": "s2", "lifesteal_authorized": false}, false},
+		{map[string]any{"id": "s3"}, false},
+	} {
+		k, err := contractOf(c.row, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if k.LifestealAuthorized != c.want {
+			t.Errorf("%v: authorised %v, want %v", c.row, k.LifestealAuthorized, c.want)
+		}
+	}
+}
+
 // update rewrites the generated timeline testdata (go test -run
 // TestFormalManualsGolden -update).
 var update = flag.Bool("update", false, "rewrite the generated formal_manuals.json")

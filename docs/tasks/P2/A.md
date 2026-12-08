@@ -76,6 +76,11 @@
     - 护盾容量、同类取高、异类最早到期先耗沿用 `ResolveShield`/`ApplyDamage`，补了运行时路径测试。
     - 基准：`BenchmarkHealResolve` 约 520 ns/op（M4 Pro）。
     - 待接与待裁决：①`combat.heal.applied` 需要在 `telemetry/events.yaml` 登记（字段 effect_id、source_entity、target_entity、raw、effective、overheal、budget_clipped、map_id），否则线上入库会按未登记拒收；②治疗用哪一行场景系数：现按“地图战斗场景，否则目标在玩家战斗状态时 PVP、不在时 PVE”，原文 §6.1 没写给队友加血时怎样选行；③即时治疗的最大生命比例取整，现按 floor；④技能吸血要“授权的直接技能”，配置里没有授权字段，现在技能吸血一律为 0；怪物技能没有 route，怪物普攻也不算普攻吸血；⑤技能里的 HEAL 行（`bcd_a2_heal` 等）的目标选择（给谁加）要 F 线的模块或目标规则，通用行为仍不施加 HEAL 行；按系数定时跳的 HEAL（`bcd_h1_field` 区域持续治疗）仍返回 ErrUnsupported，归 P2-A04；⑥药品阶差折算需要物品境界，A16 传入前按 1 计；定时治疗实例换图时随容器按 REMOVE 清除。
+    - 裁决落地（2026-12-08，ISS-271、ISS-272 总指挥裁决）：
+      - ISS-271③：死亡清除（`deaths`）与离图（`Scene.Leave` 新调 `endOnLeave`：先导出，再清 on_map_change 为 REMOVE 的状态与全部处理器实例）时处理器收到 `OnExpire(DEATH / MAP_CHANGE)`。这两个原因只做清理：`OnExpire` 运行期间内核拒绝一切结算调用（`SettleDefault`、`Damage`、`Shield`、`Heal`、`ApplyEffect`、`SpawnZone`），返回新的 `api.ErrCleanupOnly`，嵌套钩子同样拒绝；`EffectHandler.OnExpire` 接口注释写明。测试 `TestCleanupExpireSettlesNothing`（两种原因下处理器尝试全部结算，均被拒、无任何结算）；`TestEffectHitHooks` 原“死亡时不发”的断言按裁决改为“发 OnExpire(DEATH)、无结算”。
+      - ISS-271①：标为“换图保留”的持续伤害、护盾剩余量、处理器实例跨图随 P2-A14 实现；口径写进 `endOnLeave` 与接口注释，测试待办 `TestKeepAcrossMapsCarriesTimedState`（t.Skip，指向 P2-A14）。现在只导出普通状态，处理器实例离图一律按 MAP_CHANGE 到期。
+      - ISS-272①：补 `TestAllyHealSceneByTarget`（治疗者在玩家战斗、队友不在→PVE 行；反之→PVP 行），实现原本一致，未改。
+      - ISS-272③：技能表 schema 加 `lifesteal_authorized`（布尔，默认 false），绑定进 `skill.Contract.LifestealAuthorized`（JSON 为 false 时省略，金样不变），接进 `ResolveLifesteal` 的 `Authorised`；怪物发起的命中（怪物技能、怪物普攻）一律不吸。测试 `TestContractLifestealAuthorizedBinds`、`TestSkillLifestealNeedsAuthorization`、`TestMonsterNoLifesteal`。逐技能数据由 F 线填写（需在 F.md 他方请求登记，A 线未填数据）。
 
 - [ ] **P2-A04 持续伤害、区域效果与净化**（M；依赖 P2-A01、P2-A03）
   - 依据：`02_requirements/05`§7.0.1 末段、§8；`02_requirements/04`§7.2 的回春术与§7.3 毒经炼气一行；FR-CBT-004

@@ -117,6 +117,9 @@ properties:
     properties:
       mp_cost_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
       cooldown_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  # 技能吸血授权（ISS-272③，02_requirements/05§6.3“授权的直接技能”）：省略即 false；只有 true 的直接技能吸取技能吸血，
+  # 怪物技能与怪物普攻填了也不吸。逐技能数据由 F 线填写；字段说明待 06_data/04 补。
+  lifesteal_authorized: {type: boolean, default: false}
   # —— 资源 ——
   resource_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/resource_rules}
   cost: {type: integer, minimum: 0, x-unit: resource}

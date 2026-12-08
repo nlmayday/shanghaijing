@@ -3,6 +3,7 @@ package scene_test
 import (
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -49,14 +50,29 @@ func healRig(t testing.TB, mod func(*combat.Params)) (*castRig, *[]resolve.Detai
 // item use rules).
 func healRigWith(t testing.TB, mod func(*combat.Params), extra func(*scene.Config)) (*castRig, *[]resolve.Detail) {
 	t.Helper()
+	return healRigCols(t, mod, nil, extra)
+}
+
+// healRigCols is healRigWith with skills columns overridden by row ID (the
+// contracts are bound again from the overridden rows).
+func healRigCols(t testing.TB, mod func(*combat.Params), cols map[string]map[string]any, extra func(*scene.Config)) (*castRig, *[]resolve.Detail) {
+	t.Helper()
 	_, b, kit := combatKit(t)
+	src := overlaySource{Source: formalCombat.snap, effects: healRows, skillCols: cols}
+	if cols != nil {
+		b = bind.Bind(src)
+		var err error
+		if kit, _, err = bind.Timeline(src, b); err != nil {
+			t.Fatal(err)
+		}
+	}
 	p := b.Combat.Params
 	p.Scenes = append([]combat.SceneModifier(nil), p.Scenes...)
 	if mod != nil {
 		mod(&p)
 	}
 	b.Combat.Params = p
-	bk, err := cast.NewBook(overlaySource{Source: formalCombat.snap, effects: healRows}, b, kit)
+	bk, err := cast.NewBook(src, b, kit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -275,6 +291,56 @@ func TestLifestealTCLS001(t *testing.T) {
 	}
 }
 
+// ISS-272③: skill lifesteal needs skills.lifesteal_authorized; 斩风
+// (qmj_a1) draws skill lifesteal only when its row is authorised.
+func TestSkillLifestealNeedsAuthorization(t *testing.T) {
+	for _, authorised := range []bool{false, true} {
+		var cols map[string]map[string]any
+		if authorised {
+			cols = map[string]map[string]any{"qmj_a1": {"lifesteal_authorized": true}}
+		}
+		r, log := healRigCols(t, func(p *combat.Params) {
+			sceneRow(p, combat.ScenePVE, func(s *combat.SceneModifier) { s.Lifesteal = 10_000 })
+		}, cols, nil)
+		setStat(r.pl, attr.StatSkillLifesteal, 1000)
+		r.pl.Combat.HP = 100
+		r.tick(r.cast("qmj_a1", 0, 0))
+		r.ticks(12)
+		if len(*log) == 0 || (*log)[0].Applied.HPDamage <= 0 {
+			t.Fatalf("authorised %v: 斩风 hit nothing (%d hits)", authorised, len(*log))
+		}
+		want := int64(100)
+		if authorised {
+			want += (*log)[0].Applied.HPDamage * 1000 / 10_000
+		}
+		if r.pl.Combat.HP != want {
+			t.Fatalf("authorised %v: caster HP %d, want %d", authorised, r.pl.Combat.HP, want)
+		}
+	}
+}
+
+// ISS-272③: monster skills and monster basic attacks never draw
+// lifesteal, whatever the monster's stats or the row's authorisation.
+func TestMonsterNoLifesteal(t *testing.T) {
+	r, log := healRigCols(t, func(p *combat.Params) {
+		sceneRow(p, combat.ScenePVE, func(s *combat.SceneModifier) { s.Lifesteal = 10_000 })
+	}, map[string]map[string]any{"n01_bite": {"lifesteal_authorized": true}}, nil)
+	setStat(r.dummy, attr.StatSkillLifesteal, 5000)
+	setStat(r.dummy, attr.StatBasicLifesteal, 5000)
+	setStat(r.dummy, attr.StatHPMax, 10_000)
+	r.dummy.Combat.HP = 10
+	if !r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) {
+		t.Fatal("dummy could not bite")
+	}
+	r.ticks(8)
+	if len(*log) == 0 || (*log)[0].Applied.HPDamage <= 0 {
+		t.Fatalf("the bite hit nothing (%d hits)", len(*log))
+	}
+	if r.dummy.Combat.HP != 10 {
+		t.Fatalf("monster drew lifesteal: HP 10 → %d", r.dummy.Combat.HP)
+	}
+}
+
 // 归血散 on the runtime path: 3% of max HP a second for five seconds
 // through PotionTickAt and PotionGrant, every tick spending the
 // five-second budget (fixture cap 10%: the fourth tick is cut).
@@ -360,5 +426,40 @@ func BenchmarkHealResolve(b *testing.B) {
 		if _, err := r.sc.HealForTest(tk, r.pl, r.peer, "t_heal", false); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+// ISS-272①: the scene row of a heal is chosen by the healed target, also
+// when a player heals an ally: an ally out of player combat heals by the
+// PVE row even while the healer fights players, an ally in player combat by
+// the PVP row even when the healer does not (PVE heal 100%, PVP 50%,
+// fixture).
+func TestAllyHealSceneByTarget(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		healer, target bool // in player combat
+		want           int64
+	}{
+		{"healer in PVP, ally not", true, false, 2000},
+		{"ally in PVP, healer not", false, true, 1000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, _ := healRig(t, func(p *combat.Params) {
+				sceneRow(p, combat.ScenePVE, func(s *combat.SceneModifier) { s.Heal, s.RecoveryCap = 10_000, 10_000 })
+				sceneRow(p, combat.ScenePVP, func(s *combat.SceneModifier) { s.Heal, s.RecoveryCap = 5000, 10_000 })
+			})
+			pvp := entity.CombatState{Active: true, PVP: true, Since: r.at(), Last: r.at()}
+			if tc.healer {
+				r.pl.Combat.State = pvp
+			}
+			if tc.target {
+				r.peer.Combat.State = pvp
+			}
+			r.peer.Combat.HP = 1000
+			r.apply(t, r.pl, r.peer, "t_heal20")
+			if got := r.peer.Combat.HP - 1000; got != tc.want {
+				t.Fatalf("ally healed %d, want %d", got, tc.want)
+			}
+		})
 	}
 }

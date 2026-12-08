@@ -216,16 +216,17 @@ func (s *Scene) regenTick(t zone.Tick, e *entity.Entity, x *entity.Effect, k int
 }
 
 // lifesteal heals attacker e from a hit that took hp HP from its target
-// (§6.3): basic attacks use BASIC_LIFESTEAL; skill lifesteal needs an
-// authorised skill (none is configured yet); derived settlements draw
-// none; the shield-absorbed part never counts.
+// (§6.3): basic attacks use BASIC_LIFESTEAL; skill lifesteal needs a skill
+// whose row sets lifesteal_authorized (ISS-272③); monster skills and
+// monster basic attacks draw none; derived settlements draw none; the
+// shield-absorbed part never counts.
 func (s *Scene) lifesteal(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, hp int64, seq uint64, marked bool) {
 	basic := c.Route == skill.RouteBasic
 	rate := attr.StatSkillLifesteal
 	if basic {
 		rate = attr.StatBasicLifesteal
 	}
-	if hp <= 0 || !e.Alive || stat(e, rate) <= 0 {
+	if e.Kind == entity.Monster || hp <= 0 || !e.Alive || stat(e, rate) <= 0 {
 		return
 	}
 	ord := 0
@@ -233,7 +234,7 @@ func (s *Scene) lifesteal(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract,
 		ord = 1
 	}
 	res, w, err := combat.ResolveLifesteal(s.statusParams(), combat.LifestealInput{Attacker: e.Stats,
-		Scene: s.combatScene(e, tgt), HPLoss: hp, Basic: basic, Excluded: s.fight.trigDepth > 0, TargetOrdinal: ord,
+		Scene: s.combatScene(e, tgt), HPLoss: hp, Basic: basic, Authorised: c.LifestealAuthorized, Excluded: s.fight.trigDepth > 0, TargetOrdinal: ord,
 		Missing: stat(e, attr.StatHPMax) - e.Combat.HP, AttackerInPVP: inPVP(e), At: t.At}, e.Combat.Recovery)
 	if err != nil {
 		s.fight.errs++

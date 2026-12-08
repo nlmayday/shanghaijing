@@ -40,6 +40,15 @@ var (
 	errNotHostle = errors.New("scene: target is not hostile")
 )
 
+// settling refuses a settling call inside an OnExpire(DEATH / MAP_CHANGE)
+// (ISS-271③).
+func (c *kctx) settling() error {
+	if c.s.fight.cleaning > 0 {
+		return api.ErrCleanupOnly
+	}
+	return nil
+}
+
 func vec(p geom.Pt) api.Vec2 { return api.Vec2{X: num.Millimetres(p.X), Y: num.Millimetres(p.Y)} }
 
 func (c *kctx) Now() num.Millis    { return c.t.At }
@@ -149,6 +158,9 @@ func (c *kctx) onSide(o *entity.Entity, side api.Side) bool {
 }
 
 func (c *kctx) SettleDefault(target api.EntityID, mods ...api.HitMod) (api.DamageReport, error) {
+	if err := c.settling(); err != nil {
+		return api.DamageReport{}, err
+	}
 	if c.fr == nil {
 		return api.DamageReport{}, errNoCast
 	}
@@ -193,6 +205,9 @@ func (s *Scene) hitMods(mods []api.HitMod) ([]api.HitModStep, error) {
 }
 
 func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
+	if err := c.settling(); err != nil {
+		return api.DamageReport{}, err
+	}
 	tgt, err := c.living(spec.Target)
 	if err != nil {
 		return api.DamageReport{}, err
@@ -240,6 +255,9 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 func (c *kctx) frame() *frame { return c.fr }
 
 func (c *kctx) Shield(spec api.ShieldSpec) (api.ShieldReport, error) {
+	if err := c.settling(); err != nil {
+		return api.ShieldReport{}, err
+	}
 	tgt, err := c.living(spec.Target)
 	if err != nil {
 		return api.ShieldReport{}, err
@@ -265,6 +283,9 @@ func (c *kctx) Shield(spec api.ShieldSpec) (api.ShieldReport, error) {
 // through the healing pipeline and the five-second budget (P2-A03). A
 // timed heal row goes through ApplyEffect.
 func (c *kctx) Heal(spec api.HealSpec) (api.HealReport, error) {
+	if err := c.settling(); err != nil {
+		return api.HealReport{}, err
+	}
 	tgt, err := c.living(spec.Target)
 	if err != nil {
 		return api.HealReport{}, err
@@ -288,6 +309,9 @@ func (c *kctx) Heal(spec api.HealSpec) (api.HealReport, error) {
 }
 
 func (c *kctx) ApplyEffect(spec api.EffectSpec) error {
+	if err := c.settling(); err != nil {
+		return err
+	}
 	tgt, err := c.living(spec.Target)
 	if err != nil {
 		return err
@@ -430,6 +454,9 @@ func isqrt(v int64) int64 {
 }
 
 func (c *kctx) SpawnZone(spec api.ZoneSpec) (api.ZoneID, error) {
+	if err := c.settling(); err != nil {
+		return 0, err
+	}
 	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.Effect))
 	if !ok || d.Kind != kindDamage || d.Interval <= 0 {
 		return 0, fmt.Errorf("%w: zone effect %q", errNoRow, spec.Effect)

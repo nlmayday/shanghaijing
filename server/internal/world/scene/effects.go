@@ -425,7 +425,8 @@ func (s *Scene) removeWhere(t zone.Tick, e *entity.Entity, pred func(*entity.Eff
 	return gone
 }
 
-// handlerEnd runs a handler instance's OnExpire.
+// handlerEnd runs a handler instance's OnExpire. With DEATH or MAP_CHANGE
+// it only cleans up: settling calls are refused meanwhile (ISS-271③).
 func (s *Scene) handlerEnd(t zone.Tick, e *entity.Entity, x *entity.Effect, reason api.EndReason) {
 	if s.cfg.Behaviors == nil {
 		return
@@ -434,9 +435,16 @@ func (s *Scene) handlerEnd(t zone.Tick, e *entity.Entity, x *entity.Effect, reas
 	if !ok {
 		return
 	}
+	cleanup := reason == api.EndDeath || reason == api.EndMapChange
+	if cleanup {
+		s.fight.cleaning++
+	}
 	ctx := s.acquire(t, e, nil)
 	err := callExpire(h, ctx, s.apiInstance(e, x), reason)
 	s.release()
+	if cleanup {
+		s.fight.cleaning--
+	}
 	if err != nil {
 		s.failed("OnExpire", x.Handler, e.ID, err)
 	}
