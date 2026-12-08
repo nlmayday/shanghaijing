@@ -299,5 +299,12 @@
         ]
       }
     }
+  },
+  "blockers": {
+    "note": "阻挡画成矮石台（P2 画面验收，总指挥 2026-12-08：原来是平涂色块）。heightM 台高（米）；shadowAlpha 脚下接触阴影不透明度；shadowGrowM 阴影向镜头方向（x、y 各减）错开的距离（米）；rimAlpha 顶面描边不透明度。顶面用地表图集的 stone 贴图（染色取 --world-blocker-top），图集没到时用 --world-blocker 平涂。正式的岩石、崖壁美术到位后替换",
+    "heightM": 0.9,
+    "shadowAlpha": 0.45,
+    "shadowGrowM": 0.35,
+    "rimAlpha": 0.3
   }
 }

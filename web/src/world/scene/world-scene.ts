@@ -1,7 +1,7 @@
 // PixiJS 场景：图层（地表、地物、单位、特效、调试）、镜头、视口留边。
 // 世界容器按固定像素缩放（camera-frame.ts）；窗口比 1920×1080 大时，上限框外盖遮罩，特效、伤害数字、预警按框裁掉，
 // 单位与掉落由各自的层按 limit() 过滤（scene/limit-filter.ts）。
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, type Texture } from "pixi.js";
 import { viewTransform, worldOrigin, type CameraPos } from "../camera";
 import { visibleFrame } from "../camera-frame";
 import { createFramePacer } from "../frame-pacer";
@@ -43,6 +43,8 @@ export interface WorldScene {
   setZonesVisible(visible: boolean): void;
   /** 换地面来源（地表图集加载完成后替换程序化地面，P1-C20）。 */
   replaceGround(source: GroundSource): void;
+  /** 地表图集到位后，阻挡石台的顶面换成石材贴图（P2 画面验收）。 */
+  setBlockerStone(stone: Texture): void;
   /** 帧率上限（设置项）；0 表示不限。按屏幕刷新对齐，不用 PixiJS 自带的 maxFPS（它会周期性丢帧）。 */
   setMaxFps(fps: number): void;
   /** 震屏偏移（窗口像素，P1 v0.1），只移动画面，不动镜头位置。 */
@@ -117,7 +119,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   // 地面来源可替换：现在是程序化地面，地表图集到位后（P1-C20）换成图集实现。
   // 材质分布：世界会话给烘焙地表层；没给时用演示分布（草地上的泥路，出生点一圈石板地）。
   const ground = createGround(map, createProceduralGroundSource(palette, materialAt ?? demoMaterialWithPlaza(map.spawn, DEMO_PLAZA_M)));
-  layers.ground.addChild(ground.node, drawBlockers(map, palette));
+  let blockers = drawBlockers(map, palette);
+  layers.ground.addChild(ground.node, blockers);
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);
   zones.visible = ZONES_DEFAULT;
@@ -142,6 +145,12 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   return {
     app,
     replaceGround: (source) => ground.replaceSource(source),
+    setBlockerStone(stone) {
+      const next = drawBlockers(map, palette, stone);
+      layers.ground.addChildAt(next, layers.ground.getChildIndex(blockers));
+      blockers.destroy({ children: true });
+      blockers = next;
+    },
     layers,
     palette,
     follow(target, nextZoom = zoom) {
