@@ -17,6 +17,8 @@ export interface WorldEntity {
   readonly name: string;
   readonly classId: string;
   readonly templateId: string;
+  /** 怪物图鉴图资源 ID（EntityAppearance.art_id）；没有为空串。 */
+  readonly artId: string;
   readonly appearancePresetId: string;
   readonly realmNode: number;
   readonly position: PositionMm;

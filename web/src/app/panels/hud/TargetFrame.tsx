@@ -22,8 +22,8 @@ function relationOf(target: HudTarget): "hostile" | "unattackable" {
 
 /**
  * 目标头像的图（按资源 ID 加载，不拼路径）：
- * - 怪物：怪物图鉴图 MON_<模板 ID 去下划线大写>_DEFAULT_ART_V001（与怪物配置 asset_bundle_id 的 MON_<模板>_… 同一命名，客户端只拿得到模板 ID），
- *   横幅构图，取脸用宽图变体；
+ * - 怪物：服务端随外观下发的图鉴图 art_id（怪物模板配置，不按模板 ID 猜），横幅构图，取脸用宽图变体；
+ *   没有 art_id（开发用怪等）或资源清单里没有这张图时走 CSS 兜底；
  * - 玩家：门派立绘（与自身框同一份 sect-art）；
  * - 木桩等其他：没有图，显示首字的 CSS 兜底。
  */
@@ -32,9 +32,8 @@ function targetArt(target: HudTarget): { readonly id: ResourceId; readonly wide:
     const art = sectArt(target.classId);
     return art === null ? null : { id: art.portrait, wide: false };
   }
-  if (target.kind !== "monster" || target.templateId === "") return null;
-  const id = `MON_${target.templateId.replace(/_/gu, "").toUpperCase()}_DEFAULT_ART_V001`;
-  return isResourceId(id) ? { id, wide: true } : null;
+  if (target.kind !== "monster" || target.artId === "") return null;
+  return isResourceId(target.artId) ? { id: target.artId, wide: true } : null;
 }
 
 // UI-HUD-002 目标信息（DEC-2026-167：自身框的缩小版，紧挨自身框右侧）：小圆头像、名称、层级、生命、距离。层级取服务端在外观里下发的 rank（DEC-2026-124③），玩家与木桩留空。
