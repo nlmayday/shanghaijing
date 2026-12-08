@@ -64,7 +64,7 @@ interface Rig {
   readonly store: ShopStore;
 }
 
-function mount(over: { tab?: "buy" | "sell" | "buyback"; view?: ShopView | null } = {}): Rig {
+function mount(over: { tab?: "buy" | "sell" | "buyback"; view?: ShopView | null; shopId?: string } = {}): Rig {
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const store = createShopStore(net);
@@ -82,7 +82,7 @@ function mount(over: { tab?: "buy" | "sell" | "buyback"; view?: ShopView | null 
     ),
     net.sentOf("assetViewRequest")[0]?.requestId,
   );
-  render(<ConnectedShopWindow session={session} store={store} catalog={CATALOG} shopId="shop_1" npcEntityId={NPC} nowMs={NOW} initialTab={over.tab ?? "buy"} closedReason={null} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+  render(<ConnectedShopWindow session={session} store={store} catalog={CATALOG} shopId={over.shopId ?? "shop_1"} npcEntityId={NPC} nowMs={NOW} initialTab={over.tab ?? "buy"} closedReason={null} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
   if (over.view !== null) act(() => net.deliver({ case: "shopView", value: over.view ?? shopView() }, net.sentOf("shopViewRequest")[0]?.requestId));
   return { net, session, store };
 }
@@ -247,5 +247,16 @@ describe("商店窗口接资产会话（P2-C07）", () => {
     const { net } = mount({ view: null });
     act(() => net.deliver({ case: "error", value: { code: ErrorCode.UNAVAILABLE } as never }, net.sentOf("shopViewRequest")[0]?.requestId));
     expect(screen.getByRole("dialog", { name: tsp("loc.ui.shop.title") }).querySelector("[data-state='error']")).not.toBeNull();
+  });
+});
+
+// 商店只从 NPC 交互打开，必须带商店 ID（总指挥 2026-12-08）。没有商店 ID 时不向服务端要视图，直接显示错误态，不停在“加载中”。
+describe("没有商店 ID", () => {
+  it("显示错误态与“请从商人处打开”文案，不发商店视图请求", () => {
+    const { net } = mount({ view: null, shopId: "" });
+    const root = screen.getByRole("dialog", { name: tsp("loc.ui.shop.title") });
+    expect(root.querySelector("[data-state='error']")).not.toBeNull();
+    expect(root.textContent).toContain(tsp("loc.ui.shop.no_shop"));
+    expect(net.sentOf("shopViewRequest")).toHaveLength(0);
   });
 });

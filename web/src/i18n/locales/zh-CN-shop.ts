@@ -81,6 +81,7 @@ export const zhCNShop = {
   "loc.ui.shop.buyback.confirm.ok": "确认回购",
   "loc.ui.shop.buyback.confirm.result": "恢复原来那一件（词条、绑定与历史不变），放入背包",
   "loc.ui.shop.buyback.confirm.body": "回购价等于原出售所得，不加手续费。",
+  "loc.ui.shop.no_shop": "没有指定商店：商店要从商人处打开。灵石与物品没有变化。",
   "loc.ui.shop.load_failed": "商店信息没有取到。灵石与物品没有变化。请稍后重试。",
   "loc.ui.shop.access.unavailable": "这位商人现在不营业。灵石与物品没有变化。稍后再来。",
   "loc.ui.shop.access.restricted": "当前状态下不能在这里交易。灵石与物品没有变化。",

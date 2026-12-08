@@ -111,3 +111,14 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
     expect(root().textContent).toContain("y");
   });
 });
+
+// 后端还没建背包时（P2-B04：没建的容器以容量 0、空 ID 列出）：显示空状态，不画 0 个格子，也不报“背包已满”。
+describe("容量 0 的背包", () => {
+  it("显示“尚未开放”空状态，没有格子区与已满提示", () => {
+    open({ bag: { capacity: { used: 0, total: 0, sources: [] }, items: [] } });
+    expect(screen.getByTestId("bag-unavailable").textContent).toBe(tb("loc.ui.bag.unavailable"));
+    expect(screen.queryByTestId("bag-grid")).toBeNull();
+    expect(screen.queryByTestId("bag-full")).toBeNull();
+    expect(screen.queryByTestId("bag-capacity")).toBeNull();
+  });
+});

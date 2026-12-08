@@ -4,6 +4,7 @@ import { DisconnectNoticeSchema, HeartbeatAckSchema, HeartbeatSchema, type Envel
 import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { EnterWorldRequestSchema, MoveIntentSchema, RespawnRequestSchema, SessionTakenOverSchema, TakeoverReason } from "../gen/shj/v1/world_pb";
 import { SkillSubmitSchema } from "../gen/shj/v1/world_combat_pb";
+import { AssetCommandResultSchema, AssetCommandSchema, AssetViewRequestSchema, AssetViewSyncSchema } from "../gen/shj/v1/asset_pb";
 import { CLIENT_PROTOCOL_VERSION } from "./codec";
 import { createConnection, reconnectDelayMs, TRANSITIONS, type ConnectionStatus, type ReconnectPolicy } from "./connection";
 import { createFakeClock } from "./testing/fake-clock";
@@ -226,6 +227,50 @@ describe("请求与未知结果", () => {
     server.push(heartbeat(), id);
     server.push(heartbeat(), id);
     expect(responses).toEqual([id]);
+    expect(conn.requestStatus(id)).toBe("done");
+  });
+
+  // P2-B04 地图循环资产网关：资产命令受理即回一条带待处理标记的视图（同一个请求 ID），终态是第二条响应。
+  // 第一条不能把请求记成已完成，否则终态被当成重复响应丢掉，按钮一直停在“处理中”（开发机联调实测）。
+  it("资产命令先收到“处理中”视图、再收到终态：两条都交给上层，终态后才算完成；超时从受理起重新计", async () => {
+    const { conn, server, step } = setup();
+    const responses: string[] = [];
+    conn.onResponse((id, frame) => responses.push(`${id}:${frame.envelope.payload.case ?? ""}`));
+    conn.connect();
+    await step();
+    server.ackHeartbeats = true;
+    const id = conn.send({ case: "assetCommand", value: create(AssetCommandSchema, { requestId: "q-1" }) });
+    await step(REQUEST_TIMEOUT_MS - 100);
+    server.push({ case: "assetViewSync", value: create(AssetViewSyncSchema, { full: false }) }, id);
+    expect(conn.requestStatus(id)).toBe("inflight");
+    const unknown: string[] = [];
+    conn.onUnknown((u) => unknown.push(u));
+    await step(REQUEST_TIMEOUT_MS - 1);
+    expect(unknown).toEqual([]);
+    server.push({ case: "assetCommandResult", value: create(AssetCommandResultSchema, { requestId: id }) }, id);
+    expect(responses).toEqual([`${id}:assetViewSync`, `${id}:assetCommandResult`]);
+    expect(conn.requestStatus(id)).toBe("done");
+  });
+
+  it("受理后终态迟迟不到：从受理起一个请求超时后转为未知（去查询，不卡在处理中）", async () => {
+    const { conn, server, step } = setup();
+    const unknown: string[] = [];
+    conn.onUnknown((u) => unknown.push(u));
+    conn.connect();
+    await step();
+    server.ackHeartbeats = true;
+    const id = conn.send({ case: "assetCommand", value: create(AssetCommandSchema, { requestId: "q-1" }) });
+    server.push({ case: "assetViewSync", value: create(AssetViewSyncSchema, { full: false }) }, id);
+    await step(REQUEST_TIMEOUT_MS + 1);
+    expect(unknown).toEqual([id]);
+  });
+
+  it("资产视图请求的整份视图仍是一次性响应", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    const id = conn.send({ case: "assetViewRequest", value: create(AssetViewRequestSchema, {}) });
+    server.push({ case: "assetViewSync", value: create(AssetViewSyncSchema, { full: true }) }, id);
     expect(conn.requestStatus(id)).toBe("done");
   });
 

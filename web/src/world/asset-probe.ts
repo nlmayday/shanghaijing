@@ -1,0 +1,136 @@
+// 资产通道的开发探针（P2-B04 联调 e2e 用）：挂到 window.__shjAsset。只在开发与 devhost 构建里由世界页动态导入
+// （__SHJ_DEV_PAGES__ 判断，正式构建里连同本文件被摇掉）。读：资产会话的快照摘要、收到的资产下行记录。
+// 写（只为联调，界面不会这样用）：发一条整理背包命令、用同一个 request_id 原样重发、发结果查询。
+import { create } from "@bufbuild/protobuf";
+import { AssetQueryStatus, AssetResult, AssetResultQuerySchema, AssetViewKind, type AssetViewSync } from "../gen/shj/v1/asset_pb";
+import { ContainerKind } from "../gen/shj/v1/asset_types_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
+import type { DownlinkMessage, KnownPayload, NetClient } from "../net";
+import type { AssetSession } from "../state/asset";
+import { claimSpec, sortSpec } from "../state/asset/inventory-commands";
+import type { AssetCommandSpec } from "../state/asset/command";
+import { containerOf } from "../state/asset/view";
+
+export interface AssetLogEntry {
+  readonly type: "view" | "result" | "query" | "error";
+  /** 信封上的请求 ID（推送为空）。 */
+  readonly envelopeRequestId: string;
+  readonly requestId: string;
+  readonly full: boolean;
+  readonly kinds: readonly string[];
+  readonly containerKinds: readonly string[];
+  readonly walletCount: number;
+  readonly pending: readonly string[];
+  readonly pendingCleared: readonly string[];
+  readonly result: string;
+  readonly errorCode: string;
+  readonly status: string;
+}
+
+export interface AssetProbeSnapshot {
+  readonly link: string;
+  readonly loaded: readonly string[];
+  readonly containers: readonly { readonly kind: string; readonly id: string; readonly capacity: number }[];
+  readonly wallets: readonly { readonly currencyId: string; readonly balance: string }[];
+  readonly commands: readonly { readonly key: string; readonly requestId: string; readonly phase: string; readonly errorCode: string }[];
+  readonly pendingMarks: readonly string[];
+}
+
+export interface AssetProbe {
+  snapshot(): AssetProbeSnapshot;
+  log(): readonly AssetLogEntry[];
+  /** 整理背包（会话提交，走正常的等待模型）；返回 request_id，背包还没视图或被拦时为 null。 */
+  sortBag(): string | null;
+  /** 领取全部奖励暂存（同上；不依赖容器 ID）。上一条可重试时按原 request_id 重发。 */
+  claimAll(): string | null;
+  /** 用同一个 request_id 原样重发探针发过的那条命令体（幂等联调）。 */
+  resend(requestId: string): void;
+  query(requestId: string): void;
+}
+
+declare global {
+  interface Window {
+    __shjAsset?: AssetProbe;
+  }
+}
+
+const EMPTY_VIEW = { full: false, kinds: [], containerKinds: [], walletCount: 0, pending: [], pendingCleared: [] } as const;
+const NONE = { result: "", errorCode: "", status: "" } as const;
+
+function viewFields(v: AssetViewSync | undefined): Pick<AssetLogEntry, "full" | "kinds" | "containerKinds" | "walletCount" | "pending" | "pendingCleared"> {
+  if (v === undefined) return EMPTY_VIEW;
+  return {
+    full: v.full,
+    kinds: v.kindsIncluded.map((k) => AssetViewKind[k] ?? String(k)),
+    containerKinds: v.containers.map((c) => ContainerKind[c.kind] ?? String(c.kind)),
+    walletCount: v.wallets.length,
+    pending: v.pending.map((m) => m.requestId),
+    pendingCleared: [...v.pendingCleared],
+  };
+}
+
+function entryOf(message: DownlinkMessage): AssetLogEntry | null {
+  const { payload, requestId } = message.envelope;
+  const base = { envelopeRequestId: requestId };
+  if (payload.case === "assetViewSync") return { ...base, type: "view", requestId: "", ...viewFields(payload.value), ...NONE };
+  if (payload.case === "assetCommandResult") {
+    const r = payload.value;
+    return { ...base, type: "result", requestId: r.requestId, ...viewFields(r.views), result: AssetResult[r.result] ?? "", errorCode: ErrorCode[r.errorCode] ?? "", status: "" };
+  }
+  if (payload.case === "assetResultQueryReply") {
+    const q = payload.value;
+    const r = q.result;
+    return { ...base, type: "query", requestId: q.requestId, ...viewFields(r?.views), result: r === undefined ? "" : (AssetResult[r.result] ?? ""), errorCode: r === undefined ? "" : (ErrorCode[r.errorCode] ?? ""), status: AssetQueryStatus[q.status] ?? "" };
+  }
+  if (payload.case === "error" && requestId !== "") return { ...base, type: "error", requestId: "", ...EMPTY_VIEW, result: "", errorCode: ErrorCode[payload.value.code] ?? "", status: "" };
+  return null;
+}
+
+function snapshotOf(session: AssetSession): AssetProbeSnapshot {
+  const { assets, commands, link } = session.get();
+  return {
+    link,
+    loaded: [...assets.loaded].map((k) => AssetViewKind[k] ?? String(k)),
+    containers: [...assets.containers.values()].map((c) => ({ kind: ContainerKind[c.kind] ?? String(c.kind), id: c.containerId, capacity: c.capacity })),
+    wallets: [...assets.wallets.values()].map((w) => ({ currencyId: w.currencyId, balance: w.balance.toString() })),
+    commands: [...commands.values()].map((e) => ({ key: e.key, requestId: e.requestId, phase: e.phase, errorCode: ErrorCode[e.errorCode] ?? "" })),
+    pendingMarks: [...assets.pendingMarks.keys()],
+  };
+}
+
+export function attachAssetProbe(net: NetClient, session: AssetSession, clientBuild: string): () => void {
+  const entries: AssetLogEntry[] = [];
+  const payloads = new Map<string, KnownPayload>();
+  const off = net.subscribeDownlink((m) => {
+    const e = entryOf(m);
+    if (e !== null) entries.push(e);
+  });
+  const submit = (spec: AssetCommandSpec): string | null => {
+    const outcome = session.submit(spec);
+    if (outcome !== "sent" && outcome !== "resent") return null;
+    const requestId = session.get().commands.get(spec.key)?.requestId ?? null;
+    if (requestId !== null) payloads.set(requestId, spec.build({ requestId, configHash: session.get().assets.configHash, clientBuild }));
+    return requestId;
+  };
+  const probe: AssetProbe = {
+    snapshot: () => snapshotOf(session),
+    log: () => [...entries],
+    sortBag() {
+      const bag = containerOf(session.get().assets, ContainerKind.BAG);
+      return bag === null ? null : submit(sortSpec(ContainerKind.BAG, bag.containerId, bag.version));
+    },
+    claimAll: () => submit(claimSpec([])),
+    resend(requestId) {
+      const payload = payloads.get(requestId);
+      if (payload !== undefined) net.sendIntent(payload, requestId);
+    },
+    query(requestId) {
+      net.sendIntent({ case: "assetResultQuery", value: create(AssetResultQuerySchema, { requestId }) });
+    },
+  };
+  window.__shjAsset = probe;
+  return () => {
+    off();
+    if (window.__shjAsset === probe) delete window.__shjAsset;
+  };
+}

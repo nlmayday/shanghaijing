@@ -71,6 +71,9 @@ function overlay<T>(base: ReadonlyMap<string, T>, incoming: readonly T[], idOf: 
 
 const ver = (v: Versioned): bigint => v.version;
 
+/** 容器的键：服务端还没建的容器以空 ID 列出（P2-B04），这时按种类区分，免得几个空 ID 容器互相覆盖。 */
+const containerKey = (c: ContainerView): string => (c.containerId === "" ? `kind:${c.kind}` : c.containerId);
+
 function without<T>(base: ReadonlyMap<string, T>, ids: readonly string[]): Map<string, T> {
   const next = new Map(base);
   ids.forEach((id) => next.delete(id));
@@ -97,7 +100,7 @@ function applyFull(state: AssetState, sync: AssetViewSync, kinds: ReadonlySet<As
   const fresh = <T>(list: readonly T[], idOf: (v: T) => string): Map<string, T> => overlay(new Map<string, T>(), list, idOf);
   const containers = has(AssetViewKind.CONTAINERS);
   return {
-    containers: containers ? fresh(sync.containers, (c) => c.containerId) : state.containers,
+    containers: containers ? fresh(sync.containers, containerKey) : state.containers,
     items: containers ? fresh(sync.items, (i) => i.instanceId) : state.items,
     stacks: containers ? fresh(sync.stacks, (s) => s.stackId) : state.stacks,
     wallets: has(AssetViewKind.WALLETS) ? fresh(sync.wallets, (w) => w.currencyId) : state.wallets,
@@ -114,7 +117,7 @@ function applyDelta(state: AssetState, sync: AssetViewSync): AssetState {
   const removed = sync.removedItemIds;
   const merged: AssetState = {
     ...state,
-    containers: overlay(state.containers, sync.containers, (c) => c.containerId, ver),
+    containers: overlay(state.containers, sync.containers, containerKey, ver),
     items: without(overlay(state.items, sync.items, (i) => i.instanceId, ver), removed),
     stacks: without(overlay(state.stacks, sync.stacks, (s) => s.stackId, ver), removed),
     wallets: overlay(state.wallets, sync.wallets, (w) => w.currencyId, ver),

@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+// 资产窗口开关（背包、角色、仓库、商店）：后端接通对应处理函数之前全部关着，关着时一切照旧——
+// 右下系统按钮置灰并提示“即将开放”，B、C 键不开窗口；打开后角色、背包按钮可点，B、C 开关对应窗口。
+// 商店只从 NPC 交互打开（必须带商店 ID），没有系统按钮与快捷键。
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SystemButtons } from "../app/panels/hud/SystemButtons";
+import config from "./asset-windows.json";
+import { ASSET_WINDOW_FLAGS, assetSystemHandlers, keyedPanels, type AssetWindowFlags } from "./asset-windows";
+import { useGameWindows } from "./GameWindows";
+
+const OFF: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true };
+
+const press = (code: string): void => {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+  });
+};
+
+afterEach(cleanup);
+
+describe("开关配置", () => {
+  it("提交的配置里四类窗口默认全部关闭", () => {
+    expect(ASSET_WINDOW_FLAGS).toEqual(OFF);
+    expect(config.bag || config.character || config.warehouse || config.shop).toBe(false);
+  });
+
+  it("快捷键只对已打开开关的窗口生效（地图一直有）", () => {
+    expect(keyedPanels(OFF)).toEqual(["map"]);
+    expect(keyedPanels(ON)).toEqual(["map", "bag", "character"]);
+    expect(keyedPanels({ ...OFF, character: true })).toEqual(["map", "character"]);
+  });
+});
+
+describe("右下系统按钮", () => {
+  it("开关关着：角色、背包、商店置灰", () => {
+    render(<SystemButtons phase="ready" handlers={assetSystemHandlers(OFF, vi.fn())} />);
+    for (const name of ["character", "bag", "shop"]) expect(screen.getByTestId(`hud-sys-${name}`).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("开关开着：角色、背包可点，点了开关对应窗口", () => {
+    const toggle = vi.fn();
+    render(<SystemButtons phase="ready" handlers={assetSystemHandlers(ON, toggle)} />);
+    for (const name of ["character", "bag"]) {
+      const button = screen.getByTestId(`hud-sys-${name}`);
+      expect(button.getAttribute("aria-disabled")).toBe("false");
+      fireEvent.click(button);
+    }
+    expect(toggle.mock.calls.map((c) => c[0])).toEqual(["character", "bag"]);
+  });
+
+  // “商城”是付费外观商城，不是 NPC 商店（总指挥 2026-12-08）：商店开关开着也不接这个按钮，保持“即将开放”。
+  it("商城按钮不接 NPC 商店：商店开关开着也置灰", () => {
+    render(<SystemButtons phase="ready" handlers={assetSystemHandlers(ON, vi.fn())} />);
+    expect(screen.getByTestId("hud-sys-shop").getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("B、C 快捷键", () => {
+  it("开关关着：按 B、C 不开窗口", () => {
+    const { result } = renderHook(() => useGameWindows(true, OFF));
+    press("KeyB");
+    press("KeyC");
+    expect([...result.current.open]).toEqual([]);
+  });
+
+  it("开关开着：按 B 打开背包、再按关闭；C 同理", () => {
+    const { result } = renderHook(() => useGameWindows(true, ON));
+    press("KeyB");
+    expect([...result.current.open]).toEqual(["bag"]);
+    press("KeyC");
+    expect([...result.current.open]).toEqual(["bag", "character"]);
+    press("KeyB");
+    expect([...result.current.open]).toEqual(["character"]);
+    press("KeyC");
+    expect([...result.current.open]).toEqual([]);
+  });
+
+  it("Esc 顺序不变：closeTop 关最近打开的", () => {
+    const { result } = renderHook(() => useGameWindows(true, ON));
+    press("KeyC");
+    press("KeyB");
+    act(() => {
+      result.current.closeTop();
+    });
+    expect([...result.current.open]).toEqual(["character"]);
+  });
+
+  it("toggle：开关关着的窗口不打开；开着的打开再关闭", () => {
+    const off = renderHook(() => useGameWindows(true, OFF));
+    act(() => off.result.current.toggle("shop"));
+    expect([...off.result.current.open]).toEqual([]);
+    const on = renderHook(() => useGameWindows(true, ON));
+    act(() => on.result.current.toggle("shop"));
+    expect([...on.result.current.open]).toEqual(["shop"]);
+    act(() => on.result.current.toggle("shop"));
+    expect([...on.result.current.open]).toEqual([]);
+  });
+});

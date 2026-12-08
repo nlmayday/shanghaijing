@@ -28,6 +28,8 @@ import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
 import { GameWindows, useGameWindows } from "./GameWindows";
+import { assetSystemHandlers } from "./asset-windows";
+import { createWorldAssets, type WorldAssets } from "./world-assets";
 import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
 import { createChatFeed, type ChatFeed } from "./chat-source";
 import hudConfig from "../app/panels/hud/hud-config.json";
@@ -64,6 +66,8 @@ function initialUnits(): number {
   return Number.isInteger(n) && n >= 0 && n <= UNITS_MAX ? n : UNITS_DEFAULT;
 }
 const NOTICE_MS = 2500;
+/** 资产命令带的客户端构建标识（与账号层同一取法）。 */
+const CLIENT_BUILD = __SHJ_ASSET_BUILD__ ?? "dev";
 
 /**
  * 任务追踪（方案 C 左侧中部）：世界页还没有接任务追踪数据（QuestTrackerUpdate 尚未进状态层），
@@ -132,6 +136,7 @@ export default function WorldPage(): ReactElement {
   const [units, setUnits] = useState(initialUnits);
   const [zones, setZones] = useState(ZONES_DEFAULT);
   const [hud, setHud] = useState<HudWiring | null>(null);
+  const [assets, setAssets] = useState<WorldAssets | null>(null);
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
@@ -213,6 +218,8 @@ export default function WorldPage(): ReactElement {
     let stopReenter: (() => void) | null = null;
     let offDisplay: (() => void) | null = null;
     let chat: ChatFeed | null = null;
+    let worldAssets: WorldAssets | null = null;
+    let offAssetProbe: (() => void) | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -255,6 +262,14 @@ export default function WorldPage(): ReactElement {
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);
           respawnRef.current = respawn;
+          worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self);
+          setAssets(worldAssets);
+          if (__SHJ_DEV_PAGES__) {
+            const wa = worldAssets;
+            void import("./asset-probe").then((m) => {
+              if (!cancelled) offAssetProbe = m.attachAssetProbe(net, wa.session, CLIENT_BUILD);
+            }, () => undefined);
+          }
           stopReenter = watchReenter({
             net,
             mapContentHash: () => active.store.get().mapContentHash,
@@ -296,6 +311,9 @@ export default function WorldPage(): ReactElement {
       stopReenter?.();
       offDisplay?.();
       chat?.dispose();
+      offAssetProbe?.();
+      worldAssets?.dispose();
+      setAssets(null);
       respawnRef.current?.dispose();
       respawnRef.current = null;
       session?.destroy();
@@ -371,6 +389,7 @@ export default function WorldPage(): ReactElement {
             }}
             onOpenMap={() => windows.show("map")}
             onOpenMenu={() => setMenuOpen(true)}
+            systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}
             chat={hud.chat}
             questTracker={NO_TRACKED_QUESTS}
             telemetry={telemetry}
@@ -378,7 +397,7 @@ export default function WorldPage(): ReactElement {
           />
         </Suspense>
       ) : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} assets={assets} /> : null}
       {hud && systemMenuShown({ open: menuOpen, sessionLost }) ? (
         <Suspense fallback={null}>
           <SystemMenu
