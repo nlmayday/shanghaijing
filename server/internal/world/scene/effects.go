@@ -178,7 +178,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		}
 		return err
 	case d.Kind == kindHeal:
-		return fmt.Errorf("scene: effect %s: %w", d.ID, errors.ErrUnsupported)
+		return s.applyHeal(t, fr, src, tgt, d, inst, marked)
 	case d.Kind == kindDamage && d.Interval > 0:
 		inst.Periodic = true
 		inst.Dot = combat.NewDot(strconv.FormatUint(uint64(src.ID), 10), d.Status, src.Stats, d.Coef, d.Flat, t.At, d.Duration, d.Interval)
@@ -557,6 +557,12 @@ func (s *Scene) entityEffects(t zone.Tick, e *entity.Entity) {
 	due := &s.fight.due
 	if e.Combat.Update(t.At, due) {
 		s.effectsChanged(e)
+	}
+	if len(due.Dots) == 0 && len(due.Handlers) == 0 && len(due.Regens) == 0 && len(due.Ended) == 0 {
+		return
+	}
+	for i := range due.Regens { // settles nothing that reaches another update
+		s.regenTick(t, e, &due.Regens[i].X, due.Regens[i].K)
 	}
 	if len(due.Dots) == 0 && len(due.Handlers) == 0 && len(due.Ended) == 0 {
 		return

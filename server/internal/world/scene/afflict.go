@@ -117,6 +117,7 @@ func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, re
 		return resolve.Detail{}, false
 	}
 	s.damaged(t, root, marked, &d)
+	s.lifesteal(t, e, tgt, c, d.Applied.HPDamage, seq, marked)
 	s.threat(e, tgt, d.Applied.HPDamage)
 	if s.hooksAt(s.fight.trigDepth) && (hasHandlers(e) || hasHandlers(tgt)) {
 		// A hook may settle again and reuse the resolver's buffers the

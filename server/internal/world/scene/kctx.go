@@ -261,9 +261,30 @@ func (c *kctx) Shield(spec api.ShieldSpec) (api.ShieldReport, error) {
 	return api.ShieldReport{Target: spec.Target, Result: res}, nil
 }
 
-// Heal is P2 (healing pipeline and recovery budget).
-func (c *kctx) Heal(api.HealSpec) (api.HealReport, error) {
-	return api.HealReport{}, fmt.Errorf("scene: heal: %w", errors.ErrUnsupported)
+// Heal settles instant HEAL row spec.From.Effect from Self on spec.Target
+// through the healing pipeline and the five-second budget (P2-A03). A
+// timed heal row goes through ApplyEffect.
+func (c *kctx) Heal(spec api.HealSpec) (api.HealReport, error) {
+	tgt, err := c.living(spec.Target)
+	if err != nil {
+		return api.HealReport{}, err
+	}
+	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.From.Effect))
+	if !ok || d.Kind != kindHeal {
+		return api.HealReport{}, fmt.Errorf("%w: heal effect %q", errNoRow, spec.From.Effect)
+	}
+	if d.Interval > 0 {
+		return api.HealReport{}, fmt.Errorf("scene: heal effect %s is timed: use ApplyEffect", d.ID)
+	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return api.HealReport{}, err
+	}
+	res, err := c.s.heal(c.t, c.fr, c.self, tgt, d, false)
+	if err != nil {
+		return api.HealReport{}, err
+	}
+	res.Steps = slices.Clone(res.Steps)
+	return api.HealReport{Target: spec.Target, Result: res}, nil
 }
 
 func (c *kctx) ApplyEffect(spec api.EffectSpec) error {

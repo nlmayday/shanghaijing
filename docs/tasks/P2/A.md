@@ -57,18 +57,25 @@
 - [ ] **P2-A03 治疗、护盾容量、吸血与五秒恢复预算**（M；依赖 P2-A01）
   - 依据：`02_requirements/05`§6.1–§6.4、§10.3；`06_data/03`§4 的 `combat.heal.applied`；FR-CBT-001、FR-CBT-004
   - 测试先行：
-    - [ ] 治疗样例：理论治疗 166.32，目标只缺 100 生命时实际治疗 100（TC-HEAL-001，用测试场景夹具设场景系数）
-    - [ ] 五秒窗口内依次恢复 20% 与 15% 最大生命，第二次只生效 10%（TC-REC-001，夹具设窗口上限）
-    - [ ] 已有 35% 最大生命的异类护盾，再生成 12%：只生成 5%（TC-SHIELD-001）
-    - [ ] 护盾吸收后只损失 100 生命，吸血 10%、效率 0.5：吸血 5（TC-LS-001，夹具设效率）
-    - [ ] 同类护盾取较高剩余值；异类护盾按最早到期优先消耗
-    - [ ] 过量治疗不转护盾、不计贡献；治疗默认不暴击
-    - [ ] 同一目标 1 秒内收到多个不同施术者的范围治疗：按来源数递减，再过五秒预算
-    - [ ] 普通野外场景的治疗系数与恢复上限读 `combat_rules.scene_modifiers`
+    - [x] 治疗样例：理论治疗 166.32，目标只缺 100 生命时实际治疗 100（TC-HEAL-001，用测试场景夹具设场景系数）
+    - [x] 五秒窗口内依次恢复 20% 与 15% 最大生命，第二次只生效 10%（TC-REC-001，夹具设窗口上限）
+    - [x] 已有 35% 最大生命的异类护盾，再生成 12%：只生成 5%（TC-SHIELD-001）
+    - [x] 护盾吸收后只损失 100 生命，吸血 10%、效率 0.5：吸血 5（TC-LS-001，夹具设效率）
+    - [x] 同类护盾取较高剩余值；异类护盾按最早到期优先消耗
+    - [x] 过量治疗不转护盾、不计贡献；治疗默认不暴击
+    - [x] 同一目标 1 秒内收到多个不同施术者的范围治疗：按来源数递减，再过五秒预算
+    - [x] 普通野外场景的治疗系数与恢复上限读 `combat_rules.scene_modifiers`
   - 实现：
-    - [ ] 调 `rules/combat` 的治疗、护盾、吸血函数；每个实体一个滚动五秒恢复窗口
-    - [ ] 发 `combat.heal.applied`（原始值、有效值、过量、被预算截掉的量）
+    - [x] 调 `rules/combat` 的治疗、护盾、吸血函数；每个实体一个滚动五秒恢复窗口
+    - [ ] 发 `combat.heal.applied`（原始值、有效值、过量、被预算截掉的量）——代码已发，`telemetry/events.yaml` 未登记（不在本任务可改目录，见待裁决①）
   - 完成标准：四条 TC 在运行时路径上通过；`BenchmarkHealResolve` 单次不超过 5 微秒
+  - 进展（2026-12-08）：
+    - 新文件 `world/scene/heal.go`：即时 HEAL 行走 `combat.ResolveHeal`（基数 = `flat_value` + floor(目标最大生命 × `max_hp_ratio_bps`)），结果写目标 HP 与 `entity.Combat.Recovery`（每实体一个滚动五秒窗口），发 `combat.heal.applied`（raw、effective、overheal、budget_clipped 及来源、目标、效果、地图）。范围治疗的来源序号按 `entity.Combat.AreaHealers`（`aoe_falloff.same_target_window_ms_ref` 内按到达顺序，同一施术者沿用原序号）。`applyEffect` 与 `kctx.Heal` 不再返回 ErrUnsupported。
+    - 吸血接在 `strike` 的 `damaged` 之后：按 `HPDamage`（护盾吸收的部分不算），普攻用 `BASIC_LIFESTEAL`；衍生结算（触发深度 > 0）不吸；多目标按命中序号区分首目标；过五秒预算。
+    - 为 P2-A16 铺路：按最大值比例、定时跳的 HEAL 行（`max_hp_ratio_bps` 或新读的 `max_mp_ratio_bps`，加 `duration_ms`、`tick_interval_ms`）施加时用 `PotionTotal` 定总量（`POTION_BONUS` 截到 0–100%），作为 `status.Regen` 实例进容器；`Container.Update` 把到期的跳放进新的 `Due.Regens`，每跳 `PotionTickAt` → `PotionGrant`，HP 跳再过 `SpendRecovery`，MP 跳不过。打断（新导出 `Scene.EndEffect`）或死亡（容器死亡清除）后剩余的跳作废。`Scene.ApplyEffect` 导出给 A16 与测试直接施加效果行；使用流程、冷却、`use_closed` 未动。
+    - 护盾容量、同类取高、异类最早到期先耗沿用 `ResolveShield`/`ApplyDamage`，补了运行时路径测试。
+    - 基准：`BenchmarkHealResolve` 约 520 ns/op（M4 Pro）。
+    - 待接与待裁决：①`combat.heal.applied` 需要在 `telemetry/events.yaml` 登记（字段 effect_id、source_entity、target_entity、raw、effective、overheal、budget_clipped、map_id），否则线上入库会按未登记拒收；②治疗用哪一行场景系数：现按“地图战斗场景，否则目标在玩家战斗状态时 PVP、不在时 PVE”，原文 §6.1 没写给队友加血时怎样选行；③即时治疗的最大生命比例取整，现按 floor；④技能吸血要“授权的直接技能”，配置里没有授权字段，现在技能吸血一律为 0；怪物技能没有 route，怪物普攻也不算普攻吸血；⑤技能里的 HEAL 行（`bcd_a2_heal` 等）的目标选择（给谁加）要 F 线的模块或目标规则，通用行为仍不施加 HEAL 行；按系数定时跳的 HEAL（`bcd_h1_field` 区域持续治疗）仍返回 ErrUnsupported，归 P2-A04；⑥药品阶差折算需要物品境界，A16 传入前按 1 计；定时治疗实例换图时随容器按 REMOVE 清除。
 
 - [ ] **P2-A04 持续伤害、区域效果与净化**（M；依赖 P2-A01、P2-A03）
   - 依据：`02_requirements/05`§7.0.1 末段、§8；`02_requirements/04`§7.2 的回春术与§7.3 毒经炼气一行；FR-CBT-004

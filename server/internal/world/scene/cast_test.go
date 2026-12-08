@@ -87,7 +87,7 @@ func newCastRig(t *testing.T, cfg cast.Config, sceneCfg scene.Config) *castRig {
 	return newCastRigOn(t, flat{}, cfg, sceneCfg)
 }
 
-func newCastRigOn(t *testing.T, terr move.Terrain, cfg cast.Config, sceneCfg scene.Config) *castRig {
+func newCastRigOn(t testing.TB, terr move.Terrain, cfg cast.Config, sceneCfg scene.Config) *castRig {
 	t.Helper()
 	bk, _, _ := combatKit(t)
 	r := &castRig{fr: &frames{}, ev: &events{}}

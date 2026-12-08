@@ -10,6 +10,7 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
@@ -97,6 +98,18 @@ type Combat struct {
 	// §8.1). They outlive the container (death does not reset an ICD).
 	Fires   []TriggerFire
 	Derived []num.Millis
+	// Recovery is the entity's rolling five-second recovery window (05
+	// §6.4, P2-A03): every HP recovery spends it. AreaHealers are the
+	// casters whose area heals reached it within the falloff window, in
+	// arrival order (§6.4 multi-caster falloff).
+	Recovery    combat.RecoveryWindow
+	AreaHealers []AreaHealer
+}
+
+// AreaHealer is one caster's latest area heal on the holder.
+type AreaHealer struct {
+	Source ID
+	At     num.Millis
 }
 
 // TriggerFire is one hook call of a triggered effect.
