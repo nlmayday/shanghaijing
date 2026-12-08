@@ -280,6 +280,8 @@
   - 实现：
     - [ ] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务
     - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
+    - [ ] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
+    - [ ] ISS-274②④、ISS-275①② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）；读条被打断统一回 `CHANNEL_INTERRUPTED`
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
   - 进展（2026-12-08，药品部分；归营符留到 P2-A15 之后，`use_closed` 保持）：
     - 规则：`world/itemuse` 读 `item/item_templates` 里 `use_kind` 为 RECOVER_HP、RECOVER_MP 的模板（效果 `use_effect_id`、冷却组 `cooldown_group`、冷却 `cooldown_ms_ref`、阶数 `realm_tier`）；`rules/realm.TierMultiplier` 把阶数换成境界倍率。
