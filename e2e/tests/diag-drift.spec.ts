@@ -1,0 +1,168 @@
+// DRIFT 诊断（2026-12-08，用户反馈：走动中被拉回约 4.4 米）。只在 SHJ_DIAG=1 时跑，不进日常全量。
+// 甲按 p1 第 6 步的方式（按键转向、每 300 毫秒松开再按）来回走 20 秒；乙站在两端中间（两端都在 40 米可见范围内），
+// 逐帧记下甲在乙画面里的位置（服务端广播、插值后的权威位置）。甲逐帧记下本地预测位置、按键、收发的 WebSocket 帧的
+// 负载字段号与位置纠正。同一台机器、同一个时钟（Date.now），对齐后看两者的差从何时开始变大。
+// 结果写到 reports/e2e/diag-drift.json（不进 git），并打印每 250 毫秒的偏差摘要。
+import { expect, test, type Page } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { enterAs, openDevice, ROLE_JIA, ROLE_YI, type Player } from "../p1/players";
+import { CLIFF_APPROACH, SPAWN } from "../p1/w01";
+import { corrections, walkTo, type Pos } from "../p1/world";
+import { SHOT_DIR } from "./shots";
+import { webBaseURL } from "./targets";
+
+test.use({ baseURL: webBaseURL() });
+test.skip(process.env["SHJ_DIAG"] !== "1", "诊断用例，只在 SHJ_DIAG=1 时跑");
+
+const WALK_MS = 20_000;
+const PAYLOAD_MIN_FIELD = 10;
+
+function varint(buf: Uint8Array, at: number): [number, number] {
+  let value = 0;
+  let shift = 0;
+  let i = at;
+  for (;;) {
+    const b = buf[i] ?? 0;
+    i += 1;
+    value += (b & 0x7f) * 2 ** shift;
+    if ((b & 0x80) === 0) return [value, i];
+    shift += 7;
+  }
+}
+
+/** 信封顶层的负载字段号（同 deploy-acceptance.spec.ts）。 */
+function payloadField(buf: Uint8Array): number | null {
+  let i = 0;
+  while (i < buf.length) {
+    const [tag, next] = varint(buf, i);
+    const field = Math.floor(tag / 8);
+    const wire = tag % 8;
+    i = next;
+    if (field >= PAYLOAD_MIN_FIELD) return field;
+    if (wire === 0) i = varint(buf, i)[1];
+    else if (wire === 2) {
+      const [len, after] = varint(buf, i);
+      i = after + len;
+    } else if (wire === 1) i += 8;
+    else if (wire === 5) i += 4;
+    else return null;
+  }
+  return null;
+}
+const MIDDLE: Pos = { x: (SPAWN.x + CLIFF_APPROACH.x) / 2, y: (SPAWN.y + CLIFF_APPROACH.y) / 2 };
+
+interface Sample {
+  readonly t: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** 在页面里逐帧采样：甲取本地预测，乙取画面里名字为 name 的玩家实体位置。 */
+async function startSampler(page: Page, mode: "self" | "other", name: string): Promise<void> {
+  await page.evaluate(
+    ({ mode, name }) => {
+      type P = { x: number; y: number };
+      type Ent = { name: string; kind: string; x: number; y: number };
+      const w = window as unknown as { __diag: { t: number; x: number; y: number }[]; __diagStop: boolean; __diagKeys: { t: number; k: string; d: boolean }[]; __shjDebug?: { predicted(): P | null; entities(): Ent[] } };
+      w.__diag = [];
+      w.__diagKeys = [];
+      w.__diagStop = false;
+      const sample = (): void => {
+        const d = w.__shjDebug;
+        const p = mode === "self" ? (d?.predicted() ?? null) : (d?.entities().find((e) => e.kind === "player" && e.name === name) ?? null);
+        if (p !== null) w.__diag.push({ t: Date.now(), x: p.x, y: p.y });
+        if (!w.__diagStop) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+      if (mode === "self") {
+        window.addEventListener("keydown", (e) => w.__diagKeys.push({ t: Date.now(), k: e.code, d: true }), true);
+        window.addEventListener("keyup", (e) => w.__diagKeys.push({ t: Date.now(), k: e.code, d: false }), true);
+      }
+    },
+    { mode, name },
+  );
+}
+
+async function stopSampler(page: Page): Promise<{ samples: Sample[]; keys: { t: number; k: string; d: boolean }[] }> {
+  return page.evaluate(() => {
+    const w = window as unknown as { __diag: Sample[]; __diagStop: boolean; __diagKeys: { t: number; k: string; d: boolean }[] };
+    w.__diagStop = true;
+    return { samples: w.__diag, keys: w.__diagKeys };
+  });
+}
+
+/** 记下这一页收发的二进制帧：时刻、方向、负载字段号、字节数。 */
+function watchFrames(page: Page): { t: number; dir: "out" | "in"; field: number | null; bytes: number }[] {
+  const frames: { t: number; dir: "out" | "in"; field: number | null; bytes: number }[] = [];
+  page.on("websocket", (ws) => {
+    const rec = (dir: "out" | "in") => (f: { payload: string | Buffer }) => {
+      if (typeof f.payload === "string") return;
+      frames.push({ t: Date.now(), dir, field: payloadField(new Uint8Array(f.payload)), bytes: f.payload.length });
+    };
+    ws.on("framesent", rec("out"));
+    ws.on("framereceived", rec("in"));
+  });
+  return frames;
+}
+
+/** 乙看到的甲的位置在时刻 t 的值（线性插值）。 */
+function seenAt(seen: readonly Sample[], t: number): Pos | null {
+  for (let i = 1; i < seen.length; i += 1) {
+    const a = seen[i - 1] as Sample;
+    const b = seen[i] as Sample;
+    if (a.t <= t && t <= b.t) {
+      const k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+      return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    }
+  }
+  return null;
+}
+
+let jia: Player;
+let yi: Player;
+
+test.beforeAll(async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  jia = await openDevice(browser, "e2e-diag-jia");
+  yi = await openDevice(browser, "e2e-diag-yi");
+  await enterAs(jia, request, ROLE_JIA);
+  await enterAs(yi, request, ROLE_YI);
+});
+
+test.afterAll(async () => {
+  await jia.context.close();
+  await yi.context.close();
+});
+
+test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，对齐两者", async () => {
+  test.setTimeout(180_000);
+  await walkTo(yi.page, MIDDLE, { arriveM: 2 });
+  await walkTo(jia.page, SPAWN, { arriveM: 2 });
+  const jiaName = await jia.page.evaluate(() => (window as unknown as { __shjDebug?: { self(): { name: string } | null } }).__shjDebug?.self()?.name ?? "");
+  expect(jiaName, "读到甲的名字").not.toBe("");
+  const frames = watchFrames(jia.page);
+  const before = (await corrections(jia.page)).length;
+  const t0 = Date.now();
+  await startSampler(jia.page, "self", jiaName);
+  await startSampler(yi.page, "other", jiaName);
+  const ends = [CLIFF_APPROACH, SPAWN] as const;
+  for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) await walkTo(jia.page, ends[i % 2] as Pos, { arriveM: 2, timeoutMs: 60_000 });
+  const mine = await stopSampler(jia.page);
+  const seen = (await stopSampler(yi.page)).samples;
+  const fixes = (await corrections(jia.page)).slice(before);
+  // 每 250 毫秒：甲的预测位置与乙看到的甲（乙那边有约 2 个 tick 的插值延迟，取同一时刻比较，偏差里含这部分固定滞后）。
+  const rows: { t: number; mine: Pos; seen: Pos | null; errM: number | null }[] = [];
+  for (let t = t0; t <= t0 + WALK_MS + 2_000; t += 250) {
+    const m = seenAt(mine.samples, t);
+    if (m === null) continue;
+    const s = seenAt(seen, t);
+    rows.push({ t: t - t0, mine: m, seen: s, errM: s === null ? null : Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 });
+  }
+  const report = { t0, jiaName, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  mkdirSync(SHOT_DIR, { recursive: true });
+  writeFileSync(`${SHOT_DIR}diag-drift.json`, JSON.stringify(report, null, 1));
+  console.log(`纠正：${JSON.stringify(fixes)}`);
+  console.log(`偏差（每 250 毫秒，米）：${rows.map((r) => `${(r.t / 1000).toFixed(2)}s:${r.errM ?? "-"}`).join(" ")}`);
+  await walkTo(jia.page, SPAWN, { arriveM: 2 });
+  await walkTo(yi.page, SPAWN, { arriveM: 2 });
+});
