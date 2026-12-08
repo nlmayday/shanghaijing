@@ -62,7 +62,7 @@ func (st *entState) moveMsg() *pb.EntityMove {
 	return st.move
 }
 
-func (st *entState) appearance() *pb.EntityAppearance {
+func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 	if st.app == nil {
 		e := st.e
 		st.app = &pb.EntityAppearance{
@@ -79,6 +79,7 @@ func (st *entState) appearance() *pb.EntityAppearance {
 			Rank:               rankOf(e.Profile.Rank),
 			ArtId:              e.Profile.ArtID,
 			NpcId:              e.Profile.NPCID,
+			InSafeZone:         s.inSafeZone(e),
 		}
 		if e.Kind == entity.Player {
 			st.app.CharacterId = strconv.FormatInt(int64(e.Character), 10)
@@ -102,12 +103,13 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 		ServerTimeUnixMs: int64(t.At),
 		Self:             selfState(e, t.At),
 	}
+	snap.Self.InSafeZone = s.inSafeZone(e)
 	if t.Views == nil {
 		return snap
 	}
 	for _, id := range t.Views.Visible(aoi.ID(e.ID)) {
 		if st := s.find(id); st != nil {
-			snap.Visible = append(snap.Visible, st.appearance())
+			snap.Visible = append(snap.Visible, st.appearance(s))
 		}
 	}
 	return snap

@@ -40,6 +40,14 @@ type Config struct {
 	// world_runtime.downlink_tick_budget_bytes.
 	BudgetBytes int
 	Downlink    port.Downlink
+	// SafeZone reports a point inside one of the map's safe zones
+	// (in_safe_zone of SelfState and EntityAppearance); nil: none.
+	SafeZone func(geom.Pt) bool
+}
+
+// inSafeZone reports whether e stands in a safe zone.
+func (s *Syncer) inSafeZone(e *entity.Entity) bool {
+	return s.cfg.SafeZone != nil && s.cfg.SafeZone(e.Move.Pos())
 }
 
 // Views is the view state after the tick's sync-phase update (aoi.AOI).

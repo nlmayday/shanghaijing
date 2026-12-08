@@ -73,7 +73,7 @@ func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event, gone []Gone
 			continue
 		}
 		if st := s.find(c.Target); st != nil {
-			u.Entered = append(u.Entered, st.appearance())
+			u.Entered = append(u.Entered, st.appearance(s))
 			size += st.appSz
 		}
 	}

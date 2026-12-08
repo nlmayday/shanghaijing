@@ -193,6 +193,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 	if cfg.Downlink != nil {
 		sc := cfg.Sync
 		sc.Downlink = cfg.Downlink
+		sc.SafeZone = s.InSafeZone
 		sy, err := wsync.New(sc)
 		if err != nil {
 			return nil, fmt.Errorf("scene: %w", err)
