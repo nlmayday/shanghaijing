@@ -77,7 +77,7 @@ func (h handlers) withdraw(ctx context.Context, w *tx.Work) (tx.Outcome, error) 
 // shift moves the items from the from container into free slots of the
 // to container; exactly one side is a warehouse.
 func (h handlers) shift(ctx context.Context, w *tx.Work, to, from pb.ContainerKind, items []*pb.ItemAmount, present bool) (tx.Outcome, error) {
-	c := begin(w)
+	c := h.begin(w)
 	ids, amounts, ok := c.parseTransfers(items)
 	if !present || !ok || !(warehouseKind(to) || warehouseKind(from)) {
 		return invalid()

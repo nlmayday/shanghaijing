@@ -26,12 +26,23 @@ type Deps struct {
 	UnlockCooldown time.Duration
 	// SortKeys is the ContainerSort order (Rules.SortKeys).
 	SortKeys []string
+	// Store opens the item store over a command's transaction; nil is the
+	// database store (itemdb). Views reads the result views; nil is
+	// assetview. Offline tests give in-memory ones.
+	Store func(*tx.Work) Store
+	Views ViewReader
 }
 
 // Register adds the bag command handlers to reg.
 func Register(reg *tx.Registry, d Deps) error {
 	if d.Stacks == nil || len(d.SortKeys) == 0 || d.UnlockCooldown <= 0 {
 		return errors.New("inventory: Register needs Stacks, SortKeys and a positive UnlockCooldown")
+	}
+	if d.Store == nil {
+		d.Store = dbStore
+	}
+	if d.Views == nil {
+		d.Views = dbViews
 	}
 	order, err := SortOrder(d.SortKeys)
 	if err != nil {

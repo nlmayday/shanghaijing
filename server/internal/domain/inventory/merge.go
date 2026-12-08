@@ -17,7 +17,7 @@ import (
 // primitive's stack-limit refusal.
 func (h handlers) merge(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetStackMerge()
-	c := begin(w)
+	c := h.begin(w)
 	from, okFrom := c.target(b.GetFromStackId())
 	into, okInto := c.target(b.GetIntoStackId())
 	if b == nil || !okFrom || !okInto || from == into {

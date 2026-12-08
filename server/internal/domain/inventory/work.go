@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
@@ -15,16 +16,44 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 )
 
-// cmdCtx is one bag command inside the executor's transaction: the item
-// store over that transaction and the primitives' op.
-type cmdCtx struct {
-	w  *tx.Work
-	st *itemdb.Store
-	op *instance.Op
+// Store is what the handlers need of the item store inside the command's
+// transaction: the primitives' store plus the unlocked reads. Production
+// uses itemdb.Store over the executor's transaction.
+type Store interface {
+	instance.Store
+	// ContainerOf reads the owner's container of a kind; false when none.
+	ContainerOf(ctx context.Context, character, account int64, kind string) (itemdb.ContainerRow, bool, error)
+	// ItemsIn reads the live instances of a container, by slot.
+	ItemsIn(ctx context.Context, containerID int64) ([]instance.Item, error)
+	// ItemAt is the instance in a grid slot; 0 when free.
+	ItemAt(ctx context.Context, containerID int64, slot int) (int64, error)
+	// LastEventAt is when the instance last had a ledger row of a type.
+	LastEventAt(ctx context.Context, itemID int64, eventType string) (time.Time, bool, error)
 }
 
-func begin(w *tx.Work) *cmdCtx {
-	return &cmdCtx{w: w, st: itemdb.New(w.Tx), op: &instance.Op{RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID,
+// ViewReader reads the actor's containers of the given kinds inside the
+// command's transaction, after the change.
+type ViewReader func(ctx context.Context, w *tx.Work, kinds []pb.ContainerKind) (*pb.AssetViewSync, error)
+
+// dbStore and dbViews are the production defaults of Deps.Store and
+// Deps.Views.
+func dbStore(w *tx.Work) Store { return itemdb.New(w.Tx) }
+
+func dbViews(ctx context.Context, w *tx.Work, kinds []pb.ContainerKind) (*pb.AssetViewSync, error) {
+	return assetview.Containers(ctx, w.Tx, w.Cmd.Actor, w.Cmd.Account, kinds)
+}
+
+// cmdCtx is one bag command inside the executor's transaction: the item
+// store over that transaction, the view reader and the primitives' op.
+type cmdCtx struct {
+	w    *tx.Work
+	st   Store
+	read ViewReader
+	op   *instance.Op
+}
+
+func (h handlers) begin(w *tx.Work) *cmdCtx {
+	return &cmdCtx{w: w, st: h.d.Store(w), read: h.d.Views, op: &instance.Op{RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID,
 		BusinessType: tx.OperationName(w.Cmd.Operation), BusinessID: w.Cmd.RequestID, ConfigHash: w.ConfigHash,
 		Character: w.Cmd.Actor, Account: w.Cmd.Account, Now: w.Now, IDs: w.IDs}}
 }
@@ -98,7 +127,7 @@ func (c *cmdCtx) lockOwned(ctx context.Context, id int64) (instance.Item, *tx.Ou
 
 // views reads the given containers after the change, in the transaction.
 func (c *cmdCtx) views(ctx context.Context, kinds ...pb.ContainerKind) (*pb.AssetViewSync, error) {
-	v, err := assetview.Containers(ctx, c.w.Tx, c.w.Cmd.Actor, c.w.Cmd.Account, kinds)
+	v, err := c.read(ctx, c.w, kinds)
 	if err != nil {
 		return nil, fmt.Errorf("inventory: views: %w", err)
 	}
