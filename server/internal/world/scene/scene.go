@@ -136,6 +136,14 @@ type Config struct {
 	// Items are the use rules of the consumables the loop applies after
 	// the kernel commits their ITEM_USE (P2-A16); nil applies none.
 	Items ItemRules
+	// Exits are the map's region exits (P2-A14); ExitTo receives the
+	// players who walked into one and passed the precheck, on the loop (it
+	// must not block). A nil ExitTo fires no handoff.
+	Exits  []Exit
+	ExitTo func(ExitRequest)
+	// Hazards are the slow zone hazards by hazard_id (world/hazard_zones,
+	// P2-A14); the terrain's slow zones name them.
+	Hazards map[string]Hazard
 }
 
 // Scene implements zone.Stepper.
@@ -403,6 +411,8 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	case zone.PhaseMovement:
 		s.refresh(t)
 		s.movement(t)
+		s.exits(t)
+		s.hazards(t)
 	case zone.PhaseTimeline:
 		s.timeline(t)
 	case zone.PhaseEffects:

@@ -1,0 +1,18 @@
+# P2-A14 测试夹具的配置行：叠加在仓库配置上（world 包测试用），取值不是正式数据。
+world/maps:
+  - {id: test_city, map_id: test_city, scene_type: SAFE, navmesh_version: 1, status: active}
+  - {id: test_marsh, map_id: test_marsh, scene_type: FIELD, navmesh_version: 1, status: active}
+world/portals:
+  - {id: p_city_marsh, portal_id: p_city_marsh, map_id: test_city, gate_marker_id: gate_city_marsh,
+    destination_map_id: test_marsh, arrival_point_id: marsh_arrival, blocked_states: [IN_COMBAT], status: active}
+  - {id: p_marsh_city, portal_id: p_marsh_city, map_id: test_marsh, gate_marker_id: gate_marsh_city,
+    destination_map_id: test_city, arrival_point_id: city_arrival, blocked_states: [IN_COMBAT], status: active}
+  - {id: p_marsh_void, portal_id: p_marsh_void, map_id: test_marsh, gate_marker_id: gate_marsh_void,
+    destination_map_id: test_void, arrival_point_id: void_arrival, blocked_states: [], status: active}
+world/hazard_zones:
+  - {id: hz_test_marsh, hazard_id: hz_test_marsh, kind: SLOW_ZONE, apply_effect_id: test_marsh_slow, applies_to: [PLAYER],
+    status: active}
+skill/effects:
+  - {id: test_marsh_slow, effect_id: test_marsh_slow, effect_kind: STAT, tick_count_rounding: FLOOR, can_crit: false,
+    can_lifesteal: false, can_trigger: false, independent_multiplier: false, status_id: slow, stat_id: MOVE_SPEED_BONUS,
+    flat_value: -1500, status: active}

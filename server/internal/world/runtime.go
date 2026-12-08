@@ -3,6 +3,7 @@ package world
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -101,6 +102,12 @@ type Runtime struct {
 	order       []port.MapID
 	// items are the consumable use rules (P2-A16).
 	items itemuse.Rules
+	// exits are the region exits by source map, hazards the slow zone
+	// hazards, handoffWait the bound of a handoff's wait for asset commands
+	// in flight (P2-A14).
+	exits       map[port.MapID][]scene.Exit
+	hazards     map[string]scene.Hazard
+	handoffWait num.Millis
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -118,7 +125,7 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 	if r.rangeIdle <= 0 {
 		r.rangeIdle = DefaultRangeIdle
 	}
-	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns}
+	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
 			return nil, fmt.Errorf("world: assemble: %w", err)
@@ -286,7 +293,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 		return nil, err
 	}
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
-		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs}, out)
+		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -303,6 +310,10 @@ type sceneSpec struct {
 	spawner  *spawn.Spawner
 	// npcs are the service NPCs to place (open maps; a test range has none).
 	npcs []npc.Stand
+	// exits and hazards are the map's region exits and slow zone hazards
+	// (open maps, P2-A14; a test range has none).
+	exits   []scene.Exit
+	hazards map[string]scene.Hazard
 	// testRange: test marks, dummies reset, deaths cost nothing.
 	testRange bool
 }
@@ -336,6 +347,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
+		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
 	})
 }
 

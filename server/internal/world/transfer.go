@@ -247,7 +247,7 @@ func (rt *Runtime) arrivalOf(c port.CharacterID, conn port.ConnID, ji *joinInput
 		return scene.Arrival{}, port.Errorf(pb.ErrorCode_ERROR_CODE_INTERNAL, "anchors: %v", err)
 	}
 	st := ji.State
-	st.Cooldowns, st.Statuses = slices.Clone(st.Cooldowns), slices.Clone(st.Statuses)
+	st.Cooldowns, st.Statuses, st.Shields = slices.Clone(st.Cooldowns), slices.Clone(st.Statuses), slices.Clone(st.Shields)
 	return scene.Arrival{Character: c, Conn: conn, Profile: ji.Profile, Loadout: lo, Anchors: an, Saved: &st,
 		Realm:  attrs.Realm{Params: rt.bundle.Realm.Params, Node: lo.Node, Class: lo.Class, Base: rt.base},
 		Reason: ji.Reason}, nil

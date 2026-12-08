@@ -87,6 +87,7 @@ type Map struct {
 	edges         []edge
 	index         index
 	safe          []safeShape
+	slow          []slowShape
 	spawnPoints   []Spot
 	respawnPoints []Spot
 	spawnCircles  []Circle

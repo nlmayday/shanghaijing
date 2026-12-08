@@ -146,9 +146,11 @@ type EffectHandler interface {
 	// or leaving the world) the instance only cleans up: it must not deal
 	// damage, heal, shield, apply effects or produce assets, and the
 	// kernel refuses every settling call with ErrCleanupOnly (ISS-271③).
-	// A handler instance is not carried across maps; it ends with
-	// EndMapChange (ISS-271①: carrying one needs an export and import
-	// interface, P2-A14).
+	// A handler instance is carried across maps only when the handler
+	// implements Carrier and its export agrees (and its status, if any, is
+	// on_map_change KEEP); a carried instance does not get OnExpire on the
+	// map it leaves. Every other instance ends with EndMapChange
+	// (ISS-271①, P2-A14).
 	OnExpire(ctx Context, e EffectInstance, reason EndReason) error
 	// OnHit: the holder hit someone. OnTakeHit: the holder was hit.
 	OnHit(ctx Context, e EffectInstance, ev HitEvent) error
@@ -159,6 +161,21 @@ type EffectHandler interface {
 	// returns buf. The kernel calls it when the holder is marked for
 	// recalculation and aggregates the result; it must be pure.
 	Sources(e EffectInstance, buf []attr.Source) []attr.Source
+}
+
+// Carrier is the optional export and import interface of an EffectHandler
+// whose instances follow their holder to another map (ISS-271①). The
+// kernel carries the instance itself (effect, status, stacks, absolute
+// expiry, ticks landed; the source only when it is the holder) and the
+// state Export returns. Both run without a Context: they must not settle
+// anything (a map change only moves the instance).
+type Carrier interface {
+	// ExportCarry returns the state to carry with e; ok false leaves e
+	// behind, ending with EndMapChange.
+	ExportCarry(e EffectInstance) (state []byte, ok bool)
+	// ImportCarry takes e on the new map with the exported state; an error
+	// drops the instance (logged), with no OnExpire.
+	ImportCarry(e EffectInstance, state []byte) error
 }
 
 // RejectReason is why a behaviour refused a cast; the kernel maps it to a
