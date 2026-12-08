@@ -455,10 +455,26 @@ func TestRecallCampAndTown(t *testing.T) {
 		t.Fatalf("town talisman: %+v", got)
 	}
 
+	// ISS-279①：IN_CITY 只认显式配置，配了也一律拒绝回城，营地落点不改变这一点。
 	walled := newRecallRig(t, func(c *scene.Config) { c.Town, c.Camp = true, &camp })
 	walled.tick(recallStart("rc"))
-	if s := seeChannels(walled.fr.takeFor("c9")); len(s.started) != 1 {
-		t.Fatalf("a town map with a camp refused recall: %v", s.errs)
+	if s := seeChannels(walled.fr.takeFor("c9")); s.errs["rc"] != pb.ErrorCode_ERROR_CODE_RECALL_ALREADY_IN_TOWN || len(s.started) != 0 {
+		t.Fatalf("an IN_CITY map with a camp: %v %v", s.errs, s.started)
+	}
+}
+
+// ISS-279①：recall_mode FORBIDDEN（洞天、赛场等）回城与归营符都被拒，复用 RECALL_NOT_ALLOWED，配了营地也一样。
+func TestRecallForbidden(t *testing.T) {
+	camp := geom.Pt{X: start + 7000, Y: start - 3000}
+	r := newRecallRig(t, func(c *scene.Config) { c.RecallForbidden, c.Camp = true, &camp })
+	r.tick(recallStart("rc"))
+	if s := seeChannels(r.fr.takeFor("c9")); s.errs["rc"] != pb.ErrorCode_ERROR_CODE_RECALL_NOT_ALLOWED || len(s.started) != 0 {
+		t.Fatalf("forbidden recall: %v %v", s.errs, s.started)
+	}
+	tal := newTalismanRig(t, func(c *scene.Config) { c.RecallForbidden = true })
+	tal.use("tl1")
+	if got := tal.submitted(); len(got) != 1 || got[0].Refused != pb.ErrorCode_ERROR_CODE_RECALL_NOT_ALLOWED {
+		t.Fatalf("forbidden talisman: %+v", got)
 	}
 }
 

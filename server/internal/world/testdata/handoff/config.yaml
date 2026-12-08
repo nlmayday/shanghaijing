@@ -1,6 +1,6 @@
 # P2-A14 测试夹具的配置行：叠加在仓库配置上（world 包测试用），取值不是正式数据。
 world/maps:
-  - {id: test_city, map_id: test_city, scene_type: SAFE, navmesh_version: 1, status: active}
+  - {id: test_city, map_id: test_city, scene_type: SAFE, recall_mode: IN_CITY, navmesh_version: 1, status: active}
   - {id: test_marsh, map_id: test_marsh, scene_type: FIELD, navmesh_version: 1, status: active}
 world/portals:
   - {id: p_city_marsh, portal_id: p_city_marsh, map_id: test_city, gate_marker_id: gate_city_marsh,

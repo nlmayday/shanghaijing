@@ -143,6 +143,36 @@ func TestMapCampPointInSafeZone(t *testing.T) {
 	mustFail(t, run("no_such"), ExtraMapRefs, "camp_point_id", "no_such")
 }
 
+// ISS-279①: world/maps.recall_mode (optional until D05 fills every formal
+// map) is CAMP, IN_CITY or FORBIDDEN; CAMP needs camp_point_id
+// (CFG-X-MAP-REFS).
+func TestMapRecallMode(t *testing.T) {
+	set := mapSet(t, func(s string) string {
+		return strings.Replace(s, "markers:\n", "markers:\n"+
+			"  - {id: camp_in, marker_type: INTERACT, x_m: 3, y_m: 3, radius_m: 1}\n", 1)
+	})
+	run := func(mode, point any) []Finding {
+		f := mapFixture(t)
+		f.row("world/maps", 0)["recall_mode"] = mode
+		f.row("world/maps", 0)["camp_point_id"] = point
+		if _, issues := f.build(); len(issues) != 0 {
+			t.Fatalf("recall_mode %v rejected by the schema: %v", mode, issues)
+		}
+		return runMaps(f, set, ExtraMapRefs)
+	}
+	mustPass(t, run("CAMP", "camp_in"))
+	mustPass(t, run("IN_CITY", nil))
+	mustPass(t, run("FORBIDDEN", nil))
+	mustPass(t, run(nil, nil))
+	mustFail(t, run("CAMP", nil), ExtraMapRefs, "recall_mode", "CAMP", "camp_point_id")
+
+	f := mapFixture(t)
+	f.row("world/maps", 0)["recall_mode"] = "TOWN"
+	if _, issues := f.build(); len(issues) == 0 {
+		t.Fatal("schema accepted recall_mode TOWN")
+	}
+}
+
 func runMaps(f *fixture, set *mapsrc.Set, id string) []Finding {
 	f.t.Helper()
 	ctx := f.context()

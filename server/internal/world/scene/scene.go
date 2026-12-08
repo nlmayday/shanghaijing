@@ -157,11 +157,14 @@ type Config struct {
 	// lands at once.
 	RecallTo func(RecallRequest)
 	// Camp is the map's camp landing point (world/maps.camp_point_id,
-	// ISS-274①); nil: the respawn point nearest to the player. Town marks
-	// a town map (scene type SAFE: 山海城): without a Camp, recall and the
-	// 归营符 are refused with RECALL_ALREADY_IN_TOWN.
-	Camp *geom.Pt
-	Town bool
+	// ISS-274①); nil: the respawn point nearest to the player. Town is
+	// world/maps.recall_mode IN_CITY: recall and the 归营符 are refused with
+	// RECALL_ALREADY_IN_TOWN; RecallForbidden is FORBIDDEN: refused with
+	// RECALL_NOT_ALLOWED (ISS-279①; both only when configured, a Camp does
+	// not lift them).
+	Camp            *geom.Pt
+	Town            bool
+	RecallForbidden bool
 	// Waystones are the map's waystones (world/landmarks with is_waystone);
 	// Discover receives the players who first walked into one, on the loop
 	// (it must not block). A nil Discover discovers nothing.

@@ -11,10 +11,20 @@ import (
 // lies inside one of the map's safe zones, boundary included. Part of
 // CFG-X-MAP-REFS; a missing map source is reported by mapRow.
 
-// campPoint checks one world/maps row's camp_point_id.
+//
+// ISS-279①: recall_mode CAMP needs camp_point_id (the field is optional
+// until D05 fills every formal map; the schema checks its values).
+
+// recallModeCamp is the recall_mode whose maps land at their camp.
+const recallModeCamp = "CAMP"
+
+// campPoint checks one world/maps row's camp_point_id and recall_mode.
 func (c *Context) campPoint(r gamedata.Row) []Finding {
 	point := str(r.Data, "camp_point_id")
 	if point == "" {
+		if str(r.Data, "recall_mode") == recallModeCamp {
+			return []Finding{fail(ExtraMapRefs, r, "/recall_mode", "recall_mode %s needs camp_point_id", recallModeCamp)}
+		}
 		return nil
 	}
 	m, ok := c.Maps.Map(str(r.Data, "map_id"))

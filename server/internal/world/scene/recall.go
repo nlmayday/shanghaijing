@@ -25,10 +25,11 @@ import (
 // supplement). Death and leaving the map end it without a cooldown. A
 // completed channel lands the player at the camp of its region.
 //
-// The camp (ISS-274①): the map's camp_point_id marker when configured;
-// otherwise a town map (no camp, scene type SAFE: 山海城) refuses with
-// RECALL_ALREADY_IN_TOWN, and any other map lands on its respawn point
-// nearest to the player until D05 fills camp_point_id.
+// The camp (ISS-274①, ISS-279①): a map whose recall_mode is FORBIDDEN
+// refuses with RECALL_NOT_ALLOWED, IN_CITY with RECALL_ALREADY_IN_TOWN
+// (both only when configured); otherwise (CAMP, or the mode omitted) the
+// map's camp_point_id marker, or its respawn point nearest to the player
+// until D05 fills camp_point_id.
 
 // RecallRequest is a completed recall handed to Config.RecallTo: the
 // position transaction (reason RECALL) to commit before the landing.
@@ -246,16 +247,19 @@ func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64, use st
 	s.cfg.RecallTo(RecallRequest{Character: e.Character, Channel: channel, Landing: p, Tick: t.Seq, UseRequestID: use})
 }
 
-// campFor is the camp landing point of e's region (ISS-274①): the
-// configured camp; refused in a town without one (RECALL_ALREADY_IN_TOWN);
-// otherwise the map's respawn point nearest to e, refused when the map has
-// none (RECALL_NOT_ALLOWED).
+// campFor is the camp landing point of e's region (ISS-274①, ISS-279①):
+// refused where recall is forbidden (RECALL_NOT_ALLOWED) or in a town
+// (RECALL_ALREADY_IN_TOWN); else the configured camp; otherwise the map's
+// respawn point nearest to e, refused when the map has none
+// (RECALL_NOT_ALLOWED).
 func (s *Scene) campFor(e *entity.Entity) (geom.Pt, pb.ErrorCode) {
 	switch {
-	case s.cfg.Camp != nil:
-		return *s.cfg.Camp, 0
+	case s.cfg.RecallForbidden:
+		return geom.Pt{}, pb.ErrorCode_ERROR_CODE_RECALL_NOT_ALLOWED
 	case s.cfg.Town:
 		return geom.Pt{}, pb.ErrorCode_ERROR_CODE_RECALL_ALREADY_IN_TOWN
+	case s.cfg.Camp != nil:
+		return *s.cfg.Camp, 0
 	}
 	sp, ok := s.nearestRespawn(e.Move.Pos())
 	if !ok {
