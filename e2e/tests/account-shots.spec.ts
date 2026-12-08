@@ -7,6 +7,22 @@ import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
 
+// 量的是落定后的布局：关掉入场与氛围动效（61cd5116）；改窗口尺寸后缩放由 ResizeObserver 下一帧才生效，
+// 所以换尺寸后等表单卡位置连续两次读数不变再量（2026-12-08 开发机上量到了缩放前的位置）。
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+async function settledCard(page: Page): Promise<void> {
+  let last = "";
+  for (let i = 0; i < 25; i += 1) {
+    const now = JSON.stringify(await page.locator(".acct-card").first().boundingBox());
+    if (now === last) return;
+    last = now;
+    await page.waitForTimeout(200);
+  }
+}
+
 /** 元素整块落在视口里：上下左右都不出界。 */
 async function expectInsideViewport(page: Page, selector: string, what: string): Promise<void> {
   const vp = page.viewportSize() ?? { width: 0, height: 0 };
@@ -26,6 +42,7 @@ test("登录与注册 1920×1080 与 1280×720：表单卡整块在视口内，�
     if (mode === "register") await page.getByRole("button", { name: "注册新账号" }).click();
     for (const vp of VIEWPORTS) {
       await page.setViewportSize(vp.size);
+      await settledCard(page);
       await expectInsideViewport(page, ".acct-card", `${mode} 表单卡 ${vp.tag}`);
       await expectInsideViewport(page, ".acct-form .ui-button", `${mode} 提交按钮 ${vp.tag}`);
       await shot(page, `${mode}-${vp.tag}`);

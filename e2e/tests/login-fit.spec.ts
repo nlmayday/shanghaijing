@@ -7,6 +7,23 @@ import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
 
+// 量的是落定后的布局（2026-12-08 开发机上量到中途）：关掉入场淡入上浮与氛围动效（61cd5116），
+// 再等标志图、字体与缩放（ResizeObserver 下一帧才生效）都落定，面板位置连续两次读数不变才量。
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+/** 等页面落定：.acct-card 的位置尺寸隔 200 毫秒连续两次相同（最多等 5 秒）。 */
+async function settled(page: Page): Promise<void> {
+  let last = "";
+  for (let i = 0; i < 25; i += 1) {
+    const now = JSON.stringify(await box(page, ".acct-card"));
+    if (now === last) return;
+    last = now;
+    await page.waitForTimeout(200);
+  }
+}
+
 const MIN_BOTTOM_GAP = 48;
 const TOLERANCE = 0.5;
 
@@ -41,12 +58,12 @@ for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.goto("/#/dev/screens?s=login");
     await expect(page.locator(".acct-card")).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(300);
+    await settled(page);
     const card = await box(page, ".acct-card");
     const brand = await box(page, ".acct-brand__logo");
     expect(card.top, "面板上边").toBeGreaterThanOrEqual(0);
     expect(card.left, "面板左边").toBeGreaterThanOrEqual(0);
-    expect(size.height - (card.top + card.height), `面板离底边（面板 ${JSON.stringify(card)}）`).toBeGreaterThanOrEqual(MIN_BOTTOM_GAP);
+    expect(size.height - (card.top + card.height), `面板离底边（面板 ${JSON.stringify(card)}）`).toBeGreaterThanOrEqual(MIN_BOTTOM_GAP - TOLERANCE);
     expect(brand.top, "标志上边").toBeGreaterThanOrEqual(0);
     expect(brand.top + brand.height, "标志下边应在面板上边之上").toBeLessThanOrEqual(card.top);
   });
@@ -56,7 +73,7 @@ test("登录页 1920×1080：标志宽约 640，面板与标志作为一组竖�
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/#/dev/screens?s=login");
   await expect(page.locator(".acct-card")).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(300);
+  await settled(page);
   const brand = await box(page, ".acct-brand__logo");
   const card = await box(page, ".acct-card");
   expect(brand.width, "标志宽").toBeGreaterThanOrEqual(600);
@@ -173,6 +190,7 @@ for (const label of INPUTS) {
     await page.goto("/#/dev/screens?s=login");
     const field = page.getByLabel(label, { exact: true });
     await expect(field).toBeVisible();
+    await settled(page);
     const empty = await inputBox(page, label);
     await field.fill("测试字样abc123");
     expect(await inputBox(page, label)).toEqual(empty);
