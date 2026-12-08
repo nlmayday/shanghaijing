@@ -283,7 +283,12 @@
     - 补偿标记：`port.Relocation.Compensation`，世界的回滚请求置 true，原因沿用原事务；relocdb 不收费与幂等比较登记在 B.md 他方请求。
     - 结果未知重发（`world/relocate_retry.go`）：非 `*port.Error` 的错误视为结果未知，用同一请求号、同一内容重发，次数与间隔读 `ASSET-TX-V1` 的 `asset_tx.unknown_query_attempts_count`（3）、`unknown_query_backoff_ms`（500）；区域出口、回滚、回城三处都走它，均在循环外协程。重发用完仍未知：区域出口与传送按“可能已提交”提交补偿（补偿同样重发），告知 `WORLD_BUSY`；回城不动、告知 `WORLD_BUSY`（同图，世界存档仍是最后写入者）。
     - 测试：`scene` `TestRecallInterruptions`（改为只有伤害、硬控进冷却，加 stun）、`TestRecallOwnCancelRestartsAtOnce`、`TestRecallSoftControlDoesNotInterrupt`、`TestRecallCampAndTown`、`TestRecallBlockedThroughTheRegistry`、`TestTalismanInterruptedConsumesNothing`（加 stun，走动与 Esc 不进冷却、可再用，拒绝码 `CHANNEL_INTERRUPTED`）；`TestRecallResultAfterReconnect` 的中断改为受击（Esc 不再进冷却，断言不变）；`world` `TestRecallLandsOnTheConfiguredCamp`、`TestRecallInTownRefused`、`TestCampPointMustBeASafeMarker`、`TestRecallBlockedStatesResolveAtAssembly`、`TestUnknownRelocationIsResentUntilDefinite`、`TestUnknownRelocationExhaustedRollsBack`、`TestUnknownRollbackIsResent`、`TestRefusedRelocationIsNotResent`、`TestUnknownRecallRelocationIsResent`，回滚相关期望加 `Compensation: true`；`gamedata/check` `TestMapCampPointInSafeZone`；`gamedata/bind` 正式状态字典的 `interrupts_channel`。夹具 `testdata/handoff/test_marsh.yaml` 加两个 INTERACT 标记。
-    - 未做：ISS-275① 退还 1 张符的世界侧接线（B 线接口 18ce56eb 已合入，另派）。
+    - 未做：ISS-275① 退还 1 张符的世界侧接线（B 线接口 18ce56eb 已合入，另派）。（2026-12-09 已做，见 P2-A16 “ISS-275① 世界侧接线”）
+  - 进展（2026-12-09，ISS-279 裁决落地）：
+    - `world/maps.recall_mode`（CAMP、IN_CITY、FORBIDDEN）：schema 加字段；`CFG-X-MAP-REFS` 加 CAMP 必须填 `camp_point_id`；世界装配同样校验（取值不认识、CAMP 没营地装配失败）。IN_CITY 回城与归营符回 `RECALL_ALREADY_IN_TOWN`，FORBIDDEN 回 `RECALL_NOT_ALLOWED`（不改 proto），两者只认显式配置，配了营地也拒绝（`scene.Config.Town`、`RecallForbidden`）。去掉 3c578a1b 的“SAFE 且无营地”推断。
+    - 过渡做法（后端协调定，总指挥同意）：字段暂可省略，省略时按 CAMP 语义（营地或最近复活点），不看场景类型；`world.NewService` 对每张没填的图记一条告警（带 `map_id`）。正式 w01 未填（数据不动），D05 全部填好后改必填（D.md 他方请求）。
+    - ISS-279②：缴械不打断读条（状态字典 disarm 原本就没填 `interrupts_channel`，行为不变）；“硬控打断所有读条”处（`scene.channelOnStatus`）已有注释：出现不可打断的读条时回来重审（fd43d019）。
+    - 测试：`world` `TestRecallModeOmittedIsCamp`、`TestRecallModeForbidden`、`TestRecallModeChecksAtAssembly`、`TestRecallModeOmittedWarnsPerMap`；`scene` `TestRecallForbidden`，`TestRecallCampAndTown` 末段期望改为 IN_CITY 配了营地也拒绝；`gamedata/check` `TestMapRecallMode`。夹具 `testdata/handoff/config.yaml` 的 test_city 填 `recall_mode: IN_CITY`（`TestRecallInTownRefused` 断言不变）。
 
 - [ ] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
   - 依据：`02_requirements/24`§3.1；`02_requirements/05`§6.4、§10.2“药品恢复增幅”一行；FR-NPC-001、FR-BAG-001

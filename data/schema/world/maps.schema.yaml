@@ -37,11 +37,18 @@ properties:
   event_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/world_events}
   navmesh_version: {type: integer, minimum: 1}
   # 营地落点（ISS-274①，总指挥裁决 2026-12-09）：回城与归营符落在本图的这个标记点（地图源文件 markers 的 id，任意 marker_type），
-  # 必须在安全区内（圈边算圈内，CFG-X-MAP-REFS 查）。可省略或写 null：落点取离角色最近的复活点；城内图（scene_type SAFE，如山海城）
-  # 不填时回城被拒（RECALL_ALREADY_IN_TOWN）。正式数据由 D05 录地图时填。
+  # 必须在安全区内（圈边算圈内，CFG-X-MAP-REFS 查）。可省略或写 null：落点取离角色最近的复活点。正式数据由 D05 录地图时填。
   camp_point_id:
     anyOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 回城方式（ISS-279①，总指挥裁决 2026-12-09）：CAMP 回城与归营符落营地（要求 camp_point_id，CFG-X-MAP-REFS 查）；
+  # IN_CITY 回城被拒（RECALL_ALREADY_IN_TOWN“已在城中”）；FORBIDDEN 回城被拒（洞天、赛场等，RECALL_NOT_ALLOWED）。
+  # 过渡做法（后端协调定，总指挥同意）：暂可省略或写 null，省略时一律按 CAMP 语义（配了营地落营地，没配落最近的复活点），
+  # 不看 scene_type，世界加载时每张没填的图记一条带 map_id 的告警。D05 给所有正式地图填好以后改为必填（ISS-279）。
+  recall_mode:
+    anyOf:
+      - {type: "null"}
+      - {enum: [CAMP, IN_CITY, FORBIDDEN]}
   art_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
 unevaluatedProperties: false

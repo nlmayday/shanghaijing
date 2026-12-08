@@ -170,6 +170,10 @@ func NewService(deps Deps) (*Service, error) {
 		if err := s.addInstance(id, uint64(i+1)); err != nil {
 			return nil, err
 		}
+		if deps.Runtime.camps[id].modeMissing { // ISS-279①: the interim until D05 fills every map
+			deps.Log.Warn(context.Background(), "world/maps recall_mode missing; recall treated as CAMP",
+				slog.String("map_id", string(id)))
+		}
 	}
 	return s, nil
 }
