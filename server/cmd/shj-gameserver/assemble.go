@@ -16,6 +16,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/authredis"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/landmarkdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/relocdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
@@ -149,7 +150,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if a.world, err = world.NewService(world.Deps{Clock: a.clk, Downlink: dl, Store: saves, Telemetry: a.sink, Log: a.log,
 		Behaviors: reg, Runtime: a.p.runtime, Assets: a.assets.world,
 		// Position transaction (P2-S04); fees join it with P2-B12 (relocdb.Fees).
-		Relocator: relocdb.New(st.pool, a.clk)}); err != nil {
+		Relocator: relocdb.New(st.pool, a.clk),
+		// Waystone activation (P2-A15 他方请求, persist README §8.14).
+		Waystones: landmarkdb.New(st.pool, a.clk)}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,
