@@ -87,10 +87,13 @@ func (x *Instance) CountOf(target EntityID) int {
 
 // Container is one entity's statuses and shields. Effects is in
 // application order; Shields are the §6.2 shields the damage pipeline
-// absorbs with (rules/combat ApplyDamage, ResolveShield).
+// absorbs with (rules/combat ApplyDamage, ResolveShield). Held are the
+// HIGHEST instances of other sources outranked by the effective one in
+// Effects (held.go, ISS-273②).
 type Container struct {
 	Effects []Instance
 	Shields []combat.Shield
+	Held    []Instance
 }
 
 // Scratch holds reusable buffers for Add (nil: fresh ones).
@@ -104,11 +107,16 @@ type Scratch struct {
 // from that source before and after. An instance without a status is
 // added as it is. A refreshed instance keeps its hit counts; a refreshed
 // damage over time keeps its schedule and the ticks landed (05 §8: no
-// extra tick). The caller sets in.Created.
+// extra tick). A generic HIGHEST instance keeps one instance per source
+// (addPerSource, ISS-273②). The caller sets in.Created.
 func (c *Container) Add(p combat.Params, in Instance, buf *Scratch) (before, after int, err error) {
 	if in.Status == "" {
 		c.Effects = append(c.Effects, in)
 		return 0, 1, nil
+	}
+	if yes, _ := perSource(p, &in); yes {
+		before, after = c.addPerSource(in)
+		return before, after, nil
 	}
 	if buf == nil {
 		buf = &Scratch{}
@@ -174,5 +182,6 @@ func (c *Container) Stacks(status string, source EntityID) int {
 // Reset empties the container (a monster walking home, 10 §4).
 func (c *Container) Reset() {
 	clear(c.Effects)
-	c.Effects, c.Shields = c.Effects[:0], c.Shields[:0]
+	clear(c.Held)
+	c.Effects, c.Shields, c.Held = c.Effects[:0], c.Shields[:0], c.Held[:0]
 }

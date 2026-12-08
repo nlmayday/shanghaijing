@@ -239,6 +239,9 @@
     - 减速区：mapbake 烘焙出 `slow_zones`（ISS-224③），`mapdata.SlowZoneAt` 判点；循环在移动后检测进入与离开，进入时以自己为来源放 hazard 的减速效果（无到期），离开以 LEAVE_AREA 移除；`slow` 状态按字典 HIGHEST 叠加，不相乘；更强的技能减速到期后若仍在区内补回区域减速。通用（无处理器）SLOW 类 STAT 效果此前不产生属性来源，本任务补上（`effects.stat_id` 的负 `flat_value` 作战斗层来源），STAT 效果的比较值取绝对值。
     - 安全区：山海城全图安全区沿用已有规则（施法拒绝 `SKILL_IN_SAFE_ZONE`、命中与持续区域跳过安全区内目标，见 `TestSceneSafeZone`、`TestContextGroundZone`）；引擎没有飞行投射物，命中即时判定。
     - 留给他方：B 线实现 `port.Relocator`（见 `B.md` 他方请求）；在那之前 `Deps.Relocator` 为空、跳过事务，到达状态照常经 `Store` 保存。
+    - ISS-273②⑤ 落地（2026-12-08，总指挥裁决）：
+      - ②HIGHEST 按来源分开保留（`world/combat/status/held.go`）：通用（无处理器、非持续伤害）的 HIGHEST 实例每个来源一份；仍在生效的最强者留在 `Effects`（属性来源、标签、客户端照旧只看它），其余来源进 `Container.Held`，各自按绝对到期计时；最强者到期、被移除时次强者接上。来源 = 施放实体 + 技能 + 效果（`Source`、`Skill`、`Effect`），区域减速的来源是持有者自身、无技能、hazard 的效果。离开减速区只移除区域那份（`removeWhere` 经 `Unhold` 同时清 `Held` 并接替），技能减速保留原到期；净化（全来源移除）、死亡、换图、`EndBy` 对 `Held` 同样生效，`Held` 里的实例从未生效，结束时不发结束钩子。区域在内时，区域那份被别的途径移除会补回。没有新增或改动 `port.Status` 字段：`Held` 不随换图导出（现有 HIGHEST 状态 slow、anti_heal、shield 换图都 REMOVE）。测试 `status/highest_test.go`、`world/hazard_slow_test.go`；原 `TestStackHighestInGroup`、`TestDeepMarshSlowsAndTakesTheHigherSlow` 断言不变。
+      - ⑤`CFG-X-PORTAL` 加一条：区域出口的落点（`arrival_point_id` 出生点的中心）与对端出口（目的图上通回源图的出口）触发圈的距离必须大于 0（圈边界算圈内，同 `scene.exitAt`），不满足时报出口、落点、对端出口与 GATE 标记 ID（`gamedata/check/portal_landing.go`，测试 `portal_landing_test.go`）。正式配置还没有 `world/portals` 行，现有数据通过；夹具 `world/testdata/handoff` 两个落点离对端出口圈 6 m、7.8 m（半径 2 m），也满足。
 
 - [ ] **P2-A15 回城读条、界碑发现与传送落点**（S；依赖 P2-A14；扣费依赖 P2-B12）
   - 依据：`02_requirements/09`§7；`02_requirements/24`§6；`04_ux/02`§4.2 的 UI-HUD-007；FR-TELE-001

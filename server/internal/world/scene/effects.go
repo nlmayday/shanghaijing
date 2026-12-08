@@ -416,6 +416,9 @@ func (s *Scene) removeWhere(t zone.Tick, e *entity.Entity, pred func(*entity.Eff
 	gone := len(kept) != len(e.Combat.Effects)
 	clear(e.Combat.Effects[len(kept):])
 	e.Combat.Effects = kept
+	if e.Combat.Unhold(pred) { // held sources go too; the next one takes over (ISS-273②)
+		gone = true
+	}
 	if gone {
 		s.effectsChanged(e)
 	}

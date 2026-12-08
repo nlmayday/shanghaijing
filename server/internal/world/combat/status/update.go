@@ -30,7 +30,9 @@ type Due struct {
 // every tick due by now (05 §8: the first one interval after application,
 // floor(duration ÷ interval) in all) and ends after its last tick; timed
 // handler effects report their ticks; instances whose absolute expiry has
-// passed end; expired shields go. It reports whether Effects changed.
+// passed end; expired shields go; expired held instances go silently and
+// the next strongest source takes over an ended HIGHEST status (held.go).
+// It reports whether Effects changed.
 func (c *Container) Update(now num.Millis, out *Due) bool {
 	out.Dots, out.Handlers, out.Regens, out.Ended = out.Dots[:0], out.Handlers[:0], out.Regens[:0], out.Ended[:0]
 	c.expireShields(now)
@@ -67,7 +69,7 @@ func (c *Container) Update(now num.Millis, out *Due) bool {
 	}
 	clear(c.Effects[len(kept):])
 	c.Effects = kept
-	return changed
+	return c.updateHeld(now) || changed
 }
 
 // handlerTicksDue is how many ticks a timed handler effect or timed heal

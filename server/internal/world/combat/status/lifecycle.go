@@ -77,6 +77,7 @@ func (c *Container) clearUnless(p combat.Params, onDeath bool, ended []Instance)
 	}
 	clear(c.Effects[len(kept):])
 	c.Effects = kept
+	c.Unhold(func(x *Instance) bool { return !keeps(p, x.Status, onDeath) })
 	if !shieldsKept(p, onDeath) {
 		clear(c.Shields)
 		c.Shields = c.Shields[:0]
@@ -116,6 +117,7 @@ func (c *Container) EndBy(p combat.Params, rule combat.EndRule, source EntityID,
 	}
 	clear(c.Effects[len(kept):])
 	c.Effects = kept
+	c.Unhold(func(x *Instance) bool { return (source == 0 || x.Source == source) && endsBy(p, x.Status, rule) })
 	return ended
 }
 
