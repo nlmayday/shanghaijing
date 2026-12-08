@@ -100,7 +100,8 @@
   --pattern-cloud:
     radial-gradient(circle at 50% 100%, transparent 38%, rgb(201 164 92 / 4%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 4%) 60%, transparent 64%),
     radial-gradient(circle at 0 50%, transparent 38%, rgb(201 164 92 / 3%) 40%, transparent 44%, transparent 58%, rgb(201 164 92 / 3%) 60%, transparent 64%);
-  --pattern-cloud-size: calc(64 * var(--u)) calc(32 * var(--u));
+  /* 一层一项（云纹两层）：少给时尺寸列表循环，后面的面板渐变会被按云纹小块平铺成横向明暗带。 */
+  --pattern-cloud-size: calc(64 * var(--u)) calc(32 * var(--u)), calc(64 * var(--u)) calc(32 * var(--u));
 
   /* —— 方案 C 样式参考单（art/ui_decor/UI_STYLEGUIDE_C_CONCEPT_V001，1× CSS 规格；总指挥 2026-12-02） —— */
   --c-panel-inner: #2d9487;

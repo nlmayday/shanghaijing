@@ -13,8 +13,9 @@
   color: var(--c-danger);
 }
 
+/* 禁用原因要读得清（对比度不低于 4.5:1）：用正文次级色，不用禁用色（总指挥 2026-12-08）。 */
 .ui-state--disabled {
-  color: var(--c-text-disabled);
+  color: var(--c-text-dim);
 }
 
 .ui-state__text {

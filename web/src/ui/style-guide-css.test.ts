@@ -92,3 +92,10 @@ describe("面板、输入框、页签、提示框、进度条", () => {
     expect(r).toMatch(/border:\s*var\(--border-hairline\) solid var\(--c-gold\)/u);
   });
 });
+
+describe("面板禁用状态的原因文字（总指挥 2026-12-08：对比度至少 4.5:1）", () => {
+  it("原因用正文次级色（tokens 里对背景与面板不低于 4.5:1），不用禁用色；面板不整体降透明度（会把文字拉到 4.5 以下）", () => {
+    expect(rule(read("./state-view.css"), ".ui-state--disabled")).toMatch(/color:\s*var\(--c-text-dim\)/u);
+    expect(rule(read("./panel.css"), '.ui-panel[data-state="disabled"]')).not.toMatch(/opacity/u);
+  });
+});

@@ -259,3 +259,14 @@ describe("方案 C 样式参考单", () => {
     expect(contrast(color("--c-on-primary"), color("--c-btn-primary"))).toBeGreaterThanOrEqual(SMALL);
   });
 });
+
+// 云纹是几层渐变，尺寸就要给几项：少给时 background-size 列表会循环，面板底色渐变被当成云纹小块平铺，
+// 出现每 32 单位一道的横向明暗带（总指挥 2026-12-08 发现）。
+describe("云纹层数与尺寸项数一致", () => {
+  const layers = (v: string): number => v.split(/,(?![^(]*\))/u).filter((s) => s.trim() !== "").length;
+  it("--pattern-cloud 的渐变层数等于 --pattern-cloud-size 的尺寸项数", () => {
+    const pattern = resolve(tokens, "--pattern-cloud");
+    const size = resolve(tokens, "--pattern-cloud-size");
+    expect(layers(size)).toBe((pattern.match(/radial-gradient\(/gu) ?? []).length);
+  });
+});

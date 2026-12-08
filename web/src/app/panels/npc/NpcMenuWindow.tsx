@@ -39,7 +39,7 @@ function OptionRow({ row, onChoose }: { readonly row: NpcRowView; readonly onCho
       {open ? null : <span className="npc-option__tag">{row.tag}</span>}
     </button>
   );
-  return <li className="npc-options__row">{open ? item : <Tooltip content={row.reason} block>{item}</Tooltip>}</li>;
+  return <li className="npc-options__row">{open ? item : <Tooltip content={row.reason} block besideClosest=".ui-window">{item}</Tooltip>}</li>;
 }
 
 export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Tooltip, placeTooltip } from "./Tooltip";
+import { Tooltip, placeBeside, placeTooltip } from "./Tooltip";
 import config from "./ui-config.json";
 
 afterEach(cleanup);
@@ -81,5 +81,25 @@ describe("样张预览", () => {
       </Tooltip>,
     );
     expect(screen.getByRole("tooltip").textContent).toBe("说明");
+  });
+});
+
+describe("提示框放在容器旁边（NPC 菜单等列表：不盖住其他行）", () => {
+  const view = { width: 1000, height: 600 };
+  const tip = { width: 200, height: 40 };
+  const menu = { left: 300, top: 100, width: 320, height: 300 };
+  const row = { left: 310, top: 200, width: 300, height: 32 };
+
+  it("默认在容器右侧，与行顶齐平", () => {
+    expect(placeBeside(row, menu, tip, view, 8)).toEqual({ left: 628, top: 200, side: "right" });
+  });
+
+  it("右侧放不下时放左侧", () => {
+    const right = { ...menu, left: 700 };
+    expect(placeBeside({ ...row, left: 710 }, right, tip, view, 8)).toEqual({ left: 492, top: 200, side: "left" });
+  });
+
+  it("下边超出视口时上移到视口内", () => {
+    expect(placeBeside({ ...row, top: 590 }, menu, tip, view, 8).top).toBe(552);
   });
 });
