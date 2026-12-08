@@ -1,0 +1,103 @@
+package inventory_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+func catalog() inventory.Catalog {
+	src := rowsSource{
+		"item/item_templates": {
+			{"template_id": "item_qingshi_sand", "display_name_key": "loc.item.qingshi_sand.name", "category": "MATERIAL"},
+			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE"},
+			{"template_id": "item_fox_fire_trace", "display_name_key": "loc.item.fox_fire_trace.name", "category": "QUEST_ITEM"},
+		},
+		"item/equipment_templates": {
+			{"template_id": "eq_lq_wpn_qm", "display_name_key": "loc.item.eq_lq_wpn_qm.name"},
+		},
+	}
+	r := inventory.Rules{Bag: inventory.Growing{Base: 60, Bonus: 10, FreeMax: 90, Paid: 30, Nodes: []int{5, 9, 13}},
+		Warehouse:   inventory.Growing{Base: 120, Bonus: 20, FreeMax: 180, Paid: 60, Nodes: []int{5, 9, 13}},
+		AccountBase: 40, AccountPaid: 40, QuestBag: 40, EquipSlots: []string{"weapon"}}
+	return inventory.BindCatalog(src, r)
+}
+
+func blocks(bs []*pb.StoreBlock) map[pb.ContainerKind]pb.StoreBlockReason {
+	out := map[pb.ContainerKind]pb.StoreBlockReason{}
+	for _, b := range bs {
+		out[b.GetTarget()] = b.GetReason()
+	}
+	return out
+}
+
+const (
+	toChar = pb.ContainerKind_CONTAINER_KIND_CHAR_WAREHOUSE
+	toAcct = pb.ContainerKind_CONTAINER_KIND_ACCOUNT_WAREHOUSE
+)
+
+// P2-B05 视图派生字段：名称键、品类、大类、不可存入原因与容量来源由服务端按配置填，客户端只显示。
+// 查不到的模板不填派生字段并报出模板 ID（调用方记日志），视图照常下发。
+func TestDecorateFillsTemplateFields(t *testing.T) {
+	v := &pb.AssetViewSync{
+		Stacks: []*pb.StackView{
+			{StackId: "1", TemplateId: "item_qingshi_sand", Binding: pb.Binding_BINDING_UNBOUND, Location: pb.ItemLocation_ITEM_LOCATION_BAG},
+			{StackId: "2", TemplateId: "item_hp_potion", Binding: pb.Binding_BINDING_CHARACTER, Location: pb.ItemLocation_ITEM_LOCATION_BAG},
+			{StackId: "3", TemplateId: "item_fox_fire_trace", Binding: pb.Binding_BINDING_CHARACTER, Location: pb.ItemLocation_ITEM_LOCATION_BAG},
+			{StackId: "4", TemplateId: "nope", Location: pb.ItemLocation_ITEM_LOCATION_BAG},
+		},
+		Items: []*pb.ItemInstanceView{
+			{InstanceId: "9", TemplateId: "eq_lq_wpn_qm", Binding: pb.Binding_BINDING_UNBOUND, Location: pb.ItemLocation_ITEM_LOCATION_EQUIPPED},
+			{InstanceId: "8", TemplateId: "eq_lq_wpn_qm", Binding: pb.Binding_BINDING_UNBOUND, Location: pb.ItemLocation_ITEM_LOCATION_NPC_BUYBACK_ESCROW},
+		},
+		Containers: []*pb.ContainerView{
+			{Kind: pb.ContainerKind_CONTAINER_KIND_BAG, ContainerId: "101", Capacity: 60},
+			{Kind: pb.ContainerKind_CONTAINER_KIND_EQUIPPED, ContainerId: "103", Capacity: 1},
+		},
+	}
+	unknown := catalog().Decorate(v)
+	if !slices.Equal(unknown, []string{"nope"}) {
+		t.Errorf("unknown templates %v", unknown)
+	}
+	s := v.GetStacks()
+	if s[0].GetNameKey() != "loc.item.qingshi_sand.name" || s[0].GetCategory() != pb.StackCategory_STACK_CATEGORY_MATERIAL ||
+		s[1].GetCategory() != pb.StackCategory_STACK_CATEGORY_CONSUMABLE || s[2].GetCategory() != pb.StackCategory_STACK_CATEGORY_QUEST_ITEM ||
+		s[0].GetQualityId() != "" {
+		t.Errorf("stack fields %v", s)
+	}
+	if s[3].GetNameKey() != "" || s[3].GetCategory() != pb.StackCategory_STACK_CATEGORY_UNSPECIFIED {
+		t.Errorf("unknown template filled %v", s[3])
+	}
+	if b := blocks(s[0].GetStoreBlocks()); len(b) != 0 {
+		t.Errorf("unbound material blocked %v", b)
+	}
+	if b := blocks(s[1].GetStoreBlocks()); len(b) != 1 || b[toAcct] != pb.StoreBlockReason_STORE_BLOCK_REASON_CHARACTER_BOUND {
+		t.Errorf("character-bound potion %v", b)
+	}
+	// Quest items are occupied by their quest (15 §7); the smaller reason wins.
+	if b := blocks(s[2].GetStoreBlocks()); b[toChar] != pb.StoreBlockReason_STORE_BLOCK_REASON_QUEST_OCCUPIED ||
+		b[toAcct] != pb.StoreBlockReason_STORE_BLOCK_REASON_QUEST_OCCUPIED {
+		t.Errorf("quest item %v", b)
+	}
+	it := v.GetItems()
+	if it[0].GetNameKey() != "loc.item.eq_lq_wpn_qm.name" || it[0].GetItemClass() != pb.ItemClass_ITEM_CLASS_EQUIPMENT {
+		t.Errorf("item fields %v", it[0])
+	}
+	if b := blocks(it[0].GetStoreBlocks()); b[toChar] != pb.StoreBlockReason_STORE_BLOCK_REASON_EQUIPPED ||
+		b[toAcct] != pb.StoreBlockReason_STORE_BLOCK_REASON_EQUIPPED {
+		t.Errorf("equipped item %v", b)
+	}
+	if b := blocks(it[1].GetStoreBlocks()); b[toChar] != pb.StoreBlockReason_STORE_BLOCK_REASON_ESCROW {
+		t.Errorf("escrowed item %v", b)
+	}
+	bag := v.GetContainers()[0]
+	if bag.GetCapacityLimit() != 120 || len(bag.GetCapacitySources()) != 1 || bag.GetCapacitySources()[0].GetSlots() != 60 ||
+		bag.GetNextExpansion().GetNode() != 5 || bag.GetNextExpansion().GetBonusSlots() != 10 {
+		t.Errorf("bag capacity fields %v", bag)
+	}
+	if eq := v.GetContainers()[1]; len(eq.GetCapacitySources()) != 0 || eq.GetNextExpansion() != nil || eq.GetCapacityLimit() != 0 {
+		t.Errorf("equipped capacity fields %v", eq)
+	}
+}

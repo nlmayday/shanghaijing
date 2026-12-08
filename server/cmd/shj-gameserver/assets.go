@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -58,11 +59,26 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
 		Views: assetview.New(pool), Scopes: k.registry, Clock: clk,
-		Ensurer: assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets()))}); err != nil {
+		Ensurer:  assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets())),
+		Decorate: decorator(inventory.BindCatalog(p.snap, p.inventory), logger)}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}
 	return k, nil
+}
+
+// decorator fills views' configuration-derived fields; a template missing
+// from the configuration is sent without them and logged once per process
+// (a data gap, not a player error).
+func decorator(c inventory.Catalog, logger log.Logger) func(*pb.AssetViewSync) {
+	var seen sync.Map
+	return func(v *pb.AssetViewSync) {
+		for _, t := range c.Decorate(v) {
+			if _, dup := seen.LoadOrStore(t, true); !dup {
+				logger.Warn(context.Background(), "asset view: template not in configuration", slog.String("template_id", t))
+			}
+		}
+	}
 }
 
 // backfillSpec is the initial asset spec of new characters, for the
