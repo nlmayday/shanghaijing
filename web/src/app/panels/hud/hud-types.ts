@@ -81,6 +81,8 @@ export interface HudTarget {
   readonly statuses: readonly HudStatus[];
   /** 怪物层级；玩家、木桩与服务端未给时为空。 */
   readonly rank: HudRank | null;
+  /** 怪物脱战回位中（服务端状态位）：回位期间免伤。 */
+  readonly returning: boolean;
 }
 
 export interface HudDot {

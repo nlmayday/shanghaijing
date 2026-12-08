@@ -111,6 +111,11 @@ export function TargetFrame({
           <span className="hud-target__distance">
             {th("loc.ui.hud.target.distance", { meters: target.distanceM })}
           </span>
+          {target.returning ? (
+            <span className="hud-target__returning" data-testid="hud-target-returning">
+              {th("loc.ui.hud.target.returning")}
+            </span>
+          ) : null}
           <StatusIcons statuses={target.statuses} icon={icon} />
         </div>
       </div>

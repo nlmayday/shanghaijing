@@ -61,6 +61,7 @@ const TARGET: HudTarget = {
   hpMax: 100,
   shield: 0,
   distanceM: 5.2,
+  returning: false,
   statuses: [{ statusId: "flaw", stacks: 1 }],
   rank: null,
 };
@@ -232,6 +233,14 @@ describe("UI-HUD-002 目标框", () => {
     expect(within(frame).getByText(th("loc.ui.hud.target.distance", { meters: 5.2 }))).toBeTruthy();
     expect(within(frame).getByText(th("loc.ui.hud.target.relation.hostile"))).toBeTruthy();
     expect(within(frame).getByTestId("hud-target-rank").textContent).toBe("");
+  });
+
+  it("怪物回位中：目标框显示“回位中”（服务端状态位，回位期间免伤）；不在回位时不显示", () => {
+    const h = show({ ...READY, target: { ...TARGET, returning: true } });
+    expect(within(screen.getByTestId("hud-target")).getByTestId("hud-target-returning").textContent).toBe(th("loc.ui.hud.target.returning"));
+    h.set({ ...READY, target: TARGET });
+    h.tick(100);
+    expect(screen.queryByTestId("hud-target-returning")).toBeNull();
   });
 
   it("玩家目标显示“不可攻击”", () => {

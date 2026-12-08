@@ -12,6 +12,9 @@ import {
 } from "../../gen/shj/v1/world_combat_pb";
 import {
   CorrectionReason,
+  EntityAppearanceSchema,
+  EntityFlag,
+  EntityFlagsChangedSchema,
   EntityLeftSchema,
   LeaveReason,
   MoveState,
@@ -142,6 +145,26 @@ describe("增量批量", () => {
     const s = store.get();
     expect(s.entities.get(7n)).toMatchObject({ hp: 192, hpMax: 192, shieldTotal: 0 });
     expect(s.self).toMatchObject({ hp: 100, hpMax: 100, mp: 40, mpMax: 50 });
+  });
+
+  it("状态位（EntityFlagsChanged 给变化后的全集）：进出安全区更新本人与别的实体；怪物回位中开始与结束", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    expect(store.get().entities.get(7n)).toMatchObject({ inSafeZone: false, returning: false });
+    const flags = (entityId: bigint, ...f: EntityFlag[]) => ev({ event: { case: "entityFlagsChanged", value: create(EntityFlagsChangedSchema, { entityId, flags: f }) } });
+    store.applyEnvelope(updateEnvelope(101, { events: [flags(SELF_ID, EntityFlag.IN_SAFE_ZONE), flags(7n, EntityFlag.RETURNING)] }), 50);
+    expect(store.get().self?.inSafeZone).toBe(true);
+    expect(store.get().entities.get(7n)).toMatchObject({ inSafeZone: false, returning: true });
+    store.applyEnvelope(updateEnvelope(102, { events: [flags(SELF_ID), flags(7n)] }), 100);
+    expect(store.get().self?.inSafeZone).toBe(false);
+    expect(store.get().entities.get(7n)?.returning).toBe(false);
+  });
+
+  it("进入视野时的外观状态位：回位中取 flags", () => {
+    const a = create(EntityAppearanceSchema, { ...appearance(8n), flags: [EntityFlag.RETURNING] });
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [a]), 0);
+    expect(store.get().entities.get(8n)?.returning).toBe(true);
   });
 
   it("治疗结算（HealDone，P2-S01）：目标生命取服务端给的治疗后生命，本人与别的实体都一样", () => {

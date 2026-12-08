@@ -34,6 +34,8 @@ export interface WorldEntity {
   readonly effects: readonly EffectState[];
   readonly casting: CastStarted | null;
   readonly inSafeZone: boolean;
+  /** 怪物脱战回位中（EntityFlag.RETURNING，ISS-179）：可选中但免伤。 */
+  readonly returning: boolean;
   /** 怪物层级（DEC-2026-124③）；玩家与木桩为 UNSPECIFIED。 */
   readonly rank: MonsterRank;
 }

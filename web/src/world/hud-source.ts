@@ -162,6 +162,7 @@ function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
     distanceM: round1(Math.hypot(e.position.xMm / MM_PER_M - self.x, e.position.yMm / MM_PER_M - self.y)),
     statuses: statusesOf(e.effects),
     rank: rankOf(e),
+    returning: e.returning,
   };
 }
 

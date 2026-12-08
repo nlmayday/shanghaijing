@@ -97,6 +97,7 @@ export const zhCNHud = {
   "loc.ui.hud.skill.tip.sample_desc": "挥剑向前方扇形斩击，对范围内的敌人造成伤害。",
   "loc.ui.hud.skill.tip.sample_effect": "命中后减速 2 秒",
   "loc.ui.hud.skill.dead": "已倒下，无法施放",
+  "loc.ui.hud.target.returning": "回位中",
   "loc.ui.hud.skill.safe_zone": "安全区内不能施放攻击技能",
   "loc.ui.hud.skill.cancel_zone": "拖到此处取消",
   "loc.ui.hud.death.label": "死亡与复活",

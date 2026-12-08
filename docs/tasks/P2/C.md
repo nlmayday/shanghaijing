@@ -42,7 +42,7 @@
    - [ ] P2-C10 回城：上行 109 开始、110 取消（`onRecall`、`recall-input.ts` 的意图），下行 20、21、22、回城状态下发（开始与结束时刻、冷却到期时刻、重连后的确定结果，填 HUD 的 `recall`）；HUD `mapMarks` 由世界侧填充
    - [ ] P2-C13 地面掉落快照与增量（归属、保护到期、总到期、高价值、风险魂、名称文案键）填 `SessionDeps.loot` 与 HUD 的 `loot`；强提示提前量改服务端下发
    - [ ] P2-C11 删除前再次验证身份：`ReverifyIdentity` 得 `reverify_token`，删除命令带上；`AUTH_REVERIFY_REQUIRED` 时回到输入口令一步
-   - [ ] 回位状态位：`EntityAppearance.flags` 的 `ENTITY_FLAG_RETURNING`（怪物脱战回位，ISS-179），世界层名牌或目标框显示“回位中”，回位中不可选为攻击目标的提示按服务端结果
+   - [x] 回位状态位：`EntityAppearance.flags` 的 `ENTITY_FLAG_RETURNING`（怪物脱战回位，ISS-179），世界层名牌或目标框显示“回位中”，回位中不可选为攻击目标的提示按服务端结果（2026-12-08：外观 flags 与 EntityFlagsChanged 接上，目标框显示“回位中”；同一事件的 IN_SAFE_ZONE 更新本人与他人的安全区状态）
 5. 埋点（各外壳只报回调，由调用方发）
    - [ ] `ui.confirm.decided`（功法切换、传送确认）、`ui.flow.progressed`（教学，flow_id、elapsed_ms、exit_reason、resume 的来源）、`dialogue.line.presented`、`navigation.route.result`（任务）
 6. 生成枚举：要在 `web/src/protocol/enums.ts` 用 S07 的新枚举时，把 `asset_views.proto` 加进 `web/scripts/gen-proto-enums.ts` 的 SOURCES 再生成（`make gen`）

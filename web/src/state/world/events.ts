@@ -2,7 +2,7 @@
 // 不计算伤害、冷却或属性（AGENTS.md §4、§6）。
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
-import { MoveState } from "../../gen/shj/v1/world_pb";
+import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import { poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
 import type { SelfStatus, WorldEntity, WorldState } from "./types";
@@ -55,6 +55,15 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
           shieldTotal: Number(body.value.targetShieldAfter),
         }),
       );
+    case "entityFlagsChanged": {
+      // flags 是变化后的全集：没有的位就是已解除。
+      const { entityId, flags } = body.value;
+      const inSafeZone = flags.includes(EntityFlag.IN_SAFE_ZONE);
+      if (state.self?.entityId === entityId) return none({ ...state, self: { ...state.self, inSafeZone } });
+      const e = state.entities.get(entityId);
+      if (!e) return none(state);
+      return none({ ...state, entities: new Map(state.entities).set(entityId, { ...e, inSafeZone, returning: flags.includes(EntityFlag.RETURNING) }) });
+    }
     case "healDone":
       return none(patch(state, body.value.targetEntityId, { hp: Number(body.value.targetHpAfter) }));
     case "effectApplied": {
