@@ -63,13 +63,16 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
   const handled = useRef(new Set<string>());
   const { assets } = snapshot;
 
+  // 商店只从 NPC 交互打开、必须带商店 ID；没有 ID 时不向服务端要视图，窗口显示错误态（总指挥 2026-12-08）。
+  const noShop = shopId === "";
   const refresh = useCallback((): void => {
+    if (shopId === "") return;
     store.requestView(shopId, npcEntityId);
     store.clearPreviews();
   }, [store, shopId, npcEntityId]);
 
   useEffect(() => {
-    store.requestView(shopId, npcEntityId);
+    if (shopId !== "") store.requestView(shopId, npcEntityId);
   }, [store, shopId, npcEntityId]);
 
   // 出售页：向服务端要整个背包的出售预览（单价、阻止原因）；背包变了键就变，自然重新要。
@@ -151,7 +154,7 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
     if (pickError !== undefined) store.retryPreview(selectedRefs, npcEntityId);
   };
   const sellErrorProps = { ...(listError === undefined ? {} : { sellError: errorText(listError) }), onRetryPreview };
-  const phase = view === null ? (shop.failed ? "error" : "loading") : blocked !== null ? "disabled" : "ready";
+  const phase = noShop ? "error" : view === null ? (shop.failed ? "error" : "loading") : blocked !== null ? "disabled" : "ready";
   const common = { ...rest, initialTab, nowMs: rest.nowMs };
   return (
     <ShopWindow
@@ -162,9 +165,9 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
       {...sellErrorProps}
       buyback={view === null ? null : shopBuybackViewFrom(view, catalog)}
       submit={submitOf(snapshot, active)}
-      errorText={tsp("loc.ui.shop.load_failed")}
+      errorText={tsp(noShop ? "loc.ui.shop.no_shop" : "loc.ui.shop.load_failed")}
       disabledReason={blocked === null ? "" : tsp(`loc.ui.shop.access.${blocked}`)}
-      onRetry={() => store.requestView(shopId, npcEntityId)}
+      {...(noShop ? {} : { onRetry: () => store.requestView(shopId, npcEntityId) })}
       onTabChange={(t) => {
         setTab(t);
         rest.onTabChange?.(t);

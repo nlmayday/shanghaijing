@@ -86,12 +86,27 @@ function WarehouseBody(props: BodyProps): ReactElement {
           {props.errorNotice}
         </p>
       )}
+      {props.warehouse.capacity.total === 0 ? (
+        // 服务端还没建这个仓库（容量 0、空 ID，P2-B04）：显示空状态，不画 0 个格子。
+        <p className="wh__hint" data-testid="wh-unavailable">
+          {tw("loc.ui.wh.unavailable")}
+        </p>
+      ) : (
+        <WarehouseColumns {...props} />
+      )}
+    </div>
+  );
+}
+
+function WarehouseColumns(props: BodyProps): ReactElement {
+  return (
+    <>
       <p className="wh__hint">{tw("loc.ui.wh.hint")}</p>
       <div className="wh__columns">
         <WarehouseSide kind={props.kind} view={props.warehouse} onTake={props.onTake} onSort={props.onSort} sortState={props.sortState} />
         <BagSide kind={props.kind} view={props.bag} onStore={props.onStore} />
       </div>
-    </div>
+    </>
   );
 }
 

@@ -62,6 +62,8 @@ interface Internals {
   /** 视图请求的信封请求 ID → 请求的种类。 */
   readonly views: Map<string, readonly AssetViewKind[]>;
   readonly requery: Map<string, TimerId>;
+  /** 收到 ErrorReply 后延迟重发的视图请求与查询。 */
+  readonly retries: Set<TimerId>;
   readonly listeners: Set<() => void>;
   readonly offs: (() => void)[];
 }
@@ -78,6 +80,7 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     queries: new Map(),
     views: new Map(),
     requery: new Map(),
+    retries: new Set(),
     listeners: new Set(),
     offs: [],
   };
@@ -191,9 +194,44 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     }
   };
 
+  /** 过一个请求超时再做（没有握手参数时不排，等重连后的整份视图）。 */
+  const later = (fn: () => void): void => {
+    const ms = net.getState().params?.requestTimeoutMs ?? 0;
+    if (ms <= 0) return;
+    const timer = clock.setTimeout(() => {
+      s.retries.delete(timer);
+      fn();
+    }, ms);
+    s.retries.add(timer);
+  };
+
+  /**
+   * 服务端用 ErrorReply 回了资产请求（例如重连后世界还没重新进入时回 WORLD_NOT_IN_MAP）：视图请求与查询是只读的，
+   * 过一个请求超时再发；命令是没被受理，按可重试处理（原 request_id 由玩家再点一次重发），不停在“处理中”。
+   */
+  const onErrorReply = (envelopeId: string, code: ErrorCode): void => {
+    const kinds = s.views.get(envelopeId);
+    if (kinds !== undefined) {
+      s.views.delete(envelopeId);
+      return later(() => requestView(kinds));
+    }
+    const queried = s.queries.get(envelopeId);
+    if (queried !== undefined) {
+      s.queries.delete(envelopeId);
+      return later(() => {
+        if (entryByRequestId(s.snapshot, queried)?.phase === "querying") sendQuery(queried);
+      });
+    }
+    const entry = entryByRequestId(s.snapshot, envelopeId);
+    if (entry === null || entry.phase !== "pending" || !s.payloads.has(entry.requestId)) return;
+    commit(s.snapshot.assets, withEntry({ ...entry, phase: "retryable", errorCode: code }));
+  };
+
   const onDownlink = (message: DownlinkMessage): void => {
     const { payload, requestId } = message.envelope;
-    if (payload.case === "assetCommandResult") onResult(payload.value);
+    if (payload.case === "error") {
+      if (requestId !== "") onErrorReply(requestId, payload.value.code);
+    } else if (payload.case === "assetCommandResult") onResult(payload.value);
     else if (payload.case === "assetResultQueryReply") {
       s.queries.delete(requestId);
       onQueryReply(payload.value);
@@ -298,6 +336,8 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
       s.offs.splice(0).forEach((off) => off());
       s.requery.forEach((timer) => clock.clearTimeout(timer));
       s.requery.clear();
+      s.retries.forEach((timer) => clock.clearTimeout(timer));
+      s.retries.clear();
       s.listeners.clear();
     },
   };

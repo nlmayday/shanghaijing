@@ -169,3 +169,12 @@ describe("仓库 UI-WH-001 / UI-WH-002 外壳（P2 界面骨架）", () => {
     expect(dialog().textContent).toContain("迁移中");
   });
 });
+
+// 后端还没建仓库时（P2-B04：没建的容器以容量 0、空 ID 列出）：仓库一侧显示空状态，不画 0 个格子。
+describe("容量 0 的仓库", () => {
+  it("显示“尚未开放”空状态，整理按钮不出现", () => {
+    open({ warehouse: { capacity: { used: 0, total: 0, sources: [] }, items: [] } });
+    expect(screen.getByTestId("wh-unavailable").textContent).toBe(tw("loc.ui.wh.unavailable"));
+    expect(screen.queryByRole("button", { name: tw("loc.ui.wh.sort") })).toBeNull();
+  });
+});

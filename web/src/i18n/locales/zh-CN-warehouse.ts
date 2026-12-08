@@ -13,6 +13,7 @@ export const zhCNWarehouse = {
   "loc.ui.wh.next_expand": "下一次免费扩容：{node}",
   "loc.ui.wh.next_expand_none": "免费扩容已全部获得",
   "loc.ui.wh.no_achievement_capacity": "成就不提供仓库容量",
+  "loc.ui.wh.unavailable": "仓库尚未开放：服务器还没有为这个角色建好仓库。未发生资产变化，稍后再来看看。",
   "loc.ui.wh.hint": "点背包里的物品存入仓库，点仓库里的物品取回背包。",
   "loc.ui.wh.sort": "整理",
   "loc.ui.wh.search": "搜索仓库",

@@ -167,6 +167,11 @@ interface Entry {
 
 const COMPLETED_MEMORY = 512;
 
+/** 资产命令的中间响应：受理即回的待处理视图（终态是之后的 AssetCommandResult）。 */
+function isInterim(entry: Entry | undefined, frame: DecodedFrame): entry is Entry {
+  return entry !== undefined && entry.payload.case === "assetCommand" && frame.envelope.payload.case === "assetViewSync";
+}
+
 function listeners<A extends unknown[]>() {
   const set = new Set<(...args: A) => void>();
   return {
@@ -391,6 +396,13 @@ export function createConnection(deps: ConnectionDeps): Connection {
     if (completed.includes(id)) return; // 重复响应只处理一次
     const entry = entries.get(id);
     if (entry?.timer) clock.clearTimeout(entry.timer);
+    if (isInterim(entry, frame)) {
+      // 资产命令受理即回的“处理中”视图（P2-B04）：交给上层，但请求还没完成，终态是后面那条。
+      // 从受理起重新计一个请求超时：终态迟迟不到时照样转“未知”去查询，按钮不会一直停在“处理中”。
+      entry.timer = clock.setTimeout(() => markUnknown(id), requestTimeout());
+      responseListeners.emit(id, frame);
+      return;
+    }
     entries.delete(id);
     remember(id);
     responseListeners.emit(id, frame);

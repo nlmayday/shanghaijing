@@ -52,7 +52,22 @@ interface BodyProps {
   readonly onCategorySeen: ((category: BagCategory) => void) | undefined;
 }
 
-function BagBody({ bag, onGoWarehouse, onGoSell, staging, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagBody(props: BodyProps): ReactElement {
+  // 服务端还没建背包（容量 0、空 ID，P2-B04）：显示空状态，不画 0 个格子、不报已满。
+  if (props.bag.capacity.total === 0) {
+    return (
+      <div className="bag" data-screen="UI-BAG-001" data-bag-state="unavailable">
+        {props.staging}
+        <p className="bag__note" data-testid="bag-unavailable">
+          {tb("loc.ui.bag.unavailable")}
+        </p>
+      </div>
+    );
+  }
+  return <BagContent {...props} />;
+}
+
+function BagContent({ bag, onGoWarehouse, onGoSell, staging, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
   const firstEmpty = bag.items.length === 0;
