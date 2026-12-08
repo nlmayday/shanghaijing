@@ -1,7 +1,6 @@
 package inventory
 
 import (
-	"cmp"
 	"context"
 	"slices"
 
@@ -87,9 +86,9 @@ func (h handlers) split(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 
 // sort submits one new arrangement of a container (15 §6.2 一次性提交明确的
 // 整理版本): its instances packed into slots 0, 1, … in a stable order. The
-// instances themselves (IDs, amounts, bindings) do not change. The order is
-// provisional (the design names none): equipment before stacks, then
-// template, binding, source class, expiry, larger amount first, ID.
+// instances themselves (IDs, amounts, bindings) do not change, and stacks
+// are not merged (ISS-260; merging is StackMerge). The order comes from
+// configuration (sort.order_ids, a placeholder: ISS-261).
 func (h handlers) sort(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetContainerSort()
 	c := begin(w)
@@ -113,7 +112,7 @@ func (h handlers) sort(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if err != nil {
 		return tx.Outcome{}, err
 	}
-	slices.SortStableFunc(items, sortOrder)
+	slices.SortStableFunc(items, h.order)
 	moves, changed := map[int64]int{}, false
 	for i, it := range items {
 		moves[it.ID] = i
@@ -125,19 +124,6 @@ func (h handlers) sort(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		}
 	}
 	return c.done(ctx, kind)
-}
-
-func sortOrder(a, b instance.Item) int {
-	return cmp.Or(cmp.Compare(kindRank(a.Kind), kindRank(b.Kind)), cmp.Compare(a.TemplateID, b.TemplateID),
-		cmp.Compare(a.Binding, b.Binding), cmp.Compare(a.Source.Class, b.Source.Class), a.ExpiresAt.Compare(b.ExpiresAt),
-		cmp.Compare(b.Amount, a.Amount), cmp.Compare(a.ID, b.ID))
-}
-
-func kindRank(k instance.Kind) int {
-	if k == instance.KindEquipment {
-		return 0
-	}
-	return 1
 }
 
 // full reports a container with no free slot.

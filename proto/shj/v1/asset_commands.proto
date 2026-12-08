@@ -40,7 +40,7 @@ message StackMerge {
   string into_stack_id = 2;
 }
 
-// 整理一个容器：按服务端规则稳定排序并合并可合并的堆叠，一次提交（15 §6.2）。
+// 整理一个容器：按服务端规则稳定排序，一次提交（15 §6.2）。整理不合并堆叠（ISS-260），合并走 StackMerge。
 // 期望版本写在 AssetCommand.expected_versions 里（target_id 为容器 ID）。
 message ContainerSort {
   ContainerKind container = 1;

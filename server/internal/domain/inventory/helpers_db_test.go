@@ -68,7 +68,8 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	reg := tx.NewRegistry()
-	if err := inventory.Register(reg, inventory.Deps{Stacks: testStacks{}}); err != nil {
+	if err := inventory.Register(reg, inventory.Deps{Stacks: testStacks{},
+		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}); err != nil {
 		t.Fatal(err)
 	}
 	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: v.clk, IDs: v.ids,

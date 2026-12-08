@@ -4,6 +4,7 @@
 # 突破节点：筑基、金丹、元婴的首个节点（realm/realm_nodes：node_05、node_09、node_13）。
 # 地面存续：装备与兽魂 120 秒，材料 60 秒（15§6.4）。回购：24 小时、30 项（24§8.2）。
 # quest_bag.slots_count 占位，设计未给（15§6.1 只写任务物品进独立任务容器、单格 999）。
+# sort.order_ids 占位，设计未给（15§6.2 只写整理一次提交、不改实例；ISS-261）。
 param_set: ACCOUNT-INVENTORY-RULES-V1
 sources: [02_requirements/15§6.1, 02_requirements/15§6.4, 02_requirements/15§7, 02_requirements/24§8.2]
 meta:
@@ -38,3 +39,6 @@ params:
   buyback.ttl_ms: {type: _ms, value: 86400000}
   # 占位，设计未给（P2-B05）。
   quest_bag.slots_count: {type: _count, value: 40}
+  # 占位，设计未给（ISS-261）：整理（ContainerSort）的排序键，依次比较，最后按物品 ID。
+  # 可用键：kind（装备在前）、template_id、binding、source_class、expires_at（不过期在前）、amount_desc（数量多者在前）。
+  sort.order_ids: {type: _ids, value: [kind, template_id, binding, source_class, expires_at, amount_desc]}
