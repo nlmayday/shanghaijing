@@ -1,0 +1,19 @@
+# 药品共享冷却（24§3.1：归血散与回灵散共享 30 秒药品冷却；schema 要求所有消耗品指向同一冷却参数，归营符与求援烟标同组）。
+# 归营符的引导读条在 NPC-RECALL-V1/talisman_channel_ms（回城规则的参数集，见 npc/params）。
+param_set: ITEM-CONSUMABLES-V1
+sources: [02_requirements/24§3.1]
+meta:
+  id: item-consumables-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.item_consumables_v1.name
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D03
+params:
+  potion_cooldown_ms: {type: _ms, value: 30000}
