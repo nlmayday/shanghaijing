@@ -38,6 +38,8 @@ import { occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
 import renderConfig from "../render-config.json";
 import { createUnitAnims, type ScreenDir } from "./unit-anims";
 import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
+import { startLandmarkArt } from "./landmark-art-layer";
+import type { BakedMarker } from "../predict/bake-types";
 
 const MM_PER_M = 1000;
 const ALWAYS: LimitFilter = () => true;
@@ -113,6 +115,8 @@ export interface WorldEntitiesDeps {
   readonly palette: Palette;
   /** 大屏上限框过滤（scene/limit-filter.ts）：框外的他人与怪物整个不画（身体、名字条、血条），也不能点选。 */
   readonly inLimit?: () => LimitFilter;
+  /** 真地图的地标美术：烘焙标记与图片加载器（scene/landmark-art-layer.ts）。不给就不画。 */
+  readonly landmarkArt?: { readonly markers: readonly BakedMarker[]; readonly loader: Pick<AssetLoader<HTMLImageElement>, "get"> };
 }
 
 const kindOf = (k: EntityKind): "player" | "monster" | "dummy" =>
@@ -155,7 +159,7 @@ function landmarkFootprints(map: WhiteboxMap): Footprint[] {
 
 export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const { map, store, sortLayer, loader, palette } = deps;
-  const landmarkFoot = landmarkFootprints(map);
+  const landmarkFoot: Footprint[] = landmarkFootprints(map);
   const landmarkEntries: Entry[] = map.landmarks.map((lm) => {
     const node = drawLandmark(lm.heightM, palette);
     place(node, lm.x, lm.y);
@@ -166,6 +170,21 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     const f = landmarkFoot[i] as Footprint;
     return { box: { id: e.id, x: f.x, y: f.y, halfWidthPx: f.halfWidthPx, heightPx: f.heightPx }, node: e.node, landmark: true };
   });
+  // 真地图的地标美术：图到了才加进排序、遮挡与轮廓判定（没图的标记不画）。
+  if (deps.landmarkArt) {
+    startLandmarkArt({
+      ...deps.landmarkArt,
+      palette,
+      parent: sortLayer,
+      onReady: (lm) => {
+        place(lm.node, lm.x, lm.y);
+        sortLayer.addChild(lm.node);
+        landmarkEntries.push({ id: lm.id, x: lm.x, y: lm.y, node: lm.node });
+        landmarkFoot.push(lm.footprint);
+        landmarkOccluders.push({ box: { id: lm.id, ...lm.footprint }, node: lm.node, landmark: true });
+      },
+    });
+  }
 
   const selfActor = createActor("self", loader, palette, { overhead: true });
   selfActor.setLayers(PLAYER_LAYERS);

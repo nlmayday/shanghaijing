@@ -1,0 +1,116 @@
+// 地标美术的纯计算（只影响画面）：标记 → 图、源图像素 → 逻辑像素、遮挡包围框。
+// 图按资源 ID 记锚点与源图比例（render-config.json 的 landmarkArt）；标记到图的取法只在 landmarkArtOf 一处。
+import config from "../render-config.json";
+import type { BakedMarker } from "../predict/bake-types";
+import type { Footprint } from "../sorting";
+
+const MM_PER_M = 1000;
+const LANDMARK_TYPE = "LANDMARK";
+/** 不透明阈值：alpha 超过它的像素算精灵的一部分（0–255）。 */
+const OPAQUE_ALPHA = 16;
+
+export interface ArtFit {
+  /** 源图尺寸（像素）；资源包里的图可能被缩小，按它折算。 */
+  readonly srcSizePx: readonly number[];
+  /** 源图里脚底锚点的像素。 */
+  readonly anchorPx: readonly number[];
+  /** 源图地面每米的像素宽。 */
+  readonly srcPxPerM: number;
+  /** 接地阴影椭圆在地面上的半轴（米）。 */
+  readonly shadowRadiiM?: readonly number[];
+}
+
+export interface LandmarkPlan {
+  /** 排序层里的条目 ID。 */
+  readonly entryId: string;
+  readonly markerId: string;
+  readonly artId: string;
+  /** 世界坐标（米）。 */
+  readonly x: number;
+  readonly y: number;
+  readonly fit: ArtFit;
+}
+
+export interface PixelBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+const MARKER_ART: Readonly<Record<string, string>> = config.landmarkArt.markers;
+const FITS: Readonly<Record<string, ArtFit>> = config.landmarkArt.byResource;
+
+/** 标记用哪张图；没有图返回 null。后端在地图数据里加 art_id 后，改成读标记自带的字段，只动这里。 */
+export function landmarkArtOf(marker: Pick<BakedMarker, "id">): string | null {
+  return MARKER_ART[marker.id] ?? null;
+}
+
+/** 要画的地标：LANDMARK 类型、有图、图有规格的标记；不管 enabled。 */
+export function planLandmarks(markers: readonly BakedMarker[]): LandmarkPlan[] {
+  return markers.flatMap((m) => {
+    if (m.type !== LANDMARK_TYPE) return [];
+    const artId = landmarkArtOf(m);
+    const fit = artId === null ? undefined : FITS[artId];
+    if (artId === null || fit === undefined) return [];
+    return [{ entryId: `lm-${m.id}`, markerId: m.id, artId, x: m.xMm / MM_PER_M, y: m.yMm / MM_PER_M, fit }];
+  });
+}
+
+/** 源图像素到逻辑像素的缩放：一米菱形宽（tileHalfWidthPx×2）÷ 源图每米像素。 */
+export function artScale(fit: Pick<ArtFit, "srcPxPerM">): number {
+  return (2 * config.tileHalfWidthPx) / fit.srcPxPerM;
+}
+
+/** 加载到的图宽 loadedWidthPx 与源图宽不同时（资源包缩小了），精灵缩放要乘上的折算系数。 */
+export function loadedScale(fit: ArtFit, loadedWidthPx: number): number {
+  return artScale(fit) * ((fit.srcSizePx[0] ?? loadedWidthPx) / loadedWidthPx);
+}
+
+/** 锚点在整张图里的比例位置（0–1）；与图被缩小无关，按源图尺寸算。 */
+export function anchorFraction(fit: ArtFit): { x: number; y: number } {
+  return { x: (fit.anchorPx[0] ?? 0) / (fit.srcSizePx[0] ?? 1), y: (fit.anchorPx[1] ?? 0) / (fit.srcSizePx[1] ?? 1) };
+}
+
+/** 把加载图上的像素范围折回源图像素。 */
+export function boundsToSource(b: PixelBounds, fit: ArtFit, loadedWidthPx: number): PixelBounds {
+  const r = (fit.srcSizePx[0] ?? loadedWidthPx) / loadedWidthPx;
+  return { minX: b.minX * r, maxX: b.maxX * r, minY: b.minY * r, maxY: b.maxY * r };
+}
+
+/** 源图上的点相对脚底锚点的逻辑像素位置（屏幕 y 向下）。 */
+export function texPointToLogical(fit: ArtFit, px: number, py: number): { sx: number; sy: number } {
+  const k = artScale(fit);
+  return { sx: (px - (fit.anchorPx[0] ?? 0)) * k, sy: (py - (fit.anchorPx[1] ?? 0)) * k };
+}
+
+/** RGBA 像素里 alpha 超过阈值的范围；全透明为 null。 */
+export function opaqueBounds(rgba: ArrayLike<number>, width: number, height: number): PixelBounds | null {
+  let minX = width;
+  let maxX = -1;
+  let minY = height;
+  let maxY = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if ((rgba[(y * width + x) * 4 + 3] ?? 0) <= OPAQUE_ALPHA) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return maxX < 0 ? null : { minX, maxX, minY, maxY };
+}
+
+/** 遮挡包围框（逻辑像素）：向上到最高不透明行，左右取离锚点更远的一侧。 */
+export function artFootprint(at: { readonly x: number; readonly y: number }, fit: ArtFit, bounds: PixelBounds): Footprint {
+  const k = artScale(fit);
+  const ax = fit.anchorPx[0] ?? 0;
+  const ay = fit.anchorPx[1] ?? 0;
+  return {
+    x: at.x,
+    y: at.y,
+    halfWidthPx: Math.max(ax - bounds.minX, bounds.maxX - ax) * k,
+    heightPx: Math.max(0, ay - bounds.minY) * k,
+  };
+}
