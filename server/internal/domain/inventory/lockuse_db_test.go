@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
@@ -192,5 +193,27 @@ func TestItemUse(t *testing.T) {
 	if v.int(t, `SELECT amount FROM items WHERE item_id = 1004`) != 3 ||
 		v.int(t, `SELECT count(*) FROM item_events WHERE item_id = 1004`) != 0 {
 		t.Error("a closed consumable was consumed or ledgered")
+	}
+}
+
+// 正式配置的归营符（P2-A16 开放）：ITEM_USE 照常扣 1 个、写一条 CONSUMED 账本，内核不管读条
+// （世界只在读条完成时提交）；重复提交同一 request_id 不再扣；求援烟标仍拒绝、不扣不记。
+func TestReturnTalismanUse(t *testing.T) {
+	v := newEnvWith(t, inventory.BindTemplates(formalSnapshot(t)))
+	v.stack(t, 1001, bag, "BAG", 0, "item_return_talisman", 3)
+	v.stack(t, 1002, bag, "BAG", 1, "item_help_flare", 2)
+	wantResult(t, v.run(t, use("rt1", 1001, 1)), ok, none)
+	wantResult(t, v.run(t, use("rt1", 1001, 1)), ok, none)
+	if n := v.int(t, `SELECT amount FROM items WHERE item_id = 1001`); n != 2 {
+		t.Errorf("talisman amount %d, want 2", n)
+	}
+	if n := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = 1001 AND event_type = 'CONSUMED'
+		AND request_id = 'rt1'`); n != 1 {
+		t.Errorf("talisman CONSUMED ledger rows %d, want 1", n)
+	}
+	wantResult(t, v.run(t, use("hf1", 1002, 1)), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
+	if v.int(t, `SELECT amount FROM items WHERE item_id = 1002`) != 2 ||
+		v.int(t, `SELECT count(*) FROM item_events WHERE item_id = 1002`) != 0 {
+		t.Error("the help flare was consumed or ledgered")
 	}
 }

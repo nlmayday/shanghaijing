@@ -217,7 +217,6 @@ rows:
   use_kind: RETURN_CAMP
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   channel_ms_ref: param:NPC-RECALL-V1/talisman_channel_ms
   icon_asset_id: EQP_SHOPRETURN01_DEFAULT_ICON_V001
 # 求援烟标（24§3.1：在组队/宗门频道标记当前位置 60 秒；购买即角色绑定；堆叠 20；冷却同归营符的占位）。60 秒标记时长属于使用效果，

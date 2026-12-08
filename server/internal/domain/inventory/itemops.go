@@ -146,9 +146,10 @@ func (h handlers) use(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if refused != nil || err != nil {
 		return deref(refused), err
 	}
-	// Templates marked use_closed (channelled items and potions of a cooldown
-	// group) are refused until P2-A16 brings channels and cooldowns: nothing
-	// is consumed and no ledger row is written.
+	// Templates marked use_closed (items whose use is not open yet, such as
+	// the help flare) are refused: nothing is consumed and no ledger row is
+	// written. Channelled items like the return talisman are open: the world
+	// submits ITEM_USE only when the channel completes (P2-A16).
 	if cat, _ := h.d.Stacks.Category(it.TemplateID); cat != categoryConsumable || it.Place.ContainerKind != KindBag ||
 		h.d.Stacks.UseClosed(it.TemplateID) {
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
