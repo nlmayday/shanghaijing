@@ -120,11 +120,14 @@ function seenAt(seen: readonly Sample[], t: number): Pos | null {
 
 let jia: Player;
 let yi: Player;
+/** 甲的收发帧：进世界之前就挂上监听，才抓得到同一条 WebSocket。 */
+let frames: { t: number; dir: "out" | "in"; field: number | null; bytes: number }[] = [];
 
 test.beforeAll(async ({ browser, request }) => {
   test.setTimeout(240_000);
   jia = await openDevice(browser, "e2e-diag-jia");
   yi = await openDevice(browser, "e2e-diag-yi");
+  frames = watchFrames(jia.page);
   await enterAs(jia, request, ROLE_JIA);
   await enterAs(yi, request, ROLE_YI);
 });
@@ -140,7 +143,7 @@ test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，�
   await walkTo(jia.page, SPAWN, { arriveM: 2 });
   const jiaName = await jia.page.evaluate(() => (window as unknown as { __shjDebug?: { self(): { name: string } | null } }).__shjDebug?.self()?.name ?? "");
   expect(jiaName, "读到甲的名字").not.toBe("");
-  const frames = watchFrames(jia.page);
+  frames.length = 0;
   const before = (await corrections(jia.page)).length;
   const t0 = Date.now();
   await startSampler(jia.page, "self", jiaName);
@@ -158,7 +161,28 @@ test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，�
     const s = seenAt(seen, t);
     rows.push({ t: t - t0, mine: m, seen: s, errM: s === null ? null : Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 });
   }
-  const report = { t0, jiaName, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  // 乙的显示延迟：在 0–500 毫秒里找让“甲 t−d 时刻的预测”与“乙 t 时刻看到的”最接近的 d，扣掉这段固定滞后后看剩余偏差。
+  let best = { d: 0, meanM: Number.POSITIVE_INFINITY };
+  for (let d = 0; d <= 500; d += 10) {
+    let sum = 0;
+    let n = 0;
+    for (const s of seen) {
+      const m = seenAt(mine.samples, s.t - d);
+      if (m === null) continue;
+      sum += Math.hypot(m.x - s.x, m.y - s.y);
+      n += 1;
+    }
+    if (n > 0 && sum / n < best.meanM) best = { d, meanM: sum / n };
+  }
+  const residual = seen.map((s) => {
+    const m = seenAt(mine.samples, s.t - best.d);
+    return m === null ? null : { t: s.t - t0, errM: Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 };
+  }).filter((r): r is { t: number; errM: number } => r !== null);
+  const moveOut = frames.filter((f) => f.dir === "out").map((f) => f.t);
+  const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
+  console.log(`乙的显示延迟约 ${best.d} 毫秒；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${Math.max(...residual.map((r) => r.errM)).toFixed(2)} 米`);
+  console.log(`甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
+  const report = { t0, jiaName, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift.json`, JSON.stringify(report, null, 1));
   console.log(`纠正：${JSON.stringify(fixes)}`);
