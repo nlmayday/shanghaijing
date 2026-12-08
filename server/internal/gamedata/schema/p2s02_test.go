@@ -251,6 +251,7 @@ func TestP2S02AcceptsVariants(t *testing.T) {
 		{"switch off in production", "realm/temp_breakthrough", 0, both(set("enabled", false), set("environment_scope", []any{"dev", "test", "staging", "production"}))},
 		{"setting without a world marker", "quest/tutorial_steps", 1, del("world_marker_ids")},
 		{"forced step shows the loot list", "quest/tutorial_steps", 0, set("hud_elements", []any{"self", "loot"})},
+		{"forced step shows chat and the exp bar", "quest/tutorial_steps", 0, set("hud_elements", []any{"self", "chat", "exp"})},
 	}
 	for _, c := range ok {
 		if is := rowCaseAt(t, reg, c.table, c.row, c.mut); len(is) != 0 {
