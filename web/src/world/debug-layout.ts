@@ -17,9 +17,9 @@ const DESIGN = { w: 1280, h: 720 } as const;
 
 const placed = (id: string): PlacedRect | undefined => placeRects(HUD_LAYOUT, DESIGN.w, DESIGN.h).find((r) => r.id === id);
 
-/** 面板左缘：目标切换按钮右边加间隙。 */
+/** 面板左缘：目标框右边加间隙（切换目标按钮已并进小地图左侧那一列）。 */
 function leftEdge(): number {
-  return (placed("target-cycle")?.right ?? SAFE_MIN) + config.gapU;
+  return (placed("target")?.right ?? SAFE_MIN) + config.gapU;
 }
 
 /** 面板最大高度：到断线横幅上沿为止。 */

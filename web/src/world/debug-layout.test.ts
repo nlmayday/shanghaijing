@@ -18,7 +18,7 @@ const overlaps = (
 describe("调试面板布局（顶部、目标切换按钮右边，与 HUD 互不重叠；DEC-2026-167 后左下是聊天框）", () => {
   it.each(VIEWPORTS)("$name：在顶部，左缘在目标切换按钮右边，宽高足够", ({ w, h }) => {
     const box = debugPanelBox(w, h);
-    const cycle = placeRects(HUD_LAYOUT, w, h).find((r) => r.id === "target-cycle")!;
+    const cycle = placeRects(HUD_LAYOUT, w, h).find((r) => r.id === "target")!;
     expect(box.top).toBeLessThanOrEqual(16);
     expect(box.left).toBeGreaterThanOrEqual(cycle.right);
     expect(box.right).toBeGreaterThan(box.left + 100);

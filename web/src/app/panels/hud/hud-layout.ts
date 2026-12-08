@@ -109,7 +109,8 @@ const SYSTEM_RECTS: readonly HudRect[] = [
 
 /** 小地图：圆框边长、离右边与上边的距离；地图按钮一列在它左边。 */
 const MAP = { size: 140, right: 10, top: 30 } as const;
-export const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "recall"] as const;
+// 切换目标按钮也在这一列（不单独悬在世界画面上，总指挥 2026-12-08）。
+export const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "target-cycle", "recall"] as const;
 const MAP_BUTTON = { size: 28, gap: 4, inset: 8 } as const;
 const MAP_RECTS: readonly HudRect[] = [
   { id: "map-name", anchor: "top-right", x: MAP.right + 74, y: 6, w: 96, h: 20, interactive: false },
@@ -127,9 +128,8 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   // 增益图标一排：固定高度，没有增益也占着位置；安全区标识在同一排右侧（都在自身框面板里）。
   { id: "self-status", anchor: "top-left", x: 84, y: 68, w: 130, h: 18, interactive: false },
   { id: "safe-zone", anchor: "top-left", x: 216, y: 68, w: 70, h: 18, interactive: false },
-  // 目标框（mir3 对照宽 340）：自身框的缩小版，紧挨在它右侧；没选中目标时不显示，切换目标按钮仍在旁边。
+  // 目标框（mir3 对照宽 340）：自身框的缩小版，紧挨在它右侧；没选中目标时不显示（切换目标按钮在小地图左侧那一列）。
   { id: "target", anchor: "top-left", x: 298, y: 10, w: 340, h: 56, interactive: false },
-  { id: "target-cycle", anchor: "top-left", x: 644, y: 10, w: 32, h: 32, interactive: true },
   // 任务追踪（P2-C08，04_ux/02 §5.1 左侧）：带“任务”标题的面板，宽 220，按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
   { id: "quest-tracker", anchor: "top-left", x: 10, y: 96, w: 220, h: 236, interactive: true },
   ...MAP_RECTS,
