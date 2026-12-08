@@ -265,17 +265,6 @@
   gap: 0;
 }
 
-.bag__top {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-2);
-}
-
-.bag__top .bag__capacity {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .bag__notice {
   display: flex;
   align-items: center;
@@ -287,16 +276,16 @@
   color: var(--c-danger);
 }
 
-.bag__top .ui-button-wrap {
+.bag__footer {
+  display: flex;
   flex: none;
+  justify-content: flex-end;
 }
 
-.bag__top .ui-button {
+/* 整理按钮压矮（PC 键鼠，不需要触控高度），少占格子区高度。 */
+.bag__footer .ui-button {
+  min-height: var(--sp-6);
   min-width: 0;
   padding-inline: var(--sp-3);
   white-space: nowrap;
-}
-
-.bag__top .bag__capacity {
-  text-overflow: ellipsis;
 }
