@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -28,8 +29,9 @@ const (
 type Store struct{ pool *pgxpool.Pool }
 
 var (
-	_ tx.Store = (*Store)(nil)
-	_ tx.Tx    = (*Tx)(nil)
+	_ tx.Store  = (*Store)(nil)
+	_ tx.Purger = (*Store)(nil)
+	_ tx.Tx     = (*Tx)(nil)
 )
 
 // New wraps a pool.
@@ -80,6 +82,22 @@ func (s *Store) Lookup(ctx context.Context, k tx.Key) (tx.Record, bool, error) {
 		r.RootEventID = *root
 	}
 	return r, true, nil
+}
+
+// PurgeExpired implements tx.Purger: it deletes at most limit rows of the
+// scope's result table whose retain_until is before cutoff, using the
+// retain_until index (00008, 00016).
+func (s *Store) PurgeExpired(ctx context.Context, scope tx.Scope, cutoff time.Time, limit int) (int, error) {
+	tbl, _, err := table(scope)
+	if err != nil {
+		return 0, err
+	}
+	tag, err := s.pool.Exec(ctx, `DELETE FROM `+tbl+` WHERE ctid IN (
+		SELECT ctid FROM `+tbl+` WHERE retain_until < $1 ORDER BY retain_until LIMIT $2)`, cutoff, limit)
+	if err != nil {
+		return 0, fmt.Errorf("requestdb: purge %s: %w", tbl, err)
+	}
+	return int(tag.RowsAffected()), nil
 }
 
 // SaveFinal implements tx.Store.

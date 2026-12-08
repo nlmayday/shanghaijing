@@ -1,0 +1,51 @@
+package check
+
+import "fmt"
+
+const (
+	assetTxSet          = "ASSET-TX-V1"
+	assetTxCommitKey    = "asset_tx.commit_timeout_ms"
+	assetTxRetainKey    = "asset_tx.result_retain_ms"
+	assetTxAttemptsKey  = "asset_tx.unknown_query_attempts_count"
+	assetTxBackoffKey   = "asset_tx.unknown_query_backoff_ms"
+	assetTxFile         = "account/params/" + assetTxSet + ".yaml"
+	assetTxResolveLabel = assetTxCommitKey + " + " + assetTxAttemptsKey + " × " + assetTxBackoffKey
+)
+
+// checkAssetTx is CFG-X-ASSET-TX (P2-B04, DEC-2026-168①, ISS-245):
+//   - a stored result outlives the transaction that wrote it:
+//     asset_tx.result_retain_ms > asset_tx.commit_timeout_ms;
+//   - a commit whose outcome was lost is resolved by the server (commit
+//     timeout plus the unknown-result query retries) before the client
+//     marks the request unknown: below WORLD-NET-V1 net.request_timeout_ms.
+//
+// Missing keys are the parameter-set Schema's finding, not this check's.
+func checkAssetTx(c *Context) []Finding {
+	ps, ok := c.Snap.ParamSet(assetTxSet)
+	if !ok || ps.Status == "deprecated" || ps.Status == "disabled" {
+		return nil
+	}
+	commit, okC := paramInt(ps, assetTxCommitKey)
+	retain, okR := paramInt(ps, assetTxRetainKey)
+	var out []Finding
+	if okC && okR && retain <= commit {
+		out = append(out, assetTxFinding(assetTxRetainKey,
+			fmt.Sprintf("%s must be above %s: %d <= %d", assetTxRetainKey, assetTxCommitKey, retain, commit)))
+	}
+	attempts, okA := paramInt(ps, assetTxAttemptsKey)
+	backoff, okB := paramInt(ps, assetTxBackoffKey)
+	net, okN := c.Snap.ParamSet(worldNetSet)
+	if !okC || !okA || !okB || !okN {
+		return out
+	}
+	request, okQ := paramInt(net, requestTimeoutKey)
+	if resolve := commit + attempts*backoff; okQ && resolve >= request {
+		out = append(out, assetTxFinding(assetTxCommitKey,
+			fmt.Sprintf("%s = %d ms must be below WORLD-NET-V1 %s = %d ms", assetTxResolveLabel, resolve, requestTimeoutKey, request)))
+	}
+	return out
+}
+
+func assetTxFinding(key, msg string) Finding {
+	return Finding{Check: ExtraAssetTx, File: assetTxFile, Row: assetTxSet, Path: "/params/" + key, Blocking: true, Message: msg}
+}

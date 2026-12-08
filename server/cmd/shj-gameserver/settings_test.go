@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
@@ -144,6 +145,12 @@ func TestP1D11DevelopmentAssembles(t *testing.T) {
 	}
 	if !p.debugUnlock || p.gmDisabled {
 		t.Errorf("development: debug unlock %v, GM disabled %v", p.debugUnlock, p.gmDisabled)
+	}
+	// P2-B04: the asset executor's two required settings come from
+	// ASSET-TX-V1 (commit timeout 05_technology/01 §4.1; retention 7 days,
+	// DEC-2026-168①).
+	if c := p.assetTx.Config; c.CommitTimeout != 5*time.Second || c.ResultRetention != 7*24*time.Hour {
+		t.Errorf("asset tx config %+v", c)
 	}
 }
 
