@@ -283,6 +283,16 @@ describe("技能栏悬停提示（P1-C19）", () => {
   const FULL_TIP = { known: true, description: "向前方扇形斩击。", damageType: "DIRECT", cost: { resourceId: "mp", amount: 6 }, windupMs: 400, effect: "命中后减速 2 秒", damage: { min: 120, max: 180 } } as const;
   const row = (id: string): string => screen.getByTestId(`skill-tip-${id}`).textContent ?? "";
 
+  it("点按禁用的键显示原因时，收起该键的悬停提示（两者都在键上方，不叠在一起）", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({})] }, inSafeZone: true });
+    const key = screen.getByTestId("skill-key-qmj_a1");
+    hover(key);
+    pointer(key, "pointerdown", 10, 10);
+    pointer(key, "pointerup", 10, 10);
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.safe_zone"));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("完整数据：各行按服务端下发值显示", () => {
     show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ baseCooldownMs: 6000, rangeM: 2.5, tip: FULL_TIP })] } });
     const text = hover(screen.getByTestId("skill-key-qmj_a1"));

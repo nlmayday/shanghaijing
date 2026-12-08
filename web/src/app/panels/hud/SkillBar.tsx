@@ -162,7 +162,7 @@ export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onC
   const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills));
   const keys = shown.map((skill) => (
     <Slot key={skill.skillId} id={SLOT_ID[skill.slot]}>
-      <Tooltip block content={<SkillTip skill={skill} />}>
+      <Tooltip block suppressed={reason?.skillId === skill.skillId} content={<SkillTip skill={skill} />}>
         <SkillKey skill={skill} state={skillKeyState(skill, ctx)} icon={icon} cancelRect={cancelRect} onCast={onCast} onAim={onAim} onPhase={setDrag} onBlocked={show} />
       </Tooltip>
       {reason?.skillId === skill.skillId ? (

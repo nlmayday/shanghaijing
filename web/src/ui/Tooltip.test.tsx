@@ -42,6 +42,22 @@ describe("提示框（Tooltip，P1-C19）", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("suppressed 为真时悬停也不显示（同一处正显示别的提示，如技能键的禁用原因）；恢复后仍悬停就重新显示", () => {
+    const view = (suppressed: boolean) => (
+      <Tooltip suppressed={suppressed} content={<span>破军斩</span>}>
+        <button type="button">技能</button>
+      </Tooltip>
+    );
+    const r = render(view(false));
+    fireEvent.pointerEnter(screen.getByRole("button").parentElement as HTMLElement);
+    act(() => void vi.advanceTimersByTime(config.tooltipDelayMs));
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+    r.rerender(view(true));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    r.rerender(view(false));
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+  });
+
   it("延迟期间移开不出现", () => {
     show();
     const anchor = screen.getByRole("button").parentElement as HTMLElement;
