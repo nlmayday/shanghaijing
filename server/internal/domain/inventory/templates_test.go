@@ -69,6 +69,11 @@ func TestFormalConsumablesUseClosed(t *testing.T) {
 			}
 		}
 	}
+	// 退还只对读条后位置转移类开放（ISS-275①）：判定字段 use_kind。
+	if tp.UseKind("item_return_talisman") != "RETURN_CAMP" || tp.UseKind("item_hp_potion_t1") != "RECOVER_HP" ||
+		tp.UseKind("mat_ref_lq") != "" || tp.UseKind("nope") != "" {
+		t.Error("formal use_kind wrong")
+	}
 	if !tp.Droppable("mat_ref_lq") || tp.Droppable("item_xinglu_jade") {
 		t.Error("formal droppable: refine material droppable, quest jade not")
 	}

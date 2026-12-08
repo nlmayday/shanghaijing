@@ -29,6 +29,9 @@ type Store interface {
 	ItemAt(ctx context.Context, containerID int64, slot int) (int64, error)
 	// LastEventAt is when the instance last had a ledger row of a type.
 	LastEventAt(ctx context.Context, itemID int64, eventType string) (time.Time, bool, error)
+	// ConsumedBy is the instance a committed ITEM_USE of the character
+	// consumed; false when that use does not exist or did not succeed.
+	ConsumedBy(ctx context.Context, character int64, requestID string) (instance.Item, bool, error)
 }
 
 // ViewReader reads the actor's containers of the given kinds inside the
