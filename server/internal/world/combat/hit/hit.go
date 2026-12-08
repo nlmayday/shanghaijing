@@ -20,8 +20,9 @@ const mdegPerDeg = 1000
 // and the two are enemies. Players attack monsters and dummies, monsters
 // attack players; player against player is never attackable in P1–P3 (the
 // hostility step stays, A 线共同约定), monsters do not attack monsters.
+// Service NPCs are nobody's enemy and attack nobody (P2-A17).
 func Hostile(a, b *entity.Entity) bool {
-	if a == b || a.ID == b.ID || !b.Alive {
+	if a == b || a.ID == b.ID || !b.Alive || a.Kind == entity.NPC || b.Kind == entity.NPC {
 		return false
 	}
 	switch {

@@ -1,0 +1,163 @@
+package scene
+
+import (
+	"fmt"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/move"
+	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// Service NPCs (P2-A17; 02_requirements/24 §1, §11): the scene places them
+// when it is built, they stand and face, are never targets (hit.Hostile)
+// and the views carry them like any entity. Opening an NPC's services and
+// the NPC precondition of asset commands read the distances and state
+// requirements of npc_service; the scene writes none.
+
+const (
+	codeOutOfRange = pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE
+	codeNotFound   = pb.ErrorCode_ERROR_CODE_WORLD_TARGET_NOT_FOUND
+)
+
+// placeNPCs adds the map's NPCs at their stands.
+func (s *Scene) placeNPCs(stands []npc.Stand) error {
+	s.npcs = make(map[entity.ID]npc.Stand, len(stands))
+	for _, st := range stands {
+		e, err := s.ents.Add(entity.Entity{Kind: entity.NPC, Alive: true, Move: move.NewMover(st.Pos, 0, 0),
+			Profile: entity.Profile{NPCID: st.NPC, ArtID: st.Visual}})
+		if err != nil {
+			return fmt.Errorf("scene: NPC %s: %w", st.NPC, err)
+		}
+		s.npcs[e.ID] = st
+	}
+	return nil
+}
+
+// npcCommand answers NpcServiceOpen with the menu or an ErrorReply; it
+// reports whether cmd was one.
+func (s *Scene) npcCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) bool {
+	in := cmd.Envelope.GetNpcServiceOpen()
+	if in == nil {
+		return false
+	}
+	menu, code := s.npcMenu(e, entity.ID(in.GetNpcEntityId()))
+	if code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+		s.reply(t, cmd, e, code)
+		return true
+	}
+	if s.cfg.Downlink != nil && e.Conn != "" {
+		_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: cmd.Envelope.GetRequestId(),
+			ServerTick: t.Seq, Payload: &pb.Envelope_NpcServiceMenu{NpcServiceMenu: menu}}})
+	}
+	return true
+}
+
+// npcMenu judges each service of NPC id for player e. Out of every
+// service's distance is WORLD_NPC_OUT_OF_RANGE; when every open service in
+// reach is held back by a state requirement, the first such code answers
+// instead of a menu with nothing usable.
+func (s *Scene) npcMenu(e *entity.Entity, id entity.ID) (*pb.NpcServiceMenu, pb.ErrorCode) {
+	st, isNPC := s.npcs[id]
+	n, there := s.ents.Get(id)
+	if !isNPC || !there {
+		return nil, codeNotFound
+	}
+	menu := &pb.NpcServiceMenu{NpcEntityId: uint64(id), NpcId: st.NPC}
+	reached, usable := false, false
+	var held pb.ErrorCode
+	for _, sv := range st.Services {
+		inReach := within(e.Move.Pos(), n.Move.Pos(), sv.Distance)
+		entry := &pb.NpcServiceEntry{ServiceId: sv.ID, Type: sv.Type.Proto(), NameKey: sv.NameKey, ErrorTextKey: sv.ErrorKey}
+		reached = reached || inReach
+		switch code := s.unmet(e, sv.Requires); {
+		case !npc.Open(sv.Type):
+			entry.ClosedReason = pb.NpcServiceClosedReason_NPC_SERVICE_CLOSED_REASON_NOT_OPEN
+		case !inReach:
+			entry.ClosedReason, entry.BlockCode = pb.NpcServiceClosedReason_NPC_SERVICE_CLOSED_REASON_BLOCKED, codeOutOfRange
+		case code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED:
+			entry.ClosedReason, entry.BlockCode = pb.NpcServiceClosedReason_NPC_SERVICE_CLOSED_REASON_BLOCKED, code
+			if held == pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+				held = code
+			}
+		default:
+			entry.Open, usable = true, true
+		}
+		menu.Services = append(menu.Services, entry)
+	}
+	switch {
+	case len(st.Services) > 0 && !reached:
+		return nil, codeOutOfRange
+	case !usable && held != pb.ErrorCode_ERROR_CODE_UNSPECIFIED:
+		return nil, held
+	}
+	return menu, pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+}
+
+// unmet is the error code of the first state requirement player e does
+// not meet, in configuration order.
+func (s *Scene) unmet(e *entity.Entity, reqs []npc.Requirement) pb.ErrorCode {
+	for _, r := range reqs {
+		if code := s.requirement(e, r); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+			return code
+		}
+	}
+	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+}
+
+func (s *Scene) requirement(e *entity.Entity, r npc.Requirement) pb.ErrorCode {
+	switch {
+	case r == npc.OutOfCombat && s.InCombat(e):
+		return pb.ErrorCode_ERROR_CODE_WORLD_IN_COMBAT
+	case r == npc.Alive && !e.Alive:
+		return pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD
+	case r == npc.NotChanneling && s.channeling(e):
+		return pb.ErrorCode_ERROR_CODE_WORLD_CHANNELING
+	case r == npc.NoOpenAssetTransaction && s.cfg.Assets != nil && s.cfg.Assets.PendingCount(e.Character) > 0:
+		return pb.ErrorCode_ERROR_CODE_ASSET_PENDING
+	case r == npc.NotMapTransfer && s.transferring(e):
+		return pb.ErrorCode_ERROR_CODE_WORLD_BUSY
+	}
+	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+}
+
+// channeling reports a channel (recall, 归营符, interaction) in progress.
+// The world has no channel state yet (recall is a later A task); until it
+// has, no one is channeling.
+func (*Scene) channeling(*entity.Entity) bool { return false }
+
+// transferring reports a character in a map transfer. A character in
+// transfer has already left the scene's loop (P2-A14 adds a handover
+// state); until then no one in the scene is transferring.
+func (*Scene) transferring(*entity.Entity) bool { return false }
+
+// assetPrecheck is the asset gate's world precondition (P2-S04 表“距离某类
+// NPC”): a command that needs an NPC must name an NPC of this map that
+// offers the service type, within that service's distance. Anything else —
+// no NPC named, no such entity, not an NPC, no such service, too far — is
+// WORLD_NPC_OUT_OF_RANGE: assets are never handled remotely.
+func (s *Scene) assetPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {
+	id, need, ok := npc.Need(ac)
+	if !ok {
+		return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+	}
+	e, inMap := s.ents.ByCharacter(c)
+	st, isNPC := s.npcs[entity.ID(id)]
+	n, there := s.ents.Get(entity.ID(id))
+	if !inMap || id == 0 || !isNPC || !there {
+		return codeOutOfRange
+	}
+	if d, offers := st.Reach(need); !offers || !within(e.Move.Pos(), n.Move.Pos(), d) {
+		return codeOutOfRange
+	}
+	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+}
+
+// within reports whether a and b are at most d apart.
+func within(a, b geom.Pt, d num.Millimetres) bool {
+	return geom.Dist2(a, b) <= int64(d)*int64(d)
+}

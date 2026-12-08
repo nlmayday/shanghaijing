@@ -1,0 +1,17 @@
+# NPC 服务（CFG-NPC，24§11 的 npc_service）。P2-A17 只放空表：打开服务与资产命令的 NPC 前置检查
+# 读本表的 distance 与 state_requirements，代码不写距离。
+# 正式数据由 P2-D06 录入；测试夹具在 server/internal/world/npc/testdata/fixture.yaml。
+table: shops
+sources: [02_requirements/24§1, 02_requirements/24§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-A17
+rows: []

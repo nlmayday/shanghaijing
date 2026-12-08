@@ -202,7 +202,7 @@
       - 不在来源容器、或不是本角色或本账号的实例：`ASSET_NOT_FOUND`。
       - 仓库满：`WAREHOUSE_FULL`；背包满：`BAG_FULL`。
     - 待处理实例由地图循环先拒（`ASSET_PENDING`）。
-    - 未做：仓库 NPC 距离检查（地图循环还没有仓库 NPC，P2-S04），删除回收期（P2-B16）。
+    - 未做：仓库 NPC 距离检查（地图循环还没有仓库 NPC，P2-S04）——2026-12-08 由 P2-A17 完成：地图循环的资产前置检查校验 `npc_entity_id` 是本图仓库 NPC 且在该服务距离内，否则 1060；删除回收期（P2-B16）。
 
 - [ ] **P2-B09 修为、境界节点与突破**（M；依赖 P2-B06）
   - 依据：`02_requirements/06`§2、§5、§6、§7、§9；`02_requirements/15`§6.1、§7；`02_requirements/00`§3.3；`06_data/03`§7 的 `progress.cultivation.changed`、`progress.node.reached`；`06_data/04`§5.1；FR-REALM-001、FR-REALM-002

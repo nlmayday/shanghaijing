@@ -37,6 +37,8 @@ enum EntityKind {
   ENTITY_KIND_MONSTER = 2;
   // 木桩：不动、不反击（可由 GM 设定），供试验场使用（P1-A13、P1-A19）。
   ENTITY_KIND_DUMMY = 3;
+  // 服务 NPC：站立不动、不可攻击、不进仇恨与目标资格，点选打开服务菜单（P2-A17，world_npc.proto）。
+  ENTITY_KIND_NPC = 4;
 }
 
 // 实体 ID 的写法：

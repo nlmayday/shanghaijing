@@ -81,6 +81,14 @@ func New(cfg Config) (*Gate, error) {
 	return &Gate{cfg: cfg, chars: map[port.CharacterID]*charState{}}, nil
 }
 
+// SetPrecheck installs the world state precondition check (Config.Precheck)
+// of the scene that owns the gate; the scene is built after the gate, so it
+// hands its check over when it takes the gate (P2-A17). Call it on the
+// loop, before the first command.
+func (g *Gate) SetPrecheck(fn func(c port.CharacterID, cmd *pb.AssetCommand) pb.ErrorCode) {
+	g.cfg.Precheck = fn
+}
+
 // Track records the character's connection so pushes (refresh notices) can
 // reach it before it sends any asset payload. Entering a map starts with no
 // pending marks (§1.1 failure 4: a new loop voids every old mark).
