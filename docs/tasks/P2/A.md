@@ -240,15 +240,18 @@
 
 - [x] **贴墙滑（总指挥 2026-12-08 裁决，用户反馈）**（S）
   - 起因：客户端预测（`web/src/world/predict/step.ts` 的 `walkDirection`）斜撞阻挡时贴墙滑，服务端在第一个被挡的步就停住，长时间斜推墙两边分叉、出现拉回。
-  - 规则（服务端 `rules/geom.Slide`，与 `walkDirection` 逐条相同；`world/move` 的方向行走每步调用它，不另写一份）：
-    1. 整步 from→full 不被挡：走到 full。
-    2. 被挡：把这一步二分 10 轮（步长的 k/1024），取最远的不被挡点；它离 from 不少于 1 毫米就停在那里（这一步到墙）。
-    3. 不足 1 毫米（已经贴墙）：先试只走 x 轴 `(full.x, from.y)`，x 有变化且不被挡就走；否则试只走 y 轴 `(from.x, full.y)`；两个都被挡（内角）才停。
-    - 即：沿墙分量继续走，垂直于墙的分量去掉；x 轴优先于 y 轴；斜墙只能按轴滑。
-    - “被挡”：两端各四舍五入到整毫米（正坐标上与 `Math.round` 一致），同一个整毫米点不检查；否则端点不可站立或线段碰到阻挡边（边界算阻挡）即被挡。服务端还加上出界判定。
-  - 服务端实现细节：方向行走的滑动在微米精度里算（与客户端浮点位置同样有亚毫米精度），位置每步仍从行走段起点重算，滑动造成的偏移另存，不累积误差；一步到墙后（规则 2）这一步剩下的距离立刻从墙边按规则 3 接着滑（客户端是下一帧滑），所以 50 毫秒的 tick 与转向采纳的快进都不在墙边丢时间；内角停下时运动结束（与原来撞墙停下相同）。转向采纳与 DRIFT 判定用的近期路径记录的是滑动后的逐 tick 位置。
-  - 与客户端的已知差异：步长不同（客户端每帧最多 100 毫秒、服务端每 tick 50 毫秒，快进时一步更长）；到墙那一步客户端丢掉余下距离、服务端接着滑。
-  - 测试：`rules/geom` `TestSlideAlongStraightWall`（水平、竖直墙各四个斜方向）、`TestSlideStopsInInnerCorner`、`TestSlideReachesWallFirst`、`TestSlideRoundsOuterCorner`、`TestSlideClearStep`；`world/move` `TestDirectionSlidesAlongWall`、`TestDirectionStopsInInnerCorner`、`TestSlideStepDoesNotAllocate`；`world/scene` `TestWallSlideLongPushNoDrift`（按 `walkDirection` 逐行移植的客户端预测对照服务端，斜推长墙 35 秒，含 20°、45°、80°、左右交替转向、外角、内角，没有任何纠正，两边相距不超过 0.4 米；原实现相距约 0.8–1.05 米、外角出 BLOCKED 纠正）。
+  - 第一版（95f0e239）照搬客户端的按轴滑；总指挥随后裁决改为**沿墙投影（方案 B）**：w01 的山崖、石块多斜边，按轴滑在斜墙上会停住或丢速度（开发机实测西崖东面缓斜墙出两次 8–9 米 DRIFT）。两边同时改成下面的规则，过同一份向量 `server/internal/rules/geom/testdata/slide_vectors.json` 后一起合入。
+  - 规则（`rules/geom.Slide(from, to, size, walls)`；`world/move` 方向行走每步调用它，不另写一份）。位置用微米整数，阻挡边与地图尺寸用整毫米，全程整数：
+    1. **墙的保护带**：每条阻挡边与地图四条边界各有一个开矩形保护带。边 A→B（先按 x、再按 y 把较小端点当 A），e = B − A，M = max(|e.x|, |e.y|)，W = 1500·M；对点 X：v = e.x·(X.y − 1000·A.y) − e.y·(X.x − 1000·A.x)，u = e.x·(X.x − 1000·A.x) + e.y·(X.y − 1000·A.y)；带内 = −W < v < W 且 −W < u < 1000·|e|² + W。四个面值 g0 = v − W、g1 = −v − W、g2 = −u − W、g3 = u − 1000·|e|² − W，带内全部小于 0；|g| ≤ 4·M 的面值一律当 0（贴面）。行走者始终在所有保护带外（离墙至少 1.5/√2 毫米），取整到毫米后的点与两点间线段都不会碰墙。
+    2. **已在带内**（四个面值都小于 0，只会出现在起点）：把这条边的侧面收窄到 W = |v|，可以沿墙或离墙走，不能更近。
+    3. **一步**：剩余位移 R = to − from。对每个保护带用 Liang–Barsky 求 X(t) = P + t·R 进入开带的时刻：面值 ≥ 0 且不减的面使这一带整步不挡；进入时刻 t = g/(−dg)，定点 tf = ⌊g·2³⁰/(−dg)⌋（128 位或 BigInt），等时取面号小的；离开时刻同样取下整，进入时刻 ≥ 离开时刻或 ≥ 1 即不挡。取所有带里最早的接触，等时取 A、再 B 字典序较小的边。没有接触就走完整个 R。
+    4. **接触**：走到 P + trunc(R·tf/2³⁰)（每轴向零截断），剩余 R 减去这一段，按碰到的面投影：侧面沿 f = e，端面沿 f = (−e.y, e.x)；q = f·R，n2 = |f|²；|f.x| ≥ |f.y| 时 x = trunc(q·f.x/n2)，y = f.y·x/f.x 按该面梯度的 y 分量取整（> 0 向上取整、< 0 向下、= 0 向零），否则对调 x、y。投影后的位移不会进入刚碰到的面（dg ≥ 0），在**同一步**里继续走（撞墙那一步的剩余距离按切向投影用完，不丢）。
+    5. **内角**：投影后的位移若进入本步早先碰过、且现在仍贴着（该面值为 0、其余 ≤ 0）的面，停在接触点。直角、锐角内角就此停住、不抖动；钝角内弯（> 90°）投影后离开第一面墙，沿第二面墙继续滑。
+    6. **上限**：一步最多处理 4 次接触，第 4 次接触停在接触点。
+    7. 恰好垂直撞墙：切向分量为 0，原地不动；贴墙平行走：面值为 0 且 dg = 0，不挡；凸角：沿墙滑过端点后保护带结束，下一步的整步方向绕过去；同时碰到多条边按第 3 条的等时规则；地图边界与阻挡边一样处理。
+    - 乘积范围：面值约 10¹⁴，乘 2³⁰ 要 128 位（TypeScript 用 BigInt）；一步不超过 20 米。
+  - 服务端：方向行走在微米里推进，位置仍从行走段起点重算，滑动偏移另存不累积；一步完全走不动（垂直撞墙、内角）时运动结束。墙边取自 `mapdata.WallsNear`（步的包围盒外扩 3 毫米），没有边几何的测试地形保持撞墙即停。转向采纳与 DRIFT 用的近期路径记录滑动后的逐 tick 位置。
+  - 测试：`rules/geom` `TestSlideAxisWallKeepsTangent`、`TestSlideApproachUsesRestOfStep`、`TestSlideHeadOnStops`、`TestSlideSlantedWalls`（30°、45°、60°，入射 −60°…60°）、`TestSlideInnerCornersStopWithoutJitter`、`TestSlideObtuseBendContinues`、`TestSlideRoundsConvexCorner`、`TestSlideMapBoundary`、`TestSlideVectors`（读向量文件逐帧精确断言；`-update` 重新生成）；`world/move` `TestDirectionSlidesAlongWall`、`TestDirectionStopsInInnerCorner`、`TestDirectionSlidesDownGentleSlope`、`TestSlideStepDoesNotAllocate`；`world/mapdata` `TestWallsNearW01WestCliff`；`world/scene` `TestWallSlideLongPushNoDrift`（客户端模型按新规则每帧调用同一个 `geom.Slide`，推墙 35 秒，含 20°/45°/80° 直墙、交替转向、外角、内角、30° 与 60° 斜墙、w01 西崖东面缓斜墙，没有任何纠正，两边相距不超过 0.4 米）。
 
 ## 他方请求
 
