@@ -315,6 +315,35 @@ func TestAssetCommandsNeedTheirNPCInRange(t *testing.T) {
 	}
 }
 
+// P2-A17 裁决③（总指挥 2026-12-08）：资产命令也套用该服务的 state_requirements，被挡时回该状态的错误码、
+// 不打待处理标记（战斗中不能存取仓库，15§7；死亡不能买）；NO_OPEN_ASSET_TRANSACTION 只用于打开服务，
+// 同一 NPC 处在途时的第二笔命令照常受理（命令之间靠待处理标记串行）。
+func TestAssetCommandsMeetTheServicesStateRequirements(t *testing.T) {
+	r := newNPCRig(t, geom.Pt{X: 24_000, Y: 25_000})
+	r.tick()
+	merchant := r.npcIDs["npc_fx_merchant"]
+	r.pl.Combat.State = entity.CombatState{Active: true, Since: 50, Last: 50}
+	r.tick(depositCmd("fight", 0, merchant))
+	if req := r.k.last(); req.RequestID != "fight" || req.Refused != pb.ErrorCode_ERROR_CODE_WORLD_IN_COMBAT || r.gate.PendingCount(9) != 0 {
+		t.Fatalf("deposit in combat: %+v pending %d", req, r.gate.PendingCount(9))
+	}
+	r.tick(buyCmd("fight-buy", merchant)) // the shop asks only ALIVE
+	if req := r.k.last(); req.RequestID != "fight-buy" || req.Refused != 0 {
+		t.Fatalf("purchase in combat: %+v", req)
+	}
+	r.pl.Combat.State = entity.CombatState{}
+	r.tick(depositCmd("first", 0, merchant))
+	r.tick(depositCmd("second", 0, merchant))
+	if req := r.k.last(); req.RequestID != "second" || req.Refused != 0 || r.gate.PendingCount(9) != 3 {
+		t.Fatalf("second deposit while one is in flight: %+v pending %d", req, r.gate.PendingCount(9))
+	}
+	r.pl.Alive, r.pl.Life = false, entity.LifeRespawnable
+	r.tick(buyCmd("dead-buy", merchant))
+	if req := r.k.last(); req.RequestID != "dead-buy" || req.Refused != pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD || r.gate.PendingCount(9) != 3 {
+		t.Fatalf("purchase while dead: %+v pending %d", req, r.gate.PendingCount(9))
+	}
+}
+
 func teleportCmd(req string, npcID entity.ID) *pb.Envelope {
 	return &pb.Envelope{RequestId: req, Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: req,
 		Operation: pb.AssetOperation_ASSET_OPERATION_TELEPORT,

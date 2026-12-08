@@ -101,7 +101,15 @@ func (s *Scene) npcMenu(e *entity.Entity, id entity.ID) (*pb.NpcServiceMenu, pb.
 // unmet is the error code of the first state requirement player e does
 // not meet, in configuration order.
 func (s *Scene) unmet(e *entity.Entity, reqs []npc.Requirement) pb.ErrorCode {
+	return s.unmetExcept(e, reqs, "")
+}
+
+// unmetExcept is unmet with requirement skip left out.
+func (s *Scene) unmetExcept(e *entity.Entity, reqs []npc.Requirement, skip npc.Requirement) pb.ErrorCode {
 	for _, r := range reqs {
+		if r == skip {
+			continue
+		}
 		if code := s.requirement(e, r); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
 			return code
 		}
@@ -151,10 +159,30 @@ func (s *Scene) assetPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorC
 	if !inMap || id == 0 || !isNPC || !there {
 		return codeOutOfRange
 	}
-	if d, offers := st.Reach(need); !offers || !within(e.Move.Pos(), n.Move.Pos(), d) {
-		return codeOutOfRange
+	return s.commandService(e, n, st, need)
+}
+
+// commandService checks an asset command against the stand's services of
+// type need (总指挥 2026-12-08): one within its distance whose state
+// requirements e meets lets the command through; services in reach that
+// all hold it back answer the first one's state code; none in reach is
+// WORLD_NPC_OUT_OF_RANGE. NO_OPEN_ASSET_TRANSACTION applies to opening a
+// service only: commands queue behind each other by their pending marks.
+func (s *Scene) commandService(e, n *entity.Entity, st npc.Stand, need npc.ServiceType) pb.ErrorCode {
+	code := codeOutOfRange
+	for _, sv := range st.Services {
+		if sv.Type != need || !within(e.Move.Pos(), n.Move.Pos(), sv.Distance) {
+			continue
+		}
+		c := s.unmetExcept(e, sv.Requires, npc.NoOpenAssetTransaction)
+		if c == pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+			return c
+		}
+		if code == codeOutOfRange {
+			code = c
+		}
 	}
-	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+	return code
 }
 
 // within reports whether a and b are at most d apart.
