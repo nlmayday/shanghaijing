@@ -115,7 +115,7 @@ const skill = (slot: HudSkill["slot"], id: string): HudSkill => ({
   baseCooldownMs: 0,
   resourceShort: false,
   noTarget: false,
-  outOfRange: false,
+  outOfRange: false, offensive: true,
 });
 
 describe("20 格技能栏", () => {

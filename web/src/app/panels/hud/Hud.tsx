@@ -166,7 +166,7 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
         <ResourceArc kind="mp" side="right" value={self?.mp ?? null} max={self?.mpMax ?? null} dim={dim} />
       </Gate>
       {anyBar ? (
-        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={self?.alive ?? true} icon={props.renderIcon} onCast={props.onCast} onAim={props.onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
+        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={self?.alive ?? true} inSafeZone={self?.inSafeZone ?? false} icon={props.renderIcon} onCast={props.onCast} onAim={props.onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
       ) : null}
       {props.recall !== undefined && props.recall !== null ? (
         <Slot id="recall-bar">

@@ -18,8 +18,9 @@ const SKILL: HudSkill = {
   noTarget: false,
   outOfRange: false,
   baseCooldownMs: 5000,
+  offensive: true,
 };
-const CTX: SkillStateContext = { net: "ok", casting: false, pendingSkillId: null, alive: true };
+const CTX: SkillStateContext = { net: "ok", casting: false, pendingSkillId: null, alive: true, inSafeZone: false };
 
 describe("技能键状态（UI-HUD-003）", () => {
   it("可用：没有任何限制时 ready，没有原因", () => {
@@ -40,6 +41,7 @@ describe("技能键状态（UI-HUD-003）", () => {
     ["重连中", SKILL, { net: "reconnecting" }, "net-locked"],
     ["已断开", SKILL, { net: "down" }, "net-locked"],
     ["已倒下", SKILL, { alive: false }, "dead"],
+    ["安全区内的攻击技能", SKILL, { inSafeZone: true }, "safe-zone"],
   ];
 
   it.each(disabled)("%s：状态正确且有非空原因", (_name, skill, ctx, kind) => {
@@ -61,11 +63,17 @@ describe("技能键状态（UI-HUD-003）", () => {
     expect(skillKeyState(SKILL, { ...CTX, pendingSkillId: "qmj_a2" }).kind).toBe("ready");
   });
 
-  it("多个限制同时存在时，按未解锁、网络、倒下、等待、动作锁定、冷却、缺目标、超距、资源的顺序给原因", () => {
+  it("安全区：只禁用攻击技能（与服务端口径一致：有命中形状或指定目标），非攻击技能照常可用", () => {
+    expect(skillKeyState({ ...SKILL, offensive: false }, { ...CTX, inSafeZone: true }).kind).toBe("ready");
+    expect(skillKeyState(SKILL, { ...CTX, inSafeZone: true }).reason).toBe(th("loc.ui.hud.skill.safe_zone"));
+  });
+
+  it("多个限制同时存在时，按未解锁、网络、倒下、安全区、等待、动作锁定、冷却、缺目标、超距、资源的顺序给原因", () => {
     const all: HudSkill = { ...SKILL, unlocked: false, cooldownLeftMs: 1000, resourceShort: true, outOfRange: true, noTarget: true };
     expect(skillKeyState(all, { ...CTX, net: "down", casting: true, alive: false }).kind).toBe("locked");
     expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, net: "down", casting: true, alive: false }).kind).toBe("net-locked");
-    expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, casting: true, alive: false }).kind).toBe("dead");
+    expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, casting: true, alive: false, inSafeZone: true }).kind).toBe("dead");
+    expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, casting: true, inSafeZone: true }).kind).toBe("safe-zone");
     expect(skillKeyState({ ...all, unlocked: true }, { ...CTX, casting: true }).kind).toBe("action-locked");
     expect(skillKeyState({ ...all, unlocked: true }, CTX).kind).toBe("cooldown");
     expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0 }, CTX).kind).toBe("no-target");

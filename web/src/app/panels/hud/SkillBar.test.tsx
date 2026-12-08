@@ -30,7 +30,7 @@ const base = (over: Partial<HudSkill>): HudSkill => ({
   cooldownTotalMs: 0,
   resourceShort: false,
   noTarget: false,
-  outOfRange: false,
+  outOfRange: false, offensive: true,
   baseCooldownMs: 0,
   ...over,
 });
@@ -122,6 +122,7 @@ describe("UI-HUD-003 技能区：按钮与状态", () => {
     ["未解锁", { unlocked: false }, {}, th("loc.ui.hud.skill.locked")],
     ["动作锁定", {}, { bar: { ...BAR, skills: [base({})], casting: true } }, th("loc.ui.hud.skill.action_locked")],
     ["已倒下", {}, { alive: false }, th("loc.ui.hud.skill.dead")],
+    ["安全区内的攻击技能", {}, { inSafeZone: true }, th("loc.ui.hud.skill.safe_zone")],
   ];
   it.each(reasons)("%s：键禁用，点按显示原因，不提交", (_n, skill, props, text) => {
     const h = show({ bar: { ...BAR, skills: [base(skill)] }, ...props });

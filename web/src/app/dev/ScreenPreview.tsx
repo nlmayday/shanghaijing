@@ -260,7 +260,7 @@ const key = (skillId: string, slot: HudSkill["slot"], over: Partial<HudSkill> = 
   cooldownTotalMs: 5000,
   resourceShort: false,
   noTarget: false,
-  outOfRange: false,
+  outOfRange: false, offensive: true,
   baseCooldownMs: 5000,
   ...over,
 });

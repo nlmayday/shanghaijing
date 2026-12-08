@@ -10,6 +10,8 @@ export interface SkillStateContext {
   readonly casting: boolean;
   readonly pendingSkillId: string | null;
   readonly alive: boolean;
+  /** 自己在安全区内（服务端下发）。 */
+  readonly inSafeZone: boolean;
 }
 
 const MS_PER_S = 1000;
@@ -19,6 +21,7 @@ export function skillKeyState(skill: HudSkill, ctx: SkillStateContext): SkillKey
   const net = skillLockReason(ctx.net);
   if (net !== undefined) return { kind: "net-locked", reason: net };
   if (!ctx.alive) return { kind: "dead", reason: th("loc.ui.hud.skill.dead") };
+  if (ctx.inSafeZone && skill.offensive) return { kind: "safe-zone", reason: th("loc.ui.hud.skill.safe_zone") };
   if (ctx.pendingSkillId === skill.skillId) return { kind: "pending" };
   if (ctx.casting) return { kind: "action-locked", reason: th("loc.ui.hud.skill.action_locked") };
   if (skill.cooldownLeftMs > 0) {

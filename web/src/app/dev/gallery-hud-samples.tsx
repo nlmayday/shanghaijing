@@ -152,7 +152,7 @@ const skill = (skillId: string, slot: HudSkill["slot"], name: string, over: Part
   cooldownTotalMs: 5000,
   resourceShort: false,
   noTarget: false,
-  outOfRange: false,
+  outOfRange: false, offensive: true,
   baseCooldownMs: 5000,
   ...over,
 });
