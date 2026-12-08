@@ -1,0 +1,205 @@
+// Package commitpool runs the map loops' asset requests outside the loops
+// (P2-B04; 05_technology/02 §1.1 异步提交与 pending 态). A loop hands it a
+// command, a result query or a view load and returns at once; a worker runs
+// the command as one executor command (one database transaction), queries a
+// timed-out command again before reporting UNKNOWN, and calls the loop's
+// done callback with the answer.
+//
+// One character's requests always go to the same worker queue, so they run
+// in submission order (character_asset_seq; the executor's lanes order them
+// within the database).
+//
+// The package does not import the world: cmd/shj-gameserver adapts it to
+// the world's port.AssetKernel.
+package commitpool
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+)
+
+// ErrBusy: the character's worker queue is full; the request was not taken
+// and done will not be called.
+var ErrBusy = errors.New("commitpool: commit queue full")
+
+// Executor is the asset transaction executor (tx.Executor).
+type Executor interface {
+	Execute(ctx context.Context, cmd tx.Command) tx.Reply
+	Query(ctx context.Context, k tx.Key) *pb.AssetResultQueryReply
+}
+
+// Accounts resolves a character's account (persist/itemdb).
+type Accounts interface {
+	AccountOf(ctx context.Context, character int64) (int64, error)
+}
+
+// Views reads a character's read-only asset view from the database.
+type Views interface {
+	ReadView(ctx context.Context, character, account int64, kinds []pb.AssetViewKind) (*pb.AssetViewSync, error)
+}
+
+// Scopes tells a command's scope from its registered handler (tx.Registry).
+type Scopes interface {
+	Lookup(op pb.AssetOperation) (tx.Handler, bool)
+}
+
+// Config are the pool's engineering sizes, from ASSET-TX-V1 (tx.Params).
+type Config struct {
+	Workers  int
+	QueueCap int // all workers together
+	// UnknownAttempts queries an UNKNOWN command again this many times,
+	// UnknownBackoff apart, before reporting UNKNOWN.
+	UnknownAttempts int
+	UnknownBackoff  time.Duration
+}
+
+// Deps are the pool's collaborators. Sleep waits between UNKNOWN queries
+// (nil: a timer).
+type Deps struct {
+	Executor Executor
+	Accounts Accounts
+	Views    Views
+	Scopes   Scopes
+	Clock    clock.Clock
+	Sleep    func(ctx context.Context, d time.Duration) error
+}
+
+// Request is one loop request: exactly one of Command, Query and View.
+type Request struct {
+	Character      int64
+	RequestID      string
+	Tick           uint64
+	ReceivedUnixMs int64
+	Command        *pb.AssetCommand
+	Query          *pb.AssetResultQuery
+	View           *pb.AssetViewRequest
+	Reserved       map[string]int64
+}
+
+// Reply answers a Request.
+type Reply struct {
+	Result     *pb.AssetCommandResult
+	QueryReply *pb.AssetResultQueryReply
+	View       *pb.AssetViewSync
+	Err        error
+}
+
+type job struct {
+	req  Request
+	view bool
+	done func(Reply)
+}
+
+// Pool is the commit worker pool.
+type Pool struct {
+	cfg    Config
+	d      Deps
+	queues []chan job
+	m      counters
+}
+
+// New checks the configuration and builds the queues; Run starts the
+// workers.
+func New(cfg Config, d Deps) (*Pool, error) {
+	if cfg.Workers < 1 || cfg.QueueCap < cfg.Workers || cfg.UnknownAttempts < 0 || cfg.UnknownBackoff <= 0 {
+		return nil, fmt.Errorf("commitpool: bad config %+v", cfg)
+	}
+	if d.Executor == nil || d.Accounts == nil || d.Views == nil || d.Scopes == nil || d.Clock == nil {
+		return nil, errors.New("commitpool: missing dependency")
+	}
+	if d.Sleep == nil {
+		d.Sleep = sleep
+	}
+	p := &Pool{cfg: cfg, d: d, queues: make([]chan job, cfg.Workers)}
+	for i := range p.queues {
+		p.queues[i] = make(chan job, cfg.QueueCap/cfg.Workers)
+	}
+	p.m.init()
+	return p, nil
+}
+
+// Submit queues a command or a result query; it never blocks.
+func (p *Pool) Submit(req Request, done func(Reply)) error {
+	return p.enqueue(job{req: req, done: done})
+}
+
+// LoadView queues a view load; it never blocks.
+func (p *Pool) LoadView(req Request, done func(Reply)) error {
+	return p.enqueue(job{req: req, view: true, done: done})
+}
+
+func (p *Pool) enqueue(j job) error {
+	q := p.queues[uint64(j.req.Character)%uint64(len(p.queues))]
+	select {
+	case q <- j:
+		return nil
+	default:
+		p.m.queueFull.Add(1)
+		return ErrBusy
+	}
+}
+
+// Run runs the workers until ctx ends; requests still queued then are
+// dropped (their loops void the marks on restart, §1.1 failure 4).
+func (p *Pool) Run(ctx context.Context) {
+	done := make(chan struct{}, len(p.queues))
+	for _, q := range p.queues {
+		go func() {
+			defer func() { done <- struct{}{} }()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case j := <-q:
+					p.serve(ctx, j)
+				}
+			}
+		}()
+	}
+	for range p.queues {
+		<-done
+	}
+}
+
+// drainOnce serves everything queued now on the caller's goroutine (tests).
+func (p *Pool) drainOnce(ctx context.Context) {
+	for _, q := range p.queues {
+		for {
+			select {
+			case j := <-q:
+				p.serve(ctx, j)
+				continue
+			default:
+			}
+			break
+		}
+	}
+}
+
+func (p *Pool) serve(ctx context.Context, j job) {
+	switch {
+	case j.view:
+		j.done(p.view(ctx, j.req))
+	case j.req.Query != nil:
+		j.done(Reply{QueryReply: p.query(ctx, j.req)})
+	default:
+		j.done(Reply{Result: p.command(ctx, j.req)})
+	}
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}

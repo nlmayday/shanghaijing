@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
+	"github.com/nlmayday/shanghaijing/server/internal/world/assets"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
@@ -299,6 +300,12 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 	hpRegen := scene.HPRegen{Delay: r.rt.HPRegenDelay, Interval: r.rt.HPRegenInterval, Field: r.rt.HPRegenField,
 		SafeZone: r.rt.HPRegenSafeZone}
 	size := geom.Pt(sp.terrain.Size())
+	var gate *assets.Gate
+	if out.assets != nil && !sp.testRange {
+		if gate, err = assets.New(assets.Config{Kernel: out.assets, Downlink: out.downlink}); err != nil {
+			return nil, err
+		}
+	}
 	return scene.New(sp.terrain, scene.Config{
 		MapID: string(sp.mapID), Guard: &guard, Telemetry: out.telemetry, Downlink: out.downlink,
 		AOI: aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
@@ -308,7 +315,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Resolver: res, Session: &sess, HPRegen: &hpRegen, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
-		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer,
+		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate,
 	})
 }
 

@@ -60,6 +60,10 @@ type Deps struct {
 	// Runtime is the formally wired configuration (Assemble); nil runs no
 	// map, so every join is WORLD_MAP_UNAVAILABLE.
 	Runtime *Runtime
+	// Assets is the asset kernel (P2-S04, P2-B04): open maps hand asset
+	// commands, pickups, result queries and view loads to it. nil ignores
+	// asset payloads.
+	Assets port.AssetKernel
 }
 
 // instance is one running map loop and its scene.
@@ -157,7 +161,8 @@ func NewService(deps Deps) (*Service, error) {
 func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	in := &instance{id: instanceID(id), mapID: id, logs: newLogHub()}
 	sc, err := s.deps.Runtime.newScene(id, seed, sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
-		snapshots: s.queueSnapshot, combatLog: in.logs.publisher(), behaviors: s.deps.Behaviors, log: s.deps.Log})
+		snapshots: s.queueSnapshot, combatLog: in.logs.publisher(), behaviors: s.deps.Behaviors, log: s.deps.Log,
+		assets: s.deps.Assets})
 	if err != nil {
 		return fmt.Errorf("world: map %s: %w", id, err)
 	}
@@ -184,6 +189,9 @@ type sceneOutputs struct {
 	// (P1-A17).
 	behaviors *api.Registry
 	log       log.Logger
+	// assets is the asset kernel of open maps (P2-B04); test ranges get none
+	// (their assets would carry the test mark; DEC-2026-106①).
+	assets port.AssetKernel
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

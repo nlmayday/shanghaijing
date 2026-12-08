@@ -9,9 +9,11 @@ import (
 	"net/http"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 	"github.com/nlmayday/shanghaijing/server/internal/api"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
@@ -108,6 +110,7 @@ func (a *app) run(ctx context.Context, worldUp *atomic.Bool, s servers, ready fu
 	}()
 	go a.gm.Run(worldCtx, gmSweepInterval)
 	go a.assets.cleaner.Run(worldCtx)
+	go a.assets.pool.Run(worldCtx)
 	errs := make(chan error, 2)
 	go func() { errs <- s.game.Serve(s.gameLn) }()
 	go func() { errs <- s.gm.Serve(s.gmLn) }()
@@ -153,7 +156,12 @@ func (a *app) shutdown(ctx context.Context, s servers, stopWorld context.CancelF
 	if err := a.sink.Flush(phase); err != nil {
 		errs = append(errs, fmt.Errorf("telemetry flush: %w", err))
 	}
+	am := a.assets.pool.Metrics()
 	a.log.Info(bg, "gameserver.stopped", slog.Int64("saved", a.world.Metrics().Saved),
-		slog.Int64("save_failures", a.world.Metrics().SaveFailures))
+		slog.Int64("save_failures", a.world.Metrics().SaveFailures), slog.Int64("asset_tx", am.Transactions),
+		slog.Int64("asset_tx_max_ms", am.TxMaxNanos/int64(time.Millisecond)),
+		slog.Int64("asset_unknown", am.Results[pb.AssetResult_ASSET_RESULT_UNKNOWN]),
+		slog.Int64("asset_failed", am.Results[pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE]+am.Results[pb.AssetResult_ASSET_RESULT_FAILED_FINAL]),
+		slog.Int64("asset_queue_full", am.QueueFull))
 	return errors.Join(errs...)
 }

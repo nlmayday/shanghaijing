@@ -85,6 +85,9 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	s.restore(t, e, a)
 	s.SetLoadout(e, a.Loadout)
 	s.fillBar(e)
+	if s.cfg.Assets != nil {
+		s.cfg.Assets.Track(a.Character, a.Conn) // a new loop starts with no pending marks (§1.1)
+	}
 	out := Joined{Entity: e, SpawnID: spawnID, Tick: s.prevTick}
 	s.admitView(e)
 	reason := a.Reason
@@ -207,6 +210,9 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 	}
 	s.ents.Remove(e.ID)
 	s.forgetTarget(e.ID)
+	if s.cfg.Assets != nil {
+		s.cfg.Assets.Forget(c)
+	}
 	s.gone = append(s.gone, wsync.Gone{ID: e.ID, Reason: pb.LeaveReason_LEAVE_REASON_LEFT_MAP})
 	return st, true
 }
