@@ -9,7 +9,7 @@ import { createFakeClock } from "../../net/testing/fake-clock";
 import { assetCommandSpec } from "./command";
 import { createAssetSession, type AssetSession } from "./session";
 import { createFakeAssetNet, TEST_NET_PARAMS, type FakeAssetNet } from "./testing/fake-net";
-import { container, fullView, instance, mark, rejected, result, resultPayload, stack, sync, syncPayload, wallet } from "./testing/fixtures";
+import { container, fullView, instance, mark, rejected, result, resultPayload, stack, sync, syncPayload, wallet, worldSnapshotPayload } from "./testing/fixtures";
 import { containerEntries, walletOf } from "./view";
 
 function setup(): { net: FakeAssetNet; session: AssetSession; clock: ReturnType<typeof createFakeClock> } {
@@ -182,6 +182,7 @@ describe("断线重连", () => {
     net.issue({ kind: "unknown", requestId: "a-1" });
     expect(walletOf(session.get().assets, "lingshi")?.balance).toBe(1200n);
     net.setStatus("online");
+    net.deliver(worldSnapshotPayload());
     const viewReqs = net.sentOf("assetViewRequest");
     expect(viewReqs).toHaveLength(2);
     // 服务端说：a-1 仍在处理，另有一条本客户端不知道的命令 x-9 在处理（例如换设备前发出的）。
@@ -212,6 +213,7 @@ describe("断线不排队（DEC-2026-162）", () => {
     session.submit(discard());
     net.setStatus("reconnecting");
     net.setStatus("online");
+    net.deliver(worldSnapshotPayload());
     expect(session.get().link).toBe("resyncing");
     expect(queriesSent(net)).toContain("a-1");
     expect(session.submit(discard("st-1"))).toBe("blocked-offline");

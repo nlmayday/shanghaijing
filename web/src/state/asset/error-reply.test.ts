@@ -12,7 +12,7 @@ import { createFakeClock } from "../../net/testing/fake-clock";
 import { claimSpec } from "./inventory-commands";
 import { createAssetSession } from "./session";
 import { createFakeAssetNet, TEST_NET_PARAMS } from "./testing/fake-net";
-import { fullView, result, syncPayload } from "./testing/fixtures";
+import { fullView, result, syncPayload, worldSnapshotPayload } from "./testing/fixtures";
 
 const notInMap = (): KnownPayload => ({ case: "error", value: create(ErrorReplySchema, { code: ErrorCode.WORLD_NOT_IN_MAP }) });
 
@@ -32,6 +32,7 @@ describe("资产请求收到 ErrorReply", () => {
     session.submit(spec);
     net.setStatus("reconnecting");
     net.setStatus("online");
+    net.deliver(worldSnapshotPayload());
     const view = net.sentOf("assetViewRequest")[1];
     const query = net.sentOf("assetResultQuery")[0];
     net.deliver(notInMap(), view?.requestId);
@@ -61,6 +62,7 @@ describe("资产请求收到 ErrorReply", () => {
     const { net, session } = setup();
     net.setStatus("reconnecting");
     net.setStatus("online");
+    net.deliver(worldSnapshotPayload());
     net.deliver(notInMap(), net.sentOf("assetViewRequest")[1]?.requestId);
     expect(session.get().assets.containers.size).toBeGreaterThan(0);
     expect([...session.get().assets.containers.values()].some((c) => c.kind === ContainerKind.BAG)).toBe(true);
