@@ -89,6 +89,13 @@ describe("素材管线配置 data/assets/pipeline.yaml", () => {
     expect(edge("DECOR")).toBe(512);
   });
 
+  it("地标上限不低于 1536", () => {
+    // 地标源图 1536×1024，按 1024 缩会近看偏糊；单独 profile，不影响地表与图集。
+    const profile = config.profiles[config.byAssetType["LANDMARK"]!]!;
+    expect(profile.maxEdge).toBeGreaterThanOrEqual(1536);
+    expect(profile).toMatchObject({ mode: "lossy", quality: 78, alphaQuality: 90, method: 6 });
+  });
+
   it("never downscales grid textures (atlas, tileset): cells must stay 512 px", () => {
     // 地表图集按格取图（5×2 格、每格 512 像素 = 2560×1024）；缩放会让客户端按格取到图外。
     const edge = (type: string): number => config.profiles[config.byAssetType[type]!]!.maxEdge;
