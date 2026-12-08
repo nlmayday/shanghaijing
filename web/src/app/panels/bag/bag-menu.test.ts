@@ -22,6 +22,12 @@ describe("背包右键菜单项（P2-C03）", () => {
     expect(actions(item({ category: "soul", locked: true }))).toEqual(["unlock", "discard"]);
   });
 
+  it("冷却中的消耗品：使用禁用并写剩余秒数（药品共享冷却，P2-C12）", () => {
+    const cooling = item({ category: "consumable", count: 3, cooldown: { leftMs: 4100, totalMs: 30000 } });
+    expect(reason(cooling, "use")).toBe(tb("loc.ui.bag.menu.use_cooldown", { seconds: 5 }));
+    expect(reason(item({ category: "consumable", count: 3 }), "use")).toBeUndefined();
+  });
+
   it("锁定物的丢弃禁用并写原因", () => {
     expect(reason(item({ category: "equipment", locked: true }), "discard")).toBe(tb("loc.ui.bag.menu.discard_locked"));
     expect(reason(item({ category: "equipment" }), "discard")).toBeUndefined();

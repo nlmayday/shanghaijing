@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { targetBusy } from "../../../state/asset/table";
 import { bagViewFromAssets, type BagCatalog } from "./bag-assets";
+import { withCooldowns, type ItemCooldown } from "./bag-cooldown";
 import type { BagCategory, BagView } from "./bag-model";
 import { stagingViewFromAssets } from "./bag-staging";
 import { BagWindow, type BagWindowProps } from "./BagWindow";
@@ -15,7 +16,22 @@ import { useBagOps } from "./bag-ops-connect";
 export type ConnectedBagWindowProps = Omit<BagWindowProps, "phase" | "bag" | "staging" | "ops" | "onItemSeen" | "onCategorySeen"> & {
   readonly session: AssetSession;
   readonly catalog: BagCatalog;
+  /** 物品冷却组的剩余冷却（药品共享冷却）；不给时不显示冷却。 */
+  readonly cooldownOf?: (group: string) => ItemCooldown | undefined;
 };
+
+/** 冷却显示的刷新间隔：有物品在冷却时按快档重绘（剩余秒数与遮罩）；有带冷却组的物品但都不在冷却时按慢档检查
+ * （冷却同步可能晚于物品视图到达）；都没有就不刷新。 */
+const COOLDOWN_TICK_MS = { cooling: 200, watching: 1000 } as const;
+
+function useCooldownTick(mode: "cooling" | "watching" | null): void {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (mode === null) return undefined;
+    const id = window.setInterval(() => setTick((n) => n + 1), COOLDOWN_TICK_MS[mode]);
+    return () => window.clearInterval(id);
+  }, [mode]);
+}
 
 /** 背包里的实例 ID 交给“新获得”记录；标记变化时重绘。 */
 function useNewItems(bag: BagView | null): { readonly tracker: NewItemTracker; readonly refresh: () => void } {
@@ -31,9 +47,12 @@ function useNewItems(bag: BagView | null): { readonly tracker: NewItemTracker; r
   return { tracker, refresh };
 }
 
-export function ConnectedBagWindow({ session, catalog, ...rest }: ConnectedBagWindowProps): ReactElement {
+export function ConnectedBagWindow({ session, catalog, cooldownOf, ...rest }: ConnectedBagWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
-  const base = bagViewFromAssets(snapshot.assets, catalog, (id) => targetBusy(snapshot, id));
+  const raw = bagViewFromAssets(snapshot.assets, catalog, (id) => targetBusy(snapshot, id));
+  const base = raw === null || cooldownOf === undefined ? raw : { ...raw, items: withCooldowns(raw.items, cooldownOf) };
+  const items = base?.items ?? [];
+  useCooldownTick(items.some((i) => i.cooldown !== undefined) ? "cooling" : items.some((i) => i.cooldownGroup !== undefined) ? "watching" : null);
   const ops = useBagOps(session);
   const { tracker, refresh } = useNewItems(base);
   const bag = base === null ? null : { ...base, items: base.items.map((i) => (tracker.isNew(i.instanceId) ? { ...i, isNew: true } : i)) };

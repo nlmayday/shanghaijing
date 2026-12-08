@@ -4,6 +4,8 @@ import type { ButtonStateProps, DialogStateProps } from "../../../state/asset";
 import { tb } from "../../../i18n/bag";
 import type { BagItem } from "./bag-model";
 
+const MS_PER_S = 1000;
+
 export type ItemOp = "use" | "lock" | "unlock" | "split" | "discard";
 export type MenuAction = ItemOp;
 
@@ -57,6 +59,7 @@ function limit(action: MenuAction, item: BagItem, ctx: MenuContext): string | nu
   if (item.pending === true) return tb("loc.ui.bag.menu.pending");
   const blocked = ctx.blocked(action);
   if (blocked !== null) return blocked;
+  if (action === "use" && item.cooldown !== undefined && item.cooldown.leftMs > 0) return tb("loc.ui.bag.menu.use_cooldown", { seconds: Math.ceil(item.cooldown.leftMs / MS_PER_S) });
   if (action === "split" && ctx.full) return tb("loc.ui.bag.menu.split_full");
   if (action === "discard" && item.locked) return tb("loc.ui.bag.menu.discard_locked");
   return null;

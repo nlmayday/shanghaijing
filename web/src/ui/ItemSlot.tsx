@@ -1,6 +1,6 @@
 import { useState, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { t } from "../i18n";
-import { cssVars } from "./css-vars";
+import { cssNumbers, cssVars } from "./css-vars";
 import type { QualityId } from "./types";
 import "./shared.css";
 import "./item-slot.css";
@@ -20,7 +20,12 @@ export interface SlotItem {
   readonly pending?: boolean;
   /** 新获得、还没查看过。 */
   readonly isNew?: boolean;
+  /** 冷却中（药品共享冷却）：剩余与总时长，毫秒，由调用方按服务端到期时刻算好。 */
+  readonly cooldown?: { readonly leftMs: number; readonly totalMs: number };
 }
+
+const MS_PER_S = 1000;
+const coolingSeconds = (item: SlotItem): number | null => (item.cooldown !== undefined && item.cooldown.leftMs > 0 ? Math.ceil(item.cooldown.leftMs / MS_PER_S) : null);
 
 interface SlotBase {
   readonly icon?: ReactNode;
@@ -109,6 +114,8 @@ function describe(props: ItemSlotProps): string {
       if (item.pending) parts.push(t("loc.ui.item.pending"));
       if (item.isNew) parts.push(t("loc.ui.item.new"));
       if (item.unnamed) parts.push(t("loc.ui.item.unnamed"));
+      const cd = coolingSeconds(item);
+      if (cd !== null) parts.push(t("loc.ui.item.cooldown", { seconds: cd }));
       return parts.join(" ");
     }
   }
@@ -191,7 +198,20 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       {item?.count !== undefined && item.count > 1 ? <span className="ui-slot__count">{item.count}</span> : null}
       {item ? <SlotBadges item={item} /> : null}
       {item?.locked ? <span className="ui-slot__lock" data-badge="locked" aria-hidden="true" /> : null}
+      {item ? <SlotCooldown item={item} /> : null}
       {props.view === "error" ? <span className="ui-slot__error" aria-hidden="true" /> : null}
     </button>
+  );
+}
+
+/** 冷却遮罩：按剩余比例（--cd，0 到 1）从顶部起顺时针消退，剩余秒数叠在中央（与技能键同一种表达）。 */
+function SlotCooldown({ item }: { readonly item: SlotItem }): ReactElement | null {
+  const seconds = coolingSeconds(item);
+  if (seconds === null || item.cooldown === undefined) return null;
+  const ratio = item.cooldown.totalMs > 0 ? Math.min(1, item.cooldown.leftMs / item.cooldown.totalMs) : 1;
+  return (
+    <span className="ui-slot__cd" data-badge="cooldown" aria-hidden="true" style={cssNumbers({ "--cd": Math.round(ratio * 100) / 100 })}>
+      {seconds}
+    </span>
   );
 }

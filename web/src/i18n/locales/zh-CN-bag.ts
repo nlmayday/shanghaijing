@@ -43,6 +43,7 @@ export const zhCNBag = {
   "loc.ui.bag.menu.unlock": "解锁",
   "loc.ui.bag.menu.discard": "丢弃",
   "loc.ui.bag.menu.split_full": "背包已满，没有空格放拆出的部分",
+  "loc.ui.bag.menu.use_cooldown": "冷却中，{seconds} 秒后可用",
   "loc.ui.bag.menu.discard_locked": "物品已锁定，先解锁才能丢弃",
   "loc.ui.bag.menu.pending": "这件物品有未完成的操作，等结果回来再试",
   "loc.ui.bag.sort": "整理",

@@ -77,6 +77,14 @@ describe("背包物品操作（P2-C03）", () => {
     expect(ops.onUse).toHaveBeenCalledWith("pill");
   });
 
+  it("冷却中的消耗品双击不提交使用（服务端也会拒，这里不发）", () => {
+    const ops = makeOps();
+    const cooling: BagView = { ...BAG, items: BAG.items.map((i) => (i.instanceId === "pill" ? { ...i, cooldown: { leftMs: 3000, totalMs: 30000 } } : i)) };
+    open(ops, cooling);
+    fireEvent.doubleClick(slot("回春丹"));
+    expect(ops.onUse).not.toHaveBeenCalled();
+  });
+
   it("锁定物：菜单里解锁可用，丢弃禁用并写原因；点禁用的丢弃不弹确认框", () => {
     const ops = makeOps();
     open(ops);

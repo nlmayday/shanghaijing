@@ -67,6 +67,7 @@ export const zhCN = {
   "loc.ui.item.empty_slot": "空格",
   "loc.ui.item.load_failed": "物品信息读取失败",
   "loc.ui.item.pending": "待处理",
+  "loc.ui.item.cooldown": "冷却中，还剩 {seconds} 秒",
   "loc.ui.item.new": "新获得",
   "loc.ui.item.unnamed": "未鉴定",
   "loc.ui.item.unnamed_badge": "?",

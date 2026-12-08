@@ -54,6 +54,15 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
     ]);
   });
 
+  it("堆叠的冷却组取自视图（StackView.cooldown_group，后端 088fd1f2）；没有为空串时不给", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["st-1", "st-2"])], stacks: [stack("st-1", 5n, { cooldownGroup: "CONSUMABLE" }), stack("st-2", 1n)] }),
+    );
+    const bag = bagViewFromAssets(assets, CATALOG, notBusy);
+    expect(bag?.items.map((i) => i.cooldownGroup ?? null)).toEqual(["CONSUMABLE", null]);
+  });
+
   it("堆叠的阶数（realm_tier，0 为无阶）与锁定取自视图（后端 bf6ad7b9）", () => {
     const assets = applyAssetViewSync(
       EMPTY_ASSETS,
