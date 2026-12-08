@@ -6,19 +6,23 @@ import { errorCopyKey } from "./errors";
 const allCodes = Object.values(ErrorCode).filter((v): v is ErrorCode => typeof v === "number");
 
 describe("错误码到文案键", () => {
-  it("覆盖 errors.proto 的全部错误码，且每个键都在文案表里", () => {
+  // DEC-2026-171⑤：后端可以先推新错误码，前端随后补中文。缺中文的错误码在界面上显示通用文案，
+  // 这里只报警告、不判失败；已有的文案仍不能为空。
+  it("每个错误码都得到 loc.err.* 键；缺中文的落到通用文案并报警告，不判失败", () => {
     expect(allCodes.length).toBeGreaterThanOrEqual(5);
+    const missing: string[] = [];
     for (const code of allCodes) {
       const key = errorCopyKey(code);
       expect(key, ErrorCode[code]).toMatch(/^loc\.err\./u);
-      // A known code must have its own entry, not the fallback for unknown codes.
-      expect(key, ErrorCode[code]).not.toBe("loc.err.unknown");
-      expect(zhCN[key], key).toBeTruthy();
+      if (key === "loc.err.unknown") missing.push(ErrorCode[code] ?? String(code));
+      else expect(zhCN[key], key).toBeTruthy();
     }
+    if (missing.length > 0) console.warn(`错误码缺中文文案，界面显示通用文案（请补 loc.err.*）：${missing.join(", ")}`);
+    expect(zhCN["loc.err.unknown"]).toBeTruthy();
   });
 
-  it("不同错误码对应不同文案", () => {
-    const keys = allCodes.map(errorCopyKey);
+  it("有中文的错误码各自对应不同文案", () => {
+    const keys = allCodes.map(errorCopyKey).filter((k) => k !== "loc.err.unknown");
     expect(new Set(keys).size).toBe(keys.length);
   });
 
