@@ -173,11 +173,11 @@ func (g *Gate) command(tick uint64, cmd *port.Command, ac *pb.AssetCommand) {
 		return
 	}
 	if code := g.precheck(cmd.Character, ac); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
-		g.refuse(tick, st, req, ac, pb.AssetResult_ASSET_RESULT_REJECTED, code)
+		g.reject(tick, cmd, st, ac, code)
 		return
 	}
 	if st.held(ac.GetTargetIds()) {
-		g.refuse(tick, st, req, ac, pb.AssetResult_ASSET_RESULT_REJECTED, pb.ErrorCode_ERROR_CODE_ASSET_PENDING)
+		g.reject(tick, cmd, st, ac, pb.ErrorCode_ERROR_CODE_ASSET_PENDING)
 		return
 	}
 	others := g.Reserved(cmd.Character)
@@ -190,6 +190,20 @@ func (g *Gate) command(tick uint64, cmd *port.Command, ac *pb.AssetCommand) {
 	}
 	st.add(req, p)
 	g.sendPending(tick, st, req, p.mark)
+}
+
+// reject hands a command the loop refuses to the kernel, which stores the
+// rejection (or finds the result the request already has), so a resend and
+// the result query get the same answer on any loop (05_technology/02 §2).
+// No mark is set; the kernel's answer comes back like any result. A kernel
+// that cannot take it gets the rejection answered here, unstored.
+func (g *Gate) reject(tick uint64, cmd *port.Command, st *charState, ac *pb.AssetCommand, code pb.ErrorCode) {
+	req := ac.GetRequestId()
+	areq := port.AssetRequest{Character: cmd.Character, RequestID: req, Tick: tick,
+		ReceivedUnixMs: cmd.ReceivedUnixMs, Command: ac, Refused: code}
+	if err := g.cfg.Kernel.SubmitAsset(areq, g.doneFunc(replyCommand, cmd.Character, st.gen, req)); err != nil {
+		g.refuse(tick, st, req, ac, pb.AssetResult_ASSET_RESULT_REJECTED, code)
+	}
 }
 
 func (g *Gate) precheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {

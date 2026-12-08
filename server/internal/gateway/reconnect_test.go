@@ -111,6 +111,40 @@ func TestReconnectReportsLastSeqAndDropsDuplicates(t *testing.T) {
 	}
 }
 
+// An asset command or pickup resent after a reconnect with the same
+// request_id is delivered again: the asset kernel answers it with the
+// stored result (05_technology/02 §1.1, §2 重复提交返回原结果), so dropping
+// it here would leave the client without any answer.
+func TestReconnectDeliversResentAssetCommands(t *testing.T) {
+	f := newFixture(t)
+	old, oldID := f.handshaken(t, "good")
+	old.sendEnvelope(enterEnv(2))
+	old.readEnvelope()
+	old.sendEnvelope(assetEnv(5, "a-5"))
+	old.sendEnvelope(pickupEnv(6, "p-6"))
+	barrier(t, old, 7)
+	_ = old.nc.Close()
+	waitFor(t, func() bool { return len(f.sessions.leaveCalls()) == 1 })
+
+	nc, _ := f.resumed(t, "good2", oldID)
+	nc.sendEnvelope(enterEnv(2))
+	nc.readEnvelope()
+	before := len(f.router.commands())
+	nc.sendEnvelope(assetEnv(3, "a-5"))
+	nc.sendEnvelope(pickupEnv(4, "p-6"))
+	barrier(t, nc, 5)
+	var ids []string
+	for _, cmd := range f.router.commands()[before:] {
+		ids = append(ids, cmd.Envelope.GetRequestId())
+	}
+	if strings.Join(ids, ",") != "a-5,p-6" {
+		t.Errorf("delivered %v after the reconnect, want a-5 and p-6 again", ids)
+	}
+	if f.g.Stats().ResumeDuplicates.Load() != 0 {
+		t.Errorf("ResumeDuplicates %d, want 0 for asset commands", f.g.Stats().ResumeDuplicates.Load())
+	}
+}
+
 // A resume (reconnect) is not a new login: the last login stays as the
 // first entry set it (ISSUES: 最近登录时间只在新进入时更新).
 func TestResumeDoesNotRecordLastLogin(t *testing.T) {

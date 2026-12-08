@@ -199,11 +199,11 @@ func TestUnknownKeepsPendingUntilAQueryFindsTheResult(t *testing.T) {
 		t.Fatal("UNKNOWN cleared the pending mark")
 	}
 	f.g.Handle(3, assetCmd("r-2", opMove, "101"))
-	if got := f.d.take(connA); len(got) != 1 || got[0].GetAssetCommandResult().GetErrorCode() != pb.ErrorCode_ERROR_CODE_ASSET_PENDING {
-		t.Fatalf("target of an unknown command reused: %v", got)
+	if s := f.k.sub(1); s.req.Refused != pb.ErrorCode_ERROR_CODE_ASSET_PENDING {
+		t.Fatalf("target of an unknown command reused: %+v", s.req)
 	}
 	f.g.Handle(4, query("r-1"))
-	q := f.k.sub(1)
+	q := f.k.sub(2)
 	if q.req.Query.GetRequestId() != "r-1" {
 		t.Fatalf("query not forwarded: %+v", q.req)
 	}
@@ -243,17 +243,24 @@ func TestMarkedTargetsAndReservedAmountsAreHeld(t *testing.T) {
 	f.g.Handle(1, buy("b-1", 40))
 	f.d.take(connA)
 	f.g.Handle(2, assetCmd("m-2", opMove, "102"))
+	if s := f.k.sub(2); s.req.Refused != pb.ErrorCode_ERROR_CODE_ASSET_PENDING || s.req.Command.GetRequestId() != "m-2" {
+		t.Fatalf("second command on a marked instance: %+v", s.req)
+	}
+	f.k.sub(2).done(result("m-2", pb.AssetResult_ASSET_RESULT_REJECTED, pb.ErrorCode_ERROR_CODE_ASSET_PENDING))
+	f.g.Drain(2)
 	got := f.d.take(connA)
-	r := got[0].GetAssetCommandResult()
-	if len(got) != 1 || r.GetResult() != pb.AssetResult_ASSET_RESULT_REJECTED || r.GetErrorCode() != pb.ErrorCode_ERROR_CODE_ASSET_PENDING ||
-		!slices.Contains(r.GetViews().GetPendingCleared(), "m-2") {
-		t.Fatalf("second command on a marked instance: %v", got)
+	if len(got) != 1 || got[0].GetAssetCommandResult().GetErrorCode() != pb.ErrorCode_ERROR_CODE_ASSET_PENDING ||
+		!slices.Contains(got[0].GetAssetCommandResult().GetViews().GetPendingCleared(), "m-2") {
+		t.Fatalf("refusal of a marked instance: %v", got)
+	}
+	if f.g.PendingCount(charA) != 2 {
+		t.Errorf("refusal changed the other commands' marks: %d pending", f.g.PendingCount(charA))
 	}
 	f.g.Handle(3, buy("b-2", 25))
-	if n := len(f.k.subs); n != 3 {
-		t.Fatalf("kernel got %d commands, want 3", n)
+	if n := len(f.k.subs); n != 4 {
+		t.Fatalf("kernel got %d requests, want 4", n)
 	}
-	if res := f.k.sub(2).req.Reserved; res["spirit_stone"] != 40 {
+	if res := f.k.sub(3).req.Reserved; res["spirit_stone"] != 40 {
 		t.Errorf("second debit carries reserved %v, want the first's 40", res)
 	}
 	if res := f.g.Reserved(charA); res["spirit_stone"] != 65 {
@@ -346,6 +353,42 @@ func TestForgetDropsPendingAndLateRepliesAreHarmless(t *testing.T) {
 	}
 }
 
+// 前端联调缺陷：发命令后立刻断线、重连进图、查询、按原 request_id 重发，必须收到终态。
+// The resend after the reconnect is a new submission on the new loop state
+// (the kernel answers it with the stored result), and its answer goes to
+// the new connection.
+func TestResendAfterReconnectGetsATerminalResult(t *testing.T) {
+	f := newFx(t)
+	f.g.Handle(1, assetCmd("r-1", opMove, "101"))
+	f.d.take(connA)
+	f.g.Forget(charA) // the connection dropped: the character left the map
+	f.k.sub(0).done(result("r-1", pb.AssetResult_ASSET_RESULT_FAILED_FINAL, pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED))
+	f.g.Drain(2)
+	f.g.Track(charA, connB) // reconnected and entered again
+	q := query("r-1")
+	q.Conn = connB
+	f.g.Handle(3, q)
+	f.k.sub(1).done(port.AssetReply{QueryReply: &pb.AssetResultQueryReply{RequestId: "r-1",
+		Status: pb.AssetQueryStatus_ASSET_QUERY_STATUS_FOUND, Result: result("r-1", pb.AssetResult_ASSET_RESULT_FAILED_FINAL,
+			pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED).Result}})
+	f.g.Drain(4)
+	if got := f.d.take(connB); len(got) != 1 || got[0].GetAssetResultQueryReply().GetStatus() != pb.AssetQueryStatus_ASSET_QUERY_STATUS_FOUND {
+		t.Fatalf("query after the reconnect: %v", got)
+	}
+	resend := assetCmd("r-1", opMove, "101")
+	resend.Conn = connB
+	f.g.Handle(5, resend)
+	if len(f.k.subs) != 3 || f.k.sub(2).req.Command.GetRequestId() != "r-1" {
+		t.Fatalf("resend not submitted: %d requests", len(f.k.subs))
+	}
+	f.k.sub(2).done(result("r-1", pb.AssetResult_ASSET_RESULT_FAILED_FINAL, pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED))
+	f.g.Drain(6)
+	got := f.d.take(connB)
+	if len(got) != 2 || got[1].GetAssetCommandResult().GetErrorCode() != pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED {
+		t.Errorf("resend answer %v, want the pending view then the terminal result", got)
+	}
+}
+
 // P2-B04 测试先行：视图刷新通知（被动入账）让循环重读视图并推送增量；通知丢失不影响事实，
 // 下一次命令照常交给内核按数据库执行.
 func TestRefreshReloadsTheViewAndCommandsNeedNoCache(t *testing.T) {
@@ -403,16 +446,32 @@ func TestMalformedCommandsAreRefused(t *testing.T) {
 }
 
 // World state preconditions (the P2-S04 table, A line) refuse before any
-// mark is set.
+// mark is set. The refusal goes to the kernel to be stored, and the loop
+// answers what the kernel returns: the stored rejection, or the result the
+// request already had (05_technology/02 §2 重复提交返回原结果).
 func TestPrecheckRefusesBeforeMarking(t *testing.T) {
 	f := newFx(t)
 	f.g.cfg.Precheck = func(port.CharacterID, *pb.AssetCommand) pb.ErrorCode {
-		return pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP
+		return pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE
 	}
 	f.g.Handle(1, assetCmd("r-1", opMove, "101"))
+	if got := f.d.take(connA); len(got) != 0 || f.g.PendingCount(charA) != 0 {
+		t.Fatalf("refusal answered before the kernel stored it: %v (pending %d)", got, f.g.PendingCount(charA))
+	}
+	if len(f.k.subs) != 1 || f.k.sub(0).req.Refused != pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE ||
+		f.k.sub(0).req.Command.GetRequestId() != "r-1" {
+		t.Fatalf("kernel got %+v", f.k.subs)
+	}
+	f.k.sub(0).done(result("r-1", pb.AssetResult_ASSET_RESULT_REJECTED, pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE))
+	f.g.Drain(2)
 	got := f.d.take(connA)
-	if len(got) != 1 || got[0].GetAssetCommandResult().GetErrorCode() != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP ||
-		f.g.PendingCount(charA) != 0 || len(f.k.subs) != 0 {
-		t.Errorf("precheck: %v", got)
+	if len(got) != 1 || got[0].GetAssetCommandResult().GetErrorCode() != pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE {
+		t.Errorf("stored refusal not relayed: %v", got)
+	}
+	f.k.busy = port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_BUSY, "commit queue full")
+	f.g.Handle(3, assetCmd("r-2", opMove, "101"))
+	got = f.d.take(connA)
+	if len(got) != 1 || got[0].GetAssetCommandResult().GetErrorCode() != pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE {
+		t.Errorf("refusal with a busy kernel: %v", got)
 	}
 }

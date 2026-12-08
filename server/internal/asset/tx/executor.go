@@ -76,18 +76,13 @@ type Reply struct {
 }
 
 // Execute runs one command to its result. It never returns an error: every
-// failure is one of the five results.
+// failure is one of the five results. Only a command without a usable key
+// is answered without the result table; every other FAILED_FINAL or
+// REJECTED, including a command no handler serves, is stored, so a resend
+// and the result query get the same answer (00008; 05_technology/02 §2).
 func (e *Executor) Execute(ctx context.Context, cmd Command) Reply {
 	if err := cmd.validate(); err != nil {
 		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), "", err)
-	}
-	h, ok := e.d.Registry.Lookup(cmd.Operation)
-	if !ok {
-		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED), "", nil)
-	}
-	if h.Scope != cmd.Scope || (!h.PerSubKey && cmd.SubKey != "") {
-		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), "",
-			fmt.Errorf("%w: %s is a %s command", ErrInvalid, cmd.Operation, h.Scope))
 	}
 	defer e.inflight.add(cmd.Key)()
 	seq, release, err := e.lanes.acquire(ctx, laneKey{scope: cmd.Scope, actor: cmd.Actor})
@@ -97,14 +92,14 @@ func (e *Executor) Execute(ctx context.Context, cmd Command) Reply {
 		return rep
 	}
 	defer release()
-	rep := e.serve(ctx, cmd, h)
+	rep := e.serve(ctx, cmd)
 	rep.Seq = seq
 	return rep
 }
 
-// serve runs a command that holds its lane: replay, configuration check,
-// then the transaction.
-func (e *Executor) serve(ctx context.Context, cmd Command, h Handler) Reply {
+// serve runs a command that holds its lane: replay, refusals that need no
+// transaction, configuration check, then the transaction.
+func (e *Executor) serve(ctx context.Context, cmd Command) Reply {
 	rec, found, err := e.d.Store.Lookup(ctx, cmd.Key)
 	if err != nil {
 		return e.unstored(ctx, cmd, retry(pb.ErrorCode_ERROR_CODE_UNAVAILABLE), "", err)
@@ -113,10 +108,35 @@ func (e *Executor) serve(ctx context.Context, cmd Command, h Handler) Reply {
 		return e.fromRecord(ctx, cmd, rec)
 	}
 	cfg := e.d.ConfigHash()
+	h, out, cause := e.admit(cmd)
+	if out.Status != "" {
+		return e.final(ctx, cmd, out, cfg, cause)
+	}
 	if cmd.ConfigHashSeen != "" && cmd.ConfigHashSeen != cfg {
 		return e.final(ctx, cmd, Reject(pb.ErrorCode_ERROR_CODE_ASSET_CONFIG_CHANGED), cfg)
 	}
 	return e.run(ctx, cmd, h, cfg)
+}
+
+// admit finds the command's handler, or the stored refusal it gets instead:
+// REJECTED for a map loop's refusal, FAILED_FINAL for a malformed body, an
+// operation no handler serves, or a scope the handler does not take.
+func (e *Executor) admit(cmd Command) (Handler, Outcome, error) {
+	if cmd.Refused != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+		return Handler{}, Reject(cmd.Refused), nil
+	}
+	if cmd.Malformed != nil {
+		return Handler{}, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), cmd.Malformed
+	}
+	h, ok := e.d.Registry.Lookup(cmd.Operation)
+	if !ok {
+		return Handler{}, FailFinal(pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED), nil
+	}
+	if h.Scope != cmd.Scope || (!h.PerSubKey && cmd.SubKey != "") {
+		return Handler{}, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT),
+			fmt.Errorf("%w: %s is a %s command", ErrInvalid, cmd.Operation, h.Scope)
+	}
+	return h, Outcome{}, nil
 }
 
 // fromRecord answers with a stored result, or REQUEST_ID_REUSED when the

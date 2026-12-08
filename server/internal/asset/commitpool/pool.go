@@ -91,6 +91,9 @@ type Request struct {
 	Query          *pb.AssetResultQuery
 	View           *pb.AssetViewRequest
 	Reserved       map[string]int64
+	// Refused: the loop rejected Command with this code; the executor
+	// stores it (tx.Command.Refused).
+	Refused pb.ErrorCode
 }
 
 // Reply answers a Request.
