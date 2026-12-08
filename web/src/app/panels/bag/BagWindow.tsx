@@ -79,10 +79,7 @@ function BagContent({ bag, onGoWarehouse, onGoSell, staging, ops, onItemSeen, on
   const actions = useBagActions(bag, ops);
   return (
     <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
-      <div className="bag__top">
-        <Capacity capacity={bag.capacity} />
-        {ops === undefined ? null : <Button {...ops.sortState} label={tb("loc.ui.bag.sort")} variant="secondary" onPress={ops.onSort} />}
-      </div>
+      <Capacity capacity={bag.capacity} />
       {ops?.notice == null ? null : <Notice text={ops.notice} onDismiss={ops.onDismissNotice} />}
       {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} onGoSell={onGoSell} /> : null}
       {staging}
@@ -104,6 +101,12 @@ function BagContent({ bag, onGoWarehouse, onGoSell, staging, ops, onItemSeen, on
         ) : null}
         <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} />
       </Tabs>
+      {/* 整理放在格子下方（不和一行容量挤在一起，容量行在 1280×720 下会被截断）。 */}
+      {ops === undefined ? null : (
+        <div className="bag__footer">
+          <Button {...ops.sortState} label={tb("loc.ui.bag.sort")} variant="secondary" onPress={ops.onSort} />
+        </div>
+      )}
       {actions.overlay}
     </div>
   );
