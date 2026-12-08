@@ -683,6 +683,14 @@
   height: calc(28 * var(--u));
 }
 
+/*
+ * V002 系统图标的徽章只占画布约 72%（四周透明留边），28 像素的格子里实际只看见约 20 像素。
+ * 图片按 --px-sys-icon（约 42 像素）铺开、居中、越出格子，徽章本体约 30 像素；透明边越出按钮不影响点击（总指挥 2026-12-08）。
+ */
+.hud-sys__glyph .hud-art[data-art="sys-icon"] {
+  inset: calc((var(--px-sys-icon) - 100%) / -2);
+}
+
 .hud-sys__name {
   position: absolute;
   width: calc(1 * var(--u));
