@@ -65,6 +65,10 @@ enum ErrorCode {
   // 第一次的结果；内容完全相同的重复仍返回原结果（DEC-2026-144②）。适用于所有带 request_id
   // 的资产与账号命令，先从建角做起，其他命令随各自任务补。资产：不变（第一次的结果不受影响）。
   ERROR_CODE_REQUEST_ID_REUSED = 13;
+  // 读条被打断（ISS-275②，通用）：回城、归营符读条被伤害、硬控、移动、施法或玩家取消而中断，
+  // 以后的采集与读条技能同样用本码；中断原因与冷却到期见 ChannelInterrupted。归营符被打断时
+  // 物品不消耗。资产：不变。
+  ERROR_CODE_CHANNEL_INTERRUPTED = 14;
 
   // ── 世界与战斗（A 线）──
   // 地图不可用：目标地图未加载或实例已关闭（15 §2.2、§4）。角色留在选角页。资产：不变。
@@ -133,6 +137,9 @@ enum ErrorCode {
   ERROR_CODE_RECALL_NOT_ALLOWED = 1052;
   // 取消回城时并没有进行中的回城读条。资产：不变。
   ERROR_CODE_RECALL_NOT_CHANNELING = 1053;
+  // 已在城中：所在地图配置为城内、没有营地落点（如山海城），回城或归营符被拒（ISS-274①）。
+  // 客户端提示“已在城中”。资产：不变。
+  ERROR_CODE_RECALL_ALREADY_IN_TOWN = 1054;
   // 资产命令要求在某类 NPC 附近（商店、仓库、传送、任务交付），角色不在距离内（P2-S04 前置检查表）。
   // 资产：不变。
   ERROR_CODE_WORLD_NPC_OUT_OF_RANGE = 1060;

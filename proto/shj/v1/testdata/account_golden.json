@@ -59,6 +59,10 @@
         "number": 13
       },
       {
+        "name": "ERROR_CODE_CHANNEL_INTERRUPTED",
+        "number": 14
+      },
+      {
         "name": "ERROR_CODE_WORLD_MAP_UNAVAILABLE",
         "number": 1001
       },
@@ -181,6 +185,10 @@
       {
         "name": "ERROR_CODE_RECALL_NOT_CHANNELING",
         "number": 1053
+      },
+      {
+        "name": "ERROR_CODE_RECALL_ALREADY_IN_TOWN",
+        "number": 1054
       },
       {
         "name": "ERROR_CODE_WORLD_NPC_OUT_OF_RANGE",
@@ -1176,6 +1184,13 @@
       }
     },
     {
+      "name": "ErrorReply/code/ERROR_CODE_CHANNEL_INTERRUPTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_CHANNEL_INTERRUPTED"
+      }
+    },
+    {
       "name": "ErrorReply/code/ERROR_CODE_WORLD_MAP_UNAVAILABLE",
       "type": "shj.v1.ErrorReply",
       "json": {
@@ -1390,6 +1405,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_RECALL_NOT_CHANNELING"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_RECALL_ALREADY_IN_TOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_RECALL_ALREADY_IN_TOWN"
       }
     },
     {
