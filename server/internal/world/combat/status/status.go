@@ -94,6 +94,9 @@ type Container struct {
 	Effects []Instance
 	Shields []combat.Shield
 	Held    []Instance
+	// promoted are the held instances that took over, not yet taken
+	// (TakePromoted).
+	promoted []Instance
 }
 
 // Scratch holds reusable buffers for Add (nil: fresh ones).
@@ -183,5 +186,6 @@ func (c *Container) Stacks(status string, source EntityID) int {
 func (c *Container) Reset() {
 	clear(c.Effects)
 	clear(c.Held)
-	c.Effects, c.Shields, c.Held = c.Effects[:0], c.Shields[:0], c.Held[:0]
+	clear(c.promoted)
+	c.Effects, c.Shields, c.Held, c.promoted = c.Effects[:0], c.Shields[:0], c.Held[:0], c.promoted[:0]
 }

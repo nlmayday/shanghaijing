@@ -196,7 +196,9 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	if err != nil {
 		return err
 	}
-	s.emitApplied(t, src, tgt, d.ID, d.Status, d.Duration, before, after, marked)
+	if !s.justHeld(tgt) { // held: reported when it takes over (held.go)
+		s.emitApplied(t, src, tgt, d.ID, d.Status, d.Duration, before, after, marked)
+	}
 	return nil
 }
 
@@ -283,9 +285,15 @@ func (s *Scene) resolveShield(t zone.Tick, fr *frame, src, tgt *entity.Entity, d
 
 // emitApplied records combat.effect.applied and the event stream entry.
 func (s *Scene) emitApplied(t zone.Tick, src, tgt *entity.Entity, effect, status string, dur num.Millis, before, after int, marked bool) {
+	s.emitAppliedFrom(t, src.ID, tgt, effect, status, dur, before, after, marked)
+}
+
+// emitAppliedFrom is emitApplied by source entity ID (a held instance
+// taking over: its source may have left the map).
+func (s *Scene) emitAppliedFrom(t zone.Tick, src entity.ID, tgt *entity.Entity, effect, status string, dur num.Millis, before, after int, marked bool) {
 	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: eventEffectApplied, Class: telemetry.ClassDomain, OccurredUnixMs: int64(t.At),
 		ServerTick: t.Seq, TestMarked: marked || s.cfg.TestRange, Fields: []telemetry.Field{
-			telemetry.String("effect_id", effect), telemetry.Int("source", int64(src.ID)), telemetry.Int("target", int64(tgt.ID)),
+			telemetry.String("effect_id", effect), telemetry.Int("source", int64(src)), telemetry.Int("target", int64(tgt.ID)),
 			telemetry.Int("duration_ms", int64(dur)), telemetry.Int("stack_before", int64(before)), telemetry.Int("stack_after", int64(after))}})
 	s.event(t, api.Event{Name: eventEffectApplied, Subject: api.EntityID(tgt.ID), Ref: api.SettleRef{Effect: api.EffectID(effect)},
 		Status: api.StatusID(status), Stacks: after})
@@ -312,7 +320,9 @@ func (s *Scene) ApplyStatus(t zone.Tick, src, tgt *entity.Entity, status string,
 	if err != nil {
 		return err
 	}
-	s.emitApplied(t, src, tgt, status, status, dur, before, after, true)
+	if !s.justHeld(tgt) {
+		s.emitApplied(t, src, tgt, status, status, dur, before, after, true)
+	}
 	return nil
 }
 
@@ -379,6 +389,7 @@ func (s *Scene) ended(t zone.Tick, e *entity.Entity, ended []entity.Effect, reas
 		return
 	}
 	s.effectsChanged(e)
+	s.emitPromoted(t, e)
 	var hs []entity.Effect
 	for i := range ended {
 		if ended[i].Handler != "" {
@@ -421,6 +432,7 @@ func (s *Scene) removeWhere(t zone.Tick, e *entity.Entity, pred func(*entity.Eff
 	}
 	if gone {
 		s.effectsChanged(e)
+		s.emitPromoted(t, e)
 	}
 	for i := range ended {
 		s.handlerEnd(t, e, &ended[i], reason)
@@ -569,6 +581,7 @@ func (s *Scene) entityEffects(t zone.Tick, e *entity.Entity) {
 	due := &s.fight.due
 	if e.Combat.Update(t.At, due) {
 		s.effectsChanged(e)
+		s.emitPromoted(t, e)
 	}
 	if len(due.Dots) == 0 && len(due.Handlers) == 0 && len(due.Regens) == 0 && len(due.Ended) == 0 {
 		return

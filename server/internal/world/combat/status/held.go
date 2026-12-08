@@ -125,17 +125,45 @@ func (c *Container) elect(status string) bool {
 }
 
 // promote lets the strongest held instance of every status without an
-// effective one take over and reports whether one did.
+// effective one take over, records it for TakePromoted, and reports
+// whether one did.
 func (c *Container) promote() bool {
 	changed := false
 	for i := 0; i < len(c.Held); {
-		if c.effectiveOf(c.Held[i].Status) < 0 && c.elect(c.Held[i].Status) {
+		st := c.Held[i].Status
+		if c.effectiveOf(st) < 0 && c.elect(st) {
+			c.promoted = append(c.promoted, c.Effects[c.effectiveOf(st)])
 			changed = true
 			continue // Held shrank: look at index i again
 		}
 		i++
 	}
 	return changed
+}
+
+// Holds reports whether the instance of creation event created is held:
+// stacked but not in effect (no applied event for it yet).
+func (c *Container) Holds(created uint64) bool {
+	for i := range c.Held {
+		if c.Held[i].Created == created {
+			return true
+		}
+	}
+	return false
+}
+
+// TakePromoted appends to dst the held instances that took over since the
+// last call (each once, as it took effect, its own expiry kept) and
+// forgets them. An instance taking effect as it is added is not listed:
+// the caller applying it reports it.
+func (c *Container) TakePromoted(dst []Instance) []Instance {
+	if len(c.promoted) == 0 {
+		return dst
+	}
+	dst = append(dst, c.promoted...)
+	clear(c.promoted)
+	c.promoted = c.promoted[:0]
+	return dst
 }
 
 // dropHeld removes the held instances matching pred, in place, and
