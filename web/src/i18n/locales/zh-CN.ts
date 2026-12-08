@@ -332,6 +332,8 @@ export const zhCN = {
   "loc.err.recall_in_combat": "战斗中不能回城。脱离战斗后再试。",
   "loc.err.recall_not_allowed": "这里或当前状态不能回城（例如已在读条、已倒下或所在区域不可回城）。",
   "loc.err.recall_not_channeling": "当前没有进行中的回城，无需取消。",
+  "loc.err.recall_already_in_town": "已在城中，不需要回城。",
+  "loc.err.channel_interrupted": "读条被打断，没有生效。",
   "loc.err.world_npc_out_of_range": "离 NPC 太远，操作没有执行，物品和灵石没有变化。走近 NPC 后再试。",
   "loc.err.world_in_combat": "战斗中不能执行这项操作，物品和灵石没有变化。脱离战斗后再试。",
   "loc.err.world_channeling": "读条中不能执行这项操作，物品和灵石没有变化。读条结束或取消后再试。",
