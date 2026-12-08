@@ -1,0 +1,90 @@
+// 从 NPC 菜单选服务（P2-C14）：仓库、商店、出售回购分别打开哪个窗口、带哪个 NPC 与商店 ID；
+// 资产窗口开关（asset-windows.json）关着时该服务显示“即将开放”；NPC 离开或自己倒下时关掉从 NPC 打开的窗口。
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import { EntityKind } from "../../gen/shj/v1/common_types_pb";
+import { LifeState } from "../../gen/shj/v1/world_combat_pb";
+import { NpcServiceEntrySchema, NpcServiceMenuSchema, NpcServiceType } from "../../gen/shj/v1/world_npc_pb";
+import { appearance, snapshotEnvelope, TEST_PARAMS } from "../../state/world/testing/fixtures";
+import { createWorldStore } from "../../state/world";
+import { menuRows } from "../../app/panels/npc/npc-menu-model";
+import type { AssetWindowFlags } from "../asset-windows";
+import { clientSupports, npcWindowsStale, routeService, type NpcWindowRequest } from "./npc-route";
+
+const NPC = 42n;
+const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true };
+
+const entry = (init: MessageInitShape<typeof NpcServiceEntrySchema>) => create(NpcServiceEntrySchema, { open: true, ...init });
+const menuOf = (...services: ReturnType<typeof entry>[]) => create(NpcServiceMenuSchema, { npcEntityId: NPC, npcId: "npc_fx_merchant", services });
+const WH = entry({ serviceId: "svc_wh", type: NpcServiceType.WAREHOUSE });
+const SHOP = entry({ serviceId: "svc_shop", type: NpcServiceType.SHOP });
+const BUYBACK = entry({ serviceId: "svc_bb", type: NpcServiceType.BUYBACK });
+
+const route = (menu: ReturnType<typeof menuOf>, serviceId: string): NpcWindowRequest | null => {
+  const row = menuRows(menu, clientSupports(ON)).find((r) => r.serviceId === serviceId);
+  return row === undefined ? null : routeService(row, menu);
+};
+
+describe("客户端能打开哪些服务（按资产窗口开关）", () => {
+  it("开关关着：仓库、商店、出售回购都不能开", () => {
+    const can = clientSupports(OFF);
+    expect([NpcServiceType.WAREHOUSE, NpcServiceType.SHOP, NpcServiceType.BUYBACK].map(can)).toEqual([false, false, false]);
+  });
+
+  it("开关开着：仓库看 warehouse，商店与出售回购看 shop；市场、炼器、兽魂修复、传送、任务一律不能开", () => {
+    expect(clientSupports({ ...OFF, warehouse: true })(NpcServiceType.WAREHOUSE)).toBe(true);
+    expect(clientSupports({ ...OFF, shop: true })(NpcServiceType.SHOP)).toBe(true);
+    expect(clientSupports({ ...OFF, shop: true })(NpcServiceType.BUYBACK)).toBe(true);
+    const can = clientSupports(ON);
+    expect([NpcServiceType.MARKET, NpcServiceType.FORGE, NpcServiceType.SOUL_REPAIR, NpcServiceType.TRANSPORT, NpcServiceType.QUEST].map(can)).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe("选服务打开哪个窗口", () => {
+  it("仓库：打开仓库窗口，带菜单里 NPC 的实体 ID", () => {
+    expect(route(menuOf(WH), "svc_wh")).toEqual({ window: "warehouse", npcEntityId: NPC });
+  });
+
+  it("商店：打开商店购买页，商店 ID 即服务 ID", () => {
+    expect(route(menuOf(SHOP), "svc_shop")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "buy" });
+  });
+
+  it("出售回购：打开商店出售页；同一 NPC 有商店时用那个商店的 ID", () => {
+    expect(route(menuOf(WH, SHOP, BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
+  });
+
+  it("出售回购：同一 NPC 没有商店时用出售回购自己的服务 ID", () => {
+    expect(route(menuOf(BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_bb", tab: "sell" });
+  });
+
+  it("不可用的行不打开", () => {
+    const menu = menuOf(WH);
+    const row = menuRows(menu, clientSupports(OFF))[0];
+    expect(row === undefined ? "none" : routeService(row, menu)).toBeNull();
+  });
+});
+
+describe("从 NPC 打开的窗口什么时候关", () => {
+  const stateWith = (npcVisible: boolean, life = LifeState.ALIVE) => {
+    const store = createWorldStore(TEST_PARAMS);
+    const npc = appearance(NPC);
+    npc.ref = { $typeName: "shj.v1.EntityRef", entityId: NPC, kind: EntityKind.NPC };
+    store.applyEnvelope(snapshotEnvelope(100, npcVisible ? [npc] : []), 0);
+    const s = store.get();
+    return s.self === null ? s : { ...s, self: { ...s.self, lifeState: life } };
+  };
+
+  it("NPC 还在、自己活着：不关", () => {
+    expect(npcWindowsStale(stateWith(true), NPC)).toBe(false);
+  });
+
+  it("NPC 离开可见范围：关", () => {
+    expect(npcWindowsStale(stateWith(false), NPC)).toBe(true);
+  });
+
+  it("自己倒下：关", () => {
+    expect(npcWindowsStale(stateWith(true, LifeState.DEATH_COMMITTED), NPC)).toBe(true);
+  });
+});
+

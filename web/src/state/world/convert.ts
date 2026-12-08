@@ -22,6 +22,7 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     classId: a.classId,
     templateId: a.templateId,
     artId: a.artId,
+    npcId: a.npcId,
     appearancePresetId: a.appearancePresetId,
     realmNode: a.realmNode,
     position: toPosition(a.move?.position),

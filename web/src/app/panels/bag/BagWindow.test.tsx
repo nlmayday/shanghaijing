@@ -100,6 +100,17 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
     expect(onGoSell).toHaveBeenCalledOnce();
   });
 
+  it("仓库只能在 NPC 处打开（P2-C14）：没有从 NPC 打开的仓库时“去仓库”禁用并写原因，点了不回调", () => {
+    const onGoWarehouse = vi.fn();
+    open({ bag: { ...BAG, capacity: { ...BAG.capacity, used: 70 } }, onGoWarehouse, goWarehouseBlocked: true });
+    const full = screen.getByTestId("bag-full");
+    const button = within(full).getByRole("button", { name: tb("loc.ui.bag.go_warehouse") });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(within(full).getByText(tb("loc.ui.bag.go_warehouse_npc"))).toBeTruthy();
+    fireEvent.click(button);
+    expect(onGoWarehouse).not.toHaveBeenCalled();
+  });
+
   it("首次空：说明用途与获得途径，仍显示容量", () => {
     open({ bag: { ...BAG, capacity: { ...BAG.capacity, used: 0 }, items: [] } });
     expect(screen.getByTestId("bag-first-empty").textContent).toContain(tb("loc.ui.bag.first_empty"));

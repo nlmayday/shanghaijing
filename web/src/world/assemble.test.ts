@@ -21,6 +21,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
   const store = createWorldStore(TEST_PARAMS);
   const sent: KnownPayload[] = [];
   const notices: ControllerNotice[] = [];
+  const walkEnds: string[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
   let t = 0;
   const c = createWorldController({
@@ -34,6 +35,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     now: () => t,
     notify: (n) => notices.push(n),
     onCombatChange: () => undefined,
+    onWalkEnd: (r) => walkEnds.push(r),
   });
   const self = create(SelfStateSchema, {
     entityId: 1n,
@@ -69,7 +71,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     t += ms;
     vi.advanceTimersByTime(ms);
   };
-  return { store, c, sent, notices, step, autoAttackStopped, advanceClock };
+  return { store, c, sent, notices, walkEnds, step, autoAttackStopped, advanceClock };
 }
 
 const cases = (sent: readonly KnownPayload[]): string[] => sent.map((p) => p.case ?? "");
@@ -233,5 +235,23 @@ describe("世界装配：状态层、预测器与输入", () => {
     store.applyEnvelope(updateEnvelope(102, { left: [create(EntityLeftSchema, { entityId: 7n, reason: LeaveReason.OUT_OF_RANGE })] }), 20);
     step(50);
     expect(c.combat.state()).toEqual({ selected: null, chasing: false });
+  });
+});
+
+describe("走向 NPC（P2-C14）：与点地移动同一条路，走路结束通知一次", () => {
+  it("walkTo 规划路径并发路径意图；到达时通知 arrived", () => {
+    const { c, sent, walkEnds, step } = setup([]);
+    expect(c.walkTo({ xMm: 7000, yMm: 6000 })).toBe(true);
+    step(16);
+    expect(cases(sent)).toContain("moveIntent");
+    for (let i = 0; i < 200 && walkEnds.length === 0; i++) step(16);
+    expect(walkEnds).toEqual(["arrived"]);
+  });
+
+  it("走不过去：walkTo 返回 false，不发移动意图", () => {
+    const { c, sent, walkEnds } = setup([]);
+    expect(c.walkTo({ xMm: 10000, yMm: 7000 })).toBe(false);
+    expect(cases(sent)).not.toContain("moveIntent");
+    expect(walkEnds).toEqual([]);
   });
 });

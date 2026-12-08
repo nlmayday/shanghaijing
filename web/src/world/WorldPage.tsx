@@ -29,6 +29,9 @@ import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
 import { GameWindows, useGameWindows } from "./GameWindows";
+import { useNpcFlow } from "./npc/use-npc-flow";
+import type { NpcPhase } from "./npc/npc-interaction";
+import { windowOrigin } from "../app/panels/window-layout";
 import { assetSystemHandlers } from "./asset-windows";
 import { createWorldAssets, type WorldAssets } from "./world-assets";
 import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
@@ -38,6 +41,8 @@ import "./world.css";
 
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
 const Hud = lazy(() => import("../app/panels/hud/Hud"));
+/** NPC 服务菜单（P2-C14）单独分包，点 NPC 后才取。 */
+const ConnectedNpcMenu = lazy(() => import("../app/panels/npc/ConnectedNpcMenu"));
 const SystemMenu = lazy(() => import("../app/panels/system-menu/SystemMenu").then((m) => ({ default: m.SystemMenu })));
 
 /** 调试面板只在开发构建里存在：正式构建时开关是常量 false，这个动态导入连同面板整块被丢弃。 */
@@ -149,6 +154,10 @@ export default function WorldPage(): ReactElement {
     return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage) };
   }, []);
   const windows = useGameWindows(hud !== null);
+  const feedRef = useRef<WorldFeed | null>(null);
+  const npcChangeRef = useRef<(phase: NpcPhase) => void>(() => undefined);
+  const npcFlow = useNpcFlow(windows, () => sessionRef.current?.npc ?? null, hud !== null ? (feedRef.current?.store ?? null) : null);
+  npcChangeRef.current = npcFlow.onChange;
   const [menuOpen, setMenuOpen] = useState(false);
   // Esc 的顺序（总指挥 2026-12-02）：先取消目标（世界层处理），再关最上层窗口，都没有才开关系统菜单。
   const escapeRef = useRef<() => void>(() => undefined);
@@ -186,6 +195,10 @@ export default function WorldPage(): ReactElement {
   const sessionLost = useSyncExternalStore(subscribeHud, () => hud !== null && hud.read().link.lost !== null);
   escapeRef.current = () => {
     if (sessionLost) return;
+    if (npcFlow.panelShown) {
+      npcFlow.close();
+      return;
+    }
     if (!windows.closeTop()) setMenuOpen((open) => !open);
   };
   useEffect(() => {
@@ -198,7 +211,6 @@ export default function WorldPage(): ReactElement {
   }, []);
   const sessionRef = useRef<WorldSession | null>(null);
   const respawnRef = useRef<RespawnController | null>(null);
-  const feedRef = useRef<WorldFeed | null>(null);
   // 交接只能取一次；StrictMode 的“卸载再挂载”要能拿到同一份，所以放在 ref 里，真正的拆除延后到确认不再挂载。
   const handoffRef = useRef<WorldHandoff | null | undefined>(undefined);
   const teardownRef = useRef(0);
@@ -229,6 +241,7 @@ export default function WorldPage(): ReactElement {
       onJoystick: setStick,
       onCombatChange: () => refreshers.current.forEach((refresh) => refresh()),
       onEscape: () => escapeRef.current(),
+      onNpcChange: (phase: NpcPhase) => npcChangeRef.current(phase),
     };
     const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
     loadBake(mapId)
@@ -402,7 +415,22 @@ export default function WorldPage(): ReactElement {
           />
         </Suspense>
       ) : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} assets={assets} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} assets={assets} npc={npcFlow.windows} /> : null}
+      {hud && npcFlow.panelShown ? (
+        <div data-viewport="hud-pc">
+          <Suspense fallback={null}>
+            <ConnectedNpcMenu
+              phase={npcFlow.phase}
+              npcId={npcFlow.npcId}
+              supports={npcFlow.supports}
+              onChoose={npcFlow.choose}
+              onRetry={npcFlow.retry}
+              onClose={npcFlow.close}
+              initial={windowOrigin("npc", { width: window.innerWidth, height: window.innerHeight })}
+            />
+          </Suspense>
+        </div>
+      ) : null}
       {hud && systemMenuShown({ open: menuOpen, sessionLost }) ? (
         <Suspense fallback={null}>
           <SystemMenu

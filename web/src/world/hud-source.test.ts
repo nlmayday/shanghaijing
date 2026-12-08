@@ -319,6 +319,24 @@ describe("readHudView：小地图点与目标切换", () => {
   });
 });
 
+describe("NPC（P2-C14）：不进目标框、不参与目标切换", () => {
+  const npc = (id: bigint, xMm: number): EntityAppearance => {
+    const e = entity(id, xMm, 6000, { kind: EntityKind.NPC, templateId: "" });
+    return { ...e, hp: 0n, hpMax: 0n, npcId: "npc_fx_merchant" };
+  };
+
+  it("Tab 候选跳过 NPC；视野里只有 NPC 时不能切换", () => {
+    const state = world([npc(20n, 5500), entity(7n, 8000, 6000)]);
+    expect(cycleCandidates(state).map((c) => c.id)).toEqual([7n]);
+    expect(pickCycleTarget(state, AT, null)).toBe(7n);
+    expect(readHudView(world([npc(20n, 5500)]), null, AT, "ok").canCycle).toBe(false);
+  });
+
+  it("目标框不显示 NPC", () => {
+    expect(readHudView(world([npc(20n, 5500)]), 20n, AT, "ok").target).toBeNull();
+  });
+});
+
 describe("pickCycleTarget", () => {
   const state = () =>
     world([

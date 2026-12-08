@@ -360,6 +360,8 @@
   --world-ripple: #6f9aa3;
   /* 悬停其他玩家的标记色（怪物悬停用 --world-unit） */
   --world-hover-player: var(--rel-neutral);
+  /* 服务 NPC（P2-C14）：悬停圈与头顶服务标记的颜色 */
+  --world-npc: var(--c-gold-bright);
   /* 剑修剑气、剑光的颜色 */
   --world-fx-sword: #bfeaff;
   /* 大屏遮罩（上限框外渐暗，render-config.json 的 veil）：方案 C 青墨，与 --c-hud-panel-deep 同色 */

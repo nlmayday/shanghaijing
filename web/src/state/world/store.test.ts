@@ -20,6 +20,7 @@ import {
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
 import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
+import { EntityKind, EntityRefSchema } from "../../gen/shj/v1/common_types_pb";
 import { createWorldStore } from "./store";
 import { appearance, move, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
 
@@ -33,6 +34,20 @@ describe("怪物图鉴图 art_id（EntityAppearance 字段 18）", () => {
     store.applyEnvelope(snapshotEnvelope(100, [withArt, appearance(8n)]), 0);
     expect(store.get().entities.get(7n)?.artId).toBe("MON_M101_DEFAULT_ART_V001");
     expect(store.get().entities.get(8n)?.artId).toBe("");
+  });
+});
+
+describe("服务 NPC（EntityKind NPC，npc_id 为 EntityAppearance 字段 19，P2-C14）", () => {
+  it("NPC 与其他实体一样进实体表，带 npc_id；其他实体的 npc_id 为空串", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    const npc = appearance(9n, 26000, 25000);
+    npc.ref = create(EntityRefSchema, { entityId: 9n, kind: EntityKind.NPC });
+    npc.npcId = "npc_fx_merchant";
+    npc.hp = 0n;
+    npc.hpMax = 0n;
+    store.applyEnvelope(snapshotEnvelope(100, [npc, appearance(8n)]), 0);
+    expect(store.get().entities.get(9n)).toMatchObject({ kind: EntityKind.NPC, npcId: "npc_fx_merchant", hp: 0, hpMax: 0 });
+    expect(store.get().entities.get(8n)?.npcId).toBe("");
   });
 });
 

@@ -119,11 +119,11 @@ export interface WorldEntitiesDeps {
   readonly landmarkArt?: { readonly markers: readonly BakedMarker[]; readonly loader: Pick<AssetLoader<HTMLImageElement>, "get"> };
 }
 
-const kindOf = (k: EntityKind): "player" | "monster" | "dummy" =>
-  k === EntityKind.PLAYER ? "player" : k === EntityKind.DUMMY ? "dummy" : "monster";
+const KIND: Readonly<Partial<Record<EntityKind, "player" | "dummy" | "npc">>> = { [EntityKind.PLAYER]: "player", [EntityKind.DUMMY]: "dummy", [EntityKind.NPC]: "npc" };
+const kindOf = (k: EntityKind): "player" | "monster" | "dummy" | "npc" => KIND[k] ?? "monster";
 
 const nameOf = (e: WorldEntity): string =>
-  resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind) });
+  resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind), npcId: e.npcId });
 
 const place = (node: Container, x: number, y: number): ScreenPt => {
   const p = worldToScreen({ x, y });
@@ -215,6 +215,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       anims.forget(e.id);
       v.actor.setLayers(layersFor(e));
       v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
+      // 服务 NPC 头顶带服务标记（P2-C14），一眼看出能点开服务。
+      v.actor.setServiceMark(e.kind === EntityKind.NPC);
       v.actor.setVisible(true);
     },
     leave: (v) => v.actor.setVisible(false),
@@ -274,7 +276,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (e.kind === EntityKind.PLAYER) players.add(id);
       view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       const isPlayer = e.kind === EntityKind.PLAYER;
-      const shown = overheadShown({ isPlayer, isSelf: false, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax });
+      const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax });
       view.actor.setOverheadVisible(shown);
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);

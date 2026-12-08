@@ -21,3 +21,9 @@ describe("头顶名字条显示规则", () => {
     expect(overheadShown({ ...monster, isSelf: true })).toBe(true);
   });
 });
+
+describe("NPC 名字（P2-C14）", () => {
+  it("NPC 名字总显示（没有血条），玩家一眼看出是 NPC", () => {
+    expect(overheadShown({ isPlayer: false, isSelf: false, isNpc: true, selected: false, hovered: false, hp: 0, hpMax: 0 })).toBe(true);
+  });
+});

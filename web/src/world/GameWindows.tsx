@@ -8,6 +8,7 @@ import type { DeviceSettingsStore } from "../app/panels/settings/settings-store"
 import { windowOrigin, type WindowId } from "../app/panels/window-layout";
 import { AssetWindows } from "./AssetWindows";
 import { ASSET_WINDOW_FLAGS, isAssetWindow, keyedPanels, type AssetWindowFlags } from "./asset-windows";
+import type { NpcWindows } from "./npc/use-npc-windows";
 import type { BakedMap } from "./predict";
 import type { WorldAssets } from "./world-assets";
 
@@ -76,11 +77,13 @@ export interface GameWindowsProps {
   readonly accountLocal: DeviceSettingsStore;
   /** 资产会话（真实连接才有；模拟源没有，资产窗口不挂载）。 */
   readonly assets: WorldAssets | null;
+  /** 从 NPC 打开的仓库与商店（P2-C14）。 */
+  readonly npc: NpcWindows;
 }
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, device, accountLocal, assets }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, device, accountLocal, assets, npc }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
@@ -88,7 +91,7 @@ export function GameWindows({ state, bake, shape, readSelf, device, accountLocal
       <Suspense fallback={null}>
         {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} initial={at("map")} onClose={() => state.close("map")} /> : null}
         {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
-        {assets !== null ? <AssetWindows state={state} assets={assets} at={at} /> : null}
+        {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} /> : null}
       </Suspense>
     </div>
   );

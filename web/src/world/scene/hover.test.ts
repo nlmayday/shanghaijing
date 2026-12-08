@@ -16,3 +16,9 @@ describe("悬停与选中标记", () => {
     expect(hoverColorKey("player")).toBe("hover-player");
   });
 });
+
+describe("NPC 悬停（P2-C14）", () => {
+  it("NPC 用自己的颜色（--world-npc），不与怪物、玩家混淆", () => {
+    expect(hoverColorKey("npc")).toBe("npc");
+  });
+});

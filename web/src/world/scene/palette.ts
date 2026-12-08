@@ -38,6 +38,7 @@ export const PALETTE_KEYS = [
   "water-light",
   "ripple",
   "hover-player",
+  "npc",
   "fx-sword",
   "veil",
 ] as const;

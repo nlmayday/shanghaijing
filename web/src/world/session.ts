@@ -50,6 +50,8 @@ import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
+import { createNpcSession } from "./npc/npc-session";
+import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
 import { createPerfSampler } from "../telemetry/perf";
 import telemetryConfig from "../telemetry/telemetry-config.json";
 
@@ -75,6 +77,8 @@ export interface SessionHooks {
   readonly onCombatChange: (state: CombatInputState) => void;
   /** Esc 没有目标可取消时（总指挥 2026-12-02：由世界页关窗口或开系统菜单）。 */
   readonly onEscape?: () => void;
+  /** NPC 交互状态变化（P2-C14：打开服务菜单、走过去、显示错误）。 */
+  readonly onNpcChange?: (phase: NpcPhase) => void;
 }
 
 export interface SessionDeps {
@@ -130,6 +134,8 @@ export interface WorldSession {
   /** 鼠标悬停的实体（输入层按鼠标移动点选后调用，P1 v0.1）；null 清除。选中标记强于悬停标记。 */
   setHovered(id: bigint | null): void;
   setZonesVisible(visible: boolean): void;
+  /** 点 NPC 打开服务菜单的交互（P2-C14）。 */
+  readonly npc: NpcInteraction;
   /** 设置里的设备项（P2-C11 世界接线）：由设置订阅推过来，即时生效。 */
   readonly display: WorldDisplayTarget;
   /** 设置里的操作项（左键点地移动、选中后自动普攻），由世界页按账号项存储推过来。 */
@@ -169,7 +175,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     now,
     notify: hooks.onNotice,
     onCombatChange: hooks.onCombatChange,
+    onWalkEnd: () => npcSession.interaction.walkEnded(),
   });
+  const npcSession = createNpcSession({ feed, walkTo: (p) => controller.walkTo(p), onChange: (p) => hooks.onNpcChange?.(p) });
+  const npc = npcSession.interaction;
   const entities = createWorldEntities({
     map,
     store: feed.store,
@@ -267,7 +276,16 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       skillKey: (index, pointer) => {
         if (castSkillAt(index, pointer)) armedIndex = index;
       },
-      clickEntity: (id) => controller.combat.clickEntity(id),
+      // 点 NPC 走服务交互（停下追击，不选为目标）；点别的实体取消在途的 NPC 交互（P2-C14）。
+      clickEntity: (id) => {
+        if (npcSession.isNpc(id)) {
+          controller.combat.directMove();
+          npc.click(id);
+          return;
+        }
+        npc.cancel();
+        controller.combat.clickEntity(id);
+      },
       attackKey: () => controller.combat.attackKey(),
       clickMove: () => clickMove,
       cycleKeys: combatConfig.cycleKeys,
@@ -276,7 +294,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         if (!controller.combat.cancelTarget()) hooks.onEscape?.();
       },
       cancelKeys: combatConfig.cancelKeys,
-      directMove: () => controller.combat.directMove(),
+      directMove: () => {
+        npc.cancel();
+        controller.combat.directMove();
+      },
       // 右键放“当前技能”：最近一次用快捷键放过的技能位，默认第一个门派技能（P1-C18）。
       rightCast: (pointer) => void castSkillAt(armedIndex, pointer),
       // 悬停：鼠标变手形，脚下画悬停圈（选中圈更强）。
@@ -376,6 +397,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     const dt = scene.app.ticker.deltaMS;
     perf.frame(dt, t);
     controller.frame(dt, t);
+    npc.tick();
     const state = feed.store.get();
     if (!mismatchReported && state.phase === "ready" && state.mapContentHash !== bake.contentHash) {
       mismatchReported = true;
@@ -419,6 +441,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     unitCount: () => entities.visibleCount(),
     setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
+    npc,
     display,
     controls,
     corrections: () => controller.corrections(),
@@ -437,6 +460,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       lootLayer?.destroy();
       aimLayer.destroy();
       controller.destroy();
+      npcSession.dispose();
       scene.app.ticker.remove(frame);
       scene.destroy();
     },
