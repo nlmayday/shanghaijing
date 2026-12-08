@@ -46,6 +46,7 @@ type app struct {
 	gm      *gmapi.DebugServer
 	tracked *trackedSessions
 	health  *health
+	assets  *assetKernel
 }
 
 // laterDownlink breaks the gateway / world cycle: the world is built with
@@ -138,6 +139,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	// Every behaviour and handler key this phase can reach must be
 	// registered (P1-A17 follow-up ⑥, wired by P1-F02).
 	if err := cast.CheckRegistryCreatable(a.p.snap, reg); err != nil {
+		return err
+	}
+	if a.assets, err = newAssetKernel(a.p, st.pool, a.clk, ids, a.sink, a.log); err != nil {
 		return err
 	}
 	dl := &laterDownlink{}

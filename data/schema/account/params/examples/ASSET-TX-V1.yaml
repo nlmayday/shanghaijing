@@ -1,0 +1,25 @@
+# 合法样例（P2-B04）：结构示范，取值不是正式数据（正式参数行在 data/config/account/params/）。
+param_set: ASSET-TX-V1
+sources: [05_technology/01§4.1]
+meta:
+  id: asset-tx-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.param.asset_tx_v1.name
+  owner_role: system_design
+  effective_at: "2026-12-08T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  asset_tx.commit_timeout_ms: {type: _ms, value: 3000}
+  asset_tx.result_retain_ms: {type: _ms, value: 86400000}
+  asset_tx.commit_workers_count: {type: _count, value: 4}
+  asset_tx.commit_queue_count: {type: _count, value: 256}
+  asset_tx.unknown_query_attempts_count: {type: _count, value: 2}
+  asset_tx.unknown_query_backoff_ms: {type: _ms, value: 200}
+  asset_tx.cleanup_interval_ms: {type: _ms, value: 60000}
+  asset_tx.cleanup_batch_count: {type: _count, value: 100}

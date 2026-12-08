@@ -24,6 +24,10 @@ const (
 	// ExtraBasicTiming: a basic attack's windup plus recovery fits in its
 	// attack interval (P1-S07, DEC-2026-148②).
 	ExtraBasicTiming = "CFG-X-BASIC-TIMING"
+	// ExtraAssetTx: the asset transaction parameters agree with each other
+	// and resolve an unknown commit before the client's request timeout
+	// (P2-B04, DEC-2026-168①).
+	ExtraAssetTx = "CFG-X-ASSET-TX"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -140,6 +144,8 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Run: checkMapRefs, Requires: requireMaps, Extra: true},
 		{ID: ExtraNetTimeouts, Title: "网络参数：请求超时 net.request_timeout_ms 小于断线判定 net.disconnect_timeout_ms（DEC-2026-116）",
 			Level: LevelBlocking, Domains: []string{"world"}, Run: checkNetTimeouts, Extra: true},
+		{ID: ExtraAssetTx, Title: "资产事务参数：结果保留期长于提交超时；提交超时加未知结果的查询重试在客户端请求超时 net.request_timeout_ms 之内（P2-B04，DEC-2026-168①）",
+			Level: LevelBlocking, Domains: []string{"account", "world"}, Run: checkAssetTx, Extra: true},
 		{ID: ExtraBasicTiming, Title: "普攻起手：门派普攻的提交时刻加后摇不超过普攻间隔下限，怪物技能不超过其阶层攻击间隔（DEC-2026-148②）",
 			Level: LevelBlocking, Domains: []string{"skill", "monster"}, Run: checkBasicTiming, Extra: true},
 	}

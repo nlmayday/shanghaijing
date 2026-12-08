@@ -107,6 +107,7 @@ func (a *app) run(ctx context.Context, worldUp *atomic.Bool, s servers, ready fu
 		close(w.done)
 	}()
 	go a.gm.Run(worldCtx, gmSweepInterval)
+	go a.assets.cleaner.Run(worldCtx)
 	errs := make(chan error, 2)
 	go func() { errs <- s.game.Serve(s.gameLn) }()
 	go func() { errs <- s.gm.Serve(s.gmLn) }()

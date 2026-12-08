@@ -1,0 +1,45 @@
+# ASSET-TX-V1：资产事务执行器与地图循环资产网关的工程参数（P2-B03、P2-B04；05_technology/01§4.1、05_technology/02§1.1、§2）。
+# 不是玩法数值，直接取用，不经公式，无结算取整。全部键必填，代码不写默认值（缺键拒绝加载、执行器拒绝启动）。
+# 与 WORLD-NET-V1 的跨参数集约束由 data-check CFG-X-ASSET-TX 检查（JSON Schema 不能比较两个键）：
+#   result_retain_ms > commit_timeout_ms；commit_timeout_ms + unknown_query_attempts_count × unknown_query_backoff_ms < net.request_timeout_ms。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [05_technology/01§4.1, 05_technology/02§1.1, 00_governance/03 DEC-2026-168]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [asset_tx.commit_timeout_ms, asset_tx.result_retain_ms, asset_tx.commit_workers_count,
+      asset_tx.commit_queue_count, asset_tx.unknown_query_attempts_count, asset_tx.unknown_query_backoff_ms,
+      asset_tx.cleanup_interval_ms, asset_tx.cleanup_batch_count]
+    properties:
+      # 资产事务提交超时（§4.1 原值）；超时按 05_technology/02§1.1 失败处理 2 查询结果。
+      asset_tx.commit_timeout_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      # 结果保留期：asset_requests、account_asset_requests 的 retain_until = 提交时刻 + 本值（DEC-2026-168①，ISS-245）；
+      # 过期结果由清理任务删除。
+      asset_tx.result_retain_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      # 提交工作池的并发数与排队上限（条）。占位，设计未给；压测后经变更单调整。
+      asset_tx.commit_workers_count:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        properties: {value: {minimum: 1}}
+      asset_tx.commit_queue_count:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        properties: {value: {minimum: 1}}
+      # 提交结果未知（UNKNOWN）后按 request_id 查询的次数（可为 0）与间隔。占位，设计未给。
+      asset_tx.unknown_query_attempts_count:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        properties: {value: {minimum: 0}}
+      asset_tx.unknown_query_backoff_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      # 过期结果清理：运行间隔与每批删除的行数。占位，设计未给。
+      asset_tx.cleanup_interval_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      asset_tx.cleanup_batch_count:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        properties: {value: {minimum: 1}}
