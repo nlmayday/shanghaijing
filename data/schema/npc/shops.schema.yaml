@@ -19,6 +19,9 @@ properties:
     items: {enum: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER]}
   permission: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   error_text: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  # 本阶段是否开放（P2-D06；24§1“NPC 存在不等于功能开放”）：缺省 true；市场、炼器、兽魂维修等本阶段未实现的服务写 false，
+  # 客户端不显示入口、服务端回“未开放”。
+  open: {type: boolean}
   purchase_undo_window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # P2-B12（ISS-280⑤，总指挥 2026-12-09）：TRANSPORT 服务列出它提供的传送路线，目的地列表按此顺序；
   # TRANSPORT 必填且非空、其他类型不得有，不回退成“列出全部路线”。

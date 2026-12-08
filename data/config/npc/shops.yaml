@@ -1,8 +1,9 @@
-# NPC 服务（CFG-NPC，24§11 的 npc_service）。P2-A17 只放空表：打开服务与资产命令的 NPC 前置检查
-# 读本表的 distance 与 state_requirements，代码不写距离。
-# 正式数据由 P2-D06 录入；测试夹具在 server/internal/world/npc/testdata/fixture.yaml。
+# NPC 服务（CFG-NPC，24§11 的 npc_service）。P2-D06 录入青丘驿 6 名 NPC 的服务。
+# distance 3 米：15§8“NPC 交互距离默认 3m”。state_requirements：24§1 资产界面在战斗中、读条、地图迁移、事务未完成时不能打开（加 ALIVE，
+# P2-S04 前置检查清单）；传送按 24§6.2 禁止战斗与迁移，扣费与转移同一事务；任务只要求存活（占位，待设计）。permission ALL 占位，待设计。
+# open: false 是本阶段未开放（市场、炼器、兽魂维修，P2-D06）。24§4 的“帮助、本命试用入口、本命选择、图鉴、路线说明”没有对应服务类型，未录（见 ISSUES）。
 table: shops
-sources: [02_requirements/24§1, 02_requirements/24§11]
+sources: [02_requirements/24§1, 02_requirements/24§4, 02_requirements/24§6.2, 02_requirements/15§8]
 defaults:
   schema_version: 1
   content_version: 1
@@ -13,5 +14,15 @@ defaults:
   environment_scope: [dev, test, staging, production]
   server_scope: [all]
   tags: []
-  change_id: CHG-P2-A17
-rows: []
+  change_id: CHG-P2-D06
+rows:
+- {id: svc_qh_01_quest, display_name_key: loc.npc.svc.svc_qh_01_quest, service_id: svc_qh_01_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qh_01_quest}
+- {id: svc_qh_02_soul_repair, display_name_key: loc.npc.svc.svc_qh_02_soul_repair, service_id: svc_qh_02_soul_repair, type: SOUL_REPAIR, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_02_soul_repair, open: false}
+- {id: svc_qh_03_shop, display_name_key: loc.npc.svc.svc_qh_03_shop, service_id: svc_qh_03_shop, type: SHOP, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_03_shop, purchase_undo_window_ms_ref: "param:NPC-SHOP-V1/undo_window_ms"}
+- {id: svc_qh_05_quest, display_name_key: loc.npc.svc.svc_qh_05_quest, service_id: svc_qh_05_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qh_05_quest}
+- {id: svc_qh_05_transport, display_name_key: loc.npc.svc.svc_qh_05_transport, service_id: svc_qh_05_transport, type: TRANSPORT, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_05_transport}
+- {id: svc_qh_06_warehouse, display_name_key: loc.npc.svc.svc_qh_06_warehouse, service_id: svc_qh_06_warehouse, type: WAREHOUSE, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_06_warehouse}
+- {id: svc_qh_06_market, display_name_key: loc.npc.svc.svc_qh_06_market, service_id: svc_qh_06_market, type: MARKET, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_06_market, open: false}
+- {id: svc_qh_06_buyback, display_name_key: loc.npc.svc.svc_qh_06_buyback, service_id: svc_qh_06_buyback, type: BUYBACK, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_06_buyback}
+- {id: svc_qh_07_forge, display_name_key: loc.npc.svc.svc_qh_07_forge, service_id: svc_qh_07_forge, type: FORGE, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_07_forge, open: false}
+- {id: svc_qh_07_shop, display_name_key: loc.npc.svc.svc_qh_07_shop, service_id: svc_qh_07_shop, type: SHOP, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_07_shop, purchase_undo_window_ms_ref: "param:NPC-SHOP-V1/undo_window_ms"}

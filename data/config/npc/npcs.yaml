@@ -1,8 +1,8 @@
-# NPC 定义（CFG-NPC，24§11 的 npc_definition）。P2-A17 只放空表：服务端按本表在地图加载时刷出 NPC，
-# 站位是该图 markers 里 marker_type=NPC 的点位（stand_marker_id），服务引用 npc/shops。
-# 正式数据由 P2-D06 录入（青丘驿 6 名 NPC 等）；测试夹具在 server/internal/world/npc/testdata/fixture.yaml。
+# NPC 定义（CFG-NPC，24§11 的 npc_definition）。P2-D06 录入青丘驿 6 名服务 NPC（24§4：陆沉舟、白砚、顾长林、程鹤、程掌柜、祁小锤）。
+# 站位是 w01 地图源 markers 里 marker_type=NPC 的点位（<npc_id>_stand），坐标取 03_content/10§3.1，不写在这里。
+# faction NEUTRAL、risk_state SAFE：设计没有取值清单，占位，待设计。visual_id：目前清单里只有半身立绘（BUST），没有世界小人图，先用它占位。
 table: npcs
-sources: [02_requirements/24§4, 02_requirements/24§11]
+sources: [02_requirements/24§4, 02_requirements/24§11, 03_content/10§3.1]
 defaults:
   schema_version: 1
   content_version: 1
@@ -13,5 +13,11 @@ defaults:
   environment_scope: [dev, test, staging, production]
   server_scope: [all]
   tags: []
-  change_id: CHG-P2-A17
-rows: []
+  change_id: CHG-P2-D06
+rows:
+- {id: npc_qh_01, display_name_key: loc.npc.npc_qh_01.name, npc_id: npc_qh_01, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_01_stand, faction: NEUTRAL, service_ids: [svc_qh_01_quest], risk_state: SAFE, visual_id: CHR_NPC_QH01_BUST_V001}
+- {id: npc_qh_02, display_name_key: loc.npc.npc_qh_02.name, npc_id: npc_qh_02, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_02_stand, faction: NEUTRAL, service_ids: [svc_qh_02_soul_repair], risk_state: SAFE, visual_id: CHR_NPC_QH02_BUST_V001}
+- {id: npc_qh_03, display_name_key: loc.npc.npc_qh_03.name, npc_id: npc_qh_03, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_03_stand, faction: NEUTRAL, service_ids: [svc_qh_03_shop], risk_state: SAFE, visual_id: CHR_NPC_QH03_BUST_V001}
+- {id: npc_qh_05, display_name_key: loc.npc.npc_qh_05.name, npc_id: npc_qh_05, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_05_stand, faction: NEUTRAL, service_ids: [svc_qh_05_quest, svc_qh_05_transport], risk_state: SAFE, visual_id: CHR_NPC_QH05_BUST_V001}
+- {id: npc_qh_06, display_name_key: loc.npc.npc_qh_06.name, npc_id: npc_qh_06, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_06_stand, faction: NEUTRAL, service_ids: [svc_qh_06_warehouse, svc_qh_06_market, svc_qh_06_buyback], risk_state: SAFE, visual_id: CHR_NPC_QH06_BUST_V001}
+- {id: npc_qh_07, display_name_key: loc.npc.npc_qh_07.name, npc_id: npc_qh_07, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_07_stand, faction: NEUTRAL, service_ids: [svc_qh_07_forge, svc_qh_07_shop], risk_state: SAFE, visual_id: CHR_NPC_QH07_BUST_V001}

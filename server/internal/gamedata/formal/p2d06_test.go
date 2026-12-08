@@ -1,0 +1,283 @@
+package formal
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+)
+
+// P2-D06 (Qingqiu post part): the six service NPCs of 青丘驿, their services and
+// shop offers. Expected values: 02_requirements/24 §2 (regional multiplier),
+// §3 (goods), §4 (service table), §8.1 (undo window); 15 §8 (default NPC
+// interaction distance 3 m); 03_content/10 §3.1 (stand positions).
+
+type qhNPC struct {
+	id       string
+	stand    [2]float64 // 03_content/10 §3.1, metres
+	services []qhService
+	source   string
+}
+
+type qhService struct {
+	id   string
+	kind string
+	open bool
+}
+
+func qhNPCs() []qhNPC {
+	return []qhNPC{
+		// 任务、帮助、本命试用入口：只有“任务”有服务类型；帮助与本命试用见 ISSUES 登记项。
+		{"npc_qh_01", [2]float64{25, 30}, []qhService{{"svc_qh_01_quest", "QUEST", true}}, "24§4 NPC-QH-01"},
+		// 本命选择、兽魂维修、图鉴：兽魂维修本阶段未开放。
+		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false}}, "24§4 NPC-QH-02"},
+		{"npc_qh_03", [2]float64{39, 27}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03"},
+		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}, {"svc_qh_05_transport", "TRANSPORT", true}}, "24§4 NPC-QH-05"},
+		{"npc_qh_06", [2]float64{26, 21}, []qhService{
+			{"svc_qh_06_warehouse", "WAREHOUSE", true}, {"svc_qh_06_market", "MARKET", false}, {"svc_qh_06_buyback", "BUYBACK", true}}, "24§4 NPC-QH-06"},
+		{"npc_qh_07", [2]float64{37, 20}, []qhService{{"svc_qh_07_forge", "FORGE", false}, {"svc_qh_07_shop", "SHOP", true}}, "24§4 NPC-QH-07"},
+	}
+}
+
+func TestP2D06QingqiuNPCsExist(t *testing.T) {
+	rows := byKey(t, table(t, "npc/npcs"), "id")
+	wants := qhNPCs()
+	if len(rows) != len(wants) {
+		t.Errorf("%d NPCs, want %d", len(rows), len(wants))
+	}
+	for _, w := range wants {
+		r, ok := rows[w.id]
+		if !ok {
+			t.Errorf("NPC %s missing (%s)", w.id, w.source)
+			continue
+		}
+		if str(r["npc_id"]) != w.id || str(r["map_id"]) != "w01" || str(r["region"]) != "qingqiu" {
+			t.Errorf("%s: npc_id/map/region %s/%s/%s", w.id, str(r["npc_id"]), str(r["map_id"]), str(r["region"]))
+		}
+		if str(r["stand_marker_id"]) != w.id+"_stand" {
+			t.Errorf("%s: stand_marker_id %q", w.id, str(r["stand_marker_id"]))
+		}
+		var ids []string
+		for _, s := range w.services {
+			ids = append(ids, s.id)
+		}
+		if got := strs(r["service_ids"]); !slices.Equal(got, ids) {
+			t.Errorf("%s: service_ids %v, want %v (%s)", w.id, got, ids, w.source)
+		}
+		if str(r["display_name_key"]) != "loc.npc."+w.id+".name" {
+			t.Errorf("%s: display_name_key %q", w.id, str(r["display_name_key"]))
+		}
+		if str(r["visual_id"]) == "" {
+			t.Errorf("%s: visual_id empty", w.id)
+		}
+	}
+}
+
+func TestP2D06QingqiuServices(t *testing.T) {
+	services := byKey(t, table(t, "npc/shops"), "id")
+	total := 0
+	for _, n := range qhNPCs() {
+		for _, w := range n.services {
+			total++
+			r, ok := services[w.id]
+			if !ok {
+				t.Errorf("service %s missing (%s)", w.id, n.source)
+				continue
+			}
+			if str(r["service_id"]) != w.id || str(r["type"]) != w.kind {
+				t.Errorf("%s: service_id/type %s/%s, want %s", w.id, str(r["service_id"]), str(r["type"]), w.kind)
+			}
+			// 15§8: default interaction distance 3 m, same for every service.
+			if got := milli(t, r["distance"]); got != 3000 {
+				t.Errorf("%s: distance %d mm, want 3000 (15§8)", w.id, got)
+			}
+			open := true
+			if v, has := r["open"]; has {
+				open, _ = v.(bool)
+			}
+			if open != w.open {
+				t.Errorf("%s: open=%v, want %v (market, forge, soul repair are not open in P2)", w.id, open, w.open)
+			}
+			// 24§1: asset interfaces cannot be opened in combat, while channeling,
+			// during a map transfer or with an open asset transaction.
+			if w.kind != "QUEST" {
+				for _, s := range []string{"OUT_OF_COMBAT", "NOT_CHANNELING", "NOT_MAP_TRANSFER", "NO_OPEN_ASSET_TRANSACTION"} {
+					if w.kind == "TRANSPORT" && s != "OUT_OF_COMBAT" && s != "NOT_MAP_TRANSFER" {
+						continue // 24§6.2 forbids combat and migration; fee and move are one transaction
+					}
+					if !slices.Contains(strs(r["state_requirements"]), s) {
+						t.Errorf("%s: state_requirements lacks %s (24§1)", w.id, s)
+					}
+				}
+			}
+			if !slices.Contains(strs(r["state_requirements"]), "ALIVE") {
+				t.Errorf("%s: state_requirements lacks ALIVE", w.id)
+			}
+			if w.kind == "SHOP" {
+				if got := paramNum(t, r["purchase_undo_window_ms_ref"]); got != 5*60*1000 {
+					t.Errorf("%s: undo window %d ms, want 300000 (24§8.1)", w.id, got)
+				}
+			}
+		}
+	}
+	if len(services) != total {
+		t.Errorf("%d services, want %d (every service belongs to one of the six NPCs)", len(services), total)
+	}
+}
+
+// 24§2 + §3: goods sold in 青丘驿 (regional multiplier 1.00).
+func TestP2D06QingqiuOffers(t *testing.T) {
+	type want struct {
+		offer, shop, item, rSource string
+		base, limit                int64
+		tier                       int64 // 0 = region priced
+	}
+	wants := []want{
+		{"offer_qh_hp_t1", "svc_qh_03_shop", "item_hp_potion_t1", "ITEM_REALM_TIER", 10, 30, 1},
+		{"offer_qh_mp_t1", "svc_qh_03_shop", "item_mp_potion_t1", "ITEM_REALM_TIER", 10, 30, 1},
+		{"offer_qh_return", "svc_qh_03_shop", "item_return_talisman", "SHOP_REGION", 25, 10, 0},
+		{"offer_qh_flare", "svc_qh_03_shop", "item_help_flare", "SHOP_REGION", 15, 10, 0},
+		{"offer_qh_ref_lq", "svc_qh_07_shop", "mat_ref_lq", "SHOP_REGION", 25, 5, 0},
+	}
+	rows := byKey(t, table(t, "npc/offers"), "id")
+	if len(rows) != len(wants) {
+		t.Errorf("%d offers, want %d", len(rows), len(wants))
+	}
+	for _, w := range wants {
+		r, ok := rows[w.offer]
+		if !ok {
+			t.Errorf("offer %s missing", w.offer)
+			continue
+		}
+		if str(r["shop_id"]) != w.shop || str(r["item_id"]) != w.item || str(r["r_source"]) != w.rSource {
+			t.Errorf("%s: shop/item/r_source %s/%s/%s", w.offer, str(r["shop_id"]), str(r["item_id"]), str(r["r_source"]))
+		}
+		if ival(t, r["base_price"]) != w.base || str(r["currency"]) != "SPIRIT_STONE" {
+			t.Errorf("%s: price %v %s, want %d SPIRIT_STONE", w.offer, r["base_price"], str(r["currency"]), w.base)
+		}
+		if ival(t, r["limit"]) != w.limit || str(r["limit_scope"]) != "CHARACTER" || str(r["reset"]) != "BUSINESS_DAY" {
+			t.Errorf("%s: limit %v/%s/%s, want %d per character per business day", w.offer, r["limit"], str(r["limit_scope"]), str(r["reset"]), w.limit)
+		}
+		if str(r["binding"]) != "CHARACTER_ON_PURCHASE" || r["buyback_eligible"] != false {
+			t.Errorf("%s: binding %s buyback %v", w.offer, str(r["binding"]), r["buyback_eligible"])
+		}
+		if w.tier != 0 {
+			// Only tier 1 up to the region's own realm (炼气 = tier 1).
+			if ival(t, r["realm_tier"]) != w.tier || ival(t, r["max_realm_tier"]) != 1 {
+				t.Errorf("%s: realm tier %v..%v, want %d..1", w.offer, r["realm_tier"], r["max_realm_tier"], w.tier)
+			}
+		}
+		// 24§2: ceil(base × 1.00).
+		if got := int64(math.Ceil(float64(w.base) * 1.0)); got != w.base {
+			t.Errorf("%s: regional price %d", w.offer, got)
+		}
+	}
+}
+
+// 24§3.1/§7.2: the potion shop sells nothing above tier 1 and only the 青石砂
+// refine supplement of this region; no offer sits on a non-shop service.
+func TestP2D06OffersOnShopServicesOnly(t *testing.T) {
+	services := byKey(t, table(t, "npc/shops"), "id")
+	for _, o := range table(t, "npc/offers") {
+		s, ok := services[str(o["shop_id"])]
+		if !ok || str(s["type"]) != "SHOP" {
+			t.Errorf("offer %s: shop %s is not a SHOP service", str(o["id"]), str(o["shop_id"]))
+		}
+		if str(o["item_id"]) == "mat_ref_zj" {
+			t.Errorf("offer %s sells 玄水铁 in 青丘驿 (24§3.2: only this region's material)", str(o["id"]))
+		}
+	}
+}
+
+// 03_content/10§3.1: stand markers on the w01 source: exact coordinates inside
+// the camp safe zone, outside every blocker, and not on top of each other.
+func TestP2D06QingqiuStandMarkers(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join(repoData, "maps", "w01", "map.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := yamlx.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := obj(doc)
+	markers := map[string]map[string]any{}
+	for _, e := range list(m["markers"]) {
+		r := obj(e)
+		markers[str(r["id"])] = r
+	}
+	coord := func(v any) float64 {
+		switch x := v.(type) {
+		case int64:
+			return float64(x)
+		case yamlx.Decimal:
+			f, err := strconv.ParseFloat(string(x), 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return f
+		}
+		t.Fatalf("not a number: %#v", v)
+		return 0
+	}
+	safe := obj(obj(list(m["safe_zones"])[0])["circle"])
+	cx, cy, cr := coord(safe["x_m"]), coord(safe["y_m"]), coord(safe["radius_m"])
+	var pts [][2]float64
+	for _, n := range qhNPCs() {
+		r, ok := markers[n.id+"_stand"]
+		if !ok {
+			t.Errorf("marker %s_stand missing", n.id)
+			continue
+		}
+		if str(r["marker_type"]) != "NPC" || r["enabled"] == false {
+			t.Errorf("%s_stand: type %s enabled %v", n.id, str(r["marker_type"]), r["enabled"])
+		}
+		p := [2]float64{coord(r["x_m"]), coord(r["y_m"])}
+		if p != n.stand {
+			t.Errorf("%s_stand at %v, want %v (03_content/10§3.1)", n.id, p, n.stand)
+		}
+		if math.Hypot(p[0]-cx, p[1]-cy) > cr {
+			t.Errorf("%s_stand %v outside the camp safe zone", n.id, p)
+		}
+		for _, b := range list(m["blockers"]) {
+			if inPolygon(t, p, obj(b)["polygon"], coord) {
+				t.Errorf("%s_stand %v inside blocker %s", n.id, p, str(obj(b)["id"]))
+			}
+		}
+		pts = append(pts, p)
+	}
+	for i := range pts {
+		for j := i + 1; j < len(pts); j++ {
+			if d := math.Hypot(pts[i][0]-pts[j][0], pts[i][1]-pts[j][1]); d < 2 {
+				t.Errorf("stand points %v and %v only %.2f m apart", pts[i], pts[j], d)
+			}
+		}
+	}
+}
+
+func inPolygon(t *testing.T, p [2]float64, poly any, coord func(any) float64) bool {
+	t.Helper()
+	var v [][2]float64
+	for _, e := range list(poly) {
+		xy := list(e)
+		if len(xy) != 2 {
+			t.Fatalf("bad vertex %v", e)
+		}
+		v = append(v, [2]float64{coord(xy[0]), coord(xy[1])})
+	}
+	in := false
+	for i, j := 0, len(v)-1; i < len(v); j, i = i, i+1 {
+		if (v[i][1] > p[1]) != (v[j][1] > p[1]) &&
+			p[0] < (v[j][0]-v[i][0])*(p[1]-v[i][1])/(v[j][1]-v[i][1])+v[i][0] {
+			in = !in
+		}
+	}
+	return in
+}
+
+var _ = fmt.Sprintf

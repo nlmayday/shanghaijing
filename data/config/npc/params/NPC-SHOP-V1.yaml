@@ -1,0 +1,18 @@
+# 商店参数集。P2-D06：误购撤销窗口（24§8.1：购买后 5 分钟内原价撤销一次）。
+param_set: NPC-SHOP-V1
+sources: [02_requirements/24§8.1]
+meta:
+  id: npc-shop-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.npc_shop_v1.name
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D06
+params:
+  undo_window_ms: {type: _ms, value: 300000}
