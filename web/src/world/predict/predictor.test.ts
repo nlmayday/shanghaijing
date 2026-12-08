@@ -77,6 +77,43 @@ describe("按权威移速预测", () => {
     expect(sent[sent.length - 1]).toMatchObject({ kind: "stop" });
   });
 
+  // 2026-12-08 DRIFT 排查（后端结论之外的客户端一点）：松键又在发送间隔内按回同一方向时，停步会被合并掉、服务端不知道，
+  // 服务端一直在走；客户端那几毫秒若本地停了，就每次落后一点。停步还没发出时本地照常按原方向走，与服务端一致。
+  it("停步还没发出就又按回同一方向：不发停步，本地位置与一直在走完全一样", () => {
+    const tickTo = (q: ReturnType<typeof setup>["p"], from: number, to: number): void => {
+      for (let t = from + 10; t <= to; t += 10) q.tick(10, t);
+    };
+    const a = setup({ xMm: 1000, yMm: 7000 });
+    a.p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    tickTo(a.p, 0, 20);
+    a.p.apply({ kind: "stop" }, 20);
+    tickTo(a.p, 20, 40);
+    a.p.apply({ kind: "direction", dx: 1, dy: 0 }, 40);
+    tickTo(a.p, 40, 1000);
+    const b = setup({ xMm: 1000, yMm: 7000 });
+    b.p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    tickTo(b.p, 0, 1000);
+    expect(a.sent.filter((m) => m.kind === "stop")).toEqual([]);
+    expect(a.p.view(1000).position).toEqual(b.p.view(1000).position);
+  });
+
+  it("停步真的发出后才停：发出之前按原方向走，发出之后不再移动", () => {
+    const { p, sent } = setup({ xMm: 1000, yMm: 7000 });
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    for (let t = 10; t <= 20; t += 10) p.tick(10, t);
+    p.apply({ kind: "stop" }, 20);
+    let stoppedAt: number | null = null;
+    for (let t = 30; t <= 300; t += 10) {
+      const before = sent.length;
+      p.tick(10, t);
+      if (stoppedAt === null && sent.slice(before).some((m) => m.kind === "stop")) stoppedAt = p.view(t).position.xMm;
+    }
+    expect(stoppedAt).not.toBeNull();
+    expect(p.view(300).position.xMm).toBe(stoppedAt);
+    // 停步最早在上一条发出后 minSendGapMs 才能发，这段时间里照原方向走了。
+    expect(stoppedAt as number).toBeGreaterThan(1000 + (SPEED * 20) / 1000);
+  });
+
   it("速度为 0（还没有属性）时不预测", () => {
     const { p, run, now } = setup();
     p.setSpeed(0);

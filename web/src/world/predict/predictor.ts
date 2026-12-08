@@ -54,6 +54,11 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   let speed = 0;
   let locked = false;
   let mode: Mode = { kind: "idle" };
+  /**
+   * 停步已记下、还没发出去时沿用的原方向（2026-12-08 DRIFT 排查）：服务端在收到停步之前一直在走，本地也照走；
+   * 停步真的发出时清掉。停步还没发出就又按了方向，停步被合并掉，两边都没停过。
+   */
+  let coast: Extract<Mode, { kind: "direction" }> | null = null;
   let seq = 0;
   let pending: number[] = [];
   let lastSendAt = Number.NEGATIVE_INFINITY;
@@ -92,6 +97,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     const reported = mm(pos);
     const facingMdeg = facing;
     reportedMoving = false;
+    coast = null;
     emit((s) => ({ kind: "stop", seq: s, facingMdeg, reported }), nowMs);
   };
 
@@ -166,6 +172,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       pos = { x: position.xMm, y: position.yMm };
       facing = facingMdeg;
       mode = { kind: "idle" };
+      coast = null;
       pending = [];
       offset = { x: 0, y: 0 };
       dirty = false;
@@ -186,9 +193,11 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       // 只记下最终状态，不在按键事件上逐条发：同一帧的多次变化在 tick 里合成一条。
       if (command.kind === "stop") {
         if (mode.kind !== "idle") dirty = true;
+        coast = mode.kind === "direction" && reportedMoving ? mode : null;
         mode = { kind: "idle" };
         return;
       }
+      coast = null;
       if (command.kind === "direction") {
         if (command.dx === 0 && command.dy === 0) return;
         const angleMdeg = angleMdegOf(command.dx, command.dy);
@@ -208,8 +217,12 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     },
     tick(dtMs, nowMs) {
       flush(nowMs);
-      if (locked || speed <= 0 || mode.kind === "idle") return;
+      if (locked || speed <= 0) return;
       const dist = (speed * Math.min(dtMs, config.maxStepMs)) / MS_PER_S;
+      if (mode.kind === "idle") {
+        if (coast !== null) moveTo(walkDirection(map, pos, coast.ux, coast.uy, dist));
+        return;
+      }
       if (mode.kind === "path") {
         followPath(mode, dist, nowMs);
         return;
@@ -229,6 +242,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       offset = smooth ? { x: shown.xMm - pos.x, y: shown.yMm - pos.y } : { x: 0, y: 0 };
       offsetAt = nowMs;
       applyModeEffects(c.reason);
+      if (c.reason !== CorrectionReason.DRIFT) coast = null;
       record(c, errorMm, smooth ? "smooth" : "snap", before - pending.length);
     },
     view,
