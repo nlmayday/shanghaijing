@@ -48,6 +48,7 @@ type Map struct {
 	circles        map[string]Circle
 	nameKeys       []NameKey
 	hazards        []NameKey
+	artIDs         []NameKey
 }
 
 // SlowZoneHazards lists the hazard_id of every slow zone (P2-S02), in source
@@ -64,6 +65,10 @@ type NameKey struct {
 // RespawnNameKeys lists the name_key of every respawn point that has one, in
 // source order.
 func (m *Map) RespawnNameKeys() []NameKey { return m.nameKeys }
+
+// MarkerArtIDs lists the art_id of every marker that has one, in source
+// order; NameKey.Key holds the resource ID and ID the marker ID.
+func (m *Map) MarkerArtIDs() []NameKey { return m.artIDs }
 
 // Kind returns the object kind of an ID (data/maps/README.md §2.4).
 func (m *Map) Kind(id string) (string, bool) {
@@ -180,6 +185,9 @@ func index(root map[string]any, file string) *Map {
 			}
 			if h, ok := o["hazard_id"].(string); ok && sec == "slow_zones" {
 				m.hazards = append(m.hazards, NameKey{ID: id, Path: fmt.Sprintf("/slow_zones/%d/hazard_id", i), Key: h})
+			}
+			if a, ok := o["art_id"].(string); ok && sec == "markers" {
+				m.artIDs = append(m.artIDs, NameKey{ID: id, Path: fmt.Sprintf("/markers/%d/art_id", i), Key: a})
 			}
 			if _, dup := m.kinds[id]; !dup {
 				m.kinds[id] = kindOf(sec, o)

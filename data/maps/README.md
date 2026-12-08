@@ -71,7 +71,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `respawn_points[]` | 同上，另有可选 `name_key` | 复活点。`name_key`（DEC-2026-131②，合同变更）是复活点名称的本地化键，写法同其他文案键（小写、带点，如 `loc.world.respawn.respawn_qh`）；没写时客户端回退“就近复活点”。烘焙产物原样带出（没写则没有该键）；`make data-check` 在有文案表时核对键存在（CFG-X-MAP-REFS） |
 | `spawn_circles[]` | `id`、`x_m`、`y_m`、`radius_m`、`enabled?`、`dev_only?` | 刷新池的刷怪圆。`dev_only: true` 是只在 dev/test 加载的开发练功点（引用它的刷新池必须标 `dev_only`、`environment_scope` 只含 dev/test，CFG-CHK-025）：不受营地间距规则约束，烘焙产物原样带出（没写则没有该键），客户端正式构建的小地图不画 |
 | `routes[]` | `id`、`route_type`、`points`（至少 2 个点）、`enabled?` | `route_type`：`MAIN_LOOP` 主环路、`PATROL` 巡线、`PATH` 其他路径（草案码） |
-| `markers[]` | `id`、`marker_type`、`x_m`、`y_m`、`radius_m`、`enabled?` | `marker_type`：`GATE` 区域出口、`EXTRACTION` 撤离点、`ELITE` 精英点、`BOSS_ARENA` 妖王场地、`CAVE_ENTRANCE` 洞天入口、`TRIBULATION` 渡劫台、`LANDMARK` 地标、`NPC` NPC 站位、`INTERACT` 交互点（草案码，取自 `03_content/10` 的对象类别） |
+| `markers[]` | `id`、`marker_type`、`x_m`、`y_m`、`radius_m`、`enabled?`、`art_id?` | `art_id`：可选，点位的美术资源 ID（资源 ID 写法，如地标图 `ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001`），只影响画面；`make data-check` 在有资源清单时核对它在清单里（CFG-X-MAP-REFS），`make assets` 把它收进资源包。`marker_type`：`GATE` 区域出口、`EXTRACTION` 撤离点、`ELITE` 精英点、`BOSS_ARENA` 妖王场地、`CAVE_ENTRANCE` 洞天入口、`TRIBULATION` 渡劫台、`LANDMARK` 地标、`NPC` NPC 站位、`INTERACT` 交互点（草案码，取自 `03_content/10` 的对象类别） |
 | `camera_zones[]` | `id`、`polygon` 或 `circle`、`zoom` | 第 3 节 |
 
 `enabled` 默认 `true`。写 `false` 的对象只录位置、本阶段不启用（P1-D03 的精英点、稀有巡线等），烘焙照样带出，运行时不使用。
@@ -161,7 +161,7 @@ ground:
 | `spawn_points[]`、`respawn_points[]` | `{id, x_mm, y_mm, radius_mm, rotation_deg}`；复活点源文件写了 `name_key` 时多一个 `name_key`（字符串），没写则没有 |
 | `spawn_circles[]` | `{id, x_mm, y_mm, radius_mm, enabled}` |
 | `routes[]` | `{id, route_type, enabled, points_mm: [[x, y], …]}` |
-| `markers[]` | `{id, marker_type, enabled, x_mm, y_mm, radius_mm}` |
+| `markers[]` | `{id, marker_type, enabled, x_mm, y_mm, radius_mm}`；源文件写了 `art_id` 时多一个 `art_id`（字符串），没写则没有该键 |
 | `content_hash` | 去掉 `content_hash` 键后整份产物的规范 JSON 的 SHA-256 |
 
 - 所有列表保持源文件里的顺序；`enabled` 一律写出（默认 `true`）。

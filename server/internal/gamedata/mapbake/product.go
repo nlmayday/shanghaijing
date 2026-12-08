@@ -203,6 +203,9 @@ func markersTree(m *Map) []any {
 	for _, mk := range m.Markers {
 		o := circleTree(mk.Circle)
 		o["id"], o["marker_type"], o["enabled"] = mk.ID, mk.Type, mk.Enabled
+		if mk.ArtID != "" {
+			o["art_id"] = mk.ArtID
+		}
 		out = append(out, o)
 	}
 	return out

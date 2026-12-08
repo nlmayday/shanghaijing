@@ -80,6 +80,9 @@ type Marker struct {
 	Type    string
 	Circle  Circle
 	Enabled bool
+	// ArtID is the optional art resource ID (landmark art); empty when not
+	// written, and then the product has no art_id key.
+	ArtID string
 }
 
 // Ground materials of the ground layer (DEC-2026-149); DefaultGround is the
@@ -178,7 +181,8 @@ func Parse(src []byte) (*Map, error) {
 	}
 	for _, o := range p.list(root, "markers") {
 		id := p.id(o)
-		m.Markers = append(m.Markers, Marker{ID: id, Type: p.str(o, "marker_type", id), Circle: p.circle(o, id), Enabled: enabled(o)})
+		art, _ := o["art_id"].(string) // optional; Schema checks the form
+		m.Markers = append(m.Markers, Marker{ID: id, Type: p.str(o, "marker_type", id), Circle: p.circle(o, id), Enabled: enabled(o), ArtID: art})
 	}
 	for i, o := range p.list(root, "probe_segments") {
 		at := fmt.Sprintf("probe_segments[%d]", i)

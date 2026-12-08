@@ -83,6 +83,40 @@ func TestMapRespawnNameKeyInTextCatalog(t *testing.T) {
 	}
 }
 
+// A marker's art_id must be in the asset manifest (resource IDs of the text
+// catalog); without a catalog nothing is checked.
+func TestMapMarkerArtIDInManifest(t *testing.T) {
+	const art = "ENV_FXELITE_DEFAULT_LANDMARK_V001"
+	set := mapSet(t, func(s string) string {
+		return strings.Replace(s, "{id: elite_e,", "{id: elite_e, art_id: "+art+",", 1)
+	})
+	if len(set.Issues) != 0 {
+		var b strings.Builder
+		for _, is := range set.Issues {
+			if strings.Contains(is.String(), "art_id") {
+				b.WriteString(is.String() + "\n")
+			}
+		}
+		if b.Len() > 0 {
+			t.Fatalf("schema rejects art_id:\n%s", b.String())
+		}
+	}
+	run := func(resources map[string]bool) []Finding {
+		f := mapFixture(t)
+		ctx := f.context()
+		ctx.Maps = set
+		ctx.Text = &TextCatalog{Keys: map[string]bool{}, Resources: resources}
+		c, _ := Default().Get(ExtraMapRefs)
+		return c.Run(ctx)
+	}
+	mustFail(t, run(map[string]bool{}), ExtraMapRefs, "art_id", art, "elite_e")
+	for _, fd := range run(map[string]bool{art: true}) {
+		if strings.Contains(fd.String(), "art_id") {
+			t.Errorf("resource present but finding: %s", fd)
+		}
+	}
+}
+
 func runMaps(f *fixture, set *mapsrc.Set, id string) []Finding {
 	f.t.Helper()
 	ctx := f.context()

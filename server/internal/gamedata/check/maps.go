@@ -51,7 +51,27 @@ func checkMapRefs(c *Context) []Finding {
 		out = append(out, c.mapRow(r)...)
 	}
 	out = append(out, c.respawnNameKeys()...)
+	out = append(out, c.markerArtIDs()...)
 	return append(out, c.newCharacterSpawn()...)
+}
+
+// markerArtIDs checks every marker's art_id against the asset manifest's
+// resource IDs. Without a catalog (no -text) nothing is checked.
+func (c *Context) markerArtIDs() []Finding {
+	if c.Text == nil || c.Text.Resources == nil {
+		return nil
+	}
+	var out []Finding
+	for _, id := range c.Maps.IDs() {
+		m, _ := c.Maps.Map(id)
+		for _, a := range m.MarkerArtIDs() {
+			if !c.Text.Resources[a.Key] {
+				out = append(out, Finding{Check: ExtraMapRefs, File: m.File, Row: a.ID, Path: a.Path, Blocking: true,
+					Message: fmt.Sprintf("marker %s art_id %s not in the asset manifest", a.ID, a.Key)})
+			}
+		}
+	}
+	return out
 }
 
 // respawnNameKeys checks every respawn point's name_key against the text

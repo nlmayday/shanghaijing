@@ -16,6 +16,7 @@ async function main(): Promise<void> {
     allowPositionals: true,
     options: {
       config: { type: "string", default: join(repoRoot, "data", "config") },
+      maps: { type: "string", default: join(repoRoot, "data", "maps") },
       fixture: { type: "string", default: join(import.meta.dirname, "..", "fixtures", "registry.yaml") },
       out: { type: "string", default: DEFAULT_OUT },
       art: { type: "string", default: join(repoRoot, "art") },
@@ -27,7 +28,7 @@ async function main(): Promise<void> {
   const out = resolve(values.out);
   if (positionals[0] === "build") {
     const extras = loadExtras(values.extras);
-    const ids = [...new Set([...collectRegistry({ configDir: values.config, fixture: values.fixture }), ...extras.ids])];
+    const ids = [...new Set([...collectRegistry({ configDir: values.config, mapsDir: values.maps, fixture: values.fixture }), ...extras.ids])];
     const flareDir = join(out, "flare");
     if (!existsSync(join(flareDir, MANIFEST_FILE))) process.stdout.write("没有 Flare 资源包（tools/assetpack 未运行），清单里不含精灵与地表\n");
     const strict = strictFromEnv(process.env);
