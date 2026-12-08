@@ -15,7 +15,7 @@ import { MapWindow } from "../panels/map/MapWindow";
 import { TeleportConfirm } from "../panels/map/TeleportConfirm";
 import type { HudRecall } from "../panels/hud/hud-types";
 import { mapSampleProps, SAMPLE_RECALL_NOW, SAMPLE_RECALLS, teleportSampleProps } from "./gallery-map-samples";
-import { BAG_FULLER, CHARACTER } from "./gallery-panel-samples";
+import { BAG_FULLER, CHARACTER, SAMPLE_BAG_OPS } from "./gallery-panel-samples";
 import { windowOrigin, type WindowId } from "../panels/window-layout";
 import { BagWindow } from "../panels/bag/BagWindow";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
@@ -65,7 +65,7 @@ function PreviewPanels(): ReactElement {
     <div data-viewport="hud-pc">
       <WindowStack>
         <CharacterWindow phase="ready" character={CHARACTER} initial={at("character")} onClose={noop} />
-        <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} staging={stagingParam === null ? undefined : stagingSample(stagingParam === "full")} />
+        <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} ops={SAMPLE_BAG_OPS} staging={stagingParam === null ? undefined : stagingSample(stagingParam === "full")} />
       </WindowStack>
     </div>
   );

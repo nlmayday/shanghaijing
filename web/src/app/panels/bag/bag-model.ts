@@ -9,6 +9,8 @@ export const BAG_CATEGORIES: readonly BagCategory[] = ["equipment", "soul", "mat
 
 export interface BagItem {
   readonly instanceId: string;
+  /** 服务端格位号；给了就按格位摆放（空格能当拖放落点），没给按顺序紧凑排。 */
+  readonly slot?: number;
   readonly name: string;
   /** null：服务端还没给品阶（模板数据未录入），不画品阶色框。 */
   readonly quality: QualityId | null;

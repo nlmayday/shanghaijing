@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { t } from "../../i18n";
-import { ItemSlot, Tooltip, Window } from "../../ui";
+import { tb } from "../../i18n/bag";
+import { ContextMenu, ItemSlot, Tooltip, Window, type ContextMenuItem } from "../../ui";
 import type { SampleState } from "./gallery-samples";
 
 // P1-C19 交互控件样张：提示框（常开预览）、窗口式面板（就地排版）、物品格拖放。
@@ -70,4 +71,21 @@ function DragDemo(): ReactElement {
       </span>
     </Window>
   );
+}
+
+/** 右键菜单样张：正常有可用项与带原因的禁用项；其余状态都是单个带原因的禁用项（菜单自己不分页加载）。 */
+export function contextMenuSample(state: SampleState): ReactNode {
+  const label = tb("loc.ui.bag.sample.menu_label");
+  const only = (reason: string): ContextMenuItem[] => [{ id: "none", label: tb("loc.ui.bag.sample.menu_use"), disabledReason: reason }];
+  const items: ContextMenuItem[] =
+    state === "loading"
+      ? only(tb("loc.ui.bag.sample.menu_loading"))
+      : state === "empty"
+        ? only(tb("loc.ui.bag.sample.menu_empty"))
+        : state === "error"
+          ? only(tb("loc.ui.bag.sample.menu_error"))
+          : state === "disabled"
+            ? [{ id: "use", label: tb("loc.ui.bag.sample.menu_use"), disabledReason: tb("loc.ui.bag.sample.menu_loading") }, { id: "discard", label: tb("loc.ui.bag.sample.menu_discard"), disabledReason: tb("loc.ui.bag.sample.menu_locked"), danger: true }]
+            : [{ id: "use", label: tb("loc.ui.bag.sample.menu_use") }, { id: "discard", label: tb("loc.ui.bag.sample.menu_discard"), disabledReason: tb("loc.ui.bag.sample.menu_locked"), danger: true }];
+  return <ContextMenu inline label={label} x={0} y={0} items={items} onSelect={noop} onClose={noop} />;
 }

@@ -4,6 +4,7 @@ import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
 import { BagWindow } from "../panels/bag/BagWindow";
 import type { BagItem, BagView } from "../panels/bag/bag-model";
+import type { BagOps } from "../panels/bag/bag-ops";
 import { CharacterWindow } from "../panels/character/CharacterWindow";
 import type { CharacterView } from "../panels/character/character-model";
 import type { SampleState } from "./gallery-samples";
@@ -36,6 +37,22 @@ export const BAG_FULLER: BagView = {
   items: Array.from({ length: 46 }, (_, i) => ({ ...(ITEMS[i % ITEMS.length] as BagItem), instanceId: `f${i}` })),
 };
 
+/** 样张用的物品操作：全部空转，状态恒为可执行（真正的命令由 ConnectedBagWindow 接）。 */
+export const SAMPLE_BAG_OPS: BagOps = {
+  state: () => ({ state: "idle" }),
+  sortState: { state: "idle" },
+  notice: null,
+  onMove: noop,
+  onUse: noop,
+  onLock: noop,
+  onUnlock: noop,
+  onSplit: noop,
+  onDiscard: noop,
+  onSort: noop,
+  onDismiss: noop,
+  onDismissNotice: noop,
+};
+
 export function bagSample(state: SampleState): ReactNode {
   const common = { inline: true, initial: AT, onClose: noop, onGoWarehouse: noop, onGoSell: noop } as const;
   switch (state) {
@@ -48,7 +65,7 @@ export function bagSample(state: SampleState): ReactNode {
     case "disabled":
       return <BagWindow {...common} phase="disabled" bag={BAG} disabledReason={tb("loc.ui.bag.sample.disabled")} />;
     default:
-      return <BagWindow {...common} phase="ready" bag={BAG} />;
+      return <BagWindow {...common} phase="ready" bag={BAG} ops={SAMPLE_BAG_OPS} />;
   }
 }
 

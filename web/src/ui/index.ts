@@ -3,6 +3,7 @@ export { Button, type ButtonProps } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { ConnectionIndicator } from "./ConnectionIndicator";
 export { ComparePanel, formatDelta, type ComparePanelProps, type CompareRecommendation, type CompareRecommendationProp,type CompareRow } from "./ComparePanel";
+export { ContextMenu, placeMenu, type ContextMenuItem, type ContextMenuProps } from "./ContextMenu";
 export { ConfirmDialog, type ConfirmDialogProps, type ConfirmFacts } from "./ConfirmDialog";
 export { DialogueBox, type DialogueBoxProps, type DialogueLine, type DialogueOption } from "./DialogueBox";
 export { checkDialogueScript, countHan, DIALOGUE_LIMITS, type DialogueIssue } from "./dialogue-rules";

@@ -264,3 +264,39 @@
 .bag .ui-tabs__list {
   gap: 0;
 }
+
+.bag__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.bag__top .bag__capacity {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bag__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-danger);
+  border-radius: var(--r-md);
+  color: var(--c-danger);
+}
+
+.bag__top .ui-button-wrap {
+  flex: none;
+}
+
+.bag__top .ui-button {
+  min-width: 0;
+  padding-inline: var(--sp-3);
+  white-space: nowrap;
+}
+
+.bag__top .bag__capacity {
+  text-overflow: ellipsis;
+}

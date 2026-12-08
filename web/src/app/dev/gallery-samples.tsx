@@ -7,7 +7,7 @@ import { createCharacterSample, rosterSample, takeoverSample } from "./gallery-r
 import { deathSample, hudSample, netStatusSample, skillBarSample, skillTipSample } from "./gallery-hud-samples";
 import { combatFxSample } from "./gallery-fx-samples";
 import { arcSample, chatSample, expSample, mapFrameSample, systemSample } from "./gallery-hud-pc-samples";
-import { tooltipSample, windowSample } from "./gallery-interaction-samples";
+import { contextMenuSample, tooltipSample, windowSample } from "./gallery-interaction-samples";
 import { bagSample, characterSample } from "./gallery-panel-samples";
 import { tb } from "../../i18n/bag";
 import { tc } from "../../i18n/character";
@@ -38,7 +38,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -153,6 +153,7 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "compare", title: t("loc.ui.gallery.control.compare"), states: VIEW_STATES, render: compareSample },
   { id: "quantity", title: t("loc.ui.gallery.control.quantity"), states: VIEW_STATES, render: quantitySample },
   { id: "virtual-list", title: t("loc.ui.gallery.control.virtual_list"), states: VIEW_STATES, render: virtualListSample },
+  { id: "context-menu", title: tb("loc.ui.bag.sample.menu_label"), states: VIEW_STATES, render: contextMenuSample },
   { id: "tooltip", title: t("loc.ui.gallery.control.tooltip"), states: VIEW_STATES, render: tooltipSample },
   { id: "window", title: t("loc.ui.gallery.control.window"), states: VIEW_STATES, render: windowSample },
   { id: "toast", title: t("loc.ui.gallery.control.toast"), states: VIEW_STATES, render: toastSample },
