@@ -43,6 +43,14 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
     expect(cap.title).toContain(tb("loc.ui.bag.no_achievement_capacity"));
   });
 
+  it("容量行放不下时省略：悬停提示里有整行全文（含下次扩容）与成就说明（总指挥 2026-12-08）", () => {
+    open();
+    const cap = screen.getByTestId("bag-capacity");
+    const expand = screen.getByTestId("bag-next-expand").textContent ?? "";
+    expect(cap.title).toContain(tb("loc.ui.bag.capacity", { used: 3, total: 70 }));
+    expect(cap.title).toContain(expand.replace(/^·\s*/u, ""));
+  });
+
   it("搜索框与品类页签在同一行（标签栏里）", () => {
     open();
     const bar = root().querySelector(".ui-tabs__list");

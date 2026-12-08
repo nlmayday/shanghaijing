@@ -115,8 +115,13 @@ function BagContent({ bag, onGoWarehouse, onGoSell, staging, ops, onItemSeen, on
 /** 容量压成一行：“46/70 · 基础 60 + 突破 10 · 下次扩容 金丹初期”；“成就不提供背包容量”放进悬停提示（总指挥 2026-12-02）。 */
 function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElement {
   const node = capacity.nextFreeExpandNode;
+  const used = tb("loc.ui.bag.capacity", { used: capacity.used, total: capacity.total });
+  const sources = capacity.sources.map((s) => tb(`loc.ui.bag.source.${s.kind}`, { slots: s.slots })).join(tb("loc.ui.bag.source_plus"));
+  const expand = node === undefined ? null : node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) });
+  // 一行放不下时末尾省略，悬停提示给整行全文与成就说明（总指挥 2026-12-08）。
+  const title = [[used, sources, expand].filter((p) => p !== null && p !== "").join(" · "), tb("loc.ui.bag.no_achievement_capacity")].join("\n");
   return (
-    <div className="bag__capacity" data-testid="bag-capacity" data-full={isFull(capacity) ? true : undefined} title={tb("loc.ui.bag.no_achievement_capacity")}>
+    <div className="bag__capacity" data-testid="bag-capacity" data-full={isFull(capacity) ? true : undefined} title={title}>
       <span className="bag__used">{tb("loc.ui.bag.capacity", { used: capacity.used, total: capacity.total })}</span>
       <span className="bag__sources">
         {capacity.sources.map((s, i) => (
@@ -128,7 +133,7 @@ function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElemen
       </span>
       {node === undefined ? null : (
         <span className="bag__expand" data-testid="bag-next-expand">
-          {node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) })}
+          {expand}
         </span>
       )}
     </div>

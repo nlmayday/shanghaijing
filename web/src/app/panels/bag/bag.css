@@ -17,6 +17,7 @@
   overflow: hidden;
   white-space: nowrap;
   padding: var(--sp-1);
+  padding-inline-end: var(--sp-3);
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-md);
   background: var(--c-glass-light);
@@ -43,8 +44,12 @@
   color: var(--c-text-dim);
 }
 
+/* 末段放不下时省略（全文在容量行的悬停提示里）。 */
 .bag__expand {
-  flex-basis: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--c-text);
 }
 
