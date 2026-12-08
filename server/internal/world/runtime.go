@@ -62,6 +62,10 @@ type Options struct {
 	// production): spawn pools whose environment_scope leaves it out are
 	// not loaded (the dev training spot). Empty is test.
 	Environment string
+	// ExitBlocks is the registry of the exits' blocked states (ISS-273①):
+	// each system registers its state on it before assembly. Nil is
+	// scene.DefaultExitBlocks.
+	ExitBlocks *scene.ExitBlocks
 }
 
 // envTest is the environment of a runtime assembled without one (tests).

@@ -203,6 +203,9 @@ type Scene struct {
 	npcs map[entity.ID]npc.Stand
 	// channelSeq numbers the channels of this map instance (P2-A15).
 	channelSeq uint64
+	// handoffSeq numbers the cross-map handoffs of this map instance
+	// (ISS-273④).
+	handoffSeq uint64
 	// talismans are the completed 归营符 channels whose use is committing,
 	// by character (P2-A16).
 	talismans map[port.CharacterID]uint64
@@ -353,7 +356,7 @@ func (s *Scene) Emit(t zone.Tick, ev wsync.Event) {
 func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	s.begin(t)
 	e, ok := s.ents.ByCharacter(cmd.Character)
-	if !ok {
+	if !ok || s.handoffRefused(t, cmd, e) {
 		return
 	}
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) ||

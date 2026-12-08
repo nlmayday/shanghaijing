@@ -96,14 +96,26 @@ type fakeRelocator struct {
 	calls   []port.Relocation
 	reached map[port.CharacterID]map[port.MapID]bool
 	fail    error
+	// hook runs on each relocation before it answers (on the handoff
+	// goroutine); failWhen refuses the relocations it returns an error for.
+	hook     func(port.Relocation)
+	failWhen func(port.Relocation) error
 }
 
 func (f *fakeRelocator) Relocate(_ context.Context, r port.Relocation) (port.RelocationResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, r)
+	if f.hook != nil {
+		f.hook(r)
+	}
 	if f.fail != nil {
 		return port.RelocationResult{}, f.fail
+	}
+	if f.failWhen != nil {
+		if err := f.failWhen(r); err != nil {
+			return port.RelocationResult{}, err
+		}
 	}
 	if f.reached == nil {
 		f.reached = map[port.CharacterID]map[port.MapID]bool{}
@@ -172,8 +184,19 @@ type handoffRig struct {
 // test_city at its arrival point.
 func handoffHarness(t *testing.T) *handoffRig {
 	t.Helper()
+	return handoffHarnessWith(t, Options{}, nil)
+}
+
+// handoffHarnessWith is handoffHarness assembled with opt (its Maps are the
+// fixture's) after patch edited the fixture rows (nil: none).
+func handoffHarnessWith(t *testing.T, opt Options, patch func(fixtureSource)) *handoffRig {
+	t.Helper()
 	src, maps := handoffFixture(t)
-	rt, err := Assemble(src, Options{Maps: maps})
+	if patch != nil {
+		patch(src)
+	}
+	opt.Maps = maps
+	rt, err := Assemble(src, opt)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -120,6 +120,7 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 		s.cfg.CombatLog(t, d, marked || s.cfg.TestRange)
 	}
 	s.channelOnHit(t, atk, tgt, a.HPDamage+a.Shielded)
+	s.handoffOnHit(t, atk, tgt, a.HPDamage+a.Shielded)
 	s.lethal(d)
 }
 
@@ -138,7 +139,11 @@ func (s *Scene) engaged(t zone.Tick, e *entity.Entity) {
 // announces a new session. Monsters keep no player combat state (their
 // leash is the monster rules', P1-A14).
 func (s *Scene) engage(t zone.Tick, e, other *entity.Entity) {
-	if s.cfg.Session == nil || e.Kind != entity.Player {
+	if e.Kind != entity.Player {
+		return
+	}
+	s.cancelHandoff(t, e) // a combat event while handing off cancels it (ISS-273④)
+	if s.cfg.Session == nil {
 		return
 	}
 	e.Combat.LastCombat = max(e.Combat.LastCombat, t.At)
