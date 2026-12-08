@@ -36,7 +36,11 @@ func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) 
 		if err != nil {
 			return e.failed(ctx, tctx, cmd, cfg, err)
 		}
-		return e.final(ctx, cmd, out, cfg)
+		rep := e.final(ctx, cmd, out, cfg)
+		if !rep.Replayed {
+			e.announceRefusal(ctx, w)
+		}
+		return rep
 	}
 	return e.commit(ctx, tctx, tx, w, out)
 }

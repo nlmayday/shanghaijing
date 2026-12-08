@@ -1,6 +1,7 @@
 package inventory_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -48,6 +49,25 @@ type env struct {
 	clk    *clock.Fake
 	failAt bool // BeforeCommit fails the next commits while true
 	events *recorder
+	logs   *logBuffer // the executor's log lines (text handler)
+}
+
+// logBuffer is a goroutine-safe log sink for the executor.
+type logBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *logBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *logBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 // recorder keeps the events the executor emits after commits and checks
@@ -106,7 +126,8 @@ func newEnvWith(t *testing.T, stacks inventory.StackTemplates) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v := &env{f: f, ids: id.NewSequence(50000), clk: clock.NewFake(t0), events: &recorder{reg: events, refused: map[string][]error{}}}
+	v := &env{f: f, ids: id.NewSequence(50000), clk: clock.NewFake(t0), events: &recorder{reg: events, refused: map[string][]error{}},
+		logs: &logBuffer{}}
 	ctx := context.Background()
 	v.exec(t, `INSERT INTO accounts (account_id, created_at, updated_at) VALUES ($1, $2, $2)`, acct, t0)
 	for i, c := range []int64{char, other} {
@@ -129,7 +150,7 @@ func newEnvWith(t *testing.T, stacks inventory.StackTemplates) *env {
 		t.Fatal(err)
 	}
 	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: v.clk, IDs: v.ids,
-		ConfigHash: func() string { return cfg }, Log: slog.New(slog.DiscardHandler), Events: v.events,
+		ConfigHash: func() string { return cfg }, Log: slog.New(slog.NewTextHandler(v.logs, nil)), Events: v.events,
 		BeforeCommit: func(context.Context, tx.Command) error {
 			if v.failAt {
 				return errInjected

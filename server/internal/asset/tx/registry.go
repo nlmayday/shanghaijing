@@ -111,13 +111,21 @@ type Work struct {
 	ConfigHash  string // the configuration the transaction runs on
 	IDs         id.Generator
 
-	events []telemetry.Event
-	after  []func()
+	events   []telemetry.Event
+	refusals []telemetry.Event
+	after    []func()
 }
 
 // Emit queues a domain event; the executor emits it after the commit,
 // filled with the request ID, root event and server tick, never before.
 func (w *Work) Emit(ev telemetry.Event) { w.events = append(w.events, ev) }
+
+// EmitOnRefusal queues an event of the handler's refusal (REJECTED or
+// FAILED_FINAL; ISS-277② asset.refund.failed): the business transaction is
+// rolled back, and after the refusal result is stored the executor fills
+// the event like Emit's, writes it as a warning log line with its fields
+// and emits it. A committed command and a replay never emit it.
+func (w *Work) EmitOnRefusal(ev telemetry.Event) { w.refusals = append(w.refusals, ev) }
 
 // AfterCommit queues fn to run after a successful commit (for example the
 // wallet ledger's Announce).
