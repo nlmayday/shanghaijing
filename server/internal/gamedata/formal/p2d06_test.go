@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
@@ -69,7 +70,7 @@ func TestP2D06QingqiuNPCsExist(t *testing.T) {
 		if got := strs(r["service_ids"]); !slices.Equal(got, ids) {
 			t.Errorf("%s: service_ids %v, want %v (%s)", w.id, got, ids, w.source)
 		}
-		if str(r["display_name_key"]) != "loc.npc."+w.id+".name" {
+		if str(r["display_name_key"]) != "loc.npc."+strings.TrimPrefix(w.id, "npc_")+".name" {
 			t.Errorf("%s: display_name_key %q", w.id, str(r["display_name_key"]))
 		}
 		if str(r["visual_id"]) == "" {
