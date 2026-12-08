@@ -24,6 +24,13 @@ describe("文案表与代码对照", () => {
     expect(r.unused).toEqual([]);
   });
 
+  it("物品模板名 loc.item.<模板>.name 由配置下发，不报没用到；其他 loc.item 界面键照常报", () => {
+    const r = checkCopyUsage({ ...table, "loc.item.mat_ref_lq.name": "青石砂", "loc.item.slot.weapon": "武器" }, [
+      { file: "src/a.tsx", text: '"loc.ui.home.title" "loc.ui.home.unused" `loc.ui.quality.${id}`' },
+    ]);
+    expect(r.unused).toEqual(["loc.item.slot.weapon"]);
+  });
+
   it("代码用了但文案表没有：报出并指出文件", () => {
     const r = checkCopyUsage(table, [
       { file: "src/a.tsx", text: 't("loc.ui.home.title"); t("loc.ui.home.subtitle"); `loc.ui.quality.${q}` "loc.ui.home.unused"' },

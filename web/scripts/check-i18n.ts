@@ -13,6 +13,9 @@ const TEMPLATE_PREFIX = /`(loc\.[a-z][a-z0-9_.]*\.)\$\{/gu;
 // 配置内容文案（门派、技能、状态、功法）由 data/config 里的 name_key、desc_key 引用，代码里不出现字面键，不按“没用到”报。
 // 它们是否被配置引用由服务端的配置测试检查（P1-F01）。
 const CONFIG_DOMAINS = ["loc.class.", "loc.skill.", "loc.status.", "loc.manual.", "loc.effect.", "loc.realm.", "loc.world."];
+// 物品模板名（data/config/item/item_templates.yaml 的 display_name_key，经 StackView.name_key 下发）：同上按配置内容算；
+// 配置里每个键都有文案由 src/i18n/item-names.test.ts 检查。界面键 loc.item.slot.* 等不是这个形状，照常检查。
+const CONFIG_KEY = /^loc\.item\.[a-z0-9_]+\.name$/u;
 
 export interface SourceFile {
   readonly file: string;
@@ -41,7 +44,7 @@ export function checkCopyUsage(table: Readonly<Record<string, string>>, sources:
       hits.forEach((k) => used.add(k));
     }
   }
-  return { unused: keys.filter((k) => !used.has(k) && !CONFIG_DOMAINS.some((d) => k.startsWith(d))).sort(), missing };
+  return { unused: keys.filter((k) => !used.has(k) && !CONFIG_DOMAINS.some((d) => k.startsWith(d)) && !CONFIG_KEY.test(k)).sort(), missing };
 }
 
 function walk(dir: string): string[] {
@@ -69,8 +72,9 @@ async function main(): Promise<void> {
   const { zhCNRoleDelete } = (await import("../src/i18n/locales/zh-CN-role-delete.ts")) as { zhCNRoleDelete: Record<string, string> };
   const { zhCNLoot } = (await import("../src/i18n/locales/zh-CN-loot.ts")) as { zhCNLoot: Record<string, string> };
   const { zhCNAccount } = (await import("../src/i18n/locales/zh-CN-account.ts")) as { zhCNAccount: Record<string, string> };
+  const { zhCNItems } = (await import("../src/i18n/locales/zh-CN-items.ts")) as { zhCNItems: Record<string, string> };
   let zhCN: Record<string, string> = main;
-  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap, zhCNSettings, zhCNRoleDelete, zhCNLoot, zhCNAccount]) {
+  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap, zhCNSettings, zhCNRoleDelete, zhCNLoot, zhCNAccount, zhCNItems]) {
     const dup = Object.keys(table).filter((k) => k in zhCN);
     for (const k of dup) console.error(`文案键在两张表里重名：${k}`);
     if (dup.length > 0) process.exit(1);

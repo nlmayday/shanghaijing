@@ -1,6 +1,7 @@
 // 游戏页的资产会话（P2-B04 资产通道接线）：真实连接进世界后建一个资产会话，进图即取整份视图。
 // 资产窗口（背包、角色、仓库）都读这一个会话；NPC 商店的视图源随 NPC 交互接入；窗口开关关着时会话照样维持视图，界面不显示。
 import { lookupCopy, hasCopy } from "../i18n";
+import { hasItemCopy, itemCopy } from "../i18n/items";
 import type { NetClient } from "../net";
 import { browserClock } from "../net/browser";
 import { createRequestIdGenerator } from "../net/request-id";
@@ -18,7 +19,7 @@ export interface WorldAssets {
 }
 
 /** 配置文案键 → 显示名；文案表里没有的键原样显示（服务端视图暂未带 name_key 时为空串）。 */
-const itemName = (nameKey: string): string => (nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
+const itemName = (nameKey: string): string => (hasItemCopy(nameKey) ? itemCopy(nameKey) : nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
 
 export function identityOf(self: SelfStatus | null): CharacterIdentity {
   return { name: self?.name ?? "", classId: self?.classId ?? "", realmNode: self?.realmNode ?? 0, attrs: [] };
