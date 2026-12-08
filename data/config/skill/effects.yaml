@@ -1787,8 +1787,8 @@ rows:
   tick_interval_ms: 1000
   max_hp_ratio_bps: 300
   change_id: CHG-P2-D03
-# 回灵散（P2-D03，24§3.1）：5 秒内恢复最大 MP 20%，每秒 4%（5 跳）。效果表没有“最大 MP 比例”字段（占位，设计未给字段）：
-# 暂把每跳恢复比例（万分比）写在 flat_value，stat_id 标明作用属性，等待裁决（见 P2-D03 报告）。
+# 回灵散（P2-D03，24§3.1）：5 秒内恢复最大 MP 20%，每秒 4%（5 跳）。各阶共用本行，阶差折算同归血散。
+# 每跳比例写在 max_mp_ratio_bps（ISS-263④ 裁决补的字段）；不计入五秒恢复预算（24§3.1 只给归血散写了预算，05§6.4 预算只管 HP）。
 - id: potion_mp_regen
   display_name_key: loc.effect.potion_mp_regen.name
   effect_id: potion_mp_regen
@@ -1801,6 +1801,5 @@ rows:
   independent_multiplier: false
   duration_ms: 5000
   tick_interval_ms: 1000
-  stat_id: MP_MAX
-  flat_value: 400
-  change_id: CHG-P2-D03
+  max_mp_ratio_bps: 400
+  change_id: CHG-ISS-263

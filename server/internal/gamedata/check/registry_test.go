@@ -32,7 +32,7 @@ func TestReportHas26NumberedLinesAndExtras(t *testing.T) {
 		}
 		numbered++
 	}
-	if numbered != 26 || extra != 20 { // + unlock ids, dialogue, tutorial, settings, hazard, portal (P2-S02); 5 rule extras + the two map checks (P1-S05) + monster asset IDs (ISS-155) + scope, telegraph, map bake (P1-D06) + net timeouts (DEC-2026-116) + basic timing (P1-S07) + asset tx (P2-B04)
+	if numbered != 26 || extra != 21 { // + potion effect (ISS-263④); unlock ids, dialogue, tutorial, settings, hazard, portal (P2-S02); 5 rule extras + the two map checks (P1-S05) + monster asset IDs (ISS-155) + scope, telegraph, map bake (P1-D06) + net timeouts (DEC-2026-116) + basic timing (P1-S07) + asset tx (P2-B04)
 		t.Fatalf("%d numbered lines, %d extra", numbered, extra)
 	}
 }

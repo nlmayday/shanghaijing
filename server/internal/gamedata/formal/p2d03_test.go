@@ -123,12 +123,19 @@ func TestP2D03ConsumableTimingAndEffects(t *testing.T) {
 		if w.use == "RECOVER_MP" {
 			wantBps = 400
 		}
-		key := "max_hp_ratio_bps"
+		// ISS-263④: 回灵散 restores a share of max MP per tick (max_mp_ratio_bps),
+		// not a placeholder flat_value.
+		key, other := "max_hp_ratio_bps", "max_mp_ratio_bps"
 		if w.use == "RECOVER_MP" {
-			key = "flat_value"
+			key, other = other, key
 		}
 		if got := ival(t, e[key]); got != wantBps {
 			t.Errorf("%s: effect %s %s=%d, want %d", w.id, str(e["id"]), key, got, wantBps)
+		}
+		for _, k := range []string{other, "flat_value", "stat_id"} {
+			if e[k] != nil {
+				t.Errorf("%s: effect %s carries %s", w.id, str(e["id"]), k)
+			}
 		}
 	}
 }

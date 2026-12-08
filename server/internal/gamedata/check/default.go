@@ -43,6 +43,9 @@ func Default() *Registry {
 	for _, c := range p2s02Batch() {
 		r.Register(c)
 	}
+	for _, c := range potionBatch() {
+		r.Register(c)
+	}
 	return r
 }
 
