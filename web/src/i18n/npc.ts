@@ -41,3 +41,13 @@ export function serviceName(nameKey: string, type: NpcServiceType): string {
   if (nameKey !== "" && hasNpcCopy(nameKey)) return copy(nameKey);
   return copy(TYPE_KEYS[type] ?? GENERIC_NAME);
 }
+
+/** npc_id → 招呼语键：loc.npc.<名>.greet（配置里有台词时在 NPC 文案表补）。 */
+export function npcGreetingKey(npcId: string): string {
+  return `loc.npc.${npcId.replace(NPC_PREFIX, "")}.greet`;
+}
+
+/** NPC 招呼语；没有台词时为空串，由菜单用通用一句。 */
+export function npcGreeting(npcId: string): string {
+  return npcId === "" ? "" : copy(npcGreetingKey(npcId));
+}

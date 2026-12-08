@@ -70,15 +70,15 @@ describe("面板状态", () => {
 });
 
 describe("显示文字", () => {
-  it("服务名取文案表（没有就按类型的通用名）；被挡的原因取错误码文案；即将开放给固定说明", () => {
+  it("服务名取文案表（没有就按类型的通用名）；不可用的给短标签与完整原因（被挡按错误码，即将开放固定）", () => {
     const views = rowViews(menuRows(menuOf(WH, BUYBACK_BLOCKED, QUEST_OPEN), noQuest), {
-      errorText: (code) => `err-${code}`,
-      soonText: "即将开放",
+      block: (code) => ({ tag: `t${code}`, text: `x${code}` }),
+      soon: { tag: "即将开放", text: "这项服务即将开放。" },
     });
     expect(views).toEqual([
-      { serviceId: "svc_wh", label: "仓库", state: "open", reason: "" },
-      { serviceId: "svc_bb", label: "出售与回购", state: "blocked", reason: `err-${ErrorCode.WORLD_IN_COMBAT}` },
-      { serviceId: "svc_q", label: "任务", state: "soon", reason: "即将开放" },
+      { serviceId: "svc_wh", label: "仓库", state: "open", tag: "", reason: "" },
+      { serviceId: "svc_bb", label: "出售与回购", state: "blocked", tag: `t${ErrorCode.WORLD_IN_COMBAT}`, reason: `x${ErrorCode.WORLD_IN_COMBAT}` },
+      { serviceId: "svc_q", label: "任务", state: "soon", tag: "即将开放", reason: "这项服务即将开放。" },
     ]);
   });
 });

@@ -205,6 +205,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--risk-tian-mark",
   "--risk-xuan",
   "--risk-xuan-mark",
+  "--row-list",
   "--safe-min",
   "--sect-baicao-accent",
   "--sect-baicao-main",

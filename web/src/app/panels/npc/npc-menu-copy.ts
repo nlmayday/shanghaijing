@@ -1,0 +1,35 @@
+// NPC 菜单里的不可用原因（总指挥 2026-12-08）：每个原因一个行尾短标签和一句完整原因（悬停提示里显示）。
+// 打开菜单不涉及资产，不复用资产命令的错误文案（那些写“物品和灵石没有变化”），用菜单自己的一套。
+import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { tn, type NpcMenuCopyKey } from "../../../i18n/npc-menu";
+
+export interface BlockCopy {
+  readonly tag: string;
+  readonly text: string;
+}
+
+type BlockName = "out_of_range" | "combat" | "dead" | "channeling" | "pending" | "busy" | "gone" | "other";
+
+const BY_CODE: ReadonlyMap<ErrorCode, BlockName> = new Map([
+  [ErrorCode.WORLD_NPC_OUT_OF_RANGE, "out_of_range"],
+  [ErrorCode.WORLD_IN_COMBAT, "combat"],
+  [ErrorCode.WORLD_ENTITY_DEAD, "dead"],
+  [ErrorCode.WORLD_CHANNELING, "channeling"],
+  [ErrorCode.ASSET_PENDING, "pending"],
+  [ErrorCode.WORLD_BUSY, "busy"],
+  [ErrorCode.WORLD_TARGET_NOT_FOUND, "gone"],
+]);
+
+const pair = (tag: NpcMenuCopyKey, text: NpcMenuCopyKey): BlockCopy => ({ tag: tn(tag), text: tn(text) });
+
+/** 错误码 → 短标签与完整原因；没列到的码用“暂不可用”。 */
+export function blockCopy(code: ErrorCode): BlockCopy {
+  const name = BY_CODE.get(code) ?? "other";
+  return pair(`loc.ui.npc.block.${name}.tag`, `loc.ui.npc.block.${name}.text`);
+}
+
+/** 打开菜单失败时窗口里的错误文案。 */
+export const npcErrorText = (code: ErrorCode): string => blockCopy(code).text;
+
+/** 客户端还接不上的服务。 */
+export const NPC_SOON = (): BlockCopy => pair("loc.ui.npc.soon.tag", "loc.ui.npc.soon.text");

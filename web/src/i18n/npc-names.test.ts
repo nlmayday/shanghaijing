@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NpcServiceType } from "../gen/shj/v1/world_npc_pb";
-import { hasNpcCopy, npcName, npcNameKey, serviceName } from "./npc";
+import { hasNpcCopy, npcGreeting, npcGreetingKey, npcName, npcNameKey, serviceName } from "./npc";
 
 const read = (file: string): string => readFileSync(fileURLToPath(new URL(`../../../data/config/npc/${file}`, import.meta.url)), "utf8");
 const npcRows = [...read("npcs.yaml").matchAll(/display_name_key:\s*(\S+?),?\s.*?npc_id:\s*(\S+?),/gsu)].map((m) => ({ key: m[1] as string, npcId: m[2] as string }));
@@ -27,6 +27,13 @@ describe("NPC 名字键", () => {
 
   it("配置里每个服务的名字键都有文案", () => {
     expect(serviceKeys.filter((k) => !hasNpcCopy(k))).toEqual([]);
+  });
+});
+
+describe("招呼语", () => {
+  it("按 npc_id 推出 loc.npc.<名>.greet；配置没有台词时为空串（由菜单用通用一句）", () => {
+    expect(npcGreetingKey("npc_fx_merchant")).toBe("loc.npc.fx_merchant.greet");
+    expect(npcGreeting("npc_no_such")).toBe("");
   });
 });
 

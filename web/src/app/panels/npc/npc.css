@@ -1,26 +1,94 @@
-/* NPC 服务菜单窗口（P2-C14）：一列服务按钮，按钮占满宽度；不可用的原因写在按钮下方（Button 自带）。 */
-.npc-menu {
+/* NPC 服务菜单（P2-C14，总指挥 2026-12-08）：PC MMO 的 NPC 对话框。上方一段招呼语，
+   下面一行一个紧凑选项：行首菱形标记、服务名左对齐，悬停整行高亮；不可用的行尾一个弱化短标签。 */
+.npc-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
 }
 
-.npc-menu__hint {
+.npc-dialog__greet {
   margin: 0;
-  color: var(--c-text-dim);
+  padding-bottom: var(--sp-3);
+  border-bottom: var(--border-hairline) solid var(--c-gold-line);
+  color: var(--c-text);
   font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
-.npc-menu__list {
+.npc-options {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.npc-menu__item > .ui-button-wrap,
-.npc-menu__item .ui-button {
+.npc-option {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
   width: 100%;
+  min-height: var(--row-list);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-gold-bright);
+  font: inherit;
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.npc-option:hover,
+.npc-option:focus-visible {
+  background: var(--c-hover);
+  outline: none;
+}
+
+.npc-option:focus-visible {
+  box-shadow: var(--sh-focus);
+}
+
+.npc-option:active {
+  background: var(--c-glass-light);
+}
+
+/* 行首菱形：转 45° 的小方块。 */
+.npc-option__mark {
+  flex: none;
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: var(--c-gold-bright);
+  transform: rotate(45deg);
+}
+
+.npc-option__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.npc-option__tag {
+  flex: none;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.npc-option[aria-disabled="true"] {
+  color: var(--c-text-disabled);
+  cursor: not-allowed;
+}
+
+.npc-option[aria-disabled="true"] .npc-option__mark {
+  background: var(--c-text-disabled);
+}
+
+/* 不可用的行悬停只给轻微底色，不当成可点。 */
+.npc-option[aria-disabled="true"]:hover {
+  background: transparent;
 }

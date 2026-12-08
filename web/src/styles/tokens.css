@@ -307,6 +307,9 @@
   --touch-min: calc(44 * var(--u));
   --touch-combat: calc(56 * var(--u));
 
+  /* —— 列表行高（PC 键鼠的紧凑列表：NPC 对话选项等） —— */
+  --row-list: calc(32 * var(--u));
+
   /* —— 摇杆（04_ux/02 §9：底盘直径 120，摇杆头 56；死区比例在配置里） —— */
   --joystick-base: calc(120 * var(--u));
   --joystick-knob: var(--touch-combat);
