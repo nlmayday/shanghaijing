@@ -7,9 +7,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/commitpool"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
@@ -22,8 +25,8 @@ import (
 
 // assetKernel is the asset command executor and its expired-result
 // clean-up (P2-B03, P2-B04), on the PostgreSQL result tables. Command
-// handlers are registered by their tasks (P2-B05 onward); until then every
-// command is FAILED_FINAL NOT_IMPLEMENTED, and queries and views work.
+// handlers are registered by their tasks (P2-B05 onward: bag); a command
+// without a handler is FAILED_FINAL NOT_IMPLEMENTED.
 type assetKernel struct {
 	params   tx.Params
 	store    *requestdb.Store
@@ -40,7 +43,10 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	k := &assetKernel{params: p.assetTx, store: requestdb.New(pool), registry: tx.NewRegistry()}
 	sl := slog.New(bridgeHandler{log: logger})
 	hash := p.configHash
-	var err error
+	err := inventory.Register(k.registry, inventory.Deps{Stacks: inventory.BindTemplates(p.snap)})
+	if err != nil {
+		return nil, err
+	}
 	if k.exec, err = tx.NewExecutor(tx.Deps{Store: k.store, Registry: k.registry, Clock: clk, IDs: ids,
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
@@ -51,11 +57,22 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	pc := p.assetTx
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
-		Views: assetview.New(pool), Scopes: k.registry, Clock: clk}); err != nil {
+		Views: assetview.New(pool), Scopes: k.registry, Clock: clk,
+		Ensurer: assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets()))}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}
 	return k, nil
+}
+
+// backfillSpec is the initial asset spec of new characters, for the
+// one-time back-fill of characters made before P2-B05.
+func backfillSpec(a account.InitialAssets) assetinit.Spec {
+	s := assetinit.Spec{Currencies: a.Currencies}
+	for _, c := range a.Containers {
+		s.Containers = append(s.Containers, assetinit.Container{Kind: c.Kind, Capacity: c.Capacity})
+	}
+	return s
 }
 
 // worldAssets adapts the commit pool to the world's port.AssetKernel.

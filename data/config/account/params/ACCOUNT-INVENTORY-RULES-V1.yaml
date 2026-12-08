@@ -1,0 +1,40 @@
+# 背包、仓库、地面存续与回购的容量参数（account/inventory_rules 引用；P2-B05 录入）。
+# 背包：基础 60，筑基、金丹、元婴突破各 +10 至免费 90，付费最多 +30（15§6.1，DEC-2026-024）。
+# 角色仓库：基础 120，三次突破各 +20 至免费 180，付费最多 +60；账号仓库基础 40，付费可扩至 80（15§7）。
+# 突破节点：筑基、金丹、元婴的首个节点（realm/realm_nodes：node_05、node_09、node_13）。
+# 地面存续：装备与兽魂 120 秒，材料 60 秒（15§6.4）。回购：24 小时、30 项（24§8.2）。
+# quest_bag.slots_count 占位，设计未给（15§6.1 只写任务物品进独立任务容器、单格 999）。
+param_set: ACCOUNT-INVENTORY-RULES-V1
+sources: [02_requirements/15§6.1, 02_requirements/15§6.4, 02_requirements/15§7, 02_requirements/24§8.2]
+meta:
+  id: account-inventory-rules-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.account_inventory_rules_v1.name
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B05
+params:
+  bag.base_slots_count: {type: _count, value: 60}
+  bag.breakthrough_bonus_slots_count: {type: _count, value: 10}
+  bag.breakthrough_nodes_count: {type: _count, value: [5, 9, 13]}
+  bag.free_max_count: {type: _count, value: 90}
+  bag.paid_extension_count: {type: _count, value: 30}
+  warehouse.base_slots_count: {type: _count, value: 120}
+  warehouse.breakthrough_bonus_slots_count: {type: _count, value: 20}
+  warehouse.breakthrough_nodes_count: {type: _count, value: [5, 9, 13]}
+  warehouse.free_max_count: {type: _count, value: 180}
+  warehouse.paid_extension_count: {type: _count, value: 60}
+  account_warehouse.base_slots_count: {type: _count, value: 40}
+  account_warehouse.paid_extension_count: {type: _count, value: 40}
+  ground_ttl.equipment_and_soul_ms: {type: _ms, value: 120000}
+  ground_ttl.material_ms: {type: _ms, value: 60000}
+  buyback.list_cap_count: {type: _count, value: 30}
+  buyback.ttl_ms: {type: _ms, value: 86400000}
+  # 占位，设计未给（P2-B05）。
+  quest_bag.slots_count: {type: _count, value: 40}

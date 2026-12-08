@@ -1,0 +1,40 @@
+# 背包、仓库与地面容量（06_data/04§10.1；02_requirements/15§6.1、§6.4、§7；02_requirements/24§8.2；DEC-2026-024、DEC-2026-155）。
+# 数值都在参数集 ACCOUNT-INVENTORY-RULES-V1，本表只放引用（P2-B05 录入，D02 的容量部分）。
+table: inventory_rules
+sources: [06_data/04§10.1, 02_requirements/15§6.1, 02_requirements/15§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B05
+rows:
+  - id: inventory_default
+    display_name_key: loc.account.inventory.name
+    bag:
+      base_slots_ref: param:ACCOUNT-INVENTORY-RULES-V1/bag.base_slots_count
+      breakthrough_bonus_slots_ref: param:ACCOUNT-INVENTORY-RULES-V1/bag.breakthrough_bonus_slots_count
+      breakthrough_nodes_ref: param:ACCOUNT-INVENTORY-RULES-V1/bag.breakthrough_nodes_count
+      free_max_ref: param:ACCOUNT-INVENTORY-RULES-V1/bag.free_max_count
+      paid_extension_ref: param:ACCOUNT-INVENTORY-RULES-V1/bag.paid_extension_count
+    character_warehouse:
+      base_slots_ref: param:ACCOUNT-INVENTORY-RULES-V1/warehouse.base_slots_count
+      breakthrough_bonus_slots_ref: param:ACCOUNT-INVENTORY-RULES-V1/warehouse.breakthrough_bonus_slots_count
+      breakthrough_nodes_ref: param:ACCOUNT-INVENTORY-RULES-V1/warehouse.breakthrough_nodes_count
+      free_max_ref: param:ACCOUNT-INVENTORY-RULES-V1/warehouse.free_max_count
+      paid_extension_ref: param:ACCOUNT-INVENTORY-RULES-V1/warehouse.paid_extension_count
+    account_warehouse:
+      base_slots_ref: param:ACCOUNT-INVENTORY-RULES-V1/account_warehouse.base_slots_count
+      paid_extension_ref: param:ACCOUNT-INVENTORY-RULES-V1/account_warehouse.paid_extension_count
+    achievement_grants_capacity: false
+    ground_ttl_ms_ref:
+      EQUIPMENT_AND_SOUL: param:ACCOUNT-INVENTORY-RULES-V1/ground_ttl.equipment_and_soul_ms
+      MATERIAL: param:ACCOUNT-INVENTORY-RULES-V1/ground_ttl.material_ms
+    buyback_list_cap_ref: param:ACCOUNT-INVENTORY-RULES-V1/buyback.list_cap_count
+    buyback_ttl_ref: param:ACCOUNT-INVENTORY-RULES-V1/buyback.ttl_ms
+    buyback_overflow_policy: EVICT_OLDEST

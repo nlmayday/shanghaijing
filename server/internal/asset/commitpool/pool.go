@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
@@ -68,6 +69,16 @@ type Deps struct {
 	Scopes   Scopes
 	Clock    clock.Clock
 	Sleep    func(ctx context.Context, d time.Duration) error
+	// Ensurer creates a character's missing initial containers and wallets
+	// before its first view or command in this process (P2-B05: characters
+	// made before the bag existed); nil skips it.
+	Ensurer Ensurer
+}
+
+// Ensurer creates whatever initial assets a character lacks; running it
+// again creates nothing (persist/assetinit.Backfill).
+type Ensurer interface {
+	EnsureAssets(ctx context.Context, character, account int64) error
 }
 
 // Request is one loop request: exactly one of Command, Query and View.
@@ -102,6 +113,25 @@ type Pool struct {
 	d      Deps
 	queues []chan job
 	m      counters
+	// ensured holds the characters whose initial assets were checked in
+	// this process.
+	ensured sync.Map
+}
+
+// ensure runs the Ensurer once per character per process; a failure is
+// retried on the next request.
+func (p *Pool) ensure(ctx context.Context, character, account int64) error {
+	if p.d.Ensurer == nil {
+		return nil
+	}
+	if _, done := p.ensured.Load(character); done {
+		return nil
+	}
+	if err := p.d.Ensurer.EnsureAssets(ctx, character, account); err != nil {
+		return err
+	}
+	p.ensured.Store(character, true)
+	return nil
 }
 
 // New checks the configuration and builds the queues; Run starts the

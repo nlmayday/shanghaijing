@@ -63,7 +63,29 @@ func (r *Reader) ReadView(ctx context.Context, character, account int64, kinds [
 	return v, nil
 }
 
-func readContainers(ctx context.Context, tx pgx.Tx, character, account int64, v *pb.AssetViewSync) error {
+// Querier is the part of a transaction the readers use; asset command
+// handlers pass the executor's transaction (asset/tx.Querier).
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Containers reads the given container kinds of the character (account
+// warehouse: of the account) with their items inside the caller's
+// transaction, as an incremental view (full = false): the views a bag
+// command returns after its change (P2-B05).
+func Containers(ctx context.Context, q Querier, character, account int64, kinds []pb.ContainerKind) (*pb.AssetViewSync, error) {
+	v := &pb.AssetViewSync{}
+	if err := readContainersOf(ctx, q, character, account, kinds, v); err != nil {
+		return nil, fmt.Errorf("assetview: character %d: %w", character, err)
+	}
+	return v, nil
+}
+
+func readContainers(ctx context.Context, tx Querier, character, account int64, v *pb.AssetViewSync) error {
+	return readContainersOf(ctx, tx, character, account, containerKinds, v)
+}
+
+func readContainersOf(ctx context.Context, tx Querier, character, account int64, kinds []pb.ContainerKind, v *pb.AssetViewSync) error {
 	rows, err := tx.Query(ctx, `SELECT container_id, kind, capacity, version FROM containers
 		WHERE owner_character_id = $1 OR owner_account_id = $2 ORDER BY container_id`, character, account)
 	if err != nil {
@@ -80,6 +102,9 @@ func readContainers(ctx context.Context, tx pgx.Tx, character, account int64, v 
 			return fmt.Errorf("containers: %w", err)
 		}
 		k := pb.ContainerKind(pb.ContainerKind_value["CONTAINER_KIND_"+kind])
+		if !slices.Contains(kinds, k) {
+			continue
+		}
 		byKind[k] = &pb.ContainerView{Kind: k, ContainerId: strconv.FormatInt(id, 10), Capacity: uint32(capacity), Version: uint64(version)}
 		ids = append(ids, id)
 	}
@@ -87,7 +112,7 @@ func readContainers(ctx context.Context, tx pgx.Tx, character, account int64, v 
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("containers: %w", err)
 	}
-	for _, k := range containerKinds {
+	for _, k := range kinds {
 		c := byKind[k]
 		if c == nil {
 			c = &pb.ContainerView{Kind: k}
@@ -98,7 +123,7 @@ func readContainers(ctx context.Context, tx pgx.Tx, character, account int64, v 
 	return readItems(ctx, tx, ids, byKind, v)
 }
 
-func readItems(ctx context.Context, tx pgx.Tx, ids []int64, byKind map[pb.ContainerKind]*pb.ContainerView, v *pb.AssetViewSync) error {
+func readItems(ctx context.Context, tx Querier, ids []int64, byKind map[pb.ContainerKind]*pb.ContainerView, v *pb.AssetViewSync) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -120,7 +145,7 @@ func readItems(ctx context.Context, tx pgx.Tx, ids []int64, byKind map[pb.Contai
 	return rows.Err()
 }
 
-func readWallets(ctx context.Context, tx pgx.Tx, character, account int64, v *pb.AssetViewSync) error {
+func readWallets(ctx context.Context, tx Querier, character, account int64, v *pb.AssetViewSync) error {
 	rows, err := tx.Query(ctx, `SELECT currency_id, balance, version FROM wallets
 		WHERE owner_character_id = $1 OR owner_account_id = $2 ORDER BY currency_id, wallet_id`, character, account)
 	if err != nil {

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
 )
 
 // Constraint names PostgreSQL generates for the P1 migrations.
@@ -206,8 +207,29 @@ func (s *Store) CreateCharacter(ctx context.Context, c account.Character, nameNo
 		if err != nil {
 			return fmt.Errorf("accountdb: claim name: %w", err)
 		}
-		return nil
+		return insertInitialAssets(ctx, tx, c)
 	})
+}
+
+// insertInitialAssets creates the character's initial containers and
+// wallets in its creation transaction (P2-B05, CORE-001).
+func insertInitialAssets(ctx context.Context, tx pgx.Tx, c account.Character) error {
+	a := c.Assets
+	if len(a.ContainerIDs) != len(a.Spec.Containers) || len(a.WalletIDs) != len(a.Spec.Currencies) {
+		return fmt.Errorf("accountdb: initial asset IDs do not match the spec")
+	}
+	cs := make([]assetinit.Container, len(a.Spec.Containers))
+	for i, s := range a.Spec.Containers {
+		cs[i] = assetinit.Container{ID: a.ContainerIDs[i], Kind: s.Kind, Capacity: s.Capacity}
+	}
+	ws := make([]assetinit.Wallet, len(a.Spec.Currencies))
+	for i, cur := range a.Spec.Currencies {
+		ws[i] = assetinit.Wallet{ID: a.WalletIDs[i], Currency: cur}
+	}
+	if _, err := assetinit.Insert(ctx, tx, c.ID, c.AccountID, cs, ws, c.CreatedAt); err != nil {
+		return fmt.Errorf("accountdb: initial assets of %d: %w", c.ID, err)
+	}
+	return nil
 }
 
 const characterCols = `c.character_id, c.account_id, c.slot, c.class_id, c.display_name, c.appearance,

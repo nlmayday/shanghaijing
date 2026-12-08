@@ -105,6 +105,7 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 		// logins in parallel, so allow plenty.
 		HashConcurrency: 64,
 		HashWait:        10 * time.Second,
+		InitialAssets:   testInitialAssets,
 	}, account.Deps{Accounts: db, Characters: db, Limiter: rs, Sessions: rs, Leases: rs,
 		Connections: account.ConnectionEnderFunc(func(context.Context, int64, int64, pb.TakeoverReason) error { return nil }),
 		IDs:         ids, Clock: clk, Log: logger})
