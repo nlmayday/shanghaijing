@@ -2,12 +2,13 @@
 // 甲按 p1 第 6 步的方式（按键转向、每 300 毫秒松开再按）来回走 20 秒；乙站在两端中间（两端都在 40 米可见范围内），
 // 逐帧记下甲在乙画面里的位置（服务端广播、插值后的权威位置）。甲逐帧记下本地预测位置、按键、收发的 WebSocket 帧的
 // 负载字段号与位置纠正。同一台机器、同一个时钟（Date.now），对齐后看两者的差从何时开始变大。
-// 结果写到 reports/e2e/diag-drift.json（不进 git），并打印每 250 毫秒的偏差摘要。
+// 第二段（2026-12-08，服务端贴墙滑上线后）：甲斜着推西崖墙 20 秒，看沿墙滑两边是否一致。
+// 结果写到 reports/e2e/diag-drift-<段名>.json（不进 git），并打印每 250 毫秒的偏差摘要。
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { enterAs, openDevice, ROLE_JIA, ROLE_YI, type Player } from "../p1/players";
-import { CLIFF_APPROACH, SPAWN } from "../p1/w01";
-import { corrections, walkTo, type Pos } from "../p1/world";
+import { CLIFF_APPROACH, cliffEdgeX, SPAWN } from "../p1/w01";
+import { corrections, holdKeys, position, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
 import { webBaseURL } from "./targets";
 
@@ -137,25 +138,22 @@ test.afterAll(async () => {
   await yi.context.close();
 });
 
-test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，对齐两者", async () => {
-  test.setTimeout(180_000);
-  await walkTo(yi.page, MIDDLE, { arriveM: 2 });
-  await walkTo(jia.page, SPAWN, { arriveM: 2 });
-  const jiaName = await jia.page.evaluate(() => (window as unknown as { __shjDebug?: { self(): { name: string } | null } }).__shjDebug?.self()?.name ?? "");
-  expect(jiaName, "读到甲的名字").not.toBe("");
+/** 一段采样：act 期间甲本地预测与乙所见逐帧记录，算乙的显示延迟、扣掉后的剩余偏差和纠正，写 reports/e2e/diag-drift-<label>.json。 */
+async function measure(label: string, jiaName: string, act: (t0: number) => Promise<void>): Promise<{ fixes: readonly unknown[]; maxResidualM: number }> {
   frames.length = 0;
   const before = (await corrections(jia.page)).length;
   const t0 = Date.now();
   await startSampler(jia.page, "self", jiaName);
   await startSampler(yi.page, "other", jiaName);
-  const ends = [CLIFF_APPROACH, SPAWN] as const;
-  for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) await walkTo(jia.page, ends[i % 2] as Pos, { arriveM: 2, timeoutMs: 60_000 });
+  await act(t0);
+  const tEnd = Date.now();
+  await jia.page.waitForTimeout(1_000);
   const mine = await stopSampler(jia.page);
   const seen = (await stopSampler(yi.page)).samples;
   const fixes = (await corrections(jia.page)).slice(before);
-  // 每 250 毫秒：甲的预测位置与乙看到的甲（乙那边有约 2 个 tick 的插值延迟，取同一时刻比较，偏差里含这部分固定滞后）。
+  // 每 250 毫秒：甲的预测位置与乙看到的甲（同一时刻比较，含乙那边约 2 个 tick 的插值滞后）。
   const rows: { t: number; mine: Pos; seen: Pos | null; errM: number | null }[] = [];
-  for (let t = t0; t <= t0 + WALK_MS + 2_000; t += 250) {
+  for (let t = t0; t <= tEnd + 1_000; t += 250) {
     const m = seenAt(mine.samples, t);
     if (m === null) continue;
     const s = seenAt(seen, t);
@@ -174,19 +172,68 @@ test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，�
     }
     if (n > 0 && sum / n < best.meanM) best = { d, meanM: sum / n };
   }
-  const residual = seen.map((s) => {
-    const m = seenAt(mine.samples, s.t - best.d);
-    return m === null ? null : { t: s.t - t0, errM: Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 };
-  }).filter((r): r is { t: number; errM: number } => r !== null);
+  const residual = seen
+    .map((s) => {
+      const m = seenAt(mine.samples, s.t - best.d);
+      return m === null ? null : { t: s.t - t0, errM: Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 };
+    })
+    .filter((r): r is { t: number; errM: number } => r !== null);
+  const maxResidualM = residual.length === 0 ? Number.NaN : Math.max(...residual.map((r) => r.errM));
   const moveOut = frames.filter((f) => f.dir === "out").map((f) => f.t);
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
-  console.log(`乙的显示延迟约 ${best.d} 毫秒；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${Math.max(...residual.map((r) => r.errM)).toFixed(2)} 米`);
-  console.log(`甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
-  const report = { t0, jiaName, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  console.log(`[${label}] 乙的显示延迟约 ${best.d} 毫秒；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
+  console.log(`[${label}] 甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
+  const report = { label, t0, jiaName, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
-  writeFileSync(`${SHOT_DIR}diag-drift.json`, JSON.stringify(report, null, 1));
-  console.log(`纠正：${JSON.stringify(fixes)}`);
-  console.log(`偏差（每 250 毫秒，米）：${rows.map((r) => `${(r.t / 1000).toFixed(2)}s:${r.errM ?? "-"}`).join(" ")}`);
+  writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
+  console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
+  console.log(`[${label}] 偏差（每 250 毫秒，米）：${rows.map((r) => `${(r.t / 1000).toFixed(2)}s:${r.errM ?? "-"}`).join(" ")}`);
+  return { fixes, maxResidualM };
+}
+
+async function jiaNameOf(): Promise<string> {
+  const name = await jia.page.evaluate(() => (window as unknown as { __shjDebug?: { self(): { name: string } | null } }).__shjDebug?.self()?.name ?? "");
+  expect(name, "读到甲的名字").not.toBe("");
+  return name;
+}
+
+test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，对齐两者", async () => {
+  test.setTimeout(180_000);
+  await walkTo(yi.page, MIDDLE, { arriveM: 2 });
+  await walkTo(jia.page, SPAWN, { arriveM: 2 });
+  const ends = [CLIFF_APPROACH, SPAWN] as const;
+  await measure("walk", await jiaNameOf(), async (t0) => {
+    for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) await walkTo(jia.page, ends[i % 2] as Pos, { arriveM: 2, timeoutMs: 60_000 });
+  });
+  await walkTo(jia.page, SPAWN, { arriveM: 2 });
+  await walkTo(yi.page, SPAWN, { arriveM: 2 });
+});
+
+// 贴墙滑（服务端 95f0e239，rules/geom.Slide；客户端 walkDirection）：西崖东边是一条略斜的墙（18,62)→(20,100)。
+// 键盘方向是屏幕方向，A 单按 = 世界 (−1,+1)、S 单按 = 世界 (−1,−1)，都斜 45° 推墙、沿墙往北或往南滑；
+// A+S = 世界正西，几乎垂直撞这面斜墙（按轴滑会停住）。三种轮换 20 秒，期望 0 条纠正。
+const WALL_PUSH: readonly { readonly keys: readonly string[]; readonly ms: number }[] = [
+  { keys: ["KeyA"], ms: 3_000 },
+  { keys: ["KeyS"], ms: 3_000 },
+  { keys: ["KeyA", "KeyS"], ms: 1_500 },
+  { keys: ["KeyS"], ms: 2_000 },
+  { keys: ["KeyA"], ms: 3_000 },
+];
+
+test("DRIFT 诊断：甲斜着推西崖墙 20 秒（沿墙滑、正撞、来回换向），乙看甲，期望没有纠正", async () => {
+  test.setTimeout(180_000);
+  await walkTo(yi.page, MIDDLE, { arriveM: 2 });
+  await walkTo(jia.page, CLIFF_APPROACH, { arriveM: 1.5 });
+  const { fixes, maxResidualM } = await measure("wall", await jiaNameOf(), async (t0) => {
+    for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) {
+      const seg = WALL_PUSH[i % WALL_PUSH.length] as (typeof WALL_PUSH)[number];
+      await holdKeys(jia.page, seg.keys, seg.ms);
+    }
+  });
+  const p = await position(jia.page);
+  console.log(`[wall] 结束位置 ${p.x.toFixed(2)},${p.y.toFixed(2)}；西崖东边此处 x=${cliffEdgeX(p.y).toFixed(2)}`);
+  expect.soft(fixes, "斜推墙 20 秒没有位置纠正").toEqual([]);
+  expect.soft(maxResidualM, "扣掉乙的显示延迟后偏差不超过 0.5 米").toBeLessThanOrEqual(0.5);
   await walkTo(jia.page, SPAWN, { arriveM: 2 });
   await walkTo(yi.page, SPAWN, { arriveM: 2 });
 });
