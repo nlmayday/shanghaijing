@@ -50,7 +50,21 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
     expect(bag?.items.map((i) => [i.instanceId, i.category, i.quality])).toEqual([
       ["so-1", "soul", "xian"],
       ["eq-1", "equipment", "ling"],
-      ["st-9", "material", "fan"],
+      ["st-9", "material", null],
+    ]);
+  });
+
+  // 总指挥 2026-12-08：物品模板（item_templates）录入前堆叠没有 name_key 与品阶。名称不显示模板 ID，显示“未鉴定物品”
+  // 并加淡灰角标；拿不到品阶时不画品阶色框。
+  it("堆叠没有名称：显示“未鉴定物品”并标 unnamed，不显示模板 ID；没有品阶时 quality 为 null", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["st-1", "st-2"])], stacks: [stack("st-1", 5n, { templateId: "mat_raw", nameKey: "", qualityId: "" }), stack("st-2", 1n, { nameKey: "cfg.item.mat_herb", qualityId: "ling" })] }),
+    );
+    const bag = bagViewFromAssets(assets, CATALOG, notBusy);
+    expect(bag?.items.map((i) => [i.instanceId, i.name, i.unnamed === true, i.quality])).toEqual([
+      ["st-1", "未鉴定物品", true, null],
+      ["st-2", "名:cfg.item.mat_herb", false, "ling"],
     ]);
   });
 

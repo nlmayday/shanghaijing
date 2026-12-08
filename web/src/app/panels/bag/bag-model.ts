@@ -10,7 +10,10 @@ export const BAG_CATEGORIES: readonly BagCategory[] = ["equipment", "soul", "mat
 export interface BagItem {
   readonly instanceId: string;
   readonly name: string;
-  readonly quality: QualityId;
+  /** null：服务端还没给品阶（模板数据未录入），不画品阶色框。 */
+  readonly quality: QualityId | null;
+  /** 名称拿不到、显示“未鉴定物品”兜底名（总指挥 2026-12-08）。 */
+  readonly unnamed?: boolean;
   readonly category: BagCategory;
   readonly count: number;
   readonly bound: boolean;
