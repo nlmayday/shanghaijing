@@ -35,6 +35,11 @@ func (h handlers) merge(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if err := instance.CanStack(s, d); err != nil {
 		return c.fail(ctx, err, kinds...)
 	}
+	if s.Locked != d.Locked {
+		// Merging across lock states would unlock the locked amount (or
+		// lock the other) without an ITEM_UNLOCK: refused (15 §6.2).
+		return reject(pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH)
+	}
 	limit, known := h.d.Stacks.StackLimit(d.TemplateID)
 	if !known {
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH)

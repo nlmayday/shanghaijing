@@ -12,7 +12,7 @@ func catalog() inventory.Catalog {
 	src := rowsSource{
 		"item/item_templates": {
 			{"template_id": "item_qingshi_sand", "display_name_key": "loc.item.qingshi_sand.name", "category": "MATERIAL"},
-			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE"},
+			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE", "realm_tier": int64(3)},
 			{"template_id": "item_fox_fire_trace", "display_name_key": "loc.item.fox_fire_trace.name", "category": "QUEST_ITEM"},
 		},
 		"item/equipment_templates": {
@@ -23,6 +23,20 @@ func catalog() inventory.Catalog {
 		Warehouse:   inventory.Growing{Base: 120, Bonus: 20, FreeMax: 180, Paid: 60, Nodes: []int{5, 9, 13}},
 		AccountBase: 40, AccountPaid: 40, QuestBag: 40, EquipSlots: []string{"weapon"}}
 	return inventory.BindCatalog(src, r)
+}
+
+// 正式配置的分阶药品：三阶归血散的 StackView.realm_tier 为 3（item_templates.realm_tier）。
+func TestDecorateRealmTierFromFormalConfig(t *testing.T) {
+	snap := formalSnapshot(t)
+	r, err := inventory.BindRules(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := &pb.AssetViewSync{Stacks: []*pb.StackView{{StackId: "1", TemplateId: "item_hp_potion_t3"}}}
+	inventory.BindCatalog(snap, r).Decorate(v)
+	if got := v.GetStacks()[0].GetRealmTier(); got != 3 {
+		t.Errorf("realm tier %d, want 3", got)
+	}
 }
 
 func blocks(bs []*pb.StoreBlock) map[pb.ContainerKind]pb.StoreBlockReason {
@@ -66,6 +80,10 @@ func TestDecorateFillsTemplateFields(t *testing.T) {
 		s[1].GetCategory() != pb.StackCategory_STACK_CATEGORY_CONSUMABLE || s[2].GetCategory() != pb.StackCategory_STACK_CATEGORY_QUEST_ITEM ||
 		s[0].GetQualityId() != "" {
 		t.Errorf("stack fields %v", s)
+	}
+	// 分阶药品带阶数角标（item_templates.realm_tier），不分阶的材料为 0。
+	if s[1].GetRealmTier() != 3 || s[0].GetRealmTier() != 0 {
+		t.Errorf("realm tiers %d %d, want 3 and 0", s[1].GetRealmTier(), s[0].GetRealmTier())
 	}
 	if s[3].GetNameKey() != "" || s[3].GetCategory() != pb.StackCategory_STACK_CATEGORY_UNSPECIFIED {
 		t.Errorf("unknown template filled %v", s[3])
