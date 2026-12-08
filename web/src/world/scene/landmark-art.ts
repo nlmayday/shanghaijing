@@ -1,5 +1,5 @@
 // 地标美术的纯计算（只影响画面）：标记 → 图、源图像素 → 逻辑像素、遮挡包围框。
-// 图按资源 ID 记锚点与源图比例（render-config.json 的 landmarkArt）；标记到图的取法只在 landmarkArtOf 一处。
+// 图按资源 ID 记锚点与源图比例（render-config.json 的 landmarkArt）；标记的美术 ID 随烘焙标记下发（art_id，后端 9bef55df），只在 landmarkArtOf 一处读。
 import config from "../render-config.json";
 import type { BakedMarker } from "../predict/bake-types";
 import type { Footprint } from "../sorting";
@@ -38,12 +38,11 @@ export interface PixelBounds {
   readonly maxY: number;
 }
 
-const MARKER_ART: Readonly<Record<string, string>> = config.landmarkArt.markers;
 const FITS: Readonly<Record<string, ArtFit>> = config.landmarkArt.byResource;
 
 /** 标记用哪张图；没有图返回 null。后端在地图数据里加 art_id 后，改成读标记自带的字段，只动这里。 */
-export function landmarkArtOf(marker: Pick<BakedMarker, "id">): string | null {
-  return MARKER_ART[marker.id] ?? null;
+export function landmarkArtOf(marker: Pick<BakedMarker, "artId">): string | null {
+  return marker.artId;
 }
 
 /** 要画的地标：LANDMARK 类型、有图、图有规格的标记；不管 enabled。 */

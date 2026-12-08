@@ -88,12 +88,14 @@ function parseMarker(raw: unknown, i: number): BakedMarker {
   const o = obj(raw, what);
   const enabled = o["enabled"];
   if (enabled !== undefined && typeof enabled !== "boolean") throw new Error(`bake: ${what}.enabled is not a boolean`);
+  const art = o["art_id"];
   return {
     id: str(o["id"], `${what}.id`),
     type: str(o["marker_type"], `${what}.marker_type`),
     xMm: int(o["x_mm"], `${what}.x_mm`),
     yMm: int(o["y_mm"], `${what}.y_mm`),
     enabled: enabled !== false,
+    artId: art === undefined ? null : str(art, `${what}.art_id`),
   };
 }
 
