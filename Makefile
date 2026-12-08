@@ -68,7 +68,7 @@ NORACE_PKGS := $(addprefix ./,$(addsuffix /...,$(NORACE_DIRS)))
 CHECK_LOG_DIR := $(REPORTS)/check-logs
 STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 
-.PHONY: help check check-quick check-main check-gate check-go-lint check-go-tests check-web check-misc \
+.PHONY: help check check-quick check-main check-gate gen-enums check-go-lint check-go-tests check-web check-misc \
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
 	test test-offline gen gen-ensure build bench bench-baseline \
@@ -258,6 +258,11 @@ golden-update: gen-ensure ## 重新生成全部金样例与协议台账（timeli
 	go -C $(GO_DIR) test ./internal/gamedata/bind/ -run TestFormalManualsGolden -update
 	go -C $(GO_DIR) test ./internal/gen/protogolden/ -update
 	go -C $(GO_DIR) test ./internal/gen/protocontract/ -run TestPublishedLedger -update
+	@$(MAKE) -s gen-enums
+
+# web 的枚举表（web/src/protocol/enums.ts）由账号金样例的 enums 段生成；加了错误码后 golden-update 与 gen 都会顺带重生成。
+gen-enums: ## 由 proto/shj/v1/testdata/account_golden.json 重新生成 web/src/protocol/enums.ts
+	@if grep -q '"@bufbuild/protobuf"' web/package.json; then (cd web && node scripts/gen-proto-enums.ts); fi
 
 gen: ## buf lint 后由 proto 生成 Go（server/internal/gen）与 TypeScript（web/src/gen、ops/src/gen）；只用本地插件
 	@test -x ops/node_modules/.bin/protoc-gen-es || { echo "缺 protoc-gen-es：先执行 pnpm install"; exit 1; }
@@ -267,6 +272,7 @@ gen: ## buf lint 后由 proto 生成 Go（server/internal/gen）与 TypeScript�
 	@# web 还没声明生成代码的运行时依赖时先不放生成物，免得 web 的类型检查失败（C 线他方请求）。
 	@if ! grep -q '"@bufbuild/protobuf"' web/package.json; then rm -rf web/src/gen/shj; \
 		echo "web/package.json 还没有 @bufbuild/protobuf 依赖，暂不生成 web/src/gen"; fi
+	@$(MAKE) -s gen-enums
 	@tools/checks/ensure.sh stamp-gen
 
 # 检查与构建前自动检测依赖与生成代码是否过期（tools/checks/ensure.sh）：pnpm-lock.yaml 的哈希与
