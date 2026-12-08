@@ -121,10 +121,13 @@
   text-align: center;
 }
 
-.hud-reason--above {
+/* 技能键的原因提示：在键正上方居中。选择器加一级，压过 hud.css 里 .hud-reason 的 top（同权重时后加载的赢，原来会被上下同时拉住压扁在键下方）。 */
+.hud-reason.hud-reason--above {
   top: auto;
-  right: 0;
+  right: auto;
   bottom: 100%;
+  left: 50%;
   margin-top: 0;
-  margin-bottom: var(--sp-1);
+  margin-bottom: var(--sp-2);
+  transform: translateX(-50%);
 }

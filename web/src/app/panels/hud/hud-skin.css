@@ -253,6 +253,20 @@
   opacity: 0.3;
 }
 
+/* 整体不能施放（安全区、倒下、断线）：图标去色，外环转暗，和冷却、缺目标这类一会儿就好的区分开。 */
+.hud-skill[data-state="safe-zone"] .ui-icon,
+.hud-skill[data-state="dead"] .ui-icon,
+.hud-skill[data-state="net-locked"] .ui-icon {
+  filter: grayscale(1);
+}
+
+.hud-skill[data-state="safe-zone"],
+.hud-skill[data-state="dead"],
+.hud-skill[data-state="net-locked"] {
+  border-color: var(--c-border-strong);
+  box-shadow: var(--sh-hud), inset 0 0 calc(8 * var(--u)) var(--c-ink);
+}
+
 .hud-skill--empty {
   background: radial-gradient(circle at 50% 35%, var(--c-surface-raised) 0%, var(--c-ink) 100%);
   cursor: not-allowed;

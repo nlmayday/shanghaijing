@@ -45,13 +45,15 @@ interface TooltipProps {
   readonly open?: boolean;
   /** 放在锚点最近的这个容器（CSS 选择器）旁边，而不是锚点上方：列表行的提示不盖住其他行。 */
   readonly besideClosest?: string;
+  /** 暂时不显示（同一处正显示别的提示，如技能键的禁用原因）；悬停状态保留，恢复后仍悬停就重新显示。 */
+  readonly suppressed?: boolean;
 }
 
 // 提示框：悬停超过延迟或键盘聚焦时出现，移开、失焦立即消失；位置按视口夹取，放不下时翻到下方。
-export function Tooltip({ content, children, block = false, open: pinned = false, besideClosest }: TooltipProps): ReactElement {
+export function Tooltip({ content, children, block = false, open: pinned = false, besideClosest, suppressed = false }: TooltipProps): ReactElement {
   const id = useId();
   const [hovered, setOpen] = useState(false);
-  const open = pinned || hovered;
+  const open = !suppressed && (pinned || hovered);
   const [place, setPlace] = useState<TooltipPlacement | null>(null);
   const timer = useRef(0);
   const anchor = useRef<HTMLSpanElement>(null);
