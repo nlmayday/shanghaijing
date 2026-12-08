@@ -1771,3 +1771,36 @@ rows:
   duration_ms: 3000
   tick_interval_ms: 1000
   coefficient_fp: 1000
+# 归血散（P2-D03，02_requirements/24§3.1）：5 秒内恢复最大 HP 15%，每秒 3%（5 跳）。各阶药品共用，阶差折算（r_item÷r_角色）由代码按
+# item_templates.realm_tier 做，不在这里。药品治疗不暴击、不吸血、不触发（可 can_* 全 false，来自“药品恢复增幅受战斗公式上限”）。
+- id: potion_hp_regen
+  display_name_key: loc.effect.potion_hp_regen.name
+  effect_id: potion_hp_regen
+  effect_kind: HEAL
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: []
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 5000
+  tick_interval_ms: 1000
+  max_hp_ratio_bps: 300
+  change_id: CHG-P2-D03
+# 回灵散（P2-D03，24§3.1）：5 秒内恢复最大 MP 20%，每秒 4%（5 跳）。效果表没有“最大 MP 比例”字段（占位，设计未给字段）：
+# 暂把每跳恢复比例（万分比）写在 flat_value，stat_id 标明作用属性，等待裁决（见 P2-D03 报告）。
+- id: potion_mp_regen
+  display_name_key: loc.effect.potion_mp_regen.name
+  effect_id: potion_mp_regen
+  effect_kind: HEAL
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: []
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 5000
+  tick_interval_ms: 1000
+  stat_id: MP_MAX
+  flat_value: 400
+  change_id: CHG-P2-D03

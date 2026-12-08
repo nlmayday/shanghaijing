@@ -28,7 +28,8 @@
     - [ ] 境界成长域的 `realm_nodes.unlock_ids`；账号基础域的 `inventory_rules`；经济市场域的 `currencies`
   - 完成标准：`make data-check` 通过；CFG-CHK-022 对正式数据通过
 
-- [ ] **P2-D03 物品配置：材料、消耗品、任务物与图标引用**（S；依赖 P2-S02）
+- [~] **P2-D03 物品配置：材料、消耗品、任务物与图标引用**（S；依赖 P2-S02）
+  - 进展（2026-12-08，总指挥提前）：物品模板部分已录入并有“存在且等于设计值”的测试（`server/internal/gamedata/formal/p2d03_test.go`）：青石砂、玄水铁、归血散与回灵散各五阶、归营符、求援烟标、任务物行路玉牌，共 15 个；配套录入参数集 `ITEM-CONSUMABLES-V1`、`NPC-RECALL-V1`（只含归营符读条）和两个药品效果 `potion_hp_regen`、`potion_mp_regen`。名称键约定 `loc.item.<template_id>.name`，中文文案登记在 `C.md` 他方请求。设计没有给堆叠物品品阶，所以没有 `quality_id`。**未完成**：两个大境界教学过渡装模板与装备图标引用核对（设计里过渡装是奖励包按 G0 教学模板生成实例，没有独立的模板表，随 P2-D07 奖励包录入）
   - 依据：`02_requirements/24`§3；`02_requirements/21`§2.1、§2.2、§4；`02_requirements/25`§1.1；`02_requirements/15`§6.1；`06_data/04`§6.1、§12；FR-EQP-001、FR-NPC-001
   - 测试先行：
     - [ ] 炼气、筑基两个系列各 11 个装备模板的图标资源 ID 都已登记（模板本身 P0 已录，只核对与补引用）
