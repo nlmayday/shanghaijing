@@ -99,14 +99,22 @@
   opacity: 0.75;
 }
 
-/* 阶数（分阶的材料与药品，没有品阶色）：左上角，占品阶标记的位置；用正文色衬底，与“绑”的警示色区分（总指挥 2026-12-08）。 */
+/* 阶数（分阶的材料与药品，没有品阶色）：左上角，离边 1px；正文字号加粗、近黑衬底浅色字（对比度远超 4.5:1），与“绑”的警示色区分（总指挥 2026-12-08）。 */
 .ui-slot__badge--tier {
+  top: var(--border-hairline);
   right: auto;
-  left: 0;
-  border-radius: 0 0 var(--r-sm) 0;
-  background: var(--c-glass-light);
+  left: var(--border-hairline);
+  width: auto;
+  min-width: calc(var(--fs-body) + var(--sp-1));
+  height: auto;
+  padding: 0 var(--border-hairline);
+  border-radius: var(--r-sm);
+  background: var(--c-ink);
   color: var(--c-text);
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-gold-line);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  box-shadow: 0 0 0 var(--border-hairline) var(--c-gold-line);
 }
 
 /* 新获得：左上角品阶标记右侧的小圆点（信息色）。 */

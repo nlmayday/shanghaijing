@@ -34,7 +34,12 @@ export const BAG: BagView = {
 /** 装得较满的背包（46 件）：整屏预览用，第 41 格以后要靠格子区滚动才能看到。 */
 export const BAG_FULLER: BagView = {
   capacity: { ...BAG.capacity, used: 46 },
-  items: Array.from({ length: 46 }, (_, i) => ({ ...(ITEMS[i % ITEMS.length] as BagItem), instanceId: `f${i}` })),
+  // 药品那一列按行轮换一至五阶，整屏预览里能并排核对五个阶数角标（总指挥 2026-12-08）。
+  items: Array.from({ length: 46 }, (_, i) => {
+    const base = ITEMS[i % ITEMS.length] as BagItem;
+    const tier = base.tier === undefined ? {} : { tier: (Math.floor(i / ITEMS.length) % 5) + 1 };
+    return { ...base, ...tier, instanceId: `f${i}` };
+  }),
 };
 
 /** 样张用的物品操作：全部空转，状态恒为可执行（真正的命令由 ConnectedBagWindow 接）。 */
