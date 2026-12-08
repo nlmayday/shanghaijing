@@ -68,7 +68,7 @@ NORACE_PKGS := $(addprefix ./,$(addsuffix /...,$(NORACE_DIRS)))
 CHECK_LOG_DIR := $(REPORTS)/check-logs
 STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 
-.PHONY: help check check-quick check-main check-go-lint check-go-tests check-web check-misc \
+.PHONY: help check check-quick check-main check-gate check-go-lint check-go-tests check-web check-misc \
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
 	test test-offline gen gen-ensure build bench bench-baseline \
@@ -164,8 +164,19 @@ check-go-test: ## Go 单元测试，带 -race，不连开发机，用 Go 测试�
 check-go-norace: ## rules、sim、shj-sim、mapbake、world/aoi、world/scene 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本检验（//go:build !race；-race 下 sim、shj-sim、world 只跑冒烟样本；world/aoi 网格对照 1000 tick、world/scene 弱网 8 种子）
 	$(OFFLINE_ENV) go -C $(GO_DIR) test $(STAMP_LDFLAGS) $(NORACE_PKGS)
 
-check-cover: ## 覆盖率门槛：rules、asset、domain 每个包不低于 80%（读 reports/cover.out）
-	$(CHECK) cover -profile ../$(REPORTS)/cover.out -min $(COVER_MIN) -dirs $(COVER_DIRS)
+# 覆盖率（DEC-2026-172，用户决定）：日常 check、check-quick、check-main 只报告、不改退出码；
+# 阶段门禁、大版本与正式上线前跑 make check-gate（COVER_STRICT=1），不达标就失败。
+COVER_STRICT ?=
+check-cover: ## 覆盖率报告：rules、asset、domain 每个包对照 80%（读 reports/cover.out）；日常只报告，COVER_STRICT=1 时不达标即失败
+	@if [ "$(COVER_STRICT)" = 1 ]; then \
+		$(CHECK) cover -profile ../$(REPORTS)/cover.out -min $(COVER_MIN) -dirs $(COVER_DIRS); \
+	else \
+		$(CHECK) cover -profile ../$(REPORTS)/cover.out -min $(COVER_MIN) -dirs $(COVER_DIRS) || \
+			echo "覆盖率未达 $(COVER_MIN)%：日常只报告、不挡合入（DEC-2026-172）；门禁与上线前 make check-gate 强制"; \
+	fi
+
+check-gate: ## 门禁检查：完整 make check，并强制覆盖率 80%（DEC-2026-172：阶段门禁、大版本、正式上线前跑）
+	@COVER_STRICT=1 $(MAKE) check
 
 check-imports: ## 导入方向：公式库只依赖标准库、platform 与公式库；content 只依赖 combat/api、rules、platform，只有 cmd 导入 content；谁也不依赖 gateway、api、gmapi
 	$(CHECK) imports -root .

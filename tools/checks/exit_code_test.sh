@@ -80,4 +80,10 @@ run_quick() {
 expect nonzero "check-quick：步骤失败时整体非 0" run_quick 1
 expect zero "check-quick：步骤通过时为 0" run_quick 0
 
+# ---- 覆盖率（DEC-2026-172）：日常 check-cover 只报告、不改退出码；门禁（COVER_STRICT=1，make check-gate）强制。
+# CHECK=false 顶替 shj-check，模拟“覆盖率不达标”。
+expect zero "check-cover：日常只报告，不达标也为 0" make -s check-cover CHECK=false
+expect nonzero "check-cover：门禁模式不达标时非 0" make -s check-cover CHECK=false COVER_STRICT=1
+expect zero "check-cover：门禁模式达标时为 0" make -s check-cover CHECK=true COVER_STRICT=1
+
 exit "${fail}"
