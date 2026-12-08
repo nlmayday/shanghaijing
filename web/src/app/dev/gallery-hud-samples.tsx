@@ -71,7 +71,7 @@ export const SAMPLE_READY_VIEW: HudView = {
   phase: "ready",
   // 方案 C 对照：两三个增益、选中一只怪做目标、门派技能 1、2 号解锁（技能栏见下方 SKILL_BAR，在 hudSample 里接上）。
   self: { ...SELF, statuses: [{ statusId: "sword_qi", stacks: 2 }, { statusId: "shield", stacks: 1 }, { statusId: "move_speed", stacks: 1 }] },
-  target: { id: "7", kind: "monster", name: "", templateId: "m101", classId: "", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "flaw", stacks: 1 }], rank: "normal" },
+  target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "flaw", stacks: 1 }], rank: "normal" },
   selfPos: { x: 50, y: 40 },
   dots: DOTS,
   canCycle: true,

@@ -69,6 +69,8 @@ export interface HudTarget {
   readonly name: string;
   /** 怪物模板 ID；玩家与木桩为空。 */
   readonly templateId: string;
+  /** 怪物图鉴图资源 ID（服务端随外观下发）；没有为空串，头像走 CSS 兜底。 */
+  readonly artId: string;
   /** 玩家的门派 ID（头像用门派立绘）；怪物与木桩为空。 */
   readonly classId: string;
   readonly hp: number;

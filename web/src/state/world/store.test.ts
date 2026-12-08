@@ -25,6 +25,17 @@ import { appearance, move, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelop
 
 const ev = (event: MessageInitShape<typeof WorldEventSchema>) => create(WorldEventSchema, event);
 
+describe("怪物图鉴图 art_id（EntityAppearance 字段 18）", () => {
+  it("外观带 art_id 时写进实体；没有为空串", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    const withArt = appearance(7n);
+    withArt.artId = "MON_M101_DEFAULT_ART_V001";
+    store.applyEnvelope(snapshotEnvelope(100, [withArt, appearance(8n)]), 0);
+    expect(store.get().entities.get(7n)?.artId).toBe("MON_M101_DEFAULT_ART_V001");
+    expect(store.get().entities.get(8n)?.artId).toBe("");
+  });
+});
+
 describe("初始快照", () => {
   it("应用后实体表与快照一致，自身状态完整", () => {
     const store = createWorldStore(TEST_PARAMS);

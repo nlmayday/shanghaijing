@@ -154,6 +154,7 @@ function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
     kind,
     name: e.name,
     templateId: e.templateId,
+    artId: e.artId,
     classId: e.classId,
     hp: e.hp,
     hpMax: e.hpMax,
