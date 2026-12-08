@@ -29,6 +29,10 @@ interface SlotBase {
   readonly onMoveItem?: (fromSlotId: string, toSlotId: string) => void;
   /** 鼠标移到这格上（例如清除“新获得”标记）。 */
   readonly onHover?: () => void;
+  /** 右键（或菜单键）：只在有物品的格上报告，坐标为视口像素；浏览器自带菜单被拦下。 */
+  readonly onContextMenu?: (at: { readonly x: number; readonly y: number }) => void;
+  /** 双击有物品的格（例如双击消耗品使用）。 */
+  readonly onDoubleClick?: () => void;
 }
 
 const DRAG_TYPE = "application/x-shj-slot";
@@ -153,6 +157,15 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       title={props.view === "disabled" ? props.disabledReason : undefined}
       onClick={props.view === "ready" ? props.onPress : undefined}
       onPointerEnter={props.onHover}
+      onDoubleClick={item && props.onDoubleClick ? props.onDoubleClick : undefined}
+      onContextMenu={
+        item && props.onContextMenu
+          ? (e) => {
+              e.preventDefault();
+              props.onContextMenu?.({ x: e.clientX, y: e.clientY });
+            }
+          : undefined
+      }
     >
       {props.icon ? <span className="ui-slot__icon">{props.icon}</span> : null}
       {item && item.quality !== null ? (

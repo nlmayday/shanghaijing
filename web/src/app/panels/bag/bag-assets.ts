@@ -32,19 +32,19 @@ export const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b ===
 /** 堆叠品类：不认识的值（含任务物品误入）按材料显示（asset_types.proto 的约定）。 */
 const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "soul"> => (c === StackCategory.CONSUMABLE ? "consumable" : "material");
 
-function fromInstance(i: ItemInstanceView, catalog: BagCatalog, pending: boolean): BagItem {
+function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
   const category: BagCategory = i.itemClass === ItemClass.BEAST_SOUL ? "soul" : "equipment";
-  return { instanceId: i.instanceId, ...nameOf(i.nameKey, catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
+  return { instanceId: i.instanceId, slot, ...nameOf(i.nameKey, catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
 }
 
-function fromStack(s: StackView, catalog: BagCatalog, pending: boolean): BagItem {
-  return { instanceId: s.stackId, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: false, pending };
+function fromStack(s: StackView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
+  return { instanceId: s.stackId, slot, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: false, pending };
 }
 
 function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean): BagItem | null {
   const pending = isBusy(e.itemId);
-  if (e.instance !== null) return fromInstance(e.instance, catalog, pending);
-  if (e.stack !== null) return fromStack(e.stack, catalog, pending);
+  if (e.instance !== null) return fromInstance(e.instance, e.slot, catalog, pending);
+  if (e.stack !== null) return fromStack(e.stack, e.slot, catalog, pending);
   return null;
 }
 

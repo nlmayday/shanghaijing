@@ -5,6 +5,8 @@ import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
+import { useBagActions, type BagActions } from "./BagActions";
+import type { BagOps } from "./bag-ops";
 import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagCategory, type BagFilter, type BagItem, type BagView } from "./bag-model";
 import "./bag.css";
 
@@ -24,6 +26,8 @@ export interface BagWindowProps {
   readonly onGoSell: () => void;
   /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
   readonly staging?: ReactNode;
+  /** 物品操作（P2-C03）：不给则背包只读（没有菜单、拖放、整理）。 */
+  readonly ops?: BagOps | undefined;
   /** 悬停了某件物品（清除它的“新获得”）。 */
   readonly onItemSeen?: (instanceId: string) => void;
   /** 打开了某个品类页签（清除这个品类的“新获得”）。 */
@@ -38,7 +42,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
   if (props.phase === "loading" || props.bag === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} staging={props.staging} onItemSeen={props.onItemSeen} onCategorySeen={props.onCategorySeen} />
+      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} staging={props.staging} ops={props.ops} onItemSeen={props.onItemSeen} onCategorySeen={props.onCategorySeen} />
     </Window>
   );
 }
@@ -48,6 +52,7 @@ interface BodyProps {
   readonly onGoWarehouse: () => void;
   readonly onGoSell: () => void;
   readonly staging: ReactNode;
+  readonly ops: BagOps | undefined;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
   readonly onCategorySeen: ((category: BagCategory) => void) | undefined;
 }
@@ -67,13 +72,18 @@ function BagBody(props: BodyProps): ReactElement {
   return <BagContent {...props} />;
 }
 
-function BagContent({ bag, onGoWarehouse, onGoSell, staging, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagContent({ bag, onGoWarehouse, onGoSell, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
   const firstEmpty = bag.items.length === 0;
+  const actions = useBagActions(bag, ops);
   return (
     <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
-      <Capacity capacity={bag.capacity} />
+      <div className="bag__top">
+        <Capacity capacity={bag.capacity} />
+        {ops === undefined ? null : <Button {...ops.sortState} label={tb("loc.ui.bag.sort")} variant="secondary" onPress={ops.onSort} />}
+      </div>
+      {ops?.notice == null ? null : <Notice text={ops.notice} onDismiss={ops.onDismissNotice} />}
       {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} onGoSell={onGoSell} /> : null}
       {staging}
       <Tabs
@@ -92,8 +102,9 @@ function BagContent({ bag, onGoWarehouse, onGoSell, staging, onItemSeen, onCateg
             {tb("loc.ui.bag.first_empty")}
           </p>
         ) : null}
-        <Grid bag={bag} filter={filter} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} />
+        <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} />
       </Tabs>
+      {actions.overlay}
     </div>
   );
 }
@@ -142,11 +153,12 @@ function filterText(f: BagFilter): string {
 interface GridProps {
   readonly bag: BagView;
   readonly filter: BagFilter;
+  readonly actions: BagActions;
   readonly onClear: () => void;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
 }
 
-function Grid({ bag, filter, onClear, onItemSeen }: GridProps): ReactElement {
+function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactElement {
   const filtering = isFiltering(filter);
   const shown = filterBag(bag.items, filter);
   if (filtering && shown.length === 0) {
@@ -157,22 +169,47 @@ function Grid({ bag, filter, onClear, onItemSeen }: GridProps): ReactElement {
       </div>
     );
   }
-  // 筛选中只列命中的物品；不筛选时补满空格，让格数等于总容量。
-  const blanks = filtering ? 0 : Math.max(0, bag.capacity.total - shown.length);
+  // 筛选中只列命中的物品；不筛选时补满空格，让格数等于总容量。服务端给了格位号就按格位摆放，空格才有确切的落点。
+  const cells = filtering ? shown.map((item) => ({ item, slot: null })) : layoutCells(shown, bag.capacity.total);
   return (
     <div className="bag__grid" role="group" aria-label={tb("loc.ui.bag.grid")} data-testid="bag-grid">
-      {shown.map((item) => (
-        <ItemSlot
-          key={item.instanceId}
-          view="ready"
-          item={slotItem(item)}
-          icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />}
-          {...(item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(item.instanceId) } : {})}
-        />
-      ))}
-      {Array.from({ length: blanks }, (_, i) => (
-        <ItemSlot key={`blank-${i}`} view="empty" />
-      ))}
+      {cells.map((c) =>
+        c.item === null ? (
+          <ItemSlot key={`blank-${c.slot}`} view="empty" {...actions.forBlank(c.slot)} />
+        ) : (
+          <ItemSlot
+            key={c.item.instanceId}
+            view="ready"
+            item={slotItem(c.item)}
+            icon={c.item.iconId === undefined ? undefined : <Icon id={c.item.iconId} label={c.item.name} />}
+            {...actions.forItem(c.item)}
+            {...(c.item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(c.item.instanceId) } : {})}
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
+type Cell = { readonly item: BagItem; readonly slot: number | null } | { readonly item: null; readonly slot: number };
+
+/** 按服务端格位号摆放物品；没给格位号的旧数据按顺序紧凑排，空格补到总容量。 */
+function layoutCells(items: readonly BagItem[], total: number): Cell[] {
+  if (!items.every((i) => i.slot !== undefined && i.slot < total)) {
+    return [...items.map((item): Cell => ({ item, slot: null })), ...Array.from({ length: Math.max(0, total - items.length) }, (_, i): Cell => ({ item: null, slot: items.length + i }))];
+  }
+  const bySlot = new Map(items.map((i) => [i.slot, i]));
+  return Array.from({ length: total }, (_, slot): Cell => {
+    const item = bySlot.get(slot);
+    return item === undefined ? { item: null, slot } : { item, slot };
+  });
+}
+
+function Notice({ text, onDismiss }: { readonly text: string; readonly onDismiss: () => void }): ReactElement {
+  return (
+    <div className="bag__notice" role="alert" data-testid="bag-notice">
+      <span>{text}</span>
+      <Button label={tb("loc.ui.bag.notice_dismiss")} state="idle" variant="secondary" hideNote onPress={onDismiss} />
     </div>
   );
 }
