@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { t } from "../i18n";
 import { ComparePanel } from "./ComparePanel";
 import { ItemSlot } from "./ItemSlot";
 import { ItemTooltip, type ItemDetailView } from "./ItemTooltip";
@@ -32,6 +33,17 @@ describe("物品格角标（P2-C02）", () => {
     expect(dot?.textContent).toBe("");
     expect(slot.getAttribute("data-pending")).toBe("true");
     expect(slot.querySelector("[data-badge='pending']")?.textContent).toBe("");
+  });
+
+  it("冷却中（药品共享冷却，P2-C12）：格上转圈遮罩加剩余秒数（向上取整），进无障碍名称；冷却结束不画", () => {
+    const { rerender } = render(<ItemSlot view="ready" item={{ name: "一阶归血散", quality: null, cooldown: { leftMs: 12300, totalMs: 30000 } }} />);
+    const slot = screen.getByRole("button");
+    const cd = slot.querySelector("[data-badge='cooldown']") as HTMLElement | null;
+    expect(cd?.textContent).toBe("13");
+    expect(cd?.style.getPropertyValue("--cd")).toBe("0.41");
+    expect(slot.getAttribute("aria-label")).toContain(t("loc.ui.item.cooldown", { seconds: 13 }));
+    rerender(<ItemSlot view="ready" item={{ name: "一阶归血散", quality: null }} />);
+    expect(screen.getByRole("button").querySelector("[data-badge='cooldown']")).toBeNull();
   });
 
   it("没有标记时不画角标", () => {

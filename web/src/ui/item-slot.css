@@ -182,3 +182,26 @@
 .ui-slot[data-drop-over="true"] {
   box-shadow: var(--sh-glow), inset 0 0 0 var(--border-thick) var(--c-gold-bright);
 }
+
+/* 冷却（药品共享冷却）：遮罩按剩余比例从顶部顺时针消退，剩余秒数在中央。 */
+.ui-slot__cd {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(var(--c-scrim) calc(var(--cd) * 1turn), transparent 0);
+  padding-bottom: var(--sp-1);
+  color: var(--c-text);
+  font-family: var(--font-number);
+  font-weight: var(--fw-bold);
+  text-shadow: var(--sh-text);
+  pointer-events: none;
+}
+
+/* 冷却时数量仍压在遮罩之上，不被压暗；秒数上移，与右下的数量不挤在一起。 */
+.ui-slot__cd ~ .ui-slot__count,
+.ui-slot:has(.ui-slot__cd) .ui-slot__count {
+  z-index: 2;
+}

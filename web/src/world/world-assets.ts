@@ -6,6 +6,7 @@ import type { NetClient } from "../net";
 import { browserClock } from "../net/browser";
 import { createRequestIdGenerator } from "../net/request-id";
 import type { BagCatalog } from "../app/panels/bag/bag-assets";
+import { groupCooldown, type ItemCooldown } from "../app/panels/bag/bag-cooldown";
 import type { CharacterIdentity, EquipCatalog } from "../app/panels/character/character-assets";
 import { createAssetSession, type AssetSession } from "../state/asset";
 import { createShopStore, type ShopStore } from "../state/asset/shop";
@@ -18,6 +19,8 @@ export interface WorldAssets {
   readonly catalog: BagCatalog & EquipCatalog;
   /** 角色窗口的身份行（名字、门派、境界取自世界快照；属性面板视图未接，先给空）。 */
   readonly identity: () => CharacterIdentity;
+  /** 物品冷却组此刻的剩余冷却（药品共享冷却，冷却列表键 "group:" + 组名）；不在冷却中为 undefined。 */
+  readonly cooldownOf: (group: string) => ItemCooldown | undefined;
   dispose(): void;
 }
 
@@ -28,7 +31,7 @@ export function identityOf(self: SelfStatus | null): CharacterIdentity {
   return { name: self?.name ?? "", classId: self?.classId ?? "", realmNode: self?.realmNode ?? 0, attrs: [] };
 }
 
-export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null): WorldAssets {
+export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null): WorldAssets {
   const session = createAssetSession({ net, clock: browserClock, requestIds: createRequestIdGenerator(), clientBuild });
   session.start();
   const shop = createShopStore(net);
@@ -37,6 +40,10 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
     shop,
     catalog: { name: itemName },
     identity: () => identityOf(readSelf()),
+    cooldownOf: (group) => {
+      const self = readSelf();
+      return self === null ? undefined : groupCooldown(self.cooldowns, group, readServerMs());
+    },
     dispose() {
       shop.dispose();
       session.dispose();

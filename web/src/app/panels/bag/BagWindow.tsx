@@ -229,4 +229,4 @@ function Notice({ text, onDismiss }: { readonly text: string; readonly onDismiss
   );
 }
 
-const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, unnamed: i.unnamed === true, ...(i.tier === undefined ? {} : { tier: i.tier }), count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true, isNew: i.isNew === true });
+const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, unnamed: i.unnamed === true, ...(i.tier === undefined ? {} : { tier: i.tier }), count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true, isNew: i.isNew === true, ...(i.cooldown === undefined ? {} : { cooldown: i.cooldown }) });

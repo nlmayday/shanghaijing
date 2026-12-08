@@ -39,6 +39,7 @@ export function AssetWindows({ state, assets, npc, at }: AssetWindowsProps): Rea
         <ConnectedBagWindow
           session={session}
           catalog={catalog}
+          cooldownOf={assets.cooldownOf}
           initial={at("bag")}
           onClose={() => state.close("bag")}
           onGoWarehouse={() => state.show("warehouse")}

@@ -127,7 +127,8 @@ export function useBagActions(bag: BagView, ops: BagOps | undefined): BagActions
       slotId: `${ITEM_PREFIX}${item.instanceId}`,
       onMoveItem,
       onContextMenu,
-      ...(item.category === "consumable" ? { onDoubleClick: () => ops.onUse(item.instanceId) } : {}),
+      // 冷却中双击不发（菜单里的“使用”同样禁用并写剩余秒数）。
+      ...(item.category === "consumable" && !(item.cooldown !== undefined && item.cooldown.leftMs > 0) ? { onDoubleClick: () => ops.onUse(item.instanceId) } : {}),
     };
   };
   const forBlank = (slot: number): Partial<SlotActions> => ({ slotId: blankSlotId(slot), onMoveItem });

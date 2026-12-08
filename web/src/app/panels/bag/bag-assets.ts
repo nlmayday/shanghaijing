@@ -38,7 +38,7 @@ function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pe
 }
 
 function fromStack(s: StackView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
-  return { instanceId: s.stackId, slot, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), pending };
+  return { instanceId: s.stackId, slot, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), ...(s.cooldownGroup !== "" ? { cooldownGroup: s.cooldownGroup } : {}), pending };
 }
 
 function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean): BagItem | null {

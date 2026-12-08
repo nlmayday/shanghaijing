@@ -39,7 +39,7 @@ function fakeAssets(): { readonly assets: WorldAssets; readonly net: FakeAssetNe
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const shop = createShopStore(net);
-  return { net, assets: { session, shop, catalog: { name: (k) => k }, identity: () => ({ name: "", classId: "", realmNode: 0, attrs: [] }), dispose: () => undefined } };
+  return { net, assets: { session, shop, catalog: { name: (k) => k }, identity: () => ({ name: "", classId: "", realmNode: 0, attrs: [] }), cooldownOf: () => undefined, dispose: () => undefined } };
 }
 
 const useRig = (flags: AssetWindowFlags) => {

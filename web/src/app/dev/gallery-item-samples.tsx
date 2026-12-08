@@ -12,6 +12,8 @@ const POTION_ICON = rid("EQP_SHOPHP01_DEFAULT_ICON_V001");
 const SOUL_ICON = rid("SOL_JIUWEI_DEFAULT_ICON_V001");
 const MAX_COUNT = 9999;
 const LIST_SIZE = 10_000;
+/** 冷却中的药品（共享冷却 30 秒，还剩 12.3 秒）。 */
+const SAMPLE_COOLDOWN = { leftMs: 12_300, totalMs: 30_000 } as const;
 
 const sword = () => ({ name: t("loc.ui.gallery.sample.sword"), quality: "bao" as const, count: 1, bound: true });
 
@@ -29,7 +31,7 @@ export function slotSample(state: SampleState): ReactNode {
   }
 }
 
-/** 正常态：五个品阶各一格；再加绑定、新获得、待处理、锁定全角标，满数量与长名称各一格。 */
+/** 正常态：五个品阶各一格；再加绑定、新获得、待处理、锁定全角标，满数量、冷却中与长名称各一格。 */
 function SlotReady(): ReactElement {
   const swordName = t("loc.ui.gallery.sample.sword");
   return (
@@ -39,6 +41,7 @@ function SlotReady(): ReactElement {
       ))}
       <ItemSlot view="ready" icon={<Icon id={SWORD_ICON} label={swordName} />} item={{ ...sword(), isNew: true, pending: true, locked: true }} />
       <ItemSlot view="ready" icon={<Icon id={POTION_ICON} label={t("loc.ui.gallery.sample.potion")} />} item={{ name: t("loc.ui.gallery.sample.potion"), quality: "fan", count: MAX_COUNT, isNew: true }} />
+      <ItemSlot view="ready" icon={<Icon id={POTION_ICON} label={t("loc.ui.gallery.sample.potion")} />} item={{ name: t("loc.ui.gallery.sample.potion"), quality: null, count: 12, tier: 1, cooldown: SAMPLE_COOLDOWN }} />
       <ItemSlot view="ready" icon={<Icon id={SOUL_ICON} label={t("loc.ui.gallery.sample.soul")} />} item={{ name: t("loc.ui.gallery.sample.long_name"), quality: "shen", bound: true }} />
     </span>
   );

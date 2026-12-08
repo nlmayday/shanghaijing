@@ -28,6 +28,10 @@ export interface BagItem {
   readonly isNew?: boolean;
   /** 物品图标的资源 ID（由物品模板配置给出）；没有时只显示品阶框。 */
   readonly iconId?: ResourceId;
+  /** 冷却组（StackView.cooldown_group，如 CONSUMABLE）；没有冷却组不给。 */
+  readonly cooldownGroup?: string;
+  /** 冷却中：剩余与总时长（毫秒），按冷却列表里 "group:" + 冷却组的服务端到期时刻算。 */
+  readonly cooldown?: { readonly leftMs: number; readonly totalMs: number };
 }
 
 /** 容量来源：基础、境界突破赠送、付费便利扩展（DEC-2026-024）。数值由服务端给出。 */
