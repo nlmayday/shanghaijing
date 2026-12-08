@@ -16,7 +16,7 @@ const ROW1 = ["skill-1", "skill-2", "skill-3", "skill-4", "skill-5", "skill-6", 
 const ROW2 = ["skill-q", "skill-w", "skill-e", "skill-r", "skill-t", "skill-y", "skill-u", "skill-i", "skill-o", "skill-p"];
 const GRID = [...ROW1, ...ROW2];
 const SYSTEM = ["sys-character", "sys-bag", "sys-skills", "sys-quest", "sys-sect", "sys-friends", "sys-shop", "settings"];
-const MAP_BUTTONS = ["map-zoom-in", "map-zoom-out", "map-world", "recall"];
+const MAP_BUTTONS = ["map-zoom-in", "map-zoom-out", "map-world", "target-cycle", "recall"];
 
 const MAX_COVER_RATIO = 0.35;
 /** 1920×1080 下常态遮挡上限：固定像素后应远低于旧的等比缩放（旧布局 1920×1080 实测 32.7%，见 world-projection.md）。 */
@@ -57,7 +57,6 @@ describe("布局规格", () => {
         "self-status",
         "safe-zone",
         "target",
-        "target-cycle",
         "quest-tracker",
         "map-name",
         "minimap",
@@ -146,7 +145,6 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     expect(target.left).toBeGreaterThanOrEqual(self.right);
     expect(target.left - self.right).toBeLessThanOrEqual(12);
     expect(target.top).toBeLessThan(self.bottom);
-    expect(byId("target-cycle").left).toBeGreaterThanOrEqual(target.right);
   });
 
   it("小地图 140×140 在右上角，地图名在它上方，坐标行在它下方，延迟在右上角；地图按钮在小地图左侧一列", () => {
@@ -343,7 +341,7 @@ describe("点按目标", () => {
   it("可点的元素都不小于 28×28（PC 鼠标点按，DEC-2026-167）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
     expect(clickable.map((r) => r.id).sort()).toEqual(
-      ["chat", "loot-list", "net-banner", "quest-tracker", "skill-cancel", "target-cycle", "skill-basic", ...GRID, ...SYSTEM, ...MAP_BUTTONS].sort(),
+      ["chat", "loot-list", "net-banner", "quest-tracker", "skill-cancel", "skill-basic", ...GRID, ...SYSTEM, ...MAP_BUTTONS].sort(),
     );
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);

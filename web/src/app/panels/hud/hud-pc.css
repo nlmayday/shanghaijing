@@ -207,13 +207,6 @@
   background: var(--c-hud-panel);
 }
 
-/* 切换目标：小圆按钮贴在目标框旁（点按区是 32×32 的格子）。 */
-[data-testid="hud-slot-target-cycle"] .hud-button[data-round="true"] {
-  width: calc(28 * var(--u));
-  height: calc(28 * var(--u));
-  margin: calc(2 * var(--u));
-}
-
 /* —— 圆形图标按钮（目标切换、小地图旁一列） —— */
 .hud-button[data-round="true"] {
   border: var(--border-thick) solid var(--c-hud-frame);

@@ -336,10 +336,16 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.getByTestId("hud-map-info").textContent).toContain(th("loc.ui.hud.map.line_default"));
   });
 
+  it("小地图默认 2 倍（看身边，整张图交给区域地图，总指挥 2026-12-08）", () => {
+    show(READY);
+    expect(screen.getByTestId("hud-minimap").getAttribute("data-zoom")).toBe("2");
+  });
+
   it("小地图放大缩小：整图时缩小禁用，放到最大时放大禁用", () => {
     show(READY);
     const zoomIn = screen.getByRole("button", { name: th("loc.ui.hud.map.zoom_in") });
     const zoomOut = screen.getByRole("button", { name: th("loc.ui.hud.map.zoom_out") });
+    for (let i = 0; i < hudConfig.minimapZoomLevels.length; i += 1) fireEvent.click(zoomOut);
     expect(zoomOut.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByTestId("hud-minimap").getAttribute("data-zoom")).toBe(String(hudConfig.minimapZoomLevels[0]));
     for (let i = 1; i < hudConfig.minimapZoomLevels.length; i += 1) fireEvent.click(zoomIn);
@@ -512,7 +518,7 @@ describe("布局与触控尺寸", () => {
   it("没有接上的系统入口都置灰（DEC-2026-167：显示 8 个系统按钮，只开放已有的）", () => {
     show(READY);
     const enabled = screen.getAllByRole("button").filter((b) => b.getAttribute("aria-disabled") !== "true" && b.closest("[data-testid='hud-chat']") === null);
-    expect(enabled.map((b) => b.getAttribute("aria-label")).sort()).toEqual([th("loc.ui.hud.map.zoom_in"), th("loc.ui.hud.target.cycle")].sort());
+    expect(enabled.map((b) => b.getAttribute("aria-label")).sort()).toEqual([th("loc.ui.hud.map.zoom_in"), th("loc.ui.hud.map.zoom_out"), th("loc.ui.hud.target.cycle")].sort());
   });
 
   it("回城读条（P2-C10）：给了回城状态才出现在技能栏上方的格里", () => {

@@ -31,5 +31,7 @@
   "chatMaxMessages": 50,
   "minimapZoomNote": "小地图缩放档位：1 为与整张地图同大的取景框，各档都以自己为中心",
   "minimapZoomLevels": [1, 2, 4],
+  "minimapDefaultLevelNote": "小地图默认档位（minimapZoomLevels 的下标）：默认 2 倍看身边，整张图交给 M 键区域地图（总指挥 2026-12-08）",
+  "minimapDefaultLevel": 1,
   "keyLabelsNote": "技能栏格子角上显示的快捷键（P1-C18；与 world/input/combat-config.json 的 attackKeys、skillKeys 一致，改键在设置面板做之前先固定）；recall：回城键（与 world/input/combat-config.json 的 recallKeys 一致，P2-C10 占位 H）；map：地图键（与 panels/panel-keys.json 的 map 一致，P2-C10 世界接线，小地图按钮名里显示）"
 }

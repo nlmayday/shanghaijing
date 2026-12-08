@@ -71,7 +71,7 @@ function MapInfo({ view }: { readonly view: HudView }): ReactElement {
 // 右上小地图（DEC-2026-167 方案 C）：鎏金圆框，上方地图名牌，右上延迟（信号格＋毫秒），下沿坐标与线路，
 // 圆框左侧一列圆形按钮（放大、缩小、世界地图、回城）；没有功能的位置先不放。
 export function MapCluster({ view, map, marks, onOpenMap, onRecall, show, icon }: MapClusterProps): ReactElement {
-  const [level, setLevel] = useState(0);
+  const [level, setLevel] = useState(config.minimapDefaultLevel);
   const zoom = ZOOMS[Math.min(level, ZOOMS.length - 1)] ?? 1;
   return (
     <>

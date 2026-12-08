@@ -22,7 +22,7 @@ export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string
   character: ["quest-tracker", "chat"],
   realm: ["quest-tracker", "chat"],
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
-  bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall"],
+  bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
   warehouse: ["chat"],
   shop: ["chat"],
@@ -80,11 +80,11 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
   // 仓库、商店、地图、设置水平居中，在自身框与目标框下方，高度不超过技能底座上方。
   if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") {
-    const y = bottomOf(["target", "target-cycle", "self"]) + GAP;
+    const y = bottomOf(["target", "self"]) + GAP;
     return { x: (view.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
   }
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
-  if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target", "target-cycle"]) + GAP, w, h };
+  if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target"]) + GAP, w, h };
   // 背包：小地图左边、地图名牌下方，向下到技能底座上方（总指挥 2026-12-02；DEC-2026-167 后盖住小地图左侧的按钮列）。
   const top = bottomOf(["map-name", "net"]) + GAP;
   return { x: leftOf(["minimap"]) - GAP - w, y: top, w, h: Math.min(h, barTop - top) };
