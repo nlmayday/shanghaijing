@@ -104,16 +104,18 @@ export interface HudMapMark {
 /** 回城被打断的原因（02_requirements/09 §7：受到有效敌对伤害、移动、施法；玩家主动取消）。 */
 export const RECALL_INTERRUPTS = ["damage", "move", "cast", "cancel", "control", "death", "map_change"] as const;
 export type RecallInterrupt = (typeof RECALL_INTERRUPTS)[number];
+/** 读条来源：不给是回城键；talisman 是归营符（文案写“归营”）。 */
+export type RecallVia = "talisman";
 
 /**
  * 回城读条（UI-HUD-007 回城部分）：只有服务端给的状态与绝对时间戳，客户端不算读条时长与冷却。
  * querying：重连中，回城结果未定；resumed：这个结果是重连后服务端给的确定结果。
  */
 export type HudRecall =
-  | { readonly state: "channeling"; readonly startedAtMs: number; readonly endsAtMs: number }
+  | { readonly state: "channeling"; readonly startedAtMs: number; readonly endsAtMs: number; readonly via?: RecallVia }
   | { readonly state: "querying" }
   | { readonly state: "arrived"; readonly resumed: boolean }
-  | { readonly state: "interrupted"; readonly reason: RecallInterrupt; readonly cooldownEndsAtMs: number; readonly resumed: boolean }
+  | { readonly state: "interrupted"; readonly reason: RecallInterrupt; readonly cooldownEndsAtMs: number; readonly resumed: boolean; readonly via?: RecallVia }
   | { readonly state: "cooldown"; readonly cooldownEndsAtMs: number };
 
 export type HudPhase = "loading" | "ready" | "error";

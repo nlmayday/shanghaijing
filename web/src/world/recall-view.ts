@@ -1,7 +1,7 @@
 // 回城读条的 HUD 状态（P2-C10，UI-HUD-007 回城部分）：把状态层里服务端给的读条、打断结果、回城冷却
 // 换成 HUD 的 HudRecall。只换算时刻（服务端毫秒 → 本地 performance.now 毫秒），读条时长与冷却都不算。
 import config from "../app/panels/hud/hud-config.json";
-import type { HudRecall, RecallInterrupt } from "../app/panels/hud/hud-types";
+import type { HudRecall, RecallInterrupt, RecallVia } from "../app/panels/hud/hud-types";
 import { ChannelInterruptReason, ChannelKind } from "../gen/shj/v1/world_progress_pb";
 import type { SelfStatus } from "../state/world/types";
 
@@ -19,6 +19,9 @@ const REASONS: Readonly<Partial<Record<ChannelInterruptReason, RecallInterrupt>>
   [ChannelInterruptReason.DEATH]: "death",
   [ChannelInterruptReason.MAP_CHANGE]: "map_change",
 };
+
+/** 归营符的读条在 HUD 上写“归营”；回城键不带 via。 */
+const viaOf = (kind: ChannelKind): { readonly via?: RecallVia } => (kind === ChannelKind.CAMP_TALISMAN ? { via: "talisman" } : {});
 
 /** 同一时刻的服务端毫秒估计、本地 performance.now 毫秒，以及状态层最新的服务端 tick 与 tick 频率。 */
 export interface RecallClock {
@@ -40,14 +43,14 @@ export function recallViewOf(src: RecallSource, clock: RecallClock): HudRecall |
   const local = (serverMs: number): number => Math.round((localNowMs + serverMs - serverNowMs) / config.recallRoundMs) * config.recallRoundMs;
   const ch = src.channel;
   if (ch !== null && RECALL_KINDS.has(ch.kind)) {
-    return { state: "channeling", startedAtMs: local(Number(ch.startedAtUnixMs)), endsAtMs: local(Number(ch.endsAtUnixMs)) };
+    return { state: "channeling", startedAtMs: local(Number(ch.startedAtUnixMs)), endsAtMs: local(Number(ch.endsAtUnixMs)), ...viaOf(ch.kind) };
   }
   const end = src.lastChannelEnd;
   if (end?.outcome === "interrupted" && RECALL_KINDS.has(end.kind)) {
     const cooling = end.cooldownReadyAtUnixMs > serverNowMs;
     const fresh = clock.tickHz > 0 && ((clock.tick - end.tick) * MS_PER_S) / clock.tickHz < config.recallNoticeMs;
     if (cooling || fresh) {
-      return { state: "interrupted", reason: REASONS[end.reason] ?? "cancel", cooldownEndsAtMs: cooling ? local(end.cooldownReadyAtUnixMs) : 0, resumed: false };
+      return { state: "interrupted", reason: REASONS[end.reason] ?? "cancel", cooldownEndsAtMs: cooling ? local(end.cooldownReadyAtUnixMs) : 0, resumed: false, ...viaOf(end.kind) };
     }
   }
   if (src.recallReadyAtUnixMs > serverNowMs) return { state: "cooldown", cooldownEndsAtMs: local(src.recallReadyAtUnixMs) };

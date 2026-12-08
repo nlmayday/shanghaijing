@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { cssNumbers } from "../../../ui/css-vars";
 import config from "./hud-config.json";
-import type { HudRecall, RecallInterrupt } from "./hud-types";
+import type { HudRecall, RecallInterrupt, RecallVia } from "./hud-types";
 import "./recall.css";
 
 export interface RecallBarProps {
@@ -38,22 +38,35 @@ function useTicking(recall: HudRecall, now: () => number): number {
   return nowMs;
 }
 
-function Channeling({ startedAtMs, endsAtMs, nowMs }: { readonly startedAtMs: number; readonly endsAtMs: number; readonly nowMs: number }): ReactElement {
+function Channeling({ startedAtMs, endsAtMs, nowMs, via }: { readonly startedAtMs: number; readonly endsAtMs: number; readonly nowMs: number; readonly via: RecallVia | undefined }): ReactElement {
   const percent = recallPercent(startedAtMs, endsAtMs, nowMs);
   const seconds = (Math.max(0, endsAtMs - nowMs) / MS_PER_S).toFixed(1);
   return (
     <div className="hud-recall__track" role="progressbar" aria-label={th("loc.ui.hud.recall.label")} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={percent} style={cssNumbers({ "--recall-pct": percent })}>
       <span className="hud-recall__fill" />
-      <span className="hud-recall__text">{th("loc.ui.hud.recall.channeling", { seconds })}</span>
+      <span className="hud-recall__text">{th(copyOf(via).channeling, { seconds })}</span>
     </div>
   );
 }
 
 /** 自己取消（Esc、再按回城键、走动）写“已取消”，其余写“被打断”（ISS-274②）。 */
-function interruptText(reason: RecallInterrupt): string {
-  if (reason === "cancel") return th("loc.ui.hud.recall.cancelled");
-  if (reason === "move") return th("loc.ui.hud.recall.cancelled_by", { reason: th("loc.ui.hud.recall.reason.move") });
-  return th("loc.ui.hud.recall.interrupted", { reason: th(`loc.ui.hud.recall.reason.${reason}`) });
+const COPY = {
+  recall: { channeling: "loc.ui.hud.recall.channeling", cancelled: "loc.ui.hud.recall.cancelled", cancelledBy: "loc.ui.hud.recall.cancelled_by", interrupted: "loc.ui.hud.recall.interrupted" },
+  talisman: {
+    channeling: "loc.ui.hud.recall.talisman.channeling",
+    cancelled: "loc.ui.hud.recall.talisman.cancelled",
+    cancelledBy: "loc.ui.hud.recall.talisman.cancelled_by",
+    interrupted: "loc.ui.hud.recall.talisman.interrupted",
+  },
+} as const;
+
+const copyOf = (via: RecallVia | undefined): (typeof COPY)[keyof typeof COPY] => COPY[via ?? "recall"];
+
+function interruptText(reason: RecallInterrupt, via: RecallVia | undefined): string {
+  const copy = copyOf(via);
+  if (reason === "cancel") return th(copy.cancelled);
+  if (reason === "move") return th(copy.cancelledBy, { reason: th("loc.ui.hud.recall.reason.move") });
+  return th(copy.interrupted, { reason: th(`loc.ui.hud.recall.reason.${reason}`) });
 }
 
 function textOf(recall: HudRecall, nowMs: number): string {
@@ -63,7 +76,7 @@ function textOf(recall: HudRecall, nowMs: number): string {
     case "arrived":
       return th(recall.resumed ? "loc.ui.hud.recall.arrived_resumed" : "loc.ui.hud.recall.arrived");
     case "interrupted": {
-      const head = (recall.resumed ? th("loc.ui.hud.recall.resumed") : "") + interruptText(recall.reason);
+      const head = (recall.resumed ? th("loc.ui.hud.recall.resumed") : "") + interruptText(recall.reason, recall.via);
       const left = leftSeconds(recall.cooldownEndsAtMs, nowMs);
       return left > 0 ? th("loc.ui.hud.recall.with_cooldown", { head, cooldown: th("loc.ui.hud.recall.cooldown", { seconds: left }) }) : head;
     }
@@ -79,7 +92,7 @@ export function RecallBar({ recall, now }: RecallBarProps): ReactElement | null 
   if (recall.state === "cooldown" && leftSeconds(recall.cooldownEndsAtMs, nowMs) === 0) return null;
   return (
     <div className="hud-recall" data-testid="hud-recall" data-state={recall.state} role="status" aria-live="polite">
-      {recall.state === "channeling" ? <Channeling startedAtMs={recall.startedAtMs} endsAtMs={recall.endsAtMs} nowMs={nowMs} /> : <span className="hud-recall__text">{textOf(recall, nowMs)}</span>}
+      {recall.state === "channeling" ? <Channeling startedAtMs={recall.startedAtMs} endsAtMs={recall.endsAtMs} nowMs={nowMs} via={recall.via} /> : <span className="hud-recall__text">{textOf(recall, nowMs)}</span>}
     </div>
   );
 }
