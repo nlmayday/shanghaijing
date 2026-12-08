@@ -30,10 +30,12 @@ func (v *env) boundTestStack(t *testing.T, itemID int64, slot int, template stri
 
 // ISS-275① 归营符消耗后位置事务失败：退还 1 张。新实例沿用原那一份的绑定与来源（测试标记随之
 // 保留），根事件 compensation:<原 request_id>，账本一条 CREATED（派生的 request_id、业务类型
-// ITEM_USE_REFUND）；重复退还返回原结果，不再多给、不再记账。
+// ITEM_USE_REFUND）；重复退还返回原结果，不再多给、不再记账。ISS-277 起退还先并堆：这里用掉的是
+// 那一堆的最后一张，旁边那堆不绑定、非测试来源，并不进，所以走新建。
 func TestReturnTalismanRefund(t *testing.T) {
 	v := newEnvWith(t, inventory.BindTemplates(formalSnapshot(t)))
-	v.boundTestStack(t, 1001, 0, "item_return_talisman", 3)
+	v.boundTestStack(t, 1001, 0, "item_return_talisman", 1)
+	v.stack(t, 1002, bag, "BAG", 1, "item_return_talisman", 2)
 	wantResult(t, v.run(t, use("rt1", 1001, 1)), ok, none)
 	first := v.refund(t, char, "rt1")
 	wantResult(t, first, ok, none)
@@ -101,15 +103,16 @@ func TestUseRefundRefusals(t *testing.T) {
 	}
 }
 
-// 背包没有空格时退还被拒（BAG_FULL），不给物品、不改原堆叠。退还的新实例另占一格，不并入原堆叠
-// （并入需要新的账本步骤，待裁决，见 B.md 他方请求记录）。
+// 背包并不进也没有空格时退还被拒（BAG_FULL），不给物品、不改别的堆叠。ISS-277 起退还先并堆，
+// 所以这里用掉的是原堆的最后一张，腾出的格随后被一堆绑定、测试来源（属性不同，并不进）的符占上。
 func TestUseRefundBagFull(t *testing.T) {
 	v := newEnvWith(t, inventory.BindTemplates(formalSnapshot(t)))
-	v.stack(t, 1001, bag, "BAG", 0, "item_return_talisman", 2)
+	v.stack(t, 1001, bag, "BAG", 0, "item_return_talisman", 1)
 	for i := int64(1); i < 10; i++ {
 		v.stack(t, 1001+i, bag, "BAG", int(i), "mat_ref_lq", 1)
 	}
 	wantResult(t, v.run(t, use("rt1", 1001, 1)), ok, none)
+	v.boundTestStack(t, 1100, 0, "item_return_talisman", 1)
 	wantResult(t, v.refund(t, char, "rt1"), reject, pb.ErrorCode_ERROR_CODE_BAG_FULL)
 	if n := v.int(t, `SELECT sum(amount) FROM items WHERE template_id = 'item_return_talisman' AND location = 'BAG'`); n != 1 {
 		t.Errorf("talismans %d after a refused refund, want 1", n)

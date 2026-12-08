@@ -83,7 +83,7 @@ func Register(reg *tx.Registry, d Deps) error {
 			Run: h.withdraw},
 		// ISS-275①: server-only refund of a channelled position-transfer use.
 		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND, ServerOnly: true,
-			Events: []string{instance.EventCreated}, Codes: refundCodes, Run: h.refund},
+			Events: []string{instance.EventCreated, EventRefundFailed}, Codes: refundCodes, Run: h.refund},
 	} {
 		x.Scope, x.Locks = tx.ScopeCharacter, bagLocks
 		if err := reg.Register(x); err != nil {

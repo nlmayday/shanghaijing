@@ -31,6 +31,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"asset.instance.locked", "asset.instance.unlocked",
 		"asset.instance.created", "asset.instance.moved", "asset.instance.destroyed",
 		"combat.heal.applied",
+		"asset.refund.failed",
 	}
 	for _, n := range want {
 		if _, ok := r.Lookup(n); !ok {

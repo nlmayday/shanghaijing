@@ -379,6 +379,22 @@ events:
       outputs: {kind: string}
       case_id: {kind: string}
 
+  # ---- 资产：补偿退还失败（ISS-277②，总指挥裁决 2026-12-09）----
+  # 06_data/03 目录里没有这个事件，按 §1 命名与 §11 审计事件的写法登记：归营符位置事务失败后的退还
+  # 并不进、也没有空格（BAG_FULL）时，拒绝结果存好之后发一条，供客服补发。重放不再发。
+  # 去重（§2 默认）：事件名 + character_id + use_request_id（一次使用最多退还一次）。
+  # 信封的 request_id 是退还的派生请求，root_event_id 是 compensation:<原请求>。
+  - name: asset.refund.failed
+    type: AUDIT
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      character_id: {kind: int}
+      template_id: {kind: string}
+      # 被退还的那次 ITEM_USE 的 request_id
+      use_request_id: {kind: string}
+
   # ---- 后台操作（06_data/03 §11）----
   - name: ops.action.executed
     type: AUDIT
