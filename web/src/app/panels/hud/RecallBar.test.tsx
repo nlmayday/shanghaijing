@@ -40,6 +40,10 @@ describe("回城读条（UI-HUD-007 回城部分）", () => {
     show({ state: "interrupted", reason: "move", cooldownEndsAtMs: 0, resumed: false });
     expect(bar().textContent).toBe(th("loc.ui.hud.recall.cancelled_by", { reason: th("loc.ui.hud.recall.reason.move") }));
     expect(bar().textContent).toBe("回城已取消：移动了");
+    cleanup();
+    // 施法也算自己取消（ISS-274②，2026-12-09 后端口径）。
+    show({ state: "interrupted", reason: "cast", cooldownEndsAtMs: 0, resumed: false });
+    expect(bar().textContent).toBe("回城已取消：施放了技能");
   });
 
   it("归营符读条（via talisman）：读条、取消、打断写“归营”", () => {
