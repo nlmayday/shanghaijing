@@ -125,7 +125,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 | `held_since` | `timestamptz NOT NULL` | 开始占用时间 |
 | `release_at` | `timestamptz NULL` | 保留到期的绝对时间。`NULL` = 当前在用；永久删除后置为删除时间加保留期（15§3.3 的 30 日从配置读），到期后由清理任务删行。P1 不写 |
 
-- 索引：`INDEX (character_id)`。一个角色同时只有一行 `release_at IS NULL`（应用保证；改名在以后阶段，届时旧名行写 `release_at`）。
+- 索引：`INDEX (character_id)`。一个角色同时只有一行 `release_at IS NULL`（应用保证；玩家改名在以后阶段，届时旧名行写 `release_at`）。GM 测试角色改名（`RenameTestCharacters`，总指挥 2026-12-08 裁决）例外：只改测试账号的角色，旧名行直接删除、立即释放，曾用名记在逐个改名的 `ops.action.executed` 审计里。
 - 曾用名审计（15§3.4“审计保留全部曾用名”、15§15 `name_history`）不靠本表，本表行在保留期满后会删除；改名功能落地时另建历史表（DEC-2026-108，ISS-139②）。
 - 建角事务：先插 `characters` 再插本表；本表主键冲突即“名称已被占用”，整个事务回滚（P1-B01 并发测试、P1-B05）。
 - 谁写：建角事务。谁读：名称校验（唯一性查询）。
