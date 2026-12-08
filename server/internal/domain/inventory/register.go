@@ -57,6 +57,10 @@ func Register(reg *tx.Registry, d Deps) error {
 			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.discard},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE, Events: destroyed, Codes: append(codes,
 			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.use},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_WAREHOUSE_DEPOSIT, Events: moved, Codes: append(codes, warehouseCodes...),
+			Run: h.deposit},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_WAREHOUSE_WITHDRAW, Events: moved, Codes: append(codes, warehouseCodes...),
+			Run: h.withdraw},
 	} {
 		x.Scope, x.Locks = tx.ScopeCharacter, bagLocks
 		if err := reg.Register(x); err != nil {
@@ -65,6 +69,10 @@ func Register(reg *tx.Registry, d Deps) error {
 	}
 	return nil
 }
+
+// warehouseCodes are the extra refusals of deposit and withdrawal.
+var warehouseCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_WAREHOUSE_FULL, pb.ErrorCode_ERROR_CODE_WAREHOUSE_BINDING_FORBIDDEN,
+	pb.ErrorCode_ERROR_CODE_WAREHOUSE_NOT_ALLOWED, pb.ErrorCode_ERROR_CODE_ASSET_ITEM_LOCKED, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID}
 
 type handlers struct {
 	d     Deps
@@ -96,6 +104,10 @@ func touchesAccount(b *pb.AssetCommand) bool {
 		return true // either stack may sit in the account warehouse
 	case b.GetContainerSort() != nil:
 		return b.GetContainerSort().GetContainer() == acct
+	case b.GetWarehouseDeposit() != nil:
+		return b.GetWarehouseDeposit().GetWarehouse() == acct
+	case b.GetWarehouseWithdraw() != nil:
+		return b.GetWarehouseWithdraw().GetWarehouse() == acct
 	}
 	return false
 }
