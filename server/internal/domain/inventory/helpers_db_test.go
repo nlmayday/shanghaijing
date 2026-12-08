@@ -94,6 +94,13 @@ func field(ev telemetry.Event, key string) (telemetry.Field, bool) {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvWith(t, testStacks{})
+}
+
+// newEnvWith is newEnv with the given template lookups (the formal
+// item_templates for tests of real items).
+func newEnvWith(t *testing.T, stacks inventory.StackTemplates) *env {
+	t.Helper()
 	f := persisttest.New(t)
 	events, err := telemetry.DefaultRegistry()
 	if err != nil {
@@ -117,7 +124,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	reg := tx.NewRegistry()
-	if err := inventory.Register(reg, inventory.Deps{Stacks: testStacks{}, UnlockCooldown: unlockCooldown,
+	if err := inventory.Register(reg, inventory.Deps{Stacks: stacks, UnlockCooldown: unlockCooldown,
 		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}); err != nil {
 		t.Fatal(err)
 	}
