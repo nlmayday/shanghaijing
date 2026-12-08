@@ -396,6 +396,9 @@ message StackView {
   // 是否已锁定（15 §6.2：锁定覆盖背包里的物品，堆叠同实例）。锁定的堆叠不能丢弃、
   // 进账号仓库，拆出的新堆叠保持锁定。
   bool locked = 16;
+  // 冷却组（item_templates.cooldown_group 原值，如 CONSUMABLE）；没有冷却组为空串。
+  // 客户端按 "group:" + cooldown_group 在冷却列表里取剩余时间。
+  string cooldown_group = 17;
 }
 
 // 一个钱包。

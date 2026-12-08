@@ -12,7 +12,7 @@ func catalog() inventory.Catalog {
 	src := rowsSource{
 		"item/item_templates": {
 			{"template_id": "item_qingshi_sand", "display_name_key": "loc.item.qingshi_sand.name", "category": "MATERIAL"},
-			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE", "realm_tier": int64(3)},
+			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE", "realm_tier": int64(3), "cooldown_group": "CONSUMABLE"},
 			{"template_id": "item_fox_fire_trace", "display_name_key": "loc.item.fox_fire_trace.name", "category": "QUEST_ITEM"},
 		},
 		"item/equipment_templates": {
@@ -36,6 +36,9 @@ func TestDecorateRealmTierFromFormalConfig(t *testing.T) {
 	inventory.BindCatalog(snap, r).Decorate(v)
 	if got := v.GetStacks()[0].GetRealmTier(); got != 3 {
 		t.Errorf("realm tier %d, want 3", got)
+	}
+	if got := v.GetStacks()[0].GetCooldownGroup(); got != "CONSUMABLE" {
+		t.Errorf("cooldown group %q, want CONSUMABLE", got)
 	}
 }
 
@@ -84,6 +87,11 @@ func TestDecorateFillsTemplateFields(t *testing.T) {
 	// 分阶药品带阶数角标（item_templates.realm_tier），不分阶的材料为 0。
 	if s[1].GetRealmTier() != 3 || s[0].GetRealmTier() != 0 {
 		t.Errorf("realm tiers %d %d, want 3 and 0", s[1].GetRealmTier(), s[0].GetRealmTier())
+	}
+	// 冷却组原值（item_templates.cooldown_group），客户端拼 "group:" 前缀取冷却；没有冷却组为空串。
+	if s[1].GetCooldownGroup() != "CONSUMABLE" || s[0].GetCooldownGroup() != "" || s[3].GetCooldownGroup() != "" {
+		t.Errorf("cooldown groups %q %q %q, want CONSUMABLE, empty, empty",
+			s[1].GetCooldownGroup(), s[0].GetCooldownGroup(), s[3].GetCooldownGroup())
 	}
 	if s[3].GetNameKey() != "" || s[3].GetCategory() != pb.StackCategory_STACK_CATEGORY_UNSPECIFIED {
 		t.Errorf("unknown template filled %v", s[3])

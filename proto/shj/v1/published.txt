@@ -2176,6 +2176,7 @@ F shj.v1.StackView 13 category optional shj.v1.StackCategory -
 F shj.v1.StackView 14 store_blocks repeated shj.v1.StoreBlock -
 F shj.v1.StackView 15 realm_tier optional int32 -
 F shj.v1.StackView 16 locked optional bool -
+F shj.v1.StackView 17 cooldown_group optional string -
 F shj.v1.StackView 2 template_id optional string -
 F shj.v1.StackView 3 name_key optional string -
 F shj.v1.StackView 4 amount optional int64 -

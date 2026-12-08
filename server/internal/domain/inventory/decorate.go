@@ -25,7 +25,8 @@ type Catalog struct {
 type stackTemplate struct {
 	nameKey   string
 	category  pb.StackCategory
-	realmTier int32 // item_templates.realm_tier; 0 when the template has none
+	realmTier int32  // item_templates.realm_tier; 0 when the template has none
+	cooldown  string // item_templates.cooldown_group; "" when the template has none
 }
 
 // BindCatalog reads item/item_templates and item/equipment_templates.
@@ -36,7 +37,8 @@ func BindCatalog(src bind.Source, r Rules) Catalog {
 		key, _ := row["display_name_key"].(string)
 		cat, _ := row["category"].(string)
 		tier, _ := row["realm_tier"].(int64)
-		c.stacks[id] = stackTemplate{nameKey: key, realmTier: int32(tier),
+		group, _ := row["cooldown_group"].(string)
+		c.stacks[id] = stackTemplate{nameKey: key, realmTier: int32(tier), cooldown: group,
 			category: pb.StackCategory(pb.StackCategory_value["STACK_CATEGORY_"+cat])}
 	}
 	for _, row := range src.ActiveRows(EquipmentTemplatesTable) {
@@ -58,7 +60,7 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 		if !ok {
 			unknown[s.GetTemplateId()] = true
 		}
-		s.NameKey, s.Category, s.RealmTier = t.nameKey, t.category, t.realmTier
+		s.NameKey, s.Category, s.RealmTier, s.CooldownGroup = t.nameKey, t.category, t.realmTier, t.cooldown
 		s.StoreBlocks = storeBlocks(s.GetLocation(), s.GetBinding(), t.category == pb.StackCategory_STACK_CATEGORY_QUEST_ITEM)
 	}
 	for _, it := range v.GetItems() {
