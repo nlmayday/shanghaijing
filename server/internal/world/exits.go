@@ -28,10 +28,7 @@ const (
 // to a map that is not run is kept: walking into it fails with
 // WORLD_MAP_UNAVAILABLE.
 func (r *Runtime) bindExits(src bind.Source, opt Options) error {
-	blocks := opt.ExitBlocks
-	if blocks == nil {
-		blocks = scene.DefaultExitBlocks()
-	}
+	blocks := opt.exitBlocks()
 	v, err := bind.Resolver{Src: src}.Value(assetTxCommit)
 	if err != nil {
 		return err
@@ -41,6 +38,9 @@ func (r *Runtime) bindExits(src bind.Source, opt Options) error {
 		return fmt.Errorf("%s: %v is not a positive integer", assetTxCommit, v)
 	}
 	r.handoffWait = num.Millis(ms)
+	if err := r.bindRelocRetry(src); err != nil {
+		return err
+	}
 	r.exits = map[port.MapID][]scene.Exit{}
 	for _, row := range src.ActiveRows(portalsTable) {
 		if err := r.bindExit(row, blocks); err != nil {
@@ -48,6 +48,15 @@ func (r *Runtime) bindExits(src bind.Source, opt Options) error {
 		}
 	}
 	return r.bindHazards(src)
+}
+
+// exitBlocks is the blocked state registry: Options.ExitBlocks, or the
+// default one.
+func (o Options) exitBlocks() *scene.ExitBlocks {
+	if o.ExitBlocks == nil {
+		return scene.DefaultExitBlocks()
+	}
+	return o.ExitBlocks
 }
 
 func (r *Runtime) bindExit(row map[string]any, blocks *scene.ExitBlocks) error {

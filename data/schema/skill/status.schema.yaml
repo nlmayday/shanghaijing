@@ -34,6 +34,9 @@ properties:
   dr_group: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   interrupt_power: {type: integer, minimum: 0}
   super_armor_immune: {type: boolean}
+  # 打断施法（ISS-274④，总指挥裁决 2026-12-09）：状态落到正在读条（回城、归营符等）的角色身上时打断读条并进打断冷却。
+  # 硬控（眩晕、击飞、恐惧、震慑、沉默等）填 true；减速、定身等软控不填。省略等于 false。
+  interrupts_channel: {type: boolean}
   # 状态图标的资源 ID（P1-S02，P0 结转项）：SKL_<状态编号去下划线、转大写>_DEFAULT_ICON_V001（docs/tasks/README.md 资源 ID 一节）。
   # P1-F01 录入；录入前可省略。
   icon_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id, pattern: "^SKL_[A-Z0-9]+_[A-Z0-9]+_ICON_V[0-9]{3}$"}

@@ -102,6 +102,7 @@ type StatusDef struct {
 	MaxStacks         int    // LAYERS only
 	KnockbackDistance num.Millimetres
 	KnockbackWindow   num.Millis // same-target window (KNOCKBACK only)
+	InterruptsChannel bool       // breaks a channel with the cooldown, as hard control (ISS-274④; default false)
 }
 
 func validStack(s StackRule) bool {

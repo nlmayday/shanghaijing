@@ -5,6 +5,7 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
@@ -22,18 +23,30 @@ func fixtureRecall() *travel.Rules {
 		travel.OnRecallAgain: true}
 	r := travel.NewRules(
 		travel.Rule{ID: "recall_hotkey", Kind: travel.Hotkey, Channel: 10_000, InterruptCooldown: 30_000, On: all,
-			Blocked: []string{travel.BlockedInCombat}},
+			Blocked: []string{scene.BlockedInCombat}},
 		travel.Rule{ID: "recall_talisman", Kind: travel.Talisman, Item: "item_return_talisman", Channel: 8_000,
 			InterruptCooldown: 30_000, On: map[travel.Interrupt]bool{travel.OnMove: true, travel.OnCast: true, travel.OnHit: true,
-				travel.OnEscape: true}, Blocked: []string{travel.BlockedInCombat}})
+				travel.OnEscape: true}, Blocked: []string{scene.BlockedInCombat}})
 	return &r
+}
+
+// fixtureRecallBlocks resolves the fixture rules' blocked states against
+// reg (as assembly does).
+func fixtureRecallBlocks(t *testing.T, reg *scene.ExitBlocks) map[travel.Kind][]scene.ExitBlock {
+	t.Helper()
+	out, err := scene.ResolveRecallBlocks(reg, *fixtureRecall())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 // newRecallRig is a cast rig on a map whose camp respawn point is nearSpot
 // (and a far one), with combat windows and the fixture recall rules.
 func newRecallRig(t *testing.T, mut func(*scene.Config)) *castRig {
 	t.Helper()
-	cfg := scene.Config{MapID: "w01", Session: &session.Rules{PVE: 5000, PVP: 10_000}, Recall: fixtureRecall()}
+	cfg := scene.Config{MapID: "w01", Session: &session.Rules{PVE: 5000, PVP: 10_000}, Recall: fixtureRecall(),
+		RecallBlocks: fixtureRecallBlocks(t, scene.DefaultExitBlocks())}
 	if mut != nil {
 		mut(&cfg)
 	}
@@ -123,30 +136,55 @@ func TestRecallChannelCompletesAtCamp(t *testing.T) {
 	}
 }
 
+// recallHit deals amount to the player from the dummy and runs a tick.
+func recallHit(r *castRig, amount int64) {
+	r.n++
+	tk := zone.Tick{Seq: r.n, At: r.at()}
+	r.sc.DamageForTest(tk, r.dummy, r.pl, amount)
+	for _, p := range []zone.Phase{zone.PhaseMovement, zone.PhaseTimeline, zone.PhaseEffects, zone.PhaseAI, zone.PhaseDeath, zone.PhaseSync} {
+		r.sc.Phase(tk, p)
+	}
+}
+
+// recallStatus lands status (formal status dictionary) on the player from
+// the dummy for 2 s and runs a tick.
+func recallStatus(t *testing.T, r *castRig, status string) {
+	t.Helper()
+	r.n++
+	tk := zone.Tick{Seq: r.n, At: r.at()}
+	if err := r.sc.LandStatusForTest(tk, r.dummy, r.pl, status, 2000); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []zone.Phase{zone.PhaseMovement, zone.PhaseTimeline, zone.PhaseEffects, zone.PhaseAI, zone.PhaseDeath, zone.PhaseSync} {
+		r.sc.Phase(tk, p)
+	}
+}
+
 // P2-A15：受到有效敌对伤害、移动、施法任一发生即中断并给出原因；Esc（RecallCancel）与再按回城键
-// 算取消；中断后进入 30 秒冷却（到期写在 ChannelInterrupted 与冷却表里），冷却中再回城被拒。
+// 算取消。ISS-274②（含补充）：只有伤害打断（含护盾吸收）与硬控打断（ISS-274④，状态字典
+// interrupts_channel 为真的状态，如眩晕）进入 30 秒冷却（到期写在 ChannelInterrupted 与冷却表里），
+// 冷却中再回城被拒；玩家自己走动、施法、Esc、再按回城键都算自己取消，不进冷却，可以立刻再回城。
 func TestRecallInterruptions(t *testing.T) {
 	cases := []struct {
 		name string
-		do   func(r *castRig)
+		do   func(t *testing.T, r *castRig)
 		want pb.ChannelInterruptReason
+		cool bool
 	}{
-		{"move", func(r *castRig) { r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: dir(1, 0)}}) },
-			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_MOVE},
-		{"cast", func(r *castRig) { r.tick(r.submit("qmj_s1", r.dummy.ID)) },
-			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CAST},
-		{"hit", func(r *castRig) {
-			r.n++
-			tk := zone.Tick{Seq: r.n, At: r.at()}
-			r.sc.DamageForTest(tk, r.dummy, r.pl, 10)
-			for _, p := range []zone.Phase{zone.PhaseMovement, zone.PhaseTimeline, zone.PhaseEffects, zone.PhaseAI, zone.PhaseDeath, zone.PhaseSync} {
-				r.sc.Phase(tk, p)
-			}
-		}, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_DAMAGE},
-		{"escape", func(r *castRig) { r.tick(recallCancel("esc")) },
-			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CANCEL},
-		{"again", func(r *castRig) { r.tick(recallStart("again")) },
-			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CANCEL},
+		{"move", func(_ *testing.T, r *castRig) {
+			r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: dir(1, 0)}})
+		},
+			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_MOVE, false},
+		{"cast", func(_ *testing.T, r *castRig) { r.tick(r.submit("qmj_s1", r.dummy.ID)) },
+			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CAST, false},
+		{"hit", func(_ *testing.T, r *castRig) { recallHit(r, 10) },
+			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_DAMAGE, true},
+		{"stun", func(t *testing.T, r *castRig) { recallStatus(t, r, "stun") },
+			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CONTROL, true},
+		{"escape", func(_ *testing.T, r *castRig) { r.tick(recallCancel("esc")) },
+			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CANCEL, false},
+		{"again", func(_ *testing.T, r *castRig) { r.tick(recallStart("again")) },
+			pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CANCEL, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -155,17 +193,27 @@ func TestRecallInterruptions(t *testing.T) {
 			r.tick()
 			r.fr.take()
 			from := r.pl.Move.Pos()
-			c.do(r)
+			c.do(t, r)
 			at := r.at()
 			s := seeChannels(r.fr.takeFor("c9"))
+			want := int64(0)
+			if c.cool {
+				want = int64(at + 30_000)
+			}
 			if len(s.interrupted) != 1 || s.interrupted[0].Reason != c.want ||
-				s.interrupted[0].CooldownReadyAtUnixMs != int64(at+30_000) || s.interrupted[0].Kind != pb.ChannelKind_CHANNEL_KIND_RECALL {
-				t.Fatalf("interrupted %v (errs %v)", s.interrupted, s.errs)
+				s.interrupted[0].CooldownReadyAtUnixMs != want || s.interrupted[0].Kind != pb.ChannelKind_CHANNEL_KIND_RECALL {
+				t.Fatalf("interrupted %v (errs %v), want cooldown %d", s.interrupted, s.errs, want)
 			}
 			if r.pl.Channel.Active() {
 				t.Fatal("channel still on")
 			}
 			cd, ok := r.pl.Combat.CooldownOf(entity.RecallCooldownPrefix + string(travel.Hotkey))
+			if !c.cool {
+				if ok && cd.ReadyAt > at {
+					t.Fatalf("own cancel started the recall cooldown %+v", cd)
+				}
+				return
+			}
 			if !ok || cd.ReadyAt != at+30_000 {
 				t.Fatalf("recall cooldown %+v %v", cd, ok)
 			}
@@ -176,8 +224,35 @@ func TestRecallInterruptions(t *testing.T) {
 			for r.at() < at+40_000 {
 				r.tick()
 			}
-			if c.name != "move" && r.pl.Move.Pos() != from {
+			if r.pl.Move.Pos() != from {
 				t.Errorf("an interrupted recall moved the player to %v", r.pl.Move.Pos())
+			}
+		})
+	}
+}
+
+// ISS-274②：自己取消后可以立刻再回城（不进冷却）。
+func TestRecallOwnCancelRestartsAtOnce(t *testing.T) {
+	r := newRecallRig(t, nil)
+	r.tick(recallStart("rc1"))
+	r.tick(recallCancel("esc"))
+	r.fr.take()
+	r.tick(recallStart("rc2"))
+	if s := seeChannels(r.fr.takeFor("c9")); len(s.started) != 1 || s.errs["rc2"] != 0 {
+		t.Fatalf("restart after Esc: started %v errs %v", s.started, s.errs)
+	}
+}
+
+// ISS-274④：软控（定身、减速）不打断回城读条；状态字典里 interrupts_channel 为真的硬控才打断。
+func TestRecallSoftControlDoesNotInterrupt(t *testing.T) {
+	for _, status := range []string{"root", "slow"} {
+		t.Run(status, func(t *testing.T) {
+			r := newRecallRig(t, nil)
+			r.tick(recallStart("rc1"))
+			r.fr.take()
+			recallStatus(t, r, status)
+			if s := seeChannels(r.fr.takeFor("c9")); len(s.interrupted) != 0 || !r.pl.Channel.Active() {
+				t.Fatalf("%s interrupted the recall: %v", status, s.interrupted)
 			}
 		})
 	}
@@ -259,7 +334,7 @@ func TestRecallResultAfterReconnect(t *testing.T) {
 	cut := newRecallRig(t, nil)
 	from := cut.pl.Move.Pos()
 	cut.tick(recallStart("rc1"))
-	cut.tick(recallCancel("esc"))
+	recallHit(cut, 10) // ISS-274②: damage, not the player's own cancel, starts the cooldown
 	at := cut.at()
 	cut.tick()
 	snap = cut.sc.Snapshot(cut.pl, pb.SnapshotReason_SNAPSHOT_REASON_RESUME)
@@ -321,6 +396,69 @@ func TestRecallLandsAfterPositionCommit(t *testing.T) {
 	s := seeChannels(r.fr.takeFor("c9"))
 	if r.pl.Move.Pos() != at || r.pl.Handoff || s.errs[""] != pb.ErrorCode_ERROR_CODE_WORLD_BUSY {
 		t.Fatalf("failed commit: at %v handoff %v errs %v", r.pl.Move.Pos(), r.pl.Handoff, s.errs)
+	}
+}
+
+// 工程收尾（ISS-273① 注册表推及回城）：回城的 blocked_states 与区域出口共用一套出口阻挡注册表，
+// 引擎按解析好的列表判定、不按状态名比较；登记的状态成立时回城与归营符被拒，回城拒绝码取登记的
+// RecallCode（战斗中是 RECALL_IN_COMBAT），没给 RecallCode 的取出口用的 Code；未登记的状态名解析失败。
+func TestRecallBlockedThroughTheRegistry(t *testing.T) {
+	gray := false
+	reg := scene.DefaultExitBlocks()
+	if err := reg.Register(scene.ExitBlock{State: "GRAY_NAME", Code: pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED,
+		Holds: func(*scene.Scene, *entity.Entity) bool { return gray }}); err != nil {
+		t.Fatal(err)
+	}
+	rules := travel.NewRules(travel.Rule{ID: "recall_hotkey", Kind: travel.Hotkey, Channel: 10_000, InterruptCooldown: 30_000,
+		Blocked: []string{"GRAY_NAME", scene.BlockedInCombat}})
+	blocks, err := scene.ResolveRecallBlocks(reg, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := newRecallRig(t, func(c *scene.Config) { c.Recall, c.RecallBlocks = &rules, blocks })
+	gray = true
+	r.tick(recallStart("gray"))
+	gray = false
+	r.pl.Combat.State = entity.CombatState{Active: true, Since: r.at(), Last: r.at()}
+	r.tick(recallStart("combat"))
+	s := seeChannels(r.fr.takeFor("c9"))
+	if s.errs["gray"] != pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED || s.errs["combat"] != pb.ErrorCode_ERROR_CODE_RECALL_IN_COMBAT ||
+		len(s.started) != 0 {
+		t.Fatalf("blocked recall: %v started %v", s.errs, s.started)
+	}
+	if _, err := scene.ResolveRecallBlocks(scene.DefaultExitBlocks(), rules); err == nil {
+		t.Fatal("an unregistered recall blocked state resolved")
+	}
+}
+
+// ISS-274①：配置了营地落点（Config.Camp）时落在那里，不取最近复活点；城内（Config.Town，没有营地）
+// 回城与归营符都回 RECALL_ALREADY_IN_TOWN，即使图上有复活点。
+func TestRecallCampAndTown(t *testing.T) {
+	camp := geom.Pt{X: start + 7000, Y: start - 3000}
+	r := newRecallRig(t, func(c *scene.Config) { c.Camp = &camp })
+	r.tick(recallStart("rc1"))
+	for range 201 {
+		r.tick()
+	}
+	if r.pl.Move.Pos() != camp {
+		t.Fatalf("landed at %v, want the configured camp %v", r.pl.Move.Pos(), camp)
+	}
+
+	town := newRecallRig(t, func(c *scene.Config) { c.Town = true })
+	town.tick(recallStart("rc"))
+	if s := seeChannels(town.fr.takeFor("c9")); s.errs["rc"] != pb.ErrorCode_ERROR_CODE_RECALL_ALREADY_IN_TOWN || len(s.started) != 0 {
+		t.Fatalf("town recall: %v %v", s.errs, s.started)
+	}
+	tal := newTalismanRig(t, func(c *scene.Config) { c.Town = true })
+	tal.use("tl1")
+	if got := tal.submitted(); len(got) != 1 || got[0].Refused != pb.ErrorCode_ERROR_CODE_RECALL_ALREADY_IN_TOWN {
+		t.Fatalf("town talisman: %+v", got)
+	}
+
+	walled := newRecallRig(t, func(c *scene.Config) { c.Town, c.Camp = true, &camp })
+	walled.tick(recallStart("rc"))
+	if s := seeChannels(walled.fr.takeFor("c9")); len(s.started) != 1 {
+		t.Fatalf("a town map with a camp refused recall: %v", s.errs)
 	}
 }
 

@@ -113,11 +113,20 @@ type Runtime struct {
 	exits       map[port.MapID][]scene.Exit
 	hazards     map[string]scene.Hazard
 	handoffWait num.Millis
+	// relocRetries and relocBackoff bound the resends of a position
+	// transaction whose outcome is unknown (relocate_retry.go).
+	relocRetries int
+	relocBackoff num.Millis
 	// recall, waystones and teleports are the recall rules, each map's camp
 	// waystones and the teleport landings by origin map and route (P2-A15).
 	recall    travel.Rules
 	waystones map[port.MapID][]scene.Waystone
 	teleports map[port.MapID]map[string]scene.Destination
+	// camps are each run map's recall landing (ISS-274①); recallBlocks
+	// the recall rules' blocked states resolved against the exit block
+	// registry.
+	camps        map[port.MapID]camp
+	recallBlocks map[travel.Kind][]scene.ExitBlock
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -304,7 +313,8 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 	}
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
 		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards,
-		waystones: r.waystones[id], teleports: r.teleports[id], recall: &r.recall}, out)
+		waystones: r.waystones[id], teleports: r.teleports[id], recall: &r.recall, camp: r.camps[id],
+		recallBlocks: r.recallBlocks}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -330,6 +340,9 @@ type sceneSpec struct {
 	recall    *travel.Rules
 	waystones []scene.Waystone
 	teleports map[string]scene.Destination
+	camp      camp
+	// recallBlocks: the resolved recall blocked states (open maps).
+	recallBlocks map[travel.Kind][]scene.ExitBlock
 	// testRange: test marks, dummies reset, deaths cost nothing.
 	testRange bool
 }
@@ -364,8 +377,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
-		Recall: sp.recall, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
-		Teleports: sp.teleports,
+		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
+		Teleports: sp.teleports, Camp: sp.camp.at, Town: sp.camp.town,
 	})
 }
 

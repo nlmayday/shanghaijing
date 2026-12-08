@@ -21,6 +21,11 @@ type Relocation struct {
 	// reasons).
 	PortalID       string
 	PosXMM, PosYMM int32
+	// Compensation marks the world's reverse transaction rolling back a
+	// committed handoff (ISS-273③); Reason stays the original one. The B
+	// line's fee hook charges nothing for it, and the idempotency check
+	// compares it with the rest of the content.
+	Compensation bool
 }
 
 // RelocationResult is a committed relocation. FirstArrival: To had not

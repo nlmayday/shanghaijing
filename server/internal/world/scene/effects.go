@@ -245,6 +245,7 @@ func (s *Scene) addInstance(holder *entity.Entity, inst entity.Effect) (before, 
 		return 0, 0, fmt.Errorf("scene: %w", err)
 	}
 	s.effectsChanged(holder)
+	s.channelOnStatus(s.now(), holder, inst.Status)
 	return before, after, nil
 }
 

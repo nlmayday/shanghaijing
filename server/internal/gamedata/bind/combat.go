@@ -155,6 +155,7 @@ func bindStatuses(src Source) ([]combat.StatusDef, error) {
 			ID: asString(row["status_id"]), Category: combat.StatusCategory(asString(row["category"])),
 			Stack: combat.StackRule(asString(row["stack_rule"])), Dispel: combat.DispelLevel(asString(row["dispel_level"])),
 			DRGroup: asString(row["dr_group"]), SuperArmorImmune: row["super_armor_immune"] == true,
+			InterruptsChannel: row["interrupts_channel"] == true,
 		}
 		if v, ok := row["interrupt_power"].(int64); ok {
 			d.InterruptPower = int(v)

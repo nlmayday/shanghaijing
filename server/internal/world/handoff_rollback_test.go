@@ -51,6 +51,9 @@ func expectRollback(t *testing.T, calls []port.Relocation) {
 		back.PosXMM != int32(cityGate.X) || back.PosYMM != int32(cityGate.Y) {
 		t.Fatalf("rollback %+v of %+v", back, fwd)
 	}
+	if !back.Compensation || fwd.Compensation {
+		t.Fatalf("compensation marks: rollback %v, relocation %v", back.Compensation, fwd.Compensation)
+	}
 }
 
 // expectStays checks that character 9 is back (or still) on test_city with
@@ -81,7 +84,8 @@ func TestDeathAfterCommitRollsBackAndStays(t *testing.T) {
 }
 
 // ISS-273③：派生的回滚请求是确定的：同一交接再算一次得到同样的内容（重发时 B 线按幂等返回原结果，不会
-// 因内容不同回 REQUEST_ID_REUSED）。
+// 因内容不同回 REQUEST_ID_REUSED）。工程收尾：回滚请求带补偿标记 Compensation（原因沿用原事务），供 B 线
+// 收费钩子识别不扣费。
 func TestRollbackRequestIsDeterministic(t *testing.T) {
 	x := scene.ExitRequest{Character: 9, ID: 3, RequestID: "handoff:test_city:9:12", From: geom.Pt{X: 1, Y: 2},
 		Exit: scene.Exit{ID: "p", Destination: marshMap}, Tick: 12}
@@ -90,7 +94,8 @@ func TestRollbackRequestIsDeterministic(t *testing.T) {
 		t.Fatalf("%+v != %+v", a, b)
 	}
 	want := port.Relocation{Character: 9, RequestID: "handoff:test_city:9:12" + rollbackSuffix,
-		Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_REGION_EXIT, From: marshMap, To: cityMap, PosXMM: 1, PosYMM: 2}
+		Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_REGION_EXIT, From: marshMap, To: cityMap, PosXMM: 1, PosYMM: 2,
+		Compensation: true}
 	if a != want {
 		t.Fatalf("rollback %+v, want %+v", a, want)
 	}
@@ -293,7 +298,7 @@ func TestTeleportCommittedAfterDeathRollsBackThePosition(t *testing.T) {
 	}
 	calls := r.reloc.list()
 	want := port.Relocation{Character: 9, RequestID: "tp" + rollbackSuffix, Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT,
-		From: marshMap, To: cityMap, PosXMM: int32(at.X), PosYMM: int32(at.Y)}
+		From: marshMap, To: cityMap, PosXMM: int32(at.X), PosYMM: int32(at.Y), Compensation: true}
 	if len(calls) != 1 || calls[0] != want {
 		t.Fatalf("position transactions %+v, want %+v", calls, want)
 	}

@@ -141,6 +141,9 @@ type Service struct {
 	dropped  atomic.Int64
 	saved    atomic.Int64
 	failures atomic.Int64
+	// pause waits between resends of a position transaction whose outcome
+	// is unknown (relocate_retry.go; tests replace it before any handoff).
+	pause func(context.Context, num.Millis) error
 }
 
 // NewService builds one instance per map of deps.Runtime.
@@ -152,7 +155,7 @@ func NewService(deps Deps) (*Service, error) {
 		deps.Log = log.Discard()
 	}
 	s := &Service{deps: deps, instances: map[port.MapID]*instance{}, byID: map[port.MapInstanceID]*instance{},
-		present: map[port.CharacterID]*presence{}, saves: make(chan port.CharacterState, saveQueueCap)}
+		present: map[port.CharacterID]*presence{}, saves: make(chan port.CharacterState, saveQueueCap), pause: pauseFor}
 	if deps.Runtime == nil {
 		return s, nil
 	}

@@ -117,6 +117,32 @@ func TestMapMarkerArtIDInManifest(t *testing.T) {
 	}
 }
 
+// ISS-274①: world/maps.camp_point_id (optional) names a marker of the map
+// lying inside a safe zone (boundary included); safe_camp is the square
+// 1–6 m, safe_shrine the circle at (17, 4) r 2.
+func TestMapCampPointInSafeZone(t *testing.T) {
+	set := mapSet(t, func(s string) string {
+		return strings.Replace(s, "markers:\n", "markers:\n"+
+			"  - {id: camp_in, marker_type: INTERACT, x_m: 3, y_m: 3, radius_m: 1}\n"+
+			"  - {id: camp_edge, marker_type: INTERACT, x_m: 17, y_m: 6, radius_m: 1}\n"+
+			"  - {id: camp_out, marker_type: INTERACT, x_m: 10, y_m: 14, radius_m: 1}\n", 1)
+	})
+	run := func(point any) []Finding {
+		f := mapFixture(t)
+		f.row("world/maps", 0)["camp_point_id"] = point
+		if _, issues := f.build(); len(issues) != 0 {
+			t.Fatalf("camp_point_id %v rejected by the schema: %v", point, issues)
+		}
+		return runMaps(f, set, ExtraMapRefs)
+	}
+	mustPass(t, run("camp_in"))
+	mustPass(t, run("camp_edge"))
+	mustPass(t, run(nil))
+	mustFail(t, run("camp_out"), ExtraMapRefs, "camp_point_id", "camp_out", "safe zone")
+	mustFail(t, run("spawn_main"), ExtraMapRefs, "camp_point_id", "spawn_main", "marker")
+	mustFail(t, run("no_such"), ExtraMapRefs, "camp_point_id", "no_such")
+}
+
 func runMaps(f *fixture, set *mapsrc.Set, id string) []Finding {
 	f.t.Helper()
 	ctx := f.context()

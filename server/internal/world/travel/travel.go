@@ -7,6 +7,7 @@ package travel
 
 import (
 	"fmt"
+	"sort"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -40,11 +41,6 @@ const (
 	OnRecallAgain Interrupt = "RECALL_AGAIN"
 )
 
-// BlockedInCombat is the one blocked state the loop checks today; the
-// others of blocked_states (gray and red name, caves, extraction, ...)
-// belong to systems not built yet.
-const BlockedInCombat = "IN_COMBAT"
-
 // Rule is one recall_rules row. SuccessCooldown 0: no cooldown after a
 // completed channel (success_cooldown_ms_ref null, ISS-196).
 type Rule struct {
@@ -55,7 +51,9 @@ type Rule struct {
 	InterruptCooldown num.Millis
 	SuccessCooldown   num.Millis
 	On                map[Interrupt]bool
-	Blocked           []string
+	// Blocked are the blocked_states names; the world resolves them against
+	// the exit block registry (scene.ResolveRecallBlocks).
+	Blocked []string
 }
 
 // Rules are the recall rules by kind.
@@ -135,6 +133,16 @@ func NewRules(rules ...Rule) Rules {
 func (r Rules) Of(k Kind) (Rule, bool) {
 	x, ok := r.by[k]
 	return x, ok
+}
+
+// All lists the rules sorted by kind.
+func (r Rules) All() []Rule {
+	out := make([]Rule, 0, len(r.by))
+	for _, x := range r.by {
+		out = append(out, x)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Kind < out[j].Kind })
+	return out
 }
 
 // ByItem is the rule consuming item template (the 归营符).

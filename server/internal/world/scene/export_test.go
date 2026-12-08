@@ -2,6 +2,7 @@ package scene
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -15,6 +16,16 @@ func (s *Scene) DamageForTest(t zone.Tick, src, tgt *entity.Entity, amount int64
 	d := resolve.Detail{Attacker: src.ID, Target: tgt.ID, HPAfter: tgt.Combat.HP}
 	d.Applied.HPDamage, d.Applied.Lethal = amount, tgt.Combat.HP <= 0
 	s.damaged(t, 0, false, &d)
+}
+
+// LandStatusForTest puts one instance of status from src on tgt for dur
+// the way every effect path does (addInstance), so a control status lands
+// although the control pipeline is not built (ISS-274④).
+func (s *Scene) LandStatusForTest(t zone.Tick, src, tgt *entity.Entity, status string, dur num.Millis) error {
+	s.begin(t)
+	_, _, err := s.addInstance(tgt, entity.Effect{Effect: status, Status: status, Source: src.ID, Stacks: 1, AppliedAt: t.At,
+		ExpiresAt: t.At + dur})
+	return err
 }
 
 // HealForTest settles effects row effect as a heal from src on tgt, as an

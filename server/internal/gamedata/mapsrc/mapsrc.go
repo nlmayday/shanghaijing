@@ -15,6 +15,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // Files inside a map directory (data/maps/README.md §1).
@@ -49,6 +50,52 @@ type Map struct {
 	nameKeys       []NameKey
 	hazards        []NameKey
 	artIDs         []NameKey
+	safe           []area
+}
+
+// area is a safe zone's shape in millimetres: a circle or a polygon.
+type area struct {
+	circle  *Circle
+	polygon []geom.Pt
+}
+
+// InSafeZone reports whether the point (x, y) mm lies in a safe zone,
+// boundary included (ISS-274①: camp_point_id).
+func (m *Map) InSafeZone(x, y int64) bool {
+	p := geom.Pt{X: x, Y: y}
+	for _, a := range m.safe {
+		if a.circle != nil && geom.InCircle(geom.Pt{X: a.circle.X, Y: a.circle.Y}, a.circle.R, p) {
+			return true
+		}
+		if len(a.polygon) >= 3 && geom.InsideOrOn(a.polygon, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// areaOf reads a safe zone's circle or polygon (unreadable shapes are left
+// to the schema).
+func areaOf(o map[string]any) (area, bool) {
+	if c, ok := o["circle"].(map[string]any); ok {
+		ci, ok := circleOf(c)
+		return area{circle: &ci}, ok
+	}
+	pts, _ := o["polygon"].([]any)
+	var out area
+	for _, v := range pts {
+		xy, _ := v.([]any)
+		if len(xy) != 2 {
+			return area{}, false
+		}
+		x, okx := MM(xy[0])
+		y, oky := MM(xy[1])
+		if !okx || !oky {
+			return area{}, false
+		}
+		out.polygon = append(out.polygon, geom.Pt{X: x, Y: y})
+	}
+	return out, len(out.polygon) >= 3
 }
 
 // SlowZoneHazards lists the hazard_id of every slow zone (P2-S02), in source
@@ -194,6 +241,9 @@ func index(root map[string]any, file string) *Map {
 			}
 			if c, ok := circleOf(o); ok && pointSections[sec] {
 				m.circles[id] = c
+			}
+			if a, ok := areaOf(o); ok && sec == "safe_zones" {
+				m.safe = append(m.safe, a)
 			}
 		}
 	}

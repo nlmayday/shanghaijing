@@ -3,7 +3,6 @@ package world
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -20,6 +19,8 @@ import (
 // position transaction and only then leaves the character on the source
 // map:
 //
+//   - the rollback is marked Compensation (the B line's fee hook charges
+//     nothing for it) and keeps the original reason;
 //   - the rollback's request ID is the committed one plus rollbackSuffix,
 //     and every other field comes from the handoff request (From and To
 //     swapped, the landing where the character stood when the handoff
@@ -40,7 +41,7 @@ const rollbackSuffix = ":rollback"
 // to map dst.
 func rollbackOf(r scene.ExitRequest, src, dst port.MapID) port.Relocation {
 	return port.Relocation{Character: r.Character, RequestID: r.RequestID + rollbackSuffix, Reason: transferReason(r),
-		From: dst, To: src, PosXMM: int32(r.From.X), PosYMM: int32(r.From.Y)}
+		From: dst, To: src, PosXMM: int32(r.From.X), PosYMM: int32(r.From.Y), Compensation: true}
 }
 
 // fail ends handoff r that does not go: with its position committed, after
@@ -55,16 +56,14 @@ func (s *Service) fail(ctx context.Context, src *instance, r scene.ExitRequest, 
 	s.endHandoff(src, r, code)
 }
 
-// rollBack commits r's rollback (nothing without a Relocator), bounded by
-// the commit timeout.
+// rollBack commits r's rollback (nothing without a Relocator), each send
+// bounded by the commit timeout and resent while its outcome is unknown.
 func (s *Service) rollBack(ctx context.Context, src *instance, r scene.ExitRequest) error {
 	if s.deps.Relocator == nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.deps.Runtime.handoffWait)*time.Millisecond)
-	defer cancel()
 	rb := rollbackOf(r, src.mapID, r.Exit.Destination)
-	if _, err := s.deps.Relocator.Relocate(ctx, rb); err != nil {
+	if _, err := s.settle(ctx, rb); err != nil {
 		s.deps.Log.Error(ctx, "handoff position rollback failed", slog.Int64("character_id", int64(r.Character)),
 			slog.String("request_id", rb.RequestID), slog.String("error", err.Error()))
 		return err

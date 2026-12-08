@@ -55,7 +55,17 @@ type travelRig struct {
 // character 9 starts in test_city at its arrival point.
 func travelHarness(t *testing.T) *travelRig {
 	t.Helper()
+	return travelHarnessWith(t, nil)
+}
+
+// travelHarnessWith is travelHarness after patch edited the fixture rows
+// (nil: none).
+func travelHarnessWith(t *testing.T, patch func(fixtureSource)) *travelRig {
+	t.Helper()
 	src, maps := handoffFixture(t)
+	if patch != nil {
+		patch(src)
+	}
 	rt, err := Assemble(src, Options{Maps: maps})
 	if err != nil {
 		t.Fatal(err)

@@ -20,9 +20,17 @@ const (
 	markerLandmark = "LANDMARK"
 )
 
-func (r *Runtime) bindTravel(src bind.Source, _ Options) error {
+func (r *Runtime) bindTravel(src bind.Source, opt Options) error {
 	var err error
 	if r.recall, err = travel.Bind(src); err != nil {
+		return err
+	}
+	// The recall rules' blocked states share the exits' registry; an
+	// unregistered name fails assembly (ISS-276).
+	if r.recallBlocks, err = scene.ResolveRecallBlocks(opt.exitBlocks(), r.recall); err != nil {
+		return err
+	}
+	if err := r.bindCamps(src); err != nil {
 		return err
 	}
 	if err := r.bindWaystones(src); err != nil {

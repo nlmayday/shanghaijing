@@ -23,14 +23,12 @@ import (
 func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 	var code pb.ErrorCode
 	if s.deps.Relocator != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(s.deps.Runtime.handoffWait)*time.Millisecond)
-		_, err := s.deps.Relocator.Relocate(ctx, port.Relocation{Character: q.Character,
+		_, err := s.settle(context.Background(), port.Relocation{Character: q.Character,
 			RequestID: fmt.Sprintf("recall:%s:%d:%d", in.id, q.Character, q.Channel),
 			Reason:    pb.MapTransferReason_MAP_TRANSFER_REASON_RECALL, From: in.mapID, To: in.mapID,
 			PosXMM: int32(q.Landing.X), PosYMM: int32(q.Landing.Y)})
-		cancel()
 		if err != nil {
-			code = port.CodeOf(err)
+			code = relocCode(err)
 			s.deps.Log.Warn(context.Background(), "recall position not committed", slog.Int64("character_id", int64(q.Character)),
 				slog.String("error", err.Error()))
 		}
