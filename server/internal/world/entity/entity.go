@@ -236,7 +236,41 @@ type Entity struct {
 	// Hazard is the slow zone hazard whose slow the player has from
 	// standing in it ("" outside, P2-A14).
 	Hazard string
+	// Channel is the player's channel in progress (recall, 归营符; P2-A15).
+	Channel Channel
+	// Landmark is the landmark discover circle the player stands in (""
+	// outside any); LandmarkSeen is false until the scene first looked, so
+	// joining or being placed inside a circle discovers nothing: only
+	// walking in does (P2-A15). Waystones are the waystones this entity
+	// already reported activated (memory only; the B line's activation is
+	// idempotent across sessions).
+	Landmark     string
+	LandmarkSeen bool
+	Waystones    map[string]bool
 }
+
+// Channel is a channel in progress (P2-A15, world_progress.proto); ID 0
+// is none. Rule is the recall kind (npc/recall_rules.recall_kind). Held
+// is the ITEM_USE a 归营符 channel holds back from the asset kernel until
+// it completes (P2-A16: consumed only on completion).
+type Channel struct {
+	ID        uint64
+	Kind      pb.ChannelKind
+	Rule      string
+	StartedAt num.Millis
+	EndsAt    num.Millis
+	ItemID    string
+	RequestID string
+	Held      *pb.AssetCommand
+}
+
+// Active reports a channel in progress.
+func (c *Channel) Active() bool { return c.ID != 0 }
+
+// RecallCooldownPrefix keys a recall kind's interrupt cooldown in the
+// cooldown table ("recall:HOTKEY"): saved and carried across maps as an
+// absolute expiry like the skill cooldowns (P2-A15).
+const RecallCooldownPrefix = "recall:"
 
 // Speed is the authoritative move speed in mm/s (attr.EffectiveMoveSpeed).
 func (e *Entity) Speed() int64 { return attr.EffectiveMoveSpeed(e.Stats) }

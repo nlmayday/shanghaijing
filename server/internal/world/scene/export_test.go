@@ -2,9 +2,20 @@ package scene
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
+
+// DamageForTest publishes a settled hit of amount HP from src on tgt, as
+// the damage pipeline does after a settlement.
+func (s *Scene) DamageForTest(t zone.Tick, src, tgt *entity.Entity, amount int64) {
+	s.begin(t)
+	tgt.Combat.HP -= amount
+	d := resolve.Detail{Attacker: src.ID, Target: tgt.ID, HPAfter: tgt.Combat.HP}
+	d.Applied.HPDamage, d.Applied.Lethal = amount, tgt.Combat.HP <= 0
+	s.damaged(t, 0, false, &d)
+}
 
 // HealForTest settles effects row effect as a heal from src on tgt, as an
 // area heal when area is set (the caster's skill shape decides it in a

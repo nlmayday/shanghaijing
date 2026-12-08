@@ -133,25 +133,36 @@ func (s *Scene) requirement(e *entity.Entity, r npc.Requirement) pb.ErrorCode {
 	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
 }
 
-// channeling reports a channel (recall, 归营符, interaction) in progress.
-// The world has no channel state yet (recall is a later A task); until it
-// has, no one is channeling.
-func (*Scene) channeling(*entity.Entity) bool { return false }
-
-// transferring reports a character in a map transfer. A character in
-// transfer has already left the scene's loop (P2-A14 adds a handover
-// state); until then no one in the scene is transferring.
-func (*Scene) transferring(*entity.Entity) bool { return false }
-
 // assetPrecheck is the asset gate's world precondition (P2-S04 表“距离某类
 // NPC”): a command that needs an NPC must name an NPC of this map that
 // offers the service type, within that service's distance. Anything else —
 // no NPC named, no such entity, not an NPC, no such service, too far — is
 // WORLD_NPC_OUT_OF_RANGE: assets are never handled remotely.
+//
+// A teleport (P2-A15) first meets the world state precheck (death, combat,
+// channel, handoff), then the NPC check, then its route.
 func (s *Scene) assetPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {
-	if ac.GetOperation() == pb.AssetOperation_ASSET_OPERATION_ITEM_USE {
+	switch ac.GetOperation() {
+	case pb.AssetOperation_ASSET_OPERATION_ITEM_USE:
 		return s.usePrecheck(c, ac)
+	case pb.AssetOperation_ASSET_OPERATION_TELEPORT:
+		e, inMap := s.ents.ByCharacter(c)
+		if !inMap {
+			return codeOutOfRange
+		}
+		if code := s.teleportState(e); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+			return code
+		}
+		if code := s.npcPrecheck(c, ac); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+			return code
+		}
+		return s.teleportRoute(ac)
 	}
+	return s.npcPrecheck(c, ac)
+}
+
+// npcPrecheck is the “距离某类 NPC” column of the precheck table.
+func (s *Scene) npcPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {
 	id, need, ok := npc.Need(ac)
 	if !ok {
 		return pb.ErrorCode_ERROR_CODE_UNSPECIFIED

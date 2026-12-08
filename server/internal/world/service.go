@@ -69,6 +69,10 @@ type Deps struct {
 	// it before the character leaves (P2-A14). nil skips the transaction
 	// (the arrival state is saved through Store as on a leave).
 	Relocator port.Relocator
+	// Waystones is the B line's waystone activation (P2-A15, P2-B12): a
+	// player's first walk-in to a camp waystone activates it through it.
+	// nil activates nothing.
+	Waystones port.WaystoneActivator
 }
 
 // instance is one running map loop and its scene.
@@ -165,9 +169,14 @@ func NewService(deps Deps) (*Service, error) {
 
 func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	in := &instance{id: instanceID(id), mapID: id, logs: newLogHub()}
-	sc, err := s.deps.Runtime.newScene(id, seed, sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
+	out := sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
 		snapshots: s.queueSnapshot, combatLog: in.logs.publisher(), behaviors: s.deps.Behaviors, log: s.deps.Log,
-		assets: s.deps.Assets, exitTo: func(r scene.ExitRequest) { go s.handoff(in, r) }})
+		assets: s.deps.Assets, exitTo: func(r scene.ExitRequest) { go s.handoff(in, r) },
+		recallTo: func(q scene.RecallRequest) { go s.recallCommit(in, q) }}
+	if s.deps.Waystones != nil {
+		out.discover = func(d scene.DiscoverRequest) { go s.activate(in, d) }
+	}
+	sc, err := s.deps.Runtime.newScene(id, seed, out)
 	if err != nil {
 		return fmt.Errorf("world: map %s: %w", id, err)
 	}
@@ -200,6 +209,10 @@ type sceneOutputs struct {
 	// exitTo starts the handoff of a player who walked into a region exit
 	// (open maps, P2-A14); it must not block the loop.
 	exitTo func(scene.ExitRequest)
+	// recallTo commits a completed recall's position (P2-A15); discover
+	// activates a waystone (nil without Deps.Waystones). Neither blocks.
+	recallTo func(scene.RecallRequest)
+	discover func(scene.DiscoverRequest)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

@@ -247,16 +247,26 @@
 - [ ] **P2-A15 回城读条、界碑发现与传送落点**（S；依赖 P2-A14；扣费依赖 P2-B12）
   - 依据：`02_requirements/09`§7；`02_requirements/24`§6；`04_ux/02`§4.2 的 UI-HUD-007；FR-TELE-001
   - 测试先行：
-    - [ ] 回城读条时长读配置；受到有效敌对伤害、移动、施法任一发生即中断并返回原因；中断后进入冷却
-    - [ ] 战斗状态下不能开始回城
-    - [ ] 读条完成：角色出现在本区域营地的指定落点；重连后查询到的是已完成或已中断的确定结果
-    - [ ] 第一次徒步走进区域营地的界碑范围：记录界碑已激活（通过 B 线事务），再次进入不重复记录
-    - [ ] 传送的世界态前置检查：战斗中、读条中、死亡时被拒，不发起扣费
-    - [ ] 传送事务成功后落在目的地的指定安全出生点；事务失败时角色不动
+    - [x] 回城读条时长读配置；受到有效敌对伤害、移动、施法任一发生即中断并返回原因；中断后进入冷却
+    - [x] 战斗状态下不能开始回城
+    - [x] 读条完成：角色出现在本区域营地的指定落点；重连后查询到的是已完成或已中断的确定结果
+    - [x] 第一次徒步走进区域营地的界碑范围：记录界碑已激活（通过 B 线事务），再次进入不重复记录
+    - [x] 传送的世界态前置检查：战斗中、读条中、死亡时被拒，不发起扣费
+    - [x] 传送事务成功后落在目的地的指定安全出生点；事务失败时角色不动
   - 实现：
-    - [ ] 读条组件（可被 P4 的撤离复用）：开始、中断原因、完成
-    - [ ] 界碑范围检测与领域事件
+    - [x] 读条组件（可被 P4 的撤离复用）：开始、中断原因、完成
+    - [x] 界碑范围检测与领域事件（领域事件由 B 线激活事务提交时发，见下）
   - 完成标准：测试通过；试玩清单“回城”“传送”两步可完成
+  - 进展（2026-12-08，世界侧完成；任务框待 B 线 P2-B12 实现界碑激活与传送扣费、D 线录入界碑与传送路线后勾）：
+    - 配置：新表数据 `npc/recall_rules`（回城键、归营符两行），`NPC-RECALL-V1` 加 `hotkey_channel_ms` 10 秒、`interrupt_cooldown_ms` 30 秒（09§7）；成功冷却 null（ISS-196）。`world/travel` 读回城规则与 `npc/transport` 路线；装配读 `world/landmarks` 里 `is_waystone` 的行（标记取地图 LANDMARK 点，半径 `discover_radius_m`）与从各图出发的路线（落点取目的图 `spawn_id` 出生点；目的图不在本进程的保留、扣费前拒绝）。
+    - 读条组件 `scene/channel.go`：实体 `Channel`（ID、种类、规则、开始与到期绝对时刻、物品与请求 ID）；开始发 `ChannelStarted`，中断发 `ChannelInterrupted`（本人那份带冷却到期），到期在时间线阶段完成发 `ChannelCompleted`；`SelfState.channel`、`recall_ready_at_unix_ms` 填上。读条不存档，离图即清（DEC-2026-108）。
+    - 回城 `scene/recall.go`：`RecallStart`/`RecallCancel`。拒绝：死亡 `WORLD_ENTITY_DEAD`、交接中或已有读条 `RECALL_NOT_ALLOWED`、冷却中 `RECALL_ON_COOLDOWN`、战斗中 `RECALL_IN_COMBAT`、本图没有营地落点 `RECALL_NOT_ALLOWED`。打断按规则 `interrupt_on`：移动（MoveIntent）、施法（任一施法开始）、受到他人伤害（HP 与护盾吸收合计大于 0）、Esc、再按回城键；这些都进 30 秒冷却（冷却表键 `recall:HOTKEY`，绝对到期、随存档与跨图）；死亡、离图结束读条不进冷却。读完交 `Relocator`（原因 RECALL，源图与目的图同为本图），提交后放到营地落点并发 TELEPORT 纠正，失败角色不动并收错误码，等待期间按交接中处理。
+    - 界碑 `scene/waystone.go`：移动后检测走进发现圈，活着的玩家每张图每个界碑只交一次激活（`world.Deps.Waystones`，B 线 `port.WaystoneActivator`，幂等键 `waystone:<角色>:<界碑>`）；加入地图或被服务器放进圈内（传送、回城、复活）不算徒步，走出再走进才算；激活失败可再次走进重试。
+    - 传送 `scene/teleport.go`：前置检查先世界态（死亡、战斗、读条 `WORLD_CHANNELING`、交接中 `WORLD_BUSY`），再 NPC，再路线（不存在 `INVALID_ARGUMENT`、目的图不在本进程 `WORLD_MAP_UNAVAILABLE`），被拒只交内核记拒绝、不打标记。资产网关加“已提交”钩子（`Gate.SetCommitted`，与 `SetUsed` 同一套防重放判定）：提交成功后同图放到落点，跨图交给交接（`ExitRequest.Committed`，不再调 `Relocator`，`MapTransferNotice` 原因 TELEPORT）；失败不动。
+    - P2-A17 待接⑥接上：`NOT_CHANNELING` 看实体读条，`NOT_MAP_TRANSFER` 看交接标记（拒绝码仍 `WORLD_BUSY`）。
+    - 测试：`world/travel` 3 项；`scene` `TestRecallChannelCompletesAtCamp`、`TestRecallInterruptions`（移动、施法、受击、Esc、再按）、`TestRecallRefused`、`TestRecallInterruptedByDeath`、`TestRecallResultAfterReconnect`、`TestRecallLandsAfterPositionCommit`、`TestRecallNeedsACamp`、`TestWaystoneFirstWalkInActivates`、`TestWaystoneNotByPlacement`、`TestWaystoneRetryAfterFailure`、`TestTeleportWorldPrecheck`、`TestTeleportLandsOnlyAfterCommit`、`TestTeleportToAnotherMapHandsOff`、`TestNPCStateRequirementsSeeChannelAndHandoff`；`assets` `TestGateCommittedHookOncePerCommittedCommand`；`world` `TestAssembleBindsTravel`、`TestRecallCommitsThroughTheRelocator`、`TestWaystoneActivatedThroughTheBLine`、`TestTeleportHandsOffAfterItsTransaction`（夹具 `testdata/handoff` 加了界碑、传送 NPC 与路线）。
+    - 待裁决（原文没写，先按保守口径实现，代码注释已标）：①营地落点没有配置字段，取本图离角色最近的复活点（P2 一个区域一张图；山海城没有复活点，回城被拒）；②Esc 与再按回城键算中断、进 30 秒冷却（ISS-197 把它们与移动并列）；③护盾全额吸收的伤害也算“有效敌对伤害”；④无伤害的控制不打断（09§7 未列）；⑤提交与回调之间角色死亡时传送不移动角色（B 线已写目的地）；⑥归营符被打断后的冷却按“与回城相同的中断规则”取同一参数。
+    - 留给他方：B 线实现 `WaystoneActivator`、`Teleport` 扣费与位置同一事务（B.md 他方请求）；D 线录入正式 `world/landmarks` 界碑与 `npc/transport` 路线（现为空，试玩清单两步要等数据）；客户端回城按钮与读条条（P2-C10）。
 
 - [ ] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
   - 依据：`02_requirements/24`§3.1；`02_requirements/05`§6.4、§10.2“药品恢复增幅”一行；FR-NPC-001、FR-BAG-001
@@ -318,4 +328,4 @@
 | 2026-12-02 | 合同任务（技能详情显示数据，试玩反馈） | **按当前属性算预计伤害范围并下发**：`SkillDisplay` 新增 15–20（`description_key`、`damage_type`、`windup_ms`、`effect_summary_key`、`damage_min`、`damage_max`）。请 A 线：①`rules` 里提供“按当前属性与技能配置算单次命中预计伤害范围（最小、最大，整数，未计目标防御）”的纯函数，走唯一伤害管线的同一口径，不另写公式；不造成直接伤害的技能给 0、0；②下发 `SelfState.skills` 与 `SelfSkillsChanged` 时带 `damage_min/max` 当前值，属性整体重算（同一 tick 的 `AttributesSync`）、技能装配或升级后，用新事件 `WorldEvent.skill_damage_sync = 28`（`SkillDamageSync{ranges, panel_version}`，只列范围变化的技能，`panel_version` 同 `AttributesSync`）更新；③`description_key`、`effect_summary_key` 取技能配置，配置里目前没有这两列（`data/schema/skill/skills.schema.yaml` 只有 `name_key`），需 D 线或 F 线补 Schema 与录入，缺省为空串；`windup_ms`、`damage_type` 取现有配置列；④基准与热路径：重算只在属性变化时做，不在每 tick 做 | 已完成（2026-12-02）：`rules/combat.SkillDamageRange` 直接跑 `ResolveHit`（口径与临时处理见 ISS-248）；`cast.Machine.Displays` 按本人面板填 15–20，`DamageSync` 只列变化的技能；属性重算的 tick 在 `AttributesSync` 之后发 `skill_damage_sync`（只发本人），同时更新技能视图；`description_key` 取配置 `desc_key`，`effect_summary_key` 取新列（剑修 8 个已录） |
 | 2026-12-08 | F 线（ISS-263④ 回灵散） | **战斗上下文补“按最大值比例的持续恢复”能力**，供 `content/` 写回灵散处理器（现在写不了）：①`api.Context` 没有读写灵力的方法（无最大 MP、当前 MP、加 MP），`Heal` 在内核里仍返回 `ErrUnsupported`，HEAL 类效果无处理器时 `scene.applyEffect` 也直接报不支持，所以归血散（`potion_hp_regen`）同样还不能真的回血；②`api.EffectDef` 没有 `max_hp_ratio_bps`、`max_mp_ratio_bps`，`cast.EffectDef` 有前者、没有后者。总指挥 2026-12-08 定做法：**内核按效果配置通用处理比例定时 HEAL**（带 `max_hp_ratio_bps` 或 `max_mp_ratio_bps` 的定时 HEAL 行），每跳调 `rules/combat` 的药品公式（`PotionTotal` 算整瓶、`PotionTickAt` 取第 k 跳、`PotionGrant` 截缺额，取整口径见 ISS-266），HP 再过 `SpendRecovery` 五秒预算，MP 不过；打断或死亡后剩余跳作废。并进 P2-A16，排在 P2-A17 之后。配置与校验已就位（`skill/effects.potion_mp_regen.max_mp_ratio_bps`、`CFG-X-POTION-EFFECT`） | 待处理（并入 P2-A16） |
 
-- 待接（P2-B04 留，总指挥 2026-12-08：随对应任务做）：①`world/assets.Gate` 的 `Precheck` 接世界状态前置校验表（2026-12-08 P2-A17 接上“距离某类 NPC”一列；战斗、死亡、读条等列对资产命令尚未接，见③）；②有在途资产命令时离图、换图等待（`05_technology/02`§1.1-4），现在离图直接清空待处理标记。P2-A17 留（③–⑤已由总指挥 2026-12-08 裁决，见 A17 进展“裁决与后续”；⑥仍待回城与 P2-A14）：③资产命令的前置检查只做了 NPC 与距离；是否也按该服务的 `state_requirements` 拒绝（如战斗中存取仓库，15§7）没有写明，未做——若照搬，`NO_OPEN_ASSET_TRANSACTION` 会挡住同一 NPC 处连续的第二笔命令；④命令到服务类型的对应是 A 线暂定：出售 `ShopSell` 归 `BUYBACK`（24§4 出售与回购同一 NPC，Schema 没有 SELL 类型），`DialogueChoose`、`QuestAccept` 归 `QUEST`（“仅对话/帮助”的 NPC 没有服务类型可对应）；⑤“本阶段未开放”按服务类型在代码里定（市场、炼器、兽魂维修未开放，同 P2-D06 那一条），`npc_service` 没有开放开关字段，若要配置化需 D 线加列；⑥状态 `NOT_CHANNELING`、`NOT_MAP_TRANSFER` 已按配置读入，但世界里还没有读条（回城）与地图迁移中的状态，目前永远满足，回城与 P2-A14 落地时接上；地图迁移中的拒绝码暂用 `WORLD_BUSY`。另：`data/config/npc/npcs.yaml` 空表使 CFG-CHK-010 出一条告警（0/35），P2-D06 录入后消失。
+- 待接（P2-B04 留，总指挥 2026-12-08：随对应任务做）：①`world/assets.Gate` 的 `Precheck` 接世界状态前置校验表（2026-12-08 P2-A17 接上“距离某类 NPC”一列；战斗、死亡、读条等列对资产命令尚未接，见③）；②有在途资产命令时离图、换图等待（`05_technology/02`§1.1-4），现在离图直接清空待处理标记。P2-A17 留（③–⑤已由总指挥 2026-12-08 裁决，见 A17 进展“裁决与后续”；⑥仍待回城与 P2-A14）：③资产命令的前置检查只做了 NPC 与距离；是否也按该服务的 `state_requirements` 拒绝（如战斗中存取仓库，15§7）没有写明，未做——若照搬，`NO_OPEN_ASSET_TRANSACTION` 会挡住同一 NPC 处连续的第二笔命令；④命令到服务类型的对应是 A 线暂定：出售 `ShopSell` 归 `BUYBACK`（24§4 出售与回购同一 NPC，Schema 没有 SELL 类型），`DialogueChoose`、`QuestAccept` 归 `QUEST`（“仅对话/帮助”的 NPC 没有服务类型可对应）；⑤“本阶段未开放”按服务类型在代码里定（市场、炼器、兽魂维修未开放，同 P2-D06 那一条），`npc_service` 没有开放开关字段，若要配置化需 D 线加列；⑥状态 `NOT_CHANNELING`、`NOT_MAP_TRANSFER` 已按配置读入（2026-12-08 P2-A15 已接上：读条看实体读条，迁移中看交接标记）；地图迁移中的拒绝码暂用 `WORLD_BUSY`。另：`data/config/npc/npcs.yaml` 空表使 CFG-CHK-010 出一条告警（0/35），P2-D06 录入后消失。

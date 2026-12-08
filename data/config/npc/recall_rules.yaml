@@ -1,0 +1,41 @@
+# 回城读条规则（npc/recall_rules；P2-A15、P2-A16）。一行回城键、一行归营符。
+# - 回城键：引导 10 秒；受到有效敌对伤害、移动、施法中断，冷却 30 秒（09§7）；Esc 与再按回城键取消（ISS-197，DEC-2026-158）。
+#   成功冷却设计没写（ISS-196），写 null。
+# - 归营符：引导 10 秒，受攻击、移动或施法中断（24§3.1 SHOP-RETURN-01）；读条完成才消耗（ISS-009、P2 README 待裁决项结论）。
+#   被打断后的冷却设计没单独写，按“与回城相同的中断规则”取同一参数（待裁决）；Esc 取消同回城键（ISS-197 口径推及）。
+# - blocked_states：战斗状态不能回城（09§7），灰名不能回城（12 灰名限制）；红名不能用归营符绕过传送限制（24§3.1）。
+#   世界目前只判定 IN_COMBAT，其余状态对应的系统未建。
+table: recall_rules
+sources: [02_requirements/09§7, 02_requirements/24§3.1, 02_requirements/12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-A15
+rows:
+- id: recall_hotkey
+  display_name_key: loc.npc.recall.hotkey
+  recall_kind: HOTKEY
+  consume_item_id: null
+  channel_ms_ref: param:NPC-RECALL-V1/hotkey_channel_ms
+  interrupt_cooldown_ms_ref: param:NPC-RECALL-V1/interrupt_cooldown_ms
+  success_cooldown_ms_ref: null
+  interrupt_on: [MOVE, CAST, TAKE_HIT, ESCAPE_KEY, RECALL_AGAIN]
+  destination_rule: REGION_CAMP
+  blocked_states: [IN_COMBAT, GRAY_NAME]
+- id: recall_talisman
+  display_name_key: loc.npc.recall.talisman
+  recall_kind: RETURN_TALISMAN
+  consume_item_id: item_return_talisman
+  channel_ms_ref: param:NPC-RECALL-V1/talisman_channel_ms
+  interrupt_cooldown_ms_ref: param:NPC-RECALL-V1/interrupt_cooldown_ms
+  success_cooldown_ms_ref: null
+  interrupt_on: [MOVE, CAST, TAKE_HIT, ESCAPE_KEY]
+  destination_rule: REGION_CAMP
+  blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME]

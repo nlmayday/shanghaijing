@@ -17,3 +17,4 @@ spawn_circles: []
 routes: []
 markers:
   - {id: gate_city_marsh, marker_type: GATE, x_m: 36, y_m: 20, radius_m: 2}
+  - {id: npc_hf_courier_stand, marker_type: NPC, x_m: 24, y_m: 26, radius_m: 1, enabled: true}

@@ -1,7 +1,7 @@
 # 回城规则的参数集。P2-D03 先录归营符的引导读条（24§3.1：普通野外引导 10 秒返回本区域营地）；
 # 回城键读条、中断冷却、成功冷却等其余键由录入 npc/recall_rules 的任务（P2-D06 或回城任务）追加。
 param_set: NPC-RECALL-V1
-sources: [02_requirements/24§3.1]
+sources: [02_requirements/24§3.1, 02_requirements/09§7]
 meta:
   id: npc-recall-v1
   schema_version: 1
@@ -17,3 +17,6 @@ meta:
   change_id: CHG-P2-D03
 params:
   talisman_channel_ms: {type: _ms, value: 10000}
+  # P2-A15 追加（09§7：回城引导 10 秒；受到有效敌对伤害、移动或施法中断，冷却 30 秒）。
+  hotkey_channel_ms: {type: _ms, value: 10000}
+  interrupt_cooldown_ms: {type: _ms, value: 30000}

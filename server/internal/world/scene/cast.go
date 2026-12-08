@@ -243,6 +243,7 @@ func (s *Scene) castStarted(t zone.Tick, e *entity.Entity, req cast.Request, mp 
 		s.resolved(t, e, o) // the basic attack's recovery this cast cut short (DEC-2026-150)
 	}
 	s.engaged(t, e)
+	s.channelOnCast(t, e)
 	s.emitTelemetry(t, e, eventCastSubmitted,
 		telemetry.String("skill_id", string(req.Skill)), telemetry.Int("cast_seq", int64(e.Cast.Seq)),
 		telemetry.Int("resource_before", mp), telemetry.String("target_type", e.Cast.Contract.TargetRule))
