@@ -9,8 +9,8 @@ import config from "./asset-windows.json";
 import { ASSET_WINDOW_FLAGS, assetSystemHandlers, keyedPanels, type AssetWindowFlags } from "./asset-windows";
 import { useGameWindows } from "./GameWindows";
 
-const OFF: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false };
-const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true };
+const OFF: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false, teleport: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true };
 
 const press = (code: string): void => {
   act(() => {

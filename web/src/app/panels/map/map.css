@@ -304,3 +304,66 @@
 .map-teleport__risk {
   margin: 0;
 }
+
+/* —— 区域传送目的地列表（P2-C10）：一行一个目的地，名称、风险、费用或状态 —— */
+.map-tp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-tp__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.map-tp__row:hover,
+.map-tp__row:focus-visible {
+  border-color: var(--c-gold-line);
+  background: var(--c-surface-raised);
+}
+
+.map-tp__row[data-blocked="true"] {
+  color: var(--c-text-dim);
+}
+
+.map-tp__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-tp__status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.map-tp__cost {
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-tp__note {
+  color: var(--c-text-dim);
+}
+
+.map-tp__note--blocked {
+  color: var(--c-danger);
+}

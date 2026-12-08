@@ -4,5 +4,7 @@
   "character": true,
   "warehouse": false,
   "shop": false,
+  "teleport": false,
+  "teleportNote": "区域传送（P2-C10）只从传送 NPC 打开。后端接通目的地视图与传送扣费（P2-B12）后由前端打开。",
   "shopNote": "商店只从 NPC 交互打开并带商店 ID（总指挥 2026-12-08）；右下“商城”按钮是付费外观商城，不接商店。NPC 交互接上之前，商店开关打开也没有入口。"
 }

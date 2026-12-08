@@ -5,6 +5,8 @@ import { RecallBar } from "../panels/hud/RecallBar";
 import type { HudRecall } from "../panels/hud/hud-types";
 import { MapWindow, type MapWindowProps } from "../panels/map/MapWindow";
 import { TeleportConfirm, type TeleportConfirmProps } from "../panels/map/TeleportConfirm";
+import { TeleportWindow, type TeleportWindowProps } from "../panels/map/TeleportWindow";
+import type { TeleportRow } from "../panels/map/teleport-assets";
 import { type CampView, type MapTab, type RegionMapView, type RegionView, type TeleportOffer, type WorldMapView } from "../panels/map/map-model";
 import { SAMPLE_MAP, SAMPLE_READY_VIEW, SAMPLE_REGION_POINTS } from "./gallery-hud-samples";
 import type { SampleState } from "./gallery-samples";
@@ -91,6 +93,45 @@ export function teleportSample(state: SampleState): ReactNode {
       return <TeleportConfirm {...base} block="combat" />;
     default:
       return <TeleportConfirm {...base} />;
+  }
+}
+
+/** 传送 NPC 的目的地列表（P2-C10）：山海城可去，泽畔寨未发现，赤炎关已发现但示例角色在战斗中。 */
+const tpRow = (offer: TeleportOffer, block: TeleportRow["block"]): TeleportRow => ({ destinationId: offer.campId, cost: BigInt(offer.costLingshi), currencyId: "lingshi", block, offer });
+const SAMPLE_TP_ROWS: readonly TeleportRow[] = [
+  tpRow(HUB_OFFER, null),
+  tpRow(HS_OFFER, "undiscovered"),
+  tpRow({ campId: "cy", destNameKey: "loc.ui.map.sample.camp.cy", costLingshi: 100, risk: "huang", discovered: true }, "combat"),
+];
+
+const teleportListProps: TeleportWindowProps = {
+  phase: "ready",
+  rows: SAMPLE_TP_ROWS,
+  selected: null,
+  command: { state: "idle" },
+  inline: true,
+  initial: { x: 0, y: 0 },
+  onPick: noop,
+  onConfirm: noop,
+  onCancelConfirm: noop,
+  onDecision: noop,
+  onRetry: noop,
+  onClose: noop,
+};
+
+export function teleportListSample(state: SampleState): ReactNode {
+  switch (state) {
+    case "loading":
+      return <TeleportWindow {...teleportListProps} phase="loading" />;
+    case "empty":
+      return <TeleportWindow {...teleportListProps} rows={[]} />;
+    case "error":
+      return <TeleportWindow {...teleportListProps} phase="error" />;
+    case "disabled":
+      // 选了战斗中的目的地：确认框禁用并说明。
+      return <TeleportWindow {...teleportListProps} selected="cy" />;
+    default:
+      return <TeleportWindow {...teleportListProps} />;
   }
 }
 

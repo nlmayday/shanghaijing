@@ -1,4 +1,4 @@
-// 从 NPC 打开的资产窗口（P2-C14）：记下仓库与商店各是从哪个 NPC 打开的（命令带它的实体 ID），
+// 从 NPC 打开的资产窗口（P2-C14）：记下仓库、商店、区域传送各是从哪个 NPC 打开的（命令带它的实体 ID），
 // NPC 离开可见范围或自己倒下时关掉这些窗口。窗口本身的开关仍由 GameWindowsState 管（开关关着时不打开）。
 import { useCallback, useState } from "react";
 import type { WorldState } from "../../state/world/types";
@@ -15,6 +15,8 @@ export interface NpcWindowsContext {
   /** 仓库窗口是从哪个 NPC 打开的；没有为 null。 */
   readonly warehouse: bigint | null;
   readonly shop: NpcShopTarget | null;
+  /** 区域传送窗口是从哪个传送 NPC 打开的（P2-C10）；没有为 null。 */
+  readonly teleport: bigint | null;
 }
 
 export interface NpcWindows {
@@ -26,7 +28,7 @@ export interface NpcWindows {
   prune(state: WorldState): void;
 }
 
-const NONE: NpcWindowsContext = { warehouse: null, shop: null };
+const NONE: NpcWindowsContext = { warehouse: null, shop: null, teleport: null };
 
 export function useNpcWindows(windows: GameWindowsState): NpcWindows {
   const [context, setContext] = useState<NpcWindowsContext>(NONE);
@@ -34,6 +36,7 @@ export function useNpcWindows(windows: GameWindowsState): NpcWindows {
   const open = useCallback(
     (request: NpcWindowRequest): void => {
       if (request.window === "warehouse") setContext((c) => ({ ...c, warehouse: request.npcEntityId }));
+      else if (request.window === "teleport") setContext((c) => ({ ...c, teleport: request.npcEntityId }));
       else setContext((c) => ({ ...c, shop: { npcEntityId: request.npcEntityId, shopId: request.shopId, tab: request.tab } }));
       show(request.window);
     },
@@ -43,10 +46,12 @@ export function useNpcWindows(windows: GameWindowsState): NpcWindows {
     (state: WorldState): void => {
       const dropWarehouse = context.warehouse !== null && npcWindowsStale(state, context.warehouse);
       const dropShop = context.shop !== null && npcWindowsStale(state, context.shop.npcEntityId);
-      if (!dropWarehouse && !dropShop) return;
+      const dropTeleport = context.teleport !== null && npcWindowsStale(state, context.teleport);
+      if (!dropWarehouse && !dropShop && !dropTeleport) return;
       if (dropWarehouse) close("warehouse");
       if (dropShop) close("shop");
-      setContext((c) => ({ warehouse: dropWarehouse ? null : c.warehouse, shop: dropShop ? null : c.shop }));
+      if (dropTeleport) close("teleport");
+      setContext((c) => ({ warehouse: dropWarehouse ? null : c.warehouse, shop: dropShop ? null : c.shop, teleport: dropTeleport ? null : c.teleport }));
     },
     [context, close],
   );

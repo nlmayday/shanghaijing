@@ -22,7 +22,7 @@ import { dialogueSample, questSample, questTrackerSample } from "./gallery-quest
 import { tt } from "../../i18n/tutorial";
 import { tutorialHelpSample, tutorialSample } from "./gallery-tutorial-samples";
 import { tm } from "../../i18n/map";
-import { mapRegionSample, mapSample, recallSample, teleportSample } from "./gallery-map-samples";
+import { mapRegionSample, mapSample, recallSample, teleportListSample, teleportSample } from "./gallery-map-samples";
 import { roleDeleteGalleryTitle, roleDeleteSample, roleRecycleGalleryTitle, roleRecycleSample, settingsGalleryTitle, settingsSample } from "./gallery-settings-samples";
 import { tl } from "../../i18n/loot";
 import { lootSample } from "./gallery-loot-samples";
@@ -40,7 +40,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot" | "npc-menu";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "teleport-list" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot" | "npc-menu";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -201,6 +201,7 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "map", title: tm("loc.ui.map.gallery_title.world"), states: VIEW_STATES, render: mapSample },
   { id: "map-region", title: tm("loc.ui.map.gallery_title.region"), states: VIEW_STATES, render: mapRegionSample },
   { id: "teleport", title: tm("loc.ui.map.gallery_title.teleport"), states: VIEW_STATES, render: teleportSample },
+  { id: "teleport-list", title: tm("loc.ui.map.gallery_title.teleport_list"), states: VIEW_STATES, render: teleportListSample },
   { id: "recall", title: th("loc.ui.hud.recall.gallery_title"), states: VIEW_STATES, render: recallSample },
   { id: "loot", title: tl("loc.ui.loot.gallery_title"), states: VIEW_STATES, render: lootSample },
   { id: "npc-menu", title: tn("loc.ui.npc.gallery_title"), states: VIEW_STATES, render: npcMenuSample },

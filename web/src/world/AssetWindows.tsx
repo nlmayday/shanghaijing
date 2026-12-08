@@ -1,6 +1,6 @@
-// 游戏页的资产窗口：背包、角色、仓库、商店，接到世界页的资产会话。只挂开关打开且已打开的窗口；
+// 游戏页的资产窗口：背包、角色、仓库、商店、区域传送，接到世界页的资产会话。只挂开关打开且已打开的窗口；
 // 每个 Connected 窗口单独懒加载成面板分包。仓库与商店只从 NPC 交互打开（P2-C14），命令带打开它的 NPC 的实体 ID；
-// 商店带商店 ID 与页签（出售走商店的出售页）。背包“去仓库”只有仓库已从 NPC 打开时可用，否则禁用并说明去 NPC 处存取。
+// 商店带商店 ID 与页签（出售走商店的出售页），区域传送带传送 NPC。背包“去仓库”只有仓库已从 NPC 打开时可用，否则禁用并说明去 NPC 处存取。
 // “去出售”同理要去商店 NPC，暂不响应。
 import { lazy, useState, type ReactElement } from "react";
 import type { WindowId } from "../app/panels/window-layout";
@@ -13,6 +13,7 @@ const ConnectedBagWindow = lazy(() => import("../app/panels/bag/ConnectedBagWind
 const ConnectedCharacterWindow = lazy(() => import("../app/panels/character/ConnectedCharacterWindow").then((m) => ({ default: m.ConnectedCharacterWindow })));
 const ConnectedWarehouseWindow = lazy(() => import("../app/panels/warehouse/ConnectedWarehouseWindow").then((m) => ({ default: m.ConnectedWarehouseWindow })));
 const ConnectedShopWindow = lazy(() => import("../app/panels/shop/ConnectedShopWindow").then((m) => ({ default: m.ConnectedShopWindow })));
+const ConnectedTeleportWindow = lazy(() => import("../app/panels/map/ConnectedTeleportWindow").then((m) => ({ default: m.ConnectedTeleportWindow })));
 
 export interface AssetWindowsProps {
   readonly state: GameWindowsState;
@@ -30,9 +31,10 @@ const NO_SELL_ENTRY = (): void => undefined;
 export function AssetWindows({ state, assets, npc, at }: AssetWindowsProps): ReactElement {
   const { open, flags } = state;
   const [warehouseKind, setWarehouseKind] = useState<WarehouseKind>("character");
-  const shows = (id: "bag" | "character" | "warehouse" | "shop"): boolean => flags[id] && open.has(id);
+  const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport"): boolean => flags[id] && open.has(id);
   const { session, catalog } = assets;
   const shop = npc.context.shop;
+  const teleportNpc = npc.context.teleport;
   return (
     <>
       {shows("bag") ? (
@@ -74,6 +76,9 @@ export function AssetWindows({ state, assets, npc, at }: AssetWindowsProps): Rea
           initial={at("shop")}
           onClose={() => state.close("shop")}
         />
+      ) : null}
+      {shows("teleport") && teleportNpc !== null ? (
+        <ConnectedTeleportWindow key={String(teleportNpc)} session={session} store={assets.teleport} npcEntityId={teleportNpc} initial={at("teleport")} onClose={() => state.close("teleport")} />
       ) : null}
     </>
   );

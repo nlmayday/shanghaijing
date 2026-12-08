@@ -11,6 +11,8 @@ import { sequentialRequestIds } from "../../net/request-id";
 import { createFakeClock } from "../../net/testing/fake-clock";
 import { createAssetSession } from "../../state/asset";
 import { createShopStore } from "../../state/asset/shop";
+import { createTeleportStore } from "../../state/asset/teleport";
+import { tm } from "../../i18n/map";
 import { createFakeAssetNet, type FakeAssetNet } from "../../state/asset/testing/fake-net";
 import { createWorldStore } from "../../state/world";
 import { appearance, snapshotEnvelope, TEST_PARAMS } from "../../state/world/testing/fixtures";
@@ -24,8 +26,8 @@ import { useNpcWindows } from "./use-npc-windows";
 afterEach(cleanup);
 
 const NPC = 42n;
-const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true };
-const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true };
+const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false };
 
 function worldWith(npcVisible: boolean): WorldState {
   const store = createWorldStore(TEST_PARAMS);
@@ -39,7 +41,8 @@ function fakeAssets(): { readonly assets: WorldAssets; readonly net: FakeAssetNe
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const shop = createShopStore(net);
-  return { net, assets: { session, shop, catalog: { name: (k) => k }, identity: () => ({ name: "", classId: "", realmNode: 0, attrs: [] }), cooldownOf: () => undefined, dispose: () => undefined } };
+  const teleport = createTeleportStore(net);
+  return { net, assets: { session, shop, teleport, catalog: { name: (k) => k }, identity: () => ({ name: "", classId: "", realmNode: 0, attrs: [] }), cooldownOf: () => undefined, dispose: () => undefined } };
 }
 
 const useRig = (flags: AssetWindowFlags) => {
@@ -76,12 +79,13 @@ describe("从 NPC 打开窗口", () => {
     act(() => {
       result.current.npc.open({ window: "warehouse", npcEntityId: NPC });
       result.current.npc.open({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
+      result.current.npc.open({ window: "teleport", npcEntityId: NPC });
     });
     act(() => result.current.npc.prune(worldWith(true)));
-    expect([...result.current.windows.open].sort()).toEqual(["shop", "warehouse"]);
+    expect([...result.current.windows.open].sort()).toEqual(["shop", "teleport", "warehouse"]);
     act(() => result.current.npc.prune(worldWith(false)));
     expect([...result.current.windows.open]).toEqual([]);
-    expect(result.current.npc.context).toEqual({ warehouse: null, shop: null });
+    expect(result.current.npc.context).toEqual({ warehouse: null, shop: null, teleport: null });
   });
 });
 
@@ -101,5 +105,14 @@ describe("资产窗口挂载（开关开着）", () => {
     act(() => result.current.npc.open({ window: "warehouse", npcEntityId: NPC }));
     render(<AssetWindows state={result.current.windows} assets={assets} npc={result.current.npc} at={() => ({ x: 0, y: 0 })} />);
     expect(await screen.findByRole("dialog", { name: tw("loc.ui.wh.title.window") })).toBeTruthy();
+  });
+
+  it("区域传送（P2-C10）：从传送 NPC 打开时挂传送窗口，带 NPC 要目的地视图", async () => {
+    const { assets, net } = fakeAssets();
+    const { result } = renderHook(() => useRig(ON));
+    act(() => result.current.npc.open({ window: "teleport", npcEntityId: NPC }));
+    render(<AssetWindows state={result.current.windows} assets={assets} npc={result.current.npc} at={() => ({ x: 0, y: 0 })} />);
+    expect(await screen.findByRole("dialog", { name: tm("loc.ui.map.teleport.window_title") })).toBeTruthy();
+    await waitFor(() => expect(net.sentOf("teleportDestinationsRequest")[0]?.payload.value).toMatchObject({ npcEntityId: NPC }));
   });
 });

@@ -10,13 +10,15 @@ import type { AssetWindowFlags } from "../asset-windows";
 
 export type NpcWindowRequest =
   | { readonly window: "warehouse"; readonly npcEntityId: bigint }
-  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly shopId: string; readonly tab: "buy" | "sell" };
+  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly shopId: string; readonly tab: "buy" | "sell" }
+  | { readonly window: "teleport"; readonly npcEntityId: bigint };
 
-/** 客户端现在能打开哪类服务：仓库看仓库开关，商店与出售回购看商店开关；其余服务的窗口还没有。 */
+/** 客户端现在能打开哪类服务：仓库看仓库开关，商店与出售回购看商店开关，传送看传送开关；其余服务的窗口还没有。 */
 export function clientSupports(flags: AssetWindowFlags): (type: NpcServiceType) => boolean {
   return (type) => {
     if (type === NpcServiceType.WAREHOUSE) return flags.warehouse;
     if (type === NpcServiceType.SHOP || type === NpcServiceType.BUYBACK) return flags.shop;
+    if (type === NpcServiceType.TRANSPORT) return flags.teleport;
     return false;
   };
 }
@@ -30,6 +32,8 @@ export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRe
       return { window: "warehouse", npcEntityId };
     case NpcServiceType.SHOP:
       return { window: "shop", npcEntityId, shopId: row.serviceId, tab: "buy" };
+    case NpcServiceType.TRANSPORT:
+      return { window: "teleport", npcEntityId };
     case NpcServiceType.BUYBACK: {
       const shop = menu.services.find((s) => s.type === NpcServiceType.SHOP);
       return { window: "shop", npcEntityId, shopId: shop?.serviceId ?? row.serviceId, tab: "sell" };

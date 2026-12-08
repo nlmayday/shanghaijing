@@ -1,13 +1,13 @@
-// 游戏页资产窗口的开关（背包、角色、仓库、商店）：开关读 asset-windows.json，后端接通对应处理函数后由前端打开。
+// 游戏页资产窗口的开关（背包、角色、仓库、商店、区域传送）：开关读 asset-windows.json，后端接通对应处理函数后由前端打开。
 // 开关关着时一切照旧：系统按钮不给回调（置灰、提示“即将开放”），快捷键不响应，窗口不挂载。
 import type { SystemHandlers } from "../app/panels/hud/SystemButtons";
 import type { PanelId } from "../app/panels/panel-hotkeys";
 import config from "./asset-windows.json";
 
-export type AssetWindowId = "bag" | "character" | "warehouse" | "shop";
+export type AssetWindowId = "bag" | "character" | "warehouse" | "shop" | "teleport";
 export type AssetWindowFlags = Readonly<Record<AssetWindowId, boolean>>;
 
-export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop };
+export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop, teleport: config.teleport };
 
 /** 有快捷键的资产窗口（panel-keys.json）：背包 B、角色 C。仓库与商店没有快捷键。 */
 const KEYED_ASSET: readonly (AssetWindowId & PanelId)[] = ["bag", "character"];
@@ -28,4 +28,4 @@ export function assetSystemHandlers(flags: AssetWindowFlags, toggle: (id: AssetW
   return Object.fromEntries(SYSTEM_ASSET.filter((id) => flags[id]).map((id) => [id, () => toggle(id)]));
 }
 
-export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop";
+export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop" || id === "teleport";

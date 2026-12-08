@@ -10,12 +10,15 @@ import { groupCooldown, type ItemCooldown } from "../app/panels/bag/bag-cooldown
 import type { CharacterIdentity, EquipCatalog } from "../app/panels/character/character-assets";
 import { createAssetSession, type AssetSession } from "../state/asset";
 import { createShopStore, type ShopStore } from "../state/asset/shop";
+import { createTeleportStore, type TeleportStore } from "../state/asset/teleport";
 import type { SelfStatus } from "../state/world/types";
 
 export interface WorldAssets {
   readonly session: AssetSession;
   /** NPC 商店的视图与出售预览（P2-C14 从 NPC 打开商店时用）。 */
   readonly shop: ShopStore;
+  /** 传送 NPC 的目的地视图（P2-C10）。 */
+  readonly teleport: TeleportStore;
   readonly catalog: BagCatalog & EquipCatalog;
   /** 角色窗口的身份行（名字、门派、境界取自世界快照；属性面板视图未接，先给空）。 */
   readonly identity: () => CharacterIdentity;
@@ -35,9 +38,11 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
   const session = createAssetSession({ net, clock: browserClock, requestIds: createRequestIdGenerator(), clientBuild });
   session.start();
   const shop = createShopStore(net);
+  const teleport = createTeleportStore(net);
   return {
     session,
     shop,
+    teleport,
     catalog: { name: itemName },
     identity: () => identityOf(readSelf()),
     cooldownOf: (group) => {
@@ -46,6 +51,7 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
     },
     dispose() {
       shop.dispose();
+      teleport.dispose();
       session.dispose();
     },
   };
