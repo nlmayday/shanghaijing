@@ -34,7 +34,14 @@ profiles:
     mode: lossless
     quality: 80
     method: 6
-  # 地表、地标：1024。
+  # 地标：源图 1536×1024，长边 1536 不缩（按 1024 缩近看偏糊）。
+  landmark:
+    max_edge: 1536
+    mode: lossy
+    quality: 78
+    alpha_quality: 90
+    method: 6
+  # 地表类场景图：1024。
   scene:
     max_edge: 1024
     mode: lossy
@@ -61,7 +68,7 @@ asset_types:
   ART: background
   PORTRAIT: portrait
   GROUND: grid
-  LANDMARK: scene
+  LANDMARK: landmark
   ATLAS: grid
   ICON: small
   EMBLEM: small
