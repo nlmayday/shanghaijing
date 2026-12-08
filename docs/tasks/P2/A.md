@@ -242,6 +242,7 @@
     - ISS-273②⑤ 落地（2026-12-08，总指挥裁决）：
       - ②HIGHEST 按来源分开保留（`world/combat/status/held.go`）：通用（无处理器、非持续伤害）的 HIGHEST 实例每个来源一份；仍在生效的最强者留在 `Effects`（属性来源、标签、客户端照旧只看它），其余来源进 `Container.Held`，各自按绝对到期计时；最强者到期、被移除时次强者接上。来源 = 施放实体 + 技能 + 效果（`Source`、`Skill`、`Effect`），区域减速的来源是持有者自身、无技能、hazard 的效果。离开减速区只移除区域那份（`removeWhere` 经 `Unhold` 同时清 `Held` 并接替），技能减速保留原到期；净化（全来源移除）、死亡、换图、`EndBy` 对 `Held` 同样生效，`Held` 里的实例从未生效，结束时不发结束钩子。区域在内时，区域那份被别的途径移除会补回。没有新增或改动 `port.Status` 字段：`Held` 不随换图导出（现有 HIGHEST 状态 slow、anti_heal、shield 换图都 REMOVE）。测试 `status/highest_test.go`、`world/hazard_slow_test.go`；原 `TestStackHighestInGroup`、`TestDeepMarshSlowsAndTakesTheHigherSlow` 断言不变。
       - ⑤`CFG-X-PORTAL` 加一条：区域出口的落点（`arrival_point_id` 出生点的中心）与对端出口（目的图上通回源图的出口）触发圈的距离必须大于 0（圈边界算圈内，同 `scene.exitAt`），不满足时报出口、落点、对端出口与 GATE 标记 ID（`gamedata/check/portal_landing.go`，测试 `portal_landing_test.go`）。正式配置还没有 `world/portals` 行，现有数据通过；夹具 `world/testdata/handoff` 两个落点离对端出口圈 6 m、7.8 m（半径 2 m），也满足。
+      - 补充（总指挥 2026-12-08 对缺口的裁决）：⑤扩大为落点不能在目的图任何出口的触发圈里（圈边算圈内），报错带出口、落点、所在出口与 GATE 标记 ID；现有数据与夹具仍通过。较弱实例暂不随换图和存档带走：`port.Status` 注释加待办；`CFG-X-STATUS-STACKS` 加一条，HIGHEST 状态标 `on_map_change: KEEP` 即报错，直到较弱实例随换图带走为止（不新增检查编号）。测试 `gamedata/check/highest_keep_test.go`、`portal_landing_test.go`。
 
 - [ ] **P2-A15 回城读条、界碑发现与传送落点**（S；依赖 P2-A14；扣费依赖 P2-B12）
   - 依据：`02_requirements/09`§7；`02_requirements/24`§6；`04_ux/02`§4.2 的 UI-HUD-007；FR-TELE-001
