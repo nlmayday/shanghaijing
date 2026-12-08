@@ -46,6 +46,10 @@ func seed(t *testing.T, f *persisttest.Fixture) {
 	exec(item, 1002, "EQUIPMENT", "eq_sword_01", 1, "CHARACTER", charA, "GM", "EQUIPPED", 103, nil, "weapon", charA, nil, nil, 0, t0)
 	exec(item, 1003, "STACK", "mat_wood", 2, "UNBOUND", nil, "NATURAL", "ACCOUNT_WAREHOUSE", 105, 0, nil, nil, acctA, nil, 0, t0)
 	exec(item, 2001, "STACK", "mat_iron", 9, "UNBOUND", nil, "NATURAL", "BAG", 201, 0, nil, charB, nil, nil, 0, t0)
+	exec(`INSERT INTO equipment_instances (item_id, item_level, node, slot_id, quality_id, aptitude_band_id, aptitude_micro,
+		affixes, base_share, set_id, enhance_level, rule_version, seed_branch)
+		VALUES (1002, 12, 3, 'weapon', 'ling', 'rare', 1080000, '[{"affix_id":"atk_pct","tier":2,"value":150}]', 5000,
+		NULL, 4, 'r1', 'b1')`)
 	exec(`INSERT INTO wallets (wallet_id, owner_character_id, currency_id, balance, version, created_at, updated_at)
 		VALUES (501, $1, 'spirit_stone', 120, 3, $2, $2), (502, $3, 'spirit_stone', 5, 0, $2, $2)`, charA, t0, charB)
 }
@@ -104,6 +108,13 @@ func TestReadViewFromTheDatabase(t *testing.T) {
 		!it.GetTestMarked() || it.GetLocation() != pb.ItemLocation_ITEM_LOCATION_EQUIPPED || it.GetSourceMapId() != "w01" ||
 		it.GetCreatedAtUnixMs() != t0.UnixMilli() {
 		t.Errorf("item %v", it)
+	}
+	// The equipment generation inputs (07 §15.1, player-visible part).
+	if it.GetItemLevel() != 12 || it.GetNode() != 3 || it.GetSlotId() != "weapon" || it.GetQualityId() != "ling" ||
+		it.GetAptitudeBandId() != "rare" || it.GetAptitudeMicro() != 1_080_000 || it.GetEnhanceLevel() != 4 ||
+		it.GetSetId() != "" || len(it.GetAffixes()) != 1 || it.GetAffixes()[0].GetAffixId() != "atk_pct" ||
+		it.GetAffixes()[0].GetTier() != 2 || it.GetAffixes()[0].GetValue() != 150 {
+		t.Errorf("equipment inputs %v", it)
 	}
 	if len(v.GetWallets()) != 1 || v.GetWallets()[0].GetBalance() != 120 || v.GetWallets()[0].GetVersion() != 3 {
 		t.Errorf("wallets %v", v.GetWallets())

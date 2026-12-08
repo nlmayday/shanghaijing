@@ -73,6 +73,11 @@ type Deps struct {
 	// before its first view or command in this process (P2-B05: characters
 	// made before the bag existed); nil skips it.
 	Ensurer Ensurer
+	// Decorate fills a view's configuration-derived fields (name keys,
+	// categories, store blocks, capacity breakdown: domain/inventory
+	// Catalog) in every view, command result and query result this pool
+	// answers; nil leaves views as read.
+	Decorate func(v *pb.AssetViewSync)
 }
 
 // Ensurer creates whatever initial assets a character lacks; running it
@@ -216,14 +221,29 @@ func (p *Pool) drainOnce(ctx context.Context) {
 }
 
 func (p *Pool) serve(ctx context.Context, j job) {
+	var r Reply
 	switch {
 	case j.view:
-		j.done(p.view(ctx, j.req))
+		r = p.view(ctx, j.req)
 	case j.req.Query != nil:
-		j.done(Reply{QueryReply: p.query(ctx, j.req)})
+		r = Reply{QueryReply: p.query(ctx, j.req)}
 	default:
-		j.done(Reply{Result: p.command(ctx, j.req)})
+		r = Reply{Result: p.command(ctx, j.req)}
 	}
+	j.done(p.decorate(r))
+}
+
+// decorate fills the configuration-derived fields of every view in r.
+func (p *Pool) decorate(r Reply) Reply {
+	if p.d.Decorate == nil {
+		return r
+	}
+	for _, v := range []*pb.AssetViewSync{r.View, r.Result.GetViews(), r.QueryReply.GetResult().GetViews()} {
+		if v != nil {
+			p.d.Decorate(v)
+		}
+	}
+	return r
 }
 
 func sleep(ctx context.Context, d time.Duration) error {

@@ -58,9 +58,10 @@ type fakeAccounts struct{ err error }
 func (a fakeAccounts) AccountOf(context.Context, int64) (int64, error) { return account, a.err }
 
 type fakeViews struct {
-	mu    sync.Mutex
-	kinds [][]pb.AssetViewKind
-	err   error
+	mu     sync.Mutex
+	kinds  [][]pb.AssetViewKind
+	err    error
+	stacks []*pb.StackView
 }
 
 func (v *fakeViews) ReadView(_ context.Context, c, acct int64, kinds []pb.AssetViewKind) (*pb.AssetViewSync, error) {
@@ -70,7 +71,8 @@ func (v *fakeViews) ReadView(_ context.Context, c, acct int64, kinds []pb.AssetV
 	if v.err != nil {
 		return nil, v.err
 	}
-	return &pb.AssetViewSync{Full: true, Wallets: []*pb.WalletView{{CurrencyId: "spirit_stone", Balance: c + acct}}}, nil
+	return &pb.AssetViewSync{Full: true, Wallets: []*pb.WalletView{{CurrencyId: "spirit_stone", Balance: c + acct}},
+		Stacks: v.stacks}, nil
 }
 
 type scopes map[pb.AssetOperation]tx.Scope
@@ -222,6 +224,44 @@ func TestNoTransactionFailuresAreExplicitResults(t *testing.T) {
 	if res := rep.Result; res.GetResult() != pb.AssetResult_ASSET_RESULT_FAILED_FINAL ||
 		res.GetErrorCode() != pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT || len(r.exec.cmds) != 0 {
 		t.Fatalf("no request_id: %+v", res)
+	}
+}
+
+// P2-B05: views get their configuration-derived fields where they are
+// assembled (never on the loop): view loads, command results and query
+// results alike.
+func TestViewsAreDecorated(t *testing.T) {
+	r := newRig(t, baseCfg(), fakeAccounts{})
+	r.p.d.Decorate = func(v *pb.AssetViewSync) {
+		for _, s := range v.GetStacks() {
+			s.NameKey = "loc." + s.GetTemplateId()
+		}
+	}
+	stacked := func(req string) *pb.AssetCommandResult {
+		return &pb.AssetCommandResult{RequestId: req, Result: pb.AssetResult_ASSET_RESULT_SUCCESS,
+			Views: &pb.AssetViewSync{Stacks: []*pb.StackView{{StackId: "1", TemplateId: "sand"}}}}
+	}
+	r.exec.exec = func(c tx.Command) tx.Reply { return tx.Reply{Result: stacked(c.RequestID)} }
+	r.exec.query = func(k tx.Key) *pb.AssetResultQueryReply {
+		return &pb.AssetResultQueryReply{RequestId: k.RequestID, Status: pb.AssetQueryStatus_ASSET_QUERY_STATUS_FOUND,
+			Result: stacked(k.RequestID)}
+	}
+	r.views.stacks = []*pb.StackView{{StackId: "2", TemplateId: "pill"}}
+	rep := r.await(t, func(done func(Reply)) error { return r.p.Submit(cmdReq("r-1", opMove, "1"), done) })
+	if got := rep.Result.GetViews().GetStacks()[0].GetNameKey(); got != "loc.sand" {
+		t.Errorf("command result name key %q", got)
+	}
+	rep = r.await(t, func(done func(Reply)) error {
+		return r.p.Submit(Request{Character: char, Query: &pb.AssetResultQuery{RequestId: "r-1"}}, done)
+	})
+	if got := rep.QueryReply.GetResult().GetViews().GetStacks()[0].GetNameKey(); got != "loc.sand" {
+		t.Errorf("query result name key %q", got)
+	}
+	rep = r.await(t, func(done func(Reply)) error {
+		return r.p.LoadView(Request{Character: char, View: &pb.AssetViewRequest{}}, done)
+	})
+	if got := rep.View.GetStacks()[0].GetNameKey(); got != "loc.pill" {
+		t.Errorf("view name key %q", got)
 	}
 }
 

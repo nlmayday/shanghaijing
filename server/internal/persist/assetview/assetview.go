@@ -5,9 +5,11 @@
 //
 // Produced kinds: CONTAINERS (the five containers, an absent one listed
 // with capacity 0 until P2-B05 creates it, with every slot's stack or
-// instance) and WALLETS (the wallet rows that exist). Template-derived
-// fields (name_key, category, quality, display stats, store blocks) are
-// filled by the tasks that own them (P2-B05, P2-B07); BUYBACK,
+// instance, equipment instances with their generation inputs) and WALLETS
+// (the wallet rows that exist). Configuration-derived fields (name keys,
+// categories, store blocks, capacity breakdown) are filled where the view
+// is answered (commitpool Deps.Decorate, domain/inventory Catalog); display
+// stats by P2-B07; BUYBACK,
 // PENDING_CLAIMS and SETTINGS by P2-B10, P2-B06 and P2-B16.
 package assetview
 
@@ -127,10 +129,11 @@ func readItems(ctx context.Context, tx Querier, ids []int64, byKind map[pb.Conta
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `SELECT item_id, kind, template_id, amount, binding, source_class, test_marked, expires_at,
-		version, location, container_kind, slot, equip_slot, locked, created_at, source_region, source_event_id,
-		source_monster_template_id, source_map_id
-		FROM items WHERE container_id = ANY($1) ORDER BY container_id, slot NULLS LAST, equip_slot, item_id`, ids)
+	rows, err := tx.Query(ctx, `SELECT i.item_id, i.kind, i.template_id, i.amount, i.binding, i.source_class, i.test_marked,
+		i.expires_at, i.version, i.location, i.container_kind, i.slot, i.equip_slot, i.locked, i.created_at, i.source_region,
+		i.source_event_id, i.source_monster_template_id, i.source_map_id, `+equipmentColumns+`
+		FROM items i LEFT JOIN equipment_instances e ON e.item_id = i.item_id
+		WHERE i.container_id = ANY($1) ORDER BY i.container_id, i.slot NULLS LAST, i.equip_slot, i.item_id`, ids)
 	if err != nil {
 		return fmt.Errorf("items: %w", err)
 	}
@@ -140,7 +143,9 @@ func readItems(ctx context.Context, tx Querier, ids []int64, byKind map[pb.Conta
 		if err := it.scan(rows); err != nil {
 			return fmt.Errorf("items: %w", err)
 		}
-		it.place(byKind[pb.ContainerKind(pb.ContainerKind_value["CONTAINER_KIND_"+it.containerKind])], v)
+		if err := it.place(byKind[pb.ContainerKind(pb.ContainerKind_value["CONTAINER_KIND_"+it.containerKind])], v); err != nil {
+			return fmt.Errorf("items: %w", err)
+		}
 	}
 	return rows.Err()
 }
@@ -174,16 +179,17 @@ type itemRow struct {
 	created                              time.Time
 	slot                                 *int32
 	equipSlot, region, event, mob, mapID *string
+	eq                                   equipmentRow
 }
 
 func (it *itemRow) scan(rows pgx.Rows) error {
-	return rows.Scan(&it.id, &it.kind, &it.template, &it.amount, &it.binding, &it.source, &it.testMarked, &it.expires,
-		&it.version, &it.location, &it.containerKind, &it.slot, &it.equipSlot, &it.locked, &it.created, &it.region,
-		&it.event, &it.mob, &it.mapID)
+	return rows.Scan(append([]any{&it.id, &it.kind, &it.template, &it.amount, &it.binding, &it.source, &it.testMarked,
+		&it.expires, &it.version, &it.location, &it.containerKind, &it.slot, &it.equipSlot, &it.locked, &it.created,
+		&it.region, &it.event, &it.mob, &it.mapID}, it.eq.targets()...)...)
 }
 
 // place adds the row to its container's slots and to the stacks or items.
-func (it *itemRow) place(c *pb.ContainerView, v *pb.AssetViewSync) {
+func (it *itemRow) place(c *pb.ContainerView, v *pb.AssetViewSync) error {
 	id := strconv.FormatInt(it.id, 10)
 	if c != nil {
 		s := &pb.ContainerSlot{ItemId: id, EquipSlot: str(it.equipSlot)}
@@ -202,12 +208,14 @@ func (it *itemRow) place(c *pb.ContainerView, v *pb.AssetViewSync) {
 			st.ExpiresAtUnixMs = it.expires.UnixMilli()
 		}
 		v.Stacks = append(v.Stacks, st)
-		return
+		return nil
 	}
-	v.Items = append(v.Items, &pb.ItemInstanceView{InstanceId: id, TemplateId: it.template, Binding: binding, SourceClass: source,
+	iv := &pb.ItemInstanceView{InstanceId: id, TemplateId: it.template, Binding: binding, SourceClass: source,
 		SourceRegion: str(it.region), SourceEventId: str(it.event), SourceMonsterTemplateId: str(it.mob), SourceMapId: str(it.mapID),
 		CreatedAtUnixMs: it.created.UnixMilli(), Locked: it.locked, Version: uint64(it.version), TestMarked: it.testMarked,
-		Location: loc})
+		Location: loc}
+	v.Items = append(v.Items, iv)
+	return it.eq.apply(iv)
 }
 
 func str(s *string) string {
