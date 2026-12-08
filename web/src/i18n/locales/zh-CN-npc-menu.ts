@@ -2,7 +2,7 @@
 // 错误与提示按“发生了什么、为什么、资产是否变化、下一步”的结构写（04_ux/02 §7）。
 export const zhCNNpcMenu = {
   "loc.ui.npc.hint": "选择要办理的事项。",
-  "loc.ui.npc.empty": "这位 NPC 现在没有可办理的事项。没有发生资产变化。",
+  "loc.ui.npc.empty": "这位 NPC 现在没有可办理的事项。",
   "loc.ui.npc.soon": "即将开放",
   "loc.ui.npc.gallery_title": "NPC 服务菜单",
   "loc.ui.npc.sample.name": "青丘驿掌柜",

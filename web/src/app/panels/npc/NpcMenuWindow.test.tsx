@@ -52,10 +52,14 @@ describe("NPC 服务菜单窗口", () => {
     expect(state()).toBe("empty");
   });
 
-  it("禁用：全部不可用时写出原因（相同原因只写一次）", () => {
+  it("禁用：全部不可用时只写一条原因，被挡的原因优先于“即将开放”，不把几条原因拼在一起", () => {
     open({ rows: ROWS.filter((r) => r.state !== "open") });
     expect(state()).toBe("disabled");
-    expect(screen.getByText(/战斗中不能执行这项操作。/u)).toBeTruthy();
+    expect(screen.getByText("战斗中不能执行这项操作。")).toBeTruthy();
+    expect(screen.queryByText(/即将开放/u)).toBeNull();
+    cleanup();
+    open({ rows: ROWS.filter((r) => r.state === "soon") });
+    expect(screen.getByText("即将开放")).toBeTruthy();
   });
 
   it("错误：显示错误文案与重试", () => {
