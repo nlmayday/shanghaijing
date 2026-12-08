@@ -1,0 +1,5 @@
+{
+  "note": "NPC 菜单的表现参数（P2-C14，只影响界面）：menuGapPx 菜单与 NPC 的水平间距（窗口像素）；anchorHeightM 以 NPC 离地多高处为菜单竖向中心（米，大约上身）",
+  "menuGapPx": 48,
+  "anchorHeightM": 1.2
+}
