@@ -14,7 +14,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
-	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -72,7 +71,7 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	}
 	pos, spawnID := s.arrivalPoint(a)
 	e, err := s.ents.Add(entity.Entity{Kind: entity.Player, Character: a.Character, Conn: a.Conn, Profile: a.Profile,
-		Alive: true, Move: move.NewMover(pos, 0, t.At), SnapAt: t.At})
+		Alive: true, Move: move.NewMover(pos, 0, t.At), SnapAt: t.At, Gate: s.gateID(pos)})
 	if err != nil {
 		return Joined{}, fmt.Errorf("scene: join: %w", err)
 	}
@@ -163,6 +162,7 @@ func (s *Scene) restore(t zone.Tick, e *entity.Entity, a Arrival) {
 		e.Combat.SetCooldown(entity.Cooldown{Skill: cd.Key, ReadyAt: ready, Total: s.cooldownTotal(e, cd.Key, ready-t.At)})
 	}
 	s.restoreStatuses(t, e, a.Saved.Statuses)
+	e.Combat.RestoreShields(restoredShields(a.Saved.Shields), t.At)
 }
 
 // cooldownTotal is the full length of skill id's cooldown for the button
@@ -223,12 +223,13 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 
 // endOnLeave ends what leaving the map ends on e, after its state was
 // exported: the statuses whose on_map_change is REMOVE, and every handler
-// instance, all with OnExpire(MAP_CHANGE), which only cleans up
-// (ISS-271③). ISS-271①: statuses marked to keep across maps are carried
-// whole with absolute expiries (DOTs and shield amounts too) and handler
-// instances only through an export and import interface; first release has
-// no such rows, so only plain statuses are exported now (P2-A14).
+// instance not carried, all with OnExpire(MAP_CHANGE), which only cleans
+// up (ISS-271③). ISS-271①: statuses marked to keep across maps went whole
+// into the exported state with absolute expiries (DOTs and shield amounts
+// too, carry.go); a handler instance carried through api.Carrier leaves
+// without OnExpire, since it goes on elsewhere.
 func (s *Scene) endOnLeave(t zone.Tick, e *entity.Entity) {
+	s.dropCarried(e)
 	s.ended(t, e, e.Combat.ClearOnMapChange(s.statusParams(), s.fight.ended[:0]), api.EndMapChange)
 	s.removeWhere(t, e, func(x *entity.Effect) bool { return x.Handler != "" }, api.EndMapChange)
 }
@@ -254,37 +255,8 @@ func (s *Scene) StateOf(e *entity.Entity, now num.Millis) port.CharacterState {
 		return 0
 	})
 	st.Statuses = s.savedStatuses(e, now)
+	st.Shields = savedShields(e.Combat.ExportShields(s.statusParams()), now)
 	return st
-}
-
-// savedStatuses are the statuses of e a map change or leaving the world
-// keeps (on_map_change KEEP, P2-A01), unexpired at now, with absolute
-// expiries; nil without any.
-func (s *Scene) savedStatuses(e *entity.Entity, now num.Millis) []port.Status {
-	var out []port.Status
-	for _, x := range e.Combat.Export(s.statusParams(), e.ID, nil) {
-		if x.ExpiresAt > 0 && x.ExpiresAt <= now {
-			continue
-		}
-		out = append(out, port.Status{Status: x.Status, Effect: x.Effect, Skill: string(x.Skill), Stacks: x.Stacks, Value: x.Value,
-			AppliedUnixMs: int64(x.AppliedAt), ExpiresUnixMs: int64(x.ExpiresAt), FromSelf: x.FromSelf})
-	}
-	return out
-}
-
-// restoreStatuses puts e's saved statuses back at t: expired ones are
-// dropped, the others keep their absolute expiry.
-func (s *Scene) restoreStatuses(t zone.Tick, e *entity.Entity, saved []port.Status) {
-	if len(saved) == 0 {
-		return
-	}
-	in := make([]status.Saved, 0, len(saved))
-	for _, x := range saved {
-		in = append(in, status.Saved{Status: x.Status, Effect: x.Effect, Skill: build.SkillID(x.Skill), Stacks: x.Stacks,
-			Value: x.Value, AppliedAt: num.Millis(x.AppliedUnixMs), ExpiresAt: num.Millis(x.ExpiresUnixMs), FromSelf: x.FromSelf})
-	}
-	s.fight.effectSeq = e.Combat.Restore(in, t.At, e.ID, s.fight.effectSeq)
-	s.effectsChanged(e)
 }
 
 // periodicSnapshots exports the state of every player whose previous

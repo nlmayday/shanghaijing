@@ -1,0 +1,134 @@
+package scene
+
+import (
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// Slow zones (P2-A14; world/hazard_zones SLOW_ZONE, the map's slow_zones):
+// standing in one puts the hazard's slow effect on the entity as an
+// instance without expiry from the entity itself; leaving takes it off
+// (LEAVE_AREA). The slow status stacks by its dictionary rule (HIGHEST):
+// a skill slow and the zone's slow are never multiplied, the higher one
+// counts. While the entity stays and holds no slow at least as strong, the
+// zone's slow is put back (a stronger skill slow that replaced it ran out).
+
+// Hazard is one slow zone hazard: the effect it applies and whom it
+// applies to (applies_to).
+type Hazard struct {
+	Effect   string
+	Players  bool
+	Monsters bool
+}
+
+const kindStat = "STAT"
+
+// slowZones is the map's slow zone query (mapdata.Map implements it).
+type slowZones interface {
+	SlowZoneAt(geom.Pt) (mapdata.SlowZone, bool)
+}
+
+// magnitude is the value HIGHEST stack rules compare for an applied
+// effect: a STAT effect's amount without its sign (a slow's flat_value is
+// negative), the flat_value otherwise.
+func magnitude(d *cast.EffectDef) int64 {
+	if d.Kind == kindStat && d.Flat < 0 {
+		return -d.Flat
+	}
+	return d.Flat
+}
+
+// hazards keeps the slow zones' slows in step with where entities stand
+// (after movement).
+func (s *Scene) hazards(t zone.Tick) {
+	z, ok := s.terrain.(slowZones)
+	if !ok || len(s.cfg.Hazards) == 0 {
+		return
+	}
+	for _, e := range s.ents.All() {
+		if e.Kind != entity.Player && e.Kind != entity.Monster {
+			continue
+		}
+		id := ""
+		if sz, in := z.SlowZoneAt(e.Move.Pos()); in && e.Alive && s.hazardApplies(sz.HazardID, e) {
+			id = sz.HazardID
+		}
+		if e.Hazard != "" && e.Hazard != id {
+			s.leaveHazard(t, e)
+		}
+		e.Hazard = id
+		if id != "" {
+			s.keepHazard(t, e, s.cfg.Hazards[id])
+		}
+	}
+}
+
+func (s *Scene) hazardApplies(id string, e *entity.Entity) bool {
+	h, ok := s.cfg.Hazards[id]
+	if !ok {
+		return false
+	}
+	if e.Kind == entity.Monster {
+		return h.Monsters
+	}
+	return h.Players
+}
+
+// keepHazard puts h's slow on e unless e holds a slow at least as strong.
+func (s *Scene) keepHazard(t zone.Tick, e *entity.Entity, h Hazard) {
+	if s.cfg.Skills == nil {
+		return
+	}
+	d, ok := s.cfg.Skills.Book().Effect(h.Effect)
+	if !ok || d.Status == "" {
+		return
+	}
+	mag := magnitude(d)
+	for i := range e.Combat.Effects {
+		if x := &e.Combat.Effects[i]; x.Status == d.Status && x.Value >= mag {
+			return
+		}
+	}
+	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: e.ID, Stacks: 1, Value: mag, AppliedAt: t.At}
+	if _, _, err := s.addInstance(e, inst); err != nil {
+		s.fight.errs++
+	}
+}
+
+// leaveHazard takes the slow of the zone e stood in off e.
+func (s *Scene) leaveHazard(t zone.Tick, e *entity.Entity) {
+	effect := s.cfg.Hazards[e.Hazard].Effect
+	s.removeWhere(t, e, func(x *entity.Effect) bool {
+		return x.Effect == effect && x.Source == e.ID && x.ExpiresAt == 0
+	}, api.EndLeaveArea)
+	e.Hazard = ""
+}
+
+// slowSource appends the attribute source of a generic slow instance (a
+// status of category SLOW applied by a STAT effect without a handler): its
+// effect's flat_value on its stat_id, combat layer (DEC-2026-092: a slow
+// is a negative MOVE_SPEED_BONUS source). Other generic instances add no
+// source.
+func (s *Scene) slowSource(x *entity.Effect, dst []attr.Source) []attr.Source {
+	if x.Status == "" || s.cfg.Skills == nil {
+		return dst
+	}
+	sd, ok := s.statusDef(x.Status)
+	if !ok || sd.Category != combat.CategorySlow {
+		return dst
+	}
+	d, ok := s.cfg.Skills.Book().Effect(x.Effect)
+	if !ok || d.Kind != kindStat || d.StatID == "" {
+		return dst
+	}
+	return append(dst, attr.Source{ID: attr.SourceID(fmt.Sprintf("effect:%s@%d", d.ID, x.Source)), Group: attr.Group(x.Status),
+		Stat: attr.StatID(d.StatID), Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: d.Flat})
+}

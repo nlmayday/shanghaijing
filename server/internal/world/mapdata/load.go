@@ -64,6 +64,12 @@ type bakeFile struct {
 		SummonRule     string    `json:"summon_rule"`
 		NoticeKey      string    `json:"enter_exit_notice_key"`
 	} `json:"safe_zones"`
+	SlowZones []struct {
+		ID       string    `json:"id"`
+		HazardID string    `json:"hazard_id"`
+		Circle   *circleMM `json:"circle_mm"`
+		Polygon  []mmPoint `json:"polygon_mm"`
+	} `json:"slow_zones"`
 	SpawnPoints   []spotFile `json:"spawn_points"`
 	RespawnPoints []spotFile `json:"respawn_points"`
 	SpawnCircles  []struct {
@@ -121,6 +127,9 @@ func Load(bake []byte, opt Options) (*Map, error) {
 		return nil, err
 	}
 	if err := m.buildSafeZones(&f); err != nil {
+		return nil, err
+	}
+	if err := m.buildSlowZones(&f); err != nil {
 		return nil, err
 	}
 	m.buildPoints(&f)
@@ -229,6 +238,26 @@ func (m *Map) buildSafeZones(f *bakeFile) error {
 			return fmt.Errorf("%w: safe zone %s has neither a circle nor a polygon", ErrBakeFormat, z.ID)
 		}
 		m.safe = append(m.safe, s)
+	}
+	return nil
+}
+
+// buildSlowZones reads the server-judged slow areas (P2-A14; absent in
+// bakes of maps without any).
+func (m *Map) buildSlowZones(f *bakeFile) error {
+	for _, z := range f.SlowZones {
+		s := slowShape{zone: SlowZone{ID: z.ID, HazardID: z.HazardID}}
+		switch {
+		case z.Circle != nil:
+			s.circle, s.center, s.radius = true, pt(z.Circle.X, z.Circle.Y), z.Circle.R
+		case len(z.Polygon) >= 3:
+			for _, p := range z.Polygon {
+				s.polygon = append(s.polygon, pt(p[0], p[1]))
+			}
+		default:
+			return fmt.Errorf("%w: slow zone %s has neither a circle nor a polygon", ErrBakeFormat, z.ID)
+		}
+		m.slow = append(m.slow, s)
 	}
 	return nil
 }

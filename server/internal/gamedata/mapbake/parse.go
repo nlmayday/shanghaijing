@@ -47,6 +47,14 @@ type SafeZone struct {
 	ProjectileRule, SummonRule, NoticeKey string
 }
 
+// SlowZone is a server-judged slow area (P2-S02 slow_zones; its effect is
+// the world/hazard_zones row HazardID names).
+type SlowZone struct {
+	ID       string
+	HazardID string
+	Shape    Shape
+}
+
 // Spot is a player spawn or respawn point.
 type Spot struct {
 	ID          string
@@ -122,6 +130,7 @@ type Map struct {
 	Ground         *Ground // nil when the source has no ground layer
 	Blockers       []Blocker
 	SafeZones      []SafeZone
+	SlowZones      []SlowZone
 	SpawnPoints    []Spot
 	RespawnPoints  []Spot
 	SpawnCircles   []SpawnCircle
@@ -168,6 +177,10 @@ func Parse(src []byte) (*Map, error) {
 		m.SafeZones = append(m.SafeZones, SafeZone{ID: id, Shape: p.shape(o),
 			ProjectileRule: p.str(o, "projectile_rule", id), SummonRule: p.str(o, "summon_rule", id),
 			NoticeKey: p.str(o, "enter_exit_notice_key", id)})
+	}
+	for _, o := range p.list(root, "slow_zones") {
+		id := p.id(o)
+		m.SlowZones = append(m.SlowZones, SlowZone{ID: id, HazardID: p.str(o, "hazard_id", id), Shape: p.shape(o)})
 	}
 	m.SpawnPoints = p.spots(root, "spawn_points")
 	m.RespawnPoints = p.spots(root, "respawn_points")

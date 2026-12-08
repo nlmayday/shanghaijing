@@ -161,7 +161,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		seq = fr.nextSeq()
 	}
 	root, skill, marked := s.rootOf(fr)
-	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: src.ID, Skill: skill, Stacks: 1, Value: d.Flat, AppliedAt: t.At,
+	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: src.ID, Skill: skill, Stacks: 1, Value: magnitude(d), AppliedAt: t.At,
 		Interval: d.Interval, Root: root, Seq: seq}
 	if d.Duration > 0 {
 		inst.ExpiresAt = t.At + d.Duration
@@ -479,16 +479,17 @@ func (p effectSources) AppendSources(dst []attr.Source) ([]attr.Source, error) {
 }
 
 // effectsChanged rebuilds e's effect source provider from its handler
-// instances when their sources changed; the panel is then recomputed at
-// the next movement phase (P1-A08 ①).
+// instances and its generic slows (slowSource) when their sources changed;
+// the panel is then recomputed at the next movement phase (P1-A08 ①).
 func (s *Scene) effectsChanged(e *entity.Entity) {
-	if s.cfg.Behaviors == nil {
-		return
-	}
 	buf := s.fight.srcBuf[:0]
 	for i := range e.Combat.Effects {
 		x := &e.Combat.Effects[i]
 		if x.Handler == "" {
+			buf = s.slowSource(x, buf)
+			continue
+		}
+		if s.cfg.Behaviors == nil {
 			continue
 		}
 		if h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler)); ok {

@@ -4,7 +4,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
 // settler is an effect handler whose OnExpire tries every settlement the
@@ -75,7 +82,150 @@ func cleanupRig(t *testing.T, reasons *[]api.EndReason, errs *[]error) *behaveRi
 // instance follows only through an export and import interface, otherwise
 // it ends with MAP_CHANGE. First release has no such rows.
 func TestKeepAcrossMapsCarriesTimedState(t *testing.T) {
-	t.Skip("TODO(P2-A14): ISS-271① carrying DOTs, shield amounts and handler instances across maps")
+	var expired []api.EndReason
+	var imported []string
+	reg := registry(t, nil, map[api.HandlerID]api.EffectHandler{
+		"carry_probe": carrier{state: "s1", imported: &imported, expired: &expired},
+		"stay_probe":  expiring{expired: &expired},
+	})
+	src, dst := carryRig(t, reg), carryRig(t, reg)
+	now := src.at()
+	tk := zone.Tick{Seq: src.n, At: now}
+	pl := src.pl
+	dot := combat.NewDot("3", "keep_dot", pl.Stats, 2500, 7, now-1000, 5000, 1000)
+	pl.Combat.Effects = append(pl.Combat.Effects,
+		entity.Effect{Effect: "dot_fx", Status: "keep_dot", Source: src.dummy.ID, Periodic: true, Dot: dot, Ticked: 1,
+			AppliedAt: now - 1000, ExpiresAt: dot.ExpiresAt, Interval: 1000, Created: 1},
+		entity.Effect{Effect: "carry_fx", Handler: "carry_probe", Source: pl.ID, Stacks: 2, AppliedAt: now,
+			ExpiresAt: now + 20_000, Created: 2},
+		entity.Effect{Effect: "stay_fx", Handler: "stay_probe", Source: pl.ID, AppliedAt: now, ExpiresAt: now + 20_000, Created: 3})
+	pl.Combat.Shields = []combat.Shield{{ID: "qmj_a2_shield#1", Kind: "qmj_a2_shield", Remaining: 500, ExpiresAt: now + 3000}}
+	if err := src.sc.ApplyStatus(tk, pl, pl, "keep_test", 1, 60_000); err != nil {
+		t.Fatal(err)
+	}
+	st, ok := src.sc.Leave(tk, 9, "c9", true)
+	if !ok {
+		t.Fatal("leave refused")
+	}
+	if len(expired) != 1 || expired[0] != api.EndMapChange {
+		t.Fatalf("OnExpire on leaving %v, want MAP_CHANGE for the handler without Carrier only", expired)
+	}
+	assertCarried(t, st, now)
+	// The rig's own swordsman makes room; one more DOT tick falls due in
+	// transit.
+	dst.sc.Leave(zone.Tick{Seq: dst.n, At: dst.at()}, 9, "c9", true)
+	later := now + 1500
+	j, err := dst.sc.Join(zone.Tick{Seq: dst.n + 1, At: later}, scene.Arrival{Character: 9, Conn: "c9", Saved: &st})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertRestored(t, j.Entity, now, imported)
+}
+
+func assertCarried(t *testing.T, st port.CharacterState, now num.Millis) {
+	t.Helper()
+	by := map[string]port.Status{}
+	for _, x := range st.Statuses {
+		by[x.Effect] = x
+	}
+	if d := by["dot_fx"]; d.Dot == nil || d.Ticked != 1 || d.ExpiresUnixMs != int64(now+4000) || d.FromSelf ||
+		d.Dot.AppliedAt != now-1000 || d.Dot.Coefficient != 2500 {
+		t.Fatalf("carried DOT %+v", d)
+	}
+	if h := by["carry_fx"]; h.Handler != "carry_probe" || string(h.HandlerState) != "s1" || h.Stacks != 2 ||
+		h.ExpiresUnixMs != int64(now+20_000) || !h.FromSelf {
+		t.Fatalf("carried handler instance %+v", h)
+	}
+	if _, ok := by["stay_fx"]; ok {
+		t.Fatal("a handler without Carrier was carried")
+	}
+	if _, ok := by["keep_test"]; !ok {
+		t.Fatalf("plain KEEP status missing: %+v", st.Statuses)
+	}
+	if len(st.Shields) != 1 || st.Shields[0].Remaining != 500 || st.Shields[0].ExpiresUnixMs != int64(now+3000) {
+		t.Fatalf("carried shields %+v", st.Shields)
+	}
+}
+
+func assertRestored(t *testing.T, e *entity.Entity, now num.Millis, imported []string) {
+	t.Helper()
+	var dot, carried *entity.Effect
+	for i := range e.Combat.Effects {
+		switch x := &e.Combat.Effects[i]; x.Effect {
+		case "dot_fx":
+			dot = x
+		case "carry_fx":
+			carried = x
+		}
+	}
+	if dot == nil || !dot.Periodic || dot.Ticked != 1 || dot.Dot.ExpiresAt != now+4000 || dot.Dot.AppliedAt != now-1000 {
+		t.Fatalf("restored DOT %+v: schedule and ticks kept, remaining time not reset", dot)
+	}
+	if carried == nil || carried.Handler != "carry_probe" || carried.Stacks != 2 || carried.ExpiresAt != now+20_000 ||
+		carried.Source != e.ID {
+		t.Fatalf("restored handler instance %+v", carried)
+	}
+	if len(imported) != 1 || imported[0] != "s1" {
+		t.Fatalf("ImportCarry calls %v", imported)
+	}
+	if len(e.Combat.Shields) != 1 || e.Combat.Shields[0].Remaining != 500 || e.Combat.Shields[0].ExpiresAt != now+3000 {
+		t.Fatalf("restored shields %+v", e.Combat.Shields)
+	}
+}
+
+// carrier is a handler with the export and import interface.
+type carrier struct {
+	api.BaseEffect
+	state    string
+	imported *[]string
+	expired  *[]api.EndReason
+}
+
+func (c carrier) ExportCarry(api.EffectInstance) ([]byte, bool) { return []byte(c.state), true }
+
+func (c carrier) ImportCarry(_ api.EffectInstance, state []byte) error {
+	*c.imported = append(*c.imported, string(state))
+	return nil
+}
+
+func (c carrier) OnExpire(_ api.Context, _ api.EffectInstance, why api.EndReason) error {
+	*c.expired = append(*c.expired, why)
+	return nil
+}
+
+// expiring records its OnExpire reasons.
+type expiring struct {
+	api.BaseEffect
+	expired *[]api.EndReason
+}
+
+func (h expiring) OnExpire(_ api.Context, _ api.EffectInstance, why api.EndReason) error {
+	*h.expired = append(*h.expired, why)
+	return nil
+}
+
+// carryRig is keepRig's dictionary plus a damage-over-time status kept
+// across maps and every SHIELD row kept, with the given content modules.
+func carryRig(t *testing.T, reg *api.Registry) *castRig {
+	t.Helper()
+	_, b, kit := combatKit(t)
+	rows := append([]combat.StatusDef(nil), b.Combat.Params.Control.Statuses...)
+	for i := range rows {
+		if rows[i].Category == combat.CategoryShield {
+			rows[i].KeepOnMapChange = true
+		}
+	}
+	rows = append(rows,
+		combat.StatusDef{ID: "keep_test", Category: combat.CategoryBuffStat, Stack: combat.StackRefreshElseHigh,
+			Dispel: combat.DispelNone, EndRules: []combat.EndRule{combat.EndExpire}, KeepOnMapChange: true},
+		combat.StatusDef{ID: "keep_dot", Category: combat.CategoryDOT, Stack: combat.StackRefreshSource,
+			Dispel: combat.DispelNone, EndRules: []combat.EndRule{combat.EndExpire}, KeepOnMapChange: true})
+	b.Combat.Params.Control.Statuses = rows
+	bk, err := cast.NewBook(formalCombat.snap, b, kit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newCastRigOn(t, flat{}, cast.Config{}, scene.Config{MapID: "w01", Skills: cast.New(bk, cast.Config{}), Behaviors: reg})
 }
 
 // ISS-271③: an effect handler ending by DEATH or MAP_CHANGE gets OnExpire

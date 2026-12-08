@@ -1,0 +1,19 @@
+# P2-A14 测试夹具：代替山海城（D05 未交付正式地图），只供 world 包的跨图交接测试。全图安全区、无刷新池；
+# 一个通往 test_marsh 的区域出口。坐标与尺寸不是正式数据。
+map_id: test_city
+format_version: 1
+navmesh_version: 1
+sources: [docs/tasks/P2/A.md P2-A14]
+size_m: {x_m: 40, y_m: 40}
+blockers: []
+safe_zones:
+  - {id: safe_city, polygon: [[0, 0], [40, 0], [40, 40], [0, 40]], projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
+    enter_exit_notice_key: loc.world.safe_zone.city}
+spawn_points:
+  - {id: city_arrival, x_m: 30, y_m: 20, radius_m: 1, rotation_deg: 0}
+respawn_points:
+  - {id: city_respawn, x_m: 20, y_m: 20, radius_m: 1, rotation_deg: 0}
+spawn_circles: []
+routes: []
+markers:
+  - {id: gate_city_marsh, marker_type: GATE, x_m: 36, y_m: 20, radius_m: 2}

@@ -228,6 +228,14 @@ type Entity struct {
 	// (SelfState skills and bar fields, SelfSkillsChanged); shared, read
 	// only.
 	SkillView *pb.SelfSkillsChanged
+	// Gate is the region exit the player stands in ("" outside any): an
+	// exit fires when the player walks into it, not while it stays
+	// (P2-A14). Handoff: a handoff to another map is under way.
+	Gate    string
+	Handoff bool
+	// Hazard is the slow zone hazard whose slow the player has from
+	// standing in it ("" outside, P2-A14).
+	Hazard string
 }
 
 // Speed is the authoritative move speed in mm/s (attr.EffectiveMoveSpeed).

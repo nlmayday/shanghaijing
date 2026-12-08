@@ -80,6 +80,9 @@ func Product(m *Map) []byte {
 	if m.Ground != nil { // absent layer, absent key: existing hashes stay
 		tree["ground"] = groundTree(m.Ground)
 	}
+	if len(m.SlowZones) > 0 { // likewise: maps without slow zones keep their hashes (ISS-224③)
+		tree["slow_zones"] = slowZonesTree(m)
+	}
 	tree["content_hash"] = gamedata.TreeHash(tree)
 	return append(gamedata.CanonicalJSON(tree), '\n')
 }
@@ -156,6 +159,16 @@ func safeZonesTree(m *Map) []any {
 	for _, z := range m.SafeZones {
 		out = append(out, shapeInto(map[string]any{"id": z.ID, "projectile_rule": z.ProjectileRule,
 			"summon_rule": z.SummonRule, "enter_exit_notice_key": z.NoticeKey}, z.Shape))
+	}
+	return out
+}
+
+// slowZonesTree is the server-judged slow areas (P2-A14 深泽区): id,
+// hazard_id and the shape.
+func slowZonesTree(m *Map) []any {
+	out := make([]any, 0, len(m.SlowZones))
+	for _, z := range m.SlowZones {
+		out = append(out, shapeInto(map[string]any{"id": z.ID, "hazard_id": z.HazardID}, z.Shape))
 	}
 	return out
 }

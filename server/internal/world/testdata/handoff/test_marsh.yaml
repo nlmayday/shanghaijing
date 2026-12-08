@@ -1,0 +1,22 @@
+# P2-A14 测试夹具：代替黑水泽（D05 未交付正式地图），只供 world 包的跨图交接与减速区测试。一块减速区（hz_test_marsh），
+# 一个回 test_city 的出口，一个通往没有运行的地图（test_void）的出口。坐标与尺寸不是正式数据。
+map_id: test_marsh
+format_version: 1
+navmesh_version: 1
+sources: [docs/tasks/P2/A.md P2-A14]
+size_m: {x_m: 60, y_m: 60}
+blockers: []
+safe_zones:
+  - {id: safe_marsh_camp, circle: {x_m: 8, y_m: 50, radius_m: 6}, projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
+    enter_exit_notice_key: loc.world.safe_zone.camp}
+slow_zones:
+  - {id: dz_test, hazard_id: hz_test_marsh, polygon: [[20, 20], [40, 20], [40, 40], [20, 40]]}
+spawn_points:
+  - {id: marsh_arrival, x_m: 8, y_m: 50, radius_m: 1, rotation_deg: 0}
+respawn_points:
+  - {id: marsh_respawn, x_m: 9, y_m: 48, radius_m: 1, rotation_deg: 0}
+spawn_circles: []
+routes: []
+markers:
+  - {id: gate_marsh_city, marker_type: GATE, x_m: 3, y_m: 56, radius_m: 2}
+  - {id: gate_marsh_void, marker_type: GATE, x_m: 55, y_m: 5, radius_m: 2}

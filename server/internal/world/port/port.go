@@ -23,6 +23,7 @@ import (
 	"fmt"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 )
 
 // CharacterID is the stable character ID (characters.character_id, a
@@ -98,6 +99,28 @@ type Status struct {
 	AppliedUnixMs int64
 	ExpiresUnixMs int64
 	FromSelf      bool
+	// Dot is a damage-over-time instance's locked part (attacker snapshot,
+	// coefficient, schedule from its application, absolute expiry), nil for
+	// other statuses; Ticked is the ticks it (or a carried handler
+	// instance) has landed (ISS-271①: the remaining time is not reset).
+	Dot    *combat.DotInstance
+	Ticked int64
+	// IntervalMs is a carried handler instance's tick interval (0: none).
+	IntervalMs int64
+	// Handler is the handler_id of a handler instance carried through
+	// api.Carrier (ISS-271①); HandlerState is what its export returned.
+	Handler      string
+	HandlerState []byte
+}
+
+// Shield is one shield carried across a map change with its remaining
+// amount and absolute expiry (0: none), when the status dictionary keeps
+// shields (ISS-271①).
+type Shield struct {
+	ID            string
+	Kind          string
+	Remaining     int64
+	ExpiresUnixMs int64
 }
 
 // CharacterState is one character's world state snapshot: the row of
@@ -117,6 +140,9 @@ type CharacterState struct {
 	// character_world_state column (B line); until then they live only
 	// across in-process moves.
 	Statuses []Status
+	// Shields are the shields a map change keeps (in-process only, like
+	// Statuses).
+	Shields []Shield
 	// SnapshotUnixMs is the server time the snapshot was taken (not the
 	// write time); an older snapshot never overwrites a newer one.
 	SnapshotUnixMs int64
