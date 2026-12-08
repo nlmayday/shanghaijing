@@ -1,0 +1,275 @@
+// 点 NPC 打开服务菜单的交互状态机（P2-C14）：发 NpcServiceOpen、收菜单或错误、距离不够时走过去再发一次。
+// 不含 React 与 PixiJS；距离由服务端判定，这里只按回复走。
+import { create } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
+import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
+import { NpcServiceMenuSchema } from "../../gen/shj/v1/world_npc_pb";
+import type { PositionMm } from "../../state/world/types";
+import { createNpcInteraction, npcMenuShown, type NpcDownlink, type NpcPhase } from "./npc-interaction";
+
+const NPC = 42n;
+const OTHER_NPC = 43n;
+const NPC_AT: PositionMm = { xMm: 26000, yMm: 25000 };
+
+function menuMessage(requestId: string, npcEntityId = NPC): NpcDownlink {
+  const menu = create(NpcServiceMenuSchema, { npcEntityId, npcId: "npc_fx_merchant", services: [] });
+  return { requestId, envelope: create(EnvelopeSchema, { requestId, payload: { case: "npcServiceMenu", value: menu } }) };
+}
+
+function errorMessage(requestId: string, code: ErrorCode): NpcDownlink {
+  return { requestId, envelope: create(EnvelopeSchema, { requestId, payload: { case: "error", value: create(ErrorReplySchema, { code }) } }) };
+}
+
+function setup(opts: { reachable?: boolean } = {}) {
+  const sent: bigint[] = [];
+  const walks: PositionMm[] = [];
+  const phases: NpcPhase[] = [];
+  const visible = new Map<bigint, PositionMm>([
+    [NPC, NPC_AT],
+    [OTHER_NPC, { xMm: 40000, yMm: 25000 }],
+  ]);
+  let alive = true;
+  const npc = createNpcInteraction({
+    send: (id) => {
+      sent.push(id);
+      return `req-${sent.length}`;
+    },
+    walkTo: (p) => {
+      walks.push(p);
+      return opts.reachable ?? true;
+    },
+    positionOf: (id) => visible.get(id) ?? null,
+    selfAlive: () => alive,
+    onChange: (p) => phases.push(p),
+  });
+  const kill = (): void => {
+    alive = false;
+  };
+  return { npc, sent, walks, phases, visible, kill };
+}
+
+describe("点 NPC：发打开请求", () => {
+  it("点 NPC 发一次 NpcServiceOpen，带该 NPC 的实体 ID", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    expect(sent).toEqual([NPC]);
+    expect(npc.state()).toMatchObject({ kind: "opening", npcId: NPC, requestId: "req-1", attempt: 1 });
+  });
+
+  it("请求在途时重复点同一个 NPC 不重复发送", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    npc.click(NPC);
+    npc.click(NPC);
+    expect(sent).toEqual([NPC]);
+  });
+
+  it("看不见的实体不发请求", () => {
+    const { npc, sent } = setup();
+    npc.click(99n);
+    expect(sent).toEqual([]);
+    expect(npc.state().kind).toBe("idle");
+  });
+
+  it("收到同一请求 ID 的菜单：进入菜单状态；第一次请求时面板不显示加载（免得走过去前闪一下）", () => {
+    const { npc } = setup();
+    npc.click(NPC);
+    expect(npc.state()).toMatchObject({ kind: "opening", shown: false });
+    npc.receive(menuMessage("req-1"));
+    const s = npc.state();
+    expect(s.kind).toBe("menu");
+    if (s.kind === "menu") expect(s.menu.npcId).toBe("npc_fx_merchant");
+  });
+
+  it("别的请求 ID 的回复不理会", () => {
+    const { npc } = setup();
+    npc.click(NPC);
+    npc.receive(menuMessage("req-9"));
+    npc.receive(errorMessage("req-9", ErrorCode.WORLD_IN_COMBAT));
+    expect(npc.state().kind).toBe("opening");
+  });
+
+  it("菜单已开：再点同一个 NPC 重新取一次菜单，面板保持显示（加载中）", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    npc.receive(menuMessage("req-1"));
+    npc.click(NPC);
+    expect(sent).toEqual([NPC, NPC]);
+    expect(npc.state()).toMatchObject({ kind: "opening", requestId: "req-2", shown: true });
+  });
+});
+
+describe("距离不够（WORLD_NPC_OUT_OF_RANGE）：走过去再发一次", () => {
+  it("回 1060 时朝 NPC 的位置走（点地移动同一条路），不发第二次请求", () => {
+    const { npc, sent, walks } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    expect(walks).toEqual([NPC_AT]);
+    expect(sent).toEqual([NPC]);
+    expect(npc.state()).toEqual({ kind: "walking", npcId: NPC });
+  });
+
+  it("走到了（或停下）再发一次；成功显示菜单", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.walkEnded();
+    expect(sent).toEqual([NPC, NPC]);
+    expect(npc.state()).toMatchObject({ kind: "opening", attempt: 2, shown: true });
+    npc.receive(menuMessage("req-2"));
+    expect(npc.state().kind).toBe("menu");
+  });
+
+  it("第二次仍是 1060：显示错误，不再走、不再发", () => {
+    const { npc, sent, walks } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.walkEnded();
+    npc.receive(errorMessage("req-2", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    expect(npc.state()).toEqual({ kind: "error", npcId: NPC, code: ErrorCode.WORLD_NPC_OUT_OF_RANGE });
+    npc.walkEnded();
+    expect(sent).toHaveLength(2);
+    expect(walks).toHaveLength(1);
+  });
+
+  it("走不过去（寻路失败）：立即再发一次，由服务端回结果", () => {
+    const { npc, sent } = setup({ reachable: false });
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    expect(sent).toEqual([NPC, NPC]);
+    expect(npc.state()).toMatchObject({ kind: "opening", attempt: 2 });
+  });
+
+  it("走路途中再点同一个 NPC：重新走，不发请求", () => {
+    const { npc, sent, walks } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.click(NPC);
+    expect(sent).toEqual([NPC]);
+    expect(walks).toHaveLength(2);
+    expect(npc.state().kind).toBe("walking");
+  });
+
+  it("没在走时收到“走路结束”不发请求", () => {
+    const { npc, sent } = setup();
+    npc.walkEnded();
+    npc.click(NPC);
+    npc.walkEnded();
+    expect(sent).toEqual([NPC]);
+  });
+});
+
+describe("其他错误：显示该错误码的文案", () => {
+  it.each([ErrorCode.WORLD_TARGET_NOT_FOUND, ErrorCode.WORLD_IN_COMBAT, ErrorCode.WORLD_ENTITY_DEAD, ErrorCode.WORLD_CHANNELING, ErrorCode.ASSET_PENDING])("错误码 %i 直接进入错误状态，不走路", (code) => {
+    const { npc, walks } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", code));
+    expect(npc.state()).toEqual({ kind: "error", npcId: NPC, code });
+    expect(walks).toEqual([]);
+  });
+
+  it("错误状态下再点同一个 NPC 可重新打开", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_IN_COMBAT));
+    npc.click(NPC);
+    expect(sent).toEqual([NPC, NPC]);
+  });
+});
+
+describe("取消", () => {
+  it("手动移动或点别处：取消在途的打开与走路，之后迟到的回复不理会", () => {
+    const { npc } = setup();
+    npc.click(NPC);
+    npc.cancel();
+    expect(npc.state().kind).toBe("idle");
+    npc.receive(menuMessage("req-1"));
+    expect(npc.state().kind).toBe("idle");
+  });
+
+  it("走路途中手动移动：取消，走路结束后也不再发请求", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.cancel();
+    npc.walkEnded();
+    expect(sent).toEqual([NPC]);
+    expect(npc.state().kind).toBe("idle");
+  });
+
+  it("手动移动不关已显示的菜单（菜单是窗口，由玩家关）", () => {
+    const { npc } = setup();
+    npc.click(NPC);
+    npc.receive(menuMessage("req-1"));
+    npc.cancel();
+    expect(npc.state().kind).toBe("menu");
+  });
+
+  it("点另一个 NPC：换成对它发请求", () => {
+    const { npc, sent } = setup();
+    npc.click(NPC);
+    npc.click(OTHER_NPC);
+    expect(sent).toEqual([NPC, OTHER_NPC]);
+    npc.receive(menuMessage("req-1"));
+    expect(npc.state()).toMatchObject({ kind: "opening", npcId: OTHER_NPC });
+  });
+
+  it("NPC 离开可见范围：在途、走路、菜单一律结束", () => {
+    for (const prepare of [
+      (n: ReturnType<typeof setup>["npc"]) => n.click(NPC),
+      (n: ReturnType<typeof setup>["npc"]) => {
+        n.click(NPC);
+        n.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+      },
+      (n: ReturnType<typeof setup>["npc"]) => {
+        n.click(NPC);
+        n.receive(menuMessage("req-1"));
+      },
+    ]) {
+      const { npc, visible } = setup();
+      prepare(npc);
+      npc.tick();
+      expect(npc.state().kind).not.toBe("idle");
+      visible.delete(NPC);
+      npc.tick();
+      expect(npc.state().kind).toBe("idle");
+    }
+  });
+
+  it("自己倒下：菜单关闭", () => {
+    const { npc, kill } = setup();
+    npc.click(NPC);
+    npc.receive(menuMessage("req-1"));
+    kill();
+    npc.tick();
+    expect(npc.state().kind).toBe("idle");
+  });
+
+  it("关掉面板（dismiss）：回到空闲；状态变化都通知", () => {
+    const { npc, phases } = setup();
+    npc.click(NPC);
+    npc.receive(menuMessage("req-1"));
+    npc.dismiss();
+    expect(npc.state().kind).toBe("idle");
+    expect(phases.map((p) => p.kind)).toEqual(["opening", "menu", "idle"]);
+  });
+});
+
+describe("面板何时显示", () => {
+  it("第一次请求在途与走路时不显示；走过去后的再发（加载中）、菜单、错误显示", () => {
+    const { npc } = setup();
+    const shown: boolean[] = [];
+    npc.click(NPC);
+    shown.push(npcMenuShown(npc.state()));
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    shown.push(npcMenuShown(npc.state()));
+    npc.walkEnded();
+    shown.push(npcMenuShown(npc.state()));
+    npc.receive(menuMessage("req-2"));
+    shown.push(npcMenuShown(npc.state()));
+    npc.dismiss();
+    shown.push(npcMenuShown(npc.state()));
+    expect(shown).toEqual([false, false, true, true, false]);
+  });
+});

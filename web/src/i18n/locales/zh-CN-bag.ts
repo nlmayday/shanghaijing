@@ -31,6 +31,7 @@ export const zhCNBag = {
   "loc.ui.bag.full": "背包已满：新的掉落不会进入背包，地上的掉落到期前仍可回来拾取。",
   "loc.ui.bag.go_warehouse": "去仓库",
   "loc.ui.bag.go_sell": "去出售",
+  "loc.ui.bag.go_warehouse_npc": "仓库在仓库 NPC 处存取：走到仓库 NPC 跟前点它打开仓库。",
   "loc.ui.bag.unavailable": "背包尚未开放：服务器还没有为这个角色建好背包。未发生资产变化，稍后再打开看看。",
   "loc.ui.bag.first_empty": "背包存放装备、兽魂、材料和药品。击败野外妖兽、完成任务都能得到物品。",
   "loc.ui.bag.grid": "背包格",

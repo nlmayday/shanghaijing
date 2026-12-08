@@ -23,6 +23,8 @@ export interface BagWindowProps {
   readonly inline?: boolean;
   readonly onClose: () => void;
   readonly onGoWarehouse: () => void;
+  /** “去仓库”禁用（仓库只能在 NPC 处打开、现在没有从 NPC 打开的仓库，P2-C14）：按钮写“到仓库 NPC 处存取”。不给为可用。 */
+  readonly goWarehouseBlocked?: boolean | undefined;
   readonly onGoSell: () => void;
   /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
   readonly staging?: ReactNode;
@@ -42,7 +44,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
   if (props.phase === "loading" || props.bag === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} onGoSell={props.onGoSell} staging={props.staging} ops={props.ops} onItemSeen={props.onItemSeen} onCategorySeen={props.onCategorySeen} />
+      <BagBody bag={props.bag} onGoWarehouse={props.onGoWarehouse} goWarehouseBlocked={props.goWarehouseBlocked} onGoSell={props.onGoSell} staging={props.staging} ops={props.ops} onItemSeen={props.onItemSeen} onCategorySeen={props.onCategorySeen} />
     </Window>
   );
 }
@@ -50,6 +52,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
 interface BodyProps {
   readonly bag: BagView;
   readonly onGoWarehouse: () => void;
+  readonly goWarehouseBlocked: boolean | undefined;
   readonly onGoSell: () => void;
   readonly staging: ReactNode;
   readonly ops: BagOps | undefined;
@@ -72,7 +75,7 @@ function BagBody(props: BodyProps): ReactElement {
   return <BagContent {...props} />;
 }
 
-function BagContent({ bag, onGoWarehouse, onGoSell, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
   const firstEmpty = bag.items.length === 0;
@@ -81,7 +84,7 @@ function BagContent({ bag, onGoWarehouse, onGoSell, staging, ops, onItemSeen, on
     <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
       <Capacity capacity={bag.capacity} />
       {ops?.notice == null ? null : <Notice text={ops.notice} onDismiss={ops.onDismissNotice} />}
-      {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} onGoSell={onGoSell} /> : null}
+      {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} goWarehouseBlocked={goWarehouseBlocked} onGoSell={onGoSell} /> : null}
       {staging}
       <Tabs
         view="ready"
@@ -140,12 +143,16 @@ function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElemen
   );
 }
 
-function FullNotice({ onGoWarehouse, onGoSell }: Pick<BodyProps, "onGoWarehouse" | "onGoSell">): ReactElement {
+function FullNotice({ onGoWarehouse, goWarehouseBlocked, onGoSell }: Pick<BodyProps, "onGoWarehouse" | "goWarehouseBlocked" | "onGoSell">): ReactElement {
   return (
     <div className="bag__full" role="status" data-testid="bag-full">
       <span className="bag__full-text">{tb("loc.ui.bag.full")}</span>
       <span className="bag__full-actions">
-        <Button label={tb("loc.ui.bag.go_warehouse")} state="idle" variant="secondary" onPress={onGoWarehouse} />
+        {goWarehouseBlocked !== true ? (
+          <Button label={tb("loc.ui.bag.go_warehouse")} state="idle" variant="secondary" onPress={onGoWarehouse} />
+        ) : (
+          <Button label={tb("loc.ui.bag.go_warehouse")} state="disabled" disabledReason={tb("loc.ui.bag.go_warehouse_npc")} variant="secondary" onPress={onGoWarehouse} />
+        )}
         <Button label={tb("loc.ui.bag.go_sell")} state="idle" variant="secondary" onPress={onGoSell} />
       </span>
     </div>

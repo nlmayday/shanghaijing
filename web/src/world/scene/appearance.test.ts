@@ -34,3 +34,9 @@ describe("实体到资源 ID", () => {
     expect(issues).toEqual([{ kind: "missing-id", id: "MON_M999_DEFAULT_SPRITE_V001" }]);
   });
 });
+
+describe("NPC 外观（P2-C14）", () => {
+  it("NPC 先用角色分层占位（Flare 人形），不用木桩", () => {
+    expect(layersFor({ kind: EntityKind.NPC, templateId: "" })).toEqual(PLAYER_LAYERS);
+  });
+});

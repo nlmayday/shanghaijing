@@ -11,7 +11,7 @@ export interface ViewSize {
   readonly height: number;
 }
 
-export const WINDOW_IDS = ["character", "bag", "warehouse", "realm", "shop", "quest", "map", "settings"] as const;
+export const WINDOW_IDS = ["character", "bag", "warehouse", "realm", "shop", "quest", "map", "settings", "npc"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
 
 /**
@@ -52,6 +52,8 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   map: { w: 720, h: 520 },
   /** 设置窗口（P2-C11）定高：五个标签页同一大小，切页不跳。 */
   settings: { w: 640, h: 480 },
+  /** NPC 服务菜单（P2-C14）按内容定高：h 是最大高度。 */
+  npc: { w: 320, h: 360 },
 };
 
 /** 与 HUD 边缘、HUD 元素之间留的空隙（像素）。 */
@@ -78,8 +80,8 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   const barTop = Math.min(...pick(SKILL_BAR_IDS).map((r) => r.top)) - GAP;
   // 境界与功法属于角色页（04_ux/02 §4.3），与角色窗口同一落点。
   if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
-  // 仓库、商店、地图、设置水平居中，在自身框与目标框下方，高度不超过技能底座上方。
-  if (id === "warehouse" || id === "shop" || id === "map" || id === "settings") {
+  // 仓库、商店、地图、设置、NPC 服务菜单水平居中，在自身框与目标框下方，高度不超过技能底座上方。
+  if (id === "warehouse" || id === "shop" || id === "map" || id === "settings" || id === "npc") {
     const y = bottomOf(["target", "self"]) + GAP;
     return { x: (view.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
   }

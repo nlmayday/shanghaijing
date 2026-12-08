@@ -33,7 +33,8 @@ export function monsterSpriteId(templateId: string): ResourceId {
 }
 
 export function layersFor(entity: AppearanceSource): readonly ResourceId[] {
-  if (entity.kind === EntityKind.PLAYER) return PLAYER_LAYERS;
+  // NPC 先用角色分层占位（P2-C14）：形象资源（art_id）由美术线按资源 ID 交付后再换。
+  if (entity.kind === EntityKind.PLAYER || entity.kind === EntityKind.NPC) return PLAYER_LAYERS;
   if (entity.kind === EntityKind.DUMMY || entity.templateId === "") return [DUMMY_SPRITE];
   return [monsterSpriteId(entity.templateId)];
 }

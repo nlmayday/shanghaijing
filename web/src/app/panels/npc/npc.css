@@ -1,0 +1,26 @@
+/* NPC 服务菜单窗口（P2-C14）：一列服务按钮，按钮占满宽度；不可用的原因写在按钮下方（Button 自带）。 */
+.npc-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.npc-menu__hint {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.npc-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.npc-menu__item > .ui-button-wrap,
+.npc-menu__item .ui-button {
+  width: 100%;
+}

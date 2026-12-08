@@ -73,8 +73,10 @@ async function main(): Promise<void> {
   const { zhCNLoot } = (await import("../src/i18n/locales/zh-CN-loot.ts")) as { zhCNLoot: Record<string, string> };
   const { zhCNAccount } = (await import("../src/i18n/locales/zh-CN-account.ts")) as { zhCNAccount: Record<string, string> };
   const { zhCNItems } = (await import("../src/i18n/locales/zh-CN-items.ts")) as { zhCNItems: Record<string, string> };
+  const { zhCNNpc } = (await import("../src/i18n/locales/zh-CN-npc.ts")) as { zhCNNpc: Record<string, string> };
+  const { zhCNNpcMenu } = (await import("../src/i18n/locales/zh-CN-npc-menu.ts")) as { zhCNNpcMenu: Record<string, string> };
   let zhCN: Record<string, string> = main;
-  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap, zhCNSettings, zhCNRoleDelete, zhCNLoot, zhCNAccount, zhCNItems]) {
+  for (const table of [zhCNHud, zhCNBag, zhCNCharacter, zhCNWarehouse, zhCNRealm, zhCNShop, zhCNQuest, zhCNTutorial, zhCNMap, zhCNSettings, zhCNRoleDelete, zhCNLoot, zhCNAccount, zhCNItems, zhCNNpc, zhCNNpcMenu]) {
     const dup = Object.keys(table).filter((k) => k in zhCN);
     for (const k of dup) console.error(`文案键在两张表里重名：${k}`);
     if (dup.length > 0) process.exit(1);

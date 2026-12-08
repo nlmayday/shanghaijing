@@ -56,6 +56,8 @@
   "hpBarWidthPx": 56,
   "hpBarHeightPx": 6,
   "overheadGapPx": 4,
+  "npcMarkNote": "服务 NPC 头顶的服务标记（P2-C14）：名字上方一个菱形，半径 npcMarkPx 屏幕像素，颜色取 tokens 的 --world-npc。只影响画面",
+  "npcMarkPx": 6,
   "plateWidthPx": 120,
   "plateHeightPx": 28,
   "plateMaxLift": 4,

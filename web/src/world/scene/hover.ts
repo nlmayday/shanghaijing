@@ -2,7 +2,7 @@
 import type { PaletteKey } from "./palette";
 
 export type MarkKind = "selected" | "hover";
-export type UnitKind = "player" | "monster" | "dummy";
+export type UnitKind = "player" | "monster" | "dummy" | "npc";
 
 /** 实体 id 此刻该画哪种标记：选中优先，其次悬停，都不是为 null。 */
 export function markOf(id: bigint, hovered: bigint | null, selected: bigint | null): MarkKind | null {
@@ -11,7 +11,8 @@ export function markOf(id: bigint, hovered: bigint | null, selected: bigint | nu
   return null;
 }
 
-/** 悬停圈的调色板键：怪物与木桩用怪物色（--rel-monster），其他玩家用玩家关系色。 */
+/** 悬停圈的调色板键：怪物与木桩用怪物色（--rel-monster），其他玩家用玩家关系色，NPC 用 NPC 色（--world-npc）。 */
 export function hoverColorKey(kind: UnitKind): PaletteKey {
+  if (kind === "npc") return "npc";
   return kind === "player" ? "hover-player" : "unit";
 }

@@ -34,6 +34,8 @@ export interface CombatInputDeps {
   /** 普攻合法距离（毫米，自身到目标的中心距）。 */
   readonly attackRangeMm: (skillId: string) => number;
   readonly monsterKind: EntityKind;
+  /** 服务 NPC：不能选为目标（点它走 NPC 交互，P2-C14）。 */
+  readonly npcKind: EntityKind;
   readonly aliveState: LifeState;
   readonly moveTo: (target: PositionMm) => void;
   readonly stopMove: () => void;
@@ -80,7 +82,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   const targetOf = (id: bigint | null): Targetable | null => {
     if (id === null) return null;
     const e = deps.entities().get(id);
-    return e && e.lifeState === deps.aliveState ? e : null;
+    return e && e.lifeState === deps.aliveState && e.kind !== deps.npcKind ? e : null;
   };
 
   const startChase = (): void => {
@@ -126,7 +128,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   return {
     clickEntity(id) {
       const e = deps.entities().get(id);
-      if (!e) return;
+      if (!e || e.kind === deps.npcKind) return;
       if (selected === id && e.kind === deps.monsterKind) {
         if (!chasing) startChase();
         return;

@@ -40,6 +40,8 @@ export interface Actor {
   setInfo(name: string, hp: number, hpMax: number): void;
   /** 头顶名字与血条显示与否（P1-C19 防重叠，规则见 overhead-rule.ts）；身体不受影响。 */
   setOverheadVisible(visible: boolean): void;
+  /** 头顶服务标记（服务 NPC，P2-C14）：名字上方的菱形；值没变不重画。 */
+  setServiceMark(on: boolean): void;
   /** 头顶名字条在原位之上再抬多少（世界像素，负为向上）：投影过近的名字条错开用。 */
   setOverheadLift(dyPx: number): void;
   /** 头顶名字条底边在脚底之上的高度（世界像素，含错开的抬高量）：伤害数字从这之上起跳。 */
@@ -104,6 +106,15 @@ function drawBar(bar: Graphics, palette: Palette, hp: number, hpMax: number): vo
   if (filled > 0) bar.rect(0, 0, filled, config.hpBarHeightPx).fill({ color: palette["hp-fill"] });
 }
 
+/** 服务标记：名字上方的菱形（第一次需要时才画）。 */
+function drawServiceMark(palette: Palette): Graphics {
+  const r = config.npcMarkPx;
+  const mark = new Graphics({ label: "service-mark" });
+  mark.poly([0, -r, r, 0, 0, r, -r, 0]).fill({ color: palette.npc }).stroke({ color: palette.bg, width: 1 });
+  mark.y = -config.overheadGapPx * 3 - config.hpBarHeightPx - config.labelFontPx - r;
+  return mark;
+}
+
 function makeOverhead(palette: Palette): { root: Container; bar: Graphics; name: Text } {
   const root = new Container({ label: "overhead" });
   root.y = -BODY_HEIGHT_PX;
@@ -139,6 +150,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   let extent: Extent = BODY_EXTENT;
   /** 程序化木桩（unitFit 配了 draw: stake 时用），第一次需要时才画。 */
   let stake: Graphics | null = null;
+  let serviceMark: Graphics | null = null;
   let stakeHeightM: number | null = null;
 
   const bindStake = (heightM: number | null): void => {
@@ -211,6 +223,13 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       bindStake(stakeHeightOf(ids));
       heightPx = bodyHeightPx(ids);
       overhead.root.y = -heightPx + lift;
+    },
+    setServiceMark(on) {
+      if (on && serviceMark === null) {
+        serviceMark = drawServiceMark(palette);
+        overhead.root.addChild(serviceMark);
+      }
+      if (serviceMark !== null) serviceMark.visible = on;
     },
     setOverheadVisible(visible) {
       overhead.root.visible = visible;

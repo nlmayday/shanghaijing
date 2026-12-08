@@ -1,5 +1,5 @@
 // 游戏页的资产会话（P2-B04 资产通道接线）：真实连接进世界后建一个资产会话，进图即取整份视图。
-// 资产窗口（背包、角色、仓库）都读这一个会话；NPC 商店的视图源随 NPC 交互接入；窗口开关关着时会话照样维持视图，界面不显示。
+// 资产窗口（背包、角色、仓库、商店）都读这一个会话；NPC 商店的视图另有商店视图源（ShopStore）；窗口开关关着时会话照样维持视图，界面不显示。
 import { lookupCopy, hasCopy } from "../i18n";
 import { hasItemCopy, itemCopy } from "../i18n/items";
 import type { NetClient } from "../net";
@@ -8,10 +8,13 @@ import { createRequestIdGenerator } from "../net/request-id";
 import type { BagCatalog } from "../app/panels/bag/bag-assets";
 import type { CharacterIdentity, EquipCatalog } from "../app/panels/character/character-assets";
 import { createAssetSession, type AssetSession } from "../state/asset";
+import { createShopStore, type ShopStore } from "../state/asset/shop";
 import type { SelfStatus } from "../state/world/types";
 
 export interface WorldAssets {
   readonly session: AssetSession;
+  /** NPC 商店的视图与出售预览（P2-C14 从 NPC 打开商店时用）。 */
+  readonly shop: ShopStore;
   readonly catalog: BagCatalog & EquipCatalog;
   /** 角色窗口的身份行（名字、门派、境界取自世界快照；属性面板视图未接，先给空）。 */
   readonly identity: () => CharacterIdentity;
@@ -28,11 +31,14 @@ export function identityOf(self: SelfStatus | null): CharacterIdentity {
 export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null): WorldAssets {
   const session = createAssetSession({ net, clock: browserClock, requestIds: createRequestIdGenerator(), clientBuild });
   session.start();
+  const shop = createShopStore(net);
   return {
     session,
+    shop,
     catalog: { name: itemName },
     identity: () => identityOf(readSelf()),
     dispose() {
+      shop.dispose();
       session.dispose();
     },
   };

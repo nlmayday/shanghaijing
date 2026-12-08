@@ -3,6 +3,8 @@
 export interface OverheadFacts {
   readonly isPlayer: boolean;
   readonly isSelf: boolean;
+  /** 服务 NPC 名字总显示（P2-C14）；不给为 false。 */
+  readonly isNpc?: boolean;
   readonly selected: boolean;
   readonly hovered: boolean;
   readonly hp: number;
@@ -10,6 +12,6 @@ export interface OverheadFacts {
 }
 
 export function overheadShown(f: OverheadFacts): boolean {
-  if (f.isPlayer || f.isSelf) return true;
+  if (f.isPlayer || f.isSelf || f.isNpc === true) return true;
   return f.selected || f.hovered || f.hp < f.hpMax;
 }

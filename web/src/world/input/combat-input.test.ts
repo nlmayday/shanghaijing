@@ -28,6 +28,7 @@ function setup(over: { clickToAttack?: boolean } = {}) {
     basicAttackSkillId: () => "basic",
     attackRangeMm: () => RANGE,
     monsterKind: EntityKind.MONSTER,
+    npcKind: EntityKind.NPC,
     aliveState: LifeState.ALIVE,
     moveTo: (p) => moves.push(p),
     stopMove: () => (stops += 1),
@@ -42,6 +43,27 @@ function setup(over: { clickToAttack?: boolean } = {}) {
     setSelf: (p: PositionMm) => (self = p),
   };
 }
+
+describe("NPC 不能选为攻击目标（P2-C14）", () => {
+  const NPC = 20n;
+
+  it("点 NPC 不选中、不追击、不攻击，原来的目标保留", () => {
+    const s = setup({ clickToAttack: true });
+    s.put(NPC, EntityKind.NPC, 1000);
+    s.input.clickEntity(OTHER);
+    s.input.clickEntity(NPC);
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: OTHER, chasing: false });
+    expect(s.attacks).toHaveLength(0);
+  });
+
+  it("纯选中（目标切换、技能取目标）也选不中 NPC", () => {
+    const s = setup();
+    s.put(NPC, EntityKind.NPC, 1000);
+    expect(s.input.select(NPC)).toBe(false);
+    expect(s.input.state().selected).toBeNull();
+  });
+});
 
 describe("选怪与追击", () => {
   it("点一次怪只选中，不追击也不攻击", () => {

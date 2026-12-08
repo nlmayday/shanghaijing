@@ -276,6 +276,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--world-mat-grass",
   "--world-mat-shallow-water",
   "--world-mat-stone",
+  "--world-npc",
   "--world-outline",
   "--world-pebble",
   "--world-player",

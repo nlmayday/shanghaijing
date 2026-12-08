@@ -36,3 +36,9 @@ describe("头顶名字：怪物显示名字而不是模板 ID", () => {
     expect(resolveEntityName(monster({ name: "m101", kind: "player" }), copy)).toBe("m101");
   });
 });
+
+describe("NPC 名字（P2-C14）", () => {
+  it("按 npc_id 查 NPC 文案表；没有文案显示通用名“NPC”，不显示 npc_id", () => {
+    expect(resolveEntityName({ name: "", templateId: "", kind: "npc", npcId: "npc_no_such" }, copy)).toBe("NPC");
+  });
+});

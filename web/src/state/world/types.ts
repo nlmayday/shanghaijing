@@ -19,6 +19,8 @@ export interface WorldEntity {
   readonly templateId: string;
   /** 怪物图鉴图资源 ID（EntityAppearance.art_id）；没有为空串。 */
   readonly artId: string;
+  /** 服务 NPC 的 npc_id（EntityAppearance.npc_id，P2-C14）；其他实体为空串。名字与服务按它取。 */
+  readonly npcId: string;
   readonly appearancePresetId: string;
   readonly realmNode: number;
   readonly position: PositionMm;

@@ -1,0 +1,47 @@
+// 从 NPC 菜单选服务（P2-C14）：选中的服务打开哪个资产窗口、带哪个 NPC 与商店 ID。纯函数。
+// 需要 NPC 的资产命令都带菜单里 NPC 的实体 ID，由服务端做距离与状态检查（不在距离内回 WORLD_NPC_OUT_OF_RANGE）。
+// 出售走出售回购服务（BUYBACK）：打开商店窗口的出售页；商店窗口要商店 ID——同一 NPC 有商店（SHOP）时用那个商店的 ID
+// （出售价与回购列表随商店视图下发），没有时用出售回购自己的服务 ID。
+import { LifeState } from "../../gen/shj/v1/world_combat_pb";
+import { NpcServiceType, type NpcServiceMenu } from "../../gen/shj/v1/world_npc_pb";
+import type { NpcMenuRow } from "../../app/panels/npc/npc-menu-model";
+import type { WorldState } from "../../state/world/types";
+import type { AssetWindowFlags } from "../asset-windows";
+
+export type NpcWindowRequest =
+  | { readonly window: "warehouse"; readonly npcEntityId: bigint }
+  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly shopId: string; readonly tab: "buy" | "sell" };
+
+/** 客户端现在能打开哪类服务：仓库看仓库开关，商店与出售回购看商店开关；其余服务的窗口还没有。 */
+export function clientSupports(flags: AssetWindowFlags): (type: NpcServiceType) => boolean {
+  return (type) => {
+    if (type === NpcServiceType.WAREHOUSE) return flags.warehouse;
+    if (type === NpcServiceType.SHOP || type === NpcServiceType.BUYBACK) return flags.shop;
+    return false;
+  };
+}
+
+/** 选中一行要打开的窗口；不可用的行为 null。 */
+export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRequest | null {
+  if (row.state !== "open") return null;
+  const npcEntityId = menu.npcEntityId;
+  switch (row.type) {
+    case NpcServiceType.WAREHOUSE:
+      return { window: "warehouse", npcEntityId };
+    case NpcServiceType.SHOP:
+      return { window: "shop", npcEntityId, shopId: row.serviceId, tab: "buy" };
+    case NpcServiceType.BUYBACK: {
+      const shop = menu.services.find((s) => s.type === NpcServiceType.SHOP);
+      return { window: "shop", npcEntityId, shopId: shop?.serviceId ?? row.serviceId, tab: "sell" };
+    }
+    default:
+      return null;
+  }
+}
+
+/** 从 NPC 打开的窗口该关了：NPC 离开可见范围，或自己倒下。 */
+export function npcWindowsStale(state: WorldState, npcEntityId: bigint): boolean {
+  if (!state.entities.has(npcEntityId)) return true;
+  return state.self !== null && state.self.lifeState !== LifeState.ALIVE;
+}
+

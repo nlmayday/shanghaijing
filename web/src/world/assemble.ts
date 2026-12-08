@@ -44,6 +44,8 @@ export interface WorldControllerDeps {
   readonly now: () => number;
   readonly notify: (notice: ControllerNotice) => void;
   readonly onCombatChange: (state: CombatInputState) => void;
+  /** 一段寻路走路结束：arrived 到达，failed 被挡且重算到上限后停下（NPC 交互据此再发打开请求，P2-C14）。 */
+  readonly onWalkEnd?: (reason: "arrived" | "failed") => void;
 }
 
 export interface SelfView {
@@ -58,6 +60,8 @@ export interface WorldController {
   readonly combat: CombatInput;
   /** 技能键（门派主动）的施放意图与等待、被拒状态。 */
   readonly skills: SkillInput;
+  /** 沿点地移动的同一条路走向某点（毫米）；走不过去返回 false，不提示。 */
+  walkTo(target: PositionMm): boolean;
   frame(dtMs: number, nowMs: number): void;
   selfView(nowMs: number): SelfView | null;
   corrections(): readonly CorrectionRecord[];
@@ -146,6 +150,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       lastTarget = null;
       replans = 0;
       moveInput.clearTarget();
+      deps.onWalkEnd?.("arrived");
       return;
     }
     // 路径被边表挡住：重算，连续失败到上限就停下并提示。
@@ -158,6 +163,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     replans = 0;
     moveInput.clearTarget();
     deps.notify("path-failed");
+    deps.onWalkEnd?.("failed");
   }
 
   const combat = createCombatInput({
@@ -167,6 +173,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     basicAttackSkillId: () => store.get().self?.basicAttackSkillId ?? "",
     attackRangeMm: (skillId) => attackRangeMmOf(store.get().self, skillId),
     monsterKind: EntityKind.MONSTER,
+    npcKind: EntityKind.NPC,
     aliveState: LifeState.ALIVE,
     moveTo: (p) => plan(p.xMm / MM_PER_M, p.yMm / MM_PER_M),
     stopMove: () => predictor.apply({ kind: "stop" }, deps.now()),
@@ -219,6 +226,14 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     moveInput,
     combat,
     skills,
+    walkTo(target) {
+      const x = target.xMm / MM_PER_M;
+      const y = target.yMm / MM_PER_M;
+      replans = 0;
+      if (!planner.moveTo(x, y)) return false;
+      lastTarget = { x, y };
+      return true;
+    },
     frame(dtMs, nowMs) {
       predictor.tick(dtMs, nowMs);
       combat.tick(nowMs);
