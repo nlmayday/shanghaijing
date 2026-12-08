@@ -54,9 +54,9 @@ func (s space) Standable(p geom.Pt) bool {
 
 func fixtureSpace() space {
 	return space{markers: map[string]mapdata.Marker{
-		"npc_fx_merchant_stand": {ID: "npc_fx_merchant_stand", Type: "NPC", Center: geom.Pt{X: 26_000, Y: 25_000}},
-		"npc_fx_courier_stand":  {ID: "npc_fx_courier_stand", Type: "NPC", Center: geom.Pt{X: 40_000, Y: 25_000}},
-		"gate_qh_city":          {ID: "gate_qh_city", Type: "GATE", Center: geom.Pt{X: 14_000, Y: 38_000}},
+		"npc_fx_merchant_stand": {ID: "npc_fx_merchant_stand", Type: "NPC", Center: geom.Pt{X: 26_000, Y: 25_000}, Enabled: true},
+		"npc_fx_courier_stand":  {ID: "npc_fx_courier_stand", Type: "NPC", Center: geom.Pt{X: 40_000, Y: 25_000}, Enabled: true},
+		"gate_qh_city":          {ID: "gate_qh_city", Type: "GATE", Center: geom.Pt{X: 14_000, Y: 38_000}, Enabled: true},
 	}, blocked: geom.Pt{X: -1, Y: -1}}
 }
 
@@ -93,6 +93,26 @@ func TestCatalogPlacesNPCsOnTheirStandMarkers(t *testing.T) {
 	}
 }
 
+// P2-A17 裁决⑦（总指挥 2026-12-08）：站位标记 enabled=false 的 NPC 不刷出，其余照常。
+func TestDisabledStandMarkerSpawnsNoNPC(t *testing.T) {
+	defs, services, _ := fixture(t)
+	cat, err := npc.CatalogFrom(defs, services)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sp := fixtureSpace()
+	mk := sp.markers["npc_fx_courier_stand"]
+	mk.Enabled = false
+	sp.markers["npc_fx_courier_stand"] = mk
+	stands, err := cat.Stands("w01", sp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stands) != 1 || stands[0].NPC != "npc_fx_merchant" {
+		t.Fatalf("stands %+v", stands)
+	}
+}
+
 // P2-A17 跨表校验：服务引用必须存在，类型与状态要求必须是已知值。
 func TestCatalogRefusesBadRows(t *testing.T) {
 	defs, services, _ := fixture(t)
@@ -119,7 +139,7 @@ func TestStandsMustBeOnTheMapAndOffBlockers(t *testing.T) {
 		"not an NPC point": func(sp *space) { sp.markers["npc_fx_courier_stand"] = sp.markers["gate_qh_city"] },
 		"blocked":          func(sp *space) { sp.blocked = geom.Pt{X: 40_000, Y: 25_000} },
 		"outside the map": func(sp *space) {
-			sp.markers["npc_fx_courier_stand"] = mapdata.Marker{ID: "npc_fx_courier_stand", Type: "NPC", Center: geom.Pt{X: 300_000, Y: 1}}
+			sp.markers["npc_fx_courier_stand"] = mapdata.Marker{ID: "npc_fx_courier_stand", Type: "NPC", Center: geom.Pt{X: 300_000, Y: 1}, Enabled: true}
 		},
 	}
 	for name, mutate := range cases {

@@ -134,7 +134,8 @@ type Space interface {
 
 // Stands places the NPCs of mapID on sp. A stand marker that is missing,
 // not an NPC point, outside the map or on a blocker is a configuration
-// error.
+// error; an NPC whose stand marker is disabled (enabled: false) is not
+// placed (总指挥 2026-12-08).
 func (c *Catalog) Stands(mapID string, sp Space) ([]Stand, error) {
 	var out []Stand
 	for _, d := range c.defs {
@@ -147,6 +148,9 @@ func (c *Catalog) Stands(mapID string, sp Space) ([]Stand, error) {
 		}
 		if !sp.Standable(mk.Center) {
 			return nil, fmt.Errorf("%w: NPC %s stand %s is outside %s or on a blocker", ErrConfig, d.ID, d.Marker, mapID)
+		}
+		if !mk.Enabled {
+			continue
 		}
 		st := Stand{NPC: d.ID, Visual: d.Visual, Pos: mk.Center}
 		for _, id := range d.Services {
