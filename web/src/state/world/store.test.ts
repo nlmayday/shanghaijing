@@ -7,6 +7,7 @@ import {
   ResourceSyncSchema,
   AttributesSyncSchema,
   DamageDealtSchema,
+  HealDoneSchema,
   SkillDamageSyncSchema,
 } from "../../gen/shj/v1/world_combat_pb";
 import {
@@ -141,6 +142,23 @@ describe("增量批量", () => {
     const s = store.get();
     expect(s.entities.get(7n)).toMatchObject({ hp: 192, hpMax: 192, shieldTotal: 0 });
     expect(s.self).toMatchObject({ hp: 100, hpMax: 100, mp: 40, mpMax: 50 });
+  });
+
+  it("治疗结算（HealDone，P2-S01）：目标生命取服务端给的治疗后生命，本人与别的实体都一样", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        events: [
+          ev({ event: { case: "damageDealt", value: create(DamageDealtSchema, { targetEntityId: 7n, targetHpAfter: 40n }) } }),
+          ev({ event: { case: "healDone", value: create(HealDoneSchema, { targetEntityId: 7n, amount: 25n, targetHpAfter: 65n }) } }),
+          ev({ event: { case: "healDone", value: create(HealDoneSchema, { targetEntityId: SELF_ID, amount: 10n, targetHpAfter: 90n }) } }),
+        ],
+      }),
+      50,
+    );
+    expect(store.get().entities.get(7n)?.hp).toBe(65);
+    expect(store.get().self?.hp).toBe(90);
   });
 
   it("事件：伤害后生命、死亡、资源与冷却同步、属性按面板版本取新", () => {

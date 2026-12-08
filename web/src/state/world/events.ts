@@ -55,6 +55,8 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
           shieldTotal: Number(body.value.targetShieldAfter),
         }),
       );
+    case "healDone":
+      return none(patch(state, body.value.targetEntityId, { hp: Number(body.value.targetHpAfter) }));
     case "effectApplied": {
       const fx = body.value.effect;
       if (!fx) return none(state);
