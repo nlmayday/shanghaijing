@@ -126,3 +126,19 @@ describe("小地图（地形底图、图例、朝向箭头）", () => {
     expect(screen.getByTestId("hud-minimap-legend").querySelectorAll(".hud-map__legend-row").length).toBe(2);
   });
 });
+
+describe("取景：HUD 小地图始终以自己为中心（站在地图角上也看得见自己和脚下的营地）", () => {
+  const corner = { x: 5, y: 5 };
+  it("HUD 小地图在地图角上也不贴边，自己在取景框正中（整图档同样居中）", () => {
+    render(<MiniMap shape={SHAPE} self={corner} facingMdeg={0} dots={[]} zoom={2} />);
+    expect(map().getAttribute("viewBox")).toBe("-20 55 50 40");
+    cleanup();
+    render(<MiniMap shape={SHAPE} self={corner} facingMdeg={0} dots={[]} zoom={1} />);
+    expect(map().getAttribute("viewBox")).toBe("-45 35 100 80");
+  });
+
+  it("区域地图仍不出地图边界", () => {
+    render(<MiniMap shape={SHAPE} self={corner} facingMdeg={0} dots={[]} zoom={2} variant="region" />);
+    expect(map().getAttribute("viewBox")).toBe("0 40 50 40");
+  });
+});

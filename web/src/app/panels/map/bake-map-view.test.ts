@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseBakedMap } from "../../../world/predict/bake-map";
 import { readSampleJson } from "../../../world/predict/testing";
 import { mapShapeOf } from "../../../world/hud-source";
-import { regionMapOf, regionPointsOf, worldMapOf } from "./bake-map-view";
+import { minimapMarksOf, regionMapOf, regionPointsOf, worldMapOf } from "./bake-map-view";
 import { shownPoints, shownRegions } from "./map-model";
 
 // P2-C10 世界接线（地图视图合同之前）：区域地图与世界地图取当前地图的烘焙数据。
@@ -94,5 +94,16 @@ describe("世界地图视图（合同之前只知道当前区域）", () => {
 
   it("没有任何传送入口（传送合同未落地：营地无费用、界碑未激活）", () => {
     for (const r of world.regions) for (const c of r.camps) expect(c.costLingshi).toBeNull();
+  });
+});
+
+describe("烘焙数据 → HUD 小地图标记（P2-C10 小地图：营地、界碑、区域出口、任务目标）", () => {
+  it("营地与区域出口按位置画出；复活点与营地重合不另画；精英、首领、撤离点、地标不画", () => {
+    expect(minimapMarksOf(bake)).toEqual([
+      { x: 3.5, y: 3.5, kind: "camp" },
+      { x: 17, y: 4, kind: "camp" },
+      { x: 0.5, y: 9, kind: "exit" },
+      { x: 19.5, y: 9, kind: "exit" },
+    ]);
   });
 });

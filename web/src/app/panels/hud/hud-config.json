@@ -29,7 +29,7 @@
   "systemKeys": { "sys-character": "C", "sys-bag": "B", "sys-skills": "K", "sys-quest": "L", "sys-sect": "G", "sys-friends": "F", "sys-shop": "H", "settings": "Esc" },
   "chatNote": "聊天框本地消息条数上限：只保留最近这么多条，旧的丢掉",
   "chatMaxMessages": 50,
-  "minimapZoomNote": "小地图缩放档位：1 为整张地图，放大后以自己为中心",
+  "minimapZoomNote": "小地图缩放档位：1 为与整张地图同大的取景框，各档都以自己为中心",
   "minimapZoomLevels": [1, 2, 4],
   "keyLabelsNote": "技能栏格子角上显示的快捷键（P1-C18；与 world/input/combat-config.json 的 attackKeys、skillKeys 一致，改键在设置面板做之前先固定）；recall：回城键（与 world/input/combat-config.json 的 recallKeys 一致，P2-C10 占位 H）；map：地图键（与 panels/panel-keys.json 的 map 一致，P2-C10 世界接线，小地图按钮名里显示）"
 }

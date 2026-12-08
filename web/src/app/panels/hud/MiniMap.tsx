@@ -15,18 +15,25 @@ interface MiniMapProps {
   readonly marks?: readonly HudMapMark[];
   /** hud：HUD 右上角的小地图（图例悬停浮出）；region：区域地图里放大显示（图例常显）。 */
   readonly variant?: MiniMapVariant;
-  /** 缩放倍数（1 为整张地图）；大于 1 时以自己为中心取景，不出地图边界。 */
+  /** 缩放倍数（1 为整张地图大小的取景框）；HUD 小地图始终以自己为中心，区域地图放大时不出地图边界。 */
   readonly zoom?: number;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-/** 取景框（SVG 坐标，y 向下）：整图或以自己为中心的放大框。 */
-export function viewBoxOf(w: number, h: number, self: { readonly x: number; readonly y: number }, zoom: number): string {
-  if (zoom <= 1) return `0 0 ${w} ${h}`;
-  const vw = w / zoom;
-  const vh = h / zoom;
-  return `${clamp(self.x - vw / 2, 0, w - vw)} ${clamp(h - self.y - vh / 2, 0, h - vh)} ${vw} ${vh}`;
+/**
+ * 取景框（SVG 坐标，y 向下）。HUD 小地图始终以自己为中心（圆形外框会遮住四角，贴边取景时站在地图角上就看不见自己），
+ * 出了地图的部分露出底色；区域地图整图或放大时不出地图边界。
+ */
+export function viewBoxOf(w: number, h: number, self: { readonly x: number; readonly y: number }, zoom: number, variant: MiniMapVariant = "region"): string {
+  const z = Math.max(1, zoom);
+  const vw = w / z;
+  const vh = h / z;
+  const x = self.x - vw / 2;
+  const y = h - self.y - vh / 2;
+  if (variant === "hud") return `${x} ${y} ${vw} ${vh}`;
+  if (z === 1) return `0 0 ${w} ${h}`;
+  return `${clamp(x, 0, w - vw)} ${clamp(y, 0, h - vh)} ${vw} ${vh}`;
 }
 
 type Point = readonly [number, number];
@@ -144,7 +151,7 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "
   const deg = -facingMdeg / MDEG_PER_DEG;
   return (
     <div className="hud-map-wrap">
-      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} data-zoom={zoom} viewBox={viewBoxOf(w, h, self, zoom)} preserveAspectRatio={variant === "hud" ? "xMidYMid slice" : "xMidYMid meet"}>
+      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} data-zoom={zoom} viewBox={viewBoxOf(w, h, self, zoom, variant)} preserveAspectRatio={variant === "hud" ? "xMidYMid slice" : "xMidYMid meet"}>
         <Ground ground={shape.ground} width={w} height={h} />
         {shape.blockers.map((b, i) => (
           <polygon key={`b${i}`} className="hud-map__blocker" data-zone="blocker" points={pts(b, h)} />

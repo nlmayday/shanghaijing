@@ -3,8 +3,8 @@
 // 世界地图只知道当前区域，出口那边各是一个“未知区域”；没有费用与界碑状态，所以不会出现传送入口。
 // 地图视图合同落地后由服务端视图换掉这里。
 import type { BakedArea, BakedMap } from "../../../world/predict/bake-types";
-import type { HudMapShape } from "../hud/hud-types";
-import type { CampView, RegionMapView, RegionPoint, RegionView, WorldMapView } from "./map-model";
+import type { HudMapMark, HudMapShape } from "../hud/hud-types";
+import { marksOf, shownPoints, type CampView, type RegionMapView, type RegionPoint, type RegionView, type WorldMapView } from "./map-model";
 
 const MM_PER_M = 1000;
 /** 区域出口的标记类型（data/maps 的 marker_type）。 */
@@ -69,4 +69,9 @@ export function worldMapOf(bake: BakedMap): WorldMapView {
     .filter((k) => k.type === GATE)
     .map((k): RegionView => ({ regionId: `beyond:${k.id}`, discovered: false, nameKey: "", risk: CURRENT_RISK, closed: false, load: null, current: false, camps: [] }));
   return { regions: [current, ...beyond] };
+}
+
+/** HUD 小地图的地点标记：与区域地图同一份白名单；复活点与营地重合，小地图上不另画（与样张一致）。 */
+export function minimapMarksOf(bake: BakedMap): readonly HudMapMark[] {
+  return marksOf(shownPoints(regionPointsOf(bake))).filter((k) => k.kind !== "respawn");
 }
