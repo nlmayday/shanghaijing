@@ -33,6 +33,15 @@ describe("回城读条（UI-HUD-007 回城部分）", () => {
     expect(bar().textContent).toContain(th("loc.ui.hud.recall.cooldown", { seconds: 29 }));
   });
 
+  it("自己取消（ISS-274②，不进冷却）：Esc 或再按回城键写“回城已取消”，走动写“回城已取消：移动了”，不带冷却", () => {
+    show({ state: "interrupted", reason: "cancel", cooldownEndsAtMs: 0, resumed: false });
+    expect(bar().textContent).toBe(th("loc.ui.hud.recall.cancelled"));
+    cleanup();
+    show({ state: "interrupted", reason: "move", cooldownEndsAtMs: 0, resumed: false });
+    expect(bar().textContent).toBe(th("loc.ui.hud.recall.cancelled_by", { reason: th("loc.ui.hud.recall.reason.move") }));
+    expect(bar().textContent).toBe("回城已取消：移动了");
+  });
+
   it("冷却中：只显示冷却剩余；冷却到期后不再显示", () => {
     show({ state: "cooldown", cooldownEndsAtMs: NOW + 5000 });
     expect(bar().textContent).toContain(th("loc.ui.hud.recall.cooldown", { seconds: 5 }));

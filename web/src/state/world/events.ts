@@ -73,11 +73,11 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
       return none(patchSelf(state, body.value.entityId, { channel: body.value, lastChannelEnd: null }));
     case "channelInterrupted": {
       const { entityId, kind, reason, cooldownReadyAtUnixMs } = body.value;
-      return none(endChannel(state, entityId, { outcome: "interrupted", kind, reason, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs) }));
+      return none(endChannel(state, entityId, { outcome: "interrupted", kind, reason, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs), tick }));
     }
     case "channelCompleted": {
       const { entityId, kind, cooldownReadyAtUnixMs } = body.value;
-      return none(endChannel(state, entityId, { outcome: "completed", kind, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs) }));
+      return none(endChannel(state, entityId, { outcome: "completed", kind, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs), tick }));
     }
     case "entityFlagsChanged": {
       // flags 是变化后的全集：没有的位就是已解除。

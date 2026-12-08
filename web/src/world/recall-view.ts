@@ -20,11 +20,22 @@ const REASONS: Readonly<Partial<Record<ChannelInterruptReason, RecallInterrupt>>
   [ChannelInterruptReason.MAP_CHANGE]: "map_change",
 };
 
+/** 同一时刻的服务端毫秒估计、本地 performance.now 毫秒，以及状态层最新的服务端 tick 与 tick 频率。 */
+export interface RecallClock {
+  readonly serverNowMs: number;
+  readonly localNowMs: number;
+  readonly tick: number;
+  readonly tickHz: number;
+}
+
+const MS_PER_S = 1000;
+
 /**
- * serverNowMs 与 localNowMs 是同一时刻的服务端估计与本地时刻；服务端时刻未知（0）时不显示。
- * 优先级：进行中的读条 > 刚被打断（冷却未到）> 冷却。
+ * 服务端时刻未知（0）时不显示。优先级：进行中的读条 > 刚被打断（冷却未到，或没有冷却时结束后
+ * recallNoticeMs 内）> 冷却。读条完成不留提示。
  */
-export function recallViewOf(src: RecallSource, serverNowMs: number, localNowMs: number): HudRecall | null {
+export function recallViewOf(src: RecallSource, clock: RecallClock): HudRecall | null {
+  const { serverNowMs, localNowMs } = clock;
   if (serverNowMs <= 0) return null;
   const local = (serverMs: number): number => Math.round((localNowMs + serverMs - serverNowMs) / config.recallRoundMs) * config.recallRoundMs;
   const ch = src.channel;
@@ -32,8 +43,12 @@ export function recallViewOf(src: RecallSource, serverNowMs: number, localNowMs:
     return { state: "channeling", startedAtMs: local(Number(ch.startedAtUnixMs)), endsAtMs: local(Number(ch.endsAtUnixMs)) };
   }
   const end = src.lastChannelEnd;
-  if (end?.outcome === "interrupted" && RECALL_KINDS.has(end.kind) && end.cooldownReadyAtUnixMs > serverNowMs) {
-    return { state: "interrupted", reason: REASONS[end.reason] ?? "cancel", cooldownEndsAtMs: local(end.cooldownReadyAtUnixMs), resumed: false };
+  if (end?.outcome === "interrupted" && RECALL_KINDS.has(end.kind)) {
+    const cooling = end.cooldownReadyAtUnixMs > serverNowMs;
+    const fresh = clock.tickHz > 0 && ((clock.tick - end.tick) * MS_PER_S) / clock.tickHz < config.recallNoticeMs;
+    if (cooling || fresh) {
+      return { state: "interrupted", reason: REASONS[end.reason] ?? "cancel", cooldownEndsAtMs: cooling ? local(end.cooldownReadyAtUnixMs) : 0, resumed: false };
+    }
   }
   if (src.recallReadyAtUnixMs > serverNowMs) return { state: "cooldown", cooldownEndsAtMs: local(src.recallReadyAtUnixMs) };
   return null;

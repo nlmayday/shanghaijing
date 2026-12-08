@@ -127,6 +127,8 @@ export const zhCNHud = {
   "loc.ui.hud.recall.arrived_resumed": "重连后确认：已回城",
   "loc.ui.hud.recall.resumed": "重连后确认：",
   "loc.ui.hud.recall.interrupted": "回城被打断：{reason}",
+  "loc.ui.hud.recall.cancelled": "回城已取消",
+  "loc.ui.hud.recall.cancelled_by": "回城已取消：{reason}",
   "loc.ui.hud.recall.cooldown": "回城冷却 {seconds} 秒",
   "loc.ui.hud.recall.with_cooldown": "{head} · {cooldown}",
   "loc.ui.hud.recall.reason.damage": "受到攻击",

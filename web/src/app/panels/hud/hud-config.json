@@ -4,6 +4,8 @@
   "reasonMs": 2500,
   "recallRoundNote": "回城条的服务端时刻换成本地时刻后取整到这个粒度（毫秒），时钟估计的细小抖动不让 HUD 重绘",
   "recallRoundMs": 100,
+  "recallNoticeNote": "回城被取消且没有冷却时（ISS-274② 自己取消不进冷却），提示在回城条上停留的时长（毫秒）",
+  "recallNoticeMs": 2500,
   "statusIconMax": 4,
   "aimThresholdPx": 24,
   "aimMaxPx": 96,
