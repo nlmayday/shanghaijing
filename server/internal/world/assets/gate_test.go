@@ -162,6 +162,25 @@ func TestAcceptRepliesPendingAtOnceAndResultComesBackOnTheLoop(t *testing.T) {
 	}
 }
 
+// P2-B10：回购在飞行期间预留回购价；回购命令带币种，未填时按灵石（ShopBuyback.currency_id）。
+func TestBuybackReservesItsPrice(t *testing.T) {
+	cases := []struct {
+		b        *pb.ShopBuyback
+		currency string
+		amount   int64
+	}{
+		{&pb.ShopBuyback{BuybackEntryId: "9", ExpectedPrice: 30, CurrencyId: "spirit_stone"}, "spirit_stone", 30},
+		{&pb.ShopBuyback{BuybackEntryId: "9", ExpectedPrice: 30}, "spirit_stone", 30},
+		{&pb.ShopBuyback{BuybackEntryId: "9"}, "", 0},
+	}
+	for _, c := range cases {
+		cur, n := debit(&pb.AssetCommand{Body: &pb.AssetCommand_ShopBuyback{ShopBuyback: c.b}})
+		if cur != c.currency || n != c.amount {
+			t.Errorf("%v: debit %q %d, want %q %d", c.b, cur, n, c.currency, c.amount)
+		}
+	}
+}
+
 // P2-B04 测试先行：数据库明确拒绝：循环清除待处理标记与预留，返回 REJECTED 或 FAILED_FINAL.
 func TestRejectionClearsPendingAndReservation(t *testing.T) {
 	for _, r := range []pb.AssetResult{pb.AssetResult_ASSET_RESULT_REJECTED, pb.AssetResult_ASSET_RESULT_FAILED_FINAL} {

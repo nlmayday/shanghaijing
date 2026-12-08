@@ -267,8 +267,19 @@ func debit(ac *pb.AssetCommand) (string, int64) {
 	if b := ac.GetShopBuy(); b != nil && b.GetExpectedPrice() > 0 {
 		return b.GetCurrencyId(), b.GetExpectedPrice()
 	}
+	if b := ac.GetShopBuyback(); b != nil && b.GetExpectedPrice() > 0 {
+		if b.GetCurrencyId() == "" {
+			return buybackDefaultCurrency, b.GetExpectedPrice()
+		}
+		return b.GetCurrencyId(), b.GetExpectedPrice()
+	}
 	return "", 0
 }
+
+// buybackDefaultCurrency is ShopBuyback's currency when the client names
+// none (asset_commands.proto: empty means spirit stone; NPC sales pay in
+// spirit stone, 24 §8).
+const buybackDefaultCurrency = "spirit_stone"
 
 // pickupCommand turns a PickupRequest into the PICKUP asset command over its
 // drop IDs, a repeated ID counted once (world_loot.proto).

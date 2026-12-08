@@ -1935,6 +1935,7 @@ F shj.v1.ShopBuyUndo 2 npc_entity_id optional uint64 -
 F shj.v1.ShopBuyback 1 buyback_entry_id optional string -
 F shj.v1.ShopBuyback 2 expected_price optional int64 -
 F shj.v1.ShopBuyback 3 npc_entity_id optional uint64 -
+F shj.v1.ShopBuyback 4 currency_id optional string -
 F shj.v1.ShopOffer 1 offer_id optional string -
 F shj.v1.ShopOffer 10 max_stack optional uint32 -
 F shj.v1.ShopOffer 11 purchase_limit optional uint32 -
