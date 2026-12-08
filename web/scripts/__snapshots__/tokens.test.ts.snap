@@ -149,6 +149,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--px-login-logo",
   "--px-stale-right",
   "--px-stale-top",
+  "--px-sys-icon",
   "--q-bao",
   "--q-bao-border",
   "--q-bao-mark",
