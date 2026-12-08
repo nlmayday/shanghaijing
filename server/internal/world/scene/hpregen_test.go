@@ -13,7 +13,7 @@ import (
 
 // testHPRegen is DEC-2026-169 as entered (placeholders): 5 s after the last
 // combat event, 2% of HP_MAX a second, 5% in a camp safe zone, applied in
-// one-second pulses.
+// one-second pulses, the first one when the 5 s run out (ISS-258).
 var testHPRegen = scene.HPRegen{Delay: 5000, Interval: 1000, Field: 200, SafeZone: 500}
 
 // newHPRegenRig is a cast rig on safeFlat (safe zone west of safeEdge) with
@@ -54,21 +54,21 @@ func TestHPRegenAfterOutOfCombatDelay(t *testing.T) {
 	r := newHPRegenRig(t)
 	r.sc.Engaged(r.dummy, r.pl) // a combat event at the current tick
 	r.fr.take()
-	r.ticks(119) // 5.95 s after the event
+	r.ticks(99) // 4.95 s after the event
 	if r.pl.Combat.HP != 500_000 {
-		t.Fatalf("HP %d before the delay plus one second passed, want 500000", r.pl.Combat.HP)
+		t.Fatalf("HP %d before the delay passed, want 500000", r.pl.Combat.HP)
 	}
 	if got := r.hpSyncs("c9", r.pl.ID); len(got) != 0 {
 		t.Fatalf("HP syncs before any regeneration: %v", got)
 	}
-	r.tick() // 6 s: the first full second out of combat
+	r.tick() // 5 s: the delay ends and the first pulse lands (ISS-258)
 	if r.pl.Combat.HP != 520_000 {
-		t.Fatalf("HP %d after the first second out of combat, want 520000 (2%%)", r.pl.Combat.HP)
+		t.Fatalf("HP %d when the 5 s delay ends, want 520000 (first 2%% pulse)", r.pl.Combat.HP)
 	}
 	r.fr.take()
 	r.ticks(20)
 	if r.pl.Combat.HP != 540_000 {
-		t.Fatalf("HP %d after two seconds out of combat, want 540000", r.pl.Combat.HP)
+		t.Fatalf("HP %d one second later, want 540000", r.pl.Combat.HP)
 	}
 }
 
@@ -76,7 +76,7 @@ func TestHPRegenAfterOutOfCombatDelay(t *testing.T) {
 // ResourceSync with the new HP (6a37cde's non-hit HP sync).
 func TestHPRegenIsHeardByPlayerAndOnlookers(t *testing.T) {
 	r := newHPRegenRig(t)
-	r.ticks(140) // 7 s since the scene started, never in combat
+	r.ticks(120) // 6 s since the scene started, never in combat: pulses at 5 s and 6 s
 	frames := append([]*pb.Envelope(nil), r.fr.list...)
 	conns := append([]port.ConnID(nil), r.fr.conns...)
 	own := r.hpSyncs("c9", r.pl.ID)
@@ -94,9 +94,9 @@ func TestHPRegenIsHeardByPlayerAndOnlookers(t *testing.T) {
 func TestHPRegenFasterInSafeZone(t *testing.T) {
 	r := newHPRegenRig(t)
 	r.sc.Place(r.pl, geom.Pt{X: safeEdge - 1000, Y: start})
-	r.ticks(140)
+	r.ticks(120)
 	if r.pl.Combat.HP != 600_000 {
-		t.Fatalf("HP %d after 7 s in the safe zone (2 pulses), want 600000 (5%% a second)", r.pl.Combat.HP)
+		t.Fatalf("HP %d after 6 s in the safe zone (2 pulses), want 600000 (5%% a second)", r.pl.Combat.HP)
 	}
 }
 
@@ -104,19 +104,19 @@ func TestHPRegenFasterInSafeZone(t *testing.T) {
 // the last combat event.
 func TestHPRegenStopsInCombat(t *testing.T) {
 	r := newHPRegenRig(t)
-	r.ticks(120) // 6 s: one pulse
+	r.ticks(100) // 5 s: one pulse
 	if r.pl.Combat.HP != 520_000 {
 		t.Fatalf("setup: HP %d, want 520000", r.pl.Combat.HP)
 	}
 	r.ticks(10) // half way to the next pulse
 	r.sc.Engaged(r.dummy, r.pl)
-	r.ticks(119)
+	r.ticks(99)
 	if r.pl.Combat.HP != 520_000 {
-		t.Fatalf("HP %d rose within 6 s of a combat event, want 520000", r.pl.Combat.HP)
+		t.Fatalf("HP %d rose within 5 s of a combat event, want 520000", r.pl.Combat.HP)
 	}
 	r.tick()
 	if r.pl.Combat.HP != 540_000 {
-		t.Fatalf("HP %d one second after the delay, want 540000", r.pl.Combat.HP)
+		t.Fatalf("HP %d when the delay ends, want 540000", r.pl.Combat.HP)
 	}
 }
 
