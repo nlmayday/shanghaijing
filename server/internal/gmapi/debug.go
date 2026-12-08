@@ -91,6 +91,9 @@ type DebugConfig struct {
 	// Grants, when set, enables GrantTestItems (P2-S06). Like Bots it is
 	// for dev and test assemblies only.
 	Grants ItemGranter
+	// TestRename, when set, enables RenameTestCharacters (dev and test
+	// assemblies only, like Bots).
+	TestRename *TestRenameConfig
 }
 
 func (c DebugConfig) check() error {
@@ -105,6 +108,10 @@ func (c DebugConfig) check() error {
 		return errors.New("gmapi: bot provisioning is for dev and test only and cannot be assembled with GM debug disabled")
 	case c.Grants != nil && c.Disabled:
 		return errors.New("gmapi: test item grants are for dev and test only and cannot be assembled with GM debug disabled")
+	case c.TestRename != nil && c.Disabled:
+		return errors.New("gmapi: test character rename is for dev and test only and cannot be assembled with GM debug disabled")
+	case c.TestRename != nil:
+		return c.TestRename.check()
 	}
 	return nil
 }
@@ -126,6 +133,10 @@ type callCtx struct {
 	by     port.GMCaller
 	body   []byte
 	target string
+	reqID  string
+	// beforeHash and afterHash, when set, go to the call's
+	// ops.action.executed (RenameTestCharacters: the plan hash).
+	beforeHash, afterHash string
 }
 
 // NewDebugServer builds the server.
@@ -164,6 +175,7 @@ func (s *DebugServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reqID := s.requestID(r)
+	c.reqID = reqID
 	err = s.dispatch(r.Context(), w, method, h, c)
 	s.audit(reqID, method, c, err)
 }
@@ -311,21 +323,33 @@ func opsResult(err error) (string, string) {
 // enters formal statistics, AGENTS.md §4).
 func (s *DebugServer) audit(reqID, operation string, c *callCtx, err error) {
 	result, reason := opsResult(err)
-	target := c.target
+	s.emitOps(opsRecord{reqID: reqID, operator: c.by.Operator, operation: operation, target: c.target,
+		result: result, reason: reason, before: c.beforeHash, after: c.afterHash})
+	if err != nil {
+		s.cfg.Log.Info(context.Background(), "gmapi: call refused", log.RequestID(reqID))
+	}
+}
+
+// opsRecord is one ops.action.executed.
+type opsRecord struct {
+	reqID, operator, operation, target, result, reason, before, after string
+}
+
+func (s *DebugServer) emitOps(o opsRecord) {
+	target := o.target
 	if target == "" {
 		target = "-"
 	}
-	fields := []telemetry.Field{telemetry.String("request", reqID), telemetry.String("operator", c.by.Operator),
-		telemetry.String("operation", operation), telemetry.String("target", target), telemetry.String("result", result)}
-	if reason != "" {
-		fields = append(fields, telemetry.String("reason_code", reason))
+	fields := []telemetry.Field{telemetry.String("request", o.reqID), telemetry.String("operator", o.operator),
+		telemetry.String("operation", o.operation), telemetry.String("target", target), telemetry.String("result", o.result)}
+	for _, opt := range [][2]string{{"reason_code", o.reason}, {"before_hash", o.before}, {"after_hash", o.after}} {
+		if opt[1] != "" {
+			fields = append(fields, telemetry.String(opt[0], opt[1]))
+		}
 	}
 	ev := telemetry.Event{Name: "ops.action.executed", Class: telemetry.ClassAudit, OccurredUnixMs: s.cfg.Clock.Now().UnixMilli(),
-		RequestID: reqID, TestMarked: true, Fields: fields}
+		RequestID: o.reqID, TestMarked: true, Fields: fields}
 	if e := s.cfg.Telemetry.Emit(ev); e != nil {
-		s.cfg.Log.Warn(context.Background(), "gmapi: ops event refused", log.RequestID(reqID))
-	}
-	if err != nil {
-		s.cfg.Log.Info(context.Background(), "gmapi: call refused", log.RequestID(reqID))
+		s.cfg.Log.Warn(context.Background(), "gmapi: ops event refused", log.RequestID(o.reqID))
 	}
 }

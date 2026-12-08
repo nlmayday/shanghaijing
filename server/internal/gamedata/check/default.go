@@ -28,6 +28,9 @@ const (
 	// and resolve an unknown commit before the client's request timeout
 	// (P2-B04, DEC-2026-168①).
 	ExtraAssetTx = "CFG-X-ASSET-TX"
+	// ExtraTestRename: the GM test character rename settings name readable
+	// test names that pass account/names (总指挥 2026-12-08).
+	ExtraTestRename = "CFG-X-TEST-RENAME"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -151,5 +154,7 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Domains: []string{"account", "world"}, Run: checkAssetTx, Extra: true},
 		{ID: ExtraBasicTiming, Title: "普攻起手：门派普攻的提交时刻加后摇不超过普攻间隔下限，怪物技能不超过其阶层攻击间隔（DEC-2026-148②）",
 			Level: LevelBlocking, Domains: []string{"skill", "monster"}, Run: checkBasicTiming, Extra: true},
+		{ID: ExtraTestRename, Title: "GM 测试角色改名：新名前缀属于可读前缀；前缀与字池只用汉字、字池不重复；新名字数在 account/names 的长度范围内（总指挥 2026-12-08）",
+			Level: LevelBlocking, Domains: []string{"liveops", "account"}, Run: checkTestRename, Extra: true},
 	}
 }

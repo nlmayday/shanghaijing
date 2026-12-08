@@ -1,0 +1,25 @@
+# GM 测试角色改名（总指挥 2026-12-08 裁决：只改名，不删除，不加新状态）。只供 GM 接口 RenameTestCharacters 使用。
+# 对象：测试账号（accounts.is_test）下、名字不以 readable_prefixes 任一前缀开头的角色。
+# 新名：name_prefix 加 name_suffix_chars_count 个取自 name_char_pool 的字，由角色 ID 与尝试序号确定性选取；
+# 撞名顺延到下一个候选。字池为手写：天干、地支、东南西北、春夏秋冬、山水云风（只用汉字，不重复）。
+table: test_character_rename
+sources: [02_requirements/15§3.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-08T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-GM-TEST-RENAME
+rows:
+  - id: test_character_rename_v1
+    display_name_key: loc.liveops.test_character_rename.name
+    readable_prefixes: ["测试", "傀儡"]
+    name_prefix: "测试"
+    name_suffix_chars_count: 4
+    name_char_pool: "甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥东南西北春夏秋冬山水云风"
+    max_name_attempts_count: 64

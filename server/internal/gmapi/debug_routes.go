@@ -29,6 +29,9 @@ func (s *DebugServer) buildRoutes() map[string]handler {
 		routes["GrantTestItems"] = unary(func() *pb.GrantTestItemsRequest { return &pb.GrantTestItemsRequest{} },
 			checkGrant, s.cfg.Grants.GrantTestItems)
 	}
+	if s.cfg.TestRename != nil {
+		routes[TestRenameMethod] = s.renameTestCharacters
+	}
 	return routes
 }
 
