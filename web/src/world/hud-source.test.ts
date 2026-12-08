@@ -38,7 +38,7 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number] } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; recallReadyAt?: number } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -59,6 +59,7 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         shieldTotal: 7n,
         inSafeZone: self.safe ?? false,
         respawnPointNameKey: self.pointKey ?? "",
+        recallReadyAtUnixMs: BigInt(self.recallReadyAt ?? 0),
         effects: [create(EffectStateSchema, { instanceId: 9n, targetEntityId: 1n, statusId: "sword_qi", stacks: 3 })],
       }),
     }),
@@ -441,5 +442,15 @@ describe("小地图朝向", () => {
     state.applyEnvelope(snapshotEnvelope(100, []), 0);
     expect(readHudView(state.get(), null, { x: 5, y: 6, facingMdeg: 45000 }, "ok").selfFacingMdeg).toBe(45000);
     expect(readHudView(state.get(), null, { x: 5, y: 6 }, "ok").selfFacingMdeg).toBe(90000);
+  });
+});
+
+describe("readHudView：回城条（P2-C10）", () => {
+  it("回城冷却未到：按本地时刻给 HUD；不给本地时刻或服务端时刻未知时为空", () => {
+    const state = world([], { recallReadyAt: 1_020_000 });
+    const base = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: 1_000_000 };
+    expect(readHudView(state, null, AT, "ok", { ...base, localNowMs: 5_000 }).recall).toEqual({ state: "cooldown", cooldownEndsAtMs: 25_000 });
+    expect(readHudView(state, null, AT, "ok", base).recall).toBeNull();
+    expect(readHudView(state, null, AT, "ok", { ...base, serverUnixMs: null, localNowMs: 5_000 }).recall).toBeNull();
   });
 });

@@ -2,6 +2,8 @@
   "note": "HUD 表现参数，非玩法数值。pollMs：状态层到 HUD 的轮询间隔；reasonMs：禁用原因提示的停留时间；statusIconMax：状态图标最多显示个数；aimThresholdPx：拖出多少像素进入指向（04_ux/02 §9 的 24 px）；aimMaxPx：拖到多远算满程（落点类技能的落点距离按它折算，工程初值，UX 未给）；mark*Ratio：小地图标记大小占地图长边的比例；pathMinRatio：小地图上路线的最小宽度占地图长边的比例（太细缩略后看不见）；arrowRatio：自己的朝向箭头长度占地图长边的比例（太大会盖住脚下的营地石板）",
   "pollMs": 100,
   "reasonMs": 2500,
+  "recallRoundNote": "回城条的服务端时刻换成本地时刻后取整到这个粒度（毫秒），时钟估计的细小抖动不让 HUD 重绘",
+  "recallRoundMs": 100,
   "statusIconMax": 4,
   "aimThresholdPx": 24,
   "aimMaxPx": 96,

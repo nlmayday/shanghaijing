@@ -19,6 +19,7 @@ import {
   type HudGround,
   type NetLevel,
 } from "../app/panels/hud/hud-types";
+import { recallViewOf } from "./recall-view";
 import { EMPTY_SKILL_BAR } from "../app/panels/hud/skill-types";
 import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
@@ -77,6 +78,8 @@ export interface HudExtras {
   readonly serverUnixMs: number | null;
   /** 技能输入层的等待与失败状态（world/input/skill-input.ts）。 */
   readonly skills?: SkillUi;
+  /** 与 serverUnixMs 同一时刻的本地 performance.now 毫秒；回城条把服务端时刻换成本地时刻用。不给时不显示回城条。 */
+  readonly localNowMs?: number;
 }
 
 const NO_SKILL_UI: SkillUi = { pendingSkillId: null, failure: null };
@@ -219,6 +222,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
     mapId: state.mapId,
     exp: state.self.cultivation,
+    recall: ext.serverUnixMs === null || ext.localNowMs === undefined ? null : recallViewOf(state.self, ext.serverUnixMs, ext.localNowMs),
   };
 }
 

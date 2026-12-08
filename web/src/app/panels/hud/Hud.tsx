@@ -140,6 +140,7 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
   const self = view.self;
   const dim = self !== null && !self.alive;
   const anyBar = shows("skill-basic") || shows("skills");
+  const recall = props.recall ?? view.recall ?? null;
   return (
     <>
       {anyBar ? (
@@ -168,9 +169,9 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
       {anyBar ? (
         <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={self?.alive ?? true} inSafeZone={self?.inSafeZone ?? false} icon={props.renderIcon} onCast={props.onCast} onAim={props.onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
       ) : null}
-      {props.recall !== undefined && props.recall !== null ? (
+      {recall !== null ? (
         <Slot id="recall-bar">
-          <RecallBar recall={props.recall} now={props.now} />
+          <RecallBar recall={recall} now={props.now} />
         </Slot>
       ) : null}
     </>

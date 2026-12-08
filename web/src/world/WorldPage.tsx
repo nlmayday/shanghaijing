@@ -302,12 +302,16 @@ export default function WorldPage(): ReactElement {
             onRejected: (code) => setReenterFailure(lookupCopy(describeError(code).copyKey)),
           });
         }
-        const readExt = () => ({
-          link: net === null ? IDLE_LINK : readNet(net.getState(), netConfig.weakRttMs).link,
-          respawn: respawnRef.current?.ui() ?? { pending: false, failure: null },
-          serverUnixMs: active.store.serverUnixMs(performance.now()),
-          skills: s.skillUi(),
-        });
+        const readExt = () => {
+          const localNowMs = performance.now();
+          return {
+            link: net === null ? IDLE_LINK : readNet(net.getState(), netConfig.weakRttMs).link,
+            respawn: respawnRef.current?.ui() ?? { pending: false, failure: null },
+            serverUnixMs: active.store.serverUnixMs(localNowMs),
+            localNowMs,
+            skills: s.skillUi(),
+          };
+        };
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages });
         setHud({
@@ -415,6 +419,7 @@ export default function WorldPage(): ReactElement {
             onBackToLogin={() => {
               window.location.hash = BACK_TO_LOGIN_HASH;
             }}
+            onRecall={() => sessionRef.current?.toggleRecall()}
             onOpenMap={() => windows.show("map")}
             onOpenMenu={() => setMenuOpen(true)}
             systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}

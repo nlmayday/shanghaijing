@@ -24,6 +24,13 @@ import {
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
 import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
+import {
+  ChannelCompletedSchema,
+  ChannelInterruptedSchema,
+  ChannelInterruptReason,
+  ChannelKind,
+  ChannelStartedSchema,
+} from "../../gen/shj/v1/world_progress_pb";
 import { EntityKind, EntityRefSchema } from "../../gen/shj/v1/common_types_pb";
 import { createWorldStore } from "./store";
 import { appearance, move, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
@@ -158,6 +165,40 @@ describe("增量批量", () => {
     store.applyEnvelope(updateEnvelope(102, { events: [flags(SELF_ID), flags(7n)] }), 100);
     expect(store.get().self?.inSafeZone).toBe(false);
     expect(store.get().entities.get(7n)?.returning).toBe(false);
+  });
+
+  it("回城读条（P2-C10）：开始、被打断带冷却、完成；别人的读条不动自己", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    expect(store.get().self).toMatchObject({ channel: null, lastChannelEnd: null, recallReadyAtUnixMs: 0 });
+    const started = create(ChannelStartedSchema, { entityId: SELF_ID, kind: ChannelKind.RECALL, channelId: 3n, startedAtUnixMs: 1_000_000n, endsAtUnixMs: 1_010_000n });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "channelStarted", value: started } })] }), 50);
+    expect(store.get().self?.channel?.channelId).toBe(3n);
+    expect(store.get().self?.lastChannelEnd).toBeNull();
+    const other = create(ChannelStartedSchema, { entityId: 7n, kind: ChannelKind.RECALL, channelId: 4n });
+    const interrupted = create(ChannelInterruptedSchema, { entityId: SELF_ID, channelId: 3n, kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000n });
+    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "channelStarted", value: other } }), ev({ event: { case: "channelInterrupted", value: interrupted } })] }), 100);
+    expect(store.get().self).toMatchObject({
+      channel: null,
+      recallReadyAtUnixMs: 1_032_000,
+      lastChannelEnd: { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000 },
+    });
+    store.applyEnvelope(updateEnvelope(103, { events: [ev({ event: { case: "channelStarted", value: { ...started, channelId: 5n } } })] }), 150);
+    const done = create(ChannelCompletedSchema, { entityId: SELF_ID, channelId: 5n, kind: ChannelKind.RECALL, cooldownReadyAtUnixMs: 0n });
+    store.applyEnvelope(updateEnvelope(104, { events: [ev({ event: { case: "channelCompleted", value: done } })] }), 200);
+    expect(store.get().self).toMatchObject({ channel: null, recallReadyAtUnixMs: 1_032_000, lastChannelEnd: { outcome: "completed", kind: ChannelKind.RECALL } });
+  });
+
+  it("重连快照里的读条与回城冷却（P2-C10）：据此恢复读条条", () => {
+    const env = snapshotEnvelope(100, []);
+    const snap = env.payload.case === "worldSnapshot" ? env.payload.value : null;
+    if (!snap?.self) throw new Error("fixture");
+    snap.self.recallReadyAtUnixMs = 1_020_000n;
+    snap.self.channel = create(ChannelStartedSchema, { entityId: SELF_ID, kind: ChannelKind.RECALL, channelId: 9n, startedAtUnixMs: 999_000n, endsAtUnixMs: 1_009_000n });
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(env, 0);
+    expect(store.get().self?.channel?.channelId).toBe(9n);
+    expect(store.get().self?.recallReadyAtUnixMs).toBe(1_020_000);
   });
 
   it("进入视野时的外观状态位：回位中取 flags", () => {

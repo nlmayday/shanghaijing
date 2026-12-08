@@ -102,7 +102,7 @@ export interface HudMapMark {
 }
 
 /** 回城被打断的原因（02_requirements/09 §7：受到有效敌对伤害、移动、施法；玩家主动取消）。 */
-export const RECALL_INTERRUPTS = ["damage", "move", "cast", "cancel"] as const;
+export const RECALL_INTERRUPTS = ["damage", "move", "cast", "cancel", "control", "death", "map_change"] as const;
 export type RecallInterrupt = (typeof RECALL_INTERRUPTS)[number];
 
 /**
@@ -144,6 +144,8 @@ export interface HudView {
   readonly mapId: string;
   /** 修为进度；服务端没给时为空（经验条显示“—”）。 */
   readonly exp: HudExp | null;
+  /** 回城条（P2-C10）；没有读条与冷却时为空。没给时按空处理。 */
+  readonly recall?: HudRecall | null;
 }
 
 /** 小地图的静态形状（米）：地图尺寸与安全区轮廓。 */
