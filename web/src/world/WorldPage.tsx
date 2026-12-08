@@ -27,6 +27,7 @@ import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
 import { GameWindows, useGameWindows } from "./GameWindows";
+import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
 import { createChatFeed, type ChatFeed } from "./chat-source";
 import hudConfig from "../app/panels/hud/hud-config.json";
 import "./world.css";
@@ -142,9 +143,6 @@ export default function WorldPage(): ReactElement {
   const [menuOpen, setMenuOpen] = useState(false);
   // Esc 的顺序（总指挥 2026-12-02）：先取消目标（世界层处理），再关最上层窗口，都没有才开关系统菜单。
   const escapeRef = useRef<() => void>(() => undefined);
-  escapeRef.current = () => {
-    if (!windows.closeTop()) setMenuOpen((open) => !open);
-  };
   const cameraAttrs = useCameraAttrs();
   const readSelf = useCallback(() => sessionRef.current?.position() ?? { x: 0, y: 0 }, []);
   useEffect(() => {
@@ -175,6 +173,12 @@ export default function WorldPage(): ReactElement {
     refreshers.current.add(refresh);
     return () => refreshers.current.delete(refresh);
   }, []);
+  // 会话已失效（被顶号、登录失效）时 HUD 显示“返回登录”对话框：系统菜单不显示、Esc 也不再打开它（menu-visibility.ts）。
+  const sessionLost = useSyncExternalStore(subscribeHud, () => hud !== null && hud.read().link.lost !== null);
+  escapeRef.current = () => {
+    if (sessionLost) return;
+    if (!windows.closeTop()) setMenuOpen((open) => !open);
+  };
   useEffect(() => {
     if (!__SHJ_DEV_PAGES__) return undefined;
     const onKey = (e: KeyboardEvent): void => {
@@ -373,7 +377,7 @@ export default function WorldPage(): ReactElement {
         </Suspense>
       ) : null}
       {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} /> : null}
-      {hud && menuOpen ? (
+      {hud && systemMenuShown({ open: menuOpen, sessionLost }) ? (
         <Suspense fallback={null}>
           <SystemMenu
             inCombat={feedRef.current?.store.get().self?.inCombat ?? false}
