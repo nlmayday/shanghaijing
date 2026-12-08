@@ -314,6 +314,54 @@ events:
       # 解锁冷却的绝对到期时刻（Unix 毫秒，15§6.2 解锁后 30 秒）
       unlock_cooldown_until: {kind: int}
 
+  # ---- 资产：实例原语（P2-B05，ISS-265 附注；06_data/03 §5）----
+  # 由 asset/instance 的 Create、Move、Destroy 及堆叠拆合、整理产生（ledger.go）。
+  # 系统事务（奖励发放、GM）没有角色，所以主体是 none；有角色时信封照常带角色与账号。
+  # 去重键（§5）：created 用 instance_id；moved 用 request + instance + version；
+  # destroyed 用 instance + 终态版本。
+  - name: asset.instance.created
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: none
+    fields:
+      instance_id: {kind: string}
+      template: {kind: string}
+      # 堆叠物品没有品质，发空串
+      quality: {kind: string}
+      binding: {kind: string}
+      lineage: {kind: string}
+      source_ref: {kind: string}
+      # 怪物档位或来源类型（§5）
+      source_type: {kind: string}
+      # 非地图来源发空串（§5 写作 map_id/null）
+      map_id: {kind: string}
+      vein_tax_right: {kind: bool}
+  - name: asset.instance.moved
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: none
+    fields:
+      instance_id: {kind: string}
+      from_location: {kind: string}
+      to_location: {kind: string}
+      quantity: {kind: int}
+      owner_before: {kind: string}
+      owner_after: {kind: string}
+  - name: asset.instance.destroyed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: none
+    fields:
+      instance_id: {kind: string}
+      # 业务类型（如 ITEM_DISCARD）；没有时为终态位置名
+      reason: {kind: string}
+      # 分解产出与案件号，P2 尚无产生方，发空串
+      outputs: {kind: string}
+      case_id: {kind: string}
+
   # ---- 后台操作（06_data/03 §11）----
   - name: ops.action.executed
     type: AUDIT

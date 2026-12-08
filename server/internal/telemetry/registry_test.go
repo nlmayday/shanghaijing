@@ -29,6 +29,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"security.movement.rejected", "security.rate.limited", "security.cheat.signal",
 		"ops.action.executed",
 		"asset.instance.locked", "asset.instance.unlocked",
+		"asset.instance.created", "asset.instance.moved", "asset.instance.destroyed",
 	}
 	for _, n := range want {
 		if _, ok := r.Lookup(n); !ok {
@@ -109,6 +110,39 @@ func TestP2B05LockEvents(t *testing.T) {
 	unlocked.Fields = unlocked.Fields[:len(unlocked.Fields)-1]
 	if err := r.Validate(&unlocked); err == nil {
 		t.Error("unlocked without unlock_cooldown_until accepted")
+	}
+}
+
+// P2-B05 实例原语埋点（ISS-265 附注；06_data/03 §5）：字段与 asset/instance/ledger.go 的
+// emitCreated、emitMoved、emitDestroyed 逐一对应。系统事务（奖励发放、GM）没有角色，
+// 所以主体是 none：带角色与不带角色都要收。
+func TestP2B05InstanceEvents(t *testing.T) {
+	r := mustRegistry(t)
+	nowMs := testNow.UnixMilli()
+	created := Event{Name: "asset.instance.created", Class: ClassBusiness, OccurredUnixMs: nowMs, Character: 7, Account: 2,
+		RequestID: "c1", Fields: []Field{String("instance_id", "1001"), String("template", "eq_sword_01"),
+			String("quality", ""), String("binding", "UNBOUND"), String("lineage", ""), String("source_ref", "root-1"),
+			String("source_type", "MONSTER"), String("map_id", ""), Bool("vein_tax_right", false)}}
+	moved := Event{Name: "asset.instance.moved", Class: ClassBusiness, OccurredUnixMs: nowMs, Character: 7, Account: 2,
+		RequestID: "m1", Fields: []Field{String("instance_id", "1001"), String("from_location", "BAG"),
+			String("to_location", "CHAR_WAREHOUSE"), Int("quantity", 3), String("owner_before", "char:7"),
+			String("owner_after", "char:7")}}
+	destroyed := Event{Name: "asset.instance.destroyed", Class: ClassBusiness, OccurredUnixMs: nowMs, Character: 7, Account: 2,
+		RequestID: "d1", Fields: []Field{String("instance_id", "1001"), String("reason", "ITEM_DISCARD"),
+			String("outputs", ""), String("case_id", "")}}
+	system := created
+	system.Character, system.Account = 0, 0
+	for _, ev := range []Event{created, moved, destroyed, system} {
+		if err := r.Validate(&ev); err != nil {
+			t.Errorf("%s: %v", ev.Name, err)
+		}
+		if spec, ok := r.Lookup(ev.Name); !ok || spec.Class != ClassBusiness {
+			t.Errorf("%s not registered as BUSINESS", ev.Name)
+		}
+	}
+	destroyed.Fields = destroyed.Fields[:2]
+	if err := r.Validate(&destroyed); err == nil {
+		t.Error("destroyed without outputs and case_id accepted")
 	}
 }
 
