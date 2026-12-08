@@ -28,6 +28,7 @@ E shj.v1.AssetOperation 25 ASSET_OPERATION_MANUAL_SWITCH
 E shj.v1.AssetOperation 26 ASSET_OPERATION_SKILL_LOADOUT_SET
 E shj.v1.AssetOperation 27 ASSET_OPERATION_SETTINGS_WRITE
 E shj.v1.AssetOperation 28 ASSET_OPERATION_TUTORIAL_SKIP
+E shj.v1.AssetOperation 29 ASSET_OPERATION_GM_GRANT
 E shj.v1.AssetOperation 3 ASSET_OPERATION_STACK_SPLIT
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
@@ -325,6 +326,7 @@ E shj.v1.ErrorCode 3003 ERROR_CODE_GM_DESTINATION_BLOCKED
 E shj.v1.ErrorCode 3004 ERROR_CODE_GM_STAT_UNKNOWN
 E shj.v1.ErrorCode 3005 ERROR_CODE_GM_VALUE_OUT_OF_RANGE
 E shj.v1.ErrorCode 3006 ERROR_CODE_GM_CONFIG_ID_UNKNOWN
+E shj.v1.ErrorCode 3007 ERROR_CODE_GM_NOT_TEST_ACCOUNT
 E shj.v1.ErrorCode 4 ERROR_CODE_INTERNAL
 E shj.v1.ErrorCode 5 ERROR_CODE_UNAVAILABLE
 E shj.v1.ErrorCode 6 ERROR_CODE_MAINTENANCE
@@ -1372,6 +1374,25 @@ F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
 F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
 F shj.v1.GmTarget 1 character_id optional string target
 F shj.v1.GmTarget 2 entity optional shj.v1.GmEntityInInstance target
+F shj.v1.GrantAffixSpec 1 affix_id optional string -
+F shj.v1.GrantAffixSpec 2 tier optional uint32 -
+F shj.v1.GrantEquipmentSpec 1 template_id optional string -
+F shj.v1.GrantEquipmentSpec 2 quality_id optional string -
+F shj.v1.GrantEquipmentSpec 3 item_level optional uint32 -
+F shj.v1.GrantEquipmentSpec 4 aptitude_micro optional int64 -
+F shj.v1.GrantEquipmentSpec 5 affixes repeated shj.v1.GrantAffixSpec -
+F shj.v1.GrantEquipmentSpec 6 slot optional uint32 -
+F shj.v1.GrantEquipmentSpec 7 bound optional bool -
+F shj.v1.GrantStackSpec 1 template_id optional string -
+F shj.v1.GrantStackSpec 2 amount optional int64 -
+F shj.v1.GrantStackSpec 3 slot optional uint32 -
+F shj.v1.GrantStackSpec 4 bound optional bool -
+F shj.v1.GrantTestItemsRequest 1 character_id optional string -
+F shj.v1.GrantTestItemsRequest 2 request_id optional string -
+F shj.v1.GrantTestItemsRequest 3 stacks repeated shj.v1.GrantStackSpec -
+F shj.v1.GrantTestItemsRequest 4 equipment repeated shj.v1.GrantEquipmentSpec -
+F shj.v1.GrantTestItemsResponse 1 result optional shj.v1.AssetCommandResult -
+F shj.v1.GrantTestItemsResponse 2 view_refreshed optional bool -
 F shj.v1.GrottoCollateral 1 grotto_id optional string -
 F shj.v1.GrottoCollateral 2 region_realm_id optional string -
 F shj.v1.GrottoCollateral 3 min_soul_quality_id optional string -
@@ -2459,6 +2480,11 @@ T shj.v1.GetSettlementDetailsRequest world_range.proto
 T shj.v1.GetSettlementDetailsResponse world_range.proto
 T shj.v1.GmEntityInInstance gm.proto
 T shj.v1.GmTarget gm.proto
+T shj.v1.GrantAffixSpec gm.proto
+T shj.v1.GrantEquipmentSpec gm.proto
+T shj.v1.GrantStackSpec gm.proto
+T shj.v1.GrantTestItemsRequest gm.proto
+T shj.v1.GrantTestItemsResponse gm.proto
 T shj.v1.GrottoCollateral gm_calc_sim.proto
 T shj.v1.GroundDrop world_loot.proto
 T shj.v1.GroundDropOwner world_loot.proto

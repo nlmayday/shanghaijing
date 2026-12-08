@@ -25,6 +25,10 @@ func (s *DebugServer) buildRoutes() map[string]handler {
 		routes["ProvisionBotAccounts"] = unary(func() *pb.ProvisionBotAccountsRequest { return &pb.ProvisionBotAccountsRequest{} },
 			checkProvisionBots, s.provisionBots)
 	}
+	if s.cfg.Grants != nil {
+		routes["GrantTestItems"] = unary(func() *pb.GrantTestItemsRequest { return &pb.GrantTestItemsRequest{} },
+			checkGrant, s.cfg.Grants.GrantTestItems)
+	}
 	return routes
 }
 

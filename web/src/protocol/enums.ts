@@ -152,6 +152,7 @@ export const ErrorCode: {
   readonly GM_STAT_UNKNOWN: PbErrorCode.GM_STAT_UNKNOWN;
   readonly GM_VALUE_OUT_OF_RANGE: PbErrorCode.GM_VALUE_OUT_OF_RANGE;
   readonly GM_CONFIG_ID_UNKNOWN: PbErrorCode.GM_CONFIG_ID_UNKNOWN;
+  readonly GM_NOT_TEST_ACCOUNT: PbErrorCode.GM_NOT_TEST_ACCOUNT;
 } = {
   UNSPECIFIED: 0,
   INVALID_ARGUMENT: 1,
@@ -299,6 +300,7 @@ export const ErrorCode: {
   GM_STAT_UNKNOWN: 3004,
   GM_VALUE_OUT_OF_RANGE: 3005,
   GM_CONFIG_ID_UNKNOWN: 3006,
+  GM_NOT_TEST_ACCOUNT: 3007,
 };
 
 export type LoginOutcome = PbLoginOutcome;

@@ -20,6 +20,9 @@ type Handler struct {
 	Scope     Scope
 	// PerSubKey: one result per sub key under one request_id (pickup: per drop).
 	PerSubKey bool
+	// ServerOnly: the command is built by the server (NewServerCommand); a
+	// client command of this operation is FAILED_FINAL INVALID_ARGUMENT.
+	ServerOnly bool
 	// Locks lists the business locks of a command; the executor sorts them
 	// into the global order and takes them before Run.
 	Locks func(Command) ([]LockKey, error)

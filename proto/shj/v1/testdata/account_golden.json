@@ -585,6 +585,10 @@
       {
         "name": "ERROR_CODE_GM_CONFIG_ID_UNKNOWN",
         "number": 3006
+      },
+      {
+        "name": "ERROR_CODE_GM_NOT_TEST_ACCOUNT",
+        "number": 3007
       }
     ],
     "shj.v1.LoginOutcome": [
@@ -2089,6 +2093,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_GM_CONFIG_ID_UNKNOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_GM_NOT_TEST_ACCOUNT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_GM_NOT_TEST_ACCOUNT"
       }
     }
   ]

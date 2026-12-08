@@ -88,6 +88,9 @@ type DebugConfig struct {
 	// Bots, when set, enables ProvisionBotAccounts. It is for dev and test
 	// assemblies only: setting it together with Disabled is refused.
 	Bots BotProvisioner
+	// Grants, when set, enables GrantTestItems (P2-S06). Like Bots it is
+	// for dev and test assemblies only.
+	Grants ItemGranter
 }
 
 func (c DebugConfig) check() error {
@@ -100,6 +103,8 @@ func (c DebugConfig) check() error {
 		return errors.New("gmapi: SessionIdle and LogRetention must be positive")
 	case c.Bots != nil && c.Disabled:
 		return errors.New("gmapi: bot provisioning is for dev and test only and cannot be assembled with GM debug disabled")
+	case c.Grants != nil && c.Disabled:
+		return errors.New("gmapi: test item grants are for dev and test only and cannot be assembled with GM debug disabled")
 	}
 	return nil
 }
@@ -273,12 +278,14 @@ func codeOf(err error) pb.ErrorCode {
 
 func statusOf(err error) int {
 	switch codeOf(err) {
-	case pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED, pb.ErrorCode_ERROR_CODE_GM_DEBUG_DISABLED:
+	case pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED, pb.ErrorCode_ERROR_CODE_GM_DEBUG_DISABLED,
+		pb.ErrorCode_ERROR_CODE_GM_NOT_TEST_ACCOUNT:
 		return http.StatusForbidden
 	case pb.ErrorCode_ERROR_CODE_WORLD_TARGET_NOT_FOUND, pb.ErrorCode_ERROR_CODE_WORLD_MAP_UNAVAILABLE,
-		pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP:
+		pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND:
 		return http.StatusNotFound
-	case pb.ErrorCode_ERROR_CODE_WORLD_BUSY, pb.ErrorCode_ERROR_CODE_UNAVAILABLE:
+	case pb.ErrorCode_ERROR_CODE_WORLD_BUSY, pb.ErrorCode_ERROR_CODE_UNAVAILABLE,
+		pb.ErrorCode_ERROR_CODE_TIMEOUT, pb.ErrorCode_ERROR_CODE_ASSET_LOCK_TIMEOUT:
 		return http.StatusServiceUnavailable
 	case pb.ErrorCode_ERROR_CODE_INTERNAL:
 		return http.StatusInternalServerError

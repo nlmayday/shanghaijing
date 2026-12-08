@@ -160,9 +160,13 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		return err
 	}
 	dl.set(a.gateway)
+	grants, err := a.grantsFor(st.pool, a.world)
+	if err != nil {
+		return err
+	}
 	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
-		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account)})
+		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants})
 	return err
 }
 
