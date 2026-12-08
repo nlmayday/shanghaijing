@@ -29,6 +29,32 @@ func formalSnapshot(t *testing.T) *gamedata.Snapshot {
 	return s
 }
 
+// checkInterruptsChannel: ISS-274④ — the status dictionary's
+// interrupts_channel (default false) marks the hard controls that break a
+// channel: the hard control group and knockback (05 §7.0 interrupt sources)
+// and silence (the ruling's list); root and slow (soft control) do not.
+func checkInterruptsChannel(t *testing.T, statuses []combat.StatusDef) {
+	t.Helper()
+	want := map[string]bool{"stun": true, "knockup": true, "fear": true, "daze": true, "knockback": true, "silence": true,
+		"root": false, "slow": false, "disarm": false, "anti_heal": false, "shield": false}
+	seen := map[string]bool{}
+	for _, s := range statuses {
+		if w, ok := want[s.ID]; ok {
+			seen[s.ID] = true
+			if s.InterruptsChannel != w {
+				t.Errorf("status %s interrupts_channel %v, want %v", s.ID, s.InterruptsChannel, w)
+			}
+		} else if s.InterruptsChannel {
+			t.Errorf("status %s interrupts_channel set, not in the ruling's list", s.ID)
+		}
+	}
+	for id := range want {
+		if !seen[id] {
+			t.Errorf("status %s not bound", id)
+		}
+	}
+}
+
 // The combat package binds from the formal configuration and agrees with the
 // formula library's own expectation file (P0-D11 测试先行第 1、2 条, combat).
 func TestCombatBindsFromFormalConfig(t *testing.T) {
@@ -125,6 +151,7 @@ func TestCombatBindsFromFormalConfig(t *testing.T) {
 	if !hard {
 		t.Error("no HARD DR status bound")
 	}
+	checkInterruptsChannel(t, c.Statuses)
 	if v, err := CritBaseMultiplier(snap); err != nil || v != 15000 {
 		t.Errorf("crit base multiplier %d, %v", v, err)
 	}

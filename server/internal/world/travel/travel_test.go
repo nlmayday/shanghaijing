@@ -43,7 +43,7 @@ func TestFormalRecallRules(t *testing.T) {
 			t.Errorf("hotkey not interrupted by %s", on)
 		}
 	}
-	if len(hk.Blocked) == 0 || hk.Blocked[0] != travel.BlockedInCombat {
+	if len(hk.Blocked) == 0 || hk.Blocked[0] != "IN_COMBAT" { // resolved by the world's exit block registry
 		t.Errorf("hotkey blocked %v", hk.Blocked)
 	}
 }

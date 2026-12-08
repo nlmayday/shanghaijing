@@ -1,10 +1,12 @@
 # 回城读条规则（npc/recall_rules；P2-A15、P2-A16）。一行回城键、一行归营符。
-# - 回城键：引导 10 秒；受到有效敌对伤害、移动、施法中断，冷却 30 秒（09§7）；Esc 与再按回城键取消（ISS-197，DEC-2026-158）。
+# - 回城键：引导 10 秒；受到有效敌对伤害、移动、施法中断（09§7）；Esc 与再按回城键取消（ISS-197，DEC-2026-158）。
+#   只有伤害与硬控打断进 30 秒冷却，自己走动、施法、取消不进冷却（ISS-274②，硬控见状态字典 interrupts_channel）。
 #   成功冷却设计没写（ISS-196），写 null。
 # - 归营符：引导 10 秒，受攻击、移动或施法中断（24§3.1 SHOP-RETURN-01）；读条完成才消耗（ISS-009、P2 README 待裁决项结论）。
-#   被打断后的冷却设计没单独写，按“与回城相同的中断规则”取同一参数（待裁决）；Esc 取消同回城键（ISS-197 口径推及）。
-# - blocked_states：战斗状态不能回城（09§7），灰名不能回城（12 灰名限制）；红名不能用归营符绕过传送限制（24§3.1）。
-#   世界目前只判定 IN_COMBAT，其余状态对应的系统未建。
+#   被打断后的冷却与回城键取同一参数（ISS-274⑥）；Esc 取消同回城键（ISS-197 口径推及）。
+# - blocked_states 与区域出口共用出口阻挡注册表，只填已登记的状态，填未登记的服务启动失败（ISS-276 裁决 A）。现只有 IN_COMBAT
+#   （战斗状态不能回城，09§7）。待补：灰名 GRAY_NAME 不能回城（12 灰名限制，随 P4-A04 登记），两行都要；红名 RED_NAME 不能
+#   用归营符绕过传送限制（24§3.1，随 P4-A05 登记），只归营符一行。
 table: recall_rules
 sources: [02_requirements/09§7, 02_requirements/24§3.1, 02_requirements/12]
 defaults:
@@ -28,7 +30,7 @@ rows:
   success_cooldown_ms_ref: null
   interrupt_on: [MOVE, CAST, TAKE_HIT, ESCAPE_KEY, RECALL_AGAIN]
   destination_rule: REGION_CAMP
-  blocked_states: [IN_COMBAT, GRAY_NAME]
+  blocked_states: [IN_COMBAT]
 - id: recall_talisman
   display_name_key: loc.npc.recall.talisman
   recall_kind: RETURN_TALISMAN
@@ -38,4 +40,4 @@ rows:
   success_cooldown_ms_ref: null
   interrupt_on: [MOVE, CAST, TAKE_HIT, ESCAPE_KEY]
   destination_rule: REGION_CAMP
-  blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME]
+  blocked_states: [IN_COMBAT]

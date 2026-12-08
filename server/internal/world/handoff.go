@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -61,8 +60,8 @@ func (s *Service) handoff(src *instance, r scene.ExitRequest) {
 		return
 	}
 	res, err := s.relocate(ctx, src, dst, r)
-	if err != nil {
-		s.fail(ctx, src, r, r.Committed, port.CodeOf(err))
+	if err != nil { // still unknown after the resends: possibly committed, rolled back
+		s.fail(ctx, src, r, r.Committed || unknown(err), relocCode(err))
 		return
 	}
 	s.cross(ctx, src, dst, r, res)
@@ -113,7 +112,8 @@ func (s *Service) awaitAssets(ctx context.Context, src *instance, r scene.ExitRe
 }
 
 // relocate commits the position transaction (skipped without a
-// Relocator), bounded by the same commit timeout.
+// Relocator), each send bounded by the same commit timeout and resent
+// while its outcome is unknown (relocate_retry.go).
 //
 // A teleport's position was committed in its own transaction with the fee
 // (r.Committed, P2-A15): no second transaction.
@@ -121,9 +121,7 @@ func (s *Service) relocate(ctx context.Context, src, dst *instance, r scene.Exit
 	if s.deps.Relocator == nil || r.Committed {
 		return port.RelocationResult{}, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.deps.Runtime.handoffWait)*time.Millisecond)
-	defer cancel()
-	return s.deps.Relocator.Relocate(ctx, port.Relocation{Character: r.Character, RequestID: r.RequestID,
+	return s.settle(ctx, port.Relocation{Character: r.Character, RequestID: r.RequestID,
 		Reason: transferReason(r), From: src.mapID, To: dst.mapID,
 		PortalID: r.Exit.ID, PosXMM: int32(r.Exit.Arrival.X), PosYMM: int32(r.Exit.Arrival.Y)})
 }

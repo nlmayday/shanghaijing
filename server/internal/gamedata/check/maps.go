@@ -49,6 +49,7 @@ func checkMapRefs(c *Context) []Finding {
 	}
 	for _, r := range c.rows("world/maps") {
 		out = append(out, c.mapRow(r)...)
+		out = append(out, c.campPoint(r)...)
 	}
 	out = append(out, c.respawnNameKeys()...)
 	out = append(out, c.markerArtIDs()...)

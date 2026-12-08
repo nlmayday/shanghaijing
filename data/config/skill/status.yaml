@@ -1,4 +1,6 @@
 # 门派资源态的状态 id 专项只有中文名：flaw 破绽、sword_qi 剑气、counter 反击、steadfast 坚守、vitality 生息、synergy 协同。
+# interrupts_channel（打断读条，ISS-274④）：硬控组 stun、knockup、fear、daze 与 knockback 是 05§7.0 列的打断来源（interrupt_power=2），
+# silence 按总指挥裁决列入；root、slow 是软控，不填。disarm（缴械）裁决与设计都没列，暂不填（已报总指挥）。
 # max_stacks 取 02_requirements/04 功法节点：剑气 3、协同 3、坚守 1；反击原文“不叠层”取 1；破绽、生息取 1（DEC-2026-084，ISS-113）；毒蚀 poison_dot 取 3（04§7.3，DEC-2026-084），按来源分组各自叠层。
 table: status
 sources: [02_requirements/05§7.0, 02_requirements/05§7.0.1, 02_requirements/05§7.1, 02_requirements/04§5.1, 06_data/04§5.8]
@@ -25,6 +27,7 @@ rows:
   super_armor_immune: true
   dr_group: HARD
   interrupt_power: 2
+  interrupts_channel: true
 - id: knockup
   display_name_key: loc.status.knockup.name
   status_id: knockup
@@ -36,6 +39,7 @@ rows:
   super_armor_immune: true
   dr_group: HARD
   interrupt_power: 2
+  interrupts_channel: true
 - id: fear
   display_name_key: loc.status.fear.name
   status_id: fear
@@ -47,6 +51,7 @@ rows:
   super_armor_immune: true
   dr_group: HARD
   interrupt_power: 2
+  interrupts_channel: true
 - id: daze
   display_name_key: loc.status.daze.name
   status_id: daze
@@ -58,6 +63,7 @@ rows:
   super_armor_immune: true
   dr_group: HARD
   interrupt_power: 2
+  interrupts_channel: true
 - id: root
   display_name_key: loc.status.root.name
   status_id: root
@@ -79,6 +85,7 @@ rows:
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
   super_armor_immune: true
   interrupt_power: 2
+  interrupts_channel: true
   knockback: {default_distance_m: 1.5, same_target_window_ms: 2000}
 - id: silence
   display_name_key: loc.status.silence.name
@@ -90,6 +97,7 @@ rows:
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
   super_armor_immune: false
   dr_group: SILENCE
+  interrupts_channel: true
 - id: disarm
   display_name_key: loc.status.disarm.name
   status_id: disarm

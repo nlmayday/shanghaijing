@@ -36,5 +36,12 @@ properties:
   npc_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/npcs}
   event_refs: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/world_events}
   navmesh_version: {type: integer, minimum: 1}
+  # 营地落点（ISS-274①，总指挥裁决 2026-12-09）：回城与归营符落在本图的这个标记点（地图源文件 markers 的 id，任意 marker_type），
+  # 必须在安全区内（圈边算圈内，CFG-X-MAP-REFS 查）。可省略或写 null：落点取离角色最近的复活点；城内图（scene_type SAFE，如山海城）
+  # 不填时回城被拒（RECALL_ALREADY_IN_TOWN）。正式数据由 D05 录地图时填。
+  camp_point_id:
+    anyOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   art_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
 unevaluatedProperties: false

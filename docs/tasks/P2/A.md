@@ -274,6 +274,16 @@
     - 测试：`world/travel` 3 项；`scene` `TestRecallChannelCompletesAtCamp`、`TestRecallInterruptions`（移动、施法、受击、Esc、再按）、`TestRecallRefused`、`TestRecallInterruptedByDeath`、`TestRecallResultAfterReconnect`、`TestRecallLandsAfterPositionCommit`、`TestRecallNeedsACamp`、`TestWaystoneFirstWalkInActivates`、`TestWaystoneNotByPlacement`、`TestWaystoneRetryAfterFailure`、`TestTeleportWorldPrecheck`、`TestTeleportLandsOnlyAfterCommit`、`TestTeleportToAnotherMapHandsOff`、`TestNPCStateRequirementsSeeChannelAndHandoff`；`assets` `TestGateCommittedHookOncePerCommittedCommand`；`world` `TestAssembleBindsTravel`、`TestRecallCommitsThroughTheRelocator`、`TestWaystoneActivatedThroughTheBLine`、`TestTeleportHandsOffAfterItsTransaction`（夹具 `testdata/handoff` 加了界碑、传送 NPC 与路线）。
     - 待裁决（原文没写，先按保守口径实现，代码注释已标）：①营地落点没有配置字段，取本图离角色最近的复活点（P2 一个区域一张图；山海城没有复活点，回城被拒）；②Esc 与再按回城键算中断、进 30 秒冷却（ISS-197 把它们与移动并列）；③护盾全额吸收的伤害也算“有效敌对伤害”；④无伤害的控制不打断（09§7 未列）；⑤提交与回调之间角色死亡时传送不移动角色（B 线已写目的地）；⑥归营符被打断后的冷却按“与回城相同的中断规则”取同一参数。
     - 留给他方：B 线实现 `WaystoneActivator`、`Teleport` 扣费与位置同一事务（B.md 他方请求）；D 线录入正式 `world/landmarks` 界碑与 `npc/transport` 路线（现为空，试玩清单两步要等数据）；客户端回城按钮与读条条（P2-C10）。
+  - 进展（2026-12-09，ISS-274、ISS-275 裁决落地的世界侧，外加补偿事务收尾）：
+    - 错误码（cf17f0b0）：`ERROR_CODE_CHANNEL_INTERRUPTED = 14`（通用码无前缀，契约测试要求落在公共段 1–999）、`ERROR_CODE_RECALL_ALREADY_IN_TOWN = 1054`。归营符被打断（含死亡）交内核的拒绝码改为 `CHANNEL_INTERRUPTED`；回城键被打断仍只发 `ChannelInterrupted` 事件、不另回错误帧。
+    - ISS-274②（含补充）：只有伤害（含护盾吸收）与硬控打断进打断冷却（`scene.coolsDown`）；自己走动、施法、Esc、再按回城键都不进冷却，可立刻再回城或再用符；归营符自己走动或取消不扣符、不进冷却。死亡、离图照旧不进冷却。
+    - ISS-274④：状态字典新字段 `interrupts_channel`（布尔，省略为 false；`skill/status` schema、`combat.StatusDef.InterruptsChannel`、绑定）。填 true：stun、knockup、fear、daze、knockback（05§7.0 的打断来源）、silence（裁决列入）；root、slow 不填；disarm 设计与裁决都没列，未填（已报总指挥）。状态落到读条者身上（`addInstance` 统一入口，处理器效果与以后的控制管线都经过它）时按该标记打断，原因 `CONTROL`。回城规则的 `interrupt_on` 没有控制项，硬控对所有读条一律生效。注意：通用控制管线尚未建（`errControlLater`），目前只有处理器效果能把硬控落到角色身上。
+    - ISS-274①：`world/maps` 加可选字段 `camp_point_id`（本图任意 marker_type 的标记点）；`CFG-X-MAP-REFS` 加校验：必须是标记点、圆心在安全区内（圈边算圈内，`mapsrc` 新索引安全区形状）；世界装配同样校验（不在安全区或找不到标记装配失败）。落点：配置了营地 → 营地；没配且地图 `scene_type` 为 `SAFE`（山海城）→ `RECALL_ALREADY_IN_TOWN`；其余 → 最近复活点，没有复活点 → `RECALL_NOT_ALLOWED`。归营符同样。正式数据由 D05 录（D.md 他方请求）。
+    - 回城 `blocked_states` 改用出口阻挡注册表（`scene.ResolveRecallBlocks`，装配时解析，未登记状态名装配失败，引擎不按状态名比较）；`ExitBlock` 加可选 `RecallCode`（`IN_COMBAT` 给 `RECALL_IN_COMBAT`）。按 ISS-276 裁决 A，`npc/recall_rules` 去掉未登记的 `GRAY_NAME`、`RED_NAME`（行为不变：原来就不拦截），待 P4-A04、P4-A05 登记时补回（灰名两行都要，红名只归营符一行）。
+    - 补偿标记：`port.Relocation.Compensation`，世界的回滚请求置 true，原因沿用原事务；relocdb 不收费与幂等比较登记在 B.md 他方请求。
+    - 结果未知重发（`world/relocate_retry.go`）：非 `*port.Error` 的错误视为结果未知，用同一请求号、同一内容重发，次数与间隔读 `ASSET-TX-V1` 的 `asset_tx.unknown_query_attempts_count`（3）、`unknown_query_backoff_ms`（500）；区域出口、回滚、回城三处都走它，均在循环外协程。重发用完仍未知：区域出口与传送按“可能已提交”提交补偿（补偿同样重发），告知 `WORLD_BUSY`；回城不动、告知 `WORLD_BUSY`（同图，世界存档仍是最后写入者）。
+    - 测试：`scene` `TestRecallInterruptions`（改为只有伤害、硬控进冷却，加 stun）、`TestRecallOwnCancelRestartsAtOnce`、`TestRecallSoftControlDoesNotInterrupt`、`TestRecallCampAndTown`、`TestRecallBlockedThroughTheRegistry`、`TestTalismanInterruptedConsumesNothing`（加 stun，走动与 Esc 不进冷却、可再用，拒绝码 `CHANNEL_INTERRUPTED`）；`TestRecallResultAfterReconnect` 的中断改为受击（Esc 不再进冷却，断言不变）；`world` `TestRecallLandsOnTheConfiguredCamp`、`TestRecallInTownRefused`、`TestCampPointMustBeASafeMarker`、`TestRecallBlockedStatesResolveAtAssembly`、`TestUnknownRelocationIsResentUntilDefinite`、`TestUnknownRelocationExhaustedRollsBack`、`TestUnknownRollbackIsResent`、`TestRefusedRelocationIsNotResent`、`TestUnknownRecallRelocationIsResent`，回滚相关期望加 `Compensation: true`；`gamedata/check` `TestMapCampPointInSafeZone`；`gamedata/bind` 正式状态字典的 `interrupts_channel`。夹具 `testdata/handoff/test_marsh.yaml` 加两个 INTERACT 标记。
+    - 未做：ISS-275① 退还 1 张符的世界侧接线（B 线接口 18ce56eb 已合入，另派）。
 
 - [ ] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
   - 依据：`02_requirements/24`§3.1；`02_requirements/05`§6.4、§10.2“药品恢复增幅”一行；FR-NPC-001、FR-BAG-001
@@ -287,7 +297,8 @@
     - [ ] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务
     - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
     - [ ] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
-    - [ ] ISS-274②④、ISS-275①② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）；读条被打断统一回 `CHANNEL_INTERRUPTED`
+    - [x] ISS-274②④、ISS-275② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；读条被打断统一回 `CHANNEL_INTERRUPTED`（进展见 P2-A15 “ISS-274、ISS-275 裁决落地”）
+    - [ ] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口已合入（18ce56eb，`ASSET_OPERATION_ITEM_USE_REFUND`、`inventory.Refunder`），世界侧接线待另派
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
   - 进展（2026-12-08，药品部分；归营符留到 P2-A15 之后，`use_closed` 保持）：
     - 规则：`world/itemuse` 读 `item/item_templates` 里 `use_kind` 为 RECOVER_HP、RECOVER_MP 的模板（效果 `use_effect_id`、冷却组 `cooldown_group`、冷却 `cooldown_ms_ref`、阶数 `realm_tier`）；`rules/realm.TierMultiplier` 把阶数换成境界倍率。

@@ -17,7 +17,8 @@
    "SuperArmorImmune": true,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": true
   },
   {
    "ID": "knockup",
@@ -34,7 +35,8 @@
    "SuperArmorImmune": true,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": true
   },
   {
    "ID": "fear",
@@ -51,7 +53,8 @@
    "SuperArmorImmune": true,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": true
   },
   {
    "ID": "daze",
@@ -68,7 +71,8 @@
    "SuperArmorImmune": true,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": true
   },
   {
    "ID": "root",
@@ -85,7 +89,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "knockback",
@@ -103,7 +108,8 @@
    "SuperArmorImmune": true,
    "MaxStacks": 0,
    "KnockbackDistance": 1500,
-   "KnockbackWindow": 2000
+   "KnockbackWindow": 2000,
+   "InterruptsChannel": true
   },
   {
    "ID": "silence",
@@ -120,7 +126,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": true
   },
   {
    "ID": "disarm",
@@ -137,7 +144,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "slow",
@@ -156,7 +164,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "anti_heal",
@@ -174,7 +183,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "poison_dot",
@@ -193,7 +203,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 3,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "mark",
@@ -212,7 +223,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "in_poison_field",
@@ -230,7 +242,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "shield",
@@ -249,7 +262,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "super_armor",
@@ -266,7 +280,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "buff_stat",
@@ -285,7 +300,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "flaw",
@@ -304,7 +320,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 1,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "sword_qi",
@@ -323,7 +340,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 3,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "counter",
@@ -342,7 +360,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 1,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "steadfast",
@@ -361,7 +380,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 1,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "vitality",
@@ -380,7 +400,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 1,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "synergy",
@@ -399,7 +420,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 3,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "instance_mechanic",
@@ -416,7 +438,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   },
   {
    "ID": "snake_venom",
@@ -434,7 +457,8 @@
    "SuperArmorImmune": false,
    "MaxStacks": 0,
    "KnockbackDistance": 0,
-   "KnockbackWindow": 0
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   }
  ],
  "Manuals": [

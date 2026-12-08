@@ -118,18 +118,24 @@ func TestTalismanLandsThroughThePositionTransaction(t *testing.T) {
 	}
 }
 
-// P2-A16：读条被移动、受击、Esc 打断：不消耗（交给内核的是拒绝，同一 request_id 重发得到同一答复），
-// 进入归营符的打断冷却；冷却中再用被拒（RECALL_ON_COOLDOWN）；死亡打断同样不消耗。
+// P2-A16：读条被移动、受击、硬控、Esc 打断：不消耗（交给内核的是拒绝，同一 request_id 重发得到同一
+// 答复），拒绝码是通用的 CHANNEL_INTERRUPTED（ISS-275②）。ISS-274②（补充）：只有伤害与硬控打断进入
+// 归营符的打断冷却，冷却中再用被拒（RECALL_ON_COOLDOWN）；自己走动、Esc 不扣符、不进冷却，可以立刻
+// 再用；死亡打断同样不消耗。
 func TestTalismanInterruptedConsumesNothing(t *testing.T) {
 	cases := []struct {
 		name string
-		do   func(r *talismanRig)
+		do   func(t *testing.T, r *talismanRig)
 		cool bool
+		dead bool
 	}{
-		{"move", func(r *talismanRig) { r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: dir(1, 0)}}) }, true},
-		{"hit", func(r *talismanRig) { r.hit(10) }, true},
-		{"escape", func(r *talismanRig) { r.tick(recallCancel("esc")) }, true},
-		{"death", func(r *talismanRig) { r.hit(r.pl.Combat.HP) }, false},
+		{"move", func(_ *testing.T, r *talismanRig) {
+			r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: dir(1, 0)}})
+		}, false, false},
+		{"hit", func(_ *testing.T, r *talismanRig) { r.hit(10) }, true, false},
+		{"stun", func(t *testing.T, r *talismanRig) { recallStatus(t, r.castRig, "stun") }, true, false},
+		{"escape", func(_ *testing.T, r *talismanRig) { r.tick(recallCancel("esc")) }, false, false},
+		{"death", func(_ *testing.T, r *talismanRig) { r.hit(r.pl.Combat.HP) }, false, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -137,17 +143,28 @@ func TestTalismanInterruptedConsumesNothing(t *testing.T) {
 			r.use("tl1")
 			r.tick()
 			r.fr.take()
-			c.do(r)
+			c.do(t, r)
 			at := r.at()
 			s := seeChannels(r.fr.takeFor("c9"))
 			got := r.submitted()
 			if len(s.interrupted) != 1 || s.interrupted[0].Kind != pb.ChannelKind_CHANNEL_KIND_CAMP_TALISMAN || r.pl.Channel.Active() {
 				t.Fatalf("interrupted %v", s.interrupted)
 			}
-			if len(got) != 1 || got[0].RequestID != "tl1" || got[0].Refused != pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE {
-				t.Fatalf("kernel got %+v, want the use refused", got)
+			if len(got) != 1 || got[0].RequestID != "tl1" || got[0].Refused != pb.ErrorCode_ERROR_CODE_CHANNEL_INTERRUPTED {
+				t.Fatalf("kernel got %+v, want the use refused with CHANNEL_INTERRUPTED", got)
 			}
-			if !c.cool { // the lethal hit may interrupt first (DAMAGE): only the consumption is checked
+			if c.dead { // the lethal hit may interrupt first (DAMAGE): only the consumption is checked
+				return
+			}
+			if !c.cool {
+				if cd, ok := r.pl.Combat.CooldownOf(entity.RecallCooldownPrefix + string(travel.Talisman)); ok && cd.ReadyAt > at {
+					t.Fatalf("own cancel started the talisman cooldown %+v", cd)
+				}
+				r.fr.take()
+				r.use("tl2")
+				if s := seeChannels(r.fr.takeFor("c9")); len(s.started) != 1 || len(r.submitted()) != 1 {
+					t.Fatalf("use again after own cancel: started %v submitted %+v", s.started, r.submitted())
+				}
 				return
 			}
 			cd, ok := r.pl.Combat.CooldownOf(entity.RecallCooldownPrefix + string(travel.Talisman))

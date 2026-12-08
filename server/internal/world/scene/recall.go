@@ -13,24 +13,22 @@ import (
 // Recall (P2-A15; 02_requirements/09 §7, DEC-2026-158, ISS-197). The
 // recall key starts a free channel whose length is configured
 // (npc/recall_rules); it cannot start in combat, dead, handing off or
-// while another channel runs. Effective hostile damage, moving and casting
-// interrupt it, Esc (RecallCancel) and pressing the key again cancel it,
-// each as its rule's interrupt_on says; every such interruption starts the
-// rule's interrupt cooldown (absolute expiry in the cooldown table, saved
-// and carried across maps). Death and leaving the map end it without a
-// cooldown (not in 09 §7). A completed channel lands the player at the
-// camp of its region.
+// while another channel runs. Effective hostile damage (a shield's
+// absorption included, ISS-274③), moving and casting interrupt it, Esc
+// (RecallCancel) and pressing the key again cancel it, each as its rule's
+// interrupt_on says; a hard control landing interrupts every channel
+// (ISS-274④: a status whose dictionary row sets interrupts_channel; soft
+// control such as root and slow does not). Only damage and hard control
+// start the rule's interrupt cooldown (absolute expiry in the cooldown
+// table, saved and carried across maps); moving, casting, Esc and the key
+// again are the player's own cancel and cost nothing (ISS-274② with its
+// supplement). Death and leaving the map end it without a cooldown. A
+// completed channel lands the player at the camp of its region.
 //
-// 待裁决 (the sources do not say; the conservative reading is used):
-//   - the camp's landing point: no table names it, so it is the map's
-//     respawn point nearest to the player (the respawn rule's camp point;
-//     in P2 every region is one map). A map without a respawn point (the
-//     city) refuses recall with RECALL_NOT_ALLOWED;
-//   - Esc and pressing the key again count as interruptions with the
-//     cooldown, like moving (ISS-197 lists them with moving);
-//   - damage fully absorbed by a shield counts as effective damage;
-//   - control effects without damage do not interrupt (09 §7 does not
-//     list them).
+// The camp (ISS-274①): the map's camp_point_id marker when configured;
+// otherwise a town map (no camp, scene type SAFE: 山海城) refuses with
+// RECALL_ALREADY_IN_TOWN, and any other map lands on its respawn point
+// nearest to the player until D05 fills camp_point_id.
 
 // RecallRequest is a completed recall handed to Config.RecallTo: the
 // position transaction (reason RECALL) to commit before the landing.
@@ -118,24 +116,11 @@ func (s *Scene) recallCheck(e *entity.Entity, rule travel.Rule) pb.ErrorCode {
 	if cd, ok := e.Combat.CooldownOf(entity.RecallCooldownPrefix + string(rule.Kind)); ok && cd.ReadyAt > s.at {
 		return pb.ErrorCode_ERROR_CODE_RECALL_ON_COOLDOWN
 	}
-	if s.recallBlocked(e, rule) {
-		return pb.ErrorCode_ERROR_CODE_RECALL_IN_COMBAT
+	if code := s.recallBlocked(e, rule); code != 0 { // the exit block registry (exitblocks.go)
+		return code
 	}
-	if _, ok := s.campFor(e); !ok {
-		return pb.ErrorCode_ERROR_CODE_RECALL_NOT_ALLOWED
-	}
-	return 0
-}
-
-// recallBlocked reports a blocked state of rule that e is in (only
-// IN_COMBAT is checked; the other states' systems are not built).
-func (s *Scene) recallBlocked(e *entity.Entity, rule travel.Rule) bool {
-	for _, b := range rule.Blocked {
-		if b == travel.BlockedInCombat && s.InCombat(e) {
-			return true
-		}
-	}
-	return false
+	_, code := s.campFor(e)
+	return code
 }
 
 func (s *Scene) recallRule(k travel.Kind) (travel.Rule, bool) {
@@ -173,6 +158,27 @@ func (s *Scene) channelOnHit(t zone.Tick, atk, tgt *entity.Entity, amount int64)
 	s.interruptOn(t, tgt, travel.OnHit, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_DAMAGE)
 }
 
+// channelOnStatus is the status hook: status landed on e. A status whose
+// dictionary row breaks channels (hard control, ISS-274④) interrupts any
+// channel; the rule's interrupt_on has no control entry, the ruling holds
+// for every channel.
+func (s *Scene) channelOnStatus(t zone.Tick, e *entity.Entity, status string) {
+	if !e.Channel.Active() {
+		return
+	}
+	if sd, ok := s.statusDef(status); ok && sd.InterruptsChannel {
+		s.interruptChannel(t, e, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CONTROL)
+	}
+}
+
+// coolsDown reports the interruptions that start the interrupt cooldown:
+// damage and hard control; the player's own moving, casting and cancel do
+// not (ISS-274②), nor death and leaving the map.
+func coolsDown(reason pb.ChannelInterruptReason) bool {
+	return reason == pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_DAMAGE ||
+		reason == pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CONTROL
+}
+
 // channelOnDeath is the death hook: the channel ends without a cooldown.
 func (s *Scene) channelOnDeath(t zone.Tick, e *entity.Entity) {
 	if e.Channel.Active() {
@@ -180,14 +186,12 @@ func (s *Scene) channelOnDeath(t zone.Tick, e *entity.Entity) {
 	}
 }
 
-// interruptChannel ends e's channel early. Every reason but death and
-// leaving the map starts the rule's interrupt cooldown.
+// interruptChannel ends e's channel early; damage and hard control start
+// the rule's interrupt cooldown (coolsDown).
 func (s *Scene) interruptChannel(t zone.Tick, e *entity.Entity, reason pb.ChannelInterruptReason) {
 	var ready num.Millis
 	rule, ok := s.recallRule(travel.Kind(e.Channel.Rule))
-	cools := reason != pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_DEATH &&
-		reason != pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_MAP_CHANGE
-	if ok && cools && rule.InterruptCooldown > 0 {
+	if ok && coolsDown(reason) && rule.InterruptCooldown > 0 {
 		ready = t.At + rule.InterruptCooldown
 		e.Combat.SetCooldown(entity.Cooldown{Skill: entity.RecallCooldownPrefix + string(rule.Kind), ReadyAt: ready,
 			Total: rule.InterruptCooldown})
@@ -222,8 +226,8 @@ func (s *Scene) completeChannel(t zone.Tick, e *entity.Entity) {
 // position transaction when the world commits one (RecallTo), at once
 // otherwise.
 func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64) {
-	p, ok := s.campFor(e)
-	if !ok {
+	p, code := s.campFor(e)
+	if code != 0 {
 		return
 	}
 	if s.cfg.RecallTo == nil {
@@ -234,11 +238,22 @@ func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64) {
 	s.cfg.RecallTo(RecallRequest{Character: e.Character, Channel: channel, Landing: p, Tick: t.Seq})
 }
 
-// campFor is the camp landing point of e's region (待裁决: the map's
-// respawn point nearest to e).
-func (s *Scene) campFor(e *entity.Entity) (geom.Pt, bool) {
+// campFor is the camp landing point of e's region (ISS-274①): the
+// configured camp; refused in a town without one (RECALL_ALREADY_IN_TOWN);
+// otherwise the map's respawn point nearest to e, refused when the map has
+// none (RECALL_NOT_ALLOWED).
+func (s *Scene) campFor(e *entity.Entity) (geom.Pt, pb.ErrorCode) {
+	switch {
+	case s.cfg.Camp != nil:
+		return *s.cfg.Camp, 0
+	case s.cfg.Town:
+		return geom.Pt{}, pb.ErrorCode_ERROR_CODE_RECALL_ALREADY_IN_TOWN
+	}
 	sp, ok := s.nearestRespawn(e.Move.Pos())
-	return sp.Center, ok
+	if !ok {
+		return geom.Pt{}, pb.ErrorCode_ERROR_CODE_RECALL_NOT_ALLOWED
+	}
+	return sp.Center, 0
 }
 
 // dropChannel clears e's channel without telling anyone (e leaves the

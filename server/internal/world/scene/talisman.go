@@ -12,30 +12,31 @@ import (
 // the loop takes before the kernel sees it: it checks the start like the
 // recall key (the talisman rule of npc/recall_rules) and channels holding
 // the command. The channel ends on the same events as recall (the rule's
-// interrupt_on). An interrupted channel refuses the held command through
-// the kernel, so nothing is consumed (FR-TELE-001: a failure charges
-// nothing) and a resend gets the same answer. A completed channel hands
-// the command to the kernel; once the consumption committed the player
-// lands at the camp the way the recall key does (the position transaction,
-// reason RECALL).
+// interrupt_on, and hard control). An interrupted channel refuses the held
+// command through the kernel with CHANNEL_INTERRUPTED (ISS-275②), so
+// nothing is consumed (FR-TELE-001: a failure charges nothing) and a
+// resend gets the same answer; the interrupt cooldown starts only on
+// damage and hard control, the player's own moving or cancel costs neither
+// the talisman nor a cooldown (ISS-274② supplement). A completed channel
+// hands the command to the kernel; once the consumption committed the
+// player lands at the camp the way the recall key does (the position
+// transaction, reason RECALL).
 //
-// 待裁决 (the sources do not say; the conservative reading is used):
+// Still open:
 //   - the consumption and the position are two transactions (the kernel's
-//     ITEM_USE, then the B line's position transaction): no transaction
-//     yet does both. A position transaction failing after the consumption
-//     leaves the talisman spent and the player in place;
-//   - the code an interrupted use is refused with is BAG_ITEM_NOT_USABLE
-//     (no dedicated code); the client learns the cause from
-//     ChannelInterrupted;
+//     ITEM_USE, then the B line's position transaction). ISS-275① ruled a
+//     refund of one talisman when the position fails; its world side waits
+//     for the B line's refund command (P2-A16 remainder);
 //   - the template's CONSUMABLE cooldown group is a placeholder in
 //     item_templates (no use rule in world/itemuse): no group cooldown
-//     starts and none is checked; only the talisman interrupt cooldown;
+//     starts and none is checked; only the talisman interrupt cooldown
+//     (ISS-275③, checked once potion cooldown groups are wired);
 //   - neither the recall key nor another talisman starts a channel while
 //     a completed talisman's use commits (one relocation at a time).
 
 // talismanInterrupted is the code an interrupted talisman use is refused
-// with (待裁决, above).
-const talismanInterrupted = pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE
+// with (ISS-275②: every interrupted channel).
+const talismanInterrupted = pb.ErrorCode_ERROR_CODE_CHANNEL_INTERRUPTED
 
 // talismanDefer is the gate's defer hook: it takes an ITEM_USE of an item
 // whose template a recall rule consumes, and starts its channel or
