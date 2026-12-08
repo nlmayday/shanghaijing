@@ -20,6 +20,7 @@ import {
 import { AssetOperation, Binding, ContainerKind, ItemLocation } from "../../../gen/shj/v1/asset_types_pb";
 import type { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import type { KnownPayload } from "../../../net";
+import { WorldSnapshotSchema } from "../../../gen/shj/v1/world_pb";
 
 export function container(
   kind: ContainerKind,
@@ -106,4 +107,9 @@ export const syncPayload = (s: AssetViewSync): KnownPayload => ({ case: "assetVi
 
 export function rejected(requestId: string, code: ErrorCode): AssetCommandResult {
   return result(requestId, AssetResult.REJECTED, { errorCode: code });
+}
+
+/** 进图快照（会话只看负载种类）。 */
+export function worldSnapshotPayload(): KnownPayload {
+  return { case: "worldSnapshot", value: create(WorldSnapshotSchema, {}) };
 }

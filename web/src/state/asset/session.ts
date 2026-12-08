@@ -50,6 +50,8 @@ export interface AssetSession {
 interface Internals {
   snapshot: AssetSnapshot;
   online: boolean;
+  /** 掉线后重新上线、还没收到进图快照：进图前角色不在任何地图循环里，服务端对资产请求只回 WORLD_NOT_IN_MAP。 */
+  awaitingMap: boolean;
   /** 重连（或首次进入）后还没回来的整份视图请求。 */
   viewAwaited: boolean;
   /** 重连后发出、还没回复的未决命令查询（request_id）。 */
@@ -73,6 +75,7 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
   const s: Internals = {
     snapshot: Object.freeze({ assets: EMPTY_ASSETS, commands: new Map(), link: "offline" as const }),
     online: false,
+    awaitingMap: false,
     viewAwaited: false,
     resync: new Set(),
     started: false,
@@ -236,6 +239,10 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
       s.queries.delete(requestId);
       onQueryReply(payload.value);
     } else if (payload.case === "assetViewSync") onView(payload.value, requestId);
+    else if (payload.case === "worldSnapshot" && s.awaitingMap) {
+      s.awaitingMap = false;
+      beginResync();
+    }
   };
 
   const onIssue = (issue: IntentIssue): void => {
@@ -274,8 +281,13 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     const online = state.status === "online";
     if (!online) {
       s.resync.clear();
+      s.awaitingMap = false;
       setLink("offline");
-    } else if (!s.online && s.started) beginResync();
+    } else if (!s.online && s.started) {
+      // 重连：等重新进图的快照（world/reenter.ts 发进入请求）再取视图、查未决命令。
+      s.awaitingMap = true;
+      setLink("resyncing");
+    }
     s.online = online;
   };
 
