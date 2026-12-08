@@ -16,6 +16,8 @@ export interface BagItem {
   readonly quality: QualityId | null;
   /** 名称拿不到、显示“未鉴定物品”兜底名（总指挥 2026-12-08）。 */
   readonly unnamed?: boolean;
+  /** 阶数（StackView.realm_tier，0 即无阶时不给）。 */
+  readonly tier?: number;
   readonly category: BagCategory;
   readonly count: number;
   readonly bound: boolean;

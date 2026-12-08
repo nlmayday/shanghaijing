@@ -12,6 +12,8 @@ export interface SlotItem {
   readonly count?: number;
   /** 名称拿不到、显示兜底名（“未鉴定物品”）：右下淡灰角标。 */
   readonly unnamed?: boolean;
+  /** 阶数（分阶的材料与药品，1 起）；没有阶数不画角标。 */
+  readonly tier?: number;
   readonly bound?: boolean;
   readonly locked?: boolean;
   /** 服务端标记为待处理（命令进行中、等待结算）的实例。 */
@@ -83,6 +85,10 @@ export type ItemSlotProps = SlotBase &
   );
 
 const qualityLabel = (q: QualityId): string => t(`loc.ui.quality.${q}`);
+type TierDigit = 1 | 2 | 3 | 4 | 5;
+const isTierDigit = (n: number): n is TierDigit => Number.isInteger(n) && n >= 1 && n <= 5;
+/** 阶数的显示（文案表 loc.ui.item.tier.1–5）；超出时照写数字。 */
+const tierText = (tier: number): string => (isTierDigit(tier) ? t(`loc.ui.item.tier.${tier}`) : String(tier));
 
 function describe(props: ItemSlotProps): string {
   switch (props.view) {
@@ -97,6 +103,7 @@ function describe(props: ItemSlotProps): string {
     case "ready": {
       const { item } = props;
       const parts = item.quality === null ? [item.name] : [item.name, qualityLabel(item.quality)];
+      if (item.tier !== undefined) parts.push(t("loc.ui.item.tier_label", { tier: tierText(item.tier) }));
       if (item.bound) parts.push(t("loc.ui.item.bound_badge"));
       if (item.locked) parts.push(t("loc.ui.item.locked"));
       if (item.pending) parts.push(t("loc.ui.item.pending"));
@@ -119,6 +126,11 @@ function SlotBadges({ item }: { readonly item: SlotItem }): ReactElement {
       ) : null}
       {item.isNew ? <span className="ui-slot__dot" data-badge="new" aria-hidden="true" /> : null}
       {item.pending ? <span className="ui-slot__pending" data-badge="pending" aria-hidden="true" /> : null}
+      {item.tier !== undefined ? (
+        <span className="ui-slot__badge ui-slot__badge--tier" data-badge="tier" aria-hidden="true">
+          {tierText(item.tier)}
+        </span>
+      ) : null}
       {item.unnamed ? (
         <span className="ui-slot__badge ui-slot__badge--unnamed" data-badge="unnamed" aria-hidden="true">
           {t("loc.ui.item.unnamed_badge")}
