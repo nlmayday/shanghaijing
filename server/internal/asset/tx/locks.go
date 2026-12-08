@@ -10,11 +10,12 @@ import (
 type ResourceType int
 
 // Resource types of the lock table that P2 commands use. ResAccount is not
-// in the table; account-level commands lock their account right after the
-// character type and before any instance (ISS-246).
+// in the table; the order is account → character → instance
+// (DEC-2026-168②, ISS-246): a command that locks both its account and a
+// character takes the account first.
 const (
+	ResAccount   ResourceType = 5
 	ResCharacter ResourceType = 10
-	ResAccount   ResourceType = 11
 	ResItem      ResourceType = 20
 	ResWallet    ResourceType = 40
 	ResReceive   ResourceType = 90 // receiving slots: a container of the owner
