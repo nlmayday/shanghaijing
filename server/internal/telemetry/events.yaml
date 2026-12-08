@@ -130,6 +130,23 @@ events:
       source_entity: {kind: int, optional: true}
       target_entity: {kind: int, optional: true}
       map_id: {kind: string, optional: true}
+  # P2-A03：治疗、吸血与定时恢复（药品每跳）实际恢复的生命。raw、effective、overheal、budget_clipped 是
+  # 06_data/03§4 的关键字段；effect_id、source_entity、target_entity、map_id 原文没有，待设计补表
+  # （照 combat.damage.applied 的同名字段登记为可选；吸血没有效果行，effect_id 为空串）。
+  - name: combat.heal.applied
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: none
+    fields:
+      raw: {kind: int}
+      effective: {kind: int}
+      overheal: {kind: int}
+      budget_clipped: {kind: int}
+      effect_id: {kind: string, optional: true}
+      source_entity: {kind: int, optional: true}
+      target_entity: {kind: int, optional: true}
+      map_id: {kind: string, optional: true}
   # P1-A11：战斗会话。result、winner_side、participants、build_snapshot_id P1 不填，登记为可选；
   # scene_type 取场景修正行（PVE、PVP 等）；end_reason P1 只有 OUT_OF_COMBAT，死亡结束随 P1-A15。
   - name: combat.session.started

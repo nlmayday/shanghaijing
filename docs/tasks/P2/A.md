@@ -54,7 +54,7 @@
     - [ ] 强制位移走 P1 的位移校验（不穿墙）
   - 完成标准：TC-CC-001 在运行时路径上通过
 
-- [ ] **P2-A03 治疗、护盾容量、吸血与五秒恢复预算**（M；依赖 P2-A01）
+- [x] **P2-A03 治疗、护盾容量、吸血与五秒恢复预算**（M；依赖 P2-A01）
   - 依据：`02_requirements/05`§6.1–§6.4、§10.3；`06_data/03`§4 的 `combat.heal.applied`；FR-CBT-001、FR-CBT-004
   - 测试先行：
     - [x] 治疗样例：理论治疗 166.32，目标只缺 100 生命时实际治疗 100（TC-HEAL-001，用测试场景夹具设场景系数）
@@ -67,7 +67,7 @@
     - [x] 普通野外场景的治疗系数与恢复上限读 `combat_rules.scene_modifiers`
   - 实现：
     - [x] 调 `rules/combat` 的治疗、护盾、吸血函数；每个实体一个滚动五秒恢复窗口
-    - [ ] 发 `combat.heal.applied`（原始值、有效值、过量、被预算截掉的量）——代码已发，`telemetry/events.yaml` 未登记（不在本任务可改目录，见待裁决①）
+    - [x] 发 `combat.heal.applied`（原始值、有效值、过量、被预算截掉的量）——2026-12-08 已在 `telemetry/events.yaml` 登记（原文四个字段必填，effect_id、source_entity、target_entity、map_id 可选并注明待设计补表；测试 `TestP2A03HealEvent`）
   - 完成标准：四条 TC 在运行时路径上通过；`BenchmarkHealResolve` 单次不超过 5 微秒
   - 进展（2026-12-08）：
     - 新文件 `world/scene/heal.go`：即时 HEAL 行走 `combat.ResolveHeal`（基数 = `flat_value` + floor(目标最大生命 × `max_hp_ratio_bps`)），结果写目标 HP 与 `entity.Combat.Recovery`（每实体一个滚动五秒窗口），发 `combat.heal.applied`（raw、effective、overheal、budget_clipped 及来源、目标、效果、地图）。范围治疗的来源序号按 `entity.Combat.AreaHealers`（`aoe_falloff.same_target_window_ms_ref` 内按到达顺序，同一施术者沿用原序号）。`applyEffect` 与 `kctx.Heal` 不再返回 ErrUnsupported。
