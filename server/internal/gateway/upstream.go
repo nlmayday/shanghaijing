@@ -48,8 +48,11 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "payload not accepted upstream")
 		return false
 	}
-	if _, dup := c.dupes[env.GetRequestId()]; dup && env.GetRequestId() != "" {
-		// Already delivered by the previous connection (P1-B11).
+	if _, dup := c.dupes[env.GetRequestId()]; dup && env.GetRequestId() != "" && !idempotentClass(class) {
+		// Already delivered by the previous connection (P1-B11). Asset
+		// commands and pickups are delivered again: the asset kernel answers
+		// a repeated request_id with its stored result (05_technology/02 §2),
+		// and a dropped resend would never be answered.
 		c.g.stats.ResumeDuplicates.Add(1)
 		return true
 	}
@@ -60,6 +63,12 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 	}
 	c.deliver(env, class, now)
 	return true
+}
+
+// idempotentClass reports the payload classes the asset kernel answers
+// idempotently by request_id.
+func idempotentClass(class pb.PayloadClass) bool {
+	return class == pb.PayloadClass_PAYLOAD_CLASS_ASSET_COMMAND || class == pb.PayloadClass_PAYLOAD_CLASS_PICKUP
 }
 
 // admitClass applies the bucket, except to a repeated request_id of an

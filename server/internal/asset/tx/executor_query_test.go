@@ -221,8 +221,10 @@ func TestQueuedCommandGivingUpKeepsLaneOrder(t *testing.T) {
 }
 
 // DEC-2026-163①: the same request_id from a character and from its
-// account are different requests. Malformed, unregistered and
-// scope-mismatched commands fail final and are not stored.
+// account are different requests. Unregistered, scope-mismatched and
+// malformed-body commands fail final and are stored like any FAILED_FINAL
+// (00008): a resend replays the result and the result query finds it.
+// Only a command without a usable key (no request_id) is not stored.
 func TestAccountScopeAndRefusedCommands(t *testing.T) {
 	f := newFx(t)
 	ctx := context.Background()
@@ -243,21 +245,71 @@ func TestAccountScopeAndRefusedCommands(t *testing.T) {
 	wrongScope.Operation = opSettings
 	unregistered := moveCmd(charA, "ur")
 	unregistered.Operation = pb.AssetOperation_ASSET_OPERATION_SHOP_BUY
-	malformed := moveCmd(charA, "m")
-	malformed.RequestID = ""
+	badBody, err := FromProto(ScopeCharacter, charA, acctA, &pb.AssetCommand{RequestId: "bb", Operation: opMove,
+		TargetIds: []string{"x"}}, t0, 0)
+	if !errors.Is(err, ErrInvalid) || badBody.Malformed == nil || badBody.Key != charKey("bb") {
+		t.Fatalf("malformed body: %+v, %v", badBody, err)
+	}
+	runs := f.runs.Load()
 	for name, c := range map[string]struct {
 		cmd  Command
 		code pb.ErrorCode
 	}{"scope mismatch": {wrongScope, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT},
-		"unregistered": {unregistered, pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED},
-		"malformed":    {malformed, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT}} {
+		"unregistered":   {unregistered, pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED},
+		"malformed body": {badBody, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT}} {
 		r := f.e.Execute(ctx, c.cmd).Result
 		if r.GetResult() != pb.AssetResult_ASSET_RESULT_FAILED_FINAL || r.GetErrorCode() != c.code {
 			t.Errorf("%s: %v", name, r)
 		}
-		if _, ok := f.s.row(c.cmd.Key); ok {
-			t.Errorf("%s: stored", name)
+		if _, ok := f.s.row(c.cmd.Key); !ok {
+			t.Errorf("%s: not stored", name)
 		}
+		again := f.e.Execute(ctx, c.cmd)
+		if !again.Replayed || !proto.Equal(again.Result, r) {
+			t.Errorf("%s: resend %v (replayed %v), want the stored result", name, again.Result, again.Replayed)
+		}
+		if q := f.e.Query(ctx, c.cmd.Key); q.GetStatus() != pb.AssetQueryStatus_ASSET_QUERY_STATUS_FOUND {
+			t.Errorf("%s: query %v, want FOUND", name, q)
+		}
+	}
+	if n := f.runs.Load() - runs; n != 0 {
+		t.Errorf("refused commands ran the handler %d times", n)
+	}
+	noKey := moveCmd(charA, "m")
+	noKey.RequestID = ""
+	r = f.e.Execute(ctx, noKey)
+	if r.Result.GetResult() != pb.AssetResult_ASSET_RESULT_FAILED_FINAL ||
+		r.Result.GetErrorCode() != pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT {
+		t.Errorf("no request_id: %v", r.Result)
+	}
+	if _, ok := f.s.row(noKey.Key); ok {
+		t.Error("no request_id: stored")
+	}
+}
+
+// A command the map loop refuses (world precheck, a target held by another
+// pending command) is stored as REJECTED through the executor, so a resend
+// or a result query gets the same answer even from another loop; a request
+// that already has a result keeps it.
+func TestRefusedByLoopIsStored(t *testing.T) {
+	f := newFx(t)
+	ctx := context.Background()
+	c := moveCmd(charA, "far")
+	c.Refused = pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE
+	r := f.e.Execute(ctx, c)
+	if r.Result.GetResult() != pb.AssetResult_ASSET_RESULT_REJECTED ||
+		r.Result.GetErrorCode() != pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE || f.runs.Load() != 0 {
+		t.Fatalf("refused: %v (runs %d)", r.Result, f.runs.Load())
+	}
+	c.Refused = 0 // the resend passes the loop's checks now
+	if again := f.e.Execute(ctx, c); !again.Replayed || !proto.Equal(again.Result, r.Result) || f.runs.Load() != 0 {
+		t.Errorf("resend after a refusal: %v (replayed %v, runs %d)", again.Result, again.Replayed, f.runs.Load())
+	}
+	done := moveCmd(charA, "done")
+	first := f.e.Execute(ctx, done).Result
+	done.Refused = pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE
+	if again := f.e.Execute(ctx, done); !again.Replayed || !proto.Equal(again.Result, first) {
+		t.Errorf("refusal of a finished request: %v, want its stored result", again.Result)
 	}
 }
 

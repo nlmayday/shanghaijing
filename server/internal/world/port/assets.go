@@ -24,6 +24,11 @@ type AssetRequest struct {
 	// hold, by currency ID (§1.1 reserved_amount): a debit checks
 	// balance − Reserved ≥ its amount inside its transaction.
 	Reserved map[string]int64
+	// Refused is the code the loop rejected Command with (world precheck, a
+	// target held by another pending command): the kernel stores the
+	// rejection, or answers the result the request already has, so a resend
+	// gets the same answer (05_technology/02 §2).
+	Refused pb.ErrorCode
 }
 
 // AssetReply is the kernel's answer to one AssetRequest: Result for a

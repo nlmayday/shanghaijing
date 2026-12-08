@@ -101,6 +101,15 @@ type Command struct {
 	// reserved_amount): a debit handler checks balance − Reserved ≥ its
 	// amount inside the transaction. Not part of the request hash.
 	Reserved map[string]int64
+	// Malformed is set by FromProto when the key is usable but the body is
+	// not (a bad target ID): the executor stores FAILED_FINAL
+	// INVALID_ARGUMENT for it, so a resend gets the same answer.
+	Malformed error
+	// Refused is the code a map loop rejected the command with before the
+	// kernel (world precheck, a target held by another pending command):
+	// the executor stores REJECTED with it unless the request already has
+	// a result.
+	Refused pb.ErrorCode
 }
 
 // FromProto builds the server-side command of a client AssetCommand.
@@ -108,22 +117,27 @@ func FromProto(scope Scope, actor, account int64, c *pb.AssetCommand, submitted 
 	if c == nil {
 		return Command{}, fmt.Errorf("%w: no command", ErrInvalid)
 	}
-	targets := make([]int64, 0, len(c.GetTargetIds()))
-	for _, s := range c.GetTargetIds() {
-		v, err := strconv.ParseInt(s, 10, 64)
-		if err != nil || v <= 0 {
-			return Command{}, fmt.Errorf("%w: target id %q", ErrInvalid, s)
-		}
-		targets = append(targets, v)
-	}
 	hash, err := HashCommand(c)
 	if err != nil {
 		return Command{}, err
 	}
 	cmd := Command{Key: Key{Scope: scope, Actor: actor, RequestID: c.GetRequestId()}, Account: account,
-		Operation: c.GetOperation(), RequestHash: hash, ConfigHashSeen: c.GetConfigHashSeen(), TargetIDs: targets,
+		Operation: c.GetOperation(), RequestHash: hash, ConfigHashSeen: c.GetConfigHashSeen(),
 		Body: c, SubmittedAt: submitted, Tick: tick}
-	return cmd, cmd.validate()
+	if err := cmd.validate(); err != nil {
+		return Command{}, err
+	}
+	cmd.TargetIDs = make([]int64, 0, len(c.GetTargetIds()))
+	for _, s := range c.GetTargetIds() {
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || v <= 0 {
+			// The key is usable: the executor stores the refusal (Malformed).
+			cmd.TargetIDs, cmd.Malformed = nil, fmt.Errorf("%w: target id %q", ErrInvalid, s)
+			return cmd, cmd.Malformed
+		}
+		cmd.TargetIDs = append(cmd.TargetIDs, v)
+	}
+	return cmd, nil
 }
 
 // HashCommand is the content hash of a command body: every field counts

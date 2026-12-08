@@ -92,7 +92,7 @@ func (w worldAssets) LoadAssetView(req port.AssetRequest, done func(port.AssetRe
 
 func poolRequest(r port.AssetRequest) commitpool.Request {
 	return commitpool.Request{Character: int64(r.Character), RequestID: r.RequestID, Tick: r.Tick, ReceivedUnixMs: r.ReceivedUnixMs,
-		Command: r.Command, Query: r.Query, View: r.View, Reserved: r.Reserved}
+		Command: r.Command, Query: r.Query, View: r.View, Reserved: r.Reserved, Refused: r.Refused}
 }
 
 func replyTo(done func(port.AssetReply)) func(commitpool.Reply) {

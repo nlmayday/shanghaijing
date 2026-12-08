@@ -218,10 +218,30 @@ func TestNoTransactionFailuresAreExplicitResults(t *testing.T) {
 		t.Fatalf("account lookup failure: %+v", res)
 	}
 	r = newRig(t, baseCfg(), fakeAccounts{})
-	rep = r.await(t, func(done func(Reply)) error { return r.p.Submit(cmdReq("r-2", opMove, "x"), done) })
+	rep = r.await(t, func(done func(Reply)) error { return r.p.Submit(cmdReq("", opMove, "1"), done) })
 	if res := rep.Result; res.GetResult() != pb.AssetResult_ASSET_RESULT_FAILED_FINAL ||
-		res.GetErrorCode() != pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT || !slices.Contains(res.GetViews().GetPendingCleared(), "r-2") {
-		t.Fatalf("bad target: %+v", res)
+		res.GetErrorCode() != pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT || len(r.exec.cmds) != 0 {
+		t.Fatalf("no request_id: %+v", res)
+	}
+}
+
+// A malformed body with a usable key and a loop's refusal go to the
+// executor, which stores the final result: a resend gets the same answer
+// and the result query finds it.
+func TestMalformedAndRefusedCommandsReachTheExecutor(t *testing.T) {
+	r := newRig(t, baseCfg(), fakeAccounts{})
+	r.await(t, func(done func(Reply)) error { return r.p.Submit(cmdReq("r-2", opMove, "x"), done) })
+	far := cmdReq("r-3", opMove, "1")
+	far.Refused = pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE
+	r.await(t, func(done func(Reply)) error { return r.p.Submit(far, done) })
+	if len(r.exec.cmds) != 2 {
+		t.Fatalf("executed %d commands, want 2", len(r.exec.cmds))
+	}
+	if c := r.exec.cmds[0]; c.RequestID != "r-2" || c.Malformed == nil {
+		t.Errorf("malformed body: %+v", c)
+	}
+	if c := r.exec.cmds[1]; c.RequestID != "r-3" || c.Refused != pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE {
+		t.Errorf("refusal: %+v", c)
 	}
 }
 

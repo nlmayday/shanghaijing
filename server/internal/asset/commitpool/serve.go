@@ -10,9 +10,11 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
-// command runs one command to its result. Failures before the executor
-// (the account cannot be read, a malformed body) are terminal results that
-// ran no transaction.
+// command runs one command to its result. A failure to read the account is
+// retryable and ran nothing; a command whose key cannot be built (no
+// request_id) is refused here. Everything else, a malformed body and a
+// loop's refusal included, goes to the executor, which stores the final
+// result (05_technology/02 §2).
 func (p *Pool) command(ctx context.Context, req Request) *pb.AssetCommandResult {
 	ac := req.Command
 	scope := tx.ScopeCharacter
@@ -31,10 +33,10 @@ func (p *Pool) command(ctx context.Context, req Request) *pb.AssetCommandResult 
 		actor = acct
 	}
 	cmd, err := tx.FromProto(scope, actor, acct, ac, p.d.Clock.Now(), req.Tick)
-	if err != nil {
+	if err != nil && cmd.Malformed == nil {
 		return p.count(refused(ac, pb.AssetResult_ASSET_RESULT_FAILED_FINAL, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT))
 	}
-	cmd.Reserved = req.Reserved
+	cmd.Reserved, cmd.Refused = req.Reserved, req.Refused
 	start := p.d.Clock.Now()
 	res := p.d.Executor.Execute(ctx, cmd).Result
 	p.m.observe(p.d.Clock.Now().Sub(start))

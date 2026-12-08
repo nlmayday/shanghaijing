@@ -20,7 +20,7 @@ func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) 
 		err = fmt.Errorf("%w: lock keys %v", ErrInvalid, locks)
 	}
 	if err != nil {
-		return e.unstored(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), cfg, err)
+		return e.final(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), cfg, err)
 	}
 	w := &Work{Cmd: cmd, Now: e.d.Clock.Now(), RootEventID: "cmd:" + e.d.IDs.Next().String(), ConfigHash: cfg,
 		IDs: e.d.IDs}
