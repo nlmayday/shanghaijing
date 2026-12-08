@@ -1,98 +1,113 @@
 package geom
 
-// Wall slide (总指挥 2026-12-08, user feedback): a direction walk that runs
-// into a blocker keeps its component along the wall and drops the one into
-// it; only where both axes are blocked (an inner corner) does it stop. The
-// rule is the client predictor's (web/src/world/predict/step.ts
-// walkDirection) so both sides walk the same path:
+// Wall slide by projection (总指挥 2026-12-08, option B; the client
+// predictor implements the same rule, test vectors in
+// testdata/slide_vectors.json). Positions are micrometres (µm), blocker
+// edges and the map size whole millimetres (mm). Integers only.
 //
-//  1. the whole step from→full is clear: go to full;
-//  2. otherwise bisect the step slideRounds times (fractions k/1024 of the
-//     step) for the farthest clear point; if it is at least one millimetre
-//     from `from`, stop there (the wall is reached this step);
-//  3. otherwise the walker is already against the blocker: step along x
-//     only, (full.X, from.Y), if that moves and is clear; else along y
-//     only, (from.X, full.Y), if that moves and is clear; else stay.
+// Every edge (blocker edges and the four map borders) keeps the walker out
+// of its slab, an open rectangle around the edge: e = B − A (mm),
+// M = max(|e.x|, |e.y|), W = SlideSkin·M, and for a point X (µm)
 //
-// “Clear” is step.ts stepClear: both ends rounded to whole millimetres (half
-// away from zero; the client's Math.round on positive map coordinates),
-// the same rounded point needs no check, anything else asks the map's
-// segment test (an end not standable, or touching a blocker edge).
+//	v(X) = e.x·(X.y − 1000·A.y) − e.y·(X.x − 1000·A.x)
+//	u(X) = e.x·(X.x − 1000·A.x) + e.y·(X.y − 1000·A.y)
+//
+// the slab is −W < v < W and −W < u < 1000·|e|² + W: at least
+// SlideSkin/√2 µm (SlideSkin on axis-aligned edges) around the edge and
+// past its ends, so a walker's position rounded to whole millimetres is
+// always standable and the step between two of them always clear.
+//
+// One step from → to (Slide):
+//
+//  1. The first slab the remaining displacement R enters (slab.contact)
+//     stops it there; none: the walker goes the whole way.
+//  2. The walker moves to the contact; the rest of R is projected on the
+//     face it touched (project): along the edge for a side face, across
+//     it for an end face. The projection is used in the same step.
+//  3. If the projection moves into a face touched earlier in this step that
+//     the walker still touches, it is an inner corner: stop.
+//  4. At most SlideMaxContacts contacts in one step; at the last one the
+//     walker stops at the contact.
+type Seg struct{ A, B Pt }
 
-// slideRounds is the bisection depth of step.ts (BISECT_ROUNDS).
-const slideRounds = 10
-
-// SlideKind says which rule of Slide produced the step's end.
-type SlideKind uint8
-
-// Slide outcomes.
 const (
-	SlideFull  SlideKind = iota + 1 // the whole step was clear
-	SlideReach                      // stopped at the farthest clear point
-	SlideAxis                       // already against a blocker: slid on one axis
-	SlideStuck                      // blocked on both axes: did not move
+	// SlideUnit is micrometres per millimetre.
+	SlideUnit = 1000
+	// SlideSkin scales the keep-out distance (see above), in µm. Geometry,
+	// not a gameplay value: it only has to beat the 0.71 mm a position
+	// moves when rounded to whole millimetres.
+	SlideSkin = 1500
+	// SlideMaxContacts bounds the contacts handled in one step.
+	SlideMaxContacts = 4
+	// slideQ is the fixed-point scale of a contact's time on the step.
+	slideQ = int64(1) << 30
+	// slideTol is the snap tolerance per unit of M: a face value within
+	// slideTol·M of 0 counts as on the face (rounding never moves a
+	// walker more than 1 µm per axis, |Δv| ≤ 2M).
+	slideTol = 4
 )
 
-// Slide is one direction-walk step from `from` toward `full`, both in
-// 1/unit millimetres (unit 1000: micrometres, so the bisection keeps
-// sub-millimetre precision like the client's float position). blocked
-// answers whether the step between two whole-millimetre points is blocked.
-func Slide(from, full Pt, unit int64, blocked func(a, b Pt) bool) (Pt, SlideKind) {
-	if clearStep(from, full, unit, blocked) {
-		return full, SlideFull
+// hit is a face touched earlier in the step.
+type hit struct {
+	s    slab
+	face int
+}
+
+// Slide is one direction-walk step from `from` toward `to` (µm) on a map
+// of size size (mm) with blocker edges walls (mm). The step is at most
+// 20 m long. Extra edges far from the step change nothing.
+func Slide(from, to, size Pt, walls []Seg) Pt {
+	p, r := from, Sub(to, from)
+	var hits [SlideMaxContacts]hit
+	for n := 0; r != (Pt{}); n++ {
+		s, tf, face, ok := firstContact(p, r, size, walls)
+		if !ok {
+			return Pt{X: p.X + r.X, Y: p.Y + r.Y}
+		}
+		step := Pt{X: r.X * tf / slideQ, Y: r.Y * tf / slideQ}
+		p, r = Pt{X: p.X + step.X, Y: p.Y + step.Y}, Sub(r, step)
+		if n == SlideMaxContacts-1 {
+			return p
+		}
+		rt := s.project(r, face)
+		for _, h := range hits[:n] {
+			if h.s.touching(p, h.face) && h.s.dg(h.face, rt) < 0 {
+				return p
+			}
+		}
+		hits[n], r = hit{s: s, face: face}, rt
 	}
-	d := Sub(full, from)
-	lo, hi := int64(0), int64(1)<<slideRounds
-	for range slideRounds {
-		mid := (lo + hi) / 2
-		if clearStep(from, along(from, d, mid), unit, blocked) {
-			lo = mid
-		} else {
-			hi = mid
+	return p
+}
+
+// borders are the map's four edges.
+func borders(size Pt) [4]Seg {
+	return [4]Seg{
+		{Pt{0, 0}, Pt{size.X, 0}}, {Pt{size.X, 0}, size},
+		{Pt{0, size.Y}, size}, {Pt{0, 0}, Pt{0, size.Y}},
+	}
+}
+
+// firstContact is the earliest slab contact of p + t·r, t in [0, 1): the
+// smallest time; equal times go to the smaller edge (slab.less).
+func firstContact(p, r, size Pt, walls []Seg) (slab, int64, int, bool) {
+	var best slab
+	bt, bf, found := int64(0), 0, false
+	try := func(e Seg) {
+		s, ok := newSlab(e)
+		if !ok {
+			return
+		}
+		t, f, ok := s.contact(p, r)
+		if ok && (!found || t < bt || (t == bt && s.less(best))) {
+			best, bt, bf, found = s, t, f, true
 		}
 	}
-	if reach := along(from, d, lo); Dist2(reach, from) >= unit*unit {
-		return reach, SlideReach
+	for _, e := range walls {
+		try(e)
 	}
-	if x := (Pt{X: full.X, Y: from.Y}); full.X != from.X && clearStep(from, x, unit, blocked) {
-		return x, SlideAxis
+	for _, e := range borders(size) {
+		try(e)
 	}
-	if y := (Pt{X: from.X, Y: full.Y}); full.Y != from.Y && clearStep(from, y, unit, blocked) {
-		return y, SlideAxis
-	}
-	return from, SlideStuck
-}
-
-// along is from + d × k/2^slideRounds, each axis rounded half away from zero.
-func along(from, d Pt, k int64) Pt {
-	const den = int64(1) << slideRounds
-	return Pt{X: from.X + RoundDiv(d.X*k, den), Y: from.Y + RoundDiv(d.Y*k, den)}
-}
-
-// clearStep is step.ts stepClear on points in 1/unit millimetres.
-func clearStep(a, b Pt, unit int64, blocked func(a, b Pt) bool) bool {
-	ra, rb := ToMM(a, unit), ToMM(b, unit)
-	return ra == rb || !blocked(ra, rb)
-}
-
-// ToMM is p (in 1/unit millimetres) in whole millimetres, each axis
-// rounded half away from zero.
-func ToMM(p Pt, unit int64) Pt {
-	return Pt{X: RoundDiv(p.X, unit), Y: RoundDiv(p.Y, unit)}
-}
-
-// RoundDiv is a/b rounded half away from zero, b > 0.
-func RoundDiv(a, b int64) int64 {
-	neg := a < 0
-	if neg {
-		a = -a
-	}
-	q, r := a/b, a%b
-	if r >= b-r {
-		q++
-	}
-	if neg {
-		return -q
-	}
-	return q
+	return best, bt, bf, found
 }
