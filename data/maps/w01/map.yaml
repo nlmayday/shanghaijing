@@ -68,3 +68,10 @@ markers:
   - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false}
   - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: true, art_id: ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}
+  # 营地服务 NPC 站位（P2-D06）：坐标取 03_content/10§3.1 白盒表；站位按原文摆放，半径 1 米是占位，待美术与地图复核。
+  - {id: npc_qh_01_stand, marker_type: NPC, x_m: 25, y_m: 30, radius_m: 1, enabled: true}
+  - {id: npc_qh_02_stand, marker_type: NPC, x_m: 31, y_m: 34, radius_m: 1, enabled: true}
+  - {id: npc_qh_03_stand, marker_type: NPC, x_m: 39, y_m: 27, radius_m: 1, enabled: true}
+  - {id: npc_qh_05_stand, marker_type: NPC, x_m: 22, y_m: 40, radius_m: 1, enabled: true}
+  - {id: npc_qh_06_stand, marker_type: NPC, x_m: 26, y_m: 21, radius_m: 1, enabled: true}
+  - {id: npc_qh_07_stand, marker_type: NPC, x_m: 37, y_m: 20, radius_m: 1, enabled: true}
