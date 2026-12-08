@@ -45,7 +45,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	sl := slog.New(bridgeHandler{log: logger})
 	hash := p.configHash
 	err := inventory.Register(k.registry, inventory.Deps{Stacks: inventory.BindTemplates(p.snap),
-		SortKeys: p.inventory.SortKeys})
+		SortKeys: p.inventory.SortKeys, UnlockCooldown: p.inventory.UnlockCooldown})
 	if err != nil {
 		return nil, err
 	}

@@ -2,37 +2,43 @@ package inventory
 
 import (
 	"errors"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
-// StackLimits gives a stack template's single-slot limit
-// (item_templates.stack_limit_count, 15 §6.1); false for an unknown
-// template.
-type StackLimits interface {
+// StackTemplates gives a stack template's single-slot limit
+// (item_templates.stack_limit_count, 15 §6.1) and category
+// (item_templates.category: MATERIAL, CONSUMABLE, QUEST_ITEM); false for an
+// unknown template.
+type StackTemplates interface {
 	StackLimit(template string) (int64, bool)
+	Category(template string) (string, bool)
 }
 
 // Deps are the handlers' collaborators.
 type Deps struct {
-	Stacks StackLimits
+	Stacks StackTemplates
+	// UnlockCooldown is how long after an unlock irreversible commands are
+	// refused (15 §6.2; Rules.UnlockCooldown).
+	UnlockCooldown time.Duration
 	// SortKeys is the ContainerSort order (Rules.SortKeys).
 	SortKeys []string
 }
 
 // Register adds the bag command handlers to reg.
 func Register(reg *tx.Registry, d Deps) error {
-	if d.Stacks == nil || len(d.SortKeys) == 0 {
-		return errors.New("inventory: Register needs Stacks and SortKeys")
+	if d.Stacks == nil || len(d.SortKeys) == 0 || d.UnlockCooldown <= 0 {
+		return errors.New("inventory: Register needs Stacks, SortKeys and a positive UnlockCooldown")
 	}
 	order, err := SortOrder(d.SortKeys)
 	if err != nil {
 		return err
 	}
 	h := handlers{d: d, order: order}
-	moved := []string{instance.EventMoved}
+	moved, destroyed := []string{instance.EventMoved}, []string{instance.EventDestroyed}
 	codes := []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND, pb.ErrorCode_ERROR_CODE_ASSET_STALE_VERSION,
 		pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID, pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_ASSET_TERMINAL}
 	for _, x := range []tx.Handler{
@@ -40,6 +46,17 @@ func Register(reg *tx.Registry, d Deps) error {
 		{Operation: pb.AssetOperation_ASSET_OPERATION_STACK_SPLIT, Events: moved,
 			Codes: append(codes, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID, pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH), Run: h.split},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_CONTAINER_SORT, Events: moved, Codes: codes, Run: h.sort},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_STACK_MERGE, Events: moved,
+			Codes: append(codes, pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH), Run: h.merge},
+		// No telemetry event is registered for lock changes (06_data/03); the
+		// LOCKED/UNLOCKED ledger row is the domain fact declared here.
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_LOCK, Events: []string{"item_events.LOCKED"}, Codes: codes, Run: h.lock},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_UNLOCK, Events: []string{"item_events.UNLOCKED"}, Codes: codes, Run: h.unlock},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_DISCARD, Events: destroyed, Codes: append(codes,
+			pb.ErrorCode_ERROR_CODE_ASSET_ITEM_LOCKED, pb.ErrorCode_ERROR_CODE_ASSET_UNLOCK_COOLDOWN,
+			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.discard},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE, Events: destroyed, Codes: append(codes,
+			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.use},
 	} {
 		x.Scope, x.Locks = tx.ScopeCharacter, bagLocks
 		if err := reg.Register(x); err != nil {
@@ -75,6 +92,8 @@ func touchesAccount(b *pb.AssetCommand) bool {
 		return b.GetItemMove().GetToContainer() == acct
 	case b.GetStackSplit() != nil:
 		return b.GetStackSplit().GetToContainer() == acct
+	case b.GetStackMerge() != nil:
+		return true // either stack may sit in the account warehouse
 	case b.GetContainerSort() != nil:
 		return b.GetContainerSort().GetContainer() == acct
 	}

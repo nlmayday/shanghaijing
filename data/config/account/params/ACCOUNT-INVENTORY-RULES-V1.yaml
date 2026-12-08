@@ -6,7 +6,7 @@
 # quest_bag.slots_count 占位，设计未给（15§6.1 只写任务物品进独立任务容器、单格 999）。
 # sort.order_ids 占位，设计未给（15§6.2 只写整理一次提交、不改实例；ISS-261）。
 param_set: ACCOUNT-INVENTORY-RULES-V1
-sources: [02_requirements/15§6.1, 02_requirements/15§6.4, 02_requirements/15§7, 02_requirements/24§8.2]
+sources: [02_requirements/15§6.1, 02_requirements/15§6.2, 02_requirements/15§6.4, 02_requirements/15§7, 02_requirements/24§8.2]
 meta:
   id: account-inventory-rules-v1
   schema_version: 1
@@ -37,6 +37,8 @@ params:
   ground_ttl.material_ms: {type: _ms, value: 60000}
   buyback.list_cap_count: {type: _count, value: 30}
   buyback.ttl_ms: {type: _ms, value: 86400000}
+  # 解锁后不能做不可逆操作的时长（15§6.2）。
+  lock.unlock_cooldown_ms: {type: _ms, value: 30000}
   # 占位，设计未给（P2-B05）。
   quest_bag.slots_count: {type: _count, value: 40}
   # 占位，设计未给（ISS-261）：整理（ContainerSort）的排序键，依次比较，最后按物品 ID。

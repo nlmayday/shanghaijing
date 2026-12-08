@@ -143,9 +143,9 @@ func (s *Store) Update(ctx context.Context, it instance.Item, old int64, now tim
 	p := it.Place
 	tag, err := s.tx.Exec(ctx, `UPDATE items SET amount = $3, location = $4, container_id = $5, container_kind = $6,
 		slot = $7, equip_slot = $8, location_ref_id = $9, owner_character_id = $10, owner_account_id = $11,
-		version = version + 1, updated_at = $12 WHERE item_id = $1 AND version = $2`,
+		locked = $13, version = version + 1, updated_at = $12 WHERE item_id = $1 AND version = $2`,
 		it.ID, old, it.Amount, p.Location, nz(p.ContainerID), ns(p.ContainerKind), nslot(p.Slot), ns(p.EquipSlot),
-		nz(p.RefID), nz(p.OwnerChar), nz(p.OwnerAccount), now)
+		nz(p.RefID), nz(p.OwnerChar), nz(p.OwnerAccount), now, it.Locked)
 	if err != nil {
 		return fmt.Errorf("itemdb: update item %d: %w", it.ID, slotTaken(err))
 	}

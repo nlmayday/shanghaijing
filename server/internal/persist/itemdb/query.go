@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -56,6 +57,21 @@ func (s *Store) ItemsIn(ctx context.Context, containerID int64) ([]instance.Item
 		out = append(out, it)
 	}
 	return out, rows.Err()
+}
+
+// LastEventAt returns when the instance last had a ledger row of the given
+// type (the unlock cooldown reads the last UNLOCKED); false when never.
+func (s *Store) LastEventAt(ctx context.Context, itemID int64, eventType string) (time.Time, bool, error) {
+	var at *time.Time
+	err := s.tx.QueryRow(ctx, `SELECT max(created_at) FROM item_events WHERE item_id = $1 AND event_type = $2`,
+		itemID, eventType).Scan(&at)
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("itemdb: last %s of item %d: %w", eventType, itemID, err)
+	}
+	if at == nil {
+		return time.Time{}, false, nil
+	}
+	return *at, true, nil
 }
 
 // ItemAt returns the instance in a grid slot of a container; 0 when free.

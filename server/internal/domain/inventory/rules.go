@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
@@ -25,6 +26,9 @@ const (
 	// questBagRef is the quest container's size (placeholder, the design
 	// gives none; ACCOUNT-INVENTORY-RULES-V1).
 	questBagRef = "param:ACCOUNT-INVENTORY-RULES-V1/quest_bag.slots_count"
+	// unlockCooldownRef: irreversible commands wait this long after an
+	// unlock (15 §6.2).
+	unlockCooldownRef = "param:ACCOUNT-INVENTORY-RULES-V1/lock.unlock_cooldown_ms"
 )
 
 // Container kinds (containers.kind).
@@ -63,6 +67,7 @@ type Rules struct {
 	EquipSlots               []string // item/slots slot_id, the equipped container's positions
 	Currencies               []string // character-scope currencies.id
 	SortKeys                 []string // ContainerSort order (SortOrder)
+	UnlockCooldown           time.Duration
 }
 
 // BindRules reads account/inventory_rules, its parameter set, item/slots
@@ -84,6 +89,11 @@ func BindRules(src bind.Source) (Rules, error) {
 	}
 	if b.err == nil {
 		r.SortKeys, b.err = bindSortKeys(b.r)
+	}
+	if b.err == nil {
+		var ms int64
+		ms, b.err = b.r.Millis(unlockCooldownRef)
+		r.UnlockCooldown = time.Duration(ms) * time.Millisecond
 	}
 	for _, s := range src.ActiveRows(SlotsTable) {
 		if id, _ := s["slot_id"].(string); id != "" {

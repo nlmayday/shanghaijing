@@ -68,7 +68,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	reg := tx.NewRegistry()
-	if err := inventory.Register(reg, inventory.Deps{Stacks: testStacks{},
+	if err := inventory.Register(reg, inventory.Deps{Stacks: testStacks{}, UnlockCooldown: unlockCooldown,
 		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +98,22 @@ func (testStacks) StackLimit(template string) (int64, bool) {
 		return 999, true
 	case "pill":
 		return 99, true
+	case "quest_x":
+		return 999, true
 	}
 	return 0, false
+}
+
+func (testStacks) Category(template string) (string, bool) {
+	switch template {
+	case "mat_a", "mat_b", "mat_c":
+		return "MATERIAL", true
+	case "pill":
+		return "CONSUMABLE", true
+	case "quest_x":
+		return "QUEST_ITEM", true
+	}
+	return "", false
 }
 
 func (v *env) exec(t *testing.T, sql string, args ...any) {
