@@ -32,17 +32,18 @@ func NewWorldStateStore(pool *pgxpool.Pool, clk clock.Clock) *WorldStateStore {
 	return &WorldStateStore{pool: pool, clk: clk}
 }
 
-// Load implements port.StateStore. Cooldowns come back sorted by key.
+// Load implements port.StateStore. Cooldowns come back sorted by key;
+// statuses and shields come back as saved (nil when there are none).
 func (s *WorldStateStore) Load(ctx context.Context, c port.CharacterID) (port.CharacterState, bool, error) {
 	st := port.CharacterState{Character: c}
 	var (
-		mapID string
-		cds   []byte
-		at    time.Time
+		mapID                 string
+		cds, statuses, shield []byte
+		at                    time.Time
 	)
-	err := s.pool.QueryRow(ctx, `SELECT map_id, pos_x_mm, pos_y_mm, hp, mp, cooldowns, snapshot_at
+	err := s.pool.QueryRow(ctx, `SELECT map_id, pos_x_mm, pos_y_mm, hp, mp, cooldowns, statuses, shields, snapshot_at
 		FROM character_world_state WHERE character_id = $1`, int64(c)).
-		Scan(&mapID, &st.PosXMM, &st.PosYMM, &st.HP, &st.MP, &cds, &at)
+		Scan(&mapID, &st.PosXMM, &st.PosYMM, &st.HP, &st.MP, &cds, &statuses, &shield, &at)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return port.CharacterState{}, false, nil
 	}
@@ -50,7 +51,7 @@ func (s *WorldStateStore) Load(ctx context.Context, c port.CharacterID) (port.Ch
 		return port.CharacterState{}, false, fmt.Errorf("persist: load world state %d: %w", c, err)
 	}
 	st.Map, st.SnapshotUnixMs = port.MapID(mapID), at.UnixMilli()
-	if st.Cooldowns, err = decodeCooldowns(cds); err != nil {
+	if err = decodeTimed(&st, cds, statuses, shield); err != nil {
 		return port.CharacterState{}, false, fmt.Errorf("persist: load world state %d: %w", c, err)
 	}
 	return st, true, nil
@@ -58,25 +59,78 @@ func (s *WorldStateStore) Load(ctx context.Context, c port.CharacterID) (port.Ch
 
 // Save implements port.StateStore: the row is replaced as a whole unless
 // the stored snapshot_at is newer or equal. Cooldowns that have expired at
-// the snapshot time are dropped (README §5.6).
+// the snapshot time are dropped (README §5.6); statuses and shields are
+// stored verbatim (00019; the world drops the expired ones when it
+// restores them).
 func (s *WorldStateStore) Save(ctx context.Context, st port.CharacterState) (bool, error) {
-	cds, err := encodeCooldowns(st.Cooldowns, st.SnapshotUnixMs)
+	cds, statuses, shields, err := encodeTimed(st)
 	if err != nil {
 		return false, fmt.Errorf("persist: save world state %d: %w", st.Character, err)
 	}
 	tag, err := s.pool.Exec(ctx, `INSERT INTO character_world_state
-		(character_id, map_id, pos_x_mm, pos_y_mm, hp, mp, cooldowns, snapshot_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		(character_id, map_id, pos_x_mm, pos_y_mm, hp, mp, cooldowns, statuses, shields, snapshot_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT (character_id) DO UPDATE SET map_id = EXCLUDED.map_id, pos_x_mm = EXCLUDED.pos_x_mm,
 			pos_y_mm = EXCLUDED.pos_y_mm, hp = EXCLUDED.hp, mp = EXCLUDED.mp, cooldowns = EXCLUDED.cooldowns,
+			statuses = EXCLUDED.statuses, shields = EXCLUDED.shields,
 			snapshot_at = EXCLUDED.snapshot_at, updated_at = EXCLUDED.updated_at
 		WHERE character_world_state.snapshot_at < EXCLUDED.snapshot_at`,
-		int64(st.Character), string(st.Map), st.PosXMM, st.PosYMM, st.HP, st.MP, cds,
+		int64(st.Character), string(st.Map), st.PosXMM, st.PosYMM, st.HP, st.MP, cds, statuses, shields,
 		time.UnixMilli(st.SnapshotUnixMs).UTC(), s.clk.Now().UTC())
 	if err != nil {
 		return false, fmt.Errorf("persist: save world state %d: %w", st.Character, err)
 	}
 	return tag.RowsAffected() == 1, nil
+}
+
+// encodeTimed encodes the three timed columns of st.
+func encodeTimed(st port.CharacterState) (cds, statuses, shields []byte, err error) {
+	if cds, err = encodeCooldowns(st.Cooldowns, st.SnapshotUnixMs); err != nil {
+		return nil, nil, nil, err
+	}
+	if statuses, err = encodeList(st.Statuses); err != nil {
+		return nil, nil, nil, fmt.Errorf("statuses: %w", err)
+	}
+	if shields, err = encodeList(st.Shields); err != nil {
+		return nil, nil, nil, fmt.Errorf("shields: %w", err)
+	}
+	return cds, statuses, shields, nil
+}
+
+// decodeTimed fills st's cooldowns, statuses and shields.
+func decodeTimed(st *port.CharacterState, cds, statuses, shields []byte) error {
+	var err error
+	if st.Cooldowns, err = decodeCooldowns(cds); err != nil {
+		return err
+	}
+	if st.Statuses, err = decodeList[port.Status](statuses); err != nil {
+		return fmt.Errorf("statuses: %w", err)
+	}
+	if st.Shields, err = decodeList[port.Shield](shields); err != nil {
+		return fmt.Errorf("shields: %w", err)
+	}
+	return nil
+}
+
+// encodeList writes a JSON array ([] for none, never null: the column is
+// CHECKed to hold an array).
+func encodeList[T any](v []T) ([]byte, error) {
+	if len(v) == 0 {
+		return []byte("[]"), nil
+	}
+	return json.Marshal(v)
+}
+
+// decodeList reads a JSON array; an empty one is nil.
+func decodeList[T any](b []byte) ([]T, error) {
+	var out []T
+	if err := json.Unmarshal(b, &out); err != nil {
+		return nil, err
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
 }
 
 // encodeCooldowns writes {"<key>": <expiry unix ms>}, live entries only.
