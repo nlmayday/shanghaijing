@@ -1,0 +1,23 @@
+// 物品名：配置表 item_templates.yaml 里每个 display_name_key 在客户端文案表里都有（物品名表 zh-CN-items.ts，随世界分包；背包拿不到名字就显示“未鉴定物品”）。
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { hasItemCopy as hasCopy, itemCopy as lookupCopy } from "./items";
+
+const yaml = readFileSync(fileURLToPath(new URL("../../../data/config/item/item_templates.yaml", import.meta.url)), "utf8");
+const keys = [...yaml.matchAll(/display_name_key:\s*(\S+)/gu)].map((m) => m[1] as string);
+
+describe("物品名文案", () => {
+  it("配置里有物品模板", () => {
+    expect(keys.length).toBeGreaterThan(10);
+  });
+
+  it("每个物品模板的名字键都有文案", () => {
+    expect(keys.filter((k) => !hasCopy(k))).toEqual([]);
+  });
+
+  it("分阶药品名带阶数（总指挥 2026-12-08：写成“一阶……”）", () => {
+    expect(lookupCopy("loc.item.item_hp_potion_t1.name")).toBe("一阶归血散");
+    expect(lookupCopy("loc.item.item_mp_potion_t5.name")).toBe("五阶回灵散");
+  });
+});
