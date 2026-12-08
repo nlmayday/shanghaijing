@@ -71,7 +71,7 @@ describe("进入世界", () => {
     const s = setup();
     s.run();
     await s.step();
-    expect(s.cases()).toEqual(["handshakeRequest", "enterWorldRequest"]);
+    expect(s.cases().filter((c) => c !== "heartbeat")).toEqual(["handshakeRequest", "enterWorldRequest"]);
     const req = s.server.received.find((e) => e.payload.case === "enterWorldRequest");
     expect(req?.payload.case === "enterWorldRequest" && req.payload.value.mapContentHash).toBe("cached-hash");
     expect(s.result()).toBeNull();

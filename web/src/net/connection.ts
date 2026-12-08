@@ -309,11 +309,15 @@ export function createConnection(deps: ConnectionDeps): Connection {
     watchdog = clock.setTimeout(() => fail(), params.disconnectTimeoutMs);
   };
 
+  const sendHeartbeat = (): void => {
+    const hb = create(HeartbeatSchema, { clientTimeUnixMs: BigInt(clock.now()) });
+    sendFrame({ case: "heartbeat", value: hb }, "", state.params?.maxFrameBytes ?? 0);
+  };
+
   const heartbeatLoop = (gen: number, intervalMs: number): void => {
     later(intervalMs, () => {
       if (gen !== generation || state.status !== "online") return;
-      const hb = create(HeartbeatSchema, { clientTimeUnixMs: BigInt(clock.now()) });
-      sendFrame({ case: "heartbeat", value: hb }, "", state.params?.maxFrameBytes ?? 0);
+      sendHeartbeat();
       heartbeatLoop(gen, intervalMs);
     });
   };
@@ -342,6 +346,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
     lastConnectionId = outcome.connectionId;
     setState({ status: "online", attempt: 0, params: outcome.params, connectionId: outcome.connectionId });
     armWatchdog();
+    // 握手后立刻测一次延迟（心跳是控制帧，只计入每秒消息总数），HUD 的“—”不用等满第一个间隔。
+    sendHeartbeat();
     heartbeatLoop(generation, outcome.params.heartbeatIntervalMs);
     flushPending();
   };

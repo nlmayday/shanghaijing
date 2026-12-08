@@ -169,17 +169,19 @@ describe("连接状态迁移", () => {
 });
 
 describe("心跳与断线判定", () => {
-  it("心跳间隔取握手下发值", async () => {
+  it("握手成功立刻发一次心跳测延迟（不等第一个间隔，总指挥 2026-12-08），之后按握手下发的间隔发", async () => {
     const { conn, server, step } = setup();
     conn.connect();
     await step();
     const count = () => server.received.filter((e) => e.payload.case === "heartbeat").length;
-    await step(SERVER.heartbeatIntervalMs - 1);
-    expect(count()).toBe(0);
-    await step(1);
     expect(count()).toBe(1);
+    expect(conn.getState().rttMs).toBeDefined();
+    await step(SERVER.heartbeatIntervalMs - 1);
+    expect(count()).toBe(1);
+    await step(1);
+    expect(count()).toBe(2);
     await step(SERVER.heartbeatIntervalMs * 3);
-    expect(count()).toBe(4);
+    expect(count()).toBe(5);
   });
 
   it("超过判定时长没有任何下行即视为断线；期间有下行则不断", async () => {
@@ -402,8 +404,8 @@ describe("请求与未知结果", () => {
     server.push(heartbeat());
     conn.send(worldCommand());
     const last = server.received[server.received.length - 1];
-    expect(last?.seq).toBe(2n);
-    expect(last?.ack).toBe(3n); // 握手响应 + 两次推送
+    expect(last?.seq).toBe(3n); // 握手、进图即发的心跳、命令
+    expect(last?.ack).toBe(4n); // 握手响应 + 心跳回包 + 两次推送
   });
 
   it("离线时发起的请求排队，上线后发出", async () => {
