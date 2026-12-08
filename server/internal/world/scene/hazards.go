@@ -16,10 +16,14 @@ import (
 // Slow zones (P2-A14; world/hazard_zones SLOW_ZONE, the map's slow_zones):
 // standing in one puts the hazard's slow effect on the entity as an
 // instance without expiry from the entity itself; leaving takes it off
-// (LEAVE_AREA). The slow status stacks by its dictionary rule (HIGHEST):
-// a skill slow and the zone's slow are never multiplied, the higher one
-// counts. While the entity stays and holds no slow at least as strong, the
-// zone's slow is put back (a stronger skill slow that replaced it ran out).
+// (LEAVE_AREA). The slow status stacks by its dictionary rule (HIGHEST),
+// one instance per source (ISS-273②, status/held.go): a skill slow and the
+// zone's slow are never multiplied, the higher one counts, and the other
+// is kept and takes over when the higher one ends; leaving the zone takes
+// only the zone's instance off, a skill slow keeps its own expiry. The
+// zone's source is the holder itself with the hazard's effect and no
+// skill. While the entity stays its zone instance is put back if anything
+// else removed it (a cleanse).
 
 // Hazard is one slow zone hazard: the effect it applies and whom it
 // applies to (applies_to).
@@ -82,7 +86,8 @@ func (s *Scene) hazardApplies(id string, e *entity.Entity) bool {
 	return h.Players
 }
 
-// keepHazard puts h's slow on e unless e holds a slow at least as strong.
+// keepHazard puts h's slow on e unless e holds the zone's instance
+// (effective or held).
 func (s *Scene) keepHazard(t zone.Tick, e *entity.Entity, h Hazard) {
 	if s.cfg.Skills == nil {
 		return
@@ -91,16 +96,24 @@ func (s *Scene) keepHazard(t zone.Tick, e *entity.Entity, h Hazard) {
 	if !ok || d.Status == "" {
 		return
 	}
-	mag := magnitude(d)
-	for i := range e.Combat.Effects {
-		if x := &e.Combat.Effects[i]; x.Status == d.Status && x.Value >= mag {
-			return
-		}
+	if hasZoneSlow(e.Combat.Effects, e.ID, d.ID) || hasZoneSlow(e.Combat.Held, e.ID, d.ID) {
+		return
 	}
-	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: e.ID, Stacks: 1, Value: mag, AppliedAt: t.At}
+	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: e.ID, Stacks: 1, Value: magnitude(d), AppliedAt: t.At}
 	if _, _, err := s.addInstance(e, inst); err != nil {
 		s.fight.errs++
 	}
+}
+
+// hasZoneSlow reports a zone instance of effect on holder among xs: from
+// the holder itself, without skill or expiry.
+func hasZoneSlow(xs []entity.Effect, holder entity.ID, effect string) bool {
+	for i := range xs {
+		if x := &xs[i]; x.Effect == effect && x.Source == holder && x.Skill == "" && x.ExpiresAt == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // leaveHazard takes the slow of the zone e stood in off e.
