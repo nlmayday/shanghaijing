@@ -696,10 +696,9 @@
   visibility: hidden;
 }
 
-/* 未开放：轻度去色、稍降亮度，图标仍清楚可辨。 */
+/* 未开放：保持图标原色，只降到约 70% 不透明度（总指挥 2026-12-08：去色加降亮度后又看不清）。 */
 .hud-sys[aria-disabled="true"] .hud-art {
-  filter: grayscale(0.5) brightness(0.85);
-  opacity: 0.85;
+  opacity: var(--c-sys-closed-alpha);
 }
 
 /* 月弧端饰（一侧图，另一侧镜像）：图到了就盖住 CSS 云纹。 */
