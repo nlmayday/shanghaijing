@@ -55,6 +55,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--c-success",
   "--c-surface",
   "--c-surface-raised",
+  "--c-sys-closed-alpha",
   "--c-tab",
   "--c-text",
   "--c-text-dim",
