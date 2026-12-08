@@ -47,7 +47,7 @@ properties:
   flat_value: {type: integer}
   max_hp_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
   # 每跳恢复最大 MP 的比例（万分比），用于回灵散这类按比例的持续回灵（02_requirements/24§3.1；ISS-263④）。
-  # 只配在带 duration_ms、tick_interval_ms 的 HEAL 行上（CFG-X-POTION-EFFECT 检查）。取整 floor，设计未写，待定（ISS-263 附注）。
+  # 只配在带 duration_ms、tick_interval_ms 的 HEAL 行上（CFG-X-POTION-EFFECT 检查）。取整按 ISS-266（总指挥裁决）：整瓶精确总量按跳累计 floor，见 rules/combat/potion.go。
   max_mp_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps, minimum: 1}
   pvp_self_effect_scale_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
 unevaluatedProperties: false
