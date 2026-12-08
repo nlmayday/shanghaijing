@@ -1,6 +1,7 @@
 // 本地移动预测与纠偏（P1-C06）。只预测自己的位移，不算任何权威结果。
 //
-// 位置是浮点毫米，对外取整。站立与穿越按烘焙边表判定（与服务端同一条规则）。
+// 位置是浮点毫米，对外取整。点地路径的站立与穿越按烘焙边表判定（与服务端同一条规则）；
+// 方向行走按服务端 world/move 的腿在微米整数上推进，贴墙滑用 rules/geom.Slide 的逐位移植（leg.ts、slide.ts）。
 // 服务端不逐帧确认位置，只在移动意图被拒或偏差过大时下发 PositionCorrection：
 //   - DRIFT 且偏差不超过阈值：位置立刻对齐权威，画面上的偏差在 smoothMs 内线性收敛；
 //   - 其余（超阈值，或被挡、预算、传送、位移技能等带原因的纠正）：直接回到权威位置。
@@ -8,7 +9,8 @@
 import { CorrectionReason } from "../../gen/shj/v1/world_pb";
 import type { PositionMm } from "../../state/world/types";
 import type { BakedMap } from "./bake-types";
-import { angleMdegOf, stepClear, unitOfAngle, walkDirection, type Pos } from "./step";
+import { advanceLeg, startLeg, type Leg } from "./leg";
+import { angleMdegOf, stepClear, type Pos } from "./step";
 import type { CorrectionInput, CorrectionRecord, MoveCommand, OutgoingMove, PredictConfig, PredictNotice, Predictor } from "./types";
 
 export interface PredictorDeps {
@@ -27,7 +29,7 @@ export interface PredictorDeps {
 
 type Mode =
   | { readonly kind: "idle" }
-  | { readonly kind: "direction"; readonly angleMdeg: number; readonly ux: number; readonly uy: number }
+  | { readonly kind: "direction"; readonly angleMdeg: number }
   /** waypoints 是本地要走的全部剩余路点；segLeft 是已提交给服务端的当前段里还没走到的点数。 */
   | { readonly kind: "path"; waypoints: PositionMm[]; segLeft: number };
 
@@ -43,7 +45,7 @@ const CANCELS_PATH: ReadonlySet<CorrectionReason> = new Set([
 ]);
 
 const MAX_PENDING = 64;
-const MS_PER_S = 1000;
+const UM_PER_MM = 1000;
 
 const mm = (p: Pos): PositionMm => ({ xMm: Math.round(p.x), yMm: Math.round(p.y) });
 
@@ -69,6 +71,11 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   let offset: Pos = { x: 0, y: 0 };
   let offsetAt = 0;
   let log: readonly CorrectionRecord[] = [];
+  /**
+   * 方向行走的腿（与服务端 world/move 同一模型）及它最后给出的位置对象。位置被别处改过（纠正、重置、点地路径）、
+   * 方向变了或上一步被完全挡住，就在当前位置取整到毫米处起新腿，和服务端收到新方向意图时一样。
+   */
+  let leg: { readonly angleMdeg: number; readonly leg: Leg; readonly at: Pos } | null = null;
 
   const emit = (build: (seq: number) => OutgoingMove, nowMs: number): void => {
     seq = (seq + 1) >>> 0;
@@ -116,6 +123,15 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   const moveTo = (to: Pos): void => {
     if (to.x !== pos.x || to.y !== pos.y) facing = angleMdegOf(to.x - pos.x, to.y - pos.y);
     pos = to;
+  };
+
+  const walkDirection = (angleMdeg: number, dtMs: number): void => {
+    const cur = leg !== null && leg.angleMdeg === angleMdeg && leg.at === pos ? leg.leg : startLeg({ x: Math.round(pos.x), y: Math.round(pos.y) }, angleMdeg);
+    const adv = Math.round(speed * Math.min(dtMs, config.maxStepMs)); // 毫米/秒 × 毫秒 = 微米
+    const step = advanceLeg(map, cur, adv);
+    const to: Pos = { x: step.posUM.x / UM_PER_MM, y: step.posUM.y / UM_PER_MM };
+    moveTo(to);
+    leg = step.leg === null ? null : { angleMdeg, leg: step.leg, at: pos };
   };
 
   const followPath = (m: Extract<Mode, { kind: "path" }>, dist: number, nowMs: number): void => {
@@ -202,8 +218,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
         if (command.dx === 0 && command.dy === 0) return;
         const angleMdeg = angleMdegOf(command.dx, command.dy);
         if (mode.kind === "direction" && mode.angleMdeg === angleMdeg) return;
-        const u = unitOfAngle(angleMdeg);
-        mode = { kind: "direction", angleMdeg, ux: u.x, uy: u.y };
+        mode = { kind: "direction", angleMdeg };
       } else {
         if (command.waypoints.length === 0) return;
         mode = { kind: "path", waypoints: [...command.waypoints], segLeft: 0 };
@@ -218,16 +233,15 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     tick(dtMs, nowMs) {
       flush(nowMs);
       if (locked || speed <= 0) return;
-      const dist = (speed * Math.min(dtMs, config.maxStepMs)) / MS_PER_S;
       if (mode.kind === "idle") {
-        if (coast !== null) moveTo(walkDirection(map, pos, coast.ux, coast.uy, dist));
+        if (coast !== null) walkDirection(coast.angleMdeg, dtMs);
         return;
       }
       if (mode.kind === "path") {
-        followPath(mode, dist, nowMs);
+        followPath(mode, (speed * Math.min(dtMs, config.maxStepMs)) / UM_PER_MM, nowMs);
         return;
       }
-      moveTo(walkDirection(map, pos, mode.ux, mode.uy, dist));
+      walkDirection(mode.angleMdeg, dtMs);
       if (reportDue(nowMs)) sendMode(nowMs);
     },
     onCorrection(c, nowMs) {

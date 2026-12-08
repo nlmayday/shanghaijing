@@ -151,6 +151,35 @@ describe("与服务端相同的阻挡", () => {
   });
 });
 
+describe("方向行走与服务端逐位一致（world/move 的腿与 rules/geom.Slide）", () => {
+  it("斜向（3,1）走 1 秒：每帧 225000 微米，位置与服务端同法取整，精确到毫米", () => {
+    // 服务端：角度 18435 千分度，腿上 4500000 微米 = (4269074, 1423029) 微米（Go 代码算出）。
+    const { p, run, now } = setup({ xMm: 1000, yMm: 1000 });
+    p.apply({ kind: "direction", dx: 3, dy: 1 }, 0);
+    run(1000);
+    expect(p.view(now()).position).toEqual({ xMm: 5269, yMm: 2423 });
+  });
+
+  it("正撞墙：停在保护带外（接触时间向下取整，7998.499 毫米，显示 7998）", () => {
+    const { p, run, now } = setup();
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
+    run(3000);
+    expect(p.view(now()).position).toEqual({ xMm: 7998, yMm: 7000 });
+  });
+
+  it("朝西撞 45° 斜墙（blk_rock 斜边 x+y=30000）：沿墙投影往西北滑，不再按轴停住", () => {
+    // 旧规则（按轴滑）：只剩 y 分量为 0，原地不动。新规则：余下位移投影到墙上，沿墙向西北走。
+    const { p, run, now } = setup({ xMm: 19000, yMm: 13000 });
+    p.apply({ kind: "direction", dx: -1, dy: 0 }, 0);
+    run(1000);
+    const v = p.view(now()).position;
+    // 约 0.44 秒走到墙（x≈17002），余下 0.56 秒沿墙每轴 2250 毫米/秒：约 (15750, 14250)。
+    expect(v.yMm).toBeGreaterThan(14000);
+    expect(v.xMm).toBeLessThan(16000);
+    expect(v.xMm + v.yMm).toBeGreaterThanOrEqual(30001);
+  });
+});
+
 describe("前摇与动作锁定", () => {
   it("锁定期间不预测移动也不发意图，解锁后继续", () => {
     const { p, sent, run, now } = setup();
