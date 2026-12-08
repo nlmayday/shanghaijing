@@ -220,6 +220,16 @@
   white-space: nowrap;
 }
 
+/* 回位中：小标签（文字本身就是标识，不只靠颜色）。 */
+.hud-target__returning {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+
 /* 状态图标：深色底板 */
 .hud-status-row {
   display: flex;

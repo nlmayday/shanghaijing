@@ -61,7 +61,7 @@ describe("视图比较（避免无变化时重渲染）", () => {
     ...EMPTY_HUD_VIEW,
     phase: "ready",
     dots: [{ x: 1, y: 2, kind: "monster" }],
-    target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 5, hpMax: 9, shield: 0, distanceM: 3.2, statuses: [{ statusId: "flaw", stacks: 1 }], rank: null },
+    target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 5, hpMax: 9, shield: 0, distanceM: 3.2, statuses: [{ statusId: "flaw", stacks: 1 }], rank: null, returning: false },
   };
   const copy = (): HudView => JSON.parse(JSON.stringify(base)) as HudView;
 

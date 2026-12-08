@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
-import { EntityAppearanceSchema, MonsterRank, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
+import { EntityAppearanceSchema, EntityFlag, MonsterRank, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
 import { snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
@@ -250,7 +250,13 @@ describe("readHudView：目标框", () => {
       distanceM: 5,
       statuses: [{ statusId: "flaw", stacks: 2 }],
       rank: null,
+      returning: false,
     });
+  });
+
+  it("怪物回位中（EntityFlag.RETURNING）：目标框标“回位中”", () => {
+    const state = world([create(EntityAppearanceSchema, { ...entity(7n, 8000, 10000), flags: [EntityFlag.RETURNING] })]);
+    expect(readHudView(state, 7n, AT, "ok").target?.returning).toBe(true);
   });
 
   it("怪物层级取服务端下发的 rank（DEC-2026-124③）：三种普通归为“普通”，玩家与木桩没有层级", () => {

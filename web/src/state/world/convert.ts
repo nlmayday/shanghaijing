@@ -3,7 +3,7 @@ import type { EntityMove } from "../../gen/shj/v1/world_pb";
 import type { EntityAppearance, SelfState, WorldSnapshot } from "../../gen/shj/v1/world_pb";
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import { MoveState } from "../../gen/shj/v1/world_pb";
+import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import type { PoseSample } from "./interpolation";
 import type { PositionMm, SelfStatus, WorldEntity, WorldState } from "./types";
 
@@ -35,7 +35,8 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     shieldTotal: Number(a.shieldTotal),
     effects: a.effects,
     casting: a.casting ?? null,
-    inSafeZone: a.inSafeZone,
+    inSafeZone: a.inSafeZone || a.flags.includes(EntityFlag.IN_SAFE_ZONE),
+    returning: a.flags.includes(EntityFlag.RETURNING),
     rank: a.rank,
   };
 }
