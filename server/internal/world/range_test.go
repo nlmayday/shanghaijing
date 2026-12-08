@@ -345,7 +345,11 @@ func TestRangeLeaveRules(t *testing.T) {
 	h := newRangeHarness(t)
 	ra := h.mustRange(gmA)
 	var hp0 int64
-	h.onLoop(char, func(zone.Tick) { hp0 = h.player().Combat.HP })
+	h.onLoop(char, func(tk zone.Tick) {
+		p := h.player()
+		p.Combat.LastCombat = tk.At // just fought: no HP regen pulse moves hp0 (ISS-258)
+		hp0 = p.Combat.HP
+	})
 	if _, err := h.teleport(gmA, char, ra, inRng); err != nil {
 		t.Fatal(err)
 	}
