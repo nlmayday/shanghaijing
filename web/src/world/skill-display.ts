@@ -10,6 +10,8 @@ export interface SkillDisplay {
   readonly nameKey: string;
   readonly aimKind: SkillAimKind;
   readonly shape: SkillShape;
+  /** 攻击技能（安全区内禁用）：与服务端施放校验同一口径，命中形状不为 NONE 或指定目标。 */
+  readonly offensive: boolean;
   /** 施放距离（米），照服务端下发值（DEC-2026-131：0 不再表示未知）；没有该技能的数据时为无穷大。 */
   readonly rangeM: number;
   readonly cost: number;
@@ -65,6 +67,7 @@ export function displayFromProto(d: ProtoSkillDisplay): SkillDisplay {
     nameKey: d.nameKey,
     aimKind: aimOf(d.aimKind),
     shape: shapeOf(d),
+    offensive: d.shape !== ShapeKind.NONE || d.aimKind === ProtoAimKind.TARGET,
     rangeM: d.rangeMm / MM_PER_M,
     cost: Number(d.cost),
     resourceId: d.resourceId,
@@ -81,7 +84,7 @@ export function displayFromProto(d: ProtoSkillDisplay): SkillDisplay {
 
 /** 服务端没下发该技能的数据：按单体处理，不限距离、耗费为 0（不提示），由服务端判定。 */
 function unknownDisplay(skillId: string): SkillDisplay {
-  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "", baseCooldownMs: 0, known: false, descriptionKey: "", damageType: "", windupMs: 0, effectSummaryKey: "", damageMin: 0, damageMax: 0 };
+  return { skillId, nameKey: "", aimKind: "target", shape: { kind: "single" }, offensive: true, rangeM: Number.POSITIVE_INFINITY, cost: 0, resourceId: "", baseCooldownMs: 0, known: false, descriptionKey: "", damageType: "", windupMs: 0, effectSummaryKey: "", damageMin: 0, damageMax: 0 };
 }
 
 /** 从自身状态取一个技能的显示数据。 */

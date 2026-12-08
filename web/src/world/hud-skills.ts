@@ -57,6 +57,7 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
     resourceShort: d.cost > 0 && resourceOf(self, d.resourceId) < d.cost,
     noTarget: needsTarget && target === undefined,
     outOfRange: needsTarget && target !== undefined && distM > d.rangeM,
+    offensive: d.offensive,
     tip: tipOf(d),
   };
 }

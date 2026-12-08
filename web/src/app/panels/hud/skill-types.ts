@@ -56,6 +56,8 @@ export interface HudSkill {
   readonly noTarget: boolean;
   /** 目标超出施放距离（提示用，最终由服务端判定）。 */
   readonly outOfRange: boolean;
+  /** 攻击技能（服务端口径），安全区内禁用。 */
+  readonly offensive: boolean;
   readonly tip: SkillTipInfo;
 }
 
@@ -88,7 +90,8 @@ export type SkillKeyKind =
   | "action-locked"
   | "locked"
   | "net-locked"
-  | "dead";
+  | "dead"
+  | "safe-zone";
 
 export interface SkillKeyState {
   readonly kind: SkillKeyKind;

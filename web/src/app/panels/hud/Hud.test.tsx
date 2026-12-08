@@ -797,7 +797,7 @@ const SKILL: HudSkill = {
   cooldownTotalMs: 5000,
   resourceShort: false,
   noTarget: false,
-  outOfRange: false,
+  outOfRange: false, offensive: true,
   baseCooldownMs: 5000,
 };
 const WITH_SKILLS: HudView = { ...READY, skillBar: { ...EMPTY_SKILL_BAR, skills: [{ ...SKILL, skillId: "qmj_a0", slot: "basic", name: "御剑普攻", aimKind: "target" }, SKILL] } };
@@ -810,6 +810,20 @@ describe("UI-HUD-003 技能区接入 HUD", () => {
     // 没装配的门派位显示锁定空槽（P1 界面打磨），不是不显示；药品与神通位仍没有。
     expect(within(screen.getByTestId("hud-slot-skill-2")).getByTestId("skill-slot-empty-s2")).toBeTruthy();
     expect(screen.queryByTestId(/^hud-slot-(potion|soul)/u)).toBeNull();
+  });
+
+  it("安全区内攻击技能键禁用并显示“安全区”原因，非攻击技能照常可用；离开安全区恢复", () => {
+    const buff = { ...SKILL, skillId: "qmj_b1", slot: "s2" as const, name: "护体", aimKind: "self" as const, offensive: false };
+    const view: HudView = { ...WITH_SKILLS, skillBar: { ...WITH_SKILLS.skillBar, skills: [...WITH_SKILLS.skillBar.skills, buff] } };
+    const h = show({ ...view, self: { ...view.self!, inSafeZone: true } });
+    expect(screen.getByTestId("skill-key-qmj_a1").getAttribute("data-state")).toBe("safe-zone");
+    expect(screen.getByTestId("skill-key-qmj_b1").getAttribute("data-state")).toBe("ready");
+    fireEvent.click(screen.getByTestId("skill-key-qmj_a1"), { detail: 0 });
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.safe_zone"));
+    expect(h.props.onCast).not.toHaveBeenCalled();
+    h.set(view);
+    h.tick(100);
+    expect(screen.getByTestId("skill-key-qmj_a1").getAttribute("data-state")).toBe("ready");
   });
 
   it("重连中所有技能键禁用并说明原因；重连成功后恢复，不再显示禁用原因", () => {
@@ -870,7 +884,7 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     cooldownTotalMs: 0,
     resourceShort: false,
     noTarget: false,
-    outOfRange: false,
+    outOfRange: false, offensive: true,
     baseCooldownMs: 0,
   });
   const SKILLED: HudView = { ...READY, target: TARGET, skillBar: { ...EMPTY_SKILL_BAR, skills: [key("a0", "basic"), key("a1", "s1")] } };

@@ -19,6 +19,8 @@ export interface SkillBarProps {
   readonly phase: HudPhase;
   readonly net: NetLevel;
   readonly alive: boolean;
+  /** 自己在安全区内：攻击技能键禁用并显示“安全区”原因。 */
+  readonly inSafeZone?: boolean;
   readonly icon: HudIconRenderer;
   readonly onCast: (cast: SkillCast) => void;
   readonly onAim: (preview: AimPreview | null) => void;
@@ -150,12 +152,12 @@ function ExtraSlot({ keyName, reason, onBlocked }: { readonly keyName: string; r
 
 // UI-HUD-003 技能区：普攻键加 1–8 号技能位，以及 DEC-2026-167 双排 20 格里其余暂未开放的格（只显示键名与锁，不绑定按键）。
 // 键的状态来自 skillKeyState；冷却倒计时来自服务端到期时刻换成的剩余毫秒，这里不算冷却。
-export function SkillBar({ bar, phase, net, alive, icon, onCast, onAim, show: visible = SHOW_ALL }: SkillBarProps): ReactElement {
+export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onCast, onAim, show: visible = SHOW_ALL }: SkillBarProps): ReactElement {
   const { reason, show } = useReason(bar.failure);
   const [drag, setDrag] = useState<DragPhase | "idle">("idle");
   const cancelEl = useRef<HTMLDivElement>(null);
   const cancelRect = useCallback((): DOMRect | null => cancelEl.current?.getBoundingClientRect() ?? null, []);
-  const ctx = { net, casting: bar.casting, pendingSkillId: bar.pendingSkillId, alive };
+  const ctx = { net, casting: bar.casting, pendingSkillId: bar.pendingSkillId, alive, inSafeZone };
 
   const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills));
   const keys = shown.map((skill) => (
