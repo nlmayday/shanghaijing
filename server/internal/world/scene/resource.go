@@ -18,6 +18,7 @@ func (s *Scene) resourceSync(t zone.Tick) {
 	hpMax, _ := attr.StatHPMax.Index()
 	for _, e := range s.ents.All() {
 		s.observedHP(t, e, hpMax)
+		s.observedFlags(t, e)
 		if e.Kind != entity.Player {
 			continue
 		}
@@ -35,6 +36,24 @@ func (s *Scene) resourceSync(t zone.Tick) {
 			ResourceSync: &pb.ResourceSync{EntityId: uint64(e.ID), Hp: c.HP, HpMax: e.Stats.Values[hpMax],
 				Mp: c.MP, MpMax: max, ShieldTotal: shield}}}})
 	}
+}
+
+// observedFlags tells everyone who sees e (and e itself) its state flags
+// when they changed (EntityFlagsChanged, ISS-179): stepping into or out of
+// a safe zone, a monster starting or ending its walk home. The first look
+// only records what the appearance carried.
+func (s *Scene) observedFlags(t zone.Tick, e *entity.Entity) {
+	b := wsync.FlagBits(e, s.InSafeZone(e.Move.Pos()))
+	if e.FlagsSynced && e.SyncedFlags == b {
+		return
+	}
+	first := !e.FlagsSynced
+	e.SyncedFlags, e.FlagsSynced = b, true
+	if first {
+		return
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_EntityFlagsChanged{
+		EntityFlagsChanged: &pb.EntityFlagsChanged{EntityId: uint64(e.ID), Flags: wsync.FlagList(b)}}}})
 }
 
 // observedHP tells everyone who sees e its HP when it changed without a

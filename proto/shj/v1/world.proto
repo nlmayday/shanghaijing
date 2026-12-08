@@ -299,6 +299,9 @@ enum EntityFlag {
   // 怪物脱战回位中：可被选为目标，命中照常播放但不结算（不扣血、不加仇恨、不挂效果，10 §4、ISS-179）。
   // 客户端显示“回位”飘字、血条变灰、对其出招显示“免疫”。
   ENTITY_FLAG_RETURNING = 1;
+  // 站在安全区内（判定同施放校验；与 EntityAppearance.in_safe_zone、SelfState.in_safe_zone 一致）。
+  // 进出安全区时随 EntityFlagsChanged 发给可见者和本人（P2-C14 安全区显示）。
+  ENTITY_FLAG_IN_SAFE_ZONE = 2;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：可见实体的状态位集合变化的 tick 广播给可见者（ISS-179）。

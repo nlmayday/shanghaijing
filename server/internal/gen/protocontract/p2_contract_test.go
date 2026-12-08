@@ -232,6 +232,10 @@ func TestEntityFlagReturning(t *testing.T) {
 	if v := ed.Values().ByName("ENTITY_FLAG_RETURNING"); v == nil || v.Number() != 1 {
 		t.Errorf("ENTITY_FLAG_RETURNING = %v, want 1", v)
 	}
+	// 合同变更（P2-C14 安全区显示）：只增不改。
+	if v := ed.Values().ByName("ENTITY_FLAG_IN_SAFE_ZONE"); v == nil || v.Number() != 2 {
+		t.Errorf("ENTITY_FLAG_IN_SAFE_ZONE = %v, want 2", v)
+	}
 }
 
 // DEC-2026-151①, P2-B17: the test-account reason has its own code, distinct
