@@ -53,6 +53,33 @@ func TestLockUnlockAndCooldown(t *testing.T) {
 	}
 }
 
+// 堆叠也能锁定（15§6.2 锁定覆盖背包物品，item_location.lock_state 按实例 ID，堆叠与装备同一 ID
+// 空间）：结果视图的 StackView.locked 为真；拆出的新堆叠保持锁定；锁定状态不同的两堆不能合并
+// （否则锁定的数量合进未锁定的堆后就能丢弃），回 BAG_STACK_MISMATCH。
+func TestStackLockCarries(t *testing.T) {
+	v := newEnv(t)
+	v.stack(t, 1001, bag, "BAG", 0, "mat_a", 5)
+	v.stack(t, 1002, bag, "BAG", 1, "mat_a", 5)
+	rep := v.run(t, lockCmd("l1", 1001, true))
+	wantResult(t, rep, ok, none)
+	locked := map[string]bool{}
+	for _, s := range rep.Result.GetViews().GetStacks() {
+		locked[s.GetStackId()] = s.GetLocked()
+	}
+	if !locked["1001"] || locked["1002"] {
+		t.Errorf("view locks %v, want 1001 locked and 1002 not", locked)
+	}
+	wantResult(t, v.run(t, split("s1", 1001, 2, 5)), ok, none)
+	if v.int(t, `SELECT count(*) FROM items WHERE container_id = $1 AND slot = 5 AND locked`, bag) != 1 {
+		t.Error("the stack split off a locked stack is not locked")
+	}
+	wantResult(t, v.run(t, merge("m1", 1001, 1002)), reject, pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH)
+	wantResult(t, v.run(t, merge("m2", 1002, 1001)), reject, pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH)
+	if v.int(t, `SELECT amount FROM items WHERE item_id = 1001`) != 3 || v.int(t, `SELECT amount FROM items WHERE item_id = 1002`) != 5 {
+		t.Error("a refused merge changed amounts")
+	}
+}
+
 // 丢弃：只能逐件提交（多个目标参数非法）；堆叠按数量丢弃，余量留在原格，数量 0 丢整件；
 // 任务物不能丢弃；别人的物品找不到；每次丢弃写 DESTROYED 账本。
 func TestItemDiscard(t *testing.T) {

@@ -391,6 +391,11 @@ message StackView {
   StackCategory category = 13;
   // 不能存入仓库的原因，同 ItemInstanceView.store_blocks（P2-S07c，ISS-228）。
   repeated StoreBlock store_blocks = 14;
+  // 境界阶数（item_templates.realm_tier，1–5）；不分阶的物品为 0。背包据此显示阶数角标。
+  int32 realm_tier = 15;
+  // 是否已锁定（15 §6.2：锁定覆盖背包里的物品，堆叠同实例）。锁定的堆叠不能丢弃、
+  // 进账号仓库，拆出的新堆叠保持锁定。
+  bool locked = 16;
 }
 
 // 一个钱包。

@@ -203,7 +203,7 @@ func (it *itemRow) place(c *pb.ContainerView, v *pb.AssetViewSync) error {
 	loc := pb.ItemLocation(pb.ItemLocation_value["ITEM_LOCATION_"+it.location])
 	if it.kind == "STACK" {
 		st := &pb.StackView{StackId: id, TemplateId: it.template, Amount: it.amount, Binding: binding, SourceClass: source,
-			Version: uint64(it.version), Location: loc, TestMarked: it.testMarked}
+			Version: uint64(it.version), Location: loc, TestMarked: it.testMarked, Locked: it.locked}
 		if it.expires != nil {
 			st.ExpiresAtUnixMs = it.expires.UnixMilli()
 		}
