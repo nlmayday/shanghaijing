@@ -264,15 +264,15 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00018 | `00018_asset_requests_gm_grant.sql` | `asset_requests`、`account_asset_requests` 的 `operation` 加 `GM_GRANT` | P2-S06 | 已落地（§8.4） |
 | 00019 | `00019_character_world_state_statuses.sql` | `character_world_state` 加 `statuses`、`shields` | B 线（P2-A01、P2-A14 他方请求） | 已落地（§5.6） |
 | 00020 | `00020_character_relocations.sql` | `character_relocations`、`character_map_arrivals` | B 线（P2-S04 位置类事务，P2-A14 他方请求） | 已落地（§8.13） |
-| 00021 | `00021_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
-| 00022 | `00022_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
-| 00023 | `00023_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
-| 00024 | `00024_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
-| 00025 | `00025_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00026 | `00026_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
-| 00027 | `00027_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
-| 00028 | `00028_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
-| 00029 | `00029_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
+| 00021 | `00021_landmark_discoveries.sql` | `landmark_discoveries` | B 线（P2-A15 他方请求，先于 P2-B12 落地） | 已落地（§8.14） |
+| 00022 | `00022_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
+| 00023 | `00023_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
+| 00024 | `00024_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
+| 00025 | `00025_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
+| 00026 | `00026_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00027 | `00027_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
+| 00028 | `00028_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
+| 00029 | `00029_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
 | 00030 | `00030_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
 | 00031 | `00031_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
 | 00032 | `00032_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
@@ -282,6 +282,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00036 | `00036_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
+
+顺延记录：`landmark_discoveries` 原排 00029，随 P2-A15 他方请求提前落地为 00021；原 00021–00028 的八个草案（`ground_drops` 至 `buyback_entries`）各顺延一号为 00022–00029，00030 起不变。§8.11 的编号列已同步。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -492,6 +494,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 主键 `(character_id, landmark_id)`（重复激活不重复写）；`discovered_at`；`request_id`、`root_event_id`。
 
+落地（P2-A15 他方请求，00021）与草案的差别见 §8.14。
+
 #### 8.10.12 `quest_instances`（P2-B13）
 
 `quest_instance_id bigint PK`；`character_id REFERENCES characters`；`quest_id text`；`state CHECK IN ('HIDDEN','TRIGGERABLE','AVAILABLE','ACTIVE','COMPLETABLE','REWARDING','COMPLETED','FAILED','TERMINATED','ABANDONED','MIGRATION_REQUIRED','CLOSED_COMPENSATED')`（技术合同§10）；`quest_version`、`objective_version`、`reward_version text NOT NULL`（接取时固化）；`attempt smallint NOT NULL`；**部分唯一 `(character_id, quest_id) WHERE state IN ('ACTIVE','COMPLETABLE','REWARDING','MIGRATION_REQUIRED')`**（同一任务同一角色只有一个进行中的实例）；唯一 `(character_id, quest_id, attempt)`；`accepted_at`、`completed_at`；`version bigint`。
@@ -528,17 +532,17 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 一格一件 | `items (container_id, slot)`、`(container_id, equip_slot)` | 是 |
 | 一件地面掉落、一条回购各一个实例 | `items (location, location_ref_id) WHERE location IN ('GROUND','NPC_BUYBACK_ESCROW')` | 是 |
 | 余额不为负 | `wallets.balance >= 0`、分录 `balance_before/after >= 0` | 是（00011、00012） |
-| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00024 |
+| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00025 |
 | 同一 `request_id` 一条结果 | `asset_requests (character_id, request_id, sub_key)`；账号级 `account_asset_requests (account_id, request_id, sub_key)` | 是（00008、00016） |
 | 补偿分录带工单与审计 | `wallet_entries_compensation_audit` | 是（00017） |
 | 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
-| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00021、00022 |
+| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00022、00023 |
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00030 |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00031 |
 | 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00032 |
-| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00028 |
-| 界碑只发现一次 | `landmark_discoveries` 主键 | 00029 |
+| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00029 |
+| 界碑只发现一次；同一请求只对应一个界碑 | `landmark_discoveries` 主键、`(character_id, request_id)` | 是（00021） |
 | 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |
 
 ### 8.12 绝对到期时间戳列
@@ -574,4 +578,17 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 6. 插入 `character_relocations` 行。
 
 与世界存档的先后（ISS-273③ 待设计裁决，现按最保守的口径）：位置事务只改地图与落点、不推进 `snapshot_at`，世界存档仍是最后写入者。交接成功时世界随后的存档（快照时刻更新）覆盖整行，与事务一致；事务提交后角色死亡或加入目的图失败被放回源图时，世界下一次存档把源图写回。两次写之间崩溃，库里是目的图落点，等于“事务已提交、交接未执行”，重登进目的图。事务前取样、事务后才写到的旧周期快照可能把地图暂时写回源图，下一次存档纠正；这段时间崩溃回退到源图，属于“崩溃回退到最近快照”。
+
+### 8.14 界碑激活（00021，P2-A15 他方请求）
+
+实现 `world/port.WaystoneActivator`，代码 `persist/landmarkdb`，在 `cmd/shj-gameserver` 装配进 `world.Deps.Waystones`。世界按 `waystone:<角色>:<landmark_id>` 构造请求 ID（同一角色同一界碑永远同一请求），在地图循环外带超时调用；失败时世界只记日志，下次走进去重试。
+
+`landmark_discoveries`：主键 `(character_id, landmark_id)`；唯一 `(character_id, request_id)`；`map_id`、`discovered_at`（`platform/clock`）、`request_id`、`root_event_id`。只追加。与草案 §8.10.11 的差别：加列 `map_id`（激活时所在地图，审计用）与唯一 `(character_id, request_id)`；界碑激活不由别的事件引起，`root_event_id` 写本次的 `request_id`。
+
+一次 `ActivateWaystone` 一个事务：
+
+1. 已有 `(character_id, request_id)` 行：界碑相同则返回首次结果（`FirstActivation = true`），不再写；界碑不同回 `REQUEST_ID_REUSED`。
+2. 插入 `(character_id, landmark_id)`，`ON CONFLICT DO NOTHING`：新插入即 `FirstActivation`；冲突时再读一次第 1 步（并发重放的胜者已提交，返回它的结果），仍没有本请求的行（界碑由别的请求激活过）则 `FirstActivation = false`、不写。角色不存在回 `CHARACTER_NOT_FOUND`。
+
+领域事件：`06_data/03` 没有界碑激活事件，`telemetry/events.yaml` 也未登记，本实现不发事件；口径定下后在提交之后发。传送扣费（P2-B12）读本表判定 `TELEPORT_NOT_DISCOVERED`。
 
