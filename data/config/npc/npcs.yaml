@@ -15,9 +15,9 @@ defaults:
   tags: []
   change_id: CHG-P2-D06
 rows:
-- {id: npc_qh_01, display_name_key: loc.npc.npc_qh_01.name, npc_id: npc_qh_01, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_01_stand, faction: NEUTRAL, service_ids: [svc_qh_01_quest], risk_state: SAFE, visual_id: CHR_NPC_QH01_BUST_V001}
-- {id: npc_qh_02, display_name_key: loc.npc.npc_qh_02.name, npc_id: npc_qh_02, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_02_stand, faction: NEUTRAL, service_ids: [svc_qh_02_soul_repair], risk_state: SAFE, visual_id: CHR_NPC_QH02_BUST_V001}
-- {id: npc_qh_03, display_name_key: loc.npc.npc_qh_03.name, npc_id: npc_qh_03, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_03_stand, faction: NEUTRAL, service_ids: [svc_qh_03_shop], risk_state: SAFE, visual_id: CHR_NPC_QH03_BUST_V001}
-- {id: npc_qh_05, display_name_key: loc.npc.npc_qh_05.name, npc_id: npc_qh_05, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_05_stand, faction: NEUTRAL, service_ids: [svc_qh_05_quest, svc_qh_05_transport], risk_state: SAFE, visual_id: CHR_NPC_QH05_BUST_V001}
-- {id: npc_qh_06, display_name_key: loc.npc.npc_qh_06.name, npc_id: npc_qh_06, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_06_stand, faction: NEUTRAL, service_ids: [svc_qh_06_warehouse, svc_qh_06_market, svc_qh_06_buyback], risk_state: SAFE, visual_id: CHR_NPC_QH06_BUST_V001}
-- {id: npc_qh_07, display_name_key: loc.npc.npc_qh_07.name, npc_id: npc_qh_07, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_07_stand, faction: NEUTRAL, service_ids: [svc_qh_07_forge, svc_qh_07_shop], risk_state: SAFE, visual_id: CHR_NPC_QH07_BUST_V001}
+- {id: npc_qh_01, display_name_key: loc.npc.qh_01.name, npc_id: npc_qh_01, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_01_stand, faction: NEUTRAL, service_ids: [svc_qh_01_quest], risk_state: SAFE, visual_id: CHR_NPC_QH01_BUST_V001}
+- {id: npc_qh_02, display_name_key: loc.npc.qh_02.name, npc_id: npc_qh_02, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_02_stand, faction: NEUTRAL, service_ids: [svc_qh_02_soul_repair], risk_state: SAFE, visual_id: CHR_NPC_QH02_BUST_V001}
+- {id: npc_qh_03, display_name_key: loc.npc.qh_03.name, npc_id: npc_qh_03, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_03_stand, faction: NEUTRAL, service_ids: [svc_qh_03_shop], risk_state: SAFE, visual_id: CHR_NPC_QH03_BUST_V001}
+- {id: npc_qh_05, display_name_key: loc.npc.qh_05.name, npc_id: npc_qh_05, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_05_stand, faction: NEUTRAL, service_ids: [svc_qh_05_quest, svc_qh_05_transport], risk_state: SAFE, visual_id: CHR_NPC_QH05_BUST_V001}
+- {id: npc_qh_06, display_name_key: loc.npc.qh_06.name, npc_id: npc_qh_06, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_06_stand, faction: NEUTRAL, service_ids: [svc_qh_06_warehouse, svc_qh_06_market, svc_qh_06_buyback], risk_state: SAFE, visual_id: CHR_NPC_QH06_BUST_V001}
+- {id: npc_qh_07, display_name_key: loc.npc.qh_07.name, npc_id: npc_qh_07, region: qingqiu, map_id: w01, stand_marker_id: npc_qh_07_stand, faction: NEUTRAL, service_ids: [svc_qh_07_forge, svc_qh_07_shop], risk_state: SAFE, visual_id: CHR_NPC_QH07_BUST_V001}
