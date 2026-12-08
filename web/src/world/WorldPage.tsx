@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { IDLE_LINK, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
+import { IDLE_LINK, type HudMapMark, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
+import { minimapMarksOf } from "../app/panels/map/bake-map-view";
 import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { cssNumbers } from "../ui/css-vars";
@@ -79,6 +80,8 @@ interface HudWiring {
   readonly read: () => HudView;
   readonly map: HudMapShape;
   readonly bake: BakedMap;
+  /** 小地图的地点标记（营地、区域出口），取当前地图的烘焙数据。 */
+  readonly marks: readonly HudMapMark[];
   readonly respawn: () => void;
   readonly retryNet: () => void;
   /** 聊天框的本地消息（服务端事件整理成的系统与战斗消息）。 */
@@ -288,6 +291,7 @@ export default function WorldPage(): ReactElement {
           chat,
           map: mapShapeOf(bake, __SHJ_DEV_PAGES__),
           bake,
+          marks: minimapMarksOf(bake),
           read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
@@ -378,6 +382,7 @@ export default function WorldPage(): ReactElement {
             read={hud.read}
             subscribe={subscribeHud}
             map={hud.map}
+            mapMarks={hud.marks}
             renderIcon={renderHudIcon}
             onCycleTarget={() => sessionRef.current?.cycleTarget()}
             onCast={(cast) => sessionRef.current?.castSkill(cast)}
