@@ -11,7 +11,7 @@ import type { NpcInteraction, NpcPhase } from "./npc-interaction";
 import { useNpcFlow } from "./use-npc-flow";
 
 const NPC = 42n;
-const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true };
 const entry = (init: MessageInitShape<typeof NpcServiceEntrySchema>) => create(NpcServiceEntrySchema, { open: true, ...init });
 const menuPhase = (...services: ReturnType<typeof entry>[]): NpcPhase => ({ kind: "menu", npcId: NPC, menu: create(NpcServiceMenuSchema, { npcEntityId: NPC, npcId: "npc_fx_merchant", services }) });
 

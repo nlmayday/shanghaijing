@@ -12,8 +12,8 @@ import type { AssetWindowFlags } from "../asset-windows";
 import { clientSupports, npcWindowsStale, routeService, type NpcWindowRequest } from "./npc-route";
 
 const NPC = 42n;
-const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false };
-const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true };
+const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true };
 
 const entry = (init: MessageInitShape<typeof NpcServiceEntrySchema>) => create(NpcServiceEntrySchema, { open: true, ...init });
 const menuOf = (...services: ReturnType<typeof entry>[]) => create(NpcServiceMenuSchema, { npcEntityId: NPC, npcId: "npc_fx_merchant", services });
@@ -32,12 +32,14 @@ describe("客户端能打开哪些服务（按资产窗口开关）", () => {
     expect([NpcServiceType.WAREHOUSE, NpcServiceType.SHOP, NpcServiceType.BUYBACK].map(can)).toEqual([false, false, false]);
   });
 
-  it("开关开着：仓库看 warehouse，商店与出售回购看 shop；市场、炼器、兽魂修复、传送、任务一律不能开", () => {
+  it("开关开着：仓库看 warehouse，商店与出售回购看 shop，传送看 teleport；市场、炼器、兽魂修复、任务一律不能开", () => {
+    expect(clientSupports(OFF)(NpcServiceType.TRANSPORT)).toBe(false);
+    expect(clientSupports({ ...OFF, teleport: true })(NpcServiceType.TRANSPORT)).toBe(true);
     expect(clientSupports({ ...OFF, warehouse: true })(NpcServiceType.WAREHOUSE)).toBe(true);
     expect(clientSupports({ ...OFF, shop: true })(NpcServiceType.SHOP)).toBe(true);
     expect(clientSupports({ ...OFF, shop: true })(NpcServiceType.BUYBACK)).toBe(true);
     const can = clientSupports(ON);
-    expect([NpcServiceType.MARKET, NpcServiceType.FORGE, NpcServiceType.SOUL_REPAIR, NpcServiceType.TRANSPORT, NpcServiceType.QUEST].map(can)).toEqual([false, false, false, false, false]);
+    expect([NpcServiceType.MARKET, NpcServiceType.FORGE, NpcServiceType.SOUL_REPAIR, NpcServiceType.QUEST].map(can)).toEqual([false, false, false, false]);
   });
 });
 
@@ -52,6 +54,10 @@ describe("选服务打开哪个窗口", () => {
 
   it("出售回购：打开商店出售页；同一 NPC 有商店时用那个商店的 ID", () => {
     expect(route(menuOf(WH, SHOP, BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
+  });
+
+  it("区域传送（P2-C10）：打开传送窗口，带菜单里 NPC 的实体 ID", () => {
+    expect(route(menuOf(entry({ serviceId: "svc_tp", type: NpcServiceType.TRANSPORT })), "svc_tp")).toEqual({ window: "teleport", npcEntityId: NPC });
   });
 
   it("出售回购：同一 NPC 没有商店时用出售回购自己的服务 ID", () => {
