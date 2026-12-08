@@ -52,7 +52,8 @@ func (s *Scene) syncPassives(t zone.Tick, e *entity.Entity) {
 		}
 		d, _ := s.cfg.Skills.Book().Effect(id)
 		s.fight.effectSeq++
-		x := entity.Effect{Effect: id, Handler: d.Handler, Source: e.ID, Stacks: 1, AppliedAt: t.At, Created: s.fight.effectSeq, Passive: true}
+		x := entity.Effect{Effect: id, Handler: d.Handler, Source: e.ID, Stacks: 1, AppliedAt: t.At, Created: s.fight.effectSeq,
+			Interval: d.Interval, Passive: true}
 		e.Combat.Effects = append(e.Combat.Effects, x)
 		added = append(added, x)
 	}

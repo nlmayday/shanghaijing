@@ -15,20 +15,28 @@
 
 > P2-A07、P2-A08 已移到 F 线，编号改为 P2-F03、P2-F04；P2-A06 里的技能部分拆到 P2-F02。技能、装备效果与神通的逐个实现归 F 线（`F.md`），本线只做引擎和上下文能力。
 
-- [ ] **P2-A01 状态容器与状态字典**（M；依赖 P2-S02）
+- [x] **P2-A01 状态容器与状态字典**（M；依赖 P2-S02）
   - 依据：`02_requirements/05`§7.0.1、§2.2；`05_technology/02`§1.1“世界态”一行；`06_data/04`§5.3“状态”字段组；`06_data/03`§4 的 `combat.effect.applied`；FR-CBT-004
   - 测试先行：
-    - [ ] `world/combat/status`：状态字典里每一类各一例，断言来源、持续时间、叠加方式与配置一致
-    - [ ] 叠加规则四种：同组取最高（减速、禁疗）、同源刷新不补跳（毒蚀）、同名同源刷新且同名异源取最高（属性增益）、按层数与持续时间（门派资源态）
-    - [ ] 到期：到时移除并通知；死亡时按状态各自的“死亡处理”清除；脱战时清除门派资源态
-    - [ ] 换图与离开世界：按状态各自的“换图处理”清除或保留
-    - [ ] 存档与恢复：状态保存绝对到期时间，离线后进入时已过期的不恢复，未过期的按剩余时间恢复
-    - [ ] 未在状态字典登记的状态 ID 出现在技能配置里时，加载失败
-    - [ ] 把 P1 的护盾、霸体、门派资源态、持续伤害迁到本容器后，P1 的全部战斗测试仍然通过
+    - [x] `world/combat/status`：状态字典里每一类各一例，断言来源、持续时间、叠加方式与配置一致
+    - [x] 叠加规则四种：同组取最高（减速、禁疗）、同源刷新不补跳（毒蚀）、同名同源刷新且同名异源取最高（属性增益）、按层数与持续时间（门派资源态）
+    - [x] 到期：到时移除并通知；死亡时按状态各自的“死亡处理”清除；脱战时清除门派资源态
+    - [x] 换图与离开世界：按状态各自的“换图处理”清除或保留
+    - [x] 存档与恢复：状态保存绝对到期时间，离线后进入时已过期的不恢复，未过期的按剩余时间恢复
+    - [x] 未在状态字典登记的状态 ID 出现在技能配置里时，加载失败
+    - [x] 把 P1 的护盾、霸体、门派资源态、持续伤害迁到本容器后，P1 的全部战斗测试仍然通过
   - 实现：
-    - [ ] 每个实体一个状态容器；状态带来源实体、来源技能、创建事件 ID、层数、到期时刻
-    - [ ] 发 `combat.effect.applied`（层数前后、持续时间）
+    - [x] 每个实体一个状态容器；状态带来源实体、来源技能、创建事件 ID、层数、到期时刻
+    - [x] 发 `combat.effect.applied`（层数前后、持续时间）
   - 完成标准：测试通过；`BenchmarkStatusTick` 一个实体带 20 个状态时单次更新不超过 2 微秒
+  - 进展（2026-12-08）：
+    - 状态字典沿用 `data/config/skill/status.yaml`（Schema `data/schema/skill/status.schema.yaml`，06_data/04§5.8：`status_id、category、stack_rule、dispel_level、end_rules、death_map_change{on_death,on_map_change}、dr_group、interrupt_power、super_armor_immune、knockback、max_stacks`），本任务没有改表。持续时间仍在 `skill/effects.duration_ms`。
+    - 新包 `server/internal/world/combat/status`：`Container{Effects, Shields}` 嵌在 `entity.Combat` 里（`entity.Effect`、`entity.HitCount`、`entity.ID` 改为该包类型的别名）。`Add` 按字典叠加（调 `rules/combat.StackStatus`，同源刷新 DOT 保留排程与已跳数）；`Update` 是效果阶段的整次更新（DOT 到期跳、定时处理器跳、到期移除、护盾到期，零分配）；`ClearOnDeath`、`ClearOnMapChange` 按各行 `death_map_change`；`EndBy` 按 `end_rules`（脱战清除改为按 `OUT_OF_COMBAT` 结束规则，不再按分类）；`Export`、`Restore` 存取绝对到期时间。
+    - 迁移：护盾（`Shields` 进容器，死亡、换图按字典 SHIELD 行处理）、霸体、门派资源态、持续伤害、处理器与被动实例全部走容器；场景的效果阶段、死亡、脱战、离开世界与进入恢复都改调容器。死亡清除的处理器实例照 P1 不发 `OnExpire`（`TestEffectHitHooks` 断言如此；`api.EndDeath` 已定义但未用，是否该发见待裁决④）。HIGHEST、同名异源取最高比较的量取效果行 `flat_value`（原来没传，恒为 0）。
+    - 技能书加载（`cast.NewBook`）对 `skill/effects.status_id` 未登记的行报错。`combat.effect.applied` 已在 `telemetry/events.yaml` 登记并在施加时发出（层数前后、持续时间），本任务未改。
+    - 存档：`port.CharacterState.Statuses`（`port.Status`，绝对到期时间、`FromSelf`）由 `StateOf` 填入、`Join` 恢复，跨实例移动在进程内带过去；首发状态全部 REMOVE（DEC-2026-072），所以现在实际为空。
+    - 基准：`BenchmarkStatusTick` 约 290 ns/op、0 次分配（M4 Pro）。
+    - 待接与待裁决：①持久化 `Statuses` 需要 B 线在 `character_world_state` 加列并在 `persist/worldstate.go` 读写（现在 persist 不存，进程重启或重新登录时丢失；首发全 REMOVE 不影响）；②换图保留的 DOT、处理器实例、护盾量怎样跨图，原文没写（首发没有 KEEP 行，暂不导出）；③`rules/combat.Shield` 不带状态 ID，护盾的死亡与换图处理暂按字典里全部 SHIELD 行一致处理（现在只有 `shield` 一行）；④死亡与换图清除时处理器实例要不要收到 `OnExpire(DEATH/MAP_CHANGE)`，原文没写，现按 P1 不发。
 
 - [ ] **P2-A02 控制、递减、霸体、击退与打断**（M；依赖 P2-A01）
   - 依据：`02_requirements/05`§7.0、§7.0.1、§7.1、§10.2“控制抗性”一行；FR-CBT-002、FR-CBT-004

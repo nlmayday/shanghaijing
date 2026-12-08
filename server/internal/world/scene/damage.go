@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -49,12 +50,14 @@ type fightState struct {
 	// modBuf holds the single-hit modifier steps of the settlement being
 	// made (rule D6).
 	modBuf []api.HitModStep
-	// scratch buffers of the effect container.
-	statusBuf []combat.ActiveStatus
-	statusIdx []int
-	srcBuf    []attr.Source
-	cands     []hit.Cand
-	picks     []hit.Cand
+	// scratch buffers of the status container: stacking, the effect
+	// phase's due ticks and the instances an event ended.
+	stack  status.Scratch
+	due    status.Due
+	ended  []entity.Effect
+	srcBuf []attr.Source
+	cands  []hit.Cand
+	picks  []hit.Cand
 }
 
 // SettleErrors is the number of hits the formula library refused.

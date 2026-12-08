@@ -86,6 +86,20 @@ type Cooldown struct {
 	ExpiresUnixMs int64
 }
 
+// Status is one saved status (world/combat/status Saved): its absolute
+// expiry (0: none), never the remaining time. FromSelf: the character
+// applied it itself (other sources are map-local and not kept).
+type Status struct {
+	Status        string
+	Effect        string
+	Skill         string
+	Stacks        int
+	Value         int64
+	AppliedUnixMs int64
+	ExpiresUnixMs int64
+	FromSelf      bool
+}
+
 // CharacterState is one character's world state snapshot: the row of
 // character_world_state (server/internal/persist/README.md §5.6).
 type CharacterState struct {
@@ -98,6 +112,11 @@ type CharacterState struct {
 	HP        int64
 	MP        int64
 	Cooldowns []Cooldown
+	// Statuses are the statuses a map change keeps (status on_map_change
+	// KEEP; P2-A01), with absolute expiries. Persisting them needs a
+	// character_world_state column (B line); until then they live only
+	// across in-process moves.
+	Statuses []Status
 	// SnapshotUnixMs is the server time the snapshot was taken (not the
 	// write time); an older snapshot never overwrites a newer one.
 	SnapshotUnixMs int64

@@ -62,7 +62,7 @@ func (s *Service) savedState(p *presence, st port.CharacterState) port.Character
 		return st
 	}
 	out := ret.state
-	out.Cooldowns = slices.Clone(out.Cooldowns)
+	out.Cooldowns, out.Statuses = slices.Clone(out.Cooldowns), slices.Clone(out.Statuses)
 	out.SnapshotUnixMs = st.SnapshotUnixMs
 	return out
 }
@@ -194,7 +194,7 @@ func (s *Service) destination(p *presence, src, dst *instance, st port.Character
 		p.ret = &returnPoint{in: src, state: st, loadout: cr.loadout, gm: cr.gm}
 	case src.rng != nil && dst.rng == nil && p.ret != nil: // leaving
 		st, cr.loadout, cr.gm = p.ret.state, p.ret.loadout, p.ret.gm
-		st.Cooldowns = slices.Clone(st.Cooldowns)
+		st.Cooldowns, st.Statuses = slices.Clone(st.Cooldowns), slices.Clone(st.Statuses)
 		p.ret = nil
 	}
 	st.Map = dst.mapID
@@ -247,7 +247,7 @@ func (rt *Runtime) arrivalOf(c port.CharacterID, conn port.ConnID, ji *joinInput
 		return scene.Arrival{}, port.Errorf(pb.ErrorCode_ERROR_CODE_INTERNAL, "anchors: %v", err)
 	}
 	st := ji.State
-	st.Cooldowns = slices.Clone(st.Cooldowns)
+	st.Cooldowns, st.Statuses = slices.Clone(st.Cooldowns), slices.Clone(st.Statuses)
 	return scene.Arrival{Character: c, Conn: conn, Profile: ji.Profile, Loadout: lo, Anchors: an, Saved: &st,
 		Realm:  attrs.Realm{Params: rt.bundle.Realm.Params, Node: lo.Node, Class: lo.Class, Base: rt.base},
 		Reason: ji.Reason}, nil
