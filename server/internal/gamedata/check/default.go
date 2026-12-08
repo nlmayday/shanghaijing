@@ -130,7 +130,7 @@ func secondBatch() []Check {
 		numbered("CFG-CHK-022", []string{"account"}, checkCapacity),
 		numbered("CFG-CHK-025", []string{"world"}, checkSpawnAndInstances),
 		numbered("CFG-CHK-026", []string{"govern", "liveops"}, checkSanctionsAndComp),
-		{ID: ExtraMonsterAsset, Title: "怪物模板的 asset_bundle_id 等于 MON_<模板 ID 去下划线大写>_DEFAULT_SPRITE_V001（ISS-155②）",
+		{ID: ExtraMonsterAsset, Title: "怪物模板的 asset_bundle_id 等于 MON_<模板 ID 去下划线大写>_DEFAULT_SPRITE_V001（ISS-155②）；写了 art_id 时是同一对象的 ART 资源（图鉴图）",
 			Level: LevelBlocking, Domains: []string{"monster"}, Run: checkMonsterAssets, Extra: true},
 		{ID: ExtraMapSource, Title: "地图源文件：Schema、map_id 与目录名、地图内 ID 唯一、样例期望文件的哈希（data/maps/README.md §2.5）",
 			Level: LevelBlocking, Run: checkMapSources, Requires: requireMaps, Extra: true},

@@ -3,6 +3,7 @@
 # 属性一律由 stat_formula_ref 按层级系数乘节点锚点 A 生成（参数集 MONSTER-MONSTER-TEMPLATES-V1），不手抄二十套数值。
 # 野外怪的 node_lo/node_hi 取所在区域的节点区间（10§3 只给区域区间）；soul_species_pool 只录 10§3 写明权重的，
 # 其余为空表示按区域池（ISS-098 临时做法）。八座洞天首领 CAVE-BOSS-* 随洞天内容录入（CFG-CHK-005 只数 40+3，见 ISS-108）。
+# art_id：图鉴原画的资源 ID（P7-E01–E04 交付并登记许可的 MON_<对象>_DEFAULT_ART_V001），随实体外观下发；开发训练怪 m_dev_brute 没有图鉴图，不写。
 table: monster_templates
 sources: [02_requirements/10§2, 02_requirements/10§3, 02_requirements/10§4, 02_requirements/10§7, 02_requirements/10§9]
 defaults:
@@ -35,6 +36,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: loot_profile_p1_none
   asset_bundle_id: MON_M101_DEFAULT_SPRITE_V001
+  art_id: MON_M101_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -57,6 +59,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: loot_profile_p1_none
   asset_bundle_id: MON_M102_DEFAULT_SPRITE_V001
+  art_id: MON_M102_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -79,6 +82,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: loot_profile_p1_none
   asset_bundle_id: MON_M103_DEFAULT_SPRITE_V001
+  art_id: MON_M103_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -126,6 +130,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M104_DEFAULT_SPRITE_V001
+  art_id: MON_M104_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -147,6 +152,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M105_DEFAULT_SPRITE_V001
+  art_id: MON_M105_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -168,6 +174,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M106_DEFAULT_SPRITE_V001
+  art_id: MON_M106_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -189,6 +196,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M107_DEFAULT_SPRITE_V001
+  art_id: MON_M107_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool: []
@@ -210,6 +218,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M108_DEFAULT_SPRITE_V001
+  art_id: MON_M108_DEFAULT_ART_V001
   node_lo: 1
   node_hi: 4
   soul_species_pool:
@@ -233,6 +242,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M201_DEFAULT_SPRITE_V001
+  art_id: MON_M201_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -254,6 +264,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M202_DEFAULT_SPRITE_V001
+  art_id: MON_M202_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -275,6 +286,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M203_DEFAULT_SPRITE_V001
+  art_id: MON_M203_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -296,6 +308,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M204_DEFAULT_SPRITE_V001
+  art_id: MON_M204_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -317,6 +330,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M205_DEFAULT_SPRITE_V001
+  art_id: MON_M205_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -338,6 +352,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M206_DEFAULT_SPRITE_V001
+  art_id: MON_M206_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -359,6 +374,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M207_DEFAULT_SPRITE_V001
+  art_id: MON_M207_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool: []
@@ -380,6 +396,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M208_DEFAULT_SPRITE_V001
+  art_id: MON_M208_DEFAULT_ART_V001
   node_lo: 5
   node_hi: 8
   soul_species_pool:
@@ -404,6 +421,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M301_DEFAULT_SPRITE_V001
+  art_id: MON_M301_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -425,6 +443,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M302_DEFAULT_SPRITE_V001
+  art_id: MON_M302_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -446,6 +465,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M303_DEFAULT_SPRITE_V001
+  art_id: MON_M303_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -467,6 +487,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M304_DEFAULT_SPRITE_V001
+  art_id: MON_M304_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -488,6 +509,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M305_DEFAULT_SPRITE_V001
+  art_id: MON_M305_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -509,6 +531,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M306_DEFAULT_SPRITE_V001
+  art_id: MON_M306_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -530,6 +553,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M307_DEFAULT_SPRITE_V001
+  art_id: MON_M307_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool: []
@@ -551,6 +575,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M308_DEFAULT_SPRITE_V001
+  art_id: MON_M308_DEFAULT_ART_V001
   node_lo: 9
   node_hi: 12
   soul_species_pool:
@@ -575,6 +600,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M401_DEFAULT_SPRITE_V001
+  art_id: MON_M401_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -596,6 +622,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M402_DEFAULT_SPRITE_V001
+  art_id: MON_M402_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -617,6 +644,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M403_DEFAULT_SPRITE_V001
+  art_id: MON_M403_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -638,6 +666,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M404_DEFAULT_SPRITE_V001
+  art_id: MON_M404_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -659,6 +688,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M405_DEFAULT_SPRITE_V001
+  art_id: MON_M405_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -680,6 +710,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M406_DEFAULT_SPRITE_V001
+  art_id: MON_M406_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -701,6 +732,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M407_DEFAULT_SPRITE_V001
+  art_id: MON_M407_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool: []
@@ -722,6 +754,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M408_DEFAULT_SPRITE_V001
+  art_id: MON_M408_DEFAULT_ART_V001
   node_lo: 13
   node_hi: 16
   soul_species_pool:
@@ -746,6 +779,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M501_DEFAULT_SPRITE_V001
+  art_id: MON_M501_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -769,6 +803,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M502_DEFAULT_SPRITE_V001
+  art_id: MON_M502_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -792,6 +827,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M503_DEFAULT_SPRITE_V001
+  art_id: MON_M503_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -815,6 +851,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M504_DEFAULT_SPRITE_V001
+  art_id: MON_M504_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -837,6 +874,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: elite
   asset_bundle_id: MON_M505_DEFAULT_SPRITE_V001
+  art_id: MON_M505_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -859,6 +897,7 @@ rows:
   contribution_rule_id: first_hit
   loot_profile_id: rare
   asset_bundle_id: MON_M506_DEFAULT_SPRITE_V001
+  art_id: MON_M506_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -886,6 +925,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: cave_boss
   asset_bundle_id: MON_M507_DEFAULT_SPRITE_V001
+  art_id: MON_M507_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -909,6 +949,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: region_boss
   asset_bundle_id: MON_M508_DEFAULT_SPRITE_V001
+  art_id: MON_M508_DEFAULT_ART_V001
   node_lo: 17
   node_hi: 20
   soul_species_pool:
@@ -936,6 +977,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
   asset_bundle_id: MON_T01_DEFAULT_SPRITE_V001
+  art_id: MON_T01_DEFAULT_ART_V001
   node_lo: 18
   node_hi: 20
   soul_species_pool:
@@ -959,6 +1001,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
   asset_bundle_id: MON_T02_DEFAULT_SPRITE_V001
+  art_id: MON_T02_DEFAULT_ART_V001
   node_lo: 18
   node_hi: 20
   soul_species_pool:
@@ -982,6 +1025,7 @@ rows:
   contribution_rule_id: boss_contribution
   loot_profile_id: raid_boss
   asset_bundle_id: MON_T03_DEFAULT_SPRITE_V001
+  art_id: MON_T03_DEFAULT_ART_V001
   node_lo: 19
   node_hi: 20
   soul_species_pool:

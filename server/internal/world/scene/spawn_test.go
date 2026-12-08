@@ -264,6 +264,10 @@ func TestMonsterFromTemplate(t *testing.T) {
 	an, _ := realm.Anchors(f.Realm, 1)
 	model, _ := matrix.MonsterPanel(f.Matrix, "NORMAL_MELEE", an)
 	hp, _ := e.Stats.Get(attr.StatHPMax)
+	// Codex art resource ID (monster_templates.art_id → EntityAppearance.art_id).
+	if m101.ArtID != "MON_M101_DEFAULT_ART_V001" || e.Profile.ArtID != m101.ArtID {
+		t.Fatalf("art id: template %q, profile %q", m101.ArtID, e.Profile.ArtID)
+	}
 	if e.Profile.Rank != "NORMAL_MELEE" || e.Speed() != 3000 || hp != model.HP || e.Combat.HP != model.HP ||
 		e.Combat.Interval != model.Interval || e.Attrs.Anchors().K != an.K || !e.Alive || e.Kind != entity.Monster {
 		t.Fatalf("monster %+v hp %d, model %+v", e.Profile, hp, model)

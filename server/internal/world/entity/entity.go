@@ -131,6 +131,9 @@ type Profile struct {
 	// Rank is a monster's monster_templates.rank (EntityAppearance.rank);
 	// empty for players and dummies.
 	Rank string
+	// ArtID is a monster's codex art resource ID (monster_templates.art_id,
+	// EntityAppearance.art_id); empty when the template has none.
+	ArtID string
 }
 
 // Entity is one entity of a map.

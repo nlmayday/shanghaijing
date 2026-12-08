@@ -24,6 +24,28 @@ func TestMonsterAssetIDMatchesTemplate(t *testing.T) {
 	}
 }
 
+// The optional art_id (codex art) is an ART resource of the same template
+// object; without art_id nothing is checked.
+func TestMonsterArtIDMatchesTemplate(t *testing.T) {
+	art := func(id, artID string) *fixture {
+		f := monsterAssetFixture(t, id, monsterAssetID(id))
+		f.row("monster/monster_templates", 0)["art_id"] = artID
+		return f
+	}
+	mustPass(t, monsterAssetFixture(t, "m101", "MON_M101_DEFAULT_SPRITE_V001").run(ExtraMonsterAsset))
+	mustPass(t, art("m101", "MON_M101_DEFAULT_ART_V001").run(ExtraMonsterAsset))
+	mustPass(t, art("qingqiu_fox", "MON_QINGQIUFOX_DEFAULT_ART_V002").run(ExtraMonsterAsset))
+	for name, artID := range map[string]string{
+		"another template's art":  "MON_M102_DEFAULT_ART_V001",
+		"portrait, not codex art": "MON_M101_DEFAULT_PORTRAIT_V001",
+		"the sprite":              "MON_M101_DEFAULT_SPRITE_V001",
+		"not a monster resource":  "UI_M101_DEFAULT_ART_V001",
+	} {
+		fs := art("m101", artID).run(ExtraMonsterAsset)
+		t.Run(name, func(t *testing.T) { mustFail(t, fs, ExtraMonsterAsset, "m101", artID, "art_id") })
+	}
+}
+
 func TestMonsterAssetIDRejected(t *testing.T) {
 	cases := map[string]struct{ id, asset string }{
 		"another template's asset": {"m101", "MON_M102_DEFAULT_SPRITE_V001"},

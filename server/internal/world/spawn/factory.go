@@ -49,7 +49,7 @@ func (f Factory) Monster(t Template, at geom.Pt) (entity.Entity, error) {
 	}
 	setStat(&base, attr.StatMoveSpeed, t.MoveSpeed)
 	e := entity.Entity{Kind: entity.Monster, Template: t.ID, Alive: true,
-		Profile: entity.Profile{Name: t.NameKey, Rank: t.Rank}, Move: move.NewMover(at, 0, 0),
+		Profile: entity.Profile{Name: t.NameKey, Rank: t.Rank, ArtID: t.ArtID}, Move: move.NewMover(at, 0, 0),
 		Mob: entity.Mob{Aggro: t.Aggro, Leash: t.Leash, Skill: t.Skill}}
 	e.Attrs.SetAnchors(an)
 	e.Attrs.SetBase(base)
