@@ -2,10 +2,12 @@ package inventory
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // Item categories (item_templates.category) the handlers check.
@@ -37,10 +39,37 @@ func (h handlers) setLocked(ctx context.Context, w *tx.Work, item string, presen
 		return deref(refused), err
 	}
 	kinds := containerKinds(it)
-	if _, err := instance.SetLocked(ctx, c.st, c.op, id, versionOr(c.expected(), it), locked); err != nil {
+	next, err := instance.SetLocked(ctx, c.st, c.op, id, versionOr(c.expected(), it), locked)
+	if err != nil {
 		return c.fail(ctx, err, kinds...)
 	}
+	if next.Version != it.Version {
+		c.w.Emit(h.lockEvent(c, next))
+	}
 	return c.done(ctx, kinds...)
+}
+
+// Lock telemetry (ISS-265; 06_data/03 §2: deduplicated by event name,
+// instance ID and state version).
+const (
+	EventLocked   = "asset.instance.locked"
+	EventUnlocked = "asset.instance.unlocked"
+)
+
+// lockEvent is the BUSINESS event of a lock change; an unlock carries the
+// absolute end of the unlock cooldown.
+func (h handlers) lockEvent(c *cmdCtx, it instance.Item) telemetry.Event {
+	ev := telemetry.Event{Name: EventLocked, Class: telemetry.ClassBusiness, OccurredUnixMs: c.w.Now.UnixMilli(),
+		Character: c.w.Cmd.Actor, Account: c.w.Cmd.Account, RequestID: c.w.Cmd.RequestID, TestMarked: it.TestMarked(),
+		RootEventID: c.w.RootEventID, Fields: []telemetry.Field{
+			telemetry.String("instance_id", strconv.FormatInt(it.ID, 10)),
+			telemetry.String("location", string(it.Place.Location)), telemetry.Int("quantity", it.Amount),
+			telemetry.String("request_id", c.w.Cmd.RequestID), telemetry.Int("state_version", it.Version)}}
+	if !it.Locked {
+		ev.Name = EventUnlocked
+		ev.Fields = append(ev.Fields, telemetry.Int("unlock_cooldown_until", c.w.Now.Add(h.d.UnlockCooldown).UnixMilli()))
+	}
+	return ev
 }
 
 // discard destroys one instance from the bag (15 §6.2), one per command:
@@ -71,13 +100,16 @@ func (h handlers) discard(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	return c.done(ctx, pb.ContainerKind_CONTAINER_KIND_BAG)
 }
 
-// discardable refuses what may not be discarded: anything outside the
-// bag, quest items, locked instances and instances unlocked less than the
-// cooldown ago (ASSET_UNLOCK_COOLDOWN).
+// discardable refuses what may not be discarded: quest items and templates
+// with droppable = false (BAG_ITEM_NOT_DISCARDABLE, 15 §5, ISS-264),
+// anything outside the bag, locked instances and instances unlocked less
+// than the cooldown ago (ASSET_UNLOCK_COOLDOWN). Equipment templates are
+// not in item_templates; they are discardable until their table says
+// otherwise.
 func (h handlers) discardable(ctx context.Context, c *cmdCtx, it instance.Item) (tx.Outcome, bool, error) {
 	switch {
-	case h.quest(it):
-		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE), true, nil
+	case h.quest(it) || (it.Kind == instance.KindStack && !h.d.Stacks.Droppable(it.TemplateID)):
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE), true, nil
 	case it.Place.ContainerKind != KindBag:
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID), true, nil
 	case it.Locked:
@@ -114,7 +146,11 @@ func (h handlers) use(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if refused != nil || err != nil {
 		return deref(refused), err
 	}
-	if cat, _ := h.d.Stacks.Category(it.TemplateID); cat != categoryConsumable || it.Place.ContainerKind != KindBag {
+	// Templates marked use_closed (channelled items and potions of a cooldown
+	// group) are refused until P2-A16 brings channels and cooldowns: nothing
+	// is consumed and no ledger row is written.
+	if cat, _ := h.d.Stacks.Category(it.TemplateID); cat != categoryConsumable || it.Place.ContainerKind != KindBag ||
+		h.d.Stacks.UseClosed(it.TemplateID) {
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
 	}
 	amount := max(b.GetAmount(), 1)

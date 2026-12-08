@@ -6,6 +6,7 @@ import (
 	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 func lockCmd(req string, item int64, lock bool) *pb.AssetCommand {
@@ -50,6 +51,51 @@ func TestLockUnlockAndCooldown(t *testing.T) {
 	wantResult(t, v.run(t, discard("d4", 1001, 1)), ok, none)
 	if n := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = 1001 AND event_type IN ('LOCKED', 'UNLOCKED')`); n != 2 {
 		t.Errorf("lock ledger rows %d, want 2", n)
+	}
+	checkLockEvents(t, v)
+}
+
+// 埋点（ISS-265）：asset.instance.locked / unlocked 各一条（重复锁定不发），BUSINESS，登记表校验通过；
+// 字段 instance_id、location、quantity、request_id 与去重用的状态版本；unlocked 带解锁冷却的
+// 绝对到期时刻（解锁时刻 + 30 秒）。
+func checkLockEvents(t *testing.T, v *env) {
+	t.Helper()
+	locked, lockErrs := v.events.named("asset.instance.locked")
+	unlocked, unlockErrs := v.events.named("asset.instance.unlocked")
+	if len(locked) != 1 || len(unlocked) != 1 || len(lockErrs) != 0 || len(unlockErrs) != 0 {
+		t.Fatalf("lock events %d/%d, refusals %v %v", len(locked), len(unlocked), lockErrs, unlockErrs)
+	}
+	l, u := locked[0], unlocked[0]
+	for _, ev := range []telemetry.Event{l, u} {
+		if f, _ := field(ev, "instance_id"); f.Str != "1001" {
+			t.Errorf("%s instance_id %q", ev.Name, f.Str)
+		}
+		if f, _ := field(ev, "location"); f.Str != "BAG" {
+			t.Errorf("%s location %q", ev.Name, f.Str)
+		}
+		if f, _ := field(ev, "quantity"); f.Int != 5 {
+			t.Errorf("%s quantity %d", ev.Name, f.Int)
+		}
+		if ev.Class != telemetry.ClassBusiness || ev.Character != char {
+			t.Errorf("%s class %d character %d", ev.Name, ev.Class, ev.Character)
+		}
+	}
+	if f, _ := field(l, "request_id"); f.Str != "l1" {
+		t.Errorf("locked request_id %q", f.Str)
+	}
+	if f, _ := field(u, "request_id"); f.Str != "u1" {
+		t.Errorf("unlocked request_id %q", f.Str)
+	}
+	lv, _ := field(l, "state_version")
+	uv, _ := field(u, "state_version")
+	if lv.Int != 1 || uv.Int != 2 {
+		t.Errorf("state versions %d %d, want 1 and 2", lv.Int, uv.Int)
+	}
+	if f, _ := field(u, "unlock_cooldown_until"); f.Int != t0.Add(unlockCooldown).UnixMilli() {
+		t.Errorf("unlock_cooldown_until %d, want %d", f.Int, t0.Add(unlockCooldown).UnixMilli())
+	}
+	if _, has := field(l, "unlock_cooldown_until"); has {
+		t.Error("locked event carries unlock_cooldown_until")
 	}
 }
 
@@ -101,12 +147,15 @@ func TestItemDiscard(t *testing.T) {
 	wantResult(t, v.run(t, discard("d3", 1002, 1, 1003)), pb.AssetResult_ASSET_RESULT_FAILED_FINAL,
 		pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT)
 	wantResult(t, v.run(t, discard("d4", 1002, 3)), reject, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID)
-	wantResult(t, v.run(t, discard("d5", 1003, 1)), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
+	// 任务物与 droppable=false 的模板都回 BAG_ITEM_NOT_DISCARDABLE（15§5，ISS-264）。
+	wantResult(t, v.run(t, discard("d5", 1003, 1)), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE)
+	v.stack(t, 1004, bag, "BAG", 2, "keep", 1)
+	wantResult(t, v.run(t, discard("d7", 1004, 1)), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE)
 	v.exec(t, `INSERT INTO items (item_id, kind, template_id, amount, binding, source_class, root_event_id, location,
 		container_id, container_kind, slot, owner_character_id, created_at, updated_at)
 		VALUES (1006, 'STACK', 'mat_c', 1, 'UNBOUND', 'NATURAL', 'drop:d1:1', 'BAG', $1, 'BAG', 0, $2, $3, $3)`, bag2, other, t0)
 	wantResult(t, v.run(t, discard("d6", 1006, 1)), reject, pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND)
-	if v.int(t, `SELECT sum(amount) FROM items WHERE item_id IN (1002, 1003, 1006)`) != 4 {
+	if v.int(t, `SELECT sum(amount) FROM items WHERE item_id IN (1002, 1003, 1004, 1006)`) != 5 {
 		t.Error("refused discards changed items")
 	}
 }
@@ -136,5 +185,12 @@ func TestItemUse(t *testing.T) {
 	wantResult(t, v.run(t, use("u4", 1003, 1)), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
 	if v.int(t, `SELECT sum(amount) FROM items WHERE item_id IN (1002, 1003)`) != 6 {
 		t.Error("refused uses changed items")
+	}
+	// 暂未开放使用的模板（读条类与带冷却组的药品，等 P2-A16）：拒绝，不扣物品、不写账本。
+	v.stack(t, 1004, bag, "BAG", 2, "pill_closed", 3)
+	wantResult(t, v.run(t, use("u5", 1004, 1)), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
+	if v.int(t, `SELECT amount FROM items WHERE item_id = 1004`) != 3 ||
+		v.int(t, `SELECT count(*) FROM item_events WHERE item_id = 1004`) != 0 {
+		t.Error("a closed consumable was consumed or ledgered")
 	}
 }

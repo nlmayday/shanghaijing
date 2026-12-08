@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // Integration tests of the bag handlers on a temporary schema (persist
@@ -45,12 +47,59 @@ type env struct {
 	ids    *id.Sequence
 	clk    *clock.Fake
 	failAt bool // BeforeCommit fails the next commits while true
+	events *recorder
+}
+
+// recorder keeps the events the executor emits after commits and checks
+// each against the telemetry registry, as the production sink does.
+type recorder struct {
+	mu      sync.Mutex
+	reg     *telemetry.Registry
+	evs     []telemetry.Event
+	refused map[string][]error // by event name
+}
+
+func (r *recorder) Emit(ev telemetry.Event) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err := r.reg.Validate(&ev); err != nil {
+		r.refused[ev.Name] = append(r.refused[ev.Name], err)
+	}
+	r.evs = append(r.evs, ev)
+	return nil
+}
+
+// named returns the recorded events of one name and their registry refusals.
+func (r *recorder) named(name string) ([]telemetry.Event, []error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []telemetry.Event
+	for _, ev := range r.evs {
+		if ev.Name == name {
+			out = append(out, ev)
+		}
+	}
+	return out, append([]error(nil), r.refused[name]...)
+}
+
+// field finds one field of an event.
+func field(ev telemetry.Event, key string) (telemetry.Field, bool) {
+	for _, f := range ev.Fields {
+		if f.Key == key {
+			return f, true
+		}
+	}
+	return telemetry.Field{}, false
 }
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	f := persisttest.New(t)
-	v := &env{f: f, ids: id.NewSequence(50000), clk: clock.NewFake(t0)}
+	events, err := telemetry.DefaultRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := &env{f: f, ids: id.NewSequence(50000), clk: clock.NewFake(t0), events: &recorder{reg: events, refused: map[string][]error{}}}
 	ctx := context.Background()
 	v.exec(t, `INSERT INTO accounts (account_id, created_at, updated_at) VALUES ($1, $2, $2)`, acct, t0)
 	for i, c := range []int64{char, other} {
@@ -73,7 +122,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: v.clk, IDs: v.ids,
-		ConfigHash: func() string { return cfg }, Log: slog.New(slog.DiscardHandler),
+		ConfigHash: func() string { return cfg }, Log: slog.New(slog.DiscardHandler), Events: v.events,
 		BeforeCommit: func(context.Context, tx.Command) error {
 			if v.failAt {
 				return errInjected
@@ -94,9 +143,9 @@ type testStacks struct{}
 
 func (testStacks) StackLimit(template string) (int64, bool) {
 	switch template {
-	case "mat_a", "mat_b", "mat_c":
+	case "mat_a", "mat_b", "mat_c", "keep":
 		return 999, true
-	case "pill":
+	case "pill", "pill_closed":
 		return 99, true
 	case "quest_x":
 		return 999, true
@@ -104,11 +153,29 @@ func (testStacks) StackLimit(template string) (int64, bool) {
 	return 0, false
 }
 
+// keep is a material that may not be discarded; pill_closed a consumable
+// whose use is not open yet (P2-A16).
+func (testStacks) Droppable(template string) bool {
+	switch template {
+	case "mat_a", "mat_b", "mat_c", "pill", "pill_closed":
+		return true
+	}
+	return false
+}
+
+func (testStacks) UseClosed(template string) bool {
+	switch template {
+	case "mat_a", "mat_b", "mat_c", "pill", "keep", "quest_x":
+		return false
+	}
+	return true
+}
+
 func (testStacks) Category(template string) (string, bool) {
 	switch template {
-	case "mat_a", "mat_b", "mat_c":
+	case "mat_a", "mat_b", "mat_c", "keep":
 		return "MATERIAL", true
-	case "pill":
+	case "pill", "pill_closed":
 		return "CONSUMABLE", true
 	case "quest_x":
 		return "QUEST_ITEM", true

@@ -279,6 +279,8 @@ enum ErrorCode {
   ERROR_CODE_BAG_ITEM_NOT_USABLE = 2124;
   // 物品（或共享冷却组）在冷却中。资产：不变。
   ERROR_CODE_BAG_ITEM_ON_COOLDOWN = 2125;
+  // 物品不能丢弃：任务物品，或模板不允许丢弃（item_templates.droppable = false；15 §5，ISS-264）。资产：不变。
+  ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE = 2126;
   // 穿戴条件不满足：境界、门派或等级不够。资产：不变。
   ERROR_CODE_EQUIP_REQUIREMENT_UNMET = 2130;
   // 装备部位与目标穿戴位不符。资产：不变。

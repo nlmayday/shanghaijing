@@ -30,6 +30,9 @@ properties:
   cooldown_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # 归营符的引导读条（24§3.1：10 秒）。
   channel_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 暂未开放使用：ITEM_USE 拒绝（BAG_ITEM_NOT_USABLE），不扣物品。读条类与带冷却组的消耗品在 P2-A16 接上读条与冷却前标 true
+  # （总指挥 2026-12-08）；等 P2-A16 接上读条与冷却后去掉。只用于消耗品，只写 true。
+  use_closed: {const: true}
   # 任务物：所属任务与任务结束后的处理（14§14“按配置删除”）。
   quest_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/quests}
   on_quest_end: {enum: [DELETE, KEEP]}
@@ -62,6 +65,7 @@ allOf:
           - {required: [cooldown_ms_ref]}
           - {required: [channel_ms_ref]}
           - {required: [realm_tier]}
+          - {required: [use_closed]}
   - if: {properties: {use_kind: {enum: [RECOVER_HP, RECOVER_MP]}}, required: [use_kind]}
     then:
       required: [realm_tier, use_effect_id]

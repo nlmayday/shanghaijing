@@ -28,6 +28,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"client.network.changed", "client.performance.sampled",
 		"security.movement.rejected", "security.rate.limited", "security.cheat.signal",
 		"ops.action.executed",
+		"asset.instance.locked", "asset.instance.unlocked",
 	}
 	for _, n := range want {
 		if _, ok := r.Lookup(n); !ok {
@@ -80,6 +81,35 @@ func producerShapes() []Event {
 	counter := Event{Name: "combat.counter.performed", Class: ClassTelemetry, OccurredUnixMs: nowMs, ServerTick: 3,
 		Fields: []Field{Int("telegraph_root_id", 99), String("counter_type", "DODGE"), Bool("success", true), Int("entity_id", 5)}}
 	return []Event{mv, speed, lag, rate, limited, auth, created, started, loaded, submitted, resolved, monsterCast, counter}
+}
+
+// P2-B05 锁定与解锁埋点（ISS-265）：BUSINESS，服务端产生、角色主体；unlocked 多带解锁冷却的绝对到期时刻，
+// locked 不带。
+func TestP2B05LockEvents(t *testing.T) {
+	r := mustRegistry(t)
+	nowMs := testNow.UnixMilli()
+	common := []Field{String("instance_id", "1001"), String("location", "BAG"), Int("quantity", 5),
+		String("request_id", "l1"), Int("state_version", 1)}
+	locked := Event{Name: "asset.instance.locked", Class: ClassBusiness, OccurredUnixMs: nowMs, Character: 7, Account: 2,
+		RequestID: "l1", Fields: common}
+	unlocked := Event{Name: "asset.instance.unlocked", Class: ClassBusiness, OccurredUnixMs: nowMs, Character: 7, Account: 2,
+		RequestID: "u1", Fields: append(append([]Field(nil), common...), Int("unlock_cooldown_until", nowMs+30000))}
+	for _, ev := range []Event{locked, unlocked} {
+		if err := r.Validate(&ev); err != nil {
+			t.Errorf("%s: %v", ev.Name, err)
+		}
+		if spec, ok := r.Lookup(ev.Name); !ok || spec.Class != ClassBusiness {
+			t.Errorf("%s not registered as BUSINESS", ev.Name)
+		}
+	}
+	locked.Fields = append(locked.Fields, Int("unlock_cooldown_until", nowMs))
+	if err := r.Validate(&locked); err == nil {
+		t.Error("locked with unlock_cooldown_until accepted")
+	}
+	unlocked.Fields = unlocked.Fields[:len(unlocked.Fields)-1]
+	if err := r.Validate(&unlocked); err == nil {
+		t.Error("unlocked without unlock_cooldown_until accepted")
+	}
 }
 
 func TestP1D10ProducerShapesPass(t *testing.T) {

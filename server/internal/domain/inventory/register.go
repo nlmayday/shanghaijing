@@ -16,6 +16,12 @@ import (
 type StackTemplates interface {
 	StackLimit(template string) (int64, bool)
 	Category(template string) (string, bool)
+	// Droppable is item_templates.droppable; false for an unknown template.
+	Droppable(template string) bool
+	// UseClosed marks a consumable whose use is not open yet
+	// (item_templates.use_closed, until P2-A16 adds channels and cooldowns);
+	// true for an unknown template.
+	UseClosed(template string) bool
 }
 
 // Deps are the handlers' collaborators.
@@ -59,13 +65,13 @@ func Register(reg *tx.Registry, d Deps) error {
 		{Operation: pb.AssetOperation_ASSET_OPERATION_CONTAINER_SORT, Events: moved, Codes: codes, Run: h.sort},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_STACK_MERGE, Events: moved,
 			Codes: append(codes, pb.ErrorCode_ERROR_CODE_BAG_STACK_MISMATCH), Run: h.merge},
-		// No telemetry event is registered for lock changes (06_data/03); the
-		// LOCKED/UNLOCKED ledger row is the domain fact declared here.
-		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_LOCK, Events: []string{"item_events.LOCKED"}, Codes: codes, Run: h.lock},
-		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_UNLOCK, Events: []string{"item_events.UNLOCKED"}, Codes: codes, Run: h.unlock},
+		// Lock changes write a LOCKED/UNLOCKED ledger row and emit the
+		// asset.instance.locked/unlocked BUSINESS events (ISS-265).
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_LOCK, Events: []string{EventLocked}, Codes: codes, Run: h.lock},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_UNLOCK, Events: []string{EventUnlocked}, Codes: codes, Run: h.unlock},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_DISCARD, Events: destroyed, Codes: append(codes,
 			pb.ErrorCode_ERROR_CODE_ASSET_ITEM_LOCKED, pb.ErrorCode_ERROR_CODE_ASSET_UNLOCK_COOLDOWN,
-			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.discard},
+			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.discard},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE, Events: destroyed, Codes: append(codes,
 			pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID), Run: h.use},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_WAREHOUSE_DEPOSIT, Events: moved, Codes: append(codes, warehouseCodes...),
