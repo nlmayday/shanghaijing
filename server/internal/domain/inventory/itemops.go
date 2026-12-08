@@ -1,0 +1,125 @@
+package inventory
+
+import (
+	"context"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+// Item categories (item_templates.category) the handlers check.
+const (
+	categoryConsumable = "CONSUMABLE"
+	categoryQuest      = "QUEST_ITEM"
+	ledgerUnlocked     = "UNLOCKED"
+)
+
+// lock and unlock change an instance's lock wherever the actor holds it
+// (15 §6.2: a locked instance can still be worn and stored). Asking for
+// the state it already has succeeds without a change.
+func (h handlers) lock(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	return h.setLocked(ctx, w, w.Cmd.Body.GetItemLock().GetItemId(), w.Cmd.Body.GetItemLock() != nil, true)
+}
+
+func (h handlers) unlock(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	return h.setLocked(ctx, w, w.Cmd.Body.GetItemUnlock().GetItemId(), w.Cmd.Body.GetItemUnlock() != nil, false)
+}
+
+func (h handlers) setLocked(ctx context.Context, w *tx.Work, item string, present, locked bool) (tx.Outcome, error) {
+	c := begin(w)
+	id, ok := c.target(item)
+	if !present || !ok {
+		return invalid()
+	}
+	it, refused, err := c.lockOwned(ctx, id)
+	if refused != nil || err != nil {
+		return deref(refused), err
+	}
+	kinds := containerKinds(it)
+	if _, err := instance.SetLocked(ctx, c.st, c.op, id, versionOr(c.expected(), it), locked); err != nil {
+		return c.fail(ctx, err, kinds...)
+	}
+	return c.done(ctx, kinds...)
+}
+
+// discard destroys one instance from the bag (15 §6.2), one per command:
+// a stack in part (amount; 0 is the whole stack), equipment whole. Locked
+// instances, instances within the unlock cooldown and quest items are
+// refused; pending instances never reach here (the map loop's ASSET_PENDING).
+func (h handlers) discard(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	b := w.Cmd.Body.GetItemDiscard()
+	c := begin(w)
+	id, ok := c.target(b.GetItemId())
+	if b == nil || !ok || len(w.Cmd.TargetIDs) != 1 || b.GetAmount() < 0 {
+		return invalid()
+	}
+	it, refused, err := c.lockOwned(ctx, id)
+	if refused != nil || err != nil {
+		return deref(refused), err
+	}
+	if out, stop, err := h.discardable(ctx, c, it); stop || err != nil {
+		return out, err
+	}
+	amount := b.GetAmount()
+	if amount == 0 || it.Kind != instance.KindStack {
+		amount = it.Amount
+	}
+	if _, err := instance.Reduce(ctx, c.st, c.op, id, versionOr(c.expected(), it), amount, instance.LocDestroyed); err != nil {
+		return c.fail(ctx, err, pb.ContainerKind_CONTAINER_KIND_BAG)
+	}
+	return c.done(ctx, pb.ContainerKind_CONTAINER_KIND_BAG)
+}
+
+// discardable refuses what may not be discarded: anything outside the
+// bag, quest items, locked instances and instances unlocked less than the
+// cooldown ago (ASSET_UNLOCK_COOLDOWN).
+func (h handlers) discardable(ctx context.Context, c *cmdCtx, it instance.Item) (tx.Outcome, bool, error) {
+	switch {
+	case h.quest(it):
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE), true, nil
+	case it.Place.ContainerKind != KindBag:
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID), true, nil
+	case it.Locked:
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_ASSET_ITEM_LOCKED), true, nil
+	}
+	at, found, err := c.st.LastEventAt(ctx, it.ID, ledgerUnlocked)
+	if err != nil {
+		return tx.Outcome{}, true, err
+	}
+	if found && c.w.Now.Sub(at) < h.d.UnlockCooldown {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_ASSET_UNLOCK_COOLDOWN), true, nil
+	}
+	return tx.Outcome{}, false, nil
+}
+
+// quest reports a quest item: its template's category, or its place in
+// the quest container.
+func (h handlers) quest(it instance.Item) bool {
+	cat, _ := h.d.Stacks.Category(it.TemplateID)
+	return cat == categoryQuest || it.Place.ContainerKind == KindQuestBag
+}
+
+// use consumes amount (0 is 1) of a consumable stack in the bag; the
+// stack ends CONSUMED when nothing is left. The effect is applied by the
+// world after the commit (A line); this command only consumes.
+func (h handlers) use(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	b := w.Cmd.Body.GetItemUse()
+	c := begin(w)
+	id, ok := c.target(b.GetItemId())
+	if b == nil || !ok || b.GetAmount() < 0 {
+		return invalid()
+	}
+	it, refused, err := c.lockOwned(ctx, id)
+	if refused != nil || err != nil {
+		return deref(refused), err
+	}
+	if cat, _ := h.d.Stacks.Category(it.TemplateID); cat != categoryConsumable || it.Place.ContainerKind != KindBag {
+		return reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
+	}
+	amount := max(b.GetAmount(), 1)
+	if _, err := instance.Reduce(ctx, c.st, c.op, id, versionOr(c.expected(), it), amount, instance.LocConsumed); err != nil {
+		return c.fail(ctx, err, pb.ContainerKind_CONTAINER_KIND_BAG)
+	}
+	return c.done(ctx, pb.ContainerKind_CONTAINER_KIND_BAG)
+}

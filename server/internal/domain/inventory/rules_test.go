@@ -62,6 +62,10 @@ func TestRulesFromFormalConfig(t *testing.T) {
 	if got := r.Limit("ACCOUNT_WAREHOUSE"); got != 80 {
 		t.Errorf("account warehouse limit %d, want 80", got)
 	}
+	// 15§6.2：解锁后 30 秒内不能做不可逆操作。
+	if r.UnlockCooldown != 30*time.Second {
+		t.Errorf("unlock cooldown %v, want 30s", r.UnlockCooldown)
+	}
 }
 
 // 容量来源之和等于容量；下一次扩容给最近的突破节点，没有后续突破时给付费余量（P2-S07b）。
