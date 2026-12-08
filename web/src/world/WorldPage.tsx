@@ -8,6 +8,7 @@ import { debugRequested, isDebugHotkey, ZONES_DEFAULT } from "./debug-mode";
 import type { DebugStats } from "./DebugPanel";
 import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
+import { withDevSpawn } from "./dev-spawn";
 import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
 import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
@@ -221,7 +222,8 @@ export default function WorldPage(): ReactElement {
     };
     const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
     loadBake(mapId)
-      .then(async (bake) => {
+      .then(async (loaded) => {
+        const bake = __SHJ_DEV_PAGES__ && source.kind !== "net" ? withDevSpawn(loaded, window.location.hash) : loaded;
         if (source.kind === "net") feed = source.handoff.feed;
         else if (loadMock !== null) feed = await loadMock(bake, units);
         else throw new Error("no feed source");
