@@ -31,7 +31,9 @@ import { bindWorldControls } from "./world-controls";
 import { GameWindows, useGameWindows } from "./GameWindows";
 import { useNpcFlow } from "./npc/use-npc-flow";
 import type { NpcPhase } from "./npc/npc-interaction";
-import { windowOrigin } from "../app/panels/window-layout";
+import { WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
+import npcConfig from "./npc/npc-config.json";
+import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { assetSystemHandlers } from "./asset-windows";
 import { createWorldAssets, type WorldAssets } from "./world-assets";
 import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
@@ -94,6 +96,14 @@ interface HudWiring {
 }
 
 /** 被顶号或登录失效后回登录页：带“会话已结束”标记，账号入口据此清掉旧会话（P1-C14 第 16 步）。 */
+/** NPC 菜单打开在 NPC 旁边（总指挥 2026-12-08）；NPC 不在屏幕上时用默认落点。 */
+function npcMenuAt(phase: NpcPhase, session: Pick<WorldSession, "screenOf"> | null): { x: number; y: number } {
+  const view = { width: window.innerWidth, height: window.innerHeight };
+  const at = phase.kind === "idle" || session === null ? null : session.screenOf(phase.npcId, npcConfig.anchorHeightM);
+  const menu = { width: WINDOW_SIZE.npc.w, height: WINDOW_SIZE.npc.h };
+  return npcMenuOrigin(at, menu, view, npcConfig.menuGapPx) ?? windowOrigin("npc", view);
+}
+
 const BACK_TO_LOGIN_HASH = SESSION_ENDED_HASH;
 const NOTICE_COPY = {
   unreachable: "loc.ui.world.unreachable",
@@ -426,7 +436,7 @@ export default function WorldPage(): ReactElement {
               onChoose={npcFlow.choose}
               onRetry={npcFlow.retry}
               onClose={npcFlow.close}
-              initial={windowOrigin("npc", { width: window.innerWidth, height: window.innerHeight })}
+              initial={npcMenuAt(npcFlow.phase, sessionRef.current)}
             />
           </Suspense>
         </div>

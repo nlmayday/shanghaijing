@@ -19,7 +19,7 @@ import { createJoystick, type JoystickSizes, type JoystickState } from "./input/
 import { pickEntity } from "./input/pick";
 import { buildNavGrid } from "./movement/navgrid";
 import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predict";
-import { screenToWorld } from "./projection";
+import { screenToWorld, worldToScreen } from "./projection";
 import renderConfig from "./render-config.json";
 import { rid } from "../assets/manifest";
 import { getImageLoader } from "../assets/runtime";
@@ -136,6 +136,8 @@ export interface WorldSession {
   setZonesVisible(visible: boolean): void;
   /** 点 NPC 打开服务菜单的交互（P2-C14）。 */
   readonly npc: NpcInteraction;
+  /** 实体此刻在窗口上的位置（像素，取离地 heightM 米处）；不在可见范围为 null。 */
+  screenOf(entityId: bigint, heightM: number): { x: number; y: number } | null;
   /** 设置里的设备项（P2-C11 世界接线）：由设置订阅推过来，即时生效。 */
   readonly display: WorldDisplayTarget;
   /** 设置里的操作项（左键点地移动、选中后自动普攻），由世界页按账号项存储推过来。 */
@@ -442,6 +444,12 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     npc,
+    screenOf(entityId, heightM) {
+      const p = positionOf(entityId, now());
+      if (p === null) return null;
+      const s = worldToScreen({ x: p.x, y: p.y, z: heightM });
+      return scene.toClient(s.sx, s.sy);
+    },
     display,
     controls,
     corrections: () => controller.corrections(),

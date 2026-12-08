@@ -53,6 +53,8 @@ export interface WorldScene {
   limit(): LimitFilter;
   /** 窗口像素 → 基准逻辑像素（相对世界容器原点），给点地输入用。 */
   toLogical(clientX: number, clientY: number): { sx: number; sy: number };
+  /** 基准逻辑像素（相对世界容器原点）→ 窗口像素：toLogical 的逆，给贴着实体摆界面用（NPC 菜单）。 */
+  toClient(sx: number, sy: number): { x: number; y: number };
   destroy(): void;
 }
 
@@ -164,6 +166,11 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
       const rect = app.canvas.getBoundingClientRect();
       const local = world.toLocal({ x: clientX - rect.left, y: clientY - rect.top });
       return { sx: local.x, sy: local.y };
+    },
+    toClient(sx, sy) {
+      const rect = app.canvas.getBoundingClientRect();
+      const g = world.toGlobal({ x: sx, y: sy });
+      return { x: g.x + rect.left, y: g.y + rect.top };
     },
     destroy() {
       cancelAnimationFrame(rafId);
