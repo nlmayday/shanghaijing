@@ -272,8 +272,8 @@ gen: ## buf lint 后由 proto 生成 Go（server/internal/gen）与 TypeScript�
 	@# web 还没声明生成代码的运行时依赖时先不放生成物，免得 web 的类型检查失败（C 线他方请求）。
 	@if ! grep -q '"@bufbuild/protobuf"' web/package.json; then rm -rf web/src/gen/shj; \
 		echo "web/package.json 还没有 @bufbuild/protobuf 依赖，暂不生成 web/src/gen"; fi
-	@$(MAKE) -s gen-enums
 	@tools/checks/ensure.sh stamp-gen
+	@$(MAKE) -s gen-enums
 
 # 检查与构建前自动检测依赖与生成代码是否过期（tools/checks/ensure.sh）：pnpm-lock.yaml 的哈希与
 # node_modules 里的戳不同、node_modules 缺失时 pnpm install --frozen-lockfile；proto 与 buf 配置的哈希
