@@ -244,15 +244,23 @@
 - [ ] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
   - 依据：`02_requirements/24`§3.1；`02_requirements/05`§6.4、§10.2“药品恢复增幅”一行；FR-NPC-001、FR-BAG-001
   - 测试先行：
-    - [ ] 归血散：规定时间内按每秒比例恢复生命，计入五秒恢复预算；回灵散恢复灵力
-    - [ ] 两种药共享冷却；冷却中使用被拒且不消耗物品
-    - [ ] 低阶药给高境界角色使用：恢复量按药品与角色的境界倍率之比折算（NS-02 后半句，用夹具角色）
-    - [ ] 使用是资产命令：先提交消耗事务，成功后才生效；同一 `request_id` 重复提交只消耗一份、只生效一次
+    - [x] 归血散：规定时间内按每秒比例恢复生命，计入五秒恢复预算；回灵散恢复灵力
+    - [x] 两种药共享冷却；冷却中使用被拒且不消耗物品
+    - [x] 低阶药给高境界角色使用：恢复量按药品与角色的境界倍率之比折算（NS-02 后半句，用夹具角色）
+    - [x] 使用是资产命令：先提交消耗事务，成功后才生效；同一 `request_id` 重复提交只消耗一份、只生效一次
     - [ ] 归营符：触发与回城相同的读条与中断规则；消耗事务在读条完成时与位置转移一起提交，读条被中断时不消耗（按 FR-TELE-001“失败不扣费”处理；符的消耗时点与回城键的关系原文没有单独写明，见 P2-S00 待裁决项）
   - 实现：
     - [ ] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务
     - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
+  - 进展（2026-12-08，药品部分；归营符留到 P2-A15 之后，`use_closed` 保持）：
+    - 规则：`world/itemuse` 读 `item/item_templates` 里 `use_kind` 为 RECOVER_HP、RECOVER_MP 的模板（效果 `use_effect_id`、冷却组 `cooldown_group`、冷却 `cooldown_ms_ref`、阶数 `realm_tier`）；`rules/realm.TierMultiplier` 把阶数换成境界倍率。
+    - 流程：资产网关（`world/assets`）从经手的视图记下每件物品的模板（`TemplateOf`）。ITEM_USE 进地图循环时，场景前置检查（`scene/itemuse.go`）：有使用规则的物品，角色须存活、一次只用一个（在途使用回 `ASSET_PENDING`）、冷却组未在冷却（回 `BAG_ITEM_ON_COOLDOWN`），被拒的命令照常交内核存档、不消耗、不打待处理标记。内核提交消耗成功后，网关对本循环提交的那条只回调一次（`SetUsed`；重发同一 `request_id` 得到的旧结果按“提交时刻早于这次收到时刻”识别，不回调），场景设冷却、发 `CooldownSync`、按物品境界施加效果（`PotionTotal` 传 r_item 与 r_角色）。
+    - 冷却存在角色冷却表里，键为 `group:<冷却组>`（常量 `scene.CooldownGroupPrefix`，如 `group:CONSUMABLE`），绝对到期时间，随技能冷却存档与跨图；前端按前缀显示药品冷却。
+    - 配置：去掉归血散、回灵散 10 个模板的 `use_closed`；归营符、求援烟标仍关闭。
+    - 测试：`world/assets` `TestGateKnowsTemplatesFromViews`、`TestGateUsedHookOncePerCommittedUse`；`world/itemuse` `TestFormalPotionRules`；`rules/realm` `TestTierMultiplier`；`scene` `TestPotionUseAppliesAfterCommit`、`TestPotionsShareCooldownAndRefuseWithoutConsuming`、`TestPotionResendAppliesOnce`、`TestLowTierPotionScaledByRealm`；`domain/inventory` `TestFormalConsumablesUseClosed` 改为药品开放。
+    - 网关的模板表来自经手视图：没有任何视图提到过的物品，使用一律回 `BAG_ITEM_NOT_USABLE`、不交内核消耗（`TestUnknownItemUseRefused`），所以客户端进图后要先拉整份背包视图。
+    - 待接：角色在提交与回调之间死亡或离图时，物品已消耗、效果不施加（原文没写）。
 
 - [ ] **P2-A17 NPC 实体与服务交互：刷出、可见、可选中，打开服务与距离前置检查**（M；依赖 P2-S04、P2-B04；青丘驿 6 名 NPC 的站位与服务数据依赖 P2-D06 的青丘驿部分，之前用测试夹具配置；总指挥 2026-12-08 补入，排在 P2-S06 之后、P2-B10 其余与 P2-B11 之前）
   - 起因：任务清单漏了 NPC 实体与交互。P2-D06 只有配置，P2-A14 管多地图与交接，P2-S04 只写了“距离某类 NPC”的前置检查表，P2-C14 是客户端。现在 `EntityKind` 只有玩家、怪、木桩，服务端不看 `npc_entity_id`，等于仓库、商店可以远程存取，与 `02_requirements/24`§1 不符。

@@ -126,6 +126,13 @@ func isRegen(d *cast.EffectDef) bool {
 // heal by share of a maximum goes into tgt's container as a regen
 // instance whose ticks the effect phase lands.
 func (s *Scene) applyHeal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.EffectDef, inst entity.Effect, marked bool) error {
+	return s.applyHealFrom(t, fr, src, tgt, d, inst, marked, 0)
+}
+
+// applyHealFrom is applyHeal with the realm multiplier of the item the
+// heal comes from (0: none, the holder's own).
+func (s *Scene) applyHealFrom(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.EffectDef, inst entity.Effect, marked bool,
+	item num.RealmRadicand) error {
 	switch {
 	case d.Interval == 0:
 		_, err := s.heal(t, fr, src, tgt, d, false)
@@ -133,7 +140,7 @@ func (s *Scene) applyHeal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *ca
 	case !isRegen(d):
 		return fmt.Errorf("scene: effect %s: %w", d.ID, errTimedHeal)
 	}
-	rg, err := s.regenOf(tgt, d)
+	rg, err := s.regenOf(tgt, d, item)
 	if err != nil {
 		return err
 	}
@@ -146,10 +153,14 @@ func (s *Scene) applyHeal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *ca
 }
 
 // regenOf fixes a timed heal's whole amount when applied (ISS-266 step 1):
-// max × ratio × floor(duration ÷ interval) × (1 + POTION_BONUS). The
-// item's realm is the use flow's (P2-A16); until it passes one the realm
-// factor is 1.
-func (s *Scene) regenOf(tgt *entity.Entity, d *cast.EffectDef) (entity.Regen, error) {
+// max × ratio × floor(duration ÷ interval) × min(1, r_item ÷ r_holder) ×
+// (1 + POTION_BONUS). item is the used item's realm multiplier (P2-A16);
+// 0 counts as the holder's own (factor 1).
+func (s *Scene) regenOf(tgt *entity.Entity, d *cast.EffectDef, item num.RealmRadicand) (entity.Regen, error) {
+	holder := s.holderRealm(tgt)
+	if item == 0 {
+		item = holder
+	}
 	mp := d.MaxHPRatio == 0
 	maxV, ratio := stat(tgt, attr.StatHPMax), d.MaxHPRatio
 	if mp {
@@ -157,7 +168,7 @@ func (s *Scene) regenOf(tgt *entity.Entity, d *cast.EffectDef) (entity.Regen, er
 	}
 	ticks := int(d.Duration / d.Interval)
 	bonus := num.BPS(min(max(stat(tgt, attr.StatPotionBonus), 0), num.BPSScale))
-	total, err := combat.PotionTotal(combat.PotionDose{Max: maxV, Ratio: ratio, Ticks: ticks, ItemRealm: 1, HolderRealm: 1, Bonus: bonus})
+	total, err := combat.PotionTotal(combat.PotionDose{Max: maxV, Ratio: ratio, Ticks: ticks, ItemRealm: item, HolderRealm: holder, Bonus: bonus})
 	if err != nil {
 		return entity.Regen{}, fmt.Errorf("scene: timed heal %s: %w", d.ID, err)
 	}
@@ -244,6 +255,23 @@ func (s *Scene) ApplyEffect(t zone.Tick, src, tgt *entity.Entity, effect string)
 		return fmt.Errorf("%w: effect %s", errNoRow, effect)
 	}
 	return s.applyEffect(t, src, tgt, d, nil, 0)
+}
+
+// applyItemEffect applies effects row effect of a used item on e (its own
+// source), a timed heal scaled by the item's realm multiplier item.
+func (s *Scene) applyItemEffect(t zone.Tick, e *entity.Entity, effect string, item num.RealmRadicand) error {
+	d, ok := s.cfg.Skills.Book().Effect(effect)
+	if !ok {
+		return fmt.Errorf("%w: effect %s", errNoRow, effect)
+	}
+	if d.Kind != kindHeal {
+		return s.applyEffect(t, e, e, d, nil, 0)
+	}
+	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: e.ID, Stacks: 1, AppliedAt: t.At, Interval: d.Interval}
+	if d.Duration > 0 {
+		inst.ExpiresAt = t.At + d.Duration
+	}
+	return s.applyHealFrom(t, nil, e, e, d, inst, false, item)
 }
 
 // EndEffect ends holder's instances of effect from source (0: any) with
