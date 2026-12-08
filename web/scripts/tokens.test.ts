@@ -19,8 +19,8 @@ const CATEGORY_PREFIXES: Record<string, readonly string[]> = {
   动效时长: ["dur", "ease"],
   触控尺寸: ["touch"],
 };
-// grad、pattern、corner、ls：P1 界面打磨的面板材质（渐变、云纹、角饰尺寸、标题字距）。
-const SUPPORT_PREFIXES = ["u", "font", "shape", "border", "z", "joystick", "viewport", "world", "px", "grad", "pattern", "corner", "ls"];
+// grad、pattern、corner、ls：P1 界面打磨的面板材质（渐变、云纹、角饰尺寸、标题字距）；row：PC 键鼠紧凑列表的行高（P2-C14）。
+const SUPPORT_PREFIXES = ["u", "font", "shape", "border", "z", "joystick", "viewport", "world", "px", "grad", "pattern", "corner", "ls", "row"];
 const ALL_PREFIXES = new Set([...Object.values(CATEGORY_PREFIXES).flat(), ...SUPPORT_PREFIXES]);
 const prefixOf = (n: string): string => n.slice(2).split("-")[0] ?? "";
 

@@ -20,13 +20,15 @@ export interface NpcRowView {
   readonly serviceId: string;
   readonly label: string;
   readonly state: NpcRowState;
-  /** 不可用的原因；可用时为空串。 */
+  /** 不可用时行尾的短标签（“战斗中”“即将开放”）；可用时为空串。 */
+  readonly tag: string;
+  /** 不可用的完整原因（悬停提示）；可用时为空串。 */
   readonly reason: string;
 }
 
 export interface RowCopy {
-  readonly errorText: (code: ErrorCode) => string;
-  readonly soonText: string;
+  readonly block: (code: ErrorCode) => { readonly tag: string; readonly text: string };
+  readonly soon: { readonly tag: string; readonly text: string };
 }
 
 /** 服务端菜单 → 显示行；supported 说明客户端现在能不能打开这类服务。 */
@@ -53,10 +55,8 @@ export function menuView(rows: readonly NpcMenuRow[]): "empty" | "disabled" | "r
 }
 
 export function rowViews(rows: readonly NpcMenuRow[], copy: RowCopy): readonly NpcRowView[] {
-  return rows.map((r) => ({
-    serviceId: r.serviceId,
-    label: serviceName(r.nameKey, r.type),
-    state: r.state,
-    reason: r.state === "blocked" ? copy.errorText(r.blockCode) : r.state === "soon" ? copy.soonText : "",
-  }));
+  return rows.map((r) => {
+    const why = r.state === "blocked" ? copy.block(r.blockCode) : r.state === "soon" ? copy.soon : { tag: "", text: "" };
+    return { serviceId: r.serviceId, label: serviceName(r.nameKey, r.type), state: r.state, tag: why.tag, reason: why.text };
+  });
 }

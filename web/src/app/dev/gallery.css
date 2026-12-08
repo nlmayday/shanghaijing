@@ -254,7 +254,8 @@
 [data-control="teleport"] .gallery__states,
 [data-control="settings"] .gallery__states,
 [data-control="role-delete"] .gallery__states,
-[data-control="dialogue"] .gallery__states {
+[data-control="dialogue"] .gallery__states,
+[data-control="npc-menu"] .gallery__states {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;

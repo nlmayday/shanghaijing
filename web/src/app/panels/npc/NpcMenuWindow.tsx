@@ -2,7 +2,7 @@
 // 只显示传进来的服务端菜单整理结果（npc-menu-model.ts），不判距离与状态。五种状态：加载、空、正常、错误、禁用。
 import type { ReactElement } from "react";
 import { tn } from "../../../i18n/npc-menu";
-import { Button, Window, type WindowProps } from "../../../ui";
+import { Tooltip, Window, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import type { NpcRowView } from "./npc-menu-model";
 import "./npc.css";
@@ -14,6 +14,8 @@ const MIN_HEIGHT_U = 160;
 export interface NpcMenuWindowProps {
   /** NPC 名（标题）。 */
   readonly title: string;
+  /** NPC 招呼语（配置里有台词用台词，没有用通用一句）。 */
+  readonly greeting: string;
   readonly phase: "loading" | "ready" | "error";
   readonly rows: readonly NpcRowView[];
   readonly errorText?: string;
@@ -27,6 +29,19 @@ export interface NpcMenuWindowProps {
 /** 全部不可用时的总原因：只写一条，被挡的（战斗中、读条等）优先于“即将开放”。 */
 const disabledReasonOf = (rows: readonly NpcRowView[]): string => (rows.find((r) => r.state === "blocked") ?? rows[0])?.reason ?? "";
 
+// 一行一个选项：行首菱形标记、服务名左对齐；不可用的行尾一个弱化短标签，完整原因在悬停提示里。
+function OptionRow({ row, onChoose }: { readonly row: NpcRowView; readonly onChoose: (serviceId: string) => void }): ReactElement {
+  const open = row.state === "open";
+  const item = (
+    <button type="button" role="menuitem" className="npc-option" data-service-state={row.state} aria-disabled={open ? undefined : "true"} onClick={open ? () => onChoose(row.serviceId) : undefined}>
+      <span className="npc-option__mark" aria-hidden="true" />
+      <span className="npc-option__label">{row.label}</span>
+      {open ? null : <span className="npc-option__tag">{row.tag}</span>}
+    </button>
+  );
+  return <li className="npc-options__row">{open ? item : <Tooltip content={row.reason} block>{item}</Tooltip>}</li>;
+}
+
 export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
   const common = { title: props.title, initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
@@ -36,17 +51,11 @@ export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
   if (!props.rows.some((r) => r.state === "open")) return <Window {...common} view="disabled" disabledReason={disabledReasonOf(props.rows)} />;
   return (
     <Window {...common} view="ready">
-      <div className="npc-menu" data-testid="npc-menu">
-        <p className="npc-menu__hint">{tn("loc.ui.npc.hint")}</p>
-        <ul className="npc-menu__list">
+      <div className="npc-dialog" data-testid="npc-menu">
+        <p className="npc-dialog__greet">{props.greeting}</p>
+        <ul className="npc-options" role="menu" aria-label={props.title}>
           {props.rows.map((r) => (
-            <li key={r.serviceId} className="npc-menu__item" data-service-state={r.state}>
-              {r.state === "open" ? (
-                <Button label={r.label} state="idle" variant="secondary" onPress={() => props.onChoose(r.serviceId)} />
-              ) : (
-                <Button label={r.label} state="disabled" disabledReason={r.reason} variant="secondary" onPress={() => undefined} />
-              )}
-            </li>
+            <OptionRow key={r.serviceId} row={r} onChoose={props.onChoose} />
           ))}
         </ul>
       </div>
