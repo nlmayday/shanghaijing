@@ -216,6 +216,7 @@
 |---|---|---|---|
 | 2026-12-02 | C 线（经总指挥） | 教学 HUD 元素枚举已加 `loot`（拾取列表，共 13 个，`data/schema/quest/tutorial_steps.schema.yaml`、`world_progress.proto` 注释同步）。录入强制教学正式数据时，第 3 步“拾取并穿戴”的 `hud_elements` 要放出 `loot` | 待处理（随教学数据录入） |
 | 2026-12-08 | 后端（经总指挥） | 教学 HUD 元素枚举再加 `chat`（聊天框）、`exp`（经验条），共 15 个（schema 与 `world_progress.proto` 注释同步）。录入强制教学正式数据时，各强制步骤的 `hud_elements` 默认都放出 `chat` 与 `exp` | 待处理（随教学数据录入） |
+| 2026-12-09 | 后端（ISS-276，总指挥裁决） | 录正式 `world/portals`（P2-D05）时，`blocked_states` 只填已在出口阻挡注册表登记的状态（现只有 `IN_COMBAT`），填未登记的状态服务启动即失败。其余禁止状态（`02_requirements/24`§6.2）由各系统建好时在同一笔提交里登记并补配置，见下方“待补出口阻挡状态”清单 | 待处理（随 D05 地图录入） |
 | 2026-12-09 | 后端（ISS-274①，总指挥裁决） | 地图配置将加营地落点字段 `camp_point_id`（A 线加 schema 与跨表校验：必须在安全区内）。录地图（P2-D05）时，每张有营地的图都填上营地落点；山海城不填（在城里回城被拒）。字段落地前回城暂用离角色最近的复活点 | 待处理（字段落地后随 D05 录入） |
 | 2026-12-08 | 后端（ISS-273⑤，总指挥裁决） | 录地图（P2-D05）时，每个区域出口的落点 `arrival_point_id` 放在对端出口旁、对端出口触发圈之外，防止落地后马上被传回去。A 线会加跨表校验：落点与对端出口触发圈的距离必须大于 0，不满足 `make data-check` 失败 | 待处理（随 D05 地图录入） |
 | 2026-12-02 | B 线（P2-B17） | 请在 `gmapi` 加置位与清除账号 `is_test` 的接口（运营口令下，写审计日志），须在任何资产发放之前接上。读取一律经 `IsTestAccount`（`persist/accountdb.Store`，接口 `asset/eligibility.TestAccounts`），不要另写查询；写入需要的仓储方法由 B 线提供，请在 `B.md` 他方请求说明签名。机器人建号路径（`account.ProvisionBot`）已由 B17 置位，不需要再做 | 待处理 |
@@ -223,3 +224,18 @@
 | 2026-12-02 | B 线（P2-B01） | 请在 `telemetry/events.yaml` 登记 `asset.instance.created`（instance_id、template、quality、binding、lineage、source_ref、source_type、map_id、vein_tax_right）、`asset.instance.moved`（instance_id、from_location、to_location、quantity、owner_before、owner_after）、`asset.instance.destroyed`（instance_id、reason、outputs、case_id），类型 BUSINESS，生产者 B 线资产内核（`06_data/03`§5）。`asset/instance` 已按这些字段名生成事件并在提交后由调用方发出（P2-B03 接 Sink）；字段名或类型有出入请在 `B.md` 他方请求说明 | 待处理 |
 | 2026-12-02 | B 线（P2-B02） | 请在 `server/internal/telemetry/events.yaml` 登记 `wallet.entry.posted`（`06_data/03`§6；type business，producer server，subject character 或 account）。`asset/wallet` 已按下列字段发出：`entry_id`、`wallet_owner_id`、`amount`、`balance_before`、`balance_after`（int）；`wallet_owner_type`（CHARACTER/ACCOUNT/GUILD/ESCROW/SYSTEM）、`sub_account`、`currency`、`direction`（CREDIT/DEBIT）、`business_type`、`business_id`、`leg`、`counterparty`、`map_id`、`source_class`（string，后四个与 `sub_account` 可为空串）；信封带 `request_id`、`root_event_id`、角色 ID（角色钱包）、账号 ID，测试账号与 `GM`/`TEST` 来源置测试标记。未登记前 Sink 会拒绝，钱包只记告警、账本不受影响 | 待处理 |
 | 2026-12-02 | B 线（P2-B03） | 请把资产事务的两个工程参数录入配置并给 B 线一个绑定（与其他 `asset_tx.*` 同一参数集，ISS-039 的做法）：`asset_tx.commit_timeout_ms` = 5000（`05_technology/01`§4.1 有值）；结果保留期 `asset_tx.result_retain_ms`（设计无值，ISS-245 待裁决，建议 7 天 = 604800000）。执行器 `asset/tx.NewExecutor` 把两者作为必填 `tx.Config`，代码不写值；装配（P2-B04）从绑定读。另：GM 给正式账号补发灵石只能走 `COMPENSATION` 来源并带工单号与审计记录引用（`wallet.Posting.TicketID`、`AuditRef`，缺任一被拒，DEC-2026-166），`GM` 来源只能给测试账号；GM 发放接口请按此传参 | 待处理 |
+
+## 待补出口阻挡状态（ISS-276）
+
+正式出口配置先只填已登记的状态。下列状态由所属任务在登记注册表的同一笔提交里补进 `world/portals` 的 `blocked_states` 并勾掉（`docs/tasks/README.md` §6 第 6 条）。
+
+- [x] 战斗中 `IN_COMBAT`：P2-A14（ba6453c0 已登记）
+- [ ] 灰名：P4-A04 灰名、正当防卫与罪恶生成
+- [ ] 红名：P4-A05 红名档位的世界侧效果
+- [ ] 洞天内：P4-A12 洞天入场与会话的世界侧
+- [ ] 撤离读条：P4-A13 撤离读条
+- [ ] 携带待结算战利品：P4-A12（洞天会话；归属待该任务开工时确认）
+- [ ] 赛事中：P6-A01 战场实例生命周期（约战 P6-A08 同用）
+- [ ] 护送关键 NPC：P6-B14 游侠委托（正式护送内容 P7）
+- [ ] 交易事务中：P5-A01 直接交易的世界侧判定
+- [ ] 地图关闭迁移中：P9-B16 维护窗口与优雅停服
