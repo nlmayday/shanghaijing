@@ -94,8 +94,9 @@ type Mover struct {
 
 	legStart geom.Pt
 	legVec   geom.Pt
-	legLen   int64 // micrometres
-	legDist  int64 // micrometres travelled on the leg
+	legLen   int64   // micrometres
+	legDist  int64   // micrometres travelled on the leg
+	legOff   geom.Pt // micrometres the wall slides put the entity off the leg
 	path     []geom.Pt
 	pathNext int // index of the waypoint after the current leg's end
 
@@ -311,6 +312,7 @@ func (m *Mover) startLeg(from, vec geom.Pt) {
 	m.legVec = vec
 	m.legLen = legDen(vec)
 	m.legDist = 0
+	m.legOff = geom.Pt{}
 }
 
 // at is the point dist along the current leg.
@@ -324,7 +326,8 @@ func (m *Mover) at(dist int64) geom.Pt {
 // Step advances the motion to now at speed (mm/s, from
 // attr.EffectiveMoveSpeed). Under a lock the motion stops (DEC-2026-120①;
 // 04_ux/01 §6.1: hard control cancels a polyline). A direction walk that
-// would step into a blocker stops at the last free position. It returns
+// runs into a blocker slides along it (geom.Slide) and stops only where
+// both axes are blocked. It returns
 // true when the motion stopped during this step.
 func (m *Mover) Step(now num.Millis, speed int64, terr Terrain, lock Lock) bool {
 	dt := int64(now - m.lastAt)
@@ -365,14 +368,65 @@ func (m *Mover) advanceDirection(adv int64, terr Terrain) bool {
 	if adv == 0 {
 		return false
 	}
-	next := m.at(m.legDist + adv)
-	size := terr.Size()
-	if next.X < 0 || next.Y < 0 || next.X > size.X || next.Y > size.Y ||
-		!terr.Standable(next) || terr.SegmentBlocked(m.pos, next) {
+	d := m.legDist + adv
+	if m.legOff == (geom.Pt{}) {
+		if next := m.at(d); !stepBlocked(terr, m.pos, next) {
+			m.legDist, m.pos = d, next
+			return false
+		}
+	}
+	return m.slide(d, terr)
+}
+
+// slide walks a direction step to leg distance d by the wall-slide rule
+// (geom.Slide, the client predictor's walkDirection; 总指挥 2026-12-08) in
+// micrometres. Where the step reaches a wall, the rest of it slides on from
+// there at once (the client slides it on its next frame), so a long step —
+// a tick, or a fast-forwarded rewind — loses no time against the wall. Both
+// axes blocked (an inner corner) stops the walk. The motion keeps its leg:
+// legOff is how far the slides have put the entity off it, so the position
+// is still recomputed from the leg start and nothing accumulates.
+func (m *Mover) slide(d int64, terr Terrain) bool {
+	blocked := func(a, b geom.Pt) bool { return stepBlocked(terr, a, b) }
+	from := addPt(m.atUM(m.legDist), m.legOff)
+	full := addPt(m.atUM(d), m.legOff)
+	next, kind := geom.Slide(from, full, umPerMM, blocked)
+	switch kind {
+	case geom.SlideStuck:
 		m.halt()
 		return true
+	case geom.SlideReach:
+		if rest, k := geom.Slide(next, full, umPerMM, blocked); k != geom.SlideStuck {
+			next = rest
+		}
 	}
-	m.legDist += adv
-	m.pos = next
+	m.legDist = d
+	m.legOff = geom.Sub(next, m.atUM(d))
+	m.pos = geom.ToMM(next, umPerMM)
 	return false
 }
+
+// stepBlocked reports whether the step a→b (whole millimetres) leaves the
+// map, ends where the entity cannot stand, or touches a blocker.
+func stepBlocked(terr Terrain, a, b geom.Pt) bool {
+	size := terr.Size()
+	return b.X < 0 || b.Y < 0 || b.X > size.X || b.Y > size.Y ||
+		!terr.Standable(b) || terr.SegmentBlocked(a, b)
+}
+
+// atUM is the point dist along the current leg in micrometres.
+func (m *Mover) atUM(dist int64) geom.Pt {
+	return geom.Pt{
+		X: m.legStart.X*umPerMM + scaleUM(m.legVec.X, dist, m.legLen),
+		Y: m.legStart.Y*umPerMM + scaleUM(m.legVec.Y, dist, m.legLen),
+	}
+}
+
+// scaleUM is v × dist / den in micrometres (v × dist / den is in
+// millimetres), rounded half away from zero without overflowing.
+func scaleUM(v, dist, den int64) int64 {
+	n := v * dist
+	return n/den*umPerMM + roundDiv(n%den*umPerMM, den)
+}
+
+func addPt(a, b geom.Pt) geom.Pt { return geom.Pt{X: a.X + b.X, Y: a.Y + b.Y} }
