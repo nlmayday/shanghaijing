@@ -74,6 +74,29 @@ func (s *Store) LastEventAt(ctx context.Context, itemID int64, eventType string)
 	return *at, true, nil
 }
 
+// ConsumedBy reads the instance a committed ITEM_USE of the character
+// consumed (ISS-275① refund): the stored SUCCESS result of (character,
+// request_id) joined to its CONSUMED ledger row by request ID and the
+// command's root event, so another character's request with the same ID
+// never matches. false when there is no such use (none, refused, failed or
+// another operation).
+func (s *Store) ConsumedBy(ctx context.Context, character int64, requestID string) (instance.Item, bool, error) {
+	row := s.tx.QueryRow(ctx, `SELECT `+itemColumns+` FROM items WHERE item_id = (
+		SELECT e.item_id FROM asset_requests r JOIN item_events e
+			ON e.request_id = r.request_id AND e.root_event_id = r.root_event_id AND e.event_type = 'CONSUMED'
+		WHERE r.character_id = $1 AND r.request_id = $2 AND r.sub_key = '' AND r.operation = 'ITEM_USE'
+			AND r.status = 'SUCCESS'
+		ORDER BY e.event_id LIMIT 1)`, character, requestID)
+	it, err := scanItem(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return instance.Item{}, false, nil
+	}
+	if err != nil {
+		return instance.Item{}, false, fmt.Errorf("itemdb: consumed by %d/%q: %w", character, requestID, err)
+	}
+	return it, true, nil
+}
+
 // ItemAt returns the instance in a grid slot of a container; 0 when free.
 func (s *Store) ItemAt(ctx context.Context, containerID int64, slot int) (int64, error) {
 	var id int64

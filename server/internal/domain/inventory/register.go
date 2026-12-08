@@ -22,6 +22,9 @@ type StackTemplates interface {
 	// (item_templates.use_closed, until P2-A16 adds channels and cooldowns);
 	// true for an unknown template.
 	UseClosed(template string) bool
+	// UseKind is item_templates.use_kind (RECOVER_HP, RETURN_CAMP, …);
+	// empty for a template without one or an unknown template.
+	UseKind(template string) string
 }
 
 // Deps are the handlers' collaborators.
@@ -78,6 +81,9 @@ func Register(reg *tx.Registry, d Deps) error {
 			Run: h.deposit},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_WAREHOUSE_WITHDRAW, Events: moved, Codes: append(codes, warehouseCodes...),
 			Run: h.withdraw},
+		// ISS-275①: server-only refund of a channelled position-transfer use.
+		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND, ServerOnly: true,
+			Events: []string{instance.EventCreated}, Codes: refundCodes, Run: h.refund},
 	} {
 		x.Scope, x.Locks = tx.ScopeCharacter, bagLocks
 		if err := reg.Register(x); err != nil {
@@ -90,6 +96,10 @@ func Register(reg *tx.Registry, d Deps) error {
 // warehouseCodes are the extra refusals of deposit and withdrawal.
 var warehouseCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_WAREHOUSE_FULL, pb.ErrorCode_ERROR_CODE_WAREHOUSE_BINDING_FORBIDDEN,
 	pb.ErrorCode_ERROR_CODE_WAREHOUSE_NOT_ALLOWED, pb.ErrorCode_ERROR_CODE_ASSET_ITEM_LOCKED, pb.ErrorCode_ERROR_CODE_BAG_SPLIT_AMOUNT_INVALID}
+
+// refundCodes are the refusals of ITEM_USE_REFUND.
+var refundCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE,
+	pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID}
 
 type handlers struct {
 	d     Deps

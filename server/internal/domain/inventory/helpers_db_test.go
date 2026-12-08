@@ -178,6 +178,10 @@ func (testStacks) UseClosed(template string) bool {
 	return true
 }
 
+// UseKind: no test template is a channelled transfer (the formal
+// item_templates cover the return talisman).
+func (testStacks) UseKind(string) string { return "" }
+
 func (testStacks) Category(template string) (string, bool) {
 	switch template {
 	case "mat_a", "mat_b", "mat_c", "keep":

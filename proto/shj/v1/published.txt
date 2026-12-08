@@ -30,6 +30,7 @@ E shj.v1.AssetOperation 27 ASSET_OPERATION_SETTINGS_WRITE
 E shj.v1.AssetOperation 28 ASSET_OPERATION_TUTORIAL_SKIP
 E shj.v1.AssetOperation 29 ASSET_OPERATION_GM_GRANT
 E shj.v1.AssetOperation 3 ASSET_OPERATION_STACK_SPLIT
+E shj.v1.AssetOperation 30 ASSET_OPERATION_ITEM_USE_REFUND
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
 E shj.v1.AssetOperation 6 ASSET_OPERATION_ITEM_LOCK
@@ -1561,6 +1562,7 @@ F shj.v1.ItemUnequip 2 to_slot optional uint32 -
 F shj.v1.ItemUnlock 1 item_id optional string -
 F shj.v1.ItemUse 1 item_id optional string -
 F shj.v1.ItemUse 2 amount optional int64 -
+F shj.v1.ItemUseRefund 1 use_request_id optional string -
 F shj.v1.JobInfo 1 job_id optional string -
 F shj.v1.JobInfo 2 state optional shj.v1.JobState -
 F shj.v1.JobInfo 3 progress_bps optional int32 -
@@ -2554,6 +2556,7 @@ T shj.v1.ItemMove asset_commands.proto
 T shj.v1.ItemUnequip asset_commands.proto
 T shj.v1.ItemUnlock asset_commands.proto
 T shj.v1.ItemUse asset_commands.proto
+T shj.v1.ItemUseRefund asset_commands.proto
 T shj.v1.JobInfo gm_calc_types.proto
 T shj.v1.JobState gm_calc_types.proto
 T shj.v1.LeaveReason world.proto

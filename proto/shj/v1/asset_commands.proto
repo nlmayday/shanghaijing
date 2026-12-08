@@ -64,6 +64,15 @@ message ItemUse {
   int64 amount = 2;
 }
 
+// 读条后位置转移类消耗的补偿退还（ISS-275①）：服务端内部命令 ASSET_OPERATION_ITEM_USE_REFUND 的
+// 载荷，不装在 AssetCommand.body 里，客户端不能提交。归营符的 ITEM_USE 已提交、随后的位置事务失败时，
+// 世界组装它退还 1 个，保持原那一份的绑定与来源（测试标记随来源保留）。退还的 request_id 由
+// use_request_id 确定性派生，同一次使用只能退还一次。
+message ItemUseRefund {
+  // 原 ITEM_USE 的 request_id。
+  string use_request_id = 1;
+}
+
 // 丢弃物品：销毁（15 §6.2）。锁定物品被拒。
 message ItemDiscard {
   string item_id = 1;
