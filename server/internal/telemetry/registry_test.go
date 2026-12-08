@@ -30,6 +30,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"ops.action.executed",
 		"asset.instance.locked", "asset.instance.unlocked",
 		"asset.instance.created", "asset.instance.moved", "asset.instance.destroyed",
+		"combat.heal.applied",
 	}
 	for _, n := range want {
 		if _, ok := r.Lookup(n); !ok {
@@ -143,6 +144,29 @@ func TestP2B05InstanceEvents(t *testing.T) {
 	destroyed.Fields = destroyed.Fields[:2]
 	if err := r.Validate(&destroyed); err == nil {
 		t.Error("destroyed without outputs and case_id accepted")
+	}
+}
+
+// P2-A03 治疗埋点（06_data/03 §4）：字段与 world/scene/heal.go 的 healed 逐一对应；
+// 吸血没有效果行，effect_id 为空串；怪物也会治疗与吸血，主体是 none。
+func TestP2A03HealEvent(t *testing.T) {
+	r := mustRegistry(t)
+	ev := Event{Name: "combat.heal.applied", Class: ClassDomain, OccurredUnixMs: testNow.UnixMilli(), ServerTick: 3,
+		Fields: []Field{String("effect_id", "potion_hp_regen"), Int("source_entity", 1), Int("target_entity", 2),
+			Int("raw", 166), Int("effective", 100), Int("overheal", 66), Int("budget_clipped", 0), String("map_id", "w01")}}
+	if err := r.Validate(&ev); err != nil {
+		t.Fatalf("heal: %v", err)
+	}
+	if spec, ok := r.Lookup(ev.Name); !ok || spec.Class != ClassDomain {
+		t.Fatalf("combat.heal.applied not registered as DOMAIN")
+	}
+	ev.Fields = ev.Fields[3:7]
+	if err := r.Validate(&ev); err != nil {
+		t.Fatalf("heal with the catalogue's four fields only: %v", err)
+	}
+	ev.Fields = ev.Fields[:3]
+	if err := r.Validate(&ev); err == nil {
+		t.Fatal("heal without budget_clipped accepted")
 	}
 }
 
