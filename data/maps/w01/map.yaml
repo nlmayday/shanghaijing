@@ -61,10 +61,10 @@ markers:
   - {id: ex_qh_2, marker_type: EXTRACTION, x_m: 112, y_m: 190, radius_m: 5, enabled: false}
   - {id: ex_qh_3, marker_type: EXTRACTION, x_m: 194, y_m: 88, radius_m: 5, enabled: false}
   - {id: dj_qh, marker_type: TRIBULATION, x_m: 36, y_m: 136, radius_m: 20, enabled: false}
-  # 地标发现半径 8 m（03_content/10§6）。
+  # 地标发现半径 8 m（03_content/10§6）。art_id 是地标图的资源 ID（只影响画面）；有图的地标启用，客户端按它画。
   - {id: lm_qh_duanwei, marker_type: LANDMARK, x_m: 70, y_m: 91, radius_m: 8, enabled: false}
-  - {id: lm_qh_guci, marker_type: LANDMARK, x_m: 184, y_m: 148, radius_m: 8, enabled: false}
+  - {id: lm_qh_guci, marker_type: LANDMARK, x_m: 184, y_m: 148, radius_m: 8, enabled: true, art_id: ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_huohuolin, marker_type: LANDMARK, x_m: 84, y_m: 150, radius_m: 8, enabled: false}
   - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false}
-  - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: false}
+  - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: true, art_id: ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}

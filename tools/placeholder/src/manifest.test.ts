@@ -93,6 +93,21 @@ describe("collectRegistry", () => {
     expect(collectRegistry({ configDir: dir })).toEqual(["EQP_EQHSWRIST_DEFAULT_ICON_V001", "SKL_QMJA1_DEFAULT_ICON_V001"]);
   });
 
+  it("also collects resource IDs from map sources (marker art_id)", () => {
+    const config = mkdtempSync(join(tmpdir(), "shj-cfg-"));
+    writeFileSync(join(config, "a.yaml"), "rows:\n  - icon_id: SKL_QMJA1_DEFAULT_ICON_V001\n");
+    const maps = mkdtempSync(join(tmpdir(), "shj-maps-"));
+    mkdirSync(join(maps, "w01"));
+    writeFileSync(
+      join(maps, "w01", "map.yaml"),
+      "markers:\n  - {id: lm_a, marker_type: LANDMARK, art_id: ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001}\n",
+    );
+    expect(collectRegistry({ configDir: config, mapsDir: maps })).toEqual([
+      "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001",
+      "SKL_QMJA1_DEFAULT_ICON_V001",
+    ]);
+  });
+
   it("falls back to the fixture registry when the config has none", () => {
     const empty = mkdtempSync(join(tmpdir(), "shj-cfg-"));
     const ids = collectRegistry({ configDir: empty, fixture: join(import.meta.dirname, "..", "fixtures", "registry.yaml") });

@@ -12,6 +12,8 @@ export interface RegistryOptions {
   readonly configDir: string;
   /** YAML with `ids: [...]`, used when the config holds no resource ID. */
   readonly fixture?: string;
+  /** data/maps: map sources whose resource IDs (marker art_id) are collected too. */
+  readonly mapsDir?: string;
 }
 
 export function collectRegistry(options: RegistryOptions): string[] {
@@ -19,7 +21,11 @@ export function collectRegistry(options: RegistryOptions): string[] {
   if (existsSync(options.configDir)) {
     for (const file of yamlFiles(options.configDir)) collectIds(parseYaml(readFileSync(file, "utf8")), found);
   }
-  if (found.size === 0 && options.fixture) {
+  const fromConfig = found.size;
+  if (options.mapsDir && existsSync(options.mapsDir)) {
+    for (const file of yamlFiles(options.mapsDir)) collectIds(parseYaml(readFileSync(file, "utf8")), found);
+  }
+  if (fromConfig === 0 && options.fixture) {
     const doc = parseYaml(readFileSync(options.fixture, "utf8")) as { ids?: unknown };
     if (!Array.isArray(doc.ids)) throw new Error(`${options.fixture}: 缺 ids 列表`);
     for (const id of doc.ids) {

@@ -140,6 +140,9 @@ properties:
         id: {$ref: "#/$defs/id"}
         marker_type: {enum: [GATE, EXTRACTION, ELITE, BOSS_ARENA, CAVE_ENTRANCE, TRIBULATION, LANDMARK, NPC, INTERACT]}
         enabled: {type: boolean}
+        # 可选：点位的美术资源 ID（地标图等，world-projection.md §4），只影响画面；烘焙产物原样带出（没写则没有该键）。
+        # 资源须在资源清单里（CFG-X-MAP-REFS，有 -text 清单时核对）。
+        art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
       unevaluatedProperties: false
   # 手选探针线段（data/maps/README.md §5.1，DEC-2026-111①）：名称在本列表内唯一（shj-mapbake 检查），两端点米制。
   # blocked 不写在这里，由烘焙工具按 README §4.5 算出写进 map.probes.json。

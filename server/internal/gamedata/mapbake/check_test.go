@@ -175,6 +175,38 @@ func TestRespawnNameKeyInProduct(t *testing.T) {
 	}
 }
 
+// A marker's optional art_id (landmark art resource ID) reaches the product
+// as art_id; markers without one have no art_id key (existing hashes stay).
+func TestMarkerArtIDInProduct(t *testing.T) {
+	arts := func(src string) map[string]any {
+		res, err := Bake([]byte(src), Rules{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var p struct {
+			Markers []map[string]any `json:"markers"`
+		}
+		if err := json.Unmarshal(res.Bake, &p); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]any{}
+		for _, m := range p.Markers {
+			if v, ok := m["art_id"]; ok {
+				out[m["id"].(string)] = v
+			}
+		}
+		return out
+	}
+	if got := arts(baseMap); len(got) != 0 {
+		t.Errorf("no art_id in source, product has %v", got)
+	}
+	const art = "ENV_FXSHRINE_DEFAULT_LANDMARK_V001"
+	src := baseMap + "  - {id: lm_a, marker_type: LANDMARK, x_m: 50, y_m: 30, radius_m: 2, art_id: " + art + "}\n"
+	if got := arts(src); len(got) != 1 || got["lm_a"] != art {
+		t.Errorf("product art ids %v, want lm_a → %s", got, art)
+	}
+}
+
 func TestBaseMapClean(t *testing.T) {
 	m := mustParse(t, baseMap)
 	if is := Check(m, onRules); len(is) != 0 {

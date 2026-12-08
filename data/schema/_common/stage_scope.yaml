@@ -10,7 +10,8 @@ classes: [qmj]
 maps:
   - id: w01
     navmesh_version: 1
-    bake_content_hash: ec89d30e68bcb02d1e709f11550bf9f4e6719cc04db861e7607342263e521bae
+    # 2026-12-08 地标标记加 art_id、有图的两个启用：不是几何，navmesh_version 不变，只更新哈希。
+    bake_content_hash: c825316e01cb2284f5e893b2ecb8a543526ffbd9769d810cf60ea05bb500d6ab
 monsters: [m101, m102, m103]
 skills:
   - qmj_a0
@@ -43,6 +44,9 @@ resources:
   - MON_TESTDUMMY_DEFAULT_SPRITE_V001
   - CHR_QMJ_DEFAULT_SPRITE_V001
   - ENV_QINGQIU_OUTER_ATLAS_V001
+  # w01 地标图（地图源文件 markers[].art_id）。
+  - ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001
+  - ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001
   - UI_SAFEZONE_DEFAULT_ICON_V001
   - UI_DEATH_DEFAULT_ICON_V001
   - UI_RESPAWN_DEFAULT_ICON_V001

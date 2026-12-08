@@ -84,6 +84,7 @@ type bakedCircle struct {
 	Enabled bool   `json:"enabled"`
 	Type    string `json:"marker_type"`
 	NameKey string `json:"name_key"`
+	ArtID   string `json:"art_id"`
 }
 
 type bakedID struct {
@@ -253,10 +254,36 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 			t.Errorf("normal pool %s is not enabled", sc.ID)
 		}
 	}
+	// Only landmarks with delivered art are enabled (drawn); every other
+	// marker still only records its position.
 	for _, m := range b.Markers {
-		if m.Enabled {
-			t.Errorf("marker %s (%s) is enabled; P1 only records its position", m.ID, m.Type)
+		if m.Enabled && (m.Type != "LANDMARK" || m.ArtID == "") {
+			t.Errorf("marker %s (%s) is enabled; only landmarks with art are", m.ID, m.Type)
 		}
+	}
+}
+
+// Landmark art (world-projection.md §4): the two Qingqiu landmarks with
+// delivered art name it in art_id and are enabled; the others have none.
+func TestW01LandmarkArt(t *testing.T) {
+	b := bakeW01(t)
+	want := map[string]string{
+		"lm_qh_guci":    "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001",
+		"lm_qh_lieying": "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001",
+	}
+	seen := 0
+	for _, m := range b.Markers {
+		if m.Type != "LANDMARK" {
+			continue
+		}
+		seen++
+		art, has := want[m.ID]
+		if m.ArtID != art || m.Enabled != has {
+			t.Errorf("landmark %s: art_id %q enabled %v, want %q %v", m.ID, m.ArtID, m.Enabled, art, has)
+		}
+	}
+	if seen != 6 {
+		t.Errorf("%d landmarks, want 6", seen)
 	}
 }
 

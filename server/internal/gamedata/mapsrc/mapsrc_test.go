@@ -261,6 +261,7 @@ func TestBrokenMapsRejected(t *testing.T) {
 		{"polygon with two vertices", sampleID, replace("[[14, 12], [14, 16], [18, 12]]", "[[14, 12], [14, 16]]"), "polygon"},
 		{"unknown marker type", sampleID, replace("marker_type: ELITE", "marker_type: TREASURE"), "marker_type"},
 		{"size off the 0.5 m grid", sampleID, replace("size_m: {x_m: 20,", "size_m: {x_m: 20.2,"), "size_m"},
+		{"marker art_id not a resource ID", sampleID, replace("{id: elite_e,", "{id: elite_e, art_id: moon_shrine,"), "art_id"},
 	}
 	for _, c := range cases {
 		dir := t.TempDir()
@@ -272,6 +273,26 @@ func TestBrokenMapsRejected(t *testing.T) {
 		if !strings.Contains(issuesText(set.Issues), c.want) {
 			t.Errorf("%s: no issue mentioning %q; got:\n%s", c.name, c.want, issuesText(set.Issues))
 		}
+	}
+}
+
+// A marker may carry an optional art_id in resource ID form (landmark art).
+func TestMarkerArtIDSchema(t *testing.T) {
+	dir := t.TempDir()
+	writeMap(t, dir, sampleID, replace("{id: elite_e,", "{id: elite_e, art_id: ENV_FXELITE_DEFAULT_LANDMARK_V001,"))
+	set, err := Load(registry(t), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, is := range set.Issues {
+		if strings.Contains(is.String(), "art_id") {
+			t.Errorf("valid art_id rejected: %s", is)
+		}
+	}
+	m, _ := set.Map(sampleID)
+	got := m.MarkerArtIDs()
+	if len(got) != 1 || got[0].ID != "elite_e" || got[0].Key != "ENV_FXELITE_DEFAULT_LANDMARK_V001" || got[0].Path != "/markers/1/art_id" {
+		t.Errorf("marker art ids %+v", got)
 	}
 }
 
