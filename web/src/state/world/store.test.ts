@@ -181,7 +181,7 @@ describe("增量批量", () => {
     expect(store.get().self).toMatchObject({
       channel: null,
       recallReadyAtUnixMs: 1_032_000,
-      lastChannelEnd: { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000 },
+      lastChannelEnd: { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000, tick: 102 },
     });
     store.applyEnvelope(updateEnvelope(103, { events: [ev({ event: { case: "channelStarted", value: { ...started, channelId: 5n } } })] }), 150);
     const done = create(ChannelCompletedSchema, { entityId: SELF_ID, channelId: 5n, kind: ChannelKind.RECALL, cooldownReadyAtUnixMs: 0n });

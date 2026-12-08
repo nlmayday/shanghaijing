@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { cssNumbers } from "../../../ui/css-vars";
 import config from "./hud-config.json";
-import type { HudRecall } from "./hud-types";
+import type { HudRecall, RecallInterrupt } from "./hud-types";
 import "./recall.css";
 
 export interface RecallBarProps {
@@ -49,6 +49,13 @@ function Channeling({ startedAtMs, endsAtMs, nowMs }: { readonly startedAtMs: nu
   );
 }
 
+/** 自己取消（Esc、再按回城键、走动）写“已取消”，其余写“被打断”（ISS-274②）。 */
+function interruptText(reason: RecallInterrupt): string {
+  if (reason === "cancel") return th("loc.ui.hud.recall.cancelled");
+  if (reason === "move") return th("loc.ui.hud.recall.cancelled_by", { reason: th("loc.ui.hud.recall.reason.move") });
+  return th("loc.ui.hud.recall.interrupted", { reason: th(`loc.ui.hud.recall.reason.${reason}`) });
+}
+
 function textOf(recall: HudRecall, nowMs: number): string {
   switch (recall.state) {
     case "querying":
@@ -56,7 +63,7 @@ function textOf(recall: HudRecall, nowMs: number): string {
     case "arrived":
       return th(recall.resumed ? "loc.ui.hud.recall.arrived_resumed" : "loc.ui.hud.recall.arrived");
     case "interrupted": {
-      const head = (recall.resumed ? th("loc.ui.hud.recall.resumed") : "") + th("loc.ui.hud.recall.interrupted", { reason: th(`loc.ui.hud.recall.reason.${recall.reason}`) });
+      const head = (recall.resumed ? th("loc.ui.hud.recall.resumed") : "") + interruptText(recall.reason);
       const left = leftSeconds(recall.cooldownEndsAtMs, nowMs);
       return left > 0 ? th("loc.ui.hud.recall.with_cooldown", { head, cooldown: th("loc.ui.hud.recall.cooldown", { seconds: left }) }) : head;
     }
