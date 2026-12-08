@@ -17,7 +17,10 @@ type EffectDef struct {
 	Coef                      num.RatioFP
 	Flat                      int64
 	MaxHPRatio                num.BPS
-	CanCrit                   bool
+	// MaxMPRatio is max_mp_ratio_bps: a timed heal's share of max MP a
+	// tick (回灵散, ISS-263 ④).
+	MaxMPRatio num.BPS
+	CanCrit    bool
 	// Trigger is effects.trigger: the hook timing the kernel lets through
 	// (HIT, CRIT, TAKE_HIT, KILL; empty: every timing), its condition code
 	// and its internal cooldown (0: none declared).
@@ -39,7 +42,7 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 		out[id] = &EffectDef{ID: id, Kind: str(e["effect_kind"]), Status: str(e["status_id"]), Handler: str(e["handler_id"]),
 			Duration: num.Millis(i64(e["duration_ms"])), Interval: num.Millis(i64(e["tick_interval_ms"])),
 			Coef: num.RatioFP(i64(e["coefficient_fp"])), Flat: i64(e["flat_value"]),
-			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), CanCrit: cc,
+			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), MaxMPRatio: num.BPS(i64(e["max_mp_ratio_bps"])), CanCrit: cc,
 			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"]))}}
 	}
 	return out

@@ -15,6 +15,9 @@ type Effect = status.Instance
 // HitCount is one target's count on an effect instance.
 type HitCount = status.HitCount
 
+// Regen is a timed heal instance's dose (potions, P2-A03).
+type Regen = status.Regen
+
 // instanceOf is e's first instance of effects row effect, nil without one.
 func (e *Entity) instanceOf(effect string) *Effect {
 	for i := range e.Combat.Effects {

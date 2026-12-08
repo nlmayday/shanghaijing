@@ -57,9 +57,22 @@ type Instance struct {
 	// Passive marks a manual node effect kept on its holder while the
 	// manual and realm grant it (no expiry, no status).
 	Passive bool
+	// Regen is a timed heal by share of a maximum (potions, P2-A03): its
+	// ticks come every Interval from AppliedAt.
+	Regen Regen
 	// Counts are the instance's hit counts per target: they end with the
 	// instance.
 	Counts []HitCount
+}
+
+// Regen is a timed heal by share of HP or MP max (24 §3.1, ISS-266): the
+// whole amount is fixed when applied, tick k of Ticks is its exact share
+// (combat.PotionTickAt). On is false for every other instance.
+type Regen struct {
+	On    bool
+	MP    bool
+	Total combat.PotionAmount
+	Ticks int
 }
 
 // CountOf is the index of target's count on x, -1 without one.
