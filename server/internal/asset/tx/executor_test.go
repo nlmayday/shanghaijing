@@ -333,6 +333,25 @@ func TestLocksTakenInGlobalOrder(t *testing.T) {
 	}
 }
 
+// DEC-2026-168②（ISS-246）：加锁顺序 账号 → 角色 → 实例，同类按 ID 升序.
+func TestLockOrderAccountThenCharacterThenInstance(t *testing.T) {
+	got := SortLocks([]LockKey{{ResItem, 2}, {ResCharacter, 12}, {ResAccount, 3}, {ResItem, 1}, {ResCharacter, 11},
+		{ResAccount, 1}, {ResWallet, 4}})
+	want := []LockKey{{ResAccount, 1}, {ResAccount, 3}, {ResCharacter, 11}, {ResCharacter, 12}, {ResItem, 1},
+		{ResItem, 2}, {ResWallet, 4}}
+	if !slices.Equal(got, want) {
+		t.Errorf("lock order %v, want %v", got, want)
+	}
+	f := newFx(t)
+	f.locks = []LockKey{{ResItem, 1}, {ResAccount, acctA}, {ResCharacter, charA}}
+	if r := f.e.Execute(context.Background(), moveCmd(charA, "r-1")).Result; r.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
+		t.Fatal(r)
+	}
+	if got := f.s.locks[len(f.s.locks)-1]; !slices.Equal(got, []LockKey{{ResAccount, acctA}, {ResCharacter, charA}, {ResItem, 1}}) {
+		t.Errorf("executor lock order %v", got)
+	}
+}
+
 // P2-B03 测试先行：锁超时：不改任何资产，返回可重试结果.
 func TestLockTimeoutIsRetryableAndChangesNothing(t *testing.T) {
 	f := newFx(t)

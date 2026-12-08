@@ -35,6 +35,7 @@ const (
 	cfgHash      = "cfg-1"
 	opMove       = pb.AssetOperation_ASSET_OPERATION_ITEM_MOVE
 	opSettings   = pb.AssetOperation_ASSET_OPERATION_SETTINGS_WRITE
+	opSplit      = pb.AssetOperation_ASSET_OPERATION_STACK_SPLIT
 )
 
 type env struct {
@@ -70,9 +71,21 @@ func newEnv(t *testing.T, timeout time.Duration) *env {
 			}
 			return touch(ctx, w)
 		}}))
+	// The account command locks its account, then the target items; the
+	// split command declares the reverse (items, account, character): the
+	// executor's order (account → character → instance, DEC-2026-168②) must
+	// keep the two from deadlocking. Both touch the target items.
 	must(t, reg.Register(tx.Handler{Operation: opSettings, Scope: tx.ScopeAccount, Events: []string{"settings.changed"},
-		Locks: func(c tx.Command) ([]tx.LockKey, error) { return []tx.LockKey{{Type: tx.ResAccount, ID: c.Actor}}, nil },
-		Run:   func(context.Context, *tx.Work) (tx.Outcome, error) { return tx.Success(nil), nil }}))
+		Locks: func(c tx.Command) ([]tx.LockKey, error) {
+			return append([]tx.LockKey{{Type: tx.ResAccount, ID: c.Actor}}, itemLocks(c)...), nil
+		},
+		Run: touch}))
+	must(t, reg.Register(tx.Handler{Operation: opSplit, Scope: tx.ScopeCharacter, Events: []string{"asset.instance.moved"},
+		Locks: func(c tx.Command) ([]tx.LockKey, error) {
+			return append(itemLocks(c), tx.LockKey{Type: tx.ResAccount, ID: c.Account},
+				tx.LockKey{Type: tx.ResCharacter, ID: c.Actor}), nil
+		},
+		Run: touch}))
 	v.reg, v.timeout = reg, timeout
 	v.e = v.executor(t, v.store, nil)
 	return v
@@ -99,6 +112,14 @@ func touch(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		}
 	}
 	return tx.Success(nil), nil
+}
+
+func itemLocks(c tx.Command) []tx.LockKey {
+	keys := make([]tx.LockKey, 0, len(c.TargetIDs))
+	for _, it := range c.TargetIDs {
+		keys = append(keys, tx.LockKey{Type: tx.ResItem, ID: it})
+	}
+	return keys
 }
 
 func must(t *testing.T, err error) {

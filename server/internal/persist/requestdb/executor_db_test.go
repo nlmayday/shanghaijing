@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -130,6 +131,36 @@ func TestCrossingCommandsNeverDeadlock(t *testing.T) {
 	}
 	if x, y := v.version(t, itemX), v.version(t, itemY); x != 2000 || y != 2000 {
 		t.Errorf("versions %d, %d; want 2000, 2000", x, y)
+	}
+}
+
+// DEC-2026-168②（ISS-246）：账号级命令锁“账号 + 实例”，角色命令声明“实例 +
+// 账号 + 角色”；两条交叉并发 300 轮不死锁，每轮两条都提交.
+func TestAccountAndCharacterCrossingCommandsNeverDeadlock(t *testing.T) {
+	t.Parallel()
+	v := newEnv(t, persisttest.Timeout)
+	ctx := context.Background()
+	const rounds = 300
+	for i := range rounds {
+		acct, err := tx.FromProto(tx.ScopeAccount, acctA, acctA, &pb.AssetCommand{RequestId: fmt.Sprintf("a-%d", i),
+			Operation: opSettings, TargetIds: []string{strconv.FormatInt(itemX, 10)},
+			Body: &pb.AssetCommand_SettingsWrite{SettingsWrite: &pb.SettingsWrite{}}}, t0, 0)
+		must(t, err)
+		split, err := tx.FromProto(tx.ScopeCharacter, charA, acctA, &pb.AssetCommand{RequestId: fmt.Sprintf("b-%d", i),
+			Operation: opSplit, TargetIds: []string{strconv.FormatInt(itemX, 10)},
+			Body: &pb.AssetCommand_StackSplit{StackSplit: &pb.StackSplit{}}}, t0, 0)
+		must(t, err)
+		var a, b tx.Reply
+		var wg sync.WaitGroup
+		wg.Go(func() { a = v.e.Execute(ctx, acct) })
+		wg.Go(func() { b = v.e.Execute(ctx, split) })
+		wg.Wait()
+		if a.Result.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS || b.Result.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
+			t.Fatalf("round %d: %v / %v", i, a.Result, b.Result)
+		}
+	}
+	if x := v.version(t, itemX); x != 2*rounds {
+		t.Errorf("version %d, want %d", x, 2*rounds)
 	}
 }
 
