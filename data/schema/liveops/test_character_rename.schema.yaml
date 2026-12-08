@@ -1,0 +1,23 @@
+# liveops/test_character_rename：GM 测试角色改名（总指挥 2026-12-08 裁决：只改名，不删除，不加新状态）。
+# 06_data/04 没有本表，表名与字段名为草案，由 GM 接口 RenameTestCharacters 读取（server/internal/gmapi）。
+# 对象：测试账号下、名字不以 readable_prefixes 任一前缀开头的角色。
+# 新名：name_prefix 加 name_suffix_chars_count 个取自 name_char_pool 的字，按角色 ID 与尝试序号确定性选取，
+# 撞名顺延到下一个候选，最多 max_name_attempts_count 次（工程上限）。
+# 跨表校验 CFG-X-TEST-RENAME：name_prefix 在 readable_prefixes 里；前缀与字池只用汉字且字池不重复；
+# 新名字数落在 account/names 的 name_min_chars–name_max_chars 之内。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/15§3.1]
+required: [readable_prefixes, name_prefix, name_suffix_chars_count, name_char_pool, max_name_attempts_count]
+properties:
+  readable_prefixes:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, minLength: 1, maxLength: 4}
+  name_prefix: {type: string, minLength: 1, maxLength: 4}
+  name_suffix_chars_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1, maximum: 6}
+  name_char_pool: {type: string, minLength: 2, maxLength: 200}
+  max_name_attempts_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1, maximum: 1000}
+unevaluatedProperties: false

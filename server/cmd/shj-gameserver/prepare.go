@@ -9,6 +9,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
 )
@@ -32,6 +33,9 @@ type prepared struct {
 	// inventory is account/inventory_rules: container capacities and the
 	// initial assets of a new character (P2-B05).
 	inventory inventory.Rules
+	// testRename is liveops/test_character_rename (GM RenameTestCharacters,
+	// 总指挥 2026-12-08).
+	testRename gmapi.TestRenameRules
 	// debugUnlock and gmDisabled follow the environment: formal
 	// environments get neither GM debug unlocks nor GM debug commands
 	// (DEC-2026-106①, P1-D07).
@@ -69,6 +73,9 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 		return nil, err
 	}
 	p.accountCfg.InitialAssets = p.inventory.InitialAssets()
+	if p.testRename, err = gmapi.BindTestRenameRules(p.snap); err != nil {
+		return nil, err
+	}
 	maps, err := loadMaps(s.mapsDir, p.snap)
 	if err != nil {
 		return nil, err

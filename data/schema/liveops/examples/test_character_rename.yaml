@@ -1,0 +1,22 @@
+# 合法样例：结构示范，取值不是正式数据。
+table: test_character_rename
+sources: [02_requirements/15§3.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-12-08T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: test_character_rename_example
+    display_name_key: loc.liveops.test_character_rename.name
+    readable_prefixes: ["测试", "傀儡"]
+    name_prefix: "测试"
+    name_suffix_chars_count: 4
+    name_char_pool: "甲乙丙丁东南西北春夏秋冬"
+    max_name_attempts_count: 64
