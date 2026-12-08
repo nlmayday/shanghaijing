@@ -139,6 +139,7 @@
     - “背包满时入包被拒”现在覆盖拆分；取出、卸下、购买、拾取随 B08、B07、B10、B06 各自接入。任务物进任务容器随拾取与任务发放（B06、B13）接入。
 
 - [ ] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
+  - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
   - 依据：`02_requirements/10`§8 第 10 步、§13.2、§13.3；`05_technology/02`§5；`02_requirements/07`§15；`02_requirements/00`§3 表下说明；`06_data/03`§5、§7 的 `progress.cultivation.changed`；FR-LOOT-001、FR-LOOT-002、FR-LOOT-003、FR-ASSET-003
   - 测试先行：
     - [ ] 提交一份击杀结算计划：一个事务里创建全部实例（位置为地面，带归属与到期时间）、写各获得者的灵石分录与修为分录、写掉落审计
@@ -224,6 +225,7 @@
   - 完成标准：测试通过；BASE-B12 对炼气到筑基这一次通过
 
 - [ ] **P2-B10 NPC 商店：购买、限购与误购撤销**（M；依赖 P2-B05）
+  - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
   - 依据：`02_requirements/24`§2、§3、§8.1、§9、§11；`05_technology/02`§8；`02_requirements/15`§8；`06_data/03`§6 的 `npc.store.purchase.completed`；FR-NPC-001
   - 测试先行：
     - [ ] 购买一份区域绑定材料：扣配置价格、得到角色绑定材料、日限购加 1（NS-01，用含昆仑商品的测试配置夹具验证原用例数值）
@@ -296,6 +298,7 @@
   - 完成标准：测试通过；每个命令的四类测试齐全
 
 - [ ] **P2-B14 奖励资格、发放与奖励暂存**（M；依赖 P2-B13、P2-B09）
+  - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
   - 依据：`05_technology/02`§3 的 `PENDING_CLAIM`、§9 第二段、§10；`02_requirements/25`§1、§1.1、§1.2、§2；`02_requirements/15`§6.4、§9.1 的“奖励暂存”一行；`02_requirements/14`§6；`06_data/03`§7 的 `quest.reward.claimed`；FR-QUEST-001、FR-LOOT-003、FR-ASSET-003
   - 测试先行：
     - [ ] 提交任务：先创建唯一的奖励资格，再在一个事务里消费资格并发放修为、灵石、物品；`REWARDING` 失败后只用同一任务实例 ID 和同一结算事件重试
