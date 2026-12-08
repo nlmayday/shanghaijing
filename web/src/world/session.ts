@@ -160,7 +160,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     .get(rid(ATLAS.id))
     .then((r) => {
       if (!alive || r.status !== "ready" || r.placeholder) return;
-      scene.replaceGround(createAtlasGroundSource(sliceAtlas(r.value, (c) => Texture.from(c)), bake.ground, renderConfig.ground.seed));
+      const textures = sliceAtlas(r.value, (c) => Texture.from(c));
+      scene.replaceGround(createAtlasGroundSource(textures, bake.ground, renderConfig.ground.seed));
+      const stone = textures["stone"];
+      if (stone !== undefined) scene.setBlockerStone(stone);
     });
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
   const now = (): number => performance.now();

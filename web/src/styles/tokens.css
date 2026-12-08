@@ -332,6 +332,11 @@
   --world-mat-shallow-water: #2b4d5c;
   --world-grid: #33433a;
   --world-blocker: #5a4e44;
+  /* 阻挡石台（P2 画面验收）：顶面石材贴图的染色、朝镜头侧面的受光与背光色、脚下接触阴影。 */
+  --world-blocker-top: #9a9284;
+  --world-blocker-side-lit: #4a4038;
+  --world-blocker-side: #352d27;
+  --world-blocker-shadow: #0d0b09;
   --world-safe: var(--risk-safe);
   --world-spawn: #8a7a3a;
   --world-elite: #c08a3e;
