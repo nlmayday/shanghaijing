@@ -24,8 +24,8 @@ export interface NpcMenuWindowProps {
   readonly onClose: () => void;
 }
 
-/** 全部不可用时的总原因：各行原因去重后连起来。 */
-const disabledReasonOf = (rows: readonly NpcRowView[]): string => [...new Set(rows.map((r) => r.reason))].join(" ");
+/** 全部不可用时的总原因：只写一条，被挡的（战斗中、读条等）优先于“即将开放”。 */
+const disabledReasonOf = (rows: readonly NpcRowView[]): string => (rows.find((r) => r.state === "blocked") ?? rows[0])?.reason ?? "";
 
 export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
   const common = { title: props.title, initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
