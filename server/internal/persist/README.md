@@ -142,13 +142,15 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 | `hp` | `bigint NOT NULL`，`CHECK (hp >= 0)` | 当前生命 |
 | `mp` | `bigint NOT NULL`，`CHECK (mp >= 0)` | 当前灵力（15§4 的“法力”，代码里称 MP） |
 | `cooldowns` | `jsonb NOT NULL DEFAULT '{}'` | 冷却：`{"<冷却键>": <到期 Unix 毫秒整数>}`，冷却键为技能 `id`（共享冷却组以后另定）。**存绝对到期时间戳**；保存时剔除已到期项；恢复时与当前服务端时间比较，重连下发到期时间而不是剩余时长 |
+| `statuses` | `jsonb NOT NULL DEFAULT '[]'`，`CHECK` 为数组 | 00019（P2-A01、P2-A14 他方请求）：换图保留的状态，`port.Status` 列表的 JSON（键为 Go 字段名），含持续伤害的锁定部分 `Dot`、已跳次数 `Ticked`、处理器实例的 `IntervalMs`、`Handler`、`HandlerState`（base64）。到期都是绝对 Unix 毫秒。持久层原样存取，不剔除已到期项：进入世界时由世界运行时按当前时间剔除 |
+| `shields` | `jsonb NOT NULL DEFAULT '[]'`，`CHECK` 为数组 | 00019：换图保留的护盾，`port.Shield` 列表（剩余量与绝对到期），存取同上 |
 | `snapshot_at` | `timestamptz NOT NULL` | 存档时间（快照取样时的服务端时间，不是写库时间） |
 | `updated_at` | `timestamptz NOT NULL` | 写库时间 |
 
 - 保存：整行覆盖的 upsert，旧快照不覆盖新快照（P1-B09）：`INSERT … ON CONFLICT (character_id) DO UPDATE SET … WHERE character_world_state.snapshot_at < EXCLUDED.snapshot_at`。
 - 没有行 = 角色从未进入世界：进入世界编排按配置的新角色出生点、满生命满灵力进入（满值由世界运行时按属性算），首次快照时建行；建角事务不建本行。数据库出错与“没有行”必须区分，前者进入失败（P1-B09）。
 - 快照时机：周期快照（`WORLD-RUNTIME-V1` 的 `world_runtime.snapshot_interval_ms`）、登出与换图快照（05_technology/02§1.1）。写库在地图循环外的工作协程执行（P1-S04），热路径不碰数据库。
-- 世界态里的“状态”（增益减益）、读条、仇恨 P1 不存，登出、崩溃与断线重连后都不恢复战斗态（DEC-2026-108，ISS-139③）。生死状态与灰名、罪恶计时属进度与规则态，以后随各自领域事务入库，不进本表；与本表冲突时以数据库已提交事实为准（05_technology/02§1.1 失败回滚第 3 条）。
+- P2 起换图保留（`on_map_change` KEEP）的状态与护盾随快照存进 `statuses`、`shields`（00019），整行覆盖时一并替换；其余状态、读条、仇恨仍不存。P1 时世界态里的“状态”（增益减益）、读条、仇恨不存，登出、崩溃与断线重连后都不恢复战斗态（DEC-2026-108，ISS-139③）。生死状态与灰名、罪恶计时属进度与规则态，以后随各自领域事务入库，不进本表；与本表冲突时以数据库已提交事实为准（05_technology/02§1.1 失败回滚第 3 条）。
 - 谁写：`persist` 实现 A 线定义的世界态保存接口（P1-S04、P1-B09），由世界运行时的存档协程调用。实现是 `persist.WorldStateStore`（一条 upsert 语句即一个事务；`snapshot_at` 相等或更旧都不覆盖，`applied=false`；冷却按快照时刻剔除已到期项，读出按键排序）；存档协程应包一层 `persist.RetryingStateStore`（运行配置 `SaveRetry{Attempts, Backoff}`：失败按线性退避重试，每次失败记告警日志，用尽后记错误日志并累加 `Failures` 供告警；`Load` 不重试，进入世界在数据库故障时直接失败）。谁读：进入世界编排、断线重连（P1-B11）、角色列表的“最后所在地图”（P1-B06）。
 
 ## 6. Redis 键约定（P1-S03）
@@ -260,22 +262,24 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00016 | `00016_account_asset_requests.sql` | `account_asset_requests`（账号级命令的请求结果） | P2-B03 | 已落地（§8.4.1） |
 | 00017 | `00017_wallet_entries_compensation.sql` | `wallet_entries` 加 `ticket_id`、`audit_ref` 与补偿约束 | P2-B03 | 已落地（§8.8） |
 | 00018 | `00018_asset_requests_gm_grant.sql` | `asset_requests`、`account_asset_requests` 的 `operation` 加 `GM_GRANT` | P2-S06 | 已落地（§8.4） |
-| 00019 | `00019_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
-| 00020 | `00020_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
-| 00021 | `00021_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
-| 00022 | `00022_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
-| 00023 | `00023_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00024 | `00024_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
-| 00025 | `00025_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
-| 00026 | `00026_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
-| 00027 | `00027_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
-| 00028 | `00028_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00029 | `00029_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00030 | `00030_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00031 | `00031_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00032 | `00032_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00033 | `00033_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00034 | `00034_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00019 | `00019_character_world_state_statuses.sql` | `character_world_state` 加 `statuses`、`shields` | B 线（P2-A01、P2-A14 他方请求） | 已落地（§5.6） |
+| 00020 | `00020_character_relocations.sql` | `character_relocations`、`character_map_arrivals` | B 线（P2-S04 位置类事务，P2-A14 他方请求） | 已落地（§8.13） |
+| 00021 | `00021_ground_drops.sql` | `ground_drops` | P2-B06 | 草案 §8.10.3 |
+| 00022 | `00022_kill_loot_audit.sql` | `kill_loot_audit` | P2-B06 | 草案 §8.10.4 |
+| 00023 | `00023_character_progress.sql` | `character_progress` | P2-B09 | 草案 §8.10.5 |
+| 00024 | `00024_cultivation_entries.sql` | `cultivation_entries` | P2-B09 | 草案 §8.10.6 |
+| 00025 | `00025_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00026 | `00026_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
+| 00027 | `00027_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
+| 00028 | `00028_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
+| 00029 | `00029_landmark_discoveries.sql` | `landmark_discoveries` | P2-B12 | 草案 §8.10.11 |
+| 00030 | `00030_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00031 | `00031_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00032 | `00032_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00033 | `00033_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00034 | `00034_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00035 | `00035_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00036 | `00036_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -524,17 +528,18 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 一格一件 | `items (container_id, slot)`、`(container_id, equip_slot)` | 是 |
 | 一件地面掉落、一条回购各一个实例 | `items (location, location_ref_id) WHERE location IN ('GROUND','NPC_BUYBACK_ESCROW')` | 是 |
 | 余额不为负 | `wallets.balance >= 0`、分录 `balance_before/after >= 0` | 是（00011、00012） |
-| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00022 |
+| 同一业务同一腿一条分录 | `wallet_entries (business_type, business_id, leg)`；`cultivation_entries` 同规则 | 钱包是；修为在 00024 |
 | 同一 `request_id` 一条结果 | `asset_requests (character_id, request_id, sub_key)`；账号级 `account_asset_requests (account_id, request_id, sub_key)` | 是（00008、00016） |
 | 补偿分录带工单与审计 | `wallet_entries_compensation_audit` | 是（00017） |
 | 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
-| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00019、00020 |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00028 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00029 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00030 |
-| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00026 |
-| 界碑只发现一次 | `landmark_discoveries` 主键 | 00027 |
+| 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 00021、00022 |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00030 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00031 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00032 |
+| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00028 |
+| 界碑只发现一次 | `landmark_discoveries` 主键 | 00029 |
+| 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |
 
 ### 8.12 绝对到期时间戳列
 
@@ -549,6 +554,24 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `pending_claims.expires_at` | 待领取到期（P2 为空） |
 | `character_deletions.purge_at`、`characters.purge_at` | 回收期结束 |
 | `character_names.release_at`、`accounts.restriction_expire_at`、`accounts.deletion_expire_at`、`character_world_state.cooldowns` 的值 | P1 已有（§5） |
+| `character_world_state.statuses`、`character_world_state.shields` 里的 `ExpiresUnixMs`（及 `Dot.ExpiresAt`） | 状态、持续伤害、护盾到期（00019，绝对 Unix 毫秒） |
 
 `created_at`、`committed_at`、`killed_at` 等是审计时刻，不是到期时间。
+
+### 8.13 位置类事务（00020，P2-S04）
+
+实现 `world/port.Relocator`（P2-A14 他方请求），代码 `persist/relocdb`，在 `cmd/shj-gameserver` 装配进 `world.Deps.Relocator`。世界在地图循环外、带超时上下文调用，提交成功后才执行交接。
+
+`character_relocations`：主键 `(character_id, request_id)` 即幂等键；`reason CHECK IN ('TELEPORT','REGION_EXIT','RECALL','RESPAWN','GM')`（`MapTransferReason` 去前缀）；`from_map_id`、`to_map_id`、`portal_id`（区域出口的 `world/portals` 行，其余为空串）、`pos_x_mm`/`pos_y_mm`（落点）、`first_arrival`、`committed_at`。只追加。`character_map_arrivals`：主键 `(character_id, map_id)`，`first_arrived_at`、`request_id`（首次到达的那次事务）。只追加。两表暂不设保留期，量大时另开迁移加清理。
+
+一次 `Relocate` 一个事务，顺序：
+
+1. 锁角色行（`characters … FOR UPDATE`）：同一角色同一时间只有一个位置事务，同一请求的并发重放排在首个之后。角色不存在回 `CHARACTER_NOT_FOUND`。
+2. 已有 `(character_id, request_id)` 行：内容（原因、源图、目的图、出口、落点）相同则返回该行的 `first_arrival`，不再写任何东西；内容不同回 `REQUEST_ID_REUSED`。
+3. 扣费钩子 `relocdb.Fees`（P2-B12 接入；现在为空）：在同一事务里扣费、写分录与资产请求结果；拒绝即整个事务回滚，位置与到达都不写。
+4. 源图与目的图记为已到达（`ON CONFLICT DO NOTHING`），目的图这一条是否新插入即 `FirstArrival`。源图一并记，是因为出生图从不经位置事务。
+5. 改 `character_world_state` 的 `map_id` 与落点；`snapshot_at`、HP、MP、冷却、状态不动。没有行（进入世界后还没有快照）时不建行，交接后世界的存档建行。
+6. 插入 `character_relocations` 行。
+
+与世界存档的先后（ISS-273③ 待设计裁决，现按最保守的口径）：位置事务只改地图与落点、不推进 `snapshot_at`，世界存档仍是最后写入者。交接成功时世界随后的存档（快照时刻更新）覆盖整行，与事务一致；事务提交后角色死亡或加入目的图失败被放回源图时，世界下一次存档把源图写回。两次写之间崩溃，库里是目的图落点，等于“事务已提交、交接未执行”，重登进目的图。事务前取样、事务后才写到的旧周期快照可能把地图暂时写回源图，下一次存档纠正；这段时间崩溃回退到源图，属于“崩溃回退到最近快照”。
 
