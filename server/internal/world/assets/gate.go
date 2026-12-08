@@ -38,6 +38,8 @@ type Gate struct {
 	used  UsedFunc
 	// committed is the hook for other committed commands (P2-A15).
 	committed CommittedFunc
+	// deferred lets the scene take a command first (hold.go, P2-A16).
+	deferred DeferFunc
 
 	mu    sync.Mutex
 	inbox []reply
@@ -185,6 +187,16 @@ func (g *Gate) command(tick uint64, cmd *port.Command, ac *pb.AssetCommand) {
 		g.sendPending(tick, st, req, p.mark)
 		return
 	}
+	if g.taken(tick, cmd, st, ac) {
+		return
+	}
+	g.submit(tick, cmd, st, ac)
+}
+
+// submit checks a command against the world and the pending marks, marks
+// it and hands it to the kernel.
+func (g *Gate) submit(tick uint64, cmd *port.Command, st *charState, ac *pb.AssetCommand) {
+	req := ac.GetRequestId()
 	if code := g.precheck(cmd.Character, ac); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
 		g.reject(tick, cmd, st, ac, code)
 		return

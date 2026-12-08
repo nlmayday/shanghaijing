@@ -112,7 +112,7 @@ func (s *Scene) recallCheck(e *entity.Entity, rule travel.Rule) pb.ErrorCode {
 	switch {
 	case !e.Alive:
 		return pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD
-	case e.Handoff || e.Channel.Active():
+	case e.Handoff || e.Channel.Active() || s.talismanCommitting(e):
 		return pb.ErrorCode_ERROR_CODE_RECALL_NOT_ALLOWED
 	}
 	if cd, ok := e.Combat.CooldownOf(entity.RecallCooldownPrefix + string(rule.Kind)); ok && cd.ReadyAt > s.at {
@@ -192,7 +192,11 @@ func (s *Scene) interruptChannel(t zone.Tick, e *entity.Entity, reason pb.Channe
 		e.Combat.SetCooldown(entity.Cooldown{Skill: entity.RecallCooldownPrefix + string(rule.Kind), ReadyAt: ready,
 			Total: rule.InterruptCooldown})
 	}
+	held := e.Channel.Held
 	s.endChannel(t, e, reason, ready)
+	if held != nil {
+		s.dropTalisman(t, e, held)
+	}
 }
 
 // completeChannel completes e's channel (its end time came): the success
@@ -205,8 +209,12 @@ func (s *Scene) completeChannel(t zone.Tick, e *entity.Entity) {
 		e.Combat.SetCooldown(entity.Cooldown{Skill: entity.RecallCooldownPrefix + string(rule.Kind), ReadyAt: ready,
 			Total: rule.SuccessCooldown})
 	}
-	id := e.Channel.ID
+	id, held := e.Channel.ID, e.Channel.Held
 	s.endChannel(t, e, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_UNSPECIFIED, ready)
+	if held != nil { // the 归营符 lands once its use committed (talisman.go)
+		s.releaseTalisman(t, e, id, held)
+		return
+	}
 	s.recallLand(t, e, id)
 }
 
@@ -234,7 +242,10 @@ func (s *Scene) campFor(e *entity.Entity) (geom.Pt, bool) {
 }
 
 // dropChannel clears e's channel without telling anyone (e leaves the
-// map: channels are not saved, DEC-2026-108).
+// map: channels are not saved, DEC-2026-108). A held 归营符 use is not
+// answered (the gate forgets the character with it); a use committing
+// still consumes, and the player, gone, does not land.
 func (s *Scene) dropChannel(e *entity.Entity) {
 	e.Channel = entity.Channel{}
+	delete(s.talismans, e.Character)
 }

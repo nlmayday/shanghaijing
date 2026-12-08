@@ -203,6 +203,9 @@ type Scene struct {
 	npcs map[entity.ID]npc.Stand
 	// channelSeq numbers the channels of this map instance (P2-A15).
 	channelSeq uint64
+	// talismans are the completed 归营符 channels whose use is committing,
+	// by character (P2-A16).
+	talismans map[port.CharacterID]uint64
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -244,6 +247,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		cfg.Assets.SetPrecheck(s.assetPrecheck)
 		cfg.Assets.SetUsed(s.itemUsed)
 		cfg.Assets.SetCommitted(s.committed)
+		cfg.Assets.SetDefer(s.talismanDefer)
 	}
 	return s, nil
 }

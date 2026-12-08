@@ -275,7 +275,7 @@
     - [x] 两种药共享冷却；冷却中使用被拒且不消耗物品
     - [x] 低阶药给高境界角色使用：恢复量按药品与角色的境界倍率之比折算（NS-02 后半句，用夹具角色）
     - [x] 使用是资产命令：先提交消耗事务，成功后才生效；同一 `request_id` 重复提交只消耗一份、只生效一次
-    - [ ] 归营符：触发与回城相同的读条与中断规则；消耗事务在读条完成时与位置转移一起提交，读条被中断时不消耗（按 FR-TELE-001“失败不扣费”处理；符的消耗时点与回城键的关系原文没有单独写明，见 P2-S00 待裁决项）
+    - [x] 归营符：触发与回城相同的读条与中断规则；消耗事务在读条完成时与位置转移一起提交，读条被中断时不消耗（按 FR-TELE-001“失败不扣费”处理；符的消耗时点与回城键的关系原文没有单独写明，见 P2-S00 待裁决项）
   - 实现：
     - [ ] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务
     - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
@@ -288,6 +288,13 @@
     - 测试：`world/assets` `TestGateKnowsTemplatesFromViews`、`TestGateUsedHookOncePerCommittedUse`；`world/itemuse` `TestFormalPotionRules`；`rules/realm` `TestTierMultiplier`；`scene` `TestPotionUseAppliesAfterCommit`、`TestPotionsShareCooldownAndRefuseWithoutConsuming`、`TestPotionResendAppliesOnce`、`TestLowTierPotionScaledByRealm`；`domain/inventory` `TestFormalConsumablesUseClosed` 改为药品开放。
     - 网关的模板表来自经手视图：没有任何视图提到过的物品，使用一律回 `BAG_ITEM_NOT_USABLE`、不交内核消耗（`TestUnknownItemUseRefused`），所以客户端进图后要先拉整份背包视图。
     - 待接：角色在提交与回调之间死亡或离图时，物品已消耗、效果不施加（原文没写）。
+  - 进展（2026-12-09，归营符世界侧；`use_closed` 未去，见下）：
+    - 流程（`scene/talisman.go`）：资产网关新增“先交场景”钩子（`assets.SetDefer`，`assets/hold.go`）。ITEM_USE 的物品模板是某条回城规则的 `consume_item_id`（`npc/recall_rules` 的 recall_talisman 行）时，场景接管这条命令：先过物品前置检查与回城键同一套开始条件（死亡、交接中、已在读条、冷却、战斗、本图无营地），被拒照常交内核存档；通过则开 CAMP_TALISMAN 读条，`ChannelStarted` 带物品 ID 与 `request_id`，命令留在读条里、内核看不到。读条中同一 `request_id` 重发不另起读条。
+    - 中断：与回城相同（规则 `interrupt_on`：移动、施法、有效敌对伤害、Esc；不含再按回城键），进入归营符的打断冷却（`recall:RETURN_TALISMAN`，绝对到期）；被打断（含死亡）时把命令以 `BAG_ITEM_NOT_USABLE` 拒绝交内核，不消耗，重发得到同一答复。离图时读条丢弃、命令不答复。
+    - 完成：读条完成的 tick 把命令交内核（`assets.Release`，收到时刻记为完成时刻，仍过世界前置检查）；内核提交消耗后（`SetUsed` 回调）按回城键的落地走：装了位置事务时经 `Relocator`（原因 RECALL），否则直接落营地。消耗提交前回城键与再一张符都被拒（`RECALL_NOT_ALLOWED`），同一时间只有一次位置转移。
+    - 测试：`world/assets` `TestGateDeferTakesCommandBeforeKernel`、`TestGateReleaseAndDropTakenCommands`；`scene` `TestTalismanConsumedWhenChannelCompletes`、`TestTalismanLandsThroughThePositionTransaction`、`TestTalismanInterruptedConsumesNothing`、`TestTalismanRefused`。
+    - 待裁决：①消耗与位置是两个事务（内核 ITEM_USE 先、位置事务后），位置事务在消耗之后失败时符已消耗、人不动；②打断的拒绝码借用 `BAG_ITEM_NOT_USABLE`（没有专用码，原因看 `ChannelInterrupted`）；③模板上的 CONSUMABLE 冷却组是占位，`world/itemuse` 不给归营符使用规则，所以不设也不查冷却组，只有归营符打断冷却。
+    - `use_closed` 未去：`domain/inventory` 的 `TestFormalConsumablesUseClosed` 断言归营符仍关闭，A 线不改 B 线目录，已在 `B.md` 他方请求登记；测试改好后去掉 `item_return_talisman` 的 `use_closed` 即开放。求援烟标保持 `use_closed`（ISS-263⑤：标记位置 60 秒的使用效果本表无字段，随后续任务）。
 
 - [ ] **P2-A17 NPC 实体与服务交互：刷出、可见、可选中，打开服务与距离前置检查**（M；依赖 P2-S04、P2-B04；青丘驿 6 名 NPC 的站位与服务数据依赖 P2-D06 的青丘驿部分，之前用测试夹具配置；总指挥 2026-12-08 补入，排在 P2-S06 之后、P2-B10 其余与 P2-B11 之前）
   - 起因：任务清单漏了 NPC 实体与交互。P2-D06 只有配置，P2-A14 管多地图与交接，P2-S04 只写了“距离某类 NPC”的前置检查表，P2-C14 是客户端。现在 `EntityKind` 只有玩家、怪、木桩，服务端不看 `npc_entity_id`，等于仓库、商店可以远程存取，与 `02_requirements/24`§1 不符。
