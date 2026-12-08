@@ -97,8 +97,11 @@ const TENTH = 10;
 const toMetres = (mm: number): number => Math.round((mm / MM_PER_M) * TENTH) / TENTH;
 const round1 = (m: number): number => Math.round(m * TENTH) / TENTH;
 
+/** 同一状态可能有多份（不同来源分开保留，如区域减速与技能减速）：图标按状态只显示一个，层数取最大。 */
 function statusesOf(effects: readonly EffectState[]): readonly HudStatus[] {
-  return orderStatuses(effects.map((e) => ({ statusId: e.statusId, stacks: e.stacks })));
+  const byId = new Map<string, number>();
+  for (const e of effects) byId.set(e.statusId, Math.max(byId.get(e.statusId) ?? 0, e.stacks));
+  return orderStatuses([...byId].map(([statusId, stacks]) => ({ statusId, stacks })));
 }
 
 function selfOf(s: SelfStatus): HudSelf {
