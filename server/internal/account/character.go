@@ -76,6 +76,20 @@ func (s *Service) CreateCharacter(ctx context.Context, p Principal, in CreateCha
 	return s.insertCharacter(ctx, p, in, key, slot)
 }
 
+// initialAssetRows assigns IDs to the configured initial containers and
+// wallets (P2-B05); the store inserts them in the creation transaction.
+func (s *Service) initialAssetRows() InitialAssetRows {
+	spec := s.cfg.InitialAssets
+	rows := InitialAssetRows{Spec: spec}
+	for range spec.Containers {
+		rows.ContainerIDs = append(rows.ContainerIDs, int64(s.d.IDs.Next()))
+	}
+	for range spec.Currencies {
+		rows.WalletIDs = append(rows.WalletIDs, int64(s.d.IDs.Next()))
+	}
+	return rows
+}
+
 // repeatResult answers a request id that already created c: the identical
 // request gets the first result; any changed field is REQUEST_ID_REUSED
 // rather than silently returning a character the caller did not ask for
@@ -131,7 +145,7 @@ func (s *Service) insertCharacter(ctx context.Context, p Principal, in CreateCha
 	now := s.d.Clock.Now()
 	c := Character{ID: int64(s.d.IDs.Next()), AccountID: p.AccountID, Slot: slot, ClassID: in.ClassID,
 		DisplayName: in.Name, Appearance: map[string]string{"preset_id": in.PresetID}, Lifecycle: LifecycleActive,
-		CreateRequestID: in.RequestID, CreatedAt: now, UpdatedAt: now}
+		CreateRequestID: in.RequestID, CreatedAt: now, UpdatedAt: now, Assets: s.initialAssetRows()}
 	err := s.d.Characters.CreateCharacter(ctx, c, key)
 	switch {
 	case errors.Is(err, ErrDuplicateRequest):

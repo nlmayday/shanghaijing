@@ -59,6 +59,9 @@ type Config struct {
 	// HashWait is how long a request queues for a hashing slot before it
 	// fails with UNAVAILABLE.
 	HashWait time.Duration
+	// InitialAssets are the containers and wallets every new character gets
+	// in its creation transaction (P2-B05, CORE-001); empty creates none.
+	InitialAssets InitialAssets
 }
 
 // Deps are the service's collaborators.

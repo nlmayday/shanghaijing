@@ -6,6 +6,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/worldload"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
@@ -28,6 +29,9 @@ type prepared struct {
 	// assetTx is ASSET-TX-V1: the asset executor, commit pool and result
 	// clean-up settings (P2-B04).
 	assetTx tx.Params
+	// inventory is account/inventory_rules: container capacities and the
+	// initial assets of a new character (P2-B05).
+	inventory inventory.Rules
 	// debugUnlock and gmDisabled follow the environment: formal
 	// environments get neither GM debug unlocks nor GM debug commands
 	// (DEC-2026-106①, P1-D07).
@@ -61,6 +65,10 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 	if p.assetTx, err = tx.BindParams(p.snap); err != nil {
 		return nil, err
 	}
+	if p.inventory, err = inventory.BindRules(p.snap); err != nil {
+		return nil, err
+	}
+	p.accountCfg.InitialAssets = p.inventory.InitialAssets()
 	maps, err := loadMaps(s.mapsDir, p.snap)
 	if err != nil {
 		return nil, err

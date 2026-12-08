@@ -81,6 +81,33 @@ type Character struct {
 	LastMapID       string // from character_world_state; empty = never entered
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	// Assets are the initial containers and wallets inserted with the
+	// character in its creation transaction (P2-B05); only set on create.
+	Assets InitialAssetRows
+}
+
+// InitialContainer is one container a new character starts with
+// (containers.kind; the capacity comes from account/inventory_rules).
+// Account-level kinds (ACCOUNT_WAREHOUSE) are created once per account.
+type InitialContainer struct {
+	Kind     string
+	Capacity int
+}
+
+// InitialAssets are the containers and wallets of a new character
+// (02_requirements/15 §6.1, §7; P2-B05).
+type InitialAssets struct {
+	Containers []InitialContainer
+	// Currencies are the character-scope currency IDs (currencies.id) that
+	// get a zero-balance wallet.
+	Currencies []string
+}
+
+// InitialAssetRows are InitialAssets with the IDs the creation assigned.
+type InitialAssetRows struct {
+	ContainerIDs []int64 // parallel to Spec.Containers
+	WalletIDs    []int64 // parallel to Spec.Currencies
+	Spec         InitialAssets
 }
 
 // Accounts is the account and credential repository.

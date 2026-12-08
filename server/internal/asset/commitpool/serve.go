@@ -20,6 +20,9 @@ func (p *Pool) command(ctx context.Context, req Request) *pb.AssetCommandResult 
 		scope = h.Scope
 	}
 	acct, err := p.d.Accounts.AccountOf(ctx, req.Character)
+	if err == nil {
+		err = p.ensure(ctx, req.Character, acct)
+	}
 	if err != nil {
 		return p.count(refused(ac, pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE, pb.ErrorCode_ERROR_CODE_UNAVAILABLE))
 	}
@@ -74,6 +77,9 @@ func (p *Pool) query(ctx context.Context, req Request) *pb.AssetResultQueryReply
 
 func (p *Pool) view(ctx context.Context, req Request) Reply {
 	acct, err := p.d.Accounts.AccountOf(ctx, req.Character)
+	if err == nil {
+		err = p.ensure(ctx, req.Character, acct)
+	}
 	if err != nil {
 		return Reply{Err: fmt.Errorf("commitpool: view of %d: %w", req.Character, err)}
 	}
