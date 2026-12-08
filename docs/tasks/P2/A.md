@@ -298,7 +298,7 @@
     - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
     - [ ] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
     - [x] ISS-274②④、ISS-275② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；读条被打断统一回 `CHANNEL_INTERRUPTED`（进展见 P2-A15 “ISS-274、ISS-275 裁决落地”）
-    - [ ] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口已合入（18ce56eb，`ASSET_OPERATION_ITEM_USE_REFUND`、`inventory.Refunder`），世界侧接线待另派
+    - [x] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口（18ce56eb、9cfa038d）由世界侧接上（进展见下“ISS-275① 世界侧接线”）
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
   - 进展（2026-12-08，药品部分；归营符留到 P2-A15 之后，`use_closed` 保持）：
     - 规则：`world/itemuse` 读 `item/item_templates` 里 `use_kind` 为 RECOVER_HP、RECOVER_MP 的模板（效果 `use_effect_id`、冷却组 `cooldown_group`、冷却 `cooldown_ms_ref`、阶数 `realm_tier`）；`rules/realm.TierMultiplier` 把阶数换成境界倍率。
@@ -307,6 +307,11 @@
     - 配置：去掉归血散、回灵散 10 个模板的 `use_closed`；归营符、求援烟标仍关闭。
     - 测试：`world/assets` `TestGateKnowsTemplatesFromViews`、`TestGateUsedHookOncePerCommittedUse`；`world/itemuse` `TestFormalPotionRules`；`rules/realm` `TestTierMultiplier`；`scene` `TestPotionUseAppliesAfterCommit`、`TestPotionsShareCooldownAndRefuseWithoutConsuming`、`TestPotionResendAppliesOnce`、`TestLowTierPotionScaledByRealm`；`domain/inventory` `TestFormalConsumablesUseClosed` 改为药品开放。
     - 网关的模板表来自经手视图：没有任何视图提到过的物品，使用一律回 `BAG_ITEM_NOT_USABLE`、不交内核消耗（`TestUnknownItemUseRefused`），所以客户端进图后要先拉整份背包视图。
+  - 进展（2026-12-09，ISS-275① 世界侧接线）：
+    - 接口：`port.TalismanRefunder`（`RefundTalisman(ctx, character, useRequestID) (*pb.AssetCommandResult, error)`，`world.Deps.Refunds`）；`cmd/shj-gameserver` 的 `talismanRefunds` 由角色查账号（itemdb `AccountOf`）后调 `inventory.Refunder.RefundChannelledUse`。查账号失败视为结果未知；Refunder 的错误（请求格式错）视为确定失败。
+    - 流程：场景把归营符那条使用的 request_id 放进位置事务请求（`scene.RecallRequest.UseRequestID`，回城键为空）。位置事务被拒或重发用完仍未知（人没动）时，世界在回城自己的协程里退还（`world/talisman_refund.go`），每次发送受资产提交超时约束；结果未知（非 `*port.Error` 的错误、无结果或 `UNKNOWN`）用同一请求按 `asset_tx.unknown_query_attempts_count`、`unknown_query_backoff_ms` 重发；结果投递回地图循环 `Scene.TalismanRefunded`：重新拉背包视图（`CONTAINERS`），退还回 `BAG_FULL` 时给玩家发 `BAG_FULL` 错误帧（审计事件由内核写，世界只记告警日志），其他失败只记错误日志（玩家已收到位置失败的错误码）。未装配退还接口时只记日志。
+    - 测试：`scene` `TestTalismanRecallCarriesTheUse`、`TestTalismanRefundedRefreshesTheBag`；`world` `TestRefusedTalismanPositionRefundsOnce`、`TestTalismanRefundOnlyForAFailedTalisman`、`TestUnknownTalismanRefundIsResent`、`TestTalismanRefundBagFullTellsThePlayer`、`TestTalismanRefundWithoutRefunderLogs`；`cmd/shj-gameserver` `TestTalismanRefundsAdapter`。
+    - 未覆盖：消耗提交后、发位置事务前角色死亡、离图或营地落点不可用（`campFor` 拒绝）时不发位置事务，符照旧不退（原注释“the talisman stays spent”，裁决只写了位置事务失败）。
     - 待接：角色在提交与回调之间死亡或离图时，物品已消耗、效果不施加（原文没写）。
   - 进展（2026-12-09，归营符世界侧；`use_closed` 未去，见下）：
     - 流程（`scene/talisman.go`）：资产网关新增“先交场景”钩子（`assets.SetDefer`，`assets/hold.go`）。ITEM_USE 的物品模板是某条回城规则的 `consume_item_id`（`npc/recall_rules` 的 recall_talisman 行）时，场景接管这条命令：先过物品前置检查与回城键同一套开始条件（死亡、交接中、已在读条、冷却、战斗、本图无营地），被拒照常交内核存档；通过则开 CAMP_TALISMAN 读条，`ChannelStarted` 带物品 ID 与 `request_id`，命令留在读条里、内核看不到。读条中同一 `request_id` 重发不另起读条。

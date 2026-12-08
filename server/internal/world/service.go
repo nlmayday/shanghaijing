@@ -73,6 +73,10 @@ type Deps struct {
 	// player's first walk-in to a camp waystone activates it through it.
 	// nil activates nothing.
 	Waystones port.WaystoneActivator
+	// Refunds is the B line's 归营符 refund (ISS-275①): a talisman whose
+	// use committed but whose position transaction failed is given back
+	// through it. nil refunds nothing and only logs the miss.
+	Refunds port.TalismanRefunder
 }
 
 // instance is one running map loop and its scene.

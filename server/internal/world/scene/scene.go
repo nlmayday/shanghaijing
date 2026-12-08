@@ -217,7 +217,7 @@ type Scene struct {
 	handoffSeq uint64
 	// talismans are the completed 归营符 channels whose use is committing,
 	// by character (P2-A16).
-	talismans map[port.CharacterID]uint64
+	talismans map[port.CharacterID]talismanWait
 }
 
 var _ zone.Stepper = (*Scene)(nil)

@@ -152,7 +152,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Position transaction (P2-S04); fees join it with P2-B12 (relocdb.Fees).
 		Relocator: relocdb.New(st.pool, a.clk),
 		// Waystone activation (P2-A15 他方请求, persist README §8.14).
-		Waystones: landmarkdb.New(st.pool, a.clk)}); err != nil {
+		Waystones: landmarkdb.New(st.pool, a.clk),
+		// 归营符 refund when its position fails (ISS-275①).
+		Refunds: a.assets.refunds}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,
