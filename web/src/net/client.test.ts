@@ -47,7 +47,7 @@ describe("网络层对上层的三个接口", () => {
     await step();
     expect(client.sendIntent(respawn())).toBe("c-1");
     expect(client.sendIntent({ case: "moveIntent", value: create(MoveIntentSchema, {}) })).toBe("");
-    expect(server.received.map((e) => e.payload.case)).toEqual(["handshakeRequest", "respawnRequest", "moveIntent"]);
+    expect(server.received.map((e) => e.payload.case).filter((c) => c !== "heartbeat")).toEqual(["handshakeRequest", "respawnRequest", "moveIntent"]);
   });
 
   it("订阅下行：推送与按请求 ID 配对的响应都从这里来，可以退订", async () => {
