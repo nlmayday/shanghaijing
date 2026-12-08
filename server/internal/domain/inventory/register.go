@@ -18,14 +18,20 @@ type StackLimits interface {
 // Deps are the handlers' collaborators.
 type Deps struct {
 	Stacks StackLimits
+	// SortKeys is the ContainerSort order (Rules.SortKeys).
+	SortKeys []string
 }
 
 // Register adds the bag command handlers to reg.
 func Register(reg *tx.Registry, d Deps) error {
-	if d.Stacks == nil {
-		return errors.New("inventory: Register needs Stacks")
+	if d.Stacks == nil || len(d.SortKeys) == 0 {
+		return errors.New("inventory: Register needs Stacks and SortKeys")
 	}
-	h := handlers{d: d}
+	order, err := SortOrder(d.SortKeys)
+	if err != nil {
+		return err
+	}
+	h := handlers{d: d, order: order}
 	moved := []string{instance.EventMoved}
 	codes := []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND, pb.ErrorCode_ERROR_CODE_ASSET_STALE_VERSION,
 		pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID, pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_ASSET_TERMINAL}
@@ -43,7 +49,10 @@ func Register(reg *tx.Registry, d Deps) error {
 	return nil
 }
 
-type handlers struct{ d Deps }
+type handlers struct {
+	d     Deps
+	order itemCompare
+}
 
 // bagLocks: the character (every bag command of one character serializes
 // on it, so a slot's occupant found inside the transaction is covered), the

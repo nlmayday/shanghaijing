@@ -62,6 +62,7 @@ type Rules struct {
 	QuestBag                 int
 	EquipSlots               []string // item/slots slot_id, the equipped container's positions
 	Currencies               []string // character-scope currencies.id
+	SortKeys                 []string // ContainerSort order (SortOrder)
 }
 
 // BindRules reads account/inventory_rules, its parameter set, item/slots
@@ -80,6 +81,9 @@ func BindRules(src bind.Source) (Rules, error) {
 		var n int64
 		n, b.err = b.r.Int(questBagRef)
 		r.QuestBag = int(n)
+	}
+	if b.err == nil {
+		r.SortKeys, b.err = bindSortKeys(b.r)
 	}
 	for _, s := range src.ActiveRows(SlotsTable) {
 		if id, _ := s["slot_id"].(string); id != "" {
