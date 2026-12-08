@@ -88,6 +88,17 @@
   line-height: 1;
 }
 
+/* 未鉴定（名称拿不到，显示兜底名）：左上淡灰角标，占品阶标记的位置（这时一般也没有品阶），
+   不和右上“绑”、左下锁、右下数量与待处理重叠（总指挥 2026-12-08）。 */
+.ui-slot__badge--unnamed {
+  right: auto;
+  left: 0;
+  border-radius: 0 0 var(--r-sm) 0;
+  background: var(--c-text-dim);
+  color: var(--c-ink);
+  opacity: 0.75;
+}
+
 /* 新获得：左上角品阶标记右侧的小圆点（信息色）。 */
 .ui-slot__dot {
   position: absolute;

@@ -7,8 +7,11 @@ import "./item-slot.css";
 
 export interface SlotItem {
   readonly name: string;
-  readonly quality: QualityId;
+  /** 品阶；null 表示服务端还没给（模板数据未录入），不画品阶色框与标记。 */
+  readonly quality: QualityId | null;
   readonly count?: number;
+  /** 名称拿不到、显示兜底名（“未鉴定物品”）：右下淡灰角标。 */
+  readonly unnamed?: boolean;
   readonly bound?: boolean;
   readonly locked?: boolean;
   /** 服务端标记为待处理（命令进行中、等待结算）的实例。 */
@@ -89,11 +92,12 @@ function describe(props: ItemSlotProps): string {
       return props.disabledReason;
     case "ready": {
       const { item } = props;
-      const parts = [item.name, qualityLabel(item.quality)];
+      const parts = item.quality === null ? [item.name] : [item.name, qualityLabel(item.quality)];
       if (item.bound) parts.push(t("loc.ui.item.bound_badge"));
       if (item.locked) parts.push(t("loc.ui.item.locked"));
       if (item.pending) parts.push(t("loc.ui.item.pending"));
       if (item.isNew) parts.push(t("loc.ui.item.new"));
+      if (item.unnamed) parts.push(t("loc.ui.item.unnamed"));
       return parts.join(" ");
     }
   }
@@ -111,6 +115,11 @@ function SlotBadges({ item }: { readonly item: SlotItem }): ReactElement {
       ) : null}
       {item.isNew ? <span className="ui-slot__dot" data-badge="new" aria-hidden="true" /> : null}
       {item.pending ? <span className="ui-slot__pending" data-badge="pending" aria-hidden="true" /> : null}
+      {item.unnamed ? (
+        <span className="ui-slot__badge ui-slot__badge--unnamed" data-badge="unnamed" aria-hidden="true">
+          {t("loc.ui.item.unnamed_badge")}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -118,7 +127,8 @@ function SlotBadges({ item }: { readonly item: SlotItem }): ReactElement {
 // 物品格：品阶同时用颜色、边框纹样与形状标识（04_ux/02 §10），绑定、锁定、待处理、新获得用角标。
 export function ItemSlot(props: ItemSlotProps): ReactElement {
   const item = props.view === "ready" || props.view === "disabled" ? props.item : undefined;
-  const style = item
+  const style =
+    item && item.quality !== null
     ? cssVars({
         "--slot-color": `var(--q-${item.quality})`,
         "--slot-border": `var(--q-${item.quality}-border)`,
@@ -134,7 +144,7 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       data-drop-over={drag.over ? true : undefined}
       {...drag.handlers}
       data-state={props.view}
-      data-quality={item?.quality}
+      data-quality={item?.quality ?? undefined}
       data-pending={item?.pending ? true : undefined}
       style={style}
       aria-label={label}
@@ -145,7 +155,7 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       onPointerEnter={props.onHover}
     >
       {props.icon ? <span className="ui-slot__icon">{props.icon}</span> : null}
-      {item ? (
+      {item && item.quality !== null ? (
         <span
           className="ui-slot__mark"
           data-mark="quality"

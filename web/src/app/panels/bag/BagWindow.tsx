@@ -177,4 +177,4 @@ function Grid({ bag, filter, onClear, onItemSeen }: GridProps): ReactElement {
   );
 }
 
-const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true, isNew: i.isNew === true });
+const slotItem = (i: BagItem): SlotItem => ({ name: i.name, quality: i.quality, unnamed: i.unnamed === true, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true, isNew: i.isNew === true });

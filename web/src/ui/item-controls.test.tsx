@@ -48,6 +48,22 @@ describe("物品格角标（P2-C02）", () => {
     expect(slot.getAttribute("aria-label")).toMatch(/仙品/u);
   });
 
+  it("品阶未知（quality 为 null）：不画品阶色框与品阶标记，无障碍名称里也不报品阶", () => {
+    render(<ItemSlot view="ready" item={{ name: "未鉴定物品", quality: null }} />);
+    const slot = screen.getByRole("button");
+    expect(slot.style.getPropertyValue("--slot-color")).toBe("");
+    expect(slot.getAttribute("data-quality")).toBeNull();
+    expect(slot.querySelector('[data-mark="quality"]')).toBeNull();
+    expect(slot.getAttribute("aria-label")).toBe("未鉴定物品");
+  });
+
+  it("未鉴定（unnamed）：左上淡灰角标，进无障碍名称", () => {
+    render(<ItemSlot view="ready" item={{ name: "未鉴定物品", quality: null, unnamed: true }} />);
+    const slot = screen.getByRole("button");
+    expect(slot.querySelector('[data-badge="unnamed"]')).not.toBeNull();
+    expect(slot.getAttribute("aria-label")).toMatch(/未鉴定$/u);
+  });
+
   it("长名称不进格子正文；最大数量照常显示在数量叠层里", () => {
     render(<ItemSlot view="ready" item={{ name: LONG_NAME, quality: "shen", count: 9999 }} />);
     const slot = screen.getByRole("button");

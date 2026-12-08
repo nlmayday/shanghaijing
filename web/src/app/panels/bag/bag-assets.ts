@@ -4,6 +4,7 @@ import { Binding, CapacitySourceKind, ContainerKind, ExpansionKind, ItemClass, S
 import type { ContainerView, ItemInstanceView, StackView } from "../../../gen/shj/v1/asset_pb";
 import { containerEntries, containerOf, type AssetState, type ContainerEntry } from "../../../state/asset/view";
 import type { QualityId } from "../../../ui";
+import { t } from "../../../i18n";
 import type { BagCapacity, BagCategory, BagItem, BagView, CapacitySource, NextExpansion } from "./bag-model";
 
 const QUALITY_IDS: readonly QualityId[] = ["fan", "ling", "bao", "xian", "shen"];
@@ -18,6 +19,14 @@ export interface BagCatalog {
 
 const isQuality = (id: string): id is QualityId => (QUALITY_IDS as readonly string[]).includes(id);
 export const qualityOf = (id: string): QualityId => (isQuality(id) ? id : "fan");
+/** 背包格用：拿不到品阶时为 null，不画品阶色框（总指挥 2026-12-08）。 */
+const knownQuality = (id: string): QualityId | null => (isQuality(id) ? id : null);
+
+/** 名称：name_key 为空或目录里没有（目录回退成原键）时用“未鉴定物品”，不显示模板 ID 或原键。 */
+function nameOf(nameKey: string, catalog: BagCatalog): { readonly name: string; readonly unnamed?: true } {
+  const name = nameKey === "" ? "" : catalog.name(nameKey);
+  return name === "" || name === nameKey ? { name: t("loc.ui.item.unnamed_name"), unnamed: true } : { name };
+}
 export const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b === Binding.ACCOUNT;
 
 /** 堆叠品类：不认识的值（含任务物品误入）按材料显示（asset_types.proto 的约定）。 */
@@ -25,11 +34,11 @@ const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "
 
 function fromInstance(i: ItemInstanceView, catalog: BagCatalog, pending: boolean): BagItem {
   const category: BagCategory = i.itemClass === ItemClass.BEAST_SOUL ? "soul" : "equipment";
-  return { instanceId: i.instanceId, name: catalog.name(i.nameKey), quality: qualityOf(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
+  return { instanceId: i.instanceId, ...nameOf(i.nameKey, catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
 }
 
 function fromStack(s: StackView, catalog: BagCatalog, pending: boolean): BagItem {
-  return { instanceId: s.stackId, name: catalog.name(s.nameKey), quality: qualityOf(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: false, pending };
+  return { instanceId: s.stackId, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: false, pending };
 }
 
 function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean): BagItem | null {
