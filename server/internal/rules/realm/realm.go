@@ -52,6 +52,17 @@ func RealmMultiplier(p Params, realm build.RealmID) (num.RealmRadicand, error) {
 	return r.Radicand, nil
 }
 
+// TierMultiplier returns the economy multiplier of the major realm whose
+// realm_order is tier (an item's realm_tier, 24 §3.1).
+func TierMultiplier(p Params, tier int) (num.RealmRadicand, error) {
+	for _, r := range p.Realms {
+		if r.Order == tier {
+			return r.Radicand, nil
+		}
+	}
+	return 0, fmt.Errorf("%w: realm tier %d", ErrUnknown, tier)
+}
+
 // NodeMultiplier returns the economy multiplier of the realm a node belongs to.
 func NodeMultiplier(p Params, node build.Node) (num.RealmRadicand, error) {
 	n, err := p.node(node)

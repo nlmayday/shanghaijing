@@ -57,7 +57,6 @@ rows:
   use_effect_id: potion_hp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t2
   display_name_key: loc.item.item_hp_potion_t2.name
@@ -74,7 +73,6 @@ rows:
   use_effect_id: potion_hp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t3
   display_name_key: loc.item.item_hp_potion_t3.name
@@ -91,7 +89,6 @@ rows:
   use_effect_id: potion_hp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t4
   display_name_key: loc.item.item_hp_potion_t4.name
@@ -108,7 +105,6 @@ rows:
   use_effect_id: potion_hp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t5
   display_name_key: loc.item.item_hp_potion_t5.name
@@ -125,7 +121,6 @@ rows:
   use_effect_id: potion_hp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 # 回灵散一至五阶（24§3.1：同归血散，恢复最大 MP；与归血散共享药品冷却）。
 - id: item_mp_potion_t1
@@ -143,7 +138,6 @@ rows:
   use_effect_id: potion_mp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t2
   display_name_key: loc.item.item_mp_potion_t2.name
@@ -160,7 +154,6 @@ rows:
   use_effect_id: potion_mp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t3
   display_name_key: loc.item.item_mp_potion_t3.name
@@ -177,7 +170,6 @@ rows:
   use_effect_id: potion_mp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t4
   display_name_key: loc.item.item_mp_potion_t4.name
@@ -194,7 +186,6 @@ rows:
   use_effect_id: potion_mp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t5
   display_name_key: loc.item.item_mp_potion_t5.name
@@ -211,7 +202,6 @@ rows:
   use_effect_id: potion_mp_regen
   cooldown_group: CONSUMABLE
   cooldown_ms_ref: param:ITEM-CONSUMABLES-V1/potion_cooldown_ms
-  use_closed: true # 暂未开放使用（总指挥 2026-12-08）：等 P2-A16 接上读条与冷却后去掉
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 # 归营符（24§3.1：引导 10 秒返回本区域营地；购买即角色绑定；堆叠 20；共享药品冷却组——schema 要求消耗品都带冷却，冷却组归属：占位，设计未给）。
 - id: item_return_talisman

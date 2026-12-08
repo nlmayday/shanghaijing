@@ -149,6 +149,9 @@ func (*Scene) transferring(*entity.Entity) bool { return false }
 // no NPC named, no such entity, not an NPC, no such service, too far — is
 // WORLD_NPC_OUT_OF_RANGE: assets are never handled remotely.
 func (s *Scene) assetPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {
+	if ac.GetOperation() == pb.AssetOperation_ASSET_OPERATION_ITEM_USE {
+		return s.usePrecheck(c, ac)
+	}
 	id, need, ok := npc.Need(ac)
 	if !ok {
 		return pb.ErrorCode_ERROR_CODE_UNSPECIFIED

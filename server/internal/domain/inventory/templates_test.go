@@ -51,16 +51,20 @@ func TestTemplatesDroppableAndUseClosed(t *testing.T) {
 	}
 }
 
-// 正式配置：归营符、求援烟标、归血散与回灵散各阶都标“暂未开放使用”（总指挥 2026-12-08，等 P2-A16）。
+// 正式配置：归营符、求援烟标仍标“暂未开放使用”；归血散与回灵散各阶由 P2-A16 接上冷却与效果后开放
+// （总指挥 2026-12-08）。
 func TestFormalConsumablesUseClosed(t *testing.T) {
 	tp := inventory.BindTemplates(formalSnapshot(t))
-	ids := []string{"item_return_talisman", "item_help_flare"}
-	for tier := 1; tier <= 5; tier++ {
-		ids = append(ids, fmt.Sprintf("item_hp_potion_t%d", tier), fmt.Sprintf("item_mp_potion_t%d", tier))
-	}
-	for _, id := range ids {
+	for _, id := range []string{"item_return_talisman", "item_help_flare"} {
 		if !tp.UseClosed(id) {
 			t.Errorf("%s is not marked use_closed", id)
+		}
+	}
+	for tier := 1; tier <= 5; tier++ {
+		for _, id := range []string{fmt.Sprintf("item_hp_potion_t%d", tier), fmt.Sprintf("item_mp_potion_t%d", tier)} {
+			if tp.UseClosed(id) {
+				t.Errorf("%s is still use_closed after P2-A16", id)
+			}
 		}
 	}
 	if !tp.Droppable("mat_ref_lq") || tp.Droppable("item_xinglu_jade") {

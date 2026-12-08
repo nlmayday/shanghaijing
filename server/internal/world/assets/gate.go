@@ -35,6 +35,7 @@ type Gate struct {
 	cfg   Config
 	chars map[port.CharacterID]*charState
 	gen   uint64 // last generation handed out; replies to an older one are dropped
+	used  UsedFunc
 
 	mu    sync.Mutex
 	inbox []reply
@@ -47,10 +48,12 @@ type charState struct {
 	order   []string            // pending request IDs in acceptance order
 	pend    map[string]*pending // by request ID
 	targets map[string]string   // target ID -> pending request ID
+	items   map[string]string   // item ID -> template, from the relayed views (use.go)
 }
 
 type pending struct {
 	mark     *pb.PendingMark
+	cmd      *pb.AssetCommand
 	currency string
 	amount   int64
 	unknown  bool // the kernel answered UNKNOWN: kept until a query settles it
@@ -262,7 +265,7 @@ func (g *Gate) doneFunc(kind replyKind, c port.CharacterID, gen uint64, envReq s
 }
 
 func newPending(ac *pb.AssetCommand, sinceMs int64) *pending {
-	p := &pending{mark: &pb.PendingMark{RequestId: ac.GetRequestId(), Operation: ac.GetOperation(),
+	p := &pending{cmd: ac, mark: &pb.PendingMark{RequestId: ac.GetRequestId(), Operation: ac.GetOperation(),
 		TargetIds: ac.GetTargetIds(), SinceUnixMs: sinceMs}}
 	p.currency, p.amount = debit(ac)
 	return p

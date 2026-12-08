@@ -19,6 +19,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
+	"github.com/nlmayday/shanghaijing/server/internal/world/itemuse"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata/nav"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -98,6 +99,8 @@ type Runtime struct {
 	spawnPt     string
 	maps        map[port.MapID]*mapRuntime
 	order       []port.MapID
+	// items are the consumable use rules (P2-A16).
+	items itemuse.Rules
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -177,6 +180,9 @@ func (r *Runtime) bindCombat(src bind.Source, _ Options) error {
 		return err
 	}
 	r.factory = spawn.Factory{Matrix: mx, Realm: r.bundle.Realm.Params}
+	if r.items, err = itemuse.Bind(src); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -329,7 +335,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Resolver: res, Session: &sess, HPRegen: &hpRegen, CombatScene: combat.ScenePVE, CombatLog: out.combatLog, ShieldLog: out.shieldLog, Events: out.events,
 		Spawner: sp.spawner, AI: brain, Respawn: &respawn, TestRange: sp.testRange, ResetDummies: sp.testRange,
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
-		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs,
+		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
 	})
 }
 

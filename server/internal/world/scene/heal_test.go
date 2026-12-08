@@ -42,6 +42,13 @@ var healRows = []map[string]any{
 // dummy bites like newDeathRig's.
 func healRig(t testing.TB, mod func(*combat.Params)) (*castRig, *[]resolve.Detail) {
 	t.Helper()
+	return healRigWith(t, mod, nil)
+}
+
+// healRigWith is healRig with extra scene configuration (asset gateway,
+// item use rules).
+func healRigWith(t testing.TB, mod func(*combat.Params), extra func(*scene.Config)) (*castRig, *[]resolve.Detail) {
+	t.Helper()
 	_, b, kit := combatKit(t)
 	p := b.Combat.Params
 	p.Scenes = append([]combat.SceneModifier(nil), p.Scenes...)
@@ -59,9 +66,13 @@ func healRig(t testing.TB, mod func(*combat.Params)) (*castRig, *[]resolve.Detai
 	}
 	log := &[]resolve.Detail{}
 	rules := testSession
-	r := newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, cast.Config{}, scene.Config{MapID: "w01",
+	cfg := scene.Config{MapID: "w01",
 		Skills: cast.New(bk, cast.Config{}), Resolver: res, Session: &rules, Respawn: &death.Rules{Restore: 5000},
-		DamageLog: func(d *resolve.Detail) { *log = append(*log, d.Clone()) }})
+		DamageLog: func(d *resolve.Detail) { *log = append(*log, d.Clone()) }}
+	if extra != nil {
+		extra(&cfg)
+	}
+	r := newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, cast.Config{}, cfg)
 	r.dummy.Template = "m101"
 	for _, e := range []*entity.Entity{r.pl, r.dummy, r.peer} {
 		setStat(e, attr.StatAtkMin, 100)

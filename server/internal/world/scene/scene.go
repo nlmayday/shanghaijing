@@ -133,6 +133,9 @@ type Config struct {
 	// NPCs are the map's service NPCs at their stands (P2-A17), placed when
 	// the scene is built.
 	NPCs []npc.Stand
+	// Items are the use rules of the consumables the loop applies after
+	// the kernel commits their ITEM_USE (P2-A16); nil applies none.
+	Items ItemRules
 }
 
 // Scene implements zone.Stepper.
@@ -212,6 +215,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 	}
 	if cfg.Assets != nil {
 		cfg.Assets.SetPrecheck(s.assetPrecheck)
+		cfg.Assets.SetUsed(s.itemUsed)
 	}
 	return s, nil
 }

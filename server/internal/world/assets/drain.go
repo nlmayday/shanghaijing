@@ -42,6 +42,8 @@ func (g *Gate) applyResult(tick uint64, st *charState, r *reply) {
 			p.unknown = true
 		}
 	} else {
+		g.settled(r.char, st, st.pend[r.requestID], res)
+		st.learn(res.GetViews())
 		st.clear(r.requestID)
 		ensureCleared(res, r.requestID)
 	}
@@ -60,6 +62,8 @@ func (g *Gate) applyQuery(tick uint64, st *charState, r *reply) {
 	switch qr.GetStatus() {
 	case pb.AssetQueryStatus_ASSET_QUERY_STATUS_FOUND:
 		if res := qr.GetResult(); res != nil && res.GetResult() != pb.AssetResult_ASSET_RESULT_UNKNOWN {
+			g.settled(r.char, st, p, res)
+			st.learn(res.GetViews())
 			st.clear(id)
 			ensureCleared(res, id)
 		}
@@ -82,6 +86,7 @@ func (g *Gate) applyView(tick uint64, st *charState, r *reply) {
 		}
 		return
 	}
+	st.learn(v)
 	g.overlay(st, v)
 	g.send(st, envelope(tick, r.requestID, &pb.Envelope_AssetViewSync{AssetViewSync: v}))
 }
