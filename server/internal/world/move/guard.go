@@ -40,7 +40,10 @@ import (
 // at the claim and runs the rewound time at once (Verdict.Adopt, Rewind):
 // the client turned there one latency ago; starting anywhere else leaves
 // the two paths parallel and drifting. The claim already went through the
-// budget and the path check, so adoption costs nothing more.
+// budget and the path check, so adoption costs nothing more. The rewound
+// time is read off the path since the previous adopted turn point only
+// (the latest of equally close points), never off the overshoot the client
+// already left: that would count a standstill as walking time.
 //
 // After the budget a claimed segment is checked against the map (P1-A05):
 // outside it is OUT_OF_BOUNDS, through or into a blocker BLOCKED, both
@@ -94,6 +97,7 @@ type Guard struct {
 	stateUntil num.Millis
 	anchors    anchors // where the client was put and has not yet claimed from
 	windows    windows
+	legFrom    uint64 // trail index of the latest adopted turn point
 }
 
 // maxAnchors bounds the corrections a guard tracks in flight at once; an
@@ -146,6 +150,7 @@ func (g *Guard) Record(pos geom.Pt, at num.Millis) { g.path.add(pos, at) }
 func (g *Guard) Placed(r *GuardRules, pos geom.Pt, now num.Millis) {
 	g.path.reset()
 	g.path.add(pos, now)
+	g.legFrom = 0
 	g.resync(r, afterPlacement, pos, now)
 }
 
@@ -177,7 +182,7 @@ func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.
 	if seg > v.Allowed {
 		return g.reject(r, now, speed, pos, v, 0)
 	}
-	near, d2, at := g.path.nearest(rep)
+	near, d2 := g.path.nearest(rep)
 	if reason := pathReason(terr, from, near, rep); reason != 0 {
 		return g.reject(r, now, speed, pos, v, reason)
 	}
@@ -186,7 +191,7 @@ func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.
 	if chosen >= 0 {
 		g.anchors.taken(chosen)
 	}
-	return g.deviation(r, pos, rep, change, now, near, d2, at)
+	return g.deviation(r, pos, rep, change, now, near, d2)
 }
 
 // pathReason checks a claimed segment against the map after the budget
@@ -211,17 +216,26 @@ func pathReason(terr Terrain, from, near, rep geom.Pt) pb.CorrectionReason {
 }
 
 // deviation compares an accepted claim with the authority's recent path
-// (near is its nearest point, d2 the squared distance, at the server time
-// the authority was there).
-func (g *Guard) deviation(r *GuardRules, pos, rep geom.Pt, change bool, now num.Millis, near geom.Pt, d2 int64, at num.Millis) Verdict {
+// (near is its nearest point, d2 the squared distance).
+func (g *Guard) deviation(r *GuardRules, pos, rep geom.Pt, change bool, now num.Millis, near geom.Pt, d2 int64) Verdict {
 	if d2 <= r.Correction*r.Correction {
 		if g.state == afterPlacement {
 			g.state = inSync
 		}
 		v := Verdict{From: near, To: rep}
-		if rewind := max(g.path.last().at-at, 0); change && rewind <= r.Lag {
+		if !change {
+			return v
+		}
+		// The rewind is measured on the path since the latest adopted turn
+		// point only: the stretch before it is a leg the client already
+		// left (the server's overshoot past a turn or stop), and taking the
+		// time from it would count the server's standstill since as walking
+		// time, put the server ahead, and grow with every stop and start.
+		at := g.path.latestFrom(rep, g.legFrom)
+		if rewind := max(g.path.last().at-at, 0); rewind <= r.Lag {
 			v.Adopt, v.Rewind = true, rewind
 			g.path.add(rep, at)
+			g.legFrom = g.path.lastIndex()
 		}
 		return v
 	}
