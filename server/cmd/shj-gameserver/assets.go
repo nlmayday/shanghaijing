@@ -2,16 +2,22 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/commitpool"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // assetKernel is the asset command executor and its expired-result
@@ -24,6 +30,9 @@ type assetKernel struct {
 	registry *tx.Registry
 	exec     *tx.Executor
 	cleaner  *tx.Cleaner
+	// pool runs the map loops' asset requests (P2-B04); world is its port.
+	pool  *commitpool.Pool
+	world worldAssets
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -39,7 +48,47 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if k.cleaner, err = tx.NewCleaner(k.store, clk, p.assetTx.CleanupBatch, p.assetTx.CleanupInterval, sl); err != nil {
 		return nil, err
 	}
+	pc := p.assetTx
+	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
+		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
+		Views: assetview.New(pool), Scopes: k.registry, Clock: clk}); err != nil {
+		return nil, err
+	}
+	k.world = worldAssets{pool: k.pool}
 	return k, nil
+}
+
+// worldAssets adapts the commit pool to the world's port.AssetKernel.
+type worldAssets struct{ pool *commitpool.Pool }
+
+var _ port.AssetKernel = worldAssets{}
+
+// SubmitAsset implements port.AssetKernel.
+func (w worldAssets) SubmitAsset(req port.AssetRequest, done func(port.AssetReply)) error {
+	return busy(w.pool.Submit(poolRequest(req), replyTo(done)))
+}
+
+// LoadAssetView implements port.AssetKernel.
+func (w worldAssets) LoadAssetView(req port.AssetRequest, done func(port.AssetReply)) error {
+	return busy(w.pool.LoadView(poolRequest(req), replyTo(done)))
+}
+
+func poolRequest(r port.AssetRequest) commitpool.Request {
+	return commitpool.Request{Character: int64(r.Character), RequestID: r.RequestID, Tick: r.Tick, ReceivedUnixMs: r.ReceivedUnixMs,
+		Command: r.Command, Query: r.Query, View: r.View, Reserved: r.Reserved}
+}
+
+func replyTo(done func(port.AssetReply)) func(commitpool.Reply) {
+	return func(r commitpool.Reply) {
+		done(port.AssetReply{Result: r.Result, QueryReply: r.QueryReply, View: r.View, Err: r.Err})
+	}
+}
+
+func busy(err error) error {
+	if errors.Is(err, commitpool.ErrBusy) {
+		return port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_BUSY, "%v", err)
+	}
+	return err
 }
 
 // bridgeHandler lets packages that log through *slog.Logger (asset/tx)

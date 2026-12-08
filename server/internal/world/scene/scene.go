@@ -16,6 +16,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
+	"github.com/nlmayday/shanghaijing/server/internal/world/assets"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
@@ -124,6 +125,9 @@ type Config struct {
 	// submission arriving at most this long before the caster is ready is
 	// held and cast when ready instead of refused; 0 buffers nothing.
 	InputBuffer num.Millis
+	// Assets is the loop's asset gateway (P2-B04): asset commands, pickups,
+	// result queries and view requests; nil ignores them.
+	Assets *assets.Gate
 }
 
 // Scene implements zone.Stepper.
@@ -301,7 +305,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if !ok {
 		return
 	}
-	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) {
+	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
@@ -392,6 +396,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 			s.cfg.Spawner.Step(t.At, s.ents)
 		}
 	case zone.PhaseSync:
+		s.assetReplies(t)
 		s.lockSync(t)
 		s.resourceSync(t)
 		s.sync(t)

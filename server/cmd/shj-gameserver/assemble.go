@@ -146,7 +146,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	dl := &laterDownlink{}
 	if a.world, err = world.NewService(world.Deps{Clock: a.clk, Downlink: dl, Store: saves, Telemetry: a.sink, Log: a.log,
-		Behaviors: reg, Runtime: a.p.runtime}); err != nil {
+		Behaviors: reg, Runtime: a.p.runtime, Assets: a.assets.world}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

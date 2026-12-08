@@ -96,6 +96,11 @@ type Command struct {
 	SubmittedAt    time.Time
 	Tick           uint64 // server tick of receipt (NFR-OBS-006)
 	TraceID        string
+	// Reserved are the amounts, by currency ID, the initiator's other
+	// in-flight commands hold in the map loop (05_technology/02 §1.1
+	// reserved_amount): a debit handler checks balance − Reserved ≥ its
+	// amount inside the transaction. Not part of the request hash.
+	Reserved map[string]int64
 }
 
 // FromProto builds the server-side command of a client AssetCommand.
