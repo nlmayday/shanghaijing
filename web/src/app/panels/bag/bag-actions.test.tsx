@@ -54,11 +54,11 @@ function transfer(): DataTransfer {
 }
 
 describe("背包物品操作（P2-C03）", () => {
-  it("右键消耗品：菜单有使用、拆分、丢弃；点使用提交使用意图并收起菜单", () => {
+  it("右键消耗品：菜单有使用、拆分、锁定、丢弃；点使用提交使用意图并收起菜单", () => {
     const ops = makeOps();
     open(ops);
     rightClick("回春丹");
-    expect(within(menu()).getAllByRole("menuitem").map((m) => m.textContent)).toEqual([tb("loc.ui.bag.menu.use"), tb("loc.ui.bag.menu.split"), tb("loc.ui.bag.menu.discard")]);
+    expect(within(menu()).getAllByRole("menuitem").map((m) => m.textContent)).toEqual([tb("loc.ui.bag.menu.use"), tb("loc.ui.bag.menu.split"), tb("loc.ui.bag.menu.lock"), tb("loc.ui.bag.menu.discard")]);
     pick(tb("loc.ui.bag.menu.use"));
     expect(ops.onUse).toHaveBeenCalledWith("pill");
     expect(screen.queryByRole("menu")).toBeNull();

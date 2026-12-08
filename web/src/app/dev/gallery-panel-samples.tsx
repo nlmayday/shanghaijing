@@ -22,8 +22,8 @@ const ITEMS: readonly BagItem[] = [
   { instanceId: "2", name: tb("loc.ui.bag.sample.robe"), quality: "ling", category: "equipment", count: 1, bound: false, locked: false, iconId: rid("EQP_EQLQROBE_DEFAULT_ICON_V001") },
   { instanceId: "3", name: tb("loc.ui.bag.sample.pendant"), quality: "xian", category: "equipment", count: 1, bound: false, locked: false, iconId: rid("EQP_EQJDJADE_DEFAULT_ICON_V001") },
   { instanceId: "4", name: tb("loc.ui.bag.sample.soul"), quality: "ling", category: "soul", count: 1, bound: false, locked: false, iconId: rid("SOL_JIUWEI_DEFAULT_ICON_V001") },
-  { instanceId: "5", name: tb("loc.ui.bag.sample.pill"), quality: "fan", category: "consumable", count: 37, bound: true, locked: false, iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001") },
-  { instanceId: "6", name: tb("loc.ui.bag.sample.bone"), quality: "fan", category: "material", count: 999, bound: false, locked: false, iconId: rid("EQP_MATGENERIC_DEFAULT_ICON_V001") },
+  { instanceId: "5", name: tb("loc.ui.bag.sample.pill"), quality: null, tier: 2, category: "consumable", count: 37, bound: true, locked: false, iconId: rid("EQP_SHOPHP01_DEFAULT_ICON_V001") },
+  { instanceId: "6", name: tb("loc.ui.bag.sample.bone"), quality: null, category: "material", count: 999, bound: false, locked: false, iconId: rid("EQP_MATGENERIC_DEFAULT_ICON_V001") },
 ];
 
 export const BAG: BagView = {

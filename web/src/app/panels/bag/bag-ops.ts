@@ -47,8 +47,8 @@ function wanted(item: BagItem): readonly MenuAction[] {
   const list: MenuAction[] = [];
   if (item.category === "consumable") list.push("use");
   if (item.count > 1) list.push("split");
-  // 堆叠视图没有锁定位：只有装备与兽魂实例能锁定。
-  if (item.category === "equipment" || item.category === "soul") list.push(item.locked ? "unlock" : "lock");
+  // 实例与堆叠都能锁定（StackView.locked，后端 bf6ad7b9）。
+  list.push(item.locked ? "unlock" : "lock");
   list.push("discard");
   return list;
 }

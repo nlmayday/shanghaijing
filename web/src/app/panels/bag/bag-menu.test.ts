@@ -10,13 +10,14 @@ const actions = (i: BagItem, ctx: MenuContext = FREE): string[] => menuEntries(i
 const reason = (i: BagItem, a: string, ctx: MenuContext = FREE): string | undefined => menuEntries(i, ctx).find((e) => e.action === a)?.disabledReason;
 
 describe("背包右键菜单项（P2-C03）", () => {
-  it("消耗品堆叠：使用、拆分（数量大于 1）、丢弃；没有锁定项（堆叠没有锁定位）", () => {
-    expect(actions(item({ category: "consumable", count: 5 }))).toEqual(["use", "split", "discard"]);
-    expect(actions(item({ category: "consumable", count: 1 }))).toEqual(["use", "discard"]);
+  // 后端 bf6ad7b9：StackView.locked = 16，堆叠也能锁定（含义同实例）。
+  it("消耗品堆叠：使用、拆分（数量大于 1）、锁定或解锁、丢弃", () => {
+    expect(actions(item({ category: "consumable", count: 5 }))).toEqual(["use", "split", "lock", "discard"]);
+    expect(actions(item({ category: "consumable", count: 1, locked: true }))).toEqual(["use", "unlock", "discard"]);
   });
 
   it("材料堆叠没有使用；装备与兽魂有锁定或解锁，没有拆分", () => {
-    expect(actions(item({ category: "material", count: 3 }))).toEqual(["split", "discard"]);
+    expect(actions(item({ category: "material", count: 3 }))).toEqual(["split", "lock", "discard"]);
     expect(actions(item({ category: "equipment" }))).toEqual(["lock", "discard"]);
     expect(actions(item({ category: "soul", locked: true }))).toEqual(["unlock", "discard"]);
   });
@@ -32,10 +33,10 @@ describe("背包右键菜单项（P2-C03）", () => {
 
   it("待处理物品：全部禁用并说明；命令被挡住（断线）时用挡住的原因", () => {
     const pending = menuEntries(item({ category: "consumable", count: 2, pending: true }), FREE);
-    expect(pending).toHaveLength(3);
+    expect(pending).toHaveLength(4);
     expect(pending.every((e) => e.disabledReason === tb("loc.ui.bag.menu.pending"))).toBe(true);
     const offline = menuEntries(item({ category: "consumable", count: 2 }), { full: false, blocked: () => "连接中断" });
-    expect(offline).toHaveLength(3);
+    expect(offline).toHaveLength(4);
     expect(offline.every((e) => e.disabledReason === "连接中断")).toBe(true);
   });
 });

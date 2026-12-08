@@ -54,6 +54,18 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
     ]);
   });
 
+  it("堆叠的阶数（realm_tier，0 为无阶）与锁定取自视图（后端 bf6ad7b9）", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["st-1", "st-2"])], stacks: [stack("st-1", 5n, { realmTier: 3, locked: true }), stack("st-2", 1n, { realmTier: 0 })] }),
+    );
+    const bag = bagViewFromAssets(assets, CATALOG, notBusy);
+    expect(bag?.items.map((i) => [i.instanceId, i.tier ?? null, i.locked])).toEqual([
+      ["st-1", 3, true],
+      ["st-2", null, false],
+    ]);
+  });
+
   // 总指挥 2026-12-08：物品模板（item_templates）录入前堆叠没有 name_key 与品阶。名称不显示模板 ID，显示“未鉴定物品”
   // 并加淡灰角标；拿不到品阶时不画品阶色框。
   it("堆叠没有名称：显示“未鉴定物品”并标 unnamed，不显示模板 ID；没有品阶时 quality 为 null", () => {
