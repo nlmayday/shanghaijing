@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
@@ -210,6 +211,7 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 			s.resolved(t, e, o)
 		}
 	}
+	s.endOnLeave(t, e)
 	s.ents.Remove(e.ID)
 	s.forgetTarget(e.ID)
 	if s.cfg.Assets != nil {
@@ -217,6 +219,18 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 	}
 	s.gone = append(s.gone, wsync.Gone{ID: e.ID, Reason: pb.LeaveReason_LEAVE_REASON_LEFT_MAP})
 	return st, true
+}
+
+// endOnLeave ends what leaving the map ends on e, after its state was
+// exported: the statuses whose on_map_change is REMOVE, and every handler
+// instance, all with OnExpire(MAP_CHANGE), which only cleans up
+// (ISS-271③). ISS-271①: statuses marked to keep across maps are carried
+// whole with absolute expiries (DOTs and shield amounts too) and handler
+// instances only through an export and import interface; first release has
+// no such rows, so only plain statuses are exported now (P2-A14).
+func (s *Scene) endOnLeave(t zone.Tick, e *entity.Entity) {
+	s.ended(t, e, e.Combat.ClearOnMapChange(s.statusParams(), s.fight.ended[:0]), api.EndMapChange)
+	s.removeWhere(t, e, func(x *entity.Effect) bool { return x.Handler != "" }, api.EndMapChange)
 }
 
 // StateOf is player e's world state at now as an immutable value: its own

@@ -4,6 +4,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -49,9 +50,9 @@ func (s *Scene) deaths(t zone.Tick) {
 				s.resolved(t, e, o)
 			}
 		}
-		// Each status by its on_death (05 §7.0.1). Handler instances end
-		// without OnExpire, as in P1 (TestEffectHitHooks).
-		s.fight.ended = e.Combat.ClearOnDeath(s.statusParams(), s.fight.ended[:0])[:0]
+		// Each status by its on_death (05 §7.0.1). Ended handler instances
+		// get OnExpire(DEATH), which only cleans up (ISS-271③).
+		s.ended(t, e, e.Combat.ClearOnDeath(s.statusParams(), s.fight.ended[:0]), api.EndDeath)
 		s.effectsChanged(e)
 		s.forgetTarget(e.ID)
 		s.autoTargetDied(t, e)

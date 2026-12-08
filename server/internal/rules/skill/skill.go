@@ -90,6 +90,10 @@ type Contract struct {
 	InterruptPower        int
 	InterruptByDamagePct  num.BPS // interrupt_by_damage_pct
 	PVPSelfEffectScaleRef string  // pvp_self_effect_scale_ref (02_requirements/05 §6.5)
+	// LifestealAuthorized is lifesteal_authorized: only an authorised
+	// direct skill draws skill lifesteal (02_requirements/05 §6.3,
+	// ISS-272③); monster skills never do. Omitted from JSON when false.
+	LifestealAuthorized bool `json:",omitempty"`
 
 	// Status.
 	ApplyEffectIDs []string

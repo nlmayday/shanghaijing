@@ -47,6 +47,10 @@ type fightState struct {
 	// are the hooks' instance copies by level.
 	trigDepth int
 	hookBufs  [][]entity.Effect
+	// cleaning counts the OnExpire(DEATH / MAP_CHANGE) calls running now:
+	// while it is above 0 every settling context call is refused
+	// (ISS-271③), in nested hooks too.
+	cleaning int
 	// modBuf holds the single-hit modifier steps of the settlement being
 	// made (rule D6).
 	modBuf []api.HitModStep

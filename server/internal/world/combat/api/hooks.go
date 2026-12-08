@@ -94,6 +94,12 @@ const (
 	EndMechanicDone EndReason = "MECHANIC_END"
 )
 
+// ErrCleanupOnly is what every settling Context call (SettleDefault,
+// Damage, Shield, Heal, ApplyEffect, SpawnZone) returns inside an OnExpire
+// whose reason is EndDeath or EndMapChange: those two reasons only clean
+// up the instance's own state (ISS-271③).
+var ErrCleanupOnly = errors.New("api: DEATH and MAP_CHANGE expiry only cleans up")
+
 // EffectInstance is one effect in an entity's effect container
 // (combat-and-items.md §6). The kernel owns timing and stacking.
 type EffectInstance struct {
@@ -135,6 +141,14 @@ type KillEvent struct {
 type EffectHandler interface {
 	OnApply(ctx Context, e EffectInstance) error
 	OnTick(ctx Context, e EffectInstance, tick int) error
+	// OnExpire runs once when the instance ends, with the reason. When the
+	// holder dies (EndDeath) or leaves the map (EndMapChange: a map change
+	// or leaving the world) the instance only cleans up: it must not deal
+	// damage, heal, shield, apply effects or produce assets, and the
+	// kernel refuses every settling call with ErrCleanupOnly (ISS-271③).
+	// A handler instance is not carried across maps; it ends with
+	// EndMapChange (ISS-271①: carrying one needs an export and import
+	// interface, P2-A14).
 	OnExpire(ctx Context, e EffectInstance, reason EndReason) error
 	// OnHit: the holder hit someone. OnTakeHit: the holder was hit.
 	OnHit(ctx Context, e EffectInstance, ev HitEvent) error
