@@ -175,8 +175,11 @@ func TestEnterWorldOnDevStores(t *testing.T) {
 	if snap == nil {
 		t.Fatalf("enter world answered %v, want a world snapshot", first)
 	}
-	if snap.GetMapId() != "w01" || snap.GetSelf().GetPosition().GetXMm() != 25_000 || snap.GetSelf().GetHp() != 80 ||
-		snap.GetSelf().GetName() != "青云" {
+	// HP comes from the store (80, below the maximum); the out-of-combat
+	// regeneration may already have paid its opening pulse (ISS-258), so
+	// it is at least the stored value and still short of the maximum.
+	if hp := snap.GetSelf().GetHp(); snap.GetMapId() != "w01" || snap.GetSelf().GetPosition().GetXMm() != 25_000 ||
+		hp < 80 || hp >= snap.GetSelf().GetHpMax() || snap.GetSelf().GetName() != "青云" {
 		t.Fatalf("snapshot %v", snap)
 	}
 	if h, held, err := leases.CharacterLease(ctx, 701); err != nil || !held || h != "node-1:"+id+":2" {
@@ -191,7 +194,7 @@ func TestEnterWorldOnDevStores(t *testing.T) {
 	})
 	_ = c.nc.Close()
 	waitFor(t, func() bool { _, held, _ := leases.CharacterLease(ctx, 701); return !held })
-	if got, _, err := store.Load(ctx, 701); err != nil || got.PosXMM != 25_000 || got.HP != 80 || got.SnapshotUnixMs <= at.UnixMilli() {
+	if got, _, err := store.Load(ctx, 701); err != nil || got.PosXMM != 25_000 || got.HP < 80 || got.SnapshotUnixMs <= at.UnixMilli() {
 		t.Errorf("final snapshot %+v %v", got, err)
 	}
 
