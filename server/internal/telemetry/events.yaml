@@ -286,6 +286,34 @@ events:
       score_before: {kind: int, optional: true}
       score_after: {kind: int, optional: true}
 
+  # ---- 资产：锁定与解锁（P2-B05，ISS-265；06_data/03 §2 默认去重：事件名 + instance_id + state_version）----
+  - name: asset.instance.locked
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      instance_id: {kind: string}
+      # 实例所在位置（items.location 原值，如 BAG、CHAR_WAREHOUSE）
+      location: {kind: string}
+      quantity: {kind: int}
+      request_id: {kind: string}
+      # 锁定后的实例版本，去重用
+      state_version: {kind: int}
+  - name: asset.instance.unlocked
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      instance_id: {kind: string}
+      location: {kind: string}
+      quantity: {kind: int}
+      request_id: {kind: string}
+      state_version: {kind: int}
+      # 解锁冷却的绝对到期时刻（Unix 毫秒，15§6.2 解锁后 30 秒）
+      unlock_cooldown_until: {kind: int}
+
   # ---- 后台操作（06_data/03 §11）----
   - name: ops.action.executed
     type: AUDIT

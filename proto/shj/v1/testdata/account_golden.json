@@ -447,6 +447,10 @@
         "number": 2125
       },
       {
+        "name": "ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE",
+        "number": 2126
+      },
+      {
         "name": "ERROR_CODE_EQUIP_REQUIREMENT_UNMET",
         "number": 2130
       },
@@ -1848,6 +1852,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_BAG_ITEM_ON_COOLDOWN"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BAG_ITEM_NOT_DISCARDABLE"
       }
     },
     {

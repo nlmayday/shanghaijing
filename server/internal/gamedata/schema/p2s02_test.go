@@ -105,6 +105,9 @@ func TestP2S02RejectsWrongRows(t *testing.T) {
 		{"bound item sold back to the NPC", "item/item_templates", 0, set("sellable_to_npc", true)},
 		{"bound policy unknown", "item/item_templates", 0, set("bound_policy", "ACCOUNT")},
 		{"cooldown written as a literal", "item/item_templates", 0, set("cooldown_ms_ref", int64(30000))},
+		// use_closed（暂未开放使用，等 P2-A16）只用于消耗品，且只能写 true。
+		{"material marked use_closed", "item/item_templates", 2, set("use_closed", true)},
+		{"use_closed written false", "item/item_templates", 0, set("use_closed", false)},
 
 		// loot_profiles ownership and ground fields.
 		{"after protection not public pickup", "loot/loot_profiles", 0, set("after_protection", "OWNER_ONLY")},

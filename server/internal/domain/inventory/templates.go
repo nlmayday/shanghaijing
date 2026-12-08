@@ -7,18 +7,23 @@ const TemplatesTable = "item/item_templates"
 
 // Templates are the item templates the bag handlers read.
 type Templates struct {
-	stack    map[string]int64
-	category map[string]string
+	stack     map[string]int64
+	category  map[string]string
+	droppable map[string]bool
+	useClosed map[string]bool // known templates: true when use_closed
 }
 
 // BindTemplates reads item/item_templates.
 func BindTemplates(src bind.Source) Templates {
-	t := Templates{stack: map[string]int64{}, category: map[string]string{}}
+	t := Templates{stack: map[string]int64{}, category: map[string]string{}, droppable: map[string]bool{},
+		useClosed: map[string]bool{}}
 	for _, r := range src.ActiveRows(TemplatesTable) {
 		id, _ := r["template_id"].(string)
 		if id == "" {
 			continue
 		}
+		t.droppable[id], _ = r["droppable"].(bool)
+		t.useClosed[id], _ = r["use_closed"].(bool)
 		if n, ok := r["stack_limit_count"].(int64); ok {
 			t.stack[id] = n
 		}
@@ -33,6 +38,15 @@ func BindTemplates(src bind.Source) Templates {
 func (t Templates) Category(template string) (string, bool) {
 	c, ok := t.category[template]
 	return c, ok
+}
+
+// Droppable implements StackTemplates.
+func (t Templates) Droppable(template string) bool { return t.droppable[template] }
+
+// UseClosed implements StackTemplates.
+func (t Templates) UseClosed(template string) bool {
+	closed, known := t.useClosed[template]
+	return closed || !known
 }
 
 // StackLimit implements StackTemplates.
