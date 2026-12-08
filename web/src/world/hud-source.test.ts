@@ -254,6 +254,20 @@ describe("readHudView：目标框", () => {
     });
   });
 
+  it("同一状态有多份（如区域减速与技能减速按来源分开保留，后端 3916ff5c）：只显示一个图标，层数取最大", () => {
+    const slowed = create(EntityAppearanceSchema, {
+      ...entity(7n, 8000, 10000),
+      effects: [
+        create(EffectStateSchema, { instanceId: 5n, targetEntityId: 7n, statusId: "slow", stacks: 1 }),
+        create(EffectStateSchema, { instanceId: 6n, targetEntityId: 7n, statusId: "flaw", stacks: 2 }),
+        create(EffectStateSchema, { instanceId: 8n, targetEntityId: 7n, statusId: "slow", stacks: 3 }),
+      ],
+    });
+    const statuses = readHudView(world([slowed]), 7n, AT, "ok").target?.statuses ?? [];
+    expect(statuses.filter((s) => s.statusId === "slow")).toEqual([{ statusId: "slow", stacks: 3 }]);
+    expect(statuses).toHaveLength(2);
+  });
+
   it("怪物回位中（EntityFlag.RETURNING）：目标框标“回位中”", () => {
     const state = world([create(EntityAppearanceSchema, { ...entity(7n, 8000, 10000), flags: [EntityFlag.RETURNING] })]);
     expect(readHudView(state, 7n, AT, "ok").target?.returning).toBe(true);
