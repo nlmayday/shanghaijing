@@ -33,6 +33,14 @@ type Terrain interface {
 	SegmentBlocked(a, b geom.Pt) bool
 }
 
+// Walls is the blocker geometry a direction walk slides along;
+// *mapdata.Map implements it. WallsNear appends to buf the blocker edges
+// (whole millimetres) whose bounding boxes meet the closed box lo–hi; extra
+// edges are harmless. A Terrain without it stops at blockers instead.
+type Walls interface {
+	WallsNear(lo, hi geom.Pt, buf []geom.Seg) []geom.Seg
+}
+
 // Lock says whether the entity may move now (DEC-2026-120①: casting or not
 // alive locks movement; hard control locks too).
 type Lock uint8
@@ -98,7 +106,8 @@ type Mover struct {
 	legDist  int64   // micrometres travelled on the leg
 	legOff   geom.Pt // micrometres the wall slides put the entity off the leg
 	path     []geom.Pt
-	pathNext int // index of the waypoint after the current leg's end
+	pathNext int        // index of the waypoint after the current leg's end
+	walls    []geom.Seg // scratch for WallsNear
 
 	seen, accepted uint32
 	lastAt         num.Millis
@@ -369,41 +378,63 @@ func (m *Mover) advanceDirection(adv int64, terr Terrain) bool {
 		return false
 	}
 	d := m.legDist + adv
-	if m.legOff == (geom.Pt{}) {
-		if next := m.at(d); !stepBlocked(terr, m.pos, next) {
-			m.legDist, m.pos = d, next
-			return false
+	w, ok := terr.(Walls)
+	if !ok {
+		// No edge geometry (test terrains): blockers stop, nothing slides.
+		next := m.at(d)
+		if stepBlocked(terr, m.pos, next) {
+			m.halt()
+			return true
 		}
+		m.legDist, m.pos = d, next
+		return false
 	}
-	return m.slide(d, terr)
+	return m.slide(d, terr.Size(), w)
 }
 
 // slide walks a direction step to leg distance d by the wall-slide rule
-// (geom.Slide, the client predictor's walkDirection; 总指挥 2026-12-08) in
-// micrometres. Where the step reaches a wall, the rest of it slides on from
-// there at once (the client slides it on its next frame), so a long step —
-// a tick, or a fast-forwarded rewind — loses no time against the wall. Both
-// axes blocked (an inner corner) stops the walk. The motion keeps its leg:
-// legOff is how far the slides have put the entity off it, so the position
-// is still recomputed from the leg start and nothing accumulates.
-func (m *Mover) slide(d int64, terr Terrain) bool {
-	blocked := func(a, b geom.Pt) bool { return stepBlocked(terr, a, b) }
+// (geom.Slide: projection on the wall touched, the rest of the step used
+// at once; 总指挥 2026-12-08 option B, the client predictor runs the same
+// rule) in micrometres. A step that cannot move at all (head-on, an inner
+// corner) ends the walk. The motion keeps its leg: legOff is how far the
+// slides have put the entity off it, so the position is still recomputed
+// from the leg start and nothing accumulates; with no slide yet the
+// position is the leg's own (at).
+func (m *Mover) slide(d int64, size geom.Pt, w Walls) bool {
 	from := addPt(m.atUM(m.legDist), m.legOff)
 	full := addPt(m.atUM(d), m.legOff)
-	next, kind := geom.Slide(from, full, umPerMM, blocked)
-	switch kind {
-	case geom.SlideStuck:
+	lo, hi := nearBox(from, full)
+	m.walls = w.WallsNear(lo, hi, m.walls[:0])
+	next := geom.Slide(from, full, size, m.walls)
+	if next == from {
 		m.halt()
 		return true
-	case geom.SlideReach:
-		if rest, k := geom.Slide(next, full, umPerMM, blocked); k != geom.SlideStuck {
-			next = rest
-		}
 	}
 	m.legDist = d
+	if next == full && m.legOff == (geom.Pt{}) {
+		m.pos = m.at(d)
+		return false
+	}
 	m.legOff = geom.Sub(next, m.atUM(d))
 	m.pos = geom.ToMM(next, umPerMM)
 	return false
+}
+
+// nearBox is the box (mm) holding every edge whose slab a step between a
+// and b (µm) can touch: the step's box widened by the skin and rounding.
+func nearBox(a, b geom.Pt) (geom.Pt, geom.Pt) {
+	const margin = geom.SlideSkin/geom.SlideUnit + 2
+	lo := geom.Pt{X: floorMM(min(a.X, b.X)) - margin, Y: floorMM(min(a.Y, b.Y)) - margin}
+	hi := geom.Pt{X: floorMM(max(a.X, b.X)) + 1 + margin, Y: floorMM(max(a.Y, b.Y)) + 1 + margin}
+	return lo, hi
+}
+
+func floorMM(um int64) int64 {
+	q := um / umPerMM
+	if um%umPerMM < 0 {
+		q--
+	}
+	return q
 }
 
 // stepBlocked reports whether the step a→b (whole millimetres) leaves the

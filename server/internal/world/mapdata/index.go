@@ -90,6 +90,35 @@ func (m *Map) Standable(p Point) bool {
 	return true
 }
 
+// WallsNear appends to buf, once each, the blocker edges whose bounding
+// boxes meet the closed box lo–hi (move.Walls, for the wall slide).
+func (m *Map) WallsNear(lo, hi Point, buf []geom.Seg) []geom.Seg {
+	ix := &m.index
+	c0, r0, c1, r1 := ix.span(lo, hi)
+	for r := r0; r <= r1; r++ {
+		for c := c0; c <= c1; c++ {
+			bk := r*ix.cols + c
+			for _, ei := range ix.edgeItems[ix.edgeStart[bk]:ix.edgeStart[bk+1]] {
+				e := &m.edges[ei]
+				if e.max.X < lo.X || e.min.X > hi.X || e.max.Y < lo.Y || e.min.Y > hi.Y {
+					continue
+				}
+				buf = appendOnce(buf, geom.Seg{A: e.a, B: e.b})
+			}
+		}
+	}
+	return buf
+}
+
+func appendOnce(buf []geom.Seg, s geom.Seg) []geom.Seg {
+	for _, x := range buf {
+		if x == s {
+			return buf
+		}
+	}
+	return append(buf, s)
+}
+
 // SegmentBlocked reports whether the straight step a→b is blocked: an end
 // is not standable, or the segment touches any blocker edge (crossing,
 // grazing a vertex, running along an edge or ending on it all block;

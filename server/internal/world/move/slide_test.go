@@ -43,6 +43,17 @@ func (w walls) SegmentBlocked(a, b geom.Pt) bool {
 	return false
 }
 
+// WallsNear gives every box edge (extra edges are harmless).
+func (w walls) WallsNear(_, _ geom.Pt, buf []geom.Seg) []geom.Seg {
+	for i := range w {
+		poly := w.poly(i)
+		for k, p := range poly {
+			buf = append(buf, geom.Seg{A: p, B: poly[(k+1)%len(poly)]})
+		}
+	}
+	return buf
+}
+
 func walk(m *move.Mover, ms int64, terr move.Terrain) {
 	for at := int64(tickMs); at <= ms; at += tickMs {
 		m.Step(num.Millis(at), 5000, terr, move.Free)
@@ -97,16 +108,46 @@ func TestSlideStepDoesNotAllocate(t *testing.T) {
 	}
 }
 
-// Wall slide: in an inner corner both axes are blocked and the walk stops.
-// The axis slide is all or nothing (step.ts: no bisection along the wall),
-// so the stop is within one step (a 50 ms tick, 177 mm on the x axis at
-// 45°) short of the side wall.
+// Wall slide: in an inner corner the walk stops where the two walls' skins
+// meet (1.5 mm off each axis-aligned wall).
 func TestDirectionStopsInInnerCorner(t *testing.T) {
 	corner := walls{{{X: 0, Y: 50_000}, {X: 60_000, Y: 60_000}}, {{X: 50_000, Y: 0}, {X: 60_000, Y: 60_000}}}
 	m := move.NewMover(geom.Pt{X: 48_000, Y: 48_500}, 0, 0)
 	m.Direction(1, 45_000, move.Free)
 	walk(&m, 3000, corner)
-	if p := m.Pos(); m.Moving() || p.Y != 49_999 || p.X > 49_999 || p.X < 49_999-177 {
-		t.Fatalf("inner corner: at %v moving %v, want stopped under the wall within a step of x 49999", p, m.Moving())
+	// 49 998.5 mm less the floored contact time rounds to 49 998.
+	if p := m.Pos(); m.Moving() || p != (geom.Pt{X: 49_998, Y: 49_998}) {
+		t.Fatalf("inner corner: at %v moving %v, want stopped at (49998, 49998)", p, m.Moving())
+	}
+}
+
+// slope is w01's blk_qh_1 (data/maps/w01/map.yaml): its east face runs
+// from (18, 62) m to (20, 100) m, 2 m east over 38 m north.
+type slope struct{}
+
+var slopePoly = []geom.Pt{{X: 6000, Y: 60_000}, {X: 18_000, Y: 62_000}, {X: 20_000, Y: 100_000}, {X: 6000, Y: 104_000}}
+
+func (slope) Size() geom.Pt                    { return geom.Pt{X: 220_000, Y: 220_000} }
+func (slope) Standable(p geom.Pt) bool         { return !geom.InsideOrOn(slopePoly, p) }
+func (slope) SegmentBlocked(_, _ geom.Pt) bool { return false }
+func (slope) WallsNear(_, _ geom.Pt, buf []geom.Seg) []geom.Seg {
+	for k, p := range slopePoly {
+		buf = append(buf, geom.Seg{A: p, B: slopePoly[(k+1)%len(slopePoly)]})
+	}
+	return buf
+}
+
+// Pushing south-west against the gently slanted face slides south along it
+// at the along-wall speed (5 m/s × cos of the angle to the wall), never
+// stopping and never entering the cliff — the case that drifted on the dev
+// host with the axis slide.
+func TestDirectionSlidesDownGentleSlope(t *testing.T) {
+	m := move.NewMover(geom.Pt{X: 21_000, Y: 96_000}, 0, 0)
+	m.Direction(1, 225_000, move.Free)
+	walk(&m, 4000, slope{})
+	p := m.Pos()
+	// Along the face (unit (−2, −38)/38.05): 20 m × (2+38)/(38.05·√2) ≈ 14.87 m.
+	if !m.Moving() || p.Y > 96_000-14_500 || p.Y < 96_000-15_200 || !(slope{}).Standable(p) {
+		t.Fatalf("gentle slope: at %v moving %v, want about 14.8 m south along the face", p, m.Moving())
 	}
 }
