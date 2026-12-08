@@ -156,6 +156,35 @@ func TestHighestSameSourceKeepsOneInstance(t *testing.T) {
 	}
 }
 
+// A held instance is not applied yet: Holds reports it by its creation
+// event. Taking over reports it once through TakePromoted, with its own
+// expiry; an instance taking effect on arrival is not reported there.
+func TestHighestPromotionIsReportedOnce(t *testing.T) {
+	p := params(t)
+	var c status.Container
+	strong := inst("slow", "a", srcA, 0, 4000, 3000)
+	strong.Created = 1
+	weak := inst("slow", "b", srcB, 0, 9000, 1000)
+	weak.Created = 2
+	add(t, &c, p, strong)
+	add(t, &c, p, weak)
+	if c.Holds(1) || !c.Holds(2) {
+		t.Fatalf("held %+v", c.Held)
+	}
+	if got := c.TakePromoted(nil); len(got) != 0 {
+		t.Fatalf("promoted on arrival: %+v", got)
+	}
+	var due status.Due
+	c.Update(4000, &due)
+	got := c.TakePromoted(nil)
+	if len(got) != 1 || got[0].Created != 2 || got[0].ExpiresAt != 9000 || c.Holds(2) {
+		t.Fatalf("promoted %+v", got)
+	}
+	if again := c.TakePromoted(nil); len(again) != 0 {
+		t.Fatalf("reported twice: %+v", again)
+	}
+}
+
 func dropWhere(xs []status.Instance, pred func(*status.Instance) bool) []status.Instance {
 	kept := xs[:0]
 	for i := range xs {
