@@ -219,3 +219,60 @@ func TestTalismanRefused(t *testing.T) {
 		t.Fatalf("recall while the talisman commits: %v %v", s.errs, s.started)
 	}
 }
+
+// ISS-275①：归营符交位置事务时带上已提交的那条使用的 request_id（位置失败时世界据此退还 1 张）；
+// 回城键的位置事务不带。
+func TestTalismanRecallCarriesTheUse(t *testing.T) {
+	var reqs []scene.RecallRequest
+	r := newTalismanRig(t, func(c *scene.Config) { c.RecallTo = func(q scene.RecallRequest) { reqs = append(reqs, q) } })
+	r.use("tl1")
+	for range 170 {
+		r.tick()
+	}
+	r.commitLast()
+	if len(reqs) != 1 || reqs[0].UseRequestID != "tl1" {
+		t.Fatalf("talisman recall requests %+v, want the use tl1", reqs)
+	}
+
+	var keys []scene.RecallRequest
+	q := newRecallRig(t, func(c *scene.Config) { c.RecallTo = func(q scene.RecallRequest) { keys = append(keys, q) } })
+	q.tick(recallStart("rc1"))
+	for range 201 {
+		q.tick()
+	}
+	if len(keys) != 1 || keys[0].UseRequestID != "" {
+		t.Fatalf("recall key requests %+v, want no use", keys)
+	}
+}
+
+// ISS-275①：退还结束回到地图循环：重新拉背包视图（成功时退回的符出现在背包里）；退还因背包满被拒时
+// 告诉玩家 BAG_FULL（审计事件由内核写）；其他结果不另发错误帧。
+func TestTalismanRefundedRefreshesTheBag(t *testing.T) {
+	cases := []struct {
+		name    string
+		code    pb.ErrorCode
+		wantErr bool
+	}{
+		{"success", 0, false},
+		{"bag full", pb.ErrorCode_ERROR_CODE_BAG_FULL, true},
+		{"busy", pb.ErrorCode_ERROR_CODE_WORLD_BUSY, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := newTalismanRig(t, nil)
+			r.fr.take()
+			views := len(r.k.views)
+			r.n++
+			r.sc.TalismanRefunded(zone.Tick{Seq: r.n, At: r.at()}, 9, c.code)
+			r.tick()
+			if len(r.k.views) != views+1 {
+				t.Fatalf("bag views loaded %d, want one more than %d", len(r.k.views), views)
+			}
+			s := seeChannels(r.fr.takeFor("c9"))
+			code, told := s.errs[""]
+			if told != c.wantErr || told && code != pb.ErrorCode_ERROR_CODE_BAG_FULL {
+				t.Fatalf("errors %v", s.errs)
+			}
+		})
+	}
+}

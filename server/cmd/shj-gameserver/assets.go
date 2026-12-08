@@ -37,6 +37,8 @@ type assetKernel struct {
 	// pool runs the map loops' asset requests (P2-B04); world is its port.
 	pool  *commitpool.Pool
 	world worldAssets
+	// refunds gives a 归营符 back when its position failed (ISS-275①).
+	refunds talismanRefunds
 	// backfill and decorate are shared with the GM test grant (P2-S06).
 	backfill *assetinit.Backfill
 	decorate func(*pb.AssetViewSync)
@@ -71,6 +73,11 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}
+	refunder, err := inventory.NewRefunder(k.exec, clk)
+	if err != nil {
+		return nil, err
+	}
+	k.refunds = talismanRefunds{accounts: itemdb.New(pool), refunder: refunder}
 	return k, nil
 }
 

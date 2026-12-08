@@ -22,11 +22,13 @@ import (
 // player lands at the camp the way the recall key does (the position
 // transaction, reason RECALL).
 //
+// The consumption and the position are two transactions (the kernel's
+// ITEM_USE, then the B line's position transaction). The landing request
+// carries the use's request ID; when the position then fails the world
+// refunds one talisman outside the loop (ISS-275①, world/talisman_refund.go)
+// and ends it here (TalismanRefunded).
+//
 // Still open:
-//   - the consumption and the position are two transactions (the kernel's
-//     ITEM_USE, then the B line's position transaction). ISS-275① ruled a
-//     refund of one talisman when the position fails; its world side waits
-//     for the B line's refund command (P2-A16 remainder);
 //   - the template's CONSUMABLE cooldown group is a placeholder in
 //     item_templates (no use rule in world/itemuse): no group cooldown
 //     starts and none is checked; only the talisman interrupt cooldown
@@ -71,12 +73,20 @@ func (s *Scene) talismanDefer(_ uint64, c port.CharacterID, ac *pb.AssetCommand)
 	return true, 0
 }
 
+// talismanWait is a completed talisman channel whose use is committing:
+// the channel (the position transaction's request ID is built from it)
+// and the use's request ID (the refund's, ISS-275①).
+type talismanWait struct {
+	channel uint64
+	use     string
+}
+
 // releaseTalisman hands a completed talisman channel's use to the kernel.
 func (s *Scene) releaseTalisman(t zone.Tick, e *entity.Entity, channel uint64, held *pb.AssetCommand) {
 	if s.talismans == nil {
-		s.talismans = map[port.CharacterID]uint64{}
+		s.talismans = map[port.CharacterID]talismanWait{}
 	}
-	s.talismans[e.Character] = channel
+	s.talismans[e.Character] = talismanWait{channel: channel, use: held.GetRequestId()}
 	s.cfg.Assets.Release(t.Seq, e.Character, held, int64(t.At))
 }
 
@@ -96,12 +106,31 @@ func (s *Scene) talismanUsed(c port.CharacterID, template string) bool {
 	if _, ok := s.cfg.Recall.ByItem(template); !ok {
 		return false
 	}
-	channel := s.talismans[c]
+	w := s.talismans[c]
 	delete(s.talismans, c)
 	if e, ok := s.ents.ByCharacter(c); ok && e.Alive && !e.Handoff {
-		s.recallLand(s.now(), e, channel)
+		s.recallLand(s.now(), e, w.channel, w.use)
 	}
 	return true
+}
+
+// TalismanRefunded ends the refund of player c's talisman (ISS-275①)
+// with the refund's code (zero: refunded): the bag view is reloaded and
+// pushed (the refunded piece, or the bag as it stands when the outcome
+// stayed unknown), and a refund refused for a full bag tells the player
+// BAG_FULL (the kernel has audited it, asset.refund.failed). Other
+// failures are the world's log only: the player was already told why it
+// did not land.
+func (s *Scene) TalismanRefunded(t zone.Tick, c port.CharacterID, code pb.ErrorCode) {
+	s.begin(t)
+	e, ok := s.ents.ByCharacter(c)
+	if !ok {
+		return
+	}
+	s.RefreshAssets(c, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS})
+	if code == pb.ErrorCode_ERROR_CODE_BAG_FULL {
+		s.replyID(t, e, "", code)
+	}
 }
 
 // talismanCommitting reports a completed talisman channel of e whose use

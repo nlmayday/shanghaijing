@@ -33,12 +33,15 @@ import (
 // RecallRequest is a completed recall handed to Config.RecallTo: the
 // position transaction (reason RECALL) to commit before the landing.
 // Channel is the completed channel's ID (the transaction's request ID is
-// built from it); Tick the loop's tick.
+// built from it); Tick the loop's tick. UseRequestID is the committed
+// 归营符 use that paid for the landing (empty for the recall key): when the
+// position fails the world refunds one talisman for it (ISS-275①).
 type RecallRequest struct {
-	Character port.CharacterID
-	Channel   uint64
-	Landing   geom.Pt
-	Tick      uint64
+	Character    port.CharacterID
+	Channel      uint64
+	Landing      geom.Pt
+	Tick         uint64
+	UseRequestID string
 }
 
 // RecallCommitted ends the wait of recall q: with a zero code its
@@ -162,6 +165,10 @@ func (s *Scene) channelOnHit(t zone.Tick, atk, tgt *entity.Entity, amount int64)
 // dictionary row breaks channels (hard control, ISS-274④) interrupts any
 // channel; the rule's interrupt_on has no control entry, the ruling holds
 // for every channel.
+//
+// Review this when a channel configured as uninterruptible appears (some
+// boss skills, for example): "hard control interrupts every channel" was
+// ruled while no such channel existed (ISS-279).
 func (s *Scene) channelOnStatus(t zone.Tick, e *entity.Entity, status string) {
 	if !e.Channel.Active() {
 		return
@@ -219,13 +226,14 @@ func (s *Scene) completeChannel(t zone.Tick, e *entity.Entity) {
 		s.releaseTalisman(t, e, id, held)
 		return
 	}
-	s.recallLand(t, e, id)
+	s.recallLand(t, e, id, "")
 }
 
 // recallLand puts e at its region's camp landing point: through the
 // position transaction when the world commits one (RecallTo), at once
-// otherwise.
-func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64) {
+// otherwise. use is the committed 归营符 use that paid for it ("" for the
+// recall key).
+func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64, use string) {
 	p, code := s.campFor(e)
 	if code != 0 {
 		return
@@ -235,7 +243,7 @@ func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64) {
 		return
 	}
 	e.Handoff = true
-	s.cfg.RecallTo(RecallRequest{Character: e.Character, Channel: channel, Landing: p, Tick: t.Seq})
+	s.cfg.RecallTo(RecallRequest{Character: e.Character, Channel: channel, Landing: p, Tick: t.Seq, UseRequestID: use})
 }
 
 // campFor is the camp landing point of e's region (ISS-274①): the

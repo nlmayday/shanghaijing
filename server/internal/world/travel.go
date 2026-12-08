@@ -19,7 +19,9 @@ import (
 // transaction (reason RECALL, the map to itself; P2-S04), bounded by the
 // asset commit timeout, then lands the player on the loop, or tells it the
 // refusal and leaves it where it is. Without a Relocator the landing is
-// not committed separately (the world state save keeps it).
+// not committed separately (the world state save keeps it). A 归营符
+// landing that failed (refused, or still unknown: the player is not
+// moved) then refunds the talisman (ISS-275①, talisman_refund.go).
 func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 	var code pb.ErrorCode
 	if s.deps.Relocator != nil {
@@ -36,6 +38,9 @@ func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.RecallCommitted(t, q, code) }); err != nil {
 		s.deps.Log.Warn(context.Background(), "recall landing not queued", slog.Int64("character_id", int64(q.Character)),
 			slog.String("error", err.Error()))
+	}
+	if code != 0 && q.UseRequestID != "" {
+		s.refundTalisman(in, q)
 	}
 }
 

@@ -62,6 +62,13 @@ func travelHarness(t *testing.T) *travelRig {
 // (nil: none).
 func travelHarnessWith(t *testing.T, patch func(fixtureSource)) *travelRig {
 	t.Helper()
+	return travelHarnessDeps(t, patch, nil)
+}
+
+// travelHarnessDeps is travelHarnessWith after deps edited the service's
+// dependencies (nil: none) before the service is built.
+func travelHarnessDeps(t *testing.T, patch func(fixtureSource), deps func(*Deps)) *travelRig {
+	t.Helper()
 	src, maps := handoffFixture(t)
 	if patch != nil {
 		patch(src)
@@ -72,8 +79,12 @@ func travelHarnessWith(t *testing.T, patch func(fixtureSource)) *travelRig {
 	}
 	r := &travelRig{handoffRig: &handoffRig{reloc: &fakeRelocator{}, kernel: &heldKernel{}}, ways: &fakeWaystones{}}
 	r.harness = &harness{t: t, clk: newFakeClock(), store: newMemStore(), dl: &frames{}, ev: &events{}, rt: rt}
-	r.s, err = NewService(Deps{Clock: r.clk, Downlink: r.dl, Store: r.store, Telemetry: r.ev, Runtime: rt,
-		Assets: r.kernel, Relocator: r.reloc, Waystones: r.ways})
+	d := Deps{Clock: r.clk, Downlink: r.dl, Store: r.store, Telemetry: r.ev, Runtime: rt,
+		Assets: r.kernel, Relocator: r.reloc, Waystones: r.ways}
+	if deps != nil {
+		deps(&d)
+	}
+	r.s, err = NewService(d)
 	if err != nil {
 		t.Fatal(err)
 	}
