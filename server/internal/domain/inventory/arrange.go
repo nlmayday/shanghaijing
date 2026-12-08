@@ -14,7 +14,7 @@ import (
 // warehouse and equip commands, which carry their own checks.
 func (h handlers) move(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetItemMove()
-	c := begin(w)
+	c := h.begin(w)
 	id, ok := c.target(b.GetItemId())
 	if b == nil || !ok {
 		return invalid()
@@ -52,7 +52,7 @@ func (h handlers) move(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 // expiry. A container without a free slot is BAG_FULL.
 func (h handlers) split(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetStackSplit()
-	c := begin(w)
+	c := h.begin(w)
 	id, ok := c.target(b.GetStackId())
 	if b == nil || !ok {
 		return invalid()
@@ -91,7 +91,7 @@ func (h handlers) split(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 // configuration (sort.order_ids, a placeholder: ISS-261).
 func (h handlers) sort(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetContainerSort()
-	c := begin(w)
+	c := h.begin(w)
 	if b == nil {
 		return invalid()
 	}

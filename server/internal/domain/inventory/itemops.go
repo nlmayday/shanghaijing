@@ -27,7 +27,7 @@ func (h handlers) unlock(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 }
 
 func (h handlers) setLocked(ctx context.Context, w *tx.Work, item string, present, locked bool) (tx.Outcome, error) {
-	c := begin(w)
+	c := h.begin(w)
 	id, ok := c.target(item)
 	if !present || !ok {
 		return invalid()
@@ -49,7 +49,7 @@ func (h handlers) setLocked(ctx context.Context, w *tx.Work, item string, presen
 // refused; pending instances never reach here (the map loop's ASSET_PENDING).
 func (h handlers) discard(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetItemDiscard()
-	c := begin(w)
+	c := h.begin(w)
 	id, ok := c.target(b.GetItemId())
 	if b == nil || !ok || len(w.Cmd.TargetIDs) != 1 || b.GetAmount() < 0 {
 		return invalid()
@@ -105,7 +105,7 @@ func (h handlers) quest(it instance.Item) bool {
 // world after the commit (A line); this command only consumes.
 func (h handlers) use(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetItemUse()
-	c := begin(w)
+	c := h.begin(w)
 	id, ok := c.target(b.GetItemId())
 	if b == nil || !ok || b.GetAmount() < 0 {
 		return invalid()
