@@ -3,6 +3,7 @@ package scene
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -160,7 +161,8 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		seq = fr.nextSeq()
 	}
 	root, skill, marked := s.rootOf(fr)
-	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: src.ID, Skill: skill, Stacks: 1, AppliedAt: t.At, Root: root, Seq: seq}
+	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: src.ID, Skill: skill, Stacks: 1, Value: d.Flat, AppliedAt: t.At,
+		Interval: d.Interval, Root: root, Seq: seq}
 	if d.Duration > 0 {
 		inst.ExpiresAt = t.At + d.Duration
 	}
@@ -230,59 +232,27 @@ func (s *Scene) rootOf(fr *frame) (uint64, api.SkillID, bool) {
 	return fr.cast.Root, fr.cast.Skill, fr.cast.TestMarked
 }
 
-// addInstance stacks inst on holder by its status's dictionary rule
-// (combat.StackStatus, 05 §7.0.1) and returns the layers of that status
-// from that source before and after. An instance without a status is
-// added as it is.
+// addInstance puts inst in holder's status container, stacked by its
+// status's dictionary rule (status.Container.Add, 05 §7.0.1), and returns
+// the layers of that status from that source before and after.
 func (s *Scene) addInstance(holder *entity.Entity, inst entity.Effect) (before, after int, err error) {
 	s.fight.effectSeq++
 	inst.Created = s.fight.effectSeq
-	if inst.Status == "" {
-		holder.Combat.Effects = append(holder.Combat.Effects, inst)
-		s.effectsChanged(holder)
-		return 0, 1, nil
-	}
-	before = holder.StacksOf(inst.Status, inst.Source)
-	cur, idx := s.fight.statusBuf[:0], s.fight.statusIdx[:0]
-	for i := range holder.Combat.Effects {
-		x := &holder.Combat.Effects[i]
-		if x.Status != "" {
-			cur, idx = append(cur, activeOf(x)), append(idx, i)
-		}
-	}
-	s.fight.statusBuf, s.fight.statusIdx = cur, idx
-	out, err := combat.StackStatus(s.cfg.Skills.Book().Combat(), cur, activeOf(&inst))
+	before, after, err = holder.Combat.Add(s.statusParams(), inst, &s.fight.stack)
 	if err != nil {
-		return 0, 0, fmt.Errorf("scene: effect %s: %w", inst.Effect, err)
-	}
-	if len(out) > len(cur) {
-		inst.Stacks = out[len(out)-1].Stacks
-		holder.Combat.Effects = append(holder.Combat.Effects, inst)
-	}
-	for k := range cur {
-		if out[k] == cur[k] {
-			continue
-		}
-		x := &holder.Combat.Effects[idx[k]]
-		old := *x
-		inst.Stacks = out[k].Stacks
-		*x = inst
-		x.Counts = old.Counts // a refreshed instance goes on: its hit counts stay
-		if old.Periodic && inst.Periodic {
-			// Same-source refresh: the expiry moves, the schedule and the
-			// ticks landed stay (05 §8: no extra tick).
-			if d, err := combat.RefreshDot(old.Dot, inst.Dot); err == nil {
-				x.Dot, x.Ticked, x.Root, x.Seq, x.AppliedAt = d, old.Ticked, old.Root, old.Seq, old.AppliedAt
-			}
-		}
+		return 0, 0, fmt.Errorf("scene: %w", err)
 	}
 	s.effectsChanged(holder)
-	return before, holder.StacksOf(inst.Status, inst.Source), nil
+	return before, after, nil
 }
 
-func activeOf(x *entity.Effect) combat.ActiveStatus {
-	return combat.ActiveStatus{StatusID: x.Status, Effect: x.Effect, Source: strconv.FormatUint(uint64(x.Source), 10),
-		Stacks: max(x.Stacks, 1), ExpiresAt: x.ExpiresAt, CreatedEvent: x.Created}
+// statusParams is the combat parameters holding the status dictionary
+// (zero without a skill book: every status is then unknown).
+func (s *Scene) statusParams() combat.Params {
+	if s.cfg.Skills == nil {
+		return combat.Params{}
+	}
+	return s.cfg.Skills.Book().Combat()
 }
 
 // apiInstance is the content view of an instance on holder.
@@ -383,21 +353,40 @@ func (s *Scene) removeStatus(t zone.Tick, e *entity.Entity, status string, from 
 	}, reason)
 }
 
-// leftCombat ends the school resources of player e whose combat session
-// just ended (P1-A17 follow-up ③; status end_rules OUT_OF_COMBAT): every
-// SCHOOL_RESOURCE instance e holds and every one e put on another entity
-// (破绽 on its targets), in entity then container order; handler
+// leftCombat ends the statuses whose end_rules hold OUT_OF_COMBAT (the
+// school resources, 05 §7.0.1) when player e's combat session just ended
+// (P1-A17 follow-up ③): every one e holds and every one e put on another
+// entity (破绽 on its targets), in entity then container order; handler
 // instances get OnExpire OUT_OF_COMBAT.
 func (s *Scene) leftCombat(t zone.Tick, e *entity.Entity) {
 	e.ForgetHitCounts(0) // the holder's hit counts end with its combat (S06 HitCount)
+	p := s.statusParams()
 	for _, h := range s.ents.All() {
-		s.removeWhere(t, h, func(x *entity.Effect) bool {
-			if x.Status == "" || (h != e && x.Source != e.ID) {
-				return false
-			}
-			d, ok := s.statusDef(x.Status)
-			return ok && d.Category == combat.CategorySchoolResource
-		}, api.EndOutOfCombat)
+		from := e.ID
+		if h == e {
+			from = 0
+		}
+		s.ended(t, h, h.Combat.EndBy(p, combat.EndOutOfCombat, from, s.fight.ended[:0]), api.EndOutOfCombat)
+	}
+}
+
+// ended finishes instances an event took out of e's container: the
+// attribute sources are rebuilt and handler instances get OnExpire with
+// reason. ended may be s.fight.ended; it is copied before any hook runs.
+func (s *Scene) ended(t zone.Tick, e *entity.Entity, ended []entity.Effect, reason api.EndReason) {
+	s.fight.ended = ended[:0]
+	if len(ended) == 0 {
+		return
+	}
+	s.effectsChanged(e)
+	var hs []entity.Effect
+	for i := range ended {
+		if ended[i].Handler != "" {
+			hs = append(hs, ended[i])
+		}
+	}
+	for i := range hs {
+		s.handlerEnd(t, e, &hs[i], reason)
 	}
 }
 
@@ -438,6 +427,9 @@ func (s *Scene) removeWhere(t zone.Tick, e *entity.Entity, pred func(*entity.Eff
 
 // handlerEnd runs a handler instance's OnExpire.
 func (s *Scene) handlerEnd(t zone.Tick, e *entity.Entity, x *entity.Effect, reason api.EndReason) {
+	if s.cfg.Behaviors == nil {
+		return
+	}
 	h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler))
 	if !ok {
 		return
@@ -549,80 +541,43 @@ func cloneSources(src []attr.Source) []attr.Source {
 // expired instances and shields end, ground zones tick.
 func (s *Scene) effectTicks(t zone.Tick) {
 	for _, e := range s.ents.All() {
-		if len(e.Combat.Shields) > 0 {
-			st := combat.ExpireShields(combat.TargetState{HP: e.Combat.HP, Shields: e.Combat.Shields}, t.At)
-			e.Combat.Shields = st.Shields
-		}
-		if len(e.Combat.Effects) > 0 && e.Alive {
+		if e.Alive && (len(e.Combat.Effects) > 0 || len(e.Combat.Shields) > 0) {
 			s.entityEffects(t, e)
+		} else if len(e.Combat.Shields) > 0 {
+			e.Combat.Shields = combat.ExpireShields(combat.TargetState{HP: e.Combat.HP, Shields: e.Combat.Shields}, t.At).Shields
 		}
 	}
 	s.zoneTicks(t)
 }
 
-// due is a handler tick or end deferred until the container is compacted.
-type due struct {
-	x    entity.Effect
-	tick int
-}
-
+// entityEffects advances e's container (status.Container.Update) and runs
+// what fell due, in container order: damage-over-time ticks while e lives,
+// handler ticks, then OnExpire EXPIRE of the expired handler instances.
 func (s *Scene) entityEffects(t zone.Tick, e *entity.Entity) {
-	var ticks, ended []due
-	kept := e.Combat.Effects[:0]
-	changed := false
-	for i := range e.Combat.Effects {
-		x := e.Combat.Effects[i]
-		if x.Periodic {
-			for e.Alive && x.Ticked < x.Dot.TicksUntil(t.At) {
-				x.Ticked++
-				s.dotTick(t, e, &x)
-			}
-			if x.Ticked < x.Dot.TotalTicks() && e.Alive {
-				kept = append(kept, x)
-			} else {
-				changed = true
-			}
-			continue
-		}
-		if x.Handler != "" {
-			for k := s.handlerTicksDue(&x, t); x.Ticked < k; {
-				x.Ticked++
-				ticks = append(ticks, due{x, int(x.Ticked)})
-			}
-		}
-		if x.ExpiresAt > 0 && x.ExpiresAt <= t.At {
-			changed = true
-			if x.Handler != "" {
-				ended = append(ended, due{x: x})
-			}
-			continue
-		}
-		kept = append(kept, x)
-	}
-	clear(e.Combat.Effects[len(kept):])
-	e.Combat.Effects = kept
-	if changed {
+	due := &s.fight.due
+	if e.Combat.Update(t.At, due) {
 		s.effectsChanged(e)
 	}
+	if len(due.Dots) == 0 && len(due.Handlers) == 0 && len(due.Ended) == 0 {
+		return
+	}
+	// Hooks may settle again and reach another entity's update: run copies.
+	dots, ticks := slices.Clone(due.Dots), slices.Clone(due.Handlers)
+	ended := slices.Clone(due.Ended)
+	for i := range dots {
+		if !e.Alive {
+			break
+		}
+		s.dotTick(t, e, &dots[i].X)
+	}
 	for i := range ticks {
-		s.handlerTick(t, e, &ticks[i].x, ticks[i].tick)
+		s.handlerTick(t, e, &ticks[i].X, ticks[i].K)
 	}
 	for i := range ended {
-		s.handlerEnd(t, e, &ended[i].x, api.EndExpire)
+		if ended[i].Handler != "" {
+			s.handlerEnd(t, e, &ended[i], api.EndExpire)
+		}
 	}
-}
-
-// handlerTicksDue is how many ticks a timed handler effect has due by now.
-func (s *Scene) handlerTicksDue(x *entity.Effect, t zone.Tick) int64 {
-	d, ok := s.cfg.Skills.Book().Effect(x.Effect)
-	if !ok || d.Interval <= 0 {
-		return 0
-	}
-	end := t.At
-	if x.ExpiresAt > 0 {
-		end = min(end, x.ExpiresAt)
-	}
-	return int64(end-x.AppliedAt) / int64(d.Interval)
 }
 
 func (s *Scene) handlerTick(t zone.Tick, e *entity.Entity, x *entity.Effect, k int) {

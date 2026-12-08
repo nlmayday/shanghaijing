@@ -9,6 +9,8 @@ package cast
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -118,6 +120,9 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 		effects[str(r["id"])] = r
 	}
 	bk.effects = effectDefs(effects)
+	if err := registeredStatuses(bk.effects, bk.combat); err != nil {
+		return nil, err
+	}
 	var err error
 	if bk.passives, err = passiveNodes(src, kit.Realms, bk.effects); err != nil {
 		return nil, err
@@ -224,4 +229,20 @@ func (b *Book) Mechanics(m build.ManualID, node build.Node) timeline.Mechanics {
 func str(v any) string {
 	s, _ := v.(string)
 	return s
+}
+
+// registeredStatuses refuses effects rows naming a status the status
+// dictionary does not register (02_requirements/05 §7.0.1: an
+// unregistered status never enters the formal configuration).
+func registeredStatuses(effects map[string]*EffectDef, p combat.Params) error {
+	for _, id := range slices.Sorted(maps.Keys(effects)) {
+		st := effects[id].Status
+		if st == "" {
+			continue
+		}
+		if _, err := combat.LookupStatus(p, st); err != nil {
+			return fmt.Errorf("cast: book: effect %s: %w", id, err)
+		}
+	}
+	return nil
 }

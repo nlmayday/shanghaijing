@@ -10,16 +10,17 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // ID is a map-local entity ID (EntityRef.entity_id), assigned in increasing
-// order by the table and never reused within a map instance.
-type ID uint64
+// order by the table and never reused within a map instance. It is the
+// status container's EntityID (sources and hit-count targets).
+type ID = status.EntityID
 
 // Kind is what an entity is.
 type Kind uint8
@@ -81,10 +82,10 @@ type Combat struct {
 	// ResourceSync); HPSynced is false until the first look.
 	SyncedHP int64
 	HPSynced bool
-	Shields  []combat.Shield
-	// Effects is the entity's effect container (architecture §6, P1-A17):
-	// statuses, damage over time, school resources and handler effects.
-	Effects   []Effect
+	// Container is the entity's status container (P2-A01; architecture
+	// §6): Effects holds statuses, damage over time, school resources and
+	// handler effects, Shields the §6.2 shields.
+	status.Container
 	Interval  num.Millis // monsters: basic attack interval (02_requirements/10 §2)
 	Cooldowns []Cooldown
 	// State is the player combat state tag (02_requirements/05 §2.2,

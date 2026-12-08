@@ -49,7 +49,9 @@ func (s *Scene) deaths(t zone.Tick) {
 				s.resolved(t, e, o)
 			}
 		}
-		e.Combat.Shields, e.Combat.Effects = e.Combat.Shields[:0], e.Combat.Effects[:0]
+		// Each status by its on_death (05 §7.0.1). Handler instances end
+		// without OnExpire, as in P1 (TestEffectHitHooks).
+		s.fight.ended = e.Combat.ClearOnDeath(s.statusParams(), s.fight.ended[:0])[:0]
 		s.effectsChanged(e)
 		s.forgetTarget(e.ID)
 		s.autoTargetDied(t, e)
