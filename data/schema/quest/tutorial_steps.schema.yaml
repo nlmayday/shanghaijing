@@ -24,7 +24,7 @@ properties:
     type: array
     uniqueItems: true
     items: {enum: [self, self-status, safe-zone, quest-tracker, target, target-cycle, minimap, settings, recall, net,
-      skill-basic, skills, loot]}
+      skill-basic, skills, loot, chat, exp]}
   highlights:
     type: array
     uniqueItems: true
