@@ -31,9 +31,8 @@ import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { ATLAS } from "./scene/atlas-layout";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
-import { floatersOf } from "./scene/damage-floaters";
 import { createDamageLayer } from "./scene/damage-layer";
-import type { DamageFact } from "./scene/damage-floaters";
+import { floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./scene/damage-floaters";
 import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
 import { createLootLayer, type LootLabelCopy, type LootLayer, type LootPointer } from "./scene/loot-layer";
 import type { GroundLoot } from "./scene/loot-labels";
@@ -224,11 +223,16 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     },
   };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
-  const pendingDamage: DamageFact[] = [];
+  const pendingDamage: (DamageFact | (HealFact & { readonly heal: true }))[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
     const { payload } = m.envelope;
     if (payload.case !== "worldTickUpdate") return;
     for (const ev of payload.value.events) {
+      if (ev.event.case === "healDone") {
+        const h = ev.event.value;
+        pendingDamage.push({ heal: true, targetId: h.targetEntityId, amount: h.amount, critical: h.critical });
+        continue;
+      }
       if (ev.event.case !== "damageDealt") continue;
       const d = ev.event.value;
       pendingDamage.push({ targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
@@ -380,7 +384,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     for (const fact of pendingDamage.splice(0)) {
       if (!damageOn) continue;
       const at = positionOf(fact.targetId, t);
-      if (at !== null) damageLayer.spawn(fact.targetId, floatersOf(fact, state.self?.entityId ?? null), at, t, entities.bodyHeightOf(fact.targetId));
+      if (at !== null) damageLayer.spawn(fact.targetId, "heal" in fact ? healFloatersOf(fact) : floatersOf(fact, state.self?.entityId ?? null), at, t, entities.bodyHeightOf(fact.targetId));
     }
     damageLayer.frame(t);
   };

@@ -12,11 +12,12 @@ describe("世界调色板", () => {
     expect(Object.keys(palette).sort()).toEqual([...PALETTE_KEYS].sort());
   });
 
-  it("伤害数字的颜色取自 tokens 的 --dmg-*，五种样式各有一色", () => {
+  it("伤害数字的颜色取自 tokens 的 --dmg-*，六种样式各有一色（含治疗）", () => {
     const css = readFileSync(fileURLToPath(new URL("../../styles/tokens.css", import.meta.url)), "utf8");
     const tokens = parseBaseTokens(css);
     const colors = readDamagePalette((name) => resolve(tokens, name));
-    expect(Object.keys(colors).sort()).toEqual(["crit", "dot", "hit", "shield", "taken"]);
+    expect(Object.keys(colors).sort()).toEqual(["crit", "dot", "heal", "hit", "shield", "taken"]);
+    expect(colors.heal).toBe(0x6fe08f);
     expect(colors.crit).toBe(0xffcf4a);
     expect(colors.shield).toBe(0x9ccaf0);
   });

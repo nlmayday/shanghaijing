@@ -2,7 +2,7 @@
 // 飘动方向只用本地表现随机（调用方注入随机源），不读任何服务端随机数。
 import config from "../render-config.json";
 
-export type FloaterKind = "hit" | "crit" | "dot" | "taken" | "shield";
+export type FloaterKind = "hit" | "crit" | "dot" | "taken" | "shield" | "heal";
 
 export interface DamageFact {
   readonly targetId: bigint;
@@ -11,6 +11,13 @@ export interface DamageFact {
   readonly damageType: string;
   readonly shieldAbsorbed: bigint;
   readonly hpDamage: bigint;
+}
+
+/** 一次治疗结算（HealDone）：amount 是服务端算好的实际回复量，溢出部分不显示。 */
+export interface HealFact {
+  readonly targetId: bigint;
+  readonly amount: bigint;
+  readonly critical: boolean;
 }
 
 export interface FloaterSpec {
@@ -48,6 +55,12 @@ export function floatersOf(fact: DamageFact, selfId: bigint | null): readonly Fl
     out.push({ kind, text: kind === "crit" ? `${fact.hpDamage.toString()}!` : fact.hpDamage.toString() });
   }
   return out;
+}
+
+/** 治疗数字：“+”号是颜色之外的第二标识；暴击加感叹号；实际回复为 0（全部溢出）不出数字。 */
+export function healFloatersOf(fact: HealFact): readonly FloaterSpec[] {
+  if (fact.amount <= 0n) return [];
+  return [{ kind: "heal", text: `+${fact.amount.toString()}${fact.critical ? "!" : ""}` }];
 }
 
 /** 横向漂移像素，范围 [-driftPx, driftPx)；方向由调用方给的本地随机源决定。 */

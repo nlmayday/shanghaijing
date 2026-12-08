@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { driftOf, floaterPose, floatersOf, type DamageFact } from "./damage-floaters";
+import { driftOf, floaterPose, floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./damage-floaters";
 
 const SELF = 1n;
 const fact = (over: Partial<DamageFact> = {}): DamageFact => ({
@@ -75,5 +75,26 @@ describe("伤害数字：只显示服务端结算结果", () => {
   it("屏幕固定大小：数字缩放乘以界面系数（镜头拉远不变小）", () => {
     expect(floaterPose("hit", 400, 0, 0.5)!.scale).toBeCloseTo(floaterPose("hit", 400, 0)!.scale * 0.5, 9);
     expect(floaterPose("hit", 400, 0, 0.5)!.dy).toBeCloseTo(floaterPose("hit", 400, 0)!.dy * 0.5, 9);
+  });
+});
+
+describe("治疗数字（P2-C12）：只显示服务端结算的实际回复量", () => {
+  const heal = (over: Partial<HealFact> = {}): HealFact => ({ targetId: 9n, amount: 80n, critical: false, ...over });
+
+  it("实际回复量前加“+”号（颜色之外的第二标识），用治疗色", () => {
+    expect(healFloatersOf(heal())).toEqual([{ kind: "heal", text: "+80" }]);
+  });
+
+  it("暴击治疗仍是治疗色，文字加感叹号", () => {
+    expect(healFloatersOf(heal({ critical: true }))).toEqual([{ kind: "heal", text: "+80!" }]);
+  });
+
+  it("全部溢出（实际回复为 0）不出数字", () => {
+    expect(healFloatersOf(heal({ amount: 0n }))).toEqual([]);
+  });
+
+  it("治疗数字的动画与普通命中一样：向上飘、到时间消失", () => {
+    expect(floaterPose("heal", 0, 0)).not.toBeNull();
+    expect(floaterPose("heal", config.damageNumbers.lifetimeMs, 0)).toBeNull();
   });
 });
