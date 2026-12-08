@@ -13,6 +13,7 @@ import { keyboardAim, previewGeometry, toWorldAim } from "./input/skill-aim";
 import { createAimPreviewLayer } from "./scene/aim-preview";
 import { skillDisplayOf } from "./skill-display";
 import { bindDom } from "./input/bind-dom";
+import { createRecallControl } from "./recall-control";
 import combatConfig from "./input/combat-config.json";
 import type { CombatInputState } from "./input/combat-input";
 import { createJoystick, type JoystickSizes, type JoystickState } from "./input/joystick";
@@ -128,6 +129,8 @@ export interface WorldSession {
   previewAim(preview: AimPreview | null): void;
   /** 技能的等待与被拒状态（HUD 技能区显示用）。 */
   skillUi(): SkillUi;
+  /** HUD 回城按钮（P2-C10）：没在读条时开始回城，读条中取消。 */
+  toggleRecall(): void;
   /** 当前显示的实体个数（含自己）。 */
   unitCount(): number;
   /** 鼠标悬停的实体（输入层按鼠标移动点选后调用，P1 v0.1）；null 清除。选中标记强于悬停标记。 */
@@ -266,6 +269,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (shouldAttackOnSelect(autoAttackOnSelect, hostile)) controller.combat.attackKey();
   };
 
+  const recall = createRecallControl({ channel: () => feed.store.get().self?.channel ?? null, send: (p) => feed.sendIntent(p) });
+
   const unbind = bindDom({
     host,
     input: controller.moveInput,
@@ -299,6 +304,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       clickMove: () => clickMove,
       cycleKeys: combatConfig.cycleKeys,
       cycleTarget: () => cycleTarget(),
+      recallKey: (code) => recall.key(code),
       cancelTarget: () => {
         if (!controller.combat.cancelTarget()) hooks.onEscape?.();
       },
@@ -447,6 +453,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       aimLayer.show(previewGeometry(skillDisplayOf(feed.store.get().self, preview.skillId), position, toWorldAim({ kind: "drag", ...preview })));
     },
     skillUi: () => controller.skills.ui(),
+    toggleRecall: () => recall.toggle(),
     unitCount: () => entities.visibleCount(),
     setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),

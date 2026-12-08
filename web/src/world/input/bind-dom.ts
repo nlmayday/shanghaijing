@@ -40,6 +40,8 @@ export interface CombatBindings {
   /** 切换目标的键位（PC：Tab）。 */
   readonly cycleKeys: readonly string[];
   readonly cycleTarget: () => void;
+  /** 回城键（P2-C10）：每次按下先问它，返回 true 表示收下（回城键、读条中的 Esc），不再按别的键处理。 */
+  readonly recallKey?: (code: string) => boolean;
 }
 
 /** 事件来自窗口或对话框内部。 */
@@ -49,6 +51,12 @@ function inDialog(target: EventTarget | null): boolean {
 }
 
 /** 焦点在界面控件（输入框、下拉框、按钮、链接）或窗口、对话框里。 */
+/** 焦点在可输入文字的控件里：字母键是打字，不是快捷键。 */
+function isTyping(target: EventTarget | null): boolean {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
+  return target.closest("input, select, textarea, [contenteditable='true']") !== null;
+}
+
 function isUiFocus(target: EventTarget | null): boolean {
   if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
   return target.closest("input, select, textarea, button, a, [contenteditable='true'], [role='dialog'], .ui-window") !== null;
@@ -140,6 +148,10 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
   const leave = (): void => setHover(null);
 
   const key = (e: KeyboardEvent): void => {
+    if (combat?.recallKey && e.type === "keydown" && !e.repeat && !isTyping(e.target) && !inDialog(e.target) && combat.recallKey(e.code)) {
+      e.preventDefault();
+      return;
+    }
     if (combat?.cycleKeys.includes(e.code)) {
       // Tab 也是界面的键盘导航：焦点在界面控件或窗口里时让给界面，只在世界画面上切换目标。
       if (isUiFocus(e.target)) return;

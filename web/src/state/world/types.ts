@@ -3,6 +3,7 @@
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
+import type { ChannelInterruptReason, ChannelKind, ChannelStarted } from "../../gen/shj/v1/world_progress_pb";
 
 export interface PositionMm {
   readonly xMm: number;
@@ -97,6 +98,20 @@ export interface SelfStatus {
   readonly respawnPointNameKey: string;
   /** 当前境界节点的修为与突破所需（服务端下发的整数）；快照没给时为空（经验条显示“—”）。 */
   readonly cultivation: CultivationProgress | null;
+  /** 进行中的读条（回城、归营符、物品）；重连快照里也带（P2-C10）。 */
+  readonly channel: ChannelStarted | null;
+  /** 回城冷却到期的绝对时刻（服务端毫秒）；0 表示就绪。 */
+  readonly recallReadyAtUnixMs: number;
+  /** 自己最近一次读条的结束结果（打断或完成），供 HUD 显示打断原因；新读条开始时清空。 */
+  readonly lastChannelEnd: ChannelEnd | null;
+}
+
+export interface ChannelEnd {
+  readonly outcome: "interrupted" | "completed";
+  readonly kind: ChannelKind;
+  /** 打断原因；完成时为 UNSPECIFIED。 */
+  readonly reason: ChannelInterruptReason;
+  readonly cooldownReadyAtUnixMs: number;
 }
 
 export interface CultivationProgress {

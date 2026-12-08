@@ -4,7 +4,7 @@ import { bindDom, type CombatBindings } from "./bind-dom";
 import { createJoystick } from "./joystick";
 import { createMoveInput, type MoveIntent } from "./move-input";
 
-function setup(pick: bigint | null, clickMove = true) {
+function setup(pick: bigint | null, clickMove = true, recallKey?: (code: string) => boolean) {
   const host = document.createElement("div");
   host.setPointerCapture = vi.fn();
   document.body.append(host);
@@ -25,6 +25,7 @@ function setup(pick: bigint | null, clickMove = true) {
     clickMove: () => clickMove,
     cycleKeys: ["Tab"],
     cycleTarget: () => calls.push("cycle"),
+    ...(recallKey === undefined ? {} : { recallKey }),
   };
   const input = createMoveInput({ now: () => 0, emit: (i) => intents.push(i) });
   const unbind = bindDom({
@@ -111,6 +112,25 @@ describe("DOM 输入接选怪", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
     expect(s.calls).toEqual(["right:5,5", "cancel"]);
     expect(s.intents).toHaveLength(0);
+    s.unbind();
+  });
+
+  it("回城键（P2-C10）：先问回城层，它收下的键（读条中的 Esc）不再取消目标；按住重复与输入框里的按键不算", () => {
+    const seen: string[] = [];
+    const s = setup(null, true, (code) => {
+      seen.push(code);
+      return code === "KeyH" || code === "Escape";
+    });
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyH" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyH", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyH", bubbles: true }));
+    expect(seen).toEqual(["KeyH", "Escape", "Space"]);
+    expect(s.calls).toEqual(["attack"]);
+    box.remove();
     s.unbind();
   });
 

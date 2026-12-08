@@ -5,7 +5,8 @@ import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } f
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import { poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
-import type { SelfStatus, WorldEntity, WorldState } from "./types";
+import type { ChannelEnd, SelfStatus, WorldEntity, WorldState } from "./types";
+import { ChannelInterruptReason, ChannelKind } from "../../gen/shj/v1/world_progress_pb";
 
 export interface Reduced {
   readonly state: WorldState;
@@ -32,6 +33,19 @@ function patch(state: WorldState, id: bigint, p: Partial<Combatant>, selfOnly?: 
   return { ...state, entities: new Map(state.entities).set(id, { ...e, ...p }) };
 }
 
+/** 只对自己生效的补丁（读条状态只记自己的）；别人的事件原样返回。 */
+function patchSelf(state: WorldState, id: bigint, p: Partial<SelfStatus>): WorldState {
+  return state.self && state.self.entityId === id ? { ...state, self: { ...state.self, ...p } } : state;
+}
+
+/** 读条结束：清掉进行中的读条，记下结果；回城类读条带冷却时更新回城冷却（服务端给 0 表示没有冷却，保留原值）。 */
+function endChannel(state: WorldState, id: bigint, end: ChannelEnd): WorldState {
+  const self = state.self;
+  if (!self || self.entityId !== id) return state;
+  const recall = end.kind === ChannelKind.RECALL && end.cooldownReadyAtUnixMs > 0;
+  return patchSelf(state, id, { channel: null, lastChannelEnd: end, ...(recall ? { recallReadyAtUnixMs: end.cooldownReadyAtUnixMs } : {}) });
+}
+
 function combatantOf(state: WorldState, id: bigint): Combatant | null {
   if (state.self && state.self.entityId === id) return state.self;
   return state.entities.get(id) ?? null;
@@ -55,6 +69,16 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
           shieldTotal: Number(body.value.targetShieldAfter),
         }),
       );
+    case "channelStarted":
+      return none(patchSelf(state, body.value.entityId, { channel: body.value, lastChannelEnd: null }));
+    case "channelInterrupted": {
+      const { entityId, kind, reason, cooldownReadyAtUnixMs } = body.value;
+      return none(endChannel(state, entityId, { outcome: "interrupted", kind, reason, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs) }));
+    }
+    case "channelCompleted": {
+      const { entityId, kind, cooldownReadyAtUnixMs } = body.value;
+      return none(endChannel(state, entityId, { outcome: "completed", kind, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs) }));
+    }
     case "entityFlagsChanged": {
       // flags 是变化后的全集：没有的位就是已解除。
       const { entityId, flags } = body.value;

@@ -88,6 +88,9 @@ export function selfFromProto(s: SelfState): SelfStatus {
     moveLocks: s.moveLocks,
     respawnPointNameKey: s.respawnPointNameKey,
     cultivation: s.cultivation === undefined ? null : { current: Number(s.cultivation.cultivation), required: Number(s.cultivation.cultivationRequired) },
+    channel: s.channel ?? null,
+    recallReadyAtUnixMs: Number(s.recallReadyAtUnixMs),
+    lastChannelEnd: null,
   };
 }
 

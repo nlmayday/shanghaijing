@@ -39,7 +39,7 @@
 4. world.proto 增量
    - [ ] P2-C09 教学：步骤视图（S01 `TutorialStep`，每步 HUD 清单是 `hud_elements`，ID 与 `hud-elements.ts` 一致）替换 `tutorial-placeholder.json`；跳过获得物是 `RewardGrant`（填 `skipOffer.grants`）；世界标记是整数毫米，进 `highlights` 的 `world.pos` 时除以 1000 换成米
    - [ ] P2-C09 单项跳过、重看、帮助列表及回执（S07 `world_progress` 追加）：接 `onSkipOptional`、`TutorialHelp` 的 `onReplay` 与列表视图
-   - [ ] P2-C10 回城：上行 109 开始、110 取消（`onRecall`、`recall-input.ts` 的意图），下行 20、21、22、回城状态下发（开始与结束时刻、冷却到期时刻、重连后的确定结果，填 HUD 的 `recall`）；HUD `mapMarks` 由世界侧填充
+   - [ ] P2-C10 回城：上行 109 开始、110 取消（`onRecall`、`recall-input.ts` 的意图），下行 20、21、22、回城状态下发（开始与结束时刻、冷却到期时刻、重连后的确定结果，填 HUD 的 `recall`）；HUD `mapMarks` 由世界侧填充。进度 2026-12-09：回城部分已接（H 键与 HUD 按钮发 109，读条中 H 或 Esc 发 110；下行 20、21、22 与快照 `channel`、`recall_ready_at_unix_ms` 进状态层，`recall-view.ts` 换成 HUD 的 `recall`，打断原因加了控制、倒下、换图三条文案）；`mapMarks` 未做
    - [ ] P2-C13 地面掉落快照与增量（归属、保护到期、总到期、高价值、风险魂、名称文案键）填 `SessionDeps.loot` 与 HUD 的 `loot`；强提示提前量改服务端下发
    - [ ] P2-C11 删除前再次验证身份：`ReverifyIdentity` 得 `reverify_token`，删除命令带上；`AUTH_REVERIFY_REQUIRED` 时回到输入口令一步
    - [x] 回位状态位：`EntityAppearance.flags` 的 `ENTITY_FLAG_RETURNING`（怪物脱战回位，ISS-179），世界层名牌或目标框显示“回位中”，回位中不可选为攻击目标的提示按服务端结果（2026-12-08：外观 flags 与 EntityFlagsChanged 接上，目标框显示“回位中”；同一事件的 IN_SAFE_ZONE 更新本人与他人的安全区状态）
