@@ -3,6 +3,7 @@
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
+import type { GroundDrop, GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
 import type { ChannelInterruptReason, ChannelKind, ChannelStarted } from "../../gen/shj/v1/world_progress_pb";
 
 export interface PositionMm {
@@ -137,6 +138,16 @@ export interface WorldState {
   readonly movesTruncated: boolean;
   readonly entities: ReadonlyMap<bigint, WorldEntity>;
   readonly self: SelfStatus | null;
+  /** 当前地图可见的地面掉落，按 drop_id（P2-C13；快照整表替换，增量逐条新增、替换、移除）。 */
+  readonly groundDrops: ReadonlyMap<string, GroundDrop>;
+  /** 最近一次移除的掉落与原因（被拾取、到期、取消）；拾取提示据此区分“已被拾取”与自然到期。 */
+  readonly lastDropRemoved: DropRemoved | null;
+}
+
+export interface DropRemoved {
+  readonly dropId: string;
+  readonly reason: GroundDropRemoveReason;
+  readonly tick: number;
 }
 
 /** 表现层用的插值结果，整数毫米。 */

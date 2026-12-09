@@ -47,6 +47,8 @@ const EMPTY_STATE: WorldState = Object.freeze({
   movesTruncated: false,
   entities: new Map(),
   self: null,
+  groundDrops: new Map(),
+  lastDropRemoved: null,
 });
 
 export function createWorldStore(params: WorldParams): WorldStore {

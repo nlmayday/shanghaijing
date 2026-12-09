@@ -7,6 +7,7 @@ import { poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind } from "../../gen/shj/v1/world_progress_pb";
+import type { GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
 
 export interface Reduced {
   readonly state: WorldState;
@@ -49,6 +50,14 @@ function endChannel(state: WorldState, id: bigint, end: ChannelEnd): WorldState 
 function combatantOf(state: WorldState, id: bigint): Combatant | null {
   if (state.self && state.self.entityId === id) return state.self;
   return state.entities.get(id) ?? null;
+}
+
+function removeDrop(state: WorldState, dropId: string, reason: GroundDropRemoveReason, tick: number): WorldState {
+  const lastDropRemoved = { dropId, reason, tick };
+  if (!state.groundDrops.has(dropId)) return { ...state, lastDropRemoved };
+  const groundDrops = new Map(state.groundDrops);
+  groundDrops.delete(dropId);
+  return { ...state, groundDrops, lastDropRemoved };
 }
 
 function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: number): Reduced {
@@ -145,6 +154,10 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
     }
     case "moveLockSync":
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
+    case "groundDropUpsert":
+      return none({ ...state, groundDrops: new Map(state.groundDrops).set(body.value.dropId, body.value) });
+    case "groundDropRemoved":
+      return none(removeDrop(state, body.value.dropId, body.value.reason, tick));
     default:
       return none(state);
   }

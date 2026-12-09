@@ -113,5 +113,7 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     movesTruncated: false,
     entities,
     self: snap.self ? selfFromProto(snap.self) : null,
+    groundDrops: new Map(snap.groundDrops.map((d) => [d.dropId, d])),
+    lastDropRemoved: null,
   };
 }
