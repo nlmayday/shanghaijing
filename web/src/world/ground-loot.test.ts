@@ -91,3 +91,24 @@ describe("每帧读取（P2-C13）", () => {
     expect(read()).toEqual([]);
   });
 });
+
+describe("兽魂掉落（总指挥 2026-12-09：DropKind 末尾追加 SOUL）", () => {
+  it("SOUL（追加在末尾，值 5）归兽魂；自动拾取按兽魂开关挑选", async () => {
+    const { autoPickTargets } = await import("../app/panels/loot/loot-model");
+    const soul = groundLootFrom(create(GroundDropSchema, { ...base, dropId: "s1", kind: 5 as DropKind, protectedUntilUnixMs: 0n }), name);
+    expect(soul.category).toBe("soul");
+    const ctx = { nowMs: 1_000_000, bagFull: false };
+    const rules = { enabled: true, categories: ["equipment" as const], minQuality: "fan" as const };
+    expect(autoPickTargets([soul], rules, ctx, new Set())).toEqual([]);
+    expect(autoPickTargets([soul], { ...rules, categories: ["soul" as const] }, ctx, new Set())).toEqual(["s1"]);
+  });
+
+  it("认不得的种类按材料兜底，并报一次", async () => {
+    const { groundLootFrom: from, setUnknownDropKindSink } = await import("./ground-loot");
+    const seen: number[] = [];
+    setUnknownDropKindSink((k) => seen.push(k));
+    expect(from(create(GroundDropSchema, { ...base, kind: 99 as DropKind }), name).category).toBe("material");
+    expect(from(create(GroundDropSchema, { ...base, kind: 99 as DropKind }), name).category).toBe("material");
+    expect(seen).toEqual([99]);
+  });
+});
