@@ -1,0 +1,138 @@
+// 拾取（P2-C13，S01：上行 PickupRequest = 108；结果是一条 AssetCommandResult，operation = PICKUP，逐件在 pickups）。
+import { create } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import type { LootDrop } from "../app/panels/loot/loot-model";
+import { AssetCommandResultSchema, AssetResult } from "../gen/shj/v1/asset_pb";
+import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
+import { EnvelopeSchema } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
+import type { DownlinkMessage } from "../net";
+import type { KnownPayload } from "../net/codec";
+import { createLootPickup } from "./loot-pickup";
+
+const drop = (dropId: string, name: string): LootDrop => ({
+  dropId,
+  name,
+  quality: "ling",
+  category: "equipment",
+  count: 1,
+  bound: false,
+  owner: "self",
+  protectUntilMs: null,
+  expiresAtMs: 9_999_999,
+  highValue: false,
+  riskSoul: false,
+});
+
+function rig() {
+  const sent: { payload: KnownPayload; requestId: string | undefined }[] = [];
+  const listeners: ((m: DownlinkMessage) => void)[] = [];
+  let changes = 0;
+  let now = 1000;
+  const drops = [drop("a", "青锋剑"), drop("b", "灵草"), drop("c", "铁矿")];
+  const pickup = createLootPickup({
+    send: (payload, requestId) => {
+      sent.push({ payload, requestId });
+      return requestId ?? "gen";
+    },
+    subscribeDownlink: (l) => {
+      listeners.push(l);
+      return () => listeners.splice(listeners.indexOf(l), 1);
+    },
+    drops: () => drops,
+    now: () => now,
+    noticeMs: 3000,
+    onChange: () => (changes += 1),
+  });
+  const deliver = (m: DownlinkMessage): void => listeners.forEach((l) => l(m));
+  return { pickup, sent, deliver, listeners, changes: () => changes, advance: (ms: number) => (now += ms) };
+}
+
+const item = (dropId: string, result: AssetResult, errorCode = ErrorCode.UNSPECIFIED) => ({ dropId, result, errorCode });
+const resultMsg = (requestId: string, pickups: ReturnType<typeof item>[], operation = AssetOperation.PICKUP): DownlinkMessage => ({
+  kind: "response",
+  requestId,
+  envelope: create(EnvelopeSchema, {
+    requestId,
+    payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { requestId, operation, result: AssetResult.SUCCESS, pickups }) },
+  }) as unknown as DownlinkMessage["envelope"],
+});
+const errorMsg = (requestId: string): DownlinkMessage => ({
+  kind: "response",
+  requestId,
+  envelope: create(EnvelopeSchema, { requestId, payload: { case: "error", value: { code: ErrorCode.RATE_LIMITED, detail: "", fieldPaths: [] } } }) as unknown as DownlinkMessage["envelope"],
+});
+
+describe("拾取（P2-C13）", () => {
+  it("单取与全取：一个 request_id 带一组掉落发 108，这些条目进入在途", () => {
+    const r = rig();
+    r.pickup.pick(["a"], "r1");
+    r.pickup.pick(["b", "c"], "r2");
+    expect(r.sent.map((s) => [s.payload.case, s.requestId])).toEqual([
+      ["pickupRequest", "r1"],
+      ["pickupRequest", "r2"],
+    ]);
+    const second = r.sent[1]?.payload;
+    expect(second?.case === "pickupRequest" ? second.value.dropIds : []).toEqual(["b", "c"]);
+    expect([...r.pickup.pending()].sort()).toEqual(["a", "b", "c"]);
+    expect(r.changes()).toBe(2);
+  });
+
+  it("在途的条目不重发；全部在途时不发", () => {
+    const r = rig();
+    r.pickup.pick(["a"], "r1");
+    r.pickup.pick(["a", "b"], "r2");
+    r.pickup.pick(["a"], "r3");
+    const ids = r.sent.map((s) => (s.payload.case === "pickupRequest" ? s.payload.value.dropIds : []));
+    expect(ids).toEqual([["a"], ["b"]]);
+  });
+
+  it("逐件结果：成功不提示；被别人先拾取只提示“已被拾取”；保护中、背包满提示失败原因；到期与其他码不提示", () => {
+    const r = rig();
+    r.pickup.pick(["a", "b", "c"], "r1");
+    r.deliver(
+      resultMsg("r1", [
+        item("a", AssetResult.REJECTED, ErrorCode.LOOT_ALREADY_PICKED),
+        item("b", AssetResult.REJECTED, ErrorCode.BAG_FULL),
+        item("c", AssetResult.REJECTED, ErrorCode.LOOT_EXPIRED),
+      ]),
+    );
+    expect(r.pickup.pending().size).toBe(0);
+    expect(r.pickup.notices()).toEqual([
+      { dropId: "a", name: "青锋剑", kind: "taken" },
+      { dropId: "b", name: "灵草", kind: "failed", reason: "bag_full" },
+    ]);
+    r.pickup.pick(["c"], "r2");
+    r.deliver(resultMsg("r2", [item("c", AssetResult.SUCCESS), item("x", AssetResult.REJECTED, ErrorCode.LOOT_PROTECTED)]));
+    expect(r.pickup.notices().map((n) => n.dropId)).toEqual(["a", "b"]);
+  });
+
+  it("提示按配置时长消失", () => {
+    const r = rig();
+    r.pickup.pick(["a"], "r1");
+    r.deliver(resultMsg("r1", [item("a", AssetResult.REJECTED, ErrorCode.LOOT_PROTECTED)]));
+    expect(r.pickup.notices()).toEqual([{ dropId: "a", name: "青锋剑", kind: "failed", reason: "protected" }]);
+    r.advance(2999);
+    expect(r.pickup.notices()).toHaveLength(1);
+    r.advance(1);
+    expect(r.pickup.notices()).toEqual([]);
+  });
+
+  it("请求被拒（错误应答，如限流）：条目退出在途，不提示；别的请求与别的操作的结果不动", () => {
+    const r = rig();
+    r.pickup.pick(["a"], "r1");
+    r.pickup.pick(["b"], "r2");
+    r.deliver(resultMsg("r2", [item("b", AssetResult.REJECTED, ErrorCode.LOOT_ALREADY_PICKED)], AssetOperation.SHOP_BUY));
+    r.deliver(resultMsg("zz", [item("a", AssetResult.REJECTED, ErrorCode.LOOT_ALREADY_PICKED)]));
+    expect([...r.pickup.pending()].sort()).toEqual(["a", "b"]);
+    r.deliver(errorMsg("r1"));
+    expect([...r.pickup.pending()]).toEqual(["b"]);
+    expect(r.pickup.notices()).toEqual([]);
+  });
+
+  it("释放后不再收下行", () => {
+    const r = rig();
+    r.pickup.dispose();
+    expect(r.listeners).toHaveLength(0);
+  });
+});
