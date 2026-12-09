@@ -1,21 +1,38 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
+import { EnvelopeSchema } from "../gen/shj/v1/common_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { ChannelKind, ChannelStartedSchema, type ChannelStarted } from "../gen/shj/v1/world_progress_pb";
+import type { DownlinkMessage } from "../net";
 import type { KnownPayload } from "../net/codec";
 import { createRecallControl } from "./recall-control";
 
 function setup(channel: ChannelStarted | null) {
   const sent: string[] = [];
+  const errors: number[] = [];
+  const listeners: ((m: DownlinkMessage) => void)[] = [];
   let ch = channel;
   const control = createRecallControl({
     channel: () => ch,
     send: (p: KnownPayload) => {
       sent.push(p.case);
-      return "r";
+      return `r${sent.length}`;
     },
+    subscribeDownlink: (l) => {
+      listeners.push(l);
+      return () => listeners.splice(listeners.indexOf(l), 1);
+    },
+    onError: (code) => errors.push(code),
   });
-  return { control, sent, set: (c: ChannelStarted | null) => (ch = c) };
+  const deliver = (m: DownlinkMessage): void => listeners.forEach((l) => l(m));
+  return { control, sent, errors, deliver, listeners, set: (c: ChannelStarted | null) => (ch = c) };
 }
+
+const errorMsg = (requestId: string, code: ErrorCode): DownlinkMessage => ({
+  kind: "response",
+  requestId,
+  envelope: create(EnvelopeSchema, { payload: { case: "error", value: { code, detail: "", fieldPaths: [] } } }) as unknown as DownlinkMessage["envelope"],
+});
 
 const recalling = create(ChannelStartedSchema, { kind: ChannelKind.RECALL, channelId: 1n });
 
@@ -47,5 +64,16 @@ describe("回城键与按钮（P2-C10）", () => {
     s.set(recalling);
     s.control.toggle();
     expect(s.sent).toEqual(["recallStart", "recallCancel"]);
+  });
+
+  it("服务端拒绝自己发的回城（城内 1054 等）：报出错误码；别人的请求的错误不报；释放后不再收", () => {
+    const s = setup(null);
+    s.control.key("KeyH");
+    s.deliver(errorMsg("other", ErrorCode.CHANNEL_INTERRUPTED));
+    s.deliver(errorMsg("r1", ErrorCode.RECALL_ALREADY_IN_TOWN));
+    s.deliver(errorMsg("r1", ErrorCode.RECALL_ALREADY_IN_TOWN));
+    expect(s.errors).toEqual([ErrorCode.RECALL_ALREADY_IN_TOWN]);
+    s.control.dispose();
+    expect(s.listeners).toHaveLength(0);
   });
 });
