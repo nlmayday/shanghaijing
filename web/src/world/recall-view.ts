@@ -23,15 +23,11 @@ const REASONS: Readonly<Partial<Record<ChannelInterruptReason, RecallInterrupt>>
 /** 归营符的读条在 HUD 上写“归营”；回城键不带 via。 */
 const viaOf = (kind: ChannelKind): { readonly via?: RecallVia } => (kind === ChannelKind.CAMP_TALISMAN ? { via: "talisman" } : {});
 
-/** 同一时刻的服务端毫秒估计、本地 performance.now 毫秒，以及状态层最新的服务端 tick 与 tick 频率。 */
+/** 同一时刻的服务端毫秒估计与本地 performance.now 毫秒。 */
 export interface RecallClock {
   readonly serverNowMs: number;
   readonly localNowMs: number;
-  readonly tick: number;
-  readonly tickHz: number;
 }
-
-const MS_PER_S = 1000;
 
 /**
  * 服务端时刻未知（0）时不显示。优先级：进行中的读条 > 刚被打断（冷却未到，或没有冷却时结束后
@@ -48,7 +44,7 @@ export function recallViewOf(src: RecallSource, clock: RecallClock): HudRecall |
   const end = src.lastChannelEnd;
   if (end?.outcome === "interrupted" && RECALL_KINDS.has(end.kind)) {
     const cooling = end.cooldownReadyAtUnixMs > serverNowMs;
-    const fresh = clock.tickHz > 0 && ((clock.tick - end.tick) * MS_PER_S) / clock.tickHz < config.recallNoticeMs;
+    const fresh = serverNowMs - end.atUnixMs < config.recallNoticeMs;
     if (cooling || fresh) {
       return { state: "interrupted", reason: REASONS[end.reason] ?? "cancel", cooldownEndsAtMs: cooling ? local(end.cooldownReadyAtUnixMs) : 0, resumed: false, ...viaOf(end.kind) };
     }

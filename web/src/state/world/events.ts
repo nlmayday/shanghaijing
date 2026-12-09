@@ -51,7 +51,7 @@ function combatantOf(state: WorldState, id: bigint): Combatant | null {
   return state.entities.get(id) ?? null;
 }
 
-function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
+function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: number): Reduced {
   const none = (s: WorldState): Reduced => ({ state: s, ops: [] });
   const body = ev.event;
   switch (body.case) {
@@ -73,11 +73,11 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number): Reduced {
       return none(patchSelf(state, body.value.entityId, { channel: body.value, lastChannelEnd: null }));
     case "channelInterrupted": {
       const { entityId, kind, reason, cooldownReadyAtUnixMs } = body.value;
-      return none(endChannel(state, entityId, { outcome: "interrupted", kind, reason, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs), tick }));
+      return none(endChannel(state, entityId, { outcome: "interrupted", kind, reason, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs), atUnixMs }));
     }
     case "channelCompleted": {
       const { entityId, kind, cooldownReadyAtUnixMs } = body.value;
-      return none(endChannel(state, entityId, { outcome: "completed", kind, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs), tick }));
+      return none(endChannel(state, entityId, { outcome: "completed", kind, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: Number(cooldownReadyAtUnixMs), atUnixMs }));
     }
     case "entityFlagsChanged": {
       // flags 是变化后的全集：没有的位就是已解除。
@@ -215,10 +215,11 @@ function respawned(
   };
 }
 
-export function applyEvents(state: WorldState, events: readonly WorldEvent[], tick: number): Reduced {
+/** atUnixMs：这批事件所在增量的服务端时刻（WorldTickUpdate.server_time_unix_ms）。 */
+export function applyEvents(state: WorldState, events: readonly WorldEvent[], tick: number, atUnixMs: number): Reduced {
   return events.reduce<Reduced>(
     (acc, ev) => {
-      const r = applyOne(acc.state, ev, tick);
+      const r = applyOne(acc.state, ev, tick, atUnixMs);
       return { state: r.state, ops: [...acc.ops, ...r.ops] };
     },
     { state, ops: [] },
