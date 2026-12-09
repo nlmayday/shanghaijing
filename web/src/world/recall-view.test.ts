@@ -6,10 +6,8 @@ import { recallViewOf, type RecallSource } from "./recall-view";
 // 服务端此刻 1_000_000，本地此刻 5_000：本地 = 服务端 − 995_000。
 const SERVER_NOW = 1_000_000;
 const LOCAL_NOW = 5_000;
-const TICK = 500;
-const HZ = 20;
 const idle: RecallSource = { channel: null, recallReadyAtUnixMs: 0, lastChannelEnd: null };
-const at = (serverNowMs: number, tick = TICK) => ({ serverNowMs, localNowMs: LOCAL_NOW, tick, tickHz: HZ });
+const at = (serverNowMs: number) => ({ serverNowMs, localNowMs: LOCAL_NOW });
 const view = (s: Partial<RecallSource>) => recallViewOf({ ...idle, ...s }, at(SERVER_NOW));
 const channel = (kind: ChannelKind) => create(ChannelStartedSchema, { kind, channelId: 1n, startedAtUnixMs: 998_000n, endsAtUnixMs: 1_008_000n });
 
@@ -22,7 +20,7 @@ describe("回城读条的 HUD 状态（P2-C10）", () => {
   it("回城与归营符读条：服务端时刻换成本地时刻", () => {
     expect(view({ channel: channel(ChannelKind.RECALL) })).toEqual({ state: "channeling", startedAtMs: 3_000, endsAtMs: 13_000 });
     expect(view({ channel: channel(ChannelKind.CAMP_TALISMAN) })).toEqual({ state: "channeling", startedAtMs: 3_000, endsAtMs: 13_000, via: "talisman" });
-    const end = { outcome: "interrupted", kind: ChannelKind.CAMP_TALISMAN, reason: ChannelInterruptReason.CANCEL, cooldownReadyAtUnixMs: 0, tick: TICK } as const;
+    const end = { outcome: "interrupted", kind: ChannelKind.CAMP_TALISMAN, reason: ChannelInterruptReason.CANCEL, cooldownReadyAtUnixMs: 0, atUnixMs: SERVER_NOW } as const;
     expect(view({ lastChannelEnd: end })).toMatchObject({ state: "interrupted", reason: "cancel", via: "talisman" });
   });
 
@@ -31,22 +29,22 @@ describe("回城读条的 HUD 状态（P2-C10）", () => {
   });
 
   it("被打断且冷却未到：显示原因与冷却；冷却到了就不再显示", () => {
-    const end = { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.DAMAGE, cooldownReadyAtUnixMs: 1_030_000, tick: 0 } as const;
+    const end = { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.DAMAGE, cooldownReadyAtUnixMs: 1_030_000, atUnixMs: 990_000 } as const;
     expect(view({ lastChannelEnd: end, recallReadyAtUnixMs: 1_030_000 })).toEqual({ state: "interrupted", reason: "damage", cooldownEndsAtMs: 35_000, resumed: false });
     expect(view({ lastChannelEnd: { ...end, reason: ChannelInterruptReason.CONTROL } })?.state).toBe("interrupted");
     expect(recallViewOf({ ...idle, lastChannelEnd: end, recallReadyAtUnixMs: 1_030_000 }, at(1_031_000))).toBeNull();
   });
 
   it("自己取消没有冷却（ISS-274②）：结束后按 HUD 配置的时长短暂显示，过了就不显示", () => {
-    const end = { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 0, tick: TICK - 10 } as const;
+    const end = { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 0, atUnixMs: SERVER_NOW - 500 } as const;
     expect(view({ lastChannelEnd: end })).toEqual({ state: "interrupted", reason: "move", cooldownEndsAtMs: 0, resumed: false });
-    // 2.5 秒 = 50 tick（20 Hz）：第 50 个 tick 起不再显示。
-    expect(recallViewOf({ ...idle, lastChannelEnd: { ...end, tick: TICK - 49 } }, at(SERVER_NOW))?.state).toBe("interrupted");
-    expect(recallViewOf({ ...idle, lastChannelEnd: { ...end, tick: TICK - 50 } }, at(SERVER_NOW))).toBeNull();
+    // 按服务端时钟估计计时：站着不动时服务端不发 tick，提示照样到时消失。
+    expect(recallViewOf({ ...idle, lastChannelEnd: end }, at(SERVER_NOW - 500 + 2499))?.state).toBe("interrupted");
+    expect(recallViewOf({ ...idle, lastChannelEnd: end }, at(SERVER_NOW - 500 + 2500))).toBeNull();
   });
 
   it("读条完成不留提示", () => {
-    const end = { outcome: "completed", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: 0, tick: TICK } as const;
+    const end = { outcome: "completed", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.UNSPECIFIED, cooldownReadyAtUnixMs: 0, atUnixMs: SERVER_NOW } as const;
     expect(view({ lastChannelEnd: end })).toBeNull();
   });
 

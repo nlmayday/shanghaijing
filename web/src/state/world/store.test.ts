@@ -162,7 +162,7 @@ describe("增量批量", () => {
     store.applyEnvelope(updateEnvelope(101, { events: [flags(SELF_ID, EntityFlag.IN_SAFE_ZONE), flags(7n, EntityFlag.RETURNING)] }), 50);
     expect(store.get().self?.inSafeZone).toBe(true);
     expect(store.get().entities.get(7n)).toMatchObject({ inSafeZone: false, returning: true });
-    store.applyEnvelope(updateEnvelope(102, { events: [flags(SELF_ID), flags(7n)] }), 100);
+    store.applyEnvelope(updateEnvelope(102, { serverTimeUnixMs: 1_002_000n, events: [flags(SELF_ID), flags(7n)] }), 100);
     expect(store.get().self?.inSafeZone).toBe(false);
     expect(store.get().entities.get(7n)?.returning).toBe(false);
   });
@@ -177,11 +177,11 @@ describe("增量批量", () => {
     expect(store.get().self?.lastChannelEnd).toBeNull();
     const other = create(ChannelStartedSchema, { entityId: 7n, kind: ChannelKind.RECALL, channelId: 4n });
     const interrupted = create(ChannelInterruptedSchema, { entityId: SELF_ID, channelId: 3n, kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000n });
-    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "channelStarted", value: other } }), ev({ event: { case: "channelInterrupted", value: interrupted } })] }), 100);
+    store.applyEnvelope(updateEnvelope(102, { serverTimeUnixMs: 1_002_000n, events: [ev({ event: { case: "channelStarted", value: other } }), ev({ event: { case: "channelInterrupted", value: interrupted } })] }), 100);
     expect(store.get().self).toMatchObject({
       channel: null,
       recallReadyAtUnixMs: 1_032_000,
-      lastChannelEnd: { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000, tick: 102 },
+      lastChannelEnd: { outcome: "interrupted", kind: ChannelKind.RECALL, reason: ChannelInterruptReason.MOVE, cooldownReadyAtUnixMs: 1_032_000, atUnixMs: 1_002_000 },
     });
     store.applyEnvelope(updateEnvelope(103, { events: [ev({ event: { case: "channelStarted", value: { ...started, channelId: 5n } } })] }), 150);
     const done = create(ChannelCompletedSchema, { entityId: SELF_ID, channelId: 5n, kind: ChannelKind.RECALL, cooldownReadyAtUnixMs: 0n });
@@ -269,7 +269,7 @@ describe("增量批量", () => {
     let a = store.get().self?.skills.get("skl_a");
     expect([a?.damageMin, a?.damageMax, a?.nameKey]).toEqual([30n, 40n, "loc.skill.qmj_a0.name"]);
     expect(store.get().self?.skills.has("skl_unknown")).toBe(false);
-    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 5n }) } }), sync(4n, 1n, 2n)] }), 100);
+    store.applyEnvelope(updateEnvelope(102, { serverTimeUnixMs: 1_002_000n, events: [ev({ event: { case: "attributesSync", value: create(AttributesSyncSchema, { panelVersion: 5n }) } }), sync(4n, 1n, 2n)] }), 100);
     a = store.get().self?.skills.get("skl_a");
     expect([a?.damageMin, a?.damageMax]).toEqual([30n, 40n]);
   });

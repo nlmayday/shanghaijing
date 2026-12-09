@@ -112,8 +112,8 @@ export interface ChannelEnd {
   /** 打断原因；完成时为 UNSPECIFIED。 */
   readonly reason: ChannelInterruptReason;
   readonly cooldownReadyAtUnixMs: number;
-  /** 结束事件所在的服务端 tick；没有冷却的打断按它短暂显示提示。 */
-  readonly tick: number;
+  /** 结束事件所在增量的服务端时刻（毫秒）；没有冷却的打断按它短暂显示提示。站着不动时服务端不发 tick，所以不按 tick 计时。 */
+  readonly atUnixMs: number;
 }
 
 export interface CultivationProgress {

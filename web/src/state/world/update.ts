@@ -47,7 +47,7 @@ function applyCorrection(state: WorldState, u: WorldTickUpdate, tick: number): W
 export function applyTickUpdate(state: WorldState, u: WorldTickUpdate, tick: number): Reduced {
   const a = enterAndLeave({ ...state, serverTick: tick }, u, tick);
   const b = applyMoves(a.state, u, tick);
-  const c = applyEvents(b.state, u.events, tick);
+  const c = applyEvents(b.state, u.events, tick, Number(u.serverTimeUnixMs));
   return { state: applyCorrection(c.state, u, tick), ops: [...a.ops, ...b.ops, ...c.ops] };
 }
 
