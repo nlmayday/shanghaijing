@@ -28,7 +28,8 @@ export interface WorldAssets {
 }
 
 /** 配置文案键 → 显示名；文案表里没有的键原样显示（服务端视图暂未带 name_key 时为空串）。 */
-const itemName = (nameKey: string): string => (hasItemCopy(nameKey) ? itemCopy(nameKey) : nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
+/** 物品名：物品文案表优先，其次主文案表，都没有时回退成原键。 */
+export const itemName = (nameKey: string): string => (hasItemCopy(nameKey) ? itemCopy(nameKey) : nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
 
 export function identityOf(self: SelfStatus | null): CharacterIdentity {
   return { name: self?.name ?? "", classId: self?.classId ?? "", realmNode: self?.realmNode ?? 0, attrs: [] };
