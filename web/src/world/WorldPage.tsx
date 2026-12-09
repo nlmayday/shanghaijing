@@ -22,7 +22,10 @@ import type { BakedMap } from "./predict";
 import { watchReenter } from "./reenter";
 import { createRespawnController, type RespawnController } from "./respawn";
 import { setNameCopy } from "./scene/overhead-label";
-import { readDocumentDamagePalette, readDocumentPalette } from "./scene/palette";
+import { readDocumentDamagePalette, readDocumentLootPalette, readDocumentPalette } from "./scene/palette";
+import { groundLootReader } from "./ground-loot";
+import { lootWorldCopy } from "../app/panels/loot/loot-world-copy";
+import lootConfig from "../app/panels/loot/loot-config.json";
 import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
@@ -35,7 +38,7 @@ import { WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
 import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { assetSystemHandlers } from "./asset-windows";
-import { createWorldAssets, type WorldAssets } from "./world-assets";
+import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
 import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
 import { createChatFeed, type ChatFeed } from "./chat-source";
 import hudConfig from "../app/panels/hud/hud-config.json";
@@ -276,6 +279,14 @@ export default function WorldPage(): ReactElement {
           telemetry,
           // 单向延迟取往返的一半；没有测到就按 0，预警显示时间不扣减。
           latencyMs: () => (netNow?.getState().rttMs ?? 0) / 2,
+          // 地面掉落（P2-C13）：到期时刻是服务端时刻，“现在”取同一时基的服务端时钟估计。
+          loot: {
+            read: groundLootReader(() => active.store.get(), itemName),
+            now: () => active.store.serverUnixMs(performance.now()),
+            copy: lootWorldCopy,
+            palette: readDocumentLootPalette(),
+            urgentWarnMs: lootConfig.urgentWarnMs,
+          },
         });
         if (cancelled) return s.destroy();
         session = s;

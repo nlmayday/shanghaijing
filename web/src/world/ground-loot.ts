@@ -3,6 +3,8 @@
 import { QUALITY_ORDER, type LootCategory, type LootOwner } from "../app/panels/loot/loot-model";
 import { DropKind, GroundDropOwnerKind, GroundDropState, type GroundDrop } from "../gen/shj/v1/world_loot_pb";
 import type { QualityId } from "../ui/types";
+import { t } from "../i18n";
+import type { WorldState } from "../state/world/types";
 import type { GroundLoot } from "./scene/loot-labels";
 
 const MM_PER_M = 1000;
@@ -35,5 +37,30 @@ export function groundLootFrom(d: GroundDrop, name: (nameKey: string) => string)
     riskSoul: d.riskSoul,
     xM: (d.position?.xMm ?? 0) / MM_PER_M,
     yM: (d.position?.yMm ?? 0) / MM_PER_M,
+  };
+}
+
+/** 名称拿不到（空或目录回退成原键）时与背包同样写“未鉴定物品”，不显示原键。 */
+function displayName(nameKey: string, name: (nameKey: string) => string): string {
+  const n = nameKey === "" ? "" : name(nameKey);
+  return n === "" || n === nameKey ? t("loc.ui.item.unnamed_name") : n;
+}
+
+/** 世界状态里当前地图的地面掉落，全部换成 GroundLoot（世界层光柱与拾取列表共用）。 */
+export function readGroundLoot(state: Pick<WorldState, "groundDrops">, name: (nameKey: string) => string): readonly GroundLoot[] {
+  return [...state.groundDrops.values()].map((d) => groundLootFrom(d, (k) => displayName(k, name)));
+}
+
+/** 世界层每帧都读：掉落表（状态层整体替换）没变时返回上一份结果，不重复换算。 */
+export function groundLootReader(get: () => Pick<WorldState, "groundDrops">, name: (nameKey: string) => string): () => readonly GroundLoot[] {
+  let lastDrops: WorldState["groundDrops"] | null = null;
+  let last: readonly GroundLoot[] = [];
+  return () => {
+    const drops = get().groundDrops;
+    if (drops !== lastDrops) {
+      lastDrops = drops;
+      last = readGroundLoot({ groundDrops: drops }, name);
+    }
+    return last;
   };
 }

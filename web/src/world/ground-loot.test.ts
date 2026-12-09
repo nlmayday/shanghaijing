@@ -63,3 +63,31 @@ describe("地面掉落换成 GroundLoot（P2-C13）", () => {
     expect(of({ riskSoul: true }).riskSoul).toBe(true);
   });
 });
+
+describe("从世界状态读地面掉落（P2-C13）", () => {
+  it("逐条换成 GroundLoot；名称拿不到（空或回退成原键）时写“未鉴定物品”", async () => {
+    const { readGroundLoot } = await import("./ground-loot");
+    const { t } = await import("../i18n");
+    const drops = new Map([
+      ["d1", create(GroundDropSchema, { ...base })],
+      ["d2", create(GroundDropSchema, { ...base, dropId: "d2", nameKey: "loc.item.missing" })],
+    ]);
+    const known = (k: string) => (k === base.nameKey ? "青锋剑" : k);
+    expect(readGroundLoot({ groundDrops: drops }, known).map((g) => [g.dropId, g.name])).toEqual([
+      ["d1", "青锋剑"],
+      ["d2", t("loc.ui.item.unnamed_name")],
+    ]);
+  });
+});
+
+describe("每帧读取（P2-C13）", () => {
+  it("掉落表没变时返回同一份结果，变了才重新换算", async () => {
+    const { groundLootReader } = await import("./ground-loot");
+    let state = { groundDrops: new Map([["d1", create(GroundDropSchema, { ...base })]]) };
+    const read = groundLootReader(() => state, () => "剑");
+    const a = read();
+    expect(read()).toBe(a);
+    state = { groundDrops: new Map() };
+    expect(read()).toEqual([]);
+  });
+});
