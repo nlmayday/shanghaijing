@@ -57,6 +57,7 @@ type LedgerRow struct {
 	RootEventID  string
 	BusinessType string
 	BusinessID   string
+	Reason       string // empty: NULL (00026; only refunds write one)
 	ConfigHash   string
 	CreatedAt    time.Time
 }

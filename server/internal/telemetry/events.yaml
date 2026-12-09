@@ -349,7 +349,8 @@ events:
       binding: {kind: string}
       lineage: {kind: string}
       source_ref: {kind: string}
-      # 怪物档位或来源类型（§5）
+      # 怪物档位或来源类型（§5）；事件来源与实例来源分开：补偿退还新建的实例写 COMPENSATION，
+      # 实例自己的 source_class 保持原值（ISS-278，总指挥 2026-12-09）
       source_type: {kind: string}
       # 非地图来源发空串（§5 写作 map_id/null）
       map_id: {kind: string}
@@ -378,6 +379,27 @@ events:
       # 分解产出与案件号，P2 尚无产生方，发空串
       outputs: {kind: string}
       case_id: {kind: string}
+  # 并入（ISS-278，总指挥裁决 2026-12-09）：新产出的数量加到已有活堆叠、不新建实例时发（asset/instance
+  # 的 MergeIn，账本 MERGED_IN）。凡往已有堆加数量的路径都经 MergeIn 发它并带各自的 source_type；
+  # 补偿退还写 COMPENSATION。ECO 产出指标里 COMPENSATION 不算新增产出，与对应消耗抵消。
+  # 去重键：request_id + instance_id + state_version。
+  - name: asset.instance.merged_in
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: none
+    fields:
+      instance_id: {kind: string}
+      template: {kind: string}
+      # 增加的数量
+      quantity: {kind: int}
+      # 来源类型（06_data/03 §2 的 source_class 十二值）
+      source_type: {kind: string}
+      # 产出事件（根事件），退还为 compensation:<原请求>
+      source_ref: {kind: string}
+      request_id: {kind: string}
+      # 并入后的实例版本，去重用
+      state_version: {kind: int}
 
   # ---- 资产：补偿退还失败（ISS-277②，总指挥裁决 2026-12-09）----
   # 06_data/03 目录里没有这个事件，按 §1 命名与 §11 审计事件的写法登记：归营符位置事务失败后的退还
@@ -394,6 +416,38 @@ events:
       template_id: {kind: string}
       # 被退还的那次 ITEM_USE 的 request_id
       use_request_id: {kind: string}
+      # 退还原因（ISS-275① 补充：DEATH、LEFT_MAP、CAMP_UNAVAILABLE、RELOCATE_FAILED），可选字段
+      reason: {kind: string, optional: true}
+
+  # ---- 钱包分录（06_data/03 §6；P2-B02 起由 asset/wallet 的 Announce 发出）----
+  # 字段照 asset/wallet/event.go 的 entryEvent 实际发出的写法：sub_account 在托管子账户（P5）前发空串，
+  # counterparty、map_id 没有时发空串。角色钱包与账号钱包的分录都带账号（角色钱包另带角色），主体是账号。
+  # 去重键：entry_id。
+  - name: wallet.entry.posted
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: account
+    fields:
+      entry_id: {kind: int}
+      # CHARACTER、ACCOUNT（§6 另有 GUILD、ESCROW、SYSTEM，P2 尚无）
+      wallet_owner_type: {kind: string}
+      wallet_owner_id: {kind: int}
+      sub_account: {kind: string}
+      currency: {kind: string}
+      # CREDIT、DEBIT
+      direction: {kind: string}
+      amount: {kind: int}
+      balance_before: {kind: int}
+      balance_after: {kind: int}
+      business_type: {kind: string}
+      business_id: {kind: string}
+      leg: {kind: string}
+      counterparty: {kind: string}
+      map_id: {kind: string}
+      # 来源类型（06_data/03 §2 的 source_class 十二值），或去向分类 SINK（ISS-280③，P2-B12）；
+      # sink_subclass 只在 wallet_entries 里，事件现在不发
+      source_class: {kind: string}
 
   # ---- 区域传送（P2-B12；ISS-280④，总指挥 2026-12-09）----
   # 06_data/03 目录里没有这个事件，按 §1 命名登记。TELEPORT 资产命令提交成功后由资产执行器发一条

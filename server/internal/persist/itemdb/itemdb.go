@@ -168,10 +168,10 @@ func (s *Store) Ledger(ctx context.Context, r instance.LedgerRow) error {
 	tl, tc, ts, tr := placeCols(&r.To)
 	_, err := s.tx.Exec(ctx, `INSERT INTO item_events (event_id, item_id, seq, event_type, from_location, to_location,
 		from_container_id, to_container_id, from_slot, to_slot, from_ref_id, to_ref_id, amount_before, amount_after,
-		request_id, root_event_id, business_type, business_id, config_hash, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+		request_id, root_event_id, business_type, business_id, reason, config_hash, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
 		r.EventID, r.ItemID, r.Seq, r.Type, fl, tl, fc, tc, fs, ts, fr, tr, r.AmountBefore, r.AmountAfter,
-		r.RequestID, r.RootEventID, ns(r.BusinessType), ns(r.BusinessID), r.ConfigHash, r.CreatedAt)
+		r.RequestID, r.RootEventID, ns(r.BusinessType), ns(r.BusinessID), ns(r.Reason), r.ConfigHash, r.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("itemdb: ledger %s for item %d: %w", r.Type, r.ItemID, err)
 	}

@@ -33,6 +33,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"combat.heal.applied",
 		"asset.refund.failed",
 		"transport.trip.completed",
+		"asset.instance.merged_in", "wallet.entry.posted",
 	}
 	for _, n := range want {
 		if _, ok := r.Lookup(n); !ok {
@@ -146,6 +147,34 @@ func TestP2B05InstanceEvents(t *testing.T) {
 	destroyed.Fields = destroyed.Fields[:2]
 	if err := r.Validate(&destroyed); err == nil {
 		t.Error("destroyed without outputs and case_id accepted")
+	}
+}
+
+// ISS-278 并入埋点：往已有堆叠加数量时发 BUSINESS 事件 asset.instance.merged_in，字段与
+// asset/instance/ledger.go 的 emitMergedIn 逐一对应；去重键 request_id + instance_id + 并入后的
+// 实例版本（state_version）。系统事务没有角色，主体是 none。缺任何一个字段都被拒。
+func TestISS278MergedInEvent(t *testing.T) {
+	r := mustRegistry(t)
+	ev := Event{Name: "asset.instance.merged_in", Class: ClassBusiness, OccurredUnixMs: testNow.UnixMilli(),
+		Character: 7, Account: 2, RequestID: "refund:ab", Fields: []Field{String("instance_id", "1001"),
+			String("template", "item_return_talisman"), Int("quantity", 1), String("source_type", "COMPENSATION"),
+			String("source_ref", "compensation:rt1"), String("request_id", "refund:ab"), Int("state_version", 2)}}
+	system := ev
+	system.Character, system.Account = 0, 0
+	for _, e := range []Event{ev, system} {
+		if err := r.Validate(&e); err != nil {
+			t.Errorf("merged_in: %v", err)
+		}
+	}
+	if spec, ok := r.Lookup(ev.Name); !ok || spec.Class != ClassBusiness {
+		t.Fatal("asset.instance.merged_in not registered as BUSINESS")
+	}
+	for i := range ev.Fields {
+		short := ev
+		short.Fields = append(append([]Field(nil), ev.Fields[:i]...), ev.Fields[i+1:]...)
+		if err := r.Validate(&short); err == nil {
+			t.Errorf("merged_in without %s accepted", ev.Fields[i].Key)
+		}
 	}
 }
 

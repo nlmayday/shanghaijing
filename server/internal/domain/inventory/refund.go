@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
@@ -31,6 +32,10 @@ const (
 	// refundPrefix and refundHashHex make the derived request ID.
 	refundPrefix  = "refund:"
 	refundHashHex = 32
+	// refundReasonPrefix is stripped from RefundReason names for the ledger.
+	refundReasonPrefix = "REFUND_REASON_"
+	// refundSource is the merged_in source_type of a refund (ISS-278).
+	refundSource = "COMPENSATION"
 )
 
 // RefundRequestID derives the refund's request ID from the use's:
@@ -43,14 +48,40 @@ func RefundRequestID(useRequestID string) string {
 	return refundPrefix + hex.EncodeToString(sum[:])[:refundHashHex]
 }
 
+// RefundReasonName is the short name of a refund reason written to the
+// ledger's reason column (DEATH, LEFT_MAP, CAMP_UNAVAILABLE,
+// RELOCATE_FAILED); false for UNSPECIFIED and unknown values.
+func RefundReasonName(r pb.RefundReason) (string, bool) {
+	if r == pb.RefundReason_REFUND_REASON_UNSPECIFIED {
+		return "", false
+	}
+	if _, known := pb.RefundReason_name[int32(r)]; !known {
+		return "", false
+	}
+	return strings.TrimPrefix(r.String(), refundReasonPrefix), true
+}
+
 // NewUseRefundCommand builds the server-only ITEM_USE_REFUND of a
-// character's committed use, under the derived request ID.
-func NewUseRefundCommand(character, account int64, useRequestID string, now time.Time) (tx.Command, error) {
+// character's committed use, under the derived request ID, carrying the
+// reason (ISS-275① 补充). Idempotency is by request ID alone: the request
+// hash covers only the use's request ID, not the reason, so a resend of
+// the same use with another reason returns the stored result of the first
+// (and the ledger keeps the first reason) instead of REQUEST_ID_REUSED.
+func NewUseRefundCommand(character, account int64, useRequestID string, reason pb.RefundReason,
+	now time.Time) (tx.Command, error) {
 	if useRequestID == "" {
 		return tx.Command{}, fmt.Errorf("%w: refund without the use's request_id", tx.ErrInvalid)
 	}
-	return tx.NewServerCommand(tx.ScopeCharacter, character, account, pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND,
+	if _, ok := RefundReasonName(reason); !ok {
+		return tx.Command{}, fmt.Errorf("%w: refund reason %v", tx.ErrInvalid, reason)
+	}
+	cmd, err := tx.NewServerCommand(tx.ScopeCharacter, character, account, pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND,
 		RefundRequestID(useRequestID), &pb.ItemUseRefund{UseRequestId: useRequestID}, now)
+	if err != nil {
+		return tx.Command{}, err
+	}
+	cmd.Payload = &pb.ItemUseRefund{UseRequestId: useRequestID, Reason: reason}
+	return cmd, nil
 }
 
 // Executor runs asset commands (asset/tx.Executor).
@@ -79,11 +110,15 @@ func NewRefunder(exec Executor, clk clock.Clock) (*Refunder, error) {
 // succeed or is not the character's; BAG_ITEM_NOT_USABLE when the item is
 // not a channelled position transfer (use_kind RETURN_CAMP); BAG_FULL when
 // no bag stack takes it and the bag has no free slot (asset.refund.failed
-// is then emitted once, ISS-277②). A repeated call returns the stored result. The
-// error is only a malformed request (empty useRequestID).
+// is then emitted once, ISS-277②). The reason (ISS-275① 补充) goes into the
+// refund's ledger rows and the failure event. A repeated call returns the
+// stored result, also when its reason differs (idempotency is by the
+// derived request ID). The error is only a malformed request (empty
+// useRequestID, UNSPECIFIED or unknown reason: tx.ErrInvalid, the
+// INVALID_ARGUMENT of a request), nothing is submitted then.
 func (r *Refunder) RefundChannelledUse(ctx context.Context, character, account int64,
-	useRequestID string) (*pb.AssetCommandResult, error) {
-	cmd, err := NewUseRefundCommand(character, account, useRequestID, r.clock.Now())
+	useRequestID string, reason pb.RefundReason) (*pb.AssetCommandResult, error) {
+	cmd, err := NewUseRefundCommand(character, account, useRequestID, reason, r.clock.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -97,15 +132,27 @@ func (r *Refunder) RefundChannelledUse(ctx context.Context, character, account i
 // with room, with a MERGED_IN ledger row; else a new one-piece stack in
 // the lowest free bag slot keeping those attributes, with a CREATED row.
 // Both rows carry the derived request ID and the root event
-// compensation:<use's request ID>. With no room at all it is BAG_FULL and
+// compensation:<use's request ID> and the reason's short name in the
+// reason column; a merge emits asset.instance.merged_in with source type
+// COMPENSATION (ISS-278). With no room at all it is BAG_FULL and
 // asset.refund.failed is emitted after the refusal is stored (ISS-277②).
+// An UNSPECIFIED or unknown reason is INVALID_ARGUMENT.
 func (h handlers) refund(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	p, ok := w.Cmd.Payload.(*pb.ItemUseRefund)
 	if !ok || p.GetUseRequestId() == "" || w.Cmd.RequestID != RefundRequestID(p.GetUseRequestId()) {
 		return invalid()
 	}
+	reason, named := RefundReasonName(p.GetReason())
+	if !named {
+		return invalid()
+	}
 	c := h.begin(w)
 	c.op.RootEventID = refundRoot + p.GetUseRequestId()
+	c.op.Reason = reason
+	// Event source kept apart from the instance source (ISS-278): a new
+	// refunded stack keeps the original source_class (so its test mark),
+	// its created event reports COMPENSATION, which is not new production.
+	c.op.EventSourceType = refundSource
 	orig, found, err := c.st.ConsumedBy(ctx, w.Cmd.Actor, p.GetUseRequestId())
 	if err != nil {
 		return tx.Outcome{}, fmt.Errorf("inventory: refund of %q: %w", p.GetUseRequestId(), err)
@@ -138,7 +185,8 @@ func (c *cmdCtx) placeRefund(ctx context.Context, stacks StackTemplates, orig in
 	}
 	if limit, known := stacks.StackLimit(orig.TemplateID); known {
 		if into, found := refundTarget(orig, items, limit); found {
-			if _, err := instance.MergeIn(ctx, c.st, c.op, into.ID, into.Version, refundAmount, limit); err != nil {
+			if _, err := instance.MergeIn(ctx, c.st, c.op, into.ID, into.Version, refundAmount, limit,
+				refundSource); err != nil {
 				return c.fail(ctx, err, bagKind)
 			}
 			return c.done(ctx, bagKind)
@@ -146,7 +194,7 @@ func (c *cmdCtx) placeRefund(ctx context.Context, stacks StackTemplates, orig in
 	}
 	slot, free := lowestFreeSlot(bag.Capacity, items)
 	if !free {
-		c.w.EmitOnRefusal(refundFailed(c.w.Cmd.Actor, orig, useRequestID, c.op.RootEventID))
+		c.w.EmitOnRefusal(refundFailed(c.w.Cmd.Actor, orig, useRequestID, c.op.RootEventID, c.op.Reason))
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_FULL)
 	}
 	it := instance.Item{ID: int64(c.w.IDs.Next()), Kind: instance.KindStack, TemplateID: orig.TemplateID,
@@ -206,9 +254,9 @@ func lowestFreeSlot(capacity int, items []instance.Item) (int, bool) {
 // (ISS-277②; telemetry/events.yaml), for customer service to reissue.
 const EventRefundFailed = "asset.refund.failed"
 
-func refundFailed(character int64, orig instance.Item, useRequestID, root string) telemetry.Event {
+func refundFailed(character int64, orig instance.Item, useRequestID, root, reason string) telemetry.Event {
 	return telemetry.Event{Name: EventRefundFailed, Class: telemetry.ClassAudit, Character: character,
 		TestMarked: orig.TestMarked(), RootEventID: root, Fields: []telemetry.Field{
 			telemetry.Int("character_id", character), telemetry.String("template_id", orig.TemplateID),
-			telemetry.String("use_request_id", useRequestID)}}
+			telemetry.String("use_request_id", useRequestID), telemetry.String("reason", reason)}}
 }

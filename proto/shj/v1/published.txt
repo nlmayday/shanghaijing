@@ -538,6 +538,11 @@ E shj.v1.RecoveryKind 1 RECOVERY_KIND_HEAL
 E shj.v1.RecoveryKind 2 RECOVERY_KIND_LIFESTEAL
 E shj.v1.RecoveryKind 3 RECOVERY_KIND_POTION
 E shj.v1.RecoveryKind 4 RECOVERY_KIND_KILL
+E shj.v1.RefundReason 0 REFUND_REASON_UNSPECIFIED
+E shj.v1.RefundReason 1 REFUND_REASON_DEATH
+E shj.v1.RefundReason 2 REFUND_REASON_LEFT_MAP
+E shj.v1.RefundReason 3 REFUND_REASON_CAMP_UNAVAILABLE
+E shj.v1.RefundReason 4 REFUND_REASON_RELOCATE_FAILED
 E shj.v1.RespawnChoice 0 RESPAWN_CHOICE_UNSPECIFIED
 E shj.v1.RespawnChoice 1 RESPAWN_CHOICE_NEAREST_POINT
 E shj.v1.RestoreBlockReason 0 RESTORE_BLOCK_REASON_UNSPECIFIED
@@ -1563,6 +1568,7 @@ F shj.v1.ItemUnlock 1 item_id optional string -
 F shj.v1.ItemUse 1 item_id optional string -
 F shj.v1.ItemUse 2 amount optional int64 -
 F shj.v1.ItemUseRefund 1 use_request_id optional string -
+F shj.v1.ItemUseRefund 2 reason optional shj.v1.RefundReason -
 F shj.v1.JobInfo 1 job_id optional string -
 F shj.v1.JobInfo 2 state optional shj.v1.JobState -
 F shj.v1.JobInfo 3 progress_bps optional int32 -
@@ -2652,6 +2658,7 @@ T shj.v1.RecoveryBudgetResult gm_calc_combat.proto
 T shj.v1.RecoveryEvent gm_calc_combat.proto
 T shj.v1.RecoveryEventResult gm_calc_combat.proto
 T shj.v1.RecoveryKind gm_calc_combat.proto
+T shj.v1.RefundReason asset_commands.proto
 T shj.v1.RegisterRequest account.proto
 T shj.v1.RegisterResponse account.proto
 T shj.v1.ReplayRangeRecordRequest world_range.proto

@@ -15,11 +15,19 @@ const evMergedIn = "MERGED_IN"
 // MERGED_IN row on the stack, in place, from its amount to the new amount,
 // under the op's request and root event (the producing event, for a refund
 // compensation:<use request>). The result may not exceed limit, the
-// template's stack limit read from configuration by the caller. No
-// telemetry event: no instance is created or moves.
-func MergeIn(ctx context.Context, st Store, op *Op, itemID, expected, amount, limit int64) (Item, error) {
+// template's stack limit read from configuration by the caller.
+// sourceType is the producing source class (06_data/03 §2; a refund is
+// COMPENSATION); it goes into the asset.instance.merged_in BUSINESS event
+// queued for after the commit (ISS-278), so production metrics see the
+// pieces that create no instance. Every path that adds to an existing
+// stack goes through here.
+func MergeIn(ctx context.Context, st Store, op *Op, itemID, expected, amount, limit int64,
+	sourceType string) (Item, error) {
 	if err := op.validate(); err != nil {
 		return Item{}, err
+	}
+	if !sourceClasses[sourceType] {
+		return Item{}, fmt.Errorf("%w: merge-in source class %q", ErrBadInput, sourceType)
 	}
 	cur, err := lockOne(ctx, st, itemID, expected)
 	if err != nil {
@@ -41,6 +49,7 @@ func MergeIn(ctx context.Context, st Store, op *Op, itemID, expected, amount, li
 		amountFrom: cur.Amount, amountTo: next.Amount}); err != nil {
 		return cur, err
 	}
+	emitMergedIn(op, next, amount, sourceType)
 	return next, nil
 }
 

@@ -22,10 +22,19 @@ type Op struct {
 	BusinessType string
 	BusinessID   string
 	ConfigHash   string
-	Character    int64 // acting character for events; 0 for system transactions
-	Account      int64
-	Now          time.Time
-	IDs          id.Generator // ledger event IDs
+	// Reason is the ledger rows' reason code (item_events.reason), empty for
+	// none; today only refunds set it (ISS-275①: DEATH, LEFT_MAP, ...).
+	Reason string
+	// EventSourceType, when set, is the source_type of the
+	// asset.instance.created events of this op instead of the instance's
+	// own source class: the event source is kept apart from the instance
+	// source (ISS-278: a refund keeps the original source_class, so its test
+	// mark, while statistics see COMPENSATION, not new production).
+	EventSourceType string
+	Character       int64 // acting character for events; 0 for system transactions
+	Account         int64
+	Now             time.Time
+	IDs             id.Generator // ledger event IDs
 
 	seq    map[int64]int16
 	events []telemetry.Event
@@ -60,8 +69,19 @@ func (o *Op) validate() error {
 		return fmt.Errorf("%w: op without ID generator or clock reading", ErrBadInput)
 	case o.RequestID == "" || o.ConfigHash == "" || strings.TrimSpace(o.RootEventID) == "":
 		return fmt.Errorf("%w: op without request ID, root event or config hash", ErrBadInput)
+	case o.EventSourceType != "" && !sourceClasses[o.EventSourceType]:
+		return fmt.Errorf("%w: event source class %q", ErrBadInput, o.EventSourceType)
 	}
 	return nil
+}
+
+// eventSource is the source_type an event reports for it: the op's event
+// source when set, else the instance's own source class.
+func (o *Op) eventSource(it Item) string {
+	if o.EventSourceType != "" {
+		return o.EventSourceType
+	}
+	return it.Source.Class
 }
 
 // nextSeq numbers the ledger steps of this root event on one instance.
