@@ -1,0 +1,111 @@
+// 拾取意图与结果（P2-C13）：单取、全取都是一条 PickupRequest（108），一个 request_id 带一组掉落（ISS-216）；
+// 结果是一条 AssetCommandResult（operation = PICKUP），逐件在 pickups。能否拾取、距离、归属都由服务端判定。
+// 提示只对“被别人先拾取”（LOOT_ALREADY_PICKED）与能说明的失败（保护中、背包满）；自然到期不提示（ISS-217）。
+// 背包等资产视图随结果的 views 由资产会话更新，这里不管。
+import { create } from "@bufbuild/protobuf";
+import type { LootDrop, LootNotice, PickResult } from "../app/panels/loot/loot-model";
+import { noticeOf } from "../app/panels/loot/loot-model";
+import { AssetResult, type AssetCommandResult } from "../gen/shj/v1/asset_pb";
+import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
+import { ErrorCode } from "../gen/shj/v1/errors_pb";
+import { PickupRequestSchema } from "../gen/shj/v1/world_loot_pb";
+import type { DownlinkMessage } from "../net";
+import type { KnownPayload } from "../net/codec";
+
+export interface LootPickupDeps {
+  readonly send: (payload: KnownPayload, requestId?: string) => string;
+  readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
+  /** 当前地面掉落（取名称用；结果回来时掉落可能已经移除，所以发出时记下名称）。 */
+  readonly drops: () => readonly LootDrop[];
+  readonly now: () => number;
+  /** 拾取结果提示的显示时长（毫秒）。 */
+  readonly noticeMs: number;
+  readonly onChange: () => void;
+}
+
+export interface LootPickup {
+  /** 发一条拾取：已在途的条目去掉，全部在途时不发。requestId 来自拾取列表按钮的请求锁。 */
+  pick(dropIds: readonly string[], requestId?: string): void;
+  pending(): ReadonlySet<string>;
+  notices(): readonly LootNotice[];
+  dispose(): void;
+}
+
+/** 逐件结果码 → 拾取列表的结果；不提示的返回 null。 */
+function pickResultOf(result: AssetResult, code: ErrorCode): PickResult | null {
+  if (result === AssetResult.SUCCESS) return "ok";
+  switch (code) {
+    case ErrorCode.LOOT_ALREADY_PICKED:
+      return "taken";
+    case ErrorCode.LOOT_PROTECTED:
+      return "protected";
+    case ErrorCode.BAG_FULL:
+      return "bag_full";
+    default:
+      return null;
+  }
+}
+
+interface Sent {
+  readonly dropIds: readonly string[];
+  readonly names: ReadonlyMap<string, string>;
+}
+
+interface TimedNotice {
+  readonly notice: LootNotice;
+  readonly untilMs: number;
+}
+
+export function createLootPickup(deps: LootPickupDeps): LootPickup {
+  const inFlight = new Map<string, Sent>();
+  let pendingIds: ReadonlySet<string> = new Set();
+  let timed: readonly TimedNotice[] = [];
+
+  const refreshPending = (): void => {
+    pendingIds = new Set([...inFlight.values()].flatMap((s) => s.dropIds));
+  };
+
+  const settle = (requestId: string, r: AssetCommandResult | null): void => {
+    const sent = inFlight.get(requestId);
+    if (sent === undefined) return;
+    inFlight.delete(requestId);
+    refreshPending();
+    const untilMs = deps.now() + deps.noticeMs;
+    const fresh = (r?.pickups ?? []).flatMap((p) => {
+      const name = sent.names.get(p.dropId);
+      const res = pickResultOf(p.result, p.errorCode);
+      if (name === undefined || res === null) return [];
+      const notice = noticeOf({ dropId: p.dropId, name } as LootDrop, res);
+      return notice === null ? [] : [{ notice, untilMs }];
+    });
+    timed = [...timed.filter((t) => !fresh.some((f) => f.notice.dropId === t.notice.dropId)), ...fresh];
+    deps.onChange();
+  };
+
+  const unsubscribe = deps.subscribeDownlink((m) => {
+    if (m.kind !== "response" || !inFlight.has(m.requestId)) return;
+    const { payload } = m.envelope;
+    if (payload.case === "error") settle(m.requestId, null);
+    else if (payload.case === "assetCommandResult" && payload.value.operation === AssetOperation.PICKUP) settle(m.requestId, payload.value);
+  });
+
+  return {
+    pick(dropIds, requestId) {
+      const ids = [...new Set(dropIds)].filter((id) => !pendingIds.has(id));
+      if (ids.length === 0) return;
+      const byId = new Map(deps.drops().map((d) => [d.dropId, d.name]));
+      const names = new Map(ids.flatMap((id) => (byId.has(id) ? [[id, byId.get(id) ?? ""] as const] : [])));
+      const id = deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: ids }) }, requestId);
+      inFlight.set(id, { dropIds: ids, names });
+      refreshPending();
+      deps.onChange();
+    },
+    pending: () => pendingIds,
+    notices() {
+      const now = deps.now();
+      if (timed.some((t) => t.untilMs <= now)) timed = timed.filter((t) => t.untilMs > now);
+      return timed.map((t) => t.notice);
+    },
+    dispose: unsubscribe,
+  };
+}
