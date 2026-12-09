@@ -12,7 +12,13 @@ import (
 // refund runs the server-built ITEM_USE_REFUND of the character's use.
 func (v *env) refund(t *testing.T, actor int64, useRequestID string) tx.Reply {
 	t.Helper()
-	cmd, err := inventory.NewUseRefundCommand(actor, acct, useRequestID, t0)
+	return v.refundFor(t, actor, useRequestID, pb.RefundReason_REFUND_REASON_RELOCATE_FAILED)
+}
+
+// refundFor submits the refund of useRequestID with a reason.
+func (v *env) refundFor(t *testing.T, actor int64, useRequestID string, reason pb.RefundReason) tx.Reply {
+	t.Helper()
+	cmd, err := inventory.NewUseRefundCommand(actor, acct, useRequestID, reason, t0)
 	if err != nil {
 		t.Fatal(err)
 	}

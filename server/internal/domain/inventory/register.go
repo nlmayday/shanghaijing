@@ -81,9 +81,11 @@ func Register(reg *tx.Registry, d Deps) error {
 			Run: h.deposit},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_WAREHOUSE_WITHDRAW, Events: moved, Codes: append(codes, warehouseCodes...),
 			Run: h.withdraw},
-		// ISS-275①: server-only refund of a channelled position-transfer use.
+		// ISS-275①: server-only refund of a channelled position-transfer use;
+		// a merge into an existing stack emits merged_in (ISS-278).
 		{Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND, ServerOnly: true,
-			Events: []string{instance.EventCreated, EventRefundFailed}, Codes: refundCodes, Run: h.refund},
+			Events: []string{instance.EventCreated, instance.EventMergedIn, EventRefundFailed}, Codes: refundCodes,
+			Run: h.refund},
 	} {
 		x.Scope, x.Locks = tx.ScopeCharacter, bagLocks
 		if err := reg.Register(x); err != nil {

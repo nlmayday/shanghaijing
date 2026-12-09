@@ -110,3 +110,27 @@ func TestItemEventsLedgerAndTerminalGuard(t *testing.T) {
 		container_kind = 'BAG', slot = 0 WHERE item_id = 8101`, bagA), codeRestrict)
 	wantCode(t, "terminal item cannot even be relocked", exec(t, f, `UPDATE items SET locked = true WHERE item_id = 8101`), codeRestrict)
 }
+
+// item_events.reason (00026, ISS-275① 补充): the ledger row's reason code,
+// NULL when there is none (every row before 00026 and every non-refund
+// row); a written one is a non-blank code such as DEATH.
+func TestItemEventsReason(t *testing.T) {
+	t.Parallel()
+	f := persisttest.New(t)
+	seedOwners(t, f)
+	wantOK(t, "item", insertItem(t, f, bagItem(8201, 0)))
+	ins := func(eventID int64, seq int, reason any) error {
+		return exec(t, f, `INSERT INTO item_events (event_id, item_id, seq, event_type, from_location, to_location,
+			amount_before, amount_after, request_id, root_event_id, reason, config_hash, created_at)
+			VALUES ($1, 8201, $2, 'MERGED_IN', 'BAG', 'BAG', 1, 2, 'refund:x', 'compensation:rt1', $3, 'cfg', $4)`,
+			eventID, seq, reason, s03t0)
+	}
+	wantOK(t, "no reason", ins(1, 1, nil))
+	wantOK(t, "refund reason", ins(2, 2, "DEATH"))
+	wantCode(t, "blank reason", ins(3, 3, ""), codeCheck)
+	var got string
+	if err := f.Pool.QueryRow(context.Background(), `SELECT reason FROM item_events WHERE event_id = 2`).Scan(&got); err != nil ||
+		got != "DEATH" {
+		t.Errorf("reason %q %v", got, err)
+	}
+}

@@ -15,7 +15,8 @@ type refundAccounts interface {
 
 // channelledRefunder is domain/inventory.Refunder.
 type channelledRefunder interface {
-	RefundChannelledUse(ctx context.Context, character, account int64, useRequestID string) (*pb.AssetCommandResult, error)
+	RefundChannelledUse(ctx context.Context, character, account int64, useRequestID string,
+		reason pb.RefundReason) (*pb.AssetCommandResult, error)
 }
 
 // talismanRefunds adapts the B line's refund of a channelled use to the
@@ -36,7 +37,9 @@ func (r talismanRefunds) RefundTalisman(ctx context.Context, c port.CharacterID,
 	if err != nil {
 		return nil, fmt.Errorf("talisman refund: account of character %d: %w", c, err)
 	}
-	res, err := r.refunder.RefundChannelledUse(ctx, int64(c), acct, use)
+	// The world calls this only after a failed position transaction today;
+	// the other reasons arrive with the A line's port change (ISS-275① 补充).
+	res, err := r.refunder.RefundChannelledUse(ctx, int64(c), acct, use, pb.RefundReason_REFUND_REASON_RELOCATE_FAILED)
 	if err != nil {
 		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_INTERNAL, "talisman refund: %v", err)
 	}

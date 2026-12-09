@@ -71,6 +71,22 @@ message ItemUse {
 message ItemUseRefund {
   // 原 ITEM_USE 的 request_id。
   string use_request_id = 1;
+  // 退还原因（ISS-275① 补充），写进退还的账本行；UNSPECIFIED 参数非法。幂等以派生 request_id 为准：
+  // 同一次使用换原因重放返回第一次的结果，原因不进请求哈希。
+  RefundReason reason = 2;
+}
+
+// 扣了符但人没到达营地时退还的原因（ISS-275① 补充）。
+enum RefundReason {
+  REFUND_REASON_UNSPECIFIED = 0;
+  // 消耗之后、位置事务之前死亡。
+  REFUND_REASON_DEATH = 1;
+  // 消耗之后离开地图（含断线）。
+  REFUND_REASON_LEFT_MAP = 2;
+  // 营地落点不可用。
+  REFUND_REASON_CAMP_UNAVAILABLE = 3;
+  // 位置事务失败。
+  REFUND_REASON_RELOCATE_FAILED = 4;
 }
 
 // 丢弃物品：销毁（15 §6.2）。锁定物品被拒。
