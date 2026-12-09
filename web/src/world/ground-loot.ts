@@ -9,8 +9,39 @@ import type { GroundLoot } from "./scene/loot-labels";
 
 const MM_PER_M = 1000;
 
-/** 协议的掉落种类没有兽魂（待合同）；装备以外都按材料显示与自动拾取。 */
-const categoryOf = (kind: DropKind): LootCategory => (kind === DropKind.EQUIPMENT ? "equipment" : "material");
+/**
+ * 兽魂：总指挥 2026-12-09 裁决在 DropKind 末尾追加 SOUL（值 5），proto 改动排在后端 B12 之后。
+ * 生成代码有了 DropKind.SOUL 后把这里换成它。
+ */
+const DROP_KIND_SOUL = 5 as DropKind;
+
+const KNOWN_KINDS: Readonly<Partial<Record<DropKind, LootCategory>>> = {
+  [DropKind.EQUIPMENT]: "equipment",
+  [DROP_KIND_SOUL]: "soul",
+  [DropKind.MATERIAL]: "material",
+  [DropKind.CONSUMABLE]: "material",
+  [DropKind.QUEST_ITEM]: "material",
+};
+
+let unknownKindSink: (kind: number) => void = (kind) => console.warn(`[loot] unknown drop kind ${kind}`);
+const reportedKinds = new Set<number>();
+
+/** 测试用：替换“认不得的掉落种类”的上报去处。 */
+export function setUnknownDropKindSink(sink: (kind: number) => void): void {
+  unknownKindSink = sink;
+  reportedKinds.clear();
+}
+
+/** 认不得的种类（含未指定）按材料显示与自动拾取，每种值只报一次。 */
+function categoryOf(kind: DropKind): LootCategory {
+  const known = KNOWN_KINDS[kind];
+  if (known !== undefined) return known;
+  if (!reportedKinds.has(kind)) {
+    reportedKinds.add(kind);
+    unknownKindSink(kind);
+  }
+  return "material";
+}
 
 const qualityOf = (id: string): QualityId => QUALITY_ORDER.find((q) => q === id) ?? "fan";
 
