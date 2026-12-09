@@ -57,6 +57,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerGrant(k.registry, p, pool, logger); err != nil {
 		return nil, err
 	}
+	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {
+		return nil, err
+	}
 	if k.exec, err = tx.NewExecutor(tx.Deps{Store: k.store, Registry: k.registry, Clock: clk, IDs: ids,
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err

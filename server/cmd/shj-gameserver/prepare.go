@@ -36,6 +36,10 @@ type prepared struct {
 	// testRename is liveops/test_character_rename (GM RenameTestCharacters,
 	// 总指挥 2026-12-08).
 	testRename gmapi.TestRenameRules
+	// transport is npc/transport with its references and landings the
+	// spawn points of the maps run here (P2-B12 TELEPORT).
+	transport bind.Transport
+	landings  mapLandings
 	// debugUnlock and gmDisabled follow the environment: formal
 	// environments get neither GM debug unlocks nor GM debug commands
 	// (DEC-2026-106①, P1-D07).
@@ -80,10 +84,15 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 	if err != nil {
 		return nil, err
 	}
+	if p.transport, err = bind.BindTransport(p.snap); err != nil {
+		return nil, err
+	}
 	inputs := make([]world.MapInput, 0, len(maps))
+	p.landings = mapLandings{}
 	for _, m := range maps {
 		inputs = append(inputs, m.input)
 		p.mapIDs = append(p.mapIDs, m.id)
+		p.landings[m.id] = m.input.Map
 	}
 	if p.runtime, err = world.Assemble(p.snap, world.Options{Maps: inputs, DebugUnlock: p.debugUnlock,
 		Environment: string(s.env)}); err != nil {

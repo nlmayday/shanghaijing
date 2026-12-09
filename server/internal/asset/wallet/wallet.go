@@ -52,16 +52,34 @@ const (
 	SourceCompensation SourceClass = "COMPENSATION"
 	SourceMigration    SourceClass = "MIGRATION"
 	SourceTest         SourceClass = "TEST"
+	// SourceSink is the destination class of consumption (ISS-280③, 总指挥
+	// 2026-12-09): a debit that leaves the economy, always with a
+	// SinkSubclass. 06_data/03 §2 lists only origin classes.
+	SourceSink SourceClass = "SINK"
 )
 
 var validSources = map[SourceClass]bool{
 	SourceNatural: true, SourceAuto: true, SourceQuest: true, SourceCraft: true, SourceStore: true,
 	SourceActivity: true, SourceSocial: true, SourcePayment: true, SourceGM: true,
-	SourceCompensation: true, SourceMigration: true, SourceTest: true,
+	SourceCompensation: true, SourceMigration: true, SourceTest: true, SourceSink: true,
 }
 
-// Valid reports whether s is one of the twelve source classes.
+// Valid reports whether s is one of the twelve source classes of 06_data/03
+// §2 or the destination class SINK.
 func (s SourceClass) Valid() bool { return validSources[s] }
+
+// SinkSubclass is the kind of a SINK entry (wallet_entries.sink_subclass).
+type SinkSubclass string
+
+// Sink subclasses.
+const (
+	// SinkServiceFee: an NPC service fee (region teleport now, later NPC
+	// services).
+	SinkServiceFee SinkSubclass = "SERVICE_FEE"
+)
+
+// Valid reports whether k is a known sink subclass.
+func (k SinkSubclass) Valid() bool { return k == SinkServiceFee }
 
 // TestMarked reports whether s marks test assets (GM or TEST, the same rule
 // as items.test_marked, P2-S06).
@@ -83,6 +101,7 @@ var (
 	ErrReservationInvalid = errors.New("wallet: invalid reservation")
 	ErrMarksMissing       = errors.New("wallet: test mark of the wallet not resolved before the transaction")
 	ErrCompensationAudit  = errors.New("wallet: COMPENSATION entry without ticket ID or audit record")
+	ErrSinkClass          = errors.New("wallet: SINK must be a debit with a known subclass, and only SINK has one")
 )
 
 // Posting is one requested change of one wallet. The ledger computes the
@@ -109,6 +128,8 @@ type Posting struct {
 	// stored on the entry (DEC-2026-166, 05_technology/02 §14).
 	TicketID string
 	AuditRef string
+	// SinkSubclass is required for, and only for, Source SINK (a debit).
+	SinkSubclass SinkSubclass
 }
 
 // Validate checks the posting before any database work.
@@ -130,6 +151,14 @@ func (p Posting) Validate() error {
 	case p.Source == SourceCompensation &&
 		(strings.TrimSpace(p.TicketID) == "" || strings.TrimSpace(p.AuditRef) == ""):
 		return fmt.Errorf("%w: ticket %q, audit %q", ErrCompensationAudit, p.TicketID, p.AuditRef)
+	}
+	return p.validateSink()
+}
+
+func (p Posting) validateSink() error {
+	sink := p.Source == SourceSink
+	if sink != (p.SinkSubclass != "") || (sink && (p.Direction != Debit || !p.SinkSubclass.Valid())) {
+		return fmt.Errorf("%w: source %s, direction %s, subclass %q", ErrSinkClass, p.Source, p.Direction, p.SinkSubclass)
 	}
 	return nil
 }
@@ -173,8 +202,9 @@ type Entry struct {
 	RootEventID     string
 	ReversesEntryID int64 // 0 when the entry is not a reversal
 	ConfigHash      string
-	TicketID        string // COMPENSATION only
-	AuditRef        string // COMPENSATION only
+	TicketID        string       // COMPENSATION only
+	AuditRef        string       // COMPENSATION only
+	SinkSubclass    SinkSubclass // SINK only
 	CreatedAt       time.Time
 }
 

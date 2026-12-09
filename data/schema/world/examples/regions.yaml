@@ -7,6 +7,7 @@ rows:
     content_version: 1
     status: draft
     display_name_key: loc.world.regions.name
+    region_realm: lianqi
     owner_role: system_design
     effective_at: "2026-11-27T00:00:00Z"
     expires_at: null

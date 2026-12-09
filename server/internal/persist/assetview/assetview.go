@@ -83,6 +83,17 @@ func Containers(ctx context.Context, q Querier, character, account int64, kinds 
 	return v, nil
 }
 
+// Wallets reads the character's and its account's wallets inside the
+// caller's transaction, as an incremental view: what a debiting command
+// returns after its change (P2-B12 teleport fee).
+func Wallets(ctx context.Context, q Querier, character, account int64) (*pb.AssetViewSync, error) {
+	v := &pb.AssetViewSync{}
+	if err := readWallets(ctx, q, character, account, v); err != nil {
+		return nil, fmt.Errorf("assetview: character %d: %w", character, err)
+	}
+	return v, nil
+}
+
 func readContainers(ctx context.Context, tx Querier, character, account int64, v *pb.AssetViewSync) error {
 	return readContainersOf(ctx, tx, character, account, containerKinds, v)
 }

@@ -395,6 +395,24 @@ events:
       # 被退还的那次 ITEM_USE 的 request_id
       use_request_id: {kind: string}
 
+  # ---- 区域传送（P2-B12；ISS-280④，总指挥 2026-12-09）----
+  # 06_data/03 目录里没有这个事件，按 §1 命名登记。TELEPORT 资产命令提交成功后由资产执行器发一条
+  # （重放不再发）；传送失败后的位置补偿回滚由世界侧发，compensated=true、fee=0、route_id 为原路线。
+  # producer 记 service：两处都能带 server_tick，但不强制。
+  - name: transport.trip.completed
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      route_id: {kind: string}
+      from_map: {kind: string}
+      to_map: {kind: string}
+      fee: {kind: int}
+      risk_id: {kind: string}
+      request_id: {kind: string}
+      compensated: {kind: bool, optional: true}
+
   # ---- 后台操作（06_data/03 §11）----
   - name: ops.action.executed
     type: AUDIT

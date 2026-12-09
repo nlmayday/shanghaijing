@@ -413,6 +413,35 @@ func TestCompensationCreditCarriesTicketAndAudit(t *testing.T) {
 	}
 }
 
+// ISS-280③: a service fee is stored as SINK / SERVICE_FEE and read back;
+// the database itself refuses a SINK row without a subclass (00025).
+func TestSinkEntryStoresSubclass(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ctx := context.Background()
+	w := e.open(t, liveChar)
+	if _, err := e.l.Post(ctx, posting(w.ID, wallet.Credit, 100, "fund")); err != nil {
+		t.Fatal(err)
+	}
+	fee := posting(w.ID, wallet.Debit, 30, "fee-1")
+	fee.Source, fee.SinkSubclass = wallet.SourceSink, wallet.SinkServiceFee
+	if _, err := e.l.Post(ctx, fee); err != nil {
+		t.Fatalf("service fee: %v", err)
+	}
+	entries, err := e.l.Entries(ctx, w.ID)
+	if err != nil || len(entries) != 2 || entries[1].Source != wallet.SourceSink ||
+		entries[1].SinkSubclass != wallet.SinkServiceFee || entries[0].SinkSubclass != "" {
+		t.Errorf("entries %+v %v", entries, err)
+	}
+	_, err = e.f.Pool.Exec(ctx, `INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
+		balance_before, balance_after, business_type, business_id, leg, source_class, request_id, root_event_id,
+		config_hash, created_at) SELECT 999999, wallet_id, currency_id, 'DEBIT', 1, 70, 69, 'X', 'x', 'x', 'SINK',
+		'x', 'x', 'h', created_at FROM wallet_entries WHERE entry_id = $1`, entries[1].ID)
+	if err == nil {
+		t.Error("SINK row without a subclass accepted by the database")
+	}
+}
+
 func TestOpenCharacterWallet(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)

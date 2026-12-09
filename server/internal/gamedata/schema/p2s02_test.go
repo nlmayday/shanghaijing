@@ -137,10 +137,21 @@ func TestP2S02RejectsWrongRows(t *testing.T) {
 		{"potion offer without max realm tier", "npc/offers", 0, del("max_realm_tier")},
 		{"region priced offer with realm tier", "npc/offers", 1, set("realm_tier", int64(2))},
 		{"offer price negative", "npc/offers", 0, set("base_price", int64(-1))},
-		{"route without landmark requirement", "npc/transport", 0, del("requires_landmark_id")},
+		// transport: row 0 the fixed-fee return to the city (no discovery), row 1 a camp route.
+		{"route without landmark requirement", "npc/transport", 1, del("requires_landmark_id")},
 		{"route price source unknown", "npc/transport", 0, set("r_source", "PLAYER_REALM")},
 		{"route blocked state unknown", "npc/transport", 0, set("blocked_states", []any{"SLEEPING"})},
 		{"route waived reason unknown", "npc/transport", 0, set("fee_waived_for", []any{"VIP"})},
+		// P2-B12: fee currency and destination risk are required.
+		{"route without currency", "npc/transport", 0, del("currency_id")},
+		{"route without risk", "npc/transport", 0, del("risk_id")},
+		// ISS-280⑤: a TRANSPORT service lists its routes; other services don't.
+		{"transport service without route_ids", "npc/shops", 1, del("route_ids")},
+		{"transport service with empty route_ids", "npc/shops", 1, set("route_ids", []any{})},
+		{"waystone service without route_ids", "npc/shops", 2, del("route_ids")},
+		{"supply shop with route_ids", "npc/shops", 0, set("route_ids", []any{"route_qq_city"})},
+		// ISS-280①: every region has a realm.
+		{"region without realm", "world/regions", 0, del("region_realm")},
 
 		// recall_rules: row 0 hotkey, row 1 return talisman.
 		{"recall kind unknown", "npc/recall_rules", 0, set("recall_kind", "PORTAL")},

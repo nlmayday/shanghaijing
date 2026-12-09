@@ -1,0 +1,22 @@
+# 场景风险等级（P2-B12）。六档取 04_ux/01§9.1 语义色表“风险”一组（DEC-2026-075），对应 02_requirements/09§2.1 的风险列。
+# 行 ID 与客户端 tokens 的 --risk-* 同名；npc/transport.risk_id 引用它。
+table: risk_levels
+sources: [04_ux/01§9.1, 02_requirements/09§2.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-09T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B12
+rows:
+- {id: safe, display_name_key: loc.world.risk.safe}
+- {id: field, display_name_key: loc.world.risk.field}
+- {id: huang, display_name_key: loc.world.risk.huang}
+- {id: xuan, display_name_key: loc.world.risk.xuan}
+- {id: di, display_name_key: loc.world.risk.di}
+- {id: tian, display_name_key: loc.world.risk.tian}

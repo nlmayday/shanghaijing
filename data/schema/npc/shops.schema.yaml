@@ -20,7 +20,14 @@ properties:
   permission: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   error_text: {$ref: ../_common/types.schema.yaml#/$defs/key}
   purchase_undo_window_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
-if: {properties: {type: {const: SHOP}}, required: [type]}
-then: {required: [purchase_undo_window_ms_ref]}
-else: {not: {required: [purchase_undo_window_ms_ref]}}
+  # P2-B12（ISS-280⑤，总指挥 2026-12-09）：TRANSPORT 服务列出它提供的传送路线，目的地列表按此顺序；
+  # TRANSPORT 必填且非空、其他类型不得有，不回退成“列出全部路线”。
+  route_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/transport, minItems: 1}
+allOf:
+  - if: {properties: {type: {const: SHOP}}, required: [type]}
+    then: {required: [purchase_undo_window_ms_ref]}
+    else: {not: {required: [purchase_undo_window_ms_ref]}}
+  - if: {properties: {type: {const: TRANSPORT}}, required: [type]}
+    then: {required: [route_ids]}
+    else: {not: {required: [route_ids]}}
 unevaluatedProperties: false

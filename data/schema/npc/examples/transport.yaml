@@ -1,4 +1,7 @@
-# 合法样例（P0-D07，P2-S02 更新）：结构示范，取值不是正式数据。
+# 合法样例（P0-D07，P2-S02、P2-B12 更新）：结构示范，取值不是正式数据。
+# 第一行：营地传回山海城，固定费用单独成行（FIXED_ONE，倍率 1，与角色境界无关，NS-13）；山海城默认可达，不要求界碑。
+# 第二行：山海城去营地，倍率取目的区域境界，要求该营地界碑已激活。risk_id 取目的地图场景风险（ISS-280②）：
+# 营地所在图是普通野外 field，山海城 safe。
 table: transport
 sources: [02_requirements/24§11]
 defaults:
@@ -13,4 +16,5 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "route_qq_city", "display_name_key": "loc.npc.route.qq_city", "origin": "w01", "destination": "shanhai_city", "discovery_required": true, "requires_landmark_id": "lm_city_waystone", "cost": "param:NPC-TRANSPORT-V1/qq_city_cost", "r_source": "FIXED_ONE", "blocked_states": ["IN_COMBAT", "RED_NAME", "EXTRACTING"], "fee_waived_for": ["RESPAWN", "QUEST_FORCED", "FAULT_RECOVERY", "GM_RECOVERY"], "spawn_id": "city_teleport_pad"}
+  - {"id": "route_qq_city", "display_name_key": "loc.npc.route.qq_city", "origin": "w01", "destination": "shanhai_city", "discovery_required": false, "cost": "param:NPC-TRANSPORT-V1/base_cost", "r_source": "FIXED_ONE", "currency_id": "spirit_stone", "risk_id": "safe", "blocked_states": ["IN_COMBAT", "RED_NAME", "EXTRACTING"], "fee_waived_for": ["RESPAWN", "QUEST_FORCED", "FAULT_RECOVERY", "GM_RECOVERY"], "spawn_id": "city_teleport_pad"}
+  - {"id": "route_city_qq", "display_name_key": "loc.npc.route.city_qq", "origin": "shanhai_city", "destination": "w01", "discovery_required": true, "requires_landmark_id": "lm_start_waystone", "cost": "param:NPC-TRANSPORT-V1/base_cost", "r_source": "DESTINATION_REGION", "currency_id": "spirit_stone", "risk_id": "field", "blocked_states": ["IN_COMBAT", "RED_NAME", "EXTRACTING"], "fee_waived_for": ["RESPAWN", "QUEST_FORCED", "FAULT_RECOVERY", "GM_RECOVERY"], "spawn_id": "qq_teleport_pad"}

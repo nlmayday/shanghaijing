@@ -129,6 +129,41 @@ func reused(a port.WaystoneActivation) error {
 		Detail: fmt.Sprintf("request %q was committed for another waystone", a.RequestID)}
 }
 
+// Querier is what the reads need: a pool or an open transaction (the
+// TELEPORT asset command reads inside its own, P2-B12).
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// IsActivated reports whether the character activated the waystone.
+func IsActivated(ctx context.Context, q Querier, character int64, landmark string) (bool, error) {
+	var ok bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM landmark_discoveries WHERE character_id = $1 AND landmark_id = $2)`,
+		character, landmark).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("landmarkdb: waystone %q of character %d: %w", landmark, character, err)
+	}
+	return ok, nil
+}
+
+// Activated returns the set of waystones the character activated.
+func Activated(ctx context.Context, q Querier, character int64) (map[string]bool, error) {
+	rows, err := q.Query(ctx, `SELECT landmark_id FROM landmark_discoveries WHERE character_id = $1`, character)
+	if err != nil {
+		return nil, fmt.Errorf("landmarkdb: waystones of character %d: %w", character, err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("landmarkdb: waystones of character %d: %w", character, err)
+	}
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
 // wrap adds context to infrastructure errors; a *port.Error goes back as
 // is.
 func wrap(a port.WaystoneActivation, err error) error {

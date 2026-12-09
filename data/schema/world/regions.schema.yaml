@@ -1,7 +1,13 @@
 # world/regions：区域。06_data/04§5–§11 没有字段清单，
 # 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# P2-B12：region_realm（必填，ISS-280① 总指挥 2026-12-09 批准）是区域对应的大境界，区域传送费的倍率 r_destination
+# 取它（24§6.1：青丘驿 50、泽畔寨 71、赤炎关 100、熔心台 142、昆仑驿 200 即 ceil(50×r) 依次取炼气至化神），
+# 与 world/caves.region_realm 同名同口径。每个区域都要有，不论有没有传送路线指向它（gamedata/bind 加载时也查）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [06_data/04§2, 02_requirements/24§6.1]
+required: [region_realm]
+properties:
+  region_realm: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: realm/realms}
 unevaluatedProperties: false

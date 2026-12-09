@@ -1,0 +1,10 @@
+# world/risk_levels：场景风险等级（P2-B12）。档位取 04_ux/01§9.1 语义色表“风险”一组的六档（DEC-2026-075）：
+# 安全区、普通野外、黄级、玄级、地级、天级洞天；地理层级对应 02_requirements/09§2.1 的“风险”列。
+# 行 ID 与客户端 tokens 的 --risk-* 变量同名（safe、field、huang、xuan、di、tian），界面按它取风险色与形状记号。
+# 只有公共元数据：设计没有给风险等级本身的字段（掉魂率等在洞天与兽魂专项各自的表里，不在这里重复）。
+# 引用方：npc/transport.risk_id（传送确认显示目的地场景风险，24§6.2、15§11；TeleportDestination.risk_id）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [04_ux/01§9.1, 02_requirements/09§2.1, 02_requirements/24§6.2]
+unevaluatedProperties: false
