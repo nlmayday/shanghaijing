@@ -177,6 +177,9 @@ func portalCtx(t *testing.T, arrival, spawn string) []Finding {
 	p["map_id"], p["destination_map_id"], p["arrival_point_id"] = "fx_square", "fx_square", arrival
 	r := f.row("npc/transport", 0)
 	r["destination"], r["spawn_id"] = "fx_square", spawn
+	// The second sample route (city → camp) lands on the same map's spawn.
+	r1 := f.row("npc/transport", 1)
+	r1["destination"], r1["spawn_id"] = "fx_square", "spawn_main"
 	ctx := f.context()
 	ctx.Maps = mapSet(t, nil)
 	c, _ := Default().Get(ExtraPortal)

@@ -125,7 +125,7 @@ func (l *Ledger) write(ctx context.Context, tx Tx, h *held, p Posting, reverses 
 		Amount: p.Amount, BalanceBefore: h.Balance, BalanceAfter: after, BusinessType: p.BusinessType,
 		BusinessID: p.BusinessID, Leg: p.Leg, Counterparty: p.Counterparty, Source: p.Source,
 		RequestID: p.RequestID, RootEventID: p.RootEventID, ReversesEntryID: reverses, ConfigHash: p.ConfigHash,
-		TicketID: p.TicketID, AuditRef: p.AuditRef, CreatedAt: l.clock.Now()}
+		TicketID: p.TicketID, AuditRef: p.AuditRef, SinkSubclass: p.SinkSubclass, CreatedAt: l.clock.Now()}
 	if err := tx.WriteEntry(ctx, e); err != nil {
 		return Posted{}, fmt.Errorf("wallet %d: entry %s/%s/%s: %w", h.ID, p.BusinessType, p.BusinessID, p.Leg, err)
 	}

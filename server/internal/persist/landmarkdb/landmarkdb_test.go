@@ -179,3 +179,27 @@ func TestActivateRefusals(t *testing.T) {
 		t.Errorf("rows %d, want 0", n)
 	}
 }
+
+// The teleport reads (P2-B12): one waystone, and the character's whole set.
+func TestActivatedReads(t *testing.T) {
+	t.Parallel()
+	x := newFixture(t)
+	ctx := context.Background()
+	for _, lm := range []string{"lm_qh_camp", "lm_kl_camp"} {
+		if _, err := x.store.ActivateWaystone(ctx, act(101, lm)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := landmarkdb.Activated(ctx, x.f.Pool, 101)
+	if err != nil || len(got) != 2 || !got["lm_qh_camp"] || !got["lm_kl_camp"] {
+		t.Errorf("Activated = %v %v", got, err)
+	}
+	for lm, want := range map[string]bool{"lm_kl_camp": true, "lm_hs_camp": false} {
+		if ok, err := landmarkdb.IsActivated(ctx, x.f.Pool, 101, lm); err != nil || ok != want {
+			t.Errorf("IsActivated(%s) = %v %v, want %v", lm, ok, err, want)
+		}
+	}
+	if none, err := landmarkdb.Activated(ctx, x.f.Pool, 999); err != nil || len(none) != 0 {
+		t.Errorf("unknown character: %v %v", none, err)
+	}
+}

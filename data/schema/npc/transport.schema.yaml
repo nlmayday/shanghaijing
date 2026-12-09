@@ -6,12 +6,20 @@
 # - r_source：传送费 ceil(50×r_destination)（24§6.1）；任一营地传回山海城固定取倍率 1（FIXED_ONE，山海城不属区域境界）。
 # - blocked_states：24§6.2 的禁止状态封闭清单；fee_waived_for：不收费但记录来源的情形（24§6.1）。
 # - spawn_id：落点，是目的地图 spawn_points 的 ID（跨图引用，CFG-X-PORTAL 检查，坐标只在地图源文件）。
+# P2-B12：
+# - currency_id：传送费币种（24§6.1 写“灵石”，P2 只有 spirit_stone；TeleportDestination.currency_id、Teleport.currency_id）。
+# - risk_id：目的地场景风险（24§6.2、15§11 确认框显示风险），指向 world/risk_levels；取目的地图的场景风险
+#   （ISS-280②：营地所在图是普通野外 field，山海城 safe）。
+# - 传回山海城的固定费用单独成行（r_source=FIXED_ONE，discovery_required=false），见样例（ISS-281）。
+# - r_source=DESTINATION_REGION 时倍率取目的地图所在区域的 world/regions.region_realm（缺则加载失败）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§6]
-required: [origin, destination, discovery_required, cost, r_source, blocked_states, fee_waived_for, spawn_id]
+required: [origin, destination, discovery_required, cost, r_source, currency_id, risk_id, blocked_states, fee_waived_for, spawn_id]
 properties:
+  currency_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: eco/currencies}
+  risk_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/risk_levels}
   origin: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
   destination: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
   discovery_required: {type: boolean}

@@ -14,4 +14,6 @@ defaults:
   change_id: CHG-EXAMPLE-1
 rows:
   - {"id": "svc_potion_shop", "display_name_key": "loc.npc.svc.potion_shop", "service_id": "svc_potion_shop", "type": "SHOP", "distance": 3, "state_requirements": ["OUT_OF_COMBAT", "ALIVE", "NO_OPEN_ASSET_TRANSACTION"], "permission": "ALL", "error_text": "loc.npc.error.too_far", "purchase_undo_window_ms_ref": "param:NPC-SHOP-V1/undo_window_ms"}
-  - {"id": "svc_city_transport", "display_name_key": "loc.npc.svc.city_transport", "service_id": "svc_city_transport", "type": "TRANSPORT", "distance": 3, "state_requirements": ["OUT_OF_COMBAT", "ALIVE", "NOT_MAP_TRANSFER"], "permission": "ALL", "error_text": "loc.npc.error.too_far"}
+  - {"id": "svc_city_transport", "display_name_key": "loc.npc.svc.city_transport", "service_id": "svc_city_transport", "type": "TRANSPORT", "distance": 3, "state_requirements": ["OUT_OF_COMBAT", "ALIVE", "NOT_MAP_TRANSFER"], "permission": "ALL", "error_text": "loc.npc.error.too_far", "route_ids": ["route_city_qq"]}
+  # 营地的传送入口可以是驿站 NPC，也可以是界碑实体，都按 NPC 服务建模（ISS-281）；这一行是青丘界碑，只列回山海城。
+  - {"id": "svc_qq_waystone", "display_name_key": "loc.npc.svc.qq_waystone", "service_id": "svc_qq_waystone", "type": "TRANSPORT", "distance": 3, "state_requirements": ["OUT_OF_COMBAT", "ALIVE", "NOT_MAP_TRANSFER"], "permission": "ALL", "error_text": "loc.npc.error.too_far", "route_ids": ["route_qq_city"]}
