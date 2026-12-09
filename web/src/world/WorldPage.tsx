@@ -127,15 +127,16 @@ function useCameraAttrs(): { readonly "data-camera-preset": string; readonly "da
   return { "data-camera-preset": preset, "data-frame-width": Math.round(activeFrame().width) };
 }
 
-function useNotice(): [SessionNotice | null, (n: SessionNotice) => void] {
-  const [notice, setNotice] = useState<SessionNotice | null>(null);
+/** 世界页的短暂提示：会话提示按提示种类取文案，服务端错误码已换成文案后传入。 */
+function useNotice(): [string | null, (n: SessionNotice) => void, (text: string) => void] {
+  const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef(0);
-  const show = (n: SessionNotice): void => {
-    setNotice(n);
+  const showText = (text: string): void => {
+    setNotice(text);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
   };
-  return [notice, show];
+  return [notice, (n) => showText(t(NOTICE_COPY[n])), showText];
 }
 
 // 世界模块（懒加载，PixiJS 只在这个分包里）。数据源：从选角“进入”交接来的真实下行（同一个 NetClient，
@@ -150,7 +151,7 @@ export default function WorldPage(): ReactElement {
   const [failed, setFailed] = useState(false);
   const [noSession, setNoSession] = useState(false);
   const [simulated, setSimulated] = useState(false);
-  const [notice, showNotice] = useNotice();
+  const [notice, showNotice, showNoticeText] = useNotice();
   const [units, setUnits] = useState(initialUnits);
   const [zones, setZones] = useState(ZONES_DEFAULT);
   const [hud, setHud] = useState<HudWiring | null>(null);
@@ -248,6 +249,7 @@ export default function WorldPage(): ReactElement {
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
+      onRecallError: (code: number) => showNoticeText(lookupCopy(describeError(code).copyKey)),
       onJoystick: setStick,
       onCombatChange: () => refreshers.current.forEach((refresh) => refresh()),
       onEscape: () => escapeRef.current(),
@@ -469,7 +471,7 @@ export default function WorldPage(): ReactElement {
       ) : null}
       {notice ? (
         <div className="world__notice">
-          <Toast kind="warn" text={t(NOTICE_COPY[notice])} />
+          <Toast kind="warn" text={notice} />
         </div>
       ) : null}
       {reenterFailure !== null ? (

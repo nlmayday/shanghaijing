@@ -79,6 +79,8 @@ export interface SessionHooks {
   readonly onEscape?: () => void;
   /** NPC 交互状态变化（P2-C14：打开服务菜单、走过去、显示错误）。 */
   readonly onNpcChange?: (phase: NpcPhase) => void;
+  /** 服务端以错误码拒绝了回城（P2-C10：城内按 H 的 1054 等），由世界页按错误码文案提示。 */
+  readonly onRecallError?: (code: number) => void;
 }
 
 export interface SessionDeps {
@@ -269,7 +271,12 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (shouldAttackOnSelect(autoAttackOnSelect, hostile)) controller.combat.attackKey();
   };
 
-  const recall = createRecallControl({ channel: () => feed.store.get().self?.channel ?? null, send: (p) => feed.sendIntent(p) });
+  const recall = createRecallControl({
+    channel: () => feed.store.get().self?.channel ?? null,
+    send: (p) => feed.sendIntent(p),
+    subscribeDownlink: (l) => feed.subscribeDownlink(l),
+    onError: (code) => hooks.onRecallError?.(code),
+  });
 
   const unbind = bindDom({
     host,
@@ -475,6 +482,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       host.removeEventListener("pointerleave", onPointerLeave);
       offDamage();
       offFx();
+      recall.dispose();
       fxStage.destroy();
       allyStage.destroy();
       telegraphLayer.destroy();
