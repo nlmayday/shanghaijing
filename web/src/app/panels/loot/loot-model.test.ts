@@ -91,6 +91,18 @@ describe("高价值归属物到期前的强提示（§6.4：到期前 30 秒）"
   });
 });
 
+describe("强提示提前量：服务端逐件下发（expiry_warning_lead_ms），没给时用配置", () => {
+  it("给了提前量就按它算", () => {
+    const d = drop("a", { highValue: true, expiresAtMs: NOW + 50_000, warnLeadMs: 60_000 });
+    expect(isUrgent(d, NOW, 30_000)).toBe(true);
+    expect(isUrgent({ ...d, warnLeadMs: 40_000 }, NOW, 30_000)).toBe(false);
+  });
+  it("提前量为 0 或没给按配置", () => {
+    expect(isUrgent(drop("a", { highValue: true, expiresAtMs: NOW + 20_000, warnLeadMs: 0 }), NOW, 30_000)).toBe(true);
+    expect(isUrgent(drop("a", { highValue: true, expiresAtMs: NOW + 40_000 }), NOW, 30_000)).toBe(false);
+  });
+});
+
 describe("拾取结果的提示：以服务端结果为准", () => {
   it("被别人先拾取：提示“已被拾取”，不显示自己得到", () => {
     expect(noticeOf(drop("a", { name: "青锋剑" }), "taken")).toEqual({ dropId: "a", name: "青锋剑", kind: "taken" });

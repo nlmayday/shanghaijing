@@ -37,6 +37,8 @@ export interface LootLayer {
   /** focusId：被选中的掉落（世界接线时给）；悬停由 pointer 判定。 */
   frame(drops: readonly GroundLoot[], nowMs: number, uiScale: number, pointer?: LootPointer, focusId?: string | null): void;
   count(): number;
+  /** 上一帧指针悬停的掉落（点地上掉落拾取用）；没有为 null。 */
+  hovered(): string | null;
   destroy(): void;
 }
 
@@ -124,10 +126,12 @@ export function createLootLayer(deps: LootLayerDeps): LootLayer {
     n.label.destroy({ children: true });
     nodes.delete(id);
   };
+  let lastHovered: string | null = null;
   return {
     frame(drops, nowMs, uiScale, pointer = null, focusId = null) {
       const shown = visibleGroundLoot(drops, nowMs, deps.inLimit?.());
       const hovered = hoveredLoot(drops, pointer, uiScale, nowMs);
+      lastHovered = hovered;
       const keep = new Set(shown.map((d) => d.dropId));
       for (const id of [...nodes.keys()]) if (!keep.has(id)) drop(id);
       const anchors = shown.map((d) => {
@@ -151,6 +155,7 @@ export function createLootLayer(deps: LootLayerDeps): LootLayer {
       });
     },
     count: () => nodes.size,
+    hovered: () => lastHovered,
     destroy() {
       for (const id of [...nodes.keys()]) drop(id);
     },

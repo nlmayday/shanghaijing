@@ -32,6 +32,8 @@ export interface LootDrop {
   readonly highValue: boolean;
   /** 服务端标的风险魂（UI-HUD-004 必须状态）。 */
   readonly riskSoul: boolean;
+  /** 强提示提前量（毫秒，服务端逐件下发的 expiry_warning_lead_ms）；没给时用配置。 */
+  readonly warnLeadMs?: number;
 }
 
 export interface PickContext {
@@ -90,10 +92,11 @@ export function pickAllTargets(drops: readonly LootDrop[], ctx: PickContext, pen
     .map((d) => d.dropId);
 }
 
-/** 高价值归属物到期前的强提示（§6.4：到期前 30 秒，窗口由调用方按配置给）。 */
-export function isUrgent(drop: LootDrop, nowMs: number, warnMs: number): boolean {
+/** 高价值归属物到期前的强提示（§6.4）：提前量按服务端逐件下发的值，没给（或为 0）时用调用方按配置给的 fallbackMs。 */
+export function isUrgent(drop: LootDrop, nowMs: number, fallbackMs: number): boolean {
   const left = drop.expiresAtMs - nowMs;
-  return drop.owner === "self" && drop.highValue && left > 0 && left <= warnMs;
+  const lead = drop.warnLeadMs !== undefined && drop.warnLeadMs > 0 ? drop.warnLeadMs : fallbackMs;
+  return drop.owner === "self" && drop.highValue && left > 0 && left <= lead;
 }
 
 /** 拾取结果的提示：成功不在列表里提示（获得由背包与系统消息说明），被别人先拾取只说“已被拾取”。 */

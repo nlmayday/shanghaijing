@@ -19,6 +19,7 @@ import { LostDialog, NetBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
 import { RecallBar } from "./RecallBar";
 import { ResourceArc } from "./ResourceArc";
+import { ConnectedLootList, type LootSource } from "../loot/ConnectedLootList";
 import { LootList, type LootListProps } from "../loot/LootList";
 import { SkillBar } from "./SkillBar";
 import type { AimPreview, SkillCast } from "./skill-types";
@@ -71,7 +72,8 @@ export interface HudProps {
   /** 右下系统按钮里已开放的其他入口（角色、背包、商店等，世界页按资产窗口开关给）；没给的置灰。 */
   readonly systemHandlers?: SystemHandlers;
   /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
-  readonly loot?: Omit<LootListProps, "now"> | null;
+  /** 世界页给 LootSource（按轮询读附近掉落）；整屏预览直接给固定视图。 */
+  readonly loot?: Omit<LootListProps, "now"> | LootSource | null;
   /** 聊天框的本地消息源（DEC-2026-167）；不给时聊天框显示空状态。 */
   readonly chat?: HudChatFeed;
 }
@@ -225,7 +227,7 @@ export default function Hud(props: HudProps): ReactElement {
         // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。
         <Slot id="loot-list" active={false}>
           <div className="hud-loot-dock">
-            <LootList {...loot} now={now} />
+            {"read" in loot ? <ConnectedLootList source={loot} now={now} /> : <LootList {...loot} now={now} />}
           </div>
         </Slot>
       ) : null}

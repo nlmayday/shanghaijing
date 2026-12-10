@@ -58,6 +58,11 @@ describe("地面掉落换成 GroundLoot（P2-C13）", () => {
     expect(of({ kind: DropKind.QUEST_ITEM }).category).toBe("material");
   });
 
+  it("强提示提前量取服务端逐件下发的 expiry_warning_lead_ms；0 表示没给，不带这个字段", () => {
+    expect(groundLootFrom(create(GroundDropSchema, { ...base, expiryWarningLeadMs: 45_000 }), name).warnLeadMs).toBe(45_000);
+    expect("warnLeadMs" in of()).toBe(false);
+  });
+
   it("认不得的品阶按凡品；风险魂按服务端标记", () => {
     expect(of({ qualityId: "zz" }).quality).toBe("fan");
     expect(of({ riskSoul: true }).riskSoul).toBe(true);

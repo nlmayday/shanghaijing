@@ -1,4 +1,6 @@
 {
-  "note": "拾取列表表现参数（P2-C13），非玩法数值。urgentWarnMs：高价值归属物到期前强提示的提前量，取 02_requirements/15 §6.4 的“到期前 30 秒”；服务端随掉落视图下发后改用下发值",
-  "urgentWarnMs": 30000
+  "note": "拾取列表表现参数（P2-C13），非玩法数值。urgentWarnMs：高价值归属物到期前强提示提前量的兜底值，取 02_requirements/15 §6.4 的“到期前 30 秒”；服务端逐件下发 expiry_warning_lead_ms 时用下发值。nearbyM：拾取列表与自动拾取只看自己周围多少米内的掉落（表现半径，不是拾取规则，拾取距离由服务端判定，ISS-215；服务端给出拾取半径后改用它）。noticeMs：拾取结果提示（已被拾取、失败原因）的停留时间",
+  "urgentWarnMs": 30000,
+  "nearbyM": 3,
+  "noticeMs": 4000
 }

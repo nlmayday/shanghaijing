@@ -109,6 +109,8 @@ export interface SessionLoot {
   readonly copy: LootLabelCopy;
   readonly palette: LootPalette;
   readonly urgentWarnMs: number;
+  /** 左键点到地上的掉落：返回 true 表示已处理（发了拾取），这一下不再当作点地移动。 */
+  readonly click?: (dropId: string) => boolean;
 }
 
 function createSessionLoot(scene: Awaited<ReturnType<typeof createWorldScene>>, loot: SessionLoot | undefined, strokeColor: number): LootLayer | null {
@@ -338,8 +340,17 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const onPointerLeave = (): void => {
     lootPointer = null;
   };
+  // 左键点到附近的地面掉落：拾取，不走路（捕获阶段先于输入层）；远的照常点地走过去。
+  const onLootDown = (e: PointerEvent): void => {
+    if (e.button !== 0 || lootLayer === null || deps.loot?.click === undefined) return;
+    const id = lootLayer.hovered();
+    if (id === null || !deps.loot.click(id)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
   host.addEventListener("pointermove", onPointerMove);
   host.addEventListener("pointerleave", onPointerLeave);
+  host.addEventListener("pointerdown", onLootDown, { capture: true });
 
   const zoom = createZoomController(renderConfig.sceneZoomTransitionMs);
 
@@ -479,6 +490,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       offProbe();
       unbind();
       host.removeEventListener("pointermove", onPointerMove);
+      host.removeEventListener("pointerdown", onLootDown, { capture: true });
       host.removeEventListener("pointerleave", onPointerLeave);
       offDamage();
       offFx();
