@@ -44,6 +44,67 @@ func TestMigrateToLatestIsIdempotent(t *testing.T) {
 	}
 }
 
+// The fixture holds one small pool on its own schema and no second
+// (admin) pool: every connection a test can open counts against poolMaxConns.
+func TestFixtureHoldsOneSmallPool(t *testing.T) {
+	t.Parallel()
+	f := New(t)
+	if got := f.Pool.Config().MaxConns; got != poolMaxConns {
+		t.Errorf("pool MaxConns = %d, want %d", got, poolMaxConns)
+	}
+	ctx := context.Background()
+	var n int
+	if err := f.Pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name = $1`,
+		f.Schema).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n < 1 || n > poolMaxConns {
+		t.Errorf("%d server connections tagged %s, want 1..%d", n, f.Schema, poolMaxConns)
+	}
+}
+
+// Slots bound how many tests hold fixtures at once, across every test
+// process on this machine: slotCount distinct holders take every slot, the
+// next one is refused until one is released; the same holder shares its slot.
+func TestSlotsBoundConcurrentHolders(t *testing.T) {
+	dir := t.TempDir()
+	table := newSlotTable(dir)
+	var releases []func()
+	for i := range slotCount {
+		rel, ok, err := table.tryAcquire(fmt.Sprintf("holder-%d", i))
+		if err != nil || !ok {
+			t.Fatalf("slot %d: ok %v, %v", i, ok, err)
+		}
+		releases = append(releases, rel)
+	}
+	// A second process sees the same files: a separate table stands in for it.
+	other := newSlotTable(dir)
+	if _, ok, err := other.tryAcquire("other-process"); err != nil || ok {
+		t.Fatalf("slot beyond %d granted to another process (%v)", slotCount, err)
+	}
+	if _, ok, err := table.tryAcquire("one-more"); err != nil || ok {
+		t.Fatalf("slot beyond %d granted (%v)", slotCount, err)
+	}
+	// A test with two fixtures shares one slot; it is freed with the last.
+	again, ok, err := table.tryAcquire("holder-0")
+	if err != nil || !ok {
+		t.Fatalf("same holder refused its own slot (%v)", err)
+	}
+	again()
+	if _, ok, _ := other.tryAcquire("other-process"); ok {
+		t.Fatal("slot freed while holder-0 still holds a reference")
+	}
+	releases[0]()
+	rel, ok, err := other.tryAcquire("other-process")
+	if err != nil || !ok {
+		t.Fatalf("released slot not granted (%v)", err)
+	}
+	rel()
+	for _, r := range releases[1:] {
+		r()
+	}
+}
+
 // Two parallel tests see only their own schema and key prefix.
 func TestParallelFixturesAreIsolated(t *testing.T) {
 	t.Parallel()

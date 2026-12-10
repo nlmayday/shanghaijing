@@ -274,9 +274,14 @@ func TestBalanceColumnHasNonNegativeConstraint(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
 	w := e.open(t, liveChar)
+	// pg_constraint is database-wide: without conrelid the query also sees the
+	// same-named constraint of every other test's temporary schema, and one
+	// dropped by a parallel test's cleanup mid-query fails with "could not
+	// open relation with OID". 'wallets'::regclass resolves via search_path to
+	// this fixture's own table.
 	var def string
 	if err := e.f.Pool.QueryRow(ctx, `SELECT pg_get_constraintdef(oid) FROM pg_constraint
-		WHERE conname = 'wallets_balance_non_negative'`).Scan(&def); err != nil || def != "CHECK ((balance >= 0))" {
+		WHERE conrelid = 'wallets'::regclass AND conname = 'wallets_balance_non_negative'`).Scan(&def); err != nil || def != "CHECK ((balance >= 0))" {
 		t.Errorf("wallets_balance_non_negative = %q (%v)", def, err)
 	}
 	_, err := e.f.Pool.Exec(ctx, `UPDATE wallets SET balance = -1 WHERE wallet_id = $1`, w.ID)

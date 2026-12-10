@@ -71,7 +71,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 .PHONY: help check check-quick check-main check-gate gen-enums check-go-lint check-go-tests check-web check-misc \
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
-	test test-offline gen gen-ensure build bench bench-baseline \
+	test test-persist test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
@@ -247,6 +247,12 @@ test: ## 全部测试，含连接开发机 PostgreSQL 与 Redis 的集成测试
 	@# shj-bot 的连开发机套件（P1-D09）几个包并行合计数分钟，放宽 go test 默认的 10 分钟包超时
 	@$(STORE_ENV) go -C $(GO_DIR) test -race -count=1 -timeout 20m ./...
 	pnpm -r --if-present run test
+
+test-persist: ## 只跑 server/internal/persist 全部子包的连开发机测试（默认并发，-count=1）
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@test -s '$(SECRETS_DIR)/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy"; exit 1; }
+	@$(MAKE) -s gen-ensure
+	@$(STORE_ENV) go -C $(GO_DIR) test -count=1 $(GOTESTFLAGS) ./internal/persist/...
 
 test-offline: gen-ensure ## 不连开发机的测试：集成测试跳过并说明原因
 	$(OFFLINE_ENV) go -C $(GO_DIR) test -race -count=1 ./...
