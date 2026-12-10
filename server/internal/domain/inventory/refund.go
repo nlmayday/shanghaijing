@@ -106,8 +106,10 @@ func NewRefunder(exec Executor, clk clock.Clock) (*Refunder, error) {
 
 // RefundChannelledUse refunds one of what the character's ITEM_USE
 // useRequestID consumed and returns the asset result: SUCCESS with the bag
-// view; REJECTED ASSET_NOT_FOUND when that use does not exist, did not
-// succeed or is not the character's; BAG_ITEM_NOT_USABLE when the item is
+// view; FAILED_RETRYABLE ASSET_REQUEST_UNKNOWN (not stored) while the
+// character has no stored result of that use, which may not have committed
+// yet (ISS-284); REJECTED ASSET_NOT_FOUND when that use finished without
+// consuming anything (no refund needed); BAG_ITEM_NOT_USABLE when the item is
 // not a channelled position transfer (use_kind RETURN_CAMP); BAG_FULL when
 // no bag stack takes it and the bag has no free slot (asset.refund.failed
 // is then emitted once, ISS-277②). The reason (ISS-275① 补充) goes into the
@@ -158,12 +160,31 @@ func (h handlers) refund(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		return tx.Outcome{}, fmt.Errorf("inventory: refund of %q: %w", p.GetUseRequestId(), err)
 	}
 	if !found {
-		return reject(pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND)
+		return c.unconsumed(ctx, p.GetUseRequestId())
 	}
 	if orig.Kind != instance.KindStack || h.d.Stacks.UseKind(orig.TemplateID) != useKindReturnCamp {
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
 	}
 	return c.placeRefund(ctx, h.d.Stacks, orig, p.GetUseRequestId())
+}
+
+// unconsumed answers a refund whose use consumed nothing it can see
+// (ISS-284, 总指挥 2026-12-10): while the use has no stored result under
+// this character it may still be on its way (or another character's, or
+// never sent), so the refund is FAILED_RETRYABLE ASSET_REQUEST_UNKNOWN and
+// nothing is stored; the world resends a bounded number of times. A use
+// that finished without consuming (refused, failed, or not a use) needs no
+// refund: REJECTED ASSET_NOT_FOUND, stored. The character lock the use
+// also takes keeps it from committing between the two reads.
+func (c *cmdCtx) unconsumed(ctx context.Context, useRequestID string) (tx.Outcome, error) {
+	_, finished, err := c.w.ResultOf(ctx, tx.Key{Scope: tx.ScopeCharacter, Actor: c.w.Cmd.Actor, RequestID: useRequestID})
+	if err != nil {
+		return tx.Outcome{}, fmt.Errorf("inventory: refund: result of %q: %w", useRequestID, err)
+	}
+	if !finished {
+		return tx.Retry(pb.ErrorCode_ERROR_CODE_ASSET_REQUEST_UNKNOWN), nil
+	}
+	return reject(pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND)
 }
 
 // placeRefund puts the refunded piece back: merged into a stack that
@@ -258,5 +279,10 @@ func refundFailed(character int64, orig instance.Item, useRequestID, root, reaso
 	return telemetry.Event{Name: EventRefundFailed, Class: telemetry.ClassAudit, Character: character,
 		TestMarked: orig.TestMarked(), RootEventID: root, Fields: []telemetry.Field{
 			telemetry.Int("character_id", character), telemetry.String("template_id", orig.TemplateID),
-			telemetry.String("use_request_id", useRequestID), telemetry.String("reason", reason)}}
+			telemetry.String("use_request_id", useRequestID), telemetry.String("reason", reason),
+			telemetry.String("failure", refundFailureBagFull)}}
 }
+
+// refundFailureBagFull is the failure field of a refund with no room; the
+// world's UNRESOLVED (retries exhausted) is the other value (ISS-284).
+const refundFailureBagFull = "BAG_FULL"

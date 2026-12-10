@@ -101,7 +101,8 @@ var warehouseCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_WAREHOUSE_FULL, pb.E
 
 // refundCodes are the refusals of ITEM_USE_REFUND.
 var refundCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE,
-	pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID}
+	pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID,
+	pb.ErrorCode_ERROR_CODE_ASSET_REQUEST_UNKNOWN}
 
 type handlers struct {
 	d     Deps
