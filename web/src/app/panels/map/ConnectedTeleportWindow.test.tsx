@@ -87,7 +87,7 @@ describe("区域传送接资产会话（P2-C10）", () => {
     expect(screen.queryByRole("dialog", { name: tm("loc.ui.map.teleport.title") })).toBeNull();
   });
 
-  it("费用变了（2182）：重新要目的地视图，再确认按新费用发", () => {
+  it("费用变了（2182）：重新要目的地视图并显示新费用，不自动重发；玩家再确认才按新费用发", () => {
     const { net } = mount();
     pick("tp_hs");
     fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
@@ -97,9 +97,14 @@ describe("区域传送接资产会话（P2-C10）", () => {
     expect(asks).toHaveLength(2);
     const repriced = create(TeleportDestinationsViewSchema, { ...VIEW, destinations: VIEW.destinations.map((d) => ({ ...d, cost: d.destinationId === "tp_hs" ? 90n : d.cost })) });
     act(() => net.deliver({ case: "teleportDestinationsView", value: repriced }, asks[1]?.requestId));
+    // 不替玩家按新价自动重发：确认框写明费用已变并显示新费用，要玩家再点一次确认。
+    expect(commands(net)).toHaveLength(1);
+    expect(confirm().textContent).toContain(lookupCopy(errorCopyKey(ErrorCode.TELEPORT_PRICE_CHANGED)));
+    expect(confirm().textContent).toContain(tm("loc.ui.map.teleport.cost", { amount: 90 }));
     fireEvent.click(within(confirm()).getByRole("button", { name: /取消/u }));
     pick("tp_hs");
     fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
+    expect(commands(net)).toHaveLength(2);
     expect(commands(net).at(-1)?.body.value).toMatchObject({ destinationId: "tp_hs", expectedPrice: 90n });
   });
 
