@@ -401,6 +401,49 @@ events:
       # 并入后的实例版本，去重用
       state_version: {kind: int}
 
+  # ---- 掉落拾取（P2-B06；06_data/03 §5）----
+  # PICKUP 资产命令提交后由资产执行器发一条（重放不再发）。instance_id 是拾取的地面实例；叠进背包已有堆叠时
+  # （ISS-293，instance.Merge）地面实例消失，into_instance_id 是接收的堆叠，否则与 instance_id 相同。
+  # destination 是容器种类（BAG、QUEST_BAG）。去重键（§5）：instance_id + ownership_version
+  # （接收实例拾取后的版本）。
+  - name: loot.instance.picked
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      instance_id: {kind: string}
+      picker: {kind: int}
+      destination: {kind: string}
+      ownership_version: {kind: int}
+      into_instance_id: {kind: string}
+
+  # ---- 修为分录（P2-B06 击杀结算；06_data/03 §7）----
+  # 修为分录提交后发一条（击杀结算由 asset/loot 在提交后发，重放不再发）。before/after 是当前节点内修为，
+  # node_before/node_after 是入账前后的节点（P2-B06 不推进节点，二者相同；推进归 P2-B09）。
+  # 乘区相关字段（budget_id 以外）在追赶、离线、月契上线前不发（P2 各乘区都是 1，P2 README §2）。
+  - name: progress.cultivation.changed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      amount: {kind: int}
+      base_amount: {kind: int}
+      before: {kind: int}
+      after: {kind: int}
+      node_before: {kind: int}
+      node_after: {kind: int}
+      source: {kind: string, enum: [KILL, QUEST, TRIAL, MEDITATION, OFFLINE, AUTO, HELPER]}
+      # 预算账户（CULT-OFFLINE、CULT-CATCHUP、CULT-PASS 等）；击杀修为没有，发空串
+      budget_id: {kind: string}
+      catchup_multiplier: {kind: int, optional: true}
+      pass_active: {kind: bool, optional: true}
+      pass_multiplier: {kind: int, optional: true}
+      offline_daily_total: {kind: int, optional: true}
+      offline_daily_cap: {kind: int, optional: true}
+      daily_budget: {kind: int, optional: true}
+
   # ---- 资产：补偿退还失败（ISS-277②，总指挥裁决 2026-12-09）----
   # 06_data/03 目录里没有这个事件，按 §1 命名与 §11 审计事件的写法登记：归营符位置事务失败后的退还
   # 并不进、也没有空格（BAG_FULL）时，拒绝结果存好之后发一条，供客服补发。重放不再发。

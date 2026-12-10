@@ -124,7 +124,7 @@ func checkMerge(s, d Item, amount, limit int64) error {
 		}
 	}
 	switch {
-	case s.Place.OwnerChar != d.Place.OwnerChar || s.Place.OwnerAccount != d.Place.OwnerAccount:
+	case (s.Place.OwnerChar != d.Place.OwnerChar || s.Place.OwnerAccount != d.Place.OwnerAccount) && !ownerlessGround(s.Place):
 		return fmt.Errorf("%w: stacks of different owners", ErrStackMismatch)
 	case limit <= 0:
 		return fmt.Errorf("%w: stack limit %d", ErrBadInput, limit)
@@ -134,6 +134,14 @@ func checkMerge(s, d Item, amount, limit int64) error {
 		return fmt.Errorf("%w: %d + %d > %d", ErrStackLimit, d.Amount, amount, limit)
 	}
 	return nil
+}
+
+// ownerlessGround is a ground drop nobody owns yet: picking it up may merge
+// it into the picker's stack, which gives it the picker as owner like a
+// ground → bag move does (ISS-293, 总指挥 2026-12-10: pickup into an
+// existing stack is Merge, not MergeIn).
+func ownerlessGround(p Place) bool {
+	return p.Location == LocGround && p.OwnerChar == 0 && p.OwnerAccount == 0
 }
 
 func applyMerge(ctx context.Context, st Store, op *Op, s, d Item, amount int64) (Item, Item, error) {

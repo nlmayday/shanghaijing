@@ -38,15 +38,26 @@ func (m mapLandings) Landing(mapID, spawnID string) (int32, int32, bool) {
 // registerTransport adds the TELEPORT asset command (P2-B12).
 func registerTransport(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator,
 	events telemetry.Emitter) error {
-	cur, err := wallet.CurrenciesFromRows(p.snap.ActiveRows(currenciesTable))
+	ledger, _, err := newLedger(p, pool, clk, ids, events)
 	if err != nil {
 		return err
 	}
 	tests := accountdb.New(pool)
-	ledger, err := wallet.NewLedger(wallet.Deps{Store: walletdb.New(pool), Clock: clk, IDs: ids, Currencies: cur,
-		TestAccounts: tests, Events: events})
-	if err != nil {
-		return err
-	}
 	return transport.Register(reg, transport.Deps{Routes: p.transport, Landings: p.landings, Ledger: ledger, Tests: tests})
+}
+
+// newLedger is the wallet ledger on eco/currencies (shared by TELEPORT and
+// the kill settlement).
+func newLedger(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator,
+	events telemetry.Emitter) (*wallet.Ledger, wallet.Currencies, error) {
+	cur, err := wallet.CurrenciesFromRows(p.snap.ActiveRows(currenciesTable))
+	if err != nil {
+		return nil, wallet.Currencies{}, err
+	}
+	ledger, err := wallet.NewLedger(wallet.Deps{Store: walletdb.New(pool), Clock: clk, IDs: ids, Currencies: cur,
+		TestAccounts: accountdb.New(pool), Events: events})
+	if err != nil {
+		return nil, wallet.Currencies{}, err
+	}
+	return ledger, cur, nil
 }
