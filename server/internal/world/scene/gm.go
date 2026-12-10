@@ -147,7 +147,8 @@ func (s *Scene) endGMState(t zone.Tick, session string) {
 	}
 }
 
-// gmMarked reports whether e carries GM debug state (test mark).
+// gmMarked reports whether e's records carry the test mark: GM debug state,
+// or a test account's player (P2-B17, DEC-2026-151①).
 func gmMarked(e *entity.Entity) bool {
-	return e != nil && (e.GMDebug != "" || e.Skills.Debug.Open())
+	return e != nil && (e.GMDebug != "" || e.Skills.Debug.Open() || e.Profile.TestAccount)
 }

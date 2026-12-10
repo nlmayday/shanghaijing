@@ -98,17 +98,23 @@ func (c *conn) join(ctx context.Context, env *pb.Envelope, ci ConnInfo) (port.Jo
 	if err == nil && (ch.AccountID != ci.AccountID || ch.Lifecycle != account.LifecycleActive) {
 		err = account.ErrNotFound
 	}
+	// The account-level test mark (P2-B17): a missing account is refused like
+	// a missing character, never let in as a formal one.
+	isTest := false
+	if err == nil {
+		isTest, err = c.g.d.TestAccounts.IsTestAccount(ctx, ch.AccountID)
+	}
 	if err != nil {
 		if errors.Is(err, account.ErrNotFound) {
 			return port.JoinResult{}, pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND
 		}
-		c.g.log.Warn(ctx, "enter world: character read failed", append(c.attrs(), slog.String("error", err.Error()))...)
+		c.g.log.Warn(ctx, "enter world: character or test mark read failed", append(c.attrs(), slog.String("error", err.Error()))...)
 		return port.JoinResult{}, pb.ErrorCode_ERROR_CODE_UNAVAILABLE
 	}
 	res, err := c.g.d.Sessions.Join(ctx, port.JoinRequest{Character: port.CharacterID(ci.CharacterID),
 		Conn: port.ConnID(ci.ConnID), SessionVersion: ci.SessionVersion, RequestID: env.GetRequestId(),
 		Profile: port.Profile{Account: port.AccountID(ch.AccountID), Name: ch.DisplayName, ClassID: ch.ClassID,
-			AppearanceID: ch.Appearance["preset_id"]}})
+			AppearanceID: ch.Appearance["preset_id"], IsTest: isTest}})
 	if err != nil {
 		c.g.log.Info(ctx, "enter world: join refused", append(c.attrs(), slog.String("error", err.Error()))...)
 		return port.JoinResult{}, port.CodeOf(err)

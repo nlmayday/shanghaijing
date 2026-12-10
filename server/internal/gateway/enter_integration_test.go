@@ -159,7 +159,7 @@ func TestEnterWorldOnDevStores(t *testing.T) {
 	g, err := New(Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: 2 * time.Second,
 		CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat, NodeID: "node-1"},
 		Deps{Tickets: tickets, Router: newFakeRouter(), Sessions: devWorld(t, saves, &laterDownlink{g: &gw}), Leases: leases, Characters: db,
-			Telemetry: telemetry.Nop{}, Clock: clock.NewFake(at), Log: log.New(io.Discard, slog.LevelError)})
+			TestAccounts: db, Telemetry: telemetry.Nop{}, Clock: clock.NewFake(at), Log: log.New(io.Discard, slog.LevelError)})
 	if err != nil {
 		t.Fatal(err)
 	}

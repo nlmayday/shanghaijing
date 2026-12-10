@@ -89,7 +89,7 @@ func (s *Service) emitCompensatedTrip(rb port.Relocation, r scene.ExitRequest) {
 	}
 	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventTripCompleted, Class: telemetry.ClassDomain,
 		OccurredUnixMs: s.deps.Clock.Now().UnixMilli(), Character: int64(r.Character), RequestID: rb.RequestID,
-		Fields: []telemetry.Field{telemetry.String("route_id", r.Exit.ID), telemetry.String("from_map", string(rb.From)),
+		TestMarked: s.testCharacter(r.Character), Fields: []telemetry.Field{telemetry.String("route_id", r.Exit.ID), telemetry.String("from_map", string(rb.From)),
 			telemetry.String("to_map", string(rb.To)), telemetry.Int("fee", 0), telemetry.String("risk_id", r.Risk),
 			telemetry.String("request_id", rb.RequestID), telemetry.Bool("compensated", true)}})
 }
@@ -135,7 +135,7 @@ func (s *Service) strand(ctx context.Context, src *instance, r scene.ExitRequest
 		if _, err := onLoop(ctx, src.z, func(t zone.Tick) bool {
 			_, left := src.sc.Leave(t, c, "", true)
 			if left {
-				s.emitEnded(t, c, p.joinedAt, port.LeaveDisconnect)
+				s.emitEnded(t, c, p, port.LeaveDisconnect)
 			}
 			return left
 		}); err != nil {

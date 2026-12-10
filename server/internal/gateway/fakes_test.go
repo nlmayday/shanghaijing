@@ -163,6 +163,6 @@ func fieldOf(ev telemetry.Event, key string) (telemetry.Field, bool) {
 func quietDeps() Deps {
 	calls := &callLog{}
 	return Deps{Tickets: &fakeTickets{}, Router: newFakeRouter(), Sessions: &fakeSessions{},
-		Leases: &fakeLeases{log: calls, holders: map[int64]string{}}, Characters: &fakeCharacters{log: calls}, Telemetry: telemetry.Nop{},
+		Leases: &fakeLeases{log: calls, holders: map[int64]string{}}, Characters: &fakeCharacters{log: calls}, TestAccounts: &fakeTestAccounts{}, Telemetry: telemetry.Nop{},
 		Clock: clock.System{}, Log: log.New(io.Discard, slog.LevelError)}
 }

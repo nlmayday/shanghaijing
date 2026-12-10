@@ -105,7 +105,7 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 		return port.JoinResult{}, err
 	}
 	s.mu.Lock()
-	s.present[req.Character] = &presence{in: in, entity: o.j.Entity.ID, joinedAt: o.at}
+	s.present[req.Character] = &presence{in: in, entity: o.j.Entity.ID, joinedAt: o.at, test: req.Profile.IsTest}
 	s.mu.Unlock()
 	s.bindCharacter(req.Character, in.z)
 	return port.JoinResult{Instance: in.id, Snapshot: o.j.Snapshot}, nil
@@ -125,7 +125,8 @@ func (r *Runtime) arrival(req port.JoinRequest, mapID port.MapID, saved port.Cha
 		return scene.Arrival{}, err
 	}
 	a := scene.Arrival{Character: req.Character, Conn: req.Conn,
-		Profile: entity.Profile{Name: req.Profile.Name, ClassID: req.Profile.ClassID, Appearance: req.Profile.AppearanceID},
+		Profile: entity.Profile{Name: req.Profile.Name, ClassID: req.Profile.ClassID, Appearance: req.Profile.AppearanceID,
+			TestAccount: req.Profile.IsTest},
 		Loadout: entity.Loadout{Class: class, Manual: manual, Node: r.node, Basic: r.book.Basic(class)},
 		Realm:   attrs.Realm{Params: r.bundle.Realm.Params, Node: r.node, Class: class, Base: r.base},
 		Anchors: an,
@@ -146,7 +147,7 @@ func (r *Runtime) arrival(req port.JoinRequest, mapID port.MapID, saved port.Cha
 func (s *Service) emitEntered(t zone.Tick, req port.JoinRequest, mapID port.MapID, spawnID string) {
 	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventSessionEntered, Class: telemetry.ClassDomain,
 		OccurredUnixMs: int64(t.At), ServerTick: t.Seq, Character: int64(req.Character), Account: int64(req.Profile.Account),
-		RequestID: req.RequestID, Fields: []telemetry.Field{telemetry.String("map_id", string(mapID)),
+		RequestID: req.RequestID, TestMarked: req.Profile.IsTest, Fields: []telemetry.Field{telemetry.String("map_id", string(mapID)),
 			telemetry.String("spawn_id", spawnID), telemetry.Int("queue_ms", 0)}})
 }
 
@@ -184,7 +185,7 @@ func (s *Service) leave(ctx context.Context, c port.CharacterID, conn port.ConnI
 		in.rec.add(t, recInput{Op: opLeave, Character: int64(c), Conn: string(conn), Force: force})
 		st, ok := in.sc.Leave(t, c, conn, force)
 		if ok {
-			s.emitEnded(t, c, p.joinedAt, r)
+			s.emitEnded(t, c, p, r)
 		}
 		return out{st, ok}
 	})
@@ -211,14 +212,14 @@ var exitReasons = map[port.LeaveReason]string{
 
 // emitEnded sends world.session.ended. P1 has no activity sampling, so the
 // effective time is the whole session.
-func (s *Service) emitEnded(t zone.Tick, c port.CharacterID, joinedAt int64, r port.LeaveReason) {
+func (s *Service) emitEnded(t zone.Tick, c port.CharacterID, p *presence, r port.LeaveReason) {
 	reason, ok := exitReasons[r]
 	if !ok {
 		reason = "UNSPECIFIED"
 	}
-	dur := max(int64(t.At)-joinedAt, 0) / 1000
+	dur := max(int64(t.At)-p.joinedAt, 0) / 1000
 	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventSessionEnded, Class: telemetry.ClassDomain,
-		OccurredUnixMs: int64(t.At), ServerTick: t.Seq, Character: int64(c),
+		OccurredUnixMs: int64(t.At), ServerTick: t.Seq, Character: int64(c), TestMarked: p.test,
 		Fields: []telemetry.Field{telemetry.Int("duration_s", dur), telemetry.Int("effective_s", dur),
 			telemetry.String("exit_reason", reason)}})
 }

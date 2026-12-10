@@ -155,6 +155,10 @@ type Profile struct {
 	// NPCID is an NPC's npc_definition.npc_id (EntityAppearance.npc_id);
 	// empty for other entities.
 	NPCID string
+	// TestAccount is a player's account-level test mark (port.Profile.IsTest,
+	// P2-B17); not shown to others, it test-marks the player's telemetry and
+	// travels with the profile across map changes.
+	TestAccount bool
 }
 
 // Entity is one entity of a map.

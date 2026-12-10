@@ -384,7 +384,8 @@ func (s *Scene) emitTelemetry(t zone.Tick, e *entity.Entity, name string, fields
 
 func (s *Scene) emitTelemetryMarked(t zone.Tick, e *entity.Entity, marked bool, name string, fields ...telemetry.Field) {
 	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: name, Class: telemetry.ClassTelemetry, OccurredUnixMs: int64(t.At),
-		ServerTick: t.Seq, Character: int64(e.Character), TestMarked: marked || s.cfg.TestRange, Fields: fields})
+		ServerTick: t.Seq, Character: int64(e.Character),
+		TestMarked: marked || s.cfg.TestRange || e.Profile.TestAccount, Fields: fields})
 }
 
 // lockSync tells each player its move locks when they changed since the

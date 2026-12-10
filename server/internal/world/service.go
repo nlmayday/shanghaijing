@@ -107,6 +107,18 @@ type presence struct {
 	// ret is where a character inside a test range returns to (P1-A19);
 	// nil outside ranges. Guarded by Service.mu.
 	ret *returnPoint
+	// test is the account-level test mark of the join (port.Profile.IsTest,
+	// P2-B17): the character's service-level events are test-marked.
+	test bool
+}
+
+// testCharacter reports whether c is present with the account test mark;
+// false once c left the world.
+func (s *Service) testCharacter(c port.CharacterID) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.present[c]
+	return ok && p.test
 }
 
 // route is where Deliver sends a character's commands; rng (test ranges)

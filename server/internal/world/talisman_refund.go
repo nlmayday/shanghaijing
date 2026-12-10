@@ -118,7 +118,7 @@ const (
 func (s *Service) auditUnresolvedRefund(q scene.TalismanRefund) {
 	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventRefundFailed, Class: telemetry.ClassAudit,
 		OccurredUnixMs: s.deps.Clock.Now().UnixMilli(), Character: int64(q.Character),
-		RootEventID: refundCompensationPrefix + q.UseRequestID,
+		TestMarked: s.testCharacter(q.Character), RootEventID: refundCompensationPrefix + q.UseRequestID,
 		Fields: []telemetry.Field{telemetry.Int("character_id", int64(q.Character)),
 			telemetry.String("use_request_id", q.UseRequestID),
 			telemetry.String("reason", strings.TrimPrefix(q.Reason.String(), refundReasonPrefix)),

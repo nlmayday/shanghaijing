@@ -167,7 +167,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	a.tracked = newTrackedSessions(a.world)
 	if a.gateway, err = gateway.New(a.gatewayConfig(), gateway.Deps{Tickets: a.account, Router: a.world,
-		Sessions: a.tracked, Leases: rs, Characters: db, Telemetry: a.sink, Clock: a.clk, Log: a.log}); err != nil {
+		Sessions: a.tracked, Leases: rs, Characters: db, TestAccounts: db, Telemetry: a.sink, Clock: a.clk, Log: a.log}); err != nil {
 		return err
 	}
 	dl.set(a.gateway)

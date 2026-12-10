@@ -77,6 +77,7 @@ type fixture struct {
 	calls      *callLog
 	leases     *fakeLeases
 	characters *fakeCharacters
+	tests      *fakeTestAccounts
 	clk        *clock.Fake // frozen unless a test advances it: buckets refill only on Advance
 }
 
@@ -103,7 +104,8 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 	calls := &callLog{}
 	f := &fixture{logs: &syncBuf{}, router: newFakeRouter(), sessions: &fakeSessions{log: calls}, events: &fakeEmitter{},
 		clk: clock.NewFake(time.Date(2026, 11, 30, 8, 0, 0, 0, time.UTC)), calls: calls,
-		leases: &fakeLeases{log: calls, holders: map[int64]string{}}, characters: &fakeCharacters{log: calls}}
+		leases: &fakeLeases{log: calls, holders: map[int64]string{}}, characters: &fakeCharacters{log: calls},
+		tests: &fakeTestAccounts{}}
 	cfg := Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 8, WriteTimeout: 2 * time.Second,
 		ServerBuild: "srv-1", ConfigHash: "cfg-1", CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat,
 		NodeID: "node-1"}
@@ -111,7 +113,7 @@ func newTunedFixture(t *testing.T, tune func(*Config)) *fixture {
 		tune(&cfg)
 	}
 	g, err := New(cfg, Deps{Tickets: tickets, Router: f.router, Sessions: f.sessions, Leases: f.leases,
-		Characters: f.characters, Telemetry: f.events, Clock: f.clk,
+		Characters: f.characters, TestAccounts: f.tests, Telemetry: f.events, Clock: f.clk,
 		Log: log.New(f.logs, slog.LevelDebug)})
 	if err != nil {
 		t.Fatal(err)
