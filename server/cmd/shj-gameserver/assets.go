@@ -42,6 +42,9 @@ type assetKernel struct {
 	// backfill and decorate are shared with the GM test grant (P2-S06).
 	backfill *assetinit.Backfill
 	decorate func(*pb.AssetViewSync)
+	// loot is the kill settlement and ground drops (P2-B06): the world's
+	// port.KillSettler and port.GroundLoot once the loop takes them (P2-A12a).
+	loot lootPort
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -60,8 +63,14 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}
+	if err := registerLoot(k.registry, p); err != nil {
+		return nil, err
+	}
 	if k.exec, err = tx.NewExecutor(tx.Deps{Store: k.store, Registry: k.registry, Clock: clk, IDs: ids,
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
+		return nil, err
+	}
+	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger); err != nil {
 		return nil, err
 	}
 	if k.cleaner, err = tx.NewCleaner(k.store, clk, p.assetTx.CleanupBatch, p.assetTx.CleanupInterval, sl); err != nil {

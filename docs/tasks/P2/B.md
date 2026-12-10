@@ -138,25 +138,26 @@
       - 埋点 `asset.instance.locked` / `asset.instance.unlocked`（BUSINESS，ISS-265）登记进 `telemetry/events.yaml`：instance_id、location、quantity、request_id、state_version（去重用的状态版本），unlocked 另带 unlock_cooldown_until（Unix 毫秒）。重复锁定不发。`asset.instance.created/moved/destroyed` 还没登记进 events.yaml，落盘时会被拒，另需补。
     - “背包满时入包被拒”现在覆盖拆分；取出、卸下、购买、拾取随 B08、B07、B10、B06 各自接入。任务物进任务容器随拾取与任务发放（B06、B13）接入。
 
-- [ ] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
-  - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
+- [x] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
+  - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径。拾取路径已由 ISS-293（总指挥 2026-12-10）改为 `instance.Merge`、不发 `merged_in`（产出在结算时按 created 计）
   - 依据：`02_requirements/10`§8 第 10 步、§13.2、§13.3；`05_technology/02`§5；`02_requirements/07`§15；`02_requirements/00`§3 表下说明；`06_data/03`§5、§7 的 `progress.cultivation.changed`；FR-LOOT-001、FR-LOOT-002、FR-LOOT-003、FR-ASSET-003
   - 测试先行：
-    - [ ] 提交一份击杀结算计划：一个事务里创建全部实例（位置为地面，带归属与到期时间）、写各获得者的灵石分录与修为分录、写掉落审计
-    - [ ] 同一死亡事件重复提交 100 次：只入账一次，返回同一结果（CORE-003 的“只有一次死亡结算”）
-    - [ ] 计划里实例字段不合法（模板不存在、品阶越出来源允许范围、缺来源）：整份计划被拒，什么都不写
-    - [ ] 每个实例的来源类型、来源地图、来源事件、原始所有者、规则版本、随机分支可查（CORE-003 的“可追溯”）
-    - [ ] 自然掉落的来源分类是 `NATURAL`；装备生成时计提的出售负债随实例记录
-    - [ ] 拾取：实例从地面到背包，所有者写入；两人并发拾取同一实例只有一人成功（ITEM-001）
-    - [ ] 拾取重试返回“已拾取”与所有者摘要，不泄露其他信息
-    - [ ] 背包满：拾取被拒，实例仍在地面
-    - [ ] 到期销毁与拾取并发：只成功一个分支
-    - [ ] 事务中途失败：实例、分录、审计都不存在
+    - [x] 提交一份击杀结算计划：一个事务里创建全部实例（位置为地面，带归属与到期时间）、写各获得者的灵石分录与修为分录、写掉落审计
+    - [x] 同一死亡事件重复提交 100 次：只入账一次，返回同一结果（CORE-003 的“只有一次死亡结算”）
+    - [x] 计划里实例字段不合法（模板不存在、品阶越出来源允许范围、缺来源）：整份计划被拒，什么都不写
+    - [x] 每个实例的来源类型、来源地图、来源事件、原始所有者、规则版本、随机分支可查（CORE-003 的“可追溯”）
+    - [x] 自然掉落的来源分类是 `NATURAL`；装备生成时计提的出售负债随实例记录
+    - [x] 拾取：实例从地面到背包，所有者写入；两人并发拾取同一实例只有一人成功（ITEM-001）
+    - [x] 拾取重试返回“已拾取”与所有者摘要，不泄露其他信息
+    - [x] 背包满：拾取被拒，实例仍在地面
+    - [x] 到期销毁与拾取并发：只成功一个分支
+    - [x] 事务中途失败：实例、分录、审计都不存在
   - 实现：
-    - [ ] 迁移：击杀结算、掉落审计、地面掉落状态
-    - [ ] `asset/loot`：结算提交、拾取、到期销毁三个处理函数；击杀类任务进度的挂接点（P2-B13 使用）
-    - [ ] 发 `loot.instance.picked`、`progress.cultivation.changed`
+    - [x] 迁移：击杀结算、掉落审计、地面掉落状态
+    - [x] `asset/loot`：结算提交、拾取、到期销毁三个处理函数；击杀类任务进度的挂接点（P2-B13 使用）
+    - [x] 发 `loot.instance.picked`、`progress.cultivation.changed`
   - 完成标准：CORE-003、ITEM-001 通过；审计表能按死亡事件 ID 还原整次抽取路径
+  - 合入说明（2026-12-10，COMMIT_PENDING）：迁移 00027–00031（`ground_drops`、`kill_loot_audit`、提前落地的 `character_progress` 与 `cultivation_entries`、`equipment_instances.vendor_liability`），与草案的差别见 `persist/README.md`§8.10.1、§8.10.3–§8.10.6 与本阶段合同变更表。`asset/loot`：`SettleKill`（按死亡事件幂等，哈希不同置 `PlanMismatch` 保留第一份；事务前结构、哈希、来源、配置校验）、`Pickup`（服务端构造的 PICKUP 资产命令，子键 = 掉落 ID）、`Expire`、`LiveDrops`；SQL 在 `persist/lootdb`。`cmd/shj-gameserver` 装配 `lootPort`（实现 `port.KillSettler`、`port.GroundLoot`），`world.Deps` 接入由 P2-A12a 做。币种按 `eco/currencies` 的 `id`（`spirit_stone`）。连库测试在 `asset/loot`（18 条）与 `persist`（4 条约束测试）。本任务不推进境界节点（P2-B09），实例按账号的测试标记等 A13 之后（ISS-285）
 
 - [ ] **P2-B07 穿戴、卸下与装备属性快照**（M；依赖 P2-B05）
   - 依据：`02_requirements/07`§2、§3、§6；`02_requirements/21`§1、§3；`02_requirements/05`§3.1；`06_data/03`§5 的 `asset.instance.equipped`；FR-EQP-001、FR-EQP-002；`docs/architecture/combat-and-items.md`§3、§4
