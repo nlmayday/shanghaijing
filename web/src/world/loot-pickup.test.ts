@@ -28,6 +28,7 @@ function rig() {
   const sent: { payload: KnownPayload; requestId: string | undefined }[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
   let changes = 0;
+  const settled: [string, boolean][] = [];
   let now = 1000;
   const drops = [drop("a", "青锋剑"), drop("b", "灵草"), drop("c", "铁矿")];
   const pickup = createLootPickup({
@@ -43,9 +44,10 @@ function rig() {
     now: () => now,
     noticeMs: 3000,
     onChange: () => (changes += 1),
+    onSettled: (requestId, ok) => settled.push([requestId, ok]),
   });
   const deliver = (m: DownlinkMessage): void => listeners.forEach((l) => l(m));
-  return { pickup, sent, deliver, listeners, changes: () => changes, advance: (ms: number) => (now += ms) };
+  return { pickup, sent, deliver, listeners, changes: () => changes, settled, advance: (ms: number) => (now += ms) };
 }
 
 const item = (dropId: string, result: AssetResult, errorCode = ErrorCode.UNSPECIFIED) => ({ dropId, result, errorCode });
@@ -128,6 +130,22 @@ describe("拾取（P2-C13）", () => {
     r.deliver(errorMsg("r1"));
     expect([...r.pickup.pending()]).toEqual(["b"]);
     expect(r.pickup.notices()).toEqual([]);
+  });
+
+  it("发出时返回 request_id，全部在途不发时返回 null；结果回来报全部成功与否（自动拾取据此退避）", () => {
+    const r = rig();
+    expect(r.pickup.pick(["a", "b"], "r1")).toBe("r1");
+    expect(r.pickup.pick(["a"])).toBeNull();
+    r.pickup.pick(["c"], "r2");
+    r.pickup.pick(["c2"], "r3");
+    r.deliver(resultMsg("r1", [item("a", AssetResult.SUCCESS), item("b", AssetResult.SUCCESS)]));
+    r.deliver(resultMsg("r2", [item("c", AssetResult.REJECTED, ErrorCode.LOOT_OUT_OF_RANGE)]));
+    r.deliver(errorMsg("r3"));
+    expect(r.settled).toEqual([
+      ["r1", true],
+      ["r2", false],
+      ["r3", false],
+    ]);
   });
 
   it("释放后不再收下行", () => {

@@ -32,6 +32,7 @@ export interface WorldLoot {
 }
 
 export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
+  let onSettled: (requestId: string, ok: boolean) => void = () => undefined;
   const pickup = createLootPickup({
     send: deps.sendIntent,
     subscribeDownlink: deps.subscribeDownlink,
@@ -39,16 +40,19 @@ export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
     now: deps.now,
     noticeMs: lootConfig.noticeMs,
     onChange: () => undefined,
+    onSettled: (requestId, ok) => onSettled(requestId, ok),
   });
   const hud = createLootHud({
     read: deps.read,
     self: deps.self,
     now: deps.now,
     nearbyM: lootConfig.nearbyM,
+    auto: lootConfig.auto,
     bagFull: () => bagFullOf(containerOf(deps.assets.get().assets, ContainerKind.BAG)),
     autoRules: () => autoPickOf(deps.settings()),
     pickup,
   });
+  onSettled = (requestId, ok) => hud.settled(requestId, ok);
   const timer = setInterval(() => hud.autoTick(), hudConfig.pollMs);
   return {
     source: { read: () => hud.view(), onPick: (id, rq) => hud.onPick(id, rq), onPickAll: (ids, rq) => hud.onPickAll(ids, rq) },

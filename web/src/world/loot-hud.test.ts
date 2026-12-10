@@ -34,15 +34,20 @@ function rig(over: Partial<LootHudDeps> = {}) {
   let bagFull = false;
   let rules: AutoPickRules = { ...ALL_ON, enabled: false };
   const picks: { ids: readonly string[]; requestId: string | undefined }[] = [];
+  let now = NOW;
   const hud = createLootHud({
     read: () => drops,
     self: () => at,
-    now: () => NOW,
+    now: () => now,
     nearbyM: 3,
+    auto: { backoffMs: 1000, backoffMaxMs: 4000, timeoutMs: 5000 },
     bagFull: () => bagFull,
     autoRules: () => rules,
     pickup: {
-      pick: (ids, requestId) => picks.push({ ids, requestId }),
+      pick: (ids, requestId) => {
+        picks.push({ ids, requestId });
+        return requestId ?? `auto${picks.length}`;
+      },
       pending: () => pending,
       notices: () => notices,
     },
@@ -57,6 +62,7 @@ function rig(over: Partial<LootHudDeps> = {}) {
     setNotices: (n: readonly LootNotice[]) => (notices = n),
     setBagFull: (b: boolean) => (bagFull = b),
     setRules: (r: AutoPickRules) => (rules = r),
+    advance: (ms: number) => (now += ms),
   };
 }
 
@@ -132,6 +138,8 @@ describe("自动拾取：按设置挑附近能拾取的掉落发意图，仍由�
     const r = rig();
     r.setRules(ALL_ON);
     r.hud.autoTick();
+    r.hud.settled("auto1", false);
+    r.advance(1000);
     r.hud.autoTick();
     expect(r.picks).toHaveLength(1);
     r.moveTo({ x: 20, y: 20 });
@@ -149,5 +157,71 @@ describe("背包满：取资产视图里背包容器的格数", () => {
     expect(bagFullOf({ capacity: 2, slots: slots(1) })).toBe(false);
     expect(bagFullOf({ capacity: 0, slots: [] })).toBe(false);
     expect(bagFullOf(null)).toBe(false);
+  });
+});
+
+describe("自动拾取限流：同一时间只有一单在途，被拒后退避", () => {
+  it("在途时不再发新的；结果回来（成功）后下一次照常发", () => {
+    const r = rig();
+    r.setRules(ALL_ON);
+    r.hud.autoTick();
+    r.setDrops([loot("near", 1, 1), loot("new", 1, 0)]);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(1);
+    r.hud.settled("auto1", true);
+    r.hud.autoTick();
+    expect(r.picks.map((p) => p.ids)).toEqual([["near"], ["new"]]);
+  });
+  it("被拒后按退避时间等，连续被拒翻倍到上限，成功后复位", () => {
+    const r = rig();
+    r.setRules(ALL_ON);
+    const fresh = (id: string) => r.setDrops([loot(id, 1, 0)]);
+    fresh("d1");
+    r.hud.autoTick();
+    r.hud.settled("auto1", false);
+    fresh("d2");
+    r.advance(999);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(1);
+    r.advance(1);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(2);
+    r.hud.settled("auto2", false);
+    fresh("d3");
+    r.advance(1999);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(2);
+    r.advance(1);
+    r.hud.autoTick();
+    r.hud.settled("auto3", false);
+    r.hud.settled("auto3", false);
+    fresh("d4");
+    r.advance(4000);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(4);
+    r.hud.settled("auto4", true);
+    fresh("d5");
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(5);
+  });
+  it("手动单取、全取的结果不影响自动拾取的在途与退避", () => {
+    const r = rig();
+    r.setRules(ALL_ON);
+    r.hud.onPick("far", "rq1");
+    r.hud.settled("rq1", false);
+    r.hud.autoTick();
+    expect(r.picks.map((p) => p.ids)).toEqual([["far"], ["near"]]);
+  });
+  it("在途过久没有结果：放开并按被拒退避", () => {
+    const r = rig();
+    r.setRules(ALL_ON);
+    r.hud.autoTick();
+    r.setDrops([loot("near", 1, 1), loot("new", 1, 0)]);
+    r.advance(5000);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(1);
+    r.advance(1000);
+    r.hud.autoTick();
+    expect(r.picks.map((p) => p.ids)).toEqual([["near"], ["new"]]);
   });
 });

@@ -1,6 +1,11 @@
 {
-  "note": "拾取列表表现参数（P2-C13），非玩法数值。urgentWarnMs：高价值归属物到期前强提示提前量的兜底值，取 02_requirements/15 §6.4 的“到期前 30 秒”；服务端逐件下发 expiry_warning_lead_ms 时用下发值。nearbyM：拾取列表与自动拾取只看自己周围多少米内的掉落（表现半径，不是拾取规则，拾取距离由服务端判定，ISS-215；服务端给出拾取半径后改用它）。noticeMs：拾取结果提示（已被拾取、失败原因）的停留时间",
+  "note": "拾取列表表现参数（P2-C13），非玩法数值。urgentWarnMs：高价值归属物到期前强提示提前量的兜底值，取 02_requirements/15 §6.4 的“到期前 30 秒”；服务端逐件下发 expiry_warning_lead_ms 时用下发值。nearbyM：拾取列表与自动拾取只看自己周围多少米内的掉落（过渡用的表现半径，不是拾取规则，拾取距离由服务端判定，ISS-215；服务端下发拾取距离后直接用下发值，这里只做没下发时的兜底，且不能大于服务端的拾取距离，总指挥 2026-12-10）。noticeMs：拾取结果提示（已被拾取、失败原因）的停留时间。auto：自动拾取同一时间只有一单在途；被拒后退避 backoffMs，连续被拒翻倍到 backoffMaxMs，成功复位；在途超过 timeoutMs 没结果按被拒处理（总指挥 2026-12-10）",
   "urgentWarnMs": 30000,
   "nearbyM": 3,
-  "noticeMs": 4000
+  "noticeMs": 4000,
+  "auto": {
+    "backoffMs": 1000,
+    "backoffMaxMs": 8000,
+    "timeoutMs": 5000
+  }
 }
