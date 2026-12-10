@@ -15,7 +15,7 @@ defaults:
   tags: []
   change_id: CHG-P1-D03
 # P2-B12（ISS-280①）：region_realm 必填，依 24§6.1 五个营地传送费（ceil(50×r)：50/71/100/142/200）依次取炼气至化神，
-# 与 world/caves 各区洞天的 region_realm 一致。正式数据归 D 线复核（D.md 他方请求）。
+# 与 world/caves 各区洞天的 region_realm 一致。总指挥已确认（2026-12-09）。
 rows:
 - {id: qingqiu, display_name_key: loc.world.region.qingqiu, region_realm: lianqi}
 - {id: heishui, display_name_key: loc.world.region.heishui, region_realm: zhuji}
