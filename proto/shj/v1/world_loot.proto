@@ -30,6 +30,8 @@ enum DropKind {
   DROP_KIND_MATERIAL = 2;
   DROP_KIND_CONSUMABLE = 3;
   DROP_KIND_QUEST_ITEM = 4;
+  // 兽魂掉落；自动拾取按品类过滤时兽魂单独一类（ISS-283）。
+  DROP_KIND_SOUL = 5;
 }
 
 // 归属者种类。
