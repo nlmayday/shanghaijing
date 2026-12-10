@@ -42,13 +42,15 @@ export function beamHeightPx(quality: QualityId): number {
 export function lootLabelOf(drop: LootDrop, nowMs: number, urgentWarnMs: number): LootLabel {
   const protect = drop.protectUntilMs === null ? 0 : secondsLeft(drop.protectUntilMs, nowMs);
   const left = drop.expiresAtMs - nowMs;
+  // 与 loot-model.isUrgent 同一口径：提前量按服务端逐件下发的值，没给时用配置。
+  const lead = drop.warnLeadMs !== undefined && drop.warnLeadMs > 0 ? drop.warnLeadMs : urgentWarnMs;
   return {
     name: drop.name,
     quality: drop.quality,
     owner: drop.owner,
     protectLeftS: protect > 0 ? protect : null,
     totalLeftS: secondsLeft(drop.expiresAtMs, nowMs),
-    urgent: drop.owner === "self" && drop.highValue && left > 0 && left <= urgentWarnMs,
+    urgent: drop.owner === "self" && drop.highValue && left > 0 && left <= lead,
   };
 }
 

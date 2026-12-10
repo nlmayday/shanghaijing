@@ -1,0 +1,65 @@
+// 游戏页的拾取接线（P2-C13）：拾取控制（108 与逐件结果）、附近掉落给 HUD 拾取列表、自动拾取按 HUD 轮询间隔试一次、
+// 点地上掉落。只在真实连接里建（模拟源没有资产会话与拾取结果）。
+import { autoPickOf, type SettingValues } from "../app/panels/settings/settings-model";
+import type { LootSource } from "../app/panels/loot/ConnectedLootList";
+import lootConfig from "../app/panels/loot/loot-config.json";
+import hudConfig from "../app/panels/hud/hud-config.json";
+import { ContainerKind } from "../gen/shj/v1/asset_types_pb";
+import type { DownlinkMessage } from "../net";
+import type { KnownPayload } from "../net/codec";
+import type { AssetSession } from "../state/asset";
+import { containerOf } from "../state/asset/view";
+import { bagFullOf, createLootHud } from "./loot-hud";
+import { createLootPickup } from "./loot-pickup";
+import type { GroundLoot } from "./scene/loot-labels";
+
+export interface WorldLootDeps {
+  readonly sendIntent: (payload: KnownPayload, requestId?: string) => string;
+  readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
+  readonly read: () => readonly GroundLoot[];
+  readonly self: () => { readonly x: number; readonly y: number } | null;
+  readonly now: () => number;
+  readonly assets: Pick<AssetSession, "get">;
+  /** 账号设置（自动拾取规则）。 */
+  readonly settings: () => SettingValues;
+}
+
+export interface WorldLoot {
+  readonly source: LootSource;
+  /** 点到地上的一件掉落：在列表半径内就发拾取并返回 true；远的返回 false（照常走过去）。 */
+  click(dropId: string): boolean;
+  dispose(): void;
+}
+
+export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
+  const pickup = createLootPickup({
+    send: deps.sendIntent,
+    subscribeDownlink: deps.subscribeDownlink,
+    drops: deps.read,
+    now: deps.now,
+    noticeMs: lootConfig.noticeMs,
+    onChange: () => undefined,
+  });
+  const hud = createLootHud({
+    read: deps.read,
+    self: deps.self,
+    now: deps.now,
+    nearbyM: lootConfig.nearbyM,
+    bagFull: () => bagFullOf(containerOf(deps.assets.get().assets, ContainerKind.BAG)),
+    autoRules: () => autoPickOf(deps.settings()),
+    pickup,
+  });
+  const timer = setInterval(() => hud.autoTick(), hudConfig.pollMs);
+  return {
+    source: { read: () => hud.view(), onPick: (id, rq) => hud.onPick(id, rq), onPickAll: (ids, rq) => hud.onPickAll(ids, rq) },
+    click(dropId) {
+      if (!hud.isNear(dropId)) return false;
+      pickup.pick([dropId]);
+      return true;
+    },
+    dispose() {
+      clearInterval(timer);
+      pickup.dispose();
+    },
+  };
+}

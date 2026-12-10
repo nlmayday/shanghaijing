@@ -47,6 +47,10 @@ describe("地面掉落的标签：名称、归属标记、保护剩余、总剩�
     expect(lootLabelOf(drop("a", { owner: "other" }), NOW, WARN)).toMatchObject({ owner: "other", protectLeftS: 15 });
   });
 
+  it("提前量优先按服务端逐件下发的值", () => {
+    expect(lootLabelOf(drop("a", { highValue: true, expiresAtMs: NOW + 50_000, warnLeadMs: 60_000 }), NOW, WARN).urgent).toBe(true);
+  });
+
   it("自己的高价值物到期前 30 秒标为紧急", () => {
     expect(lootLabelOf(drop("a", { highValue: true, expiresAtMs: NOW + 20_000 }), NOW, WARN).urgent).toBe(true);
   });

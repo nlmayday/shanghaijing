@@ -66,6 +66,7 @@ export function groundLootFrom(d: GroundDrop, name: (nameKey: string) => string)
     expiresAtMs: Number(d.expiresAtUnixMs),
     highValue: d.highValue,
     riskSoul: d.riskSoul,
+    ...(d.expiryWarningLeadMs > 0 ? { warnLeadMs: d.expiryWarningLeadMs } : {}),
     xM: (d.position?.xMm ?? 0) / MM_PER_M,
     yM: (d.position?.yMm ?? 0) / MM_PER_M,
   };

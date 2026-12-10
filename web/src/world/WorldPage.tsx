@@ -39,6 +39,8 @@ import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { assetSystemHandlers } from "./asset-windows";
 import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
+import { createWorldLoot, type WorldLoot } from "./loot-wiring";
+import type { LootSource } from "../app/panels/loot/ConnectedLootList";
 import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
 import { createChatFeed, type ChatFeed } from "./chat-source";
 import hudConfig from "../app/panels/hud/hud-config.json";
@@ -96,6 +98,8 @@ interface HudWiring {
   readonly retryNet: () => void;
   /** 聊天框的本地消息（服务端事件整理成的系统与战斗消息）。 */
   readonly chat: ChatFeed;
+  /** 拾取列表（P2-C13）：真实连接里才有。 */
+  readonly loot: LootSource | null;
 }
 
 /** 被顶号或登录失效后回登录页：带“会话已结束”标记，账号入口据此清掉旧会话（P1-C14 第 16 步）。 */
@@ -249,6 +253,7 @@ export default function WorldPage(): ReactElement {
     let chat: ChatFeed | null = null;
     let worldAssets: WorldAssets | null = null;
     let offAssetProbe: (() => void) | null = null;
+    let worldLoot: WorldLoot | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -269,6 +274,7 @@ export default function WorldPage(): ReactElement {
         const active = feed;
         setSimulated(feed.simulated);
         const netNow = source.kind === "net" ? source.handoff.net : null;
+        const groundLoot = groundLootReader(() => active.store.get(), itemName);
         const s = await createWorldSession(host, {
           bake,
           feed,
@@ -281,11 +287,12 @@ export default function WorldPage(): ReactElement {
           latencyMs: () => (netNow?.getState().rttMs ?? 0) / 2,
           // 地面掉落（P2-C13）：到期时刻是服务端时刻，“现在”取同一时基的服务端时钟估计。
           loot: {
-            read: groundLootReader(() => active.store.get(), itemName),
+            read: groundLoot,
             now: () => active.store.serverUnixMs(performance.now()),
             copy: lootWorldCopy,
             palette: readDocumentLootPalette(),
             urgentWarnMs: lootConfig.urgentWarnMs,
+            click: (dropId) => worldLoot?.click(dropId) ?? false,
           },
         });
         if (cancelled) return s.destroy();
@@ -303,8 +310,17 @@ export default function WorldPage(): ReactElement {
           respawnRef.current = respawn;
           worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()));
           setAssets(worldAssets);
+          const wa = worldAssets;
+          worldLoot = createWorldLoot({
+            sendIntent: (p, requestId) => net.sendIntent(p, requestId),
+            subscribeDownlink: (l) => active.subscribeDownlink(l),
+            read: groundLoot,
+            self: () => (active.store.get().self === null ? null : s.position()),
+            now: () => active.store.serverUnixMs(performance.now()),
+            assets: wa.session,
+            settings: () => settings.accountLocal.get(),
+          });
           if (__SHJ_DEV_PAGES__) {
-            const wa = worldAssets;
             void import("./asset-probe").then((m) => {
               if (!cancelled) offAssetProbe = m.attachAssetProbe(net, wa.session, CLIENT_BUILD);
             }, () => undefined);
@@ -335,6 +351,7 @@ export default function WorldPage(): ReactElement {
           read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
+          loot: worldLoot?.source ?? null,
         });
         // 开发构建的模拟源：开场选中最近的一只怪做目标（方案 C 对照截图用；正式连接不走这里）。
         if (__SHJ_DEV_PAGES__ && active.simulated) s.cycleTarget();
@@ -356,6 +373,7 @@ export default function WorldPage(): ReactElement {
       offDisplay?.();
       chat?.dispose();
       offAssetProbe?.();
+      worldLoot?.dispose();
       worldAssets?.dispose();
       setAssets(null);
       respawnRef.current?.dispose();
@@ -437,6 +455,7 @@ export default function WorldPage(): ReactElement {
             onOpenMenu={() => setMenuOpen(true)}
             systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}
             chat={hud.chat}
+            loot={hud.loot}
             questTracker={NO_TRACKED_QUESTS}
             telemetry={telemetry}
             now={() => performance.now()}
