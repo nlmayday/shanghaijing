@@ -64,6 +64,9 @@ type ExitRequest struct {
 	// only rolls the position back and ends the handoff.
 	RequestID string
 	Undo      bool
+	// Risk is a teleport's route risk_id (Exit.ID is its route): the
+	// world's event when it rolls the trip back (ISS-280④).
+	Risk string
 }
 
 // exitAt is the exit whose circle holds p (boundary included), nil

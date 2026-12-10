@@ -77,6 +77,10 @@ type Deps struct {
 	// use committed but whose position transaction failed is given back
 	// through it. nil refunds nothing and only logs the miss.
 	Refunds port.TalismanRefunder
+	// Teleports is the B line's teleport destination list (P2-B12 他方请求
+	// ②): a TeleportDestinationsRequest at a transport NPC is answered
+	// through it, outside the loop. nil answers NOT_IMPLEMENTED.
+	Teleports port.TeleportLister
 }
 
 // instance is one running map loop and its scene.
@@ -183,7 +187,11 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	out := sceneOutputs{telemetry: s.deps.Telemetry, downlink: s.deps.Downlink,
 		snapshots: s.queueSnapshot, combatLog: in.logs.publisher(), behaviors: s.deps.Behaviors, log: s.deps.Log,
 		assets: s.deps.Assets, exitTo: func(r scene.ExitRequest) { go s.handoff(in, r) },
-		recallTo: func(q scene.RecallRequest) { go s.recallCommit(in, q) }}
+		recallTo:       func(q scene.RecallRequest) { go s.recallCommit(in, q) },
+		refundTalisman: func(q scene.TalismanRefund) { go s.refundTalisman(in, q) }}
+	if s.deps.Teleports != nil {
+		out.listTeleports = func(q scene.TeleportListRequest) { go s.listTeleports(in, q) }
+	}
 	if s.deps.Waystones != nil {
 		out.discover = func(d scene.DiscoverRequest) { go s.activate(in, d) }
 	}
@@ -224,6 +232,11 @@ type sceneOutputs struct {
 	// activates a waystone (nil without Deps.Waystones). Neither blocks.
 	recallTo func(scene.RecallRequest)
 	discover func(scene.DiscoverRequest)
+	// refundTalisman refunds a spent 归营符 that did not land (ISS-275①
+	// 补充); listTeleports answers a destination list (nil without
+	// Deps.Teleports). Neither blocks.
+	refundTalisman func(scene.TalismanRefund)
+	listTeleports  func(scene.TeleportListRequest)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
 	"github.com/nlmayday/shanghaijing/server/internal/gateway"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
@@ -154,7 +155,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Waystone activation (P2-A15 他方请求, persist README §8.14).
 		Waystones: landmarkdb.New(st.pool, a.clk),
 		// 归营符 refund when its position fails (ISS-275①).
-		Refunds: a.assets.refunds}); err != nil {
+		Refunds: a.assets.refunds,
+		// Teleport destination list (P2-B12 他方请求②).
+		Teleports: teleportLister{lister: transport.NewLister(a.p.transport, st.pool)}}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

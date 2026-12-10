@@ -76,7 +76,7 @@ func (r *Runtime) bindTeleports(src bind.Source) error {
 		if _, ok := r.maps[from]; !ok {
 			continue // the origin is not run here
 		}
-		d := scene.Destination{Route: rt.ID, Map: port.MapID(rt.Destination), Here: rt.Origin == rt.Destination}
+		d := scene.Destination{Route: rt.ID, Map: port.MapID(rt.Destination), Here: rt.Origin == rt.Destination, Risk: rt.Risk}
 		if dst, ok := r.maps[d.Map]; ok {
 			sp, ok := dst.in.Map.SpawnPoint(rt.Spawn)
 			if !ok {

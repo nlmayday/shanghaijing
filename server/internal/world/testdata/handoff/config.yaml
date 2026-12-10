@@ -24,7 +24,8 @@ world/landmarks:
     discover_radius_m: 2.5, map_reveal: NONE, lore_key: null, reward_id: null, status: active}
 npc/transport:
   - {id: route_city_marsh, origin: test_city, destination: test_marsh, discovery_required: false, cost: "param:none/x",
-    r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: marsh_arrival, status: active}
+    r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: marsh_arrival, risk_id: field,
+    status: active}
   - {id: route_marsh_camp, origin: test_marsh, destination: test_marsh, discovery_required: false, cost: "param:none/x",
     r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: marsh_arrival, status: active}
   - {id: route_city_void, origin: test_city, destination: test_void, discovery_required: false, cost: "param:none/x",

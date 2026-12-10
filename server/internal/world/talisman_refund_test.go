@@ -20,8 +20,9 @@ import (
 // （重新拉背包视图，BAG_FULL 告诉玩家）。
 
 type refundCall struct {
-	c   port.CharacterID
-	use string
+	c      port.CharacterID
+	use    string
+	reason pb.RefundReason
 }
 
 // fakeRefunds records the refunds; answer gives the n-th call's answer
@@ -32,10 +33,11 @@ type fakeRefunds struct {
 	answer func(n int) (*pb.AssetCommandResult, error)
 }
 
-func (f *fakeRefunds) RefundTalisman(_ context.Context, c port.CharacterID, use string) (*pb.AssetCommandResult, error) {
+func (f *fakeRefunds) RefundTalisman(_ context.Context, c port.CharacterID, use string,
+	reason pb.RefundReason) (*pb.AssetCommandResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.calls = append(f.calls, refundCall{c: c, use: use})
+	f.calls = append(f.calls, refundCall{c: c, use: use, reason: reason})
 	if f.answer != nil {
 		return f.answer(len(f.calls))
 	}
@@ -106,8 +108,9 @@ func TestRefusedTalismanPositionRefundsOnce(t *testing.T) {
 	views := len(r.kernel.views)
 	r.kernel.mu.Unlock()
 	r.talismanRecall("tl1")
-	if got := f.list(); len(got) != 1 || got[0] != (refundCall{c: 9, use: "tl1"}) {
-		t.Fatalf("refunds %+v, want one for tl1", got)
+	if got := f.list(); len(got) != 1 ||
+		got[0] != (refundCall{c: 9, use: "tl1", reason: pb.RefundReason_REFUND_REASON_RELOCATE_FAILED}) {
+		t.Fatalf("refunds %+v, want one for tl1 (RELOCATE_FAILED)", got)
 	}
 	r.kernel.mu.Lock()
 	defer r.kernel.mu.Unlock()
@@ -201,5 +204,25 @@ func TestTalismanRefundWithoutRefunderLogs(t *testing.T) {
 	r.talismanRecall("tl1")
 	if !strings.Contains(buf.String(), "talisman not refunded") {
 		t.Fatalf("no log of the missing refund: %s", buf.String())
+	}
+}
+
+// ISS-275① 补充：循环交出的退还（死亡、离图、营地不可用）由世界在循环外提交，原因原样传到 B 线；角色
+// 已不在图上（离图）时照样提交。
+func TestSceneTalismanRefundCarriesTheReason(t *testing.T) {
+	f := &fakeRefunds{}
+	r, _, _ := refundRig(t, f)
+	in := r.s.instances[marshMap]
+	for i, reason := range []pb.RefundReason{pb.RefundReason_REFUND_REASON_DEATH, pb.RefundReason_REFUND_REASON_LEFT_MAP,
+		pb.RefundReason_REFUND_REASON_CAMP_UNAVAILABLE} {
+		r.s.refundTalisman(in, scene.TalismanRefund{Character: 9, UseRequestID: "tl1", Reason: reason})
+		r.settle(2)
+		if got := f.list(); len(got) != i+1 || got[i] != (refundCall{c: 9, use: "tl1", reason: reason}) {
+			t.Fatalf("refunds %+v, want the last for %v", got, reason)
+		}
+	}
+	r.s.refundTalisman(in, scene.TalismanRefund{Character: 42, UseRequestID: "gone", Reason: pb.RefundReason_REFUND_REASON_LEFT_MAP})
+	if got := f.list(); len(got) != 4 || got[3].c != 42 {
+		t.Fatalf("refund of a character off the map %+v", got)
 	}
 }

@@ -31,6 +31,8 @@ type Destination struct {
 	// this process (else the teleport is refused before the fee).
 	Here bool
 	Runs bool
+	// Risk is the route's risk_id (the event of a rolled back trip).
+	Risk string
 }
 
 // teleportState is the world state precheck of a teleport (P2-S04 table:
@@ -84,5 +86,5 @@ func (s *Scene) committed(c port.CharacterID, ac *pb.AssetCommand) {
 	from := e.Move.Pos()
 	s.cfg.ExitTo(ExitRequest{Character: e.Character, Conn: e.Conn, Exit: Exit{ID: d.Route, Destination: d.Map, Arrival: d.Arrival},
 		Tick: t.Seq, At: t.At, Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT, Committed: true,
-		ID: s.beginHandoff(t, e), From: from, RequestID: ac.GetRequestId(), Undo: !e.Alive})
+		ID: s.beginHandoff(t, e), From: from, RequestID: ac.GetRequestId(), Undo: !e.Alive, Risk: d.Risk})
 }

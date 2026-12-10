@@ -156,8 +156,9 @@ func (r Rules) ByItem(template string) (Rule, bool) {
 }
 
 // Route is one teleport route (npc/transport row): from Origin to the
-// spawn point Spawn of Destination.
-type Route struct{ ID, Origin, Destination, Spawn string }
+// spawn point Spawn of Destination. Risk is its risk_id (the destination's
+// scene risk, ISS-280②), carried on a compensated trip's event.
+type Route struct{ ID, Origin, Destination, Spawn, Risk string }
 
 // Routes are the routes by row ID (Teleport.destination_id).
 type Routes struct{ by map[string]Route }
@@ -171,6 +172,7 @@ func RoutesFrom(rows []map[string]any) (Routes, error) {
 		x.Origin, _ = row["origin"].(string)
 		x.Destination, _ = row["destination"].(string)
 		x.Spawn, _ = row["spawn_id"].(string)
+		x.Risk, _ = row["risk_id"].(string) // required by the schema (P2-B12), checked there
 		if x.ID == "" || x.Origin == "" || x.Destination == "" || x.Spawn == "" {
 			return Routes{}, fmt.Errorf("travel: route %q needs id, origin, destination and spawn_id", x.ID)
 		}
