@@ -25,6 +25,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/eligibility"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
@@ -107,9 +108,12 @@ type Deps struct {
 	Leases LeaseStore
 	// Characters reads the character row for the joining entity's profile.
 	Characters CharacterReader
-	Telemetry  telemetry.Emitter
-	Clock      clock.Clock
-	Log        log.Logger
+	// TestAccounts reads the account-level test mark the joining profile
+	// carries (P2-B17; persist/accountdb.Store.IsTestAccount).
+	TestAccounts eligibility.TestAccounts
+	Telemetry    telemetry.Emitter
+	Clock        clock.Clock
+	Log          log.Logger
 }
 
 // Gateway accepts WebSocket connections. It implements port.Downlink.
@@ -153,7 +157,7 @@ func New(cfg Config, d Deps) (*Gateway, error) {
 		return nil, fmt.Errorf("gateway: node id %q must be non-empty without ':'", cfg.NodeID)
 	}
 	if d.Tickets == nil || d.Router == nil || d.Sessions == nil || d.Leases == nil || d.Characters == nil ||
-		d.Telemetry == nil || d.Clock == nil || d.Log == nil {
+		d.TestAccounts == nil || d.Telemetry == nil || d.Clock == nil || d.Log == nil {
 		return nil, errors.New("gateway: missing dependency")
 	}
 	origins := make(map[string]bool, len(cfg.AllowedOrigins))

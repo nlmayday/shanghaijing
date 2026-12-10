@@ -75,7 +75,7 @@ func newDevStack(t *testing.T) *devStack {
 	gw, err = New(Config{AllowedOrigins: []string{testOrigin}, Net: testNet, SendQueue: 64, WriteTimeout: 2 * time.Second,
 		CorrectionThreshold: testCorrection, AntiCheat: testAntiCheat, NodeID: "node-1"},
 		Deps{Tickets: ds.svc, Router: newFakeRouter(), Sessions: &storeSessions{store: ds.states}, Leases: ds.rs,
-			Characters: ds.db, Telemetry: telemetry.Nop{}, Clock: clk, Log: logger})
+			Characters: ds.db, TestAccounts: ds.db, Telemetry: telemetry.Nop{}, Clock: clk, Log: logger})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -82,7 +82,8 @@ func (s *Scene) lagCompensated(t zone.Tick, e *entity.Entity, rewind num.Millis)
 // loop's to retry (Emit never blocks; the sink counts its drops).
 func (s *Scene) emit(t zone.Tick, e *entity.Entity, name string, fields ...telemetry.Field) {
 	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: name, Class: telemetry.ClassAudit,
-		OccurredUnixMs: int64(t.At), ServerTick: t.Seq, Character: int64(e.Character), Fields: fields})
+		OccurredUnixMs: int64(t.At), ServerTick: t.Seq, Character: int64(e.Character), TestMarked: e.Profile.TestAccount,
+		Fields: fields})
 }
 
 // eventReason maps a correction reason to the event's reason enumeration

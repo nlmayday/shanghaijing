@@ -370,7 +370,8 @@
     - [ ] `account`：`is_test` 只能由运营口令下的 GM 接口或机器人注册路径置位，玩家注册与登录路径不能写它；置位与清除都写审计日志
       - 进度（P2-B17 合入时）：机器人建号路径 `ProvisionBot` 建号即置 `is_test` 并写审计日志、玩家注册恒写假（`account/testmark_test.go`）；GM 接口置位与清除在 D 线他方请求（下表 2026-12-02 一条），接上后由 D 线补测试再勾本项
     - [x] 玩家注册：用户名使用保留前缀 `bot_`（大小写不敏感）被名称校验拒绝并返回错误码；机器人走 GM 批量建号的路径不受影响，仍可建 `bot_` 账号并置 `is_test`
-    - [ ] 登录与进入世界：`is_test` 随会话与票据带到网关连接与 `port.Profile`，账号事件与世界埋点据此置测试来源（承接 P1-B 他方请求中 D 线一条）
+    - [x] 登录与进入世界：`is_test` 随会话与票据带到网关连接与 `port.Profile`，账号事件与世界埋点据此置测试来源（承接 P1-B 他方请求中 D 线一条）
+      - 落地（2026-12-10，总指挥口径）：不经票据，网关进入世界时经 `eligibility.TestAccounts`（`accountdb.Store.IsTestAccount`）读出填进 `port.Profile.IsTest`；账号不存在（`account.ErrNotFound`）按角色不存在拒绝进入，读库失败 UNAVAILABLE。世界侧：实体 `Profile.TestAccount` 随换图携带，施法、伤害、治疗、效果、安全审计、进出世界、补偿传送 `transport.trip.completed`、退还审计都置 `TestMarked`。测试 `gateway/enter_istest_test.go`、`enter_istest_integration_test.go`（连开发机库）、`world/testaccount_test.go`、`world/scene/testaccount_test.go`。账号事件（account 包）的测试来源不在本项
       - 未做（P2-B17 合入时）：`port.Profile` 在 A 线目录，已在 `A.md` 他方请求登记加 `IsTest` 字段；字段落地后 B 线在会话、票据与网关进入世界路径经 `IsTestAccount` 填入并补本项测试（随首个用到测试来源埋点的 B 线任务做）
     - [x] `asset/eligibility`：输入含“所有者账号是否测试账号”，测试账号名下的任何实例判为不可交易，返回独立原因码 `TEST_ACCOUNT`，与实例来源分类 `GM`、`TEST` 的原因码可区分；两种条件任一成立即拒绝
     - [x] 对手方规则：测试账号与非测试账号之间不能成交、不能直接交易、不能互发带附件或灵石的邮件；双方都是测试账号时同样拒绝（市场、交易、邮件对测试账号一律拒绝，不分对手）

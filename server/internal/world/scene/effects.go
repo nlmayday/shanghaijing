@@ -286,14 +286,14 @@ func (s *Scene) resolveShield(t zone.Tick, fr *frame, src, tgt *entity.Entity, d
 
 // emitApplied records combat.effect.applied and the event stream entry.
 func (s *Scene) emitApplied(t zone.Tick, src, tgt *entity.Entity, effect, status string, dur num.Millis, before, after int, marked bool) {
-	s.emitAppliedFrom(t, src.ID, tgt, effect, status, dur, before, after, marked)
+	s.emitAppliedFrom(t, src.ID, tgt, effect, status, dur, before, after, marked || src.Profile.TestAccount)
 }
 
 // emitAppliedFrom is emitApplied by source entity ID (a held instance
 // taking over: its source may have left the map).
 func (s *Scene) emitAppliedFrom(t zone.Tick, src entity.ID, tgt *entity.Entity, effect, status string, dur num.Millis, before, after int, marked bool) {
 	_ = s.cfg.Telemetry.Emit(telemetry.Event{Name: eventEffectApplied, Class: telemetry.ClassDomain, OccurredUnixMs: int64(t.At),
-		ServerTick: t.Seq, TestMarked: marked || s.cfg.TestRange, Fields: []telemetry.Field{
+		ServerTick: t.Seq, TestMarked: marked || s.cfg.TestRange || tgt.Profile.TestAccount, Fields: []telemetry.Field{
 			telemetry.String("effect_id", effect), telemetry.Int("source", int64(src)), telemetry.Int("target", int64(tgt.ID)),
 			telemetry.Int("duration_ms", int64(dur)), telemetry.Int("stack_before", int64(before)), telemetry.Int("stack_after", int64(after))}})
 	s.event(t, api.Event{Name: eventEffectApplied, Subject: api.EntityID(tgt.ID), Ref: api.SettleRef{Effect: api.EffectID(effect)},

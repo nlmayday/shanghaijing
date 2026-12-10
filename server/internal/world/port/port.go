@@ -173,6 +173,9 @@ type Profile struct {
 	Name         string
 	ClassID      string // classes.id
 	AppearanceID string
+	// IsTest is the account-level test mark (accounts.is_test, DEC-2026-151①;
+	// P2-B17): the world test-marks the character's telemetry.
+	IsTest bool
 }
 
 // JoinRequest puts a character into its map (P1-A16, P1-B09). The caller
