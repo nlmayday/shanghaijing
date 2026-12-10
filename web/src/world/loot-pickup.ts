@@ -21,11 +21,13 @@ export interface LootPickupDeps {
   /** 拾取结果提示的显示时长（毫秒）。 */
   readonly noticeMs: number;
   readonly onChange: () => void;
+  /** 一条拾取有了结果：ok 为逐件全部成功；错误应答或有任何一件被拒为 false（自动拾取据此退避）。 */
+  readonly onSettled?: (requestId: string, ok: boolean) => void;
 }
 
 export interface LootPickup {
-  /** 发一条拾取：已在途的条目去掉，全部在途时不发。requestId 来自拾取列表按钮的请求锁。 */
-  pick(dropIds: readonly string[], requestId?: string): void;
+  /** 发一条拾取：已在途的条目去掉，全部在途时不发（返回 null）。requestId 来自拾取列表按钮的请求锁；返回实际的 request_id。 */
+  pick(dropIds: readonly string[], requestId?: string): string | null;
   pending(): ReadonlySet<string>;
   notices(): readonly LootNotice[];
   dispose(): void;
@@ -79,6 +81,8 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
       return notice === null ? [] : [{ notice, untilMs }];
     });
     timed = [...timed.filter((t) => !fresh.some((f) => f.notice.dropId === t.notice.dropId)), ...fresh];
+    const ok = r !== null && r.pickups.length > 0 && r.pickups.every((p) => p.result === AssetResult.SUCCESS);
+    deps.onSettled?.(requestId, ok);
     deps.onChange();
   };
 
@@ -92,13 +96,14 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
   return {
     pick(dropIds, requestId) {
       const ids = [...new Set(dropIds)].filter((id) => !pendingIds.has(id));
-      if (ids.length === 0) return;
+      if (ids.length === 0) return null;
       const byId = new Map(deps.drops().map((d) => [d.dropId, d.name]));
       const names = new Map(ids.flatMap((id) => (byId.has(id) ? [[id, byId.get(id) ?? ""] as const] : [])));
       const id = deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: ids }) }, requestId);
       inFlight.set(id, { dropIds: ids, names });
       refreshPending();
       deps.onChange();
+      return id;
     },
     pending: () => pendingIds,
     notices() {
