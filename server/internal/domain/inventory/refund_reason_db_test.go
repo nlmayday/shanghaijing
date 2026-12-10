@@ -157,4 +157,8 @@ func TestRefundFailedCarriesReason(t *testing.T) {
 	if f, _ := field(evs[0], "reason"); f.Str != "DEATH" {
 		t.Errorf("reason %q, want DEATH", f.Str)
 	}
+	// ISS-284：失败类别区分背包满（资产侧）与世界侧重试用尽（UNRESOLVED）。
+	if f, _ := field(evs[0], "failure"); f.Str != "BAG_FULL" {
+		t.Errorf("failure %q, want BAG_FULL", f.Str)
+	}
 }

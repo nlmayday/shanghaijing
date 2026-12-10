@@ -413,11 +413,15 @@ events:
     subject: character
     fields:
       character_id: {kind: int}
-      template_id: {kind: string}
+      # 资产侧（BAG_FULL）总带；世界侧重试用尽（UNRESOLVED）时原使用未必提交，模板不知道，不带（ISS-284）
+      template_id: {kind: string, optional: true}
       # 被退还的那次 ITEM_USE 的 request_id
       use_request_id: {kind: string}
       # 退还原因（ISS-275① 补充：DEATH、LEFT_MAP、CAMP_UNAVAILABLE、RELOCATE_FAILED），可选字段
       reason: {kind: string, optional: true}
+      # 失败类别（ISS-284）：BAG_FULL 背包放不下（资产侧，ISS-277②）；UNRESOLVED 世界侧按 asset_tx 未知结果参数
+      # 重试用尽仍无结论（原使用一直未见提交或答复一直未知），进对账
+      failure: {kind: string, enum: [BAG_FULL, UNRESOLVED], optional: true}
 
   # ---- 钱包分录（06_data/03 §6；P2-B02 起由 asset/wallet 的 Announce 发出）----
   # 字段照 asset/wallet/event.go 的 entryEvent 实际发出的写法：sub_account 在托管子账户（P5）前发空串，

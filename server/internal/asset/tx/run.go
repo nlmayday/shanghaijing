@@ -11,6 +11,12 @@ import (
 // retry is FAILED_RETRYABLE: allowed only when nothing was committed (§2).
 func retry(code pb.ErrorCode) Outcome { return Outcome{Status: StatusRetryable, Code: code} }
 
+// Retry is a handler's FAILED_RETRYABLE (ISS-284: a refund whose use has
+// not committed yet): the business transaction is rolled back, no result
+// is stored, so the same request_id runs again later; refusal events are
+// not emitted.
+func Retry(code pb.ErrorCode) Outcome { return retry(code) }
+
 // run executes the command in one transaction bounded by the commit
 // timeout: begin, business locks in the global order, handler, result row,
 // commit.
@@ -23,7 +29,7 @@ func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) 
 		return e.final(ctx, cmd, FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), cfg, err)
 	}
 	w := &Work{Cmd: cmd, Now: e.d.Clock.Now(), RootEventID: "cmd:" + e.d.IDs.Next().String(), ConfigHash: cfg,
-		IDs: e.d.IDs}
+		IDs: e.d.IDs, lookup: e.d.Store.Lookup}
 	tctx, cancel := context.WithTimeout(ctx, e.d.Config.CommitTimeout)
 	defer cancel()
 	tx, err := e.d.Store.Begin(tctx)
@@ -35,6 +41,9 @@ func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) 
 		e.rollback(ctx, tx)
 		if err != nil {
 			return e.failed(ctx, tctx, cmd, cfg, err)
+		}
+		if out.Status == StatusRetryable {
+			return e.unstored(ctx, cmd, out, cfg, nil)
 		}
 		rep := e.final(ctx, cmd, out, cfg)
 		if !rep.Replayed {
@@ -57,7 +66,8 @@ func (e *Executor) body(ctx context.Context, tx Tx, h Handler, w *Work, locks []
 	if err != nil {
 		return Outcome{}, err
 	}
-	if out.Status != StatusSuccess && out.Status != StatusRejected && out.Status != StatusFinal {
+	if out.Status != StatusSuccess && out.Status != StatusRejected && out.Status != StatusFinal &&
+		out.Status != StatusRetryable {
 		return Outcome{}, fmt.Errorf("%w: %s answered status %q", ErrInvariant, h.Operation, out.Status)
 	}
 	return out, nil

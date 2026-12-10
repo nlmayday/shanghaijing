@@ -79,8 +79,8 @@ func TestReturnTalismanRefundLastOne(t *testing.T) {
 	}
 }
 
-// 拒绝：没有这次使用、使用被拒（求援烟标）、请求不是 ITEM_USE、别的角色的使用都回
-// ASSET_NOT_FOUND；药品这类非读条位置转移的消耗回 BAG_ITEM_NOT_USABLE；都不给物品、不记账。
+// 拒绝：使用被拒（求援烟标）、请求不是 ITEM_USE 回 ASSET_NOT_FOUND；没有这次使用、别的角色的
+// 使用回可重试（ISS-284）；药品这类非读条位置转移的消耗回 BAG_ITEM_NOT_USABLE；都不给物品、不记账。
 // 退还命令的 request_id 不是派生值时参数非法。
 func TestUseRefundRefusals(t *testing.T) {
 	v := newEnvWith(t, inventory.BindTemplates(formalSnapshot(t)))
@@ -92,10 +92,15 @@ func TestUseRefundRefusals(t *testing.T) {
 	wantResult(t, v.run(t, discard("d1", 1003, 1)), ok, none)
 	wantResult(t, v.run(t, use("rt1", 1003, 1)), ok, none)
 	before := v.int(t, `SELECT count(*) FROM item_events`)
-	for _, req := range []string{"nope", "hf1", "d1"} {
+	for _, req := range []string{"hf1", "d1"} {
 		wantResult(t, v.refund(t, char, req), reject, pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND)
 	}
-	wantResult(t, v.refund(t, other, "rt1"), reject, pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND)
+	// ISS-284 a)：没有这次使用、别的角色的使用，在本角色名下都查不到原使用的结果，可能还没提交：
+	// 回可重试，不存结果（原先是 ASSET_NOT_FOUND）。
+	wantResult(t, v.refund(t, char, "nope"), pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE,
+		pb.ErrorCode_ERROR_CODE_ASSET_REQUEST_UNKNOWN)
+	wantResult(t, v.refund(t, other, "rt1"), pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE,
+		pb.ErrorCode_ERROR_CODE_ASSET_REQUEST_UNKNOWN)
 	wantResult(t, v.refund(t, char, "hp1"), reject, pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
 	forged, err := tx.NewServerCommand(tx.ScopeCharacter, char, acct, pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND,
 		"refund-rt1", &pb.ItemUseRefund{UseRequestId: "rt1"}, t0)

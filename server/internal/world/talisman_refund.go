@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -30,6 +32,11 @@ import (
 // A character who left the map is refunded all the same (into its bag);
 // its loop then only finds nobody to tell.
 
+// ISS-284: a refund that reaches the kernel before its use committed is
+// FAILED_RETRYABLE and resent like an unknown one; a use that consumed
+// nothing ends it as not needed (REJECTED ASSET_NOT_FOUND, logged); no
+// conclusion after the resends is audited (asset.refund.failed UNRESOLVED).
+
 // refundTalisman refunds the talisman of q and hands the outcome to in's
 // loop. Without a refunder it only logs the miss.
 func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
@@ -47,6 +54,12 @@ func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
 		s.deps.Log.Info(ctx, "talisman refunded", attrs...)
 	case code == pb.ErrorCode_ERROR_CODE_BAG_FULL: // the kernel emitted asset.refund.failed
 		s.deps.Log.Warn(ctx, "talisman refund refused: bag full", attrs...)
+	case code == pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND: // ISS-284 c): the use consumed nothing
+		s.deps.Log.Info(ctx, "talisman refund not needed: the use consumed nothing", attrs...)
+	case refundUnknown(res, err):
+		s.deps.Log.Error(ctx, "talisman refund unresolved after the resends; audited",
+			append(attrs, slog.String("result", res.GetResult().String()), slog.Any("error", err))...)
+		s.auditUnresolvedRefund(q)
 	default:
 		s.deps.Log.Error(ctx, "talisman refund failed", append(attrs, slog.String("code", code.String()),
 			slog.Any("error", err))...)
@@ -79,14 +92,37 @@ func (s *Service) refundOnce(ctx context.Context, q scene.TalismanRefund) (*pb.A
 	return s.deps.Refunds.RefundTalisman(ctx, q.Character, q.UseRequestID, q.Reason)
 }
 
-// refundUnknown reports a refund that may have committed: an error that is
-// not a refusal, no result, or an UNKNOWN result.
+// refundUnknown reports a refund without a conclusion yet, resent with the
+// same request: an error that is not a refusal, no result, an UNKNOWN
+// result (it may have committed), or FAILED_RETRYABLE (nothing committed;
+// ISS-284: the use may not have committed yet).
 func refundUnknown(res *pb.AssetCommandResult, err error) bool {
 	if err != nil {
 		var pe *port.Error
 		return !errors.As(err, &pe)
 	}
-	return res == nil || res.GetResult() == pb.AssetResult_ASSET_RESULT_UNKNOWN
+	return res == nil || res.GetResult() == pb.AssetResult_ASSET_RESULT_UNKNOWN ||
+		res.GetResult() == pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE
+}
+
+// Audit of a refund still without a conclusion after the resends (ISS-284
+// d): asset.refund.failed with failure UNRESOLVED goes to reconciliation.
+// The template is not known here (the use may never have committed).
+const (
+	eventRefundFailed        = "asset.refund.failed"
+	refundFailureUnresolved  = "UNRESOLVED"
+	refundReasonPrefix       = "REFUND_REASON_"
+	refundCompensationPrefix = "compensation:"
+)
+
+func (s *Service) auditUnresolvedRefund(q scene.TalismanRefund) {
+	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventRefundFailed, Class: telemetry.ClassAudit,
+		OccurredUnixMs: s.deps.Clock.Now().UnixMilli(), Character: int64(q.Character),
+		RootEventID: refundCompensationPrefix + q.UseRequestID,
+		Fields: []telemetry.Field{telemetry.Int("character_id", int64(q.Character)),
+			telemetry.String("use_request_id", q.UseRequestID),
+			telemetry.String("reason", strings.TrimPrefix(q.Reason.String(), refundReasonPrefix)),
+			telemetry.String("failure", refundFailureUnresolved)}})
 }
 
 // refundCode is the refund's outcome: zero when refunded, WORLD_BUSY when

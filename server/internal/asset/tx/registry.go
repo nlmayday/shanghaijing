@@ -114,6 +114,17 @@ type Work struct {
 	events   []telemetry.Event
 	refusals []telemetry.Event
 	after    []func()
+	lookup   func(ctx context.Context, k Key) (Record, bool, error)
+}
+
+// ResultOf reads the stored result of another request (ISS-284: whether a
+// refunded use has finished), committed results only; found is false
+// while that request has none (not arrived, still running, or retryable).
+func (w *Work) ResultOf(ctx context.Context, k Key) (Record, bool, error) {
+	if w.lookup == nil {
+		return Record{}, false, fmt.Errorf("%w: no result lookup", ErrInvariant)
+	}
+	return w.lookup(ctx, k)
 }
 
 // Emit queues a domain event; the executor emits it after the commit,
