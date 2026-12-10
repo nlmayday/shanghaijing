@@ -21,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
@@ -29,6 +30,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -81,6 +83,14 @@ type Deps struct {
 	// ②): a TeleportDestinationsRequest at a transport NPC is answered
 	// through it, outside the loop. nil answers NOT_IMPLEMENTED.
 	Teleports port.TeleportLister
+	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
+	// a monster death's plan is committed through it outside the loop.
+	// nil settles against loot.Unavailable (every plan refused).
+	Kills port.KillSettler
+	// LootIDs is the platform/id generator kill settlements take their
+	// death event, drop, item and generation event IDs from (CONTRACT.md
+	// §1). nil runs no kill settlement.
+	LootIDs loot.IDSource
 }
 
 // instance is one running map loop and its scene.
@@ -204,6 +214,10 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	if s.deps.Teleports != nil {
 		out.listTeleports = func(q scene.TeleportListRequest) { go s.listTeleports(in, q) }
 	}
+	if s.deps.LootIDs != nil {
+		out.lootIDs = s.deps.LootIDs
+		out.settleKill = func(p lootplan.Plan) { go s.settleKill(in, p) }
+	}
 	if s.deps.Waystones != nil {
 		out.discover = func(d scene.DiscoverRequest) { go s.activate(in, d) }
 	}
@@ -249,6 +263,10 @@ type sceneOutputs struct {
 	// Deps.Teleports). Neither blocks.
 	refundTalisman func(scene.TalismanRefund)
 	listTeleports  func(scene.TeleportListRequest)
+	// lootIDs and settleKill: the kill settlement IDs and the submission
+	// outside the loop (P2-A12a); nil without Deps.LootIDs.
+	lootIDs    loot.IDSource
+	settleKill func(lootplan.Plan)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

@@ -1,0 +1,44 @@
+package world
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// lootProfilesTable is the table whose presence turns kill settlement on.
+const lootProfilesTable = "loot/loot_profiles"
+
+// bindLoot binds the kill settlement planner (P2-A12a) and each run map's
+// region (world/maps region_id). A configuration with loot profiles must
+// bind completely: a missing value fails the assembly, never a number in
+// code. One without loot profiles runs no kill settlement.
+func (r *Runtime) bindLoot(src bind.Source, _ Options) error {
+	if !slices.Contains(src.Tables(), lootProfilesTable) {
+		return nil
+	}
+	rules, err := loot.RulesFrom(src)
+	if err != nil {
+		return fmt.Errorf("kill settlement: %w", err)
+	}
+	r.loot = &rules
+	r.regions = map[port.MapID]string{}
+	for _, row := range src.ActiveRows(mapsTable) {
+		id, _ := row["map_id"].(string)
+		region, _ := row["region_id"].(string)
+		r.regions[port.MapID(id)] = region
+	}
+	return nil
+}
+
+// lootBook is a new kill settlement book for an open map's scene, nil when
+// the runtime has no loot rules or the service no ID source.
+func (r *Runtime) lootBook(ids loot.IDSource) *loot.Book {
+	if r.loot == nil || ids == nil {
+		return nil
+	}
+	return loot.NewBook(loot.NewPlanner(*r.loot), ids, int64(r.handoffWait))
+}

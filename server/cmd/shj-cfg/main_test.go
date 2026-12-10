@@ -137,9 +137,9 @@ func TestCheckJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &rep); err != nil {
 		t.Fatal(err)
 	}
-	// 26 numbered checks + 22 extras (CFG-X-BASIC-TIMING since P1-S07; six more in P2-S02; CFG-X-ASSET-TX in P2-B04;
-	// CFG-X-POTION-EFFECT for ISS-263④; CFG-X-TEST-RENAME for the GM test rename).
-	if len(rep.Results) != 48 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
+	// 26 numbered checks + 23 extras (CFG-X-BASIC-TIMING since P1-S07; six more in P2-S02; CFG-X-ASSET-TX in P2-B04;
+	// CFG-X-POTION-EFFECT for ISS-263④; CFG-X-TEST-RENAME for the GM test rename; CFG-X-LOOT-OWNERSHIP in P2-A12a).
+	if len(rep.Results) != 49 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
 		t.Fatalf("report %+v", rep)
 	}
 	if len(rep.Documents) < 2 {

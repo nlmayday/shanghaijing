@@ -27,6 +27,7 @@ rows:
     audit_level: STANDARD
     protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
     after_protection: PUBLIC_PICKUP
+    first_hit_release_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
     expiry_warning_lead_ms_ref: param:LOOT-LOOT-PROFILES-V1/ground.expiry_warning_lead_ms
     party_scale:
       basis: ELIGIBLE_COUNT
@@ -49,6 +50,8 @@ rows:
     ownership: CONTRIBUTION
     ground_expiry: EQUIPMENT_AND_SOUL
     audit_level: HIGH
+    protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+    after_protection: PUBLIC_PICKUP
     party_scale:
       basis: ELIGIBLE_COUNT
       formula_ref: {formula: loot.party_scale, rounding: FLOOR}

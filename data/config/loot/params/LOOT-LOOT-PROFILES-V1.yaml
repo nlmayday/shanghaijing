@@ -1,6 +1,6 @@
 # 团队首领兽魂 50% 只对野外事件版，实例版不产天然兽魂（10§3.7）。
 param_set: LOOT-LOOT-PROFILES-V1
-sources: [02_requirements/10§9, 02_requirements/10§10.1, 02_requirements/10§10.2, 02_requirements/10§11, 02_requirements/11§4, 02_requirements/08§11.2, 02_requirements/00§3]
+sources: [02_requirements/10§7, 02_requirements/10§12, 02_requirements/10§9,02_requirements/10§10.1, 02_requirements/10§10.2, 02_requirements/10§11, 02_requirements/11§4, 02_requirements/08§11.2, 02_requirements/00§3]
 meta:
   schema_version: 1
   content_version: 1
@@ -16,6 +16,10 @@ meta:
   display_name_key: loc.param.loot_loot_profiles_v1.name
 params:
   weekly_rare_reward_cap: {type: _count, value: 2}
+  # 归属（ISS-291，总指挥 2026-12-10）：有效首攻释放 12 秒（10§7：归属方连续 12 秒没有伤害、治疗、承伤或机制行为即释放）；
+  # 地面掉落归属保护 10 秒（10§12）。
+  ownership.first_hit_release_ms: {type: _ms, value: 12000}
+  ownership.protection_ms: {type: _ms, value: 10000}
   normal.equip_bps: {type: _bps, value: 200}
   normal.soul_bps: {type: _bps, value: 10}
   normal.material_bps: {type: _bps, value: 2000}

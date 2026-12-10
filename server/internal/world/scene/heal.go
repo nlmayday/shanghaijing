@@ -114,6 +114,7 @@ func (s *Scene) healed(t zone.Tick, src, tgt *entity.Entity, effect string, r *c
 			telemetry.Int("overheal", r.Overheal), telemetry.Int("budget_clipped", r.BudgetClipped),
 			telemetry.String("map_id", s.cfg.MapID)}})
 	s.event(t, api.Event{Name: eventHeal, Subject: api.EntityID(tgt.ID), Ref: api.SettleRef{Effect: api.EffectID(effect)}})
+	s.lootOnHeal(t, src, r.Effective)
 }
 
 // isRegen: a timed HEAL row healing a share of max HP or MP a tick (归血散,

@@ -7,6 +7,7 @@ package scene
 import (
 	"fmt"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
@@ -24,6 +25,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -183,6 +185,21 @@ type Config struct {
 	// block): the world submits the refund outside the loop. nil refunds
 	// nothing.
 	RefundTalisman func(TalismanRefund)
+	// Region is the map's region (world/maps region_id): the source region
+	// of the kill settlements (P2-A12a).
+	Region string
+	// Loot is the map's kill settlement book (P2-A12a); nil settles no
+	// kill.
+	Loot *loot.Book
+	// SettleKill receives each kill settlement plan to submit, on the loop
+	// (it must not block): the world commits it outside the loop and hands
+	// the outcome back with KillSettled. nil refuses every plan at once
+	// (UNAVAILABLE): the drops are cancelled.
+	SettleKill func(lootplan.Plan)
+	// OnKillSettled receives every committed settlement on the loop after
+	// the scene's own notices (roll events, wallet refresh): P2-A13 spawns
+	// the ground drops here. nil does nothing more.
+	OnKillSettled func(zone.Tick, loot.Settled)
 }
 
 // Scene implements zone.Stepper.
