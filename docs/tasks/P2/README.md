@@ -118,7 +118,7 @@
     - [ ] 资产命令流：客户端命令经网关进入角色所在地图循环；循环做世界态前置检查，给涉及的实例打待处理标记、给涉及的余额记预留，然后通过 `world` 里定义的“提交资产命令”接口交给 B 线异步执行；结果作为一条命令投回循环
     - [ ] 资产只读视图：`world` 里定义加载与刷新接口（背包、穿戴、钱包、修为与节点、技能装配、界碑发现、进行中任务的摘要），由 B 线实现；换图时目标地图从数据库加载，不接收源地图内存里的视图
     - [ ] 装备属性快照：B 线在穿戴结果里返回带版本号的属性来源列表，A 线据此重算；同一版本重复送达不重复加成
-    - [ ] 击杀结算提交：A 线生成“击杀结算计划”（含掉落计划），B 线在一个事务里提交，幂等键是死亡事件 ID
+    - [x] 击杀结算提交：A 线生成“击杀结算计划”（含掉落计划），B 线在一个事务里提交，幂等键是死亡事件 ID
     - [ ] 领域事件：A 线发布击杀资格、交互完成、进入区域、发现地标、机制完成；B 线任务域订阅。击杀类进度随击杀结算事务提交，其他类型各自一个事务，幂等键是根事件 ID 加目标 ID
     - [ ] 位置类事务：传送与跨图由 B 线在一个事务里提交扣费和角色所在地图与落点，再由 A 线执行交接
     - [ ] 前置检查清单：每个资产命令需要的世界态条件（距离某类 NPC、不在战斗、未死亡、不在读条）写成一张表，A 线按表实现
@@ -127,12 +127,13 @@
 - [ ] **P2-S05 击杀结算与掉落合同**（M；依赖 P2-S04）
   - 依据：`02_requirements/10`§7、§8、§9、§12、§13.3；`02_requirements/05`§3.3；`02_requirements/07`§15；`05_technology/02`§5；`06_data/03`§5；FR-LOOT-001、FR-LOOT-002、FR-CBT-006
   - 实现：
-    - [ ] 死亡事件 ID 的生成规则；`RNG_LOOT` 与 `RNG_GEN` 的种子派生沿用 P0 的随机流接口
-    - [ ] 一次死亡的抽取序号分配表：装备、兽魂、材料、灵石各占固定序号；兽魂序号本阶段占位不生成
-    - [ ] 击杀结算计划的结构：死亡事件、来源地图与强度节点、归属与贡献快照、每个获得者的灵石与修为、要创建的实例（字段照装备专项§15.1）、掉落审计字段（照怪物专项§13.3）
-    - [ ] 地面掉落状态机的归属：状态名照技术合同§5.1；状态与到期时间存数据库，计时由地图循环驱动
-    - [ ] 普通怪产出装备的那次击杀灵石基础值减 1 的规则写进计划生成步骤（主数值表§3 表下说明）
+    - [x] 死亡事件 ID 的生成规则；`RNG_LOOT` 与 `RNG_GEN` 的种子派生沿用 P0 的随机流接口
+    - [x] 一次死亡的抽取序号分配表：装备、兽魂、材料、灵石各占固定序号；兽魂序号本阶段占位不生成
+    - [x] 击杀结算计划的结构：死亡事件、来源地图与强度节点、归属与贡献快照、每个获得者的灵石与修为、要创建的实例（字段照装备专项§15.1）、掉落审计字段（照怪物专项§13.3）
+    - [x] 地面掉落状态机的归属：状态名照技术合同§5.1；状态与到期时间存数据库，计时由地图循环驱动
+    - [x] 普通怪产出装备的那次击杀灵石基础值减 1 的规则写进计划生成步骤（主数值表§3 表下说明）
   - 完成标准：合同写入 `server/internal/world/loot/CONTRACT.md`；A、B 两线确认
+  - 进展（2026-12-10）：合同、类型、接口与空实现已合入，待 A、B 两线确认后勾任务
 
 - [ ] **P2-S06 GM 接口增量与测试资产标记**（S；依赖 P2-S01、P2-S03）
   - 依据：`docs/tasks/README.md`§7 的 P2 一行；`AGENTS.md`§4“产品红线”末条；`05_technology/02`§14 末段；`06_data/03`§2 的 `source_class`；FR-ASSET-003
@@ -277,3 +278,4 @@
 | 2026-12-10 | ISS-283（总指挥 2026-12-09 裁决，8f7a6033）：`proto/shj/v1/world_loot.proto` 的 `enum DropKind` 末尾追加 `DROP_KIND_SOUL = 5`（兽魂掉落；自动拾取按品类过滤时兽魂单独一类），旧值 0–4 不变；`published.txt` 追加 `E shj.v1.DropKind 5 DROP_KIND_SOUL`。服务端暂无兽魂掉落。另：连库测试夹具（`persisttest`）改为每夹具一个上限 4 的池，并用本机 8 个测试槽限制同时持有夹具的进程数（开发机 max_connections 60）；新增 `make test-persist`（9f642b38） |
 | 2026-12-10 | `asset/tx` 新增 `Retry(code)`：处理器可回 FAILED_RETRYABLE，业务事务回滚、不存结果、不发拒绝事件；`Work.ResultOf` 供处理器读另一请求已存的结果（经 `Store.Lookup`，不新增 SQL）。ITEM_USE_REFUND 在本角色名下查不到原使用的结果时回 FAILED_RETRYABLE `ASSET_REQUEST_UNKNOWN`（原为存下的 REJECTED ASSET_NOT_FOUND），原使用已结束而没扣东西时仍是存下的 REJECTED ASSET_NOT_FOUND（无需退还）。`events.yaml` 的 `asset.refund.failed`：`template_id` 改为可选（世界侧不知道模板），新增可选字段 `failure`（枚举 BAG_FULL、UNRESOLVED）；世界侧重试用尽发 UNRESOLVED。不改 proto、不改迁移 | ISS-284（总指挥 2026-12-10，选①） | P2-A16、P2-B；ISS-282（06_data/03 补 `failure` 字段） |
 | 2026-12-10 | P2-B17 他方请求落地（7f720162）：`gateway.Deps` 新增必填 `TestAccounts eligibility.TestAccounts`（cmd 装配 accountdb）；进入世界时经 `IsTestAccount` 填 `world/port.Profile.IsTest`，账号不存在回 CHARACTER_NOT_FOUND 不进世界，读库失败回 UNAVAILABLE；`entity.Profile.TestAccount` 随换图带过去，世界埋点（施法、伤害、治疗、护盾、效果、安全审计、`world.session.entered`/`ended`、补偿 `transport.trip.completed`、退还审计）置 `TestMarked`。已知遗留：角色离开世界后才发的退还审计取不到测试标记；account 包的账号事件测试来源未做 |
+| 2026-12-10 | P2-S05 击杀结算与掉落合同落地（`server/internal/world/loot/CONTRACT.md`）。新包 `asset/lootplan`（只有类型与结构校验，A、B 两线共用；放在 asset 下是因为 asset 不能导入 world）：`DeathEventID`（platform/id 取号，十进制存储，根事件 `drop:<ID>`，`ParseDeathEventID`）、`CurrentSeedVersion`、`RollKind` 与抽取序号表 `Seq*`/`KindOfSeq`（装备 1000 起、兽魂 100000 起占位、材料 200000、灵石 300000、灵粹 400000，取 `rules/loot` 原值，新文件 `rules/loot/seq.go` 导出）、`Plan`（来源、归属与贡献快照 `Attribution`/`Participant`/`Owner`、`Grant`、`Drop` 直接用 `instance.Item`/`instance.Equipment`、`RollAudit` 用 `rules/loot.Roll`、`PlanHash`）、`Plan.Validate`、`Plan.Hash`、`DropState`（技术合同§5.1 七个状态）、`SettleResult`、`PickupRequest`、`ExpireRequest`/`ExpireResult`、`GroundDropRecord`。`world/port/loot.go`：`KillSettler.SettleKill`（幂等键死亡事件 ID）、`GroundLoot.Pickup`（幂等键角色+request_id+掉落 ID，返回单件 `AssetCommandResult`）、`Expire`（幂等键掉落 ID）、`LiveDrops`（按地图实例恢复）。`world/loot`：归属策略扩展点 `Attributor`/`Attributors`/`Engagement`（A12a 只注册 FIRST_HIT，A12b 加 CONTRIBUTION 不改接口），B06 接线前的空实现 `Unavailable`。B06 落迁移时 `ground_drops` 加地图实例列 | P2-S05；P2-S04“击杀结算提交” | P2-A12a、P2-A12b、P2-A13、P2-B06、P2-B13 |
