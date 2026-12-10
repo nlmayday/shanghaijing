@@ -9,15 +9,9 @@ import type { GroundLoot } from "./scene/loot-labels";
 
 const MM_PER_M = 1000;
 
-/**
- * 兽魂：总指挥 2026-12-09 裁决在 DropKind 末尾追加 SOUL（值 5），proto 改动排在后端 B12 之后。
- * 生成代码有了 DropKind.SOUL 后把这里换成它。
- */
-const DROP_KIND_SOUL = 5 as DropKind;
-
 const KNOWN_KINDS: Readonly<Partial<Record<DropKind, LootCategory>>> = {
   [DropKind.EQUIPMENT]: "equipment",
-  [DROP_KIND_SOUL]: "soul",
+  [DropKind.SOUL]: "soul",
   [DropKind.MATERIAL]: "material",
   [DropKind.CONSUMABLE]: "material",
   [DropKind.QUEST_ITEM]: "material",
