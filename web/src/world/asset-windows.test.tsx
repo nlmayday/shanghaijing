@@ -22,8 +22,8 @@ afterEach(cleanup);
 
 describe("开关配置", () => {
   // 总指挥 2026-12-08：B05 背包派生字段上线，背包与角色装备打开；仓库（B08）、商店（B10，且要 NPC 交互）仍关。
-  it("提交的配置：背包与角色打开，仓库与商店关闭", () => {
-    expect(ASSET_WINDOW_FLAGS).toEqual({ ...OFF, bag: true, character: true });
+  it("提交的配置：背包、角色与传送打开，仓库与商店关闭", () => {
+    expect(ASSET_WINDOW_FLAGS).toEqual({ ...OFF, bag: true, character: true, teleport: true });
     expect(config.warehouse || config.shop).toBe(false);
   });
 

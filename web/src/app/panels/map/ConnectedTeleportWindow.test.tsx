@@ -87,6 +87,22 @@ describe("区域传送接资产会话（P2-C10）", () => {
     expect(screen.queryByRole("dialog", { name: tm("loc.ui.map.teleport.title") })).toBeNull();
   });
 
+  it("费用变了（2182）：重新要目的地视图，再确认按新费用发", () => {
+    const { net } = mount();
+    pick("tp_hs");
+    fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
+    const req = commands(net)[0]?.requestId ?? "";
+    act(() => net.deliver(resultPayload(result(req, AssetResult.REJECTED, { operation: AssetOperation.TELEPORT, errorCode: ErrorCode.TELEPORT_PRICE_CHANGED })), req));
+    const asks = net.sentOf("teleportDestinationsRequest");
+    expect(asks).toHaveLength(2);
+    const repriced = create(TeleportDestinationsViewSchema, { ...VIEW, destinations: VIEW.destinations.map((d) => ({ ...d, cost: d.destinationId === "tp_hs" ? 90n : d.cost })) });
+    act(() => net.deliver({ case: "teleportDestinationsView", value: repriced }, asks[1]?.requestId));
+    fireEvent.click(within(confirm()).getByRole("button", { name: /取消/u }));
+    pick("tp_hs");
+    fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
+    expect(commands(net).at(-1)?.body.value).toMatchObject({ destinationId: "tp_hs", expectedPrice: 90n });
+  });
+
   it("未发现的目的地：确认禁用，不发命令", () => {
     const { net } = mount();
     pick("tp_cy");

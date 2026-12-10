@@ -4,7 +4,7 @@
   "character": true,
   "warehouse": false,
   "shop": false,
-  "teleport": false,
-  "teleportNote": "区域传送（P2-C10）只从传送 NPC 打开。后端接通目的地视图与传送扣费（P2-B12）后由前端打开。",
+  "teleport": true,
+  "teleportNote": "区域传送（P2-C10）只从传送 NPC 或界碑打开（请求带实体 ID，必填）。2026-12-10 后端传送接线上线（6712e234）后打开；开发机的驿站 NPC 与路线随 D06 青丘驿上线，之前实机点不到。",
   "shopNote": "商店只从 NPC 交互打开并带商店 ID（总指挥 2026-12-08）；右下“商城”按钮是付费外观商城，不接商店。NPC 交互接上之前，商店开关打开也没有入口。"
 }

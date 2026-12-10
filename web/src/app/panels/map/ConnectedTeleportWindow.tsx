@@ -2,7 +2,7 @@
 // 五种结果由资产会话管）。不先在本地显示成功：命令成功后关窗，换图由服务端随后的 MapTransferNotice 与快照完成。
 // 失败时确认框写原因并说明未扣灵石（扣费与位置转移同一事务）。
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import type { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { lookupCopy } from "../../../i18n";
 import { errorCopyKey } from "../../../i18n/errors";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
@@ -44,6 +44,7 @@ export function ConnectedTeleportWindow({ session, store, npcEntityId, inline, i
   const [selected, setSelected] = useState<string | null>(null);
   const [active, setActive] = useState<AssetCommandSpec | null>(null);
   const closed = useRef(false);
+  const repriced = useRef<object | null>(null);
 
   useEffect(() => store.request(npcEntityId), [store, npcEntityId]);
 
@@ -55,6 +56,12 @@ export function ConnectedTeleportWindow({ session, store, npcEntityId, inline, i
     session.dismiss(entry.key);
     onClose();
   }, [entry, session, onClose]);
+  // 费用变了（2182）：重新要目的地视图，确认框写原因，再确认时按新视图的费用发。
+  useEffect(() => {
+    if (entry === undefined || entry.phase !== "rejected" || entry.errorCode !== ErrorCode.TELEPORT_PRICE_CHANGED || repriced.current === entry) return;
+    repriced.current = entry;
+    store.request(npcEntityId);
+  }, [entry, store, npcEntityId]);
 
   const onConfirm = (destinationId: string): void => {
     const row = rows.find((r) => r.destinationId === destinationId);

@@ -16,7 +16,7 @@ export interface TeleportState {
 export interface TeleportStore {
   get(): TeleportState;
   subscribe(listener: () => void): () => void;
-  /** 打开传送时请求；NPC 实体 ID，从世界地图界碑发起填 0。 */
+  /** 打开传送时请求：传送 NPC 或界碑的实体 ID，必填（服务端对 0 回 1060），为 0 时不发、直接标为失败。 */
   request(npcEntityId: bigint): void;
   dispose(): void;
 }
@@ -50,6 +50,10 @@ export function createTeleportStore(net: AssetNet): TeleportStore {
       return () => listeners.delete(listener);
     },
     request(npcEntityId) {
+      if (npcEntityId === 0n) {
+        set({ failed: true });
+        return;
+      }
       pending.add(net.sendIntent({ case: "teleportDestinationsRequest", value: create(TeleportDestinationsRequestSchema, { npcEntityId }) }));
       set({ failed: false });
     },
