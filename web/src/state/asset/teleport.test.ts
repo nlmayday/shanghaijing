@@ -34,6 +34,16 @@ describe("传送目的地视图（P2-C10，S07：服务端下发，客户端只�
   });
 });
 
+describe("NPC 实体 ID 必填（服务端合同：0 回 1060）", () => {
+  it("为 0 时不发请求，直接标为失败", () => {
+    const net = createFakeAssetNet();
+    const store = createTeleportStore(net);
+    store.request(0n);
+    expect(net.sentOf("teleportDestinationsRequest")).toHaveLength(0);
+    expect(store.get().failed).toBe(true);
+  });
+});
+
 describe("传送命令（24 §6）", () => {
   it("目的地、费用、币种取自服务端视图，带 NPC；按目的地一个命令键", () => {
     const spec = teleportSpec({ destinationId: "tp_w01_camp", cost: 120n, currencyId: "lingshi", npcEntityId: 77n });
