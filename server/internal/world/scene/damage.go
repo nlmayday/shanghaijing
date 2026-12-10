@@ -121,6 +121,7 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 	}
 	s.channelOnHit(t, atk, tgt, a.HPDamage+a.Shielded)
 	s.handoffOnHit(t, atk, tgt, a.HPDamage+a.Shielded)
+	s.lootOnHit(t, atk, tgt, a.HPDamage)
 	s.lethal(d)
 }
 

@@ -25,6 +25,9 @@ properties:
   # 可选：P1 已录的行不带，P2-D 录入掉落配置时补。地面总存续按物品类别读 account/inventory_rules.ground_ttl_ms_ref。
   protection_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   after_protection: {const: PUBLIC_PICKUP}
+  # P2-A12a（ISS-291）：有效首攻释放时长（10§7：归属方连续这么久没有伤害、治疗、承伤或机制行为即释放）。
+  # FIRST_HIT 行必填（CFG-X-LOOT-OWNERSHIP 校验），CONTRIBUTION 行不用。
+  first_hit_release_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # 高价值掉落到期前强提示的提前量（ISS-218，占位 30 秒，15§6.4）；协议 GroundDrop.expiry_warning_lead_ms 取它，缺省 0 表示用客户端配置。
   expiry_warning_lead_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   party_scale:

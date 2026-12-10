@@ -21,6 +21,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/itemuse"
+	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata/nav"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -127,6 +128,10 @@ type Runtime struct {
 	// registry.
 	camps        map[port.MapID]camp
 	recallBlocks map[travel.Kind][]scene.ExitBlock
+	// loot is the kill settlement configuration (P2-A12a), nil without
+	// loot profiles; regions are the run maps' region_id.
+	loot    *loot.Rules
+	regions map[port.MapID]string
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -144,7 +149,7 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 	if r.rangeIdle <= 0 {
 		r.rangeIdle = DefaultRangeIdle
 	}
-	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel}
+	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindLoot}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
 			return nil, fmt.Errorf("world: assemble: %w", err)
@@ -366,7 +371,12 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 			return nil, err
 		}
 	}
+	var book *loot.Book
+	if !sp.testRange {
+		book = r.lootBook(out.lootIDs)
+	}
 	return scene.New(sp.terrain, scene.Config{
+		Region: r.regions[sp.mapID], Loot: book, SettleKill: out.settleKill,
 		MapID: string(sp.mapID), Guard: &guard, Telemetry: out.telemetry, Downlink: out.downlink,
 		AOI: aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
 		Sync: wsync.Config{MapID: string(sp.mapID), Instance: string(sp.instance), ContentHash: sp.hash, TickHz: uint32(r.rt.TickHz),

@@ -444,6 +444,38 @@ events:
       offline_daily_cap: {kind: int, optional: true}
       daily_budget: {kind: int, optional: true}
 
+  # ---- 掉落抽取（P2-A12a；06_data/03 §5）----
+  # 击杀结算提交成功后由地图循环逐次抽取发出，去重：death_event_id + pool_id + ordinal（§5）。
+  # 主体是归属者（character 可为 0 的系统写法登记为 none）。draw_seq 是合同的抽取序号（world/loot/CONTRACT.md §2）；
+  # resolved 的 filtered_pool_hash、result_template、quality 只有装备抽取才有，result_instance_id 只有产出实例才有。
+  - name: loot.roll.started
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: none
+    fields:
+      death_event_id: {kind: string}
+      pool_id: {kind: string}
+      ordinal: {kind: int}
+      draw_seq: {kind: int}
+      eligible_rule: {kind: string}
+      luck_value: {kind: int}
+  - name: loot.roll.resolved
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: none
+    fields:
+      death_event_id: {kind: string}
+      pool_id: {kind: string}
+      ordinal: {kind: int}
+      draw_seq: {kind: int}
+      roll_value: {kind: int}
+      filtered_pool_hash: {kind: string, optional: true}
+      result_template: {kind: string, optional: true}
+      quality: {kind: string, optional: true}
+      result_instance_id: {kind: int, optional: true}
+
   # ---- 资产：补偿退还失败（ISS-277②，总指挥裁决 2026-12-09）----
   # 06_data/03 目录里没有这个事件，按 §1 命名与 §11 审计事件的写法登记：归营符位置事务失败后的退还
   # 并不进、也没有空格（BAG_FULL）时，拒绝结果存好之后发一条，供客服补发。重放不再发。

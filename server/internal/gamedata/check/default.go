@@ -49,6 +49,9 @@ func Default() *Registry {
 	for _, c := range potionBatch() {
 		r.Register(c)
 	}
+	for _, c := range lootOwnershipBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

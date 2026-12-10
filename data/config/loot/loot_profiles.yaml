@@ -25,6 +25,9 @@ rows:
   luck_rule: LUCK-EQUIP-V1
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
+  first_hit_release_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
   audit_level: STANDARD
   party_scale:
     basis: ELIGIBLE_COUNT
@@ -46,6 +49,9 @@ rows:
   luck_rule: LUCK-EQUIP-V1
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
+  first_hit_release_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
   audit_level: STANDARD
   party_scale:
     basis: ELIGIBLE_COUNT
@@ -67,6 +73,9 @@ rows:
   luck_rule: NONE
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
+  first_hit_release_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
   audit_level: STANDARD
   party_scale:
     basis: ELIGIBLE_COUNT
@@ -88,6 +97,8 @@ rows:
   luck_rule: NONE
   ownership: CONTRIBUTION
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
   audit_level: FULL
   party_scale:
     basis: ELIGIBLE_COUNT
@@ -109,6 +120,8 @@ rows:
   luck_rule: NONE
   ownership: CONTRIBUTION
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
   audit_level: FULL
   party_scale:
     basis: ELIGIBLE_COUNT
@@ -131,6 +144,9 @@ rows:
   luck_rule: NONE
   ownership: FIRST_HIT
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
+  first_hit_release_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
   audit_level: STANDARD
   party_scale:
     basis: ELIGIBLE_COUNT
@@ -152,6 +168,8 @@ rows:
   luck_rule: NONE
   ownership: CONTRIBUTION
   ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
   audit_level: FULL
   party_scale:
     basis: ELIGIBLE_COUNT
