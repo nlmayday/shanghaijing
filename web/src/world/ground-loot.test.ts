@@ -100,7 +100,7 @@ describe("每帧读取（P2-C13）", () => {
 describe("兽魂掉落（总指挥 2026-12-09：DropKind 末尾追加 SOUL）", () => {
   it("SOUL（追加在末尾，值 5）归兽魂；自动拾取按兽魂开关挑选", async () => {
     const { autoPickTargets } = await import("../app/panels/loot/loot-model");
-    const soul = groundLootFrom(create(GroundDropSchema, { ...base, dropId: "s1", kind: 5 as DropKind, protectedUntilUnixMs: 0n }), name);
+    const soul = groundLootFrom(create(GroundDropSchema, { ...base, dropId: "s1", kind: DropKind.SOUL, protectedUntilUnixMs: 0n }), name);
     expect(soul.category).toBe("soul");
     const ctx = { nowMs: 1_000_000, bagFull: false };
     const rules = { enabled: true, categories: ["equipment" as const], minQuality: "fan" as const };
