@@ -89,6 +89,7 @@
     - [ ] NPC 名称、服务菜单、拒绝原因的文案键
   - 完成标准：`make data-check` 通过；CFG-CHK-010 对本阶段范围通过，报告里未录入的区域显示“尚无数据”
   - 进展（2026-12-08，青丘驿部分）：已录青丘驿 6 名服务 NPC（`npcs`）、10 项服务（`shops`）、5 个商品（`offers`：顾长林的一阶归血散、回灵散、归营符、求援烟标，祁小锤的青石砂补差）、参数集 `NPC-SHOP-V1`（误购撤销窗口 5 分钟，24§8.1），w01 地图源加 6 个 `marker_type=NPC` 站位（坐标取 `03_content/10`§3.1 原文；站位按原文摆放，半径 1 米占位，待美术与地图复核）。`npc/shops` 加了可选布尔列 `open`（缺省 true），市场、炼器、兽魂维修三项标 false。测试 `formal/p2d06_test.go`。距离按 15§8 默认 3 米。设计缺口：①“帮助、本命试用入口、本命选择、图鉴、路线说明”没有服务类型，未录；②任务、传送的 state_requirements、permission、faction、risk_state 无取值，占位；③visual_id 暂用半身立绘 `CHR_NPC_QHnn_BUST_V001`（没有世界小人图）；④站位半径无原文。**未完成**：泽畔寨、山海城 NPC、传送路线、回购规则、测试夹具（随 P2-D06 其余部分）
+  - 进展（2026-12-10，青丘驿部分上线）：按用户批准更新 w01 烘焙哈希（加 NPC 站位标记，不是几何，navmesh_version 不变）。驿卒程鹤的区域传送服务 `svc_qh_05_transport` **暂不上**：P2-B12 起 TRANSPORT 服务必须带非空 `route_ids`（ISS-280⑤），而正式路线的目的地图山海城、黑水泽还没进地图数据。待 P2-A14 把两张图和正式 `npc/transport` 路线做好后，把这项服务加回 `npc_qh_05.service_ids` 并填 `route_ids`，同时恢复 `p2d06_test.go` 里这一项期望。青丘驿现为 6 名 NPC、9 项服务
 
 - [ ] **P2-D07 主线第一章、奖励包、对白与教学步骤配置**（M；依赖 P2-D06）
   - 依据：`02_requirements/14`§7.2、§7.3、§8.1、§15；`02_requirements/25`§1、§1.2、§3 中 MQ101–MQ106 六行；`03_content/09`§1、§2、§7；`06_data/04`§9.1、§9.2；FR-QUEST-001、FR-TUTORIAL-001

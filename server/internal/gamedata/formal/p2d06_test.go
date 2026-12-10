@@ -38,7 +38,9 @@ func qhNPCs() []qhNPC {
 		// 本命选择、兽魂维修、图鉴：兽魂维修本阶段未开放。
 		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false}}, "24§4 NPC-QH-02"},
 		{"npc_qh_03", [2]float64{39, 27}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03"},
-		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}, {"svc_qh_05_transport", "TRANSPORT", true}}, "24§4 NPC-QH-05"},
+		// 区域传送暂不上：TRANSPORT 服务必须带非空 route_ids（ISS-280⑤），正式路线的目的地图
+		// （山海城、黑水泽）随 P2-A14 进地图数据后再加回 svc_qh_05_transport（D.md P2-D06 待补项）。
+		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}}, "24§4 NPC-QH-05"},
 		{"npc_qh_06", [2]float64{26, 21}, []qhService{
 			{"svc_qh_06_warehouse", "WAREHOUSE", true}, {"svc_qh_06_market", "MARKET", false}, {"svc_qh_06_buyback", "BUYBACK", true}}, "24§4 NPC-QH-06"},
 		{"npc_qh_07", [2]float64{37, 20}, []qhService{{"svc_qh_07_forge", "FORGE", false}, {"svc_qh_07_shop", "SHOP", true}}, "24§4 NPC-QH-07"},

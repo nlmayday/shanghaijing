@@ -254,11 +254,14 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 			t.Errorf("normal pool %s is not enabled", sc.ID)
 		}
 	}
-	// Only landmarks with delivered art are enabled (drawn); every other
-	// marker still only records its position.
+	// Only landmarks with delivered art (drawn) and NPC stand markers (an NPC
+	// whose stand marker is disabled is not spawned; controller ruling
+	// 2026-12-08, P2-A17) are enabled; every other marker only records its
+	// position.
 	for _, m := range b.Markers {
-		if m.Enabled && (m.Type != "LANDMARK" || m.ArtID == "") {
-			t.Errorf("marker %s (%s) is enabled; only landmarks with art are", m.ID, m.Type)
+		landmarkWithArt := m.Type == "LANDMARK" && m.ArtID != ""
+		if m.Enabled && !landmarkWithArt && m.Type != "NPC" {
+			t.Errorf("marker %s (%s) is enabled; only landmarks with art and NPC stand markers are", m.ID, m.Type)
 		}
 	}
 }

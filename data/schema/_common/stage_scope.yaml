@@ -11,7 +11,8 @@ maps:
   - id: w01
     navmesh_version: 1
     # 2026-12-08 地标标记加 art_id、有图的两个启用：不是几何，navmesh_version 不变，只更新哈希。
-    bake_content_hash: c825316e01cb2284f5e893b2ecb8a543526ffbd9769d810cf60ea05bb500d6ab
+    # 2026-12-10 P2-D06 加青丘驿 NPC 站位标记（不是几何，navmesh_version 不变）；用户批准更新哈希。
+    bake_content_hash: fe36cbb353448ac1fd9e123726fbf7f15a6a48eb1bc5527e5e17809160790eb0
 monsters: [m101, m102, m103]
 skills:
   - qmj_a0
