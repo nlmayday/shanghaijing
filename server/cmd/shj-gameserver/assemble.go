@@ -156,6 +156,8 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		Waystones: landmarkdb.New(st.pool, a.clk),
 		// 归营符 refund when its position fails (ISS-275①).
 		Refunds: a.assets.refunds,
+		// Kill settlement (P2-A12a plans, P2-B06 commits).
+		Kills: a.assets.loot, LootIDs: ids,
 		// Teleport destination list (P2-B12 他方请求②).
 		Teleports: teleportLister{lister: transport.NewLister(a.p.transport, st.pool)}}); err != nil {
 		return err
