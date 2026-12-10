@@ -173,6 +173,16 @@ type Config struct {
 	// Teleports are the landings of the teleport routes leaving this map,
 	// by route ID (npc/transport, P2-A15).
 	Teleports map[string]Destination
+	// ListTeleports receives the destination list requests that passed
+	// the NPC check, on the loop (it must not block): the world reads the
+	// list outside the loop and answers with TeleportListed. nil answers
+	// NOT_IMPLEMENTED.
+	ListTeleports func(TeleportListRequest)
+	// RefundTalisman receives the spent 归营符 that will not land (death,
+	// leaving the map, no camp; ISS-275① 补充), on the loop (it must not
+	// block): the world submits the refund outside the loop. nil refunds
+	// nothing.
+	RefundTalisman func(TalismanRefund)
 }
 
 // Scene implements zone.Stepper.
@@ -262,6 +272,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		cfg.Assets.SetPrecheck(s.assetPrecheck)
 		cfg.Assets.SetUsed(s.itemUsed)
 		cfg.Assets.SetCommitted(s.committed)
+		cfg.Assets.SetOrphaned(s.talismanOrphaned)
 		cfg.Assets.SetDefer(s.talismanDefer)
 	}
 	return s, nil
@@ -372,7 +383,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 		return
 	}
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) ||
-		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) {
+		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}

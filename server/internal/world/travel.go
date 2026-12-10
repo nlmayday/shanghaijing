@@ -40,7 +40,8 @@ func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 			slog.String("error", err.Error()))
 	}
 	if code != 0 && q.UseRequestID != "" {
-		s.refundTalisman(in, q)
+		s.refundTalisman(in, scene.TalismanRefund{Character: q.Character, UseRequestID: q.UseRequestID,
+			Reason: pb.RefundReason_REFUND_REASON_RELOCATE_FAILED})
 	}
 }
 

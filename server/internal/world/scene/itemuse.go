@@ -64,8 +64,8 @@ func (s *Scene) usePrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCod
 // template: the group cooldown starts (absolute expiry) and the effect is
 // applied with the item's realm. A character that died or left meanwhile
 // gets nothing (the item stays consumed).
-func (s *Scene) itemUsed(c port.CharacterID, _ *pb.AssetCommand, template string) {
-	if s.talismanUsed(c, template) || s.cfg.Items == nil {
+func (s *Scene) itemUsed(c port.CharacterID, ac *pb.AssetCommand, template string) {
+	if s.talismanUsed(c, ac, template) || s.cfg.Items == nil {
 		return
 	}
 	u, ok := s.cfg.Items.Use(template)

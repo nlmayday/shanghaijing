@@ -18,6 +18,7 @@ func (g *Gate) Drain(tick uint64) {
 		r := &batch[i]
 		st := g.chars[r.char]
 		if st == nil || st.gen != r.gen { // the character left; its marks are gone
+			g.applyOrphan(r)
 			continue
 		}
 		switch r.kind {

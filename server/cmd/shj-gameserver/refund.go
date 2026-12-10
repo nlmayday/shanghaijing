@@ -32,14 +32,14 @@ type talismanRefunds struct {
 var _ port.TalismanRefunder = talismanRefunds{}
 
 // RefundTalisman implements port.TalismanRefunder.
-func (r talismanRefunds) RefundTalisman(ctx context.Context, c port.CharacterID, use string) (*pb.AssetCommandResult, error) {
+// The world's reason (ISS-275① 补充) is passed through unchanged.
+func (r talismanRefunds) RefundTalisman(ctx context.Context, c port.CharacterID, use string,
+	reason pb.RefundReason) (*pb.AssetCommandResult, error) {
 	acct, err := r.accounts.AccountOf(ctx, int64(c))
 	if err != nil {
 		return nil, fmt.Errorf("talisman refund: account of character %d: %w", c, err)
 	}
-	// The world calls this only after a failed position transaction today;
-	// the other reasons arrive with the A line's port change (ISS-275① 补充).
-	res, err := r.refunder.RefundChannelledUse(ctx, int64(c), acct, use, pb.RefundReason_REFUND_REASON_RELOCATE_FAILED)
+	res, err := r.refunder.RefundChannelledUse(ctx, int64(c), acct, use, reason)
 	if err != nil {
 		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_INTERNAL, "talisman refund: %v", err)
 	}

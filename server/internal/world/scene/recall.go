@@ -233,10 +233,12 @@ func (s *Scene) completeChannel(t zone.Tick, e *entity.Entity) {
 // recallLand puts e at its region's camp landing point: through the
 // position transaction when the world commits one (RecallTo), at once
 // otherwise. use is the committed 归营符 use that paid for it ("" for the
-// recall key).
+// recall key). A talisman spent where the camp is no longer available is
+// refunded (CAMP_UNAVAILABLE, ISS-275① 补充).
 func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64, use string) {
 	p, code := s.campFor(e)
 	if code != 0 {
+		s.refundTalisman(e.Character, use, pb.RefundReason_REFUND_REASON_CAMP_UNAVAILABLE)
 		return
 	}
 	if s.cfg.RecallTo == nil {
@@ -271,7 +273,8 @@ func (s *Scene) campFor(e *entity.Entity) (geom.Pt, pb.ErrorCode) {
 // dropChannel clears e's channel without telling anyone (e leaves the
 // map: channels are not saved, DEC-2026-108). A held 归营符 use is not
 // answered (the gate forgets the character with it); a use committing
-// still consumes, and the player, gone, does not land.
+// still consumes, and the player, gone, does not land: Leave had the gate
+// watch it first, so a consumed one is refunded (talismanOrphaned).
 func (s *Scene) dropChannel(e *entity.Entity) {
 	e.Channel = entity.Channel{}
 	delete(s.talismans, e.Character)

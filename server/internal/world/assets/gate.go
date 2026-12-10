@@ -40,6 +40,9 @@ type Gate struct {
 	committed CommittedFunc
 	// deferred lets the scene take a command first (hold.go, P2-A16).
 	deferred DeferFunc
+	// orphans are watched uses of characters that left (orphan.go).
+	orphans  map[orphanKey]*pending
+	orphaned OrphanFunc
 
 	mu    sync.Mutex
 	inbox []reply

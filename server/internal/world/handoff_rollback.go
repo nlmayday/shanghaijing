@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -70,7 +71,27 @@ func (s *Service) rollBack(ctx context.Context, src *instance, r scene.ExitReque
 	}
 	s.deps.Log.Info(ctx, "handoff position rolled back", slog.Int64("character_id", int64(r.Character)),
 		slog.String("request_id", rb.RequestID))
+	s.emitCompensatedTrip(rb, r)
 	return nil
+}
+
+// eventTripCompleted is the B line's transport.trip.completed (ISS-280④,
+// telemetry/events.yaml).
+const eventTripCompleted = "transport.trip.completed"
+
+// emitCompensatedTrip emits the trip event of a rolled back teleport
+// (P2-B12 他方请求③; the B line emits the forward one and cannot see the
+// route of a rollback): the original route and risk, the rollback's maps
+// and request ID, no fee, compensated. Other rollbacks emit nothing.
+func (s *Service) emitCompensatedTrip(rb port.Relocation, r scene.ExitRequest) {
+	if transferReason(r) != pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT {
+		return
+	}
+	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventTripCompleted, Class: telemetry.ClassDomain,
+		OccurredUnixMs: s.deps.Clock.Now().UnixMilli(), Character: int64(r.Character), RequestID: rb.RequestID,
+		Fields: []telemetry.Field{telemetry.String("route_id", r.Exit.ID), telemetry.String("from_map", string(rb.From)),
+			telemetry.String("to_map", string(rb.To)), telemetry.Int("fee", 0), telemetry.String("risk_id", r.Risk),
+			telemetry.String("request_id", rb.RequestID), telemetry.Bool("compensated", true)}})
 }
 
 // rejoin puts a character whose join on the destination failed back on

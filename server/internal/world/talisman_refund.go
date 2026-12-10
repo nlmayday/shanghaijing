@@ -24,16 +24,23 @@ import (
 // the map's loop (scene.TalismanRefunded: the bag view is reloaded; a full
 // bag tells the player BAG_FULL, the kernel audits it).
 
-// refundTalisman refunds the talisman of the failed landing q and hands
-// the outcome to in's loop. Without a refunder it only logs the miss.
-func (s *Service) refundTalisman(in *instance, q scene.RecallRequest) {
+// ISS-275① 补充: the loop also hands out the talismans spent without a
+// landing (DEATH, LEFT_MAP, CAMP_UNAVAILABLE; scene.TalismanRefund) and
+// the world refunds them the same way, the reason passed to the B line.
+// A character who left the map is refunded all the same (into its bag);
+// its loop then only finds nobody to tell.
+
+// refundTalisman refunds the talisman of q and hands the outcome to in's
+// loop. Without a refunder it only logs the miss.
+func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
 	ctx := context.Background()
-	attrs := []slog.Attr{slog.Int64("character_id", int64(q.Character)), slog.String("use_request_id", q.UseRequestID)}
+	attrs := []slog.Attr{slog.Int64("character_id", int64(q.Character)), slog.String("use_request_id", q.UseRequestID),
+		slog.String("reason", q.Reason.String())}
 	if s.deps.Refunds == nil {
 		s.deps.Log.Warn(ctx, "talisman not refunded: no refunder wired", attrs...)
 		return
 	}
-	res, err := s.refundSettle(ctx, q.Character, q.UseRequestID)
+	res, err := s.refundSettle(ctx, q)
 	code := refundCode(res, err)
 	switch {
 	case code == 0:
@@ -50,15 +57,15 @@ func (s *Service) refundTalisman(in *instance, q scene.RecallRequest) {
 }
 
 // refundSettle sends the refund, resending while its outcome is unknown.
-func (s *Service) refundSettle(ctx context.Context, c port.CharacterID, use string) (*pb.AssetCommandResult, error) {
+func (s *Service) refundSettle(ctx context.Context, q scene.TalismanRefund) (*pb.AssetCommandResult, error) {
 	rt := s.deps.Runtime
 	for sent := 0; ; sent++ {
-		res, err := s.refundOnce(ctx, c, use)
+		res, err := s.refundOnce(ctx, q)
 		if !refundUnknown(res, err) || sent >= rt.relocRetries {
 			return res, err
 		}
-		s.deps.Log.Warn(ctx, "talisman refund outcome unknown; resending", slog.Int64("character_id", int64(c)),
-			slog.String("use_request_id", use), slog.Int("resend", sent+1), slog.Any("error", err))
+		s.deps.Log.Warn(ctx, "talisman refund outcome unknown; resending", slog.Int64("character_id", int64(q.Character)),
+			slog.String("use_request_id", q.UseRequestID), slog.Int("resend", sent+1), slog.Any("error", err))
 		if perr := s.pause(ctx, rt.relocBackoff); perr != nil {
 			return res, err
 		}
@@ -66,10 +73,10 @@ func (s *Service) refundSettle(ctx context.Context, c port.CharacterID, use stri
 }
 
 // refundOnce sends the refund once, bounded by the commit timeout.
-func (s *Service) refundOnce(ctx context.Context, c port.CharacterID, use string) (*pb.AssetCommandResult, error) {
+func (s *Service) refundOnce(ctx context.Context, q scene.TalismanRefund) (*pb.AssetCommandResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.deps.Runtime.handoffWait)*time.Millisecond)
 	defer cancel()
-	return s.deps.Refunds.RefundTalisman(ctx, c, use)
+	return s.deps.Refunds.RefundTalisman(ctx, q.Character, q.UseRequestID, q.Reason)
 }
 
 // refundUnknown reports a refund that may have committed: an error that is

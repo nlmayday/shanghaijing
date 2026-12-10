@@ -96,10 +96,21 @@ func (s *Scene) dropTalisman(t zone.Tick, e *entity.Entity, held *pb.AssetComman
 	s.cfg.Assets.Drop(t.Seq, e.Character, held, int64(t.At), talismanInterrupted)
 }
 
+// TalismanRefund is a spent 归营符 that will not land (ISS-275① 补充),
+// handed to Config.RefundTalisman: the player, the committed use (the
+// refund's request ID is derived from it) and the reason.
+type TalismanRefund struct {
+	Character    port.CharacterID
+	UseRequestID string
+	Reason       pb.RefundReason
+}
+
 // talismanUsed runs for a committed use of template and reports whether
-// it was a talisman: the player lands at its camp unless it died, left or
-// is handing off meanwhile (the talisman stays spent).
-func (s *Scene) talismanUsed(c port.CharacterID, template string) bool {
+// it was a talisman: the player lands at its camp; when it died (DEATH),
+// left or is handing off to another map (LEFT_MAP) meanwhile, or the camp
+// is no longer available (CAMP_UNAVAILABLE, recallLand), the spent
+// talisman is refunded instead.
+func (s *Scene) talismanUsed(c port.CharacterID, ac *pb.AssetCommand, template string) bool {
 	if s.cfg.Recall == nil {
 		return false
 	}
@@ -108,10 +119,42 @@ func (s *Scene) talismanUsed(c port.CharacterID, template string) bool {
 	}
 	w := s.talismans[c]
 	delete(s.talismans, c)
-	if e, ok := s.ents.ByCharacter(c); ok && e.Alive && !e.Handoff {
+	e, ok := s.ents.ByCharacter(c)
+	switch {
+	case !ok || e.Handoff:
+		s.refundTalisman(c, ac.GetRequestId(), pb.RefundReason_REFUND_REASON_LEFT_MAP)
+	case !e.Alive:
+		s.refundTalisman(c, ac.GetRequestId(), pb.RefundReason_REFUND_REASON_DEATH)
+	default:
 		s.recallLand(s.now(), e, w.channel, w.use)
 	}
 	return true
+}
+
+// refundTalisman hands the refund of player c's spent use out of the loop.
+func (s *Scene) refundTalisman(c port.CharacterID, use string, reason pb.RefundReason) {
+	if s.cfg.RefundTalisman != nil && use != "" {
+		s.cfg.RefundTalisman(TalismanRefund{Character: c, UseRequestID: use, Reason: reason})
+	}
+}
+
+// watchTalisman keeps a leaving player's talisman use still committing
+// watched by the gate (talismanOrphaned learns its outcome).
+func (s *Scene) watchTalisman(e *entity.Entity) {
+	if w, ok := s.talismans[e.Character]; ok && s.cfg.Assets != nil {
+		s.cfg.Assets.Watch(e.Character, w.use)
+	}
+}
+
+// talismanOrphaned is the gate's orphan hook: the use of a player who
+// left while it committed was consumed, or may have been (UNKNOWN: the
+// B line's refund finds out, it refuses a use that did not commit), so
+// one is refunded (LEFT_MAP). A refused use consumed nothing.
+func (s *Scene) talismanOrphaned(c port.CharacterID, ac *pb.AssetCommand, res *pb.AssetCommandResult) {
+	switch res.GetResult() {
+	case pb.AssetResult_ASSET_RESULT_SUCCESS, pb.AssetResult_ASSET_RESULT_UNKNOWN:
+		s.refundTalisman(c, ac.GetRequestId(), pb.RefundReason_REFUND_REASON_LEFT_MAP)
+	}
 }
 
 // TalismanRefunded ends the refund of player c's talisman (ISS-275①)
