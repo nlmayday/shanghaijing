@@ -33,6 +33,7 @@ PostgreSQL、Redis、迁移。资产事实以 PostgreSQL 已提交的事务为�
 - Redis 键前缀：每个测试一个，`t:<同一随机串>:`。代码里所有 Redis 键都经过前缀函数拼接，不直接写键名。
 - 清理责任：夹具建 schema 和前缀时就用 `t.Cleanup` 登记删除（`DROP SCHEMA … CASCADE`；按前缀 `SCAN` 后删除，不用 `KEYS`），测试中途失败也执行。`make test` 结束后再扫一遍开发机，`t_` 开头且超过 1 小时的 schema 和 `t:` 前缀键视为残留，报告并删除。
 - 并行：每个测试各用各的 schema 和前缀，可以 `t.Parallel()`。
+- 连接数：开发机 PostgreSQL 的 `max_connections` 很小，而 `go test ./...` 每个包一个进程、包内并行测试同时跑。夹具只开一个连接池（上限 4，`application_name` 为 schema 名，建删 schema 也用它），并且测试持有夹具期间要占本机的一个测试槽（共 8 个，临时目录 `shj-persisttest-slots/` 下的文件锁，本机所有测试进程和 worktree 共用；同一测试开多个夹具共用一个槽；进程崩溃时锁自动释放）。槽满时排队，最多等 5 分钟，超时判失败并写明原因。测试自己另开连接池时上限同样不超过 4。`make test-persist` 只跑本目录全部子包。
 - 超时：单个集成测试的数据库操作默认 30 秒上限。
 
 ## 4. 离线测试

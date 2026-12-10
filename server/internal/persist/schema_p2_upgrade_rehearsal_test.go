@@ -21,10 +21,13 @@ SELECT 'accounts', coalesce(jsonb_agg(to_jsonb(t) - 'is_test' ORDER BY account_i
 UNION ALL SELECT 'account_credentials', coalesce(jsonb_agg(to_jsonb(t) ORDER BY credential_id), '[]') FROM account_credentials t
 UNION ALL SELECT 'characters', coalesce(jsonb_agg(to_jsonb(t) ORDER BY character_id), '[]') FROM characters t
 UNION ALL SELECT 'character_names', coalesce(jsonb_agg(to_jsonb(t) ORDER BY name_norm), '[]') FROM character_names t
-UNION ALL SELECT 'character_world_state', coalesce(jsonb_agg(to_jsonb(t) ORDER BY character_id), '[]') FROM character_world_state t`
+UNION ALL SELECT 'character_world_state', coalesce(jsonb_agg(to_jsonb(t) - 'statuses' - 'shields' ORDER BY character_id), '[]') FROM character_world_state t`
 
-// rehearsalSnapshot returns each P1 table as one JSON text (is_test left
-// out of accounts, it is the column the upgrade adds).
+// rehearsalSnapshot returns each P1 table as one JSON text, P1 columns only:
+// the columns the upgrade adds (accounts.is_test from 00007,
+// character_world_state.statuses and shields from 00019) are left out here
+// and checked on their own (test mark below, new world-state columns at
+// their defaults), so every P1 column is still compared before and after.
 func rehearsalSnapshot(t *testing.T, ctx context.Context, f *persisttest.Fixture) map[string]string {
 	t.Helper()
 	rows, err := f.Pool.Query(ctx, rehearsalP1Rows)
@@ -109,6 +112,13 @@ func TestRehearsalUpgradeFromP1End(t *testing.T) {
 		var count int
 		if err := f.Pool.QueryRow(ctx, "SELECT count(*) FROM character_world_state WHERE map_id = 'w01'").Scan(&count); err != nil || count != len(logins) {
 			t.Errorf("world positions %d (%v), want %d", count, err, len(logins))
+		}
+		// 00019 adds statuses and shields: P1 rows take the empty array,
+		// the same as "no status, no shield", and nothing else.
+		var other int
+		if err := f.Pool.QueryRow(ctx, `SELECT count(*) FROM character_world_state
+			WHERE statuses <> '[]'::jsonb OR shields <> '[]'::jsonb`).Scan(&other); err != nil || other != 0 {
+			t.Errorf("P1 world states with non-default statuses or shields: %d (%v), want 0", other, err)
 		}
 	})
 

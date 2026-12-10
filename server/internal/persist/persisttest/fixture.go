@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -85,24 +86,27 @@ func New(t TB) *Fixture {
 func NewWithMigrations(t TB, migs []persist.Migration) *Fixture {
 	t.Helper()
 	dbURL, redisURL := urls(t)
-	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
-	defer cancel()
 	id := randomID(t)
 	f := &Fixture{Schema: schemaPrefix + id, Prefix: keyPrefix + id + ":"}
-	admin, err := persist.OpenPostgres(ctx, dbURL, "")
+	// The slot wait is outside the fixture's Timeout.
+	release, err := processSlots.acquire(holderName(t, id), slotWait)
 	if err != nil {
 		t.Fatalf("persisttest: %v", err)
 	}
-	t.Cleanup(admin.Close)
-	if _, err := admin.Exec(ctx, fmt.Sprintf("CREATE SCHEMA %s; COMMENT ON SCHEMA %s IS '%s%d'",
-		f.Schema, f.Schema, createdNote, time.Now().Unix())); err != nil {
-		t.Fatalf("persisttest: create schema: %v", err)
-	}
-	t.Cleanup(func() { dropSchema(t, admin, f.Schema) })
-	if f.Pool, err = persist.OpenPostgres(ctx, dbURL, f.Schema); err != nil {
+	t.Cleanup(release)
+	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
+	defer cancel()
+	// One pool does everything, the schema's creation and drop included
+	// (search_path may name a schema that does not exist yet).
+	if f.Pool, err = openPool(ctx, dbURL, f.Schema); err != nil {
 		t.Fatalf("persisttest: %v", err)
 	}
 	t.Cleanup(f.Pool.Close)
+	if _, err := f.Pool.Exec(ctx, fmt.Sprintf("CREATE SCHEMA %s; COMMENT ON SCHEMA %s IS '%s%d'",
+		f.Schema, f.Schema, createdNote, time.Now().Unix())); err != nil {
+		t.Fatalf("persisttest: create schema: %v", err)
+	}
+	t.Cleanup(func() { dropSchema(t, f.Pool, f.Schema) })
 	if _, err := persist.Migrate(ctx, f.Pool, migs); err != nil {
 		t.Fatalf("persisttest: %v", err)
 	}
@@ -115,6 +119,31 @@ func NewWithMigrations(t TB, migs []persist.Migration) *Fixture {
 	}
 	t.Cleanup(func() { deletePrefix(t, f.Redis, f.Prefix) })
 	return f
+}
+
+// holderName keys the test's slot: the test name when t has one (so a test
+// with several fixtures takes one slot), else the fixture's own id.
+func holderName(t TB, id string) string {
+	if n, ok := t.(interface{ Name() string }); ok {
+		return n.Name()
+	}
+	return id
+}
+
+// openPool opens a pool of at most poolMaxConns connections on searchPath,
+// tagged with it as application_name (pg_stat_activity shows whose it is).
+func openPool(ctx context.Context, dbURL, searchPath string) (*pgxpool.Pool, error) {
+	u, err := url.Parse(dbURL)
+	if err != nil {
+		return nil, fmt.Errorf("persisttest: bad %s: %s", persist.EnvTestDatabaseURL, persist.Redact(dbURL))
+	}
+	q := u.Query()
+	q.Set("pool_max_conns", strconv.Itoa(poolMaxConns))
+	if searchPath != "" {
+		q.Set("application_name", searchPath)
+	}
+	u.RawQuery = q.Encode()
+	return persist.OpenPostgres(ctx, u.String(), searchPath)
 }
 
 func randomID(t TB) string {

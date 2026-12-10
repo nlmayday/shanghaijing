@@ -32,9 +32,14 @@ func sweepLeftovers() error {
 	if db == "" || rd == "" {
 		return nil
 	}
+	release, err := processSlots.acquire(fmt.Sprintf("sweep-%d", os.Getpid()), slotWait)
+	if err != nil {
+		return err
+	}
+	defer release()
 	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
 	defer cancel()
-	pool, err := persist.OpenPostgres(ctx, db, "")
+	pool, err := openPool(ctx, db, "")
 	if err != nil {
 		return err
 	}
