@@ -120,7 +120,7 @@ func newEnv(t *testing.T) *env {
 
 // newEnvWith is newEnv with the given template lookups (the formal
 // item_templates for tests of real items).
-func newEnvWith(t *testing.T, stacks inventory.StackTemplates) *env {
+func newEnvWith(t *testing.T, stacks inventory.StackTemplates, extra ...func(*tx.Registry) error) *env {
 	t.Helper()
 	f := persisttest.New(t)
 	events, err := telemetry.DefaultRegistry()
@@ -149,6 +149,11 @@ func newEnvWith(t *testing.T, stacks inventory.StackTemplates) *env {
 	if err := inventory.Register(reg, inventory.Deps{Stacks: stacks, UnlockCooldown: unlockCooldown, Tests: accountdb.New(f.Pool),
 		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}); err != nil {
 		t.Fatal(err)
+	}
+	for _, x := range extra {
+		if err := x(reg); err != nil {
+			t.Fatal(err)
+		}
 	}
 	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: v.clk, IDs: v.ids,
 		ConfigHash: func() string { return cfg }, Log: slog.New(slog.NewTextHandler(v.logs, nil)), Events: v.events,

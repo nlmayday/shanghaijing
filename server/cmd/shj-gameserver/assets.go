@@ -63,6 +63,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err != nil {
 		return nil, err
 	}
+	if err := registerEquip(k.registry, p); err != nil {
+		return nil, err
+	}
 	if err := registerGrant(k.registry, p, pool, logger); err != nil {
 		return nil, err
 	}

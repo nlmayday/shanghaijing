@@ -83,6 +83,10 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 	if err != nil {
 		return port.JoinResult{}, port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_MAP_UNAVAILABLE, "%v", err)
 	}
+	if a.Loadout.Gear, err = s.joinGear(ctx, req.Character); err != nil {
+		return port.JoinResult{}, err
+	}
+	a.Loadout.GearLoaded = true
 	type out struct {
 		j   scene.Joined
 		at  int64

@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // Loadout is what a player can cast (P1-A09): class, manual, realm node,
@@ -20,6 +21,12 @@ type Loadout struct {
 	Basic  build.SkillID
 	Bar    []build.SkillID
 	Debug  DebugUnlock
+	// Gear is the worn equipment the attribute providers were built from
+	// (P2-B07): read from the database on entering the world and after a
+	// committed equip change, carried along on map changes like the rest
+	// of the loadout. Loaded is false until the first read arrived.
+	Gear       port.Gear
+	GearLoaded bool
 }
 
 // DebugUnlock is a GM debug unlock (DEC-2026-106①): it lives only as long

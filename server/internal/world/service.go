@@ -91,6 +91,11 @@ type Deps struct {
 	// ShopSellPreviewRequest at a buyback NPC is answered through it,
 	// outside the loop. nil uses port.UnavailableSellPreviews.
 	SellPreviews port.SellPreviewer
+	// Equipment is the B line's worn gear and piece reader (P2-B07): read
+	// before a join, after a committed equip change and for an item
+	// comparison, outside the loop. nil uses port.NoEquipment (nothing
+	// worn, comparisons UNAVAILABLE).
+	Equipment port.Equipment
 	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
 	// a monster death's plan is committed through it outside the loop.
 	// nil settles against loot.Unavailable (every plan refused).
@@ -254,6 +259,8 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 		sales = port.UnavailableSellPreviews{}
 	}
 	out.previewSale = func(q scene.SellPreviewRequest) { go s.previewSale(in, sales, q) }
+	out.reloadGear = s.reloadGear
+	out.compareItem = func(q scene.CompareRequest) { go s.compareItem(in, q) }
 	if s.deps.LootIDs != nil {
 		out.lootIDs = s.deps.LootIDs
 		out.settleKill = func(p lootplan.Plan) { go s.settleKill(in, p) }
@@ -310,6 +317,10 @@ type sceneOutputs struct {
 	// previewSale answers a sell preview (P2-B11 他方请求); it does not
 	// block.
 	previewSale func(scene.SellPreviewRequest)
+	// reloadGear reads a character's gear after a committed equip change;
+	// compareItem answers an item comparison (P2-B07). Neither blocks.
+	reloadGear  func(port.CharacterID)
+	compareItem func(scene.CompareRequest)
 	// lootIDs and settleKill: the kill settlement IDs and the submission
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource

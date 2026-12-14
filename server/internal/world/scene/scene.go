@@ -195,6 +195,9 @@ type Config struct {
 	// block): the world submits the refund outside the loop. nil refunds
 	// nothing.
 	RefundTalisman func(TalismanRefund)
+	// Gear is the equipment wiring (P2-B07, gear.go); nil: worn pieces add
+	// nothing and comparisons answer NOT_IMPLEMENTED.
+	Gear *GearConfig
 	// Region is the map's region (world/maps region_id): the source region
 	// of the kill settlements (P2-A12a).
 	Region string
@@ -442,7 +445,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||
 		s.assetCommand(t, cmd, e) ||
 		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) ||
-		s.shopViewCommand(t, cmd, e) || s.sellPreviewCommand(t, cmd, e) {
+		s.shopViewCommand(t, cmd, e) || s.sellPreviewCommand(t, cmd, e) || s.compareCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}

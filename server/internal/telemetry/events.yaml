@@ -423,6 +423,20 @@ events:
       quantity: {kind: int}
       owner_before: {kind: string}
       owner_after: {kind: string}
+  # 穿戴提交（P2-B07；06_data/03 §5，LOOT-005）：ITEM_EQUIP 事务提交后发。卸下只发 moved。
+  - name: asset.instance.equipped
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      instance_id: {kind: string}
+      # 穿戴位 ID（部位 slot_id）
+      slot: {kind: string}
+      # 被换下的实例 ID；原位为空时发空串
+      replaced_id: {kind: string}
+      # 装备来源属性差（新件减旧件，rules/item 计算）的 sha256 前 16 位十六进制
+      stat_delta_hash: {kind: string}
   - name: asset.instance.destroyed
     type: BUSINESS
     schema_version: 1

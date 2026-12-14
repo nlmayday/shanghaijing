@@ -108,6 +108,9 @@ type Runtime struct {
 	order       []port.MapID
 	// items are the consumable use rules (P2-A16).
 	items itemuse.Rules
+	// equipInCombat is pk/scene_rules equip_change_in_combat by scene type
+	// (P2-B07, DEC-2026-054).
+	equipInCombat map[string]bool
 	// exits are the region exits by source map, hazards the slow zone
 	// hazards, handoffWait the bound of a handoff's wait for asset commands
 	// in flight (P2-A14).
@@ -217,6 +220,7 @@ func (r *Runtime) bindCombat(src bind.Source, _ Options) error {
 	if r.items, err = itemuse.Bind(src); err != nil {
 		return err
 	}
+	r.equipInCombat = equipInCombatFrom(src)
 	return nil
 }
 
@@ -322,7 +326,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
 		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards,
 		waystones: r.waystones[id], teleports: r.teleports[id], recall: &r.recall, camp: r.camps[id],
-		recallBlocks: r.recallBlocks}, out)
+		recallBlocks: r.recallBlocks, sceneType: mr.in.Map.SceneType()}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -351,8 +355,11 @@ type sceneSpec struct {
 	camp      camp
 	// recallBlocks: the resolved recall blocked states (open maps).
 	recallBlocks map[travel.Kind][]scene.ExitBlock
-	// testRange: test marks, dummies reset, deaths cost nothing.
+	// testRange: test marks, dummies reset, deaths cost nothing, gear
+	// changes in combat allowed (P2-B07).
 	testRange bool
+	// sceneType is the map's pk/scene_rules scene type (open maps).
+	sceneType string
 }
 
 func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, error) {
@@ -395,6 +402,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
 		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
 		Teleports: sp.teleports, ListTeleports: out.listTeleports, ViewShop: out.viewShop, PreviewSale: out.previewSale, RefundTalisman: out.refundTalisman, Camp: sp.camp.at, Town: sp.camp.town, RecallForbidden: sp.camp.forbidden,
+		Gear: &scene.GearConfig{Items: r.bundle.Item.Params, EquipInCombat: sp.testRange || r.equipInCombat[sp.sceneType],
+			Reload: out.reloadGear, Compare: out.compareItem},
 	})
 }
 

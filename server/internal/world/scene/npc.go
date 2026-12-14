@@ -143,6 +143,9 @@ func (s *Scene) requirement(e *entity.Entity, r npc.Requirement) pb.ErrorCode {
 // A teleport (P2-A15) first meets the world state precheck (death, combat,
 // channel, handoff), then the NPC check, then its route.
 func (s *Scene) assetPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {
+	if code, gear := s.gearPrecheck(c, ac); gear {
+		return code
+	}
 	switch ac.GetOperation() {
 	case pb.AssetOperation_ASSET_OPERATION_ITEM_USE:
 		return s.usePrecheck(c, ac)

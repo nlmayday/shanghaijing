@@ -77,6 +77,9 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	}
 	e.Attrs.Put(a.Realm)
 	e.Attrs.SetAnchors(a.Anchors)
+	if a.Loadout.GearLoaded {
+		s.putGear(e, a.Loadout.Gear) // before the first refresh: the saved HP is restored against it (P2-B07)
+	}
 	if s.attrs != nil {
 		if _, err := s.attrs.Refresh(e); err != nil {
 			s.ents.Remove(e.ID)

@@ -32,6 +32,10 @@ type Store interface {
 	// ConsumedBy is the instance a committed ITEM_USE of the character
 	// consumed; false when that use does not exist or did not succeed.
 	ConsumedBy(ctx context.Context, character int64, requestID string) (instance.Item, bool, error)
+	// LoadEquipment reads an equipment instance's generation input.
+	LoadEquipment(ctx context.Context, itemID int64) (instance.Equipment, error)
+	// Wearer reads a character's class and realm node (P2-B07).
+	Wearer(ctx context.Context, character int64) (string, int, error)
 }
 
 // ViewReader reads the actor's containers of the given kinds inside the
