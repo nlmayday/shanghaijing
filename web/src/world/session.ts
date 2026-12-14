@@ -51,6 +51,7 @@ import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
 import { createNpcSession } from "./npc/npc-session";
+import npcConfig from "./npc/npc-config.json";
 import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
 import { createPerfSampler } from "../telemetry/perf";
 import telemetryConfig from "../telemetry/telemetry-config.json";
@@ -188,7 +189,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     onCombatChange: hooks.onCombatChange,
     onWalkEnd: () => npcSession.interaction.walkEnded(),
   });
-  const npcSession = createNpcSession({ feed, walkTo: (p) => controller.walkTo(p), onChange: (p) => hooks.onNpcChange?.(p) });
+  const npcSession = createNpcSession({ feed, walkTo: (p) => controller.walkTo(p), onChange: (p) => hooks.onNpcChange?.(p), now, openTimeoutMs: npcConfig.openTimeoutMs });
   const npc = npcSession.interaction;
   const entities = createWorldEntities({
     map,

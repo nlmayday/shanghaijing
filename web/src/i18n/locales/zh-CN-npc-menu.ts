@@ -19,6 +19,8 @@ export const zhCNNpcMenu = {
   "loc.ui.npc.block.busy.text": "正在切换地图，稍后再试。",
   "loc.ui.npc.block.gone.tag": "已离开",
   "loc.ui.npc.block.gone.text": "这位 NPC 已不在附近。",
+  "loc.ui.npc.block.timeout.tag": "无回应",
+  "loc.ui.npc.block.timeout.text": "没有收到回应，请重试。",
   "loc.ui.npc.block.other.tag": "暂不可用",
   "loc.ui.npc.block.other.text": "现在不能办理，稍后再试。",
   "loc.ui.npc.gallery_title": "NPC 服务菜单",

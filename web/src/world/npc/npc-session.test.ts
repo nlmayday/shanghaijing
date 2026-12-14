@@ -28,6 +28,8 @@ function setup() {
     },
     walkTo: () => true,
     onChange: () => undefined,
+    now: () => 0,
+    openTimeoutMs: 5000,
   });
   return { session, sent, listeners };
 }

@@ -21,7 +21,10 @@ function errorMessage(requestId: string, code: ErrorCode): NpcDownlink {
   return { requestId, envelope: create(EnvelopeSchema, { requestId, payload: { case: "error", value: create(ErrorReplySchema, { code }) } }) };
 }
 
+const TIMEOUT_MS = 5000;
+
 function setup(opts: { reachable?: boolean } = {}) {
+  let clock = 0;
   const sent: bigint[] = [];
   const walks: PositionMm[] = [];
   const phases: NpcPhase[] = [];
@@ -42,11 +45,16 @@ function setup(opts: { reachable?: boolean } = {}) {
     positionOf: (id) => visible.get(id) ?? null,
     selfAlive: () => alive,
     onChange: (p) => phases.push(p),
+    now: () => clock,
+    openTimeoutMs: TIMEOUT_MS,
   });
+  const advance = (ms: number): void => {
+    clock += ms;
+  };
   const kill = (): void => {
     alive = false;
   };
-  return { npc, sent, walks, phases, visible, kill };
+  return { npc, sent, walks, phases, visible, kill, advance };
 }
 
 describe("点 NPC：发打开请求", () => {
@@ -271,5 +279,57 @@ describe("面板何时显示", () => {
     npc.dismiss();
     shown.push(npcMenuShown(npc.state()));
     expect(shown).toEqual([false, false, true, true, false]);
+  });
+});
+
+describe("打开请求没有回复：超时转错误，可重试", () => {
+  it("超过 openTimeoutMs 没收到菜单或错误码：显示错误（UNSPECIFIED，文案为没有回应）", () => {
+    const { npc, advance } = setup();
+    npc.click(NPC);
+    advance(TIMEOUT_MS - 1);
+    npc.tick();
+    expect(npc.state().kind).toBe("opening");
+    advance(1);
+    npc.tick();
+    expect(npc.state()).toEqual({ kind: "error", npcId: NPC, code: ErrorCode.UNSPECIFIED });
+    expect(npcMenuShown(npc.state())).toBe(true);
+  });
+
+  it("超时之后迟到的回复不再改状态", () => {
+    const { npc, advance } = setup();
+    npc.click(NPC);
+    advance(TIMEOUT_MS);
+    npc.tick();
+    npc.receive(menuMessage("req-1"));
+    expect(npc.state().kind).toBe("error");
+  });
+
+  it("走过去后的再发也按自己的发送时间计时", () => {
+    const { npc, advance } = setup();
+    npc.click(NPC);
+    advance(TIMEOUT_MS - 100);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    advance(10_000);
+    npc.tick();
+    expect(npc.state().kind).toBe("walking");
+    npc.walkEnded();
+    advance(TIMEOUT_MS - 1);
+    npc.tick();
+    expect(npc.state()).toMatchObject({ kind: "opening", attempt: 2 });
+    advance(1);
+    npc.tick();
+    expect(npc.state()).toMatchObject({ kind: "error", code: ErrorCode.UNSPECIFIED });
+  });
+
+  it("重试（再点）重新发请求并重新计时", () => {
+    const { npc, sent, advance } = setup();
+    npc.click(NPC);
+    advance(TIMEOUT_MS);
+    npc.tick();
+    npc.click(NPC);
+    expect(sent).toHaveLength(2);
+    advance(TIMEOUT_MS - 1);
+    npc.tick();
+    expect(npc.state()).toMatchObject({ kind: "opening", requestId: "req-2" });
   });
 });

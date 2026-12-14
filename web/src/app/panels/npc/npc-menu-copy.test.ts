@@ -33,6 +33,7 @@ describe("NPC 菜单的不可用原因", () => {
   it("打开失败的错误文案就是完整原因；即将开放有短标签与说明", () => {
     expect(npcErrorText(ErrorCode.WORLD_NPC_OUT_OF_RANGE)).toBe("离 NPC 太远，走近后再试。");
     expect(NPC_SOON().tag).toBe("即将开放");
+    expect(npcErrorText(ErrorCode.UNSPECIFIED)).toBe("没有收到回应，请重试。");
     expect(NPC_SOON().text).not.toMatch(/物品|灵石/u);
   });
 });

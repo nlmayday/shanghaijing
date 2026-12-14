@@ -19,9 +19,11 @@ export interface NpcSessionDeps {
   readonly feed: Pick<WorldFeed, "store" | "sendIntent" | "subscribeDownlink">;
   readonly walkTo: (target: PositionMm) => boolean;
   readonly onChange: (phase: NpcPhase) => void;
+  readonly now: () => number;
+  readonly openTimeoutMs: number;
 }
 
-export function createNpcSession({ feed, walkTo, onChange }: NpcSessionDeps): NpcSession {
+export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs }: NpcSessionDeps): NpcSession {
   const npcAt = (id: bigint): PositionMm | null => {
     const e = feed.store.get().entities.get(id);
     return e !== undefined && e.kind === EntityKind.NPC ? e.position : null;
@@ -32,6 +34,8 @@ export function createNpcSession({ feed, walkTo, onChange }: NpcSessionDeps): Np
     positionOf: npcAt,
     selfAlive: () => (feed.store.get().self?.lifeState ?? LifeState.ALIVE) === LifeState.ALIVE,
     onChange,
+    now,
+    openTimeoutMs,
   });
   const off = feed.subscribeDownlink((m) => interaction.receive(m));
   return { interaction, isNpc: (id) => npcAt(id) !== null, dispose: off };

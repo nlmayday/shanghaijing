@@ -2,6 +2,7 @@
 // 服务距离是服务端配置（npc_service.distance），客户端不写距离：先发 NpcServiceOpen，回 WORLD_NPC_OUT_OF_RANGE
 // 才沿点地移动的同一条路走向 NPC，走路结束（到达或停下、走不过去）再发一次；仍失败就显示错误。
 // 手动移动、点别处取消在途的打开与走路；NPC 离开可见范围或自己倒下时一切结束。
+// 请求发出后 openTimeoutMs 内没有任何回复，转成错误（UNSPECIFIED，文案“没有回应”），面板给重试，不会一直停在加载中。
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import type { NpcServiceMenu } from "../../gen/shj/v1/world_npc_pb";
 import type { Envelope } from "../../gen/shj/v1/common_pb";
@@ -30,6 +31,10 @@ export interface NpcInteractionDeps {
   positionOf(npcEntityId: bigint): PositionMm | null;
   selfAlive(): boolean;
   onChange(phase: NpcPhase): void;
+  /** 单调时钟（毫秒）。 */
+  now(): number;
+  /** 打开请求等回复的最长时间（毫秒，界面参数）。 */
+  readonly openTimeoutMs: number;
 }
 
 export interface NpcInteraction {
@@ -53,12 +58,14 @@ const IDLE: NpcPhase = { kind: "idle" };
 export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
   let phase: NpcPhase = IDLE;
   let wasAlive = deps.selfAlive();
+  let sentAt = 0;
 
   const set = (next: NpcPhase): void => {
     phase = next;
     deps.onChange(next);
   };
   const open = (npcId: bigint, attempt: 1 | 2, shown: boolean): void => {
+    sentAt = deps.now();
     set({ kind: "opening", npcId, requestId: deps.send(npcId), attempt, shown });
   };
   const walk = (npcId: bigint): void => {
@@ -104,6 +111,7 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
       wasAlive = alive;
       if (phase.kind === "idle") return;
       if (died || deps.positionOf(phase.npcId) === null) set(IDLE);
+      else if (phase.kind === "opening" && deps.now() - sentAt >= deps.openTimeoutMs) set({ kind: "error", npcId: phase.npcId, code: ErrorCode.UNSPECIFIED });
     },
     state: () => phase,
   };

@@ -8,7 +8,7 @@ export interface BlockCopy {
   readonly text: string;
 }
 
-type BlockName = "out_of_range" | "combat" | "dead" | "channeling" | "pending" | "busy" | "gone" | "other";
+type BlockName = "out_of_range" | "combat" | "dead" | "channeling" | "pending" | "busy" | "gone" | "timeout" | "other";
 
 const BY_CODE: ReadonlyMap<ErrorCode, BlockName> = new Map([
   [ErrorCode.WORLD_NPC_OUT_OF_RANGE, "out_of_range"],
@@ -18,6 +18,8 @@ const BY_CODE: ReadonlyMap<ErrorCode, BlockName> = new Map([
   [ErrorCode.ASSET_PENDING, "pending"],
   [ErrorCode.WORLD_BUSY, "busy"],
   [ErrorCode.WORLD_TARGET_NOT_FOUND, "gone"],
+  // 客户端等回复超时（npc-interaction 用 UNSPECIFIED 表示，服务端不会回这个码）。
+  [ErrorCode.UNSPECIFIED, "timeout"],
 ]);
 
 const pair = (tag: NpcMenuCopyKey, text: NpcMenuCopyKey): BlockCopy => ({ tag: tn(tag), text: tn(text) });
