@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
@@ -53,7 +54,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	sl := slog.New(bridgeHandler{log: logger})
 	hash := p.configHash
 	err := inventory.Register(k.registry, inventory.Deps{Stacks: inventory.BindTemplates(p.snap),
-		SortKeys: p.inventory.SortKeys, UnlockCooldown: p.inventory.UnlockCooldown})
+		SortKeys: p.inventory.SortKeys, UnlockCooldown: p.inventory.UnlockCooldown, Tests: accountdb.New(pool)})
 	if err != nil {
 		return nil, err
 	}

@@ -262,6 +262,11 @@ type Scene struct {
 	talismans map[port.CharacterID]talismanWait
 	// gnd is the ground drop state (P2-A13), nil without Config.Ground.
 	gnd *groundState
+	// leftTest are the test-account characters that left this map (ISS-285):
+	// a kill they own still carries their mark after they are gone. A
+	// character's mark never changes, so entries are kept; they are only
+	// test characters that visited this instance.
+	leftTest map[port.CharacterID]struct{}
 }
 
 var _ zone.Stepper = (*Scene)(nil)

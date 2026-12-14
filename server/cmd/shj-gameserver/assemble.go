@@ -161,7 +161,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Ground drop pickups, expiries and restarts (P2-A13 loop, P2-B06 transactions).
 		Ground: a.assets.loot,
 		// Teleport destination list (P2-B12 他方请求②).
-		Teleports: teleportLister{lister: transport.NewLister(a.p.transport, st.pool)}}); err != nil {
+		Teleports: teleportLister{lister: transport.NewLister(a.p.transport, st.pool)},
+		// Account test mark by character ID (ISS-285).
+		TestMarks: characterTestMarks{store: db}}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

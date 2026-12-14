@@ -59,7 +59,7 @@ func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
 	case refundUnknown(res, err):
 		s.deps.Log.Error(ctx, "talisman refund unresolved after the resends; audited",
 			append(attrs, slog.String("result", res.GetResult().String()), slog.Any("error", err))...)
-		s.auditUnresolvedRefund(q)
+		s.auditUnresolvedRefund(ctx, q)
 	default:
 		s.deps.Log.Error(ctx, "talisman refund failed", append(attrs, slog.String("code", code.String()),
 			slog.Any("error", err))...)
@@ -115,10 +115,12 @@ const (
 	refundCompensationPrefix = "compensation:"
 )
 
-func (s *Service) auditUnresolvedRefund(q scene.TalismanRefund) {
+// The test mark is the account's, read by character ID: the character has
+// usually left the world by now (ISS-285).
+func (s *Service) auditUnresolvedRefund(ctx context.Context, q scene.TalismanRefund) {
 	_ = s.deps.Telemetry.Emit(telemetry.Event{Name: eventRefundFailed, Class: telemetry.ClassAudit,
 		OccurredUnixMs: s.deps.Clock.Now().UnixMilli(), Character: int64(q.Character),
-		TestMarked: s.testCharacter(q.Character), RootEventID: refundCompensationPrefix + q.UseRequestID,
+		TestMarked: s.testCharacter(ctx, q.Character), RootEventID: refundCompensationPrefix + q.UseRequestID,
 		Fields: []telemetry.Field{telemetry.Int("character_id", int64(q.Character)),
 			telemetry.String("use_request_id", q.UseRequestID),
 			telemetry.String("reason", strings.TrimPrefix(q.Reason.String(), refundReasonPrefix)),

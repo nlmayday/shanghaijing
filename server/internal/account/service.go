@@ -23,11 +23,27 @@ type Event struct {
 	Name     string
 	DedupKey string
 	Fields   map[string]any
+	// TestMarked is the account's test mark (accounts.is_test read through
+	// Accounts.IsTestAccount; ISS-285, DEC-2026-151①).
+	TestMarked bool
 }
 
 // Events receives telemetry events. Emit must not block.
 type Events interface {
 	Emit(ctx context.Context, e Event)
+}
+
+// testMark is the account's test mark for its events (ISS-285). The event
+// follows a committed fact, so an unreadable mark is logged and the event
+// goes out unmarked.
+func (s *Service) testMark(ctx context.Context, accountID int64) bool {
+	test, err := s.d.Accounts.IsTestAccount(ctx, accountID)
+	if err != nil {
+		s.d.Log.Error(ctx, "account: test mark not read; event emitted unmarked", slog.Int64("account_id", accountID),
+			slog.String("error", err.Error()))
+		return false
+	}
+	return test
 }
 
 // NopEvents drops every event.
@@ -191,7 +207,8 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error)
 		return 0, fmt.Errorf("account: register: %w", err)
 	}
 	s.d.Log.Info(ctx, "account registered", slog.Int64("account_id", acct.ID), log.RequestID(in.RequestID))
-	s.d.Events.Emit(ctx, Event{Name: EventSessionAuthenticated, DedupKey: in.RequestID, Fields: map[string]any{
+	// A player registration is never a test account (only ProvisionBot is).
+	s.d.Events.Emit(ctx, Event{Name: EventSessionAuthenticated, DedupKey: in.RequestID, TestMarked: acct.IsTest, Fields: map[string]any{
 		"auth_method": authMethodPwd, "new_account": true, "risk_result": riskAllow, "account_id": strconv.FormatInt(acct.ID, 10),
 	}})
 	return acct.ID, nil

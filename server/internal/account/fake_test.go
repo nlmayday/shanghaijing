@@ -26,6 +26,22 @@ type memAccounts struct {
 	mu    sync.Mutex
 	accts map[int64]Account
 	creds map[string]Credential
+	// testErr fails IsTestAccount (ISS-285).
+	testErr error
+}
+
+// IsTestAccount reads the stored is_test, the only read of the mark.
+func (m *memAccounts) IsTestAccount(_ context.Context, id int64) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.testErr != nil {
+		return false, m.testErr
+	}
+	a, ok := m.accts[id]
+	if !ok {
+		return false, ErrNotFound
+	}
+	return a.IsTest, nil
 }
 
 func newMemAccounts() *memAccounts {

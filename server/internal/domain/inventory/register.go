@@ -1,6 +1,7 @@
 package inventory
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -40,6 +41,15 @@ type Deps struct {
 	// assetview. Offline tests give in-memory ones.
 	Store func(*tx.Work) Store
 	Views ViewReader
+	// Tests reads the account test mark (persist/accountdb.Store
+	// .IsTestAccount): the refund failure audit carries the account's mark
+	// besides the instance's (ISS-285). nil marks by the instance only.
+	Tests TestAccounts
+}
+
+// TestAccounts reads accounts.is_test (DEC-2026-151①, ISS-285).
+type TestAccounts interface {
+	IsTestAccount(ctx context.Context, accountID int64) (bool, error)
 }
 
 // Register adds the bag command handlers to reg.

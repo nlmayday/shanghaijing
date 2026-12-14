@@ -45,7 +45,7 @@ func (a accountEvents) Emit(ctx context.Context, e account.Event) {
 
 func (a accountEvents) convert(e account.Event) (telemetry.Event, error) {
 	rest := make(map[string]any, len(e.Fields))
-	ev := telemetry.Event{Name: e.Name, OccurredUnixMs: a.clk.Now().UnixMilli()}
+	ev := telemetry.Event{Name: e.Name, OccurredUnixMs: a.clk.Now().UnixMilli(), TestMarked: e.TestMarked}
 	for k, v := range e.Fields {
 		switch k {
 		case fieldAccountID, fieldCharacterID:

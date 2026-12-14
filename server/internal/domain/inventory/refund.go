@@ -165,7 +165,7 @@ func (h handlers) refund(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if orig.Kind != instance.KindStack || h.d.Stacks.UseKind(orig.TemplateID) != useKindReturnCamp {
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_ITEM_NOT_USABLE)
 	}
-	return c.placeRefund(ctx, h.d.Stacks, orig, p.GetUseRequestId())
+	return c.placeRefund(ctx, h.d, orig, p.GetUseRequestId())
 }
 
 // unconsumed answers a refund whose use consumed nothing it can see
@@ -190,8 +190,9 @@ func (c *cmdCtx) unconsumed(ctx context.Context, useRequestID string) (tx.Outcom
 // placeRefund puts the refunded piece back: merged into a stack that
 // takes it, else a new stack in the lowest free bag slot, else BAG_FULL
 // with the refund failure queued for after the refusal.
-func (c *cmdCtx) placeRefund(ctx context.Context, stacks StackTemplates, orig instance.Item,
+func (c *cmdCtx) placeRefund(ctx context.Context, d Deps, orig instance.Item,
 	useRequestID string) (tx.Outcome, error) {
+	stacks := d.Stacks
 	bagKind := pb.ContainerKind_CONTAINER_KIND_BAG
 	bag, ok, err := c.st.ContainerOf(ctx, c.w.Cmd.Actor, c.w.Cmd.Account, KindBag)
 	if err != nil {
@@ -215,7 +216,11 @@ func (c *cmdCtx) placeRefund(ctx context.Context, stacks StackTemplates, orig in
 	}
 	slot, free := lowestFreeSlot(bag.Capacity, items)
 	if !free {
-		c.w.EmitOnRefusal(refundFailed(c.w.Cmd.Actor, orig, useRequestID, c.op.RootEventID, c.op.Reason))
+		test, err := accountTest(ctx, d.Tests, c.w.Cmd.Account)
+		if err != nil {
+			return tx.Outcome{}, err
+		}
+		c.w.EmitOnRefusal(refundFailed(c.w.Cmd.Actor, orig, useRequestID, c.op.RootEventID, c.op.Reason, test))
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_FULL)
 	}
 	it := instance.Item{ID: int64(c.w.IDs.Next()), Kind: instance.KindStack, TemplateID: orig.TemplateID,
@@ -275,12 +280,27 @@ func lowestFreeSlot(capacity int, items []instance.Item) (int, bool) {
 // (ISS-277②; telemetry/events.yaml), for customer service to reissue.
 const EventRefundFailed = "asset.refund.failed"
 
-func refundFailed(character int64, orig instance.Item, useRequestID, root, reason string) telemetry.Event {
+// The test mark is the instance's or the account's (accountTest, ISS-285).
+func refundFailed(character int64, orig instance.Item, useRequestID, root, reason string, accountTest bool) telemetry.Event {
 	return telemetry.Event{Name: EventRefundFailed, Class: telemetry.ClassAudit, Character: character,
-		TestMarked: orig.TestMarked(), RootEventID: root, Fields: []telemetry.Field{
+		TestMarked: orig.TestMarked() || accountTest, RootEventID: root, Fields: []telemetry.Field{
 			telemetry.Int("character_id", character), telemetry.String("template_id", orig.TemplateID),
 			telemetry.String("use_request_id", useRequestID), telemetry.String("reason", reason),
 			telemetry.String("failure", refundFailureBagFull)}}
+}
+
+// accountTest reads the account's test mark (ISS-285); false without a
+// reader. A failed read fails the command (nothing is stored; the world
+// resends the refund) rather than auditing a test account as formal.
+func accountTest(ctx context.Context, tests TestAccounts, account int64) (bool, error) {
+	if tests == nil {
+		return false, nil
+	}
+	test, err := tests.IsTestAccount(ctx, account)
+	if err != nil {
+		return false, fmt.Errorf("inventory: refund: test mark of account %d: %w", account, err)
+	}
+	return test, nil
 }
 
 // refundFailureBagFull is the failure field of a refund with no room; the

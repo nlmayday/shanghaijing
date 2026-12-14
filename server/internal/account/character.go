@@ -164,7 +164,7 @@ func (s *Service) insertCharacter(ctx context.Context, p Principal, in CreateCha
 	}
 	s.d.Log.Info(ctx, "character created", slog.Int64("account_id", p.AccountID), log.RoleID(c.ID), log.RequestID(in.RequestID))
 	s.d.Events.Emit(ctx, Event{Name: EventCharacterCreated, DedupKey: strconv.FormatInt(p.AccountID, 10) + ":" + in.RequestID,
-		Fields: map[string]any{"class_id": c.ClassID, "name_result": nameResultPass, "initial_bundle_id": nil,
+		TestMarked: s.testMark(ctx, p.AccountID), Fields: map[string]any{"class_id": c.ClassID, "name_result": nameResultPass, "initial_bundle_id": nil,
 			"character_id": strconv.FormatInt(c.ID, 10)}})
 	return c, nil
 }

@@ -133,7 +133,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginResult, error)
 	if err != nil {
 		return LoginResult{}, err
 	}
-	s.d.Events.Emit(ctx, Event{Name: EventSessionAuthenticated, DedupKey: sess.TokenHash, Fields: map[string]any{
+	s.d.Events.Emit(ctx, Event{Name: EventSessionAuthenticated, DedupKey: sess.TokenHash, TestMarked: s.testMark(ctx, acct.ID), Fields: map[string]any{
 		"auth_method": authMethodPwd, "new_account": false, "risk_result": riskAllow,
 		"account_id": strconv.FormatInt(acct.ID, 10),
 	}})

@@ -79,6 +79,19 @@ func TestP1D11AccountEventsAdapted(t *testing.T) {
 	}
 }
 
+// ISS-285：账号事件的测试来源原样进入 telemetry.Event.TestMarked。
+func TestAccountEventTestMarkAdapted(t *testing.T) {
+	sink := &captureEmitter{}
+	a := accountEvents{out: sink, clk: clock.NewFake(time.UnixMilli(1_790_000_000_000)), log: discardLog()}
+	for _, test := range []bool{true, false} {
+		a.Emit(context.Background(), account.Event{Name: account.EventSessionAuthenticated, TestMarked: test,
+			Fields: map[string]any{"auth_method": "PASSWORD", "new_account": false, "risk_result": "ALLOW", "account_id": "42"}})
+	}
+	if len(sink.evs) != 2 || !sink.evs[0].TestMarked || sink.evs[1].TestMarked {
+		t.Fatalf("events %+v", sink.evs)
+	}
+}
+
 type fakeAuth struct {
 	p   account.Principal
 	err error

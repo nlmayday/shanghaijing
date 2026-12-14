@@ -124,6 +124,9 @@ type Accounts interface {
 	// UpdateSecretHash replaces a credential's hash only while it still
 	// equals oldHash (rehash on login); false when it no longer does.
 	UpdateSecretHash(ctx context.Context, credentialID int64, oldHash, newHash string, now time.Time) (bool, error)
+	// IsTestAccount reads accounts.is_test, the only read of the account
+	// test mark (P2-B17); the account events carry it (ISS-285).
+	IsTestAccount(ctx context.Context, accountID int64) (bool, error)
 }
 
 // Characters is the character and name repository.

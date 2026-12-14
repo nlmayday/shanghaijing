@@ -144,7 +144,24 @@ func (e lootEnv) Pending(c int64) bool {
 	return e.s.cfg.Assets != nil && e.s.cfg.Assets.PendingCount(port.CharacterID(c)) > 0
 }
 
+// TestAccount is c's account test mark: its entity's while it is on the
+// map, else remembered from when it left (ISS-285: the mark is the
+// account's, not dependent on being on the map).
 func (e lootEnv) TestAccount(c int64) bool {
-	p, ok := e.s.ents.ByCharacter(port.CharacterID(c))
-	return ok && p.Profile.TestAccount
+	if p, ok := e.s.ents.ByCharacter(port.CharacterID(c)); ok {
+		return p.Profile.TestAccount
+	}
+	_, left := e.s.leftTest[port.CharacterID(c)]
+	return left
+}
+
+// rememberTestMark keeps a leaving test-account player's mark (ISS-285).
+func (s *Scene) rememberTestMark(e *entity.Entity) {
+	if e.Kind != entity.Player || !e.Profile.TestAccount {
+		return
+	}
+	if s.leftTest == nil {
+		s.leftTest = map[port.CharacterID]struct{}{}
+	}
+	s.leftTest[e.Character] = struct{}{}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/persisttest"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
@@ -145,7 +146,7 @@ func newEnvWith(t *testing.T, stacks inventory.StackTemplates) *env {
 		t.Fatal(err)
 	}
 	reg := tx.NewRegistry()
-	if err := inventory.Register(reg, inventory.Deps{Stacks: stacks, UnlockCooldown: unlockCooldown,
+	if err := inventory.Register(reg, inventory.Deps{Stacks: stacks, UnlockCooldown: unlockCooldown, Tests: accountdb.New(f.Pool),
 		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}); err != nil {
 		t.Fatal(err)
 	}

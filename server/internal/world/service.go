@@ -95,6 +95,10 @@ type Deps struct {
 	// expiries and the live drops a starting loop restores (P2-A13). nil
 	// uses loot.Unavailable (pickups refused UNAVAILABLE, nothing restored).
 	Ground port.GroundLoot
+	// TestMarks reads a character's account test mark by character ID
+	// (ISS-285): service-level events about a character that left the
+	// world look it up through it. nil knows only present characters.
+	TestMarks port.TestMarks
 }
 
 // instance is one running map loop and its scene.
@@ -126,13 +130,27 @@ type presence struct {
 	test bool
 }
 
-// testCharacter reports whether c is present with the account test mark;
-// false once c left the world.
-func (s *Service) testCharacter(c port.CharacterID) bool {
+// testCharacter reports c's account test mark (ISS-285): the join's while
+// c is present (the mark of a character never changes), else read by
+// character ID through TestMarks. An unreadable mark is logged and reported
+// false. Off the map loops only: the read may reach the database.
+func (s *Service) testCharacter(ctx context.Context, c port.CharacterID) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	p, ok := s.present[c]
-	return ok && p.test
+	s.mu.Unlock()
+	if ok {
+		return p.test
+	}
+	if s.deps.TestMarks == nil {
+		return false
+	}
+	test, err := s.deps.TestMarks.TestCharacter(ctx, c)
+	if err != nil {
+		s.deps.Log.Error(ctx, "test mark not read; event emitted unmarked", slog.Int64("character_id", int64(c)),
+			slog.String("error", err.Error()))
+		return false
+	}
+	return test
 }
 
 // route is where Deliver sends a character's commands; rng (test ranges)

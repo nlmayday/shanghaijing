@@ -150,7 +150,7 @@ func (s *Service) takeoverSession(ctx context.Context, rec TakeoverRecord, versi
 		return IssuedSession{}, err
 	}
 	s.d.Log.Info(ctx, "takeover confirmed", slog.Int64("account_id", a.ID), slog.Int64("session_version", version))
-	s.d.Events.Emit(ctx, Event{Name: EventSessionAuthenticated, DedupKey: sess.TokenHash, Fields: map[string]any{
+	s.d.Events.Emit(ctx, Event{Name: EventSessionAuthenticated, DedupKey: sess.TokenHash, TestMarked: s.testMark(ctx, a.ID), Fields: map[string]any{
 		"auth_method": authMethodPwd, "new_account": false, "risk_result": riskAllow,
 		"account_id": strconv.FormatInt(a.ID, 10),
 	}})
