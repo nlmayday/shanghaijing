@@ -99,6 +99,7 @@ export interface SelfStatus {
   readonly respawnPointNameKey: string;
   /** 当前境界节点的修为与突破所需（服务端下发的整数）；快照没给时为空（经验条显示“—”）。 */
   readonly cultivation: CultivationProgress | null;
+  readonly lastNodeUp: NodeUp | null;
   /** 进行中的读条（回城、归营符、物品）；重连快照里也带（P2-C10）。 */
   readonly channel: ChannelStarted | null;
   /** 回城冷却到期的绝对时刻（服务端毫秒）；0 表示就绪。 */
@@ -120,6 +121,19 @@ export interface ChannelEnd {
 export interface CultivationProgress {
   readonly current: number;
   readonly required: number;
+  /** 修为圆满、可以突破（服务端判定，B09）。 */
+  readonly breakthroughReady: boolean;
+  /** 当前节点名称文案键。 */
+  readonly nodeNameKey: string;
+}
+
+/** 最近一次节点提升（B09 RealmNodeChanged），供提升提示；tick 是收到时的服务端 tick。 */
+export interface NodeUp {
+  readonly fromNode: number;
+  readonly toNode: number;
+  readonly unlockIds: readonly string[];
+  readonly nameKey: string;
+  readonly tick: number;
 }
 
 export type WorldPhase = "empty" | "ready";

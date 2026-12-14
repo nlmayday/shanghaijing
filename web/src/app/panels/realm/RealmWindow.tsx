@@ -34,7 +34,16 @@ export interface RealmWindowProps extends ArtsCallbacks {
   readonly onClose: () => void;
   readonly onBreakthrough: () => void;
   readonly onDismissNodeUp: () => void;
+  /** 突破命令的进行状态与服务端拒绝原因（文案已按错误码解好）；不给按空闲。 */
+  readonly breakthrough?: BreakthroughState;
 }
+
+export interface BreakthroughState {
+  readonly pending: boolean;
+  readonly error: string | null;
+}
+
+const IDLE: BreakthroughState = { pending: false, error: null };
 
 export function RealmWindow(props: RealmWindowProps): ReactElement {
   // 高度随内容（境界页内容少时不留大片空白），最大不超过布局给的高度（默认落点按它避开 HUD），超出在里面滚动。
@@ -42,15 +51,15 @@ export function RealmWindow(props: RealmWindowProps): ReactElement {
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
-  if (props.phase === "loading" || props.realm === null || props.arts === null) return <Window {...common} view="loading" />;
+  if (props.phase === "loading" || props.realm === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <RealmBody {...props} realm={props.realm} arts={props.arts} />
+      <RealmBody {...props} realm={props.realm} />
     </Window>
   );
 }
 
-type BodyProps = RealmWindowProps & { readonly realm: RealmView; readonly arts: ArtsView };
+type BodyProps = RealmWindowProps & { readonly realm: RealmView };
 
 function RealmBody(props: BodyProps): ReactElement {
   const [tab, setTab] = useState<RealmTab>(props.initialTab);
@@ -62,7 +71,12 @@ function RealmBody(props: BodyProps): ReactElement {
     <div className="realm-win">
       <Tabs view="ready" tabs={tabs} activeId={tab} onChange={(id) => setTab(id === "arts" ? "arts" : "realm")}>
         {tab === "realm" ? (
-          <RealmPage realm={props.realm} nodeUp={props.nodeUp} onBreakthrough={props.onBreakthrough} onDismissNodeUp={props.onDismissNodeUp} />
+          <RealmPage realm={props.realm} nodeUp={props.nodeUp} breakthrough={props.breakthrough ?? IDLE} onBreakthrough={props.onBreakthrough} onDismissNodeUp={props.onDismissNodeUp} />
+        ) : props.arts === null ? (
+          // 功法与装配协议上线前：境界页照常可用，功法页只写即将开放。
+          <p className="realm__note" data-testid="realm-arts-soon">
+            {tr("loc.ui.realm.arts_soon")}
+          </p>
         ) : (
           <ArtsTab arts={props.arts} nowMs={props.nowMs} inCombat={props.inCombat} outsideSafeZone={props.outsideSafeZone} inline={props.inline ?? false} onConfirmSwitch={props.onConfirmSwitch} onDecision={props.onDecision} onDraftLoadout={props.onDraftLoadout} onSubmitLoadout={props.onSubmitLoadout} />
         )}
@@ -74,11 +88,19 @@ function RealmBody(props: BodyProps): ReactElement {
 interface RealmPageProps {
   readonly realm: RealmView;
   readonly nodeUp: NodeUpView | null;
+  readonly breakthrough: BreakthroughState;
   readonly onBreakthrough: () => void;
   readonly onDismissNodeUp: () => void;
 }
 
-function RealmPage({ realm, nodeUp, onBreakthrough, onDismissNodeUp }: RealmPageProps): ReactElement {
+function breakthroughButton(b: BreakthroughState, onPress: () => void): ReactElement {
+  const label = tr("loc.ui.realm.breakthrough");
+  if (b.pending) return <Button label={label} state="pending" onPress={onPress} />;
+  if (b.error !== null) return <Button label={label} state="error" errorText={b.error} onPress={onPress} />;
+  return <Button label={label} state="idle" onPress={onPress} />;
+}
+
+function RealmPage({ realm, nodeUp, breakthrough, onBreakthrough, onDismissNodeUp }: RealmPageProps): ReactElement {
   return (
     <div className="realm" data-screen={REALM_SCREEN.realm} data-realm-state={realm.nextNode === null ? "empty" : "ready"}>
       <section className="realm__col">
@@ -94,7 +116,7 @@ function RealmPage({ realm, nodeUp, onBreakthrough, onDismissNodeUp }: RealmPage
         {realm.breakthroughEntry === null ? null : (
           <div className="realm__breakthrough" data-testid="realm-breakthrough">
             {realm.breakthroughEntry.temporary ? <span className="realm__tag">{tr("loc.ui.realm.temporary")}</span> : null}
-            <Button label={tr("loc.ui.realm.breakthrough")} state="idle" onPress={() => onBreakthrough()} />
+            {breakthroughButton(breakthrough, () => onBreakthrough())}
           </div>
         )}
         {nodeUp === null ? null : <NodeUpNotice notice={nodeUp} onDismiss={onDismissNodeUp} />}

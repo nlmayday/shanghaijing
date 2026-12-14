@@ -29,6 +29,7 @@ export function keyLabel(code: string): string {
 export interface PanelFlags {
   readonly bag: boolean;
   readonly character: boolean;
+  readonly realm: boolean;
 }
 
 export function shortcutRows(flags: PanelFlags): readonly ShortcutRow[] {
@@ -44,6 +45,7 @@ export function shortcutRows(flags: PanelFlags): readonly ShortcutRow[] {
       keys: panelKeys.character,
       comingSoon: !flags.character,
     },
+    { id: "realm", keys: panelKeys.realm, comingSoon: !flags.realm },
     { id: "cycle_target", keys: combat.cycleKeys },
     { id: "cancel_target", keys: combat.cancelKeys },
   ];

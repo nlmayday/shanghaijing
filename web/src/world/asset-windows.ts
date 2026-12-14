@@ -4,13 +4,13 @@ import type { SystemHandlers } from "../app/panels/hud/SystemButtons";
 import type { PanelId } from "../app/panels/panel-hotkeys";
 import config from "./asset-windows.json";
 
-export type AssetWindowId = "bag" | "character" | "warehouse" | "shop" | "teleport";
+export type AssetWindowId = "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm";
 export type AssetWindowFlags = Readonly<Record<AssetWindowId, boolean>>;
 
-export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop, teleport: config.teleport };
+export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop, teleport: config.teleport, realm: config.realm };
 
 /** 有快捷键的资产窗口（panel-keys.json）：背包 B、角色 C。仓库与商店没有快捷键。 */
-const KEYED_ASSET: readonly (AssetWindowId & PanelId)[] = ["bag", "character"];
+const KEYED_ASSET: readonly (AssetWindowId & PanelId)[] = ["bag", "character", "realm"];
 
 /** 已接上快捷键的窗口：地图一直有，背包与角色看开关。 */
 export function keyedPanels(flags: AssetWindowFlags): readonly PanelId[] {
@@ -21,11 +21,16 @@ export function keyedPanels(flags: AssetWindowFlags): readonly PanelId[] {
  * 系统按钮里有入口的资产窗口：角色、背包。仓库没有系统按钮；“商城”按钮是付费外观商城，不是 NPC 商店，
  * NPC 商店只从 NPC 交互打开并带商店 ID（总指挥 2026-12-08），所以商店不在这里。
  */
-const SYSTEM_ASSET: readonly (AssetWindowId & keyof SystemHandlers)[] = ["character", "bag"];
+const SYSTEM_ASSET: readonly (readonly [keyof SystemHandlers, AssetWindowId])[] = [
+  ["character", "character"],
+  ["bag", "bag"],
+  // “技能”按钮（K）打开境界与功法窗口（UI-REALM-001、UI-ART-001）。
+  ["skills", "realm"],
+];
 
 /** 右下系统按钮的回调：只给开关打开的窗口，其余不给（按钮置灰、提示“即将开放”）。 */
 export function assetSystemHandlers(flags: AssetWindowFlags, toggle: (id: AssetWindowId) => void): SystemHandlers {
-  return Object.fromEntries(SYSTEM_ASSET.filter((id) => flags[id]).map((id) => [id, () => toggle(id)]));
+  return Object.fromEntries(SYSTEM_ASSET.filter(([, id]) => flags[id]).map(([button, id]) => [button, () => toggle(id)]));
 }
 
-export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop" || id === "teleport";
+export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop" || id === "teleport" || id === "realm";

@@ -13,7 +13,7 @@ import {
   SelfStateSchema,
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
-import { CultivationChangedSchema } from "../../gen/shj/v1/world_progress_pb";
+import { CultivationChangedSchema, RealmNodeChangedSchema } from "../../gen/shj/v1/world_progress_pb";
 import { createWorldStore } from "./index";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
 
@@ -83,11 +83,22 @@ describe("协议任务 b 字段进状态层", () => {
   });
 
   it("修为：快照给初值，CultivationChanged 整体替换（经验条，DEC-2026-167）", () => {
-    const store = withSelf({ cultivation: { realmNode: 3, cultivation: 100n, cultivationRequired: 1000n } });
-    expect(store.get().self?.cultivation).toEqual({ current: 100, required: 1000 });
-    const changed = create(CultivationChangedSchema, { state: { realmNode: 3, cultivation: 130n, cultivationRequired: 1000n }, delta: 30n });
+    const store = withSelf({ cultivation: { realmNode: 3, cultivation: 100n, cultivationRequired: 1000n, nodeNameKey: "loc.realm.node.3" } });
+    expect(store.get().self?.cultivation).toEqual({ current: 100, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3" });
+    const changed = create(CultivationChangedSchema, { state: { realmNode: 3, cultivation: 1000n, cultivationRequired: 1000n, breakthroughReady: true, nodeNameKey: "loc.realm.node.3" }, delta: 30n });
     store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "cultivationChanged", value: changed } })] }), 10);
-    expect(store.get().self?.cultivation).toEqual({ current: 130, required: 1000 });
+    expect(store.get().self?.cultivation).toEqual({ current: 1000, required: 1000, breakthroughReady: true, nodeNameKey: "loc.realm.node.3" });
+  });
+
+  it("节点提升（B09 RealmNodeChanged）：自己的节点与修为整体替换，记下这次提升供提示（来去节点、解锁、名称）", () => {
+    const store = withSelf({ realmNode: 3, cultivation: { realmNode: 3, cultivation: 1000n, cultivationRequired: 1000n, breakthroughReady: true } });
+    expect(store.get().self?.lastNodeUp).toBeNull();
+    const up = create(RealmNodeChangedSchema, { fromNode: 3, toNode: 4, unlockIds: ["unlock_bag_10"], nameKey: "loc.realm.node.4", state: { realmNode: 4, cultivation: 0n, cultivationRequired: 2000n, nodeNameKey: "loc.realm.node.4" } });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "realmNodeChanged", value: up } })] }), 10);
+    const self = store.get().self;
+    expect(self?.realmNode).toBe(4);
+    expect(self?.cultivation).toEqual({ current: 0, required: 2000, breakthroughReady: false, nodeNameKey: "loc.realm.node.4" });
+    expect(self?.lastNodeUp).toEqual({ fromNode: 3, toNode: 4, unlockIds: ["unlock_bag_10"], nameKey: "loc.realm.node.4", tick: 101 });
   });
 
   it("快照没有修为时为空", () => {

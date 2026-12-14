@@ -16,7 +16,7 @@ import type { WorldAssets } from "./world-assets";
 const GameMapWindow = lazy(() => import("../app/panels/map/GameMapWindow"));
 const GameSettingsWindow = lazy(() => import("../app/panels/settings/GameSettingsWindow"));
 
-export type GameWindowId = Extract<WindowId, "map" | "settings" | "bag" | "character" | "warehouse" | "shop" | "teleport">;
+export type GameWindowId = Extract<WindowId, "map" | "settings" | "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm">;
 
 export interface GameWindowsState {
   readonly open: ReadonlySet<GameWindowId>;

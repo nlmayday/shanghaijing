@@ -221,7 +221,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     death: deathOf(state.self, ext),
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
     mapId: state.mapId,
-    exp: state.self.cultivation,
+    exp: state.self.cultivation === null ? null : { current: state.self.cultivation.current, required: state.self.cultivation.required },
     recall: ext.serverUnixMs === null || ext.localNowMs === undefined ? null : recallViewOf(state.self, { serverNowMs: ext.serverUnixMs, localNowMs: ext.localNowMs }),
   };
 }

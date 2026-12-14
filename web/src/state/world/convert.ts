@@ -5,7 +5,8 @@ import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import type { PoseSample } from "./interpolation";
-import type { PositionMm, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { CultivationProgress, PositionMm, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { CultivationState } from "../../gen/shj/v1/world_progress_pb";
 
 const ORIGIN: PositionMm = { xMm: 0, yMm: 0 };
 
@@ -87,7 +88,8 @@ export function selfFromProto(s: SelfState): SelfStatus {
     skills: new Map(s.skills.map((d) => [d.skillId, d])),
     moveLocks: s.moveLocks,
     respawnPointNameKey: s.respawnPointNameKey,
-    cultivation: s.cultivation === undefined ? null : { current: Number(s.cultivation.cultivation), required: Number(s.cultivation.cultivationRequired) },
+    cultivation: s.cultivation === undefined ? null : cultivationOf(s.cultivation),
+    lastNodeUp: null,
     channel: s.channel ?? null,
     recallReadyAtUnixMs: Number(s.recallReadyAtUnixMs),
     lastChannelEnd: null,
@@ -117,4 +119,9 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     pickupRangeMm: snap.pickupRangeMm,
     lastDropRemoved: null,
   };
+}
+
+/** 修为状态整体替换（快照、CultivationChanged、RealmNodeChanged 共用）。 */
+export function cultivationOf(c: CultivationState): CultivationProgress {
+  return { current: Number(c.cultivation), required: Number(c.cultivationRequired), breakthroughReady: c.breakthroughReady, nodeNameKey: c.nodeNameKey };
 }

@@ -13,6 +13,8 @@ import { createShopStore, type ShopStore } from "../state/asset/shop";
 import { createTeleportStore, type TeleportStore } from "../state/asset/teleport";
 import type { SelfStatus } from "../state/world/types";
 import { identityReader } from "./character-stats";
+import { realmLiveReader } from "./realm-live";
+import type { RealmLive } from "../app/panels/realm/ConnectedRealmWindow";
 
 export interface WorldAssets {
   readonly session: AssetSession;
@@ -25,6 +27,8 @@ export interface WorldAssets {
   readonly identity: () => CharacterIdentity;
   /** 自己状态变化（含 AttributesSync）时通知；与 identity 配合给 useSyncExternalStore。 */
   readonly subscribeIdentity: (listener: () => void) => () => void;
+  /** 境界窗口要的自己状态（同样随 subscribeIdentity 通知，按字段缓存）。 */
+  readonly realmLive: () => RealmLive;
   /** 物品冷却组此刻的剩余冷却（药品共享冷却，冷却列表键 "group:" + 组名）；不在冷却中为 undefined。 */
   readonly cooldownOf: (group: string) => ItemCooldown | undefined;
   dispose(): void;
@@ -46,6 +50,7 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
     catalog: { name: itemName },
     identity: identityReader(readSelf),
     subscribeIdentity: subscribeSelf,
+    realmLive: realmLiveReader(readSelf),
     cooldownOf: (group) => {
       const self = readSelf();
       return self === null ? undefined : groupCooldown(self.cooldowns, group, readServerMs());

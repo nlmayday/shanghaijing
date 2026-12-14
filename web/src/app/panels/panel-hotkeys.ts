@@ -2,9 +2,9 @@
 // 焦点在输入框、文本框、下拉框或可编辑区域里时不生效；按住不放的重复与带 Ctrl/Alt/Meta 的组合键不响应。
 import panelKeys from "./panel-keys.json";
 
-export type PanelId = "map" | "bag" | "character";
+export type PanelId = "map" | "bag" | "character" | "realm";
 
-const PANEL_KEYS: Readonly<Record<PanelId, readonly string[]>> = { map: panelKeys.map, bag: panelKeys.bag, character: panelKeys.character };
+const PANEL_KEYS: Readonly<Record<PanelId, readonly string[]>> = { map: panelKeys.map, bag: panelKeys.bag, character: panelKeys.character, realm: panelKeys.realm };
 
 export interface PanelKeyEvent {
   readonly code: string;

@@ -3,7 +3,7 @@
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
-import { poseSample, toPosition } from "./convert";
+import { cultivationOf, poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind } from "../../gen/shj/v1/world_progress_pb";
@@ -150,7 +150,14 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
     case "cultivationChanged": {
       const c = body.value.state;
       if (!state.self || c === undefined) return none(state);
-      return none({ ...state, self: { ...state.self, cultivation: { current: Number(c.cultivation), required: Number(c.cultivationRequired) } } });
+      return none({ ...state, self: { ...state.self, cultivation: cultivationOf(c) } });
+    }
+    case "realmNodeChanged": {
+      const v = body.value;
+      if (!state.self) return none(state);
+      const lastNodeUp = { fromNode: v.fromNode, toNode: v.toNode, unlockIds: v.unlockIds, nameKey: v.nameKey, tick };
+      const cultivation = v.state === undefined ? state.self.cultivation : cultivationOf(v.state);
+      return none({ ...state, self: { ...state.self, realmNode: v.toNode, cultivation, lastNodeUp } });
     }
     case "moveLockSync":
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);

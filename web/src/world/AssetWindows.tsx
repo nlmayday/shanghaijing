@@ -3,6 +3,7 @@
 // 商店带商店 ID 与页签（出售走商店的出售页），区域传送带传送 NPC。背包“去仓库”只有仓库已从 NPC 打开时可用，否则禁用并说明去 NPC 处存取。
 // “去出售”同理要去商店 NPC，暂不响应。
 import type { UiTelemetry } from "../telemetry/ui-events";
+import { hasCopy, lookupCopy } from "../i18n";
 import { lazy, useState, useSyncExternalStore, type ReactElement } from "react";
 import type { WindowId } from "../app/panels/window-layout";
 import type { WarehouseKind } from "../app/panels/warehouse/warehouse-model";
@@ -14,6 +15,7 @@ const ConnectedBagWindow = lazy(() => import("../app/panels/bag/ConnectedBagWind
 const ConnectedCharacterWindow = lazy(() => import("../app/panels/character/ConnectedCharacterWindow").then((m) => ({ default: m.ConnectedCharacterWindow })));
 const ConnectedWarehouseWindow = lazy(() => import("../app/panels/warehouse/ConnectedWarehouseWindow").then((m) => ({ default: m.ConnectedWarehouseWindow })));
 const ConnectedShopWindow = lazy(() => import("../app/panels/shop/ConnectedShopWindow").then((m) => ({ default: m.ConnectedShopWindow })));
+const ConnectedRealmWindow = lazy(() => import("../app/panels/realm/ConnectedRealmWindow").then((m) => ({ default: m.ConnectedRealmWindow })));
 const ConnectedTeleportWindow = lazy(() => import("../app/panels/map/ConnectedTeleportWindow").then((m) => ({ default: m.ConnectedTeleportWindow })));
 
 export interface AssetWindowsProps {
@@ -34,7 +36,7 @@ const NO_SELL_ENTRY = (): void => undefined;
 export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindowsProps): ReactElement {
   const { open, flags } = state;
   const [warehouseKind, setWarehouseKind] = useState<WarehouseKind>("character");
-  const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport"): boolean => flags[id] && open.has(id);
+  const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm"): boolean => flags[id] && open.has(id);
   const { session, catalog } = assets;
   const shop = npc.context.shop;
   const teleportNpc = npc.context.teleport;
@@ -81,6 +83,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           onClose={() => state.close("shop")}
         />
       ) : null}
+      {shows("realm") ? <LiveRealmWindow assets={assets} initial={at("realm")} onClose={() => state.close("realm")} /> : null}
       {shows("teleport") && teleportNpc !== null ? (
         <ConnectedTeleportWindow key={String(teleportNpc)} session={session} store={assets.teleport} npcEntityId={teleportNpc} initial={at("teleport")} onClose={() => state.close("teleport")} telemetry={telemetry} />
       ) : null}
@@ -92,4 +95,20 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
 function LiveCharacterWindow({ assets, initial, onClose, telemetry }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void; readonly telemetry: UiTelemetry | undefined }): ReactElement {
   const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
   return <ConnectedCharacterWindow session={assets.session} identity={identity} catalog={assets.catalog} initial={initial} onClose={onClose} telemetry={telemetry} />;
+}
+
+const skillName = (id: string): string => {
+  const key = `loc.skill.${id}.name`;
+  return hasCopy(key) ? lookupCopy(key) : id;
+};
+const attrLabel = (id: string): string => {
+  const key = `loc.ui.char.attr.${id}`;
+  return hasCopy(key) ? lookupCopy(key) : id;
+};
+
+/** 境界窗口跟着自己状态刷新：修为、节点与提升提示随世界推送更新；属性面板用于提升前后对比。 */
+function LiveRealmWindow({ assets, initial, onClose }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void }): ReactElement {
+  const live = useSyncExternalStore(assets.subscribeIdentity, assets.realmLive);
+  const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
+  return <ConnectedRealmWindow session={assets.session} live={live} attrs={identity.attrs} skillName={skillName} attrLabel={attrLabel} initial={initial} onClose={onClose} />;
 }

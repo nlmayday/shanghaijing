@@ -106,6 +106,21 @@ describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
     expect(props.onBreakthrough).toHaveBeenCalledTimes(1);
   });
 
+  it("突破进行中按钮禁用并显示进行中；被拒时在入口下方写服务端拒绝原因", () => {
+    const { rerender } = open({ realm: { ...REALM, full: true, breakthroughEntry: { temporary: true } }, breakthrough: { pending: true, error: null } });
+    const entry = screen.getByTestId("realm-breakthrough");
+    expect(within(entry).getByRole("button").getAttribute("aria-busy")).toBe("true");
+    rerender({ realm: { ...REALM, full: true, breakthroughEntry: { temporary: true } }, breakthrough: { pending: false, error: "修为不足" } });
+    expect(screen.getByTestId("realm-breakthrough").textContent).toContain("修为不足");
+  });
+
+  it("功法视图还没有（功法协议未上线）：境界页照常显示，功法页写“即将开放”", () => {
+    open({ arts: null });
+    expect(screen.getByTestId("realm-current")).toBeTruthy();
+    toArts();
+    expect(screen.getByTestId("realm-arts-soon").textContent).toBe(tr("loc.ui.realm.arts_soon"));
+  });
+
   it("试炼、渡劫、追赶、月契各栏本阶段不渲染", () => {
     open({ realm: { ...REALM, full: true, breakthroughEntry: { temporary: true } } });
     for (const part of ["trial", "tribulation", "catchup", "monthly"]) expect(dialog().querySelector(`[data-realm-part='${part}']`)).toBeNull();
