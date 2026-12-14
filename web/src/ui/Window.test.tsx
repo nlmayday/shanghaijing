@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "../i18n";
 import { clampWindow, Window, WindowStack } from "./Window";
@@ -51,6 +51,24 @@ describe("窗口式面板（Window，P1-C19）", () => {
     pointer(header, "pointerup", 160, 130);
     expect(win("背包").dataset["x"]).toBe("150");
     expect(win("背包").dataset["y"]).toBe("120");
+  });
+
+  it("浏览器窗口缩小后，超出视口的窗口收回视口内；没超出的不动（总指挥 2026-12-02）", () => {
+    const was = { w: window.innerWidth, h: window.innerHeight };
+    open();
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 420 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 300 });
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(win("角色").dataset["x"]).toBe("420");
+      expect(win("背包").dataset["x"]).toBe("100");
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 60 });
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(Number(win("背包").dataset["y"])).toBeLessThan(80);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: was.w });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: was.h });
+    }
   });
 
   it("在内容区按下不拖动", () => {

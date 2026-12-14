@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import combat from "../../../world/input/combat-config.json";
 import hudConfig from "../hud/hud-config.json";
-import { keyLabel, SHORTCUT_ROWS } from "./hotkeys";
+import { keyLabel, SHORTCUT_ROWS, shortcutRows } from "./hotkeys";
+import assetWindows from "../../../world/asset-windows.json";
 
 // 总指挥要求（P2-C11）：操作页的快捷键只读列表，键位读现有配置，与 HUD 上显示的一致；改键 P2 不做。
 describe("快捷键只读列表", () => {
@@ -17,9 +18,13 @@ describe("快捷键只读列表", () => {
     expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "cycle_target", "cancel_target"]);
   });
 
-  it("世界页还没接上的键标“即将开放”：回城、背包、角色；地图 M 已接上，不标", () => {
-    const soon = SHORTCUT_ROWS.filter((r) => r.comingSoon === true).map((r) => r.id);
-    expect(soon).toEqual(["recall", "bag", "character"]);
+  it("回城 H、地图 M 已接上，不标“即将开放”；背包、角色跟游戏页窗口开关走（关着才标）", () => {
+    const soonOf = (id: string): boolean => SHORTCUT_ROWS.find((r) => r.id === id)?.comingSoon === true;
+    expect(soonOf("recall")).toBe(false);
+    expect(soonOf("map")).toBe(false);
+    expect(soonOf("bag")).toBe(!assetWindows.bag);
+    expect(soonOf("character")).toBe(!assetWindows.character);
+    expect(shortcutRows({ ...assetWindows, bag: false }).find((r) => r.id === "bag")?.comingSoon).toBe(true);
   });
 
   it("键位读战斗输入配置", () => {

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 import { cssNumbers } from "./css-vars";
 import { Panel, type PanelProps } from "./Panel";
 import config from "./ui-config.json";
@@ -68,6 +68,24 @@ export function Window(props: WindowProps): ReactElement {
   const drag = useRef<Drag | null>(null);
   const el = useRef<HTMLElement>(null);
 
+  const sizeNow = (): { width: number; height: number } => {
+    const rect = el.current?.getBoundingClientRect();
+    return { width: rect?.width ?? 0, height: rect?.height ?? 0 };
+  };
+  const viewNow = (): { width: number; height: number } => ({ width: window.innerWidth, height: window.innerHeight });
+
+  // 浏览器窗口尺寸变化：超出视口的收回视口内，没超出的保持原位（总指挥 2026-12-02）。
+  useEffect(() => {
+    if (inline) return undefined;
+    const onResize = (): void =>
+      setPos((p) => {
+        const next = clampWindow(p, sizeNow(), viewNow(), config.windowMinVisiblePx);
+        return next.x === p.x && next.y === p.y ? p : next;
+      });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [inline]);
+
   const down = (e: PointerEvent<HTMLElement>): void => {
     setZ(raise());
     if (!onHeader(e.target)) return;
@@ -77,10 +95,8 @@ export function Window(props: WindowProps): ReactElement {
   const move = (e: PointerEvent<HTMLElement>): void => {
     const d = drag.current;
     if (d === null) return;
-    const rect = el.current?.getBoundingClientRect();
-    const size = { width: rect?.width ?? 0, height: rect?.height ?? 0 };
     const next = { x: d.from.x + e.clientX - d.px, y: d.from.y + e.clientY - d.py };
-    setPos(clampWindow(next, size, { width: window.innerWidth, height: window.innerHeight }, config.windowMinVisiblePx));
+    setPos(clampWindow(next, sizeNow(), viewNow(), config.windowMinVisiblePx));
   };
   const up = (): void => {
     drag.current = null;

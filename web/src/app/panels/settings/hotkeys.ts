@@ -2,6 +2,7 @@
 // 移动键（move-input.ts）、系统窗口（panels/panel-keys.json，占位）；HUD 技能栏与回城按钮显示同一份。改键 P2 不做。
 import combat from "../../../world/input/combat-config.json";
 import { MOVE_KEYS } from "../../../world/input/move-input";
+import assetWindows from "../../../world/asset-windows.json";
 import panelKeys from "../panel-keys.json";
 
 export interface ShortcutRow {
@@ -24,14 +25,28 @@ export function keyLabel(code: string): string {
   return code;
 }
 
-export const SHORTCUT_ROWS: readonly ShortcutRow[] = [
-  { id: "move", keys: MOVE_KEYS },
-  { id: "attack", keys: combat.attackKeys },
-  ...combat.skillKeys.map((key, i) => ({ id: `skill_${i + 1}`, keys: [key] })),
-  { id: "recall", keys: combat.recallKeys, comingSoon: true },
-  { id: "map", keys: panelKeys.map },
-  { id: "bag", keys: panelKeys.bag, comingSoon: true },
-  { id: "character", keys: panelKeys.character, comingSoon: true },
-  { id: "cycle_target", keys: combat.cycleKeys },
-  { id: "cancel_target", keys: combat.cancelKeys },
-];
+/** 背包、角色窗口在游戏页是否打开（world/asset-windows.json）；关着时快捷键不响应，列表标“即将开放”。 */
+export interface PanelFlags {
+  readonly bag: boolean;
+  readonly character: boolean;
+}
+
+export function shortcutRows(flags: PanelFlags): readonly ShortcutRow[] {
+  return [
+    { id: "move", keys: MOVE_KEYS },
+    { id: "attack", keys: combat.attackKeys },
+    ...combat.skillKeys.map((key, i) => ({ id: `skill_${i + 1}`, keys: [key] })),
+    { id: "recall", keys: combat.recallKeys },
+    { id: "map", keys: panelKeys.map },
+    { id: "bag", keys: panelKeys.bag, comingSoon: !flags.bag },
+    {
+      id: "character",
+      keys: panelKeys.character,
+      comingSoon: !flags.character,
+    },
+    { id: "cycle_target", keys: combat.cycleKeys },
+    { id: "cancel_target", keys: combat.cancelKeys },
+  ];
+}
+
+export const SHORTCUT_ROWS: readonly ShortcutRow[] = shortcutRows(assetWindows);

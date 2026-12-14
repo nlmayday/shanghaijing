@@ -77,7 +77,9 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(within(list).getAllByRole("row").length).toBeGreaterThanOrEqual(15);
     expect(list.querySelector("input, select, button")).toBeNull();
     expect(win().textContent).toContain(tset("loc.ui.settings.hotkeys.rebind_later"));
-    expect(list.querySelector("[data-action='bag']")?.textContent).toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
+    // 背包、角色、回城都已接上（背包与角色窗口 2026-12-08 打开），不再标“即将开放”。
+    expect(list.querySelector("[data-action='bag']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
+    expect(list.querySelector("[data-action='recall']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
     expect(list.querySelector("[data-action='map']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
     expect(list.querySelector("[data-action='attack']")?.textContent).not.toContain(tset("loc.ui.settings.hotkeys.coming_soon"));
   });
