@@ -26,7 +26,9 @@ func TestW01PoolsSpawn(t *testing.T) {
 		h := newHarness(t, newMemStore(), epoch)
 		h.rt = formalRuntime(t, Options{Environment: c.env})
 		h.s = h.service()
-		h.steps(3)
+		// ISS-305④: with 8 m spacing a band may need a few steps to find
+		// room for its last monsters (retried every step).
+		h.steps(20)
 		mr := h.rt.maps["w01"]
 		if len(mr.pools) != c.pools {
 			t.Fatalf("env %q: %d pools, want %d", c.env, len(mr.pools), c.pools)

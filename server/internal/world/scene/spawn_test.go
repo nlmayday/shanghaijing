@@ -107,6 +107,49 @@ func TestW01SpawnPools(t *testing.T) {
 			p.ReturnRadius != 20_000 || len(p.Circles) != 1 || len(p.Monsters) != 2 {
 			t.Fatalf("pool %d %+v", i, p)
 		}
+		// ISS-305④ density plan 2: 8 m between the living monsters of a band.
+		if p.MinSpacing != 8000 || p.DevOnly {
+			t.Fatalf("pool %s min spacing %d dev only %v, want 8000 and formal", p.ID, p.MinSpacing, p.DevOnly)
+		}
+	}
+}
+
+// ISS-304: with the formal 18 m safe-zone margin the three bands fill to
+// 12 each at 8 m spacing, and in dev the training spot (about 10 m from the
+// camp, dev_only) still gets its monsters and dummies.
+func TestW01PoolsFillWithFormalMargin(t *testing.T) {
+	m, _, tpl, f := w01Spawn(t)
+	pools, err := spawn.PoolsFrom(w01World.snap, "w01", m, "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	devTpl, err := spawn.TemplatesFrom(spawn.RowsInScope(w01World.snap.ActiveRows("monster/monster_templates"), "dev"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, v := range tpl {
+		devTpl[id] = v
+	}
+	f.DummyNode = 1
+	if p := poolByID(t, pools, "qingqiu_train_dev"); !p.DevOnly {
+		t.Fatalf("training pool not marked dev_only: %+v", p)
+	}
+	sp, err := spawn.New(spawn.Config{Pools: pools, Templates: devTpl, Space: m, Builder: f,
+		Placement: spawn.Placement{Clearance: 1000, SafeMargin: 18_000, Attempts: 32}, Seed: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ents := entity.NewTable()
+	for at := num.Millis(0); at < 30_000; at += 50 {
+		sp.Step(at, ents)
+	}
+	if sp.Errors() != 0 {
+		t.Fatalf("%d placement or build errors (training dummies refused?)", sp.Errors())
+	}
+	for _, p := range pools {
+		if st, _ := sp.Stats(p.ID); st.Alive != p.AliveLimit {
+			t.Fatalf("pool %s: %d of %d alive", p.ID, st.Alive, p.AliveLimit)
+		}
 	}
 }
 

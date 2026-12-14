@@ -13,7 +13,8 @@ import (
 // from code constants.
 func TestRuntimeReadsWorldRuntimeKeys(t *testing.T) {
 	rt := formalRuntime(t, Options{})
-	if rt.place != (spawn.Placement{Clearance: 1000, SafeMargin: 5000, Attempts: 32}) {
+	// Safe-zone margin 18 m (ISS-304, 03_content/10§7 item 7).
+	if rt.place != (spawn.Placement{Clearance: 1000, SafeMargin: 18_000, Attempts: 32}) {
 		t.Errorf("placement %+v", rt.place)
 	}
 	// The test environment takes the dev downlink budget (P1-S07,

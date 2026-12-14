@@ -21,6 +21,7 @@ rows:
   points: [sp_qh_a]
   alive_limit: 12
   return_radius_m: 20
+  min_spacing_m: 8  # ISS-305④ 密度方案 2：只与本池活着的怪比间距
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
@@ -32,6 +33,7 @@ rows:
   points: [sp_qh_b]
   alive_limit: 12
   return_radius_m: 20
+  min_spacing_m: 8  # ISS-305④ 密度方案 2：只与本池活着的怪比间距
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
@@ -43,6 +45,7 @@ rows:
   points: [sp_qh_c]
   alive_limit: 12
   return_radius_m: 20
+  min_spacing_m: 8  # ISS-305④ 密度方案 2：只与本池活着的怪比间距
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

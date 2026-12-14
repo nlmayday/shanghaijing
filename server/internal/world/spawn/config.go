@@ -93,6 +93,14 @@ type Pool struct {
 	// never replaced.
 	Dummies int
 	DummyHP int64
+	// MinSpacing is min_spacing_m (ISS-305④ density plan 2): a new monster
+	// keeps this far from the pool's own living monsters; 0 = no rule.
+	// Other pools' monsters and players only keep the global clearance.
+	MinSpacing num.Millimetres
+	// DevOnly marks a dev_only pool (the dev training spot): it keeps only
+	// the in-safe-zone rule, not the safe-zone margin (ISS-304: the
+	// training spot moves with the w01 hash change).
+	DevOnly bool
 }
 
 // DummyBuilder builds the training dummies of pools with Dummies.
@@ -159,6 +167,8 @@ func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 		hp, _ := d["hp_max"].(int64)
 		p.Dummies, p.DummyHP = int(count), hp
 	}
+	spacing, _ := r["min_spacing_m"].(int64)
+	p.MinSpacing, p.DevOnly = num.Millimetres(spacing*1000), devOnly(r)
 	return p, p.validate()
 }
 
@@ -209,6 +219,9 @@ func RowsInScope(rows []map[string]any, env string) []map[string]any {
 func (p Pool) validate() error {
 	if p.ID == "" || p.AliveLimit <= 0 || len(p.Monsters) == 0 || len(p.Circles) == 0 || p.Budget <= 0 {
 		return fmt.Errorf("%w: pool %q needs an alive limit, monsters, points and a budget", ErrConfig, p.ID)
+	}
+	if p.MinSpacing < 0 {
+		return fmt.Errorf("%w: pool %q min spacing %d", ErrConfig, p.ID, p.MinSpacing)
 	}
 	if p.Dummies < 0 || (p.Dummies > 0 && p.DummyHP <= 0) {
 		return fmt.Errorf("%w: pool %q training dummies %d need a positive HP", ErrConfig, p.ID, p.Dummies)

@@ -11,6 +11,7 @@ package spawn
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
@@ -267,21 +268,54 @@ func (s *Spawner) placeDummies(p *pool, ents *entity.Table) {
 }
 
 // place draws points in the pool's circles until one is legal: inside the
-// circle, standable, away from safe zones and from every living entity.
+// circle, standable, away from safe zones, from every living entity and,
+// with a min spacing, from the pool's own living monsters (ISS-305④). It
+// gives up after Attempts draws; the caller retries on a later step.
 func (s *Spawner) place(p *pool, r *rng.Source, ents *entity.Table) (geom.Pt, bool) {
 	pl := s.cfg.Placement
+	margin := int64(pl.SafeMargin)
+	if p.def.DevOnly {
+		// ISS-304: the dev training spot sits about 10 m from the camp
+		// until it moves with the w01 hash change; it keeps only the
+		// in-safe-zone rule.
+		margin = 0
+	}
+	sp := int64(p.def.MinSpacing)
+	best, bestGap, found := geom.Pt{}, int64(-1), false
 	for range pl.Attempts {
 		c := p.def.Circles[r.IntN(len(p.def.Circles))]
 		d := 2*c.RadiusMM + 1
 		pt := geom.Pt{X: c.Center.X - c.RadiusMM + int64(r.Uint64N(uint64(d))), Y: c.Center.Y - c.RadiusMM + int64(r.Uint64N(uint64(d)))}
-		if !geom.InCircle(c.Center, c.RadiusMM, pt) || !s.cfg.Space.Standable(pt) || s.cfg.Space.NearSafeZone(pt, int64(pl.SafeMargin)) {
+		if !geom.InCircle(c.Center, c.RadiusMM, pt) || !s.cfg.Space.Standable(pt) || s.cfg.Space.NearSafeZone(pt, margin) {
 			continue
 		}
-		if s.clear(pt, ents) {
+		if !s.clear(pt, ents) {
+			continue
+		}
+		if sp <= 0 {
 			return pt, true
 		}
+		// With a min spacing, keep the spaced draw nearest to the pool's
+		// monsters: new monsters settle snugly against the others, which
+		// packs the circle far tighter than taking the first spaced draw,
+		// so a band fills to its limit instead of jamming a few short.
+		if gap := s.poolGap(p, pt, ents); gap >= sp*sp && (bestGap < 0 || gap < bestGap) {
+			best, bestGap, found = pt, gap, true
+		}
 	}
-	return geom.Pt{}, false
+	return best, found
+}
+
+// poolGap is the distance² from pt to the nearest living monster of the
+// pool (other pools are not held off); MaxInt64 when there is none.
+func (s *Spawner) poolGap(p *pool, pt geom.Pt, ents *entity.Table) int64 {
+	gap := int64(math.MaxInt64)
+	for _, id := range p.alive {
+		if e, ok := ents.Get(id); ok && e.Alive {
+			gap = min(gap, geom.Dist2(e.Move.Pos(), pt))
+		}
+	}
+	return gap
 }
 
 // clear reports no living entity within the clearance of pt.

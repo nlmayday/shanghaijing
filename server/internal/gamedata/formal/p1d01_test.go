@@ -65,7 +65,7 @@ func TestP1D01WorldRuntimeKeys(t *testing.T) {
 		}
 	}
 	metres := map[string]int64{"world_runtime.aoi_enter_radius_m": 40000, "world_runtime.aoi_leave_radius_m": 44000,
-		"world_runtime.spawn_clearance_m": 1000, "world_runtime.spawn_safe_zone_margin_m": 5000}
+		"world_runtime.spawn_clearance_m": 1000, "world_runtime.spawn_safe_zone_margin_m": 18000} // 18 m: 03_content/10§7 item 7 (ISS-304)
 	for k, v := range metres {
 		if got[k] == nil || milli(t, got[k]) != v {
 			t.Errorf("%s = %v, want %d mm", k, got[k], v)
