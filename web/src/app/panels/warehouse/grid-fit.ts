@@ -20,7 +20,12 @@ export function useWholeRows(box: RefObject<HTMLElement | null>, grid: RefObject
       const cs = getComputedStyle(g);
       const row = Number.parseFloat(cs.gridAutoRows);
       const gap = Number.parseFloat(cs.rowGap) || 0;
-      setHeight(wholeRowsHeight(b.clientHeight, Number.isFinite(row) ? row : 0, gap));
+      // 盒子里格子区上方的说明行（首次空）占掉的高度不算可用高度。
+      const lead = [...b.children].filter((c) => c !== g).reduce((sum, c) => {
+        const s = getComputedStyle(c);
+        return sum + (c as HTMLElement).offsetHeight + Number.parseFloat(s.marginTop || "0") + Number.parseFloat(s.marginBottom || "0");
+      }, 0);
+      setHeight(wholeRowsHeight(b.clientHeight - lead, Number.isFinite(row) ? row : 0, gap));
     };
     measure();
     const ro = new ResizeObserver(measure);

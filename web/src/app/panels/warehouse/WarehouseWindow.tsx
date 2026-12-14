@@ -1,7 +1,7 @@
 // 仓库窗口外壳（P2 界面骨架，UI-WH-001 角色仓库、UI-WH-002 账号仓库，04_ux/02 §4.4、§3、§7；02_requirements/15 §7）。
 // 左为仓库格（品类与搜索筛选、整理），右为背包格；点背包物品报告“存入”，点仓库物品报告“取出”。
 // 只显示传进来的服务端视图，不在本地挪物品；存取命令与等待状态在 P2-C01 资产状态层落地后接入。
-import { useRef, useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tw } from "../../../i18n/warehouse";
 import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
@@ -163,12 +163,19 @@ function WarehouseSide({ kind, view, onTake, onSort, sortState }: WarehouseSideP
       </div>
       <Capacity capacity={view.capacity} testId="wh-capacity" showExpand={kind === "character"} />
       <Tabs view="ready" tabs={tabs} activeId={filter.category} onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}>
-        {view.items.length === 0 ? (
-          <p className="wh__note" data-testid="wh-first-empty">
-            {tw(`loc.ui.wh.first_empty.${kind}`)}
-          </p>
-        ) : null}
-        <WarehouseGrid view={view} filter={filter} onClear={() => setFilter(NO_FILTER)} onTake={onTake} />
+        <WarehouseGrid
+          view={view}
+          filter={filter}
+          onClear={() => setFilter(NO_FILTER)}
+          onTake={onTake}
+          lead={
+            view.items.length === 0 ? (
+              <p className="wh__note" data-testid="wh-first-empty">
+                {tw(`loc.ui.wh.first_empty.${kind}`)}
+              </p>
+            ) : null
+          }
+        />
       </Tabs>
     </section>
   );
@@ -185,9 +192,11 @@ interface WarehouseGridProps {
   readonly filter: BagFilter;
   readonly onClear: () => void;
   readonly onTake: (instanceId: string) => void;
+  /** 格子区正上方的说明（首次空），与格子区一起贴底，中间不留空。 */
+  readonly lead: ReactNode;
 }
 
-function WarehouseGrid({ view, filter, onClear, onTake }: WarehouseGridProps): ReactElement {
+function WarehouseGrid({ view, filter, onClear, onTake, lead }: WarehouseGridProps): ReactElement {
   const filtering = isFiltering(filter);
   const shown = filterBag(view.items, filter);
   if (filtering && shown.length === 0) {
@@ -201,7 +210,7 @@ function WarehouseGrid({ view, filter, onClear, onTake }: WarehouseGridProps): R
   // 筛选中只列命中的物品；不筛选时补满空格，让格数等于总容量。
   const blanks = filtering ? 0 : Math.max(0, view.capacity.total - shown.length);
   return (
-    <SlotGrid label={tw("loc.ui.wh.grid.warehouse")} testId="wh-grid-warehouse" blanks={blanks}>
+    <SlotGrid label={tw("loc.ui.wh.grid.warehouse")} testId="wh-grid-warehouse" blanks={blanks} lead={lead}>
       {shown.map((item) => (
         <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} icon={iconOf(item)} onPress={() => onTake(item.instanceId)} />
       ))}
@@ -249,15 +258,17 @@ interface SlotGridProps {
   readonly testId: string;
   readonly blanks: number;
   readonly children: ReactElement[];
+  readonly lead?: ReactNode;
 }
 
 /** 格子区占满剩余高度、贴底，按整行定高（grid-fit.ts），左右两块底边对齐、最后一行不被切。 */
-function SlotGrid({ label, testId, blanks, children }: SlotGridProps): ReactElement {
+function SlotGrid({ label, testId, blanks, children, lead }: SlotGridProps): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const height = useWholeRows(box, grid);
   return (
     <div className="wh__grid-box" ref={box}>
+      {lead}
       <div className="wh__grid" role="group" aria-label={label} data-testid={testId} ref={grid} style={height === null ? undefined : { height: `${height}px` }}>
         {children}
         {Array.from({ length: blanks }, (_, i) => (
