@@ -459,6 +459,25 @@
    "KnockbackDistance": 0,
    "KnockbackWindow": 0,
    "InterruptsChannel": false
+  },
+  {
+   "ID": "atk_down",
+   "Category": "MARK",
+   "Stack": "REFRESH_SAME_SOURCE",
+   "Dispel": "NORMAL_CLEANSE",
+   "EndRules": [
+    "EXPIRE",
+    "CLEANSE"
+   ],
+   "KeepOnDeath": false,
+   "KeepOnMapChange": false,
+   "DRGroup": "",
+   "InterruptPower": 0,
+   "SuperArmorImmune": false,
+   "MaxStacks": 0,
+   "KnockbackDistance": 0,
+   "KnockbackWindow": 0,
+   "InterruptsChannel": false
   }
  ],
  "Manuals": [

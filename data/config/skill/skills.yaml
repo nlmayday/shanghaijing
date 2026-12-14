@@ -3107,7 +3107,7 @@ rows:
   combat_log_key: loc.combat_log.skill.e01_m204
 # E02 毒域（10§4）：每秒 35% 共 5 跳（写在效果 e02_field），CD 12 秒，半径 3 米，每跳最多 8 目标，域内减速 15%。
 # 前摇 0.6 秒＝落地前 0.6 秒显示半径 3 米预警圈；后摇 0.6 秒：总指挥定，待设计复核（ISS-295③、①）。
-# 施放距离设计未给，range_m 留空（待设计给值；因此 m105、m205 仍为草稿）。
+# 施放距离 6 米（同 N02）：总指挥定，待设计复核（ISS-299①）。
 - id: e02_m105
   display_name_key: loc.skill.e02_m105.name
   tags: []
@@ -3124,7 +3124,7 @@ rows:
   is_finisher: false
   cast_type: GROUND
   target_rule: GROUND_POINT
-  range_m: null # 设计未给
+  range_m: 6 # 总指挥定，待设计复核（ISS-299）：同 N02
   windup_ms: 600 # 总指挥定，待设计复核（ISS-295）
   commit_at_ms: 600
   recovery_ms: 600 # 总指挥定，待设计复核（ISS-295）
@@ -3187,7 +3187,7 @@ rows:
   is_finisher: false
   cast_type: GROUND
   target_rule: GROUND_POINT
-  range_m: null # 设计未给
+  range_m: 6 # 总指挥定，待设计复核（ISS-299）：同 N02
   windup_ms: 600 # 总指挥定，待设计复核（ISS-295）
   commit_at_ms: 600
   recovery_ms: 600 # 总指挥定，待设计复核（ISS-295）
@@ -3236,7 +3236,7 @@ rows:
   combat_log_key: loc.combat_log.skill.e02_m205
 # W01 九尾狐王第一阶段（100%–70%，10§5）：160% 扇形，CD 9 秒；几何照 E01（120°/4 米、最多 5 目标）、前摇 0.9 秒、
 # 后摇 0.6 秒：总指挥定，待设计复核（ISS-295④、①）。
-# 第二阶段“2 个无伤幻影，4 秒，CD 18 秒”缺前摇，第三阶段“40%/秒×4 灵域，CD 14 秒”缺半径与前摇：设计与裁决都未给，未录（m108 仍为草稿）。
+# 第二阶段 w01_phantom_m108、第三阶段 w01_field_m108 见本行之后（ISS-299②）。
 - id: w01_fan_m108
   display_name_key: loc.skill.w01_fan_m108.name
   tags: []
@@ -3300,7 +3300,139 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w01_fan_m108
-# W02 黑水妖王第一阶段（100%–70%，10§5）：E02 毒域，取值同 e02_m105（施放距离同样未给）。
+# W01 第二阶段（70%–35%，10§5）：2 个无伤幻影，存续 4 秒，CD 18 秒（个数与存续写在效果 w01_phantoms）。
+# 前摇 0.6 秒、不造成伤害：总指挥定，待设计复核（ISS-299②）；后摇 0.6 秒按 10§4“未注明后摇的首领技能统一 0.6 秒”。
+# 没有命中区域（shape NONE），不带目标上限与预警。幻影的生成与表现需 A/F 线实现（效果无处理器，通用行为跳过）。
+- id: w01_phantom_m108
+  display_name_key: loc.skill.w01_phantom_m108.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: w01_phantom_m108
+  class_owner: null
+  monster_owner: m108
+  soul_owner: null
+  name_key: loc.skill.w01_phantom_m108.name
+  desc_key: loc.skill.w01_phantom_m108.desc
+  icon_id: SKL_W01PHANTOM_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: INSTANT
+  target_rule: SELF
+  range_m: 0
+  windup_ms: 600 # 总指挥定，待设计复核（ISS-299）
+  commit_at_ms: 600
+  recovery_ms: 600
+  cooldown_ms: 18000
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: NONE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: null
+  collision: NONE
+  line_of_sight: true
+  coefficient_fp: 0 # 不造成伤害：总指挥定，待设计复核（ISS-299）
+  flat_value: 0
+  damage_type: null
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: false
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: [w01_phantoms]
+  duration_ms: 4000
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: null
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: [boss_phase.2]
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.w01_phantom_m108
+# W01 第三阶段（35%–0%，10§5）：灵域每秒 40% 共 4 跳（写在效果 w01_field），CD 14 秒。
+# 半径 3 米、前摇 0.9 秒、前摇期间显示圆形预警：总指挥定，待设计复核（ISS-299②）；每跳最多 8 目标（ISS-295⑥）；
+# 后摇 0.6 秒按 10§4。施放距离设计与裁决都未给，以妖王自身为圆心（range_m 0，不另取距离值）。
+- id: w01_field_m108
+  display_name_key: loc.skill.w01_field_m108.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: w01_field_m108
+  class_owner: null
+  monster_owner: m108
+  soul_owner: null
+  name_key: loc.skill.w01_field_m108.name
+  desc_key: loc.skill.w01_field_m108.desc
+  icon_id: SKL_W01FIELD_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: INSTANT
+  target_rule: SELF_AREA
+  range_m: 0
+  windup_ms: 900 # 总指挥定，待设计复核（ISS-299）
+  commit_at_ms: 900
+  recovery_ms: 600
+  cooldown_ms: 14000
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: CIRCLE
+  radius: 3 # 总指挥定，待设计复核（ISS-299）
+  length: null
+  width: null
+  angle: null
+  max_targets: 8 # 总指挥定，待设计复核（ISS-295）
+  collision: NONE
+  line_of_sight: true
+  coefficient_fp: 0
+  flat_value: 0
+  damage_type: PERSISTENT
+  formula_version: combat.v1
+  hit_timing: PER_TICK
+  blockable: false
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: [w01_field]
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 总指挥定，待设计复核（ISS-299）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: [boss_phase.3]
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.w01_field_m108
+# W02 黑水妖王第一阶段（100%–70%，10§5）：E02 毒域，取值同 e02_m105（施放距离 6 米，ISS-299①）。
 - id: w02_miasma_m208
   display_name_key: loc.skill.w02_miasma_m208.name
   tags: []
@@ -3317,7 +3449,7 @@ rows:
   is_finisher: false
   cast_type: GROUND
   target_rule: GROUND_POINT
-  range_m: null # 设计未给
+  range_m: 6 # 总指挥定，待设计复核（ISS-299）：同 N02
   windup_ms: 600 # 总指挥定，待设计复核（ISS-295）
   commit_at_ms: 600
   recovery_ms: 600 # 总指挥定，待设计复核（ISS-295）
@@ -3367,7 +3499,8 @@ rows:
 # W02 第二阶段（70%–35%，10§5）：P01 扑袭并使攻击-10%持续3秒（效果 w02_pounce_weaken）。
 # P01（10§4）：130%，CD 14 秒，6 米×1.5 米，最多 5 目标，障碍截断、横向闪避。
 # 前摇 0.9 秒、前摇开始即显示 6 米×1.5 米矩形预警、后摇 0.6 秒：总指挥定，待设计复核（ISS-295②、①）。
-# 遇墙截断（STOP_AT_WALL）照 ISS-295②“可被障碍截断”；冲锋的固定位移距离未给，不写 displacement_m。
+# 遇墙截断（STOP_AT_WALL）照 ISS-295②“可被障碍截断”；位移 6 米（与 6 米×1.5 米判定矩形等长），遇障碍在障碍前停下：
+# 总指挥定，待设计复核（ISS-299③）。
 - id: w02_pounce_m208
   display_name_key: loc.skill.w02_pounce_m208.name
   tags: []
@@ -3390,7 +3523,8 @@ rows:
   recovery_ms: 600 # 总指挥定，待设计复核（ISS-295）
   cooldown_ms: 14000
   cancel_rule: DEFAULT
-  movement_rule: DASH # 冲锋；固定位移距离设计与裁决都未给，displacement_m 不写（ISS-118 口径：无原文不填）
+  movement_rule: DASH # 冲锋
+  displacement_m: 6 # 总指挥定，待设计复核（ISS-299）
   resource_id: mp
   cost: 0
   refund_rule: NONE
@@ -3496,3 +3630,390 @@ rows:
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w02_tide_m208
+# —— 精英与区域妖王的普攻（P2-D04 第四步；总指挥定，待设计复核（ISS-299⑤））——
+# 按模板近战或远程套用 N01 或 N02（10§4 原文值）：近战 100%、前摇 0.35、后摇 0.35、2 米单体；远程 80%、前摇 0.45、后摇 0.4、
+# 6 米、弹速 10 米/秒，不带毒。层级伤害乘区照主数值表另算，不写进技能。冷却记 0，普攻周期取层级参数（同普通怪，ISS-148）。
+# 近战或远程按招牌技能判断（模板没有近战/远程字段）：E01 扇形重击（m104、m204）与 W01 扇形（m108）贴身，取 N01；
+# E02 毒域施放距离同 N02（m105、m205，ISS-299①），黑水妖王第一阶段同为 E02（m208），取 N02。
+# 普攻放在 skill_ids 第一位：世界运行时的怪物 AI 只施放第一个技能（world/spawn Template.Skill）。
+- id: n01_slash_m104
+  display_name_key: loc.skill.n01_slash_m104.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: n01_slash_m104
+  class_owner: null
+  monster_owner: m104
+  soul_owner: null
+  name_key: loc.skill.n01_slash_m104.name
+  desc_key: loc.skill.n01_slash_m104.desc
+  icon_id: SKL_N01SLASH_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: TARGETED
+  target_rule: ENEMY
+  range_m: 2
+  windup_ms: 350
+  commit_at_ms: 350
+  recovery_ms: 350
+  cooldown_ms: 0
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: SINGLE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: 1
+  collision: NONE
+  line_of_sight: true
+  coefficient_fp: 10000
+  flat_value: 0
+  damage_type: DIRECT
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: true
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: []
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 单体：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: []
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.n01_slash_m104
+- id: n02_bolt_m105
+  display_name_key: loc.skill.n02_bolt_m105.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: n02_bolt_m105
+  class_owner: null
+  monster_owner: m105
+  soul_owner: null
+  name_key: loc.skill.n02_bolt_m105.name
+  desc_key: loc.skill.n02_bolt_m105.desc
+  icon_id: SKL_N02BOLT_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: TARGETED
+  target_rule: ENEMY
+  range_m: 6
+  windup_ms: 450
+  commit_at_ms: 450
+  recovery_ms: 400
+  cooldown_ms: 0
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: SINGLE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: 1
+  collision: PROJECTILE
+  projectile_speed_mm_per_s: 10000
+  line_of_sight: true
+  coefficient_fp: 8000
+  flat_value: 0
+  damage_type: DIRECT
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: true
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: []
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 单体弹道：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: []
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.n02_bolt_m105
+- id: n01_bite_m108
+  display_name_key: loc.skill.n01_bite_m108.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: n01_bite_m108
+  class_owner: null
+  monster_owner: m108
+  soul_owner: null
+  name_key: loc.skill.n01_bite_m108.name
+  desc_key: loc.skill.n01_bite_m108.desc
+  icon_id: SKL_N01BITE_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: TARGETED
+  target_rule: ENEMY
+  range_m: 2
+  windup_ms: 350
+  commit_at_ms: 350
+  recovery_ms: 350
+  cooldown_ms: 0
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: SINGLE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: 1
+  collision: NONE
+  line_of_sight: true
+  coefficient_fp: 10000
+  flat_value: 0
+  damage_type: DIRECT
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: true
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: []
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 单体：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: []
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.n01_bite_m108
+- id: n01_bite_m204
+  display_name_key: loc.skill.n01_bite_m204.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: n01_bite_m204
+  class_owner: null
+  monster_owner: m204
+  soul_owner: null
+  name_key: loc.skill.n01_bite_m204.name
+  desc_key: loc.skill.n01_bite_m204.desc
+  icon_id: SKL_N01BITE_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: TARGETED
+  target_rule: ENEMY
+  range_m: 2
+  windup_ms: 350
+  commit_at_ms: 350
+  recovery_ms: 350
+  cooldown_ms: 0
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: SINGLE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: 1
+  collision: NONE
+  line_of_sight: true
+  coefficient_fp: 10000
+  flat_value: 0
+  damage_type: DIRECT
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: true
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: []
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 单体：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: []
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.n01_bite_m204
+- id: n02_bolt_m205
+  display_name_key: loc.skill.n02_bolt_m205.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: n02_bolt_m205
+  class_owner: null
+  monster_owner: m205
+  soul_owner: null
+  name_key: loc.skill.n02_bolt_m205.name
+  desc_key: loc.skill.n02_bolt_m205.desc
+  icon_id: SKL_N02BOLT_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: TARGETED
+  target_rule: ENEMY
+  range_m: 6
+  windup_ms: 450
+  commit_at_ms: 450
+  recovery_ms: 400
+  cooldown_ms: 0
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: SINGLE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: 1
+  collision: PROJECTILE
+  projectile_speed_mm_per_s: 10000
+  line_of_sight: true
+  coefficient_fp: 8000
+  flat_value: 0
+  damage_type: DIRECT
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: true
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: []
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 单体弹道：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: []
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.n02_bolt_m205
+- id: n02_bolt_m208
+  display_name_key: loc.skill.n02_bolt_m208.name
+  tags: []
+  change_id: CHG-P2-D04
+  skill_id: n02_bolt_m208
+  class_owner: null
+  monster_owner: m208
+  soul_owner: null
+  name_key: loc.skill.n02_bolt_m208.name
+  desc_key: loc.skill.n02_bolt_m208.desc
+  icon_id: SKL_N02BOLT_DEFAULT_ICON_V001
+  route: null
+  unlock_node: null
+  is_finisher: false
+  cast_type: TARGETED
+  target_rule: ENEMY
+  range_m: 6
+  windup_ms: 450
+  commit_at_ms: 450
+  recovery_ms: 400
+  cooldown_ms: 0
+  cancel_rule: DEFAULT
+  movement_rule: null
+  resource_id: mp
+  cost: 0
+  refund_rule: NONE
+  charge_count: 1
+  budget_coefficient_fp: null
+  shape: SINGLE
+  radius: null
+  length: null
+  width: null
+  angle: null
+  max_targets: 1
+  collision: PROJECTILE
+  projectile_speed_mm_per_s: 10000
+  line_of_sight: true
+  coefficient_fp: 8000
+  flat_value: 0
+  damage_type: DIRECT
+  formula_version: combat.v1
+  hit_timing: ON_COMMIT
+  blockable: true
+  interruptible: false
+  interrupt_power: 0
+  interrupt_by_damage_bps: null
+  pvp_self_effect_scale_ref: null
+  healing_formula: null
+  shield_formula: null
+  apply_effect_ids: []
+  duration_ms: null
+  stack_rule: null
+  dispel_tags: []
+  DR_group: null
+  telegraph_asset: fx_telegraph_circle # 单体弹道：目标脚下固定半径标记圈（ISS-160、DEC-2026-153①）
+  cast_cue: null
+  impact_cue: null
+  vfx_cue: null
+  audio_cue: null
+  animation_event: null
+  ai_tags: []
+  recommendation_tags: []
+  risk_text_key: null
+  combat_log_key: loc.combat_log.skill.n02_bolt_m208

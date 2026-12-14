@@ -2,10 +2,12 @@
 # P2-D04：青丘 M101–M106、M108 与黑水 M201–M206、M208 的 contribution_rule_id 指向 monster/contribution_rules；带 soul_pool_p3 标签表示
 # soul_species_pool 字段保留、P3 启用；collision 填占位 BODY（同 ISS-148，ISS-298 裁决并入 ISS-148 临时口径）。M107、M207 本阶段不启用。
 # P2-D04 第三步：按 10§4、§5 与 ISS-295 录入技能（技能 id 后缀为怪物 id，见 skill/skills），技能齐的 m104、m106、m201–m204、m206 转 active
-# （不在 w01 的 spawn_groups 里就不会出现在游戏里；精英点、稀有巡线、妖王场地随 P2-D05）。仍为草稿：m105、m205、m208（E02 毒域的施放距离
-# 设计未给）、m108（W01 第二阶段幻影缺前摇、第三阶段灵域缺半径与前摇）。稀有怪的异种词缀见 monster/variant_affixes，出生抽词缀随稀有怪刷新池实现。
-# 仇恨与追击：稀有怪、区域妖王 12 米/30 米，同精英（ISS-297 总指挥裁决）。精英与妖王只录 10§4、§5 的技能：阶层有 attack_interval_ms，
-# 但设计没给精英与妖王的普攻技能，未录。
+# （不在 w01 的 spawn_groups 里就不会出现在游戏里；精英点、稀有巡线、妖王场地随 P2-D05）。稀有怪的异种词缀见 monster/variant_affixes，
+# 出生抽词缀随稀有怪刷新池实现。
+# P2-D04 第四步（ISS-299 总指挥裁决）：E02 施放距离、W01 第二三阶段、精英与妖王普攻补齐，m105、m108、m205、m208 转 active。
+# 精英与妖王的普攻按近战或远程套用 N01 或 N02（ISS-299⑤），放在 skill_ids 第一位（世界运行时怪物 AI 只施放第一个技能）；
+# 其后是 10§4、§5 的招牌技能，妖王按阶段顺序。
+# 仇恨与追击：稀有怪、区域妖王 12 米/30 米，同精英（ISS-297 总指挥裁决）。
 # 草稿怪物的 move_speed_mm_s 由 P1-S07 填占位 3000（同 ISS-148 对 m101–m103 的临时值，行内注释标“占位”，ISS-171）。
 # 属性一律由 stat_formula_ref 按层级系数乘节点锚点 A 生成（参数集 MONSTER-MONSTER-TEMPLATES-V1），不手抄二十套数值。
 # 野外怪的 node_lo/node_hi 取所在区域的节点区间（10§3 只给区域区间）；soul_species_pool 只录 10§3 写明权重的，
@@ -130,7 +132,7 @@ rows:
   realm_tags: [lianqi]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: e01
-  skill_ids: [e01_m104]
+  skill_ids: [n01_slash_m104, e01_m104] # 普攻 N01（近战）：总指挥定，待设计复核（ISS-299）
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
@@ -145,7 +147,7 @@ rows:
   audio_cue_id: null
 - id: m105
   display_name_key: loc.monster.m105.name
-  status: draft
+  status: active
   tags: [soul_pool_p3]
   monster_id: m105
   rank: ELITE
@@ -153,7 +155,7 @@ rows:
   realm_tags: [lianqi]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: e02
-  skill_ids: [e02_m105] # E02 施放距离设计未给，保持草稿
+  skill_ids: [n02_bolt_m105, e02_m105] # 普攻 N02（远程）：总指挥定，待设计复核（ISS-299）
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
@@ -213,7 +215,7 @@ rows:
   audio_cue_id: null
 - id: m108
   display_name_key: loc.monster.m108.name
-  status: draft
+  status: active
   tags: [soul_pool_p3]
   monster_id: m108
   rank: REGION_BOSS
@@ -221,7 +223,7 @@ rows:
   realm_tags: [lianqi]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: w01
-  skill_ids: [w01_fan_m108] # 第二、三阶段技能缺设计值未录，保持草稿
+  skill_ids: [n01_bite_m108, w01_fan_m108, w01_phantom_m108, w01_field_m108] # 普攻 N01（近战，ISS-299）后接三阶段依次
   aggro_m: 12 # 区域妖王 12 米、追击 30 米，同精英（ISS-297）
   leash_m: 30
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
@@ -315,7 +317,7 @@ rows:
   realm_tags: [zhuji]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: e01
-  skill_ids: [e01_m204]
+  skill_ids: [n01_bite_m204, e01_m204] # 普攻 N01（近战）：总指挥定，待设计复核（ISS-299）
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
@@ -330,7 +332,7 @@ rows:
   audio_cue_id: null
 - id: m205
   display_name_key: loc.monster.m205.name
-  status: draft
+  status: active
   tags: [soul_pool_p3]
   monster_id: m205
   rank: ELITE
@@ -338,7 +340,7 @@ rows:
   realm_tags: [zhuji]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: e02
-  skill_ids: [e02_m205] # E02 施放距离设计未给，保持草稿
+  skill_ids: [n02_bolt_m205, e02_m205] # 普攻 N02（远程）：总指挥定，待设计复核（ISS-299）
   aggro_m: 12
   leash_m: 30
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
@@ -398,7 +400,7 @@ rows:
   audio_cue_id: null
 - id: m208
   display_name_key: loc.monster.m208.name
-  status: draft
+  status: active
   tags: [soul_pool_p3]
   monster_id: m208
   rank: REGION_BOSS
@@ -406,7 +408,7 @@ rows:
   realm_tags: [zhuji]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: w02
-  skill_ids: [w02_miasma_m208, w02_pounce_m208, w02_tide_m208] # 三阶段依次；第一阶段 E02 施放距离设计未给，保持草稿
+  skill_ids: [n02_bolt_m208, w02_miasma_m208, w02_pounce_m208, w02_tide_m208] # 普攻 N02（远程，ISS-299）后接三阶段依次
   aggro_m: 12 # 区域妖王 12 米、追击 30 米，同精英（ISS-297）
   leash_m: 30
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）

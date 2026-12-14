@@ -73,9 +73,11 @@ func TestISS118SlowSign(t *testing.T) {
 // of a skill whose source row states a fixed distance: 04 §5.2 御剑突进 6、
 // §6.2 破阵冲 4、§8.2 御风步 4.5; 08 §7 裂魂突进 4、御风位移 5. 追魂剑（至多 8
 // 米，随目标距离）与乘风返影（返回点至多 6 米）没有固定距离，留空。
+// 黑水妖王第二阶段 P01 扑袭 6 米：设计原文未给，依据是总指挥裁决 ISS-299③（与 6m×1.5m 判定矩形等长，遇障碍停下）。
 func TestISS118SkillDisplacement(t *testing.T) {
 	skills := byKey(t, table(t, "skill/skills"), "id")
-	want := map[string]int64{"qmj_a2": 6000, "zyw_a3": 4000, "wly_a3": 4500, "soul_qiongqi": 4000, "soul_yinglong": 5000}
+	want := map[string]int64{"qmj_a2": 6000, "zyw_a3": 4000, "wly_a3": 4500, "soul_qiongqi": 4000, "soul_yinglong": 5000,
+		"w02_pounce_m208": 6000}
 	for id, mm := range want {
 		v, ok := skills[id]["displacement_m"]
 		if !ok || v == nil {

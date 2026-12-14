@@ -50,7 +50,7 @@ rows:
   - kind: NTH_BASIC_EXTRA_HIT
     every_n: 3
     coefficient_fp: 5000
-    radius_m: null # 设计只写“小范围”，待设计给值
+    radius_m: 2 # 总指挥定，待设计复核（ISS-299）：设计只写“小范围”，取裂地的 2 米
     max_targets: 8 # 总指挥定，待设计复核（ISS-295⑥）
     warning_ms: 600
     telegraph_asset: fx_telegraph_circle

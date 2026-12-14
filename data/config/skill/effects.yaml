@@ -1818,11 +1818,12 @@ rows:
   flat_value: -1500
   change_id: CHG-P2-D04
 # W02 第二阶段 P01 扑袭“使攻击-10%持续3秒”（10§5）：ATK_AVG 比例 -10%。
-# 攻击降低属于哪种状态分类、能否驱散，05§7.0 状态字典没有对应项，status_id 暂空，待设计补（运行时尚未对怪物减益结算）。
+# 走 A01 状态容器，状态 atk_down（可驱散减益，同来源再命中刷新时间不叠层）：总指挥定，待设计复核（ISS-299⑥）。
 - id: w02_pounce_weaken
   display_name_key: loc.effect.w02_pounce_weaken.name
   effect_id: w02_pounce_weaken
   effect_kind: STAT
+  status_id: atk_down # 总指挥定，待设计复核（ISS-299）
   tick_count_rounding: FLOOR
   snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
   can_crit: false
@@ -1832,6 +1833,36 @@ rows:
   duration_ms: 3000
   stat_id: ATK_AVG
   coefficient_fp: -1000
+  change_id: CHG-P2-D04
+# W01 第二阶段：2 个无伤幻影，存续 4 秒（10§5；flat_value 为幻影个数）。不造成伤害（ISS-299②）。
+# 没有处理器：幻影的生成与表现待 A/F 线实现，通用行为跳过本效果。
+- id: w01_phantoms
+  display_name_key: loc.effect.w01_phantoms.name
+  effect_id: w01_phantoms
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: []
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 4000
+  flat_value: 2
+  change_id: CHG-P2-D04
+# W01 第三阶段灵域：每秒 40% 共 4 跳（10§5）。
+- id: w01_field
+  display_name_key: loc.effect.w01_field.name
+  effect_id: w01_field
+  effect_kind: DAMAGE
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 4000
+  tick_interval_ms: 1000
+  coefficient_fp: 4000
   change_id: CHG-P2-D04
 # 归血散（P2-D03，02_requirements/24§3.1）：5 秒内恢复最大 HP 15%，每秒 3%（5 跳）。各阶药品共用，阶差折算（r_item÷r_角色）由代码按
 # item_templates.realm_tier 做，不在这里。药品治疗不暴击、不吸血、不触发（可 can_* 全 false，来自“药品恢复增幅受战斗公式上限”）。

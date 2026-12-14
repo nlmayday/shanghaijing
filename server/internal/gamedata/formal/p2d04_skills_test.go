@@ -13,6 +13,11 @@ import (
 // one tick a second for 5 ticks; W01's 160% fan as E01 (120°/4 m, 5 targets)
 // with windup 0.9 s; W02's 180% tide 8 m × 2 m, 8 targets, windup 1.1 s,
 // line warning; fans, lines and charges without a cap 5 targets, circles 8.
+// Step 4 adds the ISS-299 ruling (2026-12-14): E02 cast range 6 m (as N02);
+// W01 phantoms windup 0.6 s, no damage; W01 spirit field radius 3 m, windup
+// 0.9 s, circle warning during the windup; elites and region bosses get a
+// basic attack after their melee or ranged type: N01 (100%, 0.35 s / 0.35 s,
+// 2 m) or N02 (80%, 6 m; windup, recovery and bolt speed as N02).
 // Lengths in millimetres; -1 = not written (null).
 type p2d04Skill struct {
 	id, owner                    string
@@ -35,23 +40,64 @@ var p2d04Skills = []p2d04Skill{
 	// E01 220%, CD 8 s, windup 0.9 s, 120°/4 m, 5 targets; recovery 0.6 s (ISS-295①).
 	{"e01_m104", "m104", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	{"e01_m204", "m204", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
-	// E02 35%/s × 5 (in the effect), CD 12 s, radius 3 m, 8 per tick; warning 0.6 s (ISS-295③); cast range not given.
-	{"e02_m105", "m105", 0, -1, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
-	{"e02_m205", "m205", 0, -1, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
+	// E02 35%/s × 5 (in the effect), CD 12 s, radius 3 m, 8 per tick; warning 0.6 s (ISS-295③); cast range 6 m (ISS-299①).
+	{"e02_m105", "m105", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
+	{"e02_m205", "m205", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
 	// W01 phase 1: 160% fan, CD 9 s (10 §5), geometry and windup per ISS-295④.
 	{"w01_fan_m108", "m108", 16000, 4000, 900, 600, 9000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
+	// W01 phase 2: 2 harmless phantoms, 4 s, CD 18 s (10 §5); windup 0.6 s, no damage (ISS-299②); recovery 0.6 s
+	// (10 §4 boss default). No hit area, so no shape, targets or warning.
+	{"w01_phantom_m108", "m108", 0, 0, 600, 600, 18000, "NONE", -1, -1, -1, -1, -1, "", "ON_COMMIT"},
+	// W01 phase 3: 40%/s × 4 spirit field, CD 14 s (10 §5); radius 3 m, windup 0.9 s, circle warning (ISS-299②);
+	// 8 per tick (ISS-295⑥); recovery 0.6 s; centred on the boss (no cast range given).
+	{"w01_field_m108", "m108", 0, 0, 900, 600, 14000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
 	// W02 phase 1: E02; phase 2: P01 (130%, CD 14 s, 6 m × 1.5 m, 5 targets; windup 0.9 s ISS-295②);
 	// phase 3: 180% tide, CD 12 s (10 §5), 8 m × 2 m, 8 targets, windup 1.1 s (ISS-295⑤).
-	{"w02_miasma_m208", "m208", 0, -1, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
+	{"w02_miasma_m208", "m208", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
 	{"w02_pounce_m208", "m208", 13000, 6000, 900, 600, 14000, "RECT", -1, -1, 6000, 1500, 5, "fx_telegraph_line", "ON_COMMIT"},
 	{"w02_tide_m208", "m208", 18000, 8000, 1100, 600, 12000, "RECT", -1, -1, 8000, 2000, 8, "fx_telegraph_line", "ON_COMMIT"},
+	// Elite and region boss basic attacks (ISS-299⑤): melee N01, ranged N02; the tier damage multiplier is not in the skill.
+	{"n01_slash_m104", "m104", 10000, 2000, 350, 350, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
+	{"n02_bolt_m105", "m105", 8000, 6000, 450, 400, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
+	{"n01_bite_m108", "m108", 10000, 2000, 350, 350, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
+	{"n01_bite_m204", "m204", 10000, 2000, 350, 350, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
+	{"n02_bolt_m205", "m205", 8000, 6000, 450, 400, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
+	{"n02_bolt_m208", "m208", 8000, 6000, 450, 400, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
 }
 
-// p2d04SkillIDs is each P2 template's skill list (W02 in phase order).
+// p2d04RangedBasics are the N02 basic attacks: a bolt at 10 m/s (10 §4 N02).
+var p2d04RangedBasics = []string{"n02_bolt_m201", "n02_bolt_m206", "n02_bolt_m105", "n02_bolt_m205", "n02_bolt_m208"}
+
+// p2d04SkillIDs is each P2 template's skill list. The runtime AI casts the
+// first entry as the monster's attack (world/spawn Template.Skill), so the
+// basic attack leads; the signature skills follow (bosses in phase order).
 var p2d04SkillIDs = map[string][]string{
-	"m104": {"e01_m104"}, "m105": {"e02_m105"}, "m106": {"n01_bite_m106"}, "m108": {"w01_fan_m108"},
-	"m201": {"n02_bolt_m201"}, "m202": {"n01_bite_m202"}, "m203": {"n01_slash_m203"}, "m204": {"e01_m204"},
-	"m205": {"e02_m205"}, "m206": {"n02_bolt_m206"}, "m208": {"w02_miasma_m208", "w02_pounce_m208", "w02_tide_m208"},
+	"m104": {"n01_slash_m104", "e01_m104"}, "m105": {"n02_bolt_m105", "e02_m105"}, "m106": {"n01_bite_m106"},
+	"m108": {"n01_bite_m108", "w01_fan_m108", "w01_phantom_m108", "w01_field_m108"},
+	"m201": {"n02_bolt_m201"}, "m202": {"n01_bite_m202"}, "m203": {"n01_slash_m203"}, "m204": {"n01_bite_m204", "e01_m204"},
+	"m205": {"n02_bolt_m205", "e02_m205"}, "m206": {"n02_bolt_m206"},
+	"m208": {"n02_bolt_m208", "w02_miasma_m208", "w02_pounce_m208", "w02_tide_m208"},
+}
+
+func TestP2D04RangedBasicsAreBolts(t *testing.T) {
+	skills := qmjRows(t)
+	for _, id := range p2d04RangedBasics {
+		s := skills[id]
+		if str(s["collision"]) != "PROJECTILE" || ival(t, s["projectile_speed_mm_per_s"]) != 10000 || len(strs(s["apply_effect_ids"])) != 0 {
+			t.Errorf("%s: collision %v speed %v effects %v, want a 10 m/s bolt without venom",
+				id, s["collision"], s["projectile_speed_mm_per_s"], s["apply_effect_ids"])
+		}
+	}
+}
+
+// Boss phases (10 §5): each W01 skill carries its phase tag for the boss AI.
+func TestP2D04W01PhaseTags(t *testing.T) {
+	skills := qmjRows(t)
+	for id, tag := range map[string]string{"w01_fan_m108": "boss_phase.1", "w01_phantom_m108": "boss_phase.2", "w01_field_m108": "boss_phase.3"} {
+		if !slices.Contains(strs(skills[id]["ai_tags"]), tag) {
+			t.Errorf("%s ai_tags %v, want %s", id, skills[id]["ai_tags"], tag)
+		}
+	}
 }
 
 func TestP2D04MonsterSkillGeometryAndTimeline(t *testing.T) {
@@ -82,13 +128,27 @@ func TestP2D04MonsterSkillGeometryAndTimeline(t *testing.T) {
 
 // Red line (AGENTS.md §4): a windup of 0.6 s or more carries a warning, and
 // the warning entry draws the hit shape (DEC-2026-114; RECT is the line).
+// A skill without a hit area (shape NONE: W01's harmless phantoms, ISS-299②)
+// has nothing to warn of; it must then deal no damage and apply no damage.
 func TestP2D04MonsterSkillWarnings(t *testing.T) {
 	skills := qmjRows(t)
+	effects := byKey(t, table(t, "skill/effects"), "id")
 	draws := map[string]string{"SECTOR": "fx_telegraph_sector", "CIRCLE": "fx_telegraph_circle", "RECT": "fx_telegraph_line",
 		"SINGLE": "fx_telegraph_circle"}
 	for _, w := range p2d04Skills {
 		s := skills[w.id]
 		if s == nil || ival(t, s["windup_ms"]) < 600 {
+			continue
+		}
+		if str(s["shape"]) == "NONE" {
+			if ival(t, s["coefficient_fp"]) != 0 || s["damage_type"] != nil {
+				t.Errorf("%s: no hit area but coefficient %v damage_type %v", w.id, s["coefficient_fp"], s["damage_type"])
+			}
+			for _, e := range strs(s["apply_effect_ids"]) {
+				if str(effects[e]["effect_kind"]) == "DAMAGE" {
+					t.Errorf("%s: no hit area but applies damage effect %s", w.id, e)
+				}
+			}
 			continue
 		}
 		if got, want := str(s["telegraph_asset"]), draws[str(s["shape"])]; got == "" || got != want {
@@ -138,22 +198,46 @@ func TestP2D04MonsterSkillEffects(t *testing.T) {
 		}
 	}
 	p := skills["w02_pounce_m208"]
-	// The fixed charge distance is not given (displacement_m stays empty, ISS-118).
-	if str(p["movement_rule"]) != "DASH" || p["displacement_m"] != nil || str(p["collision"]) != "STOP_AT_WALL" {
-		t.Errorf("w02_pounce_m208: movement %v displacement %v collision %v, want a DASH stopped at walls, no fixed distance",
+	// The charge moves 6 m, as long as its 6 m × 1.5 m hit rectangle, and
+	// stops in front of an obstacle (ISS-299③).
+	if str(p["movement_rule"]) != "DASH" || p["displacement_m"] == nil || milli(t, p["displacement_m"]) != 6000 ||
+		str(p["collision"]) != "STOP_AT_WALL" {
+		t.Errorf("w02_pounce_m208: movement %v displacement %v collision %v, want a 6 m DASH stopped at walls",
 			p["movement_rule"], p["displacement_m"], p["collision"])
 	}
 	wk := effectOf("w02_pounce_m208", "STAT")
 	if str(wk["stat_id"]) != "ATK_AVG" || ival(t, wk["coefficient_fp"]) != -1000 || ival(t, wk["duration_ms"]) != 3000 {
 		t.Errorf("w02_pounce_m208 weaken %v, want ATK_AVG -10%% for 3000 ms", wk)
 	}
+	// ISS-299⑥: a dispellable debuff in the A01 status container, the same
+	// source refreshes it without stacking, on the hit target.
+	st := byKey(t, table(t, "skill/status"), "id")[str(wk["status_id"])]
+	if st == nil {
+		t.Fatalf("w02_pounce_weaken status_id %q not in the status dictionary", str(wk["status_id"]))
+	}
+	if str(st["dispel_level"]) != "NORMAL_CLEANSE" || str(st["stack_rule"]) != "REFRESH_SAME_SOURCE" ||
+		!slices.Contains(strs(st["end_rules"]), "EXPIRE") || !slices.Contains(strs(st["end_rules"]), "CLEANSE") ||
+		st["max_stacks"] != nil {
+		t.Errorf("weaken status %v, want normal-cleanse dispellable, same-source refresh, no layers, ends on expiry or cleanse", st)
+	}
+	// W01 phase 2: 2 phantoms for 4 s, no damage; phase 3: 40% a second for 4 ticks (10 §5).
+	ph := effectOf("w01_phantom_m108", "TAG")
+	if ival(t, ph["flat_value"]) != 2 || ival(t, ph["duration_ms"]) != 4000 || ph["status_id"] != nil {
+		t.Errorf("w01 phantoms %v, want 2 phantoms for 4000 ms", ph)
+	}
+	fd := effectOf("w01_field_m108", "DAMAGE")
+	if ival(t, fd["coefficient_fp"]) != 4000 || ival(t, fd["tick_interval_ms"]) != 1000 || ival(t, fd["duration_ms"]) != 4000 {
+		t.Errorf("w01 field %v, want 4000 per 1000 ms over 4000 ms", fd)
+	}
 }
 
 // p2d04Active are the templates P2-D04 turns active once their skills are
-// in; p2d04Draft stay draft (missing design values, see D.md P2-D04).
+// in (m105, m205, m208, m108 after the ISS-299 ruling); p2d04Draft stay
+// draft (the cave bosses M107, M207 are not enabled this phase).
 var (
-	p2d04Active = []string{"m101", "m102", "m103", "m104", "m106", "m201", "m202", "m203", "m204", "m206"}
-	p2d04Draft  = []string{"m105", "m107", "m108", "m205", "m207", "m208"}
+	p2d04Active = []string{"m101", "m102", "m103", "m104", "m105", "m106", "m108", "m201", "m202", "m203", "m204", "m205",
+		"m206", "m208"}
+	p2d04Draft = []string{"m107", "m207"}
 )
 
 func TestP2D04TemplateStatus(t *testing.T) {
@@ -247,6 +331,11 @@ func TestP2D04AffixEffects(t *testing.T) {
 	if m := modifier(t, rows["echo"], "NTH_BASIC_EXTRA_HIT"); ival(t, m["every_n"]) != 3 || ival(t, m["coefficient_fp"]) != 5000 ||
 		ival(t, m["warning_ms"]) != 600 || str(m["telegraph_asset"]) != "fx_telegraph_circle" {
 		t.Errorf("echo %v, want every 3rd basic attack +50%% with a 600 ms warning", m)
+	}
+	// 回响's “small area” is 2 m, as 裂地 (ISS-299④); 8 targets (ISS-295⑥).
+	if m := modifier(t, rows["echo"], "NTH_BASIC_EXTRA_HIT"); m["radius_m"] == nil || milli(t, m["radius_m"]) != 2000 ||
+		ival(t, m["max_targets"]) != 8 {
+		t.Errorf("echo %v, want radius 2 m, 8 targets", m)
 	}
 	if m := modifier(t, rows["siphon"], "ON_HIT_STATUS"); str(m["stat_id"]) != "HEAL_RECEIVED" || ival(t, m["value_bps"]) != -1000 ||
 		ival(t, m["duration_ms"]) != 3000 || m["stackable"] != false {

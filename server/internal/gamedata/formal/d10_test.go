@@ -137,7 +137,8 @@ func TestD10Monsters(t *testing.T) {
 		// m_dev_brute is the dev-only training monster (P1-C14 e2e): it is
 		// not one of the 40 regional templates and never loads formally.
 		// P2-D04 turns the 青丘 and 黑水 templates whose skills are in active
-		// (p2d04Active in p2d04_skills_test.go).
+		// (p2d04Active in p2d04_skills_test.go: since the ISS-299 ruling all
+		// of M101–M106, M108, M201–M206, M208; the cave bosses stay draft).
 		if m["status"] != "draft" && !slices.Contains(append([]string{"m_dev_brute"}, p2d04Active...), id) {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
