@@ -159,23 +159,36 @@
   - 完成标准：CORE-003、ITEM-001 通过；审计表能按死亡事件 ID 还原整次抽取路径
   - 合入说明（2026-12-10，e3f1f9ec）：迁移 00027–00031（`ground_drops`、`kill_loot_audit`、提前落地的 `character_progress` 与 `cultivation_entries`、`equipment_instances.vendor_liability`），与草案的差别见 `persist/README.md`§8.10.1、§8.10.3–§8.10.6 与本阶段合同变更表。`asset/loot`：`SettleKill`（按死亡事件幂等，哈希不同置 `PlanMismatch` 保留第一份；事务前结构、哈希、来源、配置校验）、`Pickup`（服务端构造的 PICKUP 资产命令，子键 = 掉落 ID）、`Expire`、`LiveDrops`；SQL 在 `persist/lootdb`。`cmd/shj-gameserver` 装配 `lootPort`（实现 `port.KillSettler`、`port.GroundLoot`），`world.Deps` 接入由 P2-A12a 做。币种按 `eco/currencies` 的 `id`（`spirit_stone`）。连库测试在 `asset/loot`（18 条）与 `persist`（4 条约束测试）。本任务不推进境界节点（P2-B09），实例按账号的测试标记等 A13 之后（ISS-285）
 
-- [ ] **P2-B07 穿戴、卸下与装备属性快照**（M；依赖 P2-B05）
+- [x] **P2-B07 穿戴、卸下与装备属性快照**（M；依赖 P2-B05）
   - 依据：`02_requirements/07`§2、§3、§6；`02_requirements/21`§1、§3；`02_requirements/05`§3.1；`06_data/03`§5 的 `asset.instance.equipped`；FR-EQP-001、FR-EQP-002；`docs/architecture/combat-and-items.md`§3、§4
   - 测试先行：
-    - [ ] 战斗状态中穿戴、卸下、更换装备被拒并返回明确的错误码，资产不变；脱战后成功（DEC-2026-054）；试验场实例里不受此限制
-    - [ ] 穿戴校验：门派（武器按门派，其余通用）、部位、境界节点、实例所有权、实例不在待处理或锁定的互斥状态
-    - [ ] 穿戴非绑定的野外装备后仍是非绑定
-    - [ ] 同部位已有装备时原子替换：旧件回背包；背包没有空位时整条命令被拒
-    - [ ] 属性快照带版本号；穿、脱、再穿同一件后，面板与第一次穿上时逐项相同（不用逆运算）
-    - [ ] 同一版本的快照重复送达世界循环不重复加成
-    - [ ] 快照内容：装备基础属性（按实例节点读模板基础值，乘一次品阶与资质）和直接加面板属性的普通词条；套装、唯一、特殊被动本阶段不计
-    - [ ] 标准灵品、资质 1.00 的整套装备在节点 1 到 8 各提供该节点攻击 50%、生命 40%、防御 50%（期望值调 `rules/item`）
-    - [ ] 对比接口：给定背包里一件装备，返回与身上同部位的逐项差值，数值与实际穿戴后的变化一致（CORE-004）
-    - [ ] 断线重连、配置重载后重新聚合，结果不变
+    - [x] 战斗状态中穿戴、卸下、更换装备被拒并返回明确的错误码，资产不变；脱战后成功（DEC-2026-054）；试验场实例里不受此限制
+    - [x] 穿戴校验：门派（武器按门派，其余通用）、部位、境界节点、实例所有权、实例不在待处理或锁定的互斥状态
+    - [x] 穿戴非绑定的野外装备后仍是非绑定
+    - [x] 同部位已有装备时原子替换：旧件回背包；背包没有空位时整条命令被拒
+    - [x] 属性快照带版本号；穿、脱、再穿同一件后，面板与第一次穿上时逐项相同（不用逆运算）
+    - [x] 同一版本的快照重复送达世界循环不重复加成
+    - [x] 快照内容：装备基础属性（按实例节点读模板基础值，乘一次品阶与资质）和直接加面板属性的普通词条；套装、唯一、特殊被动本阶段不计
+    - [x] 标准灵品、资质 1.00 的整套装备在节点 1 到 8 各提供该节点攻击 50%、生命 40%、防御 50%（期望值调 `rules/item`）
+    - [x] 对比接口：给定背包里一件装备，返回与身上同部位的逐项差值，数值与实际穿戴后的变化一致（CORE-004）
+    - [x] 断线重连、配置重载后重新聚合，结果不变
   - 实现：
-    - [ ] `domain/equip`：穿戴、卸下、对比；属性来源列表由 `rules/item` 生成
-    - [ ] 发 `asset.instance.equipped`（带属性差的哈希）
+    - [x] `domain/equip`：穿戴、卸下、对比；属性来源列表由 `rules/item` 生成（放在 `domain/inventory`，见合入说明）
+    - [x] 发 `asset.instance.equipped`（带属性差的哈希）
   - 完成标准：CORE-004 的“增减属性按同一公式展示”通过；每个命令的四类测试齐全
+  - 合入说明（2026-12-14，0e788538）：
+    - 合同（总指挥 2026-12-14）四点：
+      - ① 目标格由命令选：`ItemEquip.equip_slot` 可选，填时必须是该件部位的装备位；不填放该部位的装备位，已占用则替换。`07`§2 八个部位、不设第二戒指，每个部位恰好一个装备位（= `slot_id`），“双槽”本阶段不出现。协议不改。
+      - ② 初始武器在背包里，由玩家点“穿上”（发放见 ISS-305①，88b176c3）。
+      - ③ 穿脱提交成功后，世界循环外重读身上装备，较新版本投回循环，整体重算面板并在同一 tick 推一次 `AttributesSync`（同时推 `SkillDamageSync`）。
+      - ④ 属性来源拆分（装备/境界/状态）给 UI-CHAR-002：本任务未做，`AttributeDetailRequest` 世界侧仍未接，列为后续。
+    - 处理函数放在 `domain/inventory`（`RegisterEquip`）而不是新包 `domain/equip`：与背包、仓库共用同一套事务内工具（同 P2-B08）。
+    - 穿戴：命令只认 `target_ids` 里唯一的那件；不是装备或部位不符 `EQUIP_SLOT_MISMATCH`（2131），门派、节点不够 `EQUIP_REQUIREMENT_UNMET`（2130），不在本角色背包 `ASSET_NOT_FOUND`，版本不符 `ASSET_STALE_VERSION`；替换时旧件进背包第一个空格，背包没有空格整条拒绝 `BAG_FULL`（即使新件离开背包会空出一格，按任务原文拒绝）。卸下：`equip_slot` 必填，`target_ids` 必须是该位上那件，空位 `ASSET_NOT_FOUND`，指定背包格被占 `BAG_SLOT_INVALID`，背包满 `BAG_FULL`。结果带背包与装备栏两份视图。玩家自己加的保护锁（ITEM_LOCK）不阻止穿脱；“待处理”由实例版本与行锁保证（并发两条只有一条成功）。
+    - 快照版本 = 装备栏容器版本（每次穿脱都加一）。世界只应用更大的版本；进世界前同步读一次放进出战配置（`entity.Loadout.Gear`），读不到拒绝进入（`UNAVAILABLE`），换图、交接随出战配置带走，重连重读，结果与第一次相同。
+    - 战斗中穿脱在世界资产网关前置检查拒绝 `WORLD_IN_COMBAT`，不交内核；是否放行读 `pk/scene_rules.equip_change_in_combat`（现全为 false），试验场一律放行。
+    - 对比：`ItemCompareRequest` → `ItemCompareReply`。世界循环外读那件（本角色的背包、身上、角色仓库），循环里用同一聚合（`Aggregator.Preview`）算放进该装备位后的面板，逐项差值 = 实际穿上后的变化；不能穿时 `equippable=false` 并带 `block_error_code`；身上该位为空时 `EMPTY_SLOT`。
+    - 待确认的假设（设计没写死，没有编值）：穿戴节点要求取“装备实例节点 ≤ 角色境界节点”；对比结论按差值符号判（全增 BETTER、全减 WORSE、有增有减 MIXED），设计里没有战力公式；强化加成本阶段按 0；世界侧角色节点仍是初始节点（境界推进在 P2-B09），领域侧校验读 `character_progress`。
+    - 旧测试期望：`telemetry/registry_test` 事件清单加 `asset.instance.equipped`，只增不删。
 
 - [ ] **P2-B08 角色仓库与账号仓库**（S；依赖 P2-B05）
   - 依据：`02_requirements/15`§7；`06_data/04`§10.1 的 `inventory_rules`；FR-WH-001、FR-ASSET-001
