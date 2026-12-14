@@ -34,8 +34,9 @@ properties:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
-  # 贡献规则：06_data/04 没有对应的表，暂不声明目标表。
-  contribution_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 贡献规则：指向 monster/contribution_rules（06_data/04§8.1 DEC-2026-082，P2-D04 录入）。
+  # 掉落归属策略以 loot_profiles.ownership 为准（ISS-290）。
+  contribution_rule_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: monster/contribution_rules}
   loot_profile_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: loot/loot_profiles}
   asset_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
   # 可选：图鉴图（图鉴原画）的资源 ID，与精灵 asset_bundle_id 分开；同一对象的 ART 资源（CFG-X-MONSTER-ASSET），
@@ -46,6 +47,7 @@ properties:
   node_lo: {type: integer, minimum: 1, maximum: 20, x-unit: node}
   node_hi: {type: integer, minimum: 1, maximum: 20, x-unit: node}
   # 不产天然兽魂的模板写空列表。
+  # P2-D04：字段保留，带 soul_pool_p3 标签的行标明本字段“P3 启用”（物种池随 P3 兽魂录入）。
   soul_species_pool:
     type: array
     items:

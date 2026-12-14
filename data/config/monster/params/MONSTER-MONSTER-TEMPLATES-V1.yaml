@@ -48,3 +48,10 @@ params:
   rank.team_boss.atk_fp: {type: _fp, value: 12000}
   rank.team_boss.attack_interval_ms: {type: _ms, value: 2000}
   attack_spread_bps: {type: _bps, value: 2000}
+  # 首领贡献资格（10§7，monster/contribution_rules 的 boss_contribution 引用，P2-D04）：
+  # 伤害 60%、治疗 20%、承伤 10%、机制 10%；总贡献低于 3% 不进稀有共享池。
+  contribution.damage_bps: {type: _bps, value: 6000}
+  contribution.heal_bps: {type: _bps, value: 2000}
+  contribution.tank_bps: {type: _bps, value: 1000}
+  contribution.mechanic_bps: {type: _bps, value: 1000}
+  contribution.min_total_bps: {type: _bps, value: 300}

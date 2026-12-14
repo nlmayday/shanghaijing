@@ -1,0 +1,34 @@
+# 怪物归属与贡献规则（P2-D04；10§7 末两段；06_data/04§8.1 DEC-2026-082）。monster_templates.contribution_rule_id 指向本表。
+# 掉落归属策略以 loot_profiles.ownership 为准（ISS-290）；本表是贡献资格的权重、门槛与排除项，P2-A12b 读取。
+# 首攻释放时长与 loot_profiles.first_hit_release_ms_ref 共用同一参数（ISS-291），不另录一份。
+table: contribution_rules
+sources: [02_requirements/10§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D04
+rows:
+- id: first_hit
+  display_name_key: loc.monster.contribution_rule.first_hit
+  basis: FIRST_HIT
+  release_idle_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
+  excluded: []
+- id: boss_contribution
+  display_name_key: loc.monster.contribution_rule.boss_contribution
+  basis: CONTRIBUTION
+  weights_bps_ref:
+    damage: param:MONSTER-MONSTER-TEMPLATES-V1/contribution.damage_bps
+    heal: param:MONSTER-MONSTER-TEMPLATES-V1/contribution.heal_bps
+    tank: param:MONSTER-MONSTER-TEMPLATES-V1/contribution.tank_bps
+    mechanic: param:MONSTER-MONSTER-TEMPLATES-V1/contribution.mechanic_bps
+  absent_weight_rule: PRORATE
+  min_total_bps_ref: param:MONSTER-MONSTER-TEMPLATES-V1/contribution.min_total_bps
+  mechanic_mark_independent: true
+  excluded: [INVALID_HEAL, OWN_SUMMON_DAMAGE_TAKEN, FRIENDLY_FIRE]

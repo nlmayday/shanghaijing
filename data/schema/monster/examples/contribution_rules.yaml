@@ -1,0 +1,32 @@
+# 合法样例（P2-D04）：结构示范，取值不是正式数据。
+table: contribution_rules
+sources: [02_requirements/10§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: first_hit
+    display_name_key: loc.monster.contribution_rule.first_hit
+    basis: FIRST_HIT
+    release_idle_ms_ref: param:EXAMPLE-SET-V1/release_ms
+    excluded: []
+  - id: boss_contribution
+    display_name_key: loc.monster.contribution_rule.boss_contribution
+    basis: CONTRIBUTION
+    weights_bps_ref:
+      damage: param:EXAMPLE-SET-V1/damage_bps
+      heal: param:EXAMPLE-SET-V1/heal_bps
+      tank: param:EXAMPLE-SET-V1/tank_bps
+      mechanic: param:EXAMPLE-SET-V1/mechanic_bps
+    absent_weight_rule: PRORATE
+    min_total_bps_ref: param:EXAMPLE-SET-V1/min_total_bps
+    mechanic_mark_independent: true
+    excluded: [INVALID_HEAL, OWN_SUMMON_DAMAGE_TAKEN, FRIENDLY_FIRE]

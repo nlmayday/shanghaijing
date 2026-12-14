@@ -1,0 +1,44 @@
+# monster/contribution_rules：怪物归属与贡献规则（06_data/04§8.1 DEC-2026-082 补充，CFG-MONSTER；怪物掉落专项§7 末两段）。
+# monster_templates.contribution_rule_id 指向本表。掉落时选哪种归属策略以 loot_profiles.ownership 为准（ISS-290），
+# 本表给贡献资格的分项权重、门槛与排除项，供 P2-A12b 读取。数值一律写参数引用，取值只读专项§7。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [06_data/04§8.1, 02_requirements/10§7]
+required: [basis, excluded]
+properties:
+  # FIRST_HIT：有效首攻归属（普通、稀有、精英）；CONTRIBUTION：首领贡献资格。
+  basis: {enum: [FIRST_HIT, CONTRIBUTION]}
+  # 首攻归属的释放时限：归属方连续这么久没有伤害、有效治疗、有效承伤或机制行为即释放。
+  release_idle_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 首领总贡献四个分项的权重（万分比，合计 10000）。
+  weights_bps_ref:
+    type: object
+    additionalProperties: false
+    required: [damage, heal, tank, mechanic]
+    properties:
+      damage: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      heal: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      tank: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      mechanic: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 不存在的分项权重按比例分配给已有分项。
+  absent_weight_rule: {const: PRORATE}
+  # 总贡献低于该值不进入稀有共享池。
+  min_total_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 完成指定关键机制可获得一次独立资格标记，不受门槛限制。
+  mechanic_mark_independent: {type: boolean}
+  # 不计贡献的行为：反复无效治疗、对自有召唤物承伤、友方伤害。FIRST_HIT 行写空列表。
+  excluded:
+    type: array
+    uniqueItems: true
+    items: {enum: [INVALID_HEAL, OWN_SUMMON_DAMAGE_TAKEN, FRIENDLY_FIRE]}
+allOf:
+  - if:
+      properties: {basis: {const: FIRST_HIT}}
+    then:
+      required: [release_idle_ms_ref]
+  - if:
+      properties: {basis: {const: CONTRIBUTION}}
+    then:
+      required: [weights_bps_ref, absent_weight_rule, min_total_bps_ref, mechanic_mark_independent]
+unevaluatedProperties: false
