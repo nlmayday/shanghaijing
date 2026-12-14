@@ -96,6 +96,10 @@ type Deps struct {
 	// comparison, outside the loop. nil uses port.NoEquipment (nothing
 	// worn, comparisons UNAVAILABLE).
 	Equipment port.Equipment
+	// Growth is the B line's realm growth reader (P2-B09): read before a
+	// join and after a committed cultivation entry or breakthrough, outside
+	// the loop. nil uses port.NoGrowth (everyone at the initial node).
+	Growth port.Growth
 	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
 	// a monster death's plan is committed through it outside the loop.
 	// nil settles against loot.Unavailable (every plan refused).
@@ -260,6 +264,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	}
 	out.previewSale = func(q scene.SellPreviewRequest) { go s.previewSale(in, sales, q) }
 	out.reloadGear = s.reloadGear
+	out.reloadProgress = s.reloadProgress
 	out.compareItem = func(q scene.CompareRequest) { go s.compareItem(in, q) }
 	if s.deps.LootIDs != nil {
 		out.lootIDs = s.deps.LootIDs
@@ -321,6 +326,9 @@ type sceneOutputs struct {
 	// compareItem answers an item comparison (P2-B07). Neither blocks.
 	reloadGear  func(port.CharacterID)
 	compareItem func(scene.CompareRequest)
+	// reloadProgress reads a character's growth after a committed
+	// cultivation entry or breakthrough (P2-B09); it does not block.
+	reloadProgress func(port.CharacterID, scene.GrowthCause)
 	// lootIDs and settleKill: the kill settlement IDs and the submission
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource

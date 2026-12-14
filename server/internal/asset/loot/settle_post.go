@@ -61,25 +61,55 @@ func (s *Service) postStone(ctx context.Context, q pgx.Tx, p lootplan.Plan, reci
 
 // postCultivation writes each recipient's cultivation entry, in ascending
 // character order. Every multiplier zone is 1 in P2 (P2 README §2).
-func (s *Service) postCultivation(ctx context.Context, q pgx.Tx, p lootplan.Plan, now time.Time) ([]lootdb.Posted, error) {
+func (s *Service) postCultivation(ctx context.Context, q pgx.Tx, p lootplan.Plan, now time.Time) ([]cultivated, error) {
 	gs := slices.Clone(p.Grants)
 	slices.SortFunc(gs, func(a, b lootplan.Grant) int { return cmp.Compare(a.CharacterID, b.CharacterID) })
-	var out []lootdb.Posted
+	var out []cultivated
 	for _, g := range gs {
 		if g.Cultivation == 0 {
 			continue
 		}
-		posted, err := lootdb.AddCultivation(ctx, q, lootdb.Cultivation{EntryID: int64(s.d.IDs.Next()),
+		c := lootdb.Cultivation{EntryID: int64(s.d.IDs.Next()),
 			CharacterID: g.CharacterID, Amount: g.Cultivation, BaseAmount: g.Cultivation, Multipliers: []byte(`{}`),
-			BusinessType: BusinessKill, BusinessID: p.DeathEvent.String(), Leg: killLeg(g.CharacterID),
-			SourceClass: sourceNatural, RequestID: p.DeathEvent.RootEvent(), RootEventID: p.DeathEvent.RootEvent(),
-			ConfigHash: p.ConfigHash, CreatedAt: now})
+			Source: cultivationSourceKill, BusinessType: BusinessKill, BusinessID: p.DeathEvent.String(),
+			Leg: killLeg(g.CharacterID), SourceClass: sourceNatural, RequestID: p.DeathEvent.RootEvent(),
+			RootEventID: p.DeathEvent.RootEvent(), ConfigHash: p.ConfigHash, CreatedAt: now}
+		if s.d.Cultivator != nil {
+			posted, evs, err := s.d.Cultivator.Credit(ctx, q, c)
+			if err != nil {
+				return nil, fmt.Errorf("loot: cultivation of %d: %w", g.CharacterID, err)
+			}
+			out = append(out, cultivated{character: g.CharacterID, events: evs, posted: posted})
+			continue
+		}
+		posted, err := lootdb.AddCultivation(ctx, q, c)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, posted)
+		out = append(out, cultivated{character: g.CharacterID, events: []telemetry.Event{cultivationEvent(posted)},
+			posted: posted})
 	}
 	return out, nil
+}
+
+// cultivated is one recipient's posted cultivation and its events.
+type cultivated struct {
+	character int64
+	posted    lootdb.Posted
+	events    []telemetry.Event
+}
+
+// cultivationEvent is progress.cultivation.changed of an entry posted
+// without the cultivator (no node movement).
+func cultivationEvent(c lootdb.Posted) telemetry.Event {
+	return telemetry.Event{Name: EventCultivationChanged, Class: telemetry.ClassBusiness,
+		OccurredUnixMs: c.CreatedAt.UnixMilli(), Character: c.CharacterID, RequestID: c.RequestID,
+		RootEventID: c.RootEventID, Fields: []telemetry.Field{
+			telemetry.Int("amount", c.Amount), telemetry.Int("base_amount", c.BaseAmount),
+			telemetry.Int("before", c.Before), telemetry.Int("after", c.After),
+			telemetry.String("source", cultivationSourceKill), telemetry.String("budget_id", ""),
+			telemetry.Int("node_before", int64(c.NodeBefore)), telemetry.Int("node_after", int64(c.NodeAfter)),
+		}}
 }
 
 // writeAudit writes one kill_loot_audit row per draw: roll_path is the
@@ -112,14 +142,10 @@ func (s *Service) announceSettled(out settled) {
 	}
 	s.d.Ledger.Announce(out.wallet)
 	for _, c := range out.cultivated {
-		r := out.recipients[c.CharacterID]
-		s.emit(telemetry.Event{Name: EventCultivationChanged, Class: telemetry.ClassBusiness,
-			OccurredUnixMs: c.CreatedAt.UnixMilli(), Character: c.CharacterID, Account: r.account,
-			RequestID: c.RequestID, RootEventID: c.RootEventID, TestMarked: r.test, Fields: []telemetry.Field{
-				telemetry.Int("amount", c.Amount), telemetry.Int("base_amount", c.BaseAmount),
-				telemetry.Int("before", c.Before), telemetry.Int("after", c.After),
-				telemetry.String("source", cultivationSourceKill), telemetry.String("budget_id", ""),
-				telemetry.Int("node_before", int64(c.NodeBefore)), telemetry.Int("node_after", int64(c.NodeAfter)),
-			}})
+		r := out.recipients[c.character]
+		for _, ev := range c.events {
+			ev.Account, ev.TestMarked = r.account, r.test
+			s.emit(ev)
+		}
 	}
 }

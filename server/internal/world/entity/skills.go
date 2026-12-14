@@ -27,6 +27,14 @@ type Loadout struct {
 	// of the loadout. Loaded is false until the first read arrived.
 	Gear       port.Gear
 	GearLoaded bool
+	// Progress is the realm node and cultivation read from the database
+	// (P2-B09) on entering the world and after a committed cultivation
+	// entry or breakthrough; Node follows Progress.Node once it is loaded.
+	Progress       port.Progress
+	ProgressLoaded bool
+	// NextUnlocks are the next node's realm_nodes.unlock_ids of this
+	// class (CultivationState.next_unlock_ids), set with the node.
+	NextUnlocks []string
 }
 
 // DebugUnlock is a GM debug unlock (DEC-2026-106①): it lives only as long

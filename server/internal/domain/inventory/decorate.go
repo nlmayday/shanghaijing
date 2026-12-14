@@ -82,12 +82,13 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 	return out
 }
 
-// capacity fills the capacity breakdown at the initial realm node (the
-// character progress table arrives with P2-B09).
+// capacity fills the capacity breakdown from the stored capacity: the
+// breakthroughs it already holds (Rules.NodeOf, P2-B09).
 func (c Catalog) capacity(cv *pb.ContainerView) {
 	kind := strings.TrimPrefix(cv.GetKind().String(), "CONTAINER_KIND_")
-	cv.CapacitySources = c.rules.Sources(kind, InitialNode)
-	cv.NextExpansion = c.rules.Next(kind, InitialNode)
+	node := c.rules.NodeOf(kind, int(cv.GetCapacity()))
+	cv.CapacitySources = c.rules.Sources(kind, node)
+	cv.NextExpansion = c.rules.Next(kind, node)
 	cv.CapacityLimit = uint32(c.rules.Limit(kind))
 }
 

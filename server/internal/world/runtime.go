@@ -91,14 +91,17 @@ type Runtime struct {
 	// rangeIdle is the test range idle time (P1-A19).
 	rangeIdle time.Duration
 	node      build.Node
-	manuals   map[build.ClassID]build.ManualID
-	guard     move.GuardRules
-	session   session.Rules
-	respawn   death.Rules
-	factory   spawn.Factory
-	tpls      map[string]spawn.Template
-	place     spawn.Placement
-	budget    int
+	// unlocks are realm_nodes.unlock_ids by class and node (P2-B09,
+	// growthbind.go).
+	unlocks map[build.ClassID]map[build.Node][]string
+	manuals map[build.ClassID]build.ManualID
+	guard   move.GuardRules
+	session session.Rules
+	respawn death.Rules
+	factory spawn.Factory
+	tpls    map[string]spawn.Template
+	place   spawn.Placement
+	budget  int
 	// inputBuffer is world_runtime.cast_input_buffer_ms (P1-S07).
 	inputBuffer num.Millis
 	aiRules     ai.Rules
@@ -247,6 +250,7 @@ func (r *Runtime) bindCharacters(src bind.Source, _ Options) error {
 			r.node = build.Node(n)
 		}
 	}
+	r.unlocks = bindUnlocks(src)
 	r.manuals = map[build.ClassID]build.ManualID{}
 	for _, row := range src.ActiveRows(classesTable) {
 		id, _ := row["class_id"].(string)
@@ -404,6 +408,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Teleports: sp.teleports, ListTeleports: out.listTeleports, ViewShop: out.viewShop, PreviewSale: out.previewSale, RefundTalisman: out.refundTalisman, Camp: sp.camp.at, Town: sp.camp.town, RecallForbidden: sp.camp.forbidden,
 		Gear: &scene.GearConfig{Items: r.bundle.Item.Params, EquipInCombat: sp.testRange || r.equipInCombat[sp.sceneType],
 			Reload: out.reloadGear, Compare: out.compareItem},
+		Growth: &scene.GrowthConfig{Realm: r.bundle.Realm.Params, Base: r.base, Unlocks: r.unlocks,
+			Reload: out.reloadProgress},
 	})
 }
 

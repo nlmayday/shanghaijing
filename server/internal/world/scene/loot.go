@@ -118,6 +118,10 @@ func (s *Scene) KillSettled(t zone.Tick, death lootplan.DeathEventID, res lootpl
 		if g.SpiritStone > 0 && s.cfg.Assets != nil {
 			s.cfg.Assets.Refresh(port.CharacterID(g.CharacterID), walletViews)
 		}
+		if g.Cultivation > 0 {
+			s.growthReload(port.CharacterID(g.CharacterID), GrowthCause{Cultivation: g.Cultivation,
+				RootEventID: death.RootEvent(), SourceClass: pb.SourceClass_SOURCE_CLASS_NATURAL})
+		}
 	}
 	if s.cfg.OnKillSettled != nil {
 		s.cfg.OnKillSettled(t, st)

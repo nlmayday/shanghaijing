@@ -32,7 +32,7 @@ func registerLoot(reg *tx.Registry, p *prepared) error {
 // (P2-B06) behind the world's loot ports, replacing world/loot.Unavailable.
 // A loot package that did not bind refuses every plan (logged once here).
 func newLootPort(p *prepared, pool *pgxpool.Pool, exec *tx.Executor, clk clock.Clock, ids id.Generator,
-	events telemetry.Emitter, logger log.Logger) (lootPort, error) {
+	events telemetry.Emitter, logger log.Logger, cult loot.Cultivator) (lootPort, error) {
 	ledger, cur, err := newLedger(p, pool, clk, ids, events)
 	if err != nil {
 		return lootPort{}, err
@@ -48,7 +48,7 @@ func newLootPort(p *prepared, pool *pgxpool.Pool, exec *tx.Executor, clk clock.C
 	}
 	svc, err := loot.New(loot.Deps{Pool: pool, Exec: exec, Accounts: itemdb.New(pool), Ledger: ledger,
 		Tests: accountdb.New(pool), Catalog: catalog, Clock: clk, IDs: ids, Events: events,
-		Log: slog.New(bridgeHandler{log: logger}), CommitTimeout: p.assetTx.Config.CommitTimeout})
+		Log: slog.New(bridgeHandler{log: logger}), CommitTimeout: p.assetTx.Config.CommitTimeout, Cultivator: cult})
 	if err != nil {
 		return lootPort{}, err
 	}

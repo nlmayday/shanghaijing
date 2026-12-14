@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/commitpool"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/shop"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
@@ -51,6 +52,10 @@ type assetKernel struct {
 	// loot is the kill settlement and ground drops (P2-B06): the world's
 	// port.KillSettler and port.GroundLoot once the loop takes them (P2-A12a).
 	loot lootPort
+	// growth are the realm rules of this environment (P2-B09): the
+	// breakthrough handler, the kill settlement's cultivator and the
+	// world's progress reader share them.
+	growth realm.Rules
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -64,6 +69,12 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	if err := registerEquip(k.registry, p); err != nil {
+		return nil, err
+	}
+	if k.growth, err = bindGrowth(p); err != nil {
+		return nil, err
+	}
+	if err := registerRealm(k.registry, k.growth, p); err != nil {
 		return nil, err
 	}
 	if err := registerGrant(k.registry, p, pool, logger); err != nil {
@@ -86,7 +97,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
 	}
-	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger); err != nil {
+	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger, realmCultivator{rules: k.growth}); err != nil {
 		return nil, err
 	}
 	if k.cleaner, err = tx.NewCleaner(k.store, clk, p.assetTx.CleanupBatch, p.assetTx.CleanupInterval, sl); err != nil {

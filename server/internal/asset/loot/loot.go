@@ -32,6 +32,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/lootdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
@@ -69,6 +70,15 @@ type KillHook interface {
 	OnKill(ctx context.Context, q tx.Querier, plan Settled) error
 }
 
+// Cultivator posts one cultivation entry inside the settlement
+// transaction (P2-B09: domain/realm, wired in cmd/shj-gameserver). It
+// returns the written entry and the events to emit after the commit
+// (progress.cultivation.changed and progress.node.reached; the service
+// fills Account and TestMarked).
+type Cultivator interface {
+	Credit(ctx context.Context, q tx.Querier, c lootdb.Cultivation) (lootdb.Posted, []telemetry.Event, error)
+}
+
 // Settled is what the kill hook sees of a committed-to-be settlement.
 type Settled struct {
 	DeathEvent string
@@ -91,6 +101,11 @@ type Deps struct {
 	Events   telemetry.Emitter // nil: telemetry.Nop
 	Log      *slog.Logger      // nil: slog.Default()
 	KillHook KillHook          // nil: none until P2-B13
+	// Cultivator posts each recipient's cultivation in the settlement
+	// transaction and moves its realm node (domain/realm, P2-B09). Nil
+	// posts the entry without moving the node (the P2-B06 behaviour, kept
+	// for tests that do not care about growth).
+	Cultivator Cultivator
 	// CommitTimeout bounds the settlement and expiry transactions
 	// (asset_tx.commit_timeout_ms).
 	CommitTimeout time.Duration

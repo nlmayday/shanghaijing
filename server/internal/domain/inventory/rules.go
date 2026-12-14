@@ -235,10 +235,29 @@ func (r Rules) Next(kind string, node int) *pb.NextExpansion {
 	return &pb.NextExpansion{Kind: pb.ExpansionKind_EXPANSION_KIND_PAID_CONVENIENCE, BonusSlots: uint32(paid)}
 }
 
-// InitialNode is the realm node capacities are computed for until the
-// character progress table exists (P2-B09): every character starts at the
-// first node.
+// InitialNode is the realm node of a new character (P2-B09: the progress
+// row starts at node 1); a new character's capacities are computed for it.
 const InitialNode = 1
+
+// NodeOf is the lowest realm node whose free capacity of kind equals
+// capacity at most, judged by the breakthroughs already added: the
+// breakthrough bonus moves with the stored capacity (P2-B09 adds it in
+// the breakthrough's transaction), so a view's breakdown needs no node.
+// Paid extension is not in P2; a capacity above the free maximum counts
+// as every breakthrough added.
+func (r Rules) NodeOf(kind string, capacity int) int {
+	g, ok := r.growing(kind)
+	if !ok {
+		return InitialNode
+	}
+	node := InitialNode
+	for _, at := range g.Nodes {
+		if g.Free(at) > g.Free(node) && capacity >= g.Free(at) {
+			node = at
+		}
+	}
+	return node
+}
 
 // InitialAssets are the containers and wallets of a new character
 // (CORE-001): one container of each kind and a zero wallet per

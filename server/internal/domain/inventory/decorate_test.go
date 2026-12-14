@@ -25,6 +25,34 @@ func catalog() inventory.Catalog {
 	return inventory.BindCatalog(src, r)
 }
 
+// P2-B09：容量来源按容器实际容量拆分（突破已加的格数），下一次扩容是下一个尚未加过的突破节点。
+// 视图不知道角色节点，拆分只看容量本身（突破加格与角色节点在同一事务里变化）。
+func TestDecorateCapacityAfterBreakthrough(t *testing.T) {
+	v := &pb.AssetViewSync{Containers: []*pb.ContainerView{
+		{Kind: pb.ContainerKind_CONTAINER_KIND_BAG, ContainerId: "101", Capacity: 70},
+		{Kind: pb.ContainerKind_CONTAINER_KIND_CHAR_WAREHOUSE, ContainerId: "104", Capacity: 160},
+		{Kind: pb.ContainerKind_CONTAINER_KIND_BAG, ContainerId: "105", Capacity: 90},
+	}}
+	catalog().Decorate(v)
+	bag := v.GetContainers()[0]
+	src := bag.GetCapacitySources()
+	if len(src) != 2 || src[0].GetSlots() != 60 || src[1].GetSlots() != 10 ||
+		src[1].GetKind() != pb.CapacitySourceKind_CAPACITY_SOURCE_KIND_REALM_BREAKTHROUGH {
+		t.Errorf("bag sources %v", src)
+	}
+	if n := bag.GetNextExpansion(); n.GetNode() != 9 || n.GetBonusSlots() != 10 {
+		t.Errorf("bag next expansion %v", n)
+	}
+	wh := v.GetContainers()[1]
+	if s := wh.GetCapacitySources(); len(s) != 2 || s[1].GetSlots() != 40 || wh.GetNextExpansion().GetNode() != 13 {
+		t.Errorf("warehouse %v %v", s, wh.GetNextExpansion())
+	}
+	full := v.GetContainers()[2]
+	if n := full.GetNextExpansion(); n.GetKind() != pb.ExpansionKind_EXPANSION_KIND_PAID_CONVENIENCE || n.GetBonusSlots() != 30 {
+		t.Errorf("full free bag next expansion %v", n)
+	}
+}
+
 // 正式配置的分阶药品：三阶归血散的 StackView.realm_tier 为 3（item_templates.realm_tier）。
 func TestDecorateRealmTierFromFormalConfig(t *testing.T) {
 	snap := formalSnapshot(t)

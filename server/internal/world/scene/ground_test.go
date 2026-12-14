@@ -29,7 +29,7 @@ type groundRig struct {
 
 const pickupRangeMM = 3000
 
-func newGroundRig(t testing.TB) *groundRig {
+func newGroundRig(t testing.TB, opts ...func(*scene.Config)) *groundRig {
 	t.Helper()
 	bk, b, _ := combatKit(t)
 	rules, err := loot.RulesFrom(formalCombat.snap)
@@ -51,6 +51,9 @@ func newGroundRig(t testing.TB) *groundRig {
 			Kind: rules.DropKind, Names: rules.Names},
 		Pickup:     func(q scene.PickupRequest) { g.pickups = append(g.pickups, q) },
 		ExpireDrop: func(q lootplan.ExpireRequest) { g.expiries = append(g.expiries, q) }}
+	for _, o := range opts {
+		o(&cfg)
+	}
 	g.castRig = newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, cast.Config{}, cfg)
 	g.dummy.Template = "m101"
 	for _, e := range []*entity.Entity{g.pl, g.dummy, g.peer} {

@@ -198,6 +198,9 @@ type Config struct {
 	// Gear is the equipment wiring (P2-B07, gear.go); nil: worn pieces add
 	// nothing and comparisons answer NOT_IMPLEMENTED.
 	Gear *GearConfig
+	// Growth is the realm growth wiring (P2-B09, growth.go); nil: the node
+	// never changes on the loop.
+	Growth *GrowthConfig
 	// Region is the map's region (world/maps region_id): the source region
 	// of the kill settlements (P2-A12a).
 	Region string

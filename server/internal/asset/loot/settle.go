@@ -36,7 +36,7 @@ type settled struct {
 	result     lootplan.SettleResult
 	op         *instance.Op
 	wallet     []wallet.Posted
-	cultivated []lootdb.Posted
+	cultivated []cultivated
 	recipients map[int64]recipient
 }
 

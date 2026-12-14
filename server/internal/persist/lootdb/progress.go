@@ -14,6 +14,7 @@ type Cultivation struct {
 	Amount       int64
 	BaseAmount   int64
 	Multipliers  []byte // JSON object of the multiplier zones; all 1 in P2
+	Source       string // cultivation source (realm.CultivationSource: KILL, QUEST, ...)
 	BusinessType string
 	BusinessID   string
 	Leg          string

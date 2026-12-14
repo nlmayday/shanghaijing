@@ -125,6 +125,12 @@ message CultivationState {
   bool breakthrough_ready = 4;
   // 节点显示名文案键（如“炼气中期”）。
   string node_name_key = 5;
+  // 当前节点是境界边界（如炼气圆满）且突破入口对本环境开着（P2-B09 临时开关
+  // realm/temp_breakthrough）。非边界节点恒为 false。客户端据此显示或隐藏突破入口。
+  bool breakthrough_enabled = 6;
+  // 下一节点（realm_node + 1）为本人门派解锁的项：realm_nodes.unlock_ids 中属于本人门派的
+  // skill_id，文案取 loc.skill.<id>.name 等。最后节点为空。
+  repeated string next_unlock_ids = 7;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。修为入账（击杀、任务等）的 tick 发送。
@@ -142,7 +148,8 @@ message CultivationChanged {
 message RealmNodeChanged {
   uint32 from_node = 1;
   uint32 to_node = 2;
-  // 本次解锁的项（realm_nodes.unlock_ids 原值：技能槽、技能、功法试修、终式、容量）。
+  // 本次解锁的项：from_node 之后到 to_node 各节点 realm_nodes.unlock_ids 中属于本人门派的项。
+  // 现在只有技能（skill_id，文案取 loc.skill.<id>.name 等）；其余解锁项还没有配置对象。
   repeated string unlock_ids = 3;
   // 新节点显示名文案键（弹出“炼气中期”）。
   string name_key = 4;

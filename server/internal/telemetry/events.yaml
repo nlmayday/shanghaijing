@@ -514,6 +514,21 @@ events:
       offline_daily_cap: {kind: int, optional: true}
       daily_budget: {kind: int, optional: true}
 
+  # ---- 首次到达节点（P2-B09；06_data/03 §7）----
+  # 角色第一次到达某境界节点时发一条（同一节点只发一次，node_reached 记一次）。cause：修为入账填满小节点
+  # （CULTIVATION）、突破命令（BREAKTHROUGH）、节点阈值调低后重新结算（RESETTLE）。
+  # §7 的 effective_hours（有效游戏小时）与 catchup_flags（追赶）在有效时长统计与追赶上线前不发。
+  - name: progress.node.reached
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      node_id: {kind: int}
+      cause: {kind: string, enum: [CULTIVATION, BREAKTHROUGH, RESETTLE]}
+      effective_hours: {kind: int, optional: true}
+      catchup_flags: {kind: string, optional: true}
+
   # ---- 掉落抽取（P2-A12a；06_data/03 §5）----
   # 击杀结算提交成功后由地图循环逐次抽取发出，去重：death_event_id + pool_id + ordinal（§5）。
   # 主体是归属者（character 可为 0 的系统写法登记为 none）。draw_seq 是合同的抽取序号（world/loot/CONTRACT.md §2）；

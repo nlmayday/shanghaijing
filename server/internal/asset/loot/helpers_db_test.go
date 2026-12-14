@@ -155,7 +155,7 @@ func testLoot() rloot.Params {
 		Templates:    []rloot.TemplateDef{{ID: "eq_sword", Slot: "weapon"}, {ID: "eq_ring", Slot: "ring"}}}
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, opts ...func(*loot.Deps)) *env {
 	t.Helper()
 	f := persisttest.New(t)
 	reg, err := telemetry.DefaultRegistry()
@@ -186,10 +186,14 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v.svc, err = loot.New(loot.Deps{Pool: f.Pool, Exec: v.exec, Accounts: itemdb.New(f.Pool), Ledger: ledger, Tests: tests,
+	d := loot.Deps{Pool: f.Pool, Exec: v.exec, Accounts: itemdb.New(f.Pool), Ledger: ledger, Tests: tests,
 		Catalog: loot.ConfigCatalog{Loot: testLoot(), Stacks: testStacks{}, Currencies: cur}, Clock: v.clk, IDs: ids,
 		Events: v.events, Log: slog.New(slog.DiscardHandler), KillHook: v.hook, CommitTimeout: 10 * time.Second,
-		BeforeCommit: func(context.Context) error { return v.fault(v.failTx) }})
+		BeforeCommit: func(context.Context) error { return v.fault(v.failTx) }}
+	for _, o := range opts {
+		o(&d)
+	}
+	v.svc, err = loot.New(d)
 	if err != nil {
 		t.Fatal(err)
 	}
