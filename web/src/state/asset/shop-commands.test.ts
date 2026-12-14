@@ -34,11 +34,11 @@ describe("商店命令（价格由服务端视图给，命令带版本与期望�
     expect(cmd.expectedVersions.map((e) => [e.targetId, e.version])).toEqual([["eq-1", 5n], ["st-1", 2n]]);
   });
 
-  it("回购：带回购条目 ID 与服务端给的回购价", () => {
-    const spec = buybackSpec("bb-1", 2n, 77n);
+  it("回购：带回购条目 ID、服务端给的回购价与币种（条目的 currency_id 原样带回）", () => {
+    const spec = buybackSpec("bb-1", 2n, 77n, "spirit_stone");
     const cmd = bodyOf(spec);
     expect(spec.key).toBe("shop-buyback:bb-1");
     expect(cmd.operation).toBe(AssetOperation.SHOP_BUYBACK);
-    expect(cmd.body.value).toMatchObject({ buybackEntryId: "bb-1", expectedPrice: 2n, npcEntityId: 77n });
+    expect(cmd.body.value).toMatchObject({ buybackEntryId: "bb-1", expectedPrice: 2n, npcEntityId: 77n, currencyId: "spirit_stone" });
   });
 });

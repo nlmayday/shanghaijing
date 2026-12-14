@@ -131,7 +131,7 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
   };
   const onBuyback = (entryId: string): void => {
     const e = view?.buyback?.entries.find((x) => x.buybackEntryId === entryId);
-    if (e !== undefined) run("buyback", buybackSpec(entryId, e.price, npcEntityId));
+    if (e !== undefined) run("buyback", buybackSpec(entryId, e.price, npcEntityId, e.currencyId));
   };
   const onSelectionChange = (ids: readonly string[]): void => {
     setSelected(ids);

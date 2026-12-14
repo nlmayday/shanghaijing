@@ -41,7 +41,8 @@ export function sellSpec(items: readonly ItemRef[], expectedTotal: bigint, npcEn
   return assetCommandSpec("shop-sell", AssetOperation.SHOP_SELL, items.map((i) => i.itemId), body, expected);
 }
 
-export function buybackSpec(entryId: string, expectedPrice: bigint, npcEntityId: bigint): AssetCommandSpec {
-  const body = { case: "shopBuyback", value: create(ShopBuybackSchema, { buybackEntryId: entryId, expectedPrice, npcEntityId }) } as const;
+/** 回购：currencyId 是回购条目的 currency_id，原样带回（服务端据此预留回购价）。 */
+export function buybackSpec(entryId: string, expectedPrice: bigint, npcEntityId: bigint, currencyId: string): AssetCommandSpec {
+  const body = { case: "shopBuyback", value: create(ShopBuybackSchema, { buybackEntryId: entryId, expectedPrice, npcEntityId, currencyId }) } as const;
   return assetCommandSpec(`shop-buyback:${entryId}`, AssetOperation.SHOP_BUYBACK, [], body);
 }

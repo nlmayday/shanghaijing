@@ -290,7 +290,7 @@ describe("商店窗口接资产会话（P2-C07）", () => {
     fireEvent.click(within(entry).getByRole("button", { name: tsp("loc.ui.shop.buyback.button") }));
     fireEvent.click(within(dialog(tsp("loc.ui.shop.buyback.confirm.title"))).getByRole("button", { name: tsp("loc.ui.shop.buyback.confirm.ok") }));
     expect(commands(net)[0]?.operation).toBe(AssetOperation.SHOP_BUYBACK);
-    expect(commands(net)[0]?.body.value).toMatchObject({ buybackEntryId: "bb-1", expectedPrice: 2n, npcEntityId: NPC });
+    expect(commands(net)[0]?.body.value).toMatchObject({ buybackEntryId: "bb-1", expectedPrice: 2n, npcEntityId: NPC, currencyId: "spirit_stone" });
   });
 
   it("服务端说这个 NPC 现在不可用时，窗口显示禁用原因", () => {
