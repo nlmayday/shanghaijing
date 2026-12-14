@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // 世界页的 NPC 交互流程（P2-C14）：菜单只有一项可用服务时跳过菜单直接打开；选服务后打开对应窗口并关掉菜单。
+import { npcName } from "../../i18n/npc";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -55,7 +56,7 @@ describe("NPC 交互流程", () => {
       if (menu !== null) hook.result.current.flow.choose({ serviceId: "svc_bb", type: NpcServiceType.BUYBACK, nameKey: "", state: "open", blockCode: ErrorCode.UNSPECIFIED }, menu);
     });
     expect([...hook.result.current.windows.open]).toEqual(["shop"]);
-    expect(hook.result.current.flow.windows.context.shop).toEqual({ npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
+    expect(hook.result.current.flow.windows.context.shop).toEqual({ npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_shop", tab: "sell" });
     expect(dismiss).toHaveBeenCalled();
   });
 

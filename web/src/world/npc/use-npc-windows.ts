@@ -8,6 +8,8 @@ import { npcWindowsStale, type NpcWindowRequest } from "./npc-route";
 export interface NpcShopTarget {
   readonly npcEntityId: bigint;
   readonly shopId: string;
+  /** 店主名（窗口标题用）。 */
+  readonly npcName: string;
   readonly tab: "buy" | "sell";
 }
 
@@ -37,7 +39,7 @@ export function useNpcWindows(windows: GameWindowsState): NpcWindows {
     (request: NpcWindowRequest): void => {
       if (request.window === "warehouse") setContext((c) => ({ ...c, warehouse: request.npcEntityId }));
       else if (request.window === "teleport") setContext((c) => ({ ...c, teleport: request.npcEntityId }));
-      else setContext((c) => ({ ...c, shop: { npcEntityId: request.npcEntityId, shopId: request.shopId, tab: request.tab } }));
+      else setContext((c) => ({ ...c, shop: { npcEntityId: request.npcEntityId, npcName: request.npcName, shopId: request.shopId, tab: request.tab } }));
       show(request.window);
     },
     [show],

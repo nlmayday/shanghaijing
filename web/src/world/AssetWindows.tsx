@@ -73,6 +73,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           catalog={catalog}
           shopId={shop.shopId}
           npcEntityId={shop.npcEntityId}
+          npcName={shop.npcName}
           initialTab={shop.tab}
           nowMs={Date.now()}
           closedReason={null}

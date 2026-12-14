@@ -70,7 +70,7 @@ describe("从 NPC 打开窗口", () => {
 
   it("开关关着：不打开", () => {
     const { result } = renderHook(() => useRig(OFF));
-    act(() => result.current.npc.open({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "buy" }));
+    act(() => result.current.npc.open({ window: "shop", npcName: "店主", npcEntityId: NPC, shopId: "svc_shop", tab: "buy" }));
     expect([...result.current.windows.open]).toEqual([]);
   });
 
@@ -78,7 +78,7 @@ describe("从 NPC 打开窗口", () => {
     const { result } = renderHook(() => useRig(ON));
     act(() => {
       result.current.npc.open({ window: "warehouse", npcEntityId: NPC });
-      result.current.npc.open({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
+      result.current.npc.open({ window: "shop", npcName: "店主", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
       result.current.npc.open({ window: "teleport", npcEntityId: NPC });
     });
     act(() => result.current.npc.prune(worldWith(true)));
@@ -93,9 +93,9 @@ describe("资产窗口挂载（开关开着）", () => {
   it("商店：挂商店窗口，向服务端要视图时带商店 ID 与 NPC", async () => {
     const { assets, net } = fakeAssets();
     const { result } = renderHook(() => useRig(ON));
-    act(() => result.current.npc.open({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" }));
+    act(() => result.current.npc.open({ window: "shop", npcName: "店主", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" }));
     render(<AssetWindows state={result.current.windows} assets={assets} npc={result.current.npc} at={() => ({ x: 0, y: 0 })} />);
-    expect(await screen.findByRole("dialog", { name: tsp("loc.ui.shop.title") })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: tsp("loc.ui.shop.title_npc", { npc: "店主" }) })).toBeTruthy();
     await waitFor(() => expect(net.sentOf("shopViewRequest")[0]?.payload.value).toMatchObject({ shopId: "svc_shop", npcEntityId: NPC }));
   });
 

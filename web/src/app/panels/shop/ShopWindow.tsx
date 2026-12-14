@@ -18,6 +18,8 @@ const MIN_HEIGHT_U = 240;
 export interface ShopWindowProps {
   readonly phase: "loading" | "ready" | "error" | "disabled";
   readonly initialTab: ShopTab;
+  /** 店主名：标题写成“商店 · 店主”；没有时只写“商店”。 */
+  readonly npcName?: string;
   /** 各标签页的服务端视图；还没取到的为 null（该页显示加载中）。 */
   readonly buy: ShopBuyView | null;
   readonly sell: ShopSellView | null;
@@ -51,7 +53,8 @@ export interface ShopWindowProps {
 }
 
 export function ShopWindow(props: ShopWindowProps): ReactElement {
-  const common = { title: tsp("loc.ui.shop.title"), initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const title = props.npcName === undefined || props.npcName === "" ? tsp("loc.ui.shop.title") : tsp("loc.ui.shop.title_npc", { npc: props.npcName });
+  const common = { title, initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.closedReason !== null) return <Window {...common} view="disabled" disabledReason={tsp(`loc.ui.shop.closed.${props.closedReason}`)} />;
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
@@ -80,6 +83,11 @@ function ShopBody(props: ShopWindowProps): ReactElement {
       <Tabs {...state} tabs={SHOP_TABS.map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
         <TabPage {...props} tab={tab} />
       </Tabs>
+      {props.buy === null ? null : (
+        <p className="shop__wallet" data-testid="shop-wallet">
+          {tsp("loc.ui.shop.my_wallet", { currency: tsp("loc.ui.shop.currency.lingshi"), amount: props.buy.wallet.lingshi })}
+        </p>
+      )}
     </div>
   );
 }

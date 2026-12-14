@@ -2,12 +2,14 @@
 // 错误与提示按“发生了什么、为什么、资产是否变化、下一步”的结构写（04_ux/02 §7）。数字都由服务端视图给出，文案里不写死数值。
 export const zhCNShop = {
   "loc.ui.shop.title": "商店",
+  "loc.ui.shop.title_npc": "商店 · {npc}",
+  "loc.ui.shop.limit_short": "限购 {remaining}/{total}",
+  "loc.ui.shop.my_wallet": "我的{currency}：{amount}",
   "loc.ui.shop.tab.buy": "购买",
   "loc.ui.shop.tab.sell": "出售",
   "loc.ui.shop.tab.buyback": "回购",
   "loc.ui.shop.currency.lingshi": "灵石",
   "loc.ui.shop.price": "{currency} {amount}",
-  "loc.ui.shop.holding": "持有 {currency} {amount}",
   "loc.ui.shop.bound": "购买即角色绑定",
   "loc.ui.shop.unbound": "不绑定",
   "loc.ui.shop.period.daily": "今日",

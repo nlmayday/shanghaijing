@@ -155,6 +155,18 @@
   color: var(--c-amount);
 }
 
+.shop-row__price[data-short] {
+  color: var(--c-danger);
+}
+
+.shop__wallet {
+  flex: none;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border-top: var(--border-hairline) solid var(--c-gold-line);
+  color: var(--c-amount);
+}
+
 .shop-row__dim {
   color: var(--c-text-dim);
 }

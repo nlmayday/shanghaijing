@@ -9,6 +9,7 @@ import { appearance, snapshotEnvelope, TEST_PARAMS } from "../../state/world/tes
 import { createWorldStore } from "../../state/world";
 import { menuRows } from "../../app/panels/npc/npc-menu-model";
 import type { AssetWindowFlags } from "../asset-windows";
+import { npcName } from "../../i18n/npc";
 import { clientSupports, npcWindowsStale, routeService, type NpcWindowRequest } from "./npc-route";
 
 const NPC = 42n;
@@ -49,11 +50,11 @@ describe("选服务打开哪个窗口", () => {
   });
 
   it("商店：打开商店购买页，商店 ID 即服务 ID", () => {
-    expect(route(menuOf(SHOP), "svc_shop")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "buy" });
+    expect(route(menuOf(SHOP), "svc_shop")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_shop", tab: "buy" });
   });
 
   it("出售回购：打开商店出售页；同一 NPC 有商店时用那个商店的 ID", () => {
-    expect(route(menuOf(WH, SHOP, BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" });
+    expect(route(menuOf(WH, SHOP, BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_shop", tab: "sell" });
   });
 
   it("区域传送（P2-C10）：打开传送窗口，带菜单里 NPC 的实体 ID", () => {
@@ -61,7 +62,7 @@ describe("选服务打开哪个窗口", () => {
   });
 
   it("出售回购：同一 NPC 没有商店时用出售回购自己的服务 ID", () => {
-    expect(route(menuOf(BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, shopId: "svc_bb", tab: "sell" });
+    expect(route(menuOf(BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_bb", tab: "sell" });
   });
 
   it("不可用的行不打开", () => {

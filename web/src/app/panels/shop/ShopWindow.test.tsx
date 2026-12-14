@@ -56,17 +56,54 @@ describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
     expect(win().querySelector("[data-screen='UI-SHOP-002'][data-shop-tab='buyback']")).not.toBeNull();
   });
 
-  it("商品行显示价格与货币、持有量、绑定、限购剩余、重置时间、购买后去向", () => {
+  // 总指挥 2026-12-14：行只留名称与“单价 + 限购余量”两行，其余挪到右侧详情；持有量只在底栏显示一次。
+  it("商品行只有两行：名称；单价与限购简写。持有量、绑定与去向、重置时间都不在行里", () => {
     open();
     const hp = row("hp");
-    expect(hp.textContent).toContain("hp-powder");
-    expect(hp.textContent).toContain(lingshi(10));
-    expect(hp.textContent).toContain(tsp("loc.ui.shop.holding", { currency: tsp("loc.ui.shop.currency.lingshi"), amount: 1234 }));
-    expect(hp.textContent).toContain(tsp("loc.ui.shop.bound"));
-    expect(hp.textContent).toContain(tsp("loc.ui.shop.limit", { period: tsp("loc.ui.shop.period.daily"), remaining: 30, total: 30 }));
-    expect(hp.textContent).toContain(tsp("loc.ui.shop.reset", { time: tsp("loc.ui.shop.duration", { hours: 3, minutes: 20 }) }));
-    expect(hp.textContent).toContain(tsp("loc.ui.shop.dest.bag"));
-    expect(row("ref").textContent).toContain(tsp("loc.ui.shop.dest.stash"));
+    const lines = hp.querySelectorAll(".shop-row__text > *");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.textContent).toBe("hp-powder");
+    expect(lines[1]?.textContent).toContain(lingshi(10));
+    expect(lines[1]?.textContent).toContain(tsp("loc.ui.shop.limit_short", { remaining: 30, total: 30 }));
+    for (const gone of [tsp("loc.ui.shop.bound"), tsp("loc.ui.shop.dest.bag"), "持有"]) expect(hp.textContent).not.toContain(gone);
+    expect(hp.textContent).not.toContain(tsp("loc.ui.shop.reset", { time: tsp("loc.ui.shop.duration", { hours: 3, minutes: 20 }) }));
+  });
+
+  it("不限购的商品第二行只有单价", () => {
+    open({ buy: { ...BUY, offers: [offer("hp", { name: "hp-powder", limit: null })] } });
+    expect(row("hp").querySelectorAll(".shop-row__text > *")[1]?.textContent).toBe(lingshi(10));
+  });
+
+  it("钱不够买一件时单价标红（data-short），够的不标", () => {
+    open({ buy: { ...BUY, wallet: { lingshi: 15n } } });
+    expect(row("hp").querySelector(".shop-row__price")?.getAttribute("data-short")).toBeNull();
+    expect(row("ref").querySelector(".shop-row__price")?.getAttribute("data-short")).toBe("true");
+  });
+
+  it("右侧详情：绑定与去向、限购全称与重置时间", () => {
+    open();
+    fireEvent.click(row("hp"));
+    const detail = screen.getByTestId("shop-detail").textContent ?? "";
+    expect(detail).toContain(tsp("loc.ui.shop.bound"));
+    expect(detail).toContain(tsp("loc.ui.shop.dest.bag"));
+    expect(detail).toContain(tsp("loc.ui.shop.limit", { period: tsp("loc.ui.shop.period.daily"), remaining: 30, total: 30 }));
+    expect(detail).toContain(tsp("loc.ui.shop.reset", { time: tsp("loc.ui.shop.duration", { hours: 3, minutes: 20 }) }));
+    fireEvent.click(row("ref"));
+    expect(screen.getByTestId("shop-detail").textContent).toContain(tsp("loc.ui.shop.dest.stash"));
+  });
+
+  it("底栏固定显示一次“我的灵石”，各标签页都在", () => {
+    open();
+    const wallet = screen.getByTestId("shop-wallet");
+    expect(wallet.textContent).toBe(tsp("loc.ui.shop.my_wallet", { currency: tsp("loc.ui.shop.currency.lingshi"), amount: 1234n }));
+    expect(win().textContent).not.toContain("持有");
+    fireEvent.click(screen.getByRole("tab", { name: tsp("loc.ui.shop.tab.sell") }));
+    expect(screen.getByTestId("shop-wallet")).not.toBeNull();
+  });
+
+  it("标题带店主名：商店 · 顾长林；没有店主名时只写商店", () => {
+    open({ npcName: "顾长林" });
+    expect(screen.getByRole("dialog", { name: tsp("loc.ui.shop.title_npc", { npc: "顾长林" }) })).not.toBeNull();
   });
 
   it("数量不能超过服务端给的上限（限购、余额、背包容量三者最小），到上限时说明原因", () => {

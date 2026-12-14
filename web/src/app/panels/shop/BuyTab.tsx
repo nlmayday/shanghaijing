@@ -59,8 +59,8 @@ export function BuyTab(props: BuyTabProps): ReactElement {
         </p>
       ) : (
         <div className="shop__columns">
-          <OfferList view={view} nowMs={props.nowMs} selectedId={selectedId} onSelect={select} />
-          <OfferDetail offer={selected} view={view} quantity={quantity} confirming={target !== null} onQuantity={setQuantity} onBuy={(o, q) => setTarget({ offerId: o.offerId, version: o.version, quantity: q })} />
+          <OfferList view={view} selectedId={selectedId} onSelect={select} />
+          <OfferDetail offer={selected} nowMs={props.nowMs} quantity={quantity} confirming={target !== null} onQuantity={setQuantity} onBuy={(o, q) => setTarget({ offerId: o.offerId, version: o.version, quantity: q })} />
         </div>
       )}
       {confirming === null || target === null ? null : (
@@ -87,18 +87,17 @@ function UndoBar({ undo, nowMs, onUndo }: { readonly undo: PurchaseUndo; readonl
 
 interface OfferListProps {
   readonly view: ShopBuyView;
-  readonly nowMs: number;
   readonly selectedId: string | null;
   readonly onSelect: (offerId: string) => void;
 }
 
-function OfferList({ view, nowMs, selectedId, onSelect }: OfferListProps): ReactElement {
+function OfferList({ view, selectedId, onSelect }: OfferListProps): ReactElement {
   return (
     <ul className="shop__list" aria-label={tsp("loc.ui.shop.list.buy")}>
       {view.offers.map((o) => (
         <li key={o.offerId} className="shop-row" data-offer-id={o.offerId} data-selected={o.offerId === selectedId ? true : undefined} onClick={() => onSelect(o.offerId)}>
           <ShopSlot item={o} onPress={() => onSelect(o.offerId)} />
-          <OfferText offer={o} holding={view.wallet[o.currency]} nowMs={nowMs} />
+          <OfferText offer={o} holding={view.wallet[o.currency]} />
         </li>
       ))}
     </ul>
@@ -116,36 +115,33 @@ function limitText(offer: ShopOffer, nowMs: number): string {
   return time === null ? text : `${text} · ${tsp("loc.ui.shop.reset", { time })}`;
 }
 
-function OfferText({ offer, holding, nowMs }: { readonly offer: ShopOffer; readonly holding: bigint; readonly nowMs: number }): ReactElement {
-  const currency = tsp(`loc.ui.shop.currency.${offer.currency}`);
+/** 商品行只有两行：名称；单价（钱不够买一件时标红）与限购余量简写。其余在右侧详情。 */
+function OfferText({ offer, holding }: { readonly offer: ShopOffer; readonly holding: bigint }): ReactElement {
   return (
     <span className="shop-row__text">
       <span className="shop-row__name" data-quality={offer.quality}>
         {offer.name}
       </span>
       <span className="shop-row__line">
-        <span className="shop-row__price">{money(offer.currency, offer.price)}</span>
-        <span className="shop-row__dim">{tsp("loc.ui.shop.holding", { currency, amount: holding })}</span>
+        <span className="shop-row__price" data-short={holding < offer.price ? true : undefined}>
+          {money(offer.currency, offer.price)}
+        </span>
+        {offer.limit === null ? null : <span className="shop-row__dim">{tsp("loc.ui.shop.limit_short", { remaining: offer.limit.remaining, total: offer.limit.total })}</span>}
       </span>
-      <span className="shop-row__line shop-row__dim">
-        {offer.bound ? tsp("loc.ui.shop.bound") : tsp("loc.ui.shop.unbound")} · {tsp(`loc.ui.shop.dest.${offer.destination}`)}
-      </span>
-      <span className="shop-row__line shop-row__dim">{limitText(offer, nowMs)}</span>
-      {offer.maxQuantity <= 0 ? <span className="shop-row__block">{blockedText(offer)}</span> : null}
     </span>
   );
 }
 
 interface DetailProps {
   readonly offer: ShopOffer | null;
-  readonly view: ShopBuyView;
+  readonly nowMs: number;
   readonly quantity: number;
   readonly confirming: boolean;
   readonly onQuantity: (n: number) => void;
   readonly onBuy: (offer: ShopOffer, quantity: number) => void;
 }
 
-function OfferDetail({ offer, view, quantity, confirming, onQuantity, onBuy }: DetailProps): ReactElement {
+function OfferDetail({ offer, nowMs, quantity, confirming, onQuantity, onBuy }: DetailProps): ReactElement {
   if (offer === null) {
     return (
       <section className="shop__detail" data-testid="shop-detail">
@@ -158,7 +154,6 @@ function OfferDetail({ offer, view, quantity, confirming, onQuantity, onBuy }: D
   const qty = Math.min(Math.max(1, quantity), Math.max(1, offer.maxQuantity));
   const qtyView = blocked ? ({ view: "disabled", disabledReason: "" } as const) : ({ view: "ready" } as const);
   const buy: ButtonProps = blocked ? { label: tsp("loc.ui.shop.buy"), state: "disabled", disabledReason: reason, onPress: () => undefined } : { label: tsp("loc.ui.shop.buy"), state: "idle", onPress: () => onBuy(offer, qty) };
-  const currency = tsp(`loc.ui.shop.currency.${offer.currency}`);
   return (
     <section className="shop__detail" data-testid="shop-detail">
       <div className="shop__detail-head">
@@ -168,7 +163,10 @@ function OfferDetail({ offer, view, quantity, confirming, onQuantity, onBuy }: D
         </span>
       </div>
       <p className="shop__fact">{tsp("loc.ui.shop.unit_price", { price: money(offer.currency, offer.price) })}</p>
-      <p className="shop__fact shop-row__dim">{tsp("loc.ui.shop.holding", { currency, amount: view.wallet[offer.currency] })}</p>
+      <p className="shop__fact shop-row__dim">
+        {offer.bound ? tsp("loc.ui.shop.bound") : tsp("loc.ui.shop.unbound")} · {tsp(`loc.ui.shop.dest.${offer.destination}`)}
+      </p>
+      <p className="shop__fact shop-row__dim">{limitText(offer, nowMs)}</p>
       <QuantitySelector label={tsp("loc.ui.shop.quantity")} value={qty} min={1} max={Math.max(1, offer.maxQuantity)} maxReason={reason} onChange={onQuantity} {...qtyView} />
       {/* 确认框开合时换一个按钮实例：按钮的防连点锁只在状态变化时解开，取消后要能再按。 */}
       <Button key={confirming ? "confirming" : "idle"} {...buy} />
