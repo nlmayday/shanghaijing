@@ -65,6 +65,16 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     expect(screen.getByTestId("char-detail").textContent).toContain("青锋剑");
   });
 
+  it("打开装备详情时报 onInspect（调用方发 asset.instance.inspected）；再点同一件不重复报", () => {
+    const onInspect = vi.fn();
+    open({ onInspect });
+    const weapon = within(screen.getByTestId("char-slots")).getByRole("button", { name: /青锋剑/u });
+    fireEvent.click(weapon);
+    fireEvent.click(weapon);
+    expect(onInspect).toHaveBeenCalledTimes(1);
+    expect(onInspect).toHaveBeenCalledWith("w1");
+  });
+
   it("加载、错误、禁用走窗口状态区；没有装备也正常显示八个空槽", () => {
     open({ phase: "loading", character: null });
     expect(root().querySelector(".ui-panel")?.getAttribute("data-state")).toBe("loading");

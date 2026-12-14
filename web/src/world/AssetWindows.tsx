@@ -52,7 +52,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           onGoSell={NO_SELL_ENTRY}
         />
       ) : null}
-      {shows("character") ? <ConnectedCharacterWindow session={session} identity={assets.identity()} catalog={catalog} initial={at("character")} onClose={() => state.close("character")} /> : null}
+      {shows("character") ? <ConnectedCharacterWindow session={session} identity={assets.identity()} catalog={catalog} initial={at("character")} onClose={() => state.close("character")} telemetry={telemetry} /> : null}
       {shows("warehouse") ? (
         <ConnectedWarehouseWindow
           session={session}

@@ -21,6 +21,8 @@ export interface CharacterWindowProps {
   readonly onRetry?: () => void;
   /** 所选装备详情下方的操作区（卸下等资产命令按钮，P2-C04 由 Connected 包装给）；不给则不显示。 */
   readonly renderActions?: (slot: EquipSlot, item: EquippedItem) => ReactNode;
+  /** 打开一件装备的详情（选中变化时报一次），调用方发 asset.instance.inspected。 */
+  readonly onInspect?: ((instanceId: string) => void) | undefined;
   readonly initial: WindowProps["initial"];
   readonly inline?: boolean;
   readonly onClose: () => void;
@@ -34,7 +36,7 @@ export function CharacterWindow(props: CharacterWindowProps): ReactElement {
   if (props.phase === "loading" || props.character === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <CharacterBody character={props.character} renderActions={props.renderActions} />
+      <CharacterBody character={props.character} renderActions={props.renderActions} onInspect={props.onInspect} />
     </Window>
   );
 }
@@ -44,8 +46,19 @@ const className = (classId: string): string => {
   return hasCopy(key) ? lookupCopy(key) : "";
 };
 
-function CharacterBody({ character, renderActions }: { readonly character: CharacterView; readonly renderActions: CharacterWindowProps["renderActions"] }): ReactElement {
+interface CharacterBodyProps {
+  readonly character: CharacterView;
+  readonly renderActions: CharacterWindowProps["renderActions"];
+  readonly onInspect: CharacterWindowProps["onInspect"];
+}
+
+function CharacterBody({ character, renderActions, onInspect }: CharacterBodyProps): ReactElement {
   const [selected, setSelected] = useState<EquipSlot | null>(null);
+  const pick = (slot: EquipSlot): void => {
+    const item = character.equipped[slot];
+    if (item !== undefined && item.instanceId !== (selected === null ? undefined : character.equipped[selected]?.instanceId)) onInspect?.(item.instanceId);
+    setSelected(slot);
+  };
   const picked = selected === null ? undefined : character.equipped[selected];
   const portrait = sectArt(character.classId)?.portrait;
   return (
@@ -62,7 +75,7 @@ function CharacterBody({ character, renderActions }: { readonly character: Chara
           {SLOT_SIDES.map(({ side, slots }) => (
             <div key={side} className="char__side" data-side={side}>
               {slots.map((slot) => (
-                <SlotCell key={slot} slot={slot} item={character.equipped[slot]} active={slot === selected} onPick={() => setSelected(slot)} />
+                <SlotCell key={slot} slot={slot} item={character.equipped[slot]} active={slot === selected} onPick={() => pick(slot)} />
               ))}
             </div>
           ))}

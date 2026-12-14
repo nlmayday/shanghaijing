@@ -3,17 +3,20 @@
 import type { ReactElement } from "react";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { targetBusy } from "../../../state/asset/table";
+import type { UiTelemetry } from "../../../telemetry/ui-events";
 import { characterViewFromAssets, type CharacterIdentity, type EquipCatalog } from "./character-assets";
 import { CharacterWindow, type CharacterWindowProps } from "./CharacterWindow";
 import { UnequipButton } from "./EquipButtons";
 
-export type ConnectedCharacterWindowProps = Omit<CharacterWindowProps, "phase" | "character" | "renderActions"> & {
+export type ConnectedCharacterWindowProps = Omit<CharacterWindowProps, "phase" | "character" | "renderActions" | "onInspect"> & {
+  /** 打开装备详情发 asset.instance.inspected（06_data/03）。 */
+  readonly telemetry?: UiTelemetry | undefined;
   readonly session: AssetSession;
   readonly identity: CharacterIdentity;
   readonly catalog: EquipCatalog;
 };
 
-export function ConnectedCharacterWindow({ session, identity, catalog, ...rest }: ConnectedCharacterWindowProps): ReactElement {
+export function ConnectedCharacterWindow({ session, identity, catalog, telemetry, ...rest }: ConnectedCharacterWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const character = characterViewFromAssets(snapshot.assets, identity, catalog, (id) => targetBusy(snapshot, id));
   return (
@@ -22,6 +25,7 @@ export function ConnectedCharacterWindow({ session, identity, catalog, ...rest }
       phase={character === null ? "loading" : "ready"}
       character={character}
       renderActions={(slot, item) => <UnequipButton session={session} instanceId={item.instanceId} equipSlot={slot} />}
+      onInspect={telemetry === undefined ? undefined : (instanceId) => telemetry.emit({ name: "asset.instance.inspected", instance_id: instanceId, entry_screen: "UI-CHAR-001" })}
     />
   );
 }
