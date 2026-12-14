@@ -11,6 +11,7 @@ import { describeError } from "../net";
 import { createWorldStore } from "../state/world";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
 import { createChatFeed } from "./chat-source";
+import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
 
 function setup(max = 10) {
   const store = createWorldStore(TEST_PARAMS);
@@ -62,6 +63,23 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
       ["system", { kind: "asset_ok" }],
       ["system", { kind: "asset_failed", reasonKey: describeError(ErrorCode.INTERNAL).copyKey }],
       ["system", { kind: "wallet", currencyId: "lingshi", balance: 120 }],
+    ]);
+  });
+
+  // 总指挥 2026-12-14：“物品与货币变更已入账”太笼统，按操作写具体内容；名字与数量取结果里的到手清单（grants）。
+  it("购买成功写买到了什么；撤销购买写退还了什么；其他带到手清单的写获得了什么；没有清单才用通用句", () => {
+    const { feed, push } = setup();
+    const ok = (operation: AssetOperation, grants: { nameKey: string; amount: bigint }[]) =>
+      push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation, grants }) } }));
+    ok(AssetOperation.SHOP_BUY, [{ nameKey: "cfg.item.hp", amount: 1n }]);
+    ok(AssetOperation.SHOP_BUY_UNDO, [{ nameKey: "loc.currency.lingshi", amount: 10n }]);
+    ok(AssetOperation.PICKUP, [{ nameKey: "cfg.item.herb", amount: 2n }]);
+    ok(AssetOperation.ITEM_LOCK, []);
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "bought", items: [{ name: "cfg.item.hp", amount: 1 }] },
+      { kind: "buy_undone", refund: [{ name: "loc.currency.lingshi", amount: 10 }] },
+      { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
+      { kind: "asset_ok" },
     ]);
   });
 

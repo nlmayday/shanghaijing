@@ -140,11 +140,22 @@ describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
     const d = confirmDialog();
     expect(d.querySelector("[data-fact='object']")?.textContent).toContain("hp-powder");
     expect(d.querySelector("[data-fact='quantity']")?.textContent).toContain(tsp("loc.ui.shop.confirm.quantity", { n: 1 }));
-    expect(d.querySelector("[data-fact='cost']")?.textContent).toContain(tsp("loc.ui.shop.confirm.cost", { price: lingshi(10), n: 1 }));
+    // 总指挥 2026-12-14：一件写“总价 灵石 10”，不写“以服务端结算为准”这类开发用语。
+    expect(d.querySelector("[data-fact='cost']")?.textContent).toContain(tsp("loc.ui.shop.confirm.cost_one", { total: lingshi(10) }));
+    expect(d.textContent).not.toContain("服务端");
     expect(d.querySelector("[data-fact='result']")?.textContent).toContain(tsp("loc.ui.shop.confirm.result.bag"));
     expect(d.textContent).toContain(tsp("loc.ui.shop.confirm.merge_note"));
     fireEvent.click(within(d).getByRole("button", { name: tsp("loc.ui.shop.confirm.ok") }));
     expect(p.onBuy).toHaveBeenCalledWith("hp", 1, expect.any(String));
+  });
+
+  it("买多件时费用写成“灵石 10 × 3 = 30”", () => {
+    open();
+    fireEvent.click(row("hp"));
+    fireEvent.click(within(screen.getByTestId("shop-detail")).getByRole("button", { name: t("loc.ui.quantity.increase") }));
+    fireEvent.click(within(screen.getByTestId("shop-detail")).getByRole("button", { name: t("loc.ui.quantity.increase") }));
+    fireEvent.click(within(screen.getByTestId("shop-detail")).getByRole("button", { name: tsp("loc.ui.shop.buy") }));
+    expect(confirmDialog().querySelector("[data-fact='cost']")?.textContent).toContain(tsp("loc.ui.shop.confirm.cost_many", { price: lingshi(10), n: 3, total: 30n }));
   });
 
   it("服务端标出会与已有堆叠合并时，确认框用警示说明合并后不能快捷撤销", () => {
@@ -210,6 +221,9 @@ describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
     const { props: p } = open({ buy: { ...BUY, undo } });
     const bar = screen.getByTestId("shop-undo");
     expect(bar.textContent).toContain("归血散");
+    // 不足 1 小时只写分钟：“剩余 4 分钟”，不写“0 小时 4 分”。
+    expect(bar.textContent).toContain(tsp("loc.ui.shop.duration_min", { minutes: 4 }));
+    expect(bar.textContent).not.toContain("0 小时");
     fireEvent.click(within(bar).getByRole("button", { name: tsp("loc.ui.shop.undo.button") }));
     expect(p.onUndo).toHaveBeenCalledWith("o1", expect.any(String));
     cleanup();

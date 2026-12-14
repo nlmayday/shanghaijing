@@ -2,6 +2,9 @@
 // 自己造成或受到的伤害、击杀与被击败（战斗类），修为入账、资产命令结果、钱包余额推送（系统类）。
 // 数字全是服务端给的原值，这里不算任何数值；文案由 HUD 按种类套用。
 import { AssetResult, type AssetCommandResult, type AssetViewSync } from "../gen/shj/v1/asset_pb";
+import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
+import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
+import { itemName } from "./world-assets";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { WorldEvent } from "../gen/shj/v1/world_pb";
@@ -57,8 +60,18 @@ function worldEntry(state: WorldState, ev: WorldEvent): Entry | null {
   return null;
 }
 
+const grantsOf = (grants: readonly RewardGrant[]) => grants.map((g) => ({ name: itemName(g.nameKey), amount: Number(g.amount) }));
+
+/** 成功结果按操作写具体内容；名字与数量只取服务端的到手清单（grants），不自拟。 */
+function successBody(r: AssetCommandResult): ChatBody {
+  if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
+  if (r.operation === AssetOperation.SHOP_BUY_UNDO) return { kind: "buy_undone", refund: grantsOf(r.grants) };
+  if (r.grants.length > 0) return { kind: "obtained", items: grantsOf(r.grants) };
+  return { kind: "asset_ok" };
+}
+
 function assetEntry(r: AssetCommandResult): Entry | null {
-  if (r.result === AssetResult.SUCCESS) return ["system", { kind: "asset_ok" }];
+  if (r.result === AssetResult.SUCCESS) return ["system", successBody(r)];
   if (r.result === AssetResult.UNSPECIFIED) return null;
   return ["system", { kind: "asset_failed", reasonKey: describeError(r.errorCode).copyKey }];
 }

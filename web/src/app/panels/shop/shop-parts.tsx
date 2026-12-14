@@ -9,7 +9,8 @@ import { remainingTime, type CurrencyId, type Remaining, type ShopSubmit } from 
 /** “灵石 10”：数额是服务端给的整数，界面只拼文字。 */
 export const money = (currency: CurrencyId, amount: bigint): string => tsp("loc.ui.shop.price", { currency: tsp(`loc.ui.shop.currency.${currency}`), amount });
 
-export const durationText = (r: Remaining): string => tsp("loc.ui.shop.duration", { hours: r.hours, minutes: r.minutes });
+/** 不足 1 小时只写分钟（“6 分钟”），否则“3 小时 20 分”。 */
+export const durationText = (r: Remaining): string => (r.hours === 0 ? tsp("loc.ui.shop.duration_min", { minutes: r.minutes }) : tsp("loc.ui.shop.duration", { hours: r.hours, minutes: r.minutes }));
 
 /** 剩余时间文字；已到期为 null。 */
 export function remainingText(untilMs: number, nowMs: number): string | null {

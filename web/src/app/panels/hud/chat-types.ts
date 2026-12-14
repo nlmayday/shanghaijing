@@ -12,6 +12,12 @@ export interface ChatActor {
   readonly templateId: string;
 }
 
+/** 结果到手清单里的一项（名字已按文案表解出，数量是服务端原值）。 */
+export interface ChatGrant {
+  readonly name: string;
+  readonly amount: number;
+}
+
 export type ChatBody =
   | { readonly kind: "damage_out"; readonly target: ChatActor | null; readonly amount: number }
   | { readonly kind: "damage_in"; readonly source: ChatActor | null; readonly amount: number }
@@ -19,6 +25,9 @@ export type ChatBody =
   | { readonly kind: "defeated"; readonly source: ChatActor | null }
   | { readonly kind: "cultivation"; readonly amount: number }
   | { readonly kind: "asset_ok" }
+  | { readonly kind: "bought"; readonly items: readonly ChatGrant[] }
+  | { readonly kind: "buy_undone"; readonly refund: readonly ChatGrant[] }
+  | { readonly kind: "obtained"; readonly items: readonly ChatGrant[] }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }
   | { readonly kind: "wallet"; readonly currencyId: string; readonly balance: number };

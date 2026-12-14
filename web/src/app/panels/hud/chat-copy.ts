@@ -1,7 +1,7 @@
 // 聊天框消息的文案：按消息种类套 HUD 文案表；对象名与目标框同一规则；资产失败原因取主文案表的错误文案。
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
-import type { ChatActor, ChatBody } from "./chat-types";
+import type { ChatActor, ChatBody, ChatGrant } from "./chat-types";
 import { targetDisplayName } from "./hud-model";
 
 const actorName = (actor: ChatActor | null): string => (actor === null ? th("loc.ui.hud.chat.someone") : targetDisplayName(actor));
@@ -10,6 +10,10 @@ function currencyName(id: string): string {
   const key = `loc.ui.hud.chat.currency.${id}`;
   return hasHudCopy(key) ? lookupHudCopy(key) : id;
 }
+
+/** 物品写“名 ×数量”，退还的货币写“名 数额”。 */
+const itemsText = (items: readonly ChatGrant[]): string => items.map((g) => th("loc.ui.hud.chat.grant_item", { name: g.name, amount: g.amount })).join(th("loc.ui.hud.chat.grant_sep"));
+const moneyText = (items: readonly ChatGrant[]): string => items.map((g) => th("loc.ui.hud.chat.grant_money", { name: g.name, amount: g.amount })).join(th("loc.ui.hud.chat.grant_sep"));
 
 const reasonText = (key: string): string => (hasCopy(key) ? lookupCopy(key) : lookupCopy("loc.err.unknown"));
 
@@ -27,6 +31,12 @@ export function chatText(body: ChatBody): string {
       return th("loc.ui.hud.chat.msg.cultivation", { amount: body.amount });
     case "asset_ok":
       return th("loc.ui.hud.chat.msg.asset_ok");
+    case "bought":
+      return th("loc.ui.hud.chat.msg.bought", { items: itemsText(body.items) });
+    case "buy_undone":
+      return body.refund.length === 0 ? th("loc.ui.hud.chat.msg.buy_undone_plain") : th("loc.ui.hud.chat.msg.buy_undone", { items: moneyText(body.refund) });
+    case "obtained":
+      return th("loc.ui.hud.chat.msg.obtained", { items: itemsText(body.items) });
     case "asset_failed":
       return th("loc.ui.hud.chat.msg.asset_failed", { reason: reasonText(body.reasonKey) });
     case "wallet":

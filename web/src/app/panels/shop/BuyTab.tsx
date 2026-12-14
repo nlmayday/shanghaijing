@@ -194,7 +194,8 @@ function BuyConfirm({ offer, quantity, submit, inline, onConfirm, onCancel }: Bu
   const facts = {
     object: offer.name,
     quantity: tsp("loc.ui.shop.confirm.quantity", { n: quantity }),
-    cost: tsp("loc.ui.shop.confirm.cost", { price: money(offer.currency, offer.price), n: quantity }),
+    // 总价是服务端单价乘数量（显示用的乘法，不是定价）；结算仍以服务端为准。
+    cost: quantity === 1 ? tsp("loc.ui.shop.confirm.cost_one", { total: money(offer.currency, offer.price) }) : tsp("loc.ui.shop.confirm.cost_many", { price: money(offer.currency, offer.price), n: quantity, total: offer.price * BigInt(quantity) }),
     result: tsp(`loc.ui.shop.confirm.result.${offer.destination}`),
   };
   return (
