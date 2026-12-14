@@ -181,6 +181,17 @@ func (s *Scene) npcPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCod
 	return s.commandService(e, n, st, need, func(sv npc.Service) bool { return !named || sv.ID == svc })
 }
 
+// commandNPC is the configured npc_id of the NPC an asset command names
+// (ISS-306⑤): the kernel's business events report it, the kernel cannot
+// see the map's entities. Empty when the command names no NPC of this map.
+func (s *Scene) commandNPC(_ port.CharacterID, ac *pb.AssetCommand) string {
+	id, _, ok := npc.Need(ac)
+	if !ok {
+		return ""
+	}
+	return s.npcs[entity.ID(id)].NPC
+}
+
 // commandServiceID is the service an asset command names itself (named
 // false when it names none): a purchase names its shop (P2-B10 他方请求①),
 // which must be one of the NPC's own SHOP services — the asset kernel

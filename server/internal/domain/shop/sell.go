@@ -42,11 +42,16 @@ type sale struct {
 // (DEC-2026-155). One transaction: all or nothing.
 func (h handler) sell(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	ids, ok := saleTargets(w)
-	if !ok {
+	s := &sale{w: w, rules: h.d.Buyback(), st: itemdb.New(w.Tx)}
+	// ISS-306⑥: one sale holds at most the buyback cap; the client sells
+	// in batches.
+	if !ok || len(ids) > s.rules.Cap {
 		return invalid()
 	}
-	s := &sale{w: w, rules: h.d.Buyback(), st: itemdb.New(w.Tx)}
 	if out, err := h.judgeSale(ctx, s, ids); out != nil || err != nil {
+		return deref(out), err
+	}
+	if out, err := confirmEviction(ctx, s); out != nil || err != nil {
 		return deref(out), err
 	}
 	if w.Cmd.Body.GetShopSell().GetExpectedTotal() != s.total {
@@ -112,6 +117,26 @@ func (h handler) judgeSale(ctx context.Context, s *sale, ids []int64) (*tx.Outco
 		}
 	}
 	return nil, nil
+}
+
+// confirmEviction refuses a sale that would evict more of the oldest live
+// buyback entries than the player confirmed (ShopSell.acknowledged_evict_count,
+// ISS-306③): eviction destroys the player's assets, so the server needs
+// the confirmation. The refusal is BUYBACK_EVICT_UNCONFIRMED with the
+// fresh preview; nothing changes.
+func confirmEviction(ctx context.Context, s *sale) (*tx.Outcome, error) {
+	w := s.w
+	live, err := buybackdb.LiveEntries(ctx, w.Tx, w.Cmd.Actor, w.Now, true)
+	if err != nil {
+		return nil, err
+	}
+	b := w.Cmd.Body.GetShopSell()
+	if evictions(len(live), len(s.lines), s.rules.Cap) <= int(b.GetAcknowledgedEvictCount()) {
+		return nil, nil
+	}
+	out := tx.Reject(pb.ErrorCode_ERROR_CODE_BUYBACK_EVICT_UNCONFIRMED)
+	out.SellPreview = previewOf(b.GetItems(), s.lines, s.total, len(live), s.rules, w.ConfigHash)
+	return &out, nil
 }
 
 func (s *sale) op(business string) *instance.Op {
@@ -183,9 +208,11 @@ func (h handler) escrow(ctx context.Context, s *sale, op *instance.Op, l saleLin
 	return nil, nil
 }
 
-// credit pays one piece's proceeds: a SHOP_SELL credit in the piece's own
-// source class — the settlement of the liability accrued when it was
-// generated, no new output (24 §7.1; 00 §3 note).
+// credit pays one piece's proceeds: a SHOP_SELL credit of the class
+// VENDOR_SALE carrying the piece's own source class (ISS-306①) — the
+// settlement of the liability accrued when it was generated, no new
+// output (24 §7.1; 00 §3 note): read apart as 出售变现, or counted into the
+// piece's source account.
 func (h handler) credit(ctx context.Context, s *sale, l saleLine) (wallet.Posted, error) {
 	w := s.w
 	wtx := walletdb.WithTx(w.Tx)
@@ -196,8 +223,8 @@ func (h handler) credit(ctx context.Context, s *sale, l saleLine) (wallet.Posted
 	ps, err := h.d.Ledger.PostIn(ctx, wtx, wallet.TestMarks{wl.ID: s.test}, wallet.Posting{WalletID: wl.ID,
 		Direction: wallet.Credit, Amount: l.price, BusinessType: businessSell, BusinessID: w.Cmd.RequestID,
 		Leg: "item:" + strconv.FormatInt(l.it.ID, 10), Counterparty: npcCounterparty(w),
-		Source: wallet.SourceClass(l.it.Source.Class), RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID,
-		ConfigHash: w.ConfigHash})
+		Source: wallet.SourceVendorSale, Origin: l.it.Source.Class, RequestID: w.Cmd.RequestID,
+		RootEventID: w.RootEventID, ConfigHash: w.ConfigHash})
 	if err != nil {
 		return wallet.Posted{}, fmt.Errorf("shop: credit sale of %d: %w", l.it.ID, err)
 	}
@@ -244,12 +271,15 @@ func salvage(ctx context.Context, st *itemdb.Store, q buybackdb.Querier, op *ins
 }
 
 // saleEvent is npc.store.sale.completed for one piece (06_data/03 §6:
-// sale_id、npc、instance、price、liability_settled、buyback_expires_at).
+// sale_id、npc、instance、price、liability_settled、buyback_expires_at). npc
+// is the configured npc_id the map loop resolved, the runtime entity ID is
+// npc_entity (ISS-306⑤).
 func saleEvent(s *sale, e buybackdb.Entry) telemetry.Event {
 	w := s.w
 	return telemetry.Event{Name: EventSaleCompleted, Class: telemetry.ClassBusiness, Character: w.Cmd.Actor,
 		RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID, TestMarked: s.test, Fields: []telemetry.Field{
-			telemetry.Int("sale_id", e.ID), telemetry.Int("npc", int64(w.Cmd.Body.GetShopSell().GetNpcEntityId())),
+			telemetry.Int("sale_id", e.ID), telemetry.String("npc", w.Cmd.NPC),
+			telemetry.Int("npc_entity", int64(w.Cmd.Body.GetShopSell().GetNpcEntityId())),
 			telemetry.Int("instance", e.Item), telemetry.Int("price", e.Price), telemetry.String("currency", e.Currency),
 			telemetry.Int("liability_settled", e.Liability), telemetry.Int("buyback_expires_at", e.ExpiresAt.UnixMilli()),
 			telemetry.String("request_id", w.Cmd.RequestID)}}

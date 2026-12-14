@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { ShopSellPreviewSchema, ShopViewSchema } from "../../gen/shj/v1/asset_views_pb";
+import { ShopSellPreviewSchema } from "../../gen/shj/v1/asset_pb";
+import { ShopViewSchema } from "../../gen/shj/v1/asset_views_pb";
 import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
 import { createShopStore, sellKey } from "./shop";
 import { createFakeAssetNet } from "./testing/fake-net";

@@ -148,7 +148,8 @@ func newEnv(t *testing.T, balance int64) *env {
 	if _, err := assetinit.Insert(ctx, f.Pool, char, acct, cs, []assetinit.Wallet{{ID: walletID, Currency: stone}}, t0); err != nil {
 		t.Fatal(err)
 	}
-	cur, err := wallet.CurrenciesFromRows([]map[string]any{{"id": stone, "scope": "CHARACTER"}})
+	cur, err := wallet.CurrenciesFromRows([]map[string]any{{"id": stone, "scope": "CHARACTER",
+		"display_name_key": stoneNameKey, "currency_id": stoneCode}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,6 +260,9 @@ func (v *env) run(t *testing.T, c *pb.AssetCommand) *pb.AssetCommandResult {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The map loop's precheck resolves the named NPC's configured npc_id
+	// (ISS-306⑤).
+	cmd.NPC = testNPC
 	return v.e.Execute(context.Background(), cmd).Result
 }
 
@@ -395,6 +399,16 @@ func fixtureSource() *source {
 }
 
 const invParams = "param:ACCOUNT-INVENTORY-RULES-V1/"
+
+// The spirit stone row's display name key and business currency_id (the
+// currency line of a result's costs and grants, P2-B11b).
+const (
+	stoneNameKey = "loc.eco.currency.spirit_stone"
+	stoneCode    = "SPIRIT_STONE"
+)
+
+// testNPC is the configured npc_id the commands' NPC resolves to.
+const testNPC = "npc_bs"
 
 // fixtureBuybackCap is the fixture's buyback list size.
 const fixtureBuybackCap = 2

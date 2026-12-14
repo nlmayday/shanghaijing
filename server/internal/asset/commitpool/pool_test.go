@@ -143,13 +143,15 @@ func TestCommandRunsOnTheExecutorWithAccountAndReservations(t *testing.T) {
 	r := newRig(t, baseCfg(), fakeAccounts{})
 	req := cmdReq("r-1", opMove, "101")
 	req.Reserved = map[string]int64{"spirit_stone": 40}
+	req.NPC = "npc_qh_smith" // ISS-306⑤: the loop's resolved npc_id rides along
 	rep := r.await(t, func(done func(Reply)) error { return r.p.Submit(req, done) })
 	if rep.Result.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
 		t.Fatalf("reply %+v", rep)
 	}
 	c := r.exec.cmds[0]
 	if c.Scope != tx.ScopeCharacter || c.Actor != char || c.Account != account || c.Tick != 5 ||
-		!slices.Equal(c.TargetIDs, []int64{101}) || c.Reserved["spirit_stone"] != 40 || !c.SubmittedAt.Equal(epoch) {
+		!slices.Equal(c.TargetIDs, []int64{101}) || c.Reserved["spirit_stone"] != 40 || !c.SubmittedAt.Equal(epoch) ||
+		c.NPC != "npc_qh_smith" {
 		t.Errorf("command %+v", c)
 	}
 	r.await(t, func(done func(Reply)) error { return r.p.Submit(cmdReq("s-1", opSettings), done) })

@@ -613,9 +613,11 @@ events:
       leg: {kind: string}
       counterparty: {kind: string}
       map_id: {kind: string}
-      # 来源类型（06_data/03 §2 的 source_class 十二值），或去向分类 SINK（ISS-280③，P2-B12）；
-      # sink_subclass 只在 wallet_entries 里，事件现在不发
+      # 来源类型（06_data/03 §2 的 source_class 十二值），或去向分类 SINK（ISS-280③，P2-B12），或出售给 NPC
+      # 的 VENDOR_SALE（ISS-306①，P2-B11b）；sink_subclass 只在 wallet_entries 里，事件现在不发
       source_class: {kind: string}
+      # 只在 VENDOR_SALE（出售所得与回购冲正）上发：所售实例原来的来源分类（如 NATURAL），按主表计入该来源账户
+      origin_source_class: {kind: string, optional: true}
 
   # ---- NPC 商店（06_data/03 §6；P2-B10）----
   # SHOP_BUY 资产命令提交成功后由资产执行器发一条（重放不再发）。npc 是商店所属 NPC 的 npc_id，
@@ -640,9 +642,10 @@ events:
       limit_after: {kind: int, optional: true}
 
   # ---- NPC 出售与 24 小时回购（06_data/03 §6；P2-B11）----
-  # SHOP_SELL 提交成功后每件出售的实例发一条（重放不再发）。sale_id 是回购条目 ID，npc 是 NPC 实体 ID
-  # （资产命令只带实体 ID），instance 是实例 ID，price 是出售所得，liability_settled 是结清的装备出售负债
-  # （生成时计提，出售不记系统新增），buyback_expires_at 是回购到期的绝对时刻（Unix 毫秒）。去重键：sale_id。
+  # SHOP_SELL 提交成功后每件出售的实例发一条（重放不再发）。sale_id 是回购条目 ID，npc 是 NPC 的配置
+  # npc_id（地图循环前置检查按命令的实体 ID 解析，ISS-306⑤），npc_entity 是运行时实体 ID，instance 是实例 ID，
+  # price 是出售所得，liability_settled 是结清的装备出售负债（生成时计提，出售不记系统新增），
+  # buyback_expires_at 是回购到期的绝对时刻（Unix 毫秒）。去重键：sale_id。
   - name: npc.store.sale.completed
     type: BUSINESS
     schema_version: 1
@@ -650,7 +653,8 @@ events:
     subject: character
     fields:
       sale_id: {kind: int}
-      npc: {kind: int}
+      npc: {kind: string}
+      npc_entity: {kind: int}
       instance: {kind: int}
       price: {kind: int}
       currency: {kind: string}
@@ -658,7 +662,7 @@ events:
       buyback_expires_at: {kind: int}
       request_id: {kind: string}
   # SHOP_BUYBACK 提交成功后发一条。original_sale_id 是回购条目 ID（即出售事件的 sale_id），expiry 是该条目
-  # 原定的到期时刻（Unix 毫秒）。去重键：original_sale_id。
+  # 原定的到期时刻（Unix 毫秒）。npc、npc_entity 同出售事件（ISS-306⑤）。去重键：original_sale_id。
   - name: npc.store.buyback.completed
     type: BUSINESS
     schema_version: 1
@@ -666,6 +670,8 @@ events:
     subject: character
     fields:
       original_sale_id: {kind: int}
+      npc: {kind: string}
+      npc_entity: {kind: int}
       instance: {kind: int}
       price: {kind: int}
       currency: {kind: string}

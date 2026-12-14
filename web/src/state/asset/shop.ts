@@ -3,7 +3,8 @@
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { create } from "@bufbuild/protobuf";
 import { ItemAmountSchema, type ItemAmount } from "../../gen/shj/v1/asset_types_pb";
-import { ShopSellPreviewRequestSchema, ShopViewRequestSchema, type ShopSellPreview, type ShopView } from "../../gen/shj/v1/asset_views_pb";
+import type { ShopSellPreview } from "../../gen/shj/v1/asset_pb";
+import { ShopSellPreviewRequestSchema, ShopViewRequestSchema, type ShopView } from "../../gen/shj/v1/asset_views_pb";
 import type { AssetNet } from "./session";
 
 export interface ShopState {

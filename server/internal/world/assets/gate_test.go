@@ -464,6 +464,22 @@ func TestMalformedCommandsAreRefused(t *testing.T) {
 	}
 }
 
+// ISS-306⑤: a command handed to the kernel carries the configured npc_id
+// the scene resolves for the NPC it names (business events report it).
+func TestSubmitCarriesResolvedNPC(t *testing.T) {
+	f := newFx(t)
+	f.g.SetNPCOf(func(c port.CharacterID, ac *pb.AssetCommand) string {
+		if c == charA && ac.GetRequestId() == "r-1" {
+			return "npc_qh_smith"
+		}
+		return ""
+	})
+	f.g.Handle(1, assetCmd("r-1", opMove, "101"))
+	if len(f.k.subs) != 1 || f.k.sub(0).req.NPC != "npc_qh_smith" {
+		t.Fatalf("kernel got %+v", f.k.subs)
+	}
+}
+
 // World state preconditions (the P2-S04 table, A line) refuse before any
 // mark is set. The refusal goes to the kernel to be stored, and the loop
 // answers what the kernel returns: the stored rejection, or the result the

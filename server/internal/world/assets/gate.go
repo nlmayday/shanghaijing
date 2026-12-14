@@ -28,6 +28,9 @@ type Config struct {
 	// table, A line) on the loop before anything is marked; a non-zero code
 	// rejects the command. Nil accepts every command.
 	Precheck func(c port.CharacterID, cmd *pb.AssetCommand) pb.ErrorCode
+	// NPCOf resolves the configured npc_id of the NPC a command names
+	// (ISS-306⑤), passed to the kernel with the command. Nil names none.
+	NPCOf func(c port.CharacterID, cmd *pb.AssetCommand) string
 }
 
 // Gate is one map loop's asset state.
@@ -211,7 +214,7 @@ func (g *Gate) submit(tick uint64, cmd *port.Command, st *charState, ac *pb.Asse
 	others := g.Reserved(cmd.Character)
 	p := newPending(ac, cmd.ReceivedUnixMs)
 	areq := port.AssetRequest{Character: cmd.Character, RequestID: req, Tick: tick,
-		ReceivedUnixMs: cmd.ReceivedUnixMs, Command: ac, Reserved: others}
+		ReceivedUnixMs: cmd.ReceivedUnixMs, Command: ac, Reserved: others, NPC: g.npcOf(cmd.Character, ac)}
 	if err := g.cfg.Kernel.SubmitAsset(areq, g.doneFunc(replyCommand, cmd.Character, st.gen, req)); err != nil {
 		g.refuse(tick, st, req, ac, pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE, port.CodeOf(err))
 		return
@@ -232,6 +235,19 @@ func (g *Gate) reject(tick uint64, cmd *port.Command, st *charState, ac *pb.Asse
 	if err := g.cfg.Kernel.SubmitAsset(areq, g.doneFunc(replyCommand, cmd.Character, st.gen, req)); err != nil {
 		g.refuse(tick, st, req, ac, pb.AssetResult_ASSET_RESULT_REJECTED, code)
 	}
+}
+
+// SetNPCOf installs the NPC resolver (Config.NPCOf); the scene calls it
+// with its NPC table, as it installs the precheck.
+func (g *Gate) SetNPCOf(fn func(c port.CharacterID, cmd *pb.AssetCommand) string) {
+	g.cfg.NPCOf = fn
+}
+
+func (g *Gate) npcOf(c port.CharacterID, ac *pb.AssetCommand) string {
+	if g.cfg.NPCOf == nil {
+		return ""
+	}
+	return g.cfg.NPCOf(c, ac)
 }
 
 func (g *Gate) precheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCode {

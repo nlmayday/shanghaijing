@@ -29,6 +29,10 @@ type AssetRequest struct {
 	// rejection, or answers the result the request already has, so a resend
 	// gets the same answer (05_technology/02 §2).
 	Refused pb.ErrorCode
+	// NPC is the configured npc_id of the NPC Command names
+	// (npc_entity_id), resolved by the loop (ISS-306⑤); empty when it names
+	// none. Business events report it; the kernel's rules never read it.
+	NPC string
 }
 
 // AssetReply is the kernel's answer to one AssetRequest: Result for a

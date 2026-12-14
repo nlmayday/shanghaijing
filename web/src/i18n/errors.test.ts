@@ -33,6 +33,14 @@ describe("错误码到文案键", () => {
     expect(zhCN["loc.err.shop_offer_not_found"]).toMatch(/^该商品暂不可购买/u);
   });
 
+  // ISS-306②③：批量里混进受保护件、挤掉回购未确认，各一个码。
+  it("出售受保护与挤掉回购未确认的文案", () => {
+    expect(errorCopyKey(ErrorCode.SELL_PROTECTED)).toBe("loc.err.sell_protected");
+    expect(zhCN["loc.err.sell_protected"]).toMatch(/^批量出售里有受保护的物品/u);
+    expect(errorCopyKey(ErrorCode.BUYBACK_EVICT_UNCONFIRMED)).toBe("loc.err.buyback_evict_unconfirmed");
+    expect(zhCN["loc.err.buyback_evict_unconfirmed"]).toMatch(/^这次出售会挤掉更多回购/u);
+  });
+
   it("未知的错误码（服务端更新而客户端未更新）落到通用文案", () => {
     expect(errorCopyKey(99999 as ErrorCode)).toBe("loc.err.unknown");
   });

@@ -281,14 +281,15 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00034 | `00034_wallet_entries_npc_shop.sql` | `wallet_entries` 加去向子类 `NPC_SHOP`，`SINK` 入账只许是冲正 | B 线（P2-B10b，ISS-300①） | 已落地（§8.8） |
 | 00035 | `00035_buyback_entries.sql` | `buyback_entries` | P2-B11 | 已落地（§8.10.10） |
 | 00036 | `00036_starter_grant.sql` | 两张请求结果表的 `operation` 加 `STARTER_GRANT`；`items.source_class` 加 `STARTER`；`item_events` 出生装发放记录的部分索引 | B 线（ISS-305①） | 已落地（§8.4、§8.6、§8.10.2） |
-| 00037 | `00037_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00038 | `00038_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00039 | `00039_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00040 | `00040_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00041 | `00041_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00042 | `00042_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00043 | `00043_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00044 | `00044_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00037 | `00037_wallet_entries_vendor_sale.sql` | `wallet_entries` 来源分类加 `VENDOR_SALE`、加列 `origin_source_class`、约束 `wallet_entries_vendor_sale` | B 线（P2-B11b，ISS-306①） | 已落地（§8.8） |
+| 00038 | `00038_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00039 | `00039_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00040 | `00040_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00041 | `00041_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00042 | `00042_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00043 | `00043_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00044 | `00044_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00045 | `00045_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -313,6 +314,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B11）：`buyback_entries` 先于 `character_skill_loadouts` 合入，落地为 00035；`character_skill_loadouts` 草案改排 00036，00037 起不变。
 
 顺延记录（ISS-305①）：临时出生装的取值放宽与索引落地为 00036；原 00036–00043 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00037–00044。§8.11 的编号列已同步。
+
+顺延记录（P2-B11b，ISS-306①）：`wallet_entries` 的 `VENDOR_SALE` 来源与原来源分类列落地为 00037；原 00037–00044 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00038–00045。§8.11 的编号列已同步。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -429,7 +432,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `balance_before` / `balance_after` | `bigint`，都 `>= 0`；`after = before ± amount` | |
 | `business_type` / `business_id` / `leg` | `text NOT NULL`，非空 | **唯一 `(business_type, business_id, leg)`** |
 | `counterparty` | `text NULL` | |
-| `source_class` | `text NOT NULL`，12 值（00025 起加 `SINK`，见下） | 来源分类缺失被拒 |
+| `source_class` | `text NOT NULL`，12 值（00025 起加 `SINK`，00037 起加 `VENDOR_SALE`，见下） | 来源分类缺失被拒 |
 | `request_id`、`root_event_id` | `text NOT NULL` | 服务端发起的事务填其幂等键 |
 | `reverses_entry_id` | `bigint NULL REFERENCES wallet_entries`，部分唯一 | 冲正引用原分录，每条最多被冲正一次 |
 | `config_hash` | `text NOT NULL` | |
@@ -439,6 +442,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 - 补偿（00017，P2-B03，DEC-2026-166）：加 `ticket_id text NULL`、`audit_ref text NULL`；约束 `wallet_entries_compensation_audit`：`source_class = 'COMPENSATION'` 时两者都非空（`NOT VALID`，只约束新行）。GM 向正式账号补发只走 `COMPENSATION`；`GM`、`TEST` 来源的入账只进测试账号钱包由账本保证（`wallet.ErrTestSourceLive`）。约束测试 `TestCompensationEntryNeedsTicketAndAudit`。
 - 去向分类（00025，P2-B12，ISS-280③ 总指挥 2026-12-09）：`06_data/03`§2 只列来源分类，消耗另设一类：`source_class` 加 `SINK`（共 13 值），加列 `sink_subclass text NULL CHECK IN ('SERVICE_FEE')`；约束 `wallet_entries_sink`：`SINK` 与子类非空互为充要，`SINK` 只能是 `DEBIT`（`NOT VALID`，只约束新行）。现有子类 `SERVICE_FEE`（NPC 服务费：区域传送费，以后的 NPC 服务费照用）。Go 侧 `wallet.SourceSink`、`wallet.SinkServiceFee`，`Posting.Validate` 同样校验。约束测试 `TestSinkEntryStoresSubclass`。
 - NPC 商店（00034，P2-B10b，ISS-300① 总指挥 2026-12-14）：子类加 `NPC_SHOP`（商店购买扣款，不与 `SERVICE_FEE` 混用）；`wallet_entries_sink` 改为 `SINK` 只能是 `DEBIT` 或冲正（`reverses_entry_id` 非空）。误购撤销是原扣款的冲正：同一分类与子类（`SINK`/`NPC_SHOP`）的入账，`reverses_entry_id` 引用原分录（原分录的 `request_id` 即购买请求号），`request_id` 为撤销命令自己的请求号，不算新产出，不用 `STORE` 来源。Go 侧 `wallet.SinkNPCShop`；`ReverseIn` 要求 `SINK` 分录只能以 `SINK` 冲正、非 `SINK` 分录不能以 `SINK` 冲正，子类沿用原分录。约束测试 `TestShopSinkAndItsReversal`。
+- NPC 出售（00037，P2-B11b，ISS-306① 总指挥 2026-12-14）：出售所得记来源分类 `VENDOR_SALE`（共 14 值），加列 `origin_source_class text NULL`（被卖实例原来的来源分类，非空串，不能是 `SINK`、`VENDOR_SALE`）；约束 `wallet_entries_vendor_sale`：`VENDOR_SALE` 与 `origin_source_class` 非空互为充要，`VENDOR_SALE` 只能是 `CREDIT` 或冲正（`NOT VALID`，只约束新行）。回购是出售入账的冲正：同一分类、同一原来源分类的扣款，`reverses_entry_id` 引用原入账。`wallet.entry.posted` 埋点带 `origin_source_class`。
 - `leg` 约定：一笔业务对每个钱包一条腿，写成 `<角色或账号 ID>:<用途>`（如击杀结算给每个获得者一条 `char:<id>:kill`）。
 
 ### 8.9 `kill_settlements`（00013）
@@ -586,9 +590,10 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
 | 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 是（00028、00027） |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00038 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00039 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00040 |
+| 出售所得带原来源分类、只入账或冲正 | `wallet_entries_vendor_sale` | 是（00037） |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00039 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00040 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00041 |
 | 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00035 |
 | 界碑只发现一次；同一请求只对应一个界碑 | `landmark_discoveries` 主键、`(character_id, request_id)` | 是（00021） |
 | 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |

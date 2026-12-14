@@ -159,13 +159,17 @@ message ShopBuyUndo {
 }
 
 // 出售给 NPC（05_technology/02 §8）：实例转入回购托管并入账灵石。
-// 回购列表将超上限时挤掉最早的条目（DEC-2026-155）：客户端事先用 BuybackView 的 count 与 limit
-// 提示确认，结果里给出实际挤掉的条数。
+// 回购列表将超上限时挤掉最早的条目（DEC-2026-155）：客户端事先用出售预览的 evict_count 提示确认，
+// 结果里给出实际挤掉的条数。一次最多“回购列表上限”件（配置，ISS-306⑥），超出 FAILED_FINAL INVALID_ARGUMENT。
 message ShopSell {
   repeated ItemAmount items = 1;
   // 客户端看到的总售价（整数金额）；与服务端不同则拒绝。
   int64 expected_total = 2;
   uint64 npc_entity_id = 3;
+  // 玩家已确认挤掉的最早回购条目数（ISS-306③）：取出售预览的 evict_count，玩家看过提示并确认后填写。
+  // 实际要挤掉的条数多于它时拒绝（BUYBACK_EVICT_UNCONFIRMED，结果带新预览 AssetCommandResult.sell_preview），
+  // 不挤掉任何条目。少挤（列表在此期间变短）照常成交。
+  uint32 acknowledged_evict_count = 4;
 }
 
 // 回购（24 §8.2）：按原出售所得买回同一实例。

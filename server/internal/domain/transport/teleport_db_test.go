@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -101,6 +103,12 @@ func TestTeleportCommitsFeeAndPosition(t *testing.T) {
 	ws := res.GetViews().GetWallets()
 	if len(ws) != 1 || ws[0].GetCurrencyId() != stone || ws[0].GetBalance() != 800 {
 		t.Errorf("result wallet views %v, want spirit_stone 800", ws)
+	}
+	// P2-B11b: the fee is the result's cost line (currencies row name key
+	// and currency_id).
+	want := &pb.RewardGrant{NameKey: "loc.eco.currency.spirit_stone", RefId: "SPIRIT_STONE", Amount: 200}
+	if cs := res.GetCosts(); len(cs) != 1 || !proto.Equal(cs[0], want) {
+		t.Errorf("costs %v, want %v", cs, want)
 	}
 }
 

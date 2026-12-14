@@ -36,7 +36,7 @@ func (p *Pool) command(ctx context.Context, req Request) *pb.AssetCommandResult 
 	if err != nil && cmd.Malformed == nil {
 		return p.count(refused(ac, pb.AssetResult_ASSET_RESULT_FAILED_FINAL, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT))
 	}
-	cmd.Reserved, cmd.Refused = req.Reserved, req.Refused
+	cmd.Reserved, cmd.Refused, cmd.NPC = req.Reserved, req.Refused, req.NPC
 	start := p.d.Clock.Now()
 	res := p.d.Executor.Execute(ctx, cmd).Result
 	p.m.observe(p.d.Clock.Now().Sub(start))

@@ -519,6 +519,14 @@
         "number": 2168
       },
       {
+        "name": "ERROR_CODE_SELL_PROTECTED",
+        "number": 2169
+      },
+      {
+        "name": "ERROR_CODE_BUYBACK_EVICT_UNCONFIRMED",
+        "number": 2170
+      },
+      {
         "name": "ERROR_CODE_TELEPORT_NOT_DISCOVERED",
         "number": 2180
       },
@@ -1990,6 +1998,20 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_SHOP_STOCK_EXHAUSTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SELL_PROTECTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SELL_PROTECTED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_BUYBACK_EVICT_UNCONFIRMED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_BUYBACK_EVICT_UNCONFIRMED"
       }
     },
     {

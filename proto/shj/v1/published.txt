@@ -313,6 +313,8 @@ E shj.v1.ErrorCode 2165 ERROR_CODE_SHOP_UNDO_NOT_ELIGIBLE
 E shj.v1.ErrorCode 2166 ERROR_CODE_SHOP_NOT_SELLABLE
 E shj.v1.ErrorCode 2167 ERROR_CODE_SHOP_BUYBACK_EXPIRED
 E shj.v1.ErrorCode 2168 ERROR_CODE_SHOP_STOCK_EXHAUSTED
+E shj.v1.ErrorCode 2169 ERROR_CODE_SELL_PROTECTED
+E shj.v1.ErrorCode 2170 ERROR_CODE_BUYBACK_EVICT_UNCONFIRMED
 E shj.v1.ErrorCode 2180 ERROR_CODE_TELEPORT_NOT_DISCOVERED
 E shj.v1.ErrorCode 2181 ERROR_CODE_TELEPORT_FORBIDDEN
 E shj.v1.ErrorCode 2182 ERROR_CODE_TELEPORT_PRICE_CHANGED
@@ -559,6 +561,7 @@ E shj.v1.SellBlockReason 3 SELL_BLOCK_REASON_LOCKED
 E shj.v1.SellBlockReason 4 SELL_BLOCK_REASON_EQUIPPED
 E shj.v1.SellBlockReason 5 SELL_BLOCK_REASON_PENDING
 E shj.v1.SellBlockReason 6 SELL_BLOCK_REASON_NOT_BUYABLE
+E shj.v1.SellBlockReason 7 SELL_BLOCK_REASON_PROTECTED
 E shj.v1.SettlementKind 0 SETTLEMENT_KIND_UNSPECIFIED
 E shj.v1.SettlementKind 1 SETTLEMENT_KIND_DAMAGE
 E shj.v1.SettlementKind 2 SETTLEMENT_KIND_DOT
@@ -694,6 +697,8 @@ F shj.v1.AssetCommand 5 config_hash_seen optional string -
 F shj.v1.AssetCommand 6 client_build optional string -
 F shj.v1.AssetCommandResult 1 request_id optional string -
 F shj.v1.AssetCommandResult 10 pickups repeated shj.v1.PickupItemResult -
+F shj.v1.AssetCommandResult 11 costs repeated shj.v1.RewardGrant -
+F shj.v1.AssetCommandResult 12 sell_preview optional shj.v1.ShopSellPreview -
 F shj.v1.AssetCommandResult 2 operation optional shj.v1.AssetOperation -
 F shj.v1.AssetCommandResult 3 result optional shj.v1.AssetResult -
 F shj.v1.AssetCommandResult 4 error_code optional shj.v1.ErrorCode -
@@ -2015,6 +2020,8 @@ F shj.v1.ShopOffer 2 offer_version optional uint32 -
 F shj.v1.ShopOffer 20 unavailable_error_code optional shj.v1.ErrorCode -
 F shj.v1.ShopOffer 21 limit_period optional shj.v1.LimitPeriod -
 F shj.v1.ShopOffer 22 destination optional shj.v1.PurchaseDestination -
+F shj.v1.ShopOffer 23 sell_back_allowed optional bool -
+F shj.v1.ShopOffer 24 sell_back_price optional int64 -
 F shj.v1.ShopOffer 3 template_id optional string -
 F shj.v1.ShopOffer 4 name_key optional string -
 F shj.v1.ShopOffer 5 quality_id optional string -
@@ -2034,6 +2041,7 @@ F shj.v1.ShopPurchaseRecord 9 undo_block_error_code optional shj.v1.ErrorCode -
 F shj.v1.ShopSell 1 items repeated shj.v1.ItemAmount -
 F shj.v1.ShopSell 2 expected_total optional int64 -
 F shj.v1.ShopSell 3 npc_entity_id optional uint64 -
+F shj.v1.ShopSell 4 acknowledged_evict_count optional uint32 -
 F shj.v1.ShopSellLine 1 item_id optional string -
 F shj.v1.ShopSellLine 2 amount optional int64 -
 F shj.v1.ShopSellLine 3 unit_price optional int64 -
@@ -2692,7 +2700,7 @@ T shj.v1.SelectCharacterRequest account.proto
 T shj.v1.SelectCharacterResponse account.proto
 T shj.v1.SelfSkillsChanged world.proto
 T shj.v1.SelfState world.proto
-T shj.v1.SellBlockReason asset_views.proto
+T shj.v1.SellBlockReason asset.proto
 T shj.v1.SessionTakenOver world.proto
 T shj.v1.SetAttributesRequest gm.proto
 T shj.v1.SetAttributesResponse gm.proto
@@ -2722,8 +2730,8 @@ T shj.v1.ShopBuyback asset_commands.proto
 T shj.v1.ShopOffer asset_views.proto
 T shj.v1.ShopPurchaseRecord asset_views.proto
 T shj.v1.ShopSell asset_commands.proto
-T shj.v1.ShopSellLine asset_views.proto
-T shj.v1.ShopSellPreview asset_views.proto
+T shj.v1.ShopSellLine asset.proto
+T shj.v1.ShopSellPreview asset.proto
 T shj.v1.ShopSellPreviewRequest asset_views.proto
 T shj.v1.ShopView asset_views.proto
 T shj.v1.ShopViewRequest asset_views.proto

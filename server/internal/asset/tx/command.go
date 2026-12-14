@@ -104,6 +104,11 @@ type Command struct {
 	// reserved_amount): a debit handler checks balance − Reserved ≥ its
 	// amount inside the transaction. Not part of the request hash.
 	Reserved map[string]int64
+	// NPC is the configured npc_id of the NPC the command names
+	// (npc_entity_id), resolved by the map loop's precheck (ISS-306⑤); empty
+	// when the command names none or no loop resolved it. Not part of the
+	// request hash: business events report it, rules never read it.
+	NPC string
 	// Malformed is set by FromProto when the key is usable but the body is
 	// not (a bad target ID): the executor stores FAILED_FINAL
 	// INVALID_ARGUMENT for it, so a resend gets the same answer.

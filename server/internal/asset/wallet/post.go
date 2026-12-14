@@ -84,6 +84,15 @@ func (l *Ledger) ReverseIn(ctx context.Context, tx Tx, marks TestMarks, r Revers
 	if r.Source == SourceSink {
 		p.SinkSubclass = orig.SinkSubclass
 	}
+	// A sale to an NPC is reversed (bought back) in its own class with the
+	// sold instance's origin, and only a sale is reversed as VENDOR_SALE
+	// (ISS-306①).
+	if (r.Source == SourceVendorSale) != (orig.Source == SourceVendorSale) {
+		return Posted{}, fmt.Errorf("%w: entry %d is %s, reversal %s", ErrVendorSaleClass, orig.ID, orig.Source, r.Source)
+	}
+	if r.Source == SourceVendorSale {
+		p.Origin = orig.Origin
+	}
 	if err := p.validate(true); err != nil {
 		return Posted{}, err
 	}
@@ -134,7 +143,7 @@ func (l *Ledger) write(ctx context.Context, tx Tx, h *held, p Posting, reverses 
 		Amount: p.Amount, BalanceBefore: h.Balance, BalanceAfter: after, BusinessType: p.BusinessType,
 		BusinessID: p.BusinessID, Leg: p.Leg, Counterparty: p.Counterparty, Source: p.Source,
 		RequestID: p.RequestID, RootEventID: p.RootEventID, ReversesEntryID: reverses, ConfigHash: p.ConfigHash,
-		TicketID: p.TicketID, AuditRef: p.AuditRef, SinkSubclass: p.SinkSubclass, CreatedAt: l.clock.Now()}
+		TicketID: p.TicketID, AuditRef: p.AuditRef, SinkSubclass: p.SinkSubclass, Origin: p.Origin, CreatedAt: l.clock.Now()}
 	if err := tx.WriteEntry(ctx, e); err != nil {
 		return Posted{}, fmt.Errorf("wallet %d: entry %s/%s/%s: %w", h.ID, p.BusinessType, p.BusinessID, p.Leg, err)
 	}

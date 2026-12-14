@@ -127,13 +127,23 @@ message AssetCommandResult {
   // 根事件 ID（日志与客服查询用；不展示给玩家）。
   string root_event_id = 7;
   // 到手清单：拾取、购买、回购、领取暂存、任务提交、教学跳过等获得的物品与货币（服务端生成，
-  // 客户端不自拟，ISS-192）。没有获得时为空。
+  // 客户端不自拟，ISS-192）。没有获得时为空。误购撤销（SHOP_BUY_UNDO）的退款也在这里，货币行形状见 costs
+  // （P2-B11b）。
   repeated RewardGrant grants = 8;
   // 出售时因回购列表超上限被挤掉的最早条目数（DEC-2026-155），其他操作为 0。
   uint32 buyback_evicted = 9;
   // 拾取（operation = PICKUP）的逐件结果，顺序同 PickupRequest.drop_ids（DEC-2026-160②）。
   // 整条的 result：至少一件 SUCCESS 为 SUCCESS；任一件 UNKNOWN 为 UNKNOWN；否则取第一件的失败结果。
   repeated PickupItemResult pickups = 10;
+  // 付出清单（P2-B11b）：本条命令成功时扣掉的货币与收回的物品，字段形状同 grants（服务端生成，客户端不自拟），
+  // 聊天框据此显示“购买 一阶归血散 ×1，花费灵石 10”。货币行：name_key 为 currencies 行的 display_name_key
+  // （如 loc.eco.currency.spirit_stone），ref_id 为该行的 currency_id（如 SPIRIT_STONE），amount 为正数，
+  // bound 为 false；物品行同 grants 的物品行。现在填它的命令：SHOP_BUY（扣款）、SHOP_BUYBACK（回购价）、
+  // TELEPORT（传送费）、SHOP_BUY_UNDO（被收回的物品；退还的货币在 grants）。不扣费的命令为空；未成功为空。
+  repeated RewardGrant costs = 11;
+  // 出售（operation = SHOP_SELL）因 BUYBACK_EVICT_UNCONFIRMED 被拒时的新预览（ISS-306③）：实际要挤掉的回购
+  // 条数在 evict_count。客户端据此重新提示，玩家确认后用新的 request_id 重发 ShopSell。其他结果不带。
+  ShopSellPreview sell_preview = 12;
 }
 
 // 一件掉落的拾取结果。每件各自一个事务，结果取值与含义同 AssetResult。
@@ -445,6 +455,58 @@ message BuybackEntry {
   // SHOP_BUYBACK_EXPIRED 等）。buyable 为 true 时 block_error_code 为 UNSPECIFIED。
   bool buyable = 7;
   ErrorCode block_error_code = 8;
+}
+
+// ───────────────────────── 出售预览 ─────────────────────────
+// 请求 ShopSellPreviewRequest 在 asset_views.proto。以下三个类型 P2-B11b 起从 asset_views.proto 移到这里
+// （线上格式不变），因为出售被拒时 AssetCommandResult.sell_preview 要带新预览（ISS-306③）。
+
+// 出售不能进行的原因（逐件）。
+enum SellBlockReason {
+  SELL_BLOCK_REASON_UNSPECIFIED = 0;
+  // 任务物品。
+  SELL_BLOCK_REASON_QUEST_ITEM = 1;
+  // 带测试标记的实例（AGENTS.md §4 产品红线）。
+  SELL_BLOCK_REASON_TEST_MARKED = 2;
+  // 已锁定。
+  SELL_BLOCK_REASON_LOCKED = 3;
+  // 正在穿戴。
+  SELL_BLOCK_REASON_EQUIPPED = 4;
+  // 有进行中的资产命令（待处理标记）。
+  SELL_BLOCK_REASON_PENDING = 5;
+  // 该 NPC 不收这类物品（含临时出生装：不能交易、出售、分解，ISS-305①）。
+  SELL_BLOCK_REASON_NOT_BUYABLE = 6;
+  // 批量出售的高价值保护（15 §8、24 §7.1：宝品以上、极品资质、天然极限、已强化、已重铸）：这一件只能单独出售；
+  // 混在批量里提交 ShopSell 回 SELL_PROTECTED（ISS-306②）。
+  SELL_BLOCK_REASON_PROTECTED = 7;
+}
+
+// 一件出售预览。
+message ShopSellLine {
+  string item_id = 1;
+  int64 amount = 2;
+  // 单价与小计（整数金额）；被阻止的行为 0。
+  int64 unit_price = 3;
+  int64 subtotal = 4;
+  // 不能出售的原因；可出售为 UNSPECIFIED。
+  SellBlockReason block_reason = 5;
+}
+
+// 服务端 → 客户端：回应 ShopSellPreviewRequest，信封 request_id 原样带回；也作为
+// AssetCommandResult.sell_preview 出现（出售因 BUYBACK_EVICT_UNCONFIRMED 被拒时）。
+message ShopSellPreview {
+  repeated ShopSellLine lines = 1;
+  // 可出售各行的合计；ShopSell.expected_total 取这个值。
+  int64 total = 2;
+  string currency_id = 3;
+  // 全部行都可出售；有被阻止的行时为 false，此时提交 ShopSell 会被拒（SHOP_NOT_SELLABLE、SELL_PROTECTED 等）。
+  bool sellable = 4;
+  // 回购列表现有条数与上限，以及本次出售将被挤掉的最早条目数（DEC-2026-155，先进先出）。
+  // evict_count > 0 时客户端显示确认项，不静默清除；玩家确认后 ShopSell.acknowledged_evict_count 填这个值。
+  uint32 buyback_count = 5;
+  uint32 buyback_limit = 6;
+  uint32 evict_count = 7;
+  string config_hash = 8;
 }
 
 // 奖励暂存（15 §9；P2 入口临时在背包页，P2 不过期）。

@@ -71,7 +71,9 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		w.AfterCommit(func() { h.d.Ledger.Announce(posted) })
 	}
 	w.Emit(tripEvent(w, r, fee, test))
-	return tx.Success(views), nil
+	done := tx.Success(views)
+	done.Costs = h.d.Ledger.Grants(posted) // the fee line (P2-B11b)
+	return done, nil
 }
 
 // tripEvent is the transport.trip.completed of a committed teleport; the

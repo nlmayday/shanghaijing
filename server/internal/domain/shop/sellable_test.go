@@ -70,17 +70,62 @@ func TestSellBlock(t *testing.T) {
 		{"set", bagged(nil), with(func(f *saleFacts) { f.SetID = "s" }), false, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
 		{"unique", bagged(nil), with(func(f *saleFacts) { f.UniqueID = "u" }), false, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
 		{"bao alone", bagged(nil), with(func(f *saleFacts) { f.Quality = "bao" }), false, pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED},
-		{"bao in a batch", bagged(nil), with(func(f *saleFacts) { f.Quality = "bao" }), true, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
-		{"superb in a batch", bagged(nil), with(func(f *saleFacts) { f.Band = "superb" }), true, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
+		// ISS-306②: the batch protection is its own reason (SELL_PROTECTED).
+		{"bao in a batch", bagged(nil), with(func(f *saleFacts) { f.Quality = "bao" }), true, pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED},
+		{"superb in a batch", bagged(nil), with(func(f *saleFacts) { f.Band = "superb" }), true, pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED},
 		{"natural limit in a batch", bagged(nil), with(func(f *saleFacts) { f.Band = "natural_limit" }), true,
-			pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
-		{"enhanced in a batch", bagged(nil), with(func(f *saleFacts) { f.Enhance = 1 }), true, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
-		{"reforged in a batch", bagged(nil), with(func(f *saleFacts) { f.Reforged = true }), true, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
+			pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED},
+		{"enhanced in a batch", bagged(nil), with(func(f *saleFacts) { f.Enhance = 1 }), true, pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED},
+		{"reforged in a batch", bagged(nil), with(func(f *saleFacts) { f.Reforged = true }), true, pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED},
 		{"enhanced alone", bagged(nil), with(func(f *saleFacts) { f.Enhance = 1 }), false, pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED},
+		// ISS-305①: the starter weapon is never sold, alone or in a batch.
+		{"starter weapon", bagged(func(it *instance.Item) { it.Source.Class = "STARTER" }),
+			with(func(f *saleFacts) { f.Entitlement = true }), false, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
+		{"starter weapon in a batch", bagged(func(it *instance.Item) { it.Source.Class = "STARTER" }),
+			with(func(f *saleFacts) { f.Entitlement = true }), true, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
 	}
 	for _, c := range cases {
 		if got := sellBlock(c.it, c.f, c.batch, 11, rules); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
+// Each block reason's command refusal: locked pieces ASSET_ITEM_LOCKED, the
+// batch protection SELL_PROTECTED (ISS-306②), the rest SHOP_NOT_SELLABLE.
+func TestBlockCode(t *testing.T) {
+	cases := map[pb.SellBlockReason]pb.ErrorCode{
+		pb.SellBlockReason_SELL_BLOCK_REASON_LOCKED:      pb.ErrorCode_ERROR_CODE_ASSET_ITEM_LOCKED,
+		pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED:   pb.ErrorCode_ERROR_CODE_SELL_PROTECTED,
+		pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE: pb.ErrorCode_ERROR_CODE_SHOP_NOT_SELLABLE,
+		pb.SellBlockReason_SELL_BLOCK_REASON_QUEST_ITEM:  pb.ErrorCode_ERROR_CODE_SHOP_NOT_SELLABLE,
+	}
+	for r, want := range cases {
+		if got := blockCode(r); got != want {
+			t.Errorf("%s: %s, want %s", r, got, want)
+		}
+	}
+}
+
+// ISS-306⑦: what a shop offer sells back for. Stacks are not bought back;
+// equipment follows the offer's buyback flag and sells back for 0 (bought
+// bound, no vendor liability accrued at purchase).
+func TestSellBack(t *testing.T) {
+	cases := []struct {
+		name      string
+		stackable bool
+		eligible  bool
+		allowed   bool
+	}{
+		{"stack", true, true, false},
+		{"stack not eligible", true, false, false},
+		{"equipment", false, true, true},
+		{"equipment not eligible", false, false, false},
+	}
+	for _, c := range cases {
+		ok, price := sellBack(bind.ShopOffer{BuybackEligible: c.eligible}, c.stackable)
+		if ok != c.allowed || price != 0 {
+			t.Errorf("%s: allowed %v price %d, want %v 0", c.name, ok, price, c.allowed)
 		}
 	}
 }

@@ -130,6 +130,12 @@ message ShopOffer {
   // 购买后物品的去向（P2-S07c，ISS-242）：背包满时是否进奖励暂存由服务端规则决定，这里给的是
   // 正常情况下的落点；实际落点以购买结果的 grants 与 AssetViewSync 为准。
   PurchaseDestination destination = 22;
+  // 买后能否卖给 NPC（P2-B11b，ISS-306⑦）：堆叠类商品 NPC 不收，为 false；装备类按商品的回购资格。
+  // 由服务端算好，客户端只显示。
+  bool sell_back_allowed = 23;
+  // 卖回单价（整数金额，币种同 currency_id）：商店买的装备买即绑定、没有计提出售负债，卖回 0（ISS-306⑦），
+  // 购买详情据此写“卖回 0 灵石”。sell_back_allowed 为 false 时为 0。
+  int64 sell_back_price = 24;
 }
 
 // 限购周期（P2-S07c，ISS-241）。
@@ -173,54 +179,14 @@ message ShopPurchaseRecord {
 
 // ───────────────────────── 出售预览 ─────────────────────────
 
-// 出售不能进行的原因（逐件）。
-enum SellBlockReason {
-  SELL_BLOCK_REASON_UNSPECIFIED = 0;
-  // 任务物品。
-  SELL_BLOCK_REASON_QUEST_ITEM = 1;
-  // 带测试标记的实例（AGENTS.md §4 产品红线）。
-  SELL_BLOCK_REASON_TEST_MARKED = 2;
-  // 已锁定。
-  SELL_BLOCK_REASON_LOCKED = 3;
-  // 正在穿戴。
-  SELL_BLOCK_REASON_EQUIPPED = 4;
-  // 有进行中的资产命令（待处理标记）。
-  SELL_BLOCK_REASON_PENDING = 5;
-  // 该 NPC 不收这类物品。
-  SELL_BLOCK_REASON_NOT_BUYABLE = 6;
-}
-
 // 客户端 → 服务端：玩家在商店勾选要出售的物品后发送，用于显示单价、合计和“将挤掉回购”提示。
+// 一次最多“回购列表上限”件（ShopSellPreview.buyback_limit、BuybackView.limit，配置，ISS-306⑥）；
+// 超出回 ErrorReply INVALID_ARGUMENT，客户端分批。
+// 回应 ShopSellPreview 与它的 SellBlockReason、ShopSellLine 声明在 asset.proto（P2-B11b：出售被拒时
+// AssetCommandResult.sell_preview 要带它，asset.proto 不能反向导入本文件）。
 message ShopSellPreviewRequest {
   repeated ItemAmount items = 1;
   uint64 npc_entity_id = 2;
-}
-
-// 一件出售预览。
-message ShopSellLine {
-  string item_id = 1;
-  int64 amount = 2;
-  // 单价与小计（整数金额）；被阻止的行为 0。
-  int64 unit_price = 3;
-  int64 subtotal = 4;
-  // 不能出售的原因；可出售为 UNSPECIFIED。
-  SellBlockReason block_reason = 5;
-}
-
-// 服务端 → 客户端：回应 ShopSellPreviewRequest，信封 request_id 原样带回。
-message ShopSellPreview {
-  repeated ShopSellLine lines = 1;
-  // 可出售各行的合计；ShopSell.expected_total 取这个值。
-  int64 total = 2;
-  string currency_id = 3;
-  // 全部行都可出售；有被阻止的行时为 false，此时提交 ShopSell 会被拒（SHOP_NOT_SELLABLE）。
-  bool sellable = 4;
-  // 回购列表现有条数与上限，以及本次出售将被挤掉的最早条目数（DEC-2026-155，先进先出）。
-  // evict_count > 0 时客户端显示确认项，不静默清除。
-  uint32 buyback_count = 5;
-  uint32 buyback_limit = 6;
-  uint32 evict_count = 7;
-  string config_hash = 8;
 }
 
 // ───────────────────────── 传送目的地 ─────────────────────────

@@ -315,6 +315,24 @@ func TestAssetCommandsNeedTheirNPCInRange(t *testing.T) {
 	}
 }
 
+// ISS-306⑤：命令交给内核时带上它所指 NPC 的配置 npc_id（业务埋点填它）；不指 NPC 的命令为空。
+func TestAssetCommandsCarryTheNPCsConfigID(t *testing.T) {
+	r := newNPCRig(t, geom.Pt{X: 24_000, Y: 25_000})
+	r.tick()
+	merchant := r.npcIDs["npc_fx_merchant"]
+	r.tick(buyCmd("buy-near", merchant))
+	if req := r.k.last(); req.RequestID != "buy-near" || req.Refused != 0 || req.NPC != "npc_fx_merchant" {
+		t.Errorf("shop purchase: %+v", req)
+	}
+	move := &pb.Envelope{RequestId: "mv", Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: "mv",
+		Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_MOVE, TargetIds: []string{"x"},
+		Body: &pb.AssetCommand_ItemMove{ItemMove: &pb.ItemMove{ItemId: "x"}}}}}
+	r.tick(move)
+	if req := r.k.last(); req.RequestID != "mv" || req.NPC != "" {
+		t.Errorf("a command without an NPC: %+v", req)
+	}
+}
+
 // P2-A17 裁决③（总指挥 2026-12-08）：资产命令也套用该服务的 state_requirements，被挡时回该状态的错误码、
 // 不打待处理标记（战斗中不能存取仓库，15§7；死亡不能买）；NO_OPEN_ASSET_TRANSACTION 只用于打开服务，
 // 同一 NPC 处在途时的第二笔命令照常受理（命令之间靠待处理标记串行）。

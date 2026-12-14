@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/domain/shop"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
@@ -42,5 +44,11 @@ func TestSellPreviewerAdapter(t *testing.T) {
 	bad := sellPreviews{accounts: fakeAccounts{err: errors.New("no row")}, previews: f}
 	if _, err = bad.SellPreview(context.Background(), 9, items); err == nil || errors.As(err, &pe) {
 		t.Fatalf("account lookup failure %v: want a plain error", err)
+	}
+	// ISS-306⑥: more pieces than one sale may hold is a definite
+	// INVALID_ARGUMENT (the client sells in batches), not UNAVAILABLE.
+	f.err = fmt.Errorf("wrapped: %w", shop.ErrTooManyPieces)
+	if _, err = a.SellPreview(context.Background(), 9, items); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT {
+		t.Fatalf("too many pieces %v: want INVALID_ARGUMENT", err)
 	}
 }

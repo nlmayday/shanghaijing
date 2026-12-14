@@ -379,6 +379,8 @@ export const zhCN = {
   "loc.err.shop_not_sellable": "这件物品不能卖给商店，物品和灵石没有变化。",
   "loc.err.shop_buyback_expired": "回购已过期或已回购过，物品和灵石没有变化。",
   "loc.err.shop_stock_exhausted": "该商品已售罄，没有成交，物品和灵石没有变化。",
+  "loc.err.sell_protected": "批量出售里有受保护的物品（宝品及以上、极品资质、已强化或已重铸），这次没有出售，物品和灵石没有变化。请把它单独出售。",
+  "loc.err.buyback_evict_unconfirmed": "这次出售会挤掉更多回购条目，没有出售，物品和灵石没有变化。请确认新的提示后再出售。",
   "loc.err.teleport_not_discovered": "目的地还没有发现，不能传送，未扣灵石。先徒步到达一次。",
   "loc.err.teleport_forbidden": "当前状态不能传送（战斗、读条或已倒下），未扣灵石。",
   "loc.err.teleport_price_changed": "传送费用已变化，没有传送，未扣灵石。请确认新费用后重试。",

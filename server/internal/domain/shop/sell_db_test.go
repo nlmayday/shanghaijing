@@ -34,20 +34,28 @@ func TestSellBasePiece(t *testing.T) {
 	if loc, ref := v.itemAt(t, 5001); loc != "NPC_BUYBACK_ESCROW" || ref != e.id {
 		t.Errorf("item at %s %d, want escrow %d", loc, ref, e.id)
 	}
-	// The proceeds settle the liability: a SHOP_SELL credit in the piece's
-	// own source class (no STORE, no new output), one per piece.
-	var biz, src string
+	// The proceeds settle the liability: a SHOP_SELL credit of the class
+	// VENDOR_SALE carrying the piece's own source class (ISS-306①: read
+	// apart as 出售变现, counted into the NATURAL account), one per piece.
+	var biz, src, origin string
 	var amount int64
-	if err := v.f.Pool.QueryRow(t.Context(), `SELECT business_type, source_class, amount FROM wallet_entries
-		WHERE entry_id = $1`, e.walletEntry).Scan(&biz, &src, &amount); err != nil {
+	if err := v.f.Pool.QueryRow(t.Context(), `SELECT business_type, source_class, coalesce(origin_source_class, ''),
+		amount FROM wallet_entries WHERE entry_id = $1`, e.walletEntry).Scan(&biz, &src, &origin, &amount); err != nil {
 		t.Fatal(err)
 	}
-	if biz != "SHOP_SELL" || src != "NATURAL" || amount != price {
-		t.Errorf("sale entry %s %s %d", biz, src, amount)
+	if biz != "SHOP_SELL" || src != "VENDOR_SALE" || origin != "NATURAL" || amount != price {
+		t.Errorf("sale entry %s %s %s %d", biz, src, origin, amount)
 	}
 	evs := v.events.named(shop.EventSaleCompleted)
 	if len(evs) != 1 {
 		t.Fatalf("%d sale events", len(evs))
+	}
+	// ISS-306⑤: npc is the configured npc_id, the entity ID its own field.
+	if f, _ := field(evs[0], "npc"); f.Str != testNPC {
+		t.Errorf("npc %+v, want %s", f, testNPC)
+	}
+	if f, _ := field(evs[0], "npc_entity"); f.Int != 9 {
+		t.Errorf("npc_entity %+v, want 9", f)
 	}
 	if f, _ := field(evs[0], "liability_settled"); f.Int != price {
 		t.Errorf("liability_settled %+v, want %d", f, price)
@@ -164,19 +172,24 @@ func TestBatchSaleProtection(t *testing.T) {
 	superb := basePiece(5003, 2, 1)
 	superb.band = "superb"
 	v.equip(t, superb)
-	pv := v.preview(t, 5001, 5002, 5003)
+	// The fixture cap is 2 (one sale holds at most that many, ISS-306⑥).
+	pv := v.preview(t, 5001, 5002)
 	if pv.GetSellable() || pv.GetLines()[0].GetBlockReason() != pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED ||
-		pv.GetLines()[1].GetBlockReason() == pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED ||
-		pv.GetLines()[2].GetBlockReason() == pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED {
+		pv.GetLines()[1].GetBlockReason() != pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED {
 		t.Errorf("preview %v", pv)
 	}
-	wantResult(t, v.run(t, sell("r1", 3, 5001, 5002)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_NOT_SELLABLE)
-	wantResult(t, v.run(t, sell("r2", 2, 5001, 5003)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_NOT_SELLABLE)
+	if pv := v.preview(t, 5001, 5003); pv.GetSellable() ||
+		pv.GetLines()[1].GetBlockReason() != pb.SellBlockReason_SELL_BLOCK_REASON_PROTECTED {
+		t.Errorf("preview %v", pv)
+	}
+	// ISS-306②: a protected piece in a batch is SELL_PROTECTED.
+	wantResult(t, v.run(t, sell("r1", 3, 5001, 5002)), rejected, pb.ErrorCode_ERROR_CODE_SELL_PROTECTED)
+	wantResult(t, v.run(t, sell("r2", 2, 5001, 5003)), rejected, pb.ErrorCode_ERROR_CODE_SELL_PROTECTED)
 	if n := len(v.entries(t)); n != 0 {
 		t.Fatalf("refused batches left %d entries", n)
 	}
 	wantResult(t, v.run(t, sell("s1", 2, 5002)), success, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
-	wantResult(t, v.run(t, sell("s2", 2, 5001, 5003)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_NOT_SELLABLE)
+	wantResult(t, v.run(t, sell("s2", 2, 5001, 5003)), rejected, pb.ErrorCode_ERROR_CODE_SELL_PROTECTED)
 	wantResult(t, v.run(t, sell("s3", 1, 5003)), success, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
 }
 
@@ -200,7 +213,9 @@ func TestSaleOverCapEvictsOldestWithNotice(t *testing.T) {
 	if !v.view(t, "svc_bs_shop").GetBuyback().GetNearFull() {
 		t.Error("buyback view not near full")
 	}
-	res := v.run(t, sell("s3", 1, 5003))
+	// ISS-306③: the player confirmed evicting one (the preview's
+	// evict_count); TestSaleEvictionNeedsConfirmation covers the refusal.
+	res := v.run(t, sellAck("s3", 1, 1, 5003))
 	wantResult(t, res, success, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
 	if res.GetBuybackEvicted() != 1 {
 		t.Errorf("buyback_evicted %d, want 1", res.GetBuybackEvicted())

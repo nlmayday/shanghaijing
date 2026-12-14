@@ -149,6 +149,13 @@ type Outcome struct {
 	Views          *pb.AssetViewSync
 	Grants         []*pb.RewardGrant
 	BuybackEvicted uint32
+	// Costs are what a successful command took: currency lines
+	// (wallet.Ledger.Grants of its debits) and recalled items (P2-B11b,
+	// AssetCommandResult.costs).
+	Costs []*pb.RewardGrant
+	// SellPreview is the fresh sale preview a SHOP_SELL refused with
+	// BUYBACK_EVICT_UNCONFIRMED answers with (ISS-306③).
+	SellPreview *pb.ShopSellPreview
 }
 
 // Success is a committed outcome with the views it changed.

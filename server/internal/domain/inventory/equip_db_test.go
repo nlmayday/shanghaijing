@@ -120,31 +120,77 @@ func TestEquipFromBag(t *testing.T) {
 	}
 }
 
-// Replacing: the worn piece goes back to the first free bag slot in the
-// same transaction; with no free bag slot the whole command is refused and
-// nothing moves.
+// Replacing swaps in place (总指挥 2026-12-14, contract change of P2-B07):
+// the worn piece goes back to the bag slot the new piece left, in the same
+// transaction, so a free slot elsewhere is not used and a full bag does not
+// refuse the swap.
 func TestEquipReplaces(t *testing.T) {
 	v := newEquipEnv(t)
 	v.piece(t, 900, char, equip, 0, "weapon", "eq_lq_wpn_qm", "weapon", 1)
-	v.piece(t, 901, char, bag, 0, "", "eq_lq_wpn_qm", "weapon", 5)
+	v.piece(t, 901, char, bag, 3, "", "eq_lq_wpn_qm", "weapon", 5)
 	wantResult(t, v.run(t, equipCmd("e1", 901, "weapon")), pb.AssetResult_ASSET_RESULT_SUCCESS, 0)
-	if v.equipSlot(t, 901) != "weapon" || v.slot(t, 900) != 1 {
-		t.Fatalf("new %q, old slot %d", v.equipSlot(t, 901), v.slot(t, 900))
+	if v.equipSlot(t, 901) != "weapon" || v.slot(t, 900) != 3 {
+		t.Fatalf("new %q, old slot %d (want the new piece's slot 3)", v.equipSlot(t, 901), v.slot(t, 900))
 	}
 	evs, _ := v.events.named(inventory.EventEquipped)
 	if f, _ := field(evs[len(evs)-1], "replaced_id"); f.Str != "900" {
 		t.Fatalf("replaced_id %q", f.Str)
 	}
+}
 
-	full := newEquipEnv(t)
-	full.piece(t, 900, char, equip, 0, "weapon", "eq_lq_wpn_qm", "weapon", 1)
-	full.piece(t, 901, char, bag, 0, "", "eq_lq_wpn_qm", "weapon", 5)
-	for s := 1; s < 10; s++ {
-		full.stack(t, int64(950+s), bag, "BAG", s, "mat_a", 1)
+// The swap with a full bag (P2-B11b F): it succeeds, the old piece lands in
+// the new piece's former slot; each piece has one MOVED ledger row (bag ↔
+// equipped), the instance versions rise, the result shows both containers
+// with the old piece in that slot and the new one worn; a resend answers
+// the stored result.
+func TestEquipSwapsWithAFullBag(t *testing.T) {
+	v := newEquipEnv(t)
+	v.piece(t, 900, char, equip, 0, "weapon", "eq_lq_wpn_qm", "weapon", 1)
+	v.piece(t, 901, char, bag, 4, "", "eq_lq_wpn_qm", "weapon", 5)
+	for s := range 10 {
+		if s != 4 {
+			v.stack(t, int64(950+s), bag, "BAG", s, "mat_a", 1)
+		}
 	}
-	wantResult(t, full.run(t, equipCmd("e1", 901, "")), pb.AssetResult_ASSET_RESULT_REJECTED, pb.ErrorCode_ERROR_CODE_BAG_FULL)
-	if full.equipSlot(t, 900) != "weapon" || full.slot(t, 901) != 0 {
-		t.Fatal("a refused swap moved something")
+	verOf := func(id int64) int64 {
+		return v.int(t, `SELECT version FROM items WHERE item_id = `+strconv.FormatInt(id, 10))
+	}
+	old0, new0, loadout0 := verOf(900), verOf(901), v.loadoutVersion(t)
+	rep := v.run(t, equipCmd("e1", 901, ""))
+	wantResult(t, rep, pb.AssetResult_ASSET_RESULT_SUCCESS, 0)
+	if loc, _, _ := where(t, v, 900); loc != "BAG" || v.slot(t, 900) != 4 || v.equipSlot(t, 901) != "weapon" {
+		t.Fatalf("old at %s slot %d, new %q", loc, v.slot(t, 900), v.equipSlot(t, 901))
+	}
+	if verOf(900) <= old0 || verOf(901) <= new0 || v.loadoutVersion(t) <= loadout0 {
+		t.Errorf("versions old %d→%d new %d→%d loadout %d→%d", old0, verOf(900), new0, verOf(901), loadout0, v.loadoutVersion(t))
+	}
+	for id, want := range map[int64]string{900: "EQUIPPED>BAG", 901: "BAG>EQUIPPED"} {
+		got := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = `+strconv.FormatInt(id, 10)+
+			` AND event_type = 'MOVED' AND request_id = 'e1'`)
+		path := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = `+strconv.FormatInt(id, 10)+
+			` AND event_type = 'MOVED' AND from_location || '>' || to_location = '`+want+`'`)
+		if got != 1 || path != 1 {
+			t.Errorf("item %d: %d MOVED rows, %d %s", id, got, path, want)
+		}
+	}
+	var bagHasOld, wornNew bool
+	for _, c := range rep.Result.GetViews().GetContainers() {
+		for _, s := range c.GetSlots() {
+			switch {
+			case c.GetKind() == pb.ContainerKind_CONTAINER_KIND_BAG && s.GetItemId() == "900" && s.GetSlot() == 4:
+				bagHasOld = true
+			case c.GetKind() == pb.ContainerKind_CONTAINER_KIND_EQUIPPED && s.GetItemId() == "901":
+				wornNew = true
+			}
+		}
+	}
+	if !bagHasOld || !wornNew {
+		t.Errorf("views %v", rep.Result.GetViews().GetContainers())
+	}
+	again := v.run(t, equipCmd("e1", 901, ""))
+	wantResult(t, again, pb.AssetResult_ASSET_RESULT_SUCCESS, 0)
+	if n := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = 900 AND event_type = 'MOVED'`); n != 1 {
+		t.Errorf("%d MOVED rows after a resend", n)
 	}
 }
 

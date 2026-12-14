@@ -122,20 +122,24 @@ func (h handler) restore(ctx context.Context, w *tx.Work, st *itemdb.Store, e bu
 	if err != nil {
 		return tx.Outcome{}, fmt.Errorf("shop: test mark of account %d: %w", w.Cmd.Account, err)
 	}
+	out := tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount, Bound: it.Binding != instance.Unbound})
 	if posted != nil {
 		w.AfterCommit(func() { h.d.Ledger.Announce([]wallet.Posted{*posted}) })
+		out.Costs = h.d.Ledger.Grants([]wallet.Posted{*posted})
 	}
 	w.Emit(buybackEvent(w, e, test))
-	grant := &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount, Bound: it.Binding != instance.Unbound}
-	return tx.Success(views, grant), nil
+	return out, nil
 }
 
 // buybackEvent is npc.store.buyback.completed (06_data/03 §6:
-// original_sale_id、instance、price、expiry).
+// original_sale_id、instance、price、expiry), with the configured npc_id and
+// the entity as the sale event has them (ISS-306⑤).
 func buybackEvent(w *tx.Work, e buybackdb.Entry, test bool) telemetry.Event {
 	return telemetry.Event{Name: EventBuybackCompleted, Class: telemetry.ClassBusiness, Character: w.Cmd.Actor,
 		RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID, TestMarked: test, Fields: []telemetry.Field{
-			telemetry.Int("original_sale_id", e.ID), telemetry.Int("instance", e.Item), telemetry.Int("price", e.Price),
+			telemetry.Int("original_sale_id", e.ID), telemetry.String("npc", w.Cmd.NPC),
+			telemetry.Int("npc_entity", int64(w.Cmd.Body.GetShopBuyback().GetNpcEntityId())),
+			telemetry.Int("instance", e.Item), telemetry.Int("price", e.Price),
 			telemetry.String("currency", e.Currency), telemetry.Int("expiry", e.ExpiresAt.UnixMilli()),
 			telemetry.String("request_id", w.Cmd.RequestID)}}
 }

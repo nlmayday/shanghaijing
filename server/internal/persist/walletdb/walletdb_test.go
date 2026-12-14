@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -481,6 +483,58 @@ func TestShopSinkAndItsReversal(t *testing.T) {
 		'x', 'SINK', 'x', 'x', 'h', created_at, 'NPC_SHOP' FROM wallet_entries WHERE entry_id = $1`, rev.ID)
 	if err == nil {
 		t.Error("SINK credit without a reversed entry accepted by the database")
+	}
+}
+
+// ISS-306① (00037): a sale's proceeds are VENDOR_SALE with the sold
+// instance's source class in origin_source_class; the buyback reverses
+// them in the same class and origin. The database refuses a VENDOR_SALE
+// entry without an origin, an origin on another class, and a VENDOR_SALE
+// debit that reverses nothing.
+func TestVendorSaleAndItsReversal(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ctx := context.Background()
+	w := e.open(t, liveChar)
+	sale := posting(w.ID, wallet.Credit, 30, "sale-1")
+	sale.Source, sale.Origin = wallet.SourceVendorSale, "NATURAL"
+	orig, err := e.l.Post(ctx, sale)
+	if err != nil {
+		t.Fatalf("vendor sale: %v", err)
+	}
+	rev, err := e.l.Reverse(ctx, wallet.Reversal{EntryID: orig[0].ID, Source: wallet.SourceVendorSale,
+		RequestID: "bb-1", RootEventID: "root-bb-1"})
+	if err != nil {
+		t.Fatalf("reversal: %v", err)
+	}
+	entries, err := e.l.Entries(ctx, w.ID)
+	if err != nil || len(entries) != 2 || entries[0].Source != wallet.SourceVendorSale || entries[0].Origin != "NATURAL" ||
+		entries[1].ID != rev.ID || entries[1].Source != wallet.SourceVendorSale || entries[1].Origin != "NATURAL" ||
+		entries[1].Direction != wallet.Debit || entries[1].ReversesEntryID != orig[0].ID || e.balance(t, w.ID) != 0 {
+		t.Errorf("entries %+v %v", entries, err)
+	}
+	insert := func(id int64, dir, source string, origin any) error {
+		_, err := e.f.Pool.Exec(ctx, `INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
+			balance_before, balance_after, business_type, business_id, leg, source_class, request_id, root_event_id,
+			config_hash, created_at, origin_source_class) SELECT $2::bigint, wallet_id, currency_id, $3::text, 1, 1,
+			1 + CASE $3::text WHEN 'CREDIT' THEN 1 ELSE -1 END, 'X', $6::text, 'x', $4::text, 'x', 'x', 'h', created_at,
+			$5::text FROM wallet_entries WHERE entry_id = $1`, rev.ID, id, dir, source, origin, strconv.FormatInt(id, 10))
+		if err != nil && !strings.Contains(err.Error(), "23514") {
+			t.Errorf("entry %d: not a check violation: %v", id, err)
+		}
+		return err
+	}
+	if err := insert(999990, "CREDIT", "VENDOR_SALE", nil); err == nil {
+		t.Error("VENDOR_SALE without origin accepted by the database")
+	}
+	if err := insert(999991, "CREDIT", "NATURAL", "NATURAL"); err == nil {
+		t.Error("origin on a NATURAL entry accepted by the database")
+	}
+	if err := insert(999992, "DEBIT", "VENDOR_SALE", "NATURAL"); err == nil {
+		t.Error("VENDOR_SALE debit without a reversed entry accepted by the database")
+	}
+	if err := insert(999993, "CREDIT", "VENDOR_SALE", "NATURAL"); err != nil {
+		t.Errorf("VENDOR_SALE credit with origin refused: %v", err)
 	}
 }
 

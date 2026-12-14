@@ -2,9 +2,9 @@
 import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AssetResult, type AssetCommand } from "../../../gen/shj/v1/asset_pb";
+import { AssetResult, SellBlockReason, ShopSellPreviewSchema, type AssetCommand } from "../../../gen/shj/v1/asset_pb";
 import { AssetOperation, Binding, ContainerKind, ItemLocation } from "../../../gen/shj/v1/asset_types_pb";
-import { QuantityCapReason, SellBlockReason, ShopAccess, ShopSellPreviewSchema, ShopViewSchema, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
+import { QuantityCapReason, ShopAccess, ShopViewSchema, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { lookupCopy } from "../../../i18n";
 import { errorCopyKey } from "../../../i18n/errors";

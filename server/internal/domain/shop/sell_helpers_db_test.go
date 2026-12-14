@@ -95,7 +95,13 @@ func (v *env) drain(t *testing.T, amount int64) {
 }
 
 func sell(req string, total int64, ids ...int64) *pb.AssetCommand {
-	b := &pb.ShopSell{ExpectedTotal: total, NpcEntityId: 9}
+	return sellAck(req, total, 0, ids...)
+}
+
+// sellAck is a sale whose player confirmed evicting ack buyback entries
+// (ISS-306③).
+func sellAck(req string, total int64, ack uint32, ids ...int64) *pb.AssetCommand {
+	b := &pb.ShopSell{ExpectedTotal: total, NpcEntityId: 9, AcknowledgedEvictCount: ack}
 	targets := make([]string, len(ids))
 	for i, id := range ids {
 		targets[i] = strconv.FormatInt(id, 10)

@@ -32,8 +32,9 @@ import (
 // Equip takes a piece from the bag only (a warehouse piece is withdrawn
 // first) into an equip slot of its part: the named one, or the part's
 // first free slot, or its first slot when all are taken. A piece already
-// in that slot goes back to the first free bag slot in the same
-// transaction; with no free bag slot the command is refused (BAG_FULL).
+// in that slot goes back to the bag slot the new piece left, in the same
+// transaction (instance.SwapIn; 总指挥 2026-12-14, P2-B07 contract change),
+// so a full bag does not refuse a replacement.
 // Wearing changes no binding. The combat-state refusal (DEC-2026-054) is
 // the map loop's precheck: the kernel never reads world state.
 //
@@ -159,28 +160,22 @@ func (h equipHandlers) wearable(ctx context.Context, c *cmdCtx, template string,
 // wear moves it into the chosen equip slot, the slot's piece back to the
 // bag first.
 func (h equipHandlers) wear(ctx context.Context, c *cmdCtx, it instance.Item, eq instance.Equipment, slots []string, named string) (tx.Outcome, error) {
-	worn, bagRow, wornRow, refused, err := h.containers(ctx, c)
+	worn, _, wornRow, refused, err := h.containers(ctx, c)
 	if refused != nil || err != nil {
 		return deref(refused), err
 	}
 	slot := chooseSlot(slots, named, worn)
 	var replaced instance.Item
 	if occ, taken := worn[slot]; taken {
-		free, err := c.freeSlots(ctx, bagRow)
-		if err != nil {
-			return tx.Outcome{}, err
-		}
-		if len(free) == 0 {
-			return reject(pb.ErrorCode_ERROR_CODE_BAG_FULL)
-		}
-		// The character lock serializes every command touching its worn
-		// pieces, so the occupant is locked after the piece without risk.
-		if replaced, err = instance.Move(ctx, c.st, c.op, occ.ID, occ.Version,
-			c.slotPlace(pb.ContainerKind_CONTAINER_KIND_BAG, bagRow.ID, free[0])); err != nil {
+		// Replacing swaps in place (总指挥 2026-12-14, P2-B07 contract
+		// change): the piece comes from a bag slot (equip only takes bag
+		// pieces), so the occupant goes back to that very slot and a full
+		// bag never refuses it. The character lock serializes every command
+		// touching its worn pieces.
+		if _, replaced, err = instance.SwapIn(ctx, c.st, c.op, it.ID, it.Version, occ.ID, occ.Version); err != nil {
 			return c.fail(ctx, err, equipKinds...)
 		}
-	}
-	if _, err := instance.Move(ctx, c.st, c.op, it.ID, it.Version, instance.Equipped(wornRow.ID, slot, c.w.Cmd.Actor)); err != nil {
+	} else if _, err := instance.Move(ctx, c.st, c.op, it.ID, it.Version, instance.Equipped(wornRow.ID, slot, c.w.Cmd.Actor)); err != nil {
 		return c.fail(ctx, err, equipKinds...)
 	}
 	ev, err := h.equippedEvent(ctx, c, it, eq, slot, replaced)

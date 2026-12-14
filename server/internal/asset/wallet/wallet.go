@@ -56,16 +56,23 @@ const (
 	// 2026-12-09): a debit that leaves the economy, always with a
 	// SinkSubclass. 06_data/03 §2 lists only origin classes.
 	SourceSink SourceClass = "SINK"
+	// SourceVendorSale is the class of the proceeds of a sale to an NPC
+	// (ISS-306①, 总指挥 2026-12-14): the settlement of the vendor liability
+	// accrued when the piece was generated, no new output. The entry
+	// carries the sold instance's own source class in Origin, so the
+	// proceeds can be read apart and still be counted into that source's
+	// account (02_requirements/00 §3 note).
+	SourceVendorSale SourceClass = "VENDOR_SALE"
 )
 
 var validSources = map[SourceClass]bool{
 	SourceNatural: true, SourceAuto: true, SourceQuest: true, SourceCraft: true, SourceStore: true,
 	SourceActivity: true, SourceSocial: true, SourcePayment: true, SourceGM: true,
-	SourceCompensation: true, SourceMigration: true, SourceTest: true, SourceSink: true,
+	SourceCompensation: true, SourceMigration: true, SourceTest: true, SourceSink: true, SourceVendorSale: true,
 }
 
 // Valid reports whether s is one of the twelve source classes of 06_data/03
-// §2 or the destination class SINK.
+// §2, the destination class SINK or the sale class VENDOR_SALE.
 func (s SourceClass) Valid() bool { return validSources[s] }
 
 // SinkSubclass is the kind of a SINK entry (wallet_entries.sink_subclass).
@@ -105,6 +112,7 @@ var (
 	ErrMarksMissing       = errors.New("wallet: test mark of the wallet not resolved before the transaction")
 	ErrCompensationAudit  = errors.New("wallet: COMPENSATION entry without ticket ID or audit record")
 	ErrSinkClass          = errors.New("wallet: SINK must be a debit (or the reversal of a SINK debit) with a known subclass, and only SINK has one")
+	ErrVendorSaleClass    = errors.New("wallet: VENDOR_SALE must be a credit (or the reversal of a VENDOR_SALE credit) with the sold instance's source class, and only VENDOR_SALE has one")
 )
 
 // Posting is one requested change of one wallet. The ledger computes the
@@ -133,6 +141,10 @@ type Posting struct {
 	AuditRef string
 	// SinkSubclass is required for, and only for, Source SINK (a debit).
 	SinkSubclass SinkSubclass
+	// Origin is the sold instance's own source class (items.source_class,
+	// e.g. NATURAL or STARTER), required for, and only for, Source
+	// VENDOR_SALE (ISS-306①).
+	Origin string
 }
 
 // Validate checks the posting before any database work.
@@ -159,7 +171,26 @@ func (p Posting) validate(reversal bool) error {
 		(strings.TrimSpace(p.TicketID) == "" || strings.TrimSpace(p.AuditRef) == ""):
 		return fmt.Errorf("%w: ticket %q, audit %q", ErrCompensationAudit, p.TicketID, p.AuditRef)
 	}
-	return p.validateSink(reversal)
+	if err := p.validateSink(reversal); err != nil {
+		return err
+	}
+	return p.validateVendorSale(reversal)
+}
+
+// validateVendorSale: VENDOR_SALE and an origin go together; the origin is
+// an instance source class, never a sale or a sink; VENDOR_SALE is a
+// credit, a debit only as the reversal of a sale (the buyback, ISS-306①).
+func (p Posting) validateVendorSale(reversal bool) error {
+	sale := p.Source == SourceVendorSale
+	wantDir := Credit
+	if reversal {
+		wantDir = Debit
+	}
+	badOrigin := p.Origin == string(SourceVendorSale) || p.Origin == string(SourceSink)
+	if sale != (p.Origin != "") || (sale && (p.Direction != wantDir || badOrigin)) {
+		return fmt.Errorf("%w: source %s, direction %s, origin %q", ErrVendorSaleClass, p.Source, p.Direction, p.Origin)
+	}
+	return nil
 }
 
 func (p Posting) validateSink(reversal bool) error {
@@ -216,6 +247,7 @@ type Entry struct {
 	TicketID        string       // COMPENSATION only
 	AuditRef        string       // COMPENSATION only
 	SinkSubclass    SinkSubclass // SINK only
+	Origin          string       // VENDOR_SALE only: the sold instance's source class
 	CreatedAt       time.Time
 }
 

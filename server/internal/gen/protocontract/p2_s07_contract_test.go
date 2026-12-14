@@ -15,10 +15,13 @@ import (
 func init() {
 	p2Contract["asset_views.proto"] = []string{
 		"ShopViewRequest", "ShopView", "ShopOffer", "ShopPurchaseRecord",
-		"ShopSellPreviewRequest", "ShopSellPreview", "ShopSellLine",
+		"ShopSellPreviewRequest",
 		"TeleportDestinationsRequest", "TeleportDestinationsView", "TeleportDestination",
 		"ItemCompareRequest", "ItemCompareReply", "ItemCompareEntry",
 	}
+	// P2-B11b (ISS-306③): the preview and its line moved to asset.proto, so a
+	// refused sale's AssetCommandResult can carry the preview.
+	p2Contract["asset.proto"] = append(p2Contract["asset.proto"], "ShopSellPreview", "ShopSellLine")
 	p2Contract["world_progress.proto"] = append(p2Contract["world_progress.proto"],
 		"TutorialSkipItem", "TutorialReplay", "TutorialHelpRequest", "TutorialCommandReceipt",
 		"TutorialHelpEntry", "TutorialHelpList")

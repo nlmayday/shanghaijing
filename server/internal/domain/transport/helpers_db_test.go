@@ -122,7 +122,8 @@ func newEnv(t *testing.T, balance int64) *env {
 	if _, err := assetinit.Insert(ctx, f.Pool, char, acct, nil, []assetinit.Wallet{{ID: walletID, Currency: stone}}, t0); err != nil {
 		t.Fatal(err)
 	}
-	cur, err := wallet.CurrenciesFromRows([]map[string]any{{"id": stone, "scope": "CHARACTER"}})
+	cur, err := wallet.CurrenciesFromRows([]map[string]any{{"id": stone, "scope": "CHARACTER",
+		"display_name_key": "loc.eco.currency.spirit_stone", "currency_id": "SPIRIT_STONE"}})
 	if err != nil {
 		t.Fatal(err)
 	}

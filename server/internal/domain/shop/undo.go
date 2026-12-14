@@ -103,10 +103,34 @@ func (h handler) undo(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	for _, ev := range op.Events() {
 		w.Emit(ev)
 	}
+	out := tx.Success(views)
 	if posted != nil {
 		w.AfterCommit(func() { h.d.Ledger.Announce([]wallet.Posted{*posted}) })
+		out.Grants = h.d.Ledger.Grants([]wallet.Posted{*posted})
 	}
-	return tx.Success(views), nil
+	out.Costs = h.recalled(o, items)
+	return out, nil
+}
+
+// recalled is the undo's cost line (P2-B11b): the goods taken back, one
+// line for the order's template with the destroyed amount, named by the
+// offer (the purchase's grant line).
+func (h handler) recalled(o shopdb.Order, items map[int64]instance.Item) []*pb.RewardGrant {
+	var g *pb.RewardGrant
+	for _, id := range o.ItemIDs {
+		it := items[id]
+		if g == nil {
+			g = &pb.RewardGrant{RefId: it.TemplateID, Bound: it.Binding != instance.Unbound}
+			if off, ok := h.d.Catalog().Offer(o.OfferID); ok {
+				g.NameKey = off.NameKey
+			}
+		}
+		g.Amount += it.Amount
+	}
+	if g == nil {
+		return nil
+	}
+	return []*pb.RewardGrant{g}
 }
 
 // giveBack returns the order's quantity to the counters of its period:

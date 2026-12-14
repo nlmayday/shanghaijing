@@ -243,7 +243,9 @@ func (h handler) deliver(ctx context.Context, p *purchase, st *itemdb.Store, bag
 		w.AfterCommit(func() { h.d.Ledger.Announce(posted) })
 	}
 	grant := &pb.RewardGrant{NameKey: o.NameKey, Amount: p.qty, Bound: o.Bound, RefId: o.TemplateID}
-	return tx.Success(views, grant), nil
+	out := tx.Success(views, grant)
+	out.Costs = h.d.Ledger.Grants(posted)
+	return out, nil
 }
 
 func newStack(p *purchase, id, amount, bagID int64, slot int) instance.Item {

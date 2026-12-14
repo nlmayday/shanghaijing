@@ -320,6 +320,12 @@ enum ErrorCode {
   ERROR_CODE_SHOP_BUYBACK_EXPIRED = 2167;
   // 商品已售罄：全服库存在本重置周期内不够这次的数量（24 §9；ISS-300②）。限购用完仍是 SHOP_LIMIT_REACHED。资产：不变。
   ERROR_CODE_SHOP_STOCK_EXHAUSTED = 2168;
+  // 批量出售里混进了受保护件（宝品以上、极品资质、天然极限、已强化、已重铸，15 §8、24 §7.1；ISS-306②）：
+  // 整批被拒，受保护件只能单独出售。资产：不变。
+  ERROR_CODE_SELL_PROTECTED = 2169;
+  // 出售实际要挤掉的回购条目多于 ShopSell.acknowledged_evict_count（ISS-306③）：整单被拒，结果的
+  // sell_preview 是新预览，玩家确认后用新的 request_id 重发。资产：不变。
+  ERROR_CODE_BUYBACK_EVICT_UNCONFIRMED = 2170;
   // 传送目的地未发现（24 §6.2，DEC-2026-158⑥ 优先显示）。资产：不变。
   ERROR_CODE_TELEPORT_NOT_DISCOVERED = 2180;
   // 当前状态禁止传送（24 §6.2：战斗、读条、死亡等）。资产：不变。

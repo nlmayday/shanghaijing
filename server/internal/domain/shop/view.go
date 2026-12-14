@@ -125,6 +125,7 @@ func (v *Viewer) offer(ctx context.Context, sh bind.Shop, o bind.ShopOffer, a ac
 	if o.Bound {
 		so.Binding = pb.Binding_BINDING_CHARACTER
 	}
+	so.SellBackAllowed, so.SellBackPrice = sellBack(o, so.Stackable)
 	if reset != nil {
 		so.ResetAtUnixMs = reset.UnixMilli()
 	}

@@ -2,6 +2,7 @@ package shop
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
@@ -107,9 +108,14 @@ func (v *Viewer) peek(ctx context.Context, character, account int64, items []*pb
 // does not take it, the total ShopSell.expected_total must carry, and the
 // buyback list's count, limit and how many of its oldest entries the sale
 // would evict (DEC-2026-155; 24 §8.2 超出前必须提示). An unknown or
-// foreign item is a NOT_BUYABLE line. It reads outside any transaction.
+// foreign item is a NOT_BUYABLE line. More pieces than one sale may hold
+// (the buyback cap, ISS-306⑥) is ErrTooManyPieces. It reads outside any
+// transaction.
 func (v *Viewer) SellPreview(ctx context.Context, character, account int64, items []*pb.ItemAmount) (*pb.ShopSellPreview, error) {
 	rules := v.d.Buyback()
+	if len(items) > rules.Cap {
+		return nil, fmt.Errorf("%w: %d pieces, at most %d", ErrTooManyPieces, len(items), rules.Cap)
+	}
 	known, facts, err := v.peek(ctx, character, account, items)
 	if err != nil {
 		return nil, err
@@ -122,9 +128,17 @@ func (v *Viewer) SellPreview(ctx context.Context, character, account int64, item
 	if err != nil {
 		return nil, err
 	}
+	return previewOf(items, lines, total, len(live), rules, v.hash()), nil
+}
+
+// previewOf is the ShopSellPreview of judged lines against a buyback list
+// of live entries: the viewer's answer, and the fresh preview a sale
+// refused for an unconfirmed eviction carries (ISS-306③).
+func previewOf(items []*pb.ItemAmount, lines []saleLine, total int64, live int, rules bind.Buyback,
+	hash string) *pb.ShopSellPreview {
 	out := &pb.ShopSellPreview{Total: total, CurrencyId: rules.Currency, Sellable: len(lines) > 0,
-		BuybackCount: uint32(len(live)), BuybackLimit: uint32(rules.Cap),
-		EvictCount: uint32(evictions(len(live), len(lines), rules.Cap)), ConfigHash: v.hash()}
+		BuybackCount: uint32(live), BuybackLimit: uint32(rules.Cap),
+		EvictCount: uint32(evictions(live, len(lines), rules.Cap)), ConfigHash: hash}
 	for i, l := range lines {
 		amount := items[i].GetAmount()
 		if amount == 0 {
@@ -136,5 +150,5 @@ func (v *Viewer) SellPreview(ctx context.Context, character, account int64, item
 			out.Sellable = false
 		}
 	}
-	return out, nil
+	return out
 }

@@ -325,6 +325,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 	}
 	if cfg.Assets != nil {
 		cfg.Assets.SetPrecheck(s.assetPrecheck)
+		cfg.Assets.SetNPCOf(s.commandNPC)
 		cfg.Assets.SetUsed(s.itemUsed)
 		cfg.Assets.SetCommitted(s.committed)
 		cfg.Assets.SetOrphaned(s.talismanOrphaned)

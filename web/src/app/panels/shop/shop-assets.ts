@@ -1,8 +1,8 @@
 // 商店视图映射（P2-C07，S07 asset_views.proto）：把服务端的商店视图、出售预览与资产视图换成商店窗口的视图模型。
 // 只搬运服务端给的值：单价、限购、重置时刻、数量上限与原因、出售单价与阻止原因、回购价与期限都不在客户端算。
 // 唯一的整数运算是协议约定的：限购剩余 = purchase_limit − purchased（asset_views.proto）。
-import { SellBlockReason, ShopAccess, QuantityCapReason, type ShopOffer as PbOffer, type ShopPurchaseRecord, type ShopSellLine, type ShopSellPreview, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
-import type { BuybackEntry as PbBuybackEntry } from "../../../gen/shj/v1/asset_pb";
+import { ShopAccess, QuantityCapReason, type ShopOffer as PbOffer, type ShopPurchaseRecord, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
+import { SellBlockReason, type BuybackEntry as PbBuybackEntry, type ShopSellLine, type ShopSellPreview } from "../../../gen/shj/v1/asset_pb";
 import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { tsp } from "../../../i18n/shop";

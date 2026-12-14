@@ -45,7 +45,7 @@ func TestWorldAssetPortRunsOnTheCommitPool(t *testing.T) {
 	}
 	var k port.AssetKernel = worldAssets{pool: pool}
 	req := port.AssetRequest{Character: 11, RequestID: "r-1", Tick: 3, Reserved: map[string]int64{"spirit_stone": 4},
-		Command: &pb.AssetCommand{RequestId: "r-1", Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_MOVE, TargetIds: []string{"1"}}}
+		NPC: "npc_qh_smith", Command: &pb.AssetCommand{RequestId: "r-1", Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_MOVE, TargetIds: []string{"1"}}}
 	got := make(chan port.AssetReply, 1)
 	if err := k.SubmitAsset(req, func(r port.AssetReply) { got <- r }); err != nil {
 		t.Fatal(err)
@@ -57,7 +57,7 @@ func TestWorldAssetPortRunsOnTheCommitPool(t *testing.T) {
 	defer cancel()
 	go pool.Run(ctx)
 	c := <-ex.got
-	if c.Actor != 11 || c.Account != 7 || c.Tick != 3 || c.Reserved["spirit_stone"] != 4 {
+	if c.Actor != 11 || c.Account != 7 || c.Tick != 3 || c.Reserved["spirit_stone"] != 4 || c.NPC != "npc_qh_smith" {
 		t.Errorf("command %+v", c)
 	}
 	if r := <-got; r.Result.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {

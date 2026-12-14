@@ -132,6 +132,9 @@ func TestErrorCodeSegments(t *testing.T) {
 		{"ERROR_CODE_EQUIP_", 2000, 2999}, {"ERROR_CODE_WAREHOUSE_", 2000, 2999},
 		{"ERROR_CODE_WALLET_", 2000, 2999}, {"ERROR_CODE_SHOP_", 2000, 2999},
 		{"ERROR_CODE_TELEPORT_", 2000, 2999}, {"ERROR_CODE_QUEST_", 2000, 2999},
+		// P2-B11b (ISS-306②③): sale protection and the buyback eviction
+		// confirmation, named by the ruling, in the shop range.
+		{"ERROR_CODE_SELL_", 2000, 2999}, {"ERROR_CODE_BUYBACK_", 2000, 2999},
 		{"ERROR_CODE_REALM_", 2000, 2999}, {"ERROR_CODE_SETTINGS_", 2000, 2999},
 		{"ERROR_CODE_TEST_", 2000, 2999},
 		{"ERROR_CODE_GM_", 3000, 3999},

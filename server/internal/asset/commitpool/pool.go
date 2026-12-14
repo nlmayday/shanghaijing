@@ -99,6 +99,9 @@ type Request struct {
 	// Refused: the loop rejected Command with this code; the executor
 	// stores it (tx.Command.Refused).
 	Refused pb.ErrorCode
+	// NPC: the configured npc_id the loop resolved (tx.Command.NPC,
+	// ISS-306⑤).
+	NPC string
 }
 
 // Reply answers a Request.

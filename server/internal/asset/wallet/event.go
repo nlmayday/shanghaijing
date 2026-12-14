@@ -43,6 +43,11 @@ func entryEvent(p Posted) telemetry.Event {
 			telemetry.String("source_class", string(p.Source)),
 		},
 	}
+	// A sale's proceeds also name the sold instance's source class
+	// (ISS-306①), so analysis can count them into that source's account.
+	if p.Origin != "" {
+		ev.Fields = append(ev.Fields, telemetry.String("origin_source_class", p.Origin))
+	}
 	if p.OwnerKind == OwnerCharacter {
 		ev.Character = p.OwnerID
 	}
