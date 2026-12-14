@@ -603,6 +603,28 @@ events:
       # sink_subclass 只在 wallet_entries 里，事件现在不发
       source_class: {kind: string}
 
+  # ---- NPC 商店（06_data/03 §6；P2-B10）----
+  # SHOP_BUY 资产命令提交成功后由资产执行器发一条（重放不再发）。npc 是商店所属 NPC 的 npc_id，
+  # price 是本次总价；limit_before/after 是本限购周期内购买前后的已购数量，商品不限购时缺省。
+  # 去重键：request_id。
+  - name: npc.store.purchase.completed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      npc: {kind: string}
+      shop_id: {kind: string}
+      offer: {kind: string}
+      offer_version: {kind: int}
+      quantity: {kind: int}
+      price: {kind: int}
+      currency: {kind: string}
+      order_id: {kind: int}
+      request_id: {kind: string}
+      limit_before: {kind: int, optional: true}
+      limit_after: {kind: int, optional: true}
+
   # ---- 区域传送（P2-B12；ISS-280④，总指挥 2026-12-09）----
   # 06_data/03 目录里没有这个事件，按 §1 命名登记。TELEPORT 资产命令提交成功后由资产执行器发一条
   # （重放不再发）；传送失败后的位置补偿回滚由世界侧发，compensated=true、fee=0、route_id 为原路线。

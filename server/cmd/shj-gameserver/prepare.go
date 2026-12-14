@@ -40,6 +40,9 @@ type prepared struct {
 	// spawn points of the maps run here (P2-B12 TELEPORT).
 	transport bind.Transport
 	landings  mapLandings
+	// shops is npc/offers with its services, NPCs and price inputs (P2-B10
+	// SHOP_BUY, SHOP_BUY_UNDO).
+	shops bind.Shops
 	// debugUnlock and gmDisabled follow the environment: formal
 	// environments get neither GM debug unlocks nor GM debug commands
 	// (DEC-2026-106①, P1-D07).
@@ -85,6 +88,9 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 		return nil, err
 	}
 	if p.transport, err = bind.BindTransport(p.snap); err != nil {
+		return nil, err
+	}
+	if p.shops, err = bind.BindShops(p.snap); err != nil {
 		return nil, err
 	}
 	inputs := make([]world.MapInput, 0, len(maps))

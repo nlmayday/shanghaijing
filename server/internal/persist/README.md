@@ -276,9 +276,9 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00029 | `00029_character_progress.sql` | `character_progress` | P2-B06 提前落地（归 P2-B09） | 已落地（§8.10.5） |
 | 00030 | `00030_cultivation_entries.sql` | `cultivation_entries` | P2-B06 提前落地（归 P2-B09） | 已落地（§8.10.6） |
 | 00031 | `00031_equipment_vendor_liability.sql` | `equipment_instances` 加 `vendor_liability` | P2-B06（ISS-292） | 已落地（§8.10.1） |
-| 00032 | `00032_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00033 | `00033_shop_orders.sql` | `shop_orders` | P2-B10 | 草案 §8.10.8 |
-| 00034 | `00034_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 草案 §8.10.9 |
+| 00032 | `00032_shop_orders.sql` | `shop_orders` | P2-B10 | 已落地（§8.10.8） |
+| 00033 | `00033_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 已落地（§8.10.9） |
+| 00034 | `00034_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 | 00035 | `00035_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
 | 00036 | `00036_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
 | 00037 | `00037_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
@@ -303,6 +303,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（ISS-275① 补充）：`item_events` 的 `reason` 列落地为 00026（排在 P2-B12 的 00024、00025 之后合入）；原 00026–00040 的十五个草案（`ground_drops` 至 `settings`）各顺延一号为 00027–00041。§8.11 的编号列已同步。
 
 顺延记录（P2-B06）：`ground_drops`、`kill_loot_audit` 落地为 00027、00028；击杀结算要在同一事务里写修为分录，`character_progress`、`cultivation_entries`（归 P2-B09）随 P2-B06 提前落地为 00029、00030（P2-B09 只加节点推进，不再建表）；`equipment_instances.vendor_liability`（ISS-292）落地为 00031；原 00031–00041 的十一个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00032–00042。§8.11 的编号列已同步。
+
+顺延记录（P2-B10）：`shop_orders`、`shop_purchase_counters` 先于 `character_skill_loadouts` 合入，落地为 00032、00033；`character_skill_loadouts` 草案改排 00034，00035 起不变。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -512,9 +514,13 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 `order_id bigint PK`；`character_id REFERENCES characters`；`request_id text NOT NULL`，**唯一 `(character_id, request_id)`**；`shop_id`、`offer_id text`、`offer_version bigint`；`unit_price`、`quantity`、`total_price bigint > 0`，`total_price = unit_price * quantity`；`currency_id text`；`state CHECK IN ('COMPLETED','UNDONE')`；**`undo_until timestamptz NOT NULL`**（误购撤销截止，绝对时刻，`ShopPurchaseRecord.undo_until_unix_ms`）；`undo_request_id text NULL`（唯一，撤销只一次）；`item_ids bigint[]`；`committed_at`。
 
+落地（P2-B10，00032）与草案的差别：单价、总价 `>= 0`（`npc/offers.base_price` 最小 0；0 价不写钱包分录）；加 `item_amounts bigint[]`（交付时各实例数量，与 `item_ids` 等长，撤销时核对未使用、未拆分）、`merged boolean`（并入已有堆叠的订单不支持快捷撤销，此时 `item_ids` 为空）、`wallet_entry_id`（撤销冲正的原分录，0 价为空）、`period_start`（计数所在周期，撤销退回同一周期）、`undone_at`；唯一 `(character_id, undo_request_id)`；`UNDONE` 与撤销请求号、撤销时刻互为充要；守卫触发器：`UNDONE` 的行不再改，`COMPLETED` 只能改撤销三列，任何行不删（23001）；索引 `(character_id, undo_until) WHERE state = 'COMPLETED'`（视图的近期购买）。根事件：交付的实例与扣款分录为 `shop:<order_id>`，撤销的销毁与冲正为撤销命令自己的根事件。约束测试 `TestShopOrdersConstraints`；SQL 在 `persist/shopdb`。
+
 #### 8.10.9 `shop_purchase_counters`（P2-B10）
 
 主键 `(scope, owner_id, offer_id, period_start)`，`scope CHECK IN ('CHARACTER','ACCOUNT')`（`LimitScope`）；`purchased bigint NOT NULL >= 0`；**`reset_at timestamptz NOT NULL`**（下一次重置的绝对时刻，业务日 05:00）；`version bigint`。限购上限从配置读，不进 `CHECK`。与到账同一事务。
+
+落地（P2-B10，00033）与草案的差别：`scope` 加 `STOCK`（全服按商品计的库存，`owner_id` 固定 0，`(scope = 'STOCK') = (owner_id = 0)`）；`reset_at` 可空（永久限购或永久库存不重置），非空时须晚于 `period_start`；加 `updated_at`。周期起点：业务日 05:00（`BUSINESS_DAY`）、周一 05:00（`BUSINESS_WEEK`）、不重置为 Unix 0；时区取 `platform/clock.DefaultZone`。跨重置点自然落到新行，维护跨越重置点也只重置一次。行在购买事务里 `INSERT … ON CONFLICT DO NOTHING` 后 `FOR UPDATE` 加锁。约束测试 `TestShopCountersConstraints`。
 
 #### 8.10.10 `buyback_entries`（P2-B11）
 

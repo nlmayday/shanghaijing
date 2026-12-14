@@ -63,6 +63,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}
+	if err := registerShop(k.registry, p, pool, clk, ids, events); err != nil {
+		return nil, err
+	}
 	if err := registerLoot(k.registry, p); err != nil {
 		return nil, err
 	}
