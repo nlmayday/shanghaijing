@@ -417,11 +417,16 @@ func (s *Scene) Emit(t zone.Tick, ev wsync.Event) {
 }
 
 // Command implements zone.Stepper: move intents of the sending character's
-// entity. Commands from characters not in this map are ignored.
+// entity. A command from a character not in this map is answered
+// WORLD_NOT_IN_MAP when it carries a request_id; move intents are dropped.
 func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	s.begin(t)
 	e, ok := s.ents.ByCharacter(cmd.Character)
-	if !ok || s.handoffRefused(t, cmd, e) {
+	if !ok {
+		s.notInMap(t, cmd)
+		return
+	}
+	if s.handoffRefused(t, cmd, e) {
 		return
 	}
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||

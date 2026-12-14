@@ -51,8 +51,9 @@ func (s *Scene) npcCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) boo
 		return true
 	}
 	if s.cfg.Downlink != nil && e.Conn != "" {
-		_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: &pb.Envelope{RequestId: cmd.Envelope.GetRequestId(),
-			ServerTick: t.Seq, Payload: &pb.Envelope_NpcServiceMenu{NpcServiceMenu: menu}}})
+		req := cmd.Envelope.GetRequestId()
+		s.sendLogged(e.Character, e.Conn, req, "NPC service menu not sent", &pb.Envelope{RequestId: req,
+			ServerTick: t.Seq, Payload: &pb.Envelope_NpcServiceMenu{NpcServiceMenu: menu}})
 	}
 	return true
 }

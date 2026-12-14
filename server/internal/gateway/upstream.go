@@ -48,11 +48,13 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 		c.disconnect(pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION, reasonProtocol, "payload not accepted upstream")
 		return false
 	}
-	if _, dup := c.dupes[env.GetRequestId()]; dup && env.GetRequestId() != "" && !idempotentClass(class) {
+	if _, dup := c.dupes[env.GetRequestId()]; dup && env.GetRequestId() != "" && !idempotentClass(class) && !readOnlyQuery(env) {
 		// Already delivered by the previous connection (P1-B11). Asset
 		// commands and pickups are delivered again: the asset kernel answers
 		// a repeated request_id with its stored result (05_technology/02 §2),
-		// and a dropped resend would never be answered.
+		// and a dropped resend would never be answered. Read-only map
+		// queries are delivered again too: their reply went to the old
+		// connection, and answering twice changes nothing.
 		c.g.stats.ResumeDuplicates.Add(1)
 		return true
 	}
@@ -69,6 +71,26 @@ func (c *conn) upstream(env *pb.Envelope) bool {
 // idempotently by request_id.
 func idempotentClass(class pb.PayloadClass) bool {
 	return class == pb.PayloadClass_PAYLOAD_CLASS_ASSET_COMMAND || class == pb.PayloadClass_PAYLOAD_CLASS_PICKUP
+}
+
+// readOnlyQuery reports the world commands that only read map state and
+// answer the sender, with no side effect, so a resend after a reconnect is
+// delivered again rather than dropped:
+//
+//   - NpcServiceOpen (P2-A17): the NPC's service menu;
+//   - AttributeDetailRequest (P2-S07c): the attribute breakdown;
+//   - TutorialHelpRequest (P2-S07): the help list.
+//
+// Moves, skills, respawns, recalls and tutorial skips change state and keep
+// the P1-B11 rule. The read-only asset-class queries (AssetViewRequest,
+// ShopViewRequest, TeleportDestinationsRequest, …) are already delivered
+// again by idempotentClass.
+func readOnlyQuery(env *pb.Envelope) bool {
+	switch env.GetPayload().(type) {
+	case *pb.Envelope_NpcServiceOpen, *pb.Envelope_AttributeDetailRequest, *pb.Envelope_TutorialHelpRequest:
+		return true
+	}
+	return false
 }
 
 // admitClass applies the bucket, except to a repeated request_id of an
