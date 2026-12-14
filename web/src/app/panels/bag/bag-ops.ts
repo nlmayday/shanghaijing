@@ -6,7 +6,7 @@ import type { BagItem } from "./bag-model";
 
 const MS_PER_S = 1000;
 
-export type ItemOp = "use" | "lock" | "unlock" | "split" | "discard";
+export type ItemOp = "equip" | "use" | "lock" | "unlock" | "split" | "discard";
 export type MenuAction = ItemOp;
 
 /** 拖放的落点：另一件物品，或空格（按服务端格位号）。 */
@@ -20,6 +20,8 @@ export interface BagOps {
   readonly notice: string | null;
   readonly onMove: (fromId: string, target: DropTarget) => void;
   readonly onUse: (id: string) => void;
+  /** 穿上装备：部位取实例的 slot_id，结果等服务端。 */
+  readonly onEquip: (id: string) => void;
   readonly onLock: (id: string) => void;
   readonly onUnlock: (id: string) => void;
   /** 拆出 amount 个到第一个空格。 */
@@ -47,6 +49,7 @@ export interface MenuContext {
 /** 菜单里有哪些项：由物品种类决定；禁用原因优先级为待处理、命令被挡住、各项自己的限制。 */
 function wanted(item: BagItem): readonly MenuAction[] {
   const list: MenuAction[] = [];
+  if (item.category === "equipment") list.push("equip");
   if (item.category === "consumable") list.push("use");
   if (item.count > 1) list.push("split");
   // 实例与堆叠都能锁定（StackView.locked，后端 bf6ad7b9）。

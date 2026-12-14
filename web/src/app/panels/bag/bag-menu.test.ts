@@ -16,9 +16,9 @@ describe("背包右键菜单项（P2-C03）", () => {
     expect(actions(item({ category: "consumable", count: 1, locked: true }))).toEqual(["use", "unlock", "discard"]);
   });
 
-  it("材料堆叠没有使用；装备与兽魂有锁定或解锁，没有拆分", () => {
+  it("材料堆叠没有使用；装备有“穿上”（排第一），装备与兽魂有锁定或解锁，没有拆分", () => {
     expect(actions(item({ category: "material", count: 3 }))).toEqual(["split", "lock", "discard"]);
-    expect(actions(item({ category: "equipment" }))).toEqual(["lock", "discard"]);
+    expect(actions(item({ category: "equipment" }))).toEqual(["equip", "lock", "discard"]);
     expect(actions(item({ category: "soul", locked: true }))).toEqual(["unlock", "discard"]);
   });
 

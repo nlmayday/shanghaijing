@@ -49,6 +49,7 @@ export const SAMPLE_BAG_OPS: BagOps = {
   notice: null,
   onMove: noop,
   onUse: noop,
+  onEquip: noop,
   onLock: noop,
   onUnlock: noop,
   onSplit: noop,

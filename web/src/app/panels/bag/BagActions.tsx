@@ -9,7 +9,8 @@ import { menuEntries, type BagOps, type DropTarget, type ItemOp, type MenuAction
 
 type Overlay = { readonly kind: "menu"; readonly id: string; readonly x: number; readonly y: number } | { readonly kind: "split"; readonly id: string } | { readonly kind: "discard"; readonly id: string } | null;
 
-const MENU_LABEL: Record<MenuAction, "loc.ui.bag.menu.use" | "loc.ui.bag.menu.split" | "loc.ui.bag.menu.lock" | "loc.ui.bag.menu.unlock" | "loc.ui.bag.menu.discard"> = {
+const MENU_LABEL: Record<MenuAction, "loc.ui.bag.menu.equip" | "loc.ui.bag.menu.use" | "loc.ui.bag.menu.split" | "loc.ui.bag.menu.lock" | "loc.ui.bag.menu.unlock" | "loc.ui.bag.menu.discard"> = {
+  equip: "loc.ui.bag.menu.equip",
   use: "loc.ui.bag.menu.use",
   split: "loc.ui.bag.menu.split",
   lock: "loc.ui.bag.menu.lock",
@@ -129,6 +130,8 @@ export function useBagActions(bag: BagView, ops: BagOps | undefined): BagActions
       onContextMenu,
       // 冷却中双击不发（菜单里的“使用”同样禁用并写剩余秒数）。
       ...(item.category === "consumable" && !(item.cooldown !== undefined && item.cooldown.leftMs > 0) ? { onDoubleClick: () => ops.onUse(item.instanceId) } : {}),
+      // 装备双击即穿上（结果等服务端，不在本地挪格）。
+      ...(item.category === "equipment" ? { onDoubleClick: () => ops.onEquip(item.instanceId) } : {}),
     };
   };
   const forBlank = (slot: number): Partial<SlotActions> => ({ slotId: blankSlotId(slot), onMoveItem });
@@ -149,9 +152,10 @@ function overlayNode(overlay: Overlay, bag: BagView, ops: BagOps, find: (id: str
   const items: ContextMenuItem[] = entries.map((e) => ({ id: e.action, label: tb(MENU_LABEL[e.action]), ...(e.disabledReason === undefined ? {} : { disabledReason: e.disabledReason }), ...(e.action === "discard" ? { danger: true } : {}) }));
   const select = (id: string): void => {
     const action = id as MenuAction;
-    if (action === "use" || action === "lock" || action === "unlock") {
+    if (action === "equip" || action === "use" || action === "lock" || action === "unlock") {
       close();
-      if (action === "use") ops.onUse(item.instanceId);
+      if (action === "equip") ops.onEquip(item.instanceId);
+      else if (action === "use") ops.onUse(item.instanceId);
       else if (action === "lock") ops.onLock(item.instanceId);
       else ops.onUnlock(item.instanceId);
       return;

@@ -7,6 +7,7 @@ import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { lookupCopy } from "../../../i18n";
 import { errorCopyKey } from "../../../i18n/errors";
 import { buttonStateOf, commandControl, dialogStateOf, useAssetSnapshot, type AssetCommandSpec, type AssetSession, type DialogStateProps } from "../../../state/asset";
+import { equipSpec } from "../../../state/asset/inventory-commands";
 import { discardSpec, lockSpec, splitSpec, unlockSpec, useSpec as consumeSpec, type BagItemRef } from "../../../state/asset/bag-commands";
 import { sortSpec } from "../../../state/asset/inventory-commands";
 import type { AssetSnapshot, CommandEntry } from "../../../state/asset/table";
@@ -29,7 +30,7 @@ const refOf = (assets: AssetState, id: string): BagItemRef | null => {
 };
 
 /** 没有对话框的操作（拖放、使用、锁定、解锁）：被拒时进提示条；拆分与丢弃的原因留在各自的确认框里。 */
-const NOTICE_KEY = /^(move|merge|use|lock|unlock):/u;
+const NOTICE_KEY = /^(move|merge|use|equip|lock|unlock):/u;
 const isFailure = (e: CommandEntry): boolean => e.phase === "rejected" || e.phase === "failed" || e.phase === "retryable";
 const failuresOf = (s: AssetSnapshot): CommandEntry[] => [...s.commands.values()].filter((e) => NOTICE_KEY.test(e.key) && isFailure(e));
 
@@ -37,6 +38,8 @@ const failuresOf = (s: AssetSnapshot): CommandEntry[] => [...s.commands.values()
 function probeSpec(op: ItemOp, id: string): AssetCommandSpec {
   const ref: BagItemRef = { itemId: id, version: 0n };
   switch (op) {
+    case "equip":
+      return equipSpec(id, "", 0n);
     case "use":
       return consumeSpec(ref, 0n);
     case "lock":
@@ -85,6 +88,11 @@ export function useBagOps(session: AssetSession): BagOps {
       void session.submit(spec);
     },
     onUse: (id) => send((r) => consumeSpec(r, 0n), id),
+    onEquip: (id) => {
+      const slot = session.get().assets.items.get(id)?.slotId ?? "";
+      if (slot === "") return;
+      send((r) => equipSpec(r.itemId, slot, r.version), id);
+    },
     onLock: (id) => send(lockSpec, id),
     onUnlock: (id) => send(unlockSpec, id),
     onSplit: (id, amount) => {

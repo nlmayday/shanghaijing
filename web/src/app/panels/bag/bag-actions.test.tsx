@@ -28,6 +28,7 @@ function makeOps(over: Partial<BagOps> = {}): BagOps {
     notice: null,
     onMove: vi.fn(),
     onUse: vi.fn(),
+    onEquip: vi.fn(),
     onLock: vi.fn(),
     onUnlock: vi.fn(),
     onSplit: vi.fn(),
@@ -96,6 +97,17 @@ describe("背包物品操作（P2-C03）", () => {
     expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).toBeNull();
     pick(tb("loc.ui.bag.menu.unlock"));
     expect(ops.onUnlock).toHaveBeenCalledWith("locked");
+  });
+
+  it("装备：双击或右键“穿上”提交穿戴意图（PC MMO 通行操作）", () => {
+    const ops = makeOps();
+    open(ops);
+    fireEvent.doubleClick(slot("青锋剑"));
+    expect(ops.onEquip).toHaveBeenCalledWith("sword");
+    rightClick("青锋剑");
+    expect(within(menu()).getAllByRole("menuitem")[0]?.textContent).toBe(tb("loc.ui.bag.menu.equip"));
+    pick(tb("loc.ui.bag.menu.equip"));
+    expect(ops.onEquip).toHaveBeenCalledTimes(2);
   });
 
   it("锁定：装备菜单的锁定项提交锁定意图", () => {

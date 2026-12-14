@@ -36,6 +36,7 @@ export const zhCNBag = {
   "loc.ui.bag.grid": "背包格",
   "loc.ui.bag.gallery_title": "界面 UI-BAG-001 背包",
   "loc.ui.bag.menu.title": "物品菜单",
+  "loc.ui.bag.menu.equip": "穿上",
   "loc.ui.bag.menu.use": "使用",
   "loc.ui.bag.menu.split": "拆分",
   "loc.ui.bag.menu.lock": "锁定",

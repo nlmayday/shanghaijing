@@ -12,7 +12,7 @@ import { createFakeClock } from "../../../net/testing/fake-clock";
 import { createAssetSession } from "../../../state/asset";
 import { createFakeAssetNet } from "../../../state/asset/testing/fake-net";
 import { container, instance, result, resultPayload, stack, sync, syncPayload } from "../../../state/asset/testing/fixtures";
-import { applyAssetViewSync, EMPTY_ASSETS } from "../../../state/asset/view";
+import { applyAssetViewSync, containerEntries, EMPTY_ASSETS } from "../../../state/asset/view";
 import { firstEmptySlot } from "./bag-ops-connect";
 import type { BagCatalog } from "./bag-assets";
 import { ConnectedBagWindow } from "./ConnectedBagWindow";
@@ -26,7 +26,7 @@ const view = () =>
     full: true,
     configHash: "cfg-1",
     containers: [container(ContainerKind.BAG, "bag", 6, ["pill", "herb1", "herb2", "eq-1"], 5n)],
-    items: [instance("eq-1", { nameKey: "cfg.item.sword", version: 2n })],
+    items: [instance("eq-1", { nameKey: "cfg.item.sword", version: 2n, slotId: "weapon" })],
     stacks: [
       stack("pill", 9n, { templateId: "pill_hp", nameKey: "cfg.item.pill", category: StackCategory.CONSUMABLE, version: 3n }),
       stack("herb1", 4n, { templateId: "mat_herb", nameKey: "cfg.item.herb1", version: 4n }),
@@ -95,6 +95,16 @@ describe("背包物品操作接资产命令（P2-C03）", () => {
     const split = commands(net)[1];
     expect(split?.operation).toBe(AssetOperation.STACK_SPLIT);
     expect(split?.body.value).toMatchObject({ stackId: "herb2", amount: 1n, toContainer: ContainerKind.BAG, toSlot: 4 });
+  });
+
+  it("双击装备：发穿戴，部位取实例的 slot_id，带实例版本；结果等服务端（不在本地挪进装备栏）", () => {
+    const { net, session } = setup();
+    fireEvent.doubleClick(slot("名:cfg.item.sword"));
+    const equip = commands(net)[0];
+    expect(equip?.operation).toBe(AssetOperation.ITEM_EQUIP);
+    expect(equip?.body.value).toMatchObject({ instanceId: "eq-1", equipSlot: "weapon" });
+    expect(equip?.expectedVersions[0]).toMatchObject({ targetId: "eq-1", version: 2n });
+    expect(containerEntries(session.get().assets, ContainerKind.BAG).some((e) => e.itemId === "eq-1")).toBe(true);
   });
 
   it("锁定、解锁装备；丢弃整堆发 0，带版本", () => {
