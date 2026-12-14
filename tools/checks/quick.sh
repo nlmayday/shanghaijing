@@ -48,7 +48,7 @@ FULL="$(sed -n 's/^FULL=//p' <<<"${scope}")"
 DATA_CHECK="$(sed -n 's/^DATA_CHECK=//p' <<<"${scope}")"
 
 if [ "${FULL}" = 1 ]; then
-	echo "check-quick: 新进来的提交动了 proto/、platform、rules、go.mod、Makefile 或 budget 配置，改跑完整 make check"
+	echo "check-quick: 改动或新进来的提交动了 proto/、platform、rules、go.mod、Makefile 或 budget 配置，改跑完整 make check"
 	exec make check
 fi
 
@@ -72,4 +72,4 @@ if [ "${rc}" -ne 0 ]; then
 	echo "make check-quick: 失败"
 	exit 1
 fi
-echo "make check-quick: 通过（只覆盖改动范围；推送前仍要跑一次完整 make check，合入后由 make check-main 兜底）"
+echo "make check-quick: 通过（只覆盖改动范围；合入后由 make check-main 兜底）"

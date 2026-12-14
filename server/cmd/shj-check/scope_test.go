@@ -78,15 +78,21 @@ func TestScopeDataAndProtoWiden(t *testing.T) {
 	}
 }
 
-func TestScopeFullOnlyFromIncomingTriggers(t *testing.T) {
+// AGENTS.md §3 step 5 (DEC-2026-171): a change touching proto/, platform,
+// rules, go.mod, Makefile or the web budget runs the full check, whether it
+// is the branch's own change or arrived with a rebase.
+func TestScopeFullFromTriggers(t *testing.T) {
 	for _, f := range []string{"proto/shj/v1/a.proto", "server/internal/platform/clock/c.go", "server/internal/rules/attr/a.go",
 		"server/go.mod", "Makefile", "web/budget.config.json"} {
 		if r := scopeOf("", f); !r.Full {
 			t.Errorf("incoming %s should require the full check", f)
 		}
+		if r := scopeOf(f, ""); !r.Full {
+			t.Errorf("own change to %s should require the full check", f)
+		}
 	}
-	if r := scopeOf("server/internal/rules/attr/a.go", "server/internal/world/a.go web/src/a.ts"); r.Full {
-		t.Errorf("own rules change must not trigger Full: %+v", r)
+	if r := scopeOf("server/internal/world/a.go web/src/a.ts", "server/internal/world/b.go docs/x.md"); r.Full {
+		t.Errorf("changes outside the trigger paths must not trigger Full: %+v", r)
 	}
 }
 

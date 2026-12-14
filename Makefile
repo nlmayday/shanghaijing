@@ -116,7 +116,7 @@ check-data:
 
 # ---- 日常检查：只查改动涉及的部分（DEC-2026-134）。范围由 shj-check scope 算（server/cmd/shj-check/scope.go）。
 # SINCE：上一次完整检查通过时的提交（变基后填变基前的 origin/main），范围＝自己的改动＋新进来的改动；
-# 新进来的提交动了 proto/、server/internal/platform/、server/internal/rules/、server/go.mod、Makefile、
+# 自己的改动或新进来的提交动了 proto/、server/internal/platform/、server/internal/rules/、server/go.mod、Makefile、
 # web/budget.config.json 时，check-quick 自动改跑完整 make check。
 check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，data/ 有改动才跑 data-check，导入方向、禁用调用、gofmt、guard 总跑；SINCE=<提交> 指定起点
 	@tools/checks/quick.sh

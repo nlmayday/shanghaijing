@@ -45,8 +45,8 @@ var webPaths = []string{"web/", "ops/", "e2e/", "proto/", "tools/assetpack/", "t
 // dataCheckPaths are changes that make check-quick run data-check.
 var dataCheckPaths = []string{"data/"}
 
-// fullTriggerPaths: when an incoming commit touches one of these, the rebased
-// branch needs the full check (AGENTS.md section 3, step 5).
+// fullTriggerPaths: when the branch's own change or an incoming commit touches
+// one of these, check-quick runs the full check (AGENTS.md section 3, step 5).
 var fullTriggerPaths = []string{"proto/", "server/internal/platform/", "server/internal/rules/",
 	"server/go.mod", "Makefile", "web/budget.config.json"}
 
@@ -85,12 +85,12 @@ func owner(file string, dirs map[string]bool) (string, bool) {
 
 // computeScope maps changed files (repository-relative) to the checks to run.
 // incoming are the files changed by commits that arrived with a rebase; they
-// only decide Full.
+// only decide Full (together with changed).
 func computeScope(changed, incoming []string, pkgs []pkgInfo, noRace []string) scopeResult {
 	r := scopeResult{
 		GoAll: anyPath(changed, goAllPaths),
 		Web:   anyPath(changed, webPaths),
-		Full:  anyPath(incoming, fullTriggerPaths),
+		Full:  anyPath(changed, fullTriggerPaths) || anyPath(incoming, fullTriggerPaths),
 
 		DataCheck: anyPath(changed, dataCheckPaths),
 	}
