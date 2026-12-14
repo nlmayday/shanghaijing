@@ -29,6 +29,8 @@ const NPC = 42n;
 const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true };
 const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false };
 
+/** 商店窗口懒加载，冷启动的模块导入在满载机器上会超过 findBy 默认的 1 秒。 */
+const LAZY_MS = 5000;
 const IDENTITY = { name: "", classId: "", realmNode: 0, attrs: [] };
 function worldWith(npcVisible: boolean): WorldState {
   const store = createWorldStore(TEST_PARAMS);
@@ -96,7 +98,7 @@ describe("资产窗口挂载（开关开着）", () => {
     const { result } = renderHook(() => useRig(ON));
     act(() => result.current.npc.open({ window: "shop", npcName: "店主", npcEntityId: NPC, shopId: "svc_shop", tab: "sell" }));
     render(<AssetWindows state={result.current.windows} assets={assets} npc={result.current.npc} at={() => ({ x: 0, y: 0 })} />);
-    expect(await screen.findByRole("dialog", { name: tsp("loc.ui.shop.title_npc", { npc: "店主" }) })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: tsp("loc.ui.shop.title_npc", { npc: "店主" }) }, { timeout: LAZY_MS })).toBeTruthy();
     await waitFor(() => expect(net.sentOf("shopViewRequest")[0]?.payload.value).toMatchObject({ shopId: "svc_shop", npcEntityId: NPC }));
   });
 

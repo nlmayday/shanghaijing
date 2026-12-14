@@ -79,6 +79,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--dmg-taken-mark",
   "--dur-base",
   "--dur-fast",
+  "--dur-flash",
   "--dur-slow",
   "--ease-out",
   "--font-body",
