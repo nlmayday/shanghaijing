@@ -225,24 +225,31 @@
     - [ ] 发 `progress.cultivation.changed`、`progress.node.reached`
   - 完成标准：测试通过；BASE-B12 对炼气到筑基这一次通过
 
-- [ ] **P2-B10 NPC 商店：购买、限购与误购撤销**（M；依赖 P2-B05）
+- [x] **P2-B10 NPC 商店：购买、限购与误购撤销**（M；依赖 P2-B05）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
   - 依据：`02_requirements/24`§2、§3、§8.1、§9、§11；`05_technology/02`§8；`02_requirements/15`§8；`06_data/03`§6 的 `npc.store.purchase.completed`；FR-NPC-001
   - 测试先行：
-    - [ ] 购买一份区域绑定材料：扣配置价格、得到角色绑定材料、日限购加 1（NS-01，用含昆仑商品的测试配置夹具验证原用例数值）
-    - [ ] 二阶归血散在两个不同区域的商店价格相同（NS-02 前半句）
-    - [ ] 同一请求并发购买两次：只交付一次、只扣一次、限购只计一次（NS-07）
-    - [ ] 客户端带旧的商品版本或旧价格提交：被拒并返回新价，不按旧值扣款（NS-12）
-    - [ ] 余额不足、背包没有合法位置、超过限购、超过库存：各自被拒且什么都不变
-    - [ ] 限购按角色与业务日计；05:00 重置；跨重置点只重置一次；改名、删除后恢复都不重置限购
-    - [ ] 限购计数与到账在同一事务；事务失败时计数不变
-    - [ ] 误购撤销：规定时间内、未使用、未拆分、未合并、未转移时可原价撤销一次，限购额度恢复；与原购买成对冲正
-    - [ ] 价格按 `ceil(基础价格 × 倍率)`；药品倍率读药品自身的大境界，不读商店所在区域或角色境界
-    - [ ] 山海城药铺只卖到角色已激活界碑的最高区域对应阶
+    - [x] 购买一份区域绑定材料：扣配置价格、得到角色绑定材料、日限购加 1（NS-01，用含昆仑商品的测试配置夹具验证原用例数值）
+    - [x] 二阶归血散在两个不同区域的商店价格相同（NS-02 前半句）
+    - [x] 同一请求并发购买两次：只交付一次、只扣一次、限购只计一次（NS-07）
+    - [x] 客户端带旧的商品版本或旧价格提交：被拒并返回新价，不按旧值扣款（NS-12）
+    - [x] 余额不足、背包没有合法位置、超过限购、超过库存：各自被拒且什么都不变
+    - [x] 限购按角色与业务日计；05:00 重置；跨重置点只重置一次；改名、删除后恢复都不重置限购
+    - [x] 限购计数与到账在同一事务；事务失败时计数不变
+    - [x] 误购撤销：规定时间内、未使用、未拆分、未合并、未转移时可原价撤销一次，限购额度恢复；与原购买成对冲正
+    - [x] 价格按 `ceil(基础价格 × 倍率)`；药品倍率读药品自身的大境界，不读商店所在区域或角色境界
+    - [x] 山海城药铺只卖到角色已激活界碑的最高区域对应阶
   - 实现：
-    - [ ] 迁移：商店订单、限购计数
-    - [ ] `domain/shop`：购买、撤销；价格计算调 `rules/econ`
-    - [ ] 发 `npc.store.purchase.completed`（带限购前后值）
+    - [x] 迁移：商店订单、限购计数
+    - [x] `domain/shop`：购买、撤销；价格计算调 `rules/econ`
+    - [x] 发 `npc.store.purchase.completed`（带限购前后值）
+  - 合入说明（26944cc3）：
+    - 迁移 00032 `shop_orders`、00033 `shop_purchase_counters`（`character_skill_loadouts` 草案顺延为 00034；与草案差别见 `persist/README.md` §8.10.8、§8.10.9）。
+    - 资产命令 `SHOP_BUY`、`SHOP_BUY_UNDO`（`domain/shop`，装配在 `cmd/shj-gameserver`）。购买一个事务内：商品属于该商店且阶已开放（否则 `SHOP_OFFER_NOT_FOUND`）→ `offer_version`（`SHOP_OFFER_CHANGED`）→ `expected_price` 为总价且币种一致（`SHOP_PRICE_CHANGED`）→ 限购与库存（`SHOP_LIMIT_REACHED`）→ 背包（`BAG_FULL`）→ 余额减在途预留（`WALLET_INSUFFICIENT`）→ 扣款、交付、计数、写订单。数量 ≤0 为 `FAILED_FINAL INVALID_ARGUMENT`。新价经拒绝码加刷新后的 `ShopView` 返回。整份能叠进一个同模板、同绑定、来源 STORE 的堆叠时经 `instance.MergeIn`，否则按堆叠上限放进新格子。
+    - 撤销：只认本角色 `purchase_request_id`；窗口按商店 `purchase_undo_window_ms_ref`（现 5 分钟）。过期 `SHOP_UNDO_EXPIRED`；已撤销、并入已有堆叠、实例不在背包、已锁定、数量变了、账本有移动以外的记录时 `SHOP_UNDO_NOT_ELIGIBLE`。销毁实例、冲正原扣款、退回原周期限购与库存。
+    - 钱包：扣款 SINK/SERVICE_FEE，撤销冲正来源 STORE（待总指挥确认）。库存按商品全服每个重置周期计；超库存复用 `SHOP_LIMIT_REACHED`，视图以 `QuantityCapReason STOCK` 区分。
+    - `shop.Viewer` 生成 `ShopView`（价格、限购、库存、重置时刻、最大可买量及原因、近期可撤销购买）；`ShopViewRequest` 的世界侧处理与 `shop_id` 归属校验已登记 A.md 他方请求。
+    - 山海城药铺按“NPC 无区域”识别；未激活任何界碑时仍卖一阶。正式 `npc/npcs` 的 region 必填，城内药铺现在录不进来（待登记 ISS）。
   - 完成标准：NS-01、NS-02 的价格部分、NS-07、NS-12 通过
 
 - [ ] **P2-B11 NPC 出售与 24 小时回购**（M；依赖 P2-B10）
