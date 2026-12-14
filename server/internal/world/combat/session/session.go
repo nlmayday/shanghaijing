@@ -95,6 +95,17 @@ func (r Rules) Expire(st *entity.CombatState, now num.Millis) (End, bool) {
 	return out, true
 }
 
+// Stop ends st's session at now whatever its window (death, ISS-305②);
+// nothing when st is not active.
+func (r Rules) Stop(st *entity.CombatState, now num.Millis) (End, bool) {
+	if !st.Active {
+		return End{}, false
+	}
+	out := End{Session: st.Session, Duration: now - st.Since, PVP: st.PVP}
+	*st = entity.CombatState{}
+	return out, true
+}
+
 // In reports whether st is in combat at now.
 func (r Rules) In(st *entity.CombatState, now num.Millis) bool {
 	return st.Active && !combat.Expired(st.Last+r.window(st), now)

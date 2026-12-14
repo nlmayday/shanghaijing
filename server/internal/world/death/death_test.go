@@ -66,6 +66,19 @@ func TestLockSettleRespawn(t *testing.T) {
 		pl.Combat.HP != 500 || pl.Combat.MP != 45 || pl.Death != (entity.Death{}) {
 		t.Fatalf("respawn %v %+v", err, pl)
 	}
+	// ISS-305②: a respawned player starts out of combat — no session, no
+	// latest combat event, no regeneration carried over from before.
+	pl2 := &entity.Entity{Kind: entity.Player, Alive: true}
+	pl2.Combat.State = entity.CombatState{Active: true, Session: 9, Since: 100, Last: 900}
+	pl2.Combat.LastCombat, pl2.Combat.HPCarry, pl2.Combat.HPRegenAcc, pl2.Combat.HPRegenOn = 900, 77, 400, true
+	death.Lock(pl2, 7, 3, 1000)
+	_ = death.Settle(pl2, 1000, "")
+	if err := death.Respawn(death.Rules{Restore: 5000}, pl2, 1000, 90); err != nil {
+		t.Fatal(err)
+	}
+	if c := pl2.Combat; c.State != (entity.CombatState{}) || c.LastCombat != 0 || c.HPCarry != 0 || c.HPRegenAcc != 0 || c.HPRegenOn {
+		t.Fatalf("respawned combat state %+v last %d carry %d acc %d on %v", c.State, c.LastCombat, c.HPCarry, c.HPRegenAcc, c.HPRegenOn)
+	}
 	mob := &entity.Entity{Kind: entity.Monster, Alive: true}
 	death.Lock(mob, 1, 1, 0)
 	if err := death.Settle(mob, 0, ""); err != nil || mob.Life != entity.LifeDeathCommitted {

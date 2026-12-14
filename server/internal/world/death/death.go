@@ -138,7 +138,17 @@ func Respawn(r Rules, e *entity.Entity, hpMax, mpMax int64) error {
 	}
 	e.Alive, e.Death = true, entity.Death{}
 	e.Combat.HP, e.Combat.MP, e.Combat.MPCarry = attr.RestoreShare(hpMax, r.Restore), attr.RestoreShare(mpMax, r.Restore), 0
+	outOfCombat(&e.Combat)
 	return nil
+}
+
+// outOfCombat starts a respawned player out of combat (ISS-305②): no
+// session, no latest combat event, so the out-of-combat recovery runs at
+// once, and no recovery carried over from before the death. The session's
+// combat.session.ended was published at the death.
+func outOfCombat(c *entity.Combat) {
+	c.State, c.LastCombat = entity.CombatState{}, 0
+	c.HPCarry, c.HPRegenAcc, c.HPRegenOn = 0, 0, false
 }
 
 // Revive brings a dead entity of a private test range back with full HP

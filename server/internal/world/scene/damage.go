@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -21,6 +22,9 @@ const (
 	eventSessionEnded   = "combat.session.ended"
 	// endOutOfCombat is the end_reason of a session that timed out.
 	endOutOfCombat = "OUT_OF_COMBAT"
+	// endDeath is the end_reason of a session the player's death ended
+	// (06_data/03 §4 lists death among its triggers; ISS-305②).
+	endDeath = "DEATH"
 )
 
 // fightState is the scene's damage and combat state bookkeeping.
@@ -169,9 +173,32 @@ func (s *Scene) effects(t zone.Tick) {
 			continue
 		}
 		if end, ok := s.cfg.Session.Expire(&e.Combat.State, t.At); ok {
-			s.emitTelemetryMarked(t, e, false, eventSessionEnded, telemetry.Int("combat_id", int64(end.Session)),
-				telemetry.Int("duration_ms", int64(end.Duration)), telemetry.String("end_reason", endOutOfCombat))
-			s.leftCombat(t, e)
+			s.sessionEnded(t, e, end, endOutOfCombat)
 		}
 	}
+}
+
+// stopCombat ends a dead player's combat session at once (ISS-305②:
+// death ends combat, the respawned player starts out of combat): a session
+// whose window already passed ends as OUT_OF_COMBAT, any other as DEATH;
+// no session, no event.
+func (s *Scene) stopCombat(t zone.Tick, e *entity.Entity) {
+	if s.cfg.Session == nil || !e.Combat.State.Active {
+		return
+	}
+	if end, ok := s.cfg.Session.Expire(&e.Combat.State, t.At); ok {
+		s.sessionEnded(t, e, end, endOutOfCombat)
+		return
+	}
+	if end, ok := s.cfg.Session.Stop(&e.Combat.State, t.At); ok {
+		s.sessionEnded(t, e, end, endDeath)
+	}
+}
+
+// sessionEnded publishes combat.session.ended and ends the statuses that
+// last only while in combat.
+func (s *Scene) sessionEnded(t zone.Tick, e *entity.Entity, end session.End, reason string) {
+	s.emitTelemetryMarked(t, e, false, eventSessionEnded, telemetry.Int("combat_id", int64(end.Session)),
+		telemetry.Int("duration_ms", int64(end.Duration)), telemetry.String("end_reason", reason))
+	s.leftCombat(t, e)
 }

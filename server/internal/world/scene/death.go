@@ -67,6 +67,9 @@ func (s *Scene) deaths(t zone.Tick) {
 			s.deathErrs++
 			continue
 		}
+		if e.Kind == entity.Player {
+			s.stopCombat(t, e) // death ends combat (ISS-305②)
+		}
 		s.announceDeath(t, e)
 		if e.Kind == entity.Monster {
 			s.lootDied(t, e)
@@ -143,6 +146,7 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 	}
 	hpMax, _ := e.Stats.Get(attr.StatHPMax)
 	mpMax, _ := e.Stats.Get(attr.StatMPMax)
+	s.stopCombat(t, e) // a session reopened while dead ends here, not silently (ISS-305②)
 	if err := death.Respawn(*s.cfg.Respawn, e, hpMax, mpMax); err != nil {
 		s.deathErrs++
 		return pb.ErrorCode_ERROR_CODE_INTERNAL
