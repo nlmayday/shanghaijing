@@ -369,10 +369,10 @@ assets-report: ## 列出资源清单里还是占位的资源
 
 # ---------------------------------------------------------------- 仿真
 
-sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D11），CBT-B05 开局×地形×策略、跨档与 5v5 报告（P1-D18）
+sim-combat: ## 战斗矩阵、PVP 对局时长、八功法输出比报告（P0-D11），普通怪击杀时长与出生武器（ISS-305①），CBT-B05 开局×地形×策略、跨档与 5v5 报告（P1-D18）
 	@mkdir -p $(REPORTS)/sim
 	cd server && go build -o ../$(REPORTS)/sim/shj-sim ./cmd/shj-sim
-	@for c in matrix duel rotation; do \
+	@for c in matrix duel rotation ttk; do \
 		$(REPORTS)/sim/shj-sim $$c -config data/config -seed $${SEED:-1} -out $(REPORTS)/sim/$$c.md -json $(REPORTS)/sim/$$c.json || exit 1; \
 		echo "$(REPORTS)/sim/$$c.md"; \
 	done

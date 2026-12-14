@@ -41,6 +41,10 @@ type CombatEnv struct {
 	// (P1-D19); extremeErr is its binding error, reported by the scan only.
 	Extreme    extremeParams
 	extremeErr error
+	// ttk is what the normal-tier kill-time regression reads (ISS-305①);
+	// ttkErr is its binding error, reported by that command only.
+	ttk    ttkParams
+	ttkErr error
 }
 
 // NewCombatEnv binds the combat simulation input.
@@ -72,6 +76,7 @@ func NewCombatEnv(src bind.Source, b bind.Bundle) (*CombatEnv, error) {
 	}
 	e := &CombatEnv{Bundle: b, Kit: kit, Matrix: mp, Ruler: rp, Loadout: lp, BodyRadius: wr.BodyRadius}
 	e.Extreme, e.extremeErr = bindExtreme(src, e.ratioLimit("PVE_DPS").Num)
+	e.ttk, e.ttkErr = bindTTK(src, b.Item.Params)
 	e.Gaps = append(e.Gaps, mgaps...)
 	e.Gaps = append(e.Gaps, lgaps...)
 	e.Gaps = append(e.Gaps,

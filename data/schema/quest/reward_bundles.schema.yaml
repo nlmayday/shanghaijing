@@ -42,6 +42,19 @@ properties:
         class_rule: {enum: [CLASS_WEAPON, NONE]}
         binding: {enum: [UNBOUND, CHARACTER]}
         first_only: {type: boolean}
+        # QR-E 教学装的固定生成（25§3：对应大境界 G0 教学模板、灵品表现、资质 1.00、+0、固定 1 条 T1 合格词条；ISS-305①）。
+        # node：取哪个节点的第一个物品等级（模板按其境界取）；affix_count、affix_tier：词条数与档位，词条从穿戴者门派该部位的
+        # 合格家族（combat/builds/qualified_affix_rule）里按 RNG_GEN 抽；四项同写或同不写。
+        tutorial_gen:
+          type: object
+          additionalProperties: false
+          required: [node, quality_id, aptitude_bps, affix_count, affix_tier]
+          properties:
+            node: {type: integer, minimum: 1}
+            quality_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: item/qualities}
+            aptitude_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_wide}
+            affix_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
+            affix_tier: {type: integer, minimum: 1}
   # 对应系统晚于本阶段的奖励（本命魂、图鉴、外观、称号）只记资格，系统上线后发放（P2-S00 待裁决项、P2-B14）。
   entitlements:
     type: array

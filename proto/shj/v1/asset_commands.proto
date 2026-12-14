@@ -76,6 +76,16 @@ message ItemUseRefund {
   RefundReason reason = 2;
 }
 
+// 临时出生装（ISS-305①）：服务端内部命令 ASSET_OPERATION_STARTER_GRANT 的载荷，不装在 AssetCommand.body
+// 里，客户端不能提交。按角色门派发奖励包里的一件 QR-E 门派武器进背包；账本里已有本角色的发放记录，或
+// 背包、穿戴、角色仓库、账号仓库里已有本门派武器时什么也不发。
+message StarterGrant {
+  // 角色门派（class/classes.class_id）。
+  string class_id = 1;
+  // 门派的 starting_bundle_id（quest/reward_bundles）。
+  string bundle_id = 2;
+}
+
 // 扣了符但人没到达营地时退还的原因（ISS-275① 补充）。
 enum RefundReason {
   REFUND_REASON_UNSPECIFIED = 0;

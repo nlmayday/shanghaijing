@@ -37,6 +37,8 @@ var combatCommands = map[string]struct {
 		return sim.Extreme(e, o)
 	}},
 	"replay": {1, func(e *sim.CombatEnv, _ sim.CombatOptions, id string) (sim.Report, error) { return sim.Replay(e, id) }},
+	// ttk: normal-tier kill times with the starter weapon (ISS-305①, 10 §2.1).
+	"ttk": {defaultMatrixSeeds, func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) { return sim.TTK(e, o) }},
 }
 
 // runCombat runs a combat subcommand:

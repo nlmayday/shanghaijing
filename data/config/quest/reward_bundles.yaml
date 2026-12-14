@@ -1,0 +1,45 @@
+# quest/reward_bundles：奖励包（06_data/04§9.2）。
+# bundle_starter_qr_e：任务教学上线前的临时出生装（ISS-305① 总指挥裁决 2026-12-14）。只有 MQ101 的 QR-E 门派武器一件
+# （02_requirements/25§3、14§7.2）：按门派取武器，角色绑定，带 progression_entitlement（教学装，出售、分解、交易价值为 0）；
+# 不发 QR-E 的修为与灵石分量，不发整套 G0。来源分类 STARTER；每角色一次（账本里有本包的发放记录就不再发），
+# 角色在背包、穿戴、角色仓库或账号仓库已有门派武器也不发。教学上线后改由 MQ101 发放并撤掉本包。
+table: reward_bundles
+sources: [02_requirements/25§3, 02_requirements/14§7.2, 06_data/04§9.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-14T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-ISS-305
+rows:
+- id: bundle_starter_qr_e
+  display_name_key: loc.quest.reward.bundle_starter_qr_e
+  cultivation_new: 0
+  spirit_stone_new: 0
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  # MQ101 的 QR-E 门派武器（25§3 表“MQ101 山海初行 | 1 | QR-E | 门派武器”）：节点 1；灵品、资质 1.00、1 条 T1 合格词条（25§3）。
+  equipment_grants:
+  - slot_id: weapon
+    class_rule: CLASS_WEAPON
+    binding: CHARACTER
+    first_only: true
+    tutorial_gen: {node: 1, quality_id: ling, aptitude_bps: 10000, affix_count: 1, affix_tier: 1}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: STARTER
+  # 教学装是零回收进度授权，不作价值折算（25§3），不占预算分量。
+  budget_id: null
+  quest_sub_budget_id: null
+  source_id: bundle_starter_qr_e
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: null
+  expected_claim_rate: null
+  budget_vector: {cultivation: 0, spirit_stone: 0, material: 0, equipment: 0}

@@ -51,6 +51,8 @@ func (o *Op) Events() []telemetry.Event { return append([]telemetry.Event(nil), 
 var rootKinds = map[string]bool{
 	"drop": true, "quest": true, "reward": true, "shop": true, "craft": true, "activity": true,
 	"compensation": true, "migration": true, "gm": true, "test": true,
+	// starter: the starter weapon grant, "starter:<character>:<grant>" (ISS-305①).
+	"starter": true,
 }
 
 // ValidRootEvent checks a generating root event ID "<kind>:<ref>" with a

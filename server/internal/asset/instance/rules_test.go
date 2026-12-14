@@ -53,7 +53,7 @@ func TestCanStack(t *testing.T) {
 // registered kind and a non-empty reference.
 func TestValidRootEvent(t *testing.T) {
 	for _, ok := range []string{"drop:death-1:3", "quest:q01:42", "shop:9001", "gm:case-7", "test:range-1",
-		"craft:77", "reward:e1", "activity:a1", "compensation:c1", "migration:m1"} {
+		"craft:77", "reward:e1", "activity:a1", "compensation:c1", "migration:m1", "starter:11:qr_e"} {
 		if err := ValidRootEvent(ok); err != nil {
 			t.Errorf("%q: %v", ok, err)
 		}
@@ -62,6 +62,20 @@ func TestValidRootEvent(t *testing.T) {
 		if err := ValidRootEvent(bad); !errors.Is(err, ErrRootEvent) {
 			t.Errorf("%q: %v, want ErrRootEvent", bad, err)
 		}
+	}
+}
+
+// The starter weapon (ISS-305① 总指挥 2026-12-14) is a new instance of
+// source class STARTER under a "starter:" root; STARTER is not a test mark.
+func TestStarterSource(t *testing.T) {
+	it := Item{ID: 9, Kind: KindEquipment, TemplateID: "eq_lq_wpn_qm", Amount: 1, Binding: BoundToCharacter,
+		BoundOwnerID: 7, Source: Source{Class: "STARTER", EventID: "starter:7:qr_e"}, RootEventID: "starter:7:qr_e",
+		Place: InSlot(LocBag, 1, "BAG", 0, 7)}
+	if err := checkNew(it, &Equipment{}); err != nil {
+		t.Fatalf("starter weapon: %v", err)
+	}
+	if it.TestMarked() {
+		t.Error("STARTER is not a test source")
 	}
 }
 

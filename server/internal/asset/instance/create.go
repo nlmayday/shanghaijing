@@ -5,10 +5,12 @@ import (
 	"fmt"
 )
 
-// sourceClasses are the twelve source_class values (06_data/03 §2).
+// sourceClasses are the twelve source_class values (06_data/03 §2) and
+// STARTER, the starter weapon granted until the tutorial quests ship
+// (ISS-305① 总指挥 2026-12-14; migration 00036).
 var sourceClasses = map[string]bool{
 	"NATURAL": true, "AUTO": true, "QUEST": true, "CRAFT": true, "STORE": true, "ACTIVITY": true, "SOCIAL": true,
-	"PAYMENT": true, "GM": true, "COMPENSATION": true, "MIGRATION": true, "TEST": true,
+	"PAYMENT": true, "GM": true, "COMPENSATION": true, "MIGRATION": true, "TEST": true, "STARTER": true,
 }
 
 func checkNew(it Item, eq *Equipment) error {

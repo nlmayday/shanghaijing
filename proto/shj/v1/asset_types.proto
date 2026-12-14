@@ -12,7 +12,7 @@ option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj
 // 资产命令的操作种类（05_technology/02 §2 的 operation）。除 PICKUP 与服务端内部命令外，每个值在
 // AssetCommand.body 里有一个同名（小写）字段，契约测试检查一一对应。
 // PICKUP 的请求走世界上行 PickupRequest（拾取限流桶），结果同样以 AssetCommandResult 回来。
-// 服务端内部命令（GM_GRANT、ITEM_USE_REFUND）没有 AssetCommand.body：只由服务端组装，客户端提交该操作一律
+// 服务端内部命令（GM_GRANT、ITEM_USE_REFUND、STARTER_GRANT）没有 AssetCommand.body：只由服务端组装，客户端提交该操作一律
 // FAILED_FINAL INVALID_ARGUMENT。
 enum AssetOperation {
   ASSET_OPERATION_UNSPECIFIED = 0;
@@ -50,6 +50,10 @@ enum AssetOperation {
   // 读条后位置转移类消耗（归营符）的补偿退还（ISS-275①）：ITEM_USE 已提交、位置事务失败时由世界
   // 组装，载荷 ItemUseRefund，账本来源分类 COMPENSATION。服务端内部命令，没有 AssetCommand.body。
   ASSET_OPERATION_ITEM_USE_REFUND = 30;
+  // 临时出生装（ISS-305① 总指挥 2026-12-14）：角色首次进入世界前由服务端组装，载荷 StarterGrant，
+  // request_id 按角色固定（starter:<character_id>:qr_e），账本来源分类 STARTER，武器发进背包。
+  // 服务端内部命令，没有 AssetCommand.body。
+  ASSET_OPERATION_STARTER_GRANT = 31;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，
@@ -148,6 +152,8 @@ enum SourceClass {
   SOURCE_CLASS_COMPENSATION = 10;
   SOURCE_CLASS_MIGRATION = 11;
   SOURCE_CLASS_TEST = 12;
+  // 临时出生装（ISS-305① 总指挥 2026-12-14），不是测试标记；任务教学上线后由任务奖励取代。
+  SOURCE_CLASS_STARTER = 13;
 }
 
 // 一项设置的值（15 §12.1）。键为设置项 ID（客户端设置清单里的 id，如 "auto_attack"）。

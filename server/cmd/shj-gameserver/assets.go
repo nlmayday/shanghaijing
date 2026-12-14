@@ -75,6 +75,10 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerLoot(k.registry, p); err != nil {
 		return nil, err
 	}
+	kits, err := registerStarter(k.registry, p)
+	if err != nil {
+		return nil, err
+	}
 	if k.exec, err = tx.NewExecutor(tx.Deps{Store: k.store, Registry: k.registry, Clock: clk, IDs: ids,
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
@@ -88,9 +92,15 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	pc := p.assetTx
 	k.backfill = assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets()))
 	k.decorate = decorator(inventory.BindCatalog(p.snap, p.inventory), logger)
+	// ISS-305①: the first view or command of a character in this process
+	// back-fills its containers, then grants the starter weapon.
+	ensurer, err := newStarterEnsurer(k.backfill, kits, k.exec, pool, clk, logger)
+	if err != nil {
+		return nil, err
+	}
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
-		Views: assetview.New(pool), Scopes: k.registry, Clock: clk, Ensurer: k.backfill, Decorate: k.decorate}); err != nil {
+		Views: assetview.New(pool), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}

@@ -280,14 +280,15 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00033 | `00033_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 已落地（§8.10.9） |
 | 00034 | `00034_wallet_entries_npc_shop.sql` | `wallet_entries` 加去向子类 `NPC_SHOP`，`SINK` 入账只许是冲正 | B 线（P2-B10b，ISS-300①） | 已落地（§8.8） |
 | 00035 | `00035_buyback_entries.sql` | `buyback_entries` | P2-B11 | 已落地（§8.10.10） |
-| 00036 | `00036_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00037 | `00037_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00038 | `00038_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00039 | `00039_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00040 | `00040_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00041 | `00041_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00042 | `00042_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00043 | `00043_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00036 | `00036_starter_grant.sql` | 两张请求结果表的 `operation` 加 `STARTER_GRANT`；`items.source_class` 加 `STARTER`；`item_events` 出生装发放记录的部分索引 | B 线（ISS-305①） | 已落地（§8.4、§8.6、§8.10.2） |
+| 00037 | `00037_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00038 | `00038_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00039 | `00039_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00040 | `00040_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00041 | `00041_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00042 | `00042_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00043 | `00043_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00044 | `00044_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -311,6 +312,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 顺延记录（P2-B11）：`buyback_entries` 先于 `character_skill_loadouts` 合入，落地为 00035；`character_skill_loadouts` 草案改排 00036，00037 起不变。
 
+顺延记录（ISS-305①）：临时出生装的取值放宽与索引落地为 00036；原 00036–00043 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00037–00044。§8.11 的编号列已同步。
+
 ### 8.3 `accounts.is_test`（00007）
 
 | 列 | 类型与约束 | 说明 |
@@ -328,7 +331,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `character_id` | `bigint NOT NULL REFERENCES characters` | 发起命令的角色 |
 | `request_id` | `text NOT NULL`，非空且不超过 128 字符 | 客户端请求 ID |
 | `sub_key` | `text NOT NULL DEFAULT ''` | 拾取逐件结果用掉落 ID（`PickupRequest.drop_ids` 每件一个事务，DEC-2026-160②）；其他命令为空串 |
-| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06；00022 加服务端内部命令 `ITEM_USE_REFUND`，ISS-275①） | |
+| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06；00022 加服务端内部命令 `ITEM_USE_REFUND`，ISS-275①；00036 加服务端内部命令 `STARTER_GRANT`，ISS-305①） | |
 | `request_hash` | `text NOT NULL` | 请求内容哈希：同一 `request_id` 内容不同回 `REQUEST_ID_REUSED` |
 | `status` | `text NOT NULL`，`CHECK IN ('SUCCESS','REJECTED','FAILED_FINAL')` | 只存最终结果。`FAILED_RETRYABLE` 只在未提交时返回、`UNKNOWN` 是调用方不知道，**两者都不落库**（约束挡住） |
 | `error_code` | `text NULL`，`CHECK ((status = 'SUCCESS') = (error_code IS NULL))` | `ErrorCode` 名 |
@@ -374,7 +377,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `amount` | `bigint NOT NULL`，`> 0`；装备恒为 1 | 堆叠数量；拆分合并守恒由事务保证并写 `item_events` |
 | `binding` | `CHECK IN ('UNBOUND','CHARACTER','ACCOUNT')` | |
 | `bound_owner_id` | `bigint NULL`，`(binding = 'UNBOUND') = (bound_owner_id IS NULL)` | 绑定对象（角色或账号 ID） |
-| `source_class` | `text NOT NULL`，`CHECK IN` 来源分类 12 值 | `06_data/03`§2 |
+| `source_class` | `text NOT NULL`，`CHECK IN` 来源分类 12 值，00036 起加 `STARTER`（临时出生装，ISS-305①） | `06_data/03`§2 |
 | `test_marked` | `boolean GENERATED ALWAYS AS (source_class IN ('GM','TEST')) STORED` | **测试标记**（P2-S06）：由来源分类推出，不能手改 |
 | `root_event_id` | `text NOT NULL`，非空 | 生成根事件（不变量 6） |
 | `replaces_item_id` | `bigint NULL REFERENCES items` | 替代实例指向原实例 |
@@ -486,7 +489,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 `event_id bigint PK`；`item_id REFERENCES items`；`event_type CHECK IN ('CREATED','MOVED','SPLIT','MERGED','MERGED_IN','BOUND','LOCKED','UNLOCKED','CONSUMED','DESTROYED')`；`from_location`、`to_location`（同 `items.location` 的 `CHECK`，`CREATED` 时 `from` 为空）；`from_container_id`、`to_container_id`、`from_slot`、`to_slot`、`from_ref_id`、`to_ref_id`；`amount_before`、`amount_after bigint`；`request_id text NOT NULL`；`root_event_id text NOT NULL`；`business_type`、`business_id text`；`config_hash text NOT NULL`；`created_at`。唯一 `(root_event_id, item_id, seq)`（`seq smallint`：同一根事件对同一实例的第几步）。只追加。
 
-落地（P2-B01，00015）与草案的差别：加 `CHECK ((event_type = 'CREATED') = (from_location IS NULL))`、数量非负、`request_id`/`root_event_id`/`config_hash` 非空、`seq > 0`，索引 `(item_id, event_id)`；同一迁移给 `items` 加终态守卫触发器 `items_terminal_frozen`（`location IN ('CONSUMED','DESTROYED')` 的行任何 `UPDATE` 都返回 23001，§3 不变量 2）。约束测试 `TestItemEventsLedgerAndTerminalGuard`；从 P1 库前向执行 `TestMigrationsForwardFromP1`。00023（ISS-277①）给 `event_type` 加 `MERGED_IN`（并入）：新产出的数量并入已有活堆叠、不新建实例时（归营符补偿退还），那一堆记一行，没有来源实例，前后位置都是这一堆所在的格，数量从原数到并入后，根事件是产出事件（`compensation:<原 request_id>`）；原语 `instance.MergeIn`，提交后发 BUSINESS 事件 `asset.instance.merged_in`（ISS-278，source_type 由调用方给，退还为 `COMPENSATION`）。00026（ISS-275① 补充）加列 `reason text NULL CHECK (reason <> '')`：账本行的原因码，取 `instance.Op.Reason`；目前只有归营符退还写（`RefundReason` 去掉前缀的短名 `DEATH`、`LEFT_MAP`、`CAMP_UNAVAILABLE`、`RELOCATE_FAILED`，CREATED 与 MERGED_IN 两条路径都写），其余行为 NULL；约束测试 `TestItemEventsReason`。事务内原语在 `server/internal/asset/instance`，它们读写的 `instance.Store` 由 `persist/itemdb` 在一个已开事务上实现（不开始、不提交）；对账查询 `itemdb.Store.Reconcile`（BASE-B01）。
+落地（P2-B01，00015）与草案的差别：加 `CHECK ((event_type = 'CREATED') = (from_location IS NULL))`、数量非负、`request_id`/`root_event_id`/`config_hash` 非空、`seq > 0`，索引 `(item_id, event_id)`；同一迁移给 `items` 加终态守卫触发器 `items_terminal_frozen`（`location IN ('CONSUMED','DESTROYED')` 的行任何 `UPDATE` 都返回 23001，§3 不变量 2）。约束测试 `TestItemEventsLedgerAndTerminalGuard`；从 P1 库前向执行 `TestMigrationsForwardFromP1`。00023（ISS-277①）给 `event_type` 加 `MERGED_IN`（并入）：新产出的数量并入已有活堆叠、不新建实例时（归营符补偿退还），那一堆记一行，没有来源实例，前后位置都是这一堆所在的格，数量从原数到并入后，根事件是产出事件（`compensation:<原 request_id>`）；原语 `instance.MergeIn`，提交后发 BUSINESS 事件 `asset.instance.merged_in`（ISS-278，source_type 由调用方给，退还为 `COMPENSATION`）。00026（ISS-275① 补充）加列 `reason text NULL CHECK (reason <> '')`：账本行的原因码，取 `instance.Op.Reason`；目前只有归营符退还写（`RefundReason` 去掉前缀的短名 `DEATH`、`LEFT_MAP`、`CAMP_UNAVAILABLE`、`RELOCATE_FAILED`，CREATED 与 MERGED_IN 两条路径都写），其余行为 NULL；约束测试 `TestItemEventsReason`。00036（ISS-305①）加部分索引 `item_events_starter_idx (business_id) WHERE business_type = 'STARTER_GRANT'`：临时出生装发放前按账本判断本角色是否已经发过（`business_id` = `starter:<character_id>:qr_e`，与 `request_id`、根事件相同），卖掉、分解后也不再补；约束测试 `TestStarterGrantSchema`。事务内原语在 `server/internal/asset/instance`，它们读写的 `instance.Store` 由 `persist/itemdb` 在一个已开事务上实现（不开始、不提交）；对账查询 `itemdb.Store.Reconcile`（BASE-B01）。
 
 #### 8.10.3 `ground_drops`（P2-B06）
 
@@ -583,9 +586,9 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 同一死亡事件一条结算 | `kill_settlements (death_event_id)` | 是（00013） |
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
 | 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 是（00028、00027） |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00037 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00038 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00039 |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00038 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00039 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00040 |
 | 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00035 |
 | 界碑只发现一次；同一请求只对应一个界碑 | `landmark_discoveries` 主键、`(character_id, request_id)` | 是（00021） |
 | 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |

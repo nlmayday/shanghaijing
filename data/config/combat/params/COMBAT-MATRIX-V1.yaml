@@ -67,6 +67,14 @@ params:
   monster.raid_boss.util_bps: {type: _bps, value: 6500}
   monster.raid_boss.players: {type: _count, value: 4}
   monster.spread_bps: {type: _bps, value: 2000}
+  # 普通怪击杀时长目标（10§2.1 表“目标”列：普通近战 2–6 秒、普通远程 2–6 秒附近、普通重甲 2–7 秒），
+  # shj-sim ttk 的回归判定用（ISS-305①：出生武器在起始节点要落在区间内）。
+  ttk.normal_melee.min_ms: {type: _ms, value: 2000}
+  ttk.normal_melee.max_ms: {type: _ms, value: 6000}
+  ttk.normal_ranged.min_ms: {type: _ms, value: 2000}
+  ttk.normal_ranged.max_ms: {type: _ms, value: 6000}
+  ttk.normal_heavy.min_ms: {type: _ms, value: 2000}
+  ttk.normal_heavy.max_ms: {type: _ms, value: 7000}
   # 静态标准玩家（10§2.1：K/A≈5/6、每秒 1 次、暴击期望 1.025）。
   static_player.k_over_a_fp: {type: _fp, value: 8333}
   static_player.hits_per_second_fp: {type: _fp, value: 10000}
