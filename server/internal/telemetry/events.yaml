@@ -258,6 +258,62 @@ events:
       memory_mb: {kind: int, optional: true}
       thermal: {kind: string, optional: true}
       battery_pct: {kind: int, optional: true}
+  # 06_data/03 §9 确认弹窗与多步流程（P2-C 线 C03、C06、C08、C09、C10 发送）
+  - name: ui.confirm.decided
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      screen_id: {kind: string}
+      confirm_type: {kind: string}
+      # 风险项编号，逗号分隔；没有风险项为空串
+      risk_items: {kind: string}
+      cost: {kind: int, optional: true}
+      accepted: {kind: bool}
+      cancel_reason: {kind: string, optional: true}
+  - name: ui.flow.progressed
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      flow_id: {kind: string}
+      step: {kind: string}
+      elapsed_ms: {kind: int}
+      exit_reason: {kind: string, optional: true}
+      resume: {kind: bool}
+
+  # ---- 客户端：物品详情、导航与对白（06_data/03 §5、§7）----
+  - name: asset.instance.inspected
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      instance_id: {kind: string}
+      entry_screen: {kind: string}
+  - name: navigation.route.result
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      target: {kind: string}
+      result: {kind: string}
+      recalc_count: {kind: int}
+      deviation_s: {kind: float}
+  - name: dialogue.line.presented
+    type: TELEMETRY
+    schema_version: 1
+    producer: client
+    subject: account
+    fields:
+      line_key: {kind: string}
+      speaker: {kind: string}
+      locale: {kind: string}
+      voice_state: {kind: string}
+      skip: {kind: bool}
 
   # ---- 安全（06_data/03 §11）----
   - name: security.movement.rejected
