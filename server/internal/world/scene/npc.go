@@ -173,19 +173,32 @@ func (s *Scene) npcPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorCod
 	if !inMap || id == 0 || !isNPC || !there {
 		return codeOutOfRange
 	}
-	return s.commandService(e, n, st, need)
+	svc, named := commandServiceID(ac)
+	return s.commandService(e, n, st, need, func(sv npc.Service) bool { return !named || sv.ID == svc })
+}
+
+// commandServiceID is the service an asset command names itself (named
+// false when it names none): a purchase names its shop (P2-B10 他方请求①),
+// which must be one of the NPC's own SHOP services — the asset kernel
+// cannot see the world, so a shop_id of another NPC would otherwise buy
+// remotely. An empty shop_id names no service and matches none.
+func commandServiceID(ac *pb.AssetCommand) (id string, named bool) {
+	if b, ok := ac.GetBody().(*pb.AssetCommand_ShopBuy); ok {
+		return b.ShopBuy.GetShopId(), true
+	}
+	return "", false
 }
 
 // commandService checks an asset command against the stand's services of
-// type need (总指挥 2026-12-08): one within its distance whose state
+// type need that match (commandServiceID) (总指挥 2026-12-08): one within its distance whose state
 // requirements e meets lets the command through; services in reach that
 // all hold it back answer the first one's state code; none in reach is
 // WORLD_NPC_OUT_OF_RANGE. NO_OPEN_ASSET_TRANSACTION applies to opening a
 // service only: commands queue behind each other by their pending marks.
-func (s *Scene) commandService(e, n *entity.Entity, st npc.Stand, need npc.ServiceType) pb.ErrorCode {
+func (s *Scene) commandService(e, n *entity.Entity, st npc.Stand, need npc.ServiceType, match func(npc.Service) bool) pb.ErrorCode {
 	code := codeOutOfRange
 	for _, sv := range st.Services {
-		if sv.Type != need || !within(e.Move.Pos(), n.Move.Pos(), sv.Distance) {
+		if sv.Type != need || !match(sv) || !within(e.Move.Pos(), n.Move.Pos(), sv.Distance) {
 			continue
 		}
 		c := s.unmetExcept(e, sv.Requires, npc.NoOpenAssetTransaction)

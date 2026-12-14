@@ -344,6 +344,44 @@ func TestAssetCommandsMeetTheServicesStateRequirements(t *testing.T) {
 	}
 }
 
+// P2-B10 他方请求①：SHOP_BUY 的 shop_id 必须是 npc_entity_id 那名 NPC 在距离内的某个 SHOP 服务；站在
+// 本店商人旁提交别家商店的 shop_id（远程购买）按 1060 拒绝、不打待处理标记；本店的 shop_id 照常提交。
+// 撤销（ShopBuyUndo）不带 shop_id，只查 SHOP 服务与距离。
+func TestShopBuyNeedsTheNPCsOwnShop(t *testing.T) {
+	r := newNPCRig(t, geom.Pt{X: 24_000, Y: 25_000}) // 2 m from the merchant
+	r.tick()
+	merchant := r.npcIDs["npc_fx_merchant"]
+	for _, other := range []string{"svc_kunlun_shop", "svc_fx_buyback", "svc_fx_transport", ""} {
+		env := shopBuyCmd("other-"+other, other, merchant)
+		r.tick(env)
+		req := r.k.last()
+		if req.RequestID != env.GetRequestId() || req.Refused != pb.ErrorCode_ERROR_CODE_WORLD_NPC_OUT_OF_RANGE {
+			t.Errorf("shop_id %q at the merchant: kernel got %+v", other, req)
+		}
+		if r.gate.PendingCount(9) != 0 {
+			t.Fatalf("shop_id %q: marked pending", other)
+		}
+	}
+	r.tick(shopBuyCmd("own", "svc_fx_shop", merchant))
+	if req := r.k.last(); req.RequestID != "own" || req.Refused != 0 || r.gate.PendingCount(9) != 1 {
+		t.Fatalf("own shop: %+v pending %d", req, r.gate.PendingCount(9))
+	}
+	undo := &pb.Envelope{RequestId: "undo", Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: "undo",
+		Operation: pb.AssetOperation_ASSET_OPERATION_SHOP_BUY_UNDO,
+		Body:      &pb.AssetCommand_ShopBuyUndo{ShopBuyUndo: &pb.ShopBuyUndo{NpcEntityId: uint64(merchant)}}}}}
+	r.tick(undo)
+	if req := r.k.last(); req.RequestID != "undo" || req.Refused != 0 {
+		t.Fatalf("undo at the merchant: %+v", req)
+	}
+}
+
+func shopBuyCmd(req, shopID string, npcID entity.ID) *pb.Envelope {
+	return &pb.Envelope{RequestId: req, Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: req,
+		Operation: pb.AssetOperation_ASSET_OPERATION_SHOP_BUY,
+		Body: &pb.AssetCommand_ShopBuy{ShopBuy: &pb.ShopBuy{ShopId: shopID, OfferId: "o", Quantity: 1,
+			NpcEntityId: uint64(npcID)}}}}}
+}
+
 func teleportCmd(req string, npcID entity.ID) *pb.Envelope {
 	return &pb.Envelope{RequestId: req, Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: req,
 		Operation: pb.AssetOperation_ASSET_OPERATION_TELEPORT,
