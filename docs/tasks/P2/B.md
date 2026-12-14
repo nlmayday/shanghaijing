@@ -258,23 +258,29 @@
     - 阶未开放与商品不在该店仍同回 `SHOP_OFFER_NOT_FOUND`；web 文案改为“该商品暂不可购买……”。
   - 完成标准：NS-01、NS-02 的价格部分、NS-07、NS-12 通过
 
-- [ ] **P2-B11 NPC 出售与 24 小时回购**（M；依赖 P2-B10）
+- [x] **P2-B11 NPC 出售与 24 小时回购**（M；依赖 P2-B10）
   - 依据：`02_requirements/24`§7、§8.2；`05_technology/02`§8；`02_requirements/00`§3 表下说明；`06_data/03`§6 的 `npc.store.sale.completed`、`npc.store.buyback.completed`；FR-NPC-001、FR-ASSET-001
   - 测试先行：
-    - [ ] 出售一件基础散件：实例转入回购托管位置，灵石入账；金额按出售公式（期望值调 `rules/econ`）
-    - [ ] 出售入账只结清该实例生成时计提的负债，不记系统新增
-    - [ ] 24 小时内回购：扣回购价，恢复同一实例 ID、来源、绑定、词条和历史（NS-08）
-    - [ ] 背包满或余额不足时回购失败且不扣款，回购项保持有效（NS-09）
-    - [ ] 出售响应超时后重试、回购响应超时后重试：同一实例，不复制、不双扣（TX-009）
-    - [ ] 同一出售事务重试只产生一条回购记录
-    - [ ] 状态只走 `SOLD_TO_NPC → BUYBACK_AVAILABLE → BOUGHT_BACK | EXPIRED_SALVAGED`；到期后才销毁
-    - [ ] 回购列表满 30 项时再出售：必须先提示，不静默清除最旧项
-    - [ ] 不收购：锁定物、购买即绑定的商品（卖回价为 0）、任务物、带测试标记的实例；教学装出售价值为 0
-    - [ ] 批量出售：宝品以上、极品资质、已锁定的不能进入批量，服务端也校验
+    - [x] 出售一件基础散件：实例转入回购托管位置，灵石入账；金额按出售公式（期望值调 `rules/econ`）
+    - [x] 出售入账只结清该实例生成时计提的负债，不记系统新增
+    - [x] 24 小时内回购：扣回购价，恢复同一实例 ID、来源、绑定、词条和历史（NS-08）
+    - [x] 背包满或余额不足时回购失败且不扣款，回购项保持有效（NS-09）
+    - [x] 出售响应超时后重试、回购响应超时后重试：同一实例，不复制、不双扣（TX-009）
+    - [x] 同一出售事务重试只产生一条回购记录
+    - [x] 状态只走 `SOLD_TO_NPC → BUYBACK_AVAILABLE → BOUGHT_BACK | EXPIRED_SALVAGED`；到期后才销毁
+    - [x] 回购列表满 30 项时再出售：必须先提示，不静默清除最旧项
+    - [x] 不收购：锁定物、购买即绑定的商品（卖回价为 0）、任务物、带测试标记的实例；教学装出售价值为 0
+    - [x] 批量出售：宝品以上、极品资质、已锁定的不能进入批量，服务端也校验
   - 实现：
-    - [ ] 迁移：回购条目（到期时间戳）
-    - [ ] `domain/shop`：出售、批量出售、回购、到期清理任务
-    - [ ] 发 `npc.store.sale.completed`、`npc.store.buyback.completed`
+    - [x] 迁移：回购条目（到期时间戳）
+    - [x] `domain/shop`：出售、批量出售、回购、到期清理任务
+    - [x] 发 `npc.store.sale.completed`、`npc.store.buyback.completed`
+  - 合入说明（89a7328b）：
+    - 迁移 00035 `buyback_entries`（`character_skill_loadouts` 草案顺延为 00036；与草案差别见 `persist/README.md` §8.10.10）。实例在 `NPC_BUYBACK_ESCROW`、`location_ref_id` 为条目 ID；`expires_at` 为出售提交时刻 + 配置时长的绝对时刻。
+    - `SHOP_SELL`：只收本角色背包里的装备实例。出售所得 = 生成时计提的 `vendor_liability`（`rules/econ.SaleProceeds`，教学装为 0），入账 `business_type SHOP_SELL`、来源沿用实例自身来源分类（待确认），事件带 `liability_settled`。拒绝：锁定 `ASSET_ITEM_LOCKED`，解锁冷却内 `ASSET_UNLOCK_COOLDOWN`，其他不收 `SHOP_NOT_SELLABLE`，`expected_total` 不符 `SHOP_PRICE_CHANGED`。堆叠（含购买所得的绑定商品）、套装、唯一、测试标记、任务物不收。批量（多于一件）时 `ACCOUNT-INVENTORY-RULES-V1` 的 `sell.batch_protected_quality_ids`（bao、xian、shen）、`sell.batch_protected_aptitude_band_ids`（superb、natural_limit）及已强化、已重铸件不能进批量。
+    - 回购上限：按 DEC-2026-155 先进先出挤掉最早条目（`EXPIRED_SALVAGED`/`EVICTED`，实例销毁）；“先提示”由 `ShopSellPreview.evict_count` 与 `ShopView.buyback.near_full` 给客户端，结果带 `buyback_evicted`。
+    - `SHOP_BUYBACK`：冲正出售分录、原实例回到背包最低空位；拒绝 `SHOP_BUYBACK_EXPIRED`、`SHOP_PRICE_CHANGED`、`BAG_FULL`、`WALLET_INSUFFICIENT`，拒绝时条目保持有效。
+    - 到期：`shop.Expirer` 按 ASSET-TX-V1 清理节奏逐条单事务关闭（`EXPIRED_SALVAGED`/`EXPIRED`）再销毁，装配在 `cmd/shj-gameserver`。`ShopView.buyback`、`buyback_items` 由 Viewer 填，带每条的 `buyable`/`block_error_code`；`Viewer.SellPreview` 已备好，`ShopSellPreviewRequest` 的世界侧接线待 A 线。
   - 完成标准：NS-08、NS-09、TX-009 通过
 
 - [x] **P2-B12 界碑发现与区域传送收费**（S；依赖 P2-B02、P2-S04）
