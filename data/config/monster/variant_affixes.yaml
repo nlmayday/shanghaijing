@@ -1,0 +1,96 @@
+# 异种词缀（P2-D04；02_requirements/10§6；表结构与禁用对象码按 ISS-296 总指挥裁决，字段说明见 Schema）。
+# 稀有怪（m106、m206）出生时从合法池抽 1 个；抽取与“同屏精英相同视觉词缀不连续超过 2 个”的校验在刷新时做，
+# 随稀有怪刷新池实现（等 P2-D05），现在只有表和码。词缀不增加独立掉落次数。
+# 回响的“小范围”半径设计未给，radius_m 留空待设计；回响、裂地的目标上限 8 按 ISS-295⑥“圆形范围最多 8”：总指挥定，待设计复核。
+table: variant_affixes
+sources: [02_requirements/10§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-11-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D04
+rows:
+# 迅捷：移速+15%，普攻周期-10%；禁用团队首领。
+- id: swift
+  display_name_key: loc.monster.affix.swift.name
+  affix_id: swift
+  name_key: loc.monster.affix.swift.name
+  desc_key: loc.monster.affix.swift.desc
+  visual_tag: VISUAL_SWIFT
+  modifiers:
+  - {kind: STAT_RATIO, stat_id: MOVE_SPEED, value_bps: 1500}
+  - {kind: ATTACK_INTERVAL_RATIO, value_bps: -1000}
+  banned_targets: [team_boss]
+  extra_loot_rolls: 0
+# 坚壳：DEF+20%；禁用已有破盾阶段的首领。
+- id: hard_shell
+  display_name_key: loc.monster.affix.hard_shell.name
+  affix_id: hard_shell
+  name_key: loc.monster.affix.hard_shell.name
+  desc_key: loc.monster.affix.hard_shell.desc
+  visual_tag: VISUAL_HARD_SHELL
+  modifiers:
+  - {kind: STAT_RATIO, stat_id: DEF, value_bps: 2000}
+  banned_targets: [boss_with_shield_phase]
+  extra_loot_rolls: 0
+# 回响：每第 3 次普攻追加 50% 小范围伤害，预警 0.6 秒；禁用普通远程。
+- id: echo
+  display_name_key: loc.monster.affix.echo.name
+  affix_id: echo
+  name_key: loc.monster.affix.echo.name
+  desc_key: loc.monster.affix.echo.desc
+  visual_tag: VISUAL_ECHO
+  modifiers:
+  - kind: NTH_BASIC_EXTRA_HIT
+    every_n: 3
+    coefficient_fp: 5000
+    radius_m: null # 设计只写“小范围”，待设计给值
+    max_targets: 8 # 总指挥定，待设计复核（ISS-295⑥）
+    warning_ms: 600
+    telegraph_asset: fx_telegraph_circle
+  banned_targets: [normal_ranged]
+  extra_loot_rolls: 0
+# 吸灵：命中使目标治疗效果-10%持续 3 秒，不叠层；禁用新手节点 1。
+- id: siphon
+  display_name_key: loc.monster.affix.siphon.name
+  affix_id: siphon
+  name_key: loc.monster.affix.siphon.name
+  desc_key: loc.monster.affix.siphon.desc
+  visual_tag: VISUAL_SIPHON
+  modifiers:
+  - {kind: ON_HIT_STATUS, stat_id: HEAL_RECEIVED, value_bps: -1000, duration_ms: 3000, stackable: false}
+  banned_targets: [newbie_node_1]
+  extra_loot_rolls: 0
+# 裂地：死亡后 1 秒产生 100% 地裂，半径 2 米；禁用洞天撤离点附近。
+- id: rift
+  display_name_key: loc.monster.affix.rift.name
+  affix_id: rift
+  name_key: loc.monster.affix.rift.name
+  desc_key: loc.monster.affix.rift.desc
+  visual_tag: VISUAL_RIFT
+  modifiers:
+  - kind: ON_DEATH_AREA
+    delay_ms: 1000
+    coefficient_fp: 10000
+    radius_m: 2
+    max_targets: 8 # 总指挥定，待设计复核（ISS-295⑥）
+    telegraph_asset: fx_telegraph_circle
+  banned_targets: [cave_extraction_zone]
+  extra_loot_rolls: 0
+# 共生：10 米内同词缀单位各获得 10% 减伤，最多 20%；禁用单独首领。
+- id: symbiosis
+  display_name_key: loc.monster.affix.symbiosis.name
+  affix_id: symbiosis
+  name_key: loc.monster.affix.symbiosis.name
+  desc_key: loc.monster.affix.symbiosis.desc
+  visual_tag: VISUAL_SYMBIOSIS
+  modifiers:
+  - {kind: SAME_AFFIX_AURA, radius_m: 10, stat_id: DAMAGE_REDUCTION, per_unit_bps: 1000, cap_bps: 2000}
+  banned_targets: [solo_boss]
+  extra_loot_rolls: 0

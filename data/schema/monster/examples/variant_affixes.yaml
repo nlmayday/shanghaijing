@@ -1,0 +1,36 @@
+# 合法样例（P2-D04）：结构示范，取值不是正式数据。
+table: variant_affixes
+sources: [02_requirements/10§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - id: example_fast
+    display_name_key: loc.monster.affix.example_fast.name
+    affix_id: example_fast
+    name_key: loc.monster.affix.example_fast.name
+    desc_key: loc.monster.affix.example_fast.desc
+    visual_tag: VISUAL_EXAMPLE_FAST
+    modifiers:
+      - {kind: STAT_RATIO, stat_id: MOVE_SPEED, value_bps: 1000}
+      - {kind: ATTACK_INTERVAL_RATIO, value_bps: -500}
+    banned_targets: [team_boss]
+    extra_loot_rolls: 0
+  - id: example_burst
+    display_name_key: loc.monster.affix.example_burst.name
+    affix_id: example_burst
+    name_key: loc.monster.affix.example_burst.name
+    desc_key: loc.monster.affix.example_burst.desc
+    visual_tag: VISUAL_EXAMPLE_BURST
+    modifiers:
+      - {kind: ON_DEATH_AREA, delay_ms: 500, coefficient_fp: 5000, radius_m: 1.5, max_targets: 4, telegraph_asset: fx_telegraph_circle}
+    banned_targets: [cave_extraction_zone, solo_boss]
+    extra_loot_rolls: 0

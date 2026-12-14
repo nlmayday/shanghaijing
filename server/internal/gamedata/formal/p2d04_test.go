@@ -103,9 +103,11 @@ var p2d04Loot = map[string]struct{ profile, pool, ownership, contribution string
 	"REGION_BOSS":   {"region_boss", "region_boss", "CONTRIBUTION", "boss_contribution"},
 }
 
-// 10 §4: normal aggro 8 m / leash 20 m, elite 12 m / 30 m.
+// 10 §4: normal aggro 8 m / leash 20 m, elite 12 m / 30 m; rare and region
+// boss 12 m / 30 m as the elite (ISS-297, 总指挥 2026-12-14).
 var p2d04Aggro = map[string][2]int64{
 	"NORMAL_MELEE": {8, 20}, "NORMAL_RANGED": {8, 20}, "NORMAL_HEAVY": {8, 20}, "ELITE": {12, 30},
+	"RARE": {12, 30}, "REGION_BOSS": {12, 30},
 }
 
 // Every enabled template reads the profile of its rank, that profile the

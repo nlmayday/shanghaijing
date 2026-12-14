@@ -1,0 +1,95 @@
+# monster/variant_affixes：稀有（异种）怪的异种词缀（02_requirements/10§6；P2-D04）。
+# 06_data/04 没有本表；ISS-296 总指挥裁决（2026-12-14）：表结构由后端按 10§6 设计，禁用对象用下列机器码。
+# 稀有怪出生时从合法池抽 1 个词缀：合法池＝本表中 banned_targets 不命中该怪的行。
+# 刷新时校验（随稀有怪刷新池实现，等 P2-D05，现在没有运行时代码）：同屏精英相同 visual_tag 不连续超过 2 个（10§6）。
+# 词缀只改变战斗，不增加独立掉落次数（10§6 末段），extra_loot_rolls 恒为 0。
+#
+# 效果的数值形式（modifiers，每项按 kind 取字段）：
+#   STAT_RATIO             属性按万分比增减（stat_id、value_bps；+15% 录 1500）
+#   ATTACK_INTERVAL_RATIO  普攻周期按万分比增减（value_bps；-10% 录 -1000）
+#   NTH_BASIC_EXTRA_HIT    每第 every_n 次普攻追加一次范围伤害（coefficient_fp 为攻击系数，radius_m、max_targets、warning_ms 预警时长、telegraph_asset）
+#   ON_HIT_STATUS          命中给目标加属性减益（stat_id、value_bps、duration_ms、stackable）
+#   ON_DEATH_AREA          死亡后 delay_ms 产生一次范围伤害（coefficient_fp、radius_m、max_targets、telegraph_asset）
+#   SAME_AFFIX_AURA        radius_m 内每个同词缀单位给 stat_id 加 per_unit_bps，合计不超过 cap_bps
+# 禁用对象码（banned_targets）：
+#   team_boss 团队首领；boss_with_shield_phase 已有破盾阶段的首领；normal_ranged 普通远程；
+#   newbie_node_1 新手节点 1；cave_extraction_zone 洞天撤离点附近；solo_boss 单独首领。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/10§6]
+x-primary: affix_id
+required: [affix_id, name_key, desc_key, visual_tag, modifiers, banned_targets, extra_loot_rolls]
+properties:
+  affix_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  name_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  # 视觉词缀标记：同屏精英相同标记不连续超过 2 个（刷新时校验，等 P2-D05）。
+  visual_tag: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  modifiers:
+    type: array
+    minItems: 1
+    items:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind, stat_id, value_bps]
+          properties:
+            kind: {const: STAT_RATIO}
+            stat_id: {enum: [MOVE_SPEED, DEF]}
+            value_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_signed}
+        - type: object
+          additionalProperties: false
+          required: [kind, value_bps]
+          properties:
+            kind: {const: ATTACK_INTERVAL_RATIO}
+            value_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_signed}
+        - type: object
+          additionalProperties: false
+          required: [kind, every_n, coefficient_fp, radius_m, max_targets, warning_ms, telegraph_asset]
+          properties:
+            kind: {const: NTH_BASIC_EXTRA_HIT}
+            every_n: {type: integer, minimum: 2, x-unit: hits}
+            coefficient_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+            # 设计只写“小范围”时留空，待设计给值。
+            radius_m:
+              oneOf:
+                - {type: "null"}
+                - {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+            max_targets: {type: integer, minimum: 1}
+            warning_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+            telegraph_asset: {type: string, pattern: "^fx_telegraph_[a-z0-9_]+$"}
+        - type: object
+          additionalProperties: false
+          required: [kind, stat_id, value_bps, duration_ms, stackable]
+          properties:
+            kind: {const: ON_HIT_STATUS}
+            stat_id: {enum: [HEAL_RECEIVED]}
+            value_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_signed}
+            duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+            stackable: {type: boolean}
+        - type: object
+          additionalProperties: false
+          required: [kind, delay_ms, coefficient_fp, radius_m, max_targets, telegraph_asset]
+          properties:
+            kind: {const: ON_DEATH_AREA}
+            delay_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+            coefficient_fp: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 0}
+            radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+            max_targets: {type: integer, minimum: 1}
+            telegraph_asset: {type: string, pattern: "^fx_telegraph_[a-z0-9_]+$"}
+        - type: object
+          additionalProperties: false
+          required: [kind, radius_m, stat_id, per_unit_bps, cap_bps]
+          properties:
+            kind: {const: SAME_AFFIX_AURA}
+            radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+            stat_id: {enum: [DAMAGE_REDUCTION]}
+            per_unit_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+            cap_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  banned_targets:
+    type: array
+    uniqueItems: true
+    items: {enum: [team_boss, boss_with_shield_phase, normal_ranged, newbie_node_1, cave_extraction_zone, solo_boss]}
+  extra_loot_rolls: {const: 0}
+unevaluatedProperties: false

@@ -29,7 +29,9 @@ func TestSkillTelegraphMatchesGeometry(t *testing.T) {
 	for name, f := range map[string]*fixture{
 		"circle": telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, "fx_telegraph_circle"),
 		"sector": telegraphFixture(t, "SECTOR", m(6), nil, nil, int64(90), "fx_telegraph_sector"),
-		"line":   telegraphFixture(t, "LINE", nil, m(8), m(2), nil, "fx_telegraph_line"),
+		// The line warning draws the protocol's rectangle (ShapeKind RECT,
+		// rules/combat ShapeRect); LINE is no hit shape (P2-D04).
+		"line": telegraphFixture(t, "RECT", nil, m(8), m(2), nil, "fx_telegraph_line"),
 		// ISS-160: a single-target warning is the marker ring under the target,
 		// drawn at a fixed client radius, so it needs no radius field.
 		"single marker ring": telegraphFixture(t, "SINGLE", nil, nil, nil, nil, "fx_telegraph_circle"),
@@ -52,7 +54,8 @@ func TestSkillTelegraphRejected(t *testing.T) {
 		"sector cue on single":    {telegraphFixture(t, "SINGLE", nil, nil, nil, nil, "fx_telegraph_sector"), "SINGLE"},
 		"circle without radius":   {telegraphFixture(t, "CIRCLE", nil, nil, nil, nil, "fx_telegraph_circle"), "radius"},
 		"sector without angle":    {telegraphFixture(t, "SECTOR", m(6), nil, nil, nil, "fx_telegraph_sector"), "angle"},
-		"line without width":      {telegraphFixture(t, "LINE", nil, m(8), nil, nil, "fx_telegraph_line"), "width"},
+		"line without width":      {telegraphFixture(t, "RECT", nil, m(8), nil, nil, "fx_telegraph_line"), "width"},
+		"line cue on LINE shape":  {telegraphFixture(t, "LINE", nil, m(8), m(2), nil, "fx_telegraph_line"), "LINE"},
 		"unknown telegraph entry": {telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, "fx_telegraph_hexagon"), "fx_telegraph_hexagon"},
 	}
 	for name, c := range cases {

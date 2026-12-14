@@ -23,7 +23,9 @@ var telegraphShapes = map[string]struct {
 }{
 	"circle": {"CIRCLE", []string{"radius"}},
 	"sector": {"SECTOR", []string{"radius", "angle"}},
-	"line":   {"LINE", []string{"length", "width"}},
+	// The line warning draws the rectangle hit shape: RECT is the protocol's
+	// ShapeKind and rules/combat's ShapeRect (P2-D04, W02 tide, P01 charge).
+	"line": {"RECT", []string{"length", "width"}},
 }
 
 // legacyTelegraph is the old VFX_… spelling that P1-F03 replaces.

@@ -1771,6 +1771,68 @@ rows:
   duration_ms: 3000
   tick_interval_ms: 1000
   coefficient_fp: 1000
+# 精英与妖王技能效果（P2-D04，02_requirements/10§4、§5；ISS-295）。各怪物的技能行共用这些效果。
+# E01 扇形重击：命中眩晕 0.6 秒（10§4）。
+- id: e01_stun
+  display_name_key: loc.effect.e01_stun.name
+  effect_id: e01_stun
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: stun
+  duration_ms: 600
+  change_id: CHG-P2-D04
+# E02 毒域：每秒 35% 共 5 跳（10§4；ISS-295③ 落地后每秒一跳共 5 跳）。
+- id: e02_field
+  display_name_key: loc.effect.e02_field.name
+  effect_id: e02_field
+  effect_kind: DAMAGE
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 5000
+  tick_interval_ms: 1000
+  coefficient_fp: 3500
+  change_id: CHG-P2-D04
+# E02 域内减速 15%（10§4）：持续取毒域存续 5 跳×1 秒，离开区域即结束（slow 的 LEAVE_AREA）。
+- id: e02_slow
+  display_name_key: loc.effect.e02_slow.name
+  effect_id: e02_slow
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: slow
+  duration_ms: 5000
+  stat_id: MOVE_SPEED_BONUS
+  flat_value: -1500
+  change_id: CHG-P2-D04
+# W02 第二阶段 P01 扑袭“使攻击-10%持续3秒”（10§5）：ATK_AVG 比例 -10%。
+# 攻击降低属于哪种状态分类、能否驱散，05§7.0 状态字典没有对应项，status_id 暂空，待设计补（运行时尚未对怪物减益结算）。
+- id: w02_pounce_weaken
+  display_name_key: loc.effect.w02_pounce_weaken.name
+  effect_id: w02_pounce_weaken
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  duration_ms: 3000
+  stat_id: ATK_AVG
+  coefficient_fp: -1000
+  change_id: CHG-P2-D04
 # 归血散（P2-D03，02_requirements/24§3.1）：5 秒内恢复最大 HP 15%，每秒 3%（5 跳）。各阶药品共用，阶差折算（r_item÷r_角色）由代码按
 # item_templates.realm_tier 做，不在这里。药品治疗不暴击、不吸血、不触发（可 can_* 全 false，来自“药品恢复增幅受战斗公式上限”）。
 - id: potion_hp_regen
