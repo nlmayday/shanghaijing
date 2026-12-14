@@ -462,7 +462,7 @@ export default function WorldPage(): ReactElement {
           />
         </Suspense>
       ) : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} assets={assets} npc={npcFlow.windows} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

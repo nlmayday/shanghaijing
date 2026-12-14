@@ -10,6 +10,7 @@ import type { AssetCommandSpec } from "../../../state/asset/command";
 import { buttonStateOf, commandControl } from "../../../state/asset/control";
 import { teleportSpec, type TeleportStore } from "../../../state/asset/teleport";
 import type { AssetSnapshot } from "../../../state/asset/table";
+import type { UiTelemetry } from "../../../telemetry/ui-events";
 import type { Pos } from "../../../ui/Window";
 import type { MapCommand } from "./map-model";
 import { teleportRowsOf } from "./teleport-assets";
@@ -23,6 +24,8 @@ export interface ConnectedTeleportWindowProps {
   readonly inline?: boolean;
   readonly initial: Pos;
   readonly onClose: () => void;
+  /** 确认框的决定发 ui.confirm.decided（06_data/03 §9）。 */
+  readonly telemetry?: UiTelemetry | undefined;
 }
 
 const errorText = (code: ErrorCode): string => lookupCopy(errorCopyKey(code));
@@ -38,7 +41,7 @@ function commandOf(snapshot: AssetSnapshot, spec: AssetCommandSpec | null): MapC
   return { state: control.kind };
 }
 
-export function ConnectedTeleportWindow({ session, store, npcEntityId, inline, initial, onClose }: ConnectedTeleportWindowProps): ReactElement {
+export function ConnectedTeleportWindow({ session, store, npcEntityId, inline, initial, onClose, telemetry }: ConnectedTeleportWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [selected, setSelected] = useState<string | null>(null);
@@ -75,6 +78,19 @@ export function ConnectedTeleportWindow({ session, store, npcEntityId, inline, i
     setActive(null);
     setSelected(null);
   };
+  const onDecision = (decision: "confirm" | "cancel"): void => {
+    const row = rows.find((r) => r.destinationId === selected);
+    if (telemetry === undefined || row === undefined) return;
+    telemetry.emit({
+      name: "ui.confirm.decided",
+      screen_id: "UI-MAP-003",
+      confirm_type: "teleport",
+      risk_items: "",
+      cost: Number(row.cost),
+      accepted: decision === "confirm",
+      ...(decision === "cancel" ? { cancel_reason: "cancel" } : {}),
+    });
+  };
   const phase = state.view !== null ? "ready" : state.failed ? "error" : "loading";
   return (
     <TeleportWindow
@@ -87,7 +103,7 @@ export function ConnectedTeleportWindow({ session, store, npcEntityId, inline, i
       onPick={setSelected}
       onConfirm={onConfirm}
       onCancelConfirm={onCancelConfirm}
-      onDecision={() => undefined}
+      onDecision={onDecision}
       onRetry={() => store.request(npcEntityId)}
       onClose={onClose}
     />

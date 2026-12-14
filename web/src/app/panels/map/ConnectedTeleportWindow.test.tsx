@@ -15,6 +15,7 @@ import { createAssetSession } from "../../../state/asset";
 import { createTeleportStore } from "../../../state/asset/teleport";
 import { createFakeAssetNet, type FakeAssetNet } from "../../../state/asset/testing/fake-net";
 import { fullView, result, resultPayload, syncPayload } from "../../../state/asset/testing/fixtures";
+import { createBufferedTelemetry, type UiTelemetry } from "../../../telemetry/ui-events";
 import { ConnectedTeleportWindow } from "./ConnectedTeleportWindow";
 
 afterEach(cleanup);
@@ -28,14 +29,14 @@ const VIEW = create(TeleportDestinationsViewSchema, {
   ],
 });
 
-function mount(view: boolean = true): { net: FakeAssetNet; onClose: () => void } {
+function mount(view: boolean = true, telemetry?: UiTelemetry): { net: FakeAssetNet; onClose: () => void } {
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   session.start();
   net.deliver(syncPayload(fullView()), net.sentOf("assetViewRequest")[0]?.requestId);
   const store = createTeleportStore(net);
   const onClose = vi.fn();
-  render(<ConnectedTeleportWindow session={session} store={store} npcEntityId={NPC} inline initial={{ x: 0, y: 0 }} onClose={onClose} />);
+  render(<ConnectedTeleportWindow session={session} store={store} npcEntityId={NPC} inline initial={{ x: 0, y: 0 }} onClose={onClose} telemetry={telemetry} />);
   if (view) act(() => net.deliver({ case: "teleportDestinationsView", value: VIEW }, net.sentOf("teleportDestinationsRequest")[0]?.requestId));
   return { net, onClose };
 }
@@ -113,5 +114,18 @@ describe("区域传送接资产会话（P2-C10）", () => {
     pick("tp_cy");
     fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
     expect(commands(net)).toHaveLength(0);
+  });
+
+  it("确认框的决定发 ui.confirm.decided：确认带费用；取消带取消原因", () => {
+    const telemetry = createBufferedTelemetry();
+    mount(true, telemetry);
+    pick("tp_hs");
+    fireEvent.click(within(confirm()).getByRole("button", { name: /取消/u }));
+    pick("tp_hs");
+    fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
+    expect(telemetry.recent().filter((e) => e.name === "ui.confirm.decided")).toEqual([
+      { name: "ui.confirm.decided", screen_id: "UI-MAP-003", confirm_type: "teleport", risk_items: "", cost: 71, accepted: false, cancel_reason: "cancel" },
+      { name: "ui.confirm.decided", screen_id: "UI-MAP-003", confirm_type: "teleport", risk_items: "", cost: 71, accepted: true },
+    ]);
   });
 });

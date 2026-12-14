@@ -2,6 +2,7 @@
 // 每个 Connected 窗口单独懒加载成面板分包。仓库与商店只从 NPC 交互打开（P2-C14），命令带打开它的 NPC 的实体 ID；
 // 商店带商店 ID 与页签（出售走商店的出售页），区域传送带传送 NPC。背包“去仓库”只有仓库已从 NPC 打开时可用，否则禁用并说明去 NPC 处存取。
 // “去出售”同理要去商店 NPC，暂不响应。
+import type { UiTelemetry } from "../telemetry/ui-events";
 import { lazy, useState, type ReactElement } from "react";
 import type { WindowId } from "../app/panels/window-layout";
 import type { WarehouseKind } from "../app/panels/warehouse/warehouse-model";
@@ -21,6 +22,8 @@ export interface AssetWindowsProps {
   /** 从 NPC 打开的仓库与商店（P2-C14）。 */
   readonly npc: Pick<NpcWindows, "context" | "warehouseFromNpc">;
   readonly at: (id: WindowId) => { x: number; y: number };
+  /** 界面埋点（确认框决定等）。 */
+  readonly telemetry?: UiTelemetry | undefined;
 }
 
 /** 仓库窗口没有从 NPC 打开时（不应出现）命令带 0，由服务端判定为不在 NPC 处。 */
@@ -28,7 +31,7 @@ const NO_NPC = 0n;
 /** 出售要去 NPC 商店（从 NPC 菜单的“出售与回购”进），背包里的“去出售”暂不响应。 */
 const NO_SELL_ENTRY = (): void => undefined;
 
-export function AssetWindows({ state, assets, npc, at }: AssetWindowsProps): ReactElement {
+export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindowsProps): ReactElement {
   const { open, flags } = state;
   const [warehouseKind, setWarehouseKind] = useState<WarehouseKind>("character");
   const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport"): boolean => flags[id] && open.has(id);
@@ -78,7 +81,7 @@ export function AssetWindows({ state, assets, npc, at }: AssetWindowsProps): Rea
         />
       ) : null}
       {shows("teleport") && teleportNpc !== null ? (
-        <ConnectedTeleportWindow key={String(teleportNpc)} session={session} store={assets.teleport} npcEntityId={teleportNpc} initial={at("teleport")} onClose={() => state.close("teleport")} />
+        <ConnectedTeleportWindow key={String(teleportNpc)} session={session} store={assets.teleport} npcEntityId={teleportNpc} initial={at("teleport")} onClose={() => state.close("teleport")} telemetry={telemetry} />
       ) : null}
     </>
   );

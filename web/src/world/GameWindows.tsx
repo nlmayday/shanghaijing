@@ -1,6 +1,7 @@
 // 游戏页的系统窗口（P2-C10/C11 世界接线）：地图（M 键或点小地图）、设置（HUD 齿轮），
 // 以及资产窗口（背包 B、角色 C、仓库、商店；各自的开关在 asset-windows.json，关着时不挂载、快捷键不响应）。
 // 窗口各自懒加载成面板分包；窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），默认落点取 window-layout。
+import type { UiTelemetry } from "../telemetry/ui-events";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { panelForKey } from "../app/panels/panel-hotkeys";
 import type { HudMapShape } from "../app/panels/hud/hud-types";
@@ -79,11 +80,13 @@ export interface GameWindowsProps {
   readonly assets: WorldAssets | null;
   /** 从 NPC 打开的仓库与商店（P2-C14）。 */
   readonly npc: NpcWindows;
+  /** 界面埋点（确认框决定等）。 */
+  readonly telemetry?: UiTelemetry | undefined;
 }
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, device, accountLocal, assets, npc }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, device, accountLocal, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
@@ -91,7 +94,7 @@ export function GameWindows({ state, bake, shape, readSelf, device, accountLocal
       <Suspense fallback={null}>
         {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} initial={at("map")} onClose={() => state.close("map")} /> : null}
         {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
-        {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} /> : null}
+        {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>
     </div>
   );
