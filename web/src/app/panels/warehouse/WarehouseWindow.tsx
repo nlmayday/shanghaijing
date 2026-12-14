@@ -1,13 +1,14 @@
 // 仓库窗口外壳（P2 界面骨架，UI-WH-001 角色仓库、UI-WH-002 账号仓库，04_ux/02 §4.4、§3、§7；02_requirements/15 §7）。
 // 左为仓库格（品类与搜索筛选、整理），右为背包格；点背包物品报告“存入”，点仓库物品报告“取出”。
 // 只显示传进来的服务端视图，不在本地挪物品；存取命令与等待状态在 P2-C01 资产状态层落地后接入。
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tw } from "../../../i18n/warehouse";
-import { Button, Icon, ItemSlot, Tabs, TextField, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter } from "../bag/bag-model";
 import { WINDOW_SIZE } from "../window-layout";
 import { storeBlock, WAREHOUSE_SCREEN, type WarehouseClosedReason, type WarehouseItem, type WarehouseKind, type WarehouseView } from "./warehouse-model";
+import { useWholeRows } from "./grid-fit";
 import "./warehouse.css";
 
 const SIZE = WINDOW_SIZE.warehouse;
@@ -115,10 +116,9 @@ interface CapacityProps {
   readonly testId?: string;
   /** 下一次免费扩容只对角色仓库与背包有意义（账号仓库只有基础与付费扩展）。 */
   readonly showExpand: boolean;
-  readonly note?: string;
 }
 
-function Capacity({ capacity, testId, showExpand, note }: CapacityProps): ReactElement {
+function Capacity({ capacity, testId, showExpand }: CapacityProps): ReactElement {
   const node = capacity.nextFreeExpandNode;
   return (
     <div className="wh__capacity" data-testid={testId} data-full={isFull(capacity) ? true : undefined}>
@@ -131,7 +131,6 @@ function Capacity({ capacity, testId, showExpand, note }: CapacityProps): ReactE
         ))}
       </span>
       {showExpand && node !== undefined ? <span className="wh__expand">{node === null ? tw("loc.ui.wh.next_expand_none") : tw("loc.ui.wh.next_expand", { node: realmNodeLabel(node) })}</span> : null}
-      {note === undefined ? null : <span className="wh__cap-note">{note}</span>}
     </div>
   );
 }
@@ -151,10 +150,18 @@ function WarehouseSide({ kind, view, onTake, onSort, sortState }: WarehouseSideP
     <section className="wh__side" data-side="warehouse" aria-label={tw("loc.ui.wh.side.warehouse")}>
       <div className="wh__side-head">
         <h3 className="wh__side-title">{tw("loc.ui.wh.side.warehouse")}</h3>
+        <input
+          className="wh__search"
+          type="search"
+          aria-label={tw("loc.ui.wh.search")}
+          placeholder={tw("loc.ui.wh.search")}
+          title={tw("loc.ui.wh.search_hint")}
+          value={filter.search}
+          onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+        />
         <Button {...(sortState ?? { state: "idle" })} label={tw("loc.ui.wh.sort")} variant="secondary" onPress={onSort} />
       </div>
-      <Capacity capacity={view.capacity} testId="wh-capacity" showExpand={kind === "character"} note={tw("loc.ui.wh.no_achievement_capacity")} />
-      <TextField label={tw("loc.ui.wh.search")} hint={tw("loc.ui.wh.search_hint")} view="ready" value={filter.search} onChange={(search) => setFilter({ ...filter, search })} />
+      <Capacity capacity={view.capacity} testId="wh-capacity" showExpand={kind === "character"} />
       <Tabs view="ready" tabs={tabs} activeId={filter.category} onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}>
         {view.items.length === 0 ? (
           <p className="wh__note" data-testid="wh-first-empty">
@@ -244,13 +251,19 @@ interface SlotGridProps {
   readonly children: ReactElement[];
 }
 
+/** 格子区占满剩余高度、贴底，按整行定高（grid-fit.ts），左右两块底边对齐、最后一行不被切。 */
 function SlotGrid({ label, testId, blanks, children }: SlotGridProps): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const height = useWholeRows(box, grid);
   return (
-    <div className="wh__grid" role="group" aria-label={label} data-testid={testId}>
-      {children}
-      {Array.from({ length: blanks }, (_, i) => (
-        <ItemSlot key={`blank-${i}`} view="empty" />
-      ))}
+    <div className="wh__grid-box" ref={box}>
+      <div className="wh__grid" role="group" aria-label={label} data-testid={testId} ref={grid} style={height === null ? undefined : { height: `${height}px` }}>
+        {children}
+        {Array.from({ length: blanks }, (_, i) => (
+          <ItemSlot key={`blank-${i}`} view="empty" />
+        ))}
+      </div>
     </div>
   );
 }

@@ -38,9 +38,9 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
     expect(cap.textContent).toContain(tb("loc.ui.bag.source.base", { slots: 60 }));
     expect(cap.textContent).toContain(tb("loc.ui.bag.source.realm", { slots: 10 }));
     expect(screen.getByTestId("bag-next-expand").textContent).not.toBe("");
-    // 压成一行：“成就不提供背包容量”放进悬停提示，不占一行（总指挥 2026-12-02）。
-    expect(cap.textContent).not.toContain(tb("loc.ui.bag.no_achievement_capacity"));
-    expect(cap.title).toContain(tb("loc.ui.bag.no_achievement_capacity"));
+    // “成就不提供背包容量”是设计口径，玩家看不懂，正文与悬停提示都不显示（总指挥 2026-12-14）。
+    expect(cap.textContent).not.toContain("成就");
+    expect(cap.title).not.toContain("成就");
   });
 
   it("容量行放不下时省略：悬停提示里有整行全文（含下次扩容）与成就说明（总指挥 2026-12-08）", () => {

@@ -89,7 +89,8 @@ describe("仓库 UI-WH-001 / UI-WH-002 外壳（P2 界面骨架）", () => {
     expect(cap.textContent).toContain(tw("loc.ui.wh.capacity", { used: 2, total: 140 }));
     expect(cap.textContent).toContain(tw("loc.ui.wh.source.base", { slots: 120 }));
     expect(cap.textContent).toContain(tw("loc.ui.wh.source.realm", { slots: 20 }));
-    expect(cap.textContent).toContain(tw("loc.ui.wh.no_achievement_capacity"));
+    // “成就不提供仓库容量”是设计口径，玩家看不懂，不显示（总指挥 2026-12-14）。
+    expect(cap.textContent).not.toContain("成就");
   });
 
   it("点背包物品报告“存入”意图，点仓库物品报告“取出”意图；整理报告意图；物品位置不在本地改动", () => {

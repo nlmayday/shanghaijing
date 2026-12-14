@@ -17,7 +17,6 @@ export const zhCNBag = {
   "loc.ui.bag.staging.full": "背包已满：先腾出格子再领取，暂存的奖励不会丢失。",
   "loc.ui.bag.staging.source": "来自：{source}",
   "loc.ui.bag.staging.bound": "绑定",
-  "loc.ui.bag.no_achievement_capacity": "成就不提供背包容量",
   "loc.ui.bag.search": "搜索物品",
   "loc.ui.bag.search_hint": "输入物品名",
   "loc.ui.bag.category.all": "全部",

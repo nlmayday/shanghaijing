@@ -93,19 +93,23 @@
   color: var(--c-text);
 }
 
-.wh__cap-note {
-  flex-basis: 100%;
-  color: var(--c-text-disabled);
+/* 搜索框放在“仓库 [整理]”一行里（省一行高度给格子区），占标题与整理按钮之间的宽度。 */
+.wh__search {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  background: var(--grad-input);
+  color: var(--c-text);
+  font: inherit;
 }
 
-/* 搜索框的标签只留给读屏（提示文字已说明用途），省一行高度给格子区。 */
-.wh .ui-textfield__label {
-  position: absolute;
-  width: var(--border-hairline);
-  height: var(--border-hairline);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.wh__search:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus);
 }
 
 /* 角色仓库 / 账号仓库标签页包住整块内容：跟着窗口高度伸缩，格子区在里面滚动。 */
@@ -138,9 +142,19 @@
   color: var(--c-text-dim);
 }
 
+/* 格子区外盒占满剩余高度，格子区贴底；整行高度由 grid-fit.ts 量出后写在格子区上。 */
+.wh__grid-box {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
 .wh__grid {
   display: grid;
-  flex: 1;
+  flex: none;
+  max-height: 100%;
   grid-template-columns: repeat(6, var(--touch-min));
   grid-auto-rows: var(--touch-min);
   align-content: start;

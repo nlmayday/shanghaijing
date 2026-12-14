@@ -121,8 +121,8 @@ function Capacity({ capacity }: { readonly capacity: BagCapacity }): ReactElemen
   const used = tb("loc.ui.bag.capacity", { used: capacity.used, total: capacity.total });
   const sources = capacity.sources.map((s) => tb(`loc.ui.bag.source.${s.kind}`, { slots: s.slots })).join(tb("loc.ui.bag.source_plus"));
   const expand = node === undefined ? null : node === null ? tb("loc.ui.bag.next_expand_none") : tb("loc.ui.bag.next_expand", { node: realmNodeLabel(node) });
-  // 一行放不下时末尾省略，悬停提示给整行全文与成就说明（总指挥 2026-12-08）。
-  const title = [[used, sources, expand].filter((p) => p !== null && p !== "").join(" · "), tb("loc.ui.bag.no_achievement_capacity")].join("\n");
+  // 一行放不下时末尾省略，悬停提示给整行全文（总指挥 2026-12-08；“成就不提供容量”是设计口径，2026-12-14 去掉）。
+  const title = [used, sources, expand].filter((p) => p !== null && p !== "").join(" · ");
   return (
     <div className="bag__capacity" data-testid="bag-capacity" data-full={isFull(capacity) ? true : undefined} title={title}>
       <span className="bag__used">{tb("loc.ui.bag.capacity", { used: capacity.used, total: capacity.total })}</span>

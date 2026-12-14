@@ -30,10 +30,13 @@ describe("系统窗口样式", () => {
     expect(rule(win, ".ui-window[data-fixed-height] .ui-panel__body")).toMatch(/min-height:\s*0/u);
   });
 
-  it("仓库与背包两块格子区各自占满剩余高度、超出可滚动", () => {
+  it("仓库与背包两块格子区：外盒占满剩余高度、格子区贴底（整行高度由 grid-fit 定），超出可滚动", () => {
+    const box = rule(css("./warehouse/warehouse.css"), ".wh__grid-box");
+    expect(box).toMatch(/flex:\s*1/u);
+    expect(box).toMatch(/justify-content:\s*flex-end/u);
     const grid = rule(css("./warehouse/warehouse.css"), ".wh__grid");
     expect(grid).toMatch(/overflow-y:\s*auto/u);
-    expect(grid).toMatch(/flex:\s*1/u);
+    expect(grid).toMatch(/max-height:\s*100%/u);
     expect(grid).toMatch(/scrollbar-gutter:\s*stable/u);
   });
 
