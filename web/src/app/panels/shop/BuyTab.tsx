@@ -60,7 +60,7 @@ export function BuyTab(props: BuyTabProps): ReactElement {
       ) : (
         <div className="shop__columns">
           <OfferList view={view} selectedId={selectedId} onSelect={select} />
-          <OfferDetail offer={selected} nowMs={props.nowMs} quantity={quantity} confirming={target !== null} onQuantity={setQuantity} onBuy={(o, q) => setTarget({ offerId: o.offerId, version: o.version, quantity: q })} />
+          <OfferDetail offer={selected} holding={selected === null ? 0n : view.wallet[selected.currency]} nowMs={props.nowMs} quantity={quantity} confirming={target !== null} onQuantity={setQuantity} onBuy={(o, q) => setTarget({ offerId: o.offerId, version: o.version, quantity: q })} />
         </div>
       )}
       {confirming === null || target === null ? null : (
@@ -135,13 +135,15 @@ function OfferText({ offer, holding }: { readonly offer: ShopOffer; readonly hol
 interface DetailProps {
   readonly offer: ShopOffer | null;
   readonly nowMs: number;
+  /** 所选商品货币的持有量：钱不够买一件时单价标红，与左侧列表一致。 */
+  readonly holding: bigint;
   readonly quantity: number;
   readonly confirming: boolean;
   readonly onQuantity: (n: number) => void;
   readonly onBuy: (offer: ShopOffer, quantity: number) => void;
 }
 
-function OfferDetail({ offer, nowMs, quantity, confirming, onQuantity, onBuy }: DetailProps): ReactElement {
+function OfferDetail({ offer, holding, nowMs, quantity, confirming, onQuantity, onBuy }: DetailProps): ReactElement {
   if (offer === null) {
     return (
       <section className="shop__detail" data-testid="shop-detail">
@@ -162,7 +164,12 @@ function OfferDetail({ offer, nowMs, quantity, confirming, onQuantity, onBuy }: 
           {offer.name}
         </span>
       </div>
-      <p className="shop__fact">{tsp("loc.ui.shop.unit_price", { price: money(offer.currency, offer.price) })}</p>
+      <p className="shop__fact">
+        {tsp("loc.ui.shop.unit_price")}{" "}
+        <span className="shop-row__price" data-short={holding < offer.price ? true : undefined}>
+          {money(offer.currency, offer.price)}
+        </span>
+      </p>
       <p className="shop__fact shop-row__dim">
         {offer.bound ? tsp("loc.ui.shop.bound") : tsp("loc.ui.shop.unbound")} · {tsp(`loc.ui.shop.dest.${offer.destination}`)}
       </p>

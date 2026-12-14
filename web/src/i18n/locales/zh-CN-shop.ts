@@ -39,7 +39,7 @@ export const zhCNShop = {
   "loc.ui.shop.list.buy": "商品列表",
   "loc.ui.shop.pick_hint": "从左边选一件商品，查看详情并购买。",
   "loc.ui.shop.quantity": "购买数量",
-  "loc.ui.shop.unit_price": "单价 {price}",
+  "loc.ui.shop.unit_price": "单价",
   "loc.ui.shop.buy": "购买",
   "loc.ui.shop.confirm.title": "确认购买",
   "loc.ui.shop.confirm.ok": "确认购买",

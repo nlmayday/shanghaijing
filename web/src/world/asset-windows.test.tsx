@@ -21,10 +21,10 @@ const press = (code: string): void => {
 afterEach(cleanup);
 
 describe("开关配置", () => {
-  // 总指挥 2026-12-08：背包与角色装备打开；2026-12-14 仓库（B08）实机审过打开；商店（B10）仍关。
-  it("提交的配置：背包、角色、仓库与传送打开，商店关闭", () => {
-    expect(ASSET_WINDOW_FLAGS).toEqual({ ...OFF, bag: true, character: true, warehouse: true, teleport: true });
-    expect(config.shop).toBe(false);
+  // 总指挥 2026-12-08：背包与角色装备打开；2026-12-14 仓库（B08）与商店（B10）实机审过打开。
+  it("提交的配置：五类窗口全部打开", () => {
+    expect(ASSET_WINDOW_FLAGS).toEqual(ON);
+    expect(config.shop).toBe(true);
   });
 
   it("快捷键只对已打开开关的窗口生效（地图一直有）", () => {

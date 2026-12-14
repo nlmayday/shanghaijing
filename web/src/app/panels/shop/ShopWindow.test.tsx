@@ -74,10 +74,15 @@ describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
     expect(row("hp").querySelectorAll(".shop-row__text > *")[1]?.textContent).toBe(lingshi(10));
   });
 
-  it("钱不够买一件时单价标红（data-short），够的不标", () => {
+  it("钱不够买一件时单价标红（data-short），够的不标；右侧详情的单价一致", () => {
     open({ buy: { ...BUY, wallet: { lingshi: 15n } } });
     expect(row("hp").querySelector(".shop-row__price")?.getAttribute("data-short")).toBeNull();
     expect(row("ref").querySelector(".shop-row__price")?.getAttribute("data-short")).toBe("true");
+    const detailPrice = (): Element | null => screen.getByTestId("shop-detail").querySelector(".shop-row__price");
+    fireEvent.click(row("hp"));
+    expect(detailPrice()?.getAttribute("data-short")).toBeNull();
+    fireEvent.click(row("ref"));
+    expect(detailPrice()?.getAttribute("data-short")).toBe("true");
   });
 
   it("右侧详情：绑定与去向、限购全称与重置时间", () => {
