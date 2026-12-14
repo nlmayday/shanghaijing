@@ -107,6 +107,18 @@ describe("背包物品操作接资产命令（P2-C03）", () => {
     expect(containerEntries(session.get().assets, ContainerKind.BAG).some((e) => e.itemId === "eq-1")).toBe(true);
   });
 
+  it("实例没有 slot_id 时也发穿戴，部位留空由服务端放进该部位（B07 合同）", () => {
+    const net = createFakeAssetNet();
+    const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
+    session.start();
+    render(<ConnectedBagWindow session={session} catalog={CATALOG} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} onGoWarehouse={vi.fn()} onGoSell={vi.fn()} />);
+    const noSlot = sync({ full: true, configHash: "cfg-1", containers: [container(ContainerKind.BAG, "bag", 6, ["eq-2"], 5n)], items: [instance("eq-2", { nameKey: "cfg.item.blade", version: 3n })] });
+    act(() => net.deliver(syncPayload(noSlot), net.sentOf("assetViewRequest")[0]?.requestId));
+    fireEvent.doubleClick(slot("名:cfg.item.blade"));
+    expect(commands(net)[0]?.operation).toBe(AssetOperation.ITEM_EQUIP);
+    expect(commands(net)[0]?.body.value).toMatchObject({ instanceId: "eq-2", equipSlot: "" });
+  });
+
   it("锁定、解锁装备；丢弃整堆发 0，带版本", () => {
     const { net } = setup();
     rightClick("名:cfg.item.sword");

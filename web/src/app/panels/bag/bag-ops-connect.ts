@@ -89,8 +89,8 @@ export function useBagOps(session: AssetSession): BagOps {
     },
     onUse: (id) => send((r) => consumeSpec(r, 0n), id),
     onEquip: (id) => {
+      // 部位取实例的 slot_id；没有时留空，由服务端放进该装备的部位（B07 合同）。
       const slot = session.get().assets.items.get(id)?.slotId ?? "";
-      if (slot === "") return;
       send((r) => equipSpec(r.itemId, slot, r.version), id);
     },
     onLock: (id) => send(lockSpec, id),
