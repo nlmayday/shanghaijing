@@ -32,6 +32,9 @@ func (r Resolver) Param(ref string) (gamedata.Param, error) {
 	return ps.Params[m[2]], nil
 }
 
+// Metres resolves a _m parameter to millimetres (data/README.md §5).
+func (r Resolver) Metres(ref string) (int64, error) { return r.metres(ref) }
+
 // Millis resolves a duration parameter of any duration suffix to
 // milliseconds.
 func (r Resolver) Millis(ref string) (int64, error) {

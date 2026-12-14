@@ -1,0 +1,21 @@
+# 地面掉落“高价值”判定（P2-A13；ISS-286，总指挥 2026-12-10 裁决；02_requirements/15§6.4 的“高价值归属物”）。
+# 初始规则：宝品及以上装备、所有兽魂、套装件、唯一件为高价值，其余不算。命中任一行即高价值；
+# 只影响客户端显示与到期前 30 秒强提示（LOOT-GROUND-V1），不改到期时间。结构见 data/schema/loot/high_value_rules.schema.yaml。
+table: high_value_rules
+sources: [02_requirements/15§6.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-14T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-A13
+rows:
+  - {id: hv_equipment_bao_up, display_name_key: loc.loot.high_value.equipment_bao_up, drop_kind: EQUIPMENT, min_quality_id: bao}
+  - {id: hv_soul_all, display_name_key: loc.loot.high_value.soul_all, drop_kind: SOUL}
+  - {id: hv_set_piece, display_name_key: loc.loot.high_value.set_piece, drop_kind: EQUIPMENT, set_piece: true}
+  - {id: hv_unique_piece, display_name_key: loc.loot.high_value.unique_piece, drop_kind: EQUIPMENT, unique_piece: true}

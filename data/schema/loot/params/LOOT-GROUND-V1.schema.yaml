@@ -1,0 +1,19 @@
+# LOOT-GROUND-V1：地面掉落与拾取参数（P2-A13；02_requirements/15§6.4、10§12）。世界运行时直接读取。
+# 单位按后缀：_m 世界米（0.5 的倍数，加载时换成整数毫米）；_ms 毫秒整数。直接取用，不经公式，无结算取整。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [02_requirements/15§6.4, 02_requirements/10§12]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [ground.pickup_range_m, ground.high_value_warning_lead_ms]
+    properties:
+      # 拾取距离（ISS-287：设计无数值，总指挥定初值 3 米）：服务端判定，随世界快照下发客户端。
+      ground.pickup_range_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 高价值掉落到期前强提示的提前量（15§6.4，ISS-286）。
+      ground.high_value_warning_lead_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}

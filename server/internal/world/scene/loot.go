@@ -76,6 +76,7 @@ func (s *Scene) lootStep(t zone.Tick) {
 		s.lootLog(slog.LevelError, "kill settlement not planned", slog.Any("error", err))
 	}
 	for _, p := range plans {
+		s.groundPlanned(p)
 		if s.cfg.SettleKill == nil {
 			s.KillSettled(t, p.DeathEvent, lootplan.SettleResult{},
 				port.Errorf(pb.ErrorCode_ERROR_CODE_UNAVAILABLE, "kill settlement not wired"))
@@ -106,8 +107,10 @@ func (s *Scene) KillSettled(t zone.Tick, death lootplan.DeathEventID, res lootpl
 	if !st.Committed() {
 		s.lootLog(slog.LevelWarn, "kill settlement refused; drops cancelled", slog.String("death_event_id", death.String()),
 			slog.String("code", st.Refused.Code.String()))
+		s.groundCancelled(st.Plan)
 		return
 	}
+	s.groundSettled(t, st)
 	for _, ev := range loot.RollEvents(st, t.Seq, int64(t.At)) {
 		_ = s.cfg.Telemetry.Emit(ev)
 	}

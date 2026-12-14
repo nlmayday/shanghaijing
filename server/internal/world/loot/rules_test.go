@@ -28,7 +28,7 @@ func TestRulesFromRepositoryConfig(t *testing.T) {
 	if _, ok := r.Profiles[gamedata.EmptyLootProfileID]; ok {
 		t.Error("the empty P1 placeholder profile must not be a loot profile")
 	}
-	if r.GroundTTL != (GroundTTL{EquipmentMs: 120000, MaterialMs: 60000}) {
+	if r.GroundTTL != (GroundTTL{EquipmentMs: 120000, MaterialMs: 60000, ConsumableMs: 60000, QuestItemMs: 60000}) {
 		t.Errorf("ground TTL = %+v", r.GroundTTL)
 	}
 	if r.Currency != "spirit_stone" || r.ConfigHash == "" {

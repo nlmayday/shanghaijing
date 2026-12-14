@@ -91,6 +91,10 @@ type Deps struct {
 	// death event, drop, item and generation event IDs from (CONTRACT.md
 	// §1). nil runs no kill settlement.
 	LootIDs loot.IDSource
+	// Ground is the B line's ground drop transactions (P2-B06): pickups,
+	// expiries and the live drops a starting loop restores (P2-A13). nil
+	// uses loot.Unavailable (pickups refused UNAVAILABLE, nothing restored).
+	Ground port.GroundLoot
 }
 
 // instance is one running map loop and its scene.
@@ -218,6 +222,8 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 		out.lootIDs = s.deps.LootIDs
 		out.settleKill = func(p lootplan.Plan) { go s.settleKill(in, p) }
 	}
+	out.pickup = func(q scene.PickupRequest) { go s.pickup(in, q) }
+	out.expireDrop = func(q lootplan.ExpireRequest) { go s.expireDrop(in, q) }
 	if s.deps.Waystones != nil {
 		out.discover = func(d scene.DiscoverRequest) { go s.activate(in, d) }
 	}
@@ -267,6 +273,10 @@ type sceneOutputs struct {
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource
 	settleKill func(lootplan.Plan)
+	// pickup and expireDrop commit ground drop pickups and expiries outside
+	// the loop (P2-A13).
+	pickup     func(scene.PickupRequest)
+	expireDrop func(lootplan.ExpireRequest)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx
@@ -302,6 +312,9 @@ func (s *Service) startLoop(in *instance) {
 		defer s.loopsWG.Done()
 		_ = in.z.RunTicker(ctx)
 	}()
+	if in.rng == nil {
+		go s.restoreDrops(in) // P2-A13: the map instance's live drops come back
+	}
 }
 
 // runSavers drains exported snapshots into the store until ctx ends.

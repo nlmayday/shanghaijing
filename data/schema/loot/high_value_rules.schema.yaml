@@ -1,0 +1,16 @@
+# loot/high_value_rules：地面掉落“高价值”判定规则（P2-A13；ISS-286 总指挥 2026-12-10 裁决；02_requirements/15§6.4）。
+# 一行是一条规则：掉落种类等于 drop_kind，且行里写出的其余条件全部满足，就算命中；命中任一行即高价值（GroundDrop.high_value）。
+# 只影响客户端显示与到期前强提示（提前量见 LOOT-GROUND-V1），不改到期时间。
+#   min_quality_id：装备品阶不低于该品阶（按 item/qualities.order 比较）；
+#   set_piece：装备是套装件（带 set_id）；unique_piece：装备是唯一件（带 unique_id）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/15§6.4]
+required: [drop_kind]
+properties:
+  drop_kind: {enum: [EQUIPMENT, SOUL, MATERIAL, CONSUMABLE, QUEST_ITEM]}
+  min_quality_id: {$ref: ../_common/types.schema.yaml#/$defs/quality_id}
+  set_piece: {const: true}
+  unique_piece: {const: true}
+unevaluatedProperties: false

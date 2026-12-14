@@ -49,6 +49,9 @@ type Profile struct {
 type GroundTTL struct {
 	EquipmentMs int64
 	MaterialMs  int64
+	// ConsumableMs and QuestItemMs: ISS-294, as materials for now.
+	ConsumableMs int64
+	QuestItemMs  int64
 }
 
 // Rules are the bound configuration of the kill settlement planner.
@@ -64,6 +67,14 @@ type Rules struct {
 	Monsters  map[string]string
 	GroundTTL GroundTTL
 	Currency  string
+	// HighValueRules (loot/high_value_rules, ISS-286) with the quality
+	// orders they compare against (item/qualities.order).
+	HighValueRules []HighValueRule
+	QualityOrder   map[string]int64
+	// Names are the templates' display name keys; Categories the item
+	// templates' categories (ground lifetime and drop kind of stacks).
+	Names      map[string]string
+	Categories map[string]string
 }
 
 // ProfileOf returns the loot profile of a monster template.
@@ -98,6 +109,11 @@ func RulesFrom(src bind.Source) (Rules, error) {
 	if err := currencyExists(src, r.Currency); err != nil {
 		return Rules{}, err
 	}
+	r.QualityOrder = qualityOrders(src)
+	if r.HighValueRules, err = highValueFrom(src, r.QualityOrder); err != nil {
+		return Rules{}, err
+	}
+	r.Names, r.Categories = templateFacts(src)
 	return r, nil
 }
 
@@ -173,6 +189,12 @@ func groundTTLFrom(src bind.Source, res bind.Resolver) (GroundTTL, error) {
 			return GroundTTL{}, fmt.Errorf("%w: ground TTL: %v", ErrConfig, err)
 		}
 		if ttl.MaterialMs, err = positive(res, refs, ttlMaterial); err != nil {
+			return GroundTTL{}, fmt.Errorf("%w: ground TTL: %v", ErrConfig, err)
+		}
+		if ttl.ConsumableMs, err = positive(res, refs, ttlConsumable); err != nil {
+			return GroundTTL{}, fmt.Errorf("%w: ground TTL: %v", ErrConfig, err)
+		}
+		if ttl.QuestItemMs, err = positive(res, refs, ttlQuestItem); err != nil {
 			return GroundTTL{}, fmt.Errorf("%w: ground TTL: %v", ErrConfig, err)
 		}
 		return ttl, nil

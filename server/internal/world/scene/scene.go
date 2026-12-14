@@ -200,6 +200,18 @@ type Config struct {
 	// the scene's own notices (roll events, wallet refresh): P2-A13 spawns
 	// the ground drops here. nil does nothing more.
 	OnKillSettled func(zone.Tick, loot.Settled)
+	// Ground is the ground drop rules (P2-A13); nil: no ground drops (the
+	// settlements still commit, nothing is shown).
+	Ground *GroundRules
+	// Pickup receives the pickup requests that passed the loop precheck, on
+	// the loop (it must not block): the world commits each drop through
+	// port.GroundLoot outside the loop and hands the outcome back with
+	// PickupDone. nil answers every forwarded drop UNAVAILABLE.
+	Pickup func(PickupRequest)
+	// ExpireDrop receives each drop whose ground expiry the loop reached
+	// (it must not block): the world destroys it through port.GroundLoot
+	// and hands the outcome back with DropExpired. nil asks nothing.
+	ExpireDrop func(lootplan.ExpireRequest)
 }
 
 // Scene implements zone.Stepper.
@@ -248,6 +260,8 @@ type Scene struct {
 	// talismans are the completed 归营符 channels whose use is committing,
 	// by character (P2-A16).
 	talismans map[port.CharacterID]talismanWait
+	// gnd is the ground drop state (P2-A13), nil without Config.Ground.
+	gnd *groundState
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -265,10 +279,16 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		}
 		s.views = v
 	}
+	if cfg.Ground != nil {
+		s.gnd = newGroundState(s, *cfg.Ground)
+	}
 	if cfg.Downlink != nil {
 		sc := cfg.Sync
 		sc.Downlink = cfg.Downlink
 		sc.SafeZone = s.InSafeZone
+		if s.gnd != nil {
+			sc.GroundDrops, sc.PickupRangeMM = s.groundSnapshot, uint32(cfg.Ground.PickupRange)
+		}
 		sy, err := wsync.New(sc)
 		if err != nil {
 			return nil, fmt.Errorf("scene: %w", err)
@@ -399,7 +419,8 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if !ok || s.handoffRefused(t, cmd, e) {
 		return
 	}
-	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.assetCommand(t, cmd, e) ||
+	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||
+		s.assetCommand(t, cmd, e) ||
 		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) {
 		return
 	}
@@ -494,10 +515,12 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		if s.cfg.Spawner != nil {
 			s.cfg.Spawner.Step(t.At, s.ents)
 		}
+		s.groundTimers(t)
 	case zone.PhaseSync:
 		s.assetReplies(t)
 		s.lockSync(t)
 		s.resourceSync(t)
+		s.groundSync(t)
 		s.sync(t)
 		s.periodicSnapshots(t)
 	}

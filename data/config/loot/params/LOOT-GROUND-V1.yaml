@@ -1,0 +1,23 @@
+# 地面掉落与拾取（P2-A13）。由世界运行时直接读取，Schema：data/schema/loot/params/LOOT-GROUND-V1.schema.yaml。
+# 拾取距离：设计没给数值（ISS-287，总指挥 2026-12-10 裁决），初值 3 米，以后按手感调；服务端判定拾取用它，并随世界快照下发给客户端
+# （WorldSnapshot.pickup_range_mm），客户端拾取列表与自动拾取半径用下发值。
+# 高价值掉落到期前强提示的提前量：到期前 30 秒（15§6.4；判定规则见 loot/high_value_rules，ISS-286）；只影响提示，不改到期时间。
+# 地面总存续按物品类别读 account/inventory_rules.ground_ttl_ms_ref，不在这里。
+param_set: LOOT-GROUND-V1
+sources: [02_requirements/15§6.4, 02_requirements/10§12]
+meta:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-14T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-A13
+  id: loot-ground-v1
+  display_name_key: loc.param.loot_ground_v1.name
+params:
+  ground.pickup_range_m: {type: _m, value: 3}
+  ground.high_value_warning_lead_ms: {type: _ms, value: 30000}

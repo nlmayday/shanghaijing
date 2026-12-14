@@ -35,6 +35,9 @@ rows:
     ground_ttl_ms_ref:
       EQUIPMENT_AND_SOUL: param:ACCOUNT-INVENTORY-RULES-V1/ground_ttl.equipment_and_soul_ms
       MATERIAL: param:ACCOUNT-INVENTORY-RULES-V1/ground_ttl.material_ms
+      # 消耗品与任务物设计未写（ISS-294 待设计），总指挥 2026-12-10 定暂按材料 60 秒（P2-A13）。
+      CONSUMABLE: param:ACCOUNT-INVENTORY-RULES-V1/ground_ttl.consumable_ms
+      QUEST_ITEM: param:ACCOUNT-INVENTORY-RULES-V1/ground_ttl.quest_item_ms
     buyback_list_cap_ref: param:ACCOUNT-INVENTORY-RULES-V1/buyback.list_cap_count
     buyback_ttl_ref: param:ACCOUNT-INVENTORY-RULES-V1/buyback.ttl_ms
     buyback_overflow_policy: EVICT_OLDEST

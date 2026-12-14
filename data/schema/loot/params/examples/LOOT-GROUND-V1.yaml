@@ -1,0 +1,19 @@
+# 合法样例（P2-A13）：结构示范，取值不是正式数据（正式数据在 data/config/loot/params/）。
+param_set: LOOT-GROUND-V1
+sources: [02_requirements/15§6.4]
+meta:
+  id: loot-ground-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.loot.params.ground
+  owner_role: system_design
+  effective_at: "2026-12-14T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  ground.pickup_range_m: {type: _m, value: 2.5}
+  ground.high_value_warning_lead_ms: {type: _ms, value: 20000}

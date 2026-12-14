@@ -1,0 +1,17 @@
+# 合法样例（P2-A13）：结构示范。
+table: high_value_rules
+sources: [02_requirements/15§6.4]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-12-14T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {id: hv_equipment_ling_up, display_name_key: loc.loot.high_value.equipment, drop_kind: EQUIPMENT, min_quality_id: ling}
+  - {id: hv_set_piece, display_name_key: loc.loot.high_value.set_piece, drop_kind: EQUIPMENT, set_piece: true}

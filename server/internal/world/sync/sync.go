@@ -43,6 +43,11 @@ type Config struct {
 	// SafeZone reports a point inside one of the map's safe zones
 	// (in_safe_zone of SelfState and EntityAppearance); nil: none.
 	SafeZone func(geom.Pt) bool
+	// GroundDrops lists the ground drops a player sees for its snapshot and
+	// records them as shown (P2-A13); nil: none. PickupRangeMM is the
+	// pickup range the snapshot carries (LOOT-GROUND-V1; 0: not sent).
+	GroundDrops   func(*entity.Entity) []*pb.GroundDrop
+	PickupRangeMM uint32
 }
 
 // inSafeZone reports whether e stands in a safe zone.

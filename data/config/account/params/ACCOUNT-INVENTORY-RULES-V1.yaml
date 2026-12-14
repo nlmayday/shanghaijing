@@ -35,6 +35,9 @@ params:
   account_warehouse.paid_extension_count: {type: _count, value: 40}
   ground_ttl.equipment_and_soul_ms: {type: _ms, value: 120000}
   ground_ttl.material_ms: {type: _ms, value: 60000}
+  # 暂按材料（ISS-294 待设计，总指挥 2026-12-10；P2-A13）。
+  ground_ttl.consumable_ms: {type: _ms, value: 60000}
+  ground_ttl.quest_item_ms: {type: _ms, value: 60000}
   buyback.list_cap_count: {type: _count, value: 30}
   buyback.ttl_ms: {type: _ms, value: 86400000}
   # 解锁后不能做不可逆操作的时长（15§6.2）。

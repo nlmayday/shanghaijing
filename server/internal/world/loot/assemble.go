@@ -129,17 +129,21 @@ func (a *assembler) drop(i int, kind lootplan.RollKind, seq uint64, ttl int64) l
 // materialDrop merges every successful material draw into one stack at the
 // material range base (CONTRACT.md §2), in the last pre-taken ID slot.
 func (a *assembler) materialDrop(ms []rloot.MaterialGrant) lootplan.Drop {
-	d := a.drop(len(a.d.DropIDs)-1, lootplan.RollMaterial, rloot.SeqMaterial, a.p.rules.GroundTTL.MaterialMs)
+	rules := a.p.rules
+	tpl := string(ms[0].Material)
+	d := a.drop(len(a.d.DropIDs)-1, lootplan.RollMaterial, rloot.SeqMaterial,
+		rules.GroundTTL.Of(lootplan.RollMaterial, rules.Categories[tpl]))
 	var qty int64
 	bound := false
 	for _, m := range ms {
 		qty += m.Qty
 		bound = bound || m.Binding
 	}
-	d.Item.Kind, d.Item.TemplateID, d.Item.Amount = instance.KindStack, string(ms[0].Material), qty
+	d.Item.Kind, d.Item.TemplateID, d.Item.Amount = instance.KindStack, tpl, qty
 	if bound {
 		d.Item.Binding = instance.BoundToCharacter
 		d.Item.BoundOwnerID = a.recipient()
 	}
+	d.HighValue = rules.HighValue(d)
 	return d
 }

@@ -40,6 +40,7 @@ func (a *assembler) equipmentDrop(seq uint64) (lootplan.Drop, error) {
 	}
 	d.Item.Kind, d.Item.TemplateID, d.Item.Amount = instance.KindEquipment, string(tmpl), 1
 	d.Equipment, d.VendorLiability = eq, liability
+	d.HighValue = a.p.rules.HighValue(d)
 	a.equip++
 	return d, nil
 }

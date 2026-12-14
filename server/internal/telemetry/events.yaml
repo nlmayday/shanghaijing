@@ -504,6 +504,25 @@ events:
   # 击杀结算提交成功后由地图循环逐次抽取发出，去重：death_event_id + pool_id + ordinal（§5）。
   # 主体是归属者（character 可为 0 的系统写法登记为 none）。draw_seq 是合同的抽取序号（world/loot/CONTRACT.md §2）；
   # resolved 的 filtered_pool_hash、result_template、quality 只有装备抽取才有，result_instance_id 只有产出实例才有。
+  # 地面掉落生成（P2-A13，06_data/03 §5）：击杀结算提交成功、地面实体生成的 tick 由地图循环逐件发出，去重：instance_id。
+  # owner_rule 是归属规则（FIRST_HIT/CONTRIBUTION），owner_kind 是归属者种类（NONE/CHARACTER/PARTY）；
+  # map_pos 为“x,y”毫米；expires_at、protected_until 为绝对 Unix 毫秒（无保护为 0）。主体写法同 loot.roll.*。
+  - name: loot.instance.spawned
+    type: DOMAIN
+    schema_version: 1
+    producer: world
+    subject: none
+    fields:
+      instance_id: {kind: string}
+      drop_id: {kind: string}
+      death_event_id: {kind: string}
+      owner_rule: {kind: string}
+      owner_kind: {kind: string}
+      map_id: {kind: string}
+      map_pos: {kind: string}
+      expires_at: {kind: int}
+      protected_until: {kind: int}
+      high_value: {kind: bool}
   - name: loot.roll.started
     type: DOMAIN
     schema_version: 1

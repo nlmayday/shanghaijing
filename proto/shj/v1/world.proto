@@ -123,6 +123,9 @@ message WorldSnapshot {
   repeated EntityAppearance visible = 8;
   // 当前可见的地面掉落（P2-S01），归属按本人填写；之后的变化走 ground_drop_upsert / ground_drop_removed。
   repeated GroundDrop ground_drops = 9;
+  // 拾取距离（毫米，P2-A13；ISS-215、ISS-287：服务端判定，取自配置 LOOT-GROUND-V1 ground.pickup_range_m）。
+  // 客户端拾取列表与自动拾取的半径用这个值；为 0（旧服务端）时才用客户端兜底值。
+  uint32 pickup_range_mm = 10;
 }
 
 // 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。

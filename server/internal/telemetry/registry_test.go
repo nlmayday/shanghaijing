@@ -38,6 +38,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"loot.roll.started", "loot.roll.resolved",
 		"ui.confirm.decided", "ui.flow.progressed",
 		"asset.instance.inspected", "navigation.route.result", "dialogue.line.presented",
+		"loot.instance.spawned",
 	}
 	for _, n := range want {
 		if _, ok := r.Lookup(n); !ok {

@@ -105,6 +105,10 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 		Self:             selfState(e, t.At),
 	}
 	snap.Self.InSafeZone = s.inSafeZone(e)
+	snap.PickupRangeMm = s.cfg.PickupRangeMM
+	if s.cfg.GroundDrops != nil {
+		snap.GroundDrops = s.cfg.GroundDrops(e)
+	}
 	if t.Views == nil {
 		return snap
 	}

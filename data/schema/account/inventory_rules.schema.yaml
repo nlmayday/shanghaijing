@@ -1,6 +1,6 @@
 # account/inventory_rules：背包、仓库与地面容量（06_data/04§10.1；基础功能专项§6–§7，DEC-2026-024）。
 # 免费扩容随境界突破自动生效，付费扩展叠加在免费上限之上；成就不得授予容量（CFG-CHK-022）。
-# 记号展开：ground_ttl_ms_ref{EQUIPMENT_AND_SOUL, MATERIAL} → 以这两类为键的参数引用映射。
+# 记号展开：ground_ttl_ms_ref{EQUIPMENT_AND_SOUL, MATERIAL} → 以这两类为键的参数引用映射（P2-A13 加 CONSUMABLE、QUEST_ITEM，ISS-294）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
@@ -21,10 +21,13 @@ properties:
   ground_ttl_ms_ref:
     type: object
     additionalProperties: false
-    required: [EQUIPMENT_AND_SOUL, MATERIAL]
+    required: [EQUIPMENT_AND_SOUL, MATERIAL, CONSUMABLE, QUEST_ITEM]
     properties:
       EQUIPMENT_AND_SOUL: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
       MATERIAL: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      # P2-A13：消耗品与任务物的地面存续设计未写（ISS-294 待设计），总指挥 2026-12-10 定暂按材料。
+      CONSUMABLE: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      QUEST_ITEM: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   buyback_list_cap_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   buyback_ttl_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # 回购列表超上限（30 项，24§8.2）时先进先出挤掉最早一条，不拒绝出售（DEC-2026-155，ISS-181）；出售前必须提示。

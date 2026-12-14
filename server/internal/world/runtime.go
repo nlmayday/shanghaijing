@@ -132,6 +132,8 @@ type Runtime struct {
 	// loot profiles; regions are the run maps' region_id.
 	loot    *loot.Rules
 	regions map[port.MapID]string
+	// ground is the ground drop rules (P2-A13), nil without loot rules.
+	ground *scene.GroundRules
 }
 
 // mapRuntime is one map's static part, shared by its instances.
@@ -149,7 +151,8 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 	if r.rangeIdle <= 0 {
 		r.rangeIdle = DefaultRangeIdle
 	}
-	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindLoot}
+	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindLoot,
+		r.bindGround}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
 			return nil, fmt.Errorf("world: assemble: %w", err)
@@ -372,11 +375,14 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		}
 	}
 	var book *loot.Book
+	var gnd *scene.GroundRules
 	if !sp.testRange {
 		book = r.lootBook(out.lootIDs)
+		gnd = r.ground
 	}
 	return scene.New(sp.terrain, scene.Config{
 		Region: r.regions[sp.mapID], Loot: book, SettleKill: out.settleKill,
+		Ground: gnd, Pickup: out.pickup, ExpireDrop: out.expireDrop,
 		MapID: string(sp.mapID), Guard: &guard, Telemetry: out.telemetry, Downlink: out.downlink,
 		AOI: aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
 		Sync: wsync.Config{MapID: string(sp.mapID), Instance: string(sp.instance), ContentHash: sp.hash, TickHz: uint32(r.rt.TickHz),

@@ -158,6 +158,8 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		Refunds: a.assets.refunds,
 		// Kill settlement (P2-A12a plans, P2-B06 commits).
 		Kills: a.assets.loot, LootIDs: ids,
+		// Ground drop pickups, expiries and restarts (P2-A13 loop, P2-B06 transactions).
+		Ground: a.assets.loot,
 		// Teleport destination list (P2-B12 他方请求②).
 		Teleports: teleportLister{lister: transport.NewLister(a.p.transport, st.pool)}}); err != nil {
 		return err
