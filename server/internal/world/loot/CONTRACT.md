@@ -95,7 +95,7 @@
 
 ## 9. 待定与已知缺口
 
-- 高价值掉落（`GroundDrop.high_value`）的判定规则设计没给（15§6.4 只写“高价值归属物”），A13 前需登记 ISS；裁决前 `HighValue` 恒为 false。
+- 高价值掉落（`GroundDrop.high_value`）按 `data/config/loot/high_value_rules.yaml` 判定（ISS-286，总指挥 2026-12-10：宝品及以上装备、所有兽魂、套装件、唯一件），代码不写死；生成计划时算好存进 `Drop.HighValue`（`world/loot/highvalue.go`，P2-A13）。只影响显示与到期前提示（提前量 `LOOT-GROUND-V1` 的 `ground.high_value_warning_lead_ms`），不改到期时间。
 - `ground_drops` 草案只有 `map_id`，没有地图实例（分线）；B06 落迁移时加地图实例列（`LiveDrops` 按地图实例查），在合同变更表登记草案差别。
 - 测试账号（P2-B17）打自然怪的掉落来源分类取 `NATURAL` 还是 `TEST`，设计没写，待登记 ISS；裁决前按 `NATURAL`。
 - 自然掉落装备的 `original_owner`（07§15.1）何时写入设计没写，待登记 ISS；建议首个拾取者在拾取事务里写入。
