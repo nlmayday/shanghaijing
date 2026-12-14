@@ -28,7 +28,9 @@ type shopRig struct {
 	pl  *entity.Entity
 	n   uint64
 	got []scene.ShopViewRequest
-	ids map[string]entity.ID
+	// sales are the sell preview requests handed out (P2-B11 他方请求).
+	sales []scene.SellPreviewRequest
+	ids   map[string]entity.ID
 }
 
 func newShopRig(t *testing.T, at geom.Pt, wired bool) *shopRig {
@@ -45,6 +47,7 @@ func newShopRigWith(t *testing.T, at geom.Pt, wired bool, stands []npc.Stand) *s
 		Sync:    wsync.Config{MapID: "w01", TickHz: 20}}
 	if wired {
 		cfg.ViewShop = func(q scene.ShopViewRequest) { r.got = append(r.got, q) }
+		cfg.PreviewSale = func(q scene.SellPreviewRequest) { r.sales = append(r.sales, q) }
 	}
 	r.sc = newScene(t, flat{}, cfg)
 	for _, e := range r.sc.Entities().All() {

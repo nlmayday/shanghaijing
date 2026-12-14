@@ -23,6 +23,8 @@ type shopViewBuilder interface {
 type shopViews struct {
 	accounts refundAccounts
 	viewer   shopViewBuilder
+	// sells is the sell preview over the same viewer (P2-B11 他方请求).
+	sells sellPreviews
 }
 
 var _ port.ShopViewer = shopViews{}

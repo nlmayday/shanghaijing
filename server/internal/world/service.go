@@ -87,6 +87,10 @@ type Deps struct {
 	// at the NPC owning the shop is answered through it, outside the loop.
 	// nil uses port.UnavailableShops (every view UNAVAILABLE).
 	Shops port.ShopViewer
+	// SellPreviews is the B line's sell preview (P2-B11 他方请求): a
+	// ShopSellPreviewRequest at a buyback NPC is answered through it,
+	// outside the loop. nil uses port.UnavailableSellPreviews.
+	SellPreviews port.SellPreviewer
 	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
 	// a monster death's plan is committed through it outside the loop.
 	// nil settles against loot.Unavailable (every plan refused).
@@ -245,6 +249,11 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 		shops = port.UnavailableShops{}
 	}
 	out.viewShop = func(q scene.ShopViewRequest) { go s.viewShop(in, shops, q) }
+	sales := s.deps.SellPreviews
+	if sales == nil {
+		sales = port.UnavailableSellPreviews{}
+	}
+	out.previewSale = func(q scene.SellPreviewRequest) { go s.previewSale(in, sales, q) }
 	if s.deps.LootIDs != nil {
 		out.lootIDs = s.deps.LootIDs
 		out.settleKill = func(p lootplan.Plan) { go s.settleKill(in, p) }
@@ -298,6 +307,9 @@ type sceneOutputs struct {
 	listTeleports  func(scene.TeleportListRequest)
 	// viewShop answers a shop view (P2-B10 他方请求②); it does not block.
 	viewShop func(scene.ShopViewRequest)
+	// previewSale answers a sell preview (P2-B11 他方请求); it does not
+	// block.
+	previewSale func(scene.SellPreviewRequest)
 	// lootIDs and settleKill: the kill settlement IDs and the submission
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource

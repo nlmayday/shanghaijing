@@ -165,7 +165,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Account test mark by character ID (ISS-285).
 		TestMarks: characterTestMarks{store: db},
 		// Shop view (P2-B10 他方请求②).
-		Shops: a.assets.shops}); err != nil {
+		Shops: a.assets.shops,
+		// Sell preview (P2-B11 他方请求).
+		SellPreviews: a.assets.shops.sells}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

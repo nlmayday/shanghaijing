@@ -47,5 +47,7 @@ func registerShop(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, clk clock.C
 	if err != nil {
 		return shopViews{}, nil, err
 	}
-	return shopViews{accounts: itemdb.New(pool), viewer: viewer}, expirer, nil
+	accounts := itemdb.New(pool)
+	return shopViews{accounts: accounts, viewer: viewer,
+		sells: sellPreviews{accounts: accounts, previews: viewer}}, expirer, nil
 }
