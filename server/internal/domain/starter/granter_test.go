@@ -36,6 +36,22 @@ func TestRequestID(t *testing.T) {
 	}
 }
 
+// The generation event is derived from the character alone (总指挥
+// 2026-12-14): a retry for the same character rolls the same affix, and
+// different characters roll on different streams.
+func TestGenEvent(t *testing.T) {
+	first, again := GenEvent(11), GenEvent(11)
+	if first != again {
+		t.Error("GenEvent is not deterministic")
+	}
+	if GenEvent(11) == GenEvent(12) {
+		t.Error("two characters share a generation event")
+	}
+	if GenEvent(11) == 0 {
+		t.Error("GenEvent(11) is zero")
+	}
+}
+
 // The granter submits one server-built STARTER_GRANT for a class with a
 // starter kit, under the fixed request ID, and nothing for a class without
 // one; a class lookup failure is an error.

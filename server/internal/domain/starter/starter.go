@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"strconv"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
@@ -42,6 +43,16 @@ const (
 // a): it is also the grant's business ID and generating root event.
 func RequestID(character int64) string {
 	return "starter:" + strconv.FormatInt(character, 10) + ":" + grantKey
+}
+
+// GenEvent is the weapon's generation event (RNG_GEN stream key), derived
+// from the character alone (总指挥 2026-12-14): the FNV-64a hash of the
+// fixed request ID, so a retry rolls the same affix. It is the key of a
+// platform RNG_GEN stream, not a random source itself.
+func GenEvent(character int64) uint64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(RequestID(character))) // hash.Hash.Write never fails
+	return h.Sum64()
 }
 
 // Deps are the handler's collaborators.
@@ -92,7 +103,7 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if out != nil || err != nil {
 		return deref(out), err
 	}
-	eq, err := h.generate(kit, w.IDs.Next().Uint64(), actor)
+	eq, err := h.generate(kit, GenEvent(actor), actor)
 	if err != nil {
 		return tx.Outcome{}, err
 	}

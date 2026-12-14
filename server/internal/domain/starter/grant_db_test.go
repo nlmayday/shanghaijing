@@ -2,6 +2,7 @@ package starter_test
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"path/filepath"
 	"sync"
@@ -200,6 +201,11 @@ func TestStarterGrantFirstEntry(t *testing.T) {
 		AND progression_entitlement AND vendor_liability = 0 AND jsonb_array_length(affixes) = 1
 		AND (affixes -> 0 ->> 'tier')::int = 1`); n != 1 {
 		t.Error("equipment generation input is not the QR-E spec")
+	}
+	// 总指挥 2026-12-14：词条随机的种子由 character_id 派生，同一角色重试结果一样。
+	if n := v.int(t, `SELECT count(*) FROM equipment_instances WHERE seed_branch = $1`,
+		fmt.Sprintf("RNG_GEN/%d", starter.GenEvent(char))); n != 1 {
+		t.Error("the generation seed is not derived from the character")
 	}
 	if n := v.int(t, `SELECT count(*) FROM item_events WHERE event_type = 'CREATED' AND business_type = 'STARTER_GRANT'
 		AND business_id = $1 AND request_id = $1`, reqID); n != 1 {
