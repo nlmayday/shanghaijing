@@ -279,8 +279,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00032 | `00032_shop_orders.sql` | `shop_orders` | P2-B10 | 已落地（§8.10.8） |
 | 00033 | `00033_shop_purchase_counters.sql` | `shop_purchase_counters` | P2-B10 | 已落地（§8.10.9） |
 | 00034 | `00034_wallet_entries_npc_shop.sql` | `wallet_entries` 加去向子类 `NPC_SHOP`，`SINK` 入账只许是冲正 | B 线（P2-B10b，ISS-300①） | 已落地（§8.8） |
-| 00035 | `00035_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00036 | `00036_buyback_entries.sql` | `buyback_entries` | P2-B11 | 草案 §8.10.10 |
+| 00035 | `00035_buyback_entries.sql` | `buyback_entries` | P2-B11 | 已落地（§8.10.10） |
+| 00036 | `00036_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 | 00037 | `00037_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
 | 00038 | `00038_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
 | 00039 | `00039_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
@@ -308,6 +308,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B10）：`shop_orders`、`shop_purchase_counters` 先于 `character_skill_loadouts` 合入，落地为 00032、00033；`character_skill_loadouts` 草案改排 00034，00035 起不变。
 
 顺延记录（P2-B10b，ISS-300①）：`wallet_entries` 的 `NPC_SHOP` 子类与 `SINK` 冲正落地为 00034；原 00034–00042 的九个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00035–00043。§8.11 的编号列已同步。
+
+顺延记录（P2-B11）：`buyback_entries` 先于 `character_skill_loadouts` 合入，落地为 00035；`character_skill_loadouts` 草案改排 00036，00037 起不变。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -530,6 +532,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 `buyback_entry_id bigint PK`；`character_id REFERENCES characters`；`item_id bigint NOT NULL REFERENCES items`；`fifo_seq bigint NOT NULL`，唯一 `(character_id, fifo_seq)`（DEC-2026-155：超上限按先进先出挤掉最早的）；`state CHECK IN ('BUYBACK_AVAILABLE','BOUGHT_BACK','EXPIRED_SALVAGED')`（`SOLD_TO_NPC` 只是出售事务内的瞬间态）；`close_reason CHECK IN ('BOUGHT_BACK','EXPIRED','EVICTED') NULL`；`price bigint > 0`、`currency_id`；`sale_request_id text NOT NULL`，唯一 `(character_id, sale_request_id, item_id)`（同一出售重试只一条回购）；`sold_at`；**`expires_at timestamptz NOT NULL`**（出售提交时刻 + 24 小时，绝对时刻）；`closed_at NULL`。部分唯一 `(item_id) WHERE state = 'BUYBACK_AVAILABLE'`。实例在 `items.location = 'NPC_BUYBACK_ESCROW'`、`location_ref_id = buyback_entry_id`。上限（30）从配置读。
 
+落地（00035，P2-B11）与草案的差别：`price >= 0`（教学装出售价值为 0，0 价条目不写钱包分录、可 0 价回购）；加 `liability_settled`（出售结清的装备出售负债）、`sale_wallet_entry_id`（出售入账分录，回购时冲正它；`price = 0` 时为空，其余必填）、`buyback_request_id`（BOUGHT_BACK 时必填）；守卫触发器：终态行不再改，`BUYBACK_AVAILABLE` 只改状态与关闭列，任何行不删除。SQL 在 `persist/buybackdb`。
+
 #### 8.10.11 `landmark_discoveries`（P2-B12）
 
 主键 `(character_id, landmark_id)`（重复激活不重复写）；`discovered_at`；`request_id`、`root_event_id`。
@@ -582,7 +586,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00037 |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00038 |
 | 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00039 |
-| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00036 |
+| 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00035 |
 | 界碑只发现一次；同一请求只对应一个界碑 | `landmark_discoveries` 主键、`(character_id, request_id)` | 是（00021） |
 | 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |
 

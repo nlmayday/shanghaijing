@@ -3,10 +3,11 @@
 # 角色仓库：基础 120，三次突破各 +20 至免费 180，付费最多 +60；账号仓库基础 40，付费可扩至 80（15§7）。
 # 突破节点：筑基、金丹、元婴的首个节点（realm/realm_nodes：node_05、node_09、node_13）。
 # 地面存续：装备与兽魂 120 秒，材料 60 秒（15§6.4）。回购：24 小时、30 项（24§8.2）。
+# 批量出售保护（P2-B11）：宝品以上（15§6、§8）与极品资质、天然极限（24§7.1）不能进批量出售。
 # quest_bag.slots_count 占位，设计未给（15§6.1 只写任务物品进独立任务容器、单格 999）。
 # sort.order_ids 占位，设计未给（15§6.2 只写整理一次提交、不改实例；ISS-261）。
 param_set: ACCOUNT-INVENTORY-RULES-V1
-sources: [02_requirements/15§6.1, 02_requirements/15§6.2, 02_requirements/15§6.4, 02_requirements/15§7, 02_requirements/24§8.2]
+sources: [02_requirements/15§6.1, 02_requirements/15§6.2, 02_requirements/15§6.4, 02_requirements/15§7, 02_requirements/15§8, 02_requirements/24§7.1, 02_requirements/24§8.2]
 meta:
   id: account-inventory-rules-v1
   schema_version: 1
@@ -40,6 +41,10 @@ params:
   ground_ttl.quest_item_ms: {type: _ms, value: 60000}
   buyback.list_cap_count: {type: _count, value: 30}
   buyback.ttl_ms: {type: _ms, value: 86400000}
+  # 批量出售给 NPC 的高价值保护（P2-B11）：15§8“批量出售遵循与批量分解相同的高价值保护”→ 15§6 批量分解
+  # “宝品以上……不能进入一键分解”；24§7.1 极品资质、天然极限不能批量出售。单件出售不受这两项限制。
+  sell.batch_protected_quality_ids: {type: _ids, value: [bao, xian, shen]}
+  sell.batch_protected_aptitude_band_ids: {type: _ids, value: [superb, natural_limit]}
   # 解锁后不能做不可逆操作的时长（15§6.2）。
   lock.unlock_cooldown_ms: {type: _ms, value: 30000}
   # 占位，设计未给（P2-B05）。

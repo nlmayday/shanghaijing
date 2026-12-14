@@ -161,6 +161,34 @@ func readItems(ctx context.Context, tx Querier, ids []int64, byKind map[pb.Conta
 	return rows.Err()
 }
 
+// ItemsByID reads the given items wherever they are (the buyback escrow,
+// P2-B11) as instance and stack views, without container slots.
+func ItemsByID(ctx context.Context, tx Querier, ids []int64) (*pb.AssetViewSync, error) {
+	v := &pb.AssetViewSync{}
+	if len(ids) == 0 {
+		return v, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT i.item_id, i.kind, i.template_id, i.amount, i.binding, i.source_class, i.test_marked,
+		i.expires_at, i.version, i.location, coalesce(i.container_kind, ''), i.slot, i.equip_slot, i.locked, i.created_at,
+		i.source_region, i.source_event_id, i.source_monster_template_id, i.source_map_id, `+equipmentColumns+`
+		FROM items i LEFT JOIN equipment_instances e ON e.item_id = i.item_id
+		WHERE i.item_id = ANY($1) ORDER BY i.item_id`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("items by id: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var it itemRow
+		if err := it.scan(rows); err != nil {
+			return nil, fmt.Errorf("items by id: %w", err)
+		}
+		if err := it.place(nil, v); err != nil {
+			return nil, fmt.Errorf("items by id: %w", err)
+		}
+	}
+	return v, rows.Err()
+}
+
 func readWallets(ctx context.Context, tx Querier, character, account int64, v *pb.AssetViewSync) error {
 	rows, err := tx.Query(ctx, `SELECT currency_id, balance, version FROM wallets
 		WHERE owner_character_id = $1 OR owner_account_id = $2 ORDER BY currency_id, wallet_id`, character, account)

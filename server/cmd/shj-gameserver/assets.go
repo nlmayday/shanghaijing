@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/commitpool"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/shop"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
@@ -42,6 +43,8 @@ type assetKernel struct {
 	refunds talismanRefunds
 	// shops is the world's shop view (P2-B10 他方请求②).
 	shops shopViews
+	// buyback closes NPC buyback entries past their expiry (P2-B11).
+	buyback *shop.Expirer
 	// backfill and decorate are shared with the GM test grant (P2-S06).
 	backfill *assetinit.Backfill
 	decorate func(*pb.AssetViewSync)
@@ -66,7 +69,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}
-	if k.shops, err = registerShop(k.registry, p, pool, clk, ids, events); err != nil {
+	if k.shops, k.buyback, err = registerShop(k.registry, p, pool, clk, ids, events, sl); err != nil {
 		return nil, err
 	}
 	if err := registerLoot(k.registry, p); err != nil {

@@ -625,6 +625,39 @@ events:
       limit_before: {kind: int, optional: true}
       limit_after: {kind: int, optional: true}
 
+  # ---- NPC 出售与 24 小时回购（06_data/03 §6；P2-B11）----
+  # SHOP_SELL 提交成功后每件出售的实例发一条（重放不再发）。sale_id 是回购条目 ID，npc 是 NPC 实体 ID
+  # （资产命令只带实体 ID），instance 是实例 ID，price 是出售所得，liability_settled 是结清的装备出售负债
+  # （生成时计提，出售不记系统新增），buyback_expires_at 是回购到期的绝对时刻（Unix 毫秒）。去重键：sale_id。
+  - name: npc.store.sale.completed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      sale_id: {kind: int}
+      npc: {kind: int}
+      instance: {kind: int}
+      price: {kind: int}
+      currency: {kind: string}
+      liability_settled: {kind: int}
+      buyback_expires_at: {kind: int}
+      request_id: {kind: string}
+  # SHOP_BUYBACK 提交成功后发一条。original_sale_id 是回购条目 ID（即出售事件的 sale_id），expiry 是该条目
+  # 原定的到期时刻（Unix 毫秒）。去重键：original_sale_id。
+  - name: npc.store.buyback.completed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      original_sale_id: {kind: int}
+      instance: {kind: int}
+      price: {kind: int}
+      currency: {kind: string}
+      expiry: {kind: int}
+      request_id: {kind: string}
+
   # ---- 区域传送（P2-B12；ISS-280④，总指挥 2026-12-09）----
   # 06_data/03 目录里没有这个事件，按 §1 命名登记。TELEPORT 资产命令提交成功后由资产执行器发一条
   # （重放不再发）；传送失败后的位置补偿回滚由世界侧发，compensated=true、fee=0、route_id 为原路线。

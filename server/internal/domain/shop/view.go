@@ -24,8 +24,8 @@ var ErrUnknownShop = errors.New("shop: unknown shop")
 // quantity cap and undo state is computed here, the client only shows
 // them. It reads the database outside any transaction, so the world calls
 // it outside every map loop. access is OK and sin_value 0: the world
-// overlays red and gray names and the NPC's state; the buyback list is
-// empty until P2-B11.
+// overlays red and gray names and the NPC's state. The buyback list
+// (P2-B11) is the character's live entries with their escrowed instances.
 type Viewer struct {
 	d    Deps
 	q    shopdb.Querier
@@ -76,6 +76,9 @@ func (v *Viewer) View(ctx context.Context, character, account int64, shopID stri
 		out.Offers = append(out.Offers, so)
 	}
 	if out.RecentPurchases, err = v.recent(ctx, a, shopID); err != nil {
+		return nil, err
+	}
+	if err := v.buyback(ctx, a, out); err != nil {
 		return nil, err
 	}
 	return out, nil

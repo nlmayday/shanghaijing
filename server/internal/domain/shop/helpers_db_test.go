@@ -67,6 +67,7 @@ type env struct {
 	ids     *id.Sequence
 	catalog atomic.Pointer[bind.Shops]
 	viewer  *shop.Viewer
+	deps    shop.Deps
 	failAt  bool
 	funds   int
 	events  *recorder
@@ -156,7 +157,13 @@ func newEnv(t *testing.T, balance int64) *env {
 		t.Fatal(err)
 	}
 	v.fund(t, balance)
-	deps := shop.Deps{Catalog: v.current, Ledger: v.ledger, Tests: db, Calendar: calendar(t)}
+	bb, err := bind.BindBuyback(fixtureSource())
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := shop.Deps{Catalog: v.current, Ledger: v.ledger, Tests: db, Calendar: calendar(t),
+		Buyback: func() bind.Buyback { return bb }}
+	v.deps = deps
 	v.e = v.executor(t, deps)
 	if v.viewer, err = shop.NewViewer(deps, f.Pool, v.clk, func() string { return cfgHash }); err != nil {
 		t.Fatal(err)
@@ -376,8 +383,21 @@ func fixtureSource() *source {
 			{"npc_id": "npc_city", "region": "hub", "map_id": "city", "service_ids": []any{"svc_city_shop"}},
 		},
 		bind.OffersTable: offers,
+		// The buyback rules (P2-B11): a list of 2 entries, so a third sale
+		// evicts; quality and band lists as the formal ones.
+		bind.InventoryRulesTable: {{"id": "inventory_default", "buyback_list_cap_ref": invParams + "buyback.list_cap_count",
+			"buyback_ttl_ref": invParams + "buyback.ttl_ms", "buyback_overflow_policy": "EVICT_OLDEST"}},
+		"item/qualities": {{"quality_id": "fan"}, {"quality_id": "ling"}, {"quality_id": "bao"}, {"quality_id": "xian"},
+			{"quality_id": "shen"}},
+		"affix/aptitude_bands": {{"band_id": "normal"}, {"band_id": "excellent"}, {"band_id": "rare"},
+			{"band_id": "superb"}, {"band_id": "natural_limit"}},
 	}}
 }
+
+const invParams = "param:ACCOUNT-INVENTORY-RULES-V1/"
+
+// fixtureBuybackCap is the fixture's buyback list size.
+const fixtureBuybackCap = 2
 
 // offer is one npc/offers row: tier > 0 is an ITEM_REALM_TIER potion, 0 a
 // SHOP_REGION offer; limit and stock are nil or an int64.
@@ -407,6 +427,15 @@ func (s *source) Tables() []string {
 }
 func (s *source) ActiveRows(t string) []map[string]any { return s.tables[t] }
 func (s *source) ParamSet(id string) (gamedata.ParamSet, bool) {
+	if id == "ACCOUNT-INVENTORY-RULES-V1" {
+		return gamedata.ParamSet{ID: id, Status: "active", Params: map[string]gamedata.Param{
+			"buyback.list_cap_count":                 {Type: "_count", Value: int64(fixtureBuybackCap)},
+			"buyback.ttl_ms":                         {Type: "_ms", Value: int64(86400000)},
+			"lock.unlock_cooldown_ms":                {Type: "_ms", Value: int64(1000)},
+			"sell.batch_protected_quality_ids":       {Type: "_ids", Value: []any{"bao", "xian", "shen"}},
+			"sell.batch_protected_aptitude_band_ids": {Type: "_ids", Value: []any{"superb", "natural_limit"}},
+		}}, true
+	}
 	if id != "NPC-SHOP-V1" {
 		return gamedata.ParamSet{}, false
 	}

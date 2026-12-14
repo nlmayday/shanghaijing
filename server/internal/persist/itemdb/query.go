@@ -11,6 +11,28 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 )
 
+// Peek reads items without locking them (read-only views, P2-B11 sale
+// preview); missing IDs are absent from the result.
+func (s *Store) Peek(ctx context.Context, ids ...int64) (map[int64]instance.Item, error) {
+	out := make(map[int64]instance.Item, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.tx.Query(ctx, `SELECT `+itemColumns+` FROM items WHERE item_id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("itemdb: peek items: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		it, err := scanItem(rows)
+		if err != nil {
+			return nil, fmt.Errorf("itemdb: peek items: %w", err)
+		}
+		out[it.ID] = it
+	}
+	return out, rows.Err()
+}
+
 // ContainerRow is one container row read without locking it (P2-B05).
 type ContainerRow struct {
 	instance.Container

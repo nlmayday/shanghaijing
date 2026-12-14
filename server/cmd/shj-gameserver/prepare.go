@@ -43,6 +43,8 @@ type prepared struct {
 	// shops is npc/offers with its services, NPCs and price inputs (P2-B10
 	// SHOP_BUY, SHOP_BUY_UNDO).
 	shops bind.Shops
+	// buyback is the NPC sale and buyback rules (P2-B11).
+	buyback bind.Buyback
 	// debugUnlock and gmDisabled follow the environment: formal
 	// environments get neither GM debug unlocks nor GM debug commands
 	// (DEC-2026-106①, P1-D07).
@@ -91,6 +93,9 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 		return nil, err
 	}
 	if p.shops, err = bind.BindShops(p.snap); err != nil {
+		return nil, err
+	}
+	if p.buyback, err = bind.BindBuyback(p.snap); err != nil {
 		return nil, err
 	}
 	inputs := make([]world.MapInput, 0, len(maps))

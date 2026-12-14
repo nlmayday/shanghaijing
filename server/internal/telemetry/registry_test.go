@@ -33,6 +33,7 @@ func TestP1D10RegisteredEvents(t *testing.T) {
 		"combat.heal.applied",
 		"asset.refund.failed",
 		"transport.trip.completed", "npc.store.purchase.completed",
+		"npc.store.sale.completed", "npc.store.buyback.completed",
 		"asset.instance.merged_in", "wallet.entry.posted",
 		"loot.instance.picked", "progress.cultivation.changed",
 		"loot.roll.started", "loot.roll.resolved",
