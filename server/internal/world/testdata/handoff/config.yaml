@@ -32,9 +32,11 @@ npc/transport:
     r_source: DESTINATION_REGION, blocked_states: [IN_COMBAT], fee_waived_for: [], spawn_id: void_arrival, status: active}
 npc/npcs:
   - {id: npc_hf_courier, display_name_key: loc.npc.hf_courier.name, npc_id: npc_hf_courier, region: qingqiu,
-    map_id: test_city, stand_marker_id: npc_hf_courier_stand, faction: NEUTRAL, service_ids: [svc_hf_transport],
+    map_id: test_city, stand_marker_id: npc_hf_courier_stand, faction: NEUTRAL, service_ids: [svc_hf_transport, svc_hf_shop],
     risk_state: SAFE, visual_id: CHR_FXCOURIER_BODY_SPRITE_V001, status: active}
 npc/shops:
   - {id: svc_hf_transport, display_name_key: loc.npc.svc.hf_transport, service_id: svc_hf_transport, type: TRANSPORT,
     distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_MAP_TRANSFER], permission: ALL,
     error_text: loc.npc.error.hf_transport, status: active}
+  - {id: svc_hf_shop, display_name_key: loc.npc.svc.hf_shop, service_id: svc_hf_shop, type: SHOP,
+    distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.hf_shop, status: active}

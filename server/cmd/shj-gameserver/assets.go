@@ -40,6 +40,8 @@ type assetKernel struct {
 	world worldAssets
 	// refunds gives a 归营符 back when its position failed (ISS-275①).
 	refunds talismanRefunds
+	// shops is the world's shop view (P2-B10 他方请求②).
+	shops shopViews
 	// backfill and decorate are shared with the GM test grant (P2-S06).
 	backfill *assetinit.Backfill
 	decorate func(*pb.AssetViewSync)
@@ -64,7 +66,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}
-	if err := registerShop(k.registry, p, pool, clk, ids, events); err != nil {
+	if k.shops, err = registerShop(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}
 	if err := registerLoot(k.registry, p); err != nil {

@@ -83,6 +83,10 @@ type Deps struct {
 	// ②): a TeleportDestinationsRequest at a transport NPC is answered
 	// through it, outside the loop. nil answers NOT_IMPLEMENTED.
 	Teleports port.TeleportLister
+	// Shops is the B line's shop view (P2-B10 他方请求②): a ShopViewRequest
+	// at the NPC owning the shop is answered through it, outside the loop.
+	// nil uses port.UnavailableShops (every view UNAVAILABLE).
+	Shops port.ShopViewer
 	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
 	// a monster death's plan is committed through it outside the loop.
 	// nil settles against loot.Unavailable (every plan refused).
@@ -236,6 +240,11 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	if s.deps.Teleports != nil {
 		out.listTeleports = func(q scene.TeleportListRequest) { go s.listTeleports(in, q) }
 	}
+	shops := s.deps.Shops
+	if shops == nil {
+		shops = port.UnavailableShops{}
+	}
+	out.viewShop = func(q scene.ShopViewRequest) { go s.viewShop(in, shops, q) }
 	if s.deps.LootIDs != nil {
 		out.lootIDs = s.deps.LootIDs
 		out.settleKill = func(p lootplan.Plan) { go s.settleKill(in, p) }
@@ -287,6 +296,8 @@ type sceneOutputs struct {
 	// Deps.Teleports). Neither blocks.
 	refundTalisman func(scene.TalismanRefund)
 	listTeleports  func(scene.TeleportListRequest)
+	// viewShop answers a shop view (P2-B10 他方请求②); it does not block.
+	viewShop func(scene.ShopViewRequest)
 	// lootIDs and settleKill: the kill settlement IDs and the submission
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource

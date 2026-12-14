@@ -163,7 +163,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Teleport destination list (P2-B12 他方请求②).
 		Teleports: teleportLister{lister: transport.NewLister(a.p.transport, st.pool)},
 		// Account test mark by character ID (ISS-285).
-		TestMarks: characterTestMarks{store: db}}); err != nil {
+		TestMarks: characterTestMarks{store: db},
+		// Shop view (P2-B10 他方请求②).
+		Shops: a.assets.shops}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

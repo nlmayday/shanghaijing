@@ -180,6 +180,11 @@ type Config struct {
 	// list outside the loop and answers with TeleportListed. nil answers
 	// NOT_IMPLEMENTED.
 	ListTeleports func(TeleportListRequest)
+	// ViewShop receives the shop view requests that passed the NPC check
+	// (P2-B10 他方请求②), on the loop (it must not block): the world reads
+	// the view outside the loop and answers with ShopViewed. nil answers
+	// NOT_IMPLEMENTED.
+	ViewShop func(ShopViewRequest)
 	// RefundTalisman receives the spent 归营符 that will not land (death,
 	// leaving the map, no camp; ISS-275① 补充), on the loop (it must not
 	// block): the world submits the refund outside the loop. nil refunds
@@ -431,7 +436,8 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	}
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||
 		s.assetCommand(t, cmd, e) ||
-		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) {
+		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) ||
+		s.shopViewCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
