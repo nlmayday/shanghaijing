@@ -224,4 +224,22 @@ describe("自动拾取限流：同一时间只有一单在途，被拒后退避"
     r.hud.autoTick();
     expect(r.picks.map((p) => p.ids)).toEqual([["near"], ["new"]]);
   });
+
+  it("超时没有结果的那件不换新 request_id 重发（拾取是资产命令，重试只能沿用原 ID，总指挥 2026-12-14）", () => {
+    const r = rig();
+    r.setRules(ALL_ON);
+    r.hud.autoTick();
+    // 拾取控制仍把它记为在途（没收到回复就不放开）。
+    r.setPending(["near"]);
+    for (let i = 0; i < 10; i++) {
+      r.advance(5000);
+      r.hud.autoTick();
+    }
+    expect(r.picks).toEqual([{ ids: ["near"], requestId: undefined }]);
+    // 即使拾取控制放开了在途标记，自动拾取也不再对同一件发新请求（离开范围再回来才算新一轮）。
+    r.setPending([]);
+    r.advance(10_000);
+    r.hud.autoTick();
+    expect(r.picks).toHaveLength(1);
+  });
 });
