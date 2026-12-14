@@ -279,8 +279,9 @@ func TestP1D04PoolReferences(t *testing.T) {
 	}
 }
 
-// DEC-2026-135②: M101-M103 are active so the spawner needs no draft branch;
-// their loot profile is the explicit empty placeholder, filled in P2.
+// DEC-2026-135②: M101-M103 are active so the spawner needs no draft branch.
+// The explicit empty placeholder stays (drops nothing; the dev training
+// monster uses it); P2-D04 filled in their drops with the normal profile.
 func TestDEC135QingqiuTemplatesActiveWithEmptyLoot(t *testing.T) {
 	rows := monsterRows(t)
 	profiles := byKey(t, table(t, "loot/loot_profiles"), "id")
@@ -296,8 +297,8 @@ func TestDEC135QingqiuTemplatesActiveWithEmptyLoot(t *testing.T) {
 		if str(r["status"]) != "active" {
 			t.Errorf("%s status %v, want active", w.id, r["status"])
 		}
-		if str(r["loot_profile_id"]) != "loot_profile_p1_none" {
-			t.Errorf("%s loot_profile_id %v, want loot_profile_p1_none", w.id, r["loot_profile_id"])
+		if str(r["loot_profile_id"]) != "normal" {
+			t.Errorf("%s loot_profile_id %v, want normal (P2-D04)", w.id, r["loot_profile_id"])
 		}
 	}
 }

@@ -294,9 +294,11 @@ func bindLootSouls(c *bctx, p *loot.Params, opt optParams) {
 	p.Monsters = lootMonsters(c)
 }
 
-// lootMonsters reads monster_templates. The templates are drafts in P0
-// (behaviour and assets left empty), so draft rows are read for the
-// simulation inputs and reported as a gap.
+// lootMonsters reads monster_templates. Most templates are still drafts
+// (behaviour and assets left empty until their phase), so draft rows are
+// read beside the active ones for the simulation inputs and reported as a
+// gap: activating some templates (P2-D04 m101–m103) must not drop the rest
+// from the simulation.
 func lootMonsters(c *bctx) []loot.MonsterDef {
 	var rows []map[string]any
 	for _, r := range c.src.ActiveRows("monster/monster_templates") {
@@ -306,15 +308,16 @@ func lootMonsters(c *bctx) []loot.MonsterDef {
 			rows = append(rows, r)
 		}
 	}
-	if rs, ok := c.src.(rowSource); ok && len(rows) == 0 {
+	if rs, ok := c.src.(rowSource); ok {
+		drafts := 0
 		for _, r := range rs.Rows("monster/monster_templates") {
-			s := asString(r["status"])
-			if (s == "active" || s == "draft") && asString(r["loot_profile_id"]) != gamedata.EmptyLootProfileID {
+			if asString(r["status"]) == "draft" && asString(r["loot_profile_id"]) != gamedata.EmptyLootProfileID {
 				rows = append(rows, r)
+				drafts++
 			}
 		}
-		if len(rows) > 0 {
-			c.gap("monster/monster_templates 全部为草稿：掉落绑定读草稿行作为仿真与来源可达性的输入")
+		if drafts > 0 {
+			c.gap("monster/monster_templates 有 %d 个草稿模板：掉落绑定读草稿行作为仿真与来源可达性的输入", drafts)
 		}
 	}
 	var out []loot.MonsterDef
