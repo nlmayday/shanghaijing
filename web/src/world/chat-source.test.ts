@@ -11,7 +11,7 @@ import { describeError } from "../net";
 import { createWorldStore } from "../state/world";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
 import { createChatFeed } from "./chat-source";
-import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
+import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 
 function setup(max = 10) {
   const store = createWorldStore(TEST_PARAMS);
@@ -79,6 +79,21 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
       { kind: "bought", items: [{ name: "cfg.item.hp", amount: 1 }] },
       { kind: "buy_undone", refund: [{ name: "loc.currency.lingshi", amount: 10 }] },
       { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
+      { kind: "asset_ok" },
+    ]);
+  });
+
+  it("穿上写“已穿上 X”（取结果里落到穿戴位的实例）；卸下写“已卸下 X”（落回背包的实例）；换装时旧件回背包不影响", () => {
+    const { feed, push } = setup();
+    const inst = (id: string, location: ItemLocation) => ({ instanceId: id, templateId: `eq_${id}`, nameKey: "", location });
+    const ok = (operation: AssetOperation, items: ReturnType<typeof inst>[]) =>
+      push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation, views: create(AssetViewSyncSchema, { items }) }) } }));
+    ok(AssetOperation.ITEM_EQUIP, [inst("old", ItemLocation.BAG), inst("new", ItemLocation.EQUIPPED)]);
+    ok(AssetOperation.ITEM_UNEQUIP, [inst("new", ItemLocation.BAG)]);
+    ok(AssetOperation.ITEM_EQUIP, []);
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "equipped", name: "loc.item.eq_new.name" },
+      { kind: "unequipped", name: "loc.item.eq_new.name" },
       { kind: "asset_ok" },
     ]);
   });

@@ -1,5 +1,6 @@
 // 角色窗口的装备栏由资产状态层填充（P2-C04）：只搬运服务端视图里的字段，不计算任何属性或资产数值。
 // 属性行（有效值、上限、溢出）由调用方的服务端属性面板给出（AttributesSync 不带上限与溢出，缺口已记）。
+import { instanceNameKey } from "../bag/bag-assets";
 import type { ResourceId } from "../../../assets/manifest";
 import { Binding, ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { containerEntries, containerOf, type AssetState } from "../../../state/asset/view";
@@ -33,7 +34,7 @@ export function characterViewFromAssets(assets: AssetState, identity: CharacterI
     const iconId = catalog.iconId?.(i.templateId);
     equipped[e.equipSlot] = {
       instanceId: i.instanceId,
-      name: catalog.name(i.nameKey),
+      name: catalog.name(instanceNameKey(i)),
       quality: isQuality(i.qualityId) ? i.qualityId : "fan",
       bound: i.binding === Binding.CHARACTER || i.binding === Binding.ACCOUNT,
       locked: i.locked,

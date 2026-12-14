@@ -16,6 +16,14 @@ describe("物品名文案", () => {
     expect(keys.filter((k) => !hasCopy(k))).toEqual([]);
   });
 
+  it("每个装备模板的名字键都有文案（55 件，名称依据 02_requirements/21§2）", () => {
+    const eq = readFileSync(fileURLToPath(new URL("../../../data/config/item/equipment_templates.yaml", import.meta.url)), "utf8");
+    const eqKeys = [...eq.matchAll(/display_name_key:\s*(\S+)/gu)].map((m) => m[1] as string);
+    expect(eqKeys).toHaveLength(55);
+    expect(eqKeys.filter((k) => !hasCopy(k))).toEqual([]);
+    expect(lookupCopy("loc.item.eq_lq_wpn_qm.name")).toBe("月痕青锋");
+  });
+
   it("分阶药品名带阶数（总指挥 2026-12-08：写成“一阶……”）", () => {
     expect(lookupCopy("loc.item.item_hp_potion_t1.name")).toBe("一阶归血散");
     expect(lookupCopy("loc.item.item_mp_potion_t5.name")).toBe("五阶回灵散");

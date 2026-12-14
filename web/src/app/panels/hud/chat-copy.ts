@@ -35,6 +35,10 @@ export function chatText(body: ChatBody): string {
       return th("loc.ui.hud.chat.msg.bought", { items: itemsText(body.items) });
     case "buy_undone":
       return body.refund.length === 0 ? th("loc.ui.hud.chat.msg.buy_undone_plain") : th("loc.ui.hud.chat.msg.buy_undone", { items: moneyText(body.refund) });
+    case "equipped":
+      return th("loc.ui.hud.chat.msg.equipped", { name: body.name });
+    case "unequipped":
+      return th("loc.ui.hud.chat.msg.unequipped", { name: body.name });
     case "obtained":
       return th("loc.ui.hud.chat.msg.obtained", { items: itemsText(body.items) });
     case "asset_failed":

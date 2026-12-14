@@ -302,6 +302,8 @@
   --dur-fast: 120ms;
   --dur-base: 180ms;
   --dur-slow: 320ms;
+  /* 数值升降闪色（角色属性），与 CharacterWindow 的 FLASH_MS 一致。 */
+  --dur-flash: 1000ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* —— 触控尺寸 —— */
@@ -439,5 +441,6 @@
     --dur-fast: 0ms;
     --dur-base: 0ms;
     --dur-slow: 0ms;
+    --dur-flash: 0ms;
   }
 }

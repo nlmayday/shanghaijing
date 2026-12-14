@@ -77,6 +77,15 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
 
   // 总指挥 2026-12-08：物品模板（item_templates）录入前堆叠没有 name_key 与品阶。名称不显示模板 ID，显示“未鉴定物品”
   // 并加淡灰角标；拿不到品阶时不画品阶色框。
+  // 总指挥 2026-12-14：装备名由客户端用模板 ID 查文案表，服务端不必下发 name_key。
+  it("装备实例没有 name_key 时按模板 ID 取名（loc.item.<模板>.name）", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1"])], items: [instance("eq-1", { templateId: "eq_lq_wpn_qm", nameKey: "" })] }),
+    );
+    expect(bagViewFromAssets(assets, CATALOG, notBusy)?.items[0]?.name).toBe("名:loc.item.eq_lq_wpn_qm.name");
+  });
+
   it("堆叠没有名称：显示“未鉴定物品”并标 unnamed，不显示模板 ID；没有品阶时 quality 为 null", () => {
     const assets = applyAssetViewSync(
       EMPTY_ASSETS,

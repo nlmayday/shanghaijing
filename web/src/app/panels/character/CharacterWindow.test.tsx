@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rid } from "../../../assets/manifest";
 import { tc } from "../../../i18n/character";
@@ -60,6 +60,26 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
   it("攻击是区间时显示“最小–最大”（服务端 ATK_MIN 与 ATK_MAX）", () => {
     open({ character: { ...VIEW, attrs: [{ id: "attack", effective: 42, max: 52, cap: null, overflow: 0, unit: "flat" }] } });
     expect(screen.getByTestId("char-attr-attack").textContent).toContain(tc("loc.ui.char.range", { min: "42", max: "52" }));
+  });
+
+  it("属性变化时数值标记升降约 1 秒（总指挥 2026-12-14：升闪绿、降闪红），之后恢复", () => {
+    vi.useFakeTimers();
+    try {
+      const attrs = (min: number, crit: number) => [
+        { id: "attack" as const, effective: min, max: min + 10, cap: null, overflow: 0, unit: "flat" as const },
+        { id: "crit_rate" as const, effective: crit, cap: null, overflow: 0, unit: "bps" as const },
+      ];
+      const { rerender } = open({ character: { ...VIEW, attrs: attrs(29, 580) } });
+      const value = (id: string) => screen.getByTestId(`char-attr-${id}`).querySelector("dd")!;
+      expect(value("attack").dataset["change"]).toBeUndefined();
+      rerender(<CharacterWindow phase="ready" character={{ ...VIEW, attrs: attrs(42, 500) }} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+      expect(value("attack").dataset["change"]).toBe("up");
+      expect(value("crit_rate").dataset["change"]).toBe("down");
+      act(() => vi.advanceTimersByTime(1100));
+      expect(value("attack").dataset["change"]).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("右栏默认提示选择装备；点已穿戴的装备显示其详情", () => {

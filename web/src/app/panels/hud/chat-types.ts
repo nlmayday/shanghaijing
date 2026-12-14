@@ -28,6 +28,8 @@ export type ChatBody =
   | { readonly kind: "bought"; readonly items: readonly ChatGrant[] }
   | { readonly kind: "buy_undone"; readonly refund: readonly ChatGrant[] }
   | { readonly kind: "obtained"; readonly items: readonly ChatGrant[] }
+  | { readonly kind: "equipped"; readonly name: string }
+  | { readonly kind: "unequipped"; readonly name: string }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }
   | { readonly kind: "wallet"; readonly currencyId: string; readonly balance: number };

@@ -1,6 +1,6 @@
 // 角色总览窗口外壳（P2 界面骨架，UI-CHAR-001，04_ux/02 §4.3、§5.2）：PC 三栏——左列角色与八个装备槽，
 // 中列属性（当前有效值 / 上限，溢出行），右列所选装备详情。只显示传进来的服务端视图；穿戴、卸下在 P2-C04 接入。
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { hasCopy, lookupCopy, t } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
@@ -118,13 +118,32 @@ function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
   );
 }
 
+/** 升降标记保留的时长，与 tokens.css 的 --dur-flash 一致。 */
+const FLASH_MS = 1000;
+type Change = "up" | "down";
+
+/** 数值比上次升或降时返回标记，FLASH_MS 后清掉；首次显示不标。 */
+function useChange(score: number): Change | null {
+  const prev = useRef(score);
+  const [change, setChange] = useState<Change | null>(null);
+  useEffect(() => {
+    if (score === prev.current) return undefined;
+    setChange(score > prev.current ? "up" : "down");
+    prev.current = score;
+    const timer = setTimeout(() => setChange(null), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [score]);
+  return change;
+}
+
 function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
+  const change = useChange(attr.effective + (attr.max ?? 0));
   const value = attr.max === undefined ? formatAttr(attr.effective, attr.unit) : tc("loc.ui.char.range", { min: formatAttr(attr.effective, attr.unit), max: formatAttr(attr.max, attr.unit) });
   return (
     <>
       <div className="char__attr" data-testid={`char-attr-${attr.id}`}>
         <dt>{tc(`loc.ui.char.attr.${attr.id}`)}</dt>
-        <dd>{attr.cap === null ? value : `${value} / ${formatAttr(attr.cap, attr.unit)}`}</dd>
+        <dd data-change={change ?? undefined}>{attr.cap === null ? value : `${value} / ${formatAttr(attr.cap, attr.unit)}`}</dd>
       </div>
       {attr.overflow > 0 ? (
         <div className="char__attr char__attr--overflow" data-testid={`char-attr-${attr.id}-overflow`}>

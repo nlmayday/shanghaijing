@@ -27,6 +27,9 @@ function nameOf(nameKey: string, catalog: BagCatalog): { readonly name: string; 
   const name = nameKey === "" ? "" : catalog.name(nameKey);
   return name === "" || name === nameKey ? { name: t("loc.ui.item.unnamed_name"), unnamed: true } : { name };
 }
+/** 装备与兽魂实例的名字键：服务端没下发 name_key 时按模板 ID 拼（配置 display_name_key 一律是 loc.item.<模板>.name）。 */
+export const instanceNameKey = (i: Pick<ItemInstanceView, "nameKey" | "templateId">): string => (i.nameKey !== "" ? i.nameKey : i.templateId === "" ? "" : `loc.item.${i.templateId}.name`);
+
 export const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b === Binding.ACCOUNT;
 
 /** 堆叠品类：不认识的值（含任务物品误入）按材料显示（asset_types.proto 的约定）。 */
@@ -34,7 +37,7 @@ const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "
 
 function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
   const category: BagCategory = i.itemClass === ItemClass.BEAST_SOUL ? "soul" : "equipment";
-  return { instanceId: i.instanceId, slot, ...nameOf(i.nameKey, catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
+  return { instanceId: i.instanceId, slot, ...nameOf(instanceNameKey(i), catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
 }
 
 function fromStack(s: StackView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {

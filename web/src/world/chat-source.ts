@@ -2,7 +2,8 @@
 // 自己造成或受到的伤害、击杀与被击败（战斗类），修为入账、资产命令结果、钱包余额推送（系统类）。
 // 数字全是服务端给的原值，这里不算任何数值；文案由 HUD 按种类套用。
 import { AssetResult, type AssetCommandResult, type AssetViewSync } from "../gen/shj/v1/asset_pb";
-import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
+import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
+import { instanceNameKey } from "../app/panels/bag/bag-assets";
 import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
 import { itemName } from "./world-assets";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
@@ -62,8 +63,28 @@ function worldEntry(state: WorldState, ev: WorldEvent): Entry | null {
 
 const grantsOf = (grants: readonly RewardGrant[]) => grants.map((g) => ({ name: itemName(g.nameKey), amount: Number(g.amount) }));
 
-/** 成功结果按操作写具体内容；名字与数量只取服务端的到手清单（grants），不自拟。 */
+/** 穿脱：结果视图里落到目标位置的那件（换装时旧件回背包，不取它）。 */
+function movedName(r: AssetCommandResult, to: ItemLocation): string | null {
+  const i = r.views?.items.find((v) => v.location === to);
+  return i === undefined ? null : itemName(instanceNameKey(i));
+}
+
+function equipBody(r: AssetCommandResult): ChatBody | null {
+  if (r.operation === AssetOperation.ITEM_EQUIP) {
+    const name = movedName(r, ItemLocation.EQUIPPED);
+    return name === null ? null : { kind: "equipped", name };
+  }
+  if (r.operation === AssetOperation.ITEM_UNEQUIP) {
+    const name = movedName(r, ItemLocation.BAG);
+    return name === null ? null : { kind: "unequipped", name };
+  }
+  return null;
+}
+
+/** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。 */
 function successBody(r: AssetCommandResult): ChatBody {
+  const equip = equipBody(r);
+  if (equip !== null) return equip;
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
   if (r.operation === AssetOperation.SHOP_BUY_UNDO) return { kind: "buy_undone", refund: grantsOf(r.grants) };
   if (r.grants.length > 0) return { kind: "obtained", items: grantsOf(r.grants) };

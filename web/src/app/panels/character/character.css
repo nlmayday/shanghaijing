@@ -160,3 +160,17 @@
 .char__item-quality {
   color: var(--c-text-dim);
 }
+
+/* 属性升降闪色约 1 秒（总指挥 2026-12-14）：升绿、降红。 */
+.char__attr dd[data-change="up"] {
+  animation: char-flash-up var(--dur-flash) ease-out;
+}
+.char__attr dd[data-change="down"] {
+  animation: char-flash-down var(--dur-flash) ease-out;
+}
+@keyframes char-flash-up {
+  from { color: var(--c-success); }
+}
+@keyframes char-flash-down {
+  from { color: var(--c-danger); }
+}

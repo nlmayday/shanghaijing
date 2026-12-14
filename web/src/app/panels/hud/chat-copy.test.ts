@@ -13,6 +13,11 @@ describe("聊天框资产消息文案（总指挥 2026-12-14：写具体内容�
     expect(chatText({ kind: "buy_undone", refund: [] })).toBe(th("loc.ui.hud.chat.msg.buy_undone_plain"));
   });
 
+  it("穿戴：已穿上 月痕青锋；卸下：已卸下 月痕青锋", () => {
+    expect(chatText({ kind: "equipped", name: "月痕青锋" })).toBe(th("loc.ui.hud.chat.msg.equipped", { name: "月痕青锋" }));
+    expect(chatText({ kind: "unequipped", name: "月痕青锋" })).toBe(th("loc.ui.hud.chat.msg.unequipped", { name: "月痕青锋" }));
+  });
+
   it("获得：获得 灵草 ×2", () => {
     expect(chatText({ kind: "obtained", items: [{ name: "灵草", amount: 2 }] })).toBe(th("loc.ui.hud.chat.msg.obtained", { items: "灵草 ×2" }));
   });
