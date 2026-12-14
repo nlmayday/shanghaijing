@@ -315,6 +315,7 @@ export default function WorldPage(): ReactElement {
             sendIntent: (p, requestId) => net.sendIntent(p, requestId),
             subscribeDownlink: (l) => active.subscribeDownlink(l),
             read: groundLoot,
+            pickupRangeMm: () => active.store.get().pickupRangeMm,
             self: () => (active.store.get().self === null ? null : s.position()),
             now: () => active.store.serverUnixMs(performance.now()),
             assets: wa.session,

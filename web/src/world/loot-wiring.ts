@@ -9,7 +9,7 @@ import type { DownlinkMessage } from "../net";
 import type { KnownPayload } from "../net/codec";
 import type { AssetSession } from "../state/asset";
 import { containerOf } from "../state/asset/view";
-import { bagFullOf, createLootHud } from "./loot-hud";
+import { bagFullOf, createLootHud, pickupRadiusM } from "./loot-hud";
 import { createLootPickup } from "./loot-pickup";
 import type { GroundLoot } from "./scene/loot-labels";
 
@@ -17,6 +17,8 @@ export interface WorldLootDeps {
   readonly sendIntent: (payload: KnownPayload, requestId?: string) => string;
   readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
   readonly read: () => readonly GroundLoot[];
+  /** 服务端下发的拾取距离（毫米，WorldSnapshot.pickup_range_mm）；没下发为 0。 */
+  readonly pickupRangeMm: () => number;
   readonly self: () => { readonly x: number; readonly y: number } | null;
   readonly now: () => number;
   readonly assets: Pick<AssetSession, "get">;
@@ -46,7 +48,7 @@ export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
     read: deps.read,
     self: deps.self,
     now: deps.now,
-    nearbyM: lootConfig.nearbyM,
+    nearbyM: () => pickupRadiusM(deps.pickupRangeMm(), lootConfig.nearbyM),
     auto: lootConfig.auto,
     bagFull: () => bagFullOf(containerOf(deps.assets.get().assets, ContainerKind.BAG)),
     autoRules: () => autoPickOf(deps.settings()),

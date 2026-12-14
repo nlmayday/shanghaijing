@@ -14,7 +14,8 @@ export interface LootHudDeps {
   /** 与掉落到期时刻同一时基的“现在”（服务端时钟估计）。 */
   readonly now: () => number;
   /** 列表半径（米，表现参数）。 */
-  readonly nearbyM: number;
+  /** 列表半径（米），每次取：服务端拾取距离随快照下发后会变。 */
+  readonly nearbyM: () => number;
   /** 自动拾取限流（表现参数，毫秒）：被拒后首次退避、连续被拒翻倍的上限、在途多久没结果算失败。 */
   readonly auto: { readonly backoffMs: number; readonly backoffMaxMs: number; readonly timeoutMs: number };
   readonly bagFull: () => boolean;
@@ -42,6 +43,11 @@ export function bagFullOf(bag: { readonly capacity: number; readonly slots: read
 }
 
 /** 与 at 的距离不超过 radiusM 的掉落，保持原顺序。 */
+/** 列表半径：服务端下发了拾取距离（毫米）就用它，没下发（0）才用配置兜底（总指挥 2026-12-10）。 */
+export function pickupRadiusM(serverMm: number, fallbackM: number): number {
+  return serverMm > 0 ? serverMm / 1000 : fallbackM;
+}
+
 export function nearbyLoot(drops: readonly GroundLoot[], at: { readonly x: number; readonly y: number }, radiusM: number): readonly GroundLoot[] {
   const r2 = radiusM * radiusM;
   return drops.filter((d) => (d.xM - at.x) ** 2 + (d.yM - at.y) ** 2 <= r2);
@@ -69,7 +75,7 @@ export function createLootHud(deps: LootHudDeps): LootHud {
 
   const near = (): readonly GroundLoot[] => {
     const at = deps.self();
-    return at === null ? [] : nearbyLoot(deps.read(), at, deps.nearbyM);
+    return at === null ? [] : nearbyLoot(deps.read(), at, deps.nearbyM());
   };
 
   return {

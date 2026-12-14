@@ -142,6 +142,8 @@ export interface WorldState {
   readonly groundDrops: ReadonlyMap<string, GroundDrop>;
   /** 最近一次移除的掉落与原因（被拾取、到期、取消）；拾取提示据此区分“已被拾取”与自然到期。 */
   readonly lastDropRemoved: DropRemoved | null;
+  /** 拾取距离（毫米，快照 pickup_range_mm，A13）；快照前或没下发为 0。 */
+  readonly pickupRangeMm: number;
 }
 
 export interface DropRemoved {

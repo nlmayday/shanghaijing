@@ -19,6 +19,17 @@ function withSnapshot(drops: readonly string[]) {
 }
 
 describe("地面掉落（P2-C13）", () => {
+  it("快照带拾取距离 pickup_range_mm（A13，毫米）；快照前与没下发时为 0", () => {
+    expect(createWorldStore(TEST_PARAMS).get().pickupRangeMm).toBe(0);
+    expect(withSnapshot([]).get().pickupRangeMm).toBe(0);
+    const store = createWorldStore(TEST_PARAMS);
+    const env = snapshotEnvelope(100, []);
+    if (env.payload.case !== "worldSnapshot") throw new Error("fixture");
+    env.payload.value.pickupRangeMm = 3000;
+    store.applyEnvelope(env, 0);
+    expect(store.get().pickupRangeMm).toBe(3000);
+  });
+
   it("快照带地面掉落：按 drop_id 进状态；没有时为空", () => {
     expect(withSnapshot([]).get().groundDrops.size).toBe(0);
     const s = withSnapshot(["a", "b"]);

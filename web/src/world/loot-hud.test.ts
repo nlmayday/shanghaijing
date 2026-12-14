@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { AutoPickRules, LootNotice } from "../app/panels/loot/loot-model";
 import type { GroundLoot } from "./scene/loot-labels";
-import { bagFullOf, createLootHud, nearbyLoot, type LootHudDeps } from "./loot-hud";
+import { bagFullOf, createLootHud, nearbyLoot, pickupRadiusM, type LootHudDeps } from "./loot-hud";
 
 const NOW = 1_000_000;
 
@@ -39,7 +39,7 @@ function rig(over: Partial<LootHudDeps> = {}) {
     read: () => drops,
     self: () => at,
     now: () => now,
-    nearbyM: 3,
+    nearbyM: () => 3,
     auto: { backoffMs: 1000, backoffMaxMs: 4000, timeoutMs: 5000 },
     bagFull: () => bagFull,
     autoRules: () => rules,
@@ -65,6 +65,17 @@ function rig(over: Partial<LootHudDeps> = {}) {
     advance: (ms: number) => (now += ms),
   };
 }
+
+describe("列表半径：用服务端下发的拾取距离，没下发时用配置兜底（总指挥 2026-12-10）", () => {
+  it("下发了就用下发值（毫米换米），不管配置大小", () => {
+    expect(pickupRadiusM(3000, 3)).toBe(3);
+    expect(pickupRadiusM(2500, 3)).toBe(2.5);
+    expect(pickupRadiusM(4000, 3)).toBe(4);
+  });
+  it("没下发（0）时用配置", () => {
+    expect(pickupRadiusM(0, 3)).toBe(3);
+  });
+});
 
 describe("附近掉落：按与自己的距离挑", () => {
   it("半径以内（含边界）的列出，以外的不列", () => {

@@ -48,6 +48,7 @@ const EMPTY_STATE: WorldState = Object.freeze({
   entities: new Map(),
   self: null,
   groundDrops: new Map(),
+  pickupRangeMm: 0,
   lastDropRemoved: null,
 });
 
