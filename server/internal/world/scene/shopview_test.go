@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
+	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -32,8 +33,13 @@ type shopRig struct {
 
 func newShopRig(t *testing.T, at geom.Pt, wired bool) *shopRig {
 	t.Helper()
+	return newShopRigWith(t, at, wired, fixtureStands())
+}
+
+func newShopRigWith(t *testing.T, at geom.Pt, wired bool, stands []npc.Stand) *shopRig {
+	t.Helper()
 	r := &shopRig{t: t, fr: &frames{}, ids: map[string]entity.ID{}}
-	cfg := scene.Config{MapID: "w01", Downlink: r.fr, NPCs: fixtureStands(),
+	cfg := scene.Config{MapID: "w01", Downlink: r.fr, NPCs: stands,
 		Session: &session.Rules{PVE: 5000, PVP: 10_000},
 		AOI:     aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}},
 		Sync:    wsync.Config{MapID: "w01", TickHz: 20}}
@@ -168,4 +174,59 @@ func TestShopViewFailuresAnswer(t *testing.T) {
 	bare := newShopRig(t, geom.Pt{X: 24_000, Y: 25_000}, false)
 	wantError(t, bare.step(shopViewReq("nv", "svc_fx_shop", bare.ids["npc_fx_merchant"])), "nv",
 		pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED)
+}
+
+// openView opens the merchant's shop on r and answers it with a view of one
+// offer; it returns the ShopView sent.
+func (r *shopRig) openView(req string) *pb.ShopView {
+	r.t.Helper()
+	r.got = nil
+	r.step(shopViewReq(req, "svc_fx_shop", r.ids["npc_fx_merchant"]))
+	if len(r.got) != 1 {
+		r.t.Fatalf("%s: handed out %+v, want one request", req, r.got)
+	}
+	r.sc.ShopViewed(r.tick(), r.got[0], &pb.ShopView{ShopId: "svc_fx_shop", Offers: []*pb.ShopOffer{{OfferId: "o1"}}}, 0)
+	a := answers(r.fr.take(), req)
+	if len(a) != 1 || a[0].GetShopView() == nil {
+		r.t.Fatalf("%s: replies %v, want one ShopView", req, a)
+	}
+	return a[0].GetShopView()
+}
+
+// 总指挥 2026-12-14：商店服务的 state_requirements 只挡购买、不挡打开；视图带打开那一刻按同一套状态判断
+// （与购买前置检查一致，不计 NO_OPEN_ASSET_TRANSACTION）得到的第一个不满足项的错误码，可购买时为 UNSPECIFIED。
+// 战斗中照常回商品，原因为 WORLD_IN_COMBAT；死亡为 WORLD_ENTITY_DEAD。
+func TestShopViewCarriesPurchaseBlockedReason(t *testing.T) {
+	stands := fixtureStands()
+	stands[0].Services[1].Requires = []npc.Requirement{npc.OutOfCombat, npc.Alive, npc.NotChanneling,
+		npc.NoOpenAssetTransaction, npc.NotMapTransfer}
+	r := newShopRigWith(t, geom.Pt{X: 24_000, Y: 25_000}, true, stands)
+
+	if v := r.openView("calm"); v.GetPurchaseBlockedReason() != pb.ErrorCode_ERROR_CODE_UNSPECIFIED || len(v.GetOffers()) != 1 {
+		t.Fatalf("calm: %v", v)
+	}
+
+	at := num.Millis(50 * (r.n + 1))
+	r.pl.Combat.State = entity.CombatState{Active: true, Since: at, Last: at}
+	v := r.openView("fight")
+	if v.GetPurchaseBlockedReason() != pb.ErrorCode_ERROR_CODE_WORLD_IN_COMBAT || len(v.GetOffers()) != 1 ||
+		v.GetOffers()[0].GetOfferId() != "o1" {
+		t.Fatalf("in combat: %v", v)
+	}
+
+	r.pl.Combat.State = entity.CombatState{}
+	r.pl.Alive, r.pl.Life = false, entity.LifeRespawnable
+	if v := r.openView("dead"); v.GetPurchaseBlockedReason() != pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD {
+		t.Fatalf("dead: %v", v)
+	}
+}
+
+// 夹具商店只要求 ALIVE：战斗中仍可购买（与 TestAssetCommandsMeetTheServicesStateRequirements 一致）。
+func TestShopViewBlockedReasonFollowsTheShopsOwnRequirements(t *testing.T) {
+	r := newShopRig(t, geom.Pt{X: 24_000, Y: 25_000}, true)
+	at := num.Millis(50 * (r.n + 1))
+	r.pl.Combat.State = entity.CombatState{Active: true, Since: at, Last: at}
+	if v := r.openView("fight"); v.GetPurchaseBlockedReason() != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+		t.Fatalf("a shop asking only ALIVE, in combat: %v", v)
+	}
 }

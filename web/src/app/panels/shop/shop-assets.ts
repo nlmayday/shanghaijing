@@ -35,14 +35,26 @@ const SELL_BLOCKS: Readonly<Partial<Record<SellBlockReason, SellServerBlock>>> =
 
 
 /** 商品现在买不了的短原因：还没下单，不能用命令失败文案（“没有扣款、物品没有变化”）。 */
-const UNAVAILABLE: Partial<Record<ErrorCode, "limit" | "stock" | "wallet" | "bag" | "offer_gone">> = {
+const UNAVAILABLE: Partial<Record<ErrorCode, "limit" | "stock" | "wallet" | "bag" | "offer_gone" | "combat" | "dead" | "channeling" | "busy" | "pending">> = {
   [ErrorCode.SHOP_LIMIT_REACHED]: "limit",
   [ErrorCode.SHOP_STOCK_EXHAUSTED]: "stock",
   [ErrorCode.WALLET_INSUFFICIENT]: "wallet",
   [ErrorCode.BAG_FULL]: "bag",
   [ErrorCode.SHOP_OFFER_NOT_FOUND]: "offer_gone",
+  // ShopView.purchase_blocked_reason：打开时按商店服务的状态要求判定的快照（总指挥 2026-12-14）。
+  [ErrorCode.WORLD_IN_COMBAT]: "combat",
+  [ErrorCode.WORLD_ENTITY_DEAD]: "dead",
+  [ErrorCode.WORLD_CHANNELING]: "channeling",
+  [ErrorCode.WORLD_BUSY]: "busy",
+  [ErrorCode.ASSET_PENDING]: "pending",
 };
 const unavailableText = (code: ErrorCode): string => tsp(`loc.ui.shop.unavailable.${UNAVAILABLE[code] ?? "other"}`);
+
+/** 整个商店现在买不了（战斗中、死亡等）时，每件商品照列、按该原因置灰；面板开着时状态变化不推送，购买仍由服务端判。 */
+function blockedOffer(offer: ShopOffer, blocked: ErrorCode): ShopOffer {
+  if (blocked === ErrorCode.UNSPECIFIED) return offer;
+  return { ...offer, maxQuantity: 0, unavailableText: unavailableText(blocked) };
+}
 
 function offerOf(o: PbOffer, catalog: BagCatalog): ShopOffer | null {
   const currency = CURRENCY_OF[o.currencyId];
@@ -89,7 +101,10 @@ function undoOf(view: ShopView, offers: readonly ShopOffer[], catalog: BagCatalo
 /** 钱包还没取到时为 null（窗口显示加载中，不显示 0）。 */
 export function shopBuyViewFrom(view: ShopView, assets: AssetState, catalog: BagCatalog, priceChanged: boolean): ShopBuyView | null {
   if (!isLoaded(assets, AssetViewKind.WALLETS)) return null;
-  const offers = view.offers.flatMap((o) => offerOf(o, catalog) ?? []);
+  const offers = view.offers.flatMap((o) => {
+    const offer = offerOf(o, catalog);
+    return offer === null ? [] : [blockedOffer(offer, view.purchaseBlockedReason)];
+  });
   const balance = assets.wallets.get(SHOP_CURRENCY_ID)?.balance ?? 0n;
   return { offers, wallet: { lingshi: balance }, priceChanged, undo: undoOf(view, offers, catalog) };
 }

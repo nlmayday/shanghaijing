@@ -81,6 +81,10 @@ message ShopView {
   repeated ShopPurchaseRecord recent_purchases = 9;
   // 生成本视图所用的配置哈希。
   string config_hash = 10;
+  // 当前不可购买的原因（总指挥 2026-12-14）：打开时按该商店服务的 state_requirements 判定的快照，取第一个
+  // 不满足项的错误码（如 WORLD_IN_COMBAT、WORLD_ENTITY_DEAD、WORLD_CHANNELING）；UNSPECIFIED 表示可购买。
+  // 状态要求只挡购买、不挡打开。面板打开后状态变化不推送，购买仍由服务端校验并回码。
+  ErrorCode purchase_blocked_reason = 11;
 }
 
 // 一件商品。价格只由服务端给，客户端的总价 = unit_price × 数量（整数乘法，不涉及公式）。

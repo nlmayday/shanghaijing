@@ -2049,6 +2049,7 @@ F shj.v1.ShopSellPreviewRequest 1 items repeated shj.v1.ItemAmount -
 F shj.v1.ShopSellPreviewRequest 2 npc_entity_id optional uint64 -
 F shj.v1.ShopView 1 shop_id optional string -
 F shj.v1.ShopView 10 config_hash optional string -
+F shj.v1.ShopView 11 purchase_blocked_reason optional shj.v1.ErrorCode -
 F shj.v1.ShopView 2 npc_entity_id optional uint64 -
 F shj.v1.ShopView 3 access optional shj.v1.ShopAccess -
 F shj.v1.ShopView 4 sin_value optional uint32 -

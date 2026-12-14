@@ -17,7 +17,8 @@ import (
 // a shop of another NPC, an empty shop_id, too far — is
 // WORLD_NPC_OUT_OF_RANGE: no shop is browsed remotely. The service's state
 // requirements do not refuse the view (it changes nothing; a purchase meets
-// them, commandService).
+// them, commandService); the view carries the first one unmet at opening
+// as purchase_blocked_reason (总指挥 2026-12-14), a snapshot not pushed again.
 //
 // The view reads the database, so the loop hands the request out
 // (Config.ViewShop) and the world calls the B line outside the loop; the
@@ -34,12 +35,14 @@ import (
 
 // ShopViewRequest is a shop view request that passed the NPC check: the
 // player, the envelope's request ID, the NPC entity and the shop (its SHOP
-// service ID).
+// service ID), and Blocked, the purchase_blocked_reason judged on the loop
+// when the request came in (purchaseBlocked).
 type ShopViewRequest struct {
 	Character port.CharacterID
 	RequestID string
 	NPC       uint64
 	ShopID    string
+	Blocked   pb.ErrorCode
 }
 
 // shopViewCommand handles ShopViewRequest; it reports whether cmd was one.
@@ -48,32 +51,42 @@ func (s *Scene) shopViewCommand(t zone.Tick, cmd *port.Command, e *entity.Entity
 	if in == nil {
 		return false
 	}
+	sv, ok := s.ownShopInReach(e, in.GetNpcEntityId(), in.GetShopId())
 	switch {
-	case !s.ownShopInReach(e, in.GetNpcEntityId(), in.GetShopId()):
+	case !ok:
 		s.reply(t, cmd, e, codeOutOfRange)
 	case s.cfg.ViewShop == nil:
 		s.reply(t, cmd, e, pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED)
 	default:
 		s.cfg.ViewShop(ShopViewRequest{Character: e.Character, RequestID: cmd.Envelope.GetRequestId(),
-			NPC: in.GetNpcEntityId(), ShopID: in.GetShopId()})
+			NPC: in.GetNpcEntityId(), ShopID: in.GetShopId(), Blocked: s.purchaseBlocked(e, sv)})
 	}
 	return true
 }
 
-// ownShopInReach reports whether shop is a SHOP service of NPC id within
+// purchaseBlocked is the snapshot of why e cannot buy at shop service sv
+// now (总指挥 2026-12-14): the purchase precheck's own state judgement
+// (commandService) — sv's state requirements but NO_OPEN_ASSET_TRANSACTION
+// — first unmet code, UNSPECIFIED when a purchase would pass. A later
+// change of state is not pushed; the purchase is checked again.
+func (s *Scene) purchaseBlocked(e *entity.Entity, sv npc.Service) pb.ErrorCode {
+	return s.unmetExcept(e, sv.Requires, npc.NoOpenAssetTransaction)
+}
+
+// ownShopInReach returns the SHOP service shop of NPC id when it is within
 // its distance of e.
-func (s *Scene) ownShopInReach(e *entity.Entity, id uint64, shop string) bool {
+func (s *Scene) ownShopInReach(e *entity.Entity, id uint64, shop string) (npc.Service, bool) {
 	st, isNPC := s.npcs[entity.ID(id)]
 	n, there := s.ents.Get(entity.ID(id))
 	if id == 0 || shop == "" || !isNPC || !there {
-		return false
+		return npc.Service{}, false
 	}
 	for _, sv := range st.Services {
 		if sv.Type == npc.Shop && sv.ID == shop && within(e.Move.Pos(), n.Move.Pos(), sv.Distance) {
-			return true
+			return sv, true
 		}
 	}
-	return false
+	return npc.Service{}, false
 }
 
 // ShopViewed answers view request q on the loop: with a non-zero code an
@@ -94,6 +107,7 @@ func (s *Scene) ShopViewed(t zone.Tick, q ShopViewRequest, view *pb.ShopView, co
 	}
 	out, _ := proto.Clone(view).(*pb.ShopView)
 	out.NpcEntityId = q.NPC
+	out.PurchaseBlockedReason = q.Blocked
 	if s.cfg.Downlink != nil && e.Conn != "" {
 		s.sendLogged(e.Character, e.Conn, q.RequestID, "shop view not sent", &pb.Envelope{RequestId: q.RequestID,
 			ServerTick: t.Seq, Payload: &pb.Envelope_ShopView{ShopView: out}})

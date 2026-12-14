@@ -139,6 +139,35 @@ describe("商店窗口接资产会话（P2-C07）", () => {
     }
   });
 
+  it("视图带不可购买原因（战斗中、死亡、读条中等，总指挥 2026-12-14）：商品照列，购买按钮全部置灰，详情显示该状态的短原因一次", () => {
+    const cases: readonly [ErrorCode, "loc.ui.shop.unavailable.combat" | "loc.ui.shop.unavailable.dead" | "loc.ui.shop.unavailable.channeling" | "loc.ui.shop.unavailable.busy"][] = [
+      [ErrorCode.WORLD_IN_COMBAT, "loc.ui.shop.unavailable.combat"],
+      [ErrorCode.WORLD_ENTITY_DEAD, "loc.ui.shop.unavailable.dead"],
+      [ErrorCode.WORLD_CHANNELING, "loc.ui.shop.unavailable.channeling"],
+      [ErrorCode.WORLD_BUSY, "loc.ui.shop.unavailable.busy"],
+    ];
+    for (const [code, key] of cases) {
+      const { net } = mount({ view: shopView({ purchaseBlockedReason: code }) });
+      expect(row("hp").textContent).toContain("名:cfg.item.hp");
+      fireEvent.click(row("hp"));
+      const detail = screen.getByTestId("shop-detail");
+      const text = tsp(key);
+      expect((detail.textContent ?? "").split(text).length - 1).toBe(1);
+      const buy = within(detail).getByRole("button", { name: tsp("loc.ui.shop.buy") });
+      expect(buy.getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(buy);
+      expect(commands(net)).toHaveLength(0);
+      cleanup();
+    }
+  });
+
+  it("视图不带不可购买原因（UNSPECIFIED）时购买按钮可用", () => {
+    mount();
+    fireEvent.click(row("hp"));
+    const buy = within(screen.getByTestId("shop-detail")).getByRole("button", { name: tsp("loc.ui.shop.buy") });
+    expect(buy.getAttribute("aria-disabled")).not.toBe("true");
+  });
+
   it("购买：命令带 shop_id、offer_id、offer_version、expected_price；连点只发一条；回 SUCCESS 后确认框关闭并重新取视图", () => {
     const { net } = mount();
     startBuy();
