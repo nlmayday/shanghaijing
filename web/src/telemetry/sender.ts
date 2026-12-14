@@ -51,6 +51,11 @@ export const CLIENT_EVENT_NAMES: readonly string[] = [
   "ui.error.presented",
   "client.network.changed",
   "client.performance.sampled",
+  "ui.confirm.decided",
+  "ui.flow.progressed",
+  "asset.instance.inspected",
+  "navigation.route.result",
+  "dialogue.line.presented",
 ];
 
 const SCHEMA_VERSION = 1;

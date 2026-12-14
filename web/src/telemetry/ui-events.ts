@@ -45,7 +45,22 @@ export type UiEvent =
       readonly fps_low1: number;
       readonly memory_mb: number | null;
     }
-  | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean };
+  | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean }
+  // 以下 5 个 2026-12-14 由后端登记（2a5ed3eb），字段按 events.yaml。
+  | {
+      readonly name: "ui.confirm.decided";
+      readonly screen_id: string;
+      readonly confirm_type: string;
+      /** 风险项编号，逗号分隔；没有风险项为空串（事件目录没有列表类型）。 */
+      readonly risk_items: string;
+      readonly cost?: number;
+      readonly accepted: boolean;
+      readonly cancel_reason?: string;
+    }
+  | { readonly name: "ui.flow.progressed"; readonly flow_id: string; readonly step: string; readonly elapsed_ms: number; readonly exit_reason?: string; readonly resume: boolean }
+  | { readonly name: "asset.instance.inspected"; readonly instance_id: string; readonly entry_screen: string }
+  | { readonly name: "navigation.route.result"; readonly target: string; readonly result: string; readonly recalc_count: number; readonly deviation_s: number }
+  | { readonly name: "dialogue.line.presented"; readonly line_key: string; readonly speaker: string; readonly locale: string; readonly voice_state: string; readonly skip: boolean };
 
 export interface UiTelemetry {
   emit(event: UiEvent): void;
