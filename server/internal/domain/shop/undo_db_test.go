@@ -32,8 +32,12 @@ func TestUndoRefundsAndRestoresLimit(t *testing.T) {
 		t.Errorf("item not destroyed")
 	}
 	if n := v.count(t, `SELECT count(*) FROM wallet_entries r JOIN wallet_entries o ON r.reverses_entry_id = o.entry_id
-		WHERE o.business_type = 'SHOP_BUY' AND r.direction = 'CREDIT' AND r.amount = 200 AND r.source_class = 'STORE'`); n != 1 {
-		t.Errorf("paired reversal entries %d, want 1", n)
+		WHERE o.business_type = 'SHOP_BUY' AND o.request_id = 'b1' AND r.direction = 'CREDIT' AND r.amount = 200
+		AND r.source_class = 'SINK' AND r.sink_subclass = 'NPC_SHOP' AND r.request_id = 'u1'`); n != 1 {
+		t.Errorf("paired reversal entries %d, want 1 (ISS-300①: SINK/NPC_SHOP reversing the b1 debit)", n)
+	}
+	if n := v.count(t, `SELECT count(*) FROM wallet_entries WHERE source_class = 'STORE'`); n != 0 {
+		t.Errorf("%d STORE wallet entries, want none (ISS-300①: the refund is no new output)", n)
 	}
 	if n := v.count(t, `SELECT count(*) FROM shop_orders WHERE request_id = 'b1' AND state = 'UNDONE' AND undo_request_id = 'u1'`); n != 1 {
 		t.Errorf("order not undone")

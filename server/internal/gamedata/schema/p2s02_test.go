@@ -152,6 +152,13 @@ func TestP2S02RejectsWrongRows(t *testing.T) {
 		{"supply shop with route_ids", "npc/shops", 0, set("route_ids", []any{"route_qq_city"})},
 		// ISS-280①: every region has a realm.
 		{"region without realm", "world/regions", 0, del("region_realm")},
+		// ISS-300③: the neutral hub (row 1) has no realm; hub is only true.
+		{"hub with a realm", "world/regions", 1, set("region_realm", "lianqi")},
+		{"hub written false", "world/regions", 0, set("hub", false)},
+		// ISS-300③: a SHOP service names its tier_source; other services don't.
+		{"supply shop without tier_source", "npc/shops", 0, del("tier_source")},
+		{"supply shop tier_source unknown", "npc/shops", 0, set("tier_source", "NPC_REGION")},
+		{"transport service with tier_source", "npc/shops", 1, set("tier_source", "REGION")},
 
 		// recall_rules: row 0 hotkey, row 1 return talisman.
 		{"recall kind unknown", "npc/recall_rules", 0, set("recall_kind", "PORTAL")},

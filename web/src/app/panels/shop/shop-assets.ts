@@ -35,8 +35,9 @@ const SELL_BLOCKS: Readonly<Partial<Record<SellBlockReason, SellServerBlock>>> =
 
 
 /** 商品现在买不了的短原因：还没下单，不能用命令失败文案（“没有扣款、物品没有变化”）。 */
-const UNAVAILABLE: Partial<Record<ErrorCode, "limit" | "wallet" | "bag" | "offer_gone">> = {
+const UNAVAILABLE: Partial<Record<ErrorCode, "limit" | "stock" | "wallet" | "bag" | "offer_gone">> = {
   [ErrorCode.SHOP_LIMIT_REACHED]: "limit",
+  [ErrorCode.SHOP_STOCK_EXHAUSTED]: "stock",
   [ErrorCode.WALLET_INSUFFICIENT]: "wallet",
   [ErrorCode.BAG_FULL]: "bag",
   [ErrorCode.SHOP_OFFER_NOT_FOUND]: "offer_gone",

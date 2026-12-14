@@ -56,7 +56,7 @@ func TestFormalShopsBind(t *testing.T) {
 	}
 	for _, id := range []string{"svc_qh_03_shop", "svc_qh_07_shop"} {
 		sh, ok := s.Shop(id)
-		if !ok || sh.Region != "qingqiu" || sh.City || sh.UndoWindow != 5*time.Minute {
+		if !ok || sh.Region != "qingqiu" || sh.TierSource != bind.TierRegion || sh.UndoWindow != 5*time.Minute {
 			t.Errorf("%s = %+v %v", id, sh, ok)
 		}
 	}
@@ -110,12 +110,21 @@ func TestPlacement(t *testing.T) {
 	}
 }
 
+// ISS-300③: the tier rule follows the shop's tier_source, not whether its
+// NPC has a region: ACTIVATED_LANDMARKS gates by the activated waystones
+// (tier 1 always), REGION sells up to max_realm_tier whatever the region.
 func TestTierOpen(t *testing.T) {
-	city := bind.Shop{City: true}
-	region := bind.Shop{Region: "kunlun"}
+	city := bind.Shop{Region: "hub", TierSource: bind.TierActivatedLandmarks}
+	region := bind.Shop{Region: "kunlun", TierSource: bind.TierRegion}
 	t3 := bind.ShopOffer{ItemTier: true, RealmTier: 3, MaxRealmTier: 5}
 	if tierOpen(city, t3, 2) || !tierOpen(city, t3, 3) || !tierOpen(region, t3, 0) {
 		t.Error("tier 3 gating wrong")
+	}
+	if !tierOpen(bind.Shop{Region: "hub", TierSource: bind.TierRegion}, t3, 0) {
+		t.Error("a REGION shop in the hub gated by waystones")
+	}
+	if tierOpen(bind.Shop{Region: "kunlun", TierSource: bind.TierActivatedLandmarks}, t3, 2) {
+		t.Error("an ACTIVATED_LANDMARKS shop with a region not gated by waystones")
 	}
 	t1 := bind.ShopOffer{ItemTier: true, RealmTier: 1, MaxRealmTier: 5}
 	if !tierOpen(city, t1, 0) {
@@ -133,7 +142,8 @@ func TestQuantityCaps(t *testing.T) {
 		t.Errorf("tightest %d %s", n, r)
 	}
 	if unavailable(false, r) != pb.ErrorCode_ERROR_CODE_SHOP_OFFER_NOT_FOUND ||
-		unavailable(true, pb.QuantityCapReason_QUANTITY_CAP_REASON_STOCK) != pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED ||
+		unavailable(true, pb.QuantityCapReason_QUANTITY_CAP_REASON_STOCK) != pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED ||
+		unavailable(true, pb.QuantityCapReason_QUANTITY_CAP_REASON_LIMIT_REMAINING) != pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED ||
 		unavailable(true, pb.QuantityCapReason_QUANTITY_CAP_REASON_BAG_SPACE) != pb.ErrorCode_ERROR_CODE_BAG_FULL {
 		t.Error("unavailable codes")
 	}

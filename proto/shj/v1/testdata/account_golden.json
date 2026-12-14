@@ -515,6 +515,10 @@
         "number": 2167
       },
       {
+        "name": "ERROR_CODE_SHOP_STOCK_EXHAUSTED",
+        "number": 2168
+      },
+      {
         "name": "ERROR_CODE_TELEPORT_NOT_DISCOVERED",
         "number": 2180
       },
@@ -1979,6 +1983,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_SHOP_BUYBACK_EXPIRED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SHOP_STOCK_EXHAUSTED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SHOP_STOCK_EXHAUSTED"
       }
     },
     {

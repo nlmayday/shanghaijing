@@ -76,10 +76,13 @@ const (
 	// SinkServiceFee: an NPC service fee (region teleport now, later NPC
 	// services).
 	SinkServiceFee SinkSubclass = "SERVICE_FEE"
+	// SinkNPCShop: an NPC shop purchase (ISS-300①, 总指挥 2026-12-14), kept
+	// apart from the service fees.
+	SinkNPCShop SinkSubclass = "NPC_SHOP"
 )
 
 // Valid reports whether k is a known sink subclass.
-func (k SinkSubclass) Valid() bool { return k == SinkServiceFee }
+func (k SinkSubclass) Valid() bool { return k == SinkServiceFee || k == SinkNPCShop }
 
 // TestMarked reports whether s marks test assets (GM or TEST, the same rule
 // as items.test_marked, P2-S06).
@@ -101,7 +104,7 @@ var (
 	ErrReservationInvalid = errors.New("wallet: invalid reservation")
 	ErrMarksMissing       = errors.New("wallet: test mark of the wallet not resolved before the transaction")
 	ErrCompensationAudit  = errors.New("wallet: COMPENSATION entry without ticket ID or audit record")
-	ErrSinkClass          = errors.New("wallet: SINK must be a debit with a known subclass, and only SINK has one")
+	ErrSinkClass          = errors.New("wallet: SINK must be a debit (or the reversal of a SINK debit) with a known subclass, and only SINK has one")
 )
 
 // Posting is one requested change of one wallet. The ledger computes the
@@ -133,7 +136,11 @@ type Posting struct {
 }
 
 // Validate checks the posting before any database work.
-func (p Posting) Validate() error {
+func (p Posting) Validate() error { return p.validate(false) }
+
+// validate checks the posting; reversal allows the one SINK credit there
+// is, the reversal of a SINK debit (ISS-300①: same class, no new output).
+func (p Posting) validate(reversal bool) error {
 	if !p.Source.Valid() {
 		return fmt.Errorf("%w: %q", ErrSourceMissing, p.Source)
 	}
@@ -152,12 +159,16 @@ func (p Posting) Validate() error {
 		(strings.TrimSpace(p.TicketID) == "" || strings.TrimSpace(p.AuditRef) == ""):
 		return fmt.Errorf("%w: ticket %q, audit %q", ErrCompensationAudit, p.TicketID, p.AuditRef)
 	}
-	return p.validateSink()
+	return p.validateSink(reversal)
 }
 
-func (p Posting) validateSink() error {
+func (p Posting) validateSink(reversal bool) error {
 	sink := p.Source == SourceSink
-	if sink != (p.SinkSubclass != "") || (sink && (p.Direction != Debit || !p.SinkSubclass.Valid())) {
+	wantDir := Debit
+	if reversal {
+		wantDir = Credit
+	}
+	if sink != (p.SinkSubclass != "") || (sink && (p.Direction != wantDir || !p.SinkSubclass.Valid())) {
 		return fmt.Errorf("%w: source %s, direction %s, subclass %q", ErrSinkClass, p.Source, p.Direction, p.SinkSubclass)
 	}
 	return nil

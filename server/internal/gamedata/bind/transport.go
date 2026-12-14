@@ -135,6 +135,11 @@ func loadTransportRefs(src Source) (transportRefs, error) {
 		refs.mapRegion[asString(row["map_id"])] = asString(row["region_id"])
 	}
 	for _, row := range src.ActiveRows("world/regions") {
+		// The neutral hub (山海城, ISS-300③) has no realm: no region-priced
+		// route can lead there.
+		if hub, _ := row["hub"].(bool); hub {
+			continue
+		}
 		refs.regionRealm[asString(row["id"])] = asString(row["region_realm"])
 	}
 	for _, row := range src.ActiveRows("realm/realms") {

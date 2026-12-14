@@ -76,15 +76,16 @@ const (
 	// rootKind is the generating root event kind of a shop delivery
 	// (instance.ValidRootEvent); the ref is the order ID.
 	rootKind = "shop:"
-	// storeSource is the source class of delivered stacks and of the undo's
-	// refund entry (06_data/03 §2 STORE).
+	// storeSource is the source class of delivered stacks (06_data/03 §2
+	// STORE); the undo's refund is a SINK reversal, not STORE (ISS-300①).
 	storeSource = "STORE"
 	bagKind     = "BAG"
 )
 
 var buyCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.ErrorCode_ERROR_CODE_SHOP_OFFER_NOT_FOUND,
 	pb.ErrorCode_ERROR_CODE_SHOP_OFFER_CHANGED, pb.ErrorCode_ERROR_CODE_SHOP_PRICE_CHANGED,
-	pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED, pb.ErrorCode_ERROR_CODE_WALLET_INSUFFICIENT,
+	pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED, pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED,
+	pb.ErrorCode_ERROR_CODE_WALLET_INSUFFICIENT,
 	pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND, pb.ErrorCode_ERROR_CODE_ASSET_STALE_VERSION,
 	pb.ErrorCode_ERROR_CODE_BAG_SLOT_INVALID}
 

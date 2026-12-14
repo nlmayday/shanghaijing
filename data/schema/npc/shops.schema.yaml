@@ -6,7 +6,7 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§1, 02_requirements/24§8.1]
+x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§1, 02_requirements/24§4, 02_requirements/24§8.1]
 x-primary: service_id
 required: [service_id, type, distance, state_requirements, permission, error_text]
 properties:
@@ -26,10 +26,17 @@ properties:
   # P2-B12（ISS-280⑤，总指挥 2026-12-09）：TRANSPORT 服务列出它提供的传送路线，目的地列表按此顺序；
   # TRANSPORT 必填且非空、其他类型不得有，不回退成“列出全部路线”。
   route_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/transport, minItems: 1}
+  # P2-B10b（ISS-300③，总指挥 2026-12-14）：SHOP 服务卖药品到哪一阶。REGION 卖到商品的 max_realm_tier；
+  # ACTIVATED_LANDMARKS（山海城药铺）卖到角色已激活界碑所在区域的最高阶，未激活任何界碑时卖一阶（24§4）。
+  # SHOP 必填、其他类型不得有；不再按“NPC 没有区域”推断。
+  tier_source: {enum: [REGION, ACTIVATED_LANDMARKS]}
 allOf:
   - if: {properties: {type: {const: SHOP}}, required: [type]}
-    then: {required: [purchase_undo_window_ms_ref]}
-    else: {not: {required: [purchase_undo_window_ms_ref]}}
+    then: {required: [purchase_undo_window_ms_ref, tier_source]}
+    else:
+      allOf:
+        - {not: {required: [purchase_undo_window_ms_ref]}}
+        - {not: {required: [tier_source]}}
   - if: {properties: {type: {const: TRANSPORT}}, required: [type]}
     then: {required: [route_ids]}
     else: {not: {required: [route_ids]}}

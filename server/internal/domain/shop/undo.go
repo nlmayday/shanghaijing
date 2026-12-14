@@ -131,8 +131,10 @@ func (h handler) giveBack(ctx context.Context, w *tx.Work, o shopdb.Order) error
 	return nil
 }
 
-// refund reverses the purchase debit with a paired entry (STORE: the
-// money comes back from the shop; a SINK entry is a debit only).
+// refund reverses the purchase debit with a paired entry (ISS-300①): the
+// same class and subclass (SINK / NPC_SHOP), reverses_entry_id naming the
+// original debit (whose request_id is the purchase's), the undo command's
+// own request_id; no new output, no STORE source.
 func (h handler) refund(ctx context.Context, w *tx.Work, o shopdb.Order, root string) (*wallet.Posted, error) {
 	if o.WalletEntryID == 0 {
 		return nil, nil
@@ -147,7 +149,7 @@ func (h handler) refund(ctx context.Context, w *tx.Work, o shopdb.Order, root st
 		return nil, err
 	}
 	p, err := h.d.Ledger.ReverseIn(ctx, wtx, wallet.TestMarks{wl.ID: test}, wallet.Reversal{EntryID: o.WalletEntryID,
-		Source: wallet.SourceStore, RequestID: w.Cmd.RequestID, RootEventID: root, ConfigHash: w.ConfigHash})
+		Source: debitSource, RequestID: w.Cmd.RequestID, RootEventID: root, ConfigHash: w.ConfigHash})
 	if err != nil {
 		return nil, fmt.Errorf("shop: reverse entry %d of order %d: %w", o.WalletEntryID, o.ID, err)
 	}

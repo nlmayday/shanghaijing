@@ -70,7 +70,8 @@ type Posted struct {
 }
 
 // Reversal reverses one committed entry with a new entry of the opposite
-// direction that references it (05_technology/02 §4).
+// direction that references it (05_technology/02 §4). The reversal of a
+// SINK entry has Source SINK and keeps the original's subclass (ISS-300①).
 type Reversal struct {
 	EntryID     int64
 	Source      SourceClass

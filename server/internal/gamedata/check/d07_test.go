@@ -91,6 +91,24 @@ func TestWorldPointsPass(t *testing.T) {
 	mustPass(t, runMaps(mapFixture(t), mapSet(t, nil), "CFG-CHK-009"))
 }
 
+// ISS-300③: the neutral hub is no realm region; the five-region count of
+// CFG-CHK-009 leaves it out.
+func TestWorldRegionCountLeavesOutHub(t *testing.T) {
+	regions := func(n int) *fixture {
+		f := newFixture(t).use("world/regions")
+		hub := deep(f.row("world/regions", 1)).(map[string]any)
+		f.gen("world/regions", "r", n, nil)
+		f.setRows("world/regions", append(f.rows("world/regions"), hub))
+		return f
+	}
+	for _, f := range regions(5).run("CFG-CHK-009") {
+		if strings.Contains(f.String(), "regions:") {
+			t.Errorf("five regions and the hub: %s", f)
+		}
+	}
+	mustFail(t, regions(4).run("CFG-CHK-009"), "CFG-CHK-009", "regions: 4")
+}
+
 func TestWorldPointOutsideBounds(t *testing.T) {
 	set := mapSet(t, func(s string) string { return strings.Replace(s, "x_m: 4, y_m: 2,", "x_m: 25, y_m: 2,", 1) })
 	mustFail(t, runMaps(mapFixture(t), set, "CFG-CHK-009"), "CFG-CHK-009", "respawn_camp", "bounds")

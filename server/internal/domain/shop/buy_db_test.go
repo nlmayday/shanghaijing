@@ -63,7 +63,7 @@ func TestBuyRegionMaterial(t *testing.T) {
 		t.Errorf("counter rows resetting at the next 05:00: %d", n)
 	}
 	if n := v.count(t, `SELECT count(*) FROM wallet_entries WHERE business_type = 'SHOP_BUY' AND direction = 'DEBIT'
-		AND amount = 100 AND source_class = 'SINK' AND sink_subclass = 'SERVICE_FEE'`); n != 1 {
+		AND amount = 100 AND source_class = 'SINK' AND sink_subclass = 'NPC_SHOP' AND request_id = 'b1'`); n != 1 {
 		t.Errorf("shop debit entries %d, want 1", n)
 	}
 	if n := v.count(t, `SELECT count(*) FROM shop_orders WHERE request_id = 'b1' AND state = 'COMPLETED'
@@ -197,7 +197,7 @@ func TestRefusalsChangeNothing(t *testing.T) {
 	t.Run("stock", func(t *testing.T) {
 		t.Parallel()
 		v := newEnv(t, 1000)
-		wantResult(t, v.run(t, buy("b", "svc_kl_shop", "o_kl_stock", 1, 4, 400)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED)
+		wantResult(t, v.run(t, buy("b", "svc_kl_shop", "o_kl_stock", 1, 4, 400)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED)
 		v.expectUnchanged(t, 1000, 0)
 	})
 	t.Run("other shop", func(t *testing.T) {
@@ -220,10 +220,11 @@ func TestStockRunsOut(t *testing.T) {
 	t.Parallel()
 	v := newEnv(t, 1000)
 	wantResult(t, v.run(t, buy("b1", "svc_kl_shop", "o_kl_stock", 1, 3, 300)), success, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
-	wantResult(t, v.run(t, buy("b2", "svc_kl_shop", "o_kl_stock", 1, 1, 100)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED)
+	wantResult(t, v.run(t, buy("b2", "svc_kl_shop", "o_kl_stock", 1, 1, 100)), rejected, pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED)
 	o := offerIn(v.view(t, "svc_kl_shop"), "o_kl_stock")
 	if o == nil || o.Stock == nil || o.GetStock() != 0 || o.GetMaxQuantity() != 0 ||
-		o.GetMaxQuantityReason() != pb.QuantityCapReason_QUANTITY_CAP_REASON_STOCK || o.GetAvailable() {
+		o.GetMaxQuantityReason() != pb.QuantityCapReason_QUANTITY_CAP_REASON_STOCK || o.GetAvailable() ||
+		o.GetUnavailableErrorCode() != pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED {
 		t.Errorf("view %v", o)
 	}
 	var binding string

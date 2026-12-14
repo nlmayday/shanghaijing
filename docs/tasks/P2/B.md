@@ -250,6 +250,12 @@
     - 钱包：扣款 SINK/SERVICE_FEE，撤销冲正来源 STORE（待总指挥确认）。库存按商品全服每个重置周期计；超库存复用 `SHOP_LIMIT_REACHED`，视图以 `QuantityCapReason STOCK` 区分。
     - `shop.Viewer` 生成 `ShopView`（价格、限购、库存、重置时刻、最大可买量及原因、近期可撤销购买）；`ShopViewRequest` 的世界侧处理与 `shop_id` 归属校验已登记 A.md 他方请求。
     - 山海城药铺按“NPC 无区域”识别；未激活任何界碑时仍卖一阶。正式 `npc/npcs` 的 region 必填，城内药铺现在录不进来（待登记 ISS）。
+  - B10b 合入说明（P2-B10b，按 ISS-300 总指挥 2026-12-14 裁决修改；上一条里的钱包、售罄、山海城三处口径以本条为准）：
+    - 钱包：购买扣款记 `SINK`/`NPC_SHOP`（新子类，不与传送等 NPC 服务费 `SERVICE_FEE` 混用）。误购撤销是原扣款的冲正：同一分类与子类的入账，`reverses_entry_id` 引用原分录（原分录的 `request_id` 即购买请求号），分录 `request_id` 为撤销命令自己的请求号，不算新产出，不再用 `STORE`。迁移 00034 `wallet_entries_npc_shop`（子类加 `NPC_SHOP`；`SINK` 只能是扣款或冲正）；原 00034 起的草案各顺延一号（`persist/README.md` §8.2）。`wallet.ReverseIn`：`SINK` 分录只能以 `SINK` 冲正、子类沿用原分录，非 `SINK` 分录不能以 `SINK` 冲正。
+    - 售罄：新错误码 `SHOP_STOCK_EXHAUSTED`（2168）：超过本周期全服库存时回它，视图 `QuantityCapReason STOCK` 的不可购原因也是它；限购用完仍回 `SHOP_LIMIT_REACHED`。web 错误码名单与文案同一提交补齐（“该商品已售罄……”）。
+    - 阶来源：`npc/shops` 的 SHOP 服务加必填字段 `tier_source: REGION | ACTIVATED_LANDMARKS`（其他服务类型不得有），青丘驿两家商店写 `REGION`；`bind.Shop.TierSource` 取代原来的 `City`，代码只读这个字段。山海城药铺录入时写 `ACTIVATED_LANDMARKS`，未激活界碑时卖一阶。
+    - 中立区域：`world/regions` 加 `hub`（`hub: true`，没有 `region_realm`），山海城的 NPC 与地图填它；五区计数（CFG-CHK-009）不含 hub，传送绑定的“每区必有境界”跳过 hub，按区域定价的传送或商品不能指向 hub。正式数据里还没有山海城的地图与 NPC，药铺行等山海城地图录入时再加。
+    - 阶未开放与商品不在该店仍同回 `SHOP_OFFER_NOT_FOUND`；web 文案改为“该商品暂不可购买……”。
   - 完成标准：NS-01、NS-02 的价格部分、NS-07、NS-12 通过
 
 - [ ] **P2-B11 NPC 出售与 24 小时回购**（M；依赖 P2-B10）

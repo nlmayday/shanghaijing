@@ -21,9 +21,12 @@ func transportSource() *fakeSource {
 	src.tables["world/maps"] = []map[string]any{
 		{"id": "w01", "map_id": "w01", "region_id": "qingqiu"},
 		{"id": "w05", "map_id": "w05", "region_id": "kunlun"},
+		{"id": "city", "map_id": "city", "region_id": "hub"},
 	}
+	// ISS-300③: the city is in the neutral hub region, which has no realm.
 	src.tables["world/regions"] = []map[string]any{
 		{"id": "qingqiu", "region_realm": "lianqi"}, {"id": "kunlun", "region_realm": "huashen"},
+		{"id": "hub", "hub": true},
 	}
 	src.tables["realm/realms"] = []map[string]any{
 		{"id": "lianqi", "realm_id": "lianqi", "realm_order": int64(1), "r_ratio_fp": int64(1000000)},
@@ -106,6 +109,11 @@ func TestBindTransportRejects(t *testing.T) {
 		"service without route_ids": func(s *fakeSource) { delete(s.tables[ServicesTable][0], "route_ids") },
 		"service empty route_ids":   func(s *fakeSource) { s.tables[ServicesTable][0]["route_ids"] = []any{} },
 		"service unknown route":     func(s *fakeSource) { s.tables[ServicesTable][1]["route_ids"] = []any{"kl_w09"} },
+
+		// ISS-300③: the hub has no realm to price a region-priced route.
+		"region-priced route to the hub": func(s *fakeSource) {
+			s.tables[TransportTable][2]["r_source"] = "DESTINATION_REGION"
+		},
 	}
 	for name, mutate := range cases {
 		src := transportSource()

@@ -75,7 +75,16 @@ func (l *Ledger) ReverseIn(ctx context.Context, tx Tx, marks TestMarks, r Revers
 	if orig.Direction == Credit {
 		p.Direction = Debit
 	}
-	if err := p.Validate(); err != nil {
+	// A SINK entry is reversed in its own class and subclass, and only a SINK
+	// entry may be reversed as SINK (ISS-300①): the money returns from the
+	// sink, it is no new output.
+	if (r.Source == SourceSink) != (orig.Source == SourceSink) {
+		return Posted{}, fmt.Errorf("%w: entry %d is %s, reversal %s", ErrSinkClass, orig.ID, orig.Source, r.Source)
+	}
+	if r.Source == SourceSink {
+		p.SinkSubclass = orig.SinkSubclass
+	}
+	if err := p.validate(true); err != nil {
 		return Posted{}, err
 	}
 	h, err := l.hold(ctx, tx, marks, map[int64]*held{}, p.WalletID)

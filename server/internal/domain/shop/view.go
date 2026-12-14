@@ -101,7 +101,7 @@ func (v *Viewer) state(ctx context.Context, cat Catalog, sh bind.Shop, character
 			return a, err
 		}
 	}
-	if sh.City {
+	if sh.ByLandmarks() {
 		a.activated, err = activatedTier(ctx, v.q, cat, character)
 	}
 	return a, err
@@ -193,6 +193,8 @@ func unavailable(tierOK bool, reason pb.QuantityCapReason) pb.ErrorCode {
 		return pb.ErrorCode_ERROR_CODE_WALLET_INSUFFICIENT
 	case reason == pb.QuantityCapReason_QUANTITY_CAP_REASON_BAG_SPACE:
 		return pb.ErrorCode_ERROR_CODE_BAG_FULL
+	case reason == pb.QuantityCapReason_QUANTITY_CAP_REASON_STOCK:
+		return pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED
 	}
 	return pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED
 }

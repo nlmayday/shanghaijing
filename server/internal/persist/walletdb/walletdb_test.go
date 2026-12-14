@@ -447,6 +447,43 @@ func TestSinkEntryStoresSubclass(t *testing.T) {
 	}
 }
 
+// ISS-300① (00034): an NPC shop purchase is SINK / NPC_SHOP; its reversal
+// is a SINK / NPC_SHOP credit referencing it. The database refuses a SINK
+// credit that reverses nothing.
+func TestShopSinkAndItsReversal(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	ctx := context.Background()
+	w := e.open(t, liveChar)
+	if _, err := e.l.Post(ctx, posting(w.ID, wallet.Credit, 100, "fund")); err != nil {
+		t.Fatal(err)
+	}
+	buy := posting(w.ID, wallet.Debit, 30, "buy-1")
+	buy.Source, buy.SinkSubclass = wallet.SourceSink, wallet.SinkNPCShop
+	orig, err := e.l.Post(ctx, buy)
+	if err != nil {
+		t.Fatalf("shop purchase: %v", err)
+	}
+	rev, err := e.l.Reverse(ctx, wallet.Reversal{EntryID: orig[0].ID, Source: wallet.SourceSink, RequestID: "undo-1",
+		RootEventID: "root-undo-1"})
+	if err != nil {
+		t.Fatalf("reversal: %v", err)
+	}
+	entries, err := e.l.Entries(ctx, w.ID)
+	if err != nil || len(entries) != 3 || entries[2].ID != rev.ID || entries[2].Source != wallet.SourceSink ||
+		entries[2].SinkSubclass != wallet.SinkNPCShop || entries[2].Direction != wallet.Credit ||
+		entries[2].ReversesEntryID != orig[0].ID || e.balance(t, w.ID) != 100 {
+		t.Errorf("entries %+v %v", entries, err)
+	}
+	_, err = e.f.Pool.Exec(ctx, `INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
+		balance_before, balance_after, business_type, business_id, leg, source_class, request_id, root_event_id,
+		config_hash, created_at, sink_subclass) SELECT 999998, wallet_id, currency_id, 'CREDIT', 1, 100, 101, 'X', 'x',
+		'x', 'SINK', 'x', 'x', 'h', created_at, 'NPC_SHOP' FROM wallet_entries WHERE entry_id = $1`, rev.ID)
+	if err == nil {
+		t.Error("SINK credit without a reversed entry accepted by the database")
+	}
+}
+
 func TestOpenCharacterWallet(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)

@@ -26,6 +26,13 @@ describe("错误码到文案键", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  // ISS-300②④：售罄单独一个码；阶未开放与商品不在该店同为 SHOP_OFFER_NOT_FOUND，统一显示“该商品暂不可购买”。
+  it("商店售罄与暂不可购买的文案", () => {
+    expect(errorCopyKey(ErrorCode.SHOP_STOCK_EXHAUSTED)).toBe("loc.err.shop_stock_exhausted");
+    expect(zhCN["loc.err.shop_stock_exhausted"]).toMatch(/^该商品已售罄/u);
+    expect(zhCN["loc.err.shop_offer_not_found"]).toMatch(/^该商品暂不可购买/u);
+  });
+
   it("未知的错误码（服务端更新而客户端未更新）落到通用文案", () => {
     expect(errorCopyKey(99999 as ErrorCode)).toBe("loc.err.unknown");
   });

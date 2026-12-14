@@ -67,7 +67,8 @@ func limitPeriod(o bind.ShopOffer) pb.LimitPeriod {
 }
 
 // tierOpen reports whether a potion tier is on sale (24 §3.1, §4): up to
-// the offer's max_realm_tier, and in the city pharmacy up to the highest
+// the offer's max_realm_tier, and in a shop whose tier_source is
+// ACTIVATED_LANDMARKS (the city pharmacy, ISS-300③) up to the highest
 // region tier of the character's activated waystones, tier 1 always.
 func tierOpen(sh bind.Shop, o bind.ShopOffer, activated int) bool {
 	if !o.ItemTier {
@@ -76,5 +77,5 @@ func tierOpen(sh bind.Shop, o bind.ShopOffer, activated int) bool {
 	if o.RealmTier > o.MaxRealmTier {
 		return false
 	}
-	return !sh.City || o.RealmTier <= max(1, activated)
+	return !sh.ByLandmarks() || o.RealmTier <= max(1, activated)
 }

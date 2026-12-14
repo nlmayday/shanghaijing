@@ -26,6 +26,7 @@ export const zhCNShop = {
   "loc.ui.shop.max.capacity": "背包放不下更多：先整理背包、存仓库或出售",
   "loc.ui.shop.max.stock": "库存只剩这么多",
   "loc.ui.shop.unavailable.limit": "限购已买完，到重置时间后再来",
+  "loc.ui.shop.unavailable.stock": "该商品已售罄",
   "loc.ui.shop.unavailable.wallet": "灵石不够买一件",
   "loc.ui.shop.unavailable.bag": "背包放不下：先整理背包、存仓库或出售",
   "loc.ui.shop.unavailable.offer_gone": "该商品暂不可购买",

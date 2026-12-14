@@ -352,9 +352,9 @@ func fixtureSource() *source {
 	offers[3]["binding"] = "UNBOUND"
 	return &source{tables: map[string][]map[string]any{
 		"world/maps": {{"map_id": "w01", "region_id": "qingqiu"}, {"map_id": "w02", "region_id": "heishui"},
-			{"map_id": "w03", "region_id": "chiyan"}, {"map_id": "w05", "region_id": "kunlun"}, {"map_id": "city"}},
+			{"map_id": "w03", "region_id": "chiyan"}, {"map_id": "w05", "region_id": "kunlun"}, {"map_id": "city", "region_id": "hub"}},
 		"world/regions": {{"id": "qingqiu", "region_realm": "lianqi"}, {"id": "heishui", "region_realm": "zhuji"},
-			{"id": "chiyan", "region_realm": "jindan"}, {"id": "kunlun", "region_realm": "huashen"}},
+			{"id": "chiyan", "region_realm": "jindan"}, {"id": "kunlun", "region_realm": "huashen"}, {"id": "hub", "hub": true}},
 		"realm/realms": {
 			{"id": "lianqi", "realm_order": int64(1), "r_ratio_fp": int64(1000000)},
 			{"id": "zhuji", "realm_order": int64(2), "r_ratio_fp": int64(1414214)},
@@ -365,14 +365,15 @@ func fixtureSource() *source {
 		"eco/currencies":      {{"id": stone, "currency_id": "SPIRIT_STONE", "scope": "CHARACTER"}},
 		"item/item_templates": templates,
 		bind.ServicesTable: {
-			{"service_id": "svc_bs_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef},
-			{"service_id": "svc_kl_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef},
-			{"service_id": "svc_city_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef},
+			{"service_id": "svc_bs_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef, "tier_source": "REGION"},
+			{"service_id": "svc_kl_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef, "tier_source": "REGION"},
+			{"service_id": "svc_city_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef,
+				"tier_source": "ACTIVATED_LANDMARKS"},
 		},
 		bind.NPCsTable: {
 			{"npc_id": "npc_bs", "region": "heishui", "map_id": "w02", "service_ids": []any{"svc_bs_shop"}},
 			{"npc_id": "npc_kl", "region": "kunlun", "map_id": "w05", "service_ids": []any{"svc_kl_shop"}},
-			{"npc_id": "npc_city", "map_id": "city", "service_ids": []any{"svc_city_shop"}},
+			{"npc_id": "npc_city", "region": "hub", "map_id": "city", "service_ids": []any{"svc_city_shop"}},
 		},
 		bind.OffersTable: offers,
 	}}

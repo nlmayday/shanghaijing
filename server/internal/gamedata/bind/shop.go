@@ -26,6 +26,17 @@ const (
 	bindingUnbound    = "UNBOUND"
 )
 
+// Tier sources of a SHOP service (npc/shops tier_source; ISS-300③, 总指挥
+// 2026-12-14): which potion tiers the shop sells.
+const (
+	// TierRegion: every tier up to the offer's max_realm_tier.
+	TierRegion = "REGION"
+	// TierActivatedLandmarks: up to the tier of the highest region among
+	// the character's activated waystones, tier 1 without any (24 §4 山海城
+	// 药铺).
+	TierActivatedLandmarks = "ACTIVATED_LANDMARKS"
+)
+
 // ShopOffer is one bound offer.
 type ShopOffer struct {
 	ID, ShopID, TemplateID string
@@ -61,15 +72,20 @@ type ShopOffer struct {
 // Shop is one SHOP service and the offers it sells, in configuration order.
 type Shop struct {
 	ID, NPC string
-	// Region is the shop NPC's region; empty for the city hub, which is no
-	// region (City; 24 §4 城中药铺).
+	// Region is the shop NPC's region (the neutral hub for 山海城, which
+	// has no realm; ISS-300③).
 	Region string
-	City   bool
-	Offers []string
+	// TierSource is TierRegion or TierActivatedLandmarks.
+	TierSource string
+	Offers     []string
 	// UndoWindow is how long after a purchase the quick undo is allowed
 	// (purchase_undo_window_ms_ref, 24 §8.1).
 	UndoWindow time.Duration
 }
+
+// ByLandmarks reports whether the shop's tiers follow the character's
+// activated waystones.
+func (s Shop) ByLandmarks() bool { return s.TierSource == TierActivatedLandmarks }
 
 // Shops is the bound shop configuration.
 type Shops struct {
@@ -101,7 +117,7 @@ func (s Shops) Offers(shopID string) []ShopOffer {
 }
 
 // MapTier is the realm order of a map's region (1 炼气 … 5 化神); 0 for a
-// map without region (the city) or an unknown map.
+// map in the hub (the city, no realm), without region, or unknown.
 func (s Shops) MapTier(mapID string) int { return s.mapTier[mapID] }
 
 type shopRefs struct {
@@ -183,7 +199,12 @@ func (s Shops) bindServices(src Source, refs shopRefs) error {
 		if err != nil || ms <= 0 {
 			return fmt.Errorf("bind shops: %s %q: purchase undo window: %d %v", ServicesTable, id, ms, err)
 		}
-		s.shops[id] = Shop{ID: id, UndoWindow: time.Duration(ms) * time.Millisecond}
+		ts := asString(row["tier_source"])
+		if ts != TierRegion && ts != TierActivatedLandmarks {
+			return fmt.Errorf("bind shops: %s %q: tier_source %q, want %s or %s", ServicesTable, id, ts,
+				TierRegion, TierActivatedLandmarks)
+		}
+		s.shops[id] = Shop{ID: id, TierSource: ts, UndoWindow: time.Duration(ms) * time.Millisecond}
 	}
 	for _, row := range src.ActiveRows(NPCsTable) {
 		for _, v := range asList(row["service_ids"]) {
@@ -195,7 +216,6 @@ func (s Shops) bindServices(src Source, refs shopRefs) error {
 				return fmt.Errorf("bind shops: SHOP service %q is offered by two NPCs", sh.ID)
 			}
 			sh.NPC, sh.Region = asString(row["npc_id"]), asString(row["region"])
-			sh.City = sh.Region == ""
 			s.shops[sh.ID] = sh
 		}
 	}
@@ -265,8 +285,8 @@ func (o *ShopOffer) bindLimits(row map[string]any) error {
 
 // bindPrice resolves the multiplier: ITEM_REALM_TIER reads the item's own
 // tier (the offer's realm_tier must match the template's), SHOP_REGION the
-// shop NPC's region, which the city does not have (24 §4: the city sells
-// no region goods).
+// shop NPC's region realm, which the city's hub does not have (24 §4: the
+// city sells no region goods).
 func (o *ShopOffer) bindPrice(refs shopRefs, sh Shop, row, tpl map[string]any) error {
 	switch asString(row["r_source"]) {
 	case rSourceItemTier:
@@ -284,7 +304,7 @@ func (o *ShopOffer) bindPrice(refs shopRefs, sh Shop, row, tpl map[string]any) e
 		o.Radicand = rad
 	case rSourceShopRegion:
 		rad, ok := refs.realmRad[refs.regionRealm[sh.Region]]
-		if sh.City || !ok {
+		if !ok {
 			return fmt.Errorf("SHOP_REGION offer in shop %q whose NPC region %q has no region_realm", sh.ID, sh.Region)
 		}
 		o.Radicand = rad

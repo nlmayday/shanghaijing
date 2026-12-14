@@ -15,3 +15,17 @@ rows:
     server_scope: [all]
     tags: []
     change_id: CHG-EXAMPLE-1
+  # 中立区域（ISS-300③）：没有 region_realm。
+  - id: world_regions_hub
+    schema_version: 1
+    content_version: 1
+    status: draft
+    display_name_key: loc.world.regions.hub
+    hub: true
+    owner_role: system_design
+    effective_at: "2026-11-27T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1

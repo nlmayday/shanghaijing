@@ -126,7 +126,14 @@ func (c *Context) mapCircles(mapID string, ids []string) map[string]mapsrc.Circl
 func checkWorld(c *Context) []Finding {
 	var out []Finding
 	if c.loaded("world/regions") {
-		out = append(out, c.countTarget(chk009, "world/regions", "regions", len(c.rows("world/regions")))...)
+		// The neutral hub (山海城, ISS-300③) is not one of the five regions.
+		regions := 0
+		for _, r := range c.rows("world/regions") {
+			if hub, _ := r.Data["hub"].(bool); !hub {
+				regions++
+			}
+		}
+		out = append(out, c.countTarget(chk009, "world/regions", "regions", regions)...)
 	}
 	if c.loaded("world/instance_rules") {
 		caves := 0

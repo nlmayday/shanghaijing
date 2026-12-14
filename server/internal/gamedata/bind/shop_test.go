@@ -10,17 +10,18 @@ import (
 )
 
 // shopSource is a test fixture of npc/offers with the tables it reads:
-// shops in 黑水 (筑基) and 昆仑 (化神), and a city pharmacy whose NPC has
-// no region (24 §4: 山海城不属于任何区域境界).
+// shops in 黑水 (筑基) and 昆仑 (化神), and a city pharmacy whose NPC is in
+// the neutral hub region (24 §4: 山海城不属于任何区域境界; ISS-300③) and
+// whose tier_source is ACTIVATED_LANDMARKS.
 func shopSource() *fakeSource {
 	src := emptySource()
 	src.tables["world/maps"] = []map[string]any{
 		{"map_id": "w01", "region_id": "qingqiu"}, {"map_id": "w02", "region_id": "heishui"},
-		{"map_id": "w05", "region_id": "kunlun"}, {"map_id": "city"},
+		{"map_id": "w05", "region_id": "kunlun"}, {"map_id": "city", "region_id": "hub"},
 	}
 	src.tables["world/regions"] = []map[string]any{
 		{"id": "qingqiu", "region_realm": "lianqi"}, {"id": "heishui", "region_realm": "zhuji"},
-		{"id": "kunlun", "region_realm": "huashen"},
+		{"id": "kunlun", "region_realm": "huashen"}, {"id": "hub", "hub": true},
 	}
 	src.tables["realm/realms"] = []map[string]any{
 		{"id": "lianqi", "realm_order": int64(1), "r_ratio_fp": int64(1000000)},
@@ -34,9 +35,9 @@ func shopSource() *fakeSource {
 	}
 	undo := "param:NPC-SHOP-V1/undo_window_ms"
 	src.tables[ServicesTable] = []map[string]any{
-		{"service_id": "svc_bs_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undo},
-		{"service_id": "svc_kl_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undo},
-		{"service_id": "svc_city_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undo},
+		{"service_id": "svc_bs_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undo, "tier_source": "REGION"},
+		{"service_id": "svc_kl_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undo, "tier_source": "REGION"},
+		{"service_id": "svc_city_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undo, "tier_source": "ACTIVATED_LANDMARKS"},
 		{"service_id": "svc_tp", "type": "TRANSPORT"},
 	}
 	src.params["NPC-SHOP-V1"] = gamedata.ParamSet{ID: "NPC-SHOP-V1", Status: "active",
@@ -44,7 +45,7 @@ func shopSource() *fakeSource {
 	src.tables[NPCsTable] = []map[string]any{
 		{"npc_id": "npc_bs", "region": "heishui", "map_id": "w02", "service_ids": []any{"svc_bs_shop"}},
 		{"npc_id": "npc_kl", "region": "kunlun", "map_id": "w05", "service_ids": []any{"svc_kl_shop", "svc_tp"}},
-		{"npc_id": "npc_city", "map_id": "city", "service_ids": []any{"svc_city_shop"}},
+		{"npc_id": "npc_city", "region": "hub", "map_id": "city", "service_ids": []any{"svc_city_shop"}},
 	}
 	src.tables[OffersTable] = []map[string]any{
 		offer("o_bs_hp2", "svc_bs_shop", "hp_t2", 10, "ITEM_REALM_TIER", 2, 2, 30),
@@ -86,12 +87,14 @@ func TestBindShopsResolvesPriceInputs(t *testing.T) {
 		t.Errorf("o_kl_ref = %+v %v", o, ok)
 	}
 	sh, ok := s.Shop("svc_kl_shop")
-	if !ok || sh.NPC != "npc_kl" || sh.Region != "kunlun" || sh.City || len(sh.Offers) != 2 || sh.Offers[0] != "o_kl_hp2" ||
-		sh.UndoWindow != 5*time.Minute {
+	if !ok || sh.NPC != "npc_kl" || sh.Region != "kunlun" || sh.TierSource != TierRegion || len(sh.Offers) != 2 ||
+		sh.Offers[0] != "o_kl_hp2" || sh.UndoWindow != 5*time.Minute {
 		t.Errorf("svc_kl_shop = %+v %v", sh, ok)
 	}
+	// ISS-300③: the tier rule is the explicit tier_source, the city NPC's
+	// region is the neutral hub.
 	city, ok := s.Shop("svc_city_shop")
-	if !ok || !city.City || city.Region != "" {
+	if !ok || city.TierSource != TierActivatedLandmarks || city.Region != "hub" {
 		t.Errorf("city shop = %+v %v", city, ok)
 	}
 	if _, ok := s.Shop("svc_tp"); ok {
@@ -119,6 +122,8 @@ func TestBindShopsRejectsBadRows(t *testing.T) {
 		{"limit without scope", func(s *fakeSource) { delete(s.tables[OffersTable][2], "limit_scope") }, "limit_scope"},
 		{"unknown binding", func(s *fakeSource) { s.tables[OffersTable][2]["binding"] = "ACCOUNT" }, "binding"},
 		{"shop without undo window", func(s *fakeSource) { delete(s.tables[ServicesTable][0], "purchase_undo_window_ms_ref") }, "undo"},
+		{"shop without tier_source", func(s *fakeSource) { delete(s.tables[ServicesTable][0], "tier_source") }, "tier_source"},
+		{"unknown tier_source", func(s *fakeSource) { s.tables[ServicesTable][2]["tier_source"] = "NPC_REGION" }, "tier_source"},
 	}
 	for _, c := range cases {
 		src := shopSource()

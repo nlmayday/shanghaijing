@@ -125,11 +125,36 @@ func TestP2D06QingqiuServices(t *testing.T) {
 				if got := paramNum(t, r["purchase_undo_window_ms_ref"]); got != 5*60*1000 {
 					t.Errorf("%s: undo window %d ms, want 300000 (24§8.1)", w.id, got)
 				}
+				// ISS-300③: 青丘驿 shops sell by their region, not by waystones.
+				if str(r["tier_source"]) != "REGION" {
+					t.Errorf("%s: tier_source %v, want REGION", w.id, r["tier_source"])
+				}
 			}
 		}
 	}
 	if len(services) != total {
 		t.Errorf("%d services, want %d (every service belongs to one of the six NPCs)", len(services), total)
+	}
+}
+
+// ISS-300③: 山海城 is the neutral region hub (no realm) for the city's
+// NPCs and maps; the five realm regions keep their realms.
+func TestISS300HubRegion(t *testing.T) {
+	regions := byKey(t, table(t, "world/regions"), "id")
+	hub, ok := regions["hub"]
+	if !ok || hub["hub"] != true {
+		t.Fatalf("world/regions hub = %v %v, want a row with hub: true", hub, ok)
+	}
+	if _, has := hub["region_realm"]; has {
+		t.Errorf("hub has region_realm %v", hub["region_realm"])
+	}
+	for id, r := range regions {
+		if id != "hub" && (r["hub"] != nil || str(r["region_realm"]) == "") {
+			t.Errorf("region %s: hub %v, realm %q", id, r["hub"], str(r["region_realm"]))
+		}
+	}
+	if len(regions) != 6 {
+		t.Errorf("%d regions, want the five realm regions and the hub", len(regions))
 	}
 }
 

@@ -117,11 +117,16 @@ describe("商店窗口接资产会话（P2-C07）", () => {
     expect(screen.getByTestId("shop-detail").textContent).not.toContain("没有扣款");
   });
 
-  it("钱不够、背包满、商品下架：各用商店的短原因，只在详情的购买按钮下出现一次，行里不出现", () => {
-    const cases: readonly [ErrorCode, "loc.ui.shop.unavailable.wallet" | "loc.ui.shop.unavailable.bag" | "loc.ui.shop.unavailable.offer_gone"][] = [
+  it("钱不够、背包满、商品下架、售罄：各用商店的短原因，只在详情的购买按钮下出现一次，行里不出现", () => {
+    const cases: readonly [
+      ErrorCode,
+      "loc.ui.shop.unavailable.wallet" | "loc.ui.shop.unavailable.bag" | "loc.ui.shop.unavailable.offer_gone" | "loc.ui.shop.unavailable.stock",
+    ][] = [
       [ErrorCode.WALLET_INSUFFICIENT, "loc.ui.shop.unavailable.wallet"],
       [ErrorCode.BAG_FULL, "loc.ui.shop.unavailable.bag"],
       [ErrorCode.SHOP_OFFER_NOT_FOUND, "loc.ui.shop.unavailable.offer_gone"],
+      // ISS-300②：售罄单独一个码。
+      [ErrorCode.SHOP_STOCK_EXHAUSTED, "loc.ui.shop.unavailable.stock"],
     ];
     for (const [code, key] of cases) {
       mount({ view: shopView({ offers: [offerInit({ maxQuantity: 0, available: false, unavailableErrorCode: code })] }) });

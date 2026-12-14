@@ -20,11 +20,11 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
-// The purchase debit is a consumption: class SINK, subclass SERVICE_FEE
-// (ISS-280③: 消耗类 SINK；the NPC fee subclass, the only one there is).
+// The purchase debit is a consumption: class SINK, its own subclass
+// NPC_SHOP, apart from the service fees (ISS-300①).
 const (
 	debitSource   = wallet.SourceSink
-	debitSubclass = wallet.SinkServiceFee
+	debitSubclass = wallet.SinkNPCShop
 )
 
 // purchase is one SHOP_BUY inside its transaction.
@@ -112,11 +112,11 @@ func (h handler) check(ctx context.Context, w *tx.Work) (*purchase, *tx.Outcome,
 		reset: reset, order: int64(w.IDs.Next())}, nil, nil
 }
 
-// onSale applies the tier rule; only the city pharmacy reads the
-// character's waystones.
+// onSale applies the tier rule; only an ACTIVATED_LANDMARKS shop reads
+// the character's waystones (ISS-300③).
 func (h handler) onSale(ctx context.Context, q shopdb.Querier, character int64, sh bind.Shop, o bind.ShopOffer) (bool, error) {
 	activated := 0
-	if sh.City && o.ItemTier {
+	if sh.ByLandmarks() && o.ItemTier {
 		var err error
 		if activated, err = activatedTier(ctx, q, h.d.Catalog(), character); err != nil {
 			return false, err
@@ -140,7 +140,8 @@ func activatedTier(ctx context.Context, q shopdb.Querier, cat Catalog, character
 }
 
 // count locks the limit and stock counters of the period and refuses a
-// purchase over either (24 §9).
+// purchase over either (24 §9): SHOP_LIMIT_REACHED over the limit,
+// SHOP_STOCK_EXHAUSTED over the stock (ISS-300②).
 func (h handler) count(ctx context.Context, p *purchase) (*tx.Outcome, error) {
 	w, o := p.w, p.offer
 	if o.HasLimit {
@@ -159,7 +160,7 @@ func (h handler) count(ctx context.Context, p *purchase) (*tx.Outcome, error) {
 			return nil, err
 		}
 		if n+p.qty > o.Stock {
-			return refusal(pb.ErrorCode_ERROR_CODE_SHOP_LIMIT_REACHED), nil
+			return refusal(pb.ErrorCode_ERROR_CODE_SHOP_STOCK_EXHAUSTED), nil
 		}
 	}
 	return nil, nil
