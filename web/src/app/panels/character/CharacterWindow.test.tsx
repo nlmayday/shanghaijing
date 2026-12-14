@@ -57,6 +57,11 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     expect(screen.queryByTestId("char-attr-attack-overflow")).toBeNull();
   });
 
+  it("攻击是区间时显示“最小–最大”（服务端 ATK_MIN 与 ATK_MAX）", () => {
+    open({ character: { ...VIEW, attrs: [{ id: "attack", effective: 42, max: 52, cap: null, overflow: 0, unit: "flat" }] } });
+    expect(screen.getByTestId("char-attr-attack").textContent).toContain(tc("loc.ui.char.range", { min: "42", max: "52" }));
+  });
+
   it("右栏默认提示选择装备；点已穿戴的装备显示其详情", () => {
     open();
     const detail = screen.getByTestId("char-detail");

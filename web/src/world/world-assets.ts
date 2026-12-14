@@ -12,6 +12,7 @@ import { createAssetSession, type AssetSession } from "../state/asset";
 import { createShopStore, type ShopStore } from "../state/asset/shop";
 import { createTeleportStore, type TeleportStore } from "../state/asset/teleport";
 import type { SelfStatus } from "../state/world/types";
+import { identityReader } from "./character-stats";
 
 export interface WorldAssets {
   readonly session: AssetSession;
@@ -22,6 +23,8 @@ export interface WorldAssets {
   readonly catalog: BagCatalog & EquipCatalog;
   /** 角色窗口的身份行（名字、门派、境界取自世界快照；属性面板视图未接，先给空）。 */
   readonly identity: () => CharacterIdentity;
+  /** 自己状态变化（含 AttributesSync）时通知；与 identity 配合给 useSyncExternalStore。 */
+  readonly subscribeIdentity: (listener: () => void) => () => void;
   /** 物品冷却组此刻的剩余冷却（药品共享冷却，冷却列表键 "group:" + 组名）；不在冷却中为 undefined。 */
   readonly cooldownOf: (group: string) => ItemCooldown | undefined;
   dispose(): void;
@@ -31,11 +34,7 @@ export interface WorldAssets {
 /** 物品名：物品文案表优先，其次主文案表，都没有时回退成原键。 */
 export const itemName = (nameKey: string): string => (hasItemCopy(nameKey) ? itemCopy(nameKey) : nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
 
-export function identityOf(self: SelfStatus | null): CharacterIdentity {
-  return { name: self?.name ?? "", classId: self?.classId ?? "", realmNode: self?.realmNode ?? 0, attrs: [] };
-}
-
-export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null): WorldAssets {
+export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null, subscribeSelf: (listener: () => void) => () => void): WorldAssets {
   const session = createAssetSession({ net, clock: browserClock, requestIds: createRequestIdGenerator(), clientBuild });
   session.start();
   const shop = createShopStore(net);
@@ -45,7 +44,8 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
     shop,
     teleport,
     catalog: { name: itemName },
-    identity: () => identityOf(readSelf()),
+    identity: identityReader(readSelf),
+    subscribeIdentity: subscribeSelf,
     cooldownOf: (group) => {
       const self = readSelf();
       return self === null ? undefined : groupCooldown(self.cooldowns, group, readServerMs());

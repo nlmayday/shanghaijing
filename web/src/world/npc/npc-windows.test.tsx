@@ -29,6 +29,7 @@ const NPC = 42n;
 const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true };
 const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false };
 
+const IDENTITY = { name: "", classId: "", realmNode: 0, attrs: [] };
 function worldWith(npcVisible: boolean): WorldState {
   const store = createWorldStore(TEST_PARAMS);
   const npc = appearance(NPC);
@@ -42,7 +43,7 @@ function fakeAssets(): { readonly assets: WorldAssets; readonly net: FakeAssetNe
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const shop = createShopStore(net);
   const teleport = createTeleportStore(net);
-  return { net, assets: { session, shop, teleport, catalog: { name: (k) => k }, identity: () => ({ name: "", classId: "", realmNode: 0, attrs: [] }), cooldownOf: () => undefined, dispose: () => undefined } };
+  return { net, assets: { session, shop, teleport, catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, cooldownOf: () => undefined, dispose: () => undefined } };
 }
 
 const useRig = (flags: AssetWindowFlags) => {

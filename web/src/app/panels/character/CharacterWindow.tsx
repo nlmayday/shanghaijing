@@ -119,7 +119,7 @@ function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
 }
 
 function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
-  const value = formatAttr(attr.effective, attr.unit);
+  const value = attr.max === undefined ? formatAttr(attr.effective, attr.unit) : tc("loc.ui.char.range", { min: formatAttr(attr.effective, attr.unit), max: formatAttr(attr.max, attr.unit) });
   return (
     <>
       <div className="char__attr" data-testid={`char-attr-${attr.id}`}>

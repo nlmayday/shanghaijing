@@ -308,7 +308,7 @@ export default function WorldPage(): ReactElement {
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);
           respawnRef.current = respawn;
-          worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()));
+          worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()), (l) => active.store.subscribe(l));
           setAssets(worldAssets);
           const wa = worldAssets;
           worldLoot = createWorldLoot({

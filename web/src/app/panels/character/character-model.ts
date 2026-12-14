@@ -31,6 +31,8 @@ export type AttrId = "hp_max" | "mp_max" | "attack" | "defense" | "crit_rate" | 
 export interface AttrRow {
   readonly id: AttrId;
   readonly effective: number;
+  /** 区间属性（攻击）的上端；有它时 effective 是下端，显示成“下–上”。 */
+  readonly max?: number;
   /** 没有上限的属性为 null。 */
   readonly cap: number | null;
   /** 被上限截断、不生效的部分（来源明细里显示为溢出行）。 */

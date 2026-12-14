@@ -11,6 +11,7 @@ export const zhCNCharacter = {
   "loc.ui.char.equip": "穿戴",
   "loc.ui.char.unequip": "卸下",
   "loc.ui.char.overflow": "溢出 {value}（不生效）",
+  "loc.ui.char.range": "{min}–{max}",
   "loc.ui.char.attr.hp_max": "生命上限",
   "loc.ui.char.attr.mp_max": "灵力上限",
   "loc.ui.char.attr.attack": "攻击",

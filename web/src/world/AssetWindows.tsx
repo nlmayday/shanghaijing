@@ -3,7 +3,7 @@
 // 商店带商店 ID 与页签（出售走商店的出售页），区域传送带传送 NPC。背包“去仓库”只有仓库已从 NPC 打开时可用，否则禁用并说明去 NPC 处存取。
 // “去出售”同理要去商店 NPC，暂不响应。
 import type { UiTelemetry } from "../telemetry/ui-events";
-import { lazy, useState, type ReactElement } from "react";
+import { lazy, useState, useSyncExternalStore, type ReactElement } from "react";
 import type { WindowId } from "../app/panels/window-layout";
 import type { WarehouseKind } from "../app/panels/warehouse/warehouse-model";
 import type { GameWindowsState } from "./GameWindows";
@@ -52,7 +52,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           onGoSell={NO_SELL_ENTRY}
         />
       ) : null}
-      {shows("character") ? <ConnectedCharacterWindow session={session} identity={assets.identity()} catalog={catalog} initial={at("character")} onClose={() => state.close("character")} telemetry={telemetry} /> : null}
+      {shows("character") ? <LiveCharacterWindow assets={assets} initial={at("character")} onClose={() => state.close("character")} telemetry={telemetry} /> : null}
       {shows("warehouse") ? (
         <ConnectedWarehouseWindow
           session={session}
@@ -86,4 +86,10 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
       ) : null}
     </>
   );
+}
+
+/** 角色窗口跟着自己状态刷新：穿脱后服务端同 tick 推 AttributesSync，属性栏随之更新。 */
+function LiveCharacterWindow({ assets, initial, onClose, telemetry }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void; readonly telemetry: UiTelemetry | undefined }): ReactElement {
+  const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
+  return <ConnectedCharacterWindow session={assets.session} identity={identity} catalog={assets.catalog} initial={initial} onClose={onClose} telemetry={telemetry} />;
 }
