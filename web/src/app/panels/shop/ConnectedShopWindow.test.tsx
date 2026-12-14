@@ -110,7 +110,26 @@ describe("商店窗口接资产会话（P2-C07）", () => {
     expect(row("hp").textContent).toContain(tsp("loc.ui.shop.price", { currency: tsp("loc.ui.shop.currency.lingshi"), amount: 10n }));
     expect(row("hp").textContent).toContain(tsp("loc.ui.shop.holding", { currency: tsp("loc.ui.shop.currency.lingshi"), amount: 1234n }));
     expect(row("hp").textContent).toContain(tsp("loc.ui.shop.limit", { period: tsp("loc.ui.shop.period.daily"), remaining: 27, total: 30 }));
-    expect(row("ref").textContent).toContain(lookupCopy(errorCopyKey(ErrorCode.SHOP_LIMIT_REACHED)));
+    // 还没买过、只是现在买不了：用商店自己的短原因，不用命令失败文案（“没有扣款、物品没有变化”）。
+    expect(row("ref").textContent).toContain(tsp("loc.ui.shop.unavailable.limit"));
+    expect(row("ref").textContent).not.toContain("没有扣款");
+  });
+
+  it("钱不够、背包满、商品下架：各用商店的短原因；详情里原因只在购买按钮下出现一次", () => {
+    const cases: readonly [ErrorCode, "loc.ui.shop.unavailable.wallet" | "loc.ui.shop.unavailable.bag" | "loc.ui.shop.unavailable.offer_gone"][] = [
+      [ErrorCode.WALLET_INSUFFICIENT, "loc.ui.shop.unavailable.wallet"],
+      [ErrorCode.BAG_FULL, "loc.ui.shop.unavailable.bag"],
+      [ErrorCode.SHOP_OFFER_NOT_FOUND, "loc.ui.shop.unavailable.offer_gone"],
+    ];
+    for (const [code, key] of cases) {
+      mount({ view: shopView({ offers: [offerInit({ maxQuantity: 0, available: false, unavailableErrorCode: code })] }) });
+      const text = tsp(key);
+      expect(row("hp").textContent).toContain(text);
+      fireEvent.click(row("hp"));
+      const detail = screen.getByTestId("shop-detail").textContent ?? "";
+      expect(detail.split(text).length - 1).toBe(1);
+      cleanup();
+    }
   });
 
   it("购买：命令带 shop_id、offer_id、offer_version、expected_price；连点只发一条；回 SUCCESS 后确认框关闭并重新取视图", () => {

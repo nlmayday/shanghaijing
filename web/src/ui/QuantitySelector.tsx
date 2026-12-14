@@ -63,7 +63,8 @@ export function QuantitySelector(props: QuantitySelectorProps): ReactElement {
     if (!DIGITS.test(text)) return;
     set(Number(text));
   };
-  const note = off ? props.disabledReason : props.view === "error" ? props.errorText : value >= max ? maxReason : null;
+  // 禁用原因为空：原因由旁边的按钮显示，这里不再重复。
+  const note = off ? props.disabledReason || null : props.view === "error" ? props.errorText : value >= max ? maxReason : null;
   return (
     <div className="ui-qty" data-state={props.view}>
       <span className="ui-qty__label">{label}</span>

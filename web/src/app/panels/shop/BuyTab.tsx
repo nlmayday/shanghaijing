@@ -156,7 +156,7 @@ function OfferDetail({ offer, view, quantity, confirming, onQuantity, onBuy }: D
   const reason = blockedText(offer);
   const blocked = offer.maxQuantity <= 0;
   const qty = Math.min(Math.max(1, quantity), Math.max(1, offer.maxQuantity));
-  const qtyView = blocked ? ({ view: "disabled", disabledReason: reason } as const) : ({ view: "ready" } as const);
+  const qtyView = blocked ? ({ view: "disabled", disabledReason: "" } as const) : ({ view: "ready" } as const);
   const buy: ButtonProps = blocked ? { label: tsp("loc.ui.shop.buy"), state: "disabled", disabledReason: reason, onPress: () => undefined } : { label: tsp("loc.ui.shop.buy"), state: "idle", onPress: () => onBuy(offer, qty) };
   const currency = tsp(`loc.ui.shop.currency.${offer.currency}`);
   return (

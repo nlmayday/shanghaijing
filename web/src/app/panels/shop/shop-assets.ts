@@ -4,9 +4,8 @@
 import { SellBlockReason, ShopAccess, QuantityCapReason, type ShopOffer as PbOffer, type ShopPurchaseRecord, type ShopSellLine, type ShopSellPreview, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
 import type { BuybackEntry as PbBuybackEntry } from "../../../gen/shj/v1/asset_pb";
 import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
-import { lookupCopy } from "../../../i18n";
-import { errorCopyKey } from "../../../i18n/errors";
-import type { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { tsp } from "../../../i18n/shop";
 import type { ItemRef } from "../../../state/asset/inventory-commands";
 import { containerEntries, isLoaded, type AssetState } from "../../../state/asset/view";
 import { AssetViewKind } from "../../../gen/shj/v1/asset_pb";
@@ -34,7 +33,15 @@ const SELL_BLOCKS: Readonly<Partial<Record<SellBlockReason, SellServerBlock>>> =
   [SellBlockReason.NOT_BUYABLE]: "not_accepted",
 };
 
-const errorText = (code: ErrorCode): string => lookupCopy(errorCopyKey(code));
+
+/** 商品现在买不了的短原因：还没下单，不能用命令失败文案（“没有扣款、物品没有变化”）。 */
+const UNAVAILABLE: Partial<Record<ErrorCode, "limit" | "wallet" | "bag" | "offer_gone">> = {
+  [ErrorCode.SHOP_LIMIT_REACHED]: "limit",
+  [ErrorCode.WALLET_INSUFFICIENT]: "wallet",
+  [ErrorCode.BAG_FULL]: "bag",
+  [ErrorCode.SHOP_OFFER_NOT_FOUND]: "offer_gone",
+};
+const unavailableText = (code: ErrorCode): string => tsp(`loc.ui.shop.unavailable.${UNAVAILABLE[code] ?? "other"}`);
 
 function offerOf(o: PbOffer, catalog: BagCatalog): ShopOffer | null {
   const currency = CURRENCY_OF[o.currencyId];
@@ -58,7 +65,7 @@ function offerOf(o: PbOffer, catalog: BagCatalog): ShopOffer | null {
     maxQuantity: o.available ? o.maxQuantity : 0,
     maxReason: REASONS[o.maxQuantityReason] ?? "none",
     mergesIntoStack: o.mergesIntoStack,
-    ...(o.available ? {} : { unavailableText: errorText(o.unavailableErrorCode) }),
+    ...(o.available ? {} : { unavailableText: unavailableText(o.unavailableErrorCode) }),
   };
 }
 
