@@ -141,3 +141,11 @@ describe("容量 0 的背包", () => {
     expect(screen.queryByTestId("bag-capacity")).toBeNull();
   });
 });
+
+describe("背包物品图标占位（总指挥 2026-12-14）", () => {
+  it("没有 iconId 的材料画“材”字占位，有 iconId 的不画", () => {
+    open({ bag: { ...BAG, items: [item("1", { name: "妖兽骨", category: "material" }), item("2", { name: "回春丹", category: "consumable", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001") })] } });
+    const glyphs = [...screen.getByTestId("bag-grid").querySelectorAll("[data-placeholder]")].map((g) => g.textContent);
+    expect(glyphs).toEqual(["材"]);
+  });
+});

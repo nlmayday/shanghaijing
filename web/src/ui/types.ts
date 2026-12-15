@@ -15,3 +15,6 @@ export type ViewState =
   | { readonly view: "disabled"; readonly disabledReason: string };
 
 export type ViewKind = ViewState["view"];
+
+/** 物品大类（占位字用）：装备、兽魂、材料、消耗品。 */
+export type ItemGlyphCategory = "equipment" | "soul" | "material" | "consumable";

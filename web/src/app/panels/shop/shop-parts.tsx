@@ -31,7 +31,7 @@ interface SlotLike {
 export function ShopSlot({ item, onPress }: { readonly item: SlotLike; readonly onPress?: () => void }): ReactElement {
   const slot = { name: item.name, quality: item.quality, count: item.count ?? 1, bound: item.bound ?? false, locked: item.locked ?? false };
   const icon = item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />;
-  return <ItemSlot view="ready" item={slot} icon={icon} {...(onPress === undefined ? {} : { onPress })} />;
+  return <ItemSlot view="ready" item={slot} icon={icon} placeholder={{ name: item.name }} {...(onPress === undefined ? {} : { onPress })} />;
 }
 
 type DialogState = Pick<ConfirmDialogProps, "state"> & ({ readonly state: "idle" | "pending" | "querying" } | { readonly state: "error"; readonly errorText: string });

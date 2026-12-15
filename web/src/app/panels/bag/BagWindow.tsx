@@ -197,6 +197,7 @@ function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactEl
             view="ready"
             item={slotItem(c.item)}
             icon={c.item.iconId === undefined ? undefined : <Icon id={c.item.iconId} label={c.item.name} />}
+            placeholder={{ category: c.item.category, name: c.item.name }}
             {...actions.forItem(c.item)}
             {...(c.item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(c.item.instanceId) } : {})}
           />

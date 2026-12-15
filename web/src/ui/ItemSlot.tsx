@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { t } from "../i18n";
 import { cssNumbers, cssVars } from "./css-vars";
-import type { QualityId } from "./types";
+import type { ItemGlyphCategory, QualityId } from "./types";
 import "./shared.css";
 import "./item-slot.css";
 
@@ -27,8 +27,21 @@ export interface SlotItem {
 const MS_PER_S = 1000;
 const coolingSeconds = (item: SlotItem): number | null => (item.cooldown !== undefined && item.cooldown.leftMs > 0 ? Math.ceil(item.cooldown.leftMs / MS_PER_S) : null);
 
+/** 没有图标时的占位（总指挥 2026-12-14）：有类别画类别字，没有画名称首字。 */
+export interface SlotPlaceholder {
+  readonly category?: ItemGlyphCategory;
+  readonly name: string;
+}
+
+/** 占位字：类别字来自文案表；类别未知时取名称的第一个字（按码点，不拆代理对）。 */
+export function placeholderGlyph(p: SlotPlaceholder): string {
+  return p.category !== undefined ? t(`loc.ui.item.glyph.${p.category}`) : ([...p.name][0] ?? "");
+}
+
 interface SlotBase {
   readonly icon?: ReactNode;
+  /** 没有 icon 时画的占位；有 icon 时不画。空格不画。 */
+  readonly placeholder?: SlotPlaceholder;
   readonly onPress?: () => void;
   /** 拖放用的格 ID（P1-C19）；和 onMoveItem 一起给时，这格可拖起（有物品且未锁定）、可放入。 */
   readonly slotId?: string;
@@ -186,7 +199,13 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
           : undefined
       }
     >
-      {props.icon ? <span className="ui-slot__icon">{props.icon}</span> : null}
+      {props.icon ? (
+        <span className="ui-slot__icon">{props.icon}</span>
+      ) : item && props.placeholder !== undefined ? (
+        <span className="ui-slot__glyph" data-placeholder aria-hidden="true">
+          {placeholderGlyph(props.placeholder)}
+        </span>
+      ) : null}
       {item && item.quality !== null ? (
         <span
           className="ui-slot__mark"

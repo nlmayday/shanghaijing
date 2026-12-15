@@ -114,3 +114,15 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     expect(screen.getByTestId("char-slots").querySelectorAll(".ui-slot[data-state='empty']")).toHaveLength(8);
   });
 });
+
+describe("装备格图标占位（总指挥 2026-12-14）", () => {
+  it("没有 iconId 的装备画“装”字占位，有 iconId 的不画", () => {
+    open({ character: { ...VIEW, equipped: { ...VIEW.equipped, weapon: { instanceId: "w1", name: "青锋剑", quality: "bao", bound: false, locked: false } } } });
+    expect(root().querySelector("[data-slot='weapon'] [data-placeholder]")?.textContent).toBe("装");
+  });
+
+  it("有 iconId 时不画占位", () => {
+    open();
+    expect(root().querySelector("[data-slot='weapon'] [data-placeholder]")).toBeNull();
+  });
+});

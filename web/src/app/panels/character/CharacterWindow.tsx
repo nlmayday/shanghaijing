@@ -111,7 +111,7 @@ function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
       {item === undefined ? (
         <ItemSlot view="empty" />
       ) : (
-        <ItemSlot view="ready" item={item} onPress={onPick} icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />} />
+        <ItemSlot view="ready" item={item} onPress={onPick} icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />} placeholder={{ category: "equipment", name: item.name }} />
       )}
       <span className="char__slot-name">{tc(`loc.item.slot.${slot}`)}</span>
     </div>

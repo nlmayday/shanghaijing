@@ -45,6 +45,21 @@
   height: 100%;
 }
 
+/* 图标占位（总指挥 2026-12-14）：图标资源到之前，品质色的类别字（装、材、药、魂）或名称首字，不留空格子。 */
+.ui-slot__glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--slot-color);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  text-shadow: var(--sh-text);
+  user-select: none;
+}
+
 .ui-slot__mark {
   position: absolute;
   top: var(--sp-1);

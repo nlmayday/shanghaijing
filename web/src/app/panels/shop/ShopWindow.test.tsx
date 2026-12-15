@@ -253,3 +253,10 @@ describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
     expect(win().textContent).toContain("维护中");
   });
 });
+
+describe("商品格图标占位（总指挥 2026-12-14）", () => {
+  it("没有图标的商品画名称首字，不留空格子", () => {
+    open();
+    expect(row("hp").querySelector("[data-placeholder]")?.textContent).toBe("h");
+  });
+});
