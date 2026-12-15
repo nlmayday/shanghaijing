@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPerfSampler, perfEvent } from "./perf";
+import { createPerfSampler, gpuLabel, perfEvent } from "./perf";
 import type { UiEvent } from "./ui-events";
 
 describe("createPerfSampler", () => {
@@ -56,5 +56,29 @@ describe("perfEvent", () => {
 
   it("returns zero fps for an empty sample", () => {
     expect(perfEvent([], "world", true, null, 1)).toMatchObject({ fps_p50: 0, fps_low1: 0 });
+  });
+});
+
+describe("性能采样带上画面参数（2026-12-15：定位用户机器上的低帧率）", () => {
+  const display = { dpr: 2, canvas_w: 2880, canvas_h: 1620, render_resolution: 1.5, gpu_renderer: "ANGLE (Intel, Iris)", frame_cap: 60 };
+
+  it("给了画面参数就原样带上", () => {
+    expect(perfEvent([16, 16], "world", true, null, 1, display)).toMatchObject(display);
+  });
+
+  it("采样器每次发事件时现取画面参数", () => {
+    const events: UiEvent[] = [];
+    let res = 1.5;
+    const s = createPerfSampler({ intervalMs: 100, scene: "world", sampleRate: 1, foreground: () => true, memoryMb: () => null, emit: (e) => events.push(e), display: () => ({ ...display, render_resolution: res }) });
+    s.frame(16, 0);
+    s.frame(16, 100);
+    res = 1;
+    s.frame(16, 200);
+    expect(events.map((e) => ("render_resolution" in e ? e.render_resolution : null))).toEqual([1.5, 1]);
+  });
+
+  it("GPU 型号只留前 64 个字符，取不到时为空", () => {
+    expect(gpuLabel("x".repeat(100))).toHaveLength(64);
+    expect(gpuLabel(null)).toBeNull();
   });
 });

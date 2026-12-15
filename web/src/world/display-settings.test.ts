@@ -20,6 +20,7 @@ const target = (): WorldDisplayTarget & { readonly calls: string[] } => {
     setAllyFxAlpha: vi.fn((a) => void calls.push(`ally:${a}`)),
     setMaxFps: vi.fn((fps) => void calls.push(`fps:${fps}`)),
     setCameraPreset: vi.fn((p) => void calls.push(`camera:${p}`)),
+    setClarity: vi.fn((c) => void calls.push(`clarity:${c}`)),
   };
 };
 
@@ -32,7 +33,14 @@ describe("设置值换成世界层的显示参数", () => {
       allyFxAlpha: Number(d["ally_fx_opacity"]) / 100,
       maxFps: Number(d["frame_cap"]),
       cameraPreset: d["camera_preset"],
+      clarity: "auto",
     });
+  });
+
+  it("画面清晰度：自动、高、标准；非法值退回自动", () => {
+    expect(worldDisplayOf({ ...defaultValues(), clarity: "standard" }).clarity).toBe("standard");
+    expect(worldDisplayOf({ ...defaultValues(), clarity: "high" }).clarity).toBe("high");
+    expect(worldDisplayOf({ ...defaultValues(), clarity: "ultra" }).clarity).toBe("auto");
   });
 
   it("帧率上限 30、伤害数字关、不透明度 0、远档", () => {
@@ -57,7 +65,7 @@ describe("订阅设置，推给世界层", () => {
     const store = createDeviceSettingsStore(memoryStorage());
     const t = target();
     bindWorldDisplay(store, t);
-    expect(t.calls).toEqual(["quality:high", "damage:true", "ally:0.6", "fps:60", "camera:standard"]);
+    expect(t.calls).toEqual(["quality:high", "damage:true", "ally:0.6", "fps:60", "camera:standard", "clarity:auto"]);
   });
 
   it("改一项只推这一项，立即生效", () => {

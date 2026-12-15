@@ -28,6 +28,8 @@
     }
   },
   "cameraPreset": "standard",
+  "resolutionNote": "渲染分辨率（world/render-resolution.ts，总指挥 2026-12-15）：画面清晰度“自动”“高”取设备像素比、不超过 highMax；“标准”固定 standard。自动档按刷新间隔逐秒统计，连续 downgradeAfterMs 低于 downgradeBelowFps 就降到 standard，不升回；间隔超过 ignoreGapMs 的帧不计。只影响画面",
+  "resolution": { "highMax": 1.5, "standard": 1, "downgradeBelowFps": 50, "downgradeAfterMs": 3000, "ignoreGapMs": 100 },
   "veilNote": "大屏遮罩（用户 2026-12-02）：上限框外从框边向外渐暗，steps 圈、每圈 featherPx ÷ steps 像素，透明度由 0 升到 maxAlpha，再往外保持 maxAlpha；颜色取 tokens 的 --world-veil（方案 C 青墨，与 --c-hud-panel-deep 同色）。maxAlpha 小于 1，遮罩区的地面隐约可见；实体在框外一律不画（不靠遮罩挡）",
   "veil": {
     "featherPx": 160,

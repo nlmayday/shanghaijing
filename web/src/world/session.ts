@@ -53,7 +53,7 @@ import { getSpriteLoader } from "./sprites/sprite-loader";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
 import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
-import { createPerfSampler } from "../telemetry/perf";
+import { createPerfSampler, gpuLabel, type PerfDisplay } from "../telemetry/perf";
 import telemetryConfig from "../telemetry/telemetry-config.json";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -209,6 +209,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const telegraphs = createTelegraphTracker();
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
   let damageOn = true;
+  /** 当前帧率上限（设置项推来），性能采样带上。 */
+  let frameCap = 0;
   const display: WorldDisplayTarget = {
     setQuality: (q) => telegraphLayer.setQuality(q),
     setDamageNumbers: (on) => {
@@ -219,9 +221,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       allyFx.alpha = alpha;
     },
     setMaxFps: (fps) => {
+      frameCap = fps;
       scene.setMaxFps(fps);
     },
     setCameraPreset,
+    setClarity: (clarity) => {
+      scene.setClarity(clarity);
+    },
   };
   let clickMove = true;
   let autoAttackOnSelect = false;
@@ -422,6 +428,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     damageLayer.frame(t);
   };
 
+  const gpu = gpuLabel(rendererName(scene.app.renderer));
+  const perfDisplay = (): PerfDisplay => ({
+    dpr: window.devicePixelRatio,
+    canvas_w: scene.app.canvas.width,
+    canvas_h: scene.app.canvas.height,
+    render_resolution: scene.resolution(),
+    gpu_renderer: gpu,
+    frame_cap: frameCap,
+  });
   const perf = createPerfSampler({
     intervalMs: telemetryConfig.perfIntervalMs,
     scene: "world",
@@ -429,6 +444,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     foreground: () => document.visibilityState === "visible",
     memoryMb: heapMb,
     emit: (e) => deps.telemetry.emit(e),
+    display: perfDisplay,
   });
 
   const frame = (): void => {
@@ -516,4 +532,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       scene.destroy();
     },
   };
+}
+
+/** WebGL 渲染器的 GPU 型号（性能采样用）；取不到时为空。 */
+function rendererName(renderer: object): string | null {
+  const gl = "gl" in renderer ? renderer.gl : null;
+  if (!(gl instanceof WebGLRenderingContext) && !(typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext)) return null;
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  const name: unknown = gl.getParameter(ext === null ? gl.RENDERER : ext.UNMASKED_RENDERER_WEBGL);
+  return typeof name === "string" ? name : null;
 }

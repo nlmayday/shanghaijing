@@ -44,6 +44,12 @@ export type UiEvent =
       readonly fps_p50: number;
       readonly fps_low1: number;
       readonly memory_mb: number | null;
+      readonly dpr?: number;
+      readonly canvas_w?: number;
+      readonly canvas_h?: number;
+      readonly render_resolution?: number;
+      readonly gpu_renderer?: string | null;
+      readonly frame_cap?: number;
     }
   | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean }
   // 以下 5 个 2026-12-14 由后端登记（2a5ed3eb），字段按 events.yaml。

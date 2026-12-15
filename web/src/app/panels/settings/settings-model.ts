@@ -67,6 +67,7 @@ const cameraMeters = Object.fromEntries((Object.keys(CAMERA_PRESETS) as CameraPr
  */
 export const SETTING_DEFS: readonly SettingDef[] = [
   { id: "quality", category: "graphics", scope: "device", kind: "choice", options: QUALITIES, defaultValue: str("quality") },
+  { id: "clarity", category: "graphics", scope: "device", kind: "choice", options: ["auto", "high", "standard"], defaultValue: str("clarity") },
   { id: "frame_cap", category: "graphics", scope: "device", kind: "choice", options: ["60", "30"], defaultValue: str("frame_cap") },
   { id: "ally_fx_opacity", category: "graphics", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("ally_fx_opacity"), trial: true },
   { id: "damage_numbers", category: "graphics", scope: "device", kind: "toggle", defaultValue: bool("damage_numbers") },

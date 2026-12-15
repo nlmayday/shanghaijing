@@ -258,6 +258,13 @@ events:
       memory_mb: {kind: int, optional: true}
       thermal: {kind: string, optional: true}
       battery_pct: {kind: int, optional: true}
+      # 2026-12-15 前端加（后端同意）：定位低帧率用的画面参数；gpu_renderer 只取前 64 个字符
+      dpr: {kind: float, optional: true}
+      canvas_w: {kind: int, optional: true}
+      canvas_h: {kind: int, optional: true}
+      render_resolution: {kind: float, optional: true}
+      gpu_renderer: {kind: string, optional: true}
+      frame_cap: {kind: int, optional: true}
   # 06_data/03 §9 确认弹窗与多步流程（P2-C 线 C03、C06、C08、C09、C10 发送）
   - name: ui.confirm.decided
     type: TELEMETRY

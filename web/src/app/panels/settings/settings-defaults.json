@@ -4,6 +4,7 @@
   "values": {
     "quality": "high",
     "frame_cap": "60",
+    "clarity": "auto",
     "ally_fx_opacity": 60,
     "damage_numbers": true,
     "ui_motion": true,

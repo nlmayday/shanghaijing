@@ -4,6 +4,7 @@
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { displayOf, settingDef, valueOf, type SettingValues } from "../app/panels/settings/settings-model";
 import type { FxCueKind } from "./fx/types";
+import type { RenderClarity } from "./render-resolution";
 import type { RenderQuality } from "./scene/telegraph-style";
 
 const PERCENT = 100;
@@ -15,7 +16,11 @@ export interface WorldDisplay {
   readonly allyFxAlpha: number;
   readonly maxFps: number;
   readonly cameraPreset: string;
+  readonly clarity: RenderClarity;
 }
+
+const CLARITIES: readonly RenderClarity[] = ["auto", "high", "standard"];
+const clarityOf = (v: unknown): RenderClarity => CLARITIES.find((c) => c === v) ?? "auto";
 
 export function worldDisplayOf(values: SettingValues): WorldDisplay {
   const d = displayOf(values);
@@ -25,6 +30,7 @@ export function worldDisplayOf(values: SettingValues): WorldDisplay {
     allyFxAlpha: d.allyFxOpacityPct / PERCENT,
     maxFps: Number(valueOf(settingDef("frame_cap"), values["frame_cap"])),
     cameraPreset: String(valueOf(settingDef("camera_preset"), values["camera_preset"])),
+    clarity: clarityOf(valueOf(settingDef("clarity"), values["clarity"])),
   };
 }
 
@@ -34,6 +40,7 @@ export interface WorldDisplayTarget {
   setAllyFxAlpha(alpha: number): void;
   setMaxFps(fps: number): void;
   setCameraPreset(preset: string): void;
+  setClarity(clarity: RenderClarity): void;
 }
 
 export interface DisplaySource {
@@ -48,6 +55,7 @@ function push(target: WorldDisplayTarget, prev: WorldDisplay | null, next: World
   if (prev?.allyFxAlpha !== next.allyFxAlpha) target.setAllyFxAlpha(next.allyFxAlpha);
   if (prev?.maxFps !== next.maxFps) target.setMaxFps(next.maxFps);
   if (prev?.cameraPreset !== next.cameraPreset) target.setCameraPreset(next.cameraPreset);
+  if (prev?.clarity !== next.clarity) target.setClarity(next.clarity);
 }
 
 /** 绑定时把当前值推一遍，之后每次设置变化只推变了的项；返回解绑函数。 */

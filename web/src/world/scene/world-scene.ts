@@ -18,6 +18,10 @@ const DEMO_PLAZA_M = 5;
 import type { Palette } from "./palette";
 import { createProceduralGroundSource } from "./procedural-ground";
 import { drawBlockers, drawZones } from "./whitebox";
+import { createResolutionGovernor, initialResolution, type RenderClarity, type ResolutionConfig } from "../render-resolution";
+import renderConfig from "../render-config.json";
+
+const RESOLUTION: ResolutionConfig = renderConfig.resolution;
 
 export interface WorldLayers {
   readonly ground: Container;
@@ -47,6 +51,10 @@ export interface WorldScene {
   setBlockerStone(stone: Texture): void;
   /** 帧率上限（设置项）；0 表示不限。按屏幕刷新对齐，不用 PixiJS 自带的 maxFPS（它会周期性丢帧）。 */
   setMaxFps(fps: number): void;
+  /** 画面清晰度（设置项）：决定渲染分辨率，自动档在帧率持续偏低时降一档（world/render-resolution.ts）。 */
+  setClarity(clarity: RenderClarity): void;
+  /** 当前渲染分辨率（窗口像素的倍数），给性能采样用。 */
+  resolution(): number;
   /** 震屏偏移（窗口像素，P1 v0.1），只移动画面，不动镜头位置。 */
   setShake(dx: number, dy: number): void;
   /** 世界容器当前的缩放（窗口像素 / 逻辑像素），头顶内容据此保持屏幕大小。 */
@@ -88,18 +96,27 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   await app.init({
     resizeTo: host,
     background: palette.bg,
-    antialias: true,
+    // 不开多重采样：2D 精灵用不上，高分辨率下最费 GPU 填充率（总指挥 2026-12-15 性能清单②）。
+    antialias: false,
     autoDensity: true,
-    resolution: Math.min(window.devicePixelRatio || 1, 2),
+    resolution: initialResolution("auto", window.devicePixelRatio, RESOLUTION),
   });
   host.appendChild(app.canvas);
   // 世界循环由这里的 requestAnimationFrame 驱动，帧率上限按屏幕刷新对齐（frame-pacer.ts）。
   app.ticker.stop();
   const pacer = createFramePacer();
+  let governor = createResolutionGovernor("auto", window.devicePixelRatio, RESOLUTION);
+  const applyResolution = (r: number): void => {
+    if (app.renderer.resolution !== r) app.renderer.resize(app.screen.width, app.screen.height, r);
+  };
   let rafId = 0;
   const loop = (t: number): void => {
-    if (pacer.shouldRun(t)) app.ticker.update(t);
     rafId = requestAnimationFrame(loop);
+    // 标签页在后台时不更新、不渲染（性能清单⑤）；回到前台后照常跑，世界状态由网络快照追上。
+    if (document.hidden) return;
+    const next = governor.sample(t);
+    if (next !== null) applyResolution(next);
+    if (pacer.shouldRun(t)) app.ticker.update(t);
   };
   rafId = requestAnimationFrame(loop);
 
@@ -163,6 +180,11 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     setMaxFps(fps) {
       pacer.setCap(fps);
     },
+    setClarity(clarity) {
+      governor = createResolutionGovernor(clarity, window.devicePixelRatio, RESOLUTION);
+      applyResolution(governor.current());
+    },
+    resolution: () => app.renderer.resolution,
     setZonesVisible(visible) {
       zones.visible = visible;
     },
