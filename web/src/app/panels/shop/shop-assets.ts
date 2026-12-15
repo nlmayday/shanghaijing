@@ -9,7 +9,7 @@ import { tsp } from "../../../i18n/shop";
 import type { ItemRef } from "../../../state/asset/inventory-commands";
 import { containerEntries, isLoaded, type AssetState } from "../../../state/asset/view";
 import { AssetViewKind } from "../../../gen/shj/v1/asset_pb";
-import { isBound, qualityOf, type BagCatalog } from "../bag/bag-assets";
+import { iconOf, isBound, qualityOf, type BagCatalog } from "../bag/bag-assets";
 import type { BuybackEntry, CurrencyId, MaxReason, PurchaseUndo, SellItem, SellSelection, SellServerBlock, ShopBuybackView, ShopBuyView, ShopOffer, ShopSellView } from "./shop-model";
 
 /** NPC 商店只收这个币种（02_requirements/24 §3）；其他币种的商品不进商店页。 */
@@ -78,6 +78,7 @@ function offerOf(o: PbOffer, catalog: BagCatalog): ShopOffer | null {
     maxQuantity: o.available ? o.maxQuantity : 0,
     maxReason: REASONS[o.maxQuantityReason] ?? "none",
     mergesIntoStack: o.mergesIntoStack,
+    ...iconOf(o.iconAssetId),
     ...(o.available ? {} : { unavailableText: unavailableText(o.unavailableErrorCode) }),
   };
 }

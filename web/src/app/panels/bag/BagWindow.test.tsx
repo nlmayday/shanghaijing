@@ -143,9 +143,11 @@ describe("容量 0 的背包", () => {
 });
 
 describe("背包物品图标占位（总指挥 2026-12-14）", () => {
-  it("没有 iconId 的材料画“材”字占位，有 iconId 的不画", () => {
+  // 有 iconId 的格画图标，图就绪前（测试里不加载图）仍以占位字兜底。
+  it("没有 iconId 的材料画“材”字；有 iconId 的画图标，图未就绪时也是类别字", () => {
     open({ bag: { ...BAG, items: [item("1", { name: "妖兽骨", category: "material" }), item("2", { name: "回春丹", category: "consumable", iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001") })] } });
-    const glyphs = [...screen.getByTestId("bag-grid").querySelectorAll("[data-placeholder]")].map((g) => g.textContent);
-    expect(glyphs).toEqual(["材"]);
+    const grid = screen.getByTestId("bag-grid");
+    expect([...grid.querySelectorAll("[data-placeholder]")].map((g) => g.textContent)).toEqual(["材", "药"]);
+    expect(grid.querySelectorAll(".ui-icon")).toHaveLength(1);
   });
 });

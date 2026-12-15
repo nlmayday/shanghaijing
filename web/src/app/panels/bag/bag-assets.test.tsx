@@ -78,6 +78,21 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
   // 总指挥 2026-12-08：物品模板（item_templates）录入前堆叠没有 name_key 与品阶。名称不显示模板 ID，显示“未鉴定物品”
   // 并加淡灰角标；拿不到品阶时不画品阶色框。
   // 总指挥 2026-12-14：装备名由客户端用模板 ID 查文案表，服务端不必下发 name_key。
+  // 后端 ed1dd9ee：ItemInstanceView.icon_asset_id = 29、StackView.icon_asset_id = 18，取模板原值。
+  it("图标取视图的 icon_asset_id；空或不是合法资源 ID 时不给（格子画占位字）", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({
+        full: true,
+        containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1", "eq-2", "st-1", "st-2"])],
+        items: [instance("eq-1", { iconAssetId: "EQP_EQLQWPNQM_DEFAULT_ICON_V001" }), instance("eq-2", { iconAssetId: "" })],
+        stacks: [stack("st-1", 3n, { iconAssetId: "MAT_QINGSHISHA_DEFAULT_ICON_V001" }), stack("st-2", 1n, { iconAssetId: "not an id" })],
+      }),
+    );
+    const icons = Object.fromEntries((bagViewFromAssets(assets, CATALOG, notBusy)?.items ?? []).map((i) => [i.instanceId, i.iconId]));
+    expect(icons).toEqual({ "eq-1": "EQP_EQLQWPNQM_DEFAULT_ICON_V001", "eq-2": undefined, "st-1": "MAT_QINGSHISHA_DEFAULT_ICON_V001", "st-2": undefined });
+  });
+
   it("装备实例没有 name_key 时按模板 ID 取名（loc.item.<模板>.name）", () => {
     const assets = applyAssetViewSync(
       EMPTY_ASSETS,

@@ -28,7 +28,7 @@ const view = () =>
     configHash: "cfg-1",
     containers: [container(ContainerKind.BAG, "bag", 30, ["eq-9"], 1n), container(ContainerKind.EQUIPPED, "equip", 8, ["eq-2", "eq-5"], 4n, ["weapon", "ring"])],
     items: [
-      instance("eq-2", { location: ItemLocation.EQUIPPED, qualityId: "bao", version: 6n }),
+      instance("eq-2", { location: ItemLocation.EQUIPPED, qualityId: "bao", version: 6n, iconAssetId: "EQP_EQZJWPNQM_DEFAULT_ICON_V001" }),
       instance("eq-5", { location: ItemLocation.EQUIPPED, locked: true }),
       instance("eq-9"),
     ],
@@ -45,6 +45,13 @@ describe("装备栏由资产视图填充", () => {
     expect(Object.keys(c?.equipped ?? {}).sort()).toEqual(["ring", "weapon"]);
     expect(c?.equipped.weapon).toMatchObject({ instanceId: "eq-2", name: "名:cfg.item.eq_sword", quality: "bao", bound: false, locked: false, pending: false });
     expect(c?.equipped.ring?.locked).toBe(true);
+  });
+
+  // 后端 ed1dd9ee：图标取 ItemInstanceView.icon_asset_id；没给的装备不带 iconId（格子画“装”字）。
+  it("装备图标取视图的 icon_asset_id", () => {
+    const c = characterViewFromAssets(applyAssetViewSync(EMPTY_ASSETS, view()), IDENTITY, CATALOG, notBusy);
+    expect(c?.equipped.weapon?.iconId).toBe("EQP_EQZJWPNQM_DEFAULT_ICON_V001");
+    expect(c?.equipped.ring?.iconId).toBeUndefined();
   });
 
   it("待处理的装备标为 pending；不认识的穿戴位忽略", () => {

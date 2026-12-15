@@ -17,6 +17,8 @@ import { createFakeAssetNet, type FakeAssetNet } from "../../../state/asset/test
 import { container, instance, result, resultPayload, stack, sync, syncPayload, wallet } from "../../../state/asset/testing/fixtures";
 import type { BagCatalog } from "../bag/bag-assets";
 import { ConnectedShopWindow } from "./ConnectedShopWindow";
+import { applyAssetViewSync, EMPTY_ASSETS } from "../../../state/asset/view";
+import { shopBuyViewFrom } from "./shop-assets";
 
 afterEach(cleanup);
 
@@ -313,5 +315,15 @@ describe("没有商店 ID", () => {
     expect(root.querySelector("[data-state='error']")).not.toBeNull();
     expect(root.textContent).toContain(tsp("loc.ui.shop.no_shop"));
     expect(net.sentOf("shopViewRequest")).toHaveLength(0);
+  });
+});
+
+// 后端 ed1dd9ee：ShopOffer.icon_asset_id = 25，取模板原值；没给的商品格画名称首字。
+describe("商品图标", () => {
+  it("取 ShopOffer.icon_asset_id；空时不给", () => {
+    const view = shopView({ offers: [offerInit({ iconAssetId: "ITM_HPPOWDER_DEFAULT_ICON_V001" }), offerInit({ offerId: "ref", iconAssetId: "" })] });
+    const assets = applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, wallets: [wallet("spirit_stone", 100n)] }));
+    const buy = shopBuyViewFrom(view, assets, CATALOG, false);
+    expect(buy?.offers.map((o) => o.iconId)).toEqual(["ITM_HPPOWDER_DEFAULT_ICON_V001", undefined]);
   });
 });

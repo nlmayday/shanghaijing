@@ -181,9 +181,10 @@ describe("容量 0 的仓库", () => {
 });
 
 describe("仓库物品图标占位（总指挥 2026-12-14）", () => {
-  it("没有 iconId 的物品按类别画字，有 iconId 的不画", () => {
+  it("每件物品都有类别字兜底；有 iconId 的另画图标", () => {
     open();
     const glyphs = [...dialog().querySelectorAll("[data-placeholder]")].map((g) => g.textContent).sort();
-    expect(glyphs).toEqual(["材", "药", "装"].sort());
+    expect(glyphs).toEqual(["材", "药", "装", "装"].sort());
+    expect(dialog().querySelectorAll(".ui-icon").length).toBeGreaterThan(0);
   });
 });

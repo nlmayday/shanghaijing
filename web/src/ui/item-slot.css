@@ -53,6 +53,7 @@
   width: 100%;
   height: 100%;
   color: var(--slot-color);
+  font-family: var(--font-body);
   font-size: var(--fs-title);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);

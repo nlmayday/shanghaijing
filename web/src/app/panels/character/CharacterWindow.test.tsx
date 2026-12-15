@@ -121,8 +121,8 @@ describe("装备格图标占位（总指挥 2026-12-14）", () => {
     expect(root().querySelector("[data-slot='weapon'] [data-placeholder]")?.textContent).toBe("装");
   });
 
-  it("有 iconId 时不画占位", () => {
+  it("有 iconId 时画图标（图未就绪时仍以“装”字兜底）", () => {
     open();
-    expect(root().querySelector("[data-slot='weapon'] [data-placeholder]")).toBeNull();
+    expect(root().querySelector("[data-slot='weapon'] .ui-icon")).not.toBeNull();
   });
 });

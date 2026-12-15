@@ -3,7 +3,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import { useBagActions, type BagActions } from "./BagActions";
 import type { BagOps } from "./bag-ops";
@@ -196,7 +196,7 @@ function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactEl
             key={c.item.instanceId}
             view="ready"
             item={slotItem(c.item)}
-            icon={c.item.iconId === undefined ? undefined : <Icon id={c.item.iconId} label={c.item.name} />}
+            {...(c.item.iconId === undefined ? {} : { iconId: c.item.iconId })}
             placeholder={{ category: c.item.category, name: c.item.name }}
             {...actions.forItem(c.item)}
             {...(c.item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(c.item.instanceId) } : {})}

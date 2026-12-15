@@ -5,6 +5,7 @@ import type { ContainerView, ItemInstanceView, StackView } from "../../../gen/sh
 import { containerEntries, containerOf, type AssetState, type ContainerEntry } from "../../../state/asset/view";
 import type { QualityId } from "../../../ui";
 import { t } from "../../../i18n";
+import { isResourceId, type ResourceId } from "../../../assets/manifest";
 import type { BagCapacity, BagCategory, BagItem, BagView, CapacitySource, NextExpansion } from "./bag-model";
 
 const QUALITY_IDS: readonly QualityId[] = ["fan", "ling", "bao", "xian", "shen"];
@@ -35,13 +36,16 @@ export const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b ===
 /** 堆叠品类：不认识的值（含任务物品误入）按材料显示（asset_types.proto 的约定）。 */
 const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "soul"> => (c === StackCategory.CONSUMABLE ? "consumable" : "material");
 
+/** 服务端给的图标资源 ID（后端 ed1dd9ee，取模板原值）；空或格式不对时不给，格子画占位字。 */
+export const iconOf = (raw: string): { readonly iconId?: ResourceId } => (isResourceId(raw) ? { iconId: raw } : {});
+
 function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
   const category: BagCategory = i.itemClass === ItemClass.BEAST_SOUL ? "soul" : "equipment";
-  return { instanceId: i.instanceId, slot, ...nameOf(instanceNameKey(i), catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending };
+  return { instanceId: i.instanceId, slot, ...nameOf(instanceNameKey(i), catalog), quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending, ...iconOf(i.iconAssetId) };
 }
 
 function fromStack(s: StackView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
-  return { instanceId: s.stackId, slot, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), ...(s.cooldownGroup !== "" ? { cooldownGroup: s.cooldownGroup } : {}), pending };
+  return { instanceId: s.stackId, slot, ...nameOf(s.nameKey, catalog), quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), ...(s.cooldownGroup !== "" ? { cooldownGroup: s.cooldownGroup } : {}), pending, ...iconOf(s.iconAssetId) };
 }
 
 function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean): BagItem | null {

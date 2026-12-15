@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { t } from "../i18n";
+import { rid } from "../assets/manifest";
 import { ItemSlot } from "./ItemSlot";
 
 afterEach(cleanup);
@@ -49,5 +50,13 @@ describe("物品图标占位（总指挥 2026-12-14）", () => {
     unmount();
     render(<ItemSlot view="empty" />);
     expect(glyph()).toBeNull();
+  });
+
+  // 后端 ed1dd9ee 起有图标 ID；图还没加载好或清单里没有时，格子仍画占位字，不显示资源 ID 前缀。
+  it("给 iconId 时图未就绪也画占位字", () => {
+    render(<ItemSlot view="ready" item={{ name: "青石砂", quality: "fan", count: 3 }} iconId={rid("MAT_QINGSHISHA_DEFAULT_ICON_V001")} placeholder={{ category: "material", name: "青石砂" }} />);
+    expect(screen.getByRole("button").querySelector(".ui-icon")).not.toBeNull();
+    expect(glyph()?.textContent).toBe("材");
+    expect(screen.getByRole("button").textContent).not.toContain("MAT");
   });
 });

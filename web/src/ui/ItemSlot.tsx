@@ -1,6 +1,8 @@
 import { useState, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { t } from "../i18n";
 import { cssNumbers, cssVars } from "./css-vars";
+import type { ResourceId } from "../assets/manifest";
+import { Icon } from "./Icon";
 import type { ItemGlyphCategory, QualityId } from "./types";
 import "./shared.css";
 import "./item-slot.css";
@@ -38,10 +40,41 @@ export function placeholderGlyph(p: SlotPlaceholder): string {
   return p.category !== undefined ? t(`loc.ui.item.glyph.${p.category}`) : ([...p.name][0] ?? "");
 }
 
+function Glyph({ placeholder }: { readonly placeholder: SlotPlaceholder }): ReactElement {
+  return (
+    <span className="ui-slot__glyph" data-placeholder aria-hidden="true">
+      {placeholderGlyph(placeholder)}
+    </span>
+  );
+}
+
+interface SlotIconProps {
+  readonly icon: ReactNode;
+  readonly iconId: ResourceId | undefined;
+  readonly name: string;
+  readonly placeholder: SlotPlaceholder | undefined;
+}
+
+/** 格子里的图：给了 icon 用 icon；给了 iconId 画图标、图未就绪时画占位字；都没有时只画占位字。 */
+function SlotIcon({ icon, iconId, name, placeholder }: SlotIconProps): ReactElement | null {
+  const glyph = placeholder === undefined ? undefined : <Glyph placeholder={placeholder} />;
+  if (icon) return <span className="ui-slot__icon">{icon}</span>;
+  if (iconId !== undefined) {
+    return (
+      <span className="ui-slot__icon">
+        <Icon id={iconId} label={name} {...(glyph === undefined ? {} : { fallback: glyph })} />
+      </span>
+    );
+  }
+  return glyph ?? null;
+}
+
 interface SlotBase {
   readonly icon?: ReactNode;
   /** 没有 icon 时画的占位；有 icon 时不画。空格不画。 */
   readonly placeholder?: SlotPlaceholder;
+  /** 物品图标资源 ID（服务端 icon_asset_id）：图就绪前与清单里没有时画占位字。给了 icon 时以 icon 为准。 */
+  readonly iconId?: ResourceId;
   readonly onPress?: () => void;
   /** 拖放用的格 ID（P1-C19）；和 onMoveItem 一起给时，这格可拖起（有物品且未锁定）、可放入。 */
   readonly slotId?: string;
@@ -199,13 +232,7 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
           : undefined
       }
     >
-      {props.icon ? (
-        <span className="ui-slot__icon">{props.icon}</span>
-      ) : item && props.placeholder !== undefined ? (
-        <span className="ui-slot__glyph" data-placeholder aria-hidden="true">
-          {placeholderGlyph(props.placeholder)}
-        </span>
-      ) : null}
+      <SlotIcon icon={props.icon} iconId={item ? props.iconId : undefined} name={item?.name ?? ""} placeholder={item ? props.placeholder : undefined} />
       {item && item.quality !== null ? (
         <span
           className="ui-slot__mark"

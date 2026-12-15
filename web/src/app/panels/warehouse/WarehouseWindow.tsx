@@ -4,7 +4,8 @@
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tw } from "../../../i18n/warehouse";
-import { Button, Icon, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
+import type { ResourceId } from "../../../assets/manifest";
 import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter } from "../bag/bag-model";
 import { WINDOW_SIZE } from "../window-layout";
 import { storeBlock, WAREHOUSE_SCREEN, type WarehouseClosedReason, type WarehouseItem, type WarehouseKind, type WarehouseView } from "./warehouse-model";
@@ -212,7 +213,7 @@ function WarehouseGrid({ view, filter, onClear, onTake, lead }: WarehouseGridPro
   return (
     <SlotGrid label={tw("loc.ui.wh.grid.warehouse")} testId="wh-grid-warehouse" blanks={blanks} lead={lead}>
       {shown.map((item) => (
-        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} icon={iconOf(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onTake(item.instanceId)} />
+        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onTake(item.instanceId)} />
       ))}
     </SlotGrid>
   );
@@ -248,9 +249,9 @@ function BagSide({ kind, view, onStore }: BagSideProps): ReactElement {
 
 function BagSlot({ kind, item, onStore }: { readonly kind: WarehouseKind; readonly item: WarehouseItem; readonly onStore: (id: string) => void }): ReactElement {
   if (storeBlock(kind, item) !== null) {
-    return <ItemSlot view="disabled" item={slotItem(item)} icon={iconOf(item)} placeholder={{ category: item.category, name: item.name }} disabledReason={tw("loc.ui.wh.character_bound")} />;
+    return <ItemSlot view="disabled" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} disabledReason={tw("loc.ui.wh.character_bound")} />;
   }
-  return <ItemSlot view="ready" item={slotItem(item)} icon={iconOf(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onStore(item.instanceId)} />;
+  return <ItemSlot view="ready" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onStore(item.instanceId)} />;
 }
 
 interface SlotGridProps {
@@ -280,4 +281,4 @@ function SlotGrid({ label, testId, blanks, children, lead }: SlotGridProps): Rea
 }
 
 const slotItem = (i: WarehouseItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true });
-const iconOf = (i: WarehouseItem): ReactElement | undefined => (i.iconId === undefined ? undefined : <Icon id={i.iconId} label={i.name} />);
+const iconProp = (i: WarehouseItem): { readonly iconId?: ResourceId } => (i.iconId === undefined ? {} : { iconId: i.iconId });

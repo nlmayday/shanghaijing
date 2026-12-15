@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "
 import { hasCopy, lookupCopy, t } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { ArtImage, Icon, ItemSlot, Window, type WindowProps } from "../../../ui";
+import { ArtImage, ItemSlot, Window, type WindowProps } from "../../../ui";
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
 import { formatAttr, SLOT_SIDES, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
@@ -111,7 +111,7 @@ function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
       {item === undefined ? (
         <ItemSlot view="empty" />
       ) : (
-        <ItemSlot view="ready" item={item} onPress={onPick} icon={item.iconId === undefined ? undefined : <Icon id={item.iconId} label={item.name} />} placeholder={{ category: "equipment", name: item.name }} />
+        <ItemSlot view="ready" item={item} onPress={onPick} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ category: "equipment", name: item.name }} />
       )}
       <span className="char__slot-name">{tc(`loc.item.slot.${slot}`)}</span>
     </div>
