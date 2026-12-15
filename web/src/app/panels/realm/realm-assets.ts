@@ -7,11 +7,7 @@ import { tc } from "../../../i18n/character";
 import { containerOf, type AssetState } from "../../../state/asset/view";
 import type { CultivationProgress, NodeUp } from "../../../state/world/types";
 
-/** B09 后续字段（breakthrough_enabled = 6、next_unlock_ids = 7）上线前可缺省。 */
-export interface RealmCultivation extends CultivationProgress {
-  readonly breakthroughEnabled?: boolean;
-  readonly nextUnlockIds?: readonly string[];
-}
+export type RealmCultivation = CultivationProgress;
 
 export interface RealmSelf {
   readonly realmNode: number;
@@ -40,9 +36,9 @@ export function realmViewOf(self: RealmSelf, assets: AssetState, skillName: (id:
     cultivation: { current: c.current, needed: c.required },
     full: c.breakthroughReady,
     nextNode: self.realmNode + 1,
-    nextUnlocks: (c.nextUnlockIds ?? []).map(skillName),
+    nextUnlocks: c.nextUnlockIds.map(skillName),
     nextFreeExpand: freeExpandOf(assets),
-    breakthroughEntry: c.breakthroughEnabled === true ? { temporary: true } : null,
+    breakthroughEntry: c.breakthroughEnabled ? { temporary: true } : null,
   };
 }
 

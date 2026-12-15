@@ -7,7 +7,7 @@ import { nodeUpOf, realmViewOf } from "./realm-assets";
 const name = (id: string) => `技:${id}`;
 
 describe("境界页视图取自服务端（B09 CultivationState + 背包与仓库的下一次扩容）", () => {
-  const cult = { current: 300, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3" };
+  const cult = { current: 300, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [] };
 
   it("当前节点、修为进度、下一节点；没有扩容信息与解锁时为空", () => {
     expect(realmViewOf({ realmNode: 3, cultivation: cult }, EMPTY_ASSETS, name)).toEqual({

@@ -125,6 +125,10 @@ export interface CultivationProgress {
   readonly breakthroughReady: boolean;
   /** 当前节点名称文案键。 */
   readonly nodeNameKey: string;
+  /** 突破命令此刻是否开放（服务端开关，B09 字段 6）；关着时境界页不显示突破入口。 */
+  readonly breakthroughEnabled: boolean;
+  /** 升到下一节点会解锁的技能 ID（B09 字段 7），境界页预告用。 */
+  readonly nextUnlockIds: readonly string[];
 }
 
 /** 最近一次节点提升（B09 RealmNodeChanged），供提升提示；tick 是收到时的服务端 tick。 */
