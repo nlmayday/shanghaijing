@@ -5,7 +5,7 @@ import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { DamageDealtSchema, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import { SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
-import { CultivationChangedSchema } from "../gen/shj/v1/world_progress_pb";
+import { CultivationChangedSchema, RealmNodeChangedSchema } from "../gen/shj/v1/world_progress_pb";
 import type { DownlinkMessage } from "../net";
 import { describeError } from "../net";
 import { createWorldStore } from "../state/world";
@@ -50,6 +50,18 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
       ["combat", { kind: "kill", target: actor }],
       ["combat", { kind: "defeated", source: actor }],
     ]);
+  });
+
+  it("境界节点提升进系统类，写提升到的节点号（玩家看得出修为清零是因为突破了）", () => {
+    const { feed, push } = setup();
+    push(events({ event: { case: "realmNodeChanged", value: create(RealmNodeChangedSchema, { fromNode: 1, toNode: 2 }) } }));
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["system", { kind: "realm_up", node: 2 }]]);
+  });
+
+  it("节点下降或不变不写境界提升", () => {
+    const { feed, push } = setup();
+    push(events({ event: { case: "realmNodeChanged", value: create(RealmNodeChangedSchema, { fromNode: 2, toNode: 2 }) } }));
+    expect(feed.get()).toEqual([]);
   });
 
   it("修为变化、资产结果、钱包变动进系统类", () => {

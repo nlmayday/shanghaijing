@@ -281,6 +281,7 @@ export const zhCNHud = {
   "loc.ui.hud.chat.msg.kill": "你击败了{target}",
   "loc.ui.hud.chat.msg.defeated": "你被{source}击败",
   "loc.ui.hud.chat.msg.cultivation": "修为增加 {amount}",
+  "loc.ui.hud.chat.msg.realm_up": "境界提升：{realm}",
   "loc.ui.hud.chat.msg.asset_ok": "操作已完成",
   "loc.ui.hud.chat.msg.bought": "购买 {items}",
   "loc.ui.hud.chat.msg.buy_undone": "已撤销购买，退还{items}",

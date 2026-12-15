@@ -3,6 +3,10 @@ import { th } from "../../../i18n/hud";
 import { chatText } from "./chat-copy";
 
 describe("聊天框资产消息文案（总指挥 2026-12-14：写具体内容）", () => {
+  it("境界提升：写“境界提升：炼气中期”，节点名取文案表", () => {
+    expect(chatText({ kind: "realm_up", node: 2 })).toBe(th("loc.ui.hud.chat.msg.realm_up", { realm: "炼气中期" }));
+  });
+
   it("购买：购买 一阶归血散 ×1；多件用顿号隔开", () => {
     expect(chatText({ kind: "bought", items: [{ name: "一阶归血散", amount: 1 }] })).toBe(th("loc.ui.hud.chat.msg.bought", { items: "一阶归血散 ×1" }));
     expect(chatText({ kind: "bought", items: [{ name: "甲", amount: 2 }, { name: "乙", amount: 1 }] })).toBe(th("loc.ui.hud.chat.msg.bought", { items: "甲 ×2、乙 ×1" }));

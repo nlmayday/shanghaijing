@@ -1,6 +1,7 @@
 // 聊天框消息的文案：按消息种类套 HUD 文案表；对象名与目标框同一规则；资产失败原因取主文案表的错误文案。
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
+import { realmNodeLabel } from "../../../i18n/realm";
 import type { ChatActor, ChatBody, ChatGrant } from "./chat-types";
 import { targetDisplayName } from "./hud-model";
 
@@ -29,6 +30,8 @@ export function chatText(body: ChatBody): string {
       return th("loc.ui.hud.chat.msg.defeated", { source: actorName(body.source) });
     case "cultivation":
       return th("loc.ui.hud.chat.msg.cultivation", { amount: body.amount });
+    case "realm_up":
+      return th("loc.ui.hud.chat.msg.realm_up", { realm: realmNodeLabel(body.node) });
     case "asset_ok":
       return th("loc.ui.hud.chat.msg.asset_ok");
     case "bought":

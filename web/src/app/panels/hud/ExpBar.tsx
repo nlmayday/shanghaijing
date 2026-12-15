@@ -50,7 +50,12 @@ export function ExpBar({ phase, exp }: ExpBarProps): ReactElement {
       <span className="hud-exp__label" aria-hidden="true">
         {th("loc.ui.hud.exp.label")}
       </span>
-      <span className="hud-exp__track">
+      <span
+        className="hud-exp__track"
+        data-testid="hud-exp-track"
+        key={exp?.nodeUpTick ?? "none"}
+        data-flash={exp?.nodeUpTick === undefined ? undefined : "true"}
+      >
         <span className="hud-exp__fill" style={{ width: `${ratio * 100}%` }} />
       </span>
       <span className="hud-exp__value" data-testid="hud-exp-value">

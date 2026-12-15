@@ -7,6 +7,7 @@ import {
   type HudDot,
   type HudLost,
   type HudLink,
+  type HudExp,
   type HudMapShape,
   type HudRank,
   type HudSelf,
@@ -222,7 +223,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     death: deathOf(state.self, ext),
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
     mapId: state.mapId,
-    exp: state.self.cultivation === null ? null : { current: state.self.cultivation.current, required: state.self.cultivation.required },
+    exp: expOf(state.self),
     recall: ext.serverUnixMs === null || ext.localNowMs === undefined ? null : recallViewOf(state.self, { serverNowMs: ext.serverUnixMs, localNowMs: ext.localNowMs }),
   };
 }
@@ -269,4 +270,11 @@ function groundOf(g: BakedMap["ground"]): HudGround {
 /** 阻挡边首尾相接成逆时针多边形：取每条边的起点（米）。 */
 function blockersOf(blockers: BakedMap["blockers"]): HudMapShape["blockers"] {
   return blockers.map((b) => b.edges.map(([x, y]) => [x / MM_PER_M, y / MM_PER_M] as const));
+}
+
+/** 修为条：服务端的当前修为与门槛；最近一次境界提升的 tick 让条闪一下。 */
+function expOf(self: NonNullable<WorldState["self"]>): HudExp | null {
+  const c = self.cultivation;
+  if (c === null) return null;
+  return self.lastNodeUp === null ? { current: c.current, required: c.required } : { current: c.current, required: c.required, nodeUpTick: Number(self.lastNodeUp.tick) };
 }

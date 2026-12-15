@@ -24,6 +24,8 @@ export type ChatBody =
   | { readonly kind: "kill"; readonly target: ChatActor | null }
   | { readonly kind: "defeated"; readonly source: ChatActor | null }
   | { readonly kind: "cultivation"; readonly amount: number }
+  /** 境界节点提升（服务端 realmNodeChanged），node 为提升到的节点号。 */
+  | { readonly kind: "realm_up"; readonly node: number }
   | { readonly kind: "asset_ok" }
   | { readonly kind: "bought"; readonly items: readonly ChatGrant[] }
   | { readonly kind: "buy_undone"; readonly refund: readonly ChatGrant[] }

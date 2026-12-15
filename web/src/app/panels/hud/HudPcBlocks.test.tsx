@@ -151,6 +151,19 @@ describe("经验条", () => {
     expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "0.08" }));
   });
 
+  it("境界提升时修为条闪一下：带提升标记时条上有 data-flash，换一次标记重放一次（DOM 节点换新）", () => {
+    const { rerender } = render(<ExpBar phase="ready" exp={{ current: 0, required: 1500, nodeUpTick: 7 }} />);
+    const first = screen.getByTestId("hud-exp-track");
+    expect(first.getAttribute("data-flash")).toBe("true");
+    rerender(<ExpBar phase="ready" exp={{ current: 0, required: 1500, nodeUpTick: 9 }} />);
+    expect(screen.getByTestId("hud-exp-track")).not.toBe(first);
+  });
+
+  it("没有提升标记时不闪", () => {
+    render(<ExpBar phase="ready" exp={{ current: 10, required: 1500 }} />);
+    expect(screen.getByTestId("hud-exp-track").getAttribute("data-flash")).toBeNull();
+  });
+
   it("悬停提示写“修为 当前/门槛”（服务端两个整数，千分位）", () => {
     render(<ExpBar phase="ready" exp={{ current: 1234, required: 12000 }} />);
     expect(screen.getByTestId("hud-exp").getAttribute("title")).toBe(th("loc.ui.hud.exp.detail", { current: "1,234", required: "12,000" }));

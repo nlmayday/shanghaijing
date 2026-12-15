@@ -58,6 +58,7 @@ function worldEntry(state: WorldState, ev: WorldEvent): Entry | null {
   if (body.case === "damageDealt") return damageOf(state, self, body.value);
   if (body.case === "entityDied") return deathOf(state, self, body.value);
   if (body.case === "cultivationChanged") return ["system", { kind: "cultivation", amount: Number(body.value.delta) }];
+  if (body.case === "realmNodeChanged" && body.value.toNode > body.value.fromNode) return ["system", { kind: "realm_up", node: body.value.toNode }];
   return null;
 }
 

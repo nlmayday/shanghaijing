@@ -520,6 +520,20 @@
   background: var(--c-bar-track);
 }
 
+/* 境界提升：修为条闪一下（金色光晕，一次）。 */
+.hud-exp__track[data-flash="true"] {
+  animation: hud-exp-flash var(--dur-flash) var(--ease-out) 1;
+}
+
+@keyframes hud-exp-flash {
+  0% {
+    box-shadow: 0 0 var(--sp-2) var(--c-gold-bright);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
 .hud-exp__fill {
   position: absolute;
   inset: 0 auto 0 0;

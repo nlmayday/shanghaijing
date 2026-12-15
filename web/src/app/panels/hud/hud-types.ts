@@ -124,6 +124,8 @@ export type HudPhase = "loading" | "ready" | "error";
 export interface HudExp {
   readonly current: number;
   readonly required: number;
+  /** 最近一次境界节点提升的世界 tick（服务端 realmNodeChanged）；有值时修为条闪一下，换值重放。 */
+  readonly nodeUpTick?: number;
 }
 
 export interface HudView {
