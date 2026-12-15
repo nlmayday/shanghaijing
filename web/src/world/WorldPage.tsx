@@ -14,6 +14,8 @@ import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
 import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
+import { browserHotbarStorage, createLocalHotbarStore, type HotbarStore } from "../app/panels/hud/hotbar-layout";
+import { useWorldHotbar } from "./use-world-hotbar";
 import netConfig from "./net-config.json";
 import { describeError } from "../net";
 import { renderHudIcon } from "./hud-icon";
@@ -162,6 +164,8 @@ export default function WorldPage(): ReactElement {
   const [zones, setZones] = useState(ZONES_DEFAULT);
   const [hud, setHud] = useState<HudWiring | null>(null);
   const [assets, setAssets] = useState<WorldAssets | null>(null);
+  const [hotbarStore, setHotbarStore] = useState<HotbarStore | null>(null);
+  const hotbar = useWorldHotbar(assets, hotbarStore);
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
@@ -312,6 +316,8 @@ export default function WorldPage(): ReactElement {
           respawnRef.current = respawn;
           worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()), (l) => active.store.subscribe(l));
           setAssets(worldAssets);
+          // 快捷栏布局按角色存本地；B16（账号设置里的快捷栏）上线后换成服务端存储，接口不变。
+          setHotbarStore(createLocalHotbarStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
           const wa = worldAssets;
           worldLoot = createWorldLoot({
             sendIntent: (p, requestId) => net.sendIntent(p, requestId),
@@ -379,6 +385,7 @@ export default function WorldPage(): ReactElement {
       worldLoot?.dispose();
       worldAssets?.dispose();
       setAssets(null);
+      setHotbarStore(null);
       respawnRef.current?.dispose();
       respawnRef.current = null;
       session?.destroy();
@@ -458,6 +465,7 @@ export default function WorldPage(): ReactElement {
             onOpenMenu={() => setMenuOpen(true)}
             systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}
             chat={hud.chat}
+            {...(hotbar === undefined ? {} : { hotbar })}
             loot={hud.loot}
             questTracker={questTracker}
             telemetry={telemetry}

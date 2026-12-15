@@ -9,6 +9,9 @@ import { ROW1_KEYS, ROW2_KEYS, skillCellId } from "./hud-layout";
 import { KeyLabel } from "./KeyLabel";
 import { LockedSlotTip, SkillTip } from "./SkillTip";
 import { SkillKey } from "./SkillKey";
+import { useHotbarKeys } from "./hotbar-input";
+import type { HudHotbar } from "./hotbar-types";
+import { reasonKey, useHotbarCells } from "./use-hotbar-cells";
 import { skillKeyState } from "./skill-state";
 import type { AimPreview, HudSkill, HudSkillBar, SkillCast, SkillSlot } from "./skill-types";
 import "./skill.css";
@@ -26,6 +29,8 @@ export interface SkillBarProps {
   readonly onAim: (preview: AimPreview | null) => void;
   /** 显示普攻键、门派技能键（含锁定空槽）；不给时都显示（P2-C09 强制教学按步放出）。 */
   readonly show?: SkillBarShow;
+  /** 物品快捷栏（P2-C17）：给了，没被已开放技能占用的格可以放消耗品；不给时这些格照旧显示锁定。 */
+  readonly hotbar?: HudHotbar;
 }
 
 export interface SkillBarShow {
@@ -40,6 +45,9 @@ const SLOT_ID: Readonly<Record<SkillSlot, string>> = {
   basic: "skill-basic",
   ...(Object.fromEntries(BAR_SLOTS.map((s, i) => [s, `skill-${i + 1}`])) as Record<(typeof BAR_SLOTS)[number], string>),
 };
+
+/** 技能位对应的键名（1–8）。 */
+const SLOT_KEY: Readonly<Record<SkillSlot, string>> = { basic: "", ...(Object.fromEntries(BAR_SLOTS.map((s, i) => [s, String(i + 1)])) as Record<(typeof BAR_SLOTS)[number], string>) };
 
 interface Reason {
   readonly skillId: string;
@@ -152,14 +160,21 @@ function ExtraSlot({ keyName, reason, onBlocked }: { readonly keyName: string; r
 
 // UI-HUD-003 技能区：普攻键加 1–8 号技能位，以及 DEC-2026-167 双排 20 格里其余暂未开放的格（只显示键名与锁，不绑定按键）。
 // 键的状态来自 skillKeyState；冷却倒计时来自服务端到期时刻换成的剩余毫秒，这里不算冷却。
-export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onCast, onAim, show: visible = SHOW_ALL }: SkillBarProps): ReactElement {
+export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onCast, onAim, show: visible = SHOW_ALL, hotbar }: SkillBarProps): ReactElement {
   const { reason, show } = useReason(bar.failure);
   const [drag, setDrag] = useState<DragPhase | "idle">("idle");
   const cancelEl = useRef<HTMLDivElement>(null);
   const cancelRect = useCallback((): DOMRect | null => cancelEl.current?.getBoundingClientRect() ?? null, []);
   const ctx = { net, casting: bar.casting, pendingSkillId: bar.pendingSkillId, alive, inSafeZone };
 
-  const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills));
+  const items = useHotbarCells({ hotbar, skills: bar.skills, reason, show });
+  useHotbarKeys(items.pressKeys, items.press);
+  // 服务端拒绝一次使用：原因显示在那一格上（n 每次递增，同样的原因再来一次也重新显示）。
+  const failure = hotbar?.failure ?? null;
+  useEffect(() => {
+    if (failure !== null) show(reasonKey(failure.key), failure.text);
+  }, [failure, show]);
+  const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills) && !items.free(SLOT_KEY[skill.slot]));
   const keys = shown.map((skill) => (
     <Slot key={skill.skillId} id={SLOT_ID[skill.slot]}>
       <Tooltip block suppressed={reason?.skillId === skill.skillId} content={<SkillTip skill={skill} />}>
@@ -177,9 +192,9 @@ export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onC
   if (phase !== "ready") body = <Note text={phase === "loading" ? th("loc.ui.hud.skill.loading") : th("loc.ui.hud.skill.net_locked")} />;
   else if (bar.skills.length === 0) body = <Note text={th("loc.ui.hud.skill.empty")} />;
   else {
-    const filled = new Set(bar.skills.map((sk) => sk.slot));
-    const empties = BAR_SLOTS.filter((slot) => visible.skills && !filled.has(slot)).map((slot) => <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
-    const extras = visible.skills ? EXTRA_KEYS.map((k) => <ExtraSlot key={k} keyName={k} reason={reason} onBlocked={show} />) : null;
+    const filled = new Set(bar.skills.filter((sk) => !items.free(SLOT_KEY[sk.slot])).map((sk) => sk.slot));
+    const empties = BAR_SLOTS.filter((slot) => visible.skills && !filled.has(slot)).map((slot) => items.cellFor(SLOT_KEY[slot]) ?? <EmptySlot key={slot} slot={slot} reason={reason} onBlocked={show} />);
+    const extras = visible.skills ? EXTRA_KEYS.map((k) => items.cellFor(k) ?? <ExtraSlot key={k} keyName={k} reason={reason} onBlocked={show} />) : null;
     body = (
       <>
         {keys}

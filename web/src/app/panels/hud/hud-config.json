@@ -46,6 +46,10 @@
       "P"
     ]
   },
+  "hotbarReservedKeysNote": "物品快捷栏（P2-C17）不能占用的键：已被别的操作用掉。W 是前进（WASD 移动），这一格不接受物品",
+  "hotbarReservedKeys": [
+    "W"
+  ],
   "systemKeysNote": "右下系统按钮上显示的快捷键（DEC-2026-167）；只有设置（Esc 打开系统菜单）接上，其余按钮未开放，键位只作显示",
   "systemKeys": {
     "sys-character": "C",

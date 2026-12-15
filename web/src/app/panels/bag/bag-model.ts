@@ -19,6 +19,8 @@ export interface BagItem {
   /** 阶数（StackView.realm_tier，0 即无阶时不给）。 */
   readonly tier?: number;
   readonly category: BagCategory;
+  /** 堆叠的模板 ID（快捷栏按模板认物品）；装备与兽魂实例不给。 */
+  readonly templateId?: string;
   readonly count: number;
   readonly bound: boolean;
   readonly locked: boolean;

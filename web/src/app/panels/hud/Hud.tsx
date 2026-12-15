@@ -23,6 +23,7 @@ import { ConnectedLootList, type LootSource } from "../loot/ConnectedLootList";
 import { LootList, type LootListProps } from "../loot/LootList";
 import { PickupToasts } from "./PickupToasts";
 import { SkillBar } from "./SkillBar";
+import type { HudHotbar } from "./hotbar-types";
 import type { AimPreview, SkillCast } from "./skill-types";
 import { DockShape } from "./DockShape";
 import { SelfFrame } from "./SelfFrame";
@@ -75,6 +76,8 @@ export interface HudProps {
   /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
   /** 世界页给 LootSource（按轮询读附近掉落）；整屏预览直接给固定视图。 */
   readonly loot?: Omit<LootListProps, "now"> | LootSource | null;
+  /** 物品快捷栏（P2-C17）：给了，技能栏里没被已开放技能占用的格可以放消耗品、按键使用。 */
+  readonly hotbar?: HudHotbar;
   /** 聊天框的本地消息源（DEC-2026-167）；不给时聊天框显示空状态。 */
   readonly chat?: HudChatFeed;
 }
@@ -170,7 +173,7 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
         <ResourceArc kind="mp" side="right" value={self?.mp ?? null} max={self?.mpMax ?? null} dim={dim} />
       </Gate>
       {anyBar ? (
-        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={self?.alive ?? true} inSafeZone={self?.inSafeZone ?? false} icon={props.renderIcon} onCast={props.onCast} onAim={props.onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} />
+        <SkillBar bar={view.skillBar} phase={view.phase} net={view.net} alive={self?.alive ?? true} inSafeZone={self?.inSafeZone ?? false} icon={props.renderIcon} onCast={props.onCast} onAim={props.onAimPreview} show={{ basic: shows("skill-basic"), skills: shows("skills") }} {...(props.hotbar === undefined ? {} : { hotbar: props.hotbar })} />
       ) : null}
       {recall !== null ? (
         <Slot id="recall-bar">

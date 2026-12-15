@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { cssNumbers, cssVars } from "./css-vars";
 import type { ResourceId } from "../assets/manifest";
 import { Icon } from "./Icon";
+import { encodeItemDrag, ITEM_DRAG_TYPE, type ItemDragPayload } from "./item-drag";
 import type { ItemGlyphCategory, QualityId } from "./types";
 import "./shared.css";
 import "./item-slot.css";
@@ -86,6 +87,8 @@ interface SlotBase {
   readonly onContextMenu?: (at: { readonly x: number; readonly y: number }) => void;
   /** 双击有物品的格（例如双击消耗品使用）。 */
   readonly onDoubleClick?: () => void;
+  /** 拖起时一并带出的物品身份（P2-C17，快捷栏等其他面板据此判断能不能放）；不影响格间移动。 */
+  readonly dragItem?: ItemDragPayload;
 }
 
 const DRAG_TYPE = "application/x-shj-slot";
@@ -112,6 +115,7 @@ function useSlotDrag(props: ItemSlotProps): DragHandlers {
     handlers: {
       onDragStart: (e) => {
         e.dataTransfer.setData(DRAG_TYPE, slotId);
+        if (props.dragItem !== undefined) e.dataTransfer.setData(ITEM_DRAG_TYPE, encodeItemDrag(props.dragItem));
         e.dataTransfer.effectAllowed = "move";
       },
       onDragEnter: accept,
