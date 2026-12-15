@@ -37,7 +37,7 @@ const MESSAGES: readonly HudChatMessage[] = [
   { seq: 2, channel: "combat", body: { kind: "damage_in", source: { kind: "monster", name: "", templateId: "m101" }, amount: 6 } },
   { seq: 3, channel: "combat", body: { kind: "kill", target: { kind: "monster", name: "", templateId: "m101" } } },
   { seq: 4, channel: "system", body: { kind: "cultivation", amount: 12 } },
-  { seq: 5, channel: "system", body: { kind: "wallet", currencyId: "lingshi", balance: 240 } },
+  { seq: 5, channel: "system", body: { kind: "wallet", currencyId: "spirit_stone", delta: 5 } },
 ];
 
 /** 聊天框：加载、空、正常（综合页）、错误（断线）、禁用（附近频道未开放）；输入框始终禁用。 */

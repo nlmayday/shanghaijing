@@ -21,4 +21,13 @@ describe("聊天框资产消息文案（总指挥 2026-12-14：写具体内容�
   it("获得：获得 灵草 ×2", () => {
     expect(chatText({ kind: "obtained", items: [{ name: "灵草", amount: 2 }] })).toBe(th("loc.ui.hud.chat.msg.obtained", { items: "灵草 ×2" }));
   });
+
+  // 总指挥 2026-12-15：钱包只写变了的币种与变化量，币种用中文名（02_requirements/11 的货币 ID 对照）。
+  it("钱包：获得 灵石 +5；减少写 灵石 -10；五种货币都有中文名", () => {
+    expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: 5 })).toBe("获得 灵石 +5");
+    expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: -10 })).toBe("消耗 灵石 -10");
+    for (const [id, name] of [["xuan_jade", "玄玉"], ["guild_contribution", "宗门贡献"], ["ranger_reputation", "游侠声望"], ["soul_essence", "灵粹"]]) {
+      expect(chatText({ kind: "wallet", currencyId: id ?? "", delta: 1 })).toBe(`获得 ${name ?? ""} +1`);
+    }
+  });
 });

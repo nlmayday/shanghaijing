@@ -97,9 +97,21 @@ function assetEntry(r: AssetCommandResult): Entry | null {
   return ["system", { kind: "asset_failed", reasonKey: describeError(r.errorCode).copyKey }];
 }
 
-const walletEntries = (v: AssetViewSync): readonly Entry[] => v.wallets.map((w): Entry => ["system", { kind: "wallet", currencyId: w.currencyId, balance: Number(w.balance) }]);
+/** 已知余额（币种 → 余额）；第一次看到的余额只记作基准，不出消息。 */
+type Balances = ReadonlyMap<string, bigint>;
 
-function entriesOf(message: DownlinkMessage, state: WorldState): readonly Entry[] {
+function walletEntries(v: AssetViewSync, known: Balances): { readonly entries: readonly Entry[]; readonly known: Balances } {
+  const next = new Map(known);
+  const entries = v.wallets.flatMap((w): Entry[] => {
+    const before = known.get(w.currencyId);
+    next.set(w.currencyId, w.balance);
+    if (before === undefined || before === w.balance) return [];
+    return [["system", { kind: "wallet", currencyId: w.currencyId, delta: Number(w.balance - before) }]];
+  });
+  return { entries, known: next };
+}
+
+function entriesOf(message: DownlinkMessage, state: WorldState, wallet: (v: AssetViewSync, report: boolean) => readonly Entry[]): readonly Entry[] {
   const payload = message.envelope.payload;
   switch (payload.case) {
     case "worldTickUpdate":
@@ -109,8 +121,8 @@ function entriesOf(message: DownlinkMessage, state: WorldState): readonly Entry[
       return e === null ? [] : [e];
     }
     case "assetViewSync":
-      // 只取服务端主动推送的余额变化；对视图请求的整份回复不算“变动”。
-      return message.kind === "push" ? walletEntries(payload.value) : [];
+      // 只有服务端主动推送的余额变化写消息；对视图请求的整份回复只更新基准。
+      return wallet(payload.value, message.kind === "push");
     default:
       return [];
   }
@@ -120,8 +132,14 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
   let messages: readonly HudChatMessage[] = [];
   let seq = 0;
   const listeners = new Set<() => void>();
+  let balances: Balances = new Map();
+  const wallet = (v: AssetViewSync, report: boolean): readonly Entry[] => {
+    const r = walletEntries(v, balances);
+    balances = r.known;
+    return report ? r.entries : [];
+  };
   const off = deps.subscribeDownlink((message) => {
-    const entries = entriesOf(message, deps.readState());
+    const entries = entriesOf(message, deps.readState(), wallet);
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;

@@ -57,12 +57,28 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 30n }) } }));
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS }) } }));
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.REJECTED, errorCode: ErrorCode.INTERNAL }) } }));
-    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: [{ currencyId: "lingshi", balance: 120n }] }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: [{ currencyId: "spirit_stone", balance: 120n }] }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: [{ currencyId: "spirit_stone", balance: 125n }] }) } }));
     expect(feed.get().map((m) => [m.channel, m.body])).toEqual([
       ["system", { kind: "cultivation", amount: 30 }],
       ["system", { kind: "asset_ok" }],
       ["system", { kind: "asset_failed", reasonKey: describeError(ErrorCode.INTERNAL).copyKey }],
-      ["system", { kind: "wallet", currencyId: "lingshi", balance: 120 }],
+      ["system", { kind: "wallet", currencyId: "spirit_stone", delta: 5 }],
+    ]);
+  });
+
+  // 总指挥 2026-12-15：每次变动把所有币种余额列一遍是刷屏。只写这次变了的币种和变化量；第一次看到的余额只记作基准。
+  it("钱包：只写变化了的币种与变化量，没变的（包括余额为 0 的）不写", () => {
+    const { feed, push } = setup();
+    const wallets = (w: Record<string, bigint>) =>
+      push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: Object.entries(w).map(([currencyId, balance]) => ({ currencyId, balance })) }) } }));
+    wallets({ spirit_stone: 100n, guild_contribution: 0n, soul_essence: 0n });
+    expect(feed.get()).toEqual([]);
+    wallets({ spirit_stone: 105n, guild_contribution: 0n, soul_essence: 0n });
+    wallets({ spirit_stone: 95n, guild_contribution: 0n, soul_essence: 0n });
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "wallet", currencyId: "spirit_stone", delta: 5 },
+      { kind: "wallet", currencyId: "spirit_stone", delta: -10 },
     ]);
   });
 

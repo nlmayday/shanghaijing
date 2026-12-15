@@ -1,9 +1,10 @@
-/* 拾取提示（总指挥 2026-12-14）：技能栏正上方，成功拾取“获得 X ×N”，品质色，停留后淡出，新行在下。 */
+/* 拾取提示（总指挥 2026-12-14；12-15 改醒目）：技能栏正上方，深色半透明底，名称品质色、数量白色，停留约 2.5 秒后淡出，新行在下。 */
 .hud-pickup-toasts {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
+  gap: var(--sp-1);
   width: 100%;
   height: 100%;
   margin: 0;
@@ -13,12 +14,24 @@
 }
 
 .hud-pickup-toast {
-  color: var(--toast-color, var(--c-text));
-  font-size: var(--fs-body);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font-size: var(--fs-title);
+  font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
   text-shadow: var(--sh-text);
   white-space: nowrap;
   animation: hud-pickup-toast-fade var(--toast-ms) linear forwards;
+}
+
+.hud-pickup-toast__name {
+  color: var(--toast-color, var(--c-text));
+}
+
+.hud-pickup-toast__count {
+  color: var(--c-text);
 }
 
 @keyframes hud-pickup-toast-fade {
@@ -26,11 +39,11 @@
     opacity: 0;
   }
 
-  8% {
+  5% {
     opacity: 1;
   }
 
-  75% {
+  83% {
     opacity: 1;
   }
 

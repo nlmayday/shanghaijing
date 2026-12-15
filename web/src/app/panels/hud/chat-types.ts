@@ -32,7 +32,8 @@ export type ChatBody =
   | { readonly kind: "unequipped"; readonly name: string }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }
-  | { readonly kind: "wallet"; readonly currencyId: string; readonly balance: number };
+  /** 钱包变动：只写变了的币种与变化量（正为获得，负为消耗）。 */
+  | { readonly kind: "wallet"; readonly currencyId: string; readonly delta: number };
 
 export interface HudChatMessage {
   /** 递增序号（列表的 key）。 */

@@ -1,4 +1,4 @@
-// 拾取提示（总指挥 2026-12-14）：成功拾取后技能栏上方显示“获得 X ×N”，品质色，约 2 秒淡出，最多 3 行，
+// 拾取提示（总指挥 2026-12-14，12-15 改醒目）：成功拾取后技能栏上方显示“获得 X ×N”，深色底，名称品质色、数量白色，停留约 2.5 秒后淡出，最多 3 行，
 // 同物连续拾取合并为一行（合并与到期在 pickup-toasts.ts；这里按 HUD 轮询间隔读一次）。
 import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 import { th } from "../../../i18n/hud";
@@ -38,7 +38,9 @@ export function PickupToasts({ read }: PickupToastsProps): ReactElement | null {
           data-quality={t.quality ?? undefined}
           style={{ "--toast-color": t.quality === null ? undefined : `var(--q-${t.quality})`, "--toast-ms": `${lootConfig.toast.ms}ms` } as CSSProperties}
         >
-          {th("loc.ui.hud.pickup_toast", { name: t.name, count: t.count })}
+          {th("loc.ui.hud.pickup_toast_prefix")}{" "}
+          <span className="hud-pickup-toast__name">{t.name}</span>{" "}
+          <span className="hud-pickup-toast__count">{th("loc.ui.hud.pickup_toast_count", { count: t.count })}</span>
         </li>
       ))}
     </ul>

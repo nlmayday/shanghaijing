@@ -44,6 +44,8 @@ export function chatText(body: ChatBody): string {
     case "asset_failed":
       return th("loc.ui.hud.chat.msg.asset_failed", { reason: reasonText(body.reasonKey) });
     case "wallet":
-      return th("loc.ui.hud.chat.msg.wallet", { currency: currencyName(body.currencyId), balance: body.balance });
+      return body.delta >= 0
+        ? th("loc.ui.hud.chat.msg.wallet_gain", { currency: currencyName(body.currencyId), amount: body.delta })
+        : th("loc.ui.hud.chat.msg.wallet_spend", { currency: currencyName(body.currencyId), amount: -body.delta });
   }
 }
