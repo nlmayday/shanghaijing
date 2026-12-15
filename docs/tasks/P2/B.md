@@ -359,24 +359,25 @@
   - 进展（2026-12-09）：`rules/econ.TeleportFee`（ceil(base×√r)，50 对五档得 50/71/100/142/200）；`gamedata/bind.BindTransport` 绑定 `npc/transport`（基础费用参数、`r_source` 倍率：DESTINATION_REGION 取目的地图所在区域的 `region_realm`，FIXED_ONE 取 1）；`domain/transport` 注册 TELEPORT 资产命令（界碑、价格与币种比对、余额减在途预留、扣费分录、`relocdb.RelocateIn` 写地图与落点，一个事务）与目的地列表 `Lister.Destinations`（世界侧接线见 `A.md` 他方请求）；`cmd/shj-gameserver` 装配（落点取本进程已烘焙地图的出生点）。`relocdb`：`Fees` 只对非补偿的 TELEPORT 调用（`Chargeable`），回城、复活、区域出口、GM 的 `reason` 即来源；`Compensation` 进幂等比较；补偿事务提交时原请求号（去 `:rollback`）没有记录则同一事务记作废行，迟到的原正向事务回 `REQUEST_ID_REUSED`、不写位置（迁移 00024，`persist/README.md`§8.13）。新表 `world/risk_levels`（六档，行 ID 同 tokens），`npc/transport` 加必填 `currency_id`、`risk_id`，`world/regions` 加 `region_realm`；正式路线数据 D 线录（`D.md` 他方请求）。测试：`domain/transport/teleport_db_test.go`、`relocdb_test.go`、`bind/transport_test.go`、`econ/teleport_test.go`
   - ISS-280 裁决落实（总指挥 2026-12-09）：①`region_realm` 每个区域必填（Schema 必填 + 绑定时全表检查），正式 `world/regions` 按 24§6.1 价目补齐、请 D06 复核；②`risk_id` 取目的地图场景风险（营地 `field`、山海城 `safe`），样例与夹具照此；③扣费分录改用去向分类 `SINK`、子类 `SERVICE_FEE`（迁移 00025，`wallet.SourceSink`、`wallet.SinkServiceFee`，`persist/README.md`§8.8），以后的 NPC 服务费照用，不改 proto；④领域事件 `transport.trip.completed`（DOMAIN，`telemetry/events.yaml`）在传送提交后发，重放不发；补偿回滚的那条由世界发（`compensated = true`，`A.md` 他方请求）；⑤`npc/shops` 的 TRANSPORT 服务必填非空 `route_ids`（其他类型不得有，绑定时查路线存在），`Lister.Destinations` 改按服务 ID 列、按 `route_ids` 顺序，不回退成全部路线；正式服务行 D06 录（`D.md` 他方请求）。ISS-281：没有世界地图远程入口（`npc_entity_id = 0` 世界侧拒绝，A.md 已改口径）；驿站 NPC 与界碑实体都按 TRANSPORT 服务建模；列表照列未激活路线只做标记（`TestDestinationsKeepUndiscoveredRoutes`）；回山海城固定费用单独一行（样例 `route_qq_city`）
 
-- [ ] **P2-B13 任务状态机与目标进度**（M；依赖 P2-B04、P2-S04）
+- [x] **P2-B13 任务状态机与目标进度**（M；依赖 P2-B04、P2-S04）
   - 依据：`02_requirements/14`§3、§4、§5、§14、§15；`05_technology/02`§10；`06_data/03`§7 的任务事件；`06_data/04`§9.1；FR-QUEST-001
   - 测试先行：
-    - [ ] 状态只走技术合同§10 列出的边：`HIDDEN → TRIGGERABLE → AVAILABLE → ACTIVE → COMPLETABLE → REWARDING → COMPLETED`，以及放弃、失败、版本冻结各分支；其他迁移被拒
-    - [ ] 接取时固化任务版本、目标版本、奖励版本；配置热更后进行中的任务目标数量不变
-    - [ ] 目标类型本阶段实现：击败、交互、探索、机制、对话选择、收集；其余类型在配置里出现时加载失败并提示“本阶段未实现”
-    - [ ] 进度只由服务端领域事件推进；同一根事件对同一目标最多计一次
-    - [ ] 击败类目标要求取得有效奖励或贡献资格；召唤物和无奖励的怪不计
-    - [ ] 放弃后回到可接取，再接时进度从零开始；主线不可放弃
-    - [ ] 跨业务日不重置主线
-    - [ ] 同一任务同一角色只有一个进行中的实例；并发接取只有一个成功
-    - [ ] 断线重连后进度与数据库一致；对话选择未提交时恢复到未选择
-    - [ ] 前置图：未完成前置时任务不可见或不可接
+    - [x] 状态只走技术合同§10 列出的边：`HIDDEN → TRIGGERABLE → AVAILABLE → ACTIVE → COMPLETABLE → REWARDING → COMPLETED`，以及放弃、失败、版本冻结各分支；其他迁移被拒
+    - [x] 接取时固化任务版本、目标版本、奖励版本；配置热更后进行中的任务目标数量不变
+    - [x] 目标类型本阶段实现：击败、交互、探索、机制、对话选择、收集；其余类型在配置里出现时加载失败并提示“本阶段未实现”
+    - [x] 进度只由服务端领域事件推进；同一根事件对同一目标最多计一次
+    - [x] 击败类目标要求取得有效奖励或贡献资格；召唤物和无奖励的怪不计
+    - [x] 放弃后回到可接取，再接时进度从零开始；主线不可放弃
+    - [x] 跨业务日不重置主线
+    - [x] 同一任务同一角色只有一个进行中的实例；并发接取只有一个成功
+    - [x] 断线重连后进度与数据库一致；对话选择未提交时恢复到未选择
+    - [x] 前置图：未完成前置时任务不可见或不可接
   - 实现：
-    - [ ] 迁移：任务实例、目标进度
-    - [ ] `domain/quest`：接取、放弃、进度推进、可提交判定；订阅 P2-S04 的领域事件
-    - [ ] 发 `quest.instance.accepted`、`quest.objective.progressed`、`quest.instance.completed`、`quest.instance.abandoned`
+    - [x] 迁移：任务实例、目标进度
+    - [x] `domain/quest`：接取、放弃、进度推进、可提交判定；订阅 P2-S04 的领域事件
+    - [x] 发 `quest.instance.accepted`、`quest.objective.progressed`、`quest.instance.completed`、`quest.instance.abandoned`
   - 完成标准：测试通过；每个命令的四类测试齐全
+  - 合入说明（2026-12-15，9bf3f9e3）：迁移 00040 `quest_instances`、00041 `quest_objective_progress` 与 `quest_progress_events`（按 P2-B16 留的号），与草案的差别见 `persist/README.md`§8.10.12–§8.10.13。分工：`persist/questdb` 只读写；`domain/quest` 放状态机、配置绑定（接取时固化版本与目标过滤条件）、三个命令（QUEST_ACCEPT、QUEST_ABANDON、DIALOGUE_CHOOSE，各有成功、重复 request_id、并发、提交失败四类连库测试）、进度计数 `Apply`/`KillProgress` 与世界读的 `Book`（任务日志、NPC 可接/可交任务、记一次世界事件）。HIDDEN、TRIGGERABLE、AVAILABLE 由前置图推出、不落行；本阶段没有触发条件配置，前置全完成即 AVAILABLE。目标并行推进（`order` 只管显示）；全部完成转 COMPLETABLE。新错误码 `QUEST_ABANDON_NOT_ALLOWED`（2205，只限 MAIN）；接取须经配置的 `accept_npc_id`。协议按 ISS-309 裁决加 `DialogueView`、`DialogueLine`、`DialogueOption`、`QuestObjective.dialogue`、`NpcServiceMenu.quests`、`NpcQuestEntry`；配置 schema 加 `accept_npc_id`、`submit_npc_id`、`accept_dialogue_id`、`objectives.dialogue_id`。事件来源：击杀在结算事务内（`asset/loot` 击杀钩子改为返回事件；“无奖励”= 无灵石、无修为、无掉落，召唤物暂不存在）；收集在拾取事务内（`asset/loot` 新增拾取钩子）；对话选择是命令；发现地标在界碑激活后由世界在循环外记一次，接取时也按 `landmark_discoveries` 补计。交互、机制、进入区域目前没有世界事件源（`port.Quests.RecordQuestEvent` 已备好，接入归 A 线）。世界：进世界前读日志（读不到拒绝进入），任务命令、相关击杀与拾取提交后循环外重读，按版本只推变化的 `QuestTrackerUpdate`；`SelfState.quests` 与 NPC 菜单任务来自日志。本任务不含提交与发奖（自动交付也归 P2-B14）、MIGRATION_REQUIRED 处理、周常重置（P3）、每类任务同时进行上限与追踪数上限（配置里没有对应键）、导航点
 
 - [ ] **P2-B14 奖励资格、发放与奖励暂存**（M；依赖 P2-B13、P2-B09）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
