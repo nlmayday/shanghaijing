@@ -29,14 +29,31 @@ function dialogState(view: RoleDeleteView, command: RoleCommand, missingPassword
   return { state: command.state };
 }
 
-interface BodyProps {
-  readonly view: RoleDeleteView;
+interface PasswordProps {
   readonly password: string;
   readonly locked: boolean;
   readonly onPassword: (value: string) => void;
 }
 
-function Body({ view, password, locked, onPassword }: BodyProps): ReactElement {
+/** 再验证的密码框：排在输入角色名之后（先确认对象，再验证身份）。 */
+function PasswordField({ password, locked, onPassword }: PasswordProps): ReactElement {
+  return (
+    <div className="role-del role-del--auth">
+      <p className="role-del__line role-del__line--dim">{trd("loc.ui.role_del.reauth")}</p>
+      <TextField
+        label={trd("loc.ui.role_del.password_label")}
+        hint={trd("loc.ui.role_del.password_hint")}
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={onPassword}
+        view={locked ? "loading" : "ready"}
+      />
+    </div>
+  );
+}
+
+function Body({ view }: { readonly view: RoleDeleteView }): ReactElement {
   const { quota } = view;
   return (
     <div className="role-del">
@@ -63,16 +80,6 @@ function Body({ view, password, locked, onPassword }: BodyProps): ReactElement {
           ))}
         </ul>
       ) : null}
-      <p className="role-del__line role-del__line--dim">{trd("loc.ui.role_del.reauth")}</p>
-      <TextField
-        label={trd("loc.ui.role_del.password_label")}
-        hint={trd("loc.ui.role_del.password_hint")}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={onPassword}
-        view={locked ? "loading" : "ready"}
-      />
     </div>
   );
 }
@@ -104,18 +111,18 @@ export default function RoleDeleteDialog(props: RoleDeleteDialogProps): ReactEle
     inline: props.inline,
     onConfirm: submit,
     onCancel: props.onCancel,
+    afterPhrase: (
+      <PasswordField
+        password={password}
+        locked={locked}
+        onPassword={(v) => {
+          setMissing(false);
+          setPassword(v);
+        }}
+      />
+    ),
   } as const;
-  const body = (
-    <Body
-      view={view}
-      password={password}
-      locked={locked}
-      onPassword={(v) => {
-        setMissing(false);
-        setPassword(v);
-      }}
-    />
-  );
+  const body = <Body view={view} />;
   return (
     <div className="role-del-host" data-screen={ROLE_DELETE_SCREEN}>
       {st.state === "error" ? (

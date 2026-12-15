@@ -23,6 +23,8 @@ interface DialogBase {
   readonly children: ReactNode;
   readonly acknowledgements?: readonly string[];
   readonly confirmPhrase?: string;
+  /** 排在输入确认词之后、按钮之前的内容（例如删除角色时先填名字、再填密码）。 */
+  readonly afterPhrase?: ReactNode;
   readonly confirmLabel?: string;
   readonly danger?: boolean;
   /** 样张页里就地显示，不盖住整个画面。 */
@@ -151,6 +153,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
             />
           </label>
         ) : null}
+        {props.afterPhrase ?? null}
         <div className="ui-dialog__actions">
           <button
             type="button"

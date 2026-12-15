@@ -350,6 +350,11 @@ describe("角色删除与恢复（P2-B16 客户端）", () => {
     const h = await setup({ characters: [character({ id: "c1", name: "甲" })], ...script });
     await screen.findByTestId("role-card-c1");
     await press(screen.getByRole("button", { name: trd("loc.ui.role_del.open") }));
+    // 删除说明按需加载后才到：等名字框（读取成功）或“重新读取”（读取失败）出现再往下走。
+    await waitFor(() => {
+      const d = within(dialog());
+      expect(d.queryByRole("textbox") ?? d.queryByRole("button", { name: trd("loc.ui.role_del.retry") })).not.toBeNull();
+    });
     return h;
   }
 
@@ -387,6 +392,12 @@ describe("角色删除与恢复（P2-B16 客户端）", () => {
     await screen.findByTestId("role-recycle-c1");
     await press(screen.getByRole("button", { name: trd("loc.ui.role_del.restore") }));
     expect((await screen.findByTestId("role-recycle-c1")).textContent).toContain(t("loc.err.character_restore_no_slot"));
+  });
+
+  it("删除框里先填角色名、后填密码（名字框在密码框之前）", async () => {
+    await openDelete();
+    const order = nameBox().compareDocumentPosition(pwBox());
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("删除：先读删除说明，输入角色名与密码，换令牌后带令牌提交；成功后角色进入回收期", async () => {
