@@ -129,6 +129,9 @@ check-main: gen-ensure ## 兜底：在 main 上跑全量检查（主持人约每
 
 # quick 的三组并行目标，范围由 quick.sh 通过变量传进来：GO_ALL（1＝全部包）、GO_PKGS、GO_NORACE。
 GO_TARGET = $(if $(filter 1,$(GO_ALL)),./...,$(GO_PKGS))
+# check-quick 不加锁，与别的工作叠在一起时把机器负载顶到 150 上下（总指挥 2026-12-15）：
+# 它的 go test 限制同时测试的包数，默认 2，可用 QUICK_GO_P=<n> 覆盖。完整检查不受影响。
+QUICK_GO_P ?= 2
 
 check-quick-fast:
 	@rc=0; for t in fmt imports forbid guard; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
@@ -137,9 +140,9 @@ check-quick-go:
 	@rc=0; \
 	$(STEP) check-vet go -C $(GO_DIR) vet $(GO_TARGET) || rc=1; \
 	$(STEP) check-staticcheck $(STATICCHECK) $(GO_TARGET) || rc=1; \
-	$(STEP) check-go-test $(OFFLINE_ENV) go -C $(GO_DIR) test -race $(STAMP_LDFLAGS) $(GO_TARGET) || rc=1; \
+	$(STEP) check-go-test $(OFFLINE_ENV) go -C $(GO_DIR) test -race -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $(GO_TARGET) || rc=1; \
 	norace="$(if $(filter 1,$(GO_ALL)),$(NORACE_PKGS),$(GO_NORACE))"; \
-	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) go -C $(GO_DIR) test $(STAMP_LDFLAGS) $$norace || rc=1; fi; exit $$rc
+	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) go -C $(GO_DIR) test -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $$norace || rc=1; fi; exit $$rc
 
 check-quick-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
