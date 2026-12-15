@@ -220,24 +220,54 @@
     - 待处理实例由地图循环先拒（`ASSET_PENDING`）。
     - 未做：仓库 NPC 距离检查（地图循环还没有仓库 NPC，P2-S04）——2026-12-08 由 P2-A17 完成：地图循环的资产前置检查校验 `npc_entity_id` 是本图仓库 NPC 且在该服务距离内，否则 1060；删除回收期（P2-B16）。
 
-- [ ] **P2-B09 修为、境界节点与突破**（M；依赖 P2-B06）
+- [x] **P2-B09 修为、境界节点与突破**（M；依赖 P2-B06）
   - 依据：`02_requirements/06`§2、§5、§6、§7、§9；`02_requirements/15`§6.1、§7；`02_requirements/00`§3.3；`06_data/03`§7 的 `progress.cultivation.changed`、`progress.node.reached`；`06_data/04`§5.1；FR-REALM-001、FR-REALM-002
   - 测试先行：
-    - [ ] 修为入账是分录：来源（击杀、任务）、基础量、各乘区、预算账户；本阶段各乘区为 1
-    - [ ] 修为达到当前节点需求：小节点自动提升，基础属性按节点表变化；超出节点需求的修为怎样处理、圆满后的修为上限，一律按 P0 `rules/realm` 的结果，本任务不另定规则
-    - [ ] 节点提升与解锁（技能槽、技能、功法试修）在同一事务生效；同一节点只到达一次
-    - [ ] 炼气圆满（节点 4）修为满后不自动进入筑基，停在圆满等待突破
-    - [ ] 突破命令（临时入口，受配置开关控制）：开关关闭时被拒；修为未圆满被拒；成功后进入节点 5
-    - [ ] 突破成功的同一事务里：背包加 10 格、角色仓库加 20 格，各只加一次；重复提交不再加（BASE-B12）
-    - [ ] 突破不依赖任何其他玩家的行为（FR-REALM-002）
-    - [ ] 死亡不扣修为、不倒退境界（本阶段死亡无任何成长侧变化）
-    - [ ] 节点阈值配置降低后，已有修为按新阈值补结算；阈值提高后不回退已达节点
+    - [x] 修为入账是分录：来源（击杀、任务）、基础量、各乘区、预算账户；本阶段各乘区为 1
+    - [x] 修为达到当前节点需求：小节点自动提升，基础属性按节点表变化；超出节点需求的修为怎样处理、圆满后的修为上限，一律按 P0 `rules/realm` 的结果，本任务不另定规则
+    - [x] 节点提升与解锁（技能槽、技能、功法试修）在同一事务生效；同一节点只到达一次
+    - [x] 炼气圆满（节点 4）修为满后不自动进入筑基，停在圆满等待突破
+    - [x] 突破命令（临时入口，受配置开关控制）：开关关闭时被拒；修为未圆满被拒；成功后进入节点 5
+    - [x] 突破成功的同一事务里：背包加 10 格、角色仓库加 20 格，各只加一次；重复提交不再加（BASE-B12）
+    - [x] 突破不依赖任何其他玩家的行为（FR-REALM-002）
+    - [x] 死亡不扣修为、不倒退境界（本阶段死亡无任何成长侧变化）
+    - [x] 节点阈值配置降低后，已有修为按新阈值补结算；阈值提高后不回退已达节点
   - 实现：
-    - [ ] 迁移：修为分录、角色成长
-    - [ ] `domain/realm`：入账、节点提升、解锁发放、突破；调 `rules/realm`
-    - [ ] 突破资格检查写成接口，本阶段注入“修为圆满即有资格”，文件头注释写明 P3 换成试炼资格
-    - [ ] 发 `progress.cultivation.changed`、`progress.node.reached`
+    - [x] 迁移：修为分录、角色成长（沿用 P2-B06 提前落地的 00029 `character_progress`、00030 `cultivation_entries`，本任务没有新迁移）
+    - [x] `domain/realm`：入账、节点提升、解锁发放、突破；调 `rules/realm`
+    - [x] 突破资格检查写成接口，本阶段注入“修为圆满即有资格”，文件头注释写明 P3 换成试炼资格
+    - [x] 发 `progress.cultivation.changed`、`progress.node.reached`
   - 完成标准：测试通过；BASE-B12 对炼气到筑基这一次通过
+  - 合入说明（2026-12-15，e90133cf）：
+    - `rules/realm`：`Credit`、`Settle`、`Breakthrough`。小节点溢出顺延到下一节点；境界边界节点（如节点 4 炼气圆满）和最后节点封顶在需求值，超出部分不再累积（与 P0 仿真一致）。突破后新节点修为从 0 起。门槛下调时读进度即补结算（原因 `RESETTLE`），门槛上调不回收已达节点。
+    - `domain/realm` 与 `persist/progressdb`：
+      - 修为入账在调用方事务里写 `cultivation_entries`，推进节点，并向 `node_reached` 追加；同一节点只追加一次，事件也只发一次。
+      - 解锁由节点推出，`node_reached` 里记 unlock_ids 供审计。
+      - 击杀结算经 `loot.Cultivator` 接入，在结算同一事务里推进节点。
+    - `REALM_BREAKTHROUGH`：
+      - 只锁本角色，不依赖任何其他玩家。
+      - 拒绝顺序：`target_node` 不是当前节点 + 1 → `ASSET_STALE_VERSION`；不是边界节点 → `REALM_CULTIVATION_INSUFFICIENT`；开关关闭 → `REALM_BREAKTHROUGH_DISABLED`；没有资格 → `REALM_CULTIVATION_INSUFFICIENT`。
+      - 临时开关是新配置 `realm/temp_breakthrough`，只对 dev、test 开放。
+      - 容量加成按 `inventory_rules` 两节点的容量差，记在 `bonus_applied` 里只加一次。结果带背包与角色仓库两份视图。
+      - 背包和仓库视图里显示的节点，由现有容量反推（`inventory.Rules.NodeOf`）。
+    - 世界侧：
+      - 进世界前读一次修为与节点，读不到则拒绝进入（`UNAVAILABLE`）。
+      - 修为入账或突破提交后，在循环外重读，按 `character_progress.version` 只应用较新的版本。
+      - 节点变化时整体重算面板，同一 tick 推一次 `AttributesSync`，并私发 `RealmNodeChanged` 和 `CultivationChanged`。
+      - `SelfState.cultivation` 已填。
+    - 协议（总指挥同意）：
+      - `CultivationState` 新增 `breakthrough_enabled = 6`（边界节点且开关开着）和 `next_unlock_ids = 7`（下一节点本门派的 skill_id）。
+      - `RealmNodeChanged.unlock_ids` 按 `skills.class_owner` 只发本门派的。
+      - 解锁文案用现有的 `loc.skill.<id>.*`。
+    - 遗留：
+      - `realm_nodes.unlock_ids` 只列技能。06§9 的其余解锁项（技能槽、功法试修、容量等）还没有配置对象。
+      - `node.reached` 的 `effective_hours`、`catchup_flags` 未填，因为还没有有效时长统计和追赶机制。
+      - 选角列表的 `realm_node` 仍是初始节点（`account/select.go`）。
+      - 突破没有世界侧的战斗中前置检查。
+    - 旧测试改动只增不放宽：
+      - `telemetry/registry_test` 名单加 `progress.node.reached`。
+      - `scene/ground_test` 的 `newGroundRig` 加可选 Config 参数。
+      - `asset/loot` 的 `newEnv` 加可选 Deps 参数。
 
 - [x] **P2-B10 NPC 商店：购买、限购与误购撤销**（M；依赖 P2-B05）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
