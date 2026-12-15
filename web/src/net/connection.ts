@@ -168,8 +168,11 @@ interface Entry {
 const COMPLETED_MEMORY = 512;
 
 /** 资产命令的中间响应：受理即回的待处理视图（终态是之后的 AssetCommandResult）。 */
+/** 走资产网关、受理即回“处理中”视图的请求：资产命令和拾取（服务端 world/assets.Gate）。 */
+const GATED: ReadonlySet<string> = new Set(["assetCommand", "pickupRequest"]);
+
 function isInterim(entry: Entry | undefined, frame: DecodedFrame): entry is Entry {
-  return entry !== undefined && entry.payload.case === "assetCommand" && frame.envelope.payload.case === "assetViewSync";
+  return entry !== undefined && GATED.has(entry.payload.case ?? "") && frame.envelope.payload.case === "assetViewSync";
 }
 
 function listeners<A extends unknown[]>() {

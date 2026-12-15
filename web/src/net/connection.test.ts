@@ -4,6 +4,7 @@ import { DisconnectNoticeSchema, HeartbeatAckSchema, HeartbeatSchema, type Envel
 import { ErrorCode, ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { EnterWorldRequestSchema, MoveIntentSchema, RespawnRequestSchema, SessionTakenOverSchema, TakeoverReason } from "../gen/shj/v1/world_pb";
 import { SkillSubmitSchema } from "../gen/shj/v1/world_combat_pb";
+import { PickupRequestSchema } from "../gen/shj/v1/world_loot_pb";
 import { AssetCommandResultSchema, AssetCommandSchema, AssetViewRequestSchema, AssetViewSyncSchema } from "../gen/shj/v1/asset_pb";
 import { CLIENT_PROTOCOL_VERSION } from "./codec";
 import { createConnection, reconnectDelayMs, TRANSITIONS, type ConnectionStatus, type ReconnectPolicy } from "./connection";
@@ -249,6 +250,23 @@ describe("请求与未知结果", () => {
     conn.onUnknown((u) => unknown.push(u));
     await step(REQUEST_TIMEOUT_MS - 1);
     expect(unknown).toEqual([]);
+    server.push({ case: "assetCommandResult", value: create(AssetCommandResultSchema, { requestId: id }) }, id);
+    expect(responses).toEqual([`${id}:assetViewSync`, `${id}:assetCommandResult`]);
+    expect(conn.requestStatus(id)).toBe("done");
+  });
+
+  // 拾取（PickupRequest）也走资产网关：服务端先回“处理中”视图、再回带 pickups 的终态。
+  // 只认 assetCommand 时，“处理中”被当成终态，真正的拾取结果被当重复响应丢掉，拾取提示从不出现（开发机 2026-12-15 实测）。
+  it("拾取请求先收到“处理中”视图、再收到终态：终态照样交给上层", async () => {
+    const { conn, server, step } = setup();
+    const responses: string[] = [];
+    conn.onResponse((id, frame) => responses.push(`${id}:${frame.envelope.payload.case ?? ""}`));
+    conn.connect();
+    await step();
+    server.ackHeartbeats = true;
+    const id = conn.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: ["d1"] }) });
+    server.push({ case: "assetViewSync", value: create(AssetViewSyncSchema, { full: false }) }, id);
+    expect(conn.requestStatus(id)).toBe("inflight");
     server.push({ case: "assetCommandResult", value: create(AssetCommandResultSchema, { requestId: id }) }, id);
     expect(responses).toEqual([`${id}:assetViewSync`, `${id}:assetCommandResult`]);
     expect(conn.requestStatus(id)).toBe("done");
