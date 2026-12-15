@@ -85,7 +85,7 @@ describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
     const next = within(page).getByTestId("realm-next");
     expect(next.textContent).toContain(realmNodeLabel(3));
     expect(within(next).getAllByRole("listitem").map((li) => li.textContent)).toEqual(REALM.nextUnlocks);
-    expect(within(page).getByTestId("realm-expand").textContent).toBe(tr("loc.ui.realm.next_expand", { node: realmNodeLabel(5), bag: 10, warehouse: 20 }));
+    expect(within(page).getByTestId("realm-expand").textContent).toBe(tr("loc.ui.realm.next_expand", { node: realmNodeLabel(5) }) + tr("loc.ui.realm.next_expand_slots", { bag: 10, warehouse: 20 }));
   });
 
   it("没有下一节点时说明已到最高境界；免费扩容已领完时说明", () => {

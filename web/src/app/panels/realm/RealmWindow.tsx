@@ -124,9 +124,15 @@ function RealmPage({ realm, nodeUp, breakthrough, onBreakthrough, onDismissNodeU
       <section className="realm__col">
         <NextNode realm={realm} />
         <p className="realm__expand" data-testid="realm-expand">
-          {realm.nextFreeExpand === null
-            ? tr("loc.ui.realm.next_expand_none")
-            : tr("loc.ui.realm.next_expand", { node: realmNodeLabel(realm.nextFreeExpand.node), bag: realm.nextFreeExpand.bagSlots, warehouse: realm.nextFreeExpand.warehouseSlots })}
+          {realm.nextFreeExpand === null ? (
+            tr("loc.ui.realm.next_expand_none")
+          ) : (
+            // 总指挥 2026-12-15：节点一行、格数一行，格数那行不在词中间断开（“角色仓库”曾被拆成两行）。
+            <>
+              <span className="realm__expand-line">{tr("loc.ui.realm.next_expand", { node: realmNodeLabel(realm.nextFreeExpand.node) })}</span>
+              <span className="realm__expand-line realm__expand-line--nowrap">{tr("loc.ui.realm.next_expand_slots", { bag: realm.nextFreeExpand.bagSlots, warehouse: realm.nextFreeExpand.warehouseSlots })}</span>
+            </>
+          )}
         </p>
       </section>
     </div>

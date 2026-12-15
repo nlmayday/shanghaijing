@@ -98,6 +98,14 @@
   background: var(--c-glass-light);
 }
 
+.realm__expand-line {
+  display: block;
+}
+
+.realm__expand-line--nowrap {
+  white-space: nowrap;
+}
+
 .realm__nodeup {
   display: flex;
   flex-direction: column;

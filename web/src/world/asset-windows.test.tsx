@@ -22,9 +22,9 @@ afterEach(cleanup);
 
 describe("开关配置", () => {
   // 总指挥 2026-12-08：背包与角色装备打开；2026-12-14 仓库（B08）与商店（B10）实机审过打开。
-  // 境界（B09）部署并实机审过之前关着。
-  it("提交的配置：五类资产窗口打开，境界窗口关着", () => {
-    expect(ASSET_WINDOW_FLAGS).toEqual({ ...ON, realm: false });
+  // 境界（B09）2026-12-15 实机审过（总指挥通过）后打开。
+  it("提交的配置：资产窗口与境界窗口都打开", () => {
+    expect(ASSET_WINDOW_FLAGS).toEqual({ ...ON, realm: true });
     expect(config.shop).toBe(true);
   });
 
