@@ -5,6 +5,9 @@ import type { ResourceId } from "../../../assets/manifest";
 
 export const QUEST_SCREEN = { log: "UI-QUEST-001", detail: "UI-QUEST-002" } as const;
 
+/** 同时追踪上限（服务端数据层 8 条，DEC-2026-156①；追踪标记由服务端定，客户端只显示）。 */
+export const QUEST_TRACK_LIMIT = 8;
+
 export const QUEST_TYPES = ["main", "side", "bounty", "trial", "weekly"] as const;
 export type QuestType = (typeof QUEST_TYPES)[number];
 

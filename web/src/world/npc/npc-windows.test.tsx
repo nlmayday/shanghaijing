@@ -26,12 +26,13 @@ import { useNpcWindows } from "./use-npc-windows";
 afterEach(cleanup);
 
 const NPC = 42n;
-const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true, realm: false };
-const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false, realm: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true, realm: false, quest: false };
+const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false, realm: false, quest: false };
 
 /** 商店窗口懒加载，冷启动的模块导入在满载机器上会超过 findBy 默认的 1 秒。 */
 const LAZY_MS = 5000;
 const REALM_LIVE = { realmNode: 0, cultivation: null, inCombat: false, inSafeZone: true, lastNodeUp: null };
+const QUEST_LIVE = { log: { entries: [], trackLimit: 8 }, tracker: { phase: "ready" as const, entries: [], navigatingId: null, navigationFailed: false } };
 const IDENTITY = { name: "", classId: "", realmNode: 0, attrs: [] };
 function worldWith(npcVisible: boolean): WorldState {
   const store = createWorldStore(TEST_PARAMS);
@@ -46,7 +47,7 @@ function fakeAssets(): { readonly assets: WorldAssets; readonly net: FakeAssetNe
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const shop = createShopStore(net);
   const teleport = createTeleportStore(net);
-  return { net, assets: { session, shop, teleport, catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, realmLive: () => REALM_LIVE, cooldownOf: () => undefined, dispose: () => undefined } };
+  return { net, assets: { session, shop, teleport, catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, realmLive: () => REALM_LIVE, questLive: () => QUEST_LIVE, cooldownOf: () => undefined, dispose: () => undefined } };
 }
 
 const useRig = (flags: AssetWindowFlags) => {

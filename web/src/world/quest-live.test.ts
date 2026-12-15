@@ -1,0 +1,87 @@
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+import { QuestKind, QuestObjectiveSchema, QuestState, QuestTrackSchema, type QuestTrack } from "../gen/shj/v1/world_progress_pb";
+import { hudTrackerOf, questLiveReader, questLogOf } from "./quest-live";
+
+const obj = (id: string, current: number, required: number) => create(QuestObjectiveSchema, { objectiveId: id, descKey: `loc.quest.obj.${id}`, current: BigInt(current), required: BigInt(required), done: current >= required });
+const track = (questId: string, over: MessageInitShape<typeof QuestTrackSchema> = {}): QuestTrack =>
+  create(QuestTrackSchema, { questId, state: QuestState.ACTIVE, kind: QuestKind.MAIN, titleKey: `loc.quest.${questId}.name`, tracked: true, trackOrder: 1, objectives: [obj(`${questId}_o1`, 2, 5)], ...over });
+
+describe("任务日志视图（questLogOf）", () => {
+  it("状态与类别映射：进行中、可提交、奖励结算中、失败；主线、支线", () => {
+    const log = questLogOf([
+      track("a"),
+      track("b", { state: QuestState.COMPLETABLE, kind: QuestKind.SIDE }),
+      track("c", { state: QuestState.REWARDING }),
+      track("d", { state: QuestState.FAILED, kind: QuestKind.SIDE }),
+    ]);
+    expect(log.entries.map((e) => [e.questId, e.type, e.state])).toEqual([
+      ["a", "main", "in_progress"],
+      ["b", "side", "submittable"],
+      ["c", "main", "settling"],
+      ["d", "side", "failed"],
+    ]);
+    expect(log.trackLimit).toBe(8);
+  });
+
+  it("目标、标题键、追踪标记取服务端；没有奖励、摘要和替代路径；可提交才有红点", () => {
+    const e = questLogOf([track("a", { state: QuestState.COMPLETABLE, tracked: false })]).entries[0];
+    expect(e).toMatchObject({ titleKey: "loc.quest.a.name", tracked: false, rewards: [], summaryKey: "", altPathKey: null, redDot: true });
+    expect(e?.objectives).toEqual([{ objectiveId: "a_o1", textKey: "loc.quest.obj.a_o1", current: 2, required: 5 }]);
+  });
+
+  it("新手引导、未标明类别归支线；不在日志里的状态（已完成、未知等）不显示，不抛错", () => {
+    const log = questLogOf([
+      track("t", { kind: QuestKind.TUTORIAL }),
+      track("u", { kind: QuestKind.UNSPECIFIED }),
+      track("x", { state: QuestState.COMPLETED }),
+      track("y", { state: QuestState.UNSPECIFIED }),
+      track("z", { state: 99 as QuestState }),
+    ]);
+    expect(log.entries.map((e) => [e.questId, e.type])).toEqual([
+      ["t", "side"],
+      ["u", "side"],
+    ]);
+  });
+});
+
+describe("HUD 追踪视图（hudTrackerOf）", () => {
+  it("只取追踪的任务，按 track_order 排；标题键、第一个未完成目标、可提交标记", () => {
+    const t = hudTrackerOf([
+      track("b", { trackOrder: 2 }),
+      track("n", { tracked: false, trackOrder: 0 }),
+      track("a", { trackOrder: 1, objectives: [obj("a1", 5, 5), obj("a2", 1, 3)] }),
+      track("c", { trackOrder: 3, state: QuestState.COMPLETABLE, objectives: [obj("c1", 4, 4)] }),
+    ]);
+    expect(t.phase).toBe("ready");
+    expect(t.entries.map((e) => e.questId)).toEqual(["a", "b", "c"]);
+    expect(t.entries[0]).toEqual({ questId: "a", titleKey: "loc.quest.a.name", objectiveKey: "loc.quest.obj.a2", current: 1, required: 3, submittable: false });
+    expect(t.entries[2]).toMatchObject({ objectiveKey: "loc.quest.obj.c1", current: 4, required: 4, submittable: true });
+    expect(t.navigatingId).toBeNull();
+    expect(t.navigationFailed).toBe(false);
+  });
+
+  it("没有目标的任务：目标键为空、进度 0/0；不显示未映射状态", () => {
+    const t = hudTrackerOf([track("a", { objectives: [] }), track("x", { state: QuestState.COMPLETED })]);
+    expect(t.entries).toEqual([{ questId: "a", titleKey: "loc.quest.a.name", objectiveKey: "", current: 0, required: 0, submittable: false }]);
+  });
+
+  it("没有任务时为空列表", () => {
+    expect(hudTrackerOf([]).entries).toEqual([]);
+  });
+});
+
+describe("questLiveReader", () => {
+  it("任务数组没变就返回同一个对象；没有自己状态时返回空", () => {
+    const quests = [track("a")];
+    let self: { readonly quests: readonly QuestTrack[] } | null = { quests };
+    const read = questLiveReader(() => self);
+    const first = read();
+    expect(read()).toBe(first);
+    self = { quests: [...quests] };
+    expect(read()).not.toBe(first);
+    self = null;
+    expect(read().tracker.entries).toEqual([]);
+    expect(read().log.entries).toEqual([]);
+  });
+});

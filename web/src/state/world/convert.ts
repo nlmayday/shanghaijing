@@ -90,6 +90,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     respawnPointNameKey: s.respawnPointNameKey,
     cultivation: s.cultivation === undefined ? null : cultivationOf(s.cultivation),
     lastNodeUp: null,
+    quests: s.quests,
     channel: s.channel ?? null,
     recallReadyAtUnixMs: Number(s.recallReadyAtUnixMs),
     lastChannelEnd: null,

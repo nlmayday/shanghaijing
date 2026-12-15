@@ -38,6 +38,10 @@ export interface QuestWindowProps {
   readonly onSubmit: (questId: string, requestId: string) => void;
   /** 只有支线能放弃。 */
   readonly onAbandon: (questId: string, requestId: string) => void;
+  /** 追踪是否可由玩家改（默认可以）；服务端没有追踪命令时给 false，详情不出追踪按钮。 */
+  readonly trackEditable?: boolean;
+  /** 最近一次放弃被拒的原因文案。 */
+  readonly abandonError?: string;
   /** 红点已看记录（客户端本地，按角色；世界接线时传 createQuestSeenStore(browserSeenStorage(), 角色 ID)）。不给时只记在本窗口内存里。 */
   readonly seenStore?: QuestSeenStore;
 }
@@ -108,6 +112,8 @@ function QuestBody(props: QuestWindowProps): ReactElement {
                 props.onSubmit(id, requestId);
               }}
               onAbandon={props.onAbandon}
+              trackEditable={props.trackEditable ?? true}
+              abandonError={props.abandonError}
             />
           </div>
         </div>

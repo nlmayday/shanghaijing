@@ -184,4 +184,24 @@ describe("任务详情 UI-QUEST-002", () => {
     open({ log: { entries: [quest("x", { titleKey: "loc.ui.quest.sample.main.title" })], trackLimit: 8 } });
     expect(row("x").textContent).toContain(tq("loc.ui.quest.sample.main.title"));
   });
+
+  it("协议没给的部分不显示：没有奖励时不出奖励栏，没有摘要键时不出摘要", () => {
+    open({ log: { entries: [quest("x", { rewards: [], summaryKey: "" })], trackLimit: 8 } });
+    fireEvent.click(within(row("x")).getByRole("button"));
+    expect(detail().textContent).not.toContain(tq("loc.ui.quest.rewards"));
+    expect(detail().querySelector(".quest__summary")).toBeNull();
+  });
+
+  it("追踪由服务端定（trackEditable=false）：详情不出追踪与取消追踪按钮", () => {
+    open({ trackEditable: false });
+    fireEvent.click(within(row("m1")).getByRole("button"));
+    expect(within(detail()).queryByRole("button", { name: tq("loc.ui.quest.untrack") })).toBeNull();
+    expect(within(detail()).queryByRole("button", { name: tq("loc.ui.quest.track") })).toBeNull();
+  });
+
+  it("放弃被拒：详情里显示调用方给的原因", () => {
+    open({ abandonError: "被拒原因" });
+    pick("side", "s2");
+    expect(within(detail()).getByRole("alert").textContent).toBe("被拒原因");
+  });
 });

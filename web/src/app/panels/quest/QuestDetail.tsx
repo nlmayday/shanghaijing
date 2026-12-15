@@ -17,6 +17,10 @@ export interface QuestDetailProps {
   readonly onUntrack: (questId: string) => void;
   readonly onSubmit: (questId: string, requestId: string) => void;
   readonly onAbandon: (questId: string, requestId: string) => void;
+  /** 能不能追踪、取消追踪（默认能）；追踪由服务端定、没有命令时给 false，不出这两个按钮。 */
+  readonly trackEditable?: boolean;
+  /** 最近一次放弃被拒的原因文案（调用方按服务端结果给出）；没有为空。 */
+  readonly abandonError?: string | undefined;
 }
 
 export function QuestDetail(props: QuestDetailProps): ReactElement {
@@ -34,9 +38,9 @@ export function QuestDetail(props: QuestDetailProps): ReactElement {
             </span>
           </div>
           <div className="quest__detail-scroll">
-            <p className="quest__summary">{resolve(entry.summaryKey)}</p>
+            {entry.summaryKey === "" ? null : <p className="quest__summary">{resolve(entry.summaryKey)}</p>}
             <Objectives entry={entry} resolve={resolve} />
-            <Rewards entry={entry} resolve={resolve} />
+            {entry.rewards.length === 0 ? null : <Rewards entry={entry} resolve={resolve} />}
             {entry.altPathKey !== null ? (
               <section className="quest__section">
                 <h4 className="quest__section-title">{tq("loc.ui.quest.alt_path")}</h4>
@@ -44,6 +48,11 @@ export function QuestDetail(props: QuestDetailProps): ReactElement {
               </section>
             ) : null}
             {entry.type === "main" ? <p className="quest__note">{tq("loc.ui.quest.main_no_abandon")}</p> : null}
+            {props.abandonError === undefined || props.abandonError === "" ? null : (
+              <p className="quest__warn" role="alert">
+                {props.abandonError}
+              </p>
+            )}
             {entry.state === "submittable" && props.bagFull ? <p className="quest__warn">{tq("loc.ui.quest.bag_full_stash")}</p> : null}
           </div>
           <Actions key={entry.questId} {...props} entry={entry} />
@@ -109,7 +118,7 @@ function Actions(props: QuestDetailProps & { readonly entry: QuestEntry }): Reac
   };
   return (
     <div className="quest__actions">
-      <TrackButton {...props} />
+      {props.trackEditable === false ? null : <TrackButton {...props} />}
       {canAbandon(entry) ? <Button key={`abandon-${attempt}`} label={tq("loc.ui.quest.abandon")} state="idle" variant="danger" onPress={() => setAbandoning(true)} /> : null}
       {entry.state === "submittable" ? <Button label={tq("loc.ui.quest.submit")} {...submitButton(props.submit)} onPress={(requestId) => props.onSubmit(entry.questId, requestId)} /> : null}
       {abandoning ? (

@@ -6,7 +6,7 @@ import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import { cultivationOf, poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, SelfStatus, WorldEntity, WorldState } from "./types";
-import { ChannelInterruptReason, ChannelKind } from "../../gen/shj/v1/world_progress_pb";
+import { ChannelInterruptReason, ChannelKind, type QuestTrack, type QuestTrackerUpdate } from "../../gen/shj/v1/world_progress_pb";
 import type { GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
 
 export interface Reduced {
@@ -159,6 +159,10 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       const cultivation = v.state === undefined ? state.self.cultivation : cultivationOf(v.state);
       return none({ ...state, self: { ...state.self, realmNode: v.toNode, cultivation, lastNodeUp } });
     }
+    case "questTrackerUpdate": {
+      if (!state.self) return none(state);
+      return none({ ...state, self: { ...state.self, quests: mergeQuests(state.self.quests, body.value) } });
+    }
     case "moveLockSync":
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
     case "groundDropUpsert":
@@ -244,4 +248,13 @@ export function applyEvents(state: WorldState, events: readonly WorldEvent[], ti
     },
     { state, ops: [] },
   );
+}
+
+/** 按 questId 覆盖（新任务追加在后），再去掉被移除的；不改传入的数组。 */
+function mergeQuests(current: readonly QuestTrack[], update: QuestTrackerUpdate): readonly QuestTrack[] {
+  const gone = new Set(update.removedQuestIds);
+  const upserts = new Map(update.upserts.map((q) => [q.questId, q]));
+  const kept = current.filter((q) => !gone.has(q.questId)).map((q) => upserts.get(q.questId) ?? q);
+  const known = new Set(current.map((q) => q.questId));
+  return [...kept, ...update.upserts.filter((q) => !known.has(q.questId) && !gone.has(q.questId))];
 }

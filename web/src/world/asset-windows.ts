@@ -4,13 +4,13 @@ import type { SystemHandlers } from "../app/panels/hud/SystemButtons";
 import type { PanelId } from "../app/panels/panel-hotkeys";
 import config from "./asset-windows.json";
 
-export type AssetWindowId = "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm";
+export type AssetWindowId = "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm" | "quest";
 export type AssetWindowFlags = Readonly<Record<AssetWindowId, boolean>>;
 
-export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop, teleport: config.teleport, realm: config.realm };
+export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop, teleport: config.teleport, realm: config.realm, quest: config.quest };
 
 /** 有快捷键的资产窗口（panel-keys.json）：背包 B、角色 C。仓库与商店没有快捷键。 */
-const KEYED_ASSET: readonly (AssetWindowId & PanelId)[] = ["bag", "character", "realm"];
+const KEYED_ASSET: readonly (AssetWindowId & PanelId)[] = ["bag", "character", "realm", "quest"];
 
 /** 已接上快捷键的窗口：地图一直有，背包与角色看开关。 */
 export function keyedPanels(flags: AssetWindowFlags): readonly PanelId[] {
@@ -26,6 +26,8 @@ const SYSTEM_ASSET: readonly (readonly [keyof SystemHandlers, AssetWindowId])[] 
   ["bag", "bag"],
   // “技能”按钮（K）打开境界与功法窗口（UI-REALM-001、UI-ART-001）。
   ["skills", "realm"],
+  // “任务”按钮（L）打开任务窗口（UI-QUEST-001）。
+  ["quest", "quest"],
 ];
 
 /** 右下系统按钮的回调：只给开关打开的窗口，其余不给（按钮置灰、提示“即将开放”）。 */
@@ -33,4 +35,4 @@ export function assetSystemHandlers(flags: AssetWindowFlags, toggle: (id: AssetW
   return Object.fromEntries(SYSTEM_ASSET.filter(([, id]) => flags[id]).map(([button, id]) => [button, () => toggle(id)]));
 }
 
-export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop" || id === "teleport" || id === "realm";
+export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop" || id === "teleport" || id === "realm" || id === "quest";

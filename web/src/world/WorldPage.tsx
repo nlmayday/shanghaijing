@@ -38,6 +38,7 @@ import { WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
 import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { assetSystemHandlers } from "./asset-windows";
+import { questLiveReader } from "./quest-live";
 import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
 import { createWorldLoot, type WorldLoot } from "./loot-wiring";
 import type { LootSource } from "../app/panels/loot/ConnectedLootList";
@@ -82,11 +83,9 @@ const NOTICE_MS = 2500;
 /** 资产命令带的客户端构建标识（与账号层同一取法）。 */
 const CLIENT_BUILD = __SHJ_ASSET_BUILD__ ?? "dev";
 
-/**
- * 任务追踪（方案 C 左侧中部）：世界页还没有接任务追踪数据（QuestTrackerUpdate 尚未进状态层），
- * 先给空列表，HUD 显示追踪组件自己的空状态；不造任务数据。
- */
-const NO_TRACKED_QUESTS = { tracker: { phase: "ready", entries: [], navigatingId: null, navigationFailed: false }, onNavigate: () => undefined } as const;
+/** 任务追踪（方案 C 左侧中部）：没有资产会话（模拟源）时给空列表，HUD 显示追踪组件自己的空状态；真实连接取 assets.questLive。 */
+const NO_QUESTS = questLiveReader(() => null)();
+const NO_NAVIGATE = (): void => undefined;
 
 interface HudWiring {
   readonly read: () => HudView;
@@ -172,6 +171,9 @@ export default function WorldPage(): ReactElement {
     return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage) };
   }, []);
   const windows = useGameWindows(hud !== null);
+  const noSubscribe = useCallback(() => (): void => undefined, []);
+  const quests = useSyncExternalStore(assets?.subscribeIdentity ?? noSubscribe, assets?.questLive ?? (() => NO_QUESTS));
+  const questTracker = useMemo(() => ({ tracker: quests.tracker, onNavigate: NO_NAVIGATE }), [quests]);
   const feedRef = useRef<WorldFeed | null>(null);
   const npcChangeRef = useRef<(phase: NpcPhase) => void>(() => undefined);
   const npcFlow = useNpcFlow(windows, () => sessionRef.current?.npc ?? null, hud !== null ? (feedRef.current?.store ?? null) : null);
@@ -457,7 +459,7 @@ export default function WorldPage(): ReactElement {
             systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}
             chat={hud.chat}
             loot={hud.loot}
-            questTracker={NO_TRACKED_QUESTS}
+            questTracker={questTracker}
             telemetry={telemetry}
             now={() => performance.now()}
           />

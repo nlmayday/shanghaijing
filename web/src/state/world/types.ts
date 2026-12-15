@@ -4,7 +4,7 @@ import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 import type { GroundDrop, GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
-import type { ChannelInterruptReason, ChannelKind, ChannelStarted } from "../../gen/shj/v1/world_progress_pb";
+import type { ChannelInterruptReason, ChannelKind, ChannelStarted, QuestTrack } from "../../gen/shj/v1/world_progress_pb";
 
 export interface PositionMm {
   readonly xMm: number;
@@ -100,6 +100,8 @@ export interface SelfStatus {
   /** 当前境界节点的修为与突破所需（服务端下发的整数）；快照没给时为空（经验条显示“—”）。 */
   readonly cultivation: CultivationProgress | null;
   readonly lastNodeUp: NodeUp | null;
+  /** 进行中与可提交的任务（B13；进世界时全量，之后由 QuestTrackerUpdate 按 questId 覆盖）。 */
+  readonly quests: readonly QuestTrack[];
   /** 进行中的读条（回城、归营符、物品）；重连快照里也带（P2-C10）。 */
   readonly channel: ChannelStarted | null;
   /** 回城冷却到期的绝对时刻（服务端毫秒）；0 表示就绪。 */

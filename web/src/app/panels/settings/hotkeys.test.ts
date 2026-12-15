@@ -15,7 +15,7 @@ describe("快捷键只读列表", () => {
   });
 
   it("列出移动、普攻、技能 1–8、回城、地图、背包、角色、取消目标", () => {
-    expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "realm", "cycle_target", "cancel_target"]);
+    expect(SHORTCUT_ROWS.map((r) => r.id)).toEqual(["move", "attack", ...Array.from({ length: 8 }, (_, i) => `skill_${i + 1}`), "recall", "map", "bag", "character", "realm", "quest", "cycle_target", "cancel_target"]);
   });
 
   it("回城 H、地图 M 已接上，不标“即将开放”；背包、角色跟游戏页窗口开关走（关着才标）", () => {
@@ -25,6 +25,7 @@ describe("快捷键只读列表", () => {
     expect(soonOf("bag")).toBe(!assetWindows.bag);
     expect(soonOf("character")).toBe(!assetWindows.character);
     expect(soonOf("realm")).toBe(!assetWindows.realm);
+    expect(soonOf("quest")).toBe(!assetWindows.quest);
     expect(shortcutRows({ ...assetWindows, bag: false }).find((r) => r.id === "bag")?.comingSoon).toBe(true);
   });
 

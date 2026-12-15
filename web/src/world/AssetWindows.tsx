@@ -16,6 +16,7 @@ const ConnectedCharacterWindow = lazy(() => import("../app/panels/character/Conn
 const ConnectedWarehouseWindow = lazy(() => import("../app/panels/warehouse/ConnectedWarehouseWindow").then((m) => ({ default: m.ConnectedWarehouseWindow })));
 const ConnectedShopWindow = lazy(() => import("../app/panels/shop/ConnectedShopWindow").then((m) => ({ default: m.ConnectedShopWindow })));
 const ConnectedRealmWindow = lazy(() => import("../app/panels/realm/ConnectedRealmWindow").then((m) => ({ default: m.ConnectedRealmWindow })));
+const ConnectedQuestWindow = lazy(() => import("../app/panels/quest/ConnectedQuestWindow").then((m) => ({ default: m.ConnectedQuestWindow })));
 const ConnectedTeleportWindow = lazy(() => import("../app/panels/map/ConnectedTeleportWindow").then((m) => ({ default: m.ConnectedTeleportWindow })));
 
 export interface AssetWindowsProps {
@@ -36,7 +37,7 @@ const NO_SELL_ENTRY = (): void => undefined;
 export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindowsProps): ReactElement {
   const { open, flags } = state;
   const [warehouseKind, setWarehouseKind] = useState<WarehouseKind>("character");
-  const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm"): boolean => flags[id] && open.has(id);
+  const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm" | "quest"): boolean => flags[id] && open.has(id);
   const { session, catalog } = assets;
   const shop = npc.context.shop;
   const teleportNpc = npc.context.teleport;
@@ -84,6 +85,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
         />
       ) : null}
       {shows("realm") ? <LiveRealmWindow assets={assets} initial={at("realm")} onClose={() => state.close("realm")} /> : null}
+      {shows("quest") ? <LiveQuestWindow assets={assets} initial={at("quest")} onClose={() => state.close("quest")} /> : null}
       {shows("teleport") && teleportNpc !== null ? (
         <ConnectedTeleportWindow key={String(teleportNpc)} session={session} store={assets.teleport} npcEntityId={teleportNpc} initial={at("teleport")} onClose={() => state.close("teleport")} telemetry={telemetry} />
       ) : null}
@@ -111,4 +113,10 @@ function LiveRealmWindow({ assets, initial, onClose }: { readonly assets: WorldA
   const live = useSyncExternalStore(assets.subscribeIdentity, assets.realmLive);
   const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
   return <ConnectedRealmWindow session={assets.session} live={live} attrs={identity.attrs} skillName={skillName} attrLabel={attrLabel} initial={initial} onClose={onClose} />;
+}
+
+/** 任务窗口跟着自己状态刷新：任务列表随世界推送更新。 */
+function LiveQuestWindow({ assets, initial, onClose }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void }): ReactElement {
+  const live = useSyncExternalStore(assets.subscribeIdentity, assets.questLive);
+  return <ConnectedQuestWindow session={assets.session} log={live.log} initial={initial} onClose={onClose} />;
 }

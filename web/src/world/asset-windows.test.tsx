@@ -9,8 +9,8 @@ import config from "./asset-windows.json";
 import { ASSET_WINDOW_FLAGS, assetSystemHandlers, keyedPanels, type AssetWindowFlags } from "./asset-windows";
 import { useGameWindows } from "./GameWindows";
 
-const OFF: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false, teleport: false, realm: false };
-const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true, realm: true };
+const OFF: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false, teleport: false, realm: false, quest: false };
+const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true, realm: true, quest: true };
 
 const press = (code: string): void => {
   act(() => {
@@ -23,14 +23,15 @@ afterEach(cleanup);
 describe("开关配置", () => {
   // 总指挥 2026-12-08：背包与角色装备打开；2026-12-14 仓库（B08）与商店（B10）实机审过打开。
   // 境界（B09）2026-12-15 实机审过（总指挥通过）后打开。
-  it("提交的配置：资产窗口与境界窗口都打开", () => {
-    expect(ASSET_WINDOW_FLAGS).toEqual({ ...ON, realm: true });
+  // 任务窗口（P2-C08，B13）先关着，实机审过后打开。
+  it("提交的配置：资产窗口与境界窗口都打开，任务窗口先关着", () => {
+    expect(ASSET_WINDOW_FLAGS).toEqual({ ...ON, quest: false });
     expect(config.shop).toBe(true);
   });
 
   it("快捷键只对已打开开关的窗口生效（地图一直有）", () => {
     expect(keyedPanels(OFF)).toEqual(["map"]);
-    expect(keyedPanels(ON)).toEqual(["map", "bag", "character", "realm"]);
+    expect(keyedPanels(ON)).toEqual(["map", "bag", "character", "realm", "quest"]);
     expect(keyedPanels({ ...OFF, character: true })).toEqual(["map", "character"]);
   });
 });
@@ -44,12 +45,12 @@ describe("右下系统按钮", () => {
   it("开关开着：角色、背包可点，点了开关对应窗口", () => {
     const toggle = vi.fn();
     render(<SystemButtons phase="ready" handlers={assetSystemHandlers(ON, toggle)} />);
-    for (const name of ["character", "bag", "skills"]) {
+    for (const name of ["character", "bag", "skills", "quest"]) {
       const button = screen.getByTestId(`hud-sys-${name}`);
       expect(button.getAttribute("aria-disabled")).toBe("false");
       fireEvent.click(button);
     }
-    expect(toggle.mock.calls.map((c) => c[0])).toEqual(["character", "bag", "realm"]);
+    expect(toggle.mock.calls.map((c) => c[0])).toEqual(["character", "bag", "realm", "quest"]);
   });
 
   // “商城”是付费外观商城，不是 NPC 商店（总指挥 2026-12-08）：商店开关开着也不接这个按钮，保持“即将开放”。
@@ -87,6 +88,17 @@ describe("B、C 快捷键", () => {
     expect([...on.result.current.open]).toEqual([]);
     const off = renderHook(() => useGameWindows(true, OFF));
     press("KeyK");
+    expect([...off.result.current.open]).toEqual([]);
+  });
+
+  it("任务：开关开着按 L 开关任务窗口；关着不响应", () => {
+    const on = renderHook(() => useGameWindows(true, ON));
+    press("KeyL");
+    expect([...on.result.current.open]).toEqual(["quest"]);
+    press("KeyL");
+    expect([...on.result.current.open]).toEqual([]);
+    const off = renderHook(() => useGameWindows(true, OFF));
+    press("KeyL");
     expect([...off.result.current.open]).toEqual([]);
   });
 

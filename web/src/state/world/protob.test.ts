@@ -13,7 +13,7 @@ import {
   SelfStateSchema,
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
-import { CultivationChangedSchema, RealmNodeChangedSchema } from "../../gen/shj/v1/world_progress_pb";
+import { CultivationChangedSchema, QuestKind, QuestState, QuestTrackerUpdateSchema, RealmNodeChangedSchema } from "../../gen/shj/v1/world_progress_pb";
 import { createWorldStore } from "./index";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
 
@@ -101,6 +101,19 @@ describe("协议任务 b 字段进状态层", () => {
     expect(self?.cultivation).toEqual({ current: 0, required: 2000, breakthroughReady: false, nodeNameKey: "loc.realm.node.4", breakthroughEnabled: false, nextUnlockIds: [] });
     expect(self?.lastNodeUp).toEqual({ fromNode: 3, toNode: 4, unlockIds: ["unlock_bag_10"], nameKey: "loc.realm.node.4", tick: 101 });
   });
+
+  it("任务追踪（B13）：快照给全量，QuestTrackerUpdate 按 questId 覆盖、移除，不改旧数组", () => {
+    const q = (questId: string, over: Record<string, unknown> = {}) => ({ questId, state: QuestState.ACTIVE, kind: QuestKind.MAIN, titleKey: `loc.quest.${questId}.name`, tracked: true, trackOrder: 1, ...over });
+    const store = withSelf({ quests: [q("q1"), q("q2", { kind: QuestKind.SIDE, trackOrder: 2 })] });
+    const first = store.get().self?.quests;
+    expect(first?.map((x) => x.questId)).toEqual(["q1", "q2"]);
+    const update = create(QuestTrackerUpdateSchema, { upserts: [q("q2", { state: QuestState.COMPLETABLE, kind: QuestKind.SIDE, trackOrder: 2 }), q("q3", { trackOrder: 3 })], removedQuestIds: ["q1"] });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "questTrackerUpdate", value: update } })] }), 10);
+    const next = store.get().self?.quests;
+    expect(next?.map((x) => [x.questId, x.state])).toEqual([["q2", QuestState.COMPLETABLE], ["q3", QuestState.ACTIVE]]);
+    expect(first?.map((x) => x.questId)).toEqual(["q1", "q2"]);
+  });
+
 
   it("快照没有修为时为空", () => {
     expect(withSelf({}).get().self?.cultivation).toBeNull();

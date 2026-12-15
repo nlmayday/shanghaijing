@@ -30,6 +30,7 @@ export interface PanelFlags {
   readonly bag: boolean;
   readonly character: boolean;
   readonly realm: boolean;
+  readonly quest: boolean;
 }
 
 export function shortcutRows(flags: PanelFlags): readonly ShortcutRow[] {
@@ -46,6 +47,7 @@ export function shortcutRows(flags: PanelFlags): readonly ShortcutRow[] {
       comingSoon: !flags.character,
     },
     { id: "realm", keys: panelKeys.realm, comingSoon: !flags.realm },
+    { id: "quest", keys: panelKeys.quest, comingSoon: !flags.quest },
     { id: "cycle_target", keys: combat.cycleKeys },
     { id: "cancel_target", keys: combat.cancelKeys },
   ];
