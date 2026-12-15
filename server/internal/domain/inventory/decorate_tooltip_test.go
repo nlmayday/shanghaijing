@@ -117,6 +117,36 @@ func TestDecorateTooltipUseEffect(t *testing.T) {
 	}
 }
 
+// 适用门派取装备模板 allowed_classes 原值：门派武器列出一个门派，通用部位为空（不限门派）；查不到模板为空。
+func TestDecorateAllowedClasses(t *testing.T) {
+	v := &pb.AssetViewSync{Items: []*pb.ItemInstanceView{
+		{InstanceId: "1", TemplateId: "eq_lq_wpn_qm"},
+		{InstanceId: "2", TemplateId: "eq_lq_robe"},
+		{InstanceId: "3", TemplateId: "nope"},
+	}}
+	c := formalCatalog(t)
+	c.Decorate(v)
+	it := v.GetItems()
+	if got := it[0].GetAllowedClassIds(); len(got) != 1 || got[0] != "qmj" {
+		t.Errorf("eq_lq_wpn_qm allowed classes %v, want [qmj]", got)
+	}
+	if got := it[1].GetAllowedClassIds(); len(got) != 0 {
+		t.Errorf("eq_lq_robe allowed classes %v, want none (any class)", got)
+	}
+	if got := it[2].GetAllowedClassIds(); len(got) != 0 {
+		t.Errorf("unknown template allowed classes %v, want none", got)
+	}
+	// 每个视图拿到自己的切片，改一个不影响下一次装饰。
+	if len(it[0].AllowedClassIds) > 0 {
+		it[0].AllowedClassIds[0] = "x"
+	}
+	again := &pb.AssetViewSync{Items: []*pb.ItemInstanceView{{InstanceId: "4", TemplateId: "eq_lq_wpn_qm"}}}
+	c.Decorate(again)
+	if got := again.GetItems()[0].GetAllowedClassIds(); len(got) != 1 || got[0] != "qmj" {
+		t.Errorf("allowed classes shared between views: %v", got)
+	}
+}
+
 // use_effect_id 指向不存在的 skill/effects 行时拒绝绑定。
 func TestBindCatalogRejectsUnknownUseEffect(t *testing.T) {
 	src := rowsSource{"item/item_templates": {

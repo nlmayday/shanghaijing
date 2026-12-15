@@ -352,6 +352,8 @@ message ItemInstanceView {
   repeated StoreBlock store_blocks = 28;
   // 图标资源 ID：取模板配置 icon_asset_id 原值，客户端按资源清单加载；模板没有图标时为空。
   string icon_asset_id = 29;
+  // 适用门派：装备模板 allowed_classes 原值（门派 ID，class/classes 行 id）；空列表表示通用、不限门派。
+  repeated string allowed_class_ids = 30;
 }
 
 // 一条“不可存入”（P2-S07c，ISS-228，DEC-2026-165④）。服务端按当前状态给出，客户端不推断

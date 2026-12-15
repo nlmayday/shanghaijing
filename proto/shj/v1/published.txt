@@ -1596,6 +1596,7 @@ F shj.v1.ItemInstanceView 27 item_class optional shj.v1.ItemClass -
 F shj.v1.ItemInstanceView 28 store_blocks repeated shj.v1.StoreBlock -
 F shj.v1.ItemInstanceView 29 icon_asset_id optional string -
 F shj.v1.ItemInstanceView 3 item_level optional uint32 -
+F shj.v1.ItemInstanceView 30 allowed_class_ids repeated string -
 F shj.v1.ItemInstanceView 4 node optional uint32 -
 F shj.v1.ItemInstanceView 5 slot_id optional string -
 F shj.v1.ItemInstanceView 6 quality_id optional string -

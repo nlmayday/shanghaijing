@@ -21,7 +21,9 @@ type Catalog struct {
 	stacks map[string]stackTemplate
 	equips map[string]string // template ID -> display_name_key
 	icons  map[string]string // template ID -> icon_asset_id (item and equipment tables); absent when unset
-	rules  Rules
+	// classes: equipment template ID -> allowed_classes; absent or empty = any class.
+	classes map[string][]string
+	rules   Rules
 }
 
 type stackTemplate struct {
@@ -39,7 +41,8 @@ type stackTemplate struct {
 // skill/effects rows the consumables use. A cooldown_ms_ref that does not
 // resolve, or a use_effect_id with no effects row, is an error.
 func BindCatalog(src bind.Source, r Rules) (Catalog, error) {
-	c := Catalog{stacks: map[string]stackTemplate{}, equips: map[string]string{}, icons: map[string]string{}, rules: r}
+	c := Catalog{stacks: map[string]stackTemplate{}, equips: map[string]string{}, icons: map[string]string{},
+		classes: map[string][]string{}, rules: r}
 	res := bind.Resolver{Src: src}
 	effects := bindUseEffects(src)
 	for _, row := range src.ActiveRows(TemplatesTable) {
@@ -56,6 +59,7 @@ func BindCatalog(src bind.Source, r Rules) (Catalog, error) {
 		key, _ := row["display_name_key"].(string)
 		c.equips[id] = key
 		c.addIcon(id, row)
+		c.classes[id] = allowedClasses(row)
 	}
 	return c, nil
 }
@@ -104,6 +108,18 @@ func (c Catalog) decorateStack(s *pb.StackView, t stackTemplate, known bool) {
 	}
 }
 
+// allowedClasses reads an equipment template's allowed_classes.
+func allowedClasses(row map[string]any) []string {
+	list, _ := row["allowed_classes"].([]any)
+	var out []string
+	for _, v := range list {
+		if s, ok := v.(string); ok && s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 func (c Catalog) addIcon(id string, row map[string]any) {
 	if icon, _ := row["icon_asset_id"].(string); icon != "" {
 		c.icons[id] = icon
@@ -134,6 +150,7 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 			unknown[it.GetTemplateId()] = true
 		}
 		it.IconAssetId = c.icons[it.GetTemplateId()]
+		it.AllowedClassIds = slices.Clone(c.classes[it.GetTemplateId()])
 		it.StoreBlocks = storeBlocks(it.GetLocation(), it.GetBinding(), false)
 	}
 	for _, cv := range v.GetContainers() {
