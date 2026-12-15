@@ -20,6 +20,7 @@ import {
   type NetLevel,
 } from "../app/panels/hud/hud-types";
 import { recallViewOf } from "./recall-view";
+import hudConfig from "../app/panels/hud/hud-config.json";
 import { EMPTY_SKILL_BAR } from "../app/panels/hud/skill-types";
 import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
@@ -249,7 +250,7 @@ export function mapShapeOf(bake: BakedMap, showDevOnly: boolean): HudMapShape {
       : { kind: "polygon", points: shape.pointsMm.map(([x, y]) => [x / MM_PER_M, y / MM_PER_M] as const) },
   );
   const spawnAreas: HudSpawnArea[] = bake.spawnCircles.flatMap(({ shape, devOnly }) =>
-    shape.kind === "circle" && (showDevOnly || !devOnly) ? [{ x: shape.xMm / MM_PER_M, y: shape.yMm / MM_PER_M, r: shape.radiusMm / MM_PER_M }] : [],
+    shape.kind === "circle" && (showDevOnly || !devOnly) && shape.radiusMm / MM_PER_M >= hudConfig.minimapMinSpawnRadiusM ? [{ x: shape.xMm / MM_PER_M, y: shape.yMm / MM_PER_M, r: shape.radiusMm / MM_PER_M }] : [],
   );
   return { widthM: bake.widthMm / MM_PER_M, heightM: bake.heightMm / MM_PER_M, safeZones: zones, spawnAreas, ground: groundOf(bake.ground), blockers: blockersOf(bake.blockers) };
 }

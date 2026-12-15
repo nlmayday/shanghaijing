@@ -411,6 +411,15 @@ describe("mapShapeOf", () => {
     ]);
   });
 
+  // ISS-305④（9b71df24）起普通带是一个个半径 1 米的固定刷怪点，画在小地图上只是一片散点，看不出区域：
+  // 半径小于配置下限的刷怪圆不画（练功点半径 3 米照画）。
+  it("半径小于下限的刷怪点不画成区域", () => {
+    const raw = readSampleJson("expected.bake.json") as { spawn_circles: Record<string, unknown>[] };
+    const first = raw.spawn_circles[0] ?? {};
+    const bake = parseBakedMap({ ...raw, spawn_circles: [{ ...first, id: "sp_a_01", x_mm: 5000, y_mm: 5000, radius_mm: 1000 }, { ...first, id: "pool_train", x_mm: 3000, y_mm: 4000, radius_mm: 3000 }] });
+    expect(mapShapeOf(bake, false).spawnAreas).toEqual([{ x: 3, y: 4, r: 3 }]);
+  });
+
   it("地形底图取烘焙产物的地表材质层（默认材质、区域、路线，毫米换成米），不新增协议", () => {
     const bake = parseBakedMap(readSampleJson("expected.bake.json"));
     const ground = {
