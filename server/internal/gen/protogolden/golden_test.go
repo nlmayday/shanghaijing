@@ -51,6 +51,11 @@ var accountMessages = []proto.Message{
 	&pb.CreateCharacterRequest{}, &pb.CreateCharacterResponse{},
 	&pb.SelectCharacterRequest{}, &pb.SelectCharacterResponse{},
 	&pb.ConfirmTakeoverRequest{}, &pb.ConfirmTakeoverResponse{},
+	&pb.ListCharacterLifecyclesRequest{}, &pb.ListCharacterLifecyclesResponse{},
+	&pb.GetCharacterDeleteViewRequest{}, &pb.GetCharacterDeleteViewResponse{},
+	&pb.ReverifyIdentityRequest{}, &pb.ReverifyIdentityResponse{},
+	&pb.DeleteCharacterRequest{}, &pb.DeleteCharacterResponse{},
+	&pb.RestoreCharacterRequest{}, &pb.RestoreCharacterResponse{},
 	&pb.ErrorReply{},
 }
 
@@ -94,6 +99,8 @@ func TestCoverageEnumValues(t *testing.T) {
 	}
 	for _, ed := range []protoreflect.EnumDescriptor{
 		pb.ErrorCode(0).Descriptor(), pb.LoginOutcome(0).Descriptor(), pb.RealNameCheck(0).Descriptor(),
+		pb.CharacterLifecycleState(0).Descriptor(), pb.RestoreBlockReason(0).Descriptor(),
+		pb.DeleteBlockReason(0).Descriptor(), pb.DeleteNotice(0).Descriptor(), pb.ReverifyPurpose(0).Descriptor(),
 	} {
 		for i := 0; i < ed.Values().Len(); i++ {
 			v := ed.Values().Get(i)
@@ -109,11 +116,11 @@ func collectEnums(m protoreflect.Message, seen map[protoreflect.FullName]map[pro
 	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 		switch {
 		case fd.Kind() == protoreflect.EnumKind && !fd.IsList():
-			n := fd.Enum().FullName()
-			if seen[n] == nil {
-				seen[n] = map[protoreflect.EnumNumber]bool{}
+			markEnum(seen, fd.Enum().FullName(), v.Enum())
+		case fd.Kind() == protoreflect.EnumKind && fd.IsList():
+			for i := 0; i < v.List().Len(); i++ {
+				markEnum(seen, fd.Enum().FullName(), v.List().Get(i).Enum())
 			}
-			seen[n][v.Enum()] = true
 		case fd.Kind() == protoreflect.MessageKind && fd.IsList():
 			for i := 0; i < v.List().Len(); i++ {
 				collectEnums(v.List().Get(i).Message(), seen)
@@ -197,4 +204,11 @@ func TestGoldenShape(t *testing.T) {
 	if got := len(doc.Enums["shj.v1.ErrorCode"]); got != pb.ErrorCode(0).Descriptor().Values().Len() {
 		t.Errorf("enums.shj.v1.ErrorCode has %d values, want all", got)
 	}
+}
+
+func markEnum(seen map[protoreflect.FullName]map[protoreflect.EnumNumber]bool, n protoreflect.FullName, v protoreflect.EnumNumber) {
+	if seen[n] == nil {
+		seen[n] = map[protoreflect.EnumNumber]bool{}
+	}
+	seen[n][v] = true
 }

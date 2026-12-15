@@ -314,7 +314,8 @@ enum ReverifyPurpose {
 // （与登录同一套限流，DEC-2026-106②）、CHARACTER_NOT_FOUND、AUTH_SESSION_*。
 // 口令只出现在本请求体里一次，服务端不记录、不回显（NFR-SEC-002）。
 message ReverifyIdentityRequest {
-  // 请求 ID：同一 request_id 重复提交返回第一次的令牌。
+  // 请求 ID。明文令牌不落盘，同一 request_id 重复提交会重新校验口令并签发新令牌，
+  // 不返回第一次的令牌（总指挥 2026-12-15 认可）。
   string request_id = 1;
   string password = 2;
   ReverifyPurpose purpose = 3;

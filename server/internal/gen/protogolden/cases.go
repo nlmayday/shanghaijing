@@ -39,6 +39,7 @@ func Cases() []Case {
 	out = append(out, createCases()...)
 	out = append(out, selectCases()...)
 	out = append(out, takeoverCases()...)
+	out = append(out, lifecycleCases()...)
 	out = append(out, errorReplyCases()...)
 	return out
 }

@@ -1060,6 +1060,185 @@
       }
     },
     {
+      "name": "ListCharacterLifecyclesRequest/empty",
+      "type": "shj.v1.ListCharacterLifecyclesRequest",
+      "json": {}
+    },
+    {
+      "name": "ListCharacterLifecyclesResponse/empty",
+      "type": "shj.v1.ListCharacterLifecyclesResponse",
+      "json": {}
+    },
+    {
+      "name": "ListCharacterLifecyclesResponse/full",
+      "type": "shj.v1.ListCharacterLifecyclesResponse",
+      "json": {
+        "lifecycles": [
+          {
+            "characterId": "chr-0002",
+            "state": "CHARACTER_LIFECYCLE_STATE_ACTIVE"
+          },
+          {
+            "characterId": "chr-0001",
+            "state": "CHARACTER_LIFECYCLE_STATE_PENDING_DELETE",
+            "purgeAtUnixMs": "1765004800000",
+            "restoreBlock": "RESTORE_BLOCK_REASON_NO_SLOT",
+            "deletedAtUnixMs": "1764400000000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GetCharacterDeleteViewRequest/empty",
+      "type": "shj.v1.GetCharacterDeleteViewRequest",
+      "json": {}
+    },
+    {
+      "name": "GetCharacterDeleteViewRequest/full",
+      "type": "shj.v1.GetCharacterDeleteViewRequest",
+      "json": {
+        "characterId": "chr-0001"
+      }
+    },
+    {
+      "name": "GetCharacterDeleteViewResponse/empty",
+      "type": "shj.v1.GetCharacterDeleteViewResponse",
+      "json": {}
+    },
+    {
+      "name": "GetCharacterDeleteViewResponse/full",
+      "type": "shj.v1.GetCharacterDeleteViewResponse",
+      "json": {
+        "view": {
+          "characterId": "chr-0001",
+          "name": "云游 子",
+          "recycleDays": 7,
+          "blocks": [
+            "DELETE_BLOCK_REASON_SECT_LEADER",
+            "DELETE_BLOCK_REASON_BOUNTY",
+            "DELETE_BLOCK_REASON_VEIN_ROSTER",
+            "DELETE_BLOCK_REASON_ONLINE",
+            "DELETE_BLOCK_REASON_QUOTA"
+          ],
+          "quota": {
+            "used": 3,
+            "limit": 3,
+            "windowDays": 30,
+            "nextAvailableAtUnixMs": "1765004800000"
+          },
+          "notices": [
+            "DELETE_NOTICE_MARKET_ESCROW",
+            "DELETE_NOTICE_DIVIDEND"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GetCharacterDeleteViewResponse/empty-view",
+      "type": "shj.v1.GetCharacterDeleteViewResponse",
+      "json": {
+        "view": {}
+      }
+    },
+    {
+      "name": "ReverifyIdentityRequest/empty",
+      "type": "shj.v1.ReverifyIdentityRequest",
+      "json": {}
+    },
+    {
+      "name": "ReverifyIdentityRequest/full",
+      "type": "shj.v1.ReverifyIdentityRequest",
+      "json": {
+        "requestId": "req-0001",
+        "password": "口令 示例",
+        "purpose": "REVERIFY_PURPOSE_DELETE_CHARACTER",
+        "characterId": "chr-0001",
+        "deviceId": "dev-0001"
+      }
+    },
+    {
+      "name": "ReverifyIdentityResponse/empty",
+      "type": "shj.v1.ReverifyIdentityResponse",
+      "json": {}
+    },
+    {
+      "name": "ReverifyIdentityResponse/full",
+      "type": "shj.v1.ReverifyIdentityResponse",
+      "json": {
+        "reverifyToken": "再验 令牌",
+        "expiresAtUnixMs": "1764400000000"
+      }
+    },
+    {
+      "name": "DeleteCharacterRequest/empty",
+      "type": "shj.v1.DeleteCharacterRequest",
+      "json": {}
+    },
+    {
+      "name": "DeleteCharacterRequest/full",
+      "type": "shj.v1.DeleteCharacterRequest",
+      "json": {
+        "requestId": "req-0001",
+        "characterId": "chr-0001",
+        "confirmName": "云游 子",
+        "reverifyToken": "再验 令牌"
+      }
+    },
+    {
+      "name": "DeleteCharacterResponse/empty",
+      "type": "shj.v1.DeleteCharacterResponse",
+      "json": {}
+    },
+    {
+      "name": "DeleteCharacterResponse/full",
+      "type": "shj.v1.DeleteCharacterResponse",
+      "json": {
+        "lifecycle": {
+          "characterId": "chr-0001",
+          "state": "CHARACTER_LIFECYCLE_STATE_PENDING_DELETE",
+          "purgeAtUnixMs": "1765004800000",
+          "restoreBlock": "RESTORE_BLOCK_REASON_NO_SLOT",
+          "deletedAtUnixMs": "1764400000000"
+        }
+      }
+    },
+    {
+      "name": "RestoreCharacterRequest/empty",
+      "type": "shj.v1.RestoreCharacterRequest",
+      "json": {}
+    },
+    {
+      "name": "RestoreCharacterRequest/full",
+      "type": "shj.v1.RestoreCharacterRequest",
+      "json": {
+        "requestId": "req-0001",
+        "characterId": "chr-0001"
+      }
+    },
+    {
+      "name": "RestoreCharacterResponse/empty",
+      "type": "shj.v1.RestoreCharacterResponse",
+      "json": {}
+    },
+    {
+      "name": "RestoreCharacterResponse/full",
+      "type": "shj.v1.RestoreCharacterResponse",
+      "json": {
+        "lifecycle": {
+          "characterId": "chr-0001",
+          "state": "CHARACTER_LIFECYCLE_STATE_ACTIVE"
+        },
+        "character": {
+          "characterId": "chr-0001",
+          "name": "云游 子",
+          "classId": "sword",
+          "realmNode": 4294967295,
+          "lastMapId": "w01",
+          "lastLoginUnixMs": "1764400000000"
+        }
+      }
+    },
+    {
       "name": "ErrorReply/empty",
       "type": "shj.v1.ErrorReply",
       "json": {},
