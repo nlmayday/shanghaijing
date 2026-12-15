@@ -378,6 +378,16 @@
     - [x] 发 `quest.instance.accepted`、`quest.objective.progressed`、`quest.instance.completed`、`quest.instance.abandoned`
   - 完成标准：测试通过；每个命令的四类测试齐全
   - 合入说明（2026-12-15，9bf3f9e3）：迁移 00040 `quest_instances`、00041 `quest_objective_progress` 与 `quest_progress_events`（按 P2-B16 留的号），与草案的差别见 `persist/README.md`§8.10.12–§8.10.13。分工：`persist/questdb` 只读写；`domain/quest` 放状态机、配置绑定（接取时固化版本与目标过滤条件）、三个命令（QUEST_ACCEPT、QUEST_ABANDON、DIALOGUE_CHOOSE，各有成功、重复 request_id、并发、提交失败四类连库测试）、进度计数 `Apply`/`KillProgress` 与世界读的 `Book`（任务日志、NPC 可接/可交任务、记一次世界事件）。HIDDEN、TRIGGERABLE、AVAILABLE 由前置图推出、不落行；本阶段没有触发条件配置，前置全完成即 AVAILABLE。目标并行推进（`order` 只管显示）；全部完成转 COMPLETABLE。新错误码 `QUEST_ABANDON_NOT_ALLOWED`（2205，只限 MAIN）；接取须经配置的 `accept_npc_id`。协议按 ISS-309 裁决加 `DialogueView`、`DialogueLine`、`DialogueOption`、`QuestObjective.dialogue`、`NpcServiceMenu.quests`、`NpcQuestEntry`；配置 schema 加 `accept_npc_id`、`submit_npc_id`、`accept_dialogue_id`、`objectives.dialogue_id`。事件来源：击杀在结算事务内（`asset/loot` 击杀钩子改为返回事件；“无奖励”= 无灵石、无修为、无掉落，召唤物暂不存在）；收集在拾取事务内（`asset/loot` 新增拾取钩子）；对话选择是命令；发现地标在界碑激活后由世界在循环外记一次，接取时也按 `landmark_discoveries` 补计。交互、机制、进入区域目前没有世界事件源（`port.Quests.RecordQuestEvent` 已备好，接入归 A 线）。世界：进世界前读日志（读不到拒绝进入），任务命令、相关击杀与拾取提交后循环外重读，按版本只推变化的 `QuestTrackerUpdate`；`SelfState.quests` 与 NPC 菜单任务来自日志。本任务不含提交与发奖（自动交付也归 P2-B14）、MIGRATION_REQUIRED 处理、周常重置（P3）、每类任务同时进行上限与追踪数上限（配置里没有对应键）、导航点
+  - 总指挥裁决（2026-12-15，B13 汇报的 8 条假设）：①目标并行推进，`order` 只管显示；②前置全部完成即 AVAILABLE，本阶段无触发配置、跳过 TRIGGERABLE；③只有 MAIN 不可放弃；④击败计数按个人判：只有对这次击杀有奖励资格的玩家计数（归属者，以后组队按规则分享的人），全员无奖励的怪（召唤物、GM 刷的怪、回位中的怪）对谁都不计——现实现按 `Attribution.Eligible` 逐人计、`Rewardless` 时全不计，与裁决一致；⑤CHOICE 选项须在该目标对白链（最多 4 屏）上；⑥接取须经配置的 `accept_npc_id`（与 ISS-309 一致）；⑦追踪上限与每类并行上限按 `02_requirements/14`§3 补，见 P2-B13b；⑧发现地标以界碑激活的 request_id 为根事件，接取时补计。MQ203 同挂苏蘅与乌伯，由 P2-B15 照 `03_content/24`§4 定接取与交付 NPC，§4 也定不了再报总指挥。NPC 与任务的对应表在 24§4（非 §3）。测试先行记录：rules.go 与持久层约束测试为先实现后补测试，其余先红后绿。
+
+- [ ] **P2-B13b 任务接取上限与追踪置顶上限**（S；依赖 P2-B13；总指挥 2026-12-15 裁决⑦）
+  - 依据：`02_requirements/14`§3 的“同时追踪”一栏与表下说明（各类型可同时接取的上限；HUD 置顶追踪上限 8 条，超出的照常累计进度、只是不在 HUD 显示；地图导航目标最多 3 条）
+  - 测试先行：
+    - [ ] 各类型同时进行的任务数达到上限时再接取被拒（错误码），放弃或完成后可再接；上限从配置读
+    - [ ] 进行中的任务超过置顶上限时，只有前 8 条标为置顶追踪，其余进度照常累计
+  - 实现：
+    - [ ] 配置：任务类型的同时接取上限、HUD 置顶上限、地图导航上限（值取 14§3，不写死）
+    - [ ] `domain/quest` 接取校验与追踪标记
 
 - [ ] **P2-B14 奖励资格、发放与奖励暂存**（M；依赖 P2-B13、P2-B09）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
