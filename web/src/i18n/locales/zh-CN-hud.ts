@@ -253,6 +253,7 @@ export const zhCNHud = {
   "loc.ui.hud.system.gallery_title": "HUD 系统按钮",
   "loc.ui.hud.chat.label": "聊天",
   "loc.ui.hud.chat.tab.all": "综合",
+  "loc.ui.hud.chat.tab.combat": "战斗",
   "loc.ui.hud.chat.tab.nearby": "附近",
   "loc.ui.hud.chat.tab.system": "系统",
   "loc.ui.hud.chat.collapse": "收起聊天框",

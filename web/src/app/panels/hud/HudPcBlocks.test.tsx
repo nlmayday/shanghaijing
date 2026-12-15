@@ -31,10 +31,14 @@ function hoverTip(el: HTMLElement): string {
 }
 
 describe("聊天框", () => {
-  it("综合页显示全部消息，系统页只显示系统消息，附近页显示空状态", () => {
+  // 总指挥 2026-12-14：伤害与击杀只进“战斗”页签，综合页保留拾取、系统、交易等消息，不被战斗刷屏。
+  it("综合页不显示战斗消息；战斗页只显示战斗消息；系统页只显示系统消息，附近页显示空状态", () => {
     render(<ChatBox phase="ready" messages={MESSAGES} />);
     const list = (): HTMLElement => screen.getByTestId("hud-chat-list");
-    expect(within(list()).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(1);
+    expect(list().textContent).toContain(th("loc.ui.hud.chat.msg.cultivation", { amount: 30 }));
+    fireEvent.click(screen.getByRole("tab", { name: th("loc.ui.hud.chat.tab.combat") }));
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(2);
     fireEvent.click(screen.getByRole("tab", { name: th("loc.ui.hud.chat.tab.system") }));
     expect(within(list()).getAllByRole("listitem")).toHaveLength(1);
     expect(list().textContent).toContain(th("loc.ui.hud.chat.msg.cultivation", { amount: 30 }));
@@ -64,7 +68,7 @@ describe("聊天框", () => {
     fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.chat.collapse") }));
     expect(screen.queryByTestId("hud-chat-list")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.chat.expand") }));
     expect(screen.getByTestId("hud-chat-list")).toBeTruthy();
   });

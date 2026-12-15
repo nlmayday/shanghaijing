@@ -8,7 +8,7 @@ import type { HudChatMessage } from "./chat-types";
 import type { HudPhase } from "./hud-types";
 import "./chat.css";
 
-type ChatTab = "all" | "nearby" | "system";
+type ChatTab = "all" | "combat" | "nearby" | "system";
 
 export interface ChatBoxProps {
   readonly phase: HudPhase;
@@ -21,11 +21,12 @@ export interface ChatBoxProps {
   readonly initialTab?: ChatTab;
 }
 
-const TABS: readonly ChatTab[] = ["all", "nearby", "system"];
+const TABS: readonly ChatTab[] = ["all", "combat", "nearby", "system"];
 
 function shownOf(tab: ChatTab, messages: readonly HudChatMessage[], max: number): readonly HudChatMessage[] {
   if (tab === "nearby") return [];
-  const list = tab === "system" ? messages.filter((m) => m.channel === "system") : messages;
+  // 综合页不收战斗消息（总指挥 2026-12-14：伤害刷屏会把拾取、系统消息挤掉），战斗消息只在战斗页。
+  const list = tab === "all" ? messages.filter((m) => m.channel !== "combat") : messages.filter((m) => m.channel === tab);
   return list.slice(-max);
 }
 
