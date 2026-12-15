@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { parseLicenses } from "./licenses.ts";
 import { type Manifest, buildAssets } from "./manifest.ts";
 import { collectRegistry, loadExtras } from "./registry.ts";
@@ -68,7 +68,18 @@ async function buildOnce(withFlare: boolean): Promise<Built> {
   return { manifest: result.manifest, errors: result.errors, out };
 }
 
+/**
+ * The shared builds run in a hook with their own budget, so the per-test 30 s
+ * limit covers only the assertions. Before this, the first test paid for the
+ * whole build and timed out under heavy machine load (31 s at load ~150).
+ */
+const BUILD_BUDGET_MS = 180_000;
+
 describe("P1-D14 resource manifest increment", () => {
+  beforeAll(async () => {
+    await Promise.all([build(true), build(false)]);
+  }, BUILD_BUDGET_MS);
+
   it("lists every icon, sprite and HUD resource of the phase", async () => {
     const { manifest, errors } = await build();
     expect(errors).toEqual([]);
