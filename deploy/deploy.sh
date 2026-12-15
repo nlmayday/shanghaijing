@@ -8,6 +8,7 @@
 # SHJ_STACK（第几套并行栈，默认 0，每套端口整体偏移 100，见 deploy/PORTS.md）；
 # SHJ_DEPLOY_GOARCH（开发机架构，默认 arm64）；SHJ_DEPLOY_EXTRA_ORIGINS（玩家站点的其他 Origin，逗号分隔，
 # 例如开发机的主机名或 https 入口）。
+# 部署参数文件 deploy/deploy.conf（进 git）：SHJ_MIGRATE_WAIT_S（迁移等待上限，秒），同名环境变量优先。
 # TLS（DEC-2026-138）：内网 CA 与服务器证书在开发机上生成（SHJ_TLS_DIR_REMOTE，默认开发机用户目录下的
 # .shj-tls，在部署目录之外）；CA 私钥与证书私钥不离开开发机，nginx 只挂服务器证书目录。
 # 口令与密钥在本机生成一次，存在不进仓库的 deploy/.db-password、.redis-password、.gm-key、
@@ -32,6 +33,11 @@ tls_dir_name="${SHJ_TLS_DIR_REMOTE:-.shj-tls}"
 remote_path_prefix="${SHJ_REMOTE_PATH_PREFIX:-/opt/homebrew/bin:/usr/local/bin}"
 extra_origins="${SHJ_DEPLOY_EXTRA_ORIGINS:-}"
 
+# 部署参数文件（deploy/deploy.conf，进 git）：只取已知键，同名环境变量优先。
+conf="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/deploy.conf"
+conf_get() { sed -n "s/^$1=\\([0-9A-Za-z._-]*\\)\$/\\1/p" "${conf}" 2>/dev/null | tail -1; }
+migrate_wait_s="${SHJ_MIGRATE_WAIT_S:-$(conf_get SHJ_MIGRATE_WAIT_S)}"
+
 if [[ -z "${host}" ]]; then
   echo "[deploy] 没有设置 SHJ_DEV_HOST（开发机地址，写在 .env）" >&2
   exit 2
@@ -46,6 +52,7 @@ require_plain SHJ_STACK "${stack}" '^[0-9]$'
 require_plain SHJ_DEPLOY_GOARCH "${goarch}" '^(arm64|amd64)$'
 require_plain SHJ_TLS_DIR_REMOTE "${tls_dir_name}" '^[A-Za-z0-9._][A-Za-z0-9._/-]*$'
 require_plain SHJ_REMOTE_PATH_PREFIX "${remote_path_prefix}" '^[A-Za-z0-9._/:-]+$'
+require_plain SHJ_MIGRATE_WAIT_S "${migrate_wait_s}" '^[1-9][0-9]*$'
 if [[ -n "${extra_origins}" ]]; then
   require_plain SHJ_DEPLOY_EXTRA_ORIGINS "${extra_origins}" '^[A-Za-z0-9.:/,_-]+$'
 fi
@@ -241,9 +248,11 @@ if ((!stores_ready)); then
 fi
 
 # ---- step migrate：用新镜像执行迁移；失败时不切换版本（正在运行的旧容器不动）。
-echo "[deploy] 构建游戏服镜像并执行迁移"
+# 迁移容器后台运行并按状态轮询（deploy/migrate_wait.sh），不用 compose run 的附着流：colima 下附着流
+# 曾在容器退出后一直不返回。超时、退出码非 0、取不到退出码都按失败；等待上限见 deploy/deploy.conf。
+echo "[deploy] 构建游戏服镜像并执行迁移（等待上限 ${migrate_wait_s} 秒）"
 "${SSH[@]}" -n -- "${host}" "${remote_env} && docker compose build gameserver 2>&1 | tail -3"
-if ! "${SSH[@]}" -n -- "${host}" "${remote_env} && docker compose run --rm --no-deps gameserver migrate"; then
+if ! "${SSH[@]}" -- "${host}" "${remote_env} && SHJ_MIGRATE_WAIT_S=${migrate_wait_s} bash -s ${project}" <"${root}/deploy/migrate_wait.sh"; then
   echo "[deploy] 迁移失败，未切换版本（旧版本照常运行）；用 make logs 查看" >&2
   exit 1
 fi

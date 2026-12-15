@@ -40,8 +40,22 @@ if [[ "${steps}" == "build sync tls stores migrate up smoke " ]]; then
 else
   bad "部署步骤顺序是「${steps}」，应为「build sync tls stores migrate up smoke 」"
 fi
-# 迁移失败必须在切换前退出：deploy.sh 里迁移命令失败时 exit，且出现在 up 之前。
-mig_line="$(grep -n 'run --rm .*gameserver migrate' "${root}/deploy/deploy.sh" | head -1 | cut -d: -f1 || true)"
+# 迁移失败必须在切换前退出：deploy.sh 经 migrate_wait.sh 执行迁移，失败时 exit，且出现在 up 之前。
+# 迁移不能再用附着方式（compose run --rm … migrate）：colima 下附着流会在容器退出后卡住（2026-12-15）。
+if grep -q 'run --rm .*gameserver migrate' "${root}/deploy/deploy.sh"; then
+  bad "deploy.sh 仍用附着方式跑迁移（compose run --rm … migrate），应走 migrate_wait.sh"
+else
+  pass "deploy.sh 不用附着方式跑迁移"
+fi
+# 等待上限来自 deploy/deploy.conf，不写死在脚本里。
+if grep -Eq '^SHJ_MIGRATE_WAIT_S=[1-9][0-9]*$' "${root}/deploy/deploy.conf" 2>/dev/null &&
+   grep -q 'deploy.conf' "${root}/deploy/deploy.sh" && ! grep -Eq 'SHJ_MIGRATE_WAIT_S:-[0-9]' "${root}/deploy/deploy.sh" "${root}/deploy/migrate_wait.sh"; then
+  pass "迁移等待上限来自 deploy/deploy.conf"
+else
+  bad "迁移等待上限没有放进 deploy/deploy.conf（或脚本里写了默认秒数）"
+fi
+if "${root}/deploy/migrate_wait_test.sh" >/dev/null 2>&1; then pass "migrate_wait.sh 行为测试通过"; else bad "migrate_wait.sh 行为测试失败（单独运行 deploy/migrate_wait_test.sh 查看）"; fi
+mig_line="$(grep -n 'migrate_wait.sh' "${root}/deploy/deploy.sh" | grep -v '^[0-9]*:#' | head -1 | cut -d: -f1 || true)"
 up_line="$(grep -n 'compose .*up -d --build' "${root}/deploy/deploy.sh" | tail -1 | cut -d: -f1 || true)"
 if [[ -n "${mig_line}" && -n "${up_line}" ]] && (( mig_line < up_line )) &&
    sed -n "${mig_line},$((mig_line + 3))p" "${root}/deploy/deploy.sh" | grep -q 'exit 1'; then
