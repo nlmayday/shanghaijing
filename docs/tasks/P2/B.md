@@ -295,6 +295,14 @@
     - 回购上限：按 DEC-2026-155 先进先出挤掉最早条目（`EXPIRED_SALVAGED`/`EVICTED`，实例销毁）；“先提示”由 `ShopSellPreview.evict_count` 与 `ShopView.buyback.near_full` 给客户端，结果带 `buyback_evicted`。
     - `SHOP_BUYBACK`：冲正出售分录、原实例回到背包最低空位；拒绝 `SHOP_BUYBACK_EXPIRED`、`SHOP_PRICE_CHANGED`、`BAG_FULL`、`WALLET_INSUFFICIENT`，拒绝时条目保持有效。
     - 到期：`shop.Expirer` 按 ASSET-TX-V1 清理节奏逐条单事务关闭（`EXPIRED_SALVAGED`/`EXPIRED`）再销毁，装配在 `cmd/shj-gameserver`。`ShopView.buyback`、`buyback_items` 由 Viewer 填，带每条的 `buyable`/`block_error_code`；`Viewer.SellPreview` 已备好，`ShopSellPreviewRequest` 的世界侧接线待 A 线。
+  - B11b 合入说明（153077b0，按 ISS-306 总指挥 2026-12-14 裁决与追加项修改；上一条里出售分录来源、挤掉回购的确认方式以本条为准）：
+    - 迁移 00037 `wallet_entries_vendor_sale`：出售所得记来源 `VENDOR_SALE`，分录带被卖实例原来的来源分类（`origin_source_class`）；回购冲正沿用二者。草案 00037–00044 顺延为 00038–00045（`persist/README.md`§8.2、§8.8）。
+    - 协议（只增）：`ShopSell.acknowledged_evict_count = 4`；`AssetCommandResult.costs = 11`、`sell_preview = 12`；`ShopOffer.sell_back_allowed = 23`、`sell_back_price = 24`；`SellBlockReason.PROTECTED = 7`；`ShopSellPreview`、`ShopSellLine`、`SellBlockReason` 移到 `asset.proto`。错误码 `SELL_PROTECTED`（2169，批量出售含受保护件）、`BUYBACK_EVICT_UNCONFIRMED`（2170，实际挤掉条数超过确认数，结果带新预览，换新 request_id 重发）。
+    - 一次出售与出售预览最多 30 件（`inventory_rules`），超出：命令 `INVALID_ARGUMENT`，预览世界回 `INVALID_ARGUMENT`。
+    - 埋点 `npc.store.sale.completed`、`npc.store.buyback.completed` 的 `npc` 为配置 npc_id（世界网关解析，经 `tx.Command.NPC` 带进内核），实体 ID 在 `npc_entity`。
+    - STARTER 来源的出生武器不能出售（`SHOP_NOT_SELLABLE`，预览标不可售）。分解未实现，实现时须拒 STARTER。
+    - `costs`：SHOP_BUY、SHOP_BUYBACK、TELEPORT 成功时填花费（货币行 `name_key` = 币种 `display_name_key`、`ref_id` = `currency_id`、正数），`wallet.Ledger.Grants` 统一构造；SHOP_BUY_UNDO 成功时 `grants` 为退回货币、`costs` 为收回物品。
+    - 换装就地交换（改 P2-B07，见 P2-B07 测试项注与阶段合同变更表）。
   - 完成标准：NS-08、NS-09、TX-009 通过
 
 - [x] **P2-B12 界碑发现与区域传送收费**（S；依赖 P2-B02、P2-S04）
