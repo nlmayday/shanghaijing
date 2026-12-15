@@ -419,6 +419,37 @@ message StackView {
   string cooldown_group = 17;
   // 图标资源 ID：取模板配置 icon_asset_id 原值，客户端按资源清单加载；模板没有图标时为空。
   string icon_asset_id = 18;
+  // 以下为物品提示框用的模板派生字段，全部由服务端按配置填，客户端只显示。
+  // 单格堆叠上限（item_templates.stack_limit_count）；查不到模板为 0。
+  int64 stack_max = 19;
+  // 能否卖给商店，与卖出预览同一口径；不能卖为 false。
+  bool sellable = 20;
+  // 单个卖店价（灵石，整数）；不能卖为 0。
+  int64 sell_price = 21;
+  // 用途说明文案键，约定 loc.item.<template_id>.desc；查不到模板为空。
+  string description_key = 22;
+  // 消耗品的使用效果摘要（item_templates.use_effect_id 指向的 skill/effects 行）；没有使用效果时不填。
+  UseEffectSummary use_effect = 23;
+  // 冷却时长（item_templates.cooldown_ms_ref 解析后的毫秒数）；没有冷却为 0。
+  int64 cooldown_ms = 24;
+}
+
+// 消耗品使用效果的显示摘要，取配置原值，服务端不另算总量，也不做阶差折算（实际效果以服务端结算为准）。
+message UseEffectSummary {
+  // use_effect_id 原值（skill/effects 行 id）。
+  string effect_id = 1;
+  // 摘要文案键，约定 loc.item.effect.<effect_id>.summary。
+  string summary_key = 2;
+  // 回复的资源：hp 为气血，mp 为灵力（由 use_kind 映射）。
+  string resource_id = 3;
+  // 每跳固定回复量（effects.flat_value）；没有为 0。
+  int64 amount_flat = 4;
+  // 每跳按资源最大值的万分比（effects.max_hp_ratio_bps 或 max_mp_ratio_bps 原值）；没有为 0。
+  int32 amount_bps_per_tick = 5;
+  // 持续时长（effects.duration_ms）；瞬发为 0。
+  int64 duration_ms = 6;
+  // 每跳间隔（effects.tick_interval_ms）；没有为 0。
+  int64 tick_ms = 7;
 }
 
 // 一个钱包。

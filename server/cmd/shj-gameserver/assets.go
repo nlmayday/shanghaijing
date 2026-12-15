@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 
@@ -150,7 +151,11 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	}
 	pc := p.assetTx
 	k.backfill = assetinit.NewBackfill(pool, ids, clk, backfillSpec(p.inventory.InitialAssets()))
-	k.decorate = decorator(inventory.BindCatalog(p.snap, p.inventory), logger)
+	catalog, err := inventory.BindCatalog(p.snap, p.inventory)
+	if err != nil {
+		return nil, fmt.Errorf("inventory catalog: %w", err)
+	}
+	k.decorate = decorator(catalog, logger)
 	// ISS-305①: the first view or command of a character in this process
 	// back-fills its containers, then grants the starter weapon.
 	ensurer, err := newStarterEnsurer(k.backfill, kits, k.exec, pool, clk, logger)

@@ -16,6 +16,29 @@ export const zhCNItems = {
   "loc.item.item_return_talisman.name": "归营符",
   "loc.item.item_help_flare.name": "求援烟标",
   "loc.item.item_xinglu_jade.name": "行路玉牌",
+  // 用途说明（StackView.description_key = loc.item.<template_id>.desc）。要点依据：炼器材料 02_requirements/22§1、11§5.2；
+  // 药品与符标 02_requirements/24§3.1；行路玉牌 02_requirements/14§8.1、25§3、15§7。具体数值不写进文案，由服务端字段下发。
+  "loc.item.mat_ref_lq.desc": "炼气境界的炼器材料，用于强化等炼器。青丘怪物掉落，炼气装备分解也可获得。",
+  "loc.item.mat_ref_zj.desc": "筑基境界的炼器材料，用于强化等炼器。黑水怪物掉落，筑基装备分解也可获得。",
+  "loc.item.item_hp_potion_t1.desc": "数息之内逐步恢复气血。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_hp_potion_t2.desc": "数息之内逐步恢复气血。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_hp_potion_t3.desc": "数息之内逐步恢复气血。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_hp_potion_t4.desc": "数息之内逐步恢复气血。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_hp_potion_t5.desc": "数息之内逐步恢复气血。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_mp_potion_t1.desc": "数息之内逐步恢复灵力。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_mp_potion_t2.desc": "数息之内逐步恢复灵力。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_mp_potion_t3.desc": "数息之内逐步恢复灵力。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_mp_potion_t4.desc": "数息之内逐步恢复灵力。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_mp_potion_t5.desc": "数息之内逐步恢复灵力。按境界分为五阶，低阶药散给高境界者服用效力打折。补给商店有售，购买即绑定。",
+  "loc.item.item_return_talisman.desc": "在普通野外引导片刻后返回本区域营地，受攻击、移动或施法会打断。只在本区域生效，区域补给商店有售，购买即绑定。",
+  "loc.item.item_help_flare.desc": "在组队或宗门频道标记你当前的位置一段时间，敌对玩家看不到。只在本区域生效，区域补给商店有售，购买即绑定。",
+  "loc.item.item_xinglu_jade.desc": "主线“山海初行”中取得的临时行路凭证，是该任务的任务标记，不能交易、丢弃或出售。",
+  // 使用效果摘要（UseEffectSummary.summary_key = loc.item.effect.<effect_id>.summary，24§3.1）。数值由客户端从 UseEffectSummary
+  // 原值格式化后填入：{percent} 为 amount_bps_per_tick 换成百分数，{tick} 为 tick_ms 换成秒，{duration} 为 duration_ms 换成秒。
+  // 给出的是模板全额值；阶差折算的通用说明见 loc.item.effect.tier_note（不带数值）。
+  "loc.item.effect.potion_hp_regen.summary": "{duration}秒内每{tick}秒恢复最大气血的{percent}%",
+  "loc.item.effect.potion_mp_regen.summary": "{duration}秒内每{tick}秒恢复最大灵力的{percent}%",
+  "loc.item.effect.tier_note": "低阶丹药对高境界者效果降低",
   // 装备模板名（02_requirements/21§2）。
   "loc.item.eq_lq_wpn_qm.name": "月痕青锋",
   "loc.item.eq_lq_wpn_zy.name": "断尾拳铠",

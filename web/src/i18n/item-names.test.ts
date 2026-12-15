@@ -24,6 +24,18 @@ describe("物品名文案", () => {
     expect(lookupCopy("loc.item.eq_lq_wpn_qm.name")).toBe("月痕青锋");
   });
 
+  it("每个物品模板都有用途说明（StackView.description_key = loc.item.<template_id>.desc）", () => {
+    const ids = [...yaml.matchAll(/^\s+template_id:\s*(\S+)/gmu)].map((m) => m[1] as string);
+    expect(ids.length).toBe(keys.length);
+    expect(ids.map((id) => `loc.item.${id}.desc`).filter((k) => !hasCopy(k))).toEqual([]);
+  });
+
+  it("每个使用效果都有摘要文案（UseEffectSummary.summary_key = loc.item.effect.<effect_id>.summary）", () => {
+    const effects = [...new Set([...yaml.matchAll(/use_effect_id:\s*(\S+)/gu)].map((m) => m[1] as string))];
+    expect(effects.length).toBeGreaterThan(0);
+    expect(effects.map((id) => `loc.item.effect.${id}.summary`).filter((k) => !hasCopy(k))).toEqual([]);
+  });
+
   it("分阶药品名带阶数（总指挥 2026-12-08：写成“一阶……”）", () => {
     expect(lookupCopy("loc.item.item_hp_potion_t1.name")).toBe("一阶归血散");
     expect(lookupCopy("loc.item.item_mp_potion_t5.name")).toBe("五阶回灵散");

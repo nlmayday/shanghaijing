@@ -2246,7 +2246,13 @@ F shj.v1.StackView 15 realm_tier optional int32 -
 F shj.v1.StackView 16 locked optional bool -
 F shj.v1.StackView 17 cooldown_group optional string -
 F shj.v1.StackView 18 icon_asset_id optional string -
+F shj.v1.StackView 19 stack_max optional int64 -
 F shj.v1.StackView 2 template_id optional string -
+F shj.v1.StackView 20 sellable optional bool -
+F shj.v1.StackView 21 sell_price optional int64 -
+F shj.v1.StackView 22 description_key optional string -
+F shj.v1.StackView 23 use_effect optional shj.v1.UseEffectSummary -
+F shj.v1.StackView 24 cooldown_ms optional int64 -
 F shj.v1.StackView 3 name_key optional string -
 F shj.v1.StackView 4 amount optional int64 -
 F shj.v1.StackView 5 binding optional shj.v1.Binding -
@@ -2346,6 +2352,13 @@ F shj.v1.UnlockSkillsRequest 1 target optional shj.v1.GmTarget -
 F shj.v1.UnlockSkillsRequest 2 unlock_all optional bool -
 F shj.v1.UnlockSkillsRequest 3 skill_ids repeated string -
 F shj.v1.UnlockSkillsResponse 1 unlocked_skill_ids repeated string -
+F shj.v1.UseEffectSummary 1 effect_id optional string -
+F shj.v1.UseEffectSummary 2 summary_key optional string -
+F shj.v1.UseEffectSummary 3 resource_id optional string -
+F shj.v1.UseEffectSummary 4 amount_flat optional int64 -
+F shj.v1.UseEffectSummary 5 amount_bps_per_tick optional int32 -
+F shj.v1.UseEffectSummary 6 duration_ms optional int64 -
+F shj.v1.UseEffectSummary 7 tick_ms optional int64 -
 F shj.v1.Vec2 1 x_mm optional int32 -
 F shj.v1.Vec2 2 y_mm optional int32 -
 F shj.v1.WalletView 1 currency_id optional string -
@@ -2858,6 +2871,7 @@ T shj.v1.TutorialStepUpdate world_progress.proto
 T shj.v1.TutorialWorldMarker world_progress.proto
 T shj.v1.UnlockSkillsRequest gm.proto
 T shj.v1.UnlockSkillsResponse gm.proto
+T shj.v1.UseEffectSummary asset.proto
 T shj.v1.Vec2 common_types.proto
 T shj.v1.Verdict gm_calc_types.proto
 T shj.v1.WalletView asset.proto

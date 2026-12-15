@@ -22,7 +22,25 @@ func catalog() inventory.Catalog {
 	r := inventory.Rules{Bag: inventory.Growing{Base: 60, Bonus: 10, FreeMax: 90, Paid: 30, Nodes: []int{5, 9, 13}},
 		Warehouse:   inventory.Growing{Base: 120, Bonus: 20, FreeMax: 180, Paid: 60, Nodes: []int{5, 9, 13}},
 		AccountBase: 40, AccountPaid: 40, QuestBag: 40, EquipSlots: []string{"weapon"}}
-	return inventory.BindCatalog(src, r)
+	c, err := inventory.BindCatalog(src, r)
+	if err != nil {
+		panic(err)
+	}
+	return c
+}
+
+func formalCatalog(t *testing.T) inventory.Catalog {
+	t.Helper()
+	snap := formalSnapshot(t)
+	r, err := inventory.BindRules(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := inventory.BindCatalog(snap, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 // P2-B09：容量来源按容器实际容量拆分（突破已加的格数），下一次扩容是下一个尚未加过的突破节点。
@@ -55,13 +73,8 @@ func TestDecorateCapacityAfterBreakthrough(t *testing.T) {
 
 // 正式配置的分阶药品：三阶归血散的 StackView.realm_tier 为 3（item_templates.realm_tier）。
 func TestDecorateRealmTierFromFormalConfig(t *testing.T) {
-	snap := formalSnapshot(t)
-	r, err := inventory.BindRules(snap)
-	if err != nil {
-		t.Fatal(err)
-	}
 	v := &pb.AssetViewSync{Stacks: []*pb.StackView{{StackId: "1", TemplateId: "item_hp_potion_t3"}}}
-	inventory.BindCatalog(snap, r).Decorate(v)
+	formalCatalog(t).Decorate(v)
 	if got := v.GetStacks()[0].GetRealmTier(); got != 3 {
 		t.Errorf("realm tier %d, want 3", got)
 	}
@@ -95,14 +108,9 @@ func TestDecorateFillsIconAssetID(t *testing.T) {
 
 // 正式配置：药水共用一个图标，图标不能从模板 ID 推出。
 func TestDecorateIconsFromFormalConfig(t *testing.T) {
-	snap := formalSnapshot(t)
-	r, err := inventory.BindRules(snap)
-	if err != nil {
-		t.Fatal(err)
-	}
 	v := &pb.AssetViewSync{Stacks: []*pb.StackView{{StackId: "1", TemplateId: "item_hp_potion_t1"}},
 		Items: []*pb.ItemInstanceView{{InstanceId: "2", TemplateId: "eq_lq_wpn_qm"}}}
-	inventory.BindCatalog(snap, r).Decorate(v)
+	formalCatalog(t).Decorate(v)
 	if got := v.GetStacks()[0].GetIconAssetId(); got != "EQP_SHOPHP01_DEFAULT_ICON_V001" {
 		t.Errorf("potion icon %q", got)
 	}

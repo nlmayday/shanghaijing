@@ -1,6 +1,7 @@
 package inventory
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -24,23 +25,30 @@ type Catalog struct {
 }
 
 type stackTemplate struct {
-	nameKey   string
-	category  pb.StackCategory
-	realmTier int32  // item_templates.realm_tier; 0 when the template has none
-	cooldown  string // item_templates.cooldown_group; "" when the template has none
+	nameKey    string
+	category   pb.StackCategory
+	realmTier  int32  // item_templates.realm_tier; 0 when the template has none
+	cooldown   string // item_templates.cooldown_group; "" when the template has none
+	cooldownMs int64  // item_templates.cooldown_ms_ref resolved; 0 when the template has none
+	stackMax   int64  // item_templates.stack_limit_count
+	sellable   bool   // item_templates.sellable_to_npc
+	use        *useEffect
 }
 
-// BindCatalog reads item/item_templates and item/equipment_templates.
-func BindCatalog(src bind.Source, r Rules) Catalog {
+// BindCatalog reads item/item_templates, item/equipment_templates and the
+// skill/effects rows the consumables use. A cooldown_ms_ref that does not
+// resolve, or a use_effect_id with no effects row, is an error.
+func BindCatalog(src bind.Source, r Rules) (Catalog, error) {
 	c := Catalog{stacks: map[string]stackTemplate{}, equips: map[string]string{}, icons: map[string]string{}, rules: r}
+	res := bind.Resolver{Src: src}
+	effects := bindUseEffects(src)
 	for _, row := range src.ActiveRows(TemplatesTable) {
 		id, _ := row["template_id"].(string)
-		key, _ := row["display_name_key"].(string)
-		cat, _ := row["category"].(string)
-		tier, _ := row["realm_tier"].(int64)
-		group, _ := row["cooldown_group"].(string)
-		c.stacks[id] = stackTemplate{nameKey: key, realmTier: int32(tier), cooldown: group,
-			category: pb.StackCategory(pb.StackCategory_value["STACK_CATEGORY_"+cat])}
+		t, err := stackTemplateOf(res, effects, row)
+		if err != nil {
+			return Catalog{}, fmt.Errorf("inventory catalog: %s: %w", id, err)
+		}
+		c.stacks[id] = t
 		c.addIcon(id, row)
 	}
 	for _, row := range src.ActiveRows(EquipmentTemplatesTable) {
@@ -49,7 +57,51 @@ func BindCatalog(src bind.Source, r Rules) Catalog {
 		c.equips[id] = key
 		c.addIcon(id, row)
 	}
-	return c
+	return c, nil
+}
+
+// stackTemplateOf reads one item_templates row.
+func stackTemplateOf(res bind.Resolver, effects map[string]map[string]any, row map[string]any) (stackTemplate, error) {
+	key, _ := row["display_name_key"].(string)
+	cat, _ := row["category"].(string)
+	tier, _ := row["realm_tier"].(int64)
+	group, _ := row["cooldown_group"].(string)
+	limit, _ := row["stack_limit_count"].(int64)
+	sellable, _ := row["sellable_to_npc"].(bool)
+	t := stackTemplate{nameKey: key, realmTier: int32(tier), cooldown: group, stackMax: limit, sellable: sellable,
+		category: pb.StackCategory(pb.StackCategory_value["STACK_CATEGORY_"+cat])}
+	if ref, _ := row["cooldown_ms_ref"].(string); ref != "" {
+		ms, err := res.Millis(ref)
+		if err != nil {
+			return stackTemplate{}, fmt.Errorf("cooldown_ms_ref: %w", err)
+		}
+		t.cooldownMs = ms
+	}
+	use, err := useEffectOf(effects, row)
+	if err != nil {
+		return stackTemplate{}, err
+	}
+	t.use = use
+	return t, nil
+}
+
+// descriptionKey is the text key of a stack template's description.
+func descriptionKey(templateID string) string { return "loc.item." + templateID + ".desc" }
+
+// decorateStack fills one stack's template-derived fields; t is the zero
+// template when the configuration does not know it.
+func (c Catalog) decorateStack(s *pb.StackView, t stackTemplate, known bool) {
+	s.NameKey, s.Category, s.RealmTier, s.CooldownGroup = t.nameKey, t.category, t.realmTier, t.cooldown
+	s.IconAssetId = c.icons[s.GetTemplateId()]
+	s.StoreBlocks = storeBlocks(s.GetLocation(), s.GetBinding(), t.category == pb.StackCategory_STACK_CATEGORY_QUEST_ITEM)
+	s.StackMax, s.CooldownMs, s.UseEffect = t.stackMax, t.cooldownMs, t.use.view()
+	// Stacks carry no sale price: the shop never pays spirit stone for a
+	// stack (24 §7.2; shop.sellBlock), so the price is 0 even when sellable.
+	s.Sellable, s.SellPrice = t.sellable, 0
+	s.DescriptionKey = ""
+	if known {
+		s.DescriptionKey = descriptionKey(s.GetTemplateId())
+	}
 }
 
 func (c Catalog) addIcon(id string, row map[string]any) {
@@ -73,9 +125,7 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 		if !ok {
 			unknown[s.GetTemplateId()] = true
 		}
-		s.NameKey, s.Category, s.RealmTier, s.CooldownGroup = t.nameKey, t.category, t.realmTier, t.cooldown
-		s.IconAssetId = c.icons[s.GetTemplateId()]
-		s.StoreBlocks = storeBlocks(s.GetLocation(), s.GetBinding(), t.category == pb.StackCategory_STACK_CATEGORY_QUEST_ITEM)
+		c.decorateStack(s, t, ok)
 	}
 	for _, it := range v.GetItems() {
 		if key, ok := c.equips[it.GetTemplateId()]; ok {
