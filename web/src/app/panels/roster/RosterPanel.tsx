@@ -8,6 +8,7 @@ import { ROSTER_SCREEN_ID, RosterScreen } from "./RosterScreen";
 import { DEFAULT_APPEARANCE_PRESET } from "./roster-data";
 import { useRoleLifecycle } from "./use-role-lifecycle";
 import { TAKEOVER_SCREEN_ID, TakeoverDialog } from "./TakeoverDialog";
+import { browserLastCharacterStorage, readLastCharacter, writeLastCharacter } from "./last-character";
 
 export interface RosterPanelProps {
   readonly store: AccountStore;
@@ -74,6 +75,7 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
       if (ok) {
         const outcome = await onEnterWorld(characterId);
         setSelectingId(null);
+        if (outcome.ok) writeLastCharacter(browserLastCharacterStorage(), characterId);
         if (!outcome.ok) setEnterFailure({ characterId, error: { copyKey: outcome.copyKey } });
         return;
       }
@@ -118,6 +120,7 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
       roster={roster}
       selectingId={selectingId}
       enterFailure={enterFailure}
+      preferredId={readLastCharacter(browserLastCharacterStorage())}
       onEnter={(id) => void enter(id)}
       onCreate={openCreate}
       onRetry={() => void store.refreshCharacters()}

@@ -26,6 +26,8 @@ export interface RosterLifecycle {
 }
 
 export interface RosterScreenProps {
+  /** 刚才进入世界的角色（世界页刷新后回选角时默认选中它）；不在列表里就照旧选最近登录的。 */
+  readonly preferredId?: string | null;
   readonly roster: RosterState;
   /** 正在换连接票据的角色 ID。 */
   readonly selectingId: string | null;
@@ -159,7 +161,7 @@ function RosterFooter(p: FooterProps): ReactElement {
 export function RosterScreen(props: RosterScreenProps): ReactElement {
   const { roster, selectingId, enterFailure, lifecycle } = props;
   const motion = useMotionState();
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(props.preferredId ?? null);
   const characters = roster.status === "ready" ? roster.characters : [];
   const selected = characters.find((c) => c.characterId === pickedId) ?? latest(characters);
   const selectedId = selected?.characterId ?? null;

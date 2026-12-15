@@ -29,7 +29,7 @@ for (const vp of VIEWPORTS) {
   const maxCover = vp.size.width === 1920 && vp.size.height === 1080 ? MAX_COVER_1080 : MAX_COVER;
   test(`${vp.tag} 常驻 HUD 遮挡不超过 ${maxCover * 100}%，中央 60% 无常驻元素`, async ({ page }) => {
     await page.setViewportSize(vp.size);
-    await page.goto("/#/world?units=0");
+    await page.goto("/#/world?units=0&mock=1");
     await expect(page.getByTestId("hud-self").getByRole("progressbar", { name: "生命" })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("world-debug")).toBeHidden();
     const m: Measure = await page.evaluate(

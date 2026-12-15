@@ -246,9 +246,11 @@ export default function WorldPage(): ReactElement {
     if (!host || !base || !knob) return undefined;
     window.clearTimeout(teardownRef.current);
     if (handoffRef.current === undefined) handoffRef.current = takeHandoff();
-    const source = resolveFeedSource(handoffRef.current, loadMock !== null);
+    const source = resolveFeedSource(handoffRef.current, loadMock !== null, window.location.hash);
     if (source.kind === "none") {
+      // 没有进入世界的交接（多半是世界页整页刷新）：回首页；登录会话还有效就落在选角、选中刚才的角色，失效落在登录。
       setNoSession(true);
+      window.location.replace("#/");
       return undefined;
     }
     let session: WorldSession | null = null;

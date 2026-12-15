@@ -24,7 +24,7 @@ async function position(page: Page): Promise<Pos> {
 
 /** 打开模拟世界（无怪，免得普攻与切目标引出追击），等角色落定。 */
 async function openWorld(page: Page): Promise<Pos> {
-  await page.goto("/#/world?units=0&debug=1");
+  await page.goto("/#/world?units=0&debug=1&mock=1");
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 20_000 });
   const debug = page.getByTestId("world-debug");
   await expect(debug).not.toHaveAttribute("data-x", "0.00", { timeout: 20_000 });
@@ -112,7 +112,7 @@ test.describe("触屏", () => {
 
 test("“返回首页”是开发遗留：正式界面没有，只在调试面板里", async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0].size);
-  await page.goto("/#/world?units=0");
+  await page.goto("/#/world?units=0&mock=1");
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("link", { name: "返回首页" })).toHaveCount(0);
   await page.keyboard.press("Control+Backquote");
@@ -122,7 +122,7 @@ test("“返回首页”是开发遗留：正式界面没有，只在调试面�
 test("世界页 HUD 截图：1920×1080 与 1280×720", async ({ page }) => {
   for (const vp of VIEWPORTS) {
     await page.setViewportSize(vp.size);
-    await page.goto("/#/world?units=10");
+    await page.goto("/#/world?units=10&mock=1");
     await expect(page.getByTestId("hud")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("hud-minimap")).toBeVisible();
     await page.waitForTimeout(SETTLE_MS);

@@ -253,3 +253,19 @@ describe("UI-ROLE-001 版式（总指挥验收意见）", () => {
     expect(screen.getByTestId("role-showcase").querySelector(".role-showcase__ground")).not.toBeNull();
   });
 });
+
+describe("世界页刷新后回选角：选中刚才那个角色（2026-12-15）", () => {
+  const two = (): RosterState => ready([character({ id: "c1", login: 9000 }), character({ id: "c2", login: 1000 })]);
+
+  it("给了刚才进入世界的角色：默认选中它（不是最近登录的那个），按回车进入它", () => {
+    const p = show({ roster: two(), preferredId: "c2" });
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(p.onEnter).toHaveBeenCalledWith("c2");
+  });
+
+  it("刚才的角色不在列表里（被删了）：照旧选最近登录的", () => {
+    const p = show({ roster: two(), preferredId: "gone" });
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(p.onEnter).toHaveBeenCalledWith("c1");
+  });
+});
