@@ -77,6 +77,11 @@ export interface ConnectionState {
   readonly connectionId?: string;
   /** 最近一次心跳往返时延（毫秒）；上线前和重连后为空。更新不触发订阅，使用方轮询 getState()。 */
   readonly rttMs?: number;
+  /**
+   * 重连握手时服务端构建号与本页第一次握手时不同：服务端已重新部署，本页跑的还是旧脚本，应提示刷新
+   * （2026-12-15：用户只重连不刷新，修复没生效）。一旦为真就保持到刷新。
+   */
+  readonly newBuild?: boolean;
 }
 
 /** 全部合法迁移边。测试逐条走到。 */
@@ -195,7 +200,10 @@ type SendResult = "sent" | "too-large" | "no-socket";
 
 export function createConnection(deps: ConnectionDeps): Connection {
   const { clock, policy } = deps;
-  let state: ConnectionState = { status: "idle", attempt: 0 };
+  let state: ConnectionState = { status: "idle", attempt: 0, newBuild: false };
+  /** 本页第一次握手成功时的服务端构建号；空表示还没握手过。 */
+  let firstServerBuild = "";
+  let newBuild = false;
   let generation = 0;
   let socket: SocketHandle | null = null;
   let seq = 0n;
@@ -217,7 +225,7 @@ export function createConnection(deps: ConnectionDeps): Connection {
     if (next.status !== state.status && !ALLOWED.has(`${state.status}->${next.status}`)) {
       throw new Error(`illegal connection transition ${state.status} -> ${next.status}`);
     }
-    state = next;
+    state = { ...next, newBuild };
     stateListeners.emit(state);
   };
 
@@ -347,6 +355,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
     clearTimers();
     reconcileResume(outcome.resumeSeqKnown, outcome.resumeLastSeq);
     lastConnectionId = outcome.connectionId;
+    if (firstServerBuild === "") firstServerBuild = outcome.serverBuild;
+    else if (outcome.serverBuild !== "" && outcome.serverBuild !== firstServerBuild) newBuild = true;
     setState({ status: "online", attempt: 0, params: outcome.params, connectionId: outcome.connectionId });
     armWatchdog();
     // 握手后立刻测一次延迟（心跳是控制帧，只计入每秒消息总数），HUD 的“—”不用等满第一个间隔。

@@ -43,6 +43,16 @@ export function NetBanner({ level, link, onRetry }: NetBannerProps): ReactElemen
   );
 }
 
+/** 有新版本：顶部一条不挡操作的提示，点按钮才刷新（不强制，免得打断战斗）。 */
+export function UpdateBanner({ onReload }: { readonly onReload: () => void }): ReactElement {
+  return (
+    <div className="hud-banner" data-testid="hud-update-banner" data-level="update" role="status" aria-live="polite">
+      <span className="hud-banner__text">{th("loc.ui.hud.net.new_build")}</span>
+      <Button label={th("loc.ui.hud.net.reload")} variant="secondary" state="idle" onPress={() => onReload()} />
+    </div>
+  );
+}
+
 interface LostDialogProps {
   readonly lost: NonNullable<HudLink["lost"]>;
   readonly onBackToLogin: () => void;

@@ -21,6 +21,8 @@ export interface HudLink {
   readonly lost: HudLost | null;
   /** 自动重连已放弃，可由玩家手动重试。 */
   readonly canRetry: boolean;
+  /** 服务端已部署新版本、本页还是旧脚本（重连后构建号变了），提示玩家刷新。 */
+  readonly newBuild?: boolean;
 }
 
 /** 死亡界面（UI-HUD-006）的展示数据：只有服务端下发的时刻与结果，客户端不算复活规则。 */

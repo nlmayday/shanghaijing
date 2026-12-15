@@ -691,6 +691,21 @@ describe("UI-HUD-006 死亡与复活", () => {
 });
 
 describe("UI-HUD-009 网络状态", () => {
+  it("服务端已部署新版本（重连后构建号变了）：顶部提示“有新版本，点击刷新”，不挡操作；点它调用 onReload，不自动刷新", () => {
+    const onReload = vi.fn();
+    show({ ...READY, link: link({ newBuild: true }) }, { onReload });
+    const banner = screen.getByTestId("hud-update-banner");
+    expect(banner.textContent).toContain(th("loc.ui.hud.net.new_build"));
+    expect(onReload).not.toHaveBeenCalled();
+    fireEvent.click(within(banner).getByRole("button"));
+    expect(onReload).toHaveBeenCalledTimes(1);
+  });
+
+  it("没有新版本时不显示更新提示", () => {
+    show(READY);
+    expect(screen.queryByTestId("hud-update-banner")).toBeNull();
+  });
+
   it("正常与弱网：图标旁显示真实延迟，没有横幅", () => {
     show({ ...READY, link: link({ rttMs: 42 }) });
     expect(screen.getByTestId("hud-net-rtt").textContent).toBe(th("loc.ui.hud.net.rtt", { ms: 42 }));

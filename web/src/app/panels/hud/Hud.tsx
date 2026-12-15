@@ -15,7 +15,7 @@ import { ExpBar } from "./ExpBar";
 import { MapCluster } from "./MapCluster";
 import { QuestTracker, type QuestTrackerProps } from "./QuestTracker";
 import { DeathPanel } from "./DeathPanel";
-import { LostDialog, NetBanner } from "./NetStatus";
+import { LostDialog, NetBanner, UpdateBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
 import { RecallBar } from "./RecallBar";
 import { ResourceArc } from "./ResourceArc";
@@ -53,6 +53,8 @@ export interface HudProps {
   readonly onRespawn: () => void;
   /** 自动重连放弃后，玩家点“重试连接”。 */
   readonly onRetryNet: () => void;
+  /** 有新版本时玩家点“刷新”；缺省刷新整页。 */
+  readonly onReload?: () => void;
   /** 被顶号或登录失效后回登录页。 */
   readonly onBackToLogin: () => void;
   readonly telemetry: UiTelemetry;
@@ -199,6 +201,8 @@ function ChatAndExp({ view, feed, shows }: { readonly view: HudView; readonly fe
   );
 }
 
+const reloadPage = (): void => window.location.reload();
+
 /** 连接与生死：断线横幅、被顶号、死亡界面不受白名单影响。 */
 function Overlays({ view, props }: { readonly view: HudView; readonly props: HudProps }): ReactElement {
   if (view.link.lost !== null) return <LostDialog lost={view.link.lost} onBackToLogin={props.onBackToLogin} />;
@@ -207,6 +211,10 @@ function Overlays({ view, props }: { readonly view: HudView; readonly props: Hud
       {view.net === "reconnecting" || view.net === "down" ? (
         <Slot id="net-banner">
           <NetBanner level={view.net} link={view.link} onRetry={props.onRetryNet} />
+        </Slot>
+      ) : view.link.newBuild === true ? (
+        <Slot id="net-banner">
+          <UpdateBanner onReload={props.onReload ?? reloadPage} />
         </Slot>
       ) : null}
       {view.death !== null ? <DeathPanel death={view.death} net={view.net} icon={props.renderIcon} onRespawn={props.onRespawn} /> : null}

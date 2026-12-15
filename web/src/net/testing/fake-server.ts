@@ -25,6 +25,8 @@ export interface FakeServer extends SocketFactory {
   handshakeErrorCode: ErrorCode;
   /** 是否自动回心跳确认。 */
   ackHeartbeats: boolean;
+  /** 握手响应里的服务端构建号；改它模拟重连前服务端重新部署。 */
+  serverBuild: string;
   readonly received: Envelope[];
   readonly connections: number;
   drop(): void;
@@ -69,6 +71,7 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
           resumeSeqKnown: server.resume.known,
           resumeLastSeq: server.resume.lastSeq,
           configHash: "cfg",
+          serverBuild: server.serverBuild,
         }),
       });
       return;
@@ -83,6 +86,7 @@ export function createFakeServer(options: FakeServerOptions): FakeServer {
     handshake: "ok",
     handshakeErrorCode: ErrorCode.INTERNAL,
     ackHeartbeats: true,
+    serverBuild: "build-a",
     received,
     get connections() {
       return connections;

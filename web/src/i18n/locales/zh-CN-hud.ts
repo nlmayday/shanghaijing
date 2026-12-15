@@ -46,6 +46,8 @@ export const zhCNHud = {
   "loc.ui.hud.net.rtt": "{ms}毫秒",
   "loc.ui.hud.net.banner_reconnecting": "连接中断，正在重连（第 {attempt} 次）",
   "loc.ui.hud.net.banner_down": "网络已断开，自动重连已停止",
+  "loc.ui.hud.net.new_build": "有新版本，刷新后生效",
+  "loc.ui.hud.net.reload": "点击刷新",
   "loc.ui.hud.net.retry": "重试连接",
   "loc.ui.hud.net.taken_over": "已在其他设备登录",
   "loc.ui.hud.net.taken_over_hint": "此账号刚在另一台设备登录，这台设备的连接已断开。",

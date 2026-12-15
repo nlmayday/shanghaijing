@@ -91,6 +91,7 @@ describe("握手结果", () => {
       connectionId: "c1",
       configHash: "h",
       resumeSeqKnown: false,
+      serverBuild: "",
       resumeLastSeq: 0n,
     });
   });

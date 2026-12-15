@@ -88,6 +88,23 @@ describe("连接状态迁移", () => {
     expect(statuses).toEqual(["idle", "connecting", "handshaking", "online", "reconnecting", "connecting", "handshaking", "online"]);
   });
 
+  it("重连后服务端构建号变了：状态标出有新版本（页面跑的还是旧脚本）；构建号不变不标", async () => {
+    const { conn, server, step } = setup();
+    conn.connect();
+    await step();
+    expect(conn.getState().newBuild).toBe(false);
+    server.drop();
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState()).toMatchObject({ status: "online", newBuild: false });
+    server.serverBuild = "build-b";
+    server.drop();
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState()).toMatchObject({ status: "online", newBuild: true });
+    server.drop();
+    await step(POLICY.maxDelayMs);
+    expect(conn.getState().newBuild).toBe(true);
+  });
+
   it("握手发送本客户端协议版本与构建号", async () => {
     const { conn, server, step } = setup();
     conn.connect();

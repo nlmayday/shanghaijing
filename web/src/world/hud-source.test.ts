@@ -94,7 +94,7 @@ describe("网络四态（UI-HUD-009）：连接状态与延迟", () => {
   it("readNet：延迟、重连次数、手动重试与顶号原因都来自连接状态", () => {
     expect(readNet({ status: "online", attempt: 0, rttMs: 42 }, WEAK)).toEqual({
       level: "ok",
-      link: { rttMs: 42, attempt: 0, lost: null, canRetry: false },
+      link: { rttMs: 42, attempt: 0, lost: null, canRetry: false, newBuild: false },
     });
     expect(readNet({ status: "reconnecting", attempt: 2 }, WEAK)).toMatchObject({ level: "reconnecting", link: { rttMs: null, attempt: 2 } });
     expect(readNet({ status: "gave-up", attempt: 4 }, WEAK)).toMatchObject({ level: "down", link: { canRetry: true, lost: null } });
@@ -104,6 +104,7 @@ describe("网络四态（UI-HUD-009）：连接状态与延迟", () => {
     });
     expect(readNet({ status: "session-lost", attempt: 0, errorCode: ErrorCode.AUTH_SESSION_INVALID }, WEAK).link.lost).toBe("session-ended");
     expect(readNet({ status: "session-lost", attempt: 0, errorCode: ErrorCode.CHARACTER_LEASE_HELD }, WEAK).link.lost).toBe("other-window");
+    expect(readNet({ status: "online", attempt: 0, newBuild: true }, WEAK).link.newBuild).toBe(true);
   });
 });
 

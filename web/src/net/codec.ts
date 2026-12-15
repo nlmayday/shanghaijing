@@ -111,6 +111,8 @@ export type HandshakeOutcome =
       readonly params: ConnectionParams;
       readonly connectionId: string;
       readonly configHash: string;
+      /** 服务端构建号（部署的提交）；重连时与第一次比较，判断是否需要刷新页面。 */
+      readonly serverBuild: string;
       /** 断线重连（P1-B11）：服务端是否知道上一连接已处理到哪个 seq，以及那个 seq。 */
       readonly resumeSeqKnown: boolean;
       readonly resumeLastSeq: bigint;
@@ -151,5 +153,5 @@ export function evaluateHandshake(payload: Payload): HandshakeOutcome {
     params.requestTimeoutMs < params.disconnectTimeoutMs &&
     params.correctionThresholdMm > 0;
   if (!valid) return BAD_REPLY;
-  return { status: "ok", params, connectionId: r.connectionId, configHash: r.configHash, resumeSeqKnown: r.resumeSeqKnown, resumeLastSeq: r.resumeLastSeq };
+  return { status: "ok", params, connectionId: r.connectionId, configHash: r.configHash, serverBuild: r.serverBuild, resumeSeqKnown: r.resumeSeqKnown, resumeLastSeq: r.resumeLastSeq };
 }

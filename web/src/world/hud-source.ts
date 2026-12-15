@@ -59,11 +59,11 @@ function lostReason(code: number | undefined): HudLost {
 }
 
 /** 连接状态 → HUD 的网络展示数据。顶号（会话被吊销）与其他会话失效分开，文案不同。 */
-export function readNet(state: Pick<ConnectionState, "status" | "attempt" | "rttMs" | "errorCode">, weakRttMs: number): HudNet {
+export function readNet(state: Pick<ConnectionState, "status" | "attempt" | "rttMs" | "errorCode" | "newBuild">, weakRttMs: number): HudNet {
   const lost = state.status === "session-lost" ? lostReason(state.errorCode) : null;
   return {
     level: netLevelOf(state.status, state.rttMs, weakRttMs),
-    link: { rttMs: state.rttMs ?? null, attempt: state.attempt, lost, canRetry: state.status === "gave-up" },
+    link: { rttMs: state.rttMs ?? null, attempt: state.attempt, lost, canRetry: state.status === "gave-up", newBuild: state.newBuild === true },
   };
 }
 
