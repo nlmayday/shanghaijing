@@ -201,6 +201,9 @@ type Config struct {
 	// Growth is the realm growth wiring (P2-B09, growth.go); nil: the node
 	// never changes on the loop.
 	Growth *GrowthConfig
+	// Quests is the quest log wiring (P2-B13, quest.go); nil: no tracker
+	// updates, no NPC menu quests.
+	Quests *QuestConfig
 	// Region is the map's region (world/maps region_id): the source region
 	// of the kill settlements (P2-A12a).
 	Region string

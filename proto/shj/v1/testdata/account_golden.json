@@ -559,6 +559,10 @@
         "number": 2204
       },
       {
+        "name": "ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED",
+        "number": 2205
+      },
+      {
         "name": "ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT",
         "number": 2220
       },
@@ -2076,6 +2080,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED"
       }
     },
     {

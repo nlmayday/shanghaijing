@@ -16,6 +16,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/lootdb"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // BusinessKill is the business_type of a settlement's wallet, cultivation
@@ -37,6 +38,7 @@ type settled struct {
 	op         *instance.Op
 	wallet     []wallet.Posted
 	cultivated []cultivated
+	hooked     []telemetry.Event // the kill hook's events, complete
 	recipients map[int64]recipient
 }
 
@@ -166,12 +168,25 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 	}
 	if s.d.KillHook != nil {
 		set := Settled{DeathEvent: row.DeathEvent, MonsterID: p.Source.MonsterTemplateID, MapID: p.Source.MapID,
-			Eligible: p.Attribution.Eligible, At: now}
-		if err := s.d.KillHook.OnKill(ctx, q, set); err != nil {
+			Eligible: p.Attribution.Eligible, Rewardless: rewardless(p), At: now}
+		if out.hooked, err = s.d.KillHook.OnKill(ctx, q, set); err != nil {
 			return out, fmt.Errorf("loot: kill hook of %s: %w", row.DeathEvent, err)
 		}
 	}
 	return out, nil
+}
+
+// rewardless reports whether the plan grants nothing to anybody.
+func rewardless(p lootplan.Plan) bool {
+	if len(p.Drops) > 0 {
+		return false
+	}
+	for _, g := range p.Grants {
+		if g.SpiritStone > 0 || g.Cultivation > 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func settlementRow(p lootplan.Plan, now time.Time) (lootdb.Settlement, error) {

@@ -325,6 +325,7 @@ E shj.v1.ErrorCode 2201 ERROR_CODE_QUEST_NOT_ACTIVE
 E shj.v1.ErrorCode 2202 ERROR_CODE_QUEST_NOT_COMPLETABLE
 E shj.v1.ErrorCode 2203 ERROR_CODE_QUEST_DIALOGUE_INVALID
 E shj.v1.ErrorCode 2204 ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED
+E shj.v1.ErrorCode 2205 ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED
 E shj.v1.ErrorCode 2220 ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT
 E shj.v1.ErrorCode 2221 ERROR_CODE_REALM_BREAKTHROUGH_DISABLED
 E shj.v1.ErrorCode 2222 ERROR_CODE_REALM_MANUAL_LOCKED
@@ -1208,6 +1209,19 @@ F shj.v1.DeleteQuota 4 next_available_at_unix_ms optional int64 -
 F shj.v1.DialogueChoose 1 npc_entity_id optional uint64 -
 F shj.v1.DialogueChoose 2 dialogue_id optional string -
 F shj.v1.DialogueChoose 3 option_id optional string -
+F shj.v1.DialogueLine 1 dialogue_id optional string -
+F shj.v1.DialogueLine 2 speaker_npc_id optional string -
+F shj.v1.DialogueLine 3 text_key optional string -
+F shj.v1.DialogueLine 4 options repeated shj.v1.DialogueOption -
+F shj.v1.DialogueLine 5 skippable optional bool -
+F shj.v1.DialogueLine 6 voice_key optional string -
+F shj.v1.DialogueLine 7 next_dialogue_id optional string -
+F shj.v1.DialogueOption 1 option_id optional string -
+F shj.v1.DialogueOption 2 text_key optional string -
+F shj.v1.DialogueOption 3 affects_outcome optional bool -
+F shj.v1.DialogueOption 4 next_dialogue_id optional string -
+F shj.v1.DialogueView 1 dialogue_id optional string -
+F shj.v1.DialogueView 2 lines repeated shj.v1.DialogueLine -
 F shj.v1.Direction 1 angle_mdeg optional uint32 -
 F shj.v1.DisconnectNotice 1 code optional shj.v1.ErrorCode -
 F shj.v1.DisconnectNotice 2 detail optional string -
@@ -1702,6 +1716,11 @@ F shj.v1.NodeArrival 2 cultivation_required optional int64 -
 F shj.v1.NodeArrival 3 design_cumulative_ms optional int64 -
 F shj.v1.NodeArrival 4 effective_ms optional shj.v1.Percentiles -
 F shj.v1.NodeArrival 5 days_micro optional shj.v1.Percentiles -
+F shj.v1.NpcQuestEntry 1 quest_id optional string -
+F shj.v1.NpcQuestEntry 2 state optional shj.v1.QuestState -
+F shj.v1.NpcQuestEntry 3 kind optional shj.v1.QuestKind -
+F shj.v1.NpcQuestEntry 4 title_key optional string -
+F shj.v1.NpcQuestEntry 5 dialogue optional shj.v1.DialogueView -
 F shj.v1.NpcServiceEntry 1 service_id optional string -
 F shj.v1.NpcServiceEntry 2 type optional shj.v1.NpcServiceType -
 F shj.v1.NpcServiceEntry 3 open optional bool -
@@ -1712,6 +1731,7 @@ F shj.v1.NpcServiceEntry 7 error_text_key optional string -
 F shj.v1.NpcServiceMenu 1 npc_entity_id optional uint64 -
 F shj.v1.NpcServiceMenu 2 npc_id optional string -
 F shj.v1.NpcServiceMenu 3 services repeated shj.v1.NpcServiceEntry -
+F shj.v1.NpcServiceMenu 4 quests repeated shj.v1.NpcQuestEntry -
 F shj.v1.NpcServiceOpen 1 npc_entity_id optional uint64 -
 F shj.v1.OpenRangeRequest 1 map_id optional string -
 F shj.v1.OpenRangeResponse 1 map_instance_id optional string -
@@ -1786,6 +1806,7 @@ F shj.v1.QuestObjective 4 required optional int64 -
 F shj.v1.QuestObjective 5 done optional bool -
 F shj.v1.QuestObjective 6 target_map_id optional string -
 F shj.v1.QuestObjective 7 target_position optional shj.v1.Vec2 -
+F shj.v1.QuestObjective 8 dialogue optional shj.v1.DialogueView -
 F shj.v1.QuestSubmit 1 quest_id optional string -
 F shj.v1.QuestSubmit 2 npc_entity_id optional uint64 -
 F shj.v1.QuestSubmit 3 reward_option_id optional string -
@@ -2511,6 +2532,9 @@ T shj.v1.DeleteCharacterResponse account.proto
 T shj.v1.DeleteNotice account.proto
 T shj.v1.DeleteQuota account.proto
 T shj.v1.DialogueChoose asset_commands.proto
+T shj.v1.DialogueLine world_progress.proto
+T shj.v1.DialogueOption world_progress.proto
+T shj.v1.DialogueView world_progress.proto
 T shj.v1.Direction common_types.proto
 T shj.v1.DisconnectNotice common.proto
 T shj.v1.DropKind world_loot.proto
@@ -2647,6 +2671,7 @@ T shj.v1.MoveState world.proto
 T shj.v1.MoveStop world.proto
 T shj.v1.NextExpansion asset.proto
 T shj.v1.NodeArrival gm_calc_sim.proto
+T shj.v1.NpcQuestEntry world_npc.proto
 T shj.v1.NpcServiceClosedReason world_npc.proto
 T shj.v1.NpcServiceEntry world_npc.proto
 T shj.v1.NpcServiceMenu world_npc.proto

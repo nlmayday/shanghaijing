@@ -45,9 +45,15 @@ properties:
         option_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
         text_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
         affects_outcome: {type: boolean}
+  # CHOICE：对白起始屏（ISS-309 B1，总指挥 2026-12-15）。选项在该对白（沿 next_dialogue_id 最多 4 屏）里提交才计。
+  dialogue_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/dialogue_refs}
   # MECHANIC：打断、占点、净化、分担等，必须记录机制事件 ID（14§5）。
   mechanic_event_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
 allOf:
+  # dialogue_id 只属于 CHOICE（ISS-309 B1）：CHOICE 必填，其余类型不允许。
+  - if: {properties: {event_type: {const: CHOICE}}, required: [event_type]}
+    then: {required: [dialogue_id]}
+    else: {not: {required: [dialogue_id]}}
   - if: {properties: {event_type: {const: KILL}}, required: [event_type]}
     then:
       required: [monster_ids, requires_reward_eligibility]

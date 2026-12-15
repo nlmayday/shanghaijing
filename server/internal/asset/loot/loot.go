@@ -65,9 +65,11 @@ type Accounts interface {
 
 // KillHook is the kill-type quest progress hook (P2-B13): it runs inside
 // the settlement transaction after everything else was written; an error
-// rolls the settlement back. Nil is no hook.
+// rolls the settlement back. The events it returns are emitted after the
+// commit as they are (the hook fills Account and TestMarked). Nil is no
+// hook.
 type KillHook interface {
-	OnKill(ctx context.Context, q tx.Querier, plan Settled) error
+	OnKill(ctx context.Context, q tx.Querier, plan Settled) ([]telemetry.Event, error)
 }
 
 // Cultivator posts one cultivation entry inside the settlement
@@ -85,6 +87,9 @@ type Settled struct {
 	MonsterID  string
 	MapID      string
 	Eligible   []int64 // qualified characters, ascending
+	// Rewardless: the death granted nothing at all (no stone, no
+	// cultivation, no drop). Kill objectives do not count it (14 §5).
+	Rewardless bool
 	At         time.Time
 }
 

@@ -529,6 +529,64 @@ events:
       effective_hours: {kind: int, optional: true}
       catchup_flags: {kind: string, optional: true}
 
+  # ---- 任务（P2-B13；06_data/03 §7）----
+  # 任务实例 ID 贯穿接取、进度、完成与领奖；版本在接取时固化（quest_version、objective_version、reward_version
+  # 即 §7 的 quest_id/version）。source_npc 是接取命令指向的 NPC（npc_id），自动接取没有。shared：队伍共享进度
+  # 在 P4 开放，本阶段恒为 false。
+  - name: quest.instance.accepted
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      quest_instance_id: {kind: int}
+      quest_id: {kind: string}
+      quest_version: {kind: string}
+      objective_version: {kind: string}
+      reward_version: {kind: string}
+      attempt: {kind: int}
+      shared: {kind: bool}
+      source_npc: {kind: string, optional: true}
+  # 目标进度提交（§7 quest_instance、objective、delta、before/after）；event_kind 是推进它的服务端领域事件种类。
+  # 去重：root_event_id + objective_id + quest_instance_id（同一根事件对同一目标最多计一次）。
+  - name: quest.objective.progressed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      quest_instance_id: {kind: int}
+      quest_id: {kind: string}
+      objective_id: {kind: string}
+      event_kind: {kind: string, enum: [KILL, INTERACT, VISIT_REGION, VISIT_LANDMARK, MECHANIC, COLLECT, CHOICE]}
+      delta: {kind: int}
+      before: {kind: int}
+      after: {kind: int}
+  # 完成条件成立（ACTIVE → COMPLETABLE）。duration_ms 从接取到完成；reward_bundle 是接取时固化的奖励包（没有为空串）；
+  # choice_id 是对话选择目标选中的选项（有对话选择时才有）。
+  - name: quest.instance.completed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      quest_instance_id: {kind: int}
+      quest_id: {kind: string}
+      duration_ms: {kind: int}
+      reward_bundle: {kind: string}
+      choice_id: {kind: string, optional: true}
+  # 放弃提交。objective_state 是放弃时各目标“目标 ID:进度/需求”，逗号分隔；reason 本阶段只有玩家命令 PLAYER。
+  - name: quest.instance.abandoned
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      quest_instance_id: {kind: int}
+      quest_id: {kind: string}
+      objective_state: {kind: string}
+      reason: {kind: string, enum: [PLAYER]}
+
   # ---- 掉落抽取（P2-A12a；06_data/03 §5）----
   # 击杀结算提交成功后由地图循环逐次抽取发出，去重：death_event_id + pool_id + ordinal（§5）。
   # 主体是归属者（character 可为 0 的系统写法登记为 none）。draw_seq 是合同的抽取序号（world/loot/CONTRACT.md §2）；

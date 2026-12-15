@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
 	"github.com/nlmayday/shanghaijing/server/internal/gateway"
@@ -155,6 +156,11 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if err != nil {
 		return err
 	}
+	quests, err := quest.NewBook(quest.BookDeps{Pool: st.pool, Rules: a.assets.quests, Clock: a.clk, Events: a.sink,
+		Log: slog.New(bridgeHandler{log: a.log})})
+	if err != nil {
+		return err
+	}
 	if a.world, err = world.NewService(world.Deps{Clock: a.clk, Downlink: dl, Store: saves, Telemetry: a.sink, Log: a.log,
 		Behaviors: reg, Runtime: a.p.runtime, Assets: a.assets.world,
 		// Position transaction (P2-S04); fees join it with P2-B12 (relocdb.Fees).
@@ -178,7 +184,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Worn gear and item comparison (P2-B07).
 		Equipment: newGearReader(st.pool),
 		// Realm node and cultivation (P2-B09).
-		Growth: progressReader{rd: growth}}); err != nil {
+		Growth: progressReader{rd: growth},
+		// Quest log, tracker and NPC quests; landmark discoveries (P2-B13).
+		Quests: questPort{book: quests}}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

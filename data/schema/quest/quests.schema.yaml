@@ -31,6 +31,24 @@ properties:
     x-target: quest/reward_bundles
   dialogue_keys: {type: array, items: {$ref: ../_common/types.schema.yaml#/$defs/key}}
   world_state_effects: {$ref: ../_common/types.schema.yaml#/$defs/code_ids}
+  # ISS-309 A2（总指挥 2026-12-15）：接取与提交的 NPC。accept_npc_id 为空的任务按 accept_sources 自动接取；
+  # submit_npc_id 为空的任务完成即交（14§3）。对应关系按 24§3 录入。
+  accept_npc_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: npc/npcs
+  submit_npc_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: npc/npcs
+  # ISS-309 B1：接取前的对白起始屏（可选），服务端展开后放进 NPC 菜单。
+  accept_dialogue_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/dialogue_refs
   party_share_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   migration_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
 if: {properties: {type: {const: WEEKLY_REGION}}, required: [type]}

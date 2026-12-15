@@ -100,6 +100,11 @@ type Deps struct {
 	// join and after a committed cultivation entry or breakthrough, outside
 	// the loop. nil uses port.NoGrowth (everyone at the initial node).
 	Growth port.Growth
+	// Quests is the B line's quest book (P2-B13): the log is read before a
+	// join and after a committed change an objective waited for; world
+	// events no asset transaction carries are recorded through it. All
+	// outside the loop. nil uses port.NoQuests (empty logs).
+	Quests port.Quests
 	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
 	// a monster death's plan is committed through it outside the loop.
 	// nil settles against loot.Unavailable (every plan refused).
@@ -265,6 +270,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	out.previewSale = func(q scene.SellPreviewRequest) { go s.previewSale(in, sales, q) }
 	out.reloadGear = s.reloadGear
 	out.reloadProgress = s.reloadProgress
+	out.reloadQuests = s.reloadQuests
 	out.compareItem = func(q scene.CompareRequest) { go s.compareItem(in, q) }
 	if s.deps.LootIDs != nil {
 		out.lootIDs = s.deps.LootIDs
@@ -329,6 +335,9 @@ type sceneOutputs struct {
 	// reloadProgress reads a character's growth after a committed
 	// cultivation entry or breakthrough (P2-B09); it does not block.
 	reloadProgress func(port.CharacterID, scene.GrowthCause)
+	// reloadQuests reads a character's quest log after a committed change
+	// an objective waited for (P2-B13); it does not block.
+	reloadQuests func(port.CharacterID)
 	// lootIDs and settleKill: the kill settlement IDs and the submission
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource

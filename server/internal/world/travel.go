@@ -51,11 +51,15 @@ func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 func (s *Service) activate(in *instance, d scene.DiscoverRequest) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(s.deps.Runtime.handoffWait)*time.Millisecond)
 	defer cancel()
+	req := fmt.Sprintf("waystone:%d:%s", d.Character, d.Waystone)
 	res, err := s.deps.Waystones.ActivateWaystone(ctx, port.WaystoneActivation{Character: d.Character,
-		RequestID: fmt.Sprintf("waystone:%d:%s", d.Character, d.Waystone), LandmarkID: d.Waystone, Map: in.mapID})
+		RequestID: req, LandmarkID: d.Waystone, Map: in.mapID})
 	if err == nil {
 		s.deps.Log.Info(ctx, "waystone activated", slog.Int64("character_id", int64(d.Character)),
 			slog.String("landmark_id", d.Waystone), slog.Bool("first", res.FirstActivation))
+		// The discovery's root event is its request ID (landmark_discoveries).
+		s.recordQuest(ctx, port.QuestEvent{Character: d.Character, Kind: port.QuestVisitLandmark, Ref: d.Waystone,
+			MapID: string(in.mapID), RootEventID: req})
 		return
 	}
 	s.deps.Log.Warn(ctx, "waystone activation failed", slog.Int64("character_id", int64(d.Character)),

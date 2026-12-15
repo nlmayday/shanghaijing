@@ -285,8 +285,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00037 | `00037_wallet_entries_vendor_sale.sql` | `wallet_entries` 来源分类加 `VENDOR_SALE`、加列 `origin_source_class`、约束 `wallet_entries_vendor_sale` | B 线（P2-B11b，ISS-306①） | 已落地（§8.8） |
 | 00038 | `00038_cultivation_entries_spend.sql` | `cultivation_entries` 允许突破的扣减分录：来源分类加 `SINK`、约束 `cultivation_entries_spend` | B 线（P2-B09b，ISS-308②） | 已落地（§8.10.6） |
 | 00039 | `00039_character_lifecycle_settings.sql` | `characters` 占槽唯一索引改为 `characters_held_slot_uq`（ACTIVE 与 PENDING_DELETE 都占槽）；`character_deletions`、`account_settings`、`settings`、`character_hotbars`；两张请求结果表的 `operation` 加 `HOTBAR_WRITE` | P2-B16 | 已落地（§8.10.17、§8.10.18、§8.4） |
-| 00040 | `00040_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00040 | `00040_quest_instances.sql` | `quest_instances` | P2-B13 | 已落地（§8.10.12） |
+| 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 已落地（§8.10.13） |
 | 00042 | `00042_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 | 00043 | `00043_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
 | 00044 | `00044_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
@@ -321,6 +321,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B09b，ISS-308②）：`cultivation_entries` 的突破扣减分录落地为 00038；原 00038–00045 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00039–00046。§8.11 的编号列已同步。
 
 顺延记录（P2-B16）：角色生命周期与设置（原草案 00045、00046，合成一个迁移，连同快捷栏布局）先合入，落地为 00039；P2-B13 的 00040、00041 不变（它与本任务并行，已按这两个号开工）；`character_skill_loadouts` 改排 00042，`reward_entitlements`、`pending_claims`、`tutorial_progress` 各顺延一号为 00043–00045。§8.11 的编号列已同步。
+
+顺延记录（P2-B13）：`quest_instances`、`quest_objective_progress` 与 `quest_progress_events` 按 P2-B16 留的号落地为 00040、00041，其余编号不变。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -562,6 +564,13 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 `quest_objective_progress`：主键 `(quest_instance_id, objective_id)`；`progress bigint >= 0`；`target bigint > 0`；`version`。`quest_progress_events`：**主键 `(root_event_id, objective_id, quest_instance_id)`**（同一根事件对同一目标最多计一次）；`delta bigint > 0`；`created_at`。只追加。
 
+落地（P2-B13，00040、00041）与草案的差别：
+
+- `quest_instances` 另存 `quest_type`、`title_key`（接取时的任务类型与名称文案键，玩家看到的始终是接取时那一版）、`reward_bundle_id`（可空）、`accept_request_id`、`completable_at`、`closed_at`、`updated_at`。约束：`state = 'COMPLETED'` 当且仅当 `completed_at` 非空；`ABANDONED`、`FAILED`、`TERMINATED`、`CLOSED_COMPENSATED` 当且仅当 `closed_at` 非空。部分唯一索引名 `quest_instances_live_uq`，唯一 `(character_id, quest_id, attempt)` 名 `quest_instances_attempt_uq`。
+- 守卫触发器 `shj_quest_instances_guard`：不许删除；`COMPLETED`、`TERMINATED`、`ABANDONED`、`CLOSED_COMPENSATED` 行冻结；固化列（版本、类型、文案键、奖励包、轮次、接取请求、接取时间）不许改；每次更新 `version` 必须上升。违反一律 `restrict_violation`。
+- `quest_objective_progress` 另存接取时固化的 `event_type`（十种目标类型）、`spec jsonb`（目标过滤条件，按类型只含允许字段）、`sort_order >= 1`、`desc_key`，以及 `choice_option_id`（只有 `CHOICE` 可非空）、`updated_at`；约束 `progress <= target`。守卫触发器不许删除、不许改固化列、进度不许下降。
+- `quest_progress_events` 另存 `progress_before`、`progress_after`（`= before + delta`）、`request_id`；外键 `(quest_instance_id, objective_id)` 指向 `quest_objective_progress`；只追加（`shj_reject_change`）。
+
 #### 8.10.14 `reward_entitlements`（P2-B14）
 
 `entitlement_id bigint PK`；`character_id REFERENCES characters`；`source_type text`、`source_id text`、`reward_key text`，**唯一 `(character_id, source_type, source_id, reward_key)`**（同一任务实例同一奖励只一份资格）；`state CHECK IN ('CREATED','CONSUMED','AWAITING_SYSTEM')`（本命魂、图鉴、外观等系统未上线的记 `AWAITING_SYSTEM`）；`payload jsonb`；`consumed_request_id text NULL`；`created_at`、`consumed_at`。
@@ -603,8 +612,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 是（00028、00027） |
 | 出售所得带原来源分类、只入账或冲正 | `wallet_entries_vendor_sale` | 是（00037） |
 | 突破扣减修为是负数分录、只属于 `BREAKTHROUGH`、前后值相符 | `cultivation_entries_spend` | 是（00038） |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00040 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00041 |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 `quest_instances_live_uq` | 是（00040） |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 是（00041） |
 | 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00043 |
 | 回收期中的角色占原槽位 | `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')` | 是（00039） |
 | 一个角色一条进行中的删除；一次删除、一次恢复各一个请求 | `character_deletions_pending_uq`、`(account_id, request_id)`、`character_deletions_restore_uq` | 是（00039） |

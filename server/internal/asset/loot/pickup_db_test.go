@@ -276,6 +276,40 @@ func TestPickupFailedCommitLeavesNothing(t *testing.T) {
 		pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
 }
 
+// P2-B13: the pickup hook (collect objectives) sees each committed pickup
+// inside the transaction with the template and the amount picked; its
+// events go out with the commit; a failing hook rolls the pickup back; a
+// failed commit emits nothing of it.
+func TestPickupHookSeesTheCommittedPickup(t *testing.T) {
+	t.Parallel()
+	v := newEnv(t)
+	v.settle(t, plan(3006, charA))
+	base := len(v.events.named(hookEvent)) // the kill hook's
+	v.failCmd = true
+	v.pick(t, pickReq(charA, "p-0", matDrop(3006)))
+	v.failCmd = false
+	if n := len(v.events.named(hookEvent)) - base; n != 0 {
+		t.Fatalf("%d hook events for a failed commit", n)
+	}
+	v.pickHook.fail = errors.New("hook down")
+	if r := v.pick(t, pickReq(charA, "p-1", matDrop(3006))); r.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
+		t.Fatal("pickup committed through a failing hook")
+	}
+	v.pickHook.fail = nil
+	wantPick(t, v.pick(t, pickReq(charA, "p-2", matDrop(3006))), matDrop(3006), pb.AssetResult_ASSET_RESULT_SUCCESS,
+		pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	// Calls: p-0 (its commit failed afterwards) and p-2; the failing p-1 is not recorded.
+	calls := v.pickHook.seen()
+	last := calls[len(calls)-1]
+	if len(calls) != 2 || last.Character != charA || last.TemplateID != "mat_a" || last.Amount != 3 ||
+		last.RootEventID == "" || last.RequestID != "p-2" {
+		t.Fatalf("hook calls %+v", calls)
+	}
+	if n := len(v.events.named(hookEvent)) - base; n != 1 {
+		t.Fatalf("%d hook events, want 1", n)
+	}
+}
+
 // A character without an account is a definite refusal, nothing submitted.
 func TestPickupUnknownCharacter(t *testing.T) {
 	t.Parallel()

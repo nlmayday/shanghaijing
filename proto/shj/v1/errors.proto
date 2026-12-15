@@ -344,6 +344,8 @@ enum ErrorCode {
   ERROR_CODE_QUEST_DIALOGUE_INVALID = 2203;
   // 服务端不允许一键跳过该教学（14 §7.2）。资产：不变。
   ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED = 2204;
+  // 该任务不可放弃（主线，14 §3、P2-B13）。资产：不变。
+  ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED = 2205;
   // 修为未达突破所需。资产：不变。
   ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT = 2220;
   // 临时突破入口在当前环境关闭（P2-B09 开关）。资产：不变。

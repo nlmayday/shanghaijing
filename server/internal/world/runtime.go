@@ -410,6 +410,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 			Reload: out.reloadGear, Compare: out.compareItem},
 		Growth: &scene.GrowthConfig{Realm: r.bundle.Realm.Params, Base: r.base, Unlocks: r.unlocks,
 			Reload: out.reloadProgress},
+		Quests: &scene.QuestConfig{Reload: out.reloadQuests},
 	})
 }
 

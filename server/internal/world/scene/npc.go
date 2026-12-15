@@ -68,7 +68,7 @@ func (s *Scene) npcMenu(e *entity.Entity, id entity.ID) (*pb.NpcServiceMenu, pb.
 	if !isNPC || !there {
 		return nil, codeNotFound
 	}
-	menu := &pb.NpcServiceMenu{NpcEntityId: uint64(id), NpcId: st.NPC}
+	menu := &pb.NpcServiceMenu{NpcEntityId: uint64(id), NpcId: st.NPC, Quests: npcQuests(e, st.NPC)}
 	reached, usable := false, false
 	var held pb.ErrorCode
 	for _, sv := range st.Services {

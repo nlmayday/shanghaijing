@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -62,6 +63,8 @@ type env struct {
 	failCmd bool        // executor commits fail while true
 	events  *recorder
 	hook    *recordHook
+	// pickHook is the pickup hook every env registers.
+	pickHook *pickHook
 }
 
 // recorder keeps emitted events and checks each against the registry.
@@ -116,14 +119,55 @@ type recordHook struct {
 	fail  error
 }
 
-func (h *recordHook) OnKill(_ context.Context, _ tx.Querier, s loot.Settled) error {
+// hookEvent is the event the hook hands back for each eligible character
+// (a registered one, as the quest domain's).
+const hookEvent = "quest.objective.progressed"
+
+func (h *recordHook) OnKill(_ context.Context, _ tx.Querier, s loot.Settled) ([]telemetry.Event, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.fail != nil {
-		return h.fail
+		return nil, h.fail
 	}
 	h.calls = append(h.calls, s)
-	return nil
+	var out []telemetry.Event
+	for _, c := range s.Eligible {
+		out = append(out, telemetry.Event{Name: hookEvent, Class: telemetry.ClassBusiness,
+			OccurredUnixMs: s.At.UnixMilli(), Character: c, Account: acctA, RootEventID: s.DeathEvent,
+			Fields: []telemetry.Field{telemetry.Int("quest_instance_id", 1), telemetry.String("quest_id", "q"),
+				telemetry.String("objective_id", "o"), telemetry.String("event_kind", "KILL"),
+				telemetry.Int("delta", 1), telemetry.Int("before", 0), telemetry.Int("after", 1)}})
+	}
+	return out, nil
+}
+
+// pickHook is the pickup hook (P2-B13 collect objectives stand-in).
+type pickHook struct {
+	mu    sync.Mutex
+	calls []loot.Picked
+	fail  error
+}
+
+func (h *pickHook) Emits() []string { return []string{hookEvent} }
+
+func (h *pickHook) OnPickup(_ context.Context, _ tx.Querier, p loot.Picked) ([]telemetry.Event, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.fail != nil {
+		return nil, h.fail
+	}
+	h.calls = append(h.calls, p)
+	return []telemetry.Event{{Name: hookEvent, Class: telemetry.ClassBusiness, OccurredUnixMs: p.At.UnixMilli(),
+		Character: p.Character, Account: acctA, RootEventID: p.RootEventID, RequestID: p.RequestID,
+		Fields: []telemetry.Field{telemetry.Int("quest_instance_id", 1), telemetry.String("quest_id", "q"),
+			telemetry.String("objective_id", "o"), telemetry.String("event_kind", "COLLECT"),
+			telemetry.Int("delta", p.Amount), telemetry.Int("before", 0), telemetry.Int("after", p.Amount)}}}, nil
+}
+
+func (h *pickHook) seen() []loot.Picked {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return slices.Clone(h.calls)
 }
 
 // testStacks are the stack templates of the tests.
@@ -179,11 +223,12 @@ func newEnv(t *testing.T, opts ...func(*loot.Deps)) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v := &env{f: f, clk: clock.NewFake(t0), execClk: clock.NewFake(t0), events: &recorder{reg: reg}, hook: &recordHook{}}
+	v := &env{f: f, clk: clock.NewFake(t0), execClk: clock.NewFake(t0), events: &recorder{reg: reg}, hook: &recordHook{},
+		pickHook: &pickHook{}}
 	v.seed(t)
 	ids := id.NewSequence(50_000)
 	treg := tx.NewRegistry()
-	if err := loot.Register(treg, testStacks{}); err != nil {
+	if err := loot.Register(treg, testStacks{}, v.pickHook); err != nil {
 		t.Fatal(err)
 	}
 	v.exec, err = tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: treg, Clock: v.execClk, IDs: ids,

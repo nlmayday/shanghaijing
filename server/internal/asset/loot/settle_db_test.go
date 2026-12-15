@@ -51,8 +51,13 @@ func TestSettleCommitsTheWholePlan(t *testing.T) {
 	if n := v.int(t, `SELECT count(*) FROM kill_loot_audit WHERE death_event_id = '1000'`); n != 4 {
 		t.Errorf("audit rows %d, want 4", n)
 	}
-	if len(v.hook.calls) != 1 || v.hook.calls[0].DeathEvent != "1000" || v.hook.calls[0].MonsterID != "mon_fox" {
+	if len(v.hook.calls) != 1 || v.hook.calls[0].DeathEvent != "1000" || v.hook.calls[0].MonsterID != "mon_fox" ||
+		v.hook.calls[0].Rewardless {
 		t.Errorf("kill hook calls %+v", v.hook.calls)
+	}
+	// The hook's events go out after the commit, as the hook made them.
+	if evs := v.events.named(hookEvent); len(evs) != 1 || evs[0].Account != acctA {
+		t.Errorf("hook events %+v", evs)
 	}
 }
 

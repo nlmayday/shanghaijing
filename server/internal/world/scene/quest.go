@@ -1,0 +1,139 @@
+package scene
+
+import (
+	"google.golang.org/protobuf/proto"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
+)
+
+// The quest log on the map loop (P2-B13). Quest progress commits outside
+// the loop (the quest commands, the kill settlement, the pickup, the
+// world's own event records); once one this loop knows of committed for a
+// character whose objectives wait for it, the loop asks the world to read
+// the log (QuestConfig.Reload, outside the loop) and the answer comes back
+// through QuestsLoaded. Only a newer log is applied; the player gets one
+// QuestTrackerUpdate with the quests that changed and those gone. The
+// loop never computes progress itself.
+
+// QuestConfig wires the quest log of a scene.
+type QuestConfig struct {
+	// Reload receives the character whose log needs reading, on the loop
+	// (it must not block); nil reads nothing.
+	Reload func(port.CharacterID)
+}
+
+// questOps are the asset commands whose commit changes the log.
+var questOps = map[pb.AssetOperation]bool{
+	pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT:    true,
+	pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON:   true,
+	pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT:    true,
+	pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE: true,
+}
+
+// questReload asks for c's log.
+func (s *Scene) questReload(c port.CharacterID) {
+	if s.cfg.Quests != nil && s.cfg.Quests.Reload != nil {
+		s.cfg.Quests.Reload(c)
+	}
+}
+
+// questCommitted asks for the log after a committed quest command and
+// reports whether ac was one.
+func (s *Scene) questCommitted(c port.CharacterID, ac *pb.AssetCommand) bool {
+	if !questOps[ac.GetOperation()] {
+		return false
+	}
+	s.questReload(c)
+	return true
+}
+
+// questWatchers asks for the log of each character here whose objectives
+// wait for (kind, ref).
+func (s *Scene) questWatchers(chars []int64, kind, ref string) {
+	if s.cfg.Quests == nil {
+		return
+	}
+	for _, c := range chars {
+		e, ok := s.ents.ByCharacter(port.CharacterID(c))
+		if ok && e.Skills.QuestsLoaded && e.Skills.Quests.Watching(kind, ref) {
+			s.questReload(e.Character)
+		}
+	}
+}
+
+// questsAfterKill asks for the logs a committed kill may have moved.
+func (s *Scene) questsAfterKill(p lootplan.Plan) {
+	s.questWatchers(p.Attribution.Eligible, port.QuestKill, p.Source.MonsterTemplateID)
+}
+
+// questsAfterPickup asks for c's log when a committed pickup granted an
+// item a collect objective waits for.
+func (s *Scene) questsAfterPickup(c port.CharacterID, res *pb.AssetCommandResult) {
+	if res.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
+		return
+	}
+	for _, g := range res.GetGrants() {
+		s.questWatchers([]int64{int64(c)}, port.QuestCollect, g.GetRefId())
+	}
+}
+
+// QuestsLoaded applies a character's quest log read from the database
+// when it is newer than the one the loop holds and tells the player what
+// changed. A failed read or a character no longer here change nothing.
+func (s *Scene) QuestsLoaded(t zone.Tick, c port.CharacterID, l port.QuestLog, err error) {
+	s.begin(t)
+	e, ok := s.ents.ByCharacter(c)
+	if !ok || err != nil || s.cfg.Quests == nil {
+		return
+	}
+	held := e.Skills.Quests
+	if e.Skills.QuestsLoaded && l.Version <= held.Version {
+		return
+	}
+	e.Skills.Quests, e.Skills.QuestsLoaded = l, true
+	if up := trackerDiff(held.Tracks, l.Tracks); up != nil {
+		s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
+			Msg: &pb.WorldEvent{Event: &pb.WorldEvent_QuestTrackerUpdate{QuestTrackerUpdate: up}}})
+	}
+}
+
+// trackerDiff is the update from old to now: the tracks new or changed,
+// the quest IDs gone; nil when nothing changed.
+func trackerDiff(old, now []*pb.QuestTrack) *pb.QuestTrackerUpdate {
+	before := make(map[string]*pb.QuestTrack, len(old))
+	for _, t := range old {
+		before[t.GetQuestId()] = t
+	}
+	up := &pb.QuestTrackerUpdate{}
+	for _, t := range now {
+		if prev, had := before[t.GetQuestId()]; !had || !proto.Equal(prev, t) {
+			up.Upserts = append(up.Upserts, t)
+		}
+		delete(before, t.GetQuestId())
+	}
+	for _, t := range old {
+		if _, gone := before[t.GetQuestId()]; gone {
+			up.RemovedQuestIds = append(up.RemovedQuestIds, t.GetQuestId())
+		}
+	}
+	if len(up.Upserts) == 0 && len(up.RemovedQuestIds) == 0 {
+		return nil
+	}
+	return up
+}
+
+// npcQuests are the quests NPC npcID offers player e now (from its log).
+func npcQuests(e *entity.Entity, npcID string) []*pb.NpcQuestEntry {
+	var out []*pb.NpcQuestEntry
+	for _, o := range e.Skills.Quests.Offers {
+		if o.NPC == npcID {
+			out = append(out, o.Entry)
+		}
+	}
+	return out
+}

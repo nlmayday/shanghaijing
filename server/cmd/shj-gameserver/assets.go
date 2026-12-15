@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/commitpool"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/shop"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -55,6 +56,9 @@ type assetKernel struct {
 	// breakthrough handler, the kill settlement's cultivator and the
 	// world's progress reader share them.
 	growth realm.Rules
+	// quests are the quest rules (P2-B13): the quest commands, the kill
+	// and pickup hooks and the world's quest book share them.
+	quests quest.Rules
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -85,7 +89,13 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if k.shops, k.buyback, err = registerShop(k.registry, p, pool, clk, ids, events, sl); err != nil {
 		return nil, err
 	}
-	if err := registerLoot(k.registry, p); err != nil {
+	if k.quests, err = bindQuests(p); err != nil {
+		return nil, err
+	}
+	if err := registerQuest(k.registry, k.quests); err != nil {
+		return nil, err
+	}
+	if err := registerLoot(k.registry, p, questPickupHook{}); err != nil {
 		return nil, err
 	}
 	kits, err := registerStarter(k.registry, p)
@@ -100,7 +110,8 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
 	}
-	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger, realmCultivator{rules: k.growth}); err != nil {
+	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger, realmCultivator{rules: k.growth},
+		questKillHook{}); err != nil {
 		return nil, err
 	}
 	if k.cleaner, err = tx.NewCleaner(k.store, clk, p.assetTx.CleanupBatch, p.assetTx.CleanupInterval, sl); err != nil {

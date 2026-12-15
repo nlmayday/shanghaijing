@@ -1,0 +1,255 @@
+package quest
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/questdb"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+)
+
+// Events of the domain (06_data/03 §7; telemetry/events.yaml).
+const (
+	EventAccepted   = "quest.instance.accepted"
+	EventProgressed = "quest.objective.progressed"
+	EventCompleted  = "quest.instance.completed"
+	EventAbandoned  = "quest.instance.abandoned"
+)
+
+// abandonPlayer is the abandon reason of the player's command.
+const abandonPlayer = "PLAYER"
+
+// Deps are the command handlers' collaborators.
+type Deps struct {
+	Rules Rules
+}
+
+// Register adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE to reg.
+// Each runs in the executor's transaction under the character lock, so
+// two commands of one character never interleave (concurrent accepts of
+// one quest: one succeeds, the other is QUEST_NOT_AVAILABLE; the live
+// index of quest_instances holds even without the lock).
+func Register(reg *tx.Registry, d Deps) error {
+	if d.Rules.quests == nil {
+		return errors.New("quest: Register needs bound rules")
+	}
+	h := handlers{d: d}
+	lock := func(c tx.Command) ([]tx.LockKey, error) {
+		return []tx.LockKey{{Type: tx.ResCharacter, ID: c.Actor}}, nil
+	}
+	for _, x := range []tx.Handler{
+		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT, Run: h.accept,
+			Events: []string{EventAccepted, EventProgressed, EventCompleted},
+			Codes:  []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE}},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON, Run: h.abandon,
+			Events: []string{EventAbandoned},
+			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_ACTIVE,
+				pb.ErrorCode_ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED}},
+		{Operation: pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE, Run: h.choose,
+			Events: []string{EventProgressed, EventCompleted},
+			Codes:  []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_DIALOGUE_INVALID}},
+	} {
+		x.Scope, x.Locks = tx.ScopeCharacter, lock
+		if err := reg.Register(x); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type handlers struct{ d Deps }
+
+// accept is QUEST_ACCEPT (AVAILABLE → ACTIVE): a new instance with the
+// versions, objectives, targets and filters of the configuration in force,
+// progress from zero; landmarks the character has already discovered
+// count at once (14 §5: exploration reads the permanent discoveries).
+func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	b := w.Cmd.Body.GetQuestAccept()
+	if b == nil || b.GetQuestId() == "" {
+		return tx.FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), nil
+	}
+	q, ok := h.d.Rules.Quest(b.GetQuestId())
+	if !ok || (q.AcceptNPC != "" && w.Cmd.NPC != q.AcceptNPC) {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+	}
+	st, err := h.d.Rules.stateOf(ctx, w.Tx, w.Cmd.Actor, q)
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	if !CanMove(st, Active) {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+	}
+	in, err := h.insert(ctx, w, q)
+	if errors.Is(err, questdb.ErrLive) {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+	}
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	w.Emit(acceptedEvent(w, in))
+	a, err := h.prefill(ctx, w, q)
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	for _, ev := range a.Events {
+		w.Emit(ev)
+	}
+	return tx.Success(nil), nil
+}
+
+// insert writes the instance and its frozen objectives.
+func (h handlers) insert(ctx context.Context, w *tx.Work, q Quest) (questdb.Instance, error) {
+	attempt, err := questdb.NextAttempt(ctx, w.Tx, w.Cmd.Actor, q.ID)
+	if err != nil {
+		return questdb.Instance{}, err
+	}
+	in := questdb.Instance{ID: int64(w.IDs.Next()), Character: w.Cmd.Actor, QuestID: q.ID, QuestType: q.Type,
+		TitleKey: q.TitleKey, State: string(Active), QuestVersion: q.QuestVersion, ObjectiveVersion: q.ObjectiveVersion,
+		RewardVersion: q.RewardVersion, RewardBundleID: q.RewardBundleID, Attempt: attempt,
+		AcceptRequestID: w.Cmd.RequestID, AcceptedAt: w.Now}
+	if err := questdb.InsertInstance(ctx, w.Tx, in, w.Now); err != nil {
+		return questdb.Instance{}, err
+	}
+	for _, o := range q.Objectives {
+		spec, err := json.Marshal(o.Spec)
+		if err != nil {
+			return questdb.Instance{}, fmt.Errorf("quest: spec of %s: %w", o.ID, err)
+		}
+		if err := questdb.InsertObjective(ctx, w.Tx, questdb.Objective{InstanceID: in.ID, ID: o.ID,
+			EventType: o.EventType, Spec: spec, Order: o.Order, DescKey: o.DescKey, Target: o.Count}, w.Now); err != nil {
+			return questdb.Instance{}, err
+		}
+	}
+	return in, nil
+}
+
+// prefill counts the landmarks already discovered, each under the root
+// event of its discovery.
+func (h handlers) prefill(ctx context.Context, w *tx.Work, q Quest) (Applied, error) {
+	var lms []string
+	for _, o := range q.Objectives {
+		if o.EventType == TypeVisit && o.Spec.LandmarkID != "" {
+			lms = append(lms, o.Spec.LandmarkID)
+		}
+	}
+	found, err := questdb.Discovered(ctx, w.Tx, w.Cmd.Actor, lms)
+	if err != nil {
+		return Applied{}, err
+	}
+	var out Applied
+	for _, lm := range lms {
+		root, ok := found[lm]
+		if !ok {
+			continue
+		}
+		a, err := Apply(ctx, w.Tx, Event{Character: w.Cmd.Actor, Kind: KindVisitLandmark, Ref: lm, RootEventID: root,
+			RequestID: w.Cmd.RequestID, At: w.Now})
+		if err != nil {
+			return Applied{}, err
+		}
+		out.add(a)
+	}
+	return out, nil
+}
+
+// abandon is QUEST_ABANDON (ACTIVE/COMPLETABLE → ABANDONED; the quest is
+// AVAILABLE again and a new acceptance starts from zero). Main quests
+// cannot be abandoned (14 §3).
+func (h handlers) abandon(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	b := w.Cmd.Body.GetQuestAbandon()
+	if b == nil || b.GetQuestId() == "" {
+		return tx.FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), nil
+	}
+	live, err := questdb.Live(ctx, w.Tx, w.Cmd.Actor, true)
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	var in *questdb.Instance
+	for i := range live {
+		if live[i].QuestID == b.GetQuestId() {
+			in = &live[i]
+		}
+	}
+	switch {
+	case in == nil:
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_ACTIVE), nil
+	case in.QuestType == QuestTypeMain:
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED), nil
+	case !CanMove(State(in.State), Abandoned):
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_ACTIVE), nil
+	}
+	objs, err := questdb.Objectives(ctx, w.Tx, []int64{in.ID}, true)
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	if _, err := questdb.SetState(ctx, w.Tx, in.ID, in.State, string(Abandoned), w.Now); err != nil {
+		return tx.Outcome{}, err
+	}
+	w.Emit(abandonedEvent(w, *in, objs[in.ID]))
+	return tx.Success(nil), nil
+}
+
+// choose is DIALOGUE_CHOOSE: the option, made on a screen of a CHOICE
+// objective's dialogue, completes that objective; the client never moves
+// a quest itself. Nothing to move is QUEST_DIALOGUE_INVALID.
+func (h handlers) choose(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	b := w.Cmd.Body.GetDialogueChoose()
+	if b == nil || b.GetDialogueId() == "" || b.GetOptionId() == "" {
+		return tx.FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), nil
+	}
+	if !h.d.Rules.HasChoice(b.GetDialogueId(), b.GetOptionId()) {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_DIALOGUE_INVALID), nil
+	}
+	a, err := Apply(ctx, w.Tx, Event{Character: w.Cmd.Actor, Kind: KindChoice, Ref: b.GetOptionId(),
+		Dialogue: b.GetDialogueId(), RootEventID: w.RootEventID, RequestID: w.Cmd.RequestID, At: w.Now})
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	if !a.Changed {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_DIALOGUE_INVALID), nil
+	}
+	for _, ev := range a.Events {
+		w.Emit(ev)
+	}
+	return tx.Success(nil), nil
+}
+
+// stateOf derives one quest's state for the character.
+func (r Rules) stateOf(ctx context.Context, q questdb.Querier, character int64, qu Quest) (State, error) {
+	all, err := r.States(ctx, q, character)
+	if err != nil {
+		return "", err
+	}
+	return all[qu.ID], nil
+}
+
+func acceptedEvent(w *tx.Work, in questdb.Instance) telemetry.Event {
+	f := []telemetry.Field{telemetry.Int("quest_instance_id", in.ID), telemetry.String("quest_id", in.QuestID),
+		telemetry.String("quest_version", in.QuestVersion), telemetry.String("objective_version", in.ObjectiveVersion),
+		telemetry.String("reward_version", in.RewardVersion), telemetry.Int("attempt", int64(in.Attempt)),
+		telemetry.Bool("shared", false)}
+	if w.Cmd.NPC != "" {
+		f = append(f, telemetry.String("source_npc", w.Cmd.NPC))
+	}
+	return telemetry.Event{Name: EventAccepted, Class: telemetry.ClassBusiness, OccurredUnixMs: w.Now.UnixMilli(),
+		Character: w.Cmd.Actor, Account: w.Cmd.Account, Fields: f}
+}
+
+func abandonedEvent(w *tx.Work, in questdb.Instance, objs []questdb.Objective) telemetry.Event {
+	state := ""
+	for i, o := range objs {
+		if i > 0 {
+			state += ","
+		}
+		state += o.ID + ":" + strconv.FormatInt(o.Progress, 10) + "/" + strconv.FormatInt(o.Target, 10)
+	}
+	return telemetry.Event{Name: EventAbandoned, Class: telemetry.ClassBusiness, OccurredUnixMs: w.Now.UnixMilli(),
+		Character: w.Cmd.Actor, Account: w.Cmd.Account, Fields: []telemetry.Field{
+			telemetry.Int("quest_instance_id", in.ID), telemetry.String("quest_id", in.QuestID),
+			telemetry.String("objective_state", state), telemetry.String("reason", abandonPlayer)}}
+}

@@ -35,6 +35,11 @@ type Loadout struct {
 	// NextUnlocks are the next node's realm_nodes.unlock_ids of this
 	// class (CultivationState.next_unlock_ids), set with the node.
 	NextUnlocks []string
+	// Quests is the quest log read from the database (P2-B13) on entering
+	// the world and after a committed change an objective waited for;
+	// QuestsLoaded is false until the first read arrived.
+	Quests       port.QuestLog
+	QuestsLoaded bool
 }
 
 // DebugUnlock is a GM debug unlock (DEC-2026-106①): it lives only as long

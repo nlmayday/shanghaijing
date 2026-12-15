@@ -192,6 +192,7 @@ func (s *Scene) PickupDone(t zone.Tick, q PickupRequest, outs []PickupOutcome) {
 			res = &pb.AssetCommandResult{RequestId: q.RequestID, Result: r, ErrorCode: port.CodeOf(o.Err)}
 		}
 		s.closeByPickup(o.DropID, res, int64(t.At))
+		s.questsAfterPickup(q.Character, res)
 		ids := strconv.FormatInt(o.DropID, 10)
 		w.items[ids] = refusal(ids, res.GetResult(), res.GetErrorCode())
 		w.res = append(w.res, res)

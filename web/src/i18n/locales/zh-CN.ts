@@ -393,6 +393,7 @@ export const zhCN = {
   "loc.err.quest_not_completable": "任务目标还没有完成，不能提交。奖励没有发放。",
   "loc.err.quest_dialogue_invalid": "这个选项现在不能选，对话已刷新。",
   "loc.err.quest_tutorial_skip_not_allowed": "现在不能一键跳过教学，请按提示继续。",
+  "loc.err.quest_abandon_not_allowed": "主线任务不能放弃，可以暂时不做，进度会保留。",
   "loc.err.realm_cultivation_insufficient": "修为还不够突破，修为没有消耗。",
   "loc.err.realm_breakthrough_disabled": "突破入口暂未开放。",
   "loc.err.realm_manual_locked": "这部功法还没有解锁，不能切换。",

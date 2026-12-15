@@ -1,0 +1,88 @@
+package port
+
+import (
+	"context"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+// Quest event kinds the world reports or watches (P2-B13; the quest
+// domain's Kind values).
+const (
+	QuestKill          = "KILL"
+	QuestInteract      = "INTERACT"
+	QuestVisitRegion   = "VISIT_REGION"
+	QuestVisitLandmark = "VISIT_LANDMARK"
+	QuestMechanic      = "MECHANIC"
+	QuestCollect       = "COLLECT"
+	QuestChoice        = "CHOICE"
+)
+
+// QuestLog is a character's quest log as the world shows it (P2-B13):
+// the in-progress quests (SelfState.quests, QuestTrackerUpdate), the
+// events their unfinished objectives wait for and the NPC menu quests.
+// Version rises with every committed change: a map loop applies a log
+// only when it is newer than the one it holds.
+type QuestLog struct {
+	Version int64
+	Tracks  []*pb.QuestTrack
+	Watches []QuestWatch
+	Offers  []QuestOffer
+}
+
+// Watching reports whether an unfinished objective waits for (kind, ref).
+func (l QuestLog) Watching(kind, ref string) bool {
+	for _, w := range l.Watches {
+		if w.Kind == kind && w.Ref == ref {
+			return true
+		}
+	}
+	return false
+}
+
+// QuestWatch is one (kind, reference) an objective waits for.
+type QuestWatch struct {
+	Kind string
+	Ref  string
+}
+
+// QuestOffer is one NPC menu quest of the NPC with configured id NPC.
+type QuestOffer struct {
+	NPC   string
+	Entry *pb.NpcQuestEntry
+}
+
+// QuestEvent is a committed world fact for the quest objectives that no
+// asset transaction carries (a landmark discovery, later interactions,
+// mechanics and regions). RootEventID makes it idempotent per objective.
+type QuestEvent struct {
+	Character   CharacterID
+	Kind        string
+	Ref         string
+	MapID       string
+	Amount      int64
+	RootEventID string
+}
+
+// Quests is the B line's quest book as the world uses it (declared here,
+// the adapter over domain/quest is wired in cmd/shj-gameserver). The
+// world calls it outside every map loop. Any error is a dependency
+// failure.
+type Quests interface {
+	QuestLog(ctx context.Context, c CharacterID) (QuestLog, error)
+	// RecordQuestEvent counts ev in its own transaction; changed reports
+	// whether an objective moved.
+	RecordQuestEvent(ctx context.Context, ev QuestEvent) (changed bool, err error)
+}
+
+// NoQuests is the Quests of a world without the quest book: empty logs,
+// nothing counted.
+type NoQuests struct{}
+
+var _ Quests = NoQuests{}
+
+// QuestLog implements Quests.
+func (NoQuests) QuestLog(context.Context, CharacterID) (QuestLog, error) { return QuestLog{}, nil }
+
+// RecordQuestEvent implements Quests.
+func (NoQuests) RecordQuestEvent(context.Context, QuestEvent) (bool, error) { return false, nil }

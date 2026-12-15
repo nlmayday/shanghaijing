@@ -1,0 +1,95 @@
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// bindQuests binds the quest rules of the configuration (P2-B13): an
+// objective type this phase does not implement refuses the start.
+func bindQuests(p *prepared) (quest.Rules, error) {
+	r, err := quest.BindRules(p.snap)
+	if err != nil {
+		return quest.Rules{}, fmt.Errorf("quest: %w", err)
+	}
+	return r, nil
+}
+
+// registerQuest adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE.
+func registerQuest(reg *tx.Registry, rules quest.Rules) error {
+	return quest.Register(reg, quest.Deps{Rules: rules})
+}
+
+// questBook is quest.Book as the adapter uses it.
+type questBook interface {
+	Log(ctx context.Context, character int64) (quest.Log, error)
+	Record(ctx context.Context, ev quest.Event) (bool, error)
+}
+
+// questPort is the world's port.Quests over quest.Book.
+type questPort struct{ book questBook }
+
+var _ port.Quests = questPort{}
+
+// QuestLog implements port.Quests.
+func (q questPort) QuestLog(ctx context.Context, c port.CharacterID) (port.QuestLog, error) {
+	l, err := q.book.Log(ctx, int64(c))
+	if err != nil {
+		return port.QuestLog{}, fmt.Errorf("quests of %d: %w", c, err)
+	}
+	out := port.QuestLog{Version: l.Version, Tracks: l.Tracks}
+	for _, w := range l.Watches {
+		out.Watches = append(out.Watches, port.QuestWatch{Kind: string(w.Kind), Ref: w.Ref})
+	}
+	for _, o := range l.Offers {
+		out.Offers = append(out.Offers, port.QuestOffer{NPC: o.NPC, Entry: o.Entry})
+	}
+	return out, nil
+}
+
+// RecordQuestEvent implements port.Quests.
+func (q questPort) RecordQuestEvent(ctx context.Context, ev port.QuestEvent) (bool, error) {
+	return q.book.Record(ctx, quest.Event{Character: int64(ev.Character), Kind: quest.Kind(ev.Kind), Ref: ev.Ref,
+		MapID: ev.MapID, Amount: ev.Amount, RootEventID: ev.RootEventID})
+}
+
+// questKillHook is loot.KillHook over the quest domain: the kill
+// objectives count inside the settlement transaction under the death's
+// root event.
+type questKillHook struct{}
+
+var _ loot.KillHook = questKillHook{}
+
+// OnKill implements loot.KillHook.
+func (questKillHook) OnKill(ctx context.Context, q tx.Querier, s loot.Settled) ([]telemetry.Event, error) {
+	death, err := lootplan.ParseDeathEventID(s.DeathEvent)
+	if err != nil {
+		return nil, fmt.Errorf("quest: kill hook: %w", err)
+	}
+	a, err := quest.KillProgress(ctx, q, quest.Kill{RootEventID: death.RootEvent(), MonsterID: s.MonsterID,
+		MapID: s.MapID, Eligible: s.Eligible, Rewardless: s.Rewardless, At: s.At})
+	return a.Events, err
+}
+
+// questPickupHook is loot.PickupHook over the quest domain: the collect
+// objectives count inside the pickup transaction under its root event.
+type questPickupHook struct{}
+
+var _ loot.PickupHook = questPickupHook{}
+
+// Emits implements loot.PickupHook.
+func (questPickupHook) Emits() []string { return []string{quest.EventProgressed, quest.EventCompleted} }
+
+// OnPickup implements loot.PickupHook.
+func (questPickupHook) OnPickup(ctx context.Context, q tx.Querier, p loot.Picked) ([]telemetry.Event, error) {
+	a, err := quest.Apply(ctx, q, quest.Event{Character: p.Character, Kind: quest.KindCollect, Ref: p.TemplateID,
+		Amount: p.Amount, RootEventID: p.RootEventID, RequestID: p.RequestID, At: p.At})
+	return a.Events, err
+}

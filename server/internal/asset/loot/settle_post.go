@@ -148,4 +148,7 @@ func (s *Service) announceSettled(out settled) {
 			s.emit(ev)
 		}
 	}
+	for _, ev := range out.hooked {
+		s.emit(ev)
+	}
 }

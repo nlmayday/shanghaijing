@@ -71,8 +71,28 @@ func (h pickupHandler) take(ctx context.Context, w *tx.Work, d lootdb.Drop) (tx.
 		w.Emit(ev)
 	}
 	w.Emit(pickedEvent(w, it, dest, kind))
+	if err := h.runHooks(ctx, w, it); err != nil {
+		return tx.Outcome{}, err
+	}
 	return tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount,
 		Bound: it.Binding != instance.Unbound, IconAssetId: h.stacks.Icon(it.TemplateID)}), nil
+}
+
+// runHooks hands the picked instance (template and amount as it lay on
+// the ground) to every pickup hook and queues their events.
+func (h pickupHandler) runHooks(ctx context.Context, w *tx.Work, it instance.Item) error {
+	p := Picked{Character: w.Cmd.Actor, TemplateID: it.TemplateID, Amount: it.Amount, RootEventID: w.RootEventID,
+		RequestID: w.Cmd.RequestID, At: w.Now}
+	for _, k := range h.hooks {
+		evs, err := k.OnPickup(ctx, w.Tx, p)
+		if err != nil {
+			return fmt.Errorf("loot: pickup hook of %d: %w", it.ID, err)
+		}
+		for _, ev := range evs {
+			w.Emit(ev)
+		}
+	}
+	return nil
 }
 
 func (h pickupHandler) containerKind(it instance.Item) string {

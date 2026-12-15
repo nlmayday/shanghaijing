@@ -1,0 +1,251 @@
+package quest
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/questdb"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+)
+
+// Watch is one (event kind, reference) an unfinished objective of an
+// ACTIVE instance waits for: the world asks for a new log only after an
+// event one of a character's watches names.
+type Watch struct {
+	Kind Kind
+	Ref  string
+}
+
+// Log is a character's quest log as the world shows it: the in-progress
+// instances (SelfState.quests, QuestTrackerUpdate) and what they wait for.
+// Version is the sum of the character's instance versions: any committed
+// change raises it, so the world applies only a newer log.
+type Log struct {
+	Version int64
+	Tracks  []*pb.QuestTrack
+	Watches []Watch
+	// Offers are the quests an NPC can give (AVAILABLE, by accept_npc_id)
+	// or take (COMPLETABLE, by submit_npc_id) now (NpcServiceMenu.quests).
+	Offers []Offer
+}
+
+// Offer is one NPC menu quest: NPC is the npc_id offering it.
+type Offer struct {
+	NPC   string
+	Entry *pb.NpcQuestEntry
+}
+
+// BookDeps are the Book's collaborators; Events and Log are optional.
+type BookDeps struct {
+	Pool   *pgxpool.Pool
+	Rules  Rules
+	Clock  clock.Clock
+	Events telemetry.Emitter
+	Log    *slog.Logger
+}
+
+// Book reads quest logs and records the world's events, outside every map
+// loop: one short transaction each.
+type Book struct{ d BookDeps }
+
+// NewBook checks the dependencies.
+func NewBook(d BookDeps) (*Book, error) {
+	if d.Pool == nil || d.Clock == nil || d.Rules.quests == nil {
+		return nil, errors.New("quest: NewBook needs Pool, Rules and Clock")
+	}
+	if d.Events == nil {
+		d.Events = telemetry.Nop{}
+	}
+	if d.Log == nil {
+		d.Log = slog.Default()
+	}
+	return &Book{d: d}, nil
+}
+
+// States derives every configured quest's state for the character: the
+// live instance's state; COMPLETED once an instance completed; AVAILABLE
+// when every prerequisite is COMPLETED (TRIGGERABLE is passed through:
+// no trigger is configured this phase); HIDDEN otherwise (the
+// prerequisite graph hides a quest until its prerequisites are done).
+func (r Rules) States(ctx context.Context, q questdb.Querier, character int64) (map[string]State, error) {
+	live, err := questdb.Live(ctx, q, character, false)
+	if err != nil {
+		return nil, err
+	}
+	done, err := questdb.Completed(ctx, q, character)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]State, len(r.quests))
+	for id, qu := range r.quests {
+		out[id] = Available
+		if done[id] {
+			out[id] = Completed
+			continue
+		}
+		for _, p := range qu.Prereqs {
+			if !done[p] {
+				out[id] = Hidden
+			}
+		}
+	}
+	for _, in := range live {
+		out[in.QuestID] = State(in.State)
+	}
+	return out, nil
+}
+
+// Log reads the character's quest log in one read-only snapshot.
+func (b *Book) Log(ctx context.Context, character int64) (Log, error) {
+	var out Log
+	err := pgx.BeginTxFunc(ctx, b.d.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly},
+		func(q pgx.Tx) error {
+			var err error
+			out, err = b.read(ctx, q, character)
+			return err
+		})
+	if err != nil {
+		return Log{}, fmt.Errorf("quest: log of %d: %w", character, err)
+	}
+	return out, nil
+}
+
+func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error) {
+	r := b.d.Rules
+	v, err := questdb.LogVersion(ctx, q, character)
+	if err != nil {
+		return Log{}, err
+	}
+	live, err := questdb.Live(ctx, q, character, false)
+	if err != nil {
+		return Log{}, err
+	}
+	objs, err := questdb.Objectives(ctx, q, ids(live), false)
+	if err != nil {
+		return Log{}, err
+	}
+	out := Log{Version: v}
+	seen := map[Watch]bool{}
+	for i, in := range live {
+		tr, ws, err := r.track(in, objs[in.ID], i)
+		if err != nil {
+			return Log{}, err
+		}
+		out.Tracks = append(out.Tracks, tr)
+		for _, w := range ws {
+			if !seen[w] {
+				seen[w] = true
+				out.Watches = append(out.Watches, w)
+			}
+		}
+	}
+	st, err := r.States(ctx, q, character)
+	if err != nil {
+		return Log{}, err
+	}
+	out.Offers = r.offers(st, live)
+	return out, nil
+}
+
+// track is one live instance as QuestTrack, with what it waits for. Every
+// in-progress quest is tracked, in acceptance order (the HUD cap of
+// DEC-2026-156① has no configuration key yet; the client shows the first
+// ones).
+func (r Rules) track(in questdb.Instance, objs []questdb.Objective, i int) (*pb.QuestTrack, []Watch, error) {
+	tr := &pb.QuestTrack{QuestId: in.QuestID, State: stateProto(State(in.State)), Kind: kindProto(in.QuestType),
+		TitleKey: in.TitleKey, Tracked: true, TrackOrder: uint32(i + 1)}
+	var ws []Watch
+	for _, o := range objs {
+		po := &pb.QuestObjective{ObjectiveId: o.ID, DescKey: o.DescKey, Current: o.Progress, Required: o.Target,
+			Done: o.Done()}
+		if o.EventType == TypeChoice {
+			var s Spec
+			if err := json.Unmarshal(o.Spec, &s); err != nil {
+				return nil, nil, fmt.Errorf("quest: spec of %d/%s: %w", in.ID, o.ID, err)
+			}
+			po.Dialogue = r.Dialogue(s.DialogueID)
+		}
+		tr.Objectives = append(tr.Objectives, po)
+		if o.Done() || in.State != string(Active) {
+			continue
+		}
+		w, err := watches(o)
+		if err != nil {
+			return nil, nil, err
+		}
+		ws = append(ws, w...)
+	}
+	return tr, ws, nil
+}
+
+// offers are the NPC menu quests: AVAILABLE ones with an accept NPC (in
+// configuration order) and COMPLETABLE ones with a submit NPC.
+func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
+	var out []Offer
+	for _, id := range r.order {
+		qu := r.quests[id]
+		if st[id] != Available || qu.AcceptNPC == "" {
+			continue
+		}
+		out = append(out, Offer{NPC: qu.AcceptNPC, Entry: &pb.NpcQuestEntry{QuestId: id,
+			State: pb.QuestState_QUEST_STATE_AVAILABLE, Kind: kindProto(qu.Type), TitleKey: qu.TitleKey,
+			Dialogue: r.Dialogue(qu.AcceptDialogue)}})
+	}
+	for _, in := range live {
+		qu, ok := r.quests[in.QuestID]
+		if in.State != string(Completable) || !ok || qu.SubmitNPC == "" {
+			continue
+		}
+		out = append(out, Offer{NPC: qu.SubmitNPC, Entry: &pb.NpcQuestEntry{QuestId: in.QuestID,
+			State: pb.QuestState_QUEST_STATE_COMPLETABLE, Kind: kindProto(in.QuestType), TitleKey: in.TitleKey}})
+	}
+	return out
+}
+
+// Record counts one world event in its own transaction (P2-S04: one
+// transaction per event, idempotent by root event and objective) and
+// emits the committed events. changed reports whether an objective moved.
+func (b *Book) Record(ctx context.Context, ev Event) (bool, error) {
+	if ev.At.IsZero() {
+		ev.At = b.d.Clock.Now()
+	}
+	var a Applied
+	err := pgx.BeginTxFunc(ctx, b.d.Pool, pgx.TxOptions{}, func(q pgx.Tx) error {
+		var err error
+		a, err = Apply(ctx, q, ev)
+		return err
+	})
+	if err != nil {
+		return false, fmt.Errorf("quest: record %s %s for %d: %w", ev.Kind, ev.Ref, ev.Character, err)
+	}
+	Announce(b.d.Events, b.d.Log, a.Events)
+	return a.Changed, nil
+}
+
+// Announce emits committed events; a refused one is logged.
+func Announce(out telemetry.Emitter, log *slog.Logger, evs []telemetry.Event) {
+	for _, ev := range evs {
+		if err := out.Emit(ev); err != nil {
+			log.Warn("quest: event refused", slog.String("event", ev.Name), slog.String("error", err.Error()))
+		}
+	}
+}
+
+var kinds = map[string]pb.QuestKind{"MAIN": pb.QuestKind_QUEST_KIND_MAIN, "SIDE": pb.QuestKind_QUEST_KIND_SIDE,
+	"TUTORIAL": pb.QuestKind_QUEST_KIND_TUTORIAL}
+
+// kindProto maps quests.type to QuestKind; the types the protocol has no
+// kind for are UNSPECIFIED.
+func kindProto(t string) pb.QuestKind { return kinds[t] }
+
+func stateProto(s State) pb.QuestState {
+	return pb.QuestState(pb.QuestState_value["QUEST_STATE_"+string(s)])
+}

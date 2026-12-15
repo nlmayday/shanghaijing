@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/lootdb"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // EventPicked is the BUSINESS event of a committed pickup (06_data/03 §5;
@@ -28,17 +29,40 @@ var pickupCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.Er
 // Register adds the server-built PICKUP command to reg: character scope,
 // one result per drop (sub key = drop ID), the character lock (so it runs
 // after the character's other asset commands).
-func Register(reg *tx.Registry, stacks StackTemplates) error {
+func Register(reg *tx.Registry, stacks StackTemplates, hooks ...PickupHook) error {
 	if stacks == nil {
 		return errors.New("loot: Register needs the stack templates")
 	}
-	h := pickupHandler{stacks: stacks}
+	h := pickupHandler{stacks: stacks, hooks: hooks}
+	events := []string{instance.EventMoved, EventPicked}
+	for _, k := range hooks {
+		events = append(events, k.Emits()...)
+	}
 	return reg.Register(tx.Handler{Operation: pb.AssetOperation_ASSET_OPERATION_PICKUP, Scope: tx.ScopeCharacter,
 		PerSubKey: true, ServerOnly: true,
 		Locks: func(c tx.Command) ([]tx.LockKey, error) {
 			return []tx.LockKey{{Type: tx.ResCharacter, ID: c.Actor}}, nil
 		},
-		Events: []string{instance.EventMoved, EventPicked}, Codes: pickupCodes, Run: h.run})
+		Events: events, Codes: pickupCodes, Run: h.run})
+}
+
+// PickupHook sees every pickup inside its transaction after the instance
+// is in the bag (P2-B13: collect objectives). An error rolls the pickup
+// back; the events it returns are emitted with the commit and must be
+// among Emits.
+type PickupHook interface {
+	OnPickup(ctx context.Context, q tx.Querier, p Picked) ([]telemetry.Event, error)
+	Emits() []string
+}
+
+// Picked is one committed-to-be pickup as a hook sees it.
+type Picked struct {
+	Character   int64
+	TemplateID  string
+	Amount      int64
+	RootEventID string
+	RequestID   string
+	At          time.Time
 }
 
 // NewPickupCommand builds the PICKUP command of one drop: request hash
@@ -89,7 +113,10 @@ func withPickup(res *pb.AssetCommandResult, drop int64) *pb.AssetCommandResult {
 	return out
 }
 
-type pickupHandler struct{ stacks StackTemplates }
+type pickupHandler struct {
+	stacks StackTemplates
+	hooks  []PickupHook
+}
 
 // run is the PICKUP transaction body: lock the drop row, check its state
 // and protection at the commit time, put the instance in the bag.

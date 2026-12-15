@@ -90,6 +90,9 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 	if err := s.joinProgress(ctx, req.Character, &a); err != nil {
 		return port.JoinResult{}, err
 	}
+	if err := s.joinQuests(ctx, req.Character, &a); err != nil {
+		return port.JoinResult{}, err
+	}
 	type out struct {
 		j   scene.Joined
 		at  int64

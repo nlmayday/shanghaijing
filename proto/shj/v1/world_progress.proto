@@ -194,6 +194,47 @@ message QuestObjective {
   // 导航点（可选）：目标所在地图与世界坐标（毫米）；没有导航点时 map 为空。
   string target_map_id = 6;
   Vec2 target_position = 7;
+  // 对话选择目标（CHOICE）的对白（ISS-309 B1，P2-B13）：从目标的 dialogue_id 起由服务端展开；其余目标为空。
+  DialogueView dialogue = 8;
+}
+
+// 一段对白（ISS-309 B1，P2-B13；02_requirements/14 §13、§15 dialogue）：服务端从起始屏沿 next_dialogue_id
+// 展开，最多 4 屏（单次连续对话不超过 4 屏）。文案键原样取配置（quest/dialogue_refs），客户端没有对白配置。
+// 客户端只提交选项（资产命令 DialogueChoose 的 dialogue_id 与 option_id），选了之后任务怎样推进全部由服务端判定，
+// 客户端不自己推进任务状态。选项的 next_dialogue_id 非空：显示该屏（已在 lines 里）；为空：等服务端下发的
+// 下一份视图或任务变化（QuestTrackerUpdate）。
+message DialogueView {
+  // 起始屏的对白 ID（quest/dialogue_refs 行 id）。
+  string dialogue_id = 1;
+  // 从起始屏起依次展开的各屏；选项指向的下一屏也在其中（总数不超过 4）。
+  repeated DialogueLine lines = 2;
+}
+
+// 对白的一屏。
+message DialogueLine {
+  string dialogue_id = 1;
+  // 说话的 NPC（npc/npcs 的 npc_id）。
+  string speaker_npc_id = 2;
+  // 正文文案键（dialogue_refs.text_key）。
+  string text_key = 3;
+  // 本屏的选项；为空时本屏后接 next_dialogue_id。
+  repeated DialogueOption options = 4;
+  bool skippable = 5;
+  // 配音键（dialogue_refs.voice_key）；系统文案不配音时为空。
+  string voice_key = 6;
+  // 没有选项时的下一屏；为空表示连续对话到此结束。
+  string next_dialogue_id = 7;
+}
+
+// 对白里的一个选项。
+message DialogueOption {
+  string option_id = 1;
+  // 选项文案键（dialogue_refs.choices[].text_key）。
+  string text_key = 2;
+  // 是否影响任务结果（14 §13：选择项必须说明）。
+  bool affects_outcome = 3;
+  // 选了之后显示的下一屏；为空时等服务端下发（见 DialogueView 注释）。
+  string next_dialogue_id = 4;
 }
 
 // 一个进行中（或可提交）的任务。
