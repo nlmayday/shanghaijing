@@ -12,7 +12,7 @@ const TRAIN = "train";
 const ensureCharacter = (request: APIRequestContext): Promise<void> => ensureFor(request, TRAIN);
 const enterWorld = (page: Page, request: APIRequestContext): Promise<void> => enterAs(page, request, TRAIN, { openDebug: true });
 /** 练功点圆心（米）：与 data/maps/w01/map.yaml 的 sp_qh_train 一致；到 3 米内算到达。 */
-const SPOT = { x: 56, y: 28 } as const;
+const SPOT = { x: 28, y: 68 } as const;
 const ARRIVE_M = 3;
 /** 练功点半径 3 米加怪物活动范围（回巢半径 8 米）。 */
 const NEAR_SPOT_M = 11;

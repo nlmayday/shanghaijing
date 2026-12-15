@@ -19,8 +19,8 @@ export const GRASS_RETURN_M = 20;
 export const GRASS_MONSTERS = ["m101", "m102"] as const;
 /** 站在草谷刷怪带靠营地一侧的边上。 */
 export const GRASS_EDGE = { x: 68, y: 50 } as const;
-/** 开发练功点 sp_qh_train（只在 dev/test 加载）。 */
-export const TRAIN = { x: 56, y: 28 } as const;
+/** 开发练功点 sp_qh_train（只在 dev/test 加载）。9b71df24 起挪出安全区边距（ISS-304），在营地正南。 */
+export const TRAIN = { x: 28, y: 68 } as const;
 
 /** 西崖阻挡 blk_qh_1 的东边：从 (18,62) 到 (20,100)。 */
 const CLIFF_EAST = [
