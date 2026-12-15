@@ -463,7 +463,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 			return // neither direction nor path: malformed, dropped
 		}
 		s.moved(t, e)
-		turns := in.GetPath() != nil || e.Move.Turns(in.GetDirection().GetAngleMdeg())
+		turns := intentTurns(e, in)
 		rep.Check = s.checkReported(t, cmd, e, in.GetSeq(), in.GetReportedPosition(), turns)
 		rep.Result = s.intent(e, in)
 		s.catchUp(t, e, rep.Check)
@@ -502,6 +502,22 @@ func (s *Scene) checkReported(t zone.Tick, cmd *port.Command, e *entity.Entity, 
 		e.Move.Rebase(v.To)
 	}
 	return v
+}
+
+// intentTurns reports whether a move intent changes the motion: a new
+// direction, or a path whose end differs from the one being walked. A
+// path re-sent with the same end (ISS-312) is a plain report.
+func intentTurns(e *entity.Entity, in *pb.MoveIntent) bool {
+	path := in.GetPath()
+	if path == nil {
+		return e.Move.Turns(in.GetDirection().GetAngleMdeg())
+	}
+	wps := path.GetWaypoints()
+	if len(wps) == 0 {
+		return true
+	}
+	last := wps[len(wps)-1]
+	return !e.Move.FollowsPath(geom.Pt{X: int64(last.GetXMm()), Y: int64(last.GetYMm())})
 }
 
 func (s *Scene) intent(e *entity.Entity, in *pb.MoveIntent) move.Result {

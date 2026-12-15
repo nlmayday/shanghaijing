@@ -194,6 +194,13 @@ func (m *Mover) Turns(angleMdeg uint32) bool {
 	return m.mode != walkDirection || m.facing != angleMdeg%MaxFacing
 }
 
+// FollowsPath reports whether a path intent ending at end continues the
+// polyline in progress (the client re-sending it while walking, ISS-312)
+// rather than starting a new one.
+func (m *Mover) FollowsPath(end geom.Pt) bool {
+	return m.mode == walkPath && len(m.path) > 0 && m.path[len(m.path)-1] == end
+}
+
 // Rebase stops the entity and puts it at p, where the client started its
 // new motion (the guard's adoption, P1-A04); the intent applied next
 // starts from there.
