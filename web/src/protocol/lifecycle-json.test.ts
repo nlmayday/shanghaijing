@@ -1,5 +1,5 @@
-// 角色删除与恢复消息（P2-B16）的字段表与枚举表：金样例里还没有这几条，先用 protobuf 运行时做参照，
-// 金样例补上后并入 account-json.ts 的 ACCOUNT_SPECS（见 lifecycle-json.ts 文件头）。
+// 角色删除与恢复消息（P2-B16）的字段表与枚举表，用 protobuf 运行时再做一层对照。
+// 金样例已含这几条，由 account-json.test.ts 一并对照；为了登录分包预算，字段表单独放在这里按需加载，不并入 ACCOUNT_SPECS 与 enums.ts。
 import { fromJson, toJson, type DescMessage, type JsonValue } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import * as pb from "../gen/shj/v1/account_pb";

@@ -1,6 +1,5 @@
 // 角色删除与恢复（P2-B16）消息的字段表与枚举表。
-// 金样例（proto/shj/v1/testdata/account_golden.json）里还没有这几条消息与枚举，所以不进 ACCOUNT_SPECS 与 enums.ts
-// （两处都按金样例逐条对照）；对照改用 protobuf 运行时（lifecycle-json.test.ts）。金样例补上后并入那两处。
+// 金样例已含这几条，由 account-json.test.ts 一并对照；为了登录分包预算，字段表单独放在这里按需加载，不并入 ACCOUNT_SPECS 与 enums.ts。
 import type {
   CharacterDeleteView,
   CharacterLifecycle,

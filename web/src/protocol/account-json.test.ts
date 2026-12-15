@@ -6,10 +6,18 @@ import * as accountPb from "../gen/shj/v1/account_pb";
 import { ErrorReplySchema } from "../gen/shj/v1/errors_pb";
 import { ACCOUNT_SPECS, CharacterAppearanceSpec, CreateCharacterRequestSpec, LoginResponseSpec } from "./account-json";
 import { createMessage, decodeMessage, encodeMessage, ProtocolJsonError, type MessageSpec } from "./json-codec";
+import { LIFECYCLE_SPECS } from "./lifecycle-json";
 import { loadGolden } from "./testing/golden";
 
 const golden = loadGolden();
-const specs = new Map(ACCOUNT_SPECS.map((s) => [s.typeName, s]));
+// 生命周期消息的字段表为登录分包预算单独放在 lifecycle-json.ts，这里与 ACCOUNT_SPECS 合并对照金样例。
+// LIFECYCLE_SPECS 还含三个内嵌消息，它们没有独立样例，经外层消息的样例覆盖；ACCOUNT_SPECS 只列外层消息，这里同样只取外层。
+const NESTED = new Set(["shj.v1.CharacterLifecycle", "shj.v1.CharacterDeleteView", "shj.v1.DeleteQuota"]);
+const ALL_SPECS: readonly MessageSpec<unknown>[] = [
+  ...ACCOUNT_SPECS,
+  ...LIFECYCLE_SPECS.filter((s) => !NESTED.has(s.typeName)),
+];
+const specs = new Map(ALL_SPECS.map((s) => [s.typeName, s]));
 
 function isMessageDesc(v: unknown): v is DescMessage {
   return typeof v === "object" && v !== null && "kind" in v && v.kind === "message";
@@ -37,7 +45,7 @@ describe("金样例覆盖", () => {
   });
 
   it("样例数量不少于消息数的两倍，且含 accepts 与 rejects", () => {
-    expect(golden.cases.length).toBeGreaterThanOrEqual(ACCOUNT_SPECS.length * 2);
+    expect(golden.cases.length).toBeGreaterThanOrEqual(ALL_SPECS.length * 2);
     expect(golden.cases.some((c) => (c.accepts?.length ?? 0) > 0)).toBe(true);
     expect(golden.cases.some((c) => (c.rejects?.length ?? 0) > 0)).toBe(true);
   });
