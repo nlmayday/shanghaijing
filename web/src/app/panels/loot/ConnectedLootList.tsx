@@ -2,10 +2,13 @@
 // 源在内容没变时返回同一个视图对象，这里据此不重渲染。
 import { useEffect, useState, type ReactElement } from "react";
 import hudConfig from "../hud/hud-config.json";
+import type { GainToast } from "../hud/pickup-toasts";
 import { LootList, type LootListProps, type LootListView } from "./LootList";
 
 export interface LootSource {
   read(): LootListView;
+  /** 成功拾取提示（技能栏上方）；模拟源没有拾取结果时不给。 */
+  readonly gains?: () => readonly GainToast[];
   readonly onPick: LootListProps["onPick"];
   readonly onPickAll: LootListProps["onPickAll"];
 }

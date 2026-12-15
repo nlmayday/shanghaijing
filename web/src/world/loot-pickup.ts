@@ -11,6 +11,7 @@ import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { PickupRequestSchema } from "../gen/shj/v1/world_loot_pb";
 import type { DownlinkMessage } from "../net";
 import type { KnownPayload } from "../net/codec";
+import { addGains, visibleGains, type Gain, type GainToast } from "../app/panels/hud/pickup-toasts";
 
 export interface LootPickupDeps {
   readonly send: (payload: KnownPayload, requestId?: string) => string;
@@ -20,6 +21,8 @@ export interface LootPickupDeps {
   readonly now: () => number;
   /** 拾取结果提示的显示时长（毫秒）。 */
   readonly noticeMs: number;
+  /** 成功拾取提示（总指挥 2026-12-14）：显示时长与最多行数，表现参数。 */
+  readonly toast: { readonly ms: number; readonly max: number };
   readonly onChange: () => void;
   /** 一条拾取有了结果：ok 为逐件全部成功；错误应答或有任何一件被拒为 false（自动拾取据此退避）。 */
   readonly onSettled?: (requestId: string, ok: boolean) => void;
@@ -30,6 +33,8 @@ export interface LootPickup {
   pick(dropIds: readonly string[], requestId?: string): string | null;
   pending(): ReadonlySet<string>;
   notices(): readonly LootNotice[];
+  /** 此刻还在显示的成功拾取提示（技能栏上方）。 */
+  gains(): readonly GainToast[];
   dispose(): void;
 }
 
@@ -51,6 +56,8 @@ function pickResultOf(result: AssetResult, code: ErrorCode): PickResult | null {
 interface Sent {
   readonly dropIds: readonly string[];
   readonly names: ReadonlyMap<string, string>;
+  /** 发出时的掉落（名称、品质、数量），成功后进拾取提示。 */
+  readonly drops: ReadonlyMap<string, Gain>;
 }
 
 interface TimedNotice {
@@ -62,6 +69,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
   const inFlight = new Map<string, Sent>();
   let pendingIds: ReadonlySet<string> = new Set();
   let timed: readonly TimedNotice[] = [];
+  let toasts: readonly GainToast[] = [];
 
   const refreshPending = (): void => {
     pendingIds = new Set([...inFlight.values()].flatMap((s) => s.dropIds));
@@ -81,6 +89,8 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
       return notice === null ? [] : [{ notice, untilMs }];
     });
     timed = [...timed.filter((t) => !fresh.some((f) => f.notice.dropId === t.notice.dropId)), ...fresh];
+    const won = (r?.pickups ?? []).flatMap((p) => (p.result === AssetResult.SUCCESS ? [sent.drops.get(p.dropId)].filter((g): g is Gain => g !== undefined) : []));
+    if (won.length > 0) toasts = addGains(toasts, won, deps.now(), deps.toast.ms, deps.toast.max);
     const ok = r !== null && r.pickups.length > 0 && r.pickups.every((p) => p.result === AssetResult.SUCCESS);
     deps.onSettled?.(requestId, ok);
     deps.onChange();
@@ -97,10 +107,15 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     pick(dropIds, requestId) {
       const ids = [...new Set(dropIds)].filter((id) => !pendingIds.has(id));
       if (ids.length === 0) return null;
-      const byId = new Map(deps.drops().map((d) => [d.dropId, d.name]));
-      const names = new Map(ids.flatMap((id) => (byId.has(id) ? [[id, byId.get(id) ?? ""] as const] : [])));
+      const byId = new Map(deps.drops().map((d) => [d.dropId, d]));
+      const known = ids.flatMap((id) => {
+        const d = byId.get(id);
+        return d === undefined ? [] : [d];
+      });
+      const names = new Map(known.map((d) => [d.dropId, d.name] as const));
+      const drops = new Map(known.map((d) => [d.dropId, { name: d.name, quality: d.quality, count: d.count }] as const));
       const id = deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: ids }) }, requestId);
-      inFlight.set(id, { dropIds: ids, names });
+      inFlight.set(id, { dropIds: ids, names, drops });
       refreshPending();
       deps.onChange();
       return id;
@@ -111,6 +126,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
       if (timed.some((t) => t.untilMs <= now)) timed = timed.filter((t) => t.untilMs > now);
       return timed.map((t) => t.notice);
     },
+    gains: () => visibleGains(toasts, deps.now()),
     dispose: unsubscribe,
   };
 }

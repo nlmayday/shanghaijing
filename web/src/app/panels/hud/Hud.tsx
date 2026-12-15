@@ -21,6 +21,7 @@ import { RecallBar } from "./RecallBar";
 import { ResourceArc } from "./ResourceArc";
 import { ConnectedLootList, type LootSource } from "../loot/ConnectedLootList";
 import { LootList, type LootListProps } from "../loot/LootList";
+import { PickupToasts } from "./PickupToasts";
 import { SkillBar } from "./SkillBar";
 import type { AimPreview, SkillCast } from "./skill-types";
 import { DockShape } from "./DockShape";
@@ -229,6 +230,11 @@ export default function Hud(props: HudProps): ReactElement {
           <div className="hud-loot-dock">
             {"read" in loot ? <ConnectedLootList source={loot} now={now} /> : <LootList {...loot} now={now} />}
           </div>
+        </Slot>
+      ) : null}
+      {loot !== undefined && loot !== null && "read" in loot && loot.gains !== undefined ? (
+        <Slot id="pickup-toasts">
+          <PickupToasts read={loot.gains} />
         </Slot>
       ) : null}
       <Overlays view={view} props={props} />

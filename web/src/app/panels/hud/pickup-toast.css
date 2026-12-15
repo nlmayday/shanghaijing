@@ -1,0 +1,46 @@
+/* 拾取提示（总指挥 2026-12-14）：技能栏正上方，成功拾取“获得 X ×N”，品质色，停留后淡出，新行在下。 */
+.hud-pickup-toasts {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.hud-pickup-toast {
+  color: var(--toast-color, var(--c-text));
+  font-size: var(--fs-body);
+  line-height: var(--lh-tight);
+  text-shadow: var(--sh-text);
+  white-space: nowrap;
+  animation: hud-pickup-toast-fade var(--toast-ms) linear forwards;
+}
+
+@keyframes hud-pickup-toast-fade {
+  0% {
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-pickup-toast {
+    animation: none;
+  }
+}

@@ -142,6 +142,8 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "net-banner", anchor: "top-center", x: 0, y: 104, w: 320, h: 40, interactive: true, transient: true },
   // 回城读条（P2-C10，UI-HUD-007 回城部分）：紧贴技能底座上方，不压任何元素（含临时元素），也不进中央 60% 区域。
   { id: "recall-bar", anchor: "bottom-center", x: 0, y: DOCK_TOP + 2, w: 360, h: 20, interactive: false, transient: true, dockPush: true },
+  // 拾取提示（总指挥 2026-12-14）：成功拾取“获得 X ×N”，在回城读条上方，三行高；不可点，几秒就淡出。
+  { id: "pickup-toasts", anchor: "bottom-center", x: 0, y: DOCK_TOP + 24, w: 320, h: 60, interactive: false, transient: true, dockPush: true },
   // 拾取列表（P2-C13，UI-HUD-004）：只在靠近掉落时出现，在右下、系统按钮面板上方、中央 60% 区域之外。
   { id: "loot-list", anchor: "bottom-right", x: 10, y: BOTTOM_LINE + SYS_PANEL_H + 8, w: 240, h: 300, interactive: true, transient: true },
   // 取消区：只在拖拽指向期间出现，在回城读条上方。

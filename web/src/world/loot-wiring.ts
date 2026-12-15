@@ -41,6 +41,7 @@ export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
     drops: deps.read,
     now: deps.now,
     noticeMs: lootConfig.noticeMs,
+    toast: lootConfig.toast,
     onChange: () => undefined,
     onSettled: (requestId, ok) => onSettled(requestId, ok),
   });
@@ -57,7 +58,7 @@ export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
   onSettled = (requestId, ok) => hud.settled(requestId, ok);
   const timer = setInterval(() => hud.autoTick(), hudConfig.pollMs);
   return {
-    source: { read: () => hud.view(), onPick: (id, rq) => hud.onPick(id, rq), onPickAll: (ids, rq) => hud.onPickAll(ids, rq) },
+    source: { read: () => hud.view(), gains: () => pickup.gains(), onPick: (id, rq) => hud.onPick(id, rq), onPickAll: (ids, rq) => hud.onPickAll(ids, rq) },
     click(dropId) {
       if (!hud.isNear(dropId)) return false;
       pickup.pick([dropId]);

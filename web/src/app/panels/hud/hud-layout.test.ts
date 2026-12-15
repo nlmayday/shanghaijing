@@ -74,11 +74,12 @@ describe("布局规格", () => {
         ...SYSTEM,
         "net-banner",
         "recall-bar",
+        "pickup-toasts",
         "loot-list",
         "skill-cancel",
       ].sort(),
     );
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["loot-list", "net-banner", "recall-bar", "skill-cancel"]);
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel"]);
     expect([...BACKDROPS].sort()).toEqual(["self", "skill-dock", "system-panel"]);
   });
 
@@ -289,6 +290,12 @@ describe.each(VIEWPORTS)("临时格：$name", ({ w, h }) => {
     expect(banner.right).toBeLessThanOrEqual(w);
     expect(banner.bottom - banner.top).toBeGreaterThanOrEqual(TOUCH_MIN);
     for (const other of placed.filter((r) => r.id !== "net-banner")) expect(intersects(banner, other), other.id).toBe(false);
+  });
+
+  // 总指挥 2026-12-14：拾取提示在技能栏上方；回城读条贴着底座，提示在读条上方，两者同时出现也不互压。
+  it("拾取提示在回城读条上方，水平居中于底座", () => {
+    expect(byId("pickup-toasts").bottom).toBeLessThanOrEqual(byId("recall-bar").top);
+    expect(byId("recall-bar").bottom).toBeLessThanOrEqual(byId("skill-dock").top);
   });
 
   it("取消区在技能底座上方", () => {

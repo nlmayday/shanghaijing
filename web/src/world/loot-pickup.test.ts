@@ -43,6 +43,7 @@ function rig() {
     drops: () => drops,
     now: () => now,
     noticeMs: 3000,
+    toast: { ms: 2000, max: 3 },
     onChange: () => (changes += 1),
     onSettled: (requestId, ok) => settled.push([requestId, ok]),
   });
@@ -152,5 +153,22 @@ describe("拾取（P2-C13）", () => {
     const r = rig();
     r.pickup.dispose();
     expect(r.listeners).toHaveLength(0);
+  });
+
+  // 总指挥 2026-12-14：成功拾取在技能栏上方提示“获得 X ×N”，名称、品质、数量用发出时记下的掉落（结果回来时掉落已移除）。
+  it("拾取提示：只有逐件成功的进提示，带发出时的名称、品质与数量，到时淡出", () => {
+    const r = rig();
+    const id = r.pickup.pick(["a", "b"], "rq-1");
+    r.deliver(resultMsg(id ?? "", [item("a", AssetResult.SUCCESS), item("b", AssetResult.REJECTED, ErrorCode.LOOT_ALREADY_PICKED)]));
+    expect(r.pickup.gains().map(({ name, quality, count }) => ({ name, quality, count }))).toEqual([{ name: "青锋剑", quality: "ling", count: 1 }]);
+    r.advance(2000);
+    expect(r.pickup.gains()).toEqual([]);
+  });
+
+  it("拾取提示：错误应答不进提示", () => {
+    const r = rig();
+    const id = r.pickup.pick(["c"], "rq-2");
+    r.deliver(errorMsg(id ?? ""));
+    expect(r.pickup.gains()).toEqual([]);
   });
 });

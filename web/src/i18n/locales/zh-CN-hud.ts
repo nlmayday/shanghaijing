@@ -276,6 +276,7 @@ export const zhCNHud = {
   "loc.ui.hud.chat.msg.buy_undone": "已撤销购买，退还{items}",
   "loc.ui.hud.chat.msg.buy_undone_plain": "已撤销购买",
   "loc.ui.hud.chat.msg.obtained": "获得 {items}",
+  "loc.ui.hud.pickup_toast": "获得 {name} ×{count}",
   "loc.ui.hud.chat.msg.equipped": "已穿上 {name}",
   "loc.ui.hud.chat.msg.unequipped": "已卸下 {name}",
   "loc.ui.hud.chat.grant_item": "{name} ×{amount}",
