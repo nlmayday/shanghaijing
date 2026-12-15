@@ -1,6 +1,7 @@
 package formal
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -211,8 +212,17 @@ func TestP1D04NormalPools(t *testing.T) {
 		if got := strs(p["monster_pool"]); !slices.Equal(got, w.monsters) {
 			t.Errorf("%s: monster_pool %v, want %v", w.id, got, w.monsters)
 		}
-		if got := strs(p["points"]); !slices.Equal(got, []string{w.point}) {
-			t.Errorf("%s: points %v, want [%s]", w.id, got, w.point)
+		// ISS-305④ plan 1: the band spawns on its 18 fixed points
+		// <band circle>_01 … _18, one living monster per point.
+		want := make([]string, 0, 18)
+		for k := 1; k <= 18; k++ {
+			want = append(want, fmt.Sprintf("%s_%02d", w.point, k))
+		}
+		if got := strs(p["points"]); !slices.Equal(got, want) {
+			t.Errorf("%s: points %v, want %v", w.id, got, want)
+		}
+		if p["one_per_point"] != true {
+			t.Errorf("%s: one_per_point %v, want true", w.id, p["one_per_point"])
 		}
 		if p["alive_limit"] == nil || ival(t, p["alive_limit"]) != 12 {
 			t.Errorf("%s: alive_limit %v, want 12", w.id, p["alive_limit"])

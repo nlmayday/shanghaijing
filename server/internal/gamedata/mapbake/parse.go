@@ -69,8 +69,8 @@ type SpawnCircle struct {
 	ID      string
 	Circle  Circle
 	Enabled bool
-	// DevOnly marks a dev/test-only circle (the dev training spot): exempt
-	// from the camp gap rule, carried as dev_only in the product.
+	// DevOnly marks a dev/test-only circle (the dev training spot), carried
+	// as dev_only in the product; it keeps the camp gap rule (ISS-304).
 	DevOnly bool
 }
 

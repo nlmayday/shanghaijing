@@ -113,13 +113,13 @@ func hasIssue(is []Issue, check, obj string) bool {
 }
 
 // A dev-only spawn circle (the dev training spot, user play-test request)
-// carries dev_only into the product and is exempt from the camp gap rule;
-// circles without it have no dev_only key (existing hashes stay) and keep
-// the rule.
+// carries dev_only into the product; circles without it have no dev_only
+// key (existing hashes stay). ISS-304 (controller ruling 2026-12-14): the
+// dev circle keeps the camp gap rule like every other circle.
 func TestDevOnlySpawnCircle(t *testing.T) {
 	near := edit(t, baseMap, "  - {id: pool_off,", "  - {id: pool_train, x_m: 20, y_m: 7, radius_m: 2, dev_only: true}\n  - {id: pool_off,")
-	if is := Check(mustParse(t, near), onRules); hasIssue(is, CheckSpawnSafe, "pool_train") {
-		t.Fatalf("dev-only circle near the camp flagged: %v", is)
+	if is := Check(mustParse(t, near), onRules); !hasIssue(is, CheckSpawnSafe, "pool_train") {
+		t.Fatalf("dev-only circle near the camp not flagged: %v", is)
 	}
 	formal := edit(t, near, "radius_m: 2, dev_only: true}", "radius_m: 2}")
 	if is := Check(mustParse(t, formal), onRules); !hasIssue(is, CheckSpawnSafe, "pool_train") {

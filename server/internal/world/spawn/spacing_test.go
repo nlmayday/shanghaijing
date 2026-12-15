@@ -11,7 +11,9 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 )
 
-// spacing is the min_spacing_m of the w01 normal bands (ISS-305④).
+// spacing is the min_spacing_m the w01 normal bands had under density plan 2
+// (ISS-305④); plan 1's fixed points replaced it there, the rule stays for
+// pools that set it.
 const spacing = 8000
 
 // openPool is testPool moved off the blocked quarter: a whole 16 m circle,
@@ -122,9 +124,9 @@ func TestMinSpacingRetriesNextStep(t *testing.T) {
 }
 
 // ISS-304: a pool point closer than the margin to a safe zone is refused
-// for formal pools; dev_only pools (the dev training spot, which moves with
-// the w01 hash change) keep only the in-safe-zone rule.
-func TestSafeMarginDevOnlyExempt(t *testing.T) {
+// for every pool. The dev training spot moved 18 m out with the w01 hash
+// change (2026-12-15), so dev_only pools keep the margin too.
+func TestSafeMarginDevOnlyNotExempt(t *testing.T) {
 	pl := spawn.PlacementFrom(bind.WorldRuntime{SpawnClearance: 1000, SpawnSafeZoneMargin: 18_000, SpawnMaxAttempts: 32})
 	near := []mapdata.Circle{{ID: "sp_near", Center: geom.Pt{X: safeEdge + 10_000, Y: 30_000}, RadiusMM: 3000, Enabled: true}}
 	formal, dev := testPool(), testPool()
@@ -141,13 +143,7 @@ func TestSafeMarginDevOnlyExempt(t *testing.T) {
 	if n := len(poolMonsters(ents, "pool_a")); n != 0 {
 		t.Fatalf("formal pool spawned %d monsters within the 18 m safe-zone margin", n)
 	}
-	ms := poolMonsters(ents, "pool_dev")
-	if len(ms) != 3 {
-		t.Fatalf("dev_only pool spawned %d of 3 near the safe zone", len(ms))
-	}
-	for _, m := range ms {
-		if m.Move.Pos().X <= safeEdge {
-			t.Fatalf("dev monster at %v inside the safe zone", m.Move.Pos())
-		}
+	if n := len(poolMonsters(ents, "pool_dev")); n != 0 {
+		t.Fatalf("dev_only pool spawned %d monsters within the 18 m safe-zone margin", n)
 	}
 }

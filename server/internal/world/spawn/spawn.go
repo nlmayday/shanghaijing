@@ -12,6 +12,7 @@ package spawn
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
@@ -67,6 +68,8 @@ type pool struct {
 	def     Pool
 	ord     uint64
 	alive   []entity.ID
+	slot    []int        // point (circle index) of each alive monster, parallel to alive
+	free    []int        // scratch: the points a spawn may draw from
 	pending []num.Millis // due times of the spawns owed (alive + pending = limit)
 	bucket  num.Millis   // start of the budget hour
 	used    int64        // spawns in that hour
@@ -154,11 +157,11 @@ func (s *Spawner) Step(now num.Millis, ents *entity.Table) {
 
 // reap drops the pool's dead monsters and schedules their replacements.
 func (s *Spawner) reap(p *pool, now num.Millis, ents *entity.Table) {
-	kept, dead := p.alive[:0], 0
-	for _, id := range p.alive {
+	kept, keptSlot, dead := p.alive[:0], p.slot[:0], 0
+	for i, id := range p.alive {
 		e, ok := ents.Get(id)
 		if ok && e.Alive {
-			kept = append(kept, id)
+			kept, keptSlot = append(kept, id), append(keptSlot, p.slot[i])
 			continue
 		}
 		if ok {
@@ -166,7 +169,7 @@ func (s *Spawner) reap(p *pool, now num.Millis, ents *entity.Table) {
 		}
 		dead++
 	}
-	p.alive = kept
+	p.alive, p.slot = kept, keptSlot
 	// A replacement is owed per death while the pool is under its limit
 	// (always, unless a dev tuning lowered the limit, P1-S07).
 	for range min(dead, p.def.AliveLimit-len(p.alive)-len(p.pending)) {
@@ -225,7 +228,7 @@ func (s *Spawner) spawnDue(p *pool, now num.Millis, ents *entity.Table) {
 func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 	r := s.stream(p)
 	t := s.cfg.Templates[p.def.Monsters[r.IntN(len(p.def.Monsters))]]
-	at, ok := s.place(p, r, ents)
+	at, point, ok := s.place(p, r, ents)
 	if !ok {
 		return false
 	}
@@ -240,7 +243,7 @@ func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 		s.errs++
 		return false
 	}
-	p.alive = append(p.alive, added.ID)
+	p.alive, p.slot = append(p.alive, added.ID), append(p.slot, point)
 	return true
 }
 
@@ -250,7 +253,7 @@ func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 func (s *Spawner) placeDummies(p *pool, ents *entity.Table) {
 	db, _ := s.cfg.Builder.(DummyBuilder)
 	for range p.def.Dummies {
-		at, ok := s.place(p, s.stream(p), ents)
+		at, _, ok := s.place(p, s.stream(p), ents)
 		if !ok {
 			s.errs++
 			continue
@@ -269,21 +272,22 @@ func (s *Spawner) placeDummies(p *pool, ents *entity.Table) {
 
 // place draws points in the pool's circles until one is legal: inside the
 // circle, standable, away from safe zones, from every living entity and,
-// with a min spacing, from the pool's own living monsters (ISS-305④). It
-// gives up after Attempts draws; the caller retries on a later step.
-func (s *Spawner) place(p *pool, r *rng.Source, ents *entity.Table) (geom.Pt, bool) {
+// with a min spacing, from the pool's own living monsters (ISS-305④). A
+// one-per-point pool draws only among its empty points. It returns the
+// point and the index of its circle, and gives up after Attempts draws;
+// the caller retries on a later step.
+func (s *Spawner) place(p *pool, r *rng.Source, ents *entity.Table) (geom.Pt, int, bool) {
 	pl := s.cfg.Placement
 	margin := int64(pl.SafeMargin)
-	if p.def.DevOnly {
-		// ISS-304: the dev training spot sits about 10 m from the camp
-		// until it moves with the w01 hash change; it keeps only the
-		// in-safe-zone rule.
-		margin = 0
-	}
 	sp := int64(p.def.MinSpacing)
-	best, bestGap, found := geom.Pt{}, int64(-1), false
+	free := p.freePoints()
+	if len(free) == 0 {
+		return geom.Pt{}, 0, false
+	}
+	best, bestIdx, bestGap, found := geom.Pt{}, 0, int64(-1), false
 	for range pl.Attempts {
-		c := p.def.Circles[r.IntN(len(p.def.Circles))]
+		ci := free[r.IntN(len(free))]
+		c := p.def.Circles[ci]
 		d := 2*c.RadiusMM + 1
 		pt := geom.Pt{X: c.Center.X - c.RadiusMM + int64(r.Uint64N(uint64(d))), Y: c.Center.Y - c.RadiusMM + int64(r.Uint64N(uint64(d)))}
 		if !geom.InCircle(c.Center, c.RadiusMM, pt) || !s.cfg.Space.Standable(pt) || s.cfg.Space.NearSafeZone(pt, margin) {
@@ -293,17 +297,30 @@ func (s *Spawner) place(p *pool, r *rng.Source, ents *entity.Table) (geom.Pt, bo
 			continue
 		}
 		if sp <= 0 {
-			return pt, true
+			return pt, ci, true
 		}
 		// With a min spacing, keep the spaced draw nearest to the pool's
 		// monsters: new monsters settle snugly against the others, which
 		// packs the circle far tighter than taking the first spaced draw,
 		// so a band fills to its limit instead of jamming a few short.
 		if gap := s.poolGap(p, pt, ents); gap >= sp*sp && (bestGap < 0 || gap < bestGap) {
-			best, bestGap, found = pt, gap, true
+			best, bestIdx, bestGap, found = pt, ci, gap, true
 		}
 	}
-	return best, found
+	return best, bestIdx, found
+}
+
+// freePoints lists the circle indices a spawn of p may draw from: every
+// circle, or for a one-per-point pool only those no living monster of the
+// pool holds. It reuses the pool's scratch slice (map loop only).
+func (p *pool) freePoints() []int {
+	p.free = p.free[:0]
+	for i := range p.def.Circles {
+		if !p.def.OnePerPoint || !slices.Contains(p.slot, i) {
+			p.free = append(p.free, i)
+		}
+	}
+	return p.free
 }
 
 // poolGap is the distance² from pt to the nearest living monster of the

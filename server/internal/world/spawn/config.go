@@ -97,9 +97,13 @@ type Pool struct {
 	// keeps this far from the pool's own living monsters; 0 = no rule.
 	// Other pools' monsters and players only keep the global clearance.
 	MinSpacing num.Millimetres
-	// DevOnly marks a dev_only pool (the dev training spot): it keeps only
-	// the in-safe-zone rule, not the safe-zone margin (ISS-304: the
-	// training spot moves with the w01 hash change).
+	// OnePerPoint is one_per_point (ISS-305④ density plan 1, 03_content/10
+	// §5.1 "随机取合法空点"): each circle is a fixed spawn point holding at
+	// most one living monster of the pool; a monster keeps its point until
+	// it dies, wherever it wanders.
+	OnePerPoint bool
+	// DevOnly marks a dev_only pool (the dev training spot); it keeps the
+	// safe-zone margin like every pool (ISS-304).
 	DevOnly bool
 }
 
@@ -169,6 +173,7 @@ func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 	}
 	spacing, _ := r["min_spacing_m"].(int64)
 	p.MinSpacing, p.DevOnly = num.Millimetres(spacing*1000), devOnly(r)
+	p.OnePerPoint, _ = r["one_per_point"].(bool)
 	return p, p.validate()
 }
 
@@ -222,6 +227,9 @@ func (p Pool) validate() error {
 	}
 	if p.MinSpacing < 0 {
 		return fmt.Errorf("%w: pool %q min spacing %d", ErrConfig, p.ID, p.MinSpacing)
+	}
+	if p.OnePerPoint && p.AliveLimit > len(p.Circles) {
+		return fmt.Errorf("%w: pool %q alive limit %d exceeds its %d points (one monster per point)", ErrConfig, p.ID, p.AliveLimit, len(p.Circles))
 	}
 	if p.Dummies < 0 || (p.Dummies > 0 && p.DummyHP <= 0) {
 		return fmt.Errorf("%w: pool %q training dummies %d need a positive HP", ErrConfig, p.ID, p.Dummies)

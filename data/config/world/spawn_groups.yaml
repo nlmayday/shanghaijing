@@ -18,10 +18,12 @@ rows:
   pool_id: qingqiu_a_normal
   map_id: w01
   monster_pool: [m101, m102]
-  points: [sp_qh_a]
+  # ISS-305④ 密度方案 1：18 个固定刷怪点（六角格点距 10 米、点半径 1 米，w01 map.yaml），一点一只，存活 12 只（03_content/10§5.1）。
+  points: [sp_qh_a_01, sp_qh_a_02, sp_qh_a_03, sp_qh_a_04, sp_qh_a_05, sp_qh_a_06, sp_qh_a_07, sp_qh_a_08, sp_qh_a_09,
+    sp_qh_a_10, sp_qh_a_11, sp_qh_a_12, sp_qh_a_13, sp_qh_a_14, sp_qh_a_15, sp_qh_a_16, sp_qh_a_17, sp_qh_a_18]
+  one_per_point: true
   alive_limit: 12
   return_radius_m: 20
-  min_spacing_m: 8  # ISS-305④ 密度方案 2：只与本池活着的怪比间距
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
@@ -30,10 +32,11 @@ rows:
   pool_id: qingqiu_b_normal
   map_id: w01
   monster_pool: [m101, m103]
-  points: [sp_qh_b]
+  points: [sp_qh_b_01, sp_qh_b_02, sp_qh_b_03, sp_qh_b_04, sp_qh_b_05, sp_qh_b_06, sp_qh_b_07, sp_qh_b_08, sp_qh_b_09,
+    sp_qh_b_10, sp_qh_b_11, sp_qh_b_12, sp_qh_b_13, sp_qh_b_14, sp_qh_b_15, sp_qh_b_16, sp_qh_b_17, sp_qh_b_18]
+  one_per_point: true
   alive_limit: 12
   return_radius_m: 20
-  min_spacing_m: 8  # ISS-305④ 密度方案 2：只与本池活着的怪比间距
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
@@ -42,10 +45,11 @@ rows:
   pool_id: qingqiu_c_normal
   map_id: w01
   monster_pool: [m102, m103]
-  points: [sp_qh_c]
+  points: [sp_qh_c_01, sp_qh_c_02, sp_qh_c_03, sp_qh_c_04, sp_qh_c_05, sp_qh_c_06, sp_qh_c_07, sp_qh_c_08, sp_qh_c_09,
+    sp_qh_c_10, sp_qh_c_11, sp_qh_c_12, sp_qh_c_13, sp_qh_c_14, sp_qh_c_15, sp_qh_c_16, sp_qh_c_17, sp_qh_c_18]
+  one_per_point: true
   alive_limit: 12
   return_radius_m: 20
-  min_spacing_m: 8  # ISS-305④ 密度方案 2：只与本池活着的怪比间距
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

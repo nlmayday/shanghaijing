@@ -104,19 +104,27 @@ func TestW01SpawnPools(t *testing.T) {
 	for i, p := range pools {
 		want := []string{"qingqiu_a_normal", "qingqiu_b_normal", "qingqiu_c_normal"}[i]
 		if p.ID != want || p.AliveLimit != 12 || p.Window.Lo != 8000 || p.Window.Hi != 12_000 || p.Budget != 1800 ||
-			p.ReturnRadius != 20_000 || len(p.Circles) != 1 || len(p.Monsters) != 2 {
+			p.ReturnRadius != 20_000 || len(p.Circles) != 18 || len(p.Monsters) != 2 {
 			t.Fatalf("pool %d %+v", i, p)
 		}
-		// ISS-305④ density plan 2: 8 m between the living monsters of a band.
-		if p.MinSpacing != 8000 || p.DevOnly {
-			t.Fatalf("pool %s min spacing %d dev only %v, want 8000 and formal", p.ID, p.MinSpacing, p.DevOnly)
+		// ISS-305④ density plan 1: 18 fixed 1 m points, one living monster
+		// per point; the plan 2 min spacing is gone from the bands.
+		if !p.OnePerPoint || p.MinSpacing != 0 || p.DevOnly {
+			t.Fatalf("pool %s one per point %v min spacing %d dev only %v, want one per point, no spacing, formal",
+				p.ID, p.OnePerPoint, p.MinSpacing, p.DevOnly)
+		}
+		for _, c := range p.Circles {
+			if c.RadiusMM != 1000 {
+				t.Fatalf("pool %s point %s radius %d, want 1000", p.ID, c.ID, c.RadiusMM)
+			}
 		}
 	}
 }
 
 // ISS-304: with the formal 18 m safe-zone margin the three bands fill to
-// 12 each at 8 m spacing, and in dev the training spot (about 10 m from the
-// camp, dev_only) still gets its monsters and dummies.
+// 12 each on their 18 fixed points (ISS-305④ plan 1), and in dev the
+// training spot (dev_only, moved 18 m out of the camp margin) still gets
+// its monsters and dummies.
 func TestW01PoolsFillWithFormalMargin(t *testing.T) {
 	m, _, tpl, f := w01Spawn(t)
 	pools, err := spawn.PoolsFrom(w01World.snap, "w01", m, "dev")
@@ -154,8 +162,9 @@ func TestW01PoolsFillWithFormalMargin(t *testing.T) {
 }
 
 // The dev training spot (user play-test request): in dev and test only, a
-// pool of 3 m101 and 2 training dummies on a map circle about 10 m outside
-// the camp's safe zone; staging and production do not load it.
+// pool of 3 m101 and 2 training dummies on a map circle at least 18 m
+// outside the camp's safe zone (ISS-304); staging and production do not
+// load it.
 func TestW01DevTrainingPool(t *testing.T) {
 	m, formal, _, _ := w01Spawn(t)
 	snap := w01World.snap
@@ -175,8 +184,9 @@ func TestW01DevTrainingPool(t *testing.T) {
 			p.Dummies != 2 || p.DummyHP <= 0 || len(p.Circles) != 1 {
 			t.Fatalf("%s: training pool %+v", env, p)
 		}
-		if c := p.Circles[0].Center; m.NearSafeZone(c, 8000) || !m.NearSafeZone(c, 12_000) {
-			t.Fatalf("training circle centre %v should be about 10 m outside the safe zone", c)
+		// ISS-304: the whole circle keeps the formal 18 m from the safe zone.
+		if c := p.Circles[0]; m.NearSafeZone(c.Center, 18_000+c.RadiusMM) {
+			t.Fatalf("training circle %v (radius %d) is within 18 m of the safe zone", c.Center, c.RadiusMM)
 		}
 	}
 }

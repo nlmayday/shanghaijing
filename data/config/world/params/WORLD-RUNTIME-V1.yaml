@@ -22,7 +22,7 @@ params:
   # 占位，设计未给（DEC-2026-129）。
   world_runtime.zone_queue_cap: {type: _count, value: 1024}
   # 怪物出生点放置（P1-A13）。与玩家、怪物的最小间距 1 米、最多尝试 32 次是占位，设计未给（DEC-2026-135）；
-  # 离安全区至少 18 米取 03_content/10§7 第 7 条（ISS-304）。dev_only 的开发练功点只守“不在安全区内”，练功点随 w01 hash 修改挪位（ISS-304）。
+  # 离安全区至少 18 米取 03_content/10§7 第 7 条（ISS-304）。所有刷新池都守这条，开发练功点已随 w01 hash 修改挪出 18 米（2026-12-15）。
   world_runtime.spawn_clearance_m: {type: _m, value: 1}
   world_runtime.spawn_safe_zone_margin_m: {type: _m, value: 18}
   world_runtime.spawn_max_attempts: {type: _count, value: 32}

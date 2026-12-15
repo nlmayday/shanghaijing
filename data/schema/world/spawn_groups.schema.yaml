@@ -27,6 +27,9 @@ properties:
   return_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   # 同池最小间距（ISS-305④ 密度方案 2，可选）：新刷的怪离本池活着的怪至少这么远；不约束别的池与玩家（玩家与他池仍按全局 spawn_clearance_m）。
   min_spacing_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  # 一点一只（ISS-305④ 密度方案 1，可选，缺省 false）：points 里每个刷怪圆是一个固定刷怪点，同一时间只容本池一只活怪，
+  # 新怪只从空点里随机取（03_content/10§5.1“随机取合法空点”）；怪离开点位追人仍占着该点，死后才空出。alive_limit 不得多于点数。
+  one_per_point: {type: boolean}
   # 开发练功点的木桩（只许出现在标 dev_only、environment_scope 只含 dev/test 的行，CFG-CHK-025）：
   # 首次刷新时在刷怪圆里放 count 个不动不还手的木桩，死后原地复位，不补刷。hp_max 是开发工具的占位值。
   training_dummies:

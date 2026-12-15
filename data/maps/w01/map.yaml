@@ -36,12 +36,71 @@ respawn_points:
   # 名称取 09 的区域营地名“青丘驿”；设计没有单列复活点的叫法，占位（DEC-2026-131②）。
   - {id: respawn_qh, name_key: loc.world.respawn.respawn_qh, x_m: 31, y_m: 27, radius_m: 2, rotation_deg: 0}
 spawn_circles:
+  # 三个普通带的范围（白盒表 SP-QH-A/B/C 原坐标），小地图按它画刷怪带；刷新池不再直接引用，怪刷在下面各带的 18 个固定点上。
   - {id: sp_qh_a, x_m: 78, y_m: 60, radius_m: 16}
   - {id: sp_qh_b, x_m: 88, y_m: 132, radius_m: 18}
   - {id: sp_qh_c, x_m: 158, y_m: 132, radius_m: 18}
-  # 开发练功点（用户试玩：进图马上能找到怪）：营地安全区外约 10 米，只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。
-  - {id: sp_qh_train, x_m: 56, y_m: 28, radius_m: 3, dev_only: true}
-  # 开发训练怪 m_dev_brute 的刷新圆（前端 e2e“站着让怪打死”）：营地安全区外约 30 米、离练功点约 23 米、离普通刷怪带 30 米以上，
+  # ISS-305④ 密度方案 1（总指挥 2026-12-14 裁决，用户 2026-12-15 批准改 hash）：每个普通带 18 个固定刷怪点（03_content/10§5.1 点位数 18），
+  # 六角格点距 10 米（行距 10×√3/2，纵坐标取到毫米），点半径 1 米，一点一只（spawn_groups.one_per_point）。
+  # 点位都在可走区域内，点边缘离安全区边缘 ≥18 米（03_content/10§7 第 7 条），点圆不压主环路；mapbake 的 w01_points_test 检查。
+  - {id: sp_qh_a_01, x_m: 65, y_m: 41.179, radius_m: 1}
+  - {id: sp_qh_a_02, x_m: 75, y_m: 41.179, radius_m: 1}
+  - {id: sp_qh_a_03, x_m: 85, y_m: 41.179, radius_m: 1}
+  - {id: sp_qh_a_04, x_m: 60, y_m: 49.84, radius_m: 1}
+  - {id: sp_qh_a_05, x_m: 70, y_m: 49.84, radius_m: 1}
+  - {id: sp_qh_a_06, x_m: 80, y_m: 49.84, radius_m: 1}
+  - {id: sp_qh_a_07, x_m: 90, y_m: 49.84, radius_m: 1}
+  - {id: sp_qh_a_08, x_m: 55, y_m: 58.5, radius_m: 1}
+  - {id: sp_qh_a_09, x_m: 65, y_m: 58.5, radius_m: 1}
+  - {id: sp_qh_a_10, x_m: 75, y_m: 58.5, radius_m: 1}
+  - {id: sp_qh_a_11, x_m: 85, y_m: 58.5, radius_m: 1}
+  - {id: sp_qh_a_12, x_m: 95, y_m: 58.5, radius_m: 1}
+  - {id: sp_qh_a_13, x_m: 60, y_m: 67.16, radius_m: 1}
+  - {id: sp_qh_a_14, x_m: 70, y_m: 67.16, radius_m: 1}
+  - {id: sp_qh_a_15, x_m: 80, y_m: 67.16, radius_m: 1}
+  - {id: sp_qh_a_16, x_m: 90, y_m: 67.16, radius_m: 1}
+  - {id: sp_qh_a_17, x_m: 75, y_m: 75.821, radius_m: 1}
+  - {id: sp_qh_a_18, x_m: 95, y_m: 75.821, radius_m: 1}
+  - {id: sp_qh_b_01, x_m: 85.5, y_m: 110.519, radius_m: 1}
+  - {id: sp_qh_b_02, x_m: 95.5, y_m: 110.519, radius_m: 1}
+  - {id: sp_qh_b_03, x_m: 70.5, y_m: 119.179, radius_m: 1}
+  - {id: sp_qh_b_04, x_m: 80.5, y_m: 119.179, radius_m: 1}
+  - {id: sp_qh_b_05, x_m: 90.5, y_m: 119.179, radius_m: 1}
+  - {id: sp_qh_b_06, x_m: 100.5, y_m: 119.179, radius_m: 1}
+  - {id: sp_qh_b_07, x_m: 65.5, y_m: 127.84, radius_m: 1}
+  - {id: sp_qh_b_08, x_m: 75.5, y_m: 127.84, radius_m: 1}
+  - {id: sp_qh_b_09, x_m: 85.5, y_m: 127.84, radius_m: 1}
+  - {id: sp_qh_b_10, x_m: 95.5, y_m: 127.84, radius_m: 1}
+  - {id: sp_qh_b_11, x_m: 105.5, y_m: 127.84, radius_m: 1}
+  - {id: sp_qh_b_12, x_m: 70.5, y_m: 136.5, radius_m: 1}
+  - {id: sp_qh_b_13, x_m: 80.5, y_m: 136.5, radius_m: 1}
+  - {id: sp_qh_b_14, x_m: 90.5, y_m: 136.5, radius_m: 1}
+  - {id: sp_qh_b_15, x_m: 100.5, y_m: 136.5, radius_m: 1}
+  - {id: sp_qh_b_16, x_m: 110.5, y_m: 136.5, radius_m: 1}
+  - {id: sp_qh_b_17, x_m: 95.5, y_m: 145.16, radius_m: 1}
+  - {id: sp_qh_b_18, x_m: 105.5, y_m: 145.16, radius_m: 1}
+  - {id: sp_qh_c_01, x_m: 148, y_m: 114.679, radius_m: 1}
+  - {id: sp_qh_c_02, x_m: 158, y_m: 114.679, radius_m: 1}
+  - {id: sp_qh_c_03, x_m: 168, y_m: 114.679, radius_m: 1}
+  - {id: sp_qh_c_04, x_m: 143, y_m: 123.34, radius_m: 1}
+  - {id: sp_qh_c_05, x_m: 153, y_m: 123.34, radius_m: 1}
+  - {id: sp_qh_c_06, x_m: 163, y_m: 123.34, radius_m: 1}
+  - {id: sp_qh_c_07, x_m: 173, y_m: 123.34, radius_m: 1}
+  - {id: sp_qh_c_08, x_m: 138, y_m: 132, radius_m: 1}
+  - {id: sp_qh_c_09, x_m: 148, y_m: 132, radius_m: 1}
+  - {id: sp_qh_c_10, x_m: 158, y_m: 132, radius_m: 1}
+  - {id: sp_qh_c_11, x_m: 168, y_m: 132, radius_m: 1}
+  - {id: sp_qh_c_12, x_m: 178, y_m: 132, radius_m: 1}
+  - {id: sp_qh_c_13, x_m: 143, y_m: 140.66, radius_m: 1}
+  - {id: sp_qh_c_14, x_m: 153, y_m: 140.66, radius_m: 1}
+  - {id: sp_qh_c_15, x_m: 163, y_m: 140.66, radius_m: 1}
+  - {id: sp_qh_c_16, x_m: 173, y_m: 140.66, radius_m: 1}
+  - {id: sp_qh_c_17, x_m: 158, y_m: 149.321, radius_m: 1}
+  - {id: sp_qh_c_18, x_m: 168, y_m: 149.321, radius_m: 1}
+  # 开发练功点（用户试玩：进图马上能找到怪）：营地北面，圈边离安全区边缘 19 米（≥18 米，ISS-304）、离主环路 14 米以上，
+  # 离西崖阻挡约 6.7 米；只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。原坐标 (56, 28)，2026-12-15 挪到 (28, 68)。
+  - {id: sp_qh_train, x_m: 28, y_m: 68, radius_m: 3, dev_only: true}
+  # 开发训练怪 m_dev_brute 的刷新圆（前端 e2e“站着让怪打死”）：营地安全区外约 29 米、离练功点约 70 米、离普通刷怪点 25 米以上，
   # 8 米仇恨半径够不到它们；只在 dev/test 加载（spawn_groups.qingqiu_brute_dev）。
   - {id: sp_qh_brute, x_m: 72, y_m: 12, radius_m: 3, dev_only: true}
 routes:

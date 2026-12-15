@@ -244,12 +244,11 @@ func (c *checker) points(g *geom) {
 }
 
 // spawnSafeGap: every enabled spawn circle edge keeps gap from every safe
-// zone edge (03_content/10§6, §7 item 7).
+// zone edge (03_content/10§6, §7 item 7); dev-only circles (the dev
+// training spot) too (ISS-304).
 func (c *checker) spawnSafeGap(gap int64) {
 	for _, s := range c.m.SpawnCircles {
-		// Dev-only circles (the dev training spot) sit near the camp on
-		// purpose and never load outside dev and test.
-		if !s.Enabled || s.DevOnly {
+		if !s.Enabled {
 			continue
 		}
 		need := s.Circle.R + gap
