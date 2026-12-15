@@ -492,6 +492,9 @@ events:
   # 修为分录提交后发一条（击杀结算由 asset/loot 在提交后发，重放不再发）。before/after 是当前节点内修为，
   # node_before/node_after 是入账前后的节点（P2-B06 不推进节点，二者相同；推进归 P2-B09）。
   # 乘区相关字段（budget_id 以外）在追赶、离线、月契上线前不发（P2 各乘区都是 1，P2 README §2）。
+  # amount 是分录记的实际到账量（P2-B09c：边界节点、最后节点封顶截掉的部分不算，整笔被截掉时为 0）。
+  # 突破扣减分录也发一条：source = BREAKTHROUGH，amount 为负，base_amount 为 0（P2-B09c，总指挥 2026-12-15；
+  # 06_data/03 §7 的 source 枚举没有它，待设计复核，见 ISS-282）。
   - name: progress.cultivation.changed
     type: BUSINESS
     schema_version: 1
@@ -504,7 +507,7 @@ events:
       after: {kind: int}
       node_before: {kind: int}
       node_after: {kind: int}
-      source: {kind: string, enum: [KILL, QUEST, TRIAL, MEDITATION, OFFLINE, AUTO, HELPER]}
+      source: {kind: string, enum: [KILL, QUEST, TRIAL, MEDITATION, OFFLINE, AUTO, HELPER, BREAKTHROUGH]}
       # 预算账户（CULT-OFFLINE、CULT-CATCHUP、CULT-PASS 等）；击杀修为没有，发空串
       budget_id: {kind: string}
       catchup_multiplier: {kind: int, optional: true}

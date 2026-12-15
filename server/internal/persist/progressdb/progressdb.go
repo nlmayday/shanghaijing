@@ -170,11 +170,14 @@ func AccountOf(ctx context.Context, q Querier, character int64) (int64, error) {
 	return acct, nil
 }
 
-// Entry is one cultivation_entries row.
+// Entry is one cultivation_entries row. Amount is what reached the
+// character; OfferedAmount what a grant offered before a boundary or the
+// last node cut it (a spend's is its own amount; 00042, P2-B09c).
 type Entry struct {
 	EntryID       int64
 	CharacterID   int64
 	Amount        int64
+	OfferedAmount int64
 	BaseAmount    int64
 	Multipliers   []byte // JSON object of the multiplier zones
 	BudgetAccount string // "" is NULL
@@ -191,6 +194,23 @@ type Entry struct {
 	CreatedAt     time.Time
 }
 
+// Ledger is the sum of a character's cultivation entries and whether any
+// of them is legacy (written before 00042; P2-B09c b)).
+type Ledger struct {
+	Sum    int64
+	Legacy bool
+}
+
+// LedgerOf sums character's cultivation entries.
+func LedgerOf(ctx context.Context, q Querier, character int64) (Ledger, error) {
+	var l Ledger
+	if err := q.QueryRow(ctx, `SELECT coalesce(sum(amount), 0), coalesce(bool_or(legacy), false)
+		FROM cultivation_entries WHERE character_id = $1`, character).Scan(&l.Sum, &l.Legacy); err != nil {
+		return Ledger{}, fmt.Errorf("progressdb: ledger of %d: %w", character, err)
+	}
+	return l, nil
+}
+
 // InsertEntry writes a cultivation entry (append only; one per business,
 // business ID and leg).
 func InsertEntry(ctx context.Context, q Querier, e Entry) error {
@@ -200,10 +220,11 @@ func InsertEntry(ctx context.Context, q Querier, e Entry) error {
 	}
 	_, err := q.Exec(ctx, `INSERT INTO cultivation_entries (entry_id, character_id, amount, base_amount, multipliers,
 		budget_account, before, after, node_before, node_after, business_type, business_id, leg, source_class, request_id,
-		root_event_id, config_hash, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+		root_event_id, config_hash, created_at, offered_amount)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
 		e.EntryID, e.CharacterID, e.Amount, e.BaseAmount, e.Multipliers, budget, e.Before, e.After, e.NodeBefore,
-		e.NodeAfter, e.BusinessType, e.BusinessID, e.Leg, e.SourceClass, e.RequestID, e.RootEventID, e.ConfigHash, e.CreatedAt)
+		e.NodeAfter, e.BusinessType, e.BusinessID, e.Leg, e.SourceClass, e.RequestID, e.RootEventID, e.ConfigHash, e.CreatedAt,
+		e.OfferedAmount)
 	if err != nil {
 		return fmt.Errorf("progressdb: cultivation entry %s/%s/%s: %w", e.BusinessType, e.BusinessID, e.Leg, err)
 	}

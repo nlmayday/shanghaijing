@@ -54,10 +54,12 @@ func AddCultivation(ctx context.Context, q Querier, c Cultivation) (Posted, erro
 		WHERE character_id = $1`, c.CharacterID, p.After, c.CreatedAt); err != nil {
 		return p, fmt.Errorf("lootdb: progress of %d: %w", c.CharacterID, err)
 	}
-	_, err = q.Exec(ctx, `INSERT INTO cultivation_entries (entry_id, character_id, amount, base_amount, multipliers,
-		before, after, node_before, node_after, business_type, business_id, leg, source_class, request_id,
+	// No node and no cap here, so the whole offer arrives: offered_amount =
+	// amount (00042, P2-B09c).
+	_, err = q.Exec(ctx, `INSERT INTO cultivation_entries (entry_id, character_id, amount, offered_amount, base_amount,
+		multipliers, before, after, node_before, node_after, business_type, business_id, leg, source_class, request_id,
 		root_event_id, config_hash, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+		VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
 		c.EntryID, c.CharacterID, c.Amount, c.BaseAmount, c.Multipliers, p.Before, p.After, p.NodeBefore, p.NodeAfter,
 		c.BusinessType, c.BusinessID, c.Leg, c.SourceClass, c.RequestID, c.RootEventID, c.ConfigHash, c.CreatedAt)
 	if err != nil {

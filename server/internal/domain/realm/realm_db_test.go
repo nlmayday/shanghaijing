@@ -244,7 +244,8 @@ func TestReaderState(t *testing.T) {
 
 func newReader(t *testing.T, v *env, r realm.Rules) *realm.Reader {
 	t.Helper()
-	rd, err := realm.NewReader(realm.ReaderDeps{Pool: v.f.Pool, Rules: r, Clock: v.clk, Tests: accounts(v), Events: v.events})
+	rd, err := realm.NewReader(realm.ReaderDeps{Pool: v.f.Pool, Rules: r, Clock: v.clk, IDs: v.ids, ConfigHash: cfg,
+		Tests: accounts(v), Events: v.events})
 	if err != nil {
 		t.Fatal(err)
 	}

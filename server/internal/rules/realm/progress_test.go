@@ -139,6 +139,72 @@ func TestCreditRefusesBadInput(t *testing.T) {
 	}
 }
 
+// P2-B09c (总指挥 2026-12-15): a boundary or the last node caps the
+// cultivation; Capped is the part cut off, so a credit's amount reached
+// the character as amount − Capped. Minor nodes and a breakthrough cut
+// nothing.
+func TestSettleReportsCapped(t *testing.T) {
+	p := loadParams(t)
+	last := build.Node(len(p.Nodes))
+	beforeLast, err := Required(p, last-1)
+	if err != nil || beforeLast <= 0 {
+		t.Fatalf("requirement of node %d: %d %v", last-1, beforeLast, err)
+	}
+	cases := []struct {
+		name   string
+		from   Progress
+		amount int64
+		want   Progress
+		capped int64
+	}{
+		{"inside a minor node", Progress{Node: 1, Cultivation: 10}, 20, Progress{Node: 1, Cultivation: 30}, 0},
+		{"across minor nodes", Progress{Node: 1}, 1000 + 1500 + 5, Progress{Node: 3, Cultivation: 5}, 0},
+		{"exactly to perfection", Progress{Node: 3, Cultivation: 1990}, 10 + 3500, Progress{Node: 4, Cultivation: 3500}, 0},
+		{"over perfection", Progress{Node: 3, Cultivation: 1990}, 10 + 3500 + 700, Progress{Node: 4, Cultivation: 3500}, 700},
+		{"at perfection", Progress{Node: 4, Cultivation: 3500}, 50, Progress{Node: 4, Cultivation: 3500}, 50},
+		{"at the last node", Progress{Node: last}, 999, Progress{Node: last}, 999},
+		{"into the last node", Progress{Node: last - 1}, beforeLast + 30, Progress{Node: last}, 30},
+	}
+	for _, c := range cases {
+		got, err := Credit(p, c.from, c.amount)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got.Progress != c.want || got.Capped != c.capped {
+			t.Errorf("%s: Credit = %+v capped %d, want %+v capped %d", c.name, got.Progress, got.Capped, c.want, c.capped)
+		}
+	}
+	bt, err := Breakthrough(p, Progress{Node: 4, Cultivation: 3500})
+	if err != nil || bt.Capped != 0 {
+		t.Fatalf("Breakthrough capped %d (%v), want 0", bt.Capped, err)
+	}
+}
+
+// P2-B09c: Held is the ledger's side of the reconciliation: the minor
+// nodes passed count their requirement, a boundary's was spent by the
+// breakthrough, plus the cultivation inside the node.
+func TestHeld(t *testing.T) {
+	p := loadParams(t)
+	cases := []struct {
+		pr   Progress
+		want int64
+	}{
+		{Progress{Node: 1, Cultivation: 30}, 30},
+		{Progress{Node: 3, Cultivation: 5}, 1000 + 1500 + 5},
+		{Progress{Node: 4, Cultivation: 3500}, 1000 + 1500 + 2000 + 3500},
+		{Progress{Node: 5}, 1000 + 1500 + 2000},
+		{Progress{Node: 6, Cultivation: 7}, 1000 + 1500 + 2000 + 8000 + 7},
+	}
+	for _, c := range cases {
+		if got, err := Held(p, c.pr); err != nil || got != c.want {
+			t.Errorf("Held(%+v) = %d (%v), want %d", c.pr, got, err, c.want)
+		}
+	}
+	if _, err := Held(p, Progress{Node: build.Node(len(p.Nodes) + 1)}); err == nil {
+		t.Error("Held of an unknown node accepted")
+	}
+}
+
 func withRequired(p Params, node build.Node, req int64) Params {
 	p.Nodes = slices.Clone(p.Nodes)
 	p.Nodes[node-1].CultivationRequired = req

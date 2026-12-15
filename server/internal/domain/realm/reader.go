@@ -10,6 +10,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	rrealm "github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
@@ -21,13 +22,19 @@ import (
 // lowered), it settles it again in one transaction first: the cultivation
 // already held fills the new thresholds; a raised threshold never takes a
 // reached node back.
+//
+// A resettle cut by a boundary or the last node writes the cut as an
+// ADJUST entry (P2-B09c a)), with entry IDs from IDs and the bound
+// configuration's hash.
 type Reader struct {
-	pool   *pgxpool.Pool
-	rules  Rules
-	clk    clock.Clock
-	events telemetry.Emitter
-	tests  TestAccounts
-	log    *slog.Logger
+	pool       *pgxpool.Pool
+	rules      Rules
+	clk        clock.Clock
+	ids        id.Generator
+	configHash string
+	events     telemetry.Emitter
+	tests      TestAccounts
+	log        *slog.Logger
 }
 
 // TestAccounts tells test accounts (persist/accountdb).
@@ -37,18 +44,21 @@ type TestAccounts interface {
 
 // ReaderDeps are the Reader's collaborators; Events and Log are optional.
 type ReaderDeps struct {
-	Pool   *pgxpool.Pool
-	Rules  Rules
-	Clock  clock.Clock
-	Tests  TestAccounts
-	Events telemetry.Emitter
-	Log    *slog.Logger
+	Pool       *pgxpool.Pool
+	Rules      Rules
+	Clock      clock.Clock
+	IDs        id.Generator
+	ConfigHash string
+	Tests      TestAccounts
+	Events     telemetry.Emitter
+	Log        *slog.Logger
 }
 
 // NewReader checks the dependencies.
 func NewReader(d ReaderDeps) (*Reader, error) {
-	if d.Pool == nil || d.Clock == nil || d.Tests == nil || len(d.Rules.Params.Nodes) == 0 {
-		return nil, fmt.Errorf("realm: NewReader needs Pool, Rules, Clock and Tests")
+	if d.Pool == nil || d.Clock == nil || d.IDs == nil || d.ConfigHash == "" || d.Tests == nil ||
+		len(d.Rules.Params.Nodes) == 0 {
+		return nil, fmt.Errorf("realm: NewReader needs Pool, Rules, Clock, IDs, ConfigHash and Tests")
 	}
 	if d.Events == nil {
 		d.Events = telemetry.Nop{}
@@ -56,7 +66,8 @@ func NewReader(d ReaderDeps) (*Reader, error) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Reader{pool: d.Pool, rules: d.Rules, clk: d.Clock, events: d.Events, tests: d.Tests, log: d.Log}, nil
+	return &Reader{pool: d.Pool, rules: d.Rules, clk: d.Clock, ids: d.IDs, configHash: d.ConfigHash, events: d.Events,
+		tests: d.Tests, log: d.Log}, nil
 }
 
 // State reads character's growth, settling it again first when needed.
@@ -94,8 +105,12 @@ func (rd *Reader) resettle(ctx context.Context, character int64) (State, error) 
 		if err != nil {
 			return err
 		}
-		a := arrival{character: character, at: now, cause: CauseResettle, request: resettleKey(character, v),
-			root: resettleKey(character, v)}
+		key := resettleKey(character, v)
+		if err := adjust(ctx, q, adjustment{entryID: int64(rd.ids.Next()), character: character, settled: s,
+			business: key, root: key, configHash: rd.configHash, at: now}); err != nil {
+			return err
+		}
+		a := arrival{character: character, at: now, cause: CauseResettle, request: key, root: key}
 		first, err := rd.rules.reach(ctx, q, a, s.Reached)
 		if err != nil {
 			return err

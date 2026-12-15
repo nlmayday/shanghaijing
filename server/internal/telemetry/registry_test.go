@@ -211,6 +211,29 @@ func TestP2A03HealEvent(t *testing.T) {
 	}
 }
 
+// P2-B09c（总指挥 2026-12-15，ISS-308；待设计复核 ISS-282）：突破扣减分录也发
+// progress.cultivation.changed，source 为 BREAKTHROUGH，amount 为负；字段与 domain/realm 的
+// cultivationEvent 逐一对应。不在枚举里的来源照旧被拒。
+func TestP2B09cCultivationSources(t *testing.T) {
+	r := mustRegistry(t)
+	ev := func(source string, amount int64) Event {
+		return Event{Name: "progress.cultivation.changed", Class: ClassBusiness, OccurredUnixMs: testNow.UnixMilli(),
+			Character: 7, Account: 2, RequestID: "b1", Fields: []Field{Int("amount", amount), Int("base_amount", 0),
+				Int("before", 3500), Int("after", 3500+amount), String("source", source), String("budget_id", ""),
+				Int("node_before", 4), Int("node_after", 5)}}
+	}
+	for _, source := range []string{"KILL", "QUEST", "BREAKTHROUGH"} {
+		e := ev(source, -3500)
+		if err := r.Validate(&e); err != nil {
+			t.Errorf("source %s: %v", source, err)
+		}
+	}
+	bad := ev("SINK", -3500)
+	if got := ReasonOf(r.Validate(&bad)); got != ReasonFields {
+		t.Errorf("source SINK: reason %q, want fields", got)
+	}
+}
+
 func TestP1D10ProducerShapesPass(t *testing.T) {
 	r := mustRegistry(t)
 	for _, ev := range producerShapes() {

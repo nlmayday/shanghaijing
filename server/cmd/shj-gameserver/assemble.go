@@ -152,7 +152,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	dl := &laterDownlink{}
 	growth, err := realm.NewReader(realm.ReaderDeps{Pool: st.pool, Rules: a.assets.growth, Clock: a.clk,
-		Tests: db, Events: a.sink, Log: slog.New(bridgeHandler{log: a.log})})
+		IDs: ids, ConfigHash: a.p.configHash, Tests: db, Events: a.sink, Log: slog.New(bridgeHandler{log: a.log})})
 	if err != nil {
 		return err
 	}

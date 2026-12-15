@@ -287,10 +287,11 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00039 | `00039_character_lifecycle_settings.sql` | `characters` 占槽唯一索引改为 `characters_held_slot_uq`（ACTIVE 与 PENDING_DELETE 都占槽）；`character_deletions`、`account_settings`、`settings`、`character_hotbars`；两张请求结果表的 `operation` 加 `HOTBAR_WRITE` | P2-B16 | 已落地（§8.10.17、§8.10.18、§8.4） |
 | 00040 | `00040_quest_instances.sql` | `quest_instances` | P2-B13 | 已落地（§8.10.12） |
 | 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 已落地（§8.10.13） |
-| 00042 | `00042_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00043 | `00043_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00044 | `00044_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00045 | `00045_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00042 | `00042_cultivation_entries_offered.sql` | `cultivation_entries` 加 `offered_amount`（封顶前应得量）、`legacy`（00042 前的历史行）、约束 `cultivation_entries_offered`；入账分录可为 0（整笔被封顶截掉）；来源分类加 `ADJUST`（门槛重结算截断，`THRESHOLD_RESETTLE`） | B 线（P2-B09c，ISS-308 追加裁决） | 已落地（§8.10.6） |
+| 00043 | `00043_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00044 | `00044_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00045 | `00045_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00046 | `00046_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -323,6 +324,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B16）：角色生命周期与设置（原草案 00045、00046，合成一个迁移，连同快捷栏布局）先合入，落地为 00039；P2-B13 的 00040、00041 不变（它与本任务并行，已按这两个号开工）；`character_skill_loadouts` 改排 00042，`reward_entitlements`、`pending_claims`、`tutorial_progress` 各顺延一号为 00043–00045。§8.11 的编号列已同步。
 
 顺延记录（P2-B13）：`quest_instances`、`quest_objective_progress` 与 `quest_progress_events` 按 P2-B16 留的号落地为 00040、00041，其余编号不变。
+
+顺延记录（P2-B09c，ISS-308 追加裁决）：`cultivation_entries.offered_amount` 落地为 00042（排在 P2-B13 的 00040、00041 之后）；原 00042–00045 的四个草案（`character_skill_loadouts`、`reward_entitlements`、`pending_claims`、`tutorial_progress`）各顺延一号为 00043–00046。§8.11 的编号列已同步。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -528,6 +531,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 突破扣减（P2-B09b，00038；ISS-308②，总指挥 2026-12-15）：突破在命令事务里写一条负数分录，`amount = −边界节点需求`、`base_amount = 0`、`multipliers = {}`、`before` = 突破前节点内修为、`after = before + amount`、`node_before`/`node_after` 为突破前后节点、`business_type = 'BREAKTHROUGH'`、`business_id` = 突破命令的 `request_id`、`leg = char:<id>:breakthrough`、`source_class = 'SINK'`、根事件为命令自己的根事件。`amount` 约束改为 `<> 0`；约束 `cultivation_entries_spend`：负数与 `SINK` 互为充要，负数只许 `BREAKTHROUGH`、`base_amount = 0` 且前后值相符。对账口径：全部分录之和 = 已过小节点需求之和 + 当前节点内修为（小节点按门槛推进不扣减，大境界边界的需求由突破分录扣掉）；边界与最后节点封顶时被截掉的修为没有分录（见 P2-B09b 遗留）。约束测试 `TestCultivationSpendConstraints`。
 
+实际到账与应得量（P2-B09c，00042；ISS-308 追加裁决，总指挥 2026-12-15）：入账分录的 `amount` 只记实际到账的量，边界节点、最后节点封顶截掉的部分不算；新列 `offered_amount bigint NOT NULL` 记封顶前本来应得的量（主表产出预算与封顶浪费统计用：`offered_amount − amount` 就是截掉的量）。约束 `cultivation_entries_offered`：入账分录（`amount >= 0`）`offered_amount > 0` 且 `>= amount`，整笔被截掉时 `amount = 0`；扣减分录（负数）不经封顶，`offered_amount = amount`，所以全表 `sum(offered_amount − amount)` 就是封顶浪费。原 `amount <> 0` 约束去掉（由前一条保证），`cultivation_entries_spend` 同步放开入账为 0，其余不变。入账不新增分录类型。门槛重结算（总指挥 2026-12-15 a)）：门槛调低后重结算（`domain/realm.Reader` 读进度时、突破命令结算当前进度时）若落在边界或最后节点被截，差额写一条负数分录：`source_class = 'ADJUST'`、`business_type = 'THRESHOLD_RESETTLE'`、`business_id`/`request_id` 为重结算键 `resettle:<角色>:<版本>` 或突破命令的请求号、`leg = char:<id>:resettle`、`base_amount = 0`、`offered_amount = amount`，`node_before = node_after` = 结算后的节点，`before` 为截前值、`after = before + amount`。约束 `cultivation_entries_spend` 改为：负数与 `SINK`、`ADJUST` 互为充要，`SINK` 只属于 `BREAKTHROUGH`，`ADJUST` 只属于 `THRESHOLD_RESETTLE`，负数分录 `base_amount = 0` 且前后值相符；来源分类加 `ADJUST`。历史行（总指挥 2026-12-15 b)）：加列 `legacy boolean NOT NULL DEFAULT false`，00042 之前写入的行回填 `legacy = true`、`offered_amount = amount`，`amount` 不改写（迁移里临时停用只追加触发器、只写新列，之后表仍是只追加）；新写入的行都不是 legacy。对账入口 `domain/realm.Rules.Reconcile`（`progressdb.LedgerOf` 加 `rules/realm.Held`）：有 legacy 行的角色标为 legacy、不参与恒等式校验。**正式环境不会有这批数据**：legacy 行只存在于 00042 之前的开发与测试库。对账恒等式“全部分录之和 = 已过小节点需求之和 + 当前节点内修为”（按当前门槛）从此对封顶和门槛重结算也成立，连库测试 `domain/realm` 的 `TestCultivationLedgerReconciles`（不封顶、边界封顶、整笔封顶、各次突破前后、最后节点封顶）、`TestReaderResettleAdjustReconciles`、`TestBreakthroughResettleAdjustReconciles`、`TestReconcileSkipsLegacy`；约束测试 `TestCultivationOfferedConstraints`、`TestCultivationAdjustConstraints`，回填测试 `TestCultivationOfferedBackfill`。限制：调低的是已经走过的小节点门槛时，恒等式按新门槛算会对不上（那部分修为早已用掉，重结算不改它），这种配置改动不在本裁决范围内。
+
 #### 8.10.7 `character_skill_loadouts`（B 线代 P2-A09）
 
 `character_id bigint PK REFERENCES characters`；`active_manual_id text NOT NULL`；`loadout jsonb NOT NULL`（槽位 → 技能 ID）；`free_switch_used boolean NOT NULL DEFAULT false`（第一次切换免费）；`version bigint`；`updated_at`。切换扣灵石时与 `wallet_entries` 同一事务。
@@ -612,9 +617,11 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 是（00028、00027） |
 | 出售所得带原来源分类、只入账或冲正 | `wallet_entries_vendor_sale` | 是（00037） |
 | 突破扣减修为是负数分录、只属于 `BREAKTHROUGH`、前后值相符 | `cultivation_entries_spend` | 是（00038） |
+| 入账分录只记实际到账、应得量不小于到账量；负数分录应得量即本身 | `cultivation_entries_offered` | 是（00042） |
+| 门槛重结算的截断是负数 `ADJUST` 分录、只属于 `THRESHOLD_RESETTLE`、前后值相符 | `cultivation_entries_spend` | 是（00042） |
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 `quest_instances_live_uq` | 是（00040） |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 是（00041） |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00043 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00044 |
 | 回收期中的角色占原槽位 | `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')` | 是（00039） |
 | 一个角色一条进行中的删除；一次删除、一次恢复各一个请求 | `character_deletions_pending_uq`、`(account_id, request_id)`、`character_deletions_restore_uq` | 是（00039） |
 | 一个账号一个设置头、一键一行；一个角色一份快捷栏 | `account_settings` 主键、`settings (account_id, key)`、`character_hotbars` 主键 | 是（00039） |

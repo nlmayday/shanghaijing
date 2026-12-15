@@ -66,9 +66,12 @@ func (e Entry) check() error {
 // Posted is a written entry: the character's cultivation and node before
 // and after it, the new progress version, the nodes it reached for the
 // first time, and the events to emit after the commit (Account and
-// TestMarked are the caller's to fill).
+// TestMarked are the caller's to fill). Amount is what reached the
+// character and Offered the entry's amount before a boundary or the last
+// node cut it (P2-B09c, 总指挥 2026-12-15: offered_amount).
 type Posted struct {
 	Entry
+	Offered               int64
 	Before, After         int64
 	NodeBefore, NodeAfter build.Node
 	Version               int64
@@ -94,12 +97,14 @@ func (r Rules) Credit(ctx context.Context, q progressdb.Querier, e Entry) (Poste
 	if err != nil {
 		return Posted{}, fmt.Errorf("realm: credit %d: %w", e.CharacterID, err)
 	}
-	p := Posted{Entry: e, Before: before.Cultivation, After: s.Cultivation, NodeBefore: before.Node, NodeAfter: s.Node}
+	p := Posted{Entry: e, Offered: e.Amount, Before: before.Cultivation, After: s.Cultivation, NodeBefore: before.Node,
+		NodeAfter: s.Node}
+	p.Amount = e.Amount - s.Capped // what reached the character (P2-B09c)
 	if p.Version, err = progressdb.Save(ctx, q, e.CharacterID, int(s.Node), s.Cultivation, e.CreatedAt); err != nil {
 		return Posted{}, err
 	}
 	if err := progressdb.InsertEntry(ctx, q, progressdb.Entry{EntryID: e.EntryID, CharacterID: e.CharacterID,
-		Amount: e.Amount, BaseAmount: e.BaseAmount, Multipliers: e.Multipliers, BudgetAccount: e.BudgetAccount,
+		Amount: p.Amount, OfferedAmount: p.Offered, BaseAmount: e.BaseAmount, Multipliers: e.Multipliers, BudgetAccount: e.BudgetAccount,
 		Before: p.Before, After: p.After, NodeBefore: int(p.NodeBefore), NodeAfter: int(p.NodeAfter),
 		BusinessType: e.BusinessType, BusinessID: e.BusinessID, Leg: e.Leg, SourceClass: e.SourceClass,
 		RequestID: e.RequestID, RootEventID: e.RootEventID, ConfigHash: e.ConfigHash, CreatedAt: e.CreatedAt}); err != nil {

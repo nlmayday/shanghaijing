@@ -32,10 +32,13 @@ type Progress struct {
 }
 
 // Settled is a progress after settling, with the nodes reached on the
-// way, in order.
+// way, in order. Capped is the cultivation a boundary or the last node cut
+// off (P2-B09c): a credit's amount reached the character as amount −
+// Capped.
 type Settled struct {
 	Progress
 	Reached []build.Node
+	Capped  int64
 }
 
 // Boundary reports whether node is the last stage of its major realm and
@@ -66,7 +69,8 @@ func Settle(p Params, pr Progress) (Settled, error) {
 			return Settled{}, err
 		}
 		if Boundary(p, out.Node) || n.CultivationRequired == 0 {
-			out.Cultivation = min(out.Cultivation, n.CultivationRequired)
+			out.Capped = max(out.Cultivation-n.CultivationRequired, 0)
+			out.Cultivation -= out.Capped
 			return out, nil
 		}
 		if out.Cultivation < n.CultivationRequired {
@@ -109,6 +113,29 @@ func Breakthrough(p Params, pr Progress) (Settled, error) {
 	}
 	s.Reached = append([]build.Node{next}, s.Reached...)
 	return s, nil
+}
+
+// Held is pr on the cultivation ledger's scale (P2-B09c; persist README
+// §8.10.6): the requirements of the minor nodes passed (they advance by
+// the threshold and keep it counted; a boundary's requirement was spent by
+// its breakthrough) plus the cultivation inside the node. The sum of a
+// character's entries equals it.
+func Held(p Params, pr Progress) (int64, error) {
+	if _, err := p.node(pr.Node); err != nil {
+		return 0, err
+	}
+	total := pr.Cultivation
+	for n := build.Node(1); n < pr.Node; n++ {
+		if Boundary(p, n) {
+			continue
+		}
+		req, err := Required(p, n)
+		if err != nil {
+			return 0, err
+		}
+		total += req
+	}
+	return total, nil
 }
 
 // Required is node's requirement to the next node (0 on the last node).

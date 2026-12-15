@@ -50,7 +50,9 @@ func (c realmCultivator) Credit(ctx context.Context, q tx.Querier, e lootdb.Cult
 	if err != nil {
 		return lootdb.Posted{}, nil, err
 	}
-	return lootdb.Posted{Cultivation: e, Before: p.Before, After: p.After, NodeBefore: int(p.NodeBefore),
+	posted := e
+	posted.Amount = p.Amount // what reached the character (P2-B09c)
+	return lootdb.Posted{Cultivation: posted, Before: p.Before, After: p.After, NodeBefore: int(p.NodeBefore),
 		NodeAfter: int(p.NodeAfter)}, p.Events, nil
 }
 

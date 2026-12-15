@@ -76,10 +76,10 @@ func TestCultivationLedgerConstraints(t *testing.T) {
 		VALUES ($1, 1, 0, $2)`, charA, s03t0))
 	wantCode(t, "negative cultivation", exec(t, f, `UPDATE character_progress SET cultivation = -1`), codeCheck)
 	ins := func(id int64, leg string, amount int64) error {
-		return exec(t, f, `INSERT INTO cultivation_entries (entry_id, character_id, amount, base_amount, multipliers,
-			before, after, node_before, node_after, business_type, business_id, leg, source_class, request_id,
-			root_event_id, config_hash, created_at)
-			VALUES ($1, $2, $3, $3, '{}', 0, $3, 1, 1, 'KILL_SETTLEMENT', '7', $4, 'NATURAL', 'drop:7', 'drop:7', 'c', $5)`,
+		return exec(t, f, `INSERT INTO cultivation_entries (entry_id, character_id, amount, offered_amount, base_amount,
+			multipliers, before, after, node_before, node_after, business_type, business_id, leg, source_class,
+			request_id, root_event_id, config_hash, created_at)
+			VALUES ($1, $2, $3, $3, $3, '{}', 0, $3, 1, 1, 'KILL_SETTLEMENT', '7', $4, 'NATURAL', 'drop:7', 'drop:7', 'c', $5)`,
 			id, charA, amount, leg, s03t0)
 	}
 	wantOK(t, "entry", ins(1, "char:11:kill", 10))

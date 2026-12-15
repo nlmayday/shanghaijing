@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	rrealm "github.com/nlmayday/shanghaijing/server/internal/rules/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // The breakthrough command (REALM_BREAKTHROUGH, P2 temporary entry): the
@@ -61,6 +62,10 @@ const (
 	SpendClass    = "SINK"
 )
 
+// SpendSource is the source of the spend's progress.cultivation.changed
+// (P2-B09c; not a grant source, so not in rules/realm's sources).
+const SpendSource rrealm.CultivationSource = "BREAKTHROUGH"
+
 // breakthroughCodes are the refusals of REALM_BREAKTHROUGH.
 var breakthroughCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_REALM_BREAKTHROUGH_DISABLED,
 	pb.ErrorCode_ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT, pb.ErrorCode_ERROR_CODE_ASSET_STALE_VERSION}
@@ -83,7 +88,7 @@ func Register(reg *tx.Registry, d Deps) error {
 	}
 	h := breakthroughHandler{d: d}
 	return reg.Register(tx.Handler{Operation: pb.AssetOperation_ASSET_OPERATION_REALM_BREAKTHROUGH,
-		Scope: tx.ScopeCharacter, Locks: characterLock, Events: []string{EventNodeReached},
+		Scope: tx.ScopeCharacter, Locks: characterLock, Events: []string{EventCultivationChanged, EventNodeReached},
 		Codes: breakthroughCodes, Run: h.run})
 }
 
@@ -117,13 +122,16 @@ func (h breakthroughHandler) run(ctx context.Context, w *tx.Work) (tx.Outcome, e
 	if _, err := progressdb.Save(ctx, w.Tx, w.Cmd.Actor, int(next.Node), next.Cultivation, w.Now); err != nil {
 		return tx.Outcome{}, err
 	}
-	if err := spend(ctx, w, cur.Progress, next.Progress); err != nil {
+	spent, err := settleAndSpend(ctx, w, cur, next.Progress)
+	if err != nil {
 		return tx.Outcome{}, err
 	}
 	test, err := h.d.Tests.IsTestAccount(ctx, w.Cmd.Account)
 	if err != nil {
 		return tx.Outcome{}, fmt.Errorf("realm: test mark of account %d: %w", w.Cmd.Account, err)
 	}
+	spent.Account, spent.TestMarked = w.Cmd.Account, test
+	w.Emit(spent)
 	if err := h.arrive(ctx, w, cur.Reached, next.Reached, test); err != nil {
 		return tx.Outcome{}, err
 	}
@@ -159,15 +167,36 @@ func (h breakthroughHandler) refusal(ctx context.Context, w *tx.Work, cur rrealm
 	return 0, nil
 }
 
+// settleAndSpend writes the entries of a breakthrough from the settled
+// cur: the cut of a threshold resettle, if any (ADJUST, P2-B09c a)), then
+// the spend.
+func settleAndSpend(ctx context.Context, w *tx.Work, cur rrealm.Settled, to rrealm.Progress) (telemetry.Event, error) {
+	if err := adjust(ctx, w.Tx, adjustment{entryID: int64(w.IDs.Next()), character: w.Cmd.Actor, settled: cur,
+		business: w.Cmd.RequestID, root: w.RootEventID, configHash: w.ConfigHash, at: w.Now}); err != nil {
+		return telemetry.Event{}, err
+	}
+	return spend(ctx, w, cur.Progress, to)
+}
+
 // spend writes the breakthrough's cultivation entry (ISS-308②): the
 // boundary's cultivation leaves as a negative entry, so the ledger's sum
-// stays the cultivation held (persist README §8.10.6).
-func spend(ctx context.Context, w *tx.Work, from, to rrealm.Progress) error {
-	return progressdb.InsertEntry(ctx, w.Tx, progressdb.Entry{EntryID: int64(w.IDs.Next()), CharacterID: w.Cmd.Actor,
-		Amount: to.Cultivation - from.Cultivation, Multipliers: []byte(`{}`), Before: from.Cultivation,
+// stays the cultivation held (persist README §8.10.6). Nothing caps a
+// spend, so it offers its own amount (P2-B09c). It returns the entry's
+// progress.cultivation.changed with source BREAKTHROUGH (P2-B09c, 总指挥
+// 2026-12-15; awaiting design review in ISS-282); the caller adds the
+// account's test mark and emits it.
+func spend(ctx context.Context, w *tx.Work, from, to rrealm.Progress) (telemetry.Event, error) {
+	amount := to.Cultivation - from.Cultivation
+	if err := progressdb.InsertEntry(ctx, w.Tx, progressdb.Entry{EntryID: int64(w.IDs.Next()), CharacterID: w.Cmd.Actor,
+		Amount: amount, OfferedAmount: amount, Multipliers: []byte(`{}`), Before: from.Cultivation,
 		After: to.Cultivation, NodeBefore: int(from.Node), NodeAfter: int(to.Node), BusinessType: SpendBusiness,
 		BusinessID: w.Cmd.RequestID, Leg: fmt.Sprintf("char:%d:breakthrough", w.Cmd.Actor), SourceClass: SpendClass,
-		RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID, ConfigHash: w.ConfigHash, CreatedAt: w.Now})
+		RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID, ConfigHash: w.ConfigHash, CreatedAt: w.Now}); err != nil {
+		return telemetry.Event{}, err
+	}
+	return cultivationEvent(Posted{Entry: Entry{CharacterID: w.Cmd.Actor, Amount: amount, Source: SpendSource,
+		RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID, CreatedAt: w.Now}, Offered: amount,
+		Before: from.Cultivation, After: to.Cultivation, NodeBefore: from.Node, NodeAfter: to.Node}), nil
 }
 
 // arrive records the arrivals of a resettle before the breakthrough and of
