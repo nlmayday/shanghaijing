@@ -9,7 +9,7 @@ import type { WorldFeed } from "./feed";
 import { pickCycleTarget } from "./hud-source";
 import { classSkillIdAt, type SkillUi } from "./hud-skills";
 import type { AimPreview, SkillCast } from "../app/panels/hud/skill-types";
-import { keyboardAim, previewGeometry, toWorldAim } from "./input/skill-aim";
+import { hudCastAim, keyboardAim, previewGeometry, toWorldAim } from "./input/skill-aim";
 import { createAimPreviewLayer } from "./scene/aim-preview";
 import { skillDisplayOf } from "./skill-display";
 import { bindDom } from "./input/bind-dom";
@@ -256,6 +256,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   };
 
   let armedIndex = 0;
+  /** 鼠标最后在画面上的窗口位置；点技能图标释放时按它朝鼠标放。 */
+  let lastPointer: { readonly x: number; readonly y: number } | null = null;
   /** 对鼠标位置放第 index 个门派技能位；该位没有技能返回 false。 */
   const castSkillAt = (index: number, pointer: { readonly x: number; readonly y: number } | null): boolean => {
     const self = feed.store.get().self;
@@ -325,6 +327,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       },
       // 右键放“当前技能”：最近一次用快捷键放过的技能位，默认第一个门派技能（P1-C18）。
       rightCast: (pointer) => void castSkillAt(armedIndex, pointer),
+      trackPointer: (pointer) => {
+        lastPointer = pointer;
+      },
       // 悬停：鼠标变手形，脚下画悬停圈（选中圈更强）。
       hover: (id) => {
         host.style.cursor = id === null ? "" : "pointer";
@@ -462,7 +467,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const self = feed.store.get().self;
       if (self === null) return;
       if (cast.skillId === self.basicAttackSkillId) controller.combat.attackKey();
-      else controller.skills.cast(cast.skillId, toWorldAim(cast.aim));
+      else {
+        const pointer = lastPointer === null ? null : toWorldPoint(lastPointer.x, lastPointer.y);
+        controller.skills.cast(cast.skillId, hudCastAim(cast.aim, pointer, position, skillDisplayOf(self, cast.skillId).rangeM));
+      }
     },
     previewAim(preview) {
       if (preview === null || preview.cancel) {

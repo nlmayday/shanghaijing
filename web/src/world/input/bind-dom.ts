@@ -33,6 +33,8 @@ export interface CombatBindings {
   readonly directMove: () => void;
   /** 右键：对鼠标位置（或当前目标）放当前技能。 */
   readonly rightCast: (pointer: { readonly x: number; readonly y: number }) => void;
+  /** 鼠标在画面上移动时报告窗口位置（点技能图标释放时取它朝鼠标放，2026-12-15）。 */
+  readonly trackPointer?: (pointer: { readonly x: number; readonly y: number }) => void;
   /** 鼠标悬停的实体变化（没按左键时）；移出画面为 null。 */
   readonly hover: (id: bigint | null) => void;
   /** 设置“左键点地移动”：关掉后左键点地面不走，点怪照常（总指挥 2026-12-02）。 */
@@ -115,6 +117,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
   const move = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
       pointer = { x: e.clientX, y: e.clientY };
+      combat?.trackPointer?.(pointer);
       if (mouseLeft) input.pointerMove(toWorld(e.clientX, e.clientY));
       else if (combat) setHover(combat.pick(e.clientX, e.clientY));
       return;

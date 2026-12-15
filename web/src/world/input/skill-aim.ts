@@ -23,6 +23,14 @@ export function keyboardAim(pointer: Pt | null, origin: Pt, rangeM: number): Wor
   return { dir: { x: dx / len, y: dy / len }, fraction: rangeM > 0 ? Math.min(1, len / rangeM) : 1 };
 }
 
+/**
+ * HUD 释放（点技能图标或拖拽）换算成世界指向：拖拽按拖拽方向；点图标的快速释放取鼠标最后在画面上的地面点，
+ * 与按键释放一致，可以往身后放（2026-12-15 用户试玩反馈）；没有鼠标位置才不带方向，由施放逻辑退回朝目标或朝向。
+ */
+export function hudCastAim(aim: SkillAimInput, pointer: Pt | null, origin: Pt, rangeM: number): WorldAimInput {
+  return aim.kind === "quick" ? keyboardAim(pointer, origin, rangeM) : toWorldAim(aim);
+}
+
 /** 指向预览的几何：落点类技能的形状画在落点上，其余画在自己脚下；没有方向或单体技能不画。 */
 export function previewGeometry(display: SkillDisplay, origin: Pt, aim: WorldAimInput): AimGeometry | null {
   if (aim.dir === null) return null;
