@@ -375,7 +375,7 @@ describe("控件：目标切换、设置、网络", () => {
 
   it("经验条显示服务端下发的修为进度；聊天框在左下", () => {
     show(READY);
-    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "37.6" }));
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "37.60" }));
     expect(screen.getByTestId("hud-slot-chat")).toBeTruthy();
   });
 

@@ -35,11 +35,24 @@ describe("UI-ROLE-001 角色卡", () => {
     expect(within(card).getByText("炼气初期")).toBeTruthy();
   });
 
-  it("从未进入过显示“尚未进入”；未知地图不显示键名", () => {
+  it("从未进入过显示“尚未进入”；没有名字的地图整行不显示，不写键名也不写“未知地图”", () => {
     show({ roster: ready([character({ login: 0, map: "zz9" })]) });
     const card = screen.getByTestId("role-info");
     expect(within(card).getByText(t("loc.ui.role.never_entered"))).toBeTruthy();
     expect(card.textContent).not.toContain("loc.");
+    expect(within(card).queryByText(t("loc.ui.role.last_map"))).toBeNull();
+  });
+
+  it("服务端没给地图（空串）时同样不显示“所在地图”一行", () => {
+    show({ roster: ready([character({ login: 0, map: "" })]) });
+    expect(within(screen.getByTestId("role-info")).queryByText(t("loc.ui.role.last_map"))).toBeNull();
+  });
+
+  it("有名字的地图照常显示", () => {
+    show({ roster: ready([character({ map: "w01" })]) });
+    const card = screen.getByTestId("role-info");
+    expect(within(card).getByText(t("loc.ui.role.last_map"))).toBeTruthy();
+    expect(within(card).getByText("青丘外围")).toBeTruthy();
   });
 
   it("右下“创建角色”进入创建页；有空槽时可点，空槽在列表里标序号", () => {

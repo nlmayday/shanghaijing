@@ -11,6 +11,7 @@ import "./roster-info.css";
 export function RoleInfo({ character }: { readonly character: CharacterSummary | null }): ReactElement | null {
   if (character === null) return null;
   const art = sectArt(character.classId);
+  const map = mapName(character.lastMapId);
   return (
     <Frame variant="glass" className="role-info" data-testid="role-info" data-sect={art?.tone} aria-label={t("loc.ui.role.info_title")}>
       <span className="role-info__emblem" aria-hidden="true">
@@ -22,8 +23,12 @@ export function RoleInfo({ character }: { readonly character: CharacterSummary |
         <dd>{classView(character.classId).name}</dd>
         <dt>{t("loc.ui.role.field.realm")}</dt>
         <dd>{realmNodeName(character.realmNode)}</dd>
-        <dt>{t("loc.ui.role.last_map")}</dt>
-        <dd>{mapName(character.lastMapId)}</dd>
+        {map === null ? null : (
+          <>
+            <dt>{t("loc.ui.role.last_map")}</dt>
+            <dd>{map}</dd>
+          </>
+        )}
         <dt>{t("loc.ui.role.last_login")}</dt>
         <dd>{formatLogin(Number(character.lastLoginUnixMs))}</dd>
       </dl>

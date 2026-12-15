@@ -141,9 +141,19 @@ describe("经验条", () => {
     expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.none"));
   });
 
-  it("有数据时按服务端的当前与所需显示百分比（保留一位，向下取整）", () => {
+  it("有数据时按服务端的当前与所需显示百分比（保留两位，向下取整）", () => {
     render(<ExpBar phase="ready" exp={{ current: 376, required: 1000 }} />);
-    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "37.6" }));
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "37.60" }));
+  });
+
+  it("门槛很高时打一只怪也看得出在涨：10/12000 显示 0.08%，不是 0.0%", () => {
+    render(<ExpBar phase="ready" exp={{ current: 10, required: 12000 }} />);
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "0.08" }));
+  });
+
+  it("悬停提示写“修为 当前/门槛”（服务端两个整数，千分位）", () => {
+    render(<ExpBar phase="ready" exp={{ current: 1234, required: 12000 }} />);
+    expect(screen.getByTestId("hud-exp").getAttribute("title")).toBe(th("loc.ui.hud.exp.detail", { current: "1,234", required: "12,000" }));
   });
 });
 

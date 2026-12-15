@@ -216,16 +216,16 @@
     "fpsBandMid": 30
   },
   "loot": {
-    "note": "地面掉落表现参数（P2-C13），只影响画面：品阶用光柱高度（beamHeightPx，世界像素，随镜头缩放）加名称标签表示，不只靠颜色（03_content/03 §7 末条：光柱高度按重要性分级）；颜色取 tokens 的 --q-*。ringRadiusM 地面圈半径（米）；beamWidthPx 光柱宽、beamAlpha 光柱透明度、coreAlpha 中线亮芯透明度；标签按屏幕像素固定大小：nameFontPx 名称字号、infoFontPx 归属与倒计时字号、labelGapPx 标签底边高于光柱顶的距离、ownerMarkPx 归属标记边长、strokePx 描边；labelBoxWidthPx、labelBoxHeightPx 是一块标签占的框，挨得近的掉落按它往上错开，最多 labelMaxLift 级。2026-12-02 总指挥意见：名称与第二行字号按屏幕像素不低于 14（nameFontPx 16、infoFontPx 14），名称带深色底衬（backingPadPx 内边距、backingAlpha 不透明度）；第二行平时不显示，只在悬停、选中或自己的高价值物快到期时显示；hoverHalfWidthPx 是悬停判定的半宽（屏幕像素，竖条从地面圈到标签顶）",
+    "note": "地面掉落表现参数（P2-C13），只影响画面：品阶用光柱高度（beamHeightPx，世界像素，随镜头缩放）加名称标签表示，不只靠颜色（03_content/03 §7 末条：光柱高度按重要性分级）；颜色取 tokens 的 --q-*。ringRadiusM 地面圈半径（米）；beamWidthPx 光柱宽、beamAlpha 光柱透明度、coreAlpha 中线亮芯透明度；标签按屏幕像素固定大小：nameFontPx 名称字号、infoFontPx 归属与倒计时字号、labelGapPx 标签底边高于光柱顶的距离、ownerMarkPx 归属标记边长、strokePx 描边；labelBoxWidthPx、labelBoxHeightPx 是一块标签占的框，挨得近的掉落按它往上错开，最多 labelMaxLift 级。2026-12-02 总指挥意见：名称与第二行字号按屏幕像素不低于 14（nameFontPx 16、infoFontPx 14），名称带深色底衬（backingPadPx 内边距、backingAlpha 不透明度）；第二行平时不显示，只在悬停、选中或自己的高价值物快到期时显示；hoverHalfWidthPx 是悬停判定的半宽（屏幕像素，竖条从地面圈到标签顶）。2026-12-15 总指挥意见：凡品光柱太暗，凡品高度 14→20、beamAlpha 0.45→0.6",
     "beamHeightPx": {
-      "fan": 14,
+      "fan": 20,
       "ling": 24,
       "bao": 38,
       "xian": 56,
       "shen": 80
     },
     "beamWidthPx": 5,
-    "beamAlpha": 0.45,
+    "beamAlpha": 0.6,
     "coreAlpha": 0.9,
     "ringRadiusM": 0.3,
     "nameFontPx": 16,

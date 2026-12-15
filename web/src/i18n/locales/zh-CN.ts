@@ -445,7 +445,6 @@ export const zhCN = {
   "loc.ui.role.never_entered": "尚未进入",
   "loc.ui.role.last_map": "所在地图",
   "loc.ui.role.last_login": "最近登录",
-  "loc.ui.role.map_unknown": "未知地图",
   "loc.ui.role.online": "在线中",
   "loc.ui.role.recover": "重试进入",
   "loc.ui.role.logout": "返回登录",

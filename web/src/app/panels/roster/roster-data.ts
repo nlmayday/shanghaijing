@@ -1,5 +1,5 @@
 // 选角与创建界面用到的静态数据：门派顺序、名称长度范围。数值与 data/config 一致，由 roster-data.test.ts 对照检查。
-import { hasCopy, lookupCopy, t } from "../../../i18n";
+import { hasCopy, lookupCopy } from "../../../i18n";
 
 /** 门派 ID，顺序同 data/config/class/classes.yaml。是否可创建不在这里：由服务端的开放名单给出。 */
 export const CLASS_IDS = ["qmj", "zyw", "bcd", "wly"] as const;
@@ -32,9 +32,10 @@ export function realmNodeName(node: number): string {
   return lookupCopy(`loc.realm.node_${String(node).padStart(2, "0")}.name`);
 }
 
-export function mapName(mapId: string): string {
+/** 地图名；服务端没给地图（从未进入的角色目前是空串）或这张地图没有文案时返回 null，详情里整行不显示。 */
+export function mapName(mapId: string): string | null {
   const key = `loc.world.map.${mapId}`;
-  return hasCopy(key) ? lookupCopy(key) : t("loc.ui.role.map_unknown");
+  return mapId !== "" && hasCopy(key) ? lookupCopy(key) : null;
 }
 
 /** 按字符（码点）数长度，不是 UTF-16 单元数。 */

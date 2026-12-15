@@ -225,6 +225,7 @@ export const zhCNHud = {
   "loc.ui.hud.exp.label": "修为",
   "loc.ui.hud.exp.percent": "{value}%",
   "loc.ui.hud.exp.none": "—",
+  "loc.ui.hud.exp.detail": "修为 {current}/{required}",
   "loc.ui.hud.exp.loading": "修为读取中",
   "loc.ui.hud.exp.error": "修为暂时取不到",
   "loc.ui.hud.exp.gallery_title": "HUD 经验条（修为）",

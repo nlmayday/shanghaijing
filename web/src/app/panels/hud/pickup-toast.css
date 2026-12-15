@@ -18,7 +18,7 @@
   border-radius: var(--r-sm);
   background: var(--c-scrim);
   color: var(--c-text);
-  font-size: var(--fs-title);
+  font-size: var(--fs-heading);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
   text-shadow: var(--sh-text);
