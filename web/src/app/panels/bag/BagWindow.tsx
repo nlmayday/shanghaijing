@@ -83,7 +83,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging,
   return (
     <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
       <Capacity capacity={bag.capacity} />
-      {ops?.notice == null ? null : <Notice text={ops.notice} onDismiss={ops.onDismissNotice} />}
+      {actions.hint !== null ? <Notice text={actions.hint} onDismiss={actions.clearHint} /> : ops?.notice == null ? null : <Notice text={ops.notice} onDismiss={ops.onDismissNotice} />}
       {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} goWarehouseBlocked={goWarehouseBlocked} onGoSell={onGoSell} /> : null}
       {staging}
       <Tabs

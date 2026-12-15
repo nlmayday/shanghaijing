@@ -1,6 +1,7 @@
 // 技能栏里物品格的接线（P2-C17）：哪些格可放物品、每格显示什么、按键或点击时做什么。
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
+import { cooldownLeftText } from "../../../ui/cooldown-text";
 import type { ItemDragPayload } from "../../../ui/item-drag";
 import config from "./hud-config.json";
 import { HotbarCell } from "./HotbarCell";
@@ -8,7 +9,6 @@ import type { HudHotbar } from "./hotbar-types";
 import { ROW1_KEYS, ROW2_KEYS } from "./hud-layout";
 import type { HudSkill } from "./skill-types";
 
-const MS_PER_S = 1000;
 const ALL_KEYS: readonly string[] = [...ROW1_KEYS, ...ROW2_KEYS];
 const RESERVED: ReadonlySet<string> = new Set(config.hotbarReservedKeys);
 /** 第一排 1–8 号键对应的技能位（技能位 s1–s8 与键 1–8 一一对应）。 */
@@ -49,7 +49,7 @@ export function useHotbarCells({ hotbar, skills, reason, show }: Input): HotbarC
     const cell = hotbar?.cells.get(key);
     if (hotbar === undefined || cell === undefined) return;
     if (cell.count === 0) show(reasonKey(key), th("loc.ui.hud.hotbar.sold_out"));
-    else if (cell.cooldown !== undefined && cell.cooldown.leftMs > 0) show(reasonKey(key), th("loc.ui.hud.skill.cooldown", { seconds: Math.ceil(cell.cooldown.leftMs / MS_PER_S) }));
+    else if (cell.cooldown !== undefined && cell.cooldown.leftMs > 0) show(reasonKey(key), cooldownLeftText(cell.cooldown.leftMs));
     else if (!cell.pending) hotbar.onUse(key);
   };
   const onDrop = (key: string, item: ItemDragPayload | null): void => {

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { t } from "../../../i18n";
 import { tb } from "../../../i18n/bag";
 import { ConfirmDialog, ContextMenu, QuantitySelector, type ContextMenuItem } from "../../../ui";
+import { cooldownLeftText } from "../../../ui/cooldown-text";
 import type { BagItem, BagView } from "./bag-model";
 import { isFull } from "./bag-model";
 import { menuEntries, type BagOps, type DropTarget, type ItemOp, type MenuAction } from "./bag-ops";
@@ -109,16 +110,28 @@ export interface BagActions {
   readonly forItem: (item: BagItem) => Partial<SlotActions>;
   /** 空格作为拖放落点。 */
   readonly forBlank: (slot: number) => Partial<SlotActions>;
+  /** 本地提示（冷却中双击）；关掉或再次操作前一直显示。 */
+  readonly hint: string | null;
+  readonly clearHint: () => void;
 }
 
 export function useBagActions(bag: BagView, ops: BagOps | undefined): BagActions {
   const [overlay, setOverlay] = useState<Overlay>(null);
-  if (ops === undefined) return { overlay: null, forItem: () => ({}), forBlank: () => ({}) };
+  const [hint, setHint] = useState<string | null>(null);
+  const clearHint = (): void => setHint(null);
+  if (ops === undefined) return { overlay: null, forItem: () => ({}), forBlank: () => ({}), hint: null, clearHint };
   const close = (): void => setOverlay(null);
   const find = (id: string): BagItem | undefined => bag.items.find((i) => i.instanceId === id);
   const onMoveItem = (from: string, to: string): void => {
     const target = parseTarget(to);
     if (from.startsWith(ITEM_PREFIX) && target !== null) ops.onMove(from.slice(ITEM_PREFIX.length), target);
+  };
+  const consumeOrHint = (item: BagItem): void => {
+    if (item.cooldown !== undefined && item.cooldown.leftMs > 0) setHint(cooldownLeftText(item.cooldown.leftMs));
+    else {
+      setHint(null);
+      ops.onUse(item.instanceId);
+    }
   };
   const forItem = (item: BagItem): Partial<SlotActions> => {
     const onContextMenu: SlotActions["onContextMenu"] = (at) => setOverlay({ kind: "menu", id: item.instanceId, x: at.x, y: at.y });
@@ -128,14 +141,14 @@ export function useBagActions(bag: BagView, ops: BagOps | undefined): BagActions
       slotId: `${ITEM_PREFIX}${item.instanceId}`,
       onMoveItem,
       onContextMenu,
-      // 冷却中双击不发（菜单里的“使用”同样禁用并写剩余秒数）。
-      ...(item.category === "consumable" && !(item.cooldown !== undefined && item.cooldown.leftMs > 0) ? { onDoubleClick: () => ops.onUse(item.instanceId) } : {}),
+      // 冷却中双击不发，提示还剩多久（菜单里的“使用”同样禁用并写剩余秒数）。
+      ...(item.category === "consumable" ? { onDoubleClick: () => consumeOrHint(item) } : {}),
       // 装备双击即穿上（结果等服务端，不在本地挪格）。
       ...(item.category === "equipment" ? { onDoubleClick: () => ops.onEquip(item.instanceId) } : {}),
     };
   };
   const forBlank = (slot: number): Partial<SlotActions> => ({ slotId: blankSlotId(slot), onMoveItem });
-  return { overlay: overlayNode(overlay, bag, ops, find, setOverlay, close), forItem, forBlank };
+  return { overlay: overlayNode(overlay, bag, ops, find, setOverlay, close), forItem, forBlank, hint, clearHint };
 }
 
 function overlayNode(overlay: Overlay, bag: BagView, ops: BagOps, find: (id: string) => BagItem | undefined, setOverlay: (o: Overlay) => void, close: () => void): ReactNode {

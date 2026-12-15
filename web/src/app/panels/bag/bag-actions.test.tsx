@@ -86,6 +86,15 @@ describe("背包物品操作（P2-C03）", () => {
     expect(ops.onUse).not.toHaveBeenCalled();
   });
 
+  // 总指挥 2026-12-15：冷却中双击没反应，玩家以为喝了药。双击要告诉玩家还剩多久（精确到 0.1 秒）。
+  it("冷却中的消耗品双击：背包提示条写“冷却中，还剩 2.3 秒”", () => {
+    const ops = makeOps();
+    const cooling: BagView = { ...BAG, items: BAG.items.map((i) => (i.instanceId === "pill" ? { ...i, cooldown: { leftMs: 2250, totalMs: 5000 } } : i)) };
+    open(ops, cooling);
+    fireEvent.doubleClick(slot("回春丹"));
+    expect(screen.getByTestId("bag-notice").textContent).toContain("冷却中，还剩 2.3 秒");
+  });
+
   it("锁定物：菜单里解锁可用，丢弃禁用并写原因；点禁用的丢弃不弹确认框", () => {
     const ops = makeOps();
     open(ops);

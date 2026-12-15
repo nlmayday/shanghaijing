@@ -182,7 +182,7 @@ describe("物品快捷栏：使用", () => {
     const m = mount({ "4": pill({ cooldown: { leftMs: 2300, totalMs: 5000 } }) });
     press("Digit4");
     expect(m.used).toEqual([]);
-    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.cooldown", { seconds: 3 }));
+    expect(screen.getByTestId("hud-reason").textContent).toBe("冷却中，还剩 2.3 秒");
   });
 
   it("数量为 0 按键：说明没有了，不发", () => {
