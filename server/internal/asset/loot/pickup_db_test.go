@@ -140,7 +140,12 @@ func TestPickupProtection(t *testing.T) {
 func TestPickupConcurrentOnlyOneWins(t *testing.T) {
 	t.Parallel()
 	v := newEnv(t)
-	for round := range 5 {
+	// At most bagCap rounds: each round puts one equipment instance in the
+	// winner's bag, so a character that won every earlier round must still
+	// have a free slot. With more rounds than slots, a full bag answered
+	// BAG_FULL instead of LOOT_ALREADY_PICKED and the test failed although
+	// exactly one character got the drop.
+	for round := range bagCap {
 		d := uint64(3100 + round)
 		v.settle(t, plan(d, 0))
 		var wg sync.WaitGroup
@@ -163,6 +168,49 @@ func TestPickupConcurrentOnlyOneWins(t *testing.T) {
 		}
 		if n := v.int(t, `SELECT count(*) FROM items WHERE item_id = $1 AND location = 'BAG'`, equipItem(d)); n != 1 {
 			t.Fatalf("round %d: instance not in exactly one bag", round)
+		}
+	}
+}
+
+// A full bag losing a race (总指挥 2026-12-15): A's bag is full and B's has
+// room. A first gets BAG_FULL and the drop stays on the ground; B then takes
+// it. Racing again on a fresh drop, B always wins and A gets BAG_FULL or
+// LOOT_ALREADY_PICKED by commit order. Each instance enters exactly one bag
+// with exactly one PICKUP ledger row.
+func TestPickupFullBagLosesToFreeBag(t *testing.T) {
+	t.Parallel()
+	v := newEnv(t)
+	v.fillBag(t, 0)
+	v.settle(t, plan(3200, 0))
+	wantPick(t, v.pick(t, pickReq(charA, "full-a", equipDrop(3200))), equipDrop(3200),
+		pb.AssetResult_ASSET_RESULT_REJECTED, pb.ErrorCode_ERROR_CODE_BAG_FULL)
+	if n := v.int(t, `SELECT count(*) FROM items i JOIN ground_drops g ON g.item_id = i.item_id
+		WHERE i.item_id = $1 AND i.location = 'GROUND' AND g.state IN ('PUBLIC', 'PROTECTED')`, equipItem(3200)); n != 1 {
+		t.Fatal("the drop left the ground on BAG_FULL")
+	}
+	wantPick(t, v.pick(t, pickReq(charB, "free-b", equipDrop(3200))), equipDrop(3200),
+		pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	v.settle(t, plan(3201, 0))
+	res := make([]*pb.AssetCommandResult, 2)
+	var wg sync.WaitGroup
+	for i, c := range []int64{charA, charB} {
+		wg.Go(func() { res[i] = v.pick(t, pickReq(c, "race-full-"+strconv.Itoa(i), equipDrop(3201))) })
+	}
+	wg.Wait()
+	if a := res[0].GetErrorCode(); a != pb.ErrorCode_ERROR_CODE_BAG_FULL && a != pb.ErrorCode_ERROR_CODE_LOOT_ALREADY_PICKED {
+		t.Fatalf("full bag got %v", res[0])
+	}
+	if res[1].GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
+		t.Fatalf("free bag got %v", res[1])
+	}
+	for _, d := range []uint64{3200, 3201} {
+		if n := v.int(t, `SELECT count(*) FROM items WHERE item_id = $1 AND location = 'BAG' AND container_id = $2`,
+			equipItem(d), bagB); n != 1 {
+			t.Errorf("drop %d: instance not in B's bag", d)
+		}
+		if n := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = $1 AND business_type = 'PICKUP'`,
+			equipItem(d)); n != 1 {
+			t.Errorf("drop %d: %d PICKUP ledger rows, want 1", d, n)
 		}
 	}
 }
