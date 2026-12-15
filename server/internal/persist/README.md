@@ -282,14 +282,15 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00035 | `00035_buyback_entries.sql` | `buyback_entries` | P2-B11 | 已落地（§8.10.10） |
 | 00036 | `00036_starter_grant.sql` | 两张请求结果表的 `operation` 加 `STARTER_GRANT`；`items.source_class` 加 `STARTER`；`item_events` 出生装发放记录的部分索引 | B 线（ISS-305①） | 已落地（§8.4、§8.6、§8.10.2） |
 | 00037 | `00037_wallet_entries_vendor_sale.sql` | `wallet_entries` 来源分类加 `VENDOR_SALE`、加列 `origin_source_class`、约束 `wallet_entries_vendor_sale` | B 线（P2-B11b，ISS-306①） | 已落地（§8.8） |
-| 00038 | `00038_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00039 | `00039_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
-| 00040 | `00040_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00041 | `00041_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00042 | `00042_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00043 | `00043_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00044 | `00044_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00045 | `00045_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00038 | `00038_cultivation_entries_spend.sql` | `cultivation_entries` 允许突破的扣减分录：来源分类加 `SINK`、约束 `cultivation_entries_spend` | B 线（P2-B09b，ISS-308②） | 已落地（§8.10.6） |
+| 00039 | `00039_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00040 | `00040_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
+| 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
+| 00042 | `00042_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00043 | `00043_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00044 | `00044_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00045 | `00045_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
+| 00046 | `00046_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -316,6 +317,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（ISS-305①）：临时出生装的取值放宽与索引落地为 00036；原 00036–00043 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00037–00044。§8.11 的编号列已同步。
 
 顺延记录（P2-B11b，ISS-306①）：`wallet_entries` 的 `VENDOR_SALE` 来源与原来源分类列落地为 00037；原 00037–00044 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00038–00045。§8.11 的编号列已同步。
+
+顺延记录（P2-B09b，ISS-308②）：`cultivation_entries` 的突破扣减分录落地为 00038；原 00038–00045 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00039–00046。§8.11 的编号列已同步。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -519,6 +522,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 落地（P2-B06 提前落地，00030）与草案的差别：`multipliers` 约束为 JSON 对象，`node_before`、`node_after >= 1`；加索引 `(character_id, entry_id)`。击杀结算的修为分录 `business_type = 'KILL_SETTLEMENT'`、`business_id` = 死亡事件 ID、`source_class = 'NATURAL'`、根事件 `drop:<死亡事件>`。约束测试 `TestCultivationLedgerConstraints`。
 
+突破扣减（P2-B09b，00038；ISS-308②，总指挥 2026-12-15）：突破在命令事务里写一条负数分录，`amount = −边界节点需求`、`base_amount = 0`、`multipliers = {}`、`before` = 突破前节点内修为、`after = before + amount`、`node_before`/`node_after` 为突破前后节点、`business_type = 'BREAKTHROUGH'`、`business_id` = 突破命令的 `request_id`、`leg = char:<id>:breakthrough`、`source_class = 'SINK'`、根事件为命令自己的根事件。`amount` 约束改为 `<> 0`；约束 `cultivation_entries_spend`：负数与 `SINK` 互为充要，负数只许 `BREAKTHROUGH`、`base_amount = 0` 且前后值相符。对账口径：全部分录之和 = 已过小节点需求之和 + 当前节点内修为（小节点按门槛推进不扣减，大境界边界的需求由突破分录扣掉）；边界与最后节点封顶时被截掉的修为没有分录（见 P2-B09b 遗留）。约束测试 `TestCultivationSpendConstraints`。
+
 #### 8.10.7 `character_skill_loadouts`（B 线代 P2-A09）
 
 `character_id bigint PK REFERENCES characters`；`active_manual_id text NOT NULL`；`loadout jsonb NOT NULL`（槽位 → 技能 ID）；`free_switch_used boolean NOT NULL DEFAULT false`（第一次切换免费）；`version bigint`；`updated_at`。切换扣灵石时与 `wallet_entries` 同一事务。
@@ -591,9 +596,10 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 每个所有者每种容器、每个币种一个 | `containers`、`wallets` 的部分唯一索引 | 是 |
 | 一次死亡的一次抽取一条审计、一件掉落 | `kill_loot_audit (death_event_id, draw_seq)`、`ground_drops (death_event_id, draw_seq)` | 是（00028、00027） |
 | 出售所得带原来源分类、只入账或冲正 | `wallet_entries_vendor_sale` | 是（00037） |
-| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00039 |
-| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00040 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00041 |
+| 突破扣减修为是负数分录、只属于 `BREAKTHROUGH`、前后值相符 | `cultivation_entries_spend` | 是（00038） |
+| 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00040 |
+| 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00041 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00042 |
 | 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00035 |
 | 界碑只发现一次；同一请求只对应一个界碑 | `landmark_discoveries` 主键、`(character_id, request_id)` | 是（00021） |
 | 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |

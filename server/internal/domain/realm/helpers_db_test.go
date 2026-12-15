@@ -148,7 +148,7 @@ func newEnv(t *testing.T, rules realm.Rules) *env {
 	v := &env{f: f, ids: id.NewSequence(50_000), clk: clock.NewFake(t0), rules: rules, events: &recorder{reg: reg}}
 	v.seed(t)
 	treg := tx.NewRegistry()
-	if err := realm.Register(treg, realm.Deps{Rules: rules, Capacities: capacities(t)}); err != nil {
+	if err := realm.Register(treg, realm.Deps{Rules: rules, Capacities: capacities(t), Tests: accounts(v)}); err != nil {
 		t.Fatal(err)
 	}
 	v.e, err = tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: treg, Clock: v.clk, IDs: v.ids,

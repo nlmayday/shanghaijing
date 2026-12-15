@@ -43,6 +43,14 @@ func TestRosterAndSelectOnStores(t *testing.T) {
 	if v.LastMapID != "w01" || v.LastLoginAt == nil || !v.LastLoginAt.Equal(now.Add(-time.Hour)) || v.RealmNode != 1 || v.Online {
 		t.Errorf("card %+v", v)
 	}
+	// P2-B09b (ISS-308): the card shows the stored realm node.
+	if _, err := s.f.Pool.Exec(ctx, `INSERT INTO character_progress (character_id, realm_node, cultivation, updated_at)
+		VALUES ($1, 5, 0, $2)`, c.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := s.svc.ListCharacters(ctx, alice); err != nil || len(r.Characters) != 1 || r.Characters[0].RealmNode != 5 {
+		t.Errorf("roster after the breakthrough %+v %v", r, err)
+	}
 	if r, _ := s.svc.ListCharacters(ctx, bob); len(r.Characters) != 0 {
 		t.Errorf("bob sees %+v", r.Characters)
 	}

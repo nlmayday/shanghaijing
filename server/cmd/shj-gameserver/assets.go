@@ -74,7 +74,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if k.growth, err = bindGrowth(p); err != nil {
 		return nil, err
 	}
-	if err := registerRealm(k.registry, k.growth, p); err != nil {
+	if err := registerRealm(k.registry, k.growth, p, accountdb.New(pool)); err != nil {
 		return nil, err
 	}
 	if err := registerGrant(k.registry, p, pool, logger); err != nil {

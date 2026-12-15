@@ -268,6 +268,13 @@
       - `telemetry/registry_test` 名单加 `progress.node.reached`。
       - `scene/ground_test` 的 `newGroundRig` 加可选 Config 参数。
       - `asset/loot` 的 `newEnv` 加可选 Deps 参数。
+  - P2-B09b 补充修改（ISS-308 裁决，总指挥 2026-12-15）：
+    - 突破消耗写扣减分录：突破事务里向 `cultivation_entries` 写一条负数分录（`amount` = −边界节点需求，`business_type = BREAKTHROUGH`，`business_id`/`request_id` = 突破命令的请求号，`leg = char:<id>:breakthrough`，`source_class = SINK`，`base_amount = 0`）。迁移 00038 放开负数并加约束 `cultivation_entries_spend`；原 00038 起的草案顺延一号（`persist/README.md`）。对账：全部分录之和 = 已过小节点需求之和 + 当前节点内修为（小节点按门槛推进不扣减），连库测试 `TestBreakthroughWritesSpendEntry` 证明突破前后与之后再入账都成立。修为变化事件不为扣减另发（`progress.cultivation.changed` 的 source 枚举没有突破，待定）。
+    - 突破前置检查（总指挥裁决，待设计复核）：地图循环在资产命令前置检查里拒绝死亡（`WORLD_ENTITY_DEAD`）和战斗中（`WORLD_IN_COMBAT`）的突破，走 NPC 服务的状态要求 `ALIVE`、`OUT_OF_COMBAT`，做法与 B07 穿戴的战斗中拒绝相同；没有新错误码。
+    - `progress.node.reached`（突破触发的）按 ISS-285 口径带测试标记：突破处理器按账号经 `IsTestAccount` 取；击杀入账与重结算触发的此前已带。`effective_hours`、`catchup_flags` 仍不填：没有有效时长统计，追赶乘区本阶段为 1，没有现成数据。
+    - 选角列表显示 `character_progress.realm_node`，没有进度行的角色显示初始节点。
+    - 后续任务（本次不做）：背包、仓库视图的节点改为直接读角色节点，不再由容量反推（`inventory.Rules.NodeOf`）；06§9 其余解锁项（技能槽、功法试修、容量、挂单等）的配置对象。
+    - 旧测试改动：`cmd/shj-gameserver` 的 `TestRealmRegisteredAndSwitchByEnvironment` 调 `registerRealm` 多传测试标记读取口（签名变化，断言不变）；`domain/realm` 的 `newEnv` 给 `Deps` 加 `Tests`；`account` 的 `TestRosterAndSelectOnStores` 加断言（有进度行时显示节点 5）。
 
 - [x] **P2-B10 NPC 商店：购买、限购与误购撤销**（M；依赖 P2-B05）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径

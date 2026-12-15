@@ -233,18 +233,20 @@ func insertInitialAssets(ctx context.Context, tx pgx.Tx, c account.Character) er
 }
 
 const characterCols = `c.character_id, c.account_id, c.slot, c.class_id, c.display_name, c.appearance,
-	c.lifecycle, c.create_request_id, c.last_login_at, coalesce(w.map_id, ''), c.created_at, c.updated_at
-	FROM characters c LEFT JOIN character_world_state w ON w.character_id = c.character_id`
+	c.lifecycle, c.create_request_id, c.last_login_at, coalesce(w.map_id, ''), coalesce(p.realm_node, 0),
+	c.created_at, c.updated_at
+	FROM characters c LEFT JOIN character_world_state w ON w.character_id = c.character_id
+	LEFT JOIN character_progress p ON p.character_id = c.character_id`
 
 func scanCharacter(row pgx.Row) (account.Character, error) {
 	var c account.Character
-	var slot int16
+	var slot, node int16
 	var look []byte
 	if err := row.Scan(&c.ID, &c.AccountID, &slot, &c.ClassID, &c.DisplayName, &look, &c.Lifecycle,
-		&c.CreateRequestID, &c.LastLoginAt, &c.LastMapID, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		&c.CreateRequestID, &c.LastLoginAt, &c.LastMapID, &node, &c.CreatedAt, &c.UpdatedAt); err != nil {
 		return c, err
 	}
-	c.Slot = int(slot)
+	c.Slot, c.RealmNode = int(slot), int(node)
 	if err := json.Unmarshal(look, &c.Appearance); err != nil {
 		return c, fmt.Errorf("accountdb: appearance of %d: %w", c.ID, err)
 	}

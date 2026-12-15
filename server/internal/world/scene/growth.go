@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -53,6 +54,25 @@ type GrowthCause struct {
 // nil on the last node).
 func NextUnlocks(u map[build.ClassID]map[build.Node][]string, class build.ClassID, node build.Node) []string {
 	return slices.Clone(u[class][node+1])
+}
+
+// breakthroughRequires are the states a breakthrough needs (P2-B09b,
+// ISS-308: 总指挥裁决，待设计复核): alive and out of combat, checked through
+// the NPC services' state requirements so the codes are theirs
+// (WORLD_ENTITY_DEAD, WORLD_IN_COMBAT), in this order.
+var breakthroughRequires = []npc.Requirement{npc.Alive, npc.OutOfCombat}
+
+// growthPrecheck is the world precondition of REALM_BREAKTHROUGH (handled
+// true); other commands are not its (handled false).
+func (s *Scene) growthPrecheck(c port.CharacterID, ac *pb.AssetCommand) (pb.ErrorCode, bool) {
+	if ac.GetOperation() != pb.AssetOperation_ASSET_OPERATION_REALM_BREAKTHROUGH {
+		return pb.ErrorCode_ERROR_CODE_UNSPECIFIED, false
+	}
+	e, inMap := s.ents.ByCharacter(c)
+	if !inMap {
+		return codeOutOfRange, true
+	}
+	return s.unmet(e, breakthroughRequires), true
 }
 
 // growthReload asks for c's progress.

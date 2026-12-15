@@ -29,9 +29,10 @@ func bindGrowth(p *prepared) (realm.Rules, error) {
 }
 
 // registerRealm registers REALM_BREAKTHROUGH with the P2 eligibility (full
-// cultivation) and the inventory capacities.
-func registerRealm(reg *tx.Registry, rules realm.Rules, p *prepared) error {
-	return realm.Register(reg, realm.Deps{Rules: rules, Capacities: p.inventory})
+// cultivation), the inventory capacities and the account test marks (the
+// arrival events carry them, ISS-285).
+func registerRealm(reg *tx.Registry, rules realm.Rules, p *prepared, tests realm.TestAccounts) error {
+	return realm.Register(reg, realm.Deps{Rules: rules, Capacities: p.inventory, Tests: tests})
 }
 
 // realmCultivator is loot.Cultivator over domain/realm: the kill

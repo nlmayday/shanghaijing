@@ -21,6 +21,11 @@ import (
 // (BASE-B12, DEC-2026-024; breakthrough_bonus_applied) and records the
 // arrival. It depends on nobody but the character (FR-REALM-002): the
 // only inputs are its progress, the configuration and the switch.
+//
+// P2-B09b (ISS-308, 总指挥 2026-12-15): the spent cultivation is a negative
+// cultivation entry in the same transaction (spend); the arrival event
+// carries the account's test mark; the world refuses the command while the
+// character is dead or in combat before it gets here (world/scene).
 
 // Eligibility decides whether a character at a boundary may break through.
 //
@@ -49,6 +54,13 @@ type Capacities interface {
 // growKinds are the containers that grow with breakthroughs (15 §6.1, §7).
 var growKinds = []pb.ContainerKind{pb.ContainerKind_CONTAINER_KIND_BAG, pb.ContainerKind_CONTAINER_KIND_CHAR_WAREHOUSE}
 
+// The breakthrough's cultivation entry (P2-B09b, ISS-308②; 00038): the
+// business and the source class of the negative entry.
+const (
+	SpendBusiness = "BREAKTHROUGH"
+	SpendClass    = "SINK"
+)
+
 // breakthroughCodes are the refusals of REALM_BREAKTHROUGH.
 var breakthroughCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_REALM_BREAKTHROUGH_DISABLED,
 	pb.ErrorCode_ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT, pb.ErrorCode_ERROR_CODE_ASSET_STALE_VERSION}
@@ -58,12 +70,13 @@ type Deps struct {
 	Rules       Rules
 	Eligibility Eligibility // nil: FullCultivation
 	Capacities  Capacities
+	Tests       TestAccounts
 }
 
 // Register adds REALM_BREAKTHROUGH to reg.
 func Register(reg *tx.Registry, d Deps) error {
-	if d.Capacities == nil || len(d.Rules.Params.Nodes) == 0 {
-		return errors.New("realm: Register needs the rules and the capacities")
+	if d.Capacities == nil || d.Tests == nil || len(d.Rules.Params.Nodes) == 0 {
+		return errors.New("realm: Register needs the rules, the capacities and the test accounts")
 	}
 	if d.Eligibility == nil {
 		d.Eligibility = FullCultivation{Params: d.Rules.Params}
@@ -104,7 +117,14 @@ func (h breakthroughHandler) run(ctx context.Context, w *tx.Work) (tx.Outcome, e
 	if _, err := progressdb.Save(ctx, w.Tx, w.Cmd.Actor, int(next.Node), next.Cultivation, w.Now); err != nil {
 		return tx.Outcome{}, err
 	}
-	if err := h.arrive(ctx, w, cur.Reached, next.Reached); err != nil {
+	if err := spend(ctx, w, cur.Progress, next.Progress); err != nil {
+		return tx.Outcome{}, err
+	}
+	test, err := h.d.Tests.IsTestAccount(ctx, w.Cmd.Account)
+	if err != nil {
+		return tx.Outcome{}, fmt.Errorf("realm: test mark of account %d: %w", w.Cmd.Account, err)
+	}
+	if err := h.arrive(ctx, w, cur.Reached, next.Reached, test); err != nil {
 		return tx.Outcome{}, err
 	}
 	if err := h.grow(ctx, w, next.Node); err != nil {
@@ -139,9 +159,21 @@ func (h breakthroughHandler) refusal(ctx context.Context, w *tx.Work, cur rrealm
 	return 0, nil
 }
 
+// spend writes the breakthrough's cultivation entry (ISS-308②): the
+// boundary's cultivation leaves as a negative entry, so the ledger's sum
+// stays the cultivation held (persist README §8.10.6).
+func spend(ctx context.Context, w *tx.Work, from, to rrealm.Progress) error {
+	return progressdb.InsertEntry(ctx, w.Tx, progressdb.Entry{EntryID: int64(w.IDs.Next()), CharacterID: w.Cmd.Actor,
+		Amount: to.Cultivation - from.Cultivation, Multipliers: []byte(`{}`), Before: from.Cultivation,
+		After: to.Cultivation, NodeBefore: int(from.Node), NodeAfter: int(to.Node), BusinessType: SpendBusiness,
+		BusinessID: w.Cmd.RequestID, Leg: fmt.Sprintf("char:%d:breakthrough", w.Cmd.Actor), SourceClass: SpendClass,
+		RequestID: w.Cmd.RequestID, RootEventID: w.RootEventID, ConfigHash: w.ConfigHash, CreatedAt: w.Now})
+}
+
 // arrive records the arrivals of a resettle before the breakthrough and of
-// the breakthrough itself, emitting one event per first arrival.
-func (h breakthroughHandler) arrive(ctx context.Context, w *tx.Work, resettled, broke []build.Node) error {
+// the breakthrough itself, emitting one event per first arrival with the
+// account's test mark (ISS-285: read by account, not from the world).
+func (h breakthroughHandler) arrive(ctx context.Context, w *tx.Work, resettled, broke []build.Node, test bool) error {
 	for _, step := range []struct {
 		cause string
 		nodes []build.Node
@@ -153,7 +185,7 @@ func (h breakthroughHandler) arrive(ctx context.Context, w *tx.Work, resettled, 
 		}
 		for _, n := range first {
 			ev := a.event(n)
-			ev.Account = w.Cmd.Account
+			ev.Account, ev.TestMarked = w.Cmd.Account, test
 			w.Emit(ev)
 		}
 	}

@@ -42,6 +42,33 @@ func TestListCharacters(t *testing.T) {
 	}
 }
 
+// P2-B09b (ISS-308): the card shows the character's stored realm node; a
+// character without progress yet shows the first node.
+func TestListCharactersRealNode(t *testing.T) {
+	h := newHarness(t)
+	grown, err := create(h, alicePrincipal, "青云", "qmj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := create(h, alicePrincipal, "白鹤", "qmj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := h.chars.chars[grown.ID]
+	c.RealmNode = 5
+	h.chars.chars[grown.ID] = c
+	r, err := h.svc.ListCharacters(context.Background(), alicePrincipal)
+	if err != nil || len(r.Characters) != 2 {
+		t.Fatalf("roster %+v %v", r, err)
+	}
+	for _, v := range r.Characters {
+		want := map[int64]int{grown.ID: 5, fresh.ID: 1}[v.ID]
+		if v.RealmNode != want {
+			t.Errorf("character %d realm node %d, want %d", v.ID, v.RealmNode, want)
+		}
+	}
+}
+
 // Selecting: own character gets a ticket; someone else's is not found.
 func TestSelectCharacter(t *testing.T) {
 	h := newHarness(t)

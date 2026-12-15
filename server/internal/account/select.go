@@ -60,8 +60,9 @@ type Roster struct {
 }
 
 // ListCharacters lists the session's own characters (P1-B06). The realm
-// node is the configuration's first node for everyone in P1
-// (DEC-2026-108); no composite score exists anywhere (15§3.2).
+// node is the character's stored node (P2-B09b, ISS-308), the
+// configuration's first node while it has none (DEC-2026-108); no
+// composite score exists anywhere (15§3.2).
 func (s *Service) ListCharacters(ctx context.Context, p Principal) (Roster, error) {
 	chars, err := s.d.Characters.CharactersByAccount(ctx, p.AccountID)
 	if err != nil {
@@ -73,7 +74,11 @@ func (s *Service) ListCharacters(ctx context.Context, p Principal) (Roster, erro
 		if err != nil {
 			return Roster{}, unavailable(err)
 		}
-		out.Characters = append(out.Characters, CharacterView{Character: c, RealmNode: s.cfg.Characters.InitialNode, Online: online})
+		node := c.RealmNode
+		if node < 1 {
+			node = s.cfg.Characters.InitialNode
+		}
+		out.Characters = append(out.Characters, CharacterView{Character: c, RealmNode: node, Online: online})
 	}
 	return out, nil
 }

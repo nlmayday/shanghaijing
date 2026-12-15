@@ -79,8 +79,11 @@ type Character struct {
 	CreateRequestID string
 	LastLoginAt     *time.Time
 	LastMapID       string // from character_world_state; empty = never entered
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// RealmNode is character_progress.realm_node (P2-B09b, ISS-308); 0 when
+	// the character has no progress row yet (it is at the first node).
+	RealmNode int
+	CreatedAt time.Time
+	UpdatedAt time.Time
 	// Assets are the initial containers and wallets inserted with the
 	// character in its creation transaction (P2-B05); only set on create.
 	Assets InitialAssetRows

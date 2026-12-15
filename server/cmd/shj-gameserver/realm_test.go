@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
@@ -37,7 +38,7 @@ func TestRealmRegisteredAndSwitchByEnvironment(t *testing.T) {
 		t.Error("dev: the breakthrough from node 4 is closed")
 	}
 	reg := tx.NewRegistry()
-	if err := registerRealm(reg, rules, p); err != nil {
+	if err := registerRealm(reg, rules, p, accountdb.New(nil)); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := reg.Lookup(pb.AssetOperation_ASSET_OPERATION_REALM_BREAKTHROUGH); !ok {

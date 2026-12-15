@@ -146,6 +146,9 @@ func (s *Scene) assetPrecheck(c port.CharacterID, ac *pb.AssetCommand) pb.ErrorC
 	if code, gear := s.gearPrecheck(c, ac); gear {
 		return code
 	}
+	if code, growth := s.growthPrecheck(c, ac); growth {
+		return code
+	}
 	switch ac.GetOperation() {
 	case pb.AssetOperation_ASSET_OPERATION_ITEM_USE:
 		return s.usePrecheck(c, ac)
