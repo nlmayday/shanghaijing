@@ -99,6 +99,16 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     ]);
   });
 
+  // 总指挥 2026-12-15：结果行的物品名先按模板 ID（ref_id）查文案，查不到才用 name_key 兜底。
+  it("到手清单的名字：先按 ref_id 查物品文案，查不到用 name_key", () => {
+    const { feed, push } = setup();
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, {
+      result: AssetResult.SUCCESS, operation: AssetOperation.PICKUP,
+      grants: [{ refId: "mat_ref_lq", nameKey: "", amount: 1n }, { refId: "no_such_tpl", nameKey: "cfg.item.herb", amount: 2n }],
+    }) } }));
+    expect(feed.get().map((m) => m.body)).toEqual([{ kind: "obtained", items: [{ name: "青石砂", amount: 1 }, { name: "cfg.item.herb", amount: 2 }] }]);
+  });
+
   it("穿上写“已穿上 X”（取结果里落到穿戴位的实例）；卸下写“已卸下 X”（落回背包的实例）；换装时旧件回背包不影响", () => {
     const { feed, push } = setup();
     const inst = (id: string, location: ItemLocation) => ({ instanceId: id, templateId: `eq_${id}`, nameKey: "", location });

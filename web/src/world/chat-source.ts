@@ -5,7 +5,7 @@ import { AssetResult, type AssetCommandResult, type AssetViewSync } from "../gen
 import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 import { instanceNameKey } from "../app/panels/bag/bag-assets";
 import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
-import { itemName } from "./world-assets";
+import { grantName, itemName } from "./world-assets";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { WorldEvent } from "../gen/shj/v1/world_pb";
@@ -61,7 +61,7 @@ function worldEntry(state: WorldState, ev: WorldEvent): Entry | null {
   return null;
 }
 
-const grantsOf = (grants: readonly RewardGrant[]) => grants.map((g) => ({ name: itemName(g.nameKey), amount: Number(g.amount) }));
+const grantsOf = (grants: readonly RewardGrant[]) => grants.map((g) => ({ name: grantName(g.refId, g.nameKey), amount: Number(g.amount) }));
 
 /** 穿脱：结果视图里落到目标位置的那件（换装时旧件回背包，不取它）。 */
 function movedName(r: AssetCommandResult, to: ItemLocation): string | null {

@@ -39,6 +39,12 @@ export interface WorldAssets {
 
 /** 配置文案键 → 显示名；文案表里没有的键原样显示（服务端视图暂未带 name_key 时为空串）。 */
 /** 物品名：物品文案表优先，其次主文案表，都没有时回退成原键。 */
+/** 结果行（到手、退还、回购）的名字：先按模板 ID 查物品文案，查不到才用服务端给的 name_key（总指挥 2026-12-15）。 */
+export function grantName(refId: string, nameKey: string): string {
+  const byTemplate = refId === "" ? "" : itemCopy(`loc.item.${refId}.name`);
+  return byTemplate !== "" ? byTemplate : itemName(nameKey);
+}
+
 export const itemName = (nameKey: string): string => (hasItemCopy(nameKey) ? itemCopy(nameKey) : nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
 
 export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null, subscribeSelf: (listener: () => void) => () => void): WorldAssets {
