@@ -141,6 +141,13 @@ func bindLedger(c *bctx, p *econ.Params) error {
 	p.QuestTiers = ledgerQuestTiers(r)
 	p.RVector = econ.RVectorParams{CultivationShare: num.BPS(r.int("r_vector.cultivation_share_bps")), Minutes: r.int("r_vector.minutes"),
 		StoneR: r.int("r_vector.stone_r"), MaterialMilli: r.int("r_vector.material_milli"), EquipmentMilli: r.int("r_vector.equipment_milli")}
+	// Main-quest packages as shares of R_i (25 §1; P2-B14): quest_package.<qr_x>.*_bps.
+	for _, id := range r.names("quest_package.", ".cultivation_bps") {
+		key := "quest_package." + id
+		p.QuestPackages = append(p.QuestPackages, econ.QuestPackage{ID: econ.QuestPackageID(machineID(id)),
+			CultivationBPS: num.BPS(r.int(key + ".cultivation_bps")), StoneBPS: num.BPS(r.int(key + ".stone_bps")),
+			MaterialBPS: num.BPS(r.int(key + ".material_bps"))})
+	}
 	return r.err()
 }
 

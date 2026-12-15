@@ -21,8 +21,8 @@ func TestQuestSchemaConstraints(t *testing.T) {
 		}
 		return exec(t, f, `INSERT INTO quest_instances (quest_instance_id, character_id, quest_id, quest_type, title_key,
 			state, quest_version, objective_version, reward_version, attempt, accept_request_id, accepted_at,
-			completed_at, version, updated_at)
-			VALUES ($1, $2, 'mq101', 'MAIN', 'loc.t', $3, 'mq101@1', 'o@1', 'none', $4, 'r', $5, `+done+`, 1, $5)`,
+			completed_at, version, updated_at, reward_snapshot)
+			VALUES ($1, $2, 'mq101', 'MAIN', 'loc.t', $3, 'mq101@1', 'o@1', 'none', $4, 'r', $5, `+done+`, 1, $5, '{}')`,
 			id, charA, state, attempt, s03t0)
 	}
 	wantOK(t, "active instance", inst(1, 1, "ACTIVE"))

@@ -78,6 +78,9 @@ func loadParams(t *testing.T) Params {
 		case "r_vector":
 			p.RVector = RVectorParams{CultivationShare: num.BPS(atoi(t, r[1])), Minutes: atoi(t, r[2]),
 				StoneR: atoi(t, r[3]), MaterialMilli: atoi(t, r[4]), EquipmentMilli: atoi(t, r[5])}
+		case "quest_package":
+			p.QuestPackages = append(p.QuestPackages, QuestPackage{ID: QuestPackageID(r[1]),
+				CultivationBPS: num.BPS(atoi(t, r[2])), StoneBPS: num.BPS(atoi(t, r[3])), MaterialBPS: num.BPS(atoi(t, r[4]))})
 		default:
 			t.Fatalf("ledger.txt: unknown row %v", r)
 		}

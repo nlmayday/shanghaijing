@@ -55,6 +55,18 @@ properties:
             aptitude_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_wide}
             affix_count: {$ref: ../_common/types.schema.yaml#/$defs/count}
             affix_tier: {type: integer, minimum: 1}
+  # P2-B14：主线奖励包档位与任务节点（25§8 main_quest_reward 的 node、package_id）。写了 package_id 的包，修为、灵石、
+  # 材料额度按 ECO-REWARD-LEDGER-V1 的 quest_package 份额与该节点 R_i 由 rules/econ 算出，cultivation_new、
+  # spirit_stone_new 必须等于算出的值（绑定时核对）；材料按章节累计后发该节点大境界的炼器材料（prod/refine_material）。
+  # 两项同写或同不写。
+  package_id:
+    oneOf:
+      - {type: "null"}
+      - {enum: [QR-L, QR-S, QR-E, QR-F]}
+  node:
+    oneOf:
+      - {type: "null"}
+      - {type: integer, minimum: 1}
   # 对应系统晚于本阶段的奖励（本命魂、图鉴、外观、称号）只记资格，系统上线后发放（P2-S00 待裁决项、P2-B14）。
   entitlements:
     type: array

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
@@ -22,9 +23,10 @@ func bindQuests(p *prepared) (quest.Rules, error) {
 	return r, nil
 }
 
-// registerQuest adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE.
-func registerQuest(reg *tx.Registry, rules quest.Rules) error {
-	return quest.Register(reg, quest.Deps{Rules: rules})
+// registerQuest adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE;
+// accept freezes the reward bundle's snapshot from rewards (P2-B14).
+func registerQuest(reg *tx.Registry, rules quest.Rules, rewards quest.RewardSnapshots) error {
+	return quest.Register(reg, quest.Deps{Rules: rules, Rewards: rewards})
 }
 
 // questBook is quest.Book as the adapter uses it.
@@ -33,13 +35,29 @@ type questBook interface {
 	Record(ctx context.Context, ev quest.Event) (bool, error)
 }
 
-// questPort is the world's port.Quests over quest.Book.
-type questPort struct{ book questBook }
+// questDeliverer is reward.Deliverer as the port uses it.
+type questDeliverer interface {
+	DeliverCharacter(ctx context.Context, character int64) error
+}
+
+// questPort is the world's port.Quests over quest.Book. Before the log is
+// read, deliver (when set) submits completed quests without a submit NPC:
+// the fallback of the completion trigger (P2-B14).
+type questPort struct {
+	book    questBook
+	deliver questDeliverer
+	log     *slog.Logger
+}
 
 var _ port.Quests = questPort{}
 
 // QuestLog implements port.Quests.
 func (q questPort) QuestLog(ctx context.Context, c port.CharacterID) (port.QuestLog, error) {
+	if q.deliver != nil {
+		if err := q.deliver.DeliverCharacter(ctx, int64(c)); err != nil {
+			q.log.Warn("quest: delivery before the log failed", "character_id", int64(c), "error", err)
+		}
+	}
 	l, err := q.book.Log(ctx, int64(c))
 	if err != nil {
 		return port.QuestLog{}, fmt.Errorf("quests of %d: %w", c, err)

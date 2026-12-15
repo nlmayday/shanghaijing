@@ -49,11 +49,14 @@ type Instance struct {
 	ObjectiveVersion string
 	RewardVersion    string
 	RewardBundleID   string // "" for none
-	Attempt          int
-	AcceptRequestID  string
-	AcceptedAt       time.Time
-	CompletableAt    time.Time // zero until COMPLETABLE
-	Version          int64
+	// RewardSnapshot is the reward bundle's generation inputs frozen at
+	// accept (a JSON object; "{}" for none or for rows older than it).
+	RewardSnapshot  []byte
+	Attempt         int
+	AcceptRequestID string
+	AcceptedAt      time.Time
+	CompletableAt   time.Time // zero until COMPLETABLE
+	Version         int64
 }
 
 // Objective is one quest_objective_progress row.
@@ -81,9 +84,10 @@ func InsertInstance(ctx context.Context, q Querier, in Instance, now time.Time) 
 	}
 	_, err := q.Exec(ctx, `INSERT INTO quest_instances (quest_instance_id, character_id, quest_id, quest_type, title_key,
 		state, quest_version, objective_version, reward_version, reward_bundle_id, attempt, accept_request_id,
-		accepted_at, version, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, $13)`,
+		accepted_at, version, updated_at, reward_snapshot)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, $13, $14::jsonb)`,
 		in.ID, in.Character, in.QuestID, in.QuestType, in.TitleKey, in.State, in.QuestVersion, in.ObjectiveVersion,
-		in.RewardVersion, bundle, in.Attempt, in.AcceptRequestID, now)
+		in.RewardVersion, bundle, in.Attempt, in.AcceptRequestID, now, snapshotArg(in.RewardSnapshot))
 	var pe *pgconn.PgError
 	if errors.As(err, &pe) && pe.Code == sqlUniqueViolation && pe.ConstraintName == liveConstraint {
 		return ErrLive
@@ -92,6 +96,15 @@ func InsertInstance(ctx context.Context, q Querier, in Instance, now time.Time) 
 		return fmt.Errorf("questdb: insert instance %s of %d: %w", in.QuestID, in.Character, err)
 	}
 	return nil
+}
+
+// snapshotArg is the reward snapshot as a query argument (NULL when
+// absent, which the schema refuses).
+func snapshotArg(b []byte) any {
+	if b == nil {
+		return nil
+	}
+	return string(b)
 }
 
 // InsertObjective writes one objective row of a new instance.
@@ -117,14 +130,14 @@ func NextAttempt(ctx context.Context, q Querier, character int64, questID string
 
 const selectInstance = `SELECT quest_instance_id, character_id, quest_id, quest_type, title_key, state, quest_version,
 	objective_version, reward_version, COALESCE(reward_bundle_id, ''), attempt, accept_request_id, accepted_at,
-	completable_at, version FROM quest_instances`
+	completable_at, version, reward_snapshot FROM quest_instances`
 
 func scanInstance(r pgx.Row) (Instance, error) {
 	var in Instance
 	var completable *time.Time
 	if err := r.Scan(&in.ID, &in.Character, &in.QuestID, &in.QuestType, &in.TitleKey, &in.State, &in.QuestVersion,
 		&in.ObjectiveVersion, &in.RewardVersion, &in.RewardBundleID, &in.Attempt, &in.AcceptRequestID, &in.AcceptedAt,
-		&completable, &in.Version); err != nil {
+		&completable, &in.Version, &in.RewardSnapshot); err != nil {
 		return Instance{}, err
 	}
 	if completable != nil {

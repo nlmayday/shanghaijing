@@ -156,7 +156,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if err != nil {
 		return err
 	}
-	quests, err := quest.NewBook(quest.BookDeps{Pool: st.pool, Rules: a.assets.quests, Clock: a.clk, Events: a.sink,
+	// The book emits through the kernel's emitter: its completions trigger
+	// the delivery of quests without a submit NPC (P2-B14).
+	quests, err := quest.NewBook(quest.BookDeps{Pool: st.pool, Rules: a.assets.quests, Clock: a.clk, Events: a.assets.events,
 		Log: slog.New(bridgeHandler{log: a.log})})
 	if err != nil {
 		return err
@@ -186,7 +188,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Realm node and cultivation (P2-B09).
 		Growth: progressReader{rd: growth},
 		// Quest log, tracker and NPC quests; landmark discoveries (P2-B13).
-		Quests: questPort{book: quests}}); err != nil {
+		Quests: questPort{book: quests, deliver: a.assets.deliver, log: slog.New(bridgeHandler{log: a.log})}}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

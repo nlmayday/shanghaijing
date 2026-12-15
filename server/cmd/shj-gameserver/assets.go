@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/reward"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/shop"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
@@ -59,6 +60,36 @@ type assetKernel struct {
 	// quests are the quest rules (P2-B13): the quest commands, the kill
 	// and pickup hooks and the world's quest book share them.
 	quests quest.Rules
+	// deliver submits quests without a submit NPC on completion (P2-B14);
+	// events is the kernel's emitter with its completion watch, which the
+	// quest book also emits through.
+	deliver *reward.Deliverer
+	events  telemetry.Emitter
+	rewards reward.Rules
+}
+
+// setupQuests binds the quest and reward rules, registers their commands
+// and builds the completion deliverer; it returns the emitter the kernel
+// emits through (the deliverer watches it for completions) and the late
+// executor to set once the executor exists.
+func (k *assetKernel) setupQuests(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator,
+	events telemetry.Emitter, sl *slog.Logger) (*lateExecutor, error) {
+	var err error
+	if k.quests, err = bindQuests(p); err != nil {
+		return nil, err
+	}
+	if k.rewards, err = bindRewards(p); err != nil {
+		return nil, err
+	}
+	d, late, err := newDeliverer(pool, k.quests, clk, sl)
+	if err != nil {
+		return nil, err
+	}
+	k.deliver, k.events = d, d.Watch(events)
+	if err := registerQuest(k.registry, k.quests, k.rewards); err != nil {
+		return nil, err
+	}
+	return late, registerReward(k.registry, p, pool, clk, ids, k.events, k.rewards, k.quests, k.growth)
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -80,6 +111,11 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerRealm(k.registry, k.growth, p, accountdb.New(pool)); err != nil {
 		return nil, err
 	}
+	late, err := k.setupQuests(p, pool, clk, ids, events, sl)
+	if err != nil {
+		return nil, err
+	}
+	events = k.events
 	if err := registerGrant(k.registry, p, pool, logger); err != nil {
 		return nil, err
 	}
@@ -87,12 +123,6 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	if k.shops, k.buyback, err = registerShop(k.registry, p, pool, clk, ids, events, sl); err != nil {
-		return nil, err
-	}
-	if k.quests, err = bindQuests(p); err != nil {
-		return nil, err
-	}
-	if err := registerQuest(k.registry, k.quests); err != nil {
 		return nil, err
 	}
 	if err := registerLoot(k.registry, p, questPickupHook{}); err != nil {
@@ -110,6 +140,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
 	}
+	late.e = k.exec
 	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger, realmCultivator{rules: k.growth},
 		questKillHook{}); err != nil {
 		return nil, err
@@ -128,7 +159,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	}
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
-		Views: assetViews(pool, prefDeps), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate}); err != nil {
+		Views: assetViews(pool, prefDeps, k.rewards), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}

@@ -523,6 +523,9 @@ message ShopSellPreview {
 message PendingClaimView {
   repeated PendingClaimEntry entries = 1;
   uint32 capacity = 2;
+  // 暂存满额时排在服务器待投递队列里的条目数（DELIVERING，15§9.2；P2-B14）。它们不在 entries 里，
+  // 领取腾出位置后按先后补入。
+  uint32 queued_count = 3;
 }
 
 // 一条待领取。

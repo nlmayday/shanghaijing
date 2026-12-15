@@ -105,8 +105,11 @@ type Params struct {
 	QuestBudget            BudgetID
 	QuestTiers             []QuestTier
 	RVector                RVectorParams
-	Trade                  TradeParams
-	Cycle                  CycleParams
+	// QuestPackages are the main-quest packages as shares of R_i
+	// (02_requirements/25 §1).
+	QuestPackages []QuestPackage
+	Trade         TradeParams
+	Cycle         CycleParams
 }
 
 func (p Params) realm(id build.RealmID) (RealmRow, error) {

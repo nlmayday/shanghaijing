@@ -24,9 +24,17 @@ const (
 // abandonPlayer is the abandon reason of the player's command.
 const abandonPlayer = "PLAYER"
 
+// RewardSnapshots freezes a reward bundle at accept: the generation inputs
+// of the bundle's grants as a JSON object ("{}" for no bundle; P2-B14,
+// 总指挥 2026-12-15 option b). An unknown bundle is an error.
+type RewardSnapshots interface {
+	RewardSnapshot(bundleID string) ([]byte, error)
+}
+
 // Deps are the command handlers' collaborators.
 type Deps struct {
-	Rules Rules
+	Rules   Rules
+	Rewards RewardSnapshots
 }
 
 // Register adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE to reg.
@@ -37,6 +45,9 @@ type Deps struct {
 func Register(reg *tx.Registry, d Deps) error {
 	if d.Rules.quests == nil {
 		return errors.New("quest: Register needs bound rules")
+	}
+	if d.Rewards == nil {
+		return errors.New("quest: Register needs the reward snapshots")
 	}
 	h := handlers{d: d}
 	lock := func(c tx.Command) ([]tx.LockKey, error) {
@@ -108,9 +119,13 @@ func (h handlers) insert(ctx context.Context, w *tx.Work, q Quest) (questdb.Inst
 	if err != nil {
 		return questdb.Instance{}, err
 	}
+	snapshot, err := h.d.Rewards.RewardSnapshot(q.RewardBundleID)
+	if err != nil {
+		return questdb.Instance{}, fmt.Errorf("%w: quest %s: %w", tx.ErrInvariant, q.ID, err)
+	}
 	in := questdb.Instance{ID: int64(w.IDs.Next()), Character: w.Cmd.Actor, QuestID: q.ID, QuestType: q.Type,
 		TitleKey: q.TitleKey, State: string(Active), QuestVersion: q.QuestVersion, ObjectiveVersion: q.ObjectiveVersion,
-		RewardVersion: q.RewardVersion, RewardBundleID: q.RewardBundleID, Attempt: attempt,
+		RewardVersion: q.RewardVersion, RewardBundleID: q.RewardBundleID, RewardSnapshot: snapshot, Attempt: attempt,
 		AcceptRequestID: w.Cmd.RequestID, AcceptedAt: w.Now}
 	if err := questdb.InsertInstance(ctx, w.Tx, in, w.Now); err != nil {
 		return questdb.Instance{}, err

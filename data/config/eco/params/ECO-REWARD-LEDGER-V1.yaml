@@ -107,3 +107,18 @@ params:
   r_vector.stone_r: {type: _count, value: 100}
   r_vector.material_milli: {type: _count, value: 5000}
   r_vector.equipment_milli: {type: _count, value: 500}
+  # 主线四种奖励包占 R_i 各分量的份额（02_requirements/25§1，P2-B14）：修为 ceil(份额×0.75S_i/6)、灵石 ceil(份额×100r_i)、
+  # 材料额度 = 份额×5 份（允许小数，按章节累计，rules/econ.ChapterMaterialGrant）。QR-L 0.15（38/15、0.75 份），
+  # QR-S 0.20（1 份），QR-E 0.10（材料 0，另发 G0 教学装），QR-F 0.25（1.25 份）。节点快照表见 25§2。
+  quest_package.qr_l.cultivation_bps: {type: _bps, value: 1500}
+  quest_package.qr_l.stone_bps: {type: _bps, value: 1500}
+  quest_package.qr_l.material_bps: {type: _bps, value: 1500}
+  quest_package.qr_s.cultivation_bps: {type: _bps, value: 2000}
+  quest_package.qr_s.stone_bps: {type: _bps, value: 2000}
+  quest_package.qr_s.material_bps: {type: _bps, value: 2000}
+  quest_package.qr_e.cultivation_bps: {type: _bps, value: 1000}
+  quest_package.qr_e.stone_bps: {type: _bps, value: 1000}
+  quest_package.qr_e.material_bps: {type: _bps, value: 0}
+  quest_package.qr_f.cultivation_bps: {type: _bps, value: 2500}
+  quest_package.qr_f.stone_bps: {type: _bps, value: 2500}
+  quest_package.qr_f.material_bps: {type: _bps, value: 2500}

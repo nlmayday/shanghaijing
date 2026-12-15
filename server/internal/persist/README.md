@@ -288,10 +288,9 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00040 | `00040_quest_instances.sql` | `quest_instances` | P2-B13 | 已落地（§8.10.12） |
 | 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 已落地（§8.10.13） |
 | 00042 | `00042_cultivation_entries_offered.sql` | `cultivation_entries` 加 `offered_amount`（封顶前应得量）、`legacy`（00042 前的历史行）、约束 `cultivation_entries_offered`；入账分录可为 0（整笔被封顶截掉）；来源分类加 `ADJUST`（门槛重结算截断，`THRESHOLD_RESETTLE`） | B 线（P2-B09c，ISS-308 追加裁决） | 已落地（§8.10.6） |
-| 00043 | `00043_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00044 | `00044_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00045 | `00045_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00046 | `00046_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00043 | `00043_reward_entitlements_pending_claims.sql` | `reward_entitlements`、`pending_claims`；`quest_instances.reward_snapshot` | P2-B14 | 已落地（§8.10.14、§8.10.15） |
+| 00044 | `00044_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00045 | `00045_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -326,6 +325,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B13）：`quest_instances`、`quest_objective_progress` 与 `quest_progress_events` 按 P2-B16 留的号落地为 00040、00041，其余编号不变。
 
 顺延记录（P2-B09c，ISS-308 追加裁决）：`cultivation_entries.offered_amount` 落地为 00042（排在 P2-B13 的 00040、00041 之后）；原 00042–00045 的四个草案（`character_skill_loadouts`、`reward_entitlements`、`pending_claims`、`tutorial_progress`）各顺延一号为 00043–00046。§8.11 的编号列已同步。
+
+顺延记录（P2-B14）：`reward_entitlements`、`pending_claims`（原草案 00044、00045）合成一个迁移落地为 00043（排在 P2-B09c 的 00042 之后），同一迁移给 `quest_instances` 加 `reward_snapshot`；`character_skill_loadouts` 顺延为 00044，`tutorial_progress` 前移为 00045。§8.11 的编号列已同步。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -584,6 +585,15 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 `pending_claim_id bigint PK`；`character_id REFERENCES characters`；`entitlement_id bigint NULL REFERENCES reward_entitlements`；`seq bigint NOT NULL`，唯一 `(character_id, seq)`（满额时按先后补入）；`state CHECK IN ('DELIVERING','AVAILABLE','CLAIMED','EXPIRED_TO_MAIL')`；`currency_id text NULL`、`currency_amount bigint NULL >= 0`；`source_name_key text`；**`expires_at timestamptz NULL`**（绝对时刻；P2 不过期为空，P5 起按 `market_rules.pending_claim_ttl`）；`claimed_request_id text NULL`；`created_at`、`claimed_at`。条目里的实例在 `items.location = 'PENDING_CLAIM'`、`location_ref_id = pending_claim_id`。
 
+落地（P2-B14，00043，两表合一个迁移）与草案的差别：
+
+- `reward_entitlements` 另存 `settlement_event_id`（结算事件，任务奖励为 `reward:quest:<任务实例>`，发放产生的实例、钱包与修为分录都以它为根事件，重试不变）、章节材料额度 `material_chapter`（可空）、`material_credit_milli`、`material_granted`（本条计入的千分之一份额度与本条实际发出的整数份；同角色同章节累计，整数部分到账、余数带到下一条，25§1）、`version`、`updated_at`。唯一约束名 `reward_entitlements_source_uq`；`state = 'CONSUMED'` 当且仅当 `consumed_at`、`consumed_request_id` 都非空；没有章节时额度与份数为 0。任务奖励的 `source_type = 'QUEST'`、`source_id` = 任务实例 ID、`reward_key` = 奖励包 ID；待上线系统的奖励各一行 `AWAITING_SYSTEM`，`reward_key` = `<奖励包>/<种类>:<引用>`。
+- 守卫触发器 `shj_reward_entitlements_guard`：不许删除；`CONSUMED` 行冻结；来源、奖励键、结算事件不许改；每次更新 `version` 上升。违反一律 `restrict_violation`。
+- `pending_claims` 另存 `grants jsonb`（条目内容清单，数组）、`version`、`updated_at`；`currency_id` 与 `currency_amount` 同空或同非空（本阶段货币不进暂存，始终为空）；`state = 'CLAIMED'` 当且仅当 `claimed_at`、`claimed_request_id` 都非空。索引 `pending_claims_open_idx`（未领取条目按序）。
+- 守卫触发器 `shj_pending_claims_guard`：不许删除；`CLAIMED`、`EXPIRED_TO_MAIL` 冻结；只许 `DELIVERING → AVAILABLE`、`AVAILABLE → CLAIMED | EXPIRED_TO_MAIL`、`DELIVERING → EXPIRED_TO_MAIL`；身份列不许改；`version` 上升。
+- 容量 50 条（`ACCOUNT-INVENTORY-RULES-V1/reward_stash.capacity_count`，15§9.1）按 `AVAILABLE` 条数算；满额或已有排队时新条目为 `DELIVERING`，领取后按 `seq` 先后补入。
+- 同一迁移给 `quest_instances`（§8.10.12）加 `reward_snapshot jsonb`（总指挥 2026-12-15 方案 b）：接取时固化的奖励包快照，只存发放的生成输入（模板、数量、去向、修为与灵石数额、章节材料额度与材料、教学装备生成参数、待系统奖励），不存算好的属性；提交按快照发放，快照里的模板已下线时该项改发当前版本同位置的对应项并写审计 `quest.reward.version_fallback`。约束 `quest_instances_reward_snapshot_ck`：落行状态（`ACTIVE` 及以后）快照非空且是 JSON 对象（没有奖励包为 `{}`）；守卫 `shj_quest_instances_guard` 换成把快照列入固化列的版本。迁移前已有的行补 `{}`（加列默认值，不触发守卫，随后去掉默认值），有奖励包的这类行提交时整包按当前版本发并写同一审计。
+
 #### 8.10.16 `tutorial_progress`（P2-B15）
 
 主键 `(account_id, tutorial_id)`（教学完成标记按账号，删除角色不重置）；`state CHECK IN ('ACTIVE','COMPLETED','SKIPPED')`；`step smallint >= 0`；`grant_request_id text NULL`（跳过发放只一次）；`updated_at`。
@@ -621,7 +631,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 门槛重结算的截断是负数 `ADJUST` 分录、只属于 `THRESHOLD_RESETTLE`、前后值相符 | `cultivation_entries_spend` | 是（00042） |
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 `quest_instances_live_uq` | 是（00040） |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 是（00041） |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00044 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 是（00043） |
 | 回收期中的角色占原槽位 | `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')` | 是（00039） |
 | 一个角色一条进行中的删除；一次删除、一次恢复各一个请求 | `character_deletions_pending_uq`、`(account_id, request_id)`、`character_deletions_restore_uq` | 是（00039） |
 | 一个账号一个设置头、一键一行；一个角色一份快捷栏 | `account_settings` 主键、`settings (account_id, key)`、`character_hotbars` 主键 | 是（00039） |

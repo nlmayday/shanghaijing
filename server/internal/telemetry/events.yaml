@@ -596,6 +596,41 @@ events:
       quest_id: {kind: string}
       objective_state: {kind: string}
       reason: {kind: string, enum: [PLAYER]}
+  # 任务奖励领取（P2-B14，06_data/03 §7）：提交事务提交成功后发出，每个奖励资格一次。reward_instance 是奖励资格
+  # entitlement_id；assets 是本次产生或并入的物品实例 ID、wallet_entries 是钱包分录 ID，均逗号分隔，没有时为空串。
+  # settlement_event_id 是结算事件（reward:quest:<任务实例>，重试不变）；pending_claim_id 只有放不下进暂存时才有。
+  - name: quest.reward.claimed
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      reward_instance: {kind: int}
+      quest_instance_id: {kind: int}
+      quest_id: {kind: string}
+      reward_bundle: {kind: string}
+      settlement_event_id: {kind: string}
+      assets: {kind: string}
+      wallet_entries: {kind: string}
+      cultivation: {kind: int}
+      pending_claim_id: {kind: int, optional: true}
+  # 奖励回退审计（P2-B14，总指挥 2026-12-15 方案 b）：任务按接取时存进 quest_instances 的奖励包快照发奖；快照里的模板
+  # 到提交时已下线，该项改发当前版本同位置的对应项（章节材料取同章节的当前材料），同一提交事务提交后每项发出一条本事件。
+  # reward_version 是接取时固化的版本，used_version 是当前版本（奖励包已不在配置里时为空）；frozen_item 是下线的模板，
+  # used_item 是改发的模板（没有对应项时为空，这一项不发）。接取早于快照的行（快照为空对象）整包按当前版本发，
+  # 发一条 frozen_item、used_item 都为空的本事件。
+  - name: quest.reward.version_fallback
+    type: BUSINESS
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      quest_id: {kind: string}
+      quest_instance_id: {kind: int}
+      reward_version: {kind: string}
+      used_version: {kind: string}
+      frozen_item: {kind: string}
+      used_item: {kind: string}
 
   # ---- 掉落抽取（P2-A12a；06_data/03 §5）----
   # 击杀结算提交成功后由地图循环逐次抽取发出，去重：death_event_id + pool_id + ordinal（§5）。

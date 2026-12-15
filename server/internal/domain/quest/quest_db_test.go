@@ -428,6 +428,20 @@ func TestAcceptFreezesVersionsAgainstHotUpdates(t *testing.T) {
 	}
 }
 
+// Accept freezes the reward bundle's snapshot with the instance (P2-B14,
+// 总指挥 2026-12-15 option b): a quest without a bundle freezes "{}".
+func TestAcceptFreezesTheRewardSnapshot(t *testing.T) {
+	v := newEnv(t)
+	ok(t, v.accept(t, char, "a1", "q_main"))
+	ok(t, v.accept(t, char, "a2", "q_kill"))
+	for quest, want := range map[string]string{"q_main": `{"id": "rb_main", "cultivation": 7}`, "q_kill": `{}`} {
+		got := v.str(t, `SELECT reward_snapshot::text FROM quest_instances WHERE quest_id = $1`, quest)
+		if got != want {
+			t.Errorf("%s snapshot %s, want %s", quest, got, want)
+		}
+	}
+}
+
 func TestMainQuestSurvivesTheBusinessDay(t *testing.T) {
 	v := newEnv(t)
 	ok(t, v.accept(t, char, "a1", "q_main"))

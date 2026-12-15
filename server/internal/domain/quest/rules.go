@@ -275,6 +275,13 @@ func (r Rules) Quest(id string) (Quest, bool) {
 	return q, ok
 }
 
+// SubmitNPC is a quest's submit_npc_id ("" = delivered on completion,
+// P2-B14) and whether the quest is configured.
+func (r Rules) SubmitNPC(id string) (string, bool) {
+	q, ok := r.quests[id]
+	return q.SubmitNPC, ok
+}
+
 // QuestIDs lists the configured quests in configuration order.
 func (r Rules) QuestIDs() []string { return slices.Clone(r.order) }
 

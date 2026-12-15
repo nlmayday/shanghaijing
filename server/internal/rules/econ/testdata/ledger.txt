@@ -55,3 +55,10 @@ quest_sub RESERVE 19 25 400 1
 #
 # r_vector cultivation_share_bps minutes stone_r material_milli equipment_milli
 r_vector 7500 10 100 5000 500
+#
+# quest_package id cultivation_bps stone_bps material_bps：主线四种包占 R_i 各分量的份额（02_requirements/25 §1：
+# QR-L 修为 ceil(0.15×0.75S_i/6)、灵石 ceil(15r_i)、材料 0.75 份；QR-S 0.20、1 份；QR-E 0.10、材料 0；QR-F 0.25、1.25 份）
+quest_package QR-L 1500 1500 1500
+quest_package QR-S 2000 2000 2000
+quest_package QR-E 1000 1000 0
+quest_package QR-F 2500 2500 2500

@@ -73,6 +73,17 @@ func (r *recorder) check(t *testing.T) {
 	}
 }
 
+// snapshots is the reward side's snapshot of a bundle: a marker object
+// naming it ("{}" for none).
+type snapshots struct{}
+
+func (snapshots) RewardSnapshot(bundleID string) ([]byte, error) {
+	if bundleID == "" {
+		return []byte("{}"), nil
+	}
+	return []byte(`{"id": "` + bundleID + `", "cultivation": 7}`), nil
+}
+
 type env struct {
 	f      *persisttest.Fixture
 	e      *tx.Executor
@@ -97,7 +108,7 @@ func newEnv(t *testing.T) *env {
 		events: &recorder{reg: reg}, npc: "npc_lu"}
 	v.seed(t)
 	treg := tx.NewRegistry()
-	if err := quest.Register(treg, quest.Deps{Rules: v.rules}); err != nil {
+	if err := quest.Register(treg, quest.Deps{Rules: v.rules, Rewards: snapshots{}}); err != nil {
 		t.Fatal(err)
 	}
 	v.e, err = tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: treg, Clock: v.clk, IDs: v.ids,
@@ -145,6 +156,15 @@ func (v *env) int(t *testing.T, sql string, args ...any) int64 {
 		t.Fatalf("%q: %v", sql, err)
 	}
 	return n
+}
+
+func (v *env) str(t *testing.T, sql string, args ...any) string {
+	t.Helper()
+	var s string
+	if err := v.f.Pool.QueryRow(context.Background(), sql, args...).Scan(&s); err != nil {
+		t.Fatalf("%q: %v", sql, err)
+	}
+	return s
 }
 
 // run sends an asset command for c.
@@ -246,7 +266,8 @@ func (v *env) complete(t *testing.T, c int64, questID string) {
 	t.Helper()
 	v.exec(t, `INSERT INTO quest_instances (quest_instance_id, character_id, quest_id, quest_type, title_key, state,
 		quest_version, objective_version, reward_version, attempt, accept_request_id, accepted_at, completed_at,
-		version, updated_at) VALUES ($1, $2, $3, 'MAIN', 'loc.t', 'COMPLETED', 'v', 'v', 'v', 1, 'r-done', $4, $4, 1, $4)`,
+		version, updated_at, reward_snapshot)
+		VALUES ($1, $2, $3, 'MAIN', 'loc.t', 'COMPLETED', 'v', 'v', 'v', 1, 'r-done', $4, $4, 1, $4, '{}')`,
 		int64(v.ids.Next()), c, questID, t0)
 }
 

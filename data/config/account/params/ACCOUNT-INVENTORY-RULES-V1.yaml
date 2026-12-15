@@ -47,6 +47,8 @@ params:
   sell.batch_protected_aptitude_band_ids: {type: _ids, value: [superb, natural_limit]}
   # 解锁后不能做不可逆操作的时长（15§6.2）。
   lock.unlock_cooldown_ms: {type: _ms, value: 30000}
+  # 奖励暂存 50 条（15§9.1）；满额时新条目进服务器待投递队列，腾出位置后按先后补入（15§9.2，P2-B14）。
+  reward_stash.capacity_count: {type: _count, value: 50}
   # 占位，设计未给（P2-B05）。
   quest_bag.slots_count: {type: _count, value: 40}
   # 占位，设计未给（ISS-261）：整理（ContainerSort）的排序键，依次比较，最后按物品 ID。

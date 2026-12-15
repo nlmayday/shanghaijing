@@ -112,6 +112,7 @@ func (a *app) run(ctx context.Context, worldUp *atomic.Bool, s servers, ready fu
 	go a.assets.cleaner.Run(worldCtx)
 	go a.account.RunPurge(worldCtx) // P2-B16: end of the recycle period
 	go a.assets.buyback.Run(worldCtx)
+	a.assets.deliver.Start(worldCtx) // P2-B14: quests without a submit NPC delivered on completion
 	go a.assets.pool.Run(worldCtx)
 	errs := make(chan error, 2)
 	go func() { errs <- s.game.Serve(s.gameLn) }()

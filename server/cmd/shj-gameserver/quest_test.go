@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
@@ -21,8 +22,12 @@ func TestQuestCommandsRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	rewards, err := bindRewards(p)
+	if err != nil {
+		t.Fatal(err)
+	}
 	reg := tx.NewRegistry()
-	if err := registerQuest(reg, rules); err != nil {
+	if err := registerQuest(reg, rules, rewards); err != nil {
 		t.Fatal(err)
 	}
 	for _, op := range []pb.AssetOperation{pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT,
@@ -88,5 +93,27 @@ func TestQuestPortAdapter(t *testing.T) {
 	boom := errors.New("db down")
 	if _, err := (questPort{book: &fakeBook{err: boom}}).QuestLog(context.Background(), 11); !errors.Is(err, boom) {
 		t.Fatalf("error %v", err)
+	}
+}
+
+type fakeDeliverer struct {
+	got []int64
+	err error
+}
+
+func (f *fakeDeliverer) DeliverCharacter(_ context.Context, c int64) error {
+	f.got = append(f.got, c)
+	return f.err
+}
+
+// Reading the log first delivers completed quests without a submit NPC
+// (P2-B14 fallback of the completion trigger); a failed delivery is only
+// logged, the log is still read.
+func TestQuestPortDeliversBeforeTheLog(t *testing.T) {
+	d := &fakeDeliverer{err: errors.New("busy")}
+	qp := questPort{book: &fakeBook{log: quest.Log{Version: 3}}, deliver: d, log: slog.New(slog.DiscardHandler)}
+	l, err := qp.QuestLog(context.Background(), 11)
+	if err != nil || l.Version != 3 || len(d.got) != 1 || d.got[0] != 11 {
+		t.Fatalf("log %+v %v, delivered %v", l, err, d.got)
 	}
 }

@@ -1747,6 +1747,7 @@ F shj.v1.PendingClaimEntry 6 expires_at_unix_ms optional int64 -
 F shj.v1.PendingClaimTake 1 pending_claim_ids repeated string -
 F shj.v1.PendingClaimView 1 entries repeated shj.v1.PendingClaimEntry -
 F shj.v1.PendingClaimView 2 capacity optional uint32 -
+F shj.v1.PendingClaimView 3 queued_count optional uint32 -
 F shj.v1.PendingMark 1 request_id optional string -
 F shj.v1.PendingMark 2 operation optional shj.v1.AssetOperation -
 F shj.v1.PendingMark 3 target_ids repeated string -
