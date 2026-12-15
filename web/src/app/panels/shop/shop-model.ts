@@ -3,7 +3,7 @@
 // 购买、撤销、出售、回购只报告意图；命令（request_id、offer_version、expected_price）与等待由 ConnectedShopWindow 接资产会话。
 // 金额都是服务端给的整数，用 bigint 保存（asset_views.proto 的 int64），不用浮点。
 import type { ResourceId } from "../../../assets/manifest";
-import type { QualityId } from "../../../ui";
+import type { ItemTip, QualityId } from "../../../ui";
 
 export type ShopTab = "buy" | "sell" | "buyback";
 export const SHOP_TABS: readonly ShopTab[] = ["buy", "sell", "buyback"];
@@ -38,6 +38,8 @@ export interface ShopOffer {
   readonly name: string;
   readonly quality: QualityId;
   readonly iconId?: ResourceId;
+  /** 悬停提示（服务端视图换成的显示数据，P2-C02 接线）。 */
+  readonly tip?: ItemTip;
   /** 单价（整数金额）。 */
   readonly price: bigint;
   readonly currency: CurrencyId;
@@ -84,6 +86,8 @@ export interface SellItem {
   readonly name: string;
   readonly quality: QualityId;
   readonly iconId?: ResourceId;
+  /** 悬停提示（服务端视图换成的显示数据，P2-C02 接线）。 */
+  readonly tip?: ItemTip;
   readonly count: number;
   readonly bound: boolean;
   readonly locked: boolean;
@@ -125,6 +129,8 @@ export interface BuybackEntry {
   readonly name: string;
   readonly quality: QualityId;
   readonly iconId?: ResourceId;
+  /** 悬停提示（服务端视图换成的显示数据，P2-C02 接线）。 */
+  readonly tip?: ItemTip;
   readonly count: number;
   /** 回购价 = 原出售所得（服务端给出）。 */
   readonly price: bigint;

@@ -104,3 +104,54 @@
 .ui-item-tip__bound[data-bound="true"] {
   color: var(--c-warn);
 }
+
+.ui-item-tip__desc {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+/* 装备提示加对比面板：上下叠放，同宽。 */
+.ui-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: max-content;
+  max-width: calc(280 * var(--u));
+}
+
+.ui-item-card > .ui-item-tip {
+  max-width: none;
+}
+
+/* 物品格悬停提示（P2-C02 接线）：锚点不占盒子；提示框固定定位跟随光标（位置由 ItemHoverTip.tsx 按视口夹取），不接鼠标。 */
+.ui-hover-tip-anchor {
+  display: contents;
+}
+
+.ui-hover-tip {
+  position: fixed;
+  top: calc(var(--tip-y, 0) * var(--px));
+  left: calc(var(--tip-x, 0) * var(--px));
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  pointer-events: none;
+}
+
+.ui-hover-tip:not([data-placed]) {
+  visibility: hidden;
+}
+
+.ui-hover-tip__extra {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(280 * var(--u));
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-tip);
+  background: var(--c-tip);
+  box-shadow: var(--sh-tip);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}

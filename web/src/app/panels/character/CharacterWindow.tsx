@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "
 import { hasCopy, lookupCopy, t } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { ArtImage, ItemSlot, Window, type WindowProps } from "../../../ui";
+import { ArtImage, ItemHoverTip, ItemSlot, ItemTooltip, Window, type WindowProps } from "../../../ui";
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
 import { formatAttr, SLOT_SIDES, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
@@ -107,11 +107,13 @@ interface SlotCellProps {
 
 function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
   return (
-    <div className="char__slot" data-slot={slot} data-active={active ? true : undefined} title={item?.name}>
+    <div className="char__slot" data-slot={slot} data-active={active ? true : undefined} title={item?.detail === undefined ? item?.name : undefined}>
       {item === undefined ? (
         <ItemSlot view="empty" />
       ) : (
-        <ItemSlot view="ready" item={item} onPress={onPick} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ category: "equipment", name: item.name }} />
+        <ItemHoverTip tip={item.detail === undefined ? null : { kind: "equipment", detail: item.detail }}>
+          <ItemSlot view="ready" item={item} onPress={onPick} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ category: "equipment", name: item.name }} />
+        </ItemHoverTip>
       )}
       <span className="char__slot-name">{tc(`loc.item.slot.${slot}`)}</span>
     </div>
@@ -156,6 +158,15 @@ function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
 }
 
 function Detail({ slot, item, actions }: { readonly slot: EquipSlot; readonly item: EquippedItem; readonly actions: ReactNode }): ReactElement {
+  if (item.detail !== undefined) {
+    return (
+      <div className="char__item char__item--full" data-quality={item.quality}>
+        <ItemTooltip view="ready" item={item.detail} />
+        <span>{tc("loc.ui.char.detail_slot", { slot: tc(`loc.item.slot.${slot}`) })}</span>
+        {actions}
+      </div>
+    );
+  }
   return (
     <div className="char__item" data-quality={item.quality}>
       <span className="char__item-name">{item.name}</span>

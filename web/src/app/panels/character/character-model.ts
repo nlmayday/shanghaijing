@@ -1,7 +1,7 @@
 // 角色总览外壳的视图模型（P2 界面骨架，UI-CHAR-001）。属性的有效值、上限、溢出全部由服务端给出
 // （02_requirements/05 §10.5：客户端不判断上限）；P2-C04 接服务端属性面板后由它填充。
 import type { ResourceId } from "../../../assets/manifest";
-import type { QualityId } from "../../../ui";
+import type { ItemDetailView, QualityId } from "../../../ui";
 
 /** 八个装备部位，顺序同 data/config/item/slots.yaml。 */
 export const EQUIP_SLOTS = ["weapon", "robe", "crown", "bracer", "boots", "necklace", "ring", "pendant"] as const;
@@ -23,6 +23,8 @@ export interface EquippedItem {
   readonly pending?: boolean;
   /** 装备图标的资源 ID（由装备模板配置给出）；没有时只显示品阶框。 */
   readonly iconId?: ResourceId;
+  /** 完整详情（基础属性、词条与档位、资质、来源、境界，取自服务端视图，P2-C02 接线）；没有时只显示名称、品阶与绑定。 */
+  readonly detail?: ItemDetailView;
 }
 
 /** 外壳阶段先列基础面板的几项；P2-C04 按服务端属性面板合同补全。 */

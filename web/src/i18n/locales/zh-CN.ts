@@ -167,6 +167,7 @@ export const zhCN = {
   "loc.ui.gallery.sample.exp_empty": "尚未开始修炼",
   "loc.ui.gallery.sample.exp_disabled": "已达当前境界上限",
   "loc.ui.gallery.control.item_tooltip": "物品提示",
+  "loc.ui.gallery.control.stack_tooltip": "堆叠物品提示",
   "loc.ui.gallery.control.compare": "对比面板",
   "loc.ui.gallery.control.quantity": "数量选择器",
   "loc.ui.gallery.control.virtual_list": "虚拟滚动列表（一万条）",

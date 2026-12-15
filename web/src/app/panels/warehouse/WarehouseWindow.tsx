@@ -4,7 +4,7 @@
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tw } from "../../../i18n/warehouse";
-import { Button, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, ItemHoverTip, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import type { ResourceId } from "../../../assets/manifest";
 import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter } from "../bag/bag-model";
 import { WINDOW_SIZE } from "../window-layout";
@@ -213,7 +213,9 @@ function WarehouseGrid({ view, filter, onClear, onTake, lead }: WarehouseGridPro
   return (
     <SlotGrid label={tw("loc.ui.wh.grid.warehouse")} testId="wh-grid-warehouse" blanks={blanks} lead={lead}>
       {shown.map((item) => (
-        <ItemSlot key={item.instanceId} view="ready" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onTake(item.instanceId)} />
+        <ItemHoverTip key={item.instanceId} tip={item.tip}>
+          <ItemSlot view="ready" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onTake(item.instanceId)} />
+        </ItemHoverTip>
       ))}
     </SlotGrid>
   );
@@ -247,7 +249,15 @@ function BagSide({ kind, view, onStore }: BagSideProps): ReactElement {
   );
 }
 
-function BagSlot({ kind, item, onStore }: { readonly kind: WarehouseKind; readonly item: WarehouseItem; readonly onStore: (id: string) => void }): ReactElement {
+function BagSlot(props: { readonly kind: WarehouseKind; readonly item: WarehouseItem; readonly onStore: (id: string) => void }): ReactElement {
+  return (
+    <ItemHoverTip tip={props.item.tip}>
+      <BagSlotCell {...props} />
+    </ItemHoverTip>
+  );
+}
+
+function BagSlotCell({ kind, item, onStore }: { readonly kind: WarehouseKind; readonly item: WarehouseItem; readonly onStore: (id: string) => void }): ReactElement {
   if (storeBlock(kind, item) !== null) {
     return <ItemSlot view="disabled" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} disabledReason={tw("loc.ui.wh.character_bound")} />;
   }

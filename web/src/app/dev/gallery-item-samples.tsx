@@ -1,7 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { rid } from "../../assets/manifest";
 import { t } from "../../i18n";
-import { ComparePanel, ConfirmDialog, Icon, ItemSlot, ItemTooltip, QuantitySelector, VirtualList, type ItemDetailView } from "../../ui";
+import { ComparePanel, ConfirmDialog, Icon, ItemSlot, ItemTooltip, QuantitySelector, StackTooltip, VirtualList, type ItemDetailView, type StackDetailView } from "../../ui";
 import type { SampleState } from "./gallery-samples";
 
 // P2-C02 物品类通用控件样张：物品格角标、物品提示、对比面板、数量选择器、确认框事实表、虚拟滚动列表。
@@ -77,6 +77,24 @@ export function itemTooltipSample(state: SampleState): ReactNode {
       return <ItemTooltip view="disabled" disabledReason={t("loc.ui.gallery.sample.listed")} />;
     default:
       return <ItemTooltip view="ready" item={sampleDetail()} />;
+  }
+}
+
+/** 堆叠样张只用今天服务端已经下发的字段（后端将补的堆叠上限、售价等不画）。 */
+const sampleStack = (): StackDetailView => ({ name: t("loc.ui.gallery.sample.potion"), quality: "fan", categoryText: t("loc.ui.item.glyph.consumable"), amount: 12, bound: true });
+
+export function stackTooltipSample(state: SampleState): ReactNode {
+  switch (state) {
+    case "loading":
+      return <StackTooltip view="loading" />;
+    case "empty":
+      return <StackTooltip view="empty" emptyText={t("loc.ui.item.empty_slot")} />;
+    case "error":
+      return <StackTooltip view="error" errorText={t("loc.ui.item.load_failed")} />;
+    case "disabled":
+      return <StackTooltip view="disabled" disabledReason={t("loc.ui.gallery.sample.listed")} />;
+    default:
+      return <StackTooltip view="ready" stack={sampleStack()} />;
   }
 }
 

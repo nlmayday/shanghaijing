@@ -152,6 +152,17 @@
   gap: var(--sp-1);
 }
 
+/* 完整详情（P2-C02 接线）：物品提示卡铺满详情栏，内容多时详情栏里滚动；卸下按钮在卡片下方。 */
+.char__item--full {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.char__item--full .ui-item-tip {
+  width: auto;
+  max-width: none;
+}
+
 .char__item-name {
   color: var(--c-text);
   font-size: var(--fs-title);

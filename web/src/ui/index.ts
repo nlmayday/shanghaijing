@@ -10,6 +10,9 @@ export { checkDialogueScript, countHan, DIALOGUE_LIMITS, type DialogueIssue } fr
 export { Icon } from "./Icon";
 export { ItemSlot, type ItemSlotProps, type SlotItem } from "./ItemSlot";
 export { ItemTooltip, type ItemAffixRow, type ItemDetailView, type ItemStatRow, type ItemTooltipProps } from "./ItemTooltip";
+export { ItemHoverTip, ItemTipCard, placeAtCursor, type ItemHoverTipProps, type ItemTip } from "./ItemHoverTip";
+export { StackTooltip, type StackDetailView, type StackTooltipProps } from "./StackTooltip";
+export { bpsPercentText, effectText, msSecondsText, sellText, type StackSell, type StackUseEffect } from "./item-format";
 export { QuantitySelector, type QuantitySelectorProps } from "./QuantitySelector";
 export { VirtualList, visibleRange, type VirtualListProps } from "./VirtualList";
 export { Panel, type PanelProps } from "./Panel";

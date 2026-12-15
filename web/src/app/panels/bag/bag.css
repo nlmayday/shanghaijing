@@ -294,3 +294,34 @@
   padding-inline: var(--sp-3);
   white-space: nowrap;
 }
+
+/* 物品格外包一层（悬停提示锚点与选中标记）：不改格子尺寸。 */
+.bag__cell {
+  display: flex;
+}
+
+.bag__cell[data-selected] .ui-slot {
+  outline: var(--border-thick) solid var(--c-gold-bright);
+  outline-offset: calc(-1 * var(--border-thick));
+}
+
+/* 选中物品的详情（单击选中）：固定在格子区下方，限高，内容多时在里面滚动。 */
+.bag__detail {
+  flex: none;
+  max-height: calc(200 * var(--u));
+  overflow-y: auto;
+  padding: var(--sp-1);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-glass-light);
+}
+
+.bag__detail .ui-item-card,
+.bag__detail .ui-item-tip {
+  width: auto;
+  max-width: none;
+}
+
+.bag__detail > .bag__note {
+  margin: 0;
+}

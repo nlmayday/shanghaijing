@@ -18,8 +18,20 @@ export interface ItemDetailCatalog {
 const QUALITY_IDS: readonly QualityId[] = ["fan", "ling", "bao", "xian", "shen"];
 const isQuality = (id: string): id is QualityId => (QUALITY_IDS as readonly string[]).includes(id);
 const BPS_SUFFIX = /_bps$/iu;
+/**
+ * 存储为整数点数（或毫米/秒）的属性（02_requirements/05 §2.1 “存储”列）；其余正式属性都是万分比。
+ * 装备基础轴 ATTACK、DEFENSE、HP 也是点数。只决定显示单位，不参与任何计算。
+ */
+const FLAT_STATS: ReadonlySet<string> = new Set(["HP_MAX", "MP_MAX", "ATK_MIN", "ATK_MAX", "ATK_AVG", "DEF", "MOVE_SPEED", "FLAT_PEN", "FLAT_ARMOR_BREAK", "ATTACK", "DEFENSE", "HP"]);
 
-const valueText = (statId: string, value: bigint): string => formatAttr(Number(value), BPS_SUFFIX.test(statId) ? "bps" : "flat");
+/** 属性的显示单位：点数或万分比。没登记的 ID 带 _bps 后缀按万分比，否则按点数。 */
+export function statUnit(statId: string): "flat" | "bps" {
+  if (BPS_SUFFIX.test(statId)) return "bps";
+  if (FLAT_STATS.has(statId) || !/^[A-Z_]+$/u.test(statId)) return "flat";
+  return "bps";
+}
+
+const valueText = (statId: string, value: bigint): string => formatAttr(Number(value), statUnit(statId));
 
 export function itemDetailOf(i: ItemInstanceView, catalog: ItemDetailCatalog): ItemDetailView {
   return {

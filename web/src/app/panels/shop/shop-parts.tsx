@@ -1,8 +1,8 @@
 // 商店三个标签页共用的小件：金额与剩余时间的文字、物品格、确认框的打开与按服务端结果关闭。
 import { useEffect, useState, type ReactElement } from "react";
 import { tsp } from "../../../i18n/shop";
-import { ItemSlot, type ConfirmDialogProps } from "../../../ui";
-import type { QualityId } from "../../../ui";
+import { ItemHoverTip, ItemSlot, type ConfirmDialogProps } from "../../../ui";
+import type { ItemTip, QualityId } from "../../../ui";
 import type { ResourceId } from "../../../assets/manifest";
 import { remainingTime, type CurrencyId, type Remaining, type ShopSubmit } from "./shop-model";
 
@@ -25,12 +25,17 @@ interface SlotLike {
   readonly bound?: boolean;
   readonly locked?: boolean;
   readonly iconId?: ResourceId;
+  readonly tip?: ItemTip;
 }
 
 /** 列表行里的物品格（只显示，按下交给 onPress）。 */
 export function ShopSlot({ item, onPress }: { readonly item: SlotLike; readonly onPress?: () => void }): ReactElement {
   const slot = { name: item.name, quality: item.quality, count: item.count ?? 1, bound: item.bound ?? false, locked: item.locked ?? false };
-  return <ItemSlot view="ready" item={slot} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ name: item.name }} {...(onPress === undefined ? {} : { onPress })} />;
+  return (
+    <ItemHoverTip tip={item.tip}>
+      <ItemSlot view="ready" item={slot} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ name: item.name }} {...(onPress === undefined ? {} : { onPress })} />
+    </ItemHoverTip>
+  );
 }
 
 type DialogState = Pick<ConfirmDialogProps, "state"> & ({ readonly state: "idle" | "pending" | "querying" } | { readonly state: "error"; readonly errorText: string });

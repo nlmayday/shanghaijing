@@ -3,7 +3,7 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { ItemSlot } from "../../../ui/ItemSlot";
-import { Tooltip } from "../../../ui/Tooltip";
+import { ItemHoverTip } from "../../../ui/ItemHoverTip";
 import type { ItemDragPayload } from "../../../ui/item-drag";
 import { skillCellId } from "./hud-layout";
 import { Slot } from "./HudSlot";
@@ -62,7 +62,7 @@ function ItemCell(props: HotbarCellProps & { readonly cell: HudHotbarCell }): Re
   const drop = useItemDrop(onDropItem);
   const tip = (
     <>
-      <span className="ui-tip__title">{cell.name}</span>
+      {cell.tip === undefined ? <span className="ui-tip__title">{cell.name}</span> : null}
       <span className="ui-tip__line">{th("loc.ui.hud.hotbar.tip_key", { key: keyName })}</span>
       <span className="ui-tip__line">{th("loc.ui.hud.hotbar.tip_count", { count: cell.count })}</span>
       <span className="ui-tip__line">{th("loc.ui.hud.hotbar.clear_hint")}</span>
@@ -70,7 +70,7 @@ function ItemCell(props: HotbarCellProps & { readonly cell: HudHotbarCell }): Re
   );
   return (
     <Slot id={skillCellId(keyName)}>
-      <Tooltip block suppressed={reason !== null} content={tip}>
+      <ItemHoverTip tip={cell.tip} extra={tip} suppressed={reason !== null}>
         <div
           className="hud-hotbar-cell"
           data-testid={`hotbar-cell-${keyName.toLowerCase()}`}
@@ -97,7 +97,7 @@ function ItemCell(props: HotbarCellProps & { readonly cell: HudHotbarCell }): Re
             {th("loc.ui.hud.hotbar.count", { count: cell.count })}
           </span>
         </div>
-      </Tooltip>
+      </ItemHoverTip>
       <ReasonBar text={reason} />
     </Slot>
   );

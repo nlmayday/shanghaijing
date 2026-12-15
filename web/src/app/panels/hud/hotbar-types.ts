@@ -1,6 +1,7 @@
 // 快捷栏（P2-C17）给 HUD 的展示数据与意图。全是普通数据：由世界侧从资产状态层取出后交给 HUD，
 // HUD 自己不引用状态层与协议。数量、冷却都是服务端视图里的值，客户端不算冷却。
 import type { ResourceId } from "../../../assets/manifest";
+import type { ItemTip } from "../../../ui/ItemHoverTip";
 import type { ItemDragPayload } from "../../../ui/item-drag";
 
 export interface HudHotbarCell {
@@ -14,6 +15,8 @@ export interface HudHotbarCell {
   readonly cooldown?: { readonly leftMs: number; readonly totalMs: number };
   /** 已提交一次使用、服务端结果还没回来：同格不重复发。 */
   readonly pending: boolean;
+  /** 背包里该模板第一堆的物品提示（悬停显示）；背包里没有这个物品时不给。 */
+  readonly tip?: ItemTip;
 }
 
 /** 服务端拒绝一次使用后的原因（已是玩家文案）；n 每次递增。 */

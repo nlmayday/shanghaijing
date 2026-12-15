@@ -1,6 +1,8 @@
 // 背包面板的文案表（P2 界面骨架，UI-BAG-001）。单独成表，随背包分包懒加载，不进首屏。键名规则同 zh-CN.ts。
 export const zhCNBag = {
   "loc.ui.bag.title": "背包",
+  "loc.ui.bag.detail": "物品详情",
+  "loc.ui.bag.detail_hint": "单击物品查看详情",
   "loc.ui.bag.capacity": "{used}/{total}",
   "loc.ui.bag.source.base": "基础 {slots}",
   "loc.ui.bag.source.realm": "突破 {slots}",

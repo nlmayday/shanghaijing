@@ -27,6 +27,7 @@ function cellOf(templateId: string, stacks: readonly BagItem[], known: KnownItem
     count,
     ...(cooling?.cooldown === undefined ? {} : { cooldown: cooling.cooldown }),
     pending: stacks.some((s) => s.pending === true),
+    ...(first?.tip === undefined ? {} : { tip: first.tip }),
   };
 }
 

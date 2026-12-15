@@ -2,7 +2,7 @@
 // 只搬运服务端给的值：单价、限购、重置时刻、数量上限与原因、出售单价与阻止原因、回购价与期限都不在客户端算。
 // 唯一的整数运算是协议约定的：限购剩余 = purchase_limit − purchased（asset_views.proto）。
 import { ShopAccess, QuantityCapReason, type ShopOffer as PbOffer, type ShopPurchaseRecord, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
-import { SellBlockReason, type BuybackEntry as PbBuybackEntry, type ShopSellLine, type ShopSellPreview } from "../../../gen/shj/v1/asset_pb";
+import { SellBlockReason, type BuybackEntry as PbBuybackEntry, type ItemInstanceView, type ShopSellLine, type ShopSellPreview, type StackView } from "../../../gen/shj/v1/asset_pb";
 import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { tsp } from "../../../i18n/shop";
@@ -10,6 +10,8 @@ import type { ItemRef } from "../../../state/asset/inventory-commands";
 import { containerEntries, isLoaded, type AssetState } from "../../../state/asset/view";
 import { AssetViewKind } from "../../../gen/shj/v1/asset_pb";
 import { iconOf, isBound, qualityOf, type BagCatalog } from "../bag/bag-assets";
+import { instanceTipOf, stackTipOf } from "../item-tip";
+import type { ItemTip } from "../../../ui";
 import type { BuybackEntry, CurrencyId, MaxReason, PurchaseUndo, SellItem, SellSelection, SellServerBlock, ShopBuybackView, ShopBuyView, ShopOffer, ShopSellView } from "./shop-model";
 
 /** NPC 商店只收这个币种（02_requirements/24 §3）；其他币种的商品不进商店页。 */
@@ -56,6 +58,20 @@ function blockedOffer(offer: ShopOffer, blocked: ErrorCode): ShopOffer {
   return { ...offer, maxQuantity: 0, unavailableText: unavailableText(blocked) };
 }
 
+/** 商品提示：商品还不是实例，按堆叠的样子显示名称、品阶、绑定（没有数量）。 */
+function offerTip(o: PbOffer, name: string): ItemTip {
+  const quality = qualityOf(o.qualityId);
+  return { kind: "stack", detail: { name, quality: o.qualityId === "" ? null : quality, bound: isBound(o.binding) } };
+}
+
+const withTip = (tip: ItemTip | undefined): { readonly tip?: ItemTip } => (tip === undefined ? {} : { tip });
+
+/** 实例或堆叠的提示（出售列表、回购列表）。 */
+function tipOf(inst: ItemInstanceView | undefined, stack: StackView | undefined, name: string): ItemTip | undefined {
+  if (inst !== undefined) return instanceTipOf(inst, name, null);
+  return stack === undefined ? undefined : stackTipOf(stack, name);
+}
+
 function offerOf(o: PbOffer, catalog: BagCatalog): ShopOffer | null {
   const currency = CURRENCY_OF[o.currencyId];
   if (currency === undefined) return null;
@@ -63,10 +79,12 @@ function offerOf(o: PbOffer, catalog: BagCatalog): ShopOffer | null {
     o.purchaseLimit === undefined
       ? null
       : { remaining: Math.max(0, o.purchaseLimit - o.purchased), total: o.purchaseLimit, period: "daily" as const, resetAtMs: Number(o.resetAtUnixMs) };
+  const name = catalog.name(o.nameKey);
   return {
     offerId: o.offerId,
     version: o.offerVersion,
-    name: catalog.name(o.nameKey),
+    name,
+    tip: offerTip(o, name),
     quality: qualityOf(o.qualityId),
     price: o.unitPrice,
     currency,
@@ -123,10 +141,15 @@ function sellItemOf(ref: ItemRef, assets: AssetState, catalog: BagCatalog, line:
   const stack = assets.stacks.get(ref.itemId);
   const common = { price: line?.subtotal ?? 0n, currency: "lingshi" as const, block: SELL_BLOCKS[line?.blockReason ?? SellBlockReason.UNSPECIFIED] ?? null };
   const lockedByServer = line?.blockReason === SellBlockReason.LOCKED;
-  if (inst !== undefined) return { instanceId: ref.itemId, name: catalog.name(inst.nameKey), quality: qualityOf(inst.qualityId), count: 1, bound: isBound(inst.binding), locked: inst.locked || lockedByServer, ...common };
+  if (inst !== undefined) {
+    const name = catalog.name(inst.nameKey);
+    return { instanceId: ref.itemId, name, quality: qualityOf(inst.qualityId), count: 1, bound: isBound(inst.binding), locked: inst.locked || lockedByServer, ...common, ...withTip(tipOf(inst, undefined, name)) };
+  }
+  const name = stack === undefined ? ref.itemId : catalog.name(stack.nameKey);
   return {
     instanceId: ref.itemId,
-    name: stack === undefined ? ref.itemId : catalog.name(stack.nameKey),
+    name,
+    ...withTip(tipOf(undefined, stack, name)),
     quality: stack === undefined ? "fan" : qualityOf(stack.qualityId),
     count: Number(ref.amount),
     bound: stack === undefined ? false : isBound(stack.binding),
@@ -156,9 +179,11 @@ function buybackEntryOf(e: PbBuybackEntry, view: ShopView, catalog: BagCatalog):
   const inst = view.buybackItems.find((i) => i.instanceId === e.itemId);
   const stack = view.buybackStacks.find((s) => s.stackId === e.itemId);
   const nameKey = inst?.nameKey ?? stack?.nameKey ?? "";
+  const name = nameKey === "" ? e.itemId : catalog.name(nameKey);
   return {
     entryId: e.buybackEntryId,
-    name: nameKey === "" ? e.itemId : catalog.name(nameKey),
+    name,
+    ...withTip(tipOf(inst, stack, name)),
     quality: qualityOf(inst?.qualityId ?? stack?.qualityId ?? ""),
     count: stack === undefined ? 1 : Number(stack.amount),
     price: e.price,

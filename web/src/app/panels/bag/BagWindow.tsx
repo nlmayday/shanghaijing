@@ -3,7 +3,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { tb } from "../../../i18n/bag";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { Button, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
+import { Button, ItemHoverTip, ItemSlot, ItemTipCard, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import { useBagActions, type BagActions } from "./BagActions";
 import type { BagOps } from "./bag-ops";
@@ -80,6 +80,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging,
   const tabs = [{ id: "all", label: tb("loc.ui.bag.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tb(`loc.ui.bag.category.${c}`) }))];
   const firstEmpty = bag.items.length === 0;
   const actions = useBagActions(bag, ops);
+  const [selected, setSelected] = useState<string | null>(null);
   return (
     <div className="bag" data-screen="UI-BAG-001" data-bag-state={firstEmpty ? "empty" : "ready"}>
       <Capacity capacity={bag.capacity} />
@@ -102,8 +103,9 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging,
             {tb("loc.ui.bag.first_empty")}
           </p>
         ) : null}
-        <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} />
+        <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} selected={selected} onSelect={setSelected} />
       </Tabs>
+      <Detail item={bag.items.find((i) => i.instanceId === selected)} />
       {/* 整理放在格子下方（不和一行容量挤在一起，容量行在 1280×720 下会被截断）。 */}
       {ops === undefined ? null : (
         <div className="bag__footer">
@@ -171,9 +173,11 @@ interface GridProps {
   readonly actions: BagActions;
   readonly onClear: () => void;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
+  readonly selected: string | null;
+  readonly onSelect: (instanceId: string) => void;
 }
 
-function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactElement {
+function Grid({ bag, filter, actions, onClear, onItemSeen, selected, onSelect }: GridProps): ReactElement {
   const filtering = isFiltering(filter);
   const shown = filterBag(bag.items, filter);
   if (filtering && shown.length === 0) {
@@ -192,16 +196,20 @@ function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactEl
         c.item === null ? (
           <ItemSlot key={`blank-${c.slot}`} view="empty" {...actions.forBlank(c.slot)} />
         ) : (
-          <ItemSlot
-            key={c.item.instanceId}
-            view="ready"
-            item={slotItem(c.item)}
-            {...(c.item.iconId === undefined ? {} : { iconId: c.item.iconId })}
-            placeholder={{ category: c.item.category, name: c.item.name }}
-            {...(c.item.templateId === undefined ? {} : { dragItem: { templateId: c.item.templateId, category: c.item.category } })}
-            {...actions.forItem(c.item)}
-            {...(c.item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(c.item.instanceId) } : {})}
-          />
+          <ItemHoverTip key={c.item.instanceId} tip={c.item.tip}>
+            <span className="bag__cell" data-selected={c.item.instanceId === selected ? true : undefined}>
+              <ItemSlot
+                view="ready"
+                item={slotItem(c.item)}
+                {...(c.item.iconId === undefined ? {} : { iconId: c.item.iconId })}
+                placeholder={{ category: c.item.category, name: c.item.name }}
+                {...(c.item.templateId === undefined ? {} : { dragItem: { templateId: c.item.templateId, category: c.item.category } })}
+                {...actions.forItem(c.item)}
+                onPress={() => onSelect(c.item.instanceId)}
+                {...(c.item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(c.item.instanceId) } : {})}
+              />
+            </span>
+          </ItemHoverTip>
         ),
       )}
     </div>
@@ -220,6 +228,15 @@ function layoutCells(items: readonly BagItem[], total: number): Cell[] {
     const item = bySlot.get(slot);
     return item === undefined ? { item: null, slot } : { item, slot };
   });
+}
+
+/** 选中物品的详情（单击选中，P2-C02 接线）：与悬停提示同一份内容；装备未穿戴时带同部位对比。 */
+function Detail({ item }: { readonly item: BagItem | undefined }): ReactElement {
+  return (
+    <section className="bag__detail" data-testid="bag-detail" aria-label={tb("loc.ui.bag.detail")}>
+      {item?.tip === undefined ? <p className="bag__note">{tb("loc.ui.bag.detail_hint")}</p> : <ItemTipCard tip={item.tip} />}
+    </section>
+  );
 }
 
 function Notice({ text, onDismiss }: { readonly text: string; readonly onDismiss: () => void }): ReactElement {

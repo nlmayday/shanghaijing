@@ -29,7 +29,7 @@ import { lootSample } from "./gallery-loot-samples";
 import { tn } from "../../i18n/npc-menu";
 import { npcMenuSample } from "./gallery-npc-samples";
 import { announcementSample, checkboxSample, loginSample, serverPickerSample, startupSample, textFieldSample } from "./gallery-account-samples";
-import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, virtualListSample } from "./gallery-item-samples";
+import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, stackTooltipSample, virtualListSample } from "./gallery-item-samples";
 import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
 
 // 样张页的样本：每个控件五种状态各一个。新控件先加到这里（AGENTS.md §7）。
@@ -40,7 +40,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "teleport-list" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot" | "npc-menu";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "stack-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "teleport-list" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot" | "npc-menu";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -152,6 +152,7 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "panel", title: t("loc.ui.gallery.control.panel"), states: VIEW_STATES, render: panelSample },
   { id: "item-slot", title: t("loc.ui.gallery.control.item_slot"), states: VIEW_STATES, render: slotSample },
   { id: "item-tooltip", title: t("loc.ui.gallery.control.item_tooltip"), states: VIEW_STATES, render: itemTooltipSample },
+  { id: "stack-tooltip", title: t("loc.ui.gallery.control.stack_tooltip"), states: VIEW_STATES, render: stackTooltipSample },
   { id: "compare", title: t("loc.ui.gallery.control.compare"), states: VIEW_STATES, render: compareSample },
   { id: "quantity", title: t("loc.ui.gallery.control.quantity"), states: VIEW_STATES, render: quantitySample },
   { id: "virtual-list", title: t("loc.ui.gallery.control.virtual_list"), states: VIEW_STATES, render: virtualListSample },
