@@ -9,6 +9,8 @@ export interface LootSource {
   read(): LootListView;
   /** 成功拾取提示（技能栏上方）；模拟源没有拾取结果时不给。 */
   readonly gains?: () => readonly GainToast[];
+  /** 服务端时钟（Unix 毫秒）：掉落的保护与到期是服务端时刻，倒计时要按它算；模拟源不给时用 HUD 的 now。 */
+  readonly now?: () => number;
   readonly onPick: LootListProps["onPick"];
   readonly onPickAll: LootListProps["onPickAll"];
 }
@@ -24,5 +26,5 @@ export function ConnectedLootList({ source, now }: ConnectedLootListProps): Reac
     const id = setInterval(() => setView(source.read()), hudConfig.pollMs);
     return () => clearInterval(id);
   }, [source]);
-  return <LootList view={view} now={now} onPick={source.onPick} onPickAll={source.onPickAll} />;
+  return <LootList view={view} now={source.now ?? now} onPick={source.onPick} onPickAll={source.onPickAll} />;
 }

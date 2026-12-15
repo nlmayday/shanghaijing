@@ -42,4 +42,13 @@ describe("ConnectedLootList", () => {
     expect(screen.getByTestId("loot-list")).toBeTruthy();
     expect(screen.getByText("item-a")).toBeTruthy();
   });
+
+  // 开发机 2026-12-15：HUD 的 now 是本地时钟（performance.now），掉落到期是服务端 Unix 毫秒，
+  // 用 HUD 的 now 算出“剩 1,797,314,760 秒”。源带服务端时钟时，列表按源的时钟算。
+  it("源带服务端时钟时，到期秒数按源的时钟算，不用 HUD 的本地时钟", () => {
+    const view = ready([drop("a")]);
+    render(<ConnectedLootList source={{ read: () => view, now: () => NOW, onPick: vi.fn(), onPickAll: vi.fn() }} now={() => 10_000} />);
+    expect(screen.getByTestId("loot-list").textContent).toContain("100");
+    expect(screen.getByTestId("loot-list").textContent).not.toContain("4,990");
+  });
 });
