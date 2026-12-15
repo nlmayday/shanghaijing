@@ -114,7 +114,7 @@ func (h handler) plan(req *pb.GrantTestItemsRequest, w *tx.Work, capacity int) (
 		pieces = append(pieces, piece{kind: instance.KindEquipment, template: e.GetTemplateId(), amount: 1,
 			bound: e.GetBound(), slot: slotOf(e.Slot), eq: eq})
 		grants = append(grants, &pb.RewardGrant{NameKey: h.d.Templates.EquipmentNameKey(e.GetTemplateId()), Amount: 1,
-			Bound: e.GetBound(), RefId: e.GetTemplateId()})
+			Bound: e.GetBound(), RefId: e.GetTemplateId(), IconAssetId: h.d.Templates.EquipmentIcon(e.GetTemplateId())})
 	}
 	return pieces, grants, nil, nil
 }
@@ -137,7 +137,8 @@ func (h handler) planStack(s *pb.GrantStackSpec, room int) ([]piece, *pb.RewardG
 		out := tx.Reject(code)
 		return nil, nil, &out
 	}
-	return ps, &pb.RewardGrant{NameKey: tpl.NameKey, Amount: s.GetAmount(), Bound: bound, RefId: s.GetTemplateId()}, nil
+	return ps, &pb.RewardGrant{NameKey: tpl.NameKey, Amount: s.GetAmount(), Bound: bound, RefId: s.GetTemplateId(),
+		IconAssetId: tpl.IconAssetID}, nil
 }
 
 func slotOf(s *uint32) int {

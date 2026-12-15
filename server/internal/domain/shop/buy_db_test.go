@@ -70,7 +70,8 @@ func TestBuyRegionMaterial(t *testing.T) {
 		AND undo_until = $1 AND total_price = 100 AND unit_price = 100 AND quantity = 1 AND NOT merged`, t0.Add(5*time.Minute)); n != 1 {
 		t.Errorf("orders %d, want 1", n)
 	}
-	if g := res.GetGrants(); len(g) != 1 || g[0].GetRefId() != "mat_hs" || g[0].GetAmount() != 1 || !g[0].GetBound() {
+	if g := res.GetGrants(); len(g) != 1 || g[0].GetRefId() != "mat_hs" || g[0].GetAmount() != 1 || !g[0].GetBound() ||
+		g[0].GetIconAssetId() != iconMatHS {
 		t.Errorf("grants %v", g)
 	}
 	evs := v.events.named(shop.EventPurchaseCompleted)

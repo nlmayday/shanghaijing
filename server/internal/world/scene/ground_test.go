@@ -25,6 +25,7 @@ type groundRig struct {
 	plans    []lootplan.Plan
 	pickups  []scene.PickupRequest
 	expiries []lootplan.ExpireRequest
+	icons    map[string]string // configured icon_asset_id by template
 }
 
 const pickupRangeMM = 3000
@@ -41,14 +42,14 @@ func newGroundRig(t testing.TB, opts ...func(*scene.Config)) *groundRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := &groundRig{}
+	g := &groundRig{icons: rules.Icons}
 	rs := testSession
 	cfg := scene.Config{MapID: "w01", Region: "qingqiu", Resolver: res, Session: &rs, Respawn: &death.Rules{Restore: 5000},
 		Skills:     cast.New(bk, cast.Config{}),
 		Loot:       loot.NewBook(loot.NewPlanner(rules), id.NewSequence(1000), 5000),
 		SettleKill: func(p lootplan.Plan) { g.plans = append(g.plans, p) },
 		Ground: &scene.GroundRules{PickupRange: pickupRangeMM, WarningLead: 30_000, RetryMs: 500,
-			Kind: rules.DropKind, Names: rules.Names},
+			Kind: rules.DropKind, Names: rules.Names, Icons: rules.Icons},
 		Pickup:     func(q scene.PickupRequest) { g.pickups = append(g.pickups, q) },
 		ExpireDrop: func(q lootplan.ExpireRequest) { g.expiries = append(g.expiries, q) }}
 	for _, o := range opts {
@@ -169,6 +170,17 @@ func TestSettledDropsSpawn(t *testing.T) {
 	}
 	if got := len(g.ev.named("loot.instance.spawned")); got != len(p.Drops) {
 		t.Fatalf("%d spawned events for %d drops", got, len(p.Drops))
+	}
+	configured := 0
+	for _, m := range mine {
+		if want := g.icons[m.GetTemplateId()]; m.GetIconAssetId() != want {
+			t.Fatalf("drop %s icon %q, want configured %q", m.GetTemplateId(), m.GetIconAssetId(), want)
+		} else if want != "" {
+			configured++
+		}
+	}
+	if configured == 0 {
+		t.Fatal("no drop template of the settled plan has a configured icon")
 	}
 }
 

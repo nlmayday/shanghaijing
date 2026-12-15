@@ -18,15 +18,29 @@ type StackTemplate struct {
 	Container string // container: BAG or QUEST
 	Bound     bool   // bound_policy CHARACTER_ON_ACQUIRE
 	NameKey   string // display_name_key
+	// IconAssetID is icon_asset_id; "" when the template has none.
+	IconAssetID string
 }
 
 // Templates are the stack templates, the equipment name keys and the
 // qualities a grant may never create.
 type Templates struct {
-	stacks   map[string]StackTemplate
-	equips   map[string]string
-	dropOnly map[string]bool
+	stacks map[string]StackTemplate
+	equips map[string]string
+	// equipIcons are the equipment templates' icon_asset_id; absent when unset.
+	equipIcons map[string]string
+	dropOnly   map[string]bool
 }
+
+// WithEquipmentIcons returns a copy of t with the equipment templates' icon
+// asset IDs (tests, tools).
+func (t Templates) WithEquipmentIcons(icons map[string]string) Templates {
+	t.equipIcons = icons
+	return t
+}
+
+// EquipmentIcon returns an equipment template's icon_asset_id ("" when unset).
+func (t Templates) EquipmentIcon(id string) string { return t.equipIcons[id] }
 
 // NewTemplates builds Templates from values (tests, tools).
 func NewTemplates(stacks map[string]StackTemplate, equipNames map[string]string) Templates {
@@ -35,7 +49,8 @@ func NewTemplates(stacks map[string]StackTemplate, equipNames map[string]string)
 
 // BindTemplates reads item/item_templates and item/equipment_templates.
 func BindTemplates(src bind.Source) Templates {
-	t := Templates{stacks: map[string]StackTemplate{}, equips: map[string]string{}, dropOnly: bindDropOnly(src)}
+	t := Templates{stacks: map[string]StackTemplate{}, equips: map[string]string{}, equipIcons: map[string]string{},
+		dropOnly: bindDropOnly(src)}
 	for _, r := range src.ActiveRows(itemTemplatesTable) {
 		id, _ := r["template_id"].(string)
 		limit, ok := r["stack_limit_count"].(int64)
@@ -45,13 +60,18 @@ func BindTemplates(src bind.Source) Templates {
 		container, _ := r["container"].(string)
 		policy, _ := r["bound_policy"].(string)
 		key, _ := r["display_name_key"].(string)
-		t.stacks[id] = StackTemplate{Limit: limit, Container: container, Bound: policy == boundOnAcquire, NameKey: key}
+		icon, _ := r["icon_asset_id"].(string)
+		t.stacks[id] = StackTemplate{Limit: limit, Container: container, Bound: policy == boundOnAcquire, NameKey: key,
+			IconAssetID: icon}
 	}
 	for _, r := range src.ActiveRows(equipmentTemplatesTable) {
 		id, _ := r["template_id"].(string)
 		key, _ := r["display_name_key"].(string)
 		if id != "" {
 			t.equips[id] = key
+			if icon, _ := r["icon_asset_id"].(string); icon != "" {
+				t.equipIcons[id] = icon
+			}
 		}
 	}
 	return t

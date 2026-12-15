@@ -1445,6 +1445,7 @@ F shj.v1.GroundDrop 14 owner optional shj.v1.GroundDropOwner -
 F shj.v1.GroundDrop 15 high_value optional bool -
 F shj.v1.GroundDrop 16 risk_soul optional bool -
 F shj.v1.GroundDrop 17 expiry_warning_lead_ms optional uint32 -
+F shj.v1.GroundDrop 18 icon_asset_id optional string -
 F shj.v1.GroundDrop 2 kind optional shj.v1.DropKind -
 F shj.v1.GroundDrop 3 template_id optional string -
 F shj.v1.GroundDrop 4 name_key optional string -
@@ -1562,6 +1563,7 @@ F shj.v1.ItemInstanceView 25 pending_request_id optional string -
 F shj.v1.ItemInstanceView 26 name_key optional string -
 F shj.v1.ItemInstanceView 27 item_class optional shj.v1.ItemClass -
 F shj.v1.ItemInstanceView 28 store_blocks repeated shj.v1.StoreBlock -
+F shj.v1.ItemInstanceView 29 icon_asset_id optional string -
 F shj.v1.ItemInstanceView 3 item_level optional uint32 -
 F shj.v1.ItemInstanceView 4 node optional uint32 -
 F shj.v1.ItemInstanceView 5 slot_id optional string -
@@ -1866,6 +1868,7 @@ F shj.v1.RewardGrant 1 name_key optional string -
 F shj.v1.RewardGrant 2 amount optional int64 -
 F shj.v1.RewardGrant 3 bound optional bool -
 F shj.v1.RewardGrant 4 ref_id optional string -
+F shj.v1.RewardGrant 5 icon_asset_id optional string -
 F shj.v1.SelectCharacterRequest 1 character_id optional string -
 F shj.v1.SelectCharacterResponse 1 connection_ticket optional string -
 F shj.v1.SelectCharacterResponse 2 ticket_expires_at_unix_ms optional int64 -
@@ -2024,6 +2027,7 @@ F shj.v1.ShopOffer 21 limit_period optional shj.v1.LimitPeriod -
 F shj.v1.ShopOffer 22 destination optional shj.v1.PurchaseDestination -
 F shj.v1.ShopOffer 23 sell_back_allowed optional bool -
 F shj.v1.ShopOffer 24 sell_back_price optional int64 -
+F shj.v1.ShopOffer 25 icon_asset_id optional string -
 F shj.v1.ShopOffer 3 template_id optional string -
 F shj.v1.ShopOffer 4 name_key optional string -
 F shj.v1.ShopOffer 5 quality_id optional string -
@@ -2202,6 +2206,7 @@ F shj.v1.StackView 14 store_blocks repeated shj.v1.StoreBlock -
 F shj.v1.StackView 15 realm_tier optional int32 -
 F shj.v1.StackView 16 locked optional bool -
 F shj.v1.StackView 17 cooldown_group optional string -
+F shj.v1.StackView 18 icon_asset_id optional string -
 F shj.v1.StackView 2 template_id optional string -
 F shj.v1.StackView 3 name_key optional string -
 F shj.v1.StackView 4 amount optional int64 -

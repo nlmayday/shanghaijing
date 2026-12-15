@@ -19,6 +19,7 @@ const EquipmentTemplatesTable = "item/equipment_templates"
 type Catalog struct {
 	stacks map[string]stackTemplate
 	equips map[string]string // template ID -> display_name_key
+	icons  map[string]string // template ID -> icon_asset_id (item and equipment tables); absent when unset
 	rules  Rules
 }
 
@@ -31,7 +32,7 @@ type stackTemplate struct {
 
 // BindCatalog reads item/item_templates and item/equipment_templates.
 func BindCatalog(src bind.Source, r Rules) Catalog {
-	c := Catalog{stacks: map[string]stackTemplate{}, equips: map[string]string{}, rules: r}
+	c := Catalog{stacks: map[string]stackTemplate{}, equips: map[string]string{}, icons: map[string]string{}, rules: r}
 	for _, row := range src.ActiveRows(TemplatesTable) {
 		id, _ := row["template_id"].(string)
 		key, _ := row["display_name_key"].(string)
@@ -40,14 +41,26 @@ func BindCatalog(src bind.Source, r Rules) Catalog {
 		group, _ := row["cooldown_group"].(string)
 		c.stacks[id] = stackTemplate{nameKey: key, realmTier: int32(tier), cooldown: group,
 			category: pb.StackCategory(pb.StackCategory_value["STACK_CATEGORY_"+cat])}
+		c.addIcon(id, row)
 	}
 	for _, row := range src.ActiveRows(EquipmentTemplatesTable) {
 		id, _ := row["template_id"].(string)
 		key, _ := row["display_name_key"].(string)
 		c.equips[id] = key
+		c.addIcon(id, row)
 	}
 	return c
 }
+
+func (c Catalog) addIcon(id string, row map[string]any) {
+	if icon, _ := row["icon_asset_id"].(string); icon != "" {
+		c.icons[id] = icon
+	}
+}
+
+// Icon returns the template's configured icon_asset_id, or "" when the
+// template has none or is unknown.
+func (c Catalog) Icon(templateID string) string { return c.icons[templateID] }
 
 // Decorate fills the derived fields of v in place. A template the
 // configuration does not know gets no derived fields (the client falls
@@ -61,6 +74,7 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 			unknown[s.GetTemplateId()] = true
 		}
 		s.NameKey, s.Category, s.RealmTier, s.CooldownGroup = t.nameKey, t.category, t.realmTier, t.cooldown
+		s.IconAssetId = c.icons[s.GetTemplateId()]
 		s.StoreBlocks = storeBlocks(s.GetLocation(), s.GetBinding(), t.category == pb.StackCategory_STACK_CATEGORY_QUEST_ITEM)
 	}
 	for _, it := range v.GetItems() {
@@ -69,6 +83,7 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 		} else {
 			unknown[it.GetTemplateId()] = true
 		}
+		it.IconAssetId = c.icons[it.GetTemplateId()]
 		it.StoreBlocks = storeBlocks(it.GetLocation(), it.GetBinding(), false)
 	}
 	for _, cv := range v.GetContainers() {

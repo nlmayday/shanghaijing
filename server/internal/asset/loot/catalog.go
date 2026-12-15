@@ -31,6 +31,9 @@ type Catalog interface {
 type StackTemplates interface {
 	StackLimit(template string) (int64, bool)
 	Category(template string) (string, bool)
+	// Icon is a template's configured icon_asset_id (item or equipment
+	// template); "" when unset or unknown.
+	Icon(template string) string
 }
 
 // ConfigCatalog is the Catalog over the bound loot parameters, the item

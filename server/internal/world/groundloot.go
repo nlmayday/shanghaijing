@@ -52,7 +52,7 @@ func (r *Runtime) bindGround(src bind.Source, _ Options) error {
 	}
 	rules := *r.loot
 	r.ground = &scene.GroundRules{PickupRange: rng, WarningLead: lead, RetryMs: int64(r.relocBackoff),
-		Kind: rules.DropKind, Names: rules.Names}
+		Kind: rules.DropKind, Names: rules.Names, Icons: rules.Icons}
 	return nil
 }
 

@@ -40,6 +40,8 @@ type StarterClass struct {
 	// Template is the class weapon of Gen.Node's realm; NameKey its name.
 	Template build.TemplateID
 	NameKey  string
+	// IconAssetID is the weapon template's icon_asset_id; "" when unset.
+	IconAssetID string
 	// Weapons are every weapon template the class may wear: a character
 	// holding any of them already has a class weapon.
 	Weapons []build.TemplateID
@@ -61,9 +63,10 @@ func BindStarter(src Source, p item.Params) (StarterKits, error) {
 	for _, r := range src.ActiveRows(rewardBundlesTable) {
 		bundles[asString(r["id"])] = r
 	}
-	names := map[build.TemplateID]string{}
+	names, icons := map[build.TemplateID]string{}, map[build.TemplateID]string{}
 	for _, r := range src.ActiveRows(templatesTable) {
-		names[build.TemplateID(asString(r["template_id"]))] = asString(r["display_name_key"])
+		id := build.TemplateID(asString(r["template_id"]))
+		names[id], icons[id] = asString(r["display_name_key"]), asString(r["icon_asset_id"])
 	}
 	kits := StarterKits{}
 	for _, c := range src.ActiveRows(classesTable) {
@@ -76,7 +79,7 @@ func BindStarter(src Source, p item.Params) (StarterKits, error) {
 		if err != nil {
 			return nil, fmt.Errorf("starter: class %s bundle %s: %w", class, id, err)
 		}
-		k.Bundle, k.NameKey = id, names[k.Template]
+		k.Bundle, k.NameKey, k.IconAssetID = id, names[k.Template], icons[k.Template]
 		kits[class] = k
 	}
 	return kits, nil

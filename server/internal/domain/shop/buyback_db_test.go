@@ -60,7 +60,8 @@ func TestBuybackRestoresTheSameInstance(t *testing.T) {
 	if f, _ := field(evs[0], "original_sale_id"); f.Int != e.id {
 		t.Errorf("original_sale_id %+v", f)
 	}
-	if len(res.GetGrants()) != 1 || res.GetGrants()[0].GetRefId() != "eq_weapon_lq" {
+	if len(res.GetGrants()) != 1 || res.GetGrants()[0].GetRefId() != "eq_weapon_lq" ||
+		res.GetGrants()[0].GetIconAssetId() != iconWeapon {
 		t.Errorf("grants %v", res.GetGrants())
 	}
 	if len(v.events.refused) != 0 {

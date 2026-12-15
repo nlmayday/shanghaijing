@@ -125,7 +125,7 @@ func (v *Views) message(d *Drop, vw Viewer) *pb.GroundDrop {
 		QualityId: d.QualityID, Position: &pb.Vec2{XMm: int32(d.Pos.X), YMm: int32(d.Pos.Y)},
 		ProtectedUntilUnixMs: d.ProtectedUntil, ExpiresAtUnixMs: d.ExpiresAt, State: stateOf(d.State),
 		Amount: d.Amount, Bound: d.Bound, SourceEntityId: d.SourceEntity, HighValue: d.HighValue,
-		Owner: v.owner(d.Owner)}
+		Owner: v.owner(d.Owner), IconAssetId: d.IconAssetID}
 	m.OwnedByYou = d.Owner.Kind == lootplan.OwnerCharacter && d.Owner.CharacterID == vw.Character
 	if d.HighValue {
 		m.ExpiryWarningLeadMs = uint32(v.show.WarningLeadMs)

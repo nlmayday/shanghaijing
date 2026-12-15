@@ -115,7 +115,8 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if _, err := instance.Create(ctx, st, op, it, eq); err != nil {
 		return fail(err)
 	}
-	g := &pb.RewardGrant{NameKey: kit.NameKey, Amount: 1, Bound: true, RefId: string(kit.Template)}
+	g := &pb.RewardGrant{NameKey: kit.NameKey, Amount: 1, Bound: true, RefId: string(kit.Template),
+		IconAssetId: kit.IconAssetID}
 	return h.done(ctx, w, op, g, nil)
 }
 

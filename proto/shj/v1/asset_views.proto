@@ -136,6 +136,8 @@ message ShopOffer {
   // 卖回单价（整数金额，币种同 currency_id）：商店买的装备买即绑定、没有计提出售负债，卖回 0（ISS-306⑦），
   // 购买详情据此写“卖回 0 灵石”。sell_back_allowed 为 false 时为 0。
   int64 sell_back_price = 24;
+  // 图标资源 ID：取模板配置 icon_asset_id 原值，客户端按资源清单加载；模板没有图标时为空。
+  string icon_asset_id = 25;
 }
 
 // 限购周期（P2-S07c，ISS-241）。

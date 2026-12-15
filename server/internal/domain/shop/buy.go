@@ -242,7 +242,8 @@ func (h handler) deliver(ctx context.Context, p *purchase, st *itemdb.Store, bag
 	if len(posted) > 0 {
 		w.AfterCommit(func() { h.d.Ledger.Announce(posted) })
 	}
-	grant := &pb.RewardGrant{NameKey: o.NameKey, Amount: p.qty, Bound: o.Bound, RefId: o.TemplateID}
+	grant := &pb.RewardGrant{NameKey: o.NameKey, Amount: p.qty, Bound: o.Bound, RefId: o.TemplateID,
+		IconAssetId: o.IconAssetID}
 	out := tx.Success(views, grant)
 	out.Costs = h.d.Ledger.Grants(posted)
 	return out, nil

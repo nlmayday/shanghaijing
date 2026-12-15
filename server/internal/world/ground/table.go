@@ -41,18 +41,19 @@ func Allowed(from, to lootplan.DropState) bool { return slices.Contains(edges[fr
 // Drop is a ground drop as the loop holds it. Times are absolute server
 // Unix milliseconds.
 type Drop struct {
-	ID         int64
-	Death      lootplan.DeathEventID
-	ItemID     int64
-	Kind       pb.DropKind
-	TemplateID string
-	NameKey    string
-	QualityID  string
-	Amount     int64
-	Bound      bool
-	Pos        geom.Pt
-	Owner      lootplan.Owner
-	State      lootplan.DropState
+	ID          int64
+	Death       lootplan.DeathEventID
+	ItemID      int64
+	Kind        pb.DropKind
+	TemplateID  string
+	NameKey     string
+	IconAssetID string
+	QualityID   string
+	Amount      int64
+	Bound       bool
+	Pos         geom.Pt
+	Owner       lootplan.Owner
+	State       lootplan.DropState
 	// ProtectedUntil is 0 without protection.
 	ProtectedUntil int64
 	ExpiresAt      int64

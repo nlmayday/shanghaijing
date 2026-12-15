@@ -32,7 +32,8 @@ func wantLines(t *testing.T, what string, got, want []*pb.RewardGrant) {
 func TestPurchaseAndUndoCosts(t *testing.T) {
 	t.Parallel()
 	v := newEnv(t, 1000)
-	goods := &pb.RewardGrant{NameKey: "loc.item.mat_hs.name", RefId: "mat_hs", Amount: 2, Bound: true}
+	goods := &pb.RewardGrant{NameKey: "loc.item.mat_hs.name", RefId: "mat_hs", Amount: 2, Bound: true,
+		IconAssetId: iconMatHS}
 	res := v.run(t, buy("b1", "svc_kl_shop", "o_kl_ref", 1, 2, 200))
 	wantResult(t, res, success, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
 	wantLines(t, "purchase grants", res.GetGrants(), []*pb.RewardGrant{goods})
@@ -46,6 +47,19 @@ func TestPurchaseAndUndoCosts(t *testing.T) {
 	wantResult(t, res, rejected, pb.ErrorCode_ERROR_CODE_SHOP_PRICE_CHANGED)
 	if len(res.GetCosts()) != 0 || len(res.GetGrants()) != 0 {
 		t.Errorf("refusal costs %v grants %v", res.GetCosts(), res.GetGrants())
+	}
+}
+
+// The offer carries its template's configured icon_asset_id, not one
+// derived from the template ID (every potion tier shares one).
+func TestOfferIconAssetID(t *testing.T) {
+	t.Parallel()
+	v := newEnv(t, 0)
+	if got := offerIn(v.view(t, "svc_kl_shop"), "o_kl_ref").GetIconAssetId(); got != iconMatHS {
+		t.Errorf("material offer icon %q, want %q", got, iconMatHS)
+	}
+	if got := offerIn(v.view(t, "svc_city_shop"), "o_city_hp3").GetIconAssetId(); got != iconPotion {
+		t.Errorf("potion offer icon %q, want %q", got, iconPotion)
 	}
 }
 

@@ -147,6 +147,23 @@ func (testStacks) Category(template string) (string, bool) {
 	return "", false
 }
 
+// Icon is the configured icon_asset_id of the tests' templates (iconSword
+// and iconMatA); other templates have none.
+func (testStacks) Icon(template string) string {
+	switch template {
+	case "eq_sword":
+		return iconSword
+	case "mat_a":
+		return iconMatA
+	}
+	return ""
+}
+
+const (
+	iconSword = "ICON_SWORD"
+	iconMatA  = "ICON_MAT_A"
+)
+
 // testLoot: grades fan < ling < xian; the field pool never gives xian.
 func testLoot() rloot.Params {
 	return rloot.Params{Grades: []build.Grade{"fan", "ling", "xian"},

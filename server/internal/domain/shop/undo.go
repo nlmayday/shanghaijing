@@ -120,7 +120,8 @@ func (h handler) recalled(o shopdb.Order, items map[int64]instance.Item) []*pb.R
 	for _, id := range o.ItemIDs {
 		it := items[id]
 		if g == nil {
-			g = &pb.RewardGrant{RefId: it.TemplateID, Bound: it.Binding != instance.Unbound}
+			g = &pb.RewardGrant{RefId: it.TemplateID, Bound: it.Binding != instance.Unbound,
+				IconAssetId: h.d.Catalog().Icon(it.TemplateID)}
 			if off, ok := h.d.Catalog().Offer(o.OfferID); ok {
 				g.NameKey = off.NameKey
 			}

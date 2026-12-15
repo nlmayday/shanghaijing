@@ -129,8 +129,8 @@ func qualityOrders(src bind.Source) map[string]int64 {
 
 // templateFacts maps every item and equipment template to its display name
 // key and every item template to its category.
-func templateFacts(src bind.Source) (names, categories map[string]string) {
-	names, categories = map[string]string{}, map[string]string{}
+func templateFacts(src bind.Source) (names, categories, icons map[string]string) {
+	names, categories, icons = map[string]string{}, map[string]string{}, map[string]string{}
 	for _, table := range []string{itemTemplatesTable, equipTemplateTable} {
 		for _, row := range src.ActiveRows(table) {
 			id, _ := row["id"].(string)
@@ -138,10 +138,13 @@ func templateFacts(src bind.Source) (names, categories map[string]string) {
 				continue
 			}
 			names[id], _ = row["display_name_key"].(string)
+			if icon, _ := row["icon_asset_id"].(string); icon != "" {
+				icons[id] = icon
+			}
 			if c, ok := row["category"].(string); ok && table == itemTemplatesTable {
 				categories[id] = c
 			}
 		}
 	}
-	return names, categories
+	return names, categories, icons
 }

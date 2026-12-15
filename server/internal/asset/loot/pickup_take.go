@@ -72,7 +72,7 @@ func (h pickupHandler) take(ctx context.Context, w *tx.Work, d lootdb.Drop) (tx.
 	}
 	w.Emit(pickedEvent(w, it, dest, kind))
 	return tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount,
-		Bound: it.Binding != instance.Unbound}), nil
+		Bound: it.Binding != instance.Unbound, IconAssetId: h.stacks.Icon(it.TemplateID)}), nil
 }
 
 func (h pickupHandler) containerKind(it instance.Item) string {

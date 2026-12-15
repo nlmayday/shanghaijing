@@ -69,12 +69,12 @@ func newEnv(t *testing.T, test bool, bagCap int) *env {
 	p := itemtest.Load(t, "../../rules")
 	reg := tx.NewRegistry()
 	tpl := gmgrant.NewTemplates(map[string]gmgrant.StackTemplate{
-		"mat_a":   {Limit: 999, Container: "BAG", NameKey: "loc.item.mat_a.name"},
+		"mat_a":   {Limit: 999, Container: "BAG", NameKey: "loc.item.mat_a.name", IconAssetID: "ICON_MAT_A"},
 		"pill":    {Limit: 99, Container: "BAG", NameKey: "loc.item.pill.name"},
 		"token":   {Limit: 1, Container: "BAG", Bound: true, NameKey: "loc.item.token.name"},
 		"q_scrap": {Limit: 999, Container: "QUEST", NameKey: "loc.item.q_scrap.name"},
 	}, map[string]string{"eq-lq-wpn-qm": "loc.item.eq-lq-wpn-qm.name", "eq-lq-ring": "loc.item.eq-lq-ring.name"}).
-		WithDropOnly("xian", "shen")
+		WithEquipmentIcons(map[string]string{"eq-lq-wpn-qm": "ICON_WPN_QM"}).WithDropOnly("xian", "shen")
 	if err := gmgrant.Register(reg, gmgrant.Deps{Templates: tpl, Item: &p, Tests: accountdb.New(f.Pool)}); err != nil {
 		t.Fatal(err)
 	}
@@ -198,6 +198,15 @@ func TestGMGrantStacksAndEquipmentOnTestAccount(t *testing.T) {
 	}
 	if created != 8 || len(rep.Result.GetGrants()) != 5 || len(rep.Result.GetViews().GetContainers()) == 0 {
 		t.Errorf("%d created events, %d grants, views %v", created, len(rep.Result.GetGrants()), rep.Result.GetViews())
+	}
+	// Each grant line carries its template's configured icon; a template
+	// without one (pill, the ring) leaves it empty.
+	icons := map[string]string{}
+	for _, g := range rep.Result.GetGrants() {
+		icons[g.GetRefId()] = g.GetIconAssetId()
+	}
+	if icons["mat_a"] != "ICON_MAT_A" || icons["eq-lq-wpn-qm"] != "ICON_WPN_QM" || icons["pill"] != "" || icons["eq-lq-ring"] != "" {
+		t.Errorf("grant line icons %v", icons)
 	}
 	again := v.grant(t, mixed("g1"))
 	if !again.Replayed || v.int(t, `SELECT count(*) FROM items`) != 8 {

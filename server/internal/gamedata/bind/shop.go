@@ -41,6 +41,7 @@ const (
 type ShopOffer struct {
 	ID, ShopID, TemplateID string
 	NameKey                string // the item template's display_name_key
+	IconAssetID            string // the item template's icon_asset_id; "" when unset
 	Version                int64
 	Currency               string // eco/currencies row ID
 	BaseCost               int64
@@ -92,7 +93,12 @@ type Shops struct {
 	shops   map[string]Shop
 	offers  map[string]ShopOffer
 	mapTier map[string]int
+	icons   map[string]string // template ID -> icon_asset_id (item and equipment templates)
 }
+
+// Icon returns a template's configured icon_asset_id (item or equipment
+// template), or "" when it has none or is unknown.
+func (s Shops) Icon(templateID string) string { return s.icons[templateID] }
 
 // Shop returns a SHOP service by ID.
 func (s Shops) Shop(id string) (Shop, bool) {
@@ -138,7 +144,8 @@ func BindShops(src Source) (Shops, error) {
 	if err != nil {
 		return Shops{}, err
 	}
-	out := Shops{shops: map[string]Shop{}, offers: map[string]ShopOffer{}, mapTier: map[string]int{}}
+	out := Shops{shops: map[string]Shop{}, offers: map[string]ShopOffer{}, mapTier: map[string]int{},
+		icons: templateIcons(src)}
 	for _, row := range src.ActiveRows("world/maps") {
 		out.mapTier[asString(row["map_id"])] = refs.realmOrder[refs.regionRealm[asString(row["region_id"])]]
 	}
@@ -161,6 +168,20 @@ func BindShops(src Source) (Shops, error) {
 		}
 	}
 	return out, nil
+}
+
+// templateIcons maps every item and equipment template to its configured
+// icon_asset_id; templates without one are absent.
+func templateIcons(src Source) map[string]string {
+	out := map[string]string{}
+	for _, table := range []string{"item/item_templates", "item/equipment_templates"} {
+		for _, row := range src.ActiveRows(table) {
+			if icon := asString(row["icon_asset_id"]); icon != "" {
+				out[asString(row["template_id"])] = icon
+			}
+		}
+	}
+	return out
 }
 
 func loadShopRefs(src Source) (shopRefs, error) {
@@ -239,6 +260,7 @@ func (s Shops) offer(refs shopRefs, row map[string]any) (ShopOffer, error) {
 		return o, fmt.Errorf("item_id %q is not an item/item_templates row", o.TemplateID)
 	}
 	o.NameKey, o.StackLimit = asString(tpl["display_name_key"]), intOf(tpl, "stack_limit_count")
+	o.IconAssetID = asString(tpl["icon_asset_id"])
 	if o.StackLimit <= 0 {
 		return o, fmt.Errorf("item_id %q has no stack_limit_count", o.TemplateID)
 	}

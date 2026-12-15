@@ -119,7 +119,7 @@ func (v *Viewer) offer(ctx context.Context, sh bind.Shop, o bind.ShopOffer, a ac
 	}
 	start, reset := period(v.d.Calendar, o.Reset, a.now)
 	so := &pb.ShopOffer{OfferId: o.ID, OfferVersion: uint32(o.Version), TemplateId: o.TemplateID, NameKey: o.NameKey,
-		Binding: pb.Binding_BINDING_UNBOUND, UnitPrice: unit, CurrencyId: o.Currency, Stackable: true,
+		IconAssetId: o.IconAssetID, Binding: pb.Binding_BINDING_UNBOUND, UnitPrice: unit, CurrencyId: o.Currency, Stackable: true,
 		MaxStack: uint32(o.StackLimit), LimitPeriod: limitPeriod(o), Destination: pb.PurchaseDestination_PURCHASE_DESTINATION_BAG,
 		MergesIntoStack: mergeRoom(o, a.character, a.items) > 0}
 	if o.Bound {

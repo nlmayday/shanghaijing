@@ -75,6 +75,9 @@ type Rules struct {
 	// templates' categories (ground lifetime and drop kind of stacks).
 	Names      map[string]string
 	Categories map[string]string
+	// Icons are the templates' icon_asset_id as configured (item and
+	// equipment tables); a template without one is absent.
+	Icons map[string]string
 }
 
 // ProfileOf returns the loot profile of a monster template.
@@ -113,7 +116,7 @@ func RulesFrom(src bind.Source) (Rules, error) {
 	if r.HighValueRules, err = highValueFrom(src, r.QualityOrder); err != nil {
 		return Rules{}, err
 	}
-	r.Names, r.Categories = templateFacts(src)
+	r.Names, r.Categories, r.Icons = templateFacts(src)
 	return r, nil
 }
 

@@ -43,6 +43,8 @@ type GroundRules struct {
 	// templates' display name keys.
 	Kind  func(lootplan.RollKind, string) string
 	Names map[string]string
+	// Icons are the templates' icon_asset_id (world/loot Rules.Icons).
+	Icons map[string]string
 }
 
 // groundState is the scene's ground drops and what it has shown.
@@ -88,7 +90,8 @@ func (g *groundState) fromPlan(p lootplan.Plan, d lootplan.Drop) ground.Drop {
 		q = d.Equipment.QualityID
 	}
 	return ground.Drop{ID: d.DropID, Death: p.DeathEvent, ItemID: d.Item.ID, Kind: g.kind(d.Kind, d.Item.TemplateID),
-		TemplateID: d.Item.TemplateID, NameKey: g.rules.Names[d.Item.TemplateID], QualityID: q, Amount: d.Item.Amount,
+		TemplateID: d.Item.TemplateID, NameKey: g.rules.Names[d.Item.TemplateID],
+		IconAssetID: g.rules.Icons[d.Item.TemplateID], QualityID: q, Amount: d.Item.Amount,
 		Bound: d.Item.Binding != instance.Unbound, Pos: geom.Pt{X: int64(d.PosXMM), Y: int64(d.PosYMM)},
 		Owner: d.Owner, ProtectedUntil: d.ProtectedUntilUnixMs, ExpiresAt: d.ExpiresAtUnixMs, HighValue: d.HighValue,
 		SourceEntity: p.Source.MonsterEntityID}
@@ -97,7 +100,8 @@ func (g *groundState) fromPlan(p lootplan.Plan, d lootplan.Drop) ground.Drop {
 // fromRecord is a stored drop as the loop holds it.
 func (g *groundState) fromRecord(r lootplan.GroundDropRecord) ground.Drop {
 	return ground.Drop{ID: r.DropID, Death: r.DeathEvent, ItemID: r.ItemID, Kind: g.kind(r.Kind, r.TemplateID),
-		TemplateID: r.TemplateID, NameKey: g.rules.Names[r.TemplateID], QualityID: r.QualityID, Amount: r.Amount,
+		TemplateID: r.TemplateID, NameKey: g.rules.Names[r.TemplateID],
+		IconAssetID: g.rules.Icons[r.TemplateID], QualityID: r.QualityID, Amount: r.Amount,
 		Bound: r.Bound, Pos: geom.Pt{X: int64(r.PosXMM), Y: int64(r.PosYMM)}, Owner: r.Owner, State: r.State,
 		ProtectedUntil: r.ProtectedUntilUnixMs, ExpiresAt: r.ExpiresAtUnixMs, HighValue: r.HighValue,
 		SourceEntity: r.MonsterEntityID}

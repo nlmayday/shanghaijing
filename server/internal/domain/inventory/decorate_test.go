@@ -12,11 +12,11 @@ func catalog() inventory.Catalog {
 	src := rowsSource{
 		"item/item_templates": {
 			{"template_id": "item_qingshi_sand", "display_name_key": "loc.item.qingshi_sand.name", "category": "MATERIAL"},
-			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE", "realm_tier": int64(3), "cooldown_group": "CONSUMABLE"},
+			{"template_id": "item_hp_potion", "display_name_key": "loc.item.hp_potion.name", "category": "CONSUMABLE", "realm_tier": int64(3), "cooldown_group": "CONSUMABLE", "icon_asset_id": "ICON_POTION"},
 			{"template_id": "item_fox_fire_trace", "display_name_key": "loc.item.fox_fire_trace.name", "category": "QUEST_ITEM"},
 		},
 		"item/equipment_templates": {
-			{"template_id": "eq_lq_wpn_qm", "display_name_key": "loc.item.eq_lq_wpn_qm.name"},
+			{"template_id": "eq_lq_wpn_qm", "display_name_key": "loc.item.eq_lq_wpn_qm.name", "icon_asset_id": "ICON_WPN"},
 		},
 	}
 	r := inventory.Rules{Bag: inventory.Growing{Base: 60, Bonus: 10, FreeMax: 90, Paid: 30, Nodes: []int{5, 9, 13}},
@@ -67,6 +67,47 @@ func TestDecorateRealmTierFromFormalConfig(t *testing.T) {
 	}
 	if got := v.GetStacks()[0].GetCooldownGroup(); got != "CONSUMABLE" {
 		t.Errorf("cooldown group %q, want CONSUMABLE", got)
+	}
+}
+
+// 图标资源 ID 取模板配置的 icon_asset_id 原值（不随模板 ID 走）；模板没填或查不到时为空，不报错。
+func TestDecorateFillsIconAssetID(t *testing.T) {
+	v := &pb.AssetViewSync{
+		Stacks: []*pb.StackView{
+			{StackId: "1", TemplateId: "item_hp_potion"},
+			{StackId: "2", TemplateId: "item_qingshi_sand"},
+			{StackId: "3", TemplateId: "nope"},
+		},
+		Items: []*pb.ItemInstanceView{
+			{InstanceId: "9", TemplateId: "eq_lq_wpn_qm"},
+			{InstanceId: "8", TemplateId: "nope"},
+		},
+	}
+	catalog().Decorate(v)
+	s, it := v.GetStacks(), v.GetItems()
+	if s[0].GetIconAssetId() != "ICON_POTION" || s[1].GetIconAssetId() != "" || s[2].GetIconAssetId() != "" {
+		t.Errorf("stack icons %q %q %q", s[0].GetIconAssetId(), s[1].GetIconAssetId(), s[2].GetIconAssetId())
+	}
+	if it[0].GetIconAssetId() != "ICON_WPN" || it[1].GetIconAssetId() != "" {
+		t.Errorf("item icons %q %q", it[0].GetIconAssetId(), it[1].GetIconAssetId())
+	}
+}
+
+// 正式配置：药水共用一个图标，图标不能从模板 ID 推出。
+func TestDecorateIconsFromFormalConfig(t *testing.T) {
+	snap := formalSnapshot(t)
+	r, err := inventory.BindRules(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := &pb.AssetViewSync{Stacks: []*pb.StackView{{StackId: "1", TemplateId: "item_hp_potion_t1"}},
+		Items: []*pb.ItemInstanceView{{InstanceId: "2", TemplateId: "eq_lq_wpn_qm"}}}
+	inventory.BindCatalog(snap, r).Decorate(v)
+	if got := v.GetStacks()[0].GetIconAssetId(); got != "EQP_SHOPHP01_DEFAULT_ICON_V001" {
+		t.Errorf("potion icon %q", got)
+	}
+	if got := v.GetItems()[0].GetIconAssetId(); got != "EQP_EQLQWPNQM_DEFAULT_ICON_V001" {
+		t.Errorf("weapon icon %q", got)
 	}
 }
 

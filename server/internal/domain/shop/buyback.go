@@ -122,7 +122,8 @@ func (h handler) restore(ctx context.Context, w *tx.Work, st *itemdb.Store, e bu
 	if err != nil {
 		return tx.Outcome{}, fmt.Errorf("shop: test mark of account %d: %w", w.Cmd.Account, err)
 	}
-	out := tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount, Bound: it.Binding != instance.Unbound})
+	out := tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount, Bound: it.Binding != instance.Unbound,
+		IconAssetId: h.d.Catalog().Icon(it.TemplateID)})
 	if posted != nil {
 		w.AfterCommit(func() { h.d.Ledger.Announce([]wallet.Posted{*posted}) })
 		out.Costs = h.d.Ledger.Grants([]wallet.Posted{*posted})

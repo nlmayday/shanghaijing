@@ -82,6 +82,24 @@ func TestGroundTTLAndKindByCategory(t *testing.T) {
 	}
 }
 
+// Icons are the templates' icon_asset_id as configured, item and equipment
+// tables alike; they do not follow the template ID (potions share one).
+func TestRulesIconsFromTemplates(t *testing.T) {
+	_, r := repoConfig(t)
+	want := map[string]string{
+		"item_hp_potion_t1": "EQP_SHOPHP01_DEFAULT_ICON_V001",
+		"eq_lq_wpn_qm":      "EQP_EQLQWPNQM_DEFAULT_ICON_V001",
+	}
+	for id, icon := range want {
+		if got := r.Icons[id]; got != icon {
+			t.Errorf("icon of %s = %q, want %q", id, got, icon)
+		}
+	}
+	if got := r.Icons["no_such_template"]; got != "" {
+		t.Errorf("unknown template icon %q", got)
+	}
+}
+
 // Every drop of a plan carries the configured high value verdict and the
 // ground lifetime of its category, counted from the kill.
 func TestPlanDropsCarryHighValueAndTTL(t *testing.T) {

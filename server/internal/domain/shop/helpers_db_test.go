@@ -345,7 +345,7 @@ func fixtureSource() *source {
 	undoRef := "param:NPC-SHOP-V1/undo_window_ms"
 	templates := []map[string]any{
 		{"template_id": "mat_hs", "display_name_key": "loc.item.mat_hs.name", "category": "MATERIAL", "stack_limit_count": int64(999),
-			"droppable": true},
+			"droppable": true, "icon_asset_id": iconMatHS},
 	}
 	offers := []map[string]any{
 		offer("o_bs_hp2", "svc_bs_shop", "hp_t2", 10, 2, 2, int64(30), nil),
@@ -357,7 +357,7 @@ func fixtureSource() *source {
 		tpl := "hp_t" + strconv.FormatInt(tier, 10)
 		templates = append(templates, map[string]any{"template_id": tpl, "display_name_key": "loc.item." + tpl + ".name",
 			"category": "CONSUMABLE", "stack_limit_count": int64(99), "realm_tier": tier, "use_kind": "RECOVER_HP",
-			"droppable": true})
+			"droppable": true, "icon_asset_id": iconPotion})
 		offers = append(offers, offer("o_city_hp"+strconv.FormatInt(tier, 10), "svc_city_shop", tpl, 10, tier, 5, int64(30), nil))
 	}
 	offers[3]["binding"] = "UNBOUND"
@@ -375,6 +375,8 @@ func fixtureSource() *source {
 		},
 		"eco/currencies":      {{"id": stone, "currency_id": "SPIRIT_STONE", "scope": "CHARACTER"}},
 		"item/item_templates": templates,
+		"item/equipment_templates": {{"template_id": "eq_weapon_lq", "display_name_key": "loc.item.eq_weapon_lq.name",
+			"icon_asset_id": iconWeapon}},
 		bind.ServicesTable: {
 			{"service_id": "svc_bs_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef, "tier_source": "REGION"},
 			{"service_id": "svc_kl_shop", "type": "SHOP", "purchase_undo_window_ms_ref": undoRef, "tier_source": "REGION"},
@@ -404,7 +406,12 @@ const invParams = "param:ACCOUNT-INVENTORY-RULES-V1/"
 // currency line of a result's costs and grants, P2-B11b).
 const (
 	stoneNameKey = "loc.eco.currency.spirit_stone"
-	stoneCode    = "SPIRIT_STONE"
+	// Configured icon_asset_id of the fixture templates (they do not follow
+	// the template ID: every potion tier shares one).
+	iconMatHS  = "ICON_MAT_HS"
+	iconPotion = "ICON_POTION"
+	iconWeapon = "ICON_WEAPON_LQ"
+	stoneCode  = "SPIRIT_STONE"
 )
 
 // testNPC is the configured npc_id the commands' NPC resolves to.

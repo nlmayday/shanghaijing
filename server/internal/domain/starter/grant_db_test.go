@@ -218,6 +218,9 @@ func TestStarterGrantFirstEntry(t *testing.T) {
 	if len(g) != 1 || g[0].GetRefId() != "eq_lq_wpn_qm" || g[0].GetNameKey() != "loc.item.eq_lq_wpn_qm.name" || !g[0].GetBound() {
 		t.Errorf("grants %v", g)
 	}
+	if g[0].GetIconAssetId() != "EQP_EQLQWPNQM_DEFAULT_ICON_V001" {
+		t.Errorf("starter weapon grant icon %q, want the template's icon_asset_id", g[0].GetIconAssetId())
+	}
 	if len(rep.Result.GetViews().GetContainers()) == 0 {
 		t.Error("no bag view")
 	}

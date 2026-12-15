@@ -52,6 +52,8 @@ type Catalog interface {
 	Offer(id string) (bind.ShopOffer, bool)
 	Offers(shopID string) []bind.ShopOffer
 	MapTier(mapID string) int
+	// Icon is a template's configured icon_asset_id ("" when unset).
+	Icon(templateID string) string
 }
 
 // TestAccounts reads the account test mark (persist/accountdb), for the
