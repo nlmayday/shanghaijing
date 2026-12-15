@@ -415,7 +415,7 @@ describe("角色删除与恢复（P2-B16 客户端）", () => {
   it("令牌过期被拒：对话框留着，显示再次验证的文案，密码清空，再次输入后重新换令牌提交", async () => {
     const { calls } = await openDelete({ deleteResult: async (n) => (n === 1 ? fail(ErrorCode.AUTH_REVERIFY_REQUIRED) : undefined) });
     await fillAndConfirm();
-    expect(within(dialog()).getByRole("alert").textContent).toContain(t("loc.err.auth_reverify_required"));
+    expect((await within(dialog()).findByRole("alert")).textContent).toContain(t("loc.err.auth_reverify_required"));
     expect((pwBox() as HTMLInputElement).value).toBe("");
     fireEvent.change(pwBox(), { target: { value: "pw-again" } });
     await press(confirm());
