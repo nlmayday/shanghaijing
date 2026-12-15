@@ -61,7 +61,7 @@ func TestBuybackRestoresTheSameInstance(t *testing.T) {
 		t.Errorf("original_sale_id %+v", f)
 	}
 	if len(res.GetGrants()) != 1 || res.GetGrants()[0].GetRefId() != "eq_weapon_lq" ||
-		res.GetGrants()[0].GetIconAssetId() != iconWeapon {
+		res.GetGrants()[0].GetIconAssetId() != iconWeapon || res.GetGrants()[0].GetNameKey() != "loc.item.eq_weapon_lq.name" {
 		t.Errorf("grants %v", res.GetGrants())
 	}
 	if len(v.events.refused) != 0 {

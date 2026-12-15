@@ -56,8 +56,9 @@ func TestPickupMovesTheInstanceIntoTheBag(t *testing.T) {
 	if !inBag(res, equipItem(3000)) {
 		t.Error("bag view does not show the picked instance")
 	}
-	if g := res.GetGrants(); len(g) != 1 || g[0].GetRefId() != "eq_sword" || g[0].GetIconAssetId() != iconSword {
-		t.Errorf("pickup grant line %v, want eq_sword with icon %s", g, iconSword)
+	if g := res.GetGrants(); len(g) != 1 || g[0].GetRefId() != "eq_sword" || g[0].GetIconAssetId() != iconSword ||
+		g[0].GetNameKey() != nameSword {
+		t.Errorf("pickup grant line %v, want eq_sword with icon %s and name %s", g, iconSword, nameSword)
 	}
 	if n := v.int(t, `SELECT count(*) FROM items WHERE item_id = $1 AND location = 'BAG' AND container_id = $2
 		AND owner_character_id = $3 AND location_ref_id IS NULL`, equipItem(3000), bagA, charA); n != 1 {
@@ -91,8 +92,9 @@ func TestPickupRetryAndAlreadyPicked(t *testing.T) {
 	v.settle(t, plan(3001, 0))
 	first := v.pick(t, pickReq(charA, "p-1", matDrop(3001)))
 	wantPick(t, first, matDrop(3001), pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
-	if g := first.GetGrants(); len(g) != 1 || g[0].GetRefId() != "mat_a" || g[0].GetIconAssetId() != iconMatA {
-		t.Errorf("pickup grant line %v, want mat_a with icon %s", g, iconMatA)
+	if g := first.GetGrants(); len(g) != 1 || g[0].GetRefId() != "mat_a" || g[0].GetIconAssetId() != iconMatA ||
+		g[0].GetNameKey() != nameMatA {
+		t.Errorf("pickup grant line %v, want mat_a with icon %s and name %s", g, iconMatA, nameMatA)
 	}
 	again := v.pick(t, pickReq(charA, "p-1", matDrop(3001)))
 	wantPick(t, again, matDrop(3001), pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)

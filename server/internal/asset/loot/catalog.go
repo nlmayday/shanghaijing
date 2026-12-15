@@ -34,6 +34,9 @@ type StackTemplates interface {
 	// Icon is a template's configured icon_asset_id (item or equipment
 	// template); "" when unset or unknown.
 	Icon(template string) string
+	// NameKey is a template's display_name_key (item or equipment template);
+	// "" when unknown.
+	NameKey(template string) string
 }
 
 // ConfigCatalog is the Catalog over the bound loot parameters, the item

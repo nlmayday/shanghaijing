@@ -203,9 +203,23 @@ func (testStacks) Icon(template string) string {
 	return ""
 }
 
+// NameKey is the display_name_key of the tests' templates (nameSword and
+// nameMatA); other templates have none.
+func (testStacks) NameKey(template string) string {
+	switch template {
+	case "eq_sword":
+		return nameSword
+	case "mat_a":
+		return nameMatA
+	}
+	return ""
+}
+
 const (
 	iconSword = "ICON_SWORD"
 	iconMatA  = "ICON_MAT_A"
+	nameSword = "loc.item.eq_sword.name"
+	nameMatA  = "loc.item.mat_a.name"
 )
 
 // testLoot: grades fan < ling < xian; the field pool never gives xian.

@@ -75,7 +75,7 @@ func (h pickupHandler) take(ctx context.Context, w *tx.Work, d lootdb.Drop) (tx.
 		return tx.Outcome{}, err
 	}
 	return tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount,
-		Bound: it.Binding != instance.Unbound, IconAssetId: h.stacks.Icon(it.TemplateID)}), nil
+		Bound: it.Binding != instance.Unbound, IconAssetId: h.stacks.Icon(it.TemplateID), NameKey: h.stacks.NameKey(it.TemplateID)}), nil
 }
 
 // runHooks hands the picked instance (template and amount as it lay on

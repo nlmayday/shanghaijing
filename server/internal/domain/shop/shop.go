@@ -54,6 +54,8 @@ type Catalog interface {
 	MapTier(mapID string) int
 	// Icon is a template's configured icon_asset_id ("" when unset).
 	Icon(templateID string) string
+	// NameKey is a template's display_name_key ("" when unknown).
+	NameKey(templateID string) string
 }
 
 // TestAccounts reads the account test mark (persist/accountdb), for the

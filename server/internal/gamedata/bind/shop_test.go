@@ -133,3 +133,19 @@ func TestBindShopsRejectsBadRows(t *testing.T) {
 		}
 	}
 }
+
+// 回购等按模板发放的结果行要带物品名（RewardGrant.name_key）：取物品与装备模板的 display_name_key，
+// 不认识的模板为空。
+func TestBindShopsNameKey(t *testing.T) {
+	src := shopSource()
+	src.tables["item/equipment_templates"] = []map[string]any{{"template_id": "eq_w", "display_name_key": "loc.item.eq_w.name"}}
+	s, err := BindShops(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"mat_hs": "loc.item.mat_hs.name", "eq_w": "loc.item.eq_w.name", "nope": ""} {
+		if got := s.NameKey(id); got != want {
+			t.Errorf("NameKey(%q) = %q, want %q", id, got, want)
+		}
+	}
+}

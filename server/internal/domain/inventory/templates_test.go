@@ -78,3 +78,17 @@ func TestFormalConsumablesUseClosed(t *testing.T) {
 		t.Error("formal droppable: refine material droppable, quest jade not")
 	}
 }
+
+// 拾取结果行要带物品名（RewardGrant.name_key）：物品与装备模板都取 display_name_key，不认识的模板为空。
+func TestTemplatesNameKey(t *testing.T) {
+	src := rowsSource{
+		"item/item_templates":      {{"template_id": "mat_a", "display_name_key": "loc.item.mat_a.name"}},
+		"item/equipment_templates": {{"template_id": "eq_sword", "display_name_key": "loc.item.eq_sword.name"}},
+	}
+	tp := inventory.BindTemplates(src)
+	for id, want := range map[string]string{"mat_a": "loc.item.mat_a.name", "eq_sword": "loc.item.eq_sword.name", "nope": ""} {
+		if got := tp.NameKey(id); got != want {
+			t.Errorf("NameKey(%q) = %q, want %q", id, got, want)
+		}
+	}
+}
