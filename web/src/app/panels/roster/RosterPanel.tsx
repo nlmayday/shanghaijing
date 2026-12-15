@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import type { CopyKey } from "../../../i18n";
+import { ErrorCode } from "../../../protocol/enums";
 import type { AccountError, AccountStore } from "../../../state/account";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import { CREATE_SCREEN_ID, CreateCharacterScreen } from "./CreateCharacterScreen";
 import { ROSTER_SCREEN_ID, RosterScreen } from "./RosterScreen";
 import { DEFAULT_APPEARANCE_PRESET } from "./roster-data";
+import { useRoleLifecycle } from "./use-role-lifecycle";
 import { TAKEOVER_SCREEN_ID, TakeoverDialog } from "./TakeoverDialog";
 
 export interface RosterPanelProps {
@@ -36,6 +38,7 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
   const [enterFailure, setEnterFailure] = useState<EnterFailure | null>(null);
   const [staleCreateError, setStaleCreateError] = useState<AccountError | null>(null);
   const { session, roster, operation } = state;
+  const roles = useRoleLifecycle(store, now);
   const screen = session.status === "takeover-pending" ? TAKEOVER_SCREEN_ID : view === "create" ? CREATE_SCREEN_ID : ROSTER_SCREEN_ID;
 
   useEffect(() => {
@@ -77,6 +80,8 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
       setSelectingId(null);
       const error = failedError(store, "select");
       if (error !== null) setEnterFailure({ characterId, error });
+      // 服务端说角色在回收期：本地的生命周期过时了，重新取一次，界面改成回收期与恢复。
+      if (error?.code === ErrorCode.CHARACTER_PENDING_DELETE) void store.refreshCharacters();
     },
     [store, onEnterWorld],
   );
@@ -107,7 +112,9 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
   }
 
   return (
+    <>
     <RosterScreen
+      lifecycle={roles.lifecycle}
       roster={roster}
       selectingId={selectingId}
       enterFailure={enterFailure}
@@ -116,5 +123,7 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
       onRetry={() => void store.refreshCharacters()}
       onLogout={() => void store.logout()}
     />
+    {roles.dialog}
+    </>
   );
 }

@@ -37,6 +37,10 @@ const dialogProps = (over: Partial<RoleDeleteDialogProps> = {}): RoleDeleteDialo
   ...over,
 });
 
+const typePassword = (v = "pw-secret"): void => {
+  fireEvent.change(screen.getByLabelText(trd("loc.ui.role_del.password_label")), { target: { value: v } });
+};
+
 const confirmBtn = (): HTMLElement => screen.getByRole("button", { name: trd("loc.ui.role_del.ok") });
 
 describe("删除角色确认（UI-ROLE-003）", () => {
@@ -50,8 +54,35 @@ describe("删除角色确认（UI-ROLE-003）", () => {
     fireEvent.click(confirmBtn());
     expect(p.onConfirm).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "青衫客" } });
+    typePassword();
     fireEvent.click(confirmBtn());
-    expect(p.onConfirm).toHaveBeenCalledWith("c1", expect.any(String));
+    expect(p.onConfirm).toHaveBeenCalledWith("c1", expect.any(String), "pw-secret");
+  });
+
+  it("名字对了但没输密码：不提交，提示先输入账号密码；密码框是密码类型", () => {
+    const p = dialogProps();
+    render(<RoleDeleteDialog {...p} />);
+    expect(screen.getByLabelText(trd("loc.ui.role_del.password_label")).getAttribute("type")).toBe("password");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "青衫客" } });
+    fireEvent.click(confirmBtn());
+    expect(p.onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain(trd("loc.ui.role_del.need_password"));
+    typePassword();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("提交失败（密码错、令牌过期等）：显示原因并清空密码框，要求重新输入密码；角色名保留", () => {
+    const p = dialogProps();
+    const { rerender } = render(<RoleDeleteDialog {...p} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "青衫客" } });
+    typePassword();
+    rerender(<RoleDeleteDialog {...p} command={{ state: "pending" }} />);
+    rerender(<RoleDeleteDialog {...p} command={{ state: "error", errorText: "需要再次验证身份" }} />);
+    expect(screen.getByRole("alert").textContent).toContain("需要再次验证身份");
+    expect((screen.getByLabelText(trd("loc.ui.role_del.password_label")) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("青衫客");
+    fireEvent.click(confirmBtn());
+    expect(p.onConfirm).not.toHaveBeenCalled();
   });
 
   it("写明回收期天数（服务端给）与删除次数（服务端给），以及期间不能登录、资产保持原状", () => {
@@ -74,6 +105,7 @@ describe("删除角色确认（UI-ROLE-003）", () => {
     const q = dialogProps({ view: { ...VIEW, quota: { used: 3, limit: 3, windowDays: 30, nextAvailableAtMs: null } } });
     render(<RoleDeleteDialog {...q} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "青衫客" } });
+    typePassword();
     fireEvent.click(confirmBtn());
     expect(q.onConfirm).toHaveBeenCalled();
   });

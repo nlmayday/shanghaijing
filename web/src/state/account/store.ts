@@ -1,4 +1,4 @@
-import type { CharacterSummary, SelectCharacterResponse } from "../../gen/shj/v1/account_pb";
+import type { CharacterDeleteView, CharacterLifecycle, CharacterSummary, SelectCharacterResponse } from "../../gen/shj/v1/account_pb";
 import { LoginOutcome } from "../../protocol/enums";
 import type { AccountClient, CreateCharacterInput } from "./client";
 import { makeAccountError, settlingTimeoutError, type AccountError } from "./errors";
@@ -27,7 +27,24 @@ export type RosterState =
     }
   | { readonly status: "error"; readonly error: AccountError };
 
-export type AccountAction = "register" | "login" | "logout" | "list" | "create" | "select" | "takeover";
+export type AccountAction =
+  | "register"
+  | "login"
+  | "logout"
+  | "list"
+  | "create"
+  | "select"
+  | "takeover"
+  | "delete-view"
+  | "delete"
+  | "restore";
+
+/** 删除角色的提交：口令只在这一次调用里用，不进状态。 */
+export interface DeleteCharacterInput {
+  readonly characterId: string;
+  readonly confirmName: string;
+  readonly password: string;
+}
 
 export type OperationState =
   | { readonly status: "idle" }
@@ -44,6 +61,8 @@ export interface PendingTicket {
 export interface AccountState {
   readonly session: SessionState;
   readonly roster: RosterState;
+  /** 每个角色的生命周期（回收期、到期时刻、能否恢复），按角色 ID；服务端给什么存什么。 */
+  readonly lifecycles: Readonly<Record<string, CharacterLifecycle>>;
   readonly operation: OperationState;
   /** 最近一次选角换到的连接票据；一次性，交给网络层后即清除。 */
   readonly pendingTicket: PendingTicket | null;
@@ -82,6 +101,14 @@ export interface AccountStore {
   /** 记下握手下发的 request_timeout_ms，之后的选角重试上限按它算。 */
   noteRequestTimeoutMs(ms: number): void;
   confirmTakeover(confirm: boolean): Promise<boolean>;
+  /** 取删除确认框的内容；失败返回 null，原因在 operation（action 为 delete-view）。 */
+  loadDeleteView(characterId: string): Promise<CharacterDeleteView | null>;
+  /**
+   * 删除角色：用口令换一次性令牌（ReverifyIdentity），再带令牌与角色名提交。
+   * 口令与令牌只活在这次调用里；request_id 由调用方给，同一次确认重试沿用同一个。
+   */
+  deleteCharacter(input: DeleteCharacterInput, requestId: string): Promise<boolean>;
+  restoreCharacter(characterId: string, requestId: string): Promise<boolean>;
   takeTicket(): PendingTicket | null;
   /** 给埋点与日志用的快照：不含任何令牌。 */
   redacted(): Record<string, unknown>;
@@ -90,6 +117,7 @@ export interface AccountStore {
 const INITIAL: AccountState = {
   session: { status: "anonymous" },
   roster: { status: "idle" },
+  lifecycles: {},
   operation: { status: "idle" },
   pendingTicket: null,
 };
@@ -154,7 +182,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
   const clearAll = (): void => {
     createAttempt = null;
     persist({ status: "anonymous" });
-    commit({ session: { status: "anonymous" }, roster: INITIAL.roster, pendingTicket: null });
+    commit({ session: { status: "anonymous" }, roster: INITIAL.roster, lifecycles: {}, pendingTicket: null });
   };
 
   const fail = (action: AccountAction, error: AccountError): false => {
@@ -193,6 +221,10 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     if (!r.ok) return fail(action, r.error);
     onOk(r.value);
     return done(action);
+  };
+
+  const setLifecycle = (l: CharacterLifecycle | undefined): void => {
+    if (l !== undefined) commit({ lifecycles: { ...state.lifecycles, [l.characterId]: l } });
   };
 
   const sleep = deps.sleep ?? defaultSleep;
@@ -271,15 +303,18 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
       run("list", async () => {
         if (!needSession("list")) return false;
         commit({ roster: { status: "loading" } });
-        const r = await deps.client.listCharacters();
-        if (!r.ok) {
-          const failed = fail("list", r.error);
-          if (state.session.status === "authenticated") commit({ roster: { status: "error", error: r.error } });
+        // 角色列表与生命周期并行取；回收期中的角色也在列表里，缺了生命周期就分不出来，所以任一失败都算失败。
+        const [r, life] = await Promise.all([deps.client.listCharacters(), deps.client.listCharacterLifecycles()]);
+        const error = !r.ok ? r.error : !life.ok ? life.error : null;
+        if (error !== null || !r.ok || !life.ok) {
+          const failed = fail("list", error ?? makeAccountError(ErrorCode.INTERNAL, [], true));
+          if (state.session.status === "authenticated" && error !== null) commit({ roster: { status: "error", error } });
           return failed;
         }
         return applyResult("list", r, (v) =>
           commit({
             roster: { status: "ready", characters: v.characters, slotCount: v.slotCount, openClassIds: v.openClassIds },
+            lifecycles: Object.fromEntries(life.value.lifecycles.map((l) => [l.characterId, l])),
           }),
         );
       }),
@@ -327,6 +362,38 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
             });
           } else {
             setSession({ status: "anonymous" });
+          }
+        });
+      }),
+    loadDeleteView(characterId) {
+      let view: CharacterDeleteView | null = null;
+      return run("delete-view", async () => {
+        if (!needSession("delete-view")) return false;
+        return applyResult("delete-view", await deps.client.getDeleteView(characterId), (v) => {
+          view = v.view ?? null;
+        });
+      }).then((okay) => (okay ? view : null));
+    },
+    deleteCharacter: (input, requestId) =>
+      run("delete", async () => {
+        if (!needSession("delete")) return false;
+        const verified = await deps.client.reverifyIdentity(input.password, input.characterId);
+        if (!verified.ok) return fail("delete", verified.error);
+        const r = await deps.client.deleteCharacter(
+          { characterId: input.characterId, confirmName: input.confirmName, reverifyToken: verified.value.reverifyToken },
+          requestId,
+        );
+        return applyResult("delete", r, (v) => setLifecycle(v.lifecycle));
+      }),
+    restoreCharacter: (characterId, requestId) =>
+      run("restore", async () => {
+        if (!needSession("restore")) return false;
+        return applyResult("restore", await deps.client.restoreCharacter(characterId, requestId), (v) => {
+          setLifecycle(v.lifecycle);
+          const roster = state.roster;
+          if (roster.status === "ready" && v.character) {
+            const back = v.character;
+            commit({ roster: { ...roster, characters: roster.characters.map((c) => (c.characterId === back.characterId ? back : c)) } });
           }
         });
       }),

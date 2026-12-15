@@ -2,10 +2,15 @@ import type { RequestIdGenerator } from "../../net";
 import type {
   ConfirmTakeoverResponse,
   CreateCharacterResponse,
+  DeleteCharacterResponse,
+  GetCharacterDeleteViewResponse,
+  ListCharacterLifecyclesResponse,
   ListCharactersResponse,
   LoginResponse,
   LogoutResponse,
   RegisterResponse,
+  RestoreCharacterResponse,
+  ReverifyIdentityResponse,
   SelectCharacterResponse,
 } from "../../gen/shj/v1/account_pb";
 import {
@@ -27,6 +32,19 @@ import {
   SelectCharacterResponseSpec,
 } from "../../protocol/account-json";
 import { ErrorCode } from "../../protocol/enums";
+import {
+  DeleteCharacterRequestSpec,
+  DeleteCharacterResponseSpec,
+  GetCharacterDeleteViewRequestSpec,
+  GetCharacterDeleteViewResponseSpec,
+  ListCharacterLifecyclesRequestSpec,
+  ListCharacterLifecyclesResponseSpec,
+  RestoreCharacterRequestSpec,
+  RestoreCharacterResponseSpec,
+  ReverifyIdentityRequestSpec,
+  ReverifyIdentityResponseSpec,
+  ReverifyPurpose,
+} from "../../protocol/lifecycle-json";
 import { createMessage, decodeMessage, encodeMessage, type MessageInit, type MessageSpec } from "../../protocol/json-codec";
 import { makeAccountError, type AccountError } from "./errors";
 
@@ -48,6 +66,13 @@ export interface CreateCharacterInput {
   readonly presetId: string;
 }
 
+export interface DeleteCharacterInput {
+  readonly characterId: string;
+  readonly confirmName: string;
+  /** ReverifyIdentity 换来的一次性令牌；只用于这一次请求。 */
+  readonly reverifyToken: string;
+}
+
 export interface AccountClient {
   register(accountName: string, password: string): Promise<Result<RegisterResponse>>;
   login(accountName: string, password: string): Promise<Result<LoginResponse>>;
@@ -56,6 +81,12 @@ export interface AccountClient {
   createCharacter(input: CreateCharacterInput, requestId?: string): Promise<Result<CreateCharacterResponse>>;
   selectCharacter(characterId: string): Promise<Result<SelectCharacterResponse>>;
   confirmTakeover(takeoverToken: string, confirm: boolean): Promise<Result<ConfirmTakeoverResponse>>;
+  listCharacterLifecycles(): Promise<Result<ListCharacterLifecyclesResponse>>;
+  getDeleteView(characterId: string): Promise<Result<GetCharacterDeleteViewResponse>>;
+  /** 用账号口令换删除角色用的一次性令牌；口令只出现在这一次请求体里。 */
+  reverifyIdentity(password: string, characterId: string): Promise<Result<ReverifyIdentityResponse>>;
+  deleteCharacter(input: DeleteCharacterInput, requestId?: string): Promise<Result<DeleteCharacterResponse>>;
+  restoreCharacter(characterId: string, requestId?: string): Promise<Result<RestoreCharacterResponse>>;
 }
 
 const SERVICE = "shj.v1.AccountService";
@@ -139,6 +170,30 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
       call("SelectCharacter", SelectCharacterRequestSpec, SelectCharacterResponseSpec, { characterId }, true),
     confirmTakeover: (takeoverToken, confirm) =>
       call("ConfirmTakeover", ConfirmTakeoverRequestSpec, ConfirmTakeoverResponseSpec, { takeoverToken, confirm }, false),
+    listCharacterLifecycles: () =>
+      call("ListCharacterLifecycles", ListCharacterLifecyclesRequestSpec, ListCharacterLifecyclesResponseSpec, {}, true),
+    getDeleteView: (characterId) =>
+      call("GetCharacterDeleteView", GetCharacterDeleteViewRequestSpec, GetCharacterDeleteViewResponseSpec, { characterId }, true),
+    reverifyIdentity: (password, characterId) =>
+      call("ReverifyIdentity", ReverifyIdentityRequestSpec, ReverifyIdentityResponseSpec, {
+        requestId: deps.requestIds(),
+        password,
+        purpose: ReverifyPurpose.DELETE_CHARACTER,
+        characterId,
+        deviceId: deps.deviceId(),
+      }, true),
+    deleteCharacter: (input, requestId) =>
+      call("DeleteCharacter", DeleteCharacterRequestSpec, DeleteCharacterResponseSpec, {
+        requestId: requestId ?? deps.requestIds(),
+        characterId: input.characterId,
+        confirmName: input.confirmName,
+        reverifyToken: input.reverifyToken,
+      }, true),
+    restoreCharacter: (characterId, requestId) =>
+      call("RestoreCharacter", RestoreCharacterRequestSpec, RestoreCharacterResponseSpec, {
+        requestId: requestId ?? deps.requestIds(),
+        characterId,
+      }, true),
   };
 }
 

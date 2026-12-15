@@ -170,3 +170,59 @@ describe("账号接口客户端：错误", () => {
     expect(!res.ok && res.error.transport).toBe(true);
   });
 });
+
+describe("账号接口客户端：角色删除与恢复（P2-B16）", () => {
+  const life = { characterId: "7", state: "CHARACTER_LIFECYCLE_STATE_PENDING_DELETE", purgeAtUnixMs: "1800000000000" };
+
+  it("生命周期列表：带会话令牌，解析回收期到期时刻", async () => {
+    const { client, calls } = setup(() => json({ lifecycles: [life] }), "tok");
+    const res = await client.listCharacterLifecycles();
+    expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/ListCharacterLifecycles");
+    expect(calls[0]?.headers["Authorization"]).toBe("Bearer tok");
+    expect(res.ok && res.value.lifecycles[0]?.purgeAtUnixMs).toBe(1_800_000_000_000n);
+  });
+
+  it("删除视图：按角色 ID 取，解析阻止原因与次数", async () => {
+    const { client, calls } = setup(
+      () => json({ view: { characterId: "7", name: "甲", recycleDays: 7, blocks: ["DELETE_BLOCK_REASON_QUOTA"], quota: { used: 3, limit: 3, windowDays: 30 } } }),
+      "tok",
+    );
+    const res = await client.getDeleteView("7");
+    expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/GetCharacterDeleteView");
+    expect(calls[0]?.body).toEqual({ characterId: "7" });
+    expect(res.ok && res.value.view?.blocks).toEqual([5]);
+  });
+
+  it("再次验证身份：口令只在请求体里，用途为删除角色，带设备与 request_id", async () => {
+    const { client, calls } = setup(() => json({ reverifyToken: "rv", expiresAtUnixMs: "5" }), "tok");
+    const res = await client.reverifyIdentity(PW, "7");
+    expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/ReverifyIdentity");
+    expect(calls[0]?.body).toEqual({
+      requestId: "r-1",
+      password: PW,
+      purpose: "REVERIFY_PURPOSE_DELETE_CHARACTER",
+      characterId: "7",
+      deviceId: "dev-1",
+    });
+    expect(res.ok && res.value.reverifyToken).toBe("rv");
+  });
+
+  it("删除：带角色名与令牌，沿用传入的 request_id", async () => {
+    const { client, calls } = setup(() => json({ lifecycle: life }), "tok");
+    const res = await client.deleteCharacter({ characterId: "7", confirmName: "甲", reverifyToken: "rv" }, "req-x");
+    expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/DeleteCharacter");
+    expect(calls[0]?.body).toEqual({ requestId: "req-x", characterId: "7", confirmName: "甲", reverifyToken: "rv" });
+    expect(res.ok && res.value.lifecycle?.characterId).toBe("7");
+  });
+
+  it("恢复：返回生命周期与角色；错误码原样带回", async () => {
+    const { client, calls } = setup(() => json({ lifecycle: { characterId: "7", state: "CHARACTER_LIFECYCLE_STATE_ACTIVE" }, character: { characterId: "7", name: "甲" } }), "tok");
+    const ok = await client.restoreCharacter("7", "req-y");
+    expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/RestoreCharacter");
+    expect(calls[0]?.body).toEqual({ requestId: "req-y", characterId: "7" });
+    expect(ok.ok && ok.value.character?.name).toBe("甲");
+    const bad = setup(() => json(errorBody(ErrorCode.CHARACTER_RESTORE_NO_SLOT), 400), "tok");
+    const res = await bad.client.restoreCharacter("7");
+    expect(!res.ok && res.error.code).toBe(ErrorCode.CHARACTER_RESTORE_NO_SLOT);
+  });
+});

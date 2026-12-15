@@ -1,4 +1,4 @@
-export { createAccountClient, type AccountClient, type AccountClientDeps, type CreateCharacterInput, type Result } from "./client";
+export { createAccountClient, type AccountClient, type AccountClientDeps, type CreateCharacterInput, type DeleteCharacterInput as DeleteCharacterRequestInput, type Result } from "./client";
 export { classifyError, makeAccountError, type AccountError, type FailureKind } from "./errors";
 export {
   createAccountStore,
@@ -6,6 +6,7 @@ export {
   type AccountState,
   type AccountStore,
   type AccountStoreDeps,
+  type DeleteCharacterInput,
   type OperationState,
   type PendingTicket,
   type RosterState,

@@ -3,16 +3,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CharacterSummarySchema,
   ConfirmTakeoverResponseSchema,
+  CharacterDeleteViewSchema,
+  CharacterLifecycleSchema,
   CreateCharacterResponseSchema,
+  DeleteCharacterResponseSchema,
+  GetCharacterDeleteViewResponseSchema,
+  ListCharacterLifecyclesResponseSchema,
   ListCharactersResponseSchema,
   LoginOutcome,
   LoginResponseSchema,
   LogoutResponseSchema,
   RegisterResponseSchema,
+  RestoreCharacterResponseSchema,
+  ReverifyIdentityResponseSchema,
   SelectCharacterResponseSchema,
   type SelectCharacterResponse,
 } from "../../gen/shj/v1/account_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
+import { CharacterLifecycleState } from "../../protocol/lifecycle-json";
 import type { AccountClient, Result } from "./client";
 import { makeAccountError } from "./errors";
 import { createAccountStore, type SessionStorageLike } from "./store";
@@ -58,6 +66,18 @@ function fakeClient(over: Partial<AccountClient> = {}): AccountClient {
       ok(create(SelectCharacterResponseSchema, { connectionTicket: "TICKET", ticketExpiresAtUnixMs: 5n, gatewayPath: "/ws" })),
     confirmTakeover: async () =>
       ok(create(ConfirmTakeoverResponseSchema, { sessionToken: "NEW-TOKEN", sessionExpiresAtUnixMs: 9_500_000n })),
+    listCharacterLifecycles: async () => ok(create(ListCharacterLifecyclesResponseSchema, {})),
+    getDeleteView: async () => ok(create(GetCharacterDeleteViewResponseSchema, { view: create(CharacterDeleteViewSchema, { characterId: "c1", name: "甲" }) })),
+    reverifyIdentity: async () => ok(create(ReverifyIdentityResponseSchema, { reverifyToken: "RV-TOKEN", expiresAtUnixMs: 9_000_000n })),
+    deleteCharacter: async () =>
+      ok(create(DeleteCharacterResponseSchema, { lifecycle: create(CharacterLifecycleSchema, { characterId: "c1", state: CharacterLifecycleState.PENDING_DELETE, purgeAtUnixMs: 8_000_000n }) })),
+    restoreCharacter: async () =>
+      ok(
+        create(RestoreCharacterResponseSchema, {
+          lifecycle: create(CharacterLifecycleSchema, { characterId: "c1", state: CharacterLifecycleState.ACTIVE }),
+          character: create(CharacterSummarySchema, { characterId: "c1", name: "甲" }),
+        }),
+      ),
     ...over,
   };
 }
@@ -442,5 +462,107 @@ describe("账号状态层：订阅", () => {
     off();
     await s.logout();
     expect(fn.mock.calls.length).toBe(n);
+  });
+});
+
+const pending = (id: string, purge = 8_000_000n) =>
+  create(CharacterLifecycleSchema, { characterId: id, state: CharacterLifecycleState.PENDING_DELETE, purgeAtUnixMs: purge });
+
+describe("账号状态层：角色删除与恢复（P2-B16）", () => {
+  it("刷新角色列表时并行取生命周期，按角色 ID 存下", async () => {
+    const s = mk({ listCharacterLifecycles: async () => ok(create(ListCharacterLifecyclesResponseSchema, { lifecycles: [pending("c1")] })) });
+    await s.login("a", "b");
+    expect(await s.refreshCharacters()).toBe(true);
+    expect(s.get().lifecycles["c1"]?.purgeAtUnixMs).toBe(8_000_000n);
+  });
+
+  it("生命周期取不到：角色列表整体报错，可重试，不会把回收期角色当成正常角色", async () => {
+    const s = mk({ listCharacterLifecycles: async () => fail(ErrorCode.UNAVAILABLE) });
+    await s.login("a", "b");
+    expect(await s.refreshCharacters()).toBe(false);
+    expect(s.get().roster.status).toBe("error");
+  });
+
+  it("取删除视图：成功返回视图；失败返回 null，操作状态带错误", async () => {
+    const s = mk();
+    await s.login("a", "b");
+    expect((await s.loadDeleteView("c1"))?.name).toBe("甲");
+    const bad = mk({ getDeleteView: async () => fail(ErrorCode.CHARACTER_PENDING_DELETE) });
+    await bad.login("a", "b");
+    expect(await bad.loadDeleteView("c1")).toBeNull();
+    const op = bad.get().operation;
+    expect(op.status === "failed" && op.action === "delete-view" && op.error.code).toBe(ErrorCode.CHARACTER_PENDING_DELETE);
+  });
+
+  it("删除：先用口令换令牌，再带令牌、角色名和 request_id 删除；成功后角色进入回收期", async () => {
+    const reverify = vi.fn(fakeClient().reverifyIdentity);
+    const del = vi.fn(fakeClient().deleteCharacter);
+    const s = mk({ reverifyIdentity: reverify, deleteCharacter: del });
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    expect(await s.deleteCharacter({ characterId: "c1", confirmName: "甲", password: "pw-secret" }, "req-del")).toBe(true);
+    expect(reverify).toHaveBeenCalledWith("pw-secret", "c1");
+    expect(del).toHaveBeenCalledWith({ characterId: "c1", confirmName: "甲", reverifyToken: "RV-TOKEN" }, "req-del");
+    expect(s.get().lifecycles["c1"]?.state).toBe(CharacterLifecycleState.PENDING_DELETE);
+  });
+
+  it("口令不对：不发删除请求，错误是口令错误", async () => {
+    const del = vi.fn(fakeClient().deleteCharacter);
+    const s = mk({ reverifyIdentity: async () => fail(ErrorCode.AUTH_INVALID_CREDENTIALS), deleteCharacter: del });
+    await s.login("a", "b");
+    expect(await s.deleteCharacter({ characterId: "c1", confirmName: "甲", password: "x" }, "r")).toBe(false);
+    expect(del).not.toHaveBeenCalled();
+    const op = s.get().operation;
+    expect(op.status === "failed" && op.action === "delete" && op.error.kind).toBe("invalid-credentials");
+  });
+
+  it("令牌被拒（过期或已用）：报 AUTH_REVERIFY_REQUIRED，角色状态不变；再次提交会重新换令牌", async () => {
+    let n = 0;
+    const reverify = vi.fn(async () => ok(create(ReverifyIdentityResponseSchema, { reverifyToken: `RV-${(n += 1)}` })));
+    const del = vi
+      .fn<AccountClient["deleteCharacter"]>()
+      .mockResolvedValueOnce(fail(ErrorCode.AUTH_REVERIFY_REQUIRED))
+      .mockImplementation(fakeClient().deleteCharacter);
+    const s = mk({ reverifyIdentity: reverify, deleteCharacter: del });
+    await s.login("a", "b");
+    expect(await s.deleteCharacter({ characterId: "c1", confirmName: "甲", password: "p" }, "r1")).toBe(false);
+    expect(s.get().lifecycles["c1"]).toBeUndefined();
+    expect(await s.deleteCharacter({ characterId: "c1", confirmName: "甲", password: "p" }, "r1")).toBe(true);
+    expect(del.mock.calls.map((c) => c[0].reverifyToken)).toEqual(["RV-1", "RV-2"]);
+  });
+
+  it("口令与令牌不进状态、不进脱敏快照", async () => {
+    const s = mk();
+    await s.login("a", "b");
+    await s.deleteCharacter({ characterId: "c1", confirmName: "甲", password: "pw-secret" }, "r");
+    const dump = JSON.stringify(s.redacted()) + JSON.stringify(s.get(), (_k, v: unknown) => (typeof v === "bigint" ? String(v) : v));
+    expect(dump).not.toContain("pw-secret");
+    expect(dump).not.toContain("RV-TOKEN");
+  });
+
+  it("恢复：成功后回到正常并换上服务端给的角色；没有空槽时错误码原样带出", async () => {
+    const restore = vi.fn(fakeClient().restoreCharacter);
+    const s = mk({
+      listCharacterLifecycles: async () => ok(create(ListCharacterLifecyclesResponseSchema, { lifecycles: [pending("c1")] })),
+      restoreCharacter: restore,
+    });
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    expect(await s.restoreCharacter("c1", "req-r")).toBe(true);
+    expect(restore).toHaveBeenCalledWith("c1", "req-r");
+    expect(s.get().lifecycles["c1"]?.state).toBe(CharacterLifecycleState.ACTIVE);
+    const bad = mk({ restoreCharacter: async () => fail(ErrorCode.CHARACTER_RESTORE_NO_SLOT) });
+    await bad.login("a", "b");
+    expect(await bad.restoreCharacter("c1", "r")).toBe(false);
+    const op = bad.get().operation;
+    expect(op.status === "failed" && op.action === "restore" && op.error.code).toBe(ErrorCode.CHARACTER_RESTORE_NO_SLOT);
+  });
+
+  it("退出登录清空生命周期", async () => {
+    const s = mk({ listCharacterLifecycles: async () => ok(create(ListCharacterLifecyclesResponseSchema, { lifecycles: [pending("c1")] })) });
+    await s.login("a", "b");
+    await s.refreshCharacters();
+    await s.logout();
+    expect(s.get().lifecycles).toEqual({});
   });
 });
