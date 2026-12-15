@@ -711,6 +711,19 @@ events:
       request_id: {kind: string}
       compensated: {kind: bool, optional: true}
 
+  # ---- 可访问性设置（P2-B16；06_data/03 §9）----
+  # 设置写命令提交成功后，每个改动了的可访问性项（ux/settings 标 accessibility）发一条；其余设置项不发。
+  # before/after 是值的文本形式（布尔 true/false、整数十进制、字符串原值），从未写过的取默认值。
+  - name: accessibility.setting.changed
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: account
+    fields:
+      setting: {kind: string}
+      before: {kind: string}
+      after: {kind: string}
+
   # ---- 后台操作（06_data/03 §11）----
   - name: ops.action.executed
     type: AUDIT

@@ -354,6 +354,10 @@ enum ErrorCode {
   ERROR_CODE_SETTINGS_KEY_UNKNOWN = 2240;
   // 设置值越界或类型不符。资产：不变。
   ERROR_CODE_SETTINGS_VALUE_INVALID = 2241;
+  // 快捷栏格子越界（栏数、每栏格数取自配置）或同一格出现两次（P2-B16）。资产：不变。
+  ERROR_CODE_SETTINGS_HOTBAR_SLOT_INVALID = 2242;
+  // 快捷栏格子里的技能 ID 或物品模板 ID 不在配置里，或技能不属于本门派（P2-B16）。资产：不变。
+  ERROR_CODE_SETTINGS_HOTBAR_ENTRY_INVALID = 2243;
 
   // ── 测试标记（B 线，DEC-2026-151①、P2-B17）──
   // 所有者是测试账号：市场、交易、邮件对测试账号一律拒绝；与 TEST_ASSET 可区分。资产：不变。

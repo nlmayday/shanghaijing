@@ -45,6 +45,11 @@ func TestFormalParams(t *testing.T) {
 	if err != nil || sp != sessionParams {
 		t.Errorf("session params %+v %v, want %+v", sp, err, sessionParams)
 	}
+	// account/deletion (P2-B16, 15 §3.3): 7-day recycle, 3 per 30 days,
+	// names kept 30 days; the sweep pacing is a placeholder.
+	if dr, err := account.BindDeletionRules(snap); err != nil || dr != deletionRules {
+		t.Errorf("deletion rules %+v %v, want %+v", dr, err, deletionRules)
+	}
 	// ACCOUNT-PASSWORD-V1 (ISS-150 ruling): OWASP Argon2id floor m=19 MiB,
 	// t=2, p=1; names 4–20, passwords 8–64.
 	pp, err := account.BindPasswordParams(snap)

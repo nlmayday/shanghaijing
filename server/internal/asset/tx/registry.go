@@ -28,6 +28,10 @@ type Handler struct {
 	Locks func(Command) ([]LockKey, error)
 	// Events are the domain event names Run may emit.
 	Events []string
+	// NoEvents declares a command with no domain event at all (P2-B16
+	// hotbar layout: no asset moves and the event catalogue has none), so
+	// an empty Events is a decision, not an omission.
+	NoEvents bool
 	// Codes are the error codes Run may answer with.
 	Codes []pb.ErrorCode
 	Run   func(ctx context.Context, w *Work) (Outcome, error)
@@ -75,8 +79,10 @@ func (h Handler) check() error {
 		return fmt.Errorf("tx: %s: scope %q", h.Operation, h.Scope)
 	case h.Locks == nil || h.Run == nil:
 		return fmt.Errorf("tx: %s: Locks and Run are required", h.Operation)
-	case len(h.Events) == 0:
+	case len(h.Events) == 0 && !h.NoEvents:
 		return fmt.Errorf("tx: %s: no domain events declared", h.Operation)
+	case len(h.Events) > 0 && h.NoEvents:
+		return fmt.Errorf("tx: %s: events declared on a NoEvents command", h.Operation)
 	}
 	for _, c := range h.Codes {
 		if _, known := pb.ErrorCode_name[int32(c)]; !known || c == pb.ErrorCode_ERROR_CODE_UNSPECIFIED {

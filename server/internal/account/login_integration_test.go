@@ -35,7 +35,8 @@ var authRate = bind.AuthRate{
 	IPRegisterWindow: 3600000, IPRegisterCount: 10,
 }
 
-var sessionParams = account.SessionParams{SessionTTLMs: 604800000, TicketTTLMs: 60000, TakeoverTTLMs: 120000}
+var sessionParams = account.SessionParams{SessionTTLMs: 604800000, TicketTTLMs: 60000, TakeoverTTLMs: 120000,
+	ReverifyTTLMs: 120000}
 
 // charRules is account/names, account/slots, class/classes and the first
 // realm node as entered in data/config (TestFormalParams checks it).
@@ -54,7 +55,39 @@ type stack struct {
 	f    *persisttest.Fixture
 	logs *syncBuffer
 	db   *accountdb.Store
+	// rs and events serve the P2-B16 deletion tests (leases, emitted events).
+	rs     *authredis.Store
+	events *eventLog
 }
+
+// eventLog records the account events (P2-B16: a restore emits no creation).
+type eventLog struct {
+	mu     sync.Mutex
+	events []account.Event
+}
+
+func (l *eventLog) Emit(_ context.Context, e account.Event) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.events = append(l.events, e)
+}
+
+func (l *eventLog) count(name string) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, e := range l.events {
+		if e.Name == name {
+			n++
+		}
+	}
+	return n
+}
+
+// deletionRules is account/deletion as entered in data/config
+// (TestFormalDeletionRules checks it).
+var deletionRules = account.DeletionRules{RecycleDays: 7, QuotaCount: 3, QuotaWindowDays: 30, NameRetentionDays: 30,
+	PurgeSweepMs: 600000, PurgeBatch: 500}
 
 // syncBuffer is a goroutine-safe log sink.
 type syncBuffer struct {
@@ -93,6 +126,7 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 		t.Fatal(err)
 	}
 	rs := authredis.New(rdb, f.Prefix, authRate)
+	events := &eventLog{}
 	db := accountdb.New(f.Pool)
 	svc, err := account.NewService(account.Config{
 		Env:        account.EnvTest,
@@ -106,13 +140,14 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 		HashConcurrency: 64,
 		HashWait:        10 * time.Second,
 		InitialAssets:   testInitialAssets,
+		Deletion:        deletionRules,
 	}, account.Deps{Accounts: db, Characters: db, Limiter: rs, Sessions: rs, Leases: rs,
 		Connections: account.ConnectionEnderFunc(func(context.Context, int64, int64, pb.TakeoverReason) error { return nil }),
-		IDs:         ids, Clock: clk, Log: logger})
+		IDs:         ids, Clock: clk, Log: logger, Events: events, Lifecycles: db, Reverify: rs})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &stack{svc: svc, clk: clk, f: f, logs: logs, db: db}
+	return &stack{svc: svc, clk: clk, f: f, logs: logs, db: db, rs: rs, events: events}
 }
 
 func itoa(v int64) string { return strconv.FormatInt(v, 10) }

@@ -54,6 +54,8 @@ enum AssetOperation {
   // request_id 按角色固定（starter:<character_id>:qr_e），账本来源分类 STARTER，武器发进背包。
   // 服务端内部命令，没有 AssetCommand.body。
   ASSET_OPERATION_STARTER_GRANT = 31;
+  // 写本角色的快捷栏布局（P2-B16，总指挥 2026-12-15），载荷 HotbarWrite；按角色存，request_id 按角色唯一。
+  ASSET_OPERATION_HOTBAR_WRITE = 32;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，
@@ -163,6 +165,17 @@ message SettingValue {
     bool bool_value = 2;
     int64 int_value = 3;
     string string_value = 4;
+  }
+}
+
+// 快捷栏的一个格子（P2-B16）：放技能 ID（skills 行 id，须属于本门派）或物品模板 ID（item_templates 行 id；
+// 放模板不放实例，同类药换一堆也能接着用）。bar、slot 从 0 起。
+message HotbarSlot {
+  uint32 bar = 1;
+  uint32 slot = 2;
+  oneof entry {
+    string skill_id = 3;
+    string item_template_id = 4;
   }
 }
 

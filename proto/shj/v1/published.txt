@@ -32,6 +32,7 @@ E shj.v1.AssetOperation 29 ASSET_OPERATION_GM_GRANT
 E shj.v1.AssetOperation 3 ASSET_OPERATION_STACK_SPLIT
 E shj.v1.AssetOperation 30 ASSET_OPERATION_ITEM_USE_REFUND
 E shj.v1.AssetOperation 31 ASSET_OPERATION_STARTER_GRANT
+E shj.v1.AssetOperation 32 ASSET_OPERATION_HOTBAR_WRITE
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
 E shj.v1.AssetOperation 6 ASSET_OPERATION_ITEM_LOCK
@@ -55,6 +56,7 @@ E shj.v1.AssetViewKind 3 ASSET_VIEW_KIND_BUYBACK
 E shj.v1.AssetViewKind 4 ASSET_VIEW_KIND_PENDING_CLAIMS
 E shj.v1.AssetViewKind 5 ASSET_VIEW_KIND_SETTINGS
 E shj.v1.AssetViewKind 6 ASSET_VIEW_KIND_PENDING_MARKS
+E shj.v1.AssetViewKind 7 ASSET_VIEW_KIND_HOTBAR
 E shj.v1.AttributeBandEnd 0 ATTRIBUTE_BAND_END_UNSPECIFIED
 E shj.v1.AttributeBandEnd 1 ATTRIBUTE_BAND_END_ATTACK
 E shj.v1.AttributeBandEnd 2 ATTRIBUTE_BAND_END_MIDDLE
@@ -328,6 +330,8 @@ E shj.v1.ErrorCode 2221 ERROR_CODE_REALM_BREAKTHROUGH_DISABLED
 E shj.v1.ErrorCode 2222 ERROR_CODE_REALM_MANUAL_LOCKED
 E shj.v1.ErrorCode 2240 ERROR_CODE_SETTINGS_KEY_UNKNOWN
 E shj.v1.ErrorCode 2241 ERROR_CODE_SETTINGS_VALUE_INVALID
+E shj.v1.ErrorCode 2242 ERROR_CODE_SETTINGS_HOTBAR_SLOT_INVALID
+E shj.v1.ErrorCode 2243 ERROR_CODE_SETTINGS_HOTBAR_ENTRY_INVALID
 E shj.v1.ErrorCode 2300 ERROR_CODE_TEST_ACCOUNT
 E shj.v1.ErrorCode 2301 ERROR_CODE_TEST_ASSET
 E shj.v1.ErrorCode 3 ERROR_CODE_VERSION_INCOMPATIBLE
@@ -692,6 +696,7 @@ F shj.v1.AssetCommand 33 manual_switch optional shj.v1.ManualSwitch body
 F shj.v1.AssetCommand 34 skill_loadout_set optional shj.v1.SkillLoadoutSet body
 F shj.v1.AssetCommand 35 settings_write optional shj.v1.SettingsWrite body
 F shj.v1.AssetCommand 36 tutorial_skip optional shj.v1.TutorialSkip body
+F shj.v1.AssetCommand 37 hotbar_write optional shj.v1.HotbarWrite body
 F shj.v1.AssetCommand 4 expected_versions repeated shj.v1.ExpectedVersion -
 F shj.v1.AssetCommand 5 config_hash_seen optional string -
 F shj.v1.AssetCommand 6 client_build optional string -
@@ -718,6 +723,7 @@ F shj.v1.AssetViewSync 10 settings optional shj.v1.SettingsView -
 F shj.v1.AssetViewSync 11 config_hash optional string -
 F shj.v1.AssetViewSync 12 pending_cleared repeated string -
 F shj.v1.AssetViewSync 13 kinds_included repeated shj.v1.AssetViewKind -
+F shj.v1.AssetViewSync 14 hotbar optional shj.v1.HotbarView -
 F shj.v1.AssetViewSync 2 containers repeated shj.v1.ContainerView -
 F shj.v1.AssetViewSync 3 items repeated shj.v1.ItemInstanceView -
 F shj.v1.AssetViewSync 4 stacks repeated shj.v1.StackView -
@@ -1509,6 +1515,15 @@ F shj.v1.HealResult 6 steps repeated shj.v1.FactorStep -
 F shj.v1.Heartbeat 1 client_time_unix_ms optional int64 -
 F shj.v1.HeartbeatAck 1 client_time_unix_ms optional int64 -
 F shj.v1.HeartbeatAck 2 server_time_unix_ms optional int64 -
+F shj.v1.HotbarSlot 1 bar optional uint32 -
+F shj.v1.HotbarSlot 2 slot optional uint32 -
+F shj.v1.HotbarSlot 3 skill_id optional string entry
+F shj.v1.HotbarSlot 4 item_template_id optional string entry
+F shj.v1.HotbarView 1 slots repeated shj.v1.HotbarSlot -
+F shj.v1.HotbarView 2 version optional uint64 -
+F shj.v1.HotbarView 3 bar_count optional uint32 -
+F shj.v1.HotbarView 4 slots_per_bar optional uint32 -
+F shj.v1.HotbarWrite 1 slots repeated shj.v1.HotbarSlot -
 F shj.v1.HourlyExpectation 1 metric_id optional string -
 F shj.v1.HourlyExpectation 2 per_hour_micro optional int64 -
 F shj.v1.InheritInput 1 source_node optional int32 -
@@ -2566,6 +2581,9 @@ T shj.v1.HealResult gm_calc_combat.proto
 T shj.v1.Heartbeat common.proto
 T shj.v1.HeartbeatAck common.proto
 T shj.v1.HitWeight world_combat.proto
+T shj.v1.HotbarSlot asset_types.proto
+T shj.v1.HotbarView asset.proto
+T shj.v1.HotbarWrite asset_commands.proto
 T shj.v1.HourlyExpectation gm_calc_item.proto
 T shj.v1.ImpactReport gm_calc.proto
 T shj.v1.InheritInput gm_calc_item.proto

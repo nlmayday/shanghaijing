@@ -110,6 +110,32 @@ func TestSettingNameIsUniqueAcrossScopes(t *testing.T) {
 	mustFail(t, f.run(ExtraSettings), ExtraSettings, "auto_pickup_enabled_2", "auto_pickup_enabled")
 }
 
+// P2-B16 (15§12.1, FR-SET-001): a never_off setting has no "off" value in
+// its domain or default: BOOL defaults true, INT ranges start above 0,
+// ENUM has no "off".
+func TestNeverOffSettingsHaveNoOffValue(t *testing.T) {
+	f := newFixture(t).use("ux/settings")
+	for _, i := range []int{0, 2, 3} {
+		f.row("ux/settings", i)["never_off"] = true
+	}
+	mustPass(t, f.run(ExtraSettings))
+
+	f = newFixture(t).use("ux/settings")
+	f.row("ux/settings", 0)["never_off"] = true
+	f.row("ux/settings", 0)["default"] = false
+	mustFail(t, f.run(ExtraSettings), ExtraSettings, "auto_pickup_enabled", "never_off")
+
+	f = newFixture(t).use("ux/settings")
+	f.row("ux/settings", 2)["never_off"] = true
+	f.row("ux/settings", 2)["range_lo"] = int64(0)
+	mustFail(t, f.run(ExtraSettings), ExtraSettings, "camera_zoom_percent", "never_off")
+
+	f = newFixture(t).use("ux/settings")
+	f.row("ux/settings", 3)["never_off"] = true
+	f.row("ux/settings", 3)["enum_values"] = []any{"nearest", "off"}
+	mustFail(t, f.run(ExtraSettings), ExtraSettings, "target_priority", "never_off")
+}
+
 func unlockFixture(t *testing.T, ids ...any) *fixture {
 	f := newFixture(t).use("realm/realm_nodes", "skill/skills")
 	f.setRows("realm/realm_nodes", f.rows("realm/realm_nodes")[:1])

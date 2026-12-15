@@ -234,8 +234,39 @@ func checkSettings(c *Context) []Finding {
 				out = append(out, fail(ExtraSettings, r, "/default", "default %q is not in enum_values %v", def, vals))
 			}
 		}
+		if f, ok := neverOffFinding(r); ok {
+			out = append(out, f)
+		}
 	}
 	return out
+}
+
+// SettingOffValue is the ENUM value that turns a setting off; a never_off
+// setting may not offer it (P2-B16; 15§12.1).
+const SettingOffValue = "off"
+
+// neverOffFinding checks a never_off setting has no "off" value: a BOOL
+// defaults true, an INT range starts above 0, an ENUM lacks "off"
+// (15§12.1: 危险预警、敌我关系、风险等级和撤离状态不能完全关闭).
+func neverOffFinding(r gamedata.Row) (Finding, bool) {
+	if on, _ := r.Data["never_off"].(bool); !on {
+		return Finding{}, false
+	}
+	switch str(r.Data, "value_type") {
+	case "BOOL":
+		if def, _ := r.Data["default"].(bool); !def {
+			return fail(ExtraSettings, r, "/default", "never_off setting defaults to off"), true
+		}
+	case "INT":
+		if lo, ok := intv(r.Data, "range_lo"); ok && lo <= 0 {
+			return fail(ExtraSettings, r, "/range_lo", "never_off setting allows %d (off)", lo), true
+		}
+	case "ENUM":
+		if slices.Contains(strs(list(r.Data, "enum_values")), SettingOffValue) {
+			return fail(ExtraSettings, r, "/enum_values", "never_off setting offers %q", SettingOffValue), true
+		}
+	}
+	return Finding{}, false
 }
 
 func firstDuplicate(vals []string) string {

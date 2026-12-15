@@ -579,6 +579,14 @@
         "number": 2241
       },
       {
+        "name": "ERROR_CODE_SETTINGS_HOTBAR_SLOT_INVALID",
+        "number": 2242
+      },
+      {
+        "name": "ERROR_CODE_SETTINGS_HOTBAR_ENTRY_INVALID",
+        "number": 2243
+      },
+      {
         "name": "ERROR_CODE_TEST_ACCOUNT",
         "number": 2300
       },
@@ -2103,6 +2111,20 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_SETTINGS_VALUE_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SETTINGS_HOTBAR_SLOT_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SETTINGS_HOTBAR_SLOT_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SETTINGS_HOTBAR_ENTRY_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SETTINGS_HOTBAR_ENTRY_INVALID"
       }
     },
     {

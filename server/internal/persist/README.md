@@ -177,6 +177,7 @@ Redis 只放会话、连接票据、角色在线租约和限流计数，**可丢
 | 账号当前会话 | `{P}acct:<account_id>:sess` | String：当前会话的 `token_h` | 同会话 | 写：登录、退出、吊销；读：顶号检查（同一账号只允许 1 个权威会话，15§2.2） |
 | 会话版本缓存 | `{P}acct:<account_id>:sv` | String：`accounts.session_version` 十进制 | 同会话 | 写：登录与吊销时（先提交 PostgreSQL 再写缓存）；读：令牌与票据校验 |
 | 顶号确认 | `{P}takeover:<takeover_h>` | Hash：`account_id`、`device_h`、`session_version`（签发时读到的版本）、`issued_ms` | `ACCOUNT-SESSION-V1` 的 `takeover.ttl_ms` | 写：登录结果为 `LOGIN_OUTCOME_TAKEOVER_REQUIRED` 时；取出并删除：`ConfirmTakeover`（确认或取消都删） |
+| 删除再验证 | `{P}reverify:<token_h>` | Hash：`account_id`、`session_version`、`purpose`（`DELETE_CHARACTER`）、`character_id`、`issued_ms` | `ACCOUNT-SESSION-V1` 的 `reverify.ttl_ms`（占位，ISS-310） | 写：`ReverifyIdentity` 密码校验通过（P2-B16）；取出并删除：`DeleteCharacter`（无论成败都删；名称不符、在线、次数已满这些不需要令牌的检查在取令牌之前做，不消耗令牌） |
 | 连接票据 | `{P}tkt:<ticket_h>` | Hash：`account_id`、`character_id`、`session_version`、`token_h`、`issued_ms` | `ACCOUNT-SESSION-V1` 的 `ticket.ttl_ms` | 写：选角成功（P1-B06）；取出并删除：网关握手（P1-B07） |
 | 角色在线租约 | `{P}lease:char:<character_id>` | String：持有者标识 `<node_id>:<conn_id>:<session_version>` | 复用 `WORLD-NET-V1` 的 `net.disconnect_timeout_ms`（DEC-2026-108⑤），心跳续期 | 写：进入世界（`SET NX PX`）、心跳续期、离开释放；读：进入世界、顶号检查 |
 | 账号在线角色 | `{P}lease:acct:<account_id>` | String：在线的 `character_id` | 与角色租约同设、同续、同释放 | 写：同上；读：登录时“旧设备仍在线”判断（P1-B10） |
@@ -283,14 +284,13 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00036 | `00036_starter_grant.sql` | 两张请求结果表的 `operation` 加 `STARTER_GRANT`；`items.source_class` 加 `STARTER`；`item_events` 出生装发放记录的部分索引 | B 线（ISS-305①） | 已落地（§8.4、§8.6、§8.10.2） |
 | 00037 | `00037_wallet_entries_vendor_sale.sql` | `wallet_entries` 来源分类加 `VENDOR_SALE`、加列 `origin_source_class`、约束 `wallet_entries_vendor_sale` | B 线（P2-B11b，ISS-306①） | 已落地（§8.8） |
 | 00038 | `00038_cultivation_entries_spend.sql` | `cultivation_entries` 允许突破的扣减分录：来源分类加 `SINK`、约束 `cultivation_entries_spend` | B 线（P2-B09b，ISS-308②） | 已落地（§8.10.6） |
-| 00039 | `00039_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00039 | `00039_character_lifecycle_settings.sql` | `characters` 占槽唯一索引改为 `characters_held_slot_uq`（ACTIVE 与 PENDING_DELETE 都占槽）；`character_deletions`、`account_settings`、`settings`、`character_hotbars`；两张请求结果表的 `operation` 加 `HOTBAR_WRITE` | P2-B16 | 已落地（§8.10.17、§8.10.18、§8.4） |
 | 00040 | `00040_quest_instances.sql` | `quest_instances` | P2-B13 | 草案 §8.10.12 |
 | 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 草案 §8.10.13 |
-| 00042 | `00042_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
-| 00043 | `00043_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
-| 00044 | `00044_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
-| 00045 | `00045_character_lifecycle.sql` | `characters` 增列、`character_deletions` | P2-B16 | 草案 §8.10.17 |
-| 00046 | `00046_settings.sql` | `settings` | P2-B16 | 草案 §8.10.18 |
+| 00042 | `00042_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00043 | `00043_reward_entitlements.sql` | `reward_entitlements` | P2-B14 | 草案 §8.10.14 |
+| 00044 | `00044_pending_claims.sql` | `pending_claims` | P2-B14 | 草案 §8.10.15 |
+| 00045 | `00045_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -320,6 +320,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 顺延记录（P2-B09b，ISS-308②）：`cultivation_entries` 的突破扣减分录落地为 00038；原 00038–00045 的八个草案（`character_skill_loadouts` 至 `settings`）各顺延一号为 00039–00046。§8.11 的编号列已同步。
 
+顺延记录（P2-B16）：角色生命周期与设置（原草案 00045、00046，合成一个迁移，连同快捷栏布局）先合入，落地为 00039；P2-B13 的 00040、00041 不变（它与本任务并行，已按这两个号开工）；`character_skill_loadouts` 改排 00042，`reward_entitlements`、`pending_claims`、`tutorial_progress` 各顺延一号为 00043–00045。§8.11 的编号列已同步。
+
 ### 8.3 `accounts.is_test`（00007）
 
 | 列 | 类型与约束 | 说明 |
@@ -337,7 +339,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `character_id` | `bigint NOT NULL REFERENCES characters` | 发起命令的角色 |
 | `request_id` | `text NOT NULL`，非空且不超过 128 字符 | 客户端请求 ID |
 | `sub_key` | `text NOT NULL DEFAULT ''` | 拾取逐件结果用掉落 ID（`PickupRequest.drop_ids` 每件一个事务，DEC-2026-160②）；其他命令为空串 |
-| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06；00022 加服务端内部命令 `ITEM_USE_REFUND`，ISS-275①；00036 加服务端内部命令 `STARTER_GRANT`，ISS-305①） | |
+| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06；00022 加服务端内部命令 `ITEM_USE_REFUND`，ISS-275①；00036 加服务端内部命令 `STARTER_GRANT`，ISS-305①；00039 加快捷栏布局 `HOTBAR_WRITE`，P2-B16） | |
 | `request_hash` | `text NOT NULL` | 请求内容哈希：同一 `request_id` 内容不同回 `REQUEST_ID_REUSED` |
 | `status` | `text NOT NULL`，`CHECK IN ('SUCCESS','REJECTED','FAILED_FINAL')` | 只存最终结果。`FAILED_RETRYABLE` 只在未提交时返回、`UNKNOWN` 是调用方不知道，**两者都不落库**（约束挡住） |
 | `error_code` | `text NULL`，`CHECK ((status = 'SUCCESS') = (error_code IS NULL))` | `ErrorCode` 名 |
@@ -574,11 +576,15 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 #### 8.10.17 角色生命周期（P2-B16）
 
-`characters` 已有 `lifecycle`、`delete_requested_at`、`purge_at`（§5.4）。新迁移加：`deleted_slot smallint NULL`（恢复到原槽位）、`restored_at timestamptz NULL`。新表 `character_deletions`：`deletion_id bigint PK`、`account_id`、`character_id`、`requested_at`、**`purge_at timestamptz NOT NULL`**（回收期结束的绝对时刻）、`outcome CHECK IN ('PENDING','RESTORED','PURGED')`、`request_id` 唯一 `(account_id, request_id)`；“30 日内最多 3 次”按 `(account_id, requested_at)` 计数。
+已落地（00039）。`characters` 已有 `lifecycle`、`delete_requested_at`、`purge_at`（§5.4），不加列：回收期中的角色仍占原槽位（DEC-2026-159⑦），恢复就是回到这一槽，所以草案里的 `deleted_slot`、`restored_at` 不需要（恢复时刻记在 `character_deletions.resolved_at`）。占槽唯一索引 `characters_active_slot_uq` 换成 `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')`，回收期内该槽不能新建角色；永久删除（`PURGED`）后槽位释放。
 
-#### 8.10.18 `settings`（P2-B16）
+新表 `character_deletions`：`deletion_id bigint PK`、`account_id`、`character_id`、`request_id`（唯一 `(account_id, request_id)`）、`requested_at`、**`purge_at timestamptz NOT NULL`**（回收期结束的绝对时刻，`> requested_at`）、`outcome CHECK IN ('PENDING','RESTORED','PURGED')`、`restore_request_id`（只有 `RESTORED` 有，部分唯一 `(account_id, restore_request_id)`）、`resolved_at`（只有 `PENDING` 为空）。每个角色同时最多一行 `PENDING`（部分唯一）。“30 日内最多 3 次”按 `(account_id, requested_at)` 计数，计数在锁住 `accounts` 行后做。永久删除由清理任务（`account.Service.RunPurge`，节奏取 `account/deletion` 的 `purge_sweep_ms`、`purge_batch_count`，占位）在 `purge_at` 到达后执行：`characters.lifecycle = 'PURGED'`，`character_names.release_at = purge_at 后的执行时刻 + name_retention_d`；角色行、实例、账本、请求结果一律保留，按 ID 可查。`release_at` 到期后清理任务删除名称行，名字可再用。
 
-主键 `(account_id, key)`（只存账号同步类；设备类不上传）；`value jsonb NOT NULL`；`schema_version integer NOT NULL`；`version bigint`（`SettingsView.version`，整体乐观版本另存在 `accounts` 不合适，B 线可用一行 `key = '__version'` 或单独表，二选一在落地时登记）；`updated_at`。
+#### 8.10.18 设置与快捷栏（P2-B16）
+
+已落地（00039）。整体乐观版本单独一张头表 `account_settings`：主键 `account_id`、`version bigint > 0`（`SettingsView.version`，从未写过为 0，即没有行）、`schema_version integer > 0`、`updated_at`。`settings`：主键 `(account_id, key)`（外键到 `account_settings`；只存账号同步类，设备类不上传）、`key` 形如 `^[a-z][a-z0-9_.-]*$`、`value jsonb` 只能是布尔、数字、字符串标量、`schema_version`、`updated_at`。只存写过的键；视图按 `data/config/ux/settings` 的登记顺序列出全部账号项，没存的补默认值（DEC-2026-164）。`schema_version` 低于当前结构版本的行读时迁移、下次写时整份改写为当前版本（`domain/settings` 的 `Migrations`）。
+
+`character_hotbars`（总指挥 2026-12-15 合同变更）：主键 `character_id`、`version bigint > 0`（`HotbarView.version`）、`schema_version integer > 0`、`slots jsonb` 数组（`{bar, slot, skill_id | item_template_id}`，只列有内容的格子）、`updated_at`。栏数、每栏格数、ID 合法性由服务端按 `ux/hotbar`、`skill/skills`、`item/item_templates` 校验，不写进 CHECK。
 
 ### 8.11 唯一约束汇总
 
@@ -599,7 +605,10 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 突破扣减修为是负数分录、只属于 `BREAKTHROUGH`、前后值相符 | `cultivation_entries_spend` | 是（00038） |
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 | 00040 |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 00041 |
-| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00042 |
+| 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 00043 |
+| 回收期中的角色占原槽位 | `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')` | 是（00039） |
+| 一个角色一条进行中的删除；一次删除、一次恢复各一个请求 | `character_deletions_pending_uq`、`(account_id, request_id)`、`character_deletions_restore_uq` | 是（00039） |
+| 一个账号一个设置头、一键一行；一个角色一份快捷栏 | `account_settings` 主键、`settings (account_id, key)`、`character_hotbars` 主键 | 是（00039） |
 | 同一出售一条回购 | `buyback_entries (character_id, sale_request_id, item_id)` | 00035 |
 | 界碑只发现一次；同一请求只对应一个界碑 | `landmark_discoveries` 主键、`(character_id, request_id)` | 是（00021） |
 | 同一位置类事务一条记录；一图只首次到达一次 | `character_relocations (character_id, request_id)`、`character_map_arrivals (character_id, map_id)` | 是（00020） |

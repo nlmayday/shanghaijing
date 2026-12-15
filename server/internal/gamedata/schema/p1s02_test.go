@@ -21,7 +21,7 @@ var p1s02Sets = []struct {
 	//// + zone_queue_cap (DEC-2026-129), spawn placement x3 (DEC-2026-135), downlink budget
 	{"world", "WORLD-NET-V1", 10}, // DEC-2026-116 net.request_timeout_ms
 	{"account", "ACCOUNT-AUTH-RATE-V1", 11},
-	{"account", "ACCOUNT-SESSION-V1", 3},
+	{"account", "ACCOUNT-SESSION-V1", 4}, // P2-B16 adds reverify.ttl_ms
 	{"account", "ACCOUNT-PASSWORD-V1", 9},
 	{"world", "NEW-CHARACTER-SPAWN-V1", 2},
 }

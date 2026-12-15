@@ -49,6 +49,8 @@ type AccountServer struct {
 	log     log.Logger
 	ip      ClientIPFunc
 	methods map[string]func(*http.Request, []byte) (proto.Message, error)
+	// lifecycle serves the P2-B16 deletion routes (nil: not routed).
+	lifecycle LifecycleBackend
 }
 
 // NewAccountServer wires the routes.
@@ -66,6 +68,7 @@ func NewAccountServer(backend AccountBackend, logger log.Logger, ip ClientIPFunc
 		"ListCharacters":  s.listCharacters,
 		"SelectCharacter": s.selectCharacter,
 	}
+	s.addLifecycleRoutes()
 	return s
 }
 
@@ -135,10 +138,15 @@ func statusOf(code pb.ErrorCode) int {
 	switch code {
 	case pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_TAKEN, pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_TAKEN,
 		pb.ErrorCode_ERROR_CODE_CHARACTER_ONLINE, pb.ErrorCode_ERROR_CODE_CHARACTER_LEASE_HELD,
-		pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED:
+		pb.ErrorCode_ERROR_CODE_REQUEST_ID_REUSED,
+		// P2-B16: the character's state or the account's quota is in the way.
+		pb.ErrorCode_ERROR_CODE_CHARACTER_PENDING_DELETE, pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_PENDING_DELETE,
+		pb.ErrorCode_ERROR_CODE_CHARACTER_DELETE_QUOTA, pb.ErrorCode_ERROR_CODE_CHARACTER_DELETE_BLOCKED,
+		pb.ErrorCode_ERROR_CODE_CHARACTER_RESTORE_NO_SLOT, pb.ErrorCode_ERROR_CODE_CHARACTER_RESTORE_EXPIRED:
 		return http.StatusConflict
 	case pb.ErrorCode_ERROR_CODE_AUTH_INVALID_CREDENTIALS, pb.ErrorCode_ERROR_CODE_AUTH_SESSION_INVALID,
-		pb.ErrorCode_ERROR_CODE_AUTH_SESSION_REVOKED, pb.ErrorCode_ERROR_CODE_AUTH_TAKEOVER_EXPIRED:
+		pb.ErrorCode_ERROR_CODE_AUTH_SESSION_REVOKED, pb.ErrorCode_ERROR_CODE_AUTH_TAKEOVER_EXPIRED,
+		pb.ErrorCode_ERROR_CODE_AUTH_REVERIFY_REQUIRED:
 		return http.StatusUnauthorized
 	case pb.ErrorCode_ERROR_CODE_AUTH_ACCOUNT_LOCKED, pb.ErrorCode_ERROR_CODE_AUTH_DEVICE_RATE_LIMITED,
 		pb.ErrorCode_ERROR_CODE_AUTH_IP_RATE_LIMITED, pb.ErrorCode_ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED,

@@ -80,6 +80,17 @@ func (m *memAccounts) CredentialByIdentifier(_ context.Context, method, ident st
 	return c, nil
 }
 
+func (m *memAccounts) CredentialByAccount(_ context.Context, accountID int64, method string) (Credential, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, c := range m.creds {
+		if c.AccountID == accountID && c.Method == method && !c.Revoked {
+			return c, nil
+		}
+	}
+	return Credential{}, ErrNotFound
+}
+
 func (m *memAccounts) BumpSessionVersion(_ context.Context, accountID, expected int64, now time.Time) (int64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

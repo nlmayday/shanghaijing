@@ -18,3 +18,4 @@ params:
   session.ttl_ms: {type: _ms, value: 3600000}
   ticket.ttl_ms: {type: _ms, value: 30000}
   takeover.ttl_ms: {type: _ms, value: 60000}
+  reverify.ttl_ms: {type: _ms, value: 60000}

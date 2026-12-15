@@ -70,12 +70,14 @@ message AssetCommand {
     SkillLoadoutSet skill_loadout_set = 34;
     SettingsWrite settings_write = 35;
     TutorialSkip tutorial_skip = 36;
+    // 写本角色的快捷栏布局（P2-B16，总指挥 2026-12-15）。
+    HotbarWrite hotbar_write = 37;
   }
 }
 
 // 一个对象的期望版本。
 message ExpectedVersion {
-  // 实例、堆叠、容器或钱包 ID；设置为 "settings"。
+  // 实例、堆叠、容器或钱包 ID；设置为 "settings"，快捷栏布局为 "hotbar"。
   string target_id = 1;
   uint64 version = 2;
 }
@@ -204,6 +206,8 @@ enum AssetViewKind {
   ASSET_VIEW_KIND_SETTINGS = 5;
   // 进行中命令的待处理标记（重连恢复用，FR-NET-002）。
   ASSET_VIEW_KIND_PENDING_MARKS = 6;
+  // 本角色的快捷栏布局（P2-B16，总指挥 2026-12-15）。
+  ASSET_VIEW_KIND_HOTBAR = 7;
 }
 
 // 客户端 → 服务端：进入世界后、重连后、打开背包仓库商店等界面时，请求整份视图。
@@ -249,6 +253,8 @@ message AssetViewSync {
   repeated string pending_cleared = 12;
   // full = true 时本消息整体替换的视图种类（P2-S07b）；full = false 时为空。
   repeated AssetViewKind kinds_included = 13;
+  // 本角色的快捷栏布局（P2-B16）；kinds_included 含 HOTBAR 时整体替换。
+  HotbarView hotbar = 14;
 }
 
 // 一个容器。
@@ -537,4 +543,14 @@ message PendingClaimEntry {
 message SettingsView {
   repeated SettingValue values = 1;
   uint64 version = 2;
+}
+
+// 本角色的快捷栏布局（P2-B16，总指挥 2026-12-15）：按角色存服务端，换设备读到同样的布局。
+// slots 只列有内容的格子，没列出的格子为空。栏数与每栏格数取自配置 ux/hotbar。
+message HotbarView {
+  repeated HotbarSlot slots = 1;
+  // 布局版本：写命令的期望版本（target_id 为 "hotbar"）；从未写过为 0。
+  uint64 version = 2;
+  uint32 bar_count = 3;
+  uint32 slots_per_bar = 4;
 }

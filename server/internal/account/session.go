@@ -21,6 +21,10 @@ type SessionParams struct {
 	SessionTTLMs  int64
 	TicketTTLMs   int64
 	TakeoverTTLMs int64
+	// ReverifyTTLMs is the re-verification token lifetime (reverify.ttl_ms,
+	// P2-B16; placeholder, ISS-310). Required only where deletion is
+	// assembled.
+	ReverifyTTLMs int64
 }
 
 // BindSessionParams reads ACCOUNT-SESSION-V1 from the loaded configuration.
@@ -37,6 +41,7 @@ func BindSessionParams(src bind.Source) (SessionParams, error) {
 	read("session.ttl_ms", &out.SessionTTLMs)
 	read("ticket.ttl_ms", &out.TicketTTLMs)
 	read("takeover.ttl_ms", &out.TakeoverTTLMs)
+	read("reverify.ttl_ms", &out.ReverifyTTLMs)
 	if err != nil {
 		return SessionParams{}, fmt.Errorf("account: %s: %w", SessionParamSet, err)
 	}

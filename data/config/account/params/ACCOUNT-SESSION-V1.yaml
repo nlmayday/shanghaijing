@@ -19,3 +19,5 @@ params:
   session.ttl_ms: {type: _ms, value: 604800000}
   ticket.ttl_ms: {type: _ms, value: 60000}
   takeover.ttl_ms: {type: _ms, value: 120000}
+  # 占位，设计未给值，暂与 takeover 同值，见 ISS-310（P2-B16 再验证令牌）。
+  reverify.ttl_ms: {type: _ms, value: 120000}

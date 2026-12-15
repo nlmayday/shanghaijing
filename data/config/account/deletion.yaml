@@ -1,0 +1,25 @@
+# 删除角色规则（02_requirements/15§3.3；P2-B16）：删除后 7 日回收期；每账号 30 日内最多发起 3 次删除；
+# 永久删除后角色名继续保留 30 日。回收期中的角色仍占原槽位（DEC-2026-159⑦）。
+table: deletion
+sources: [02_requirements/15§3.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-15T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B16
+rows:
+  - id: account_deletion_v1
+    display_name_key: loc.account.deletion.v1
+    recycle_d: 7
+    delete_quota_count: 3
+    delete_quota_window_d: 30
+    name_retention_d: 30
+    # 占位，设计未给（运行参数）：到期永久删除任务每 10 分钟扫一次，每批最多 500 条。
+    purge_sweep_ms: 600000
+    purge_batch_count: 500

@@ -1,0 +1,16 @@
+# 合法样例（P2-B16）：结构示范，取值不是正式数据。
+table: hotbar
+sources: [04_ux/02§5.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-11-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {"id": "hotbar_example", "display_name_key": "loc.ux.hotbar.name", "bars_count": 2, "slots_per_bar_count": 8, "slots_per_bar_is_placeholder": true}

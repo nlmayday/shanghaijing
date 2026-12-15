@@ -1,7 +1,16 @@
-# account/deletion：删除角色规则。06_data/04§5–§11 没有字段清单，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# account/deletion：删除角色规则（P2-B16；02_requirements/15§3.3）。06_data/04 没有本表字段清单，字段名为草案。
+# 回收期 7 日、每账号 30 日内最多发起 3 次删除、永久删除后角色名保留 30 日，都取自 15§3.3。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
-x-sources: [06_data/04§2]
+x-sources: [02_requirements/15§3.3]
+# purge_sweep_ms、purge_batch_count 是到期永久删除任务的扫描间隔与每批条数（运行参数，设计未给，占位）。
+required: [recycle_d, delete_quota_count, delete_quota_window_d, name_retention_d, purge_sweep_ms, purge_batch_count]
+properties:
+  purge_sweep_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  purge_batch_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  recycle_d: {$ref: ../_common/types.schema.yaml#/$defs/d, minimum: 1}
+  delete_quota_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  delete_quota_window_d: {$ref: ../_common/types.schema.yaml#/$defs/d, minimum: 1}
+  name_retention_d: {$ref: ../_common/types.schema.yaml#/$defs/d, minimum: 0}
 unevaluatedProperties: false

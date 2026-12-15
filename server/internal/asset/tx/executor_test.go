@@ -163,6 +163,9 @@ func TestRegistryDeclarations(t *testing.T) {
 		"no events":      {Operation: opMove, Scope: ScopeCharacter, Locks: locks, Run: run},
 		"bad code": {Operation: opMove, Scope: ScopeCharacter, Locks: locks, Run: run, Events: []string{"e"},
 			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_UNSPECIFIED}},
+		// P2-B16: a command without events says so; it cannot also list some.
+		"silent with events": {Operation: opMove, Scope: ScopeCharacter, Locks: locks, Run: run, Events: []string{"e"},
+			NoEvents: true},
 	}
 	for name, h := range bad {
 		if err := r.Register(h); err == nil {
@@ -180,8 +183,13 @@ func TestRegistryDeclarations(t *testing.T) {
 	if err := r.Register(acct); err != nil {
 		t.Fatal(err)
 	}
+	silent := good
+	silent.Operation, silent.Events, silent.NoEvents = pb.AssetOperation_ASSET_OPERATION_HOTBAR_WRITE, nil, true
+	if err := r.Register(silent); err != nil {
+		t.Fatalf("a declared event-less command: %v", err)
+	}
 	ds := r.Declarations()
-	if len(ds) != 2 || ds[0].Operation != opMove || ds[1].Operation != opSettings {
+	if len(ds) != 3 || ds[0].Operation != opMove || ds[1].Operation != opSettings {
 		t.Fatalf("declarations %v", ds)
 	}
 	if ds[0].IdempotencyKey() != "(character_id, request_id)" || ds[1].IdempotencyKey() != "(account_id, request_id, sub_key)" {

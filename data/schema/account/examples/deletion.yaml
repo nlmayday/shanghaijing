@@ -1,8 +1,8 @@
-# 合法样例（P0-D07）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-B16）：结构示范，取值不是正式数据。
 table: deletion
-sources: [06_data/04§2]
+sources: [02_requirements/15§3.3]
 rows:
-  - id: account_deletion_placeholder
+  - id: account_deletion_example
     schema_version: 1
     content_version: 1
     status: draft
@@ -14,3 +14,9 @@ rows:
     server_scope: [all]
     tags: []
     change_id: CHG-EXAMPLE-1
+    recycle_d: 7
+    delete_quota_count: 3
+    delete_quota_window_d: 30
+    name_retention_d: 30
+    purge_sweep_ms: 60000
+    purge_batch_count: 100

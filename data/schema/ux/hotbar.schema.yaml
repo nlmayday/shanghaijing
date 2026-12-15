@@ -1,0 +1,13 @@
+# ux/hotbar：快捷栏布局的尺寸（P2-B16，总指挥 2026-12-15 合同变更）。一行：栏数与每栏格数，服务端校验写入的格子
+# 不越界，并在 HotbarView 里下发。栏数取自 04_ux/02§5.1“底部居中双排技能栏”（DEC-2026-167）；每栏格数设计未给，
+# 用 slots_per_bar_is_placeholder 标出。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [04_ux/02§5.1, 00_governance/03 DEC-2026-167]
+required: [bars_count, slots_per_bar_count, slots_per_bar_is_placeholder]
+properties:
+  bars_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  slots_per_bar_count: {$ref: ../_common/types.schema.yaml#/$defs/count, minimum: 1}
+  slots_per_bar_is_placeholder: {type: boolean}
+unevaluatedProperties: false

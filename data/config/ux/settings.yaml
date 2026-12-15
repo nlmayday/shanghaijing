@@ -1,0 +1,30 @@
+# 账号同步类设置项登记表（P2-B16；02_requirements/15§12.1、§6.4；DEC-2026-159、160、164）。
+# 只登记 scope=ACCOUNT 的项：账号类设置的默认值以这里为准，经设置视图下发（DEC-2026-164）；仅本设备类设置的默认值
+# 留在客户端表现配置，不上传，服务端不登记（写入未登记的键被拒，SETTINGS_KEY_UNKNOWN）。
+# 默认值：auto_attack 默认关是设计给的（04_ux/02 UI-SET-001）；其余是总指挥裁决的占位（ISS-206、ISS-212，
+# DEC-2026-159③、160①，见 ISS-310），default_is_placeholder 标出，设计给值后改 false。
+# 自动拾取的五个键名照协议 AutoPickupSettingKey（asset_views.proto）。
+# 本阶段没有危险预警、敌我关系、风险等级相关的可调项，也没有可访问性项（色觉、字号、高对比在后续阶段）。
+table: settings
+sources: [02_requirements/15§12.1, 02_requirements/15§6.4, 00_governance/03 DEC-2026-164]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-15T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B16
+rows:
+  - {id: click_move, display_name_key: loc.ux.settings.click_move, setting_name: click_move, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: auto_attack, display_name_key: loc.ux.settings.auto_attack, setting_name: auto_attack, scope: ACCOUNT, value_type: BOOL, default: false, default_is_placeholder: false}
+  - {id: confirm_hostile, display_name_key: loc.ux.settings.confirm_hostile, setting_name: confirm_hostile, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: confirm_heavy_red, display_name_key: loc.ux.settings.confirm_heavy_red, setting_name: confirm_heavy_red, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: auto_pickup_enabled, display_name_key: loc.ux.settings.auto_pickup_enabled, setting_name: auto_pickup_enabled, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: auto_pickup_equipment, display_name_key: loc.ux.settings.auto_pickup_equipment, setting_name: auto_pickup_equipment, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: auto_pickup_soul, display_name_key: loc.ux.settings.auto_pickup_soul, setting_name: auto_pickup_soul, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: auto_pickup_material, display_name_key: loc.ux.settings.auto_pickup_material, setting_name: auto_pickup_material, scope: ACCOUNT, value_type: BOOL, default: true, default_is_placeholder: true}
+  - {id: auto_pickup_min_quality, display_name_key: loc.ux.settings.auto_pickup_min_quality, setting_name: auto_pickup_min_quality, scope: ACCOUNT, value_type: QUALITY_ID, default: fan, default_is_placeholder: true}

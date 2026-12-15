@@ -132,8 +132,12 @@ func (p *prepared) bindAccount(words []string, realName account.RealNameChecker)
 	if p.authRate, err = bind.BindAuthRate(p.snap); err != nil {
 		return err
 	}
+	deletion, err := account.BindDeletionRules(p.snap)
+	if err != nil {
+		return err
+	}
 	p.accountCfg = account.Config{Env: p.s.env, Argon2: pw.Argon2, Policy: pw.Policy, RealName: realName, Session: sess,
-		Characters: rules, HashConcurrency: p.s.hashConcurrency, HashWait: hashWait}
+		Characters: rules, HashConcurrency: p.s.hashConcurrency, HashWait: hashWait, Deletion: deletion}
 	return nil
 }
 

@@ -41,7 +41,8 @@ func TestISS150PasswordFormal(t *testing.T) {
 	}
 }
 
-// DEC-2026-108: session, connection-ticket and takeover lifetimes.
+// DEC-2026-108: session, connection-ticket and takeover lifetimes; P2-B16
+// adds the delete re-verification token's lifetime (placeholder, ISS-310).
 func TestDEC108SessionFormal(t *testing.T) {
 	ps, ok := snap(t).ParamSet("ACCOUNT-SESSION-V1")
 	if !ok {
@@ -49,6 +50,7 @@ func TestDEC108SessionFormal(t *testing.T) {
 	}
 	want := map[string]int64{
 		"session.ttl_ms": 7 * 24 * 60 * 60 * 1000, "ticket.ttl_ms": 60 * 1000, "takeover.ttl_ms": 120 * 1000,
+		"reverify.ttl_ms": 120 * 1000,
 	}
 	if len(ps.Params) != len(want) {
 		t.Errorf("%d parameters, want %d", len(ps.Params), len(want))

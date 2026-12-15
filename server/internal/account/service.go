@@ -78,6 +78,9 @@ type Config struct {
 	// InitialAssets are the containers and wallets every new character gets
 	// in its creation transaction (P2-B05, CORE-001); empty creates none.
 	InitialAssets InitialAssets
+	// Deletion are the character deletion rules (P2-B16); checked only
+	// when Deps.Lifecycles is assembled.
+	Deletion DeletionRules
 }
 
 // Deps are the service's collaborators.
@@ -95,6 +98,11 @@ type Deps struct {
 	Log         log.Logger
 	Events      Events
 	Random      io.Reader // crypto/rand.Reader when nil
+	// Lifecycles and Reverify serve character deletion and restore
+	// (P2-B16); assembled together, or neither (the deletion paths then
+	// answer UNAVAILABLE).
+	Lifecycles Lifecycles
+	Reverify   ReverifyStore
 }
 
 // Service implements registration, login, sessions and characters.
@@ -133,6 +141,17 @@ func NewService(cfg Config, d Deps) (*Service, error) {
 	if d.Accounts == nil || d.Characters == nil || d.Limiter == nil || d.Sessions == nil || d.Leases == nil ||
 		d.Connections == nil || d.IDs == nil || d.Clock == nil || d.Log == nil {
 		return nil, errors.New("account: missing dependency")
+	}
+	if (d.Lifecycles == nil) != (d.Reverify == nil) {
+		return nil, errors.New("account: Lifecycles and Reverify are assembled together")
+	}
+	if d.Lifecycles != nil {
+		if err := cfg.Deletion.Validate(); err != nil {
+			return nil, err
+		}
+		if cfg.Session.ReverifyTTLMs <= 0 {
+			return nil, errors.New("account: no re-verification token lifetime")
+		}
 	}
 	if d.Events == nil {
 		d.Events = NopEvents{}

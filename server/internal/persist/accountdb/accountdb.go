@@ -24,7 +24,7 @@ const (
 	pgUniqueViolation     = "23505"
 	conCredentialIdent    = "account_credentials_method_identifier_key"
 	conCharacterRequest   = "characters_account_id_create_request_id_key"
-	conCharacterSlot      = "characters_active_slot_uq"
+	conCharacterSlot      = "characters_held_slot_uq" // 00039: ACTIVE and PENDING_DELETE hold the slot
 	conCharacterNamesPkey = "character_names_pkey"
 )
 
@@ -234,7 +234,7 @@ func insertInitialAssets(ctx context.Context, tx pgx.Tx, c account.Character) er
 
 const characterCols = `c.character_id, c.account_id, c.slot, c.class_id, c.display_name, c.appearance,
 	c.lifecycle, c.create_request_id, c.last_login_at, coalesce(w.map_id, ''), coalesce(p.realm_node, 0),
-	c.created_at, c.updated_at
+	c.delete_requested_at, c.purge_at, c.created_at, c.updated_at
 	FROM characters c LEFT JOIN character_world_state w ON w.character_id = c.character_id
 	LEFT JOIN character_progress p ON p.character_id = c.character_id`
 
@@ -243,7 +243,8 @@ func scanCharacter(row pgx.Row) (account.Character, error) {
 	var slot, node int16
 	var look []byte
 	if err := row.Scan(&c.ID, &c.AccountID, &slot, &c.ClassID, &c.DisplayName, &look, &c.Lifecycle,
-		&c.CreateRequestID, &c.LastLoginAt, &c.LastMapID, &node, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		&c.CreateRequestID, &c.LastLoginAt, &c.LastMapID, &node, &c.DeleteRequestedAt, &c.PurgeAt, &c.CreatedAt,
+		&c.UpdatedAt); err != nil {
 		return c, err
 	}
 	c.Slot, c.RealmNode = int(slot), int(node)
@@ -274,10 +275,11 @@ func (s *Store) CharacterByRequest(ctx context.Context, accountID int64, request
 	return s.oneCharacter(ctx, "c.account_id = $1 AND c.create_request_id = $2", accountID, requestID)
 }
 
-// CharactersByAccount lists ACTIVE characters by slot.
+// CharactersByAccount lists the characters that hold a slot (ACTIVE and
+// PENDING_DELETE, DEC-2026-159⑦) by slot.
 func (s *Store) CharactersByAccount(ctx context.Context, accountID int64) ([]account.Character, error) {
 	rows, err := s.pool.Query(ctx, "SELECT "+characterCols+
-		" WHERE c.account_id = $1 AND c.lifecycle = 'ACTIVE' ORDER BY c.slot", accountID)
+		" WHERE c.account_id = $1 AND c.lifecycle IN ('ACTIVE', 'PENDING_DELETE') ORDER BY c.slot", accountID)
 	if err != nil {
 		return nil, fmt.Errorf("accountdb: list characters: %w", err)
 	}

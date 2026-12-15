@@ -1,0 +1,17 @@
+# 快捷栏布局尺寸（P2-B16，总指挥 2026-12-15 合同变更）。栏数 2 取自 04_ux/02§5.1“底部居中双排技能栏”
+# （DEC-2026-167）；每栏 10 格是占位：设计未给值，按前端现有的 2×10 布局（第一排 1–0，第二排 Q–P）填，待设计确认，见 ISS-310。
+table: hotbar
+sources: [04_ux/02§5.1, 00_governance/03 DEC-2026-167]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-15T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B16
+rows:
+  - {id: hotbar_v1, display_name_key: loc.ux.hotbar.v1, bars_count: 2, slots_per_bar_count: 10, slots_per_bar_is_placeholder: true}

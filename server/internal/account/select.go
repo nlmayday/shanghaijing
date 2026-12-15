@@ -95,6 +95,10 @@ func (s *Service) ListCharacters(ctx context.Context, p Principal) (Roster, erro
 // account, so its login already went through the takeover.
 func (s *Service) SelectCharacter(ctx context.Context, p Principal, characterID int64) (IssuedTicket, error) {
 	c, err := s.d.Characters.CharacterByID(ctx, characterID)
+	if err == nil && c.AccountID == p.AccountID && c.Lifecycle == LifecyclePendingDelete {
+		// P2-B16: the recycling card is listed but cannot log in (15 §3.3).
+		return IssuedTicket{}, failf(pb.ErrorCode_ERROR_CODE_CHARACTER_PENDING_DELETE, "character_id", "in its recycle period")
+	}
 	if err == nil && (c.AccountID != p.AccountID || c.Lifecycle != LifecycleActive) {
 		err = ErrNotFound
 	}

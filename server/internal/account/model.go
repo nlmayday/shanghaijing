@@ -78,7 +78,11 @@ type Character struct {
 	Lifecycle       string
 	CreateRequestID string
 	LastLoginAt     *time.Time
-	LastMapID       string // from character_world_state; empty = never entered
+	// DeleteRequestedAt and PurgeAt are set while the character is in its
+	// recycle period (PENDING_DELETE, P2-B16).
+	DeleteRequestedAt *time.Time
+	PurgeAt           *time.Time
+	LastMapID         string // from character_world_state; empty = never entered
 	// RealmNode is character_progress.realm_node (P2-B09b, ISS-308); 0 when
 	// the character has no progress row yet (it is at the first node).
 	RealmNode int
@@ -121,6 +125,9 @@ type Accounts interface {
 	AccountByID(ctx context.Context, id int64) (Account, error)
 	// CredentialByIdentifier returns a non-revoked credential.
 	CredentialByIdentifier(ctx context.Context, method, identifier string) (Credential, error)
+	// CredentialByAccount returns the account's non-revoked credential of
+	// one method (re-verification, P2-B16).
+	CredentialByAccount(ctx context.Context, accountID int64, method string) (Credential, error)
 	// BumpSessionVersion sets session_version = expected+1 when it still
 	// equals expected; ErrStaleSessionVersion otherwise.
 	BumpSessionVersion(ctx context.Context, accountID, expected int64, now time.Time) (int64, error)
@@ -139,7 +146,8 @@ type Characters interface {
 	CreateCharacter(ctx context.Context, c Character, nameNorm string) error
 	CharacterByID(ctx context.Context, id int64) (Character, error)
 	CharacterByRequest(ctx context.Context, accountID int64, requestID string) (Character, error)
-	// CharactersByAccount lists ACTIVE characters by slot.
+	// CharactersByAccount lists the characters that hold a slot (ACTIVE and
+	// PENDING_DELETE, DEC-2026-159⑦) by slot.
 	CharactersByAccount(ctx context.Context, accountID int64) ([]Character, error)
 	NameTaken(ctx context.Context, nameNorm string) (bool, error)
 }

@@ -183,7 +183,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,
 		Sessions: rs, Leases: rs, Connections: account.ConnectionEnderFunc(dl.endOlderSessions), IDs: ids,
-		Clock: a.clk, Log: a.log, Events: accountEvents{out: a.sink, clk: a.clk, log: a.log}}); err != nil {
+		Clock: a.clk, Log: a.log, Events: accountEvents{out: a.sink, clk: a.clk, log: a.log},
+		// Character deletion and restore (P2-B16).
+		Lifecycles: db, Reverify: rs}); err != nil {
 		return err
 	}
 	a.tracked = newTrackedSessions(a.world)

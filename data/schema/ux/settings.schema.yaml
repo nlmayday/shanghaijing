@@ -28,6 +28,11 @@ properties:
     uniqueItems: true
     items: {type: string, pattern: "^[a-z][a-z0-9_]*$"}
   default_is_placeholder: {type: boolean}
+  # P2-B16：危险预警、敌我关系、风险等级、撤离状态相关的项（15§12.1“不能完全关闭”）标 never_off，服务端拒绝把它写成
+  # “关”（BOOL 的 false、INT 的 0、ENUM 的 off）；CFG-X-SETTINGS 核对默认值与值域不含“关”。
+  never_off: {type: boolean}
+  # P2-B16：可访问性相关的项（色觉方案、字号、高对比等，15§12.1），提交时发 accessibility.setting.changed（06_data/03§9）。
+  accessibility: {type: boolean}
 allOf:
   - if: {properties: {value_type: {const: BOOL}}, required: [value_type]}
     then:

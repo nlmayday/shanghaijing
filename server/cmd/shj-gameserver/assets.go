@@ -17,7 +17,6 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
-	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
@@ -93,6 +92,10 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err != nil {
 		return nil, err
 	}
+	prefDeps, err := registerPrefs(k.registry, p)
+	if err != nil {
+		return nil, err
+	}
 	if k.exec, err = tx.NewExecutor(tx.Deps{Store: k.store, Registry: k.registry, Clock: clk, IDs: ids,
 		ConfigHash: func() string { return hash }, Events: events, Log: sl, Config: p.assetTx.Config}); err != nil {
 		return nil, err
@@ -114,7 +117,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	}
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
-		Views: assetview.New(pool), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate}); err != nil {
+		Views: assetViews(pool, prefDeps), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}

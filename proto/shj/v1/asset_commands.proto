@@ -250,6 +250,14 @@ message SettingsWrite {
   repeated string reset_keys = 2;
 }
 
+// 写本角色的快捷栏布局（P2-B16，总指挥 2026-12-15）：整份替换，slots 只列有内容的格子，没列出的格子清空。
+// 期望版本写在 AssetCommand.expected_versions（target_id 为 "hotbar"，从未写过为 0）；不符回 ASSET_STALE_VERSION。
+// 格子越界、同一格出现两次回 SETTINGS_HOTBAR_SLOT_INVALID；技能 ID 或物品模板 ID 不在配置里、技能不属于本门派回
+// SETTINGS_HOTBAR_ENTRY_INVALID。
+message HotbarWrite {
+  repeated HotbarSlot slots = 1;
+}
+
 // 一键跳过教学（14 §7.2）：服务端发放与正常完成相同的绑定基础装备，结果的 grants 列出到手清单
 // （与 TutorialSkipOffer.grants 一致，ISS-192）。
 message TutorialSkip {

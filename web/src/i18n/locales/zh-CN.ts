@@ -398,6 +398,8 @@ export const zhCN = {
   "loc.err.realm_manual_locked": "这部功法还没有解锁，不能切换。",
   "loc.err.settings_key_unknown": "这项设置不能同步，设置没有改变。",
   "loc.err.settings_value_invalid": "设置值不正确，设置没有改变。",
+  "loc.err.settings_hotbar_slot_invalid": "快捷栏格子不存在或重复，布局没有改变。",
+  "loc.err.settings_hotbar_entry_invalid": "快捷栏里有不存在的技能或物品，或技能不属于本门派，布局没有改变。",
   "loc.err.test_account": "测试账号不能进行这项操作。物品和灵石没有变化。",
   "loc.err.test_asset": "带测试标记的物品不能出售、交易或合成。物品和灵石没有变化。",
   "loc.err.unknown": "操作未完成：出现了当前版本无法识别的错误。结果以服务器记录为准，请更新客户端后再试。",
