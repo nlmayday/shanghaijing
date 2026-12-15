@@ -117,8 +117,18 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     else dirty = false;
   };
 
-  /** 方向不变时定期重发（服务端的预算与偏差检查不依赖逐 tick 上报）。 */
-  const reportDue = (nowMs: number): boolean => mode.kind === "direction" && !dirty && nowMs - lastSendAt >= config.reportIntervalMs;
+  /**
+   * 移动中定期重发：方向不变时重发方向，点地走时重发路径（2026-12-15 走路卡顿：只在点地那一刻上报，
+   * 走超过约 1.1 秒下一条上报就超出服务端位移预算被拒、拉回）。移动中固定频率上报是与后端约定的协议。
+   */
+  const reportDue = (nowMs: number): boolean => mode.kind !== "idle" && !dirty && nowMs - lastSendAt >= config.reportIntervalMs;
+
+  /** 重发当前路径段：只带这段里还没走到的点，终点与提交时一致（服务端按终点不变判为普通上报，不当转向）。 */
+  const resendPath = (m: Extract<Mode, { kind: "path" }>, nowMs: number): void => {
+    const reported = mm(pos);
+    const waypoints = m.waypoints.slice(0, Math.max(1, m.segLeft));
+    emit((s) => ({ kind: "path", seq: s, waypoints, reported }), nowMs);
+  };
 
   const moveTo = (to: Pos): void => {
     if (to.x !== pos.x || to.y !== pos.y) facing = angleMdegOf(to.x - pos.x, to.y - pos.y);
@@ -239,6 +249,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       }
       if (mode.kind === "path") {
         followPath(mode, (speed * Math.min(dtMs, config.maxStepMs)) / UM_PER_MM, nowMs);
+        if (mode.kind === "path" && reportDue(nowMs)) resendPath(mode, nowMs);
         return;
       }
       walkDirection(mode.angleMdeg, dtMs);

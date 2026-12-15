@@ -327,7 +327,18 @@ describe("路径分段提交（DEC-2026-129 补充）", () => {
     return { p, sent, run, now: () => now };
   }
 
-  const pathLens = (sent: readonly OutgoingMove[]): number[] => sent.flatMap((m) => (m.kind === "path" ? [m.waypoints.length] : []));
+  /** 新提交的段（终点变了）；移动中定期重发同一段（终点不变）不算新段（2026-12-15 点地重发）。 */
+  const segments = (sent: readonly OutgoingMove[]): Extract<OutgoingMove, { kind: "path" }>[] => {
+    const out: Extract<OutgoingMove, { kind: "path" }>[] = [];
+    for (const m of sent) {
+      if (m.kind !== "path") continue;
+      const prev = out[out.length - 1];
+      const end = (x: typeof m): string => JSON.stringify(x.waypoints[x.waypoints.length - 1]);
+      if (prev === undefined || end(prev) !== end(m)) out.push(m);
+    }
+    return out;
+  };
+  const pathLens = (sent: readonly OutgoingMove[]): number[] => segments(sent).map((m) => m.waypoints.length);
 
   it("超过上限时先发前 N 点，每段不超过 N", () => {
     const { p, sent, run } = segmented(2);
@@ -350,7 +361,7 @@ describe("路径分段提交（DEC-2026-129 补充）", () => {
     const { p, sent, run } = segmented(2);
     p.apply({ kind: "path", waypoints: route }, 0);
     run(3000);
-    const second = sent.filter((m) => m.kind === "path")[1];
+    const second = segments(sent)[1];
     expect(second?.kind === "path" && second.waypoints[0]).toEqual({ xMm: 6000, yMm: 7000 });
   });
 

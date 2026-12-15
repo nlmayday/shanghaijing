@@ -111,4 +111,22 @@ describe("移动意图发包频率（不超过网关 MOVE 限流）", () => {
     }
     expect(maxInAnyWindow(sent.map((s) => s.at))).toBeLessThanOrEqual(MAX_PER_SECOND);
   });
+
+  it("点地走（只点一次）：移动中每 reportIntervalMs 重发一次路径上报，终点不变，上报位置往前走（2026-12-15 走路卡顿：服务端位移预算 1.1 秒封顶）", () => {
+    const { p, sent, frame, now } = rig();
+    p.setSpeed(1500);
+    const goal = { xMm: 4000, yMm: 10000 };
+    p.apply({ kind: "path", waypoints: [goal] }, now());
+    for (let t = 0; t < 1800; t += FRAME_MS) frame();
+    const paths = sent.filter((s) => s.m.kind === "path");
+    expect(paths.length).toBeGreaterThanOrEqual(8);
+    const gaps = paths.slice(1).map((s, i) => s.at - (paths[i]?.at ?? 0));
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(cfg.reportIntervalMs + FRAME_MS);
+    for (const s of paths) {
+      if (s.m.kind !== "path") continue;
+      expect(s.m.waypoints[s.m.waypoints.length - 1]).toEqual(goal);
+    }
+    const ys = paths.map((s) => (s.m.kind === "path" ? s.m.reported.yMm : 0));
+    expect(ys[ys.length - 1]).toBeGreaterThan(ys[0] ?? 0);
+  });
 });
