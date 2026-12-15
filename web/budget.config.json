@@ -30,6 +30,12 @@
       "limitGzipBytes": 40960
     },
     {
+      "id": "account-lifecycle",
+      "match": ["src/protocol/lifecycle-json.ts", "src/state/account/lifecycle-actions.ts", "src/state/account/lifecycle-calls.ts"],
+      "limitGzipBytes": 8192,
+      "note": "P2-C11：角色删除与恢复的字段表与仓库操作，只在选角屏按需加载，不进登录会话分包；8 KB 为工程初值（实测见提交说明）"
+    },
+    {
       "id": "session",
       "match": [
         "src/app/account/services.ts"

@@ -372,7 +372,8 @@ describe("角色删除与恢复（P2-B16 客户端）", () => {
     const { calls } = await setup({ characters: [character({ id: "c1", name: "甲" })], pending: { c1: 5 + DAY_MS } });
     await screen.findByTestId("role-recycle-c1");
     await press(screen.getByRole("button", { name: trd("loc.ui.role_del.restore") }));
-    expect(calls.restores).toEqual(["c1"]);
+    // 删除与恢复按需加载（不进登录会话分包），请求在加载完后才发。
+    await waitFor(() => expect(calls.restores).toEqual(["c1"]));
     await waitFor(() => expect(screen.queryByTestId("role-recycle-c1")).toBeNull());
     expect(screen.getByRole("button", { name: t("loc.ui.role.enter") }).getAttribute("aria-disabled")).not.toBe("true");
   });

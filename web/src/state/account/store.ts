@@ -1,4 +1,8 @@
 import type { CharacterDeleteView, CharacterLifecycle, CharacterSummary, SelectCharacterResponse } from "../../gen/shj/v1/account_pb";
+import type { LifecycleCtx } from "./lifecycle-actions";
+
+/** 删除与恢复按需加载（只在选角屏用到）。 */
+const lifecycleActions = () => import("./lifecycle-actions");
 import { LoginOutcome } from "../../protocol/enums";
 import type { AccountClient, CreateCharacterInput } from "./client";
 import { makeAccountError, settlingTimeoutError, type AccountError } from "./errors";
@@ -223,9 +227,7 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     return done(action);
   };
 
-  const setLifecycle = (l: CharacterLifecycle | undefined): void => {
-    if (l !== undefined) commit({ lifecycles: { ...state.lifecycles, [l.characterId]: l } });
-  };
+  const ctx: LifecycleCtx = { client: deps.client, state: () => state, commit, fail, needSession, applyResult };
 
   const sleep = deps.sleep ?? defaultSleep;
 
@@ -367,36 +369,10 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
       }),
     loadDeleteView(characterId) {
       let view: CharacterDeleteView | null = null;
-      return run("delete-view", async () => {
-        if (!needSession("delete-view")) return false;
-        return applyResult("delete-view", await deps.client.getDeleteView(characterId), (v) => {
-          view = v.view ?? null;
-        });
-      }).then((okay) => (okay ? view : null));
+      return run("delete-view", () => lifecycleActions().then((m) => m.deleteViewTask(ctx, characterId, (v) => (view = v)))).then((okay) => (okay ? view : null));
     },
-    deleteCharacter: (input, requestId) =>
-      run("delete", async () => {
-        if (!needSession("delete")) return false;
-        const verified = await deps.client.reverifyIdentity(input.password, input.characterId);
-        if (!verified.ok) return fail("delete", verified.error);
-        const r = await deps.client.deleteCharacter(
-          { characterId: input.characterId, confirmName: input.confirmName, reverifyToken: verified.value.reverifyToken },
-          requestId,
-        );
-        return applyResult("delete", r, (v) => setLifecycle(v.lifecycle));
-      }),
-    restoreCharacter: (characterId, requestId) =>
-      run("restore", async () => {
-        if (!needSession("restore")) return false;
-        return applyResult("restore", await deps.client.restoreCharacter(characterId, requestId), (v) => {
-          setLifecycle(v.lifecycle);
-          const roster = state.roster;
-          if (roster.status === "ready" && v.character) {
-            const back = v.character;
-            commit({ roster: { ...roster, characters: roster.characters.map((c) => (c.characterId === back.characterId ? back : c)) } });
-          }
-        });
-      }),
+    deleteCharacter: (input, requestId) => run("delete", () => lifecycleActions().then((m) => m.deleteTask(ctx, input, requestId))),
+    restoreCharacter: (characterId, requestId) => run("restore", () => lifecycleActions().then((m) => m.restoreTask(ctx, characterId, requestId))),
     takeTicket() {
       const t = state.pendingTicket;
       if (t) commit({ pendingTicket: null });

@@ -32,21 +32,11 @@ import {
   SelectCharacterResponseSpec,
 } from "../../protocol/account-json";
 import { ErrorCode } from "../../protocol/enums";
-import {
-  DeleteCharacterRequestSpec,
-  DeleteCharacterResponseSpec,
-  GetCharacterDeleteViewRequestSpec,
-  GetCharacterDeleteViewResponseSpec,
-  ListCharacterLifecyclesRequestSpec,
-  ListCharacterLifecyclesResponseSpec,
-  RestoreCharacterRequestSpec,
-  RestoreCharacterResponseSpec,
-  ReverifyIdentityRequestSpec,
-  ReverifyIdentityResponseSpec,
-  ReverifyPurpose,
-} from "../../protocol/lifecycle-json";
+// 删除与恢复只在选角屏用到，按需加载，不进登录会话分包（包体积预算，AGENTS.md §6）。
+const lifecycle = () => import("./lifecycle-calls");
 import { createMessage, decodeMessage, encodeMessage, type MessageInit, type MessageSpec } from "../../protocol/json-codec";
 import { makeAccountError, type AccountError } from "./errors";
+import type { LifecycleMethods } from "./lifecycle-calls";
 
 export type Result<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: AccountError };
 
@@ -141,6 +131,8 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
     }
   }
 
+  const lc = <T,>(requestId: string, f: (m: LifecycleMethods) => Promise<T>): Promise<T> =>
+    lifecycle().then((m) => f(m.lifecycleCalls(call, deps, requestId)));
   return {
     register: (accountName, password) =>
       call("Register", RegisterRequestSpec, RegisterResponseSpec, {
@@ -170,30 +162,11 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
       call("SelectCharacter", SelectCharacterRequestSpec, SelectCharacterResponseSpec, { characterId }, true),
     confirmTakeover: (takeoverToken, confirm) =>
       call("ConfirmTakeover", ConfirmTakeoverRequestSpec, ConfirmTakeoverResponseSpec, { takeoverToken, confirm }, false),
-    listCharacterLifecycles: () =>
-      call("ListCharacterLifecycles", ListCharacterLifecyclesRequestSpec, ListCharacterLifecyclesResponseSpec, {}, true),
-    getDeleteView: (characterId) =>
-      call("GetCharacterDeleteView", GetCharacterDeleteViewRequestSpec, GetCharacterDeleteViewResponseSpec, { characterId }, true),
-    reverifyIdentity: (password, characterId) =>
-      call("ReverifyIdentity", ReverifyIdentityRequestSpec, ReverifyIdentityResponseSpec, {
-        requestId: deps.requestIds(),
-        password,
-        purpose: ReverifyPurpose.DELETE_CHARACTER,
-        characterId,
-        deviceId: deps.deviceId(),
-      }, true),
-    deleteCharacter: (input, requestId) =>
-      call("DeleteCharacter", DeleteCharacterRequestSpec, DeleteCharacterResponseSpec, {
-        requestId: requestId ?? deps.requestIds(),
-        characterId: input.characterId,
-        confirmName: input.confirmName,
-        reverifyToken: input.reverifyToken,
-      }, true),
-    restoreCharacter: (characterId, requestId) =>
-      call("RestoreCharacter", RestoreCharacterRequestSpec, RestoreCharacterResponseSpec, {
-        requestId: requestId ?? deps.requestIds(),
-        characterId,
-      }, true),
+    listCharacterLifecycles: () => lc("", (m) => m.listCharacterLifecycles()),
+    getDeleteView: (characterId) => lc("", (m) => m.getDeleteView(characterId)),
+    reverifyIdentity: (password, characterId) => lc(deps.requestIds(), (m) => m.reverifyIdentity(password, characterId)),
+    deleteCharacter: (input, requestId) => lc(requestId ?? deps.requestIds(), (m) => m.deleteCharacter(input)),
+    restoreCharacter: (characterId, requestId) => lc(requestId ?? deps.requestIds(), (m) => m.restoreCharacter(characterId)),
   };
 }
 
