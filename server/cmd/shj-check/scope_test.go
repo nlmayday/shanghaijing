@@ -78,14 +78,15 @@ func TestScopeDataAndProtoWiden(t *testing.T) {
 	}
 }
 
-// AGENTS.md §3 step 5 (DEC-2026-171): a change touching proto/, platform,
-// rules, go.mod, Makefile or the web budget runs the full check, whether it
-// is the branch's own change or arrived with a rebase.
+// AGENTS.md §3 step 5 (DEC-2026-171, 总指挥 2026-12-15 细化): the branch's own
+// change touching proto/, platform, rules, go.mod, Makefile or the web budget
+// runs the full check. Commits that only arrived with a rebase do not: their
+// authors checked them and make check-main covers main.
 func TestScopeFullFromTriggers(t *testing.T) {
 	for _, f := range []string{"proto/shj/v1/a.proto", "server/internal/platform/clock/c.go", "server/internal/rules/attr/a.go",
 		"server/go.mod", "Makefile", "web/budget.config.json"} {
-		if r := scopeOf("", f); !r.Full {
-			t.Errorf("incoming %s should require the full check", f)
+		if r := scopeOf("", f); r.Full {
+			t.Errorf("incoming-only %s must not require the full check: %+v", f, r)
 		}
 		if r := scopeOf(f, ""); !r.Full {
 			t.Errorf("own change to %s should require the full check", f)
@@ -120,5 +121,16 @@ func TestScopePrintsAssignments(t *testing.T) {
 	want := "GO_ALL=0\nGO_PKGS=./a ./b\nGO_NORACE=\nWEB=1\nFULL=0\nDATA_CHECK=0\n"
 	if out.String() != want {
 		t.Fatalf("printScope = %q, want %q", out.String(), want)
+	}
+}
+
+// 总指挥 2026-12-15: a web-only branch rebased over commits that changed proto
+// and Go runs the whole front-end check (ts, size; check-quick regenerates
+// stale generated code first) but no Go: the incoming Go packages are not the
+// branch's own change.
+func TestScopeWebOnlyBranchOverIncomingProto(t *testing.T) {
+	r := scopeOf("web/src/a.ts", "proto/shj/v1/a.proto server/internal/world/a.go server/internal/rules/attr/a.go")
+	if r.Full || r.GoAll || len(r.GoPkgs) != 0 || !r.Web {
+		t.Errorf("web-only branch over incoming proto/Go: %+v, want web only", r)
 	}
 }

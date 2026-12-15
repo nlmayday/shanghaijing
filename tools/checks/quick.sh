@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # P1-D22：make check-quick 的实现。
 #   改动文件 = 相对起点（默认 origin/main 与 HEAD 的合并基）的已提交改动 + 工作区未提交改动 + 未跟踪文件
-#   起点 SINCE：变基后填变基前的 origin/main 提交，范围就是自己的改动加新进来的改动
-#   范围由 shj-check scope 计算（Go 包及依赖它们的包；前端要不要跑；新进来的提交是否要求完整检查）
+#   起点 SINCE：变基后填变基前的 origin/main 提交，用来列出新进来的提交改了哪些文件（只报告）
+#   范围只按本分支自己的改动（相对合并基）由 shj-check scope 计算：Go 包及依赖它们的包、前端要不要跑、
+#   是否改跑完整检查。新进来的提交不加检查量：作者已检查过，main 由 make check-main 兜底（总指挥 2026-12-15）。
+#   本分支只改 web、新进来的提交动了 proto 时，前端照常全量跑 ts、size（gen-ensure 先重新生成过期的代码），不跑 Go。
 # 总跑的秒级检查：gofmt、导入方向、禁用调用、公开仓库检查。
 # data/ 下有改动时另跑 data-check（check-data 步骤，DEC-2026-153③）。
 set -euo pipefail
@@ -27,7 +29,7 @@ mkdir -p "${log_dir}"
 rm -f "${log_dir}"/*.log "${log_dir}/summary.tsv" "${log_dir}/changed.txt" "${log_dir}/incoming.txt"
 
 {
-	git diff --name-only --no-renames "${since}"
+	git diff --name-only --no-renames "${merge_base}"
 	git ls-files --others --exclude-standard
 } | sort -u >"${log_dir}/changed.txt"
 : >"${log_dir}/incoming.txt"
@@ -48,16 +50,17 @@ FULL="$(sed -n 's/^FULL=//p' <<<"${scope}")"
 DATA_CHECK="$(sed -n 's/^DATA_CHECK=//p' <<<"${scope}")"
 
 if [ "${FULL}" = 1 ]; then
-	echo "check-quick: 改动或新进来的提交动了 proto/、platform、rules、go.mod、Makefile 或 budget 配置，改跑完整 make check"
+	echo "check-quick: 本分支的改动动了 proto/、platform、rules、go.mod、Makefile 或 budget 配置，改跑完整 make check"
 	exec make check
 fi
 
 n_changed="$(wc -l <"${log_dir}/changed.txt" | tr -d ' ')"
+n_incoming="$(wc -l <"${log_dir}/incoming.txt" | tr -d ' ')"
 n_pkgs="$(wc -w <<<"${GO_PKGS}" | tr -d ' ')"
 if [ "${GO_ALL}" = 1 ]; then go_desc="全部包"; else go_desc="${n_pkgs} 个包"; fi
 if [ "${WEB}" = 1 ]; then web_desc="跑"; else web_desc="跳过"; fi
 if [ "${DATA_CHECK}" = 1 ]; then data_desc="跑"; else data_desc="跳过"; fi
-echo "check-quick: 起点 ${since:0:10}，${n_changed} 个改动文件；Go ${go_desc}，前端${web_desc}，data-check ${data_desc}"
+echo "check-quick: 合并基 ${merge_base:0:10}，本分支 ${n_changed} 个改动文件（新进来的提交改了 ${n_incoming} 个文件，不加检查）；Go ${go_desc}，前端${web_desc}，data-check ${data_desc}"
 
 targets=(check-quick-fast)
 if [ "${GO_ALL}" = 1 ] || [ -n "${GO_PKGS}" ]; then targets+=(check-quick-go); fi

@@ -25,7 +25,7 @@ type scopeResult struct {
 	GoPkgs []string // "./dir" of the changed packages and everything that depends on them
 	GoAll  bool     // the change reaches every Go package (go.mod, proto, data, Makefile)
 	Web    bool     // the front end has to be checked
-	Full   bool     // incoming commits touched shared code: run the full make check
+	Full   bool     // the branch's own change touched shared code: run the full make check
 	NoRace []string // the GoPkgs that also run without -race
 	// DataCheck: the change set touches data/ (config, schema, maps), so
 	// make data-check runs (DEC-2026-153).
@@ -45,8 +45,10 @@ var webPaths = []string{"web/", "ops/", "e2e/", "proto/", "tools/assetpack/", "t
 // dataCheckPaths are changes that make check-quick run data-check.
 var dataCheckPaths = []string{"data/"}
 
-// fullTriggerPaths: when the branch's own change or an incoming commit touches
-// one of these, check-quick runs the full check (AGENTS.md section 3, step 5).
+// fullTriggerPaths: when the branch's own change touches one of these,
+// check-quick runs the full check (AGENTS.md section 3, step 5). Commits that
+// only arrived with a rebase never trigger it (总指挥 2026-12-15): their authors
+// checked them, and make check-main covers main.
 var fullTriggerPaths = []string{"proto/", "server/internal/platform/", "server/internal/rules/",
 	"server/go.mod", "Makefile", "web/budget.config.json"}
 
@@ -83,14 +85,14 @@ func owner(file string, dirs map[string]bool) (string, bool) {
 	}
 }
 
-// computeScope maps changed files (repository-relative) to the checks to run.
-// incoming are the files changed by commits that arrived with a rebase; they
-// only decide Full (together with changed).
+// computeScope maps the branch's own changed files (repository-relative) to the
+// checks to run. incoming are the files changed by commits that arrived with a
+// rebase; they are reported but add no work (总指挥 2026-12-15).
 func computeScope(changed, incoming []string, pkgs []pkgInfo, noRace []string) scopeResult {
 	r := scopeResult{
 		GoAll: anyPath(changed, goAllPaths),
 		Web:   anyPath(changed, webPaths),
-		Full:  anyPath(changed, fullTriggerPaths) || anyPath(incoming, fullTriggerPaths),
+		Full:  anyPath(changed, fullTriggerPaths),
 
 		DataCheck: anyPath(changed, dataCheckPaths),
 	}
@@ -207,7 +209,7 @@ func runScope(args []string, out io.Writer) int {
 	fs.SetOutput(out)
 	repo := fs.String("repo", "..", "repository root")
 	files := fs.String("files", "-", "changed files, one per line; - for stdin")
-	incoming := fs.String("incoming", "", "files changed by commits that came in with a rebase (decides FULL)")
+	incoming := fs.String("incoming", "", "files changed by commits that came in with a rebase (reported only; adds no work)")
 	noRace := fs.String("norace", "", "comma-separated package dirs (relative to server/) that also run without -race")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
