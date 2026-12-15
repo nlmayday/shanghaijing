@@ -293,14 +293,14 @@
     - [x] `rules/realm.Settle` 报告 `Capped`；`domain/realm.Credit` 记实际到账与应得量；`lootdb.AddCultivation`（不推进节点、不封顶）应得量 = 到账量
     - [x] 突破处理器发扣减的修为变化事件；`events.yaml` 的 source 枚举加 `BREAKTHROUGH`（待设计复核，ISS-282）
   - 不做：突破事务内调用 `IsTestAccount` 的处理（后续任务，P2 压测前）
-  - 合入说明（2026-12-15）：
+  - 合入说明（2026-12-15，3b2bb9f5）：
     - 迁移 00042：`cultivation_entries` 加 `offered_amount bigint NOT NULL` 与约束 `cultivation_entries_offered`（入账 `offered_amount > 0` 且 `>= amount`；扣减分录 `offered_amount = amount`，这样全表 `sum(offered_amount − amount)` 就是封顶浪费）。去掉 `amount <> 0`，`cultivation_entries_spend` 同步放开入账为 0（只有整笔被截掉的入账是 0）。不新增分录类型。已有行回填 `offered_amount = amount`（临时停用只追加触发器、只写新列），历史封顶行的 `amount` 不改写。原草案 00042–00045 顺延为 00043–00046（`persist/README.md` 顺延记录）。
     - 公式侧只加了“截掉多少”（`rules/realm.Settled.Capped`），封顶规则本身不变；`domain/realm.Credit` 的 `Posted.Amount` 改为实际到账，新增 `Posted.Offered`；击杀入账经 `cmd/shj-gameserver` 的 `realmCultivator` 回给 `asset/loot` 的也是实际到账量。
     - 突破扣减的事件：`amount` = −边界需求、`base_amount` 0、`budget_id` 空、前后节点与节点内修为，带账号与测试标记（测试标记沿用 B09b 的 `IsTestAccount`）。
     - 门槛重结算（总指挥 2026-12-15 a)）：`Reader` 读进度时和突破命令结算当前进度时，若落在边界或最后节点被截，同一事务写一条 `ADJUST`/`THRESHOLD_RESETTLE` 负数分录（`leg = char:<id>:resettle`，业务号为重结算键或突破请求号）；00042 一并放开来源分类与 `cultivation_entries_spend`。`ReaderDeps` 新增必填 `IDs`、`ConfigHash`（分录要用），`cmd/shj-gameserver` 已接。截断分录不发埋点（`progress.cultivation.changed` 的 source 没有对应值，需要时随 ISS-282 定）。
     - 历史行（b)）：加列 `legacy`，00042 前的行回填为 true、`amount` 不改；对账入口 `domain/realm.Rules.Reconcile` 遇到有 legacy 行的角色不判。正式环境不会有这批数据。
     - 旧测试改动（只为新列和新依赖，断言不变、不放宽）：`persist` 的 `TestCultivationLedgerConstraints`、`TestCultivationSpendConstraints` 的插入语句加 `offered_amount`（取 `amount`）；`domain/realm` 的测试辅助 `newReader` 给 `ReaderDeps` 加 `IDs`、`ConfigHash`。
-    - 遗留：调低已经走过的小节点门槛时，按新门槛算的恒等式对不上（那部分修为早已用掉，重结算不改），不在本次裁决范围；世界侧 `CultivationChanged.delta` 仍是击杀计划的应得量，封顶时显示的增量与实际不符（世界线的事）；修为变化事件没有带 `offered_amount` 字段（设计 §7 没有，需要时随 ISS-282 一起定）。
+    - 遗留：调低已经走过的小节点门槛时，按新门槛算的恒等式对不上（那部分修为早已用掉，重结算不改），不在本次裁决范围，已登记为 ISS-311 的后续小项（过节点时记下门槛，`Reconcile` 按记下值求和；“已过节点的门槛不追溯”待设计复核）；世界侧 `CultivationChanged.delta` 仍是击杀计划的应得量，封顶时显示的增量与实际不符（世界线的事）；修为变化事件没有带 `offered_amount` 字段（设计 §7 没有，需要时随 ISS-282 一起定）。
 
 - [x] **P2-B10 NPC 商店：购买、限购与误购撤销**（M；依赖 P2-B05）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径
