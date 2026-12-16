@@ -6,6 +6,7 @@ import { t } from "../../i18n";
 import { instance, stack } from "../../state/asset/testing/fixtures";
 import { compareRows, instanceTipOf, sellOf, stackTipOf, effectSummaryOf } from "./item-tip";
 import { ti } from "../../i18n/item-tip";
+import { itemCopy } from "../../i18n/items";
 
 describe("装备对比：两件的服务端 display_stats 逐项相减", () => {
   it("同一属性相减；只有一边有的属性按另一边为 0；比例类属性按万分点", () => {
@@ -47,7 +48,7 @@ describe("装备提示", () => {
       { label: ti("loc.ui.item_tip.stat.atk_min"), value: "+24" },
       { label: ti("loc.ui.item_tip.stat.crit_chance"), value: "+1.5%" },
     ]);
-    expect(tip.detail.affixes).toEqual([{ label: ti("loc.ui.item_tip.affix.aff_crit"), tierText: ti("loc.ui.item_tip.tier", { tier: 2 }) }]);
+    expect(tip.detail.affixes).toEqual([{ label: ti("loc.ui.item_tip.affix.aff_crit"), tierText: "二档" }]);
     expect(tip.detail.realmText).toBeDefined();
     expect(tip.compare).toBeUndefined();
   });
@@ -109,6 +110,13 @@ describe("堆叠提示", () => {
       useEffect: { resourceText: ti("loc.ui.item_tip.resource.hp"), amountBpsPerTick: 300, durationMs: 5000, tickMs: 1000 },
       cooldownMs: 10000,
     });
+  });
+
+  it("用途说明取物品文案表（zh-CN-items 的 loc.item.<模板>.desc）", () => {
+    const tip = stackTipOf(stack("st-5", 1n, { descriptionKey: "loc.item.item_hp_potion_t1.desc" }), "x");
+    if (tip.kind !== "stack") throw new Error("kind");
+    expect(tip.detail.descriptionText).toBe(itemCopy("loc.item.item_hp_potion_t1.desc"));
+    expect(tip.detail.descriptionText).not.toBe("");
   });
 
   it("文案表里没有的说明键不写说明行（不把键名当正文）", () => {

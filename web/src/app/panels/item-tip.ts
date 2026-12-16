@@ -5,6 +5,7 @@ import type { ItemInstanceView, StackView, UseEffectSummary } from "../../gen/sh
 import { Binding, SourceClass, StackCategory } from "../../gen/shj/v1/asset_types_pb";
 import { hasCopy, lookupCopy } from "../../i18n";
 import { ti, tiOptional } from "../../i18n/item-tip";
+import { hasItemCopy, itemCopy } from "../../i18n/items";
 import type { CompareRow, ItemTip, QualityId, StackSell, StackUseEffect } from "../../ui";
 import { itemDetailOf, statUnit, type ItemDetailCatalog } from "./item-detail";
 
@@ -33,9 +34,12 @@ const className = (classId: string): string => (hasCopy(`loc.class.${classId}.na
 /** 适用门派：allowed_class_ids 按门派名列出；空列表是通用、不限门派。 */
 const classTextOf = (ids: readonly string[]): string => (ids.length === 0 ? ti("loc.ui.item_tip.class_any") : ids.map(className).join(ti("loc.ui.item_tip.class_sep")));
 
+/** 词条档位写中文“一档”（总指挥 2026-12-16，不用 T1）：数字取 loc.ui.item.tier.N，表里没有照写数字。 */
+const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: hasCopy(`loc.ui.item.tier.${tier}`) ? lookupCopy(`loc.ui.item.tier.${tier}`) : String(tier) });
+
 /** 装备提示；给了同部位已穿戴的装备就带对比行。 */
 export function instanceTipOf(i: ItemInstanceView, name: string, equipped: ItemInstanceView | null): ItemTip {
-  const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: (tier) => ti("loc.ui.item_tip.tier", { tier }), aptitudeText, sourceText };
+  const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: tierTextOf, aptitudeText, sourceText };
   const detail = { ...itemDetailOf(i, catalog), classText: classTextOf(i.allowedClassIds) };
   return equipped === null ? { kind: "equipment", detail } : { kind: "equipment", detail, compare: compareRows(i.displayStats, equipped.displayStats) };
 }
@@ -54,8 +58,12 @@ const categoryText = (c: StackCategory): string | undefined => {
 };
 const cooldownGroupText = (group: string): string | undefined => (group === "" ? undefined : (tiOptional(`loc.ui.item_tip.cooldown_group.${group.toLowerCase()}`) ?? group));
 
-/** 用途说明：文案表里有这个键才写（没有就不画这一行，不把键名当正文）。 */
-const descriptionOf = (key: string): string | undefined => (key !== "" && hasCopy(key) ? lookupCopy(key) : undefined);
+/** 用途说明：先查物品文案表（loc.item.<模板>.desc 在 zh-CN-items），再查通用表；都没有就不画这一行，不把键名当正文。 */
+function descriptionOf(key: string): string | undefined {
+  if (key === "") return undefined;
+  if (hasItemCopy(key)) return itemCopy(key);
+  return hasCopy(key) ? lookupCopy(key) : undefined;
+}
 
 /**
  * 堆叠提示：名称（调用方按 loc.item.<模板>.name 优先、name_key 兜底解析）、品阶、品类、数量、绑定、冷却组，

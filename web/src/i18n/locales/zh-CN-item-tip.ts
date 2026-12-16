@@ -2,7 +2,7 @@
 // 键名小写：属性 ID 取 rules/attr 的 StatID 小写（02_requirements/05 §2.1），装备基础轴（ATTACK、DEFENSE、HP）另列；
 // 词条 ID 同 data/config/affix/affixes.yaml，名称依 02_requirements/07 §7；资质档同 affix/aptitude_bands.yaml，名称依 07 §5。
 export const zhCNItemTip = {
-  "loc.ui.item_tip.tier": "T{tier}",
+  "loc.ui.item_tip.tier": "{tier}档",
   "loc.ui.item_tip.row.category": "类别",
   "loc.ui.item_tip.row.amount": "数量",
   "loc.ui.item_tip.row.cooldown_group": "冷却组",

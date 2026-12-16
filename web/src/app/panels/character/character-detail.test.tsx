@@ -51,7 +51,7 @@ describe("角色窗口装备详情", () => {
     expect(detail.textContent).toContain("24");
     expect(detail.textContent).toContain(ti("loc.ui.item_tip.stat.def"));
     expect(detail.textContent).toContain(ti("loc.ui.item_tip.affix.aff_atk"));
-    expect(detail.textContent).toContain(ti("loc.ui.item_tip.tier", { tier: 3 }));
+    expect(detail.textContent).toContain("三档");
     expect(detail.textContent).toContain(ti("loc.ui.item_tip.aptitude.excellent"));
     expect(within(detail).getByRole("button", { name: t("loc.ui.common.close") })).toBeTruthy();
   });
