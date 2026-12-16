@@ -49,7 +49,9 @@ import { createFeelDriver } from "./scene/feel-driver";
 import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
+import { loadQmjSprite, QMJ_DEV_ID, qmjCycleMs, qmjRequested, qmjStrideM, withDevSprite } from "./sprites/qmj-dev";
 import { getSpriteLoader } from "./sprites/sprite-loader";
+import type { ResourceId } from "../assets/manifest";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
 import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
@@ -205,7 +207,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     sortLayer: scene.layers.units,
     objectLayer: scene.layers.objects,
     overlay: scene.layers.fx,
-    loader: getSpriteLoader(),
+    ...spriteDeps(),
     palette,
     inLimit: () => scene.limit(),
     landmarkArt: { markers: bake.markers, loader: getImageLoader() },
@@ -549,4 +551,12 @@ function rendererName(renderer: object): string | null {
   const ext = gl.getExtension("WEBGL_debug_renderer_info");
   const name: unknown = gl.getParameter(ext === null ? gl.RENDERER : ext.UNMASKED_RENDERER_WEBGL);
   return typeof name === "string" ? name : null;
+}
+
+/** 精灵加载器与自己的分层；开发构建里 #/world?sprite=qmj 把自己换成青冥男弟子序列帧预览（DEC-173 动画试点）。 */
+function spriteDeps(): { loader: ReturnType<typeof getSpriteLoader>; selfLayers?: readonly ResourceId[] } {
+  const hash = typeof window === "undefined" ? "" : window.location.hash;
+  if (!__SHJ_DEV_PAGES__ || !qmjRequested(hash)) return { loader: getSpriteLoader() };
+  const cycleMs = qmjCycleMs(protoConfig.moveSpeedMmPerS, qmjStrideM(hash));
+  return { loader: withDevSprite(getSpriteLoader(), () => loadQmjSprite(cycleMs)), selfLayers: [QMJ_DEV_ID] };
 }

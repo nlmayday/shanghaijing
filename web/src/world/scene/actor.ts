@@ -192,7 +192,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     const got = textureOf(r.value, frame) ?? textureOf(r.value, { ...frame, action: "stance", mode: "clock" });
     if (!got) return null;
     const { tex, rect } = got;
-    const k = spriteScaleFor(layer.id, referenceFootPx(r.value.file));
+    const k = r.value.scale ?? spriteScaleFor(layer.id, referenceFootPx(r.value.file));
     for (const s of [layer.sprite, layer.ghost]) {
       s.texture = tex;
       s.pivot.set(rect[4], rect[5]);

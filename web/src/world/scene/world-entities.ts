@@ -5,6 +5,7 @@
 import { overheadShown } from "./overhead-rule";
 import type { Container } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
+import type { ResourceId } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { MoveState } from "../../gen/shj/v1/world_pb";
@@ -112,6 +113,8 @@ export interface WorldEntitiesDeps {
   readonly objectLayer: Container;
   readonly overlay: Container;
   readonly loader: AssetLoader<LoadedSprite>;
+  /** 自己的精灵分层；不给时用 Flare 男性占位（开发预览 ?sprite=qmj 换成试点序列帧）。 */
+  readonly selfLayers?: readonly ResourceId[] | undefined;
   readonly palette: Palette;
   /** 大屏上限框过滤（scene/limit-filter.ts）：框外的他人与怪物整个不画（身体、名字条、血条），也不能点选。 */
   readonly inLimit?: () => LimitFilter;
@@ -187,7 +190,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   }
 
   const selfActor = createActor("self", loader, palette, { overhead: true });
-  selfActor.setLayers(PLAYER_LAYERS);
+  selfActor.setLayers(deps.selfLayers ?? PLAYER_LAYERS);
   selfActor.setVisible(false);
   sortLayer.addChild(selfActor.node);
   deps.overlay.addChild(selfActor.ghost);

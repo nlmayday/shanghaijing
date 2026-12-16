@@ -13,6 +13,8 @@ export interface LoadedSprite {
   /** 与 file.images 同序；没用到的图集为 null。 */
   readonly sheets: readonly (Texture | null)[];
   frameTexture(image: number, rect: FrameRect): Texture | null;
+  /** 固定显示倍率（开发预览图集用）；不给时按 unitFit 或 Flare 占位倍率。 */
+  readonly scale?: number;
 }
 
 function splitUrl(url: string): { dir: string; query: string } {
