@@ -205,7 +205,7 @@ check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，�
 	if [ ! -f $(BENCH_BASELINE) ]; then echo "基准回退：没有 $(BENCH_BASELINE)，本步跳过（make bench-baseline 生成）"; exit 0; fi; \
 	$(MAKE) -s bench && $(CHECK) bench -old ../$(BENCH_BASELINE) -new ../$(REPORTS)/bench.txt -max-slowdown $(BENCH_MAX_SLOWDOWN)
 
-check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图，文件里没有内网地址、口令、令牌
+check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图；当前文件里没有不在白名单的图片（tools/checks/image_allowlist.txt）、内网地址、口令、令牌
 	tools/checks/guard.sh tracked
 
 check-scripts: ## 脚本测试：生成代码与依赖过期检测、提交前检查与密钥扫描、design-link、部署脚本演练端口、design-check 与交叉核对、测试缓存安全

@@ -44,6 +44,7 @@ func runMain(args []string, out io.Writer) int {
 		"bench":   runBench,
 		"guard":   runGuard,
 		"secrets": runSecrets,
+		"images":  runImages,
 		"scope":   runScope,
 		"version": func([]string, io.Writer) int { fmt.Fprintln(out, buildinfo.Get()); return exitOK },
 	}
@@ -57,5 +58,5 @@ func runMain(args []string, out io.Writer) int {
 }
 
 func usage(out io.Writer) {
-	fmt.Fprintln(out, "usage: shj-check cover|imports|forbid|bench|guard|secrets|scope|version [flags]")
+	fmt.Fprintln(out, "usage: shj-check cover|imports|forbid|bench|guard|secrets|images|scope|version [flags]")
 }

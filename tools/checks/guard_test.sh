@@ -59,6 +59,18 @@ git add app.env.sample
 if git commit -q -m "leak" 2>/dev/null; then bad "口令没被拦下"; else pass "口令被拦下"; fi
 git reset -q app.env.sample && rm app.env.sample
 
+# 5. 图片不进 git（用户 2026-12-16）：不在白名单的图片提交前拒绝、持续集成拒绝；白名单里的放行
+mkdir -p web/shots tools/checks
+printf 'fake' > web/shots/a.png
+git add web/shots/a.png
+if git commit -q -m "img" 2>/dev/null; then bad "提交前检查放过了不在白名单的图片"; else pass "提交前检查拒绝不在白名单的图片"; fi
+git commit -q --no-verify -m "bypass hook"
+if tools/checks/guard.sh tracked >/dev/null 2>&1; then bad "持续集成检查放过了已提交的图片"; else pass "持续集成检查拒绝已提交的图片"; fi
+printf '# 白名单\nweb/shots/a.png\n' > tools/checks/image_allowlist.txt
+git add tools/checks/image_allowlist.txt
+if git commit -q -m "allow" 2>/dev/null && tools/checks/guard.sh tracked >/dev/null 2>&1; then pass "白名单里的图片放行"; else bad "白名单里的图片被拒"; fi
+git rm -q web/shots/a.png && git commit -q --no-verify -m "rm img"
+
 # 3、4. design-link
 main_dir="${tmp}/main-design"
 mkdir -p "${main_dir}/design/02_requirements" "${main_dir}/art/icons"
