@@ -23,8 +23,9 @@ describe("资源包根地址", () => {
 });
 
 describe("皮肤", () => {
-  it("配置了皮肤名就带上；名字只允许字母、数字、连字符、下划线", () => {
+  it("配置了皮肤名就带上；名字只允许小写字母、数字、连字符、下划线（与 P2-D16 打包端一致）", () => {
     expect(packConfigFrom(meta({ "shj-skin": "spring_2027" })).skin).toBe("spring_2027");
+    expect(packConfigFrom(meta({ "shj-skin": "Spring" })).skin).toBeNull();
     expect(packConfigFrom(meta({ "shj-skin": "../x" })).skin).toBeNull();
     expect(packConfigFrom(meta({ "shj-skin": "" })).skin).toBeNull();
   });

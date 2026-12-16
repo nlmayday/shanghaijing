@@ -1,6 +1,6 @@
 // 资源包根地址与皮肤（docs/architecture/assets.md §5、§6）：运行时读 index.html 的 meta，部署时改它即可，不用重新构建。
 //   <meta name="shj-pack-base" content="https://<桶域名>/shj/packs/">   默认同域 packs/
-//   <meta name="shj-skin" content="<皮肤名>">                          不写就是不换皮
+//   <meta name="shj-skin" content="<皮肤名>">                          不写就是不换皮；皮肤名只用小写字母、数字、-、_
 export const DEFAULT_PACK_BASE = "packs/";
 
 export interface PackConfig {
@@ -12,7 +12,7 @@ export interface PackConfig {
 
 const ABSOLUTE = /^https?:\/\/[^/\s]+(\/[^\s]*)?$/iu;
 const RELATIVE = /^(?![a-z][a-z0-9+.-]*:)(?!\/\/)[^\s]+$/iu;
-const SKIN_NAME = /^[A-Za-z0-9_-]+$/u;
+const SKIN_NAME = /^[a-z0-9_-]+$/u;
 
 function baseOf(raw: string | null): string {
   const v = raw?.trim() ?? "";
