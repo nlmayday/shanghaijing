@@ -269,6 +269,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--world-blocker-side-lit",
   "--world-blocker-top",
   "--world-boss",
+  "--world-cliff-shade",
   "--world-dirt",
   "--world-dirt-dark",
   "--world-dirt-light",

@@ -47,3 +47,10 @@ describe("过渡母块裁切随每格像素缩放", () => {
     expect(small.fadePx).toBe(Math.round(ATLAS.edge.fade * small.h));
   });
 });
+
+describe("草地与岩石的过渡母块（5×3 图集第 2 行）", () => {
+  it("grass>rock 在 [1,2]；外侧是岩石时上下翻转", () => {
+    expect(transitionFor("grass", "rock")).toEqual({ key: "grass>rock", tile: [1, 2], flip: false });
+    expect(transitionFor("rock", "grass")).toEqual({ key: "grass>rock", tile: [1, 2], flip: true });
+  });
+});

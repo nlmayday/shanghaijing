@@ -5,9 +5,12 @@ import { worldCircleRadiiPx, worldToScreen, type WorldPoint } from "../projectio
 import config from "../render-config.json";
 import { ATLAS, projectionMatrix } from "./atlas-layout";
 import { blockerSides, type Ring } from "./blocker-shape";
+import { cliffSegments, type CliffSegment } from "./cliff-segments";
 import type { Palette, PaletteKey } from "./palette";
 
 const BLOCKER = config.blockers;
+/** 受光面崖面不染色（Pixi 的 tint 白色即原色）。 */
+const NO_TINT = 0xffffff;
 
 
 const flat = (pts: readonly (readonly [number, number])[]): number[] =>
@@ -31,7 +34,32 @@ const flat3 = (pts: readonly WorldPoint[]): number[] =>
     return [s.sx, s.sy];
   });
 
-/** 顶面：按“世界米 → 屏幕”的矩阵画在台高处；有石材贴图就平铺并染色、用多边形做遮罩，没有就平涂。 */
+/** 阻挡用的美术：顶面贴图（图集的 rock 格）与崖面（三张轮换）。都没到时退回平涂与两色侧面。 */
+export interface BlockerArt {
+  readonly top: Texture | null;
+  readonly cliffs: readonly Texture[];
+}
+
+export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [] };
+
+/**
+ * 一段崖面：局部坐标 u 沿边（米）、v 自台顶向下（米），矩阵把它映射到屏幕（竖直方向就是屏幕 y）。
+ * 贴图高度缩放到台高，宽度一张覆盖 cliff.widthM 米，末段按剩余长度截取。
+ */
+function cliffFace(seg: CliffSegment, tex: Texture, tint: number): Container {
+  const h = BLOCKER.heightM;
+  const s0 = worldToScreen({ x: seg.a.x, y: seg.a.y, z: h });
+  const s1 = worldToScreen({ x: seg.b.x, y: seg.b.y, z: h });
+  const face = new Container({ label: "cliff" });
+  face.setFromMatrix(new Matrix((s1.sx - s0.sx) / seg.lengthM, (s1.sy - s0.sy) / seg.lengthM, 0, config.metreHeightPx, s0.sx, s0.sy));
+  const tile = new TilingSprite({ texture: tex, width: seg.lengthM, height: h });
+  tile.tileScale.set(BLOCKER.cliff.widthM / tex.width, h / tex.height);
+  tile.tint = tint;
+  face.addChild(tile);
+  return face;
+}
+
+/** 顶面：按“世界米 → 屏幕”的矩阵画在台高处；有岩石贴图就平铺并染色、用多边形做遮罩，没有就平涂。 */
 function blockerTop(ring: Ring, palette: Palette, stone: Texture | null): Container {
   const m = projectionMatrix();
   const top = new Container({ label: "blocker-top" });
@@ -49,7 +77,8 @@ function blockerTop(ring: Ring, palette: Palette, stone: Texture | null): Contai
   tile.position.set(x0, y0);
   tile.tilePosition.set(-x0, -y0);
   tile.tileScale.set(ATLAS.tileMeters / stone.width);
-  tile.tint = palette["blocker-top"];
+  // 岩石贴图本身就是成品色，不再像早先的石板那样染色压暗。
+  tile.tint = NO_TINT;
   shape.fill({ color: 0xffffff });
   tile.mask = shape;
   top.addChild(shape, tile);
@@ -57,22 +86,30 @@ function blockerTop(ring: Ring, palette: Palette, stone: Texture | null): Contai
 }
 
 /**
- * 阻挡画成矮石台（P2 画面验收：原来是平涂色块，看着像缺纹理）：脚下接触阴影、朝镜头的侧面（受光与背光两色）、
- * 抬高的顶面（地表图集的石材贴图染色，图集没到时平涂）、顶面描边。正式的岩石、崖壁美术到位后替换。
+ * 阻挡画成岩台：脚下接触阴影、朝镜头的侧面（崖面贴图轮换；没到时受光与背光两色平涂）、
+ * 抬高的顶面（地表图集的岩石贴图染色，图集没到时平涂）、顶面描边。
  */
-export function drawBlockers(map: WhiteboxMap, palette: Palette, stone: Texture | null = null): Container {
+export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt = NO_BLOCKER_ART): Container {
   const node = new Container({ label: "blockers" });
   const shadow = new Graphics();
   const sides = new Graphics();
+  const cliffs = new Container({ label: "cliffs" });
   const rims = new Graphics();
   const lift = BLOCKER.heightM;
   const grow = BLOCKER.shadowGrowM;
-  for (const b of map.blockers) {
+  map.blockers.forEach((b, i) => {
     shadow.poly(flat(b.polygon.map(([x, y]) => [x - grow, y - grow] as const))).fill({ color: palette["blocker-shadow"], alpha: BLOCKER.shadowAlpha });
-    for (const s of blockerSides(b.polygon, lift)) sides.poly(flat3(s.points)).fill({ color: s.lit ? palette["blocker-side-lit"] : palette["blocker-side"] });
+    if (art.cliffs.length > 0) {
+      for (const seg of cliffSegments(b.polygon, { widthM: BLOCKER.cliff.widthM, variants: art.cliffs.length, seed: BLOCKER.cliff.seed + i })) {
+        const tex = art.cliffs[seg.variant];
+        if (tex !== undefined) cliffs.addChild(cliffFace(seg, tex, seg.lit ? NO_TINT : palette["cliff-shade"]));
+      }
+    } else {
+      for (const s of blockerSides(b.polygon, lift)) sides.poly(flat3(s.points)).fill({ color: s.lit ? palette["blocker-side-lit"] : palette["blocker-side"] });
+    }
     rims.poly(flat3(b.polygon.map(([x, y]) => ({ x, y, z: lift })))).stroke({ width: 1, color: palette.outline, alpha: BLOCKER.rimAlpha });
-  }
-  node.addChild(shadow, sides, ...map.blockers.map((b) => blockerTop(b.polygon, palette, stone)), rims);
+  });
+  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top)), rims);
   return node;
 }
 

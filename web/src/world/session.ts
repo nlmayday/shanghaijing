@@ -153,6 +153,12 @@ export interface WorldSession {
   destroy(): void;
 }
 
+/** 阻挡侧面的崖面（render-config blockers.cliff.ids）：按资源 ID 懒加载，缺图、占位或失败的跳过；一张都没有时阻挡退回两色侧面。 */
+async function loadCliffs(): Promise<Texture[]> {
+  const loaded = await Promise.all(renderConfig.blockers.cliff.ids.map((id) => getImageLoader().get(rid(id))));
+  return loaded.flatMap((r) => (r.status === "ready" && !r.placeholder ? [Texture.from(r.value)] : []));
+}
+
 export async function createWorldSession(host: HTMLElement, deps: SessionDeps): Promise<WorldSession> {
   const { bake, feed, palette, hooks } = deps;
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
@@ -170,8 +176,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       if (!alive || r.status !== "ready" || r.placeholder) return;
       const textures = sliceAtlas(r.value, (c) => Texture.from(c));
       scene.replaceGround(createAtlasGroundSource(textures, bake.ground, renderConfig.ground.seed));
-      const stone = textures["stone"];
-      if (stone !== undefined) scene.setBlockerStone(stone);
+      const rock = textures["rock"] ?? textures["stone"] ?? null;
+      void loadCliffs().then((cliffs) => {
+        if (alive) scene.setBlockerArt({ top: rock, cliffs });
+      });
     });
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
   const now = (): number => performance.now();

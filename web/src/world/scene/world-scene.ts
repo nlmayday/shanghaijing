@@ -1,7 +1,7 @@
 // PixiJS 场景：图层（地表、地物、单位、特效、调试）、镜头、视口留边。
 // 世界容器按固定像素缩放（camera-frame.ts）；窗口比 1920×1080 大时，上限框外盖遮罩，特效、伤害数字、预警按框裁掉，
 // 单位与掉落由各自的层按 limit() 过滤（scene/limit-filter.ts）。
-import { Application, Container, Graphics, type Texture } from "pixi.js";
+import { Application, Container, Graphics } from "pixi.js";
 import { viewTransform, worldOrigin, type CameraPos } from "../camera";
 import { visibleFrame } from "../camera-frame";
 import { createFramePacer } from "../frame-pacer";
@@ -17,7 +17,7 @@ import { demoMaterialWithPlaza } from "./ground-noise";
 const DEMO_PLAZA_M = 5;
 import type { Palette } from "./palette";
 import { createProceduralGroundSource } from "./procedural-ground";
-import { drawBlockers, drawZones } from "./whitebox";
+import { drawBlockers, drawZones, type BlockerArt } from "./whitebox";
 import { createResolutionGovernor, initialResolution, type RenderClarity, type ResolutionConfig } from "../render-resolution";
 import renderConfig from "../render-config.json";
 
@@ -48,7 +48,8 @@ export interface WorldScene {
   /** 换地面来源（地表图集加载完成后替换程序化地面，P1-C20）。 */
   replaceGround(source: GroundSource): void;
   /** 地表图集到位后，阻挡石台的顶面换成石材贴图（P2 画面验收）。 */
-  setBlockerStone(stone: Texture): void;
+  /** 阻挡的岩石顶面与崖面到了就重画阻挡（缺的那项照旧退回平涂）。 */
+  setBlockerArt(art: BlockerArt): void;
   /** 帧率上限（设置项）；0 表示不限。按屏幕刷新对齐，不用 PixiJS 自带的 maxFPS（它会周期性丢帧）。 */
   setMaxFps(fps: number): void;
   /** 画面清晰度（设置项）：决定渲染分辨率，自动档在帧率持续偏低时降一档（world/render-resolution.ts）。 */
@@ -162,8 +163,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   return {
     app,
     replaceGround: (source) => ground.replaceSource(source),
-    setBlockerStone(stone) {
-      const next = drawBlockers(map, palette, stone);
+    setBlockerArt(art) {
+      const next = drawBlockers(map, palette, art);
       layers.ground.addChildAt(next, layers.ground.getChildIndex(blockers));
       blockers.destroy({ children: true });
       blockers = next;

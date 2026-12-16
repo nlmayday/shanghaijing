@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { worldToScreen } from "../projection";
 import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, tileOf, cellPxOf } from "./atlas-layout";
 
-describe("地表图集切片（ENV_QINGQIU_OUTER_ATLAS_V001，5×2 格，每格 512）", () => {
+describe("地表图集切片（ENV_QINGQIU_OUTER_ATLAS_V001，5×3 格，每格 512）", () => {
+  it("岩石在第 2 行第 0 格（E 线 2026-12-15 交付）", () => {
+    expect(atlasTileRect(tileOf("rock"))).toEqual({ x: 0, y: 1024, w: 512, h: 512 });
+  });
+
   it("四种基础材质对应第 0 行前四格", () => {
     expect(atlasTileRect(tileOf("grass"))).toEqual({ x: 0, y: 0, w: 512, h: 512 });
     expect(atlasTileRect(tileOf("dirt"))).toEqual({ x: 512, y: 0, w: 512, h: 512 });

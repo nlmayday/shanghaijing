@@ -130,7 +130,7 @@
     "rippleRadiusPx": 4,
     "seamLinePx": 1,
     "atlas": {
-      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×2 格、每格 tilePx 像素（原尺寸；实际每格像素按图集宽度 ÷ columns 算，图集被缩放也能取对格）的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边（路线先求整条带外轮廓再抖动，P1-C19）。只影响画面",
+      "note": "地表图集铺贴（P1-C20，docs/architecture/world-projection.md §4）：资源 ENV_QINGQIU_OUTER_ATLAS_V001 为 5×3 格（第 2 行 E 线 2026-12-15 加岩石与草地→岩石过渡）、每格 tilePx 像素（原尺寸；实际每格像素按图集宽度 ÷ columns 算，图集被缩放也能取对格）的正俯视贴图；tileMeters 是一格贴图覆盖的世界米数；materials 是材质到格（列、行）；材质边缘按 jitterStepM 细分、按 jitterAmpM 振幅确定性抖动，免得营地与路边是直边（路线先求整条带外轮廓再抖动，P1-C19）。只影响画面",
       "id": "ENV_QINGQIU_OUTER_ATLAS_V001",
       "tilePx": 512,
       "columns": 5,
@@ -151,6 +151,10 @@
         "shallow_water": [
           3,
           0
+        ],
+        "rock": [
+          0,
+          2
         ]
       },
       "jitterStepM": 2.8,
@@ -180,6 +184,10 @@
         "stone>shallow_water": [
           4,
           1
+        ],
+        "grass>rock": [
+          1,
+          2
         ]
       },
       "edge": {
@@ -303,10 +311,19 @@
     }
   },
   "blockers": {
-    "note": "阻挡画成矮石台（P2 画面验收，总指挥 2026-12-08：原来是平涂色块）。heightM 台高（米）；shadowAlpha 脚下接触阴影不透明度；shadowGrowM 阴影向镜头方向（x、y 各减）错开的距离（米）；rimAlpha 顶面描边不透明度。顶面用地表图集的 stone 贴图（染色取 --world-blocker-top），图集没到时用 --world-blocker 平涂。正式的岩石、崖壁美术到位后替换",
-    "heightM": 0.9,
+    "note": "阻挡画成岩台（P2 画面验收）：顶面铺地表图集的 rock 贴图（原色，不染），朝镜头的侧面贴崖面（cliff.ids 三张轮换，cliff-segments.ts 切段，背光面按 --world-cliff-shade 染色压暗）；图没到时退回两色侧面与平涂顶面。heightM 台高（米，崖面贴图的高度按它缩放）；cliff.widthM 一张崖面贴图覆盖的世界宽度（米，按贴图宽高比 3:1 取）；shadowAlpha 脚下接触阴影不透明度；shadowGrowM 阴影向镜头方向（x、y 各减）错开的距离（米）；rimAlpha 顶面描边不透明度",
+    "heightM": 1.6,
     "shadowAlpha": 0.45,
     "shadowGrowM": 0.35,
-    "rimAlpha": 0.3
+    "rimAlpha": 0.3,
+    "cliff": {
+      "ids": [
+        "ENV_QINGQIU_CLIFFSIDE_GROUND_V002",
+        "ENV_QINGQIU_CLIFFSIDEB_GROUND_V002",
+        "ENV_QINGQIU_CLIFFSIDEC_GROUND_V002"
+      ],
+      "widthM": 4.8,
+      "seed": 17
+    }
   }
 }
