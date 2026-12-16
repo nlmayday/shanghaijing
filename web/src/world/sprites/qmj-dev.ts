@@ -47,15 +47,22 @@ export function qmjCycleMs(moveSpeedMmPerS: number, strideM: number): number {
   return Math.round((strideM * 1_000_000) / moveSpeedMmPerS);
 }
 
-const query = (hash: string): URLSearchParams => new URLSearchParams(hash.split("?")[1] ?? "");
+/**
+ * 预览参数：#/world? 后的（本机 mock）与页面地址 ? 后的（测试机：登录、选角后进 #/world 不带参数，search 一直保留）合起来，hash 里的优先。
+ */
+function query(hash: string, search: string): URLSearchParams {
+  const merged = new URLSearchParams(search);
+  new URLSearchParams(hash.split("?")[1] ?? "").forEach((v, k) => merged.set(k, v));
+  return merged;
+}
 
-export function qmjRequested(hash: string): boolean {
-  return query(hash).get("sprite") === "qmj";
+export function qmjRequested(hash: string, search = ""): boolean {
+  return query(hash, search).get("sprite") === "qmj";
 }
 
 /** URL 里的 &sheet=：3d 选 3D 渲染图集，其余用 Codex 图集。 */
-export function qmjSheet(hash: string): QmjSheet {
-  return query(hash).get("sheet") === "3d" ? "3d" : "codex";
+export function qmjSheet(hash: string, search = ""): QmjSheet {
+  return query(hash, search).get("sheet") === "3d" ? "3d" : "codex";
 }
 
 export function qmjSheetUrl(sheet: QmjSheet): string {
@@ -63,9 +70,9 @@ export function qmjSheetUrl(sheet: QmjSheet): string {
 }
 
 /** URL 里的 &stride=（米）；没给或不合法时用所选图集的默认。 */
-export function qmjStrideM(hash: string): number {
-  const v = Number(query(hash).get("stride"));
-  return Number.isFinite(v) && v > 0 ? v : STRIDE_M[qmjSheet(hash)];
+export function qmjStrideM(hash: string, search = ""): number {
+  const v = Number(query(hash, search).get("stride"));
+  return Number.isFinite(v) && v > 0 ? v : STRIDE_M[qmjSheet(hash, search)];
 }
 
 const ENTRY: ManifestEntry = { id: QMJ_DEV_ID, type: "sprite", file: SHEET_URLS.codex, width: CELL.w, height: CELL.h, placeholder: false, license: "wip" };

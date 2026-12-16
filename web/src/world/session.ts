@@ -553,10 +553,11 @@ function rendererName(renderer: object): string | null {
   return typeof name === "string" ? name : null;
 }
 
-/** 精灵加载器与自己的分层；开发构建里 #/world?sprite=qmj 把自己换成青冥男弟子序列帧预览（DEC-173 动画试点），&sheet=3d 换 3D 渲染跑步图集。 */
+/** 精灵加载器与自己的分层；开发构建里 #/world?sprite=qmj 把自己换成青冥男弟子序列帧预览（DEC-173 动画试点），&sheet=3d 换 3D 渲染跑步图集；参数也可写在页面地址 ? 后（测试机登录后用）。 */
 function spriteDeps(): { loader: ReturnType<typeof getSpriteLoader>; selfLayers?: readonly ResourceId[] } {
   const hash = typeof window === "undefined" ? "" : window.location.hash;
-  if (!__SHJ_DEV_PAGES__ || !qmjRequested(hash)) return { loader: getSpriteLoader() };
-  const cycleMs = qmjCycleMs(protoConfig.moveSpeedMmPerS, qmjStrideM(hash));
-  return { loader: withDevSprite(getSpriteLoader(), () => loadQmjSprite(cycleMs, qmjSheet(hash))), selfLayers: [QMJ_DEV_ID] };
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  if (!__SHJ_DEV_PAGES__ || !qmjRequested(hash, search)) return { loader: getSpriteLoader() };
+  const cycleMs = qmjCycleMs(protoConfig.moveSpeedMmPerS, qmjStrideM(hash, search));
+  return { loader: withDevSprite(getSpriteLoader(), () => loadQmjSprite(cycleMs, qmjSheet(hash, search))), selfLayers: [QMJ_DEV_ID] };
 }

@@ -78,6 +78,16 @@ describe("图集选择 &sheet=", () => {
   });
 });
 
+describe("参数也可放在页面地址的 ? 后（测试机登录、选角后 #/world 不带参数）", () => {
+  it("search 里的 sprite、sheet、stride 同样生效；hash 里的优先", () => {
+    expect(qmjRequested("#/world", "?sprite=qmj")).toBe(true);
+    expect(qmjSheet("#/world", "?sprite=qmj&sheet=3d")).toBe("3d");
+    expect(qmjStrideM("#/world", "?sprite=qmj&sheet=3d")).toBe(3);
+    expect(qmjStrideM("#/world?stride=2", "?sprite=qmj&sheet=3d&stride=2.6")).toBe(2);
+    expect(qmjRequested("#/world", "")).toBe(false);
+  });
+});
+
 describe("加载器包装", () => {
   const loaded = { file: qmjSpriteFile(640), sheets: [], frameTexture: () => null, scale: 0.5 } as LoadedSprite;
 
