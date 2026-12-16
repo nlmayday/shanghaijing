@@ -95,13 +95,17 @@ func w01Spawn(tb testing.TB) (*mapdata.Map, []spawn.Pool, map[string]spawn.Templ
 }
 
 // The three normal bands of w01 come from spawn_groups: 12 alive, 8–12 s,
-// 1800 per hour, 20 m home radius, each on its map circle.
+// 1800 per hour, 20 m home radius, each on its map circle. The fourth pool
+// is the M104 elite spot EL-QH-1 (controller 2026-12-16).
 func TestW01SpawnPools(t *testing.T) {
 	_, pools, _, _ := w01Spawn(t)
-	if len(pools) != 3 {
+	if len(pools) != 4 {
 		t.Fatalf("pools %+v", pools)
 	}
-	for i, p := range pools {
+	if el := pools[3]; el.ID != "qingqiu_elite" || el.AliveLimit != 1 || len(el.Circles) != 3 || len(el.Monsters) != 1 || el.Monsters[0] != "m104" {
+		t.Fatalf("elite pool %+v", el)
+	}
+	for i, p := range pools[:3] {
 		want := []string{"qingqiu_a_normal", "qingqiu_b_normal", "qingqiu_c_normal"}[i]
 		if p.ID != want || p.AliveLimit != 12 || p.Window.Lo != 8000 || p.Window.Hi != 12_000 || p.Budget != 1800 ||
 			p.ReturnRadius != 20_000 || len(p.Circles) != 18 || len(p.Monsters) != 2 {
@@ -297,7 +301,7 @@ func TestDevOnlyPoolRefusedInFormalEnvironments(t *testing.T) {
 			t.Fatalf("%s with a dev_only pool in scope: %v", env, err)
 		}
 	}
-	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 5 {
+	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 6 {
 		t.Fatalf("dev: %d pools %v", len(pools), err)
 	}
 }
@@ -398,7 +402,7 @@ func runBands(t *testing.T, d num.Millis) {
 	if want := 36 + int(d/1000) - 15; len(spawned) < want {
 		t.Fatalf("%d spawns over %d ms with a kill per second, want at least %d", len(spawned), d, want)
 	}
-	if sp.Errors() != 0 || len(byHour) != 3 {
+	if sp.Errors() != 0 || len(byHour) != 4 { // three bands and the elite spot
 		t.Fatalf("spawner errors %d, pools seen %d", sp.Errors(), len(byHour))
 	}
 }

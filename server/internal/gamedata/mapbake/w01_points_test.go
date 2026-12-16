@@ -3,6 +3,7 @@ package mapbake
 import (
 	"math"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	rgeom "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -76,7 +77,9 @@ func w01Map(t *testing.T) *Map {
 func TestW01NormalBandsOnHexPoints(t *testing.T) {
 	bands := 0
 	for _, p := range w01Pools(t, w01Map(t)) {
-		if p.devOnly {
+		// Dev-only spots and the elite pool (EL-QH-1, three fixed points;
+		// controller 2026-12-16) are not normal bands.
+		if p.devOnly || !strings.HasSuffix(p.id, "_normal") {
 			continue
 		}
 		bands++

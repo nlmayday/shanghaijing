@@ -246,9 +246,11 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	}
 	// Three normal band outlines and their 3×18 fixed points (ISS-305④
 	// plan 1), plus the dev-only training spot (sp_qh_train) and the
-	// dev-only high-damage monster's circle (sp_qh_brute).
-	if len(b.Blockers) != 5 || len(b.SpawnCircles) != 3+3*bandPoints+2 {
-		t.Errorf("%d blockers, %d spawn circles, want 5 and %d", len(b.Blockers), len(b.SpawnCircles), 3+3*bandPoints+2)
+	// dev-only high-damage monster's circle (sp_qh_brute), plus the three
+	// fixed points of elite spot EL-QH-1 (controller 2026-12-16).
+	const elitePoints = 3
+	if want := 3 + 3*bandPoints + 2 + elitePoints; len(b.Blockers) != 5 || len(b.SpawnCircles) != want {
+		t.Errorf("%d blockers, %d spawn circles, want 5 and %d", len(b.Blockers), len(b.SpawnCircles), want)
 	}
 	for _, sc := range b.SpawnCircles {
 		if !sc.Enabled {
@@ -257,12 +259,14 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	}
 	// Only landmarks with delivered art (drawn) and NPC stand markers (an NPC
 	// whose stand marker is disabled is not spawned; controller ruling
-	// 2026-12-08, P2-A17) are enabled; every other marker only records its
-	// position.
+	// 2026-12-08, P2-A17), the region exits that lead to W02 and TOWN-01 and
+	// the M104 elite spot (DEC-173, controller 2026-12-16) are enabled;
+	// every other marker only records its position.
+	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true}
 	for _, m := range b.Markers {
 		landmarkWithArt := m.Type == "LANDMARK" && m.ArtID != ""
-		if m.Enabled && !landmarkWithArt && m.Type != "NPC" {
-			t.Errorf("marker %s (%s) is enabled; only landmarks with art and NPC stand markers are", m.ID, m.Type)
+		if m.Enabled && !landmarkWithArt && m.Type != "NPC" && !opened[m.ID] {
+			t.Errorf("marker %s (%s) is enabled; only landmarks with art, NPC stand markers and the opened exits and elite spot are", m.ID, m.Type)
 		}
 	}
 }
