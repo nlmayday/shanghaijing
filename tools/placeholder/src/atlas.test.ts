@@ -1,0 +1,181 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { validateFrameTable } from "./atlas.ts";
+import { type Manifest, type ManifestEntry, buildAssets } from "./manifest.ts";
+import { ATLAS_ID, FIXTURE_CELL, FIXTURE_COLUMNS, atlasPng, fixtureAtlasPng, fixtureTable, tempRoot, writeAtlas } from "./testdata.ts";
+import { loadPipeline, webpInfo } from "./webp.ts";
+
+// P2-D16：序列帧图集与帧表进资源包（docs/architecture/assets.md §3、§4）。
+
+const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
+const PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+const SIZE = { width: FIXTURE_COLUMNS * FIXTURE_CELL.width, height: 8 * FIXTURE_CELL.height };
+const HASHED = (stem: string, ext: string): RegExp => new RegExp(`^${stem}\\.[0-9a-f]{8}\\.${ext}$`);
+
+describe("validateFrameTable", () => {
+  it("accepts the fixture frame table", () => {
+    expect(validateFrameTable(fixtureTable(), ATLAS_ID, SIZE)).toEqual([]);
+  });
+
+  const cases: Array<[string, (t: Record<string, unknown>) => Record<string, unknown>, { width: number; height: number }, RegExp]> = [
+    ["cell missing", (t) => ({ ...t, cell: undefined }), SIZE, /cell/],
+    ["cell not positive", (t) => ({ ...t, cell: [0, 6] }), SIZE, /cell/],
+    ["anchor outside the cell", (t) => ({ ...t, anchor: [8, 5] }), SIZE, /anchor/],
+    ["anchor negative", (t) => ({ ...t, anchor: [4, -1] }), SIZE, /anchor/],
+    ["seven directions", (t) => ({ ...t, directions: ["S", "SW", "W", "NW", "N", "NE", "E"] }), SIZE, /directions/],
+    ["directions out of order", (t) => ({ ...t, directions: ["S", "SE", "E", "NE", "N", "NW", "W", "SW"] }), SIZE, /directions/],
+    ["action past the last column", (t) => ({ ...t, actions: { idle: { first: 4, frames: 3, ms: 100, loop: true } } }), SIZE, /idle.*列/],
+    ["action without frames", (t) => ({ ...t, actions: { idle: { first: 0, frames: 0, ms: 100, loop: true } } }), SIZE, /idle/],
+    ["action without ms", (t) => ({ ...t, actions: { idle: { first: 0, frames: 1, loop: true } } }), SIZE, /idle.*ms/],
+    ["hit_frame outside the action", (t) => ({ ...t, actions: { attack: { first: 0, frames: 2, ms: 100, loop: false, hit_frame: 2 } } }), SIZE, /hit_frame/],
+    ["no actions", (t) => ({ ...t, actions: {} }), SIZE, /actions/],
+    ["width not a multiple of the cell", (t) => t, { width: SIZE.width + 3, height: SIZE.height }, /宽/],
+    ["height not a multiple of the cell", (t) => t, { width: SIZE.width, height: SIZE.height + 2 }, /高/],
+    ["seven rows", (t) => t, { width: SIZE.width, height: 7 * FIXTURE_CELL.height }, /8 行/],
+    ["id of another resource", (t) => ({ ...t, id: "MON_M102_DEFAULT_SPRITE_V001" }), SIZE, /id/],
+  ];
+  it.each(cases)("rejects %s, naming the ID", (_name, edit, size, reason) => {
+    const errors = validateFrameTable(edit(fixtureTable()), ATLAS_ID, size);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.join("\n")).toContain(ATLAS_ID);
+    expect(errors.join("\n")).toMatch(reason);
+  });
+});
+
+async function build(setup: (art: string) => void, aliases = false): Promise<{ manifest: Manifest; errors: string[]; warnings: string[]; out: string; art: string }> {
+  const { art, licensesFile, out } = tempRoot("shj-atlas-");
+  setup(art);
+  let flareDir: string | null = null;
+  if (aliases) {
+    flareDir = join(out, "flare");
+    mkdirSync(join(flareDir, "sprites", "enemies"), { recursive: true });
+    writeFileSync(join(flareDir, "manifest.json"), JSON.stringify({ tile: { width: 192, height: 96 } }));
+    writeFileSync(join(flareDir, "sprites", "enemies", "goblin_runner.json"), JSON.stringify({ actions: { stance: { frames: [[[0, 0, 64, 96, 32, 90]]] } } }));
+  }
+  const result = await buildAssets({
+    ids: [ATLAS_ID],
+    outDir: out,
+    artDir: art,
+    licensesFile,
+    flareDir,
+    aliases: aliases ? [{ id: ATLAS_ID, path: "sprites/enemies/goblin_runner.json" }] : [],
+    pipeline: PIPE,
+  });
+  return { ...result, out, art };
+}
+
+const entryOf = (m: Manifest): ManifestEntry | undefined => m.entries.find((e) => e.id === ATLAS_ID);
+
+describe("buildAssets: art/sprites 图集与帧表", () => {
+  it("packs <ID>.png + <ID>.json as an atlas entry with a frames table, manifest version 1", async () => {
+    const { manifest, errors, out } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), fixtureTable()));
+    expect(errors).toEqual([]);
+    expect(manifest.version).toBe(1);
+    const e = entryOf(manifest);
+    expect(e).toMatchObject({ type: "atlas", width: SIZE.width, height: SIZE.height, placeholder: false, license: ATLAS_ID });
+    expect(e?.file).toMatch(HASHED(`sprites/${ATLAS_ID}`, "webp"));
+    expect(e?.frames).toMatch(HASHED(`sprites/${ATLAS_ID}`, "json"));
+    const written = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as Manifest;
+    expect(written.version).toBe(1);
+    expect(entryOf(written)).toEqual(e);
+  });
+
+  it("rewrites the packed frame table's image to the hashed WebP next to it and keeps the rest", async () => {
+    const { manifest, out } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), fixtureTable()));
+    const e = entryOf(manifest)!;
+    const packed = JSON.parse(readFileSync(join(out, e.frames!), "utf8")) as Record<string, unknown>;
+    expect(packed.image).toBe(e.file.slice("sprites/".length));
+    const { image: _a, ...rest } = packed;
+    const { image: _b, ...source } = fixtureTable();
+    expect(rest).toEqual(source);
+  });
+
+  it("encodes the atlas as lossless WebP with alpha, at full size", async () => {
+    const { manifest, out } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), fixtureTable()));
+    const data = readFileSync(join(out, entryOf(manifest)!.file));
+    expect(data.toString("latin1", 12, 16)).toBe("VP8L");
+    expect(webpInfo(data)).toEqual({ ...SIZE, hasAlpha: true });
+  });
+
+  it("prefers the final atlas over the Flare alias", async () => {
+    const { manifest } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), fixtureTable()), true);
+    expect(entryOf(manifest)?.type).toBe("atlas");
+  });
+
+  it("does not treat a sprite sheet without a frame table as final art: warns and keeps the Flare alias", async () => {
+    const { manifest, errors, warnings } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), null), true);
+    expect(errors).toEqual([]);
+    expect(warnings.join("\n")).toContain(ATLAS_ID);
+    expect(warnings.join("\n")).toContain("帧表");
+    expect(entryOf(manifest)).toMatchObject({ type: "sprite", file: "flare/sprites/enemies/goblin_runner.json", placeholder: true });
+  });
+
+  it("does not take a SPRITE png from another category as final art either", async () => {
+    const { manifest, warnings } = await build((art) => writeAtlas(join(art, "monster"), ATLAS_ID, fixtureAtlasPng(), null));
+    expect(warnings.join("\n")).toContain(ATLAS_ID);
+    expect(entryOf(manifest)).toMatchObject({ placeholder: true, license: "SHJ_PLACEHOLDER" });
+    expect(entryOf(manifest)?.frames).toBeUndefined();
+  });
+
+  it("fails the build on a bad frame table, naming the ID and the reason", async () => {
+    const bad = { ...fixtureTable(), anchor: [99, 5] };
+    const { errors, manifest } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), bad));
+    expect(errors.join("\n")).toContain(ATLAS_ID);
+    expect(errors.join("\n")).toContain("anchor");
+    expect(entryOf(manifest)?.type).not.toBe("atlas");
+  });
+
+  it("fails the build when the image is not a whole grid of 8 rows", async () => {
+    const { errors } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, atlasPng(FIXTURE_COLUMNS, 7), fixtureTable()));
+    expect(errors.join("\n")).toMatch(new RegExp(`${ATLAS_ID}.*8 行`));
+  });
+
+  it("fails the build on a frame table that is not JSON", async () => {
+    const { errors } = await build((art) => {
+      writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), null);
+      writeFileSync(join(art, "sprites", `${ATLAS_ID}.json`), "{ not json");
+    });
+    expect(errors.join("\n")).toContain(ATLAS_ID);
+  });
+});
+
+describe("内容哈希文件名", () => {
+  it("names every packed image <ID>.<hash8>.<ext>; manifest.json and licenses.json keep their names", async () => {
+    const { manifest, out } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), fixtureTable()));
+    for (const e of manifest.entries) expect(e.file, e.id).toMatch(/\/[A-Z0-9_]+\.[0-9a-f]{8}\.(webp|png)$/);
+    expect(existsSync(join(out, "manifest.json"))).toBe(true);
+    expect(existsSync(join(out, "licenses.json"))).toBe(true);
+  });
+
+  it("keeps the names when the content does not change, changes them when it does, and removes the stale files", async () => {
+    const { art, licensesFile, out } = tempRoot("shj-hash-");
+    const run = async (): Promise<ManifestEntry> => {
+      const r = await buildAssets({ ids: [ATLAS_ID], outDir: out, artDir: art, licensesFile, flareDir: null, pipeline: PIPE });
+      expect(r.errors).toEqual([]);
+      return entryOf(r.manifest)!;
+    };
+    writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(0), fixtureTable());
+    const first = await run();
+    const again = await run();
+    expect(again.file).toBe(first.file);
+    expect(again.frames).toBe(first.frames);
+    writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(77), fixtureTable());
+    const changed = await run();
+    expect(changed.file).not.toBe(first.file);
+    expect(changed.frames).not.toBe(first.frames);
+    expect(readdirSync(join(out, "sprites")).sort()).toEqual([changed.file, changed.frames!].map((f) => f.slice("sprites/".length)).sort());
+  });
+
+  it("changes the frame table's name when only the frame table changes", async () => {
+    const { art, licensesFile, out } = tempRoot("shj-hash-");
+    const run = async (): Promise<ManifestEntry> =>
+      entryOf((await buildAssets({ ids: [ATLAS_ID], outDir: out, artDir: art, licensesFile, flareDir: null, pipeline: PIPE })).manifest)!;
+    writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), fixtureTable());
+    const first = await run();
+    writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), { ...fixtureTable(), scale: 0.5 });
+    const second = await run();
+    expect(second.file).toBe(first.file);
+    expect(second.frames).not.toBe(first.frames);
+  });
+});

@@ -55,6 +55,13 @@ profiles:
     quality: 85
     alpha_quality: 95
     method: 6
+  # 序列帧图集（art/sprites/<ID>.png + <ID>.json，P2-D16）：无损带透明，不缩放（按格取帧，缩了会取到格外）。
+  # 16383 是 WebP 单边上限；超过的图集打包时报错。
+  atlas_lossless:
+    max_edge: 16383
+    mode: lossless
+    quality: 75
+    method: 4
   # 精灵与图块：像素边缘不能糊，用无损。
   pixel:
     max_edge: 512
@@ -76,6 +83,9 @@ asset_types:
   DECOR: small
   SPRITE: grid_pixel
   TILESET: grid_pixel
+
+# 序列帧图集用的 profile（必须是 lossless）。图集与帧表的规格见 docs/architecture/assets.md §4。
+sprite_atlas: atlas_lossless
 
 # 必须保留 PNG 的资源：每项写资源 ID 和原因。目前没有。
 # （flare/ 下的精灵表和图块表由 tools/assetpack 生成，本来就是 WebP，清单里引用的是 JSON，不在此列。）

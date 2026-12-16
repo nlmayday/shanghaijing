@@ -111,6 +111,12 @@ describe("素材管线配置 data/assets/pipeline.yaml", () => {
     expect(webpInfo(out.data)).toMatchObject({ width: 2560, height: 1024 });
   });
 
+  it("encodes sprite atlases (art/sprites) lossless and never scales them (P2-D16)", () => {
+    expect(config.spriteAtlas).toMatchObject({ mode: "lossless" });
+    expect(config.spriteAtlas?.maxEdge).toBeGreaterThanOrEqual(16383);
+    expect(() => parsePipeline("profiles: {a: {max_edge: 8, mode: lossy, quality: 80}}\nasset_types: {ICON: a}\nsprite_atlas: a\n", "x.yaml")).toThrow(/sprite_atlas/);
+  });
+
   it("states a reason for every PNG exception", () => {
     for (const e of config.keepPng) expect(e.reason.length, e.id).toBeGreaterThan(0);
   });
@@ -159,12 +165,13 @@ describe("buildAssets 输出 WebP", () => {
       expect(Math.max(e.width, e.height), e.id).toBeLessThanOrEqual(640);
     }
     const key = manifest.entries.find((e) => e.id === "UI_LOGIN_KEYART_ILLUST_V001");
-    expect(key).toMatchObject({ file: "illusts/UI_LOGIN_KEYART_ILLUST_V001.webp", width: 640, height: 360, placeholder: false });
+    expect(key).toMatchObject({ width: 640, height: 360, placeholder: false });
+    expect(key?.file).toMatch(/^illusts\/UI_LOGIN_KEYART_ILLUST_V001\.[0-9a-f]{8}\.webp$/);
   });
 
   it("keeps a whitelisted resource as PNG", async () => {
     const { manifest } = await build([{ id: "SKL_QMJA1_DEFAULT_ICON_V001", reason: "test" }]);
     const icon = manifest.entries.find((e) => e.id === "SKL_QMJA1_DEFAULT_ICON_V001");
-    expect(icon?.file).toBe("icons/SKL_QMJA1_DEFAULT_ICON_V001.png");
+    expect(icon?.file).toMatch(/^icons\/SKL_QMJA1_DEFAULT_ICON_V001\.[0-9a-f]{8}\.png$/);
   });
 });

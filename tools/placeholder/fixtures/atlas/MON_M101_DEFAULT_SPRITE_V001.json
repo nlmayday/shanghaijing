@@ -1,0 +1,13 @@
+{
+  "id": "MON_M101_DEFAULT_SPRITE_V001",
+  "image": "MON_M101_DEFAULT_SPRITE_V001.png",
+  "cell": [8, 6],
+  "anchor": [4, 5],
+  "scale": 0.73,
+  "directions": ["S", "SW", "W", "NW", "N", "NE", "E", "SE"],
+  "actions": {
+    "idle": { "first": 0, "frames": 2, "ms": 1200, "loop": true },
+    "walk": { "first": 2, "frames": 3, "ms": 800, "loop": true, "stride_m": 1.3 },
+    "attack": { "first": 5, "frames": 1, "ms": 600, "loop": false, "hit_frame": 0 }
+  }
+}

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { DEFAULT_OUT, MANIFEST_FILE, type Manifest, buildAssets, placeholderReport, strictFromEnv } from "./manifest.ts";
+import { publishPlan } from "./publish.ts";
 import { collectRegistry, loadExtras } from "./registry.ts";
 import { loadPipeline, resolveCwebp } from "./webp.ts";
 
@@ -10,6 +11,7 @@ const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 /**
  *   node src/cli.ts build    占位图、正式图替换、Flare 精灵 → web/public/packs/manifest.json（make assets）
  *   node src/cli.ts report   列出还是占位的资源（make assets-report）
+ *   node src/cli.ts plan     资源包上传对象存储的顺序与缓存头（deploy/publish_packs.sh）
  */
 async function main(): Promise<void> {
   const { positionals, values } = parseArgs({
@@ -43,6 +45,11 @@ async function main(): Promise<void> {
     if (result.errors.length > 0) process.exitCode = 1;
     return;
   }
+  if (positionals[0] === "plan") {
+    // deploy/publish_packs.sh 读：一行一个文件，按上传顺序；字段以制表符分隔：文件、Cache-Control、Content-Type。
+    for (const u of publishPlan(out)) process.stdout.write(`${u.file}\t${u.cacheControl}\t${u.contentType}\n`);
+    return;
+  }
   if (positionals[0] === "report") {
     const file = join(out, MANIFEST_FILE);
     if (!existsSync(file)) throw new Error("没有资源清单：先执行 make assets");
@@ -51,7 +58,7 @@ async function main(): Promise<void> {
     process.stdout.write(`共 ${report.total} 项资源，${report.placeholders.length} 项是占位\n`);
     return;
   }
-  throw new Error("用法：cli.ts build|report");
+  throw new Error("用法：cli.ts build|report|plan");
 }
 
 main().catch((error: unknown) => {

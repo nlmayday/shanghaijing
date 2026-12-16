@@ -148,7 +148,7 @@ describe("P1-D14 resource manifest increment", () => {
     expect(errors).toEqual([]);
     for (const id of SPRITES) {
       const e = manifest.entries.find((x) => x.id === id);
-      expect(e?.file, id).toBe(`sprites/${id}.webp`);
+      expect(e?.file, id).toMatch(new RegExp(`^sprites/${id}\\.[0-9a-f]{8}\\.webp$`));
       expect(e?.license, id).toBe("SHJ_PLACEHOLDER");
     }
   });

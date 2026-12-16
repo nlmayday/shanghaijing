@@ -34,6 +34,8 @@ export interface PipelineConfig {
   readonly byAssetType: Readonly<Record<string, string>>;
   /** Resources that must stay PNG, each with its reason. */
   readonly keepPng: readonly PngException[];
+  /** Sequence-frame atlases from art/sprites (P2-D16): must be lossless; never scaled. */
+  readonly spriteAtlas?: Profile;
 }
 
 export interface WebpImage {
@@ -80,7 +82,17 @@ export function parsePipeline(text: string, file: string): PipelineConfig {
     }
     keepPng.push({ id: item.id, reason: item.reason });
   }
-  return { profiles, byAssetType, keepPng };
+  const spriteAtlas = parseSpriteAtlas(doc.sprite_atlas, profiles, file);
+  return spriteAtlas ? { profiles, byAssetType, keepPng, spriteAtlas } : { profiles, byAssetType, keepPng };
+}
+
+/** `sprite_atlas: <profile>`: optional; when given it must name a lossless profile (frames must not blur). */
+function parseSpriteAtlas(name: unknown, profiles: Readonly<Record<string, Profile>>, file: string): Profile | undefined {
+  if (name === undefined) return undefined;
+  const profile = typeof name === "string" ? profiles[name] : undefined;
+  if (!profile) throw new Error(`${file}: sprite_atlas 引用了不存在的 profile ${String(name)}`);
+  if (profile.mode !== "lossless") throw new Error(`${file}: sprite_atlas 的 profile ${String(name)} 必须是 lossless（序列帧图集无损）`);
+  return profile;
 }
 
 export function loadPipeline(file: string): PipelineConfig {

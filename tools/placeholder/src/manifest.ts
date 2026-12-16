@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { type ArtSource, loadFrameTable, scanArt } from "./art.ts";
 import { flareEntries, frameSize as spriteSize } from "./flare.ts";
 import { type LicenseRow, parseLicenses } from "./licenses.ts";
+import { packResource } from "./pack.ts";
 import { renderPlaceholder } from "./placeholder.ts";
 import type { FlareAlias } from "./registry.ts";
-import { CATEGORY_SPECS, parseResourceId } from "./resource-id.ts";
-import { type PipelineConfig, pngSize, profileFor, toWebp } from "./webp.ts";
+import { parseResourceId } from "./resource-id.ts";
+import { buildSkins } from "./skins.ts";
+import type { PipelineConfig } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 
@@ -16,6 +19,8 @@ export const MANIFEST_FILE = "manifest.json";
 export const LICENSES_FILE = "licenses.json";
 /** License reference of every generated placeholder. */
 export const PLACEHOLDER_LICENSE = "SHJ_PLACEHOLDER";
+/** Skin sources under art/ (docs/architecture/assets.md §6): art/_skins/<皮肤名>/<类别>/<资源ID>.png. */
+export const SKINS_ART_DIR = "_skins";
 
 /** One resource the client loads by ID (docs/tasks/README.md §8). */
 export interface ManifestEntry {
@@ -28,10 +33,14 @@ export interface ManifestEntry {
   readonly placeholder: boolean;
   /** resource_id of a row in ASSET_LICENSES.csv. */
   readonly license: string;
+  /** Atlases only (type "atlas" from art/sprites): the frame table, relative to the pack root. */
+  readonly frames?: string;
 }
 
 export interface Manifest {
   readonly version: 1;
+  /** Skin manifests only (packs/skins/<皮肤名>/manifest.json): the skin's name. */
+  readonly skin?: string;
   /** Content hash of the whole pack (16 hex digits); changes when any packed file changes. */
   readonly build?: string;
   readonly entries: readonly ManifestEntry[];
@@ -66,6 +75,9 @@ export function validateManifest(manifest: Manifest, packRoot: string, licenses:
     seen.add(e.id);
     if (e.width <= 0 || e.height <= 0) errors.push(`${where}：尺寸必须为正`);
     if (!existsSync(join(packRoot, e.file))) errors.push(`${where}：文件 ${e.file} 不存在`);
+    if (record.frames !== undefined && (typeof e.frames !== "string" || !existsSync(join(packRoot, e.frames)))) {
+      errors.push(`${where}：帧表 ${String(record.frames)} 不存在`);
+    }
     if (!licenses.has(e.license)) errors.push(`${where}：许可引用 ${e.license} 在 ASSET_LICENSES.csv 里找不到`);
   });
   return errors;
@@ -91,6 +103,8 @@ export interface BuildOptions {
   readonly pipeline: PipelineConfig;
   /** cwebp path; default is found by resolveCwebp. */
   readonly cwebp?: string;
+  /** Skin sources; default <artDir>/_skins. */
+  readonly skinsDir?: string | null;
 }
 
 export interface BuildResult {
@@ -104,22 +118,47 @@ export function strictFromEnv(env: Readonly<Record<string, string | undefined>>)
   return env.ASSETS_STRICT === "1";
 }
 
+interface Art {
+  readonly sources: Map<string, ArtSource>;
+  /** Validated frame tables of the atlases among `sources`. */
+  readonly tables: Map<string, Record<string, unknown>>;
+}
+
+/**
+ * Final art to use: scanned, without unlicensed images (skipped with a
+ * warning unless strict) and without atlases whose frame table is invalid
+ * (an error: the build fails, naming the ID and the reason).
+ */
+export function collectArt(artDir: string | null, licenses: ReadonlyMap<string, unknown>, strict: boolean, errors: string[], warnings: string[], licenseOf = (id: string): string => id): Art {
+  const scan = artDir ? scanArt(artDir) : { found: new Map<string, ArtSource>(), warnings: [] };
+  warnings.push(...scan.warnings);
+  const sources = new Map(scan.found);
+  const tables = new Map<string, Record<string, unknown>>();
+  for (const [id, source] of [...sources]) {
+    if (!licenses.has(licenseOf(id)) && !strict) {
+      warnings.push(`跳过未登记许可的美术图 ${id}（${source.png}）：ASSET_LICENSES.csv 没有 ${licenseOf(id)} 这一行，先用占位`);
+      sources.delete(id);
+      continue;
+    }
+    const loaded = loadFrameTable(source);
+    errors.push(...loaded.errors);
+    if (loaded.errors.length > 0) sources.delete(id);
+    else if (loaded.table) tables.set(id, loaded.table);
+  }
+  return { sources, tables };
+}
+
 /**
  * Writes placeholders (or final art, when art/ has the ID) for every
  * registered ID, adds the Flare sprites, then the manifest and the license
- * table, and validates the result.
+ * table, validates the result, and builds the skins.
  */
 export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const licenses = parseLicenses(readFileSync(options.licensesFile, "utf8"));
   const errors: string[] = [];
   const warnings: string[] = [];
-  const art = options.artDir ? scanArt(options.artDir) : new Map<string, string>();
-  for (const [id, path] of [...art]) {
-    if (licenses.has(id) || options.strict) continue;
-    warnings.push(`跳过未登记许可的美术图 ${id}（${path}）：ASSET_LICENSES.csv 没有这一行，先用占位`);
-    art.delete(id);
-  }
-  const ids = [...new Set([...options.ids, ...art.keys()])].sort();
+  const art = collectArt(options.artDir, licenses, options.strict ?? false, errors, warnings);
+  const ids = [...new Set([...options.ids, ...art.sources.keys()])].sort();
   const entries: ManifestEntry[] = [];
   const aliasById = new Map((options.aliases ?? []).map((a) => [a.id, a]));
   for (const id of ids) {
@@ -128,36 +167,27 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
       errors.push(`不是合法资源 ID：${id}`);
       continue;
     }
-    const spec = CATEGORY_SPECS[parsed.assetType];
-    const alias = aliasEntry(id, aliasById.get(id), options.flareDir, art.has(id));
+    const alias = aliasEntry(id, aliasById.get(id), options.flareDir, art.sources.has(id));
     if (alias) {
       entries.push(alias);
       continue;
     }
-    const source = art.get(id);
-    const png = source ? readFileSync(source) : renderPlaceholder(parsed).png;
-    const keepPng = options.pipeline.keepPng.some((e) => e.id === id);
-    const stem = `${spec.kind}s/${id}`;
-    mkdirSync(dirname(join(options.outDir, stem)), { recursive: true });
-    let file = `${stem}.png`;
-    let size = source || keepPng ? pngSize(png) : { width: spec.width, height: spec.height };
-    if (keepPng) {
-      writeFileSync(join(options.outDir, file), png);
-    } else {
-      const image = toWebp(png, profileFor(options.pipeline, parsed.assetType), options.cwebp);
-      file = `${stem}.webp`;
-      size = image;
-      writeFileSync(join(options.outDir, file), image.data);
+    const source = art.sources.get(id);
+    try {
+      const packed = packResource({
+        id: parsed,
+        outDir: options.outDir,
+        prefix: "",
+        png: source ? readFileSync(source.png) : renderPlaceholder(parsed).png,
+        table: art.tables.get(id) ?? null,
+        pipeline: options.pipeline,
+        cwebp: options.cwebp,
+      });
+      entries.push({ id, ...packed, placeholder: !source, license: source ? id : PLACEHOLDER_LICENSE });
+    } catch (error) {
+      if (!art.tables.has(id)) throw error;
+      errors.push(`图集 ${id}：${error instanceof Error ? error.message : String(error)}`);
     }
-    entries.push({
-      id,
-      type: spec.kind,
-      file,
-      width: size.width,
-      height: size.height,
-      placeholder: !source,
-      license: source ? id : PLACEHOLDER_LICENSE,
-    });
   }
   if (options.flareDir && existsSync(join(options.flareDir, MANIFEST_FILE))) {
     const flare = flareEntries(options.flareDir, "flare");
@@ -166,14 +196,27 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   }
   errors.push(...validateManifest({ version: 1, entries }, options.outDir, licenses));
   const manifest: Manifest = { version: 1, build: buildHash(options.outDir, entries), entries };
-  mkdirSync(options.outDir, { recursive: true });
-  writeFileSync(join(options.outDir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
-  const used = [...new Set(entries.map((e) => e.license))].sort().flatMap((ref) => {
+  writePack(options.outDir, manifest, licenses);
+  const skins = buildSkins({ ...options, skinsDir: skinsDirOf(options), base: entries, licenses });
+  errors.push(...skins.errors);
+  warnings.push(...skins.warnings);
+  return { manifest, errors, warnings };
+}
+
+function skinsDirOf(options: BuildOptions): string | null {
+  if (options.skinsDir !== undefined) return options.skinsDir;
+  return options.artDir ? join(options.artDir, SKINS_ART_DIR) : null;
+}
+
+/** Writes <dir>/manifest.json and <dir>/licenses.json (the licence rows the entries use). */
+export function writePack(dir: string, manifest: Manifest, licenses: ReadonlyMap<string, LicenseRow>): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+  const used = [...new Set(manifest.entries.map((e) => e.license))].sort().flatMap((ref) => {
     const row = licenses.get(ref);
     return row ? [row] : [];
   });
-  writeFileSync(join(options.outDir, LICENSES_FILE), `${JSON.stringify(used, null, 2)}\n`);
-  return { manifest, errors, warnings };
+  writeFileSync(join(dir, LICENSES_FILE), `${JSON.stringify(used, null, 2)}\n`);
 }
 
 /**
@@ -188,28 +231,14 @@ function aliasEntry(id: string, alias: FlareAlias | undefined, flareDir: string 
   return { id, type: "sprite", file: `flare/${alias.path}`, width: size.width, height: size.height, placeholder: true, license: id };
 }
 
-/** Final art: art/<类别>/<资源ID>.png, skipping candidate folders (_*) and acceptance sheets. */
-function scanArt(artDir: string): Map<string, string> {
-  const found = new Map<string, string>();
-  if (!existsSync(artDir)) return found;
-  for (const category of readdirSync(artDir).sort()) {
-    const dir = join(artDir, category);
-    if (category.startsWith("_") || category.startsWith(".") || !statSync(dir).isDirectory()) continue;
-    for (const name of readdirSync(dir).sort()) {
-      const id = name.endsWith(".png") ? name.slice(0, -4) : "";
-      if (parseResourceId(id)) found.set(id, join(dir, name));
-    }
-  }
-  return found;
-}
-
 /**
  * Hash of every listed file's content (and the Flare pack manifest, which
  * names the hash of each sheet), so the client can tell a stale cache.
  */
-function buildHash(outDir: string, entries: readonly ManifestEntry[]): string {
+export function buildHash(outDir: string, entries: readonly ManifestEntry[]): string {
   const flareManifest = `flare/${MANIFEST_FILE}`;
-  const files = [...entries.map((e) => e.file), ...(existsSync(join(outDir, flareManifest)) ? [flareManifest] : [])].sort();
+  const listed = entries.flatMap((e) => (e.frames ? [e.file, e.frames] : [e.file]));
+  const files = [...listed, ...(existsSync(join(outDir, flareManifest)) ? [flareManifest] : [])].sort();
   const h = createHash("sha256");
   for (const file of files) {
     const path = join(outDir, file);
