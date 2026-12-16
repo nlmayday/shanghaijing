@@ -39,15 +39,18 @@ export interface StackUseEffect {
   /** 资源名（hp → 生命、mp → 灵力）。 */
   readonly resourceText?: string | undefined;
   readonly amountBpsPerTick?: number | undefined;
+  /** 每跳固定回复量（配置原值）。 */
+  readonly amountFlat?: number | undefined;
   readonly durationMs?: number | undefined;
   readonly tickMs?: number | undefined;
 }
 
 /** 效果一句话：“每 1 秒恢复最大生命 3%，持续 5 秒”；字段不全时用 summary 文案，都没有为 null（不画这一行）。 */
 export function effectText(e: StackUseEffect): string | null {
-  const { resourceText, amountBpsPerTick, tickMs, durationMs } = e;
-  if (resourceText !== undefined && amountBpsPerTick !== undefined && tickMs !== undefined && durationMs !== undefined) {
-    return ti("loc.ui.item_tip.effect_text", { tick: msSeconds(tickMs), resource: resourceText, pct: bpsNumber(amountBpsPerTick), duration: msSeconds(durationMs) });
+  const { resourceText, amountBpsPerTick, amountFlat, tickMs, durationMs } = e;
+  if (resourceText !== undefined && tickMs !== undefined && durationMs !== undefined) {
+    if (amountBpsPerTick !== undefined) return ti("loc.ui.item_tip.effect_text", { tick: msSeconds(tickMs), resource: resourceText, pct: bpsNumber(amountBpsPerTick), duration: msSeconds(durationMs) });
+    if (amountFlat !== undefined) return ti("loc.ui.item_tip.effect_text_flat", { tick: msSeconds(tickMs), resource: resourceText, amount: amountFlat, duration: msSeconds(durationMs) });
   }
   return e.summaryText ?? null;
 }

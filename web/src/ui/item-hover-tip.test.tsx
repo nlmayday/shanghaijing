@@ -34,6 +34,7 @@ describe("显示格式（只换单位，不算数值）", () => {
     expect(effectText({ resourceText: "生命", amountBpsPerTick: 300, tickMs: 1000, durationMs: 5000 })).toBe(ti("loc.ui.item_tip.effect_text", { tick: "1", resource: "生命", pct: "3", duration: "5" }));
     expect(effectText({ resourceText: "生命", amountBpsPerTick: 300 })).toBeNull();
     expect(effectText({ summaryText: "解毒" })).toBe("解毒");
+    expect(effectText({ resourceText: "生命", amountFlat: 120, tickMs: 1000, durationMs: 5000 })).toBe(ti("loc.ui.item_tip.effect_text_flat", { tick: "1", resource: "生命", amount: 120, duration: "5" }));
   });
 
   it("毫秒显示成秒：÷1000，去掉末尾的 0", () => {
