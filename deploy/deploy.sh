@@ -7,7 +7,7 @@
 # 环境变量：SHJ_DEV_HOST（必填）；SHJ_REMOTE_DIR（默认 work/shanghaijing）；
 # SHJ_STACK（第几套并行栈，默认 0，每套端口整体偏移 100，见 deploy/PORTS.md）；
 # SHJ_DEPLOY_GOARCH（开发机架构，默认 arm64）；SHJ_DEPLOY_EXTRA_ORIGINS（玩家站点的其他 Origin，逗号分隔，
-# 例如开发机的主机名或 https 入口）。
+# 例如开发机的主机名或 https 入口）；资源包上传对象存储的 SHJ_PACKS_*（可选，见 deploy/publish_packs.sh）。
 # 部署参数文件 deploy/deploy.conf（进 git）：SHJ_MIGRATE_WAIT_S（迁移等待上限，秒），同名环境变量优先。
 # TLS（DEC-2026-138）：内网 CA 与服务器证书在开发机上生成（SHJ_TLS_DIR_REMOTE，默认开发机用户目录下的
 # .shj-tls，在部署目录之外）；CA 私钥与证书私钥不离开开发机，nginx 只挂服务器证书目录。
@@ -88,7 +88,7 @@ bundle="${root}/deploy/.bundle"
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 remote_env="export PATH='${remote_path_prefix}':\$PATH; cd '${remote_dir}'"
 # 部署步骤，按执行顺序（deploy_test.sh 核对：迁移先于切换版本）。
-steps=(build sync tls stores migrate up smoke)
+steps=(build packs sync tls stores migrate up smoke)
 
 if ((dry_run)); then
   echo "host ${host}"
@@ -148,6 +148,10 @@ cp -R "${root}/web/dist/." "${bundle}/site/web/"
 echo "[deploy] 构建 ops"
 (cd "${root}/ops" && pnpm -s run build >/dev/null)
 cp -R "${root}/ops/dist/." "${bundle}/site/ops/"
+
+# ---- step packs（P2-D16）：配了 SHJ_PACKS_S3_URI 时把资源包传到对象存储（先图后清单）；没配时跳过。
+# 两种情况站点里都照旧带一份同域的 packs/（开发机不依赖外网）。
+"${root}/deploy/publish_packs.sh" "${root}/web/public/packs"
 
 # ---- step sync
 echo "[deploy] 同步到 ${host}:${remote_dir}"

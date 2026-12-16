@@ -33,12 +33,12 @@ for key in gameserver gm-api; do
   if grep -q " ${key}\$" <<<"${printed}"; then pass "演练打印 ${key} 端口"; else bad "演练没有打印 ${key} 端口（P1-D12）"; fi
 done
 
-# 部署步骤（P1-D12）：演练模式按执行顺序打印 step 行；迁移先于切换版本，冒烟在最后。
+# 部署步骤（P1-D12；P2-D16 加 packs：构建后可选上传对象存储）：演练模式按执行顺序打印 step 行；迁移先于切换版本，冒烟在最后。
 steps="$(sed -n 's/^step \([a-z-]*\)$/\1/p' <<<"${out}" | tr '\n' ' ')"
-if [[ "${steps}" == "build sync tls stores migrate up smoke " ]]; then
-  pass "部署步骤：构建、同步、证书、起存储、迁移、切换、冒烟"
+if [[ "${steps}" == "build packs sync tls stores migrate up smoke " ]]; then
+  pass "部署步骤：构建、资源包、同步、证书、起存储、迁移、切换、冒烟"
 else
-  bad "部署步骤顺序是「${steps}」，应为「build sync tls stores migrate up smoke 」"
+  bad "部署步骤顺序是「${steps}」，应为「build packs sync tls stores migrate up smoke 」"
 fi
 # 迁移失败必须在切换前退出：deploy.sh 经 migrate_wait.sh 执行迁移，失败时 exit，且出现在 up 之前。
 # 迁移不能再用附着方式（compose run --rm … migrate）：colima 下附着流会在容器退出后卡住（2026-12-15）。
@@ -153,5 +153,36 @@ shifted="$(SHJ_DEV_HOST=devhost.invalid SHJ_STACK=1 "${root}/deploy/deploy.sh" -
 if [[ "${shifted}" == 18100 ]]; then pass "SHJ_STACK=1 时端口整体偏移 100"; else bad "SHJ_STACK=1 的最小端口是 ${shifted}，应为 18100"; fi
 
 if SHJ_DEV_HOST= "${root}/deploy/deploy.sh" --dry-run >/dev/null 2>&1; then bad "没有 SHJ_DEV_HOST 时没有拒绝"; else pass "没有 SHJ_DEV_HOST 时拒绝"; fi
+
+# P2-D16：资源包可选上传对象存储。演练列出上传顺序：先图片、再帧表等数据、皮肤清单、最后 manifest.json。
+packs_tmp="$(mktemp -d)"
+trap 'rm -rf "${packs_tmp}"' EXIT
+for f in manifest.json licenses.json icons/A_B_C_ICON_V001.0123abcd.webp sprites/M_A_B_SPRITE_V001.89abcdef.webp \
+  sprites/M_A_B_SPRITE_V001.fedcba98.json skins/xue/manifest.json skins/xue/sprites/M_A_B_SPRITE_V001.11223344.webp \
+  _wip/qmj/x.png; do
+  mkdir -p "$(dirname "${packs_tmp}/${f}")" && : >"${packs_tmp}/${f}"
+done
+publish="${root}/deploy/publish_packs.sh"
+plan_out="$(env -u SHJ_PACKS_S3_URI "${publish}" --dry-run "${packs_tmp}" 2>&1)" || bad "publish_packs.sh 演练失败：${plan_out}"
+uploads="$(sed -n 's/^upload \([^ ]*\) .*/\1/p' <<<"${plan_out}")"
+if [[ "$(tail -1 <<<"${uploads}")" == "manifest.json" && "$(tail -2 <<<"${uploads}" | head -1)" == "skins/xue/manifest.json" ]]; then
+  pass "上传演练：皮肤清单在倒数第二、manifest.json 最后"
+else
+  bad "上传演练顺序不对：${uploads}"
+fi
+last_image="$(grep -n '\.webp$' <<<"${uploads}" | tail -1 | cut -d: -f1 || true)"
+first_json="$(grep -n '\.json$' <<<"${uploads}" | head -1 | cut -d: -f1 || true)"
+if [[ -n "${last_image}" && -n "${first_json}" ]] && ((last_image < first_json)); then pass "上传演练：图片都在帧表与清单之前"; else bad "上传演练：有图片排在 JSON 之后"; fi
+if grep -q '_wip' <<<"${uploads}"; then bad "上传演练包含了 _wip 工作目录"; else pass "上传演练不含 _ 开头的工作目录"; fi
+if grep -q '^target 未配置' <<<"${plan_out}"; then pass "没配对象存储时演练写明未配置"; else bad "演练没有写明对象存储未配置"; fi
+same_origin="$(env -u SHJ_PACKS_S3_URI "${publish}" "${packs_tmp}" 2>&1)" || bad "没配对象存储时 publish_packs.sh 失败了"
+if [[ "${same_origin}" == *同域* ]] && ! grep -q '^upload ' <<<"${same_origin}"; then pass "没配对象存储时不上传，照旧同域部署"; else bad "没配对象存储时的输出不对：${same_origin}"; fi
+configured="$(SHJ_PACKS_S3_URI=s3://bucket.invalid/shj/packs "${publish}" --dry-run "${packs_tmp}" 2>&1)" || bad "配了对象存储的演练失败：${configured}"
+if grep -q '^target s3://bucket.invalid/shj/packs$' <<<"${configured}"; then pass "演练显示上传目标"; else bad "演练没有显示上传目标：${configured}"; fi
+if SHJ_PACKS_S3_URI='https://x/;rm' "${publish}" --dry-run "${packs_tmp}" >/dev/null 2>&1; then bad "不合格的 SHJ_PACKS_S3_URI 没有被拒绝"; else pass "拒绝不合格的 SHJ_PACKS_S3_URI"; fi
+if grep -q 'publish_packs.sh' "${root}/deploy/deploy.sh"; then pass "deploy.sh 调用 publish_packs.sh"; else bad "deploy.sh 没有调用 publish_packs.sh"; fi
+for v in SHJ_PACKS_S3_URI SHJ_PACKS_S3_ENDPOINT SHJ_PACKS_ACCESS_KEY_ID SHJ_PACKS_SECRET_ACCESS_KEY; do
+  if grep -Eq "^${v}=$" "${root}/.env.example"; then pass ".env.example 有 ${v}（空占位）"; else bad ".env.example 缺 ${v} 或填了值"; fi
+done
 
 exit "${fail}"
