@@ -1,7 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { rid } from "../../assets/manifest";
 import { t } from "../../i18n";
-import { ComparePanel, ConfirmDialog, Icon, ItemSlot, ItemTooltip, QuantitySelector, StackTooltip, VirtualList, type ItemDetailView, type StackDetailView } from "../../ui";
+import { ComparePanel, ConfirmDialog, type CompareRow, Icon, ItemSlot, ItemTooltip, QuantitySelector, StackTooltip, VirtualList, type ItemDetailView, type StackDetailView } from "../../ui";
 import type { SampleState } from "./gallery-samples";
 
 // P2-C02 物品类通用控件样张：物品格角标、物品提示、对比面板、数量选择器、确认框事实表、虚拟滚动列表。
@@ -47,7 +47,7 @@ function SlotReady(): ReactElement {
   );
 }
 
-const sampleDetail = (): ItemDetailView => ({
+export const sampleDetail = (): ItemDetailView => ({
   name: t("loc.ui.gallery.sample.long_name"),
   quality: "xian",
   aptitudeText: t("loc.ui.gallery.sample.aptitude"),
@@ -98,6 +98,13 @@ export function stackTooltipSample(state: SampleState): ReactNode {
   }
 }
 
+/** 对比示例行：攻击 +12、暴击 -1.5%、命中持平（样张与背包整屏预览共用）。 */
+export const sampleCompareRows = (): readonly CompareRow[] => [
+  { label: t("loc.ui.gallery.sample.stat_attack"), delta: 12, unit: "flat" },
+  { label: t("loc.ui.gallery.sample.stat_crit"), delta: -150, unit: "bps" },
+  { label: t("loc.ui.gallery.sample.stat_hit"), delta: 0, unit: "flat" },
+];
+
 export function compareSample(state: SampleState): ReactNode {
   switch (state) {
     case "loading":
@@ -113,11 +120,7 @@ export function compareSample(state: SampleState): ReactNode {
         <ComparePanel
           view="ready"
           recommendation="situational"
-          rows={[
-            { label: t("loc.ui.gallery.sample.stat_attack"), delta: 12, unit: "flat" },
-            { label: t("loc.ui.gallery.sample.stat_crit"), delta: -150, unit: "bps" },
-            { label: t("loc.ui.gallery.sample.stat_hit"), delta: 0, unit: "flat" },
-          ]}
+          rows={sampleCompareRows()}
         />
       );
   }

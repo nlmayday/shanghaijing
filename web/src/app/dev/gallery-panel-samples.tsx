@@ -10,6 +10,7 @@ import type { CharacterView } from "../panels/character/character-model";
 import type { SampleState } from "./gallery-samples";
 import { t } from "../../i18n";
 import { SAMPLE_ROLE_NODE } from "./gallery-hud-samples";
+import { sampleCompareRows, sampleDetail } from "./gallery-item-samples";
 
 // P2 界面骨架样张：背包（UI-BAG-001）与角色总览（UI-CHAR-001）五种状态。数据是写死的示例，不连服务端。
 
@@ -18,7 +19,7 @@ const AT = { x: 0, y: 0 } as const;
 
 // 图标用已登记的资源 ID（E 线交付的装备、商店药品、材料、兽魂图标）。
 const ITEMS: readonly BagItem[] = [
-  { instanceId: "1", name: tb("loc.ui.bag.sample.sword"), quality: "bao", category: "equipment", count: 1, bound: true, locked: true, iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001") },
+  { instanceId: "1", name: tb("loc.ui.bag.sample.sword"), quality: "bao", category: "equipment", count: 1, bound: true, locked: true, iconId: rid("EQP_EQLQWPNQM_DEFAULT_ICON_V001"), tip: { kind: "equipment", detail: sampleDetail(), compare: sampleCompareRows() } },
   { instanceId: "2", name: tb("loc.ui.bag.sample.robe"), quality: "ling", category: "equipment", count: 1, bound: false, locked: false, iconId: rid("EQP_EQLQROBE_DEFAULT_ICON_V001") },
   { instanceId: "3", name: tb("loc.ui.bag.sample.pendant"), quality: "xian", category: "equipment", count: 1, bound: false, locked: false, iconId: rid("EQP_EQJDJADE_DEFAULT_ICON_V001") },
   { instanceId: "4", name: tb("loc.ui.bag.sample.soul"), quality: "ling", category: "soul", count: 1, bound: false, locked: false, iconId: rid("SOL_JIUWEI_DEFAULT_ICON_V001") },

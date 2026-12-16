@@ -119,7 +119,9 @@
   max-width: calc(280 * var(--u));
 }
 
-.ui-item-card > .ui-item-tip {
+.ui-item-card > .ui-item-tip,
+.ui-item-card > .ui-compare {
+  width: auto;
   max-width: none;
 }
 
