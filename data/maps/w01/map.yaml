@@ -148,6 +148,9 @@ spawn_circles:
   - {id: sp_qh_c_16, x_m: 173, y_m: 140.66, radius_m: 1}
   - {id: sp_qh_c_17, x_m: 158, y_m: 149.321, radius_m: 1}
   - {id: sp_qh_c_18, x_m: 168, y_m: 149.321, radius_m: 1}
+  # 精英点 EL-QH-1 的刷怪圆（总指挥 2026-12-16；03_content/10§3.1 EL-QH-1(118,72,8):M104）：与 ELITE 标记 el_qh_1 同心同半径，
+  # spawn_groups.qingqiu_elite 引用它，圆内随机取合法空点刷一只青丘妖卫。EL-QH-2 (M105) 本次不开。
+  - {id: sc_el_qh_1, x_m: 118, y_m: 72, radius_m: 8}
   # 开发练功点（用户试玩：进图马上能找到怪）：营地北面，圈边离安全区边缘 19 米（≥18 米，ISS-304）、离主环路 14 米以上，
   # 离西崖阻挡约 6.7 米；只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。原坐标 (56, 28)，2026-12-15 挪到 (28, 68)。
   - {id: sp_qh_train, x_m: 28, y_m: 68, radius_m: 3, dev_only: true}
@@ -180,7 +183,9 @@ markers:
   # 区域出口（DEC-173，总指挥 2026-12-16 启用）：西北驿路口 → 山海城、东侧水道口 → 黑水泽（world/portals）。
   - {id: gate_qh_city, marker_type: GATE, x_m: 14, y_m: 38, radius_m: 5, enabled: true}
   - {id: gate_qh_bs, marker_type: GATE, x_m: 202, y_m: 54, radius_m: 5, enabled: true}
-  - {id: el_qh_1, marker_type: ELITE, x_m: 118, y_m: 72, radius_m: 8, enabled: false}
+  # 精英点 EL-QH-1 已开放（刷怪圆 sc_el_qh_1），标记跟着启用。服务端刷怪只读刷怪圆，客户端小地图只画 GATE，两边都不读 ELITE 标记；
+  # 启用只表示“这个精英点在用”（README：enabled: false 是本阶段不启用），烘焙对 ELITE 标记不做占地检查。
+  - {id: el_qh_1, marker_type: ELITE, x_m: 118, y_m: 72, radius_m: 8, enabled: true}
   - {id: el_qh_2, marker_type: ELITE, x_m: 144, y_m: 172, radius_m: 8, enabled: false}
   - {id: boss_qh, marker_type: BOSS_ARENA, x_m: 184, y_m: 170, radius_m: 14, enabled: false}
   - {id: cave_qh_moon, marker_type: CAVE_ENTRANCE, x_m: 52, y_m: 176, radius_m: 5, enabled: false}

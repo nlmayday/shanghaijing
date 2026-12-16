@@ -12,7 +12,7 @@ import (
 // training spot adds 3 m101 and 2 reviving training dummies (dummies are
 // not counted as monsters) and the dev-only m_dev_brute pool adds one
 // more monster; staging and production load the formal pools
-// only.
+// only. Since 2026-12-16 the elite point EL-QH-1 adds one m104 everywhere.
 func TestW01PoolsSpawn(t *testing.T) {
 	cases := []struct {
 		env      string
@@ -20,7 +20,7 @@ func TestW01PoolsSpawn(t *testing.T) {
 		monsters int
 		dummies  int
 	}{
-		{"", 5, 40, 2}, {"dev", 5, 40, 2}, {"staging", 3, 36, 0}, {"production", 3, 36, 0},
+		{"", 6, 41, 2}, {"dev", 6, 41, 2}, {"staging", 4, 37, 0}, {"production", 4, 37, 0},
 	}
 	for _, c := range cases {
 		h := newHarness(t, newMemStore(), epoch)

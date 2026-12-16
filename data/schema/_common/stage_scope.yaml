@@ -25,7 +25,8 @@ maps:
   - id: town01
     navmesh_version: 1
     bake_content_hash: "0000000000000000000000000000000000000000000000000000000000000000"
-monsters: [m101, m102, m103]
+# 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
+monsters: [m101, m102, m103, m104]
 skills:
   - qmj_a0
   - qmj_a1
@@ -54,11 +55,13 @@ resources:
   - MON_M101_DEFAULT_SPRITE_V001
   - MON_M102_DEFAULT_SPRITE_V001
   - MON_M103_DEFAULT_SPRITE_V001
+  - MON_M104_DEFAULT_SPRITE_V001
   - MON_TESTDUMMY_DEFAULT_SPRITE_V001
   # 怪物图鉴图（monster_templates.art_id）。
   - MON_M101_DEFAULT_ART_V001
   - MON_M102_DEFAULT_ART_V001
   - MON_M103_DEFAULT_ART_V001
+  - MON_M104_DEFAULT_ART_V001
   - CHR_QMJ_DEFAULT_SPRITE_V001
   - ENV_QINGQIU_OUTER_ATLAS_V001
   # w01 地标图（地图源文件 markers[].art_id）。
