@@ -17,6 +17,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/reward"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/shop"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
@@ -155,7 +156,13 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err != nil {
 		return nil, fmt.Errorf("inventory catalog: %w", err)
 	}
-	k.decorate = decorator(catalog, logger)
+	if b := bind.Bind(p.snap); b.Item.OK() {
+		catalog = catalog.WithItems(b.Item.Params)
+	} else {
+		logger.Warn(context.Background(), "asset view: item package did not bind; no display stats",
+			slog.String("err", b.Item.Err.Error()))
+	}
+	k.decorate = decorator(catalog, logger, poolBaseShares(pool))
 	// ISS-305①: the first view or command of a character in this process
 	// back-fills its containers, then grants the starter weapon.
 	ensurer, err := newStarterEnsurer(k.backfill, kits, k.exec, pool, clk, logger)
@@ -178,8 +185,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 
 // decorator fills views' configuration-derived fields; a template missing
 // from the configuration is sent without them and logged once per process
-// (a data gap, not a player error).
-func decorator(c inventory.Catalog, logger log.Logger) func(*pb.AssetViewSync) {
+// (a data gap, not a player error). Equipment display stats are computed
+// from the base shares shares reads (displayStats).
+func decorator(c inventory.Catalog, logger log.Logger, shares baseShareReader) func(*pb.AssetViewSync) {
 	var seen sync.Map
 	return func(v *pb.AssetViewSync) {
 		for _, t := range c.Decorate(v) {
@@ -187,6 +195,7 @@ func decorator(c inventory.Catalog, logger log.Logger) func(*pb.AssetViewSync) {
 				logger.Warn(context.Background(), "asset view: template not in configuration", slog.String("template_id", t))
 			}
 		}
+		displayStats(c, logger, shares, v)
 	}
 }
 

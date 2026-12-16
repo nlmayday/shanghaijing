@@ -7,6 +7,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 )
 
 // EquipmentTemplatesTable holds the equipment templates (P0-D09).
@@ -24,6 +25,7 @@ type Catalog struct {
 	// classes: equipment template ID -> allowed_classes; absent or empty = any class.
 	classes map[string][]string
 	rules   Rules
+	items   *item.Params // display stats (WithItems); nil: none
 }
 
 type stackTemplate struct {

@@ -119,6 +119,14 @@ func TestReadViewFromTheDatabase(t *testing.T) {
 	if len(v.GetWallets()) != 1 || v.GetWallets()[0].GetBalance() != 120 || v.GetWallets()[0].GetVersion() != 3 {
 		t.Errorf("wallets %v", v.GetWallets())
 	}
+	// base_share 不进视图（07 §15.1 只列玩家可见的生成输入），由 BaseShares 单独读给展示属性用。
+	shares, err := assetview.BaseShares(ctx, f.Pool, []int64{1001, 1002, 9999})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(shares) != 1 || shares[1002] != 5000 {
+		t.Errorf("base shares %v, want only 1002 = 5000", shares)
+	}
 	w, err := r.ReadView(ctx, charA, acctA, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS})
 	if err != nil {
 		t.Fatal(err)
