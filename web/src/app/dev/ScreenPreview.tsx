@@ -24,7 +24,7 @@ import { WarehouseWindow } from "../panels/warehouse/WarehouseWindow";
 import { ACCOUNT_WAREHOUSE, CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery-warehouse-samples";
 import type { WarehouseKind } from "../panels/warehouse/warehouse-model";
 import { RealmWindow } from "../panels/realm/RealmWindow";
-import { SAMPLE_ARTS, SAMPLE_NOW_MS, SAMPLE_REALM } from "./gallery-realm-samples";
+import { FULL_REALM, SAMPLE_ARTS, SAMPLE_NOW_MS, SAMPLE_REALM } from "./gallery-realm-samples";
 import { ShopWindow } from "../panels/shop/ShopWindow";
 import { shopSampleProps } from "./gallery-shop-samples";
 import { QuestWindow } from "../panels/quest/QuestWindow";
@@ -104,7 +104,7 @@ function PreviewRealm(): ReactElement {
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
-        <RealmWindow phase="ready" initialTab="realm" realm={SAMPLE_REALM} arts={SAMPLE_ARTS} nodeUp={null} nowMs={SAMPLE_NOW_MS} inCombat={false} outsideSafeZone={false} initial={at} onClose={noop} onBreakthrough={noop} onDismissNodeUp={noop} onConfirmSwitch={noop} onDecision={noop} onDraftLoadout={noop} onSubmitLoadout={noop} />
+        <RealmWindow phase="ready" initialTab="realm" realm={cultFull(window.location.hash) ? FULL_REALM : SAMPLE_REALM} arts={SAMPLE_ARTS} nodeUp={null} nowMs={SAMPLE_NOW_MS} inCombat={false} outsideSafeZone={false} initial={at} onClose={noop} onBreakthrough={noop} onDismissNodeUp={noop} onConfirmSwitch={noop} onDecision={noop} onDraftLoadout={noop} onSubmitLoadout={noop} />
       </WindowStack>
     </div>
   );
@@ -295,11 +295,20 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
   }
 }
 
+const cultFull = (hash: string): boolean => new URLSearchParams(hash.split("?")[1] ?? "").get("cult") === "full";
+
+/** cult=full：境界边界节点（炼气圆满，与境界窗口的 FULL_REALM 同一组数）修为已满，修为条右端写“已满”、悬停提示需突破（P2-B09c 验收图）。 */
+function cultivationParam(hash: string, view: HudView): HudView {
+  if (!cultFull(hash) || view.self === null) return view;
+  const { node, cultivation } = FULL_REALM;
+  return { ...view, self: { ...view.self, realmNode: node }, exp: { current: cultivation.current, required: cultivation.needed, full: true } };
+}
+
 /** s=hud：HUD 加任务追踪示例；win= 叠窗口外壳；tutorial=1 叠新手引导；强制教学按这一步收起 HUD 元素（新角色，境界节点 1）。 */
 function HudScreen(): ReactElement {
   const tutorial = tutorialParam(window.location.hash);
   const visible = tutorial !== null ? hudWhitelist(tutorial) : undefined;
-  const view = visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW;
+  const view = cultivationParam(window.location.hash, visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW);
   return (
     <div className="preview-world">
       <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} loot={lootParam(window.location.hash)} onRecall={noop} {...(visible !== undefined ? { visibleElements: visible } : {})} />

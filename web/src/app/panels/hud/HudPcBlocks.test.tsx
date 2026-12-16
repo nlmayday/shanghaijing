@@ -164,9 +164,21 @@ describe("经验条", () => {
     expect(screen.getByTestId("hud-exp-track").getAttribute("data-flash")).toBeNull();
   });
 
+  /** 悬停修为条，等过提示延迟，读游戏内提示框（ui/Tooltip，不用浏览器原生 title）。 */
+  const hintOf = (): string => {
+    vi.useFakeTimers();
+    const bar = screen.getByTestId("hud-exp");
+    expect(bar.getAttribute("title")).toBeNull();
+    fireEvent.pointerEnter(bar.parentElement as HTMLElement);
+    act(() => void vi.advanceTimersByTime(5_000));
+    const text = screen.getByRole("tooltip").textContent ?? "";
+    vi.useRealTimers();
+    return text;
+  };
+
   it("悬停提示写“修为 当前/门槛”（服务端两个整数，千分位）", () => {
     render(<ExpBar phase="ready" exp={{ current: 1234, required: 12000 }} />);
-    expect(screen.getByTestId("hud-exp").getAttribute("title")).toBe(th("loc.ui.hud.exp.detail", { current: "1,234", required: "12,000" }));
+    expect(hintOf()).toBe(th("loc.ui.hud.exp.detail", { current: "1,234", required: "12,000" }));
   });
 
   it("未满时 data-full 为假（P2-B09c）", () => {
@@ -179,13 +191,13 @@ describe("经验条", () => {
     const bar = screen.getByTestId("hud-exp");
     expect(bar.getAttribute("data-full")).toBe("true");
     expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.full"));
-    expect(bar.getAttribute("title")).toBe(th("loc.ui.hud.exp.full_hint"));
+    expect(hintOf()).toBe(th("loc.ui.hud.exp.full_hint"));
   });
 
   it("已满只看服务端字段：当前等于所需但 full 为假时仍显示百分比与“当前/门槛”悬停", () => {
     render(<ExpBar phase="ready" exp={{ current: 1000, required: 1000, full: false }} />);
     expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "100.00" }));
-    expect(screen.getByTestId("hud-exp").getAttribute("title")).toBe(th("loc.ui.hud.exp.detail", { current: "1,000", required: "1,000" }));
+    expect(hintOf()).toBe(th("loc.ui.hud.exp.detail", { current: "1,000", required: "1,000" }));
   });
 });
 

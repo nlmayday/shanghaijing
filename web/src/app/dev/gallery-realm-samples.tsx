@@ -23,7 +23,7 @@ export const SAMPLE_REALM: RealmView = {
   breakthroughEntry: null,
 };
 
-const FULL_REALM: RealmView = {
+export const FULL_REALM: RealmView = {
   ...SAMPLE_REALM,
   node: 4,
   cultivation: { current: 3500, needed: 3500 },

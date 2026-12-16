@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import type { HudExp, HudPhase } from "./hud-types";
+import { Tooltip } from "../../../ui";
 
 export interface ExpBarProps {
   readonly phase: HudPhase;
@@ -15,16 +16,28 @@ const DECIMALS = 2;
 
 /** 百分比文字：万分比向下取整再显示两位小数（只是把服务端两个整数换成显示文字）。 */
 function percentText(exp: HudExp): string {
-  const basis = exp.required > 0 ? Math.min(BASIS, Math.floor((exp.current * BASIS) / exp.required)) : BASIS;
+  const basis =
+    exp.required > 0
+      ? Math.min(BASIS, Math.floor((exp.current * BASIS) / exp.required))
+      : BASIS;
   return (basis / PER_PERCENT).toFixed(DECIMALS);
 }
 
 /** 悬停提示：读取中、出错用说明；修为已满（服务端 cultivation_full）写需突破；其余有数据时写“修为 当前/门槛”。 */
-function titleText(phase: HudPhase, exp: HudExp | null, full: boolean): string | undefined {
+function titleText(
+  phase: HudPhase,
+  exp: HudExp | null,
+  full: boolean,
+): string | undefined {
   if (phase === "loading") return th("loc.ui.hud.exp.loading");
   if (phase === "error") return th("loc.ui.hud.exp.error");
   if (full) return th("loc.ui.hud.exp.full_hint");
-  return exp === null ? undefined : th("loc.ui.hud.exp.detail", { current: exp.current, required: exp.required });
+  return exp === null
+    ? undefined
+    : th("loc.ui.hud.exp.detail", {
+        current: exp.current,
+        required: exp.required,
+      });
 }
 
 function valueText(phase: HudPhase, exp: HudExp | null): string {
@@ -36,9 +49,14 @@ function valueText(phase: HudPhase, exp: HudExp | null): string {
 // 底部横贯全宽的经验条（DEC-2026-167）：细条，右端百分比。经验即当前境界节点的修为进度。
 // 节点内修为已满（服务端 cultivation_full，P2-B09c）时右端一直写“已满”，悬停提示需突破。
 export function ExpBar({ phase, exp }: ExpBarProps): ReactElement {
-  const ratio = exp !== null && exp.required > 0 && phase === "ready" ? Math.min(1, exp.current / exp.required) : 0;
+  const ratio =
+    exp !== null && exp.required > 0 && phase === "ready"
+      ? Math.min(1, exp.current / exp.required)
+      : 0;
   const full = exp !== null && phase === "ready" && exp.full === true;
-  return (
+  const hint = titleText(phase, exp, full);
+  // 悬停提示用游戏内提示框（ui/Tooltip），不用浏览器原生 title（样式不统一，截图也拍不到）。
+  const bar = (
     <div
       className="hud-exp"
       data-testid="hud-exp"
@@ -50,7 +68,6 @@ export function ExpBar({ phase, exp }: ExpBarProps): ReactElement {
       aria-valuemin={0}
       aria-valuemax={exp?.required ?? 0}
       aria-valuenow={exp?.current ?? 0}
-      title={titleText(phase, exp, full)}
     >
       <span className="hud-exp__label" aria-hidden="true">
         {th("loc.ui.hud.exp.label")}
@@ -67,5 +84,12 @@ export function ExpBar({ phase, exp }: ExpBarProps): ReactElement {
         {valueText(phase, exp)}
       </span>
     </div>
+  );
+  return hint === undefined ? (
+    bar
+  ) : (
+    <Tooltip block content={hint}>
+      {bar}
+    </Tooltip>
   );
 }
