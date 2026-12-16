@@ -28,8 +28,8 @@ describe("物品提示视图由资产实例映射（数值全部取服务端）"
     const v = itemDetailOf(inst, CATALOG);
     expect(v).toMatchObject({ name: "名:cfg.item.eq_sword", quality: "bao", aptitudeText: "资质:rare", sourceText: "来源:m_fox@qingqiu", bound: true });
     expect(v.baseStats).toEqual([
-      { label: "属性:ATTACK", value: "120" },
-      { label: "属性:CRIT_RATE_bps", value: "2.5%" },
+      { label: "属性:ATTACK", value: "+120" },
+      { label: "属性:CRIT_RATE_bps", value: "+2.5%" },
     ]);
     expect(v.affixes).toEqual([{ label: "词条:aff_hp", tierText: "2档" }]);
   });

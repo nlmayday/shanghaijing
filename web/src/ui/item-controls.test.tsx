@@ -100,7 +100,7 @@ const detail: ItemDetailView = {
   quality: "bao",
   aptitudeText: "上等资质",
   baseStats: [
-    { label: "攻击", value: "120–168" },
+    { label: "攻击", value: "+144" },
     { label: "命中", value: "36" },
   ],
   affixes: [
@@ -120,7 +120,7 @@ describe("物品提示（P2-C02）", () => {
     expect(within(tip).getByText(LONG_NAME)).toBeTruthy();
     expect(within(tip).getByText("宝品")).toBeTruthy();
     expect(within(tip).getByText("上等资质")).toBeTruthy();
-    expect(within(tip).getByText("120–168")).toBeTruthy();
+    expect(within(tip).getByText("+144")).toBeTruthy();
     expect(within(tip).getByText("暴击率 +1.5%")).toBeTruthy();
     expect(within(tip).getByText("三档")).toBeTruthy();
     expect(within(tip).getByText("黑水泽 · 沼影蛟")).toBeTruthy();

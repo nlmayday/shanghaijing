@@ -44,8 +44,8 @@ describe("装备提示", () => {
     if (tip.kind !== "equipment") return;
     expect(tip.detail).toMatchObject({ name: "月痕青锋", quality: "ling", bound: true, aptitudeText: ti("loc.ui.item_tip.aptitude.rare"), sourceText: ti("loc.ui.item_tip.source.natural") });
     expect(tip.detail.baseStats).toEqual([
-      { label: ti("loc.ui.item_tip.stat.atk_min"), value: "24" },
-      { label: ti("loc.ui.item_tip.stat.crit_chance"), value: "1.5%" },
+      { label: ti("loc.ui.item_tip.stat.atk_min"), value: "+24" },
+      { label: ti("loc.ui.item_tip.stat.crit_chance"), value: "+1.5%" },
     ]);
     expect(tip.detail.affixes).toEqual([{ label: ti("loc.ui.item_tip.affix.aff_crit"), tierText: ti("loc.ui.item_tip.tier", { tier: 2 }) }]);
     expect(tip.detail.realmText).toBeDefined();

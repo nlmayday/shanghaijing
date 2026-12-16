@@ -183,7 +183,7 @@ export const zhCN = {
   "loc.ui.gallery.sample.soul": "九尾兽魂",
   "loc.ui.gallery.sample.aptitude": "上等资质",
   "loc.ui.gallery.sample.stat_attack": "攻击",
-  "loc.ui.gallery.sample.stat_attack_value": "120–168",
+  "loc.ui.gallery.sample.stat_attack_value": "+144",
   "loc.ui.gallery.sample.stat_hit": "命中",
   "loc.ui.gallery.sample.stat_hit_value": "36",
   "loc.ui.gallery.sample.stat_crit": "暴击率",

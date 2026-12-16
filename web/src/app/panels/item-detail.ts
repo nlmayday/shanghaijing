@@ -31,7 +31,8 @@ export function statUnit(statId: string): "flat" | "bps" {
   return "bps";
 }
 
-const valueText = (statId: string, value: bigint): string => formatAttr(Number(value), statUnit(statId));
+/** 物品提示的基础属性只写这件装备的贡献“+N”（总指挥 2026-12-15 裁定），区间只在角色面板出现。 */
+const valueText = (statId: string, value: bigint): string => `${value < 0n ? "" : "+"}${formatAttr(Number(value), statUnit(statId))}`;
 
 export function itemDetailOf(i: ItemInstanceView, catalog: ItemDetailCatalog): ItemDetailView {
   return {
