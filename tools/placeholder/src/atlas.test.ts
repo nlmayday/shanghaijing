@@ -60,7 +60,7 @@ async function build(setup: (art: string) => void, aliases = false): Promise<{ m
     artDir: art,
     licensesFile,
     flareDir,
-    aliases: aliases ? [{ id: ATLAS_ID, path: "sprites/enemies/goblin_runner.json" }] : [],
+    aliases: aliases ? [{ id: ATLAS_ID, path: "sprites/enemies/goblin_runner.json", license: ATLAS_ID }] : [],
     pipeline: PIPE,
   });
   return { ...result, out, art };

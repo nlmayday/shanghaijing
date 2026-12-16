@@ -41,6 +41,8 @@ export interface FlareAlias {
   readonly id: string;
   /** Sprite JSON path inside the Flare pack, e.g. `sprites/enemies/goblin.json`. */
   readonly path: string;
+  /** ASSET_LICENSES.csv row of the Flare sprite: the ID's own row unless the registry names another (an ID whose own row is final art). */
+  readonly license: string;
 }
 
 export interface Extras {
@@ -65,15 +67,24 @@ export function loadExtras(file: string): Extras {
   const map = doc.flare_sprites;
   if (map !== undefined) {
     if (typeof map !== "object" || map === null || Array.isArray(map)) throw new Error(`${file}: flare_sprites 必须是 ID 到路径的映射`);
-    for (const [id, path] of Object.entries(map)) {
-      if (typeof path !== "string" || !path.startsWith("sprites/") || !path.endsWith(".json")) {
-        throw new Error(`${file}: ${id} 的 Flare 路径应为 sprites/<组>/<名>.json`);
-      }
-      aliases.push({ id: check(id), path });
+    for (const [id, value] of Object.entries(map)) {
+      aliases.push(flareAlias(file, check(id), value));
       ids.add(id);
     }
   }
   return { ids: [...ids].sort(), aliases };
+}
+
+/** A flare_sprites value: a path (licence = the ID's own row) or { path, license }. */
+function flareAlias(file: string, id: string, value: unknown): FlareAlias {
+  const obj = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  const path = obj ? obj["path"] : value;
+  const license = obj ? obj["license"] : id;
+  if (typeof path !== "string" || !path.startsWith("sprites/") || !path.endsWith(".json")) {
+    throw new Error(`${file}: ${id} 的 Flare 路径应为 sprites/<组>/<名>.json`);
+  }
+  if (typeof license !== "string" || license === "") throw new Error(`${file}: ${id} 的 license 必须是 ASSET_LICENSES.csv 的一行`);
+  return { id, path, license };
 }
 
 function yamlFiles(dir: string): string[] {

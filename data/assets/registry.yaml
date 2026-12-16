@@ -14,12 +14,13 @@ ids:
   # P1 界面打磨，青丘外围地表图集（w01 的 art_bundle_id），美术未交付前占位。
   - ENV_QINGQIU_OUTER_ATLAS_V001
 # 精灵映射到转换后的 Flare 素材（占位，P9 统一替换）。每个 ID 在 ASSET_LICENSES.csv 有自己的一行。
+# 已有原创定稿的 ID（自己那行许可是原创）写成 { path, license }，回退到 Flare 时用 <ID>@flare 那行 Flare 许可（P2-D16，总指挥 2026-12-16）。
 # 路径是 make assets 生成的 Flare 包里的 sprites/<组>/<名>.json；Flare 包不存在时退回生成的占位图。
 # 木桩没有配置行，资源 ID 暂定 MON_TESTDUMMY_DEFAULT_SPRITE_V001（ISS-149）。
 # 剑修角色是分层精灵，这里映射男性基础身体层；换装层由客户端用 CHR_FLAREMALE_<层名>_SPRITE_V001 另行叠加。
 flare_sprites:
-  MON_M101_DEFAULT_SPRITE_V001: sprites/enemies/goblin_runner.json
-  MON_M102_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json
+  MON_M101_DEFAULT_SPRITE_V001: { path: sprites/enemies/goblin_runner.json, license: MON_M101_DEFAULT_SPRITE_V001@flare }
+  MON_M102_DEFAULT_SPRITE_V001: { path: sprites/enemies/minotaur.json, license: MON_M102_DEFAULT_SPRITE_V001@flare }
   MON_M103_DEFAULT_SPRITE_V001: sprites/enemies/skeleton_archer.json
   MON_TESTDUMMY_DEFAULT_SPRITE_V001: sprites/enemies/boulder.json
   # 开发训练怪 m_dev_brute（只在 dev/test 出现，P1-C14 e2e 用），占位借用 minotaur。

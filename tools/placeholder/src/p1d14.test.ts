@@ -137,13 +137,12 @@ describe("P1-D14 resource manifest increment", () => {
       expect(e?.type).toBe("sprite");
       expect(e?.file.startsWith("flare/sprites/"), id).toBe(true);
       expect(e?.placeholder).toBe(true);
-      expect(e?.license).toBe(id);
-      const row = licenses.get(id);
-      expect(row, id).toBeDefined();
-      if (FINAL_ATLASES.has(id)) {
-        expect(row?.generation_tool_model, id).not.toContain("Flare");
-        continue;
-      }
+      // An ID whose own row is an original final atlas falls back to Flare under a separate Flare row (<ID>@flare).
+      const ref = FINAL_ATLASES.has(id) ? `${id}@flare` : id;
+      expect(e?.license, id).toBe(ref);
+      if (FINAL_ATLASES.has(id)) expect(licenses.get(id)?.generation_tool_model, id).not.toContain("Flare");
+      const row = licenses.get(ref);
+      expect(row, ref).toBeDefined();
       expect(row?.generation_tool_model, id).toContain("Flare");
       expect(row?.generation_tool_model, id).toContain("CC-BY-SA 3.0");
       expect(licenses.has(FLARE)).toBe(true);

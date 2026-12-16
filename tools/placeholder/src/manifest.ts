@@ -222,13 +222,13 @@ export function writePack(dir: string, manifest: Manifest, licenses: ReadonlyMap
 /**
  * A sprite of ours drawn from a converted Flare sprite: only while there is no
  * final art and the Flare pack has the file; otherwise null and the generated
- * placeholder stays. The licence is the ID's own ASSET_LICENSES.csv row.
+ * placeholder stays. The licence is the alias row (the ID's own row unless the registry names a Flare row).
  */
 function aliasEntry(id: string, alias: FlareAlias | undefined, flareDir: string | null, hasArt: boolean): ManifestEntry | null {
   if (!alias || hasArt || !flareDir || !existsSync(join(flareDir, alias.path))) return null;
   const size = spriteSize(join(flareDir, alias.path));
   if (size.width <= 0 || size.height <= 0) return null;
-  return { id, type: "sprite", file: `flare/${alias.path}`, width: size.width, height: size.height, placeholder: true, license: id };
+  return { id, type: "sprite", file: `flare/${alias.path}`, width: size.width, height: size.height, placeholder: true, license: alias.license };
 }
 
 /**
