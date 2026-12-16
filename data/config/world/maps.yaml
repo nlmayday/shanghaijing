@@ -31,5 +31,5 @@ rows:
   portal_refs: []
   npc_refs: []
   event_refs: []
-  navmesh_version: 1
+  navmesh_version: 2
   art_bundle_id: ENV_QINGQIU_OUTER_ATLAS_V001
