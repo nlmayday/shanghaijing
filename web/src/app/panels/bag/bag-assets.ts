@@ -37,7 +37,7 @@ export const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b ===
 /** 堆叠品类：不认识的值（含任务物品误入）按材料显示（asset_types.proto 的约定）。 */
 const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "soul"> => (c === StackCategory.CONSUMABLE ? "consumable" : "material");
 
-/** 服务端给的图标资源 ID（后端 ed1dd9ee，取模板原值）；空或格式不对时不给，格子画占位字。 */
+/** 服务端给的图标资源 ID（后端 2a0b1a00，取模板原值）；空或格式不对时不给，格子画占位字。 */
 export const iconOf = (raw: string): { readonly iconId?: ResourceId } => (isResourceId(raw) ? { iconId: raw } : {});
 
 /** 同部位已穿戴的装备（对比用）；兽魂、已穿戴的、没有部位的不对比。 */

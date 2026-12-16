@@ -15,7 +15,7 @@ export function tileOf(material: string): Tile {
   return TILES[material] ?? (TILES["grass"] as Tile);
 }
 
-/** 每格像素：图集实际宽度 ÷ 列数。素材管线若缩放了图集（部署 f0fcd61f 时 2560 宽被缩成 1024），仍能取对格。 */
+/** 每格像素：图集实际宽度 ÷ 列数。素材管线若缩放了图集（部署 08061cf7 时 2560 宽被缩成 1024），仍能取对格。 */
 export function cellPxOf(imageWidth: number): number {
   return imageWidth / ATLAS.columns;
 }

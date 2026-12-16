@@ -42,7 +42,7 @@ describe("烘焙产物读取", () => {
     expect(empty.respawnPoints).toEqual([]);
   });
 
-  // 地标的美术 ID 随烘焙标记下发（后端 9bef55df）：键 art_id，没有美术的标记不输出这个键。
+  // 地标的美术 ID 随烘焙标记下发（后端 b45458d7）：键 art_id，没有美术的标记不输出这个键。
   it("标记的 art_id 读成 artId；没有这个键为 null", () => {
     const raw = readSampleJson("expected.bake.json") as Record<string, unknown>;
     const m = parseBakedMap({ ...raw, markers: [{ id: "lm", marker_type: "LANDMARK", x_mm: 1, y_mm: 2, enabled: true, art_id: "ENV_X_LANDMARK_V001" }, { id: "lm2", marker_type: "LANDMARK", x_mm: 3, y_mm: 4 }] });

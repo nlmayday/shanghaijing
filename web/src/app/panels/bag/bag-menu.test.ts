@@ -10,7 +10,7 @@ const actions = (i: BagItem, ctx: MenuContext = FREE): string[] => menuEntries(i
 const reason = (i: BagItem, a: string, ctx: MenuContext = FREE): string | undefined => menuEntries(i, ctx).find((e) => e.action === a)?.disabledReason;
 
 describe("背包右键菜单项（P2-C03）", () => {
-  // 后端 bf6ad7b9：StackView.locked = 16，堆叠也能锁定（含义同实例）。
+  // 后端 874e9181：StackView.locked = 16，堆叠也能锁定（含义同实例）。
   it("消耗品堆叠：使用、拆分（数量大于 1）、锁定或解锁、丢弃", () => {
     expect(actions(item({ category: "consumable", count: 5 }))).toEqual(["use", "split", "lock", "discard"]);
     expect(actions(item({ category: "consumable", count: 1, locked: true }))).toEqual(["use", "unlock", "discard"]);

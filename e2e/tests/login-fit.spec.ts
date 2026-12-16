@@ -7,7 +7,7 @@ import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
 
-// 量的是落定后的布局（2026-12-08 开发机上量到中途）：关掉入场淡入上浮与氛围动效（61cd5116），
+// 量的是落定后的布局（2026-12-08 开发机上量到中途）：关掉入场淡入上浮与氛围动效（a9c96c1b），
 // 再等标志图、字体与缩放（ResizeObserver 下一帧才生效）都落定，面板位置连续两次读数不变才量。
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

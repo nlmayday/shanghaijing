@@ -275,7 +275,7 @@
     "height": 9
   },
   "landmarkArt": {
-    "note": "地标美术（只影响画面，不进玩法配置）：画哪张图由烘焙地图里 LANDMARK 标记自带的 art_id 决定（后端 9bef55df，客户端在 scene/landmark-art.ts 的 landmarkArtOf 读），没有 art_id 的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
+    "note": "地标美术（只影响画面，不进玩法配置）：画哪张图由烘焙地图里 LANDMARK 标记自带的 art_id 决定（后端 b45458d7，客户端在 scene/landmark-art.ts 的 landmarkArtOf 读），没有 art_id 的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
     "shadowAlpha": 0.4,
     "byResource": {
       "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001": {
