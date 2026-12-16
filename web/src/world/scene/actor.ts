@@ -7,7 +7,7 @@ import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
-import { directionRow, FACING_CAMERA_ROW, frameIndex, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
+import { directionRow, FACING_CAMERA_ROW, frameIndex, runCycleMs, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
 import { bodyExtent } from "../sprites/atlas-body";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { frameOfProgress, frameOfProgressHit, pickAction, type ActionFrame } from "./action-timeline";
@@ -98,7 +98,9 @@ function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index
     const n = a.frames.length;
     return { a, index: a.hitFrame === undefined ? frameOfProgress(frame.progress, n) : frameOfProgressHit(frame.progress, n, a.hitFrame) };
   }
-  return { a, index: frameIndex(a, frame.elapsedMs) };
+  const speed = frame.speedMmPerS ?? 0;
+  const timed = name === "run" && a.strideM !== undefined && speed > 0 ? { ...a, durationMs: runCycleMs(a, speed) } : a;
+  return { a, index: frameIndex(timed, frame.elapsedMs) };
 }
 
 function drawBar(bar: Graphics, palette: Palette, hp: number, hpMax: number): void {

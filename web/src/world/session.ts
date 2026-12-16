@@ -23,7 +23,7 @@ import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predic
 import { screenToWorld, worldToScreen } from "./projection";
 import renderConfig from "./render-config.json";
 import { rid } from "../assets/manifest";
-import { getImageLoader, packBase } from "../assets/runtime";
+import { getImageLoader } from "../assets/runtime";
 import { Container, Texture } from "pixi.js";
 import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
@@ -49,9 +49,7 @@ import { createFeelDriver } from "./scene/feel-driver";
 import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
-import { QMJ_DEV_ID, qmjRequested, qmjSheet, qmjStrideOverride, qmjTableUrl, withDevSprite } from "./sprites/qmj-dev";
-import { getSpriteLoader, loadAtlasSprite } from "./sprites/sprite-loader";
-import type { ResourceId } from "../assets/manifest";
+import { getSpriteLoader } from "./sprites/sprite-loader";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
 import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
@@ -207,7 +205,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     sortLayer: scene.layers.units,
     objectLayer: scene.layers.objects,
     overlay: scene.layers.fx,
-    ...spriteDeps(),
+    loader: getSpriteLoader(),
     palette,
     inLimit: () => scene.limit(),
     landmarkArt: { markers: bake.markers, loader: getImageLoader() },
@@ -553,13 +551,3 @@ function rendererName(renderer: object): string | null {
   return typeof name === "string" ? name : null;
 }
 
-/** 精灵加载器与自己的分层；开发构建里 #/world?sprite=qmj 把自己换成青冥男弟子序列帧预览（DEC-173 动画试点），&sheet=3d 换 3D 渲染跑步图集；参数也可写在页面地址 ? 后（测试机登录后用）。 */
-function spriteDeps(): { loader: ReturnType<typeof getSpriteLoader>; selfLayers?: readonly ResourceId[] } {
-  const hash = typeof window === "undefined" ? "" : window.location.hash;
-  const search = typeof window === "undefined" ? "" : window.location.search;
-  if (!__SHJ_DEV_PAGES__ || !qmjRequested(hash, search)) return { loader: getSpriteLoader() };
-  const stride = qmjStrideOverride(hash, search);
-  const opts = { moveSpeedMmPerS: protoConfig.moveSpeedMmPerS, ...(stride === null ? {} : { strideM: stride }) };
-  const url = qmjTableUrl(qmjSheet(hash, search), packBase());
-  return { loader: withDevSprite(getSpriteLoader(), () => loadAtlasSprite(url, opts)), selfLayers: [QMJ_DEV_ID] };
-}

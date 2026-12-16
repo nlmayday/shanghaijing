@@ -102,7 +102,8 @@ export function atlasToSpriteFile(t: AtlasTable, opts: AtlasPlayOptions = {}): {
     const loop: LoopType = src.loop ? "looped" : "play_once";
     const frames = Array.from({ length: src.frames }, (_, i) => column(src.first + i));
     const durationMs = play === "run" ? cycleMs(src, opts) : src.ms;
-    actions[play] = { image: 0, durationMs, loop, frames, ...(src.hitFrame === undefined ? {} : { hitFrame: src.hitFrame }) };
+    const stride = play === "run" ? (opts.strideM ?? src.strideM) : undefined;
+    actions[play] = { image: 0, durationMs, loop, frames, ...(src.hitFrame === undefined ? {} : { hitFrame: src.hitFrame }), ...(stride === undefined ? {} : { strideM: stride }) };
   }
   return { file: { images: [t.image], actions }, scale: t.scale };
 }

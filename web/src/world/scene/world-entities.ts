@@ -28,7 +28,7 @@ import { plateClusterRaise, staggerPlates, type PlateAnchor } from "./overhead-l
 const PLATE_SELECTED = 0;
 const PLATE_SELF = 1;
 const PLATE_OTHER = 2;
-import { layersFor, PLAYER_LAYERS } from "./appearance";
+import { layersFor, PLAYER_LAYERS, type SpriteStatus } from "./appearance";
 import { facingScreenDir } from "./facing";
 import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
@@ -54,6 +54,8 @@ interface View {
   readonly actor: Actor;
   /** 上一帧脚底的屏幕位置，用来判断朝向与是否在走。 */
   last: { sx: number; sy: number } | null;
+  /** 当前分层（玩家按门派精灵是否到位每帧重选，变了才重绑）。 */
+  layers?: readonly ResourceId[] | undefined;
 }
 
 interface Entry extends Sortable {
@@ -114,8 +116,6 @@ export interface WorldEntitiesDeps {
   readonly objectLayer: Container;
   readonly overlay: Container;
   readonly loader: AssetLoader<LoadedSprite>;
-  /** 自己的精灵分层；不给时用 Flare 男性占位（开发预览 ?sprite=qmj 换成试点序列帧）。 */
-  readonly selfLayers?: readonly ResourceId[] | undefined;
   readonly palette: Palette;
   /** 大屏上限框过滤（scene/limit-filter.ts）：框外的他人与怪物整个不画（身体、名字条、血条），也不能点选。 */
   readonly inLimit?: () => LimitFilter;
@@ -190,8 +190,16 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     });
   }
 
+  const statusOf = (id: ResourceId): SpriteStatus => loader.peek(id).status;
+  /** 分层变了才重绑（玩家的门派精灵加载完成或确认缺失时会变）。 */
+  const bindLayers = (view: View, layers: readonly ResourceId[]): void => {
+    const prev = view.layers;
+    if (prev !== undefined && prev.length === layers.length && prev.every((id, i) => id === layers[i])) return;
+    view.layers = layers;
+    view.actor.setLayers(layers);
+  };
   const selfActor = createActor("self", loader, palette, { overhead: true });
-  selfActor.setLayers(deps.selfLayers ?? PLAYER_LAYERS);
+  selfActor.setLayers(PLAYER_LAYERS);
   selfActor.setVisible(false);
   sortLayer.addChild(selfActor.node);
   deps.overlay.addChild(selfActor.ghost);
@@ -217,7 +225,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     enter: (v, e) => {
       v.last = null;
       anims.forget(e.id);
-      v.actor.setLayers(layersFor(e));
+      v.layers = undefined;
+      bindLayers(v, layersFor(e, statusOf));
       v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       // 服务 NPC 头顶带服务标记（P2-C14），一眼看出能点开服务。
       v.actor.setServiceMark(e.kind === EntityKind.NPC);
@@ -229,7 +238,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   });
 
   /** 一个单位这一帧的动作、受击偏移与朝向。 */
-  const animate = (id: bigint, actor: Actor, foot: ScreenPt, alive: boolean, moving: { x: number; y: number } | null, nowMs: number): void => {
+  const animate = (id: bigint, actor: Actor, foot: ScreenPt, alive: boolean, moving: { x: number; y: number } | null, nowMs: number, speedMmPerS = 0): void => {
     anims.life(id, alive, nowMs);
     feet.set(id, foot);
     actor.setUiScale(uiScale);
@@ -239,7 +248,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     const toward = target === null ? null : unitDir(foot, feet.get(target));
     if (toward) actor.face(toward);
     actor.node.alpha = alive ? 1 : fxConfig.actions.deadAlpha;
-    actor.pose(nowMs, alive ? moving : null, anims.frameOf(id, nowMs, alive && moving !== null));
+    actor.pose(nowMs, alive ? moving : null, { ...anims.frameOf(id, nowMs, alive && moving !== null), speedMmPerS });
   };
 
   const showMarks = (selected: bigint | null): void => {
@@ -285,7 +294,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax, dead: e.lifeState !== LifeState.ALIVE });
       view.actor.setOverheadVisible(shown);
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
-      animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);
+      if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
+      animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS);
       entries.push({ id: String(id), x, y, node: view.actor.node });
       occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
       nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
@@ -305,7 +315,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     place(selfActor.ghost, self.x, self.y);
     selfActor.setInfo(me.name, me.hp, me.hpMax);
     plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor });
-    animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs);
+    bindLayers(selfView, layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: me.classId }, statusOf));
+    animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs, me.effectiveMoveSpeedMmS);
     selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
     selfEntry.x = self.x;
     selfEntry.y = self.y;

@@ -83,11 +83,6 @@ const beside = (tableUrl: string) => (table: AtlasTable): string => {
   return `${dir}${table.image}${query}`;
 };
 
-/** 按地址加载一张序列帧图集的帧表与图（开发预览走这里）。 */
-export async function loadAtlasSprite(url: string, opts: AtlasPlayOptions = {}): Promise<LoadedSprite> {
-  return atlasSprite(await fetchJson(url), beside(url), opts);
-}
-
 /**
  * 清单条目 → 精灵。序列帧图集（P2-D16：条目带 frames）读 frames 指的帧表，图用条目的 file（带内容哈希）；
  * 否则 file 是 json：帧表形状的按图集读（图在同目录），其余按 Flare 帧表读。

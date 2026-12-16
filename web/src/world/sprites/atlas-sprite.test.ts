@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { atlasToSpriteFile, isAtlasTable, parseAtlasTable } from "./atlas-sprite";
 import fxConfig from "../fx/fx-config.json";
 import { createUnitAnims } from "../scene/unit-anims";
-import { directionRow, frameIndex } from "./flare-sprite";
+import { directionRow, frameIndex, runCycleMs } from "./flare-sprite";
 
 const TABLE = {
   id: "MON_M101_DEFAULT_SPRITE_V001",
@@ -119,5 +119,22 @@ describe("单位死亡后一直播 die（不回站立）", () => {
     for (const now of [1000, 1800, 60_000]) {
       expect(anims.frameOf(7n, now, true)).toMatchObject({ action: "die", mode: "clock", elapsedMs: now - 1000 });
     }
+  });
+});
+
+describe("走路步频按单位实际移速（不打滑，主角定稿接入）", () => {
+  it("帧表有 stride_m 时跑动动作带上步距，供播放时按实际移速换周期", () => {
+    const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
+    expect(run?.strideM).toBe(1.3);
+    expect(atlasToSpriteFile(parseAtlasTable({ ...TABLE, actions: { ...TABLE.actions, walk: { first: 4, frames: 8, ms: 800, loop: true } } })).file.actions["run"]?.strideM).toBeUndefined();
+  });
+
+  it("周期 = 步距 ÷ 移速；没有步距或没在动时用帧表时长", () => {
+    const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
+    if (run === undefined) throw new Error("no run");
+    expect(runCycleMs(run, 5200)).toBe(250);
+    expect(runCycleMs(run, 2600)).toBe(500);
+    expect(runCycleMs(run, 0)).toBe(run.durationMs);
+    expect(runCycleMs({ ...run, strideM: undefined }, 5200)).toBe(run.durationMs);
   });
 });

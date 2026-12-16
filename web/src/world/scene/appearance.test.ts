@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createAssetLoader, type AssetIssue } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import { layersFor, monsterSpriteId, PLAYER_LAYERS } from "./appearance";
+import { classSpriteId, layersFor, monsterSpriteId, PLAYER_LAYERS } from "./appearance";
 
 describe("实体到资源 ID", () => {
   it("怪物按模板 ID 规则取精灵 ID", () => {
@@ -38,5 +38,30 @@ describe("实体到资源 ID", () => {
 describe("NPC 外观（P2-C14）", () => {
   it("NPC 先用角色分层占位（Flare 人形），不用木桩", () => {
     expect(layersFor({ kind: EntityKind.NPC, templateId: "" })).toEqual(PLAYER_LAYERS);
+  });
+});
+
+describe("玩家按门派用正式序列帧（主角定稿接入，总指挥 2026-12-16）", () => {
+  const ready = () => "ready" as const;
+  const missing = () => "missing" as const;
+
+  it("门派精灵 ID：CHR_<门派大写>_DEFAULT_SPRITE_V001；门派为空或写法不合规时没有", () => {
+    expect(classSpriteId("qmj")).toBe("CHR_QMJ_DEFAULT_SPRITE_V001");
+    expect(classSpriteId("")).toBeNull();
+    expect(classSpriteId("q m")).toBeNull();
+  });
+
+  it("清单里有门派精灵（或还在加载）时玩家用它单层", () => {
+    expect(layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: "qmj" }, ready)).toEqual([rid("CHR_QMJ_DEFAULT_SPRITE_V001")]);
+    expect(layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: "qmj" }, () => "loading")).toEqual([rid("CHR_QMJ_DEFAULT_SPRITE_V001")]);
+  });
+
+  it("门派还没有精灵（清单缺失或加载失败）时退回 Flare 分层", () => {
+    expect(layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: "zyw" }, missing)).toEqual(PLAYER_LAYERS);
+    expect(layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: "zyw" }, () => "failed")).toEqual(PLAYER_LAYERS);
+  });
+
+  it("NPC 不受影响，仍是 Flare 分层", () => {
+    expect(layersFor({ kind: EntityKind.NPC, templateId: "", classId: "qmj" }, ready)).toEqual(PLAYER_LAYERS);
   });
 });

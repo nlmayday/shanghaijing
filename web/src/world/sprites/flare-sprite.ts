@@ -11,6 +11,8 @@ export interface SpriteAction {
   readonly frames: readonly (readonly FrameRect[])[];
   /** 命中帧（序列帧图集帧表的 hit_frame）：出招时挥出那一刻显示这一帧。Flare 帧表没有。 */
   readonly hitFrame?: number;
+  /** 一个走路周期的步距（米，帧表 stride_m）：播放时按单位实际移速换周期，脚步不打滑。Flare 帧表没有。 */
+  readonly strideM?: number | undefined;
 }
 
 export interface SpriteFile {
@@ -48,6 +50,12 @@ export function parseSpriteFile(raw: unknown): SpriteFile {
   );
   if (Object.keys(actions).length === 0) throw new Error("sprite has no actions");
   return { images: images as string[], actions };
+}
+
+/** 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，否则用动作自己的时长。 */
+export function runCycleMs(action: SpriteAction, speedMmPerS: number): number {
+  if (action.strideM === undefined || !(speedMmPerS > 0)) return action.durationMs;
+  return Math.round((action.strideM * 1_000_000) / speedMmPerS);
 }
 
 /** 动作开始后 tMs 应显示第几帧。 */

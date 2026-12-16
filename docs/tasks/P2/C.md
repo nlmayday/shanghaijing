@@ -303,7 +303,7 @@
 
 - [ ] **P2-C21 资源发布（客户端）：资源包根地址可配、按序列帧帧表播放、皮肤清单覆盖**（M；用户 2026-12-16 要求，总指挥派，见 P2 README“合同变更”）
   - 依据：`docs/architecture/assets.md` §4–§6
-  - 测试先行（vitest）：`pack-config.test.ts`（默认同域 packs/、桶地址补斜杠、不合法地址退回默认、皮肤名校验）、`skin.test.ts`（同 ID 覆盖且路径相对皮肤目录、基础清单没有的 ID 不加、皮肤清单读不到或不合格用基础清单只上报）、`atlas-sprite.test.ts`（识别帧表、校验、动作名映射、方向行按 directions 对上、缺的动作不生成、run 优先于 walk、stride_m 按移动速度定跑动周期）、`action-timeline.test.ts`（hit_frame：挥出那一刻显示命中帧）、`qmj-dev.test.ts`（预览读帧表地址与 &stride= 覆盖）
+  - 测试先行（vitest）：`pack-config.test.ts`（默认同域 packs/、桶地址补斜杠、不合法地址退回默认、皮肤名校验）、`skin.test.ts`（同 ID 覆盖且路径相对皮肤目录、基础清单没有的 ID 不加、皮肤清单读不到或不合格用基础清单只上报）、`atlas-sprite.test.ts`（识别帧表、校验、动作名映射、方向行按 directions 对上、缺的动作不生成、run 优先于 walk、stride_m 按移动速度定跑动周期）、`action-timeline.test.ts`（hit_frame：挥出那一刻显示命中帧）（`qmj-dev.ts` 及其测试已随主角正式序列帧接入删除）
   - 实现：`index.html` 的 `meta shj-pack-base`、`meta shj-skin`，部署时改这两行不用重新构建；各加载器共用一次清单读取（`runtime.ts` `sharedManifest`）；图片匿名跨域；精灵加载器认帧表（有 `cell` 与 `directions` 的 json），QMJ 开发预览改读图集旁的帧表，走同一条路
   - 待验收：狐灵 `MON_M101_DEFAULT_SPRITE_V001` 图集随后端管线进资源包后，测试机上 8 方向待机、走路、攻击截图给总指挥
 
