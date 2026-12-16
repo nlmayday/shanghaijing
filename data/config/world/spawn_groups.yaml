@@ -87,12 +87,13 @@ rows:
 - id: qingqiu_elite
   # 总指挥 2026-12-16：精英点 EL-QH-1 (118,72,8) 刷青丘妖卫 m104（03_content/10§3.1）；存活 1、回巢 30 m（§5.1“每个精英点”行）；
   # 刷新窗 respawn.elite 4–8 分钟、预算 cap.elite 15/小时。EL-QH-2 的 m105 黑水玄蛇本次不开（未定稿图、不在阶段范围），以后另开一组。
-  # §5.1 的“点位数 3”：一个 r8 刷怪圆内随机取合法空点，没有拆成三个固定点（见报告）。
+  # §5.1 的“点位数 3”（总指挥选 1）：r8 圈内三个 r1 固定点，每次刷在其中一点。不开 one_per_point：
+  # 它的语义是“每点各一只”，开了会与存活 1 冲突的读法混淆；存活上限由 alive_limit 1 管。
   display_name_key: loc.world.spawn.qingqiu_elite
   pool_id: qingqiu_elite
   map_id: w01
   monster_pool: [m104]
-  points: [sc_el_qh_1]
+  points: [sc_el_qh_1_a, sc_el_qh_1_b, sc_el_qh_1_c]
   alive_limit: 1
   return_radius_m: 30
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
