@@ -53,6 +53,27 @@ describe("窗口式面板（Window，P1-C19）", () => {
     expect(win("背包").dataset["y"]).toBe("120");
   });
 
+  it("给了 memoryKey：拖动后的位置记住，关掉再打开落在上次的位置（总指挥 2026-12-16）；没给的照默认落点", () => {
+    const mount = (memoryKey?: string) =>
+      render(
+        <Window title="境界" view="ready" initial={{ x: 100, y: 80 }} widthU={300} {...(memoryKey === undefined ? {} : { memoryKey })}>
+          <p>内容</p>
+        </Window>,
+      );
+    const first = mount("test-realm");
+    const header = win("境界").querySelector(".ui-panel__header") as HTMLElement;
+    pointer(header, "pointerdown", 110, 90);
+    pointer(header, "pointermove", 210, 140);
+    pointer(header, "pointerup", 210, 140);
+    first.unmount();
+    mount("test-realm");
+    expect(win("境界").dataset["x"]).toBe("200");
+    expect(win("境界").dataset["y"]).toBe("130");
+    cleanup();
+    mount();
+    expect(win("境界").dataset["x"]).toBe("100");
+  });
+
   it("浏览器窗口缩小后，超出视口的窗口收回视口内；没超出的不动（总指挥 2026-12-02）", () => {
     const was = { w: window.innerWidth, h: window.innerHeight };
     open();

@@ -34,6 +34,8 @@ const looseRaise = (): number => (looseTop += 1);
 export type WindowProps = PanelProps & {
   /** 打开时的左上角（视口像素）。 */
   readonly initial: Pos;
+  /** 给了就记住拖动后的位置（本次登录内），关掉再打开落在上次的位置；不给按 initial。 */
+  readonly memoryKey?: string;
   /** 宽度（设计单位）。 */
   readonly widthU: number;
   /** 定高（设计单位）：给了就固定窗口高度，正文超出在里面滚动（默认落点按这个高度避开 HUD）。 */
@@ -54,16 +56,19 @@ interface Drag {
 const onHeader = (target: EventTarget): boolean =>
   target instanceof Element && target.closest(".ui-panel__header") !== null && target.closest("button") === null;
 
+/** 拖动过的窗口位置（按 memoryKey，本次页面会话内有效）。 */
+const remembered = new Map<string, Pos>();
+
 // 窗口式面板（P1-C19）：按住标题栏拖动，夹在视口内；点到即置顶；关闭按钮或 Esc 关闭。内容与五种状态沿用 Panel。
 export function Window(props: WindowProps): ReactElement {
-  const { initial, widthU, heightU, minHeightU, maxHeightU, inline = false, ...panel } = props;
+  const { initial, memoryKey, widthU, heightU, minHeightU, maxHeightU, inline = false, ...panel } = props;
   const fit = heightU === undefined && maxHeightU !== undefined;
   const sizeVars = {
     ...(heightU === undefined ? {} : { "--win-h": heightU }),
     ...(fit ? { "--win-min-h": minHeightU ?? 0, "--win-max-h": maxHeightU } : {}),
   };
   const raise = useContext(StackContext) ?? looseRaise;
-  const [pos, setPos] = useState(initial);
+  const [pos, setPos] = useState(() => (memoryKey === undefined ? undefined : remembered.get(memoryKey)) ?? initial);
   const [z, setZ] = useState(() => raise());
   const drag = useRef<Drag | null>(null);
   const el = useRef<HTMLElement>(null);
@@ -99,6 +104,7 @@ export function Window(props: WindowProps): ReactElement {
     setPos(clampWindow(next, sizeNow(), viewNow(), config.windowMinVisiblePx));
   };
   const up = (): void => {
+    if (drag.current !== null && memoryKey !== undefined) remembered.set(memoryKey, pos);
     drag.current = null;
   };
   const key = (e: KeyboardEvent<HTMLElement>): void => {

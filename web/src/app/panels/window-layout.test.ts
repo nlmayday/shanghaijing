@@ -48,7 +48,7 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
   it("允许盖住的：角色页（角色、境界与功法）盖左侧的任务追踪与聊天框；背包盖小地图左侧的按钮列；居中的大窗口盖聊天框右上角（DEC-2026-167，1280 宽放不下）", () => {
     expect(WINDOW_MAY_COVER).toEqual({
       character: ["quest-tracker", "chat"],
-      realm: ["quest-tracker", "chat"],
+      realm: ["chat"],
       bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       warehouse: ["chat"],
       shop: ["chat"],
@@ -78,11 +78,12 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
     expect(bag.h).toBeGreaterThanOrEqual(500);
   });
 
-  it("境界与功法窗口属于角色页，与角色窗口同一落点（WINDOW_IDS 含 realm，上面的逐个检查覆盖它）", () => {
+  it("境界与功法窗口第一次打开水平居中，在目标框下方（总指挥 2026-12-16：不挨着头像与目标框）", () => {
     expect(WINDOW_IDS).toContain("realm");
     const r = defaultWindowRectAt("realm");
-    const c = defaultWindowRectAt("character");
-    expect({ x: r.x, y: r.y }).toEqual({ x: c.x, y: c.y });
+    expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
+    const target = hud.find((h) => h.id === "target");
+    expect(r.y).toBeGreaterThanOrEqual(target?.bottom ?? Number.POSITIVE_INFINITY);
   });
 
   it("地图窗口水平居中，在目标框下方、技能栏上方，不压任务追踪与小地图（WINDOW_IDS 含 map，上面的逐个检查覆盖它）", () => {

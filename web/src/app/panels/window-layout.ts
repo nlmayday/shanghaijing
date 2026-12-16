@@ -20,7 +20,7 @@ export type WindowId = (typeof WINDOW_IDS)[number];
  */
 export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string[]>>> = {
   character: ["quest-tracker", "chat"],
-  realm: ["quest-tracker", "chat"],
+  realm: ["chat"],
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
   bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
@@ -81,10 +81,10 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   const rightOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.right));
   const leftOf = (ids: readonly string[]): number => Math.min(...pick(ids).map((r) => r.left));
   const barTop = Math.min(...pick(SKILL_BAR_IDS).map((r) => r.top)) - GAP;
-  // 境界与功法属于角色页（04_ux/02 §4.3），与角色窗口同一落点。
-  if (id === "character" || id === "realm") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
+  if (id === "character") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
   // 仓库、商店、地图、设置、NPC 服务菜单、区域传送水平居中，在自身框与目标框下方，高度不超过技能底座上方。
-  if (id === "warehouse" || id === "shop" || id === "map" || id === "settings" || id === "npc" || id === "teleport") {
+  // 境界与功法第一次打开也居中（总指挥 2026-12-16：开在左上挨着头像与目标框不好），拖动后由窗口记住位置。
+  if (id === "realm" || id === "warehouse" || id === "shop" || id === "map" || id === "settings" || id === "npc" || id === "teleport") {
     const y = bottomOf(["target", "self"]) + GAP;
     return { x: (view.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
   }

@@ -47,7 +47,7 @@ const IDLE: BreakthroughState = { pending: false, error: null };
 
 export function RealmWindow(props: RealmWindowProps): ReactElement {
   // 说明“?”属于窗口，两个页签都显示（总指挥 2026-12-16）。
-  const common = { title: tr("loc.ui.realm.title"), help: tr("loc.ui.realm.help"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title: tr("loc.ui.realm.title"), help: tr("loc.ui.realm.help"), initial: props.initial, memoryKey: "realm", widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
@@ -136,7 +136,6 @@ function RealmPage({ realm, nodeUp, breakthrough, onBreakthrough, onDismissNodeU
           ) : null}
           {realm.breakthroughEntry === null ? null : (
             <div className="realm__breakthrough" data-testid="realm-breakthrough">
-              {realm.breakthroughEntry.temporary ? <span className="realm__tag">{tr("loc.ui.realm.temporary")}</span> : null}
               {breakthroughButton(breakthrough, () => onBreakthrough())}
             </div>
           )}

@@ -2,11 +2,12 @@
 // 左为两条功法与节点说明、切换按钮（费用、是否免费、冷却剩余都读视图；战斗中、安全区外禁用并说明）；
 // 右为技能装配（草稿只在界面里，保存时报告意图；规则是否成立由服务端或校验给出）。
 // 冷却只按视图里的绝对到期时间显示，换功法或换装配不会刷新显示。
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tr } from "../../../i18n/realm-panel";
 import { Button, ConfirmDialog, Icon, type ButtonProps } from "../../../ui";
+import { useMoreBelow } from "../../../ui/more-below";
 import { placeSkill, REALM_SCREEN, remainingSeconds, removeSkill, switchBlock, type ArtsView, type LoadoutSlot, type ManualView, type SkillView, type SwitchBlock } from "./realm-model";
 
 export type ConfirmDecision = "confirm" | "cancel";
@@ -165,12 +166,13 @@ function LoadoutColumn(props: LoadoutProps): ReactElement {
   };
   const reason = props.inCombat ? tr("loc.ui.art.loadout_combat") : arts.ruleViolation === null ? null : tr("loc.ui.art.violation", { rule: arts.ruleViolation });
   const byId = new Map(arts.skills.map((s) => [s.id, s]));
+  const col = useRef<HTMLElement>(null);
+  const more = useMoreBelow(col);
   // 保存放在整页底部右侧（不随装配栏滚动，定高窗口里总能看到；窗口规格 6）。
   return (
     <>
-      <section className="arts__col arts__col--loadout" aria-label={tr("loc.ui.art.loadout")}>
+      <section ref={col} className="arts__col arts__col--loadout" aria-label={tr("loc.ui.art.loadout")} data-overflow={more ? true : undefined}>
         <h3 className="realm__card-title">{tr("loc.ui.art.loadout")}</h3>
-        <p className="realm__note">{tr("loc.ui.art.loadout_hint")}</p>
         <div className="arts__slots">
           {draft.map((slot, i) => (
             <SlotCell key={i} slot={slot} skill={slot.skillId === null ? undefined : byId.get(slot.skillId)} onPress={() => change(removeSkill(draft, i))} />

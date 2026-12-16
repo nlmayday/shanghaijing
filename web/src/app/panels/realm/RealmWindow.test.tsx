@@ -121,14 +121,14 @@ describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
     expect(screen.getByTestId("realm-expand").textContent).toBe(tr("loc.ui.realm.next_expand_none"));
   });
 
-  it("突破入口只在服务端开关给出时显示，标“临时入口”；按下报告意图", () => {
+  it("突破入口只在服务端开关给出时显示，是正式按钮、不带“临时入口”标记（总指挥 2026-12-16）；按下报告意图", () => {
     open();
     expect(screen.queryByRole("button", { name: tr("loc.ui.realm.breakthrough") })).toBeNull();
     cleanup();
     const { props } = open({ realm: { ...REALM, full: true, cultivation: { current: 1500, needed: 1500 }, breakthroughEntry: { temporary: true } } });
     expect(screen.getByTestId("realm-full").textContent).toBe(tr("loc.ui.realm.full"));
     const entry = screen.getByTestId("realm-breakthrough");
-    expect(entry.textContent).toContain(tr("loc.ui.realm.temporary"));
+    expect(entry.textContent).not.toContain("临时");
     fireEvent.click(within(entry).getByRole("button", { name: tr("loc.ui.realm.breakthrough") }));
     expect(props.onBreakthrough).toHaveBeenCalledTimes(1);
   });

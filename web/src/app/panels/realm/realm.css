@@ -127,14 +127,6 @@
   gap: var(--sp-2);
 }
 
-.realm__tag {
-  padding: 0 var(--sp-2);
-  border: var(--border-hairline) dashed var(--c-warn);
-  border-radius: var(--r-pill);
-  color: var(--c-warn);
-  white-space: nowrap;
-}
-
 .realm__heading {
   margin: 0;
   color: var(--c-gold);
@@ -288,7 +280,15 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-color: var(--c-gold-60) transparent;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+/* 内容超出时底部渐隐，看得出还能往下滚（总指挥 2026-12-16）。 */
+.arts__col[data-overflow] {
+  /* 遮罩只看透明度：不透明的一段用任一不透明 token 色。 */
+  mask-image: linear-gradient(to bottom, var(--c-text) calc(100% - var(--sp-6)), transparent);
 }
 
 .arts__head {
@@ -429,8 +429,33 @@
   text-align: center;
 }
 
+/* 冷却与解锁节点叠在图标上（不另占一行），两行技能在定高窗口里放得下（总指挥 2026-12-16）。 */
+.arts__skill {
+  position: relative;
+}
+
+.arts__cd,
+.arts__skill .arts__lock {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  left: var(--sp-1);
+  margin: 0;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--c-hud-panel-deep);
+  text-align: center;
+  white-space: nowrap;
+}
+
 .arts__cd {
   color: var(--c-info);
+}
+
+/* 解锁节点字多（“筑基初期解锁”），在图标上折成两行，不出格。 */
+.arts__skill .arts__lock {
+  line-height: var(--lh-tight);
+  white-space: normal;
 }
 
 /* 保存占整页底行、靠右（窗口规格 6：主操作在右下）。 */

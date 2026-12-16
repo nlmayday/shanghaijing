@@ -35,10 +35,10 @@ function setup(live: RealmLive = LIVE) {
 }
 
 describe("ConnectedRealmWindow", () => {
-  it("境界页：当前节点、下一节点解锁（技能名）、突破入口标临时入口", () => {
+  it("境界页：当前节点、下一节点解锁（技能名）、突破入口是正式按钮（不标临时入口，总指挥 2026-12-16）", () => {
     setup();
     expect(screen.getByTestId("realm-next").textContent).toContain("技:qmj_a3");
-    expect(within(screen.getByTestId("realm-breakthrough")).getByText(tr("loc.ui.realm.temporary"))).toBeTruthy();
+    expect(within(screen.getByTestId("realm-breakthrough")).getByRole("button", { name: tr("loc.ui.realm.breakthrough") })).toBeTruthy();
   });
 
   it("没有修为状态时加载中", () => {
