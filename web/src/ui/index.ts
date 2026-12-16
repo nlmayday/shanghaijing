@@ -26,5 +26,5 @@ export type { QualityId, ViewKind, ViewState } from "./types";
 export { ArtImage } from "./ArtImage";
 export { Frame } from "./Frame";
 export { Tooltip, placeTooltip } from "./Tooltip";
-export { clampWindow, Window, WindowStack, type WindowProps } from "./Window";
-export { HelpTip, IconButton, SlotGrid, WindowToolbar, type IconButtonProps, type IconGlyph, type SlotGridProps, type WindowToolbarProps } from "./WindowParts";
+export { clampWindow, rememberedPosition, Window, WindowStack, type WindowProps } from "./Window";
+export { HelpTip, IconButton, SegmentFilter, SlotGrid, WindowToolbar, type IconButtonProps, type IconGlyph, type SegmentFilterProps, type SegmentOption, type SlotGridProps, type WindowToolbarProps } from "./WindowParts";

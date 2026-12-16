@@ -99,11 +99,11 @@ describe("接到资产会话的仓库窗口", () => {
     expect(screen.queryByTestId("wh-grid-bag")).toBeNull();
   });
 
-  it("点背包里的装备：发一条存入命令（带 NPC、版本），连点只发一条；结果前视图不变", () => {
+  it("右键背包里的装备：发一条存入命令（带 NPC、版本），连点只发一条；结果前视图不变", () => {
     const s = loaded();
     renderWindow(s);
     const first = screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement;
-    for (let i = 0; i < 4; i += 1) fireEvent.click(first);
+    for (let i = 0; i < 4; i += 1) fireEvent.contextMenu(first);
     const { cmd, count } = lastCommand(s.net);
     expect(count).toBe(1);
     expect(cmd?.operation).toBe(AssetOperation.WAREHOUSE_DEPOSIT);
@@ -112,10 +112,10 @@ describe("接到资产会话的仓库窗口", () => {
     expect(screen.getByTestId("wh-grid-warehouse").querySelectorAll(".ui-slot[data-state='ready']")).toHaveLength(1);
   });
 
-  it("点仓库物品：发取出命令", () => {
+  it("双击仓库物品：发取出命令", () => {
     const s = loaded();
     renderWindow(s);
-    fireEvent.click(screen.getByTestId("wh-grid-warehouse").querySelector("button") as HTMLElement);
+    fireEvent.doubleClick(screen.getByTestId("wh-grid-warehouse").querySelector("button") as HTMLElement);
     const { cmd } = lastCommand(s.net);
     expect(cmd?.operation).toBe(AssetOperation.WAREHOUSE_WITHDRAW);
     expect(cmd?.expectedVersions[0]).toMatchObject({ targetId: "eq-3", version: 9n });
@@ -125,7 +125,7 @@ describe("接到资产会话的仓库窗口", () => {
     const s = loaded();
     renderWindow(s, "account");
     const slots = screen.getByTestId("wh-grid-bag").querySelectorAll(".ui-slot");
-    fireEvent.click(slots[1] as HTMLElement);
+    fireEvent.contextMenu(slots[1] as HTMLElement);
     expect(s.net.sentOf("assetCommand")).toHaveLength(0);
     expect(screen.getByTestId("wh-bound-note")).toBeTruthy();
   });
@@ -146,7 +146,7 @@ describe("接到资产会话的仓库窗口", () => {
   it("版本冲突：显示“物品状态已变化”，重新取容器视图，资产不变", () => {
     const s = loaded();
     renderWindow(s);
-    fireEvent.click(screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement);
+    fireEvent.contextMenu(screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement);
     const { requestId } = lastCommand(s.net);
     const before = s.net.sentOf("assetViewRequest").length;
     act(() => s.net.deliver(resultPayload(result(requestId, AssetResult.REJECTED, { errorCode: ErrorCode.ASSET_STALE_VERSION })), requestId));
@@ -161,20 +161,20 @@ describe("接到资产会话的仓库窗口", () => {
   it("其他被拒（仓库满）：显示服务端原因，物品不动", () => {
     const s = loaded();
     renderWindow(s);
-    fireEvent.click(screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement);
+    fireEvent.contextMenu(screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement);
     const { requestId } = lastCommand(s.net);
     act(() => s.net.deliver(resultPayload(result(requestId, AssetResult.REJECTED, { errorCode: ErrorCode.WAREHOUSE_FULL })), requestId));
     expect(screen.queryByTestId("wh-conflict")).toBeNull();
     expect(screen.getByTestId("wh-error")).toBeTruthy();
   });
 
-  it("待处理的物品点击不发命令", () => {
+  it("待处理的物品右键不发命令", () => {
     const s = setup();
     const v = view();
     v.pending = [mark("x-1", AssetOperation.ITEM_DISCARD, ["eq-1"])];
     act(() => s.net.deliver(syncPayload(v), s.net.sentOf("assetViewRequest")[0]?.requestId));
     renderWindow(s);
-    fireEvent.click(screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement);
+    fireEvent.contextMenu(screen.getByTestId("wh-grid-bag").querySelector("button") as HTMLElement);
     expect(s.net.sentOf("assetCommand")).toHaveLength(0);
   });
 });

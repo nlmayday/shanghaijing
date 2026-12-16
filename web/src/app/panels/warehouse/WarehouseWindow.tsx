@@ -1,18 +1,16 @@
-// 仓库窗口外壳（P2 界面骨架，UI-WH-001 角色仓库、UI-WH-002 账号仓库，04_ux/02 §4.4、§3、§7；02_requirements/15 §7）。
-// 左为仓库格（品类与搜索筛选、整理），右为背包格；点背包物品报告“存入”，点仓库物品报告“取出”。
-// 只显示传进来的服务端视图，不在本地挪物品；存取命令与等待状态在 P2-C01 资产状态层落地后接入。
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+// 仓库窗口（UI-WH-001 角色仓库、UI-WH-002 账号仓库，04_ux/02 §4.4、§3、§7；02_requirements/15 §7）。
+// 窗口规格 7：仓库是独立窗口，背包作为另一扇窗口停靠在它右侧（间隔 8），两扇各自可拖动；关仓库时停靠的背包一起关。
+// 右键或双击背包物品存入、仓库物品取出，也可拖到另一扇窗口。只显示服务端视图，不在本地挪物品。
+import { useState, type ReactElement } from "react";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tw } from "../../../i18n/warehouse";
-import { Button, ItemHoverTip, ItemSlot, Tabs, Window, type SlotItem, type WindowProps } from "../../../ui";
-import type { ResourceId } from "../../../assets/manifest";
-import { BAG_CATEGORIES, filterBag, isFiltering, isFull, NO_FILTER, type BagCapacity, type BagFilter } from "../bag/bag-model";
-import { WINDOW_SIZE } from "../window-layout";
-import { storeBlock, WAREHOUSE_SCREEN, type WarehouseClosedReason, type WarehouseItem, type WarehouseKind, type WarehouseView } from "./warehouse-model";
-import { useWholeRows } from "./grid-fit";
+import { IconButton, rememberedPosition, SegmentFilter, Tabs, Window, WindowToolbar, type WindowProps } from "../../../ui";
+import { Tooltip } from "../../../ui/Tooltip";
+import { BAG_CATEGORIES, NO_FILTER, type BagCapacity, type BagFilter } from "../bag/bag-model";
+import { storeBlock, WAREHOUSE_SCREEN, type WarehouseClosedReason, type WarehouseKind, type WarehouseView } from "./warehouse-model";
+import { WarehouseGrid } from "./warehouse-grid";
+import { BAG_GRID, DOCK_GAP, WAREHOUSE_DOCK, WH_GRID } from "./warehouse-size";
 import "./warehouse.css";
-
-const SIZE = WINDOW_SIZE.warehouse;
 
 export interface WarehouseWindowProps {
   readonly kind: WarehouseKind;
@@ -36,79 +34,165 @@ export interface WarehouseWindowProps {
   readonly sortState?: SortState;
   /** 最近一次存取被拒或失败的原因（服务端原因码对应的文案）；版本冲突走 conflict，不在这里。 */
   readonly errorNotice?: string;
-  /** 标题栏下切换“角色仓库 / 账号仓库”标签页（两种都从仓库 NPC 打开，04_ux/02 §4.4）；调用方据此取对应视图。 */
+  /** 切换“角色仓库 / 账号仓库”小页签（两种都从仓库 NPC 打开，04_ux/02 §4.4）；调用方据此取对应视图。 */
   readonly onKindChange?: (kind: WarehouseKind) => void;
 }
 
 export type SortState = { readonly state: "idle" | "pending" | "success" } | { readonly state: "error"; readonly errorText: string } | { readonly state: "disabled"; readonly disabledReason: string };
 
 const KINDS: readonly WarehouseKind[] = ["character", "account"];
+/** 仓库窗口记住拖动后的位置；停靠的背包跟着它的位置摆。 */
+const MEMORY_KEY = "warehouse";
 
 export function WarehouseWindow(props: WarehouseWindowProps): ReactElement {
-  const common = { title: tw("loc.ui.wh.title.window"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = {
+    title: tw("loc.ui.wh.title.window"),
+    help: tw("loc.ui.wh.hint"),
+    initial: props.initial,
+    memoryKey: MEMORY_KEY,
+    widthU: WAREHOUSE_DOCK.warehouseW,
+    heightU: WAREHOUSE_DOCK.h,
+    inline: props.inline ?? false,
+    onClose: props.onClose,
+  } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.closedReason !== null) return <Window {...common} view="disabled" disabledReason={tw(`loc.ui.wh.closed.${props.closedReason}`)} />;
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading" || props.warehouse === null || props.bag === null) return <Window {...common} view="loading" />;
+  return <ReadyWindows {...props} common={common} warehouse={props.warehouse} bag={props.bag} />;
+}
+
+type Common = Omit<WindowProps, "view"> & { readonly title: string };
+
+interface ReadyProps extends WarehouseWindowProps {
+  readonly common: Common;
+  readonly warehouse: WarehouseView;
+  readonly bag: WarehouseView;
+}
+
+function ReadyWindows(props: ReadyProps): ReactElement {
+  const [bagOpen, setBagOpen] = useState(true);
+  const at = rememberedPosition(MEMORY_KEY) ?? props.initial;
+  const dockAt = { x: at.x + WAREHOUSE_DOCK.warehouseW + DOCK_GAP, y: at.y };
+  const canStore = (kind: WarehouseKind) => (i: Parameters<typeof storeBlock>[1]) => storeBlock(kind, i) === null;
   return (
-    <Window {...common} view="ready">
-      <div className="wh-kinds" data-testid="wh-kind-tabs">
-        <Tabs view="ready" tabs={KINDS.map((k) => ({ id: k, label: tw(`loc.ui.wh.title.${k}`) }))} activeId={props.kind} onChange={(id) => props.onKindChange?.(id as WarehouseKind)}>
-          <WarehouseBody kind={props.kind} warehouse={props.warehouse} bag={props.bag} conflict={props.conflict} onStore={props.onStore} onTake={props.onTake} onSort={props.onSort} sortState={props.sortState} errorNotice={props.errorNotice} />
-        </Tabs>
-      </div>
-    </Window>
+    <>
+      <Window {...props.common} view="ready">
+        <div className="wh" data-screen={WAREHOUSE_SCREEN[props.kind]} data-wh-kind={props.kind} data-wh-state={props.warehouse.items.length === 0 ? "empty" : "ready"}>
+          <div className="wh__kinds" data-testid="wh-kind-tabs">
+            <Tabs view="ready" variant="window" tabs={KINDS.map((k) => ({ id: k, label: tw(`loc.ui.wh.title.${k}`) }))} activeId={props.kind} onChange={(id) => props.onKindChange?.(id as WarehouseKind)}>
+              <WarehousePane {...props} />
+            </Tabs>
+          </div>
+        </div>
+      </Window>
+      {bagOpen ? (
+        <Window title={tw("loc.ui.wh.side.bag")} view="ready" initial={dockAt} widthU={WAREHOUSE_DOCK.bagW} heightU={WAREHOUSE_DOCK.h} inline={props.common.inline ?? false} onClose={() => setBagOpen(false)}>
+          <BagPane kind={props.kind} view={props.bag} canStore={canStore(props.kind)} onStore={props.onStore} onTake={props.onTake} />
+        </Window>
+      ) : null}
+    </>
   );
 }
 
-interface BodyProps {
-  readonly kind: WarehouseKind;
-  readonly warehouse: WarehouseView;
-  readonly bag: WarehouseView;
-  readonly conflict: boolean;
-  readonly onStore: (instanceId: string) => void;
-  readonly onTake: (instanceId: string) => void;
-  readonly onSort: () => void;
-  readonly sortState: SortState | undefined;
-  readonly errorNotice: string | undefined;
-}
-
-function WarehouseBody(props: BodyProps): ReactElement {
-  const firstEmpty = props.warehouse.items.length === 0;
+function Notices({ conflict, errorNotice, sortState }: { readonly conflict: boolean; readonly errorNotice: string | undefined; readonly sortState: SortState | undefined }): ReactElement {
   return (
-    <div className="wh" data-screen={WAREHOUSE_SCREEN[props.kind]} data-wh-kind={props.kind} data-wh-state={firstEmpty ? "empty" : "ready"}>
-      {props.conflict ? (
-        <p className="wh__conflict" role="status" data-testid="wh-conflict">
+    <>
+      {conflict ? (
+        <p className="wh__notice" role="status" data-testid="wh-conflict">
           {tw("loc.ui.wh.conflict")}
         </p>
       ) : null}
-      {props.errorNotice === undefined ? null : (
-        <p className="wh__conflict" role="alert" data-testid="wh-error">
-          {props.errorNotice}
+      {errorNotice === undefined ? null : (
+        <p className="wh__notice" role="alert" data-testid="wh-error">
+          {errorNotice}
         </p>
       )}
-      {props.warehouse.capacity.total === 0 ? (
-        // 服务端还没建这个仓库（容量 0、空 ID，P2-B04）：显示空状态，不画 0 个格子。
-        <p className="wh__hint" data-testid="wh-unavailable">
-          {tw("loc.ui.wh.unavailable")}
+      {sortState?.state === "error" ? (
+        <p className="wh__notice" role="alert">
+          {sortState.errorText}
         </p>
-      ) : (
-        <WarehouseColumns {...props} />
-      )}
+      ) : null}
+    </>
+  );
+}
+
+function WarehousePane(props: ReadyProps): ReactElement {
+  const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
+  const { warehouse } = props;
+  if (warehouse.capacity.total === 0) {
+    // 服务端还没建这个仓库（容量 0、空 ID，P2-B04）：显示空状态，不画 0 个格子。
+    return (
+      <p className="wh__note" data-testid="wh-unavailable">
+        {tw("loc.ui.wh.unavailable")}
+      </p>
+    );
+  }
+  const sortBusy = props.sortState?.state === "pending" || props.sortState?.state === "disabled";
+  return (
+    <div className="wh__pane">
+      <FilterToolbar capacity={<Capacity capacity={warehouse.capacity} testId="wh-capacity" showExpand={props.kind === "character"} />} filter={filter} onFilter={setFilter} searchable>
+        <IconButton icon="sort" label={tw("loc.ui.wh.sort")} onPress={props.onSort} disabled={sortBusy} />
+      </FilterToolbar>
+      <Notices conflict={props.conflict} errorNotice={props.errorNotice} sortState={props.sortState} />
+      {warehouse.items.length === 0 ? (
+        <p className="wh__note" data-testid="wh-first-empty">
+          {tw(`loc.ui.wh.first_empty.${props.kind}`)}
+        </p>
+      ) : null}
+      <WarehouseGrid side="warehouse" view={warehouse} filter={filter} cols={WH_GRID.cols} rows={WH_GRID.rows} movable={() => true} disabledReason="" onMove={props.onTake} onReceive={props.onStore} onClear={() => setFilter(NO_FILTER)} />
     </div>
   );
 }
 
-function WarehouseColumns(props: BodyProps): ReactElement {
+interface BagPaneProps {
+  readonly kind: WarehouseKind;
+  readonly view: WarehouseView;
+  readonly canStore: (item: WarehouseView["items"][number]) => boolean;
+  readonly onStore: (instanceId: string) => void;
+  readonly onTake: (instanceId: string) => void;
+}
+
+/** 停靠的背包：保留分类筛选（总指挥 2026-12-16）。 */
+function BagPane({ view, canStore, onStore, onTake }: BagPaneProps): ReactElement {
+  const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
+  const blocked = view.items.some((i) => !canStore(i));
   return (
-    <>
-      <p className="wh__hint">{tw("loc.ui.wh.hint")}</p>
-      <div className="wh__columns">
-        <WarehouseSide kind={props.kind} view={props.warehouse} onTake={props.onTake} onSort={props.onSort} sortState={props.sortState} />
-        <BagSide kind={props.kind} view={props.bag} onStore={props.onStore} />
-      </div>
-    </>
+    <div className="wh__pane">
+      <FilterToolbar capacity={<Capacity capacity={view.capacity} showExpand={false} />} filter={filter} onFilter={setFilter} searchable={false} />
+      {blocked ? (
+        <p className="wh__note" data-testid="wh-bound-note">
+          {tw("loc.ui.wh.bound_note", { reason: tw("loc.ui.wh.character_bound") })}
+        </p>
+      ) : null}
+      <WarehouseGrid side="bag" view={view} filter={filter} cols={BAG_GRID.cols} rows={BAG_GRID.rows} movable={canStore} disabledReason={tw("loc.ui.wh.character_bound")} onMove={onStore} onReceive={onTake} onClear={() => setFilter(NO_FILTER)} />
+    </div>
+  );
+}
+
+interface FilterToolbarProps {
+  readonly capacity: ReactElement;
+  readonly filter: BagFilter;
+  readonly onFilter: (f: BagFilter) => void;
+  readonly searchable: boolean;
+  readonly children?: ReactElement;
+}
+
+const CATEGORY_OPTIONS = (): { id: string; label: string }[] => [{ id: "all", label: tw("loc.ui.wh.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tw(`loc.ui.wh.category.${c}`) }))];
+
+/** 一行工具条（规格 4）：容量 | 分类筛选 | 搜索（按下后在工具条里展开输入框）与整理。 */
+function FilterToolbar({ capacity, filter, onFilter, searchable, children }: FilterToolbarProps): ReactElement {
+  const [searching, setSearching] = useState(false);
+  const segment = <SegmentFilter label={tw("loc.ui.wh.category_label")} options={CATEGORY_OPTIONS()} active={filter.category} onChange={(id) => onFilter({ ...filter, category: id as BagFilter["category"] })} />;
+  return (
+    <WindowToolbar info={capacity} filter={segment}>
+      {searchable && searching ? (
+        <input className="ui-win-search" type="search" aria-label={tw("loc.ui.wh.search_hint")} placeholder={tw("loc.ui.wh.search_hint")} value={filter.search} autoFocus onChange={(e) => onFilter({ ...filter, search: e.target.value })} />
+      ) : null}
+      {searchable ? <IconButton icon="search" label={tw("loc.ui.wh.search")} pressed={searching} onPress={() => setSearching(!searching)} /> : <></>}
+      {children ?? <></>}
+    </WindowToolbar>
   );
 }
 
@@ -119,176 +203,24 @@ interface CapacityProps {
   readonly showExpand: boolean;
 }
 
+/** 容量写成“4/140”，来源明细与下一次扩容放进悬停提示（规格 4）。 */
 function Capacity({ capacity, testId, showExpand }: CapacityProps): ReactElement {
   const node = capacity.nextFreeExpandNode;
-  return (
-    <div className="wh__capacity" data-testid={testId} data-full={isFull(capacity) ? true : undefined}>
-      <span className="wh__used">{tw("loc.ui.wh.capacity", { used: capacity.used, total: capacity.total })}</span>
-      <span className="wh__sources">
-        {capacity.sources.map((s) => (
-          <span key={s.kind} className="wh__source" data-source={s.kind}>
-            {tw(`loc.ui.wh.source.${s.kind}`, { slots: s.slots })}
-          </span>
-        ))}
-      </span>
-      {showExpand && node !== undefined ? <span className="wh__expand">{node === null ? tw("loc.ui.wh.next_expand_none") : tw("loc.ui.wh.next_expand", { node: realmNodeLabel(node) })}</span> : null}
-    </div>
-  );
-}
-
-interface WarehouseSideProps {
-  readonly kind: WarehouseKind;
-  readonly view: WarehouseView;
-  readonly onTake: (instanceId: string) => void;
-  readonly onSort: () => void;
-  readonly sortState: SortState | undefined;
-}
-
-function WarehouseSide({ kind, view, onTake, onSort, sortState }: WarehouseSideProps): ReactElement {
-  const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
-  const tabs = [{ id: "all", label: tw("loc.ui.wh.category.all") }, ...BAG_CATEGORIES.map((c) => ({ id: c, label: tw(`loc.ui.wh.category.${c}`) }))];
-  return (
-    <section className="wh__side" data-side="warehouse" aria-label={tw("loc.ui.wh.side.warehouse")}>
-      <div className="wh__side-head">
-        <h3 className="wh__side-title">{tw("loc.ui.wh.side.warehouse")}</h3>
-        <input
-          className="wh__search"
-          type="search"
-          aria-label={tw("loc.ui.wh.search")}
-          placeholder={tw("loc.ui.wh.search")}
-          title={tw("loc.ui.wh.search_hint")}
-          value={filter.search}
-          onChange={(e) => setFilter({ ...filter, search: e.target.value })}
-        />
-        <Button {...(sortState ?? { state: "idle" })} label={tw("loc.ui.wh.sort")} variant="secondary" onPress={onSort} />
-      </div>
-      <Capacity capacity={view.capacity} testId="wh-capacity" showExpand={kind === "character"} />
-      <Tabs view="ready" tabs={tabs} activeId={filter.category} onChange={(id) => setFilter({ ...filter, category: id as BagFilter["category"] })}>
-        <WarehouseGrid
-          view={view}
-          filter={filter}
-          onClear={() => setFilter(NO_FILTER)}
-          onTake={onTake}
-          lead={
-            view.items.length === 0 ? (
-              <p className="wh__note" data-testid="wh-first-empty">
-                {tw(`loc.ui.wh.first_empty.${kind}`)}
-              </p>
-            ) : null
-          }
-        />
-      </Tabs>
-    </section>
-  );
-}
-
-function filterText(f: BagFilter): string {
-  const category = tw(`loc.ui.wh.category.${f.category}`);
-  const text = f.search.trim();
-  return text === "" ? category : tw("loc.ui.wh.filter_search", { category, text });
-}
-
-interface WarehouseGridProps {
-  readonly view: WarehouseView;
-  readonly filter: BagFilter;
-  readonly onClear: () => void;
-  readonly onTake: (instanceId: string) => void;
-  /** 格子区正上方的说明（首次空），与格子区一起贴底，中间不留空。 */
-  readonly lead: ReactNode;
-}
-
-function WarehouseGrid({ view, filter, onClear, onTake, lead }: WarehouseGridProps): ReactElement {
-  const filtering = isFiltering(filter);
-  const shown = filterBag(view.items, filter);
-  if (filtering && shown.length === 0) {
-    return (
-      <div className="wh__filter-empty" data-testid="wh-filter-empty">
-        <span>{tw("loc.ui.wh.filter_empty", { filter: filterText(filter) })}</span>
-        <Button label={tw("loc.ui.wh.clear_filter")} state="idle" variant="secondary" onPress={onClear} />
-      </div>
-    );
-  }
-  // 筛选中只列命中的物品；不筛选时补满空格，让格数等于总容量。
-  const blanks = filtering ? 0 : Math.max(0, view.capacity.total - shown.length);
-  return (
-    <SlotGrid label={tw("loc.ui.wh.grid.warehouse")} testId="wh-grid-warehouse" blanks={blanks} lead={lead}>
-      {shown.map((item) => (
-        <ItemHoverTip key={item.instanceId} tip={item.tip}>
-          <ItemSlot view="ready" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onTake(item.instanceId)} />
-        </ItemHoverTip>
+  const detail = (
+    <span className="wh__cap-detail">
+      {capacity.sources.map((s) => (
+        <span key={s.kind} data-source={s.kind}>
+          {tw(`loc.ui.wh.source.${s.kind}`, { slots: s.slots })}
+        </span>
       ))}
-    </SlotGrid>
+      {showExpand && node !== undefined ? <span>{node === null ? tw("loc.ui.wh.next_expand_none") : tw("loc.ui.wh.next_expand", { node: realmNodeLabel(node) })}</span> : null}
+    </span>
   );
-}
-
-interface BagSideProps {
-  readonly kind: WarehouseKind;
-  readonly view: WarehouseView;
-  readonly onStore: (instanceId: string) => void;
-}
-
-function BagSide({ kind, view, onStore }: BagSideProps): ReactElement {
-  const blocked = view.items.some((i) => storeBlock(kind, i) !== null);
   return (
-    <section className="wh__side" data-side="bag" aria-label={tw("loc.ui.wh.side.bag")}>
-      <div className="wh__side-head">
-        <h3 className="wh__side-title">{tw("loc.ui.wh.side.bag")}</h3>
-      </div>
-      <Capacity capacity={view.capacity} showExpand={false} />
-      {blocked ? (
-        <p className="wh__note" data-testid="wh-bound-note">
-          {tw("loc.ui.wh.bound_note", { reason: tw("loc.ui.wh.character_bound") })}
-        </p>
-      ) : null}
-      <SlotGrid label={tw("loc.ui.wh.grid.bag")} testId="wh-grid-bag" blanks={Math.max(0, view.capacity.total - view.items.length)}>
-        {view.items.map((item) => (
-          <BagSlot key={item.instanceId} kind={kind} item={item} onStore={onStore} />
-        ))}
-      </SlotGrid>
-    </section>
+    <Tooltip content={detail}>
+      <span className="wh__used" data-testid={testId} data-full={capacity.used >= capacity.total ? true : undefined}>
+        {tw("loc.ui.wh.capacity_short", { used: capacity.used, total: capacity.total })}
+      </span>
+    </Tooltip>
   );
 }
-
-function BagSlot(props: { readonly kind: WarehouseKind; readonly item: WarehouseItem; readonly onStore: (id: string) => void }): ReactElement {
-  return (
-    <ItemHoverTip tip={props.item.tip}>
-      <BagSlotCell {...props} />
-    </ItemHoverTip>
-  );
-}
-
-function BagSlotCell({ kind, item, onStore }: { readonly kind: WarehouseKind; readonly item: WarehouseItem; readonly onStore: (id: string) => void }): ReactElement {
-  if (storeBlock(kind, item) !== null) {
-    return <ItemSlot view="disabled" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} disabledReason={tw("loc.ui.wh.character_bound")} />;
-  }
-  return <ItemSlot view="ready" item={slotItem(item)} {...iconProp(item)} placeholder={{ category: item.category, name: item.name }} onPress={() => onStore(item.instanceId)} />;
-}
-
-interface SlotGridProps {
-  readonly label: string;
-  readonly testId: string;
-  readonly blanks: number;
-  readonly children: ReactElement[];
-  readonly lead?: ReactNode;
-}
-
-/** 格子区占满剩余高度、贴底，按整行定高（grid-fit.ts），左右两块底边对齐、最后一行不被切。 */
-function SlotGrid({ label, testId, blanks, children, lead }: SlotGridProps): ReactElement {
-  const box = useRef<HTMLDivElement>(null);
-  const grid = useRef<HTMLDivElement>(null);
-  const height = useWholeRows(box, grid);
-  return (
-    <div className="wh__grid-box" ref={box}>
-      {lead}
-      <div className="wh__grid" role="group" aria-label={label} data-testid={testId} ref={grid} style={height === null ? undefined : { height: `${height}px` }}>
-        {children}
-        {Array.from({ length: blanks }, (_, i) => (
-          <ItemSlot key={`blank-${i}`} view="empty" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const slotItem = (i: WarehouseItem): SlotItem => ({ name: i.name, quality: i.quality, count: i.count, bound: i.bound, locked: i.locked, pending: i.pending === true });
-const iconProp = (i: WarehouseItem): { readonly iconId?: ResourceId } => (i.iconId === undefined ? {} : { iconId: i.iconId });

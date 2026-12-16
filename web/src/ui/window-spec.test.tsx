@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Panel } from "./Panel";
 import { Tabs } from "./Tabs";
-import { HelpTip, IconButton, SlotGrid, WindowToolbar } from "./WindowParts";
+import { HelpTip, IconButton, SegmentFilter, SlotGrid, WindowToolbar } from "./WindowParts";
 
 afterEach(cleanup);
 
@@ -71,5 +71,17 @@ describe("窗口通用规格的通用控件", () => {
   it("页签的窗口规格变体带 data-variant=window", () => {
     const { container } = render(<Tabs view="ready" variant="window" tabs={[{ id: "a", label: "境界" }]} activeId="a" onChange={vi.fn()} />);
     expect(container.querySelector(".ui-tabs")?.getAttribute("data-variant")).toBe("window");
+  });
+});
+
+describe("SegmentFilter（工具条里的分类筛选，窗口规格 3、4）", () => {
+  it("一组单选：当前项 aria-checked，点别的报告 ID；不是页签", () => {
+    const onChange = vi.fn();
+    render(<SegmentFilter label="分类" options={[{ id: "all", label: "全部" }, { id: "eq", label: "装备" }]} active="all" onChange={onChange} />);
+    const group = screen.getByRole("radiogroup", { name: "分类" });
+    expect(within(group).getByRole("radio", { name: "全部" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(group).getByRole("radio", { name: "装备" }));
+    expect(onChange).toHaveBeenCalledWith("eq");
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 });

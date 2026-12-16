@@ -106,3 +106,48 @@
   scrollbar-width: thin;
   scrollbar-color: var(--c-gold-60) transparent;
 }
+
+/* 工具条里的分类筛选：分段单选，当前项金色。 */
+.ui-seg {
+  display: inline-flex;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.ui-seg__item {
+  min-height: calc(26 * var(--u));
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-right: var(--border-hairline) solid var(--c-border);
+  background: transparent;
+  color: var(--c-text-dim);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ui-seg__item:last-child {
+  border-right: 0;
+}
+
+.ui-seg__item:hover {
+  color: var(--c-text);
+}
+
+.ui-seg__item[aria-checked="true"] {
+  background: var(--c-gold-faint);
+  color: var(--c-gold-bright);
+}
+
+/* 搜索按下后在工具条里展开的输入框。 */
+.ui-win-search {
+  width: calc(120 * var(--u));
+  min-height: calc(26 * var(--u));
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}

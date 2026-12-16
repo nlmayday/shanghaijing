@@ -1,189 +1,70 @@
-/* 仓库窗口外壳（UI-WH-001 / UI-WH-002）：定高窗口（默认落点水平居中，在目标框下方、技能栏上方）。
-   上为冲突提示与操作说明，下为两栏：左仓库（容量、搜索、品类、格子），右背包（容量、格子）；两块格子区各自滚动。 */
-.wh {
+/* 仓库窗口与停靠的背包窗口（UI-WH-001 / UI-WH-002，窗口规格 2–7）：
+   小页签 → 一行工具条（容量 | 分类 | 搜索、整理）→ 提示 → 格子区。格子区宽度按列数算死，只这一层滚动。 */
+.wh,
+.wh__kinds,
+.wh__kinds > .ui-tabs,
+.wh__kinds > .ui-tabs > .ui-tabs__panel {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--sp-2);
   min-height: 0;
 }
 
-.wh__conflict {
+.wh__pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--win-gap);
+  min-height: 0;
+}
+
+.wh__notice {
   margin: 0;
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
   border: var(--border-hairline) solid var(--c-warn);
   border-radius: var(--r-md);
   color: var(--c-warn);
 }
 
-.wh__hint {
+.wh__note {
   margin: 0;
-  color: var(--c-text-disabled);
-}
-
-.wh__columns {
-  display: flex;
-  flex: 1;
-  gap: var(--sp-3);
-  min-height: 0;
-}
-
-.wh__side {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-  min-height: 0;
-}
-
-.wh__side + .wh__side {
-  padding-left: var(--sp-3);
-  border-left: var(--border-hairline) solid var(--c-gold-line);
-}
-
-.wh__side-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  min-height: var(--touch-min);
-}
-
-.wh__side-title {
-  margin: 0;
-  color: var(--c-gold);
-  font-size: var(--fs-heading);
-  font-weight: var(--fw-bold);
-}
-
-.wh__capacity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--sp-2);
-  padding: var(--sp-1) var(--sp-2);
-  border: var(--border-hairline) solid var(--c-gold-line);
-  border-radius: var(--r-md);
-  background: var(--c-glass-light);
+  color: var(--c-text-dim);
 }
 
 .wh__used {
   color: var(--c-amount);
-  font-size: var(--fs-amount);
+  cursor: help;
 }
 
-.wh__capacity[data-full] .wh__used {
+.wh__used[data-full] {
   color: var(--c-warn);
 }
 
-.wh__sources {
-  display: inline-flex;
-  gap: var(--sp-2);
-  color: var(--c-text-dim);
-}
-
-.wh__source + .wh__source::before {
-  content: "·";
-  margin-right: var(--sp-2);
-}
-
-.wh__expand {
-  flex-basis: 100%;
-  color: var(--c-text);
-}
-
-/* 搜索框放在“仓库 [整理]”一行里（省一行高度给格子区），占标题与整理按钮之间的宽度。 */
-.wh__search {
-  box-sizing: border-box;
-  flex: 1;
-  min-width: 0;
-  min-height: var(--touch-min);
-  padding: 0 var(--sp-2);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-sm);
-  background: var(--grad-input);
-  color: var(--c-text);
-  font: inherit;
-}
-
-.wh__search:focus-visible {
-  outline: none;
-  box-shadow: var(--sh-focus);
-}
-
-/* 角色仓库 / 账号仓库标签页包住整块内容：跟着窗口高度伸缩，格子区在里面滚动。 */
-.wh-kinds,
-.wh-kinds > .ui-tabs,
-.wh-kinds > .ui-tabs > .ui-tabs__panel {
+/* 容量悬停提示：来源明细一项一行。 */
+.wh__cap-detail {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
-}
-
-.wh .ui-tabs,
-.wh .ui-tabs__panel {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.wh .ui-tab {
-  padding-inline: var(--sp-2);
-  font-size: var(--fs-body);
-  letter-spacing: normal;
-  white-space: nowrap;
-}
-
-.wh__note {
-  margin: 0 0 var(--sp-2);
-  color: var(--c-text-dim);
-}
-
-/* 格子区外盒占满剩余高度，格子区贴底；整行高度由 grid-fit.ts 量出后写在格子区上。 */
-.wh__grid-box {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 0;
-}
-
-.wh__grid {
-  display: grid;
-  flex: none;
-  max-height: 100%;
-  grid-template-columns: repeat(6, var(--touch-min));
-  grid-auto-rows: var(--touch-min);
-  align-content: start;
   gap: var(--sp-1);
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: var(--sp-1);
-  scrollbar-gutter: stable;
 }
 
-.wh__grid::-webkit-scrollbar {
-  width: var(--sp-2);
+/* 格子区外层是拖放区：从另一扇窗口拖进来时描一圈金边。 */
+.wh__grid {
+  align-self: flex-start;
+  border-radius: var(--r-md);
+  outline: var(--border-hairline) solid transparent;
+  outline-offset: var(--sp-1);
+  transition: outline-color var(--dur-fast) var(--ease-out);
 }
 
-.wh__grid::-webkit-scrollbar-track {
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
+.wh__grid[data-drop-over] {
+  outline-color: var(--c-gold-60);
 }
 
-.wh__grid::-webkit-scrollbar-thumb {
-  border-radius: var(--r-pill);
-  background: var(--c-gold-deep);
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .wh__grid {
-    scrollbar-color: var(--c-gold-deep) var(--c-surface);
-    scrollbar-width: thin;
-  }
+/* 可拖的物品外壳不占版面，大小就是格子。 */
+.wh__drag {
+  display: block;
+  width: var(--win-slot);
+  height: var(--win-slot);
 }
 
 .wh__filter-empty {

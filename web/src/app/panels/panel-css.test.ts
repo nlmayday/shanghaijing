@@ -30,14 +30,11 @@ describe("系统窗口样式", () => {
     expect(rule(win, ".ui-window[data-fixed-height] .ui-panel__body")).toMatch(/min-height:\s*0/u);
   });
 
-  it("仓库与背包两块格子区：外盒占满剩余高度、格子区贴底（整行高度由 grid-fit 定），超出可滚动", () => {
-    const box = rule(css("./warehouse/warehouse.css"), ".wh__grid-box");
-    expect(box).toMatch(/flex:\s*1/u);
-    expect(box).toMatch(/justify-content:\s*flex-end/u);
-    const grid = rule(css("./warehouse/warehouse.css"), ".wh__grid");
+  it("仓库与停靠背包的格子区（窗口规格 5）：只有格子区这一层滚动，滚动条另占一条槽", () => {
+    const grid = rule(css("../../ui/window-parts.css"), ".ui-slot-grid");
     expect(grid).toMatch(/overflow-y:\s*auto/u);
-    expect(grid).toMatch(/max-height:\s*100%/u);
     expect(grid).toMatch(/scrollbar-gutter:\s*stable/u);
+    expect(rule(css("./warehouse/warehouse.css"), ".wh__pane")).toMatch(/min-height:\s*0/u);
   });
 
   it("角色窗口的装备详情栏有最小宽度，“选择一件装备查看详情”不折行", () => {

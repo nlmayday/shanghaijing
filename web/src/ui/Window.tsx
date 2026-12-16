@@ -59,6 +59,11 @@ const onHeader = (target: EventTarget): boolean =>
 /** 拖动过的窗口位置（按 memoryKey，本次页面会话内有效）。 */
 const remembered = new Map<string, Pos>();
 
+/** 某扇记住位置的窗口上次拖到的位置；没拖过为 undefined。停靠在它旁边的窗口据此对齐（窗口规格 7）。 */
+export function rememberedPosition(memoryKey: string): Pos | undefined {
+  return remembered.get(memoryKey);
+}
+
 // 窗口式面板（P1-C19）：按住标题栏拖动，夹在视口内；点到即置顶；关闭按钮或 Esc 关闭。内容与五种状态沿用 Panel。
 export function Window(props: WindowProps): ReactElement {
   const { initial, memoryKey, widthU, heightU, minHeightU, maxHeightU, inline = false, ...panel } = props;

@@ -24,7 +24,8 @@ export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
   bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
-  warehouse: ["chat"],
+  // 仓库连同停靠的背包约 960 宽（窗口规格 7），1280 宽下居中时盖住左侧任务追踪的右缘和小地图左侧的按钮列（与背包同，DEC-2026-167）；在仓库 NPC 处存取时可以接受。
+  warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   shop: ["chat"],
   map: ["chat"],
 };
@@ -42,7 +43,8 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   character: { w: 700, h: 452 },
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
   bag: { w: 340, h: 544 },
-  warehouse: { w: 700, h: 544 },
+  /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
+  warehouse: { w: 960, h: 554 },
   /** 境界与功法定高 720×500，两页同尺寸（窗口规格 2）。 */
   realm: { w: 720, h: 500 },
   /** 商店按内容定高：h 是最大高度（默认落点按它避开 HUD）。 */

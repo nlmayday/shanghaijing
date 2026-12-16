@@ -89,3 +89,29 @@ export function SlotGrid({ cols, rows, label, children }: SlotGridProps): ReactE
     </div>
   );
 }
+
+export interface SegmentOption {
+  readonly id: string;
+  readonly label: string;
+}
+
+export interface SegmentFilterProps {
+  /** 无障碍名（例如“分类”）。 */
+  readonly label: string;
+  readonly options: readonly SegmentOption[];
+  readonly active: string;
+  readonly onChange: (id: string) => void;
+}
+
+/** 工具条中间的分类筛选（规格 3、4）：一组分段单选，不算页签，不占一行。 */
+export function SegmentFilter({ label, options, active, onChange }: SegmentFilterProps): ReactElement {
+  return (
+    <div className="ui-seg" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={o.id === active} className="ui-seg__item" onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
