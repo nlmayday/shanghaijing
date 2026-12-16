@@ -12,7 +12,7 @@ import (
 // into a monster's body is not pushed away and the monster does not step
 // back from it (that would let a player stand inside a monster and never
 // be hit); inside its range it strikes where it stands. The floor also
-// holds on the way to a slot (trial play on a3ae9dbe: a fox crossed a
+// holds on the way to a slot (trial play on 483db808: a fox crossed a
 // standing character's body, 0.7 m, to reach the far side of the ring): a
 // walk whose straight line would pass inside the body radii goes round the
 // target over the ring, one slot step at a time.

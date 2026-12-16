@@ -261,7 +261,7 @@ describe("readHudView：目标框", () => {
     });
   });
 
-  it("同一状态有多份（如区域减速与技能减速按来源分开保留，后端 1af7fca4）：只显示一个图标，层数取最大", () => {
+  it("同一状态有多份（如区域减速与技能减速按来源分开保留，后端 202f6408）：只显示一个图标，层数取最大", () => {
     const slowed = create(EntityAppearanceSchema, {
       ...entity(7n, 8000, 10000),
       effects: [
@@ -417,7 +417,7 @@ describe("mapShapeOf", () => {
     ]);
   });
 
-  // ISS-305④（083d7944）起普通带是一个个半径 1 米的固定刷怪点，画在小地图上只是一片散点，看不出区域：
+  // ISS-305④（1e41ab8a）起普通带是一个个半径 1 米的固定刷怪点，画在小地图上只是一片散点，看不出区域：
   // 半径小于配置下限的刷怪圆不画（练功点半径 3 米照画）。
   it("半径小于下限的刷怪点不画成区域", () => {
     const raw = readSampleJson("expected.bake.json") as { spawn_circles: Record<string, unknown>[] };

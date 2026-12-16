@@ -134,7 +134,7 @@ describe("增量批量", () => {
     expect(store.get().entities.get(7n)?.position.xMm).toBe(10);
   });
 
-  it("非命中的生命变化（回满、治疗、复活，后端 6a37cde）：别的实体整体替换生命、上限、护盾；不带灵力的同步不把灵力写成 0", () => {
+  it("非命中的生命变化（回满、治疗、复活，后端 b697a2b）：别的实体整体替换生命、上限、护盾；不带灵力的同步不把灵力写成 0", () => {
     const store = createWorldStore(TEST_PARAMS);
     store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
     store.applyEnvelope(

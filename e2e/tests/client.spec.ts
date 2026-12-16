@@ -7,7 +7,7 @@ test.use({ baseURL: webBaseURL() });
 const CONTROLS = ["button", "panel", "item-slot", "toast", "confirm", "tabs", "progress"] as const;
 const MIN_STATES = 5;
 
-// PC 优先（d73c6a69）：样张页只有 1280×720 与 1920×1080 两档；844×390 留到 P9 手机适配。
+// PC 优先（60c9a88d）：样张页只有 1280×720 与 1920×1080 两档；844×390 留到 P9 手机适配。
 const VIEWPORTS = [
   { name: "1280×720", size: { width: 1280, height: 720 }, mode: "pc" },
   { name: "1920×1080", size: { width: 1920, height: 1080 }, mode: "pc-1080" },
@@ -130,7 +130,7 @@ test("世界页 #/world?units=50&debug=1：画布存在，调试层能读到角�
 // P1-D12 部署实测：锚点样式缺规则时格子会落到左上角被自身框盖住。PC 优先（P1-C18）后技能栏在底部居中：
 // 样张页技能区“正常”状态里，普攻键要可见，整格落在 HUD 画面下半、普攻在中线左侧（1–8 号在它右边）。
 for (const vp of VIEWPORTS) {
-  // 照 mir3 比例改固定像素后（f6b09570），技能底座按真实窗口宽度定位、窄时右推让开聊天框，样张格比窗口窄，
+  // 照 mir3 比例改固定像素后（8b4b861a），技能底座按真实窗口宽度定位、窄时右推让开聊天框，样张格比窗口窄，
   // 所以不再比样张画面的中线；“居中”由 hud-layout.test.ts 按真实窗口量。这里只验普攻在底部、在 1 号键左边。
   test(`样张页 ${vp.name}：技能栏普攻键在底部、在 1 号键左边`, async ({ page }) => {
     await page.setViewportSize(vp.size);

@@ -1,4 +1,4 @@
-// 烘焙产物的地表材质层 ground（P1-C20，数据格式见后端 1960ccc）：default 铺满，再依次盖 areas、paths。
+// 烘焙产物的地表材质层 ground（P1-C20，数据格式见后端 e6578db）：default 铺满，再依次盖 areas、paths。
 // 只用于画面（选地表贴图），不参与任何判定。全是整数毫米。
 import type { BakedGround, BakedGroundArea, BakedGroundPath, PointMm } from "./bake-types";
 

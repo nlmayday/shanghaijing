@@ -10,7 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 )
 
-// Trial-play reports on build a3ae9dbe (A-line follow-up of P1-A14/A15).
+// Trial-play reports on build 483db808 (A-line follow-up of P1-A14/A15).
 
 // formalAIRules are the monster rules as the formal WORLD-RUNTIME-V1 binds
 // them: the body floor (0.5 m + 0.5 m) and chase spreading on.

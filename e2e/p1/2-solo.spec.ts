@@ -30,7 +30,7 @@ const CD_TOL_S = 1.5;
 
 /** 第 14 步的高伤害训练怪：试炼凶傀 m_dev_brute，开发刷新点 sp_qh_brute（w01，只在 dev/test 加载）。 */
 const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
-/** 灵力自然回复约每秒 1.35 点（后端 2d89202），留足 5 秒等至少回 1 点。 */
+/** 灵力自然回复约每秒 1.35 点（后端 ed6b32a），留足 5 秒等至少回 1 点。 */
 const MP_REGEN_WAIT_MS = 5_000;
 /** 第 6 步补充：连续走动的时长（A 线复现：每 50 毫秒重发时 20 秒内出现 3–6 米 DRIFT）。 */
 const LONG_WALK_MS = 20_000;
@@ -177,7 +177,7 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
   await page.waitForTimeout(1_100);
   const cd1 = await cooldownLeft(page, SKILL);
   if (cd1 !== null) expect(cd1, "冷却在倒计时").toBeLessThan(cd0 ?? 0);
-  // 灵力自然回复（后端 2d89202：变了才发本人的 ResourceSync，约每秒 1.35 点）：按时间等，不按 tick。
+  // 灵力自然回复（后端 ed6b32a：变了才发本人的 ResourceSync，约每秒 1.35 点）：按时间等，不按 tick。
   // 战斗中也会回（02_requirements/05 §2.1 MP_REGEN）。不涨时把这段时间的资源同步与出招记录交给后端（总指挥 2026-12-02）。
   const mpLow = (await selfBars(page)).mp;
   const regenFrom = Date.now();
@@ -210,7 +210,7 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   const m = await nearestDamagedMonster(page);
   if (m === undefined) throw new Error("没有正在打的怪");
   // 一边往空地走一边看怪：怪开始往刷怪带走（离刷怪带中心连续变近）就是放弃追击、开始回位，马上停下来打它，
-  // 这样普攻落在回位途中（后端 1484316：放弃追击后立即掉头，回得快，等走到空地再看就已经到家了）。
+  // 这样普攻落在回位途中（后端 711270e：放弃追击后立即掉头，回得快，等走到空地再看就已经到家了）。
   let prevHome: number | null = null;
   let homingSteps = 0;
   let returning = false;
@@ -228,7 +228,7 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   });
   expect(returning, "走到营地外空地之前怪物应已放弃追击、开始往刷怪带回走").toBe(true);
   // 回位途中再普攻：设计是回位中可选中但免伤（不回错误码，自动攻击也不停），所以只看生命不降。
-  // 后端 6a37cde 起放弃追击即回满（回位时已是满血），所以按距离与生命上限选中正在回位的这只，不再按“受伤的怪”找。
+  // 后端 b697a2b 起放弃追击即回满（回位时已是满血），所以按距离与生命上限选中正在回位的这只，不再按“受伤的怪”找。
   await pickMonster(page, m.id);
   await page.keyboard.press("Space");
   // A 段（回位途中）：追着打，每 200 毫秒采样；怪不再往刷怪带走就结束，然后取消目标、离开，免得甲把它重新拉进战斗。

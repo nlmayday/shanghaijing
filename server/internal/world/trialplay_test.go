@@ -13,7 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
-// Trial-play reproductions on the formally wired w01 (build a3ae9dbe).
+// Trial-play reproductions on the formally wired w01 (build 483db808).
 
 // trialField is an open field point of w01 outside the camp's safe zone.
 var trialField = geom.Pt{X: 110_000, Y: 95_000}

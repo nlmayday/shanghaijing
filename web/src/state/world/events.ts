@@ -128,7 +128,7 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       if (!state.self || version < state.self.panelVersion) return none(state);
       const stats = new Map(state.self.stats);
       for (const s of body.value.stats) stats.set(s.statId, Number(s.value));
-      // 有效移速是完整值，整体替换（后端 e8dfd43）。
+      // 有效移速是完整值，整体替换（后端 9f3f10b）。
       const effectiveMoveSpeedMmS = Number(body.value.effectiveMoveSpeedMmS);
       return none({ ...state, self: { ...state.self, stats, effectiveMoveSpeedMmS, panelVersion: version } });
     }
@@ -203,7 +203,7 @@ function resourceSync(
 ): WorldState {
   const base = { hp: Number(r.hp), hpMax: Number(r.hpMax), shieldTotal: Number(r.shieldTotal) };
   if (state.self && state.self.entityId === r.entityId) {
-    // 非命中的生命变化（回满、治疗、复活，后端 6a37cde）不带灵力：mp_max 为 0、resources 为空时不动灵力与资源。
+    // 非命中的生命变化（回满、治疗、复活，后端 b697a2b）不带灵力：mp_max 为 0、resources 为空时不动灵力与资源。
     const mana = r.mpMax > 0n ? { mp: Number(r.mp), mpMax: Number(r.mpMax) } : {};
     const resources = r.resources.length > 0 ? { resources: new Map(r.resources.map((x) => [x.resourceId, { value: Number(x.value), max: Number(x.max) }])) } : {};
     return patch(state, r.entityId, base, { ...mana, ...resources });

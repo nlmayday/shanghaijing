@@ -73,7 +73,7 @@ func TestHPRegenAfterOutOfCombatDelay(t *testing.T) {
 }
 
 // The own connection and an onlooker hear each rise once, as a
-// ResourceSync with the new HP (6a37cde's non-hit HP sync).
+// ResourceSync with the new HP (b697a2b's non-hit HP sync).
 func TestHPRegenIsHeardByPlayerAndOnlookers(t *testing.T) {
 	r := newHPRegenRig(t)
 	r.ticks(120) // 6 s since the scene started, never in combat: pulses at 5 s and 6 s

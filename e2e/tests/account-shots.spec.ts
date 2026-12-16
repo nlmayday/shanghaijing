@@ -7,7 +7,7 @@ import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL() });
 
-// 量的是落定后的布局：关掉入场与氛围动效（a9c96c1b）；改窗口尺寸后缩放由 ResizeObserver 下一帧才生效，
+// 量的是落定后的布局：关掉入场与氛围动效（993943b2）；改窗口尺寸后缩放由 ResizeObserver 下一帧才生效，
 // 所以换尺寸后等表单卡位置连续两次读数不变再量（2026-12-08 开发机上量到了缩放前的位置）。
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

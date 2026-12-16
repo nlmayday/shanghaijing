@@ -47,7 +47,7 @@ describe("装备栏由资产视图填充", () => {
     expect(c?.equipped.ring?.locked).toBe(true);
   });
 
-  // 后端 2a0b1a00：图标取 ItemInstanceView.icon_asset_id；没给的装备不带 iconId（格子画“装”字）。
+  // 后端 302d198c：图标取 ItemInstanceView.icon_asset_id；没给的装备不带 iconId（格子画“装”字）。
   it("装备图标取视图的 icon_asset_id", () => {
     const c = characterViewFromAssets(applyAssetViewSync(EMPTY_ASSETS, view()), IDENTITY, CATALOG, notBusy);
     expect(c?.equipped.weapon?.iconId).toBe("EQP_EQZJWPNQM_DEFAULT_ICON_V001");

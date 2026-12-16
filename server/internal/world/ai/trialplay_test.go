@@ -6,7 +6,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
-// Trial play on build a3ae9dbe: a fox stood 0.7 m from a standing
+// Trial play on build 483db808: a fox stood 0.7 m from a standing
 // character although stops and slots keep the two body radii (1 m). The
 // floor held where monsters stop; it did not hold on the way to a slot: a
 // monster walking to a slot on the far side of the target cut straight

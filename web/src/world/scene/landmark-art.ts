@@ -1,5 +1,5 @@
 // 地标美术的纯计算（只影响画面）：标记 → 图、源图像素 → 逻辑像素、遮挡包围框。
-// 图按资源 ID 记锚点与源图比例（render-config.json 的 landmarkArt）；标记的美术 ID 随烘焙标记下发（art_id，后端 b45458d7），只在 landmarkArtOf 一处读。
+// 图按资源 ID 记锚点与源图比例（render-config.json 的 landmarkArt）；标记的美术 ID 随烘焙标记下发（art_id，后端 f71bdb1a），只在 landmarkArtOf 一处读。
 import config from "../render-config.json";
 import type { BakedMarker } from "../predict/bake-types";
 import type { Footprint } from "../sorting";

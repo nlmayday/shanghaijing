@@ -52,7 +52,7 @@ function wanted(item: BagItem): readonly MenuAction[] {
   if (item.category === "equipment") list.push("equip");
   if (item.category === "consumable") list.push("use");
   if (item.count > 1) list.push("split");
-  // 实例与堆叠都能锁定（StackView.locked，后端 874e9181）。
+  // 实例与堆叠都能锁定（StackView.locked，后端 bffb6be0）。
   list.push(item.locked ? "unlock" : "lock");
   list.push("discard");
   return list;

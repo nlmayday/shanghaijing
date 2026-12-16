@@ -31,7 +31,7 @@ coverage.html
 /backups/
 /_reference/
 /web/public/packs/
-# web/public 下全是 make assets 的生成物（素材包与清单，在 packs/ 里）；12-02 的 5d82b9ef 误把一批旧的生成物提交进来，已移出（2026-12-16）。
+# web/public 下全是 make assets 的生成物（素材包与清单，在 packs/ 里）；12-02 的 1a1c8dd6 误把一批旧的生成物提交进来，已移出（2026-12-16）。
 # 以后确有要入库的静态文件，在这里逐个放行。
 /web/public/*
 /ops/public/packs/

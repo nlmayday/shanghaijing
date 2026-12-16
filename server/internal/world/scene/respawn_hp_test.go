@@ -6,9 +6,9 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
-// Trial play on a3ae9dbe: after a respawn the HP bar did not rise for a
+// Trial play on 483db808: after a respawn the HP bar did not rise for a
 // long time. The player is among the receivers of its own HP changes that
-// no hit carries (6a37cde's observedHP): after the respawn, any later rise
+// no hit carries (b697a2b's observedHP): after the respawn, any later rise
 // of its HP (a heal, or a regeneration once the design gives one, see
 // ISSUES) reaches its own connection as a ResourceSync with its entity ID
 // in the same tick. A tick without a change sends none.

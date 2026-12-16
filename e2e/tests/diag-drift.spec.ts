@@ -209,7 +209,7 @@ test("DRIFT 诊断：甲来回走 20 秒，乙在中间看甲的权威位置，�
   await walkTo(yi.page, SPAWN, { arriveM: 2 });
 });
 
-// 贴墙滑（服务端 2a4638c3，rules/geom.Slide；客户端 walkDirection）：西崖东边是一条略斜的墙（18,62)→(20,100)。
+// 贴墙滑（服务端 32dc99d9，rules/geom.Slide；客户端 walkDirection）：西崖东边是一条略斜的墙（18,62)→(20,100)。
 // 键盘方向是屏幕方向，A 单按 = 世界 (−1,+1)、S 单按 = 世界 (−1,−1)，都斜 45° 推墙、沿墙往北或往南滑；
 // A+S = 世界正西，几乎垂直撞这面斜墙（按轴滑会停住）。三种轮换 20 秒，期望 0 条纠正。
 const WALL_PUSH: readonly { readonly keys: readonly string[]; readonly ms: number }[] = [

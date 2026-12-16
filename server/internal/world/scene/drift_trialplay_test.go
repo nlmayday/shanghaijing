@@ -36,7 +36,7 @@ func (c *wasdClient) turn(facing uint32) {
 	c.mv.Direction(c.local, facing, move.Free)
 }
 
-// Trial play on a3ae9dbe: walking with WASD while a monster chases and
+// Trial play on 483db808: walking with WASD while a monster chases and
 // bites gave a 5.4 m DRIFT pull-back. A player walking a square for 10 s
 // (slower than the monster, so it keeps biting) gets no correction, and the
 // authority stays with the track its intents give (the client's

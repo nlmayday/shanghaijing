@@ -130,7 +130,7 @@
       - 使用：只消耗背包里品类为 CONSUMABLE 的堆叠，数量 0 按 1；部分使用写 CONSUMED 账本。效果由 A 线施加。
       - 新原语 `instance.SetLocked`、`instance.Reduce`。
     - 待处理中的实例由地图循环先拒（`ASSET_PENDING`），到不了处理函数。
-    - check-cover 未过（asset/instance 76.5%、domain/inventory 32.6%，门槛 80%；main 上 6bf81e71 起已不达标，原因是 inventory 处理函数只有连库测试、离线覆盖率统计不到），经用户批准（2026-12-08）破例先部署，覆盖率紧接着修。本批最后一个提交已补 `Rearrange` 离线单测，asset/instance 回到 92.7%；domain/inventory 随后改为依赖接口、补内存单测。
+    - check-cover 未过（asset/instance 76.5%、domain/inventory 32.6%，门槛 80%；main 上 ff870885 起已不达标，原因是 inventory 处理函数只有连库测试、离线覆盖率统计不到），经用户批准（2026-12-08）破例先部署，覆盖率紧接着修。本批最后一个提交已补 `Rearrange` 离线单测，asset/instance 回到 92.7%；domain/inventory 随后改为依赖接口、补内存单测。
     - 前端请求的两个堆叠字段（2026-12-08）：`StackView.realm_tier = 15`（item_templates.realm_tier，不分阶为 0）、`StackView.locked = 16`。锁定覆盖堆叠：15§6.2 的“锁定”列在背包操作里，不区分装备与堆叠；禁止项含“打造消耗”（材料堆叠）；§15 `item_location.lock_state` 按实例 ID，堆叠与装备同一 ID 空间。`items.locked` 本来就对所有行有效，不加迁移；ITEM_LOCK、ITEM_UNLOCK 本来就接受堆叠。拆出的新堆叠保持锁定；锁定状态不同的两堆合并回 `BAG_STACK_MISMATCH`（否则锁定数量能绕过解锁冷却）。锁定的消耗品仍可使用（15§6.2 禁止项没有“使用”）。
     - 总指挥 2026-12-08 三项裁决，已完成：
       - 新错误码 `BAG_ITEM_NOT_DISCARDABLE = 2126`：丢弃任务物（模板类别或任务容器）或 `droppable = false` 的模板时返回（15§5，ISS-264）。装备模板表没有 droppable，装备照常可丢。
@@ -157,7 +157,7 @@
     - [x] `asset/loot`：结算提交、拾取、到期销毁三个处理函数；击杀类任务进度的挂接点（P2-B13 使用）
     - [x] 发 `loot.instance.picked`、`progress.cultivation.changed`
   - 完成标准：CORE-003、ITEM-001 通过；审计表能按死亡事件 ID 还原整次抽取路径
-  - 合入说明（2026-12-10，2ba308e4）：迁移 00027–00031（`ground_drops`、`kill_loot_audit`、提前落地的 `character_progress` 与 `cultivation_entries`、`equipment_instances.vendor_liability`），与草案的差别见 `persist/README.md`§8.10.1、§8.10.3–§8.10.6 与本阶段合同变更表。`asset/loot`：`SettleKill`（按死亡事件幂等，哈希不同置 `PlanMismatch` 保留第一份；事务前结构、哈希、来源、配置校验）、`Pickup`（服务端构造的 PICKUP 资产命令，子键 = 掉落 ID）、`Expire`、`LiveDrops`；SQL 在 `persist/lootdb`。`cmd/shj-gameserver` 装配 `lootPort`（实现 `port.KillSettler`、`port.GroundLoot`），`world.Deps` 接入由 P2-A12a 做。币种按 `eco/currencies` 的 `id`（`spirit_stone`）。连库测试在 `asset/loot`（18 条）与 `persist`（4 条约束测试）。本任务不推进境界节点（P2-B09），实例按账号的测试标记等 A13 之后（ISS-285）
+  - 合入说明（2026-12-10，4a78cc04）：迁移 00027–00031（`ground_drops`、`kill_loot_audit`、提前落地的 `character_progress` 与 `cultivation_entries`、`equipment_instances.vendor_liability`），与草案的差别见 `persist/README.md`§8.10.1、§8.10.3–§8.10.6 与本阶段合同变更表。`asset/loot`：`SettleKill`（按死亡事件幂等，哈希不同置 `PlanMismatch` 保留第一份；事务前结构、哈希、来源、配置校验）、`Pickup`（服务端构造的 PICKUP 资产命令，子键 = 掉落 ID）、`Expire`、`LiveDrops`；SQL 在 `persist/lootdb`。`cmd/shj-gameserver` 装配 `lootPort`（实现 `port.KillSettler`、`port.GroundLoot`），`world.Deps` 接入由 P2-A12a 做。币种按 `eco/currencies` 的 `id`（`spirit_stone`）。连库测试在 `asset/loot`（18 条）与 `persist`（4 条约束测试）。本任务不推进境界节点（P2-B09），实例按账号的测试标记等 A13 之后（ISS-285）
 
 - [x] **P2-B07 穿戴、卸下与装备属性快照**（M；依赖 P2-B05）
   - 依据：`02_requirements/07`§2、§3、§6；`02_requirements/21`§1、§3；`02_requirements/05`§3.1；`06_data/03`§5 的 `asset.instance.equipped`；FR-EQP-001、FR-EQP-002；`docs/architecture/combat-and-items.md`§3、§4
@@ -177,10 +177,10 @@
     - [x] `domain/equip`：穿戴、卸下、对比；属性来源列表由 `rules/item` 生成（放在 `domain/inventory`，见合入说明）
     - [x] 发 `asset.instance.equipped`（带属性差的哈希）
   - 完成标准：CORE-004 的“增减属性按同一公式展示”通过；每个命令的四类测试齐全
-  - 合入说明（2026-12-14，16038a65）：
+  - 合入说明（2026-12-14，4ab46cf5）：
     - 合同（总指挥 2026-12-14）四点：
       - ① 目标格由命令选：`ItemEquip.equip_slot` 可选，填时必须是该件部位的装备位；不填放该部位的装备位，已占用则替换。`07`§2 八个部位、不设第二戒指，每个部位恰好一个装备位（= `slot_id`），“双槽”本阶段不出现。协议不改。
-      - ② 初始武器在背包里，由玩家点“穿上”（发放见 ISS-305①，aaad9287）。
+      - ② 初始武器在背包里，由玩家点“穿上”（发放见 ISS-305①，8f2f22ac）。
       - ③ 穿脱提交成功后，世界循环外重读身上装备，较新版本投回循环，整体重算面板并在同一 tick 推一次 `AttributesSync`（同时推 `SkillDamageSync`）。
       - ④ 属性来源拆分（装备/境界/状态）给 UI-CHAR-002：本任务未做，`AttributeDetailRequest` 世界侧仍未接，列为后续。
     - 处理函数放在 `domain/inventory`（`RegisterEquip`）而不是新包 `domain/equip`：与背包、仓库共用同一套事务内工具（同 P2-B08）。
@@ -238,7 +238,7 @@
     - [x] 突破资格检查写成接口，本阶段注入“修为圆满即有资格”，文件头注释写明 P3 换成试炼资格
     - [x] 发 `progress.cultivation.changed`、`progress.node.reached`
   - 完成标准：测试通过；BASE-B12 对炼气到筑基这一次通过
-  - 合入说明（2026-12-15，44dfbe28）：
+  - 合入说明（2026-12-15，a65153c2）：
     - `rules/realm`：`Credit`、`Settle`、`Breakthrough`。小节点溢出顺延到下一节点；境界边界节点（如节点 4 炼气圆满）和最后节点封顶在需求值，超出部分不再累积（与 P0 仿真一致）。突破后新节点修为从 0 起。门槛下调时读进度即补结算（原因 `RESETTLE`），门槛上调不回收已达节点。
     - `domain/realm` 与 `persist/progressdb`：
       - 修为入账在调用方事务里写 `cultivation_entries`，推进节点，并向 `node_reached` 追加；同一节点只追加一次，事件也只发一次。
@@ -293,7 +293,7 @@
     - [x] `rules/realm.Settle` 报告 `Capped`；`domain/realm.Credit` 记实际到账与应得量；`lootdb.AddCultivation`（不推进节点、不封顶）应得量 = 到账量
     - [x] 突破处理器发扣减的修为变化事件；`events.yaml` 的 source 枚举加 `BREAKTHROUGH`（待设计复核，ISS-282）
   - 不做：突破事务内调用 `IsTestAccount` 的处理（后续任务，P2 压测前）
-  - 合入说明（2026-12-15，8e02ca5b）：
+  - 合入说明（2026-12-15，f9435c0a）：
     - 迁移 00042：`cultivation_entries` 加 `offered_amount bigint NOT NULL` 与约束 `cultivation_entries_offered`（入账 `offered_amount > 0` 且 `>= amount`；扣减分录 `offered_amount = amount`，这样全表 `sum(offered_amount − amount)` 就是封顶浪费）。去掉 `amount <> 0`，`cultivation_entries_spend` 同步放开入账为 0（只有整笔被截掉的入账是 0）。不新增分录类型。已有行回填 `offered_amount = amount`（临时停用只追加触发器、只写新列），历史封顶行的 `amount` 不改写。原草案 00042–00045 顺延为 00043–00046（`persist/README.md` 顺延记录）。
     - 公式侧只加了“截掉多少”（`rules/realm.Settled.Capped`），封顶规则本身不变；`domain/realm.Credit` 的 `Posted.Amount` 改为实际到账，新增 `Posted.Offered`；击杀入账经 `cmd/shj-gameserver` 的 `realmCultivator` 回给 `asset/loot` 的也是实际到账量。
     - 突破扣减的事件：`amount` = −边界需求、`base_amount` 0、`budget_id` 空、前后节点与节点内修为，带账号与测试标记（测试标记沿用 B09b 的 `IsTestAccount`）。
@@ -320,7 +320,7 @@
     - [x] 迁移：商店订单、限购计数
     - [x] `domain/shop`：购买、撤销；价格计算调 `rules/econ`
     - [x] 发 `npc.store.purchase.completed`（带限购前后值）
-  - 合入说明（e3495f6a）：
+  - 合入说明（4dbe9900）：
     - 迁移 00032 `shop_orders`、00033 `shop_purchase_counters`（`character_skill_loadouts` 草案顺延为 00034；与草案差别见 `persist/README.md` §8.10.8、§8.10.9）。
     - 资产命令 `SHOP_BUY`、`SHOP_BUY_UNDO`（`domain/shop`，装配在 `cmd/shj-gameserver`）。购买一个事务内：商品属于该商店且阶已开放（否则 `SHOP_OFFER_NOT_FOUND`）→ `offer_version`（`SHOP_OFFER_CHANGED`）→ `expected_price` 为总价且币种一致（`SHOP_PRICE_CHANGED`）→ 限购与库存（`SHOP_LIMIT_REACHED`）→ 背包（`BAG_FULL`）→ 余额减在途预留（`WALLET_INSUFFICIENT`）→ 扣款、交付、计数、写订单。数量 ≤0 为 `FAILED_FINAL INVALID_ARGUMENT`。新价经拒绝码加刷新后的 `ShopView` 返回。整份能叠进一个同模板、同绑定、来源 STORE 的堆叠时经 `instance.MergeIn`，否则按堆叠上限放进新格子。
     - 撤销：只认本角色 `purchase_request_id`；窗口按商店 `purchase_undo_window_ms_ref`（现 5 分钟）。过期 `SHOP_UNDO_EXPIRED`；已撤销、并入已有堆叠、实例不在背包、已锁定、数量变了、账本有移动以外的记录时 `SHOP_UNDO_NOT_ELIGIBLE`。销毁实例、冲正原扣款、退回原周期限购与库存。
@@ -352,13 +352,13 @@
     - [x] 迁移：回购条目（到期时间戳）
     - [x] `domain/shop`：出售、批量出售、回购、到期清理任务
     - [x] 发 `npc.store.sale.completed`、`npc.store.buyback.completed`
-  - 合入说明（f94f44b3）：
+  - 合入说明（5d6db02f）：
     - 迁移 00035 `buyback_entries`（`character_skill_loadouts` 草案顺延为 00036；与草案差别见 `persist/README.md` §8.10.10）。实例在 `NPC_BUYBACK_ESCROW`、`location_ref_id` 为条目 ID；`expires_at` 为出售提交时刻 + 配置时长的绝对时刻。
     - `SHOP_SELL`：只收本角色背包里的装备实例。出售所得 = 生成时计提的 `vendor_liability`（`rules/econ.SaleProceeds`，教学装为 0），入账 `business_type SHOP_SELL`、来源沿用实例自身来源分类（待确认），事件带 `liability_settled`。拒绝：锁定 `ASSET_ITEM_LOCKED`，解锁冷却内 `ASSET_UNLOCK_COOLDOWN`，其他不收 `SHOP_NOT_SELLABLE`，`expected_total` 不符 `SHOP_PRICE_CHANGED`。堆叠（含购买所得的绑定商品）、套装、唯一、测试标记、任务物不收。批量（多于一件）时 `ACCOUNT-INVENTORY-RULES-V1` 的 `sell.batch_protected_quality_ids`（bao、xian、shen）、`sell.batch_protected_aptitude_band_ids`（superb、natural_limit）及已强化、已重铸件不能进批量。
     - 回购上限：按 DEC-2026-155 先进先出挤掉最早条目（`EXPIRED_SALVAGED`/`EVICTED`，实例销毁）；“先提示”由 `ShopSellPreview.evict_count` 与 `ShopView.buyback.near_full` 给客户端，结果带 `buyback_evicted`。
     - `SHOP_BUYBACK`：冲正出售分录、原实例回到背包最低空位；拒绝 `SHOP_BUYBACK_EXPIRED`、`SHOP_PRICE_CHANGED`、`BAG_FULL`、`WALLET_INSUFFICIENT`，拒绝时条目保持有效。
     - 到期：`shop.Expirer` 按 ASSET-TX-V1 清理节奏逐条单事务关闭（`EXPIRED_SALVAGED`/`EXPIRED`）再销毁，装配在 `cmd/shj-gameserver`。`ShopView.buyback`、`buyback_items` 由 Viewer 填，带每条的 `buyable`/`block_error_code`；`Viewer.SellPreview` 已备好，`ShopSellPreviewRequest` 的世界侧接线待 A 线。
-  - B11b 合入说明（00721c77，按 ISS-306 总指挥 2026-12-14 裁决与追加项修改；上一条里出售分录来源、挤掉回购的确认方式以本条为准）：
+  - B11b 合入说明（ae3ec6e3，按 ISS-306 总指挥 2026-12-14 裁决与追加项修改；上一条里出售分录来源、挤掉回购的确认方式以本条为准）：
     - 迁移 00037 `wallet_entries_vendor_sale`：出售所得记来源 `VENDOR_SALE`，分录带被卖实例原来的来源分类（`origin_source_class`）；回购冲正沿用二者。草案 00037–00044 顺延为 00038–00045（`persist/README.md`§8.2、§8.8）。
     - 协议（只增）：`ShopSell.acknowledged_evict_count = 4`；`AssetCommandResult.costs = 11`、`sell_preview = 12`；`ShopOffer.sell_back_allowed = 23`、`sell_back_price = 24`；`SellBlockReason.PROTECTED = 7`；`ShopSellPreview`、`ShopSellLine`、`SellBlockReason` 移到 `asset.proto`。错误码 `SELL_PROTECTED`（2169，批量出售含受保护件）、`BUYBACK_EVICT_UNCONFIRMED`（2170，实际挤掉条数超过确认数，结果带新预览，换新 request_id 重发）。
     - 一次出售与出售预览最多 30 件（`inventory_rules`），超出：命令 `INVALID_ARGUMENT`，预览世界回 `INVALID_ARGUMENT`。
@@ -371,7 +371,7 @@
 - [x] **P2-B12 界碑发现与区域传送收费**（S；依赖 P2-B02、P2-S04）
   - 依据：`02_requirements/24`§6；`02_requirements/09`§7；`02_requirements/15`§11；FR-TELE-001
   - 测试先行：
-    - [x] 界碑激活记录按角色永久保存，重复激活不重复写（512118a7，`persist/landmarkdb`）
+    - [x] 界碑激活记录按角色永久保存，重复激活不重复写（041aa9a7，`persist/landmarkdb`）
     - [x] 目的地未激活时传送被拒，不扣费（NS-05，用含昆仑的测试配置夹具）
     - [x] 已激活时：扣费与“角色所在地图和落点”在同一事务提交（NS-06）
     - [x] 任一营地传回山海城的费用固定取最低倍率，与角色境界无关（NS-13）
@@ -379,7 +379,7 @@
     - [x] 成功后用同一 `request_id` 重试返回相同目的地，不再扣费
     - [x] 山海城默认可达；复活与回城不收传送费但记录来源
   - 实现：
-    - [x] 迁移：界碑发现（00021，512118a7）；00024 位置事务补偿标记与作废记录
+    - [x] 迁移：界碑发现（00021，041aa9a7）；00024 位置事务补偿标记与作废记录
     - [x] `domain/transport`：激活、传送；费用调 `rules/econ`
   - 完成标准：NS-05、NS-06、NS-13 通过
   - 进展（2026-12-09）：`rules/econ.TeleportFee`（ceil(base×√r)，50 对五档得 50/71/100/142/200）；`gamedata/bind.BindTransport` 绑定 `npc/transport`（基础费用参数、`r_source` 倍率：DESTINATION_REGION 取目的地图所在区域的 `region_realm`，FIXED_ONE 取 1）；`domain/transport` 注册 TELEPORT 资产命令（界碑、价格与币种比对、余额减在途预留、扣费分录、`relocdb.RelocateIn` 写地图与落点，一个事务）与目的地列表 `Lister.Destinations`（世界侧接线见 `A.md` 他方请求）；`cmd/shj-gameserver` 装配（落点取本进程已烘焙地图的出生点）。`relocdb`：`Fees` 只对非补偿的 TELEPORT 调用（`Chargeable`），回城、复活、区域出口、GM 的 `reason` 即来源；`Compensation` 进幂等比较；补偿事务提交时原请求号（去 `:rollback`）没有记录则同一事务记作废行，迟到的原正向事务回 `REQUEST_ID_REUSED`、不写位置（迁移 00024，`persist/README.md`§8.13）。新表 `world/risk_levels`（六档，行 ID 同 tokens），`npc/transport` 加必填 `currency_id`、`risk_id`，`world/regions` 加 `region_realm`；正式路线数据 D 线录（`D.md` 他方请求）。测试：`domain/transport/teleport_db_test.go`、`relocdb_test.go`、`bind/transport_test.go`、`econ/teleport_test.go`
@@ -403,7 +403,7 @@
     - [x] `domain/quest`：接取、放弃、进度推进、可提交判定；订阅 P2-S04 的领域事件
     - [x] 发 `quest.instance.accepted`、`quest.objective.progressed`、`quest.instance.completed`、`quest.instance.abandoned`
   - 完成标准：测试通过；每个命令的四类测试齐全
-  - 合入说明（2026-12-15，35368683）：迁移 00040 `quest_instances`、00041 `quest_objective_progress` 与 `quest_progress_events`（按 P2-B16 留的号），与草案的差别见 `persist/README.md`§8.10.12–§8.10.13。分工：`persist/questdb` 只读写；`domain/quest` 放状态机、配置绑定（接取时固化版本与目标过滤条件）、三个命令（QUEST_ACCEPT、QUEST_ABANDON、DIALOGUE_CHOOSE，各有成功、重复 request_id、并发、提交失败四类连库测试）、进度计数 `Apply`/`KillProgress` 与世界读的 `Book`（任务日志、NPC 可接/可交任务、记一次世界事件）。HIDDEN、TRIGGERABLE、AVAILABLE 由前置图推出、不落行；本阶段没有触发条件配置，前置全完成即 AVAILABLE。目标并行推进（`order` 只管显示）；全部完成转 COMPLETABLE。新错误码 `QUEST_ABANDON_NOT_ALLOWED`（2205，只限 MAIN）；接取须经配置的 `accept_npc_id`。协议按 ISS-309 裁决加 `DialogueView`、`DialogueLine`、`DialogueOption`、`QuestObjective.dialogue`、`NpcServiceMenu.quests`、`NpcQuestEntry`；配置 schema 加 `accept_npc_id`、`submit_npc_id`、`accept_dialogue_id`、`objectives.dialogue_id`。事件来源：击杀在结算事务内（`asset/loot` 击杀钩子改为返回事件；“无奖励”= 无灵石、无修为、无掉落，召唤物暂不存在）；收集在拾取事务内（`asset/loot` 新增拾取钩子）；对话选择是命令；发现地标在界碑激活后由世界在循环外记一次，接取时也按 `landmark_discoveries` 补计。交互、机制、进入区域目前没有世界事件源（`port.Quests.RecordQuestEvent` 已备好，接入归 A 线）。世界：进世界前读日志（读不到拒绝进入），任务命令、相关击杀与拾取提交后循环外重读，按版本只推变化的 `QuestTrackerUpdate`；`SelfState.quests` 与 NPC 菜单任务来自日志。本任务不含提交与发奖（自动交付也归 P2-B14）、MIGRATION_REQUIRED 处理、周常重置（P3）、每类任务同时进行上限与追踪数上限（配置里没有对应键）、导航点
+  - 合入说明（2026-12-15，8935ed75）：迁移 00040 `quest_instances`、00041 `quest_objective_progress` 与 `quest_progress_events`（按 P2-B16 留的号），与草案的差别见 `persist/README.md`§8.10.12–§8.10.13。分工：`persist/questdb` 只读写；`domain/quest` 放状态机、配置绑定（接取时固化版本与目标过滤条件）、三个命令（QUEST_ACCEPT、QUEST_ABANDON、DIALOGUE_CHOOSE，各有成功、重复 request_id、并发、提交失败四类连库测试）、进度计数 `Apply`/`KillProgress` 与世界读的 `Book`（任务日志、NPC 可接/可交任务、记一次世界事件）。HIDDEN、TRIGGERABLE、AVAILABLE 由前置图推出、不落行；本阶段没有触发条件配置，前置全完成即 AVAILABLE。目标并行推进（`order` 只管显示）；全部完成转 COMPLETABLE。新错误码 `QUEST_ABANDON_NOT_ALLOWED`（2205，只限 MAIN）；接取须经配置的 `accept_npc_id`。协议按 ISS-309 裁决加 `DialogueView`、`DialogueLine`、`DialogueOption`、`QuestObjective.dialogue`、`NpcServiceMenu.quests`、`NpcQuestEntry`；配置 schema 加 `accept_npc_id`、`submit_npc_id`、`accept_dialogue_id`、`objectives.dialogue_id`。事件来源：击杀在结算事务内（`asset/loot` 击杀钩子改为返回事件；“无奖励”= 无灵石、无修为、无掉落，召唤物暂不存在）；收集在拾取事务内（`asset/loot` 新增拾取钩子）；对话选择是命令；发现地标在界碑激活后由世界在循环外记一次，接取时也按 `landmark_discoveries` 补计。交互、机制、进入区域目前没有世界事件源（`port.Quests.RecordQuestEvent` 已备好，接入归 A 线）。世界：进世界前读日志（读不到拒绝进入），任务命令、相关击杀与拾取提交后循环外重读，按版本只推变化的 `QuestTrackerUpdate`；`SelfState.quests` 与 NPC 菜单任务来自日志。本任务不含提交与发奖（自动交付也归 P2-B14）、MIGRATION_REQUIRED 处理、周常重置（P3）、每类任务同时进行上限与追踪数上限（配置里没有对应键）、导航点
   - 总指挥裁决（2026-12-15，B13 汇报的 8 条假设）：①目标并行推进，`order` 只管显示；②前置全部完成即 AVAILABLE，本阶段无触发配置、跳过 TRIGGERABLE；③只有 MAIN 不可放弃；④击败计数按个人判：只有对这次击杀有奖励资格的玩家计数（归属者，以后组队按规则分享的人），全员无奖励的怪（召唤物、GM 刷的怪、回位中的怪）对谁都不计——现实现按 `Attribution.Eligible` 逐人计、`Rewardless` 时全不计，与裁决一致；⑤CHOICE 选项须在该目标对白链（最多 4 屏）上；⑥接取须经配置的 `accept_npc_id`（与 ISS-309 一致）；⑦追踪上限与每类并行上限按 `02_requirements/14`§3 补，见 P2-B13b；⑧发现地标以界碑激活的 request_id 为根事件，接取时补计。MQ203 同挂苏蘅与乌伯，由 P2-B15 照 `03_content/24`§4 定接取与交付 NPC，§4 也定不了再报总指挥。NPC 与任务的对应表在 24§4（非 §3）。测试先行记录：rules.go 与持久层约束测试为先实现后补测试，其余先红后绿。
 
 - [ ] **P2-B13b 任务接取上限与追踪置顶上限**（S；依赖 P2-B13；总指挥 2026-12-15 裁决⑦）
@@ -416,7 +416,7 @@
     - [ ] `domain/quest` 接取校验与追踪标记
 
 - [x] **P2-B14 奖励资格、发放与奖励暂存**（M；依赖 P2-B13、P2-B09）
-  - 合入说明（2026-12-16，cb11b01e）：迁移 00043 `reward_entitlements`、`pending_claims`，两份草案合成一个迁移，同一迁移给 `quest_instances` 加 `reward_snapshot`；与草案的差别见 `persist/README.md`§8.10.14–§8.10.15。分工：`persist/rewarddb` 只读写。`domain/reward` 提供：
+  - 合入说明（2026-12-16，8aeb8a20）：迁移 00043 `reward_entitlements`、`pending_claims`，两份草案合成一个迁移，同一迁移给 `quest_instances` 加 `reward_snapshot`；与草案的差别见 `persist/README.md`§8.10.14–§8.10.15。分工：`persist/rewarddb` 只读写。`domain/reward` 提供：
     - QUEST_SUBMIT：COMPLETABLE→REWARDING→COMPLETED 在一个事务里完成；先建唯一资格，再消费一次；结算事件 `reward:quest:<实例>`，重试不变。修为走 realm 记账，灵石走钱包，章节材料按千分之一份的额度跨任务累计，QR-E 教学装按门派生成；本命魂、图鉴等还没有对应系统的奖励记 AWAITING_SYSTEM。
     - PENDING_CLAIM_TAKE 与 PENDING_CLAIMS 视图：背包放不下时进暂存，暂存 50 条，满额后新条目为 DELIVERING 排队，领取后按先后补入。
     - 完成即交付：任务进入 COMPLETABLE 的那次进度提交之后，由 `quest.instance.completed` 触发服务端 QUEST_SUBMIT，request_id 为 `quest-submit:<实例>`；读任务日志前再兜底一次。
@@ -499,7 +499,7 @@
     - 删除前置条件（宗主、悬赏、灵脉战名单、市场托管、改名与注销）列在 `account/lifecycle.go` 文件头，后续阶段补。
 
 - [x] **P2-B17 账号级测试标记与交易类入口拒绝规则**（S；依赖 P2-S00、P2-S03；**必须排在本阶段任何资产流转功能之前完成：P2-B01、P2-B02 依赖本任务，GM 发放与机器人入账也不得早于它**）
-  - 说明（DEC-2026-163③）：迁移 00007（`accounts.is_test` 与 `bot_` 回填）已由 P2-S03 代为落地（e61a234c），本任务只补 `IsTestAccount` 读取接口、注册时 `bot_` 保留前缀拒绝与其余测试，不再写迁移。
+  - 说明（DEC-2026-163③）：迁移 00007（`accounts.is_test` 与 `bot_` 回填）已由 P2-S03 代为落地（af1134cf），本任务只补 `IsTestAccount` 读取接口、注册时 `bot_` 保留前缀拒绝与其余测试，不再写迁移。
   - 合入说明（2026-12-02）：勾掉表示本线可做的部分已完成；“GM 接口置位与清除”待 D 线（`D.md` 他方请求），“登录与进入世界带 `is_test`”待 A 线给 `port.Profile` 加字段（`A.md` 他方请求），两项各自补测试后再勾。“开发机上已有的 `bot_` 账号查库全部为测试账号”须开发机库先执行到 00007（随下次部署），本次未查开发机业务库
   - 依据：DEC-2026-151①（`00_governance/03`）；`AGENTS.md`§4“产品红线”末条；`05_technology/02`§3、§14 末段；`02_requirements/11`§3、§7.1；`06_data/03`§2 的 `source_class`；P1-B 他方请求中 2026-12-01 D 线（P1-D09）一条；FR-ASSET-003
   - 测试先行：
@@ -509,7 +509,7 @@
       - 进度（P2-B17 合入时）：机器人建号路径 `ProvisionBot` 建号即置 `is_test` 并写审计日志、玩家注册恒写假（`account/testmark_test.go`）；GM 接口置位与清除在 D 线他方请求（下表 2026-12-02 一条），接上后由 D 线补测试再勾本项
     - [x] 玩家注册：用户名使用保留前缀 `bot_`（大小写不敏感）被名称校验拒绝并返回错误码；机器人走 GM 批量建号的路径不受影响，仍可建 `bot_` 账号并置 `is_test`
     - [x] 登录与进入世界：`is_test` 随会话与票据带到网关连接与 `port.Profile`，账号事件与世界埋点据此置测试来源（承接 P1-B 他方请求中 D 线一条）
-      - 落地（2026-12-10，9016c1fd，总指挥口径）：不经票据，网关进入世界时经 `eligibility.TestAccounts`（`accountdb.Store.IsTestAccount`）读出填进 `port.Profile.IsTest`；账号不存在（`account.ErrNotFound`）按角色不存在拒绝进入，读库失败 UNAVAILABLE。世界侧：实体 `Profile.TestAccount` 随换图携带，施法、伤害、治疗、效果、安全审计、进出世界、补偿传送 `transport.trip.completed`、退还审计都置 `TestMarked`。测试 `gateway/enter_istest_test.go`、`enter_istest_integration_test.go`（连开发机库）、`world/testaccount_test.go`、`world/scene/testaccount_test.go`。账号事件（account 包）的测试来源不在本项
+      - 落地（2026-12-10，91115896，总指挥口径）：不经票据，网关进入世界时经 `eligibility.TestAccounts`（`accountdb.Store.IsTestAccount`）读出填进 `port.Profile.IsTest`；账号不存在（`account.ErrNotFound`）按角色不存在拒绝进入，读库失败 UNAVAILABLE。世界侧：实体 `Profile.TestAccount` 随换图携带，施法、伤害、治疗、效果、安全审计、进出世界、补偿传送 `transport.trip.completed`、退还审计都置 `TestMarked`。测试 `gateway/enter_istest_test.go`、`enter_istest_integration_test.go`（连开发机库）、`world/testaccount_test.go`、`world/scene/testaccount_test.go`。账号事件（account 包）的测试来源不在本项
       - 未做（P2-B17 合入时）：`port.Profile` 在 A 线目录，已在 `A.md` 他方请求登记加 `IsTest` 字段；字段落地后 B 线在会话、票据与网关进入世界路径经 `IsTestAccount` 填入并补本项测试（随首个用到测试来源埋点的 B 线任务做）
     - [x] `asset/eligibility`：输入含“所有者账号是否测试账号”，测试账号名下的任何实例判为不可交易，返回独立原因码 `TEST_ACCOUNT`，与实例来源分类 `GM`、`TEST` 的原因码可区分；两种条件任一成立即拒绝
     - [x] 对手方规则：测试账号与非测试账号之间不能成交、不能直接交易、不能互发带附件或灵石的邮件；双方都是测试账号时同样拒绝（市场、交易、邮件对测试账号一律拒绝，不分对手）
@@ -547,12 +547,12 @@
 | 2026-12-02 | B 线（P2-B17，草稿，P1 门禁后生效） | 请 D 线在 `gmapi` 增加置位与清除账号 `is_test` 的接口（运营口令下，写审计），并让机器人注册路径（`shj-bot`）注册时置位；两项须在 P2-B17 合入后、任何资产发放之前接上 | 待处理 |
 | 2026-12-02 | 主持人（P2-S03） | 已落地的迁移，B 线不再重写、只在其上写代码：00007 `accounts.is_test`（P2-B17 的迁移项已由 S03 完成，B17 只补 `IsTestAccount`、名称保留前缀与其余测试）、00008 `asset_requests`（P2-B03）、00009 `containers`、00010 `items`（P2-B01、B05）、00011 `wallets`、00012 `wallet_entries`（P2-B02）、00013 `kill_settlements`（P2-B06）。表结构与约束见 `server/internal/persist/README.md`§8.3–§8.9 | 已落地 |
 | 2026-12-02 | 主持人（P2-S03） | 请按 `server/internal/persist/README.md`§8.2 的编号与 §8.10 的草案落地其余表：00014 `equipment_instances`、00015 `item_events`（B01）；00016 `ground_drops`、00017 `kill_loot_audit`（B06）；00018 `character_progress`、00019 `cultivation_entries`（B09）；00020 `character_skill_loadouts`（代 A 线 P2-A09）；00021 `shop_orders`、00022 `shop_purchase_counters`（B10）；00023 `buyback_entries`（B11）；00024 `landmark_discoveries`（B12）；00025 `quest_instances`、00026 `quest_objective_progress` 与 `quest_progress_events`（B13）；00027 `reward_entitlements`、00028 `pending_claims`（B14）；00029 `tutorial_progress`（B15）；00030 角色生命周期、00031 `settings`（B16）。先合入者取下一个空号并在 §8.2 顺延，不留空号；每张表的唯一约束与绝对到期列照 §8.11、§8.12，各带一条数据库层约束测试 | 待处理 |
-| 2026-12-08 | A 线（P2-A01，54929a49） | 状态持久化：请在 `character_world_state` 加一列存状态列表（`port.CharacterState.Statuses`，类型 `port.Status`：状态 ID、来源、层数、绝对到期时刻），并在 `persist/worldstate.go` 读写。世界侧 `StateOf` 已填、`Join` 已恢复；现在不存，重登或重启会丢。首发状态按 DEC-2026-072 全是 REMOVE，眼下没有要存的，不急，随下一次动 worldstate 的任务一起做 | 已完成（f4ad360c）：迁移 00019 加 `statuses`、`shields`（jsonb 数组，`port.Status`、`port.Shield` 原样存取，含 A14 的持续伤害与处理器字段；绝对到期，已过期的由世界在进入时剔除），见 `persist/README.md`§5.6 |
-| 2026-12-08 | A 线（P2-A14） | 位置类事务（P2-S04）：请实现世界侧接口 `world/port.Relocator`（`port/relocate.go`）：一个数据库事务内写角色当前地图与落点，目的图未到过时记“已到达”并在结果里回 `FirstArrival`，按 `RequestID` 幂等（重放返回首次结果），被拒返回带错误码的 `*port.Error`；世界在循环外调用，带超时上下文。实现后在 `cmd/shj-gameserver` 装配进 `world.Deps.Relocator`（现在为空，交接跳过事务）。同时：A01 那一行的状态列请一并存 `port.Status` 新增的持续伤害字段（`Dot`、`Ticked`、`IntervalMs`、`Handler`、`HandlerState`）和 `CharacterState.Shields`（护盾剩余量与绝对到期），否则换图保留的持续伤害与护盾在重登后丢失 | 已完成（f4ad360c）：`persist/relocdb` 实现并已装配；迁移 00020 `character_relocations`（幂等记录）、`character_map_arrivals`；扣费钩子 `relocdb.Fees` 留给 P2-B12；事务与世界存档的先后按最保守口径（不推进 `snapshot_at`，世界存档为最后写入者），待 ISS-273③ 裁决，见 `persist/README.md`§8.13 |
-| 2026-12-08 | A 线（P2-A15） | 界碑与传送（P2-B12 实现时接上）：①界碑激活：请实现 `world/port.WaystoneActivator`（`port/waystone.go`）：一个事务内按角色永久记录界碑激活，幂等键 `RequestID`（世界按 `waystone:<角色>:<landmark_id>` 构造，同一角色同一界碑永远同一请求），重复激活不重复写、返回首次结果（`FirstActivation`）；激活的领域事件由事务提交时发（世界侧不发埋点，`telemetry/events.yaml` 里还没有对应事件名）；实现后在 `cmd/shj-gameserver` 装配进 `world.Deps.Waystones`（现在为空，世界不发起激活）。②传送：`Teleport` 资产命令由内核在一个事务里扣费并写角色当前地图与落点（落点 = 该路线 `npc/transport.spawn_id` 在目的图的出生点；可走 `relocdb.Fees`），成功结果回 SUCCESS；世界在提交后才移动角色（同图放置、跨图交接，交接不再调 `Relocator`，`MapTransferNotice` 原因 TELEPORT）。世界已在扣费前拒绝死亡、战斗、读条、交接中、路线不存在（INVALID_ARGUMENT）、目的图不在本进程（WORLD_MAP_UNAVAILABLE）与 NPC 不合法的命令；未激活界碑（TELEPORT_NOT_DISCOVERED）、余额、价格变动由内核判定。③回城与归营符落地走 `Relocator`，原因 RECALL，源图与目的图相同（P2 每个区域一张图） | 全部已完成（①③ 512118a7，② P2-B12：TELEPORT 资产命令在 `domain/transport`，一个事务扣费并经 `relocdb.RelocateIn` 写地图与落点；目的地列表的世界侧接线见 `A.md` 他方请求）：①`persist/landmarkdb` 实现并已装配进 `world.Deps.Waystones`；迁移 00021 `landmark_discoveries`（原 00021–00028 草案顺延一号）；同一请求重放返回首次结果（`FirstActivation = true`），同一界碑被别的请求激活过回 false、不写；`06_data/03` 没有界碑激活事件，暂不发事件，见 `persist/README.md`§8.14。③`relocdb` 已支持 RECALL 与源图等于目的图（不重复记到达）。②已随 P2-B12 完成 |
-| 2026-12-09 | A 线（P2-A16 归营符） | 归营符的世界侧已接好：使用命令在读条完成时才交内核（读条中内核看不到，打断时交给内核的是带 `BAG_ITEM_NOT_USABLE` 的拒绝，不消耗），消耗提交后再走 `Relocator`（RECALL）。请 B 线：①把 `domain/inventory` `TestFormalConsumablesUseClosed` 改为归营符开放、求援烟标仍关闭（这条断言在 B 线目录，A 线不能改），随后由谁去掉 `item/item_templates` 里 `item_return_talisman` 的 `use_closed` 均可（A 线配置权限内，等测试改好）；②内核 ITEM_USE 对归营符照常扣 1 个、写账本，无须知道读条（世界只在读条完成时提交）；③求援烟标保持 `use_closed`（ISS-263⑤） | 已完成（137b625c）：测试改为归营符开放、求援烟标仍关闭，已去掉 `item_return_talisman` 的 `use_closed`；`TestReturnTalismanUse` 证明正式配置下 ITEM_USE 扣 1 个、写一条 CONSUMED 账本、重放不再扣，求援烟标仍拒绝。ISS-275① 的位置失败退还 1 张符另做 |
+| 2026-12-08 | A 线（P2-A01，7f32ed37） | 状态持久化：请在 `character_world_state` 加一列存状态列表（`port.CharacterState.Statuses`，类型 `port.Status`：状态 ID、来源、层数、绝对到期时刻），并在 `persist/worldstate.go` 读写。世界侧 `StateOf` 已填、`Join` 已恢复；现在不存，重登或重启会丢。首发状态按 DEC-2026-072 全是 REMOVE，眼下没有要存的，不急，随下一次动 worldstate 的任务一起做 | 已完成（c2d4e8e8）：迁移 00019 加 `statuses`、`shields`（jsonb 数组，`port.Status`、`port.Shield` 原样存取，含 A14 的持续伤害与处理器字段；绝对到期，已过期的由世界在进入时剔除），见 `persist/README.md`§5.6 |
+| 2026-12-08 | A 线（P2-A14） | 位置类事务（P2-S04）：请实现世界侧接口 `world/port.Relocator`（`port/relocate.go`）：一个数据库事务内写角色当前地图与落点，目的图未到过时记“已到达”并在结果里回 `FirstArrival`，按 `RequestID` 幂等（重放返回首次结果），被拒返回带错误码的 `*port.Error`；世界在循环外调用，带超时上下文。实现后在 `cmd/shj-gameserver` 装配进 `world.Deps.Relocator`（现在为空，交接跳过事务）。同时：A01 那一行的状态列请一并存 `port.Status` 新增的持续伤害字段（`Dot`、`Ticked`、`IntervalMs`、`Handler`、`HandlerState`）和 `CharacterState.Shields`（护盾剩余量与绝对到期），否则换图保留的持续伤害与护盾在重登后丢失 | 已完成（c2d4e8e8）：`persist/relocdb` 实现并已装配；迁移 00020 `character_relocations`（幂等记录）、`character_map_arrivals`；扣费钩子 `relocdb.Fees` 留给 P2-B12；事务与世界存档的先后按最保守口径（不推进 `snapshot_at`，世界存档为最后写入者），待 ISS-273③ 裁决，见 `persist/README.md`§8.13 |
+| 2026-12-08 | A 线（P2-A15） | 界碑与传送（P2-B12 实现时接上）：①界碑激活：请实现 `world/port.WaystoneActivator`（`port/waystone.go`）：一个事务内按角色永久记录界碑激活，幂等键 `RequestID`（世界按 `waystone:<角色>:<landmark_id>` 构造，同一角色同一界碑永远同一请求），重复激活不重复写、返回首次结果（`FirstActivation`）；激活的领域事件由事务提交时发（世界侧不发埋点，`telemetry/events.yaml` 里还没有对应事件名）；实现后在 `cmd/shj-gameserver` 装配进 `world.Deps.Waystones`（现在为空，世界不发起激活）。②传送：`Teleport` 资产命令由内核在一个事务里扣费并写角色当前地图与落点（落点 = 该路线 `npc/transport.spawn_id` 在目的图的出生点；可走 `relocdb.Fees`），成功结果回 SUCCESS；世界在提交后才移动角色（同图放置、跨图交接，交接不再调 `Relocator`，`MapTransferNotice` 原因 TELEPORT）。世界已在扣费前拒绝死亡、战斗、读条、交接中、路线不存在（INVALID_ARGUMENT）、目的图不在本进程（WORLD_MAP_UNAVAILABLE）与 NPC 不合法的命令；未激活界碑（TELEPORT_NOT_DISCOVERED）、余额、价格变动由内核判定。③回城与归营符落地走 `Relocator`，原因 RECALL，源图与目的图相同（P2 每个区域一张图） | 全部已完成（①③ 041aa9a7，② P2-B12：TELEPORT 资产命令在 `domain/transport`，一个事务扣费并经 `relocdb.RelocateIn` 写地图与落点；目的地列表的世界侧接线见 `A.md` 他方请求）：①`persist/landmarkdb` 实现并已装配进 `world.Deps.Waystones`；迁移 00021 `landmark_discoveries`（原 00021–00028 草案顺延一号）；同一请求重放返回首次结果（`FirstActivation = true`），同一界碑被别的请求激活过回 false、不写；`06_data/03` 没有界碑激活事件，暂不发事件，见 `persist/README.md`§8.14。③`relocdb` 已支持 RECALL 与源图等于目的图（不重复记到达）。②已随 P2-B12 完成 |
+| 2026-12-09 | A 线（P2-A16 归营符） | 归营符的世界侧已接好：使用命令在读条完成时才交内核（读条中内核看不到，打断时交给内核的是带 `BAG_ITEM_NOT_USABLE` 的拒绝，不消耗），消耗提交后再走 `Relocator`（RECALL）。请 B 线：①把 `domain/inventory` `TestFormalConsumablesUseClosed` 改为归营符开放、求援烟标仍关闭（这条断言在 B 线目录，A 线不能改），随后由谁去掉 `item/item_templates` 里 `item_return_talisman` 的 `use_closed` 均可（A 线配置权限内，等测试改好）；②内核 ITEM_USE 对归营符照常扣 1 个、写账本，无须知道读条（世界只在读条完成时提交）；③求援烟标保持 `use_closed`（ISS-263⑤） | 已完成（662142e2）：测试改为归营符开放、求援烟标仍关闭，已去掉 `item_return_talisman` 的 `use_closed`；`TestReturnTalismanUse` 证明正式配置下 ITEM_USE 扣 1 个、写一条 CONSUMED 账本、重放不再扣，求援烟标仍拒绝。ISS-275① 的位置失败退还 1 张符另做 |
 | 2026-12-09 | 总指挥（ISS-275① 裁决） | 归营符 ITEM_USE 已提交、位置事务失败时退还 1 张：request_id 由原请求派生、幂等，保持原绑定状态，账本记一笔退还 | 已完成（内核部分，本提交）：proto 加服务端内部操作 `ASSET_OPERATION_ITEM_USE_REFUND = 30` 与载荷 `ItemUseRefund{use_request_id}`，迁移 00022 放宽两张请求结果表的 `operation`。退还的 request_id = `refund:` + sha256(原 request_id) 十六进制前 32 位（`inventory.RefundRequestID`）。只对 `use_kind = RETURN_CAMP` 的模板生效；退还的新实例占最低空格，沿用原那一份的模板、绑定、来源（测试标记随之保留）与到期，根事件 `compensation:<原 request_id>`，账本一条 CREATED（业务类型 `ITEM_USE_REFUND`）。拒绝：原使用不存在、未成功或不是本角色的回 `ASSET_NOT_FOUND`，非 RETURN_CAMP 回 `BAG_ITEM_NOT_USABLE`，背包无空格回 `BAG_FULL`。给 A 线接世界侧：`inventory.NewRefunder(exec, clock)`，`(*Refunder).RefundChannelledUse(ctx, character, account int64, useRequestID string) (*pb.AssetCommandResult, error)`；或自己用 `inventory.NewUseRefundCommand(character, account, useRequestID, now)` 组装后交执行器。世界侧接口由 A 线在使用方定义，装配在 `cmd/shj-gameserver` |
 | 2026-12-09 | 总指挥（ISS-277 裁决） | 归营符退还在背包满时：先并堆；并不进也无空格时仍回 `BAG_FULL`，记告警日志并写审计事件 `asset.refund.failed` | 已完成（本提交）：退还先并回原那一堆（还在背包里时），否则并入背包里同模板、同绑定与绑定对象、同来源分类（测试标记随之相同）、同锁定状态、同到期且未满的第一堆，再不行占最低空格新建。并入记新账本步骤 `MERGED_IN`（迁移 00023，原 00023–00037 草案顺延为 00024–00038），根事件 `compensation:<原 request_id>`，原语 `instance.MergeIn`。全满时执行器在拒绝结果存好之后写一行告警日志并发 AUDIT 事件 `asset.refund.failed`（`character_id`、`template_id`、`use_request_id`，已登记 `telemetry/events.yaml`），重放不再发；机制是新加的 `tx.Work.EmitOnRefusal`。`NewRefunder`、`RefundChannelledUse` 签名不变 |
 | 2026-12-09 | B 线待办（ISS-277） | 暂存箱（pending_claims）落地后，退还并不进且无空格时改放暂存箱（ISS-277） | 待做（随 P2-B14 `pending_claims` 落地） |
 | 2026-12-09 | A 线（ISS-273③ 补偿事务收尾） | `port.Relocation` 新增布尔字段 `Compensation`：世界回滚已提交交接的反向位置事务置 true（`Reason` 仍沿用原事务，TELEPORT 或 REGION_EXIT，请求号仍是原请求号加 `:rollback`），其余位置事务为 false。请 B 线：①`relocdb.Fees`（P2-B12 收费钩子）对 `Compensation=true` 的位置事务不收费；②`relocdb` 的幂等比较（`previous`）把该字段纳入内容比较（同一请求号、`Compensation` 不同按 `REQUEST_ID_REUSED`），需要时在 `character_relocations` 记下它。另：世界对结果未知（非 `*port.Error` 的错误，如超时）的位置事务会用同一请求号、同一内容重发，次数与间隔读 `ASSET-TX-V1` 的 `unknown_query_attempts_count`、`unknown_query_backoff_ms`，依赖 relocdb 现有的幂等返回首次结果 | 待处理 |
-| 2026-12-16 | B 线待办（物品提示 display_stats） | `ItemInstanceView.display_stats` 现在只在资产视图装饰器（commitpool 与 GM 发放共用，99bb6505）里填；直接调 `assetview.ItemsByID`、不经装饰器的视图（商店回购列表、奖励视图）没有填。总指挥 2026-12-16：暂不补，做商店界面改造时一并接上 | 待做（随商店界面改造） |
+| 2026-12-16 | B 线待办（物品提示 display_stats） | `ItemInstanceView.display_stats` 现在只在资产视图装饰器（commitpool 与 GM 发放共用，7af2d3e1）里填；直接调 `assetview.ItemsByID`、不经装饰器的视图（商店回购列表、奖励视图）没有填。总指挥 2026-12-16：暂不补，做商店界面改造时一并接上 | 待做（随商店界面改造） |

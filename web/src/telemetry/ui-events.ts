@@ -52,7 +52,7 @@ export type UiEvent =
       readonly frame_cap?: number;
     }
   | { readonly name: "ui.error.presented"; readonly error_code: number; readonly recoverable: boolean; readonly retry_shown: boolean }
-  // 以下 5 个 2026-12-14 由后端登记（23ffe97f），字段按 events.yaml。
+  // 以下 5 个 2026-12-14 由后端登记（4d6d3875），字段按 events.yaml。
   | {
       readonly name: "ui.confirm.decided";
       readonly screen_id: string;

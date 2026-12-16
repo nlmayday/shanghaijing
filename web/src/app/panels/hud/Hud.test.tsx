@@ -144,7 +144,7 @@ describe("UI-HUD-001 自身状态", () => {
     expect(avatar.querySelector(".hud-avatar__glyph")?.textContent).toBe("青");
   });
 
-  // 怪物图鉴图的资源 ID 由服务端随外观下发（EntityAppearance.art_id，后端 73133f9e），客户端不再按模板 ID 拼。
+  // 怪物图鉴图的资源 ID 由服务端随外观下发（EntityAppearance.art_id，后端 60138f70），客户端不再按模板 ID 拼。
   it("目标头像：怪物用服务端下发的图鉴图 art_id 取脸（宽图取脸变体）；玩家用门派立绘；木桩用 CSS 兜底", () => {
     const h = show({ ...READY, target: TARGET });
     const art = (): Element | null => screen.getByTestId("hud-target").querySelector("[data-asset-id]");

@@ -318,7 +318,7 @@ describe("没有商店 ID", () => {
   });
 });
 
-// 后端 2a0b1a00：ShopOffer.icon_asset_id = 25，取模板原值；没给的商品格画名称首字。
+// 后端 302d198c：ShopOffer.icon_asset_id = 25，取模板原值；没给的商品格画名称首字。
 describe("商品图标", () => {
   it("取 ShopOffer.icon_asset_id；空时不给", () => {
     const view = shopView({ offers: [offerInit({ iconAssetId: "ITM_HPPOWDER_DEFAULT_ICON_V001" }), offerInit({ offerId: "ref", iconAssetId: "" })] });
