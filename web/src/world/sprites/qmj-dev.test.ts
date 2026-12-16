@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import { directionRow, frameIndex } from "./flare-sprite";
-import { QMJ_DEV_ID, qmjCycleMs, qmjRequested, qmjSpriteFile, withDevSprite } from "./qmj-dev";
+import { QMJ_DEV_ID, qmjCycleMs, qmjRequested, qmjSheet, qmjSheetUrl, qmjSpriteFile, qmjStrideM, withDevSprite } from "./qmj-dev";
 import type { LoadedSprite } from "./sprite-loader";
 
 describe("图集帧表", () => {
@@ -51,6 +51,30 @@ describe("开关", () => {
     expect(qmjRequested("#/world?sprite=qmj")).toBe(true);
     expect(qmjRequested("#/world?sprite=other")).toBe(false);
     expect(qmjRequested("#/world")).toBe(false);
+  });
+});
+
+describe("图集选择 &sheet=", () => {
+  it("默认 Codex 图集；sheet=3d 选 3D 渲染图集；其他值回默认", () => {
+    expect(qmjSheet("#/world?sprite=qmj")).toBe("codex");
+    expect(qmjSheet("#/world?sprite=qmj&sheet=3d")).toBe("3d");
+    expect(qmjSheet("#/world?sprite=qmj&sheet=xx")).toBe("codex");
+  });
+
+  it("两张图集各自的本机路径", () => {
+    expect(qmjSheetUrl("codex")).toBe("packs/_wip/qmj/CHR_QMJ_LOCOMOTION_SPRITE_V001.png");
+    expect(qmjSheetUrl("3d")).toBe("packs/_wip/qmj/CHR_QMJ_3D_LOCOMOTION_SPRITE_V001.png");
+  });
+
+  it("默认步距：Codex 行走 1.3 米，3D 跑步 3.0 米；&stride= 两张都能覆盖", () => {
+    expect(qmjStrideM("#/world?sprite=qmj")).toBe(1.3);
+    expect(qmjStrideM("#/world?sprite=qmj&sheet=3d")).toBe(3);
+    expect(qmjStrideM("#/world?sprite=qmj&sheet=3d&stride=2.5")).toBe(2.5);
+    expect(qmjStrideM("#/world?sprite=qmj&stride=-1")).toBe(1.3);
+  });
+
+  it("3D 跑步按 5 米/秒约 600 毫秒一轮", () => {
+    expect(qmjCycleMs(5000, qmjStrideM("#/world?sprite=qmj&sheet=3d"))).toBe(600);
   });
 });
 

@@ -49,7 +49,7 @@ import { createFeelDriver } from "./scene/feel-driver";
 import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
-import { loadQmjSprite, QMJ_DEV_ID, qmjCycleMs, qmjRequested, qmjStrideM, withDevSprite } from "./sprites/qmj-dev";
+import { loadQmjSprite, QMJ_DEV_ID, qmjCycleMs, qmjRequested, qmjSheet, qmjStrideM, withDevSprite } from "./sprites/qmj-dev";
 import { getSpriteLoader } from "./sprites/sprite-loader";
 import type { ResourceId } from "../assets/manifest";
 import { createNpcSession } from "./npc/npc-session";
@@ -553,10 +553,10 @@ function rendererName(renderer: object): string | null {
   return typeof name === "string" ? name : null;
 }
 
-/** 精灵加载器与自己的分层；开发构建里 #/world?sprite=qmj 把自己换成青冥男弟子序列帧预览（DEC-173 动画试点）。 */
+/** 精灵加载器与自己的分层；开发构建里 #/world?sprite=qmj 把自己换成青冥男弟子序列帧预览（DEC-173 动画试点），&sheet=3d 换 3D 渲染跑步图集。 */
 function spriteDeps(): { loader: ReturnType<typeof getSpriteLoader>; selfLayers?: readonly ResourceId[] } {
   const hash = typeof window === "undefined" ? "" : window.location.hash;
   if (!__SHJ_DEV_PAGES__ || !qmjRequested(hash)) return { loader: getSpriteLoader() };
   const cycleMs = qmjCycleMs(protoConfig.moveSpeedMmPerS, qmjStrideM(hash));
-  return { loader: withDevSprite(getSpriteLoader(), () => loadQmjSprite(cycleMs)), selfLayers: [QMJ_DEV_ID] };
+  return { loader: withDevSprite(getSpriteLoader(), () => loadQmjSprite(cycleMs, qmjSheet(hash))), selfLayers: [QMJ_DEV_ID] };
 }

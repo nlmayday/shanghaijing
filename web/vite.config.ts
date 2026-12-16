@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { budgetManifest } from "./scripts/budget-plugin.ts";
+import { devPagesFor } from "./scripts/dev-pages.ts";
 import { bakedMaps } from "./scripts/maps-plugin.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -21,14 +22,13 @@ function packageVersion(): string {
   return typeof parsed.version === "string" ? parsed.version : "0.0.0";
 }
 
-// 开发页（样张页、世界原型调试项）只在非 production 模式的构建里出现：
-// `vite` 开发服务器与 `vite build --mode devhost`（部署到开发机）带开发页，`vite build` 不带。
+// 开发页开关见 scripts/dev-pages.ts：开发机部署构建带，正式发布构建不带。
 export default defineConfig(({ mode }) => ({
   root,
   plugins: [react(), budgetManifest(root), bakedMaps(root)],
   base: "./",
   define: {
-    __SHJ_DEV_PAGES__: JSON.stringify(mode !== "production"),
+    __SHJ_DEV_PAGES__: JSON.stringify(devPagesFor(mode)),
     __SHJ_VERSION__: JSON.stringify(packageVersion()),
     __SHJ_ASSET_BUILD__: JSON.stringify(assetBuild()),
   },
