@@ -61,13 +61,15 @@
   user-select: none;
 }
 
+/* 品阶形状标记：小而淡，压在边框左上角，不抢图标（总指挥 2026-12-16）。 */
 .ui-slot__mark {
   position: absolute;
-  top: var(--sp-1);
-  left: var(--sp-1);
-  width: var(--sp-3);
-  height: var(--sp-3);
+  top: calc(var(--border-hairline) * -1);
+  left: calc(var(--border-hairline) * -1);
+  width: var(--sp-2);
+  height: var(--sp-2);
   background: var(--slot-color);
+  opacity: 0.7;
   clip-path: var(--mark-shape);
 }
 

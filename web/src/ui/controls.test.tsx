@@ -101,6 +101,15 @@ describe("物品格", () => {
     expect(slot.getAttribute("aria-label")).toMatch(/宝品/u);
   });
 
+  it("凡品不画形状标记（默认档，边框色已够）；灵品以上照画（总指挥 2026-12-16）", () => {
+    render(<ItemSlot view="ready" item={{ name: "铁剑", quality: "fan" }} />);
+    expect(screen.getByRole("button").querySelector("[data-mark='quality']")).toBeNull();
+    expect(screen.getByRole("button").getAttribute("aria-label")).toMatch(/凡品/u);
+    cleanup();
+    render(<ItemSlot view="ready" item={{ name: "青锋", quality: "ling" }} />);
+    expect(screen.getByRole("button").querySelector("[data-mark='quality']")).not.toBeNull();
+  });
+
   it("空格", () => {
     render(<ItemSlot view="empty" />);
     expect(screen.getByRole("button").dataset["state"]).toBe("empty");

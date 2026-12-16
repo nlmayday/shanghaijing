@@ -237,7 +237,8 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       }
     >
       <SlotIcon icon={props.icon} iconId={item ? props.iconId : undefined} name={item?.name ?? ""} placeholder={item ? props.placeholder : undefined} />
-      {item && item.quality !== null ? (
+      {/* 品阶形状标记：凡品是默认档不画，灵品以上贴在边框左上角（总指挥 2026-12-16）。 */}
+      {item && item.quality !== null && item.quality !== "fan" ? (
         <span
           className="ui-slot__mark"
           data-mark="quality"
