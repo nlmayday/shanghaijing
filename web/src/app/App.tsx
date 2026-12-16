@@ -14,7 +14,7 @@ const panels: Record<PanelId, ReturnType<typeof lazy>> = {
 };
 
 const devPages: Record<DevPageId, ReturnType<typeof lazy>> | null = __SHJ_DEV_PAGES__
-  ? { gallery: lazy(() => import("./dev/Gallery")), fx: lazy(() => import("./dev/FxPlayground")), screens: lazy(() => import("./dev/ScreenPreview")) }
+  ? { gallery: lazy(() => import("./dev/Gallery")), fx: lazy(() => import("./dev/FxPlayground")), screens: lazy(() => import("./dev/ScreenPreview")), sprites: lazy(() => import("./dev/SpritePreview")) }
   : null;
 
 function subscribe(onChange: () => void): () => void {

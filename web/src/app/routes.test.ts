@@ -28,6 +28,9 @@ describe("resolveRoute", () => {
     // 整屏预览页（P1 界面打磨）：参数在问号后，不影响路由。
     expect(resolveRoute("#/dev/screens?s=hud", true)).toEqual({ kind: "dev", pageId: "screens" });
     expect(resolveRoute("#/dev/screens", false)).toEqual({ kind: "not-found" });
+    // 精灵验收页（P2-C21）：一个精灵 8 方向 × 待机、走路、攻击。
+    expect(resolveRoute("#/dev/sprites?id=MON_M101_DEFAULT_SPRITE_V001", true)).toEqual({ kind: "dev", pageId: "sprites" });
+    expect(resolveRoute("#/dev/sprites", false)).toEqual({ kind: "not-found" });
   });
 
   it("其余路径都是未找到", () => {
