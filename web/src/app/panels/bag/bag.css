@@ -8,56 +8,6 @@
   min-height: 0;
 }
 
-/* 容量一行（总指挥 2026-12-02）：放不下时省略尾部，完整说明在悬停提示里。 */
-.bag__capacity {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: 0 var(--sp-1);
-  overflow: hidden;
-  white-space: nowrap;
-  padding: var(--sp-1);
-  padding-inline-end: var(--sp-3);
-  border: var(--border-hairline) solid var(--c-gold-line);
-  border-radius: var(--r-md);
-  background: var(--c-glass-light);
-}
-
-.bag__used {
-  color: var(--c-amount);
-  font-weight: var(--fw-bold);
-}
-
-.bag__capacity[data-full] .bag__used {
-  color: var(--c-warn);
-}
-
-.bag__sources {
-  display: inline-flex;
-  color: var(--c-text-dim);
-}
-
-.bag__sources::before,
-.bag__expand::before {
-  content: "·";
-  margin-right: var(--sp-1);
-  color: var(--c-text-dim);
-}
-
-/* 末段放不下时省略（全文在容量行的悬停提示里）。 */
-.bag__expand {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--c-text);
-}
-
-.bag__hint {
-  flex-basis: 100%;
-  color: var(--c-text-disabled);
-}
-
 .bag__full {
   display: flex;
   flex-wrap: wrap;
@@ -75,72 +25,9 @@
   gap: var(--sp-2);
 }
 
-/* 搜索框的标签只留给读屏（提示文字已说明用途），省一行高度给格子区。 */
-.bag .ui-textfield__label {
-  position: absolute;
-  width: var(--border-hairline);
-  height: var(--border-hairline);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* 标签页与其内容区跟着窗口高度伸缩，格子区在里面滚动。 */
-.bag .ui-tabs,
-.bag .ui-tabs__panel {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-/* 窄窗口里的品类标签：五个一行放得下，不竖排折字。 */
-.bag .ui-tab {
-  padding-inline: var(--sp-2);
-  font-size: var(--fs-body);
-  letter-spacing: normal;
-  white-space: nowrap;
-}
-
 .bag__note {
   margin: 0 0 var(--sp-2);
   color: var(--c-text-dim);
-}
-
-.bag__grid {
-  display: grid;
-  flex: 1;
-  /* 340 宽的窗口放 6 列（背包在小地图左边、与角色窗口并排，总指挥 2026-12-02）。 */
-  grid-template-columns: repeat(6, var(--touch-min));
-  grid-auto-rows: var(--touch-min);
-  align-content: start;
-  gap: var(--sp-1);
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: var(--sp-1);
-  scrollbar-gutter: stable;
-}
-
-/* 滚动条常显（macOS 默认的浮动滚动条不滚就看不见）：WebKit 系画成古铜色细条，其他浏览器用标准属性。 */
-.bag__grid::-webkit-scrollbar {
-  width: var(--sp-2);
-}
-
-.bag__grid::-webkit-scrollbar-track {
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
-}
-
-.bag__grid::-webkit-scrollbar-thumb {
-  border-radius: var(--r-pill);
-  background: var(--c-gold-deep);
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .bag__grid {
-    scrollbar-color: var(--c-gold-deep) var(--c-surface);
-    scrollbar-width: thin;
-  }
 }
 
 .bag__filter-empty {
@@ -232,42 +119,10 @@
   overflow-wrap: anywhere;
 }
 
-/* 搜索框放在品类页签同一行的右侧。 */
-.bag__search {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: var(--touch-min);
-  padding: 0 var(--sp-2);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-sm);
-  background: var(--grad-input);
-  color: var(--c-text);
-  font: inherit;
-}
-
-.bag__search:focus-visible {
-  outline: none;
-  box-shadow: var(--sh-focus);
-}
-
-/* 五个品类页签按文字宽度（高度仍是点按高度），余下的宽度给搜索框（PC 鼠标点选）。 */
-.bag .ui-tab {
-  flex: none;
-  min-width: 0;
-  padding-inline: var(--sp-1);
-  font-size: var(--fs-body);
-  letter-spacing: normal;
-}
-
 /* 暂存区标题与条数不折行。 */
 .bag__staging-title,
 .bag__staging-count {
   white-space: nowrap;
-}
-
-.bag .ui-tabs__list {
-  gap: 0;
 }
 
 .bag__notice {
@@ -281,47 +136,19 @@
   color: var(--c-danger);
 }
 
-.bag__footer {
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
-}
-
-/* 整理按钮压矮（PC 键鼠，不需要触控高度），少占格子区高度。 */
-.bag__footer .ui-button {
-  min-height: var(--sp-6);
-  min-width: 0;
-  padding-inline: var(--sp-3);
-  white-space: nowrap;
-}
-
 /* 物品格外包一层（悬停提示锚点与选中标记）：不改格子尺寸。 */
 .bag__cell {
-  display: flex;
+  display: block;
+  width: var(--win-slot);
+  height: var(--win-slot);
+}
+
+/* 格子区外层（拖放与测试锚点）：宽度跟着 8 列格子区走。 */
+.bag__grid {
+  align-self: flex-start;
 }
 
 .bag__cell[data-selected] .ui-slot {
   outline: var(--border-thick) solid var(--c-gold-bright);
   outline-offset: calc(-1 * var(--border-thick));
-}
-
-/* 选中物品的详情（单击选中）：固定在格子区下方，限高，内容多时在里面滚动。 */
-.bag__detail {
-  flex: none;
-  max-height: calc(200 * var(--u));
-  overflow-y: auto;
-  padding: var(--sp-1);
-  border: var(--border-hairline) solid var(--c-gold-line);
-  border-radius: var(--r-md);
-  background: var(--c-glass-light);
-}
-
-.bag__detail .ui-item-card,
-.bag__detail .ui-item-tip {
-  width: auto;
-  max-width: none;
-}
-
-.bag__detail > .bag__note {
-  margin: 0;
 }

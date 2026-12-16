@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rid } from "../../../assets/manifest";
 import { tb } from "../../../i18n/bag";
+import { realmNodeLabel } from "../../../i18n/realm";
+import { tw } from "../../../i18n/warehouse";
 import { BagWindow, type BagWindowProps } from "./BagWindow";
 import type { BagItem, BagView } from "./bag-model";
 
@@ -29,32 +31,52 @@ const open = (over: Partial<BagWindowProps> = {}) =>
 
 const root = (): HTMLElement => screen.getByRole("dialog", { name: tb("loc.ui.bag.title") });
 
-describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
-  it("标明 Screen ID；容量显示已用/总数与来源拆分，以及下一次免费扩容的节点", () => {
+/** 悬停容量，等提示出来，返回提示文字。 */
+function capacityTip(): string {
+  vi.useFakeTimers();
+  fireEvent.pointerEnter(screen.getByTestId("bag-capacity").parentElement as HTMLElement);
+  act(() => void vi.advanceTimersByTime(5_000));
+  const text = screen.getByRole("tooltip").textContent ?? "";
+  vi.useRealTimers();
+  return text;
+}
+
+const toolbar = (): HTMLElement => within(root()).getByRole("toolbar");
+
+describe("背包 UI-BAG-001（窗口规格）", () => {
+  it("标明 Screen ID；工具条左边容量写成“3/70”，来源明细与下一次免费扩容在悬停提示里", () => {
     open();
     expect(root().querySelector("[data-screen='UI-BAG-001']")).not.toBeNull();
-    const cap = screen.getByTestId("bag-capacity");
-    expect(cap.textContent).toContain(tb("loc.ui.bag.capacity", { used: 3, total: 70 }));
-    expect(cap.textContent).toContain(tb("loc.ui.bag.source.base", { slots: 60 }));
-    expect(cap.textContent).toContain(tb("loc.ui.bag.source.realm", { slots: 10 }));
-    expect(screen.getByTestId("bag-next-expand").textContent).not.toBe("");
-    // “成就不提供背包容量”是设计口径，玩家看不懂，正文与悬停提示都不显示（总指挥 2026-12-14）。
-    expect(cap.textContent).not.toContain("成就");
-    expect(cap.title).not.toContain("成就");
+    expect(screen.getByTestId("bag-capacity").textContent).toBe(tw("loc.ui.wh.capacity_short", { used: 3, total: 70 }));
+    const tip = capacityTip();
+    expect(tip).toContain(tw("loc.ui.wh.source.base", { slots: 60 }));
+    expect(tip).toContain(tw("loc.ui.wh.source.realm", { slots: 10 }));
+    expect(tip).toContain(realmNodeLabel(9));
+    expect(tip).not.toContain("成就");
   });
 
-  it("容量行放不下时省略：悬停提示里有整行全文（含下次扩容）与成就说明（总指挥 2026-12-08）", () => {
+  it("一行工具条：分类筛选（不是页签）、搜索图标按下才展开输入框；说明收进标题旁的“?”", () => {
     open();
-    const cap = screen.getByTestId("bag-capacity");
-    const expand = screen.getByTestId("bag-next-expand").textContent ?? "";
-    expect(cap.title).toContain(tb("loc.ui.bag.capacity", { used: 3, total: 70 }));
-    expect(cap.title).toContain(expand.replace(/^·\s*/u, ""));
+    expect(root().querySelector("[role='tab']")).toBeNull();
+    expect(within(toolbar()).getByRole("radiogroup")).toBeTruthy();
+    expect(within(toolbar()).queryByRole("searchbox")).toBeNull();
+    fireEvent.click(within(toolbar()).getByRole("button", { name: tw("loc.ui.wh.search") }));
+    expect(within(toolbar()).getByRole("searchbox")).toBeTruthy();
+    expect(within(root()).getByRole("button", { name: /说明/u })).toBeTruthy();
   });
 
-  it("搜索框与品类页签在同一行（标签栏里）", () => {
+  it("单击只选中（高亮），不另开详情区；看详情靠悬停提示（总指挥 2026-12-16）", () => {
     open();
-    const bar = root().querySelector(".ui-tabs__list");
-    expect(bar?.querySelector("input")).not.toBeNull();
+    fireEvent.click(within(screen.getByTestId("bag-grid")).getByRole("button", { name: /回春丹/u }));
+    expect(screen.getByTestId("bag-grid").querySelectorAll("[data-selected]")).toHaveLength(1);
+    expect(screen.queryByTestId("bag-detail")).toBeNull();
+  });
+
+  it("格子区 8 列（窗口规格 5），窗口宽度按列数算死", () => {
+    open();
+    const grid = screen.getByTestId("bag-grid").querySelector(".ui-slot-grid") as HTMLElement;
+    expect(grid.style.getPropertyValue("--grid-cols")).toBe("8");
+    expect(grid.style.getPropertyValue("--grid-rows")).toBe("9");
   });
 
   it("格子数等于总容量：物品按服务端位置排在前面，其余是空格", () => {
@@ -73,7 +95,7 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
 
   it("按品类筛选只显示该品类；筛选中不画空格", () => {
     open();
-    fireEvent.click(screen.getByRole("tab", { name: tb("loc.ui.bag.category.equipment") }));
+    fireEvent.click(within(toolbar()).getByRole("radio", { name: tw("loc.ui.wh.category.equipment") }));
     const grid = screen.getByTestId("bag-grid");
     expect(grid.querySelectorAll(".ui-slot")).toHaveLength(1);
     expect(within(grid).getByRole("button", { name: /青锋剑/u })).toBeTruthy();
@@ -81,7 +103,8 @@ describe("背包 UI-BAG-001 外壳（P2 界面骨架）", () => {
 
   it("筛选为空时显示当前筛选，一键清除后恢复全部", () => {
     open();
-    fireEvent.change(screen.getByLabelText(tb("loc.ui.bag.search")), { target: { value: "不存在" } });
+    fireEvent.click(within(toolbar()).getByRole("button", { name: tw("loc.ui.wh.search") }));
+    fireEvent.change(within(toolbar()).getByRole("searchbox"), { target: { value: "不存在" } });
     const empty = screen.getByTestId("bag-filter-empty");
     expect(empty.textContent).toContain("不存在");
     fireEvent.click(within(empty).getByRole("button", { name: tb("loc.ui.bag.clear_filter") }));

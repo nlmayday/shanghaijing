@@ -43,7 +43,7 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   /** 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
   character: { w: 700, h: 452 },
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
-  bag: { w: 340, h: 544 },
+  bag: { w: 428, h: 544 },
   /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
   warehouse: { w: 960, h: 554 },
   /** 境界与功法定高 720×500，两页同尺寸（窗口规格 2）。 */

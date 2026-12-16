@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContainerKind, StackCategory } from "../../../gen/shj/v1/asset_types_pb";
 import { sequentialRequestIds } from "../../../net/request-id";
 import { createFakeClock } from "../../../net/testing/fake-clock";
-import { tb } from "../../../i18n/bag";
+import { tw } from "../../../i18n/warehouse";
 import { createAssetSession } from "../../../state/asset";
 import { createFakeAssetNet } from "../../../state/asset/testing/fake-net";
 import { container, instance, stack, sync, syncPayload } from "../../../state/asset/testing/fixtures";
@@ -44,11 +44,11 @@ describe("背包的“新获得”标记（本地判定）", () => {
     expect(document.querySelectorAll("[data-badge='new']")).toHaveLength(1);
   });
 
-  it("打开对应品类页签后清除该品类的新物品", () => {
+  it("筛到对应品类后清除该品类的新物品", () => {
     const { arrive } = setup();
     arrive();
-    fireEvent.click(screen.getByRole("tab", { name: tb("loc.ui.bag.category.material") }));
-    fireEvent.click(screen.getByRole("tab", { name: tb("loc.ui.bag.category.all") }));
+    fireEvent.click(screen.getByRole("radio", { name: tw("loc.ui.wh.category.material") }));
+    fireEvent.click(screen.getByRole("radio", { name: tw("loc.ui.wh.category.all") }));
     expect(document.querySelectorAll("[data-badge='new']")).toHaveLength(1);
   });
 });

@@ -47,7 +47,7 @@ export interface IconButtonProps {
 /** 工具条上的图标按钮（规格 2：搜索、整理做成图标按钮）。 */
 export function IconButton({ icon, label, onPress, pressed, disabled = false }: IconButtonProps): ReactElement {
   return (
-    <button type="button" className="ui-icon-btn" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onPress}>
+    <button type="button" className="ui-icon-btn" aria-label={label} title={label} aria-pressed={pressed} aria-disabled={disabled} disabled={disabled} onClick={onPress}>
       {GLYPHS[icon]}
     </button>
   );

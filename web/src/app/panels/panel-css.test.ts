@@ -13,15 +13,11 @@ function rule(text: string, selector: string): string {
 }
 
 describe("系统窗口样式", () => {
-  it("背包格子区在窗口里占满剩余高度、超出可滚动，滚动条看得见（满 70 格时第 41 格以后也能看到）", () => {
-    const text = css("./bag/bag.css");
-    const grid = rule(text, ".bag__grid");
+  it("背包格子区用统一的格子区（窗口规格 5）：超出在格子区里滚动，滚动条看得见（满 70 格时第 73 格以后也能看到）", () => {
+    const grid = rule(css("../../ui/window-parts.css"), ".ui-slot-grid");
     expect(grid).toMatch(/overflow-y:\s*auto/u);
-    expect(grid).toMatch(/flex:\s*1/u);
     expect(grid).toMatch(/scrollbar-gutter:\s*stable/u);
-    // 常显滚动条：WebKit 系画出滑块；其他浏览器用标准属性。
-    expect(rule(text, ".bag__grid::-webkit-scrollbar-thumb")).toMatch(/background:/u);
-    expect(text).toMatch(/scrollbar-color:/u);
+    expect(grid).toMatch(/scrollbar-color:/u);
   });
 
   it("定高窗口：正文区按窗口高度伸缩，内容超出在里面滚动，窗口不越过默认落点的高度", () => {

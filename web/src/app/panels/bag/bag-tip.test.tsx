@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Binding, ContainerKind, ItemLocation, StackCategory } from "../../../gen/shj/v1/asset_types_pb";
 import { t } from "../../../i18n";
-import { tb } from "../../../i18n/bag";
 import { ti } from "../../../i18n/item-tip";
 import { container, instance, stack, sync } from "../../../state/asset/testing/fixtures";
 import { applyAssetViewSync, EMPTY_ASSETS } from "../../../state/asset/view";
@@ -69,17 +68,5 @@ describe("背包悬停提示", () => {
     const compare = within(screen.getByRole("tooltip")).getByRole("region", { name: t("loc.ui.compare.title") });
     expect(compare.textContent).toContain(ti("loc.ui.item_tip.stat.atk_min"));
     expect(compare.textContent).toContain("+4");
-  });
-});
-
-describe("背包选中详情", () => {
-  it("没选时提示去选；单击一件后详情区显示同样的属性与对比", () => {
-    open(true);
-    const detail = screen.getByTestId("bag-detail");
-    expect(detail.textContent).toContain(tb("loc.ui.bag.detail_hint"));
-    fireEvent.click(cell("月痕青锋"));
-    expect(detail.textContent).toContain(ti("loc.ui.item_tip.stat.atk_min"));
-    expect(detail.textContent).toContain("24");
-    expect(within(detail).getByRole("region", { name: t("loc.ui.compare.title") }).textContent).toContain("+4");
   });
 });
