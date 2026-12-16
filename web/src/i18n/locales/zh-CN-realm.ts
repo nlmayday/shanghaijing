@@ -8,6 +8,8 @@ export const zhCNRealm = {
   "loc.ui.realm.cultivation": "修为",
   "loc.ui.realm.full": "修为已满，需突破",
   "loc.ui.realm.next_title": "{node}解锁",
+  "loc.ui.realm.next_node": "下一节点：{node}",
+  "loc.ui.realm.help": "境界：修为满后点“突破”进入下一节点，节点提升会解锁技能、槽位与背包扩容。功法：点下方技能装入空槽，点已装配的槽卸下，改好后保存；切换功法只能在安全区脱战后进行。",
   "loc.ui.realm.top": "已是最高境界，没有下一节点。",
   "loc.ui.realm.next_expand": "下一次免费扩容：{node}",
   "loc.ui.realm.next_expand_slots": "背包 +{bag} 格，角色仓库 +{warehouse} 格",

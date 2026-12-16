@@ -153,7 +153,7 @@ function RealmPage(): ReactElement {
           <ProgressBar view="ready" label={tr("loc.ui.realm.cultivation")} value={r.cultivation.current} max={r.cultivation.needed} />
         </section>
         <section className="draft-card">
-          <h3 className="draft-card__title">{tr("loc.ui.realm.next_title", { node: realmNodeLabel(r.nextNode ?? r.node) })}</h3>
+          <h3 className="draft-card__title">{tr("loc.ui.realm.next_node", { node: realmNodeLabel(r.nextNode ?? r.node) })}</h3>
           <ul className="draft-list">
             {r.nextUnlocks.map((u) => (
               <li key={u}>{u}</li>
@@ -245,7 +245,7 @@ export function DraftRealm({ tab }: { readonly tab: "realm" | "arts" }): ReactEl
   return (
     <div data-viewport="hud-pc" data-draft="">
       <WindowStack>
-        <Window view="ready" title={tr("loc.ui.realm.title")} {...(active === "arts" ? { help: tr("loc.ui.art.loadout_hint") } : {})} initial={{ x: Math.round((window.innerWidth - w) / 2), y: 140 }} widthU={w} heightU={REALM_WIN.h} onClose={noop}>
+        <Window view="ready" title={tr("loc.ui.realm.title")} help={tr("loc.ui.realm.help")} initial={{ x: Math.round((window.innerWidth - w) / 2), y: 140 }} widthU={w} heightU={REALM_WIN.h} onClose={noop}>
           <div className="draft-win">
             <Tabs
               view="ready"
