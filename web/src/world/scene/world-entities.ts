@@ -282,7 +282,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (e.kind === EntityKind.PLAYER) players.add(id);
       view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       const isPlayer = e.kind === EntityKind.PLAYER;
-      const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax });
+      const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax, dead: e.lifeState !== LifeState.ALIVE });
       view.actor.setOverheadVisible(shown);
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs);

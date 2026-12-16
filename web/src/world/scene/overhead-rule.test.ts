@@ -27,3 +27,21 @@ describe("NPC 名字（P2-C14）", () => {
     expect(overheadShown({ isPlayer: false, isSelf: false, isNpc: true, selected: false, hovered: false, hp: 0, hpMax: 0 })).toBe(true);
   });
 });
+
+describe("怪物尸体不挂名字和血条（P2-C21 收尾，成熟 PC MMO 惯例）", () => {
+  const corpse = { isPlayer: false, isSelf: false, selected: false, hovered: false, hp: 0, hpMax: 192, dead: true };
+
+  it("死亡的怪物不显示：受伤、悬停、选中都不显示", () => {
+    expect(overheadShown(corpse)).toBe(false);
+    expect(overheadShown({ ...corpse, hovered: true })).toBe(false);
+    expect(overheadShown({ ...corpse, selected: true })).toBe(false);
+  });
+
+  it("死亡的玩家照旧显示（玩家倒地等复活，不是尸体）", () => {
+    expect(overheadShown({ ...corpse, isPlayer: true })).toBe(true);
+  });
+
+  it("活着的受伤怪物照旧显示", () => {
+    expect(overheadShown({ ...corpse, hp: 10, dead: false })).toBe(true);
+  });
+});
