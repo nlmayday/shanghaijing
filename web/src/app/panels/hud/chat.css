@@ -85,7 +85,9 @@
   min-height: 0;
 }
 
+/* 页签固定宽度、靠左排：拉宽聊天框时页签不跟着变宽（总指挥 2026-12-16）。 */
 .hud-chat .ui-tab {
+  flex: 0 0 calc(72 * var(--u));
   min-width: 0;
   min-height: calc(28 * var(--u));
   padding: 0 var(--sp-2);
