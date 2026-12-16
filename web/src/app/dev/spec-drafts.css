@@ -1,0 +1,218 @@
+/* 《窗口通用规格》设计稿的版式（审过后并入各窗口自己的样式）。全部取 tokens。 */
+/* 规格 1：内容区四边留白一致（改窗口时并进 .ui-panel__body）。 */
+[data-draft] .ui-panel__body {
+  padding: var(--win-pad);
+}
+
+.draft-win__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--win-gap);
+}
+
+.draft-win .ui-tabs {
+  gap: var(--win-gap);
+}
+
+/* 分类筛选：一组小分段按钮，放在工具条里，不算页签。 */
+.draft-seg {
+  display: inline-flex;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.draft-seg__item {
+  min-height: calc(26 * var(--u));
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-right: var(--border-hairline) solid var(--c-border);
+  background: transparent;
+  color: var(--c-text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.draft-seg__item:last-child {
+  border-right: 0;
+}
+
+.draft-seg__item[aria-checked="true"] {
+  background: var(--c-gold-faint);
+  color: var(--c-gold-bright);
+}
+
+.draft-dim {
+  color: var(--c-text-dim);
+}
+
+.draft-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.draft-card--row {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: var(--win-gap);
+}
+
+.draft-card__title {
+  margin: 0;
+  color: var(--c-gold);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+
+.draft-list {
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+
+.draft-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--win-gap);
+}
+
+/* 境界页：当前境界一行大字 + 修为条，下面两张卡，突破在右下角。 */
+.draft-realm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--win-gap);
+}
+
+.draft-realm__now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.draft-realm__node {
+  color: var(--c-gold-bright);
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+}
+
+/* 功法页：左两条功法，右技能装配与可装配技能，保存在右下角。 */
+.draft-arts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--win-gap) var(--sp-4);
+}
+
+.draft-arts__manuals,
+.draft-arts__loadout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--win-gap);
+  min-width: 0;
+}
+
+.draft-arts__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.draft-arts__foot {
+  grid-column: 1 / -1;
+}
+
+.draft-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.draft-manual[data-active] {
+  border-color: var(--c-gold-60);
+}
+
+.draft-manual__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-min);
+}
+
+.draft-manual__head > :last-child {
+  margin-left: auto;
+}
+
+.draft-manual__head .ui-icon {
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+}
+
+.draft-manual__nodes {
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+
+.draft-manual__nodes li[data-locked] {
+  color: var(--c-text-dim);
+}
+
+.draft-tag {
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-radius: var(--r-md);
+  color: var(--c-gold-bright);
+}
+
+.draft-arts__slots,
+.draft-arts__pool {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--win-gap);
+}
+
+.draft-skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-height: calc(80 * var(--u));
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.draft-skill[data-empty] {
+  border-style: dashed;
+}
+
+.draft-skill .ui-icon {
+  width: var(--win-slot);
+  height: var(--win-slot);
+}
+
+.draft-skill--small {
+  min-height: calc(72 * var(--u));
+}
+
+.draft-skill[data-equipped] {
+  opacity: 0.5;
+}
+
+.draft-skill[data-locked] {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.draft-skill__empty,
+.draft-skill__name {
+  color: var(--c-text-dim);
+}

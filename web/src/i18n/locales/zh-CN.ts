@@ -49,6 +49,7 @@ export const zhCN = {
   "loc.ui.common.loading": "加载中",
   "loc.ui.common.retry": "重试",
   "loc.ui.common.close": "关闭",
+  "loc.ui.common.help": "说明",
   "loc.ui.common.confirm": "确认",
   "loc.ui.common.cancel": "取消",
   "loc.ui.common.done": "已完成",

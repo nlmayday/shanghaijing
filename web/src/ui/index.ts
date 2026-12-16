@@ -27,3 +27,4 @@ export { ArtImage } from "./ArtImage";
 export { Frame } from "./Frame";
 export { Tooltip, placeTooltip } from "./Tooltip";
 export { clampWindow, Window, WindowStack, type WindowProps } from "./Window";
+export { HelpTip, IconButton, SlotGrid, WindowToolbar, type IconButtonProps, type IconGlyph, type SlotGridProps, type WindowToolbarProps } from "./WindowParts";

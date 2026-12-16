@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { DraftRealm, DraftWarehouse } from "./spec-drafts";
 import { lookupCopy, t } from "../../i18n";
 import { createAccountStore, type AccountClient, type RosterState } from "../../state/account";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
@@ -312,6 +313,9 @@ function HudScreen(): ReactElement {
       {windowParam(window.location.hash) === "map" ? <PreviewMap /> : null}
       {windowParam(window.location.hash) === "teleport" ? <PreviewTeleport /> : null}
       {windowParam(window.location.hash) === "settings" ? <PreviewSettings /> : null}
+      {windowParam(window.location.hash) === "spec-warehouse" ? <DraftWarehouse /> : null}
+      {windowParam(window.location.hash) === "spec-realm" ? <DraftRealm tab="realm" /> : null}
+      {windowParam(window.location.hash) === "spec-arts" ? <DraftRealm tab="arts" /> : null}
     </div>
   );
 }

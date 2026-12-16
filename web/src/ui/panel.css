@@ -85,7 +85,7 @@
 .ui-panel__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--sp-2);
   padding-left: var(--sp-4);
   border-bottom: var(--border-hairline) solid var(--c-gold-faint);
@@ -103,6 +103,7 @@
 }
 
 .ui-panel__close {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -19,6 +19,8 @@ export type TabsProps = ViewState & {
   readonly children?: ReactNode;
   /** 放在标签栏右侧的附加控件（如背包的搜索框），与标签同一行。 */
   readonly barExtra?: ReactNode;
+  /** window：窗口通用规格的小页签（高 30、正文字号，不撑满整行）。 */
+  readonly variant?: "window";
 };
 
 export function Tabs(props: TabsProps): ReactElement {
@@ -33,7 +35,7 @@ export function Tabs(props: TabsProps): ReactElement {
     if (tab.id !== activeId) onChange(tab.id);
   };
   return (
-    <div className="ui-tabs" data-state={props.view}>
+    <div className="ui-tabs" data-state={props.view} data-variant={props.variant}>
       <div className="ui-tabs__list" role="tablist">
         {tabs.map((tab) => (
           <button

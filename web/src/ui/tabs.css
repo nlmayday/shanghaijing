@@ -100,3 +100,17 @@
   min-width: 0;
   margin-left: var(--sp-2);
 }
+
+/* 窗口页签（窗口通用规格 1）：小页签，高 30、正文字号、不撑满整行，贴在窗口内容区顶部。 */
+.ui-tabs[data-variant="window"] {
+  gap: var(--win-gap);
+}
+
+.ui-tabs[data-variant="window"] .ui-tab {
+  flex: 0 0 auto;
+  min-width: calc(72 * var(--u));
+  min-height: var(--win-tab-h);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
+  letter-spacing: 0;
+}

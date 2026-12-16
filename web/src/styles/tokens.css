@@ -310,6 +310,15 @@
   --touch-min: calc(44 * var(--u));
   --touch-combat: calc(56 * var(--u));
 
+  /* —— 窗口通用规格（总指挥 2026-12-15 定，web/src/ui/WINDOW_SPEC.md）：8 像素栅格 —— */
+  --win-pad: var(--sp-4);
+  --win-gap: var(--sp-2);
+  --win-tab-h: calc(30 * var(--u));
+  --win-toolbar-h: calc(32 * var(--u));
+  --win-icon-btn: calc(28 * var(--u));
+  --win-slot: var(--touch-min);
+  --win-slot-gap: var(--sp-1);
+
   /* —— 列表行高（PC 键鼠的紧凑列表：NPC 对话选项等） —— */
   --row-list: calc(32 * var(--u));
 

@@ -1,0 +1,108 @@
+/* 窗口通用规格（WINDOW_SPEC.md）的通用零件。尺寸全部取 tokens 里的 --win-*。 */
+
+/* 标题旁的“?”：小圆钮，悬停出说明。 */
+.ui-help-tip {
+  display: inline-grid;
+  place-items: center;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  padding: 0;
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-gold);
+  font: inherit;
+  font-size: calc(12 * var(--u));
+  line-height: 1;
+  cursor: help;
+}
+
+.ui-help-tip:hover,
+.ui-help-tip:focus-visible {
+  border-color: var(--c-gold-bright);
+  color: var(--c-gold-bright);
+}
+
+.ui-help-tip__text {
+  display: block;
+  max-width: calc(280 * var(--u));
+  white-space: normal;
+}
+
+/* 图标按钮：28 见方，线条图标。 */
+.ui-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--win-icon-btn);
+  height: var(--win-icon-btn);
+  padding: 0;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text-dim);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.ui-icon-btn svg {
+  width: 60%;
+  height: 60%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.ui-icon-btn:hover:not(:disabled),
+.ui-icon-btn[aria-pressed="true"] {
+  border-color: var(--c-gold-60);
+  color: var(--c-gold-bright);
+}
+
+.ui-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 一行工具条：信息 | 筛选 | 操作。 */
+.ui-win-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--win-gap);
+  min-height: var(--win-toolbar-h);
+}
+
+.ui-win-toolbar__info {
+  color: var(--c-text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ui-win-toolbar__filter {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.ui-win-toolbar__actions {
+  display: flex;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+
+/* 格子区：列宽与格子同大，宽度按列数算死；超出可见行数时只这一层滚动。 */
+.ui-slot-grid {
+  --slot-size: var(--win-slot);
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols), var(--win-slot));
+  grid-auto-rows: var(--win-slot);
+  gap: var(--win-slot-gap);
+  /* 宽度 = 列宽之和，滚动条另占一条槽，不挤掉列。 */
+  width: max-content;
+  max-height: calc(var(--grid-rows) * var(--win-slot) + (var(--grid-rows) - 1) * var(--win-slot-gap));
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-gold-60) transparent;
+}
