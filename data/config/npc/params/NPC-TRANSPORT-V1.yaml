@@ -1,0 +1,18 @@
+# 传送参数集（DEC-173，程鹤区域传送）。24§6.1：营地传送费 ceil(50×r)，r 取目的区域境界倍率；传回山海城取倍率 1。
+param_set: NPC-TRANSPORT-V1
+sources: [02_requirements/24§6.1]
+meta:
+  id: npc-transport-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.npc_transport_v1.name
+  owner_role: system_design
+  effective_at: '2026-12-16T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-DEC-173
+params:
+  base_cost: {type: _amount, value: 50}

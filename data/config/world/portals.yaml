@@ -1,0 +1,31 @@
+# 区域出口（world/portals，P2-S02；DEC-173 总指挥 2026-12-16）。三张图两两相通（03_content/10§2.1 世界连接）：
+# 青丘外围 w01 ↔ 山海城 town01、青丘外围 w01 ↔ 黑水泽 w02、黑水泽 w02 ↔ 山海城 town01。走入出口圈即切换（ISS-224 占位）。
+# gate_marker_id 是本图 GATE 标记；arrival_point_id 是目的地图的出生点，落在对端出口圈外（ISS-273⑤）。
+# blocked_states：24§6.2 的禁止状态里目前只有 IN_COMBAT 有系统注册（world/scene ExitBlocks），其余状态随各自系统加入，先只写它。
+table: portals
+sources: [02_requirements/09, 03_content/10§2.1, 02_requirements/24§6.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-16T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-DEC-173
+rows:
+# 青丘外围 → 山海城：落东南门内 10 米（安全区内）。
+- {id: portal_qh_city, display_name_key: loc.world.portal.qh_city, portal_id: portal_qh_city, map_id: w01, gate_marker_id: gate_qh_city, destination_map_id: town01, arrival_point_id: town_arr_qh, blocked_states: [IN_COMBAT]}
+# 青丘外围 → 黑水泽：落西侧水道口外（野外）。
+- {id: portal_qh_bs, display_name_key: loc.world.portal.qh_bs, portal_id: portal_qh_bs, map_id: w01, gate_marker_id: gate_qh_bs, destination_map_id: w02, arrival_point_id: bs_arr_qh, blocked_states: [IN_COMBAT]}
+# 黑水泽 → 青丘外围：设计写“在对端出口落地”（gate_qh_bs (202,54)），w01 那里没有出生点、加点要改 w01 地图哈希；
+# 占位落青丘驿出生点 spawn_qh（见报告）。
+- {id: portal_bs_qh, display_name_key: loc.world.portal.bs_qh, portal_id: portal_bs_qh, map_id: w02, gate_marker_id: gate_bs_qh, destination_map_id: w01, arrival_point_id: spawn_qh, blocked_states: [IN_COMBAT]}
+# 黑水泽 → 山海城：落东门内 10 米（安全区内）。
+- {id: portal_bs_city, display_name_key: loc.world.portal.bs_city, portal_id: portal_bs_city, map_id: w02, gate_marker_id: gate_bs_city, destination_map_id: town01, arrival_point_id: town_arr_bs, blocked_states: [IN_COMBAT]}
+# 山海城 → 青丘外围：同 portal_bs_qh，w01 西北驿路口 gate_qh_city (14,38) 旁没有专用落点，占位落青丘驿出生点 spawn_qh（离出口圈 11 米）。
+- {id: portal_sh_qh, display_name_key: loc.world.portal.sh_qh, portal_id: portal_sh_qh, map_id: town01, gate_marker_id: gate_sh_qh, destination_map_id: w01, arrival_point_id: spawn_qh, blocked_states: [IN_COMBAT]}
+# 山海城 → 黑水泽：落泽畔寨西北驿路口内（安全区内）。
+- {id: portal_sh_bs, display_name_key: loc.world.portal.sh_bs, portal_id: portal_sh_bs, map_id: town01, gate_marker_id: gate_sh_bs, destination_map_id: w02, arrival_point_id: bs_arr_city, blocked_states: [IN_COMBAT]}

@@ -1,0 +1,30 @@
+# 传送路线（npc/transport，24§6、24§11 transport_route；DEC-173 总指挥 2026-12-16：程鹤 npc_qh_05 区域传送）。
+# 费用 ceil(base_cost×r)（24§6.1，base_cost 在 params/NPC-TRANSPORT-V1）：传回山海城 FIXED_ONE（倍率 1），去营地取目的区域境界
+# （黑水泽筑基 → 71，青丘炼气 → 50）。currency 灵石；risk 取目的地图场景风险（ISS-280②：营地所在图 field，山海城 safe）。
+# blocked_states：24§6.2 禁止状态全表；fee_waived_for：24§6.1 不收费但记来源的四种情形。
+# spawn_id 是目的地图出生点：山海城驿站传送台 town_pad、泽畔寨出生点 spawn_bs、青丘驿出生点 spawn_qh。
+# 去黑水泽要先徒步激活泽畔寨界碑 lm_bs_waystone（24§6.1）；去青丘外围的路线 discovery_required 写 false：
+# w01 还没有界碑标记（加标记要改 w01 地图哈希），占位，见报告。open 开关全部缺省（开放）。
+table: transport
+sources: [02_requirements/24§6, 02_requirements/24§11]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-16T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-DEC-173
+rows:
+# 青丘驿（程鹤）出发
+- {id: route_qh_city, display_name_key: loc.npc.route.qh_city, origin: w01, destination: town01, discovery_required: false, cost: "param:NPC-TRANSPORT-V1/base_cost", r_source: FIXED_ONE, currency_id: spirit_stone, risk_id: safe, blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC, TRADE_TXN, MAP_CLOSING], fee_waived_for: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY], spawn_id: town_pad}
+- {id: route_qh_bs, display_name_key: loc.npc.route.qh_bs, origin: w01, destination: w02, discovery_required: true, requires_landmark_id: lm_bs_waystone, cost: "param:NPC-TRANSPORT-V1/base_cost", r_source: DESTINATION_REGION, currency_id: spirit_stone, risk_id: field, blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC, TRADE_TXN, MAP_CLOSING], fee_waived_for: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY], spawn_id: spawn_bs}
+# 泽畔寨（NPC-BS-02 驿使）出发
+- {id: route_bs_city, display_name_key: loc.npc.route.bs_city, origin: w02, destination: town01, discovery_required: false, cost: "param:NPC-TRANSPORT-V1/base_cost", r_source: FIXED_ONE, currency_id: spirit_stone, risk_id: safe, blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC, TRADE_TXN, MAP_CLOSING], fee_waived_for: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY], spawn_id: town_pad}
+- {id: route_bs_qh, display_name_key: loc.npc.route.bs_qh, origin: w02, destination: w01, discovery_required: false, cost: "param:NPC-TRANSPORT-V1/base_cost", r_source: DESTINATION_REGION, currency_id: spirit_stone, risk_id: field, blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC, TRADE_TXN, MAP_CLOSING], fee_waived_for: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY], spawn_id: spawn_qh}
+# 山海城驿站（NPC-SH-11 驿丞）出发
+- {id: route_city_qh, display_name_key: loc.npc.route.city_qh, origin: town01, destination: w01, discovery_required: false, cost: "param:NPC-TRANSPORT-V1/base_cost", r_source: DESTINATION_REGION, currency_id: spirit_stone, risk_id: field, blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC, TRADE_TXN, MAP_CLOSING], fee_waived_for: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY], spawn_id: spawn_qh}
+- {id: route_city_bs, display_name_key: loc.npc.route.city_bs, origin: town01, destination: w02, discovery_required: true, requires_landmark_id: lm_bs_waystone, cost: "param:NPC-TRANSPORT-V1/base_cost", r_source: DESTINATION_REGION, currency_id: spirit_stone, risk_id: field, blocked_states: [IN_COMBAT, GRAY_NAME, RED_NAME, IN_CAVE, EXTRACTING, CARRYING_PENDING_LOOT, IN_MATCH, ESCORTING_KEY_NPC, TRADE_TXN, MAP_CLOSING], fee_waived_for: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY], spawn_id: spawn_bs}

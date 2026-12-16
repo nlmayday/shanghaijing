@@ -42,9 +42,9 @@ func qhNPCs() []qhNPC {
 		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false}}, "24§4 NPC-QH-02", [2]float64{31, 34}, 270},
 		// 布局 v2：门前 6×6 米空地不压出生圈与复活圈（03_content/10§6），挪 ≤5 米。
 		{"npc_qh_03", [2]float64{39.2, 29}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03", [2]float64{39, 27}, 180},
-		// 区域传送暂不上：TRANSPORT 服务必须带非空 route_ids（ISS-280⑤），正式路线的目的地图
-		// （山海城、黑水泽）随 P2-A14 进地图数据后再加回 svc_qh_05_transport（D.md P2-D06 待补项）。
-		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}}, "24§4 NPC-QH-05", [2]float64{22, 40}, 315},
+		// DEC-173：山海城、黑水泽进地图数据后加回区域传送 svc_qh_05_transport（route_qh_city、route_qh_bs）。
+		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}, {"svc_qh_05_transport", "TRANSPORT", true}},
+			"24§4 NPC-QH-05", [2]float64{22, 40}, 315},
 		{"npc_qh_06", [2]float64{22, 19.5}, []qhService{
 			{"svc_qh_06_warehouse", "WAREHOUSE", true}, {"svc_qh_06_market", "MARKET", false}, {"svc_qh_06_buyback", "BUYBACK", true}}, "24§4 NPC-QH-06", [2]float64{26, 21}, 0},
 		{"npc_qh_07", [2]float64{37, 20}, []qhService{{"svc_qh_07_forge", "FORGE", false}, {"svc_qh_07_shop", "SHOP", true}}, "24§4 NPC-QH-07", [2]float64{37, 20}, 180},
@@ -59,8 +59,15 @@ func qhNPCs() []qhNPC {
 func TestP2D06QingqiuNPCsExist(t *testing.T) {
 	rows := byKey(t, table(t, "npc/npcs"), "id")
 	wants := qhNPCs()
-	if len(rows) != len(wants) {
-		t.Errorf("%d NPCs, want %d", len(rows), len(wants))
+	// Since DEC-173 other maps (w02, town01) have NPCs too: count 青丘驿's.
+	onW01 := 0
+	for _, r := range rows {
+		if str(r["map_id"]) == "w01" {
+			onW01++
+		}
+	}
+	if onW01 != len(wants) {
+		t.Errorf("%d NPCs on w01, want %d", onW01, len(wants))
 	}
 	for _, w := range wants {
 		r, ok := rows[w.id]
@@ -141,8 +148,17 @@ func TestP2D06QingqiuServices(t *testing.T) {
 			}
 		}
 	}
-	if len(services) != total {
-		t.Errorf("%d services, want %d (every service belongs to one of the six NPCs)", len(services), total)
+	// Since DEC-173 the w02 and town01 NPCs have services too: every service
+	// a 青丘驿 NPC offers is one of the expected ones.
+	npcs := byKey(t, table(t, "npc/npcs"), "id")
+	offered := 0
+	for _, r := range npcs {
+		if str(r["map_id"]) == "w01" {
+			offered += len(strs(r["service_ids"]))
+		}
+	}
+	if offered != total {
+		t.Errorf("青丘驿 NPCs offer %d services, want %d", offered, total)
 	}
 }
 

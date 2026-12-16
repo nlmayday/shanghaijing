@@ -1,0 +1,191 @@
+# TOWN-01 山海城白盒地图（DEC-173 先做看得见的：地图）。坐标与几何只在本文件；配置只引用点位 ID（DEC-2026-107）。格式见 data/maps/README.md。
+# 取值出处：03_content/10§3.6 白盒坐标表、§2.1 世界连接；功能点、街面、城门与自然件的美术 ID 取 art/map_landmarks/BATCH.md
+# DEC-173 第 5、6、7、10、17 组，铺地取 art/map_ground/BATCH.md 山海城铺地图集。形状（总指挥）：城镇街道用直线、直角。
+# 全图是安全区，禁止战斗、不刷怪（§3.6）。功能点录为 LANDMARK、半径 1.5 米（画图锚点，不是建筑占地圆：服务 NPC 按设计站在功能点 3–4 米内）。
+# 摆件（deco_*）用 LANDMARK 标记带 art_id、enabled: false：客户端按 art_id 画（不管 enabled），不参加占地检查。
+map_id: town01
+format_version: 1
+navmesh_version: 1
+sources: [03_content/10§3.6, 03_content/10§2.1, 02_requirements/24§4]
+size_m: {x_m: 160, y_m: 160}
+camera_zoom: 1
+# 地表材质层（DEC-2026-149）：只供客户端铺贴，服务端判定不读。客户端按地图选山海城铺地图集（ENV_TOWN01_CITY_ATLAS_V001）：
+# dirt 当路肩、stone 当街面/广场/坊院。
+ground:
+  default: dirt
+  areas:
+    # 中央广场 PLAZA(80,80,16)：无碰撞、无常驻 NPC；白盒用外接八边形铺石。
+    - {material: stone, polygon: [[95.3, 86.4], [86.4, 95.3], [73.6, 95.3], [64.7, 86.4], [64.7, 73.6], [73.6, 64.7], [86.4, 64.7], [95.3, 73.6]]}
+    # 太虚书院前坊院
+    - {material: stone, polygon: [[50, 112], [66, 112], [66, 126], [50, 126]]}
+    # 九宗议事厅前坊院
+    - {material: stone, polygon: [[94, 112], [110, 112], [110, 126], [94, 126]]}
+    # 观星台北台前坊院
+    - {material: stone, polygon: [[74, 130], [88, 130], [88, 142], [74, 142]]}
+    # 山海碑前坊院
+    - {material: stone, polygon: [[74, 98], [88, 98], [88, 110], [74, 110]]}
+    # 市场前坊院
+    - {material: stone, polygon: [[100, 90], [114, 90], [114, 100], [100, 100]]}
+    # 仓库前坊院
+    - {material: stone, polygon: [[100, 60], [112, 60], [112, 72], [100, 72]]}
+    # 城内工坊前坊院
+    - {material: stone, polygon: [[48, 60], [62, 60], [62, 72], [48, 72]]}
+    # 驿站传送台前坊院
+    - {material: stone, polygon: [[74, 40], [88, 40], [88, 52], [74, 52]]}
+    # 归命阵前坊院
+    - {material: stone, polygon: [[74, 55], [88, 55], [88, 66], [74, 66]]}
+    # 宗门登记前坊院
+    - {material: stone, polygon: [[50, 86], [62, 86], [62, 98], [50, 98]]}
+    # 天阙入口前坊院
+    - {material: stone, polygon: [[122, 124], [136, 124], [136, 136], [122, 136]]}
+  paths:
+    # 西南街
+    - {material: stone, width_m: 6, points: [[10, 20], [44, 50], [80, 80]]}
+    # 东南街
+    - {material: stone, width_m: 6, points: [[150, 20], [116, 50], [80, 80]]}
+    # 东街
+    - {material: stone, width_m: 6, points: [[154, 84], [80, 80]]}
+    # 北街
+    - {material: stone, width_m: 6, points: [[80, 154], [80, 80]]}
+    # 环街
+    - {material: stone, width_m: 5, points: [[80, 40], [120, 80], [80, 120], [40, 80], [80, 40]]}
+    # 天阙支路
+    - {material: stone, width_m: 4, points: [[120, 80], [130, 130]]}
+# 阻挡（L1）：白盒表六块坊院、书院区与观星台基座，照原折线（城镇用直线）。
+blockers:
+  # 南侧坊院（西）
+  - {id: blk_sh_1, polygon: [[40, 6], [72, 6], [72, 26], [52, 30]]}
+  # 南侧坊院（东）
+  - {id: blk_sh_2, polygon: [[88, 6], [120, 6], [108, 30], [88, 26]]}
+  # 西城坊
+  - {id: blk_sh_3, polygon: [[6, 40], [24, 58], [24, 110], [6, 110]]}
+  # 东城坊
+  - {id: blk_sh_4, polygon: [[136, 100], [154, 100], [154, 150], [146, 150]]}
+  # 西北书院区
+  - {id: blk_sh_5, polygon: [[6, 124], [50, 132], [66, 152], [6, 154]]}
+  # 观星台基座
+  - {id: blk_sh_6, polygon: [[96, 140], [112, 128], [118, 154], [96, 154]]}
+safe_zones:
+  # SAFE-SH：全图（§3.6，投射物、召唤物和持续区域进入即失效）。
+  - {id: safe_sh, polygon: [[0, 0], [160, 0], [160, 160], [0, 160]], projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
+    enter_exit_notice_key: loc.world.safe_zone.sh_city}
+spawn_points:
+  # 驿站传送台落点（传送到山海城的 npc/transport.spawn_id）：传送台 (80,44) 北面 4.5 米，面朝北（进城）。坐标是占位。
+  - {id: town_pad, x_m: 80, y_m: 48.5, radius_m: 2, rotation_deg: 90}
+  # 区域出口落点（§2.1“落点在安全区内”）：落在城门圈外、沿街进城 10 米，面朝城内。坐标是占位。
+  - {id: town_arr_qh, x_m: 142.5, y_m: 26.5, radius_m: 2, rotation_deg: 135}
+  - {id: town_arr_bs, x_m: 144, y_m: 83.5, radius_m: 2, rotation_deg: 180}
+respawn_points:
+  # 归命阵 (80,62)（§3.6）：山海城不是野外死亡复活点（09§7、12§10），城里禁止战斗；只为城内意外死亡兜底，占位。
+  # 落在归命阵南面 5 米（归命地印是功能点标记，复活圈不压它）。
+  - {id: respawn_sh, name_key: loc.world.respawn.respawn_sh, x_m: 80, y_m: 57, radius_m: 2, rotation_deg: 90}
+# 不刷怪（§3.6）。
+spawn_circles: []
+# 街道（§3.6）：直线折线，录为 PATH（不是野外主环路，不跑阻挡距离规则）。
+routes:
+  - {id: st_sh_southwest, route_type: PATH, points: [[10, 20], [44, 50], [80, 80]]}
+  - {id: st_sh_southeast, route_type: PATH, points: [[150, 20], [116, 50], [80, 80]]}
+  - {id: st_sh_east, route_type: PATH, points: [[154, 84], [80, 80]]}
+  - {id: st_sh_north, route_type: PATH, points: [[80, 154], [80, 80]]}
+  - {id: st_sh_ring, route_type: PATH, points: [[80, 40], [120, 80], [80, 120], [40, 80], [80, 40]]}
+  - {id: st_sh_tianque, route_type: PATH, points: [[120, 80], [130, 130]]}
+markers:
+  # 城门（§2.1）：东南门通青丘外围、东门通黑水泽（world/portals）；西南门通赤炎山，W03 未建，只录位置。
+  - {id: gate_sh_qh, marker_type: GATE, x_m: 150, y_m: 20, radius_m: 5}
+  - {id: gate_sh_bs, marker_type: GATE, x_m: 154, y_m: 84, radius_m: 5}
+  - {id: gate_sh_cy, marker_type: GATE, x_m: 10, y_m: 20, radius_m: 5, enabled: false}
+  # 功能点（§3.6）与昆仑主门（封闭，只作地标）：LANDMARK，art_id 取 BATCH.md 世界锚点同坐标的图。
+  # 山海碑主碑
+  - {id: lm_sh_shanhaibei, marker_type: LANDMARK, x_m: 80, y_m: 104, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_HISTORYSTELE_LANDMARK_V001}
+  # 太虚书院
+  - {id: lm_sh_academy, marker_type: LANDMARK, x_m: 58, y_m: 118, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_ACADEMY_LANDMARK_V001}
+  # 九宗议事厅
+  - {id: lm_sh_council, marker_type: LANDMARK, x_m: 102, y_m: 118, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_COUNCIL_LANDMARK_V001}
+  # 观星台北台
+  - {id: lm_sh_observatory, marker_type: LANDMARK, x_m: 80, y_m: 136, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_OBSERVATORY_LANDMARK_V001}
+  # 玩家宗门登记
+  - {id: lm_sh_guild, marker_type: LANDMARK, x_m: 56, y_m: 92, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_GUILDREGISTER_LANDMARK_V001}
+  # 市场
+  - {id: lm_sh_market, marker_type: LANDMARK, x_m: 106, y_m: 94, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_MARKETENTRY_LANDMARK_V001}
+  # 仓库
+  - {id: lm_sh_warehouse, marker_type: LANDMARK, x_m: 106, y_m: 66, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_WAREHOUSE_LANDMARK_V001}
+  # 城内工坊
+  - {id: lm_sh_forge, marker_type: LANDMARK, x_m: 54, y_m: 66, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_FORGE_LANDMARK_V001}
+  # 驿站传送台
+  - {id: lm_sh_transport, marker_type: LANDMARK, x_m: 80, y_m: 44, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_TRANSPORT_LANDMARK_V001}
+  # 昆仑天阙赛事入口
+  - {id: lm_sh_tianque, marker_type: LANDMARK, x_m: 130, y_m: 130, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_TIANQUEENTRY_LANDMARK_V001}
+  # 归命阵
+  - {id: lm_sh_guiming, marker_type: LANDMARK, x_m: 80, y_m: 62, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_REVIVALSEAL_LANDMARK_V001}
+  # 昆仑主门（封闭）
+  - {id: lm_sh_kunlun_gate, marker_type: LANDMARK, x_m: 80, y_m: 154, radius_m: 1.5, enabled: true, art_id: ENV_GATESHKUNLUN_DEFAULT_LANDMARK_V001}
+  # 服务 NPC 站位（§3.6，24§4 NPC-SH-01…12）：坐标取白盒表，半径 1 米是占位；均在功能点 4 米内、不进广场与阻挡、彼此 ≥4 米。
+  # facing_deg：0 朝东、逆时针增加，八方向，面朝玩家走来的街（逐个见下）。
+  # 山海碑执事
+  - {id: npc_sh_01_stand, marker_type: NPC, x_m: 83, y_m: 104, radius_m: 1, enabled: true, facing_deg: 270}
+  # 归命阵守
+  - {id: npc_sh_02_stand, marker_type: NPC, x_m: 83, y_m: 62, radius_m: 1, enabled: true, facing_deg: 270}
+  # 太虚书院讲习
+  - {id: npc_sh_03_stand, marker_type: NPC, x_m: 61, y_m: 118, radius_m: 1, enabled: true, facing_deg: 315}
+  # 九宗议事执事
+  - {id: npc_sh_04_stand, marker_type: NPC, x_m: 99, y_m: 118, radius_m: 1, enabled: true, facing_deg: 225}
+  # 观星台值守
+  - {id: npc_sh_05_stand, marker_type: NPC, x_m: 83, y_m: 136, radius_m: 1, enabled: true, facing_deg: 270}
+  # 宗门登记吏
+  - {id: npc_sh_06_stand, marker_type: NPC, x_m: 59, y_m: 92, radius_m: 1, enabled: true, facing_deg: 0}
+  # 山海市令
+  - {id: npc_sh_07_stand, marker_type: NPC, x_m: 106, y_m: 91, radius_m: 1, enabled: true, facing_deg: 270}
+  # 城中药铺
+  - {id: npc_sh_08_stand, marker_type: NPC, x_m: 110, y_m: 94, radius_m: 1, enabled: true, facing_deg: 270}
+  # 城仓管事
+  - {id: npc_sh_09_stand, marker_type: NPC, x_m: 106, y_m: 63, radius_m: 1, enabled: true, facing_deg: 225}
+  # 城坊炼器师
+  - {id: npc_sh_10_stand, marker_type: NPC, x_m: 57, y_m: 66, radius_m: 1, enabled: true, facing_deg: 315}
+  # 山海驿丞
+  - {id: npc_sh_11_stand, marker_type: NPC, x_m: 83, y_m: 44, radius_m: 1, enabled: true, facing_deg: 180}
+  # 天阙司仪
+  - {id: npc_sh_12_stand, marker_type: NPC, x_m: 127, y_m: 130, radius_m: 1, enabled: true, facing_deg: 225}
+  # 摆件（DEC-173 美术第 5、6、17 组）：城门、坊院屋舍、街灯、摊位、树木盆栽、巷口门。世界坐标由本文件定，只影响画面；
+  # 屋舍放在坊院阻挡多边形里，广场 16 米内与街心不放。城墙件（WALL_*）待城墙轮廓定了再摆（见报告）。
+  - {id: deco_sh_gate_qh, marker_type: LANDMARK, x_m: 150, y_m: 20, radius_m: 1, enabled: false, art_id: ENV_GATESHQH_DEFAULT_LANDMARK_V001}
+  - {id: deco_sh_gate_bs, marker_type: LANDMARK, x_m: 154, y_m: 84, radius_m: 1, enabled: false, art_id: ENV_GATESHBS_DEFAULT_LANDMARK_V001}
+  - {id: deco_sh_gate_cy, marker_type: LANDMARK, x_m: 10, y_m: 20, radius_m: 1, enabled: false, art_id: ENV_GATESHCY_DEFAULT_LANDMARK_V001}
+  - {id: deco_sh_house_1, marker_type: LANDMARK, x_m: 50, y_m: 15, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_2, marker_type: LANDMARK, x_m: 63, y_m: 15, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_house_3, marker_type: LANDMARK, x_m: 97, y_m: 15, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_4, marker_type: LANDMARK, x_m: 109, y_m: 13, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_house_5, marker_type: LANDMARK, x_m: 14, y_m: 54, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_house_6, marker_type: LANDMARK, x_m: 15, y_m: 70, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_7, marker_type: LANDMARK, x_m: 15, y_m: 86, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_8, marker_type: LANDMARK, x_m: 14, y_m: 101, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_house_9, marker_type: LANDMARK, x_m: 145, y_m: 108, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_house_10, marker_type: LANDMARK, x_m: 148, y_m: 122, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_11, marker_type: LANDMARK, x_m: 150, y_m: 138, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_house_12, marker_type: LANDMARK, x_m: 18, y_m: 142, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_13, marker_type: LANDMARK, x_m: 34, y_m: 144, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001}
+  - {id: deco_sh_house_14, marker_type: LANDMARK, x_m: 48, y_m: 145, radius_m: 1, enabled: false, art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001}
+  - {id: deco_sh_lantern_1, marker_type: LANDMARK, x_m: 92.7, y_m: 92.7, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_2, marker_type: LANDMARK, x_m: 67.3, y_m: 92.7, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_3, marker_type: LANDMARK, x_m: 67.3, y_m: 67.3, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_4, marker_type: LANDMARK, x_m: 92.7, y_m: 67.3, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_5, marker_type: LANDMARK, x_m: 120, y_m: 85.5, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_6, marker_type: LANDMARK, x_m: 138, y_m: 86.5, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_7, marker_type: LANDMARK, x_m: 76, y_m: 128, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_8, marker_type: LANDMARK, x_m: 84, y_m: 146, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_9, marker_type: LANDMARK, x_m: 126, y_m: 30, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_lantern_10, marker_type: LANDMARK, x_m: 34, y_m: 34, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STREETLANTERN_LANDMARK_V001}
+  - {id: deco_sh_stall_1, marker_type: LANDMARK, x_m: 113.5, y_m: 87.5, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STALLCLOTH_LANDMARK_V001}
+  - {id: deco_sh_stall_2, marker_type: LANDMARK, x_m: 119, y_m: 88, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STALLPLAIN_LANDMARK_V001}
+  - {id: deco_sh_stall_3, marker_type: LANDMARK, x_m: 99.5, y_m: 88, radius_m: 1, enabled: false, art_id: ENV_TOWN01_STALLCLOTH_LANDMARK_V001}
+  - {id: deco_sh_tree_1, marker_type: LANDMARK, x_m: 34, y_m: 120, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_SHADETREE_LANDMARK_V001}
+  - {id: deco_sh_tree_2, marker_type: LANDMARK, x_m: 128, y_m: 110, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_SHADETREE_LANDMARK_V001}
+  - {id: deco_sh_tree_3, marker_type: LANDMARK, x_m: 126, y_m: 58, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_SHADETREE_LANDMARK_V001}
+  - {id: deco_sh_tree_4, marker_type: LANDMARK, x_m: 34, y_m: 64, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_SHADETREE_LANDMARK_V001}
+  - {id: deco_sh_tree_5, marker_type: LANDMARK, x_m: 50, y_m: 112, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_COURTYARDPINE_LANDMARK_V001}
+  - {id: deco_sh_tree_6, marker_type: LANDMARK, x_m: 110, y_m: 112, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_COURTYARDPINE_LANDMARK_V001}
+  - {id: deco_sh_tree_7, marker_type: LANDMARK, x_m: 96, y_m: 58, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001}
+  - {id: deco_sh_tree_8, marker_type: LANDMARK, x_m: 64, y_m: 58, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001}
+  - {id: deco_sh_tree_9, marker_type: LANDMARK, x_m: 64, y_m: 102, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001}
+  - {id: deco_sh_tree_10, marker_type: LANDMARK, x_m: 96, y_m: 102, radius_m: 1, enabled: false, art_id: ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001}
+  - {id: deco_sh_alley_1, marker_type: LANDMARK, x_m: 30, y_m: 34, radius_m: 1, enabled: false, art_id: ENV_TOWN01_ALLEYPORTAL_LANDMARK_V001}
+  - {id: deco_sh_alley_2, marker_type: LANDMARK, x_m: 130, y_m: 34, radius_m: 1, enabled: false, art_id: ENV_TOWN01_ALLEYPORTAL_LANDMARK_V001}

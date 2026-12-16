@@ -28,8 +28,51 @@ rows:
   spawn_refs: [qingqiu_a_normal, qingqiu_b_normal, qingqiu_c_normal]
   respawn_refs: [respawn_qh]
   extraction_refs: []
-  portal_refs: []
+  # DEC-173：区域出口 gate_qh_city → 山海城、gate_qh_bs → 黑水泽（world/portals）。只改配置，w01 地图源不动（两个 GATE 标记仍是 enabled: false，
+  # 服务端绑定出口不看 enabled；客户端是否画门见报告）。
+  portal_refs: [portal_qh_city, portal_qh_bs]
   npc_refs: []
   event_refs: []
   navmesh_version: 2
   art_bundle_id: ENV_QINGQIU_OUTER_ATLAS_V001
+# DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒（03_content/10§3.2、§3.6）。capacity、art_bundle_id 同 w01 无原文取值，占位（ISS-142）。
+# w02：营地泽畔寨，回城与归营符落界碑 lm_bs_waystone（安全区内，占位）。撤离点、洞天入口本阶段不启用；怪物 m201–m203 未进阶段范围，spawn_refs 留空。
+- id: w02
+  display_name_key: loc.world.map.w02
+  map_id: w02
+  region_id: heishui
+  scene_type: FIELD
+  bounds_m: {min_x: 0, min_y: 0, max_x: 220, max_y: 220}
+  capacity: 150
+  pk_rule_id: field
+  death_rule_id: death_v1
+  spawn_refs: []
+  respawn_refs: [respawn_bs]
+  extraction_refs: []
+  portal_refs: [portal_bs_qh, portal_bs_city]
+  npc_refs: []
+  event_refs: []
+  navmesh_version: 1
+  camp_point_id: lm_bs_waystone
+  recall_mode: CAMP
+  art_bundle_id: ENV_W02_MARSH_ATLAS_V001
+# town01：全图安全区（§3.6），pk_rule safe；回城方式 IN_CITY（已在城中）。capacity 300 占位。
+# respawn_sh 只为城内意外死亡兜底（山海城不是野外死亡复活点，09§7、12§10），占位。
+- id: town01
+  display_name_key: loc.world.map.town01
+  map_id: town01
+  region_id: hub
+  scene_type: SAFE
+  bounds_m: {min_x: 0, min_y: 0, max_x: 160, max_y: 160}
+  capacity: 300
+  pk_rule_id: safe
+  death_rule_id: death_v1
+  spawn_refs: []
+  respawn_refs: [respawn_sh]
+  extraction_refs: []
+  portal_refs: [portal_sh_qh, portal_sh_bs]
+  npc_refs: []
+  event_refs: []
+  navmesh_version: 1
+  recall_mode: IN_CITY
+  art_bundle_id: ENV_TOWN01_CITY_ATLAS_V001

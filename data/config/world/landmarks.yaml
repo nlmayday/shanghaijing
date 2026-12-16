@@ -1,0 +1,19 @@
+# 地标与界碑（world/landmarks，P2-S02；DEC-173 总指挥 2026-12-16）。
+# 本次只录黑水泽泽畔寨界碑：24§6.1“第一次徒步到达并激活界碑后才开放传送”，程鹤与山海城驿丞去黑水泽的路线要求它（npc/transport.requires_landmark_id）。
+# 青丘驿没有界碑标记（加标记要改 w01 地图哈希），去青丘的路线先不要求发现（占位，见报告）。
+# discover_radius_m 8：03_content/10§6 地标发现半径；map_reveal AREA 是草案码（占位，ISS-223）；lore、奖励没有设计，写 null。
+table: landmarks
+sources: [06_data/04§8.2, 02_requirements/24§6.1, 03_content/10§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-16T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-DEC-173
+rows:
+- {id: lm_bs_waystone, display_name_key: loc.world.landmark.bs_waystone, landmark_id: lm_bs_waystone, map_id: w02, marker_id: lm_bs_waystone, is_waystone: true, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null}
