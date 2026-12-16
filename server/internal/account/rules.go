@@ -23,6 +23,7 @@ type CharacterRules struct {
 	SlotCount   int             // account/slots default_slots_count (15§3.1)
 	Classes     map[string]bool // class id → creatable this phase
 	InitialNode int             // lowest realm node: every P1 character's node (DEC-2026-108)
+	SpawnMap    string          // NEW-CHARACTER-SPAWN-V1 map: the card map of a character never in the world
 }
 
 // OpenClasses lists the classes creatable this phase, sorted.
@@ -113,6 +114,8 @@ func BindCharacterRules(src bind.Source, sensitive []string) (CharacterRules, er
 		open, _ := row["creatable_this_phase"].(bool)
 		r.Classes[id] = open
 	}
+	r.SpawnMap, e = spawnMap(src)
+	collect(e)
 	r.InitialNode = 0
 	for _, row := range src.ActiveRows(RealmNodesTable) {
 		n, e := intField(row, "node_id")
@@ -132,8 +135,33 @@ func (c CharacterRules) Validate() error {
 	if err := c.Names.Validate(); err != nil {
 		return err
 	}
-	if c.SlotCount < 1 || len(c.Classes) == 0 || c.InitialNode < 1 {
-		return fmt.Errorf("account: bad character rules (slots %d, classes %d, initial node %d)", c.SlotCount, len(c.Classes), c.InitialNode)
+	if c.SlotCount < 1 || len(c.Classes) == 0 || c.InitialNode < 1 || c.SpawnMap == "" {
+		return fmt.Errorf("account: bad character rules (slots %d, classes %d, initial node %d, spawn map %q)", c.SlotCount, len(c.Classes), c.InitialNode, c.SpawnMap)
 	}
 	return nil
+}
+
+// NewCharacterSpawnSet is the parameter set naming the map and spawn point
+// of a character's first entry (ISS-154); the world reads the same set.
+const NewCharacterSpawnSet = "NEW-CHARACTER-SPAWN-V1"
+
+func spawnMap(src bind.Source) (string, error) {
+	ps, ok := src.ParamSet(NewCharacterSpawnSet)
+	if !ok {
+		return "", fmt.Errorf("account: param set %s missing", NewCharacterSpawnSet)
+	}
+	m, _ := ps.Params["new_character_spawn.map_id"].Value.(string)
+	if m == "" {
+		return "", fmt.Errorf("account: %s new_character_spawn.map_id is empty", NewCharacterSpawnSet)
+	}
+	return m, nil
+}
+
+// cardMap is the map shown on a character card: the saved map, or the
+// spawn map while the character has never entered the world.
+func (c CharacterRules) cardMap(ch Character) Character {
+	if ch.LastMapID == "" {
+		ch.LastMapID = c.SpawnMap
+	}
+	return ch
 }

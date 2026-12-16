@@ -47,6 +47,7 @@ var charRules = account.CharacterRules{
 	SlotCount:   4,
 	Classes:     map[string]bool{"qmj": true, "zyw": false, "bcd": false, "wly": false},
 	InitialNode: 1,
+	SpawnMap:    "w01",
 }
 
 type stack struct {

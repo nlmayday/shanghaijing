@@ -69,6 +69,52 @@ func TestListCharactersRealNode(t *testing.T) {
 	}
 }
 
+// A character that never entered the world has no world-state row; its
+// card shows the new-character spawn map (account.proto last_map_id: 新角色为
+// 出生地图), not an empty string. A character with a saved map keeps it.
+func TestListCharactersNeverEnteredShowsSpawnMap(t *testing.T) {
+	h := newHarness(t)
+	fresh, err := create(h, alicePrincipal, "青云", "qmj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved, err := create(h, alicePrincipal, "白鹤", "qmj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := h.chars.chars[moved.ID]
+	c.LastMapID = "w02"
+	h.chars.chars[moved.ID] = c
+	r, err := h.svc.ListCharacters(context.Background(), alicePrincipal)
+	if err != nil || len(r.Characters) != 2 {
+		t.Fatalf("roster %+v %v", r, err)
+	}
+	for _, v := range r.Characters {
+		want := map[int64]string{fresh.ID: "w01", moved.ID: "w02"}[v.ID]
+		if v.LastMapID != want {
+			t.Errorf("character %d last map %q, want %q", v.ID, v.LastMapID, want)
+		}
+	}
+}
+
+// The create response's card also shows the spawn map, first call and
+// idempotent replay alike.
+func TestCreateCharacterShowsSpawnMap(t *testing.T) {
+	h := newHarness(t)
+	in := CreateCharacterInput{RequestID: "req-spawn-map", Name: "青云", ClassID: "qmj", PresetID: "default"}
+	first, err := h.svc.CreateCharacter(context.Background(), alicePrincipal, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := h.svc.CreateCharacter(context.Background(), alicePrincipal, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.LastMapID != "w01" || again.LastMapID != "w01" {
+		t.Errorf("last map first %q replay %q, want w01", first.LastMapID, again.LastMapID)
+	}
+}
+
 // Selecting: own character gets a ticket; someone else's is not found.
 func TestSelectCharacter(t *testing.T) {
 	h := newHarness(t)

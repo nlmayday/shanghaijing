@@ -65,7 +65,7 @@ func newDevStack(t *testing.T) *devStack {
 		Policy:   account.CredentialPolicy{NameMinChars: 4, NameMaxChars: 20, PasswordMinChars: 8, PasswordMaxChars: 64},
 		RealName: rn, Session: account.SessionParams{SessionTTLMs: 604800000, TicketTTLMs: 60000, TakeoverTTLMs: 120000},
 		Characters: account.CharacterRules{Names: account.NameRules{MinChars: 2, MaxChars: 8, Normalization: "NFKC",
-			AllowedScripts: []string{"HAN"}}, SlotCount: 4, Classes: map[string]bool{"qmj": true}, InitialNode: 1},
+			AllowedScripts: []string{"HAN"}}, SlotCount: 4, Classes: map[string]bool{"qmj": true}, InitialNode: 1, SpawnMap: "w01"},
 		HashConcurrency: 8, HashWait: 10 * time.Second,
 	}, account.Deps{Accounts: ds.db, Characters: ds.db, Limiter: ds.rs, Sessions: ds.rs, Leases: ds.rs,
 		Connections: ender, IDs: ids, Clock: clk, Log: logger})

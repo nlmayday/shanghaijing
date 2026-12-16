@@ -1,5 +1,5 @@
 # 新角色出生地图与出生点（ISS-154 裁决）：青丘外围 w01 的玩家出生点。只写引用，坐标在 data/maps/w01/map.yaml（DEC-2026-107）。
-# P1-B09 首次进图读取；P1-B06 对从未进入世界的角色 last_map_id 仍返回空串。
+# P1-B09 首次进图读取；账号服务也读它：从未进入世界的角色，选角卡片与建角返回的 last_map_id 显示这张出生地图。
 param_set: NEW-CHARACTER-SPAWN-V1
 sources: [docs/tasks/ISSUES.md ISS-154]
 meta:

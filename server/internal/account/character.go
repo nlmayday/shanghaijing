@@ -43,6 +43,14 @@ type CreateCharacterInput struct {
 // with its name claim (P1-B05). The same request id returns the first
 // result without creating a second character.
 func (s *Service) CreateCharacter(ctx context.Context, p Principal, in CreateCharacterInput) (Character, error) {
+	c, err := s.createCharacter(ctx, p, in)
+	if err != nil {
+		return Character{}, err
+	}
+	return s.cfg.Characters.cardMap(c), nil
+}
+
+func (s *Service) createCharacter(ctx context.Context, p Principal, in CreateCharacterInput) (Character, error) {
 	if !requestIDPattern.MatchString(in.RequestID) {
 		return Character{}, failf(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "request_id", "missing or malformed")
 	}

@@ -78,7 +78,7 @@ func (s *Service) ListCharacters(ctx context.Context, p Principal) (Roster, erro
 		if node < 1 {
 			node = s.cfg.Characters.InitialNode
 		}
-		out.Characters = append(out.Characters, CharacterView{Character: c, RealmNode: node, Online: online})
+		out.Characters = append(out.Characters, CharacterView{Character: s.cfg.Characters.cardMap(c), RealmNode: node, Online: online})
 	}
 	return out, nil
 }
