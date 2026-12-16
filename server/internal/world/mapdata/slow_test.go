@@ -27,6 +27,7 @@ spawn_circles: []
 routes: []
 markers:
   - {id: gate_a, marker_type: GATE, x_m: 18, y_m: 2, radius_m: 1.5}
+  - {id: npc_a, marker_type: NPC, x_m: 5, y_m: 15, radius_m: 1, facing_deg: 315}
 `
 
 func loadSlow(t *testing.T) *mapdata.Map {
@@ -76,5 +77,16 @@ func TestGateMarkerLoads(t *testing.T) {
 	g, ok := m.Marker("gate_a")
 	if !ok || g.Type != "GATE" || g.Center != (geom.Pt{X: 18_000, Y: 2_000}) || g.RadiusMM != 1_500 {
 		t.Fatalf("gate_a: %+v %v", g, ok)
+	}
+}
+
+// 地图标记的可选朝向 facing_deg（0 为东、逆时针，DEC-173 w01 v3）加载为毫度；没写的为 0（朝东）。
+func TestMarkerFacingLoads(t *testing.T) {
+	m := loadSlow(t)
+	if mk, ok := m.Marker("npc_a"); !ok || mk.FacingMdeg != 315_000 {
+		t.Fatalf("npc_a: %+v %v, want facing 315000", mk, ok)
+	}
+	if g, _ := m.Marker("gate_a"); g.FacingMdeg != 0 {
+		t.Fatalf("gate_a facing %d, want 0", g.FacingMdeg)
 	}
 }

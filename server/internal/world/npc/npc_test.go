@@ -55,7 +55,7 @@ func (s space) Standable(p geom.Pt) bool {
 func fixtureSpace() space {
 	return space{markers: map[string]mapdata.Marker{
 		"npc_fx_merchant_stand": {ID: "npc_fx_merchant_stand", Type: "NPC", Center: geom.Pt{X: 26_000, Y: 25_000}, Enabled: true},
-		"npc_fx_courier_stand":  {ID: "npc_fx_courier_stand", Type: "NPC", Center: geom.Pt{X: 40_000, Y: 25_000}, Enabled: true},
+		"npc_fx_courier_stand":  {ID: "npc_fx_courier_stand", Type: "NPC", Center: geom.Pt{X: 40_000, Y: 25_000}, Enabled: true, FacingMdeg: 225_000},
 		"gate_qh_city":          {ID: "gate_qh_city", Type: "GATE", Center: geom.Pt{X: 14_000, Y: 38_000}, Enabled: true},
 	}, blocked: geom.Pt{X: -1, Y: -1}}
 }
@@ -263,4 +263,20 @@ func cloneRows(rows []map[string]any) []map[string]any {
 		out[i] = c
 	}
 	return out
+}
+
+// NPC 站位带上站位标记的朝向（毫度），场景按它摆出生朝向（DEC-173 w01 v3）。
+func TestStandCarriesTheMarkersFacing(t *testing.T) {
+	defs, services, _ := fixture(t)
+	cat, err := npc.CatalogFrom(defs, services)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stands, err := cat.Stands("w01", fixtureSpace())
+	if err != nil || len(stands) != 2 {
+		t.Fatalf("stands %+v %v", stands, err)
+	}
+	if stands[0].FacingMdeg != 0 || stands[1].FacingMdeg != 225_000 {
+		t.Fatalf("facings %d, %d, want 0, 225000", stands[0].FacingMdeg, stands[1].FacingMdeg)
+	}
 }

@@ -81,7 +81,8 @@ type bakeFile struct {
 		ID   string `json:"id"`
 		Type string `json:"marker_type"`
 		circleMM
-		Enabled bool `json:"enabled"`
+		Enabled   bool   `json:"enabled"`
+		FacingDeg uint32 `json:"facing_deg"`
 	} `json:"markers"`
 }
 
@@ -275,6 +276,7 @@ func (m *Map) buildPoints(f *bakeFile) {
 		m.spawnCircles = append(m.spawnCircles, Circle{ID: c.ID, Center: pt(c.X, c.Y), RadiusMM: c.R, Enabled: c.Enabled})
 	}
 	for _, mk := range f.Markers {
-		m.markers = append(m.markers, Marker{ID: mk.ID, Type: mk.Type, Center: pt(mk.X, mk.Y), RadiusMM: mk.R, Enabled: mk.Enabled})
+		m.markers = append(m.markers, Marker{ID: mk.ID, Type: mk.Type, Center: pt(mk.X, mk.Y), RadiusMM: mk.R, Enabled: mk.Enabled,
+			FacingMdeg: mk.FacingDeg % 360 * 1000})
 	}
 }

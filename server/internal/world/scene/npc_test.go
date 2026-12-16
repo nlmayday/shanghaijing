@@ -38,7 +38,7 @@ func fixtureStands() []npc.Stand {
 			{ID: "svc_fx_buyback", Type: npc.Buyback, Distance: 5000, Requires: []npc.Requirement{npc.Alive}},
 			{ID: "svc_fx_market", Type: npc.Market, Distance: 5000},
 		}},
-		{NPC: "npc_fx_courier", Visual: "CHR_FXCOURIER_BODY_SPRITE_V001", Pos: courierAt, Services: []npc.Service{
+		{NPC: "npc_fx_courier", Visual: "CHR_FXCOURIER_BODY_SPRITE_V001", Pos: courierAt, FacingMdeg: 225_000, Services: []npc.Service{
 			{ID: "svc_fx_transport", Type: npc.Transport, Distance: 3000, Requires: []npc.Requirement{npc.OutOfCombat, npc.Alive}},
 		}},
 	}
@@ -411,4 +411,14 @@ func buyCmd(req string, npcID entity.ID) *pb.Envelope {
 		Operation: pb.AssetOperation_ASSET_OPERATION_SHOP_BUY,
 		Body: &pb.AssetCommand_ShopBuy{ShopBuy: &pb.ShopBuy{ShopId: "svc_fx_shop", OfferId: "o", Quantity: 1,
 			NpcEntityId: uint64(npcID)}}}}}
+}
+
+// NPC 出生时按站位朝向摆好（DEC-173 w01 v3：facing_deg → 毫度），没有朝向的朝东。
+func TestNPCSpawnsFacingItsStand(t *testing.T) {
+	r := newNPCRig(t, geom.Pt{X: 24_000, Y: 25_000})
+	c, _ := r.sc.Entities().Get(r.npcIDs["npc_fx_courier"])
+	m, _ := r.sc.Entities().Get(r.npcIDs["npc_fx_merchant"])
+	if c.Move.Facing() != 225_000 || m.Move.Facing() != 0 {
+		t.Fatalf("courier facing %d, merchant %d, want 225000, 0", c.Move.Facing(), m.Move.Facing())
+	}
 }

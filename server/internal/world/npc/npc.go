@@ -111,6 +111,8 @@ type Stand struct {
 	Visual   string
 	Pos      geom.Pt
 	Services []Service
+	// FacingMdeg is the stand marker's facing in millidegrees: the NPC spawns facing it.
+	FacingMdeg uint32
 }
 
 // Reach is the farthest distance at which the stand offers a service of
@@ -152,7 +154,7 @@ func (c *Catalog) Stands(mapID string, sp Space) ([]Stand, error) {
 		if !mk.Enabled {
 			continue
 		}
-		st := Stand{NPC: d.ID, Visual: d.Visual, Pos: mk.Center}
+		st := Stand{NPC: d.ID, Visual: d.Visual, Pos: mk.Center, FacingMdeg: mk.FacingMdeg}
 		for _, id := range d.Services {
 			st.Services = append(st.Services, c.services[id])
 		}

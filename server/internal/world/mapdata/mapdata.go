@@ -60,6 +60,9 @@ type Marker struct {
 	Center   Point
 	RadiusMM int64
 	Enabled  bool
+	// FacingMdeg is the optional facing in millidegrees (map facing_deg × 1000, 0 east,
+	// counter-clockwise; 0 when the source gives none).
+	FacingMdeg uint32
 }
 
 // SafeZone is a safe zone and its rules; its shape stays inside the Map.

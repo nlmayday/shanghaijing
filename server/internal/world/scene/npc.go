@@ -28,7 +28,7 @@ const (
 func (s *Scene) placeNPCs(stands []npc.Stand) error {
 	s.npcs = make(map[entity.ID]npc.Stand, len(stands))
 	for _, st := range stands {
-		e, err := s.ents.Add(entity.Entity{Kind: entity.NPC, Alive: true, Move: move.NewMover(st.Pos, 0, 0),
+		e, err := s.ents.Add(entity.Entity{Kind: entity.NPC, Alive: true, Move: move.NewMover(st.Pos, st.FacingMdeg, 0),
 			Profile: entity.Profile{NPCID: st.NPC, ArtID: st.Visual}})
 		if err != nil {
 			return fmt.Errorf("scene: NPC %s: %w", st.NPC, err)
