@@ -97,6 +97,10 @@ if ((dry_run)); then
   echo "action ${action}"
   for k in "${port_keys[@]}"; do echo "port $(port "${k}") ${k}"; done
   for s in "${steps[@]}"; do echo "step ${s}"; done
+  # P2-D16：资源包去向与将写入 index.html 的根地址、皮肤（细节用 publish_packs.sh、pack_meta.sh 的 --dry-run 看）。
+  if [[ -n "${SHJ_PACKS_S3_URI:-}" ]]; then echo "packs object-storage ${SHJ_PACKS_S3_URI}"; else echo "packs same-origin"; fi
+  echo "meta shj-pack-base ${SHJ_PACK_BASE_URL:-（不改，packs/）}"
+  echo "meta shj-skin ${SHJ_PACK_SKIN:-（不改，不换皮）}"
   exit 0
 fi
 
@@ -152,6 +156,8 @@ cp -R "${root}/ops/dist/." "${bundle}/site/ops/"
 # ---- step packs（P2-D16）：配了 SHJ_PACKS_S3_URI 时把资源包传到对象存储（先图后清单）；没配时跳过。
 # 两种情况站点里都照旧带一份同域的 packs/（开发机不依赖外网）。
 "${root}/deploy/publish_packs.sh" "${root}/web/public/packs"
+# 资源包根地址与皮肤（P2-C21）：配了 SHJ_PACK_BASE_URL、SHJ_PACK_SKIN 时改写部署包里 index.html 的两行 meta；没配不改。
+"${root}/deploy/pack_meta.sh" "${bundle}/site/web/index.html"
 
 # ---- step sync
 echo "[deploy] 同步到 ${host}:${remote_dir}"

@@ -30,6 +30,7 @@ describe("validateFrameTable", () => {
     ["action without ms", (t) => ({ ...t, actions: { idle: { first: 0, frames: 1, loop: true } } }), SIZE, /idle.*ms/],
     ["hit_frame outside the action", (t) => ({ ...t, actions: { attack: { first: 0, frames: 2, ms: 100, loop: false, hit_frame: 2 } } }), SIZE, /hit_frame/],
     ["no actions", (t) => ({ ...t, actions: {} }), SIZE, /actions/],
+    ["no idle action (the client needs it)", (t) => ({ ...t, actions: { walk: { first: 0, frames: 2, ms: 100, loop: true } } }), SIZE, /idle/],
     ["width not a multiple of the cell", (t) => t, { width: SIZE.width + 3, height: SIZE.height }, /宽/],
     ["height not a multiple of the cell", (t) => t, { width: SIZE.width, height: SIZE.height + 2 }, /高/],
     ["seven rows", (t) => t, { width: SIZE.width, height: 7 * FIXTURE_CELL.height }, /8 行/],
@@ -116,6 +117,18 @@ describe("buildAssets: art/sprites 图集与帧表", () => {
     expect(warnings.join("\n")).toContain(ATLAS_ID);
     expect(entryOf(manifest)).toMatchObject({ placeholder: true, license: "SHJ_PLACEHOLDER" });
     expect(entryOf(manifest)?.frames).toBeUndefined();
+  });
+
+  it("leaves ground atlases (asset type ATLAS, no frame table) alone: type atlas without frames, no frame-table check", async () => {
+    const ground = "ENV_QINGQIU_OUTER_ATLAS_V001";
+    const { art, licensesFile, out } = tempRoot("shj-ground-");
+    writeAtlas(join(art, "map_ground"), ground, atlasPng(5, 2, { width: 16, height: 16 }), null);
+    const r = await buildAssets({ ids: [ground], outDir: out, artDir: art, licensesFile, flareDir: null, pipeline: PIPE });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const e = r.manifest.entries.find((x) => x.id === ground);
+    expect(e).toMatchObject({ type: "atlas", placeholder: false });
+    expect(e?.frames).toBeUndefined();
   });
 
   it("fails the build on a bad frame table, naming the ID and the reason", async () => {

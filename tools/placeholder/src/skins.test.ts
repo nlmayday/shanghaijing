@@ -42,23 +42,24 @@ const fixtureSkin = (xue: string): void => {
 const skinManifest = (out: string): Manifest => JSON.parse(readFileSync(join(out, "skins", "xue", "manifest.json"), "utf8")) as Manifest;
 
 describe("皮肤包", () => {
-  it("writes skins/<name>/manifest.json with only the overridden IDs, files under skins/<name>/ relative to the pack root", async () => {
+  it("writes skins/<name>/manifest.json with only the overridden IDs, paths relative to the skin folder (P2-C21)", async () => {
     const { errors, out, manifest } = await build(fixtureSkin);
     expect(errors).toEqual([]);
     const skin = skinManifest(out);
+    const skinDir = join(out, "skins", "xue");
     expect(skin.version).toBe(1);
     expect(skin.entries.map((e) => e.id).sort()).toEqual([ICON_ID, ATLAS_ID].sort());
     for (const e of skin.entries) {
-      expect(e.file.startsWith("skins/xue/"), e.file).toBe(true);
-      expect(existsSync(join(out, e.file)), e.file).toBe(true);
+      expect(e.file.startsWith("skins/"), e.file).toBe(false);
+      expect(existsSync(join(skinDir, e.file)), e.file).toBe(true);
       expect(e.placeholder).toBe(false);
       expect(e.license).toBe(`${e.id}@xue`);
     }
     const atlas = skin.entries.find((e) => e.id === ATLAS_ID)!;
     expect(atlas.type).toBe("atlas");
-    expect(atlas.frames?.startsWith("skins/xue/sprites/")).toBe(true);
-    const packed = JSON.parse(readFileSync(join(out, atlas.frames!), "utf8")) as { image: string };
-    expect(`skins/xue/sprites/${packed.image}`).toBe(atlas.file);
+    expect(atlas.frames?.startsWith("sprites/")).toBe(true);
+    const packed = JSON.parse(readFileSync(join(skinDir, atlas.frames!), "utf8")) as { image: string };
+    expect(`sprites/${packed.image}`).toBe(atlas.file);
     // the base manifest is untouched by the skin
     expect(manifest.entries.find((e) => e.id === ICON_ID)?.placeholder).toBe(true);
     expect(manifest.entries.some((e) => e.file.startsWith("skins/"))).toBe(false);

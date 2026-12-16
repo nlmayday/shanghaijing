@@ -11,9 +11,9 @@ import type { PipelineConfig } from "./webp.ts";
 /**
  * Whole-pack skins (docs/architecture/assets.md §6): art/_skins/<皮肤名>/ laid
  * out like art/ becomes packs/skins/<皮肤名>/manifest.json with only the IDs
- * the skin overrides. Entry paths are relative to the pack root, like the base
- * manifest's, so the client can lay skin entries over base entries as they
- * are. Each skin image needs its own ASSET_LICENSES.csv row `<ID>@<皮肤名>`.
+ * the skin overrides. Entry paths (file, frames) are relative to the skin
+ * folder skins/<皮肤名>/; the client adds that prefix when it lays skin entries
+ * over base entries (P2-C21, web/src/assets/skin.ts). Each skin image needs its own ASSET_LICENSES.csv row `<ID>@<皮肤名>`.
  */
 
 export const SKINS_PACK_DIR = "skins";
@@ -69,11 +69,13 @@ function buildSkin(skin: string, dir: string, base: ReadonlyMap<string, Manifest
       continue;
     }
     const packed = packResource({ id: parsed, outDir: options.outDir, prefix, png: readFileSync(source.png), table, pipeline: options.pipeline, cwebp: options.cwebp });
-    entries.push({ id, ...packed, placeholder: false, license: skinLicense(id, skin) });
+    const rel = (path: string): string => path.slice(prefix.length);
+    const paths = packed.frames === undefined ? { file: rel(packed.file) } : { file: rel(packed.file), frames: rel(packed.frames) };
+    entries.push({ id, ...packed, ...paths, placeholder: false, license: skinLicense(id, skin) });
   }
   if (entries.length === 0) return;
-  const manifest = { version: 1 as const, skin, build: buildHash(options.outDir, entries), entries };
-  writePack(join(options.outDir, prefix), manifest, options.licenses);
+  const skinRoot = join(options.outDir, prefix);
+  writePack(skinRoot, { version: 1, skin, build: buildHash(skinRoot, entries), entries }, options.licenses);
 }
 
 /** Atlas over atlas with the same cell, anchor, directions and action names; single image over non-atlas. */

@@ -10,6 +10,8 @@ import { type Profile, pngSize, toWebp } from "./webp.ts";
 
 export const ATLAS_DIRECTIONS = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"] as const;
 export const ATLAS_TYPE = "atlas";
+/** The one action every atlas must have; the client falls back to it for missing ones. */
+export const REQUIRED_ACTION = "idle";
 
 interface Size {
   readonly width: number;
@@ -60,7 +62,8 @@ function gridErrors(where: string, size: Size, cw: number, ch: number): string[]
 
 function actionErrors(where: string, actions: unknown, columns: number): string[] {
   if (!isRecord(actions) || Object.keys(actions).length === 0) return [`${where}：actions 必须是非空对象`];
-  const errors: string[] = [];
+  // 客户端（P2-C21）没有 idle 就整份拒绝；walk/run、attack、hit、death 可缺，播放时退回 idle。
+  const errors: string[] = actions[REQUIRED_ACTION] === undefined ? [`${where}：缺 ${REQUIRED_ACTION} 动作（客户端必需）`] : [];
   for (const [name, a] of Object.entries(actions)) {
     const at = `${where} 动作 ${name}`;
     if (!isRecord(a) || !isInt(a.first, 0) || !isInt(a.frames, 1)) {

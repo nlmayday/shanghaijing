@@ -59,6 +59,7 @@ export const ATLAS_LICENSES_CSV = [
   `${ATLAS_ID},"tool",No,2026-12-16,"Original"`,
   `${ATLAS_ID}@xue,"tool",No,2026-12-16,"Original"`,
   'SKL_QMJA1_DEFAULT_ICON_V001,"tool",No,2026-12-16,"Original"',
+  'ENV_QINGQIU_OUTER_ATLAS_V001,"tool",No,2026-12-16,"Original"',
   'SKL_QMJA1_DEFAULT_ICON_V001@xue,"tool",No,2026-12-16,"Original"',
   'SHJ_PLACEHOLDER,"tools/placeholder",No,2026-11-28,"Original generated placeholder"',
   'FLARE_EMPYREAN_CAMPAIGN,"Flare",Converted,2026-11-28,"CC-BY-SA-3.0"',

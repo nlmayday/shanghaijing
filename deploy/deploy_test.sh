@@ -181,7 +181,41 @@ configured="$(SHJ_PACKS_S3_URI=s3://bucket.invalid/shj/packs "${publish}" --dry-
 if grep -q '^target s3://bucket.invalid/shj/packs$' <<<"${configured}"; then pass "演练显示上传目标"; else bad "演练没有显示上传目标：${configured}"; fi
 if SHJ_PACKS_S3_URI='https://x/;rm' "${publish}" --dry-run "${packs_tmp}" >/dev/null 2>&1; then bad "不合格的 SHJ_PACKS_S3_URI 没有被拒绝"; else pass "拒绝不合格的 SHJ_PACKS_S3_URI"; fi
 if grep -q 'publish_packs.sh' "${root}/deploy/deploy.sh"; then pass "deploy.sh 调用 publish_packs.sh"; else bad "deploy.sh 没有调用 publish_packs.sh"; fi
-for v in SHJ_PACKS_S3_URI SHJ_PACKS_S3_ENDPOINT SHJ_PACKS_ACCESS_KEY_ID SHJ_PACKS_SECRET_ACCESS_KEY; do
+# P2-D16 与 P2-C21：资源包根地址与皮肤写在 dist/index.html 的两行 meta，部署时按环境变量可选改写。
+meta="${root}/deploy/pack_meta.sh"
+page="${packs_tmp}/index.html"
+write_page() {
+  printf '<head>\n    <meta name="shj-pack-base" content="packs/" />\n    <meta name="shj-skin" content="" />\n</head>\n' >"${page}"
+}
+write_page
+before="$(cat "${page}")"
+none_out="$(env -u SHJ_PACK_BASE_URL -u SHJ_PACK_SKIN "${meta}" "${page}" 2>&1)" || bad "没配根地址时 pack_meta.sh 失败：${none_out}"
+if [[ "$(cat "${page}")" == "${before}" ]]; then pass "没配根地址与皮肤时不改 index.html"; else bad "没配时改了 index.html"; fi
+dry_meta="$(SHJ_PACK_BASE_URL=https://cdn.invalid/shj/packs/ SHJ_PACK_SKIN=xue "${meta}" --dry-run "${page}" 2>&1)" || bad "pack_meta.sh 演练失败：${dry_meta}"
+if grep -q '^meta shj-pack-base https://cdn.invalid/shj/packs/$' <<<"${dry_meta}" && grep -q '^meta shj-skin xue$' <<<"${dry_meta}" && [[ "$(cat "${page}")" == "${before}" ]]; then
+  pass "演练列出将写入的根地址与皮肤，不改文件"
+else
+  bad "pack_meta.sh 演练输出不对或改了文件：${dry_meta}"
+fi
+SHJ_PACK_BASE_URL=https://cdn.invalid/shj/packs/ SHJ_PACK_SKIN=xue "${meta}" "${page}" >/dev/null 2>&1 || bad "pack_meta.sh 改写失败"
+if grep -q '<meta name="shj-pack-base" content="https://cdn.invalid/shj/packs/" />' "${page}" && grep -q '<meta name="shj-skin" content="xue" />' "${page}"; then
+  pass "按环境变量改写 index.html 的两行 meta"
+else
+  bad "index.html 没有改对：$(cat "${page}")"
+fi
+write_page
+SHJ_PACK_BASE_URL=../packs/ "${meta}" "${page}" >/dev/null 2>&1 || bad "相对路径的根地址被拒绝了"
+if grep -q 'content="../packs/"' "${page}" && grep -q '<meta name="shj-skin" content="" />' "${page}"; then pass "只配根地址时只改根地址（相对路径可用）"; else bad "只配根地址时改错了：$(cat "${page}")"; fi
+for badv in 'https://cdn.invalid/packs' 'javascript:alert(1)/' 'https://x/"onload=/' '//cdn.invalid/packs/'; do
+  write_page
+  if SHJ_PACK_BASE_URL="${badv}" "${meta}" "${page}" >/dev/null 2>&1; then bad "不合格的根地址 ${badv} 没有被拒绝"; else pass "拒绝不合格的根地址 ${badv}"; fi
+done
+if SHJ_PACK_SKIN='xue"><x' "${meta}" "${page}" >/dev/null 2>&1; then bad "不合格的皮肤名没有被拒绝"; else pass "拒绝不合格的皮肤名"; fi
+printf '<head></head>\n' >"${page}"
+if SHJ_PACK_BASE_URL=packs/ "${meta}" "${page}" >/dev/null 2>&1; then bad "index.html 没有 meta 时没有报错"; else pass "index.html 没有 meta 时报错"; fi
+if grep -q 'pack_meta.sh' "${root}/deploy/deploy.sh"; then pass "deploy.sh 调用 pack_meta.sh"; else bad "deploy.sh 没有调用 pack_meta.sh"; fi
+
+for v in SHJ_PACKS_S3_URI SHJ_PACKS_S3_ENDPOINT SHJ_PACKS_ACCESS_KEY_ID SHJ_PACKS_SECRET_ACCESS_KEY SHJ_PACK_BASE_URL SHJ_PACK_SKIN; do
   if grep -Eq "^${v}=$" "${root}/.env.example"; then pass ".env.example 有 ${v}（空占位）"; else bad ".env.example 缺 ${v} 或填了值"; fi
 done
 

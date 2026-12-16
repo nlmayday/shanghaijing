@@ -10,7 +10,7 @@
     "width": 512, "height": 512, "placeholder": true, "license": "SHJ_PLACEHOLDER" },
   { "id": "MON_M101_DEFAULT_SPRITE_V001", "type": "atlas", "file": "sprites/MON_M101_DEFAULT_SPRITE_V001.5e6f7a8b.webp",
     "frames": "sprites/MON_M101_DEFAULT_SPRITE_V001.9c0d1e2f.json",
-    "width": 5376, "height": 1536, "placeholder": false, "license": "MON_M101_DEFAULT_SPRITE_V001" }
+    "width": 4032, "height": 1536, "placeholder": false, "license": "MON_M101_DEFAULT_SPRITE_V001" }
 ] }
 ```
 
@@ -29,7 +29,7 @@
 
 `art/sprites/<资源ID>.png` 加同名 `<资源ID>.json` 帧表（格式见 `docs/architecture/assets.md` §4）。打包时：
 
-- 校验帧表：`cell` 两个正整数；`anchor` 在格内；`directions` 恰为 `S,SW,W,NW,N,NE,E,SE`；每个动作 `first`、`frames`、`ms`、`loop` 齐全且 `first+frames` 不超过图集列数，`hit_frame` 在动作内；图集宽高是格子的整数倍、行数为 8；`id` 字段（有的话）与文件名一致。任一不合格构建失败，错误写明资源 ID 与原因。
+- 校验帧表：`cell` 两个正整数；`anchor` 在格内；`directions` 恰为 `S,SW,W,NW,N,NE,E,SE`；必须有 `idle` 动作（客户端认 idle、walk 或 run、attack、hit、death，缺的退回 idle）；每个动作 `first`、`frames`、`ms`、`loop` 齐全且 `first+frames` 不超过图集列数，`hit_frame` 在动作内；图集宽高是格子的整数倍、行数为 8；`id` 字段（有的话）与文件名一致。任一不合格构建失败，错误写明资源 ID 与原因。
 - 图集转无损带透明的 WebP（`data/assets/pipeline.yaml` 的 `sprite_atlas`，必须是 lossless，不缩放），帧表原样带上，只把 `image` 改成同目录下带哈希的 WebP 文件名。
 - 有图集定稿的 ID 优先用定稿，不再用 Flare 映射或占位。
 - 只有 PNG、没有帧表的序列帧（`art/sprites/` 下的，或别的类别里资源类型为 SPRITE 的）**不当正式图**：打印警告并跳过，这个 ID 照旧用 Flare 映射或占位。选警告而不是报错：与未登记许可的图一样，半成品放错位置不该挡住所有人的 `make assets`，而它永远不会进包。
@@ -40,13 +40,13 @@
 
 ```json
 { "version": 1, "skin": "xue", "build": "…", "entries": [
-  { "id": "MON_M101_DEFAULT_SPRITE_V001", "type": "atlas", "file": "skins/xue/sprites/MON_M101_DEFAULT_SPRITE_V001.0a1b2c3d.webp",
-    "frames": "skins/xue/sprites/MON_M101_DEFAULT_SPRITE_V001.4e5f6a7b.json",
-    "width": 5376, "height": 1536, "placeholder": false, "license": "MON_M101_DEFAULT_SPRITE_V001@xue" }
+  { "id": "MON_M101_DEFAULT_SPRITE_V001", "type": "atlas", "file": "sprites/MON_M101_DEFAULT_SPRITE_V001.0a1b2c3d.webp",
+    "frames": "sprites/MON_M101_DEFAULT_SPRITE_V001.4e5f6a7b.json",
+    "width": 4032, "height": 1536, "placeholder": false, "license": "MON_M101_DEFAULT_SPRITE_V001@xue" }
 ] }
 ```
 
-- 路径与基础清单一样相对资源包根，客户端读完基础清单后可以直接用皮肤条目覆盖同 ID 的条目。
+- `file`、`frames` 相对皮肤目录 `skins/<皮肤名>/`，客户端覆盖时自己补前缀（P2-C21，`web/src/assets/skin.ts`）。
 - 皮肤的 ID 必须在基础清单里；基础是序列帧图集时皮肤也必须是图集，`cell`、`anchor`、`directions`、动作名集合与基础一致；基础不是图集时皮肤不能是图集。不符合的构建失败。
 - 许可：每张皮肤图在 `ASSET_LICENSES.csv` 里要有 `<资源ID>@<皮肤名>` 一行（规则同上，缺了开发模式跳过并警告）。
 - `packs/skins/` 每次整体重建。
