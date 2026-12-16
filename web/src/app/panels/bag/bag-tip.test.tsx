@@ -22,12 +22,12 @@ const SWORD = instance("eq-1", {
   slotId: "weapon",
   qualityId: "ling",
   binding: Binding.CHARACTER,
-  displayStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "ATK_MAX", value: 30n }],
+  displayStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "ATK_MAX", value: 30n }], baseStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "ATK_MAX", value: 30n }],
   affixes: [{ affixId: "aff_crit", tier: 2, value: 120n }],
 });
 
 function bag(withWorn: boolean) {
-  const worn = instance("eq-0", { templateId: "eq_old", nameKey: "loc.item.eq_old.name", slotId: "weapon", location: ItemLocation.EQUIPPED, displayStats: [{ statId: "ATK_MIN", value: 20n }, { statId: "ATK_MAX", value: 30n }] });
+  const worn = instance("eq-0", { templateId: "eq_old", nameKey: "loc.item.eq_old.name", slotId: "weapon", location: ItemLocation.EQUIPPED, displayStats: [{ statId: "ATK_MIN", value: 20n }, { statId: "ATK_MAX", value: 30n }], baseStats: [{ statId: "ATK_MIN", value: 20n }, { statId: "ATK_MAX", value: 30n }] });
   const assets = applyAssetViewSync(
     EMPTY_ASSETS,
     sync({

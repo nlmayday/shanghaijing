@@ -19,19 +19,25 @@ describe("物品提示视图由资产实例映射（数值全部取服务端）"
     binding: Binding.CHARACTER,
     sourceMonsterTemplateId: "m_fox",
     sourceMapId: "qingqiu",
-    displayStats: [{ statId: "ATTACK", value: 120n }, { statId: "CRIT_RATE_bps", value: 250n }],
-    affixes: [{ affixId: "aff_hp", tier: 2, value: 30n }],
+    displayStats: [{ statId: "ATTACK", value: 120n }, { statId: "CRIT_RATE_bps", value: 250n }, { statId: "HP_MAX", value: 30n }],
+    baseStats: [{ statId: "ATTACK", value: 120n }, { statId: "CRIT_RATE_bps", value: 250n }],
+    affixes: [{ affixId: "aff_hp", tier: 2, value: 30n, statId: "HP_MAX" }],
     node: 3,
   });
 
-  it("名称、品阶、资质档、基础属性、词条与档位、来源、绑定", () => {
+  it("名称、品阶、资质档、基础属性（只取底材 base_stats）、词条逐条（属性、数值、档位）、来源、绑定（总指挥 2026-12-16：同一属性不在两处重复）", () => {
     const v = itemDetailOf(inst, CATALOG);
     expect(v).toMatchObject({ name: "名:cfg.item.eq_sword", quality: "bao", aptitudeText: "资质:rare", sourceText: "来源:m_fox@qingqiu", bound: true });
     expect(v.baseStats).toEqual([
       { label: "属性:ATTACK", value: "+120" },
       { label: "属性:CRIT_RATE_bps", value: "+2.5%" },
     ]);
-    expect(v.affixes).toEqual([{ label: "词条:aff_hp", tierText: "2档" }]);
+    expect(v.affixes).toEqual([{ label: "属性:HP_MAX", value: "+30", tierText: "2档" }]);
+  });
+
+  it("读不懂的词条（stat_id 为空）按词条名写、不写数值", () => {
+    const v = itemDetailOf(instance("eq-3", { affixes: [{ affixId: "aff_new", tier: 1, value: 5n, statId: "" }] }), CATALOG);
+    expect(v.affixes).toEqual([{ label: "词条:aff_new", tierText: "1档" }]);
   });
 
   it("没有资质档时不显示资质；境界要求取实例的境界节点", () => {

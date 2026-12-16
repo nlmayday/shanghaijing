@@ -56,8 +56,8 @@ export const sampleDetail = (): ItemDetailView => ({
     { label: t("loc.ui.gallery.sample.stat_hit"), value: t("loc.ui.gallery.sample.stat_hit_value") },
   ],
   affixes: [
-    { label: t("loc.ui.gallery.sample.affix_crit"), tierText: t("loc.ui.gallery.sample.tier_3") },
-    { label: t("loc.ui.gallery.sample.affix_attack"), tierText: t("loc.ui.gallery.sample.tier_1") },
+    { label: t("loc.ui.gallery.sample.affix_crit"), value: t("loc.ui.gallery.sample.affix_crit_value"), tierText: t("loc.ui.gallery.sample.tier_3") },
+    { label: t("loc.ui.gallery.sample.affix_attack"), value: t("loc.ui.gallery.sample.affix_attack_value"), tierText: t("loc.ui.gallery.sample.tier_1") },
   ],
   sourceText: t("loc.ui.gallery.sample.source"),
   bound: true,

@@ -39,8 +39,9 @@ export function itemDetailOf(i: ItemInstanceView, catalog: ItemDetailCatalog): I
     name: catalog.name(i.nameKey),
     quality: isQuality(i.qualityId) ? i.qualityId : "fan",
     aptitudeText: i.aptitudeBandId === "" ? undefined : catalog.aptitudeText(i.aptitudeBandId),
-    baseStats: i.displayStats.map((s) => ({ label: catalog.statLabel(s.statId), value: valueText(s.statId, s.value) })),
-    affixes: i.affixes.map((a) => ({ label: catalog.affixLabel(a.affixId), tierText: catalog.tierText(a.tier) })),
+    // 基础属性只列底材（base_stats），词条逐条写自己加的属性与数值，同一属性不在两处重复（总指挥 2026-12-16）。
+    baseStats: i.baseStats.map((s) => ({ label: catalog.statLabel(s.statId), value: valueText(s.statId, s.value) })),
+    affixes: i.affixes.map((a) => (a.statId === "" ? { label: catalog.affixLabel(a.affixId), tierText: catalog.tierText(a.tier) } : { label: catalog.statLabel(a.statId), value: valueText(a.statId, a.value), tierText: catalog.tierText(a.tier) })),
     sourceText: catalog.sourceText(i),
     bound: i.binding === Binding.CHARACTER || i.binding === Binding.ACCOUNT,
     realmText: i.node > 0 ? realmNodeLabel(i.node) : undefined,

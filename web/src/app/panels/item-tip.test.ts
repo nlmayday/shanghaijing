@@ -36,7 +36,8 @@ describe("装备提示", () => {
     sourceClass: SourceClass.NATURAL,
     node: 2,
     displayStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "CRIT_CHANCE", value: 150n }],
-    affixes: [{ affixId: "aff_crit", tier: 2, value: 120n }],
+    baseStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "CRIT_CHANCE", value: 30n }],
+    affixes: [{ affixId: "aff_crit", tier: 2, value: 120n, statId: "CRIT_CHANCE" }],
   });
 
   it("基础属性、词条与档位、资质档、来源、境界、绑定都来自视图，标签走文案表", () => {
@@ -46,9 +47,9 @@ describe("装备提示", () => {
     expect(tip.detail).toMatchObject({ name: "月痕青锋", quality: "ling", bound: true, aptitudeText: ti("loc.ui.item_tip.aptitude.rare"), sourceText: ti("loc.ui.item_tip.source.natural") });
     expect(tip.detail.baseStats).toEqual([
       { label: ti("loc.ui.item_tip.stat.atk_min"), value: "+24" },
-      { label: ti("loc.ui.item_tip.stat.crit_chance"), value: "+1.5%" },
+      { label: ti("loc.ui.item_tip.stat.crit_chance"), value: "+0.3%" },
     ]);
-    expect(tip.detail.affixes).toEqual([{ label: ti("loc.ui.item_tip.affix.aff_crit"), tierText: "二档" }]);
+    expect(tip.detail.affixes).toEqual([{ label: ti("loc.ui.item_tip.stat.crit_chance"), value: "+1.2%", tierText: "二档" }]);
     expect(tip.detail.realmText).toBeDefined();
     expect(tip.compare).toBeUndefined();
   });
@@ -68,7 +69,7 @@ describe("装备提示", () => {
   });
 
   it("文案表里没有的属性与词条照写服务端 ID，不丢行", () => {
-    const tip = instanceTipOf(instance("eq-2", { displayStats: [{ statId: "NEW_STAT", value: 1n }], affixes: [{ affixId: "aff_new", tier: 1, value: 1n }] }), "x", null);
+    const tip = instanceTipOf(instance("eq-2", { baseStats: [{ statId: "NEW_STAT", value: 1n }], affixes: [{ affixId: "aff_new", tier: 1, value: 1n }] }), "x", null);
     if (tip.kind !== "equipment") throw new Error("kind");
     expect(tip.detail.baseStats[0]?.label).toBe("NEW_STAT");
     expect(tip.detail.affixes[0]?.label).toBe("aff_new");

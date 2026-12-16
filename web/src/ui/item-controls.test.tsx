@@ -104,8 +104,8 @@ const detail: ItemDetailView = {
     { label: "命中", value: "36" },
   ],
   affixes: [
-    { label: "暴击率 +1.5%", tierText: "三档" },
-    { label: "攻击 +12", tierText: "一档" },
+    { label: "暴击率", value: "+1.5%", tierText: "三档" },
+    { label: "攻击", value: "+12", tierText: "一档" },
   ],
   sourceText: "黑水泽 · 沼影蛟",
   bound: true,
@@ -121,7 +121,8 @@ describe("物品提示（P2-C02）", () => {
     expect(within(tip).getByText("宝品")).toBeTruthy();
     expect(within(tip).getByText("上等资质")).toBeTruthy();
     expect(within(tip).getByText("+144")).toBeTruthy();
-    expect(within(tip).getByText("暴击率 +1.5%")).toBeTruthy();
+    expect(within(tip).getByText("暴击率")).toBeTruthy();
+    expect(within(tip).getByText("+1.5%")).toBeTruthy();
     expect(within(tip).getByText("三档")).toBeTruthy();
     expect(within(tip).getByText("黑水泽 · 沼影蛟")).toBeTruthy();
     expect(within(tip).getByText("已绑定")).toBeTruthy();

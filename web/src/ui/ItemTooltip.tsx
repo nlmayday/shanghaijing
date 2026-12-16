@@ -12,6 +12,8 @@ export interface ItemStatRow {
 
 export interface ItemAffixRow {
   readonly label: string;
+  /** 这条词条加的数值（“+0.8%”）；服务端读不懂的词条不给。 */
+  readonly value?: string | undefined;
   readonly tierText: string;
 }
 
@@ -77,8 +79,9 @@ function Stats({ item }: { readonly item: ItemDetailView }): ReactElement {
       ) : (
         <ul className="ui-item-tip__affixes">
           {item.affixes.map((a) => (
-            <li key={a.label} className="ui-item-tip__affix">
+            <li key={`${a.label}${a.value ?? ""}${a.tierText}`} className="ui-item-tip__affix">
               <span>{a.label}</span>
+              {a.value === undefined ? null : <span className="ui-item-tip__affix-value">{a.value}</span>}
               <span className="ui-item-tip__tier">{a.tierText}</span>
             </li>
           ))}

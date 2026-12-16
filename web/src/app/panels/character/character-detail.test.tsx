@@ -28,7 +28,7 @@ function character() {
           qualityId: "ling",
           aptitudeBandId: "excellent",
           binding: Binding.CHARACTER,
-          displayStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "DEF", value: 8n }],
+          displayStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "DEF", value: 8n }], baseStats: [{ statId: "ATK_MIN", value: 24n }, { statId: "DEF", value: 8n }],
           affixes: [{ affixId: "aff_atk", tier: 3, value: 120n }],
         }),
       ],

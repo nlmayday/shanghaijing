@@ -30,7 +30,7 @@ const assets = applyAssetViewSync(
   sync({
     full: true,
     containers: [container(ContainerKind.BAG, "bag", 10, ["eq-1", "st-1"])],
-    items: [instance("eq-1", { displayStats: [{ statId: "DEF", value: 9n }] })],
+    items: [instance("eq-1", { displayStats: [{ statId: "DEF", value: 9n }], baseStats: [{ statId: "DEF", value: 9n }] })],
     stacks: [stack("st-1", 3n, { category: StackCategory.CONSUMABLE })],
     wallets: [wallet("spirit_stone", 100n)],
   }),

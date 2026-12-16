@@ -90,6 +90,12 @@
   gap: var(--sp-3);
 }
 
+/* 词条：属性名在左，数值跟在后面，档位靠右（总指挥 2026-12-16）。 */
+.ui-item-tip__affix-value {
+  margin-right: auto;
+  color: var(--c-amount);
+}
+
 .ui-item-tip__tier {
   flex: none;
   color: var(--c-gold-bright);
