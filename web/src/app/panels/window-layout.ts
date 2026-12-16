@@ -43,7 +43,8 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
   bag: { w: 340, h: 544 },
   warehouse: { w: 700, h: 544 },
-  realm: { w: 720, h: 452 },
+  /** 境界与功法定高 720×500，两页同尺寸（窗口规格 2）。 */
+  realm: { w: 720, h: 500 },
   /** 商店按内容定高：h 是最大高度（默认落点按它避开 HUD）。 */
   shop: { w: 680, h: 520 },
   /** 任务窗口按内容定高：h 是最大高度。 */

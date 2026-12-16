@@ -128,8 +128,9 @@
   transform: rotate(45deg);
 }
 
+/* 窗口规格 1：内容区四边留白一致。 */
 .ui-panel__body {
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--win-pad);
 }
 
 /* 禁用的面板只降饱和度表示不可用，不降透明度（透明度会把原因文字的对比度拉到 4.5:1 以下）。 */

@@ -69,9 +69,12 @@ function ManualColumn(props: ArtsTabProps & { readonly onPick: (m: ManualView) =
   const reason = block === null ? null : blockText(block, remainingSeconds(arts.switchReadyAtMs, props.nowMs));
   return (
     <section className="arts__col" aria-label={tr("loc.ui.art.manuals")}>
-      <p className="arts__cost" data-testid="art-switch-cost">
-        {arts.switchCost.free ? tr("loc.ui.art.switch_free") : tr("loc.ui.art.switch_cost", { amount: arts.switchCost.amount ?? 0 })}
-      </p>
+      <div className="arts__head">
+        <h3 className="realm__card-title">{tr("loc.ui.art.manuals")}</h3>
+        <p className="arts__cost" data-testid="art-switch-cost">
+          {arts.switchCost.free ? tr("loc.ui.art.switch_free") : tr("loc.ui.art.switch_cost", { amount: arts.switchCost.amount ?? 0 })}
+        </p>
+      </div>
       {reason === null ? null : (
         <p className="arts__block" data-testid="art-switch-block">
           {reason}
@@ -88,14 +91,15 @@ function ManualCard({ manual, reason, onPick }: { readonly manual: ManualView; r
   const name = copyOf(manual.nameKey);
   const button: ButtonProps =
     reason === null
-      ? { label: tr("loc.ui.art.switch"), state: "idle", variant: "secondary", onPress: () => onPick() }
-      : { label: tr("loc.ui.art.switch"), state: "disabled", disabledReason: reason, hideNote: true, variant: "secondary", onPress: () => undefined };
+      ? { label: tr("loc.ui.art.switch"), state: "idle", variant: "secondary", size: "small", onPress: () => onPick() }
+      : { label: tr("loc.ui.art.switch"), state: "disabled", disabledReason: reason, hideNote: true, variant: "secondary", size: "small", onPress: () => undefined };
   return (
     <article className="arts__manual" data-testid="art-manual" data-active={manual.active ? true : undefined}>
       <header className="arts__manual-head">
         {manual.iconId === undefined ? null : <Icon id={manual.iconId} label={name} />}
         <span className="arts__manual-name">{name}</span>
-        {manual.active ? <span className="realm__tag">{tr("loc.ui.art.active")}</span> : <Button {...button} />}
+        {/* 卡片右上角：生效中的标“生效中”，其余放小号切换按钮（总指挥 2026-12-16）。 */}
+        {manual.active ? <span className="arts__active">{tr("loc.ui.art.active")}</span> : <Button {...button} />}
       </header>
       <ol className="arts__nodes">
         {manual.nodes.map((n) => (
@@ -161,23 +165,26 @@ function LoadoutColumn(props: LoadoutProps): ReactElement {
   };
   const reason = props.inCombat ? tr("loc.ui.art.loadout_combat") : arts.ruleViolation === null ? null : tr("loc.ui.art.violation", { rule: arts.ruleViolation });
   const byId = new Map(arts.skills.map((s) => [s.id, s]));
+  // 保存放在整页底部右侧（不随装配栏滚动，定高窗口里总能看到；窗口规格 6）。
   return (
-    <section className="arts__col arts__col--loadout" aria-label={tr("loc.ui.art.loadout")}>
-      <h3 className="realm__heading">{tr("loc.ui.art.loadout")}</h3>
-      <p className="realm__note">{tr("loc.ui.art.loadout_hint")}</p>
-      <div className="arts__slots">
-        {draft.map((slot, i) => (
-          <SlotCell key={i} slot={slot} skill={slot.skillId === null ? undefined : byId.get(slot.skillId)} onPress={() => change(removeSkill(draft, i))} />
-        ))}
-      </div>
+    <>
+      <section className="arts__col arts__col--loadout" aria-label={tr("loc.ui.art.loadout")}>
+        <h3 className="realm__card-title">{tr("loc.ui.art.loadout")}</h3>
+        <p className="realm__note">{tr("loc.ui.art.loadout_hint")}</p>
+        <div className="arts__slots">
+          {draft.map((slot, i) => (
+            <SlotCell key={i} slot={slot} skill={slot.skillId === null ? undefined : byId.get(slot.skillId)} onPress={() => change(removeSkill(draft, i))} />
+          ))}
+        </div>
+        <h3 className="realm__card-title">{tr("loc.ui.art.skills")}</h3>
+        <div className="arts__skills">
+          {arts.skills.map((s) => (
+            <SkillTile key={s.id} skill={s} nowMs={nowMs} onPress={() => change(placeSkill(draft, s.id))} />
+          ))}
+        </div>
+      </section>
       <SubmitRow reason={reason} inCombat={props.inCombat} onSubmit={() => props.onSubmitLoadout(idsOf(draft))} />
-      <h3 className="realm__heading">{tr("loc.ui.art.skills")}</h3>
-      <div className="arts__skills">
-        {arts.skills.map((s) => (
-          <SkillTile key={s.id} skill={s} nowMs={nowMs} onPress={() => change(placeSkill(draft, s.id))} />
-        ))}
-      </div>
-    </section>
+    </>
   );
 }
 
@@ -185,12 +192,12 @@ function SubmitRow({ reason, inCombat, onSubmit }: { readonly reason: string | n
   const label = tr("loc.ui.art.submit");
   return (
     <div className="arts__submit">
-      {reason === null ? <Button label={label} state="idle" onPress={() => onSubmit()} /> : <Button label={label} state="disabled" disabledReason={reason} hideNote onPress={() => undefined} />}
       {reason === null ? null : (
         <p className="arts__block" data-testid={inCombat ? "art-loadout-block" : "art-violation"}>
           {reason}
         </p>
       )}
+      {reason === null ? <Button label={label} state="idle" onPress={() => onSubmit()} /> : <Button label={label} state="disabled" disabledReason={reason} hideNote onPress={() => undefined} />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
-/* 境界与功法窗口外壳（UI-REALM-001 / UI-ART-001）：定高窗口（与角色窗口同一落点），顶部两个页签。
-   境界页两栏：左为当前境界、修为、突破入口与节点提升提示，右为下一节点解锁与免费扩容；
-   功法页两栏：左为两条功法与切换，右为技能装配。各栏内容超出时在栏内滚动。 */
+/* 境界与功法窗口（UI-REALM-001 / UI-ART-001），按《窗口通用规格》（web/src/ui/WINDOW_SPEC.md）：
+   定高 720×500，两页同尺寸切页签不跳；顶部窗口小页签；说明“?”在标题旁。
+   境界页：左侧境界阶梯是视觉主体，右栏当前节点与修为、下一节点卡、免费扩容卡，底部左“已满”、右突破。
+   功法页：左两条功法，右技能装配与可装配技能。 */
 .realm-win {
   display: flex;
   flex: 1;
@@ -16,42 +17,107 @@
   min-height: 0;
 }
 
-.realm,
-.arts {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-4);
-  min-height: 0;
-  padding-top: var(--sp-2);
+.realm-win .ui-tabs {
+  gap: var(--win-gap);
 }
 
-.realm__col,
-.arts__col {
+.realm {
+  display: grid;
+  flex: 1;
+  grid-template-columns: calc(200 * var(--u)) 1fr;
+  gap: var(--sp-5);
+  min-height: 0;
+}
+
+.realm__main {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--win-gap);
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
 
-.realm__col + .realm__col,
-.arts__col + .arts__col {
-  padding-left: var(--sp-4);
-  border-left: var(--border-hairline) solid var(--c-gold-faint);
+/* 当前大境界名做右栏的大字水印（CSS 文字，不用图）。 */
+.realm__mark {
+  position: absolute;
+  right: 0;
+  bottom: calc(48 * var(--u));
+  color: var(--c-gold);
+  font-size: calc(120 * var(--u));
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--sp-4);
+  line-height: 1;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+}
+
+.realm__now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
 }
 
 .realm__current {
   margin: 0;
   color: var(--c-gold-bright);
-  font-size: var(--fs-title);
+  font-size: var(--fs-heading);
   font-weight: var(--fw-bold);
 }
 
-.realm__full {
+.realm__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
   margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.realm__card--row {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  column-gap: var(--win-gap);
+}
+
+.realm__card-title {
+  margin: 0;
+  color: var(--c-gold);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+}
+
+.realm__dim,
+.realm__sub,
+.realm__note {
+  margin: 0;
+  color: var(--c-text-dim);
+}
+
+.realm__nowrap {
+  white-space: nowrap;
+}
+
+.realm__list {
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+
+.realm__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--win-gap);
+  margin-top: auto;
+}
+
+.realm__full {
+  margin-right: auto;
   color: var(--c-success);
 }
 
@@ -76,34 +142,106 @@
   font-weight: var(--fw-bold);
 }
 
-.realm__note {
+/* 境界阶梯：贯穿的竖线，菱形节点（CSS 画），当前大境界放大并发光，未到的大境界压暗。 */
+.realm-ladder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   margin: 0;
-  color: var(--c-text-dim);
-}
-
-.realm__sub {
-  color: var(--c-text-dim);
-}
-
-.realm__list {
-  margin: 0;
-  padding-left: var(--sp-4);
-}
-
-.realm__expand {
-  margin: 0;
-  padding: var(--sp-1) var(--sp-2);
-  border: var(--border-hairline) solid var(--c-gold-line);
+  padding: var(--sp-4) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
   border-radius: var(--r-md);
-  background: var(--c-glass-light);
+  background: linear-gradient(0deg, var(--c-gold-faint), transparent 70%), var(--c-surface);
+  list-style: none;
 }
 
-.realm__expand-line {
-  display: block;
+.realm-ladder::before {
+  content: "";
+  position: absolute;
+  top: var(--sp-5);
+  bottom: var(--sp-5);
+  left: calc(27 * var(--u));
+  width: calc(2 * var(--u));
+  background: var(--c-border);
 }
 
-.realm__expand-line--nowrap {
-  white-space: nowrap;
+.realm-ladder__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(32 * var(--u)) 1fr;
+  align-items: center;
+  column-gap: var(--sp-3);
+  color: var(--c-text-dim);
+}
+
+.realm-ladder__node {
+  position: relative;
+  justify-self: center;
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  border: var(--border-thick) solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  transform: rotate(45deg);
+}
+
+.realm-ladder__name {
+  font-size: var(--fs-title);
+  letter-spacing: var(--sp-1);
+}
+
+.realm-ladder__step[data-state="done"] {
+  color: var(--c-gold);
+}
+
+.realm-ladder__step[data-state="done"] .realm-ladder__node {
+  border-color: var(--c-gold);
+  background: var(--c-gold-60);
+}
+
+.realm-ladder__step[data-state="current"] {
+  color: var(--c-gold-bright);
+}
+
+.realm-ladder__step[data-state="current"] .realm-ladder__node {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border-color: var(--c-gold-bright);
+  background: radial-gradient(circle, var(--c-gold-bright) 0 30%, var(--c-gold-60) 31% 100%);
+  box-shadow: var(--sh-glow);
+}
+
+.realm-ladder__step[data-state="current"] .realm-ladder__name {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+}
+
+.realm-ladder__step[data-state="future"] {
+  opacity: 0.55;
+}
+
+.realm-ladder__stages {
+  display: flex;
+  grid-column: 2;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+
+.realm-ladder__pip {
+  width: calc(22 * var(--u));
+  height: calc(6 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-radius: var(--r-sm);
+}
+
+.realm-ladder__pip[data-pip="done"] {
+  background: var(--c-gold-60);
+}
+
+.realm-ladder__pip[data-pip="current"] {
+  background: var(--c-gold-bright);
+  box-shadow: var(--sh-glow);
 }
 
 .realm__nodeup {
@@ -134,6 +272,40 @@
   color: var(--c-amount);
 }
 
+.arts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--win-gap) var(--sp-4);
+  min-height: 0;
+}
+
+.arts__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--win-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.arts__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--win-gap);
+}
+
+.arts__active {
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-radius: var(--r-md);
+  color: var(--c-gold-bright);
+  white-space: nowrap;
+}
+
 .arts__cost {
   margin: 0;
   color: var(--c-amount);
@@ -148,14 +320,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: var(--sp-2);
-  border: var(--border-hairline) solid var(--c-gold-faint);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
   border-radius: var(--r-md);
+  background: var(--c-surface);
 }
 
 .arts__manual[data-active] {
-  border-color: var(--c-gold);
-  background: var(--c-glass-light);
+  border-color: var(--c-gold-60);
 }
 
 .arts__manual-head {
@@ -205,12 +377,17 @@
   gap: var(--sp-1);
 }
 
-/* 技能图标定尺寸（关键战斗键大小），装配与可装配两块在窗口里都放得下。 */
+/* 可装配技能四列：六个技能两行放下，保存按钮不被挤出定高窗口。 */
+.arts__skills {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* 技能图标按窗口格子尺寸（窗口规格 5），装配与可装配两块和保存按钮在定高窗口里都放得下。 */
 .arts__slot .ui-icon,
 .arts__skill .ui-icon {
   flex: none;
-  width: var(--touch-combat);
-  height: var(--touch-combat);
+  width: var(--win-slot);
+  height: var(--win-slot);
 }
 
 .arts__slot,
@@ -256,9 +433,12 @@
   color: var(--c-info);
 }
 
+/* 保存占整页底行、靠右（窗口规格 6：主操作在右下）。 */
 .arts__submit {
   display: flex;
   flex-wrap: wrap;
+  grid-column: 1 / -1;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
 }

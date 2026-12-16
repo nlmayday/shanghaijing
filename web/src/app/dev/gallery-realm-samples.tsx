@@ -10,7 +10,7 @@ import { SAMPLE_ROLE_NODE } from "./gallery-hud-samples";
 // 数值只为排版示意，实际全部由服务端视图给出。图标用已登记的技能与功法图标资源 ID。
 
 const noop = (): void => undefined;
-const SAMPLE_NOW_MS = Date.UTC(2026, 11, 2, 12, 0);
+export const SAMPLE_NOW_MS = Date.UTC(2026, 11, 2, 12, 0);
 
 // 同一屏的示例数据来自同一个示例角色：境界节点与 HUD 自身状态、角色窗口一致（总指挥 2026-12-02）。
 export const SAMPLE_REALM: RealmView = {

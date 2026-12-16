@@ -73,6 +73,33 @@ const toArts = (): void => {
   fireEvent.click(screen.getByRole("tab", { name: tr("loc.ui.realm.tab.arts") }));
 };
 
+describe("窗口规格（web/src/ui/WINDOW_SPEC.md）", () => {
+  it("标题旁有窗口级说明“?”，两个页签都在；页签用窗口小页签", () => {
+    open();
+    expect(within(dialog()).getByRole("button", { name: lookupCopy("loc.ui.common.help") })).toBeTruthy();
+    expect(dialog().querySelector(".ui-tabs[data-variant='window']")).not.toBeNull();
+    toArts();
+    expect(within(dialog()).getByRole("button", { name: lookupCopy("loc.ui.common.help") })).toBeTruthy();
+  });
+
+  it("境界页左侧是境界阶梯：五个大境界自高到低，当前大境界带四个小阶，已过的小阶标 done", () => {
+    open();
+    const ladder = screen.getByTestId("realm-ladder");
+    const steps = ladder.querySelectorAll("[data-step]");
+    expect(steps).toHaveLength(5);
+    expect(steps[steps.length - 1]?.getAttribute("data-state")).toBe("current");
+    const pips = ladder.querySelectorAll("[data-state='current'] [data-pip]");
+    expect(pips).toHaveLength(4);
+    expect(pips[0]?.getAttribute("data-pip")).toBe("done");
+    expect(pips[1]?.getAttribute("data-pip")).toBe("current");
+  });
+
+  it("下一节点卡片标题写“下一节点：…”", () => {
+    open();
+    expect(screen.getByTestId("realm-next").textContent).toContain(tr("loc.ui.realm.next_node", { node: realmNodeLabel(3) }));
+  });
+});
+
 describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
   it("当前节点、修为进度、下一节点解锁内容、下一次背包与仓库免费扩容的节点，全部来自视图", () => {
     open();

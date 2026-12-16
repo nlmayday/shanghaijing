@@ -8,12 +8,12 @@ import { tr } from "../../../i18n/realm-panel";
 import { Button, ProgressBar, Tabs, Window, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import { ArtsTab, type ArtsCallbacks } from "./ArtsTab";
+import { currentMajorName, RealmLadder } from "./RealmLadder";
 import { REALM_SCREEN, type ArtsView, type NodeUpView, type RealmTab, type RealmView } from "./realm-model";
 import "./realm.css";
 
+/** 境界与功法两页共用一个定高窗口，切页签不跳（窗口规格 2，总指挥 2026-12-16）。 */
 const SIZE = WINDOW_SIZE.realm;
-/** 最小高度（设计单位）：加载、错误等状态也不至于缩成一条。 */
-const MIN_HEIGHT_U = 240;
 
 export interface RealmWindowProps extends ArtsCallbacks {
   readonly phase: "loading" | "ready" | "error" | "disabled";
@@ -46,8 +46,8 @@ export interface BreakthroughState {
 const IDLE: BreakthroughState = { pending: false, error: null };
 
 export function RealmWindow(props: RealmWindowProps): ReactElement {
-  // 高度随内容（境界页内容少时不留大片空白），最大不超过布局给的高度（默认落点按它避开 HUD），超出在里面滚动。
-  const common = { title: tr("loc.ui.realm.title"), initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  // 说明“?”属于窗口，两个页签都显示（总指挥 2026-12-16）。
+  const common = { title: tr("loc.ui.realm.title"), help: tr("loc.ui.realm.help"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
@@ -69,7 +69,7 @@ function RealmBody(props: BodyProps): ReactElement {
   ];
   return (
     <div className="realm-win">
-      <Tabs view="ready" tabs={tabs} activeId={tab} onChange={(id) => setTab(id === "arts" ? "arts" : "realm")}>
+      <Tabs view="ready" variant="window" tabs={tabs} activeId={tab} onChange={(id) => setTab(id === "arts" ? "arts" : "realm")}>
         {tab === "realm" ? (
           <RealmPage realm={props.realm} nodeUp={props.nodeUp} breakthrough={props.breakthrough ?? IDLE} onBreakthrough={props.onBreakthrough} onDismissNodeUp={props.onDismissNodeUp} />
         ) : props.arts === null ? (
@@ -100,41 +100,48 @@ function breakthroughButton(b: BreakthroughState, onPress: () => void): ReactEle
   return <Button label={label} state="idle" onPress={onPress} />;
 }
 
+/** 境界页：左侧境界阶梯是视觉主体；右栏当前节点与修为条、下一节点卡、免费扩容卡，底部左“已满”、右突破入口。 */
 function RealmPage({ realm, nodeUp, breakthrough, onBreakthrough, onDismissNodeUp }: RealmPageProps): ReactElement {
   return (
     <div className="realm" data-screen={REALM_SCREEN.realm} data-realm-state={realm.nextNode === null ? "empty" : "ready"}>
-      <section className="realm__col">
-        <p className="realm__current" data-testid="realm-current">
-          {tr("loc.ui.realm.current", { node: realmNodeLabel(realm.node) })}
-        </p>
-        <ProgressBar view="ready" label={tr("loc.ui.realm.cultivation")} value={realm.cultivation.current} max={realm.cultivation.needed} />
-        {realm.full ? (
-          <p className="realm__full" data-testid="realm-full">
-            {tr("loc.ui.realm.full")}
+      <RealmLadder node={realm.node} />
+      <div className="realm__main">
+        <span className="realm__mark" aria-hidden="true">
+          {currentMajorName(realm.node)}
+        </span>
+        <section className="realm__now">
+          <p className="realm__current" data-testid="realm-current">
+            {realmNodeLabel(realm.node)}
           </p>
-        ) : null}
-        {realm.breakthroughEntry === null ? null : (
-          <div className="realm__breakthrough" data-testid="realm-breakthrough">
-            {realm.breakthroughEntry.temporary ? <span className="realm__tag">{tr("loc.ui.realm.temporary")}</span> : null}
-            {breakthroughButton(breakthrough, () => onBreakthrough())}
-          </div>
-        )}
-        {nodeUp === null ? null : <NodeUpNotice notice={nodeUp} onDismiss={onDismissNodeUp} />}
-      </section>
-      <section className="realm__col">
+          <ProgressBar view="ready" label={tr("loc.ui.realm.cultivation")} value={realm.cultivation.current} max={realm.cultivation.needed} />
+        </section>
         <NextNode realm={realm} />
-        <p className="realm__expand" data-testid="realm-expand">
+        <p className="realm__card realm__card--row" data-testid="realm-expand">
           {realm.nextFreeExpand === null ? (
             tr("loc.ui.realm.next_expand_none")
           ) : (
-            // 总指挥 2026-12-15：节点一行、格数一行，格数那行不在词中间断开（“角色仓库”曾被拆成两行）。
+            // 节点一行、格数一行，格数不在词中间断开（总指挥 2026-12-15）。
             <>
-              <span className="realm__expand-line">{tr("loc.ui.realm.next_expand", { node: realmNodeLabel(realm.nextFreeExpand.node) })}</span>
-              <span className="realm__expand-line realm__expand-line--nowrap">{tr("loc.ui.realm.next_expand_slots", { bag: realm.nextFreeExpand.bagSlots, warehouse: realm.nextFreeExpand.warehouseSlots })}</span>
+              <span className="realm__dim">{tr("loc.ui.realm.next_expand", { node: realmNodeLabel(realm.nextFreeExpand.node) })}</span>
+              <span className="realm__nowrap">{tr("loc.ui.realm.next_expand_slots", { bag: realm.nextFreeExpand.bagSlots, warehouse: realm.nextFreeExpand.warehouseSlots })}</span>
             </>
           )}
         </p>
-      </section>
+        {nodeUp === null ? null : <NodeUpNotice notice={nodeUp} onDismiss={onDismissNodeUp} />}
+        <footer className="realm__foot">
+          {realm.full ? (
+            <span className="realm__full" data-testid="realm-full">
+              {tr("loc.ui.realm.full")}
+            </span>
+          ) : null}
+          {realm.breakthroughEntry === null ? null : (
+            <div className="realm__breakthrough" data-testid="realm-breakthrough">
+              {realm.breakthroughEntry.temporary ? <span className="realm__tag">{tr("loc.ui.realm.temporary")}</span> : null}
+              {breakthroughButton(breakthrough, () => onBreakthrough())}
+            </div>
+          )}
+        </footer>
+      </div>
     </div>
   );
 }
@@ -142,14 +149,14 @@ function RealmPage({ realm, nodeUp, breakthrough, onBreakthrough, onDismissNodeU
 function NextNode({ realm }: { readonly realm: RealmView }): ReactElement {
   if (realm.nextNode === null) {
     return (
-      <div className="realm__next" data-testid="realm-next">
+      <div className="realm__card" data-testid="realm-next">
         <p className="realm__note">{tr("loc.ui.realm.top")}</p>
       </div>
     );
   }
   return (
-    <div className="realm__next" data-testid="realm-next">
-      <h3 className="realm__heading">{tr("loc.ui.realm.next_title", { node: realmNodeLabel(realm.nextNode) })}</h3>
+    <div className="realm__card" data-testid="realm-next">
+      <h3 className="realm__card-title">{tr("loc.ui.realm.next_node", { node: realmNodeLabel(realm.nextNode) })}</h3>
       <ul className="realm__list">
         {realm.nextUnlocks.map((text) => (
           <li key={text}>{text}</li>

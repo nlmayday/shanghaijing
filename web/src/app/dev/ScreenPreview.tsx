@@ -24,7 +24,7 @@ import { WarehouseWindow } from "../panels/warehouse/WarehouseWindow";
 import { ACCOUNT_WAREHOUSE, CHARACTER_WAREHOUSE, WAREHOUSE_BAG } from "./gallery-warehouse-samples";
 import type { WarehouseKind } from "../panels/warehouse/warehouse-model";
 import { RealmWindow } from "../panels/realm/RealmWindow";
-import { SAMPLE_ARTS, SAMPLE_REALM } from "./gallery-realm-samples";
+import { SAMPLE_ARTS, SAMPLE_NOW_MS, SAMPLE_REALM } from "./gallery-realm-samples";
 import { ShopWindow } from "../panels/shop/ShopWindow";
 import { shopSampleProps } from "./gallery-shop-samples";
 import { QuestWindow } from "../panels/quest/QuestWindow";
@@ -104,7 +104,7 @@ function PreviewRealm(): ReactElement {
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
-        <RealmWindow phase="ready" initialTab="realm" realm={SAMPLE_REALM} arts={SAMPLE_ARTS} nodeUp={null} nowMs={0} inCombat={false} outsideSafeZone={false} initial={at} onClose={noop} onBreakthrough={noop} onDismissNodeUp={noop} onConfirmSwitch={noop} onDecision={noop} onDraftLoadout={noop} onSubmitLoadout={noop} />
+        <RealmWindow phase="ready" initialTab="realm" realm={SAMPLE_REALM} arts={SAMPLE_ARTS} nodeUp={null} nowMs={SAMPLE_NOW_MS} inCombat={false} outsideSafeZone={false} initial={at} onClose={noop} onBreakthrough={noop} onDismissNodeUp={noop} onConfirmSwitch={noop} onDecision={noop} onDraftLoadout={noop} onSubmitLoadout={noop} />
       </WindowStack>
     </div>
   );

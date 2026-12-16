@@ -14,7 +14,8 @@ interface ButtonBase {
   readonly label: string;
   readonly onPress: (requestId: string) => void;
   readonly variant?: "primary" | "secondary" | "danger";
-  readonly size?: "normal" | "combat" | "hero";
+  /** small：窗口内的小按钮（卡片右上角的切换等，与工具条图标按钮同高，窗口规格 4）。 */
+  readonly size?: "normal" | "small" | "combat" | "hero";
   /** 快捷键标注（如 Enter），画在按钮内；按钮的可访问名称仍是 label。 */
   readonly hotkey?: string;
   /** 原因与错误不画在按钮下面（由外层统一放在按钮行下方，例如确认框）。 */
@@ -63,7 +64,7 @@ export function Button(props: ButtonProps): ReactElement {
     <span className="ui-button-wrap">
       <button
         type="button"
-        className={`ui-button ui-button--${variant}${size === "combat" ? " ui-button--combat" : ""}${size === "hero" ? " ui-button--hero" : ""}`}
+        className={`ui-button ui-button--${variant}${size === "combat" ? " ui-button--combat" : ""}${size === "hero" ? " ui-button--hero" : ""}${size === "small" ? " ui-button--small" : ""}`}
         aria-label={props.hotkey !== undefined ? label : undefined}
         data-state={state}
         data-awaiting={props.state === "disabled" && props.awaiting === true ? true : undefined}

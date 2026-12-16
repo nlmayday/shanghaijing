@@ -84,6 +84,13 @@
   color: var(--c-danger);
 }
 
+.ui-button--small {
+  min-width: 0;
+  min-height: var(--win-icon-btn);
+  padding: 0 var(--sp-2);
+  letter-spacing: 0;
+}
+
 .ui-button--combat {
   min-width: var(--touch-combat);
   min-height: var(--touch-combat);

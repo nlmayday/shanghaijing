@@ -111,3 +111,10 @@ describe("主按钮（hero 尺寸与快捷键标注）", () => {
     expect(button().querySelector(".ui-button__key")).toBeNull();
   });
 });
+
+describe("尺寸", () => {
+  it("small：窗口内的小按钮（与工具条图标按钮同高，窗口规格 4）", () => {
+    const { button } = renderButton({ label: "切换", state: "idle", size: "small", onPress: vi.fn() });
+    expect(button().classList.contains("ui-button--small")).toBe(true);
+  });
+});
