@@ -130,3 +130,39 @@ packs/
 | 序列帧 `<ID>.json` 帧表进清单；客户端按帧表播放，取消 `qmj-dev.ts` 里写死的格子与列号（已完成：玩家按门派用 `CHR_<门派>_DEFAULT_SPRITE_V001`，走路周期按帧表 `stride_m` 与单位实际移速；`qmj-dev.ts` 已删除） | 管线 D、前端 |
 | 皮肤清单覆盖 | 前端、管线 D，排在上线前 |
 | PNG 转 WebP（无损带透明）打包 | 管线 D |
+
+## 8. 资源总表
+
+换皮、补图、查“这张图在哪”时看资源总表 `art/CATALOG.csv`。它是生成的，不手填；改了配置、地图或美术后重新生成即可（2026-12-16 加入）。
+
+**生成。** `make asset-catalog` 生成；`make assets` 最后一步也会生成。读这几处：
+
+- `make assets` 产出的资源清单 `web/public/packs/manifest.json` 与皮肤清单 `packs/skins/<皮肤名>/manifest.json`（没有资源清单时报错，先跑 `make assets`）；
+- `data/config`、`data/maps`、`data/assets/registry.yaml` 里出现的资源 ID；
+- 文案表 `web/src/i18n/locales/zh-CN*.ts`；
+- 本机 `art/`：定稿图与 `_src/<资源ID>/` 工作目录。
+
+总表写在 `art/` 里，和美术原图一样只在开发机上，不进 git，不进资源包，不上传。没有 `art/` 的地方（CI、新检出）跳过。文件是带 BOM 的 UTF-8、CRLF 换行，Excel 直接打开不乱码。表里只有仓库相对路径。代码在 `tools/placeholder/src/catalog.ts`、`catalog-refs.ts`。
+
+**每个资源 ID 一行**（资源清单、配置、地图、资源清单增量、`art/` 里出现过的 ID 的并集），各列：
+
+| 列 | 含义 |
+|---|---|
+| 资源ID | 第 2 节格式的 ID |
+| 中文名 | 按可靠程度查：① 直接引用这个 ID 的配置行的 `display_name_key` / `name_key` 在文案表里的中文；② 同域同对象（如 `MON_M101` 的立绘、原画、序列帧）只有一个已知文案键时沿用；③ 怪物、NPC 的对象段对上 `loc.monster.<模板>.name`、`loc.npc.<编号>.name`。查不到或有歧义留空 |
+| 类别 | 按 ID：怪物、人物、NPC（`CHR_NPC…`）、地图地面（ENV 的 ATLAS、GROUND、TILESET）、地标、场景（其余 ENV）、技能图标、技能、物品图标、物品、兽魂、特效、界面、过场 |
+| 用在哪 | 引用它的地方，多处用 `; ` 隔开：配置写 `<相对 data/config 的文件> <行 id>`（如 `monster/monster_templates.yaml m101`），地图写 `地图 <地图> <点位 id>`，资源清单增量写 `data/assets/registry.yaml ids` 或 `… flare_sprites`。空表示只有美术、还没有配置引用 |
+| 状态 | `正式原创`：清单里不是占位（用的是 `art/` 定稿图）；`Flare 临时`：清单指向 Flare 包 `flare/…`；`生成占位`：工具按 ID 生成的占位图；`缺图`：被引用了，但资源清单里没有这一项 |
+| 当前运行文件 | 资源清单里的文件（相对资源包根，带内容哈希）；序列帧后面跟帧表 |
+| 定稿源文件 | `art/<类别>/<资源ID>.png`；序列帧写 `art/sprites/<资源ID>.png+json`，`art/sprites/` 里只有图没有帧表的标“缺帧表”；没有写“无” |
+| 工作目录 | `art/_src/<资源ID>/`，并注明有没有 `prompt.md`；没有写“无” |
+| 许可行 | 清单条目用的 `ASSET_LICENSES.csv` 行：定稿图是 `<资源ID>`，借用 Flare 的是 `<资源ID>@flare`（或 ID 自己那行），占位是 `SHJ_PLACEHOLDER`，Flare 原包是 `FLARE_EMPYREAN_CAMPAIGN` |
+| 皮肤 | 覆盖这个 ID 的皮肤包 `skins/<皮肤名>`（第 6 节） |
+
+**换皮时怎样用：**
+
+1. 用 Excel 打开，按“类别”或“用在哪”筛出要换的一批，例如筛 `地图 w01` 得到这张图上的全部地标。
+2. “定稿源文件”是要替换的原图位置；“工作目录”里有原来的提示词和参考图，同类新图沿用同一份风格前缀。
+3. 整体换皮：把新图按同样的 `<类别>/<资源ID>.png` 放进 `art/_skins/<皮肤名>/`，许可行写 `<资源ID>@<皮肤名>`（第 6 节）。单件替换：定稿图放回原位，许可行改成原创。
+4. 重跑 `make assets`，总表随之更新；确认“状态”变成“正式原创”、“皮肤”列出了新皮肤。
+5. 状态为 `Flare 临时`、`生成占位`、`缺图` 的行就是还要出图的清单。

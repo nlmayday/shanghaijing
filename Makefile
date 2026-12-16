@@ -72,7 +72,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
 	test test-persist test-offline gen gen-ensure build bench bench-baseline \
-	data-check design-check design-link maps assets assets-report \
+	data-check design-check design-link maps assets asset-catalog assets-report \
 	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
 	telemetry-tail run bot bot-provision load-p1
@@ -366,6 +366,10 @@ assets: ## 转换 Flare 素材、生成占位图与资源清单到 web/public/pa
 	@if [ -n "$${SHJ_FLARE_DIR:-}$${SHJ_REF_DIR:-}" ]; then pnpm -C tools/assetpack run build:flare; \
 	else echo "没有设置 SHJ_FLARE_DIR 或 SHJ_REF_DIR：跳过 Flare 转换，只生成占位图"; fi
 	pnpm -C tools/placeholder run build
+	pnpm -s -C tools/placeholder run catalog
+
+asset-catalog: ## 资源总表 art/CATALOG.csv（只在本机，不进 git）：每个资源 ID 的中文名、用在哪、状态、运行文件、定稿源文件、工作目录、许可行、皮肤；读 make assets 产出的资源清单
+	pnpm -s -C tools/placeholder run catalog
 
 assets-report: ## 列出资源清单里还是占位的资源
 	pnpm -s -C tools/placeholder run report
