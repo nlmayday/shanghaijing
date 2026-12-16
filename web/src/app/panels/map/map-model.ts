@@ -50,7 +50,7 @@ export interface WorldMapView {
 export type ShownRegion = { readonly known: false; readonly regionId: string } | { readonly known: true; readonly region: RegionView };
 
 /** 常规传送的禁止状态（04_ux/02 UI-MAP-003 三档；02_requirements/24 §6.2 全表），由服务端给出。 */
-export const TELEPORT_BLOCKS = ["undiscovered", "combat", "pk_limited", "cave", "evacuating", "pending_loot", "event", "escort", "trade", "map_closing"] as const;
+export const TELEPORT_BLOCKS = ["undiscovered", "combat", "pk_limited", "cave", "evacuating", "pending_loot", "event", "escort", "trade", "map_closing", "not_open"] as const;
 export type TeleportBlock = (typeof TELEPORT_BLOCKS)[number];
 
 export interface TeleportOffer {

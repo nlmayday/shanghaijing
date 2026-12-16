@@ -56,3 +56,58 @@ describe("服务名", () => {
     expect(names).not.toContain("NPC");
   });
 });
+
+// 黑水泽、山海城白盒（地图批次收尾，总指挥 2026-12-16）：后端分支的 npcs.yaml、shops.yaml 新增这些 NPC 与服务。
+// 名字取 design 02_requirements/24§4：有人名的只取“·”前的人名（与青丘驿一致），只有职称的用职称。
+describe("黑水泽、山海城白盒的 NPC 与服务文案", () => {
+  const names: Readonly<Record<string, string>> = {
+    npc_bs_01: "苏蘅",
+    npc_bs_02: "乌伯",
+    npc_bs_04: "乌澄",
+    npc_bs_05: "墨铆",
+    npc_zy_02: "石见微",
+    npc_xs_01: "乌照江",
+    npc_sh_01: "山海碑执事",
+    npc_sh_02: "归命阵守",
+    npc_sh_03: "太虚书院讲习",
+    npc_sh_04: "九宗议事执事",
+    npc_sh_05: "观星台值守",
+    npc_sh_06: "宗门登记吏",
+    npc_sh_07: "山海市令",
+    npc_sh_08: "城中药铺",
+    npc_sh_09: "城仓管事",
+    npc_sh_10: "城坊炼器师",
+    npc_sh_11: "山海驿丞",
+    npc_sh_12: "天阙司仪",
+  };
+  const services: Readonly<Record<string, string>> = {
+    svc_bs_01_quest: "任务",
+    svc_bs_02_quest: "任务",
+    svc_bs_02_transport: "区域传送",
+    svc_bs_04_warehouse: "仓库",
+    svc_bs_04_market: "市场",
+    svc_bs_04_buyback: "出售与回购",
+    svc_bs_05_forge: "炼器",
+    svc_sh_03_quest: "任务",
+    svc_sh_04_quest: "任务",
+    svc_sh_07_market: "市场",
+    svc_sh_07_buyback: "出售与回购",
+    svc_sh_09_warehouse: "仓库",
+    svc_sh_10_forge: "炼器",
+    svc_sh_10_soul_repair: "兽魂维修",
+    svc_sh_11_transport: "区域传送",
+  };
+
+  it("18 个 NPC 按 npc_id 推出的名字键都有文案", () => {
+    expect(Object.keys(names)).toHaveLength(18);
+    expect(Object.fromEntries(Object.keys(names).map((id) => [id, npcName(id)]))).toEqual(names);
+  });
+
+  it("15 个服务都有名字与“现在不能使用”提示，写法同青丘驿同类服务", () => {
+    expect(Object.keys(services)).toHaveLength(15);
+    for (const [id, name] of Object.entries(services)) {
+      expect(serviceName(`loc.npc.svc.${id}`, NpcServiceType.UNSPECIFIED), id).toBe(name);
+      expect(hasNpcCopy(`loc.npc.error.${id}`), id).toBe(true);
+    }
+  });
+});

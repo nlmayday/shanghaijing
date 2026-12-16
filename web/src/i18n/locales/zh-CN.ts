@@ -392,6 +392,7 @@ export const zhCN = {
   "loc.err.teleport_not_discovered": "目的地还没有发现，不能传送，未扣灵石。先徒步到达一次。",
   "loc.err.teleport_forbidden": "当前状态不能传送（战斗、读条或已倒下），未扣灵石。",
   "loc.err.teleport_price_changed": "传送费用已变化，没有传送，未扣灵石。请确认新费用后重试。",
+  "loc.err.teleport_not_open": "这条传送路线还没有开放，没有传送，未扣灵石。",
   "loc.err.quest_not_available": "这个任务现在不能接取（前置未完成，或已接取、已完成）。",
   "loc.err.quest_not_active": "这个任务不在进行中。",
   "loc.err.quest_not_completable": "任务目标还没有完成，不能提交。奖励没有发放。",

@@ -56,6 +56,7 @@ export const zhCNMap = {
   "loc.ui.map.teleport.block.escort": "护送中不能传送。",
   "loc.ui.map.teleport.block.trade": "交易进行中不能传送。",
   "loc.ui.map.teleport.block.map_closing": "地图正在关闭迁移，暂时不能传送。",
+  "loc.ui.map.teleport.block.not_open": "这条传送路线还没有开放。",
   "loc.ui.map.gallery_title.world": "世界地图（UI-MAP-001）",
   "loc.ui.map.gallery_title.region": "区域地图（UI-MAP-002）",
   "loc.ui.map.gallery_title.teleport": "传送确认（UI-MAP-003）",
