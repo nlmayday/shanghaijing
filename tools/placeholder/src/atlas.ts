@@ -12,6 +12,8 @@ export const ATLAS_DIRECTIONS = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"] as 
 export const ATLAS_TYPE = "atlas";
 /** The one action every atlas must have; the client falls back to it for missing ones. */
 export const REQUIRED_ACTION = "idle";
+/** Largest texture edge many GPUs accept; a bigger atlas fails to upload on them. */
+export const MAX_TEXTURE_EDGE = 8192;
 
 interface Size {
   readonly width: number;
@@ -54,6 +56,9 @@ export function validateFrameTable(raw: unknown, id: string, size: Size): string
 
 function gridErrors(where: string, size: Size, cw: number, ch: number): string[] {
   const errors: string[] = [];
+  if (size.width > MAX_TEXTURE_EDGE || size.height > MAX_TEXTURE_EDGE) {
+    errors.push(`${where}：图集 ${size.width}×${size.height} 超过显卡纹理上限 ${MAX_TEXTURE_EDGE}（任一边不得大于它），减小格宽或拆分`);
+  }
   if (size.width % cw !== 0) errors.push(`${where}：图集宽 ${size.width} 不是格宽 ${cw} 的整数倍`);
   if (size.height % ch !== 0) errors.push(`${where}：图集高 ${size.height} 不是格高 ${ch} 的整数倍`);
   else if (size.height / ch !== ATLAS_DIRECTIONS.length) errors.push(`${where}：图集有 ${size.height / ch} 行，应为 ${ATLAS_DIRECTIONS.length} 行（每个方向一行）`);

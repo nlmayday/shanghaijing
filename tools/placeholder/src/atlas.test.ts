@@ -34,8 +34,15 @@ describe("validateFrameTable", () => {
     ["width not a multiple of the cell", (t) => t, { width: SIZE.width + 3, height: SIZE.height }, /宽/],
     ["height not a multiple of the cell", (t) => t, { width: SIZE.width, height: SIZE.height + 2 }, /高/],
     ["seven rows", (t) => t, { width: SIZE.width, height: 7 * FIXTURE_CELL.height }, /8 行/],
+    ["wider than the 8192 texture limit", (t) => ({ ...t, cell: [8200, FIXTURE_CELL.height] }), { width: 8200, height: SIZE.height }, /8192/],
+    ["taller than the 8192 texture limit", (t) => ({ ...t, cell: [FIXTURE_CELL.width, 1025] }), { width: SIZE.width, height: 8 * 1025 }, /8192/],
     ["id of another resource", (t) => ({ ...t, id: "MON_M102_DEFAULT_SPRITE_V001" }), SIZE, /id/],
   ];
+  it("accepts an atlas exactly 8192 tall (the texture limit itself)", () => {
+    const t = { ...fixtureTable(), cell: [FIXTURE_CELL.width, 1024] };
+    expect(validateFrameTable(t, ATLAS_ID, { width: SIZE.width, height: 8 * 1024 })).toEqual([]);
+  });
+
   it.each(cases)("rejects %s, naming the ID", (_name, edit, size, reason) => {
     const errors = validateFrameTable(edit(fixtureTable()), ATLAS_ID, size);
     expect(errors.length).toBeGreaterThan(0);
