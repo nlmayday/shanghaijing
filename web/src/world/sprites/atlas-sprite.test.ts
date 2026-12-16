@@ -137,4 +137,11 @@ describe("走路步频按单位实际移速（不打滑，主角定稿接入）"
     expect(runCycleMs(run, 0)).toBe(run.durationMs);
     expect(runCycleMs({ ...run, strideM: undefined }, 5200)).toBe(run.durationMs);
   });
+
+  it("可临时覆盖步距（验收页目测调步距用）", () => {
+    const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
+    if (run === undefined) throw new Error("no run");
+    expect(runCycleMs(run, 3000, 0.9)).toBe(300);
+    expect(runCycleMs({ ...run, strideM: undefined }, 3000, 0.9)).toBe(300);
+  });
 });

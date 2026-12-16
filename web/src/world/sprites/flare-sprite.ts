@@ -52,10 +52,11 @@ export function parseSpriteFile(raw: unknown): SpriteFile {
   return { images: images as string[], actions };
 }
 
-/** 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，否则用动作自己的时长。 */
-export function runCycleMs(action: SpriteAction, speedMmPerS: number): number {
-  if (action.strideM === undefined || !(speedMmPerS > 0)) return action.durationMs;
-  return Math.round((action.strideM * 1_000_000) / speedMmPerS);
+/** 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，否则用动作自己的时长。strideOverride 临时覆盖步距（验收页目测调步距用）。 */
+export function runCycleMs(action: SpriteAction, speedMmPerS: number, strideOverride?: number): number {
+  const stride = strideOverride ?? action.strideM;
+  if (stride === undefined || !(speedMmPerS > 0)) return action.durationMs;
+  return Math.round((stride * 1_000_000) / speedMmPerS);
 }
 
 /** 动作开始后 tMs 应显示第几帧。 */

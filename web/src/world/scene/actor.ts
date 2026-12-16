@@ -99,7 +99,8 @@ function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index
     return { a, index: a.hitFrame === undefined ? frameOfProgress(frame.progress, n) : frameOfProgressHit(frame.progress, n, a.hitFrame) };
   }
   const speed = frame.speedMmPerS ?? 0;
-  const timed = name === "run" && a.strideM !== undefined && speed > 0 ? { ...a, durationMs: runCycleMs(a, speed) } : a;
+  const stride = frame.strideM ?? a.strideM;
+  const timed = name === "run" && stride !== undefined && speed > 0 ? { ...a, durationMs: runCycleMs(a, speed, frame.strideM) } : a;
   return { a, index: frameIndex(timed, frame.elapsedMs) };
 }
 

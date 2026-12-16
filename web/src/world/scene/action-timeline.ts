@@ -44,6 +44,8 @@ export interface ActionFrame {
   readonly elapsedMs: number;
   /** 单位此刻的移速（毫米/秒）：跑动时按它和帧表步距换周期（不打滑）；不给按动作自己的时长。 */
   readonly speedMmPerS?: number;
+  /** 临时覆盖帧表步距（米，验收页目测调步距用）；世界里不给。 */
+  readonly strideM?: number;
 }
 
 const swingSkills: ReadonlySet<string> = new Set(cfg.swingSkills);
