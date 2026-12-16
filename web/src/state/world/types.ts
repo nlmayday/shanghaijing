@@ -159,6 +159,8 @@ export interface WorldState {
   /** 最近一帧 moves 被下行预算截断：远处实体位置可能滞后。 */
   readonly movesTruncated: boolean;
   readonly entities: ReadonlyMap<bigint, WorldEntity>;
+  /** 只用于画面的怪物尸体：实体 ID → 移除它的 tick（服务端以 DIED 移除后留 corpseLingerMs，P2-C21）。 */
+  readonly corpses: ReadonlyMap<bigint, number>;
   readonly self: SelfStatus | null;
   /** 当前地图可见的地面掉落，按 drop_id（P2-C13；快照整表替换，增量逐条新增、替换、移除）。 */
   readonly groundDrops: ReadonlyMap<string, GroundDrop>;

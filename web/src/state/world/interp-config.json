@@ -4,5 +4,7 @@
   "maxExtrapolationMs": 250,
   "maxSamplesPerEntity": 8,
   "clockRiseSmoothingPermille": 50,
-  "maxPendingUpdates": 64
+  "maxPendingUpdates": 64,
+  "corpseLingerNote": "怪物尸体（P2-C21）：服务端在怪物死亡的同一 tick 以 LEAVE_REASON_DIED 移除它；客户端把它留作只用于画面的尸体这么久（毫秒，按快照的 tick 频率换算成 tick），播完死亡动作并停在躺地帧，不可选中，之后移除",
+  "corpseLingerMs": 4000
 }

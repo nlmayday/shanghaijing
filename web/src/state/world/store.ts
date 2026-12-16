@@ -47,7 +47,8 @@ const EMPTY_STATE: WorldState = Object.freeze({
   movesTruncated: false,
   entities: new Map(),
   self: null,
-  groundDrops: new Map(),
+  corpses: new Map(),
+    groundDrops: new Map(),
   pickupRangeMm: 0,
   lastDropRemoved: null,
 });
