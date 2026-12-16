@@ -43,8 +43,8 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
   const teleportNpc = npc.context.teleport;
   return (
     <>
-      {/* 仓库开着时背包停靠在仓库右侧（窗口规格 7，由仓库窗口画）；原本开着的背包在仓库关上后照旧显示。 */}
-      {shows("bag") && !shows("warehouse") ? (
+      {/* 仓库或商店开着时背包停靠在它右侧（窗口规格 7，由仓库或商店窗口画）；原本开着的背包在它关上后照旧显示。 */}
+      {shows("bag") && !shows("warehouse") && !(shows("shop") && shop !== null) ? (
         <ConnectedBagWindow
           session={session}
           catalog={catalog}

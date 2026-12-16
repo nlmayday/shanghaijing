@@ -12,13 +12,14 @@ import { commandControl, buttonStateOf } from "../../../state/asset/control";
 import type { AssetCommandSpec } from "../../../state/asset/command";
 import { buybackSpec, buySpec, sellSpec, undoSpec } from "../../../state/asset/shop-commands";
 import { sellKey, type ShopStore } from "../../../state/asset/shop";
-import type { AssetSnapshot } from "../../../state/asset/table";
-import type { BagCatalog } from "../bag/bag-assets";
+import { targetBusy, type AssetSnapshot } from "../../../state/asset/table";
+import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
+import { containerViewFromAssets, type BagCatalog } from "../bag/bag-assets";
 import { accessBlockOf, sellCandidates, shopBuybackViewFrom, shopBuyViewFrom, shopSellViewFrom } from "./shop-assets";
 import type { SellSelection, ShopSubmit, ShopTab } from "./shop-model";
 import { ShopWindow, type ShopWindowProps } from "./ShopWindow";
 
-export type ConnectedShopWindowProps = Omit<ShopWindowProps, "phase" | "buy" | "sell" | "buyback" | "submit" | "onBuy" | "onUndo" | "onSell" | "onBuyback" | "onSelectionChange" | "onDismiss"> & {
+export type ConnectedShopWindowProps = Omit<ShopWindowProps, "phase" | "buy" | "sell" | "buyback" | "bag" | "submit" | "onBuy" | "onUndo" | "onSell" | "onBuyback" | "onSelectionChange" | "onDismiss"> & {
   readonly session: AssetSession;
   readonly store: ShopStore;
   readonly catalog: BagCatalog;
@@ -164,6 +165,7 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
       sell={sellView}
       {...sellErrorProps}
       buyback={view === null ? null : shopBuybackViewFrom(view, catalog)}
+      bag={containerViewFromAssets(assets, ContainerKind.BAG, catalog, (id) => targetBusy(snapshot, id))}
       submit={submitOf(snapshot, active)}
       errorText={tsp(noShop ? "loc.ui.shop.no_shop" : "loc.ui.shop.load_failed")}
       disabledReason={blocked === null ? "" : tsp(`loc.ui.shop.access.${blocked}`)}

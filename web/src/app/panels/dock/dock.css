@@ -1,0 +1,53 @@
+/* 停靠窗口对（仓库 + 背包、商店 + 背包）的共用样式（窗口规格 4、5、7）。 */
+.dock__pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--win-gap);
+  min-height: 0;
+}
+
+.dock__used {
+  color: var(--c-amount);
+  cursor: help;
+}
+
+.dock__used[data-full] {
+  color: var(--c-warn);
+}
+
+/* 容量悬停提示：来源明细一项一行。 */
+.dock__cap-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+/* 格子区外层是拖放区：从另一扇窗口拖进来时描一圈金边。 */
+.dock__grid {
+  align-self: flex-start;
+  border-radius: var(--r-md);
+  outline: var(--border-hairline) solid transparent;
+  outline-offset: var(--sp-1);
+  transition: outline-color var(--dur-fast) var(--ease-out);
+}
+
+.dock__grid[data-drop-over] {
+  outline-color: var(--c-gold-60);
+}
+
+/* 可拖的物品外壳不占版面，大小就是格子。 */
+.dock__drag {
+  display: block;
+  width: var(--win-slot);
+  height: var(--win-slot);
+}
+
+.dock__filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0;
+  color: var(--c-text-dim);
+}

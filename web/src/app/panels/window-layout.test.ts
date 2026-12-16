@@ -51,7 +51,7 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
       realm: ["chat"],
       bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      shop: ["chat"],
+      shop: ["chat", "quest-tracker", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       map: ["chat"],
     });
   });

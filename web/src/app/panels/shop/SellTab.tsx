@@ -1,15 +1,18 @@
 // 出售页（UI-SHOP-002）：背包里可卖给 NPC 的物品，批量勾选后经确认框报告出售意图。
 // 默认只勾选未锁定的凡品与灵品，宝品及以上不能选入（高价值保护，02_requirements/15 §8）；锁定与 NPC 不收的物品禁用并说明。
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { tsp } from "../../../i18n/shop";
 import { Button, ConfirmDialog, type ButtonProps } from "../../../ui";
 import { dialogState, money, ShopSlot, useConfirmTarget } from "./shop-parts";
-import { defaultSellSelection, sameIds, sellBlockOf, SHOP_SCREEN, type SellItem, type SellSelection, type ShopSellView, type ShopSubmit } from "./shop-model";
+import type { SellFocus } from "./ShopWindow";
+import { defaultSellSelection, sameIds, sellBlockOf, SHOP_SCREEN, type SellBlock, type SellItem, type SellSelection, type ShopSellView, type ShopSubmit } from "./shop-model";
 
 export interface SellTabProps {
   readonly view: ShopSellView;
   readonly submit: ShopSubmit;
   readonly inline: boolean;
+  /** 从停靠背包右键出售的一件（窗口规格 7）：能卖就只选它并弹确认框，不能卖就就地说明原因。 */
+  readonly focus?: SellFocus | null;
   readonly onSell: (instanceIds: readonly string[], requestId: string) => void;
   /** 所选实例变化：调用方据此向服务端要出售预览（合计与将挤掉的回购条数）。 */
   readonly onSelectionChange?: (instanceIds: readonly string[]) => void;
@@ -18,11 +21,12 @@ export interface SellTabProps {
   readonly onRetryPreview?: () => void;
 }
 
-export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDismiss, onRetryPreview }: SellTabProps): ReactElement {
+export function SellTab({ view, submit, inline, focus = null, onSell, onSelectionChange, onDismiss, onRetryPreview }: SellTabProps): ReactElement {
   const [picked, setPicked] = useState<readonly string[]>(() => defaultSellSelection(view.items));
   const [target, setTarget] = useConfirmTarget<readonly string[]>(submit);
   // 视图刷新后只保留仍在列表里且仍可出售的实例。
   const allowed = new Set(defaultSellSelection(view.items));
+  const focusBlock = useSellFocus(focus, view, allowed, setPicked, setTarget);
   const selected = picked.filter((id) => allowed.has(id));
   const toggle = (id: string): void => {
     if (!allowed.has(id)) return;
@@ -47,6 +51,11 @@ export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDis
           {tsp("loc.ui.shop.sell.near_full", { used: view.buyback.used, capacity: view.buyback.capacity })}
         </p>
       ) : null}
+      {focusBlock === null ? null : (
+        <p className="shop__banner" data-kind="warn" role="status" data-testid="shop-sell-block">
+          {tsp(`loc.ui.shop.sell.block.${focusBlock}`)}
+        </p>
+      )}
       {firstEmpty ? (
         <p className="shop__note" data-testid="shop-first-empty">
           {tsp("loc.ui.shop.first_empty.sell")}
@@ -73,6 +82,26 @@ export function SellTab({ view, submit, inline, onSell, onSelectionChange, onDis
       {target === null || preview === null ? null : <SellConfirm ids={target} preview={preview} submit={submit} inline={inline} onConfirm={(id) => onSell(target, id)} onCancel={cancel} />}
     </div>
   );
+}
+
+/** 处理停靠背包右键出售的那一件（每个 seq 只处理一次）；返回不能卖的原因，能卖时为 null。 */
+function useSellFocus(focus: SellFocus | null, view: ShopSellView, allowed: ReadonlySet<string>, setPicked: (ids: readonly string[]) => void, setTarget: (ids: readonly string[] | null) => void): SellBlock | null {
+  const done = useRef(0);
+  const [block, setBlock] = useState<SellBlock | null>(null);
+  useEffect(() => {
+    if (focus === null || focus.seq === done.current) return;
+    done.current = focus.seq;
+    if (allowed.has(focus.id)) {
+      setBlock(null);
+      setPicked([focus.id]);
+      setTarget([focus.id]);
+      return;
+    }
+    const item = view.items.find((i) => i.instanceId === focus.id);
+    setBlock((item === undefined ? null : sellBlockOf(item)) ?? "not_accepted");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在新的右键出售到来时处理
+  }, [focus?.seq]);
+  return block;
 }
 
 interface ToolbarProps {

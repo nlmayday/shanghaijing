@@ -3,17 +3,18 @@
 // 命令、等待与五种结果在 P2-C01 资产合同落地后接入。红名相关提示本阶段不做（P4）。
 import { useState, type ReactElement } from "react";
 import { tsp } from "../../../i18n/shop";
-import { Tabs, Window, type WindowProps } from "../../../ui";
-import { WINDOW_SIZE } from "../window-layout";
+import { rememberedPosition, Tabs, Window, type WindowProps } from "../../../ui";
+import { DockedBag } from "../dock/DockedBag";
+import type { DockBagView } from "../dock/dock-grid";
+import { DOCK } from "../dock/dock-size";
 import { BuybackTab } from "./BuybackTab";
 import { BuyTab } from "./BuyTab";
 import { SellTab } from "./SellTab";
 import { SHOP_TABS, type ShopBuybackView, type ShopBuyView, type ShopClosedReason, type ShopSellView, type ShopSubmit, type ShopTab } from "./shop-model";
 import "./shop.css";
 
-const SIZE = WINDOW_SIZE.shop;
-/** 按内容定高的最小高度（设计单位）：列表短时不留大片空白，长时到 SIZE.h 后在里面滚动。 */
-const MIN_HEIGHT_U = 240;
+/** 商店窗口记住拖动后的位置；停靠的背包跟着它的位置摆（窗口规格 7）。 */
+const MEMORY_KEY = "shop";
 
 export interface ShopWindowProps {
   readonly phase: "loading" | "ready" | "error" | "disabled";
@@ -24,6 +25,8 @@ export interface ShopWindowProps {
   readonly buy: ShopBuyView | null;
   readonly sell: ShopSellView | null;
   readonly buyback: ShopBuybackView | null;
+  /** 背包视图：给了就把背包作为另一扇窗口停靠在商店右侧，右键背包里的物品出售（窗口规格 7）。 */
+  readonly bag?: DockBagView | null;
   /** 当前时间（毫秒），与视图里的绝对时间戳对照显示剩余时间。 */
   readonly nowMs: number;
   /** 当前这笔命令的状态（调用方按服务端结果给出）。 */
@@ -54,33 +57,72 @@ export interface ShopWindowProps {
 
 export function ShopWindow(props: ShopWindowProps): ReactElement {
   const title = props.npcName === undefined || props.npcName === "" ? tsp("loc.ui.shop.title") : tsp("loc.ui.shop.title_npc", { npc: props.npcName });
-  const common = { title, initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title, help: tsp("loc.ui.shop.help"), initial: props.initial, memoryKey: MEMORY_KEY, widthU: DOCK.shopW, heightU: DOCK.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.closedReason !== null) return <Window {...common} view="disabled" disabledReason={tsp(`loc.ui.shop.closed.${props.closedReason}`)} />;
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading") return <Window {...common} view="loading" />;
-  return (
-    <Window {...common} view="ready">
-      <ShopBody {...props} />
-    </Window>
-  );
+  return <ShopReady {...props} common={common} />;
 }
 
-function ShopBody(props: ShopWindowProps): ReactElement {
+/** 从停靠背包右键出售的那一件；seq 让同一件连着右键两次也各算一次。 */
+export interface SellFocus {
+  readonly id: string;
+  readonly seq: number;
+}
+
+function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps, "view"> & { readonly title: string } }): ReactElement {
   const [tab, setTab] = useState<ShopTab>(props.initialTab);
+  const [focus, setFocus] = useState<SellFocus | null>(null);
   const change = (id: string): void => {
     const next = SHOP_TABS.find((x) => x === id) ?? "buy";
     setTab(next);
-    props.onTabChange?.(next);
+    if (next !== tab) props.onTabChange?.(next);
   };
+  const sellOne = (id: string): void => {
+    change("sell");
+    setFocus({ id, seq: (focus?.seq ?? 0) + 1 });
+  };
+  const at = rememberedPosition(MEMORY_KEY) ?? props.initial;
+  const bag = props.bag ?? null;
+  return (
+    <>
+      <Window {...props.common} view="ready">
+        <ShopBody {...props} tab={tab} onTab={change} focus={focus} />
+      </Window>
+      {bag === null ? null : (
+        <DockedBag
+          title={tsp("loc.ui.shop.bag_title")}
+          view={bag}
+          beside={{ ...at, w: DOCK.shopW }}
+          inline={props.inline ?? false}
+          testId="shop-grid-bag"
+          gridLabel={tsp("loc.ui.shop.bag_title")}
+          movable={() => true}
+          disabledReason=""
+          onMove={sellOne}
+        />
+      )}
+    </>
+  );
+}
+
+interface BodyProps extends ShopWindowProps {
+  readonly tab: ShopTab;
+  readonly onTab: (id: string) => void;
+  readonly focus: SellFocus | null;
+}
+
+function ShopBody(props: BodyProps): ReactElement {
+  const { tab, onTab: change } = props;
   const ready = tab === "buy" ? props.buy !== null : tab === "sell" ? props.sell !== null : props.buyback !== null;
   const sellFailed = tab === "sell" && props.sell === null && props.sellError !== undefined;
   const retry = props.onRetryPreview === undefined ? {} : { onRetry: props.onRetryPreview };
   const state = ready ? ({ view: "ready" } as const) : sellFailed ? ({ view: "error", errorText: props.sellError ?? "", ...retry } as const) : ({ view: "loading" } as const);
   return (
     <div className="shop" data-testid="shop-tabs">
-      <Tabs {...state} tabs={SHOP_TABS.map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
+      <Tabs {...state} variant="window" tabs={SHOP_TABS.map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
         <TabPage {...props} tab={tab} />
       </Tabs>
       {props.buy === null ? null : (
@@ -92,14 +134,14 @@ function ShopBody(props: ShopWindowProps): ReactElement {
   );
 }
 
-function TabPage(props: ShopWindowProps & { readonly tab: ShopTab }): ReactElement | null {
+function TabPage(props: BodyProps): ReactElement | null {
   const inline = props.inline ?? false;
   const dismiss = props.onDismiss === undefined ? {} : { onDismiss: props.onDismiss };
   if (props.tab === "buy") return props.buy === null ? null : <BuyTab view={props.buy} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuy={props.onBuy} onUndo={props.onUndo} {...dismiss} />;
   if (props.tab === "sell") {
     const select = props.onSelectionChange === undefined ? {} : { onSelectionChange: props.onSelectionChange };
     const retry = props.onRetryPreview === undefined ? {} : { onRetryPreview: props.onRetryPreview };
-    return props.sell === null ? null : <SellTab view={props.sell} submit={props.submit} inline={inline} onSell={props.onSell} {...select} {...dismiss} {...retry} />;
+    return props.sell === null ? null : <SellTab view={props.sell} submit={props.submit} inline={inline} focus={props.focus} onSell={props.onSell} {...select} {...dismiss} {...retry} />;
   }
   return props.buyback === null ? null : <BuybackTab view={props.buyback} nowMs={props.nowMs} submit={props.submit} inline={inline} onBuyback={props.onBuyback} {...dismiss} />;
 }

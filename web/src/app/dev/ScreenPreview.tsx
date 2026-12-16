@@ -116,7 +116,7 @@ function PreviewShop(): ReactElement {
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
-        <ShopWindow {...shopSampleProps(tab === "sell" || tab === "buyback" ? tab : "buy")} initial={at} />
+        <ShopWindow {...shopSampleProps(tab === "sell" || tab === "buyback" ? tab : "buy")} bag={WAREHOUSE_BAG} initial={at} />
       </WindowStack>
     </div>
   );

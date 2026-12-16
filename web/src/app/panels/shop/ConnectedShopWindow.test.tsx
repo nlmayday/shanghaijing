@@ -100,6 +100,13 @@ function startBuy(): void {
 }
 
 describe("商店窗口接资产会话（P2-C07）", () => {
+  it("背包取自资产视图，作为另一扇窗口停靠在商店右侧，格数等于背包容量（窗口规格 7）", () => {
+    mount();
+    const bag = screen.getByTestId("shop-grid-bag");
+    expect(bag.querySelectorAll(".ui-slot")).toHaveLength(30);
+    expect(bag.querySelectorAll(".ui-slot[data-state='ready']")).toHaveLength(2);
+  });
+
   it("打开时向服务端要商店视图（带 shop_id 与 NPC）；视图回来前显示加载中", () => {
     const { net } = mount({ view: null });
     expect(net.sentOf("shopViewRequest")[0]?.payload.value).toMatchObject({ shopId: "shop_1", npcEntityId: NPC });

@@ -59,7 +59,16 @@ export function BuyTab(props: BuyTabProps): ReactElement {
         </p>
       ) : (
         <div className="shop__columns">
-          <OfferList view={view} selectedId={selectedId} onSelect={select} />
+          <OfferList
+            view={view}
+            selectedId={selectedId}
+            onSelect={select}
+            onQuickBuy={(o) => {
+              // 右键商店物品直接购买一件（窗口规格 7）；现在买不了的只选中，让右侧详情说明原因。
+              select(o.offerId);
+              if (o.maxQuantity >= 1 && o.unavailableText === undefined) setTarget({ offerId: o.offerId, version: o.version, quantity: 1 });
+            }}
+          />
           <OfferDetail offer={selected} holding={selected === null ? 0n : view.wallet[selected.currency]} nowMs={props.nowMs} quantity={quantity} confirming={target !== null} onQuantity={setQuantity} onBuy={(o, q) => setTarget({ offerId: o.offerId, version: o.version, quantity: q })} />
         </div>
       )}
@@ -89,13 +98,19 @@ interface OfferListProps {
   readonly view: ShopBuyView;
   readonly selectedId: string | null;
   readonly onSelect: (offerId: string) => void;
+  readonly onQuickBuy: (offer: ShopOffer) => void;
 }
 
-function OfferList({ view, selectedId, onSelect }: OfferListProps): ReactElement {
+function OfferList({ view, selectedId, onSelect, onQuickBuy }: OfferListProps): ReactElement {
   return (
     <ul className="shop__list" aria-label={tsp("loc.ui.shop.list.buy")}>
       {view.offers.map((o) => (
-        <li key={o.offerId} className="shop-row" data-offer-id={o.offerId} data-selected={o.offerId === selectedId ? true : undefined} onClick={() => onSelect(o.offerId)}>
+        <li key={o.offerId} className="shop-row" data-offer-id={o.offerId} data-selected={o.offerId === selectedId ? true : undefined} onClick={() => onSelect(o.offerId)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            onQuickBuy(o);
+          }}
+        >
           <ShopSlot item={o} onPress={() => onSelect(o.offerId)} />
           <OfferText offer={o} holding={view.wallet[o.currency]} />
         </li>
