@@ -18,6 +18,13 @@ export const zhCNNpc = {
   "loc.npc.qh_05.name": "程鹤",
   "loc.npc.qh_06.name": "程掌柜",
   "loc.npc.qh_07.name": "祁小锤",
+  // 青丘驿任务 NPC（DEC-173 v3，后端 npcs.yaml 录入）：名字与一句招呼语，任务留到内容阶段
+  "loc.npc.qh_04.name": "阿绫",
+  "loc.npc.wl_02.name": "鹿青崖",
+  "loc.npc.qm_02.name": "闻溪照",
+  "loc.npc.qh_04.greet": "祠里的灯要按月相点，急不得。",
+  "loc.npc.wl_02.greet": "狐火往哪儿走，比它们咬不咬人要紧。",
+  "loc.npc.qm_02.greet": "出剑之前，先看清你要斩的是什么。",
   "loc.npc.svc.svc_qh_01_quest": "任务",
   "loc.npc.svc.svc_qh_02_soul_repair": "兽魂维修",
   "loc.npc.svc.svc_qh_03_shop": "基础补给",

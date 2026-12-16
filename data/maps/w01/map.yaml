@@ -4,6 +4,7 @@
 # 布局 v2 草案（DEC-2026-173，2026-12-16，待总指挥审）：五块阻挡由白盒四边形改为不规则多边形（轮廓离白盒原边 ≤2.3 米）；
 # 三环路与稀有巡线在原控制点之间加中间点、拐角磨圆（离白盒折线 ≤4.5 米，03_content/10§1 允许单点 ±5 米）；
 # 营地地表改为石面广场加三条石巷；两名服务 NPC 站位挪动 ≤5 米。审图见 reports/maps/w01-layout-v2/（不进 git）。
+# 布局 v3（总指挥 12-16 审过 v2）：NPC 站位带 facing_deg；加三名任务 NPC 站位；观景、叙事、事件、劫痕点录为标记（未启用）。
 map_id: w01
 format_version: 1
 navmesh_version: 2
@@ -191,13 +192,31 @@ markers:
   - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false}
   - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: true, art_id: ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}
-  # 营地服务 NPC 站位（P2-D06）：坐标取 03_content/10§3.1 白盒表，半径 1 米是占位。朝向（标记不带朝向字段，见审图）：
-  # 陆沉舟朝东、白砚朝南、顾长林朝西、程鹤朝东南、程掌柜朝东、祁小锤朝西。
+  # 营地服务 NPC 站位（P2-D06）：坐标取 03_content/10§3.1 白盒表，半径 1 米是占位。
+  # facing_deg（DEC-173 v3）：0 朝东、逆时针增加，按 v2 审图的箭头取八方向值；广场四周的 NPC 面朝广场，程鹤面朝驿路与营地。
   # 布局 v2：顾长林 (39,27)→(39.2,29)、程掌柜 (26,21)→(22,19.5)，各挪 ≤5 米（03_content/10§1），
   # 让商店、仓库门前 6×6 米空地不压出生圈与复活圈（03_content/10§6）。
-  - {id: npc_qh_01_stand, marker_type: NPC, x_m: 25, y_m: 30, radius_m: 1, enabled: true}
-  - {id: npc_qh_02_stand, marker_type: NPC, x_m: 31, y_m: 34, radius_m: 1, enabled: true}
-  - {id: npc_qh_03_stand, marker_type: NPC, x_m: 39.2, y_m: 29, radius_m: 1, enabled: true}
-  - {id: npc_qh_05_stand, marker_type: NPC, x_m: 22, y_m: 40, radius_m: 1, enabled: true}
-  - {id: npc_qh_06_stand, marker_type: NPC, x_m: 22, y_m: 19.5, radius_m: 1, enabled: true}
-  - {id: npc_qh_07_stand, marker_type: NPC, x_m: 37, y_m: 20, radius_m: 1, enabled: true}
+  - {id: npc_qh_01_stand, marker_type: NPC, x_m: 25, y_m: 30, radius_m: 1, enabled: true, facing_deg: 0}
+  - {id: npc_qh_02_stand, marker_type: NPC, x_m: 31, y_m: 34, radius_m: 1, enabled: true, facing_deg: 270}
+  - {id: npc_qh_03_stand, marker_type: NPC, x_m: 39.2, y_m: 29, radius_m: 1, enabled: true, facing_deg: 180}
+  - {id: npc_qh_05_stand, marker_type: NPC, x_m: 22, y_m: 40, radius_m: 1, enabled: true, facing_deg: 315}
+  - {id: npc_qh_06_stand, marker_type: NPC, x_m: 22, y_m: 19.5, radius_m: 1, enabled: true, facing_deg: 0}
+  - {id: npc_qh_07_stand, marker_type: NPC, x_m: 37, y_m: 20, radius_m: 1, enabled: true, facing_deg: 180}
+  # 营地任务 NPC 站位（DEC-173 v3；03_content/10§3.1“任务NPC”，人物 ID 取 03_content/08§7.1）：
+  # 阿绫 npc_qh_04 按原文 (18,30)；鹿青崖 npc_wl_02 (36,42)→(35,42.5)、闻溪照 npc_qm_02 (42,36)→(39,39.8)，各挪 ≤5 米：
+  # 闻溪照原位压在草谷环路起点 (42,35) 的土路上，挪到离路中线 ≥4.6 米（路宽 3 米，离路边 ≥3 米）、离其他 NPC ≥4 米，仍在安全区内。
+  - {id: npc_qh_04_stand, marker_type: NPC, x_m: 18, y_m: 30, radius_m: 1, enabled: true, facing_deg: 0}
+  - {id: npc_wl_02_stand, marker_type: NPC, x_m: 35, y_m: 42.5, radius_m: 1, enabled: true, facing_deg: 315}
+  - {id: npc_qm_02_stand, marker_type: NPC, x_m: 39, y_m: 39.8, radius_m: 1, enabled: true, facing_deg: 225}
+  # 观景点、叙事点、事件点、劫痕交互点（03_content/10§3.1、§6；DEC-173 v3 只录数据，不接玩法，enabled: false）。
+  # 半径：观景点 12 米、劫痕交互点 2.5 米取 §6 原文；叙事点、事件点原文没给半径，2.5 米是占位。
+  # 两处叙事点带摆件图（art/map_landmarks/BATCH.md：NPQH1 锚点 W01 (104,44)，NPQH2 V002 锚点 W01 (150,96)）。
+  - {id: vp_qh, marker_type: VIEWPOINT, x_m: 30, y_m: 84, radius_m: 12, enabled: false}
+  - {id: np_qh_1, marker_type: NARRATIVE, x_m: 104, y_m: 44, radius_m: 2.5, enabled: false, art_id: ENV_NPQH1_DEFAULT_LANDMARK_V001}
+  - {id: np_qh_2, marker_type: NARRATIVE, x_m: 150, y_m: 96, radius_m: 2.5, enabled: false, art_id: ENV_NPQH2_DEFAULT_LANDMARK_V002}
+  - {id: ev_qh_foxfire_1, marker_type: EVENT, x_m: 62, y_m: 120, radius_m: 2.5, enabled: false}
+  - {id: ev_qh_foxfire_2, marker_type: EVENT, x_m: 105, y_m: 164, radius_m: 2.5, enabled: false}
+  - {id: ev_qh_foxfire_3, marker_type: EVENT, x_m: 151, y_m: 132, radius_m: 2.5, enabled: false}
+  - {id: int_qh_djq101_1, marker_type: INTERACT, x_m: 36, y_m: 146, radius_m: 2.5, enabled: false}
+  - {id: int_qh_djq101_2, marker_type: INTERACT, x_m: 45, y_m: 131, radius_m: 2.5, enabled: false}
+  - {id: int_qh_djq101_3, marker_type: INTERACT, x_m: 27, y_m: 131, radius_m: 2.5, enabled: false}
