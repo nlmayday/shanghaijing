@@ -1,6 +1,7 @@
 package world
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -121,6 +122,39 @@ func TestRegionExitsConnectThePairs(t *testing.T) {
 		if len(got) != len(dests) || (len(got) == 2 && (got[0] != dests[0] || got[1] != dests[1])) {
 			t.Errorf("exits of %s lead to %v, want %v", from, got, dests)
 		}
+	}
+}
+
+// 总指挥 2026-12-16：w01 两个区域出口启用；从黑水泽走出口回青丘，落在东侧水道口 gate_qh_bs 旁边
+// （§2.1“在对端出口落地”）：离出口圈心 15 米内、在出口圈外、可站立。
+func TestW01GatesOpenAndMarshExitLandsByTheGate(t *testing.T) {
+	r, maps := regionRuntime(t)
+	w01 := maps["w01"]
+	for _, id := range []string{"gate_qh_city", "gate_qh_bs"} {
+		if m, ok := w01.Marker(id); !ok || !m.Enabled {
+			t.Errorf("w01 gate %s: found %v enabled %v, want enabled", id, ok, m.Enabled)
+		}
+	}
+	gate, ok := w01.Marker("gate_qh_bs")
+	if !ok {
+		t.Fatal("w01 has no gate_qh_bs")
+	}
+	var found bool
+	for _, x := range r.exits["w02"] {
+		if x.ID != "portal_bs_qh" {
+			continue
+		}
+		found = true
+		d := math.Hypot(float64(x.Arrival.X-gate.Center.X), float64(x.Arrival.Y-gate.Center.Y))
+		if d <= float64(gate.RadiusMM) || d > 15_000 {
+			t.Errorf("portal_bs_qh lands %.0f mm from gate_qh_bs (radius %d mm), want outside the circle and within 15 m", d, gate.RadiusMM)
+		}
+		if !w01.Standable(x.Arrival) {
+			t.Errorf("portal_bs_qh lands at %v, not standable on w01", x.Arrival)
+		}
+	}
+	if !found {
+		t.Error("w02 has no exit portal_bs_qh")
 	}
 }
 

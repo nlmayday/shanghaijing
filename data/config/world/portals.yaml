@@ -20,9 +20,8 @@ rows:
 - {id: portal_qh_city, display_name_key: loc.world.portal.qh_city, portal_id: portal_qh_city, map_id: w01, gate_marker_id: gate_qh_city, destination_map_id: town01, arrival_point_id: town_arr_qh, blocked_states: [IN_COMBAT]}
 # 青丘外围 → 黑水泽：落西侧水道口外（野外）。
 - {id: portal_qh_bs, display_name_key: loc.world.portal.qh_bs, portal_id: portal_qh_bs, map_id: w01, gate_marker_id: gate_qh_bs, destination_map_id: w02, arrival_point_id: bs_arr_qh, blocked_states: [IN_COMBAT]}
-# 黑水泽 → 青丘外围：设计写“在对端出口落地”（gate_qh_bs (202,54)），w01 那里没有出生点、加点要改 w01 地图哈希；
-# 占位落青丘驿出生点 spawn_qh（见报告）。
-- {id: portal_bs_qh, display_name_key: loc.world.portal.bs_qh, portal_id: portal_bs_qh, map_id: w02, gate_marker_id: gate_bs_qh, destination_map_id: w01, arrival_point_id: spawn_qh, blocked_states: [IN_COMBAT]}
+# 黑水泽 → 青丘外围：在对端出口落地（§2.1）：落东侧水道口 gate_qh_bs (202,54) 往图内 10 米的 qh_arr_bs（野外）。
+- {id: portal_bs_qh, display_name_key: loc.world.portal.bs_qh, portal_id: portal_bs_qh, map_id: w02, gate_marker_id: gate_bs_qh, destination_map_id: w01, arrival_point_id: qh_arr_bs, blocked_states: [IN_COMBAT]}
 # 黑水泽 → 山海城：落东门内 10 米（安全区内）。
 - {id: portal_bs_city, display_name_key: loc.world.portal.bs_city, portal_id: portal_bs_city, map_id: w02, gate_marker_id: gate_bs_city, destination_map_id: town01, arrival_point_id: town_arr_bs, blocked_states: [IN_COMBAT]}
 # 山海城 → 青丘外围：同 portal_bs_qh，w01 西北驿路口 gate_qh_city (14,38) 旁没有专用落点，占位落青丘驿出生点 spawn_qh（离出口圈 11 米）。

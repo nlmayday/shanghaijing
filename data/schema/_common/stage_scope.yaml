@@ -14,6 +14,8 @@ maps:
     # 2026-12-10 P2-D06 加青丘驿 NPC 站位标记（不是几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-15 ISS-305④ 三个普通带各加 18 个固定刷怪点、ISS-304 开发练功点挪出安全区 18 米（刷怪圆不是阻挡几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-16 DEC-173 w01 布局 v2/v3：不规则阻挡、平滑道路、营地石面（几何变了，navmesh_version 1→2）；NPC 朝向、三名任务 NPC、观景/叙事/事件/劫痕标记。用户批准更新哈希与 navmesh_version。
+    # 2026-12-16 DEC-173（总指挥）：两个区域出口启用、东侧水道口加落点 qh_arr_bs（不是几何，navmesh_version 不变）；
+    # 哈希待用户批准后更新（make maps 的新值见提交说明），在此之前 CFG-X-MAP-BAKE 对 w01 报失败是预期的。
     bake_content_hash: 09cc3d527832c764a1a4893b6ff1037d607430a26c7cfcf7fd493848a2abd1c2
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒。哈希占位（全零），等用户批准后填 make maps 输出的 content_hash；
   # 在此之前 CFG-X-MAP-BAKE 对这两张图报失败是预期的。

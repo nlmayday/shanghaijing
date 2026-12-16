@@ -80,6 +80,9 @@ safe_zones:
     enter_exit_notice_key: loc.world.safe_zone.qh_camp}
 spawn_points:
   - {id: spawn_qh, x_m: 24, y_m: 25, radius_m: 2, rotation_deg: 0}
+  # 区域出口落点（总指挥 2026-12-16，03_content/10§2.1“进入一侧出口即在对端出口落地”）：黑水泽西侧水道口 → 东侧水道口
+  # gate_qh_bs (202,54)。落在出口圈外、往图内 10 米，面朝西（进图）；野外落点。坐标是占位。
+  - {id: qh_arr_bs, x_m: 192, y_m: 54, radius_m: 2, rotation_deg: 180}
 respawn_points:
   # 名称取 09 的区域营地名“青丘驿”；设计没有单列复活点的叫法，占位（DEC-2026-131②）。
   - {id: respawn_qh, name_key: loc.world.respawn.respawn_qh, x_m: 31, y_m: 27, radius_m: 2, rotation_deg: 0}
@@ -174,9 +177,9 @@ routes:
   - {id: rare_qh_m106, route_type: PATROL, enabled: false, points: [[58, 112], [82.6, 155.6], [85.7, 157.6], [125.2, 152.4], [128.7, 150.8], [152.4, 118.3],
         [152.3, 114.7], [118, 88]]}
 markers:
-  # 区域出口：本阶段只标位置，不可通行。
-  - {id: gate_qh_city, marker_type: GATE, x_m: 14, y_m: 38, radius_m: 5, enabled: false}
-  - {id: gate_qh_bs, marker_type: GATE, x_m: 202, y_m: 54, radius_m: 5, enabled: false}
+  # 区域出口（DEC-173，总指挥 2026-12-16 启用）：西北驿路口 → 山海城、东侧水道口 → 黑水泽（world/portals）。
+  - {id: gate_qh_city, marker_type: GATE, x_m: 14, y_m: 38, radius_m: 5, enabled: true}
+  - {id: gate_qh_bs, marker_type: GATE, x_m: 202, y_m: 54, radius_m: 5, enabled: true}
   - {id: el_qh_1, marker_type: ELITE, x_m: 118, y_m: 72, radius_m: 8, enabled: false}
   - {id: el_qh_2, marker_type: ELITE, x_m: 144, y_m: 172, radius_m: 8, enabled: false}
   - {id: boss_qh, marker_type: BOSS_ARENA, x_m: 184, y_m: 170, radius_m: 14, enabled: false}
