@@ -40,8 +40,8 @@
       "match": [
         "src/app/account/services.ts"
       ],
-      "limitGzipBytes": 7885,
-      "note": "DEC-2026-118③：去掉 protobuf 运行时后实测 6267 字节（6.1 KB）×1.25，向上取整到 7.7 KB"
+      "limitGzipBytes": 8192,
+      "note": "DEC-2026-118③：去掉 protobuf 运行时后实测 6267 字节（6.1 KB）×1.25，向上取整到 7.7 KB；2026-12-16 放到 8 KB：分包含协议枚举表（错误码名换文案键），每加一个错误码都会长，黑水泽、山海城白盒加入 TELEPORT_NOT_OPEN 后实测 7892 字节，超原预算 7 字节"
     },
     {
       "id": "telemetry",
