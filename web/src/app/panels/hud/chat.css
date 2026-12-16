@@ -13,6 +13,66 @@
   background: var(--c-hud-panel);
   box-shadow: var(--sh-hud-frame);
   font-size: var(--fs-body);
+  transition:
+    background-color var(--dur-slow),
+    border-color var(--dur-slow),
+    box-shadow var(--dur-slow);
+}
+
+/* 鼠标不在聊天框上时背景淡到半透明，悬停或输入时恢复（窗口规格 9）。 */
+.hud-chat:not(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--c-gold-line) 40%, transparent);
+  background: color-mix(in srgb, var(--c-hud-panel) 45%, transparent);
+  box-shadow: none;
+}
+
+/* 拖动把手：上边、右边各一条细带，右上角一块；只在悬停时显出金线提示。 */
+.hud-chat__resize {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+
+.hud-chat__resize[data-edge="top"] {
+  top: calc(var(--sp-1) * -1);
+  right: var(--sp-3);
+  left: 0;
+  height: var(--sp-2);
+  cursor: ns-resize;
+}
+
+.hud-chat__resize[data-edge="right"] {
+  top: var(--sp-3);
+  right: calc(var(--sp-1) * -1);
+  bottom: 0;
+  width: var(--sp-2);
+  cursor: ew-resize;
+}
+
+.hud-chat__resize[data-edge="corner"] {
+  top: calc(var(--sp-1) * -1);
+  right: calc(var(--sp-1) * -1);
+  width: var(--sp-3);
+  height: var(--sp-3);
+  cursor: nesw-resize;
+}
+
+.hud-chat__resize[data-edge="corner"]::after {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-top: var(--border-hairline) solid var(--c-gold-line);
+  border-right: var(--border-hairline) solid var(--c-gold-line);
+  border-top-right-radius: var(--r-sm);
+  content: "";
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+
+.hud-chat:hover .hud-chat__resize[data-edge="corner"]::after {
+  opacity: 1;
 }
 
 .hud-chat[data-collapsed="true"] {

@@ -14,6 +14,7 @@ import { loadBake } from "./load-bake";
 import { resolveFeedSource } from "./feed-source";
 import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
+import { createChatSizeStore, type ChatSizeStore } from "../app/panels/hud/chat-size";
 import { browserHotbarStorage, createLocalHotbarStore, type HotbarStore } from "../app/panels/hud/hotbar-layout";
 import { useWorldHotbar } from "./use-world-hotbar";
 import netConfig from "./net-config.json";
@@ -165,6 +166,7 @@ export default function WorldPage(): ReactElement {
   const [hud, setHud] = useState<HudWiring | null>(null);
   const [assets, setAssets] = useState<WorldAssets | null>(null);
   const [hotbarStore, setHotbarStore] = useState<HotbarStore | null>(null);
+  const [chatSizeStore, setChatSizeStore] = useState<ChatSizeStore | null>(null);
   const hotbar = useWorldHotbar(assets, hotbarStore);
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
@@ -320,6 +322,7 @@ export default function WorldPage(): ReactElement {
           setAssets(worldAssets);
           // 快捷栏布局按角色存本地；B16（账号设置里的快捷栏）上线后换成服务端存储，接口不变。
           setHotbarStore(createLocalHotbarStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
+          setChatSizeStore(createChatSizeStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
           const wa = worldAssets;
           worldLoot = createWorldLoot({
             sendIntent: (p, requestId) => net.sendIntent(p, requestId),
@@ -467,6 +470,7 @@ export default function WorldPage(): ReactElement {
             onOpenMenu={() => setMenuOpen(true)}
             systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}
             chat={hud.chat}
+            {...(chatSizeStore === null ? {} : { chatSize: chatSizeStore })}
             {...(hotbar === undefined ? {} : { hotbar })}
             loot={hud.loot}
             questTracker={questTracker}

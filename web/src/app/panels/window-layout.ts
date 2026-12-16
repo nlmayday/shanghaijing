@@ -18,11 +18,14 @@ export type WindowId = (typeof WINDOW_IDS)[number];
  * 默认落点允许盖住的常驻 HUD 元素（登记例外）：角色页（角色、境界与功法）从左上打开，会盖住左侧中部的任务追踪。
  * 1280 宽放不下“追踪、角色窗口、背包”三者并排；04_ux/02 §3 允许战斗中保留角色查看与任务追踪，关窗即恢复。
  */
+/** 小地图左侧那一列按钮（缩放、世界地图、回城、切换目标）。 */
+const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"] as const;
+
 export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string[]>>> = {
   character: ["quest-tracker", "chat"],
   realm: ["chat"],
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
-  bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+  bag: [...MAP_BUTTON_IDS],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
   // 仓库连同停靠的背包约 960 宽（窗口规格 7），1280 宽下居中时盖住左侧任务追踪的右缘和小地图左侧的按钮列（与背包同，DEC-2026-167）；在仓库 NPC 处存取时可以接受。
   warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
@@ -95,7 +98,10 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
   if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: topLine, w, h: Math.min(h, barTop - topLine) };
   // 背包：小地图左边，顶边与其他系统窗口同一条线，向下到技能底座上方（总指挥 2026-12-02、12-16；DEC-2026-167 后盖住小地图左侧的按钮列）。
-  return { x: leftOf(["minimap"]) - GAP - w, y: topLine, w, h: Math.min(h, barTop - topLine) };
+  // 顶线下移后背包会压到小地图左侧的按钮列：让开这一列（总指挥 2026-12-16）；1280 宽下放不下时仍允许盖住（DEC-2026-167）。
+  const clear = leftOf(["minimap", ...MAP_BUTTON_IDS]) - GAP - w;
+  const x = clear >= EDGE + WINDOW_SIZE.character.w + GAP ? clear : leftOf(["minimap"]) - GAP - w;
+  return { x, y: topLine, w, h: Math.min(h, barTop - topLine) };
 }
 
 /** 窗口在视口里的左上角（像素取整）：固定像素，落点按真实窗口大小算。 */

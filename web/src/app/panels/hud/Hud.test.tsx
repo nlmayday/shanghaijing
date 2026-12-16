@@ -956,6 +956,25 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     expect(screen.getByTestId("hud-slot-exp")).toBeTruthy();
   });
 
+  it("聊天框尺寸取角色存过的值（窗口规格 9）：格子按它定宽高、不再按 20% 封顶；窗口缩小时收回合法范围", () => {
+    const saved = { w: 520, h: 400 };
+    const store = { load: () => saved, save: vi.fn() };
+    window.innerWidth = 1920;
+    window.innerHeight = 1080;
+    show(SKILLED, { chatSize: store });
+    const slot = screen.getByTestId("hud-slot-chat");
+    expect(slot.style.getPropertyValue("--hw")).toBe("520");
+    expect(slot.style.getPropertyValue("--hh")).toBe("400");
+    expect(slot.dataset["cap"]).toBeUndefined();
+    act(() => {
+      window.innerWidth = 1280;
+      window.innerHeight = 720;
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(Number(screen.getByTestId("hud-slot-chat").style.getPropertyValue("--hw"))).toBeLessThanOrEqual(360);
+    expect(Number(screen.getByTestId("hud-slot-chat").style.getPropertyValue("--hh"))).toBeLessThanOrEqual(360);
+  });
+
   it("技能底座是 SVG 画的外形（上缘中间略高的弧形加金线），不是扁平方框", () => {
     show(SKILLED);
     const dock = screen.getByTestId("hud-slot-skill-dock");

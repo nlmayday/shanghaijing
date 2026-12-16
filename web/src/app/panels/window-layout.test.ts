@@ -12,14 +12,14 @@ const VIEWS = [
 ] as const;
 
 describe("固定像素：落点按真实窗口算", () => {
-  it("居中的窗口在 1920 宽里仍居中，背包仍贴着小地图左边；windowOrigin 取整", () => {
+  it("居中的窗口在 1920 宽里仍居中，背包贴着小地图左侧按钮列的左边（隔一个窗口间距）；windowOrigin 取整", () => {
     const view = { width: 1920, height: 1080 };
     const map = defaultWindowRect("map", view);
     expect(map.x + map.w / 2).toBe(960);
-    const minimap = placeRects(HUD_LAYOUT, 1920, 1080).find((h) => h.id === "minimap");
+    const column = placeRects(HUD_LAYOUT, 1920, 1080).find((h) => h.id === "map-zoom-in");
     const bag = defaultWindowRect("bag", view);
-    expect(bag.x + bag.w).toBeLessThanOrEqual(minimap?.left ?? 0);
-    expect(minimap!.left - (bag.x + bag.w)).toBeLessThanOrEqual(16);
+    expect(bag.x + bag.w).toBeLessThanOrEqual(column?.left ?? 0);
+    expect(column!.left - (bag.x + bag.w)).toBeLessThanOrEqual(16);
     expect(windowOrigin("map", view)).toEqual({ x: Math.round(map.x), y: Math.round(map.y) });
   });
 });
@@ -77,6 +77,13 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
     expect(bag.y + bag.h).toBeLessThanOrEqual(bar?.top ?? 0);
     // 顶边与其他系统窗口对齐后（总指挥 2026-12-16），720 高下背包约 495，格子区在里面滚动一点。
     expect(bag.h).toBeGreaterThanOrEqual(VIEW.height >= 1080 ? 500 : 480);
+  });
+
+  it("1920 下背包让开小地图左侧那列按钮与小地图，留一个窗口间距（总指挥 2026-12-16）", () => {
+    if (VIEW.width < 1920) return;
+    const bag = defaultWindowRectAt("bag");
+    const column = hud.filter((h) => ["minimap", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"].includes(h.id));
+    for (const h of column) expect(bag.x + bag.w + 8, h.id).toBeLessThanOrEqual(h.left);
   });
 
   it("系统窗口统一一条默认顶线（总指挥 2026-12-16）：角色、背包、仓库、商店、境界、任务同时开时顶边对齐", () => {

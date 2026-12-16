@@ -1,9 +1,10 @@
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { Tabs, type TabDef } from "../../../ui/Tabs";
 import { TextField } from "../../../ui/TextField";
 import config from "./hud-config.json";
 import { chatText } from "./chat-copy";
+import { resizeChat, type ChatEdge, type ChatSize } from "./chat-size";
 import type { HudChatMessage } from "./chat-types";
 import type { HudPhase } from "./hud-types";
 import "./chat.css";
@@ -19,6 +20,54 @@ export interface ChatBoxProps {
   readonly initialCollapsed?: boolean;
   /** 初始标签（样张用）。 */
   readonly initialTab?: ChatTab;
+  /** 当前尺寸；给了才出拖动把手（窗口规格 9）。 */
+  readonly size?: ChatSize;
+  /** 拖动中报新尺寸（已夹在合法范围内）。 */
+  readonly onResize?: (size: ChatSize) => void;
+  /** 松手时报最终尺寸，调用方存本地。 */
+  readonly onResizeEnd?: (size: ChatSize) => void;
+  /** 算范围用的视口；不给时取浏览器窗口。 */
+  readonly viewport?: { readonly width: number; readonly height: number };
+}
+
+const EDGES: readonly ChatEdge[] = ["corner", "top", "right"];
+
+interface Drag {
+  readonly edge: ChatEdge;
+  readonly x: number;
+  readonly y: number;
+  readonly start: ChatSize;
+  last: ChatSize;
+}
+
+/** 三个拖动把手：按下记起点与起始尺寸，移动按位移算新尺寸，松手报最终尺寸。 */
+function ResizeHandles({ size, onResize, onResizeEnd, viewport }: { readonly size: ChatSize; readonly onResize: (s: ChatSize) => void; readonly onResizeEnd: ((s: ChatSize) => void) | undefined; readonly viewport: ChatBoxProps["viewport"] }): ReactElement {
+  const drag = useRef<Drag | null>(null);
+  const view = (): { width: number; height: number } => viewport ?? { width: window.innerWidth, height: window.innerHeight };
+  const down = (edge: ChatEdge) => (e: ReactPointerEvent<HTMLSpanElement>): void => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { edge, x: e.clientX, y: e.clientY, start: size, last: size };
+  };
+  const move = (e: ReactPointerEvent<HTMLSpanElement>): void => {
+    const d = drag.current;
+    if (d === null) return;
+    d.last = resizeChat(d.start, d.edge, { dx: e.clientX - d.x, dy: e.clientY - d.y }, view());
+    onResize(d.last);
+  };
+  const up = (): void => {
+    const d = drag.current;
+    drag.current = null;
+    if (d !== null) onResizeEnd?.(d.last);
+  };
+  return (
+    <>
+      {EDGES.map((edge) => (
+        <span key={edge} className="hud-chat__resize" data-edge={edge} data-testid={`hud-chat-resize-${edge}`} aria-hidden="true" onPointerDown={down(edge)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+      ))}
+    </>
+  );
 }
 
 const TABS: readonly ChatTab[] = ["all", "combat", "nearby", "system"];
@@ -59,7 +108,7 @@ function Body({ phase, tab, shown }: { readonly phase: HudPhase; readonly tab: C
 
 // 左下聊天框（DEC-2026-167）：综合、附近、系统三个标签，消息区，底部输入框；可折叠到只剩标签条。
 // 本阶段没有聊天协议：消息是本地由服务端事件生成的系统与战斗消息，输入框禁用并说明“聊天即将开放”。
-export function ChatBox({ phase, messages, maxMessages = config.chatMaxMessages, initialCollapsed = false, initialTab = "all" }: ChatBoxProps): ReactElement {
+export function ChatBox({ phase, messages, maxMessages = config.chatMaxMessages, initialCollapsed = false, initialTab = "all", size, onResize, onResizeEnd, viewport }: ChatBoxProps): ReactElement {
   const [tab, setTab] = useState<ChatTab>(initialTab);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const tabs: readonly TabDef[] = TABS.map((id) => ({ id, label: th(`loc.ui.hud.chat.tab.${id}`) }));
@@ -78,6 +127,7 @@ export function ChatBox({ phase, messages, maxMessages = config.chatMaxMessages,
           </div>
         )}
       </Tabs>
+      {collapsed || size === undefined || onResize === undefined ? null : <ResizeHandles size={size} onResize={onResize} onResizeEnd={onResizeEnd} viewport={viewport} />}
     </section>
   );
 }

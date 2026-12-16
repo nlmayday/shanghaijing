@@ -79,7 +79,7 @@ const DOCK_BOTTOM = BOTTOM_LINE;
 
 /** 左下聊天框（mir3 对照 360×160）与它和底座之间的空隙。 */
 const CHAT = { x: 10, w: 360, h: 160 } as const;
-const CHAT_DOCK_GAP = 6;
+export const CHAT_DOCK_GAP = 6;
 /** 底座右推常数：窗口宽的一半小于它时，底座一组右推差值，保证底座左缘在聊天框右边 CHAT_DOCK_GAP 处。 */
 export const DOCK_PUSH_K = CHAT.x + CHAT.w + CHAT_DOCK_GAP - DOCK_LEFT;
 

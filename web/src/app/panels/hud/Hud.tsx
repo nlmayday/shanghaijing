@@ -3,7 +3,9 @@ import { th } from "../../../i18n/hud";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
 import { ChatBox } from "./ChatBox";
+import type { ChatSize, ChatSizeStore } from "./chat-size";
 import type { HudChatFeed, HudChatMessage } from "./chat-types";
+import { useChatSize } from "./useChatSize";
 import { CycleIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
 import { HUD_ICONS } from "./hud-model";
@@ -82,6 +84,8 @@ export interface HudProps {
   readonly hotbar?: HudHotbar;
   /** 聊天框的本地消息源（DEC-2026-167）；不给时聊天框显示空状态。 */
   readonly chat?: HudChatFeed;
+  /** 聊天框尺寸按角色存取（窗口规格 9）；不给时尺寸只在本次有效。 */
+  readonly chatSize?: ChatSizeStore;
 }
 
 const NO_MESSAGES: readonly HudChatMessage[] = [];
@@ -93,8 +97,8 @@ function cycleReason(view: HudView): string | undefined {
 }
 
 /** 白名单里有、且有东西可显示时才放出这一格。 */
-function Gate({ on, id, children }: { readonly on: boolean; readonly id: string; readonly children: ReactNode }): ReactElement | null {
-  return on ? <Slot id={id}>{children}</Slot> : null;
+function Gate({ on, id, children, size }: { readonly on: boolean; readonly id: string; readonly children: ReactNode; readonly size?: ChatSize | undefined }): ReactElement | null {
+  return on ? <Slot id={id} {...(size === undefined ? {} : { size })}>{children}</Slot> : null;
 }
 
 type Shows = (el: HudElement) => boolean;
@@ -187,12 +191,13 @@ function SkillDock({ view, shows, props }: DockProps): ReactElement {
 }
 
 /** 左下聊天框与贴底经验条（教学白名单元素 chat、exp）。 */
-function ChatAndExp({ view, feed, shows }: { readonly view: HudView; readonly feed: HudChatFeed; readonly shows: Shows }): ReactElement {
+function ChatAndExp({ view, feed, shows, sizeStore }: { readonly view: HudView; readonly feed: HudChatFeed; readonly shows: Shows; readonly sizeStore: ChatSizeStore | undefined }): ReactElement {
   const messages = useSyncExternalStore(feed.subscribe, feed.get);
+  const chat = useChatSize(sizeStore);
   return (
     <>
-      <Gate on={shows("chat")} id="chat">
-        <ChatBox phase={view.phase} messages={messages} />
+      <Gate on={shows("chat")} id="chat" size={chat.custom}>
+        <ChatBox phase={view.phase} messages={messages} size={chat.current} onResize={chat.set} onResizeEnd={chat.commit} />
       </Gate>
       <Gate on={shows("exp")} id="exp">
         <ExpBar phase={view.phase} exp={view.exp} />
@@ -233,7 +238,7 @@ export default function Hud(props: HudProps): ReactElement {
       <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={questTracker} onCycleTarget={props.onCycleTarget} />
       <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
       <SkillDock view={view} shows={shows} props={props} />
-      <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} />
+      <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} sizeStore={props.chatSize} />
       {shows("settings") ? <SystemButtons phase={view.phase} handlers={{ ...systemHandlers, ...(onOpenMenu !== undefined ? { settings: onOpenMenu } : {}) }} icon={renderIcon} /> : null}
       {loot !== undefined && loot !== null && shows("loot") ? (
         // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。
