@@ -81,11 +81,158 @@
   gap: var(--win-gap);
 }
 
-/* 境界页：当前境界一行大字 + 修为条，下面两张卡，突破在右下角。 */
+/* 境界页：左侧竖向境界阶梯是视觉主体，右侧当前境界大字、修为条、解锁与扩容，突破在右下角。 */
 .draft-realm {
+  display: grid;
+  grid-template-columns: calc(200 * var(--u)) 1fr;
+  gap: var(--sp-5);
+  height: 100%;
+}
+
+.draft-realm__main {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--win-gap);
+  min-width: 0;
+}
+
+.draft-realm__foot {
+  margin-top: auto;
+}
+
+.draft-ladder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: linear-gradient(0deg, var(--c-gold-faint), transparent 70%), var(--c-surface);
+  list-style: none;
+}
+
+/* 当前大境界名做右栏的大字水印（CSS 文字，不用图）。 */
+.draft-realm__mark {
+  position: absolute;
+  right: 0;
+  bottom: calc(48 * var(--u));
+  color: var(--c-gold);
+  font-size: calc(120 * var(--u));
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--sp-4);
+  line-height: 1;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 贯穿各节的竖线：已过的一段由各节自己的下半截点亮。 */
+.draft-ladder::before {
+  content: "";
+  position: absolute;
+  top: var(--sp-5);
+  bottom: var(--sp-5);
+  left: calc(27 * var(--u));
+  width: calc(2 * var(--u));
+  background: var(--c-border);
+}
+
+.draft-ladder__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(32 * var(--u)) 1fr;
+  align-items: center;
+  column-gap: var(--sp-3);
+  color: var(--c-text-dim);
+}
+
+.draft-ladder__node {
+  position: relative;
+  justify-self: center;
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  border: var(--border-thick) solid var(--c-border);
+  background: var(--c-surface);
+  transform: rotate(45deg);
+  border-radius: var(--r-sm);
+}
+
+.draft-ladder__name {
+  font-size: var(--fs-title);
+  letter-spacing: var(--sp-1);
+}
+
+.draft-ladder__step[data-state="done"] {
+  color: var(--c-gold);
+}
+
+.draft-ladder__step[data-state="done"] .draft-ladder__node {
+  border-color: var(--c-gold);
+  background: var(--c-gold-60);
+}
+
+.draft-ladder__step[data-state="current"] {
+  color: var(--c-gold-bright);
+}
+
+.draft-ladder__step[data-state="current"] .draft-ladder__node {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border-color: var(--c-gold-bright);
+  background: radial-gradient(circle, var(--c-gold-bright) 0 30%, var(--c-gold-60) 31% 100%);
+  box-shadow: var(--sh-glow);
+}
+
+.draft-ladder__step[data-state="current"] .draft-ladder__name {
+  font-size: var(--fs-heading);
+  font-weight: var(--fw-bold);
+}
+
+.draft-ladder__step[data-state="future"] {
+  opacity: 0.55;
+}
+
+.draft-ladder__stages {
+  display: flex;
+  grid-column: 2;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+
+.draft-ladder__pip {
+  width: calc(22 * var(--u));
+  height: calc(6 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-radius: var(--r-sm);
+}
+
+.draft-ladder__pip[data-state="done"] {
+  background: var(--c-gold-60);
+}
+
+.draft-ladder__pip[data-state="current"] {
+  background: var(--c-gold-bright);
+  box-shadow: var(--sh-glow);
+}
+
+/* 功法卡右上角的小按钮（与工具条同一尺寸）。 */
+.draft-small-btn {
+  min-height: var(--win-icon-btn);
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-60);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-gold);
+  font: inherit;
+  cursor: pointer;
+}
+
+.draft-small-btn:hover {
+  border-color: var(--c-gold-bright);
+  color: var(--c-gold-bright);
 }
 
 .draft-realm__now {
@@ -215,4 +362,29 @@
 .draft-skill__empty,
 .draft-skill__name {
   color: var(--c-text-dim);
+}
+
+/* 定高窗口里页签区占满正文，页内容（阶梯、底部操作）按整页高度排。 */
+[data-draft] .draft-win {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-draft] .draft-win > .ui-tabs {
+  flex: 1;
+  min-height: 0;
+}
+
+[data-draft] .draft-win .ui-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-draft] .draft-win .ui-tabs__panel > * {
+  flex: 1;
+  min-height: 0;
 }

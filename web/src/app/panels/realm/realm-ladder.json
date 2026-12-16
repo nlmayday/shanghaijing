@@ -1,0 +1,10 @@
+{
+  "note": "境界阶梯：大境界顺序与各含哪些节点，抄自 data/config/realm/realms.yaml 与 realm_nodes.yaml（realm-ladder.test.ts 逐条核对，改配置时测试会提醒同步）。",
+  "realms": [
+    { "id": "lianqi", "nameKey": "loc.realm.lianqi.name", "nodes": [1, 2, 3, 4] },
+    { "id": "zhuji", "nameKey": "loc.realm.zhuji.name", "nodes": [5, 6, 7, 8] },
+    { "id": "jindan", "nameKey": "loc.realm.jindan.name", "nodes": [9, 10, 11, 12] },
+    { "id": "yuanying", "nameKey": "loc.realm.yuanying.name", "nodes": [13, 14, 15, 16] },
+    { "id": "huashen", "nameKey": "loc.realm.huashen.name", "nodes": [17, 18, 19, 20] }
+  ]
+}

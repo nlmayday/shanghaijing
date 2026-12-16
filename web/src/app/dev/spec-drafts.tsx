@@ -6,6 +6,7 @@ import { tr } from "../../i18n/realm-panel";
 import { tw } from "../../i18n/warehouse";
 import { Button, Icon, IconButton, ItemSlot, ProgressBar, SlotGrid, Tabs, Window, WindowStack, WindowToolbar } from "../../ui";
 import type { BagItem } from "../panels/bag/bag-model";
+import { ladderOf } from "../panels/realm/realm-ladder";
 import type { ArtsView } from "../panels/realm/realm-model";
 import { BAG_FULLER } from "./gallery-panel-samples";
 import { SAMPLE_ARTS, SAMPLE_REALM } from "./gallery-realm-samples";
@@ -29,6 +30,8 @@ const gridWidth = (cols: number): number => cols * SLOT + (cols - 1) * GAP;
 /** 窗口宽 = 格子区 + 滚动条槽 + 两侧留白。 */
 const SCROLL_GUTTER = 16;
 const winWidth = (cols: number): number => gridWidth(cols) + SCROLL_GUTTER + PAD * 2;
+/** 停靠的两扇窗同高（总指挥 2026-12-16）：按较高的背包（工具条 + 9 行）算，仓库格子区下方留出的几像素在格子区里。 */
+const DOCK_H = 46 + PAD * 2 + 32 + 8 + BAG.rows * SLOT + (BAG.rows - 1) * GAP + 4;
 
 const STORED: readonly BagItem[] = Array.from({ length: 27 }, (_, i) => {
   const base = BAG_FULLER.items[(i * 5) % BAG_FULLER.items.length] as BagItem;
@@ -72,7 +75,7 @@ export function DraftWarehouse(): ReactElement {
   return (
     <div data-viewport="hud-pc" data-draft="">
       <WindowStack>
-        <Window view="ready" title={tw("loc.ui.wh.title.window")} help={tw("loc.ui.wh.hint")} initial={{ x: left, y: top }} widthU={whW} onClose={noop}>
+        <Window view="ready" title={tw("loc.ui.wh.title.window")} help={tw("loc.ui.wh.hint")} initial={{ x: left, y: top }} widthU={whW} heightU={DOCK_H} onClose={noop}>
           <div className="draft-win">
             <Tabs
               view="ready"
@@ -94,7 +97,7 @@ export function DraftWarehouse(): ReactElement {
             </Tabs>
           </div>
         </Window>
-        <Window view="ready" title={tb("loc.ui.bag.title")} initial={{ x: left + whW + 8, y: top }} widthU={bagW} onClose={noop}>
+        <Window view="ready" title={tb("loc.ui.bag.title")} initial={{ x: left + whW + 8, y: top }} widthU={bagW} heightU={DOCK_H} onClose={noop}>
           <div className="draft-win draft-win__stack">
             <WindowToolbar info={tb("loc.ui.bag.capacity", { used: bag.used, total: bag.total })} filter={<Filter active={bagCat} onChange={setBagCat} />}>
               <IconButton icon="search" label={tb("loc.ui.bag.search")} onPress={noop} />
@@ -108,36 +111,66 @@ export function DraftWarehouse(): ReactElement {
   );
 }
 
-const REALM_W = 560;
+/** 境界与功法两页共用一个窗口尺寸，切页签不跳（总指挥 2026-12-16）。 */
+const REALM_WIN = { w: 720, h: 500 } as const;
+
+/** 境界阶梯：高境界在上，当前大境界高亮放大并列出四个小阶，节点用 CSS 画。 */
+function Ladder({ node }: { readonly node: number }): ReactElement {
+  const steps = [...ladderOf(node)].reverse();
+  return (
+    <ol className="draft-ladder" aria-label={tr("loc.ui.realm.tab.realm")}>
+      {steps.map((s) => (
+        <li key={s.id} className="draft-ladder__step" data-state={s.state}>
+          <span className="draft-ladder__node" aria-hidden="true" />
+          <span className="draft-ladder__name">{copyOf(s.nameKey)}</span>
+          {s.state === "current" ? (
+            <span className="draft-ladder__stages">
+              {s.stages.map((st, i) => (
+                <span key={s.nodes[i]} className="draft-ladder__pip" data-state={st} title={realmNodeLabel(s.nodes[i] ?? 0)} />
+              ))}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function RealmPage(): ReactElement {
   // 修为圆满、突破入口已开的状态（突破按钮在右下角）。
   const r = { ...SAMPLE_REALM, cultivation: { current: SAMPLE_REALM.cultivation.needed, needed: SAMPLE_REALM.cultivation.needed } };
   const expand = r.nextFreeExpand;
+  const major = ladderOf(r.node).find((st) => st.state === "current");
   return (
     <div className="draft-realm">
-      <section className="draft-realm__now">
-        <span className="draft-realm__node">{realmNodeLabel(r.node)}</span>
-        <ProgressBar view="ready" label={tr("loc.ui.realm.cultivation")} value={r.cultivation.current} max={r.cultivation.needed} />
-      </section>
-      <section className="draft-card">
-        <h3 className="draft-card__title">{tr("loc.ui.realm.next_title", { node: realmNodeLabel(r.nextNode ?? r.node) })}</h3>
-        <ul className="draft-list">
-          {r.nextUnlocks.map((u) => (
-            <li key={u}>{u}</li>
-          ))}
-        </ul>
-      </section>
-      {expand === null ? null : (
-        <section className="draft-card draft-card--row">
-          <span className="draft-dim">{tr("loc.ui.realm.next_expand", { node: realmNodeLabel(expand.node) })}</span>
-          <span>{tr("loc.ui.realm.next_expand_slots", { bag: expand.bagSlots, warehouse: expand.warehouseSlots })}</span>
+      <Ladder node={r.node} />
+      <div className="draft-realm__main">
+        <span className="draft-realm__mark" aria-hidden="true">
+          {major === undefined ? "" : copyOf(major.nameKey)}
+        </span>
+        <section className="draft-realm__now">
+          <span className="draft-realm__node">{realmNodeLabel(r.node)}</span>
+          <ProgressBar view="ready" label={tr("loc.ui.realm.cultivation")} value={r.cultivation.current} max={r.cultivation.needed} />
         </section>
-      )}
-      <footer className="draft-foot">
-        <span className="draft-dim">{tr("loc.ui.realm.full")}</span>
-        <Button label={tr("loc.ui.realm.breakthrough")} state="idle" onPress={noop} />
-      </footer>
+        <section className="draft-card">
+          <h3 className="draft-card__title">{tr("loc.ui.realm.next_title", { node: realmNodeLabel(r.nextNode ?? r.node) })}</h3>
+          <ul className="draft-list">
+            {r.nextUnlocks.map((u) => (
+              <li key={u}>{u}</li>
+            ))}
+          </ul>
+        </section>
+        {expand === null ? null : (
+          <section className="draft-card draft-card--row">
+            <span className="draft-dim">{tr("loc.ui.realm.next_expand", { node: realmNodeLabel(expand.node) })}</span>
+            <span>{tr("loc.ui.realm.next_expand_slots", { bag: expand.bagSlots, warehouse: expand.warehouseSlots })}</span>
+          </section>
+        )}
+        <footer className="draft-foot draft-realm__foot">
+          <span className="draft-dim">{tr("loc.ui.realm.full")}</span>
+          <Button label={tr("loc.ui.realm.breakthrough")} state="idle" onPress={noop} />
+        </footer>
+      </div>
     </div>
   );
 }
@@ -156,7 +189,13 @@ function ArtsPage({ arts }: { readonly arts: ArtsView }): ReactElement {
             <header className="draft-manual__head">
               {m.iconId === undefined ? null : <Icon id={m.iconId} label={copyOf(m.nameKey)} />}
               <strong>{copyOf(m.nameKey)}</strong>
-              {m.active ? <span className="draft-tag">{tr("loc.ui.art.active")}</span> : <Button label={tr("loc.ui.art.switch")} variant="secondary" state="idle" onPress={noop} />}
+              {m.active ? (
+                <span className="draft-tag">{tr("loc.ui.art.active")}</span>
+              ) : (
+                <button type="button" className="draft-small-btn" onClick={noop}>
+                  {tr("loc.ui.art.switch")}
+                </button>
+              )}
             </header>
             <ol className="draft-manual__nodes">
               {m.nodes.map((n) => (
@@ -202,11 +241,11 @@ function ArtsPage({ arts }: { readonly arts: ArtsView }): ReactElement {
 /** 设计稿二、三：境界与功法一扇窗口，顶部小页签。 */
 export function DraftRealm({ tab }: { readonly tab: "realm" | "arts" }): ReactElement {
   const [active, setActive] = useState<string>(tab);
-  const w = active === "arts" ? 720 : REALM_W;
+  const w = REALM_WIN.w;
   return (
     <div data-viewport="hud-pc" data-draft="">
       <WindowStack>
-        <Window view="ready" title={tr("loc.ui.realm.title")} {...(active === "arts" ? { help: tr("loc.ui.art.loadout_hint") } : {})} initial={{ x: Math.round((window.innerWidth - w) / 2), y: 140 }} widthU={w} onClose={noop}>
+        <Window view="ready" title={tr("loc.ui.realm.title")} {...(active === "arts" ? { help: tr("loc.ui.art.loadout_hint") } : {})} initial={{ x: Math.round((window.innerWidth - w) / 2), y: 140 }} widthU={w} heightU={REALM_WIN.h} onClose={noop}>
           <div className="draft-win">
             <Tabs
               view="ready"
