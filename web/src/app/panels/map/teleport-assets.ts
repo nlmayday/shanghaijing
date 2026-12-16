@@ -25,6 +25,7 @@ const BLOCKS: Readonly<Partial<Record<TeleportBlockReason, TeleportBlock>>> = {
   [TeleportBlockReason.ESCORT]: "escort",
   [TeleportBlockReason.TRADE]: "trade",
   [TeleportBlockReason.MAP_CLOSING]: "map_closing",
+  [TeleportBlockReason.NOT_OPEN]: "not_open",
 };
 
 export function teleportBlockFrom(reason: TeleportBlockReason): TeleportBlock | null {

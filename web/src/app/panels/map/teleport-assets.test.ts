@@ -28,6 +28,7 @@ describe("传送目的地视图 → 确认框（P2-C10，24 §6）", () => {
     expect(teleportBlockFrom(TeleportBlockReason.ESCORT)).toBe("escort");
     expect(teleportBlockFrom(TeleportBlockReason.TRADE)).toBe("trade");
     expect(teleportBlockFrom(TeleportBlockReason.MAP_CLOSING)).toBe("map_closing");
+    expect(teleportBlockFrom(TeleportBlockReason.NOT_OPEN)).toBe("not_open");
   });
 
   it("未发现：不管服务端给的禁止原因，确认框都按未发现", () => {
