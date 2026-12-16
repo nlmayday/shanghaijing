@@ -28,6 +28,8 @@ const SPRITES = [
   "MON_TESTDUMMY_DEFAULT_SPRITE_V001",
   "CHR_QMJ_DEFAULT_SPRITE_V001",
 ];
+/** Sprites whose own licence row is an original final atlas (18d2ebb0); without art/sprites they still fall back to Flare. */
+const FINAL_ATLASES = new Set(["MON_M101_DEFAULT_SPRITE_V001", "MON_M102_DEFAULT_SPRITE_V001"]);
 
 /** A converted Flare pack with just the sprites the aliases name. */
 function fakeFlare(root: string, paths: readonly string[]): string {
@@ -137,6 +139,11 @@ describe("P1-D14 resource manifest increment", () => {
       expect(e?.placeholder).toBe(true);
       expect(e?.license).toBe(id);
       const row = licenses.get(id);
+      expect(row, id).toBeDefined();
+      if (FINAL_ATLASES.has(id)) {
+        expect(row?.generation_tool_model, id).not.toContain("Flare");
+        continue;
+      }
       expect(row?.generation_tool_model, id).toContain("Flare");
       expect(row?.generation_tool_model, id).toContain("CC-BY-SA 3.0");
       expect(licenses.has(FLARE)).toBe(true);
