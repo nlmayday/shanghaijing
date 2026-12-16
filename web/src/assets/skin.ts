@@ -5,11 +5,11 @@ import type { PackConfig } from "./pack-config";
 
 export const MANIFEST_FILE = "manifest.json";
 
-/** 同 ID 的条目换成皮肤的（文件路径相对皮肤目录，换成相对资源包根）；基础清单没有的 ID 不加。构建标识用基础清单的。 */
+/** 同 ID 的条目换成皮肤的（文件与帧表路径相对皮肤目录，换成相对资源包根）；基础清单没有的 ID 不加。构建标识用基础清单的。 */
 export function applySkin(base: Manifest, skin: Manifest, skinDir: string): Manifest {
   const entries = new Map<ResourceId, ManifestEntry>(base.entries);
   skin.entries.forEach((e, id) => {
-    if (entries.has(id)) entries.set(id, { ...e, file: `${skinDir}${e.file}` });
+    if (entries.has(id)) entries.set(id, { ...e, file: `${skinDir}${e.file}`, ...(e.frames === undefined ? {} : { frames: `${skinDir}${e.frames}` }) });
   });
   return { ...base, entries };
 }

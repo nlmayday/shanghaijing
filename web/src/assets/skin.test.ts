@@ -17,6 +17,14 @@ describe("覆盖规则", () => {
   });
 });
 
+describe("序列帧图集的帧表路径同样换到皮肤目录", () => {
+  it("frames 也加皮肤目录前缀", () => {
+    const atlas = (file: string, frames: string) => ({ id: "MON_M101_DEFAULT_SPRITE_V001", type: "atlas", file, frames, width: 1, height: 1, placeholder: false, license: "X" });
+    const m = applySkin(parseManifest({ version: 1, entries: [atlas("s/a.webp", "s/a.json")] }), parseManifest({ version: 1, entries: [atlas("s/b.webp", "s/b.json")] }), "skins/snow/");
+    expect(m.entries.get("MON_M101_DEFAULT_SPRITE_V001" as never)).toMatchObject({ file: "skins/snow/s/b.webp", frames: "skins/snow/s/b.json" });
+  });
+});
+
 describe("读清单", () => {
   const ok = (body: unknown) => Promise.resolve(body);
 

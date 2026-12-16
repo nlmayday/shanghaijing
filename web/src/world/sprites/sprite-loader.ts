@@ -3,7 +3,8 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
 import { createAssetLoader, type AssetIssue, type AssetLoader } from "../../assets/loader";
 import { packBase, sharedManifest } from "../../assets/runtime";
-import { atlasToSpriteFile, isAtlasTable, parseAtlasTable, type AtlasPlayOptions } from "./atlas-sprite";
+import type { ManifestEntry } from "../../assets/manifest";
+import { atlasToSpriteFile, isAtlasTable, parseAtlasTable, type AtlasPlayOptions, type AtlasTable } from "./atlas-sprite";
 import { parseSpriteFile, type FrameRect, type SpriteFile } from "./flare-sprite";
 
 /** 用到的动作：站立、跑动，以及 P1 v0.1 起的挥砍、施法、受击、死亡（含回退用的格挡、重击死亡）。只加载它们用到的图集。 */
@@ -45,22 +46,33 @@ async function fetchJson(url: string): Promise<unknown> {
   return res.json() as Promise<unknown>;
 }
 
-/** 序列帧图集（docs/architecture/assets.md §4）：帧表给格子、锚点、比例与动作列，图片与帧表同目录。 */
-async function atlasSprite(raw: unknown, url: string, opts: AtlasPlayOptions): Promise<LoadedSprite> {
-  const { file, scale } = atlasToSpriteFile(parseAtlasTable(raw), opts);
-  const { dir, query } = splitUrl(url);
-  const sheets = [await Assets.load<Texture>(`${dir}${file.images[0] ?? ""}${query}`)];
+/** 序列帧图集（docs/architecture/assets.md §4）：帧表给格子、锚点、比例与动作列；图片地址由调用方给。 */
+async function atlasSprite(raw: unknown, imageUrl: (table: AtlasTable) => string, opts: AtlasPlayOptions): Promise<LoadedSprite> {
+  const table = parseAtlasTable(raw);
+  const { file, scale } = atlasToSpriteFile(table, opts);
+  const sheets = [await Assets.load<Texture>(imageUrl(table))];
   return { file, sheets, scale, frameTexture: frameSlicer(sheets) };
 }
 
-/** 按地址加载一张序列帧图集的帧表与图（开发预览也走这里）。 */
+/** 图片与帧表同目录时，按帧表的 image 取图（开发预览的工作稿）。 */
+const beside = (tableUrl: string) => (table: AtlasTable): string => {
+  const { dir, query } = splitUrl(tableUrl);
+  return `${dir}${table.image}${query}`;
+};
+
+/** 按地址加载一张序列帧图集的帧表与图（开发预览走这里）。 */
 export async function loadAtlasSprite(url: string, opts: AtlasPlayOptions = {}): Promise<LoadedSprite> {
-  return atlasSprite(await fetchJson(url), url, opts);
+  return atlasSprite(await fetchJson(url), beside(url), opts);
 }
 
-async function loadSprite(url: string): Promise<LoadedSprite> {
+/**
+ * 清单条目 → 精灵。序列帧图集（P2-D16：条目带 frames）读 frames 指的帧表，图用条目的 file（带内容哈希）；
+ * 否则 file 是 json：帧表形状的按图集读（图在同目录），其余按 Flare 帧表读。
+ */
+async function loadSprite(url: string, entry: ManifestEntry, resolve: (file: string) => string): Promise<LoadedSprite> {
+  if (entry.frames !== undefined) return atlasSprite(await fetchJson(resolve(entry.frames)), () => url, {});
   const raw = await fetchJson(url);
-  if (isAtlasTable(raw)) return atlasSprite(raw, url, {});
+  if (isAtlasTable(raw)) return atlasSprite(raw, beside(url), {});
   const file = parseSpriteFile(raw);
   const { dir, query } = splitUrl(url);
   const used = new Set(USED_ACTIONS.map((a) => file.actions[a]?.image).filter((i): i is number => i !== undefined));

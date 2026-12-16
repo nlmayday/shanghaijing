@@ -18,7 +18,8 @@ export interface AssetLoaderDeps<T> {
   /** 资源包根地址，例如 "packs/"。 */
   readonly baseUrl: string;
   readonly loadManifest: () => Promise<Manifest>;
-  readonly fetchResource: (url: string) => Promise<T>;
+  /** url 是条目 file 的完整地址；resolve 把条目里别的相对路径（如图集帧表 frames）换成同样带根地址与版本参数的地址。 */
+  readonly fetchResource: (url: string, entry: ManifestEntry, resolve: (file: string) => string) => Promise<T>;
   /** 客户端构建时记下的资源包标识；null 表示不检查。 */
   readonly expectedBuild: string | null;
   readonly report: (issue: AssetIssue) => void;
@@ -62,9 +63,9 @@ export function createAssetLoader<T>(deps: AssetLoaderDeps<T>): AssetLoader<T> {
   };
 
   // 资源地址带上清单的构建标识：清单换了，浏览器缓存里的旧图不会被拿来用。
-  const urlOf = (m: Manifest, entry: ManifestEntry): string => {
+  const urlOf = (m: Manifest, file: string): string => {
     const version = m.build ?? deps.expectedBuild;
-    return `${deps.baseUrl}${entry.file}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
+    return `${deps.baseUrl}${file}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
   };
 
   const load = async (id: ResourceId): Promise<AssetResult<T>> => {
@@ -76,7 +77,7 @@ export function createAssetLoader<T>(deps: AssetLoaderDeps<T>): AssetLoader<T> {
       return MISSING;
     }
     try {
-      const value = await deps.fetchResource(urlOf(m, entry));
+      const value = await deps.fetchResource(urlOf(m, entry.file), entry, (file) => urlOf(m, file));
       return { status: "ready", value, placeholder: entry.placeholder, entry };
     } catch (err: unknown) {
       deps.report({ kind: "load-failed", id, detail: String(err) });

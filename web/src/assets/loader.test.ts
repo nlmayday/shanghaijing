@@ -108,7 +108,7 @@ describe("清单版本", () => {
     const r = await loader.get(SKL);
     expect(onStale).toHaveBeenCalledWith({ expected: "b0", actual: "b1" });
     expect(issues.map((i) => i.kind)).toEqual(["stale-manifest"]);
-    expect(fetchResource).toHaveBeenCalledWith("packs/icons/SKL_QMJA1_DEFAULT_ICON_V001.png?v=b1");
+    expect(fetchResource.mock.calls[0]?.[0]).toBe("packs/icons/SKL_QMJA1_DEFAULT_ICON_V001.png?v=b1");
     expect(r.status).toBe("ready");
   });
 
@@ -126,3 +126,32 @@ const typed: ResourceId = SKL;
 const untyped: ResourceId = "SKL_QMJA1_DEFAULT_ICON_V001";
 void typed;
 void untyped;
+
+describe("序列帧图集条目（P2-D16：type atlas，file 指图片，可选 frames 指帧表）", () => {
+  const ATLAS = {
+    version: 1,
+    build: "b2",
+    entries: [{ id: "MON_M101_DEFAULT_SPRITE_V001", type: "atlas", file: "sprites/MON_M101_DEFAULT_SPRITE_V001.1a2b3c4d.webp", frames: "sprites/MON_M101_DEFAULT_SPRITE_V001.5e6f7a8b.json", width: 2688, height: 1536, placeholder: false, license: "X" }],
+  };
+  const M101 = rid("MON_M101_DEFAULT_SPRITE_V001");
+
+  it("清单保留 frames 字段；不是字符串时拒绝整份", () => {
+    expect(parseManifest(ATLAS).entries.get(M101)?.frames).toBe("sprites/MON_M101_DEFAULT_SPRITE_V001.5e6f7a8b.json");
+    expect(parseManifest(MANIFEST).entries.get(SKL)?.frames).toBeUndefined();
+    expect(() => parseManifest({ ...ATLAS, entries: [{ ...ATLAS.entries[0], frames: 3 }] })).toThrow(/frames/u);
+  });
+
+  it("加载函数拿到条目与地址换算：图片与帧表地址都带根地址和版本参数", async () => {
+    const seen: string[] = [];
+    const { loader } = setup({
+      loadManifest: async () => parseManifest(ATLAS),
+      expectedBuild: "b2",
+      fetchResource: async (url, entry, resolve) => {
+        seen.push(url, entry.frames === undefined ? "" : resolve(entry.frames));
+        return "ok";
+      },
+    });
+    await loader.get(M101);
+    expect(seen).toEqual(["packs/sprites/MON_M101_DEFAULT_SPRITE_V001.1a2b3c4d.webp?v=b2", "packs/sprites/MON_M101_DEFAULT_SPRITE_V001.5e6f7a8b.json?v=b2"]);
+  });
+});

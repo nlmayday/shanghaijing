@@ -25,6 +25,8 @@ export interface ManifestEntry {
   readonly height: number;
   readonly placeholder: boolean;
   readonly license: string;
+  /** 序列帧图集的帧表（相对资源包根目录；P2-D16，type atlas 时有，file 指图片）。 */
+  readonly frames?: string;
 }
 
 export interface Manifest {
@@ -55,6 +57,8 @@ function parseEntry(raw: unknown, index: number): ManifestEntry {
   }
   const id = raw["id"] as string;
   if (!isResourceId(id)) throw new Error(`manifest entry ${index} has bad id ${id}`);
+  const frames = raw["frames"];
+  if (frames !== undefined && typeof frames !== "string") throw new Error(`manifest entry ${index} has bad frames`);
   return {
     id,
     type: raw["type"] as string,
@@ -63,6 +67,7 @@ function parseEntry(raw: unknown, index: number): ManifestEntry {
     height: raw["height"] as number,
     placeholder: raw["placeholder"] as boolean,
     license: raw["license"] as string,
+    ...(frames === undefined ? {} : { frames }),
   };
 }
 
