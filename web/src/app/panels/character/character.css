@@ -2,7 +2,7 @@
    左列：角色名与门派境界，门派半身立绘居中、八个装备槽分列两侧；中列：属性；右列：所选装备详情（有最小宽度）。 */
 .char {
   display: grid;
-  grid-template-columns: auto minmax(max-content, 1fr) minmax(calc(180 * var(--u)), 0.8fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--sp-4);
   min-height: 0;
 }
@@ -19,8 +19,17 @@
   border-left: var(--border-hairline) solid var(--c-gold-faint);
 }
 
-.char__col--detail {
-  min-width: calc(180 * var(--u));
+/* 卸下被拒的原因：窗口底部一行，可收起。 */
+.char__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--win-gap);
+  margin-top: var(--win-gap);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-warn);
+  border-radius: var(--r-md);
+  color: var(--c-warn);
 }
 
 .char__who {

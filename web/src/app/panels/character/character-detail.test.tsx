@@ -3,7 +3,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Binding, ContainerKind, ItemLocation } from "../../../gen/shj/v1/asset_types_pb";
-import { t } from "../../../i18n";
 import { ti } from "../../../i18n/item-tip";
 import { container, instance, sync } from "../../../state/asset/testing/fixtures";
 import { applyAssetViewSync, EMPTY_ASSETS } from "../../../state/asset/view";
@@ -38,22 +37,18 @@ function character() {
 }
 
 const open = () =>
-  render(<CharacterWindow phase="ready" character={character()} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} renderActions={() => <button type="button">{t("loc.ui.common.close")}</button>} />);
+  render(<CharacterWindow phase="ready" character={character()} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
 
 const weapon = (): HTMLElement => within(screen.getByTestId("char-slots")).getByRole("button", { name: /月痕青锋/u });
 
 describe("角色窗口装备详情", () => {
-  it("选中装备后右栏显示基础属性、词条与档位、资质，并保留操作按钮", () => {
+  it("悬停装备格出完整提示：基础属性、词条与档位、资质", () => {
     open();
-    fireEvent.click(weapon());
-    const detail = screen.getByTestId("char-detail");
-    expect(detail.textContent).toContain(ti("loc.ui.item_tip.stat.atk_min"));
-    expect(detail.textContent).toContain("24");
-    expect(detail.textContent).toContain(ti("loc.ui.item_tip.stat.def"));
-    expect(detail.textContent).toContain(ti("loc.ui.item_tip.affix.aff_atk"));
-    expect(detail.textContent).toContain("三档");
-    expect(detail.textContent).toContain(ti("loc.ui.item_tip.aptitude.excellent"));
-    expect(within(detail).getByRole("button", { name: t("loc.ui.common.close") })).toBeTruthy();
+    fireEvent.pointerEnter(weapon(), { clientX: 5, clientY: 5 });
+    const tip = screen.getByRole("tooltip").textContent ?? "";
+    expect(tip).toContain(ti("loc.ui.item_tip.stat.atk_min"));
+    expect(tip).toContain("三档");
+    expect(tip).toContain(ti("loc.ui.item_tip.aptitude.excellent"));
   });
 
   it("悬停装备格出同一份提示", () => {

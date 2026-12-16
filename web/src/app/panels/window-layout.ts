@@ -41,7 +41,7 @@ export interface DesignRect {
 /** 窗口尺寸（像素）。 */
 export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readonly h: number }>> = {
   /** 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
-  character: { w: 700, h: 452 },
+  character: { w: 560, h: 452 },
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
   bag: { w: 428, h: 544 },
   /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
@@ -84,18 +84,18 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   const rightOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.right));
   const leftOf = (ids: readonly string[]): number => Math.min(...pick(ids).map((r) => r.left));
   const barTop = Math.min(...pick(SKILL_BAR_IDS).map((r) => r.top)) - GAP;
-  if (id === "character") return { x: EDGE, y: bottomOf(["self", "self-status", "safe-zone"]) + GAP, w, h };
+  // 系统窗口统一一条默认顶线：自身框、状态图标、安全区标记与目标框的下沿（总指挥 2026-12-16：同时开时顶边对齐）。
+  const topLine = bottomOf(["self", "self-status", "safe-zone", "target"]) + GAP;
+  if (id === "character") return { x: EDGE, y: topLine, w, h: Math.min(h, barTop - topLine) };
   // 仓库、商店、地图、设置、NPC 服务菜单、区域传送水平居中，在自身框与目标框下方，高度不超过技能底座上方。
   // 境界与功法第一次打开也居中（总指挥 2026-12-16：开在左上挨着头像与目标框不好），拖动后由窗口记住位置。
   if (id === "realm" || id === "warehouse" || id === "shop" || id === "map" || id === "settings" || id === "npc" || id === "teleport") {
-    const y = bottomOf(["target", "self"]) + GAP;
-    return { x: (view.width - w) / 2, y, w, h: Math.min(h, barTop - y) };
+    return { x: (view.width - w) / 2, y: topLine, w, h: Math.min(h, barTop - topLine) };
   }
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
-  if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: bottomOf(["target"]) + GAP, w, h };
-  // 背包：小地图左边、地图名牌下方，向下到技能底座上方（总指挥 2026-12-02；DEC-2026-167 后盖住小地图左侧的按钮列）。
-  const top = bottomOf(["map-name", "net"]) + GAP;
-  return { x: leftOf(["minimap"]) - GAP - w, y: top, w, h: Math.min(h, barTop - top) };
+  if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: topLine, w, h: Math.min(h, barTop - topLine) };
+  // 背包：小地图左边，顶边与其他系统窗口同一条线，向下到技能底座上方（总指挥 2026-12-02、12-16；DEC-2026-167 后盖住小地图左侧的按钮列）。
+  return { x: leftOf(["minimap"]) - GAP - w, y: topLine, w, h: Math.min(h, barTop - topLine) };
 }
 
 /** 窗口在视口里的左上角（像素取整）：固定像素，落点按真实窗口大小算。 */

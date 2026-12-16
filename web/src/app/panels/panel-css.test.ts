@@ -33,7 +33,4 @@ describe("系统窗口样式", () => {
     expect(rule(css("./warehouse/warehouse.css"), ".wh__pane")).toMatch(/min-height:\s*0/u);
   });
 
-  it("角色窗口的装备详情栏有最小宽度，“选择一件装备查看详情”不折行", () => {
-    expect(rule(css("./character/character.css"), ".char__col--detail")).toMatch(/min-width:/u);
-  });
 });

@@ -1,16 +1,16 @@
-// 角色总览窗口外壳（P2 界面骨架，UI-CHAR-001，04_ux/02 §4.3、§5.2）：PC 三栏——左列角色与八个装备槽，
-// 中列属性（当前有效值 / 上限，溢出行），右列所选装备详情。只显示传进来的服务端视图；穿戴、卸下在 P2-C04 接入。
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { hasCopy, lookupCopy, t } from "../../../i18n";
+// 角色总览窗口（UI-CHAR-001，04_ux/02 §4.3、§5.2；窗口规格 2–6）：两栏——左列角色与八个装备槽，右列属性
+// （当前有效值 / 上限，溢出行）。看装备详情靠悬停提示；右键或双击已穿戴的装备卸下（总指挥 2026-12-16 去掉详情栏）。
+import { useEffect, useRef, useState, type ReactElement } from "react";
+import { hasCopy, lookupCopy } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { ArtImage, ItemHoverTip, ItemSlot, ItemTooltip, Window, type WindowProps } from "../../../ui";
+import { ArtImage, Button, ItemHoverTip, ItemSlot, Window, type WindowProps } from "../../../ui";
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
 import { formatAttr, SLOT_SIDES, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
 import "./character.css";
 
-/** 窗口尺寸（设计单位）：三栏，默认落点按它避开 HUD。 */
+/** 窗口尺寸（设计单位）：两栏，默认落点按它避开 HUD。 */
 const SIZE = WINDOW_SIZE.character;
 
 export interface CharacterWindowProps {
@@ -19,8 +19,11 @@ export interface CharacterWindowProps {
   readonly errorText?: string;
   readonly disabledReason?: string;
   readonly onRetry?: () => void;
-  /** 所选装备详情下方的操作区（卸下等资产命令按钮，P2-C04 由 Connected 包装给）；不给则不显示。 */
-  readonly renderActions?: (slot: EquipSlot, item: EquippedItem) => ReactNode;
+  /** 右键或双击已穿戴的装备：报告卸下意图（P2-C04 由 Connected 发资产命令）。 */
+  readonly onUnequip?: (slot: EquipSlot, item: EquippedItem) => void;
+  /** 最近一次卸下被拒的原因（服务端原因码对应的文案）；就地显示一行，可收起。 */
+  readonly notice?: string | undefined;
+  readonly onDismissNotice?: () => void;
   /** 打开一件装备的详情（选中变化时报一次），调用方发 asset.instance.inspected。 */
   readonly onInspect?: ((instanceId: string) => void) | undefined;
   readonly initial: WindowProps["initial"];
@@ -29,14 +32,15 @@ export interface CharacterWindowProps {
 }
 
 export function CharacterWindow(props: CharacterWindowProps): ReactElement {
-  const common = { title: tc("loc.ui.char.title"), initial: props.initial, widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title: tc("loc.ui.char.title"), help: tc("loc.ui.char.help"), initial: props.initial, memoryKey: "character", widthU: SIZE.w, heightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading" || props.character === null) return <Window {...common} view="loading" />;
   return (
     <Window {...common} view="ready">
-      <CharacterBody character={props.character} renderActions={props.renderActions} onInspect={props.onInspect} />
+      <CharacterBody character={props.character} onUnequip={props.onUnequip} onInspect={props.onInspect} />
+      {props.notice === undefined ? null : <Notice text={props.notice} onDismiss={props.onDismissNotice} />}
     </Window>
   );
 }
@@ -48,18 +52,17 @@ const className = (classId: string): string => {
 
 interface CharacterBodyProps {
   readonly character: CharacterView;
-  readonly renderActions: CharacterWindowProps["renderActions"];
+  readonly onUnequip: CharacterWindowProps["onUnequip"];
   readonly onInspect: CharacterWindowProps["onInspect"];
 }
 
-function CharacterBody({ character, renderActions, onInspect }: CharacterBodyProps): ReactElement {
+function CharacterBody({ character, onUnequip, onInspect }: CharacterBodyProps): ReactElement {
   const [selected, setSelected] = useState<EquipSlot | null>(null);
   const pick = (slot: EquipSlot): void => {
     const item = character.equipped[slot];
     if (item !== undefined && item.instanceId !== (selected === null ? undefined : character.equipped[selected]?.instanceId)) onInspect?.(item.instanceId);
     setSelected(slot);
   };
-  const picked = selected === null ? undefined : character.equipped[selected];
   const portrait = sectArt(character.classId)?.portrait;
   return (
     <div className="char" data-screen="UI-CHAR-001">
@@ -75,7 +78,7 @@ function CharacterBody({ character, renderActions, onInspect }: CharacterBodyPro
           {SLOT_SIDES.map(({ side, slots }) => (
             <div key={side} className="char__side" data-side={side}>
               {slots.map((slot) => (
-                <SlotCell key={slot} slot={slot} item={character.equipped[slot]} active={slot === selected} onPick={() => pick(slot)} />
+                <SlotCell key={slot} slot={slot} item={character.equipped[slot]} active={slot === selected} onPick={() => pick(slot)} onUnequip={onUnequip} />
               ))}
             </div>
           ))}
@@ -90,10 +93,6 @@ function CharacterBody({ character, renderActions, onInspect }: CharacterBodyPro
           ))}
         </dl>
       </section>
-      <section className="char__col char__col--detail" aria-label={tc("loc.ui.char.detail")} data-testid="char-detail">
-        <h3 className="char__heading">{tc("loc.ui.char.detail")}</h3>
-        {selected !== null && picked !== undefined ? <Detail slot={selected} item={picked} actions={renderActions?.(selected, picked)} /> : <p className="char__hint">{tc("loc.ui.char.detail_hint")}</p>}
-      </section>
     </div>
   );
 }
@@ -103,16 +102,18 @@ interface SlotCellProps {
   readonly item: EquippedItem | undefined;
   readonly active: boolean;
   readonly onPick: () => void;
+  readonly onUnequip: CharacterWindowProps["onUnequip"];
 }
 
-function SlotCell({ slot, item, active, onPick }: SlotCellProps): ReactElement {
+function SlotCell({ slot, item, active, onPick, onUnequip }: SlotCellProps): ReactElement {
+  const unequip = item === undefined || onUnequip === undefined ? undefined : (): void => onUnequip(slot, item);
   return (
     <div className="char__slot" data-slot={slot} data-active={active ? true : undefined} title={item?.detail === undefined ? item?.name : undefined}>
       {item === undefined ? (
         <ItemSlot view="empty" />
       ) : (
         <ItemHoverTip tip={item.detail === undefined ? null : { kind: "equipment", detail: item.detail }}>
-          <ItemSlot view="ready" item={item} onPress={onPick} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ category: "equipment", name: item.name }} />
+          <ItemSlot view="ready" item={item} onPress={onPick} {...(unequip === undefined ? {} : { onContextMenu: unequip, onDoubleClick: unequip })} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ category: "equipment", name: item.name }} />
         </ItemHoverTip>
       )}
       <span className="char__slot-name">{tc(`loc.item.slot.${slot}`)}</span>
@@ -157,23 +158,11 @@ function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
   );
 }
 
-function Detail({ slot, item, actions }: { readonly slot: EquipSlot; readonly item: EquippedItem; readonly actions: ReactNode }): ReactElement {
-  if (item.detail !== undefined) {
-    return (
-      <div className="char__item char__item--full" data-quality={item.quality}>
-        <ItemTooltip view="ready" item={item.detail} />
-        <span>{tc("loc.ui.char.detail_slot", { slot: tc(`loc.item.slot.${slot}`) })}</span>
-        {actions}
-      </div>
-    );
-  }
+function Notice({ text, onDismiss }: { readonly text: string; readonly onDismiss: (() => void) | undefined }): ReactElement {
   return (
-    <div className="char__item" data-quality={item.quality}>
-      <span className="char__item-name">{item.name}</span>
-      <span className="char__item-quality">{t(`loc.ui.quality.${item.quality}`)}</span>
-      <span>{tc("loc.ui.char.detail_slot", { slot: tc(`loc.item.slot.${slot}`) })}</span>
-      {item.bound ? <span>{tc("loc.ui.char.detail_bound")}</span> : null}
-      {actions}
+    <div className="char__notice" role="alert" data-testid="char-notice">
+      <span>{text}</span>
+      {onDismiss === undefined ? null : <Button label={tc("loc.ui.char.notice_dismiss")} state="idle" variant="secondary" hideNote onPress={onDismiss} />}
     </div>
   );
 }

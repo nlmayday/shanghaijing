@@ -64,7 +64,7 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
   });
 
   // 总指挥 2026-12-02：背包放在小地图与按钮列的左边、目标框下方，拿到从目标框下沿到技能栏上方的整段高度（格子区 1080 下至少 5 行、720 下至少 4 行）。
-  it("背包在小地图左边、地图名牌下方，高度拿到整段；角色在左，1920 下两者不重叠（1280 下 8 列背包放不下，允许叠在角色窗口右缘上，窗口规格 5）", () => {
+  it("背包在小地图左边、地图名牌下方，顶边与其他系统窗口对齐、向下拿到技能栏上方；角色在左，1920 下两者不重叠（1280 下 8 列背包放不下，允许叠在角色窗口右缘上，窗口规格 5）", () => {
     const bag = defaultWindowRectAt("bag");
     const character = defaultWindowRectAt("character");
     expect(bag.x).toBeGreaterThan(character.x);
@@ -75,7 +75,13 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
     expect(bag.x + bag.w).toBeLessThanOrEqual(minimap?.left ?? 0);
     expect(bag.y).toBeGreaterThanOrEqual(plate?.bottom ?? Number.POSITIVE_INFINITY);
     expect(bag.y + bag.h).toBeLessThanOrEqual(bar?.top ?? 0);
-    expect(bag.h).toBeGreaterThanOrEqual(500);
+    // 顶边与其他系统窗口对齐后（总指挥 2026-12-16），720 高下背包约 495，格子区在里面滚动一点。
+    expect(bag.h).toBeGreaterThanOrEqual(VIEW.height >= 1080 ? 500 : 480);
+  });
+
+  it("系统窗口统一一条默认顶线（总指挥 2026-12-16）：角色、背包、仓库、商店、境界、任务同时开时顶边对齐", () => {
+    const tops = (["character", "bag", "warehouse", "shop", "realm", "quest"] as const).map((id) => defaultWindowRectAt(id).y);
+    expect(new Set(tops).size).toBe(1);
   });
 
   it("境界与功法窗口第一次打开水平居中，在目标框下方（总指挥 2026-12-16：不挨着头像与目标框）", () => {

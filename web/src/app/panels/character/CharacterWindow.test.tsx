@@ -82,12 +82,30 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     }
   });
 
-  it("右栏默认提示选择装备；点已穿戴的装备显示其详情", () => {
+  it("没有装备详情栏（总指挥 2026-12-16：看详情靠悬停提示）；单击装备格只选中", () => {
     open();
-    const detail = screen.getByTestId("char-detail");
-    expect(detail.textContent).toContain(tc("loc.ui.char.detail_hint"));
+    expect(screen.queryByTestId("char-detail")).toBeNull();
     fireEvent.click(within(screen.getByTestId("char-slots")).getByRole("button", { name: /青锋剑/u }));
-    expect(screen.getByTestId("char-detail").textContent).toContain("青锋剑");
+    expect(document.querySelector("[data-slot='weapon'][data-active]")).not.toBeNull();
+  });
+
+  it("右键或双击已穿戴的装备报告卸下意图；空槽不报；说明在标题旁的“?”", () => {
+    const onUnequip = vi.fn();
+    open({ onUnequip });
+    const weapon = within(screen.getByTestId("char-slots")).getByRole("button", { name: /青锋剑/u });
+    fireEvent.contextMenu(weapon);
+    fireEvent.doubleClick(weapon);
+    expect(onUnequip.mock.calls.map((c) => c[0])).toEqual(["weapon", "weapon"]);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /说明/u })).toBeTruthy();
+  });
+
+  it("卸下被拒的原因就地显示一行，可收起", () => {
+    const onDismissNotice = vi.fn();
+    open({ notice: "战斗中不能更换装备", onDismissNotice });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("战斗中不能更换装备");
+    fireEvent.click(within(alert).getByRole("button"));
+    expect(onDismissNotice).toHaveBeenCalled();
   });
 
   it("打开装备详情时报 onInspect（调用方发 asset.instance.inspected）；再点同一件不重复报", () => {

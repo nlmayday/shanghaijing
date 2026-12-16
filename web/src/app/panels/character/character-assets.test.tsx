@@ -86,12 +86,11 @@ describe("接到资产会话的角色窗口：卸下", () => {
     expect(screen.queryByTestId("char-slots")).toBeNull();
   });
 
-  it("选中武器后点卸下：只发一条命令（连点 5 次），带期望版本；结果前装备栏不变", () => {
+  it("右键武器卸下：只发一条命令（连点 5 次），带期望版本；结果前装备栏不变", () => {
     const { net, session } = loaded();
     renderWindow(session);
-    fireEvent.click(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
-    const btn = screen.getByRole("button", { name: "卸下" });
-    for (let i = 0; i < 5; i += 1) fireEvent.click(btn);
+    const btn = document.querySelector("[data-slot='weapon'] button") as HTMLElement;
+    for (let i = 0; i < 5; i += 1) fireEvent.contextMenu(btn);
     const sent = net.sentOf("assetCommand");
     expect(sent).toHaveLength(1);
     const cmd = sent[0]?.payload.case === "assetCommand" ? sent[0].payload.value : null;
@@ -104,8 +103,7 @@ describe("接到资产会话的角色窗口：卸下", () => {
   it("成功回执附带的视图更新后，武器槽变空", () => {
     const { net, session } = loaded();
     renderWindow(session);
-    fireEvent.click(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
-    fireEvent.click(screen.getByRole("button", { name: "卸下" }));
+    fireEvent.contextMenu(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
     const id = net.sentOf("assetCommand")[0]?.requestId ?? "";
     const after = sync({
       full: false,
@@ -119,22 +117,20 @@ describe("接到资产会话的角色窗口：卸下", () => {
   it("被拒：装备栏不变并显示原因", () => {
     const { net, session } = loaded();
     renderWindow(session);
-    fireEvent.click(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
-    fireEvent.click(screen.getByRole("button", { name: "卸下" }));
+    fireEvent.contextMenu(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
     const id = net.sentOf("assetCommand")[0]?.requestId ?? "";
     act(() => net.deliver(resultPayload(result(id, AssetResult.REJECTED, { errorCode: ErrorCode.WORLD_IN_COMBAT })), id));
     expect(document.querySelector("[data-slot='weapon'] [data-state='ready']")).not.toBeNull();
     expect(screen.getByText(/战斗/u)).toBeTruthy();
   });
 
-  it("该装备被服务端标为待处理时卸下按钮禁用", () => {
+  it("该装备被服务端标为待处理时右键不卸下", () => {
     const { net, session } = setup();
     const v = view();
     v.pending = [mark("x-1", AssetOperation.ITEM_DISCARD, ["eq-2"])];
     act(() => net.deliver(syncPayload(v), net.sentOf("assetViewRequest")[0]?.requestId));
     renderWindow(session);
-    fireEvent.click(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
-    fireEvent.click(screen.getByRole("button", { name: "卸下" }));
+    fireEvent.contextMenu(document.querySelector("[data-slot='weapon'] button") as HTMLElement);
     expect(net.sentOf("assetCommand")).toHaveLength(0);
   });
 });
