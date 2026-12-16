@@ -138,8 +138,13 @@ properties:
       required: [id, marker_type]
       properties:
         id: {$ref: "#/$defs/id"}
-        marker_type: {enum: [GATE, EXTRACTION, ELITE, BOSS_ARENA, CAVE_ENTRANCE, TRIBULATION, LANDMARK, NPC, INTERACT]}
+        # DEC-173 v3 加 VIEWPOINT 观景点、NARRATIVE 叙事点、EVENT 事件点（03_content/10§3.1、§6；只录数据，不接玩法）。
+        marker_type: {enum: [GATE, EXTRACTION, ELITE, BOSS_ARENA, CAVE_ENTRANCE, TRIBULATION, LANDMARK, NPC, INTERACT, VIEWPOINT,
+          NARRATIVE, EVENT]}
         enabled: {type: boolean}
+        # 可选：朝向（NPC 站位的面朝方向，DEC-173 v3），整数度 0–359，0 朝东、逆时针增加，与 rotation_deg、
+        # 协议 Direction 同一约定（×1000 即 angle_mdeg）。烘焙产物原样带出（没写则没有该键）。
+        facing_deg: {type: integer, minimum: 0, maximum: 359, x-unit: deg}
         # 可选：点位的美术资源 ID（地标图等，world-projection.md §4），只影响画面；烘焙产物原样带出（没写则没有该键）。
         # 资源须在资源清单里（CFG-X-MAP-REFS，有 -text 清单时核对）。
         art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}

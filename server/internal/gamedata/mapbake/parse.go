@@ -91,6 +91,10 @@ type Marker struct {
 	// ArtID is the optional art resource ID (landmark art); empty when not
 	// written, and then the product has no art_id key.
 	ArtID string
+	// FacingDeg is the optional facing (integer degrees, 0 east,
+	// counter-clockwise, like rotation_deg); nil when not written, and then
+	// the product has no facing_deg key.
+	FacingDeg *int64
 }
 
 // Ground materials of the ground layer (DEC-2026-149); DefaultGround is the
@@ -195,7 +199,12 @@ func Parse(src []byte) (*Map, error) {
 	for _, o := range p.list(root, "markers") {
 		id := p.id(o)
 		art, _ := o["art_id"].(string) // optional; Schema checks the form
-		m.Markers = append(m.Markers, Marker{ID: id, Type: p.str(o, "marker_type", id), Circle: p.circle(o, id), Enabled: enabled(o), ArtID: art})
+		mk := Marker{ID: id, Type: p.str(o, "marker_type", id), Circle: p.circle(o, id), Enabled: enabled(o), ArtID: art}
+		if _, ok := o["facing_deg"]; ok { // optional; Schema checks the range
+			f := p.int(o, "facing_deg", id)
+			mk.FacingDeg = &f
+		}
+		m.Markers = append(m.Markers, mk)
 	}
 	for i, o := range p.list(root, "probe_segments") {
 		at := fmt.Sprintf("probe_segments[%d]", i)

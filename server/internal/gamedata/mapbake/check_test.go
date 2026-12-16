@@ -207,6 +207,40 @@ func TestMarkerArtIDInProduct(t *testing.T) {
 	}
 }
 
+// DEC-173 v3: a marker's optional facing_deg (NPC facing, integer degrees,
+// 0 east, counter-clockwise) reaches the product as facing_deg; markers
+// without one have no facing_deg key (existing hashes stay).
+func TestMarkerFacingInProduct(t *testing.T) {
+	facings := func(src string) map[string]any {
+		res, err := Bake([]byte(src), Rules{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var p struct {
+			Markers []map[string]any `json:"markers"`
+		}
+		if err := json.Unmarshal(res.Bake, &p); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]any{}
+		for _, m := range p.Markers {
+			if v, ok := m["facing_deg"]; ok {
+				out[m["id"].(string)] = v
+			}
+		}
+		return out
+	}
+	if got := facings(baseMap); len(got) != 0 {
+		t.Errorf("no facing_deg in source, product has %v", got)
+	}
+	src := baseMap + "  - {id: npc_a_stand, marker_type: NPC, x_m: 50, y_m: 30, radius_m: 1, facing_deg: 315}\n" +
+		"  - {id: npc_b_stand, marker_type: NPC, x_m: 54, y_m: 30, radius_m: 1, facing_deg: 0}\n"
+	got := facings(src)
+	if len(got) != 2 || got["npc_a_stand"] != float64(315) || got["npc_b_stand"] != float64(0) {
+		t.Errorf("product facings %v, want npc_a_stand → 315, npc_b_stand → 0", got)
+	}
+}
+
 func TestBaseMapClean(t *testing.T) {
 	m := mustParse(t, baseMap)
 	if is := Check(m, onRules); len(is) != 0 {

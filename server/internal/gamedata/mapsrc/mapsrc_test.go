@@ -262,6 +262,9 @@ func TestBrokenMapsRejected(t *testing.T) {
 		{"unknown marker type", sampleID, replace("marker_type: ELITE", "marker_type: TREASURE"), "marker_type"},
 		{"size off the 0.5 m grid", sampleID, replace("size_m: {x_m: 20,", "size_m: {x_m: 20.2,"), "size_m"},
 		{"marker art_id not a resource ID", sampleID, replace("{id: elite_e,", "{id: elite_e, art_id: moon_shrine,"), "art_id"},
+		{"marker facing_deg 360", sampleID, replace("{id: elite_e,", "{id: elite_e, facing_deg: 360,"), "facing_deg"},
+		{"marker facing_deg negative", sampleID, replace("{id: elite_e,", "{id: elite_e, facing_deg: -45,"), "facing_deg"},
+		{"marker facing_deg not an integer", sampleID, replace("{id: elite_e,", "{id: elite_e, facing_deg: 22.5,"), "facing_deg"},
 	}
 	for _, c := range cases {
 		dir := t.TempDir()
@@ -272,6 +275,30 @@ func TestBrokenMapsRejected(t *testing.T) {
 		}
 		if !strings.Contains(issuesText(set.Issues), c.want) {
 			t.Errorf("%s: no issue mentioning %q; got:\n%s", c.name, c.want, issuesText(set.Issues))
+		}
+	}
+}
+
+// DEC-173 v3: a marker may carry an optional facing_deg (NPC facing), an
+// integer 0–359, 0 east and counter-clockwise like rotation_deg and the
+// protocol's Direction; new marker types VIEWPOINT, NARRATIVE and EVENT
+// record the 03_content/10 viewpoints, narrative and event points.
+func TestMarkerFacingAndNewTypesSchema(t *testing.T) {
+	for _, edit := range []func(string) string{
+		replace("{id: elite_e,", "{id: elite_e, facing_deg: 315,"),
+		replace("{id: elite_e,", "{id: elite_e, facing_deg: 0,"),
+		replace("marker_type: ELITE", "marker_type: VIEWPOINT"),
+		replace("marker_type: ELITE", "marker_type: NARRATIVE"),
+		replace("marker_type: ELITE", "marker_type: EVENT"),
+	} {
+		dir := t.TempDir()
+		writeMap(t, dir, sampleID, edit)
+		set, err := Load(registry(t), dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(set.Issues) != 0 {
+			t.Errorf("valid marker rejected: %s", issuesText(set.Issues))
 		}
 	}
 }

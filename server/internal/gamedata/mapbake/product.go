@@ -219,6 +219,9 @@ func markersTree(m *Map) []any {
 		if mk.ArtID != "" {
 			o["art_id"] = mk.ArtID
 		}
+		if mk.FacingDeg != nil {
+			o["facing_deg"] = *mk.FacingDeg
+		}
 		out = append(out, o)
 	}
 	return out
