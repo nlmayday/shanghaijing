@@ -186,6 +186,44 @@ func TestGrowthCultivationOnly(t *testing.T) {
 	}
 }
 
+// CultivationChanged.delta is what reached the character and capped tells
+// a cut (P2-B09c, 总指挥 2026-12-15): a whole grant cut still tells the
+// player (delta 0, capped), a reload without cultivation tells nothing.
+func TestGrowthCultivationDeltaAndCapped(t *testing.T) {
+	cases := []struct {
+		name   string
+		why    scene.GrowthCause
+		events int
+		delta  int64
+		capped bool
+	}{
+		{"credited whole", scene.GrowthCause{Cultivation: 10}, 1, 10, false},
+		{"partly cut", scene.GrowthCause{Cultivation: 4, Capped: true}, 1, 4, true},
+		{"wholly cut", scene.GrowthCause{Capped: true}, 1, 0, true},
+		{"nothing", scene.GrowthCause{}, 0, 0, false},
+	}
+	for i, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			g := newGrowthRig(t)
+			why := c.why
+			why.RootEventID, why.SourceClass = "drop:9", pb.SourceClass_SOURCE_CLASS_NATURAL
+			p := port.Progress{Version: uint64(i + 1), Node: 4, Cultivation: 3500, Required: 3500, Full: true}
+			g.sc.ProgressLoaded(g.now(), 9, p, why, nil)
+			cc := cultivationChanges(g.tick())
+			if len(cc) != c.events {
+				t.Fatalf("%d CultivationChanged, want %d", len(cc), c.events)
+			}
+			if c.events == 0 {
+				return
+			}
+			if cc[0].GetDelta() != c.delta || cc[0].GetCapped() != c.capped || cc[0].GetRootEventId() != "drop:9" ||
+				!cc[0].GetState().GetCultivationFull() {
+				t.Fatalf("event %v, want delta %d capped %v full", cc[0], c.delta, c.capped)
+			}
+		})
+	}
+}
+
 // A committed breakthrough asks for the progress.
 func TestGrowthReloadAfterBreakthrough(t *testing.T) {
 	g := newGrowthRig(t)
@@ -221,31 +259,48 @@ func TestGrowthDeathKeepsProgress(t *testing.T) {
 }
 
 // A committed kill settlement asks for every recipient's progress with
-// the cultivation it posted; a refused one asks for nothing.
+// the cultivation its entry committed (the settlement result's credit:
+// what reached the character and whether a cap cut it, P2-B09c), not the
+// plan's grant; a refused one asks for nothing.
 func TestGrowthReloadAfterKillSettled(t *testing.T) {
-	_, b, _ := combatKit(t)
-	var loads []port.CharacterID
-	var causes []scene.GrowthCause
-	g := newGroundRig(t, func(c *scene.Config) {
-		c.Growth = &scene.GrowthConfig{Realm: b.Realm.Params, Base: formalCombat.base,
-			Reload: func(c port.CharacterID, why scene.GrowthCause) { loads, causes = append(loads, c), append(causes, why) }}
-	})
-	g.killDummy(t)
-	p := g.plans[0]
-	var want []port.CharacterID
-	var delta int64
-	for _, gr := range p.Grants {
-		if gr.Cultivation > 0 {
-			want = append(want, port.CharacterID(gr.CharacterID))
-			delta = gr.Cultivation
-		}
-	}
-	if len(want) == 0 {
-		t.Fatal("setup: the kill grants no cultivation")
-	}
-	g.sc.KillSettled(zone.Tick{Seq: g.n, At: g.at()}, p.DeathEvent, lootplan.SettleResult{DeathEvent: p.DeathEvent}, nil)
-	if !slices.Equal(loads, want) || causes[0].Cultivation != delta || causes[0].RootEventID != p.DeathEvent.RootEvent() {
-		t.Fatalf("loads %v causes %+v, want %v with %d", loads, causes, want, delta)
+	for _, c := range []struct {
+		name   string
+		cut    int64 // offered − amount
+		capped bool
+	}{{"credited whole", 0, false}, {"partly cut", 1, true}, {"wholly cut", -1, true}} {
+		t.Run(c.name, func(t *testing.T) {
+			_, b, _ := combatKit(t)
+			var loads []port.CharacterID
+			var causes []scene.GrowthCause
+			g := newGroundRig(t, func(cfg *scene.Config) {
+				cfg.Growth = &scene.GrowthConfig{Realm: b.Realm.Params, Base: formalCombat.base,
+					Reload: func(c port.CharacterID, why scene.GrowthCause) { loads, causes = append(loads, c), append(causes, why) }}
+			})
+			g.killDummy(t)
+			p := g.plans[0]
+			res := lootplan.SettleResult{DeathEvent: p.DeathEvent}
+			var want []port.CharacterID
+			var amount int64
+			for _, gr := range p.Grants {
+				if gr.Cultivation > 0 {
+					want = append(want, port.CharacterID(gr.CharacterID))
+					amount = gr.Cultivation - c.cut
+					if c.cut < 0 {
+						amount = 0
+					}
+					res.Cultivation = append(res.Cultivation, lootplan.CultivationCredit{CharacterID: gr.CharacterID,
+						Amount: amount, Offered: gr.Cultivation})
+				}
+			}
+			if len(want) == 0 {
+				t.Fatal("setup: the kill grants no cultivation")
+			}
+			g.sc.KillSettled(zone.Tick{Seq: g.n, At: g.at()}, p.DeathEvent, res, nil)
+			if !slices.Equal(loads, want) || causes[0].Cultivation != amount || causes[0].Capped != c.capped ||
+				causes[0].RootEventID != p.DeathEvent.RootEvent() {
+				t.Fatalf("loads %v causes %+v, want %v with %d capped %v", loads, causes, want, amount, c.capped)
+			}
+		})
 	}
 }
 

@@ -43,9 +43,12 @@ type GrowthConfig struct {
 
 // GrowthCause is why a progress is read: the cultivation a committed kill
 // settlement posted (with its root event and source class), or nothing
-// (a breakthrough).
+// (a breakthrough). Cultivation is what reached the character (the
+// committed entry's amount, P2-B09c); Capped: a boundary or the last node
+// cut part or all of the grant (offered_amount > amount).
 type GrowthCause struct {
 	Cultivation int64
+	Capped      bool
 	RootEventID string
 	SourceClass pb.SourceClass
 }
@@ -110,9 +113,11 @@ func (s *Scene) ProgressLoaded(t zone.Tick, c port.CharacterID, p port.Progress,
 			s.moveNode(t, e, from, p.Node)
 		}
 	}
-	if why.Cultivation > 0 {
+	// A grant a cap cut wholly still tells the player (delta 0, capped):
+	// the cultivation is full (P2-B09c, 总指挥 2026-12-15).
+	if why.Cultivation > 0 || why.Capped {
 		msg := &pb.CultivationChanged{State: wsync.Cultivation(e), Delta: why.Cultivation, SourceClass: why.SourceClass,
-			RootEventId: why.RootEventID}
+			RootEventId: why.RootEventID, Capped: why.Capped}
 		s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
 			Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CultivationChanged{CultivationChanged: msg}}})
 	}

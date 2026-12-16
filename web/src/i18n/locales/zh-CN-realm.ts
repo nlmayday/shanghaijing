@@ -6,7 +6,7 @@ export const zhCNRealm = {
   "loc.ui.realm.tab.arts": "功法",
   "loc.ui.realm.current": "当前境界：{node}",
   "loc.ui.realm.cultivation": "修为",
-  "loc.ui.realm.full": "修为已圆满",
+  "loc.ui.realm.full": "修为已满，需突破",
   "loc.ui.realm.next_title": "{node}解锁",
   "loc.ui.realm.top": "已是最高境界，没有下一节点。",
   "loc.ui.realm.next_expand": "下一次免费扩容：{node}",

@@ -38,7 +38,7 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; recallReadyAt?: number } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; cultivationFull?: boolean; recallReadyAt?: number } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -48,7 +48,7 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         name: "青锋",
         classId: "qmj",
         realmNode: 3,
-        cultivation: self.cultivation === undefined ? undefined : { realmNode: 3, cultivation: BigInt(self.cultivation[0]), cultivationRequired: BigInt(self.cultivation[1]) },
+        cultivation: self.cultivation === undefined ? undefined : { realmNode: 3, cultivation: BigInt(self.cultivation[0]), cultivationRequired: BigInt(self.cultivation[1]), cultivationFull: self.cultivationFull ?? false },
         position: { xMm: 5000, yMm: 6000 },
         lifeState: self.life ?? LifeState.ALIVE,
         respawnableAtUnixMs: BigInt(self.respawnableAt ?? 0),
@@ -212,8 +212,13 @@ describe("readHudView：自身状态", () => {
   });
 
   it("修为（经验条，DEC-2026-167）：取服务端下发的当前与所需；没有下发为空", () => {
-    expect(readHudView(world([], { cultivation: [376, 1000] }), null, AT, "ok").exp).toEqual({ current: 376, required: 1000 });
+    expect(readHudView(world([], { cultivation: [376, 1000] }), null, AT, "ok").exp).toEqual({ current: 376, required: 1000, full: false });
     expect(readHudView(world([]), null, AT, "ok").exp).toBeNull();
+  });
+
+  it("修为已满（P2-B09c）：经验条的“已满”取服务端 cultivation_full，不自己比较当前与所需", () => {
+    expect(readHudView(world([], { cultivation: [3500, 3500], cultivationFull: true }), null, AT, "ok").exp).toEqual({ current: 3500, required: 3500, full: true });
+    expect(readHudView(world([], { cultivation: [3500, 3500], cultivationFull: false }), null, AT, "ok").exp?.full).toBe(false);
   });
 
   it("地图 ID 随展示数据给出（小地图上方的地图名）", () => {

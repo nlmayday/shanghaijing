@@ -9,6 +9,7 @@ import { grantName, itemName } from "./world-assets";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { WorldEvent } from "../gen/shj/v1/world_pb";
+import type { CultivationChanged } from "../gen/shj/v1/world_progress_pb";
 import type { ChatActor, ChatBody, ChatChannel, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
 import { describeError, type DownlinkMessage } from "../net";
 import type { WorldState } from "../state/world";
@@ -18,6 +19,10 @@ export interface ChatFeedDeps {
   readonly readState: () => WorldState;
   /** 保留的条数上限（hud-config.json 的 chatMaxMessages）。 */
   readonly max: number;
+  /** “修为已满”提示在同一节点内的最短间隔（hud-config.json 的 chatCultivationFullIntervalMs）。 */
+  readonly fullIntervalMs: number;
+  /** 客户端单调时钟（毫秒），只用于上面的显示节流。 */
+  readonly now: () => number;
 }
 
 export interface ChatFeed extends HudChatFeed {
@@ -57,9 +62,31 @@ function worldEntry(state: WorldState, ev: WorldEvent): Entry | null {
   const body = ev.event;
   if (body.case === "damageDealt") return damageOf(state, self, body.value);
   if (body.case === "entityDied") return deathOf(state, self, body.value);
-  if (body.case === "cultivationChanged") return ["system", { kind: "cultivation", amount: Number(body.value.delta) }];
   if (body.case === "realmNodeChanged" && body.value.toNode > body.value.fromNode) return ["system", { kind: "realm_up", node: body.value.toNode }];
   return null;
+}
+
+/** “修为已满”提示的节流状态：上次提示时所在节点与客户端时刻；换节点即作废。 */
+interface FullNotice {
+  readonly node: number;
+  readonly atMs: number;
+}
+
+/** 同一节点内刚封顶的那次一定提示，之后间隔满 intervalMs 才再提示。 */
+function fullNoticeDue(last: FullNotice | null, node: number, nowMs: number, intervalMs: number): boolean {
+  return last === null || last.node !== node || nowMs - last.atMs >= intervalMs;
+}
+
+/**
+ * 修为入账（P2-B09c）：delta 是实际到账，大于 0 才写“修为增加”；被封顶截掉（capped）时按节流提示“修为已满，需突破”。
+ * 返回要写的消息与新的节流状态。
+ */
+function cultivationEntries(c: CultivationChanged, last: FullNotice | null, nowMs: number, intervalMs: number): { readonly entries: readonly Entry[]; readonly last: FullNotice | null } {
+  const amount = Number(c.delta);
+  const entries: Entry[] = amount > 0 ? [["system", { kind: "cultivation", amount }]] : [];
+  const node = c.state?.realmNode ?? 0;
+  if (!c.capped || !fullNoticeDue(last, node, nowMs, intervalMs)) return { entries, last };
+  return { entries: [...entries, ["system", { kind: "cultivation_full" }]], last: { node, atMs: nowMs } };
 }
 
 const grantsOf = (grants: readonly RewardGrant[]) => grants.map((g) => ({ name: grantName(g.refId, g.nameKey), amount: Number(g.amount) }));
@@ -112,18 +139,32 @@ function walletEntries(v: AssetViewSync, known: Balances): { readonly entries: r
   return { entries, known: next };
 }
 
-function entriesOf(message: DownlinkMessage, state: WorldState, wallet: (v: AssetViewSync, report: boolean) => readonly Entry[]): readonly Entry[] {
+interface Stateful {
+  readonly wallet: (v: AssetViewSync, report: boolean) => readonly Entry[];
+  readonly cultivation: (c: CultivationChanged) => readonly Entry[];
+}
+
+function tickEntries(state: WorldState, events: readonly WorldEvent[], s: Stateful): readonly Entry[] {
+  if (state.self === null) return [];
+  return events.flatMap((ev): readonly Entry[] => {
+    if (ev.event.case === "cultivationChanged") return s.cultivation(ev.event.value);
+    const e = worldEntry(state, ev);
+    return e === null ? [] : [e];
+  });
+}
+
+function entriesOf(message: DownlinkMessage, state: WorldState, s: Stateful): readonly Entry[] {
   const payload = message.envelope.payload;
   switch (payload.case) {
     case "worldTickUpdate":
-      return payload.value.events.map((ev) => worldEntry(state, ev)).filter((e): e is Entry => e !== null);
+      return tickEntries(state, payload.value.events, s);
     case "assetCommandResult": {
       const e = assetEntry(payload.value);
       return e === null ? [] : [e];
     }
     case "assetViewSync":
       // 只有服务端主动推送的余额变化写消息；对视图请求的整份回复只更新基准。
-      return wallet(payload.value, message.kind === "push");
+      return s.wallet(payload.value, message.kind === "push");
     default:
       return [];
   }
@@ -139,8 +180,14 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
     balances = r.known;
     return report ? r.entries : [];
   };
+  let fullNotice: FullNotice | null = null;
+  const cultivation = (c: CultivationChanged): readonly Entry[] => {
+    const r = cultivationEntries(c, fullNotice, deps.now(), deps.fullIntervalMs);
+    fullNotice = r.last;
+    return r.entries;
+  };
   const off = deps.subscribeDownlink((message) => {
-    const entries = entriesOf(message, deps.readState(), wallet);
+    const entries = entriesOf(message, deps.readState(), { wallet, cultivation });
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;

@@ -7,7 +7,7 @@ import { nodeUpOf, realmViewOf } from "./realm-assets";
 const name = (id: string) => `技:${id}`;
 
 describe("境界页视图取自服务端（B09 CultivationState + 背包与仓库的下一次扩容）", () => {
-  const cult = { current: 300, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [] };
+  const cult = { current: 300, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [], full: false };
 
   it("当前节点、修为进度、下一节点；没有扩容信息与解锁时为空", () => {
     expect(realmViewOf({ realmNode: 3, cultivation: cult }, EMPTY_ASSETS, name)).toEqual({
@@ -25,8 +25,14 @@ describe("境界页视图取自服务端（B09 CultivationState + 背包与仓�
     expect(realmViewOf({ realmNode: 3, cultivation: null }, EMPTY_ASSETS, name)).toBeNull();
   });
 
-  it("圆满取 breakthrough_ready；突破入口只看 breakthrough_enabled，标临时入口；下一节点解锁按技能 id 取名", () => {
-    const v = realmViewOf({ realmNode: 4, cultivation: { ...cult, breakthroughReady: true, breakthroughEnabled: true, nextUnlockIds: ["zyw_a2"] } }, EMPTY_ASSETS, name);
+  // P2-B09c（总指挥 2026-12-15）：“已满”改取服务端 cultivation_full（入口关着时 breakthrough_ready 为假，但修为照样满了、会被截）。
+  it("已满取 cultivation_full，与突破入口开关无关", () => {
+    expect(realmViewOf({ realmNode: 4, cultivation: { ...cult, breakthroughReady: false, breakthroughEnabled: false, full: true } }, EMPTY_ASSETS, name)?.full).toBe(true);
+    expect(realmViewOf({ realmNode: 4, cultivation: { ...cult, breakthroughReady: false, full: false } }, EMPTY_ASSETS, name)?.full).toBe(false);
+  });
+
+  it("已满取 cultivation_full；突破入口只看 breakthrough_enabled，标临时入口；下一节点解锁按技能 id 取名", () => {
+    const v = realmViewOf({ realmNode: 4, cultivation: { ...cult, breakthroughReady: true, breakthroughEnabled: true, nextUnlockIds: ["zyw_a2"], full: true } }, EMPTY_ASSETS, name);
     expect(v).toMatchObject({ full: true, breakthroughEntry: { temporary: true }, nextUnlocks: ["技:zyw_a2"] });
     expect(realmViewOf({ realmNode: 4, cultivation: { ...cult, breakthroughReady: true, breakthroughEnabled: false } }, EMPTY_ASSETS, name)?.breakthroughEntry).toBeNull();
   });

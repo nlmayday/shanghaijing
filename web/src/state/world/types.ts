@@ -131,6 +131,8 @@ export interface CultivationProgress {
   readonly breakthroughEnabled: boolean;
   /** 升到下一节点会解锁的技能 ID（B09 字段 7），境界页预告用。 */
   readonly nextUnlockIds: readonly string[];
+  /** 节点内修为已满、再得修为会被封顶截掉，需突破（服务端算好的 cultivation_full，P2-B09c）；与突破入口开关无关。 */
+  readonly full: boolean;
 }
 
 /** 最近一次节点提升（B09 RealmNodeChanged），供提升提示；tick 是收到时的服务端 tick。 */

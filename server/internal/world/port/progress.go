@@ -21,6 +21,10 @@ type Progress struct {
 	// Enabled: a realm boundary with the breakthrough entry open here
 	// (CultivationState.breakthrough_enabled).
 	Enabled bool
+	// Full: a realm boundary whose requirement is met, entry open or not;
+	// further cultivation is cut until the breakthrough
+	// (CultivationState.cultivation_full).
+	Full    bool
 	NameKey string
 }
 

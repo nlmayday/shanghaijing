@@ -128,6 +128,8 @@ export interface HudExp {
   readonly required: number;
   /** 最近一次境界节点提升的世界 tick（服务端 realmNodeChanged）；有值时修为条闪一下，换值重放。 */
   readonly nodeUpTick?: number;
+  /** 节点内修为已满、需突破（服务端 cultivation_full）；经验条一直显示“已满”。没给按未满处理。 */
+  readonly full?: boolean;
 }
 
 export interface HudView {

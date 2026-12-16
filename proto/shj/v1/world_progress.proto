@@ -131,16 +131,22 @@ message CultivationState {
   // 下一节点（realm_node + 1）为本人门派解锁的项：realm_nodes.unlock_ids 中属于本人门派的
   // skill_id，文案取 loc.skill.<id>.name 等。最后节点为空。
   repeated string next_unlock_ids = 7;
+  // 节点内修为已满（服务端算好，客户端不自己比较）：当前节点是境界边界且修为已达本节点需求，
+  // 之后的入账会被封顶截掉，直到突破（P2-B09c）。与突破入口是否开着无关；非边界节点与最后节点为 false。
+  bool cultivation_full = 8;
 }
 
-// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。修为入账（击杀、任务等）的 tick 发送。
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。修为入账（击杀、任务等）的 tick 发送；
+// 实际到账为 0 但被封顶截掉（capped）时也发，让玩家知道修为已满。
 message CultivationChanged {
   CultivationState state = 1;
-  // 本次增加的修为。
+  // 本次实际到账的修为（cultivation_entries.amount，封顶截掉的部分不算；整笔被截时为 0）。
   int64 delta = 2;
   SourceClass source_class = 3;
   // 产生它的根事件（死亡事件 ID、任务结算 ID）。
   string root_event_id = 4;
+  // 本次入账被封顶截掉了一部分或全部（应得量 offered_amount > 实际到账 delta，P2-B09c）。
+  bool capped = 5;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。境界节点变化（突破提交）的 tick 发送；

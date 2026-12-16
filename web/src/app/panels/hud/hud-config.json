@@ -63,6 +63,8 @@
   },
   "chatNote": "聊天框本地消息条数上限：只保留最近这么多条，旧的丢掉",
   "chatMaxMessages": 50,
+  "chatCultivationFullNote": "修为已满提示的节流（毫秒，客户端时钟，只是显示节流）：同一境界节点内刚封顶的那次一定提示，之后最多每这么久提示一次；换节点后重新计（总指挥 2026-12-15）",
+  "chatCultivationFullIntervalMs": 300000,
   "minimapZoomNote": "小地图缩放档位：1 为与整张地图同大的取景框，各档都以自己为中心",
   "minimapZoomLevels": [
     1,

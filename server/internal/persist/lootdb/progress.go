@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 )
 
 // Cultivation is one cultivation entry to post (cultivation_entries,
@@ -66,4 +68,29 @@ func AddCultivation(ctx context.Context, q Querier, c Cultivation) (Posted, erro
 		return p, fmt.Errorf("lootdb: cultivation entry %s/%s/%s: %w", c.BusinessType, c.BusinessID, c.Leg, err)
 	}
 	return p, nil
+}
+
+// Credits reads back the cultivation entries one business posted (a
+// settled death's, on replay): what reached each character (amount) and
+// the grant before a cap (offered_amount, 00042), by character ID.
+func Credits(ctx context.Context, q Querier, businessType, businessID string) ([]lootplan.CultivationCredit, error) {
+	rows, err := q.Query(ctx, `SELECT character_id, amount, offered_amount FROM cultivation_entries
+		WHERE business_type = $1 AND business_id = $2 AND amount >= 0 ORDER BY character_id, entry_id`,
+		businessType, businessID)
+	if err != nil {
+		return nil, fmt.Errorf("lootdb: cultivation of %s/%s: %w", businessType, businessID, err)
+	}
+	defer rows.Close()
+	var out []lootplan.CultivationCredit
+	for rows.Next() {
+		var c lootplan.CultivationCredit
+		if err := rows.Scan(&c.CharacterID, &c.Amount, &c.Offered); err != nil {
+			return nil, fmt.Errorf("lootdb: cultivation of %s/%s: %w", businessType, businessID, err)
+		}
+		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("lootdb: cultivation of %s/%s: %w", businessType, businessID, err)
+	}
+	return out, nil
 }

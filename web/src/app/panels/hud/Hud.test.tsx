@@ -79,7 +79,7 @@ const READY: HudView = {
   death: null,
   skillBar: EMPTY_SKILL_BAR,
   mapId: "w01",
-  exp: { current: 376, required: 1000 },
+  exp: { current: 376, required: 1000, full: false },
 };
 
 function show(initial: HudView, over: Partial<HudProps> = {}) {

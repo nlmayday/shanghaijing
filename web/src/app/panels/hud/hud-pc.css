@@ -551,6 +551,16 @@
   color: var(--c-danger);
 }
 
+/* 修为已满、需突破（P2-B09c）：条填满后换金色并带微光，右端写“已满”。 */
+.hud-exp[data-full="true"] .hud-exp__fill {
+  background: linear-gradient(90deg, var(--c-gold-deep) 0%, var(--c-gold-bright) 100%);
+  box-shadow: 0 0 var(--sp-2) var(--c-gold-glow);
+}
+
+.hud-exp[data-full="true"] .hud-exp__value {
+  color: var(--c-gold-bright);
+}
+
 /* —— 系统按钮：一排方格在一块面板里；图标在上，名字与快捷键在下 —— */
 .hud-sys-panel {
   box-sizing: border-box;

@@ -34,7 +34,8 @@ export function realmViewOf(self: RealmSelf, assets: AssetState, skillName: (id:
   return {
     node: self.realmNode,
     cultivation: { current: c.current, needed: c.required },
-    full: c.breakthroughReady,
+    // 节点内已满取服务端 cultivation_full（P2-B09c）：突破入口关着时也满、也会被截。
+    full: c.full,
     nextNode: self.realmNode + 1,
     nextUnlocks: c.nextUnlockIds.map(skillName),
     nextFreeExpand: freeExpandOf(assets),

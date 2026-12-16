@@ -76,7 +76,7 @@ export const SAMPLE_READY_VIEW: HudView = {
   dots: DOTS,
   canCycle: true,
   mapId: "w01",
-  exp: { current: 376, required: 1000 },
+  exp: { current: 376, required: 1000, full: false },
 };
 
 function viewFor(state: SampleState): HudView {

@@ -57,8 +57,9 @@ export function expSample(state: SampleState): ReactNode {
   if (state === "loading") body = <ExpBar phase="loading" exp={null} />;
   else if (state === "empty") body = <ExpBar phase="ready" exp={null} />;
   else if (state === "error") body = <ExpBar phase="error" exp={null} />;
-  else if (state === "disabled") body = <ExpBar phase="ready" exp={{ current: 1000, required: 1000 }} />;
-  else body = <ExpBar phase="ready" exp={{ current: 376, required: 1000 }} />;
+  // 禁用态即“修为已满、需突破”（P2-B09c）：再得修为会被截掉，条上一直显示“已满”。
+  else if (state === "disabled") body = <ExpBar phase="ready" exp={{ current: 1000, required: 1000, full: true }} />;
+  else body = <ExpBar phase="ready" exp={{ current: 376, required: 1000, full: false }} />;
   return <div className="gallery-hud-exp">{body}</div>;
 }
 

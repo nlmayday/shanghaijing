@@ -171,13 +171,39 @@ type DropStatus struct {
 // settled and this is the stored outcome; PlanMismatch: the resent plan's
 // hash differs from the stored one (the kernel alerts, keeps the first).
 // Drops gives every drop's state now, so a replay never respawns a drop
-// that was picked or expired meanwhile.
+// that was picked or expired meanwhile. Cultivation is what each
+// recipient's cultivation entry committed (a replay reads it back), by
+// character ID.
 type SettleResult struct {
 	DeathEvent        DeathEventID
 	Replayed          bool
 	PlanMismatch      bool
 	CommittedAtUnixMs int64
 	Drops             []DropStatus
+	Cultivation       []CultivationCredit
+}
+
+// CultivationCredit is one recipient's committed cultivation entry
+// (cultivation_entries, P2-B09c): Amount reached the character, Offered is
+// the grant before a boundary or the last node cut it.
+type CultivationCredit struct {
+	CharacterID int64
+	Amount      int64
+	Offered     int64
+}
+
+// Capped reports whether a cap cut part or all of the grant.
+func (c CultivationCredit) Capped() bool { return c.Offered > c.Amount }
+
+// CultivationOf is character's committed credit (found false when the
+// result has none for it).
+func (r SettleResult) CultivationOf(character int64) (CultivationCredit, bool) {
+	for _, c := range r.Cultivation {
+		if c.CharacterID == character {
+			return c, true
+		}
+	}
+	return CultivationCredit{}, false
 }
 
 // PickupRequest is one drop of a PickupRequest frame, after the loop's

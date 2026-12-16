@@ -114,6 +114,10 @@ type State struct {
 	// Enabled: the node is a realm boundary and the breakthrough entry is
 	// open in this environment (CultivationState.breakthrough_enabled).
 	Enabled bool
+	// Full: the node is a realm boundary and its requirement is met, entry
+	// open or not: further cultivation is cut until the breakthrough
+	// (CultivationState.cultivation_full).
+	Full    bool
 	NameKey string
 	Version int64 // character_progress.version: every write raises it
 }
@@ -125,6 +129,7 @@ func (r Rules) state(pr rrealm.Progress, version int64) (State, error) {
 		return State{}, err
 	}
 	enabled := r.Open(pr.Node) && rrealm.Boundary(r.Params, pr.Node)
+	full := rrealm.Ready(r.Params, pr) // a boundary with its requirement met
 	return State{Node: pr.Node, Cultivation: pr.Cultivation, Required: req, NameKey: r.NameKey(pr.Node),
-		Ready: enabled && rrealm.Ready(r.Params, pr), Enabled: enabled, Version: version}, nil
+		Ready: enabled && full, Enabled: enabled, Full: full, Version: version}, nil
 }

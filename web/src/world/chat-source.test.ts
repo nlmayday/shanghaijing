@@ -13,10 +13,13 @@ import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } fr
 import { createChatFeed } from "./chat-source";
 import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 
+const FULL_INTERVAL_MS = 300_000;
+
 function setup(max = 10) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)], { self: create(SelfStateSchema, { entityId: SELF_ID, lifeState: LifeState.ALIVE }) }), 0);
   const listeners = new Set<(m: DownlinkMessage) => void>();
+  let nowMs = 1_000;
   const feed = createChatFeed({
     subscribeDownlink: (l) => {
       listeners.add(l);
@@ -24,10 +27,18 @@ function setup(max = 10) {
     },
     readState: () => store.get(),
     max,
+    fullIntervalMs: FULL_INTERVAL_MS,
+    now: () => nowMs,
   });
   const push = (envelope: Envelope, kind: DownlinkMessage["kind"] = "push"): void => listeners.forEach((l) => l({ kind, requestId: "", envelope: envelope as DownlinkMessage["envelope"] }));
-  return { feed, push, listeners };
+  const advance = (ms: number): void => {
+    nowMs += ms;
+  };
+  return { feed, push, listeners, advance };
 }
+
+const cultivated = (delta: bigint, capped: boolean, realmNode = 4) =>
+  events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta, capped, state: { realmNode, cultivation: 3500n, cultivationRequired: 3500n, cultivationFull: capped } }) } });
 
 const events = (...list: Parameters<typeof create<typeof WorldEventSchema>>[1][]) => updateEnvelope(101, { events: list.map((e) => create(WorldEventSchema, e)) });
 
@@ -158,5 +169,57 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     push(updateEnvelope(101, {}));
     expect(feed.get()).toEqual([]);
     expect(n).toBe(0);
+  });
+});
+
+// 总指挥 2026-12-15（P2-B09c 之后）：delta 是实际到账；被封顶截掉（capped）时不再只写“修为增加”，
+// 提示“修为已满，需突破”。封顶后每杀一只怪都会来一条 capped 事件，同一节点内最多每 5 分钟提示一次，换节点重置。
+describe("修为封顶提示（capped）与节流", () => {
+  const bodies = (feed: ReturnType<typeof setup>["feed"]) => feed.get().map((m) => [m.channel, m.body]);
+  const FULL = ["system", { kind: "cultivation_full" }];
+
+  it("部分被截：写实际到账的增加，并提示已满", () => {
+    const { feed, push } = setup();
+    push(cultivated(4n, true));
+    expect(bodies(feed)).toEqual([["system", { kind: "cultivation", amount: 4 }], FULL]);
+  });
+
+  it("整笔被截（delta 0）：不写“修为增加 0”，第一次一定提示已满", () => {
+    const { feed, push } = setup();
+    push(cultivated(0n, true));
+    expect(bodies(feed)).toEqual([FULL]);
+  });
+
+  it("没被截且 delta 为 0：什么都不写", () => {
+    const { feed, push } = setup();
+    push(cultivated(0n, false));
+    expect(feed.get()).toEqual([]);
+  });
+
+  it("同一节点 5 分钟内不再提示，满 5 分钟再提示一次", () => {
+    const { feed, push, advance } = setup();
+    push(cultivated(0n, true));
+    advance(60_000);
+    push(cultivated(0n, true));
+    advance(FULL_INTERVAL_MS - 60_000 - 1);
+    push(cultivated(0n, true));
+    expect(bodies(feed)).toEqual([FULL]);
+    advance(1);
+    push(cultivated(0n, true));
+    expect(bodies(feed)).toEqual([FULL, FULL]);
+    advance(1_000);
+    push(cultivated(0n, true));
+    expect(bodies(feed)).toEqual([FULL, FULL]);
+  });
+
+  it("换了节点（突破后）节流重置：新节点刚封顶的那次照样提示", () => {
+    const { feed, push, advance } = setup();
+    push(cultivated(0n, true, 4));
+    advance(1_000);
+    push(cultivated(0n, true, 8));
+    expect(bodies(feed)).toEqual([FULL, FULL]);
+    advance(1_000);
+    push(cultivated(0n, true, 8));
+    expect(bodies(feed)).toEqual([FULL, FULL]);
   });
 });

@@ -79,15 +79,15 @@ func (s *Service) postCultivation(ctx context.Context, q pgx.Tx, p lootplan.Plan
 			if err != nil {
 				return nil, fmt.Errorf("loot: cultivation of %d: %w", g.CharacterID, err)
 			}
-			out = append(out, cultivated{character: g.CharacterID, events: evs, posted: posted})
+			out = append(out, cultivated{character: g.CharacterID, offered: c.Amount, events: evs, posted: posted})
 			continue
 		}
 		posted, err := lootdb.AddCultivation(ctx, q, c)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, cultivated{character: g.CharacterID, events: []telemetry.Event{cultivationEvent(posted)},
-			posted: posted})
+		out = append(out, cultivated{character: g.CharacterID, offered: c.Amount,
+			events: []telemetry.Event{cultivationEvent(posted)}, posted: posted})
 	}
 	return out, nil
 }
@@ -95,8 +95,23 @@ func (s *Service) postCultivation(ctx context.Context, q pgx.Tx, p lootplan.Plan
 // cultivated is one recipient's posted cultivation and its events.
 type cultivated struct {
 	character int64
+	offered   int64 // the entry's amount before a cap (offered_amount)
 	posted    lootdb.Posted
 	events    []telemetry.Event
+}
+
+// credits are the committed cultivation entries as the settlement result
+// tells them (P2-B09c): posted.Amount reached the character, offered is
+// the grant. In character order, as postCultivation posts them.
+func credits(cs []cultivated) []lootplan.CultivationCredit {
+	if len(cs) == 0 {
+		return nil
+	}
+	out := make([]lootplan.CultivationCredit, 0, len(cs))
+	for _, c := range cs {
+		out = append(out, lootplan.CultivationCredit{CharacterID: c.character, Amount: c.posted.Amount, Offered: c.offered})
+	}
+	return out
 }
 
 // cultivationEvent is progress.cultivation.changed of an entry posted

@@ -33,3 +33,15 @@ func TestSnapshotCultivation(t *testing.T) {
 		t.Errorf("unloaded progress gives %v", got)
 	}
 }
+
+// CultivationState.cultivation_full is the progress's Full, as read.
+func TestCultivationFull(t *testing.T) {
+	for _, full := range []bool{true, false} {
+		e := &entity.Entity{}
+		e.Skills.Progress = port.Progress{Version: 1, Node: 4, Cultivation: 3500, Required: 3500, Full: full}
+		e.Skills.ProgressLoaded = true
+		if got := wsync.Cultivation(e).GetCultivationFull(); got != full {
+			t.Errorf("Full %v gives cultivation_full %v", full, got)
+		}
+	}
+}

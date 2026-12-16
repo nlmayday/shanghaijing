@@ -242,6 +242,24 @@ func TestReaderState(t *testing.T) {
 	}
 }
 
+// Full (CultivationState.cultivation_full): a boundary whose requirement
+// is met, whether the breakthrough entry is open or not; never below it.
+func TestReaderStateFull(t *testing.T) {
+	v := newEnv(t, rulesFor(t, "dev"))
+	rd := newReader(t, v, v.rules)
+	if st, err := rd.State(context.Background(), char); err != nil || st.Full {
+		t.Fatalf("new character Full %+v %v", st, err)
+	}
+	v.atPerfection(t, char)
+	if st, err := rd.State(context.Background(), char); err != nil || !st.Full {
+		t.Fatalf("perfection with the switch on: Full false %+v %v", st, err)
+	}
+	off := newReader(t, v, rulesFor(t, "production"))
+	if st, err := off.State(context.Background(), char); err != nil || !st.Full || st.Ready {
+		t.Fatalf("perfection with the switch off: %+v %v (want Full, not Ready)", st, err)
+	}
+}
+
 func newReader(t *testing.T, v *env, r realm.Rules) *realm.Reader {
 	t.Helper()
 	rd, err := realm.NewReader(realm.ReaderDeps{Pool: v.f.Pool, Rules: r, Clock: v.clk, IDs: v.ids, ConfigHash: cfg,

@@ -63,10 +63,10 @@ func (f fakeState) State(context.Context, int64) (realm.State, error) { return f
 // The world's growth reader carries the state through unchanged.
 func TestProgressReaderAdapter(t *testing.T) {
 	r := progressReader{rd: fakeState{st: realm.State{Node: 4, Cultivation: 3500, Required: 3500, Ready: true, Enabled: true,
-		NameKey: "loc.realm.node_04.name", Version: 9}}}
+		Full: true, NameKey: "loc.realm.node_04.name", Version: 9}}}
 	p, err := r.Progress(context.Background(), 11)
 	want := port.Progress{Version: 9, Node: build.Node(4), Cultivation: 3500, Required: 3500, Ready: true, Enabled: true,
-		NameKey: "loc.realm.node_04.name"}
+		Full: true, NameKey: "loc.realm.node_04.name"}
 	if err != nil || p != want {
 		t.Fatalf("progress %+v %v", p, err)
 	}

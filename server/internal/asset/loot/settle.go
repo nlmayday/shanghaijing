@@ -85,8 +85,12 @@ func (s *Service) replay(ctx context.Context, p lootplan.Plan) (lootplan.SettleR
 	if err != nil || !found {
 		return lootplan.SettleResult{}, false, err
 	}
+	cult, err := lootdb.Credits(ctx, s.d.Pool, BusinessKill, p.DeathEvent.String())
+	if err != nil {
+		return lootplan.SettleResult{}, false, err
+	}
 	res := lootplan.SettleResult{DeathEvent: p.DeathEvent, Replayed: true, PlanMismatch: st.PlanHash != p.PlanHash,
-		CommittedAtUnixMs: st.CommittedAt.UnixMilli(), Drops: st.Drops}
+		CommittedAtUnixMs: st.CommittedAt.UnixMilli(), Drops: st.Drops, Cultivation: cult}
 	if res.PlanMismatch {
 		s.d.Log.Warn("loot: resent plan differs from the settled one", slog.String("death_event_id", p.DeathEvent.String()),
 			slog.String("stored_hash", st.PlanHash), slog.String("resent_hash", p.PlanHash))
@@ -163,6 +167,7 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 	if out.cultivated, err = s.postCultivation(ctx, q, p, now); err != nil {
 		return out, err
 	}
+	out.result.Cultivation = credits(out.cultivated)
 	if err := writeAudit(ctx, q, p, now); err != nil {
 		return out, err
 	}

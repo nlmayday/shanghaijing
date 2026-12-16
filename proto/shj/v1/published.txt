@@ -1139,6 +1139,7 @@ F shj.v1.CultivationChanged 1 state optional shj.v1.CultivationState -
 F shj.v1.CultivationChanged 2 delta optional int64 -
 F shj.v1.CultivationChanged 3 source_class optional shj.v1.SourceClass -
 F shj.v1.CultivationChanged 4 root_event_id optional string -
+F shj.v1.CultivationChanged 5 capped optional bool -
 F shj.v1.CultivationState 1 realm_node optional uint32 -
 F shj.v1.CultivationState 2 cultivation optional int64 -
 F shj.v1.CultivationState 3 cultivation_required optional int64 -
@@ -1146,6 +1147,7 @@ F shj.v1.CultivationState 4 breakthrough_ready optional bool -
 F shj.v1.CultivationState 5 node_name_key optional string -
 F shj.v1.CultivationState 6 breakthrough_enabled optional bool -
 F shj.v1.CultivationState 7 next_unlock_ids repeated string -
+F shj.v1.CultivationState 8 cultivation_full optional bool -
 F shj.v1.DamageAttacker 1 attack_min optional int64 -
 F shj.v1.DamageAttacker 2 attack_max optional int64 -
 F shj.v1.DamageAttacker 3 attack_sample_u_micro optional int64 -

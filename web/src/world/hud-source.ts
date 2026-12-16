@@ -276,5 +276,6 @@ function blockersOf(blockers: BakedMap["blockers"]): HudMapShape["blockers"] {
 function expOf(self: NonNullable<WorldState["self"]>): HudExp | null {
   const c = self.cultivation;
   if (c === null) return null;
-  return self.lastNodeUp === null ? { current: c.current, required: c.required } : { current: c.current, required: c.required, nodeUpTick: Number(self.lastNodeUp.tick) };
+  const base = { current: c.current, required: c.required, full: c.full };
+  return self.lastNodeUp === null ? base : { ...base, nodeUpTick: Number(self.lastNodeUp.tick) };
 }

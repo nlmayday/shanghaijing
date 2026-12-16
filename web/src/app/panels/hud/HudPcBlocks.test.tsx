@@ -168,6 +168,25 @@ describe("经验条", () => {
     render(<ExpBar phase="ready" exp={{ current: 1234, required: 12000 }} />);
     expect(screen.getByTestId("hud-exp").getAttribute("title")).toBe(th("loc.ui.hud.exp.detail", { current: "1,234", required: "12,000" }));
   });
+
+  it("未满时 data-full 为假（P2-B09c）", () => {
+    render(<ExpBar phase="ready" exp={{ current: 376, required: 1000, full: false }} />);
+    expect(screen.getByTestId("hud-exp").getAttribute("data-full")).toBe("false");
+  });
+
+  it("修为已满（服务端 cultivation_full）：一直显示“已满”，悬停提示需突破，样式挂在 data-full 上", () => {
+    render(<ExpBar phase="ready" exp={{ current: 3500, required: 3500, full: true }} />);
+    const bar = screen.getByTestId("hud-exp");
+    expect(bar.getAttribute("data-full")).toBe("true");
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.full"));
+    expect(bar.getAttribute("title")).toBe(th("loc.ui.hud.exp.full_hint"));
+  });
+
+  it("已满只看服务端字段：当前等于所需但 full 为假时仍显示百分比与“当前/门槛”悬停", () => {
+    render(<ExpBar phase="ready" exp={{ current: 1000, required: 1000, full: false }} />);
+    expect(screen.getByTestId("hud-exp-value").textContent).toBe(th("loc.ui.hud.exp.percent", { value: "100.00" }));
+    expect(screen.getByTestId("hud-exp").getAttribute("title")).toBe(th("loc.ui.hud.exp.detail", { current: "1,000", required: "1,000" }));
+  });
 });
 
 describe("月弧资源槽", () => {

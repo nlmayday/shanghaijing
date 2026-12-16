@@ -72,5 +72,5 @@ func (r progressReader) Progress(ctx context.Context, c port.CharacterID) (port.
 		return port.Progress{}, fmt.Errorf("progress of %d: %w", c, err)
 	}
 	return port.Progress{Version: uint64(max(st.Version, 0)), Node: st.Node, Cultivation: st.Cultivation,
-		Required: st.Required, Ready: st.Ready, Enabled: st.Enabled, NameKey: st.NameKey}, nil
+		Required: st.Required, Ready: st.Ready, Enabled: st.Enabled, Full: st.Full, NameKey: st.NameKey}, nil
 }

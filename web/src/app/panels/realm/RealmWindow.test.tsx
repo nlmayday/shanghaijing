@@ -106,6 +106,15 @@ describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
     expect(props.onBreakthrough).toHaveBeenCalledTimes(1);
   });
 
+  it("修为已满时一直显示“已满”状态，突破入口关着也显示（P2-B09c）", () => {
+    open({ realm: { ...REALM, full: true, cultivation: { current: 1500, needed: 1500 }, breakthroughEntry: null } });
+    expect(screen.getByTestId("realm-full").textContent).toBe(tr("loc.ui.realm.full"));
+    expect(screen.queryByTestId("realm-breakthrough")).toBeNull();
+    cleanup();
+    open();
+    expect(screen.queryByTestId("realm-full")).toBeNull();
+  });
+
   it("突破进行中按钮禁用并显示进行中；被拒时在入口下方写服务端拒绝原因", () => {
     const { rerender } = open({ realm: { ...REALM, full: true, breakthroughEntry: { temporary: true } }, breakthrough: { pending: true, error: null } });
     const entry = screen.getByTestId("realm-breakthrough");

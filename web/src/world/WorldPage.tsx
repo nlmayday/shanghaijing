@@ -353,7 +353,7 @@ export default function WorldPage(): ReactElement {
           };
         };
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
-        chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages });
+        chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages, fullIntervalMs: hudConfig.chatCultivationFullIntervalMs, now: () => performance.now() });
         setHud({
           chat,
           map: mapShapeOf(bake, __SHJ_DEV_PAGES__),

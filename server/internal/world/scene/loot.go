@@ -119,7 +119,10 @@ func (s *Scene) KillSettled(t zone.Tick, death lootplan.DeathEventID, res lootpl
 			s.cfg.Assets.Refresh(port.CharacterID(g.CharacterID), walletViews)
 		}
 		if g.Cultivation > 0 {
-			s.growthReload(port.CharacterID(g.CharacterID), GrowthCause{Cultivation: g.Cultivation,
+			// What the entry committed, not the plan's grant: a boundary may
+			// have cut part or all of it (P2-B09c).
+			cr, _ := st.Result.CultivationOf(g.CharacterID)
+			s.growthReload(port.CharacterID(g.CharacterID), GrowthCause{Cultivation: cr.Amount, Capped: cr.Capped(),
 				RootEventID: death.RootEvent(), SourceClass: pb.SourceClass_SOURCE_CLASS_NATURAL})
 		}
 	}

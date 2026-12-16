@@ -19,33 +19,38 @@ function percentText(exp: HudExp): string {
   return (basis / PER_PERCENT).toFixed(DECIMALS);
 }
 
-/** 悬停提示：有数据时写“修为 当前/门槛”，否则用读取中、出错的说明。 */
-function titleText(phase: HudPhase, exp: HudExp | null): string | undefined {
+/** 悬停提示：读取中、出错用说明；修为已满（服务端 cultivation_full）写需突破；其余有数据时写“修为 当前/门槛”。 */
+function titleText(phase: HudPhase, exp: HudExp | null, full: boolean): string | undefined {
   if (phase === "loading") return th("loc.ui.hud.exp.loading");
   if (phase === "error") return th("loc.ui.hud.exp.error");
+  if (full) return th("loc.ui.hud.exp.full_hint");
   return exp === null ? undefined : th("loc.ui.hud.exp.detail", { current: exp.current, required: exp.required });
 }
 
 function valueText(phase: HudPhase, exp: HudExp | null): string {
   if (exp === null || phase !== "ready") return th("loc.ui.hud.exp.none");
+  if (exp.full === true) return th("loc.ui.hud.exp.full");
   return th("loc.ui.hud.exp.percent", { value: percentText(exp) });
 }
 
 // 底部横贯全宽的经验条（DEC-2026-167）：细条，右端百分比。经验即当前境界节点的修为进度。
+// 节点内修为已满（服务端 cultivation_full，P2-B09c）时右端一直写“已满”，悬停提示需突破。
 export function ExpBar({ phase, exp }: ExpBarProps): ReactElement {
   const ratio = exp !== null && exp.required > 0 && phase === "ready" ? Math.min(1, exp.current / exp.required) : 0;
+  const full = exp !== null && phase === "ready" && exp.full === true;
   return (
     <div
       className="hud-exp"
       data-testid="hud-exp"
       data-phase={phase}
       data-empty={exp === null}
+      data-full={full}
       role="progressbar"
       aria-label={th("loc.ui.hud.exp.label")}
       aria-valuemin={0}
       aria-valuemax={exp?.required ?? 0}
       aria-valuenow={exp?.current ?? 0}
-      title={titleText(phase, exp)}
+      title={titleText(phase, exp, full)}
     >
       <span className="hud-exp__label" aria-hidden="true">
         {th("loc.ui.hud.exp.label")}

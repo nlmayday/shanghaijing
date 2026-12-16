@@ -26,6 +26,8 @@ export type ChatBody =
   | { readonly kind: "cultivation"; readonly amount: number }
   /** 境界节点提升（服务端 realmNodeChanged），node 为提升到的节点号。 */
   | { readonly kind: "realm_up"; readonly node: number }
+  /** 修为已满、需突破：入账被封顶截掉时提示（P2-B09c；同一节点内按 hud-config 的间隔节流）。 */
+  | { readonly kind: "cultivation_full" }
   | { readonly kind: "asset_ok" }
   | { readonly kind: "bought"; readonly items: readonly ChatGrant[] }
   | { readonly kind: "buy_undone"; readonly refund: readonly ChatGrant[] }

@@ -32,6 +32,8 @@ export function chatText(body: ChatBody): string {
       return th("loc.ui.hud.chat.msg.cultivation", { amount: body.amount });
     case "realm_up":
       return th("loc.ui.hud.chat.msg.realm_up", { realm: realmNodeLabel(body.node) });
+    case "cultivation_full":
+      return th("loc.ui.hud.chat.msg.cultivation_full");
     case "asset_ok":
       return th("loc.ui.hud.chat.msg.asset_ok");
     case "bought":

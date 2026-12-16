@@ -19,7 +19,7 @@ afterEach(cleanup);
 
 const LIVE: RealmLive = {
   realmNode: 4,
-  cultivation: { current: 1000, required: 1000, breakthroughReady: true, nodeNameKey: "", breakthroughEnabled: true, nextUnlockIds: ["qmj_a3"] },
+  cultivation: { current: 1000, required: 1000, breakthroughReady: true, nodeNameKey: "", breakthroughEnabled: true, nextUnlockIds: ["qmj_a3"], full: true },
   inCombat: false,
   inSafeZone: true,
   lastNodeUp: null,
