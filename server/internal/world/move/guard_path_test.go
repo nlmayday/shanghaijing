@@ -1,6 +1,7 @@
 package move_test
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"sync"
@@ -28,8 +29,8 @@ var w01Map struct {
 	err  error
 }
 
-// w01 is the baked w01 map (blk_qh_1 is the quadrilateral
-// (6,60) (18,62) (20,100) (6,104) metres).
+// w01 is the baked w01 map (since layout v2, DEC-173, blk_qh_1 is an
+// irregular outline about (4,60)–(21,104) metres; see data/maps/w01/map.yaml).
 func w01(t *testing.T) *mapdata.Map {
 	t.Helper()
 	w01Map.once.Do(func() {
@@ -43,7 +44,7 @@ func w01(t *testing.T) *mapdata.Map {
 			w01Map.err = err
 			return
 		}
-		w01Map.m, w01Map.err = mapdata.Load(res.Bake, mapdata.Options{Scene: mapdata.Scene{MapID: "w01", SceneType: "FIELD", NavmeshVersion: 1}})
+		w01Map.m, w01Map.err = mapdata.Load(res.Bake, mapdata.Options{Scene: mapdata.Scene{MapID: "w01", SceneType: "FIELD", NavmeshVersion: 2}})
 	})
 	if w01Map.err != nil {
 		t.Fatal(w01Map.err)
@@ -63,21 +64,34 @@ func guardAt(t *testing.T, at geom.Pt) (*move.Guard, *move.GuardRules) {
 // authority's path alike, is never rejected.
 func TestGuardAlongBlockerEdgeSEC002(t *testing.T) {
 	m := w01(t)
-	// The east edge of blk_qh_1 runs (18,62) → (20,100) m; its outward
-	// normal is (38,−2)/|…|, so 100 mm out is (+100, −5) mm.
-	a, b := geom.Pt{X: 18_100, Y: 61_995}, geom.Pt{X: 20_100, Y: 99_995}
-	if m.SegmentBlocked(a, b) || !m.SegmentBlocked(geom.Pt{X: 18_000, Y: 62_000}, geom.Pt{X: 20_000, Y: 100_000}) {
-		t.Fatal("fixture: the offset line should be clear and the edge itself blocked")
-	}
-	g, r := guardAt(t, a)
-	const steps = 152 // 38 m at 250 mm a tick
-	for k := int64(1); k <= steps; k++ {
-		p := geom.Pt{X: a.X + (b.X-a.X)*k/steps, Y: a.Y + (b.Y-a.Y)*k/steps}
-		now := num.Millis(50 * k)
-		if v := g.Check(r, now, speed, p, p, k%10 == 0, m); v.Reason != 0 || v.Rejected {
-			t.Fatalf("step %d at %v: %+v", k, p, v)
+	// The east face of blk_qh_1 is the chain (18.7,63.6) → … → (20.8,98.4) m
+	// (11 edges, ~35 m). offset is that chain moved 100 mm outward (mitred at
+	// the vertices; ≥99 mm clear after rounding to mm).
+	face := []geom.Pt{{X: 18_700, Y: 63_600}, {X: 19_000, Y: 66_700}, {X: 19_200, Y: 69_900}, {X: 18_600, Y: 73_100},
+		{X: 18_800, Y: 76_300}, {X: 18_900, Y: 79_400}, {X: 19_900, Y: 82_500}, {X: 20_000, Y: 85_700},
+		{X: 19_400, Y: 88_900}, {X: 19_600, Y: 92_100}, {X: 19_700, Y: 95_200}, {X: 20_800, Y: 98_400}}
+	offset := []geom.Pt{{X: 18_800, Y: 63_590}, {X: 19_100, Y: 66_692}, {X: 19_301, Y: 69_906}, {X: 18_701, Y: 73_106},
+		{X: 18_900, Y: 76_295}, {X: 18_999, Y: 79_383}, {X: 20_000, Y: 82_483}, {X: 20_100, Y: 85_708},
+		{X: 19_501, Y: 88_906}, {X: 19_700, Y: 92_095}, {X: 19_799, Y: 95_182}, {X: 20_895, Y: 98_367}}
+	for i := 1; i < len(face); i++ {
+		if m.SegmentBlocked(offset[i-1], offset[i]) || !m.SegmentBlocked(face[i-1], face[i]) {
+			t.Fatalf("fixture: offset edge %d should be clear and the edge itself blocked", i)
 		}
-		g.Record(p, now)
+	}
+	g, r := guardAt(t, offset[0])
+	k := int64(0)
+	for i := 1; i < len(offset); i++ {
+		a, b := offset[i-1], offset[i]
+		steps := max(1, int64(math.Hypot(float64(b.X-a.X), float64(b.Y-a.Y)))/250) // ≤250 mm a tick
+		for s := int64(1); s <= steps; s++ {
+			k++
+			p := geom.Pt{X: a.X + (b.X-a.X)*s/steps, Y: a.Y + (b.Y-a.Y)*s/steps}
+			now := num.Millis(50 * k)
+			if v := g.Check(r, now, speed, p, p, k%10 == 0, m); v.Reason != 0 || v.Rejected {
+				t.Fatalf("edge %d step %d at %v: %+v", i, s, p, v)
+			}
+			g.Record(p, now)
+		}
 	}
 }
 
@@ -85,7 +99,7 @@ func TestGuardAlongBlockerEdgeSEC002(t *testing.T) {
 // and pulled back.
 func TestGuardCornerCutBlockedSEC002(t *testing.T) {
 	m := w01(t)
-	from, to := geom.Pt{X: 20_500, Y: 99_000}, geom.Pt{X: 19_500, Y: 101_000} // through the vertex (20,100)
+	from, to := geom.Pt{X: 21_200, Y: 96_800}, geom.Pt{X: 20_000, Y: 100_000} // ~0.7 m across the corner (20.8,98.4)
 	if !m.Standable(from) || !m.Standable(to) || !m.SegmentBlocked(from, to) {
 		t.Fatal("fixture: both ends outside blk_qh_1, the segment through its corner")
 	}

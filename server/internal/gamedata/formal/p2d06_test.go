@@ -13,16 +13,19 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
 )
 
-// P2-D06 (Qingqiu post part): the six service NPCs of 青丘驿, their services and
+// P2-D06 (Qingqiu post part): the six service NPCs of 青丘驿 (plus, since DEC-173
+// v3, three quest NPCs without services), their services and
 // shop offers. Expected values: 02_requirements/24 §2 (regional multiplier),
 // §3 (goods), §4 (service table), §8.1 (undo window); 15 §8 (default NPC
 // interaction distance 3 m); 03_content/10 §3.1 (stand positions).
 
 type qhNPC struct {
 	id       string
-	stand    [2]float64 // 03_content/10 §3.1, metres
+	stand    [2]float64 // map source position, metres (layout v2/v3, DEC-173)
 	services []qhService
 	source   string
+	design   [2]float64 // 03_content/10 §3.1, metres; stand may move ≤5 m (03_content/10 §1)
+	facing   int64      // marker facing_deg, 0 east counter-clockwise (DEC-173 v3)
 }
 
 type qhService struct {
@@ -34,16 +37,22 @@ type qhService struct {
 func qhNPCs() []qhNPC {
 	return []qhNPC{
 		// 任务、帮助、本命试用入口：只有“任务”有服务类型；帮助与本命试用见 ISSUES 登记项。
-		{"npc_qh_01", [2]float64{25, 30}, []qhService{{"svc_qh_01_quest", "QUEST", true}}, "24§4 NPC-QH-01"},
+		{"npc_qh_01", [2]float64{25, 30}, []qhService{{"svc_qh_01_quest", "QUEST", true}}, "24§4 NPC-QH-01", [2]float64{25, 30}, 0},
 		// 本命选择、兽魂维修、图鉴：兽魂维修本阶段未开放。
-		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false}}, "24§4 NPC-QH-02"},
-		{"npc_qh_03", [2]float64{39, 27}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03"},
+		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false}}, "24§4 NPC-QH-02", [2]float64{31, 34}, 270},
+		// 布局 v2：门前 6×6 米空地不压出生圈与复活圈（03_content/10§6），挪 ≤5 米。
+		{"npc_qh_03", [2]float64{39.2, 29}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03", [2]float64{39, 27}, 180},
 		// 区域传送暂不上：TRANSPORT 服务必须带非空 route_ids（ISS-280⑤），正式路线的目的地图
 		// （山海城、黑水泽）随 P2-A14 进地图数据后再加回 svc_qh_05_transport（D.md P2-D06 待补项）。
-		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}}, "24§4 NPC-QH-05"},
-		{"npc_qh_06", [2]float64{26, 21}, []qhService{
-			{"svc_qh_06_warehouse", "WAREHOUSE", true}, {"svc_qh_06_market", "MARKET", false}, {"svc_qh_06_buyback", "BUYBACK", true}}, "24§4 NPC-QH-06"},
-		{"npc_qh_07", [2]float64{37, 20}, []qhService{{"svc_qh_07_forge", "FORGE", false}, {"svc_qh_07_shop", "SHOP", true}}, "24§4 NPC-QH-07"},
+		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}}, "24§4 NPC-QH-05", [2]float64{22, 40}, 315},
+		{"npc_qh_06", [2]float64{22, 19.5}, []qhService{
+			{"svc_qh_06_warehouse", "WAREHOUSE", true}, {"svc_qh_06_market", "MARKET", false}, {"svc_qh_06_buyback", "BUYBACK", true}}, "24§4 NPC-QH-06", [2]float64{26, 21}, 0},
+		{"npc_qh_07", [2]float64{37, 20}, []qhService{{"svc_qh_07_forge", "FORGE", false}, {"svc_qh_07_shop", "SHOP", true}}, "24§4 NPC-QH-07", [2]float64{37, 20}, 180},
+		// DEC-173 v3：三名任务 NPC 只进地图与配置，任务留到内容阶段，暂无服务（03_content/08§7.1 人物 ID）。
+		{"npc_qh_04", [2]float64{18, 30}, nil, "10§3.1 任务NPC 阿绫", [2]float64{18, 30}, 0},
+		{"npc_wl_02", [2]float64{35, 42.5}, nil, "10§3.1 任务NPC 鹿青崖", [2]float64{36, 42}, 315},
+		// 闻溪照挪离草谷环路起点：离路边 ≥3 米、离其他 NPC ≥4 米。
+		{"npc_qm_02", [2]float64{39, 39.8}, nil, "10§3.1 任务NPC 闻溪照", [2]float64{42, 36}, 225},
 	}
 }
 
@@ -267,7 +276,13 @@ func TestP2D06QingqiuStandMarkers(t *testing.T) {
 		}
 		p := [2]float64{coord(r["x_m"]), coord(r["y_m"])}
 		if p != n.stand {
-			t.Errorf("%s_stand at %v, want %v (03_content/10§3.1)", n.id, p, n.stand)
+			t.Errorf("%s_stand at %v, want %v (layout v2/v3)", n.id, p, n.stand)
+		}
+		if d := math.Hypot(p[0]-n.design[0], p[1]-n.design[1]); d > 5 {
+			t.Errorf("%s_stand %v is %.2f m from the design point %v, max 5 m (03_content/10§1)", n.id, p, d, n.design)
+		}
+		if f, ok := r["facing_deg"].(int64); !ok || f != n.facing {
+			t.Errorf("%s_stand facing_deg %v, want %d", n.id, r["facing_deg"], n.facing)
 		}
 		if math.Hypot(p[0]-cx, p[1]-cy) > cr {
 			t.Errorf("%s_stand %v outside the camp safe zone", n.id, p)
@@ -281,7 +296,8 @@ func TestP2D06QingqiuStandMarkers(t *testing.T) {
 	}
 	for i := range pts {
 		for j := i + 1; j < len(pts); j++ {
-			if d := math.Hypot(pts[i][0]-pts[j][0], pts[i][1]-pts[j][1]); d < 2 {
+			// 03_content/10§6: NPCs at least 4 m apart.
+			if d := math.Hypot(pts[i][0]-pts[j][0], pts[i][1]-pts[j][1]); d < 4 {
 				t.Errorf("stand points %v and %v only %.2f m apart", pts[i], pts[j], d)
 			}
 		}

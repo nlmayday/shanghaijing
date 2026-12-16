@@ -152,7 +152,7 @@ func bakeW01(t *testing.T) baked {
 
 func TestW01BakesWithDistanceRules(t *testing.T) {
 	b := bakeW01(t)
-	if b.MapID != "w01" || b.Navmesh != 1 {
+	if b.MapID != "w01" || b.Navmesh != 2 { // layout v2 geometry (DEC-173)
 		t.Fatalf("map_id %q navmesh %d", b.MapID, b.Navmesh)
 	}
 	if b.SizeMM.X != 220000 || b.SizeMM.Y != 220000 || b.Grid.Cols != 440 || b.Grid.Rows != 440 {

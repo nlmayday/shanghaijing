@@ -11,12 +11,13 @@ import (
 var _ move.Walls = (*mapdata.Map)(nil)
 
 // WallsNear (wall slide): the edges near a box, each once. Next to w01's
-// west cliff (blk_qh_1) the east face (18, 62)–(20, 100) m is among them;
-// in open ground there are none.
+// west cliff (blk_qh_1) the east-face edge (18.9, 79.4)–(19.9, 82.5) m of the
+// irregular outline (layout v2, DEC-173) is among them; in open ground there
+// are none.
 func TestWallsNearW01WestCliff(t *testing.T) {
 	m := w01(t)
 	got := m.WallsNear(geom.Pt{X: 19_000, Y: 80_000}, geom.Pt{X: 22_000, Y: 81_000}, nil)
-	face := geom.Seg{A: geom.Pt{X: 18_000, Y: 62_000}, B: geom.Pt{X: 20_000, Y: 100_000}}
+	face := geom.Seg{A: geom.Pt{X: 18_900, Y: 79_400}, B: geom.Pt{X: 19_900, Y: 82_500}}
 	n := 0
 	for _, s := range got {
 		if s == face || s == (geom.Seg{A: face.B, B: face.A}) {
