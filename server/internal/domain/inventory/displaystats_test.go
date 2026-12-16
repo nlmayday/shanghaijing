@@ -102,6 +102,66 @@ func TestFillDisplayStatsFromRules(t *testing.T) {
 	}
 }
 
+// 总指挥 2026-12-16：底材与词条分开给。base_stats 是 rules/item 的底材来源（基础属性组）按属性合计；
+// 每条词条带 stat_id（数值仍是 value），底材加各词条按属性相加等于 display_stats。
+func TestFillDisplayStatsSplitsBaseAndAffixes(t *testing.T) {
+	p, inst := starterWeapon(t)
+	if len(inst.Affixes) == 0 {
+		t.Fatal("starter weapon has no affixes; the test would not tell the split")
+	}
+	c := formalCatalog(t).WithItems(p)
+	v := &pb.AssetViewSync{Items: []*pb.ItemInstanceView{viewOf("1", inst)}}
+	if err := c.FillDisplayStats(v, map[string]int64{"1": int64(inst.BaseShare)}); err != nil {
+		t.Fatal(err)
+	}
+	it := v.GetItems()[0]
+	src, err := item.InstanceSources(p, inst, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBase := map[string]int64{}
+	var wantAffixStats []string
+	for _, s := range src {
+		switch s.Group {
+		case item.SourceGroupBase:
+			wantBase[string(s.Stat)] += s.Raw
+		case item.SourceGroupAffix:
+			wantAffixStats = append(wantAffixStats, string(s.Stat))
+		}
+	}
+	gotBase := map[string]int64{}
+	for _, s := range it.GetBaseStats() {
+		gotBase[s.GetStatId()] += s.GetValue()
+	}
+	if len(gotBase) == 0 || len(gotBase) != len(wantBase) {
+		t.Fatalf("base stats %v, want %v", gotBase, wantBase)
+	}
+	for stat, n := range wantBase {
+		if gotBase[stat] != n {
+			t.Errorf("base %s = %d, want %d", stat, gotBase[stat], n)
+		}
+	}
+	sum := map[string]int64{}
+	for k, n := range gotBase {
+		sum[k] += n
+	}
+	for i, a := range it.GetAffixes() {
+		if i >= len(wantAffixStats) || a.GetStatId() != wantAffixStats[i] {
+			t.Errorf("affix %d (%s) stat %q, want %v", i, a.GetAffixId(), a.GetStatId(), wantAffixStats)
+		}
+		sum[a.GetStatId()] += a.GetValue()
+	}
+	total := statsOf(it)
+	if len(sum) != len(total) {
+		t.Errorf("base + affixes %v, display_stats %v", sum, total)
+	}
+	for stat, n := range total {
+		if sum[stat] != n {
+			t.Errorf("%s: base + affixes %d, display_stats %d", stat, sum[stat], n)
+		}
+	}
+}
+
 // display_stats 按属性 ID 排序，同一件装备每次结果相同。
 func TestFillDisplayStatsSorted(t *testing.T) {
 	p, inst := starterWeapon(t)

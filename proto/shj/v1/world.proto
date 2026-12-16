@@ -147,7 +147,9 @@ message MoveIntent {
   oneof mode {
     // 按方向持续移动。
     Direction direction = 2;
-    // 点地移动：按折线逐段走。
+    // 点地移动：按折线逐段走。行走途中客户端定时重发（约 200 ms 一次）当前剩余路径与 reported_position，
+    // 让每次上报间隔都在位移预算内；终点不变的重发不算转向，不回溯、不记 LAG_COMP（ISS-312）。
+    // 终点变了才算新的转向。
     MovePath path = 3;
   }
   // 客户端本地预测的当前位置。服务端把它当作“客户端提交的坐标”，一律扣位移预算并做

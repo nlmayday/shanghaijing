@@ -1557,6 +1557,7 @@ F shj.v1.InheritOutcome 6 surplus_equivalent_amount optional int64 -
 F shj.v1.ItemAffix 1 affix_id optional string -
 F shj.v1.ItemAffix 2 tier optional int32 -
 F shj.v1.ItemAffix 3 value optional int64 -
+F shj.v1.ItemAffix 4 stat_id optional string -
 F shj.v1.ItemAmount 1 item_id optional string -
 F shj.v1.ItemAmount 2 amount optional int64 -
 F shj.v1.ItemCompareEntry 1 equip_slot optional string -
@@ -1597,6 +1598,7 @@ F shj.v1.ItemInstanceView 28 store_blocks repeated shj.v1.StoreBlock -
 F shj.v1.ItemInstanceView 29 icon_asset_id optional string -
 F shj.v1.ItemInstanceView 3 item_level optional uint32 -
 F shj.v1.ItemInstanceView 30 allowed_class_ids repeated string -
+F shj.v1.ItemInstanceView 31 base_stats repeated shj.v1.StatEntry -
 F shj.v1.ItemInstanceView 4 node optional uint32 -
 F shj.v1.ItemInstanceView 5 slot_id optional string -
 F shj.v1.ItemInstanceView 6 quality_id optional string -

@@ -19,7 +19,8 @@ func (c Catalog) WithItems(p item.Params) Catalog {
 	return c
 }
 
-// FillDisplayStats fills the display_stats of every equipment instance of v
+// FillDisplayStats fills the display_stats, base_stats and affix stat IDs
+// (fillPiece) of every equipment instance of v
 // whose base share shares holds (by instance ID; assetview.BaseShares): the
 // piece's stat sources from rules/item.InstanceSources (base stats and
 // affixes, no enhancement bonus in P2, as the world's equipment provider),
@@ -38,23 +39,45 @@ func (c Catalog) FillDisplayStats(v *pb.AssetViewSync, shares map[string]int64) 
 		if !ok || it.GetQualityId() == "" {
 			continue
 		}
-		stats, err := c.pieceDisplayStats(it, share)
-		if err != nil {
+		if err := c.fillPiece(it, share); err != nil {
 			errs = append(errs, fmt.Errorf("display stats of %s: %w", it.GetInstanceId(), err))
-			continue
 		}
-		it.DisplayStats = stats
 	}
 	return errors.Join(errs...)
 }
 
-// pieceDisplayStats sums one piece's rules/item sources by stat.
-func (c Catalog) pieceDisplayStats(it *pb.ItemInstanceView, share int64) ([]*pb.StatEntry, error) {
+// fillPiece fills one piece from its rules/item sources: display_stats is
+// every source summed by stat; base_stats the base-stat group alone; each
+// affix gets the stat of its source (affix sources come one per affix, in
+// the instance's affix order). The view is changed only when every source
+// was computed.
+func (c Catalog) fillPiece(it *pb.ItemInstanceView, share int64) error {
 	id, _ := strconv.ParseInt(it.GetInstanceId(), 10, 64)
 	src, err := item.InstanceSources(*c.items, PieceInput(it.GetTemplateId(), id, equipmentOf(it, share)), 0)
 	if err != nil {
-		return nil, err
+		return err
 	}
+	var base, affix []attr.Source
+	for _, s := range src {
+		switch s.Group {
+		case item.SourceGroupBase:
+			base = append(base, s)
+		case item.SourceGroupAffix:
+			affix = append(affix, s)
+		}
+	}
+	if len(affix) != len(it.GetAffixes()) {
+		return fmt.Errorf("%d affix sources for %d affixes", len(affix), len(it.GetAffixes()))
+	}
+	it.DisplayStats, it.BaseStats = summed(src), summed(base)
+	for i, a := range it.GetAffixes() {
+		a.StatId = string(affix[i].Stat)
+	}
+	return nil
+}
+
+// summed sums sources by stat, drops zeros and sorts by stat ID.
+func summed(src []attr.Source) []*pb.StatEntry {
 	sums := map[attr.StatID]int64{}
 	for _, s := range src {
 		sums[s.Stat] += s.Raw
@@ -74,7 +97,7 @@ func (c Catalog) pieceDisplayStats(it *pb.ItemInstanceView, share int64) ([]*pb.
 		}
 		return 0
 	})
-	return out, nil
+	return out
 }
 
 // equipmentOf is the generation input a view carries, with share.

@@ -340,7 +340,8 @@ message ItemInstanceView {
   // 测试标记（来源分类为 GM 或 TEST）：不能卖给 NPC、进市场、交易或合成。
   bool test_marked = 22;
   ItemLocation location = 23;
-  // 服务端算出的展示属性（基础属性加普通词条，P2 范围见 P2-B07）。
+  // 服务端算出的展示属性（基础属性加普通词条，P2 范围见 P2-B07）：按属性合计的总和。
+  // 分开显示时用 base_stats（底材）与 affixes 各条的 stat_id、value（词条）。
   repeated StatEntry display_stats = 24;
   // 待处理标记：有进行中命令时为该命令的 request_id，界面据此置灰。
   string pending_request_id = 25;
@@ -354,6 +355,9 @@ message ItemInstanceView {
   string icon_asset_id = 29;
   // 适用门派：装备模板 allowed_classes 原值（门派 ID，class/classes 行 id）；空列表表示通用、不限门派。
   repeated string allowed_class_ids = 30;
+  // 底材贡献：服务端用公式库按生成输入算出的基础属性（不含词条），攻击以 ATK_AVG 给出。
+  // 与 affixes 各条（stat_id、value）按属性相加等于 display_stats；base_share 不下发。
+  repeated StatEntry base_stats = 31;
 }
 
 // 一条“不可存入”（P2-S07c，ISS-228，DEC-2026-165④）。服务端按当前状态给出，客户端不推断
@@ -389,6 +393,8 @@ message ItemAffix {
   int32 tier = 2;
   // 抽中的数值，单位随词条属性（比例类为 _bps）。
   int64 value = 3;
+  // 这条词条加的属性 ID（取词条配置，服务端填；读不懂的词条为空）。
+  string stat_id = 4;
 }
 
 // 一个堆叠（材料、消耗品、任务物品）。
