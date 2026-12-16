@@ -9,7 +9,7 @@ import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
 import { directionRow, FACING_CAMERA_ROW, frameIndex, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
-import { frameOfProgress, pickAction, type ActionFrame } from "./action-timeline";
+import { frameOfProgress, frameOfProgressHit, pickAction, type ActionFrame } from "./action-timeline";
 import { drawPlayerMarker, drawStake } from "./markers";
 import type { Palette } from "./palette";
 import { bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
@@ -93,7 +93,10 @@ function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index
   const name = pickAction(frame.action, (n) => file.actions[n] !== undefined);
   const a = file.actions[name] ?? file.actions["stance"];
   if (!a) return null;
-  if (frame.mode === "progress" && name !== "stance") return { a, index: frameOfProgress(frame.progress, a.frames.length) };
+  if (frame.mode === "progress" && name !== "stance") {
+    const n = a.frames.length;
+    return { a, index: a.hitFrame === undefined ? frameOfProgress(frame.progress, n) : frameOfProgressHit(frame.progress, n, a.hitFrame) };
+  }
   return { a, index: frameIndex(a, frame.elapsedMs) };
 }
 

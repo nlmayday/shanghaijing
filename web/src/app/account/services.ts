@@ -1,4 +1,4 @@
-import { MANIFEST_FILE, PACK_BASE } from "../../assets/runtime";
+import { MANIFEST_FILE, packBase } from "../../assets/runtime";
 import { createAccountStoreWiring, type AccountStore } from "../../state/account";
 import { createBufferedTelemetry, type UiTelemetry } from "../../telemetry/ui-events";
 import { createBrowserProbes, type StartupProbes } from "./startup";
@@ -42,7 +42,7 @@ export function getAccountServices(): AccountServices {
     probes: createBrowserProbes({
       fetch: call,
       baseUrl,
-      manifestUrl: `${PACK_BASE}${MANIFEST_FILE}`,
+      manifestUrl: `${packBase()}${MANIFEST_FILE}`,
       expectedBuild: __SHJ_ASSET_BUILD__,
     }),
     telemetry,

@@ -9,6 +9,8 @@ export interface SpriteAction {
   readonly durationMs: number;
   readonly loop: LoopType;
   readonly frames: readonly (readonly FrameRect[])[];
+  /** 命中帧（序列帧图集帧表的 hit_frame）：出招时挥出那一刻显示这一帧。Flare 帧表没有。 */
+  readonly hitFrame?: number;
 }
 
 export interface SpriteFile {

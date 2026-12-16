@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fxConfig from "../fx/fx-config.json";
-import { actionAt, castStyleOf, castTiming, castTimingOf, frameOfProgress, legacyCastTimes, pickAction, type ActorAnimState } from "./action-timeline";
+import { actionAt, castStyleOf, castTiming, castTimingOf, frameOfProgress, frameOfProgressHit, legacyCastTimes, pickAction, type ActorAnimState } from "./action-timeline";
 
 const cfg = fxConfig.actions;
 const idle: ActorAnimState = { cast: null, hitAtMs: null, diedAtMs: null };
@@ -139,5 +139,22 @@ describe("P1-S07 接入：CastStarted 带绝对时刻时优先用它", () => {
     // 旧算法：收到时前摇刚开始（剩余 100），挥出在收到后 100 毫秒。
     expect(legacy.commitMs).toBe(1100);
     expect(castTiming(ev, 1000, "swing").commitMs).toBe(1100);
+  });
+});
+
+describe("帧表给了 hit_frame：挥出那一刻正好显示命中帧（只对齐画面，不改伤害时序）", () => {
+  // 6 帧、命中帧 3；前摇占进度 0–0.45（fx-config windupFrac），挥出在 0.45。
+  it("前摇内播 0 到 hit_frame−1，挥出时刻就是 hit_frame，之后播到最后一帧", () => {
+    expect(frameOfProgressHit(0, 6, 3)).toBe(0);
+    expect(frameOfProgressHit(0.3, 6, 3)).toBe(2);
+    expect(frameOfProgressHit(0.4499, 6, 3)).toBe(2);
+    expect(frameOfProgressHit(0.45, 6, 3)).toBe(3);
+    expect(frameOfProgressHit(0.8, 6, 3)).toBe(4);
+    expect(frameOfProgressHit(1, 6, 3)).toBe(5);
+  });
+
+  it("hit_frame 为 0：没有前摇帧，起手就停在第 0 帧", () => {
+    expect(frameOfProgressHit(0.2, 4, 0)).toBe(0);
+    expect(frameOfProgressHit(1, 4, 0)).toBe(3);
   });
 });

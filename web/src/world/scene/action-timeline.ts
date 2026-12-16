@@ -128,6 +128,18 @@ export function frameOfProgress(progress: number, frames: number): number {
   return Math.max(0, Math.min(frames - 1, Math.floor(progress * frames)));
 }
 
+/**
+ * 帧表给了命中帧时按进度换帧号：前摇（进度 0 到 windupFrac）播第 0 到 hitFrame−1 帧，挥出那一刻正好是 hitFrame，
+ * 之后播到最后一帧。只对齐画面，伤害与命中时刻仍以服务端事件为准。
+ */
+export function frameOfProgressHit(progress: number, frames: number, hitFrame: number): number {
+  if (frames <= 1) return 0;
+  const p = Math.max(0, Math.min(1, progress));
+  if (p < cfg.windupFrac) return Math.max(0, Math.min(hitFrame - 1, Math.floor((p / cfg.windupFrac) * hitFrame)));
+  const after = frames - hitFrame;
+  return Math.min(frames - 1, hitFrame + Math.floor(((p - cfg.windupFrac) / (1 - cfg.windupFrac)) * after));
+}
+
 const fallbacks: Readonly<Record<ActionName, readonly string[]>> = cfg.fallbacks;
 
 /** 精灵缺这个动作时按配置回退到相近的，最后回退站立。 */

@@ -2,9 +2,9 @@
 // 原因是预算：通用 Icon 与资源加载器被首屏的模块图引用，HUD 一用就会把加载器代码带进首屏。
 import { createElement, useCallback, useSyncExternalStore, type ReactElement } from "react";
 import { createAssetLoader, type AssetIssue, type AssetLoader } from "../assets/loader";
-import { parseManifest, type ResourceId } from "../assets/manifest";
+import type { ResourceId } from "../assets/manifest";
 import type { HudIconRenderer } from "../app/panels/hud/hud-types";
-import { MANIFEST_FILE, PACK_BASE } from "../assets/runtime";
+import { loadImage, packBase, sharedManifest } from "../assets/runtime";
 import "../ui/shared.css";
 import "../ui/icon.css";
 
@@ -36,16 +36,6 @@ export function createIconRenderer(getLoader: () => AssetLoader<HTMLImageElement
   return (id, label) => createElement(HudIconView, { id, label, loader: getLoader() });
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`image failed: ${url}`));
-    img.src = url;
-  });
-}
-
 function report(issue: AssetIssue): void {
   console.warn(`[hud-icons] ${issue.kind}`, issue);
 }
@@ -54,12 +44,8 @@ let shared: AssetLoader<HTMLImageElement> | null = null;
 
 function sharedLoader(): AssetLoader<HTMLImageElement> {
   shared ??= createAssetLoader<HTMLImageElement>({
-    baseUrl: PACK_BASE,
-    loadManifest: async () => {
-      const res = await fetch(`${PACK_BASE}${MANIFEST_FILE}`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`manifest http ${res.status}`);
-      return parseManifest(await res.json());
-    },
+    baseUrl: packBase(),
+    loadManifest: sharedManifest,
     fetchResource: loadImage,
     expectedBuild: __SHJ_ASSET_BUILD__,
     report,

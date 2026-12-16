@@ -23,7 +23,7 @@ import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predic
 import { screenToWorld, worldToScreen } from "./projection";
 import renderConfig from "./render-config.json";
 import { rid } from "../assets/manifest";
-import { getImageLoader } from "../assets/runtime";
+import { getImageLoader, packBase } from "../assets/runtime";
 import { Container, Texture } from "pixi.js";
 import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
@@ -49,8 +49,8 @@ import { createFeelDriver } from "./scene/feel-driver";
 import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
-import { loadQmjSprite, QMJ_DEV_ID, qmjCycleMs, qmjRequested, qmjSheet, qmjStrideM, withDevSprite } from "./sprites/qmj-dev";
-import { getSpriteLoader } from "./sprites/sprite-loader";
+import { QMJ_DEV_ID, qmjRequested, qmjSheet, qmjStrideOverride, qmjTableUrl, withDevSprite } from "./sprites/qmj-dev";
+import { getSpriteLoader, loadAtlasSprite } from "./sprites/sprite-loader";
 import type { ResourceId } from "../assets/manifest";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
@@ -558,6 +558,8 @@ function spriteDeps(): { loader: ReturnType<typeof getSpriteLoader>; selfLayers?
   const hash = typeof window === "undefined" ? "" : window.location.hash;
   const search = typeof window === "undefined" ? "" : window.location.search;
   if (!__SHJ_DEV_PAGES__ || !qmjRequested(hash, search)) return { loader: getSpriteLoader() };
-  const cycleMs = qmjCycleMs(protoConfig.moveSpeedMmPerS, qmjStrideM(hash, search));
-  return { loader: withDevSprite(getSpriteLoader(), () => loadQmjSprite(cycleMs, qmjSheet(hash, search))), selfLayers: [QMJ_DEV_ID] };
+  const stride = qmjStrideOverride(hash, search);
+  const opts = { moveSpeedMmPerS: protoConfig.moveSpeedMmPerS, ...(stride === null ? {} : { strideM: stride }) };
+  const url = qmjTableUrl(qmjSheet(hash, search), packBase());
+  return { loader: withDevSprite(getSpriteLoader(), () => loadAtlasSprite(url, opts)), selfLayers: [QMJ_DEV_ID] };
 }

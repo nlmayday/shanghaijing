@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { parseLicenses, type LicenseRow } from "../../../assets/licenses";
-import { LICENSES_FILE, PACK_BASE } from "../../../assets/runtime";
+import { LICENSES_FILE, packBase } from "../../../assets/runtime";
 import { t } from "../../../i18n";
 import { Panel } from "../../../ui";
 import "./credits.css";
@@ -12,7 +12,7 @@ export default function CreditsPanel(): ReactElement {
   const [load, setLoad] = useState<Load>({ view: "loading" });
   useEffect(() => {
     let alive = true;
-    fetch(`${PACK_BASE}${LICENSES_FILE}`, { cache: "no-cache" })
+    fetch(`${packBase()}${LICENSES_FILE}`, { cache: "no-cache" })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`http ${res.status}`))))
       .then((raw: unknown) => alive && setLoad({ view: "ready", rows: parseLicenses(raw) }))
       .catch((err: unknown) => {
