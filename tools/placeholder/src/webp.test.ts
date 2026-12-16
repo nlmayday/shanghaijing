@@ -14,7 +14,7 @@ const CONFIG: PipelineConfig = {
     background: { maxEdge: 640, mode: "lossy", quality: 75, alphaQuality: 90, method: 4 },
     small: { maxEdge: 64, mode: "lossless", quality: 60, alphaQuality: 100, method: 4 },
   },
-  byAssetType: { ILLUST: "background", ICON: "small", ART: "background", PORTRAIT: "background", EMBLEM: "small", DECOR: "small", GROUND: "background", LANDMARK: "background", SPRITE: "small", TILESET: "small", ATLAS: "background" },
+  byAssetType: { ILLUST: "background", ICON: "small", ART: "background", PORTRAIT: "background", BUST: "background", EMBLEM: "small", DECOR: "small", GROUND: "background", LANDMARK: "background", SPRITE: "small", TILESET: "small", ATLAS: "background" },
   keepPng: [],
 };
 

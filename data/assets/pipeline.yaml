@@ -67,6 +67,7 @@ asset_types:
   ILLUST: background
   ART: background
   PORTRAIT: portrait
+  BUST: portrait
   GROUND: grid
   LANDMARK: landmark
   ATLAS: grid

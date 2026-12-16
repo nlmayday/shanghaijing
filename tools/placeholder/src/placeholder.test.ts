@@ -86,6 +86,15 @@ describe("renderPlaceholder", () => {
     expect([portrait.width, portrait.height]).toEqual([CATEGORY_SPECS.PORTRAIT.width, CATEGORY_SPECS.PORTRAIT.height]);
   });
 
+  it("knows the NPC half-body BUST type (P2-E06): parses, sized 1024x1536, own shade", () => {
+    const id = parseResourceId("CHR_NPC_QH01_BUST_V001");
+    expect(id?.assetType).toBe("BUST");
+    const bust = renderPlaceholder(id!);
+    expect([bust.width, bust.height]).toEqual([CATEGORY_SPECS.BUST.width, CATEGORY_SPECS.BUST.height]);
+    const portrait = decode(renderPlaceholder(parseResourceId("CHR_NPC_QH01_PORTRAIT_V001")!).png);
+    expect(decode(bust.png).pixel(1, 1)).not.toEqual(portrait.pixel(1, 1));
+  });
+
   it("uses one background colour per category", () => {
     const a = decode(renderPlaceholder(parseResourceId("SKL_QMJA1_DEFAULT_ICON_V001")!).png);
     const b = decode(renderPlaceholder(parseResourceId("SKL_BCDD2_DEFAULT_ICON_V001")!).png);

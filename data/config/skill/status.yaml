@@ -19,6 +19,7 @@ rows:
 - id: stun
   display_name_key: loc.status.stun.name
   status_id: stun
+  icon_id: SKL_STUN_DEFAULT_ICON_V001
   category: HARD_CC
   stack_rule: DR_GROUP
   dispel_level: NONE
@@ -55,6 +56,7 @@ rows:
 - id: daze
   display_name_key: loc.status.daze.name
   status_id: daze
+  icon_id: SKL_DAZE_DEFAULT_ICON_V001
   category: HARD_CC
   stack_rule: DR_GROUP
   dispel_level: NONE
@@ -67,6 +69,7 @@ rows:
 - id: root
   display_name_key: loc.status.root.name
   status_id: root
+  icon_id: SKL_ROOT_DEFAULT_ICON_V001
   category: ROOT
   stack_rule: DR_GROUP
   dispel_level: NONE
@@ -78,6 +81,7 @@ rows:
 - id: knockback
   display_name_key: loc.status.knockback.name
   status_id: knockback
+  icon_id: SKL_KNOCKBACK_DEFAULT_ICON_V001
   category: KNOCKBACK
   stack_rule: NONE
   dispel_level: NONE
@@ -111,6 +115,7 @@ rows:
 - id: slow
   display_name_key: loc.status.slow.name
   status_id: slow
+  icon_id: SKL_SLOW_DEFAULT_ICON_V001
   category: SLOW
   stack_rule: HIGHEST
   dispel_level: NORMAL_CLEANSE
@@ -121,6 +126,7 @@ rows:
 - id: anti_heal
   display_name_key: loc.status.anti_heal.name
   status_id: anti_heal
+  icon_id: SKL_ANTIHEAL_DEFAULT_ICON_V001
   category: ANTI_HEAL
   stack_rule: HIGHEST
   dispel_level: NORMAL_CLEANSE
@@ -130,6 +136,7 @@ rows:
 - id: poison_dot
   display_name_key: loc.status.poison_dot.name
   status_id: poison_dot
+  icon_id: SKL_POISONDOT_DEFAULT_ICON_V001
   category: DOT
   stack_rule: LAYERS
   max_stacks: 3
@@ -140,6 +147,7 @@ rows:
 - id: mark
   display_name_key: loc.status.mark.name
   status_id: mark
+  icon_id: SKL_MARK_DEFAULT_ICON_V001
   category: MARK
   stack_rule: REFRESH_SAME_SOURCE
   dispel_level: NORMAL_CLEANSE
@@ -209,6 +217,7 @@ rows:
 - id: counter
   display_name_key: loc.status.counter.name
   status_id: counter
+  icon_id: SKL_COUNTER_DEFAULT_ICON_V001
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
   max_stacks: 1
@@ -219,6 +228,7 @@ rows:
 - id: steadfast
   display_name_key: loc.status.steadfast.name
   status_id: steadfast
+  icon_id: SKL_STEADFAST_DEFAULT_ICON_V001
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
   max_stacks: 1
@@ -229,6 +239,7 @@ rows:
 - id: vitality
   display_name_key: loc.status.vitality.name
   status_id: vitality
+  icon_id: SKL_VITALITY_DEFAULT_ICON_V001
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
   max_stacks: 1
@@ -239,6 +250,7 @@ rows:
 - id: synergy
   display_name_key: loc.status.synergy.name
   status_id: synergy
+  icon_id: SKL_SYNERGY_DEFAULT_ICON_V001
   category: SCHOOL_RESOURCE
   stack_rule: LAYERS
   max_stacks: 3
@@ -259,6 +271,7 @@ rows:
 - id: snake_venom
   display_name_key: loc.status.snake_venom.name
   status_id: snake_venom
+  icon_id: SKL_DOT_DEFAULT_ICON_V001
   category: DOT
   stack_rule: REFRESH_SAME_SOURCE
   dispel_level: NORMAL_CLEANSE

@@ -63,6 +63,7 @@ rows:
 - id: zyw_jin
   display_name_key: loc.manual.zyw_jin.name
   manual_id: zyw_jin
+  icon_id: SKL_ZYWJIN_DEFAULT_ICON_V001
   class_id: zyw
   shallow_skill_id: zyw_j1
   finisher_skill_id: zyw_j2
@@ -85,6 +86,7 @@ rows:
 - id: zyw_xue
   display_name_key: loc.manual.zyw_xue.name
   manual_id: zyw_xue
+  icon_id: SKL_ZYWXUE_DEFAULT_ICON_V001
   class_id: zyw
   shallow_skill_id: zyw_x1
   finisher_skill_id: zyw_x2
@@ -107,6 +109,7 @@ rows:
 - id: bcd_du
   display_name_key: loc.manual.bcd_du.name
   manual_id: bcd_du
+  icon_id: SKL_BCDDU_DEFAULT_ICON_V001
   class_id: bcd
   shallow_skill_id: bcd_d1
   finisher_skill_id: bcd_d2
@@ -129,6 +132,7 @@ rows:
 - id: bcd_hui
   display_name_key: loc.manual.bcd_hui.name
   manual_id: bcd_hui
+  icon_id: SKL_BCDHUI_DEFAULT_ICON_V001
   class_id: bcd
   shallow_skill_id: bcd_h1
   finisher_skill_id: bcd_h2
@@ -151,6 +155,7 @@ rows:
 - id: wly_qi
   display_name_key: loc.manual.wly_qi.name
   manual_id: wly_qi
+  icon_id: SKL_WLYQI_DEFAULT_ICON_V001
   class_id: wly
   shallow_skill_id: wly_q1
   finisher_skill_id: wly_q2
@@ -173,6 +178,7 @@ rows:
 - id: wly_feng
   display_name_key: loc.manual.wly_feng.name
   manual_id: wly_feng
+  icon_id: SKL_WLYFENG_DEFAULT_ICON_V001
   class_id: wly
   shallow_skill_id: wly_f1
   finisher_skill_id: wly_f2

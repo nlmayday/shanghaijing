@@ -14,6 +14,12 @@ describe("地表图集切片（ENV_QINGQIU_OUTER_ATLAS_V001，5×3 格，每格 
     expect(atlasTileRect(tileOf("shallow_water"))).toEqual({ x: 1536, y: 0, w: 512, h: 512 });
   });
 
+  it("第 3 行新增草岩：岩石 [0,2]、草到岩过渡 [1,2]（2560×1536，P2 青丘崖面）", () => {
+    expect(atlasTileRect(tileOf("rock"))).toEqual({ x: 0, y: 1024, w: 512, h: 512 });
+    const t = ATLAS.transitions as unknown as Record<string, readonly [number, number]>;
+    expect(t["grass>rock"]).toEqual([1, 2]);
+  });
+
   it("不认识的材质按草地", () => {
     expect(tileOf("lava")).toEqual(tileOf("grass"));
   });

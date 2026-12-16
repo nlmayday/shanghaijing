@@ -32,6 +32,7 @@ const DOMAIN_COLOURS: Readonly<Record<Domain, Rgb>> = {
 const TYPE_SHADE: Readonly<Record<keyof typeof CATEGORY_SPECS, number>> = {
   ICON: 0,
   PORTRAIT: 12,
+  BUST: 66,
   ART: 24,
   EMBLEM: 36,
   DECOR: 48,

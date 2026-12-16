@@ -11,6 +11,8 @@ export type Domain = (typeof DOMAINS)[number];
 export const CATEGORY_SPECS = {
   ICON: { width: 512, height: 512, kind: "icon" },
   PORTRAIT: { width: 1024, height: 1536, kind: "portrait" },
+  // NPC 半身立绘（P2-E06）：与立绘同为竖图，长边 1536。
+  BUST: { width: 1024, height: 1536, kind: "bust" },
   ART: { width: 1536, height: 1024, kind: "art" },
   EMBLEM: { width: 512, height: 512, kind: "emblem" },
   DECOR: { width: 512, height: 512, kind: "decor" },
