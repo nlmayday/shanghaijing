@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { type Container, Text } from "pixi.js";
+import { type Container, Text, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { createAssetLoader } from "../../assets/loader";
+import { createAssetLoader, type AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import config from "../render-config.json";
 import type { LoadedSprite } from "../sprites/sprite-loader";
@@ -132,5 +132,33 @@ describe("头顶名字条可隐藏（P1-C19 防重叠）", () => {
     expect(a.node.visible).toBe(true);
     a.setOverheadVisible(true);
     expect(overhead.visible).toBe(true);
+  });
+});
+
+describe("序列帧图集的遮挡范围按实际身体框（P2-C21）", () => {
+  const rect = [0, 0, 288, 256, 144, 228] as const;
+  const sprite = (bodyBox?: LoadedSprite["bodyBox"]): LoadedSprite => ({
+    file: { images: ["s"], actions: { stance: { image: 0, durationMs: 1000, loop: "looped", frames: [Array.from({ length: 8 }, () => rect)] } } },
+    sheets: [],
+    scale: 0.5,
+    frameTexture: () => Texture.EMPTY,
+    ...(bodyBox === undefined ? {} : { bodyBox }),
+  });
+  const actorWith = (s: LoadedSprite) => {
+    const ready = { status: "ready", value: s, placeholder: false, entry: { id: rid("MON_M102_DEFAULT_SPRITE_V001"), type: "atlas", file: "x", width: 1, height: 1, placeholder: false, license: "x" } } as const;
+    const loader: AssetLoader<LoadedSprite> = { get: () => Promise.resolve(ready), peek: () => ready, subscribe: () => () => undefined };
+    const a = createActor("m", loader, palette, { overhead: false });
+    a.setLayers([rid("MON_M102_DEFAULT_SPRITE_V001")]);
+    a.pose(0, { x: 0, y: 1 });
+    return a;
+  };
+
+  it("有身体框时用它（不含透明留白）", () => {
+    const a = actorWith(sprite(() => ({ left: 100, top: 120, right: 188, bottom: 228 })));
+    expect(a.extentPx()).toEqual({ halfWidthPx: 22, heightPx: 54 });
+  });
+
+  it("没有身体框（读不到像素）时退回整格", () => {
+    expect(actorWith(sprite()).extentPx()).toEqual({ halfWidthPx: 72, heightPx: 114 });
   });
 });

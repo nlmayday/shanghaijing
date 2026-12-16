@@ -4,6 +4,7 @@ import { Assets, Rectangle, Texture } from "pixi.js";
 import { createAssetLoader, type AssetIssue, type AssetLoader } from "../../assets/loader";
 import { packBase, sharedManifest } from "../../assets/runtime";
 import type { ManifestEntry } from "../../assets/manifest";
+import { bodyBoxes, frameKey, type BodyBox } from "./atlas-body";
 import { atlasToSpriteFile, isAtlasTable, parseAtlasTable, type AtlasPlayOptions, type AtlasTable } from "./atlas-sprite";
 import { parseSpriteFile, type FrameRect, type SpriteFile } from "./flare-sprite";
 
@@ -15,6 +16,8 @@ export interface LoadedSprite {
   /** 与 file.images 同序；没用到的图集为 null。 */
   readonly sheets: readonly (Texture | null)[];
   frameTexture(image: number, rect: FrameRect): Texture | null;
+  /** 序列帧图集某帧的实际身体框（不透明像素包围框，遮挡判断用）；没有这个函数或读不到像素时按整格。 */
+  readonly bodyBox?: (rect: FrameRect) => BodyBox | null;
   /** 固定显示倍率（序列帧图集帧表的 scale）；不给时按 unitFit 或 Flare 占位倍率。 */
   readonly scale?: number;
 }
@@ -50,8 +53,28 @@ async function fetchJson(url: string): Promise<unknown> {
 async function atlasSprite(raw: unknown, imageUrl: (table: AtlasTable) => string, opts: AtlasPlayOptions): Promise<LoadedSprite> {
   const table = parseAtlasTable(raw);
   const { file, scale } = atlasToSpriteFile(table, opts);
-  const sheets = [await Assets.load<Texture>(imageUrl(table))];
-  return { file, sheets, scale, frameTexture: frameSlicer(sheets) };
+  const sheet = await Assets.load<Texture>(imageUrl(table));
+  const sheets = [sheet];
+  const boxes = measureBodies(sheet, file);
+  return { file, sheets, scale, frameTexture: frameSlicer(sheets), ...(boxes === null ? {} : { bodyBox: (rect: FrameRect) => boxes.get(frameKey(rect)) ?? null }) };
+}
+
+/** 读图集像素，算出各帧的身体框；画布不可用或跨域读不到像素时返回 null（遮挡退回按整格）。 */
+function measureBodies(sheet: Texture, file: SpriteFile): Map<string, BodyBox | null> | null {
+  const source = sheet.source.resource as CanvasImageSource | null | undefined;
+  const { pixelWidth: w, pixelHeight: h } = sheet.source;
+  if (source == null || typeof document === "undefined" || w <= 0 || h <= 0) return null;
+  try {
+    const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (ctx === null) return null;
+    ctx.drawImage(source, 0, 0);
+    const rects = Object.values(file.actions).flatMap((a) => a.frames.flat());
+    return bodyBoxes(ctx.getImageData(0, 0, w, h).data, w, rects);
+  } catch (err: unknown) {
+    console.warn("[sprites] body measure failed", err);
+    return null;
+  }
 }
 
 /** 图片与帧表同目录时，按帧表的 image 取图（开发预览的工作稿）。 */

@@ -8,6 +8,7 @@ import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
 import { directionRow, FACING_CAMERA_ROW, frameIndex, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
+import { bodyExtent } from "../sprites/atlas-body";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { frameOfProgress, frameOfProgressHit, pickAction, type ActionFrame } from "./action-timeline";
 import { drawPlayerMarker, drawStake } from "./markers";
@@ -202,7 +203,9 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       s.scale.set(k);
     }
     layer.sprite.visible = true;
-    return frameExtent(rect, k);
+    const body = r.value.bodyBox?.(rect);
+    if (body === undefined) return frameExtent(rect, k);
+    return body === null ? { halfWidthPx: 0, heightPx: 0 } : bodyExtent(body, rect, k);
   };
 
   const stakeExtent = (heightM: number): Extent => {
