@@ -59,14 +59,18 @@ function Header({ item }: { readonly item: ItemDetailView }): ReactElement {
 function Stats({ item }: { readonly item: ItemDetailView }): ReactElement {
   return (
     <>
-      <h3 className="ui-item-tip__section">{t("loc.ui.item_tip.base")}</h3>
-      <dl className="ui-item-tip__list">
-        {item.baseStats.map((s) => (
-          <Line key={s.label} label={s.label}>
-            {s.value}
-          </Line>
-        ))}
-      </dl>
+      {item.baseStats.length === 0 ? null : (
+        <>
+          <h3 className="ui-item-tip__section">{t("loc.ui.item_tip.base")}</h3>
+          <dl className="ui-item-tip__list">
+            {item.baseStats.map((s) => (
+              <Line key={s.label} label={s.label}>
+                {s.value}
+              </Line>
+            ))}
+          </dl>
+        </>
+      )}
       <h3 className="ui-item-tip__section">{t("loc.ui.item_tip.affixes")}</h3>
       {item.affixes.length === 0 ? (
         <p className="ui-item-tip__none">{t("loc.ui.item_tip.no_affix")}</p>

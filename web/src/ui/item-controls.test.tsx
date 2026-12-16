@@ -137,6 +137,12 @@ describe("物品提示（P2-C02）", () => {
     expect(screen.queryByText("适用门派")).toBeNull();
   });
 
+  it("服务端没给基础属性时不留空的“基础属性”小标题", () => {
+    render(<ItemTooltip view="ready" item={{ ...detail, baseStats: [] }} />);
+    expect(screen.queryByText("基础属性")).toBeNull();
+    expect(screen.getByText("词条")).toBeTruthy();
+  });
+
   it("加载与错误状态", () => {
     const { rerender } = render(<ItemTooltip view="loading" />);
     expect(screen.getByRole("status")).toBeTruthy();
