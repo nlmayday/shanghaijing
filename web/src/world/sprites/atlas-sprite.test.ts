@@ -1,6 +1,8 @@
 // 序列帧图集帧表（docs/architecture/assets.md §4）→ 播放用的动作帧表。格子、锚点、比例、动作列与时长全从帧表读。
 import { describe, expect, it } from "vitest";
 import { atlasToSpriteFile, isAtlasTable, parseAtlasTable } from "./atlas-sprite";
+import fxConfig from "../fx/fx-config.json";
+import { createUnitAnims } from "../scene/unit-anims";
 import { directionRow, frameIndex } from "./flare-sprite";
 
 const TABLE = {
@@ -87,5 +89,35 @@ describe("换成播放帧表", () => {
     const run = file.actions["run"];
     if (run === undefined) throw new Error("no run");
     expect(frameIndex(run, 100)).toBe(1);
+  });
+});
+
+describe("受击与死亡在世界里的取帧（总指挥 2026-12-16 验收）", () => {
+  const { file } = atlasToSpriteFile(parseAtlasTable(TABLE));
+  const die = file.actions["die"];
+  const hit = file.actions["hit"];
+
+  it("death 映射成 die、播一次：播完停在最后一帧（躺地），不回到第一帧也不循环", () => {
+    if (die === undefined) throw new Error("no die");
+    expect(die.loop).toBe("play_once");
+    expect([0, 250, 500, 750].map((t) => frameIndex(die, t))).toEqual([0, 1, 2, 3]);
+    expect([800, 5_000, 600_000].map((t) => frameIndex(die, t))).toEqual([3, 3, 3]);
+  });
+
+  it("hit 映射成 hit：两帧在受击窗口（fx-config actions.hitMs）内都能看到", () => {
+    if (hit === undefined) throw new Error("no hit");
+    expect(frameIndex(hit, 0)).toBe(0);
+    expect(frameIndex(hit, fxConfig.actions.hitMs - 1)).toBe(1);
+  });
+});
+
+describe("单位死亡后一直播 die（不回站立）", () => {
+  it("活转死后，无论过多久、是否在移动，动作都是 die 且按死亡时刻计时", () => {
+    const anims = createUnitAnims();
+    anims.life(7n, true, 0);
+    anims.life(7n, false, 1000);
+    for (const now of [1000, 1800, 60_000]) {
+      expect(anims.frameOf(7n, now, true)).toMatchObject({ action: "die", mode: "clock", elapsedMs: now - 1000 });
+    }
   });
 });
