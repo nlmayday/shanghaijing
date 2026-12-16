@@ -29,6 +29,7 @@ const PLATE_SELECTED = 0;
 const PLATE_SELF = 1;
 const PLATE_OTHER = 2;
 import { layersFor, PLAYER_LAYERS } from "./appearance";
+import { facingScreenDir } from "./facing";
 import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
 import { resolveEntityName } from "./overhead-label";
@@ -220,6 +221,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       // 服务 NPC 头顶带服务标记（P2-C14），一眼看出能点开服务。
       v.actor.setServiceMark(e.kind === EntityKind.NPC);
+      // NPC 按服务端出生朝向站（w01 v3，facing_deg）；走动后按移动方向。
+      if (e.kind === EntityKind.NPC) v.actor.face(facingScreenDir(e.facingMdeg));
       v.actor.setVisible(true);
     },
     leave: (v) => v.actor.setVisible(false),

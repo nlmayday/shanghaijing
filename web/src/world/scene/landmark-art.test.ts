@@ -46,6 +46,21 @@ describe("地标美术：标记到图的映射（只影响画面）", () => {
   it("不是 LANDMARK 类型的标记即使 id 对得上也不画", () => {
     expect(planLandmarks([marker("lm_qh_guci", 1, 1, "GATE")])).toEqual([]);
   });
+
+  it("叙事点摆件（NARRATIVE，w01 v3）按地标同样画进排序层，但只在后端启用后画；VIEWPOINT、EVENT 不画", () => {
+    const NP1 = "ENV_NPQH1_DEFAULT_LANDMARK_V001";
+    const NP2 = "ENV_NPQH2_DEFAULT_LANDMARK_V002";
+    const off = { ...marker("np_qh_1", 104, 44, "NARRATIVE", NP1), enabled: false };
+    const on = { ...marker("np_qh_2", 150, 96, "NARRATIVE", NP2), enabled: true };
+    const others = [{ ...marker("vp_1", 10, 10, "VIEWPOINT", NP1), enabled: true }, { ...marker("ev_1", 12, 12, "EVENT", NP1), enabled: true }];
+    expect(planLandmarks([off, on, ...others]).map((p) => [p.markerId, p.artId, p.x, p.y])).toEqual([["np_qh_2", NP2, 150, 96]]);
+    expect(planLandmarks([{ ...off, enabled: true }]).map((p) => p.markerId)).toEqual(["np_qh_1"]);
+  });
+
+  it("两件叙事摆件有画面规格：脚底锚点取美术交付说明", () => {
+    expect(fitOf("ENV_NPQH1_DEFAULT_LANDMARK_V001").anchorPx).toEqual([768, 889]);
+    expect(fitOf("ENV_NPQH2_DEFAULT_LANDMARK_V002").anchorPx).toEqual([768, 898]);
+  });
 });
 
 describe("地标美术：源图像素到逻辑像素", () => {

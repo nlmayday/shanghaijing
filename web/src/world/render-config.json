@@ -29,7 +29,13 @@
   },
   "cameraPreset": "standard",
   "resolutionNote": "渲染分辨率（world/render-resolution.ts，总指挥 2026-12-15）：画面清晰度“自动”“高”取设备像素比、不超过 highMax；“标准”固定 standard。自动档按刷新间隔逐秒统计，连续 downgradeAfterMs 低于 downgradeBelowFps 就降到 standard，不升回；间隔超过 ignoreGapMs 的帧不计。只影响画面",
-  "resolution": { "highMax": 1.5, "standard": 1, "downgradeBelowFps": 50, "downgradeAfterMs": 3000, "ignoreGapMs": 100 },
+  "resolution": {
+    "highMax": 1.5,
+    "standard": 1,
+    "downgradeBelowFps": 50,
+    "downgradeAfterMs": 3000,
+    "ignoreGapMs": 100
+  },
   "veilNote": "大屏遮罩（用户 2026-12-02）：上限框外从框边向外渐暗，steps 圈、每圈 featherPx ÷ steps 像素，透明度由 0 升到 maxAlpha，再往外保持 maxAlpha；颜色取 tokens 的 --world-veil（方案 C 青墨，与 --c-hud-panel-deep 同色）。maxAlpha 小于 1，遮罩区的地面隐约可见；实体在框外一律不画（不靠遮罩挡）",
   "veil": {
     "featherPx": 160,
@@ -275,7 +281,7 @@
     "height": 9
   },
   "landmarkArt": {
-    "note": "地标美术（只影响画面，不进玩法配置）：画哪张图由烘焙地图里 LANDMARK 标记自带的 art_id 决定（后端 f71bdb1a，客户端在 scene/landmark-art.ts 的 landmarkArtOf 读），没有 art_id 的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
+    "note": "地标美术（只影响画面，不进玩法配置）：画哪张图由烘焙地图里 LANDMARK 标记（以及已启用的 NARRATIVE 叙事摆件，w01 v3）自带的 art_id 决定（后端 f71bdb1a，客户端在 scene/landmark-art.ts 的 landmarkArtOf 读），没有 art_id 的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
     "shadowAlpha": 0.4,
     "byResource": {
       "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001": {
@@ -306,6 +312,36 @@
         "shadowRadiiM": [
           5.6,
           5
+        ]
+      },
+      "ENV_NPQH1_DEFAULT_LANDMARK_V001": {
+        "srcSizePx": [
+          1536,
+          1024
+        ],
+        "anchorPx": [
+          768,
+          889
+        ],
+        "srcPxPerM": 96,
+        "shadowRadiiM": [
+          1.1,
+          0.85
+        ]
+      },
+      "ENV_NPQH2_DEFAULT_LANDMARK_V002": {
+        "srcSizePx": [
+          1536,
+          1024
+        ],
+        "anchorPx": [
+          768,
+          898
+        ],
+        "srcPxPerM": 96,
+        "shadowRadiiM": [
+          0.85,
+          0.7
         ]
       }
     }

@@ -51,10 +51,12 @@ describe("NPC 服务菜单窗口", () => {
     expect(state()).toBe("loading");
   });
 
-  it("空：没有可显示的服务", () => {
-    open({ rows: [] });
-    expect(state()).toBe("empty");
-    expect(screen.getByText("这位 NPC 现在没有可办理的事项。")).toBeTruthy();
+  it("没有服务的 NPC（w01 v3 的任务 NPC）：只显示问候，不出空菜单、不写“没有可办理的事项”", () => {
+    open({ rows: [], title: "阿绫", greeting: "山门里的事，问我就对了。" });
+    expect(state()).toBe("ready");
+    expect(screen.getByText("山门里的事，问我就对了。")).toBeTruthy();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByText("这位 NPC 现在没有可办理的事项。")).toBeNull();
   });
 
   it("禁用：全部不可用时只写一条原因，被挡的原因优先于“即将开放”，不把几条原因拼在一起", () => {

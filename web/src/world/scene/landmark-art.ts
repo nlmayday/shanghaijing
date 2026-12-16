@@ -6,6 +6,10 @@ import type { Footprint } from "../sorting";
 
 const MM_PER_M = 1000;
 const LANDMARK_TYPE = "LANDMARK";
+/** 叙事点摆件（w01 v3）：和地标一样画进排序层，但只在后端启用（enabled）后画。 */
+const NARRATIVE_TYPE = "NARRATIVE";
+
+const drawn = (m: BakedMarker): boolean => m.type === LANDMARK_TYPE || (m.type === NARRATIVE_TYPE && m.enabled);
 /** 不透明阈值：alpha 超过它的像素算精灵的一部分（0–255）。 */
 const OPAQUE_ALPHA = 16;
 
@@ -45,10 +49,10 @@ export function landmarkArtOf(marker: Pick<BakedMarker, "artId">): string | null
   return marker.artId;
 }
 
-/** 要画的地标：LANDMARK 类型、有图、图有规格的标记；不管 enabled。 */
+/** 要画的地标：LANDMARK 类型（不管 enabled）或已启用的 NARRATIVE 类型，有图、图有规格的标记。 */
 export function planLandmarks(markers: readonly BakedMarker[]): LandmarkPlan[] {
   return markers.flatMap((m) => {
-    if (m.type !== LANDMARK_TYPE) return [];
+    if (!drawn(m)) return [];
     const artId = landmarkArtOf(m);
     const fit = artId === null ? undefined : FITS[artId];
     if (artId === null || fit === undefined) return [];

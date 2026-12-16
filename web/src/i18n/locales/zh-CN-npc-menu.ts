@@ -2,7 +2,6 @@
 // 打开 NPC 菜单不涉及资产，提示只写“发生了什么、下一步”，不写“物品和灵石没有变化”（总指挥 2026-12-08）。
 export const zhCNNpcMenu = {
   "loc.ui.npc.greet": "客官，有什么需要帮忙的？",
-  "loc.ui.npc.empty": "这位 NPC 现在没有可办理的事项。",
   "loc.ui.npc.soon.tag": "即将开放",
   "loc.ui.npc.soon.text": "这项服务即将开放。",
   "loc.ui.npc.block.out_of_range.tag": "太远",

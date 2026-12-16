@@ -20,7 +20,7 @@ const IDLE_CYCLE_MS = 1200;
 /** 源图约 132 像素高，按 0.5 显示（总指挥 2026-12-16）。 */
 export const QMJ_SCALE = 0.5;
 /** 一个行走周期（两步）在地上走过的距离（米），对齐不滑步用；可用 &stride= 调。 */
-export const QMJ_STRIDE_M = 1.6;
+export const QMJ_STRIDE_M = 1.3;
 
 /** Flare 方向行（左 0、左上 1、上 2、右上 3、右 4、右下 5、下 6、左下 7）对应的图集行。 */
 const SHEET_ROW_OF_FLARE_ROW: readonly number[] = [2, 3, 4, 5, 6, 7, 0, 1];
