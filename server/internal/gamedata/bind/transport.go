@@ -43,6 +43,10 @@ type TransportRoute struct {
 	Currency string // eco/currencies row ID
 	Risk     string // world/risk_levels row ID
 	Spawn    string // spawn point ID on the destination map
+	// Open is the row's open switch (DEC-173; a placeholder, the design has
+	// no "not open" rule): true when absent. A route not open is listed as
+	// NOT_OPEN and refused with TELEPORT_NOT_OPEN.
+	Open bool
 }
 
 // Transport is the bound route table and the routes each TRANSPORT service
@@ -172,6 +176,12 @@ func (refs transportRefs) route(row map[string]any) (TransportRoute, error) {
 		Destination: asString(row["destination"]), Landmark: asString(row["requires_landmark_id"]),
 		Currency: asString(row["currency_id"]), Risk: asString(row["risk_id"]), Spawn: asString(row["spawn_id"])}
 	r.DiscoveryRequired, _ = row["discovery_required"].(bool)
+	r.Open = true
+	if v, ok := row["open"]; ok {
+		if r.Open, ok = v.(bool); !ok {
+			return r, fmt.Errorf("open %v is not a boolean", v)
+		}
+	}
 	r.Region = refs.mapRegion[r.Destination]
 	switch {
 	case r.ID == "" || r.Origin == "" || r.Destination == "" || r.Spawn == "":

@@ -31,6 +31,9 @@ type Destination struct {
 	// this process (else the teleport is refused before the fee).
 	Here bool
 	Runs bool
+	// Closed: the route is not open (npc/transport.open false, DEC-173):
+	// refused with TELEPORT_NOT_OPEN before the fee.
+	Closed bool
 	// Risk is the route's risk_id (the event of a rolled back trip).
 	Risk string
 }
@@ -58,6 +61,8 @@ func (s *Scene) teleportRoute(ac *pb.AssetCommand) pb.ErrorCode {
 	switch {
 	case !ok:
 		return pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT
+	case d.Closed:
+		return pb.ErrorCode_ERROR_CODE_TELEPORT_NOT_OPEN
 	case !d.Runs:
 		return pb.ErrorCode_ERROR_CODE_WORLD_MAP_UNAVAILABLE
 	}

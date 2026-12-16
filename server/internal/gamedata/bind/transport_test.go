@@ -124,6 +124,28 @@ func TestBindTransportRejects(t *testing.T) {
 	}
 }
 
+// DEC-173 程鹤传送：路线的 open 开关（占位，设计没有“未开放”的判定依据）缺省开放，写 false 的路线
+// 绑定为未开放；非布尔值拒绝。
+func TestBindTransportOpenSwitch(t *testing.T) {
+	src := transportSource()
+	src.tables[TransportTable][0]["open"] = false
+	tr, err := BindTransport(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, _ := tr.Route("to_kunlun"); r.Open {
+		t.Errorf("to_kunlun with open: false bound open: %+v", r)
+	}
+	if r, _ := tr.Route("to_qingqiu"); !r.Open {
+		t.Errorf("to_qingqiu without open bound closed: %+v", r)
+	}
+	bad := transportSource()
+	bad.tables[TransportTable][0]["open"] = "no"
+	if _, err := BindTransport(bad); err == nil {
+		t.Error("open: \"no\" accepted")
+	}
+}
+
 // No transport rows (the formal table before P2-D) binds to no routes.
 func TestBindTransportEmpty(t *testing.T) {
 	tr, err := BindTransport(emptySource())

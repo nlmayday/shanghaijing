@@ -89,4 +89,14 @@ func TestRoutesFromRows(t *testing.T) {
 	if _, err := travel.RoutesFrom([]map[string]any{{"id": "x", "origin": "m1"}}); err == nil {
 		t.Error("route without destination accepted")
 	}
+	if !a.Open {
+		t.Error("route_a without open is closed; open defaults to true")
+	}
+	shut, err := travel.RoutesFrom([]map[string]any{{"id": "s", "origin": "m1", "destination": "m2", "spawn_id": "sp2", "open": false}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := shut.Route("s"); s.Open {
+		t.Error("route with open: false is open")
+	}
 }

@@ -157,8 +157,13 @@ func (r Rules) ByItem(template string) (Rule, bool) {
 
 // Route is one teleport route (npc/transport row): from Origin to the
 // spawn point Spawn of Destination. Risk is its risk_id (the destination's
-// scene risk, ISS-280②), carried on a compensated trip's event.
-type Route struct{ ID, Origin, Destination, Spawn, Risk string }
+// scene risk, ISS-280②), carried on a compensated trip's event. Open is the
+// row's open switch (DEC-173, a placeholder: true when absent); a route not
+// open is refused with TELEPORT_NOT_OPEN before any fee.
+type Route struct {
+	ID, Origin, Destination, Spawn, Risk string
+	Open                                 bool
+}
 
 // Routes are the routes by row ID (Teleport.destination_id).
 type Routes struct{ by map[string]Route }
@@ -175,6 +180,12 @@ func RoutesFrom(rows []map[string]any) (Routes, error) {
 		x.Risk, _ = row["risk_id"].(string) // required by the schema (P2-B12), checked there
 		if x.ID == "" || x.Origin == "" || x.Destination == "" || x.Spawn == "" {
 			return Routes{}, fmt.Errorf("travel: route %q needs id, origin, destination and spawn_id", x.ID)
+		}
+		x.Open = true
+		if v, ok := row["open"]; ok {
+			if x.Open, ok = v.(bool); !ok {
+				return Routes{}, fmt.Errorf("travel: route %q: open %v is not a boolean", x.ID, v)
+			}
 		}
 		out.by[x.ID] = x
 	}

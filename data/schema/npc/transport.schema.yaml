@@ -36,6 +36,10 @@ properties:
     uniqueItems: true
     items: {enum: [RESPAWN, QUEST_FORCED, FAULT_RECOVERY, GM_RECOVERY]}
   spawn_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # DEC-173（程鹤区域传送，总指挥 2026-12-16）：路线是否开放，缺省 true。占位：设计（24§6）没有“目的地未开放”的判定依据，
+  # 先用这个开关表示“另一端地图未建好或未上线”。写 false 的路线照样列在目的地列表里（block_reason NOT_OPEN，先于未发现），
+  # 传送在扣费前被拒（TELEPORT_NOT_OPEN）。
+  open: {type: boolean}
 if: {properties: {discovery_required: {const: true}}, required: [discovery_required]}
 then: {required: [requires_landmark_id]}
 unevaluatedProperties: false

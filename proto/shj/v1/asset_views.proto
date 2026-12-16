@@ -194,7 +194,7 @@ message ShopSellPreviewRequest {
 // ───────────────────────── 传送目的地 ─────────────────────────
 
 // 传送被阻止的原因。一个目的地只给一个值，服务端按下列顺序取第一个成立的：
-// NOT_DISCOVERED 最先（DEC-2026-158⑥），其余照 24 §6.2 的禁止状态。
+// NOT_OPEN 最先（目的地暂未开放，与角色无关），其次 NOT_DISCOVERED（DEC-2026-158⑥），其余照 24 §6.2 的禁止状态。
 enum TeleportBlockReason {
   TELEPORT_BLOCK_REASON_UNSPECIFIED = 0;
   // 可传送。
@@ -219,6 +219,8 @@ enum TeleportBlockReason {
   TELEPORT_BLOCK_REASON_TRADE = 11;
   // 地图关闭迁移中。
   TELEPORT_BLOCK_REASON_MAP_CLOSING = 12;
+  // 目的地暂未开放（对应命令错误码 TELEPORT_NOT_OPEN；DEC-173，路线配置的 open 开关）。
+  TELEPORT_BLOCK_REASON_NOT_OPEN = 13;
 }
 
 // 客户端 → 服务端：打开传送确认（营地传送 NPC、山海城驿站传送台、世界地图已激活界碑）时发送。

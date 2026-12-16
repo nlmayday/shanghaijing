@@ -32,6 +32,9 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !ok {
 		return tx.FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), nil
 	}
+	if !r.Open {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_TELEPORT_NOT_OPEN), nil
+	}
 	if r.DiscoveryRequired {
 		found, err := landmarkdb.IsActivated(ctx, w.Tx, w.Cmd.Actor, r.Landmark)
 		if err != nil {

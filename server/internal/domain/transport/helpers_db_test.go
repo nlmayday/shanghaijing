@@ -265,6 +265,7 @@ func fixtureRoutes(t *testing.T) bind.Transport {
 			route("to_qingqiu", "city", "w01", "lm_qingqiu", "DESTINATION_REGION", "field"),
 			route("qq_city", "w01", "city", "", "FIXED_ONE", "safe"),
 			route("kl_city", "w05", "city", "", "FIXED_ONE", "safe"),
+			closed(route("shut_qingqiu", "city", "w01", "", "DESTINATION_REGION", "field")),
 		},
 		"world/maps":         {{"map_id": "w01", "region_id": "qingqiu"}, {"map_id": "w05", "region_id": "kunlun"}},
 		"world/regions":      {{"id": "qingqiu", "region_realm": "lianqi"}, {"id": "kunlun", "region_realm": "huashen"}},
@@ -273,6 +274,7 @@ func fixtureRoutes(t *testing.T) bind.Transport {
 		bind.ServicesTable: {
 			service("svc_city_tp", "to_kunlun", "to_qingqiu"), service("svc_city_kunlun", "to_kunlun"),
 			service("svc_kl_tp", "kl_city"), {"service_id": "svc_shop", "type": "SHOP"},
+			service("svc_city_shut", "shut_qingqiu", "to_qingqiu"),
 		},
 	}}
 	tr, err := bind.BindTransport(src)
@@ -289,6 +291,12 @@ func route(id, origin, dest, landmark, rSource, risk string) map[string]any {
 	if landmark != "" {
 		r["requires_landmark_id"] = landmark
 	}
+	return r
+}
+
+// closed marks a route row not open (npc/transport.open: false).
+func closed(r map[string]any) map[string]any {
+	r["open"] = false
 	return r
 }
 

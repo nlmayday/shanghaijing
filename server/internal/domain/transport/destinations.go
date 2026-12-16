@@ -50,7 +50,10 @@ func (l *Lister) Destinations(ctx context.Context, character int64, serviceID st
 		d := &pb.TeleportDestination{DestinationId: r.ID, NameKey: r.NameKey, RegionId: r.Region, Cost: fee,
 			CurrencyId: r.Currency, RiskId: r.Risk, Discovered: !r.DiscoveryRequired || found[r.Landmark],
 			BlockReason: pb.TeleportBlockReason_TELEPORT_BLOCK_REASON_NONE}
-		if !d.Discovered {
+		switch {
+		case !r.Open: // not open first: it holds whoever asks (DEC-173)
+			d.BlockReason = pb.TeleportBlockReason_TELEPORT_BLOCK_REASON_NOT_OPEN
+		case !d.Discovered:
 			d.BlockReason = pb.TeleportBlockReason_TELEPORT_BLOCK_REASON_NOT_DISCOVERED
 		}
 		out = append(out, d)

@@ -56,6 +56,7 @@ func newTeleRig(t *testing.T) *teleRig {
 			"route_here": {Route: "route_here", Map: "w01", Arrival: padHere, Here: true, Runs: true},
 			"route_far":  {Route: "route_far", Map: "w02", Arrival: padFar, Runs: true},
 			"route_down": {Route: "route_down", Map: "w09", Arrival: padFar},
+			"route_shut": {Route: "route_shut", Map: "w02", Arrival: padFar, Runs: true, Closed: true},
 		},
 		ExitTo: func(x scene.ExitRequest) { r.exits = append(r.exits, x) }})
 	r.npcIDs = map[string]entity.ID{}
@@ -142,6 +143,20 @@ func TestTeleportWorldPrecheck(t *testing.T) {
 	r.pl.Alive, r.pl.Life = false, entity.LifeRespawnable
 	r.teleport("dead", "route_here")
 	r.refused("dead", pb.ErrorCode_ERROR_CODE_WORLD_ENTITY_DEAD)
+}
+
+// DEC-173 程鹤传送：目的地未开放的路线（npc/transport.open: false）在扣费前拒绝，回 TELEPORT_NOT_OPEN，
+// 角色不动；开放的路线照常交内核。
+func TestTeleportRefusesARouteNotOpen(t *testing.T) {
+	r := newTeleRig(t)
+	from := r.pl.Move.Pos()
+	r.teleport("shut", "route_shut")
+	r.refused("shut", pb.ErrorCode_ERROR_CODE_TELEPORT_NOT_OPEN)
+	if r.pl.Move.Pos() != from || len(r.exits) != 0 {
+		t.Fatalf("a refused teleport moved the player: %v %+v", r.pl.Move.Pos(), r.exits)
+	}
+	r.teleport("far", "route_far")
+	r.refused("far", 0)
 }
 
 // P2-A15：传送事务成功后落在目的地的指定落点（本图：服务器放置并发 TELEPORT 纠正）；事务失败时角色

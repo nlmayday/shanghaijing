@@ -332,6 +332,9 @@ enum ErrorCode {
   ERROR_CODE_TELEPORT_FORBIDDEN = 2181;
   // 传送价格与客户端期望价格不一致。资产：不变。
   ERROR_CODE_TELEPORT_PRICE_CHANGED = 2182;
+  // 传送路线的目的地暂未开放（另一端地图未建好或未上线；DEC-173 程鹤区域传送，路线配置的 open 开关，占位）。
+  // 世界在扣费前拒绝，内核也拒绝。资产：不变。
+  ERROR_CODE_TELEPORT_NOT_OPEN = 2183;
 
   // ── 任务、成长、设置（B 线，05_technology/02 §10）──
   // 任务当前不可接取（前置未满足、已接取或已完成）。资产：不变。

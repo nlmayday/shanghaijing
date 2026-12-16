@@ -276,3 +276,25 @@ func TestDestinations(t *testing.T) {
 		t.Errorf("from w05: %v %v", back, err)
 	}
 }
+
+// DEC-173 程鹤传送：目的地未开放的路线（npc/transport.open: false，占位开关）在扣费前拒绝，回
+// TELEPORT_NOT_OPEN，余额、位置不变；目的地列表照列这条路线，标 NOT_OPEN（先于未发现）。
+func TestTeleportRouteNotOpen(t *testing.T) {
+	t.Parallel()
+	v := newEnv(t, 1000)
+	res := v.run(t, teleport("t1", "shut_qingqiu", 50), nil)
+	if res.GetResult() != rejected || res.GetErrorCode() != pb.ErrorCode_ERROR_CODE_TELEPORT_NOT_OPEN {
+		t.Fatalf("result %v %v, want REJECTED TELEPORT_NOT_OPEN", res.GetResult(), res.GetErrorCode())
+	}
+	v.expectUnchanged(t, 1000)
+	got, err := transport.NewLister(v.routes, v.f.Pool).Destinations(context.Background(), char, "svc_city_shut")
+	if err != nil || len(got) != 2 {
+		t.Fatalf("destinations %v %v", got, err)
+	}
+	if got[0].GetDestinationId() != "shut_qingqiu" || got[0].GetBlockReason() != pb.TeleportBlockReason_TELEPORT_BLOCK_REASON_NOT_OPEN {
+		t.Errorf("closed route listed as %v, want NOT_OPEN", got[0])
+	}
+	if got[1].GetBlockReason() != pb.TeleportBlockReason_TELEPORT_BLOCK_REASON_NOT_DISCOVERED {
+		t.Errorf("open undiscovered route listed as %v", got[1])
+	}
+}
