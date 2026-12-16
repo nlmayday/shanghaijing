@@ -25,7 +25,8 @@ let services: AccountServices | null = null;
 export function getAccountServices(): AccountServices {
   if (services !== null) return services;
   const baseUrl = apiBase();
-  const clientBuild = __SHJ_ASSET_BUILD__ ?? "dev";
+  const assetBuild = __SHJ_ASSET_BUILD__;
+  const clientBuild = assetBuild ?? "dev";
   const call: typeof fetch = (input, init) => fetch(input, init);
   const store = createAccountStoreWiring({ baseUrl, clientBuild, fetch: call });
   const telemetry = createBufferedTelemetry();
@@ -43,7 +44,7 @@ export function getAccountServices(): AccountServices {
       fetch: call,
       baseUrl,
       manifestUrl: `${packBase()}${MANIFEST_FILE}`,
-      expectedBuild: __SHJ_ASSET_BUILD__,
+      expectedBuild: assetBuild,
     }),
     telemetry,
     now: () => Date.now(),
