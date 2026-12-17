@@ -22,9 +22,13 @@ func newWaystoneRig(t *testing.T) (*castRig, *[]scene.DiscoverRequest) {
 	return r, &got
 }
 
-// walk moves the player toward angle (millidegrees) for n ticks.
+// walk moves the player toward angle (millidegrees) for n ticks, the
+// client reporting from where the server holds it.
 func walk(r *castRig, seq, angle uint32, n int) {
-	r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: dir(seq, angle)}})
+	in := dir(seq, angle)
+	p := r.pl.Move.Pos()
+	in.ReportedPosition = &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)}
+	r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: in}})
 	for range n - 1 {
 		r.tick()
 	}

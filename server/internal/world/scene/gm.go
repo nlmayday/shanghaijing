@@ -33,15 +33,16 @@ func (s *Scene) Standable(p geom.Pt) bool {
 	return p.X >= 0 && p.Y >= 0 && p.X <= sz.X && p.Y <= sz.Y && s.terrain.Standable(p)
 }
 
-// Teleport puts e at p (server initiative, no budget charge) and tells a
-// player with a TELEPORT correction; an unstandable p is
+// Teleport puts e at p (server initiative, no budget charge; a player's
+// old intents are dropped until it claims from p) and tells a player with
+// a TELEPORT correction; an unstandable p is
 // GM_DESTINATION_BLOCKED.
 func (s *Scene) Teleport(t zone.Tick, e *entity.Entity, p geom.Pt) pb.ErrorCode {
 	s.begin(t)
 	if !s.Standable(p) {
 		return pb.ErrorCode_ERROR_CODE_GM_DESTINATION_BLOCKED
 	}
-	s.Place(e, p)
+	s.placeClaimed(e, p)
 	if e.Kind == entity.Player {
 		s.gmCorr = append(s.gmCorr, wsync.Correction{Entity: e.ID, Msg: &pb.PositionCorrection{
 			Position: &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)}, Facing: &pb.Direction{AngleMdeg: e.Move.Facing()},

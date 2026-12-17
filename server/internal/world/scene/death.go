@@ -158,7 +158,7 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 // revived puts a player brought back to life at p and tells it (the
 // result to the player only) and its onlookers.
 func (s *Scene) revived(t zone.Tick, cmd *port.Command, e *entity.Entity, p geom.Pt, hpMax, mpMax int64) {
-	s.Place(e, p)
+	s.placeClaimed(e, p)
 	s.syncPassives(t, e) // death emptied the container (P1-A17 follow-up ①)
 	pos, facing := &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)}, &pb.Direction{AngleMdeg: e.Move.Facing()}
 	if s.cfg.Downlink != nil && e.Conn != "" {

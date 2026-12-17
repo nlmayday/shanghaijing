@@ -21,6 +21,24 @@ import (
 // rebuilt view starts from the snapshot's self position. A correction to
 // the old view would only make it claim from the arrival with the old
 // waypoints, so none is sent.
+//
+// A placement on the same map (recall, respawn, a teleport to this map, a
+// GM move) has the same in-flight problem for up to a round trip: the
+// client keeps resending its click from where it predicted itself before
+// the TELEPORT correction or RespawnResult reached it, and executing that
+// would walk the player away from the point it was put on. placeClaimed
+// seals those the same way; the client claims from the placed point once
+// it applied the placement. Ordinary corrections (DRIFT, BUDGET, BLOCKED,
+// ACTION_LOCKED, ...) and skill displacements do not seal.
+
+// placeClaimed puts e at p on the server's initiative (Place) and, for a
+// player, drops its move intents until its client claims from p.
+func (s *Scene) placeClaimed(e *entity.Entity, p geom.Pt) {
+	s.Place(e, p)
+	if e.Kind == entity.Player {
+		e.AwaitClaim = true
+	}
+}
 
 // staleMapIntent reports whether cmd is a move intent or stop of the old
 // map that e's client has not left yet (dropped); a claim near e's

@@ -33,14 +33,24 @@ var (
 // its hits at K 100 without defense.
 func newDeathRig(t *testing.T, spots ...mapdata.Spot) *castRig {
 	t.Helper()
+	return newDeathRigWith(t, nil, spots...)
+}
+
+// newDeathRigWith is newDeathRig with mut applied to the scene
+// configuration.
+func newDeathRigWith(t *testing.T, mut func(*scene.Config), spots ...mapdata.Spot) *castRig {
+	t.Helper()
 	_, b, _ := combatKit(t)
 	res, err := resolve.New(resolve.Config{Combat: b.Combat.Params, Attr: b.Attr.Params})
 	if err != nil {
 		t.Fatal(err)
 	}
 	rules := testSession
-	r := newCastRigOn(t, respawnFlat{spots: spots}, cast.Config{}, scene.Config{MapID: "w01", Resolver: res, Session: &rules,
-		Respawn: &death.Rules{Restore: 5000}})
+	cfg := scene.Config{MapID: "w01", Resolver: res, Session: &rules, Respawn: &death.Rules{Restore: 5000}}
+	if mut != nil {
+		mut(&cfg)
+	}
+	r := newCastRigOn(t, respawnFlat{spots: spots}, cast.Config{}, cfg)
 	r.dummy.Template = "m101"
 	for _, e := range []*entity.Entity{r.pl, r.dummy, r.peer} {
 		setStat(e, attr.StatAtkMin, 100)

@@ -41,6 +41,13 @@ type teleRig struct {
 // point and the two fixture routes.
 func newTeleRig(t *testing.T) *teleRig {
 	t.Helper()
+	return newTeleRigWith(t, nil)
+}
+
+// newTeleRigWith is newTeleRig with mut applied to the scene
+// configuration.
+func newTeleRigWith(t *testing.T, mut func(*scene.Config)) *teleRig {
+	t.Helper()
 	r := &teleRig{t: t, fr: &frames{}, k: &useKernel{}}
 	g, err := assets.New(assets.Config{Kernel: r.k, Downlink: r.fr})
 	if err != nil {
@@ -48,7 +55,7 @@ func newTeleRig(t *testing.T) *teleRig {
 	}
 	r.gate = g
 	camp := mapdata.Spot{ID: "camp", Center: geom.Pt{X: 20_000, Y: 20_000}, RadiusMM: 2000}
-	r.sc = newScene(t, respawnFlat{spots: []mapdata.Spot{camp}}, scene.Config{MapID: "w01", Downlink: r.fr, Assets: g,
+	cfg := scene.Config{MapID: "w01", Downlink: r.fr, Assets: g,
 		NPCs: fixtureStands(), Session: &session.Rules{PVE: 5000, PVP: 10_000}, Recall: fixtureRecall(),
 		AOI:  aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}},
 		Sync: wsync.Config{MapID: "w01", TickHz: 20},
@@ -58,7 +65,11 @@ func newTeleRig(t *testing.T) *teleRig {
 			"route_down": {Route: "route_down", Map: "w09", Arrival: padFar},
 			"route_shut": {Route: "route_shut", Map: "w02", Arrival: padFar, Runs: true, Closed: true},
 		},
-		ExitTo: func(x scene.ExitRequest) { r.exits = append(r.exits, x) }})
+		ExitTo: func(x scene.ExitRequest) { r.exits = append(r.exits, x) }}
+	if mut != nil {
+		mut(&cfg)
+	}
+	r.sc = newScene(t, respawnFlat{spots: []mapdata.Spot{camp}}, cfg)
 	r.npcIDs = map[string]entity.ID{}
 	for _, e := range r.sc.Entities().All() {
 		if e.Kind == entity.NPC {
