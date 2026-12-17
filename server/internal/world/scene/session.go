@@ -126,19 +126,27 @@ func (s *Scene) admitView(e *entity.Entity) {
 	s.views.Admit(aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: true}, objs)
 }
 
-// arrivalPoint is where a joining character is put and the point's ID.
+// arrivalPoint is where a joining character is put and the point's ID: a
+// new character on the spawn point, a dead one on the respawn point
+// nearest its save, a living one where it was saved (a map change: the
+// arrival). Each is moved clear of blockers (arrival_snap.go); a living
+// save with no clear point nearby goes to the spawn point.
 func (s *Scene) arrivalPoint(a Arrival) (geom.Pt, string) {
+	reason := snapLogin
+	if a.Reason == pb.SnapshotReason_SNAPSHOT_REASON_MAP_CHANGE {
+		reason = snapMapChange
+	}
 	if a.Saved == nil {
-		return a.Spawn.Center, a.Spawn.ID
+		return s.standAt(a.Character, a.Spawn.Center, a.Spawn, reason), a.Spawn.ID
 	}
 	p := geom.Pt{X: int64(a.Saved.PosXMM), Y: int64(a.Saved.PosYMM)}
-	if a.Saved.HP > 0 && s.terrain.Standable(p) {
-		return p, ""
+	if a.Saved.HP > 0 {
+		return s.standAtSpot(a.Character, p, a.Spawn, reason)
 	}
 	if sp, ok := s.nearestRespawn(p); ok {
-		return sp.Center, sp.ID
+		return s.standAt(a.Character, sp.Center, a.Spawn, snapRespawn), sp.ID
 	}
-	return a.Spawn.Center, a.Spawn.ID
+	return s.standAt(a.Character, a.Spawn.Center, a.Spawn, reason), a.Spawn.ID
 }
 
 // restore sets HP, MP and cooldowns from the saved state (full for a new

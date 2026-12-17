@@ -5,6 +5,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -241,6 +242,7 @@ func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64, use st
 		s.refundTalisman(e.Character, use, pb.RefundReason_REFUND_REASON_CAMP_UNAVAILABLE)
 		return
 	}
+	p = s.standAt(e.Character, p, mapdata.Spot{}, snapRecall)
 	if s.cfg.RecallTo == nil {
 		_ = s.Teleport(t, e, p)
 		return

@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
+	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 )
 
@@ -33,12 +34,12 @@ var (
 // its hits at K 100 without defense.
 func newDeathRig(t *testing.T, spots ...mapdata.Spot) *castRig {
 	t.Helper()
-	return newDeathRigWith(t, nil, spots...)
+	return newDeathRigOn(t, respawnFlat{spots: spots}, nil)
 }
 
-// newDeathRigWith is newDeathRig with mut applied to the scene
+// newDeathRigOn is newDeathRig on terr with mut applied to the scene
 // configuration.
-func newDeathRigWith(t *testing.T, mut func(*scene.Config), spots ...mapdata.Spot) *castRig {
+func newDeathRigOn(t *testing.T, terr move.Terrain, mut func(*scene.Config)) *castRig {
 	t.Helper()
 	_, b, _ := combatKit(t)
 	res, err := resolve.New(resolve.Config{Combat: b.Combat.Params, Attr: b.Attr.Params})
@@ -50,7 +51,7 @@ func newDeathRigWith(t *testing.T, mut func(*scene.Config), spots ...mapdata.Spo
 	if mut != nil {
 		mut(&cfg)
 	}
-	r := newCastRigOn(t, respawnFlat{spots: spots}, cast.Config{}, cfg)
+	r := newCastRigOn(t, terr, cast.Config{}, cfg)
 	r.dummy.Template = "m101"
 	for _, e := range []*entity.Entity{r.pl, r.dummy, r.peer} {
 		setStat(e, attr.StatAtkMin, 100)

@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
+	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -45,12 +46,18 @@ func fixtureRecallBlocks(t *testing.T, reg *scene.ExitBlocks) map[travel.Kind][]
 // (and a far one), with combat windows and the fixture recall rules.
 func newRecallRig(t *testing.T, mut func(*scene.Config)) *castRig {
 	t.Helper()
+	return newRecallRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot, farSpot}}, mut)
+}
+
+// newRecallRigOn is newRecallRig on terr.
+func newRecallRigOn(t *testing.T, terr move.Terrain, mut func(*scene.Config)) *castRig {
+	t.Helper()
 	cfg := scene.Config{MapID: "w01", Session: &session.Rules{PVE: 5000, PVP: 10_000}, Recall: fixtureRecall(),
 		RecallBlocks: fixtureRecallBlocks(t, scene.DefaultExitBlocks())}
 	if mut != nil {
 		mut(&cfg)
 	}
-	r := newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot, farSpot}}, cast.Config{}, cfg)
+	r := newCastRigOn(t, terr, cast.Config{}, cfg)
 	setStat(r.pl, attr.StatMoveSpeed, 5000)
 	return r
 }

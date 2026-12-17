@@ -6,6 +6,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
@@ -85,7 +86,7 @@ func TestRecallSealsOldIntents(t *testing.T) {
 
 // 复活（最近复活点）。
 func TestRespawnSealsOldIntents(t *testing.T) {
-	r := newDeathRigWith(t, withGuard(t), farSpot, nearSpot)
+	r := newDeathRigOn(t, respawnFlat{spots: []mapdata.Spot{farSpot, nearSpot}}, withGuard(t))
 	setStat(r.pl, attr.StatMoveSpeed, 5000)
 	c := claimTicks{tick: r.tick, pos: func() geom.Pt { return r.pl.Move.Pos() }, seq: &r.seq}
 	old := r.pl.Move.Pos()

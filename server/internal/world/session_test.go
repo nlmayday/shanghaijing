@@ -87,9 +87,11 @@ func TestJoinRestoresSavedState(t *testing.T) {
 	}
 }
 
-// A saved position that is no longer standable (the map changed) lands at
-// the nearest respawn point (w01 respawn_qh).
-func TestJoinUnstandableGoesToRespawnPoint(t *testing.T) {
+// A saved position that is no longer standable (the map changed) with no
+// clear point within the snap reach lands at the map's spawn point (w01
+// spawn_qh; arrival_snap.go, 2026-12-17 — before, the nearest respawn
+// point).
+func TestJoinUnstandableGoesToSpawnPoint(t *testing.T) {
 	store := newMemStore()
 	store.rows[char] = port.CharacterState{Character: char, Map: "w01", PosXMM: 2_000_000_000, PosYMM: 26_000, HP: 50, MP: 7,
 		SnapshotUnixMs: epoch.UnixMilli()}
@@ -98,10 +100,10 @@ func TestJoinUnstandableGoesToRespawnPoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := res.Snapshot.GetSelf().GetPosition(); p.GetXMm() != 31_000 || p.GetYMm() != 27_000 {
-		t.Fatalf("position %v, want respawn_qh", p)
+	if p := res.Snapshot.GetSelf().GetPosition(); p.GetXMm() != 24_000 || p.GetYMm() != 25_000 {
+		t.Fatalf("position %v, want spawn_qh", p)
 	}
-	if ev := h.ev.named("world.session.entered"); len(ev) != 1 || field(ev[0], "spawn_id").Str != "respawn_qh" {
+	if ev := h.ev.named("world.session.entered"); len(ev) != 1 || field(ev[0], "spawn_id").Str != "spawn_qh" {
 		t.Fatalf("entered %+v", ev)
 	}
 }

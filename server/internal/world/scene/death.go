@@ -151,7 +151,7 @@ func (s *Scene) respawn(t zone.Tick, cmd *port.Command, e *entity.Entity) pb.Err
 		s.deathErrs++
 		return pb.ErrorCode_ERROR_CODE_INTERNAL
 	}
-	s.revived(t, cmd, e, sp.Center, hpMax, mpMax)
+	s.revived(t, cmd, e, s.standAt(e.Character, sp.Center, mapdata.Spot{}, snapRespawn), hpMax, mpMax)
 	return 0
 }
 

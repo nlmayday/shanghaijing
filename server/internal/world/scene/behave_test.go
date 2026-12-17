@@ -65,18 +65,24 @@ func (o overlaySource) ActiveRows(table string) []map[string]any {
 	return rows
 }
 
-// logSink records error logs.
-type logSink struct{ errs []string }
+// logSink records error and warning logs.
+type logSink struct{ errs, warns []string }
 
 func (l *logSink) Debug(context.Context, string, ...slog.Attr) {}
 func (l *logSink) Info(context.Context, string, ...slog.Attr)  {}
-func (l *logSink) Warn(context.Context, string, ...slog.Attr)  {}
+func (l *logSink) Warn(_ context.Context, msg string, a ...slog.Attr) {
+	l.warns = append(l.warns, logLine(msg, a))
+}
 func (l *logSink) Error(_ context.Context, msg string, a ...slog.Attr) {
+	l.errs = append(l.errs, logLine(msg, a))
+}
+
+func logLine(msg string, a []slog.Attr) string {
 	parts := []string{msg}
 	for _, x := range a {
 		parts = append(parts, x.String())
 	}
-	l.errs = append(l.errs, strings.Join(parts, " "))
+	return strings.Join(parts, " ")
 }
 func (l *logSink) With(...slog.Attr) log.Logger { return l }
 

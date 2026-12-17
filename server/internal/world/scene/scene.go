@@ -52,6 +52,11 @@ type Config struct {
 	// Guard enables the client-coordinate checks for players (P1-A04);
 	// nil disables them.
 	Guard *move.GuardRules
+	// BodyRadius is the player body radius in mm (WORLD-RUNTIME-V1
+	// world_runtime.body_radius_m): arrivals and placements closer than it
+	// to a blocker are moved clear (arrival_snap.go). 0 only rejects
+	// unstandable points, as before.
+	BodyRadius int64
 	// Telemetry receives security events; nil discards them.
 	Telemetry telemetry.Emitter
 	// Downlink is asked to disconnect a session (speed window); nil skips.
