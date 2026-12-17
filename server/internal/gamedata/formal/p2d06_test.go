@@ -198,8 +198,14 @@ func TestP2D06QingqiuOffers(t *testing.T) {
 		{"offer_qh_ref_lq", "svc_qh_07_shop", "mat_ref_lq", "SHOP_REGION", 25, 5, 0},
 	}
 	rows := byKey(t, table(t, "npc/offers"), "id")
-	if len(rows) != len(wants) {
-		t.Errorf("%d offers, want %d", len(rows), len(wants))
+	qh := 0
+	for _, r := range rows {
+		if strings.HasPrefix(str(r["id"]), "offer_qh_") {
+			qh++
+		}
+	}
+	if qh != len(wants) {
+		t.Errorf("%d 青丘驿 offers, want %d", qh, len(wants))
 	}
 	for _, w := range wants {
 		r, ok := rows[w.offer]
@@ -341,3 +347,48 @@ func inPolygon(t *testing.T, p [2]float64, poly any, coord func(any) float64) bo
 }
 
 var _ = fmt.Sprintf
+
+// 24§4 NPC-SH-08 + §3.1 + §2: the city pharmacy sells 归血散/回灵散 tier 1..5 only
+// (no 归营符/求援烟标, no refine materials), each at its own r_item price
+// ceil(10×r_item) = 10/15/20/29/40, bound, 30 per character per business day.
+func TestISS313cCityPharmacy(t *testing.T) {
+	npcs := byKey(t, table(t, "npc/npcs"), "id")
+	n, ok := npcs["npc_sh_08"]
+	if !ok || str(n["region"]) != "hub" {
+		t.Fatalf("npc_sh_08 = %v %v", n, ok)
+	}
+	linked := false
+	for _, v := range n["service_ids"].([]any) {
+		linked = linked || str(v) == "svc_sh_08_shop"
+	}
+	if !linked {
+		t.Errorf("npc_sh_08 service_ids %v lacks svc_sh_08_shop", n["service_ids"])
+	}
+	shop, ok := byKey(t, table(t, "npc/shops"), "id")["svc_sh_08_shop"]
+	if !ok || str(shop["type"]) != "SHOP" || str(shop["tier_source"]) != "ACTIVATED_LANDMARKS" {
+		t.Fatalf("svc_sh_08_shop = %v %v", shop, ok)
+	}
+	got := 0
+	for _, o := range table(t, "npc/offers") {
+		if str(o["shop_id"]) != "svc_sh_08_shop" {
+			continue
+		}
+		got++
+		tier := ival(t, o["realm_tier"])
+		item := str(o["item_id"])
+		if tier < 1 || tier > 5 || (item != fmt.Sprintf("item_hp_potion_t%d", tier) && item != fmt.Sprintf("item_mp_potion_t%d", tier)) {
+			t.Errorf("%s: item %s tier %d", str(o["id"]), item, tier)
+			continue
+		}
+		if str(o["r_source"]) != "ITEM_REALM_TIER" || ival(t, o["max_realm_tier"]) != 5 || ival(t, o["base_price"]) != 10 {
+			t.Errorf("%s: r_source/max/base %v %v %v", str(o["id"]), o["r_source"], o["max_realm_tier"], o["base_price"])
+		}
+		if ival(t, o["limit"]) != 30 || str(o["limit_scope"]) != "CHARACTER" || str(o["reset"]) != "BUSINESS_DAY" ||
+			str(o["binding"]) != "CHARACTER_ON_PURCHASE" || o["buyback_eligible"] != false {
+			t.Errorf("%s: limits/binding %v", str(o["id"]), o)
+		}
+	}
+	if got != 10 {
+		t.Errorf("%d offers on svc_sh_08_shop, want 10 (hp+mp, tiers 1..5)", got)
+	}
+}

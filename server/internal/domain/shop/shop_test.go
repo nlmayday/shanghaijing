@@ -62,6 +62,33 @@ func TestFormalShopsBind(t *testing.T) {
 	}
 }
 
+// ISS-313c: the city pharmacy (hub, ACTIVATED_LANDMARKS) sells 归血散/回灵散
+// tier 1..5 at each potion's own r_item price (24§2/§3.1), no region goods.
+func TestFormalCityPharmacy(t *testing.T) {
+	s, err := bind.BindShops(formalSnapshot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sh, ok := s.Shop("svc_sh_08_shop")
+	if !ok || sh.NPC != "npc_sh_08" || sh.Region != "hub" || !sh.ByLandmarks() || sh.UndoWindow != 5*time.Minute {
+		t.Fatalf("svc_sh_08_shop = %+v %v", sh, ok)
+	}
+	prices := []int64{10, 15, 20, 29, 40}
+	if len(sh.Offers) != 10 {
+		t.Fatalf("%d offers, want 10", len(sh.Offers))
+	}
+	for _, o := range s.Offers("svc_sh_08_shop") {
+		if !o.ItemTier || o.MaxRealmTier != 5 || o.RealmTier < 1 || o.RealmTier > 5 || !o.Bound {
+			t.Errorf("%s: %+v", o.ID, o)
+			continue
+		}
+		got, err := econ.ShopUnitPrice(o.BaseCost, o.Radicand)
+		if err != nil || got != prices[o.RealmTier-1] {
+			t.Errorf("%s tier %d: price %d %v, want %d", o.ID, o.RealmTier, got, err, prices[o.RealmTier-1])
+		}
+	}
+}
+
 func TestPeriods(t *testing.T) {
 	cal, err := clock.LoadCalendar(clock.DefaultZone)
 	if err != nil {
