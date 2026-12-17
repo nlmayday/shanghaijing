@@ -3,11 +3,11 @@
 // 第 3、5、6、10、11 步按 PC 操作写（裁决②）。坐标读调试面板，实体与怪物状态读 window.__shjDebug。
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
-import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
+import { castByKey, cooldownLeft, fightUntil, waitReady } from "./combat";
 import { ensureAtW01Spawn } from "./home";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
-import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
-import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, pickMonster, position, selfBars, settle, standClearOfMonsters, targetHp, walkTo, hitTarget, type Pos } from "./world";
+import { CAMP, CAMP_EAST_INSIDE, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS_EDGE, GRASS_MONSTERS, GRASS_NORTH_PULLS, LEASH_ESCAPE, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
+import { canvasPoint, corrections, monstersAround, type DebugEntity, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, pickMonster, position, selfBars, settle, standClearOfMonsters, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -23,11 +23,6 @@ const CLICK_MOVE_PX = 220;
 /** 第 7 步西崖东侧有怪时的备选点：营地北面的空地（离草谷刷怪带 20 米、练功点 15 米）、西崖南段东侧。屏幕右侧（x 增、y 减）都有 10 米以上空地。 */
 const CLICK_ALT_1 = { x: 42, y: 62 } as const;
 const CLICK_ALT_2 = { x: 30, y: 100 } as const;
-/**
- * 第 12 步从草谷边去 QUIET 的中转点：营地北栅外 8 米、刷怪带外 6 米。按键八方向走法从草谷边 (68,50) 先正西再西北到这里，
- * 再正西到 QUIET，全程离北栅 2 米以上、不贴栅角。
- */
-const QUIET_VIA = { x: 56, y: 56 } as const;
 const STILL_TOL_M = 0.6;
 /**
  * 第 7 步松开 W 后的停稳容差：要区分的是“沿点地路线继续走”（1.5 秒约 6 米）与停步对账；
@@ -43,8 +38,28 @@ const KILLER = { templateId: "m_dev_brute", at: BRUTE } as const;
 const MP_REGEN_WAIT_MS = 5_000;
 /** 第 6 步补充：连续走动的时长（A 线复现：每 50 毫秒重发时 20 秒内出现 3–6 米 DRIFT）。 */
 const LONG_WALK_MS = 20_000;
-/** 第 12 步：离刷怪带中心连续变近这么多次（每次转向采样一次，约 300 毫秒）才算开始回位。 */
+/** 第 12 步：回位采样里离出生点连续这么多次不再变近，算到家或不再往回走。 */
 const HOMING_CONFIRM_STEPS = 2;
+/** 第 12 步：怪离出生点这么多米内算在出生点上（刷怪点半径 1 米加采样误差）。 */
+const AT_HOME_M = 2;
+/** 第 12 步拉怪：怪身边这么多米内不能有别的活怪（只拉一只）；等落单的怪最多这么久。 */
+const LONE_M = 8;
+const LONE_WAIT_MS = 60_000;
+/** 第 12 步回满血：安全区每秒回 5%、脱战 5 秒后开始，约 25 秒；给 60 秒。 */
+const HEAL_WAIT_MS = 60_000;
+/**
+ * 第 12 步带怪走：怪落后超过这么多米就原地等它跟上（最多等这么久）。甲比怪快（4.5 对 3 米/秒），不等的话放弃追击时怪落后约 9 米，
+ * 追不上回位中的怪（2026-12-17 开发机实测）。
+ */
+const PACE_M = 3;
+const PACE_MAX_WAIT_MS = 2_000;
+const PACE_POLL_MS = 150;
+/**
+ * 第 12 步回位途中追打：进普攻距离后再打这么久就取消目标；离出生点这么近就不再追。
+ * 甲从出生点西南侧追过去，离出生点 5 米时离别的刷怪点都在 11 米以上（仇恨 8 米）。
+ */
+const HIT_WINDOW_MS = 1_500;
+const CHASE_GUARD_M = 5;
 /** 第 12 步回位采样：间隔、最长时间、判定“在往回走”的最小位移。 */
 const RETURN_SAMPLE_MS = 200;
 const RETURN_WAIT_MS = 30_000;
@@ -213,66 +228,91 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
 });
 
 test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置并回满，回位途中打不动", async () => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const { page } = jia;
-  if ((await nearestDamagedMonster(page)) === undefined) {
-    await pickHostile(page);
-    await hitTarget(page);
-  }
-  const m = await nearestDamagedMonster(page);
-  if (m === undefined) throw new Error("没有正在打的怪");
-  // 一边往空地走一边看怪：怪开始往刷怪带走（离刷怪带中心连续变近）就是放弃追击、开始回位，马上停下来打它，
-  // 这样普攻落在回位途中（后端 711270e：放弃追击后立即掉头，回得快，等走到空地再看就已经到家了）。
-  let prevHome: number | null = null;
-  let homingSteps = 0;
+  // 场景不靠运气（2026-12-17 开发机：第 10、11 步打过的怪有两只还咬着甲，甲 478/720 生命；从草谷边往 (56,56) 走是往西南、
+  // 也是往刷怪带中心 (78,60) 的方向，追着甲的怪离中心连续变近，被当成“开始回位”，甲停在 (61,51) 带里被两只怪打倒）：
+  // 先回营地回满，再从刷怪带最北一排拉一只落单的、记下它的出生点，带着它往没有别的刷怪点的东南空地走。
+  const { m, home } = await pullLoneMonster(page);
+  // 放弃追击的判据只看服务端：怪回满生命（放弃追击即回满，后端 b697a2b；怪物不会自然回血）并且在往自己的出生点走。
+  // 甲走得比怪快：怪落后超过 PACE_M 米就原地等它跟上，放弃追击时它就在甲身边，回位途中打得到。
+  let last: DebugEntity = m;
   let returning = false;
-  const watchHoming = async (): Promise<boolean> => {
-    const now = await monsterById(page, m.id);
-    if (now === undefined || !now.alive) throw new Error("脱战前怪物离开视野或死了");
-    const home = dist(now, GRASS);
-    homingSteps = prevHome !== null && home < prevHome - HOMING_EPS_M ? homingSteps + 1 : 0;
-    prevHome = home;
-    returning = homingSteps >= HOMING_CONFIRM_STEPS;
-    return returning;
+  const watchGiveUp = async (): Promise<boolean> => {
+    const waitUntil = Date.now() + PACE_MAX_WAIT_MS;
+    for (;;) {
+      const now = await monsterById(page, m.id);
+      if (now === undefined || !now.alive) throw new Error("脱战前怪物离开视野或死了");
+      returning = now.hp === now.hpMax && dist(now, home) < dist(last, home) - HOMING_EPS_M;
+      last = now;
+      if (returning || dist(now, await position(page)) <= PACE_M || Date.now() > waitUntil) return returning;
+      await page.waitForTimeout(PACE_POLL_MS);
+    }
   };
-  // 先往北到 QUIET_VIA 再去空地：按键八方向走法从草谷边直接去 QUIET 会先正西走、贴着营地北栅（P2-D18 实体阻挡），
-  // 怪卡在栅角跟甲挤在一起，离刷怪带的距离抖动被当成回位（2026-12-17 甲在 (48,46) 被打倒）。
-  for (const to of [QUIET_VIA, QUIET]) {
-    await walkTo(page, to, { arriveM: 2, onStep: watchHoming });
-    if (returning) break;
-  }
-  expect(returning, "走到营地外空地之前怪物应已放弃追击、开始往刷怪带回走").toBe(true);
-  // 回位途中再普攻：设计是回位中可选中但免伤（不回错误码，自动攻击也不停），所以只看生命不降。
-  // 后端 b697a2b 起放弃追击即回满（回位时已是满血），所以按距离与生命上限选中正在回位的这只，不再按“受伤的怪”找。
+  await walkTo(page, LEASH_ESCAPE, { arriveM: 2, timeoutMs: 90_000, onStep: watchGiveUp });
+  expect(returning, `走到 ${LEASH_ESCAPE.x},${LEASH_ESCAPE.y}（离出生点 ${dist(LEASH_ESCAPE, home).toFixed(0)} 米）之前怪物应已放弃追击、回满并往出生点走；最后看到 ${last.hp}/${last.hpMax} @${last.x.toFixed(1)},${last.y.toFixed(1)}`).toBe(true);
+  expect(dist(last, home), "放弃追击时怪离出生点还有一段路：是走回去，不是卡住后直接放回出生点").toBeGreaterThan(AT_HOME_M);
+  // 回位途中普攻：设计是回位中可选中但免伤（不回错误码，自动攻击也不停），所以只看生命不降。
   await pickMonster(page, m.id);
   await page.keyboard.press("Space");
-  // A 段（回位途中）：追着打，每 200 毫秒采样；怪不再往刷怪带走就结束，然后取消目标、离开，免得甲把它重新拉进战斗。
-  const samples = await sampleReturn(page, m.id);
-  await page.keyboard.press("Escape");
+  // A 段（回位途中）：追着打一小会儿就取消目标、站住看它走完，不跟进刷怪带（免得被别的怪拉进战斗）。
+  const samples = await sampleReturn(page, m.id, home);
   const log = samples.map((s) => `${s.t}ms @${s.x.toFixed(1)},${s.y.toFixed(1)} 生命 ${s.hp}/${s.hpMax} 离甲 ${s.dJia.toFixed(1)}`).join("；");
   const inReach = samples.filter((s) => s.dJia <= MELEE_REACH_M).length;
   test.info().annotations.push({ type: "回位采样", description: `回位途中甲在普攻距离内 ${inReach} 次；${log}` });
+  expect(inReach, `回位途中甲应追到普攻距离内（否则没验到“打不动”）；全部采样：${log}`).toBeGreaterThan(0);
   for (let i = 1; i < samples.length; i++) {
     const [a, b] = [samples[i - 1] as ReturnSample, samples[i] as ReturnSample];
     expect(b.hp, `回位途中生命下降（${a.t}→${b.t}ms）；全部采样：${log}`).toBeGreaterThanOrEqual(a.hp);
   }
-  // B 段：甲走开，怪在刷怪带里回满（回满之后甲再走近被拉进战斗是正常的，所以先走开再看）。
+  // B 段：甲走开，怪回到出生点、满血（回满之后甲再走近被拉进战斗是正常的，所以先走开再看）。
   // 走开到离怪 WATCH_M 米就停：在仇恨距离外，又还在 40 米视野内，能看到它回满。
   const farEnough = async (p: Pos): Promise<boolean> => {
     const now = await monsterById(page, m.id);
     return now !== undefined && dist(now, p) >= WATCH_M;
   };
-  for (const to of [QUIET_VIA, QUIET]) {
-    await walkTo(page, to, { arriveM: 2, onStep: farEnough });
-    if (await farEnough(await position(page))) break;
-  }
+  await walkTo(page, LEASH_ESCAPE, { arriveM: 2, onStep: farEnough });
   await expect
     .poll(async () => {
       const now = await monsterById(page, m.id);
-      return now === undefined ? "不在视野" : now.hp === now.hpMax && dist(now, GRASS) <= GRASS_RADIUS_M + 2 ? "回满" : `${now.hp}/${now.hpMax} @${now.x.toFixed(1)},${now.y.toFixed(1)}`;
-    }, { timeout: RETURN_WAIT_MS, message: `回位后应在草谷刷怪带内回满；回位采样：${log}` })
+      return now === undefined ? "不在视野" : now.hp === now.hpMax && dist(now, home) <= AT_HOME_M ? "回满" : `${now.hp}/${now.hpMax} @${now.x.toFixed(1)},${now.y.toFixed(1)}`;
+    }, { timeout: RETURN_WAIT_MS, message: `回位后应在出生点 ${home.x},${home.y} 回满；回位采样：${log}` })
     .toBe("回满");
+  // 收尾：穿过营地回到 QUIET（第 15 步在那里断网）。从东南空地直走 QUIET 会撞营地东栅，先进东口。
+  await walkTo(page, CAMP_EAST_INSIDE, { arriveM: 2, timeoutMs: 90_000 });
+  await walkTo(page, QUIET, { arriveM: 2, timeoutMs: 90_000 });
 });
+
+/**
+ * 回营地安全区等到满血；到草谷最北一排的拉怪站位，找一只在出生点上、身边 LONE_M 米内没有别的怪的，选中、普攻打掉一点血、取消目标。
+ * 返回打中后的它与它的出生点。两个点都没有落单的怪就等，60 秒还没有就报错（带身边的怪）。
+ */
+async function pullLoneMonster(page: Page): Promise<{ readonly m: DebugEntity; readonly home: Pos }> {
+  if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
+  await walkTo(page, CAMP_EAST_INSIDE, { arriveM: 2, timeoutMs: 90_000 });
+  await expect
+    .poll(async () => { const b = await selfBars(page); return `${b.hp}/${b.hpMax}`; }, { timeout: HEAL_WAIT_MS, message: "营地安全区里没回满血" })
+    .toBe(`${(await selfBars(page)).hpMax}/${(await selfBars(page)).hpMax}`);
+  const deadline = Date.now() + LONE_WAIT_MS;
+  for (;;) {
+    for (const pull of GRASS_NORTH_PULLS) {
+      const alive = (await entities(page)).filter((e) => e.kind === "monster" && e.alive);
+      const lone = alive.find((e) => dist(e, pull.home) <= AT_HOME_M && e.hp === e.hpMax && alive.every((o) => o.id === e.id || dist(o, e) > LONE_M));
+      if (lone === undefined) continue;
+      await walkTo(page, pull.from, { arriveM: 1.5, timeoutMs: 90_000 });
+      await pickMonster(page, lone.id);
+      await hitTarget(page);
+      await page.keyboard.press("Escape");
+      const hit = await monsterById(page, lone.id);
+      if (hit === undefined || hit.hp >= hit.hpMax) throw new Error(`选中打的不是 ${lone.id}（打完它是 ${JSON.stringify(hit)}）`);
+      return { m: hit, home: pull.home };
+    }
+    const me = await position(page);
+    if (Date.now() > deadline) throw new Error(`草谷最北一排 ${LONE_WAIT_MS / 1000} 秒内没有落单在出生点上的怪；甲 @${me.x.toFixed(1)},${me.y.toFixed(1)} 身边：${await monstersAround(page, me)}`);
+    await walkTo(page, (GRASS_NORTH_PULLS[0] as { from: Pos }).from, { arriveM: 1.5, timeoutMs: 90_000 });
+    await page.waitForTimeout(1_000);
+  }
+}
 
 interface ReturnSample extends Pos {
   readonly t: number;
@@ -281,22 +321,37 @@ interface ReturnSample extends Pos {
   readonly dJia: number;
 }
 
-/** 回位途中每 200 毫秒记一次怪的位置、生命与离甲的距离；怪连续两次不再往刷怪带走（到家或掉头）、回满或 30 秒就停。 */
-async function sampleReturn(page: Page, id: string): Promise<ReturnSample[]> {
+/**
+ * 回位途中每 200 毫秒记一次怪的位置、生命与离甲的距离。甲追着打：进普攻距离后再打 HIT_WINDOW_MS，或走到离出生点 CHASE_GUARD_M 米，
+ * 就取消目标站住（离别的刷怪点都在仇恨距离外）。怪到出生点、连续两次不再往出生点走或 30 秒就停。
+ * 放弃追击即回满，所以不按“回满”停（2026-12-17 前按回满停，第一次采样就停了，回位途中一下都没打）。
+ */
+async function sampleReturn(page: Page, id: string, home: Pos): Promise<ReturnSample[]> {
   const out: ReturnSample[] = [];
   const start = Date.now();
+  let chasing = true;
+  let reachedAt: number | null = null;
   let still = 0;
+  const stopChase = async (): Promise<void> => {
+    if (!chasing) return;
+    chasing = false;
+    await page.keyboard.press("Escape");
+  };
   for (;;) {
     const now = await monsterById(page, id);
     if (now === undefined) throw new Error(`怪物回位途中离开了视野；已有采样 ${JSON.stringify(out)}`);
     const me = await position(page);
+    const t = Date.now() - start;
+    if (reachedAt === null && dist(now, me) <= MELEE_REACH_M) reachedAt = t;
+    if (dist(me, home) <= CHASE_GUARD_M || (reachedAt !== null && t - reachedAt >= HIT_WINDOW_MS)) await stopChase();
     const prev = out[out.length - 1];
-    still = prev !== undefined && dist(now, GRASS) >= dist(prev, GRASS) - HOMING_EPS_M ? still + 1 : 0;
-    if (still >= HOMING_CONFIRM_STEPS) return out;
-    out.push({ t: Date.now() - start, x: now.x, y: now.y, hp: now.hp, hpMax: now.hpMax, dJia: dist(now, me) });
-    if (now.hp === now.hpMax || Date.now() - start > RETURN_WAIT_MS) return out;
+    still = prev !== undefined && dist(now, home) >= dist(prev, home) - HOMING_EPS_M ? still + 1 : 0;
+    out.push({ t, x: now.x, y: now.y, hp: now.hp, hpMax: now.hpMax, dJia: dist(now, me) });
+    if (still >= HOMING_CONFIRM_STEPS || dist(now, home) <= AT_HOME_M || t > RETURN_WAIT_MS) break;
     await page.waitForTimeout(RETURN_SAMPLE_MS);
   }
+  await stopChase();
+  return out;
 }
 
 test("第 15 步 断网 5 秒再恢复：提示重新连接中；恢复后位置、生命、技能冷却与断线前一致，没有回出生点", async () => {

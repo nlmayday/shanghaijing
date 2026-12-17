@@ -43,6 +43,19 @@ export function cliffEdgeX(y: number): number {
  * 离草谷刷怪带中心 48 米：怪约在 36 米处放弃追击，甲还要再走 12 米，第 12 步来得及看到它掉头。
  */
 export const QUIET = { x: 30, y: 56 } as const;
+/**
+ * 第 12 步拉怪用：草谷刷怪带最北一排的两个固定刷怪点（map.yaml sp_qh_a_01、sp_qh_a_02），各配一个拉怪站位（点正南 13 米，
+ * 离别的刷怪点都超过 8 米仇恨距离，两点离站位的距离差超过目标框距离匹配容差 2 米）。
+ * 拉到的怪往 LEASH_ESCAPE 带：离两个点都超过 29 米（追击距离 20 米），一路离别的刷怪点 9 米以上、离试炼凶傀 12 米以上，
+ * 离营地东栅 10 米，不进安全区。
+ */
+export const GRASS_NORTH_PULLS: readonly { readonly home: Pos; readonly from: Pos }[] = [
+  { home: { x: 65, y: 41.179 }, from: { x: 64, y: 28 } },
+  { home: { x: 75, y: 41.179 }, from: { x: 76, y: 28 } },
+];
+export const LEASH_ESCAPE = { x: 58, y: 12 } as const;
+/** 营地安全区里、东口内侧（回满血用；D18 后营地只能从路口进出）。 */
+export const CAMP_EAST_INSIDE = { x: 42, y: 35 } as const;
 /** 离 QUIET 超过 44 米（留 4 米边）、路上没有阻挡与刷怪带的点（第 8 步乙走远）。 */
 export const FAR_FROM_QUIET = { x: 30, y: 104 } as const;
 

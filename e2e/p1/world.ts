@@ -278,13 +278,16 @@ export async function settle(page: Page, ms = 600, tol = 0.05, timeoutMs = 10_00
   }
 }
 
+/** 倒下时切目标按钮禁用：选目标前先查，立即说明（带最近受伤与身边的怪），不要等到用例超时（2026-12-17 第 12 步倒下后切目标卡到 180 秒超时）。 */
+export async function failIfDown(page: Page): Promise<void> {
+  if ((await page.getByTestId("hud-self").getAttribute("data-alive")) !== "false") return;
+  const at = await position(page);
+  throw new Error(`角色已倒下（位置 ${JSON.stringify(at)}）；最近受到的伤害：${await hitsTaken(page)}；身边的怪：${await monstersAround(page, at)}`);
+}
+
 /** 切目标直到选中一只敌对怪；accept 可再限定（例如只要已经受伤的那只）。 */
 export async function pickHostile(page: Page, accept: (hp: { readonly hp: number; readonly hpMax: number }) => boolean = () => true, tries = 12): Promise<void> {
-  // 倒下时切目标按钮禁用：立即说明，不要等到用例超时。
-  if ((await page.getByTestId("hud-self").getAttribute("data-alive")) === "false") {
-    const at = await position(page);
-    throw new Error(`选目标时角色已倒下（位置 ${JSON.stringify(at)}）；最近受到的伤害：${await hitsTaken(page)}；身边的怪：${await monstersAround(page, at)}`);
-  }
+  await failIfDown(page);
   for (let i = 0; i < tries; i++) {
     await cycleTarget(page);
     await page.waitForTimeout(150);
@@ -307,11 +310,13 @@ const SAME_TARGET_M = 2;
 
 /** 切目标直到选中指定的那只怪（目标框不带实体 ID：按生命上限与离自己的距离对上）。 */
 export async function pickMonster(page: Page, id: string, tries = 12): Promise<void> {
+  await failIfDown(page);
   for (let i = 0; i < tries; i++) {
     const m = await monsterById(page, id);
     if (m === undefined) throw new Error(`要选的怪 ${id} 不在视野里`);
     const hp = await targetHp(page);
-    const d = await targetDistance(page);
+    // 没有目标时新 HUD 不渲染目标框，读它的文字会一直等到用例超时：先切一次。
+    const d = hp === null ? null : await targetDistance(page);
     if (hp !== null && d !== null && hp.hpMax === m.hpMax && Math.abs(d - dist(m, await position(page))) <= SAME_TARGET_M) return;
     await cycleTarget(page);
     await page.waitForTimeout(150);
