@@ -7,6 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { enterAs, openDevice, ROLE_JIA, ROLE_YI, type Player } from "../p1/players";
+import { ensureAtW01Spawn } from "../p1/home";
 import { CLIFF_APPROACH, cliffEdgeX, SPAWN } from "../p1/w01";
 import { corrections, holdKeys, position, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
@@ -131,6 +132,8 @@ test.beforeAll(async ({ browser, request }) => {
   frames = watchFrames(jia.page);
   await enterAs(jia, request, ROLE_JIA);
   await enterAs(yi, request, ROLE_YI);
+  await ensureAtW01Spawn(jia.page);
+  await ensureAtW01Spawn(yi.page);
 });
 
 test.afterAll(async () => {

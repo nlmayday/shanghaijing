@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady } from "./combat";
+import { ensureAtW01Spawn } from "./home";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
 import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
 import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, pickMonster, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
@@ -52,6 +53,7 @@ test.beforeAll(async ({ browser, request }) => {
   test.setTimeout(180_000);
   jia = await openDevice(browser, "e2e-p1-jia");
   await enterAs(jia, request, ROLE_JIA);
+  await ensureAtW01Spawn(jia.page);
 });
 
 test.afterAll(async () => {

@@ -207,6 +207,11 @@ export async function walkTo(page: Page, to: Pos, opts: WalkOptions = {}): Promi
 
 type Leg = Pos[] & { stopped?: boolean };
 
+/** 不经营地路口、直线（按键转向）走到 to 附近：营地以外的地图（山海城）用，营地路口按 w01 坐标算。 */
+export async function walkLine(page: Page, to: Pos, opts: WalkOptions = {}): Promise<Pos[]> {
+  return walkStraight(page, to, opts, Date.now() + (opts.timeoutMs ?? 60_000));
+}
+
 /** 直线（按键转向）走到 to 附近；onStep 让停下时 stopped 为 true。 */
 async function walkStraight(page: Page, to: Pos, opts: WalkOptions, deadline: number): Promise<Leg> {
   const arrive = opts.arriveM ?? 2;
