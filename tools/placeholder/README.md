@@ -18,6 +18,7 @@
 - 文件名：我们打出的图与帧表都是 `<资源ID>.<哈希8>.<扩展名>`，哈希8 是写出内容 SHA-256 的前 8 位，内容不变名字不变；旧版本的文件在重新打包时删掉。`manifest.json`、`licenses.json` 和 Flare 转换产物（`flare/`）不带哈希。
 - `type`：`icon`、`portrait`、`bust`、`art`、`illust`、`emblem`、`decor`、`ground`、`landmark`（单张 WebP；`keep_png` 列出的保留 PNG），`atlas`（两种：资源类型 ATLAS 的地表图集，单张图、没有 `frames`；以及 P2-D16 的序列帧图集，带 `frames`），`sprite`、`tileset`（Flare 转换产物的 JSON，帧表格式见 `tools/assetpack/src/sprites.ts`；没有 Flare 包时是生成的占位 WebP）。
 - `frames`（可选，P2-D16）：序列帧图集的帧表，相对资源包根。只有 `art/sprites/` 的图集有。
+- `fit`（可选）：有定稿图的地标（LANDMARK）的摆放规格 `{ srcSizePx, anchorPx, srcPxPerM, shadowRadiiM, shadowAlpha? }`，数字来自 `data/assets/landmark_fits.yaml`，源图尺寸从 PNG 读；格式、检查与新增步骤见 `docs/architecture/assets.md` 第 9 节。
 - `width`、`height`：`file` 那张图的像素尺寸（序列帧图集是整张图集，格子大小看帧表的 `cell`）。
 - `placeholder`：`art/` 里有这个 ID 的正式图时为 `false`。
 - `build`：资源包内容哈希（16 位十六进制），任何打包文件（含帧表）变化都会变；客户端据此判断缓存是否过期并给资源地址加版本参数。

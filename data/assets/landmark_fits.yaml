@@ -1,0 +1,148 @@
+# 地标图的规格（fit）：make assets 把它写进资源清单里该 ID 的条目（manifest.json 的 fit 字段），客户端按它摆图、画接地阴影。
+# 读取者：tools/placeholder（src/landmark-fit.ts）。格式、规则与新增地标的步骤见 docs/architecture/assets.md §9。
+#
+#   anchor_px       源图里脚底锚点的像素 [x, y]（占地中心或 BATCH 写明的接地点），必须落在图内。
+#   shadow_radii_m  接地阴影椭圆的两个半轴（米），都要大于 0。默认取 1.15 × 占地的一半（东、北各一项），按 0.05 四舍五入。
+#   src_px_per_m    可选，源图地面每米的像素宽；2:1 等距、一米菱形宽 96 时不写（默认 96）。
+#   shadow_alpha    可选，这张图的阴影透明度（0–1）；不写用客户端的全局值。
+# 源图尺寸不写：打包时从 PNG 读。
+# 数字来自 art/map_landmarks/BATCH.md 各批的“脚底像素 / 像素锚点”与“占地（东×北）”列（行尾注释写了占地）；
+# 第一组四项原样抄自 web/src/world/render-config.json 的 landmarkArt.byResource。行尾注释带“推断”的是 BATCH 没写全、按注明的规则推出的。
+fits:
+  # w01 地标（P0-E09）与叙事道具（第 18 组）：这四项原样抄自 web/src/world/render-config.json，画面不变
+  ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 880], shadow_radii_m: [4.6, 3.5] }  # 占地 8×6m
+  ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001: { anchor_px: [768, 720], shadow_radii_m: [5.6, 5] }  # 占地 10×9m
+  ENV_NPQH1_DEFAULT_LANDMARK_V001: { anchor_px: [768, 889], shadow_radii_m: [1.1, 0.85] }  # 占地 1.9×1.5m
+  ENV_NPQH2_DEFAULT_LANDMARK_V002: { anchor_px: [768, 898], shadow_radii_m: [0.85, 0.7] }  # 占地 1.5×1.2m
+  # 叙事道具（第 18 组）
+  ENV_NPBS1_DEFAULT_LANDMARK_V001: { anchor_px: [768, 877], shadow_radii_m: [1.4, 1.15] }  # 占地 2.4×2m
+  ENV_NPBS2_DEFAULT_LANDMARK_V001: { anchor_px: [768, 864], shadow_radii_m: [2, 1.15] }  # 占地 3.5×2m
+  # 营地共用功能件（第 4 组）
+  ENV_FIELD_CAMPRESPAWN_LANDMARK_V001: { anchor_px: [768, 868], shadow_radii_m: [1.5, 1.5] }  # 占地 2.6×2.6m
+  ENV_FIELD_CAMPTRANSIT_LANDMARK_V001: { anchor_px: [768, 901], shadow_radii_m: [0.8, 0.6] }  # 占地 1.4×1m
+  # w01 青丘驿营地构件
+  ENV_W01CAMP_TENTA_LANDMARK_V001: { anchor_px: [768, 810], shadow_radii_m: [3.45, 2.3] }  # 占地 6×4m
+  ENV_W01CAMP_TENTB_LANDMARK_V001: { anchor_px: [768, 822], shadow_radii_m: [2.9, 2.3] }  # 占地 5×4m
+  ENV_W01CAMP_SERVICESHED_LANDMARK_V001: { anchor_px: [768, 810], shadow_radii_m: [3.45, 2.3] }  # 占地 6×4m
+  ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001: { anchor_px: [768, 876], shadow_radii_m: [2.3, 0.3] }  # 占地 4×0.55m
+  ENV_W01CAMP_FENCECORNER_LANDMARK_V001: { anchor_px: [768, 882], shadow_radii_m: [1.15, 1.15] }  # 占地 2×2m
+  ENV_W01CAMP_CAMPFIRE_LANDMARK_V001: { anchor_px: [768, 882], shadow_radii_m: [1.15, 1.15] }  # 占地 2×2m
+  ENV_W01CAMP_SUPPLIES_LANDMARK_V001: { anchor_px: [768, 872], shadow_radii_m: [1.6, 1.15] }  # 占地 2.8×2m
+  # w01 路途三地标（第 12 组；狐火林 V002 同锚点）
+  ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001: { anchor_px: [768, 820], shadow_radii_m: [3, 2.3] }  # 占地 5.2×4m
+  ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002: { anchor_px: [768, 716], shadow_radii_m: [5.45, 4.75] }  # 占地 9.5×8.3m
+  ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001: { anchor_px: [1042, 886], shadow_radii_m: [2.45, 1.25] }  # 占地 4.3×2.2m
+  # w01 自然模块（第 15 组）
+  ENV_W01SET_PINEA_LANDMARK_V001: { anchor_px: [768, 829], shadow_radii_m: [2.75, 2.05] }  # 占地 4.8×3.6m
+  ENV_W01SET_PINEB_LANDMARK_V001: { anchor_px: [768, 832], shadow_radii_m: [2.55, 2.2] }  # 占地 4.4×3.8m
+  ENV_W01SET_PALEGRASS_LANDMARK_V001: { anchor_px: [768, 888], shadow_radii_m: [1.15, 0.85] }  # 占地 2×1.5m
+  ENV_W01SET_SCRUB_LANDMARK_V001: { anchor_px: [768, 877], shadow_radii_m: [1.4, 1.15] }  # 占地 2.4×2m
+  ENV_W01SET_ROCKA_LANDMARK_V001: { anchor_px: [768, 859], shadow_radii_m: [1.85, 1.55] }  # 占地 3.2×2.7m
+  ENV_W01SET_ROCKB_LANDMARK_V001: { anchor_px: [768, 865], shadow_radii_m: [1.6, 1.5] }  # 占地 2.8×2.6m
+  # 区域出口（第 11 组）与山海城城门（第 6 组）
+  ENV_GATEQHCITY_DEFAULT_LANDMARK_V001: { anchor_px: [768, 815], shadow_radii_m: [4.15, 1.4] }  # 占地 7.2×2.4m
+  ENV_GATEQHBS_DEFAULT_LANDMARK_V001: { anchor_px: [768, 827], shadow_radii_m: [1.05, 3.9] }  # 占地 1.8×6.8m
+  ENV_GATEBSQH_DEFAULT_LANDMARK_V001: { anchor_px: [768, 817], shadow_radii_m: [1.25, 4.15] }  # 占地 2.2×7.2m
+  ENV_GATEBSCITY_DEFAULT_LANDMARK_V001: { anchor_px: [768, 810], shadow_radii_m: [4.25, 1.5] }  # 占地 7.4×2.6m
+  ENV_GATESHQH_DEFAULT_LANDMARK_V001: { anchor_px: [768, 762], shadow_radii_m: [5.75, 2.3] }  # 占地 10×4m
+  ENV_GATESHBS_DEFAULT_LANDMARK_V001: { anchor_px: [768, 762], shadow_radii_m: [2.3, 5.75] }  # 占地 4×10m
+  ENV_GATESHCY_DEFAULT_LANDMARK_V001: { anchor_px: [768, 762], shadow_radii_m: [5.75, 2.3] }  # 占地 10×4m
+  ENV_GATESHKUNLUN_DEFAULT_LANDMARK_V001: { anchor_px: [768, 726], shadow_radii_m: [6.9, 2.9] }  # 占地 12×5m
+  # 山海城服务定位七件（第 10 组）
+  ENV_TOWN01_REVIVALSEAL_LANDMARK_V001: { anchor_px: [768, 810], shadow_radii_m: [2.9, 2.9] }  # 占地 5×5m
+  ENV_TOWN01_MARKETENTRY_LANDMARK_V001: { anchor_px: [864, 846], shadow_radii_m: [4.05, 2.3] }  # 占地 7×4m
+  ENV_TOWN01_WAREHOUSE_LANDMARK_V001: { anchor_px: [912, 834], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  ENV_TOWN01_FORGE_LANDMARK_V001: { anchor_px: [936, 702], shadow_radii_m: [4.05, 2.9] }  # 占地 7×5m
+  ENV_TOWN01_TRANSPORT_LANDMARK_V001: { anchor_px: [900, 738], shadow_radii_m: [3.15, 2.9] }  # 占地 5.5×5m
+  ENV_TOWN01_GUILDREGISTER_LANDMARK_V001: { anchor_px: [888, 768], shadow_radii_m: [2.9, 2] }  # 占地 5×3.5m
+  ENV_TOWN01_TIANQUEENTRY_LANDMARK_V001: { anchor_px: [576, 858], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  # 山海城街面构件（第 5 组）
+  ENV_TOWN01_HOUSELOW_LANDMARK_V001: { anchor_px: [768, 804], shadow_radii_m: [3.45, 2.6] }  # 占地 6×4.5m
+  ENV_TOWN01_HOUSEDEEP_LANDMARK_V001: { anchor_px: [768, 750], shadow_radii_m: [4.6, 4.05] }  # 占地 8×7m
+  ENV_TOWN01_STALLPLAIN_LANDMARK_V001: { anchor_px: [768, 868], shadow_radii_m: [1.6, 1.35] }  # 占地 2.8×2.35m
+  ENV_TOWN01_STALLCLOTH_LANDMARK_V001: { anchor_px: [768, 854], shadow_radii_m: [2, 1.6] }  # 占地 3.5×2.8m
+  ENV_TOWN01_ALLEYPORTAL_LANDMARK_V001: { anchor_px: [768, 866], shadow_radii_m: [2, 1.05] }  # 占地 3.5×1.8m
+  ENV_TOWN01_STREETLANTERN_LANDMARK_V001: { anchor_px: [768, 913], shadow_radii_m: [0.4, 0.4] }  # 占地 0.7×0.7m
+  # 山海城广场周边地标（第 7 组）
+  ENV_TOWN01_HISTORYSTELE_LANDMARK_V001: { anchor_px: [768, 805], shadow_radii_m: [3.2, 2.75] }  # 占地 5.6×4.8m
+  ENV_TOWN01_ACADEMY_LANDMARK_V001: { anchor_px: [768, 714], shadow_radii_m: [5.75, 4.6] }  # 占地 10×8m
+  ENV_TOWN01_COUNCIL_LANDMARK_V001: { anchor_px: [768, 654], shadow_radii_m: [6.9, 6.35] }  # 占地 12×11m
+  ENV_TOWN01_OBSERVATORY_LANDMARK_V001: { anchor_px: [768, 726], shadow_radii_m: [5.2, 4.6] }  # 占地 9×8m
+  # 山海城自然模块（第 17 组）
+  ENV_TOWN01SET_COURTYARDPINE_LANDMARK_V001: { anchor_px: [768, 844], shadow_radii_m: [2.25, 1.9] }  # 占地 3.9×3.3m
+  ENV_TOWN01SET_SHADETREE_LANDMARK_V001: { anchor_px: [768, 809], shadow_radii_m: [3.15, 2.65] }  # 占地 5.5×4.6m
+  ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001: { anchor_px: [768, 872], shadow_radii_m: [1.65, 1.1] }  # 占地 2.9×1.9m
+  # 山海城城墙（第 6 组）
+  ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001: { anchor_px: [768, 868], shadow_radii_m: [2.3, 0.7] }  # 占地 4×1.2m
+  ENV_TOWN01WALL_CORNER_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
+  ENV_TOWN01WALL_END_LANDMARK_V001: { anchor_px: [768, 892], shadow_radii_m: [1.15, 0.7] }  # 占地 2×1.2m
+  # w02 断堤与芦荡（第 9 组；土堤端段 V002 同规格）
+  ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001: { anchor_px: [768, 863], shadow_radii_m: [2.3, 0.9] }  # 占地 4×1.6m
+  ENV_W02BANK_EARTHEND_LANDMARK_V002: { anchor_px: [768, 878], shadow_radii_m: [1.55, 0.9] }  # 占地 2.7×1.6m
+  ENV_W02BANK_MARSHREEDSTRAIGHT_LANDMARK_V001: { anchor_px: [768, 860], shadow_radii_m: [2.35, 1] }  # 占地 4.1×1.7m
+  ENV_W02BANK_MARSHREEDEND_LANDMARK_V001: { anchor_px: [768, 878], shadow_radii_m: [1.5, 1] }  # 占地 2.6×1.7m
+  # w02 泽畔寨（第 8 组）
+  ENV_W02CAMP_STILTSHED_LANDMARK_V001: { anchor_px: [768, 798], shadow_radii_m: [3.75, 2.6] }  # 占地 6.5×4.5m
+  ENV_W02CAMP_STALL_LANDMARK_V001: { anchor_px: [768, 846], shadow_radii_m: [2.3, 1.75] }  # 占地 4×3m
+  ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001: { anchor_px: [768, 856], shadow_radii_m: [2.3, 1.25] }  # 占地 4×2.2m
+  ENV_W02CAMP_PIEREND_LANDMARK_V001: { anchor_px: [768, 875], shadow_radii_m: [1.4, 1.25] }  # 占地 2.4×2.2m
+  ENV_W02CAMP_ROPEFENCE_LANDMARK_V001: { anchor_px: [768, 883], shadow_radii_m: [2.05, 0.2] }  # 占地 3.6×0.35m
+  ENV_W02CAMP_BRAZIER_LANDMARK_V001: { anchor_px: [768, 896], shadow_radii_m: [0.8, 0.8] }  # 占地 1.4×1.4m
+  # w02 路途四地标（第 13 组）与双状态水闸（第 14 组）
+  ENV_W02SUNKENBOAT_DEFAULT_LANDMARK_V001: { anchor_px: [768, 798], shadow_radii_m: [4.3, 2] }  # 占地 7.5×3.5m
+  ENV_W02SERPENTSTELE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 850], shadow_radii_m: [2, 1.85] }  # 占地 3.5×3.2m
+  ENV_W02LOTUSPOND_DEFAULT_LANDMARK_V001: { anchor_px: [768, 767], shadow_radii_m: [4.35, 3.45] }  # 占地 7.6×6m
+  ENV_W02CROCBONEBANK_DEFAULT_LANDMARK_V001: { anchor_px: [768, 794], shadow_radii_m: [3.9, 2.6] }  # 占地 6.8×4.5m
+  ENV_W02SLUICE_OPEN_LANDMARK_V001: { anchor_px: [768, 810], shadow_radii_m: [4.05, 1.75] }  # 占地 7×3m
+  ENV_W02SLUICE_CLOSED_LANDMARK_V001: { anchor_px: [768, 810], shadow_radii_m: [4.05, 1.75] }  # 占地 7×3m
+  # w02 自然模块（第 16 组）
+  ENV_W02SET_REEDA_LANDMARK_V001: { anchor_px: [768, 876], shadow_radii_m: [1.6, 1] }  # 占地 2.8×1.7m
+  ENV_W02SET_REEDB_LANDMARK_V001: { anchor_px: [768, 893], shadow_radii_m: [1, 0.8] }  # 占地 1.7×1.4m
+  ENV_W02SET_DEADLOTUSA_LANDMARK_V001: { anchor_px: [768, 868], shadow_radii_m: [1.65, 1.3] }  # 占地 2.9×2.3m
+  ENV_W02SET_DEADLOTUSB_LANDMARK_V001: { anchor_px: [768, 870], shadow_radii_m: [1.45, 1.45] }  # 占地 2.5×2.5m
+  ENV_W02SET_WILLOW_LANDMARK_V001: { anchor_px: [768, 821], shadow_radii_m: [2.95, 2.3] }  # 占地 5.1×4m
+  ENV_W02SET_MUDROCK_LANDMARK_V001: { anchor_px: [768, 871], shadow_radii_m: [1.6, 1.2] }  # 占地 2.8×2.1m
+  # 渡劫台（P3-E10 青丘、泽心；P7-E09 碎裂祭坛）
+  ENV_DJQH_DEFAULT_LANDMARK_V001: { anchor_px: [768, 714], shadow_radii_m: [8.05, 6.9] }  # 占地 14×12m
+  ENV_DJBS_DEFAULT_LANDMARK_V001: { anchor_px: [768, 714], shadow_radii_m: [8.05, 6.9] }  # 占地 14×12m
+  ENV_DJSJ_DEFAULT_LANDMARK_V001: { anchor_px: [768, 618], shadow_radii_m: [8.05, 6.9] }  # 占地 14×12m
+  # w03 赤炎山（P3-E08）
+  ENV_W03KUIBONEPLATFORM_DEFAULT_LANDMARK_V001: { anchor_px: [768, 770], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  ENV_W03CRYSTALVEIN_DEFAULT_LANDMARK_V001: { anchor_px: [768, 773], shadow_radii_m: [5.75, 3.45] }  # 占地 10×6m
+  ENV_W03FIRECROWNEST_DEFAULT_LANDMARK_V001: { anchor_px: [768, 791], shadow_radii_m: [3.45, 3.45] }  # 占地 6×6m
+  ENV_W03LAVABRIDGE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 791], shadow_radii_m: [6.9, 2.9] }  # 占地 12×5m
+  ENV_W03OLDFOUNDRY_DEFAULT_LANDMARK_V001: { anchor_px: [768, 734], shadow_radii_m: [5.75, 4.6] }  # 占地 10×8m
+  ENV_W03DJCY_DEFAULT_LANDMARK_V001: { anchor_px: [768, 714], shadow_radii_m: [8.05, 6.9] }  # 占地 14×12m
+  ENV_W03CHIYANCAMP_DEFAULT_LANDMARK_V001: { anchor_px: [768, 681], shadow_radii_m: [8.05, 6.9] }  # 占地 14×12m
+  # w04、w05（P7-E09，表在 art/_wip/P7-E09/BATCH.md）
+  ENV_W04MOLTENHEARTGATE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 738], shadow_radii_m: [5.75, 3.45] }  # 占地 10×6m
+  ENV_W04TIGERWALL_DEFAULT_LANDMARK_V001: { anchor_px: [768, 786], shadow_radii_m: [4.6, 2.3] }  # 占地 8×4m
+  ENV_W04THUNDERWINGPILLAR_DEFAULT_LANDMARK_V001: { anchor_px: [768, 834], shadow_radii_m: [2.3, 2.3] }  # 占地 4×4m
+  ENV_W04EARTHFIREWELL_DEFAULT_LANDMARK_V001: { anchor_px: [768, 786], shadow_radii_m: [3.45, 3.45] }  # 占地 6×6m
+  ENV_W05CELESTIALGATE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 738], shadow_radii_m: [5.75, 3.45] }  # 占地 10×6m
+  ENV_W05SWORDGRAVE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 762], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  ENV_W05COLDJADETERRACE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 762], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  ENV_W05YINGLONGWALL_DEFAULT_LANDMARK_V001: { anchor_px: [768, 786], shadow_radii_m: [4.6, 2.3] }  # 占地 8×4m
+  ENV_W05RUINWARDCORE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 834], shadow_radii_m: [2.3, 2.3] }  # 占地 4×4m
+  # 洞天入口（P4-E01；C05–C08 见 P7-E10）
+  ENV_C01_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  ENV_C02_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [5.2, 4.05] }  # 占地 9×7m
+  ENV_C03_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [4.6, 3.45] }  # 占地 8×6m
+  ENV_C04_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [5.2, 4.05] }  # 占地 9×7m
+  ENV_C05_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 738], shadow_radii_m: [5.2, 4.05] }  # 占地 9×7m；推断：BATCH 没写占地；图宽 768px＝(东+北)×48，按同宽的 C02、C04 取 9×7
+  ENV_C06_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 738], shadow_radii_m: [5.2, 4.05] }  # 占地 9×7m；推断：BATCH 没写占地；图宽 768px＝(东+北)×48，按同宽的 C02、C04 取 9×7
+  ENV_C07_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 738], shadow_radii_m: [5.2, 4.05] }  # 占地 9×7m；推断：BATCH 没写占地；图宽 768px＝(东+北)×48，按同宽的 C02、C04 取 9×7
+  ENV_C08_ENTRANCE_LANDMARK_V001: { anchor_px: [768, 738], shadow_radii_m: [5.2, 4.05] }  # 占地 9×7m；推断：BATCH 没写占地；图宽 768px＝(东+北)×48，按同宽的 C02、C04 取 9×7
+  # 洞天机制装置（P4-E03）
+  ENV_CAVEENTRY_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [3.45, 3.45] }  # 占地 6×6m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_EXTRACTION_OPEN_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [2.3, 2.3] }  # 占地 4×4m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_EXTRACTION_CLOSED_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [2.3, 2.3] }  # 占地 4×4m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_CAVEPILLAR_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [3.45, 3.45] }  # 占地 6×6m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C01TRUEMOON_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C01WRONGFORK_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [2.9, 2.9] }  # 占地 5×5m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C02HIGHGROUND_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [4.05, 4.05] }  # 占地 7×7m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C02WATERGAUGE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [1.15, 1.15] }  # 占地 2×2m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C03POISONGATEOPEN_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [3.45, 3.45] }  # 占地 6×6m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C03POISONGATECLOSED_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [3.45, 3.45] }  # 占地 6×6m；推断：BATCH 只给投影宽度与脚底基线 y=930；x 取画布中线 768，占地按投影宽＝(东+北)×48 取正方
+  ENV_C04LAVABRIDGEON_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [6.9, 2.3] }  # 占地 12×4m；推断：BATCH 给可见段 12m、投影宽 768px、基线 y=930；北向取 16−12＝4m，x 取 768
+  ENV_C04LAVABRIDGEOFF_DEFAULT_LANDMARK_V001: { anchor_px: [768, 930], shadow_radii_m: [6.9, 2.3] }  # 占地 12×4m；推断：BATCH 给可见段 12m、投影宽 768px、基线 y=930；北向取 16−12＝4m，x 取 768

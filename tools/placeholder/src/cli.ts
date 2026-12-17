@@ -2,9 +2,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { CATALOG_FILE, buildCatalog, catalogCsv, statusCounts } from "./catalog.ts";
+import { loadLandmarkFits } from "./landmark-fit.ts";
 import { DEFAULT_OUT, MANIFEST_FILE, type Manifest, buildAssets, placeholderReport, strictFromEnv } from "./manifest.ts";
 import { publishPlan } from "./publish.ts";
-import { collectRegistry, loadExtras } from "./registry.ts";
+import { collectMapResourceIds, collectRegistry, loadExtras } from "./registry.ts";
 import { loadPipeline, resolveCwebp } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
@@ -27,6 +28,7 @@ async function main(): Promise<void> {
       licenses: { type: "string", default: join(repoRoot, "ASSET_LICENSES.csv") },
       extras: { type: "string", default: join(repoRoot, "data", "assets", "registry.yaml") },
       pipeline: { type: "string", default: join(repoRoot, "data", "assets", "pipeline.yaml") },
+      fits: { type: "string", default: join(repoRoot, "data", "assets", "landmark_fits.yaml") },
       locales: { type: "string", default: join(repoRoot, "web", "src", "i18n", "locales") },
     },
   });
@@ -39,7 +41,9 @@ async function main(): Promise<void> {
     const strict = strictFromEnv(process.env);
     const pipeline = loadPipeline(values.pipeline);
     resolveCwebp(); // fail before writing anything when cwebp is missing
-    const result = await buildAssets({ ids, outDir: out, artDir: values.art, licensesFile: values.licenses, flareDir, strict, aliases: extras.aliases, pipeline });
+    const landmarkFits = loadLandmarkFits(values.fits);
+    const mapIds = collectMapResourceIds(values.maps);
+    const result = await buildAssets({ ids, outDir: out, artDir: values.art, licensesFile: values.licenses, flareDir, strict, aliases: extras.aliases, pipeline, landmarkFits, mapIds });
     for (const w of result.warnings) process.stdout.write(`警告  ${w}\n`);
     for (const e of result.errors) process.stdout.write(`错误  ${e}\n`);
     if (!strict && result.warnings.length > 0) process.stdout.write("（开发模式：未登记许可的图已跳过；ASSETS_STRICT=1 时这些是错误）\n");

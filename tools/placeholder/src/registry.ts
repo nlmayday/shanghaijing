@@ -107,3 +107,14 @@ function collectIds(node: unknown, into: Set<string>): void {
     for (const v of Object.values(node)) collectIds(v, into);
   }
 }
+
+/**
+ * Resource IDs the map sources refer to: marker art_id, and any other field
+ * holding one (the props list's art_id / corner_art_id when a map has it).
+ */
+export function collectMapResourceIds(mapsDir: string): Set<string> {
+  const found = new Set<string>();
+  if (!existsSync(mapsDir)) return found;
+  for (const file of yamlFiles(mapsDir)) collectIds(parseYaml(readFileSync(file, "utf8")), found);
+  return found;
+}

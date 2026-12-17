@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type ArtSource, loadFrameTable, scanArt } from "./art.ts";
 import { flareEntries, frameSize as spriteSize } from "./flare.ts";
+import { type FitSource, type LandmarkFit, resolveLandmarkFits } from "./landmark-fit.ts";
 import { type LicenseRow, parseLicenses } from "./licenses.ts";
 import { packResource } from "./pack.ts";
 import { renderPlaceholder } from "./placeholder.ts";
@@ -35,6 +36,8 @@ export interface ManifestEntry {
   readonly license: string;
   /** Atlases only (type "atlas" from art/sprites): the frame table, relative to the pack root. */
   readonly frames?: string;
+  /** LANDMARK images with final art: how the client places them (data/assets/landmark_fits.yaml, docs/architecture/assets.md §9). */
+  readonly fit?: LandmarkFit;
 }
 
 export interface Manifest {
@@ -105,6 +108,10 @@ export interface BuildOptions {
   readonly cwebp?: string;
   /** Skin sources; default <artDir>/_skins. */
   readonly skinsDir?: string | null;
+  /** Landmark fits (data/assets/landmark_fits.yaml); written into the entries of landmark images with final art. */
+  readonly landmarkFits?: ReadonlyMap<string, FitSource>;
+  /** Resource IDs the maps refer to: a landmark image placed by a map without a fit fails the build. */
+  readonly mapIds?: ReadonlySet<string>;
 }
 
 export interface BuildResult {
@@ -158,6 +165,9 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
   const art = collectArt(options.artDir, licenses, options.strict ?? false, errors, warnings);
+  const fits = resolveLandmarkFits({ fits: options.landmarkFits ?? new Map(), art: art.sources, mapIds: options.mapIds ?? new Set() });
+  errors.push(...fits.errors);
+  warnings.push(...fits.warnings);
   const ids = [...new Set([...options.ids, ...art.sources.keys()])].sort();
   const entries: ManifestEntry[] = [];
   const aliasById = new Map((options.aliases ?? []).map((a) => [a.id, a]));
@@ -183,7 +193,8 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
         pipeline: options.pipeline,
         cwebp: options.cwebp,
       });
-      entries.push({ id, ...packed, placeholder: !source, license: source ? id : PLACEHOLDER_LICENSE });
+      const fit = source ? fits.byId.get(id) : undefined;
+      entries.push({ id, ...packed, placeholder: !source, license: source ? id : PLACEHOLDER_LICENSE, ...(fit ? { fit } : {}) });
     } catch (error) {
       if (!art.tables.has(id)) throw error;
       errors.push(`图集 ${id}：${error instanceof Error ? error.message : String(error)}`);

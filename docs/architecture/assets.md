@@ -88,7 +88,7 @@ art/
 
 ```text
 packs/
-  manifest.json                    清单：ID → 文件、尺寸、许可、占位标记；带 build 内容哈希
+  manifest.json                    清单：ID → 文件、尺寸、许可、占位标记；地标图另带摆放规格 fit（第 9 节）；带 build 内容哈希
   <类别>/<资源ID>.<哈希8>.webp      文件名带内容哈希
   <类别>/<资源ID>.<哈希8>.json
   licenses.json
@@ -166,3 +166,65 @@ packs/
 3. 整体换皮：把新图按同样的 `<类别>/<资源ID>.png` 放进 `art/_skins/<皮肤名>/`，许可行写 `<资源ID>@<皮肤名>`（第 6 节）。单件替换：定稿图放回原位，许可行改成原创。
 4. 重跑 `make assets`，总表随之更新；确认“状态”变成“正式原创”、“皮肤”列出了新皮肤。
 5. 状态为 `Flare 临时`、`生成占位`、`缺图` 的行就是还要出图的清单。
+
+## 9. 地标图的摆放规格（fit）
+
+地标图（资产类型 LANDMARK）要知道脚底锚点在源图哪个像素、源图一米多宽、接地阴影多大，客户端才能把它摆到世界坐标上。这些数随图走，写进资源清单，客户端不再按 ID 手写（2026-12-17 总指挥裁定；原先写在 `web/src/world/render-config.json` 的 `landmarkArt.byResource`，只有 4 项，其余地标画不出来）。
+
+**清单字段。** `manifest.json` 里有定稿图的地标条目多一个可选字段 `fit`，没有它的条目和旧清单照旧：
+
+```json
+{
+  "id": "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001",
+  "type": "landmark",
+  "file": "landmarks/ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001.3c8a243f.webp",
+  "width": 1536, "height": 1024, "placeholder": false,
+  "license": "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001",
+  "fit": { "srcSizePx": [1536, 1024], "anchorPx": [768, 880], "srcPxPerM": 96, "shadowRadiiM": [4.6, 3.5] }
+}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `srcSizePx` | 源图尺寸（像素），打包时从 PNG 读。资源包里的图可能被缩小（`width`/`height`），客户端按它折算 |
+| `anchorPx` | 源图里脚底锚点的像素 |
+| `srcPxPerM` | 源图地面每米的像素宽；2:1 等距、一米菱形宽 96 |
+| `shadowRadiiM` | 接地阴影椭圆的两个半轴（米） |
+| `shadowAlpha` | 可选，这张图的阴影透明度；没有时用客户端的全局值 |
+
+客户端先读清单条目的 `fit`，没有再退回 `render-config.json`。占位图（`placeholder: true`）不带 `fit`。皮肤条目不带 `fit`：皮肤图要与基础图同尺寸、同锚点，沿用基础条目的。
+
+**数字从哪来。** `data/assets/landmark_fits.yaml`（进 git），按资源 ID 一行：
+
+```yaml
+fits:
+  ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001: { anchor_px: [768, 880], shadow_radii_m: [4.6, 3.5] }  # 占地 8×6m
+```
+
+- `anchor_px` 抄美术批次说明 `art/map_landmarks/BATCH.md` 的“脚底像素 / 像素锚点”列。
+- `shadow_radii_m` 默认取 1.15 × 占地（BATCH 的“占地（东×北）”）的一半，东、北各一项，按 0.05 四舍五入；这是原来 4 项手调值与占地的比例。看着不对可以逐项改。
+- `src_px_per_m` 不是 96 时才写；`shadow_alpha` 需要时才写。
+- 源图尺寸不写。
+- BATCH 没写全、按规则推出来的，行尾注释写“推断”和推法。
+
+选数据文件而不是 `art/` 里每张图一份说明文件：`art/` 不进 git，CI 和新检出没有它；这些数决定画面，要能审、能回滚、能在测试里核对。
+
+**打包时检查（`make assets`，`tools/placeholder/src/landmark-fit.ts`）：**
+
+| 情况 | 结果 |
+|---|---|
+| 锚点不在图内、`src_px_per_m` 不大于 0、阴影半轴不大于 0、`shadow_alpha` 不在 0–1 | 错误，写出 ID |
+| 地图（`data/maps`，标记的 `art_id` 和摆件表 `props` 的 `art_id`、`corner_art_id`）摆了一张有定稿图的地标、却没有规格 | 错误，写出 ID：客户端画不出来 |
+| 有定稿图、还没有地图摆它、也没有规格 | 警告 |
+| 有规格、没有图（或图因缺许可被跳过） | 警告，规格先不写进清单 |
+| 地图摆了、还没有定稿图 | 不报：用占位图，不带 `fit` |
+| 数据文件格式不对（不是 LANDMARK 的 ID、缺字段、不认识的字段、不是两个数） | 直接失败 |
+
+另有单元测试核对：原 `render-config.json` 的 4 项规格在数据文件里原样保留；`data/maps` 摆的每张地标图都有规格。
+
+**新加一张地标：**
+
+1. 定稿图放 `art/map_landmarks/<资源ID>.png`，`ASSET_LICENSES.csv` 加许可行（第 3 节）。
+2. 在 `data/assets/landmark_fits.yaml` 加一行：锚点抄 BATCH，阴影按上面的规则算，行尾注明占地。
+3. 地图里用 `art_id` 摆它（地图归属的线去做）。
+4. `make assets`，确认没有报这个 ID；清单里它的条目有 `fit`。
