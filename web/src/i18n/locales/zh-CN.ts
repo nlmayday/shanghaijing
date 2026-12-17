@@ -448,6 +448,8 @@ export const zhCN = {
   "loc.realm.node_19.name": "化神后期",
   "loc.realm.node_20.name": "化神圆满",
   "loc.world.map.w01": "青丘外围",
+  "loc.world.map.w02": "黑水泽",
+  "loc.world.map.town01": "山海城",
   "loc.world.respawn.respawn_qh": "青丘驿",
   "loc.ui.role.title": "选择角色",
   "loc.ui.role.enter": "进入游戏",
