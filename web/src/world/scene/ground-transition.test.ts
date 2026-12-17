@@ -93,3 +93,34 @@ describe("按材质的贴图米数（town01 2026-12-17：主街、广场砖缝�
     expect(tileMetersOf("stone", atlasFor("w01"))).toBe(ATLAS.tileMeters);
   });
 });
+
+// 黑水泽 w02 沼泽图集（总指挥 2026-12-17 定方案，后端改地表枚举）：ENV_W02_MARSH_ATLAS_V001 5×4 格，“A>B”是 A 在上半。
+describe("w02 沼泽图集", () => {
+  const marsh = atlasFor("w02");
+  it("按地图选沼泽图集；六种材质各有一格", () => {
+    expect(marsh.id).toBe("ENV_W02_MARSH_ATLAS_V001");
+    expect(tileOf("dry", marsh)).toEqual([0, 0]);
+    expect(tileOf("mud", marsh)).toEqual([1, 0]);
+    expect(tileOf("bank", marsh)).toEqual([2, 0]);
+    expect(tileOf("shallow_water", marsh)).toEqual([3, 0]);
+    expect(tileOf("bog", marsh)).toEqual([4, 0]);
+    expect(tileOf("deep", marsh)).toEqual([0, 1]);
+  });
+
+  it("图集里有的过渡按原格", () => {
+    expect(transitionFor("dry", "mud", marsh)?.tile).toEqual([3, 1]);
+    expect(transitionFor("dry", "bank", marsh)?.tile).toEqual([4, 1]);
+    expect(transitionFor("mud", "bank", marsh)?.tile).toEqual([0, 2]);
+    expect(transitionFor("mud", "shallow_water", marsh)?.tile).toEqual([1, 2]);
+    expect(transitionFor("bank", "shallow_water", marsh)?.tile).toEqual([2, 2]);
+    expect(transitionFor("shallow_water", "bog", marsh)?.tile).toEqual([3, 2]);
+    expect(transitionFor("shallow_water", "deep", marsh)?.tile).toEqual([4, 2]);
+  });
+
+  it("缺格的材质对都借到相近的过渡，不出硬边", () => {
+    const all = ["dry", "mud", "bank", "shallow_water", "bog", "deep"];
+    for (const a of all) for (const b of all) if (a !== b) expect(transitionFor(a, b, marsh), `${a}|${b}`).not.toBeNull();
+    // dry>shallow_water 借 bank>shallow_water（干地直接下水，岸边那一格最接近）。
+    expect(transitionFor("dry", "shallow_water", marsh)?.tile).toEqual([2, 2]);
+  });
+});

@@ -345,6 +345,12 @@
   --world-mat-street: #56606a;
   --world-mat-plaza: #9a988c;
   --world-mat-courtyard: #7e776a;
+  /* 黑水泽沼泽地表（小地图）：干地灰褐、泥面暗褐、水岸墨褐、淤泽深橄榄、深水墨青；浅水沿用 shallow-water。 */
+  --world-mat-dry: #6e6450;
+  --world-mat-mud: #54493a;
+  --world-mat-bank: #3e352b;
+  --world-mat-bog: #303526;
+  --world-mat-deep: #17262d;
   --world-grid: #33433a;
   --world-blocker: #5a4e44;
   /* 阻挡石台（P2 画面验收）：顶面石材贴图的染色、朝镜头侧面的受光与背光色、脚下接触阴影。 */

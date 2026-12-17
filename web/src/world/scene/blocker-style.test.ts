@@ -40,3 +40,11 @@ describe("哪些阻挡画成台（town01 第二版 2026-12-17）", () => {
     expect(blockerDrawn("blk_sh_1", town)).toBe(true);
   });
 });
+
+describe("w02 阻挡画法（总指挥 2026-12-17）", () => {
+  it("深水 blk_bs_2、blk_bs_4 与芦荡 blk_bs_1 不画台不画崖（深水靠 deep 地表、芦荡靠芦苇摆件）", () => {
+    const marsh = atlasFor("w02");
+    for (const id of ["blk_bs_1", "blk_bs_2", "blk_bs_4"]) expect(blockerDrawn(id, marsh), id).toBe(false);
+    expect(blockerStyleOf(marsh).cliffs).toBe(false);
+  });
+});

@@ -546,6 +546,52 @@
   stroke: var(--world-mat-dirt);
 }
 
+/* 黑水泽沼泽地表（w02）：浅水沿用 shallow_water。 */
+.hud-map__ground[data-material="dry"],
+.hud-map__area[data-material="dry"] {
+  fill: var(--world-mat-dry);
+}
+
+.hud-map__path[data-material="dry"] {
+  stroke: var(--world-mat-dry);
+}
+
+.hud-map__ground[data-material="mud"],
+.hud-map__area[data-material="mud"] {
+  fill: var(--world-mat-mud);
+}
+
+.hud-map__path[data-material="mud"] {
+  stroke: var(--world-mat-mud);
+}
+
+.hud-map__ground[data-material="bank"],
+.hud-map__area[data-material="bank"] {
+  fill: var(--world-mat-bank);
+}
+
+.hud-map__path[data-material="bank"] {
+  stroke: var(--world-mat-bank);
+}
+
+.hud-map__ground[data-material="bog"],
+.hud-map__area[data-material="bog"] {
+  fill: var(--world-mat-bog);
+}
+
+.hud-map__path[data-material="bog"] {
+  stroke: var(--world-mat-bog);
+}
+
+.hud-map__ground[data-material="deep"],
+.hud-map__area[data-material="deep"] {
+  fill: var(--world-mat-deep);
+}
+
+.hud-map__path[data-material="deep"] {
+  stroke: var(--world-mat-deep);
+}
+
 /* 阻挡：岩色实心，与地表区分。 */
 .hud-map__blocker {
   fill: var(--world-blocker);
