@@ -75,6 +75,8 @@ describe("按地图选图集（town01 2026-12-17：山海城用自己的铺地�
     expect(transitionFor("street", "plaza", town)?.tile).toEqual([0, 1]);
     expect(transitionFor("courtyard", "plaza", town)).toEqual({ key: transitionKey("plaza", "courtyard"), tile: [3, 1], flip: true });
     expect(transitionFor("grass", "stone", town)).toBeNull();
+    // street>courtyard 美术缺格，暂借 plaza>courtyard（P2-D17 他方请求②）
+    expect(transitionFor("street", "courtyard", town)?.tile).toEqual([3, 1]);
   });
 });
 
