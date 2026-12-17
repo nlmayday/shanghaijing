@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BakedGround } from "../predict/bake-types";
 import { worldToScreen } from "../projection";
 import { createAtlasGroundSource } from "./atlas-ground";
+import { atlasFor } from "./atlas-layout";
 import { transitionKey } from "./ground-transition";
 
 const ground: BakedGround = {
@@ -50,6 +51,15 @@ describe("地表图集地面来源（P1-C20）", () => {
     expect(road.children.filter((c) => c instanceof MeshSimple).length).toBeGreaterThanOrEqual(1);
     const far = withEdges.drawChunk({ cx: 5, cy: 5, x0: 110, y0: 110, x1: 132, y1: 132 });
     expect(far.children.filter((c) => c instanceof MeshSimple)).toHaveLength(0);
+  });
+
+  it("按地图图集选过渡（town01）：路肩上的石街用 stone>dirt 条带，默认图集的 dirt>stone 条带不用", () => {
+    const town: BakedGround = { defaultMaterial: "dirt", areas: [{ material: "stone", pointsMm: [[10000, 10000], [20000, 10000], [20000, 20000], [10000, 20000]] }], paths: [] };
+    const tex = { dirt: Texture.WHITE, stone: Texture.WHITE };
+    const chunk = { cx: 0, cy: 0, x0: 0, y0: 0, x1: 22, y1: 22 };
+    const meshes = (t: Record<string, Texture>) => createAtlasGroundSource(t, town, 1, atlasFor("town01")).drawChunk(chunk).children.filter((c) => c instanceof MeshSimple);
+    expect(meshes({ ...tex, [transitionKey("stone", "dirt")]: Texture.WHITE }).length).toBeGreaterThanOrEqual(1);
+    expect(meshes({ ...tex, [transitionKey("dirt", "stone")]: Texture.WHITE })).toHaveLength(0);
   });
 
   it("没有过渡贴图时退回硬边，不画条带", () => {

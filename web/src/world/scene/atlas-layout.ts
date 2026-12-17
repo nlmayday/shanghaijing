@@ -8,11 +8,27 @@ export const ATLAS = config.ground.atlas;
 export type Tile = readonly [col: number, row: number];
 export type Pt = readonly [x: number, y: number];
 
-const TILES = ATLAS.materials as unknown as Readonly<Record<string, Tile>>;
+/** 一张地表图集：资源 ID、材质到格、过渡对到格。格子大小、米数与过渡裁切全图集共用（ATLAS）。 */
+export interface AtlasSpec {
+  readonly id: string;
+  readonly materials: Readonly<Record<string, Tile>>;
+  readonly transitions: Readonly<Record<string, Tile>>;
+  /** 材质边缘抖动振幅（米）；不给用 ATLAS.jitterAmpM。城里街道是直线，给 0。 */
+  readonly jitterAmpM?: number;
+  /** 阻挡画法（blocker-style.ts）；不给按野外岩台。 */
+  readonly blocker?: { readonly top: readonly string[]; readonly heightM: number; readonly cliffs: boolean; readonly plateau: boolean };
+}
 
-/** 材质名到图集格；不认识的按草地。 */
-export function tileOf(material: string): Tile {
-  return TILES[material] ?? (TILES["grass"] as Tile);
+const BY_MAP = config.ground.atlasByMap as unknown as Readonly<Record<string, AtlasSpec>>;
+
+/** 地图用哪张图集（render-config ground.atlasByMap）；没配的用默认图集 ATLAS。 */
+export function atlasFor(mapId: string): AtlasSpec {
+  return BY_MAP[mapId] ?? (ATLAS as unknown as AtlasSpec);
+}
+
+/** 材质名到图集格；不认识的按草地，图集没有草地时按第一格。 */
+export function tileOf(material: string, spec: AtlasSpec = ATLAS as unknown as AtlasSpec): Tile {
+  return spec.materials[material] ?? spec.materials["grass"] ?? [0, 0];
 }
 
 /** 每格像素：图集实际宽度 ÷ 列数。素材管线若缩放了图集（部署 d0b62023 时 2560 宽被缩成 1024），仍能取对格。 */

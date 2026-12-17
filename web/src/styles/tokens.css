@@ -398,6 +398,9 @@
   --world-npc-leather: #a5764a;
   --world-npc-darkgrey: #5c5f63;
   --world-npc-gold: #c9a560;
+  --world-npc-jade: #4f7a5e;
+  --world-npc-navy: #44598a;
+  --world-npc-silver: #c9ccd0;
   /* 剑修剑气、剑光的颜色 */
   --world-fx-sword: #bfeaff;
   /* 大屏遮罩（上限框外渐暗，render-config.json 的 veil）：方案 C 青墨，与 --c-hud-panel-deep 同色 */

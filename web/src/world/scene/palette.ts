@@ -56,6 +56,9 @@ export const PALETTE_KEYS = [
   "npc-leather",
   "npc-darkgrey",
   "npc-gold",
+  "npc-jade",
+  "npc-navy",
+  "npc-silver",
   "fx-sword",
   "veil",
 ] as const;

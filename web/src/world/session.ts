@@ -30,7 +30,8 @@ import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
 import { shouldAttackOnSelect, type WorldControlsTarget } from "./world-controls";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { ATLAS } from "./scene/atlas-layout";
+import { atlasFor } from "./scene/atlas-layout";
+import { blockerStyleOf } from "./scene/blocker-style";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import { transitionKey } from "./scene/ground-transition";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
@@ -175,19 +176,26 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     ? attachDebugProbe(feed, { corrections: () => controller.corrections(), predicted: () => controller.selfView(now()) })
     : (): void => undefined;
   // 地表图集（P1-C20）：图按资源 ID 懒加载，到了且不是占位就换掉程序化地面；缺图或失败照用程序化地面。
+  // 图集按地图选（render-config ground.atlasByMap，山海城用自己的铺地图集）。
+  const atlas = atlasFor(bake.mapId);
   void getImageLoader()
-    .get(rid(ATLAS.id))
+    .get(rid(atlas.id))
     .then((r) => {
       if (!alive || r.status !== "ready" || r.placeholder) return;
-      const textures = sliceAtlas(r.value, (c) => Texture.from(c));
-      scene.replaceGround(createAtlasGroundSource(textures, bake.ground, renderConfig.ground.seed));
-      const rock = textures["rock"] ?? textures["stone"] ?? null;
+      const textures = sliceAtlas(r.value, (c) => Texture.from(c), atlas);
+      scene.replaceGround(createAtlasGroundSource(textures, bake.ground, renderConfig.ground.seed, atlas));
+      // 阻挡画法按图集（blocker-style.ts）：野外岩台带崖面与崖顶草地，山海城坊院是坊院铺地的矮石台。
+      const style = blockerStyleOf(atlas);
+      const top = style.top.map((k) => textures[k]).find((t) => t !== undefined) ?? null;
       const grass = textures["grass"];
       const rim = textures[transitionKey("grass", "rock")];
-      const plateau = grass !== undefined && rim !== undefined ? { grass, rim } : null;
-      void loadCliffs().then((cliffs) => {
-        if (alive) scene.setBlockerArt({ top: rock, cliffs, plateau });
-      });
+      const plateau = style.plateau && grass !== undefined && rim !== undefined ? { grass, rim } : null;
+      const art = { top, plateau, heightM: style.heightM };
+      if (!style.cliffs) scene.setBlockerArt({ ...art, cliffs: [] });
+      else
+        void loadCliffs().then((cliffs) => {
+          if (alive) scene.setBlockerArt({ ...art, cliffs });
+        });
     });
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);
   const now = (): number => performance.now();

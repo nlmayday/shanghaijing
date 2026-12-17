@@ -1,7 +1,7 @@
 // 过渡块选择（P1-E06）：材质对 → 图集里的过渡母块与是否翻转；过渡条带的裁切段与宽度。纯计算，不碰 PixiJS。
 // 母块是“A 材质在上半、B 在下半”，左右边界可平铺。条带沿边界铺，u 沿边界方向（左右平铺），v 横跨边界：
 // 外侧是 A 时 v=0 在外侧（原样），外侧是 B 时 v=1 在外侧（上下翻转）。
-import { ATLAS, type Tile } from "./atlas-layout";
+import { ATLAS, type AtlasSpec, type Tile } from "./atlas-layout";
 
 export interface Transition {
   /** 过渡贴图的键（MaterialTextures 里的名字）。 */
@@ -11,25 +11,23 @@ export interface Transition {
   readonly flip: boolean;
 }
 
-const PAIRS = ATLAS.transitions as unknown as Readonly<Record<string, Tile>>;
-const KNOWN = ATLAS.materials as unknown as Readonly<Record<string, Tile>>;
+const DEFAULT = ATLAS as unknown as AtlasSpec;
 const FALLBACK = "grass";
 
 export function transitionKey(a: string, b: string): string {
   return `${a}>${b}`;
 }
 
-/** 不认识的材质按草地（与 tileOf 一致）。 */
-const known = (m: string): string => (KNOWN[m] === undefined ? FALLBACK : m);
-
-/** 外侧材质 outer、内侧材质 inner 的交界用哪块过渡母块、要不要翻转；同材质或没有对应母块时为 null。 */
-export function transitionFor(outer: string, inner: string): Transition | null {
+/** 外侧材质 outer、内侧材质 inner 的交界用哪块过渡母块、要不要翻转；同材质或没有对应母块时为 null。
+ *  spec 是这张地图的图集（atlasFor），不认识的材质按草地（与 tileOf 一致）。 */
+export function transitionFor(outer: string, inner: string, spec: AtlasSpec = DEFAULT): Transition | null {
+  const known = (m: string): string => (spec.materials[m] === undefined ? FALLBACK : m);
   const a = known(outer);
   const b = known(inner);
   if (a === b) return null;
-  const straight = PAIRS[transitionKey(a, b)];
+  const straight = spec.transitions[transitionKey(a, b)];
   if (straight) return { key: transitionKey(a, b), tile: straight, flip: false };
-  const flipped = PAIRS[transitionKey(b, a)];
+  const flipped = spec.transitions[transitionKey(b, a)];
   return flipped ? { key: transitionKey(b, a), tile: flipped, flip: true } : null;
 }
 

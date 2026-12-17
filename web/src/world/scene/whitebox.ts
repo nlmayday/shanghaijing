@@ -41,6 +41,8 @@ export interface BlockerArt {
   readonly cliffs: readonly Texture[];
   /** 崖顶草地与“草→岩石”过渡；没有就整块岩石。 */
   readonly plateau: PlateauArt | null;
+  /** 台高（米）；不给用 blockers.heightM（山海城坊院是矮石台，blocker-style.ts）。 */
+  readonly heightM?: number;
 }
 
 export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [], plateau: null };
@@ -49,8 +51,7 @@ export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [], plateau: null
  * 一段崖面：局部坐标 u 沿边（米）、v 自台顶向下（米），矩阵把它映射到屏幕（竖直方向就是屏幕 y）。
  * 贴图高度缩放到台高，宽度一张覆盖 cliff.widthM 米，末段按剩余长度截取。
  */
-function cliffFace(seg: CliffSegment, tex: Texture, tint: number): Container {
-  const h = BLOCKER.heightM;
+function cliffFace(seg: CliffSegment, tex: Texture, tint: number, h: number): Container {
   const s0 = worldToScreen({ x: seg.a.x, y: seg.a.y, z: h });
   const s1 = worldToScreen({ x: seg.b.x, y: seg.b.y, z: h });
   const face = new Container({ label: "cliff" });
@@ -63,10 +64,10 @@ function cliffFace(seg: CliffSegment, tex: Texture, tint: number): Container {
 }
 
 /** 顶面：按“世界米 → 屏幕”的矩阵画在台高处；有岩石贴图就平铺并染色、用多边形做遮罩，没有就平涂。 */
-function blockerTop(ring: Ring, palette: Palette, stone: Texture | null, plateau: PlateauArt | null): Container {
+function blockerTop(ring: Ring, palette: Palette, stone: Texture | null, plateau: PlateauArt | null, lift: number): Container {
   const m = projectionMatrix();
   const top = new Container({ label: "blocker-top" });
-  top.setFromMatrix(new Matrix(m.a, m.b, m.c, m.d, m.tx, m.ty - BLOCKER.heightM * config.metreHeightPx));
+  top.setFromMatrix(new Matrix(m.a, m.b, m.c, m.d, m.tx, m.ty - lift * config.metreHeightPx));
   const shape = new Graphics().poly(ring.flat());
   if (stone === null) {
     top.addChild(shape.fill({ color: palette.blocker }));
@@ -99,21 +100,21 @@ export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt
   const sides = new Graphics();
   const cliffs = new Container({ label: "cliffs" });
   const rims = new Graphics();
-  const lift = BLOCKER.heightM;
+  const lift = art.heightM ?? BLOCKER.heightM;
   const grow = BLOCKER.shadowGrowM;
   map.blockers.forEach((b, i) => {
     shadow.poly(flat(b.polygon.map(([x, y]) => [x - grow, y - grow] as const))).fill({ color: palette["blocker-shadow"], alpha: BLOCKER.shadowAlpha });
     if (art.cliffs.length > 0) {
       for (const seg of cliffSegments(b.polygon, { widthM: BLOCKER.cliff.widthM, variants: art.cliffs.length, seed: BLOCKER.cliff.seed + i })) {
         const tex = art.cliffs[seg.variant];
-        if (tex !== undefined) cliffs.addChild(cliffFace(seg, tex, seg.lit ? NO_TINT : palette["cliff-shade"]));
+        if (tex !== undefined) cliffs.addChild(cliffFace(seg, tex, seg.lit ? NO_TINT : palette["cliff-shade"], lift));
       }
     } else {
       for (const s of blockerSides(b.polygon, lift)) sides.poly(flat3(s.points)).fill({ color: s.lit ? palette["blocker-side-lit"] : palette["blocker-side"] });
     }
     rims.poly(flat3(b.polygon.map(([x, y]) => ({ x, y, z: lift })))).stroke({ width: 1, color: palette.outline, alpha: BLOCKER.rimAlpha });
   });
-  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau)), rims);
+  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau, lift)), rims);
   return node;
 }
 

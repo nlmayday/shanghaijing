@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATLAS, atlasTileRect } from "./atlas-layout";
+import { ATLAS, atlasFor, atlasTileRect, tileOf } from "./atlas-layout";
 import { edgeCrop, stripHalfWidthM, transitionFor, transitionKey } from "./ground-transition";
 
 describe("过渡块选择（P1-E06：A 材质在上半、B 在下半的母块，客户端翻转得到另一侧）", () => {
@@ -52,5 +52,28 @@ describe("草地与岩石的过渡母块（5×3 图集第 2 行）", () => {
   it("grass>rock 在 [1,2]；外侧是岩石时上下翻转", () => {
     expect(transitionFor("grass", "rock")).toEqual({ key: "grass>rock", tile: [1, 2], flip: false });
     expect(transitionFor("rock", "grass")).toEqual({ key: "grass>rock", tile: [1, 2], flip: true });
+  });
+});
+
+describe("按地图选图集（town01 2026-12-17：山海城用自己的铺地图集）", () => {
+  const town = atlasFor("town01");
+  it("town01 用山海城图集；别的地图与未知地图用默认图集", () => {
+    expect(town.id).toBe("ENV_TOWN01_CITY_ATLAS_V001");
+    expect(atlasFor("w01")).toBe(ATLAS);
+    expect(atlasFor("nope")).toBe(ATLAS);
+  });
+
+  it("山海城：数据里的 stone 取主街格、dirt 取路肩格；也认 street、plaza、courtyard、verge", () => {
+    expect(tileOf("stone", town)).toEqual([0, 0]);
+    expect(tileOf("dirt", town)).toEqual([3, 0]);
+    expect(["street", "plaza", "courtyard", "verge"].map((m) => tileOf(m, town))).toEqual([[0, 0], [1, 0], [2, 0], [3, 0]]);
+  });
+
+  it("山海城：街接路肩用街→路肩母块（外侧路肩时翻转），坊院接路肩、街接广场、广场接坊院各有母块", () => {
+    expect(transitionFor("dirt", "stone", town)).toEqual({ key: transitionKey("stone", "dirt"), tile: [1, 1], flip: true });
+    expect(transitionFor("verge", "courtyard", town)?.tile).toEqual([2, 1]);
+    expect(transitionFor("street", "plaza", town)?.tile).toEqual([0, 1]);
+    expect(transitionFor("courtyard", "plaza", town)).toEqual({ key: transitionKey("plaza", "courtyard"), tile: [3, 1], flip: true });
+    expect(transitionFor("grass", "stone", town)).toBeNull();
   });
 });

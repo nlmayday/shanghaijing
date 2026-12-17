@@ -2,7 +2,7 @@
 // 边界（闭合多边形，米）每条边铺一个四边形，横跨边界、宽 2×半宽；外侧材质逐段取样，按材质对选过渡母块。
 // u 沿边界累计长度（母块左右可平铺，相邻段接得上），v 横跨边界。四边形按地面块裁切后按母块分组成网格，
 // 每块只画自己范围内的部分，相邻块不会把渐隐边叠两遍。
-import type { Pt } from "./atlas-layout";
+import type { AtlasSpec, Pt } from "./atlas-layout";
 import { pointInRing, signedArea } from "./ground-outline";
 import { transitionFor } from "./ground-transition";
 
@@ -26,6 +26,8 @@ export interface StripOptions {
   readonly subdivideM?: number;
   /** 点落在别的同材质要素里返回 true：两端任一落在里面的段不铺（广场接石巷处不插草色楔子）。 */
   readonly buried?: (p: Pt) => boolean;
+  /** 这张地图的图集（选过渡母块用）；默认图集 ATLAS。 */
+  readonly atlas?: AtlasSpec;
 }
 
 export interface RectM {
@@ -125,7 +127,7 @@ export function stripQuads(source: readonly Pt[], inner: string, outerAt: (sampl
     s += len;
     const u1 = s / o.tileMeters;
     const sample: Pt = [(a[0] + b[0]) / 2 + n[0] * sampleOut, (a[1] + b[1]) / 2 + n[1] * sampleOut];
-    const t = transitionFor(outerAt(sample), inner);
+    const t = transitionFor(outerAt(sample), inner, o.atlas);
     if (len < EPS || t === null || buried(a) || buried(b)) continue;
     const vo = t.flip ? 1 : 0;
     const vi = 1 - vo;
