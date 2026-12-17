@@ -46,6 +46,8 @@ export interface ActionFrame {
   readonly speedMmPerS?: number;
   /** 临时覆盖帧表步距（米，验收页目测调步距用）；世界里不给。 */
   readonly strideM?: number;
+  /** 临时覆盖跑动周期下限（毫秒，验收页目测调用）；世界里不给，用 render-config runCycleMinMs。 */
+  readonly minCycleMs?: number;
 }
 
 const swingSkills: ReadonlySet<string> = new Set(cfg.swingSkills);

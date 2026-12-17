@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
 import { atlasFor } from "./atlas-layout";
-import { blockerStyleOf } from "./blocker-style";
+import { blockerDrawn, blockerStyleOf } from "./blocker-style";
 
 describe("阻挡画法", () => {
   it("野外（默认图集）：岩石顶（没有就石面），崖面、崖顶草地，台高取 blockers.heightM", () => {
@@ -18,5 +18,20 @@ describe("阻挡画法", () => {
     expect(s.heightM).toBeGreaterThan(0);
     expect(s.heightM).toBeLessThan(config.blockers.heightM);
     expect(town.jitterAmpM).toBe(0);
+  });
+});
+
+describe("哪些阻挡画成台（town01 第二版 2026-12-17）", () => {
+  it("摆件占地阻挡 prop:<件 id> 任何地图都不画（摆件自己的图就是它）", () => {
+    expect(blockerDrawn("prop:sh_house_3", atlasFor("w01"))).toBe(false);
+    expect(blockerDrawn("prop:qh_fence_12", atlasFor("town01"))).toBe(false);
+    expect(blockerDrawn("blk_qh_cliff_1", atlasFor("w01"))).toBe(true);
+  });
+
+  it("山海城城墙与补墙阻挡不画（墙由 props 里的墙件画），坊院阻挡照画矮台", () => {
+    const town = atlasFor("town01");
+    expect(blockerDrawn("blk_sh_wall_3", town)).toBe(false);
+    expect(blockerDrawn("blk_sh_fill_7", town)).toBe(false);
+    expect(blockerDrawn("blk_sh_1", town)).toBe(true);
   });
 });

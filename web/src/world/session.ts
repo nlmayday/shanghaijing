@@ -31,7 +31,7 @@ import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
 import { shouldAttackOnSelect, type WorldControlsTarget } from "./world-controls";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { atlasFor, tileMetersOf } from "./scene/atlas-layout";
-import { blockerStyleOf } from "./scene/blocker-style";
+import { blockerDrawn, blockerStyleOf } from "./scene/blocker-style";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import { transitionKey } from "./scene/ground-transition";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
@@ -191,7 +191,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const grass = textures["grass"];
       const rim = textures[transitionKey("grass", "rock")];
       const plateau = style.plateau && grass !== undefined && rim !== undefined ? { grass, rim } : null;
-      const art = { top, plateau, heightM: style.heightM, topTileM: tileMetersOf(topKey ?? "", atlas) };
+      const art = { top, plateau, heightM: style.heightM, topTileM: tileMetersOf(topKey ?? "", atlas), drawn: (id: string) => blockerDrawn(id, atlas) };
       if (!style.cliffs) scene.setBlockerArt({ ...art, cliffs: [] });
       else
         void loadCliffs().then((cliffs) => {

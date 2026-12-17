@@ -45,14 +45,16 @@ describe("受击与死亡单独循环演示", () => {
 describe("走路步距目测（&stride=、&speed=，总指挥 2026-12-16：狐灵、山魈按实际移速调到脚不打滑）", () => {
   it("没给参数时不调；给了任一个就进入调步距模式，移速默认 3000 毫米/秒；不合法的值忽略", () => {
     expect(previewTuningFrom("#/dev/sprites")).toBeNull();
-    expect(previewTuningFrom("#/dev/sprites?stride=1.2")).toEqual({ strideM: 1.2, speedMmPerS: 3000 });
-    expect(previewTuningFrom("#/dev/sprites?speed=4500")).toEqual({ strideM: null, speedMmPerS: 4500 });
-    expect(previewTuningFrom("#/dev/sprites?stride=-1&speed=abc")).toEqual({ strideM: null, speedMmPerS: 3000 });
+    expect(previewTuningFrom("#/dev/sprites?stride=1.2")).toEqual({ strideM: 1.2, speedMmPerS: 3000, minCycleMs: null });
+    expect(previewTuningFrom("#/dev/sprites?speed=4500")).toEqual({ strideM: null, speedMmPerS: 4500, minCycleMs: null });
+    expect(previewTuningFrom("#/dev/sprites?stride=-1&speed=abc")).toEqual({ strideM: null, speedMmPerS: 3000, minCycleMs: null });
+    expect(previewTuningFrom("#/dev/sprites?speed=5000&mincycle=500")).toEqual({ strideM: null, speedMmPerS: 5000, minCycleMs: 500 });
   });
 
   it("走路行带上移速与步距覆盖，供取帧按“步距 ÷ 移速”定周期", () => {
-    expect(previewFrame("walk", 100, { strideM: 1.2, speedMmPerS: 3000 })).toMatchObject({ action: "run", speedMmPerS: 3000, strideM: 1.2 });
-    expect(previewFrame("walk", 100, { strideM: null, speedMmPerS: 3000 })).not.toHaveProperty("strideM");
+    expect(previewFrame("walk", 100, { strideM: 1.2, speedMmPerS: 3000, minCycleMs: null })).toMatchObject({ action: "run", speedMmPerS: 3000, strideM: 1.2 });
+    expect(previewFrame("walk", 100, { strideM: null, speedMmPerS: 3000, minCycleMs: null })).not.toHaveProperty("strideM");
+    expect(previewFrame("walk", 100, { strideM: null, speedMmPerS: 5000, minCycleMs: 500 })).toMatchObject({ minCycleMs: 500 });
     expect(previewFrame("walk", 100)).not.toHaveProperty("speedMmPerS");
   });
 

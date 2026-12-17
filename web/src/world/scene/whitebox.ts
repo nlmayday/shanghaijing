@@ -45,7 +45,11 @@ export interface BlockerArt {
   readonly heightM?: number;
   /** 顶面一格贴图覆盖的米数；不给用 ATLAS.tileMeters。 */
   readonly topTileM?: number;
+  /** 这块阻挡画不画（blocker-style.ts blockerDrawn）；不给时只不画摆件占地阻挡 prop:<件 id>。 */
+  readonly drawn?: (id: string) => boolean;
 }
+
+const notProp = (id: string): boolean => !id.startsWith("prop:");
 
 export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [], plateau: null };
 
@@ -104,7 +108,8 @@ export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt
   const rims = new Graphics();
   const lift = art.heightM ?? BLOCKER.heightM;
   const grow = BLOCKER.shadowGrowM;
-  map.blockers.forEach((b, i) => {
+  const shown = map.blockers.filter((b) => (art.drawn ?? notProp)(b.id));
+  shown.forEach((b, i) => {
     shadow.poly(flat(b.polygon.map(([x, y]) => [x - grow, y - grow] as const))).fill({ color: palette["blocker-shadow"], alpha: BLOCKER.shadowAlpha });
     if (art.cliffs.length > 0) {
       for (const seg of cliffSegments(b.polygon, { widthM: BLOCKER.cliff.widthM, variants: art.cliffs.length, seed: BLOCKER.cliff.seed + i })) {
@@ -116,7 +121,7 @@ export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt
     }
     rims.poly(flat3(b.polygon.map(([x, y]) => ({ x, y, z: lift })))).stroke({ width: 1, color: palette.outline, alpha: BLOCKER.rimAlpha });
   });
-  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau, lift, art.topTileM ?? ATLAS.tileMeters)), rims);
+  node.addChild(shadow, sides, cliffs, ...shown.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau, lift, art.topTileM ?? ATLAS.tileMeters)), rims);
   return node;
 }
 

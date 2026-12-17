@@ -79,7 +79,7 @@ export default function SpritePreview(): ReactElement {
       const cells: Cell[] = [];
       const loader = getSpriteLoader();
       if (tuning !== null) {
-        const note = new Text({ text: `stride ${tuning.strideM ?? "table"} m · speed ${tuning.speedMmPerS} mm/s`, style });
+        const note = new Text({ text: `stride ${tuning.strideM ?? "table"} m · speed ${tuning.speedMmPerS} mm/s · min cycle ${tuning.minCycleMs ?? "config"} ms`, style });
         note.position.set(4, TOP + 22);
         stage.addChild(note);
       }

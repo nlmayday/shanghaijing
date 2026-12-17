@@ -124,7 +124,7 @@ function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index
   }
   const speed = frame.speedMmPerS ?? 0;
   const stride = frame.strideM ?? a.strideM;
-  const timed = name === "run" && stride !== undefined && speed > 0 ? { ...a, durationMs: runCycleMs(a, speed, frame.strideM) } : a;
+  const timed = name === "run" && stride !== undefined && speed > 0 ? { ...a, durationMs: runCycleMs(a, speed, frame.strideM, frame.minCycleMs) } : a;
   return { a, index: frameIndex(timed, frame.elapsedMs) };
 }
 

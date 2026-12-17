@@ -18,7 +18,14 @@ export interface AtlasSpec {
   /** 材质边缘抖动振幅（米）；不给用 ATLAS.jitterAmpM。城里街道是直线，给 0。 */
   readonly jitterAmpM?: number;
   /** 阻挡画法（blocker-style.ts）；不给按野外岩台。 */
-  readonly blocker?: { readonly top: readonly string[]; readonly heightM: number; readonly cliffs: boolean; readonly plateau: boolean };
+  readonly blocker?: {
+    readonly top: readonly string[];
+    readonly heightM: number;
+    readonly cliffs: boolean;
+    readonly plateau: boolean;
+    /** 这些 ID 前缀的阻挡不画（有摆件画它们，例如城墙）。 */
+    readonly hideIdPrefixes?: readonly string[];
+  };
 }
 
 const BY_MAP = config.ground.atlasByMap as unknown as Readonly<Record<string, AtlasSpec>>;

@@ -4,6 +4,7 @@ import { atlasToSpriteFile, isAtlasTable, parseAtlasTable } from "./atlas-sprite
 import fxConfig from "../fx/fx-config.json";
 import { createUnitAnims } from "../scene/unit-anims";
 import { directionRow, frameIndex, runCycleMs } from "./flare-sprite";
+import config from "../render-config.json";
 
 const TABLE = {
   id: "MON_M101_DEFAULT_SPRITE_V001",
@@ -132,16 +133,25 @@ describe("走路步频按单位实际移速（不打滑，主角定稿接入）"
   it("周期 = 步距 ÷ 移速；没有步距或没在动时用帧表时长", () => {
     const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
     if (run === undefined) throw new Error("no run");
-    expect(runCycleMs(run, 5200)).toBe(250);
-    expect(runCycleMs(run, 2600)).toBe(500);
+    expect(runCycleMs(run, 5200, undefined, 0)).toBe(250);
+    expect(runCycleMs(run, 2600, undefined, 0)).toBe(500);
     expect(runCycleMs(run, 0)).toBe(run.durationMs);
     expect(runCycleMs({ ...run, strideM: undefined }, 5200)).toBe(run.durationMs);
+  });
+
+  it("跑动周期有下限（总指挥 2026-12-17：主角 5 m/s 用走路帧，周期 220 ms 换脚抽搐）：不低于 render-config runCycleMinMs，慢的不受影响", () => {
+    const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
+    if (run === undefined) throw new Error("no run");
+    expect(config.runCycleMinMs).toBeGreaterThanOrEqual(600);
+    expect(runCycleMs(run, 5000)).toBe(config.runCycleMinMs);
+    expect(runCycleMs(run, 1000)).toBe(1300);
+    expect(runCycleMs(run, 5000, undefined, 400)).toBe(400);
   });
 
   it("可临时覆盖步距（验收页目测调步距用）", () => {
     const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
     if (run === undefined) throw new Error("no run");
-    expect(runCycleMs(run, 3000, 0.9)).toBe(300);
-    expect(runCycleMs({ ...run, strideM: undefined }, 3000, 0.9)).toBe(300);
+    expect(runCycleMs(run, 3000, 0.9, 0)).toBe(300);
+    expect(runCycleMs({ ...run, strideM: undefined }, 3000, 0.9, 0)).toBe(300);
   });
 });

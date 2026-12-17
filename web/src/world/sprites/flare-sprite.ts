@@ -1,6 +1,8 @@
 // Flare 占位精灵的帧表（tools/assetpack/src/sprites.ts 生成的 JSON）。纯数据与纯函数，不碰 PixiJS。
 // frames[帧][方向] = [x, y, 宽, 高, 锚点x, 锚点y]，锚点是脚底在帧内的位置。
 
+import renderConfig from "../render-config.json";
+
 export type FrameRect = readonly [number, number, number, number, number, number];
 export type LoopType = "looped" | "back_forth" | "play_once";
 
@@ -52,11 +54,14 @@ export function parseSpriteFile(raw: unknown): SpriteFile {
   return { images: images as string[], actions };
 }
 
-/** 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，否则用动作自己的时长。strideOverride 临时覆盖步距（验收页目测调步距用）。 */
-export function runCycleMs(action: SpriteAction, speedMmPerS: number, strideOverride?: number): number {
+/**
+ * 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，但不短于 minMs（render-config runCycleMinMs：
+ * 用走路帧跑得快时换脚太快像抽搐，宁可略滑）；否则用动作自己的时长。strideOverride、minMs 临时覆盖（验收页目测调用）。
+ */
+export function runCycleMs(action: SpriteAction, speedMmPerS: number, strideOverride?: number, minMs: number = renderConfig.runCycleMinMs): number {
   const stride = strideOverride ?? action.strideM;
   if (stride === undefined || !(speedMmPerS > 0)) return action.durationMs;
-  return Math.round((stride * 1_000_000) / speedMmPerS);
+  return Math.max(minMs, Math.round((stride * 1_000_000) / speedMmPerS));
 }
 
 /** 动作开始后 tMs 应显示第几帧。 */

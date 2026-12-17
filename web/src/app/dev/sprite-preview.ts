@@ -33,10 +33,12 @@ export function previewIdsFrom(hash: string): readonly ResourceId[] {
   return ids.filter(isResourceId);
 }
 
-/** 调步距模式（&stride=<米>、&speed=<毫米/秒>）：走路行的精灵按移速移动，周期按步距 ÷ 移速，目测脚是否打滑。 */
+/** 调步距模式（&stride=<米>、&speed=<毫米/秒>、&mincycle=<毫秒>）：走路行的精灵按移速移动，周期按步距 ÷ 移速（不短于周期下限），目测脚是否打滑、换脚是否太快。 */
 export interface PreviewTuning {
   readonly strideM: number | null;
   readonly speedMmPerS: number;
+  /** 覆盖跑动周期下限；null 用 render-config runCycleMinMs。 */
+  readonly minCycleMs: number | null;
 }
 
 /** 怪物移速默认值（monster_templates 的 move_speed_mm_s，狐灵、山魈都是 3000）。 */
@@ -49,8 +51,8 @@ function positive(raw: string | null): number | null {
 
 export function previewTuningFrom(hash: string): PreviewTuning | null {
   const q = new URLSearchParams(hash.split("?")[1] ?? "");
-  if (!q.has("stride") && !q.has("speed")) return null;
-  return { strideM: positive(q.get("stride")), speedMmPerS: positive(q.get("speed")) ?? DEFAULT_TUNING_SPEED };
+  if (!q.has("stride") && !q.has("speed") && !q.has("mincycle")) return null;
+  return { strideM: positive(q.get("stride")), speedMmPerS: positive(q.get("speed")) ?? DEFAULT_TUNING_SPEED, minCycleMs: positive(q.get("mincycle")) };
 }
 
 /** 走路的精灵此刻相对格子中心的位移（基准像素）：沿屏幕朝向按移速走，超出 spanPx 回绕。 */
@@ -75,7 +77,7 @@ export function previewDirsFrom(hash: string): typeof PREVIEW_DIRECTIONS {
 
 export function previewFrame(row: PreviewRow, tMs: number, tuning?: PreviewTuning | null): ActionFrame {
   if (row === "walk" && tuning != null) {
-    return { action: "run", mode: "clock", progress: 0, elapsedMs: tMs, speedMmPerS: tuning.speedMmPerS, ...(tuning.strideM === null ? {} : { strideM: tuning.strideM }) };
+    return { action: "run", mode: "clock", progress: 0, elapsedMs: tMs, speedMmPerS: tuning.speedMmPerS, ...(tuning.strideM === null ? {} : { strideM: tuning.strideM }), ...(tuning.minCycleMs === null ? {} : { minCycleMs: tuning.minCycleMs }) };
   }
   if (row === "hit") return { action: "hit", mode: "clock", progress: 0, elapsedMs: tMs % HIT_LOOP_MS };
   if (row === "death") return { action: "die", mode: "clock", progress: 0, elapsedMs: tMs % DEATH_LOOP_MS };
