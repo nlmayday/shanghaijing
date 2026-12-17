@@ -267,6 +267,23 @@ describe("对账", () => {
     expect(p.view(now()).position).toEqual({ xMm: shown.xMm - 100, yMm: 7000 });
   });
 
+  it("TELEPORT 纠正时按着方向键：下一条移动上报马上从落点发出（服务端放置封口要求离落点 1 米内，a/placement-guard）", () => {
+    const sent: OutgoingMove[] = [];
+    const p = createPredictor({ map, config: cfg, correctionThresholdMm: () => HANDSHAKE_THRESHOLD_MM, send: (m) => sent.push(m) });
+    p.reset({ xMm: 4000, yMm: 7000 }, 0);
+    p.setSpeed(8000);
+    let t = 0;
+    p.apply({ kind: "direction", dx: 1, dy: 0 }, t);
+    for (let i = 0; i < 6; i += 1) p.tick(50, (t += 50));
+    // 刚重发过一条方向上报就被传送：不能等到下一次定期重发（200 毫秒后已走出 1.6 米）。
+    const lastBefore = sent.length;
+    p.onCorrection(correction(2000, 3000, CorrectionReason.TELEPORT, 99, 20), t + 1);
+    for (let i = 0; i < 4; i += 1) p.tick(50, (t += 50));
+    const first = sent[lastBefore];
+    expect(first, "传送后没有发出移动上报").toBeDefined();
+    expect(Math.hypot((first?.reported.xMm ?? 0) - 2000, (first?.reported.yMm ?? 0) - 3000)).toBeLessThanOrEqual(1000);
+  });
+
   it("纠正后方向移动从权威位置继续", () => {
     const { p, run, now } = setup();
     p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);

@@ -268,6 +268,9 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       offsetAt = nowMs;
       applyModeEffects(c.reason);
       if (c.reason !== CorrectionReason.DRIFT) coast = null;
+      // 传送、回城、GM 移动后服务端丢弃旧位置的意图，直到从落点 1 米内上报（a/placement-guard）：还在走就马上按发包闸门补报，
+      // 不等 200 毫秒的定期重发（那时可能已走出 1 米，之后的上报全被丢弃）。
+      if (c.reason === CorrectionReason.TELEPORT && mode.kind !== "idle") dirty = true;
       record(c, errorMm, smooth ? "smooth" : "snap", before - pending.length);
     },
     view,
