@@ -174,8 +174,11 @@ func TestWaystoneActivatedThroughTheBLine(t *testing.T) {
 	r.toMarsh()
 	walkTo := func(from geom.Pt, angle uint32, seq uint32) {
 		r.placeAt(marshMap, 9, from)
+		// The claim starts where the character was put: after the MAP_CHANGE
+		// arrival only a claim near it moves the character (arrival_claim.go).
 		r.send(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: &pb.MoveIntent{Seq: seq,
-			Mode: &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: angle}}}}})
+			Mode:             &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: angle}},
+			ReportedPosition: &pb.Vec2{XMm: int32(from.X), YMm: int32(from.Y)}}}})
 		r.settle(40)
 		r.send(&pb.Envelope{Payload: &pb.Envelope_MoveStop{MoveStop: &pb.MoveStop{Seq: seq + 1}}})
 		r.settle(5)

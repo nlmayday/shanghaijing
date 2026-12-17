@@ -240,6 +240,10 @@ type Entity struct {
 	// for a recall's wait); HandoffCancelled: damage or combat cancelled it,
 	// and it stays marked until the world ends it (rolling its committed
 	// position back first, ISS-273③).
+	// AwaitClaim: the player arrived by a map change and its client has not
+	// yet claimed a position near the arrival (scene/arrival_claim.go);
+	// until then its move intents are those of the old map and are dropped.
+	AwaitClaim       bool
 	Gate             string
 	Handoff          bool
 	HandoffID        uint64

@@ -104,7 +104,8 @@ func TestWaystoneDiscoveryCountsForQuests(t *testing.T) {
 	r.toMarsh()
 	r.placeAt(marshMap, 9, geom.Pt{X: 24_000, Y: 50_000})
 	r.send(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: &pb.MoveIntent{Seq: 10,
-		Mode: &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: 0}}}}})
+		Mode:             &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: 0}},
+		ReportedPosition: &pb.Vec2{XMm: 24_000, YMm: 50_000}}}}) // from where it was put (arrival_claim.go)
 	var recs []port.QuestEvent
 	reads := 0
 	for range 80 {
