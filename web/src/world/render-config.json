@@ -142,7 +142,7 @@
     "pebbleRadiusPx": 1.6,
     "rippleRadiusPx": 4,
     "seamLinePx": 1,
-    "atlasByMapNote": "按地图换图集（town01 2026-12-17）：键是 map_id，只换图集资源 ID、材质格与过渡格，格子大小、米数与过渡裁切沿用 atlas。山海城图集 ENV_TOWN01_CITY_ATLAS_V001 为 5×2 格（art/map_ground/BATCH.md 山海城铺地图集）：第 0 行 street、plaza、courtyard、verge，第 1 行 street>plaza、street>verge、courtyard>verge、plaza>courtyard（street>courtyard 美术缺格，暂借 plaza>courtyard）。地图数据目前只用 stone 与 dirt：stone 按主街、dirt 按路肩。tileMeters 按材质覆盖一格贴图的米数（主街、广场砖缝在 4 米一格时太密，放大到 8 米；坊院 6 米；路肩照 4 米，总指挥 2026-12-17）；jitterAmpM 覆盖材质边缘抖动（城里街道是直线，0）；blocker 是阻挡画法（scene/blocker-style.ts）：top 顶面材质、heightM 台高（米）、cliffs 是否贴崖面、plateau 是否铺崖顶草地，山海城坊院画成坊院铺地的矮石台；hideIdPrefixes 这些前缀的阻挡不画（城墙、补墙由墙件摆件画）；摆件占地阻挡 prop:<件 id> 与摆件背后的隐形补缝 pfill_ 任何地图都不画（小地图照画，表示走不过去）。只影响画面",
+    "atlasByMapNote": "按地图换图集（town01 2026-12-17）：键是 map_id，只换图集资源 ID、材质格与过渡格，格子大小、米数与过渡裁切沿用 atlas。山海城图集 ENV_TOWN01_CITY_ATLAS_V001 为 5×2 格（art/map_ground/BATCH.md 山海城铺地图集）：第 0 行 street、plaza、courtyard、verge，第 1 行 street>plaza、street>verge、courtyard>verge、plaza>courtyard（street>courtyard 美术缺格，暂借 plaza>courtyard；plaza>verge 缺格，暂借 courtyard>verge，均已登记 E 线）。地图数据目前只用 stone 与 dirt：stone 按主街、dirt 按路肩。tileMeters 按材质覆盖一格贴图的米数（主街、广场砖缝在 4 米一格时太密，放大到 8 米；坊院 6 米；路肩照 4 米，总指挥 2026-12-17）；jitterAmpM 覆盖材质边缘抖动（城里街道是直线，0）；blocker 是阻挡画法（scene/blocker-style.ts）：top 顶面材质、heightM 台高（米）、cliffs 是否贴崖面、plateau 是否铺崖顶草地，山海城坊院画成坊院铺地的矮石台；hideIdPrefixes 这些前缀的阻挡不画（城墙、补墙由墙件摆件画）；摆件占地阻挡 prop:<件 id> 与摆件背后的隐形补缝 pfill_ 任何地图都不画（小地图照画，表示走不过去）。只影响画面",
     "atlasByMap": {
       "town01": {
         "id": "ENV_TOWN01_CITY_ATLAS_V001",
@@ -150,7 +150,7 @@
         "jitterAmpM": 0,
         "blocker": { "top": ["courtyard"], "heightM": 0.35, "cliffs": false, "plateau": false, "hideIdPrefixes": ["blk_sh_wall_", "blk_sh_fill_"] },
         "materials": { "stone": [0, 0], "dirt": [3, 0], "street": [0, 0], "plaza": [1, 0], "courtyard": [2, 0], "verge": [3, 0] },
-        "transitions": { "stone>dirt": [1, 1], "street>verge": [1, 1], "courtyard>verge": [2, 1], "street>plaza": [0, 1], "plaza>courtyard": [3, 1], "street>courtyard": [3, 1], "stone>plaza": [0, 1], "courtyard>dirt": [2, 1] }
+        "transitions": { "stone>dirt": [1, 1], "street>verge": [1, 1], "courtyard>verge": [2, 1], "street>plaza": [0, 1], "plaza>courtyard": [3, 1], "street>courtyard": [3, 1], "plaza>verge": [2, 1], "stone>plaza": [0, 1], "courtyard>dirt": [2, 1] }
       }
     },
     "atlas": {

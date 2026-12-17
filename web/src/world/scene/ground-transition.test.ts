@@ -77,6 +77,8 @@ describe("按地图选图集（town01 2026-12-17：山海城用自己的铺地�
     expect(transitionFor("grass", "stone", town)).toBeNull();
     // street>courtyard 美术缺格，暂借 plaza>courtyard（P2-D17 他方请求②）
     expect(transitionFor("street", "courtyard", town)?.tile).toEqual([3, 1]);
+    // plaza>verge 美术缺格，暂借 courtyard>verge（总指挥 2026-12-17，已登记 E 线）
+    expect(transitionFor("verge", "plaza", town)).toEqual({ key: transitionKey("plaza", "verge"), tile: [2, 1], flip: true });
   });
 });
 
