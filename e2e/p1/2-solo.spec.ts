@@ -23,6 +23,11 @@ const CLICK_MOVE_PX = 220;
 /** 第 7 步西崖东侧有怪时的备选点：营地北面的空地（离草谷刷怪带 20 米、练功点 15 米）、西崖南段东侧。屏幕右侧（x 增、y 减）都有 10 米以上空地。 */
 const CLICK_ALT_1 = { x: 42, y: 62 } as const;
 const CLICK_ALT_2 = { x: 30, y: 100 } as const;
+/**
+ * 第 12 步从草谷边去 QUIET 的中转点：营地北栅外 8 米、刷怪带外 6 米。按键八方向走法从草谷边 (68,50) 先正西再西北到这里，
+ * 再正西到 QUIET，全程离北栅 2 米以上、不贴栅角。
+ */
+const QUIET_VIA = { x: 56, y: 56 } as const;
 const STILL_TOL_M = 0.6;
 /**
  * 第 7 步松开 W 后的停稳容差：要区分的是“沿点地路线继续走”（1.5 秒约 6 米）与停步对账；
@@ -208,7 +213,7 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
 });
 
 test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置并回满，回位途中打不动", async () => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const { page } = jia;
   if ((await nearestDamagedMonster(page)) === undefined) {
     await pickHostile(page);
@@ -221,18 +226,21 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   let prevHome: number | null = null;
   let homingSteps = 0;
   let returning = false;
-  await walkTo(page, QUIET, {
-    arriveM: 2,
-    onStep: async () => {
-      const now = await monsterById(page, m.id);
-      if (now === undefined || !now.alive) throw new Error("脱战前怪物离开视野或死了");
-      const home = dist(now, GRASS);
-      homingSteps = prevHome !== null && home < prevHome - HOMING_EPS_M ? homingSteps + 1 : 0;
-      prevHome = home;
-      returning = homingSteps >= HOMING_CONFIRM_STEPS;
-      return returning;
-    },
-  });
+  const watchHoming = async (): Promise<boolean> => {
+    const now = await monsterById(page, m.id);
+    if (now === undefined || !now.alive) throw new Error("脱战前怪物离开视野或死了");
+    const home = dist(now, GRASS);
+    homingSteps = prevHome !== null && home < prevHome - HOMING_EPS_M ? homingSteps + 1 : 0;
+    prevHome = home;
+    returning = homingSteps >= HOMING_CONFIRM_STEPS;
+    return returning;
+  };
+  // 先往北到 QUIET_VIA 再去空地：按键八方向走法从草谷边直接去 QUIET 会先正西走、贴着营地北栅（P2-D18 实体阻挡），
+  // 怪卡在栅角跟甲挤在一起，离刷怪带的距离抖动被当成回位（2026-12-17 甲在 (48,46) 被打倒）。
+  for (const to of [QUIET_VIA, QUIET]) {
+    await walkTo(page, to, { arriveM: 2, onStep: watchHoming });
+    if (returning) break;
+  }
   expect(returning, "走到营地外空地之前怪物应已放弃追击、开始往刷怪带回走").toBe(true);
   // 回位途中再普攻：设计是回位中可选中但免伤（不回错误码，自动攻击也不停），所以只看生命不降。
   // 后端 b697a2b 起放弃追击即回满（回位时已是满血），所以按距离与生命上限选中正在回位的这只，不再按“受伤的怪”找。
@@ -250,13 +258,14 @@ test("第 12 步 远离到追击距离外：怪停止追击、走回出生位置
   }
   // B 段：甲走开，怪在刷怪带里回满（回满之后甲再走近被拉进战斗是正常的，所以先走开再看）。
   // 走开到离怪 WATCH_M 米就停：在仇恨距离外，又还在 40 米视野内，能看到它回满。
-  await walkTo(page, QUIET, {
-    arriveM: 2,
-    onStep: async (p) => {
-      const now = await monsterById(page, m.id);
-      return now !== undefined && dist(now, p) >= WATCH_M;
-    },
-  });
+  const farEnough = async (p: Pos): Promise<boolean> => {
+    const now = await monsterById(page, m.id);
+    return now !== undefined && dist(now, p) >= WATCH_M;
+  };
+  for (const to of [QUIET_VIA, QUIET]) {
+    await walkTo(page, to, { arriveM: 2, onStep: farEnough });
+    if (await farEnough(await position(page))) break;
+  }
   await expect
     .poll(async () => {
       const now = await monsterById(page, m.id);

@@ -37,10 +37,14 @@ export function cliffEdgeX(y: number): number {
   return a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y);
 }
 
-/** 营地外、离练功点和刷怪带都远的空地：断线重连在这里做，免得被怪打。 */
-export const QUIET = { x: 36, y: 48 } as const;
-/** 离 QUIET 超过 44 米、路上没有阻挡与刷怪带的点（第 8 步乙走远）。 */
-export const FAR_FROM_QUIET = { x: 36, y: 100 } as const;
+/**
+ * 营地外、离练功点和刷怪带都远的空地：断线重连在这里做，免得被怪打。P2-D18 起营地北栅从 (36,48) 到 (48,48) 是实体阻挡，
+ * 原来的 (36,48) 压在栅线上（2026-12-17 第 12 步甲被拐进营地卡在木箱前），挪到北栅外 8 米、北口正北。
+ * 离草谷刷怪带中心 48 米：怪约在 36 米处放弃追击，甲还要再走 12 米，第 12 步来得及看到它掉头。
+ */
+export const QUIET = { x: 30, y: 56 } as const;
+/** 离 QUIET 超过 44 米（留 4 米边）、路上没有阻挡与刷怪带的点（第 8 步乙走远）。 */
+export const FAR_FROM_QUIET = { x: 30, y: 104 } as const;
 
 export function inCircle(p: Pos, c: Pos, r: number): boolean {
   return Math.hypot(p.x - c.x, p.y - c.y) <= r;
