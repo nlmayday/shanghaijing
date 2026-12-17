@@ -47,6 +47,18 @@ export interface BakedMarker {
   readonly artId: string | null;
 }
 
+/** 摆件（烘焙顶层 props，data/maps/README.md §2.6）：已展开，每件一条；不阻挡、不可选中，只影响画面。 */
+export interface BakedProp {
+  /** 单件为源 id；成串摆件为 <源 id>#<序号>。 */
+  readonly id: string;
+  readonly artId: string;
+  /** 脚底锚点（毫米）。 */
+  readonly xMm: number;
+  readonly yMm: number;
+  /** 图片水平镜像。 */
+  readonly mirror: boolean;
+}
+
 /** 复活点；名称文案键可选。 */
 export interface BakedRespawnPoint {
   readonly id: string;
@@ -99,6 +111,8 @@ export interface BakedMap {
   readonly spawnPoints: readonly BakedSpawnPoint[];
   /** 地点标记（P2-C10 区域地图取区域出口）；没有为空。 */
   readonly markers: readonly BakedMarker[];
+  /** 摆件；地图没有摆件为空。 */
+  readonly props: readonly BakedProp[];
   readonly respawnPoints: readonly BakedRespawnPoint[];
   readonly ground: BakedGround;
 }

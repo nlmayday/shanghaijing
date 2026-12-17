@@ -5,7 +5,7 @@ import type { AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import config from "../render-config.json";
 import { worldCircleRadiiPx } from "../projection";
-import type { BakedMarker } from "../predict/bake-types";
+import type { BakedMarker, BakedProp } from "../predict/bake-types";
 import type { Footprint } from "../sorting";
 import { anchorFraction, artFootprint, boundsToSource, loadedScale, opaqueBounds, planLandmarks, type FitLookup, type LandmarkPlan } from "./landmark-art";
 import type { Palette } from "./palette";
@@ -59,6 +59,8 @@ export interface ArtLandmark {
 
 export interface LandmarkArtDeps {
   readonly markers: readonly BakedMarker[];
+  /** 烘焙摆件（后端 b6a77ec8）；与地标同一排序层。 */
+  readonly props?: readonly BakedProp[];
   /** 资源清单里的规格（后端 23aa4de8）；拿不到时全部退回 render-config。 */
   readonly fits?: Promise<FitLookup>;
   readonly loader: Pick<AssetLoader<HTMLImageElement>, "get">;
@@ -97,7 +99,9 @@ function buildNode(plan: LandmarkPlan, img: HTMLImageElement, palette: Palette):
   const sprite = new Sprite(Texture.from(img));
   const a = anchorFraction(plan.fit);
   sprite.anchor.set(a.x, a.y);
-  sprite.scale.set(loadedScale(plan.fit, img.width));
+  const k = loadedScale(plan.fit, img.width);
+  // 镜像以锚点为轴：锚点像素仍落在脚底。
+  sprite.scale.set(plan.mirror ? -k : k, k);
   node.addChild(sprite);
   return node;
 }
@@ -110,11 +114,18 @@ export function startLandmarkArt(deps: LandmarkArtDeps): () => void {
     .catch(() => none)
     .then((fits) => {
       if (!live) return;
-      for (const plan of planLandmarks(deps.markers, fits)) {
+      // 同一张图只量一次（w01 摆件 444 件只用 18 张图）。
+      const bounds = new Map<HTMLImageElement, ReturnType<typeof measure>>();
+      const measured = (img: HTMLImageElement): ReturnType<typeof measure> => {
+        const hit = bounds.get(img) ?? measure(img);
+        bounds.set(img, hit);
+        return hit;
+      };
+      for (const plan of planLandmarks(deps.markers, fits, deps.props ?? [])) {
         void deps.loader.get(rid(plan.artId)).then((r) => {
           if (!live || r.status !== "ready" || deps.parent.destroyed) return;
           const node = buildNode(plan, r.value, deps.palette);
-          deps.onReady({ id: plan.entryId, x: plan.x, y: plan.y, node, footprint: artFootprint(plan, plan.fit, boundsToSource(measure(r.value), plan.fit, r.value.width)) });
+          deps.onReady({ id: plan.entryId, x: plan.x, y: plan.y, node, footprint: artFootprint(plan, plan.fit, boundsToSource(measured(r.value), plan.fit, r.value.width)) });
         });
       }
     });

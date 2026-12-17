@@ -1,7 +1,7 @@
 // 烘焙产物 map.bake.json 的客户端读取与判定（data/maps/README.md §4、§4.5）。
 // 站立与穿越判定全用整数毫米和边表，与服务端同一条规则；网格只给寻路用。
 import { parseGround } from "./bake-ground";
-import type { BakedArea, BakedBlocker, BakedMap, BakedMarker, BakedRespawnPoint, BakedSpawnCircle, Edge } from "./bake-types";
+import type { BakedArea, BakedBlocker, BakedMap, BakedMarker, BakedProp, BakedRespawnPoint, BakedSpawnCircle, Edge } from "./bake-types";
 
 type Raw = Record<string, unknown>;
 
@@ -99,6 +99,20 @@ function parseMarker(raw: unknown, i: number): BakedMarker {
   };
 }
 
+function parseProp(raw: unknown, i: number): BakedProp {
+  const what = `props[${i}]`;
+  const o = obj(raw, what);
+  const mirror = o["mirror"];
+  if (mirror !== undefined && typeof mirror !== "boolean") throw new Error(`bake: ${what}.mirror is not a boolean`);
+  return {
+    id: str(o["id"], `${what}.id`),
+    artId: str(o["art_id"], `${what}.art_id`),
+    xMm: int(o["x_mm"], `${what}.x_mm`),
+    yMm: int(o["y_mm"], `${what}.y_mm`),
+    mirror: mirror === true,
+  };
+}
+
 function parseRespawn(raw: unknown, i: number): BakedRespawnPoint {
   const what = `respawn_points[${i}]`;
   const o = obj(raw, what);
@@ -141,6 +155,7 @@ export function parseBakedMap(raw: unknown): BakedMap {
       yMm: int(obj(z, "spawn_point")["y_mm"], `spawn_points[${i}].y_mm`),
     })),
     markers: optionalList(o, "markers").map(parseMarker),
+    props: optionalList(o, "props").map(parseProp),
     respawnPoints: optionalList(o, "respawn_points").map(parseRespawn),
     ground: parseGround(o["ground"]),
   };

@@ -1,7 +1,7 @@
 // 地标美术的纯计算（只影响画面）：标记 → 图、源图像素 → 逻辑像素、遮挡包围框。
 // 图按资源 ID 记锚点与源图比例（render-config.json 的 landmarkArt）；标记的美术 ID 随烘焙标记下发（art_id，后端 f71bdb1a），只在 landmarkArtOf 一处读。
 import config from "../render-config.json";
-import type { BakedMarker } from "../predict/bake-types";
+import type { BakedMarker, BakedProp } from "../predict/bake-types";
 import type { Footprint } from "../sorting";
 
 const MM_PER_M = 1000;
@@ -35,6 +35,8 @@ export interface LandmarkPlan {
   readonly x: number;
   readonly y: number;
   readonly fit: ArtFit;
+  /** 水平镜像（摆件的 mirror；地标恒为 false）。 */
+  readonly mirror: boolean;
 }
 
 export interface PixelBounds {
@@ -54,15 +56,25 @@ export function landmarkArtOf(marker: Pick<BakedMarker, "artId">): string | null
 /** 资源 ID 到清单里的规格（后端 23aa4de8）；没有为 undefined。 */
 export type FitLookup = (artId: string) => ArtFit | undefined;
 
-/** 要画的地标：LANDMARK 类型（不管 enabled）或已启用的 NARRATIVE 类型，有图、图有规格的标记。规格先取清单，再退回 render-config。 */
-export function planLandmarks(markers: readonly BakedMarker[], fromManifest: FitLookup = () => undefined): LandmarkPlan[] {
-  return markers.flatMap((m) => {
+/**
+ * 要画的地标与摆件：LANDMARK 类型（不管 enabled）或已启用的 NARRATIVE 类型、有图的标记，加上烘焙摆件（props，后端 b6a77ec8）；
+ * 图要有规格才画，规格先取清单，再退回 render-config。
+ */
+export function planLandmarks(markers: readonly BakedMarker[], fromManifest: FitLookup = () => undefined, props: readonly BakedProp[] = []): LandmarkPlan[] {
+  const fitOf = (artId: string): ArtFit | undefined => fromManifest(artId) ?? FITS[artId];
+  const fromMarkers = markers.flatMap((m) => {
     if (!drawn(m)) return [];
     const artId = landmarkArtOf(m);
-    const fit = artId === null ? undefined : (fromManifest(artId) ?? FITS[artId]);
+    const fit = artId === null ? undefined : fitOf(artId);
     if (artId === null || fit === undefined) return [];
-    return [{ entryId: `lm-${m.id}`, markerId: m.id, artId, x: m.xMm / MM_PER_M, y: m.yMm / MM_PER_M, fit }];
+    return [{ entryId: `lm-${m.id}`, markerId: m.id, artId, x: m.xMm / MM_PER_M, y: m.yMm / MM_PER_M, fit, mirror: false }];
   });
+  const fromProps = props.flatMap((p) => {
+    const fit = fitOf(p.artId);
+    if (fit === undefined) return [];
+    return [{ entryId: `prop-${p.id}`, markerId: p.id, artId: p.artId, x: p.xMm / MM_PER_M, y: p.yMm / MM_PER_M, fit, mirror: p.mirror }];
+  });
+  return [...fromMarkers, ...fromProps];
 }
 
 /** 源图像素到逻辑像素的缩放：一米菱形宽（tileHalfWidthPx×2）÷ 源图每米像素。 */

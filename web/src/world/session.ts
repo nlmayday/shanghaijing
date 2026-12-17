@@ -216,7 +216,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     loader: getSpriteLoader(),
     palette,
     inLimit: () => scene.limit(),
-    landmarkArt: { markers: bake.markers, fits: manifestFits(), loader: getImageLoader() },
+    landmarkArt: { markers: bake.markers, props: bake.props, fits: manifestFits(), loader: getImageLoader() },
   });
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);

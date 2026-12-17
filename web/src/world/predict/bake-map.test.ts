@@ -49,6 +49,21 @@ describe("烘焙产物读取", () => {
     expect(m.markers.map((x) => x.artId)).toEqual(["ENV_X_LANDMARK_V001", null]);
   });
 
+  // 摆件（后端 b6a77ec8，data/maps/README.md §2.6）：顶层可选 props，已展开，每件一条；mirror 为水平镜像。
+  it("顶层 props 读成 props（毫米、镜像）；没有这个键为空；mirror 不是布尔值抛错", () => {
+    const raw = readSampleJson("expected.bake.json") as Record<string, unknown>;
+    const props = [
+      { id: "qh_fence_nw#1", art_id: "ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001", x_mm: 10000, y_mm: 46000, mirror: true },
+      { id: "qh_tent", art_id: "ENV_W01CAMP_TENT_LANDMARK_V001", x_mm: 1, y_mm: 2 },
+    ];
+    expect(parseBakedMap({ ...raw, props }).props).toEqual([
+      { id: "qh_fence_nw#1", artId: "ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001", xMm: 10000, yMm: 46000, mirror: true },
+      { id: "qh_tent", artId: "ENV_W01CAMP_TENT_LANDMARK_V001", xMm: 1, yMm: 2, mirror: false },
+    ]);
+    expect(parseBakedMap(raw).props).toEqual([]);
+    expect(() => parseBakedMap({ ...raw, props: [{ ...props[0], mirror: "yes" }] })).toThrow(/props\[0\]\.mirror/u);
+  });
+
   it("缺字段或类型不对时抛错并带上字段名", () => {
     expect(() => parseBakedMap(null)).toThrow(/bake/);
     expect(() => parseBakedMap({ bake_format: 1 })).toThrow(/size_mm missing/);

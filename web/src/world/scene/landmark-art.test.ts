@@ -55,6 +55,18 @@ describe("地标美术：标记到图的映射（只影响画面）", () => {
     ]);
   });
 
+  it("烘焙摆件（props）和地标一起画：坐标毫米换米、带镜像，条目 ID 加 prop- 前缀；没有规格的摆件不画", () => {
+    const fit: ArtFit = { srcSizePx: [1536, 1024], anchorPx: [768, 900], srcPxPerM: 96 };
+    const FENCE = "ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001";
+    const props = [
+      { id: "qh_fence_nw#1", artId: FENCE, xMm: 10000, yMm: 46000, mirror: true },
+      { id: "qh_x", artId: "ENV_NOFIT_LANDMARK_V001", xMm: 0, yMm: 0, mirror: false },
+    ];
+    const plans = planLandmarks([], (id) => (id === FENCE ? fit : undefined), props);
+    expect(plans).toEqual([{ entryId: "prop-qh_fence_nw#1", markerId: "qh_fence_nw#1", artId: FENCE, x: 10, y: 46, fit, mirror: true }]);
+    expect(planLandmarks(W01).every((p) => p.mirror === false)).toBe(true);
+  });
+
   it("不是 LANDMARK 类型的标记即使 id 对得上也不画", () => {
     expect(planLandmarks([marker("lm_qh_guci", 1, 1, "GATE")])).toEqual([]);
   });

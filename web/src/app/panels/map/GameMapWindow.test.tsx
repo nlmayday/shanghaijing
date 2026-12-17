@@ -25,6 +25,7 @@ const bake: BakedMap = {
   spawnCircles: [],
   spawnPoints: [],
   markers: [{ id: "gate_e", type: "GATE", xMm: 19500, yMm: 9000, enabled: false, artId: null }],
+  props: [],
   respawnPoints: [{ id: "r", xMm: 4000, yMm: 3000, nameKey: null }],
   ground: { defaultMaterial: "grass", areas: [], paths: [] },
 };
