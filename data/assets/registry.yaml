@@ -22,6 +22,10 @@ flare_sprites:
   MON_M101_DEFAULT_SPRITE_V001: { path: sprites/enemies/goblin_runner.json, license: MON_M101_DEFAULT_SPRITE_V001@flare }
   MON_M102_DEFAULT_SPRITE_V001: { path: sprites/enemies/minotaur.json, license: MON_M102_DEFAULT_SPRITE_V001@flare }
   MON_M103_DEFAULT_SPRITE_V001: sprites/enemies/skeleton_archer.json
+  # 黑水泽 m201–m203 的占位动画（总指挥 2026-12-17）：Flare 僵尸幽灵、装甲蚁狮、大地精，P9 换原创。
+  MON_M201_DEFAULT_SPRITE_V001: sprites/enemies/zombie_ghost.json
+  MON_M202_DEFAULT_SPRITE_V001: sprites/enemies/antlion_armored.json
+  MON_M203_DEFAULT_SPRITE_V001: sprites/enemies/hobgoblin.json
   MON_TESTDUMMY_DEFAULT_SPRITE_V001: sprites/enemies/boulder.json
   # 开发训练怪 m_dev_brute（只在 dev/test 出现，P1-C14 e2e 用），占位借用 minotaur。
   MON_MDEVBRUTE_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json
