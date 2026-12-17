@@ -2,6 +2,7 @@
 // NPC 服务菜单窗口（P2-C14）：五种状态；可用服务是按钮，不可用的禁用并写原因。
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { rid } from "../../../assets/manifest";
 import type { NpcRowView } from "./npc-menu-model";
 import { NpcMenuWindow, type NpcMenuWindowProps } from "./NpcMenuWindow";
 
@@ -15,7 +16,7 @@ const ROWS: readonly NpcRowView[] = [
 
 const open = (over: Partial<NpcMenuWindowProps> = {}) => {
   const onChoose = vi.fn();
-  const props: NpcMenuWindowProps = { title: "掌柜", greeting: "客官要办点什么？", phase: "ready", rows: ROWS, inline: true, initial: { x: 0, y: 0 }, onClose: vi.fn(), onChoose, ...over };
+  const props: NpcMenuWindowProps = { title: "掌柜", greeting: "客官要办点什么？", bust: null, phase: "ready", rows: ROWS, inline: true, initial: { x: 0, y: 0 }, onClose: vi.fn(), onChoose, ...over };
   render(<NpcMenuWindow {...props} />);
   return { onChoose };
 };
@@ -59,14 +60,34 @@ describe("NPC 服务菜单窗口", () => {
     expect(screen.queryByText("这位 NPC 现在没有可办理的事项。")).toBeNull();
   });
 
-  it("禁用：全部不可用时只写一条原因，被挡的原因优先于“即将开放”，不把几条原因拼在一起", () => {
+  it("全部不可用时照常显示招呼语和全部选项（灰），下面只写一条总原因，被挡的优先于“即将开放”", () => {
     open({ rows: ROWS.filter((r) => r.state !== "open") });
-    expect(state()).toBe("disabled");
+    expect(document.querySelector(".npc-dialog")?.getAttribute("data-all-closed")).toBe("true");
+    expect(screen.getByText("客官要办点什么？")).toBeTruthy();
+    const items = screen.getAllByRole("menuitem");
+    expect(items).toHaveLength(2);
+    for (const it of items) expect(it.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText("战斗中不能办理，脱离战斗后再试。")).toBeTruthy();
-    expect(screen.queryByText(/即将开放/u)).toBeNull();
+    expect(screen.queryByText("这项服务即将开放。")).toBeNull();
     cleanup();
     open({ rows: ROWS.filter((r) => r.state === "soon") });
+    expect(screen.getByText("客官要办点什么？")).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /任务/u }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText("这项服务即将开放。")).toBeTruthy();
+  });
+
+  it("有可用服务时不写总原因", () => {
+    open();
+    expect(document.querySelector(".npc-dialog")?.getAttribute("data-all-closed")).toBe("false");
+    expect(document.querySelector(".npc-dialog__note")).toBeNull();
+  });
+
+  it("给了立绘 ID 左边出半身立绘位（按资源 ID 加载）；没给不留位", () => {
+    open({ bust: rid("CHR_NPC_QH01_BUST_V001") });
+    expect(document.querySelector(".npc-dialog__bust")?.getAttribute("data-asset-id")).toBe("CHR_NPC_QH01_BUST_V001");
+    cleanup();
+    open({ bust: null });
+    expect(document.querySelector(".npc-dialog__bust")).toBeNull();
   });
 
   it("错误：显示错误文案与重试", () => {

@@ -1,7 +1,9 @@
 // NPC 服务菜单窗口（P2-C14）：点 NPC 后列出它的服务。可用的是按钮，被挡的与客户端还接不上的禁用并写原因。
 // 只显示传进来的服务端菜单整理结果（npc-menu-model.ts），不判距离与状态。状态：加载、正常、错误、禁用；没有服务的 NPC 只显示问候（w01 v3）。
+// 左边半身立绘（有图才留位）；全部不可用（禁用）时照常显示招呼语和灰掉的选项，下面一行总原因（总指挥 2026-12-17）。
 import type { ReactElement } from "react";
-import { Tooltip, Window, type WindowProps } from "../../../ui";
+import type { ResourceId } from "../../../assets/manifest";
+import { ArtImage, Tooltip, Window, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import type { NpcRowView } from "./npc-menu-model";
 import "./npc.css";
@@ -15,6 +17,8 @@ export interface NpcMenuWindowProps {
   readonly title: string;
   /** NPC 招呼语（配置里有台词用台词，没有用通用一句）。 */
   readonly greeting: string;
+  /** 半身立绘资源 ID；null 不留立绘位。 */
+  readonly bust: ResourceId | null;
   readonly phase: "loading" | "ready" | "error";
   readonly rows: readonly NpcRowView[];
   readonly errorText?: string;
@@ -56,19 +60,23 @@ export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "loading") return <Window {...common} view="loading" />;
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
-  if (props.rows.length > 0 && !props.rows.some((r) => r.state === "open")) return <Window {...common} view="disabled" disabledReason={disabledReasonOf(props.rows)} />;
+  const allClosed = props.rows.length > 0 && !props.rows.some((r) => r.state === "open");
   return (
     <Window {...common} view="ready">
-      <div className="npc-dialog" data-testid="npc-menu">
-        <p className="npc-dialog__greet">{props.greeting}</p>
-        {/* 没有服务的 NPC（w01 v3 的任务 NPC）只显示问候，不出空菜单。 */}
-        {props.rows.length === 0 ? null : (
-          <ul className="npc-options" role="menu" aria-label={props.title}>
-            {props.rows.map((r) => (
-              <OptionRow key={r.serviceId} row={r} onChoose={props.onChoose} />
-            ))}
-          </ul>
-        )}
+      <div className="npc-dialog" data-testid="npc-menu" data-all-closed={allClosed ? "true" : "false"}>
+        {props.bust === null ? null : <ArtImage id={props.bust} className="npc-dialog__bust" />}
+        <div className="npc-dialog__main">
+          <p className="npc-dialog__greet">{props.greeting}</p>
+          {/* 没有服务的 NPC（w01 v3 的任务 NPC）只显示问候，不出空菜单。 */}
+          {props.rows.length === 0 ? null : (
+            <ul className="npc-options" role="menu" aria-label={props.title}>
+              {props.rows.map((r) => (
+                <OptionRow key={r.serviceId} row={r} onChoose={props.onChoose} />
+              ))}
+            </ul>
+          )}
+          {allClosed ? <p className="npc-dialog__note">{disabledReasonOf(props.rows)}</p> : null}
+        </div>
       </div>
     </Window>
   );

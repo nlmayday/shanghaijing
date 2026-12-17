@@ -2,8 +2,36 @@
    下面一行一个紧凑选项：行首菱形标记、服务名左对齐，悬停整行高亮；不可用的行尾一个弱化短标签。 */
 .npc-dialog {
   display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+/* 半身立绘：左栏，取上半身（立绘头肩在上方居中），淡入；没到图时露出底色纹样。 */
+.npc-dialog__bust {
+  --art-fit: cover;
+  --art-pos: 50% 0;
+  flex: none;
+  width: calc(132 * var(--u));
+  height: calc(200 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: radial-gradient(circle at 50% 30%, var(--c-jade) 0%, var(--c-jade-deep) 100%);
+}
+
+.npc-dialog__main {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--sp-3);
+  min-width: 0;
+}
+
+/* 全部不可用时的总原因：一行弱化说明。 */
+.npc-dialog__note {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 .npc-dialog__greet {

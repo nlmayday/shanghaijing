@@ -60,7 +60,7 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   /** 设置窗口（P2-C11）定高：五个标签页同一大小，切页不跳。 */
   settings: { w: 640, h: 480 },
   /** NPC 服务菜单（P2-C14）按内容定高：h 是最大高度。 */
-  npc: { w: 320, h: 360 },
+  npc: { w: 480, h: 360 },
   /** 区域传送目的地列表（P2-C10）按内容定高：h 是最大高度。 */
   teleport: { w: 420, h: 420 },
 };

@@ -5,6 +5,7 @@ import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { tn } from "../../i18n/npc-menu";
 import { blockCopy, NPC_SOON, npcErrorText } from "../panels/npc/npc-menu-copy";
 import { NpcMenuWindow, type NpcMenuWindowProps } from "../panels/npc/NpcMenuWindow";
+import { npcBustId } from "../panels/npc/npc-art";
 import type { NpcRowView } from "../panels/npc/npc-menu-model";
 import type { SampleState } from "./gallery-samples";
 
@@ -30,7 +31,7 @@ export function npcMenuSample(state: SampleState): ReactNode {
 }
 
 function npcMenuState(state: SampleState): ReactNode {
-  const common: NpcMenuWindowProps = { title: tn("loc.ui.npc.sample.name"), greeting: tn("loc.ui.npc.greet"), phase: "ready", rows: rows(), inline: true, initial: { x: 0, y: 0 }, onClose: noop, onChoose: noop };
+  const common: NpcMenuWindowProps = { title: tn("loc.ui.npc.sample.name"), greeting: tn("loc.ui.npc.greet"), bust: npcBustId("npc_qh_01"), phase: "ready", rows: rows(), inline: true, initial: { x: 0, y: 0 }, onClose: noop, onChoose: noop };
   switch (state) {
     case "loading":
       return <NpcMenuWindow {...common} phase="loading" />;
