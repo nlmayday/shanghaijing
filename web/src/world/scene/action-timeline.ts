@@ -46,7 +46,7 @@ export interface ActionFrame {
   readonly speedMmPerS?: number;
   /** 临时覆盖帧表步距（米，验收页目测调步距用）；世界里不给。 */
   readonly strideM?: number;
-  /** 临时覆盖跑动周期下限（毫秒，验收页目测调用）；世界里不给，用 render-config runCycleMinMs。 */
+  /** 跑动周期下限（毫秒）：世界里玩家给 render-config runCycleMinMs.player，怪物不给（照步距算）；验收页 &mincycle= 也走它。 */
   readonly minCycleMs?: number;
 }
 

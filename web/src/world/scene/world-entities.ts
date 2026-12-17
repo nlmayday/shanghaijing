@@ -20,6 +20,7 @@ import type { PickCandidate } from "../input/pick";
 import type { WhiteboxMap } from "../map";
 import { worldToScreen } from "../projection";
 import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sorting";
+import { runCycleFloorMs } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
 import { plateClusterRaise, staggerPlates, type PlateAnchor } from "./overhead-layout";
@@ -241,7 +242,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   });
 
   /** 一个单位这一帧的动作、受击偏移与朝向。 */
-  const animate = (id: bigint, actor: Actor, foot: ScreenPt, alive: boolean, moving: { x: number; y: number } | null, nowMs: number, speedMmPerS = 0): void => {
+  const animate = (id: bigint, actor: Actor, foot: ScreenPt, alive: boolean, moving: { x: number; y: number } | null, nowMs: number, speedMmPerS = 0, minCycleMs = 0): void => {
     anims.life(id, alive, nowMs);
     feet.set(id, foot);
     actor.setUiScale(uiScale);
@@ -251,7 +252,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     const toward = target === null ? null : unitDir(foot, feet.get(target));
     if (toward) actor.face(toward);
     actor.node.alpha = alive ? 1 : fxConfig.actions.deadAlpha;
-    actor.pose(nowMs, alive ? moving : null, { ...anims.frameOf(id, nowMs, alive && moving !== null), speedMmPerS });
+    actor.pose(nowMs, alive ? moving : null, { ...anims.frameOf(id, nowMs, alive && moving !== null), speedMmPerS, minCycleMs });
   };
 
   const showMarks = (selected: bigint | null): void => {
@@ -298,7 +299,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       view.actor.setOverheadVisible(shown);
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
-      animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS);
+      animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       entries.push({ id: String(id), x, y, node: view.actor.node });
       occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
       nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
@@ -319,7 +320,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     selfActor.setInfo(me.name, me.hp, me.hpMax);
     plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor });
     bindLayers(selfView, layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: me.classId }, statusOf));
-    animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs, me.effectiveMoveSpeedMmS);
+    animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs, me.effectiveMoveSpeedMmS, runCycleFloorMs("player"));
     selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
     selfEntry.x = self.x;
     selfEntry.y = self.y;

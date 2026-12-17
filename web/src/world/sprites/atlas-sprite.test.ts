@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { atlasToSpriteFile, isAtlasTable, parseAtlasTable } from "./atlas-sprite";
 import fxConfig from "../fx/fx-config.json";
 import { createUnitAnims } from "../scene/unit-anims";
-import { directionRow, frameIndex, runCycleMs } from "./flare-sprite";
+import { directionRow, frameIndex, runCycleFloorMs, runCycleMs } from "./flare-sprite";
 import config from "../render-config.json";
 
 const TABLE = {
@@ -139,13 +139,16 @@ describe("走路步频按单位实际移速（不打滑，主角定稿接入）"
     expect(runCycleMs({ ...run, strideM: undefined }, 5200)).toBe(run.durationMs);
   });
 
-  it("跑动周期有下限（总指挥 2026-12-17：主角 5 m/s 用走路帧，周期 220 ms 换脚抽搐）：不低于 render-config runCycleMinMs，慢的不受影响", () => {
+  it("跑动周期下限只给玩家（总指挥 2026-12-17：主角 5 m/s 用走路帧周期 220 ms 换脚抽搐；怪物照步距算不打滑）", () => {
     const run = atlasToSpriteFile(parseAtlasTable(TABLE)).file.actions["run"];
     if (run === undefined) throw new Error("no run");
-    expect(config.runCycleMinMs).toBeGreaterThanOrEqual(600);
-    expect(runCycleMs(run, 5000)).toBe(config.runCycleMinMs);
-    expect(runCycleMs(run, 1000)).toBe(1300);
-    expect(runCycleMs(run, 5000, undefined, 400)).toBe(400);
+    expect(config.runCycleMinMs.player).toBeGreaterThanOrEqual(600);
+    expect(runCycleFloorMs("player")).toBe(config.runCycleMinMs.player);
+    expect(runCycleFloorMs("monster")).toBe(0);
+    expect(runCycleFloorMs("npc")).toBe(0);
+    expect(runCycleMs(run, 5000, undefined, runCycleFloorMs("player"))).toBe(config.runCycleMinMs.player);
+    expect(runCycleMs(run, 3000)).toBe(433);
+    expect(runCycleMs(run, 1000, undefined, runCycleFloorMs("player"))).toBe(1300);
   });
 
   it("可临时覆盖步距（验收页目测调步距用）", () => {

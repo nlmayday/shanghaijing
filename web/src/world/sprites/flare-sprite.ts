@@ -55,13 +55,18 @@ export function parseSpriteFile(raw: unknown): SpriteFile {
 }
 
 /**
- * 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，但不短于 minMs（render-config runCycleMinMs：
- * 用走路帧跑得快时换脚太快像抽搐，宁可略滑）；否则用动作自己的时长。strideOverride、minMs 临时覆盖（验收页目测调用）。
+ * 跑动一个周期的时长：有步距且在移动时 = 步距 ÷ 移速，但不短于 minMs（runCycleFloorMs：玩家用走路帧跑得快时换脚太快像抽搐，
+ * 宁可略滑）；否则用动作自己的时长。strideOverride、minMs 也给验收页目测调用。
  */
-export function runCycleMs(action: SpriteAction, speedMmPerS: number, strideOverride?: number, minMs: number = renderConfig.runCycleMinMs): number {
+export function runCycleMs(action: SpriteAction, speedMmPerS: number, strideOverride?: number, minMs = 0): number {
   const stride = strideOverride ?? action.strideM;
   if (stride === undefined || !(speedMmPerS > 0)) return action.durationMs;
   return Math.max(minMs, Math.round((stride * 1_000_000) / speedMmPerS));
+}
+
+/** 跑动周期下限（毫秒）：只给玩家角色（render-config runCycleMinMs.player），怪物、NPC 为 0（照步距算）。 */
+export function runCycleFloorMs(kind: "player" | "monster" | "dummy" | "npc"): number {
+  return kind === "player" ? renderConfig.runCycleMinMs.player : 0;
 }
 
 /** 动作开始后 tMs 应显示第几帧。 */
