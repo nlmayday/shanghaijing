@@ -28,6 +28,11 @@ describe("哪些阻挡画成台（town01 第二版 2026-12-17）", () => {
     expect(blockerDrawn("blk_qh_cliff_1", atlasFor("w01"))).toBe(true);
   });
 
+  it("摆件背后的隐形补缝阻挡 pfill_<…> 任何地图都不画（D18）", () => {
+    expect(blockerDrawn("pfill_qh_3", atlasFor("w01"))).toBe(false);
+    expect(blockerDrawn("pfill_sh_1", atlasFor("town01"))).toBe(false);
+  });
+
   it("山海城城墙与补墙阻挡不画（墙由 props 里的墙件画），坊院阻挡照画矮台", () => {
     const town = atlasFor("town01");
     expect(blockerDrawn("blk_sh_wall_3", town)).toBe(false);

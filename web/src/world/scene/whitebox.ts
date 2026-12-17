@@ -6,6 +6,7 @@ import config from "../render-config.json";
 import { ATLAS, projectionMatrix } from "./atlas-layout";
 import { blockerSides, type Ring } from "./blocker-shape";
 import { cliffSegments, type CliffSegment } from "./cliff-segments";
+import { drawnAnywhere } from "./blocker-style";
 import { plateauLayers, type PlateauArt } from "./plateau";
 import type { Palette, PaletteKey } from "./palette";
 
@@ -45,11 +46,9 @@ export interface BlockerArt {
   readonly heightM?: number;
   /** 顶面一格贴图覆盖的米数；不给用 ATLAS.tileMeters。 */
   readonly topTileM?: number;
-  /** 这块阻挡画不画（blocker-style.ts blockerDrawn）；不给时只不画摆件占地阻挡 prop:<件 id>。 */
+  /** 这块阻挡画不画（blocker-style.ts blockerDrawn）；不给时只不画摆件占地 prop:<件 id> 与隐形补缝 pfill_。 */
   readonly drawn?: (id: string) => boolean;
 }
-
-const notProp = (id: string): boolean => !id.startsWith("prop:");
 
 export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [], plateau: null };
 
@@ -108,7 +107,7 @@ export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt
   const rims = new Graphics();
   const lift = art.heightM ?? BLOCKER.heightM;
   const grow = BLOCKER.shadowGrowM;
-  const shown = map.blockers.filter((b) => (art.drawn ?? notProp)(b.id));
+  const shown = map.blockers.filter((b) => (art.drawn ?? drawnAnywhere)(b.id));
   shown.forEach((b, i) => {
     shadow.poly(flat(b.polygon.map(([x, y]) => [x - grow, y - grow] as const))).fill({ color: palette["blocker-shadow"], alpha: BLOCKER.shadowAlpha });
     if (art.cliffs.length > 0) {
