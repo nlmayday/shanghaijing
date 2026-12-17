@@ -1,6 +1,6 @@
 // 地标美术进场景：图按资源 ID 懒加载，到了才建节点（精灵 + 接地阴影），之后和单位一起按脚底排序。
 // 图没到、缺失或失败：不画、不报错（资源层已上报）。
-import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Container, Sprite, Texture } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import config from "../render-config.json";
@@ -10,8 +10,43 @@ import type { Footprint } from "../sorting";
 import { anchorFraction, artFootprint, boundsToSource, loadedScale, opaqueBounds, planLandmarks, type LandmarkPlan } from "./landmark-art";
 import type { Palette } from "./palette";
 
-/** 接地阴影各圈相对外圈半轴的比例。 */
-const SHADOW_RING_SCALES: readonly number[] = [1, 0.82, 0.64, 0.46];
+/** 接地阴影贴图的边长（像素）：一张白色径向渐变圆，按半轴缩放成椭圆、染成底色（w01 2026-12-17：原来四圈同心椭圆边是硬的，像一圈深色地皮）。 */
+const SHADOW_TEX_PX = 128;
+let shadowTex: Texture | null = null;
+const STOPS = config.landmarkArt.shadowStops;
+
+/** 渐变在 d（0 中心、1 外缘）处的不透明度：按 shadowStops 分段线性插值，外缘以外为 0。 */
+function stopAlpha(d: number): number {
+  for (let i = 1; i < STOPS.length; i += 1) {
+    const [p0 = 0, a0 = 0] = STOPS[i - 1] ?? [];
+    const [p1 = 1, a1 = 0] = STOPS[i] ?? [];
+    if (d <= p1) return a0 + ((a1 - a0) * (d - p0)) / Math.max(p1 - p0, 1e-9);
+  }
+  return 0;
+}
+
+function softShadowTexture(): Texture {
+  if (shadowTex !== null) return shadowTex;
+  const c = document.createElement("canvas");
+  c.width = SHADOW_TEX_PX;
+  c.height = SHADOW_TEX_PX;
+  const ctx = c.getContext("2d");
+  const r = SHADOW_TEX_PX / 2;
+  if (ctx) {
+    // 逐像素写白色、按到中心的距离插值不透明度（不用颜色字符串）。
+    const img = ctx.createImageData(SHADOW_TEX_PX, SHADOW_TEX_PX);
+    for (let y = 0; y < SHADOW_TEX_PX; y += 1) {
+      for (let x = 0; x < SHADOW_TEX_PX; x += 1) {
+        const k = (y * SHADOW_TEX_PX + x) * 4;
+        img.data.fill(255, k, k + 3);
+        img.data[k + 3] = Math.round(255 * stopAlpha(Math.hypot(x + 0.5 - r, y + 0.5 - r) / r));
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  shadowTex = Texture.from(c);
+  return shadowTex;
+}
 
 /** 一个已建好的地标：排序层条目要的东西。 */
 export interface ArtLandmark {
@@ -48,10 +83,13 @@ function buildNode(plan: LandmarkPlan, img: HTMLImageElement, palette: Palette):
     const { rx, ry } = worldCircleRadiiPx(1);
     const ax = plan.fit.shadowRadiiM[0] ?? 0;
     const ay = plan.fit.shadowRadiiM[1] ?? 0;
-    const shadow = new Graphics();
-    // 柔和：几圈同心椭圆叠加，越靠里越深
-    const rings = SHADOW_RING_SCALES;
-    for (const k of rings) shadow.ellipse(0, 0, rx * ax * k, ry * ay * k).fill({ color: palette.bg, alpha: config.landmarkArt.shadowAlpha / rings.length });
+    // 柔和：径向渐变由中心向外淡到透明，没有硬边。
+    const shadow = new Sprite(softShadowTexture());
+    shadow.anchor.set(0.5);
+    shadow.width = rx * ax * 2;
+    shadow.height = ry * ay * 2;
+    shadow.tint = palette.bg;
+    shadow.alpha = config.landmarkArt.shadowAlpha;
     node.addChild(shadow);
   }
   const sprite = new Sprite(Texture.from(img));

@@ -12,7 +12,7 @@ function recording(): { source: GroundSource; asked: GroundChunkRect[] } {
 }
 
 describe("地面分块：渲染层只依赖可替换的地面来源", () => {
-  it("只向来源要镜头附近的块，每块只要一次；块范围夹在地图内", () => {
+  it("只向来源要镜头附近的块，每块只要一次；块范围夹在地图外沿 edgeMarginM 以内", () => {
     const { source, asked } = recording();
     const ground = createGround(map, source);
     ground.cull({ x: 110, y: 110 }, 1);
@@ -22,7 +22,8 @@ describe("地面分块：渲染层只依赖可替换的地面来源", () => {
     ground.cull({ x: 110, y: 110 }, 1);
     expect(asked.length).toBe(first);
     for (const r of asked) {
-      expect(r.x1).toBeLessThanOrEqual(220);
+      expect(r.x1).toBeLessThanOrEqual(220 + config.ground.edgeMarginM);
+      expect(r.x0).toBeGreaterThanOrEqual(-config.ground.edgeMarginM);
       expect(r.x1 - r.x0).toBeLessThanOrEqual(config.ground.chunkM);
     }
   });
@@ -36,6 +37,16 @@ describe("地面分块：渲染层只依赖可替换的地面来源", () => {
     expect(asked.length).toBeGreaterThan(near);
     const hidden = ground.node.children.filter((c) => !c.visible).length;
     expect(hidden).toBeGreaterThan(0);
+  });
+});
+
+describe("地图外沿（w01 地图外黑三角）：地表向外延伸 edgeMarginM，镜头在角上也铺得到", () => {
+  it("镜头在地图角上时要到地图外的块", () => {
+    const { source, asked } = recording();
+    createGround(map, source).cull({ x: 2, y: 2 }, 1);
+    expect(asked.some((r) => r.x0 < 0)).toBe(true);
+    expect(asked.some((r) => r.y0 < 0)).toBe(true);
+    expect(Math.min(...asked.map((r) => r.x0))).toBeGreaterThanOrEqual(-config.ground.edgeMarginM);
   });
 });
 

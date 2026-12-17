@@ -17,6 +17,7 @@ import { demoMaterialWithPlaza } from "./ground-noise";
 const DEMO_PLAZA_M = 5;
 import type { Palette } from "./palette";
 import { createProceduralGroundSource } from "./procedural-ground";
+import { drawMapEdge } from "./map-edge";
 import { drawBlockers, drawZones, type BlockerArt } from "./whitebox";
 import { createResolutionGovernor, initialResolution, type RenderClarity, type ResolutionConfig } from "../render-resolution";
 import renderConfig from "../render-config.json";
@@ -138,7 +139,9 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   // 材质分布：世界会话给烘焙地表层；没给时用演示分布（草地上的泥路，出生点一圈石板地）。
   const ground = createGround(map, createProceduralGroundSource(palette, materialAt ?? demoMaterialWithPlaza(map.spawn, DEMO_PLAZA_M)));
   let blockers = drawBlockers(map, palette);
-  layers.ground.addChild(ground.node, blockers);
+  // 地图外沿：地表延伸出去一圈，上面盖由透明渐暗到底色的带（不露黑三角）。
+  const edge = drawMapEdge(map.bounds.width, map.bounds.height, { marginM: renderConfig.ground.edgeMarginM, steps: renderConfig.ground.edgeSteps }, palette.bg);
+  layers.ground.addChild(ground.node, edge, blockers);
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);
   zones.visible = ZONES_DEFAULT;

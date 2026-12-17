@@ -8,7 +8,7 @@ import type { BakedGround } from "../predict/bake-types";
 import { ATLAS, atlasTileRect, cellPxOf, jitterRing, projectionMatrix, type Pt, type Tile } from "./atlas-layout";
 import type { GroundChunkRect, GroundSource } from "./ground";
 import { pathOutline } from "./ground-outline";
-import { materialOutside, stripMeshes, stripQuads, type StripQuad } from "./ground-strip";
+import { insetRing, materialOutside, nearOrInside, stripMeshes, stripQuads, type StripQuad } from "./ground-strip";
 import { edgeCrop, stripHalfWidthM, transitionKey } from "./ground-transition";
 
 const MM_PER_M = 1000;
@@ -64,12 +64,15 @@ function outlinesOf(ground: BakedGround, seed: number): Outline[] {
 function featuresOf(ground: BakedGround, seed: number): Feature[] {
   const outlines = outlinesOf(ground, seed);
   const half = stripHalfWidthM();
-  const opts = { halfWidthM: half, tileMeters: ATLAS.tileMeters, maxMiter: EDGE.maxMiter, sampleOutM: EDGE.sampleOutM };
+  const opts = { halfWidthM: half, tileMeters: ATLAS.tileMeters, maxMiter: EDGE.maxMiter, sampleOutM: EDGE.sampleOutM, subdivideM: EDGE.subdivideM };
+  // 同材质要素交接处（广场接石巷）：落在别的同材质要素里、或贴着它边的段不铺条带。
+  const buriedFor = (i: number, material: string) => (p: Pt): boolean =>
+    outlines.some((g, k) => k !== i && g.material === material && nearOrInside(p, g.ring, EDGE.buriedTolM));
   return outlines.map((f, i) => ({
     ...f,
     box: boxOf(f.ring, 0),
     stripBox: boxOf(f.ring, half * EDGE.maxMiter),
-    strip: stripQuads(f.ring, f.material, (p) => materialOutside(outlines, i, p, ground.defaultMaterial), opts),
+    strip: stripQuads(f.ring, f.material, (p) => materialOutside(outlines, i, p, ground.defaultMaterial), { ...opts, buried: buriedFor(i, f.material) }),
   }));
 }
 
@@ -103,7 +106,8 @@ export function createAtlasGroundSource(textures: MaterialTextures, ground: Bake
         const t = tex(f.material);
         if (t !== undefined && overlaps(f.box, r)) {
           const mask = new Graphics();
-          mask.poly(f.ring.flat()).fill();
+          // 铺满层向外放大 fillGrowM：相邻的同材质区域（广场接石巷）交接处不露草缝，放大的部分被过渡条带盖住。
+          mask.poly(insetRing(f.ring, -EDGE.fillGrowM, EDGE.maxMiter).flat()).fill();
           const over = layer(t, r);
           over.mask = mask;
           node.addChild(mask, over);

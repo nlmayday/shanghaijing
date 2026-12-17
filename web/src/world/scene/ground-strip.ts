@@ -22,6 +22,10 @@ export interface StripOptions {
   readonly maxMiter: number;
   /** 判断外侧材质时，从边中点向外取样的距离（米）；默认半宽的一半。 */
   readonly sampleOutM?: number;
+  /** 给了就先把边切成不长于它的小段（米），交接处少铺的硬边不超过一小段。 */
+  readonly subdivideM?: number;
+  /** 点落在别的同材质要素里返回 true：两端任一落在里面的段不铺（广场接石巷处不插草色楔子）。 */
+  readonly buried?: (p: Pt) => boolean;
 }
 
 export interface RectM {
@@ -65,9 +69,46 @@ function miters(normals: readonly Pt[], maxMiter: number): Pt[] {
   });
 }
 
+/** 轮廓向内收 d 米（按斜接方向，尖角夹在 maxMiter 内）；崖顶外圈留岩石、里面铺草用。 */
+export function insetRing(ring: readonly Pt[], d: number, maxMiter: number): Pt[] {
+  if (ring.length < 3) return [...ring];
+  const miter = miters(outwardNormals(ring), maxMiter);
+  return ring.map((p, i) => {
+    const m = miter[i] as Pt;
+    return [p[0] - m[0] * d, p[1] - m[1] * d];
+  });
+}
+
+/** 点到线段的距离（米）。 */
+function segDist(p: Pt, a: Pt, b: Pt): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  const t = l2 < EPS ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+  return Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t));
+}
+
+/** 点在轮廓里，或离轮廓边不到 tol 米（石巷端头正好落在广场边上也算埋住）。 */
+export function nearOrInside(p: Pt, ring: readonly Pt[], tol: number): boolean {
+  if (pointInRing(p, ring)) return true;
+  return ring.some((a, i) => segDist(p, a, ring[(i + 1) % ring.length] as Pt) < tol);
+}
+
+/** 把每条边切成不长于 maxM 的小段（共线插点，不改形状）。 */
+export function subdivideRing(ring: readonly Pt[], maxM: number): Pt[] {
+  if (!(maxM > 0)) return [...ring];
+  return ring.flatMap((a, i) => {
+    const b = ring[(i + 1) % ring.length] as Pt;
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / maxM));
+    return Array.from({ length: n }, (_, k): Pt => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  });
+}
+
 /** 边界条带的四边形。outerAt 收到边中点向外取样的点，返回那里的材质。 */
-export function stripQuads(ring: readonly Pt[], inner: string, outerAt: (sample: Pt) => string, o: StripOptions): StripQuad[] {
-  if (ring.length < 3) return [];
+export function stripQuads(source: readonly Pt[], inner: string, outerAt: (sample: Pt) => string, o: StripOptions): StripQuad[] {
+  if (source.length < 3) return [];
+  const ring = o.subdivideM === undefined ? source : subdivideRing(source, o.subdivideM);
+  const buried = o.buried ?? ((): boolean => false);
   const normals = outwardNormals(ring);
   const miter = miters(normals, o.maxMiter);
   const sampleOut = o.sampleOutM ?? o.halfWidthM / 2;
@@ -85,7 +126,7 @@ export function stripQuads(ring: readonly Pt[], inner: string, outerAt: (sample:
     const u1 = s / o.tileMeters;
     const sample: Pt = [(a[0] + b[0]) / 2 + n[0] * sampleOut, (a[1] + b[1]) / 2 + n[1] * sampleOut];
     const t = transitionFor(outerAt(sample), inner);
-    if (len < EPS || t === null) continue;
+    if (len < EPS || t === null || buried(a) || buried(b)) continue;
     const vo = t.flip ? 1 : 0;
     const vi = 1 - vo;
     const ma = miter[i] as Pt;

@@ -6,6 +6,7 @@ import config from "../render-config.json";
 import { ATLAS, projectionMatrix } from "./atlas-layout";
 import { blockerSides, type Ring } from "./blocker-shape";
 import { cliffSegments, type CliffSegment } from "./cliff-segments";
+import { plateauLayers, type PlateauArt } from "./plateau";
 import type { Palette, PaletteKey } from "./palette";
 
 const BLOCKER = config.blockers;
@@ -38,9 +39,11 @@ const flat3 = (pts: readonly WorldPoint[]): number[] =>
 export interface BlockerArt {
   readonly top: Texture | null;
   readonly cliffs: readonly Texture[];
+  /** 崖顶草地与“草→岩石”过渡；没有就整块岩石。 */
+  readonly plateau: PlateauArt | null;
 }
 
-export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [] };
+export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [], plateau: null };
 
 /**
  * 一段崖面：局部坐标 u 沿边（米）、v 自台顶向下（米），矩阵把它映射到屏幕（竖直方向就是屏幕 y）。
@@ -60,7 +63,7 @@ function cliffFace(seg: CliffSegment, tex: Texture, tint: number): Container {
 }
 
 /** 顶面：按“世界米 → 屏幕”的矩阵画在台高处；有岩石贴图就平铺并染色、用多边形做遮罩，没有就平涂。 */
-function blockerTop(ring: Ring, palette: Palette, stone: Texture | null): Container {
+function blockerTop(ring: Ring, palette: Palette, stone: Texture | null, plateau: PlateauArt | null): Container {
   const m = projectionMatrix();
   const top = new Container({ label: "blocker-top" });
   top.setFromMatrix(new Matrix(m.a, m.b, m.c, m.d, m.tx, m.ty - BLOCKER.heightM * config.metreHeightPx));
@@ -82,6 +85,7 @@ function blockerTop(ring: Ring, palette: Palette, stone: Texture | null): Contai
   shape.fill({ color: 0xffffff });
   tile.mask = shape;
   top.addChild(shape, tile);
+  if (plateau !== null) top.addChild(plateauLayers(ring, plateau, palette["plateau-grass"]));
   return top;
 }
 
@@ -109,7 +113,7 @@ export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt
     }
     rims.poly(flat3(b.polygon.map(([x, y]) => ({ x, y, z: lift })))).stroke({ width: 1, color: palette.outline, alpha: BLOCKER.rimAlpha });
   });
-  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top)), rims);
+  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau)), rims);
   return node;
 }
 

@@ -31,6 +31,7 @@ import { shouldAttackOnSelect, type WorldControlsTarget } from "./world-controls
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { ATLAS } from "./scene/atlas-layout";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
+import { transitionKey } from "./scene/ground-transition";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
 import { createDamageLayer } from "./scene/damage-layer";
 import { floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./scene/damage-floaters";
@@ -177,8 +178,11 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const textures = sliceAtlas(r.value, (c) => Texture.from(c));
       scene.replaceGround(createAtlasGroundSource(textures, bake.ground, renderConfig.ground.seed));
       const rock = textures["rock"] ?? textures["stone"] ?? null;
+      const grass = textures["grass"];
+      const rim = textures[transitionKey("grass", "rock")];
+      const plateau = grass !== undefined && rim !== undefined ? { grass, rim } : null;
       void loadCliffs().then((cliffs) => {
-        if (alive) scene.setBlockerArt({ top: rock, cliffs });
+        if (alive) scene.setBlockerArt({ top: rock, cliffs, plateau });
       });
     });
   const nav = buildNavGrid(map, protoConfig.pathing.cellSizeM);

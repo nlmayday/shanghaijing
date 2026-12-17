@@ -130,6 +130,9 @@
     "demoDirtM": 46,
     "demoDirtBand": 0.035,
     "chunkM": 22,
+    "edgeMarginM": 14,
+    "edgeStepsNote": "地图外沿（w01 2026-12-17）：地表向地图外延伸 edgeMarginM 米，上面盖 edgeSteps 圈由透明渐暗到底色的带（scene/map-edge.ts），不露黑三角。只影响画面",
+    "edgeSteps": 16,
     "seed": 20261201,
     "tuftHeightPx": 5,
     "pebbleRadiusPx": 1.6,
@@ -165,7 +168,7 @@
       },
       "jitterStepM": 2.8,
       "jitterAmpM": 0.3,
-      "transitionsNote": "过渡母块（P1-E06，art/map_ground/BATCH.md 切片表）：键 \"A>B\" 表示 A 材质在上半、B 在下半；外侧是 B 时客户端上下翻转。材质交界（营地边、路边、路进营地）沿外轮廓铺一圈过渡条带：只取母块 cropTop 到 cropBottom 这段（交界线居中），两头各 fade 比例渐隐到透明，与世界对齐的基础块自然融合；arcStepDeg 是路线轮廓圆角与端帽的分段角；maxMiter 是轮廓尖角处条带斜接长度上限（倍半宽）；sampleOutM 是判断外侧材质时向外取样的距离（米）。P1-C19 起轮廓抖动（上面 jitterStepM、jitterAmpM）改得更长更缓，免得条带折成锯齿；细的波浪边由母块自带",
+      "transitionsNote": "过渡母块（P1-E06，art/map_ground/BATCH.md 切片表）：键 \"A>B\" 表示 A 材质在上半、B 在下半；外侧是 B 时客户端上下翻转。材质交界（营地边、路边、路进营地）沿外轮廓铺一圈过渡条带：只取母块 cropTop 到 cropBottom 这段（交界线居中），两头各 fade 比例渐隐到透明，与世界对齐的基础块自然融合；arcStepDeg 是路线轮廓圆角与端帽的分段角；maxMiter 是轮廓尖角处条带斜接长度上限（倍半宽）；sampleOutM 是判断外侧材质时向外取样的距离（米）；subdivideM 是铺条带前把轮廓边切成的小段长度上限（米），同材质要素交接处（广场接石巷）落在别的同材质要素里或离它的边不到 buriedTolM 米的小段不铺；各区域铺满层向外放大 fillGrowM 米，交接处不露草缝，免得草色楔子插进石面（w01 2026-12-17）。P1-C19 起轮廓抖动（上面 jitterStepM、jitterAmpM）改得更长更缓，免得条带折成锯齿；细的波浪边由母块自带",
       "transitions": {
         "grass>dirt": [
           4,
@@ -202,7 +205,10 @@
         "fade": 0.22,
         "arcStepDeg": 15,
         "maxMiter": 2,
-        "sampleOutM": 0.6
+        "sampleOutM": 0.6,
+        "subdivideM": 0.6,
+        "buriedTolM": 0.25,
+        "fillGrowM": 0.5
       }
     }
   },
@@ -282,7 +288,9 @@
   },
   "landmarkArt": {
     "note": "地标美术（只影响画面，不进玩法配置）：画哪张图由烘焙地图里 LANDMARK 标记（以及已启用的 NARRATIVE 叙事摆件，w01 v3）自带的 art_id 决定（后端 f71bdb1a，客户端在 scene/landmark-art.ts 的 landmarkArtOf 读），没有 art_id 的标记不画。byResource 按资源 ID 记：srcSizePx 是源图尺寸（资源包里的图可能被缩小，按它折算），anchorPx 是源图里脚底锚点（占地中心）的像素，srcPxPerM 是源图地面每米的像素宽（2:1 等距，一米菱形宽 96），按它换算到逻辑像素（一米菱形宽 tileHalfWidthPx×2）；shadowRadiiM 是接地阴影椭圆在地面上的半轴（米），shadowAlpha 是它的透明度。图没到时不画、不报错",
-    "shadowAlpha": 0.4,
+    "shadowAlpha": 0.3,
+    "shadowStopsNote": "接地阴影的径向渐变（w01 2026-12-17）：[位置 0–1, 不透明度]，由中心向外淡到透明，不再是四圈硬边椭圆",
+    "shadowStops": [[0, 1], [0.45, 0.7], [1, 0]],
     "byResource": {
       "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001": {
         "srcSizePx": [
@@ -352,6 +360,8 @@
     "shadowAlpha": 0.45,
     "shadowGrowM": 0.35,
     "rimAlpha": 0.3,
+    "plateauNote": "崖顶（w01 2026-12-17）：顶面外圈留 rimM 米宽的岩石沿，里面铺草地（按 --world-plateau-grass 压暗），两者之间铺图集的“草→岩石”过渡条带；图集没有草或过渡块时整块岩石（scene/plateau.ts）",
+    "plateau": { "rimM": 1.2 },
     "cliff": {
       "ids": [
         "ENV_QINGQIU_CLIFFSIDE_GROUND_V002",

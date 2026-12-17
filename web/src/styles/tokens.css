@@ -350,6 +350,8 @@
   --world-blocker-shadow: #0d0b09;
   /* 崖面背光侧的染色（乘到崖面贴图上，受光侧不染）。 */
   --world-cliff-shade: #9a948c;
+  /* 崖顶草地的染色（乘到草地贴图上）：比平地略暗略灰，台面和平地分得开（w01 2026-12-17）。 */
+  --world-plateau-grass: #b4bca6;
   --world-safe: var(--risk-safe);
   --world-spawn: #8a7a3a;
   --world-elite: #c08a3e;

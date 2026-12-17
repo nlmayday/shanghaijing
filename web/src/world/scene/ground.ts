@@ -9,9 +9,11 @@ import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 
 const CHUNK_M = config.ground.chunkM;
+/** 地表向地图外延伸的宽度（米）：地图边外也铺地，外沿暗化带盖在上面（map-edge.ts）。 */
+const EDGE_M = config.ground.edgeMarginM;
 const HALF = 0.5;
 
-/** 一个地面块覆盖的世界范围（米，已夹在地图内），cx、cy 是块序号。 */
+/** 一个地面块覆盖的世界范围（米，夹在地图外沿 edgeMarginM 以内），cx、cy 是块序号（地图外的块为负）。 */
 export interface GroundChunkRect {
   readonly cx: number;
   readonly cy: number;
@@ -47,9 +49,11 @@ export interface Ground {
 function chunksOf(map: WhiteboxMap): Chunk[] {
   const { width, height } = map.bounds;
   const out: Chunk[] = [];
-  for (let cx = 0; cx < Math.ceil(width / CHUNK_M); cx += 1) {
-    for (let cy = 0; cy < Math.ceil(height / CHUNK_M); cy += 1) {
-      const rect = { cx, cy, x0: cx * CHUNK_M, y0: cy * CHUNK_M, x1: Math.min(width, (cx + 1) * CHUNK_M), y1: Math.min(height, (cy + 1) * CHUNK_M) };
+  const first = -Math.ceil(EDGE_M / CHUNK_M);
+  const clamp = (v: number, size: number): number => Math.max(-EDGE_M, Math.min(size + EDGE_M, v));
+  for (let cx = first; cx < Math.ceil((width + EDGE_M) / CHUNK_M); cx += 1) {
+    for (let cy = first; cy < Math.ceil((height + EDGE_M) / CHUNK_M); cy += 1) {
+      const rect = { cx, cy, x0: clamp(cx * CHUNK_M, width), y0: clamp(cy * CHUNK_M, height), x1: clamp((cx + 1) * CHUNK_M, width), y1: clamp((cy + 1) * CHUNK_M, height) };
       const c = worldToScreen({ x: (cx + HALF) * CHUNK_M, y: (cy + HALF) * CHUNK_M });
       out.push({ rect, sx: c.sx, sy: c.sy, node: null });
     }

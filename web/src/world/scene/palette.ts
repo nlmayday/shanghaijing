@@ -13,6 +13,7 @@ export const PALETTE_KEYS = [
   "blocker-side",
   "blocker-shadow",
   "cliff-shade",
+  "plateau-grass",
   "safe",
   "spawn",
   "elite",
