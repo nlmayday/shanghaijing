@@ -69,4 +69,23 @@ describe("换图重建", () => {
     await tick();
     expect(calls).toEqual(["town01", "w02"]);
   });
+
+  it("一换图就先同步停掉旧会话（leave），再开始建新图；leave 在 rebuild 之前、同一次通知里", async () => {
+    const store = fakeStore("w01");
+    const log: string[] = [];
+    watchMapSwitch(
+      store,
+      "w01",
+      async (id) => {
+        await tick();
+        log.push(`rebuild ${id}`);
+      },
+      () => log.push("leave"),
+    );
+    store.set("town01");
+    expect(log).toEqual(["leave"]);
+    await tick();
+    await tick();
+    expect(log).toEqual(["leave", "rebuild town01"]);
+  });
 });

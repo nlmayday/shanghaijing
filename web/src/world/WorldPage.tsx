@@ -323,7 +323,8 @@ export default function WorldPage(): ReactElement {
           };
         };
         adopt(first);
-        // 过城门、传送换图：按新图的烘焙重建世界画面与小地图（town01 2026-12-17，原先一直画着进世界时那张图）。
+        // 过城门、传送换图：一换图先停掉旧会话的一切移动输出（halt），再按新图的烘焙重建世界画面与小地图
+        // （town01 2026-12-17，原先一直画着进世界时那张图；旧会话在新图加载期间还按旧图坐标重发点地路径）。
         offMapSwitch = watchMapSwitch(active.store, bake.mapId, async (mapId) => {
           const nextBake = await loadBake(mapId);
           const next = await createWorldSession(host, sessionDeps(nextBake));
@@ -333,7 +334,7 @@ export default function WorldPage(): ReactElement {
           adopt(next);
           setHud((h) => (h === null ? h : { ...h, map: mapShapeOf(nextBake, __SHJ_DEV_PAGES__), bake: nextBake, marks: minimapMarksOf(nextBake) }));
           return undefined;
-        });
+        }, () => s.halt());
         const net = source.kind === "net" ? source.handoff.net : null;
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);

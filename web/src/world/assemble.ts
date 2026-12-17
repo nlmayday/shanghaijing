@@ -65,6 +65,11 @@ export interface WorldController {
   frame(dtMs: number, nowMs: number): void;
   selfView(nowMs: number): SelfView | null;
   corrections(): readonly CorrectionRecord[];
+  /**
+   * 换图时马上停掉（town01 2026-12-17 过门坐标 bug）：之后不再发任何意图，丢弃在途路径、不再推进预测。
+   * 新图的会话建好之前旧会话还在跑帧，不停的话会按旧图坐标继续重发点地路径，服务端在新图上照着走。
+   */
+  halt(): void;
   destroy(): void;
 }
 
@@ -93,6 +98,9 @@ function createPathPlanner(deps: WorldControllerDeps, predictor: Predictor): Pat
 
 export function createWorldController(deps: WorldControllerDeps): WorldController {
   const { store } = deps;
+  /** 换图后停用（halt）：这个会话不再向服务端发任何东西。 */
+  let halted = false;
+  const sendIntent = (payload: KnownPayload): string => (halted ? "" : deps.sendIntent(payload));
   let castSeq = 0;
   /** 普攻与技能键共用的施法序号源：按连接递增，服务端丢弃旧序号。 */
   const nextCastSeq = (): number => {
@@ -107,7 +115,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     config: DEFAULT_PREDICT_CONFIG,
     correctionThresholdMm: deps.correctionThresholdMm,
     pathMaxPoints: deps.pathMaxPoints,
-    send: (m) => deps.sendIntent(toPayload(m)),
+    send: (m) => sendIntent(toPayload(m)),
     notify: (n) => onPredictNotice(n),
   });
   const planner = createPathPlanner(deps, predictor);
@@ -180,10 +188,10 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     // 持续普攻（P1-S07）：服务端按攻速出手、按冷却节奏，客户端只开关。
     attack: (intent) => {
       if (intent.skillId === "") return;
-      deps.sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: intent.targetEntityId, on: true }) });
+      sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: intent.targetEntityId, on: true }) });
     },
     stopAttack: () => {
-      deps.sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: 0n, on: false }) });
+      sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: 0n, on: false }) });
     },
     onChange: deps.onCombatChange,
   });
@@ -191,7 +199,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
   const skills = createSkillInput({
     pendingTimeoutMs: combatConfig.skillPendingTimeoutMs,
     nextCastSeq,
-    send: (p) => deps.sendIntent(p),
+    send: (p) => sendIntent(p),
     subscribeDownlink: (l) => deps.subscribeDownlink?.(l) ?? (() => undefined),
     selfPosition: (): PositionMm => predictor.view(deps.now()).position,
     selfFacingMdeg: () => predictor.view(deps.now()).facingMdeg,
@@ -235,6 +243,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       return true;
     },
     frame(dtMs, nowMs) {
+      if (halted) return;
       predictor.tick(dtMs, nowMs);
       combat.tick(nowMs);
     },
@@ -244,6 +253,15 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       return { x: v.position.xMm / MM_PER_M, y: v.position.yMm / MM_PER_M, facingMdeg: v.facingMdeg };
     },
     corrections: () => predictor.corrections(),
+    halt() {
+      if (halted) return;
+      halted = true;
+      lastTarget = null;
+      replans = 0;
+      moveInput.clearTarget();
+      const v = predictor.view(deps.now());
+      predictor.reset(v.position, v.facingMdeg);
+    },
     destroy() {
       skills.dispose();
       unbindPredictor();

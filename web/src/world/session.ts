@@ -153,6 +153,8 @@ export interface WorldSession {
   /** 设置里的操作项（左键点地移动、选中后自动普攻），由世界页按账号项存储推过来。 */
   readonly controls: WorldControlsTarget;
   corrections(): readonly CorrectionRecord[];
+  /** 换图时马上停掉移动与意图输出（新图会话建好之前旧会话还在跑帧），画面照旧直到 destroy。 */
+  halt(): void;
   destroy(): void;
 }
 
@@ -535,6 +537,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     display,
     controls,
     corrections: () => controller.corrections(),
+    halt() {
+      controller.halt();
+    },
     destroy() {
       alive = false;
       offProbe();

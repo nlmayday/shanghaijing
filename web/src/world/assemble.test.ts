@@ -255,3 +255,37 @@ describe("走向 NPC（P2-C14）：与点地移动同一条路，走路结束通
     expect(walkEnds).toEqual([]);
   });
 });
+
+describe("换图时停掉旧会话（town01 2026-12-17 过门坐标 bug）", () => {
+  it("halt 之后：在途点地路径不再重发，按键、点地、走向 NPC、技能都不再发任何意图", () => {
+    const { c, sent, step } = setup();
+    c.moveInput.pointerDown("left", { x: 5, y: 8 });
+    step(50);
+    expect(cases(sent)).toContain("moveIntent");
+    c.halt();
+    const before = sent.length;
+    for (let i = 0; i < 20; i += 1) step(100);
+    c.moveInput.keyDown("KeyD");
+    step(100);
+    c.moveInput.keyUp("KeyD");
+    c.moveInput.pointerUp("left");
+    c.moveInput.pointerDown("left", { x: 6, y: 9 });
+    step(100);
+    c.walkTo({ xMm: 6000, yMm: 9000 });
+    c.combat.clickEntity(7n);
+    c.combat.clickEntity(7n);
+    c.combat.attackKey();
+    step(300);
+    expect(sent.slice(before)).toEqual([]);
+  });
+
+  it("halt 时丢弃在途路径：预测不再前进（旧图坐标不再被画出来或报出去）", () => {
+    const { c, step } = setup();
+    c.moveInput.pointerDown("left", { x: 5, y: 8 });
+    step(100);
+    c.halt();
+    const at = c.selfView(0);
+    for (let i = 0; i < 10; i += 1) step(100);
+    expect(c.selfView(0)).toEqual(at);
+  });
+});

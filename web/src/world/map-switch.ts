@@ -9,8 +9,10 @@ export interface MapIdSource {
 /**
  * shown 是当前画着的地图。状态层换成另一张非空地图时调用 rebuild 一次；rebuild 进行中又换了图，
  * 等它结束（成功或失败）后按那时的最新地图再判断一次，中间经过的地图跳过。返回退订函数。
+ * leave 在开始重建之前、同一次状态通知里同步调用：调用方在这里停掉旧会话的一切移动输出（town01 2026-12-17
+ * 过门坐标 bug：新图加载期间旧会话还在按旧图坐标重发点地路径，服务端在新图上照着走）。
  */
-export function watchMapSwitch(store: MapIdSource, shown: string, rebuild: (mapId: string) => Promise<void>): () => void {
+export function watchMapSwitch(store: MapIdSource, shown: string, rebuild: (mapId: string) => Promise<void>, leave: () => void = () => undefined): () => void {
   let current = shown;
   let busy = false;
   let live = true;
@@ -18,6 +20,7 @@ export function watchMapSwitch(store: MapIdSource, shown: string, rebuild: (mapI
     const next = store.get().mapId;
     if (!live || busy || next === "" || next === current) return;
     current = next;
+    leave();
     busy = true;
     rebuild(next)
       .catch((err: unknown) => {
