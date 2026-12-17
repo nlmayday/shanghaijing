@@ -3,6 +3,8 @@
   "tileHalfWidthPx": 30,
   "tileHalfHeightPx": 15,
   "metreHeightPx": 36.75,
+  "npcRecolorNote": "NPC 临时外观的染色层：去色后乘目标色再乘这个增益（Flare 衣服底色偏暗，亮度约 0.4–0.6，增益让白袍接近白）。",
+  "npcRecolorGain": 1.7,
   "cameraNote": "固定像素镜头（camera-frame.ts，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：2026-12-02 用户定画面比例照 mir3 原型——人物与场景不随窗口放大。camera.pixelScale 是窗口像素 ÷ 逻辑像素（1.75 米角色 64.3 逻辑像素 × 1.03 ≈ 66 像素，与 mir3 实测相同）；cameraPresets 的 zoom 是在它上面乘的系数（standard = 1 即 mir3 比例，near 拉近，mid、far 拉远）。比参照窗口 referenceWindow（1920×1080）小的窗口看得少；比它大的窗口以标准档在参照窗口里的视野为上限框（横向约 44 米，框宽不超过框高的 maxAspect 21:9），框外画 veil 遮罩、不画实体（scene/limit-filter.ts）。aoiEnterRadiusM 与 data/config/world/params/WORLD-RUNTIME-V1.yaml 的 world_runtime.aoi_enter_radius_m 一致（测试核对），上限框四角离镜头中心不超过它减 aoiMarginM。开发构建可用 ?cam=standard|near|mid|far 比选。只影响画面",
   "camera": {
     "pixelScale": 1.03,

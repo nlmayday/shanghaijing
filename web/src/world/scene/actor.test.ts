@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { type Container, Text, Texture } from "pixi.js";
+import { type Container, Sprite, Text, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { createAssetLoader, type AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import config from "../render-config.json";
 import type { LoadedSprite } from "../sprites/sprite-loader";
-import { createActor } from "./actor";
+import { createActor, recolorMatrix } from "./actor";
 import { PALETTE_KEYS, type Palette } from "./palette";
 
 // jsdom 没有画布实现：滤镜构造只探测精度，返回 null 即可，避免“未实现”噪声。
@@ -54,6 +54,28 @@ describe("头顶名字与血条按屏幕像素固定大小（P1 v0.1）", () => 
     expect(body?.rotation).toBeCloseTo(0.1, 9);
     expect(a.node.position.x).toBe(0);
     expect(overhead?.position.x).toBe(0);
+  });
+});
+
+describe("分层染色（w01 NPC 临时外观）", () => {
+  // Flare 衣服底色是棕、藏青、暗红，乘色只能更暗：染色层改用“去色再乘目标色、按增益提亮”的颜色矩阵，白袍才能画白。
+  it("setLayers 带染色时该层挂一个重染色滤镜，没给的层与之后换回不挂", () => {
+    const a = make();
+    const ids = [rid("CHR_FLAREMALE_DEFAULTFEET_SPRITE_V001"), rid("CHR_FLAREMALE_MAGEVEST_SPRITE_V001")];
+    const filterCounts = (): number[] => deep(a.node).filter((c): c is Sprite => c instanceof Sprite && c.label === "layer").map((s) => (s.filters ?? []).length);
+    a.setLayers(ids, [null, 0x336677]);
+    expect(filterCounts()).toEqual([0, 1]);
+    a.setLayers(ids);
+    expect(filterCounts()).toEqual([0, 0]);
+  });
+
+  it("重染色矩阵：亮度乘目标色再乘增益，透明度不变", () => {
+    const m = recolorMatrix(0xff8000, 2);
+    const lum = [0.299, 0.587, 0.114];
+    expect(m.slice(0, 3)).toEqual(lum.map((k) => k * 2));
+    expect(m.slice(5, 8).map((v) => +v.toFixed(6))).toEqual(lum.map((k) => +((k * 2 * 0x80) / 255).toFixed(6)));
+    expect(m.slice(10, 13)).toEqual([0, 0, 0]);
+    expect(m.slice(15, 20)).toEqual([0, 0, 0, 1, 0]);
   });
 });
 

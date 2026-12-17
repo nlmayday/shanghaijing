@@ -2,7 +2,7 @@
 // 精灵没到或缺失时显示占位立柱，不留空白。另带一个“轮廓”副本，被地物挡住时画在最上层，
 // 以及头顶名字与生命条（屏幕像素固定大小，P1 v0.1）。显示对象可复用：换实体时用 setLayers 与 setInfo 重新绑定。
 // 动作（挥砍、施法、受击、死亡）由动作时间线（action-timeline.ts）给出，这里只按它取帧。
-import { ColorMatrixFilter, Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
+import { type ColorMatrix, ColorMatrixFilter, Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
@@ -36,7 +36,8 @@ export interface Actor {
   /** 当前所画精灵帧的包围框（基准像素），用于判断它挡不挡别人（大型怪物比人宽高）。 */
   extentPx(): Extent;
   /** 绑定精灵分层（从下往上）；与当前相同则不动。 */
-  setLayers(ids: readonly ResourceId[]): void;
+  /** 换分层；tints 与 ids 一一对应（数值颜色，null 或缺省不染）。 */
+  setLayers(ids: readonly ResourceId[], tints?: readonly (number | null)[]): void;
   /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。 */
   setInfo(name: string, hp: number, hpMax: number): void;
   /** 头顶名字与血条显示与否（P1-C19 防重叠，规则见 overhead-rule.ts）；身体不受影响。 */
@@ -76,6 +77,29 @@ const union = (a: Extent, b: Extent): Extent => ({ halfWidthPx: Math.max(a.halfW
 function stakeHeightOf(ids: readonly ResourceId[]): number | null {
   const fit = ids.length === 1 && ids[0] !== undefined ? unitFitOf(ids[0]) : null;
   return fit?.draw === "stake" && fit.heightM !== undefined ? fit.heightM : null;
+}
+
+/** 亮度权重（Rec. 601）。 */
+const LUMA = [0.299, 0.587, 0.114] as const;
+
+/**
+ * 重染色颜色矩阵（4×5，行主序）：先取亮度，再乘目标色各通道与增益，透明度不变。
+ * Flare 衣服底色是棕、藏青、暗红，乘色只能更暗；这样白袍才能画白（w01 NPC 临时外观）。
+ */
+export function recolorMatrix(color: number, gain: number): number[] {
+  const channel = (c: number): number[] => [...LUMA.map((k) => (k * gain * c) / 255), 0, 0];
+  return [...channel((color >> 16) & 0xff), ...channel((color >> 8) & 0xff), ...channel(color & 0xff), 0, 0, 0, 1, 0];
+}
+
+const recolorFilters = new Map<number, ColorMatrixFilter>();
+/** 同一颜色共用一个滤镜。 */
+function recolorFilter(color: number): ColorMatrixFilter {
+  const hit = recolorFilters.get(color);
+  if (hit) return hit;
+  const f = new ColorMatrixFilter();
+  f.matrix = recolorMatrix(color, config.npcRecolorGain) as ColorMatrix;
+  recolorFilters.set(color, f);
+  return f;
 }
 
 interface Layer {
@@ -172,6 +196,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     const have = layers[i];
     if (have) return have;
     const sprite = new Sprite();
+    sprite.label = "layer";
     const g = new Sprite();
     g.tint = palette.outline;
     g.alpha = OUTLINE_ALPHA;
@@ -224,11 +249,18 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       return heightPx;
     },
     extentPx: () => extent,
-    setLayers(ids) {
+    setLayers(ids, tints) {
       ids.forEach((id, i) => {
-        slot(i).id = id;
+        const layer = slot(i);
+        layer.id = id;
+        const tint = tints?.[i] ?? null;
+        layer.sprite.filters = tint === null ? null : [recolorFilter(tint)];
       });
-      for (let i = ids.length; i < layers.length; i += 1) (layers[i] as Layer).id = null;
+      for (let i = ids.length; i < layers.length; i += 1) {
+        const rest = layers[i] as Layer;
+        rest.id = null;
+        rest.sprite.filters = null;
+      }
       bindStake(stakeHeightOf(ids));
       heightPx = bodyHeightPx(ids);
       overhead.root.y = -heightPx + lift;

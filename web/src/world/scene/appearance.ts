@@ -1,6 +1,8 @@
 // 实体 → 资源 ID（资源只通过清单按 ID 加载）。怪物按模板 ID 取精灵；玩家按门派取正式序列帧，门派还没有时叠 Flare 男性分层占位。
 import { rid, type ResourceId } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
+import looks from "../npc-looks.json";
+import { PALETTE_KEYS, type PaletteKey } from "./palette";
 
 /** 角色分层（Flare 男性占位），从下往上画。 */
 export const PLAYER_LAYERS: readonly ResourceId[] = [
@@ -21,6 +23,33 @@ export interface AppearanceSource {
   readonly templateId: string;
   /** 玩家门派（class_id）；按它取门派精灵。 */
   readonly classId?: string;
+  /** NPC 的 npc_id；按它查临时外观表。 */
+  readonly npcId?: string;
+}
+
+/** NPC 的分层外观：资源 ID 从下往上，染色为 world palette 的键（null 不染）。 */
+export interface NpcLook {
+  readonly layers: readonly ResourceId[];
+  readonly tints: readonly (PaletteKey | null)[];
+}
+
+const isPaletteKey = (k: string): k is PaletteKey => (PALETTE_KEYS as readonly string[]).includes(k);
+
+/** 外观表（npc-looks.json）读成 NpcLook；写错的资源 ID 或染色键在加载时就抛错。 */
+const NPC_LOOKS: ReadonlyMap<string, NpcLook> = new Map(
+  Object.entries(looks.looks as Record<string, readonly (readonly string[])[]>).map(([npcId, rows]) => {
+    const tints = rows.map(([, tint]) => {
+      if (tint === undefined) return null;
+      if (!isPaletteKey(tint)) throw new Error(`npc-looks ${npcId}: unknown tint ${tint}`);
+      return tint;
+    });
+    return [npcId, { layers: rows.map(([id]) => rid(id ?? "")), tints }];
+  }),
+);
+
+/** NPC 的临时外观；表里没有为 null（用默认分层）。 */
+export function npcLookOf(npcId: string): NpcLook | null {
+  return NPC_LOOKS.get(npcId) ?? null;
 }
 
 /** 资源此刻的加载状态（加载器 peek 的 status）。 */
@@ -56,7 +85,7 @@ export function layersFor(entity: AppearanceSource, statusOf?: (id: ResourceId) 
     return status === "missing" || status === "failed" ? PLAYER_LAYERS : [id];
   }
   // NPC 先用角色分层占位（P2-C14）：形象资源（art_id）由美术线按资源 ID 交付后再换。
-  if (entity.kind === EntityKind.NPC) return PLAYER_LAYERS;
+  if (entity.kind === EntityKind.NPC) return npcLookOf(entity.npcId ?? "")?.layers ?? PLAYER_LAYERS;
   if (entity.kind === EntityKind.DUMMY || entity.templateId === "") return [DUMMY_SPRITE];
   return [monsterSpriteId(entity.templateId)];
 }

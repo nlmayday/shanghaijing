@@ -386,6 +386,18 @@
   --world-hover-player: var(--rel-neutral);
   /* 服务 NPC（P2-C14）：悬停圈与头顶服务标记的颜色 */
   --world-npc: var(--c-gold-bright);
+  /* w01 NPC 临时外观的分层染色（乘色，贴近半身立绘主色；总指挥 2026-12-17） */
+  --world-npc-teal: #3f8a84;
+  --world-npc-white: #f4f1ea;
+  --world-npc-olive: #8f9a5a;
+  --world-npc-slate: #6f8a88;
+  --world-npc-cream: #efe3c8;
+  --world-npc-greyteal: #8fa6a2;
+  --world-npc-brocade: #2f6f6a;
+  --world-npc-grey: #a8a6a0;
+  --world-npc-leather: #a5764a;
+  --world-npc-darkgrey: #5c5f63;
+  --world-npc-gold: #c9a560;
   /* 剑修剑气、剑光的颜色 */
   --world-fx-sword: #bfeaff;
   /* 大屏遮罩（上限框外渐暗，render-config.json 的 veil）：方案 C 青墨，与 --c-hud-panel-deep 同色 */

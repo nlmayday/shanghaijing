@@ -28,7 +28,7 @@ import { plateClusterRaise, staggerPlates, type PlateAnchor } from "./overhead-l
 const PLATE_SELECTED = 0;
 const PLATE_SELF = 1;
 const PLATE_OTHER = 2;
-import { layersFor, PLAYER_LAYERS, type SpriteStatus } from "./appearance";
+import { layersFor, npcLookOf, PLAYER_LAYERS, type SpriteStatus } from "./appearance";
 import { facingScreenDir } from "./facing";
 import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
@@ -193,12 +193,14 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
 
   const statusOf = (id: ResourceId): SpriteStatus => loader.peek(id).status;
   /** 分层变了才重绑（玩家的门派精灵加载完成或确认缺失时会变）。 */
-  const bindLayers = (view: View, layers: readonly ResourceId[]): void => {
+  const bindLayers = (view: View, layers: readonly ResourceId[], tints?: readonly (number | null)[]): void => {
     const prev = view.layers;
     if (prev !== undefined && prev.length === layers.length && prev.every((id, i) => id === layers[i])) return;
     view.layers = layers;
-    view.actor.setLayers(layers);
+    view.actor.setLayers(layers, tints);
   };
+  /** NPC 临时外观的染色（palette 键换成数值）；没有表的 NPC 不染。 */
+  const npcTints = (npcId: string): readonly (number | null)[] | undefined => npcLookOf(npcId)?.tints.map((k) => (k === null ? null : palette[k]));
   const selfActor = createActor("self", loader, palette, { overhead: true });
   selfActor.setLayers(PLAYER_LAYERS);
   selfActor.setVisible(false);
@@ -227,7 +229,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       v.last = null;
       anims.forget(e.id);
       v.layers = undefined;
-      bindLayers(v, layersFor(e, statusOf));
+      bindLayers(v, layersFor(e, statusOf), e.kind === EntityKind.NPC ? npcTints(e.npcId) : undefined);
       v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
       // 服务 NPC 头顶带服务标记（P2-C14），一眼看出能点开服务。
       v.actor.setServiceMark(e.kind === EntityKind.NPC);
