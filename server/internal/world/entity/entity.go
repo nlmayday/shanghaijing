@@ -243,7 +243,11 @@ type Entity struct {
 	// AwaitClaim: the player arrived by a map change and its client has not
 	// yet claimed a position near the arrival (scene/arrival_claim.go);
 	// until then its move intents are those of the old map and are dropped.
+	// ClaimFrom opens the current resend window and ClaimDrops counts the
+	// intents dropped in it (scene ClaimResync).
 	AwaitClaim       bool
+	ClaimFrom        num.Millis
+	ClaimDrops       int64
 	Gate             string
 	Handoff          bool
 	HandoffID        uint64

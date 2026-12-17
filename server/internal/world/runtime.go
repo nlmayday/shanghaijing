@@ -394,7 +394,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 	return scene.New(sp.terrain, scene.Config{
 		Region: r.regions[sp.mapID], Loot: book, SettleKill: out.settleKill,
 		Ground: gnd, Pickup: out.pickup, ExpireDrop: out.expireDrop,
-		MapID: string(sp.mapID), Guard: &guard, BodyRadius: int64(r.rt.BodyRadius), Telemetry: out.telemetry, Downlink: out.downlink,
+		MapID: string(sp.mapID), Guard: &guard, BodyRadius: int64(r.rt.BodyRadius),
+		ClaimResync: scene.ClaimResync{Drops: r.rt.ClaimResyncDrops, After: r.rt.ClaimResyncAfter}, Telemetry: out.telemetry, Downlink: out.downlink,
 		AOI: aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
 		Sync: wsync.Config{MapID: string(sp.mapID), Instance: string(sp.instance), ContentHash: sp.hash, TickHz: uint32(r.rt.TickHz),
 			BudgetBytes: r.budget},

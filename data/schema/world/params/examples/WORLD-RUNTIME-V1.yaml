@@ -50,3 +50,6 @@ params:
   world_runtime.hp_regen_per_s_bps: {type: _bps, value: 200}
   world_runtime.hp_regen_safe_zone_per_s_bps: {type: _bps, value: 500}
   world_runtime.hp_regen_interval_ms: {type: _ms, value: 1000}
+  # 占位（网络工程参数）。
+  world_runtime.claim_resync_drops: {type: _count, value: 5}
+  world_runtime.claim_resync_ms: {type: _ms, value: 1000}

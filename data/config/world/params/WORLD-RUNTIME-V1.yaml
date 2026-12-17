@@ -59,3 +59,7 @@ params:
   world_runtime.hp_regen_per_s_bps: {type: _bps, value: 200}
   world_runtime.hp_regen_safe_zone_per_s_bps: {type: _bps, value: 500}
   world_runtime.hp_regen_interval_ms: {type: _ms, value: 1000}
+  # 网络工程参数，不是玩法数值（占位，设计未给）：换图或同图放置后客户端迟迟不从落点上报时，服务端丢弃它的移动意图；
+  # 丢够 claim_resync_drops 条或距窗口开始满 claim_resync_ms 毫秒（先到为准），用 TELEPORT 纠正重发一次权威位置，每个窗口一次，等待不解除。
+  world_runtime.claim_resync_drops: {type: _count, value: 5}
+  world_runtime.claim_resync_ms: {type: _ms, value: 1000}

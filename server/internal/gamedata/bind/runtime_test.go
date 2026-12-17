@@ -31,7 +31,9 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 		CastInputBuffer: 150, DevDownlinkTickBudgetBytes: 4096, GMSpawnMaxCount: 50, GMSpawnAliveMax: 60,
 		GMRespawnScaleMin: 500, GMRespawnScaleMax: 100000,
 		// DEC-2026-169 out-of-combat HP recovery placeholders.
-		HPRegenDelay: 5000, HPRegenInterval: 1000, HPRegenField: 200, HPRegenSafeZone: 500}); rt != want {
+		HPRegenDelay: 5000, HPRegenInterval: 1000, HPRegenField: 200, HPRegenSafeZone: 500,
+		// Arrival-claim resend placeholders (network engineering, not gameplay).
+		ClaimResyncDrops: 5, ClaimResyncAfter: 1000}); rt != want {
 		t.Errorf("world runtime %+v, want %+v", rt, want)
 	}
 

@@ -72,7 +72,7 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	pos, spawnID := s.arrivalPoint(a)
 	e, err := s.ents.Add(entity.Entity{Kind: entity.Player, Character: a.Character, Conn: a.Conn, Profile: a.Profile,
 		Alive: true, Move: move.NewMover(pos, 0, t.At), SnapAt: t.At, Gate: s.gateID(pos),
-		AwaitClaim: a.Reason == pb.SnapshotReason_SNAPSHOT_REASON_MAP_CHANGE})
+		AwaitClaim: a.Reason == pb.SnapshotReason_SNAPSHOT_REASON_MAP_CHANGE, ClaimFrom: t.At})
 	if err != nil {
 		return Joined{}, fmt.Errorf("scene: join: %w", err)
 	}

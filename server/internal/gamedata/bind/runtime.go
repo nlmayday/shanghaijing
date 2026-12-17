@@ -84,6 +84,13 @@ type WorldRuntime struct {
 	HPRegenInterval num.Millis
 	HPRegenField    num.BPS
 	HPRegenSafeZone num.BPS
+	// Arrival-claim resend (network engineering placeholders): while a
+	// player's arrival claim is pending, its authoritative position is
+	// resent after ClaimResyncDrops dropped intents
+	// (world_runtime.claim_resync_drops) or ClaimResyncAfter
+	// (claim_resync_ms), whichever comes first.
+	ClaimResyncDrops int64
+	ClaimResyncAfter num.Millis
 }
 
 // WorldNet is WORLD-NET-V1 (05_technology/01§4.1, net.*).
@@ -241,6 +248,8 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 	}
 	bindFeel(p, &out)
 	bindHPRegen(p, &out)
+	out.ClaimResyncDrops = p.int("world_runtime.claim_resync_drops")
+	out.ClaimResyncAfter = p.millis("world_runtime.claim_resync_ms")
 	if err := p.done(); err != nil {
 		return WorldRuntime{}, err
 	}
@@ -249,6 +258,9 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 	}
 	if err := checkHPRegen(out); err != nil {
 		return WorldRuntime{}, err
+	}
+	if out.ClaimResyncDrops < 1 || out.ClaimResyncAfter < 1 {
+		return WorldRuntime{}, fmt.Errorf("bind %s: claim resend after %d drops or %d ms, both at least 1", WorldRuntimeSet, out.ClaimResyncDrops, out.ClaimResyncAfter)
 	}
 	if out.TickHz < 1 || out.ZoneQueueCap < 1 || out.AOILeaveRadius < out.AOIEnterRadius {
 		return WorldRuntime{}, fmt.Errorf("bind %s: tick_hz %d, AOI radii %d..%d mm", WorldRuntimeSet, out.TickHz, out.AOIEnterRadius, out.AOILeaveRadius)

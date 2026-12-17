@@ -19,7 +19,7 @@ properties:
       world_runtime.dev_downlink_tick_budget_bytes, world_runtime.gm_spawn_max_count, world_runtime.gm_spawn_tuning_alive_max,
       world_runtime.gm_spawn_tuning_respawn_scale_min_ratio_fp, world_runtime.gm_spawn_tuning_respawn_scale_max_ratio_fp,
       world_runtime.hp_regen_delay_ms, world_runtime.hp_regen_per_s_bps, world_runtime.hp_regen_safe_zone_per_s_bps,
-      world_runtime.hp_regen_interval_ms]
+      world_runtime.hp_regen_interval_ms, world_runtime.claim_resync_drops, world_runtime.claim_resync_ms]
     properties:
       world_runtime.tick_hz:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/hz
@@ -124,5 +124,13 @@ properties:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/bps
         properties: {value: {maximum: 10000}}
       world_runtime.hp_regen_interval_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      # 落点认领的重发（网络工程参数，占位）：等待认领期间丢弃这么多条移动意图或经过这么久（先到为准）后，用 TELEPORT 纠正重发一次权威位置。
+      world_runtime.claim_resync_drops:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: intents
+        properties: {value: {minimum: 1}}
+      world_runtime.claim_resync_ms:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
         properties: {value: {minimum: 1}}

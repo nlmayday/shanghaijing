@@ -31,8 +31,15 @@ func paramSetOf(t *testing.T, id string) map[string]any {
 
 func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	got := paramSetOf(t, "WORLD-RUNTIME-V1")
-	if len(got) != 29 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173), HP regen x4 (DEC-2026-169)
-		t.Errorf("%d keys, want 29: %v", len(got), got)
+	if len(got) != 31 { // + body radii x2 (DEC-2026-141③), feel and dev tuning x6 (P1-S07), mob spread x2 (ISS-173), HP regen x4 (DEC-2026-169), claim resend x2
+		t.Errorf("%d keys, want 31: %v", len(got), got)
+	}
+	// Arrival-claim resend (network engineering placeholders): resend the
+	// position after 5 dropped intents or 1 s, whichever comes first.
+	for k, v := range map[string]int64{"world_runtime.claim_resync_drops": 5, "world_runtime.claim_resync_ms": 1000} {
+		if n, ok := got[k].(int64); !ok || n != v {
+			t.Errorf("%s = %v, want %d", k, got[k], v)
+		}
 	}
 	// Out-of-combat HP recovery (DEC-2026-169), all placeholders: 5 s after
 	// the last combat event, 2% a second, 5% in a camp safe zone, one-second
