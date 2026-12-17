@@ -1,6 +1,7 @@
 // 世界页的读数与操作：坐标读调试面板（data-x、data-y），实体、自身、连接、死亡 tick 读只读调试对象 window.__shjDebug
 // （只在开发与 devhost 构建里有）；生命、灵力、目标框读 HUD。断言都读这些，不比截图。
 import { expect, type Page } from "@playwright/test";
+import { campWaypoints } from "./w01";
 
 export interface Pos {
   readonly x: number;
@@ -191,14 +192,33 @@ export interface WalkOptions {
 
 /** 用 WASD 走到 to 附近；返回走过的位置采样（每次转向一个）。 */
 export async function walkTo(page: Page, to: Pos, opts: WalkOptions = {}): Promise<Pos[]> {
-  const arrive = opts.arriveM ?? 2;
   const deadline = Date.now() + (opts.timeoutMs ?? 60_000);
   const trail: Pos[] = [];
+  // 营地木栅挡路（P2-D18）：进出营地先经最近的路口。
+  for (const via of campWaypoints(await position(page), to)) {
+    const leg = await walkStraight(page, via, { ...opts, arriveM: 1.5 }, deadline);
+    trail.push(...leg);
+    if (leg.stopped) return trail;
+  }
+  const last = await walkStraight(page, to, opts, deadline);
+  trail.push(...last);
+  return trail;
+}
+
+type Leg = Pos[] & { stopped?: boolean };
+
+/** 直线（按键转向）走到 to 附近；onStep 让停下时 stopped 为 true。 */
+async function walkStraight(page: Page, to: Pos, opts: WalkOptions, deadline: number): Promise<Leg> {
+  const arrive = opts.arriveM ?? 2;
+  const trail: Leg = [];
   for (;;) {
     const p = await position(page);
     trail.push(p);
     if (dist(p, to) <= arrive) return trail;
-    if ((await opts.onStep?.(p)) === true) return trail;
+    if ((await opts.onStep?.(p)) === true) {
+      trail.stopped = true;
+      return trail;
+    }
     if (Date.now() > deadline) throw new Error(`没走到 ${to.x}, ${to.y}：停在 ${p.x}, ${p.y}`);
     const keys = keysToward(p, to, Math.min(1, arrive / 2));
     for (const k of keys) await page.keyboard.down(k);

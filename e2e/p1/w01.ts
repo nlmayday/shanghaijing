@@ -45,3 +45,34 @@ export const FAR_FROM_QUIET = { x: 36, y: 100 } as const;
 export function inCircle(p: Pos, c: Pos, r: number): boolean {
   return Math.hypot(p.x - c.x, p.y - c.y) <= r;
 }
+
+/**
+ * 营地木栅（P2-D18 起是实体阻挡，data/maps/w01/map.yaml 的 qh_fence_*）围成 x、y 都在 10–48 米的方框，
+ * 四个路口各留一段缺口。营地里外直线走会撞木栅，改从最近的路口进出：每个路口给栅内、栅外各一个点。
+ */
+const CAMP_BOX = { x0: 10, y0: 10, x1: 48, y1: 48 } as const;
+const CAMP_GAPS: readonly (readonly [Pos, Pos])[] = [
+  [{ x: 31, y: 45 }, { x: 31, y: 51 }], // 北口 x 26–36
+  [{ x: 31, y: 13 }, { x: 31, y: 7 }], // 南口 x 26–36
+  [{ x: 13, y: 39 }, { x: 7, y: 39 }], // 西口 y 34–44
+  [{ x: 45, y: 35 }, { x: 51, y: 35 }], // 东口 y 30–40
+];
+
+export function inCamp(p: Pos): boolean {
+  return p.x > CAMP_BOX.x0 && p.x < CAMP_BOX.x1 && p.y > CAMP_BOX.y0 && p.y < CAMP_BOX.y1;
+}
+
+/** 从 from 走到 to 要先经过的路口点（同在营地里或同在营地外时为空）。 */
+export function campWaypoints(from: Pos, to: Pos): Pos[] {
+  const fromIn = inCamp(from);
+  if (fromIn === inCamp(to)) return [];
+  const d = (a: Pos, b: Pos): number => Math.hypot(a.x - b.x, a.y - b.y);
+  let best: Pos[] = [];
+  let bestLen = Infinity;
+  for (const [inner, outer] of CAMP_GAPS) {
+    const path = fromIn ? [inner, outer] : [outer, inner];
+    const len = d(from, path[0] as Pos) + d(path[1] as Pos, to);
+    if (len < bestLen) [best, bestLen] = [path, len];
+  }
+  return best;
+}
