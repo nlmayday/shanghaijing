@@ -30,7 +30,7 @@ import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
 import { shouldAttackOnSelect, type WorldControlsTarget } from "./world-controls";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { atlasFor } from "./scene/atlas-layout";
+import { atlasFor, tileMetersOf } from "./scene/atlas-layout";
 import { blockerStyleOf } from "./scene/blocker-style";
 import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import { transitionKey } from "./scene/ground-transition";
@@ -186,11 +186,12 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       scene.replaceGround(createAtlasGroundSource(textures, bake.ground, renderConfig.ground.seed, atlas));
       // 阻挡画法按图集（blocker-style.ts）：野外岩台带崖面与崖顶草地，山海城坊院是坊院铺地的矮石台。
       const style = blockerStyleOf(atlas);
-      const top = style.top.map((k) => textures[k]).find((t) => t !== undefined) ?? null;
+      const topKey = style.top.find((k) => textures[k] !== undefined);
+      const top = topKey === undefined ? null : (textures[topKey] ?? null);
       const grass = textures["grass"];
       const rim = textures[transitionKey("grass", "rock")];
       const plateau = style.plateau && grass !== undefined && rim !== undefined ? { grass, rim } : null;
-      const art = { top, plateau, heightM: style.heightM };
+      const art = { top, plateau, heightM: style.heightM, topTileM: tileMetersOf(topKey ?? "", atlas) };
       if (!style.cliffs) scene.setBlockerArt({ ...art, cliffs: [] });
       else
         void loadCliffs().then((cliffs) => {

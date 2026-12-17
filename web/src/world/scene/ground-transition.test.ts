@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATLAS, atlasFor, atlasTileRect, tileOf } from "./atlas-layout";
+import { ATLAS, atlasFor, atlasTileRect, tileMetersOf, tileOf } from "./atlas-layout";
 import { edgeCrop, stripHalfWidthM, transitionFor, transitionKey } from "./ground-transition";
 
 describe("过渡块选择（P1-E06：A 材质在上半、B 在下半的母块，客户端翻转得到另一侧）", () => {
@@ -75,5 +75,17 @@ describe("按地图选图集（town01 2026-12-17：山海城用自己的铺地�
     expect(transitionFor("street", "plaza", town)?.tile).toEqual([0, 1]);
     expect(transitionFor("courtyard", "plaza", town)).toEqual({ key: transitionKey("plaza", "courtyard"), tile: [3, 1], flip: true });
     expect(transitionFor("grass", "stone", town)).toBeNull();
+  });
+});
+
+describe("按材质的贴图米数（town01 2026-12-17：主街、广场砖缝太密，放大约 2 倍）", () => {
+  it("山海城主街、广场、坊院的一格贴图覆盖更多米；路肩与默认图集按 tileMeters", () => {
+    const town = atlasFor("town01");
+    expect(tileMetersOf("street", town)).toBe(ATLAS.tileMeters * 2);
+    expect(tileMetersOf("stone", town)).toBe(ATLAS.tileMeters * 2);
+    expect(tileMetersOf("plaza", town)).toBe(ATLAS.tileMeters * 2);
+    expect(tileMetersOf("courtyard", town)).toBeGreaterThan(ATLAS.tileMeters);
+    expect(tileMetersOf("verge", town)).toBe(ATLAS.tileMeters);
+    expect(tileMetersOf("stone", atlasFor("w01"))).toBe(ATLAS.tileMeters);
   });
 });

@@ -5,7 +5,7 @@
 // 沿每个要素的外轮廓铺一圈过渡条带（P1-E06 过渡母块，两头渐隐），把硬边盖成自然过渡。
 import { Container, Graphics, Matrix, MeshSimple, TilingSprite, type Texture } from "pixi.js";
 import type { BakedGround } from "../predict/bake-types";
-import { ATLAS, atlasTileRect, cellPxOf, jitterRing, projectionMatrix, type AtlasSpec, type Pt, type Tile } from "./atlas-layout";
+import { ATLAS, atlasTileRect, cellPxOf, jitterRing, projectionMatrix, tileMetersOf, type AtlasSpec, type Pt, type Tile } from "./atlas-layout";
 import type { GroundChunkRect, GroundSource } from "./ground";
 import { pathOutline } from "./ground-outline";
 import { insetRing, materialOutside, nearOrInside, stripMeshes, stripQuads, type StripQuad } from "./ground-strip";
@@ -34,12 +34,12 @@ function boxOf(points: readonly Pt[], pad: number): Box {
 const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** 一层：铺满块的平铺贴图；贴图偏移按块的世界原点，相邻块接得上。 */
-function layer(texture: Texture, r: GroundChunkRect): TilingSprite {
+function layer(texture: Texture, r: GroundChunkRect, metres: number): TilingSprite {
   const t = new TilingSprite({ texture, width: r.x1 - r.x0, height: r.y1 - r.y0 });
   t.position.set(r.x0, r.y0);
   t.tilePosition.set(-r.x0, -r.y0);
-  // 一格贴图覆盖 tileMeters 米；按贴图实际宽度算比例（图集可能被素材管线缩放过）。
-  t.tileScale.set(ATLAS.tileMeters / texture.width);
+  // 一格贴图覆盖 metres 米（按材质，tileMetersOf）；按贴图实际宽度算比例（图集可能被素材管线缩放过）。
+  t.tileScale.set(metres / texture.width);
   return t;
 }
 
@@ -94,6 +94,8 @@ const DEFAULT_ATLAS = ATLAS as unknown as AtlasSpec;
 export function createAtlasGroundSource(textures: MaterialTextures, ground: BakedGround, seed: number, atlas: AtlasSpec = DEFAULT_ATLAS): GroundSource {
   const fallback = textures[ground.defaultMaterial] ?? textures["grass"];
   const tex = (m: string): Texture | undefined => textures[m] ?? fallback;
+  // 贴图退回默认材质时，米数也按默认材质。
+  const metresOf = (m: string): number => tileMetersOf(textures[m] !== undefined ? m : ground.defaultMaterial, atlas);
   // 铺贴顺序：default 铺满，再依次盖 areas、paths；最后铺全部过渡条带。
   const features = featuresOf(ground, seed, atlas);
   const m = projectionMatrix();
@@ -103,7 +105,7 @@ export function createAtlasGroundSource(textures: MaterialTextures, ground: Bake
     drawChunk(r) {
       const node = new Container({ label: `ground-atlas-${r.cx}-${r.cy}` });
       node.setFromMatrix(matrix);
-      if (fallback !== undefined) node.addChild(layer(fallback, r));
+      if (fallback !== undefined) node.addChild(layer(fallback, r, metresOf(ground.defaultMaterial)));
       // 每个要素：先铺自己的材质，紧跟着铺自己边界的过渡条带（盖住自己的硬边，又被更上层的要素盖住）。
       for (const f of features) {
         const t = tex(f.material);
@@ -111,7 +113,7 @@ export function createAtlasGroundSource(textures: MaterialTextures, ground: Bake
           const mask = new Graphics();
           // 铺满层向外放大 fillGrowM：相邻的同材质区域（广场接石巷）交接处不露草缝，放大的部分被过渡条带盖住。
           mask.poly(insetRing(f.ring, -EDGE.fillGrowM, EDGE.maxMiter).flat()).fill();
-          const over = layer(t, r);
+          const over = layer(t, r, metresOf(f.material));
           over.mask = mask;
           node.addChild(mask, over);
         }

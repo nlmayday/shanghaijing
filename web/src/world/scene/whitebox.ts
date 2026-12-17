@@ -43,6 +43,8 @@ export interface BlockerArt {
   readonly plateau: PlateauArt | null;
   /** 台高（米）；不给用 blockers.heightM（山海城坊院是矮石台，blocker-style.ts）。 */
   readonly heightM?: number;
+  /** 顶面一格贴图覆盖的米数；不给用 ATLAS.tileMeters。 */
+  readonly topTileM?: number;
 }
 
 export const NO_BLOCKER_ART: BlockerArt = { top: null, cliffs: [], plateau: null };
@@ -64,7 +66,7 @@ function cliffFace(seg: CliffSegment, tex: Texture, tint: number, h: number): Co
 }
 
 /** 顶面：按“世界米 → 屏幕”的矩阵画在台高处；有岩石贴图就平铺并染色、用多边形做遮罩，没有就平涂。 */
-function blockerTop(ring: Ring, palette: Palette, stone: Texture | null, plateau: PlateauArt | null, lift: number): Container {
+function blockerTop(ring: Ring, palette: Palette, stone: Texture | null, plateau: PlateauArt | null, lift: number, tileM: number): Container {
   const m = projectionMatrix();
   const top = new Container({ label: "blocker-top" });
   top.setFromMatrix(new Matrix(m.a, m.b, m.c, m.d, m.tx, m.ty - lift * config.metreHeightPx));
@@ -80,7 +82,7 @@ function blockerTop(ring: Ring, palette: Palette, stone: Texture | null, plateau
   const tile = new TilingSprite({ texture: stone, width: Math.max(...xs) - x0, height: Math.max(...ys) - y0 });
   tile.position.set(x0, y0);
   tile.tilePosition.set(-x0, -y0);
-  tile.tileScale.set(ATLAS.tileMeters / stone.width);
+  tile.tileScale.set(tileM / stone.width);
   // 岩石贴图本身就是成品色，不再像早先的石板那样染色压暗。
   tile.tint = NO_TINT;
   shape.fill({ color: 0xffffff });
@@ -114,7 +116,7 @@ export function drawBlockers(map: WhiteboxMap, palette: Palette, art: BlockerArt
     }
     rims.poly(flat3(b.polygon.map(([x, y]) => ({ x, y, z: lift })))).stroke({ width: 1, color: palette.outline, alpha: BLOCKER.rimAlpha });
   });
-  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau, lift)), rims);
+  node.addChild(shadow, sides, cliffs, ...map.blockers.map((b) => blockerTop(b.polygon, palette, art.top, art.plateau, lift, art.topTileM ?? ATLAS.tileMeters)), rims);
   return node;
 }
 
