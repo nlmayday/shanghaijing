@@ -27,6 +27,17 @@ export interface ManifestEntry {
   readonly license: string;
   /** 序列帧图集的帧表（相对资源包根目录；P2-D16，type atlas 时有，file 指图片）。 */
   readonly frames?: string;
+  /** 地标图的摆放规格（assets.md §9，后端 23aa4de8）；没有时客户端退回 render-config。 */
+  readonly fit?: ManifestFit;
+}
+
+/** 地标图的摆放规格：源图尺寸、脚底锚点、每米像素、接地阴影半轴（米）与可选透明度。 */
+export interface ManifestFit {
+  readonly srcSizePx: readonly number[];
+  readonly anchorPx: readonly number[];
+  readonly srcPxPerM: number;
+  readonly shadowRadiiM: readonly number[];
+  readonly shadowAlpha?: number;
 }
 
 export interface Manifest {
@@ -50,6 +61,22 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+const pair = (v: unknown, positive: boolean): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && Number.isFinite(n) && (positive ? n > 0 : n >= 0));
+
+/** 校验 fit：两元数组、每米像素与阴影半轴为正、透明度在 0–1。 */
+function parseFit(raw: unknown, index: number): ManifestFit {
+  const bad = (): never => {
+    throw new Error(`manifest entry ${index} has bad fit`);
+  };
+  if (!isRecord(raw)) return bad();
+  const { srcSizePx, anchorPx, srcPxPerM, shadowRadiiM, shadowAlpha } = raw;
+  if (!pair(srcSizePx, true) || !pair(anchorPx, false) || !pair(shadowRadiiM, true)) return bad();
+  if (typeof srcPxPerM !== "number" || !(srcPxPerM > 0)) return bad();
+  if (shadowAlpha !== undefined && (typeof shadowAlpha !== "number" || shadowAlpha < 0 || shadowAlpha > 1)) return bad();
+  return { srcSizePx, anchorPx, srcPxPerM, shadowRadiiM, ...(shadowAlpha === undefined ? {} : { shadowAlpha }) };
+}
+
 function parseEntry(raw: unknown, index: number): ManifestEntry {
   if (!isRecord(raw)) throw new Error(`manifest entry ${index} is not an object`);
   for (const [field, kind] of FIELDS) {
@@ -68,6 +95,7 @@ function parseEntry(raw: unknown, index: number): ManifestEntry {
     placeholder: raw["placeholder"] as boolean,
     license: raw["license"] as string,
     ...(frames === undefined ? {} : { frames }),
+    ...(raw["fit"] === undefined ? {} : { fit: parseFit(raw["fit"], index) }),
   };
 }
 

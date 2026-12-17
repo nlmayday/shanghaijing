@@ -22,6 +22,8 @@ export interface ArtFit {
   readonly srcPxPerM: number;
   /** 接地阴影椭圆在地面上的半轴（米）。 */
   readonly shadowRadiiM?: readonly number[];
+  /** 这张图的阴影透明度；没有用全局值。 */
+  readonly shadowAlpha?: number;
 }
 
 export interface LandmarkPlan {
@@ -49,12 +51,15 @@ export function landmarkArtOf(marker: Pick<BakedMarker, "artId">): string | null
   return marker.artId;
 }
 
-/** 要画的地标：LANDMARK 类型（不管 enabled）或已启用的 NARRATIVE 类型，有图、图有规格的标记。 */
-export function planLandmarks(markers: readonly BakedMarker[]): LandmarkPlan[] {
+/** 资源 ID 到清单里的规格（后端 23aa4de8）；没有为 undefined。 */
+export type FitLookup = (artId: string) => ArtFit | undefined;
+
+/** 要画的地标：LANDMARK 类型（不管 enabled）或已启用的 NARRATIVE 类型，有图、图有规格的标记。规格先取清单，再退回 render-config。 */
+export function planLandmarks(markers: readonly BakedMarker[], fromManifest: FitLookup = () => undefined): LandmarkPlan[] {
   return markers.flatMap((m) => {
     if (!drawn(m)) return [];
     const artId = landmarkArtOf(m);
-    const fit = artId === null ? undefined : FITS[artId];
+    const fit = artId === null ? undefined : (fromManifest(artId) ?? FITS[artId]);
     if (artId === null || fit === undefined) return [];
     return [{ entryId: `lm-${m.id}`, markerId: m.id, artId, x: m.xMm / MM_PER_M, y: m.yMm / MM_PER_M, fit }];
   });

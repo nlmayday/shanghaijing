@@ -9,7 +9,11 @@ export const MANIFEST_FILE = "manifest.json";
 export function applySkin(base: Manifest, skin: Manifest, skinDir: string): Manifest {
   const entries = new Map<ResourceId, ManifestEntry>(base.entries);
   skin.entries.forEach((e, id) => {
-    if (entries.has(id)) entries.set(id, { ...e, file: `${skinDir}${e.file}`, ...(e.frames === undefined ? {} : { frames: `${skinDir}${e.frames}` }) });
+    const baseEntry = entries.get(id);
+    if (baseEntry === undefined) return;
+    // 皮肤条目不带 fit 时沿用基础条目的（同尺寸、同锚点，assets.md §9）。
+    const fit = e.fit ?? baseEntry.fit;
+    entries.set(id, { ...e, file: `${skinDir}${e.file}`, ...(e.frames === undefined ? {} : { frames: `${skinDir}${e.frames}` }), ...(fit === undefined ? {} : { fit }) });
   });
   return { ...base, entries };
 }

@@ -40,6 +40,7 @@ import { occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
 import renderConfig from "../render-config.json";
 import { createUnitAnims, type ScreenDir } from "./unit-anims";
 import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
+import type { FitLookup } from "./landmark-art";
 import { startLandmarkArt } from "./landmark-art-layer";
 import type { BakedMarker } from "../predict/bake-types";
 
@@ -120,7 +121,7 @@ export interface WorldEntitiesDeps {
   /** 大屏上限框过滤（scene/limit-filter.ts）：框外的他人与怪物整个不画（身体、名字条、血条），也不能点选。 */
   readonly inLimit?: () => LimitFilter;
   /** 真地图的地标美术：烘焙标记与图片加载器（scene/landmark-art-layer.ts）。不给就不画。 */
-  readonly landmarkArt?: { readonly markers: readonly BakedMarker[]; readonly loader: Pick<AssetLoader<HTMLImageElement>, "get"> };
+  readonly landmarkArt?: { readonly markers: readonly BakedMarker[]; readonly fits?: Promise<FitLookup>; readonly loader: Pick<AssetLoader<HTMLImageElement>, "get"> };
 }
 
 const KIND: Readonly<Partial<Record<EntityKind, "player" | "dummy" | "npc">>> = { [EntityKind.PLAYER]: "player", [EntityKind.DUMMY]: "dummy", [EntityKind.NPC]: "npc" };

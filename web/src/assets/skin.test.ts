@@ -25,6 +25,17 @@ describe("序列帧图集的帧表路径同样换到皮肤目录", () => {
   });
 });
 
+describe("地标规格 fit：皮肤条目不带，沿用基础条目的（assets.md §9）", () => {
+  it("皮肤没给 fit 用基础的；给了用皮肤的", () => {
+    const fit = { srcSizePx: [10, 10], anchorPx: [5, 9], srcPxPerM: 96, shadowRadiiM: [1, 1] };
+    const lm = (file: string, f?: unknown) => ({ ...entry("ENV_A_DEFAULT_LANDMARK_V001", file), type: "landmark", ...(f === undefined ? {} : { fit: f }) });
+    const base = parseManifest({ version: 1, entries: [lm("l/a.webp", fit)] });
+    expect(applySkin(base, parseManifest({ version: 1, entries: [lm("l/a-snow.webp")] }), "skins/snow/").entries.get("ENV_A_DEFAULT_LANDMARK_V001" as never)?.fit).toEqual(fit);
+    const own = { ...fit, anchorPx: [4, 8] };
+    expect(applySkin(base, parseManifest({ version: 1, entries: [lm("l/a-snow.webp", own)] }), "skins/snow/").entries.get("ENV_A_DEFAULT_LANDMARK_V001" as never)?.fit).toEqual(own);
+  });
+});
+
 describe("读清单", () => {
   const ok = (body: unknown) => Promise.resolve(body);
 

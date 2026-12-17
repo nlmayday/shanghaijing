@@ -7,7 +7,7 @@ import config from "../render-config.json";
 import { worldCircleRadiiPx } from "../projection";
 import type { BakedMarker } from "../predict/bake-types";
 import type { Footprint } from "../sorting";
-import { anchorFraction, artFootprint, boundsToSource, loadedScale, opaqueBounds, planLandmarks, type LandmarkPlan } from "./landmark-art";
+import { anchorFraction, artFootprint, boundsToSource, loadedScale, opaqueBounds, planLandmarks, type FitLookup, type LandmarkPlan } from "./landmark-art";
 import type { Palette } from "./palette";
 
 /** 接地阴影贴图的边长（像素）：一张白色径向渐变圆，按半轴缩放成椭圆、染成底色（w01 2026-12-17：原来四圈同心椭圆边是硬的，像一圈深色地皮）。 */
@@ -59,6 +59,8 @@ export interface ArtLandmark {
 
 export interface LandmarkArtDeps {
   readonly markers: readonly BakedMarker[];
+  /** 资源清单里的规格（后端 23aa4de8）；拿不到时全部退回 render-config。 */
+  readonly fits?: Promise<FitLookup>;
   readonly loader: Pick<AssetLoader<HTMLImageElement>, "get">;
   readonly palette: Palette;
   readonly parent: Container;
@@ -89,7 +91,7 @@ function buildNode(plan: LandmarkPlan, img: HTMLImageElement, palette: Palette):
     shadow.width = rx * ax * 2;
     shadow.height = ry * ay * 2;
     shadow.tint = palette.bg;
-    shadow.alpha = config.landmarkArt.shadowAlpha;
+    shadow.alpha = plan.fit.shadowAlpha ?? config.landmarkArt.shadowAlpha;
     node.addChild(shadow);
   }
   const sprite = new Sprite(Texture.from(img));
@@ -103,13 +105,19 @@ function buildNode(plan: LandmarkPlan, img: HTMLImageElement, palette: Palette):
 /** 开始加载所有有图的地标；每张图到了就回调 onReady。返回取消函数（场景销毁后不再回调）。 */
 export function startLandmarkArt(deps: LandmarkArtDeps): () => void {
   let live = true;
-  for (const plan of planLandmarks(deps.markers)) {
-    void deps.loader.get(rid(plan.artId)).then((r) => {
-      if (!live || r.status !== "ready" || deps.parent.destroyed) return;
-      const node = buildNode(plan, r.value, deps.palette);
-      deps.onReady({ id: plan.entryId, x: plan.x, y: plan.y, node, footprint: artFootprint(plan, plan.fit, boundsToSource(measure(r.value), plan.fit, r.value.width)) });
+  const none: FitLookup = () => undefined;
+  void (deps.fits ?? Promise.resolve(none))
+    .catch(() => none)
+    .then((fits) => {
+      if (!live) return;
+      for (const plan of planLandmarks(deps.markers, fits)) {
+        void deps.loader.get(rid(plan.artId)).then((r) => {
+          if (!live || r.status !== "ready" || deps.parent.destroyed) return;
+          const node = buildNode(plan, r.value, deps.palette);
+          deps.onReady({ id: plan.entryId, x: plan.x, y: plan.y, node, footprint: artFootprint(plan, plan.fit, boundsToSource(measure(r.value), plan.fit, r.value.width)) });
+        });
+      }
     });
-  }
   return () => {
     live = false;
   };

@@ -22,8 +22,9 @@ import { buildNavGrid } from "./movement/navgrid";
 import { whiteboxFromBake, type BakedMap, type CorrectionRecord } from "./predict";
 import { screenToWorld, worldToScreen } from "./projection";
 import renderConfig from "./render-config.json";
-import { rid } from "../assets/manifest";
-import { getImageLoader } from "../assets/runtime";
+import { isResourceId, rid } from "../assets/manifest";
+import { getImageLoader, sharedManifest } from "../assets/runtime";
+import type { FitLookup } from "./scene/landmark-art";
 import { Container, Texture } from "pixi.js";
 import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
@@ -160,6 +161,9 @@ async function loadCliffs(): Promise<Texture[]> {
   return loaded.flatMap((r) => (r.status === "ready" && !r.placeholder ? [Texture.from(r.value)] : []));
 }
 
+/** 资源清单里各地标图的摆放规格（后端 23aa4de8）；没有的退回 render-config。 */
+const manifestFits = (): Promise<FitLookup> => sharedManifest().then((m) => (id: string) => (isResourceId(id) ? m.entries.get(id)?.fit : undefined));
+
 export async function createWorldSession(host: HTMLElement, deps: SessionDeps): Promise<WorldSession> {
   const { bake, feed, palette, hooks } = deps;
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
@@ -212,7 +216,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     loader: getSpriteLoader(),
     palette,
     inLimit: () => scene.limit(),
-    landmarkArt: { markers: bake.markers, loader: getImageLoader() },
+    landmarkArt: { markers: bake.markers, fits: manifestFits(), loader: getImageLoader() },
   });
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);

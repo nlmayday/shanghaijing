@@ -43,6 +43,18 @@ describe("地标美术：标记到图的映射（只影响画面）", () => {
     ]);
   });
 
+  it("规格先取资源清单的 fit（后端 23aa4de8），清单没有再退回 render-config；两处都没有不画", () => {
+    const fromManifest: ArtFit = { srcSizePx: [1536, 1024], anchorPx: [700, 800], srcPxPerM: 96, shadowRadiiM: [1, 1], shadowAlpha: 0.2 };
+    const NEW = "ENV_W01CAMP_TENTA_LANDMARK_V001";
+    const lookup = (id: string): ArtFit | undefined => (id === MOON || id === NEW ? fromManifest : undefined);
+    const plans = planLandmarks([...W01, marker("lm_new", 30, 30, "LANDMARK", NEW), marker("lm_none", 1, 1, "LANDMARK", "ENV_X_DEFAULT_LANDMARK_V001")], lookup);
+    expect(plans.map((p) => [p.markerId, p.fit])).toEqual([
+      ["lm_qh_guci", fromManifest],
+      ["lm_qh_lieying", fitOf(CAMP)],
+      ["lm_new", fromManifest],
+    ]);
+  });
+
   it("不是 LANDMARK 类型的标记即使 id 对得上也不画", () => {
     expect(planLandmarks([marker("lm_qh_guci", 1, 1, "GATE")])).toEqual([]);
   });
