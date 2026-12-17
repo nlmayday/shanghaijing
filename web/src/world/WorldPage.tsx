@@ -11,6 +11,7 @@ import type { WorldFeed } from "./feed";
 import type { JoystickState } from "./input/joystick";
 import { withDevSpawn } from "./dev-spawn";
 import { loadBake } from "./load-bake";
+import { watchMapSwitch } from "./map-switch";
 import { resolveFeedSource } from "./feed-source";
 import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
@@ -29,7 +30,7 @@ import { readDocumentDamagePalette, readDocumentLootPalette, readDocumentPalette
 import { groundLootReader } from "./ground-loot";
 import { lootWorldCopy } from "../app/panels/loot/loot-world-copy";
 import lootConfig from "../app/panels/loot/loot-config.json";
-import { createWorldSession, type SessionNotice, type WorldSession } from "./session";
+import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSession } from "./session";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
@@ -259,6 +260,7 @@ export default function WorldPage(): ReactElement {
     let feed: WorldFeed | null = null;
     let cancelled = false;
     let stopReenter: (() => void) | null = null;
+    let offMapSwitch: (() => void) | null = null;
     let offDisplay: (() => void) | null = null;
     let chat: ChatFeed | null = null;
     let worldAssets: WorldAssets | null = null;
@@ -285,9 +287,9 @@ export default function WorldPage(): ReactElement {
         setSimulated(feed.simulated);
         const netNow = source.kind === "net" ? source.handoff.net : null;
         const groundLoot = groundLootReader(() => active.store.get(), itemName);
-        const s = await createWorldSession(host, {
-          bake,
-          feed,
+        const sessionDeps = (b: BakedMap): SessionDeps => ({
+          bake: b,
+          feed: active,
           palette: readDocumentPalette(),
           damagePalette: readDocumentDamagePalette(),
           joystickSizes,
@@ -305,15 +307,33 @@ export default function WorldPage(): ReactElement {
             click: (dropId) => worldLoot?.click(dropId) ?? false,
           },
         });
-        if (cancelled) return s.destroy();
-        session = s;
-        sessionRef.current = s;
-        const offShow = bindWorldDisplay(settings.device, displayTarget(s.display));
-        const offControls = bindWorldControls(settings.accountLocal, s.controls);
-        offDisplay = () => {
-          offShow();
-          offControls();
+        const first = await createWorldSession(host, sessionDeps(bake));
+        if (cancelled) return first.destroy();
+        // 当前画着的会话：换图（watchMapSwitch）时整个换掉，下面的读取都经它，不留旧会话。
+        let s = first;
+        const adopt = (next: WorldSession): void => {
+          s = next;
+          session = next;
+          sessionRef.current = next;
+          const offShow = bindWorldDisplay(settings.device, displayTarget(next.display));
+          const offControls = bindWorldControls(settings.accountLocal, next.controls);
+          offDisplay = () => {
+            offShow();
+            offControls();
+          };
         };
+        adopt(first);
+        // 过城门、传送换图：按新图的烘焙重建世界画面与小地图（town01 2026-12-17，原先一直画着进世界时那张图）。
+        offMapSwitch = watchMapSwitch(active.store, bake.mapId, async (mapId) => {
+          const nextBake = await loadBake(mapId);
+          const next = await createWorldSession(host, sessionDeps(nextBake));
+          if (cancelled) return next.destroy();
+          offDisplay?.();
+          s.destroy();
+          adopt(next);
+          setHud((h) => (h === null ? h : { ...h, map: mapShapeOf(nextBake, __SHJ_DEV_PAGES__), bake: nextBake, marks: minimapMarksOf(nextBake) }));
+          return undefined;
+        });
         const net = source.kind === "net" ? source.handoff.net : null;
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);
@@ -383,6 +403,7 @@ export default function WorldPage(): ReactElement {
       });
     return () => {
       cancelled = true;
+      offMapSwitch?.();
       stopReenter?.();
       offDisplay?.();
       chat?.dispose();
