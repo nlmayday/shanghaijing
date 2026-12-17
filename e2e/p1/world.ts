@@ -143,6 +143,26 @@ export async function monstersAround(page: Page, at: Pos): Promise<string> {
   return near.map((e) => `${e.templateId}#${e.id} @${e.x.toFixed(1)},${e.y.toFixed(1)} 生命 ${e.hp}/${e.hpMax}`).join("；");
 }
 
+/** 点地前身边多少米内不能有活怪：点到怪身上会变成选中与普攻，不是点地（2026-12-17 第 7 步，狐灵追到西崖 1.6 米处）。 */
+const CLEAR_OF_MONSTERS_M = 10;
+
+/**
+ * 依次走到候选点，停下后身边 CLEAR_OF_MONSTERS_M 米内没有活怪就留在那里并返回该点；全都有怪就报错（带身边怪的清单）。
+ * 用在点地、按屏幕方向点击之前。
+ */
+export async function standClearOfMonsters(page: Page, candidates: readonly Pos[]): Promise<Pos> {
+  let last = "";
+  for (const at of candidates) {
+    await walkTo(page, at, { arriveM: 1.5, timeoutMs: 90_000 });
+    await page.waitForTimeout(1_500);
+    const here = await position(page);
+    const near = (await entities(page)).filter((e) => e.kind === "monster" && e.alive && dist(e, here) <= CLEAR_OF_MONSTERS_M);
+    if (near.length === 0) return at;
+    last = `${at.x},${at.y}：${await monstersAround(page, here)}`;
+  }
+  throw new Error(`找不到身边 ${CLEAR_OF_MONSTERS_M} 米内没有怪的点：${last}`);
+}
+
 /** 连接状态（net 层 ConnectionStatus：online、reconnecting、session-lost 等）。 */
 export async function netStatus(page: Page): Promise<string> {
   await ensureProbe(page);

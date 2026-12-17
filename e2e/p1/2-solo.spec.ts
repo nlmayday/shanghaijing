@@ -7,7 +7,7 @@ import { castByKey, cooldownLeft, fightUntil, nearestDamagedMonster, waitReady }
 import { ensureAtW01Spawn } from "./home";
 import { enterAs, ROLE_JIA, openDevice, type Player } from "./players";
 import { CAMP, CAMP_RADIUS_M, CLIFF_APPROACH, CLIFF_INSIDE, cliffEdgeX, GRASS, GRASS_EDGE, GRASS_MONSTERS, GRASS_RADIUS_M, QUIET, RESPAWN, RESPAWN_RADIUS_M, SPAWN, BRUTE } from "./w01";
-import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, pickMonster, position, selfBars, settle, targetHp, walkTo, hitTarget, type Pos } from "./world";
+import { canvasPoint, corrections, debugSelf, netStatus, resourceSyncs, dist, entities, holdKeys, keysToward, monsterById, pickHostile, pickMonster, position, selfBars, settle, standClearOfMonsters, targetHp, walkTo, hitTarget, type Pos } from "./world";
 
 test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
@@ -20,6 +20,9 @@ const PUSH_MS = 3_000;
 const AT_WALL_M = 1.5;
 const EDGE_TOL_M = 0.05;
 const CLICK_MOVE_PX = 220;
+/** 第 7 步西崖东侧有怪时的备选点：营地北面的空地（离草谷刷怪带 20 米、练功点 15 米）、西崖南段东侧。屏幕右侧（x 增、y 减）都有 10 米以上空地。 */
+const CLICK_ALT_1 = { x: 42, y: 62 } as const;
+const CLICK_ALT_2 = { x: 30, y: 100 } as const;
 const STILL_TOL_M = 0.6;
 /**
  * 第 7 步松开 W 后的停稳容差：要区分的是“沿点地路线继续走”（1.5 秒约 6 米）与停步对账；
@@ -118,7 +121,9 @@ test("第 6 步（补）按住 W 时窗口失焦：角色停下，不会一直�
 
 test("第 7 步 左键点地沿路走到该点；途中按 WASD 立即取消点地移动", async () => {
   const { page } = jia;
-  await walkTo(page, { x: CLIFF_APPROACH.x + 5, y: CLIFF_APPROACH.y }, { arriveM: 1.5 });
+  test.setTimeout(240_000);
+  // 先找身边没有怪的地方：点到怪身上是选中加普攻，不是点地（2026-12-17 狐灵追到西崖东侧）。
+  await standClearOfMonsters(page, [{ x: CLIFF_APPROACH.x + 5, y: CLIFF_APPROACH.y }, CLICK_ALT_1, CLICK_ALT_2]);
   const from = await settle(page);
   const near = await canvasPoint(page, CLICK_MOVE_PX, 0);
   await page.mouse.click(near.x, near.y);
