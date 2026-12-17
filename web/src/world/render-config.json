@@ -142,7 +142,7 @@
     "pebbleRadiusPx": 1.6,
     "rippleRadiusPx": 4,
     "seamLinePx": 1,
-    "atlasByMapNote": "按地图换图集（town01 2026-12-17）：键是 map_id，只换图集资源 ID、材质格与过渡格，格子大小、米数与过渡裁切沿用 atlas。山海城图集 ENV_TOWN01_CITY_ATLAS_V001 为 5×2 格（art/map_ground/BATCH.md 山海城铺地图集）：第 0 行 street、plaza、courtyard、verge，第 1 行 street>plaza、street>verge、courtyard>verge、plaza>courtyard（street>courtyard 美术缺格，暂借 plaza>courtyard；plaza>verge 缺格，暂借 courtyard>verge，均已登记 E 线）。地图数据目前只用 stone 与 dirt：stone 按主街、dirt 按路肩。tileMeters 按材质覆盖一格贴图的米数（主街、广场砖缝在 4 米一格时太密，放大到 8 米；坊院 6 米；路肩照 4 米，总指挥 2026-12-17）；jitterAmpM 覆盖材质边缘抖动（城里街道是直线，0）；blocker 是阻挡画法（scene/blocker-style.ts）：top 顶面材质、heightM 台高（米）、cliffs 是否贴崖面、plateau 是否铺崖顶草地，山海城坊院画成坊院铺地的矮石台；hideIdPrefixes 这些前缀的阻挡不画（城墙、补墙由墙件摆件画）；摆件占地阻挡 prop:<件 id> 与摆件背后的隐形补缝 pfill_ 任何地图都不画（小地图照画，表示走不过去）。只影响画面。w02 黑水泽（总指挥 2026-12-17）：ENV_W02_MARSH_ATLAS_V001 5×4 格，第 0 行 dry、mud、bank、浅水 A、bog，第 1 行 deep、浅水 B、浅水 C、dry>mud、dry>bank，第 2 行 mud>bank、mud>浅水、bank>浅水、浅水>bog、浅水>deep（浅水 B、C 轮换暂不接）。缺格暂借：dry>浅水借 bank>浅水；dry>bog 借 dry>bank；mud>bog、bank>bog 借 mud>bank；deep 与 dry、mud、bank、bog 交界借浅水>deep。深水 blk_bs_2、blk_bs_4 与芦荡 blk_bs_1 不画台崖（深水靠 deep 地表、芦荡靠芦苇摆件），其余阻挡画成 bank 顶的矮台。",
+    "atlasByMapNote": "按地图换图集（town01 2026-12-17）：键是 map_id，只换图集资源 ID、材质格与过渡格，格子大小、米数与过渡裁切沿用 atlas。山海城图集 ENV_TOWN01_CITY_ATLAS_V001 为 5×2 格（art/map_ground/BATCH.md 山海城铺地图集）：第 0 行 street、plaza、courtyard、verge，第 1 行 street>plaza、street>verge、courtyard>verge、plaza>courtyard（street>courtyard 美术缺格，暂借 plaza>courtyard；plaza>verge 缺格，暂借 courtyard>verge，均已登记 E 线）。地图数据目前只用 stone 与 dirt：stone 按主街、dirt 按路肩。tileMeters 按材质覆盖一格贴图的米数（主街、广场砖缝在 4 米一格时太密，放大到 8 米；坊院 6 米；路肩照 4 米，总指挥 2026-12-17）；jitterAmpM 覆盖材质边缘抖动（城里街道是直线，0）；blocker 是阻挡画法（scene/blocker-style.ts）：top 顶面材质、heightM 台高（米）、cliffs 是否贴崖面、plateau 是否铺崖顶草地，山海城坊院画成坊院铺地的矮石台；hideIdPrefixes 这些前缀的阻挡不画（城墙、补墙由墙件摆件画）；摆件占地阻挡 prop:<件 id> 与摆件背后的隐形补缝 pfill_ 任何地图都不画（小地图照画，表示走不过去）。只影响画面。w02 黑水泽（总指挥 2026-12-17）：ENV_W02_MARSH_ATLAS_V001 5×4 格，第 0 行 dry、mud、bank、浅水 A、bog，第 1 行 deep、浅水 B、浅水 C、dry>mud、dry>bank，第 2 行 mud>bank、mud>浅水、bank>浅水、浅水>bog、浅水>deep（浅水 B、C 轮换暂不接）。缺格暂借：dry>浅水借 bank>浅水；dry>bog 借 dry>bank；mud>bog、bank>bog 借 mud>bank；deep 与 dry、mud、bank、bog 交界借浅水>deep。深水 blk_bs_2、blk_bs_4 与芦荡 blk_bs_1 不画台崖（深水靠 deep 地表、芦荡靠芦苇摆件），南岸断堤 blk_bs_3 等其余阻挡画成 bank 顶、约 1 米高的夯土台，不画石崖。",
     "atlasByMap": {
       "town01": {
         "id": "ENV_TOWN01_CITY_ATLAS_V001",
@@ -154,7 +154,7 @@
       },
       "w02": {
         "id": "ENV_W02_MARSH_ATLAS_V001",
-        "blocker": { "top": ["bank"], "heightM": 0.5, "cliffs": false, "plateau": false, "hideIdPrefixes": ["blk_bs_1", "blk_bs_2", "blk_bs_4"] },
+        "blocker": { "top": ["bank"], "heightM": 1, "cliffs": false, "plateau": false, "hideIdPrefixes": ["blk_bs_1", "blk_bs_2", "blk_bs_4"] },
         "materials": { "dry": [0, 0], "mud": [1, 0], "bank": [2, 0], "shallow_water": [3, 0], "bog": [4, 0], "deep": [0, 1] },
         "transitions": { "dry>mud": [3, 1], "dry>bank": [4, 1], "mud>bank": [0, 2], "mud>shallow_water": [1, 2], "bank>shallow_water": [2, 2], "shallow_water>bog": [3, 2], "shallow_water>deep": [4, 2], "dry>shallow_water": [2, 2], "dry>bog": [4, 1], "mud>bog": [0, 2], "bank>bog": [0, 2], "dry>deep": [4, 2], "mud>deep": [4, 2], "bank>deep": [4, 2], "bog>deep": [4, 2] }
       }
