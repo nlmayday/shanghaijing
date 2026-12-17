@@ -341,6 +341,10 @@
   --world-mat-dirt: #7a6342;
   --world-mat-stone: #858174;
   --world-mat-shallow-water: #2b4d5c;
+  /* 山海城铺地（小地图）：主街青灰石、广场浅灰石、坊院灰褐石；路肩同 dirt。 */
+  --world-mat-street: #56606a;
+  --world-mat-plaza: #9a988c;
+  --world-mat-courtyard: #7e776a;
   --world-grid: #33433a;
   --world-blocker: #5a4e44;
   /* 阻挡石台（P2 画面验收）：顶面石材贴图的染色、朝镜头侧面的受光与背光色、脚下接触阴影。 */

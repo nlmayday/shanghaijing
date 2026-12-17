@@ -509,6 +509,43 @@
   stroke: var(--world-mat-shallow-water);
 }
 
+/* 山海城铺地（town01）：路肩 verge 同 dirt。 */
+.hud-map__ground[data-material="street"],
+.hud-map__area[data-material="street"] {
+  fill: var(--world-mat-street);
+}
+
+.hud-map__path[data-material="street"] {
+  stroke: var(--world-mat-street);
+}
+
+.hud-map__ground[data-material="plaza"],
+.hud-map__area[data-material="plaza"] {
+  fill: var(--world-mat-plaza);
+}
+
+.hud-map__path[data-material="plaza"] {
+  stroke: var(--world-mat-plaza);
+}
+
+.hud-map__ground[data-material="courtyard"],
+.hud-map__area[data-material="courtyard"] {
+  fill: var(--world-mat-courtyard);
+}
+
+.hud-map__path[data-material="courtyard"] {
+  stroke: var(--world-mat-courtyard);
+}
+
+.hud-map__ground[data-material="verge"],
+.hud-map__area[data-material="verge"] {
+  fill: var(--world-mat-dirt);
+}
+
+.hud-map__path[data-material="verge"] {
+  stroke: var(--world-mat-dirt);
+}
+
 /* 阻挡：岩色实心，与地表区分。 */
 .hud-map__blocker {
   fill: var(--world-blocker);
